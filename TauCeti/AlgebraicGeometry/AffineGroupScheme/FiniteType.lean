@@ -41,6 +41,12 @@ that the two predicates correspond.
   after both inclusions, the forward functor is Mathlib's `AlgebraicGeometry.hopfSpec`.
 * `TauCeti.finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorObjIso`:
   the corresponding object-level isomorphism with the bundled Hopf spectrum.
+* `TauCeti.FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`: a finite-type
+  affine group scheme is the Hopf spectrum of its finite-type coordinate Hopf algebra.
+* `CategoryTheory.Grp.coordinateHopfAlgebra` and
+  `CategoryTheory.Grp.hopfSpecCoordinateHopfAlgebraIso`: the coordinate Hopf algebra of an affine
+  group scheme `G` of finite type, given as a group object with typeclass hypotheses, and the
+  isomorphism from its Hopf spectrum to `G`.
 * `TauCeti.finiteType_objectProperty_iff_coordinate`: transport of an isomorphism-invariant
   object property through the finite-type anti-equivalence.
 
@@ -214,6 +220,19 @@ noncomputable def
     ((affineGroupSchemeProperty (CommRingCat.of R)).ι.preimageIso
       ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorCompιIso R).app H))
 
+/-- A finite-type affine group scheme is the Hopf spectrum of its coordinate Hopf algebra, the
+finite-type Hopf algebra supplied by the finite-type anti-equivalence. -/
+noncomputable def FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso
+    (R : Type u) [CommRing R] (G : FiniteTypeAffineGroupSchemeCat (CommRingCat.of R)) :
+    (hopfSpec (CommRingCat.of R)).obj
+        (op ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R).inverse.obj
+          G).unop.obj) ≅ G.obj.obj :=
+  let E := finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R
+  ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorCompιIso R).app
+      (E.inverse.obj G)).symm ≪≫
+    ((finiteTypeAffineGroupSchemeProperty (CommRingCat.of R)).ι ⋙
+      (affineGroupSchemeProperty (CommRingCat.of R)).ι).mapIso (E.counitIso.app G)
+
 /-- An isomorphism-invariant property of affine group schemes can be tested on the coordinate
 Hopf algebra of a finite-type affine group scheme whenever the unrestricted anti-equivalence
 identifies it with a coordinate-side property. -/
@@ -260,3 +279,49 @@ theorem finiteType_objectProperty_iff_coordinate
         FiniteTypeCommHopfAlgCat.forget₂_commHopfAlgCat_obj]
 
 end TauCeti
+
+namespace CategoryTheory.Grp
+
+open AlgebraicGeometry Opposite TauCeti
+
+universe u
+
+variable {R : Type u} [CommRing R] (G : Grp (Over (Spec (.of R)))) [IsAffine G.X.left]
+  [LocallyOfFiniteType G.X.hom]
+
+/-- The coordinate Hopf algebra of an affine group scheme `G` of finite type over `R`. -/
+noncomputable def coordinateHopfAlgebra : FiniteTypeCommHopfAlgCat.{u, u} R :=
+  ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R).inverse.obj
+    ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
+      (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩).unop
+
+/-- The coordinate Hopf algebra is the value at `G` of the inverse of the finite-type
+anti-equivalence `finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat`. -/
+theorem coordinateHopfAlgebra_def :
+    G.coordinateHopfAlgebra =
+      ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R).inverse.obj
+        ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
+          (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩).unop :=
+  (rfl)
+
+/-- An affine group scheme `G` of finite type is the Hopf spectrum of its coordinate Hopf
+algebra. -/
+noncomputable def hopfSpecCoordinateHopfAlgebraIso :
+    (hopfSpec (.of R)).obj (op G.coordinateHopfAlgebra.obj) ≅ G :=
+  FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso R ⟨⟨G, _⟩, _⟩
+
+/-- The isomorphism `G.hopfSpecCoordinateHopfAlgebraIso` is the one for the finite-type affine group
+scheme `G` in `FiniteTypeAffineGroupSchemeCat`, after its source is rewritten with
+`coordinateHopfAlgebra_def`. -/
+theorem hopfSpecCoordinateHopfAlgebraIso_def :
+    G.hopfSpecCoordinateHopfAlgebraIso =
+      eqToIso (congrArg (fun H : FiniteTypeCommHopfAlgCat.{u, u} R ↦
+          (hopfSpec (.of R)).obj (op H.obj)) G.coordinateHopfAlgebra_def) ≪≫
+        FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso R
+          ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
+            (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩ :=
+  -- `coordinateHopfAlgebra_def` holds by definition, so `eqToIso` is an identity, and the second
+  -- factor is the definition of the left side.
+  (Iso.refl_trans _).symm
+
+end CategoryTheory.Grp

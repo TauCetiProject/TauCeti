@@ -17,7 +17,9 @@ public import Mathlib.CategoryTheory.HomCongr
 For complete Hausdorff Huber pairs, pullback on global sections of a pre-adic morphism
 `Spa(B,B⁺) → Spa(A,A⁺)` gives a continuous ring homomorphism `A → B`. Its pullback on
 valuations is the original map on points, and it preserves the plus rings. Thus it is a
-morphism of Huber pairs. Recovery respects identity and composition.
+morphism of Huber pairs. Recovery respects identity and composition, so an isomorphism of
+spectra induces a ring isomorphism of the coefficient rings, continuous in both directions
+(`TauCeti.ValuationSpectrum.presentationLimitRingEquivOfIso`).
 
 This is the global-sections direction of the correspondence between affinoid morphisms and
 Huber-pair morphisms. It supplies the ring map to which a quotient factorisation can be applied.
@@ -233,6 +235,51 @@ theorem presentationLimitAppTop_mem_plus
     (base_vle_one_iff_germ_presentationLimitAppTop P Aplus hAplus hP f x a).mp
       (((mem_spa_iff Aplus (f.base x : spa Aplus).val).mp (f.base x : spa Aplus).property).2 a ha)
 
+/-- The pullback of a section `s` of `𝒪_X` over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X`
+landing in `U` is given by an element `a` of `A`: at every point `z`, the germ of `a` is the image
+of the germ of `s` under the stalk map of `f`. -/
+theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) (s : X.toRingPresheafedSpace.presheaf.obj (Opposite.op U)) :
+    ∃ a : A, ∀ z, presentationLimitGlobalGerm P Aplus z a =
+      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
+  have hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
+      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
+  -- the pullback of `s`, restricted to the whole space, is a global section of `Spa(A, A⁺)`
+  let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
+    (homOfLE hU).op ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
+  refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
+  -- `z` is a point of the space, but the germ lemmas expect a point of `toRingPresheafedSpace`, and
+  -- the global sections of the ring presheaf are those of the presheaf of topological rings. Both
+  -- pairs of types agree only up to unfolding, so `rw`/`simp` cannot match these lemmas and their
+  -- equations are chained by elaboration
+  refine (RingHom.congr_fun (topIso_inv_comp_germ P Aplus hAplus hP z).symm _).trans ?_
+  refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
+  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
+  exact congrArg (CommRingCat.Hom.hom ((presentationLimitPreAdicSpace P Aplus hAplus
+    hP).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)))
+    (presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P Aplus hAplus hP t)
+
+/-- Let `f : Spa(A, A⁺) ⟶ X` be a morphism and `z` a point of `Spa(A, A⁺)`. If the germs at `z` of
+`a, b ∈ A` are the images of the germs `p, q` at `f z` under the stalk map of `f`, then
+`v(p) ≤ v(q)` for the stalk valuation at `f z` exactly when `z(a) ≤ z(b)`. -/
+theorem stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X)
+    {z : presentationLimitPreAdicSpace P Aplus hAplus hP}
+    {p q : X.toRingPresheafedSpace.presheaf.stalk (f.base z)} {a b : A}
+    (ha : presentationLimitGlobalGerm P Aplus z a = f.stalkMap z p)
+    (hb : presentationLimitGlobalGerm P Aplus z b = f.stalkMap z q) :
+    (X.stalkValuation (f.base z)).toValuativeRel.vle p q ↔
+      (z : spa Aplus).val.toValuativeRel.vle a b := by
+  rw [f.stalkValuation_eq_comap z, comap_vle, presentationLimitPreAdicSpace_stalkValuation]
+  refine Iff.trans ?_ (Iff.of_eq (congrArg (fun v : Spv A ↦ v.toValuativeRel.vle a b)
+    (comap_presentationLimitGlobalGerm P Aplus hAplus hP z)))
+  -- `z` is a point of the space, but the germ and the stalk map live at a point of
+  -- `toRingPresheafedSpace`. The two types agree only up to unfolding, so after this rewrite the
+  -- two sides differ only in the type of the stalk, and `rw` cannot close the goal by itself
+  rw [comap_vle, ha, hb]
+  exact Iff.rfl
+
 end AppTop
 
 variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
@@ -305,7 +352,8 @@ theorem ker_presentationLimitHomRingHom
     (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').inv.val) fun b ↦ ?_)
   exact Iso.hom_inv_id_apply (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP') b
 
-private theorem globalSectionsPullback_comp_germ
+/-- The global germs commute with the ring map of a morphism of affinoid pre-adic spectra. -/
+theorem presentationLimitGlobalGerm_comp_presentationLimitHomRingHom
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP)
     (x : presentationLimitPreAdicSpace P' Bplus hBplus hP') :
@@ -324,6 +372,23 @@ private theorem globalSectionsPullback_comp_germ
       (presentationLimitAppTop P Aplus hAplus hP f a))) = _
   rw [Iso.hom_inv_id_apply]
   rfl
+
+/-- The residue-field map of a morphism `Spa B ⟶ Spa A` is compatible with its ring map
+`A →+* B`. -/
+theorem residueFieldMap_residue_presentationLimitGlobalGerm
+    (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
+      presentationLimitPreAdicSpace P Aplus hAplus hP)
+    (x : presentationLimitPreAdicSpace P' Bplus hBplus hP') (a : A) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP (f.base x)
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hBplus hP' x
+    f.residueFieldMap x
+        (IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus (f.base x) a)) =
+      IsLocalRing.residue _ (presentationLimitGlobalGerm P' Bplus x
+        (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f a)) := by
+  refine (PreAdicSpace.Hom.residueFieldMap_residue f x _).trans ?_
+  exact congrArg (IsLocalRing.residue _) (DFunLike.congr_fun
+    (presentationLimitGlobalGerm_comp_presentationLimitHomRingHom P Aplus hAplus hP P' Bplus
+      hBplus hP' f x) a).symm
 
 /-- The map on points of an affinoid pre-adic morphism is pullback along its recovered ring
 homomorphism. Equality is in the valuation spectrum, so no representative value group is chosen. -/
@@ -349,7 +414,8 @@ theorem base_eq_comap_presentationLimitHomRingHom
     _ = comap ((presentationLimitGlobalGerm P' Bplus x).comp
         (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f))
         ((presentationLimitPreAdicSpace P' Bplus hBplus hP').stalkValuation x) := by
-      rw [presentationLimitAppTop_comp_germ, globalSectionsPullback_comp_germ]
+      rw [presentationLimitAppTop_comp_germ,
+        presentationLimitGlobalGerm_comp_presentationLimitHomRingHom]
       rfl
     _ = comap (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f)
         (x : spa Bplus).val :=
@@ -404,6 +470,72 @@ theorem presentationLimitHomRingHom_comp
       (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP')
       (presentationLimitPreAdicSpaceTopIso P'' Cplus hCplus hP'') _ _)
   exact congrArg (fun k ↦ ((forget₂ _root_.TopCommRingCat CommRingCat).map k).hom) htop
+
+/-- An isomorphism `Spa(B, B⁺) ≅ Spa(A, A⁺)` of pre-adic spectra of complete Hausdorff pairs
+induces, by pullback on global sections, a ring isomorphism `A ≃+* B`, continuous in both
+directions (`continuous_presentationLimitRingEquivOfIso` and
+`continuous_presentationLimitRingEquivOfIso_symm`). No sheaf condition is required. -/
+noncomputable def presentationLimitRingEquivOfIso
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) : A ≃+* B :=
+  RingEquiv.ofRingHom (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom)
+    (presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv)
+    (by rw [← presentationLimitHomRingHom_comp, e.hom_inv_id, presentationLimitHomRingHom_id])
+    (by rw [← presentationLimitHomRingHom_comp, e.inv_hom_id, presentationLimitHomRingHom_id])
+
+/-- The underlying ring homomorphism of `presentationLimitRingEquivOfIso` is the global-sections
+pullback along `e.hom`. -/
+@[simp]
+theorem coe_presentationLimitRingEquivOfIso
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e : A →+* B) =
+      presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom :=
+  (rfl)
+
+/-- The inverse of `presentationLimitRingEquivOfIso` is the global-sections pullback along
+`e.inv`. -/
+@[simp]
+theorem coe_presentationLimitRingEquivOfIso_symm
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    ((presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm : B →+* A) =
+      presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv :=
+  (rfl)
+
+/-- `presentationLimitRingEquivOfIso` acts on elements by the global-sections pullback along
+`e.hom`. -/
+@[simp]
+theorem presentationLimitRingEquivOfIso_apply
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) (a : A) :
+    presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e a =
+      presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom a :=
+  (rfl)
+
+/-- The inverse of `presentationLimitRingEquivOfIso` acts on elements by the global-sections
+pullback along `e.inv`. -/
+@[simp]
+theorem presentationLimitRingEquivOfIso_symm_apply
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) (b : B) :
+    (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm b =
+      presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv b :=
+  (rfl)
+
+/-- The ring isomorphism induced by an isomorphism of spectra is continuous. -/
+theorem continuous_presentationLimitRingEquivOfIso
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    Continuous (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e) :=
+  continuous_presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom
+
+/-- The inverse of the ring isomorphism induced by an isomorphism of spectra is continuous. -/
+theorem continuous_presentationLimitRingEquivOfIso_symm
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    Continuous (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm :=
+  continuous_presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv
 
 variable [IsHuberRing B]
 

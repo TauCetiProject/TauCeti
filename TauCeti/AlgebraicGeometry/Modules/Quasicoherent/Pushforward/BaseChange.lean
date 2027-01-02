@@ -47,7 +47,18 @@ If `f` is affine, the comparison is an isomorphism for arbitrary cartesian base 
   base change morphism `g^* f_* M ⟶ f'_* g'^* M` is an isomorphism for quasi-compact
   quasi-separated `f`, flat `g` and quasi-coherent `M`;
 * `AlgebraicGeometry.Scheme.Modules.isIso_pushforwardBaseChange_app_of_isAffineHom`: arbitrary
-  cartesian base change for an affine morphism and a quasi-coherent module.
+  cartesian base change for an affine morphism and a quasi-coherent module;
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app_of_mono`: the
+  counit `f^* f_* M ⟶ M` is an isomorphism for a flat quasi-compact monomorphism `f` and
+  quasi-coherent `M`;
+* `CategoryTheory.CommSq.isBaseChange_pullbackSectionsLE_of_isIso_pushforwardBaseChange`:
+  in a commutative square, if `f_* M` is quasi-coherent and the base change morphism of `M` is an
+  isomorphism on the sections over an affine open `W' ⊆ g⁻¹ W`, with `W` affine, then
+  `Γ(f'⁻¹ W', g'^* M)` is the base change of `Γ(f⁻¹ W, M)`;
+* `CategoryTheory.IsPullback.pullbackPushforwardUnitIso`: the resulting isomorphism
+  `g^* f_* 𝒪_X ≅ f'_* 𝒪_X'` for affine `f`, compatible with the maps from the structure sheaves,
+  and sending a pulled-back section of `f_* 𝒪_X` to the pullback of functions along `g'`
+  (`CategoryTheory.IsPullback.pullbackPushforwardUnitIso_hom_app_pullbackSectionsLE`).
 
 ## References
 
@@ -57,7 +68,7 @@ If `f` is affine, the comparison is an isomorphism for arbitrary cartesian base 
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite
+open CategoryTheory MonoidalCategory AlgebraicGeometry Opposite
 
 noncomputable section
 
@@ -153,4 +164,113 @@ theorem isIso_pushforwardBaseChange_app_of_isAffineHom (H : IsPullback g' f' f g
       (bijective_pushforwardBaseChange_app_app_aux H M i.val.2.property i.val.1.property i.property
         (.inl (i.val.2.property.preimage f)))
 
+/-- For a flat quasi-compact monomorphism `f`, for instance the embedding of a generic fibre, the
+counit `f^* f_* M ⟶ M` is an isomorphism at every quasi-coherent `M`. -/
+theorem isIso_pullbackPushforwardAdjunction_counit_app_of_mono (f : X ⟶ S) [Mono f] [Flat f]
+    [QuasiCompact f] (M : X.Modules) [M.IsQuasicoherent] :
+    IsIso ((pullbackPushforwardAdjunction f).counit.app M) := by
+  -- This is flat base change along the cartesian square of `f` with itself, whose other two sides
+  -- are identities.
+  have H : IsPullback (𝟙 X) (𝟙 X) f f := IsKernelPair.id_of_mono f
+  have := isIso_pushforwardBaseChange_app H M
+  have := (pullbackPushforwardAdjunction (𝟙 X)).isEquivalence_right_of_isEquivalence_left
+  have h := pullback_map_pushforwardBaseChange_app_comp_counit H.toCommSq M
+  rw [← Iso.app_inv, ← IsIso.inv_comp_eq] at h
+  have : IsIso ((pullback (𝟙 X)).map ((pullbackPushforwardAdjunction f).counit.app M)) :=
+    h ▸ inferInstance
+  exact isIso_of_reflects_iso _ (pullback (𝟙 X))
+
+/-- **Base change of sections from base change of the direct image.** For a commutative square
+`g' ≫ f = f' ≫ g` let `M` be a sheaf of modules on `X` with quasi-coherent direct image `f_* M`, and
+let `W ⊆ S` and `W' ⊆ g⁻¹ W` be affine opens. If the base change morphism `g^* f_* M ⟶ f'_* g'^* M`
+is an isomorphism on the sections over `W'`, then pull-back of sections makes `Γ(f'⁻¹ W', g'^* M)`
+the base change of `Γ(f⁻¹ W, M)` along `Γ(W, 𝒪_S) → Γ(W', 𝒪_S')`. The module structures and the
+linear map `ρ` are given by the caller, with the equations `hA`, `hM`, `hM'`, `hρ` that say what
+they are. -/
+theorem _root_.CategoryTheory.CommSq.isBaseChange_pullbackSectionsLE_of_isIso_pushforwardBaseChange
+    (H : CommSq g' f' f g) (M : X.Modules) [((pushforward f).obj M).IsQuasicoherent] {W : S.Opens}
+    (hW : IsAffineOpen W) {W' : S'.Opens} (hW' : IsAffineOpen W') (h : W' ≤ g ⁻¹ᵁ W)
+    [IsIso (((pushforwardBaseChange H).app M).app W')]
+    [Algebra Γ(S, W) Γ(S', W')] (hA : ∀ r, algebraMap Γ(S, W) Γ(S', W') r = g.appLE W W' h r)
+    [Module Γ(S, W) Γ(M, f ⁻¹ᵁ W)] [Module Γ(S, W) Γ((pullback g').obj M, f' ⁻¹ᵁ W')]
+    [Module Γ(S', W') Γ((pullback g').obj M, f' ⁻¹ᵁ W')]
+    [IsScalarTower Γ(S, W) Γ(S', W') Γ((pullback g').obj M, f' ⁻¹ᵁ W')]
+    (hM : ∀ (r : Γ(S, W)) (m : Γ(M, f ⁻¹ᵁ W)), r • m = f.app W r • m)
+    (hM' : ∀ (r : Γ(S', W')) (m : Γ((pullback g').obj M, f' ⁻¹ᵁ W')), r • m = f'.app W' r • m)
+    (ρ : Γ(M, f ⁻¹ᵁ W) →ₗ[Γ(S, W)] Γ((pullback g').obj M, f' ⁻¹ᵁ W'))
+    (hρ : ∀ m, ρ m = g'.pullbackSectionsLE M (f ⁻¹ᵁ W) (f' ⁻¹ᵁ W')
+      (H.preimage_le_preimage_of_le h) m) :
+    IsBaseChange Γ(S', W') ρ := by
+  -- This is the comparison in `bijective_pushforwardBaseChange_app_app_aux`, used in the reverse
+  -- direction: there base change of both sides shows that the base change morphism is bijective.
+  -- Sections of `f_* M` over `W` are sections of `M` over `f⁻¹ W`, with `Γ(S, W)` acting through
+  -- `f.app W`, by definition of the direct image; and the same for `f'`.
+  obtain rfl : ‹Module Γ(S, W) Γ(M, f ⁻¹ᵁ W)› =
+    (inferInstance : Module Γ(S, W) Γ((pushforward f).obj M, W)) := Module.ext' _ _ hM
+  obtain rfl : ‹Module Γ(S', W') Γ((pullback g').obj M, f' ⁻¹ᵁ W')› =
+    (inferInstance : Module Γ(S', W') Γ((pushforward f').obj ((pullback g').obj M), W')) :=
+    Module.ext' _ _ hM'
+  let : Module Γ(S, W) Γ((pushforward f').obj ((pullback g').obj M), W') :=
+    ‹Module Γ(S, W) Γ((pullback g').obj M, f' ⁻¹ᵁ W')›
+  have : IsScalarTower Γ(S, W) Γ(S', W') Γ((pushforward f').obj ((pullback g').obj M), W') := by
+    assumption
+  exact g.isBaseChange_app_pullbackSectionsLE_of_isIso ((pushforward f).obj M)
+    (N := (pushforward f').obj ((pullback g').obj M))
+    ((pushforwardBaseChange H).app M) hW hW' h hA ρ fun m ↦
+      (hρ m).trans (pushforwardBaseChange_app_app_pullbackSectionsLE H M W W' h m).symm
+
 end AlgebraicGeometry.Scheme.Modules
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry.Scheme.Modules
+
+variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- The direct image of the structure sheaf along an affine morphism commutes with arbitrary
+cartesian base change: `g^* f_* 𝒪_X ≅ f'_* 𝒪_X'`. -/
+def pullbackPushforwardUnitIso (H : IsPullback g' f' f g) [IsAffineHom f] :
+    (pullback g).obj ((pushforward f).obj (𝟙_ X.Modules)) ≅ (pushforward f').obj (𝟙_ X'.Modules) :=
+  haveI := isIso_pushforwardBaseChange_app_of_isAffineHom H (𝟙_ X.Modules)
+  asIso ((pushforwardBaseChange H.toCommSq).app (𝟙_ X.Modules)) ≪≫
+    (pushforward f').mapIso (pullbackObjUnitIso g')
+
+/-- The isomorphism `pullbackPushforwardUnitIso` is the base change morphism followed by the direct
+image of `g'^* 𝒪_X ≅ 𝒪_X'`. -/
+theorem pullbackPushforwardUnitIso_hom (H : IsPullback g' f' f g) [IsAffineHom f] :
+    H.pullbackPushforwardUnitIso.hom = (pushforwardBaseChange H.toCommSq).app (𝟙_ X.Modules) ≫
+      (pushforward f').map (pullbackObjUnitIso g').hom :=
+  (rfl)
+
+/-- The isomorphism `pullbackPushforwardUnitIso` sends the pullback along `g` of a function `s` on
+`f⁻¹ W`, viewed as a section of `f_* 𝒪_X` over an open `W` of `S` and restricted to an open
+`W' ≤ g⁻¹ W` of `S'`, to the pullback of `s` along `g'`, as a function on `f'⁻¹ W'`. -/
+theorem pullbackPushforwardUnitIso_hom_app_pullbackSectionsLE (H : IsPullback g' f' f g)
+    [IsAffineHom f] {W : S.Opens} {W' : S'.Opens} (h : W' ≤ g ⁻¹ᵁ W)
+    (s : Γ((pushforward f).obj (𝟙_ X.Modules), W)) :
+    H.pullbackPushforwardUnitIso.hom.app W' (g.pullbackSectionsLE _ W W' h s) =
+      g'.appLE (f ⁻¹ᵁ W) (f' ⁻¹ᵁ W')
+        (by rw [← Scheme.Hom.comp_preimage, H.w, Scheme.Hom.comp_preimage];
+            exact f'.preimage_mono h) s := by
+  have e₁ := pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq (𝟙_ X.Modules) W W' h s
+  have e₂ := g'.pullbackObjUnitIso_hom_app_pullbackSectionsLE (f ⁻¹ᵁ W) (f' ⁻¹ᵁ W')
+    (by rw [← Scheme.Hom.comp_preimage, H.w, Scheme.Hom.comp_preimage];
+        exact f'.preimage_mono h) s
+  exact (congrArg (fun φ ↦ φ.app W' (g.pullbackSectionsLE _ W W' h s))
+    H.pullbackPushforwardUnitIso_hom).trans
+    ((congrArg (fun y ↦ (pullbackObjUnitIso g').hom.app _ y) e₁).trans e₂)
+
+/-- The isomorphism `pullbackPushforwardUnitIso` is compatible with the structure maps
+`𝒪 ⟶ f_* 𝒪` and `𝒪 ⟶ f'_* 𝒪`. -/
+@[reassoc (attr := simp), simp]
+theorem pullback_map_unitToPushforwardObjUnit_comp_pullbackPushforwardUnitIso_hom
+    (H : IsPullback g' f' f g) [IsAffineHom f] :
+    (pullback g).map (Y := (pushforward f).obj (𝟙_ X.Modules))
+        (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) ≫
+        H.pullbackPushforwardUnitIso.hom =
+      (pullbackObjUnitIso g).hom ≫
+        SheafOfModules.unitToPushforwardObjUnit f'.toRingCatSheafHom := by
+  rw [H.pullbackPushforwardUnitIso_hom]
+  exact H.toCommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange
+
+end CategoryTheory.IsPullback

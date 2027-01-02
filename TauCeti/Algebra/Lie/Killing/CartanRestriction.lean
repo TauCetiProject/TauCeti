@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Lie.Weights.InvariantForm
 public import TauCeti.Algebra.Lie.Weights.Projection
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.LowerCentralSeries
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
@@ -44,6 +46,8 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
 ## Main definitions
 
 * `TauCeti.killingCartanProjection H`: the Killing-orthogonal projection `L →ₗ[K] H`.
+* `TauCeti.borelCartanProjection b`: its restriction to the Borel subalgebra `𝔟 = H ⊕ n⁺`, a
+  homomorphism of Lie algebras `𝔟 →ₗ⁅K⁆ H`.
 * `TauCeti.lieCartanRestriction H`: the induced algebra map `S(L) →ₐ[K] S(H)`.
 
 ## Main results
@@ -52,11 +56,18 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
 * `TauCeti.killingCartanProjection_coe` and
   `TauCeti.killingCartanProjection_eq_zero_of_mem_rootSpace`: the projection is the identity on `H`
   and vanishes on the root spaces of nonzero roots.
+* `TauCeti.killingCartanProjection_lie`: `π ⁅x, z⁆ = κ(x, z) t_χ` for a root vector `x` of root `χ`,
+  where `t_χ ∈ H` represents `χ`.
+* `TauCeti.killingCartanProjection_eq_zero_iff_mem_span_lie`: the kernel of the projection is
+  spanned by the brackets of elements of `H` with elements of `L`.
 * `TauCeti.killingCartanProjection_eq_zero_of_mem_negativeNilradical` and
   `TauCeti.killingCartanProjection_eq_zero_of_mem_positiveNilradical`: for a base `b` of the root
   system, the projection vanishes on both nilradicals.
-* `TauCeti.lieCartanRestriction_ι_cartan` and `TauCeti.lieCartanRestriction_ι_root`: the same for
-  the restriction map on generators.
+* `LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection`: `Φ(h, π x) = Φ(h, x)` for every
+  invariant form `Φ` and `h ∈ H`.
+* `TauCeti.lieCartanRestriction_ι_cartan` and `TauCeti.lieCartanRestriction_ι_root`: the
+  restriction map is the identity on the generators from `H` and kills the generators from the root
+  spaces of nonzero roots.
 * `TauCeti.coe_killingCartanProjection`: the projection is the projection
   `TauCeti.genWeightSpaceProjection` of the root-space decomposition at the zero weight.
 * `TauCeti.killingExtend_eq_comp_killingCartanProjection`: the extension `TauCeti.killingExtend λ`
@@ -132,6 +143,19 @@ theorem eq_killingCartanProjection_iff {x : L} {y : H} :
 theorem killingCartanProjection_coe (h : H) : killingCartanProjection H (h : L) = h :=
   ((eq_killingCartanProjection_iff H).mpr fun _ ↦ rfl).symm
 
+variable {H} in
+/-- **The Cartan part of a bracket with a root vector.** If `⁅h, x⁆ = χ(h) x` for all `h ∈ H`, then
+`π ⁅x, z⁆ = κ(x, z) t_χ` for every `z`, where `t_χ ∈ H` represents `χ` under the Killing form. -/
+theorem killingCartanProjection_lie {χ : Dual K H} {x : L} (hx : ∀ h : H, ⁅(h : L), x⁆ = χ h • x)
+    (z : L) : killingCartanProjection H ⁅x, z⁆ =
+      killingForm K L x z • (cartanEquivDual H).symm χ := by
+  refine ((eq_killingCartanProjection_iff H).mpr fun h ↦ ?_).symm
+  have hz : killingForm K L ⁅x, z⁆ h = χ h * killingForm K L x z := by
+    rw [traceForm_comm, ← traceForm_apply_lie_apply, hx, map_smul, LinearMap.smul_apply,
+      smul_eq_mul]
+  rw [hz, ← cartanEquivDual_apply_apply_eq_killingForm]
+  simp [mul_comm]
+
 /-- The projection is a retraction of the inclusion `H → L`. -/
 @[simp]
 theorem killingCartanProjection_comp_incl :
@@ -152,16 +176,44 @@ theorem killingExtend_eq_comp_killingCartanProjection (lam : Dual K H) :
     traceForm_comm]
 
 variable {H} in
-/-- **The projection vanishes on the nonzero root spaces**: a vector in the root space of a nonzero
-`χ` is Killing-orthogonal to `H`, the root space of `0`. -/
-theorem killingCartanProjection_eq_zero_of_mem_rootSpace {χ : H → K}
-    (hχ : χ ≠ 0) {x : L} (hx : x ∈ rootSpace H χ) : killingCartanProjection H x = 0 := by
-  have hmem : x ∈ posFittingComp K H L :=
-    LieModule.genWeightSpace_le_posFittingComp_of_ne_zero hχ hx
+/-- The projection vanishes on the Fitting complement of `H` in `L`, which is Killing-orthogonal
+to `H`. -/
+theorem killingCartanProjection_eq_zero_of_mem_posFittingComp {x : L}
+    (hx : x ∈ posFittingComp K H L) : killingCartanProjection H x = 0 := by
   refine ((eq_killingCartanProjection_iff H).mpr fun h ↦ ?_).symm
   rw [ZeroMemClass.coe_zero, map_zero, LinearMap.zero_apply, traceForm_comm]
   exact (killingForm_eq_zero_of_mem_zeroRoot_mem_posFitting K L H
-    (le_zeroRootSubalgebra K L H h.property) hmem).symm
+    (le_zeroRootSubalgebra K L H h.property) hx).symm
+
+variable {H} in
+/-- **The kernel of the projection is `[H, L]`**: it is spanned by the brackets of elements of `H`
+with elements of `L`. -/
+theorem killingCartanProjection_eq_zero_iff_mem_span_lie {x : L} :
+    killingCartanProjection H x = 0 ↔
+      x ∈ Submodule.span K {y | ∃ c : H, ∃ d : L, ⁅(c : L), d⁆ = y} := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ (Submodule.span_le (p := (killingCartanProjection H).ker)).2 ?_ hx⟩
+  · obtain ⟨c, d, hc, hd, rfl⟩ :=
+      Submodule.codisjoint_iff_exists_add_eq.1 H.isCompl_toSubmodule_posFittingComp.codisjoint x
+    lift c to H using hc
+    rw [map_add, killingCartanProjection_eq_zero_of_mem_posFittingComp hd, add_zero,
+      killingCartanProjection_coe] at hx
+    rw [hx, ZeroMemClass.coe_zero, zero_add]
+    have h1 := (posFittingComp_le_iInf_lowerCentralSeries K H _).trans (iInf_le _ 1) hd
+    refine toSubmodule_lowerCentralSeries_succ_le (k := 0) (fun c d _ ↦ ?_) h1
+    exact Submodule.subset_span ⟨c, d, rfl⟩
+  · rintro _ ⟨c, d, rfl⟩
+    have h := killingCartanProjection_lie (H := H) (χ := 0) (x := c) (fun h ↦ by
+      rw [LinearMap.zero_apply, zero_smul]
+      exact LieSubalgebra.lie_eq_zero_of_mem h.property c.property) d
+    rw [SetLike.mem_coe, LinearMap.mem_ker, h, map_zero, smul_zero]
+
+variable {H} in
+/-- **The projection vanishes on the nonzero root spaces**: a vector in the root space of a nonzero
+`χ` is Killing-orthogonal to `H`, the root space of `0`. -/
+theorem killingCartanProjection_eq_zero_of_mem_rootSpace {χ : H → K}
+    (hχ : χ ≠ 0) {x : L} (hx : x ∈ rootSpace H χ) : killingCartanProjection H x = 0 :=
+  killingCartanProjection_eq_zero_of_mem_posFittingComp
+    (LieModule.genWeightSpace_le_posFittingComp_of_ne_zero hχ hx)
 
 variable {H} in
 /-- **The projection is the root-space projection at the zero weight**: when `H` splits `L`, `π` is
@@ -174,6 +226,19 @@ theorem coe_killingCartanProjection [IsTriangularizable K H L] [Nontrivial H] (x
   refine (eq_killingCartanProjection_iff H).mpr fun h ↦ ?_
   rw [killingForm_genWeightSpaceProjection, genWeightSpaceProjection_apply_of_mem]
   simp
+
+variable {H} in
+/-- **Every invariant form is computed on the Cartan subalgebra by the projection**: for an
+invariant bilinear form `Φ`, not only for the Killing form, `Φ(h, π x) = Φ(h, x)` for `h ∈ H`. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection
+    {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (h : H) (x : L) :
+    Φ h (killingCartanProjection H x) = Φ h x := by
+  -- `x - π x` lies in the Fitting complement of `H`, to which `H` is orthogonal.
+  obtain ⟨u, m, hu, hm, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1
+    H.isCompl_toSubmodule_posFittingComp.codisjoint x
+  lift u to H using hu
+  simp [hΦ.apply_eq_zero_of_mem_posFittingComp h hm,
+    killingCartanProjection_eq_zero_of_mem_posFittingComp hm]
 
 /-! ### The projection on the nilradicals -/
 
@@ -203,6 +268,22 @@ theorem killingCartanProjection_eq_zero_of_mem_negativeNilradical {x : L}
 theorem killingCartanProjection_eq_zero_of_mem_positiveNilradical {x : L}
     (hx : x ∈ positiveNilradical H b) : killingCartanProjection H x = 0 :=
   killingCartanProjection_eq_zero_of_mem_rootSpaceSpan ((mem_positiveNilradical H b x).mp hx)
+
+/-- **The projection of the Borel subalgebra onto the Cartan subalgebra** `𝔟 = H ⊕ n⁺ → H` along
+`n⁺`: the restriction of `TauCeti.killingCartanProjection` to `𝔟`. It is a homomorphism of Lie
+algebras, because `⁅𝔟, 𝔟⁆ ≤ n⁺` and `H` is abelian. -/
+noncomputable def borelCartanProjection : borelSubalgebra H b →ₗ⁅K⁆ H where
+  __ := killingCartanProjection H ∘ₗ (borelSubalgebra H b).toSubmodule.subtype
+  map_lie' {x y} := (killingCartanProjection_eq_zero_of_mem_positiveNilradical b
+    (lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra H b x.property
+      y.property)).trans (trivial_lie_zero _ _ _ _).symm
+
+/-- The projection of the Borel subalgebra onto the Cartan subalgebra is the restriction of the
+Killing-orthogonal projection. -/
+@[simp]
+theorem borelCartanProjection_apply (x : borelSubalgebra H b) :
+    borelCartanProjection b x = killingCartanProjection H x :=
+  (rfl)
 
 end Nilradical
 

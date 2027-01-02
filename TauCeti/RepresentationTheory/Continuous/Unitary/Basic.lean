@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Unitary continuous representations
@@ -15,10 +16,19 @@ public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 This file defines when a continuous representation preserves a real or complex inner product. It
 characterizes unitarity through norm preservation, isometries, and Mathlib's `unitary` submonoid of
 continuous linear operators, and records the basic inner-product identities, the coefficient bound,
-and that unitarity passes to restrictions. For a group, each action map of a unitary representation
-is bundled as a linear isometric equivalence, `IsUnitary.toLinearIsometryEquiv`, and the adjoint of
-an intertwining map between unitary representations intertwines them in the reverse direction,
-`ContIntertwiningMap.adjoint`.
+and that unitarity passes to restrictions. Pairing with an invariant vector is constant along
+orbits (`IsUnitary.inner_apply_of_mem_invariants`). For a group, each action map of a unitary
+representation is bundled as a linear isometric equivalence, `IsUnitary.toLinearIsometryEquiv`, and
+the adjoint of an intertwining map between unitary representations intertwines them in the reverse
+direction, `ContIntertwiningMap.adjoint`. The product of a word whose letters each move a vector by
+at most `m` moves it by at most the length of the word times `m`
+(`IsUnitary.norm_map_list_prod_sub_le`), and a unitary group representation moves a vector by `g⁻¹`
+as much as by `g` (`IsUnitary.norm_map_inv_sub`).
+
+The operator-norm displacement `‖π g - 1‖` of a unitary representation is subadditive
+(`IsUnitary.norm_map_mul_sub_one_le`). For a group it satisfies `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`
+(`IsUnitary.norm_map_inv_mul_sub_one`), and it is invariant under inversion and conjugation
+(`IsUnitary.norm_map_inv_sub_one`, `IsUnitary.norm_map_conj_sub_one`).
 
 The operator characterizations reuse Mathlib's adjoint and unitary-operator theory.
 
@@ -76,6 +86,13 @@ theorem inner_map_map (hπ : IsUnitary π) (g : G) (v w : V) :
     ⟪π g v, π g w⟫_𝕜 = ⟪v, w⟫_𝕜 :=
   hπ g v w
 
+/-- The inner product with an invariant vector is constant along the orbits of a unitary
+representation. -/
+theorem inner_apply_of_mem_invariants (hπ : IsUnitary π) {w : V} (hw : w ∈ π.invariants) (g : G)
+    (v : V) : ⟪w, π g v⟫_𝕜 = ⟪w, v⟫_𝕜 := by
+  conv_lhs => rw [← hw g]
+  exact hπ.inner_map_map g w v
+
 /-- Every action map of a unitary representation preserves norms. -/
 @[simp]
 theorem norm_map (hπ : IsUnitary π) (g : G) (v : V) :
@@ -85,6 +102,17 @@ theorem norm_map (hπ : IsUnitary π) (g : G) (v : V) :
 /-- Every action operator of a unitary representation has operator norm at most `1`. -/
 theorem norm_le_one (hπ : IsUnitary π) (g : G) : ‖π g‖ ≤ 1 :=
   (π g).opNorm_le_bound zero_le_one fun v ↦ by simp [hπ.norm_map]
+
+/-- The displacement of a unitary representation is subadditive:
+`‖π (x * y) - 1‖ ≤ ‖π x - 1‖ + ‖π y - 1‖`. -/
+theorem norm_map_mul_sub_one_le (hπ : IsUnitary π) (x y : G) :
+    ‖π (x * y) - 1‖ ≤ ‖π x - 1‖ + ‖π y - 1‖ := by
+  simpa only [map_mul, map_one, mul_one] using
+    TauCeti.norm_mul_sub_mul_le (a := π x) (d := π 1) (hπ.norm_le_one 1) (hπ.norm_le_one y)
+
+/-- Every action operator of a unitary representation on a nonzero space has operator norm `1`. -/
+theorem norm_eq_one [Nontrivial V] (hπ : IsUnitary π) (g : G) : ‖π g‖ = 1 :=
+  ContinuousLinearMap.homothety_norm _ fun v ↦ by rw [hπ.norm_map, one_mul]
 
 /-- The action operators of a unitary representation are uniformly bounded, in the form taken
 by the integrated-form API. -/
@@ -118,6 +146,16 @@ theorem norm_inner_map_le (hπ : IsUnitary π) (g : G) (v w : V) :
   calc
     ‖⟪π g v, w⟫_𝕜‖ ≤ ‖π g v‖ * ‖w‖ := norm_inner_le_norm _ _
     _ = ‖v‖ * ‖w‖ := by rw [hπ.norm_map]
+
+/-- **Displacement along a word.** If each letter of a word `l` moves `v` by at most `m` under a
+unitary representation, then the product of the word moves `v` by at most `|l| m`. -/
+theorem norm_map_list_prod_sub_le (hπ : IsUnitary π) {l : List G} {v : V} {m : ℝ}
+    (h : ∀ g ∈ l, ‖π g v - v‖ ≤ m) : ‖π l.prod v - v‖ ≤ l.length * m := by
+  have hmul (g k : G) : ‖π (g * k) v - v‖ ≤ ‖π g v - v‖ + ‖π k v - v‖ := by
+    rw [map_mul, mul_apply_eq_comp, add_comm, ← hπ.norm_map g (π k v - v), map_sub]
+    simpa only [dist_eq_norm] using dist_triangle (π g (π k v)) (π g v) v
+  exact (List.apply_prod_le_sum_map l (fun g ↦ ‖π g v - v‖) (by simp) hmul).trans
+    ((List.sum_le_length_nsmul _ m (by simpa using h)).trans_eq (by simp))
 
 section
 
@@ -233,12 +271,44 @@ theorem star_eq_inv (hπ : IsUnitary π) (g : G) : star (π g) = π g⁻¹ := by
   rw [ContinuousLinearMap.star_eq_adjoint, hπ.adjoint_eq_inv]
 
 omit [CompleteSpace V] in
+/-- The displacement of `a⁻¹ * b` under a unitary representation is the operator-norm distance
+between the action operators of `a` and `b`: `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`. -/
+theorem norm_map_inv_mul_sub_one (hπ : IsUnitary π) (a b : G) :
+    ‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖ := by
+  have h : (hπ.toLinearIsometryEquiv a : V →L[𝕜] V) * (π (a⁻¹ * b) - 1) = π b - π a := by
+    ext v
+    simp
+  rw [← h, ContinuousLinearMap.opNorm_linearIsometryEquiv_mul]
+
+omit [CompleteSpace V] in
+/-- The displacement of a unitary representation is symmetric: `‖π x⁻¹ - 1‖ = ‖π x - 1‖`. -/
+theorem norm_map_inv_sub_one (hπ : IsUnitary π) (x : G) : ‖π x⁻¹ - 1‖ = ‖π x - 1‖ := by
+  simpa [norm_sub_rev] using hπ.norm_map_inv_mul_sub_one x 1
+
+omit [CompleteSpace V] in
+/-- The displacement of a unitary representation is invariant under conjugation:
+`‖π (g * x * g⁻¹) - 1‖ = ‖π x - 1‖`. -/
+theorem norm_map_conj_sub_one (hπ : IsUnitary π) (g x : G) :
+    ‖π (g * x * g⁻¹) - 1‖ = ‖π x - 1‖ := by
+  have h : (π x - 1) * (hπ.toLinearIsometryEquiv g⁻¹ : V →L[𝕜] V) = π (x * g⁻¹) - π g⁻¹ := by
+    ext v
+    simp
+  rw [← ContinuousLinearMap.opNorm_mul_linearIsometryEquiv (π x - 1) (hπ.toLinearIsometryEquiv g⁻¹),
+    h, ← hπ.norm_map_inv_mul_sub_one, inv_inv, mul_assoc]
+
+omit [CompleteSpace V] in
 /-- Conjugating a bounded linear operator by a unitary group action preserves the operator-norm
 bound on vectors. -/
 theorem norm_conj_apply_le (hπ : IsUnitary π) (R : V →L[𝕜] V) (g : G) (v : V) :
     ‖π g (R (π g⁻¹ v))‖ ≤ ‖R‖ * ‖v‖ := by
   rw [hπ.norm_map]
   simpa only [hπ.norm_map] using R.le_opNorm (π g⁻¹ v)
+
+omit [CompleteSpace V] in
+/-- A unitary group representation moves a vector by `g⁻¹` exactly as much as by `g`. -/
+theorem norm_map_inv_sub (hπ : IsUnitary π) (g : G) (v : V) :
+    ‖π g⁻¹ v - v‖ = ‖π g v - v‖ := by
+  rw [← hπ.norm_map g, map_sub, π.apply_inv_apply, norm_sub_rev]
 
 end IsUnitary
 
@@ -279,5 +349,14 @@ theorem adjoint_apply (T : ContIntertwiningMap π ρ) (hπ : π.IsUnitary) (hρ 
 theorem adjoint_adjoint (T : ContIntertwiningMap π ρ) (hπ : π.IsUnitary) (hρ : ρ.IsUnitary) :
     (T.adjoint hπ hρ).adjoint hρ hπ = T :=
   ext <| ContinuousLinearMap.adjoint_adjoint T.toContinuousLinearMap
+
+/-- The adjoint of a nonzero intertwining map does not vanish on some vector. -/
+theorem exists_adjoint_apply_ne_zero {T : ContIntertwiningMap π ρ} (hπ : π.IsUnitary)
+    (hρ : ρ.IsUnitary) (hT : T ≠ 0) : ∃ w, T.adjoint hπ hρ w ≠ 0 := by
+  by_contra! h
+  refine hT ?_
+  rw [← T.adjoint_adjoint hπ hρ, show T.adjoint hπ hρ = 0 from DFunLike.ext _ _ h]
+  ext v
+  simp
 
 end ContIntertwiningMap

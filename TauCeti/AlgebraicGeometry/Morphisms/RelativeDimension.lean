@@ -15,8 +15,13 @@ public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.RingTheory.KrullDimension.Fiber
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.KrullDimension.ValuationRing
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Morphisms of relative dimension at most `d`
@@ -39,6 +44,7 @@ Over a valuation ring `R`, a flat morphism `X ⟶ Spec R` locally of finite type
 larger dimension than its generic fibre, so the generic fibre alone controls the relative
 dimension. On an affine open `Spec A` of `X` this is the ring-level inequality
 `dim (κ(p) ⊗[R] A) ≤ dim (Frac R ⊗[R] A)` (`Ideal.ringKrullDim_fiber_le_ringKrullDim_fiber_bot`).
+The same holds over any integral base, by base change to valuation rings dominating its local rings.
 
 Relative dimensions add up under composition of morphisms locally of finite type. The input is
 the fibrewise dimension inequality: if `f : X ⟶ Y` is a morphism of relative dimension at most `d`
@@ -76,6 +82,8 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le`:
   a flat morphism locally of finite type to the spectrum of a valuation ring has relative
   dimension at most `d` as soon as its generic fibre has dimension at most `d`.
+* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le`:
+  the same for a flat morphism locally of finite type to any integral scheme.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_le_add_of_relativeDimensionLE`: for a morphism of
   relative dimension at most `d` from a locally Noetherian scheme, `dim X ≤ dim Y + d`.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.comp`: relative dimensions at most `d` and `e`
@@ -330,6 +338,38 @@ theorem relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le {R 
   exact (relativeDimensionLE_SpecMap_iff R Γ(X, U)).mpr fun p _ ↦
     (p.ringKrullDim_fiber_le_ringKrullDim_fiber_bot).trans hgen
 
+/-- **No fibre of a flat morphism is larger than the generic one.** A flat morphism `f : X ⟶ S`
+locally of finite type to an integral scheme has relative dimension at most `d` exactly when its
+generic fibre has dimension at most `d`. Over a valuation ring this is
+`TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le`. -/
+theorem relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le {S : Scheme.{u}}
+    [IsIntegral S] (f : X ⟶ S) [Flat f] [LocallyOfFiniteType f] :
+    RelativeDimensionLE d f ↔ topologicalKrullDim (f.fiber (genericPoint S)) ≤ d := by
+  refine ⟨fun h ↦ h.topologicalKrullDim_fiber_le _, fun h ↦ ⟨fun y ↦ ?_⟩⟩
+  -- A valuation ring `A` of the function field dominates the local ring at `y`, and by base change
+  -- to `A` it suffices to treat valuation rings.
+  obtain ⟨A, hA, hloc⟩ := IsLocalRing.exists_factor_valuationRing
+    (algebraMap (S.presheaf.stalk y) S.functionField)
+  let φ : S.presheaf.stalk y →+* A := (algebraMap _ S.functionField).codRestrict A.toSubring hA
+  have hφ : Function.Injective φ := fun a b hab ↦
+    IsFractionRing.injective _ S.functionField (congrArg Subtype.val hab)
+  let g : Spec (.of A) ⟶ S := Spec.map (CommRingCat.ofHom φ) ≫ S.fromSpecStalk y
+  have : IsDominant (Spec.map (CommRingCat.ofHom φ)) :=
+    ⟨RingHom.denseRange_comap_of_injective _ hφ⟩
+  have : IsDominant g := inferInstance
+  let z : Spec (.of A) := IsLocalRing.closedPoint A
+  have hz : g z = y := by
+    have : IsLocalHom (CommRingCat.ofHom φ).hom := hloc
+    rw [Scheme.Hom.comp_apply, Spec_closedPoint, Scheme.fromSpecStalk_closedPoint]
+  have hP := IsPullback.of_hasPullback f g
+  have : RelativeDimensionLE d (Limits.pullback.snd f g) := by
+    rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le,
+      ← ((Limits.pullback.snd f g).fiberHomeo _).isHomeomorph.topologicalKrullDim_eq,
+      topologicalKrullDim_fiber_of_isPullback hP, g.genericPoint_eq_of_isDominant]
+    exact h
+  rw [← hz, ← topologicalKrullDim_fiber_of_isPullback hP]
+  exact this.topologicalKrullDim_fiber_le z
+
 /-- A morphism `Spec S ⟶ Spec R` of relative dimension at most `d`, with `S` Noetherian, satisfies
 `dim S ≤ dim R + d`. -/
 private theorem ringKrullDim_le_add_of_relativeDimensionLE {R S : CommRingCat.{u}}
@@ -367,11 +407,9 @@ theorem topologicalKrullDim_le_add_of_relativeDimensionLE [IsLocallyNoetherian X
       = ringKrullDim Γ(X, V x) := PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _
     _ ≤ ringKrullDim Γ(Y, U x) + d :=
       ringKrullDim_le_add_of_relativeDimensionLE (f.appLE (U x) (V x) (hVU x))
-    _ = topologicalKrullDim (Spec Γ(Y, U x)) + d :=
-      congrArg (· + (d : WithBot ℕ∞)) (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _).symm
     _ ≤ topologicalKrullDim Y + d := by
       gcongr
-      exact (hU x).fromSpec.isEmbedding.isInducing.topologicalKrullDim_le
+      exact (hU x).ringKrullDim_le_topologicalKrullDim
 
 /-- If `f : X ⟶ Y` and `g : Y ⟶ Z` are locally of finite type of relative dimensions at most `d`
 and `e`, then `f ≫ g` has relative dimension at most `d + e`. -/
@@ -425,6 +463,12 @@ theorem coheight_le_of_relativeDimensionLE_of_field {K : Type u} [Field K]
     (f : X ⟶ Spec (.of K)) [RelativeDimensionLE d f] (x : X) : Order.coheight x ≤ d := by
   exact_mod_cast (coheight_le_topologicalKrullDim x).trans
     ((relativeDimensionLE_iff_of_field f).mp inferInstance)
+
+/-- A bound on the coheight of every point bounds the relative dimension over a field. -/
+theorem relativeDimensionLE_of_forall_coheight_le_of_field {K : Type u} [Field K]
+    (f : X ⟶ Spec (.of K)) (h : ∀ x : X, Order.coheight x ≤ d) : RelativeDimensionLE d f :=
+  (relativeDimensionLE_iff_of_field f).mpr (by
+    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le h)
 
 /-- A codimension-one point of a scheme of dimension at most one over a field is closed. -/
 theorem CodimensionOnePoint.isClosed_singleton_of_relativeDimensionLE {K : Type u} [Field K]

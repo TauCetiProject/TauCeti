@@ -23,7 +23,12 @@ depend on each other.
 
 * `TauCeti.laplaceKernelBoundedContinuous`: the kernel as a bounded continuous function.
 * `TauCeti.integrable_exp_neg_mul`: the kernel is integrable against any finite measure.
+* `TauCeti.tendsto_setLIntegral_ofReal_exp_neg_mul_toReal_nhdsGE_zero`: for an extended
+  nonnegative `T`, the integral of `e^{-q T}` over `{T < ∞}` tends to `μ {T < ∞}` as `q` decreases
+  to `0`.
 * `TauCeti.laplaceTransformENN`: the extended-nonnegative-valued Laplace transform of a measure.
+* `TauCeti.tendsto_laplaceTransformENN_atTop`: for a finite measure `μ`, the transform tends to
+  `μ{0}` at infinity.
 * `ProbabilityTheory.Kernel.laplaceTransform`: the fibrewise Laplace transform
   `q ↦ ∫⁻ p, exp (-t p) ∂(κ q)` of a transition kernel `κ` into `ℝ≥0`.
 -/
@@ -102,6 +107,34 @@ lemma tendsto_lintegral_ofReal_exp_mul {σ : Measure ℝ≥0} {q : ℝ≥0 → �
     (ae_of_all _ hG_mono)
     (ae_of_all _ fun x => ENNReal.tendsto_ofReal (hG_tendsto_real x))
 
+/-- **The Laplace transform at zero of an extended nonnegative variable.** As `q ≥ 0` tends to `0`,
+the integral of `e^{-q T}` over the event `{T < ∞}` tends to the measure of this event. The measure
+may be infinite. -/
+theorem tendsto_setLIntegral_ofReal_exp_neg_mul_toReal_nhdsGE_zero {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {T : Ω → ℝ≥0∞} (hT : AEMeasurable T μ) :
+    Tendsto (fun q : ℝ ↦ ∫⁻ ω in {ω | T ω ≠ ∞},
+        ENNReal.ofReal (Real.exp (-(q * (T ω).toReal))) ∂μ)
+      (𝓝[≥] 0) (𝓝 (μ {ω | T ω ≠ ∞})) := by
+  have hT' : AEMeasurable (fun ω ↦ (T ω).toNNReal) (μ.restrict {ω | T ω ≠ ∞}) :=
+    hT.restrict.ennreal_toNNReal
+  -- Monotone convergence along `q = 1 / (n + 1)`; the integral is nonincreasing in `q`.
+  have hseq := tendsto_lintegral_ofReal_exp_mul (q := fun _ ↦ 1)
+    (σ := (μ.restrict {ω | T ω ≠ ∞}).map fun ω ↦ (T ω).toNNReal)
+    (fun _ _ h ↦ Nat.one_div_le_one_div h) tendsto_one_div_add_atTop_nhds_zero_nat
+    aemeasurable_const
+  simp only [mul_one, ENNReal.ofReal_one, lintegral_one, Measure.map_apply_of_aemeasurable hT'
+    MeasurableSet.univ, Set.preimage_univ, Measure.restrict_apply_univ] at hseq
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ eventually_nhdsWithin_of_forall fun q hq ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := (hseq.eventually_const_lt ha).exists
+    rw [lintegral_map' (by fun_prop) hT'] at hn
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds (Nat.one_div_pos_of_nat (n := n)))]
+      with q hq
+    exact hn.trans_le <| lintegral_mono fun ω ↦ ENNReal.ofReal_le_ofReal <| Real.exp_le_exp.2 <|
+      neg_le_neg <| mul_le_mul_of_nonneg_right hq ENNReal.toReal_nonneg
+  · refine (lintegral_mono fun ω ↦ ?_).trans_lt (setLIntegral_one (μ := μ) _ ▸ ha)
+    exact ENNReal.ofReal_le_one.2 <| Real.exp_le_one_iff.2 <| neg_nonpos.2 <|
+      mul_nonneg hq ENNReal.toReal_nonneg
+
 /-! ## The extended-nonnegative-valued Laplace transform -/
 
 section Transform
@@ -138,6 +171,23 @@ theorem laplaceTransformENN_le_apply_univ (μ : Measure ℝ≥0) (t : ℝ≥0) :
 theorem laplaceTransformENN_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (t : ℝ≥0) :
     laplaceTransformENN μ t ≠ ⊤ :=
   ((laplaceTransformENN_le_apply_univ μ t).trans_lt (measure_lt_top _ _)).ne
+
+/-- At infinity, the extended-nonnegative-valued Laplace transform of a finite measure `μ` tends
+to the mass `μ{0}` of the atom at `0`, by dominated convergence. -/
+theorem tendsto_laplaceTransformENN_atTop (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
+    Tendsto (laplaceTransformENN μ) atTop (𝓝 (μ {0})) := by
+  rw [funext (laplaceTransformENN_apply μ), ← lintegral_indicator_one (measurableSet_singleton 0)]
+  refine tendsto_lintegral_filter_of_dominated_convergence 1 (.of_forall fun t ↦ by fun_prop)
+    (.of_forall fun t ↦ .of_forall fun p ↦ ?_) (by simp) (.of_forall fun p ↦ ?_)
+  · rw [Pi.one_apply, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_mul, neg_nonpos]
+    positivity
+  · rcases eq_or_ne p 0 with rfl | hp
+    · simp
+    have hp' : (0 : ℝ) < p := by positivity
+    rw [Set.indicator_of_notMem (by simpa using hp), ← ENNReal.ofReal_zero]
+    simp_rw [neg_mul]
+    exact ENNReal.tendsto_ofReal (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      ((NNReal.tendsto_coe_atTop.2 tendsto_id).atTop_mul_const hp'))
 
 end Transform
 

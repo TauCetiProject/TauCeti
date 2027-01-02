@@ -6,9 +6,15 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # Graded base change of symmetric algebras
@@ -27,6 +33,11 @@ The image computation follows the image-of-powers argument in
 restricts the graded comparison to each homogeneous component, using
 `Submodule.baseChange_map` and `Submodule.baseChange_pow` over commutative semirings.
 
+For the dual `M*` of a finite projective module `M` over a commutative ring, `S ⊗[R] M*` is the dual
+of `S ⊗[R] M`. So polynomial functions, the elements of `Sym(M*)`, commute with scalar extension:
+`S ⊗[R] Sym(M*) ≃ Sym((S ⊗[R] M)*)`. At the point `1 ⊗ x`, the image of `s ⊗ p` takes the value
+`s * p x`. This isomorphism, too, identifies the homogeneous pieces of each degree.
+
 ## Main declarations
 
 * `TauCeti.SymmetricAlgebra.homogeneousSubmoduleEquivBaseChange`: symmetric powers commute
@@ -40,6 +51,19 @@ restricts the graded comparison to each homogeneous component, using
   of homogeneous degree in both directions.
 * `TauCeti.SymmetricAlgebra.scalarTensorGradedAlgHom_gradedZeroRingHom_comp_algebraMap` and
   its inverse counterpart: the degree-zero comparisons preserve scalars.
+* `SymmetricAlgebra.coe_baseChangeHom_eq_mapₛₗ`: the extension of scalars `Sym M → Sym (S ⊗ M)` is
+  the map induced by the semilinear map `m ↦ 1 ⊗ m`.
+* `SymmetricAlgebra.dualBaseChangeEquiv`: polynomial functions on a finite projective module
+  commute with scalar extension.
+* `SymmetricAlgebra.lift_eval_dualBaseChangeEquiv_tmul`: the values of an extended polynomial
+  function at the points `1 ⊗ x`.
+* `SymmetricAlgebra.dualBaseChangeEquiv_mem_homogeneousSubmodule_iff` and
+  `SymmetricAlgebra.dualBaseChangeEquiv_symm_mem_baseChange_iff`: `dualBaseChangeEquiv` and its
+  inverse preserve and reflect homogeneous degree.
+* `TauCeti.SymmetricAlgebra.isIntegral_map_baseChange`: integrality of `Sym(N)` over the image of a
+  subalgebra of `Sym(M)` is preserved by scalar extension.
+* `TauCeti.SymmetricAlgebra.map_baseChange_eq_zero`: if the elements of `Sym(M)` killed by all the
+  `Sym(f i)` are killed by `Sym(g)`, the same holds after a projective scalar extension.
 
 Naturality is provided by `LinearMap.scalarTensorBialgEquiv_comp_map` in
 `TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange`.
@@ -219,6 +243,13 @@ variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
 theorem scalarTensorGradedAlgHomSymm_apply (x : SymmetricAlgebra S (S ⊗[R] M)) :
     scalarTensorGradedAlgHomSymm x = (scalarTensorBialgEquiv (k := R) (K := S)).symm x := (rfl)
 
+/-- The extension of scalars is the ring homomorphism induced by the semilinear map
+`m ↦ 1 ⊗ m`. -/
+theorem coe_baseChangeHom_eq_mapₛₗ {f : M →ₛₗ[algebraMap R S] S ⊗[R] M}
+    (hf : ∀ m, f m = 1 ⊗ₜ m) :
+    (baseChangeHom R M S : SymmetricAlgebra R M →+* SymmetricAlgebra S (S ⊗[R] M)) = mapₛₗ f := by
+  ext x <;> simp [hf, IsScalarTower.algebraMap_apply R S (SymmetricAlgebra S (S ⊗[R] M))]
+
 end SymmetricAlgebra
 
 namespace TauCeti.SymmetricAlgebra
@@ -311,4 +342,132 @@ theorem scalarTensorBialgEquiv_symm_mem_baseChange_iff {n : ℕ}
   rw [← TensorProduct.scalarTensorBialgEquiv_mem_homogeneousSubmodule_iff,
     BialgEquiv.apply_symm_apply]
 
+/-! ### Polynomial functions -/
+
+section Dual
+
+open Module TauCeti.Module.Dual
+
+variable {R M : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+
+variable (R M) in
+/-- **Polynomial functions commute with extension of scalars.** For a finite projective module `M`,
+the algebra isomorphism from `S ⊗[R] Sym(M*)` to the polynomial functions on `S ⊗[R] M` that sends
+`s ⊗ φ`, for a linear form `φ` on `M`, to `s` times the extension of `φ`. -/
+noncomputable def dualBaseChangeEquiv :
+    S ⊗[R] SymmetricAlgebra R (Dual R M) ≃ₐ[S] SymmetricAlgebra S (Dual S (S ⊗[R] M)) :=
+  (scalarTensorBialgEquiv (k := R) (K := S) (M := Dual R M)).toAlgEquiv.trans
+    (mapEquiv S baseChangeEvaluationEquiv)
+
+/-- On a pure tensor of a linear form, `dualBaseChangeEquiv` is the extension of that linear
+form. -/
+@[simp]
+theorem dualBaseChangeEquiv_tmul_ι (s : S) (φ : Dual R M) :
+    dualBaseChangeEquiv R M S (s ⊗ₜ[R] ι R (Dual R M) φ) =
+      s • ι S (Dual S (S ⊗[R] M)) (Dual.baseChange S φ) := by
+  rw [dualBaseChangeEquiv, AlgEquiv.trans_apply, BialgEquiv.coe_toAlgEquiv,
+    scalarTensorBialgEquiv_tmul_ι, mapEquiv_ι, baseChangeEvaluationEquiv_apply,
+    Module.Dual.baseChangeEvaluation_tmul_eq_smul, map_smul]
+
+/-- The inverse of `dualBaseChangeEquiv` sends the extension of a linear form `φ` to `1 ⊗ φ`. -/
+@[simp]
+theorem dualBaseChangeEquiv_symm_ι_baseChange (φ : Dual R M) :
+    (dualBaseChangeEquiv R M S).symm (ι S (Dual S (S ⊗[R] M)) (Dual.baseChange S φ)) =
+      1 ⊗ₜ[R] ι R (Dual R M) φ := by
+  rw [AlgEquiv.symm_apply_eq, dualBaseChangeEquiv_tmul_ι, one_smul]
+
+/-- **Values of an extended polynomial function**: at the point `1 ⊗ x`, the polynomial function
+corresponding to `s ⊗ p` takes the value `s * p x`. -/
+@[simp]
+theorem lift_eval_dualBaseChangeEquiv_tmul (s : S) (p : SymmetricAlgebra R (Dual R M)) (x : M) :
+    lift (Dual.eval S (S ⊗[R] M) (1 ⊗ₜ[R] x)) (dualBaseChangeEquiv R M S (s ⊗ₜ[R] p)) =
+      s * algebraMap R S (lift (Dual.eval R M x) p) := by
+  have h : (lift (Dual.eval S (S ⊗[R] M) (1 ⊗ₜ[R] x))).comp (dualBaseChangeEquiv R M S).toAlgHom =
+      Algebra.TensorProduct.lift (AlgHom.id S S) ((Algebra.ofId R S).comp (lift (Dual.eval R M x)))
+        fun _ _ ↦ Commute.all _ _ := by
+    ext φ
+    simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+  simpa [Algebra.ofId_apply] using DFunLike.congr_fun h (s ⊗ₜ[R] p)
+
+/-- **Extension of scalars of polynomial functions preserves degrees**: the polynomial function on
+`S ⊗[R] M` corresponding to `x` is homogeneous of degree `n` exactly when `x` lies in the scalar
+extension of the polynomial functions on `M` of degree `n`. -/
+@[simp]
+theorem dualBaseChangeEquiv_mem_homogeneousSubmodule_iff {n : ℕ}
+    {x : S ⊗[R] SymmetricAlgebra R (Dual R M)} :
+    dualBaseChangeEquiv R M S x ∈ homogeneousSubmodule S (Dual S (S ⊗[R] M)) n ↔
+      x ∈ (homogeneousSubmodule R (Dual R M) n).baseChange S := by
+  rw [← TensorProduct.scalarTensorBialgEquiv_mem_homogeneousSubmodule_iff, dualBaseChangeEquiv,
+    AlgEquiv.trans_apply, BialgEquiv.coe_toAlgEquiv]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have := map_mem_homogeneousSubmodule
+      (baseChangeEvaluationEquiv (R := R) (A := S) (M := M)).symm.toLinearMap h
+    rwa [← mapEquiv_apply, ← mapEquiv_symm, AlgEquiv.symm_apply_apply] at this
+  · rw [mapEquiv_apply]
+    exact map_mem_homogeneousSubmodule _ h
+
+/-- The inverse of `dualBaseChangeEquiv` preserves and reflects homogeneous degree as well. -/
+-- Compare degrees before `Submodule.baseChange_pow` expands the source piece.
+@[simp↓]
+theorem dualBaseChangeEquiv_symm_mem_baseChange_iff {n : ℕ}
+    {x : SymmetricAlgebra S (Dual S (S ⊗[R] M))} :
+    (dualBaseChangeEquiv R M S).symm x ∈ (homogeneousSubmodule R (Dual R M) n).baseChange S ↔
+      x ∈ homogeneousSubmodule S (Dual S (S ⊗[R] M)) n := by
+  rw [← dualBaseChangeEquiv_mem_homogeneousSubmodule_iff, AlgEquiv.apply_symm_apply]
+
+end Dual
+
 end SymmetricAlgebra
+
+namespace TauCeti.SymmetricAlgebra
+
+variable {R M N : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- **Integrality over the image of a subalgebra is preserved by scalar extension.** Let
+`f : M → N` be linear, and suppose that `Sym(N)` is integral over the image of a subalgebra `J` of
+`Sym(M)`. If a subalgebra `J'` of `Sym(S ⊗ M)` contains the elements `1 ⊗ p` with `p ∈ J`, then
+`Sym(S ⊗ N)` is integral over the image of `J'`. -/
+theorem isIntegral_map_baseChange (f : M →ₗ[R] N) {J : Subalgebra R (SymmetricAlgebra R M)}
+    {J' : Subalgebra S (SymmetricAlgebra S (S ⊗[R] M))}
+    (hJ : ∀ p ∈ J, scalarTensorBialgEquiv (k := R) (K := S) (1 ⊗ₜ[R] p) ∈ J')
+    [Algebra.IsIntegral (J.map (map R f)) (SymmetricAlgebra R N)] :
+    Algebra.IsIntegral (J'.map (map S (f.baseChange S))) (SymmetricAlgebra S (S ⊗[R] N)) := by
+  let ψ : SymmetricAlgebra R N →+* SymmetricAlgebra S (S ⊗[R] N) :=
+    ((scalarTensorBialgEquiv (k := R) (K := S) (M := N)).toAlgEquiv : _ →+* _).comp
+      (Algebra.TensorProduct.includeRight : _ →ₐ[R] S ⊗[R] SymmetricAlgebra R N).toRingHom
+  have hψ (q) : ψ q = scalarTensorBialgEquiv (k := R) (K := S) (1 ⊗ₜ[R] q) := by
+    simp [ψ]
+  let φ : J.map (map R f) →+* J'.map (map S (f.baseChange S)) :=
+    (ψ.comp (J.map (map R f)).val.toRingHom).codRestrict _ <| by
+      rintro ⟨_, p, hp, rfl⟩
+      exact ⟨_, hJ p hp, by simp [hψ]⟩
+  refine isIntegral_of_span_eq_top _ (s := Set.range (TensorProduct.mk R S N 1)) ?_ ?_
+  · rw [← Submodule.baseChange_top (R := R), Submodule.baseChange_eq_span, Submodule.map_top,
+      LinearMap.coe_range]
+  · rintro _ ⟨n, rfl⟩
+    have h := IsIntegral.map_of_comp_eq φ ψ (RingHom.ext fun _ ↦ by simp [φ])
+      (Algebra.IsIntegral.isIntegral (R := J.map (map R f)) (ι R N n))
+    rwa [hψ, scalarTensorBialgEquiv_tmul_ι] at h
+
+/-- **Vanishing under a family of maps, after scalar extension.** Suppose that `Sym(g) p = 0` for
+every `p` in `Sym(M)` killed by all the maps `Sym(f i)`. If `S` is projective over `R`, the same
+holds for the extensions of scalars of `g` and of the `f i`. -/
+theorem map_baseChange_eq_zero [Module.Projective R S] {ι' : Type*} {Q : ι' → Type*}
+    [∀ i, AddCommMonoid (Q i)] [∀ i, Module R (Q i)] (f : ∀ i, M →ₗ[R] Q i) (g : M →ₗ[R] N)
+    (h : ∀ p, (∀ i, map R (f i) p = 0) → map R g p = 0) {p : SymmetricAlgebra S (S ⊗[R] M)}
+    (hp : ∀ i, map S ((f i).baseChange S) p = 0) : map S (g.baseChange S) p = 0 := by
+  obtain ⟨z, rfl⟩ : ∃ z, scalarTensorBialgEquiv (k := R) (K := S) z = p :=
+    (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).surjective p
+  simp only [LinearMap.map_baseChange_scalarTensorBialgEquiv, EmbeddingLike.map_eq_zero_iff]
+    at hp ⊢
+  -- The kernel of the extension of `Sym(f i)` is the extension of its kernel, and so is the
+  -- intersection of all of these.
+  have hle : ⨅ i, LinearMap.ker (map R (f i)).toLinearMap ≤ LinearMap.ker (map R g).toLinearMap :=
+    fun p hp ↦ h p fun i ↦ (Submodule.mem_iInf _).1 hp i
+  have hle' := Submodule.baseChange_mono (A := S) hle
+  simp only [Submodule.baseChange_iInf_of_projective, ← LinearMap.ker_baseChange_of_flat] at hle'
+  exact hle' ((Submodule.mem_iInf _).2 hp)
+
+end TauCeti.SymmetricAlgebra

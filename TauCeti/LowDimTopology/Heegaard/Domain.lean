@@ -75,6 +75,8 @@ differential of `HF̂` is a finite count.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.finite_region`: a diagram has finitely many regions.
+* `TauCeti.HeegaardRegionSystem.finite_basepoint`: when distinct basepoints lie in distinct regions,
+  there are finitely many of them.
 * `TauCeti.HeegaardRegionSystem.boundary_boundary_eq_zero`: the full boundary of every region
   chain is a cycle.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary_eq_zero_iff`: a `1`-chain on the `α`-arcs is a
@@ -343,6 +345,12 @@ theorem finite_region : Finite Region := by
     · exact ⟨(p, 3), h⟩
     · exact (hP h).elim
 
+include H in
+/-- There are finitely many basepoints when distinct basepoints lie in distinct regions. -/
+theorem finite_basepoint (h : Function.Injective H.basepoint) : Finite Basepoint :=
+  have := H.finite_region
+  .of_injective H.basepoint h
+
 section WithBasepoints
 
 /-- The same curves and regions with the basepoints replaced by basepoints indexed by `B` in the
@@ -580,6 +588,36 @@ theorem alphaArcBoundary_alphaBoundary_point_right
   simp only [HeegaardIntersectionSystem.point_apply] at hi
   rw [(isDomainBetween_iff.mp hD).1]
   simp [hi]
+
+/-- The boundary of the `α`-part of a domain from `x` to `y` has coefficient `-1` at `p` exactly
+when `p` is a point of `x` which is not used by `y`. -/
+theorem alphaArcBoundary_alphaBoundary_eq_neg_one_iff (hD : H.IsDomainBetween x y D)
+    {p : Point} : H.alphaArcBoundary (H.alphaBoundary D) p = -1 ↔
+      H.point x (H.alpha p) = p ∧ H.point x (H.alpha p) ≠ H.point y (H.alpha p) := by
+  classical
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => h₁ ▸ hD.alphaArcBoundary_alphaBoundary_point_left h₂⟩
+  rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_apply,
+    H.generatorChain_apply] at h
+  split_ifs at h with h₁ h₂ h₃
+  · omega
+  · omega
+  · exact ⟨h₃, fun e => h₁ (e.symm.trans h₃)⟩
+  · omega
+
+/-- The boundary of the `α`-part of a domain from `x` to `y` has coefficient `1` at `p` exactly
+when `p` is a point of `y` which is not used by `x`. -/
+theorem alphaArcBoundary_alphaBoundary_eq_one_iff (hD : H.IsDomainBetween x y D) {p : Point} :
+    H.alphaArcBoundary (H.alphaBoundary D) p = 1 ↔
+      H.point y (H.alpha p) = p ∧ H.point x (H.alpha p) ≠ H.point y (H.alpha p) := by
+  classical
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => h₁ ▸ hD.alphaArcBoundary_alphaBoundary_point_right h₂⟩
+  rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_apply,
+    H.generatorChain_apply] at h
+  split_ifs at h with h₁ h₂
+  · omega
+  · exact ⟨h₁, fun e => h₂ (e.trans h₁)⟩
+  · omega
+  · omega
 
 end IsDomainBetween
 

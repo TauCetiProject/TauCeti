@@ -19,7 +19,7 @@ to those of `y` by paths in the `α`-curves, join the points of `y` back to thos
 in the `β`-curves, and take the class of the resulting loop in
 `H₁(Σ) / ⟨[α₁], …, [β₁], …⟩ ≅ H₁(Y)`. Changing the paths changes the loop by whole curves, so
 the class is well defined. It vanishes exactly when some domain connects `x` to `y`, and
-`s_z(x) - s_z(y)` is the Poincaré dual of `ε(x, y)` (Ozsváth–Szabó, Lemma 2.19). So `ε` sorts
+`s_z(y) - s_z(x)` is the Poincaré dual of `ε(x, y)` (Ozsváth–Szabó, Lemma 2.19). So `ε` sorts
 the generators into the spin^c summands of the Heegaard Floer chain complex, and the differential
 only counts disks between generators in the same summand.
 
@@ -31,8 +31,10 @@ boundaries of domains and the cycles supported on whole curves. For the incidenc
 actual diagram in which every attaching curve meets the other family, so that the arcs cover
 `α ∪ β`, the boundaries of domains are exactly the cycles of `α ∪ β` that bound in `Σ`,
 so this group is the image of `H₁(α ∪ β)` in `H₁(Σ) / ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y)` and embeds in
-`H₁(Y)`; that identification is geometric and is not formalized here. The embedding need not be
-onto: for the genus-one diagram of `S¹ × S²` in
+`H₁(Y)`; for a diagram drawn on a space, the map to `H₁(Σ) / ⟨[αᵢ], [βⱼ]⟩` and its injectivity under
+this condition on the boundaries of domains are in
+`TauCeti.LowDimTopology.Heegaard.CurveSystem.FirstHomology`. The embedding need not be onto: for
+the genus-one diagram of `S¹ × S²` in
 `TauCeti.LowDimTopology.Heegaard.CircleTimesSphere`, the core of the annulus is not homologous
 to a cycle in `α ∪ β`, and the group is trivial although `H₁(S¹ × S²) = ℤ`. Since `ε(x, y)` is
 the class of a cycle in `α ∪ β`, nothing is lost for it.
@@ -62,6 +64,8 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.sub_smul_one_mem_periodicDomains_iff`: for one basepoint, a domain
+  bounded by whole curves is periodic after subtracting a multiple of the surface.
 * `TauCeti.HeegaardRegionSystem.exists_isConnectingChain`: any two generators are joined by a
   connecting chain.
 * `TauCeti.HeegaardRegionSystem.IsConnectingChain.epsilon_eq`: `ε(x, y)` is the class of every
@@ -182,6 +186,27 @@ theorem arcRelations_le_arcCycles : H.arcRelations ≤ H.arcCycles := by
 /-- The boundary of a domain is a cycle. -/
 theorem domainBoundary_mem_arcCycles (D : Region → ℤ) : H.domainBoundary D ∈ H.arcCycles :=
   H.arcBoundary_domainBoundary D
+
+/-- Subtracting a multiple of the whole surface from a domain does not change its boundary. -/
+theorem domainBoundary_sub_smul_one (D : Region → ℤ) (m : ℤ) :
+    H.domainBoundary (D - m • 1) = H.domainBoundary D := by
+  rw [map_sub, map_zsmul, H.domainBoundary_apply 1, alphaBoundary_one, betaBoundary_one,
+    Prod.mk_zero_zero, smul_zero, sub_zero]
+
+variable {H} in
+/-- **Normalization at the basepoint.** In a diagram with one basepoint `z`, subtracting from a
+domain `D` the multiple of the whole surface with the same multiplicity at `z` gives a periodic
+domain exactly when the boundary of `D` is a combination of whole curves. The boundary is unchanged
+(`TauCeti.HeegaardRegionSystem.domainBoundary_sub_smul_one`). For a diagram with a generator these
+are the domains from it to itself
+(`TauCeti.HeegaardRegionSystem.isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains`); no
+generator is needed here. -/
+theorem sub_smul_one_mem_periodicDomains_iff [Subsingleton Basepoint] (z : Basepoint)
+    {D : Region → ℤ} :
+    D - D (H.basepoint z) • 1 ∈ H.periodicDomains ↔ H.domainBoundary D ∈ H.curveCycles := by
+  rw [← H.domainBoundary_sub_smul_one D (D (H.basepoint z)), domainBoundary_apply,
+    mem_curveCycles_iff, mem_periodicDomains_iff]
+  exact and_iff_right fun z' ↦ by simp [Subsingleton.elim z' z]
 
 /-- The `1`-chain running once around every `α`-curve is a cycle. -/
 theorem one_zero_mem_arcCycles : ((1, 0) : (Point → ℤ) × (Point → ℤ)) ∈ H.arcCycles :=

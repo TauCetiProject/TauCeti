@@ -10,9 +10,10 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import Mathlib.Probability.StrongLaw
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Integral.Log.FiniteAverage
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -122,6 +123,13 @@ theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
   rw [← hcoe] at hx
   simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
     ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr hc) hx
+
+/-- At an atom `x` of the proposal `q` of finite positive mass, the importance weight is the
+ratio `p {x} / q {x}` of the masses. -/
+theorem isWeight_eq_measureReal_singleton_div [p.HaveLebesgueDecomposition q] {x : α}
+    (hx : q {x} ≠ 0) (hx' : q {x} ≠ ∞) : isWeight p q x = p.real {x} / q.real {x} := by
+  rw [isWeight_def, Measure.rnDeriv_eq_measure_singleton_div hx hx', ENNReal.toReal_div,
+    measureReal_def, measureReal_def]
 
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
@@ -344,16 +352,8 @@ misses exactly the part of `p` that `q` cannot see. Only a Lebesgue decompositio
 of `f` for `p` are needed; the density need not be finite almost everywhere. -/
 theorem integral_mul_isWeight [p.HaveLebesgueDecomposition q] (hf : Integrable f p) :
     ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p - ∫ x, f x ∂p.singularPart q := by
-  have hd : Integrable f (q.withDensity (p.rnDeriv q)) :=
-    hf.mono_measure (Measure.withDensity_rnDeriv_le p q)
-  have hw : (∫ x, f x ∂q.withDensity (p.rnDeriv q)) = ∫ x, f x * isWeight p q x ∂q := by
-    rw [hd.integral_withDensity_eq_integral_toReal_smul (p.measurable_rnDeriv q).aemeasurable]
-    simp only [smul_eq_mul, isWeight_def, mul_comm (f _)]
-  have hs : (∫ x, f x ∂p) =
-      (∫ x, f x ∂q.withDensity (p.rnDeriv q)) + ∫ x, f x ∂p.singularPart q := by
-    have h := integral_add_measure hd (hf.mono_measure (Measure.singularPart_le p q))
-    rwa [p.rnDeriv_add_singularPart q] at h
-  rw [hs, hw, add_sub_cancel_right]
+  rw [hf.integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := q), add_sub_cancel_right]
+  simp only [smul_eq_mul, isWeight_def, mul_comm (f _)]
 
 /-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, the weighted integrand `f w` is
 integrable for the proposal `q` exactly when `f` is integrable for the target `p`. -/

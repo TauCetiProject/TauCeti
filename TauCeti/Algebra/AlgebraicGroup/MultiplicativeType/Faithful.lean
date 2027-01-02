@@ -18,6 +18,10 @@ whose source is of multiplicative type is determined by its map on geometric gro
 elements. These elements span after extension to an algebraic closure, and scalar extension
 detects equality of the original coordinate maps.
 
+Injectivity is detected in the same way: a coordinate Hopf map whose source is of multiplicative
+type is injective if it is injective on geometric characters
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.hom_injective_of_geometricCharacterMap_injective`).
+
 Only the target group must be of multiplicative type; the source group need not be of finite
 type. No perfectness or smoothness hypothesis is needed, so this also applies to nonreduced
 groups of multiplicative type. The representation-valued formulation retains the Galois action
@@ -45,6 +49,24 @@ theorem geometricCharacterMap_injective (hH : multiplicativeTypeCommHopfAlgPrope
     CommHopfAlgCat.hom_baseChangeMap] at hfg
   exact _root_.CommHopfAlgCat.hom_ext
     (BialgHom.mapGroupLike_tensorProductMap_injective hH.span_groupLike_algebraicClosure_eq_top hfg)
+
+/-- A coordinate morphism out of a multiplicative-type Hopf algebra is injective if it is injective
+on geometric characters. The target coordinate algebra is arbitrary. -/
+theorem hom_injective_of_geometricCharacterMap_injective
+    (hH : multiplicativeTypeCommHopfAlgProperty k H) {f : H.obj ⟶ K}
+    (hf : Function.Injective (CommHopfAlgCat.geometricCharacterMap f)) :
+    Function.Injective f.hom := by
+  let g : AlgebraicClosure k ⊗[k] H →ₐc[AlgebraicClosure k] AlgebraicClosure k ⊗[k] K :=
+    Bialgebra.TensorProduct.map (BialgHom.id _ _) f.hom
+  have hg : Function.Injective g.mapGroupLike := by
+    simpa only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
+      CommHopfAlgCat.hom_baseChangeMap] using hf
+  have hbase : Function.Injective g :=
+    g.injective_of_mapGroupLike_injective hH.span_groupLike_algebraicClosure_eq_top hg
+      linearIndep_groupLikeVal
+  refine fun x y h ↦ Algebra.TensorProduct.includeRight_injective (A := AlgebraicClosure k)
+    (FaithfulSMul.algebraMap_injective k _) (hbase ?_)
+  simp [g, h]
 
 /-- Equality of the induced Galois-equivariant character maps detects equality of coordinate
 morphisms out of a multiplicative-type Hopf algebra. -/

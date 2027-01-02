@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 
 /-!
 # The tangent Lie algebra of the additive group
@@ -35,7 +39,15 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
   maps from its coordinate module.
 * `TauCeti.AdditiveGroup.gaTangentLinearEquiv`: the tangent module of `𝔾ₐ` is the coefficient
   algebra `B`.
+* `TauCeti.AdditiveGroup.dualNumberPoint_gaTangentLinearEquiv_symm`: the dual-number point of the
+  tangent vector with parameter `b` is the point `ε b` of `𝔾ₐ`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
+* `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
+  directional derivatives.
+* `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: they are locally
+  nilpotent.
+* `BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero`:
+  so are those of the images of tangent vectors under homomorphisms from a vector group.
 -/
 
 public section
@@ -147,6 +159,22 @@ theorem gaTangentLinearEquiv_symm_apply_ι (b : B) :
 
 end Tangent
 
+section DualNumber
+
+variable {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B]
+
+/-- The dual-number point of the tangent vector of `𝔾ₐ` with parameter `b` is `ε b`. -/
+@[simp]
+theorem dualNumberPoint_gaTangentLinearEquiv_symm (b : B) :
+    ((gaTangentLinearEquiv (R := R) (B := B)).symm b).dualNumberPoint =
+      gaPointsMulEquiv.symm (.ofAdd (TrivSqZeroExt.inr b)) := by
+  -- Both points are determined by their value at the coordinate `ι(1)`, whose counit is zero.
+  rw [MulEquiv.eq_symm_apply, ← ofAdd_ofConv_ι_one, Derivation.dualNumberPoint_apply]
+  rw [SymmetricAlgebra.counit_ι, map_zero, TrivSqZeroExt.inl_zero, zero_add,
+    ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+end DualNumber
+
 section Lie
 
 variable {R : Type u} [CommSemiring R]
@@ -164,6 +192,50 @@ theorem tangent_bracket_eq_zero
 
 end Lie
 
+section InvariantDerivation
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommMonoid M] [Module R M]
+
+/-- The left-invariant derivation of a tangent vector `d` of a vector group is the directional
+derivative along the linear form that corresponds to `d`. This is not a simp lemma, because it would
+rewrite the left sides of the simp lemmas on `leftInvariantDerivation`. -/
+theorem leftInvariantDerivation_eq_pderiv (d : Derivation R (SymmetricAlgebra R M)
+    (CounitAlgebra R (SymmetricAlgebra R M) R)) :
+    leftInvariantDerivation d = SymmetricAlgebra.pderiv (tangentLinearEquiv d) := by
+  refine SymmetricAlgebra.derivation_ext fun x ↦ ?_
+  -- Unfolding `algEquivSelf` would leave a scalar in the counit-coefficient synonym.
+  simp [leftInvariantDerivation_apply, Algebra.algebraMap_eq_smul_one,
+    -CounitAlgebra.algEquivSelf_apply]
+
+/-- **The left-invariant derivations of a vector group are locally nilpotent**, over every
+commutative ring. -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero (d : Derivation R (SymmetricAlgebra R M)
+    (CounitAlgebra R (SymmetricAlgebra R M) R)) (x : SymmetricAlgebra R M) :
+    ∃ n, (leftInvariantDerivation d)^[n] x = 0 := by
+  rw [leftInvariantDerivation_eq_pderiv]
+  exact SymmetricAlgebra.exists_iterate_pderiv_eq_zero _ x
+
+end InvariantDerivation
+
 end AdditiveGroup
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti TauCeti.Bialgebra
+
+variable {R : Type*} [CommRing R] {M : Type*} [AddCommMonoid M] [Module R M]
+  {H : Type*} [CommRing H] [Bialgebra R H]
+
+/-- **Homomorphisms from a vector group have locally nilpotent derivatives**: the left-invariant
+derivation of the image of a tangent vector `d` under the differential of a homomorphism `φ` from a
+vector group to an affine monoid is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero
+    (φ : H →ₐc[R] SymmetricAlgebra R M)
+    (d : Derivation R (SymmetricAlgebra R M) (CounitAlgebra R (SymmetricAlgebra R M) R)) (x : H) :
+    ∃ n, (leftInvariantDerivation (derivationComp φ d))^[n] x = 0 :=
+  φ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d
+    (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero d) x
+
+end BialgHom

@@ -116,9 +116,10 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
   in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
   (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles and matrices over them
-  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`.
-* `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
-  of a vector `u` over the infinite adeles with `u* u = 1` have norm at most one at every place.
+  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`. Hence the values
+  `(Φ_w(x))_w` of `x ∈ E` are dense in `∏_w ℂ` (`TauCeti.CMType.denseRange_embedding`).
+* `NumberField.InfiniteAdeleRing.norm_apply_sq_le_of_star_dotProduct_self_eq`: the entries of a
+  vector `u` over the infinite adeles with `u* u = a` satisfy `‖uⱼ‖² ≤ ‖a‖` at every place.
 
 ## References
 
@@ -800,23 +801,31 @@ theorem _root_.Matrix.map_star_infiniteAdeleToComplex {n : Type*}
 
 open Matrix in
 variable {ι : Type*} [Fintype ι] in
-/-- **The entries of a unit vector over the infinite adeles have norm at most one.** If
-`u* u = 1` for a vector `u` over the infinite adeles of a CM field, then every entry of `u` has
-norm at most one at every infinite place `w`: read in `ℂ` through the embedding attached to `w`,
-which turns conjugation into complex conjugation, `u` becomes a complex unit vector. -/
-theorem norm_apply_le_one_of_star_dotProduct_self_eq_one {u : ι → InfiniteAdeleRing E}
-    (hu : star u ⬝ᵥ u = 1) (j : ι) (w : InfinitePlace E) : ‖u j w‖ ≤ 1 := by
-  have hsum : ∑ i, ‖TauCeti.infiniteAdeleToComplex E w (u i)‖ ^ 2 = 1 := by
+/-- **The entries of a vector over the infinite adeles are bounded by its hermitian norm.** If
+`u* u = a` for a vector `u` over the infinite adeles of a CM field, then every entry of `u`
+satisfies `‖uⱼ‖² ≤ ‖a‖` at every infinite place `w`: read in `ℂ` through the embedding attached to
+`w`, which turns conjugation into complex conjugation, `a` becomes the sum of the `|uᵢ|²`. -/
+theorem norm_apply_sq_le_of_star_dotProduct_self_eq {u : ι → InfiniteAdeleRing E}
+    {a : InfiniteAdeleRing E} (hu : star u ⬝ᵥ u = a) (j : ι) (w : InfinitePlace E) :
+    ‖u j w‖ ^ 2 ≤ ‖a w‖ := by
+  have hnorm (b : InfiniteAdeleRing E) : ‖b w‖ = ‖TauCeti.infiniteAdeleToComplex E w b‖ := by
+    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
+      (map_zero _) (b w), ← TauCeti.infiniteAdeleToComplex_apply]
+  have hsum : ∑ i, ‖TauCeti.infiniteAdeleToComplex E w (u i)‖ ^ 2 =
+      (TauCeti.infiniteAdeleToComplex E w a).re := by
     have h := congrArg (TauCeti.infiniteAdeleToComplex E w) hu
     simp only [dotProduct, Pi.star_apply, map_sum, map_mul, TauCeti.infiniteAdeleToComplex_star,
-      RCLike.star_def, Complex.conj_mul', map_one] at h
-    exact_mod_cast h
-  have hj : ‖TauCeti.infiniteAdeleToComplex E w (u j)‖ ^ 2 ≤ 1 :=
-    hsum ▸ Finset.single_le_sum (fun i _ ↦ sq_nonneg ‖TauCeti.infiniteAdeleToComplex E w (u i)‖)
-      (Finset.mem_univ j)
-  rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-    (map_zero _) (u j w), ← TauCeti.infiniteAdeleToComplex_apply]
-  exact (sq_le_one_iff₀ (norm_nonneg _)).1 hj
+      RCLike.star_def, Complex.conj_mul'] at h
+    simpa only [← Complex.ofReal_pow, ← Complex.ofReal_sum, Complex.ofReal_re] using
+      congrArg Complex.re h
+  rw [hnorm (u j), hnorm a]
+  calc
+    ‖TauCeti.infiniteAdeleToComplex E w (u j)‖ ^ 2 ≤
+        ∑ i, ‖TauCeti.infiniteAdeleToComplex E w (u i)‖ ^ 2 :=
+      Finset.single_le_sum (fun i _ ↦ sq_nonneg ‖TauCeti.infiniteAdeleToComplex E w (u i)‖)
+        (Finset.mem_univ j)
+    _ = (TauCeti.infiniteAdeleToComplex E w a).re := hsum
+    _ ≤ ‖TauCeti.infiniteAdeleToComplex E w a‖ := Complex.re_le_norm _
 
 end NumberField.InfiniteAdeleRing
 
@@ -898,6 +907,20 @@ theorem infiniteAdeleHomeomorphPi_apply (a : InfiniteAdeleRing E) (w : InfiniteP
     Φ.infiniteAdeleHomeomorphPi a w = Φ.infiniteAdeleToComplex w a := by
   rw [infiniteAdeleHomeomorphPi, Homeomorph.piCongrRight_apply, infiniteAdeleToComplex_apply]
   exact Φ.completionRingEquiv_apply w (a w)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- **Weak approximation at the infinite places, read through `Φ`.** For a number field `E` with a
+CM type `Φ`, the values `(Φ_w(x))_w` of the elements `x ∈ E` at the embeddings of `Φ` above the
+infinite places `w` are dense in `∏_w ℂ`. -/
+theorem denseRange_embedding [NumberField E] :
+    DenseRange fun (x : E) (w : InfinitePlace E) ↦ Φ.embedding w x := by
+  have h : (fun (x : E) (w : InfinitePlace E) ↦ Φ.embedding w x) =
+      Φ.infiniteAdeleHomeomorphPi ∘ algebraMap E (InfiniteAdeleRing E) := by
+    funext x w
+    rw [Function.comp_apply, infiniteAdeleHomeomorphPi_apply, infiniteAdeleToComplex_algebraMap]
+  rw [h]
+  exact Φ.infiniteAdeleHomeomorphPi.surjective.denseRange.comp
+    (InfiniteAdeleRing.denseRange_algebraMap E) Φ.infiniteAdeleHomeomorphPi.continuous
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- Reading the component at `w` of `Φ.infiniteAdeleHomeomorphPi.symm x` through `Φ_w` recovers

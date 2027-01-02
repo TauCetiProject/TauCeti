@@ -10,18 +10,20 @@ public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 /-!
 # Empirical measures of orbits
 
+Singletons of the space are assumed measurable, and functions take values in a real normed space.
+
 * `TauCeti.integral_empiricalMeasure_eq_birkhoffAverage_real`: Mathlib's
-  `MeasureTheory.integral_empiricalMeasure_eq_birkhoffaverage` with the Birkhoff average taken
-  over `ℝ` rather than `NNReal`.
+  `MeasureTheory.integral_empiricalMeasure_eq_birkhoffaverage`, for values in a complete space, with
+  the Birkhoff average taken over `ℝ` rather than `NNReal`.
 * `TauCeti.norm_integral_comp_sub_integral_empiricalMeasure_le`: a uniform, quantitative form of
   Mathlib's `MeasureTheory.tendsto_integral_comp_sub_integral_empiricalMeasure_of_isBoundedUnder`:
   for a function `g` bounded by `C`, the integrals of `g ∘ T` and `g` against the empirical
   measure of an orbit of length `n + 1` differ by at most `2 * C / (n + 1)`, whatever the starting
   point.
-* `TauCeti.mem_invariantProbabilities_of_mapClusterPt_empiricalMeasure`: for a continuous map,
-  a cluster point along a filter `F ≤ atTop` of the empirical measures of orbits of lengths
-  `n + 1` with arbitrary starting points `x n` is invariant, as in Mathlib's proof of the
-  Krylov–Bogolyubov theorem.
+* `TauCeti.mem_invariantProbabilities_of_mapClusterPt_empiricalMeasure`: for a continuous map of a
+  Borel space with `HasOuterApproxClosed`, a cluster point along a filter `F ≤ atTop` of the
+  empirical measures of orbits of lengths `n + 1` with arbitrary starting points `x n` is invariant,
+  as in Mathlib's proof of the Krylov–Bogolyubov theorem.
 -/
 
 public section
@@ -33,17 +35,18 @@ namespace TauCeti
 variable {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The integral of `g` against the empirical measure of the orbit of `x` of length `n + 1` is the
-real Birkhoff average of `g` at `x`. -/
+/-- For `g` with values in a complete space, the integral of `g` against the empirical measure of
+the orbit of `x` of length `n + 1` is the real Birkhoff average of `g` at `x`. -/
 theorem integral_empiricalMeasure_eq_birkhoffAverage_real [CompleteSpace E] (T : X → X)
     (g : X → E) (x : X) (n : ℕ) :
     ∫ y, g y ∂(empiricalMeasure T x n) = birkhoffAverage ℝ T g (n + 1) x := by
   rw [integral_empiricalMeasure_eq_birkhoffaverage,
     birkhoffAverage_apply_congr_ring (R := NNReal) ℝ]
 
-/-- The empirical measure of the orbit of `x` of length `n + 1` integrates `g ∘ T - g` to
-`(g (T^[n + 1] x) - g x) / (n + 1)`, which is at most `2 * C / (n + 1)` in norm when `g` is
-bounded by `C`. -/
+/-- If `g` is bounded by `C`, the integrals of `g ∘ T` and `g` against the empirical measure of the
+orbit of `x` of length `n + 1` differ by at most `2 * C / (n + 1)` in norm. When `g` takes values in
+a complete space, the difference is `(g (T^[n + 1] x) - g x) / (n + 1)`. Otherwise both integrals
+are `0` by the convention for the Bochner integral. -/
 theorem norm_integral_comp_sub_integral_empiricalMeasure_le (T : X → X) {g : X → E} {C : ℝ}
     (hg : ∀ y, ‖g y‖ ≤ C) (x : X) (n : ℕ) :
     ‖(∫ y, (g ∘ T) y ∂(empiricalMeasure T x n)) - ∫ y, g y ∂(empiricalMeasure T x n)‖ ≤
@@ -62,7 +65,7 @@ theorem norm_integral_comp_sub_integral_empiricalMeasure_le (T : X → X) {g : X
   have h2 := hg x
   exact (dist_le_norm_add_norm _ _).trans (by linarith)
 
-/-- For a continuous map `T` of a space with `HasOuterApproxClosed` (for instance a
+/-- For a continuous map `T` of a Borel space with `HasOuterApproxClosed` (for instance a
 pseudometrizable space), a cluster point along a filter `F ≤ atTop` of the empirical measures of
 the orbits of `x n` of lengths `n + 1` is a `T`-invariant probability measure. -/
 theorem mem_invariantProbabilities_of_mapClusterPt_empiricalMeasure [TopologicalSpace X]

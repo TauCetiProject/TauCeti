@@ -42,6 +42,10 @@ whose increments there satisfy `|w z - w y| ≥ κ (z - y)`, has
 `κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Folding the interval about `c` reduces this to
 `w (c + s)² + w (c - s)² ≥ 2 κ² s²` integrated over `0 ≤ s ≤ R`.
 
+`LipschitzOnWith.norm_intervalIntegral_sub_smul_le` integrates the linear bound of a Lipschitz
+function: if `f` is `K`-Lipschitz between `a` and `b`, then `∫ x in a..b, f x` differs from
+`(b - a) • f a` by at most `K * (b - a) ^ 2 / 2`.
+
 `TauCeti.norm_intervalIntegral_sub_le_of_sub_le` compares two oriented interval integrals, with
 respect to any measure on `ℝ`, that start at a common endpoint, by splitting both at a common
 point. Each integrand must be interval integrable on its two pieces: from the starting endpoint to
@@ -54,9 +58,36 @@ integral of the difference up to the split point plus bounds for the two tails.
 `TauCeti.intervalIntegrable_rpow_sub_smul_of_continuousOn` is the case of a function locally
 integrable on `[0, ∞)` and continuous on `(0, ∞)`. This is the absolute convergence of the
 Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g(t) dt`.
+
+For `f` integrable on `(a, b)` and `0 ≤ s`, the bounded weights `(b - u)^s` and `(u - a)^s` keep
+`f` integrable on `(a, b)` (`MeasureTheory.IntegrableOn.const_sub_rpow_smul`,
+`MeasureTheory.IntegrableOn.sub_const_rpow_smul`).
 -/
 
 public section
+
+open MeasureTheory Set in
+/-- The integral over `a..b` of a function that is `K`-Lipschitz between `a` and `b` differs from
+`(b - a) • f a`, its left-endpoint approximation, by at most `K * (b - a) ^ 2 / 2`. No order of
+`a` and `b` is assumed. -/
+theorem LipschitzOnWith.norm_intervalIntegral_sub_smul_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : NNReal} {a b : ℝ}
+    (hf : LipschitzOnWith K f (uIcc a b)) :
+    ‖(∫ x in a..b, f x) - (b - a) • f a‖ ≤ K * (b - a) ^ 2 / 2 := by
+  have hf' : IntervalIntegrable f volume a b := hf.continuousOn.intervalIntegrable
+  have hbound (x : ℝ) (hx : x ∈ uIoc a b) : ‖f x - f a‖ ≤ K * |x - a| := by
+    simpa [Real.dist_eq, dist_eq_norm] using
+      hf.dist_le_mul x (uIoc_subset_uIcc hx) a left_mem_uIcc
+  have hlin : ∫ x in uIoc a b, |x - a| = (b - a) ^ 2 / 2 := by
+    simpa [one_add_one_eq_two] using integral_pow_abs_sub_uIoc (a := a) (b := b) (n := 1)
+  rw [← intervalIntegral.integral_const,
+    ← intervalIntegral.integral_sub hf' intervalIntegrable_const]
+  calc ‖∫ x in a..b, (f x - f a)‖ ≤ ∫ x in uIoc a b, ‖f x - f a‖ :=
+        intervalIntegral.norm_integral_le_integral_norm_uIoc
+    _ ≤ ∫ x in uIoc a b, K * |x - a| :=
+        setIntegral_mono_on (hf'.sub intervalIntegrable_const).norm.def'
+          (by fun_prop : Continuous fun x ↦ K * |x - a|).integrableOn_uIoc measurableSet_uIoc hbound
+    _ = K * (b - a) ^ 2 / 2 := by rw [integral_const_mul, hlin, mul_div_assoc]
 
 namespace TauCeti
 
@@ -337,6 +368,33 @@ section Kernel
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- If `(t - s) ^ α • v s` is interval integrable on `a..t`, then `v` is integrable on `(a, x]`
+for every `x < t`. -/
+theorem _root_.IntervalIntegrable.integrableOn_of_rpow_sub_smul
+    {μ : Measure ℝ} {a α t x : ℝ} {v : ℝ → E}
+    (h : IntervalIntegrable (fun s ↦ (t - s) ^ α • v s) μ a t) (hx : x < t) :
+    IntegrableOn v (Ioc a x) μ := by
+  have hcont : ContinuousOn (fun s : ℝ ↦ (t - s) ^ (-α)) (Icc a x) :=
+    (continuousOn_const.sub continuousOn_id).rpow_const fun s hs ↦
+      .inl (sub_pos.2 (hs.2.trans_lt hx)).ne'
+  refine ((h.1.mono_set (Ioc_subset_Ioc_right hx.le)).continuousOn_smul_of_subset hcont
+    isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self).congr_fun (fun s hs ↦ ?_) measurableSet_Ioc
+  have hts : 0 < t - s := sub_pos.2 (hs.2.trans_lt hx)
+  simp only [smul_smul]
+  rw [← Real.rpow_add hts, neg_add_cancel, Real.rpow_zero, one_smul]
+
+/-- At most one endpoint admits a power-weighted interval integral but has no larger
+rational endpoint up to which the unweighted function is integrable. -/
+theorem subsingleton_intervalIntegrable_rpow_sub_smul (μ : Measure ℝ) (a α : ℝ) (v : ℝ → E) :
+    {t : ℝ | (¬∃ q : ℚ, t < q ∧ IntegrableOn v (Ioc a (q : ℝ)) μ) ∧
+      IntervalIntegrable (fun s ↦ (t - s) ^ α • v s) μ a t}.Subsingleton := by
+  have hle {t₁ t₂ : ℝ} (h₁ : ¬∃ q : ℚ, t₁ < q ∧ IntegrableOn v (Ioc a (q : ℝ)) μ)
+      (h₂ : IntervalIntegrable (fun s ↦ (t₂ - s) ^ α • v s) μ a t₂) : t₂ ≤ t₁ := by
+    by_contra! hlt
+    obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hlt
+    exact h₁ ⟨q, hq₁, h₂.integrableOn_of_rpow_sub_smul hq₂⟩
+  exact fun t₁ h₁ t₂ h₂ ↦ (hle h₂.1 h₁.2).antisymm (hle h₁.1 h₂.2)
+
 /-- A kernel `(x - t)^(μ - 1)` against a function integrable near `0` and continuous up to `x`. -/
 theorem intervalIntegrable_rpow_sub_smul {h : ℝ → E} {μ x c : ℝ} (hμ : 0 < μ)
     (hc : 0 < c) (hcx : c < x) (h₀ : IntegrableOn h (Ioc 0 c)) (h₁ : ContinuousOn h (Icc c x)) :
@@ -365,3 +423,28 @@ theorem intervalIntegrable_rpow_sub_smul_of_continuousOn {μ x : ℝ} (hμ : 0 <
 end Kernel
 
 end TauCeti
+
+namespace MeasureTheory.IntegrableOn
+
+open Set
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {f : ℝ → E} {a b s : ℝ} {μ : Measure ℝ}
+
+/-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(b - u)^s • f(u)` is integrable on
+`(a, b)`, because the power is bounded there by `(b - a)^s`. -/
+theorem const_sub_rpow_smul (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (b - u) ^ s • f u) (Ioo a b) μ := by
+  refine IntegrableOn.continuousOn_smul_of_subset ?_ hf isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self
+  exact ((Real.continuous_rpow_const hs).comp (continuous_const.sub continuous_id)).continuousOn
+
+/-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(u - a)^s • f(u)` is integrable on
+`(a, b)`, because the power is bounded there by `(b - a)^s`. -/
+theorem sub_const_rpow_smul (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (u - a) ^ s • f u) (Ioo a b) μ := by
+  refine IntegrableOn.continuousOn_smul_of_subset ?_ hf isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self
+  exact ((Real.continuous_rpow_const hs).comp (continuous_id.sub continuous_const)).continuousOn
+
+end MeasureTheory.IntegrableOn

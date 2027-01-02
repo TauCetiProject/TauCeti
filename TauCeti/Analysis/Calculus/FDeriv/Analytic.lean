@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Uniqueness
 
@@ -17,7 +19,8 @@ Mathlib's `HasFPowerSeriesOnBall.fderiv` shows that the Fréchet derivative of a
 into a complete normed space is represented on the same open extended ball by `p.derivSeries`.
 Specializing to one-dimensional domain `𝕜` and evaluating at `1 : 𝕜` gives the scalar-derivative
 power series `∑ₙ (n + 1) • p.coeff (n + 1) • zⁿ` on `Metric.eball z₀ r`
-(`HasFPowerSeriesOnBall.deriv`).
+(`HasFPowerSeriesOnBall.deriv`). For a series given only by its pointwise sums
+`f (x + z) = ∑ₙ zⁿ • aₙ` on a ball, this is `TauCeti.hasSum_deriv_of_hasSum_pow_smul`.
 
 Mathlib's `AnalyticAt.fderiv` says that the derivative `fderiv 𝕜 f` of a function analytic at `x`
 is analytic at `x`. Evaluating it on a vector field `ξ` analytic at `x` gives the derivative of
@@ -67,6 +70,18 @@ theorem HasFPowerSeriesOnBall.deriv
     congr 1
     ext n
     simp [← Nat.cast_smul_eq_nsmul 𝕜]
+
+/-- **Termwise differentiation of a power series**: if `f (x + z) = ∑ₙ zⁿ • aₙ` for all `z` in the
+ball of radius `r` about `0`, then `f' (x + z) = ∑ₙ zⁿ • (n + 1) • aₙ₊₁` for all such `z`. -/
+theorem TauCeti.hasSum_deriv_of_hasSum_pow_smul
+    {𝕜 E : Type*} [DenselyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {f : 𝕜 → E} {a : ℕ → E} {x z : 𝕜} {r : ℝ≥0∞}
+    (ha : ∀ w ∈ Metric.eball (0 : 𝕜) r, HasSum (fun n ↦ w ^ n • a n) (f (x + w)))
+    (hz : z ∈ Metric.eball (0 : 𝕜) r) :
+    HasSum (fun n : ℕ ↦ z ^ n • ((n : 𝕜) + 1) • a (n + 1)) (deriv f (x + z)) := by
+  have h := hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum (pos_of_gt hz) ha
+  simpa only [mkPiRingSeries_apply, coeff_mkPiRingSeries] using h.deriv.hasSum hz
 
 /-- The derivative of a function analytic at `x` along a vector field analytic at `x` is analytic
 at `x`. -/
@@ -126,5 +141,31 @@ theorem HasFPowerSeriesOnBall.apply_proj_eq_of_fderiv_apply_eq_zero
     (by rw [eNorm_eq_nnNorm, lt_tsub_iff_left, ← eNorm_eq_nnNorm]; exact hz)
   rw [add_sub_cancel] at h
   exact h.symm
+
+/-- Iterated derivatives of analytic functions are continuous at the expansion point. -/
+theorem AnalyticAt.continuousAt_iteratedDeriv {K E : Type*} [NontriviallyNormedField K]
+    [NormedAddCommGroup E] [NormedSpace K E] [CompleteSpace E] {f : K → E} {z : K}
+    (hf : AnalyticAt K f z)
+    (m : ℕ) : ContinuousAt (iteratedDeriv m f) z := by
+  rw [iteratedDeriv_eq_iterate]
+  exact (hf.iterated_deriv m).continuousAt
+
+/-- Termwise differentiation of a convergent power series to arbitrary order. -/
+theorem TauCeti.hasSum_iteratedDeriv_of_hasSum_pow_smul
+    {K E : Type*} [DenselyNormedField K] [NormedAddCommGroup E] [NormedSpace K E]
+    [CompleteSpace E] {f : K → E} {a : ℕ → E} {x z : K} {r : ℝ≥0∞}
+    (ha : ∀ w ∈ Metric.eball (0 : K) r, HasSum (fun n ↦ w ^ n • a n) (f (x + w)))
+    (m : ℕ) (hz : z ∈ Metric.eball (0 : K) r) :
+    HasSum (fun n ↦ z ^ n • ((n + m).descFactorial m : K) • a (n + m))
+      (iteratedDeriv m f (x + z)) := by
+  induction m generalizing z with
+  | zero => simpa using ha z hz
+  | succ m ih =>
+    have h := TauCeti.hasSum_deriv_of_hasSum_pow_smul (f := iteratedDeriv m f)
+      (x := x) (fun _ hw ↦ ih hw) hz
+    rw [← iteratedDeriv_succ] at h
+    refine h.congr_fun fun n ↦ ?_
+    rw [smul_smul ((n : K) + 1), show n + (m + 1) = n + 1 + m by omega, Nat.descFactorial_succ,
+      Nat.add_sub_cancel, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
 
 end

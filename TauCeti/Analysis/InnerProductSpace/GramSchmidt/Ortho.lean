@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 
 /-!
@@ -58,6 +59,10 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   `TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero` — pairing with a vector orthogonal to the
   earlier inputs is unchanged by Gram-Schmidt, giving a lower norm bound; the original input
   always gives an upper norm bound.
+* `TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul` — if `k ∈ t` and the coefficients `a i`
+  of a combination `∑ i ∈ t, a i • f i` of a family `f` vanish for all `i > k`, then the `k`-th
+  Gram–Schmidt residual bounds it from below:
+  `‖gramSchmidt 𝕜 f k‖ * ‖a k‖ ≤ ‖∑ i ∈ t, a i • f i‖`.
 * `InnerProductSpace.exists_norm_gramSchmidt_le_norm_of_mem_span_int` — a nonzero integer
   combination of a family is at least as long as one of its Gram–Schmidt residuals, so the
   shortest residual of a lattice basis bounds the lattice's minimum from below.
@@ -72,6 +77,10 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   smoothness statements, with at-point, on-set and global versions for the normalized process.
 * `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
+* `InitialSeg.gramSchmidt_comp` — restricting a family to an initial segment
+  restricts its Gram–Schmidt residuals.
+* `InnerProductSpace.span_gramSchmidtNormed_ne_zero_eq_span` — the nonzero normalized Gram-Schmidt
+  vectors, which are orthonormal, span the same subspace as the input family.
 * `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
   commutes with `gramSchmidt`.
 -/
@@ -116,6 +125,32 @@ theorem inner_gramSchmidt_eq_inner_of_inner_eq_zero {f : ι → E} {i : ι} {u :
   rw [Finset.sum_eq_zero (fun j hj ↦ by rw [h j hj, mul_zero]), add_zero] at he
   exact he.symm
 
+open InnerProductSpace in
+/-- Two linearly independent vectors admit an orthonormal normalization by a shear of the
+second vector and nonzero scalings of both vectors. -/
+theorem _root_.LinearIndependent.exists_orthonormal_normalization
+    {u v : E} (h : LinearIndependent 𝕜 ![u, v]) :
+    ∃ a b c : 𝕜, a ≠ 0 ∧ b ≠ 0 ∧ Orthonormal 𝕜 ![a • u, b • (v + c • u)] := by
+  let f : Fin 2 → E := ![u, v]
+  have h0 : gramSchmidt 𝕜 f 0 = u := gramSchmidt_bot 𝕜 f
+  have hi : Finset.Iio (1 : Fin 2) = {0} := by decide
+  let c : 𝕜 := -(inner 𝕜 u v / (‖u‖ : 𝕜) ^ 2)
+  have h1 : gramSchmidt 𝕜 f 1 = v + c • u := by
+    rw [gramSchmidt_def, hi, Finset.sum_singleton, h0, Submodule.starProjection_singleton]
+    simp [f, c, sub_eq_add_neg, neg_smul]
+  refine ⟨((‖u‖⁻¹ : ℝ) : 𝕜), ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜), c,
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (h.ne_zero 0))),
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (gramSchmidt_ne_zero 1 h))), ?_⟩
+  convert gramSchmidtNormed_orthonormal h using 1
+  funext i
+  fin_cases i
+  · -- Evaluate the first entry of the pair at the unchanged Gram–Schmidt direction.
+    change ((‖u‖⁻¹ : ℝ) : 𝕜) • u = gramSchmidtNormed 𝕜 f 0
+    rw [gramSchmidtNormed, h0, RCLike.ofReal_inv]
+  · -- Evaluate the second entry of the pair at the sheared Gram–Schmidt direction.
+    change ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜) • (v + c • u) = gramSchmidtNormed 𝕜 f 1
+    rw [gramSchmidtNormed, ← h1, RCLike.ofReal_inv]
+
 end TauCeti
 
 namespace LinearIsometry
@@ -154,19 +189,22 @@ namespace InnerProductSpace
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
-attribute [local instance] IsWellOrder.toHasWellFounded
+/-- Gram–Schmidt commutes with restriction to an initial segment: the residuals of `f ∘ e` are those
+of `f` at the indices in the range of `e`. -/
+@[simp]
+theorem _root_.InitialSeg.gramSchmidt_comp {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+    (e : ι ≤i ι') (f : ι' → E) (i : ι) :
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  rw [eq_comm, eq_gramSchmidt_iff, Function.comp_apply, Set.image_comp, e.image_Iio,
+    ← eq_gramSchmidt_iff]
 
 /-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
 @[simp]
 theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
     (e : ι ≃o ι') (f : ι' → E) (i : ι) :
     gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
-  induction i using WellFoundedLT.induction with
-  | ind i ih =>
-    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
-    congr 1
-    exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
-      rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
+  have he : ⇑e.toInitialSeg = e := rfl
+  simpa only [he] using e.toInitialSeg.gramSchmidt_comp (𝕜 := 𝕜) f i
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]
@@ -196,6 +234,27 @@ theorem _root_.TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero {f : ι → E} 
   exact div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) (by
     simpa only [mul_comm] using norm_inner_le_norm (𝕜 := 𝕜) u (gramSchmidt 𝕜 f i))
 
+/-- If `k ∈ t` and the coefficients `a i` with `i ∈ t` vanish for all `i > k`, then the
+Gram–Schmidt vector `c*ₖ` bounds the combination `∑ i ∈ t, a i • c i` from below:
+`‖c*ₖ‖ ‖a k‖ ≤ ‖∑ i ∈ t, a i • c i‖`. The family `c` need not be linearly independent. -/
+theorem _root_.TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul (c : ι → E) {t : Finset ι}
+    {a : ι → 𝕜} {k : ι} (hk : k ∈ t) (ha : ∀ i ∈ t, k < i → a i = 0) :
+    ‖gramSchmidt 𝕜 c k‖ * ‖a k‖ ≤ ‖∑ i ∈ t, a i • c i‖ := by
+  set g := gramSchmidt 𝕜 c k
+  -- Only the `k`-th term contributes to the `g`-coordinate, and `⟪g, c k⟫ = ‖g‖²`.
+  have hinner : inner 𝕜 g (∑ i ∈ t, a i • c i) = a k * (‖g‖ : 𝕜) ^ 2 := by
+    rw [inner_sum, Finset.sum_eq_single_of_mem k hk fun i hi hik ↦ ?_, inner_smul_right,
+      inner_gramSchmidt_eq_norm_sq]
+    rcases hik.lt_or_gt with h | h
+    · rw [inner_smul_right, gramSchmidt_inv_triangular 𝕜 c h, mul_zero]
+    · rw [ha i hi h, zero_smul, inner_zero_right]
+  have h := norm_inner_le_norm (𝕜 := 𝕜) g (∑ i ∈ t, a i • c i)
+  rw [hinner, norm_mul, norm_pow, RCLike.norm_ofReal, abs_norm] at h
+  rcases (norm_nonneg g).eq_or_lt with h0 | hpos
+  · rw [← h0, zero_mul]
+    exact norm_nonneg _
+  · exact le_of_mul_le_mul_left (by linarith) hpos
+
 /-- A nonzero integer combination of a family is at least as long as one of the family's
 Gram–Schmidt residuals. In particular, when the residuals of a basis of a lattice all have length
 at least `r`, so does every nonzero lattice vector. The family need not be linearly independent. -/
@@ -207,25 +266,16 @@ theorem exists_norm_gramSchmidt_le_norm_of_mem_span_int {f : ι → E} {x : E}
     rw [Finsupp.support_nonempty_iff]
     rintro rfl
     simp at hx0
-  -- Pair `x` with the residual at the largest index `k` with a nonzero coefficient: the earlier
-  -- inputs are orthogonal to it, so only `c k • f k` contributes.
+  -- Use the residual at the largest index `k` with a nonzero coefficient.
   set k := c.support.max' hc
   have hk : c k ≠ 0 := Finsupp.mem_support_iff.mp (c.support.max'_mem hc)
-  have hinner : inner 𝕜 (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i) =
-      (c k : 𝕜) * (‖gramSchmidt 𝕜 f k‖ : 𝕜) ^ 2 := by
-    simp_rw [Finsupp.sum, inner_sum, ← Int.cast_smul_eq_zsmul 𝕜, inner_smul_right]
-    rw [Finset.sum_eq_single k (fun i hi hik ↦ ?_) (fun h ↦ absurd hk (by simpa using h)),
-      inner_gramSchmidt_eq_norm_sq]
-    rw [gramSchmidt_inv_triangular 𝕜 f (lt_of_le_of_ne (c.support.le_max' i hi) hik), mul_zero]
-  have hcs := norm_inner_le_norm (𝕜 := 𝕜) (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i)
-  rw [hinner] at hcs
-  simp only [norm_mul, norm_pow, RCLike.norm_ofReal, abs_norm] at hcs
   have h1 : (1 : ℝ) ≤ ‖(c k : 𝕜)‖ := by
     rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal]
     exact_mod_cast Int.one_le_abs hk
-  refine ⟨k, le_of_not_gt fun hlt ↦ ?_⟩
-  have hpos : 0 < ‖gramSchmidt 𝕜 f k‖ := (norm_nonneg _).trans_lt hlt
-  nlinarith [mul_lt_mul_of_pos_left hlt hpos]
+  refine ⟨k, (le_mul_of_one_le_right (norm_nonneg (gramSchmidt 𝕜 f k)) h1).trans ?_⟩
+  simp_rw [Finsupp.sum, ← Int.cast_smul_eq_zsmul 𝕜]
+  exact TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul f (a := fun i ↦ (c i : 𝕜))
+    (c.support.max'_mem hc) fun i hi hik ↦ absurd (c.support.le_max' i hi) hik.not_ge
 
 /-- The normalized Gram–Schmidt vector paired with its original input has residual norm. -/
 @[simp]
@@ -461,32 +511,32 @@ section Projection
 open InnerProductSpace Set
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [LinearOrder ι] [LocallyFiniteOrderBot ι] [Fintype ι]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι]
+
+variable (𝕜) in
+/-- The nonzero normalized Gram–Schmidt vectors span the same subspace as the original family. -/
+theorem InnerProductSpace.span_gramSchmidtNormed_ne_zero_eq_span (v : ι → E) :
+    Submodule.span 𝕜
+      (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i) =
+      Submodule.span 𝕜 (range v) := by
+  rw [← image_eq_range (gramSchmidtNormed 𝕜 v), ← span_gramSchmidt 𝕜 v,
+    ← span_gramSchmidtNormed_range,
+    ← Submodule.span_sdiff_singleton_zero (s := range (gramSchmidtNormed 𝕜 v)),
+    ← image_compl_preimage]
+  simp only [Set.preimage, mem_singleton_iff, compl_ofPred, ne_eq]
 
 /-- Projection onto the span of a finite family is the sum of the rank-one operators
 associated to its normalized Gram–Schmidt vectors, including the zero vectors. -/
-theorem InnerProductSpace.starProjection_eq_sum_rankOne_gramSchmidtNormed (v : ι → E)
+theorem InnerProductSpace.starProjection_eq_sum_rankOne_gramSchmidtNormed [Fintype ι] (v : ι → E)
     {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
     (hU : Submodule.span 𝕜 (range v) = U) :
     U.starProjection =
       ∑ i, rankOne 𝕜 (gramSchmidtNormed 𝕜 v i) (gramSchmidtNormed 𝕜 v i) := by
   classical
   subst hU
-  have hspan : Submodule.span 𝕜
-      (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i) =
-      Submodule.span 𝕜 (range v) := by
-    rw [← span_gramSchmidt 𝕜 v, ← span_gramSchmidtNormed_range (𝕜 := 𝕜) v]
-    apply le_antisymm
-    · exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact mem_range_self _)
-    · refine Submodule.span_le.mpr ?_
-      rintro _ ⟨i, rfl⟩
-      by_cases hi : gramSchmidtNormed 𝕜 v i = 0
-      · simpa only [SetLike.mem_coe, hi] using (Submodule.zero_mem
-          (Submodule.span 𝕜
-            (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i)))
-      · exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
   ext x
-  rw [(gramSchmidtNormed_orthonormal' (𝕜 := 𝕜) v).starProjection_apply_eq_sum hspan]
+  rw [(gramSchmidtNormed_orthonormal' (𝕜 := 𝕜) v).starProjection_apply_eq_sum
+    (span_gramSchmidtNormed_ne_zero_eq_span 𝕜 v)]
   simp only [_root_.sum_apply, rankOne_apply]
   simp only [Set.mem_ofPred_eq]
   rw [← Finset.sum_subtype (Finset.univ.filter fun i ↦ gramSchmidtNormed 𝕜 v i ≠ 0)

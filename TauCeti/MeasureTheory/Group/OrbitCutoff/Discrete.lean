@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.MeasureTheory.Measure.Count.Topology
@@ -25,8 +26,9 @@ A proper action of a group `H` on a σ-compact Hausdorff space has an orbit cuto
 right invariant measure on `H` that is finite on compact sets
 (`MeasureTheory.hasOrbitCutoff_of_properSMul`). This applies to a closed subgroup of a σ-compact,
 second countable Hausdorff topological group acting by left multiplication
-(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`). In particular a discrete subgroup `Γ` of a
-σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
+(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`), and to a subgroup of a countable group with
+counting measure (`MeasureTheory.Subgroup.hasOrbitCutoff_count`). In particular a discrete subgroup
+`Γ` of a σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
 multiplication has one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar
 measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`),
 with right-translation invariance for bi-invariant `μ`
@@ -35,7 +37,9 @@ with right-translation invariance for bi-invariant `μ`
 The total mass of `Γ.cutoffMeasure μ` is the covolume `vol(Γ \ G)`: for any fundamental domain `s`
 of the action of `Γ`, the integral over `Γ \ G` of an invariant function is its integral over `s`
 (`MeasureTheory.IsOrbitCutoff.lintegral_withDensity_eq_setLIntegral`), so the cutoff measure has the
-mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`). If the
+mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`), and a
+measurable invariant function has the same distribution under the cutoff measure as over `s`
+(`MeasureTheory.identDistrib_cutoffMeasure_restrict`). If the
 covolume is finite, `μ` is also right invariant
 (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
 some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
@@ -69,7 +73,7 @@ integrable `f : Y × Z → E`). The comparison with fundamental domains is new.
 
 public section
 
-open MeasureTheory Measure Set
+open MeasureTheory Measure ProbabilityTheory Set
 
 open scoped ENNReal Pointwise Topology
 
@@ -168,6 +172,26 @@ theorem cutoffMeasure_univ_eq_covolume [HasOrbitCutoff (count : Measure H) X]
   simp only [lintegral_const, one_mul, Measure.restrict_apply_univ] at this
   rw [cutoffMeasure_def, this, hs.covolume_eq_volume]
 
+/-- **The cutoff measure and a fundamental domain give invariant functions the same distribution.**
+For a countable group with counting measure and a fundamental domain `s`, a measurable invariant
+function has the same distribution under the cutoff measure of `μ` as under `μ` restricted
+to `s`. -/
+@[to_additive identDistrib_addCutoffMeasure_restrict
+/-- For a countable additive group with counting measure and an additive fundamental
+domain `s`, a measurable invariant function has the same distribution under the cutoff measure of
+`μ` as under `μ` restricted to `s`. -/]
+theorem identDistrib_cutoffMeasure_restrict [HasOrbitCutoff (count : Measure H) X]
+    (hs : IsFundamentalDomain H s μ) {Y : Type*} [MeasurableSpace Y] {F : X → Y}
+    (hF : Measurable F) (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
+    IdentDistrib F F ((count : Measure H).cutoffMeasure μ) (μ.restrict s) := by
+  refine ⟨hF.aemeasurable, hF.aemeasurable, Measure.ext fun A hA ↦ ?_⟩
+  -- Compare the integrals of the indicator function of `F ⁻¹' A`.
+  have h := (isOrbitCutoff_orbitCutoff (count : Measure H)).lintegral_withDensity_eq_setLIntegral
+    (μ := μ) hs (F := (F ⁻¹' A).indicator 1) (measurable_one.indicator (hF hA))
+    fun h x ↦ by by_cases hx : F x ∈ A <;> simp [indicator, hF_inv, hx]
+  rwa [lintegral_indicator_one (hF hA), lintegral_indicator_one (hF hA), ← cutoffMeasure_def,
+    ← map_apply hF hA, ← map_apply hF hA] at h
+
 end FundamentalDomain
 
 namespace Subgroup
@@ -177,6 +201,12 @@ second countable Hausdorff topological group `G` and `ν` a nonzero s-finite rig
 measure on `H`, finite on compact sets. Then the action of `H` on `G` by left multiplication has
 an orbit cutoff for `ν`: a measurable `β : G → ℝ≥0∞` with `∫⁻ h, β (h • g) ∂ν = 1` for every `g`.
 The action is proper, as `H` is closed. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.hasAddOrbitCutoff_of_isClosed /-- **Closed additive
+subgroups act with additive orbit cutoffs.** Let `H` be a closed additive subgroup of a σ-compact,
+second countable Hausdorff topological additive group `G` and `ν` a nonzero s-finite right invariant
+measure on `H`, finite on compact sets. Then the additive action of `H` on `G` by left addition has
+an additive orbit cutoff for `ν`: a measurable `β : G → ℝ≥0∞` with `∫⁻ h, β (h +ᵥ g) ∂ν = 1` for
+every `g`. The additive action is proper, as `H` is closed. -/]
 theorem hasOrbitCutoff_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [T2Space G] [SigmaCompactSpace G] [SecondCountableTopology G]
     [MeasurableSpace G] [OpensMeasurableSpace G] {H : Subgroup G} [IsClosed (H : Set G)]
@@ -189,6 +219,20 @@ theorem hasOrbitCutoff_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
     exact hasOrbitCutoff_of_properSMul
   obtain ⟨β, hβ, hβ_one⟩ := hb.exists_isOrbitCutoff
   exact ⟨β, hβ.mono OpensMeasurableSpace.borel_le le_rfl, hβ_one⟩
+
+/-- **Subgroups of a countable group act with orbit cutoffs.** The action of a subgroup of a
+countable group by left multiplication has an orbit cutoff for counting measure. No topology on the
+group is needed. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.hasAddOrbitCutoff_count /-- **Subgroups of a
+countable additive group act with orbit cutoffs.** The additive action of a subgroup of a countable
+additive group by left addition has an additive orbit cutoff for counting measure. No topology on
+the group is needed. -/]
+instance hasOrbitCutoff_count {G : Type*} [Group G] [Countable G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] (H : Subgroup G) : HasOrbitCutoff (count : Measure H) G := by
+  let _ : TopologicalSpace G := ⊥
+  have : DiscreteTopology G := ⟨rfl⟩
+  have : IsClosed (H : Set G) := isClosed_discrete _
+  exact hasOrbitCutoff_of_isClosed _
 
 end Subgroup
 
@@ -331,13 +375,9 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
 **A discrete additive subgroup with compact quotient has finite cutoff measure.** -/]
 instance instIsFiniteMeasureCutoffMeasure [CompactSpace (G ⧸ Γ)] :
     IsFiniteMeasure (Γ.cutoffMeasure μ) := by
-  obtain ⟨K, hK, hKΓ⟩ :=
-    (QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ (Γ := Γ)).mp inferInstance
-  refine Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK.inv (eq_univ_of_forall fun x ↦ ?_)
-  obtain ⟨k, hk, γ, hγ, hkx⟩ := hKΓ.ge (mem_univ x⁻¹)
-  refine ⟨γ⁻¹, Γ.inv_mem hγ, k⁻¹, Set.inv_mem_inv.mpr hk, ?_⟩
-  dsimp only at hkx ⊢
-  rw [← mul_inv_rev, hkx, inv_inv]
+  obtain ⟨K, hK, hΓK⟩ :=
+    (QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ (Γ := Γ)).mp inferInstance
+  exact Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK hΓK
 
 /-- **Continuous invariant functions are integrable over a cocompact quotient**: if `Γ C = G` for a
 compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/

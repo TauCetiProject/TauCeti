@@ -22,6 +22,8 @@ vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, �
 * `WittVector.mapAlgebra`: for an `R`-algebra `S`, the action of `WittVector p R` on
   `WittVector p S` through `WittVector.map`; not a global instance. It is compatible with towers
   (`WittVector.isScalarTower_mapAlgebra`).
+* `WittVector.constantCoeffAlgebra`: the action of `WittVector p R` on `R` through the zeroth Witt
+  coordinate; not a global instance.
 * `RingHom.wittVectorMapAlgHom`, `RingHom.wittVectorMapAlgHom_apply`: promote `WittVector.map f`
   to an `R`-algebra homomorphism when it commutes with the `R`-algebra structure maps.
 
@@ -30,6 +32,8 @@ vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, �
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
 * `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
   from `R` over `S` to the same Witt vectors over `T`.
+* `WittVector.map_map_subtype_eq`: an endomorphism of `R` fixing a subring `T` pointwise fixes the
+  Witt vectors coming from `T`.
 * `WittVector.ghostComponent_map`: `W(f)` commutes with the ghost components.
 * `WittVector.map_eval₂Hom_mk_X`: the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`
   specialises to every Witt vector `x` under the coefficient map `Xₙ ↦ xₙ`.
@@ -83,6 +87,25 @@ theorem isScalarTower_mapAlgebra {T : Type*} [CommRing T] [Algebra R S] [Algebra
   .of_algebraMap_eq fun r ↦ by
     simp only [algebraMap_mapAlgebra]
     exact (map_map_algebraMap (IsScalarTower.toAlgHom R S T) r).symm
+
+variable (p R) in
+/-- The action of `W(R)` on `R` through the zeroth Witt coordinate. This is not an instance, since
+`R` may already be an algebra over `W(R)`. -/
+@[expose, instance_reducible]
+noncomputable def constantCoeffAlgebra : Algebra (WittVector p R) R :=
+  (constantCoeff : WittVector p R →+* R).toAlgebra
+
+/-- The structure map of `constantCoeffAlgebra p R` is the zeroth Witt coordinate. -/
+theorem algebraMap_constantCoeffAlgebra :
+    letI := constantCoeffAlgebra p R
+    algebraMap (WittVector p R) R = constantCoeff :=
+  (rfl)
+
+/-- If a ring endomorphism `g` of `R` fixes a subring `T` pointwise, then `WittVector.map g` fixes
+the Witt vectors coming from `T`. -/
+theorem map_map_subtype_eq (T : Subring R) (g : R →+* R) (h : ∀ x : T, g x = x)
+    (a : WittVector p T) : map g (map T.subtype a) = map T.subtype a := by
+  rw [← RingHom.comp_apply, ← map_comp, show g.comp T.subtype = T.subtype from RingHom.ext h]
 
 /-- `WittVector.map` commutes with the ghost components: `w_n(W(f) x) = f (w_n(x))`. -/
 @[simp]

@@ -18,6 +18,7 @@ import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.CategoryTheory.Filtered.Final
 import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RepresentationTheory.Irreducible
@@ -70,10 +71,10 @@ When `G` is finite and `#G` is invertible in the commutative ring `k`, an invari
 along any surjection: average an arbitrary preimage. Taking invariants is then an exact functor
 `Rep k G ⥤ ModuleCat k`. It preserves finite limits as a right adjoint, and epimorphisms,
 homology and finite colimits by averaging; in particular it preserves short exact sequences and
-quasi-isomorphisms of complexes of representations. Invertibility of `#G` is also necessary:
-invariants preserve epimorphisms exactly when `#G` is a unit, as the augmentation `k[G] ⟶ k`
-shows, since an invariant of `k[G]` has constant coefficients. Over `ZMod 2` and a group of order
-two, the augmentation is onto while its restriction to invariants is zero. Without any
+quasi-isomorphisms of complexes of representations. For any group `G`, invariants preserve
+epimorphisms exactly when `Nat.card G` is a unit in `k`. For infinite `G` this happens only
+over the zero ring. The surjective augmentation `k[G] ⟶ k` detects the obstruction: its restriction
+to invariants is zero both for infinite `G` and for a group of order two over `ZMod 2`. Without any
 hypothesis on `#G`, invariants of a finitely generated group, in particular of a finite group,
 commute with filtered colimits: invariance is tested on a finite generating set, and finitely
 many equations `g • v = v` that hold in a filtered colimit already hold at a common stage. In
@@ -95,7 +96,9 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Rep.invariantsInclusion`: the inclusion `A^U ↪ A^V` for `V ≤ U`, which is the identity
   on vectors and respects identities and composition.
 * `Representation.apply_mem_invariants_of_mem_normalizer`: an element normalizing `C` preserves
-  `invariants (ρ.comp C.subtype)`.
+  `invariants (ρ.comp C.subtype)`. The induced endomorphism is
+  `Representation.invariantsNormalizer`, which is bijective
+  (`Representation.invariantsNormalizer_bijective`).
 
 * `Representation.averageMap_eq_invOf_card_smul_norm`: the averaging projection is the group sum
   `Representation.norm` scaled by the inverse of the group order.
@@ -104,8 +107,6 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.IntertwiningMap.map_averageMap`: intertwining maps commute with averaging.
 * `Convex.averageMap_mem`: an invariant convex set contains the average of the orbit of each of
   its points, which is a fixed point.
-* `Representation.isComplemented_invariants_of_isUnit`: when `#G` is invertible, the invariants
-  are a direct summand.
 * `Representation.range_norm_eq_invariants`: the group sum `Representation.norm ρ` has the
   invariants as its range.
 * `Representation.range_norm_eq_invariants_of_projective`: the same conclusion without
@@ -127,6 +128,9 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   (`Representation.IntertwiningMap.invariantsMap_id`, `invariantsMap_comp`); for an equivalence it
   is `Representation.Equiv.invariantsLinearEquiv`
   (`Representation.Equiv.toLinearMap_invariantsLinearEquiv`).
+* `Representation.IntertwiningMap.invariantsComap`: for a homomorphism `φ : M → G` and a subgroup
+  `K` of `G`, an intertwining map from `ρ.comp φ` induces a linear map from the `K`-invariants of
+  `ρ` to the invariants of the preimage of `K`.
 * `Representation.Equiv.invariantsLinearEquiv`: equivalent representations have isomorphic
   invariants, and `Representation.Equiv.apply_mem_invariants_iff`: an equivalence detects
   invariance of a vector.
@@ -208,8 +212,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Rep.invariantsFunctor_map_surjective`: when `#G` is invertible in `k`, taking invariants
   preserves surjective morphisms of representations; hence instances saying that it preserves
   epimorphisms, homology and finite colimits.
-* `Rep.preservesEpimorphisms_invariantsFunctor_iff`: for a finite group, taking invariants
-  preserves epimorphisms if and only if `#G` is a unit in `k`.
+* `Rep.preservesEpimorphisms_invariantsFunctor_iff`: for any group `G`, taking invariants
+  preserves epimorphisms if and only if `Nat.card G` is a unit in `k`.
 * `Rep.exists_map_apply_eq_of_isColimit`: if the image in a filtered colimit of a vector is
   fixed by finitely many group elements, so is its image at some later stage.
 * An instance saying that invariants of a finitely generated group, in particular of a finite
@@ -262,20 +266,6 @@ projection up to the unit `#G`, so the two have the same image. -/
 theorem range_norm_eq_invariants : LinearMap.range ρ.norm = ρ.invariants := by
   rw [← ρ.isProj_averageMap.range, averageMap_eq_invOf_card_smul_norm]
   exact (ρ.norm.range_smul_of_isUnit (isUnit_of_invertible (⅟(Fintype.card G : k)))).symm
-
-end Representation
-
-namespace Representation
-
-/-- **The invariants are a direct summand** when the order of the finite group `G` is a unit of
-`k`: they are complemented by the kernel of the averaging projection. -/
-theorem isComplemented_invariants_of_isUnit {k G V : Type*} [CommRing k] [Group G] [Finite G]
-    [AddCommGroup V] [Module k V] (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) :
-    IsComplemented ρ.invariants := by
-  let _ := Fintype.ofFinite G
-  rw [Nat.card_eq_fintype_card] at hG
-  let _ : Invertible (Fintype.card G : k) := hG.invertible
-  exact ⟨_, ρ.isProj_averageMap.isCompl⟩
 
 end Representation
 
@@ -826,6 +816,28 @@ theorem invariantsMap_comp {X : Type*} [AddCommGroup X] [Module k X] {τ : Repre
   ext
   rfl
 
+section Comap
+
+variable {M : Type*} [Group M] {φ : M →* G} {τ : Representation k M W}
+
+/-- An intertwining map from the restriction of `ρ` along `φ : M → G` to `τ` maps the vectors
+fixed by a subgroup `K` of `G` to vectors fixed by its preimage under `φ`. -/
+noncomputable def invariantsComap (f : IntertwiningMap (ρ.comp φ) τ) (K : Subgroup G) :
+    invariants (ρ.comp K.subtype) →ₗ[k] invariants (τ.comp (K.comap φ).subtype) :=
+  f.toLinearMap.restrict fun v hv m ↦ by
+    have h : ρ (φ m) v = v := hv ⟨φ m, m.property⟩
+    have h' : f (ρ (φ m) v) = τ m (f v) := IntertwiningMap.isIntertwining _ _ f (m : M) v
+    rw [h] at h'
+    exact h'.symm
+
+/-- The underlying value of `Representation.IntertwiningMap.invariantsComap`. -/
+@[simp]
+theorem coe_invariantsComap_apply (f : IntertwiningMap (ρ.comp φ) τ) (K : Subgroup G)
+    (v : invariants (ρ.comp K.subtype)) : (f.invariantsComap K v : W) = f v :=
+  (rfl)
+
+end Comap
+
 end Representation.IntertwiningMap
 
 namespace Representation.Equiv
@@ -1147,15 +1159,14 @@ instance : PreservesFiniteColimits (invariantsFunctor.{w} k G) :=
 
 end Invertible
 
-/-- **Invariants are exact exactly when the group order is a unit.** For a finite group `G`,
-taking invariants preserves epimorphisms of `k`-linear representations if and only if `#G` is a
-unit of `k`. For the converse, apply it to the augmentation `k[G] ⟶ k`: an invariant of `k[G]`
-has constant coefficients, so the augmentation sends it into the ideal generated by `#G`. Over
-`ZMod 2` with `G` of order two, the surjection `k[G] ⟶ k` thus maps the invariants to zero. -/
+/-- **Exactness criterion for invariants.** For any group `G`, taking invariants of `k`-linear
+representations preserves epimorphisms if and only if `Nat.card G` is a unit in `k`.
+The augmentation `k[G] ⟶ k` sends an invariant with constant coefficient `c` to `Nat.card G • c`.
+If `G` has order two, this vanishes over `ZMod 2`. For infinite `G`, finite support forces `c = 0`;
+since `Nat.card G = 0`, both conditions then hold exactly when `k` is the zero ring. -/
 theorem preservesEpimorphisms_invariantsFunctor_iff {k : Type u} {G : Type v} [CommRing k]
-    [Group G] [Finite G] :
+    [Group G] :
     (invariantsFunctor.{max u v} k G).PreservesEpimorphisms ↔ IsUnit (Nat.card G : k) := by
-  have : Fintype G := Fintype.ofFinite G
   refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
   · -- The augmentation `ε : k[G] ⟶ k`, `[g] ↦ 1`, is surjective. Its target is `k` lifted to the
     -- universe of `k[G]`.
@@ -1166,16 +1177,20 @@ theorem preservesEpimorphisms_invariantsFunctor_iff {k : Type u} {G : Type v} [C
       ((invariantsFunctor k G).map_epi ε) ⟨⟨1⟩, fun _ ↦ rfl⟩
     have hconst (g : G) : x.coeff g = x.coeff 1 := by
       simpa [Representation.coeff_ofMulAction] using (congrArg (·.coeff g) (hx g)).symm
-    have hsum : (ε.hom x).down = ∑ g : G, x.coeff g := by
-      simp [ε, leftRegularHom, Finsupp.sum_fintype, ← Finset.sum_smul]
+    have hsum : (ε.hom x).down = ∑ᶠ g : G, x.coeff g := by
+      rw [finsum_eq_sum_of_support_subset _ x.coeff.fun_support_eq.subset]
+      simp [ε, leftRegularHom, Finsupp.sum, ← Finset.sum_smul]
     have h1 : (ε.hom x).down = 1 :=
       congrArg ULift.down
         ((invariantsFunctor_map_hom_apply_coe ε ⟨x, hx⟩).symm.trans (congrArg Subtype.val hx1))
-    simp only [hsum, hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      ← Nat.card_eq_fintype_card] at h1
+    rw [hsum, finsum_congr hconst, TauCeti.finsum_const, nsmul_eq_mul] at h1
     exact IsUnit.of_mul_eq_one _ h1
-  · have : Invertible (Fintype.card G : k) := (Nat.card_eq_fintype_card (α := G) ▸ h).invertible
-    infer_instance
+  · rcases finite_or_infinite G with hG | hG
+    · have : Fintype G := Fintype.ofFinite G
+      have : Invertible (Fintype.card G : k) := (Nat.card_eq_fintype_card (α := G) ▸ h).invertible
+      infer_instance
+    · have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using h)
+      exact ⟨fun _ _ ↦ (ModuleCat.isZero_iff_subsingleton.2 (Module.subsingleton k _)).epi _⟩
 
 section Filtered
 
@@ -1435,5 +1450,37 @@ theorem apply_mem_invariants_of_mem_normalizer {A G V : Type*} [CommRing A] [Gro
     (ρ.comp C.subtype) c (ρ g v) = ρ ((c : G) * g) v := by simp [map_mul]
     _ = ρ g ((ρ.comp C.subtype) ⟨g⁻¹ * (c : G) * g, hc'⟩ v) := by simp [hmul, map_mul]
     _ = ρ g v := by rw [(mem_invariants _ v).mp hv ⟨g⁻¹ * (c : G) * g, hc'⟩]
+
+section Normalizer
+
+variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
+  (ρ : Representation A G V) {C : Subgroup G} {g : G}
+
+/-- The action of an element normalizing `C` on the `C`-invariants. -/
+noncomputable def invariantsNormalizer (hg : g ∈ Subgroup.normalizer (C : Set G)) :
+    Module.End A (invariants (ρ.comp C.subtype)) :=
+  (ρ g).restrict fun _ hv ↦ apply_mem_invariants_of_mem_normalizer hg hv
+
+/-- The underlying value of `Representation.invariantsNormalizer`. -/
+@[simp]
+theorem coe_invariantsNormalizer_apply (hg : g ∈ Subgroup.normalizer (C : Set G))
+    (v : invariants (ρ.comp C.subtype)) : (ρ.invariantsNormalizer hg v : V) = ρ g v :=
+  (rfl)
+
+/-- The powers of `Representation.invariantsNormalizer` are the actions of the powers of `g`. -/
+@[simp]
+theorem coe_invariantsNormalizer_pow_apply (hg : g ∈ Subgroup.normalizer (C : Set G)) (n : ℕ)
+    (v : invariants (ρ.comp C.subtype)) :
+    ((ρ.invariantsNormalizer hg ^ n) v : V) = ρ (g ^ n) v := by
+  rw [invariantsNormalizer, Module.End.pow_restrict, LinearMap.coe_restrict_apply, map_pow]
+
+/-- An element normalizing `C` acts bijectively on the `C`-invariants. -/
+theorem invariantsNormalizer_bijective (hg : g ∈ Subgroup.normalizer (C : Set G)) :
+    Function.Bijective (ρ.invariantsNormalizer hg) := by
+  refine ⟨fun v w h ↦ Subtype.ext ((ρ.apply_bijective g).1 (by simpa using congrArg Subtype.val h)),
+    fun v ↦ ⟨ρ.invariantsNormalizer (inv_mem hg) v, Subtype.ext ?_⟩⟩
+  rw [coe_invariantsNormalizer_apply, coe_invariantsNormalizer_apply, self_inv_apply]
+
+end Normalizer
 
 end Representation

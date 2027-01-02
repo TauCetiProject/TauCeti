@@ -79,11 +79,15 @@ commutation with the extended left action when `M` is a bimodule.
 
 ## Main results
 
+* `TauCeti.CentralBaseChange.one_tmul_smul`: `1 ⊗ l` acts as the scalar extension of the action of
+  `l` on `M`.
 * The instance `Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → Λ))` for finite `ι`: the base change of a
   finite free `Λ`-module is free.
 * The instance `IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)` when `S ⊗[A] M` is Noetherian over `S`.
 * `TauCeti.CentralBaseChange.algebraTensorModuleMap_linearMap_smul`: for a tower `A → S → T`, the
   map `S ⊗[A] M → T ⊗[A] M` is semilinear along `S ⊗[A] Λ → T ⊗[A] Λ`.
+* `TensorProduct.mapOfCompatibleSMul_smul`: for a tower `A → E → T`, the canonical map
+  `T ⊗[A] M → T ⊗[E] M` is semilinear along the evaluation `T ⊗[A] E → T`.
 * `TauCeti.CentralBaseChange.isBaseChange_mapHom`: for flat `S` and finitely presented `M`,
   `mapHom` exhibits the `Hom` module over `S ⊗[A] Λ` as the base change of the `Hom` module
   over `Λ`.
@@ -160,6 +164,11 @@ theorem tmul_smul_tmul (s s' : S) (l : Λ) (m : M) :
     (s ⊗ₜ[A] l) • (s' ⊗ₜ[A] m) = (s * s') ⊗ₜ[A] (l • m) := by
   simp [smul_def, lsmul_tmul, TensorProduct.smul_tmul']
 
+/-- `1 ⊗ l` acts on `S ⊗[A] M` as the scalar extension of the action of `l` on `M`. -/
+theorem one_tmul_smul (l : Λ) (x : S ⊗[A] M) :
+    ((1 : S) ⊗ₜ[A] l) • x = (Algebra.lsmul A A M l).baseChange S x := by
+  rw [smul_def, lsmul_tmul, one_smul]
+
 /-- `u • (1 ⊗ m)` is the image of `u` under the scalar extension of `x ↦ x • m`. -/
 theorem smul_one_tmul_eq_lTensor (u : S ⊗[A] Λ) (m : M) :
     u • ((1 : S) ⊗ₜ[A] m) =
@@ -198,6 +207,21 @@ theorem algebraTensorModuleMap_linearMap_smul (T : Type*) [CommSemiring T] [Alge
     | tmul s' m => simp
     | add x y hx hy => simp only [smul_add, map_add, hx, hy]
   | add t u ht hu => simp only [add_smul, map_add, ht, hu]
+
+/-- For a tower `A → E → T`, with `T` a commutative ring, the canonical map `T ⊗[A] M → T ⊗[E] M` is
+semilinear along the evaluation `T ⊗[A] E → T`, `t ⊗ e ↦ t * algebraMap E T e`. -/
+theorem _root_.TensorProduct.mapOfCompatibleSMul_smul {E T : Type*} [CommSemiring E]
+    [Algebra A E] [Module E M] [IsScalarTower A E M] [CommRing T] [Algebra A T]
+    [Algebra E T] [IsScalarTower A E T] (t : T ⊗[A] E) (x : T ⊗[A] M) :
+    TensorProduct.mapOfCompatibleSMul E A T T M (t • x) =
+      Algebra.TensorProduct.liftEquivRight A T E T (IsScalarTower.toAlgHom A E T) t •
+        TensorProduct.mapOfCompatibleSMul E A T T M x := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp only [add_smul, map_add, ht, hu]
+  | tmul a e =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+    | tmul b m => simp [TensorProduct.smul_tmul', Algebra.smul_def, mul_assoc, mul_left_comm]
 
 variable (Λ) in
 /-- An `S`-submodule comes from an `S ⊗[A] Λ`-submodule iff it is stable under every

@@ -23,7 +23,19 @@ flatness or constant-rank hypothesis is needed.
 
 `pullbackExteriorPowerIso_hom_app_id` and `pullbackExteriorPowerIso_hom_app_comp` express
 compatibility with the identity and composition isomorphisms of vector-bundle pullback. These
-allow exterior powers to be used together with successive changes of base.
+allow exterior powers to be used together with successive changes of base, and give the
+compatibility with the comparisons of iterated pullbacks along a factorization
+(`map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq`) and around a commutative square
+(`map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfCommSq`).
+
+For an `𝒪_Y`-module `M` whose pullback along `f` is finite locally free, for instance a sheaf that
+is finite locally free over an open, the pullback of `⋀ⁿ M` is finite locally free of rank
+`(rank f^* M).choose n`
+(`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower`,
+`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply`); so the top exterior power
+of a pullback of constant rank `k` has rank one
+(`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one`), that is, it is invertible
+(`AlgebraicGeometry.Scheme.Modules.isInvertible_pullback_exteriorPower_of_rank_eq`).
 
 ## References
 
@@ -110,6 +122,89 @@ theorem pullbackExteriorPowerIso_hom_app_comp (f : X ⟶ Y) (g : Y ⟶ Z) (n : �
   -- The full-subcategory transports are identities, leaving the ambient coherence equation.
   exact pullbackExteriorPowerComparison_comp f g n E.obj
 
+/-- The exterior-power comparisons along `f` and `g` compose to the one along `h = f ≫ g`, through
+the composition comparison `pullbackCompIsoOfEq`. -/
+@[reassoc]
+theorem map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (w : f ≫ g = h) (n : ℕ) (E : FiniteLocallyFreeSheaf Z) :
+    (pullback f).map ((pullbackExteriorPowerIso g n).hom.app E) ≫
+        (pullbackExteriorPowerIso f n).hom.app ((pullback g).obj E) ≫
+        (exteriorPower X n).map ((pullbackCompIsoOfEq w).hom.app E) =
+      (pullbackCompIsoOfEq w).hom.app ((exteriorPower Z n).obj E) ≫
+        (pullbackExteriorPowerIso h n).hom.app E := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl, ← cancel_epi ((pullbackComp f g).inv.app _),
+    ← pullbackExteriorPowerIso_hom_app_comp_assoc, ← Functor.map_comp]
+  simp
+
+/-- Around a commutative square, the exterior-power comparisons along the two sides agree, through
+the comparison `pullbackCompIsoOfCommSq` of the iterated pullbacks. -/
+@[reassoc]
+theorem map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfCommSq {W : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l r b) (n : ℕ)
+    (E : FiniteLocallyFreeSheaf Z) :
+    (pullback t).map ((pullbackExteriorPowerIso r n).hom.app E) ≫
+        (pullbackExteriorPowerIso t n).hom.app ((pullback r).obj E) ≫
+        (exteriorPower X n).map ((pullbackCompIsoOfCommSq sq).hom.app E) =
+      (pullbackCompIsoOfCommSq sq).hom.app ((exteriorPower Z n).obj E) ≫
+        (pullback l).map ((pullbackExteriorPowerIso b n).hom.app E) ≫
+        (pullbackExteriorPowerIso l n).hom.app ((pullback b).obj E) := by
+  have h := map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq
+    (rfl : l ≫ b = l ≫ b) n E
+  rw [← Category.assoc, ← cancel_mono ((exteriorPower X n).map
+    ((pullbackCompIsoOfEq (rfl : l ≫ b = l ≫ b)).hom.app E)), Category.assoc, Category.assoc,
+    Category.assoc, Category.assoc, h, ← Functor.map_comp, pullbackCompIsoOfCommSq_eq]
+  simpa using map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq sq.w n E
+
+/-- If the pullback of an `𝒪_Y`-module `M` along `f : X ⟶ Y` is finite locally free, so is the
+pullback of its `n`-th exterior power, which is `⋀ⁿ (f^* M)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower
+    (f : X ⟶ Y) (M : Y.Modules) (n : ℕ)
+    (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M)) :
+    Scheme.Modules.isFiniteLocallyFree X
+      ((Scheme.Modules.pullback f).obj ((Scheme.Modules.exteriorPower n).obj M)) :=
+  (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso (M.pullbackExteriorPowerIso f n).symm
+    ((exteriorPower X n).obj ⟨_, hM⟩).property
+
+/-- The rank of the pullback of `⋀ⁿ M` along `f` at `x` is `r.choose n`, for `r` the rank of the
+pullback of `M` at `x`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply
+    (f : X ⟶ Y) (M : Y.Modules) (n : ℕ)
+    (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M)) (x : X) :
+    rank ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower f M n hM⟩ x =
+      (rank ⟨_, hM⟩ x).choose n := by
+  rw [rank_eq_of_iso (F := (exteriorPower X n).obj ⟨_, hM⟩) (M.pullbackExteriorPowerIso f n),
+    rank_exteriorPower_apply]
+
+/-- If the pullback of `M` along `f` is finite locally free of constant rank `k`, the pullback of
+its top exterior power `⋀ᵏ M` has rank one. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one
+    (f : X ⟶ Y) (M : Y.Modules) {k : ℕ}
+    (hM : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj M))
+    (hk : ∀ x, rank ⟨_, hM⟩ x = k) (x : X) :
+    rank ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower f M k hM⟩ x = 1 := by
+  rw [Scheme.Modules.rank_pullback_exteriorPower_apply f M k hM, hk, Nat.choose_self]
+
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+/-- If the pullback of a module sheaf is finite locally free of rank `r`, the pullback of
+its `r`-th exterior power is invertible. The original sheaf need not be locally free. -/
+theorem isInvertible_pullback_exteriorPower_of_rank_eq {X Y : Scheme.{u}} (F : X.Modules)
+    (f : Y ⟶ X) {r : ℕ} (hF : isFiniteLocallyFree Y ((pullback f).obj F))
+    (hr : ∀ y, FiniteLocallyFreeSheaf.rank ⟨(pullback f).obj F, hF⟩ y = r) :
+    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y
+      ((pullback f).obj ((exteriorPower r).obj F)) :=
+  (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one
+    ⟨_, isFiniteLocallyFree_pullback_exteriorPower f F r hF⟩).mpr
+    (rank_pullback_exteriorPower_eq_one f F hF hr)
+
+end AlgebraicGeometry.Scheme.Modules

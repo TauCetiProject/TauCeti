@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
 import TauCeti.Topology.FiberBundle.Principal.Pullback
+public import TauCeti.Topology.FiberBundle.Principal.Section.Atlas
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Isometry
 
 /-!
@@ -63,6 +64,8 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 * `TauCeti.OrthonormalFrameLift`: a lift of the orthonormal frame bundle of a real vector bundle
   with fibre inner products along a homomorphism `ρ : G →* GL(ℝⁿ)`.
+* `TauCeti.OrthonormalFrameLift.withSectionAtlas`: a lift with the atlas of its principal bundle
+  replaced by that of a family of local sections.
 * `TauCeti.OrthonormalFrameLift.frameAt`: the orthonormal frame of `E x` at a point of `P`.
 * `TauCeti.OrthonormalFrameLift.Equiv`: equivalences of lifts, with `refl`, `symm`, `trans`.
 * `TauCeti.OrthonormalFrameLift.pullback`: the pullback of a lift along a continuous map.
@@ -78,6 +81,8 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 * `TauCeti.OrthonormalFrameLift.frameAt_smul`: the frame of `p • g` is the frame of `p`
   precomposed with `ρ g`.
+* `TauCeti.OrthonormalFrameLift.toLp_frameAt_smul_symm`: the coordinates of a vector in the
+  frame of `p` are its coordinates in the frame of `p • g`, transformed by `ρ g`.
 * `TauCeti.OrthonormalFrameLift.Equiv.frameAt_toEquiv`: an equivalence of lifts keeps the frames.
 * `TauCeti.OrthonormalFrameLift.frameAt_pullback`, `TauCeti.OrthonormalFrameLift.frameAt_map`: the
   frames of the pullback of a lift are its frames at the image point, and those of its transport
@@ -152,6 +157,28 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] {n : ℕ}
   {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
 
+/-- The lift `s` with the atlas of its principal bundle replaced by the trivializations determined
+by the local sections of `A`. The fibres, the topologies, the right action and the frame map are
+those of `s`. -/
+@[expose] noncomputable def withSectionAtlas [IsTopologicalGroup G]
+    (s : OrthonormalFrameLift F E n G ρ) (A : PrincipalBundle.SectionAtlas G s.P) :
+    OrthonormalFrameLift F E n G ρ where
+  __ := s
+  fiberBundle := A.fiberBundle
+  principal := A.principalBundle
+
+@[simp]
+theorem withSectionAtlas_P [IsTopologicalGroup G] (s : OrthonormalFrameLift F E n G ρ)
+    (A : PrincipalBundle.SectionAtlas G s.P) : (s.withSectionAtlas A).P = s.P :=
+  rfl
+
+/-- Changing the atlas of a lift does not change its map to the orthonormal frames. -/
+@[simp]
+theorem withSectionAtlas_toFrame [IsTopologicalGroup G] (s : OrthonormalFrameLift F E n G ρ)
+    (A : PrincipalBundle.SectionAtlas G s.P) (p : TotalSpace G s.P) :
+    (s.withSectionAtlas A).toFrame p = s.toFrame p :=
+  rfl
+
 /-- The fibres of the principal bundle of a lift are nonempty: each is homeomorphic to `G`. -/
 instance nonempty_P (s : OrthonormalFrameLift F E n G ρ) (x : X) : Nonempty (s.P x) :=
   ⟨(FiberBundle.homeomorphAt G s.P x).symm 1⟩
@@ -174,6 +201,15 @@ theorem toFrame_mk (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
     s.toFrame ⟨x, p⟩ = ⟨x, s.frameAt p⟩ :=
   (s.exists_toFrame_eq_mk ⟨x, p⟩).choose_spec
 
+/-- Changing the atlas of a lift does not change the frames attached to its points. -/
+@[simp]
+theorem frameAt_withSectionAtlas [IsTopologicalGroup G] (s : OrthonormalFrameLift F E n G ρ)
+    (A : PrincipalBundle.SectionAtlas G s.P) {x : X} (p : s.P x) :
+    (s.withSectionAtlas A).frameAt p = s.frameAt p :=
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 <|
+    ((s.withSectionAtlas A).toFrame_mk p).symm.trans <|
+      (s.withSectionAtlas_toFrame A ⟨x, p⟩).trans (s.toFrame_mk p)
+
 /-- A continuous local section `r` of the principal bundle of a lift has continuous frames
 `y ↦ s.frameAt (r y)`. -/
 theorem continuousOn_mk_frameAt (s : OrthonormalFrameLift F E n G ρ) {U : Set X}
@@ -190,6 +226,15 @@ theorem frameAt_smul (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) (
   have h := s.toFrame_smul x p g v
   rw [toFrame_mk, toFrame_mk] at h
   exact TotalSpace.mk_inj.1 h
+
+/-- **Frame coordinates rotate under `G`**: the coordinates of `v ∈ E x` in the frame of `p` are
+its coordinates in the frame of `p • g`, transformed by `ρ g`. -/
+theorem toLp_frameAt_smul_symm (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) (g : G)
+    (v : E x) :
+    WithLp.toLp 2 (ρ g ((s.frameAt (op g • p)).symm v).ofLp) = (s.frameAt p).symm v := by
+  have h := s.frameAt_smul p g ((s.frameAt (op g • p)).symm v).ofLp
+  rw [WithLp.toLp_ofLp, LinearIsometryEquiv.apply_symm_apply] at h
+  rw [LinearIsometryEquiv.eq_symm_apply, ← h]
 
 /-- Every fibre `E x` of a bundle whose orthonormal frame bundle of rank `n` has a lift is
 finite-dimensional. -/

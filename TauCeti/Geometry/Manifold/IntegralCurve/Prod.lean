@@ -12,7 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorField.Prod
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Integral curves of product vector fields
@@ -23,7 +25,7 @@ curves of `X` and of `Y`. So the flow of a product field is the product of the f
 trajectories are the pairs of trajectories of the factors, run with the same time: the maximal
 interval of existence through `(x, y)` is the intersection of those through `x` and `y`
 (`TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorField`), and for `C¹` fields on
-Hausdorff boundaryless manifolds the maximal integral curve through `(x, y)` is the pair of maximal
+Hausdorff manifolds the maximal integral curve through `(x, y)` is the pair of maximal
 integral curves through `x` and `y` there (`TauCeti.Manifold.maximalIntegralCurve_prodVectorField`).
 
 For an arbitrary vector field `V` on a product `M × F` with a normed space `F`, the second component
@@ -38,6 +40,8 @@ above `c` crosses that level exactly once (`IsMIntegralCurve.existsUnique_snd_eq
 
 * `TauCeti.Manifold.isMIntegralCurveOn_prodVectorField_iff`: integral curves on a set of times.
 * `TauCeti.Manifold.isMIntegralCurve_prodVectorField_iff`: global integral curves.
+* `TauCeti.Manifold.isMIntegralCurveOn_apply_snd_zero_iff`: the integral curves of the field
+  `(q, p) ↦ (S p, 0)` on a product of normed spaces are straight lines with constant `p`.
 * `TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorField`: the maximal interval of a product
   field is the intersection of the maximal intervals of the factors.
 * `TauCeti.Manifold.maximalIntegralCurve_prodVectorField`: the maximal integral curve of a product
@@ -87,6 +91,34 @@ theorem isMIntegralCurve_prodVectorField_iff :
       IsMIntegralCurve (fun t ↦ (γ t).1) X ∧ IsMIntegralCurve (fun t ↦ (γ t).2) Y := by
   simp only [isMIntegralCurve_iff_isMIntegralCurveOn, isMIntegralCurveOn_prodVectorField_iff]
 
+/-- **Straight-line integral curves.** On a preconnected set of times `s`, such as an interval, the
+integral curves of the field `(q, p) ↦ (S p, 0)` on a product of normed spaces are the lines
+`t ↦ (q + (t - t₀) • S p, p)`, where `(q, p)` is the point of the curve at a time `t₀` of `s`. -/
+theorem isMIntegralCurveOn_apply_snd_zero_iff {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (S : G → F) {c : ℝ → F × G}
+    {s : Set ℝ} (hs : IsPreconnected s) {t₀ : ℝ} (ht₀ : t₀ ∈ s) :
+    IsMIntegralCurveOn (I := 𝓘(ℝ, F × G)) c (fun y ↦ ((S y.2, 0) : F × G)) s ↔
+      ∀ t ∈ s, c t = ((c t₀).1 + (t - t₀) • S (c t₀).2, (c t₀).2) := by
+  refine ⟨fun h t ht ↦ ?_, fun h ↦ isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t ht ↦ ?_⟩
+  · have hfst (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.fst y v = v.1 :=
+      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_fst, ContinuousLinearMap.coe_fst'])
+    have hsnd (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.snd y v = v.2 :=
+      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_snd, ContinuousLinearMap.coe_snd'])
+    have hp {r : ℝ} (hr : r ∈ s) : (c r).2 = (c t₀).2 := by
+      simpa using h.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.snd) (c := 0) hs
+        (fun _ _ ↦ differentiableAt_snd.mdifferentiableAt)
+        (fun u _ ↦ hsnd (c u) (S (c u).2, 0)) ht₀ hr
+    refine Prod.ext ?_ (hp ht)
+    exact h.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.fst) hs
+      (fun _ _ ↦ differentiableAt_fst.mdifferentiableAt)
+      (fun u hu ↦ (hfst (c u) (S (c u).2, 0)).trans (congrArg S (hp hu))) ht₀ ht
+  · have h1 : HasDerivAt (fun t : ℝ ↦ (c t₀).1 + (t - t₀) • S (c t₀).2) (S (c t₀).2) t := by
+      simpa using (((hasDerivAt_id' t).sub_const t₀).smul_const (S (c t₀).2)).const_add (c t₀).1
+    rw [h t ht]
+    have h2 : HasDerivWithinAt (fun t : ℝ ↦ ((c t₀).1 + (t - t₀) • S (c t₀).2, (c t₀).2))
+        (S (c t₀).2, 0) s t := h1.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s (c t₀).2)
+    exact h2.congr h (h t ht)
+
 /-- **The maximal interval of a product field** through `(x, y)` is the intersection of the
 maximal intervals of the factors through `x` and through `y`. No regularity of the fields is
 needed: the components of an integral curve of the product field are integral curves of the
@@ -118,19 +150,19 @@ theorem maximalIntegralCurveInterval_prodVectorField (x : M) (y : N) :
 
 /-- **The maximal integral curve of a product field** through `(x, y)` is, on its maximal interval
 of existence, the pair of the maximal integral curves of the factors through `x` and through `y`,
-for `C¹` fields on Hausdorff boundaryless manifolds. -/
+for `C¹` fields on Hausdorff manifolds, possibly with boundary. -/
 theorem maximalIntegralCurve_prodVectorField [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M] [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]
+    [T2Space N] [IsManifold J 1 N]
     (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N))) {x : M} {y : N} {t : ℝ}
     (ht : t ∈ maximalIntegralCurveInterval (prodVectorField X Y) (x, y)) :
     maximalIntegralCurve (prodVectorField X Y) (x, y) t =
       (maximalIntegralCurve X x t, maximalIntegralCurve Y y t) := by
-  obtain ⟨γ, a, b, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  obtain ⟨γ, a, b, hγ, hγ0, h0, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
   have hγ' := isMIntegralCurveOn_prodVectorField_iff.1 hγ
-  rw [hγ.eqOn_maximalIntegralCurve (contMDiff_prodVectorField hX hY) h0 hγ0 ht,
-    hγ'.1.eqOn_maximalIntegralCurve hX h0 (by simp [hγ0]) ht,
-    hγ'.2.eqOn_maximalIntegralCurve hY h0 (by simp [hγ0]) ht]
+  rw [heq,
+    hγ'.1.eqOn_maximalIntegralCurve (fun _ _ ↦ hX _) h0 (by simp [hγ0]) ht,
+    hγ'.2.eqOn_maximalIntegralCurve (fun _ _ ↦ hY _) h0 (by simp [hγ0]) ht]
 
 /-- **The second component of an integral curve in `M × F`** on a neighbourhood of a time `s` is
 differentiable at `s`, with derivative the second component of the field: for an integral curve `γ`

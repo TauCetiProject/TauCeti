@@ -10,9 +10,11 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
+public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import TauCeti.RingTheory.Jacobson.Associated
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
@@ -27,7 +29,9 @@ characteristic `p` the Witt-vector Frobenius of `W_n(A)` is
 automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`. For `A` of exponential
 characteristic `p`, a ring endomorphism of `A` raising the coordinates of a truncated Witt vector
 to their `p ^ m`-th powers acts on it as the iterated Frobenius
-(`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`).
+(`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`). The functor `W_n` commutes with arbitrary
+products (`TruncatedWittVector.bijective_pi_map_evalRingHom`). The ring `W(A)` is the limit of the
+tower of its truncations `W_n(A)` (`WittVector.isRingTowerLimit_truncate`).
 
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
 characteristic `p`, a truncated Witt vector is a unit exactly when its zeroth coordinate is
@@ -38,7 +42,10 @@ truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPE
 the kernel of the truncation `W(A) →+* W_n(A)` is `(p ^ n)` (`WittVector.ker_truncate`), so
 `W(A) ⧸ (p ^ n) ≃+* W_n(A)` (`WittVector.quotientPPowEquiv`), and an element of `W_h(A)` is `p ^ n`
 times a unit, for `n < h`, exactly when its coordinates below `n` vanish and its `n`-th coordinate
-is a unit (`TruncatedWittVector.associated_p_pow_iff`).
+is a unit (`TruncatedWittVector.associated_p_pow_iff`). If only `p = 0` in `A`, so that `A` may be
+the zero ring, then still `p ^ n = 0` in `W_n(A)` (`TruncatedWittVector.natCast_pow_eq_zero`), and
+for perfect `A` the elements of `W(A)` with zero truncation are those of `p ^ n W(A)`
+(`WittVector.truncate_eq_zero_iff_mem_pow_smul_top`).
 
 The truncation makes `W_n(A)` an algebra over `W(A)`, by the scoped instance
 `TruncatedWittVector.truncateAlgebra`.
@@ -54,8 +61,9 @@ Mathlib's universal Witt addition polynomial `WittVector.wittAdd p 1`. Truncatio
 coordinate formulas for sums and products of truncated Witt vectors of every length at least
 two.
 
-These are the length-two arithmetic and unit criterion used in Bhatt and Scholze,
-*Prisms and prismatic cohomology*, Remark 2.4 and Lemma 2.15.
+These are the length-two arithmetic formulas used in Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Remark 2.4; for the unit criterion see
+`TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent`.
 -/
 
 public section
@@ -89,6 +97,25 @@ theorem add_coeff_one (x y : WittVector p R) :
       x.coeff 1 + y.coeff 1 + TauCeti.DeltaRing.addCorrection p (x.coeff 0) (y.coeff 0) := by
   simp [add_coeff, wittAdd_one, peval, TauCeti.DeltaRing.map_addCorrection]
 
+/-- `W(R)` is the limit of the tower `⋯ → W_2(R) → W_1(R) → W_0(R)` of its truncations. -/
+theorem isRingTowerLimit_truncate :
+    TauCeti.IsRingTowerLimit
+      (fun n ↦ TruncatedWittVector.truncate (p := p) (R := R) n.le_succ)
+      (fun n ↦ truncate (p := p) (R := R) n) where
+  comp_eq n := TruncatedWittVector.truncate_comp_wittVector_truncate n.le_succ
+  existsUnique x hx := by
+    -- The `k`-th coordinate of a compatible family can be read off at any length above `k`.
+    have hcoeff {k n : ℕ} (hk : k < n) :
+        (x n).coeff ⟨k, hk⟩ = (x (k + 1)).coeff (Fin.last k) := by
+      induction n, hk using Nat.le_induction with
+      | base => exact congrArg (fun i ↦ (x (k + 1)).coeff i) (Fin.ext (Fin.val_last k).symm)
+      | succ n hk ih =>
+        rw [← ih, ← hx n, TruncatedWittVector.coeff_truncate, Fin.castLE_mk]
+    refine ⟨mk p fun k ↦ (x (k + 1)).coeff (Fin.last k), fun n ↦ ?_, fun y hy ↦ ?_⟩
+    · exact TruncatedWittVector.ext fun i ↦ by rw [coeff_truncate, coeff_mk, ← hcoeff i.isLt]
+    · ext k
+      simp [← hy (k + 1)]
+
 end WittVector
 
 namespace TruncatedWittVector
@@ -99,6 +126,10 @@ variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 /-- There is only one truncated Witt vector of length `0`. -/
 instance subsingleton_zero : Subsingleton (TruncatedWittVector p 0 A) :=
   ⟨fun _ _ ↦ ext fun i ↦ i.elim0⟩
+
+/-- Truncated Witt vectors over the zero ring form the zero ring. -/
+instance [Subsingleton A] (n : ℕ) : Subsingleton (TruncatedWittVector p n A) :=
+  ⟨fun _ _ ↦ ext fun _ ↦ Subsingleton.elim _ _⟩
 
 /-- The coordinates of the lift `x.out` beyond the truncation length vanish. -/
 theorem coeff_out_eq_zero_of_le {n : ℕ} (x : TruncatedWittVector p n A) {i : ℕ} (hi : n ≤ i) :
@@ -210,6 +241,14 @@ theorem map_comp (n : ℕ) (f : A →+* B) (g : B →+* C) :
   ext x i
   simp only [map_coeff, RingHom.comp_apply]
 
+/-- **Truncated Witt vectors commute with products**: the projections identify `W_n(∏ R i)` with
+`∏ W_n(R i)`, for an arbitrary family of commutative rings `R i`. -/
+theorem bijective_pi_map_evalRingHom {ι : Type*} (n : ℕ) (R : ι → Type*) [∀ i, CommRing (R i)] :
+    Function.Bijective (RingHom.pi fun i ↦ map (p := p) n (Pi.evalRingHom R i)) := by
+  refine ⟨fun x y hxy ↦ ext fun k ↦ funext fun i ↦ ?_, fun y ↦
+    ⟨mk p fun k i ↦ (y i).coeff k, funext fun i ↦ ext fun k ↦ by simp⟩⟩
+  simpa using congr(($hxy i).coeff k)
+
 /-- An `A`-algebra map `B → C` sends the truncated Witt vectors coming from `A` over `B` to the
 same truncated Witt vectors over `C`; in particular an `A`-algebra automorphism of `B` fixes
 them. -/
@@ -293,6 +332,14 @@ instance charP (n : ℕ) [CharP A p] :
   have h := congr_arg (coeff i) hxy
   rw [map_coeff, map_coeff] at h
   exact (ZMod.castHom (dvd_refl p) A).injective h
+
+/-- If `p = 0` in `A`, possibly the zero ring, then `p ^ n = 0` in `W_n(A)`. -/
+theorem natCast_pow_eq_zero (h : (p : A) = 0) (n : ℕ) :
+    (p : TruncatedWittVector p n A) ^ n = 0 := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact Subsingleton.elim _ _
+  · have : CharP A p := (CharP.charP_iff_prime_eq_zero hp.out).2 h
+    exact_mod_cast CharP.cast_eq_zero (TruncatedWittVector p n A) (p ^ n)
 
 section ConstantCoeff
 
@@ -459,28 +506,6 @@ theorem mul_coeff_one {n : ℕ} (x y : TruncatedWittVector p (n + 2) A) :
   simp only [← map_mul, WittVector.coeff_truncate, Fin.val_zero, Fin.val_one,
     WittVector.mul_coeff_one]
 
-/-- Over any commutative ring, a length-two Witt vector is invertible precisely when both ghost
-components are units. -/
-theorem isUnit_iff_isUnit_ghostComponents (x : TruncatedWittVector p 2 A) :
-    IsUnit x ↔ IsUnit (x.coeff 0) ∧ IsUnit (ghostComponent 1 x) := by
-  refine ⟨fun hx => ⟨hx.map constantCoeff, hx.map (ghostComponent 1)⟩, ?_⟩
-  rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
-  let y : TruncatedWittVector p 2 A :=
-    mk p ![↑u⁻¹, -x.coeff 1 * (↑u⁻¹ : A) ^ p * ↑v⁻¹]
-  apply isUnit_iff_exists_inv.mpr
-  refine ⟨y, ?_⟩
-  ext i
-  fin_cases i
-  · simp [y, ← hu]
-  · -- The case split produces a constructor index. The rewrite expects the numeral index.
-    change (x * y).coeff 1 = (1 : TruncatedWittVector p 2 A).coeff 1
-    rw [mul_coeff_one, one_coeff_one]
-    simp only [y, coeff_mk, Matrix.cons_val_zero, Matrix.cons_val_one]
-    calc
-      _ = x.coeff 1 * (↑u⁻¹ : A) ^ p *
-          (1 - (x.coeff 0 ^ p + p * x.coeff 1) * ↑v⁻¹) := by ring
-      _ = 0 := by rw [← ghostComponent_one, ← hv]; simp
-
 end TruncatedWittVector
 
 namespace WittVector
@@ -506,6 +531,21 @@ def quotientPPowEquiv (n : ℕ) :
 theorem quotientPPowEquiv_mk (n : ℕ) (x : WittVector p A) :
     quotientPPowEquiv n (Ideal.Quotient.mk _ x) = truncate n x := by
   simp [quotientPPowEquiv, Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+open Pointwise in
+/-- For a perfect ring `B` with `p = 0`, possibly zero, and any algebra structure on `W(B)` over a
+commutative ring `S`, the elements of `W(B)` with zero truncation in `W_n(B)` are those of the
+`S`-submodule `p ^ n W(B)`. -/
+theorem truncate_eq_zero_iff_mem_pow_smul_top {B : Type*} [CommRing B] [PerfectRing B p]
+    (h : (p : B) = 0) (S : Type*) [CommRing S] [Algebra S (WittVector p B)] {n : ℕ}
+    {x : WittVector p B} :
+    truncate n x = 0 ↔ x ∈ ((p : S) ^ n • ⊤ : Submodule S (WittVector p B)) := by
+  rcases subsingleton_or_nontrivial B with _ | _
+  · simp [Subsingleton.elim x 0]
+  have : CharP B p := (CharP.charP_iff_prime_eq_zero hp.out).2 h
+  rw [← RingHom.mem_ker, ker_truncate, Submodule.mem_smul_pointwise_iff_exists,
+    Ideal.mem_span_singleton']
+  simp [Algebra.smul_def, mul_comm]
 
 /-- Over a perfect ring `A` of characteristic `p` and for `n < h`, a truncated Witt vector in
 `W_h(A)` is `p ^ n` times a unit exactly when its first `n` Witt coordinates vanish and its `n`-th

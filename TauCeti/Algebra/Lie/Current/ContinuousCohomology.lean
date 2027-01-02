@@ -9,10 +9,8 @@ public import TauCeti.Algebra.Lie.Cohomology.Continuous.Basic
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.Algebra.Lie.Loop.Cocycle
-public import Mathlib.Topology.LocallyConstant.Basic
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.Killing.Basic
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Continuous cochains on formal currents
@@ -68,8 +66,6 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
   one-cochains with trivial coefficients are continuous two-cocycles.
 * `TauCeti.CurrentAlgebra.twoCochainOfBilinear_mem_continuousTwoCocycle`: the residue cocycle is
   continuous.
-* `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`: the residue product pairing
-  with a fixed current is locally constant.
 * `TauCeti.CurrentAlgebra.residueClass`: its class in continuous second cohomology.
 * `TauCeti.CurrentAlgebra.residueClass_add`, `TauCeti.CurrentAlgebra.residueClass_smul`: the
   residue class is linear in the form.
@@ -99,7 +95,8 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, §1.3, for the continuous cohomology of
-  the formal loop algebra and its residue class.
+  the formal loop algebra and its residue class. Frenkel's cocycle (1.3-3) for an invariant form
+  `κ` is the residue cocycle of `-κ` here.
 -/
 
 public section
@@ -115,17 +112,6 @@ open _root_.LieModule.Cohomology TauCeti.LieModule.Cohomology
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
-
-/-- The residue product pairing `Res(f g dt) Φ(x, y)` with a fixed current is locally constant: it
-vanishes on the currents of high order. -/
-theorem isLocallyConstant_residueProductPairing (R V : Type*) [CommRing R] [AddCommGroup V]
-    [Module R V] (Φ : LinearMap.BilinForm R V) (u : currentAlgebra R V) :
-    IsLocallyConstant (residueProductPairing R V Φ u) := by
-  obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V u
-  refine (residueProductPairing R V Φ u).toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
-    (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
-  filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with w hw
-  exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hM hw (by omega)
 
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
 
@@ -411,8 +397,8 @@ theorem exists_eq_twoCochainOfBilinear_add_d₁₂ {c : twoCochain K (currentAlg
   -- Hence `g` vanishes on the modes `x_n` with `n ≥ 2 N₀`: since `L` is perfect, `x_n` is a sum
   -- of brackets of modes of order at least `N₀`, on which both `c` and `c_Ψ` vanish.
   have hg_mode (n : ℤ) (hn : 2 * N₀ ≤ n) (x : L) : g (AddMonoidAlgebra.single n 1 ⊗ₜ x) = 0 := by
-    have hx := TauCeti.LieAlgebra.LoopAlgebra.single_add_tmul_mem_span_lie
-      (derivedSeries_one_eq_top_of_isKilling K L) N₀ (n - N₀) x
+    have hx := TauCeti.LieAlgebra.LoopAlgebra.single_add_tmul_mem_span_lie N₀ (n - N₀)
+      (derivedSeries_one_eq_top_of_isKilling K L ▸ LieSubmodule.mem_top x)
     rw [add_sub_cancel] at hx
     refine LinearMap.mem_ker.mp (Submodule.span_le.mpr ?_ hx)
     rintro _ ⟨y, z, rfl⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
@@ -39,6 +40,8 @@ When `f` is the constant radius `r`, the box coincides with `Metric.closedBall (
 * `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`: Minkowski's theorem for a fractional
   ideal and a closed box. If `minkowskiBound K I` is at most the volume of the box, then `I` has a
   nonzero element `a` with `w a ≤ f w` at every infinite place.
+* `NumberField.mixedEmbedding.minkowskiBound_le_volume_setOf_forall_normAtPlace_le`: the box reaches
+  the Minkowski bound of `I` when `N(I) * (2 / π) ^ r₂ * √|discr K| ≤ ∏ w, f w ^ mult w`.
 * `NumberField.mixedEmbedding.setOf_forall_normAtPlace_le_eq_prod`: the set
   `{x : mixedSpace K | ∀ w : InfinitePlace K, normAtPlace w x ≤ f w}` is the product of the closed
   balls of radii `f w` at the real and complex places.
@@ -56,6 +59,8 @@ When `f` is the constant radius `r`, the box coincides with `Metric.closedBall (
 * `TauCeti.NumberField.mixedEmbedding.two_pow_mul_two_pow_le_volume_real_closedBall`:
   `2 ^ nrRealPlaces K * 2 ^ nrComplexPlaces K` is at most
   `volume.real (Metric.closedBall (0 : mixedSpace K) 1)`.
+* `TauCeti.NumberField.mixedEmbedding.norm_le_convexBodySumFun_div_pow`: the norm of `x` is at most
+  `((∑ w, mult w * normAtPlace w x) / n) ^ n`, where `n = [K : ℚ]`.
 -/
 
 public section
@@ -211,6 +216,31 @@ theorem exists_ne_zero_mem_ideal_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {f :
   refine ⟨a, ha, by simpa using hx0, fun w ↦ ?_⟩
   simpa only [Set.mem_ofPred_eq, normAtPlace_apply] using hxf w
 
+open scoped Classical nonZeroDivisors in
+/-- **The Minkowski bound and a closed box.** For nonnegative radii `f`, the box
+`{x | ∀ w, normAtPlace w x ≤ f w}` has volume at least `minkowskiBound K I` as soon as
+`N(I) * (2 / π) ^ r₂ * √|discr K| ≤ ∏ w, f w ^ mult w`, where `r₂` is the number of complex places
+of `K`. Combined with `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`, this produces a
+nonzero element `a ∈ I` with `w a ≤ f w` at every infinite place. -/
+theorem minkowskiBound_le_volume_setOf_forall_normAtPlace_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    {f : InfinitePlace K → ℝ} (hf : ∀ w, 0 ≤ f w)
+    (h : FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+      ((2 / Real.pi) ^ nrComplexPlaces K * √|(discr K : ℝ)|) ≤ ∏ w, f w ^ mult w) :
+    minkowskiBound K I ≤ volume {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} := by
+  rw [minkowskiBound_eq_ofReal, volume_setOf_forall_normAtPlace_le, ← ofReal_coe_nnreal,
+    coe_convexBodyLTFactor]
+  simp_rw [← ofReal_pow (hf _)]
+  rw [← ofReal_prod_of_nonneg fun w _ ↦ pow_nonneg (hf w) _, ← ofReal_mul (by positivity)]
+  refine ofReal_le_ofReal ?_
+  calc (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|
+      = 2 ^ nrRealPlaces K * Real.pi ^ nrComplexPlaces K *
+          (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+            ((2 / Real.pi) ^ nrComplexPlaces K * √|(discr K : ℝ)|)) := by
+        rw [div_pow, pow_add]
+        field_simp
+    _ ≤ 2 ^ nrRealPlaces K * Real.pi ^ nrComplexPlaces K * ∏ w, f w ^ mult w := by gcongr
+
 end NumberField.mixedEmbedding
 
 open NumberField.mixedEmbedding
@@ -238,5 +268,21 @@ theorem two_pow_mul_two_pow_le_volume_real_closedBall (K : Type*) [Field K] [Num
   simp only [one_pow, Finset.prod_const_one, mul_one]
   gcongr
   exact Real.two_le_pi
+
+/-- **The norm and the weighted sum of the absolute values**: the norm of a point `x` of the mixed
+space is at most `((∑ w, mult w * normAtPlace w x) / n) ^ n` for `n = [K : ℚ]`, by the inequality of
+arithmetic and geometric means. -/
+theorem norm_le_convexBodySumFun_div_pow {K : Type*} [Field K] [NumberField K]
+    (x : mixedSpace K) :
+    mixedEmbedding.norm x ≤ (convexBodySumFun x / Module.finrank ℚ K) ^ Module.finrank ℚ K := by
+  have hn : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
+  have hsum : ∑ w : InfinitePlace K, (mult w : ℝ) = Module.finrank ℚ K := by
+    exact_mod_cast sum_mult_eq
+  have h := Real.geom_mean_le_arith_mean Finset.univ (fun w ↦ (mult w : ℝ))
+    (fun w ↦ normAtPlace w x) (fun _ _ ↦ Nat.cast_nonneg _) (by rwa [hsum])
+    fun w _ ↦ normAtPlace_nonneg w x
+  simp_rw [hsum, Real.rpow_natCast, ← mixedEmbedding.norm_apply] at h
+  exact ((Real.rpow_inv_le_iff_of_pos (mixedEmbedding.norm_nonneg x)
+    (div_nonneg (convexBodySumFun_nonneg x) hn.le) hn).1 h).trans_eq (Real.rpow_natCast _ _)
 
 end TauCeti.NumberField.mixedEmbedding

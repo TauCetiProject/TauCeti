@@ -50,6 +50,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   representation by linear maps over the invariant subalgebra.
 * `Representation.symmetricAlgebraHomogeneous`: the representation of `G` on the degree-`n`
   homogeneous component `Symⁿ M`.
+* `Representation.symmetricAlgebraProj`: the projection of `Sym M` onto its component of degree
+  `n`, as an intertwining map.
 * `Representation.invariantsSymmetricAlgebraHomogeneousOneEquiv`: the linear equivalence between
   the invariants of `Sym¹ M` and `M^G`.
 
@@ -58,6 +60,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
 * `Representation.symmetricAlgebra_mem_homogeneousSubmodule` and
   `Representation.decompose_symmetricAlgebra`: the induced action preserves degrees and commutes
   with taking homogeneous components.
+* `Representation.symmetricAlgebra_tprod_smul`: multiplication by an invariant element commutes
+  with the action on `Sym M ⊗ W`.
 * `Representation.isHomogeneous_symmetricAlgebraInvariants`: the invariant subalgebra is a
   homogeneous subalgebra.
 * `Representation.toSubmodule_symmetricAlgebraInvariants`: as a submodule, it is the module of
@@ -66,6 +70,10 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   `Representation.finrank_invariants_symmetricAlgebraHomogeneous_one`, and
   `Representation.finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_one`: its degree-one
   part is `M^G` and has rank `finrank R ρ.invariants`.
+* `Representation.ι_pow_mem_symmetricAlgebraInvariants`: a power of an eigenvector is invariant when
+  the same power of its eigenvalues is `1`.
+* `Representation.symmetricAlgebraInvariants_eq_bot_of_subsingleton`: on the zero module the
+  invariants are the scalars.
 * `Representation.map_symmetricAlgebraInvariants_of_leftInverse`: an intertwining map with an
   intertwining right inverse carries the invariant subalgebra onto the invariant subalgebra.
 * `Representation.map_symmetricAlgebraInvariants_of_surjective`: so does a linear equivalence
@@ -105,6 +113,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
 public section
 
 open TauCeti.SymmetricAlgebra
+
+open scoped TensorProduct
 
 namespace Representation
 
@@ -184,6 +194,26 @@ theorem decompose_symmetricAlgebra (g : G) (p : SymmetricAlgebra R M) (n : ℕ) 
   simpa only [SymmetricAlgebra.gradedMap_apply, symmetricAlgebra_apply] using
     ((SymmetricAlgebra.gradedMap R (ρ g)).map_directSumDecompose (x := p) (i := n)).symm
 
+/-- The projection of `Sym M` onto its component of degree `n`, as an intertwining map. -/
+noncomputable def symmetricAlgebraProj (n : ℕ) :
+    ρ.symmetricAlgebra.IntertwiningMap ρ.symmetricAlgebra where
+  toLinearMap := GradedAlgebra.proj (homogeneousSubmodule R M) n
+  isIntertwining' g := LinearMap.ext fun p ↦ by
+    simp [GradedAlgebra.proj_apply, decompose_symmetricAlgebra, -symmetricAlgebra_apply]
+
+/-- The linear map underlying `symmetricAlgebraProj` is the projection onto the component of degree
+`n`. -/
+@[simp]
+theorem toLinearMap_symmetricAlgebraProj (n : ℕ) :
+    (ρ.symmetricAlgebraProj n).toLinearMap = GradedAlgebra.proj (homogeneousSubmodule R M) n :=
+  (rfl)
+
+/-- `symmetricAlgebraProj` is the projection onto the component of degree `n` on elements. -/
+@[simp]
+theorem symmetricAlgebraProj_apply (n : ℕ) (p : SymmetricAlgebra R M) :
+    ρ.symmetricAlgebraProj n p = GradedAlgebra.proj (homogeneousSubmodule R M) n p :=
+  (rfl)
+
 /-- The action of `G` on `Sym M` induced by `ρ`, bundled as an action by semiring
 endomorphisms, for use with the API of `MulSemiringAction` (fixed points, orbit polynomials).
 It is not an instance, since `ρ` cannot be inferred. -/
@@ -259,6 +289,18 @@ theorem symmetricAlgebraInvariants_eq_fixedPoints :
     ρ.symmetricAlgebraInvariants = FixedPoints.subalgebra R (SymmetricAlgebra R M) G :=
   (rfl)
 
+/-- Multiplication by an invariant element of `Sym M` commutes with the action of `G` on
+`Sym M ⊗ W`. -/
+theorem symmetricAlgebra_tprod_smul {W : Type*} [AddCommMonoid W] [Module R W]
+    (τ : Representation R G W) (g : G) {q : SymmetricAlgebra R M}
+    (hq : q ∈ ρ.symmetricAlgebraInvariants) (z : SymmetricAlgebra R M ⊗[R] W) :
+    ρ.symmetricAlgebra.tprod τ g (q • z) = q • ρ.symmetricAlgebra.tprod τ g z := by
+  induction z with
+  | add z w hz hw => simp only [smul_add, map_add, hz, hw]
+  | tmul p w =>
+    have := (ρ.mem_symmetricAlgebraInvariants q).1 hq g
+    simp_all [TensorProduct.smul_tmul']
+
 /-- The invariant subalgebra is homogeneous: every homogeneous component of an invariant is
 invariant. -/
 theorem isHomogeneous_symmetricAlgebraInvariants :
@@ -272,6 +314,22 @@ theorem ι_mem_symmetricAlgebraInvariants_iff (m : M) :
     SymmetricAlgebra.ι R M m ∈ ρ.symmetricAlgebraInvariants ↔ ∀ g : G, ρ g m = m := by
   simp only [mem_symmetricAlgebraInvariants, symmetricAlgebra_ι,
     (SymmetricAlgebra.ι_injective R M).eq_iff]
+
+variable {ρ} in
+/-- If each `g` multiplies `v` by a scalar `c g` with `c g ^ n = 1`, the power `v ^ n` is an
+invariant of the symmetric algebra. -/
+theorem ι_pow_mem_symmetricAlgebraInvariants {v : M} {c : G → R} (h : ∀ g, ρ g v = c g • v) {n : ℕ}
+    (hc : ∀ g, c g ^ n = 1) : SymmetricAlgebra.ι R M v ^ n ∈ ρ.symmetricAlgebraInvariants :=
+  (ρ.mem_symmetricAlgebraInvariants _).2 fun g ↦ by
+    rw [symmetricAlgebra_apply, map_pow, SymmetricAlgebra.map_apply_ι, h, map_smul, smul_pow, hc,
+      one_smul]
+
+/-- On the zero module every invariant is a scalar, for every action. -/
+@[simp]
+theorem symmetricAlgebraInvariants_eq_bot_of_subsingleton [Subsingleton M] :
+    ρ.symmetricAlgebraInvariants = ⊥ :=
+  eq_bot_iff.2 fun p _ ↦ Algebra.mem_bot.2 <|
+    (SymmetricAlgebra.algebraMap_bijective_of_subsingleton R M).surjective p
 
 section Map
 

@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.UnitFiltration
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperFiltration
-import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.ArtinMap
+import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Completion
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Conjugacy
@@ -24,7 +25,7 @@ The principal units and wild inertia are Sylow pro-`p` subgroups on the two side
 injectivity of the Artin map. For a finite extension of `ℚ_p` this identifies the part of
 `G_K^ab` whose scalar extension to `ℚ_p` recovers the additive field via the logarithm.
 
-In characteristic zero the restrictions of the Artin map are topological isomorphisms.
+The restrictions of the Artin map are topological isomorphisms, in every characteristic.
 We give these for inertia, wild inertia and every nonnegative integral step of the upper
 filtration, using `map_artinMap_unitFiltration_zero`, `map_artinMap_unitFiltration_one` and
 `map_artinMap_unitFiltration_eq_upper`. The torsion subgroup of `G_K^ab` consists exactly of
@@ -72,7 +73,15 @@ theorem map_artinMap_unitFiltration_one :
     inf_eq_left.mpr (Subgroup.map_mono (wildInertiaSubgroup_le_inertiaSubgroup K))] at he
   exact he
 
-variable [CharZero K]
+/-- The image of wild inertia in `G_K^ab` is infinite, since the group of principal units is. -/
+theorem infinite_map_mk_wildInertiaSubgroup :
+    Infinite ((wildInertiaSubgroup K).map
+      (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)) := by
+  have hU : (unitFiltration K 1 : Set Kˣ).Infinite :=
+    .of_image Units.val <| infinite_of_mem_nhds 1 <|
+      (isClopen_image_val_unitFiltration 1).isOpen.mem_nhds ⟨1, one_mem _, rfl⟩
+  rw [← map_artinMap_unitFiltration_one]
+  exact (hU.image (injective_artinMap K).injOn).to_subtype
 
 /-- The torsion of `G_K^ab` is the Artin image of the roots of unity of `K`. -/
 theorem map_artinMap_torsion :
@@ -152,23 +161,17 @@ theorem artinMap_artinMapPrincipalUnitsEquiv_symm_apply
 def artinMapIntegerUnitsEquiv :
     𝒪[K]ˣ ≃ₜ* (inertiaSubgroup K).map
       (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure) :=
-  have hc : Continuous (unitFiltrationZeroEquivIntegerUnits (K := K)).symm := by
-    apply continuous_induced_rng.mpr
-    apply Units.isEmbedding_val₀.continuous_iff.mpr
-    simpa only [Function.comp_def, coe_unitFiltrationZeroEquivIntegerUnits_symm] using
-      (continuous_subtypeVal.comp (Units.continuous_val (M := 𝒪[K])))
-  (ContinuousMulEquiv.ofBijectiveOfCompact unitFiltrationZeroEquivIntegerUnits.symm hc
-    unitFiltrationZeroEquivIntegerUnits.symm.bijective).trans
-      (artinMapEquivOfMapEq K 0 (map_artinMap_unitFiltration_zero K))
+  unitFiltrationZeroContinuousMulEquivIntegerUnits.symm.trans
+    (artinMapEquivOfMapEq K 0 (map_artinMap_unitFiltration_zero K))
 
 /-- The inertia isomorphism sends an integral unit to its Artin symbol in `G_K^ab`. -/
 @[simp]
 theorem coe_artinMapIntegerUnitsEquiv_apply (u : 𝒪[K]ˣ) :
     (artinMapIntegerUnitsEquiv K u : Field.absoluteGaloisGroupAbelianization K) =
       artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) := by
-  rw [artinMapIntegerUnitsEquiv, ContinuousMulEquiv.trans_apply, coe_artinMapEquivOfMapEq_apply,
-    ContinuousMulEquiv.coe_ofBijectiveOfCompact]
-  exact congrArg (artinMap K) (Units.ext (coe_unitFiltrationZeroEquivIntegerUnits_symm u))
+  rw [artinMapIntegerUnitsEquiv, ContinuousMulEquiv.trans_apply, coe_artinMapEquivOfMapEq_apply]
+  exact congrArg (artinMap K)
+    (Units.ext (coe_unitFiltrationZeroContinuousMulEquivIntegerUnits_symm u))
 
 /-- The inverse on the image of inertia recovers the corresponding integral unit. -/
 @[simp]

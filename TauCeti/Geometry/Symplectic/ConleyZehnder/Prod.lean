@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Prod
 
 /-!
 # The direct-sum axiom for paths of linear symplectic maps
@@ -81,9 +82,9 @@ theorem toMatrix_prod_reindex_eq_J {b : Basis (ι ⊕ ι) ℝ V} {b' : Basis (κ
     (hb' : LinearMap.BilinForm.toMatrix b' ω'.toBilinForm = J κ ℝ) :
     LinearMap.BilinForm.toMatrix ((b.prod b').reindex (Equiv.sumSumSumComm ι κ ι κ).symm)
       (ω.prod ω').toBilinForm = J (ι ⊕ κ) ℝ := by
-  rw [← symplecticSum_J, ← hb, ← hb']
-  ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;>
-    simp [LinearMap.BilinForm.toMatrix_apply, symplecticSum_def, Equiv.sumSumSumComm]
+  rw [← LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm_eq_J hb hb']
+  congr 1
+  ext <;> simp
 
 /-- **Matrices of product maps.** In the regrouped product of symplectic bases, the symplectic
 matrix of the product `A × B` of linear maps preserving `ω` and `ω'` is the direct sum of their
@@ -169,7 +170,8 @@ theorem maslovIndex_prod {A : V →L[ℝ] V} {C : W →L[ℝ] W} (g : Path A A) 
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
   obtain ⟨m', b', hb'⟩ := ω'.isAlt.exists_basis_toMatrix_eq_J ω'.nondegenerate
   rw [(ω.prod ω').maslovIndex_eq (ω.toMatrix_prod_reindex_eq_J ω' hb hb'),
-    ω.maslovIndex_eq hb, ω'.maslovIndex_eq hb', ← GLSymplectic.maslovIndex_sum]
+    ω.maslovIndex_eq hb, ω'.maslovIndex_eq hb', ← neg_add, neg_inj,
+    ← GLSymplectic.maslovIndex_sum]
   exact GLSymplectic.maslovIndex_congr _ _ (ω.matrixPath_prod_apply ω' hb hb' g h hg hh)
 
 end TauCeti.SymplecticForm

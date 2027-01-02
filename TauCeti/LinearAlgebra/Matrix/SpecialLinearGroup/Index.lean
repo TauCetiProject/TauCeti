@@ -9,7 +9,9 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.GroupTheory.Index.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Relative
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
@@ -41,26 +43,38 @@ subgroup of finite index `m` of the additive group of `A`, so `e_ij(m a) ∈ N` 
 `N`, being normal, contains the normal closure of these transvections. This is the general-rank
 form of Serre's proof of [Serre 1970, §1.4, Proposition 1], stated there for `SL₂`.
 
+If `ι` has at least three elements, more is true. The `t ∈ A` such that `e_ij(t) ∈ N` for all roots
+`(i, j)` form an ideal `I`, because `e_ij(b t) = ⁅e_ik(b), e_kj(t)⁆` for a third index `k`. It has
+finite index in `A`, and `H` contains the whole relative elementary subgroup `E(A, I)`, the normal
+closure in `E(A)` of all the `e_ij(t)` with `t ∈ I`. This is the first step of the solution of the
+congruence subgroup problem by Bass, Milnor and Serre.
+
 ## Main results
 
-* `Subgroup.le_index_specialLinearGroup`: a proper finite-index subgroup of `SL(ι, K)` has index
-  at least the characteristic `p` of `K`.
+* `Subgroup.le_index_matrixSpecialLinearGroup`: a proper finite-index subgroup of `SL(ι, K)` has
+  index at least the characteristic `p` of `K`.
 * `Subgroup.le_index_projectiveSpecialLinearGroup`: the same bound in `PSL(ι, K)`.
 * `Subgroup.exists_normalClosure_transvection_span_le`: a finite-index subgroup of `SL(ι, A)`
   contains the normal closure of the transvections `e_ij(t)`, `t ∈ m A`, for some integer
   `m ≠ 0`.
+* `Subgroup.exists_comap_toGL_relativeElementarySubgroupGL_le`: if `ι` has at least three elements,
+  a finite-index subgroup of `SL(ι, A)` contains the relative elementary subgroup `E(A, I)` of an
+  ideal `I` with `A ⧸ I` finite. If `A` is infinite, then `I ≠ 0`
+  (`Subgroup.exists_ne_bot_comap_toGL_relativeElementarySubgroupGL_le`).
 
 ## References
 
 * B. Bakker and J. Tsimerman, *p-torsion monodromy representations of elliptic curves over
   geometric function fields*, Ann. of Math. 184 (2016), 709–744, remark after Theorem 2.
+* H. Bass, J. Milnor and J.-P. Serre, *Solution of the congruence subgroup problem for `SLₙ`
+  (`n ≥ 3`) and `Sp₂ₙ` (`n ≥ 2`)*, Publ. Math. IHÉS 33 (1967), 59–137, Corollary 4.3.
 * J.-P. Serre, *Le problème des groupes de congruence pour SL2*, Ann. of Math. (2) 92 (1970),
   489–527, §1.4, Proposition 1.
 -/
 
 public section
 
-open Matrix
+open Matrix TauCeti
 
 namespace Subgroup
 
@@ -68,7 +82,7 @@ variable {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {p : ℕ} [CharP
 
 /-- Over a field of characteristic `p`, every proper subgroup of finite index in `SL(ι, K)` has
 index at least `p`. For `K = ZMod p` the finite-index hypothesis holds automatically. -/
-theorem le_index_specialLinearGroup {H : Subgroup (SpecialLinearGroup ι K)} [H.FiniteIndex]
+theorem le_index_matrixSpecialLinearGroup {H : Subgroup (SpecialLinearGroup ι K)} [H.FiniteIndex]
     (hH : H ≠ ⊤) : p ≤ H.index := by
   rcases CharP.char_is_prime_or_zero K p with hp | rfl
   · refine le_index_of_closure_eq_top
@@ -84,7 +98,7 @@ theorem le_index_projectiveSpecialLinearGroup
     {H : Subgroup (ProjectiveSpecialLinearGroup ι K)} [H.FiniteIndex] (hH : H ≠ ⊤) :
     p ≤ H.index := by
   rw [← H.index_liftSL]
-  exact le_index_specialLinearGroup fun h ↦ hH (liftSL_injective (h.trans liftSL_top.symm))
+  exact le_index_matrixSpecialLinearGroup fun h ↦ hH (liftSL_injective (h.trans liftSL_top.symm))
 
 end Subgroup
 
@@ -106,5 +120,57 @@ theorem exists_normalClosure_transvection_span_le (H : Subgroup (SpecialLinearGr
   rintro _ ⟨t, ht, rfl⟩
   obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 ht
   simpa [nsmul_eq_mul, mul_comm] using mem_comap.1 (K.pow_index_mem (Multiplicative.ofAdd a))
+
+/-- **Finite-index subgroups contain relative elementary subgroups.** Let `A` be a commutative ring
+and let `ι` have at least three elements. Every finite-index subgroup of `SL(ι, A)` contains the
+relative elementary subgroup `E(A, I)` of some ideal `I` with `A ⧸ I` finite. -/
+theorem exists_comap_toGL_relativeElementarySubgroupGL_le (hι : 3 ≤ Fintype.card ι)
+    (H : Subgroup (SpecialLinearGroup ι A)) [H.FiniteIndex] :
+    ∃ I : Ideal A, Finite (A ⧸ I) ∧
+      (relativeElementarySubgroupGL ι I.toTwoSided).comap SpecialLinearGroup.toGL ≤ H := by
+  let N := H.normalCore
+  -- the common parameters of the transvections in `N`, a finite-index subgroup of `A`
+  let P : AddSubgroup A := ⨅ p : {p : ι × ι // p.1 ≠ p.2},
+    N.toAddSubgroup.comap (SpecialLinearGroup.transvectionHom p.property).toAdditiveRight
+  have hP {t : A} : t ∈ P ↔
+      ∀ (i j : ι) (hij : i ≠ j), SpecialLinearGroup.transvection hij t ∈ N := by
+    simp [P, AddSubgroup.mem_iInf]
+  -- they form an ideal, by the commutator formula with a third index
+  let I : Ideal A :=
+    { P with
+      smul_mem' b t ht := by
+        refine hP.2 fun i j hij ↦ ?_
+        obtain ⟨k, hki, hkj⟩ := Cardinal.exists_ne_ne_of_three_le (by simpa using hι) i j
+        rw [smul_eq_mul, ← SpecialLinearGroup.commutatorElement_transvection hki.symm hkj hij]
+        exact commutator_le_right ⊤ N (commutator_mem_commutator (mem_top _) (hP.1 ht k j hkj)) }
+  -- by construction, `I` has the elements of `P`
+  have hI : I.toAddSubgroup = P := AddSubgroup.ext fun _ ↦ Iff.rfl
+  refine ⟨I, ?_, fun g hg ↦ H.normalCore_le ?_⟩
+  · have : N.toAddSubgroup.FiniteIndex := finiteIndex_toAddSubgroup_iff.2 inferInstance
+    have : I.toAddSubgroup.FiniteIndex :=
+      hI ▸ AddSubgroup.finiteIndex_iInf fun _ ↦ inferInstance
+    exact I.toAddSubgroup.finite_quotient_of_finiteIndex
+  · -- elementary matrices have determinant one, so they normalize the image of `N`
+    have h : relativeElementarySubgroupGL ι I.toTwoSided ≤ N.map SpecialLinearGroup.toGL := by
+      refine relativeElementarySubgroupGL_le_iff.2 fun e he i j hij x hx ↦ ?_
+      obtain ⟨e, rfl⟩ : e ∈ (SpecialLinearGroup.toGL (n := ι) (R := A)).range :=
+        SpecialLinearGroup.range_toGL_eq_ker_det (n := ι) (R := A) ▸
+          elementarySubgroup_le_ker_det he
+      rw [← toGL_transvection_eq_transvectionUnit, ← map_mul, ← map_inv, ← map_mul]
+      exact mem_map_of_mem _ (H.normalCore_normal.conj_mem _
+        (hP.1 (hI ▸ I.mem_toAddSubgroup.2 (Ideal.mem_toTwoSided.1 hx)) i j hij) e)
+    exact (mem_map_iff_mem SpecialLinearGroup.toGL_injective).1 (h hg)
+
+/-- Let `A` be an infinite commutative ring and let `ι` have at least three elements. Every
+finite-index subgroup of `SL(ι, A)` contains the relative elementary subgroup `E(A, I)` of some
+nonzero ideal `I`. -/
+theorem exists_ne_bot_comap_toGL_relativeElementarySubgroupGL_le [Infinite A]
+    (hι : 3 ≤ Fintype.card ι) (H : Subgroup (SpecialLinearGroup ι A)) [H.FiniteIndex] :
+    ∃ I : Ideal A, I ≠ ⊥ ∧
+      (relativeElementarySubgroupGL ι I.toTwoSided).comap SpecialLinearGroup.toGL ≤ H := by
+  obtain ⟨I, hI, hIH⟩ := H.exists_comap_toGL_relativeElementarySubgroupGL_le hι
+  refine ⟨I, ?_, hIH⟩
+  rintro rfl
+  exact not_finite_iff_infinite.2 ‹_› (.of_equiv _ (RingEquiv.quotientBot A).toEquiv)
 
 end Subgroup

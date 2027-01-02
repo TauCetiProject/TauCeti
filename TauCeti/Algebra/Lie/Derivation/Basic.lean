@@ -54,6 +54,10 @@ instances of it.
   is the inner derivation `ad (D z)`.
 * `TauCeti.derivationLieAlgebraCongr_eq_add_innerDerivation`: an algebra automorphism `e` with
   `e ∘ D = (D + ad c) ∘ e` conjugates the derivation `D` to `D + ad c`.
+* `TauCeti.derivationLieAlgebra.map_lie_apply` and
+  `TauCeti.derivationLieAlgebra.map_apply_of_eq_add_innerDerivation`: an additive map which
+  intertwines derivations intertwines their brackets, and a ring homomorphism which intertwines
+  derivations intertwines their changes by inner derivations.
 * `TauCeti.derivationEquivDerivationLieAlgebra`: for a commutative associative algebra, `Der A` is
   Mathlib's `Derivation R A A` with its Lie structure.
 * `TauCeti.derivationLieAlgebraCommutatorRingEquivLieDerivation`: for a Lie algebra `L`, the
@@ -323,6 +327,16 @@ theorem lie_innerDerivation (D : derivationLieAlgebra R A) (z : A) :
   abel
 
 variable {R} in
+/-- Changing both derivations by inner derivations changes their bracket by the inner
+derivation of `D c - E b + [b,c]`. -/
+theorem add_innerDerivation_lie_add_innerDerivation (D E : derivationLieAlgebra R A) (b c : A) :
+    ⁅D + innerDerivation R b, E + innerDerivation R c⁆ =
+      ⁅D, E⁆ + innerDerivation R (D.val c - E.val b + ⁅b, c⁆) := by
+  rw [add_lie, lie_add, lie_add, ← lie_skew (innerDerivation R b) E]
+  rw [lie_innerDerivation, lie_innerDerivation, map_add, map_sub, LieHom.map_lie]
+  abel
+
+variable {R} in
 /-- **A derivation kills the scalars**: it vanishes on the image of `algebraMap`. This is the
 analogue of Mathlib's `Derivation.map_algebraMap`. -/
 @[simp]
@@ -417,6 +431,37 @@ theorem derivationLieAlgebra.ringEquiv_apply_add_innerDerivation_apply {φ : A �
   abel
 
 end CongrInner
+
+section Intertwining
+
+variable {K L B C F : Type*} [CommRing K] [CommRing L] [FunLike F B C] {φ : F}
+
+/-- If an additive map `φ : B → C` intertwines the derivations `P` with `Q` and `P'` with `Q'`, it
+intertwines the brackets `⁅P, P'⁆` and `⁅Q, Q'⁆`. The derivations of `B` and `C` may be linear over
+different rings. -/
+theorem derivationLieAlgebra.map_lie_apply [NonUnitalNonAssocRing B] [Module K B]
+    [SMulCommClass K B B] [IsScalarTower K B B] [NonUnitalNonAssocRing C] [Module L C]
+    [SMulCommClass L C C] [IsScalarTower L C C] [AddMonoidHomClass F B C]
+    {P P' : derivationLieAlgebra K B} {Q Q' : derivationLieAlgebra L C}
+    (hP : ∀ x, φ ((P : Module.End K B) x) = (Q : Module.End L C) (φ x))
+    (hP' : ∀ x, φ ((P' : Module.End K B) x) = (Q' : Module.End L C) (φ x)) (x : B) :
+    φ ((⁅P, P'⁆ : derivationLieAlgebra K B).val x) =
+      (⁅Q, Q'⁆ : derivationLieAlgebra L C).val (φ x) := by
+  simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply,
+    _root_.mul_apply_eq_comp, map_sub, hP, hP']
+
+/-- If a ring homomorphism `φ : B → C` intertwines the derivations `P` with `Q`, it intertwines
+`P + ad b` with `Q + ad (φ b)`. The changed derivations and the image of `b` are given up to
+equalities. -/
+theorem derivationLieAlgebra.map_apply_of_eq_add_innerDerivation [Ring B] [Algebra K B] [Ring C]
+    [Algebra L C] [NonUnitalRingHomClass F B C] {P P' : derivationLieAlgebra K B}
+    {Q Q' : derivationLieAlgebra L C}
+    (hP : ∀ x, φ ((P : Module.End K B) x) = (Q : Module.End L C) (φ x)) {b : B} {c : C}
+    (hb : φ b = c) (h : P' = P + innerDerivation K b) (h' : Q' = Q + innerDerivation L c) (x : B) :
+    φ ((P' : Module.End K B) x) = (Q' : Module.End L C) (φ x) := by
+  simp [h, h', hP, hb, Ring.lie_def]
+
+end Intertwining
 
 section Commutative
 

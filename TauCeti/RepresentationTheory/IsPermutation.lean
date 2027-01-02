@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.RepresentationTheory.Intertwining
@@ -37,6 +38,8 @@ representation `R[X]` attached to some `G`-set `X` (`Representation.ofMulAction`
   functions.
 * `Representation.IsPermutation.dual`: the contragredient of a permutation representation of finite
   rank.
+* `Representation.apply_leftDualBasis_flip`: along an invariant perfect pairing, the basis dual to a
+  permuted basis is permuted in the same way.
 * `Representation.IsPermutation.of_isPerfPair`: transport along an invariant perfect pairing.
 * `Representation.isPermutation_of_forall_eq_one`: a trivial action on a free module.
 
@@ -194,6 +197,19 @@ theorem IsPermutation.dual [CommSemiring R] [AddCommMonoid V] [Module R V] [Modu
     .of_basis (MonoidAlgebra.basis X R).dualBasis fun g x ↦
       ⟨g • x, (ofMulAction_dual_dualBasis R g x).symm⟩
   exact hX.of_equiv e.dual
+
+/-- If a perfect pairing `B` is invariant under the action and `G` permutes a finite basis `b` of
+the first module, then it permutes the dual basis of the second module in the same way. -/
+theorem apply_leftDualBasis_flip {ι W : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] [Finite ι] [DecidableEq ι] [MulAction G ι]
+    {ρ : Representation R G V} {σ : Representation R G W} (B : V →ₗ[R] W →ₗ[R] R) [B.IsPerfPair]
+    (hB : ∀ g v w, B (ρ g v) (σ g w) = B v w) (b : Basis ι R V)
+    (hb : ∀ g i, ρ g (b i) = b (g • i)) (g : G) (i : ι) :
+    σ g (B.flip.leftDualBasis b i) = B.flip.leftDualBasis b (g • i) := by
+  refine (LinearMap.IsPerfPair.bijective_left B.flip).injective (b.ext fun j ↦ ?_)
+  rw [LinearMap.apply_leftDualBasis, LinearMap.flip_apply, ← smul_inv_smul g j, ← hb, hB,
+    ← LinearMap.flip_apply, LinearMap.apply_leftDualBasis]
+  simp only [smul_left_cancel_iff]
 
 /-- If a perfect pairing between two finitely generated modules is invariant under the action, then
 one of them is a permutation representation as soon as the other is. -/

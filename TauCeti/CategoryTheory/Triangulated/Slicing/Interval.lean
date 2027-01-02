@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Uniqueness
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Interval subcategories of a slicing
@@ -15,17 +16,30 @@ For a slicing `s`, the subcategory `s.interval I` consists of objects whose Hard
 phases lie in `I`. For an interval it suffices to test the two extreme phases of a nonzero
 object. This gives extension closure, and for intervals of length at most one it also
 bounds the phases of the outer vertices of a distinguished triangle (Bridgeland's Lemma 3.4).
+The slice `s.P φ` is `s.interval {φ}`, so two slicings are equal when each slice of the first of
+phase in one interval `(c, c + 1]` lies in the slice of the second of the same phase
+(`TauCeti.Slicing.eq_of_P_le`).
 
 Cutting the phases along an upper set gives a distinguished triangle whose first term has
 phases in the upper set and whose last term has phases outside it. Cutting at `a`, with
-phases above `a` and at most `a`, is the decomposition needed for the t-structure at `a`.
-Only this decomposition uses the octahedral axiom, through associativity of the extension
-product.
+phases above `a` and at most `a`, is the decomposition needed for the t-structure at `a`;
+cutting the phases in `(x, z]` at `y` writes `P((x, z])` as the extension product of `P((y, z])`
+and `P((x, y])` (`TauCeti.Slicing.interval_Ioc_eq_extensionProduct`).
+Only these decompositions use the octahedral axiom.
+
+For two slicings `s` and `t` with bounds on the phases of `s` against those of `t`, a nonzero object
+`E` of `s.P φ` whose largest `t`-phase exceeds `a` gives a nonzero object `A` with `t`-phases above
+`a` and `s`-phases at most `φ` (`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`). The proof
+takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above `a`; the
+statement does not record this. This is the comparison step in Bridgeland's Lemma 6.4 and in Bayer's
+Lemma 2.9.
 
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, §3, the paragraph
-  before Lemma 3.4 and Lemma 3.4.
+  before Lemma 3.4 and Lemma 3.4, and the proof of Lemma 6.4.
+* Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
+  Math. Ann. 375 (2019), the proof of Lemma 2.9.
 -/
 
 public section
@@ -93,6 +107,13 @@ theorem phiMinus_mem_and_phiPlus_mem (hE : ¬ IsZero E) (h : s.interval I E) :
   rw [s.phiMinus_eq_phase F, s.phiPlus_eq_phase F]
   exact ⟨hF _, hF _⟩
 
+/-- When a nonzero object of the slice `P(φ)` has all its phases in `I`, the phase `φ` lies in
+`I`. -/
+theorem mem_of_P_of_interval {φ : ℝ} (hE : ¬ IsZero E) (hφ : s.P φ E) (h : s.interval I E) :
+    φ ∈ I := by
+  rw [← s.phiPlus_eq_of_mem hE hφ]
+  exact (s.phiMinus_mem_and_phiPlus_mem hE h).2
+
 /-- Every object lies in `P([φ⁻(E), φ⁺(E)])`, a zero object included. -/
 theorem interval_Icc_phiMinus_phiPlus (E : C) : s.interval (Icc (s.phiMinus E) (s.phiPlus E)) E :=
   s.interval_iff.mpr ⟨s.hnFiltration E, s.phase_mem_Icc _⟩
@@ -125,6 +146,23 @@ theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
   · exact iff_of_true ((s.interval _).prop_of_isZero hE) ((s.P _).prop_of_isZero hE)
   rw [s.interval_iff_of_ordConnected hE, s.P_iff_phiMinus_eq_and_phiPlus_eq hE]
   simp
+
+/-- Two slicings are equal as soon as each slice of the first whose phase lies in one interval
+`(c, c + 1]` of length one lies in the slice of the second of the same phase. -/
+theorem eq_of_P_le {s t : Slicing C} (c : ℝ) (h : ∀ φ ∈ Ioc c (c + 1), s.P φ ≤ t.P φ) :
+    s = t := by
+  -- a phase `φ` is moved into `(c, c + 1]` by an integer, shifting the object
+  have hst (φ : ℝ) : s.P φ ≤ t.P φ := fun E hE ↦ by
+    obtain ⟨n, hn, -⟩ := existsUnique_add_zsmul_mem_Ioc one_pos φ c
+    rw [zsmul_one] at hn
+    exact (t.shift_int_iff φ n E).1 (h _ hn _ ((s.shift_int_iff φ n E).2 hE))
+  refine Slicing.ext (funext fun φ ↦ (hst φ).antisymm fun E hE ↦ ?_)
+  obtain ⟨F⟩ := s.nonempty_hnFiltration E
+  -- the filtration of `E` for `s` is one for `t`, so all its phases are `φ`
+  let G : HNFiltration t.P E := { F with mem_factor := fun i ↦ hst _ _ (F.mem_factor i) }
+  rw [← t.interval_singleton, t.interval_iff_forall_phase_mem G] at hE
+  rw [← s.interval_singleton]
+  exact s.interval_iff.2 ⟨F, hE⟩
 
 theorem P_le_interval {φ : ℝ} (h : φ ∈ I) : s.P φ ≤ s.interval I :=
   (s.interval_singleton φ) ▸ s.interval_mono (singleton_subset_iff.mpr h)
@@ -287,41 +325,77 @@ theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
   obtain ⟨H, hH⟩ := s.interval_iff.mp hY
   exact s.rightOrthogonal_of_phase_lt H (fun j ↦ h _ (hF i) _ (hH j)) g (F.mem_factor i)
 
-/-- Cutting an interval along an upper set `U` of phases gives the extension product of its
-parts inside and outside `U`, in that order. In particular, taking the whole line gives a
-truncation triangle for every object. -/
-theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnected I]
+/-- Let `E` be a nonzero object of the slice `s.P φ`, and suppose that its largest phase `φ⁺_t(E)`
+for a second slicing `t` exceeds `a`. If the slices `s.P χ` with `φ < χ ≤ b` have `t`-phases above
+`a - 1`, and the objects with `t`-phases in `(a, φ⁺_t(E)]` have `s`-phases at most `b`, then some
+nonzero object `A` has all its `t`-phases in `(a, φ⁺_t(E)]` and all its `s`-phases at most `φ`. The
+proof takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above
+`a`, but the statement does not record this, nor any map from `A` to `E`. -/
+theorem exists_interval_Ioc_of_lt_phiPlus (t : Slicing C) {φ a b : ℝ} (hE : s.P φ E)
+    (hE₀ : ¬ IsZero E) (ha : a < t.phiPlus E)
+    (hs : ∀ χ ∈ Ioc φ b, s.P χ ≤ t.interval (Ioi (a - 1)))
+    (ht : t.interval (Ioc a (t.phiPlus E)) ≤ s.interval (Iic b)) :
+    ∃ A, ¬ IsZero A ∧ t.interval (Ioc a (t.phiPlus E)) A ∧ s.interval (Iic φ) A := by
+  let F := t.hnFiltration E
+  have := NeZero.of_pos (F.n_pos hE₀)
+  -- the step `A = Eₖ` collects the factors of `t`-phase greater than `a`
+  obtain ⟨k, hk⟩ := F.exists_castSucc_lt_iff_lt_phase a
+  have hk₀ : 0 < (k : ℕ) := Fin.lt_def.1 ((hk 0).2 (by rwa [← t.phiPlus_eq_phase F]))
+  have hA : t.interval (Ioc a (t.phiPlus E)) (F.obj k) :=
+    -- the factor `i` of `F.truncate k` is the factor `Fin.castLE _ i` of `F`, of index `i < k`
+    (t.interval_iff_forall_phase_mem (F.truncate k)).2 fun i ↦
+      ⟨(hk _).1 (Fin.lt_def.2 i.isLt), (t.phase_mem_Icc F _).2⟩
+  have hA₀ : ¬ IsZero (F.obj k) := t.not_isZero_of_n_pos (F.truncate k) (by simpa using hk₀)
+  refine ⟨F.obj k, hA₀, hA, (s.interval_iff_of_ordConnected hA₀).2 ?_⟩
+  suffices h : s.phiPlus (F.obj k) ≤ φ from ⟨(s.phiMinus_le_phiPlus _).trans h, h⟩
+  by_contra! hχ
+  -- a nonzero map `f : B ⟶ A` from `B ∈ s.P χ`, `χ > φ`, vanishes in `E ∈ s.P φ`, but
+  -- postcomposition with `A ⟶ E` is injective on maps out of `B`, whose `t`-phases exceed those
+  -- of the later factors shifted by `-1`
+  obtain ⟨B, f, hB, hf⟩ := (s.isGreatest_phiPlus hA₀).1
+  have hBt := hs _ ⟨hχ, (s.phiMinus_mem_and_phiPlus_mem hA₀ (ht _ hA)).2⟩ B hB
+  refine hf (t.comp_ι_injective_of_leftOrthogonal F k (fun l hl X g hX ↦ ?_) ?_)
+  · refine t.hom_eq_zero_of_interval (fun x hx y hy ↦ ?_) hBt (by rwa [t.interval_singleton]) g
+    rw [mem_singleton_iff] at hy
+    linarith [not_lt.1 (mt (hk l).2 (not_lt.2 hl)), mem_Ioi.1 hx]
+  · simpa using s.hom_eq_zero hχ hB hE (f ≫ F.ι k)
+
+/-- Cutting a set `I` of phases, not necessarily an interval, along an upper set `U` gives the
+extension product of its parts inside and outside `U`, in that order. In particular, taking the
+whole line gives a truncation triangle for every object. -/
+theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ)
     {U : Set ℝ} (hU : IsUpperSet U) :
     s.interval I = extensionProduct (s.interval (I ∩ U)) (s.interval (I ∩ Uᶜ)) := by
-  refine le_antisymm ?_ (extensionProduct_le_of_isTriangulatedClosed₂
-    (s.interval_mono inter_subset_left) (s.interval_mono inter_subset_left))
-  have := hU.ordConnected
   have := hU.compl.ordConnected
-  intro E hE
-  obtain ⟨F, hF⟩ := s.interval_iff.mp hE
-  let V := s.interval (I ∩ U)
-  let L := s.interval (I ∩ Uᶜ)
-  have step (i : Fin (F.n + 1)) : extensionProduct V L (F.obj i) := by
-    induction i using Fin.induction with
-    | zero => exact le_extensionProduct_left L _ (V.prop_of_isZero F.isZero_obj_zero)
-    | succ i ih =>
-      by_cases hi : F.phase i ∈ U
-      · -- All factors so far have phase in `U`, since the phases decrease.
-        apply le_extensionProduct_left L
-        apply F.prop_obj_of_forall_factor
-        intro j hj
-        have hji : j ≤ i := Fin.castSucc_lt_succ_iff.mp hj
-        exact s.P_le_interval (I := I ∩ U)
-          ⟨hF j, hU (F.phase_strictAnti.antitone hji) hi⟩ _ (F.mem_factor j)
-      · -- Append the new factor outside `U` to the lower part by the octahedral axiom.
-        obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-        have hL : L (F.factor i) := s.P_le_interval (I := I ∩ Uᶜ) ⟨hF i, hi⟩ _ (F.mem_factor i)
-        have h : extensionProduct (extensionProduct V L) L (F.obj i.succ) :=
-          ⟨_, _, _, _, _, hT, ih, hL⟩
-        rw [extensionProduct_assoc] at h
-        exact monotone_extensionProduct_right V
-          (extensionProduct_le_of_isTriangulatedClosed₂ le_rfl le_rfl) _ h
-  exact (extensionProduct V L).prop_of_iso F.isoTop (step _)
+  -- Filtrations of `X` and `B` with phases in `U` and in `Uᶜ` concatenate.
+  have key {X E B : C} {f : X ⟶ E} {g : E ⟶ B} {δ : B ⟶ X⟦(1 : ℤ)⟧}
+      (hT : Triangle.mk f g δ ∈ distTriang C) (F : HNFiltration s.P X) (G : HNFiltration s.P B)
+      (hF : ∀ i, F.phase i ∈ U) (hG : ∀ i, G.phase i ∈ Uᶜ) :
+      s.interval I E ↔ (∀ i, F.phase i ∈ I) ∧ ∀ i, G.phase i ∈ I := by
+    obtain ⟨H, hH⟩ := F.exists_of_distTriang G hT fun i j ↦
+      lt_of_not_ge fun h ↦ hG j (hU h (hF i))
+    simp only [s.interval_iff_forall_phase_mem H, ← range_subset_iff, hH, union_subset_iff]
+  ext E
+  constructor
+  · intro hE
+    obtain ⟨F, -⟩ := s.interval_iff.mp hE
+    -- Cut the filtration after its factors with phase in `U`.
+    obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt (Q := (F.phase · ∈ U)) fun _ _ hij hj ↦
+      hU (F.phase_strictAnti.antitone hij) hj
+    obtain ⟨_, B, f, g, δ, hT, ⟨⟩, hB⟩ := F.extensionProduct_singleton_obj k (s.interval Uᶜ)
+      fun i hi ↦ s.P_le_interval (mt (hk i).1 (Fin.lt_def.not.1 hi.not_gt)) _ (F.mem_factor i)
+    obtain ⟨G, hG⟩ := s.interval_iff.mp hB
+    have hFk : ∀ i, (F.truncate k).phase i ∈ U := by
+      rw [← range_subset_iff, F.range_truncate_phase]
+      rintro _ ⟨i, hi, rfl⟩
+      exact (hk i).2 (Fin.lt_def.1 hi)
+    have h := (key hT (F.truncate k) G hFk hG).1 hE
+    exact ⟨_, B, f, g, δ, hT, s.interval_iff.2 ⟨_, fun i ↦ ⟨h.1 i, hFk i⟩⟩,
+      s.interval_iff.2 ⟨G, fun i ↦ ⟨h.2 i, hG i⟩⟩⟩
+  · rintro ⟨X, B, f, g, δ, hT, hX, hB⟩
+    obtain ⟨F, hF⟩ := s.interval_iff.mp hX
+    obtain ⟨G, hG⟩ := s.interval_iff.mp hB
+    exact (key hT F G (fun i ↦ (hF i).2) fun i ↦ (hG i).2).2 ⟨fun i ↦ (hF i).1, fun i ↦ (hG i).1⟩
 
 /-- For an upper set `U` of phases, every object admits a truncation triangle with phases in
 `U` on the left and in its complement on the right. -/
@@ -335,5 +409,15 @@ and at most `a` on the right. -/
 theorem extensionProduct_interval_Ioi_Iic [IsTriangulated C] (a : ℝ) :
     extensionProduct (s.interval (Ioi a)) (s.interval (Iic a)) = ⊤ := by
   simpa only [compl_Ioi] using s.extensionProduct_interval_compl (IsUpperSet.Ioi a)
+
+/-- Cutting the phases in `(x, z]` at `y`, for `x ≤ y ≤ z`: an object has phases in `(x, z]`
+exactly when it is an extension of an object with phases in `(x, y]` by an object with phases in
+`(y, z]`, that is, it sits in a distinguished triangle `A ⟶ E ⟶ B ⟶ A⟦1⟧` with `A` in
+`P((y, z])` and `B` in `P((x, y])`. -/
+theorem interval_Ioc_eq_extensionProduct [IsTriangulated C] {x y z : ℝ} (hxy : x ≤ y)
+    (hyz : y ≤ z) :
+    s.interval (Ioc x z) = extensionProduct (s.interval (Ioc y z)) (s.interval (Ioc x y)) := by
+  rw [s.interval_eq_extensionProduct _ (IsUpperSet.Ioi y), compl_Ioi, Ioc_inter_Ioi,
+    Ioc_inter_Iic, max_eq_right hxy, min_eq_right hyz]
 
 end TauCeti.Slicing

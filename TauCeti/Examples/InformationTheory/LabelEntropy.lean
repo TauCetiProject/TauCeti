@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.LabelEntropy
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Count
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Worked examples: entropy of finite labels
@@ -38,7 +39,7 @@ theorem fairBit_real_singleton (b : Bool) : fairBit.real {b} = 1 / 2 := by
   simp [Measure.real]
 
 /-- A fair bit has entropy `log 2`, not its base-two value `1`. -/
-example : labelEntropy fairBit id = log 2 := by
+theorem fairBit_labelEntropy : labelEntropy fairBit id = log 2 := by
   simp only [labelEntropy_def, Set.preimage_id, fairBit_real_singleton, Fintype.sum_bool,
     negMulLog, one_div, log_inv]
   ring
@@ -46,10 +47,7 @@ example : labelEntropy fairBit id = log 2 := by
 /-- Enlarging the alphabet `Bool` to `Option Bool` by an unused value leaves the entropy
 unchanged. -/
 example : labelEntropy fairBit (some ∘ id) = log 2 := by
-  rw [labelEntropy_comp_of_injective _ (Option.some_injective Bool)]
-  simp only [labelEntropy_def, Set.preimage_id, fairBit_real_singleton, Fintype.sum_bool,
-    negMulLog, one_div, log_inv]
-  ring
+  rw [labelEntropy_comp_of_injective _ (Option.some_injective Bool), fairBit_labelEntropy]
 
 /-- A constant label has entropy `0`. -/
 example {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] :
@@ -90,11 +88,9 @@ example : condLabelEntropy skewLaw Prod.snd Prod.fst = 1 / 2 * log 2 := by
 /-- The joint entropy, computed directly from the cells: `H((X, Y)) = (3/2) log 2`. -/
 theorem skewLaw_labelEntropy_pair :
     labelEntropy skewLaw (fun ω ↦ (ω.1, ω.2)) = 3 / 2 * log 2 := by
-  have h4 : log 4 = 2 * log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
   simp only [labelEntropy_pair, Fintype.sum_bool, skewLaw_real]
   norm_num [Set.mem_preimage, Set.mem_inter_iff, negMulLog]
-  simp only [one_div, log_inv, h4]
+  simp only [one_div, log_inv, log_four_eq]
   ring
 
 /-- The chain rule checks the first conditional value against the joint entropy:

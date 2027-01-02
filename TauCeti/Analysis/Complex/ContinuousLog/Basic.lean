@@ -11,6 +11,8 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Analysis.Normed.Module.FilledHull
 import Mathlib.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Convex.PathConnected
+import TauCeti.Analysis.Convex.SimplyConnected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.DiscreteSubset
@@ -103,14 +105,24 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 * `TauCeti.HasContinuousLogOn` — the predicate, with `TauCeti.hasContinuousLogOn_iff` exposing it,
   and its closure properties `TauCeti.HasContinuousLogOn.mul`, `.inv`, `.div`, `.pow`, `.mono`,
   `.congr`, and `TauCeti.hasContinuousLogOn_empty`.
-* `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on an open simply
-  connected set of a locally path-connected space has a continuous logarithm there.
+* `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on a simply
+  connected, locally path-connected set has a continuous logarithm there.
+* `TauCeti.hasContinuousLogOn_range_of_isEmbedding` — the same on the range of an embedding of a
+  simply connected, locally path-connected space.
+* `Convex.hasContinuousLogOn` — a continuous function without zeros on a convex set of a real
+  topological vector space, open or not, has a continuous logarithm there.
 * `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
   functions with continuous logarithms has one too if it has no zeros.
 * `TauCeti.hasContinuousLogOn_of_mapsTo_slitPlane` — a function landing in the slit plane has the
   principal logarithm.
 * `TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one` — a preconnected set of logarithms of `1` is
   a single point.
+* `TauCeti.exists_int_forall_eq_add_of_exp_eq`,
+  `Continuous.exists_int_forall_eq_add_of_exp_two_pi_mul_I_eq` — on a preconnected space two
+  continuous logarithms of one function differ by an integer multiple of `2πi`, or by an integer in
+  the normalization `exp (2πi f)`.
+* `TauCeti.sub_eq_sub_of_exp_eq_mul_exp` — on a preconnected set, continuous logarithms of two
+  functions with constant quotient differ by a constant.
 * `TauCeti.HasContinuousLogOn.union` — **gluing**: logarithms on two closed sets with preconnected
   overlap combine into one on the union.
 * `TauCeti.hasContinuousLogOn_sub_div_sub_of_norm_lt` — the Borsuk map of two points closer to each
@@ -122,8 +134,9 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 
 ## References
 
-* K. Borsuk, *Über Schnitte der euklidischen Räume*, Math. Ann. **106** (1932).
-* S. Janiszewski, *Sur les coupures du plan faites par les continus*, Prace Mat.-Fiz. **26** (1913).
+* K. Borsuk, *Über Schnitte der n-dimensionalen Euklidischen Räume*, Math. Ann. **106** (1932).
+* Z. Janiszewski, *O rozcinaniu płaszczyzny przez kontinua* (*Sur les coupures du plan faites par
+  des continus*), Prace Mat.-Fiz. **26** (1913), Theorems A and B.
 * R. B. Burckel, *An Introduction to Classical Complex Analysis I*, §4 (logarithms and separation).
 * J. R. Munkres, *Topology*, §61–63 (the separation theorems of the plane).
 -/
@@ -260,6 +273,23 @@ theorem eq_of_isPreconnected_of_forall_exp_eq_one {P : Set ℂ} (hP : IsPreconne
       exact ⟨mem_ball_self Real.pi_pos, hy⟩
   exact hP.constant_of_mapsTo hdisc continuousOn_id (fun w hw => h w hw) h₁ h₂
 
+/-- **Continuous logarithms of functions with constant quotient differ by a constant.** If `f` and
+`g` are continuous on a preconnected set `K` and `exp ∘ f` is a constant multiple of `exp ∘ g`
+there, then `f - g` is constant on `K`. -/
+theorem sub_eq_sub_of_exp_eq_mul_exp {K : Set X} (hK : IsPreconnected K) {f g : X → ℂ}
+    (hf : ContinuousOn f K) (hg : ContinuousOn g K) {c : ℂ}
+    (h : ∀ z ∈ K, Complex.exp (f z) = c * Complex.exp (g z)) {z w : X} (hz : z ∈ K) (hw : w ∈ K) :
+    f z - g z = f w - g w := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact Complex.exp_ne_zero (f z) (by simpa using h z hz)
+  have hP := hK.image (fun z ↦ f z - g z - Complex.log c) ((hf.sub hg).sub continuousOn_const)
+  refine sub_left_injective (eq_of_isPreconnected_of_forall_exp_eq_one hP ?_
+    (mem_image_of_mem _ hz) (mem_image_of_mem _ hw))
+  rintro _ ⟨z, hz, rfl⟩
+  rw [Complex.exp_sub, Complex.exp_sub, h z hz, Complex.exp_log hc,
+    mul_div_cancel_right₀ _ (Complex.exp_ne_zero _), div_self hc]
+
 /-- **Two continuous logarithms differ by a constant multiple of `2πi`.** On a preconnected space,
 two continuous functions with the same exponential differ by `k * (2 * π * I)` for a single
 integer `k`. -/
@@ -276,6 +306,18 @@ theorem exists_int_forall_eq_add_of_exp_eq [PreconnectedSpace X] {u v : X → �
     (by rintro _ ⟨y, rfl⟩; exact h1 y) (mem_range_self x) (mem_range_self x₀)
   simp only [Pi.sub_apply] at this
   linear_combination this + hk
+
+/-- Two continuous functions on a preconnected space with the same exponential `exp (2πi f)` differ
+by an integer. -/
+theorem _root_.Continuous.exists_int_forall_eq_add_of_exp_two_pi_mul_I_eq [PreconnectedSpace X]
+    {f g : X → ℂ} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ x, Complex.exp (2 * π * Complex.I * f x) = Complex.exp (2 * π * Complex.I * g x)) :
+    ∃ n : ℤ, ∀ x, g x = f x + n := by
+  obtain ⟨n, hn⟩ := exists_int_forall_eq_add_of_exp_eq (u := fun x ↦ 2 * π * Complex.I * f x)
+    (v := fun x ↦ 2 * π * Complex.I * g x) (by fun_prop) (by fun_prop) h
+  refine ⟨n, fun x ↦ mul_left_cancel₀ Complex.two_pi_I_ne_zero ?_⟩
+  rw [hn x]
+  ring
 
 /-- Two logarithms of `g` on `S` and on `T` with preconnected overlap combine into one function that
 is a logarithm of `g` on `S ∪ T` and is continuous on each of the two pieces. Two logarithms of `g`
@@ -457,15 +499,49 @@ theorem HasContinuousLogOn.of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {K
 
 end TauCeti
 
-/-- **A function without zeros on an open simply connected set has a continuous logarithm.** This
-is Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp`, phrased through
-`TauCeti.HasContinuousLogOn`. -/
-theorem IsSimplyConnected.hasContinuousLogOn {X : Type*} [TopologicalSpace X]
-    [LocallyPathConnectedSpace X] {U : Set X} (hUc : IsSimplyConnected U) (hUo : IsOpen U)
-    {g : X → ℂ} (hg : ContinuousOn g U) (hg₀ : ∀ x ∈ U, g x ≠ 0) :
-    TauCeti.HasContinuousLogOn g U := by
-  obtain ⟨h, hc, he⟩ := Complex.exists_continuousOn_eqOn_exp_comp hUc hUo hg
-    fun ⟨x, hx, hx0⟩ ↦ hg₀ x hx hx0
-  exact TauCeti.hasContinuousLogOn_iff.2 ⟨h, hc, fun x hx ↦ he hx⟩
+/-- **A function without zeros on a simply connected set has a continuous logarithm**, provided
+the set is locally path connected in the subspace topology. The set need not be open. This is
+Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp`, applied on the space `S` itself. -/
+theorem IsSimplyConnected.hasContinuousLogOn {X : Type*} [TopologicalSpace X] {S : Set X}
+    [LocallyPathConnectedSpace S] (hS : IsSimplyConnected S) {g : X → ℂ} (hg : ContinuousOn g S)
+    (hg₀ : ∀ x ∈ S, g x ≠ 0) : TauCeti.HasContinuousLogOn g S := by
+  have hsc : IsSimplyConnected (Set.univ : Set S) := by
+    rwa [← Topology.IsEmbedding.subtypeVal.isSimplyConnected_image, Set.image_univ,
+      Subtype.range_coe]
+  obtain ⟨L, hLc, hL⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
+    (g := g ∘ Subtype.val) (hg.comp_continuous continuous_subtypeVal Subtype.prop).continuousOn
+    (by rintro ⟨x, -, hx⟩; exact hg₀ x x.property hx)
+  -- Extend the logarithm on `S` by `0` outside it.
+  refine TauCeti.hasContinuousLogOn_iff.2 ⟨Function.extend Subtype.val L fun _ ↦ 0, ?_,
+    fun x hx ↦ ?_⟩
+  · rw [continuousOn_iff_continuous_domRestrict, Set.domRestrict_eq,
+      Function.extend_comp Subtype.val_injective]
+    exact continuousOn_univ.1 hLc
+  · rw [Function.extend_val_apply hx]
+    exact hL (Set.mem_univ (⟨x, hx⟩ : S))
+
+/-- **A function without zeros on an embedded simply connected space has a continuous
+logarithm.** Let `f` be an embedding of a simply connected, locally path-connected space. If `g` is
+continuous and nonzero on `range f`, then there is a function continuous on `range f` whose
+exponential is `g` there. -/
+theorem TauCeti.hasContinuousLogOn_range_of_isEmbedding {X Z : Type*} [TopologicalSpace X]
+    [SimplyConnectedSpace X] [LocallyPathConnectedSpace X] [TopologicalSpace Z] {f : X → Z}
+    {g : Z → ℂ} (hf : Topology.IsEmbedding f) (hg : ContinuousOn g (Set.range f))
+    (hg₀ : ∀ z ∈ Set.range f, g z ≠ 0) : TauCeti.HasContinuousLogOn g (Set.range f) := by
+  have : LocallyPathConnectedSpace (Set.range f) := hf.toHomeomorph.locallyPathConnectedSpace
+  have hsc : IsSimplyConnected (Set.range f) :=
+    hf.toHomeomorph.toHomotopyEquiv.simplyConnectedSpace_iff.1 inferInstance
+  exact hsc.hasContinuousLogOn hg hg₀
+
+/-- **A function without zeros on a convex set has a continuous logarithm.** The set lies in a
+real topological vector space, which need not be locally convex, and need not be open. -/
+theorem Convex.hasContinuousLogOn {E : Type*} [AddCommMonoid E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {S : Set E} (hS : Convex ℝ S)
+    {g : E → ℂ} (hg : ContinuousOn g S) (hg₀ : ∀ x ∈ S, g x ≠ 0) :
+    TauCeti.HasContinuousLogOn g S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · exact TauCeti.hasContinuousLogOn_empty
+  have := hS.locallyPathConnectedSpace'
+  exact (hS.isSimplyConnected hne).hasContinuousLogOn hg hg₀
 
 end

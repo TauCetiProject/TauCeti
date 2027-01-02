@@ -59,6 +59,13 @@ theorem smul_algHom_def (σ : M ≃ₐ[K] M) (φ : L →ₐ[K] M) : σ • φ = 
 theorem smul_algHom_apply (σ : M ≃ₐ[K] M) (φ : L →ₐ[K] M) (x : L) : (σ • φ) x = σ (φ x) :=
   rfl
 
+/-- Changing the source of an algebra map commutes with postcomposition. -/
+theorem arrowCongr_refl_smul {L' : Type*} [Semiring L'] [Algebra K L'] (e : L ≃ₐ[K] L')
+    (σ : M ≃ₐ[K] M) (φ : L →ₐ[K] M) :
+    e.arrowCongr AlgEquiv.refl (σ • φ) = σ • e.arrowCongr AlgEquiv.refl φ := by
+  ext
+  simp
+
 /-- **An algebra equivalence fixes an algebra map exactly when it fixes its values.** -/
 theorem smul_algHom_eq_self_iff {σ : M ≃ₐ[K] M} {φ : L →ₐ[K] M} :
     σ • φ = φ ↔ ∀ x, σ (φ x) = φ x := by

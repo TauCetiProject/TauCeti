@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Covector
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Analysis.Sobolev.DifferentialForm.VectorValued
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
-import Mathlib.Analysis.Distribution.Distribution
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 
 /-!
@@ -21,12 +18,20 @@ derivative. Both forms are locally integrable. Testing against scalar test funct
 constant tuple of vectors recovers the alternating sum of directional derivatives, without
 requiring the individual coefficient derivatives of `u` to be functions.
 
+This is the case of real forms on an inner product space of the weak exterior derivative
+`HasWeakExtDerivFormOn` of vector-valued forms on a normed space, with values in the Hilbert space
+of covectors (`hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn`, when open sets are measurable).
+Additivity, uniqueness, vanishing of the square, and agreement with weak Fréchet derivatives and
+with classical exterior derivatives are deduced from it.
+
 The measure is arbitrary for locality, linearity and uniqueness. The classical agreement theorem
 assumes an additive Haar measure. For other measures the identity describes
-the adjoint of directional differentiation relative to that measure, as in `HasWeakFDerivOn`.
+minus the adjoint of directional differentiation relative to that measure, as in `HasWeakFDerivOn`.
 When open sets are measurable, local integrability ensures that every tested integrand is
 integrable (`HasWeakExtDerivOn.integrable_testFunction` and
 `HasWeakExtDerivOn.integrable_lineDeriv_testFunction`), so none of the integrals is a junk value.
+Then the testing identities for all coefficients combine into one identity of alternating forms,
+`∫ χ • w = -∫ alt(Dχ ⊗ u)` (`HasWeakExtDerivOn.integral_smul_ofCovector`).
 
 The basic API supplies restriction, almost-everywhere congruence, linearity and uniqueness.
 `HasWeakFDerivOn.hasWeakExtDerivOn` identifies the weak exterior derivative with alternatization
@@ -44,7 +49,7 @@ public section
 
 noncomputable section
 
-open LineDeriv MeasureTheory TopologicalSpace
+open MeasureTheory TopologicalSpace
 open scoped Distributions
 
 namespace TauCeti
@@ -125,6 +130,28 @@ theorem HasWeakExtDerivOn.integrable_lineDeriv_testFunction
   integrable_lineDeriv_smul_of_locallyIntegrableOn
     (h.locallyIntegrableOn.covector_coefficient _) φ _
 
+/-- The weak exterior derivatives of covector fields are the weak exterior derivatives of the
+underlying real forms, in the sense of `HasWeakExtDerivFormOn`. -/
+theorem hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn :
+    HasWeakExtDerivOn μ Ω u w ↔
+      HasWeakExtDerivFormOn μ Ω (fun x ↦ (u x).ofCovector) fun x ↦ (w x).ofCovector := by
+  rw [hasWeakExtDerivOn_iff_testFunction, hasWeakExtDerivFormOn_iff_testFunction]
+  have hloc {m : ℕ} {f : V → Covector V m} :
+      LocallyIntegrableOn f Ω μ ↔ LocallyIntegrableOn (fun x ↦ (f x).ofCovector) Ω μ :=
+    ⟨fun h ↦ h.covector_ofCovector, fun h ↦ by
+      simpa [Function.comp_def] using
+        (Covector.ofCovectorL V m).symm.toContinuousLinearMap.locallyIntegrableOn_comp h⟩
+  rw [hloc, hloc]
+
+/-- The testing identity of a weak exterior derivative, for all coefficients at once: tested
+against `χ`, the form `w` is minus the integral of the alternation of `a ↦ Dχ(a) • u`. -/
+theorem HasWeakExtDerivOn.integral_smul_ofCovector (h : HasWeakExtDerivOn μ Ω u w)
+    (χ : 𝓓(Ω, ℝ)) :
+    ∫ x, χ x • (w x).ofCovector ∂μ =
+      -∫ x, ContinuousAlternatingMap.alternatizeUncurryFin
+        ((fderiv ℝ (χ : V → ℝ) x).smulRight (u x).ofCovector) ∂μ :=
+  (hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn.1 h).integral_smul χ
+
 omit [OpensMeasurableSpace V] in
 /-- The zero form has zero weak exterior derivative for every measure. -/
 @[simp]
@@ -137,15 +164,8 @@ theorem hasWeakExtDerivOn_zero : HasWeakExtDerivOn μ Ω (0 : V → Covector V k
 theorem HasWeakExtDerivOn.add {u₁ u₂ : V → Covector V k}
     {w₁ w₂ : V → Covector V (k + 1)} (h₁ : HasWeakExtDerivOn μ Ω u₁ w₁)
     (h₂ : HasWeakExtDerivOn μ Ω u₂ w₂) : HasWeakExtDerivOn μ Ω (u₁ + u₂) (w₁ + w₂) := by
-  refine ⟨h₁.locallyIntegrableOn.add h₂.locallyIntegrableOn,
-    h₁.locallyIntegrableOn_deriv.add h₂.locallyIntegrableOn_deriv, ?_⟩
-  intro φ v
-  simp only [Pi.add_apply, Covector.ofCovector_add, add_apply, smul_add]
-  rw [integral_add (h₁.integrable_testFunction φ v) (h₂.integrable_testFunction φ v),
-    h₁.integral_testFunction, h₂.integral_testFunction]
-  simp_rw [integral_add (h₁.integrable_lineDeriv_testFunction φ v _)
-    (h₂.integrable_lineDeriv_testFunction φ v _), smul_add]
-  rw [Finset.sum_add_distrib, neg_add]
+  rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn] at h₁ h₂ ⊢
+  simpa only [Pi.add_def, Covector.ofCovector_add] using h₁.add h₂
 
 omit [OpensMeasurableSpace V] in
 /-- Weak exterior differentiation commutes with multiplication by a real constant. -/
@@ -170,50 +190,25 @@ theorem HasWeakExtDerivOn.sub {u₁ u₂ : V → Covector V k}
     (h₂ : HasWeakExtDerivOn μ Ω u₂ w₂) : HasWeakExtDerivOn μ Ω (u₁ - u₂) (w₁ - w₂) := by
   simpa [sub_eq_add_neg] using h₁.add h₂.neg
 
+/-- Weak exterior differentiation commutes with finite sums. -/
+theorem HasWeakExtDerivOn.sum {ι : Type*} (s : Finset ι) {u : ι → V → Covector V k}
+    {w : ι → V → Covector V (k + 1)} (h : ∀ i ∈ s, HasWeakExtDerivOn μ Ω (u i) (w i)) :
+    HasWeakExtDerivOn μ Ω (fun x ↦ ∑ i ∈ s, u i x) (fun x ↦ ∑ i ∈ s, w i x) := by
+  simp only [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn] at h ⊢
+  have hsum {m : ℕ} (f : ι → Covector V m) :
+      (∑ i ∈ s, f i).ofCovector = ∑ i ∈ s, (f i).ofCovector := by
+    simpa only [Covector.ofCovectorL_apply] using map_sum (Covector.ofCovectorL V m) f s
+  simpa only [hsum, Finset.sum_fn] using HasWeakExtDerivFormOn.sum s h
+
 /-- Alternating the weak Fréchet derivative gives the weak exterior derivative. -/
 theorem HasWeakFDerivOn.hasWeakExtDerivOn {U : V → V →L[ℝ] Covector V k}
     (h : HasWeakFDerivOn μ Ω u U) :
     HasWeakExtDerivOn μ Ω u (fun x ↦ Covector.toCovector
       (ContinuousAlternatingMap.alternatizeUncurryFin
         ((Covector.ofCovectorL V k).toContinuousLinearMap.comp (U x)))) := by
-  let L := (Covector.ofCovectorL V k).toContinuousLinearMap
-  have hU := (h.clm_comp L).locallyIntegrableOn_deriv
-  have hA := (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ V ℝ
-    (n := k)).locallyIntegrableOn_comp hU
-  have hw := (Covector.ofCovectorL V (k + 1)).symm.toContinuousLinearMap.locallyIntegrableOn_comp hA
-  refine ⟨h.locallyIntegrableOn, ?_, ?_⟩
-  · simpa [L, Function.comp_def] using hw
-  intro φ v
-  have hi (i : Fin (k + 1)) :=
-    ((h.hasWeakLineDerivOn (v i)).clm_comp (Covector.coefficientCLM (i.removeNth v)))
-      |>.integral_lineDeriv_smul_eq_neg_integral_smul φ
-  have hI (i : Fin (k + 1)) :
-      Integrable (fun x ↦ φ x • (U x (v i)).ofCovector (i.removeNth v)) μ :=
-    φ.integrable_smul
-      ((h.hasWeakLineDerivOn (v i)).locallyIntegrableOn_deriv.covector_coefficient _)
-  simp only [ContinuousAlternatingMap.alternatizeUncurryFin_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, Covector.ofCovectorL_apply, Finset.smul_sum]
-  simp only [← Int.cast_smul_eq_zsmul ℝ, Int.cast_pow, Int.cast_neg, Int.cast_one]
-  have he : (fun x ↦ ∑ i : Fin (k + 1),
-      φ x • ((-1 : ℝ) ^ (i : ℕ) • (U x (v i)).ofCovector (i.removeNth v))) =
-      (fun x ↦ ∑ i : Fin (k + 1),
-        (-1 : ℝ) ^ (i : ℕ) • (φ x • (U x (v i)).ofCovector (i.removeNth v))) := by
-    funext x
-    apply Finset.sum_congr rfl
-    intro i _
-    exact smul_comm _ _ _
-  rw [he]
-  rw [integral_finsetSum Finset.univ
-    (f := fun (i : Fin (k + 1)) x ↦
-      (-1 : ℝ) ^ (i : ℕ) • (φ x • (U x (v i)).ofCovector (i.removeNth v)))
-    (fun i _ ↦ (hI i).smul ((-1 : ℝ) ^ (i : ℕ)))]
-  simp_rw [integral_smul]
-  have hi' (i : Fin (k + 1)) :
-      ∫ x, lineDeriv ℝ (φ : V → ℝ) x (v i) •
-        (u x).ofCovector (i.removeNth v) ∂μ =
-      -∫ x, φ x • (U x (v i)).ofCovector (i.removeNth v) ∂μ := by
-    simpa only [Function.comp_def, Covector.coefficientCLM_apply] using hi i
-  simp_rw [hi', smul_neg, Finset.sum_neg_distrib, neg_neg]
+  rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+  simpa [Function.comp_def] using
+    (h.clm_comp (Covector.ofCovectorL V k).toContinuousLinearMap).hasWeakExtDerivFormOn
 
 omit [OpensMeasurableSpace V] in
 /-- In degree zero the weak exterior derivative is exactly the scalar weak Fréchet derivative,
@@ -247,6 +242,14 @@ theorem hasWeakExtDerivOn_zero_iff {f : V → ℝ} {U : V → V →L[ℝ] ℝ} :
     · intro φ v
       have hh := (h.hasWeakLineDerivOn (v 0)).integral_lineDeriv_smul_eq_neg_integral_smul φ
       simpa [Nat.zero_add, Fin.sum_univ_one] using (congrArg Neg.neg hh).symm
+
+/-- Every locally integrable form in or above top degree has weak exterior derivative zero. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.hasWeakExtDerivOn_zero_of_finrank_le
+    (hu : LocallyIntegrableOn u Ω μ) (hk : Module.finrank ℝ V ≤ k) :
+    HasWeakExtDerivOn μ Ω u 0 := by
+  rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+  simpa only [Pi.zero_def, Covector.ofCovector_zero] using
+    hu.covector_ofCovector.hasWeakExtDerivFormOn_zero_of_finrank_le hk
 
 end Measurable
 
@@ -291,22 +294,9 @@ variable [BorelSpace V]
 /-- A weak exterior derivative is unique almost everywhere on its open domain. -/
 theorem HasWeakExtDerivOn.ae_eq {w₁ w₂ : V → Covector V (k + 1)}
     (h₁ : HasWeakExtDerivOn μ Ω u w₁) (h₂ : HasWeakExtDerivOn μ Ω u w₂) :
-    w₁ =ᵐ[μ.restrict Ω] w₂ := by
-  have hc (v : Fin (k + 1) → V) :
-      (fun x ↦ (w₁ x).ofCovector v) =ᵐ[μ.restrict Ω] fun x ↦ (w₂ x).ofCovector v := by
-    apply Distribution.ofFun_injective (n := ⊤)
-      (h₁.locallyIntegrableOn_deriv.covector_coefficient v)
-      (h₂.locallyIntegrableOn_deriv.covector_coefficient v)
-    ext φ
-    rw [Distribution.ofFun_apply (h₁.locallyIntegrableOn_deriv.covector_coefficient v),
-      Distribution.ofFun_apply (h₂.locallyIntegrableOn_deriv.covector_coefficient v)]
-    exact (h₁.integral_testFunction φ v).trans (h₂.integral_testFunction φ v).symm
-  let b := Module.finBasis ℝ V
-  have hb (f : Fin (k + 1) → Fin (Module.finrank ℝ V)) := hc (fun i ↦ b (f i))
-  filter_upwards [Filter.eventually_all.2 hb] with x hx
-  apply Covector.ext
-  apply ContinuousAlternatingMap.toAlternatingMap_injective
-  exact b.ext_alternating fun f _ ↦ hx f
+    w₁ =ᵐ[μ.restrict Ω] w₂ :=
+  ((hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn.1 h₁).ae_eq
+    (hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn.1 h₂)).mono fun _ hx ↦ Covector.ext hx
 
 end Uniqueness
 
@@ -318,34 +308,8 @@ section ExtDerivExtDeriv
 then `0` is a weak exterior derivative of `w`. -/
 theorem HasWeakExtDerivOn.hasWeakExtDerivOn_deriv_zero [OpensMeasurableSpace V]
     (h : HasWeakExtDerivOn μ Ω u w) : HasWeakExtDerivOn μ Ω w (0 : V → Covector V (k + 1 + 1)) := by
-  refine ⟨h.locallyIntegrableOn_deriv, locallyIntegrableOn_zero, fun φ v ↦ ?_⟩
-  -- Test `u` against `∂_{v j} φ`: each term of the identity for `w` becomes a sum of second
-  -- directional derivatives of `φ` against coefficients of `u`.
-  have hj (j : Fin (k + 1 + 1)) :
-      ∫ x, lineDeriv ℝ (φ : V → ℝ) x (v j) • (w x).ofCovector (j.removeNth v) ∂μ =
-        -∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
-          ∫ x, lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
-            (u x).ofCovector (i.removeNth (j.removeNth v)) ∂μ := by
-    simpa only [TestFunction.lineDerivOp_apply] using
-      h.integral_testFunction (∂_{v j} φ) (j.removeNth v)
-  have hi (j : Fin (k + 1 + 1)) (i : Fin (k + 1)) : Integrable (fun x ↦ (-1 : ℝ) ^ (j : ℕ) •
-      (-1 : ℝ) ^ (i : ℕ) • (lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
-        (u x).ofCovector (i.removeNth (j.removeNth v)))) μ :=
-    ((h.integrable_lineDeriv_testFunction (∂_{v j} φ) (j.removeNth v) i).smul
-      ((-1 : ℝ) ^ (i : ℕ))).smul ((-1 : ℝ) ^ (j : ℕ))
-  -- Pointwise, the double sum is the twice alternated symmetric second derivative of `φ`
-  -- paired with `u x`, which vanishes.
-  have hpt (x : V) : ∑ j : Fin (k + 1 + 1), (-1 : ℝ) ^ (j : ℕ) • ∑ i : Fin (k + 1),
-      (-1 : ℝ) ^ (i : ℕ) • (lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
-        (u x).ofCovector (i.removeNth (j.removeNth v))) = 0 := by
-    simp_rw [TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv]
-    exact ContinuousAlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric
-      ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq (u x).ofCovector v
-  simp only [Pi.zero_apply, Covector.ofCovector_zero, FunLike.coe_zero, smul_zero, integral_zero,
-    hj, smul_neg, Finset.sum_neg_distrib, neg_neg, Finset.smul_sum, ← integral_smul]
-  simp_rw [← integral_finsetSum _ (fun i _ ↦ hi _ i)]
-  rw [← integral_finsetSum _ (fun j _ ↦ integrable_finsetSum _ (fun i _ ↦ hi j i))]
-  simp_rw [← Finset.smul_sum, hpt, integral_zero]
+  rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn] at h ⊢
+  simpa only [Pi.zero_def, Covector.ofCovector_zero] using h.hasWeakExtDerivFormOn_deriv_zero
 
 /-- **The weak exterior derivative squares to zero**: a weak exterior derivative of a weak
 exterior derivative vanishes almost everywhere on the open set. -/
@@ -365,15 +329,10 @@ weak exterior derivative. -/
 theorem _root_.ContDiffOn.hasWeakExtDerivOn_extDeriv (hu : ContDiffOn ℝ 1 u Ω) :
     HasWeakExtDerivOn μ Ω u (fun x ↦ Covector.toCovector
       (extDeriv (fun y ↦ (u y).ofCovector) x)) := by
-  apply hu.hasWeakFDerivOn_fderiv.hasWeakExtDerivOn.congr_ae_deriv
-  filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
-  congr 1
-  let L := (Covector.ofCovectorL V k).toContinuousLinearMap
-  have hux := (hu.differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hx)
-  have heq : (fun y ↦ (u y).ofCovector) = L ∘ u := by
-    funext y
-    simp [L]
-  rw [extDeriv, heq, fderiv_comp x L.differentiableAt hux, L.fderiv]
+  rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+  have h : ContDiffOn ℝ 1 (fun x ↦ (u x).ofCovector) Ω := by
+    simpa [Function.comp_def] using (Covector.ofCovectorL V k).contDiff.comp_contDiffOn hu
+  simpa using h.hasWeakExtDerivFormOn_extDeriv (μ := μ)
 
 /-- On a continuously differentiable form the weak exterior derivative agrees almost everywhere
 with the classical exterior derivative. -/

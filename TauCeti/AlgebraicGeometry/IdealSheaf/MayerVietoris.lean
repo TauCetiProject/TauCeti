@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Recognition
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
@@ -32,18 +37,26 @@ short exact (`Scheme.IdealSheafData.shortExact_mayerVietoris`). A function vanis
 on `V(J)` vanishes on `V(I ⊓ J)`, since the sections of `I ⊓ J` are those of both `I` and `J`
 (`Scheme.IdealSheafData.sections_inf`); this makes the first map a monomorphism. Exactness in the
 middle and at the end comes from the sections of `I ⊔ J` over an affine open, which are sums of
-sections of `I` and of `J`. The proof works with morphisms up to refinements of their sources, as
-in an arbitrary abelian category.
+sections of `I` and of `J`. These are the hypotheses of the abelian-category criterion
+`CategoryTheory.CommSq.shortExact_shortComplex_of_quotients`, which works with morphisms up to
+refinements of their sources.
 
 This is the sequence through which Euler characteristics, and so degrees of line bundles, on a
 union of closed subschemes are computed from those on the pieces and on their intersection. No
 hypothesis on `X`, `I` or `J` is needed.
 
 On sections, the functions on the union over each open are the pairs of functions on `V(I)` and
-`V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). In particular,
+`V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). So the union is
+the pushout of `V(I)` and `V(J)` along their intersection
+(`Scheme.IdealSheafData.isGeometricPushout_inclusion`). In particular,
 if all functions on `V(I)` and `V(J)` are constants from a field of functions on `X`, and `V(I)`
 meets `V(J)`, then so are all functions on the union
-(`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`).
+(`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`). If `V(I)` and `V(J)` cover `X`, that is
+`I ⊓ J = ⊥`, the functions on an open `U` of `X` are the pairs of functions on `V(I) ∩ U` and
+`V(J) ∩ U` that agree on `V(I ⊔ J) ∩ U`
+(`Scheme.IdealSheafData.isPullback_app_subschemeι_of_inf_eq_bot`), so a function on `V(I) ∩ U`
+extends uniquely to `U` as soon as functions on `V(I ⊔ J) ∩ U` extend uniquely to `V(J) ∩ U`
+(`Scheme.IdealSheafData.isIso_app_subschemeι_of_inf_eq_bot`).
 
 ## References
 
@@ -135,16 +148,22 @@ private lemma toPushforwardSubscheme_inf_eq_zero {T : X.Modules} (x : T ⟶ Sche
   exact ⟨I.subschemeι_app_eq_zero_iff.mp hI', J.subschemeι_app_eq_zero_iff.mp hJ'⟩
 
 variable (I J) in
+/-- The square of restrictions of functions from `V(I ⊓ J)` to `V(I)` and `V(J)`, and from these to
+`V(I ⊔ J)`, commutes. -/
+theorem commSq_pushforwardSubschemeMap :
+    CommSq (pushforwardSubschemeMap (inf_le_left : I ⊓ J ≤ I))
+      (pushforwardSubschemeMap (inf_le_right : I ⊓ J ≤ J))
+      (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
+      (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J)) :=
+  ⟨by simp only [pushforwardSubschemeMap_comp]⟩
+
+variable (I J) in
 /-- **The Mayer–Vietoris sequence of two closed subschemes**
 `ι_* 𝒪_{V(I ⊓ J)} ⟶ ι_* 𝒪_{V(I)} ⊞ ι_* 𝒪_{V(J)} ⟶ ι_* 𝒪_{V(I ⊔ J)}`, whose maps are the
-restrictions of functions, with a sign on `ι_* 𝒪_{V(J)}` in the first map. -/
-@[expose] def mayerVietoris : ShortComplex X.Modules where
-  f := biprod.lift (pushforwardSubschemeMap inf_le_left) (-pushforwardSubschemeMap inf_le_right)
-  g := biprod.desc (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
-    (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J))
-  zero := by
-    rw [← cancel_epi (I ⊓ J).toPushforwardSubscheme]
-    simp
+restrictions of functions, with a sign on `ι_* 𝒪_{V(J)}` in the first map: the short complex of the
+square `commSq_pushforwardSubschemeMap`. -/
+@[expose] def mayerVietoris : ShortComplex X.Modules :=
+  (commSq_pushforwardSubschemeMap I J).shortComplex
 
 variable (I J) in
 /-- The first term of the Mayer–Vietoris sequence is `ι_* 𝒪_{V(I ⊓ J)}`. -/
@@ -198,79 +217,21 @@ private lemma exists_eq_add_of_comp_toPushforwardSubscheme_sup_eq_zero {A : X.Mo
 
 variable (I J)
 
-/-- The first map of the Mayer–Vietoris sequence is a monomorphism: a function vanishing on `V(I)`
-and on `V(J)` vanishes on `V(I ⊓ J)`. -/
-private lemma mono_mayerVietoris_f : Mono (mayerVietoris I J).f := by
-  dsimp only [mayerVietoris_X₁, mayerVietoris_X₂, mayerVietoris_f]
-  refine Preadditive.mono_of_cancel_zero _ fun {T} h hh ↦ ?_
-  -- Lift `h` to `𝒪_X` after a refinement of its source.
-  obtain ⟨T', π, _, x, hx⟩ :=
-    surjective_up_to_refinements_of_epi (I ⊓ J).toPushforwardSubscheme h
-  rw [← cancel_epi π, comp_zero, hx]
-  have h₁ := π ≫= hh =≫ biprod.fst
-  have h₂ := π ≫= hh =≫ biprod.snd
-  simp only [Category.assoc, biprod.lift_fst, biprod.lift_snd, Preadditive.comp_neg, zero_comp,
-    comp_zero, neg_eq_zero] at h₁ h₂
-  rw [← Category.assoc, hx, Category.assoc, toPushforwardSubscheme_pushforwardSubschemeMap]
-    at h₁ h₂
-  exact toPushforwardSubscheme_inf_eq_zero x h₁ h₂
-
-/-- The second map of the Mayer–Vietoris sequence is an epimorphism. -/
-private lemma epi_mayerVietoris_g : Epi (mayerVietoris I J).g := by
-  dsimp only [mayerVietoris_X₂, mayerVietoris_X₃, mayerVietoris_g]
-  have : Epi (biprod.inl ≫ biprod.desc (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
-      (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J))) := by
-    rw [biprod.inl_desc]
-    infer_instance
-  exact epi_of_epi biprod.inl _
-
-/-- The Mayer–Vietoris sequence is exact in the middle. -/
-private lemma exact_mayerVietoris : (mayerVietoris I J).Exact := by
-  rw [ShortComplex.exact_iff_exact_up_to_refinements]
-  dsimp only [mayerVietoris_X₁, mayerVietoris_X₂, mayerVietoris_X₃, mayerVietoris_f,
-    mayerVietoris_g]
-  intro A x₂ hx₂
-  -- Lift both components of `x₂` to `𝒪_X` after refining `A`.
-  obtain ⟨A₁, π₁, _, a, ha⟩ :=
-    surjective_up_to_refinements_of_epi I.toPushforwardSubscheme (x₂ ≫ biprod.fst)
-  obtain ⟨A₂, π₂, _, b, hb⟩ :=
-    surjective_up_to_refinements_of_epi J.toPushforwardSubscheme (π₁ ≫ x₂ ≫ biprod.snd)
-  -- The sum of the lifts vanishes on `V(I ⊔ J)`, so it is a section of `I ⊔ J` ...
-  have hx₂' : x₂ ≫ biprod.fst ≫ pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J) +
-      x₂ ≫ biprod.snd ≫ pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J) = 0 := by
-    rw [← Preadditive.comp_add, ← biprod.desc_eq]
-    exact hx₂
-  have e₁ : a ≫ (I ⊔ J).toPushforwardSubscheme =
-      π₁ ≫ x₂ ≫ biprod.fst ≫ pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J) := by
-    rw [reassoc_of% ha, toPushforwardSubscheme_pushforwardSubschemeMap]
-  have e₂ : b ≫ (I ⊔ J).toPushforwardSubscheme =
-      π₂ ≫ π₁ ≫ x₂ ≫ biprod.snd ≫ pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J) := by
-    rw [reassoc_of% hb, toPushforwardSubscheme_pushforwardSubschemeMap]
-  have hab : (π₂ ≫ a + b) ≫ (I ⊔ J).toPushforwardSubscheme = 0 := by
-    rw [Preadditive.add_comp, Category.assoc, e₁, e₂]
-    simpa only [Category.assoc, Preadditive.comp_add, comp_zero] using π₂ ≫= π₁ ≫= hx₂'
-  -- ... and, after a further refinement, a sum of a section of `I` and a section of `J`.
-  obtain ⟨A₃, π₃, _, c, e, hce⟩ := exists_eq_add_of_comp_toPushforwardSubscheme_sup_eq_zero _ hab
-  rw [Preadditive.comp_add] at hce
-  refine ⟨A₃, π₃ ≫ π₂ ≫ π₁, inferInstance,
-    (π₃ ≫ π₂ ≫ a - c ≫ I.sheafι') ≫ (I ⊓ J).toPushforwardSubscheme, ?_⟩
-  have hb' : π₃ ≫ π₂ ≫ a - c ≫ I.sheafι' = e ≫ J.sheafι' - π₃ ≫ b := by
-    rw [sub_eq_sub_iff_add_eq_add, hce, add_comm]
-  apply biprod.hom_ext
-  · simp only [Category.assoc, biprod.lift_fst, toPushforwardSubscheme_pushforwardSubschemeMap,
-      Preadditive.sub_comp]
-    rw [ha, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero, sub_zero]
-  · rw [hb']
-    simp only [Category.assoc, biprod.lift_snd, Preadditive.comp_neg,
-      toPushforwardSubscheme_pushforwardSubschemeMap, Preadditive.sub_comp]
-    rw [hb, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero, neg_zero, zero_sub, neg_neg]
-
 /-- **The Mayer–Vietoris sequence of two closed subschemes is short exact**:
 `0 ⟶ ι_* 𝒪_{V(I ⊓ J)} ⟶ ι_* 𝒪_{V(I)} ⊞ ι_* 𝒪_{V(J)} ⟶ ι_* 𝒪_{V(I ⊔ J)} ⟶ 0`. -/
-theorem shortExact_mayerVietoris : (mayerVietoris I J).ShortExact where
-  mono_f := mono_mayerVietoris_f I J
-  epi_g := epi_mayerVietoris_g I J
-  exact := exact_mayerVietoris I J
+theorem shortExact_mayerVietoris : (mayerVietoris I J).ShortExact :=
+  -- A function vanishing on `V(I)` and on `V(J)` vanishes on `V(I ⊓ J)`, and one vanishing on
+  -- `V(I ⊔ J)` is locally a sum of a section of `I` and a section of `J`.
+  (commSq_pushforwardSubschemeMap I J).shortExact_shortComplex_of_quotients
+    (I ⊓ J).toPushforwardSubscheme I.toPushforwardSubscheme J.toPushforwardSubscheme
+    (I ⊔ J).toPushforwardSubscheme (toPushforwardSubscheme_pushforwardSubschemeMap _)
+    (toPushforwardSubscheme_pushforwardSubschemeMap _)
+    (toPushforwardSubscheme_pushforwardSubschemeMap _)
+    (fun _ x hI hJ ↦ toPushforwardSubscheme_inf_eq_zero x hI hJ) fun _ x hx ↦
+      have ⟨A', π, _, c, e, hce⟩ := exists_eq_add_of_comp_toPushforwardSubscheme_sup_eq_zero x hx
+      ⟨A', π, inferInstance, c ≫ I.sheafι', e ≫ J.sheafι',
+        by rw [Category.assoc, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero],
+        by rw [Category.assoc, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero], hce⟩
 
 end
 
@@ -300,8 +261,8 @@ theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
     ((I ⊓ J).subschemeι.isBasis_range_preimage_affineOpens_of_isInducing
       (I ⊓ J).subschemeι.isClosedEmbedding.isInducing) (fun V ↦ ?_) U
   have key {K L : X.IdealSheafData} (h : K ≤ L) :
-      L.subschemeι ⁻¹ᵁ V.val = inclusion h ⁻¹ᵁ K.subschemeι ⁻¹ᵁ V.val := by
-    rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]
+      L.subschemeι ⁻¹ᵁ V.val = inclusion h ⁻¹ᵁ K.subschemeι ⁻¹ᵁ V.val :=
+    (inclusion_preimage_subschemeι_preimage h V.val).symm
   refine ((commSq_inclusion I J).isPullback_appLE_iff rfl (key inf_le_left) (key inf_le_right)
     ((key le_sup_left).trans congr(inclusion le_sup_left ⁻¹ᵁ $(key inf_le_left)))).1 ?_
   -- Every function over `V` on one of these subschemes lifts to `Γ(X, V)`.
@@ -339,6 +300,16 @@ theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
       rw [show a - p = b + q by rw [sub_eq_iff_eq_add, add_assoc, add_comm q, hpq]; ring,
         map_add, (hker J q).2 hq, add_zero]
 
+/-- **The union of two closed subschemes is their pushout along the intersection.** The square of
+`V(I ⊔ J)`, `V(I)`, `V(J)` and `V(I ⊓ J)` is a pushout of topological spaces and of structure
+sheaves, hence of schemes (`TauCeti.AlgebraicGeometry.IsGeometricPushout.isPushout`). -/
+theorem isGeometricPushout_inclusion :
+    TauCeti.AlgebraicGeometry.IsGeometricPushout (inclusion (le_sup_left : I ≤ I ⊔ J))
+      (inclusion (le_sup_right : J ≤ I ⊔ J)) (inclusion (inf_le_left : I ⊓ J ≤ I))
+      (inclusion (inf_le_right : I ⊓ J ≤ J)) :=
+  (commSq_inclusion I J).isGeometricPushout_of_isPullback_affineOpens
+    fun U ↦ isPullback_app_inclusion I J U
+
 /-- If the global functions on `X` form a field and restrict surjectively to those of `V(I)` and of
 `V(J)`, and `V(I)` meets `V(J)`, then they restrict surjectively to the global functions on the
 union `V(I ⊓ J)`: every function on the union is a constant. -/
@@ -370,6 +341,47 @@ theorem inf_subschemeι_appTop_surjective (hX : IsField Γ(X, ⊤))
   refine ⟨a, ?_⟩
   exact ((Types.isPullback_iff _ _ _ _).1 ((isPullback_app_inclusion I J ⊤).map
     (CategoryTheory.forget CommRingCat))).2.1 _ _ ⟨(h₁ a).trans ha, (h₂ a).trans hb⟩
+
+/-- The square of inclusions of `V(I ⊔ J)`, `V(I)` and `V(J)` into `X` commutes. -/
+theorem commSq_inclusion_subschemeι : CommSq (inclusion (le_sup_left : I ≤ I ⊔ J))
+    (inclusion (le_sup_right : J ≤ I ⊔ J)) I.subschemeι J.subschemeι :=
+  ⟨by simp only [inclusion_subschemeι]⟩
+
+variable {I J} in
+/-- **Functions glue on two closed subschemes that cover `X`.** If `I ⊓ J = ⊥`, then a
+function on an open `U` of `X` is the same as a function on `V(I) ∩ U` and a function on `V(J) ∩ U`
+with the same restriction to `V(I ⊔ J) ∩ U`: the structure sheaf of `X` is the fibre product of
+those of `V(I)` and `V(J)` over that of their intersection. -/
+theorem isPullback_app_subschemeι_of_inf_eq_bot (h : I ⊓ J = ⊥) (U : X.Opens) :
+    IsPullback (I.subschemeι.app U) (J.subschemeι.app U)
+      ((inclusion (le_sup_left : I ≤ I ⊔ J)).app (I.subschemeι ⁻¹ᵁ U))
+      ((inclusion (le_sup_right : J ≤ I ⊔ J)).appLE (J.subschemeι ⁻¹ᵁ U)
+        ((inclusion le_sup_left) ⁻¹ᵁ I.subschemeι ⁻¹ᵁ U)
+        ((commSq_inclusion_subschemeι I J).preimage_preimage_eq U).le) := by
+  have : IsIso (I ⊓ J).subschemeι := (isIso_subschemeι_iff_eq_bot _).mpr h
+  -- Since `V(I ⊓ J) = X`, this is the square of functions on the union `V(I ⊓ J)`.
+  have hI := inclusion_preimage_subschemeι_preimage (inf_le_left : I ⊓ J ≤ I) U
+  have hJ := inclusion_preimage_subschemeι_preimage (inf_le_right : I ⊓ J ≤ J) U
+  refine ((commSq_inclusion_subschemeι I J).isPullback_appLE_iff rfl hI hJ
+    congr(inclusion le_sup_left ⁻¹ᵁ $hI)).1 ?_
+  refine (isPullback_app_inclusion I J ((I ⊓ J).subschemeι ⁻¹ᵁ U)).of_iso
+    (asIso ((I ⊓ J).subschemeι.app U)).symm (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp only [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
+      subschemeι_app_inclusion_app]
+  · simp only [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
+      subschemeι_app_inclusion_app]
+  · simp only [Iso.refl_hom, Category.comp_id, Category.id_comp, Scheme.Hom.app_eq_appLE]
+  · simp only [Iso.refl_hom, Category.comp_id, Category.id_comp]
+
+variable {I J} in
+/-- If `I ⊓ J = ⊥` and, for an open `U` of `X`, restriction of functions from `V(J) ∩ U` to
+`V(I ⊔ J) ∩ U` is bijective, then so is restriction of functions from `U` to `V(I) ∩ U`. -/
+theorem isIso_app_subschemeι_of_inf_eq_bot (h : I ⊓ J = ⊥) (U : X.Opens)
+    [IsIso ((inclusion (le_sup_right : J ≤ I ⊔ J)).app (J.subschemeι ⁻¹ᵁ U))] :
+    IsIso (I.subschemeι.app U) :=
+  (isPullback_app_subschemeι_of_inf_eq_bot h U).isIso_fst_of_isIso
+    ((inclusion (le_sup_right : J ≤ I ⊔ J)).isIso_appLE
+      ((commSq_inclusion_subschemeι I J).preimage_preimage_eq U))
 
 end Functions
 

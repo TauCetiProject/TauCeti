@@ -14,12 +14,17 @@ import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 /-!
 # Counting homogeneous basis vectors
 
-A homogeneous basis restricts to a basis in each degree. Consequently the dimension of a
+A homogeneous basis restricts to a basis in each degree, and an element lies in a homogeneous piece
+exactly when only basis vectors of that degree occur in it
+(`TauCeti.InternalGrading.mem_piece_iff_repr`). Consequently the dimension of a
 homogeneous piece counts basis vectors of that degree, and the graded dimension of a finite
 homogeneous basis is the sum of its degree monomials; it is defined for every internal grading
 of a finite-dimensional vector space (`TauCeti.InternalGrading.hasFiniteLaurentSupport`). The
 same holds for a family of submodules with a `DirectSum.Decomposition`
-(`Module.Basis.decompositionPiece`).
+(`Module.Basis.decompositionPiece`). Matching such bases degree by degree, two gradings of vector
+spaces with finite-dimensional pieces are related by a linear equivalence of degree zero exactly
+when their pieces have the same dimensions
+(`TauCeti.InternalGrading.exists_linearEquiv_isHomogeneous_iff_finrank_piece_eq`).
 
 Conversely, a basis `b` together with degrees `d` of its vectors grades the module
 (`TauCeti.InternalGrading.ofBasis b d`), with `b a` in degree `d a`. A linear map out of this
@@ -61,15 +66,28 @@ theorem piece_eq_span_basis (p : ι) :
     rintro _ ⟨a, ha, rfl⟩
     exact ha ▸ hb a
 
+/-- An element has degree `p` exactly when each of its nonzero coordinates in a homogeneous basis is
+at a basis vector of degree `p`. -/
+theorem mem_piece_iff_repr {p : ι} {x : M} :
+    x ∈ G.piece p ↔ ∀ a, b.repr x a ≠ 0 → d a = p := by
+  rw [b.eq_span_image_fiber_of_mem hb p, b.mem_span_image]
+  simp [Set.subset_def]
+
 /-- The basis vectors of a given degree form a basis of that homogeneous piece. -/
 def basisPiece (p : ι) : Module.Basis {a // d a = p} R (G.piece p) :=
-  (Module.Basis.span (b.linearIndependent.comp _ Subtype.val_injective)).map
-    (LinearEquiv.ofEq _ _ (G.piece_eq_span_basis b d hb p).symm)
+  (b.spanImageFiber d p).map (LinearEquiv.ofEq _ _ (b.eq_span_image_fiber_of_mem hb p).symm)
 
 /-- The restricted homogeneous basis has the same vectors as the original basis. -/
 @[simp]
 theorem coe_basisPiece_apply (p : ι) (a : {a // d a = p}) :
     (G.basisPiece b d hb p a : M) = b a.val := by
+  simp [basisPiece]
+
+/-- The coordinates of a homogeneous element in the restricted basis are its coordinates in the
+original basis. -/
+@[simp]
+theorem basisPiece_repr_apply (p : ι) (x : G.piece p) (a : {a // d a = p}) :
+    (G.basisPiece b d hb p).repr x a = b.repr (x : M) a := by
   simp [basisPiece]
 
 /-- The rank of a homogeneous piece counts the basis vectors of that degree. -/
@@ -112,6 +130,14 @@ basis. -/
 theorem coe_decompositionPiece_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (a : {a // d a = p}) :
     (decompositionPiece b d ℳ hb p a : M) = b a.val := by
+  simp [decompositionPiece]
+
+/-- The coordinates of an element of a decomposition piece in the restricted basis are its
+coordinates in the original basis. -/
+@[simp]
+theorem decompositionPiece_repr_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+    (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (x : ℳ p) (a : {a // d a = p}) :
+    (decompositionPiece b d ℳ hb p).repr x a = b.repr (x : M) a := by
   simp [decompositionPiece]
 
 end Module.Basis
@@ -183,5 +209,36 @@ coordinates by `d`. -/
 theorem isHomogeneous_repr_ofBasis (b : Module.Basis α R M) (d : α → ι) [AddMonoid ι] :
     LinearMap.IsHomogeneous b.repr.toLinearMap (ofBasis b d).piece (finsupp R d).piece 0 :=
   (finsupp R d).isHomogeneous_map_symm b.repr.symm
+
+end TauCeti.InternalGrading
+
+/-! ### Graded vector spaces with the same graded dimensions -/
+
+namespace TauCeti.InternalGrading
+
+variable {K M M' ι : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup M']
+  [Module K M'] [DecidableEq ι] [AddMonoid ι] {G : InternalGrading K M ι}
+  {G' : InternalGrading K M' ι}
+
+/-- **Graded vector spaces with finite-dimensional pieces are classified by their dimensions**:
+two gradings are related by a linear equivalence of degree zero exactly when their pieces have the
+same dimension in every degree. -/
+theorem exists_linearEquiv_isHomogeneous_iff_finrank_piece_eq [∀ p, Module.Finite K (G.piece p)]
+    [∀ p, Module.Finite K (G'.piece p)] :
+    (∃ e : M ≃ₗ[K] M', LinearMap.IsHomogeneous e.toLinearMap G.piece G'.piece 0) ↔
+      ∀ p, Module.finrank K (G.piece p) = Module.finrank K (G'.piece p) := by
+  refine ⟨fun ⟨e, he⟩ p ↦ (he.pieceEquiv p).finrank_eq, fun h ↦ ?_⟩
+  -- Bases of the pieces, collected into homogeneous bases of `M` and `M'` whose index types are
+  -- matched degree by degree.
+  have hb := G.isInternal.collectedBasis_mem fun p ↦ Module.finBasis K (G.piece p)
+  have hb' := G'.isInternal.collectedBasis_mem fun p ↦ Module.finBasis K (G'.piece p)
+  refine ⟨(G.isInternal.collectedBasis fun p ↦ Module.finBasis K (G.piece p)).equiv
+    (G'.isInternal.collectedBasis fun p ↦ Module.finBasis K (G'.piece p))
+    (Equiv.sigmaCongrRight fun p ↦ finCongr (h p)), ?_⟩
+  rw [G.isHomogeneous_iff_of_basis_mem _ Sigma.fst hb]
+  intro a
+  rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.sigmaCongrRight_apply,
+    add_zero]
+  exact hb' ⟨a.1, _⟩
 
 end TauCeti.InternalGrading

@@ -5,7 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Matrix.Schur
 public import TauCeti.RingTheory.Deformation.Problem.Complete
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RingTheory.AdicCompletion.Chevalley
+import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
 # Strict classes over complete coefficient rings
@@ -16,8 +24,13 @@ coefficient rings. A deformation problem on Artinian coefficients cuts out a sub
 a class satisfies the problem when its representative satisfies it at every Artinian truncation.
 Strict conjugation preserves this condition.
 
-The conjugation and restriction constructions follow the Artinian API in
-`TauCeti.RingTheory.Deformation.Lift` and `TauCeti.RingTheory.Deformation.Restriction`.
+`CompleteLocalAlg.exists_strictKernelTruncation_eq` glues compatible strict matrices over
+the truncations. By `ContinuousLift.exists_smul_eq_of_forall_truncation`, two continuous lifts
+are strictly conjugate if they are strictly conjugate at every truncation.
+
+The conjugation action follows the Artinian API in `TauCeti.RingTheory.Deformation.Lift`, and it
+commutes with the restriction `TauCeti.Deformation.ContinuousLift.restrict` along a continuous
+homomorphism.
 Continuity is checked at each truncation, using the existing `ContinuousLift` interface.
 
 ## References
@@ -49,6 +62,13 @@ def strictKernel (A : CompleteLocalAlg Λ k) : Subgroup (GL n A.obj.left) :=
 theorem mem_strictKernel_iff {A : CompleteLocalAlg Λ k} {a : GL n A.obj.left} :
     a ∈ A.strictKernel n ↔ GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a = 1 :=
   MonoidHom.mem_ker
+
+@[simp]
+theorem augmentation_strictKernel_apply {A : CompleteLocalAlg Λ k} (a : A.strictKernel n)
+    (i j : n) :
+    A.augmentation (a.val i j) = (1 : Matrix n n k) i j := by
+  have h := congrArg (fun g : GL n k ↦ g i j) (mem_strictKernel_iff.mp a.property)
+  simpa only [GeneralLinearGroup.map_apply, RingHom.coe_coe, GeneralLinearGroup.coe_one] using h
 
 variable (n) in
 /-- Entrywise pushforward of strict matrices along a morphism of complete coefficient algebras. -/
@@ -96,6 +116,80 @@ theorem coe_strictKernelTruncation {A : CompleteLocalAlg Λ k} (a : A.strictKern
         (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) a :=
   (rfl)
 
+variable {A B : CompleteLocalAlg Λ k}
+
+/-- Reduction of strict matrices preserves multiplication. -/
+@[simp]
+theorem strictKernelTruncation_mul (a b : A.strictKernel n) (m : ℕ) :
+    strictKernelTruncation (a * b) m = strictKernelTruncation a m * strictKernelTruncation b m := by
+  apply Subtype.ext
+  -- The truncation carrier is the quotient on which the general linear group map acts.
+  simp only [Subgroup.coe_mul, coe_strictKernelTruncation]
+  exact map_mul _ _ _
+
+/-- Reduction of strict matrices is natural in the coefficient algebra. -/
+@[simp]
+theorem strictKernelMap_truncationHom_strictKernelTruncation (a : A.strictKernel n)
+    (f : A ⟶ B) {m l : ℕ} (h : m ≤ l) :
+    ArtinLocalAlg.strictKernelMap n (truncationHom f h) (strictKernelTruncation a l) =
+      strictKernelTruncation (strictKernelMap n f a) m := by
+  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [ArtinLocalAlg.coe_strictKernelMap_apply, coe_strictKernelTruncation,
+    coe_strictKernelMap_apply, GeneralLinearGroup.map_apply]
+  exact truncationHom_hom_left_hom_mk f h _
+
+/-- Reduction of a strict matrix commutes with the transition maps. -/
+@[simp]
+theorem strictKernelMap_truncationMap_strictKernelTruncation (a : A.strictKernel n)
+    {m l : ℕ} (h : m ≤ l) :
+    ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (strictKernelTruncation a l) =
+      strictKernelTruncation a m := by
+  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [ArtinLocalAlg.coe_strictKernelMap_apply, coe_strictKernelTruncation,
+    GeneralLinearGroup.map_apply]
+  exact A.truncationMap_hom_left_hom_mk h _
+
+-- In the separation and gluing proofs below, the carrier of A.truncation m is definitionally
+-- A.obj.left ⧸ 𝔪 ^ (m + 1). Thus the matrix equalities over the quotient also hold over the
+-- truncation, where we can apply its augmentation.
+/-- All truncations together distinguish strict matrices. -/
+theorem strictKernel_ext_of_truncation {a b : A.strictKernel n}
+    (h : ∀ m, strictKernelTruncation a m = strictKernelTruncation b m) : a = b := by
+  refine Subtype.ext <| Units.ext <| matrix_eq_of_forall_map_mk_eq fun m ↦ ?_
+  have hm := congrArg (fun c : (A.truncation m).strictKernel n ↦ c.val.val) (h m)
+  simp only [coe_strictKernelTruncation, GeneralLinearGroup.val_map_apply] at hm
+  exact hm
+
+/-- A matrix reducing to the identity is automatically invertible and strict. -/
+theorem exists_strictKernel_of_augmentation_eq_one (M : Matrix n n A.obj.left)
+    (h : ∀ i j, A.augmentation (M i j) = (1 : Matrix n n k) i j) :
+    ∃ a : A.strictKernel n, a.val.val = M := by
+  let : IsLocalHom A.augmentation.toRingHom := .of_surjective _ A.augmentation_surjective
+  have hu := (Matrix.isUnit_map_iff A.augmentation.toRingHom M).mp
+    ((show M.map A.augmentation.toRingHom = 1 from Matrix.ext h).symm ▸ isUnit_one)
+  exact ⟨⟨hu.unit, mem_strictKernel_iff.mpr (GeneralLinearGroup.ext fun i j ↦ by
+    rw [GeneralLinearGroup.map_apply]
+    exact h i j)⟩, rfl⟩
+
+/-- A compatible sequence of strict matrices comes from a strict matrix over the complete
+ring. -/
+theorem exists_strictKernelTruncation_eq (a : ∀ m, (A.truncation m).strictKernel n)
+    (ha : ∀ ⦃m l : ℕ⦄ (h : m ≤ l),
+      ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (a l) = a m) :
+    ∃ b : A.strictKernel n, ∀ m, strictKernelTruncation b m = a m := by
+  obtain ⟨M, hM⟩ := exists_map_mk_eq (A := A) (fun m ↦ (a m).val.val)
+    (fun _ _ h ↦ by
+      have he := congrArg (fun c ↦ c.val.val) (ha h)
+      simpa only [ArtinLocalAlg.coe_strictKernelMap_apply,
+        GeneralLinearGroup.val_map_apply, RingHom.coe_coe] using he)
+  obtain ⟨b, hb⟩ := exists_strictKernel_of_augmentation_eq_one (A := A) M fun i j ↦ by
+    rw [← A.augmentation_truncation_mk 0]
+    exact (congrArg (A.truncation 0).augmentation (congrFun₂ (hM 0) i j)).trans
+      (ArtinLocalAlg.mem_strictKernel_iff_apply.mp (a 0).property i j)
+  refine ⟨b, fun m ↦ Subtype.ext <| Units.ext ?_⟩
+  rw [coe_strictKernelTruncation, GeneralLinearGroup.val_map_apply, hb]
+  exact hM m
+
 end CompleteLocalAlg
 
 namespace ArtinLocalAlg
@@ -131,6 +225,20 @@ theorem coe_strictKernelEquivComplete_symm
 
 end ArtinLocalAlg
 
+/-- Pushing a strict matrix to a truncation agrees with reducing it and then viewing
+the Artinian coefficient algebra as complete. -/
+@[simp]
+theorem CompleteLocalAlg.strictKernelMap_toTruncation {A : CompleteLocalAlg Λ k}
+    (a : A.strictKernel n) (m : ℕ) :
+    CompleteLocalAlg.strictKernelMap n (A.toTruncation m) a =
+      ArtinLocalAlg.strictKernelEquivComplete _ (CompleteLocalAlg.strictKernelTruncation a m) := by
+  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
+  -- The inclusion of the Artinian quotient into complete algebras preserves its carrier.
+  simp only [CompleteLocalAlg.coe_strictKernelMap_apply,
+    ArtinLocalAlg.coe_strictKernelEquivComplete, CompleteLocalAlg.coe_strictKernelTruncation,
+    GeneralLinearGroup.map_apply, RingHom.coe_coe]
+  exact A.toTruncation_hom_left_hom_apply m _
+
 variable {G : Type w} [Monoid G] [TopologicalSpace G]
   {H : Type w'} [Monoid H] [TopologicalSpace H]
   {ρbar : G →* GL n k} {A B C : CompleteLocalAlg Λ k}
@@ -139,24 +247,121 @@ namespace ContinuousLift
 
 /-- Strict conjugation of a continuous lift, continuous at every Artinian truncation. -/
 instance : SMul (A.strictKernel n) (ContinuousLift ρbar A) where
-  smul a ρ :=
-    { toMonoidHom := (MulAut.conj (a : GL n A.obj.left)).toMonoidHom.comp ρ.toMonoidHom
-      isLocallyConstant_map_mk' m := by
-        simpa [Function.comp_def] using
-          (ρ.isLocallyConstant_map_mk m).comp
-            (MulAut.conj (GeneralLinearGroup.map
-              (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) a))
-      map_augmentation_comp' := MonoidHom.ext fun g ↦ by
-        simp [CompleteLocalAlg.mem_strictKernel_iff.mp a.property] }
+  smul a ρ := ρ.conj a fun g ↦ by simp [CompleteLocalAlg.mem_strictKernel_iff.mp a.property]
 
 @[simp]
 theorem smul_apply (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) (g : G) :
     (a • ρ) g = a * ρ g * (a : GL n A.obj.left)⁻¹ :=
-  (rfl)
+  ρ.conj_apply _ _ g
 
 instance : MulAction (A.strictKernel n) (ContinuousLift ρbar A) where
   one_smul ρ := ext fun g ↦ by simp
   mul_smul a b ρ := ext fun g ↦ by simp [mul_assoc]
+
+open MulAction CompleteLocalAlg
+
+/-- A scalar strict conjugator fixes every continuous lift. -/
+theorem scalar_mem_stabilizer (ρ : ContinuousLift ρbar A) {a : A.strictKernel n}
+    {u : A.obj.leftˣ} (hu : GeneralLinearGroup.scalar n u = a) :
+    a ∈ stabilizer (A.strictKernel n) ρ := by
+  rw [mem_stabilizer_iff]
+  refine ContinuousLift.ext fun g ↦ ?_
+  rw [smul_apply, mul_inv_eq_iff_eq_mul, ← hu, GeneralLinearGroup.scalar_commute]
+
+/-- A strict conjugator fixes a lift of a Schur representation exactly when it is the scalar
+matrix of a principal unit. This also holds in rank zero, where one can take the unit `1`. -/
+theorem mem_stabilizer_iff_of_isSchur (ρ : ContinuousLift ρbar A) (hρ : ρbar.IsSchur)
+    {a : A.strictKernel n} :
+    a ∈ stabilizer (A.strictKernel n) ρ ↔
+      ∃ u : (IsLocalRing.maximalIdeal A.obj.left).principalUnitGroup,
+        GeneralLinearGroup.scalar n u.val = a := by
+  rw [mem_stabilizer_iff]
+  constructor
+  · intro ha
+    rcases isEmpty_or_nonempty n with h | h
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    let : IsLocalHom (A.augmentation : A.obj.left →+* k) :=
+      .of_surjective _ A.augmentation_surjective
+    have hs : ρ.toMonoidHom.IsSchur := MonoidHom.IsSchur.of_map
+      (A.augmentation : A.obj.left →+* k) (by rw [ρ.map_augmentation_comp']; exact hρ)
+    have hc (g : G) : Commute (a : GL n A.obj.left) (ρ g) := by
+      have he := DFunLike.congr_fun ha g
+      rw [smul_apply, mul_inv_eq_iff_eq_mul] at he
+      exact he
+    obtain ⟨u, hu⟩ := hs.mem_range_scalar_of_commute hc
+    refine ⟨⟨u, ?_⟩, hu⟩
+    rw [← A.ker_augmentation, Ideal.principalUnitGroup_ker, MonoidHom.mem_ker]
+    apply GeneralLinearGroup.scalar_injective (n := n)
+    have he := mem_strictKernel_iff.mp a.property
+    rw [← hu, GeneralLinearGroup.map_scalar] at he
+    rw [map_one]
+    exact he
+  · rintro ⟨u, hu⟩
+    exact mem_stabilizer_iff.mp (ρ.scalar_mem_stabilizer hu)
+
+open _root_.IsLocalRing
+
+/-- Intertwiners modulo the indicated power of the maximal ideal. -/
+private def intertwinerMod (ρ σ : ContinuousLift ρbar A) (m : ℕ) :
+    Submodule A.obj.left (Matrix n n A.obj.left) :=
+  ⨅ g, (maximalIdeal A.obj.left ^ (m + 1) •
+      (⊤ : Submodule A.obj.left (Matrix n n A.obj.left))).comap
+    (LinearMap.mulRight A.obj.left (ρ g).val - LinearMap.mulLeft A.obj.left (σ g).val)
+
+private theorem mem_intertwinerMod_iff {ρ σ : ContinuousLift ρbar A} {m : ℕ}
+    {M : Matrix n n A.obj.left} :
+    M ∈ intertwinerMod ρ σ m ↔ ∀ g,
+      (M * (ρ g).val).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
+        ((σ g).val * M).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) := by
+  simp only [intertwinerMod, Submodule.mem_iInf, Submodule.mem_comap, LinearMap.sub_apply,
+    LinearMap.mulRight_apply, LinearMap.mulLeft_apply, ← Ideal.Quotient.ker_mapMatrix_mkₐ,
+    LinearMap.sub_mem_ker_iff, AlgHom.toLinearMap_apply, AlgHom.mapMatrix_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
+
+-- The carrier of A.truncation m is definitionally A.obj.left ⧸ 𝔪 ^ (m + 1), so both the
+-- conjugacy equation and the augmentation apply directly to the entries reduced by q.
+/-- Lifting a strict conjugator entrywise gives an approximate intertwiner. -/
+private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : ℕ)
+    (a : (A.truncation m).strictKernel n) (ha : a • ρ.truncation m = σ.truncation m) :
+    ∃ M ∈ intertwinerMod ρ σ m, ∀ i j, A.augmentation (M i j) = (1 : Matrix n n k) i j := by
+  let q := Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))
+  obtain ⟨M, hM⟩ := Matrix.map_surjective (f := q) Ideal.Quotient.mk_surjective a.val.val
+  dsimp only at hM
+  refine ⟨M, mem_intertwinerMod_iff.mpr fun g ↦ ?_, fun i j ↦ ?_⟩
+  · have he := DFunLike.congr_fun ha g
+    rw [Lift.smul_apply, mul_inv_eq_iff_eq_mul, truncation_apply_eq_map,
+      truncation_apply_eq_map] at he
+    -- Regard entrywise quotient reduction as a ring map on matrices to use multiplicativity.
+    change q.mapMatrix (M * (ρ g).val) = q.mapMatrix ((σ g).val * M)
+    rw [map_mul, map_mul, RingHom.mapMatrix_apply, hM]
+    exact congrArg Units.val he
+  · rw [← A.augmentation_truncation_mk m]
+    exact (congrArg (A.truncation m).augmentation (congrFun₂ hM i j)).trans
+      (ArtinLocalAlg.mem_strictKernel_iff_apply.mp a.property i j)
+
+/-- Strict conjugacy at every truncation implies strict conjugacy over the complete ring.
+The conjugators at different levels need not be compatible. -/
+theorem exists_smul_eq_of_forall_truncation {ρ σ : ContinuousLift ρbar A}
+    (h : ∀ m, ∃ a : (A.truncation m).strictKernel n, a • ρ.truncation m = σ.truncation m) :
+    ∃ a : A.strictKernel n, a • ρ = σ := by
+  have hd : Directed (· ≥ ·) (intertwinerMod ρ σ) :=
+    Antitone.directed_ge fun _ _ h ↦ iInf_mono fun _ ↦
+      Submodule.comap_mono (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.succ_le_succ h)))
+  have : IsPrecomplete (maximalIdeal A.obj.left) (Matrix n n A.obj.left) := .of_finite _ _
+  obtain ⟨m, hm⟩ := hd.exists_le_iInf_sup_pow_smul_top 1
+  obtain ⟨a, ha⟩ := h m
+  obtain ⟨M, hM, hres⟩ := exists_mem_intertwinerMod m a ha
+  rw [pow_one] at hm
+  obtain ⟨N, hN, E, hE, rfl⟩ := Submodule.mem_sup.mp (hm hM)
+  obtain ⟨b, hb⟩ := exists_strictKernel_of_augmentation_eq_one (A := A) N fun i j ↦ by
+    have hz : A.augmentation (E i j) = 0 :=
+      augmentation_eq_zero_iff.mpr ((Matrix.mem_ideal_smul_top_iff _).mp hE i j)
+    simpa only [Matrix.add_apply, map_add, hz, add_zero] using hres i j
+  refine ⟨b, ext fun g ↦ ?_⟩
+  rw [smul_apply, mul_inv_eq_iff_eq_mul]
+  rw [← Units.val_inj, Units.val_mul, Units.val_mul, hb]
+  exact matrix_eq_of_forall_map_mk_eq fun l ↦
+    mem_intertwinerMod_iff.mp ((Submodule.mem_iInf _).mp hN l) g
 
 /-- Pushforward intertwines strict conjugation with the induced map of strict kernels. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) :
@@ -175,48 +380,25 @@ theorem truncation_smul (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) (m 
   simp only [map_mul, map_inv]
   rfl
 
-/-- Restriction of a continuous lift along a continuous homomorphism. -/
-def restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
-    ContinuousLift (ρbar.comp (ι : H →* G)) A where
-  toMonoidHom := ρ.toMonoidHom.comp (ι : H →* G)
-  isLocallyConstant_map_mk' m :=
-    (ρ.isLocallyConstant_map_mk m).comp_continuous (map_continuous ι)
-  map_augmentation_comp' := MonoidHom.ext fun h ↦ by simp
-
-@[simp]
-theorem restrict_apply (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (h : H) :
-    ρ.restrict ι h = ρ (ι h) :=
-  (rfl)
-
-/-- Restriction along the identity is the identity. -/
-@[simp]
-theorem restrict_id (ρ : ContinuousLift ρbar A) :
-    ρ.restrict (ContinuousMonoidHom.id G) = ρ :=
-  ext fun _ ↦ rfl
-
-/-- Restricting along `ι` and then along `ι'` is restricting along `ι ∘ ι'`. -/
-@[simp]
-theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
-    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (ρ : ContinuousLift ρbar A) :
-    (ρ.restrict ι).restrict ι' = ρ.restrict (ι.comp ι') :=
-  ext fun _ ↦ rfl
-
-/-- Restriction commutes with pushforward. -/
-theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
-    (ρ.map f).restrict ι = (ρ.restrict ι).map f :=
-  ext fun _ ↦ by simp
-
 @[simp]
 theorem restrict_smul (ι : H →ₜ* G) (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) :
     (a • ρ).restrict ι = a • ρ.restrict ι :=
-  ext fun _ ↦ rfl
-
-@[simp]
-theorem truncation_restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (m : ℕ) :
-    (ρ.restrict ι).truncation m = (ρ.truncation m).restrict ι :=
-  Lift.ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by simp; rfl
+  ext fun _ ↦ by rw [restrict_apply, smul_apply, smul_apply, restrict_apply]
 
 end ContinuousLift
+
+open ArtinLocalAlg in
+/-- The Artinian comparison intertwines strict conjugation of lifts. -/
+theorem Lift.equivContinuousLift_smul {A : ArtinLocalAlg Λ k} (a : A.strictKernel n)
+    (ρ : Lift ρbar A) :
+    equivContinuousLift (a • ρ) = strictKernelEquivComplete A a • equivContinuousLift ρ := by
+  apply ContinuousLift.ext
+  intro g
+  have he (σ : Lift ρbar A) : equivContinuousLift σ g = σ g :=
+    GeneralLinearGroup.ext fun i j ↦ equivContinuousLift_apply σ g i j
+  -- The Artinian inclusion preserves the carrier, hence also GL multiplication and inversion.
+  rw [he, ContinuousLift.smul_apply, coe_strictKernelEquivComplete, he]
+  exact smul_apply a ρ g
 
 /-- Strict classes of continuous lifts over a complete coefficient algebra. -/
 -- Exposed so downstream quotient constructions can use the orbit relation.
@@ -285,6 +467,33 @@ theorem map_comp (f : A ⟶ B) (f' : B ⟶ C) (c : ContinuousStrictClass ρbar A
   obtain ⟨ρ, rfl⟩ := mk_surjective c
   simp [ContinuousLift.map_comp]
 
+/-- Restrict a continuous deformation along a continuous homomorphism. -/
+def restrict (ι : H →ₜ* G) :
+    ContinuousStrictClass ρbar A → ContinuousStrictClass (ρbar.comp (ι : H →* G)) A :=
+  lift (fun ρ ↦ mk (ρ.restrict ι)) fun a ρ ↦ by rw [ContinuousLift.restrict_smul, mk_smul]
+
+@[simp]
+theorem restrict_mk (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
+    (mk ρ).restrict ι = mk (ρ.restrict ι) := (rfl)
+
+@[simp]
+theorem restrict_id (c : ContinuousStrictClass ρbar A) :
+    c.restrict (ContinuousMonoidHom.id G) = c := by
+  obtain ⟨ρ, rfl⟩ := mk_surjective c
+  simp
+
+@[simp]
+theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
+    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (c : ContinuousStrictClass ρbar A) :
+    (c.restrict ι).restrict ι' = c.restrict (ι.comp ι') := by
+  obtain ⟨ρ, rfl⟩ := mk_surjective c
+  simp
+
+theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (c : ContinuousStrictClass ρbar A) :
+    (c.map f).restrict ι = (c.restrict ι).map f := by
+  obtain ⟨ρ, rfl⟩ := mk_surjective c
+  simp [ContinuousLift.restrict_map]
+
 end ContinuousStrictClass
 
 /-- The deformation functor on complete coefficient algebras, using continuous lifts. -/
@@ -329,15 +538,6 @@ theorem smul_mem_continuousLiftSubfunctor_obj_iff (a : A.strictKernel n)
   simp only [mem_continuousLiftSubfunctor_obj_iff, ContinuousLift.truncation_smul,
     D.smul_mem_iff]
 
-/-- A continuous lift satisfies a pulled-back problem exactly when its restriction satisfies
-the original problem. -/
-theorem mem_comap_continuousLiftSubfunctor_obj_iff {H : Type w'} [Monoid H] [TopologicalSpace H]
-    (ι : H →ₜ* G) (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G)))
-    {ρ : ContinuousLift ρbar A} :
-    ρ ∈ (D'.comap ι).continuousLiftSubfunctor.obj A ↔
-      ρ.restrict ι ∈ D'.continuousLiftSubfunctor.obj A := by
-  simp
-
 /-- A determinant condition on every Artinian truncation is the determinant condition over
 the complete ring. -/
 theorem mem_fixedDet_continuousLiftSubfunctor_obj_iff (χ : G →* Λˣ)
@@ -366,6 +566,22 @@ theorem mem_fixedDet_continuousLiftSubfunctor_obj_iff (χ : G →* Λˣ)
 def continuousStrictClassSubfunctor : Subfunctor (continuousStrictClassFunctor Λ ρbar) :=
   D.continuousLiftSubfunctor.image (toContinuousStrictClass Λ ρbar)
 
+/-- Inclusion of deformation problems induces inclusion on their continuous strict classes. -/
+theorem continuousStrictClassSubfunctor_mono {E : DeformationProblem Λ ρbar} (h : D ≤ E) :
+    D.continuousStrictClassSubfunctor ≤ E.continuousStrictClassSubfunctor :=
+  (Subfunctor.gc_image_preimage (toContinuousStrictClass Λ ρbar)).monotone_l
+    (continuousLiftSubfunctor_le_iff.mpr h)
+
+/-- If `ρ` represents the universal strict class, its base change along `f`
+represents the strict class classified by `f`. -/
+theorem mk_map_eq_homEquiv {R : CompleteLocalAlg Λ k}
+    (e : D.continuousStrictClassSubfunctor.toFunctor.CorepresentableBy R)
+    (ρ : ContinuousLift ρbar R) (hρ : ContinuousStrictClass.mk ρ = (e.homEquiv (𝟙 R)).val)
+    (f : R ⟶ A) :
+    ContinuousStrictClass.mk (ρ.map f) = (e.homEquiv f).val := by
+  rw [e.homEquiv_eq f, ← ContinuousStrictClass.map_mk, hρ]
+  exact (continuousStrictClassFunctor_map_apply Λ ρbar f _).symm
+
 /-- Every representative of a strict class satisfies the same deformation problems. -/
 @[simp]
 theorem mk_mem_continuousStrictClassSubfunctor_obj_iff {ρ : ContinuousLift ρbar A} :
@@ -376,6 +592,17 @@ theorem mk_mem_continuousStrictClassSubfunctor_obj_iff {ρ : ContinuousLift ρba
   rintro ⟨ρ', hρ', h⟩
   obtain ⟨a, rfl⟩ := ContinuousStrictClass.mk_eq_mk_iff.mp h
   exact (D.smul_mem_continuousLiftSubfunctor_obj_iff a).mpr hρ'
+
+/-- A continuous strict class satisfies a pulled-back problem exactly when its restriction
+satisfies the original problem. -/
+@[simp]
+theorem mem_comap_continuousStrictClassSubfunctor_obj_iff (ι : H →ₜ* G)
+    (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))) {c : ContinuousStrictClass ρbar A} :
+    c ∈ (D'.comap ι).continuousStrictClassSubfunctor.obj A ↔
+      c.restrict ι ∈ D'.continuousStrictClassSubfunctor.obj A := by
+  obtain ⟨ρ, rfl⟩ := ContinuousStrictClass.mk_surjective c
+  rw [ContinuousStrictClass.restrict_mk, mk_mem_continuousStrictClassSubfunctor_obj_iff,
+    mk_mem_continuousStrictClassSubfunctor_obj_iff, mem_comap_continuousLiftSubfunctor_obj_iff]
 
 end DeformationProblem
 

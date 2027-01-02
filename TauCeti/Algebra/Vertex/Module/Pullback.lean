@@ -17,7 +17,9 @@ are transported through preservation of the vacuum and every state product. The 
 scalar module is unchanged. Weak-module morphisms restrict by the same linear map,
 and this operation preserves their identities and compositions. For a surjective vertex
 morphism, every restricted all-mode intertwiner recovers uniquely to an original intertwiner;
-restriction is therefore an equivalence of the two morphism types.
+restriction is therefore an equivalence of the two morphism types. When `V` and `W` have no
+additive torsion, so that their adjoint modules are defined, a morphism `V → W` is itself a morphism
+of weak modules from the adjoint module of `V` to the restriction of the adjoint module of `W`.
 
 The full weak-module identity and all-mode morphisms follow Fedor K. Popov's formalization
 of Leonardo Rastelli's VOA mathematics, `VOA/Modules/WeakModule.lean` at revision
@@ -139,3 +141,28 @@ theorem pullbackEquiv_symm_apply (f : A.Hom C) (hf : Function.Surjective f)
 
 end Hom
 end TauCeti.FormalVertexAxioms.WeakModule
+
+namespace TauCeti.FormalVertexAxioms.Hom
+
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  [HasUniqueDiv V] [HasUniqueDiv W] {A : FormalVertexAxioms R V} {C : FormalVertexAxioms R W}
+
+/-- A morphism of formal vertex algebras `V → W`, as a morphism of weak modules from the adjoint
+module of `V` to the restriction to `V` of the adjoint module of `W`. -/
+def toAdjointPullback (f : A.Hom C) :
+    WeakModule.Hom A.adjointWeakModule (C.adjointWeakModule.pullback f) where
+  toLinearMap := f.toLinearMap
+  map_ncoeff_field_apply' a n x := by simp
+
+/-- The morphism of weak modules given by a morphism of vertex algebras has the same underlying
+linear map. -/
+@[simp]
+theorem toLinearMap_toAdjointPullback (f : A.Hom C) :
+    f.toAdjointPullback.toLinearMap = f.toLinearMap := (rfl)
+
+/-- The morphism of weak modules given by a morphism of vertex algebras acts by the original
+morphism. -/
+@[simp]
+theorem coe_toAdjointPullback (f : A.Hom C) : ⇑f.toAdjointPullback = f := (rfl)
+
+end TauCeti.FormalVertexAxioms.Hom

@@ -58,6 +58,8 @@ Positivity is not considered: everything here is algebraic, over any commutative
 
 ## Main results
 
+* `TauCeti.TypeAHeckeAlgebra.signedCheckedRep_eq_smul_signedChecked_braidHom`: the comparison with
+  the signed checked representation of the braid group.
 * `TauCeti.TypeAHeckeAlgebra.commute_productDensity_signedChecked`: the density commutes with
   the representation.
 * `TauCeti.TypeAHeckeAlgebra.smul_signedChecked_single_eq_zero_of_apply_eq` and
@@ -128,6 +130,24 @@ theorem signedChecked_T (i : Fin (n - 1)) :
       ((q⁻¹ : Rˣ) : R) • signedCheckedR pos (q : R) (BraidGroup.strand i)
         (BraidGroup.strandSucc i) := by
   rw [signedChecked, lift_T]
+
+/-- **Comparison with the braid representation.** The signed checked representation of the braid
+group sends a braid `b` with exponent sum `e` to `q ^ e` times the action of its image in the type-A
+Hecke algebra: the elementary braid `σ i` acts by the R-matrix `q • T i`. -/
+theorem signedCheckedRep_eq_smul_signedChecked_braidHom (b : BraidGroup n) :
+    ((signedCheckedRep pos q b : (Module.End R ((Fin n → ι) →₀ R))ˣ) :
+        Module.End R ((Fin n → ι) →₀ R)) =
+      ((q ^ Multiplicative.toAdd (ArtinGroup.exponentSum _ b) : Rˣ) : R) •
+        signedChecked pos q (braidHom R q n b) := by
+  induction b using BraidGroup.sigma_induction_on with
+  | sigma i => simp [smul_smul]
+  | one => simp
+  | mul b b' hb hb' =>
+    simp only [map_mul, Units.val_mul, hb, hb', smul_mul_smul_comm, toAdd_mul, zpow_add]
+  | inv b hb =>
+    rw [map_inv, map_inv (ArtinGroup.exponentSum _), map_inv (braidHom R q n), toAdd_inv, zpow_neg]
+    refine Units.inv_eq_of_mul_eq_one_right ?_
+    rw [hb, smul_mul_smul_comm, ← map_mul, Units.mul_inv, Units.mul_inv, map_one, one_smul]
 
 section
 
@@ -348,7 +368,7 @@ theorem signedChecked_strandIncl_single_snoc_apply_snoc (x : TypeAHeckeAlgebra R
 
 /-- In the diagonal coefficient of `x * T n`, at a word ending in the letters `w (Fin.last n)` and
 `c`, only the colour-preserving part of the last crossing survives. -/
-private theorem signedChecked_strandIncl_mul_T_last_single_snoc_apply
+theorem signedChecked_strandIncl_mul_T_last_single_snoc_apply
     (x : TypeAHeckeAlgebra R q (n + 1)) (w : Fin (n + 1) → ι) (c : ι) :
     signedChecked pos q (strandIncl R q (n + 1) x * T q (Fin.last n))
         (single (Fin.snoc w c) 1) (Fin.snoc w c) =
@@ -560,5 +580,44 @@ theorem atomicTrace_negGeometric_eq {r : ℕ} {c : R}
     linear_combination c * hg + c * hq
 
 end TypeAHeckeAlgebra
+
+namespace InfiniteTypeAHeckeAlgebra
+
+open TypeAHeckeAlgebra (toInfinite atomicTrace)
+
+/-- At `q² = 1`, a uniform alphabet of `|d|` letters with the sign of `d` realizes the
+Ocneanu trace when its total weight is one and its signed weight is `q * z`. -/
+theorem ocneanuTrace_toInfinite_eq_atomicTrace_of_uniform
+    {q : Rˣ} {z c : R} (hQ : (q : R) ^ 2 = 1)
+    {d : ℤ} (hc : (d.natAbs : R) * c = 1) (hz : (q : R) * z = if 0 < d then c else -c)
+    (x : TypeAHeckeAlgebra R q n) :
+    ocneanuTrace R q z (toInfinite R q n x) =
+      atomicTrace (fun _ : Fin d.natAbs ↦ 0 < d) q (fun _ ↦ c) n x := by
+  symm
+  apply TypeAHeckeAlgebra.atomicTrace_eq_ocneanuTrace
+  · simpa [nsmul_eq_mul] using hc
+  · intro b
+    rw [hQ, hz]
+    split <;> simp
+
+/-- The uniform signed atomic trace for the discrete parameter indexed by `d`, over any
+field in which the alphabet size is invertible. -/
+theorem ocneanuTrace_toInfinite_eq_atomicTrace_of_sq_eq_one
+    {K : Type*} [Field K] {q : Kˣ} {z : K} (hQ : (q : K) ^ 2 = 1)
+    {d : ℤ} (hd : (d : K) ≠ 0) (hz : (q : K) * z = (d : K)⁻¹)
+    {n : ℕ} (x : TypeAHeckeAlgebra K q n) :
+    ocneanuTrace K q z (toInfinite K q n x) =
+      atomicTrace (fun _ : Fin d.natAbs ↦ 0 < d) q (fun _ ↦ (d.natAbs : K)⁻¹) n x := by
+  apply ocneanuTrace_toInfinite_eq_atomicTrace_of_uniform hQ
+  · apply mul_inv_cancel₀
+    rcases le_total 0 d with h | h
+    · simpa [abs_of_nonneg h] using hd
+    · simpa [abs_of_nonpos h] using hd
+  · rw [hz]
+    split <;> rename_i h
+    · simp [abs_of_pos h]
+    · simp [abs_of_nonpos (not_lt.mp h)]
+
+end InfiniteTypeAHeckeAlgebra
 
 end TauCeti

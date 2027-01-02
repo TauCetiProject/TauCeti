@@ -33,6 +33,9 @@ subcategories. For an idempotent `p`, the family `![p, 1 - p]`
 
 * `CategoryTheory.CatCenter.isIdentityOn.eq_zero_of_mul_eq_zero`: there are no nonzero morphisms
   between objects on which two orthogonal central elements act as the identity.
+* `CategoryTheory.CatCenter.existsUnique_isIdentityOn`: exactly one member of a finite complete
+  orthogonal family of central idempotents acts as the identity on a nonzero object whose only
+  idempotent endomorphisms are `0` and the identity.
 * `CategoryTheory.CatCenter.decompositionFunctor`: the functor from `C` to the product of the
   subcategories. It is fully faithful if idempotents split in `C`.
 * `CategoryTheory.CatCenter.isBilimitImageBicone`: for a complete family, an object is a
@@ -43,6 +46,9 @@ subcategories. For an idempotent `p`, the family `![p, 1 - p]`
 
 The condition on biproducts cannot be removed: an object of the product is a family of objects, and
 it comes from an object of `C` only if the family has a biproduct in `C`.
+
+A functor that intertwines central idempotents of two categories commutes with the projections to
+their images (`CategoryTheory.CatCenter.imageFunctorCompIso`).
 
 ## Implementation notes
 
@@ -174,6 +180,93 @@ lemma imageπ_imageFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
     imageπ hp X ≫ ((imageFunctor hp).map f).hom = f ≫ imageπ hp Y := by
   rw [imageFunctor_map_hom, imageπ_imageι_assoc, ← p.naturality_assoc, app_imageπ]
 
+variable {D : Type*} [Category* D] {q : CatCenter D} {G : C ⥤ D}
+
+omit [IsIdempotentComplete C] in
+/-- A functor that intertwines `p` and `q` at `X` preserves the property that the central element
+acts on `X` as the identity. -/
+theorem isIdentityOn.obj {X : C} (hX : p.isIdentityOn X) (hG : G.map (p.app X) = q.app (G.obj X)) :
+    q.isIdentityOn (G.obj X) := by
+  rw [isIdentityOn_iff] at hX ⊢
+  rw [← hG, hX, G.map_id]
+
+variable [IsIdempotentComplete D] (hq : IsIdempotentElem q)
+
+/-- The strong epi-mono factorisation of the component `p.app X` through the image of `p`. -/
+private noncomputable def imageFactorisation (X : C) : StrongEpiMonoFactorisation (p.app X) where
+  I := image hp X
+  m := imageι hp X
+  e := imageπ hp X
+  fac := imageπ_imageι hp X
+
+/-- The factorisation of `q.app (G.obj X)` obtained by applying `G` to the image of `p` on `X`. -/
+private noncomputable def mapImageFactorisation {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    StrongEpiMonoFactorisation (q.app (G.obj X)) where
+  I := G.obj (image hp X)
+  m := G.map (imageι hp X)
+  e := G.map (imageπ hp X)
+  fac := by rw [← G.map_comp, imageπ_imageι, hG]
+
+/-- A functor that intertwines central idempotents commutes with the formation of their images. -/
+noncomputable def imageObjIso {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    image hq (G.obj X) ≅ G.obj (image hp X) :=
+  (imageFactorisation hq (G.obj X)).toMonoIsImage.isoExt
+    (mapImageFactorisation hp hG).toMonoIsImage
+
+/-- `imageObjIso` respects the inclusions of the images. -/
+@[reassoc (attr := simp)]
+theorem imageObjIso_hom_map_imageι {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    (imageObjIso hp hq hG).hom ≫ G.map (imageι hp X) = imageι hq (G.obj X) :=
+  IsImage.isoExt_hom_m _ _
+
+/-- The inverse of `imageObjIso` respects the inclusions of the images. -/
+@[reassoc (attr := simp)]
+theorem imageObjIso_inv_imageι {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    (imageObjIso hp hq hG).inv ≫ imageι hq (G.obj X) = G.map (imageι hp X) :=
+  IsImage.isoExt_inv_m _ _
+
+/-- `imageObjIso` respects the projections to the images. -/
+@[reassoc (attr := simp)]
+theorem imageπ_imageObjIso_hom {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    imageπ hq (G.obj X) ≫ (imageObjIso hp hq hG).hom = G.map (imageπ hp X) :=
+  IsImage.e_isoExt_hom (imageFactorisation hq (G.obj X)).toMonoIsImage
+    (mapImageFactorisation hp hG).toMonoIsImage
+
+/-- The inverse of `imageObjIso` respects the projections to the images. -/
+@[reassoc (attr := simp)]
+theorem map_imageπ_imageObjIso_inv {X : C} (hG : G.map (p.app X) = q.app (G.obj X)) :
+    G.map (imageπ hp X) ≫ (imageObjIso hp hq hG).inv = imageπ hq (G.obj X) :=
+  IsImage.e_isoExt_inv (imageFactorisation hq (G.obj X)).toMonoIsImage
+    (mapImageFactorisation hp hG).toMonoIsImage
+
+variable (hG : ∀ X, G.map (p.app X) = q.app (G.obj X))
+
+/-- A functor `G` that intertwines the central idempotents `p` and `q` commutes with the projections
+to their images, where on the image of `p` the functor `G` acts by restriction. -/
+noncomputable def imageFunctorCompIso :
+    G ⋙ imageFunctor hq ≅
+      imageFunctor hp ⋙ q.isIdentityOn.lift (p.isIdentityOn.ι ⋙ G)
+        (fun X => X.property.obj (hG X.obj)) :=
+  NatIso.ofComponents (fun X => q.isIdentityOn.isoMk (imageObjIso hp hq (hG X))) (by
+    intro X Y f
+    refine ObjectProperty.hom_ext _ ?_
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.comp_map, ObjectProperty.lift_map,
+      ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, ObjectProperty.ι_map]
+    rw [← cancel_mono (G.map (imageι hp Y))]
+    simp only [Category.assoc, imageObjIso_hom_map_imageι, imageFunctor_map_hom_imageι,
+      ← G.map_comp]
+    rw [G.map_comp, imageObjIso_hom_map_imageι_assoc])
+
+/-- The components of `imageFunctorCompIso` are `imageObjIso`. -/
+@[simp]
+theorem imageFunctorCompIso_hom_app_hom (X : C) :
+    ((imageFunctorCompIso hp hq hG).hom.app X).hom = (imageObjIso hp hq (hG X)).hom := (rfl)
+
+/-- The components of the inverse of `imageFunctorCompIso`. -/
+@[simp]
+theorem imageFunctorCompIso_inv_app_hom (X : C) :
+    ((imageFunctorCompIso hp hq hG).inv.app X).hom = (imageObjIso hp hq (hG X)).inv := (rfl)
+
 end Category
 
 section Preadditive
@@ -199,6 +292,22 @@ lemma isIdentityOn.eq_zero_of_mul_eq_zero {p q : CatCenter C} {X Y : C} (hX : p.
   calc
     f = f ≫ p.app Y ≫ q.app Y := by rw [p.naturality_assoc, hX, hY]; simp
     _ = 0 := by rw [← mul_app, h, app_zero, comp_zero]
+
+/-- Let `e i` be a finite complete orthogonal family of idempotents in the centre, and let `X` be a
+nonzero object whose only idempotent endomorphisms are `0` and `𝟙 X`. Then exactly one of the `e i`
+acts as the identity on `X`. -/
+lemma existsUnique_isIdentityOn {I : Type*} [Fintype I] {e : I → CatCenter C}
+    (he : CompleteOrthogonalIdempotents e) {X : C} (hX : ¬ IsZero X)
+    (h : ∀ p : X ⟶ X, p ≫ p = p → p = 0 ∨ p = 𝟙 X) : ∃! i, (e i).isIdentityOn X := by
+  obtain ⟨i, hi⟩ : ∃ i, (e i).isIdentityOn X := by
+    by_contra! hne
+    refine hX ((IsZero.iff_id_eq_zero X).2 ?_)
+    rw [← app_one X, ← he.complete, app_sum]
+    exact Finset.sum_eq_zero fun i _ ↦
+      (h _ (by rw [← mul_app, (he.idem i).eq])).resolve_right (hne i)
+  refine ⟨i, hi, fun j hj ↦ ?_⟩
+  by_contra hji
+  exact hX ((IsZero.iff_id_eq_zero X).2 (hj.eq_zero_of_mul_eq_zero hi (he.ortho hji) _))
 
 instance additive_imageFunctor [IsIdempotentComplete C] {p : CatCenter C}
     (hp : IsIdempotentElem p) : (imageFunctor hp).Additive where
@@ -266,6 +375,19 @@ lemma imageι_imageπ_of_ne {i j : I} (hij : i ≠ j) (X : C) :
     imageι (he.idem i) X ≫ imageπ (he.idem j) X = 0 :=
   (isIdentityOn_image (he.idem i) X).eq_zero_of_mul_eq_zero (isIdentityOn_image (he.idem j) X)
     (he.ortho hij) _
+
+/-- The object `X` with the projections to the images of the idempotents and the inclusions of these
+images, as a bicone. -/
+@[expose, simps]
+noncomputable def imageBicone (X : C) : Bicone fun i ↦ image (he.idem i) X where
+  pt := X
+  π i := imageπ (he.idem i) X
+  ι i := imageι (he.idem i) X
+  ι_π i j := by
+    split_ifs with hij
+    · subst hij
+      simp
+    · exact imageι_imageπ_of_ne he hij X
 
 /-- The components of a sum of morphisms between the images of the idempotents. -/
 private lemma imageι_comp_sum_comp_imageπ [Fintype I] {X Y : C}
@@ -348,31 +470,19 @@ instance faithful_decompositionFunctor :
       ← sum_imageπ_imageFunctor_map_hom_imageι he g]
     simp only [h]
 
-/-- The object `X` with the projections to the images of the idempotents and the inclusions of these
-images, as a bicone. -/
-@[expose, simps]
-noncomputable def imageBicone (X : C) : Bicone fun i ↦ image (he.idem i) X where
-  pt := X
-  π i := imageπ (he.idem i) X
-  ι i := imageι (he.idem i) X
-  ι_π i j := by
-    split_ifs with hij
-    · subst hij
-      simp
-    · exact imageι_imageπ_of_ne he.toOrthogonalIdempotents hij X
-
 /-- An object is a biproduct of the images of the idempotents on it. -/
-noncomputable def isBilimitImageBicone (X : C) : (imageBicone he X).IsBilimit :=
+noncomputable def isBilimitImageBicone (X : C) :
+    (imageBicone he.toOrthogonalIdempotents X).IsBilimit :=
   have h : ∑ i, imageπ (he.idem i) X ≫ imageι (he.idem i) X = 𝟙 X := by
     simp only [imageπ_imageι]
     rw [← app_sum, he.complete, app_one]
-  -- The point of `imageBicone he X` is `X`, so `h` is the condition on the bicone.
+  -- The point of the bicone is `X`, so `h` is the condition on the bicone.
   isBilimitOfTotal _ h
 
 /-- The images of the idempotents on an object have a biproduct. This is not an instance, because
 instance search cannot find the hypothesis `he`. -/
 lemma hasBiproduct_image (X : C) : HasBiproduct fun i ↦ image (he.idem i) X :=
-  .mk ⟨imageBicone he X, isBilimitImageBicone he X⟩
+  .mk ⟨imageBicone he.toOrthogonalIdempotents X, isBilimitImageBicone he X⟩
 
 /-- An object is isomorphic to the biproduct of the images of the idempotents on it. -/
 noncomputable def isoBiproductImage (X : C) :

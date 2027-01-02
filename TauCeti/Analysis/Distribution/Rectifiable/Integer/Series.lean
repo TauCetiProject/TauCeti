@@ -5,12 +5,15 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.MeasureTheory.Integral.IntegerSeries
 import TauCeti.Analysis.Distribution.Rectifiable.Mass
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Summable series of integer-rectifiable currents
@@ -18,7 +21,12 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 A series of integer-rectifiable currents of locally summable mass has an integer-rectifiable
 sum (`Distribution.IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top`). This reassembles a
 current from countably many integer-rectifiable pieces, such as the boundaries of the superlevel
-sets of an integer-valued function of locally bounded variation.
+sets of an integer-valued function of locally bounded variation. If the masses are summable, the
+series converges on every test form, and a series of currents supported in a closed set `K` has
+its sum supported in `K` (`Distribution.exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top`).
+Consequently the integer-rectifiable currents are closed under approximation in mass on the
+relatively compact open subsets of the domain
+(`Distribution.IsIntegerRectifiable.of_forall_exists_localMass_sub_lt`).
 
 The union of the carriers has locally finite Hausdorff measure, and its approximate tangent
 plane agrees almost everywhere with the planes of the summands. A measurable frame identifies
@@ -223,5 +231,74 @@ theorem IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top {T : Cur} {ι : 
       exact (hT φ).unique (by simp)
     exact hzero.symm ▸ isIntegerRectifiable_zero
   · exact isIntegerRectifiable_of_hasSum_of_tsum_localMass_ne_top_of_nonempty hTn hfin hT
+
+/-- **Series of summable mass.** A series of integer-rectifiable currents supported in a closed
+set `K`, with summable masses, converges on every test form to an integer-rectifiable current
+supported in `K`, of mass at most the sum of the masses. -/
+theorem exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top {K : Set E} (hK : IsClosed K)
+    {ι : Type*} (Tn : ι → Cur) (hTn : ∀ i, IsIntegerRectifiable (Tn i))
+    (hTnK : ∀ i, dsupport (Tn i) ⊆ K) (h : ∑' i, mass (Tn i) ≠ ⊤) :
+    ∃ T : Cur, IsIntegerRectifiable T ∧ mass T ≤ ∑' i, mass (Tn i) ∧ dsupport T ⊆ K ∧
+      ∀ φ, HasSum (fun i ↦ Tn i φ) (T φ) := by
+  obtain ⟨T, hm, hs⟩ := exists_hasSum_of_tsum_mass_ne_top Tn h
+  -- Only the countably many summands of nonzero mass contribute to the sum.
+  set s := Function.support fun i ↦ mass (Tn i)
+  have : Countable s := (Summable.countable_support_ennreal h).to_subtype
+  have hss (φ) : (Function.support fun i ↦ Tn i φ) ⊆ s :=
+    Function.support_subset_iff'.2 fun i hi ↦ by
+      simp [(mass_eq_zero_iff (Tn i)).1 (Function.notMem_support.1 hi)]
+  refine ⟨T, IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top (fun i : s ↦ hTn i)
+    (fun φ ↦ (hasSum_subtype_iff_of_support_subset (hss φ)).2 (hs φ)) fun _ _ _ ↦
+    ne_top_of_le_ne_top h ((tsum_le_tsum fun _ ↦ localMass_le_mass).trans
+      (tsum_comp_le_tsum_of_injective Subtype.coe_injective fun i ↦ mass (Tn i))), hm, ?_, hs⟩
+  -- Each summand vanishes on the tests supported off `K`, hence so does the sum.
+  refine IsVanishingOn.dsupport_subset (fun φ hφ ↦ ?_) hK
+  have h0 : (fun i ↦ Tn i φ) = 0 := funext fun i ↦
+    map_eq_zero_of_disjoint_dsupport (Tn i) (Disjoint.mono hφ (hTnK i) disjoint_compl_left)
+  exact (hs φ).unique (h0 ▸ hasSum_zero)
+
+/-- **Integer-rectifiable currents are closed in mass.** If on every relatively compact open subset
+`W` of the domain the current `T` is approximated in mass by integer-rectifiable currents, then `T`
+is integer-rectifiable. -/
+theorem IsIntegerRectifiable.of_forall_exists_localMass_sub_lt {T : Cur}
+    (h : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      ∀ ε : ℝ≥0∞, ε ≠ 0 → ∃ S : Cur, IsIntegerRectifiable S ∧ localMass (T - S) W < ε) :
+    IsIntegerRectifiable T := by
+  have := Ω.isOpen.locallyCompactSpace
+  obtain ⟨V, hVc, hVsucc, hVΩ, hVW⟩ := Ω.exists_isCompact_closure_subset_succ_forall_exists_le
+  have hVmono : Monotone V := monotone_nat_of_le_succ fun i ↦
+    SetLike.coe_subset_coe.1 (subset_closure.trans (hVsucc i))
+  choose S hS hSm using fun i ↦ h (V i) (hVc i) (hVΩ i) (2⁻¹ ^ i) (by simp)
+  -- `T - S 0` is the sum of the differences of successive approximations.
+  have hR (i : ℕ) : IsIntegerRectifiable (S (i + 1) - S i) := by
+    simpa only [sub_eq_add_neg] using (hS (i + 1)).add (hS i).neg
+  have hSV {W : Opens E} {N i : ℕ} (hW : W ≤ V N) (hi : N ≤ i) :
+      localMass (T - S i) W ≤ 2⁻¹ ^ i :=
+    (localMass_mono (SetLike.coe_subset_coe.2 (hW.trans (hVmono hi)))).trans (hSm i).le
+  have hfin (W : Opens E) (hWc : IsCompact (closure (W : Set E)))
+      (hWΩ : closure (W : Set E) ⊆ Ω) : ∑' i, localMass (S (i + 1) - S i) W ≠ ∞ := by
+    obtain ⟨N, hN⟩ := hVW W hWc hWΩ
+    have hle (i : ℕ) : localMass (S (i + N + 1) - S (i + N)) W ≤ 2 * 2⁻¹ ^ i := by
+      have hpow {j : ℕ} (hj : i ≤ j) : (2⁻¹ : ℝ≥0∞) ^ j ≤ 2⁻¹ ^ i :=
+        pow_le_pow_of_le_one zero_le (by simp) hj
+      rw [← sub_sub_sub_cancel_left _ _ T, FunLike.coe_sub, two_mul]
+      exact localMass_sub_le.trans (add_le_add ((hSV hN (by lia)).trans (hpow (by lia)))
+        ((hSV hN (by lia)).trans (hpow (by lia))))
+    rw [← Summable.sum_add_tsum_nat_add' (k := N) CompleteLattice.summable]
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.sum_ne_top.2 fun i _ ↦ ne_top_of_le_ne_top
+      ((hasLocallyFiniteMass_iff_localMass_ne_top _).1 (hR i).hasLocallyFiniteMass _ hWc hWΩ)
+      (localMass_mono subset_closure), ne_top_of_le_ne_top ?_ (tsum_le_tsum hle)⟩
+    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+    simp [ENNReal.mul_eq_top]
+  have hsum (φ : 𝓓^{n}(Ω, Form)) : HasSum (fun i ↦ (S (i + 1) - S i) φ) ((T - S 0) φ) := by
+    obtain ⟨W, hφW, hWΩ, hWc⟩ :=
+      Opens.exists_between_and_isCompact_closure φ.hasCompactSupport φ.tsupport_subset
+    obtain ⟨N, hN⟩ := hVW W hWc hWΩ
+    refine hasSum_succ_sub_apply_of_tendsto_localMass_sub ?_ (hfin W hWc hWΩ) hφW
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (r := 2⁻¹) (by simp))
+      (.of_forall fun _ ↦ zero_le) ((eventually_ge_atTop N).mono fun i hi ↦ hSV hN hi)
+  have hT := (IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top hR hsum hfin).add (hS 0)
+  rwa [sub_add_cancel] at hT
 
 end Distribution

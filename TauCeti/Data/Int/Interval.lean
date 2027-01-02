@@ -24,13 +24,20 @@ import Mathlib.Tactic.Positivity
 # Integer intervals: translation boundaries and absolute-value balls
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), so
-there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), and
-every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
+there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), every finite
+set `s` of integers lies in `[-n, n]` for `n = s.sup Int.natAbs`
+(`Finset.subset_Icc_neg_sup_natAbs`), and every member `k` of `[c - n, c + n]` satisfies
+`|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
-For `0 < n`, the `k < d` with `a < b + k n` are counted by
+For `0 < n`, the `k < d` with `a < b + k n` form the interval `[((a - b) / n + 1).toNat, d)`
+(`Int.filter_range_lt_add_mul_eq_Ico`), so twice their number is
 `2 #{k < d | a < b + k n} = d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`
 (`Int.two_mul_card_filter_range_lt_add_mul`).
+Enlarging a centered step-`2` block of center `c` from length `n ≥ 0` to `n + 1` increases its
+clamped upper-tail count `max 0 (min n ⌊(c + n - x) / 2⌋)` by an amount bounded between the
+indicators `x < L` and `x < U` whenever `[c - n, c + n] ⊆ [L, U]`
+(`Int.max_min_add_one_sub_max_min_mem_Icc`).
 A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
 (`TauCeti.forall_mem_Ioc_sub_one`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
@@ -60,6 +67,8 @@ restricted to the integers satisfying a predicate `p` on one side and to the nat
 with `p (c - j)` on the other. With `p` a residue condition, it reindexes a sum over the degrees
 `c - j` of a graded object concentrated in the degrees `0, …, N` by those degrees `j`. Without a
 predicate, `Finset.sum_Icc_sub_eq_sum_range` reindexes a sum over `[c - N, c]` along `j ↦ c - j`.
+`Int.finSuccEquivIccSub` identifies `Fin (N + 1)` with `[c - N, c]` by the same reflection,
+with forward and inverse evaluation lemmas.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -71,6 +80,13 @@ The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q
 (`TauCeti.intCast_mem_Ioc_sub_one_iff`), the only natural number in `(q, q + 1]` is `q + 1`
 (`TauCeti.natCast_mem_Ioc_intCast_iff`), and the cut values `q ↦ q - c` are monotone
 (`TauCeti.monotone_intCast_sub`).
+
+## Attribution
+
+`Int.max_min_add_one_sub_max_min_mem_Icc` is adapted from
+`New.Data.max_min_succ_sub_max_min_mem_Icc` in `src/New/UpperBound/Objects/Parameters.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -138,24 +154,36 @@ theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k +
   rw [abs_sub_le_iff]
   omega
 
+/-- For `0 < n`, the `k < d` with `a < b + k n` form the interval
+`[((a - b) / n + 1).toNat, d)`. -/
+theorem filter_range_lt_add_mul_eq_Ico {n : ℤ} (hn : 0 < n) (d : ℕ) (a b : ℤ) :
+    ((range d).filter fun k : ℕ => a < b + k * n) = Ico ((a - b) / n + 1).toNat d := by
+  ext k
+  simp only [mem_filter, mem_range, mem_Ico]
+  rw [← sub_lt_iff_lt_add', ← Int.ediv_lt_iff_lt_mul hn]
+  omega
+
 /-- For `0 < n`, the `k < d` with `a < b + k n` are those with `(a - b) / n < k`, and twice their
 number is `d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`. -/
 theorem two_mul_card_filter_range_lt_add_mul {n : ℤ} (hn : 0 < n) (d : ℕ) (a b : ℤ) :
     2 * (#((range d).filter fun k : ℕ => a < b + k * n) : ℤ) =
       d - |(a - b) / n + 1| + |(a - b - d * n) / n + 1| := by
-  have hfilter : ((range d).filter fun k : ℕ => a < b + k * n) =
-      Ico ((a - b) / n + 1).toNat d := by
-    ext k
-    simp only [mem_filter, mem_range, mem_Ico]
-    rw [← sub_lt_iff_lt_add', ← Int.ediv_lt_iff_lt_mul hn]
-    omega
   have hsub : (a - b - d * n) / n = (a - b) / n - d := by
     rw [sub_eq_add_neg _ ((d : ℤ) * n), ← neg_mul, Int.add_mul_ediv_right _ _ hn.ne',
       ← sub_eq_add_neg]
-  rw [hfilter, Nat.card_Ico, hsub]
+  rw [filter_range_lt_add_mul_eq_Ico hn, Nat.card_Ico, hsub]
   rcases abs_cases ((a - b) / n + 1) with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;>
     rcases abs_cases ((a - b) / n - d + 1) with ⟨h2, h2'⟩ | ⟨h2, h2'⟩ <;>
     omega
+
+/-- Enlarging a centered step-`2` block of center `c` from length `n` to `n + 1` increases its
+clamped upper-tail count `max 0 (min n ⌊(c + n - x) / 2⌋)` by an amount bounded between the
+indicators `x < L` and `x < U`, whenever `[c - n, c + n] ⊆ [L, U]`. -/
+theorem max_min_add_one_sub_max_min_mem_Icc {x c n L U : ℤ} (hn : 0 ≤ n)
+    (hL : L ≤ c - n) (hU : c + n ≤ U) :
+    max 0 (min (n + 1) ((c + n + 1 - x) / 2)) - max 0 (min n ((c + n - x) / 2)) ∈
+      Set.Icc (if x < L then (1 : ℤ) else 0) (if x < U then (1 : ℤ) else 0) := by
+  grind
 
 /-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
 `[0, n)` of canonical representatives. -/
@@ -288,6 +316,14 @@ theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearO
 
 namespace Finset
 
+/-- Every finite set `s` of integers lies in the symmetric interval `[-n, n]` for
+`n = s.sup Int.natAbs`. -/
+theorem subset_Icc_neg_sup_natAbs (s : Finset ℤ) :
+    s ⊆ Icc (-(s.sup Int.natAbs : ℕ) : ℤ) (s.sup Int.natAbs : ℕ) := fun i hi ↦
+  mem_Icc.2 <| by
+    have : i.natAbs ≤ s.sup Int.natAbs := le_sup (f := Int.natAbs) hi
+    omega
+
 section Reflection
 
 variable (c : ℤ) (N : ℕ) (p : ℤ → Prop) [DecidablePred p]
@@ -341,6 +377,34 @@ theorem coe_filterIccSubEquivFilterRange_symm_apply
 end Reflection
 
 end Finset
+
+namespace Int
+
+/-- Reflection identifies `Fin (N + 1)` with the inclusive integer interval `[c - N, c]`. -/
+def finSuccEquivIccSub (c : ℤ) (N : ℕ) : Fin (N + 1) ≃ Set.Icc (c - (N : ℤ)) c :=
+  ((Fin.equivSubtype : Fin (N + 1) ≃ {r : ℕ // r < N + 1}).trans
+    (Equiv.subtypeEquivRight (fun _ : ℕ ↦ by simp) :
+      {r : ℕ // r < N + 1} ≃ ({_r ∈ Finset.range (N + 1) | True} : Finset ℕ))).trans
+    ((Finset.filterIccSubEquivFilterRange c N (fun _ ↦ True)).symm.trans
+      (Equiv.subtypeEquivRight (fun _ : ℤ ↦ by simp [Set.mem_Icc]) :
+        ({_a ∈ Finset.Icc (c - N) c | True} : Finset ℤ) ≃ Set.Icc (c - (N : ℤ)) c))
+
+/-- The reflection sends the finite index `r` to `c - r`. -/
+@[simp]
+theorem coe_finSuccEquivIccSub_apply (c : ℤ) (N : ℕ) (r : Fin (N + 1)) :
+    (finSuccEquivIccSub c N r : ℤ) = c - r.val := by
+  unfold finSuccEquivIccSub
+  rfl
+
+/-- The inverse reflection sends an integer `a` in `[c - N, c]` to `(c - a).toNat`. -/
+@[simp]
+theorem coe_finSuccEquivIccSub_symm_apply (c : ℤ) (N : ℕ)
+    (a : Set.Icc (c - (N : ℤ)) c) :
+    ((finSuccEquivIccSub c N).symm a : ℕ) = (c - a.val).toNat := by
+  unfold finSuccEquivIccSub
+  rfl
+
+end Int
 
 namespace TauCeti
 

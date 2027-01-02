@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
 /-!
@@ -42,6 +43,8 @@ In the docstrings below, `λ(α)` is shorthand for `weilUnramifiedCharacter K α
 * `TauCeti.GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute`: for a prime `ℓ` different from
   the residue characteristic, the `ℓ`-adic cyclotomic character is `w ↦ q ^ deg w` on `W_K`, where
   `q` is the cardinality of the residue field.
+* `TauCeti.GaloisRep.weilUnramifiedHom_comp_weilTransfer`: the restriction to a finite separable
+  extension of `K` of residue degree `f` is the homomorphism attached to `α ^ f`.
 * `TauCeti.GaloisRep.exists_eq_weilUnramifiedCharacter_iff`: a continuous character of `W_K` is
   unramified exactly when it is trivial on inertia.
 * `TauCeti.GaloisRep.weilUnramifiedHom_injective`,
@@ -81,6 +84,12 @@ theorem weilUnramifiedHom_apply (α : G) (w : WeilGroup K) :
     weilUnramifiedHom K α w = α ^ (weilDegree K w).toAdd := by
   simp [weilUnramifiedHom]
 
+/-- In terms of the geometric degree `deg`, the homomorphism attached to `α` is
+`w ↦ α ^ (-deg w)`. -/
+theorem weilUnramifiedHom_apply_eq_zpow_neg (α : G) (w : WeilGroup K) :
+    weilUnramifiedHom K α w = α ^ (-(weilGeometricDegree K w).toAdd) := by
+  simp
+
 /-- The homomorphism `w ↦ α ^ deg w` is trivial on inertia. -/
 theorem weilUnramifiedHom_apply_of_mem_inertiaSubgroup (α : G) {w : WeilGroup K}
     (hw : weilToAbsolute K w ∈ inertiaSubgroup K) : weilUnramifiedHom K α w = 1 := by
@@ -99,15 +108,13 @@ theorem eq_weilUnramifiedHom (α : G) (χ : WeilGroup K →* G)
     (hχ : ∀ w, weilToAbsolute K w ∈ inertiaSubgroup K → χ w = 1) {w₀ : WeilGroup K}
     (hw₀ : IsArithFrobeniusLift K (weilToAbsolute K w₀)) (hχw₀ : χ w₀ = α) :
     χ = weilUnramifiedHom K α := by
-  ext w
-  set n := (weilDegree K w).toAdd
-  have hdeg : weilDegree K (w₀ ^ n) = weilDegree K w := by
-    simp [n, map_zpow, weilDegree_eq_ofAdd_one_iff.2 hw₀, ← ofAdd_zsmul]
-  have hker : (w₀ ^ n)⁻¹ * w ∈ (weilDegree K).ker := by
-    simp [MonoidHom.mem_ker, hdeg]
-  have h := hχ _ (Subgroup.mem_comap.1 ((ker_weilDegree K).le hker))
-  rw [map_mul, map_inv, inv_mul_eq_one] at h
-  simp [← h, n, map_zpow, hχw₀]
+  refine weilGroup_monoidHom_ext hw₀ (MonoidHom.ext fun σ ↦ ?_) ?_
+  · have h : weilToAbsolute K (inertiaToWeil K σ) ∈ inertiaSubgroup K := by
+      rw [weilToAbsolute_inertiaToWeil]
+      exact σ.property
+    simp only [MonoidHom.comp_apply, hχ _ h,
+      weilUnramifiedHom_apply_of_mem_inertiaSubgroup α h]
+  · simp only [hχw₀, weilUnramifiedHom_apply_of_isArithFrobeniusLift α hw₀]
 
 /-- **The cyclotomic character on the Weil group**: `χ(w) = q ^ deg w` in `ℚ_ℓ`, for `ℓ` different
 from the residue characteristic and `q` the cardinality of the residue field. -/
@@ -131,6 +138,18 @@ theorem comp_weilUnramifiedHom {H : Type*} [Group H] (f : G →* H) (α : G) :
     f.comp (weilUnramifiedHom K α) = weilUnramifiedHom K (f α) := by
   ext w
   simp
+
+/-- **Restriction to a finite separable extension**: the homomorphism attached to `α` restricts
+along an embedding of `L` into the separable closure of `K` to the one attached to `α ^ f`, where
+`f` is the residue degree of `L/K`. -/
+@[simp]
+theorem weilUnramifiedHom_comp_weilTransfer {L : Type*} [Field L] [ValuativeRel L]
+    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
+    (ι : L →ₐ[K] SeparableClosure K) (α : G) :
+    (weilUnramifiedHom K α).comp (weilTransfer K L ι) =
+      weilUnramifiedHom L (α ^ inertiaDegree K L) := by
+  ext w
+  simp [zpow_mul]
 
 variable (K) in
 /-- The homomorphism `w ↦ α ^ deg w` determines `α`, which is its value at a Frobenius lift. -/

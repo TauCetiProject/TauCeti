@@ -21,6 +21,9 @@ Bayes' formula for a measure given by a nonnegative density. The multiplication 
 not require the density to be strictly positive. The quotient form holds almost everywhere
 for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
 Observables may have infinite expectation.
+If the measure is sigma-finite on `m`, a function which is almost everywhere equal to an
+`m`-measurable function is almost everywhere equal to its conditional expectation given `m`
+(`TauCeti.MeasureTheory.condLExp_ae_eq_self`).
 On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another in set
 integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
 conditional expectation of the other
@@ -42,6 +45,9 @@ conditional expectation of a nonnegative integrable real function
 maximizers of `E[h | ℱ i]`, `i ∈ s` (ties broken arbitrarily), turns `∫ φ ⨆ i ∈ s, E[h | ℱ i]`
 into such a pairing (`TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`), as in
 duality arguments for maximal inequalities.
+On a sigma-finite sub-sigma-algebra, the product of an integrable `m`-measurable real function and
+an almost everywhere nonnegative integrable function whose conditional expectation given `m` is
+bounded above is integrable (`TauCeti.MeasureTheory.integrable_mul_of_condExp_le`).
 
 The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDensity`.
 For the classical measure-change formula, see Karatzas and Shreve,
@@ -80,6 +86,15 @@ namespace TauCeti.MeasureTheory
 
 variable {Ω : Type*} {m₀ m m₁ : MeasurableSpace Ω} {P : Measure[m₀] Ω}
   {X Z G : Ω → ℝ≥0∞}
+
+/-- If the measure is σ-finite on `m`, a function which is almost everywhere equal to an
+`m`-measurable function is almost everywhere equal to its conditional expectation given `m`. For an
+`m`-measurable function, Mathlib's `MeasureTheory.condLExp_eq_self` is an equality of functions. -/
+theorem condLExp_ae_eq_self (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    (hX : AEStronglyMeasurable[m] X P) : P⁻[X | m] =ᵐ[P] X := by
+  refine (condLExp_congr_ae hX.ae_eq_mk).trans ?_
+  rw [condLExp_eq_self hm P hX.stronglyMeasurable_mk.measurable]
+  exact hX.ae_eq_mk.symm
 
 /-- Conditioning successively on a larger and then a smaller sigma-algebra is the same
 as conditioning on the smaller one. The larger trimmed measure must be sigma-finite. -/
@@ -127,6 +142,23 @@ theorem lintegral_mul_ofReal_condExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     ∫⁻ ω, G ω * ENNReal.ofReal (P[g | m] ω) ∂P = ∫⁻ ω, G ω * ENNReal.ofReal (g ω) ∂P :=
   (lintegral_congr_ae ((condLExp_ofReal m hg hg0).mono fun ω h ↦ by rw [h])).symm.trans
     (lintegral_mul_condLExp hm hg.1.aemeasurable.ennreal_ofReal hG)
+
+/-- Let `P` be σ-finite on `m`, let `f` be integrable and `m`-measurable, and let `q` be integrable
+and almost everywhere nonnegative with `P[q | m] ≤ C` almost everywhere for a constant `C`. Then
+`f * q` is integrable. -/
+theorem integrable_mul_of_condExp_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {f q : Ω → ℝ}
+    (hfm : StronglyMeasurable[m] f) (hf : Integrable f P) (hq0 : 0 ≤ᵐ[P] q) (hq : Integrable q P)
+    {C : ℝ} (hle : P[q | m] ≤ᵐ[P] fun _ ↦ C) : Integrable (f * q) P := by
+  refine ⟨hf.1.mul hq.1, hasFiniteIntegral_iff_eNorm.2 ?_⟩
+  calc ∫⁻ ω, ‖(f * q) ω‖ₑ ∂P = ∫⁻ ω, ‖f ω‖ₑ * ENNReal.ofReal (q ω) ∂P :=
+        lintegral_congr_ae <| hq0.mono fun ω h ↦ by
+          simp only [Pi.mul_apply, eNorm_mul, Real.eNorm_of_nonneg h]
+    _ = ∫⁻ ω, ‖f ω‖ₑ * ENNReal.ofReal (P[q | m] ω) ∂P :=
+        (lintegral_mul_ofReal_condExp hm hfm.eNorm hq0 hq).symm
+    _ ≤ ∫⁻ ω, ‖f ω‖ₑ * ENNReal.ofReal C ∂P := lintegral_mono_ae <| hle.mono fun ω h ↦ by gcongr
+    _ < ∞ := by
+        rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+        exact ENNReal.mul_lt_top (hasFiniteIntegral_iff_eNorm.1 hf.2) ENNReal.ofReal_lt_top
 
 /-- **Self-adjointness of the nonnegative conditional expectation.** For a.e. measurable `Y` and
 `Z`, `∫ E[Y | m] Z = ∫ Y E[Z | m]`, including infinite integrals. -/
@@ -524,11 +556,7 @@ theorem ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp {E : Type*} [NormedAddCo
     calc ‖y x‖ₑ ^ δ = ‖g x - (g x - y x)‖ₑ ^ δ := by rw [sub_sub_cancel]
       _ ≤ (‖g x‖ₑ + ‖g x - y x‖ₑ) ^ δ := by gcongr; exact eNorm_sub_le
       _ ≤ _ := ENNReal.rpow_add_le_add_rpow _ _ hδ.le hδ1
-  -- Replace `‖y‖ ^ δ` by an `m`-measurable version, which is conditioned to itself.
-  obtain ⟨z, hzm, hz⟩ := hy
-  have hself : P⁻[fun x => ‖y x‖ₑ ^ δ | m] =ᵐ[P] fun x => ‖y x‖ₑ ^ δ := by
-    filter_upwards [condLExp_congr_ae (mΩ := m) hz, hz] with x hx hx'
-    rw [hx, condLExp_eq_self hm P hzm.measurable, hx']
+  have hself : P⁻[fun x => ‖y x‖ₑ ^ δ | m] =ᵐ[P] fun x => ‖y x‖ₑ ^ δ := condLExp_ae_eq_self hm hy
   have hadd := condLExp_add_left (mΩ := m) (fun x => ‖g x - y x‖ₑ ^ δ) hg
   filter_upwards [hself, condLExp_mono (mΩ := m) (Filter.Eventually.of_forall hpow), hadd]
     with ω hω hmono hω'

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Series
 public import TauCeti.Topology.Algebra.InfiniteSum.IntegralCoefficients
 import Mathlib.Analysis.Normed.Group.Ultra
@@ -12,6 +13,8 @@ import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.TsumDivisorsAntidiagonal
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
 # Evaluating divisor-sum series
@@ -22,6 +25,8 @@ coefficients; in a non-archimedean ring its norm is at most that of the paramete
 seminormed ring with `‖1‖ = 1`, regrouping the series by divisors as the Lambert series
 `∑ d ^ k qᵈ / (1 - qᵈ)` bounds its norm by `(∑ n ^ k ‖q‖ ^ n) / (1 - ‖q‖)`, a bound that is
 sharp to first order in `‖q‖` and so suited to explicit numerical estimates of Eisenstein series.
+Over a complete normed field, `divisorSumAt_one_eq_tsum` sums the inner geometric series the other
+way, giving `s₁(q) = ∑ q^c / (1 - q^c)²`.
 When the target is normed and commutative, `evalIntSeries_divisorSumSeries`
 identifies evaluation of the formal series `divisorSumSeries k` under `evalIntSeries` with its
 analytic value `divisorSumAt k q`.
@@ -29,7 +34,7 @@ analytic value `divisorSumAt k q`.
 
 public section
 
-open ArithmeticFunction
+open ArithmeticFunction Filter Topology
 open scoped ArithmeticFunction.sigma
 
 namespace TauCeti
@@ -63,6 +68,27 @@ theorem divisorSumAt_def (k : ℕ) (q : K) :
     divisorSumAt k q = ∑' n : ℕ, (((σ k n : ℕ) : ℤ) : K) * q ^ n := by
   simp only [divisorSumAt]
 
+/-- At `q = 1` the divisor-sum series diverges in every nontrivial normed ring, so its value is `0`
+by the convention on divergent sums. -/
+@[simp]
+theorem divisorSumAt_apply_one {F : Type*} [NormedRing F] (k : ℕ) :
+    divisorSumAt k (1 : F) = 0 := by
+  nontriviality F
+  rw [divisorSumAt_def]
+  refine tsum_eq_zero_of_not_summable fun h ↦ ?_
+  -- along the powers of `2` the terms are the partial sums of a geometric series
+  have hs (m : ℕ) : (((σ k (2 ^ m) : ℕ) : ℤ) : F) * 1 ^ 2 ^ m =
+      ∑ j ∈ Finset.range (m + 1), ((2 : F) ^ k) ^ j := by
+    simp [ArithmeticFunction.sigma_apply_prime_pow Nat.prime_two, ← pow_mul, mul_comm]
+  have h0 := (h.tendsto_cofinite_zero.comp
+    (Nat.pow_right_injective le_rfl).tendsto_cofinite).congr hs
+  rw [Nat.cofinite_eq_atTop] at h0
+  have h1 : Tendsto (fun m ↦ ((2 : F) ^ k) ^ (m + 1)) atTop (𝓝 0) := by
+    simpa [Finset.sum_range_succ _ (_ + 1)] using (h0.comp (tendsto_add_atTop_nat 1)).sub h0
+  have h2 := h1.sub (h0.mul_const ((2 : F) ^ k - 1))
+  simp only [geom_sum_mul, sub_sub_cancel, zero_mul, sub_zero] at h2
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h2)
+
 /-- The divisor-sum series as a sum over positive integers, `s_k(q) = ∑_{n ≥ 1} σ_k(n) qⁿ`, the
 form in which Mathlib states the `q`-expansions of Eisenstein series. -/
 theorem divisorSumAt_eq_tsum_pnat (k : ℕ) (q : K) :
@@ -70,6 +96,14 @@ theorem divisorSumAt_eq_tsum_pnat (k : ℕ) (q : K) :
   rw [divisorSumAt_def, tsum_pnat_eq_tsum_of_eq_zero (f := fun n : ℕ ↦ (σ k n : K) * q ^ n)
     (by simp)]
   simp
+
+/-- **The Lambert series of `s₁`**: `s₁(q) = ∑_{c ≥ 1} q^c / (1 - q^c)²` for `‖q‖ < 1`. -/
+theorem divisorSumAt_one_eq_tsum {K : Type*} [NormedField K] [CompleteSpace K] {q : K}
+    (hq : ‖q‖ < 1) : divisorSumAt 1 q = ∑' c : ℕ, q ^ (c + 1) / (1 - q ^ (c + 1)) ^ 2 := by
+  have h := hasSum_sum_divisors_mul_pow_mul_pow (a := fun d ↦ (d : K)) (s := 1)
+    (summable_norm_natCast_mul_pow 1 (fun k ↦ by simp) (norm_nonneg _) (by simpa using hq))
+    tsum_natCast_succ_mul_pow_succ hq (by simpa using hq)
+  simpa [divisorSumAt_def, sigma_one_apply] using h.tsum_eq
 
 /-- Continuous ring homomorphisms commute with convergent divisor-sum series. -/
 theorem map_divisorSumAt [CompleteSpace K] {L : Type*} [NormedRing L] (f : K →+* L)

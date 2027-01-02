@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Orientation.Basic
+import TauCeti.LinearAlgebra.Alternating.ConsCons
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -26,11 +27,16 @@ every orientation is that of one of its bases (`Orientation.exists_basis_orienta
 `ℤ`, bases with the same orientation have the same determinant form
 (`Module.Basis.det_eq_of_orientation_eq`), the change of basis being a positive unit. A basis
 `(t)` of the line `R` itself gives `u` times the standard orientation exactly when `u t > 0`
-(`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
+(`Module.Basis.orientation_eq_units_smul_singleton_iff`), so an isomorphism `A` of a line with `R`
+carries the orientation of `(v)` to the standard one exactly when `A v > 0`, and to its opposite
+exactly when `A v < 0` (`TauCeti.map_orientation_basisSingleton_eq_iff`,
+`TauCeti.map_orientation_basisSingleton_eq_neg_iff`). Moving the vector at position `i` of a
 basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
 orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
-`Module.Basis.orientation_reindex_cycleRange_symm`). A basis read in its own coordinates carries its
-orientation to that of the standard basis of the coordinate space
+`Module.Basis.orientation_reindex_cycleRange_symm`). Replacing its first two vectors by linear
+combinations of them preserves the orientation exactly when the determinant of the coefficients is
+positive (`Module.Basis.orientation_eq_iff_of_cons_cons`). A basis read in its own coordinates
+carries its orientation to that of the standard basis of the coordinate space
 (`Module.Basis.orientation_map_equivFun`).
 -/
 
@@ -108,6 +114,15 @@ theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) R
   rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
     Fin.sign_cycleRange]
   simp
+
+/-- Replacing the first two vectors `x, y` of a basis by `α x + β y, γ x + δ y` preserves its
+orientation exactly when the determinant `α δ - β γ` is positive. -/
+theorem orientation_eq_iff_of_cons_cons {n : ℕ} (b c : Basis (Fin (n + 2)) R E) {x y : E}
+    {s : Fin n → E} {α β γ δ : R} (hb : ⇑b = Fin.cons x (Fin.cons y s))
+    (hc : ⇑c = Fin.cons (α • x + β • y) (Fin.cons (γ • x + δ • y) s)) :
+    b.orientation = c.orientation ↔ β * γ < α * δ := by
+  rw [b.orientation_eq_iff_det_pos, hc, AlternatingMap.map_cons_cons_add_smul, ← hb, b.det_self,
+    smul_eq_mul, mul_one, sub_pos]
 
 /-- A basis, read in its own coordinates, carries its orientation to the orientation of the
 standard basis of the coordinate space. -/
@@ -348,3 +363,25 @@ theorem Module.Basis.orientation_eq_units_smul_singleton_iff {R ι : Type*} [Fie
   conv_lhs => rw [hb, Module.Basis.orientation_unitsSMul, Fintype.prod_unique, inv_smul_eq_iff,
     smul_smul, eq_comm, units_smul_eq_self_iff]
   simp [mul_comm]
+
+/-- An isomorphism `A` of a line with `R` carries the orientation of the basis `(v)` to the standard
+orientation exactly when `A v` is positive. -/
+theorem TauCeti.map_orientation_basisSingleton_eq_iff {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (hV : Module.finrank R V = 1) {v : V} (hv : v ≠ 0) (A : V ≃ₗ[R] R) :
+    Orientation.map ι A (FiniteDimensional.basisSingleton ι hV v hv).orientation =
+      (Module.Basis.singleton ι R).orientation ↔ 0 < A v := by
+  rw [← Module.Basis.orientation_map]
+  simpa using ((FiniteDimensional.basisSingleton ι hV v hv).map
+    A).orientation_eq_units_smul_singleton_iff 1
+
+/-- An isomorphism `A` of a line with `R` carries the orientation of the basis `(v)` to the opposite
+of the standard orientation exactly when `A v` is negative. -/
+theorem TauCeti.map_orientation_basisSingleton_eq_neg_iff {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (hV : Module.finrank R V = 1) {v : V} (hv : v ≠ 0) (A : V ≃ₗ[R] R) :
+    Orientation.map ι A (FiniteDimensional.basisSingleton ι hV v hv).orientation =
+      -(Module.Basis.singleton ι R).orientation ↔ A v < 0 := by
+  rw [← Module.Basis.orientation_map]
+  simpa [Module.Ray.neg_units_smul] using ((FiniteDimensional.basisSingleton ι hV v hv).map
+    A).orientation_eq_units_smul_singleton_iff (-1)

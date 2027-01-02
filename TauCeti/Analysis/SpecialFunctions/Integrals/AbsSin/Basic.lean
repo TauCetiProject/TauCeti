@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -16,16 +17,19 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 The rectified sine `|sin|` is `π`-periodic and equals `sin` on `[0, π]`, so its integral over any
 interval of length `π` is `∫_0^π sin = 2`, and over any interval of length `2π` it is `4`.
 Shifting by `π/2` gives the same value `∫_0^π |cos θ| dθ = 2` for the rectified cosine, and
-periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. Reflecting `[π/2, π]` onto
+periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. A combination
+`a cos θ + b sin θ` is a shifted cosine of amplitude `√(a² + b²)`, so
+`∫_0^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`. Reflecting `[π/2, π]` onto
 `[0, π/2]` and integrating `cos(kθ) cos θ` in closed form gives the cosine moments of `|cos|`:
 `∫_0^π cos(kθ) |cos θ| dθ` vanishes for odd `k` and equals `(-1)^(j+1) 2/(4j² - 1)` for `k = 2j`.
 
 Since `|sin|` is `1`-Lipschitz, it varies by at most `2π/n` on each cell of the uniform
 subdivision of a period into `n` cells, so the general left-endpoint error bound
-`TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le` shows that the Riemann sum of `|sin|`
+`LipschitzWith.norm_riemannSum_sub_integral_le` shows that the Riemann sum of `|sin|`
 at the `n` equally spaced points `φ + 2πj/n`, `j < n`, exceeds this integral by at most
 `(2π)² / n`. This is the form in which the integral bounds sums `∑ j, |sin (φ + 2πj/n)|` uniformly
-in the phase `φ`.
+in the phase `φ`. The same argument over a half period bounds the sums `∑ j, |sin (φ + πj/n)|`
+from below by `(2 - π² / n) n / π`.
 
 ## Main declarations
 
@@ -33,10 +37,16 @@ in the phase `φ`.
 * `TauCeti.integral_abs_sin_add_two_pi`: `∫_a^{a + 2π} |sin θ| dθ = 4`;
 * `TauCeti.integral_abs_cos`, `TauCeti.integral_abs_cos_natCast_mul`: `∫_0^π |cos θ| dθ = 2` and
   `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
+* `TauCeti.integral_abs_mul_cos_add_mul_sin`, `TauCeti.lintegral_eNorm_mul_cos_add_mul_sin`:
+  `∫_0^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`, as an interval integral and as a lower integral;
 * `TauCeti.integral_cos_mul_abs_cos_of_odd`, `TauCeti.integral_cos_two_mul_mul_abs_cos`: the
   cosine moments `∫_0^π cos(kθ) |cos θ| dθ` for odd and even `k`;
+* `TauCeti.abs_riemannSum_abs_sin_sub_integral_le`: the absolute error of the left Riemann sum
+  of `|sin|` over any interval of signed length `L` is at most `L² / n`, for `n ≠ 0`;
 * `TauCeti.mul_sum_abs_sin_add_le`: the equally spaced Riemann sum of `|sin|` over a period is at
-  most `4 + (2π)² / n`.
+  most `4 + (2π)² / n`;
+* `TauCeti.two_sub_pi_sq_div_le_mul_sum_abs_sin_add`: the equally spaced Riemann sum of `|sin|`
+  over a half period is at least `2 - π² / n`.
 -/
 
 public section
@@ -69,6 +79,30 @@ theorem integral_abs_cos : ∫ θ in (0 : ℝ)..π, |cos θ| = 2 := by
     simp [sin_add_pi_div_two]
   rw [h, intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add,
     add_comm π (π / 2), integral_abs_sin_add_pi]
+
+/-- `∫₀^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`: the integrand is `√(a² + b²)` times a shift
+of `|sin|`. -/
+theorem integral_abs_mul_cos_add_mul_sin (a b : ℝ) :
+    ∫ θ in (0 : ℝ)..π, |a * cos θ + b * sin θ| = 2 * √(a ^ 2 + b ^ 2) := by
+  have h (θ : ℝ) : |a * cos θ + b * sin θ| =
+      √(a ^ 2 + b ^ 2) * |sin (θ + (π / 2 - (a + b * Complex.I : ℂ).arg))| := by
+    rw [mul_cos_add_mul_sin_eq_norm_mul_cos_sub_arg, abs_mul, abs_norm, Complex.norm_add_mul_I,
+      ← sin_add_pi_div_two, sub_add_eq_add_sub, add_sub_assoc]
+  simp_rw [h]
+  rw [intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add, add_comm π,
+    integral_abs_sin_add_pi, mul_comm]
+
+/-- `∫₀^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)` as a lower integral over `(0, π]`: the
+extended nonnegative form of `TauCeti.integral_abs_mul_cos_add_mul_sin`. -/
+theorem lintegral_eNorm_mul_cos_add_mul_sin (a b : ℝ) :
+    ∫⁻ θ in Ioc 0 π, ‖a * cos θ + b * sin θ‖ₑ = ENNReal.ofReal (2 * √(a ^ 2 + b ^ 2)) := by
+  have hint : MeasureTheory.IntegrableOn (fun θ ↦ a * cos θ + b * sin θ) (Ioc 0 π) :=
+    ((by fun_prop : Continuous fun θ ↦ a * cos θ + b * sin θ)
+      |>.integrableOn_Icc).mono_set Ioc_subset_Icc_self
+  rw [← MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm hint,
+    ← intervalIntegral.integral_of_le pi_pos.le]
+  simp_rw [norm_eq_abs, integral_abs_mul_cos_add_mul_sin]
 
 /-- `∫₀^π |cos(kθ)| dθ = 2` for every natural number `k ≠ 0`, by periodicity of `|cos|`. -/
 theorem integral_abs_cos_natCast_mul {k : ℕ} (hk : k ≠ 0) :
@@ -135,37 +169,32 @@ theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
   push_cast
   ring
 
+/-- For `n ≠ 0` and any real `L`, the left Riemann sum of `|sin|` at the points
+`φ + j (L / n)` differs from its integral over `φ..φ + L` by at most `L² / n`. -/
+theorem abs_riemannSum_abs_sin_sub_integral_le {n : ℕ} (hn : n ≠ 0) (φ L : ℝ) :
+    |L / n * (∑ j ∈ Finset.range n, |sin (φ + j * (L / n))|) -
+      (∫ t in φ..φ + L, |sin t|)| ≤ L ^ 2 / n := by
+  simpa only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, NNReal.coe_one, one_mul] using
+    lipschitzWith_sin.norm.norm_riemannSum_sub_integral_le φ (φ + L) hn
+
 /-- **Riemann sums of `|sin|` over a period.** For every phase `φ`, the Riemann sum of `|sin|` at
 the `n` equally spaced points `φ + j (2π / n)`, `j < n`, is at most the integral `4` plus
 `(2π)² / n`. -/
 theorem mul_sum_abs_sin_add_le (n : ℕ) (φ : ℝ) :
     2 * π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (2 * π / n))| ≤ 4 + (2 * π) ^ 2 / n := by
-  obtain _ | N := n
+  rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
-  -- the left endpoints of the uniform subdivision of `[φ, φ + 2π]` into `N + 1` cells
-  have hpt (k : ℕ) : AffineMap.lineMap φ (φ + 2 * π) ((k : ℝ) / (N + 1 : ℝ)) =
-      φ + k * (2 * π / (N + 1)) := by
-    rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
-    ring
-  -- on each cell `|sin|` stays within the cell length `2π / (N + 1)` of its left endpoint value
-  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc (AffineMap.lineMap φ (φ + 2 * π) ((k : ℝ) / (N + 1 : ℝ)))
-      (AffineMap.lineMap φ (φ + 2 * π) (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
-      ‖|sin (AffineMap.lineMap φ (φ + 2 * π) ((k : ℝ) / (N + 1 : ℝ)))| - |sin t|‖ ≤
-        2 * π / (N + 1) := fun k _ t ht ↦ by
-    rw [hpt, hpt, uIoc_of_le (by push_cast; nlinarith [pi_pos, div_pos two_pi_pos hN])] at ht
-    push_cast at ht
-    rw [Real.norm_eq_abs]
-    refine (abs_abs_sub_abs_le_abs_sub _ _).trans ((abs_sin_sub_sin_le _ _).trans ?_)
-    rw [hpt, abs_sub_comm, abs_of_nonneg (by linarith [ht.1])]
-    linarith [ht.2]
-  have h := intervalIntegral.norm_riemannSum_sub_integral_le
-    ((continuous_abs.comp continuous_sin).intervalIntegrable φ (φ + 2 * π)) N hosc
-  simp only [Function.comp_apply, hpt, add_sub_cancel_left, smul_eq_mul,
-    integral_abs_sin_add_two_pi, Real.norm_eq_abs, abs_of_pos two_pi_pos] at h
-  push_cast
-  calc 2 * π / (N + 1) * ∑ j ∈ Finset.range (N + 1), |sin (φ + j * (2 * π / (N + 1)))|
-      ≤ 4 + 2 * π / (N + 1) * (2 * π) := by linarith [(abs_sub_le_iff.1 h).1]
-    _ = 4 + (2 * π) ^ 2 / (N + 1) := by ring
+  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ (2 * π)
+  rw [integral_abs_sin_add_two_pi] at h
+  linarith [(abs_sub_le_iff.1 h).1]
+
+/-- **Riemann sums of `|sin|` over a half period.** For every phase `φ` and `n ≠ 0`, the Riemann
+sum of `|sin|` at the `n` equally spaced points `φ + j (π / n)`, `j < n`, is at least the integral
+`2` minus `π² / n`. -/
+theorem two_sub_pi_sq_div_le_mul_sum_abs_sin_add {n : ℕ} (hn : n ≠ 0) (φ : ℝ) :
+    2 - π ^ 2 / n ≤ π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (π / n))| := by
+  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ π
+  rw [integral_abs_sin_add_pi] at h
+  linarith [(abs_sub_le_iff.1 h).2]
 
 end TauCeti

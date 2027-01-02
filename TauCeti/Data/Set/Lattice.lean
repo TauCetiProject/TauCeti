@@ -42,6 +42,8 @@ and the later sets, and these pieces are disjoint.
   the union of those contained in `s` is `s ∩ ⋃₀ 𝒞`.
 * `TauCeti.preimage_iUnion_eq_of_ne`: a map missing every `Z j` with `j ≠ i` has the same preimage
   of `⋃ j, Z j` as of `Z i`.
+* `Monotone.subset_iUnion_and_iUnion_subset_union`: for a monotone family over a directed preorder,
+  if new elements added after stage `s` lie in `R`, then `F s ⊆ ⋃ t, F t ⊆ F s ∪ R`.
 -/
 
 public section
@@ -52,6 +54,23 @@ open Function Set
 @[simp]
 theorem Set.iUnion_vecCons_pair {X : Type*} (U V : Set X) : ⋃ i, ![U, V] i = U ∪ V := by
   simp only [Matrix.vecCons, Set.iUnion_cons, Set.iUnion_of_empty, Set.union_empty]
+
+namespace Monotone
+
+/-- For a monotone family `F` indexed by a directed preorder and a stage `s`, if every element
+added at a later stage `t ≥ s` lies in `R`, then `F s ⊆ ⋃ t, F t ⊆ F s ∪ R`. -/
+theorem subset_iUnion_and_iUnion_subset_union {α ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    {F : ι → Set α} (hmono : Monotone F) (s : ι) {R : Set α}
+    (hnew : ∀ ⦃t⦄, s ≤ t → ∀ x ∈ F t, x ∉ F s → x ∈ R) :
+    F s ⊆ ⋃ t, F t ∧ (⋃ t, F t) ⊆ F s ∪ R := by
+  refine ⟨Set.subset_iUnion F s, fun x hx => ?_⟩
+  obtain ⟨t, ht⟩ := Set.mem_iUnion.1 hx
+  by_cases hs : x ∈ F s
+  · exact Or.inl hs
+  · obtain ⟨u, hsu, htu⟩ := exists_ge_ge s t
+    exact Or.inr (hnew hsu x (hmono htu ht) hs)
+
+end Monotone
 
 namespace TauCeti
 

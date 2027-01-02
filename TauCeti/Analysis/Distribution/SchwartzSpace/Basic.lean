@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Conjneg
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
@@ -14,6 +15,7 @@ import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Weighted bounds and integrability of Schwartz functions
@@ -32,6 +34,7 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.exists_one_add_norm_sq_rpow_mul_norm_le`: `⟨x⟩ ^ m ‖f x‖` is bounded, and
   `SchwartzMap.exists_ball_eq_and_norm_sub_le`: if `f = a` near `0`, then `f = a` on a ball and
   `‖f - a‖` is bounded.
+* `SchwartzMap.lipschitzWith`: `f` is Lipschitz with constant its `(0, 1)` seminorm.
 * `SchwartzMap.norm_le_add_seminorm_mul_inv_one_add_norm_pow`: `‖f x‖` is bounded by the sum of its
   `(0, 0)` and `(k, 0)` seminorms times `(1 + ‖x‖ ^ k)⁻¹`.
 * `SchwartzMap.integrable_norm_pow_mul_norm_sq`: `‖x‖ ^ k ‖f x‖²` is integrable.
@@ -41,10 +44,14 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.integrable_mul`: `f x * g x` is integrable for Schwartz functions with values in a
   normed ring.
 * `SchwartzMap.integrable_norm_rpow_mul_norm`: `‖x‖ ^ s ‖f x‖` is integrable for real `s ≥ 0`.
+* `SchwartzMap.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm`: the first moment
+  `∫ ‖x‖ ‖f x‖` is the lower integral `∫⁻ ‖x‖ₑ ‖f x‖ₑ`.
 * `SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm`: `(1 + ‖x‖ ^ 2) ^ r ‖f x‖` is integrable
   for every real `r`.
 * `SchwartzMap.integrable_one_add_norm_smul_sq_rpow_mul_norm`: `⟨c x⟩ ^ m ‖f x‖` is integrable
   against any measure of temperate growth.
+* `SchwartzMap.lintegral_one_add_norm_pow_mul_norm_le`: the moment `∫ (1 + ‖x‖) ^ k ‖f x‖` against
+  a measure of temperate growth is bounded by a finite supremum of Schwartz seminorms of `f`.
 * `SchwartzMap.integrable_norm_iteratedFDeriv`: `‖D^k f x‖` is integrable.
 * `SchwartzMap.integrable_smul_apply`: a Schwartz function times a homogeneous polynomial
   `A (x, …, x)` is integrable.
@@ -80,6 +87,9 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `IsOpen.eqOn_of_integral_clm_apply_eq`: two operator families continuous on an open set `U`
   agree there if they have the same integrals against compactly supported Schwartz functions
   supported in `U`.
+* `IsOpen.ae_eq_zero_of_integral_schwartzMap_smul_eq_zero`: a function locally integrable on an open
+  set `U` vanishes almost everywhere in `U` if its integrals against the compactly supported
+  Schwartz functions supported in `U` vanish.
 * `TauCeti.eq_zero_of_forall_integral_apply_eq_zero`: a continuous operator-valued function that
   integrates to zero against every Schwartz function vanishes.
 * `SchwartzMap.closure_range_toLp_eq`: the closure of the Schwartz functions in `Lᵖ` is the
@@ -106,6 +116,13 @@ section Weight
 
 variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+variable (𝕜) in
+/-- A Schwartz function `f` is Lipschitz with constant its seminorm `p_{0,1}(f)`. -/
+theorem lipschitzWith (f : 𝓢(E, F)) :
+    LipschitzWith (SchwartzMap.seminorm 𝕜 0 1 f).toNNReal f :=
+  .of_dist_le' fun x y ↦ by
+    simpa only [dist_eq_norm] using f.norm_sub_le_seminorm_mul_norm 𝕜 (x := y) (y := x)
 
 /-- Pointwise decay of a Schwartz function against `1 + ‖x‖ ^ k`, bounded by the sum of its
 `(0, 0)` and `(k, 0)` seminorms. -/
@@ -239,6 +256,30 @@ theorem integrable_norm_pow_mul_norm_sq (f : 𝓢(E, F)) (k : ℕ) :
   gcongr
   exact f.norm_le_seminorm ℝ x
 
+section SecondMoment
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
+  [BorelSpace V] {ν : Measure V} [ν.HasTemperateGrowth]
+
+/-- The directional second moment of `‖f‖²` about `y` is integrable against any measure of
+temperate growth. -/
+theorem integrable_inner_sq_mul_norm_sq (f : 𝓢(V, F)) (v y : V) :
+    Integrable (fun x ↦ ⟪x - y, v⟫_ℝ ^ 2 * ‖f x‖ ^ 2) ν := by
+  have hg : (fun x ↦ ⟪x - y, v⟫_ℝ).HasTemperateGrowth := by
+    simp only [inner_sub_left]; fun_prop
+  simpa [smulLeftCLM_apply_apply hg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] using
+    (smulLeftCLM F (fun x ↦ ⟪x - y, v⟫_ℝ) f).integrable_norm_pow_mul_norm_sq (μ := ν) 0
+
+/-- The second moment of `‖f‖²` about `y` is the sum of its moments in the directions of an
+orthonormal basis. -/
+theorem sum_integral_inner_sq_mul_norm_sq {ι : Type*} [Fintype ι]
+    (f : 𝓢(V, F)) (b : OrthonormalBasis ι ℝ V) (y : V) :
+    ∑ i, ∫ x, ⟪x - y, b i⟫_ℝ ^ 2 * ‖f x‖ ^ 2 ∂ν = ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2 ∂ν := by
+  rw [← integral_finsetSum _ fun i _ ↦ f.integrable_inner_sq_mul_norm_sq (b i) y]
+  simp_rw [← Finset.sum_mul, b.sum_sq_inner_left]
+
+end SecondMoment
+
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The squared `L²` norm of a Schwartz function is the integral of its squared pointwise norm. -/
 theorem norm_toLp_sq [OpensMeasurableSpace E] [SecondCountableTopologyEither E F] (f : 𝓢(E, F)) :
@@ -313,6 +354,40 @@ theorem integrable_one_add_norm_smul_sq_rpow_mul_norm (c m : ℝ) (f : 𝓢(E, F
       rw [Real.norm_of_nonneg (by positivity)]
       exact f.one_add_norm_smul_sq_rpow_mul_norm_le (𝕜 := ℝ) c m μ.integrablePower x)
 
+omit [BorelSpace E] [SecondCountableTopology E] in
+/-- For a Schwartz function `f` and a measure `μ` of temperate growth, with
+`p = μ.integrablePower`, the moment `∫ (1 + ‖x‖) ^ k ‖f x‖ dμ` is at most
+`2 ^ (k + p) ∫ (1 + ‖x‖) ^ (-p) dμ` times the supremum of the Schwartz seminorms of `f` of index at
+most `(k + p, 0)`. -/
+theorem lintegral_one_add_norm_pow_mul_norm_le {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (f : 𝓢(E, F)) (k : ℕ) :
+    ∫⁻ x, ENNReal.ofReal ((1 + ‖x‖) ^ k * ‖f x‖) ∂μ ≤
+      ENNReal.ofReal (2 ^ (k + μ.integrablePower) *
+        (∫ x, (1 + ‖x‖) ^ (-(μ.integrablePower : ℝ)) ∂μ) *
+        (Finset.Iic (k + μ.integrablePower, 0)).sup
+          (fun m ↦ SchwartzMap.seminorm 𝕜 m.1 m.2) f) := by
+  set p := μ.integrablePower
+  set S := (Finset.Iic (k + p, 0)).sup (fun m ↦ SchwartzMap.seminorm 𝕜 m.1 m.2) f
+  -- `(1 + ‖x‖) ^ (k + p) ‖f x‖ ≤ 2 ^ (k + p) S`, so the weighted values are at most `2 ^ (k + p) S`
+  -- times the integrable function `(1 + ‖x‖) ^ (-p)`.
+  have h_le (x : E) : (1 + ‖x‖) ^ k * ‖f x‖ ≤ 2 ^ (k + p) * S * (1 + ‖x‖) ^ (-(p : ℝ)) := by
+    have hx : 0 < 1 + ‖x‖ := by positivity
+    have h := f.one_add_le_sup_seminorm_apply (𝕜 := 𝕜) (m := (k + p, 0)) le_rfl le_rfl x
+    rw [norm_iteratedFDeriv_zero] at h
+    calc (1 + ‖x‖) ^ k * ‖f x‖ = (1 + ‖x‖) ^ (-(p : ℝ)) * ((1 + ‖x‖) ^ (k + p) * ‖f x‖) := by
+          rw [Real.rpow_neg hx.le, Real.rpow_natCast, pow_add]
+          field_simp
+      _ ≤ (1 + ‖x‖) ^ (-(p : ℝ)) * (2 ^ (k + p) * S) := mul_le_mul_of_nonneg_left h (by positivity)
+      _ = 2 ^ (k + p) * S * (1 + ‖x‖) ^ (-(p : ℝ)) := by ring
+  calc ∫⁻ x, ENNReal.ofReal ((1 + ‖x‖) ^ k * ‖f x‖) ∂μ
+      ≤ ∫⁻ x, ENNReal.ofReal (2 ^ (k + p) * S * (1 + ‖x‖) ^ (-(p : ℝ))) ∂μ :=
+        lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (h_le x)
+    _ = ENNReal.ofReal (2 ^ (k + p) * S * ∫ x, (1 + ‖x‖) ^ (-(p : ℝ)) ∂μ) := by
+        rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal
+          ((Measure.integrable_pow_neg_integrablePower μ).const_mul _)
+          (.of_forall fun x ↦ by positivity)]
+    _ = _ := by rw [mul_right_comm]
+
 omit [SecondCountableTopology E] in
 /-- For a Schwartz function `f` and every real `r`, the function `(1 + ‖x‖ ^ 2) ^ r ‖f x‖` is
 integrable. With `r = s / 2` this is the Japanese bracket weight `⟨x⟩ ^ s ‖f x‖`. -/
@@ -335,6 +410,17 @@ theorem integrable_norm_rpow_mul_norm (f : 𝓢(E, F)) {s : ℝ} (hs : 0 ≤ s) 
             rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg x)]
             ring_nf
         _ ≤ (1 + ‖x‖ ^ 2) ^ (s / 2) := by gcongr; linarith)
+
+omit [SecondCountableTopology E] in
+/-- The first moment `∫ ‖x‖ ‖f x‖` of a Schwartz function `f`, a real integral, is its lower
+integral `∫⁻ ‖x‖ₑ ‖f x‖ₑ`. -/
+theorem ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm (f : 𝓢(E, F)) :
+    ENNReal.ofReal (∫ x, ‖x‖ * ‖f x‖ ∂μ) = ∫⁻ x, ‖x‖ₑ * ‖f x‖ₑ ∂μ := by
+  have hint : Integrable (fun x ↦ ‖x‖ * ‖f x‖) μ := by
+    simpa only [Real.rpow_one] using f.integrable_norm_rpow_mul_norm (μ := μ) zero_le_one
+  simpa only [ofReal_norm] using
+    TauCeti.MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+      (.of_forall fun x ↦ norm_nonneg (f x))
 
 omit [SecondCountableTopology E] in
 /-- The norms of the derivatives of a Schwartz function are integrable. -/
@@ -742,6 +828,33 @@ theorem smulLeftCLM_eq_bilinLeftCLM {g : E → 𝕜} (hg : g.HasTemperateGrowth)
     ContinuousLinearMap.lsmul_apply]
 
 end Smul
+
+section FundamentalLemma
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [CompleteSpace F] [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F]
+
+/-- **Fundamental lemma of the calculus of variations for Schwartz test functions.** If a function
+`f` locally integrable on an open set `U` satisfies `∫ g(x) • f(x) ∂μ = 0` for every compactly
+supported Schwartz function `g` with support in `U`, then `f` vanishes almost everywhere in `U`. The
+test functions take values in a normed algebra `𝕜` over `ℝ` that acts on the values of `f`, for
+instance `𝕜 = ℂ`. -/
+theorem _root_.IsOpen.ae_eq_zero_of_integral_schwartzMap_smul_eq_zero {f : E → F} {U : Set E}
+    (hU : IsOpen U) (hf : LocallyIntegrableOn f U μ)
+    (h : ∀ g : 𝓢(E, 𝕜), HasCompactSupport g → tsupport g ⊆ U → ∫ x, g x • f x ∂μ = 0) :
+    ∀ᵐ x ∂μ, x ∈ U → f x = 0 := by
+  refine hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero hf fun g hg hgc hgU ↦ ?_
+  -- Test against `x ↦ g(x) • 1`, a compactly supported Schwartz function with support in `U`.
+  have hc : HasCompactSupport fun x ↦ g x • (1 : 𝕜) := hgc.smul_right
+  set G : 𝓢(E, 𝕜) := hc.toSchwartzMap (hg.smul contDiff_const)
+  have hG : ⇑G = fun x ↦ g x • (1 : 𝕜) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  have hGU : tsupport G ⊆ U := by
+    rw [hG]
+    exact (tsupport_smul_subset_left _ _).trans hgU
+  simpa only [hG, smul_assoc, one_smul] using h G (by rwa [hG]) hGU
+
+end FundamentalLemma
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsLocallyFiniteMeasure μ]

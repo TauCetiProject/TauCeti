@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The language of valued fields
@@ -68,6 +69,13 @@ theorem valStructure_relMap_valDvd_iff_exists {K : Type*} [Field K] (V : Valuati
     (x : Fin 2 → K) :
     @Structure.RelMap valLang K V.valStructure 2 valDvd x ↔ ∃ a ∈ V, a * x 0 = x 1 := Iff.rfl
 
+/-- In `V.valStructure`, `x` divides `y` exactly when `|y| ≤ |x|`. -/
+theorem valStructure_relMap_valDvd_iff_valuation_le {K : Type*} [Field K] (V : ValuationSubring K)
+    (x : Fin 2 → K) :
+    @Structure.RelMap valLang K V.valStructure 2 valDvd x ↔
+      V.valuation (x 1) ≤ V.valuation (x 0) := by
+  simp [valStructure_relMap_valDvd_iff_exists, valuation_le_iff]
+
 /-- In `V.valStructure`, one divides `x` exactly when `x` belongs to `V`. -/
 @[simp high] -- Apply before `valStructure_relMap_valDvd_iff`.
 theorem valStructure_relMap_valDvd_one_iff {K : Type*} [Field K] (V : ValuationSubring K)
@@ -75,6 +83,16 @@ theorem valStructure_relMap_valDvd_one_iff {K : Type*} [Field K] (V : ValuationS
     @Structure.RelMap valLang K V.valStructure 2 valDvd ![1, x] ↔ x ∈ V := by
   rw [valStructure_relMap_valDvd_iff_exists]
   simp
+
+/-- In `V.valStructure`, an element `u` of `V` divides one exactly when `u` is a unit of `V`, that
+is, when it is not in the maximal ideal. -/
+@[simp high] -- Apply before `valStructure_relMap_valDvd_iff`.
+theorem valStructure_relMap_valDvd_coe_one_iff {K : Type*} [Field K] (V : ValuationSubring K)
+    (u : V) :
+    @Structure.RelMap valLang K V.valStructure 2 valDvd ![(u : K), 1] ↔
+      u ∉ IsLocalRing.maximalIdeal V := by
+  rw [valStructure_relMap_valDvd_iff_exists]
+  exact V.exists_mem_mul_eq_one_iff u
 
 /-- In `V.valStructure`, valuation divisibility is membership of the quotient in `V`,
 with the extra condition that zero divides only zero. -/

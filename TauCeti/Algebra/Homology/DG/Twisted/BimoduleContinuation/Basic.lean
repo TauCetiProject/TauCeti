@@ -41,6 +41,8 @@ Morse complexes at the two basepoints.
 * `TauCeti.bimoduleContinuationMap M N ν`: the map `ℳ ⊗ ⟨P⟩ → (ℳ ⊗_𝒜 N) ⊗ ⟨Q⟩` of a matrix
   `ν : P → Q → N`.
 * `TauCeti.BimoduleContinuationCocycle mP mQ N`: continuation cocycles through `N`.
+* `TauCeti.BimoduleContinuationCocycle.reindex`: a continuation cocycle through `N`, relabelled
+  along equivalences of generators which move both gradings by the same constant.
 * `TauCeti.BimoduleContinuationCocycle.continuationHom`: the morphism of twisted complexes of a
   continuation cocycle through `N`.
 
@@ -179,7 +181,7 @@ private theorem bimoduleContinuationMap_twistedDifferential_single [DecidableEq 
     have hsign : q.negOnePow * (ind x - indQ z - 1).negOnePow =
         -(q + (indQ z - ind x)).negOnePow := by
       rw [← Int.negOnePow_succ]
-      exact negOnePow_mul_negOnePow_of_even ⟨ind x - indQ z - 1, by ring⟩
+      exact (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨ind x - indQ z - 1, by ring⟩
     rw [tmul_units_smul, smul_smul, hsign, Units.neg_smul, neg_add_cancel]
   rw [h₁, add_assoc, h₂, add_zero]
 
@@ -257,8 +259,7 @@ theorem sum_smul_ν (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
   simp only [Pi.smul_apply]
   refine (add_eq_left.2 (Finset.sum_eq_zero fun z _ ↦ ?_)).symm
   rw [koszulTwist_one_eq_negOnePow_smul (ν.mem_graded x z), smul_comm (op (mQ.m z y)),
-    Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z - 1) (b := indQ z - ind x)
-      ⟨ind x - indQ z - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
+    Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **The entries of a continuation cocycle through `N` between generators of equal index are
 cycles**, when `ν` has no entries strictly increasing the index: in the continuation equation, an
@@ -278,6 +279,44 @@ theorem differential_ν_eq_zero_of_eq (ν : BimoduleContinuationCocycle mP mQ N)
       · rw [mQ.one_sided z y hz, op_zero, zero_smul, smul_zero]
       · rw [hν x z (hxy.trans_lt hz), smul_zero, smul_zero]
   rw [h₁, h₂, add_zero]
+
+section Reindex
+
+variable {P' Q' : Type uP} [Fintype P'] [Fintype Q'] {ind' : P' → ℤ} {indQ' : Q' → ℤ}
+  {mP' : TwistingCocycle 𝒜 dA P' ind'} {mQ' : TwistingCocycle ℬ dB Q' indQ'}
+
+/-- **Reindexing a continuation cocycle through `N`.** Let `eP : P' ≃ P` and `eQ : Q' ≃ Q` identify
+the generators of twisting cocycles `mP'` and `mQ'` with those of `mP` and `mQ`, carrying the
+entries of `mP'` and `mQ'` to those of `mP` and `mQ`, and the gradings to those of `mP` and `mQ`
+moved by the same constant `c`. Then the entries `ν (eP x) (eQ y)` of a continuation cocycle `ν`
+through `N` from `mP` to `mQ` form a continuation cocycle through `N` from `mP'` to `mQ'`: the
+degree conditions and the signs of the continuation equation involve the gradings only through
+differences. -/
+def reindex (ν : BimoduleContinuationCocycle mP mQ N) (eP : P' ≃ P) (eQ : Q' ≃ Q) (c : ℤ)
+    (hind : ∀ x, ind' x = ind (eP x) + c) (hindQ : ∀ y, indQ' y = indQ (eQ y) + c)
+    (hmP : ∀ x x', mP'.m x x' = mP.m (eP x) (eP x'))
+    (hmQ : ∀ y y', mQ'.m y y' = mQ.m (eQ y) (eQ y')) :
+    BimoduleContinuationCocycle mP' mQ' N where
+  ν x y := ν.ν (eP x) (eQ y)
+  mem_graded x y := by
+    rw [hindQ, hind, add_sub_add_right_eq_sub]
+    exact ν.mem_graded _ _
+  continuation x y := by
+    rw [ν.continuation]
+    congr 1
+    · exact (Fintype.sum_equiv eP _ _ fun z ↦ by rw [hmP]).symm
+    · exact (Fintype.sum_equiv eQ _ _ fun z ↦ by
+        rw [hmQ, hind, hindQ, add_sub_add_right_eq_sub]).symm
+
+@[simp]
+theorem reindex_ν (ν : BimoduleContinuationCocycle mP mQ N) (eP : P' ≃ P) (eQ : Q' ≃ Q) (c : ℤ)
+    (hind : ∀ x, ind' x = ind (eP x) + c) (hindQ : ∀ y, indQ' y = indQ (eQ y) + c)
+    (hmP : ∀ x x', mP'.m x x' = mP.m (eP x) (eP x'))
+    (hmQ : ∀ y y', mQ'.m y y' = mQ.m (eQ y) (eQ y')) (x : P') (y : Q') :
+    (ν.reindex eP eQ c hind hindQ hmP hmQ).ν x y = ν.ν (eP x) (eQ y) :=
+  (rfl)
+
+end Reindex
 
 variable (M : DGRightModuleCat.{uR, uA, max uM uN} hA)
 

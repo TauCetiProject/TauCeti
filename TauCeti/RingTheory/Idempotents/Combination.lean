@@ -35,6 +35,8 @@ families; the latter puts two commuting decompositions over a common refinement.
 ## Main results
 
 * `OrthogonalIdempotents.sum_mul_mul`: `(∑ i, a i * e i) * e j = a j * e j`.
+* `OrthogonalIdempotents.sum_smul_mul_sum_smul`: combinations `∑ i ∈ s, a i • e i` are multiplied
+  coefficientwise.
 * `OrthogonalIdempotents.smul_sum_smul`: `e i • ∑ j, e j • m j = e i • m i` in a module.
 * `CompleteOrthogonalIdempotents.sum_sub_mul`: `∑ i, (a i - c) * e i = ∑ i, a i * e i - c`.
 * `CompleteOrthogonalIdempotents.sum_mul_pow`: `(∑ i, a i * e i) ^ n = ∑ i, a i ^ n * e i`.
@@ -44,6 +46,8 @@ families; the latter puts two commuting decompositions over a common refinement.
   containing the values of `g`.
 * `OrthogonalIdempotents.sum_mul_sum_eq_zero_iff`: `(∑ i ∈ s, e i) * (∑ j ∈ t, f j) = 0` exactly
   when `e i * f j = 0` for all `i ∈ s` and `j ∈ t`.
+* `OrthogonalIdempotents.sumElim`: two orthogonal families that annihilate each other on both sides
+  form together an orthogonal family.
 * `CompleteOrthogonalIdempotents.mul_of_commute`: the products `e i * f j` of two commuting
   complete orthogonal families form a complete orthogonal family.
 * `TauCeti.sum_smul_add_sum_smul_eq_sum_smul_mul`: if `∑ i, e i = 1` and `∑ j, f j = 1`, two
@@ -74,6 +78,19 @@ theorem sum_mul_mul (he : OrthogonalIdempotents e) (a : ι → R) (j : ι) :
     (∑ i, a i * e i) * e j = a j * e j := by
   classical
   simp [Finset.sum_mul, mul_assoc, he.mul_eq]
+
+omit [Fintype ι] in
+/-- Combinations of orthogonal idempotents over a finite set `s` are multiplied coefficientwise:
+`(∑ i ∈ s, a i • e i) * (∑ i ∈ s, b i • e i) = ∑ i ∈ s, (a i * b i) • e i`. -/
+theorem sum_smul_mul_sum_smul {K : Type*} [Mul K] [SMul K R] [IsScalarTower K R R]
+    [IsScalarTower K K R] [SMulCommClass K R R] (he : OrthogonalIdempotents e) (s : Finset ι)
+    (a b : ι → K) :
+    (∑ i ∈ s, a i • e i) * ∑ i ∈ s, b i • e i = ∑ i ∈ s, (a i * b i) • e i := by
+  classical
+  have hzero (c : K) : c • (0 : R) = 0 := by simpa using (smul_mul_assoc c (0 : R) 0).symm
+  rw [Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  simp [smul_mul_smul_comm, he.mul_eq, hi, hzero]
 
 /-- Multiplying a combination `∑ j, e j • m j` of elements of a module with orthogonal idempotent
 coefficients by `e i` gives `e i • m i`. -/
@@ -115,6 +132,19 @@ theorem sum_mul_sum_eq_zero_iff {f : κ → R} (he : OrthogonalIdempotents e)
       _ = 0 := by simp [h]
   · rw [Finset.sum_mul_sum]
     exact Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j hj ↦ h i hi j hj
+
+omit [Fintype ι] in
+/-- Two families of orthogonal idempotents that annihilate each other on both sides form together a
+family of orthogonal idempotents. -/
+theorem sumElim {f : κ → R} (he : OrthogonalIdempotents e)
+    (hf : OrthogonalIdempotents f) (hef : ∀ i j, e i * f j = 0) (hfe : ∀ j i, f j * e i = 0) :
+    OrthogonalIdempotents (Sum.elim e f) where
+  idem := Sum.rec he.idem hf.idem
+  ortho
+    | .inl _, .inl _, h => he.ortho fun h' ↦ h (congrArg _ h')
+    | .inl i, .inr j, _ => hef i j
+    | .inr j, .inl i, _ => hfe j i
+    | .inr _, .inr _, h => hf.ortho fun h' ↦ h (congrArg _ h')
 
 omit [Fintype ι] in
 /-- The pairwise products `e i * f j` of two families of orthogonal idempotents which commute with

@@ -49,6 +49,8 @@ inverse of the first positive eigenvalue of `A`
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
+* `LinearPMap.greenOperator_eq_comp_resolvent`: at every resolvent point `z`,
+  `G = (z G - (1 - Π)) (z - A)⁻¹`, so `G` is a bounded operator times any resolvent of `A`.
 * `LinearPMap.greenOperator_nonneg_iff`: the Green operator is nonnegative exactly when the
   quadratic form of `A` is nonnegative, even when `A` has a nontrivial kernel.
 * `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective`: for a strictly
@@ -232,6 +234,21 @@ theorem greenOperator_apply_apply [A.ker.HasOrthogonalProjection] (u : A.domain)
   rw [hAv, (A.ker.starProjection_apply_eq_zero_iff).2
     (hA.isFormalAdjoint.apply_mem_orthogonal_ker u), sub_zero]
 
+/-- **The Green operator through a resolvent.** At every resolvent point `z` of `A`,
+`G = (z G - (1 - Π)) (z - A)⁻¹`, where `Π` is the orthogonal projection onto `ker A`. So `G` is a
+bounded operator times any resolvent of `A`, and its approximation numbers are at most a constant
+times those of the resolvent. -/
+theorem greenOperator_eq_comp_resolvent [A.ker.HasOrthogonalProjection] {z : ℂ}
+    (hz : z ∈ A.continuousResolventSet) :
+    A.greenOperator hA h =
+      (z • A.greenOperator hA h - (1 - A.ker.starProjection)) ∘L A.resolvent z := by
+  ext f
+  -- Write `f = z u - A u` with `u = (z - A)⁻¹ f` and apply `G A = 1 - Π`.
+  set u : A.domain := ⟨A.resolvent z f, resolvent_mem_domain hz f⟩
+  have hf : f = z • (u : H) - A u := (smul_sub_apply_resolvent hz f).symm
+  conv_lhs => rw [hf]
+  simp [u]
+
 /-- The Green operator vanishes on the kernel of `A`. -/
 theorem greenOperator_apply_of_mem_ker {f : H} (hf : f ∈ A.ker) : A.greenOperator hA h f = 0 := by
   have := h.hasOrthogonalProjection_ker
@@ -265,10 +282,13 @@ theorem greenOperator_eq_zero_iff : A.greenOperator hA h = 0 ↔ A.ker = ⊤ := 
   rw [← A.ker_greenOperator hA h, LinearMap.ker_eq_top, ← ContinuousLinearMap.toLinearMap_zero,
     ContinuousLinearMap.coe_inj]
 
-/-- The Green operator acts on an eigenvector of `A` for a nonzero eigenvalue `μ` as multiplication
-by `μ⁻¹`. -/
-theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ} (hμ : μ ≠ 0)
+/-- The Green operator acts on an eigenvector of `A` for the eigenvalue `μ` as multiplication by
+`μ⁻¹`, read as `0` when `μ = 0`. -/
+theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ}
     (hx : A x = μ • (x : H)) : A.greenOperator hA h x = μ⁻¹ • (x : H) := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · rw [inv_zero, zero_smul]
+    exact A.greenOperator_apply_of_mem_ker hA h (mem_ker_iff.2 ⟨x, rfl, by rw [hx, zero_smul]⟩)
   have := h.hasOrthogonalProjection_ker
   have hxK := hA.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul x hμ hx
   have hGA := A.greenOperator_apply_apply hA h x
@@ -299,23 +319,12 @@ theorem isSelfAdjoint_greenOperator : IsSelfAdjoint (A.greenOperator hA h) := by
         rw [inner_sub_left,
           Submodule.inner_right_of_mem_orthogonal (A.ker.starProjection_apply_mem f) hGg, sub_zero]
 
-/-- The Green operator is compact: `G = R(i) (i G - 1 + Π)` for the compact resolvent `R(i)`. -/
+/-- The Green operator is compact: `G = (i G - (1 - Π)) R(i)` for the compact resolvent `R(i)`. -/
 theorem isCompactOperator_greenOperator : IsCompactOperator (A.greenOperator hA h) := by
   have := h.hasOrthogonalProjection_ker
   have hi := hA.I_mem_continuousResolventSet
-  have hG : A.greenOperator hA h = A.resolvent Complex.I ∘L
-      (Complex.I • A.greenOperator hA h - ContinuousLinearMap.id ℂ H + A.ker.starProjection) := by
-    ext f
-    set g : A.domain := ⟨A.greenOperator hA h f, A.greenOperator_mem_domain hA h f⟩
-    have hf : Complex.I • (g : H) - A g =
-        Complex.I • A.greenOperator hA h f - f + A.ker.starProjection f := by
-      rw [apply_greenOperator]
-      abel
-    simp only [ContinuousLinearMap.comp_apply, _root_.add_apply, _root_.sub_apply,
-      _root_.smul_apply, ContinuousLinearMap.id_apply]
-    rw [← hf, resolvent_smul_sub_apply hi]
-  rw [hG, ContinuousLinearMap.coe_comp]
-  exact (h.isCompactOperator_resolvent hi).comp_clm _
+  rw [A.greenOperator_eq_comp_resolvent hA h hi, ContinuousLinearMap.coe_comp]
+  exact (h.isCompactOperator_resolvent hi).clm_comp _
 
 /-- **Norm bound.** If `c ‖u‖ ≤ ‖A u‖` on `D(A) ∩ (ker A)ᗮ` with `c > 0`, for instance for `c` the
 least absolute value of a nonzero eigenvalue, then `‖G‖ ≤ c⁻¹`. -/

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.BaseChange
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.IsTensorProduct
 -- Private: `Module.Basis.exteriorAlgebra_eq_prod_map_sort` is used only inside a proof.
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
@@ -26,7 +27,8 @@ its intertwining of scalar-extended interior contraction with contraction by
 the scalar-extended functional (`ExteriorAlgebra.baseChangeEquiv_baseChange_contractLeft`) and its
 action on exterior basis vectors (`ExteriorAlgebra.baseChangeEquiv_tmul_basis`). It is also
 compatible with base change along a tower (`ExteriorAlgebra.map_baseChangeEquiv_trans`) and along
-the identity (`ExteriorAlgebra.map_baseChangeEquiv_self`).
+the identity (`ExteriorAlgebra.map_baseChangeEquiv_self`). In terms of `IsBaseChange`, the exterior
+algebra of a base change of `M` is the base change of `⋀ M` (`IsBaseChange.exteriorAlgebra`).
 No flatness or freeness assumption is needed for the basis-free comparisons.
 -/
 
@@ -82,6 +84,13 @@ theorem baseChangeEquiv_one_tmul_algebraMap (r : R) :
     baseChangeEquiv R M A (1 ⊗ₜ algebraMap R _ r) = algebraMap A _ (algebraMap R A r) := by
   rw [← Algebra.TensorProduct.algebraMap_apply', IsScalarTower.algebraMap_apply R A,
     AlgEquiv.commutes]
+
+variable {A} in
+/-- A generator `ι (a ⊗ₜ m)` of the exterior algebra of a scalar extension is the product of the
+scalar `a` with the generator `ι (1 ⊗ₜ m)`. -/
+theorem ι_tmul_eq_algebraMap_mul (a : A) (m : M) :
+    ι A (a ⊗ₜ[R] m) = algebraMap A (ExteriorAlgebra A (A ⊗[R] M)) a * ι A (1 ⊗ₜ[R] m) := by
+  rw [← Algebra.smul_def, ← LinearMap.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 section Tower
 
@@ -181,5 +190,28 @@ theorem baseChangeEquiv_tmul_basis {I : Type*} [LinearOrder I] (b : Module.Basis
     ← Algebra.TensorProduct.includeRight_apply (R := R) (A := A), map_list_prod, map_list_prod]
   simp only [List.map_map, Function.comp_def, Algebra.TensorProduct.includeRight_apply,
     baseChangeEquiv_apply, Module.Basis.baseChange_apply]
+
+variable {A} in
+/-- **Exterior algebras commute with base change**: if `f : M → N` exhibits `N` as the base change
+of `M` to `A`, then the algebra homomorphism `⋀[R] M → ⋀[A] N` extending `f` exhibits `⋀[A] N` as
+the base change of `⋀[R] M` to `A`. -/
+theorem _root_.IsBaseChange.exteriorAlgebra {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
+    [IsScalarTower R A N] {f : M →ₗ[R] N} (h : IsBaseChange A f)
+    {g : ExteriorAlgebra R M →ₐ[R] ExteriorAlgebra A N} (hg : ∀ m, g (ι R m) = ι A (f m)) :
+    IsBaseChange A g.toLinearMap := by
+  have he : Function.Bijective (map h.equiv.toLinearMap) :=
+    ⟨map_injective ⟨h.equiv.symm.toLinearMap, LinearMap.ext h.equiv.symm_apply_apply⟩,
+      map_surjective_iff.mpr h.equiv.surjective⟩
+  refine .of_equiv ((baseChangeEquiv R M A).trans (AlgEquiv.ofBijective _ he)).toLinearEquiv
+    fun x ↦ ?_
+  simp only [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply, AlgEquiv.coe_ofBijective,
+    AlgHom.toLinearMap_apply]
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp [← IsScalarTower.algebraMap_apply]
+  | ι m => simp [baseChangeEquiv_apply, hg]
+  | mul x y hx hy =>
+    simp only [← Algebra.TensorProduct.includeRight_apply, map_mul] at hx hy ⊢
+    rw [hx, hy]
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
 
 end ExteriorAlgebra

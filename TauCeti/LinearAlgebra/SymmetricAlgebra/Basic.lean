@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Rat
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # Generators of symmetric algebras
@@ -18,7 +20,9 @@ algebra (`TauCeti.UniversalEnvelopingAlgebra.ι_injective_of_isLieAbelian`).
 
 The canonical generators generate the symmetric algebra (`SymmetricAlgebra.adjoin_range_ι`),
 and so do the images of any spanning family
-(`SymmetricAlgebra.adjoin_range_ι_comp_eq_top_of_span_eq_top`).
+(`SymmetricAlgebra.adjoin_range_ι_comp_eq_top_of_span_eq_top`). So over a commutative ring the
+symmetric algebra is integral over a subalgebra as soon as the elements of a spanning set are
+(`SymmetricAlgebra.isIntegral_of_span_eq_top`).
 
 For the symmetric algebra of the base semiring itself, every subset containing the degree-one
 element `ι R R 1` generates the whole algebra (`SymmetricAlgebra.adjoin_eq_top_of_ι_one_mem`).
@@ -36,6 +40,8 @@ generalizing `SymmetricAlgebra.lift` and its inverse (`SymmetricAlgebra.lift_sym
 
 Over a `ℚ`-algebra the symmetric algebra has unique divisibility
 (`SymmetricAlgebra.instHasUniqueDiv`), being a `ℚ`-vector space through its scalars.
+The scalars always act faithfully on it (`SymmetricAlgebra.instFaithfulSMul`). The symmetric algebra
+of the zero module is the base semiring (`SymmetricAlgebra.algebraMap_bijective_of_subsingleton`).
 -/
 
 public section
@@ -67,6 +73,18 @@ theorem adjoin_range_ι_comp_eq_top_of_span_eq_top {ι : Type*} (x : ι → M)
     Algebra.adjoin R (Set.range (SymmetricAlgebra.ι R M ∘ x)) = ⊤ := by
   rw [Set.range_comp, ← Algebra.adjoin_span, Submodule.span_image, hx, Submodule.map_top,
     LinearMap.coe_range, adjoin_range_ι]
+
+/-- The symmetric algebra of `M` is integral over a subalgebra `A` if the elements `ι m` are, for
+`m` in a spanning set of `M`. -/
+theorem isIntegral_of_span_eq_top {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    (A : Subalgebra R (SymmetricAlgebra R M)) {s : Set M}
+    (hs : Submodule.span R s = ⊤) (h : ∀ m ∈ s, IsIntegral A (ι R M m)) :
+    Algebra.IsIntegral A (SymmetricAlgebra R M) := by
+  have hle : Algebra.adjoin R (Set.range (ι R M ∘ ((↑) : s → M))) ≤
+      (integralClosure A (SymmetricAlgebra R M)).restrictScalars R :=
+    Algebra.adjoin_le <| Set.range_subset_iff.2 fun m ↦ h m m.property
+  rw [adjoin_range_ι_comp_eq_top_of_span_eq_top _ (by rwa [Subtype.range_coe])] at hle
+  exact ⟨fun _ ↦ hle Algebra.mem_top⟩
 
 /-- Every subset of `R[x] = SymmetricAlgebra R R` containing the degree-one generator
 `x = ι R R 1` generates it as an `R`-algebra. -/
@@ -163,6 +181,18 @@ instance instHasUniqueDiv {R M : Type*} [CommRing R] [Algebra ℚ R] [AddCommMon
     [Module R M] : HasUniqueDiv (SymmetricAlgebra R M) :=
   letI : Module ℚ (SymmetricAlgebra R M) := Module.compHom _ (algebraMap ℚ R)
   HasUniqueDiv.of_module_rat _
+
+/-- The scalars act faithfully on the symmetric algebra: they are a retract of it. -/
+instance instFaithfulSMul : FaithfulSMul R (SymmetricAlgebra R M) :=
+  (faithfulSMul_iff_algebraMap_injective R _).2 (algebraMap_leftInverse M).injective
+
+variable (R M) in
+/-- If `M` is the zero module, then the structure map `R → SymmetricAlgebra R M` is bijective. -/
+theorem algebraMap_bijective_of_subsingleton [Subsingleton M] :
+    Function.Bijective (algebraMap R (SymmetricAlgebra R M)) := by
+  have h : (Algebra.ofId R (SymmetricAlgebra R M)).comp algebraMapInv = AlgHom.id R _ :=
+    hom_ext (Subsingleton.elim _ _)
+  exact ⟨(algebraMap_leftInverse M).injective, fun x ↦ ⟨algebraMapInv x, DFunLike.congr_fun h x⟩⟩
 
 end SymmetricAlgebra
 

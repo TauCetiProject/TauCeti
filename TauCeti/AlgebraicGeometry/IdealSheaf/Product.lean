@@ -9,10 +9,11 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
-# Finite products of ideal sheaves
+# Finite products and intersections of ideal sheaves
 
 The support of a finite product of ideal sheaves is the union of their supports, and the open
 complement of the support of a product of two is the intersection of theirs (`compl_support_mul`).
+The support of an intersection `I ⊓ J` is also the union of the supports (`support_inf`).
 When the supports of finitely many ideal sheaves are pairwise disjoint, their
 product equals their intersection.
 This identifies the sum of section divisors with their set-theoretic union, and of disjoint
@@ -71,6 +72,14 @@ theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
   ext1
   simp
 
+/-- The support of the intersection of two ideal sheaves is the union of their supports. -/
+@[simp]
+theorem support_inf {X : Scheme} (I J : X.IdealSheafData) :
+    (I ⊓ J).support = I.support ⊔ J.support := by
+  refine le_antisymm ?_ (sup_le (support_antitone inf_le_left) (support_antitone inf_le_right))
+  rw [← support_mul]
+  exact support_antitone fun _ ↦ Ideal.mul_le_inf
+
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are
 disjoint. -/
 theorem sup_eq_top_iff_disjoint_support {X : Scheme} {I J : X.IdealSheafData} :
@@ -97,6 +106,12 @@ theorem prod_eq_iInf_of_pairwise_disjoint_support
   have hinf : (⨅ i ∈ s, I i).ideal = ⨅ i ∈ s, (I i).ideal := by
     simpa using ideal_biInf I s.finite_toSet
   simpa [he, hinf] using (map_prod e I s).trans (Ideal.prod_eq_iInf_of_pairwise_isCoprime hcop)
+
+/-- The product of two ideal sheaves with disjoint supports equals their intersection. -/
+theorem mul_eq_inf_of_disjoint_support {X : Scheme} {I J : X.IdealSheafData}
+    (h : Disjoint I.support J.support) : I * J = I ⊓ J := by
+  simpa [iInf_bool_eq] using prod_eq_iInf_of_pairwise_disjoint_support (s := .univ)
+    (I := fun b : Bool ↦ cond b I J) (by rintro (_ | _) - (_ | _) - hb <;> simp_all [disjoint_comm])
 
 /-- The nonvanishing locus of a product lies in that of the left factor. -/
 theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :

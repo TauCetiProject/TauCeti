@@ -29,6 +29,7 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
   the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
+* `DoubleCoset.mk_out_bijective`: the chosen representatives represent each double coset once.
 * `DoubleCoset.apply_out_mk`: a left `H`-invariant and right `K`-invariant function takes the
   same value at `g` and at the chosen representative of the double coset `H g K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
@@ -50,6 +51,8 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset`: the double coset `H (r w) K` of a product
   lies in the product `(H r L) (L w K)` of double cosets, for arbitrary sets `H`, `K` and any set
   `L` containing `1`, in any monoid.
+* `DoubleCoset.doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul`: the product
+  `(HuK)(KvL)` of double cosets of subgroups lies in `HuvL` if `K` splits along `u` and `v`.
 * `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
   `Δ` when `H₁` and `H₂` do.
 * `Subgroup.exists_eq_mul_doubleCosetRep_mul`: factor an element through its chosen double coset
@@ -148,6 +151,12 @@ theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
       (doubleCoset g H K).indicator 1 x := by
   classical
   simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff_right hk]
+
+/-- The chosen representatives `Quotient.out` of the double cosets `H \ G / K` represent each double
+coset exactly once. -/
+theorem mk_out_bijective (H K : Subgroup G) :
+    Function.Bijective fun q : Quotient (H : Set G) (K : Set G) ↦ mk H K q.out := by
+  simpa only [out_eq'] using! Function.bijective_id
 
 /-- A function invariant under left multiplication by `H` and right multiplication by `K` takes
 the same value at `g` and at the chosen representative of the double coset `H g K`. -/
@@ -312,6 +321,20 @@ theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : 
     (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ := by
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hx
   exact Δ.mul_mem (Δ.mul_mem (h₁ ha) hg) (h₂ hb)
+
+/-- If every element of `K` is a product `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`, then
+`(HuK)(KvL) ⊆ HuvL`. -/
+theorem doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul {H K L : Subgroup G} {u v : G}
+    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ u * a * u⁻¹ ∈ H ∧ v⁻¹ * b * v ∈ L) :
+    doubleCoset u H K * doubleCoset v K L ⊆ doubleCoset (u * v) H L := by
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.1 hx
+  obtain ⟨k₃, hk₃, k₄, hk₄, rfl⟩ := mem_doubleCoset.1 hy
+  obtain ⟨a, b, hab, ha, hb⟩ := h _ (K.mul_mem hk₂ hk₃)
+  refine mem_doubleCoset.2
+    ⟨k₁ * (u * a * u⁻¹), H.mul_mem hk₁ ha, v⁻¹ * b * v * k₄, L.mul_mem hb hk₄, ?_⟩
+  calc k₁ * u * k₂ * (k₃ * v * k₄) = k₁ * u * (k₂ * k₃) * v * k₄ := by simp only [mul_assoc]
+    _ = _ := by simp [hab, mul_assoc]
 
 end DoubleCoset
 

@@ -7,17 +7,21 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
 public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import TauCeti.Geometry.Manifold.Instances.Comap.MDifferentiable
 public import TauCeti.AlgebraicTopology.UniversalCover.Countable
 public import TauCeti.Geometry.Manifold.Topology
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.AlgebraicTopology.UniversalCover.Compact
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Universal covers of Lie groups and subgroup covers of manifolds
@@ -75,6 +79,9 @@ Lie group.
   is continuous and its composite with the projection is `C^n`.
 * `TauCeti.UniversalCover.instLieGroup`: the universal cover of a Lie group is a Lie group.
 * `TauCeti.UniversalCover.instContMDiffConstSMul`: the deck transformations are `C^n`.
+* `TauCeti.UniversalCover.exists_contMDiff_lift_ofCurve`: the `C^n` lift of a `C^n` curve through
+  the base point, whose value at a later return to the base point is the translate of the constant
+  path by the inverse of the loop class of the curve.
 * `TauCeti.UniversalCover.exists_contMDiff_smul_eq_apply`: for an action `φ` of the fundamental
   group of a path-connected σ-compact manifold on a normed space `F` by affine maps, a smooth map
   `f` from the universal cover to `F` with `f (g • p) = φ g (f p)`. It is the sum
@@ -84,6 +91,8 @@ Lie group.
 * `TauCeti.UniversalCover.exists_contMDiff_smul_eq_add`: the case of translations of `ℝ`. For a real
   homomorphism `P` of the fundamental group, there is a smooth function `F` on the universal cover
   with `F (g • p) = F p + P g`.
+* `Path.exists_homotopic_contMDiff_extend` and `FundamentalGroup.exists_contMDiff_ofCurve_eq`:
+  every path class on a real `C^n` manifold has a `C^n` representative, including loop classes.
 
 ## References
 
@@ -271,6 +280,40 @@ instance instLieGroup : LieGroup I n (UniversalCover (1 : G)) :=
 
 end LieGroup
 
+/-! ### Lifts of curves -/
+
+section Curve
+
+open Function
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {X : Type*} [TopologicalSpace X] [ChartedSpace H X]
+  [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X] {x₀ : X}
+
+/-- **Lifts of curves to the universal cover.** A `C^n` curve `c` through `x₀` at the times `s` and
+`t` has a `C^n` lift to the universal cover which is the constant path at time `s`. At time `t` the
+lift is the translate of the constant path by the inverse of the loop class of `c`
+(`TauCeti.FundamentalGroup.ofCurve`). -/
+theorem exists_contMDiff_lift_ofCurve {c : ℝ → X} (hc : ContMDiff 𝓘(ℝ, ℝ) I n c) {s t : ℝ}
+    (hs : c s = x₀) (ht : c t = x₀) :
+    ∃ C : ℝ → UniversalCover x₀, ContMDiff 𝓘(ℝ, ℝ) I n C ∧ proj ∘ C = c ∧
+      C s = basepointLift x₀ ∧
+      C t = (FundamentalGroup.ofCurve hc.continuous hs ht)⁻¹ •
+        (basepointLift x₀ : UniversalCover x₀) := by
+  obtain ⟨C, ⟨hCs, hC⟩, -⟩ := (isCoveringMap x₀).existsUnique_continuousMap_lifts
+    ⟨c, hc.continuous⟩ s (basepointLift x₀) ((proj_basepointLift x₀).trans hs.symm)
+  refine ⟨C, contMDiff_iff.2 ⟨C.continuous, hC.symm ▸ hc⟩, hC, hCs, ?_⟩
+  -- The affine reparametrization of `C` lifts that of `c`, so its end is the monodromy.
+  let Γ : C(unitInterval, UniversalCover x₀) := ⟨fun τ ↦ C (s + τ * (t - s)), by fun_prop⟩
+  have hΓ (γ : Path x₀ x₀) (hγ : ∀ τ : unitInterval, γ τ = c (s + τ * (t - s))) :
+      ((isCoveringMap x₀).monodromy (.mk γ) (basepointLift x₀) : UniversalCover x₀) = Γ 1 :=
+    (isCoveringMap x₀).monodromy_eq_apply_one
+      (funext fun τ ↦ (congrFun hC _).trans (hγ τ).symm) (by simp [Γ, hCs])
+  rw [← monodromy_basepointLift, FundamentalGroup.ofCurve_eq_fromPath]
+  exact (show C t = Γ 1 by simp [Γ]).trans (hΓ _ fun _ ↦ rfl).symm
+
+end Curve
+
 /-! ### Equivariant functions -/
 
 section Equivariant
@@ -355,6 +398,63 @@ theorem exists_contMDiff_smul_eq_add (P : Additive (FundamentalGroup M x₀) →
 end Equivariant
 
 end TauCeti.UniversalCover
+
+/-! ### Representatives of path and loop classes -/
+
+section Representatives
+
+open TauCeti TauCeti.UniversalCover
+
+variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  [TopologicalSpace M] [ChartedSpace G M] {x y : M}
+
+/-- Every path in a real `C^n` manifold, possibly with corners, is homotopic relative to its
+endpoints to a path whose extension to `ℝ`, constant before `0` and after `1`, is `C^n`.
+
+Join the constant path to the given path class by a `C^n` curve in the universal cover, then
+project to the base. -/
+theorem Path.exists_homotopic_contMDiff_extend (n : ℕ∞) [IsManifold J n M] (γ : Path x y) :
+    ∃ γ' : Path x y, γ.Homotopic γ' ∧ ContMDiff 𝓘(ℝ, ℝ) J n γ'.extend := by
+  have := J.locallyPathConnectedSpace_of_chartedSpace M
+  have := J.semilocallySimplyConnectedSpace M
+  obtain ⟨C, hC, h₀, h₁⟩ := exists_contMDiff_curve (I := J) (n := n)
+    (ofBasedPath x (BasedPath.refl x)) (UniversalCover.mk y (.mk γ))
+  let c : ℝ → M := proj ∘ C
+  have hc : ContMDiff 𝓘(ℝ, ℝ) J n c := (contMDiff_proj x).comp hC
+  have hc₀ (t : ℝ) (ht : t ≤ 0) : c t = x := by simp [c, h₀ t ht]
+  have hc₁ (t : ℝ) (ht : 1 ≤ t) : c t = y := by simp [c, h₁ t ht]
+  let γ' := Path.ofLine hc.continuous.continuousOn (hc₀ 0 le_rfl) (hc₁ 1 le_rfl)
+  refine ⟨γ', ?_, ?_⟩
+  · -- The endpoint of the lift recovers the original path class.
+    have h := apply_one_eq_ofBasedPath (g := fun t ↦ C t)
+      (hC.continuous.comp continuous_subtypeVal) (BasedPath.ofPath γ')
+      (fun _ ↦ by simp only [BasedPath.ofPath_apply, γ', Path.ofLine_apply, c, Function.comp_apply])
+      (by rw [Set.Icc.coe_zero]; exact h₀ 0 le_rfl)
+    rw [Set.Icc.coe_one, ofBasedPath_ofPath, h₁ 1 le_rfl] at h
+    exact Path.Homotopic.Quotient.exact (eq_of_heq (UniversalCover.mk.inj h).2)
+  · -- By definition, `Path.extend` applies `Set.IccExtend` to the restriction of `c`.
+    have hext : γ'.extend = c :=
+      Set.IccExtend_eq_self zero_le_one c
+        (fun t ht ↦ (hc₀ t ht.le).trans (hc₀ 0 le_rfl).symm)
+        (fun t ht ↦ (hc₁ t ht.le).trans (hc₁ 1 le_rfl).symm)
+    rwa [hext]
+
+variable (J) in
+/-- Every element of the fundamental group of a real `C^n` manifold, possibly with corners, is the
+class of the restriction to `[0, 1]` of a `C^n` curve. -/
+theorem FundamentalGroup.exists_contMDiff_ofCurve_eq (n : ℕ∞) [IsManifold J n M]
+    (c : FundamentalGroup M x) :
+    ∃ (γ : ℝ → M) (hγ : ContMDiff 𝓘(ℝ, ℝ) J n γ) (h₀ : γ 0 = x) (h₁ : γ 1 = x),
+      FundamentalGroup.ofCurve hγ.continuous h₀ h₁ = c := by
+  obtain ⟨p, rfl⟩ : ∃ p : Path x x, FundamentalGroup.fromPath (.mk p) = c :=
+    ⟨_, FundamentalGroup.fromPath_mk_out c⟩
+  obtain ⟨p', h, hp'⟩ := p.exists_homotopic_contMDiff_extend (J := J) n
+  refine ⟨p'.extend, hp', p'.extend_zero, p'.extend_one, ?_⟩
+  rw [FundamentalGroup.ofCurve_eq_fromPath, Path.Homotopic.Quotient.eq.2 h]
+  simp only [sub_zero, mul_one, zero_add, Path.ofLine_extend]
+
+end Representatives
 
 section UniversalCoverExistence
 

@@ -63,8 +63,10 @@ theorem `TauCeti.Wkp.dense_contDiffOn_representatives`.
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_ball_subset`: the same with the averages written
   as norms, `‖u - u_B‖_{Lˢ(B)} ≤ K t μ(B)^(-δ) ‖∇u‖_{L^q(B)}`, with the constant
   `K = TauCeti.sobolevPoincareConst n δ`.
-* `TauCeti.W1p.eLpNorm_sub_setAverage_le_of_ae_eq`: the same for functions agreeing almost
-  everywhere on the ball with the value and the gradient of a Sobolev function.
+* `TauCeti.W1p.eLpNorm_value_le_of_ball_subset`: the Sobolev inequality on a ball,
+  `‖u‖_{Lˢ(B)} ≤ μ(B)^(-δ) (K t ‖∇u‖_{L^q(B)} + ‖u‖_{L^q(B)})`.
+* `TauCeti.W1p.eLpNorm_sub_setAverage_le_of_ae_eq`: the Sobolev–Poincaré inequality for functions
+  agreeing almost everywhere on the ball with the value and the gradient of a Sobolev function.
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_memLp`: the same on the balls inside a ball on
   which the value and the gradient lie in `Lᵖ`, with the gain from `L^q` to `Lᵖ`.
 
@@ -477,6 +479,55 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_of_ball_subset [Nontrivial E] {p₀ 
         rw [ENNReal.rpow_add _ _ hB0 hBt]
         ring
     _ = _ := by rw [← hδ]; ring_nf
+
+/-- **The Sobolev inequality on a ball, in norms.** Let `1 ≤ q < ∞`, `q ≤ s < ∞` with
+`δ = 1/q - 1/s < 1/n`, and let `u ∈ W^{1,p₀}(Omega)` with `q ≤ p₀`. On every ball
+`B = B(x₀, t) ⊆ Omega`
+
+`‖u‖_{Lˢ(B)} ≤ mu(B)^(-δ) (K t ‖∇u‖_{L^q(B)} + ‖u‖_{L^q(B)})`,
+
+with `K = TauCeti.sobolevPoincareConst n δ`. This is the Sobolev–Poincaré inequality
+`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_ball_subset` with the average of `u` bounded by its
+`L^q` norm. -/
+theorem W1p.eLpNorm_value_le_of_ball_subset [Nontrivial E] {p₀ q : ℝ≥0∞}
+    [Fact (1 ≤ p₀)] [Fact (1 ≤ q)] (hq : q ≠ ⊤) (hqp₀ : q ≤ p₀) {s : ℝ≥0} (hqs : q ≤ s) {δ : ℝ}
+    (hδ : q.toReal⁻¹ - (s : ℝ)⁻¹ = δ) (hδn : δ < (finrank ℝ E : ℝ)⁻¹) {x₀ : E} {t : ℝ}
+    (ht : 0 < t) (hball : ball x₀ t ⊆ (Omega : Set E)) (u : W1p mu Omega p₀) :
+    eLpNorm (W1p.value u) s (mu.restrict (ball x₀ t)) ≤
+      mu (ball x₀ t) ^ (-δ) * (ENNReal.ofReal (sobolevPoincareConst (finrank ℝ E) δ * t) *
+        eLpNorm (W1p.gradient u) q (mu.restrict (ball x₀ t)) +
+          eLpNorm (W1p.value u) q (mu.restrict (ball x₀ t))) := by
+  set B := ball x₀ t
+  set m := ⨍ y in B, W1p.value u y ∂mu
+  have hB0 : mu B ≠ 0 := (measure_ball_pos mu x₀ ht).ne'
+  have hBt : mu B ≠ ⊤ := measure_ball_lt_top.ne
+  have hq1 : (1 : ℝ≥0∞) ≤ q := Fact.out
+  have hs0 : (s : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le (hq1.trans hqs)).ne'
+  -- The average is bounded by the `L^q` norm.
+  have hm : eLpNorm (fun _ : E => m) s (mu.restrict B) ≤
+      mu B ^ (-δ) * eLpNorm (W1p.value u) q (mu.restrict B) := by
+    rw [eLpNorm_const' _ hs0 ENNReal.coe_ne_top, Measure.restrict_apply_univ]
+    calc _ ≤ mu B ^ (-q.toReal⁻¹) * eLpNorm (W1p.value u) q (mu.restrict B) *
+          mu B ^ (1 / (s : ℝ≥0∞).toReal) := by
+          gcongr
+          exact enorm_setAverage_le hq1
+      _ = mu B ^ (-q.toReal⁻¹ + (s : ℝ)⁻¹) * eLpNorm (W1p.value u) q (mu.restrict B) := by
+          rw [ENNReal.rpow_add _ _ hB0 hBt, ENNReal.coe_toReal, one_div]
+          ring
+      _ = _ := by rw [← hδ, neg_sub, neg_add_eq_sub]
+  calc eLpNorm (W1p.value u) s (mu.restrict B)
+      = eLpNorm ((fun x => W1p.value u x - m) + fun _ => m) s (mu.restrict B) := by
+        congr 1
+        ext x
+        simp
+    _ ≤ eLpNorm (fun x => W1p.value u x - m) s (mu.restrict B) +
+          eLpNorm (fun _ : E => m) s (mu.restrict B) := eLpNorm_add_le (hq1.trans hqs)
+    _ ≤ ENNReal.ofReal (sobolevPoincareConst (finrank ℝ E) δ * t) * mu B ^ (-δ) *
+          eLpNorm (W1p.gradient u) q (mu.restrict B) +
+        mu B ^ (-δ) * eLpNorm (W1p.value u) q (mu.restrict B) :=
+        add_le_add (W1p.eLpNorm_value_sub_setAverage_le_of_ball_subset hq hqp₀ hqs hδ hδn ht
+          hball u) hm
+    _ = _ := by ring
 
 /-- **The Sobolev–Poincaré inequality on a ball, in norms, for representatives.** If `f` and `g`
 agree almost everywhere on `B = B(x₀, t) ⊆ Omega` with the value and the gradient of

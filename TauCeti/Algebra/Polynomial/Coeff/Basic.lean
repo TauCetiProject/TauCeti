@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Operations
+import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Factorial.Basic
 
@@ -16,7 +17,9 @@ Multiplication by `X ^ l` shifts a polynomial's coefficients by `l`. When its de
 bounded by `n`, the shifted coefficients vanish outside the window from `l` to `l + n`.
 This identity identifies bounded coefficient rows with coefficients of shifted polynomials.
 Such a polynomial is determined by its coefficients indexed by `Fin (n + 1)`:
-`Polynomial.eq_of_natDegree_le_of_coeff_fin_eq`.
+`Polynomial.eq_of_natDegree_le_of_coeff_fin_eq`. An integer polynomial is also determined by
+intervals, in any preordered type with integer casts, that contain its coefficients and no other
+integers: `Polynomial.eq_of_coeff_mem_Icc`.
 
 If `p` has smaller degree than `q`, then the largest degree at which the coefficients of `p` and
 `q` differ is the degree of `q`, where `p` has coefficient `0`.
@@ -38,7 +41,9 @@ or lies in the finite union `P.support.biUnion fun j ↦ (P.coeff j).coeffs`
 
 We also record basic nonvanishing facts for coefficients: a polynomial with a nonzero coefficient is
 nonzero (`Polynomial.ne_zero_of_coeff_ne_zero`), and any divisor of a polynomial with nonzero
-constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`).
+constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`). The coefficients
+of a nonzero integer polynomial have sum of squares at least `1`
+(`Polynomial.one_le_sum_coeff_sq`).
 
 A nonzero coefficient of a bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the supports of
 polynomial-valued finitely supported functions `c` and `d`, comes from nonzero coefficients of
@@ -61,6 +66,11 @@ theorem coeff_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) (i : ℕ) :
   rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
   rcases i with _ | _ | _ | i <;> simp
 
+/-- The quadratic `X² - b X + c` is monic. -/
+theorem monic_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) :
+    (X ^ 2 - C b * X + C c : R[X]).Monic := by
+  monicity!
+
 /-- The coefficients of `X ^ l * p` vanish outside the window from `l` to `l + n`
 when `p.natDegree ≤ n`. -/
 theorem coeff_X_pow_mul_of_natDegree_le {R : Type*} [Semiring R]
@@ -74,6 +84,21 @@ theorem eq_of_natDegree_le_of_coeff_fin_eq {R : Type*} [Semiring R] {p q : R[X]}
     (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n) (h : ∀ i : Fin (n + 1), p.coeff i = q.coeff i) :
     p = q :=
   (ext_iff_natDegree_le hp hq).2 fun k hk => h ⟨k, Nat.lt_succ_of_le hk⟩
+
+/-- **Recovery from coefficient intervals.** Let `P` and `Q` be integer polynomials and, for each
+`k ≤ max P.natDegree Q.natDegree`, let `[l k, u k]` be an interval (in a preordered type with
+integer casts) that contains `Q.coeff k` and contains no integer other than `P.coeff k`. Then
+`P = Q`.
+
+The hypothesis is on the exact coefficient `Q.coeff k`, not on an approximation to it; the width
+of the intervals plays no role beyond the uniqueness of the integer they contain. -/
+theorem eq_of_coeff_mem_Icc {α : Type*} [IntCast α] [Preorder α] {P Q : ℤ[X]} {l u : ℕ → α}
+    (hQ : ∀ k ≤ max P.natDegree Q.natDegree, (Q.coeff k : α) ∈ Set.Icc (l k) (u k))
+    (hP : ∀ k ≤ max P.natDegree Q.natDegree, ∀ m : ℤ, (m : α) ∈ Set.Icc (l k) (u k) →
+      m = P.coeff k) :
+    P = Q :=
+  (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦
+    (hP k hk _ (hQ k hk)).symm
 
 /-- If `p` has smaller degree than `q`, then the largest degree at which `p` and `q` differ is the
 degree of `q`, where `p` has coefficient `0`. So for an irreflexive relation `r`, there is a
@@ -170,6 +195,12 @@ theorem coeff_zero_ne_zero_of_dvd {R : Type*} [Semiring R] {p q : R[X]}
     (hdvd : p ∣ q) (hq : q.coeff 0 ≠ 0) : p.coeff 0 ≠ 0 := by
   obtain ⟨r, rfl⟩ := hdvd
   exact left_ne_zero_of_mul (by rwa [← mul_coeff_zero])
+
+/-- A nonzero integer polynomial `f` has `∑ᵢ fᵢ² ≥ 1`. -/
+theorem one_le_sum_coeff_sq {f : ℤ[X]} (hf : f ≠ 0) :
+    1 ≤ ∑ i ∈ f.support, f.coeff i ^ 2 :=
+  Int.add_one_le_iff.2 <| Finset.sum_pos
+    (fun _ hi ↦ sq_pos_of_ne_zero (mem_support_iff.1 hi)) (support_nonempty.2 hf)
 
 /-- A nonzero coefficient of `X ^ m` in the bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the
 supports of polynomial-valued finitely supported functions `c` and `d`, with matrix coefficients

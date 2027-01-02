@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 public import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Data.Set.Card
+import TauCeti.MeasureTheory.MeasurableSpace.Disjointed
 
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
@@ -28,6 +29,9 @@ more than `k` sets by the sum of their outer measures divided by `k + 1`.
   and `MeasureTheory.lintegral_encard_setOf_le_tsum`: `∫⁻ x, #{k | P k x} ∂μ` equals
   `∑' k, μ {x | P k x}` for null-measurable (in particular measurable) predicates and is bounded
   above by that outer-measure sum in general.
+* `MeasureTheory.lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion`: an integral formula for the
+  mean number of points of a random set in a measurable set `B` may be checked on the pieces of a
+  countable measurable cover of `B`.
 * `MeasureTheory.measure_lt_encard_setOf_le`: the outer measure of points in more than `k` sets
   of a countable family is at most the sum of their outer measures divided by `k + 1`.
 * `MeasureTheory.measure_lt_card_filter_le`: the finite-family version using `Finset.filter`.
@@ -35,6 +39,12 @@ more than `k` sets by the sum of their outer measures divided by `k + 1`.
   `MeasureTheory.lintegral_enat_le_tsum`: `∫⁻ x, (f x : ℝ≥0∞) ∂μ` equals
   `∑' k, μ {x | (k : ℕ∞) < f x}` when strict superlevel sets are null-measurable (in particular
   measurable), and is bounded above by `∑' k, μ {x | (k : ℕ∞) < f x}` for arbitrary `f : β → ℕ∞`.
+* `AEMeasurable.lintegral_sum_range_eq_tsum`: the weighted version for an `ℕ`-valued function `f`,
+  `∫⁻ x, ∑ i < f x, g i ∂μ = ∑' i, g i * μ {x | i < f x}`.
+* `AEMeasurable.lintegral_choose_two_eq_tsum`: the case `g i = i`, a tail-sum formula for the
+  second binomial moment, `∫⁻ x, (f x).choose 2 ∂μ = ∑' i, i * μ {x | i < f x}`.
+* `MeasureTheory.Measure.measure_Ioi_eq_tsum_singleton`: for a measure on `ℕ`, the tail
+  `ν {k | j < k}` is the sum of the masses `ν {i + j + 1}`.
 * `ENNReal.le_encard_setOf_natCast_lt`: an extended nonnegative number is at most the number of
   natural numbers below it.
 * `MeasureTheory.lintegral_le_tsum_measure_natCast_lt`: for an arbitrary `f : β → ℝ≥0∞`,
@@ -104,6 +114,40 @@ theorem lintegral_enat_le_tsum {β : Type*} [MeasurableSpace β] (μ : Measure �
   (lintegral_congr fun _ => by simp).trans_le
     (lintegral_encard_setOf_le_tsum μ fun (k : ℕ) x => (k : ℕ∞) < f x)
 
+/-- **Weighted tail-sum formula.** For an almost everywhere measurable `ℕ`-valued function `f` and
+weights `g i : ℝ≥0∞`, the integral of `∑ i < f x, g i` is the sum of the weights `g i` times the
+measures of the sets `{x | i < f x}`. The weights `g i = 1` give the integral of `f` itself. -/
+theorem _root_.AEMeasurable.lintegral_sum_range_eq_tsum {β : Type*} [MeasurableSpace β]
+    {μ : Measure β} {f : β → ℕ} (hf : AEMeasurable f μ) (g : ℕ → ℝ≥0∞) :
+    ∫⁻ x, ∑ i ∈ Finset.range (f x), g i ∂μ = ∑' i, g i * μ {x | i < f x} := by
+  have hm (i : ℕ) : NullMeasurableSet {x | i < f x} μ := nullMeasurableSet_lt aemeasurable_const hf
+  have hsum (x : β) : ∑ i ∈ Finset.range (f x), g i =
+      ∑' i, {x | i < f x}.indicator (fun _ ↦ g i) x := by
+    rw [sum_eq_tsum_indicator]
+    exact tsum_congr fun i ↦ by simp [Set.indicator_apply]
+  simp only [hsum]
+  rw [lintegral_tsum fun i ↦ aemeasurable_const.indicator₀ (hm i)]
+  simp only [lintegral_indicator_const₀ (hm _)]
+
+/-- **Tail-sum formula for the second binomial moment.** For an almost everywhere measurable
+`ℕ`-valued function `f`, the integral of `f x * (f x - 1) / 2` is the sum over `i` of `i` times the
+measure of the set `{x | i < f x}`. -/
+theorem _root_.AEMeasurable.lintegral_choose_two_eq_tsum {β : Type*} [MeasurableSpace β]
+    {μ : Measure β} {f : β → ℕ} (hf : AEMeasurable f μ) :
+    ∫⁻ x, ((f x).choose 2 : ℝ≥0∞) ∂μ = ∑' i : ℕ, (i : ℝ≥0∞) * μ {x | i < f x} := by
+  rw [← hf.lintegral_sum_range_eq_tsum]
+  exact lintegral_congr fun x ↦ by rw [← Nat.cast_sum, Finset.sum_range_id, Nat.choose_two_right]
+
+/-- The mass that a measure on `ℕ` gives to the integers above `j` is the sum of the masses of the
+points `i + j + 1`. -/
+theorem Measure.measure_Ioi_eq_tsum_singleton (ν : Measure ℕ) (j : ℕ) :
+    ν (Set.Ioi j) = ∑' i : ℕ, ν {i + j + 1} := by
+  have hIoi : Set.Ioi j = ⋃ i : ℕ, {i + j + 1} := by
+    ext k
+    simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_singleton_iff]
+    exact ⟨fun h ↦ ⟨k - j - 1, by lia⟩, fun ⟨i, hi⟩ ↦ by lia⟩
+  rw [hIoi, measure_iUnion (fun a b hab ↦ by simpa using hab) fun i ↦ measurableSet_singleton _]
+
 /-- An extended nonnegative number `r` is at most the number of natural numbers below it. -/
 theorem _root_.ENNReal.le_encard_setOf_natCast_lt (r : ℝ≥0∞) :
     r ≤ ({m : ℕ | (m : ℝ≥0∞) < r}.encard : ℝ≥0∞) := by
@@ -164,5 +208,39 @@ theorem measure_lt_card_filter_le {ι Ω : Type*} [MeasurableSpace Ω]
     rw [himage, Set.encard_coe_eq_coe_finsetCard]
   simpa only [hcount, ENat.natCast_lt_natCast, I.tsum_subtype (fun i ↦ P (s i))]
     using measure_lt_encard_setOf_le P (fun i : I ↦ s i) k
+
+/-- **Localizing a mean count.** Let `{x | Z x ω}` be a random set and let the measurable set `B` be
+covered by countably many measurable sets `W i`. If, for every measurable subset of a set `B ∩ W i`,
+the number of its points in that subset is almost everywhere measurable and has as mean the integral
+of `f` over the subset, then the mean number of its points in `B` is the integral of `f` over `B`.
+-/
+theorem lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion {X Ω ι : Type*} [MeasurableSpace X]
+    [MeasurableSpace Ω] [Countable ι] {μ : Measure X} {P : Measure Ω} {Z : X → Ω → Prop}
+    {f : X → ℝ≥0∞} {B : Set X} (hB : MeasurableSet B) {W : ι → Set X}
+    (hW : ∀ i, MeasurableSet (W i)) (hBW : B ⊆ ⋃ i, W i)
+    (hZ : ∀ i, ∀ C ⊆ B ∩ W i, MeasurableSet C →
+      AEMeasurable (fun ω ↦ ({x ∈ C | Z x ω}.encard : ℝ≥0∞)) P)
+    (h : ∀ i, ∀ C ⊆ B ∩ W i, MeasurableSet C →
+      ∫⁻ ω, {x ∈ C | Z x ω}.encard ∂P = ∫⁻ x in C, f x ∂μ) :
+    ∫⁻ ω, {x ∈ B | Z x ω}.encard ∂P = ∫⁻ x in B, f x ∂μ := by
+  -- cut `B` into disjoint measurable pieces, each contained in one of the sets `W i`
+  obtain ⟨D, hDW, hDm, hDd, hDB, -⟩ :=
+    Set.countable_univ.exists_measurableSet_pairwiseDisjoint_biUnion_eq (S := fun i ↦ B ∩ W i)
+      fun i _ ↦ hB.inter (hW i)
+  simp only [Set.PairwiseDisjoint, Set.pairwise_univ] at hDd
+  simp only [Set.biUnion_univ, ← Set.inter_iUnion, Set.inter_eq_left.2 hBW] at hDB
+  have hcount (ω : Ω) :
+      ({x ∈ B | Z x ω}.encard : ℝ≥0∞) = ∑' i, ({x ∈ D i | Z x ω}.encard : ℝ≥0∞) := by
+    have hU : {x ∈ B | Z x ω} = ⋃ i, {x ∈ D i | Z x ω} := by
+      rw [← hDB]
+      ext
+      simp
+    simp only [← ENNReal.tsum_set_one, hU]
+    exact tsum_iUnion (f := fun _ ↦ (1 : ℝ≥0∞)) fun i _ j _ hij ↦
+      (hDd hij).mono (Set.sep_subset _ _) (Set.sep_subset _ _)
+  simp_rw [hcount]
+  rw [lintegral_tsum fun i ↦ hZ i _ (hDW i) (hDm i)]
+  conv_rhs => rw [← hDB, lintegral_iUnion hDm hDd]
+  exact tsum_congr fun i ↦ h i _ (hDW i) (hDm i)
 
 end MeasureTheory

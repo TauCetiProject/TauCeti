@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.KrullTopology
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 
 /-!
@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.S
 Let `E` be a field (a number field in the case of interest) inside a field `Ω`, and
 `G_E = Gal(Ω/E)`, the group `Ω ≃ₐ[E] Ω` with the Krull topology. For a set `T` of finite places of
 `E`, `I_T ⊆ G_E` (`TauCeti.GaloisRep.inertiaAbove E Ω T`, in
-`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Inertia/Above.lean`) is the union of the
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Inertia/Above/Basic.lean`) is the union of the
 inertia groups at the places of `Ω` above the places of `T`.
 
 For a map `ρ : G_E → Mₙ(O)`, an `O`-module `B`, a set `S` of finite places of `E` and a set `L` of

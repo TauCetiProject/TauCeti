@@ -9,6 +9,7 @@ public import Mathlib.Topology.Hom.ContinuousEval
 public import Mathlib.Topology.MetricSpace.Antilipschitz
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Compact
+public import Mathlib.Topology.Sets.VietorisTopology
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Instances.Real.Lemmas
 
@@ -23,12 +24,19 @@ We also show that a map `x ↦ (f x, g x)` is antilipschitz, and uniformly induc
 `g` are uniformly continuous, on a set where `dist x y` is bounded by a combination of
 `dist (f x) (f y)` and `dist (g x) (g y)`.
 
+A continuous antilipschitz map from a complete space has closed range
+(`AntilipschitzWith.isClosed_range_of_continuous`); Mathlib's `AntilipschitzWith.isClosed_range`
+assumes uniform continuity.
+
 `AntilipschitzWith.domRestrict_mono` restricts inverse-Lipschitz control on a set to any subset,
 and `AntilipschitzWith.dist_le_add_one_mul_of_domRestrict` gives the strictly-positive-constant
 distance bound `dist x y ≤ (L + 1) * dist (f x) (f y)` on `s`.
 
 `TauCeti.antilipschitzWith_domRestrict_of_sub_le_mul_sub` turns signed increment bounds
 on a real subset into an antilipschitz estimate for the restriction.
+
+`TauCeti.isClosed_setOfPred_antilipschitzWith_domRestrict` shows that, for a fixed constant, the
+pairs of a compact set and a map that is antilipschitz on it form a closed set.
 
 ## Inverse-Lipschitz bounds at a point
 
@@ -69,7 +77,7 @@ an injective immersion near every anchor `z ≠ 0` but identifies `z` with `-z`.
 
 public section
 
-open Filter Set Metric
+open Filter Set Metric TopologicalSpace
 open scoped NNReal ENNReal Topology
 
 namespace IsCompact
@@ -148,6 +156,17 @@ theorem prodMk_of_dist_le {X Y Z : Type*} [PseudoMetricSpace X] [PseudoMetricSpa
   rw [NNReal.coe_add]
   nlinarith [h x y, mul_le_mul_of_nonneg_left hf A.coe_nonneg,
     mul_le_mul_of_nonneg_left hg B.coe_nonneg]
+
+/-- A continuous antilipschitz map from a complete space has closed range. Unlike
+`AntilipschitzWith.isClosed_range`, the map need only be continuous, not uniformly continuous:
+the preimage of the neighbourhood filter of a point of the closure is a Cauchy filter. -/
+theorem isClosed_range_of_continuous {X Y : Type*} [PseudoEMetricSpace X] [EMetricSpace Y]
+    [CompleteSpace X] {f : X → Y} {K : ℝ≥0} (hf : AntilipschitzWith K f) (hfc : Continuous f) :
+    IsClosed (range f) := by
+  refine isClosed_of_closure_subset fun z hz ↦ ?_
+  have := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hz)
+  obtain ⟨a, ha⟩ := CompleteSpace.complete ((cauchy_nhds (a := z)).comap hf.comap_uniformity_le)
+  exact ⟨a, tendsto_nhds_unique ((hfc.tendsto a).mono_left ha) tendsto_comap⟩
 
 end AntilipschitzWith
 
@@ -287,6 +306,33 @@ theorem isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist {F : Type*} [Fu
     IsClosed {p : F × α | AntilipschitzWithFrom K p.1 p.2 ∧ δ ≤ infEDist (p.1 p.2) s} :=
   (isClosed_setOfPred_antilipschitzWithFrom K).inter
     (isClosed_le continuous_const (continuous_infEDist.comp continuous_eval))
+
+/-- For maps with continuous evaluation, such as continuous maps out of a locally compact space
+with the compact-open topology, the pairs of a compact set `s` and a map that is antilipschitz with
+constant `K` on `s` form a closed set. -/
+theorem isClosed_setOfPred_antilipschitzWith_domRestrict {F : Type*} [FunLike F α β]
+    [TopologicalSpace F] [ContinuousEval F α β] (K : ℝ≥0) :
+    IsClosed {p : Compacts α × F | AntilipschitzWith K ((p.1 : Set α).domRestrict p.2)} := by
+  refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun p hp ↦ ?_)
+  simp only [mem_compl_iff, mem_ofPred_eq, AntilipschitzWith, not_forall, not_le, Subtype.exists,
+    domRestrict_apply, Subtype.edist_mk_mk] at hp
+  obtain ⟨x, hx, y, hy, hxy⟩ := hp
+  -- The strict inequality persists for nearby points and maps.
+  have hO : IsOpen {q : F × α × α | K * edist (q.1 q.2.1) (q.1 q.2.2) < edist q.2.1 q.2.2} :=
+    isOpen_lt (ENNReal.continuous_const_mul ENNReal.coe_ne_top |>.comp (by fun_prop))
+      (by fun_prop)
+  obtain ⟨A, B, hA, hpA, hB, hxyB, hAB⟩ := mem_nhds_prod_iff'.1
+    (hO.mem_nhds (mem_ofPred_eq.mpr hxy : (p.2, x, y) ∈ _))
+  obtain ⟨X, Y, hX, hxX, hY, hyY, hXY⟩ := mem_nhds_prod_iff'.1 (hB.mem_nhds hxyB)
+  filter_upwards [(((Compacts.isOpen_inter_nonempty_of_isOpen hX).inter
+    (Compacts.isOpen_inter_nonempty_of_isOpen hY)).prod hA).mem_nhds
+      ⟨⟨⟨x, hx, hxX⟩, ⟨y, hy, hyY⟩⟩, hpA⟩] with q hq
+  obtain ⟨⟨⟨x', hx', hxX'⟩, ⟨y', hy', hyY'⟩⟩, hqA⟩ := hq
+  have hlt : K * edist (q.2 x') (q.2 y') < edist x' y' :=
+    mem_ofPred_eq.mp (hAB (mk_mem_prod hqA (hXY (mk_mem_prod hxX' hyY'))))
+  simp only [mem_compl_iff, mem_ofPred_eq, AntilipschitzWith, not_forall, not_le, Subtype.exists,
+    domRestrict_apply, Subtype.edist_mk_mk]
+  exact ⟨x', hx', y', hy', hlt⟩
 
 end PseudoEMetricSpace
 

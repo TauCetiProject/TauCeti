@@ -8,7 +8,10 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.LinearAlgebra.Coevaluation
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import TauCeti.Algebra.Category.FiniteIsocrystal.Abelian
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Monoidal
+
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The dual of a finite isocrystal
@@ -20,8 +23,9 @@ coevaluation `L → D ⊗ D^∨`, `1 ↦ ∑ eᵢ ⊗ eᵢ^∨`, intertwine the 
 of `D` in the symmetric monoidal category of finite isocrystals. Hence the category of finite
 isocrystals is rigid.
 
-Over the completion of the maximal unramified extension of a local field, dualizing negates
-slopes; that statement rests on the Dieudonné–Manin classification and is not proved here.
+If `D` has Newton slopes `s i` with respect to `π ≠ 0`, then the dual has the slopes `-s i`, which
+is `TauCeti.FiniteIsocrystal.hasNewtonSlopes_dual` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes`.
 Together with the tensor product, duals are the tensor calculus of isocrystals that the functor to
 vector bundles on the Fargues–Fontaine curve respects.
 
@@ -36,6 +40,10 @@ vector bundles on the Fargues–Fontaine curve respects.
 
 * `TauCeti.FiniteIsocrystal.dualFrobenius_apply`: `Φ^∨ ℓ x = σ (ℓ (Φ⁻¹ x))`.
 * `TauCeti.FiniteIsocrystal.dualFrobenius_apply_frobenius`: `Φ^∨ ℓ (Φ x) = σ (ℓ x)`.
+* `TauCeti.FiniteIsocrystal.Hom.dualMap_dualFrobenius`: the transpose of a morphism intertwines the
+  dual Frobenii.
+* `CategoryTheory.ShortComplex.ShortExact.finiteIsocrystal_shortExact_dualMap`: the transposes of
+  the morphisms of a short exact sequence form a short exact sequence.
 * `TauCeti.FiniteIsocrystal.dualFrobenius_bijective`: the dual Frobenius is bijective.
 * `TauCeti.FiniteIsocrystal.map_frobenius_dualFrobenius_coevaluation_one`: the Frobenius
   `Φ ⊗ Φ^∨` of `D ⊗ D^∨` fixes the canonical element `∑ eᵢ ⊗ eᵢ^∨`.
@@ -56,7 +64,7 @@ Mathlib's `coevaluation` and `contractLeft`, and the triangle identities are
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Definition 3.1.5.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 -/
 
 public section
@@ -100,6 +108,22 @@ theorem eq_dualFrobenius_iff (ℓ ℓ' : Module.Dual L D) :
   refine ⟨fun h x => by simp [h], fun h => LinearMap.ext fun y => ?_⟩
   obtain ⟨x, rfl⟩ := D.frobenius_surjective y
   rw [h, dualFrobenius_apply_frobenius]
+
+/-- The transpose of a morphism of finite isocrystals intertwines the dual Frobenii. -/
+@[simp]
+theorem Hom.dualMap_dualFrobenius {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D')
+    (ℓ : Module.Dual L D') :
+    f.hom.dualMap (D'.dualFrobenius ℓ) = D.dualFrobenius (f.hom.dualMap ℓ) := by
+  simp [eq_dualFrobenius_iff]
+
+/-- **Dualizing is exact**: the transposes of the morphisms of a short exact sequence of finite
+isocrystals form a short exact sequence. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.finiteIsocrystal_shortExact_dualMap
+    {S : ShortComplex (FiniteIsocrystal.{u} σ)} (hS : S.ShortExact) :
+    Function.Injective S.g.hom.dualMap ∧ Function.Exact S.g.hom.dualMap S.f.hom.dualMap ∧
+      Function.Surjective S.f.hom.dualMap :=
+  LinearMap.shortExact_dualMap_iff.mpr ⟨(mono_iff_injective _).mp hS.mono_f,
+    S.finiteIsocrystal_exact_iff_function_exact.mp hS.exact, (epi_iff_surjective _).mp hS.epi_g⟩
 
 /-- The dual Frobenius is bijective. -/
 theorem dualFrobenius_bijective : Function.Bijective D.dualFrobenius :=

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Orbits
 public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
-import Mathlib.Data.Nat.Bits
+import TauCeti.GroupTheory.Perm.Table.BinaryWord
 import Mathlib.NumberTheory.Divisors
 
 /-!
@@ -81,13 +81,9 @@ private def farWords (i : Fin 275) : ℕ :=
     |>.getD (i.val / 25) #[]
     |>.getD (i.val % 25) 0
 
-/- Evaluate directly in the canonical subgroup, so membership needs no separate word proof. -/
-private def farWordValue (w : ℕ) : McL :=
-  (w.bits.dropLast.map (fun t ↦ if t then (⟨b, b_mem⟩ : McL) else ⟨a, a_mem⟩)).prod
-
 private theorem farWords_apply : ∀ x : Fin 275, x ∈ farPoints →
-    farWordValue (farWords x) • (0 : Fin 275) = 0 ∧
-      farWordValue (farWords x) • (3 : Fin 275) = x := by
+    binaryWord a b (farWords x) 0 = 0 ∧ binaryWord a b (farWords x) 3 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The third orbit of the stabilizer of `0` is exactly the complement of its fixed point
@@ -112,13 +108,11 @@ theorem orbit_stabilizer_zero_three :
       exact ((mem_farPoints 3).mp (by decide)).2 h31
   · intro hx
     obtain ⟨h0, h3⟩ := farWords_apply x ((mem_farPoints x).mpr hx)
-    have hg : (farWordValue (farWords x) : Equiv.Perm (Fin 275)) ∈
-        McL ⊓ stabilizer (Equiv.Perm (Fin 275)) (0 : Fin 275) := by
-      refine Subgroup.mem_inf.mpr ⟨(farWordValue (farWords x)).property, ?_⟩
-      exact mem_stabilizer_iff.mpr (by simpa only [Subgroup.smul_def] using h0)
-    apply mem_orbit_iff.mpr
-    refine ⟨⟨(farWordValue (farWords x) : Equiv.Perm (Fin 275)), hg⟩, ?_⟩
-    simpa only [Subgroup.smul_def] using h3
+    have hfix : binaryWord a b (farWords x) ∈
+        stabilizer (Equiv.Perm (Fin 275)) (0 : Fin 275) :=
+      mem_stabilizer_iff.mpr (by simpa only [Equiv.Perm.smul_def] using h0)
+    refine mem_orbit_iff.mpr ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, hfix⟩⟩, ?_⟩
+    simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using h3
 
 /-- The complementary orbit of the point stabilizer has length 162. -/
 @[simp] theorem ncard_orbit_stabilizer_zero_three :

@@ -68,6 +68,8 @@ its intersection pairing (`TauCeti.HomologicalOrientation.poincareDualEquiv`,
   class `u` compatible with the orientations, whose integral image has shriek map sending `[X]_ℤ`
   to `[B]_ℤ` (either a given Thom class or its negative,
   `TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`); it is not proved here.
+  When the Thom class of an orientation of `E` is known to be this class, the bound holds without
+  the absolute value (`TauCeti.card_le_intersectionForm_mapFundamentalClass_of_tubeShriek_eq`).
 * **The self-intersection.** When `n = p`, the self-intersection number of the core is the Euler
   number of `u` on the shriek image of `[X]_ℤ`:
 
@@ -89,7 +91,8 @@ self-intersection of the surface with the Euler number of its normal bundle, for
 Thom class compatible with the orientations of the surface and of the four-manifold through the
 tube. Identifying that Thom class with the one of a given orientation of the normal bundle, such
 as its complex orientation, needs the local comparison of the orientations at a point of the core
-and is not made here.
+and is not made here; for the normal tube of an embedded pseudoholomorphic curve it is made in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube`.
 
 ## Main results
 
@@ -121,6 +124,11 @@ and is not made here.
 * `TauCeti.exists_forall_card_le_mul_intersectionForm_mapFundamentalClass_and_self_eq_mul`: the
   signed bound for surfaces in a four-manifold, in the intersection form on `H₂(X; ℤ)`; its sign is
   the sign relating the self-intersection of the core to its Euler number, `x · x = ε ⟨e(u), [B]⟩`.
+* `TauCeti.`
+  `intersectionPairing_map_intFundamentalClass_eq_evalFundamentalClass_of_tubeShriek_eq`,
+  `TauCeti.card_le_intersectionForm_mapFundamentalClass_of_tubeShriek_eq`: the intersection numbers
+  and the bound on the number of intersection points with the sign determined, for an orientation
+  of `E` whose integral Thom class has shriek map sending `[X]_ℤ` to `[B]_ℤ`.
 * `TauCeti.intersectionPairing_map_intFundamentalClass_self`:
   `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`.
 * `TauCeti.intersectionForm_self_eq_singularKronecker_eulerClass_tubeShriek`: the same in the
@@ -712,5 +720,71 @@ theorem disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero {x : seco
     hp oN hN hF h hZ hu hpos h0
 
 end FourManifold
+
+section TubeShriek
+
+omit [ConnectedSpace B] in
+/-- **Intersection numbers with the core of a compatibly oriented tube.** Let `Φ` be a tube around
+`f : B → X` from a closed oriented `(n + 1)`-manifold into a closed oriented `2 (n + 1)`-manifold,
+on a bundle oriented by `oE`. If the shriek map of the tube for the integral Thom class of `oE`
+sends `[X]_ℤ` to `[B]_ℤ`, then for every map `g : N → X` from a closed oriented
+`(n + 1)`-manifold, `f_*[B]_ℤ · g_*[N]_ℤ` is `(-1) ^ ((n + 1) (n + 1))` times the evaluation of the
+tubular extension of the Thom class of `oE` on `g_*[N]`. -/
+theorem intersectionPairing_map_intFundamentalClass_eq_evalFundamentalClass_of_tubeShriek_eq
+    {n : ℕ} (oB : HomologicalOrientation B EB (n + 1)) (hp : finrank ℝ EB = n + 1)
+    (oN : HomologicalOrientation N G (n + 1)) (hN : finrank ℝ G = n + 1)
+    (oE : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
+    (h : n + 1 + (n + 1) = m)
+    (hsh : letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+      tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf (n + 1) (n + 1) m h
+        (oE.intThomClass hF) (oX.intFundamentalClass hm) = oB.intFundamentalClass hp) :
+    oX.intersectionPairing hm h
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom f) (oB.intFundamentalClass hp))
+        ((uliftIntHomologyIso (TopCat.of X) (n + 1)).hom.hom (oN.mapFundamentalClass hN g)) =
+      (-1) ^ ((n + 1) * (n + 1)) *
+        (oN.evalFundamentalClass hN (ModuleCat.of ℤ (ULift.{0} ℤ)) g
+          (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ
+            hΦf hf (n + 1) (oE.thomClass hF))).down := by
+  refine (intersectionPairing_map_intFundamentalClass_of_tubeShriek_eq oX hm hΦ hΦf hf oB hp h hsh
+    ((uliftIntHomologyIso (TopCat.of X) (n + 1)).hom.hom (oN.mapFundamentalClass hN g))).trans
+      (congrArg _ ?_)
+  rw [oE.intThomClass_def hF]
+  exact (singularKronecker_tubeExtension_eqToHom hΦ hΦf hf _ _ (Subsingleton.elim _ _)
+    ((thomPair F E).uliftIntCoeffMap (n + 1) (oE.thomClass hF)) _).trans
+      (singularKronecker_tubeExtension_uliftIntCoeffMap hΦ hΦf hf oN hN g _)
+
+omit [ConnectedSpace B] in
+/-- **Positive local intersection numbers bound the intersection number of surfaces.** Let `Φ` be
+a tube around `f : B → X` from a closed oriented surface into a closed oriented four-manifold, on
+a plane bundle oriented by `oE`, and let `x ∈ H₂(X; ℤ)` be the class `f_*[B]`. Suppose the shriek
+map of the tube for the integral Thom class of `oE` sends `[X]_ℤ` to `[B]_ℤ`, so that the
+orientations of `B`, of the bundle and of `X` are compatible. If a map `g : N → X` from a closed
+oriented surface meets the core `f(B)` in finitely many points, at each of which the local
+evaluation of the Thom class of `oE` along `g` is positive, then it meets `f(B)` in at most
+`x · g_*[N]` points. This is `TauCeti.card_le_abs_intersectionForm_mapFundamentalClass` with the
+sign of the tube determined. -/
+theorem card_le_intersectionForm_mapFundamentalClass_of_tubeShriek_eq
+    (oB : HomologicalOrientation B EB 2) (hp : finrank ℝ EB = 2)
+    (oN : HomologicalOrientation N G 2) (hN : finrank ℝ G = 2)
+    (oE : VectorBundleOrientation F E (Fin 2)) (hF : finrank ℝ F = 2) (h : 2 + 2 = m)
+    (hsh : letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+      tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf 2 2 m h
+        (oE.intThomClass hF) (oX.intFundamentalClass hm) = oB.intFundamentalClass hp)
+    {x : secondHomology X}
+    (hx : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom x =
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom f) (oB.intFundamentalClass hp))
+    (hZ : (g ⁻¹' range f).Finite)
+    (hpos : ∀ z ∈ g ⁻¹' range f, 0 < (oN.localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ
+        hΦf hf 2).inv (oE.thomClass hF)) g z).down) :
+    (hZ.toFinset.card : ℤ) ≤ oX.intersectionForm hm h x (oN.mapFundamentalClass hN g) := by
+  rw [HomologicalOrientation.intersectionForm_apply, hx,
+    intersectionPairing_map_intFundamentalClass_eq_evalFundamentalClass_of_tubeShriek_eq oX hm hΦ
+      hΦf hf g oB hp oN hN oE hF h hsh]
+  simpa using oN.card_le_evalFundamentalClass_tubeExtension hΦ hΦf hf g hN hZ _ hpos
+
+end TubeShriek
 
 end TauCeti

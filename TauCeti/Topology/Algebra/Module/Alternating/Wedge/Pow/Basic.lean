@@ -29,7 +29,7 @@ computes the top power of `ω` on a standard family: if vectors `qᵢ, pᵢ` sat
 `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = δᵢⱼ`, then `ω ^ m` takes the value `m!` on
 `(q₀, p₀, q₁, p₁, …)` (`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`). Applied to a
 Darboux basis this is the classical normalization of the symplectic volume form `ωⁿ / n!`. More
-generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
+generally, if `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
 (`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`). Both are the case of no
 further vectors of the splitting rule: if the `m` pairs are followed by `2 n` further vectors
 `w` with `ω(qᵢ, wₖ) = 0`, then
@@ -62,6 +62,9 @@ pairs times the reduced volume of the `kₗ`.
 
 ## Main results
 
+Below, `m` pairs `(qᵢ, pᵢ)` are *diagonal* with entries `cᵢ` if `ω(qᵢ, qⱼ) = 0` and
+`ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` for all `i` and `j`, and *standard* if moreover `cᵢ = 1`.
+
 * `ContinuousAlternatingMap.wedgePow_one_apply`: the first power of a form is the form itself.
 * `ContinuousAlternatingMap.wedgePow_compContinuousLinearMap`: wedge powers commute with
   pullback along continuous linear maps.
@@ -77,21 +80,26 @@ pairs times the reduced volume of the `kₗ`.
   of a two-form lies in the kernel of each of its positive powers.
 * `ContinuousAlternatingMap.pairedWedge_wedgePow_apply_vecCons_of_forall`: for a vector `v` in
   the kernel of a two-form `ω` and a covector `a`, `ι_v (a ∧ ωᵐ) = a(v) ωᵐ`.
+* `ContinuousAlternatingMap.wedgePow_succ_pairedWedge_apply_vecCons`: for a form `κ` killed by
+  `X`, `ι_X (ω ^ (m + 1) ∧ κ) = (m + 1) ι_X ω ∧ (ω ^ m ∧ κ)`.
+* `ContinuousAlternatingMap.pairedWedge_wedgePow_pairedWedge_left_comm`: a two-form `β` commutes
+  past a wedge power, `β ∧ (ω ^ m ∧ κ) = ω ^ m ∧ (β ∧ κ)`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`: the value of
-  `ω ^ (n + m)` on `m` diagonal pairs followed by `n` further pairs of vectors.
+  `ω ^ (n + m)` on `m` diagonal pairs followed by `n` further pairs of vectors `w` with
+  `ω(qᵢ, w) = 0`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv`: the value of `ω ^ (n + m)` on
-  `m` standard pairs followed by `n` further pairs of vectors.
+  `m` standard pairs followed by `n` further pairs of vectors `w` with `ω(qᵢ, w) = 0`.
 * `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_finProdFinEquiv`: the same for the
   normalized powers `ω ^ k / k!`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_append_eq_mul_prod`: the `(r + m)`-th power of a
-  two-form on `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` followed by `2r` vectors on which the `qᵢ`
-  vanish takes the value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)`.
+  two-form on `m` diagonal pairs with entries `cᵢ` followed by `2r` vectors `kₗ` with
+  `ω(qᵢ, kₗ) = 0` takes the value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)`.
 * `ContinuousAlternatingMap.wedgePow_add_apply_append`: the value of `ω ^ (r + m)` on `m`
-  standard pairs followed by `2r` vectors on which the `qᵢ` vanish.
+  standard pairs followed by `2r` vectors `kₗ` with `ω(qᵢ, kₗ) = 0`.
 * `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`: the same for the
   normalized powers.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`: the `m`-th power of a
-  two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`.
+  two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` diagonal pairs with entries `cᵢ`.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`: the `m`-th power of a two-form takes
   the value `m!` on a family of `m` standard pairs.
 
@@ -286,6 +294,71 @@ theorem pairedWedge_wedgePow_apply_vecCons_of_forall (a : E [⋀^Fin 1]→L[ℝ]
     rw [hw, h, h₀]
     -- `((w ∘ Fin.cast _) ∘ Fin.cast _) ∘ Fin.cast _` is `w` up to value-preserving casts.
     rfl
+
+/-! ### Contraction of `ω ^ (m + 1) ∧ κ` -/
+
+section Contraction
+
+variable {m q : ℕ}
+
+local notation:70 φ " ⋏ " ψ:71 =>
+  pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
+    (ContinuousLinearMap.continuous₂ (ContinuousLinearMap.mul ℝ ℝ)) φ ψ
+
+/-- **Contracting `ω ^ (m + 1) ∧ κ` with a vector killed by `κ`.** If `κ` vanishes as soon as one
+of its arguments is `X`, then `ι_X (ω ^ (m + 1) ∧ κ) = (m + 1) ι_X ω ∧ (ω ^ m ∧ κ)`. -/
+theorem wedgePow_succ_pairedWedge_apply_vecCons (ω : E [⋀^Fin 2]→L[ℝ] ℝ)
+    (κ : E [⋀^Fin q]→L[ℝ] ℝ) {X : E} (hκ : ∀ v i, v i = X → κ v = 0)
+    (w : Fin (2 * m + 1 + q) → E) :
+    (ω.wedgePow (m + 1) ⋏ κ) (Matrix.vecCons X w ∘ Fin.cast (by omega)) =
+      (m + 1) * (curryLeftTopological (n := 1) ω X ⋏ (ω.wedgePow m ⋏ κ))
+        (w ∘ Fin.cast (by omega)) := by
+  have h : (ω.wedgePow (m + 1) ⋏ κ) (Matrix.vecCons X w ∘ Fin.cast (by omega)) =
+      (curryLeftTopological (n := 2 * m + 1) (ω.wedgePow (m + 1)) X ⋏ κ) w := by
+    cases q with
+    | zero =>
+      rw [pairedWedge_apply_zero_right, pairedWedge_apply_zero_right,
+        curryLeftTopological_apply_apply]
+      -- Both sides evaluate at `vecCons X w` up to value-preserving casts.
+      rfl
+    | succ q =>
+      have hz : curryLeftTopological κ X = 0 := by
+        ext u
+        rw [curryLeftTopological_apply_apply]
+        exact hκ (Matrix.vecCons X u) 0 rfl
+      have := curryLeftTopological_pairedWedge (k := 2 * m + 1) (l := q)
+        (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
+        (ω.wedgePow (m + 1)) κ X (w ∘ Fin.cast (by omega))
+      rw [hz, pairedWedge_zero_right, FunLike.coe_zero, Pi.zero_apply, smul_zero, add_zero,
+        curryLeftTopological_apply_apply] at this
+      refine Eq.trans ?_ (this.trans ?_)
+      · congr 1
+        funext i
+        exact Fin.cases rfl (fun j ↦ rfl) i
+      · -- `(w ∘ Fin.cast _) ∘ Fin.cast _` is `w`, since casts preserve values.
+        rfl
+  rw [h, pairedWedge_apply_of_left_eq_smul_cast _ _ (Nat.add_comm 1 (2 * m)) ((m : ℝ) + 1)
+    (fun w ↦ by rw [curryLeftTopological_apply_apply, wedgePow_succ_apply_vecCons, smul_eq_mul]),
+    smul_eq_mul, pairedWedge_mul_assoc]
+  -- Both sides evaluate at `w` up to a composite of value-preserving casts.
+  rfl
+
+/-- **Moving a two-form past a wedge power.** Two-forms commute with every form, so
+`β ∧ (ω ^ m ∧ κ) = ω ^ m ∧ (β ∧ κ)`, up to the canonical identification of the degrees. -/
+theorem pairedWedge_wedgePow_pairedWedge_left_comm (β ω : E [⋀^Fin 2]→L[ℝ] ℝ)
+    (κ : E [⋀^Fin q]→L[ℝ] ℝ) (w : Fin (2 + (2 * m + q)) → E) :
+    (β ⋏ (ω.wedgePow m ⋏ κ)) w =
+      (ω.wedgePow m ⋏ (β ⋏ κ)) (w ∘ Fin.cast (by omega)) := by
+  have h₁ := pairedWedge_mul_assoc β (ω.wedgePow m) κ (w ∘ Fin.cast (Nat.add_assoc ..))
+  have h₂ := pairedWedge_mul_assoc (ω.wedgePow m) β κ (w ∘ Fin.cast (by omega))
+  have hcomm : ∀ v, (β ⋏ ω.wedgePow m) v =
+      (1 : ℝ) • (ω.wedgePow m ⋏ β) (v ∘ Fin.cast (Nat.add_comm (2 * m) 2)) := fun v ↦ by
+    rw [one_smul]
+    exact pairedWedge_comm_of_even _ (fun a b ↦ mul_comm a b) ⟨2 * m, by ring⟩ β (ω.wedgePow m) v
+  rw [pairedWedge_apply_of_left_eq_smul_cast _ _ _ 1 hcomm, one_smul] at h₁
+  exact h₁.symm.trans h₂
+
+end Contraction
 
 /-! ### The value on standard pairs -/
 

@@ -18,6 +18,8 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # The isometry group of a bilinear form
@@ -66,6 +68,8 @@ Two statements are worth singling out.
   Mathlib's self-isometries `B.IsometryEquiv B`.
 * `Module.Basis.isometryEquivOfToMatrixEq`: two bilinear forms with the same matrix in some bases
   are isometric.
+* `LinearMap.BilinForm.isometryGroupEquivSymplecticGroup`: in a basis in which `B` has the matrix
+  `Matrix.J`, taking matrices identifies the isometry group with `Matrix.symplecticGroup`.
 * `LinearMap.BilinForm.specialIsometryGroup`: the determinant-one isometry group of `B`.
 * `LinearMap.BilinForm.isometryDet`: the determinant of an isometry, as a homomorphism to `Rˣ`.
 * `TauCeti.BilinForm.IsIsometry.toIsometryGroup`: an isometry of a left-separating form on a finite
@@ -129,11 +133,8 @@ variable {R M M' : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] [AddCom
 
 /-- An isometric embedding of a left-separating form is injective: a vector in its kernel pairs
 trivially with everything. -/
-theorem injective (ι : B →bᵢ B') (hB : B.SeparatingLeft) : Function.Injective ι := by
-  intro x y hxy
-  rw [← sub_eq_zero]
-  refine hB (x - y) fun z => ?_
-  rw [← ι.map_app, map_sub, hxy, sub_self, LinearMap.map_zero₂]
+theorem injective (ι : B →bᵢ B') (hB : B.SeparatingLeft) : Function.Injective ι :=
+  hB.injective_of_pairing (f := ι.toLinearMap) ι.map_app
 
 end LinearMap.BilinForm.Isometry
 
@@ -590,6 +591,54 @@ end Field
 end BilinForm
 
 end TauCeti
+
+/-! ### The isometry group in a symplectic basis -/
+
+namespace LinearMap.BilinForm
+
+open Matrix Module TauCeti.BilinForm
+
+section SymplecticBasis
+
+variable {R M l : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype l] [DecidableEq l]
+  {B : LinearMap.BilinForm R M} (b : Basis (l ⊕ l) R M)
+  (hb : LinearMap.BilinForm.toMatrix b B = J l R)
+
+/-- **The isometry group in a symplectic basis.** If the matrix of `B` in the basis `b` is the
+standard symplectic matrix `Matrix.J`, then taking matrices in `b` identifies the isometry group of
+`B` with the symplectic group. -/
+noncomputable def isometryGroupEquivSymplecticGroup :
+    B.isometryGroup ≃* symplecticGroup l R where
+  toFun g := ⟨LinearMap.toMatrix b b (g : M ≃ₗ[R] M).toLinearMap,
+    (mem_isometryGroup.1 g.property).toMatrix_mem_symplecticGroup b hb⟩
+  invFun A := ⟨Matrix.toLinearEquiv b (A : Matrix (l ⊕ l) (l ⊕ l) R)
+    (SymplecticGroup.symplectic_det A.property), mem_isometryGroup.2 <| by
+      rw [toLinearMap_toLinearEquiv, isIsometry_toLin_iff_mem_isometryMatrices, hb,
+        mem_isometryMatrices]
+      exact SymplecticGroup.mem_iff'.1 A.property⟩
+  left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by simp
+  right_inv A := Subtype.ext <| by
+    simp only [toLinearMap_toLinearEquiv, LinearMap.toMatrix_toLin]
+  map_mul' g h := Subtype.ext <| LinearMap.toMatrix_mul b _ _
+
+/-- The symplectic matrix of an isometry is its matrix in the symplectic basis. -/
+@[simp]
+theorem coe_isometryGroupEquivSymplecticGroup (g : B.isometryGroup) :
+    (isometryGroupEquivSymplecticGroup b hb g : Matrix (l ⊕ l) (l ⊕ l) R) =
+      LinearMap.toMatrix b b (g : M ≃ₗ[R] M).toLinearMap :=
+  (rfl)
+
+/-- The isometry of a symplectic matrix `A` is the linear map with matrix `A` in the symplectic
+basis. -/
+@[simp]
+theorem isometryGroupEquivSymplecticGroup_symm_apply (A : symplecticGroup l R) (x : M) :
+    ((isometryGroupEquivSymplecticGroup b hb).symm A : M ≃ₗ[R] M) x =
+      Matrix.toLin b b (A : Matrix (l ⊕ l) (l ⊕ l) R) x :=
+  (rfl)
+
+end SymplecticBasis
+
+end LinearMap.BilinForm
 
 /-! ### The determinant-one isometry group
 

@@ -11,10 +11,13 @@ public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
-import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -42,14 +45,23 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
 * `RootPairing.eq_dominantRepresentative_iff`: the characterization by orbit and dominance.
 * `RootPairing.dominantRepresentative_eq_iff`: two weights have the same dominant representative
   exactly when they lie in one Weyl orbit.
+* `RootPairing.Equiv.weightEquiv_dominantRepresentative`: transport along an equivalence of root
+  pairings.
 * `RootPairing.dominantRepresentative_map_smul`: equivariance under automorphisms, and
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
 * `RootPairing.mk_rootSpan_dominantRepresentative`: a weight and its dominant representative agree
   modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
+* `RootPairing.dominantRepresentative_dominantRepresentative_of_range_reflection_subset`: passing
+  first to the dominant representative for a root pairing with fewer reflections, such as that of a
+  Levi subgroup, does not change the dominant representative.
 * `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
-  representative.
+  representative. `RootPairing.rootConeLE_dominantRepresentative` is the version for cone dominance,
+  for every weight.
+* `RootPairing.isGreatest_toLinearMap_image_orbit`: for a dominant weight `x`, the value
+  `⟨x, y'⟩` at the dominant representative `y'` of a coweight `y` is the largest value of `y` on the
+  Weyl orbit of `x`.
 * `RootPairing.dominantRepresentative_baseChange_tmul`: for a root datum over `ℤ`, taking the
   dominant representative commutes with extension of scalars to `ℚ`.
 
@@ -133,20 +145,42 @@ theorem dominantRepresentative_weylGroup_smul (w : P.weylGroup) (x : M) :
     P.dominantRepresentative b (w • x) = P.dominantRepresentative b x :=
   dominantRepresentative_eq_iff.mpr (mem_orbit x w)
 
+/-- **Passing through a root pairing with fewer reflections** on the same spaces, such as the root
+pairing of a Levi subgroup: the dominant representative of a weight for `P` is that of its dominant
+representative for `Q`. -/
+theorem dominantRepresentative_dominantRepresentative_of_range_reflection_subset {κ : Type*}
+    [Finite κ] {Q : RootPairing κ R M N} [Q.IsCrystallographic] [Q.IsReduced]
+    (h : Set.range Q.reflection ⊆ Set.range P.reflection) (c : Q.Base) (x : M) :
+    P.dominantRepresentative b (Q.dominantRepresentative c x) = P.dominantRepresentative b x :=
+  dominantRepresentative_eq_iff.mpr <|
+    orbit_weylGroup_subset_of_range_reflection_subset h x (Q.dominantRepresentative_mem_orbit c x)
+
 /-- The dominant representative of `0` is `0`. -/
 @[simp]
 theorem dominantRepresentative_zero : P.dominantRepresentative b 0 = 0 :=
   dominantRepresentative_eq_self_iff.mpr (zero_mem_dominantChamber P b)
 
-/-- **Transport of structure**: an automorphism `g` of the root pairing carries the representative
-dominant for `b` to the representative dominant for `b.map g`. -/
+variable {P} in
+/-- **Transport of structure**: an equivalence `e` of root pairings carries the representative
+dominant for `b` to the representative dominant for the transported base `b.map e`. -/
+theorem Equiv.weightEquiv_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂}
+    [Q.IsCrystallographic] [Q.IsReduced] (e : P.Equiv Q) (b : P.Base) (x : M) :
+    e.weightEquiv (P.dominantRepresentative b x) =
+      Q.dominantRepresentative (b.map e) (e.weightEquiv x) := by
+  obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b x
+  refine eq_dominantRepresentative_iff.mpr ⟨⟨e.weylGroupEquiv w, ?_⟩,
+    (e.weightEquiv_mem_dominantChamber_map_iff b).mpr
+      (P.dominantRepresentative_mem_dominantChamber b x)⟩
+  exact (e.weylGroupEquiv_smul w x).trans (congrArg _ hw)
+
+/-- An automorphism `g` of the root pairing carries the representative dominant for `b` to the
+representative dominant for `b.map g`. This is
+`RootPairing.Equiv.weightEquiv_dominantRepresentative` for the action of the automorphism group. -/
 theorem dominantRepresentative_map_smul (g : P.Aut) (x : M) :
     P.dominantRepresentative (b.map g) (g • x) = g • P.dominantRepresentative b x := by
-  refine (eq_dominantRepresentative_iff.mpr ⟨?_, ?_⟩).symm
-  · rw [← smul_orbit_eq_orbit_smul]
-    exact Set.smul_mem_smul_set (P.dominantRepresentative_mem_orbit b x)
-  · rw [← smul_dominantChamber]
-    exact Set.smul_mem_smul_set (P.dominantRepresentative_mem_dominantChamber b x)
+  rw [← Equiv.weightHom_apply_eq_smul, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+    Equiv.weightEquiv_dominantRepresentative]
 
 /-- **Equivariance**: an automorphism preserving the base commutes with taking the dominant
 representative. -/
@@ -221,6 +255,45 @@ theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.fli
   P.sub_mem_rootSpan_of_rootLE b (rootLE_dominantRepresentative b hint)
 
 end Integral
+
+/-- **Every weight lies below its dominant representative** in cone dominance. The integral form
+is `RootPairing.rootLE_dominantRepresentative`. -/
+theorem rootConeLE_dominantRepresentative {ι R M N : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+    {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] (b : P.Base) (x : M) :
+    P.rootConeLE b x (P.dominantRepresentative b x) := by
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (mem_orbit_symm.mp (P.dominantRepresentative_mem_orbit b x))
+  simpa only [hw] using P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b
+    (P.dominantRepresentative_mem_dominantChamber b x) w
+
+section Pairing
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] [Finite ι] (P : RootPairing ι R M N)
+  [P.IsCrystallographic] [P.flip.IsReduced] (b : P.Base)
+
+/-- **The pairing with a dominant representative is a maximum over the Weyl orbit**: for a dominant
+weight `x` and any coweight `y` with dominant representative `y'`, the largest value of `⟨-, y⟩` on
+the Weyl orbit of `x` is `⟨x, y'⟩`. -/
+theorem isGreatest_toLinearMap_image_orbit {x : M} (hx : x ∈ dominantChamber P b) (y : N) :
+    IsGreatest ((P.toLinearMap · y) '' orbit P.weylGroup x)
+      (P.toLinearMap x (P.flip.dominantRepresentative b.flip y)) := by
+  have := b.isReduced
+  obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip y
+  obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
+  -- `y' = w y`, and the pairing is invariant.
+  have key (z : M) : P.toLinearMap (w • z) (P.flip.dominantRepresentative b.flip y) =
+      P.toLinearMap z y :=
+    hu ▸ P.toLinearMap_smul_weylGroupFlipEquiv_smul w z y
+  refine ⟨⟨w⁻¹ • x, mem_orbit _ _, (key _).symm.trans (by rw [smul_inv_smul])⟩, ?_⟩
+  rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
+  refine (key _).ge.trans ?_
+  rw [← mul_smul]
+  exact P.toLinearMap_le_of_mem_orbit_weylGroup b hx
+    (P.flip.dominantRepresentative_mem_dominantChamber b.flip y) (P.flip.rootConeLE_refl b.flip _)
+    (mem_orbit x _)
+
+end Pairing
 
 section BaseChange
 

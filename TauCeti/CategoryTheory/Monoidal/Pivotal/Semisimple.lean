@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Simple
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Functional
 public import TauCeti.CategoryTheory.Semisimple.Basic
 
 /-!
@@ -23,7 +23,8 @@ pivotal structures and their traces are controlled by what happens on simple obj
   left dimensions at every simple object are equal.
 * Every endomorphism of a biproduct of simple objects has trace equal to the sum of the scalars of
   its diagonal components times the dimensions of the summands. So a pivotal structure is spherical
-  exactly when the left and right dimensions of every simple object agree.
+  exactly when the left and right dimensions of every simple object agree. This is the case of the
+  identity map in `TauCeti.isSphericalFunctional_iff_map_leftDim_eq`.
 
 ## Main results
 
@@ -99,14 +100,11 @@ include k in
 is spherical if and only if the left and right dimensions of every simple object agree. -/
 theorem sphericalCategory_iff_leftDim_eq_rightDim :
     SphericalCategory C ↔ ∀ (X : C) [Simple X], leftDim X = rightDim X := by
-  refine ⟨fun _ X _ ↦ leftDim_eq_rightDim X, fun h ↦ ⟨fun {X} f ↦ ?_⟩⟩
-  obtain ⟨ι, hι, g, hg, hbg, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
-    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
-  -- Conjugate `f` to an endomorphism of `⨁ g` and compare the traces of its diagonal components,
-  -- which are endomorphisms of simple objects.
-  rw [← leftTrace_conj e, ← rightTrace_conj e, leftTrace_biproduct, rightTrace_biproduct]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [leftTrace_eq_smul_leftDim k, rightTrace_eq_smul_rightDim k, h]
+  rw [← isSphericalFunctional_iff_sphericalCategory (ψ := (LinearMap.id : End (𝟙_ C) →ₗ[k] _))
+      Function.injective_id,
+    isSphericalFunctional_iff_map_leftDim_eq IsFiniteSemisimpleCategory.isSemisimpleObject
+      fun X _ ↦ (bijective_algebraMap_end_of_simple k X).surjective]
+  simp
 
 end Spherical
 

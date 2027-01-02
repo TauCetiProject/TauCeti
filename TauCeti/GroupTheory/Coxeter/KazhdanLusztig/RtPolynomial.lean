@@ -35,8 +35,13 @@ and `TauCeti.RConditions.isMonicOfDegree` to the positive recursion.
   `CoxeterSystem.rtPolynomial_eq_of_not_isRightDescent` give the two recursion rules.
 * `CoxeterSystem.toLaurent_expand_rPolynomial_eq` gives the change of variables, under which
   `CoxeterSystem.rtConditions_iff_rConditions` identifies the two characterizations.
+* `CoxeterSystem.rPolynomial_eq_sum_coeff_rtPolynomial` reads the ordinary R-polynomial off the
+  coefficients of the tilde-R polynomial, without Laurent polynomials.
 * `TauCeti.RtConditions.isMonicOfDegree` and `TauCeti.RtConditions.coeff_eq_zero_of_mod_two_ne`
   give degree and parity for every solution.
+* `CoxeterSystem.length_add_le_of_coeff_rtPolynomial_ne_zero` and
+  `CoxeterSystem.length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero` bound the support of the
+  tilde-R polynomial and fix its parity.
 * `CoxeterSystem.rtPolynomial_one_simple_mul_simple_mul_simple` computes the polynomial
   from the identity to a reduced word of the form `s t s`.
 
@@ -331,6 +336,55 @@ theorem rtConditions_iff_rConditions {Rt : W → W → ℕ[X]} {R : W → W → 
     cs.rtPolynomial u w = 0 :=
   rtPolynomial_eq_zero_iff.mpr h
 
+/-- An exponent in the support of the tilde-R polynomial of `(u, w)` is at most the length
+difference. -/
+theorem length_add_le_of_coeff_rtPolynomial_ne_zero {u w : W} {k : ℕ}
+    (hk : (cs.rtPolynomial u w).coeff k ≠ 0) : cs.length u + k ≤ cs.length w := by
+  have huw : cs.BruhatLE u w := not_not.1 fun h ↦ hk (by simp [h])
+  have hkle := le_natDegree_of_ne_zero hk
+  rw [(cs.rtConditions_rtPolynomial.isMonicOfDegree huw).natDegree_eq] at hkle
+  have := huw.length_le
+  omega
+
+/-- An exponent in the support of the tilde-R polynomial of `(u, w)` has the parity of the length
+difference. -/
+theorem length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero {u w : W} {k : ℕ}
+    (hk : (cs.rtPolynomial u w).coeff k ≠ 0) : (cs.length u + k) % 2 = cs.length w % 2 :=
+  not_imp_comm.1 cs.rtConditions_rtPolynomial.coeff_eq_zero_of_mod_two_ne hk
+
+/-- The R-polynomial read off the coefficients of the tilde-R polynomial:
+`R(u, w) = ∑ₖ [qᵏ]Rt(u, w) q^((d - k) / 2) (q - 1)ᵏ`, where `d = ℓ(w) - ℓ(u)`. Only exponents
+`k ≤ d` of the parity of `d` contribute, so the halves are exact and the sum may run up to any
+bound `N ≥ d`. -/
+theorem rPolynomial_eq_sum_coeff_rtPolynomial {u w : W} {N : ℕ}
+    (hN : cs.length w - cs.length u ≤ N) :
+    cs.rPolynomial u w = ∑ k ∈ Finset.range (N + 1),
+      ((cs.rtPolynomial u w).coeff k : ℤ[X]) *
+        (X ^ ((cs.length w - cs.length u - k) / 2) * (X - 1) ^ k) := by
+  by_cases huw : cs.BruhatLE u w
+  swap
+  · simp [huw, rPolynomial_eq_zero_iff.2 huw]
+  have := huw.length_le
+  have hdeg := (cs.rtConditions_rtPolynomial.isMonicOfDegree huw).natDegree_eq
+  rw [rPolynomial_eq_iff_toLaurent_expand, eval₂_eq_sum_range' _ (n := N + 1) (by omega),
+    map_sum, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : (cs.rtPolynomial u w).coeff k = 0
+  · simp [hk]
+  have hkle := length_add_le_of_coeff_rtPolynomial_ne_zero hk
+  have hpar := length_add_mod_two_eq_of_coeff_rtPolynomial_ne_zero hk
+  have hT : (T 1 : ℤ[T;T⁻¹]) ^ 2 - 1 = T 1 * (T 1 - T (-1)) := by
+    rw [mul_sub, ← sq, ← T_add, add_neg_cancel, T_zero]
+  have hexp : (T ((cs.length w : ℤ) - cs.length u) : ℤ[T;T⁻¹]) =
+      T 1 ^ (2 * ((cs.length w - cs.length u - k) / 2) + k) := by
+    rw [T_pow]
+    congr 1
+    omega
+  rw [hexp]
+  simp only [map_mul, map_natCast, map_pow, map_sub, map_one, expand_X, toLaurent_X, hT, mul_pow,
+    pow_add, pow_mul, eq_natCast]
+  ring
+
 /-- The constant term is one on the diagonal and zero elsewhere. -/
 @[simp] theorem coeff_zero_rtPolynomial (u w : W) [Decidable (u = w)] :
     (cs.rtPolynomial u w).coeff 0 = if u = w then 1 else 0 := by
@@ -360,26 +414,46 @@ theorem BruhatLE.rtPolynomial_eq_X {u w : W} (h : cs.BruhatLE u w)
 theorem rtPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
     cs.rtPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) = X ^ 3 + X := by
+  have hred : cs.IsReduced [i, j, i] := by
+    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
   have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
-    have hred : cs.IsReduced [i, j, i] := by
-      simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
     simpa [wordProd_cons] using (hred.take 2).eq
   have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
-    simp [IsRightDescent, hst, hlen]
+    simpa [wordProd_cons, mul_assoc] using hred.isRightDescent_wordProd_concat (ω := [i, j])
   have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
-    simp [IsRightDescent, hst]
+    simpa [wordProd_cons] using (hred.take 2).isRightDescent_wordProd_concat (ω := [i])
+  have hji : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := fun h => by
+    simp [cs.simple_bruhatLE_simple_iff.mp h] at hst
   have hs : cs.BruhatLE (cs.simple i) (cs.simple i * cs.simple j) :=
     (cs.bruhatStep_mul_simple j (by simp [hst])).bruhatLE
   have h₁ := hs.rtPolynomial_eq_X (by simp [hst])
-  have h₂ : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
-    intro h
-    have hne : cs.simple j ≠ cs.simple i := by
-      intro he
-      simp [he] at hst
-    simpa using h.length_lt_of_ne hne
   rw [rtPolynomial_eq_of_not_isRightDescent hi (cs.not_isRightDescent_one i), one_mul,
     simple_mul_simple_cancel_right, h₁,
     rtPolynomial_eq_of_not_isRightDescent hj (cs.not_isRightDescent_one j)]
-  simp [h₂, pow_succ, add_comm, mul_assoc]
+  simp [hji, pow_succ, add_comm, mul_assoc]
+
+/-- The R-polynomial from the identity to a reduced word `s t s`. -/
+theorem rPolynomial_one_simple_mul_simple_mul_simple {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
+    cs.rPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) =
+      X ^ 3 - 2 * X ^ 2 + 2 * X - 1 := by
+  rw [rPolynomial_eq_iff_toLaurent_expand, rtPolynomial_one_simple_mul_simple_mul_simple hlen,
+    hlen, cs.length_one]
+  simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, map_one, expand_X, toLaurent_X,
+    eval₂_add, eval₂_pow, eval₂_X, Nat.cast_ofNat, Nat.cast_zero, sub_zero]
+  have hT : (T 1 : ℤ[T;T⁻¹]) * (T 1 - T (-1)) = T 2 - 1 := by
+    rw [mul_sub, ← T_add, ← T_add]
+    norm_num [T_zero]
+  have h₂ : (T 1 : ℤ[T;T⁻¹]) ^ 2 = T 2 := by rw [T_pow]; norm_num
+  have h₃ : (T 1 : ℤ[T;T⁻¹]) ^ 3 = T 3 := by rw [T_pow]; norm_num
+  -- Absorb one Laurent power into each factor of the tilde-R variable.
+  symm
+  calc
+    _ = (T 1 * (T 1 - T (-1))) ^ 3 + T 1 ^ 2 * (T 1 * (T 1 - T (-1))) := by
+      rw [← h₃]
+      ring
+    _ = _ := by
+      rw [hT, ← h₂]
+      ring
 
 end CoxeterSystem

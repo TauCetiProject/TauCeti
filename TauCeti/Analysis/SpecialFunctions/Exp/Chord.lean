@@ -22,6 +22,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
+* `Real.mul_le_one_sub_exp_neg_mul`: a bound `ρ x ≤ 1 - exp (-c x)` at `x = a` holds on `[0, a]`.
+* `Real.lt_one_sub_exp_neg_mul`: a bound `x ≤ 1 - exp (-c x)` at `x = a` is strict on `(0, a)`.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
 * `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_def`,
@@ -34,6 +36,8 @@ By convexity, the real exponential lies below its chord over an interval.
   lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 * `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
   `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
+* `Real.one_add_mul_exp_mul_le`: for `0 ≤ c`, `θ ∈ [0, 1]` and real `b`,
+  `1 + c exp (θ b) ≤ (1 + c) exp (c / (1 + c) * θ * (exp b - 1))`.
 
 `Real.exists_chord_exp_mul` is adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/InvariantTesting.lean`, and
@@ -81,6 +85,35 @@ theorem exp_mul_sub_one_lt_div_mul {b t s : ℝ} (hb : b ≠ 0) (ht : 0 < t) (ht
   rw [show t / s * (b * s) = b * t by field_simp] at h
   linarith
 
+/-- By concavity of `x ↦ 1 - exp (-c x)`, which vanishes at `0`, a linear lower bound
+`ρ x ≤ 1 - exp (-c x)` at `x = a` holds on `[0, a]`. -/
+theorem mul_le_one_sub_exp_neg_mul {ρ a c x : ℝ} (hx0 : 0 ≤ x) (hxa : x ≤ a)
+    (h : ρ * a ≤ 1 - exp (-(c * a))) : ρ * x ≤ 1 - exp (-(c * x)) := by
+  rcases hx0.eq_or_lt with rfl | hx0
+  · simp
+  have ha : 0 < a := hx0.trans_le hxa
+  have hchord := exp_mul_le_one_sub_mul ⟨by positivity, (div_le_one ha).2 hxa⟩ (-(c * a))
+  rw [show -(c * a) * (x / a) = -(c * x) by field_simp] at hchord
+  calc ρ * x = x / a * (ρ * a) := by field_simp
+    _ ≤ x / a * (1 - exp (-(c * a))) := by gcongr
+    _ ≤ 1 - exp (-(c * x)) := by linarith
+
+/-- By strict concavity of `x ↦ 1 - exp (-c x)`, which vanishes at `0`, a bound
+`x ≤ 1 - exp (-c x)` at `x = a` is strict on `(0, a)`. In particular it is strict between `0` and a
+positive root of `1 - x = exp (-c x)`. -/
+theorem lt_one_sub_exp_neg_mul {a c x : ℝ} (hx0 : 0 < x) (hxa : x < a)
+    (h : a ≤ 1 - exp (-(c * a))) : x < 1 - exp (-(c * x)) := by
+  have ha : 0 < a := hx0.trans hxa
+  have hc : -c ≠ 0 := fun hc ↦ by
+    rw [← neg_mul, hc, zero_mul, exp_zero] at h
+    linarith
+  have hlt := exp_mul_sub_one_lt_div_mul hc hx0 hxa
+  rw [neg_mul, neg_mul] at hlt
+  have hle : x / a * (exp (-(c * a)) - 1) ≤ x / a * -a := by
+    gcongr
+    linarith
+  rw [mul_neg, div_mul_cancel₀ _ ha.ne'] at hle
+  linarith
 
 /-- If `a` and `b` do not have strictly opposite signs (`0 ≤ a * b`), the chord value
 `(b e^{ta} - a e^{tb}) / (b - a)` is at most `1`. For `0 ≤ a < b` this is convexity of the
@@ -314,5 +347,34 @@ theorem exists_chord_mul_exp_add_mul_exp {a b c : ℝ} (hab : a < b) (hbc : b < 
   rw [hsc]
   exact ⟨fun h₁ h₂ ↦ mul_le_of_le_one_left (exp_pos _).le ((h t).1 h₁ h₂),
     fun h' ↦ le_mul_of_one_le_left (exp_pos _).le ((h t).2 h')⟩
+
+end Real
+
+namespace Real
+
+/-- For `0 ≤ c`, `θ ∈ [0, 1]` and real `b`,
+`1 + c exp (θ b) ≤ (1 + c) exp (c / (1 + c) * θ * (exp b - 1))`:
+an exponential bound for one Euler factor in Rankin's trick. -/
+theorem one_add_mul_exp_mul_le {c θ : ℝ} (hc : 0 ≤ c) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
+    (b : ℝ) :
+    1 + c * exp (θ * b) ≤ (1 + c) * exp (c / (1 + c) * θ * (exp b - 1)) := by
+  -- Convexity of `exp` gives `hconv`; together with `1 + x ≤ exp x` it yields the bound.
+  have hconv : exp (θ * b) ≤ 1 - θ + θ * exp b := by
+    have h := exp_mul_le_one_sub_mul ⟨hθ0, hθ1⟩ b
+    rw [mul_comm] at h
+    linarith
+  have hc1 : 0 < 1 + c := by linarith
+  have hu : 0 ≤ c / (1 + c) := div_nonneg hc hc1.le
+  have hcc : (1 + c) * (c / (1 + c)) = c := by field_simp
+  have hid : 1 + c * exp (θ * b) = (1 + c) * (c / (1 + c) * (exp (θ * b) - 1) + 1) := by
+    rw [mul_add, ← mul_assoc, hcc]
+    ring
+  rw [hid]
+  refine mul_le_mul_of_nonneg_left ?_ hc1.le
+  calc c / (1 + c) * (exp (θ * b) - 1) + 1 ≤ exp (c / (1 + c) * (exp (θ * b) - 1)) :=
+        add_one_le_exp _
+    _ ≤ exp (c / (1 + c) * θ * (exp b - 1)) := by
+        rw [exp_le_exp, mul_assoc (c / (1 + c))]
+        exact mul_le_mul_of_nonneg_left (by linarith) hu
 
 end Real

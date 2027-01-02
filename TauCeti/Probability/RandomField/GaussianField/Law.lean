@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.RandomField.GaussianField.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.RandomField.Basic
 
@@ -34,6 +37,10 @@ none; the Dirac mass at `m` is the Gaussian field law with mean `m` and covarian
 
 * `TauCeti.IsGaussianFieldLaw.hasLaw_linearCombination`: the law of a finite linear combination of
   the coordinates.
+* `TauCeti.IsGaussianFieldLaw.map_comp`: reading a Gaussian field law along a map of index sets
+  gives a Gaussian field law.
+* `TauCeti.IsGaussianFieldLaw.map_restrict`: the marginals of a Gaussian field law on finite index
+  sets are `TauCeti.Probability.gaussianProjectiveFamily`.
 * `TauCeti.IsGaussianFieldLaw.measure_eq`: a Gaussian field law is determined by its mean and
   covariance.
 * `TauCeti.IsGaussianFieldLaw.posSemidef`, `TauCeti.exists_isGaussianFieldLaw_iff`: the
@@ -44,6 +51,9 @@ none; the Dirac mass at `m` is the Gaussian field law with mean `m` and covarian
   `gaussianFieldLaw m K`.
 * `TauCeti.exists_isGaussianFieldLaw_gaussianFieldLaw`: for every `K`, `gaussianFieldLaw m K`
   is a Gaussian field law with mean `m` and some positive semidefinite covariance.
+* `ProbabilityTheory.IsGaussianProcess.isGaussianFieldLaw_map`: the law of the paths of a Gaussian
+  process is a Gaussian field law; `TauCeti.IsGaussianFieldLaw.map_add_right`: adding a function to
+  the paths adds it to the mean.
 * `TauCeti.isGaussianFieldLaw_dirac`, `TauCeti.gaussianFieldLaw_zero`,
   `TauCeti.gaussianFieldLaw_of_not_posSemidef`: the Dirac mass at `m` is the Gaussian field law
   with covariance `0`, and it is the value of `gaussianFieldLaw m K` when `K` is not positive
@@ -113,6 +123,23 @@ theorem IsGaussianFieldLaw.covariance_eval (h : IsGaussianFieldLaw m K μ) (s t 
 theorem IsGaussianFieldLaw.memLp_eval (h : IsGaussianFieldLaw m K μ) (t : D) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp (fun x : D → ℝ ↦ x t) p μ :=
   (h.isGaussianProcess.hasGaussianLaw_eval t).memLp hp
+
+/-- The mean of the product of the coordinates `s` and `t` under a Gaussian field law with mean
+`m` and covariance `K` is `K s t + m s * m t`. -/
+theorem IsGaussianFieldLaw.integral_eval_mul_eval (h : IsGaussianFieldLaw m K μ) (s t : D) :
+    ∫ x, x s * x t ∂μ = K s t + m s * m t := by
+  have := h.isProbabilityMeasure
+  have hcov := covariance_eq_sub (h.memLp_eval s ENNReal.ofNat_ne_top)
+    (h.memLp_eval t ENNReal.ofNat_ne_top)
+  rw [h.covariance_eval, h.integral_eval, h.integral_eval] at hcov
+  simp only [hcov, sub_add_cancel, Pi.mul_apply]
+
+/-- The marginal of a Gaussian field law on a finite index set `I` is the Gaussian law on `I → ℝ`
+with the restricted mean and covariance. -/
+theorem IsGaussianFieldLaw.map_restrict [DecidableEq D] (h : IsGaussianFieldLaw m K μ)
+    (I : Finset D) : μ.map I.restrict = Probability.gaussianProjectiveFamily m K I := by
+  have hlim := h.isGaussianProcess.isProjectiveLimit_map_multivariateGaussian aemeasurable_id I
+  simpa only [id_eq, h.integral_eval, h.covariance_eval, Measure.map_id'] using hlim
 
 namespace IsGaussianFieldLaw
 
@@ -221,6 +248,45 @@ theorem isGaussianFieldLaw_iff_eq_gaussianFieldLaw (m : D → ℝ) {K : D → D 
     (hK : (Matrix.of K).PosSemidef) (μ : Measure (D → ℝ)) :
     IsGaussianFieldLaw m K μ ↔ μ = gaussianFieldLaw m K :=
   ⟨fun h ↦ h.eq_gaussianFieldLaw, fun h ↦ h ▸ isGaussianFieldLaw_gaussianFieldLaw m hK⟩
+
+/-- The law of the paths of a Gaussian process is a Gaussian field law, with the mean and the
+covariance of the process, if the random path is almost everywhere measurable. -/
+theorem _root_.ProbabilityTheory.IsGaussianProcess.isGaussianFieldLaw_map {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : D → Ω → ℝ} (hX : IsGaussianProcess X P)
+    (hm : AEMeasurable (fun ω t ↦ X t ω) P) :
+    IsGaussianFieldLaw (fun t ↦ P[X t]) (fun s t ↦ cov[X s, X t; P]) (P.map fun ω t ↦ X t ω) := by
+  have := hX.isProbabilityMeasure
+  have he (t : D) : Measurable fun x : D → ℝ ↦ x t := measurable_pi_apply t
+  refine isGaussianFieldLaw_iff.2 ⟨(Measure.isProbabilityMeasure_map_iff hm).2 this,
+    ⟨fun I ↦ ⟨I.measurable_restrict.aemeasurable, ?_⟩⟩,
+    fun t ↦ integral_map hm (he t).aestronglyMeasurable,
+    fun s t ↦ covariance_map (he s).aestronglyMeasurable (he t).aestronglyMeasurable hm⟩
+  rw [AEMeasurable.map_map_of_aemeasurable I.measurable_restrict.aemeasurable hm]
+  exact (hX.hasGaussianLaw I).isGaussian_map
+
+/-- Reading a Gaussian field law along a map `f` of index sets gives the Gaussian field law with
+the mean and the covariance read along `f`. -/
+theorem IsGaussianFieldLaw.map_comp {D' : Type*} (h : IsGaussianFieldLaw m K μ) (f : D' → D) :
+    IsGaussianFieldLaw (fun t ↦ m (f t)) (fun s t ↦ K (f s) (f t))
+      (μ.map fun x t ↦ x (f t)) := by
+  simpa only [Function.comp_def, h.integral_eval, h.covariance_eval] using
+    (h.isGaussianProcess.comp_right f).isGaussianFieldLaw_map
+      (Measurable.of_eval fun t ↦ measurable_pi_apply (f t)).aemeasurable
+
+/-- Adding a function `c` to the paths of a Gaussian field law adds `c` to its mean and keeps its
+covariance. -/
+theorem IsGaussianFieldLaw.map_add_right (h : IsGaussianFieldLaw m K μ) (c : D → ℝ) :
+    IsGaussianFieldLaw (m + c) K (μ.map (· + c)) := by
+  have := h.isProbabilityMeasure
+  have hL (t : D) : Integrable (fun x : D → ℝ ↦ x t) μ :=
+    (h.memLp_eval t ENNReal.ofNat_ne_top).integrable one_le_two
+  have hP : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t + c t) μ :=
+    ⟨fun I ↦ (h.isGaussianProcess.hasGaussianLaw I).add_const fun t ↦ c t⟩
+  convert hP.isGaussianFieldLaw_map (measurable_add_const c).aemeasurable using 1
+  · ext t
+    simp [integral_add (hL t) (integrable_const _), h.integral_eval]
+  · ext s t
+    rw [covariance_add_const_left (hL s), covariance_add_const_right (hL t), h.covariance_eval]
 
 /-- The Dirac mass at `m` is the Gaussian field law with mean `m` and covariance `0`. -/
 theorem isGaussianFieldLaw_dirac (m : D → ℝ) : IsGaussianFieldLaw m 0 (Measure.dirac m) := by

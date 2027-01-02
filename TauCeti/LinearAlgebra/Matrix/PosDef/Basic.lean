@@ -109,6 +109,8 @@ The file also records structural criteria for `Matrix.PosDef`:
   with `Tr M = Tr M⁻¹` are equal.
 * `Matrix.PosDef.dotProduct_mulVec_eq_zero_iff`: the quadratic form of a positive definite matrix
   vanishes only at `0`.
+* `Matrix.PosDef.sum_dotProduct_mulVec_eq_zero_iff`: a finite sum of quadratic forms of positive
+  definite matrices vanishes only when all the vectors do.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_eq_zero_iff`: for positive definite `S`, the
   congruence `M S Mᴴ` vanishes exactly when `M` does.
 * `Matrix.PosDef.inv_add_conjTranspose_mul_inv_mul`: for positive definite `P` and positive
@@ -370,10 +372,7 @@ private theorem posDef_blockDiagonal'_of_finite {R o : Type*} {m : o → Type*} 
   rw [posDef_iff_dotProduct_mulVec]
   refine ⟨isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian, fun x hx ↦ ?_⟩
   obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
-  have hstar (l : o) : (fun i ↦ (star x) ⟨l, i⟩) = star fun i ↦ x ⟨l, i⟩ :=
-    funext fun i ↦ by simp only [Pi.star_apply]
-  rw [dotProduct_blockDiagonal'_mulVec]
-  simp only [hstar]
+  rw [star_dotProduct_blockDiagonal'_mulVec]
   exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
     ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
 
@@ -385,22 +384,14 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
     [PartialOrder R] [StarRing R] [AddLeftMono R] [DecidableEq o]
     {M : ∀ k, Matrix (m k) (m k) R} :
     (blockDiagonal' M).PosDef ↔ ∀ k, (M k).PosDef := by
-  classical
   refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
-      ext i j
-      simp [blockDiagonal'_apply]
-    exact hk ▸ h.submatrix sigma_mk_injective
-  -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
-  let κ (s : Finset (Σ k, m k)) : Type _ :=
-    Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
-  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := Sigma.map Subtype.val fun _ ↦ Subtype.val
-  have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) :=
-    Subtype.val_injective.sigma_map (fun _ ↦ Subtype.val_injective)
-  refine (posDef_iff_submatrix_of_forall_finset f hf_inj fun s ↦
-    ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
-    fun s ↦ ?_
-  simp only [f, submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
+  · rw [← congrFun (blockDiag'_blockDiagonal' M) k]
+    -- The extracted block is the principal submatrix along Sigma.mk k.
+    exact h.submatrix sigma_mk_injective
+  refine (posDef_iff_submatrix_of_forall_finset (fun s ↦ Finset.sigmaPreimageEmbedding s)
+    (fun s ↦ s.sigmaPreimageEmbedding.injective)
+    (fun s ↦ ⟨s, s.range_sigmaPreimageEmbedding.ge⟩)).2 fun s ↦ ?_
+  rw [submatrix_blockDiagonal'_sigmaPreimageEmbedding]
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 
 /-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
@@ -409,12 +400,8 @@ theorem posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [AddLeftMono R] [DecidableEq o] {M : o → Matrix m m R} :
     (blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
   rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← posDef_blockDiagonal'_iff]
-  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
-  have he : ⇑e = Prod.toSigma ∘ Prod.swap := by
-    funext ⟨_, _⟩
-    rfl
-  rw [← he]
-  exact posDef_submatrix_equiv e
+  -- The equivalence acts by Prod.toSigma ∘ Prod.swap.
+  exact posDef_submatrix_equiv ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
 
 /-- **A matrix that is block diagonal along the fibres of a map is positive definite exactly when
 each of its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, then `M` is positive definite if and
@@ -424,7 +411,7 @@ theorem posDef_iff_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
     (hM : ∀ i j, b i ≠ b j → M i j = 0) :
     M.PosDef ↔ ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef := by
   classical
-  conv_lhs => rw [← reindex_blockDiagonal'_toSquareBlock M hM, reindex_apply]
+  conv_lhs => rw [← reindex_blockDiagonal'_toBlock_eq_iff.2 hM, reindex_apply]
   rw [posDef_submatrix_equiv, posDef_blockDiagonal'_iff]
 
 end Block
@@ -733,6 +720,16 @@ theorem dotProduct_mulVec_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef) {w : n 
     star w ⬝ᵥ S *ᵥ w = 0 ↔ w = 0 := by
   refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ by simp [h]⟩
   exact (hS.dotProduct_mulVec_pos hw).ne' h
+
+/-- A finite sum of quadratic forms `star (w j) ⬝ᵥ C j *ᵥ w j` of positive definite matrices, of
+possibly varying sizes, vanishes only when every vector `w j` does. -/
+theorem sum_dotProduct_mulVec_eq_zero_iff {κ : Type*} {ι : κ → Type*} [∀ j, Fintype (ι j)]
+    [AddLeftMono R] {s : Finset κ} {C : ∀ j, Matrix (ι j) (ι j) R} (hC : ∀ j ∈ s, (C j).PosDef)
+    {w : ∀ j, ι j → R} : ∑ j ∈ s, star (w j) ⬝ᵥ C j *ᵥ w j = 0 ↔ ∀ j ∈ s, w j = 0 := by
+  have := IsOrderedAddMonoid.of_addLeftMono (α := R)
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun j hj ↦
+    (hC j hj).posSemidef.dotProduct_mulVec_nonneg (w j)]
+  exact forall₂_congr fun j hj ↦ (hC j hj).dotProduct_mulVec_eq_zero_iff
 
 /-- A congruence `M S Mᴴ` of a positive definite matrix `S` vanishes only when `M` does: the
 diagonal entry in row `i` is the quadratic form of `S` at the conjugate of the `i`-th row. -/

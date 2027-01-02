@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.CharP.LinearMaps
@@ -95,9 +96,6 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_smul_of_apply_eq_zero`: `(a • D).pPow p = a ^ p • D.pPow p` when `D a = 0`.
 * `Derivation.ad_pPow`: `ad (D^[p]) = (ad D) ^ p` in the Lie algebra `Derivation R A A` (for
   commutative rings `R` and `A`).
-* `Derivation.ad_pow_apply_smul_one_of_leibniz`: if an operator `X` on an `A`-module satisfies the
-  Leibniz rule along `D`, then `(ad X) ^ n` sends multiplication by `c` to multiplication by
-  `D^[n] c` (for a commutative ring `R`, in any characteristic).
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
   Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for a commutative ring `R`
   and a commutative semiring `A`), as for the `p`-th power of a covariant or Lie derivative.
@@ -113,8 +111,11 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_dualDerivation_eq_zero`: over commutative rings in prime characteristic `p`, the
   `p`-th powers of the derivations dual to a basis `b` of `Ω[A⁄R]` of exact differentials
   `KaehlerDifferential.D R A (s i) = b i` vanish.
+* `Derivation.pPow_smul_dualDerivation`: for such a basis, `s i` times the derivation dual to `b i`
+  is its own `p`-th power in exponential characteristic `p`.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
+* `Derivation.Compatible.pPow`: `p`-th power of a compatible derivation pair in a ring tower.
 
 ## Implementation notes
 
@@ -331,24 +332,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R A M : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [AddCommGroup M] [Module A M]
   [Module R M]
 
-/-- **Iterated commutators with a Leibniz operator.** If an operator `X` on an `A`-module
-satisfies the Leibniz rule `X (c • m) = c • X m + D c • m` along a derivation `D`, then the
-commutator of `X` with multiplication by `c` is multiplication by `D c`, so the `n`-fold iterated
-commutator is multiplication by `D^[n] c`. Examples of `X` are covariant derivatives of a
-connection and Lie derivatives on Kähler differentials. -/
-theorem ad_pow_apply_smul_one_of_leibniz [SMulCommClass R A M] (D : Derivation R A A)
-    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (n : ℕ) (c : A) :
-    (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) = D^[n] c • (1 : Module.End R M) := by
-  induction n generalizing c with
-  | zero => simp
-  | succ n ih =>
-    have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) = D c • (1 : Module.End R M) := by
-      rw [LieAlgebra.ad_apply, Ring.lie_def]
-      refine LinearMap.ext fun m ↦ ?_
-      simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
-        one_apply_eq_self, hX, add_sub_cancel_left]
-    rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
-
 /-- **The Leibniz rule for the `p`-th power of an operator.** In exponential characteristic `p`,
 if an operator `X` on an `A`-module satisfies the Leibniz rule `X (c • m) = c • X m + D c • m`
 along a derivation `D`, then `X ^ p` satisfies the Leibniz rule along `D.pPow p`. The commutator
@@ -490,6 +473,19 @@ theorem pPow_dualDerivation_eq_zero {b : Module.Basis ι A Ω[A⁄R]} {s : ι �
     (Fact.out : p.Prime).ne_one _
     (Module.Basis.dualDerivation_apply_dualDerivation_apply_of_kaehlerD_eq hs i i k)
 
+/-- **Logarithmic coordinate derivations are their own `p`-th power.** If `b` is the basis `ds_i` of
+exact differentials of `Ω[A⁄R]`, the derivation `s_i ∂_i` satisfies `(s_i ∂_i)^[p] = s_i ∂_i` in
+exponential characteristic `p`, since it fixes `s_i` and kills the other `s_j`. -/
+theorem pPow_smul_dualDerivation {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A}
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (p : ℕ) [ExpChar A p] (i : ι) :
+    (s i • b.dualDerivation i).pPow p = s i • b.dualDerivation i := by
+  refine ext_of_kaehlerD_eq_basis hs fun j ↦ ?_
+  rcases eq_or_ne i j with rfl | hij
+  · have h : (s i • b.dualDerivation i) (s i) = s i := by simp [hs]
+    rw [pPow_apply, Function.iterate_fixed h, h]
+  · have h : (s i • b.dualDerivation i) (s j) = 0 := by simp [hs, hij.symm]
+    rw [h, pPow_apply_eq_zero_of_apply_eq_zero _ _ h]
+
 end Basis
 
 /-! ### The derivative of polynomials -/
@@ -519,6 +515,49 @@ theorem pPow_X_smul_derivative' [ExpChar R p] :
   rw [pPow_apply, Function.iterate_fixed hX, hX]
 
 end Polynomial
+
+section MvPolynomial
+
+variable {R σ : Type*} [CommSemiring R] (p : ℕ)
+
+/-- In characteristic `p`, the `p`-th power of the partial derivative `∂/∂x_i` on
+`MvPolynomial σ R` vanishes. -/
+@[simp]
+theorem pPow_pderiv [Fact p.Prime] [CharP R p] (i : σ) :
+    (MvPolynomial.pderiv i : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)).pPow p = 0 := by
+  classical
+  refine MvPolynomial.derivation_ext fun j ↦ ?_
+  rw [zero_apply]
+  exact pPow_apply_eq_zero_of_apply_apply_eq_zero p (Fact.out : p.Prime).ne_one _
+    (by simp [MvPolynomial.pderiv_X, Pi.single_apply, apply_ite])
+
+end MvPolynomial
+
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- The `p`-th power of a compatible derivation pair `P : Derivation.couple k R S` in exponential
+characteristic `p`. -/
+def Compatible.pPow (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    Derivation.couple k R S :=
+  Compatible.mk (P.val.1.pPow p) (P.val.2.pPow p) <| funext fun r ↦ by
+    simpa [Derivation.pPow_apply] using Compatible.iterate_apply P p r
+
+/-- The upper derivation of `Compatible.pPow p P` is `P.val.1.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_left (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.1 = P.val.1.pPow p :=
+  Compatible.mk_left _ _ _
+
+/-- The base derivation of `Compatible.pPow p P` is `P.val.2.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_right (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.2 = P.val.2.pPow p :=
+  Compatible.mk_right _ _ _
+
+end Compatible
 
 end Derivation
 

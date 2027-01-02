@@ -11,9 +11,9 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 /-!
 # Noether–Deuring for continuous representations
 
-Two jointly continuous finite-dimensional semisimple representations over a topological field,
-with their module topologies, whose underlying representations become equivalent after extending
-scalars are isomorphic as continuous representations. This is the algebraic
+Two jointly continuous representations over a topological field, the first of which is
+finite-dimensional, with their module topologies, whose underlying representations become equivalent
+after extending scalars are isomorphic as continuous representations. This is the algebraic
 `Representation.nonempty_equiv_of_nonempty_equiv_baseChange`, transported along
 `TauCeti.ContinuousRep.Iso.ofEquiv`.
 
@@ -30,16 +30,15 @@ namespace TauCeti.ContinuousRep
 variable {Γ K L V W : Type*} [Monoid Γ] [TopologicalSpace Γ] [Field K] [TopologicalSpace K]
   [CommRing L] [Nontrivial L] [Algebra K L]
   [AddCommGroup V] [Module K V] [FiniteDimensional K V] [TopologicalSpace V]
-  [IsModuleTopology K V] [AddCommGroup W] [Module K W] [FiniteDimensional K W]
-  [TopologicalSpace W] [IsModuleTopology K W]
+  [IsModuleTopology K V] [AddCommGroup W] [Module K W] [TopologicalSpace W]
+  [IsModuleTopology K W]
 
-/-- **Noether–Deuring for continuous representations.** Two jointly continuous finite-dimensional
-semisimple representations over a topological field `K`, with their module topologies, whose
-underlying representations become equivalent after extending scalars to a nonzero commutative
-`K`-algebra, are isomorphic as continuous representations. -/
+/-- **Noether–Deuring for continuous representations.** Two jointly continuous
+representations over a topological field `K`, the first of which is finite-dimensional, with their
+module topologies, whose underlying representations become equivalent after extending scalars to a
+nonzero commutative `K`-algebra, are isomorphic as continuous representations. -/
 theorem nonempty_iso_of_nonempty_equiv_baseChange (ρ : ContinuousRep Γ K V)
-    (σ : ContinuousRep Γ K W) [ρ.toRepresentation.IsSemisimpleRepresentation]
-    [σ.toRepresentation.IsSemisimpleRepresentation]
+    (σ : ContinuousRep Γ K W)
     (h : Nonempty ((ρ.toRepresentation.baseChange L).Equiv (σ.toRepresentation.baseChange L))) :
     Nonempty (Iso ρ σ) :=
   (Representation.nonempty_equiv_of_nonempty_equiv_baseChange _ _ h).map Iso.ofEquiv

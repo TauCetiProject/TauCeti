@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Coordinates
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Frobenius geometry and unitary conjugation on self-adjoint matrix subspaces
@@ -29,10 +32,16 @@ structure and `volume` live in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.
 * `TauCeti.selfAdjointMatrixNormedAddCommGroup`, `TauCeti.selfAdjointMatrixInnerProductSpace`.
 * `selfAdjoint.coe_inner`, `selfAdjoint.isHermitian_coe`, `selfAdjoint.conjTranspose_coe`,
   `selfAdjoint.inner_eq_rclike_re_trace_mul`, `selfAdjoint.norm_sq_eq_rclike_re_trace_sq`.
+* `selfAdjoint.inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec`: the inner product with a
+  rank-one matrix `v v*` is the quadratic form at `v`.
 * `Matrix.UnitaryGroup.selfAdjointConj`.
+* `TauCeti.selfAdjointRealEquiv`: when `RCLike.I = 0`, the self-adjoint matrices over `𝕜` are the
+  real symmetric matrices.
 * `TauCeti.selfAdjointCoordinates` reads the real diagonal and strict upper entries.
 * `TauCeti.selfAdjointDiagonal` embeds real diagonal entries as a self-adjoint diagonal matrix.
 * `TauCeti.unitaryConjCoordinates` expresses unitary conjugation in these coordinates.
+* `TauCeti.selfAdjointBasis`, indexed by `TauCeti.SelfAdjointCoordIndex`: the real basis dual to
+  the real parts of the diagonal entries and the real coordinates of the entries above it.
 -/
 
 public section
@@ -151,6 +160,16 @@ theorem inner_eq_rclike_re_trace_mul {ι : Type*} [Fintype ι]
     Matrix.frobenius_inner_eq_trace_conjTranspose_mul, A.property.isHermitian.eq,
     Matrix.trace_mul_comm]
 
+open scoped Matrix.Norms.Frobenius in
+/-- The real Frobenius inner product of `v v*` with a Hermitian matrix `X` is `re (v* X v)`. -/
+theorem inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec {ι : Type*} [Fintype ι]
+    {P : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} {v : ι → 𝕜}
+    (hP : (P : Matrix ι ι 𝕜) = Matrix.vecMulVec v (star v))
+    (X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    ⟪P, X⟫ = RCLike.re (star v ⬝ᵥ (X : Matrix ι ι 𝕜) *ᵥ v) := by
+  rw [inner_eq_rclike_re_trace_mul, hP, Matrix.trace_mul_comm,
+    Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul]
+
 /-- On the self-adjoint matrix subspace over `𝕜`, `‖A‖ ^ 2 = RCLike.re tr(A ^ 2)`. -/
 theorem norm_sq_eq_rclike_re_trace_sq (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜)) :
     ‖A‖ ^ 2 = RCLike.re (((A : Matrix (Fin p) (Fin p) 𝕜) ^ 2).trace) := by
@@ -240,6 +259,50 @@ namespace TauCeti
 
 open Matrix
 
+section RealEquiv
+
+variable {𝕜 ι : Type*} [RCLike 𝕜]
+
+/-- When `RCLike.I = 0`, so that `𝕜` is a copy of `ℝ`, reading the real parts of the entries
+identifies the self-adjoint matrices over `𝕜` with the real symmetric matrices. -/
+def selfAdjointRealEquiv (h : (RCLike.I : 𝕜) = 0) :
+    selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix ι ι ℝ) where
+  toFun A := ⟨(A : Matrix ι ι 𝕜).map RCLike.re, isHermitian_iff_isSelfAdjoint.1 <|
+    (isHermitian_iff_isSelfAdjoint.2 A.property).map _ fun z ↦ by
+      rw [RCLike.star_def, RCLike.conj_re, star_trivial]⟩
+  invFun B := ⟨(B : Matrix ι ι ℝ).map (↑), isHermitian_iff_isSelfAdjoint.1 <|
+    (isHermitian_iff_isSelfAdjoint.2 B.property).map _ fun r ↦ by
+      rw [star_trivial, RCLike.star_def, RCLike.conj_ofReal]⟩
+  map_add' A B := by
+    ext1
+    simp only [Submodule.coe_add, Matrix.map_add _ (map_add RCLike.re)]
+  map_smul' c A := by
+    ext i j
+    simp [RCLike.smul_re]
+  left_inv A := by
+    ext i j
+    -- Since `I = 0`, every element of `𝕜` is the coercion of its real part.
+    simpa [h] using RCLike.re_add_im ((A : Matrix ι ι 𝕜) i j)
+  right_inv B := by
+    ext i j
+    exact RCLike.ofReal_re _
+
+/-- `TauCeti.selfAdjointRealEquiv` takes the real parts of the entries. -/
+@[simp]
+theorem coe_selfAdjointRealEquiv_apply (h : (RCLike.I : 𝕜) = 0)
+    (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    (selfAdjointRealEquiv h A : Matrix ι ι ℝ) = (A : Matrix ι ι 𝕜).map RCLike.re :=
+  (rfl)
+
+/-- The inverse of `TauCeti.selfAdjointRealEquiv` coerces the entries into `𝕜`. -/
+@[simp]
+theorem coe_selfAdjointRealEquiv_symm_apply (h : (RCLike.I : 𝕜) = 0)
+    (B : selfAdjoint.submodule ℝ (Matrix ι ι ℝ)) :
+    ((selfAdjointRealEquiv h).symm B : Matrix ι ι 𝕜) = (B : Matrix ι ι ℝ).map (↑) :=
+  (rfl)
+
+end RealEquiv
+
 variable {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
 
 /-- Real diagonal coordinates paired with strict upper-triangular entries. -/
@@ -267,34 +330,15 @@ determine the matrix by conjugate reflection. -/
 def selfAdjointCoordinates :
     selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) ≃L[ℝ] SelfAdjointCoordinates n 𝕜 :=
   LinearEquiv.toContinuousLinearEquiv
-    { selfAdjointCoordinatesLinearMap.toLinearMap.comp (selfAdjoint.submodule ℝ _).subtype with
-      invFun := fun x ↦ ⟨Matrix.of fun i j ↦
-        if hij : i < j then x.2 ⟨(i, j), hij⟩
-        else if hji : j < i then star (x.2 ⟨(j, i), hji⟩)
-        else (x.1 i : 𝕜), by
-          refine Matrix.IsHermitian.ext fun i j ↦ ?_
-          rcases lt_trichotomy i j with h | rfl | h
-          · simp [h, h.not_gt]
-          · simp
-          · simp [h, h.not_gt]⟩
-      left_inv := fun A ↦ Subtype.ext (by
-        ext i j
-        rcases lt_trichotomy i j with h | rfl | h
-        · simp [h]
-        · simpa using RCLike.conj_eq_iff_re.mp ((selfAdjoint.isHermitian_coe A).apply i i)
-        · simpa [h, h.not_gt] using (selfAdjoint.isHermitian_coe A).apply i j)
-      right_inv := fun x ↦ by
-        apply Prod.ext
-        · funext i
-          simp
-        · funext ij
-          simp [ij.property] }
+    ((Matrix.selfAdjointCoordinatesEquiv ℝ (n := Fin n) (K := 𝕜)).trans
+      (LinearEquiv.prodCongr (LinearEquiv.piCongrRight fun _ ↦ RCLike.selfAdjointEquiv 𝕜)
+        (LinearEquiv.refl ℝ _)))
 
 /-- Evaluating the self-adjoint coordinate equivalence uses the ambient coordinate map. -/
 theorem selfAdjointCoordinates_apply
     (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
-    selfAdjointCoordinates A = selfAdjointCoordinatesLinearMap (A : Matrix (Fin n) (Fin n) 𝕜) :=
-  (rfl)
+    selfAdjointCoordinates A = selfAdjointCoordinatesLinearMap (A : Matrix (Fin n) (Fin n) 𝕜) := by
+  ext <;> simp [selfAdjointCoordinates]
 
 /-- The inverse coordinate map restores the real diagonal. -/
 @[simp] theorem coe_selfAdjointCoordinates_symm_apply_diag
@@ -312,7 +356,7 @@ theorem selfAdjointCoordinates_apply
 @[simp] theorem coe_selfAdjointCoordinates_symm_apply_of_gt
     (x : SelfAdjointCoordinates n 𝕜) {i j : Fin n} (h : j < i) :
     (selfAdjointCoordinates.symm x : Matrix (Fin n) (Fin n) 𝕜) i j = star (x.2 ⟨(j, i), h⟩) := by
-  simp [selfAdjointCoordinates, h, h.not_gt]
+  simp [selfAdjointCoordinates, h]
 
 /-- The self-adjoint diagonal matrix with the given real diagonal entries, as the matrix whose
 diagonal coordinates are these entries and whose strict upper coordinates vanish. -/
@@ -406,5 +450,105 @@ theorem unitaryConjCoordinates_selfAdjointCoordinatesLinearMap_conjStarAlgAut
       selfAdjointCoordinatesLinearMap (Unitary.conjStarAlgAut ℝ _ (U * V) A.val) := by
   rw [← selfAdjointCoordinates_selfAdjointConj, unitaryConjCoordinates_selfAdjointCoordinates,
     ← UnitaryGroup.selfAdjointConj_mul_apply, selfAdjointCoordinates_selfAdjointConj]
+
+/-! ### A real basis of the self-adjoint matrices -/
+
+/-- The indices of the real coordinates of a self-adjoint `n × n` matrix over `𝕜`: the diagonal
+positions, and the positions above the diagonal paired with the members of `finBasis ℝ 𝕜`. -/
+abbrev SelfAdjointCoordIndex (n : ℕ) (𝕜 : Type*) [RCLike 𝕜] :=
+  Fin n ⊕ (Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜))
+
+namespace SelfAdjointCoordIndex
+
+/-- The matrix position `(i, j)`, with `i ≤ j`, of a real coordinate. -/
+def position : SelfAdjointCoordIndex n 𝕜 → Fin n × Fin n
+  | .inl i => (i, i)
+  | .inr s => s.1.val
+
+/-- A diagonal coordinate sits at its diagonal position. -/
+@[simp]
+theorem position_inl (i : Fin n) : position (.inl i : SelfAdjointCoordIndex n 𝕜) = (i, i) := (rfl)
+
+/-- A coordinate above the diagonal sits at its pair of indices. -/
+@[simp]
+theorem position_inr (s : Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜)) :
+    position (.inr s : SelfAdjointCoordIndex n 𝕜) = s.1.val := (rfl)
+
+/-- The position of a real coordinate is on or above the diagonal. -/
+theorem position_le (r : SelfAdjointCoordIndex n 𝕜) : (position r).1 ≤ (position r).2 := by
+  rcases r with i | s
+  · exact le_rfl
+  · exact s.1.property.le
+
+end SelfAdjointCoordIndex
+
+open SelfAdjointCoordIndex
+
+/-- The basis of the self-adjoint matrices dual to their real coordinates: the real part of each
+diagonal entry, and the coordinates in `finBasis ℝ 𝕜` of each entry above the diagonal. -/
+def selfAdjointBasis :
+    Basis (SelfAdjointCoordIndex n 𝕜) ℝ (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :=
+  ((Pi.basisFun ℝ (Fin n)).prod (Pi.basis fun _ ↦ finBasis ℝ 𝕜)).map
+    selfAdjointCoordinates.symm.toLinearEquiv
+
+/-- A diagonal basis vector has a single unit diagonal coordinate. -/
+theorem selfAdjointBasis_inl (i : Fin n) :
+    selfAdjointBasis (𝕜 := 𝕜) (.inl i) = selfAdjointCoordinates.symm (Pi.single i 1, 0) := by
+  rw [selfAdjointBasis, Basis.map_apply]
+  apply congrArg selfAdjointCoordinates.symm
+  exact Prod.ext (by simp [Pi.basisFun_apply]) (by simp)
+
+/-- An off-diagonal basis vector places a real basis element of `𝕜` above the diagonal
+and its conjugate below. -/
+theorem selfAdjointBasis_inr (s : Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜)) :
+    selfAdjointBasis (.inr s) =
+      selfAdjointCoordinates.symm (0, Pi.single s.1 (finBasis ℝ 𝕜 s.2)) := by
+  rw [selfAdjointBasis, Basis.map_apply]
+  apply congrArg selfAdjointCoordinates.symm
+  exact Prod.ext (by simp) (by simp [Pi.basis_apply])
+
+/-- The coordinate of `selfAdjointBasis` at a diagonal position is the real part of the entry. -/
+@[simp]
+theorem selfAdjointBasis_repr_inl (X : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))
+    (i : Fin n) :
+    selfAdjointBasis.repr X (.inl i) = RCLike.re ((X : Matrix (Fin n) (Fin n) 𝕜) i i) := by
+  simp [selfAdjointBasis, selfAdjointCoordinates_apply]
+
+/-- The coordinates of `selfAdjointBasis` above the diagonal are those of the entry in
+`finBasis ℝ 𝕜`. -/
+@[simp]
+theorem selfAdjointBasis_repr_inr (X : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))
+    (s : Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜)) :
+    selfAdjointBasis.repr X (.inr s) =
+      (finBasis ℝ 𝕜).repr ((X : Matrix (Fin n) (Fin n) 𝕜) s.1.val.1 s.1.val.2) s.2 := by
+  simp [selfAdjointBasis, selfAdjointCoordinates_apply]
+
+/-- A real coordinate only depends on the entry at its position. -/
+theorem selfAdjointBasis_repr_eq_mul
+    {X Y : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)} {a : ℝ}
+    {r : SelfAdjointCoordIndex n 𝕜}
+    (h : (X : Matrix (Fin n) (Fin n) 𝕜) (position r).1 (position r).2 =
+      a • (Y : Matrix (Fin n) (Fin n) 𝕜) (position r).1 (position r).2) :
+    selfAdjointBasis.repr X r = a * selfAdjointBasis.repr Y r := by
+  rcases r with i | s
+  · simpa [RCLike.smul_re] using congrArg RCLike.re h
+  · simpa using congrArg (fun z ↦ (finBasis ℝ 𝕜).repr z s.2) h
+
+/-- On and above the diagonal, a vector of `selfAdjointBasis` vanishes outside its position. -/
+theorem selfAdjointBasis_apply_eq_zero {s : SelfAdjointCoordIndex n 𝕜} {i j : Fin n}
+    (hij : i ≤ j) (h : position s ≠ (i, j)) :
+    (selfAdjointBasis s : Matrix (Fin n) (Fin n) 𝕜) i j = 0 := by
+  have hz (r : SelfAdjointCoordIndex n 𝕜) (hr : position r = (i, j)) :
+      selfAdjointBasis.repr (selfAdjointBasis s) r = 0 := by
+    rw [Basis.repr_self, Finsupp.single_eq_of_ne (show r ≠ s from fun e ↦ h (e ▸ hr))]
+  rcases hij.eq_or_lt with rfl | hlt
+  · have hd := hz (.inl i) rfl
+    rw [selfAdjointBasis_repr_inl] at hd
+    rw [← RCLike.conj_eq_iff_re.1 (selfAdjoint.conj_coe_apply (selfAdjointBasis s) i i), hd,
+      RCLike.ofReal_zero]
+  · apply (finBasis ℝ 𝕜).repr.injective
+    ext c
+    rw [map_zero, _root_.zero_apply]
+    exact (selfAdjointBasis_repr_inr _ ⟨⟨(i, j), hlt⟩, c⟩).symm.trans (hz _ rfl)
 
 end TauCeti

@@ -26,8 +26,10 @@ pulled back from `T`, where `t_a` is the translation by `a`. So `a` lies in `K(c
 group of `T` is trivial. For a line bundle `L` on `G` with class `c`, the subgroups `K(c)(T)` are
 the kernels of the Mumford family `φ_L` from the points of `G` to its rigidified Picard functor
 (`TauCeti.GroupScheme.mumfordPicardMap_app_eq_one_iff`). For an abelian scheme they are the
-`T`-points of the kernel `K(L)` of the homomorphism `φ_L` to the dual; that this group functor is
-represented by a closed subgroup scheme is not proved here.
+`T`-points of the kernel `K(L)` of the homomorphism `φ_L` to the dual. For `G` proper and flat with
+geometrically integral fibres over a locally Noetherian scheme `S`, this group functor is
+represented by a closed subgroup scheme of `G`; this is proved in
+`TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ClosedSubgroup`.
 
 ## Main definitions
 
@@ -228,10 +230,8 @@ exactly when the translation `(t, x) ↦ (t, a(t) x)` of `T ×_S G` fixes the pu
 field this is the classical description `K(L) = {a | t_a^*L ≅ L}`. -/
 lemma mem_pairingKernel_iff_of_subsingleton [Subsingleton (LineBundleClass T.left)] {a : T ⟶ G} :
     a ∈ pairingKernel c T ↔
-      pullback ((fst T G ≫ a) * snd T G).left c = pullback (snd T G).left c := by
-  rw [mem_pairingKernel_iff_exists_pullback_mul]
-  refine ⟨fun ⟨d, hd⟩ ↦ ?_, fun h ↦ ⟨1, by rw [h, pullback_one, _root_.mul_one]⟩⟩
-  rwa [Subsingleton.elim d 1, pullback_one, _root_.mul_one] at hd
+      pullback ((fst T G ≫ a) * snd T G).left c = pullback (snd T G).left c :=
+  mem_pairingKernel_iff.trans pairing_fst_comp_snd_eq_one_iff
 
 /-- **Powers of points in the kernel.** When the cube class of `c` is trivial, `aⁿ` is in the
 kernel of the pairing of `c` exactly when `a` is in the kernel of the pairing of `cⁿ`. -/

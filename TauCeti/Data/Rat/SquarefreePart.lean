@@ -38,8 +38,13 @@ Dirichlet character attached to `u`, can therefore be defined through this integ
   squarefree part of `u` divides `num u * den u`, with an integral square as cofactor.
 * `Rat.squarefreePart_mul`: the squarefree part of `u * v` is that of the integer
   `squarefreePart u * squarefreePart v`.
+* `Rat.squarefreePart_mul_of_isCoprime`: the squarefree part is multiplicative on coprime integers.
+* `Dvd.dvd.squarefreePart_intCast_eq`: for integers `d ∣ n`, the squarefree part of `n` in terms of
+  those of `d` and `n / d`.
 * `Rat.squarefreePart_pos_iff`, `Rat.squarefreePart_neg_iff`: it has the sign of `u`.
 * `Rat.prime_dvd_squarefreePart_iff`: a prime `p` divides it exactly when `padicValRat p u` is odd.
+* `Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree`: a prime `p` divides a squarefree integer `n`
+  exactly when `padicValRat p n` is odd.
 
 ## References
 
@@ -195,6 +200,28 @@ theorem squarefreePart_mul (u v : ℚ) :
     linear_combination v * hcu + (u.squarefreePart * c ^ 2 : ℚ) * hcv
   rw [huv, squarefreePart_mul_sq _ (mul_ne_zero hc hc')]
 
+/-- **The squarefree part is multiplicative on coprime integers.** -/
+theorem squarefreePart_mul_of_isCoprime {m n : ℤ} (h : IsCoprime m n) :
+    ((m : ℚ) * n).squarefreePart = (m : ℚ).squarefreePart * (n : ℚ).squarefreePart := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [squarefreePart_mul, squarefreePart_intCast_of_squarefree]
+  exact squarefree_mul_iff.mpr ⟨isRelPrime_iff_isCoprime.mpr <|
+      h.of_isCoprime_of_dvd_left (squarefreePart_intCast_dvd m)
+        |>.of_isCoprime_of_dvd_right (squarefreePart_intCast_dvd n),
+    squarefree_squarefreePart (Int.cast_ne_zero.mpr hm),
+    squarefree_squarefreePart (Int.cast_ne_zero.mpr hn)⟩
+
+/-- For integers `d ∣ n`, the squarefree part of `n` is the squarefree part of the product of the
+squarefree parts of `d` and `n / d`. -/
+theorem _root_.Dvd.dvd.squarefreePart_intCast_eq {d n : ℤ} (h : d ∣ n) :
+    (n : ℚ).squarefreePart = (((d : ℚ).squarefreePart : ℚ) *
+      (((n / d : ℤ) : ℚ).squarefreePart : ℚ)).squarefreePart := by
+  conv_lhs => rw [← Int.mul_ediv_cancel' h, Int.cast_mul, squarefreePart_mul]
+  rw [Int.cast_mul]
+
 /-- Negating a rational number negates its squarefree part. -/
 @[simp]
 theorem squarefreePart_neg (u : ℚ) : (-u).squarefreePart = -u.squarefreePart := by
@@ -243,6 +270,12 @@ theorem prime_dvd_squarefreePart_iff {u : ℚ} (hu : u ≠ 0) {p : ℕ} [hp : Fa
   simp only [even_two, Even.mul_right, iff_true]
   rw [Nat.odd_iff]
   omega
+
+/-- A squarefree integer has odd `p`-adic valuation exactly when the prime `p` divides it. -/
+theorem odd_padicValRat_intCast_iff_dvd_of_squarefree {n : ℤ} (hn : Squarefree n) {p : ℕ}
+    [Fact p.Prime] : Odd (padicValRat p (n : ℚ)) ↔ (p : ℤ) ∣ n := by
+  rw [← prime_dvd_squarefreePart_iff (Int.cast_ne_zero.mpr hn.ne_zero),
+    squarefreePart_intCast_of_squarefree hn]
 
 end Rat
 

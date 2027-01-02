@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
@@ -22,12 +23,15 @@ A linear map is *unipotent along the flag* when it moves each `xₖ` only within
 ## Main definitions
 
 * `TauCeti.spanFlag R x j`: the span `⟨x₁, …, x_j⟩` of the first `j` vectors of `x : Fin r → M`.
+* `Subgroup.flagStabilizer G x`: the stabilizer of the flag in a group `G` of linear automorphisms.
 
 ## Main statements
 
 * `TauCeti.spanFlag_le_iff`, `TauCeti.spanFlag_mono`, `TauCeti.spanFlag_of_le`: the basic order
   properties of the flag; `TauCeti.spanFlag_succ`: each step adjoins one vector;
   `TauCeti.map_spanFlag`, `TauCeti.map_spanFlag_of_apply_eq`: its image under a linear map.
+* `TauCeti.mem_spanFlag_iff_symm_mem`: a linear equivalence carrying one family to another
+  transports membership in each flag step.
 * `TauCeti.mem_spanFlag_iff`: the vectors of `X_j` are the combinations of the whole family whose
   coefficients vanish from `j` on.
 * `LinearIndependent.finrank_spanFlag`: the flag of a linearly independent family has dimension
@@ -36,6 +40,8 @@ A linear map is *unipotent along the flag* when it moves each `xₖ` only within
   unipotent along the flag preserves each `X_j` and moves `X_{j+1}` only within `X_j`.
 * `TauCeti.symm_apply_mem_spanFlag`, `TauCeti.symm_apply_sub_mem_spanFlag`: so does the inverse
   of a linear automorphism unipotent along the flag.
+* `Subgroup.mem_flagStabilizer_iff`: the flag stabilizer consists of the automorphisms in `G`
+  mapping every `X_j` onto itself.
 -/
 
 public section
@@ -113,6 +119,13 @@ theorem spanFlag_succ (k : Fin r) : spanFlag R x (k + 1) = spanFlag R x k ⊔ R 
 theorem map_spanFlag {N : Type*} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N) (j : ℕ) :
     (spanFlag R x j).map g = spanFlag R (g ∘ x) j := by
   rw [spanFlag, spanFlag, Submodule.map_span, Set.image_comp]
+
+/-- If a linear equivalence sends each `x k` to `y k`, membership in the flag of `y` is
+equivalent to membership of the inverse image in the corresponding step of the flag of `x`. -/
+theorem mem_spanFlag_iff_symm_mem {N : Type*} [AddCommMonoid N] [Module R N]
+    {y : Fin r → N} (e : M ≃ₗ[R] N) (he : ∀ k, e (x k) = y k) (j : ℕ) (z : N) :
+    z ∈ spanFlag R y j ↔ e.symm z ∈ spanFlag R x j := by
+  rw [← Submodule.mem_map_equiv, map_spanFlag, show e.toLinearMap ∘ x = y from funext he]
 
 /-- A linear map fixing every `xₖ` maps each subspace of the flag onto itself. -/
 theorem map_spanFlag_of_apply_eq {g : M →ₗ[R] M} (hg : ∀ k, g (x k) = x k) (j : ℕ) :
@@ -212,3 +225,40 @@ theorem symm_apply_sub_mem_spanFlag {g : M ≃ₗ[R] M}
 end Unipotent
 
 end TauCeti
+
+/-! ### The flag stabilizer -/
+
+open scoped Pointwise
+
+open TauCeti
+
+namespace Subgroup
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- The stabilizer of the flag `⟨x₁⟩ ⊂ ⟨x₁, x₂⟩ ⊂ ⋯ ⊂ ⟨x₁, …, x_r⟩` in a group `G` of linear
+automorphisms. -/
+def flagStabilizer (G : Subgroup (M ≃ₗ[R] M)) {r : ℕ} (x : Fin r → M) : Subgroup G :=
+  ⨅ j, MulAction.stabilizer G (spanFlag R x j)
+
+variable {G : Subgroup (M ≃ₗ[R] M)} {r : ℕ} {x : Fin r → M}
+
+/-- An element of `G` lies in the flag stabilizer when it maps every subspace of the flag onto
+itself. -/
+@[simp]
+theorem mem_flagStabilizer_iff {g : G} :
+    g ∈ G.flagStabilizer x ↔
+      ∀ j, (spanFlag R x j).map (g : M ≃ₗ[R] M).toLinearMap = spanFlag R x j := by
+  -- The pointwise action of `g` on submodules is `Submodule.map` along `g`.
+  have hg : DistribSMul.toLinearMap R M (g : M ≃ₗ[R] M) = (g : M ≃ₗ[R] M).toLinearMap :=
+    LinearMap.ext fun y ↦ LinearEquiv.smul_def _ y
+  simp only [flagStabilizer, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
+  refine forall_congr' fun j ↦ ?_
+  rw [Subgroup.smul_def, Submodule.pointwise_smul_def, hg]
+
+/-- An element of the flag stabilizer maps every subspace of the flag into itself. -/
+theorem apply_mem_spanFlag_of_mem_flagStabilizer {g : G} (hg : g ∈ G.flagStabilizer x) {j : ℕ}
+    {y : M} (hy : y ∈ spanFlag R x j) : (g : M ≃ₗ[R] M) y ∈ spanFlag R x j :=
+  (mem_flagStabilizer_iff.mp hg j).le (Submodule.mem_map_of_mem hy)
+
+end Subgroup

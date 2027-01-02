@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Analysis.Normed.Module.Alternating.Uncurry.Fin
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -13,7 +14,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -63,6 +64,8 @@ variations. These integrals determine Banach-valued test functions on any real n
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: the sup-norm estimate above.
 * `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
   on `Ω` that is finite on compact sets.
+* `TestFunction.integrable_alternatizeUncurryFin_fderiv_smulRight`: alternating `a ↦ Dφ(a) • g`
+  gives an integrable field for `g` a locally integrable field of alternating forms.
 * `TestFunction.measureReal_le_integral`: such a measure gives a set at most the integral of a
   nonnegative test function that is at least one on it.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
@@ -72,6 +75,8 @@ variations. These integrals determine Banach-valued test functions on any real n
   `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
 * `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
   on a set containing the topological support of `φ`.
+* `TestFunction.norm_integral_smul_le_of_norm_le`: `‖∫ φ • f ∂μ‖ ≤ C D μ(Ω)` when `φ` and `f` are
+  bounded by `C` and `D` on `Ω`.
 * `TestFunction.integrable_inner_subtype`: the pairing `⟪φ x, v x⟫_𝕜` of a test vector field with
   a locally integrable field is integrable.
 * `TestFunction.enorm_integral_inner_le_withDensity`: the pairing of a test field supported in `U`
@@ -209,22 +214,39 @@ theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν :
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
   φ.toCompactlySupportedContinuousMap.integrable
 
+open scoped ContDiff in
+/-- The derivative of a test function applied to a locally integrable vector field is integrable. -/
+theorem integrable_fderiv_apply [OpensMeasurableSpace E] {μ : Measure E}
+    (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) {w : E → E} (hw : LocallyIntegrableOn w Ω μ) :
+    Integrable (fun x ↦ fderiv ℝ (φ : E → F) x (w x)) μ := by
+  simpa only [fderivCLM_apply_of_le (𝕜 := ℝ) (k := 0) φ (by simpa using hn),
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.apply_apply] using
+    (fderivCLM ℝ n 0 φ).integrable_bilin (ContinuousLinearMap.apply ℝ F).flip hw
+
+open scoped ContDiff in
+/-- Alternating `a ↦ Dφ(a) • g` for a scalar test function `φ` and a field `g` of continuous
+alternating forms locally integrable on `Ω` gives an integrable field of alternating forms. This is
+the integrand of the weak exterior derivative tested against `φ`. -/
+theorem integrable_alternatizeUncurryFin_fderiv_smulRight [OpensMeasurableSpace E]
+    {μ : Measure E} (φ : 𝓓^{n}(Ω, ℝ)) (hn : 1 ≤ n) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {m : ℕ} {g : E → E [⋀^Fin m]→L[ℝ] G} (hg : LocallyIntegrableOn g Ω μ) :
+    Integrable (fun x ↦ ContinuousAlternatingMap.alternatizeUncurryFin
+      ((fderiv ℝ (φ : E → ℝ) x).smulRight (g x))) μ := by
+  -- Cache the operator-space instances to keep typeclass synthesis shallow.
+  let : NormedAddCommGroup (E →L[ℝ] E [⋀^Fin m]→L[ℝ] G) := inferInstance
+  let : NormedSpace ℝ (E →L[ℝ] E [⋀^Fin m]→L[ℝ] G) := inferInstance
+  have hA : Integrable (fun x ↦ (fderiv ℝ (φ : E → ℝ) x).smulRight (g x)) μ := by
+    simpa [fderivCLM_apply_of_le (𝕜 := ℝ) (k := 0) φ (by simpa using hn)] using
+      (fderivCLM ℝ n 0 φ).integrable_bilin (𝕜 := ℝ)
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E [⋀^Fin m]→L[ℝ] G)) hg
+  exact (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ E G).integrable_comp hA
+
 /-- A measure on the subspace `Ω` that is finite on compact sets gives the preimage of `K` at most
 the integral of a nonnegative test function that is at least one on `K`. -/
 theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
     [IsFiniteMeasureOnCompacts ν] (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
     ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, ψ x ∂ν := by
-  -- The set where `ψ ≥ 1` lies in the compact set `tsupport ψ`, so it has finite measure.
-  have hfin : ν {x : Ω | 1 ≤ ψ x} ≠ ⊤ := by
-    have hc := ψ.toCompactlySupportedContinuousMap.hasCompactSupport.isCompact
-    rw [tsupport_toCompactlySupportedContinuousMap] at hc
-    refine measure_ne_top_of_subset (fun x (hx : 1 ≤ ψ x) ↦ ?_) hc.measure_ne_top
-    exact subset_tsupport _ (one_pos.trans_le hx).ne'
-  calc ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ν.real {x : Ω | 1 ≤ ψ x} :=
-        measureReal_mono (fun x hx ↦ hK x hx) hfin
-    _ ≤ ∫ x, ψ x ∂ν := by
-        simpa using mul_meas_ge_le_integral_of_nonneg (f := fun x : Ω ↦ ψ x)
-          (ae_of_all _ fun x ↦ hψ x) ψ.integrable_subtype 1
+  exact ψ.integrable_subtype.measureReal_le_integral (ae_of_all _ fun x ↦ hψ x) fun x hx ↦ hK x hx
 
 /-- A continuous pairing, semilinear in the test function and linear in the locally integrable
 factor, is integrable on the subspace `Ω`. This includes both bilinear maps and inner products. -/
@@ -237,6 +259,21 @@ theorem integrable_bilin_subtype [OpensMeasurableSpace E] {𝕜 F₂ F₃ : Type
   exact (hg.locallyIntegrableOn Set.univ).integrable_clm_apply_of_hasCompactSupport
     (A := B ∘ f) (B.continuous.comp f.continuous).continuousOn
     (f.hasCompactSupport.comp_left (map_zero B)) (Set.subset_univ _)
+
+/-- Testing a Banach-valued function, locally integrable on a set containing the support of the test
+function, after subtracting a constant subtracts the constant scaled by the integral of the test
+function. -/
+theorem integral_smul_sub_const [OpensMeasurableSpace E] [CompleteSpace F] {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → F} {s : Set E}
+    (hf : LocallyIntegrableOn f s μ) (hψ : tsupport ψ ⊆ s) (c : F) :
+    ∫ y, ψ y • (f y - c) ∂μ = (∫ y, ψ y • f y ∂μ) - (∫ y, ψ y ∂μ) • c := by
+  have hcont := ψ.contDiff.continuous
+  have hint : Integrable (fun y ↦ ψ y • f y) μ :=
+    hf.integrable_smul_left_of_hasCompactSupport hcont.continuousOn
+      ψ.hasCompactSupport hψ
+  simp only [smul_sub]
+  rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).smul_const c),
+    integral_smul_const]
 
 /-- Integrating against a test function on `Ω` only sees the integrand on `Ω`: if `g₁ = g₂` on `Ω`,
 then `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ`. -/
@@ -283,6 +320,17 @@ theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] {R : Type*}
   ((φ.continuous.continuousOn.smul (hf.mono hφ)).integrableOn_compact
     φ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
     fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]
+
+/-- The pairing of a test function on `Ω` bounded by `C` with a function bounded by `D` on `Ω` is at
+most `C * D` times the measure of `Ω`. -/
+theorem norm_integral_smul_le_of_norm_le (φ : 𝓓^{n}(Ω, ℝ)) {μ : Measure E} (hΩ : μ Ω ≠ ⊤)
+    {f : E → F} {C D : ℝ} (hφ : ∀ x ∈ Ω, ‖φ x‖ ≤ C) (hf : ∀ x ∈ Ω, ‖f x‖ ≤ D) :
+    ‖∫ x, φ x • f x ∂μ‖ ≤ C * D * μ.real Ω := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ω) fun x hx => by
+    rw [image_eq_zero_of_notMem_tsupport fun h => hx (φ.tsupport_subset h), zero_smul]]
+  refine norm_setIntegral_le_of_norm_le_const hΩ.lt_top fun x hx => ?_
+  rw [norm_smul]
+  exact mul_le_mul (hφ x hx) (hf x hx) (norm_nonneg _) ((norm_nonneg _).trans (hφ x hx))
 
 section InnerPairing
 

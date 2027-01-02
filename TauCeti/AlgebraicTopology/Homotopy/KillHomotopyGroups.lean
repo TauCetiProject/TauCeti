@@ -571,22 +571,24 @@ theorem _root_.TopCat.Hom.exists_killHomotopyGroupsIncl_comp_eq (f : X ⟶ Z)
   exact ⟨colimit.desc _ c, colimit.ι_desc c 0⟩
 
 /-- **The extension realizes the map on fundamental groups.** For `n ≥ 2` and a Hausdorff space
-`X`, if the homotopy groups `πₖ(Z, f x)` vanish for every `k ≥ n`, then `f : X ⟶ Z` extends to a
-based map `F` out of `TauCeti.killHomotopyGroups n X x` that induces on `π₁` the map induced by
-`f`, read through the isomorphism `TauCeti.killHomotopyGroupsFundamentalGroupMulEquiv`. -/
+`X`, if the homotopy groups `πₖ(Z, f x)` vanish for every `k ≥ n`, then `f : X ⟶ Z` extends along
+the inclusion `X ⟶ killHomotopyGroups n X x` to a map `F` that sends the base point to `f x` and
+induces on `π₁` the map induced by `f`, read through the isomorphism
+`TauCeti.killHomotopyGroupsFundamentalGroupMulEquiv`. -/
 theorem exists_mapOfEq_comp_killHomotopyGroupsFundamentalGroupMulEquiv [T2Space X] (hn : 1 < n)
     (f : X ⟶ Z) (hZ : ∀ k, n ≤ k → Subsingleton (π_ k Z (f x))) :
     ∃ (F : killHomotopyGroups n X x ⟶ Z) (hF : F (killHomotopyGroupsIncl n X x x) = f x),
-      (FundamentalGroup.mapOfEq F.hom hF).comp
-          (killHomotopyGroupsFundamentalGroupMulEquiv n X x hn).toMonoidHom =
-        FundamentalGroup.mapOfEq f.hom rfl := by
+      killHomotopyGroupsIncl n X x ≫ F = f ∧
+        (FundamentalGroup.mapOfEq F.hom hF).comp
+            (killHomotopyGroupsFundamentalGroupMulEquiv n X x hn).toMonoidHom =
+          FundamentalGroup.mapOfEq f.hom rfl := by
   obtain ⟨F, hF⟩ := f.exists_killHomotopyGroupsIncl_comp_eq hZ
   have hFx : F (killHomotopyGroupsIncl n X x x) = f x := by
     rw [← ConcreteCategory.comp_apply, hF]
-  refine ⟨F, hFx, MonoidHom.ext fun g ↦ ?_⟩
+  refine ⟨F, hFx, hF, MonoidHom.ext fun g ↦ ?_⟩
   rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    killHomotopyGroupsFundamentalGroupMulEquiv_apply, FundamentalGroup.mapOfEq_comp]
-  exact FundamentalGroup.mapOfEq_congr (congrArg TopCat.Hom.hom hF) _ _ g
+    killHomotopyGroupsFundamentalGroupMulEquiv_apply]
+  exact FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq (congrArg TopCat.Hom.hom hF) rfl hFx rfl g
 
 /-- **The `K(πₙ, n)` of an `(n - 1)`-connected space is unique up to weak homotopy equivalence.**
 Let `n ≥ 1` and let `X` be a Hausdorff, path-connected space whose homotopy groups `πₖ(X, x)`

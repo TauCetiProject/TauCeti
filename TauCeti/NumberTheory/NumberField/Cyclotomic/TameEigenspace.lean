@@ -48,8 +48,12 @@ order, is not projected away: every Galois automorphism commutes with each `e_i`
 
 ## Main results
 
+* `TauCeti.cyclotomicClassTameAction_neg_one`: at odd primes the tame action of `-1` is
+  complex conjugation.
 * `TauCeti.mem_cyclotomicClassEigenspace_iff`, `TauCeti.cyclotomicClassEigenspace_eq_iInf_ker`:
   the eigenspace is cut out by `σ_a x = ω(a mod p)^i x` for the `(p - 1)`-th roots of unity `a`.
+* `TauCeti.cyclotomicClassEigenspace_one_eq_charEigenspace`: at level one the tame eigenspace is
+  an eigenspace of the whole Galois group.
 * `TauCeti.cyclotomicClassProjector_eq_sum`: the formula for `e_i`.
 * `TauCeti.range_cyclotomicClassProjector`, `TauCeti.cyclotomicClassProjector_apply_eq_self_iff`:
   the image of `e_i` is `A^(i)`, which is the set of vectors `e_i` fixes.
@@ -126,6 +130,17 @@ theorem cyclotomicClassTameAction_unitsMap (a : rootsOfUnity (p - 1) (ZMod (p ^ 
   rw [← ZMod.rootsOfUnityPrimePowEquivUnits_apply, cyclotomicClassTameAction_apply,
     MulEquiv.symm_apply_apply]
 
+/-- For odd primes the tame action of `-1` agrees with complex conjugation. -/
+@[simp]
+theorem cyclotomicClassTameAction_neg_one (hp : p ≠ 2) :
+    cyclotomicClassTameAction p r K (-1) = cyclotomicClassAction ℤ_[p] (p ^ r) K (-1) := by
+  have hc : (-1 : (ZMod (p ^ r))ˣ) ∈ rootsOfUnity (p - 1) (ZMod (p ^ r)) :=
+    (mem_rootsOfUnity _ _).mpr ((Fact.out : p.Prime).even_sub_one hp).neg_one_pow
+  have hred : ZMod.unitsMap (dvd_pow_self p (NeZero.ne r)) (-1) = -1 := by
+    rw [ZMod.unitsMap_def, Units.map_neg_one]
+  simpa only [Subgroup.coe_mk, hred] using
+    cyclotomicClassTameAction_unitsMap (K := K) (p := p) (r := r) ⟨-1, hc⟩
+
 /-- The tame `ω^i`-eigenspace is the joint eigenspace of the character `ω ^ i` of the tame action,
 so the general `Representation.charEigenspace` API applies to it. -/
 theorem cyclotomicClassEigenspace_def (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) :
@@ -151,6 +166,21 @@ theorem mem_cyclotomicClassEigenspace_iff {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : 
   rw [cyclotomicClassEigenspace, Representation.mem_charEigenspace_iff,
     (ZMod.rootsOfUnityPrimePowEquivUnits p r).toEquiv.forall_congr_left]
   simp [cyclotomicClassTameAction_apply]
+
+/-- **The tame eigenspaces at level one.** At the prime level `p ^ 1` every unit modulo `p` is a
+`(p - 1)`-th root of unity, so the tame `ω^i`-eigenspace is the eigenspace of the whole Galois
+group `(ZMod (p ^ 1))ˣ` for the character `a ↦ ω(a mod p)^i`. -/
+theorem cyclotomicClassEigenspace_one_eq_charEigenspace {K : Type*} [Field K] [NumberField K]
+    [IsCyclotomicExtension {p ^ 1} ℚ K] (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) :
+    cyclotomicClassEigenspace p 1 K ω i =
+      Representation.charEigenspace (cyclotomicClassAction ℤ_[p] (p ^ 1) K)
+        ((ω ^ i).comp (ZMod.unitsMap (dvd_pow_self p one_ne_zero))) := by
+  ext x
+  rw [mem_cyclotomicClassEigenspace_iff, Representation.mem_charEigenspace_iff]
+  refine ⟨fun h a ↦ ?_, fun h a ↦ by simpa using h a⟩
+  have ha : a ∈ rootsOfUnity (p - 1) (ZMod (p ^ 1)) := by
+    simpa [Nat.totient_prime (Fact.out : p.Prime)] using ZMod.pow_totient a
+  simpa using h ⟨a, ha⟩
 
 /-- The tame `ω^i`-eigenspace is the intersection, over the `(p - 1)`-th roots of unity `a`
 modulo `p ^ r`, of the kernels of `σ_a - ω(a mod p)^i`. -/

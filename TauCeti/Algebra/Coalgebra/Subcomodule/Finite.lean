@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+import TauCeti.RingTheory.Finiteness.Tower
 
 /-!
 # Finite subcomodules
@@ -41,6 +43,9 @@ No flatness or noetherian hypothesis is needed.
   directed family.
 * `TauCeti.Subcomodule.sSup_finiteSubcomodules_eq_top`: for a projective coefficient coalgebra,
   the finite subcomodules have supremum `⊤`.
+* `TauCeti.Subcomodule.exists_finite_le_span_eq_top_of_exists_mem`: a comodule that is also a
+  finitely generated module over a semiring `A`, and in which every element lies in a finite
+  subcomodule, is spanned over `A` by a finite subcomodule.
 * `TauCeti.Subcomodule.exists_finite_le_of_mem`: every element of a subcomodule belongs to a
   finite subcomodule contained in it.
 * `TauCeti.Subcomodule.exists_finite_subcomodule_subset_range`: for a projective coefficient
@@ -94,18 +99,6 @@ private theorem coact_coactComponent_mem_range {m : M} {N : Submodule R M} {s : 
   exact Submodule.sum_mem _ fun c hc ↦
     ⟨(⟨a c, ha c hc⟩ : N) ⊗ₜ[R] (LinearMap.tensorComponent f ∘ₗ Coalgebra.comul) c, rfl⟩
 
-/-- **The counit identity, read off in coordinates.** If `coact m` is a finite sum of tensors whose
-left factors lie in `N`, then applying the counit shows that `m` lies in `N`. -/
-private theorem mem_of_coact_eq_sum {m : M} {N : Submodule R M} {s : Finset C} {a : C → M}
-    (hm : Comodule.coact (R := R) (C := C) (M := M) m = ∑ c ∈ s, a c ⊗ₜ[R] c)
-    (ha : ∀ c ∈ s, a c ∈ N) : m ∈ N := by
-  have hcounit := Comodule.lTensor_counit_coact (R := R) (C := C) (M := M) m
-  rw [hm] at hcounit
-  apply_fun TensorProduct.rid R M at hcounit
-  simp only [map_sum, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, one_smul] at hcounit
-  rw [← hcounit]
-  exact Submodule.sum_mem N fun c hc ↦ N.smul_mem _ (ha c hc)
-
 /-- If a coalgebra is projective as a module over a commutative semiring, every element
 of a right comodule belongs to a subcomodule that is finitely generated as a
 module. -/
@@ -155,7 +148,9 @@ theorem exists_finite_subcomodule_mem [Module.Projective R C] (m : M) :
       exact ofSubmodule_carrier N hstable
     rw [hSN]
     exact Module.Finite.span_of_finite R a.finite_range
-  · exact mem_ofSubmodule.mpr (mem_of_coact_eq_sum hrepr fun c _ ↦ ha_mem c)
+  · refine mem_ofSubmodule.mpr (Comodule.mem_of_coact_mem_range (C := C) ?_)
+    rw [hrepr]
+    exact Submodule.sum_mem _ fun c _ ↦ ⟨(⟨a c, ha_mem c⟩ : N) ⊗ₜ[R] c, LinearMap.rTensor_tmul ..⟩
 
 /-- The set of subcomodules that are finitely generated as `R`-modules. -/
 def finiteSubcomodules : Set (Subcomodule R C M) :=
@@ -234,6 +229,26 @@ theorem exists_finite_subcomodule_of_fg_of_exists_mem
   refine ⟨N, hNfinite, ?_⟩
   rw [← hspan]
   exact Submodule.span_le.2 hsN
+
+/-- **Finitely generated spanning subcomodules**, for a locally finite comodule. Let `M` be a
+`C`-comodule that is also a finitely generated module over a semiring `A`, such that every element
+of `M` lies in a subcomodule that is finitely generated over `R`. Then every finitely generated
+`R`-submodule `P` of `M` is contained in a subcomodule of `M` that is finitely generated over `R`
+and spans `M` over `A`. The coaction need not be `A`-linear. The assumption on elements holds if `C`
+is projective over `R` (`TauCeti.Subcomodule.exists_finite_subcomodule_mem`), and if `C` is flat and
+`R` is a noetherian ring (`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`). -/
+theorem exists_finite_le_span_eq_top_of_exists_mem {A : Type*} [Semiring A] [Module A M]
+    [Module.Finite A M]
+    (hM : ∀ m : M, ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ m ∈ N)
+    {P : Submodule R M} (hP : P.FG) :
+    ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
+      Submodule.span A (L : Set M) = ⊤ := by
+  obtain ⟨Q, hQ, hspan⟩ := Module.Finite.exists_fg_span_eq_top R (A := A) (M := M)
+  obtain ⟨L, hL, hPQL⟩ := exists_finite_subcomodule_of_fg_of_exists_mem hM (P ⊔ Q) (hP.sup hQ)
+  have hQL : (Q : Set M) ⊆ L := by
+    rw [← coe_toSubmodule, SetLike.coe_subset_coe]
+    exact le_sup_right.trans hPQL
+  exact ⟨L, hL, le_sup_left.trans hPQL, top_unique (hspan.ge.trans (Submodule.span_mono hQL))⟩
 
 /-- If every element lies in a finite subcomodule, then the supremum of all finite
 subcomodules is the whole comodule. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Normed.Algebra.Ultra
@@ -43,8 +44,9 @@ by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
 when the structure map `ℚ_[p] → K` is; in a nontrivial `K` the prime `p` is nonzero
-(`TauCeti.natCast_p_ne_zero`). For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
-by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
+(`TauCeti.natCast_p_ne_zero`, and `TauCeti.neZero_natCast_p` as a `NeZero` fact). For a seminormed
+`ℚ_[p]`-algebra `K`, it scales norms by `‖(1 : K)‖`
+(`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
 (`TauCeti.exists_norm_padicIntAlgebraMap_le`), and when `‖1‖ ≤ 1`
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
@@ -83,7 +85,10 @@ consecutive natural numbers both below `p²`
 
 Two continuous ring homomorphisms from `ℚ_[p]` to a Hausdorff semiring are equal
 (`RingHom.ext_padic_of_continuous`), since they agree on the dense subfield `ℚ`; for instance a
-continuous Frobenius lift on a `p`-adic field fixes `ℚ_[p]`.
+continuous Frobenius lift on a `p`-adic field fixes `ℚ_[p]`. For the same reason, the closure of a
+subfield of a topological field over `ℚ_[p]`, such as its algebraic closure, contains `ℚ_[p]`
+(`Subfield.algebraMap_padic_mem_topologicalClosure`), and so contains the field that the subfield
+generates over `ℚ_[p]` (`Subfield.adjoin_padic_le_topologicalClosure`).
 -/
 
 public section
@@ -244,6 +249,10 @@ theorem continuous_padicIntAlgebraMap [TopologicalSpace K] (h : Continuous (alge
 theorem natCast_p_ne_zero [Nontrivial K] : (p : K) ≠ 0 := by
   rw [← map_natCast (algebraMap ℚ_[p] K)]
   exact (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+
+/-- In a nontrivial `ℚ_p`-algebra, the prime `p` is nonzero, as a `NeZero` fact. It is not a global
+instance; files that need it enable it with `attribute [local instance]`. -/
+theorem neZero_natCast_p [Nontrivial K] : NeZero (p : K) := ⟨natCast_p_ne_zero⟩
 
 end Algebra
 
@@ -482,3 +491,26 @@ theorem ext_padic_of_continuous (f g : F) (hf : Continuous f) (hg : Continuous g
   exact DFunLike.coe_injective ((Padic.denseRange_ratCast p).equalizer hf hg (funext hℚ))
 
 end RingHom
+
+/-- The closure of every subfield of a topological field `L` over `ℚ_p`, for instance of `ℚ_pᵃˡᵍ`,
+contains `ℚ_p`, since `ℚ` is dense in `ℚ_p`. -/
+theorem Subfield.algebraMap_padic_mem_topologicalClosure {p : ℕ} [Fact p.Prime] {L : Type*}
+    [Field L] [TopologicalSpace L] [IsTopologicalDivisionRing L] [Algebra ℚ_[p] L]
+    [ContinuousSMul ℚ_[p] L] (s : Subfield L) (y : ℚ_[p]) :
+    algebraMap ℚ_[p] L y ∈ s.topologicalClosure := by
+  rw [← SetLike.mem_coe, Subfield.coe_topologicalClosure]
+  refine map_mem_closure (continuous_algebraMap ℚ_[p] L) (Padic.denseRange_ratCast p y) ?_
+  rintro _ ⟨q, rfl⟩
+  rw [SetLike.mem_coe, map_ratCast]
+  exact SubfieldClass.ratCast_mem s q
+
+/-- **The closure of a subfield contains the field it generates over `ℚ_p`.** For a subfield `s` of
+a topological field `L` over `ℚ_p`, for instance of `ℚ_pᵃˡᵍ`, every element of `ℚ_p(s)` is a limit
+of elements of `s`. -/
+theorem Subfield.adjoin_padic_le_topologicalClosure {p : ℕ} [Fact p.Prime] {L : Type*}
+    [Field L] [TopologicalSpace L] [IsTopologicalDivisionRing L] [Algebra ℚ_[p] L]
+    [ContinuousSMul ℚ_[p] L] (s : Subfield L) :
+    (IntermediateField.adjoin ℚ_[p] (s : Set L)).toSubfield ≤ s.topologicalClosure := by
+  rw [IntermediateField.adjoin_toSubfield, Subfield.closure_le, Set.union_subset_iff]
+  exact ⟨Set.range_subset_iff.mpr s.algebraMap_padic_mem_topologicalClosure,
+    s.le_topologicalClosure⟩

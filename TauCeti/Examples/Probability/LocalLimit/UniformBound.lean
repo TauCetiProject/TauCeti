@@ -68,16 +68,7 @@ example (X : ℕ → Ω → ℝ) (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw 
       n * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Set.Icc x (x + h)} ≤ C * (1 + h) := by
   have hconv : TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω - 0) / n) atTop
       id (fun _ ↦ P) (cauchyMeasure 0 1) := by
-    have hX (i : ℕ) := (hlaw i).aemeasurable
-    refine (tendstoInDistribution_iff_tendsto_charFun (by fun_prop) aemeasurable_id).2 fun t ↦
-      tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    -- For `n ≠ 0`, the average `S n / n` is again standard Cauchy.
-    have : NeZero n := ⟨hn⟩
-    have havg := (hindep.precomp Fin.val_injective).hasLaw_average_cauchyMeasure
-      fun i : Fin n ↦ hlaw i
-    simp_rw [sub_zero, div_eq_inv_mul, Finset.sum_range]
-    rw [Measure.map_id, ← havg.map_eq, Fintype.card_fin]
+    simpa using hindep.tendstoInDistribution_of_hasLaw_cauchyMeasure hlaw
   obtain ⟨C, hC⟩ := hindep.exists_abs_mul_measureReal_Icc_le
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) (a := fun n ↦ n) (b := fun _ ↦ 0)
     (isStableLawWithIndex_one_cauchyMeasure 0 one_ne_zero).not_isDegenerate hconv

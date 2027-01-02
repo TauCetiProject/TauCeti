@@ -18,17 +18,22 @@ import TauCeti.MeasureTheory.Measure.PiWithDensity
 The **Laplace mechanism** `TauCeti.laplaceMechanism f b` releases a vector query `f D : ι → ℝ`
 with independent Laplace noise of scale `b` added to each coordinate: its output law is the product
 of the Laplace laws `Lap(f D j, b)`. The **exponential mechanism**
-`TauCeti.exponentialMechanism u ε Δu` releases an element `r` of a finite set `R` with probability
-proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
+`TauCeti.exponentialMechanism u ε Δu` releases an element `r` of a nonempty finite set `R` with
+probability proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
 
 ## Main results
 
+* `TauCeti.laplaceMechanism_le_smul`: the output laws of the Laplace mechanism at two data sets
+  differ by at most the factor `exp ((∑ j, |f D j - f D' j|) / b)`.
 * `TauCeti.isDifferentiallyPrivate_laplaceMechanism`: for `ε ≥ 0` and a query whose `ℓ¹`
   sensitivity over neighbouring data sets is at most `Δ`, the Laplace mechanism with scale `Δ / ε`
   is `ε`-differentially private (Dwork–Roth, *The algorithmic foundations of differential
-  privacy*, 2014, Thm 3.6, p. 32); the general form
+  privacy*, 2014, Thm 3.6, p. 32); for `ε = 0` or `Δ ≤ 0` the scale is not positive and the
+  statement is trivial. The general form
   `TauCeti.isDifferentiallyPrivate_laplaceMechanism_of_le` asks
   `(∑ j, |f D j - f D' j|) / b ≤ ε`.
+* `TauCeti.isLocallyPrivate_laplaceMeasure`: adding Laplace noise of scale `b > 0` to
+  `f : X → ℝ` gives `ε`-local privacy if `|f x - f x'| / b ≤ ε` for all inputs `x` and `x'`.
 * `TauCeti.isDifferentiallyPrivate_exponentialMechanism`: for `ε ≥ 0` and a utility of
   sensitivity at most `Δu` in each output, the exponential mechanism is `ε`-differentially private
   (Dwork–Roth, Thm 3.10, p. 38).
@@ -98,6 +103,21 @@ theorem laplaceMechanism_eq_withDensity (f : α → ι → ℝ) (b : ℝ) (D : �
     (f := fun j ↦ Probability.laplacePDF (f D j) b) fun j ↦ Probability.measurable_laplacePDF _ _,
     volume_pi]
 
+/-- The output laws of the Laplace mechanism at two data sets `D` and `D'` differ by at most the
+factor `exp ((∑ j, |f D j - f D' j|) / b)`. -/
+theorem laplaceMechanism_le_smul (f : α → ι → ℝ) (b : ℝ) (D D' : α) :
+    laplaceMechanism f b D ≤
+      ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) • laplaceMechanism f b D' := by
+  rw [laplaceMechanism_def, laplaceMechanism_def]
+  calc Measure.pi (fun j ↦ Probability.laplaceMeasure (f D j) b)
+      ≤ Measure.pi fun j ↦ (Real.exp (|f D j - f D' j| / b)).toNNReal •
+          Probability.laplaceMeasure (f D' j) b :=
+        Measure.pi_mono fun j ↦ Probability.laplaceMeasure_le_smul (f D j) (f D' j) b
+    _ = ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) •
+          Measure.pi fun j ↦ Probability.laplaceMeasure (f D' j) b := by
+        rw [Measure.pi_smul, ← Real.toNNReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
+          ← Real.exp_sum, ← Finset.sum_div, ENNReal.smul_def, ENNReal.ofReal]
+
 /-- **Laplace mechanism**, general form. The Laplace mechanism with scale `b` is
 `ε`-differentially private as soon as `(∑ j, |f D j - f D' j|) / b ≤ ε` for neighbouring data
 sets; for `b ≤ 0` and `ε ≥ 0` this condition always holds. -/
@@ -106,26 +126,17 @@ theorem isDifferentiallyPrivate_laplaceMechanism_of_le [DecidableEq X]
     (hsens : ∀ D D', hammingDist D D' ≤ 1 → (∑ j, |f D j - f D' j|) / b ≤ ε) :
     IsDifferentiallyPrivate (laplaceMechanism f b) ε 0 := by
   refine (isDifferentiallyPrivate_iff_measure_le (fun _ ↦ inferInstance) le_rfl).2
-    fun D D' hD A hA ↦ ?_
-  rw [ENNReal.ofReal_zero, add_zero, laplaceMechanism_eq_withDensity,
-    laplaceMechanism_eq_withDensity, withDensity_apply _ hA, withDensity_apply _ hA,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine lintegral_mono fun y ↦ ?_
-  calc ∏ j, Probability.laplacePDF (f D j) b (y j)
-      ≤ ∏ j, ENNReal.ofReal (Real.exp (|f D j - f D' j| / b)) *
-          Probability.laplacePDF (f D' j) b (y j) :=
-        Finset.prod_le_prod fun j _ ↦ Probability.laplacePDF_le_exp_mul_laplacePDF _ _ _ _
-    _ = ENNReal.ofReal (Real.exp ((∑ j, |f D j - f D' j|) / b)) *
-          ∏ j, Probability.laplacePDF (f D' j) b (y j) := by
-        rw [Finset.prod_mul_distrib, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le,
-          ← Real.exp_sum, Finset.sum_div]
-    _ ≤ ENNReal.ofReal (Real.exp ε) * ∏ j, Probability.laplacePDF (f D' j) b (y j) := by
-        gcongr
-        exact hsens D D' hD
+    fun D D' hD A _ ↦ ?_
+  rw [ENNReal.ofReal_zero, add_zero]
+  refine (laplaceMechanism_le_smul f b D D' A).trans ?_
+  rw [smul_apply, smul_eq_mul]
+  gcongr
+  exact hsens D D' hD
 
 /-- **Laplace mechanism** (Dwork–Roth, Thm 3.6). For `ε ≥ 0` and a query whose `ℓ¹` sensitivity
 over neighbouring data sets is at most `Δ`, the Laplace mechanism with scale `Δ / ε` is
-`ε`-differentially private. -/
+`ε`-differentially private. For `ε = 0` or `Δ ≤ 0` the scale is not positive, the mechanism is the
+zero measure when `ι` is nonempty, and the statement is trivial. -/
 theorem isDifferentiallyPrivate_laplaceMechanism [DecidableEq X] (f : (Fin n → X) → ι → ℝ)
     (Δ ε : ℝ) (hε : 0 ≤ ε)
     (hsens : ∀ D D', hammingDist D D' ≤ 1 → ∑ j, |f D j - f D' j| ≤ Δ) :
@@ -138,6 +149,30 @@ theorem isDifferentiallyPrivate_laplaceMechanism [DecidableEq X] (f : (Fin n →
   rw [div_le_iff₀ hb, mul_div_cancel₀ _ hε'.ne']
   exact hsens D D' hD
 
+/-- For `b > 0`, adding Laplace noise of scale `b` to `f` gives `ε`-local privacy when
+`|f x - f x'| / b ≤ ε` for every pair of inputs. For `b ≤ 0`, the measures are zero,
+so the privacy inequality holds trivially. -/
+theorem isLocallyPrivate_laplaceMeasure (f : X → ℝ) {b ε : ℝ}
+    (hsens : ∀ x x', |f x - f x'| / b ≤ ε) :
+    IsLocallyPrivate (fun x ↦ Probability.laplaceMeasure (f x) b) ε := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [Probability.laplaceMeasure_of_nonpos hb]
+  classical
+  have := Probability.isProbabilityMeasure_laplaceMeasure hb
+  -- one record, one coordinate: the Laplace mechanism, read off at its only coordinate
+  let g : (Fin 1 → X) → Fin 1 → ℝ := fun D _ ↦ f (D 0)
+  have hDP : IsDifferentiallyPrivate (laplaceMechanism g b) ε 0 :=
+    isDifferentiallyPrivate_laplaceMechanism_of_le g fun D D' _ ↦ by
+      simpa [g] using hsens (D 0) (D' 0)
+  have hLP : IsLocallyPrivate (fun x ↦ laplaceMechanism g b fun _ ↦ x) ε :=
+    isLocallyPrivate_iff_isDifferentiallyPrivate.2 <| by
+      convert hDP using 2 with D
+      simp only [laplaceMechanism_def, g]
+  convert hLP.postProcess (fun _ ↦ inferInstance)
+    (Kernel.deterministic (fun y : Fin 1 → ℝ ↦ y 0) (measurable_pi_apply 0)) using 2 with x
+  rw [Measure.deterministic_comp_eq_map, laplaceMechanism_def]
+  exact (measurePreserving_eval (fun _ : Fin 1 ↦ Probability.laplaceMeasure (f x) b) 0).map_eq.symm
+
 end Laplace
 
 /-! ### The exponential mechanism -/
@@ -146,8 +181,9 @@ section Exponential
 
 variable {R : Type*} [Fintype R] [MeasurableSpace R]
 
-/-- The exponential mechanism on a finite output set: output `r` with probability proportional to
-`exp (ε u(D, r) / (2 Δu))`. It is the finite Boltzmann measure of these weights on `Set.univ`. -/
+/-- The exponential mechanism on a finite output set `R`: output `r` with probability proportional
+to `exp (ε u(D, r) / (2 Δu))`. It is the finite Boltzmann measure of these weights on `Set.univ`. If
+`R` is empty it is the zero measure; for `Δu = 0` every weight is `1`, since `x / 0 = 0`. -/
 def exponentialMechanism (u : α → R → ℝ) (ε Δu : ℝ) (D : α) : Measure R :=
   finiteBoltzmannMeasure Set.finite_univ fun r ↦ Real.exp (ε * u D r / (2 * Δu))
 
@@ -291,8 +327,8 @@ theorem measureReal_exponentialMechanism_le [MeasurableSingletonClass R] (u : α
 
 /-- **Exponential mechanism** (Dwork–Roth, Thms 3.10 and 3.11). For `ε, Δu > 0` and a utility of
 sensitivity at most `Δu` in each output, the exponential mechanism is `ε`-differentially private,
-and its released utility falls `(2 Δu / ε) (log |R| + log (1 / η))` below the utility of any output
-with probability at most `η`. -/
+and, for every `η > 0`, its released utility falls `(2 Δu / ε) (log |R| + log (1 / η))` below the
+utility of any given output with probability at most `η`. -/
 theorem exponentialMechanism_spec [MeasurableSingletonClass R] [DecidableEq X]
     (u : (Fin n → X) → R → ℝ) (ε Δu : ℝ) (hε : 0 < ε) (hΔ : 0 < Δu)
     (hsens : ∀ D D', hammingDist D D' ≤ 1 → ∀ r, |u D r - u D' r| ≤ Δu) :

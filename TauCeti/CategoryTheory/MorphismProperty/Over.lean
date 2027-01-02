@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Presentations and iterated slices of a restricted over category
@@ -25,7 +27,23 @@ in `P`, and conversely any `W : P.Over ⊤ U.left` composes with `U.hom` to an o
 
 On underlying objects, the base change functor `CategoryTheory.MorphismProperty.Over.pullback`
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
-(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`).
+(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`). Base change along an
+identity is isomorphic to the identity (`CategoryTheory.MorphismProperty.Over.pullbackId`), and the
+base change of the object `𝟙 Y` along `f : X ⟶ Y` is the object `𝟙 X`
+(`CategoryTheory.MorphismProperty.Over.pullbackObjMkIdIso`).
+
+The equalizer in `C` of two morphisms of `P.Over ⊤ X` is also their equalizer in `P.Over ⊤ X`, when
+its structure morphism has `P` (`CategoryTheory.MorphismProperty.Over.isLimitForkEqualizer`). So two
+morphisms of `P.Over ⊤ X` have an equalizer if they have one in `C` whose structure morphism has `P`
+(`CategoryTheory.MorphismProperty.Over.hasEqualizer`), and the two equalizers have the same
+underlying object (`CategoryTheory.MorphismProperty.Over.equalizerLeftIso`).
+
+Let `P` moreover be stable under base change, `f : X ⟶ Y`, and `U : P.Over ⊤ Y`. Under the
+identifications of slices above, base change along the projection `U ×_Y X ⟶ U` is the functor on
+slices induced by base change along `f`
+(`CategoryTheory.MorphismProperty.Over.iteratedSlicePullbackIso`). So if base change along `f` is
+an equivalence, then so is base change along `U ×_Y X ⟶ U`
+(`CategoryTheory.MorphismProperty.Over.isEquivalence_pullback_fst`).
 -/
 
 public section
@@ -198,6 +216,190 @@ lemma pullback_map_left_eq_pullback_map {V W : P.Over Q Y} (g : V ⟶ W) :
   · exact (pullback.lift_snd _ _ _).trans (by simp)
 
 end Pullback
+
+section PullbackFunctoriality
+
+open Limits
+
+variable {C : Type*} [Category* C] {P Q : MorphismProperty C} [Q.IsMultiplicative]
+  [Q.IsStableUnderBaseChange] {X Y Z : C}
+
+section Id
+
+variable [P.HasPullbacksAlong (𝟙 X)] [P.IsStableUnderBaseChangeAlong (𝟙 X)]
+
+variable (P Q X) in
+/-- Base change along the identity of `X` is isomorphic to the identity. -/
+noncomputable def pullbackId : Over.pullback P Q (𝟙 X) ≅ 𝟭 (P.Over Q X) :=
+  NatIso.ofComponents
+    (fun A ↦
+      have h : IsIso (pullback.fst A.hom (𝟙 X)) :=
+        (IsPullback.of_hasPullback A.hom (𝟙 X)).isIso_fst_of_isIso
+      Over.isoMk (@asIso _ _ _ _ _ h) (pullback.condition.trans (Category.comp_id _)))
+    fun _ ↦ Over.Hom.ext (pullback.lift_fst _ _ _)
+
+@[simp]
+lemma pullbackId_hom_app_left (A : P.Over Q X) :
+    ((pullbackId P Q X).hom.app A).left = pullback.fst A.hom (𝟙 X) := (rfl)
+
+/-- The comparison `A ≅ A ×_X X` is a section of the projection to `A`. -/
+@[simp, reassoc]
+lemma pullbackId_inv_app_left_fst (A : P.Over Q X) :
+    dsimp% ((pullbackId P Q X).inv.app A).left ≫ pullback.fst A.hom (𝟙 X) = 𝟙 A.left :=
+  congr($((pullbackId P Q X).inv_hom_id_app A).left)
+
+end Id
+
+/-- The comparison `(A ×_Z Y) ×_Y X ≅ A ×_Z X` is compatible with the projections to `A`. -/
+@[reassoc]
+lemma pullbackComp_inv_app_left_fst (f : X ⟶ Y) (g : Y ⟶ Z) [P.IsStableUnderBaseChangeAlong f]
+    [P.IsStableUnderBaseChangeAlong g] [P.HasPullbacksAlong f] [P.HasPullbacksAlong g]
+    (A : P.Over Q Z) :
+    dsimp% ((Over.pullbackComp f g).inv.app A).left ≫ pullback.fst A.hom (f ≫ g) =
+      pullback.fst (pullback.snd A.hom g) f ≫ pullback.fst A.hom g := by
+  rw [← pullbackComp_left_fst_fst f g A]
+  have h : ((Over.pullbackComp f g).inv.app A).left ≫ ((Over.pullbackComp f g).hom.app A).left =
+      𝟙 _ := congr($((Over.pullbackComp f g).inv_hom_id_app A).left)
+  exact (reassoc_of% h) _
+
+/-- The comparison of base changes along equal morphisms is compatible with the projections to
+`A`. -/
+@[simp, reassoc]
+lemma pullbackCongr_inv_app_left_fst {f g : X ⟶ Y} [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] (h : f = g) (A : P.Over Q Y) :
+    haveI : P.HasPullbacksAlong g := by subst h; infer_instance
+    dsimp% ((Over.pullbackCongr h).inv.app A).left ≫ pullback.fst A.hom f =
+      pullback.fst A.hom g := by
+  subst h
+  exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+
+/-- The base change of the object `𝟙 Y` of `P.Over Q Y` along `f : X ⟶ Y` is the object `𝟙 X`. -/
+noncomputable def pullbackObjMkIdIso [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] :
+    (Over.pullback P Q f).obj (Over.mk Q (𝟙 Y) (P.id_mem Y)) ≅ Over.mk Q (𝟙 X) (P.id_mem X) :=
+  haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+  have h : IsIso (pullback.snd (𝟙 Y) f) := (IsPullback.of_hasPullback (𝟙 Y) f).isIso_snd_of_isIso
+  Over.isoMk (@asIso _ _ _ _ _ h) (Category.comp_id _)
+
+@[simp]
+lemma pullbackObjMkIdIso_hom_left [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] :
+    haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+    (pullbackObjMkIdIso (P := P) (Q := Q) f).hom.left = pullback.snd (𝟙 Y) f := (rfl)
+
+/-- The comparison `X ≅ Y ×_Y X` followed by the projection to `Y` is `f`. -/
+@[simp, reassoc]
+lemma pullbackObjMkIdIso_inv_left_fst [P.ContainsIdentities] (f : X ⟶ Y) [P.HasPullbacksAlong f]
+    [P.IsStableUnderBaseChangeAlong f] :
+    haveI : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+    dsimp% (pullbackObjMkIdIso (P := P) (Q := Q) f).inv.left ≫ pullback.fst (𝟙 Y) f = f := by
+  have : HasPullback (𝟙 Y) f := HasPullbacksAlong.hasPullback (𝟙 Y) (P.id_mem Y)
+  have h : pullback.fst (𝟙 Y) f = pullback.snd (𝟙 Y) f ≫ f := by
+    rw [← pullback.condition, Category.comp_id]
+  rw [h]
+  exact (Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ f) (Over.w (pullbackObjMkIdIso (P := P) (Q := Q) f).inv)).trans
+      (Category.id_comp f))
+
+end PullbackFunctoriality
+
+section Equalizer
+
+open Limits
+
+variable {C : Type*} [Category* C] {P : MorphismProperty C} {S : C} {A B : P.Over ⊤ S}
+  (u v : A ⟶ B) [HasEqualizer u.left v.left] (h : P (equalizer.ι u.left v.left ≫ A.hom))
+
+/-- **The ambient equalizer is the equalizer of objects over `S` with a property.** Let
+`u v : A ⟶ B` be morphisms over `S` between objects whose structure morphisms have `P`. If `u` and
+`v` have an equalizer in the ambient category and its structure morphism to `S` has `P`, then that
+equalizer, with its inclusion into `A`, is an equalizer of `u` and `v` in `P.Over ⊤ S`. -/
+noncomputable def isLimitForkEqualizer :
+    IsLimit (Fork.ofι (f := u) (g := v)
+      (Over.homMk (equalizer.ι u.left v.left) rfl :
+        Over.mk ⊤ (equalizer.ι u.left v.left ≫ A.hom) h ⟶ A)
+      (Over.Hom.ext (equalizer.condition _ _))) :=
+  Fork.IsLimit.mk' _ fun s ↦ ⟨Over.homMk (equalizer.lift s.ι.left
+      (congrArg (·.left) s.condition)) ((equalizer.lift_ι_assoc _ _ _).trans (Over.w s.ι)),
+    Over.Hom.ext (equalizer.lift_ι _ _), fun {_} hm ↦ Over.Hom.ext (equalizer.hom_ext
+      ((congrArg (·.left) hm).trans
+        (equalizer.lift_ι s.ι.left (congrArg (·.left) s.condition)).symm))⟩
+
+include h in
+/-- Two morphisms `u v : A ⟶ B` of `P.Over ⊤ S` have an equalizer if they have one in the ambient
+category whose structure morphism to `S` has `P`. -/
+theorem hasEqualizer : HasEqualizer u v :=
+  ⟨⟨⟨_, isLimitForkEqualizer u v h⟩⟩⟩
+
+variable [HasEqualizer u v]
+
+/-- The object underlying the equalizer of `u v : A ⟶ B` in `P.Over ⊤ S` is the equalizer in the
+ambient category, if the structure morphism of the latter has `P`. -/
+noncomputable def equalizerLeftIso : (equalizer u v).left ≅ equalizer u.left v.left :=
+  (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S).mapIso
+    ((limit.isLimit _).conePointUniqueUpToIso (isLimitForkEqualizer u v h))
+
+/-- `equalizerLeftIso` is compatible with the inclusions of the equalizers. -/
+@[reassoc (attr := simp)]
+theorem equalizerLeftIso_hom_comp_ι :
+    (equalizerLeftIso u v h).hom ≫ equalizer.ι u.left v.left = (equalizer.ι u v).left :=
+  congrArg (·.left) ((limit.isLimit _).conePointUniqueUpToIso_hom_comp
+    (isLimitForkEqualizer u v h) WalkingParallelPair.zero)
+
+/-- `equalizerLeftIso` is compatible with the inclusions of the equalizers. -/
+@[reassoc (attr := simp)]
+theorem equalizerLeftIso_inv_comp_ι :
+    (equalizerLeftIso u v h).inv ≫ (equalizer.ι u v).left = equalizer.ι u.left v.left := by
+  rw [Iso.inv_comp_eq, equalizerLeftIso_hom_comp_ι]
+
+end Equalizer
+
+section IteratedSlicePullback
+
+open Limits
+
+variable {C : Type*} [Category* C] {P : MorphismProperty C} [P.IsStableUnderComposition]
+  [P.HasOfPostcompProperty P] [P.IsStableUnderBaseChange] {X Y : C} (f : X ⟶ Y)
+  [HasPullbacksAlong f] (U : P.Over ⊤ Y)
+
+/-- Base change along the projection `U ×_Y X ⟶ U` is the functor `Over U ⥤ Over (U ×_Y X)` induced
+by base change along `f : X ⟶ Y`. On `W : P.Over ⊤ U.left` it is the isomorphism
+`W ×_Y X ≅ W ×_U (U ×_Y X)`. -/
+noncomputable def iteratedSlicePullbackIso :
+    (iteratedSliceEquiv U).inverse ⋙ CategoryTheory.Over.post (Over.pullback P ⊤ f) ⋙
+        (iteratedSliceEquiv ((Over.pullback P ⊤ f).obj U)).functor ≅
+      Over.pullback P ⊤ (X := Limits.pullback U.hom f) (pullback.fst U.hom f) :=
+  -- both proofs hold because `Over.pullback_map_left` is a definitional equality
+  NatIso.ofComponents (fun W ↦ Over.isoMk (pullbackRightPullbackFstIso U.hom f W.hom).symm
+      (pullback.hom_ext
+        ((Category.assoc _ _ _).trans <|
+          (pullbackRightPullbackFstIso_inv_snd_fst _ _ _).trans (pullback.lift_fst _ _ _).symm)
+        ((Category.assoc _ _ _).trans <|
+          (pullbackRightPullbackFstIso_inv_snd_snd _ _ _).trans (pullback.lift_snd _ _ _).symm)))
+    (fun h ↦ Over.Hom.ext
+      (CategoryTheory.Over.pullbackRightPullbackFstIso_inv_comp_pullback_map f U.hom
+        ((Over.forget P ⊤ U.left).map h)).symm)
+
+@[simp]
+lemma iteratedSlicePullbackIso_hom_app_left (W : P.Over ⊤ U.left) :
+    ((iteratedSlicePullbackIso f U).hom.app W).left =
+      (pullbackRightPullbackFstIso U.hom f W.hom).inv := (rfl)
+
+@[simp]
+lemma iteratedSlicePullbackIso_inv_app_left (W : P.Over ⊤ U.left) :
+    ((iteratedSlicePullbackIso f U).inv.app W).left =
+      (pullbackRightPullbackFstIso U.hom f W.hom).hom := (rfl)
+
+/-- If base change along `f : X ⟶ Y` is an equivalence `P.Over ⊤ Y ⥤ P.Over ⊤ X`, then for
+`U : P.Over ⊤ Y`, base change along the projection `U ×_Y X ⟶ U` is an equivalence. -/
+instance isEquivalence_pullback_fst [(Over.pullback P ⊤ f).IsEquivalence] :
+    (Over.pullback P ⊤ (pullback.fst U.hom f)).IsEquivalence :=
+  (Functor.isEquivalence_iff_of_iso (iteratedSlicePullbackIso f U)).1
+    ((iteratedSliceEquiv U).symm.trans
+      ((CategoryTheory.Over.post (X := U) (Over.pullback P ⊤ f)).asEquivalence.trans
+        (iteratedSliceEquiv ((Over.pullback P ⊤ f).obj U)))).isEquivalence_functor
+
+end IteratedSlicePullback
 
 end Over
 

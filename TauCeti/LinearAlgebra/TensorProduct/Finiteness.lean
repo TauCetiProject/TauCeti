@@ -28,10 +28,16 @@ A linear map from a finitely generated module to `P ⊗[R] Q` takes values in th
 for some finitely generated submodule `N` of `Q`. If a semiring `S` acts on `P`, commuting with `R`,
 this holds for `S`-linear maps from finitely generated `S`-modules.
 
+A finitely generated submodule of `M ⊗[R] N` lies in the range of `i ⊗ j` for all linear maps `i`
+and `j` whose ranges contain suitable finitely generated submodules of `M` and `N`
+(`Submodule.FG.exists_fg_forall_le_range_map`), and similarly for a scalar extension
+(`Submodule.FG.exists_fg_forall_le_range_baseChange`).
+
 The values of an element of `M ⊗[R] N` at all linear maps `N → A` lie in one finitely generated
 submodule of `A ⊗[R] M` (`TensorProduct.exists_fg_forall_comm_lTensor_mem`).
 
-The tensor product of a finitely generated module with a finite module is a finite type.
+The tensor product of a finitely generated module with a finite module is a finite type, and its
+tensor product with a Noetherian module is Noetherian (`TensorProduct.isNoetherian_of_finite`).
 
 Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
 generated inverse image in `M` (`Submodule.finite_comap_mk_one`).
@@ -101,6 +107,40 @@ theorem _root_.LinearMap.exists_fg_forall_mem_range_lTensor {R S M P Q : Type*} 
     obtain ⟨t, ht⟩ := LinearMap.mem_range.mp hx
     exact LinearMap.mem_range.mpr ⟨a • t, by rw [hsmul, ht, map_smul]⟩
 
+/-- For a finitely generated submodule `P` of `M ⊗[R] N` there are finitely generated submodules
+`M'` of `M` and `N'` of `N` such that the range of `i ⊗ j` contains `P` for all linear maps `i` and
+`j` whose ranges contain `M'` and `N'`. -/
+theorem _root_.Submodule.FG.exists_fg_forall_le_range_map {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {P : Submodule R (M ⊗[R] N)}
+    (hP : P.FG) :
+    ∃ (M' : Submodule R M) (N' : Submodule R N), M'.FG ∧ N'.FG ∧
+      ∀ {D E : Type*} [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
+        (i : D →ₗ[R] M) (j : E →ₗ[R] N), M' ≤ LinearMap.range i → N' ≤ LinearMap.range j →
+          P ≤ LinearMap.range (TensorProduct.map i j) := by
+  obtain ⟨t, rfl⟩ := hP
+  obtain ⟨M', N', hM, hN, ht⟩ :=
+    TensorProduct.exists_finite_submodule_of_setFinite _ t.finite_toSet
+  refine ⟨M', N', Module.Finite.iff_fg.mp hM, Module.Finite.iff_fg.mp hN, fun i j hi hj ↦ ?_⟩
+  exact Submodule.span_le.mpr <| ht.trans <| TensorProduct.range_map_mono
+    (by rwa [Submodule.range_subtype]) (by rwa [Submodule.range_subtype])
+
+/-- For a finitely generated submodule `P` of `S ⊗[R] M` there is a finitely generated submodule
+`M'` of `M` such that the range of the scalar extension of `i` contains `P` for every linear map `i`
+whose range contains `M'`. -/
+theorem _root_.Submodule.FG.exists_fg_forall_le_range_baseChange {R S M : Type*} [CommSemiring R]
+    [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M] {P : Submodule S (S ⊗[R] M)}
+    (hP : P.FG) :
+    ∃ M' : Submodule R M, M'.FG ∧
+      ∀ {D : Type*} [AddCommMonoid D] [Module R D] (i : D →ₗ[R] M), M' ≤ LinearMap.range i →
+        P ≤ LinearMap.range (i.baseChange S) := by
+  have : Module.Finite S P := Module.Finite.iff_fg.mpr hP
+  obtain ⟨M', hM, hPM⟩ := P.subtype.exists_fg_forall_mem_range_lTensor
+  refine ⟨M', hM, fun i hi x hx ↦ ?_⟩
+  have hle : LinearMap.range (M'.subtype.lTensor S) ≤ LinearMap.range (i.lTensor S) :=
+    TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
+  obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (hPM ⟨x, hx⟩))
+  exact LinearMap.mem_range.mpr ⟨y, by rwa [LinearMap.baseChange_eq_lTensor]⟩
+
 /-- Enlarging the submodule keeps the restriction of a map from a scalar extension surjective. -/
 theorem _root_.LinearMap.surjective_comp_baseChange_subtype_of_le {R S M P : Type*}
     [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M]
@@ -120,6 +160,19 @@ instance finite_tensorProduct {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
     .of_equiv _ ((TensorProduct.comm R _ _).trans
       (TensorProduct.piScalarRight R R N (Fin n))).symm.toEquiv
   exact .of_surjective (f.rTensor N) (LinearMap.rTensor_surjective N hf)
+
+/-- The tensor product of a finitely generated module with a Noetherian module is Noetherian: it is
+a quotient of `N ⊗[R] (Fin n → R)`, that is of `Fin n → N`. This fails over semirings: `ℕ` is a
+Noetherian `ℕ`-module, but `(ℕ × ℕ) ⊗[ℕ] ℕ ≃ ℕ × ℕ` is not. -/
+instance _root_.TensorProduct.isNoetherian_of_finite {R Q N : Type*} [CommRing R]
+    [AddCommGroup Q] [Module R Q] [AddCommGroup N] [Module R N] [Module.Finite R Q]
+    [IsNoetherian R N] : IsNoetherian R (Q ⊗[R] N) := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin' R Q
+  have : IsNoetherian R (N ⊗[R] (Fin n → R)) :=
+    isNoetherian_of_linearEquiv (TensorProduct.piScalarRight R R N (Fin n)).symm
+  exact isNoetherian_of_surjective ((TensorProduct.comm R N Q).toLinearMap ∘ₗ s.lTensor N)
+    (LinearMap.range_eq_top.mpr
+      ((TensorProduct.comm R N Q).surjective.comp (LinearMap.lTensor_surjective N hs)))
 
 /-- The inverse image in `M` of a Noetherian submodule of a faithfully flat scalar extension
 `L ⊗[K] M` is a finite module. In particular, finite-dimensional subspaces pull back to

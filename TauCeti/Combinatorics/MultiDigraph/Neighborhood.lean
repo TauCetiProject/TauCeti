@@ -31,6 +31,9 @@ out-neighbourhood; hence the out-neighbourhood of `S` has at most `∑ v ∈ S, 
 vertices, and at most `r * #S` in a multidigraph regular of degree `r`
 (`TauCeti.MultiDigraph.IsRegularOfDegree.card_outNeighborFinset_le`). The neighbourhoods of a
 single vertex `v` are those of `{v}`.
+
+For the edges leaving `S`, `G.repeatCount S` is their number minus the number of distinct vertices
+they reach (`TauCeti.MultiDigraph.repeatCount_add_card_outNeighborFinset_sdiff`).
 -/
 
 public section
@@ -182,6 +185,15 @@ theorem IsRegularOfDegree.card_outNeighborFinset_le {r : ℕ}
     (h : G.IsRegularOfDegree r) (S : Finset V) : #(G.outNeighborFinset S) ≤ r * #S := by
   simpa [h.outDegree_eq, mul_comm] using G.card_outNeighborFinset_le S
 
+variable (G) in
+/-- The out-neighbours of `S` in `T` are at most as many as the edges from `S` to `T`. -/
+theorem card_outNeighborFinset_inter_le_card_interedges (S T : Finset V) :
+    #(G.outNeighborFinset S ∩ T) ≤ #(G.interedges S T) := by
+  refine card_le_card_of_surjOn G.tgt fun v hv ↦ ?_
+  obtain ⟨hv, hvT⟩ := mem_inter.1 (mem_coe.1 hv)
+  obtain ⟨e, he, rfl⟩ := mem_outNeighborFinset.1 hv
+  exact ⟨e, mem_coe.2 (mem_interedges.2 ⟨he, hvT⟩), rfl⟩
+
 theorem outNeighborFinset_mono (h : S ⊆ T) : G.outNeighborFinset S ⊆ G.outNeighborFinset T :=
   fun _ hw ↦ by
     obtain ⟨e, he, rfl⟩ := mem_outNeighborFinset.1 hw
@@ -217,6 +229,34 @@ theorem outNeighborMultiset_union (h : Disjoint S T) :
   rfl
 
 end OutNeighbor
+
+section RepeatCount
+
+variable [Fintype V]
+
+/-- The number of repeats among the edges leaving `S`: the number of these edges minus the number
+of distinct vertices outside `S` that they reach. -/
+def repeatCount (S : Finset V) : ℕ :=
+  #(G.interedges S Sᶜ) - #(G.outNeighborFinset S \ S)
+
+/-- The repeats and the out-neighbours of `S` outside `S` together number the edges leaving `S`.
+This characterizes `G.repeatCount S`. -/
+theorem repeatCount_add_card_outNeighborFinset_sdiff (S : Finset V) :
+    G.repeatCount S + #(G.outNeighborFinset S \ S) = #(G.interedges S Sᶜ) := by
+  refine Nat.sub_add_cancel ?_
+  rw [sdiff_eq_inter_compl]
+  exact G.card_outNeighborFinset_inter_le_card_interedges S Sᶜ
+
+@[simp]
+theorem repeatCount_empty : G.repeatCount ∅ = 0 := by
+  simp [repeatCount, interedges]
+
+/-- No edge leaves the set of all vertices, so it has no repeats. -/
+@[simp]
+theorem repeatCount_univ : G.repeatCount univ = 0 := by
+  simp [repeatCount, interedges]
+
+end RepeatCount
 
 end MultiDigraph
 

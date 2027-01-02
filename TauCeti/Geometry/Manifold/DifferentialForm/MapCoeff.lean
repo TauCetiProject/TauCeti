@@ -35,11 +35,14 @@ the wedge of complex-valued forms given by complex multiplication.
 ## Main declarations
 
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
+* `TauCeti.RoughForm.tsupport_mapCoeff_subset`: a coefficient map does not enlarge the support.
 * `TauCeti.IsSmoothForm.mapCoeff`, `ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong`:
   coefficient maps preserve regularity, also for forms along a map.
 * `ContMDiffWithinAt.clm_compContinuousAlternatingMap_sectionAlong`,
   `ContMDiffAt.clm_compContinuousAlternatingMap`: applying a `C^n` family of linear maps to the
   values of a `C^n` form, also along a map, gives a `C^n` form.
+* `TauCeti.SmoothForm.mapCoeff_funSMulₗ`: coefficient maps commute with multiplication by a
+  smooth real function.
 * `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
   `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
   coefficient spaces.
@@ -49,6 +52,8 @@ the wedge of complex-valued forms given by complex multiplication.
   derivative in the coefficient space.
 * `TauCeti.mpullbackWithin_mapCoeff`, `TauCeti.mpullback_mapCoeff`: coefficient maps commute
   with pullback.
+* `TauCeti.SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff`: if `f^* θ = L ∘ φ`, then
+  `(f ∘ u)^* θ = L ∘ u^* φ` pointwise.
 * `TauCeti.SmoothForm.instModule`: the action of scalars on the coefficients, for instance
   complex scalars on complex-valued forms, with `TauCeti.SmoothForm.smul_toRoughForm` and
   `TauCeti.SmoothForm.smul_eq_mapCoeff`.
@@ -127,6 +132,12 @@ theorem mapCoeff_id (φ : RoughForm I M F k) : mapCoeff (ContinuousLinearMap.id 
 theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : RoughForm I M F k) :
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
+
+/-- The support of a coefficient map of a form is contained in the support of the form. -/
+theorem tsupport_mapCoeff_subset (L : F →L[ℝ] G) (φ : RoughForm I M F k) :
+    tsupport (α := E [⋀^Fin k]→L[ℝ] G) (mapCoeff L φ) ⊆ tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ :=
+  tsupport_comp_subset (g := ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k) L)
+    (map_zero _) φ
 
 /-- Scalar multiplication of the coefficients is the coefficient map given by multiplication by
 the scalar. -/
@@ -278,6 +289,14 @@ theorem mapCoeff_val_apply (L : F →L[ℝ] G) (φ : SmoothForm I M F k) (x : M)
     (mapCoeff L φ).val x = L.compContinuousAlternatingMap (φ.val x) :=
   (rfl)
 
+/-- Coefficient maps commute with multiplication of smooth forms by a smooth real function. -/
+@[simp]
+theorem mapCoeff_funSMulₗ (L : F →L[ℝ] G) (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
+    mapCoeff L (funSMulₗ g φ) = funSMulₗ g (mapCoeff L φ) :=
+  Subtype.ext <| funext fun x ↦ by
+    ext v
+    simp [mapCoeff_val_apply]
+
 @[simp]
 theorem mapCoeff_id : mapCoeff (I := I) (M := M) (k := k) (ContinuousLinearMap.id ℝ F) =
     LinearMap.id :=
@@ -286,6 +305,13 @@ theorem mapCoeff_id : mapCoeff (I := I) (M := M) (k := k) (ContinuousLinearMap.i
 theorem mapCoeff_comp (L' : G →L[ℝ] G') (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (L'.comp L) = (mapCoeff L').comp (mapCoeff L) :=
   (rfl)
+
+/-- The coefficient map of smooth forms along an injective map of coefficient spaces is
+injective. -/
+theorem mapCoeff_injective {L : F →L[ℝ] G} (hL : Function.Injective L) :
+    Function.Injective (mapCoeff (I := I) (M := M) (k := k) L) := fun φ ψ h ↦
+  SmoothBundleForm.ext fun x v ↦ hL <| by
+    simpa only [coe_mapCoeff, RoughForm.mapCoeff_apply] using congrArg (fun α ↦ α.val x v) h
 
 /-- The coefficient map of smooth forms is additive in the map of coefficient spaces. -/
 @[simp]
@@ -365,6 +391,20 @@ theorem mpullback_mapCoeff (L : F →L[ℝ] G) (f : M → M') (hf : ContMDiff I 
     (φ : SmoothForm I' M' F k) :
     mpullback f hf (mapCoeff L φ) = mapCoeff L (mpullback f hf φ) :=
   Subtype.ext <| by simp only [coe_mpullback, coe_mapCoeff, TauCeti.mpullback_mapCoeff]
+
+/-- If the pullback of a form `θ` along `f` is the image of a form `φ` under a coefficient map `L`,
+then the values of the pullback of `θ` along `f ∘ u` are the images under `L` of those of the
+pullback of `φ` along `u`. -/
+theorem mpullback_comp_apply_of_mpullback_eq_mapCoeff
+    {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+    [TopologicalSpace M''] [ChartedSpace H'' M''] {I'' : ModelWithCorners ℝ E'' H''}
+    {f : M → M'} {hf : ContMDiff I I' ∞ f} {θ : SmoothForm I' M' G k} {φ : SmoothForm I M F k}
+    {L : F →L[ℝ] G} (h : mpullback f hf θ = mapCoeff L φ)
+    {u : M'' → M} {x : M''} (hu : MDifferentiableAt I'' I u x) (v : Fin k → TangentSpace I'' x) :
+    TauCeti.mpullback (F := G) I'' I' (f ∘ u) θ.val x v =
+      L (TauCeti.mpullback (F := F) I'' I u φ.val x v) := by
+  rw [mpullback_comp_at hu (hf.mdifferentiable (by simp) _), ← coe_mpullback f hf, h,
+    coe_mapCoeff, TauCeti.mpullback_mapCoeff, RoughForm.mapCoeff_apply]
 
 /-! ### Scalars acting on the coefficients -/
 

@@ -61,6 +61,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   eigenvectors.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector`: the compact symmetric
   specialization of the preceding result.
+* `ContinuousLinearMap.exists_hilbertBasis_apply_eq_ofReal_smul`: a Hilbert eigenbasis with
+  real eigenvalues for a compact symmetric operator, including a basis of its kernel.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
 * `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
@@ -89,6 +91,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   dimension.
 * `LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis`: an antitone list of eigenvalues on a basis
   of eigenvectors, orthonormal or not, is the sorted eigenvalue list.
+* `LinearMap.IsSymmetric.eigenvalues_add_smul_id`: adding a real multiple of the identity
+  shifts every ordered eigenvalue by that scalar.
 * `LinearMap.IsSymmetric.eigenvalues_neg`: the ordered eigenvalues of `-T` are the negated
   eigenvalues of `T` in reverse order.
 * `LinearMap.IsPositive.det_nonneg`: a positive operator on a finite-dimensional space has
@@ -185,6 +189,18 @@ theorem exists_hilbertBasis_forall_hasEigenvector (hT : IsCompactOperator T)
       ∀ x : s, HasEigenvector (T : Module.End 𝕜 E) (nu x) (x : E) :=
   exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces hT'.orthogonalFamily_eigenspaces
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT')
+
+/-- A compact symmetric operator admits a Hilbert eigenbasis with real eigenvalues,
+including a basis for its kernel. -/
+theorem exists_hilbertBasis_apply_eq_ofReal_smul (hT : IsCompactOperator T)
+    (hT' : (T : E →ₗ[𝕜] E).IsSymmetric) :
+    ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (μ : s → ℝ),
+      ∀ i, T (b i) = (μ i : 𝕜) • b i := by
+  obtain ⟨s, b, ν, hb, hev⟩ := exists_hilbertBasis_forall_hasEigenvector hT hT'
+  refine ⟨s, b, fun i ↦ RCLike.re (ν i), fun i ↦ ?_⟩
+  rw [hb, RCLike.conj_eq_iff_re.mp (hT'.conj_eigenvalue_eq_self
+    (Module.End.hasEigenvalue_of_hasEigenvector (hev i)))]
+  exact (hev i).apply_eq_smul
 
 /-- **An injective operator whose eigenspaces are mutually orthogonal and have dense span has an
 orthonormal basis of eigenvectors with nonzero eigenvalues.** -/
@@ -299,6 +315,13 @@ theorem re_inner_apply_eigenvectorBasis (hT : T.IsSymmetric) (hn : Module.finran
     (j : Fin n) :
     RCLike.re ⟪T (hT.eigenvectorBasis hn j), hT.eigenvectorBasis hn j⟫_𝕜 = hT.eigenvalues hn j := by
   rw [hT.inner_apply_eigenvectorBasis hn j, RCLike.ofReal_re]
+
+/-- The vectors of the ordered eigenbasis are left eigenmodes: `⟪bⱼ, T y⟫ = λⱼ ⟪bⱼ, y⟫`. -/
+theorem inner_eigenvectorBasis_apply (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
+    (j : Fin n) (y : E) :
+    ⟪hT.eigenvectorBasis hn j, T y⟫_𝕜 =
+      hT.eigenvalues hn j * ⟪hT.eigenvectorBasis hn j, y⟫_𝕜 := by
+  rw [← hT, hT.apply_eigenvectorBasis, inner_smul_left, RCLike.conj_ofReal]
 
 /-! ### Finite-dimensional eigenvector spans -/
 
@@ -601,7 +624,15 @@ theorem eigenvalues_eq_of_eigenbasis
   simp only [RCLike.ofReal_inj] at h₁ h₂
   rw [h₁, h₂, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
-/-! ### Eigenvalues of the negation -/
+/-! ### Eigenvalues of scalar shifts and negation -/
+
+/-- Adding a real multiple of the identity translates the ordered eigenvalue list. -/
+theorem eigenvalues_add_smul_id (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (t : ℝ) :
+    (hT.add (IsSymmetric.id.smul (RCLike.conj_ofReal t))).eigenvalues hn =
+      hT.eigenvalues hn + fun _ ↦ t := by
+  refine eigenvalues_eq_of_eigenbasis _ hn (hT.eigenvectorBasis hn).toBasis
+    ((hT.eigenvalues_antitone hn).add_const t) fun i ↦ ?_
+  simp [hT.apply_eigenvectorBasis, add_smul]
 
 /-- The decreasingly ordered eigenvalues of `-T` are the negatives of those of `T` in reverse
 order: the `i`-th largest eigenvalue of `-T` is minus the `i`-th smallest eigenvalue of `T`. -/

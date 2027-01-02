@@ -22,10 +22,13 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.Algebra.Module.SpanRank
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.MulOpposite
 
 /-!
 # Generators of modules over a local ring
@@ -60,8 +63,14 @@ Splitting off these summands one at a time shows that `M` is free.
 
 * `Submodule.spanFinrank_eq_finrank_linearMap_residueField`: the number of generators of a finitely
   generated submodule is the dimension of the space of its linear maps to the residue field.
+* `Submodule.FG.exists_fg_le_sup_maximalIdeal_smul_and_spanFinrank_lt`: a proper submodule of a
+  finitely generated submodule `N` is generated modulo `𝔪 • N` by fewer elements than `N` is.
 * `TauCeti.IsLocalRing.exists_mem_span_singleton_eq_top_of_finrank_eq_one`: a free module of
   rank one over a local ring is spanned by one element of any spanning set.
+* `TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top`: every spanning set of a finite flat
+  module over a local ring contains a basis.
+* `Set.Nonempty.exists_span_range_eq_of_finrank_le`: choose a generating family of prescribed
+  size from a nonempty set whose finite flat span has rank at most that size.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
@@ -82,6 +91,9 @@ Splitting off these summands one at a time shows that `M` is free.
 * `Module.isUnimodular_iff_notMem_maximalIdeal_smul_top`: over a commutative local semiring with
   maximal ideal `𝔪`, an element of a projective module `M` is unimodular exactly when it lies
   outside `𝔪 • M`.
+* `Module.Projective.exists_dual_apply_eq_one_of_isLocalRing`: a nontrivial projective module,
+  not necessarily finitely generated, over a possibly noncommutative local ring has a unimodular
+  element.
 * `TauCeti.IsLocalRing.free_ker_of_apply_eq_one` and
   `TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one`: the kernel of a linear form taking the
   value `1` on a finite projective module is free of rank one less.
@@ -91,11 +103,16 @@ Splitting off these summands one at a time shows that `M` is free.
   generated submodule `N` over a local ring has an element outside `𝔪 • N`.
 * `Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton`: a principal submodule
   spanned by a set over a local ring is zero or is spanned by one element of the set.
+* `Submodule.IsPrincipal.exists_mem_ne_zero_span_eq_span_singleton`: if the set has a nonzero
+  element, then the submodule is spanned by a nonzero element of the set.
 * `Ideal.FG.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring
   is principal.
 
 ## References
 
+* H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, for the unimodular element of a projective module
+  that need not be finitely generated.
 * The Stacks Project, Lemma 10.20.1 (00DV), for Nakayama's lemma in the form used here.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter I, Lemma 2.2: finitely generated projective modules over a
@@ -168,6 +185,42 @@ theorem span_singleton_eq_top_iff_one_tmul_ne_zero [Module.Finite R M]
   have := Module.nontrivial_of_finrank_eq_succ h
   rw [h0, Submodule.span_zero_singleton] at hs
   exact bot_ne_top hs
+
+/-- **Every spanning set of a finite flat module over a local ring contains a basis.** The module is
+free, and the basis is indexed by `Fin (finrank R M)`. Over a division ring this is
+`Module.Basis.exists_forall_mem_of_span_eq_top`. -/
+theorem exists_basis_forall_mem_of_span_eq_top [Module.Finite R M] [Module.Flat R M] {s : Set M}
+    (hs : Submodule.span R s = ⊤) :
+    ∃ b : Module.Basis (Fin (Module.finrank R M)) R M, ∀ i, b i ∈ s := by
+  have : Module.Free R M := Module.free_of_flat_of_isLocalRing
+  have : Module.FinitePresentation R M := Module.finitePresentation_of_projective R M
+  obtain ⟨κ, a, b, hb⟩ := Module.exists_basis_of_span_of_flat
+    (Subtype.val : s → M) (by rwa [Subtype.range_coe])
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite κ
+  refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
+  rw [Module.Basis.reindex_apply, hb]
+  exact (a _).property
+
+open Submodule Set Function in
+/-- A nonempty set whose span over a local ring is finite flat of rank at most `n` contains
+a family of `n` elements with the same span, allowing repetitions. -/
+theorem _root_.Set.Nonempty.exists_span_range_eq_of_finrank_le {s : Set M} (hs : s.Nonempty)
+    [Module.Finite R (span R s)] [Module.Flat R (span R s)]
+    {n : ℕ} (h : Module.finrank R (span R s) ≤ n) :
+    ∃ v : Fin n → M, range v ⊆ s ∧ span R (range v) = span R s := by
+  obtain ⟨x, hx⟩ := hs
+  obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top
+    (span_span_coe_preimage (R := R) (s := s))
+  have hspan := b.span_range_coe
+  let v := Function.extend (Fin.castLEEmb h) (fun i ↦ (b i : M)) (fun _ ↦ x)
+  have hsub : range v ⊆ s :=
+    (Set.range_extend_subset _ _ _).trans
+      (union_subset (range_subset_iff.mpr hb) (image_subset_iff.mpr fun _ _ ↦ hx))
+  refine ⟨v, hsub, le_antisymm (span_mono hsub) (hspan.ge.trans (span_mono ?_))⟩
+  unfold v
+  rw [Set.range_extend (Fin.castLEEmb h).injective]
+  exact subset_union_left
 
 /-- **A family with linearly independent residues is a basis.** If `M` has a basis `b` indexed by
 `ι`, and `v` is a family of `|ι|` elements whose coordinates in `b`, read in the residue field,
@@ -427,6 +480,40 @@ theorem free_of_projective_of_isLocalRing {M : Type*} [AddCommMonoid M] [Module 
   let ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   free_of_span_finset_eq_top s.card s le_rfl hs
 
+/-- A nontrivial projective module `M`, not necessarily finitely generated, over a possibly
+noncommutative local ring `R` has an element `x` and a linear form `d` with `d x = 1`. Over a
+semifield, any nonzero `x` works (`Module.Projective.exists_dual_eq_one`). This would follow from
+Kaplansky's theorem that projective modules over a local ring are free; the proof is instead
+Bass's Nakayama argument (Bass 1960). -/
+theorem Projective.exists_dual_apply_eq_one_of_isLocalRing {M : Type*} [AddCommMonoid M]
+    [Module R M] [Projective R M] [Nontrivial M] : ∃ (x : M) (d : Dual R M), d x = 1 := by
+  by_contra! h
+  -- otherwise every value of a linear form lies in the Jacobson radical `J`
+  have hJ (x : M) (d : Dual R M) : d x ∈ Ring.jacobson R :=
+    (forall_dual_apply_mem_iff _ x).2 (not_not.1 fun hx ↦
+      (isUnimodular_iff.1 (isUnimodular_iff_notMem_jacobson_smul_top.2 hx)).elim (h x)) d
+  obtain ⟨s, hs⟩ := Projective.out (R := R) (P := M)
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  refine hx (hs x ▸ ?_)
+  set c := s x
+  -- the coefficients of `c` generate a right ideal `I` with `I ≤ I * J`, so `I = ⊥` by Nakayama
+  -- over `Rᵐᵒᵖ`
+  let I : Submodule Rᵐᵒᵖ R := .span Rᵐᵒᵖ (c '' c.support)
+  have hc (j : M) : c j ∈ Ring.jacobson Rᵐᵒᵖ • I := by
+    have : c = s (Finsupp.linearCombination R _root_.id c) := by rw [hs x]
+    rw [this, Finsupp.linearCombination_apply, map_finsuppSum, Finsupp.sum_apply]
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
+    simp only [id_eq, map_smul, _root_.smul_apply, smul_eq_mul, ← op_smul_eq_mul]
+    exact Submodule.smul_mem_smul
+      (TauCeti.Ring.op_mem_jacobson_mulOpposite_iff.2
+        (hJ i (FunLike.evalLinearMap R (M →₀ R) j ∘ₗ s)))
+      (Submodule.subset_span ⟨i, hi, rfl⟩)
+  have hI : I = ⊥ := Submodule.FG.eq_bot_of_le_jacobson_smul
+    (Submodule.fg_span (c.support.finite_toSet.image c))
+    (Submodule.span_le.2 fun _ ⟨j, _, hj⟩ ↦ hj ▸ hc j)
+  have : c = 0 := Finsupp.ext fun j ↦ by simpa [hI] using hc j
+  simp [this]
+
 end Noncommutative
 
 section Commutative
@@ -472,6 +559,52 @@ theorem Submodule.spanFinrank_eq_finrank_linearMap_residueField {R M : Type*} [C
     (LinearMap.liftBaseChangeEquiv (IsLocalRing.ResidueField R)).finrank_eq,
     Module.finrank_linearMap, Module.finrank_self, mul_one]
 
+/-- A proper submodule `P` of a finitely generated module `N` over a local ring `(R, 𝔪)` is
+generated modulo `𝔪 N` by strictly fewer elements than are needed to generate `N`. -/
+theorem Submodule.FG.exists_fg_le_sup_maximalIdeal_smul_and_spanFinrank_lt {R M : Type*}
+    [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] {N P : Submodule R M}
+    (hN : N.FG) (hP : P < N) :
+    ∃ Q ≤ P, Q.FG ∧ P ≤ Q ⊔ IsLocalRing.maximalIdeal R • N ∧ Q.spanFinrank < N.spanFinrank := by
+  let _ : Field (R ⧸ IsLocalRing.maximalIdeal R) := Ideal.Quotient.field _
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  let f : N →ₗ[R] N ⧸ IsLocalRing.maximalIdeal R • (⊤ : Submodule R N) := mkQ _
+  have hspan (s : Set (N ⧸ IsLocalRing.maximalIdeal R • (⊤ : Submodule R N))) :
+      (span (R ⧸ IsLocalRing.maximalIdeal R) s).restrictScalars R = span R s :=
+    restrictScalars_span _ _ Ideal.Quotient.mk_surjective _
+  -- Lift a basis of the image of `P` in the vector space `N ⧸ 𝔪 N`.
+  obtain ⟨g, hg, hgspan, -⟩ :=
+    exists_fun_fin_finrank_span_eq (R ⧸ IsLocalRing.maximalIdeal R) (f '' (P.submoduleOf N))
+  choose y hyP hy using hg
+  have hmap : (span R (Set.range y)).map f = (P.submoduleOf N).map f := by
+    have := congrArg (Submodule.restrictScalars R) hgspan
+    rw [hspan, hspan] at this
+    have hfy : f ∘ y = g := funext hy
+    rw [map_span, ← Set.range_comp, hfy, this, ← map_coe, span_eq]
+  have hsup : P.submoduleOf N ≤ span R (Set.range y) ⊔ IsLocalRing.maximalIdeal R • ⊤ := by
+    have := map_le_iff_le_comap.mp hmap.ge
+    rwa [comap_map_eq, ker_mkQ] at this
+  have hfg : ((span R (Set.range y)).map N.subtype).FG := (fg_span (Set.finite_range y)).map _
+  refine ⟨_, ?_, hfg, ?_, ?_⟩
+  · rw [map_span_le]
+    rintro _ ⟨i, rfl⟩
+    exact hyP i
+  · have := map_mono (f := N.subtype) hsup
+    rwa [map_sup, map_smul'', map_subtype_top, map_subtype_submoduleOf,
+      inf_eq_left.mpr hP.le] at this
+  · have hne : span (R ⧸ IsLocalRing.maximalIdeal R) (f '' (P.submoduleOf N)) ≠ ⊤ := by
+      intro h
+      have := congrArg (Submodule.restrictScalars R) h
+      rw [hspan, ← map_coe, span_eq, restrictScalars_top, IsLocalRing.map_mkQ_eq_top,
+        submoduleOf_eq_top] at this
+      exact hP.not_ge this
+    calc ((span R (Set.range y)).map N.subtype).spanFinrank
+        ≤ Module.finrank (R ⧸ IsLocalRing.maximalIdeal R)
+            (span (R ⧸ IsLocalRing.maximalIdeal R) (f '' P.submoduleOf N)) :=
+          (hfg.spanFinrank_le_iff_exists_fin_generating_family _).mpr
+            ⟨N.subtype ∘ y, by rw [map_span, ← Set.range_comp]⟩
+      _ < _ := finrank_lt hne
+      _ = N.spanFinrank := (IsLocalRing.spanFinrank_eq_finrank_quotient N hN).symm
+
 /-- Over a local ring, a principal submodule spanned by a set `s` is zero or is spanned by a single
 element of `s`. -/
 theorem Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton {R M : Type*}
@@ -487,6 +620,19 @@ theorem Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton {
     rw [ha] at hxm
     exact hxm (smul_mem_smul ((IsLocalRing.mem_maximalIdeal _).2 hc) (mem_span_singleton_self a))
   exact ⟨_, hx, by rw [ha, span_singleton_smul_eq hc]⟩
+
+/-- Over a local ring, a principal submodule spanned by a set `s` with a nonzero element is spanned
+by a single nonzero element of `s`. -/
+theorem Submodule.IsPrincipal.exists_mem_ne_zero_span_eq_span_singleton {R M : Type*}
+    [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] {s : Set M}
+    (hs : (span R s).IsPrincipal) (h : ∃ x ∈ s, x ≠ 0) :
+    ∃ x ∈ s, x ≠ 0 ∧ span R s = R ∙ x := by
+  obtain ⟨y, hy, hy0⟩ := h
+  have hne : span R s ≠ ⊥ := fun h ↦ hy0 (span_eq_bot.1 h y hy)
+  obtain ⟨x, hx, hspan⟩ := hs.span_eq_bot_or_exists_mem_span_eq_span_singleton.resolve_left hne
+  refine ⟨x, hx, ?_, hspan⟩
+  rintro rfl
+  exact hne (by simpa using hspan)
 
 /-- A finitely generated flat ideal of a local ring is principal: a finite flat module over a
 local ring is free (`Module.free_of_flat_of_isLocalRing`, Stacks Tag 00NZ), and a free ideal is

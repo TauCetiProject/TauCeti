@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.Normed.Ring.ApproximateUnit.Quasicentral
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -16,7 +16,7 @@ import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.StrictlyPositive
 import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
-import TauCeti.Analysis.CStarAlgebra.Representation.Ideal
+import TauCeti.Analysis.CStarAlgebra.Representation.Factorization
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
@@ -36,10 +36,12 @@ from `TauCeti.Analysis.Normed.Ring.ApproximateUnit.Quasicentral`, this module de
 C⋆-algebra specializations and Arveson's Hahn–Banach / Mazur construction of the canonical
 increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralApproximateUnit`:
 
-1. Along any eventually norm-bounded left approximate unit `l` of `I` (and in particular along any
+1. Along any left approximate unit `l` of `I` (and in particular along any
    increasing approximate unit of `I`), the commutators `e * a - a * e` converge weakly to `0` in
    `A` (`TwoSidedIdeal.tendsto_toWeakSpace_commutator` and
-   `TwoSidedIdeal.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit`).
+   `TwoSidedIdeal.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit`). This rests on
+   `NonUnitalStarSubalgebra.tendsto_toWeakSpace_commutator`, for a closed ⋆-subalgebra and an
+   element which twistedly derives it.
 2. Applying Mazur's lemma (`TauCeti.mem_closure_convexHull_range_of_tendsto_weak`) in the finite
    product `F → A` produces positive strict contractions in `I` above any given positive strict
    contraction `e₀ ∈ I` whose commutators with all elements of `F` have norm `< ε`
@@ -52,8 +54,8 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
 4. For a σ-unital ideal and a separable set `D ⊆ A`, with no separability assumption on `A` or
    `I`, a recursion along a sequence enumerating a countable set whose closure contains `D` gives
    a monotone sequential approximate unit of `I` asymptotically commuting with `D`
-   (`TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`), the form
-   used in Kasparov's technical theorem. Taking `D = Set.univ` in a separable `A` gives
+   (`TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`).
+   Taking `D = Set.univ` in a separable `A` gives
    `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`.
 
 ## Main declarations
@@ -66,9 +68,11 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
   C⋆-algebras.
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.map`: pushforward along dense-range `⋆`-algebra
   homomorphisms between star-ordered C⋆-algebras.
+* `NonUnitalStarSubalgebra.tendsto_toWeakSpace_commutator`: weak convergence of commutators along a
+  left approximate unit of a closed ⋆-subalgebra, with an element which twistedly derives it.
 * `TwoSidedIdeal.tendsto_toWeakSpace_commutator` and
   `TwoSidedIdeal.tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit`: weak convergence of
-  commutators along any eventually norm-bounded left approximate unit of a closed two-sided ideal.
+  commutators along any left approximate unit of a closed two-sided ideal.
 * `TwoSidedIdeal.exists_ge_norm_lt_one_commutator_lt`: finite-set commutator approximation by a
   positive strict contraction above a given positive strict contraction in a closed two-sided ideal.
 * `TwoSidedIdeal.quasicentralApproximateUnit`: the canonical quasicentral approximate unit filter
@@ -174,56 +178,73 @@ theorem IsQuasicentralApproximateUnit.map {I : TwoSidedIdeal A} {l : Filter A}
 
 end Map
 
-section WeakConvergence
+end TwoSidedIdeal
 
-variable {A : Type*} [NonUnitalCStarAlgebra A] (I : TwoSidedIdeal A) [hI : IsClosed (I : Set A)]
+namespace NonUnitalStarSubalgebra
 
-/-- Along any eventually norm-bounded left approximate unit of a closed two-sided ideal `I`, the
-commutators `e * a - a * e` converge weakly to `0` in `A` for every `a : A`. -/
-theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra} [l.NeBot] {C : ℝ}
-    (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
-    (hl : ∀ x : I.toNonUnitalStarSubalgebra, Tendsto (· * x) l (𝓝 x)) (a : A) :
-    Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
-        toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
-      l (𝓝 (toWeakSpace ℂ A 0)) := by
+variable {A ι : Type*} [NonUnitalCStarAlgebra A] (B : NonUnitalStarSubalgebra ℂ A)
+  [IsClosed (B : Set A)]
+
+/-- Let `e` be a left approximate unit of a closed ⋆-subalgebra `B` along a filter `l`, and let `d`
+be an element of the ambient algebra which twistedly derives `B`: there is a map `σ : B → B`
+with dense range and `d * b - σ b * d ∈ B` for every `b : B`. Then the commutators
+`d * e i - e i * d` converge weakly to `0`. -/
+theorem tendsto_toWeakSpace_commutator {l : Filter ι} {e : ι → B}
+    (he : ∀ x : B, Tendsto (fun i => e i * x) l (𝓝 x)) {d : A} {σ : B → B}
+    (hσ : DenseRange σ) (hd : ∀ b : B, d * b - σ b * d ∈ B) :
+    Tendsto (fun i => toWeakSpace ℂ A (d * e i - e i * d)) l (𝓝 (toWeakSpace ℂ A 0)) := by
   let := CStarAlgebra.spectralOrder A
   have := CStarAlgebra.spectralOrderedRing A
-  let S := I.toNonUnitalStarSubalgebra
   rw [TauCeti.CStarAlgebra.tendsto_toWeakSpace_iff_forall_positiveContinuousLinearMap]
   intro ω
   rw [map_zero]
   let π := ω.gnsNonUnitalStarAlgHom
   let ξ := ω.gnsNonUnitalVector
-  let πS : S →⋆ₙₐ[ℂ] (ω.GNS →L[ℂ] ω.GNS) :=
-    π.comp (NonUnitalStarSubalgebraClass.subtype S)
-  let P : ω.GNS →L[ℂ] ω.GNS := πS.nonUnitalMultiplierExtension 1
-  let T : ω.GNS →L[ℂ] ω.GNS := π a
-  have hPT : P * T = T * P :=
-    (π.commute_nonUnitalMultiplierExtension_one I.mul_mem_toNonUnitalStarSubalgebra a).eq
-  -- In the GNS representation `π`, `πS e → P` strongly along `l`.
-  have hstrong : ∀ v : ω.GNS, Tendsto (fun e : S => πS e v) l (𝓝 (P v)) := fun v => by
-    simpa only [DoubleCentralizer.one_fst, one_apply_eq_self] using
-      πS.tendsto_nonUnitalMultiplierExtension_apply hC hl 1 v
-  -- Evaluate `ω (e * a - a * e)` as a difference of inner products and pass to the limit.
+  let πB : B →⋆ₙₐ[ℂ] (ω.GNS →L[ℂ] ω.GNS) := π.comp (NonUnitalStarSubalgebraClass.subtype B)
+  let K := πB.essentialSubspace
+  let T : ω.GNS →L[ℂ] ω.GNS := π d
+  have hcomm : ∀ v, K.starProjection (T v) = T (K.starProjection v) :=
+    fun v => DFunLike.congr_fun
+      (commute_starProjection_essentialSubspace_of_denseRange B π hσ hd).eq v
+  have hstrong : ∀ v : ω.GNS, Tendsto (fun i => πB (e i) v) l (𝓝 (K.starProjection v)) :=
+    πB.tendsto_apply_starProjection_essentialSubspace he
   have hvec : ∀ b : A, ⟪ξ, π b ξ⟫_ℂ = ω b := fun b => by
     simp [π, ξ]
-  have hterm : ∀ e : S, ω ((e : A) * a - a * (e : A)) =
-      ⟪ξ, πS e (T ξ)⟫_ℂ - ⟪ξ, T (πS e ξ)⟫_ℂ := fun e => by
-    simp only [πS, T, NonUnitalStarAlgHom.comp_apply, NonUnitalStarSubalgebraClass.coe_subtype]
-    rw [map_sub, ← hvec ((e : A) * a), ← hvec (a * (e : A)), map_mul, map_mul,
-      mul_apply_eq_comp, mul_apply_eq_comp]
-  have hinner₁ : Tendsto (fun e : S => ⟪ξ, πS e (T ξ)⟫_ℂ) l (𝓝 ⟪ξ, P (T ξ)⟫_ℂ) :=
-    ((continuous_const.inner continuous_id).tendsto _).comp (hstrong (T ξ))
-  have hinner₂ : Tendsto (fun e : S => ⟪ξ, T (πS e ξ)⟫_ℂ) l (𝓝 ⟪ξ, T (P ξ)⟫_ℂ) :=
+  have hterm : ∀ i, ⟪ξ, T (πB (e i) ξ)⟫_ℂ - ⟪ξ, πB (e i) (T ξ)⟫_ℂ =
+      ω (d * e i - e i * d) := fun i => by
+    simp only [πB, T, NonUnitalStarAlgHom.comp_apply, NonUnitalStarSubalgebraClass.coe_subtype]
+    rw [map_sub, ← hvec (d * e i), ← hvec (e i * d)]
+    simp only [map_mul, mul_apply_eq_comp]
+  have hinner₁ : Tendsto (fun i => ⟪ξ, T (πB (e i) ξ)⟫_ℂ) l (𝓝 ⟪ξ, T (K.starProjection ξ)⟫_ℂ) :=
     ((continuous_const.inner continuous_id).tendsto _).comp
       ((T.continuous.tendsto _).comp (hstrong ξ))
+  have hinner₂ : Tendsto (fun i => ⟪ξ, πB (e i) (T ξ)⟫_ℂ) l (𝓝 ⟪ξ, K.starProjection (T ξ)⟫_ℂ) :=
+    ((continuous_const.inner continuous_id).tendsto _).comp (hstrong (T ξ))
   have hdiff := hinner₁.sub hinner₂
-  have hzero : ⟪ξ, P (T ξ)⟫_ℂ - ⟪ξ, T (P ξ)⟫_ℂ = 0 := by
-    have hEq : P (T ξ) = T (P ξ) := by
-      simpa only [mul_apply_eq_comp] using congrArg (fun op : ω.GNS →L[ℂ] ω.GNS => op ξ) hPT
-    rw [hEq, sub_self]
-  rw [hzero] at hdiff
-  exact hdiff.congr fun e => (hterm e).symm
+  rw [hcomm, sub_self] at hdiff
+  exact hdiff.congr hterm
+
+end NonUnitalStarSubalgebra
+
+namespace TwoSidedIdeal
+
+section WeakConvergence
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] (I : TwoSidedIdeal A) [hI : IsClosed (I : Set A)]
+
+/-- Along any left approximate unit of a closed two-sided ideal `I`, the
+commutators `e * a - a * e` converge weakly to `0` in `A` for every `a : A`. -/
+theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra}
+    (hl : ∀ x : I.toNonUnitalStarSubalgebra, Tendsto (· * x) l (𝓝 x)) (a : A) :
+    Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
+        toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
+      l (𝓝 (toWeakSpace ℂ A 0)) := by
+  have h := I.toNonUnitalStarSubalgebra.tendsto_toWeakSpace_commutator (e := id) hl (d := a)
+    (σ := id) Function.surjective_id.denseRange
+    (fun b => I.mem_toNonUnitalStarSubalgebra.mpr <| I.sub_mem
+      (I.mul_mem_left _ _ (I.mem_toNonUnitalStarSubalgebra.mp b.property))
+      (I.mul_mem_right _ _ (I.mem_toNonUnitalStarSubalgebra.mp b.property)))
+  simpa [← map_neg] using h.neg
 
 /-- Along any increasing approximate unit of a closed two-sided ideal `I`, the commutators
 `e * a - a * e` converge weakly to `0` in `A` for every `a : A`. -/
@@ -232,8 +253,7 @@ theorem tendsto_toWeakSpace_commutator_of_isIncreasingApproximateUnit [PartialOr
     Tendsto (fun e : I.toNonUnitalStarSubalgebra =>
         toWeakSpace ℂ A ((e : A) * a - a * (e : A)))
       l (𝓝 (toWeakSpace ℂ A 0)) :=
-  have := hl.neBot
-  I.tendsto_toWeakSpace_commutator hl.eventually_norm hl.tendsto_mul_right a
+  I.tendsto_toWeakSpace_commutator hl.tendsto_mul_right a
 
 end WeakConvergence
 
@@ -529,35 +549,43 @@ theorem quasicentralSet_nonempty (G : Finset I) (F : Finset A) {ε : ℝ} (hε :
   (exists_isQuasicentralApproximateUnit_iff_forall_finset I).mp
     I.exists_isQuasicentralApproximateUnit G F ε hε
 
-/-- Inductive step for building a monotone sequential quasicentral approximate unit. -/
-private theorem exists_seq_step (dA : ℕ → A) (h : I.toNonUnitalStarSubalgebra)
-    (n : ℕ) (x : I.toNonUnitalStarSubalgebra) (hx₀ : 0 ≤ x) (hx₁ : ‖x‖ < 1) :
-    ∃ y : I.toNonUnitalStarSubalgebra, x ≤ y ∧ 0 ≤ y ∧ ‖y‖ < 1 ∧
-      ‖y * h - h‖ < ((n + 1 : ℕ) : ℝ)⁻¹ ∧
-      (∀ k ≤ n, ‖(y : A) * dA k - dA k * (y : A)‖ < ((n + 1 : ℕ) : ℝ)⁻¹) := by
-  classical
-  let S := I.toNonUnitalStarSubalgebra
-  have hε : (0 : ℝ) < ((n + 1 : ℕ) : ℝ)⁻¹ := by positivity
-  have hev : ∀ᶠ z in CStarAlgebra.approximateUnit S,
-      x ≤ z ∧ ‖z * h - h‖ < ((n + 1 : ℕ) : ℝ)⁻¹ := by
-    have hge : ∀ᶠ z in CStarAlgebra.approximateUnit S, x ≤ z :=
-      Filter.mem_of_superset
-        ((CStarAlgebra.hasBasis_approximateUnit S).mem_of_mem ⟨hx₀, hx₁⟩) fun _ hz => hz.1
-    have hlim := (CStarAlgebra.increasingApproximateUnit S).tendsto_mul_right h
-    have happrox : ∀ᶠ z in CStarAlgebra.approximateUnit S,
-        ‖z * h - h‖ < ((n + 1 : ℕ) : ℝ)⁻¹ := by
-      simpa [dist_eq_norm] using Metric.tendsto_nhds.mp hlim _ hε
-    exact hge.and happrox
-  obtain ⟨v, ⟨hv₀, hv₁⟩, hv⟩ := (CStarAlgebra.hasBasis_approximateUnit S).eventually_iff.mp hev
-  have hxv : x ≤ v := (hv ⟨le_rfl, by simpa [Metric.mem_closedBall] using hv₁.le⟩).1
-  obtain ⟨e, heI, hve, he_norm, he_comm⟩ :=
-    I.exists_ge_norm_lt_one_commutator_lt (I.mem_toNonUnitalStarSubalgebra.mp v.property) hv₀
-      hv₁ ((Finset.range (n + 1)).image dA) hε
-  let y : S := ⟨e, I.mem_toNonUnitalStarSubalgebra.mpr heI⟩
-  have hy_in_v : y ∈ {z : S | v ≤ z} ∩ Metric.closedBall 0 1 :=
-    ⟨hve, by simpa [Metric.mem_closedBall] using he_norm.le⟩
-  refine ⟨y, hxv.trans hve, hx₀.trans (hxv.trans hve), he_norm, (hv hy_in_v).2, fun k hk => ?_⟩
-  exact he_comm (dA k) (Finset.mem_image_of_mem dA (Finset.mem_range.mpr (Nat.lt_succ_of_le hk)))
+/-- At step `n + 1`, the positive strict contraction `v (n + 1)` approximates a left identity
+on `H n` within `ε n` and commutes with `X n` within `η n`. The sequence starts at zero and
+is increasing. Neither the ideal nor the ambient algebra needs to be separable. -/
+theorem exists_seq_monotone_norm_mul_sub_lt_norm_commutator_lt
+    (H X : ℕ → Finset A) (hH : ∀ n, ∀ b ∈ H n, b ∈ I)
+    {ε η : ℕ → ℝ} (hε : ∀ n, 0 < ε n) (hη : ∀ n, 0 < η n) :
+    ∃ v : ℕ → A, v 0 = 0 ∧ (∀ n, v n ∈ I ∧ 0 ≤ v n ∧ ‖v n‖ < 1) ∧ Monotone v ∧
+      (∀ n, ∀ b ∈ H n, ‖v (n + 1) * b - b‖ < ε n) ∧
+      ∀ n, ∀ x ∈ X n, ‖v (n + 1) * x - x * v (n + 1)‖ < η n := by
+  let V := {w : A // w ∈ I ∧ 0 ≤ w ∧ ‖w‖ < 1}
+  have hl := I.isQuasicentralApproximateUnit_quasicentralApproximateUnit
+  have hstep : ∀ (n : ℕ) (p : V), ∃ w : V, p.val ≤ w.val ∧
+      (∀ b ∈ H n, ‖w.val * b - b‖ < ε n) ∧ ∀ x ∈ X n, ‖w.val * x - x * w.val‖ < η n := by
+    intro n p
+    have hge : ∀ᶠ e in I.quasicentralApproximateUnit, p.val ≤ e :=
+      mem_of_superset (I.hasBasis_quasicentralApproximateUnit.mem_of_mem
+        (i := (p, ∅, 1)) zero_lt_one) fun e he => he.2.1
+    have happ : ∀ᶠ e in I.quasicentralApproximateUnit, ∀ b ∈ H n, ‖e * b - b‖ < ε n := by
+      rw [eventually_all_finset]
+      intro b hb
+      simpa [dist_eq_norm] using
+        Metric.tendsto_nhds.mp (hl.tendsto_mul_right (hH n b hb)) _ (hε n)
+    have hcomm : ∀ᶠ e in I.quasicentralApproximateUnit,
+        ∀ x ∈ X n, ‖e * x - x * e‖ < η n := by
+      rw [eventually_all_finset]
+      intro x _
+      simpa using Metric.tendsto_nhds.mp (hl.tendsto_commutator x) _ (hη n)
+    obtain ⟨e₀, he₀I, he₀0, he₀1, F, δ, hδ, hsub⟩ :=
+      I.mem_quasicentralApproximateUnit_iff.mp (hge.and (happ.and hcomm))
+    obtain ⟨e, heI, hle, he1, heF⟩ :=
+      I.exists_ge_norm_lt_one_commutator_lt he₀I he₀0 he₀1 F hδ
+    exact ⟨⟨e, heI, he₀0.trans hle, he1⟩, hsub ⟨heI, hle, he1.le, heF⟩⟩
+  choose next hmono happ hcomm using hstep
+  let seq : ℕ → V := Nat.rec ⟨0, I.zero_mem, le_rfl, by simp⟩ next
+  exact ⟨fun n => (seq n).val, rfl, fun n => (seq n).property,
+    monotone_nat_of_le_succ fun n => hmono n (seq n), fun n => happ n (seq n),
+    fun n => hcomm n (seq n)⟩
 
 /-- The recursion behind
 `TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`: a monotone
@@ -567,42 +595,23 @@ private theorem exists_seq_monotone_estimates (dA : ℕ → A) (h : I.toNonUnita
     ∃ u : ℕ → A, Monotone u ∧ (∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1) ∧
       (∀ n, ‖u n * h - h‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹) ∧
       ∀ k n, k ≤ n → ‖u n * dA k - dA k * u n‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹ := by
-  let S := I.toNonUnitalStarSubalgebra
-  choose f hf_ge hf_nonneg hf_norm hf_approx hf_comm using I.exists_seq_step dA h
-  let seq : ℕ → {x : S // 0 ≤ x ∧ ‖x‖ < 1} :=
-    Nat.rec ⟨0, le_rfl, by simp⟩ fun n prev =>
-      ⟨f n prev.val prev.property.1 prev.property.2,
-        hf_nonneg n prev.val prev.property.1 prev.property.2,
-        hf_norm n prev.val prev.property.1 prev.property.2⟩
-  -- Equation lemma for the `Nat.rec` step so monotonicity and approximation proofs
-  -- rewrite explicitly.
-  have seq_succ (n : ℕ) :
-      seq (n + 1) =
-        ⟨f n (seq n).val (seq n).property.1 (seq n).property.2,
-          hf_nonneg n (seq n).val (seq n).property.1 (seq n).property.2,
-          hf_norm n (seq n).val (seq n).property.1 (seq n).property.2⟩ := rfl
-  refine ⟨fun n => (seq (n + 1)).val.val, monotone_nat_of_le_succ fun n => ?_, fun n =>
-    ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq (n + 1)).val.property,
-      (seq (n + 1)).property.1, (seq (n + 1)).property.2⟩, fun n => ?_, fun k n hkn => ?_⟩
-  · rw [seq_succ (n + 1)]
-    exact hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
-  · dsimp only
-    rw [seq_succ n]
-    simpa only [← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
-      AddSubgroupClass.coe_norm] using
-      (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2).le
-  · dsimp only
-    rw [seq_succ n]
-    exact (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hkn).le
+  classical
+  obtain ⟨v, -, hv, hm, ha, hc⟩ := I.exists_seq_monotone_norm_mul_sub_lt_norm_commutator_lt
+    (fun _ => {(h : A)})
+    (fun n => (Finset.range (n + 1)).image dA)
+    (fun _ b hb => Finset.mem_singleton.mp hb ▸ I.mem_toNonUnitalStarSubalgebra.mp h.property)
+    (ε := fun n => ((n + 1 : ℕ) : ℝ)⁻¹) (η := fun n => ((n + 1 : ℕ) : ℝ)⁻¹)
+    (fun _ => by positivity) (fun _ => by positivity)
+  exact ⟨fun n => v (n + 1), fun _ _ h => hm (Nat.succ_le_succ h), fun n => hv _,
+    fun n => (ha n _ (Finset.mem_singleton_self _)).le, fun k n hkn =>
+      (hc n _ (Finset.mem_image_of_mem dA (Finset.mem_range.mpr (Nat.lt_succ_of_le hkn)))).le⟩
 
 /-- **Quasicentral approximate units with estimates on a separable set.** Let `I` be a closed
 two-sided ideal of a C⋆-algebra `A` that is σ-unital, i.e. has a strictly positive element, and
 let `D ⊆ A` be separable. Then `I` has a monotone increasing sequential approximate unit of
 positive strict contractions `u n` that asymptotically commutes with every element of `D`.
 
-Neither `A` nor `I` need be separable: this is the form in which quasicentral approximate units
-enter Kasparov's technical theorem, with `A` the multiplier algebra of a σ-unital algebra and
-`D` a separable subspace. For separable `A` and `D = Set.univ` it gives
+Neither `A` nor `I` need be separable. For separable `A` and `D = Set.univ` this gives
 `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`. -/
 theorem exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable
     (hI : ∃ h : I.toNonUnitalStarSubalgebra, TauCeti.CStarAlgebra.IsStrictlyPositive h)
@@ -657,5 +666,3 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
 end Quasicentral
 
 end TwoSidedIdeal
-
-end

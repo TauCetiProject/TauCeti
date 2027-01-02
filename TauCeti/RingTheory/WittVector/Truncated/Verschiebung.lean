@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -17,6 +21,13 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 The additive Verschiebung inserts a zero at the start of the coordinate list,
 taking length `n` to length `n + 1`. Repeated Verschiebung identifies the kernel
 of restriction with the additive group of the discarded Witt coordinates.
+Products and powers of Verschiebungen satisfy `V x * V y = p V (x y)` and
+`(V x) ^ (k + 1) = p ^ k V (x ^ (k + 1))`, the identities behind the canonical divided powers
+on the Verschiebung ideal.
+
+If `p = 0` in `R`, powers of a Verschiebung image are divisible by powers of `p`, so for `n ≠ 0` the
+kernel of the zeroth coordinate `W_n(R) → R` consists of nilpotent elements and `W_n(R) → R` induces
+a homeomorphism of spectra (`TruncatedWittVector.isHomeomorph_comap_constantCoeff`).
 
 ## References
 
@@ -111,6 +122,28 @@ theorem verschiebung_mul_frobenius (n : ℕ) (x : TruncatedWittVector p n R)
   simp only [frobenius_wittVector_truncate, ← map_mul, verschiebung_wittVector_truncate,
     WittVector.verschiebung_mul_frobenius]
 
+/-- Verschiebung is linear when scalars on the source act through Witt Frobenius. -/
+noncomputable def verschiebungLinear {B : Type*} [CommSemiring B] {n : ℕ}
+    (f : B →+* TruncatedWittVector p (n + 1) R) :
+    letI := f.toAlgebra
+    letI := ((frobenius n).comp f).toAlgebra
+    TruncatedWittVector p n R →ₗ[B] TruncatedWittVector p (n + 1) R := by
+  letI := f.toAlgebra
+  letI := ((frobenius n).comp f).toAlgebra
+  exact
+    { toFun := verschiebung n
+      map_add' := map_add _
+      map_smul' := fun b x => by
+        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
+          RingHom.id_apply]
+        rw [mul_comm, verschiebung_mul_frobenius, mul_comm] }
+
+/-- The underlying function of the linear Verschiebung is Verschiebung. -/
+@[simp]
+theorem verschiebungLinear_apply {B : Type*} [CommSemiring B] {n : ℕ}
+    (f : B →+* TruncatedWittVector p (n + 1) R)
+    (x : TruncatedWittVector p n R) : verschiebungLinear f x = verschiebung n x := (rfl)
+
 /-- The composite of Verschiebung followed by Frobenius is multiplication by `p`. -/
 @[simp]
 theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
@@ -118,6 +151,22 @@ theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
   simp only [verschiebung_wittVector_truncate, frobenius_wittVector_truncate,
     WittVector.frobenius_verschiebung, map_mul, map_natCast]
+
+/-- The product of two finite Verschiebungen satisfies `V(x) * V(y) = p * V(x * y)`. -/
+theorem verschiebung_mul_verschiebung (n : ℕ) (x y : TruncatedWittVector p n R) :
+    verschiebung n x * verschiebung n y = p * verschiebung n (x * y) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  obtain ⟨y, rfl⟩ := WittVector.truncate_surjective p n R y
+  simp only [← map_mul, verschiebung_wittVector_truncate,
+    WittVector.verschiebung_mul_verschiebung, map_mul _ (p : WittVector p R), map_natCast]
+
+/-- Powers of a finite Verschiebung satisfy `V(x)^(k + 1) = p^k * V(x^(k + 1))`. -/
+theorem verschiebung_pow_succ (n : ℕ) (x : TruncatedWittVector p n R) (k : ℕ) :
+    verschiebung n x ^ (k + 1) = p ^ k * verschiebung n (x ^ (k + 1)) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  rw [verschiebung_wittVector_truncate, ← map_pow (WittVector.truncate (n + 1)),
+    WittVector.verschiebung_pow_succ, map_mul, map_pow, map_natCast,
+    ← map_pow (WittVector.truncate n), verschiebung_wittVector_truncate]
 
 /-- The composite of Frobenius followed by Verschiebung is multiplication by `V(1)`. -/
 theorem verschiebung_frobenius_eq_verschiebung_one_mul (n : ℕ)
@@ -131,6 +180,19 @@ theorem verschiebung_frobenius [CharP R p] (n : ℕ) (x : TruncatedWittVector p 
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   simp only [frobenius_wittVector_truncate, verschiebung_wittVector_truncate,
     WittVector.verschiebung_frobenius, map_mul, map_natCast]
+
+/-- If `p = 0` in `R`, then the Verschiebung of the coordinatewise `p`-th power of `x`, cut off at
+the length of `x`, is `p * x`. This is the version of
+`TruncatedWittVector.verschiebung_frobenius` with a Frobenius that preserves the length. -/
+theorem truncate_verschiebung_map_powRingHom (h : (p : R) = 0) (n : ℕ)
+    (x : TruncatedWittVector p n R) :
+    truncate n.le_succ (verschiebung n (map n (TauCeti.powRingHom R p h) x)) = p * x := by
+  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero Fact.out h with _ | _
+  · exact Subsingleton.elim _ _
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  rw [TauCeti.powRingHom_eq_frobenius, map_frobenius_wittVector_truncate,
+    verschiebung_wittVector_truncate, WittVector.verschiebung_frobenius,
+    truncate_wittVector_truncate, map_mul, map_natCast, mul_comm]
 
 /-- The additive map which shifts Witt coordinates up by `k` positions. -/
 noncomputable def iterateVerschiebung (n : ℕ) :
@@ -246,5 +308,20 @@ theorem coeff_zero_eq_zero_iff_exists_verschiebung {n : ℕ} {x : TruncatedWittV
   refine Iff.trans ⟨fun hx ↦ ext fun i ↦ ?_, fun hx ↦ ?_⟩ h
   · rw [Subsingleton.elim i 0, hx, coeff_zero]
   · rw [hx, coeff_zero]
+
+/-- For a ring `R` with `p = 0` and `n ≠ 0`, the zeroth coordinate `W_n(R) → R` induces a
+homeomorphism of spectra: it is surjective, and its kernel consists of nilpotent elements since
+`V(y) ^ (n + 1) = p ^ n * V(y ^ (n + 1))`. The ring `R` need not be perfect. -/
+theorem isHomeomorph_comap_constantCoeff {n : ℕ} [NeZero n] (hR : (p : R) = 0) :
+    IsHomeomorph (PrimeSpectrum.comap (constantCoeff : TruncatedWittVector p n R →+* R)) := by
+  refine PrimeSpectrum.isHomeomorph_comap _ (fun x ↦ ⟨1, one_pos, ?_⟩) fun x hx ↦ ?_
+  · simpa using constantCoeff_surjective (p := p) (n := n) x
+  · obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+    rw [RingHom.mem_ker, constantCoeff_wittVector_truncate] at hx
+    obtain ⟨y, rfl⟩ : ∃ y, x = WittVector.verschiebung y :=
+      ⟨_, WittVector.eq_iterate_verschiebung (n := 1) fun i hi ↦ by rwa [Nat.lt_one_iff.1 hi]⟩
+    refine mem_nilradical.2 ⟨n + 1, ?_⟩
+    rw [← map_pow, WittVector.verschiebung_pow_succ, map_mul, map_pow, map_natCast,
+      natCast_pow_eq_zero hR, zero_mul]
 
 end TruncatedWittVector

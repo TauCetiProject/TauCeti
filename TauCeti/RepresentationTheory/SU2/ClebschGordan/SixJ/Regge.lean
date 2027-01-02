@@ -39,7 +39,10 @@ with the triangle sums `α₁ = j₁ + j₂ + j₃`, `α₂ = j₁ + l₂ + l₃
 `α₄ = l₁ + l₂ + j₃` and the sums `β₁ = j₁ + j₂ + l₁ + l₂`, `β₂ = j₂ + j₃ + l₂ + l₃`,
 `β₃ = j₃ + j₁ + l₃ + l₁`. So Racah's formula depends on the `α_r` and `β_s` only, and it is
 symmetric in each of the two families. The first symmetry exchanges `α₃` and `α₄` and fixes the
-`β_s`; the second permutes `α₂, α₃, α₄` cyclically, and `β₁, β₂, β₃` as well.
+`β_s`; the second permutes `α₂, α₃, α₄` cyclically, and `β₁, β₂, β₃` as well. Together with the 24
+tetrahedral symmetries (`TauCeti.SU2.sixJ_swap_columns`, `TauCeti.SU2.sixJ_cycle_columns`,
+`TauCeti.SU2.sixJ_swap_rows`) they generate the group of order `144 = 4! · 3!` of all permutations
+of the `α_r` and of the `β_s` [Vilenkin–Klimyk, §8.4.3].
 
 The statements follow `DLMF/WignerSymbols/SixJValues.lean` (`wigner6j_regge₁`, `wigner6j_regge₂`)
 of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), where the entries are rational
@@ -50,6 +53,9 @@ numbers. There too the product of the four triangle coefficients is combined int
 * NIST Digital Library of Mathematical Functions, 34.5.9–34.5.10, <https://dlmf.nist.gov/34.5>.
 * [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
   1957, (6.3.7), p. 99.
+* T. Regge, *Simmetry properties of Racah's coefficients*, Nuovo Cimento 11 (1959), 116–117.
+* [Vilenkin–Klimyk] N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special
+  Functions*, Vol. 1, Kluwer, 1991, §8.4.3, p. 533.
 -/
 
 public section
@@ -75,20 +81,16 @@ private theorem sixJ_eq_sqrt_mul_sum_racahSummand {a b c d e f α₁ α₂ α₃
         ((α₁ + 1).factorial * (α₂ + 1).factorial * (α₃ + 1).factorial *
           (α₄ + 1).factorial : ℕ)) *
         ∑ z ∈ range (β₁ + β₂ + β₃ + 1), racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
-  by_cases h : IsTriad a b c ∧ IsTriad a e f ∧ IsTriad d b f ∧ IsTriad d e c
-  swap
-  · rw [sixJ_eq_zero_of_not_isTriad h, sum_eq_zero, mul_zero]
-    intro z _
-    rw [racahSummand_def, ite_eq_right]
-    rintro ⟨_, _, _, _, _, _, _⟩
-    refine h ?_
-    simp only [isTriad_iff_mod_two]
-    refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> omega
-  have hi := h
+  rw [sixJ_eq_mul_sum_racahSummand hα₁ hα₂ hα₃ hα₄ hβ₁ hβ₂ hβ₃
+    (show β₁ < β₁ + β₂ + β₃ + 1 by omega)]
+  rcases eq_or_ne (∑ z ∈ range (β₁ + β₂ + β₃ + 1), racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z) 0 with
+    h | h
+  · rw [h, mul_zero, mul_zero]
+  obtain ⟨z, -, hz⟩ := exists_ne_zero_of_sum_ne_zero h
+  have hi := isTriad_of_racahSummand_ne_zero hα₁ hα₂ hα₃ hα₄ hβ₁ hβ₂ hβ₃ hz
   simp only [isTriad_iff_mod_two] at hi
   obtain ⟨⟨_, _, _, _⟩, ⟨_, _, _, _⟩, ⟨_, _, _, _⟩, _, _, _, _⟩ := hi
-  rw [sixJ_def, ite_eq_left h, sum_sixJTerm_eq_sum_racahSummand,
-    triangleCoefficient_eq_sqrt (p := β₁ - α₄) (q := β₃ - α₃) (r := β₂ - α₂)
+  rw [triangleCoefficient_eq_sqrt (p := β₁ - α₄) (q := β₃ - α₃) (r := β₂ - α₂)
       (by omega) (by omega) (by omega) hα₁,
     triangleCoefficient_eq_sqrt (p := β₁ - α₃) (q := β₃ - α₄) (r := β₂ - α₁)
       (by omega) (by omega) (by omega) hα₂,
@@ -97,8 +99,7 @@ private theorem sixJ_eq_sqrt_mul_sum_racahSummand {a b c d e f α₁ α₂ α₃
     triangleCoefficient_eq_sqrt (p := β₁ - α₁) (q := β₃ - α₂) (r := β₂ - α₃)
       (by omega) (by omega) (by omega) hα₄,
     ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity),
-    ← Real.sqrt_mul (by positivity), show a + b + c + d + e + f = β₁ + β₂ + β₃ by omega]
-  simp only [hα₁, hα₂, hα₃, hα₄, hβ₁, hβ₂, hβ₃, Nat.mul_div_cancel_left _ two_pos]
+    ← Real.sqrt_mul (by positivity)]
   congr 2
   simp only [lowerFactorial]
   push_cast

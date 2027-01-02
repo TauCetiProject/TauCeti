@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
@@ -54,8 +55,13 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
   `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
 * `CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv`: the endomorphisms of the trivial torsor under
-  `G.over U` are the sections of `G` over `U`, as monoids.
+  `G.over U` are the sections of `G` over `U`, as monoids. Restriction along `V ⟶ U` corresponds to
+  restriction of sections (`Torsor.overMapPullback_map_trivialOverEndEquiv_symm`).
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
+* `CategoryTheory.Sheaf.torsorPseudofunctor_mapComp'_hom_app_trivial_comp`: the identifications
+  `Torsor.restrictTrivialIso` of the pullbacks of the trivial torsor with the trivial torsor are
+  compatible with composition, also after transport of the pseudofunctor along equivalences of its
+  fibres (`CategoryTheory.Sheaf.isMapCompCompatible_torsorPseudofunctor_transport`).
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
 * `CategoryTheory.Sheaf.Torsor.toTorsorPseudofunctor`: the section of the pseudofunctor of torsors
@@ -373,6 +379,31 @@ lemma trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (g : G.obj.obj (op U)) (T
     (congrArg (p * ·) ((congrArg (·⁻¹) (overSectionsMulEquiv_symm_apply_val G U g T)).trans
       (map_inv (G.obj.map T.unop.hom.op).hom g).symm))
 
+/-- The restriction along `a : V ⟶ U` of the endomorphism of the trivial torsor under `G.over U`
+given by a section `g` of `G` over `U` is, once the restriction of the trivial torsor is identified
+with the trivial torsor by `restrictTrivialIso`, the endomorphism given by the restriction of `g`
+to `V`. -/
+lemma overMapPullback_map_trivialOverEndEquiv_symm (a : V ⟶ U) (g : G.obj.obj (op U)) :
+    (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv ≫
+        (overMapPullback a).map ((trivialOverEndEquiv G U).symm g).asHom ≫
+        (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom =
+      ((trivialOverEndEquiv G V).symm (G.obj.map a.op g)).asHom := by
+  ext T p
+  -- The composite acts on sections by composing the actions of its factors.
+  change (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom.hom.hom.app T
+      (((overMapPullback a).map ((trivialOverEndEquiv G U).symm g).asHom).hom.hom.app T
+        ((restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv.hom.hom.app T p)) = _
+  -- The restriction isomorphisms are the identity on sections, but their sections are those of the
+  -- restriction of the trivial torsor, which agree with those of the trivial torsor under
+  -- `G.over V` only up to unfolding the restriction, hence `erw`.
+  erw [restrictTrivialIso_hom_hom_app, restrictTrivialIso_inv_hom_hom_app]
+  refine (overMapPullback_map_hom_hom_app a ((trivialOverEndEquiv G U).symm g).asHom T p).trans
+    (((trivialOverEndEquiv_symm_apply_asHom_hom_hom_app g (op ((Over.map a).obj T.unop)) p).trans
+      ?_).trans (trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (G.obj.map a.op g) T p).symm)
+  -- The slice object `(Over.map a).obj T` has structure morphism `T.hom ≫ a`.
+  change (show G.obj.obj (op T.unop.left) from p) * G.obj.map (T.unop.hom ≫ a).op g⁻¹ = _
+  rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, map_inv]
+
 end Torsor
 
 variable (G : Sheaf J GrpCat.{w})
@@ -458,6 +489,56 @@ lemma torsorPseudofunctor_mapComp'_inv_app_hom {U V W : LocallyDiscrete Cᵒᵖ}
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   exact Torsor.overMapPullbackCompSymm_inv_app_hom f.as.unop g.as.unop (f ≫ g).as.unop rfl P
+
+variable {G} in
+/-- The identifications `Torsor.restrictTrivialIso` of the pullbacks of the trivial torsor with the
+trivial torsor are compatible with the composition isomorphisms of the pseudofunctor of torsors. -/
+lemma torsorPseudofunctor_mapComp'_hom_app_trivial_comp {U V W : C} (a : V ⟶ U) (b : W ⟶ V)
+    (ab : W ⟶ U) (h : b ≫ a = ab) :
+    ((torsorPseudofunctor G).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
+          (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (Torsor.trivial (G.over U)) ≫
+        ((torsorPseudofunctor G).map b.op.toLoc).toFunctor.map
+          (Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom ≫
+        (Torsor.restrictTrivialIso (J.over W) (Over.map b) (G.over V)).hom =
+      (Torsor.restrictTrivialIso (J.over W) (Over.map ab) (G.over U)).hom := by
+  have hc : ((torsorPseudofunctor G).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (Torsor.trivial (G.over U)) =
+      (Torsor.overMapPullbackCompSymm G a b ab h).hom.app (Torsor.trivial (G.over U)) :=
+    Torsor.hom_ext ((torsorPseudofunctor_mapComp'_hom_app_hom G _ _ _ _ _).trans
+      (Torsor.overMapPullbackCompSymm_hom_app_hom a b ab h _).symm)
+  -- In `hc` and here, the pullback functors of `torsorPseudofunctor G` are written as the functors
+  -- `Torsor.overMapPullback`, which they are by definition (`torsorPseudofunctor_map_toFunctor`).
+  refine (congrArg (· ≫ _) hc).trans (Torsor.hom_ext ?_)
+  ext T p
+  -- All the morphisms are the identity on sections. The equations are composed as terms, because
+  -- the sections of the restrictions of the trivial torsor agree with those of the trivial torsor
+  -- only up to unfolding the restriction.
+  refine (Torsor.restrictTrivialIso_hom_hom_app (J.over W) (Over.map b) T _).trans ?_
+  refine (Torsor.overMapPullback_map_hom_hom_app b _ T _).trans ?_
+  refine (Torsor.restrictTrivialIso_hom_hom_app (J.over V) (Over.map a) _ _).trans ?_
+  exact (Torsor.overMapPullbackCompSymm_hom_app_trivial_hom_hom_app a b ab h T p).trans
+    (Torsor.restrictTrivialIso_hom_hom_app (J.over W) (Over.map ab) T p).symm
+
+variable {G} in
+/-- Let `e U` be equivalences between the categories of torsors under `G.over U` and categories
+`P U`. In the pseudofunctor `U ↦ P U`, the pullback of the image of the trivial torsor is identified
+with the image of the trivial torsor by the unit of `e` and `Torsor.restrictTrivialIso`. These
+identifications are compatible with composition. -/
+lemma isMapCompCompatible_torsorPseudofunctor_transport {P : C → Type*} [∀ U, Category* (P U)]
+    (e : ∀ U : C, Equivalence (Torsor (G.over U)) (P U)) :
+    TauCeti.Stack.terminal.IsMapCompCompatible
+      (K := (torsorPseudofunctor G).transport (P := fun U ↦ P U.unop) fun U ↦ e U.unop)
+      (fun U ↦ (e U).functor.obj (Torsor.trivial (G.over U)))
+      (fun {U V} a ↦ (e V).functor.mapIso
+        ((Torsor.overMapPullback a).mapIso ((e U).unitIso.app _).symm ≪≫
+          Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U))) :=
+  -- The objects and isomorphisms are those of the general lemma on `Pseudofunctor.transport`, by
+  -- definition: its equivalences `Pseudofunctor.transport.equivalence` are the `e U`, the pullback
+  -- functors of `torsorPseudofunctor G` are the functors `Torsor.overMapPullback a`
+  -- (`torsorPseudofunctor_map_toFunctor`), and the morphism underlying the image of a composite of
+  -- isomorphisms is the image of the composite morphism (`Functor.mapIso_hom`, `Iso.trans_hom`).
+  ⟨fun a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp _ _ _ _ _ _ _
+    (torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab h)⟩
 
 /-- The ordinary composition isomorphisms lie over those of sheaves on slices. -/
 @[simp]
@@ -548,20 +629,18 @@ identities. -/
 @[expose] noncomputable def Torsor.toTorsorPseudofunctor :
     Pseudofunctor.StrongTrans (TauCeti.Stack.terminal.{max u v (w + 1), max u v w} (C := C))
       (torsorPseudofunctor G) :=
-  Pseudofunctor.StrongTrans.ofComponents (F := TauCeti.Stack.terminal) (H := torsorPseudofunctor G)
-    (fun U ↦ (Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)))
-    (fun {U _} f ↦ (Functor.constComp (TauCeti.Stack.terminal.obj U)
-      (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
-        (Torsor.overMapPullback f.as.unop)).symm)
-    (fun _ _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _))
-    (fun {_ V _} f g _ ↦ by
+  TauCeti.Stack.terminal.point (K := torsorPseudofunctor G)
+    (fun U ↦ P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
+    (fun {_ V} _ ↦ Iso.refl (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
+    (fun _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _))
+    (fun {_ V _} f g ↦ by
       refine (Category.id_comp _).trans ((Torsor.overMapPullbackCompSymm_hom_app_restrict P
         f.as.unop g.as.unop (f ≫ g).as.unop rfl).trans ?_)
-      -- The components of the terminal pseudofunctor and of the naturality isomorphisms are
-      -- identities only up to unfolding `Functor.const` and `Functor.constComp`.
-      change 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
+      -- The pullback functors of `torsorPseudofunctor G` are `Torsor.overMapPullback` only by
+      -- definition.
+      change 𝟙 _ = 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
         (𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
-      rw [Functor.map_id, Category.id_comp, Category.id_comp])
+      rw [Functor.map_id, Category.id_comp])
 
 /-- The component over `U` of the section given by `P` is the restriction of `P` to the slice site
 over `U`. -/

@@ -8,9 +8,15 @@ module
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+public import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
-# Grading a corner at a homogeneous idempotent
+# Gradings of two-sided corners
+
+For any degree-zero elements `a` and `b`, `TauCeti.cornerSubmoduleGrading` gives `aAb` an
+internal grading by restricting the ambient pieces. If both elements are idempotent,
+compression maps each piece onto its restriction even when the ambient pieces do not
+form a direct sum.
 
 The corner `eAe` of a degree-zero idempotent in a graded algebra inherits the ambient grading.
 Its homogeneous components are the ambient components of its elements. Centrality is needed
@@ -26,6 +32,67 @@ preserves degrees; induction along it is extension of scalars along `f`.
 public section
 
 noncomputable section
+
+namespace TauCeti
+
+variable {R A ι : Type*} [Semiring R] [NonUnitalSemiring A] [Module R A]
+  [SMulCommClass R A A] [IsScalarTower R A A]
+
+variable [AddZeroClass ι] {𝒜 : ι → Submodule R A} [SetLike.GradedMul 𝒜] in
+/-- Compression by two degree-zero idempotents maps each piece onto its restriction
+to the corner, even when the pieces do not form a direct sum. -/
+theorem map_codRestrict_mulLeftRight_piece {e f : A} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) (he₀ : e ∈ 𝒜 0) (hf₀ : f ∈ 𝒜 0) (d : ι) :
+    (𝒜 d).map (isProj_mulLeftRight_cornerSubmodule R he hf).codRestrict =
+      (𝒜 d).comap (cornerSubmodule R e f).subtype := by
+  ext x
+  rw [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    rw [LinearMap.IsProj.codRestrict_apply, LinearMap.mulLeftRight_apply]
+    simpa only [zero_add, add_zero] using
+      SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hy) hf₀
+  · exact fun hx ↦ ⟨x, hx, LinearMap.IsProj.codRestrict_apply_cod _ _⟩
+
+variable [AddZeroClass ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
+  [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
+
+/-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
+theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
+    DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) := by
+  rw [cornerSubmodule_def]
+  rintro d _ ⟨x, rfl⟩
+  refine ⟨DirectSum.decompose 𝒜 x d, DirectSum.map_decompose_restrict 𝒜 𝒜
+    (LinearMap.mulLeftRight R (a, b)) ?_ d x⟩
+  intro j z hz
+  simpa only [LinearMap.mulLeftRight_apply, zero_add, add_zero] using
+    SetLike.mul_mem_graded (SetLike.mul_mem_graded ha₀ hz) hb₀
+
+variable {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0)
+
+include ha₀ hb₀
+
+/-- The grading inherited by the corner `aAb` from two degree-zero elements. -/
+def cornerSubmoduleGrading : InternalGrading R (cornerSubmodule R a b) ι :=
+  (InternalGrading.ofDecomposition 𝒜).submodule _
+    ((InternalGrading.isHomogeneous_ofDecomposition_piece_iff 𝒜 _).2
+      (isHomogeneous_cornerSubmodule ha₀ hb₀))
+
+/-- Each corner degree is the restriction of the corresponding ambient degree. -/
+@[simp]
+theorem cornerSubmoduleGrading_piece (d : ι) :
+    (cornerSubmoduleGrading ha₀ hb₀).piece d =
+      (𝒜 d).comap (cornerSubmodule R a b).subtype := by
+  rw [cornerSubmoduleGrading, InternalGrading.submodule_piece,
+    InternalGrading.ofDecomposition_piece, LinearMap.restrictScalars_self]
+
+/-- The ambient degrees restricted to a corner form an internal direct sum. -/
+theorem isInternal_comap_cornerSubmodule :
+    DirectSum.IsInternal (fun d ↦ (𝒜 d).comap (cornerSubmodule R a b).subtype) := by
+  simpa only [← cornerSubmoduleGrading_piece ha₀ hb₀] using
+    (cornerSubmoduleGrading ha₀ hb₀).isInternal
+
+end TauCeti
 
 namespace IsIdempotentElem
 
@@ -88,6 +155,18 @@ theorem compress_mem_grading {i : ι} {x : A} (hx : x ∈ 𝒜 i) :
     he.compress x ∈ he.grading 𝒜 i := by
   rw [mem_grading_iff, val_compress]
   simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hx) he₀
+
+/-- Compression by a degree-zero idempotent maps each piece onto the corresponding corner
+piece. -/
+theorem map_compressLinearMap_grading (i : ι) :
+    (𝒜 i).map (he.compressLinearMap (R := R)) = he.grading 𝒜 i := by
+  apply le_antisymm
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [compressLinearMap_apply]
+    exact he.compress_mem_grading 𝒜 he₀ hx
+  · intro x hx
+    exact ⟨x.val, (he.mem_grading_iff 𝒜 i x).mp hx, by
+      rw [compressLinearMap_apply, compress_val]⟩
 
 end GradedMonoid
 

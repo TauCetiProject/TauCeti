@@ -9,8 +9,10 @@ public import TauCeti.LinearAlgebra.BilinearForm.PolarizationForm
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Partial polarizations: coordinates adapted to an isotropic subspace
@@ -319,12 +321,13 @@ theorem finrank_eq (hP : B.IsPartialPolarization I V₀ I') (hnd : B.Nondegenera
   rw [Subspace.dual_finrank_eq] at h₃
   omega
 
+omit [FiniteDimensional K V] in
 /-- **For `I` Lagrangian the opposite subspace is a Lagrangian complement of `I`.** -/
 theorem opposite_eq_orthogonal (hP : B.IsPartialPolarization I V₀ I') (hnd : B.Nondegenerate)
     (hL : I = B.orthogonal I) : I' = B.orthogonal I' := by
   have hc := hP.isCompl_opposite
   rw [← hL] at hc
-  exact eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc hP.opposite_le_orthogonal_opposite
+  exact (orthogonal_eq_of_isCompl hnd.2 hc hL.le hP.opposite_le_orthogonal_opposite).symm
 
 /-- The map `(v₀, (x, y)) ↦ v₀ + x + j(y)` of a partial polarization, with `j : I* ≃ I'` the
 inverse of `LinearMap.BilinForm.IsPartialPolarization.oppositeEquivDual`. -/

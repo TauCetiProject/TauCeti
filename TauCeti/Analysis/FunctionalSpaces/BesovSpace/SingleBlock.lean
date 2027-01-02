@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.PlaneWave
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Basic
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RealInterpolation
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -265,8 +264,6 @@ theorem hasSum_block_smul_sum_block_of_toDistr_eq_volume :
     Lp.toTemperedDistribution_sum, coe_block]
   exact hasSum_ite_eq 0 _
 
-variable [Fact (1 ≤ q')]
-
 /-- **The paraproduct `T_1 v`** (Bahouri–Chemin–Danchin, §2.6). If `u` is the constant `1`, then
 `T_u v = ∑ⱼ S_{j-N} u · Δⱼ v` is `v - ∑_{k ≤ N} Δₖ v = ∑_{j > N} Δⱼ v`. -/
 theorem hasSum_lowPass_smul_block_of_toDistr_eq_volume :
@@ -279,7 +276,7 @@ theorem hasSum_lowPass_smul_block_of_toDistr_eq_volume :
       (f := fun j ↦ if j < N + 1 then littlewoodPaleyBlock F φ j v.toDistr else 0)
       fun j hj ↦ ite_eq_right (by simpa using hj)
     rwa [Finset.sum_congr rfl fun k hk ↦ ite_eq_left (Finset.mem_range.1 hk)] at h
-  refine ((hasSum_littlewoodPaleyBlock_toDistr v).sub hlow).congr_fun fun j ↦ ?_
+  refine ((hasSum_littlewoodPaleyBlock φ v.toDistr).sub hlow).congr_fun fun j ↦ ?_
   rw [lowPass_smul_block_eq_ite_of_toDistr_eq_volume hu]
   split_ifs <;> first | omega | simp [coe_block]
 

@@ -21,7 +21,9 @@ exponent `n` its `n`-th power is at most the sum of the `n`-th powers of the coo
 power is the power of the norm (`Pi.norm_pow`), and multiplying by a family of unit-norm elements
 preserves the norm (`Pi.norm_mul_of_forall_norm_eq_one`). Replacing a coordinate of a point of the
 closed ball of radius `R` about `0` by an element of norm at most `R` stays in that ball
-(`Pi.norm_update_le`).
+(`Pi.norm_update_le`). For the extended norms, `‖f‖ₑ ≤ r` holds exactly when every coordinate
+satisfies it (`TauCeti.pi_eNorm_le_iff`, `TauCeti.eNorm_le_pi_eNorm`, with the multiplicative forms
+`TauCeti.pi_eNorm_le_iff'` and `TauCeti.eNorm_le_pi_eNorm'`).
 
 Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at most `‖c‖`
 (`Pi.norm_single_apply_le`).
@@ -30,9 +32,10 @@ In a finite product of copies of one seminormed group, a difference of two coord
 most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this is
 `|v i - v j| ≤ 2 * ‖v‖` (`Pi.abs_sub_le_two_mul_norm`), with equality at `v = eᵢ - eⱼ`
 (`Pi.abs_sub_eq_two_mul_norm_single_sub_single`). For a non-unital seminormed ring, a row of
-coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
-finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
-product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
+coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`), and
+hence `‖∑ⱼ aⱼ wⱼ‖ ≤ |ι| ‖a‖ ‖w‖` (`Pi.norm_sum_mul_le_card_mul_norm_mul_norm`). In a finite
+product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the product
+`∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
 Pointwise norm domination bounds every power of the sup norm of a sampled quotient by one
 (`TauCeti.norm_sampled_div_pow_le_one`).
 In a finite product the sum of the `p`-th powers of the coordinate norms is at most `|ι| ‖v‖ ^ p`
@@ -45,6 +48,26 @@ satisfies `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` giv
 -/
 
 public section
+
+open scoped ENNReal
+
+/-- The extended norm on a finite product of seminormed groups is at most `r` exactly when every
+coordinate has extended norm at most `r`. -/
+@[to_additive pi_eNorm_le_iff /-- The extended norm on a finite product of seminormed additive
+groups is at most `r` exactly when every coordinate has extended norm at most `r`. -/]
+theorem TauCeti.pi_eNorm_le_iff' {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedGroup (E i)] {f : ∀ i, E i} {r : ℝ≥0∞} : ‖f‖ₑ ≤ r ↔ ∀ i, ‖f i‖ₑ ≤ r := by
+  induction r with
+  | top => simp
+  | coe r => simp only [eNorm_le_coe, pi_nnNorm_le_iff']
+
+/-- Every coordinate of an element of a finite product of seminormed groups has extended norm at
+most that of the element. -/
+@[to_additive eNorm_le_pi_eNorm /-- Every coordinate of an element of a finite product of seminormed
+additive groups has extended norm at most that of the element. -/]
+theorem TauCeti.eNorm_le_pi_eNorm' {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedGroup (E i)] (f : ∀ i, E i) (i : ι) : ‖f i‖ₑ ≤ ‖f‖ₑ :=
+  pi_eNorm_le_iff'.1 le_rfl i
 
 /-- The norm on a nonempty finite product of seminormed groups is attained at some coordinate. -/
 theorem Pi.exists_norm_apply_eq_norm {ι : Type*} [Fintype ι] [Nonempty ι] {E : ι → Type*}
@@ -144,6 +167,14 @@ theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [NonUnitalSemin
   rw [Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm w j) (norm_nonneg _)))
+
+/-- In the sup norm, the pairing of two vectors is bounded by the number of coordinates times the
+product of the norms: `‖∑ⱼ aⱼ wⱼ‖ ≤ |ι| ‖a‖ ‖w‖`. -/
+theorem Pi.norm_sum_mul_le_card_mul_norm_mul_norm {ι : Type*} [Fintype ι] {E : Type*}
+    [NonUnitalSeminormedRing E] (a w : ι → E) :
+    ‖∑ j, a j * w j‖ ≤ Fintype.card ι * (‖a‖ * ‖w‖) := by
+  rw [← mul_assoc, ← nsmul_eq_mul]
+  exact (Pi.norm_sum_mul_le a w).trans (by gcongr; exact Pi.sum_norm_apply_le_norm a)
 
 /-- In the sup norm on a finite product, `(1 + ‖s‖) ^ (-k |ι|) ≤ ∏ᵢ (1 + ‖sᵢ‖) ^ (-k)`. -/
 theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : ι → Type*}

@@ -22,6 +22,8 @@ of monoidal corestriction, without a finite generation hypothesis.
 * `TauCeti.Comodule.corestrictCoact_trivial`: corestriction preserves the trivial coaction.
 * `TauCeti.Comodule.tensorCoact_corestrict`: corestriction preserves the diagonal coaction.
 * `BialgHom.corestrict_tensor`: the same statement for the comodule structures.
+* `TauCeti.Comodule.Hom.rTensorCorestrict`: the tensor product of a morphism out of a corestriction
+  with a comodule.
 
 ## References
 
@@ -46,12 +48,11 @@ theorem corestrictCoact_trivial :
     letI : Comodule R D M := trivial (R := R) (C := D) (M := M)
     corestrictCoact (R := R) (C := C) (D := D) (M := M) f.toCoalgHom =
       coact (R := R) (C := D) (M := M) := by
-  have hf : f.toCoalgHom.toLinearMap = f.toAlgHom.toLinearMap :=
-    (_root_.BialgHom.toAlgHom_toLinearMap f).symm
   apply LinearMap.ext
   intro m
   simp only [corestrictCoact_apply, trivial_coact_apply, TensorProduct.map_tmul,
-    LinearMap.id_apply, hf, AlgHom.toLinearMap_apply, map_one]
+    LinearMap.id_apply, _root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    AlgHom.toLinearMap_apply, map_one]
 
 /-- The diagonal coaction of two corestrictions is the corestricted diagonal coaction. -/
 theorem tensorCoact_corestrict [Comodule R C M]
@@ -70,10 +71,8 @@ theorem tensorCoact_corestrict [Comodule R C M]
     (coact (R := R) (C := C) (M := M) m ⊗ₜ[R] coact (R := R) (C := C) (M := N) n)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.map_tmul] at h
   -- Each corestricted coaction is `f.lTensor _ ∘ₗ coact` (`corestrictCoact_eq_lTensor`).
-  have hf : f.toCoalgHom.toLinearMap = f.toAlgHom.toLinearMap :=
-    (_root_.BialgHom.toAlgHom_toLinearMap f).symm
   simp only [LinearMap.comp_apply, tensorCoact_tmul, corestrict_coact, corestrictCoact_eq_lTensor,
-    hf]
+    _root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
   exact h.symm
 
 /-- **Tensor products commute with corestriction along a bialgebra morphism.** Corestricting the
@@ -91,5 +90,49 @@ theorem _root_.BialgHom.corestrict_tensor [Comodule R C M]
   apply Comodule.ext
   rw [corestrict_coact, corestrictCoact_eq_lTensor, tensor_coact, tensor_coact,
     tensorCoact_corestrict]
+
+section Hom
+
+variable {f} [Comodule R C M] {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R D V]
+  (N : Type*) [AddCommMonoid N] [Module R N] [Comodule R C N]
+
+attribute [local instance] tensor
+
+/-- Let `π : M → V` be a morphism of comodules over `D`, where `M` is a comodule over `C`,
+corestricted along `f : C → D`. For a comodule `N` over `C`, this is the morphism
+`π ⊗ N : M ⊗ N → V ⊗ N` out of the corestriction of the tensor product over `C`. -/
+def Hom.rTensorCorestrict
+    (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D M V) :
+    letI := Corestrict (M := M ⊗[R] N) f.toCoalgHom
+    letI := Corestrict (M := N) f.toCoalgHom
+    Hom R D (M ⊗[R] N) (V ⊗[R] N) :=
+  letI := Corestrict (M := M) f.toCoalgHom
+  letI := Corestrict (M := N) f.toCoalgHom
+  letI ψ := Hom.tensorMap π (Hom.id R D N)
+  @Hom.mk _ _ _ _ _ _ _ _ _ _ (Corestrict (M := M ⊗[R] N) f.toCoalgHom) _ _ _
+    (π.toLinearMap.rTensor N) <| by
+      rw [f.corestrict_tensor]
+      simpa only [ψ, Hom.tensorMap_toLinearMap, Hom.id_toLinearMap, ← LinearMap.rTensor_def]
+        using ψ.map_coact
+
+/-- The linear map of `TauCeti.Comodule.Hom.rTensorCorestrict` is `π ⊗ N`. -/
+@[simp]
+theorem Hom.rTensorCorestrict_toLinearMap
+    (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D M V) :
+    letI := Corestrict (M := M ⊗[R] N) f.toCoalgHom
+    letI := Corestrict (M := N) f.toCoalgHom
+    letI := Corestrict (M := M) f.toCoalgHom
+    (π.rTensorCorestrict N).toLinearMap = π.toLinearMap.rTensor N :=
+  (rfl)
+
+/-- The morphism `TauCeti.Comodule.Hom.rTensorCorestrict` acts as `π ⊗ N`. -/
+@[simp]
+theorem Hom.rTensorCorestrict_apply
+    (π : letI := Corestrict (M := M) f.toCoalgHom; Hom R D M V) (x : M ⊗[R] N) :
+    letI := Corestrict (M := M) f.toCoalgHom
+    π.rTensorCorestrict N x = π.toLinearMap.rTensor N x :=
+  (rfl)
+
+end Hom
 
 end TauCeti.Comodule

@@ -32,9 +32,18 @@ at least one. These intervals support dyadic decompositions and convergence esti
   `1 < b` and `0 < x`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
+* `Real.rpow_logb_sub_natCast`: `b ^ (logb b x - n) = x / b ^ n` for a base `b > 0`, `b ≠ 1`,
+  `0 < x` and `n : ℕ`.
 * `Real.rpow_logb_comm`: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`.
+* `Real.exists_rpow_div_pow_btwn`: for `1 < b` and a natural number `p > 1`, the values
+  `b ^ (m / p ^ n)` with `m : ℤ` and `n : ℕ` are dense in the nonnegative real numbers.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
+* `Real.le_pow_natCeil_logb`: `x ≤ b ^ ⌈logb b x⌉₊` for `1 < b`.
+* `Real.natFloor_logb_add_one_mul_log_le`: `(⌊logb b x⌋₊ + 1) * log b ≤ log x + log b` for `1 ≤ x`.
+* `Real.one_div_pow_floor_add_one_lt`: `(1 / b) ^ (⌊-log x / log b⌋₊ + 1) < x` for `1 < b` and
+  `0 < x`.
+* `Real.one_div_pow_ceil_le`: `(1 / b) ^ ⌈logb b x⁻¹⌉₊ ≤ x` for `1 < b` and `0 < x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
   between `⌊logb b x⌋₊` and `n ≠ 0` for `1 < b` and `0 ≤ x`.
 * `Real.natFloor_logb_eq_iff_mem_Ico`, `Real.natFloor_logb_eq_of_mem_Ico`,
@@ -101,6 +110,12 @@ theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b �
     b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t := by
   rw [rpow_add b_pos, rpow_sum_of_pos b_pos, rpow_logb b_pos b_ne_one hA, mul_comm]
 
+/-- For a base `b > 0`, `b ≠ 1` and `0 < x`, `b` raised to `logb b x - n` is `x / b ^ n`, for a
+natural number `n`. -/
+theorem rpow_logb_sub_natCast (b_pos : 0 < b) (b_ne_one : b ≠ 1) (hx : 0 < x) (n : ℕ) :
+    b ^ (logb b x - n) = x / b ^ n := by
+  rw [rpow_sub_natCast b_pos.ne', rpow_logb b_pos b_ne_one hx]
+
 /-- Swapping the base and argument of an `rpow` with a `logb` exponent:
 `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`. -/
 theorem rpow_logb_comm {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
@@ -108,6 +123,21 @@ theorem rpow_logb_comm {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
   rw [rpow_def_of_pos ha, rpow_def_of_pos hc, logb, logb]
   congr 1
   ring
+
+/-- For `b > 1` and a natural number `p > 1`, every interval `(x, y)` with `0 ≤ x` contains a
+value `b ^ (m / p ^ n)` with `m : ℤ` and `n : ℕ`. -/
+theorem exists_rpow_div_pow_btwn {p : ℕ} {y : ℝ} (hb : 1 < b) (hp : 1 < p) (hx : 0 ≤ x)
+    (hxy : x < y) : ∃ (m : ℤ) (n : ℕ), x < b ^ ((m : ℝ) / p ^ n) ∧ b ^ ((m : ℝ) / p ^ n) < y := by
+  -- shrink `(x, y)` to `(z, y)` with `z > 0`, and take logarithms
+  obtain ⟨z, hxz, hzy⟩ := exists_between hxy
+  have hz : 0 < z := hx.trans_lt hxz
+  have hlog : logb b z < logb b y := logb_lt_logb hb hz hzy
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (logb b y - logb b z)⁻¹
+    (by exact_mod_cast hp : (1 : ℝ) < p)
+  obtain ⟨m, hlt, hgt⟩ := exists_div_btwn hlog (n := p ^ n) (by exact_mod_cast hn)
+  push_cast at hlt hgt
+  exact ⟨m, n, hxz.trans ((logb_lt_iff_lt_rpow hb hz).mp hlt),
+    (lt_logb_iff_rpow_lt hb (hz.trans hzy)).mp hgt⟩
 
 /-- For `b > 1` and `x ≥ 1`, the power of `b` at the natural floor of `logb b x` is at most
 `x`. -/
@@ -123,6 +153,34 @@ theorem lt_pow_natFloor_logb_add_one (hb : 1 < b) (hx : 0 < x) :
   apply (logb_lt_iff_lt_rpow hb hx).mp
   push_cast
   exact Nat.lt_floor_add_one (logb b x)
+
+/-- For `b > 1`, `x` is at most the power of `b` at the natural ceiling of `logb b x`. -/
+theorem le_pow_natCeil_logb (hb : 1 < b) (x : ℝ) : x ≤ b ^ ⌈logb b x⌉₊ := by
+  rcases le_or_gt x 0 with hx | hx
+  · exact hx.trans (pow_pos (zero_lt_one.trans hb) _).le
+  rw [← rpow_natCast]
+  exact (logb_le_iff_le_rpow hb hx).mp (Nat.le_ceil _)
+
+/-- For `x ≥ 1` and each real `b`, `(⌊logb b x⌋₊ + 1) * log b` is at most `log x + log b`. -/
+theorem natFloor_logb_add_one_mul_log_le (b : ℝ) (hx : 1 ≤ x) :
+    (⌊logb b x⌋₊ + 1) * log b ≤ log x + log b := by
+  rw [add_one_mul]
+  refine add_le_add_left ?_ _
+  rcases le_or_gt (log b) 0 with hb | hb
+  · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hb).trans (log_nonneg hx)
+  · exact (le_div_iff₀ hb).1 (Nat.floor_le (div_nonneg (log_nonneg hx) hb.le))
+
+/-- For `b > 1` and `0 < x`, `(1 / b) ^ (⌊-log x / log b⌋₊ + 1)` is less than `x`. -/
+theorem one_div_pow_floor_add_one_lt (hx : 0 < x) (hb : 1 < b) :
+    (1 / b) ^ (⌊-log x / log b⌋₊ + 1) < x := by
+  rw [← log_inv, log_div_log, one_div, inv_pow,
+    inv_lt_comm₀ (pow_pos (zero_lt_one.trans hb) _) hx]
+  exact lt_pow_natFloor_logb_add_one hb (inv_pos.2 hx)
+
+/-- For `b > 1` and `0 < x`, `(1 / b) ^ ⌈logb b x⁻¹⌉₊` is at most `x`. -/
+theorem one_div_pow_ceil_le (hx : 0 < x) (hb : 1 < b) : (1 / b) ^ ⌈logb b x⁻¹⌉₊ ≤ x := by
+  rw [one_div, inv_pow, inv_le_comm₀ (pow_pos (zero_lt_one.trans hb) _) hx]
+  exact le_pow_natCeil_logb hb _
 
 /-- For `b > 1`, `x ≥ 0`, and `n ≠ 0`, `n ≤ ⌊logb b x⌋₊` if and only if `b ^ n ≤ x`. -/
 theorem le_natFloor_logb_iff_pow_le (hb : 1 < b) (hx : 0 ≤ x) (hn : n ≠ 0) :

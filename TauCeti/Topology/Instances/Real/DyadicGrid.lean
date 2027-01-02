@@ -27,6 +27,9 @@ The dyadic grid of level `n` of `[a, b]` consists of the points `a + k * ((b - a
   the dyadic grids of all levels `n ≥ m`.
 * `TauCeti.dense_setOfPred_eq_add_mul_div_two_pow`: the points of the dyadic grids of `[a, b]`,
   of all levels, are dense in `[a, b]` for `a ≤ b`.
+* `TauCeti.range_dyadicTime`: the dyadic times of level `n` are the times `k * (T / 2 ^ n)` for
+  `k ≤ 2 ^ n`.
+* `TauCeti.monotone_range_dyadicTime`: the grids of dyadic times are nested.
 * `TauCeti.dist_dyadicTime_succ`: consecutive dyadic times of level `n` are `T / 2 ^ n` apart.
 * `TauCeti.exists_dyadicTime_mem_open`: every open set of `ℝ≥0` meeting `[0, T]` contains a
   dyadic time.
@@ -61,7 +64,8 @@ theorem dyadicNode_two_pow (s t : ℝ) (n : ℕ) : dyadicNode s t n (2 ^ n) = t 
   field_simp
   ring
 
-/-- Consecutive dyadic nodes of `[s, t]` at level `n` are `(t - s) / 2 ^ n` apart. -/
+/-- Each dyadic node at level `n` is the previous one plus `(t - s) / 2 ^ n`, which is negative when
+`t < s`. -/
 theorem dyadicNode_succ (s t : ℝ) (n k : ℕ) :
     dyadicNode s t n (k + 1) = dyadicNode s t n k + (t - s) / 2 ^ n := by
   rw [dyadicNode_def, dyadicNode_def]
@@ -211,6 +215,19 @@ theorem exists_dyadicTime_eq_of_le (T : ℝ≥0) {m n : ℕ} (k : Fin (2 ^ m + 1
   obtain ⟨j, hj⟩ := exists_dyadicPoint_eq_of_le T.coe_nonneg k hmn
   exact ⟨j, NNReal.eq (by rw [coe_dyadicTime_eq_coe_dyadicPoint,
     coe_dyadicTime_eq_coe_dyadicPoint, hj])⟩
+
+/-- The dyadic times of level `n` are the times `k * (T / 2 ^ n)` for natural `k ≤ 2 ^ n`. -/
+theorem range_dyadicTime (T : ℝ≥0) (n : ℕ) :
+    range (dyadicTime T n) = (fun k : ℕ ↦ (k : ℝ≥0) * (T / 2 ^ n)) '' Iic (2 ^ n) := by
+  ext t
+  simp only [mem_image, mem_Iic, mem_range, dyadicTime_def]
+  exact ⟨fun ⟨k, ht⟩ ↦ ⟨k, k.is_le, ht⟩, fun ⟨k, hk, ht⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hk⟩, ht⟩⟩
+
+/-- The dyadic times of a level are dyadic times of every finer level. -/
+theorem monotone_range_dyadicTime (T : ℝ≥0) : Monotone fun n ↦ range (dyadicTime T n) :=
+  fun _ _ hmn ↦ range_subset_iff.2 fun k ↦
+    let ⟨j, hj⟩ := exists_dyadicTime_eq_of_le T k hmn
+    ⟨j, hj.symm⟩
 
 /-- Every dyadic time of the degenerate horizon `0` is `0`. -/
 @[simp] theorem dyadicTime_zero_left (n : ℕ) (k : Fin (2 ^ n + 1)) : dyadicTime 0 n k = 0 := by

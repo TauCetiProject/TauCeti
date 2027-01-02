@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -13,6 +14,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Topology.MetricSpace.Bounded
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Normed.Module.InfDist
 import TauCeti.LinearAlgebra.Span.NatIndexed
 
@@ -38,6 +40,9 @@ unbounded real supremum may enter.
 
 * `TauCeti.kolmogorovWidth_spec`: for compact `K`, the widths are nonnegative and nonincreasing,
   `d_0(K)` is the largest norm on `K`, and `d_n(K) → 0`.
+* `Bornology.IsBounded.le_kolmogorovWidth_of_forall_norm_eq`: in a real inner product space,
+  if a bounded set contains every vector of norm `r` in a subspace of rank greater than `n`,
+  then its `n`-width is at least `r`.
 * `TauCeti.exists_isWeakGreedy`: weak greedy sequences exist for nonempty compact `K` and every
   `γ ≤ 1`.
 * `TauCeti.greedyError_spec`: for compact `K` and any sequence `g`, the greedy errors are
@@ -132,6 +137,29 @@ theorem le_kolmogorovWidth {K : Set V} {n : ℕ} {c : ℝ}
     (h : ∀ W : Submodule ℝ V, Module.rank ℝ W ≤ n →
       c ≤ ⨆ v : K, infDist (v : V) (W : Set V)) : c ≤ kolmogorovWidth K n :=
   le_ciInf fun W ↦ h W.val W.prop
+
+/-- If a bounded set `K` contains every vector of norm `r` in a subspace `U` of rank greater
+than `n`, then the Kolmogorov `n`-width of `K` is at least `r`. -/
+theorem _root_.Bornology.IsBounded.le_kolmogorovWidth_of_forall_norm_eq
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {K : Set E}
+    (hK : Bornology.IsBounded K) {U : Submodule ℝ E} {n : ℕ} (hU : n < Module.rank ℝ U)
+    {r : ℝ} (hr : ∀ x ∈ U, ‖x‖ = r → x ∈ K) :
+    r ≤ kolmogorovWidth K n := by
+  obtain hr0 | hr0 := lt_or_ge r 0
+  · exact hr0.le.trans (kolmogorovWidth_nonneg K n)
+  refine le_kolmogorovWidth fun W hW ↦ ?_
+  have : FiniteDimensional ℝ W := Module.finite_of_rank_le_nat hW
+  -- Every subspace of rank at most `n` is orthogonal to a nonzero vector of `U`.
+  have hdisj : ¬Disjoint U Wᗮ := fun h ↦
+    ((U.rank_le_of_disjoint_orthogonal W h).trans hW).not_gt hU
+  have : Nontrivial ↥(U ⊓ Wᗮ) := Submodule.nontrivial_iff_ne_bot.mpr (disjoint_iff.not.mp hdisj)
+  obtain ⟨x, hx⟩ := exists_norm_eq ↥(U ⊓ Wᗮ) hr0
+  rw [← Submodule.norm_coe] at hx
+  have hdist : infDist (x : E) (W : Set E) = r := by
+    rw [← W.dist_starProjection_eq_infDist,
+      W.starProjection_apply_eq_zero_iff.2 x.property.2, dist_zero_right, hx]
+  rw [← hdist]
+  exact hK.infDist_le_iSup_infDist (hr _ x.property.1 hx) W
 
 /-- If the width is less than `c`, some admissible subspace has worst-case distance less than
 `c`. -/

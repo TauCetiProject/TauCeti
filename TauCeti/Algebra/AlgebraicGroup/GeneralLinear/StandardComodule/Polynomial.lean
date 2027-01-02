@@ -9,7 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Scalar
+import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.ScalarPoint
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # Closed stabilizers of spaces of polynomial equations
@@ -93,12 +95,8 @@ theorem basePointsRepresentation_polynomialComodule
     Comodule.basePointsRepresentation (MvPolynomial (Fin n) k) g f =
       MvPolynomial.linearSubst ((pointsMulEquiv n g)⁻¹).val f := by
   have h := algebraTensorAlgEquiv_endOfPoint_polynomialComodule n g f
-  have he (t : k ⊗[k] MvPolynomial (Fin n) k) :
-      MvPolynomial.algebraTensorAlgEquiv k k t = TensorProduct.lid k _ t := by
-    induction t with
-    | tmul a p => simp [MvPolynomial.map_id]
-    | add t s ht hs => simp only [map_add, ht, hs]
-  rw [he, ← Comodule.basePointsRepresentation_apply] at h
+  rw [MvPolynomial.algebraTensorAlgEquiv_self_apply,
+    ← Comodule.basePointsRepresentation_apply] at h
   rw [h, MvPolynomial.linearSubst_eq_aeval]
 
 /-- A scalar point acts on a homogeneous polynomial after extension of scalars by the
@@ -108,22 +106,11 @@ theorem endOfPoint_polynomialComodule_scalar {A : Type*} [CommRing A] [Algebra k
     Comodule.endOfPoint (MvPolynomial (Fin n) k)
         (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a)).ofConv
         (1 ⊗ₜ[k] f) = (↑a⁻¹ : A) ^ d • (1 ⊗ₜ[k] f) := by
-  apply (MvPolynomial.algebraTensorAlgEquiv k A).injective
-  rw [map_smul, MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul,
-    algebraTensorAlgEquiv_endOfPoint_polynomialComodule]
-  have he : (fun i ↦ ∑ j, MvPolynomial.C
-      ((pointsMulEquiv n
-        (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a)))⁻¹ i j) *
-          MvPolynomial.X j) =
-      (↑a⁻¹ : A) • (MvPolynomial.X : Fin n → MvPolynomial (Fin n) A) := by
-    funext i
-    simp only [pointsMulEquiv_apply,
-      pointToGeneralLinear_generalLinearToPoint,
-      ← (Matrix.GeneralLinearGroup.scalar (Fin n)).map_inv a,
-      Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
-    simp [Matrix.diagonal_apply, apply_ite, ite_mul, MvPolynomial.smul_eq_C_mul]
-  rw [he, hf.aeval_smul_of_algebra, ← MvPolynomial.aeval_map_algebraMap A,
-    MvPolynomial.aeval_X_left_apply]
+  rw [polynomialComodule_def]
+  refine Comodule.endOfPoint_polynomial_tmul_of_isHomogeneous _ (endOfPoint_eq_smul_id ?_) hf
+  rw [← generalLinearToPoint_inv, ← map_inv, pointsMulEquiv_apply,
+    pointToGeneralLinear_generalLinearToPoint,
+    Matrix.GeneralLinearGroup.coe_scalar]
 
 end Ring
 

@@ -20,12 +20,14 @@ acts diagonally on the Hilbert sum `PiLp 2 (fun _ : ι => H)` of copies of `H`, 
 `s ⊕ ⋯ ⊕ s`. This diagonal amplification is a star algebra homomorphism,
 `PiLp.diagStarAlgHom`, defined as the block-diagonal operator `PiLp.piMap 2` with every block
 `s` (`PiLp.diagStarAlgHom_eq_piMap`). Conversely, for normed spaces `E` and `F`, every operator
-`T` between the Hilbert sums of copies of `E` and of `F` has matrix entries
-`ContinuousLinearMap.piLpEntry T i j : E →L[𝕜] F`, and `T` acts through them
+`T` between finite Hilbert sums of copies of `E` and of `F`, possibly over different index types,
+has matrix entries `ContinuousLinearMap.piLpEntry T i j : E →L[𝕜] F`, and `T` acts through them
 (`ContinuousLinearMap.apply_eq_sum_piLpEntry`), so it is determined by them
 (`ContinuousLinearMap.ext_piLpEntry`). Every family of entries arises from the operator
-`ContinuousLinearMap.ofPiLpEntries`. Entries compute products as matrix products
-(`ContinuousLinearMap.piLpEntry_mul`) and adjoints as conjugate transposes
+`ContinuousLinearMap.ofPiLpEntries`, which allows rectangular families of entries and has the norm
+bounds of `ContinuousLinearMap.norm_ofPiLpEntries_le_iff`. Entries compute composites and products
+as matrix products (`ContinuousLinearMap.piLpEntry_comp`, `ContinuousLinearMap.piLpEntry_mul`) and
+adjoints as conjugate transposes
 (`ContinuousLinearMap.piLpEntry_star`), and are bounded in norm by the operator
 (`ContinuousLinearMap.norm_piLpEntry_le`); the adjoint formula reads coordinates off through
 `PiLp.inner_single_left`. The amplification of `s` has `s` on the diagonal
@@ -51,52 +53,97 @@ variable {𝕜 H ι : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductS
 
 namespace ContinuousLinearMap
 
-section EntryAlgebra
+section Entry
 
-variable [DecidableEq ι]
+variable {κ : Type*} [DecidableEq κ]
 
-/-- The `(i, j)` matrix entry of an operator between the Hilbert sums of copies of `E` and of
-`F`: the component at `i` of the image of a vector supported at `j`. -/
-noncomputable def piLpEntry (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
-    (i j : ι) : E →L[𝕜] F :=
-  PiLp.proj 2 (fun _ : ι => F) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : ι => E) j
+/-- The `(i, j)` matrix entry of an operator from the Hilbert sum of copies of `E` indexed by `κ`
+to that of copies of `F` indexed by `ι`: the component at `i` of the image of a vector supported at
+`j`. -/
+noncomputable def piLpEntry (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i : ι) (j : κ) : E →L[𝕜] F :=
+  PiLp.proj 2 (fun _ : ι => F) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : κ => E) j
 
-theorem piLpEntry_def (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
+theorem piLpEntry_def (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i : ι) (j : κ) :
     T.piLpEntry i j =
-      PiLp.proj 2 (fun _ : ι => F) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : ι => E) j :=
+      PiLp.proj 2 (fun _ : ι => F) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : κ => E) j :=
   (rfl)
 
 @[simp]
-theorem piLpEntry_apply (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
-    (i j : ι) (h : E) : T.piLpEntry i j h = T (PiLp.single 2 j h) i := by
+theorem piLpEntry_apply (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i : ι) (j : κ) (h : E) : T.piLpEntry i j h = T (PiLp.single 2 j h) i := by
   simp [piLpEntry]
 
 @[simp]
-theorem piLpEntry_zero (i j : ι) :
-    (0 : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)).piLpEntry i j = 0 := by ext; simp
+theorem piLpEntry_zero (i : ι) (j : κ) :
+    (0 : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F)).piLpEntry i j = 0 := by ext; simp
 
 @[simp]
-theorem piLpEntry_add (S T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
+theorem piLpEntry_add (S T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i : ι) (j : κ) :
     (S + T).piLpEntry i j = S.piLpEntry i j + T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_neg (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
+theorem piLpEntry_neg (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i : ι) (j : κ) :
     (-T).piLpEntry i j = -T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_sub (S T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
+theorem piLpEntry_sub (S T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i : ι) (j : κ) :
     (S - T).piLpEntry i j = S.piLpEntry i j - T.piLpEntry i j := by ext; simp
 
 @[simp]
 theorem piLpEntry_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
-    [ContinuousConstSMul R F] (c : R) (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
-    (i j : ι) :
+    [ContinuousConstSMul R F] (c : R) (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i : ι) (j : κ) :
     (c • T).piLpEntry i j = c • T.piLpEntry i j := by ext; simp
 
 @[simp]
 theorem piLpEntry_sum {α : Type*} (s : Finset α)
-    (T : α → PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
+    (T : α → PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i : ι) (j : κ) :
     (∑ a ∈ s, T a).piLpEntry i j = ∑ a ∈ s, (T a).piLpEntry i j := by ext; simp [sum_apply]
+
+/-- An operator between Hilbert sums acts through its matrix entries. -/
+theorem apply_eq_sum_piLpEntry [Fintype κ]
+    (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (w : PiLp 2 (fun _ : κ => E)) (i : ι) : T w i = ∑ j, T.piLpEntry i j (w j) := by
+  have hw : w = ∑ j, WithLp.toLp 2 (Pi.single j (w j)) := by ext k; simp [Pi.single_apply]
+  conv_lhs => rw [hw]
+  simp [map_sum]
+
+/-- Two operators between Hilbert sums with the same matrix entries are equal. -/
+theorem ext_piLpEntry [Finite κ]
+    {T U : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F)}
+    (h : ∀ i j, T.piLpEntry i j = U.piLpEntry i j) : T = U := by
+  have := Fintype.ofFinite κ
+  ext w i
+  simp only [apply_eq_sum_piLpEntry, h]
+
+/-- The matrix entries of a composite are the matrix products of the entries. The three Hilbert sums
+may have different index types. -/
+theorem piLpEntry_comp {G l : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [DecidableEq l]
+    [Fintype κ] (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (U : PiLp 2 (fun _ : l => G) →L[𝕜] PiLp 2 (fun _ : κ => E)) (i : ι) (k : l) :
+    (T ∘L U).piLpEntry i k = ∑ j, T.piLpEntry i j ∘L U.piLpEntry j k := by
+  ext g
+  rw [piLpEntry_apply, comp_apply, apply_eq_sum_piLpEntry T, sum_apply]
+  simp only [comp_apply, piLpEntry_apply]
+
+/-- Every matrix entry of an operator between Hilbert sums has norm at most that of the
+operator. -/
+theorem norm_piLpEntry_le [Fintype ι] [Fintype κ]
+    (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i : ι) (j : κ) : ‖T.piLpEntry i j‖ ≤ ‖T‖ :=
+  opNorm_le_bound _ (norm_nonneg T) fun h => by
+    rw [piLpEntry_apply]
+    exact (PiLp.norm_apply_le (T (PiLp.single 2 j h)) i).trans
+      ((T.le_opNorm _).trans_eq (by rw [PiLp.norm_single]))
+
+end Entry
+
+section EntryAlgebra
+
+variable [DecidableEq ι]
 
 @[simp]
 theorem piLpEntry_one (i j : ι) :
@@ -104,29 +151,11 @@ theorem piLpEntry_one (i j : ι) :
       if i = j then 1 else 0 := by
   ext h; by_cases hij : i = j <;> simp [hij]
 
-/-- An operator between Hilbert sums acts through its matrix entries. -/
-theorem apply_eq_sum_piLpEntry [Fintype ι]
-    (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
-    (w : PiLp 2 (fun _ : ι => E)) (i : ι) : T w i = ∑ j, T.piLpEntry i j (w j) := by
-  have hw : w = ∑ j, WithLp.toLp 2 (Pi.single j (w j)) := by ext k; simp [Pi.single_apply]
-  conv_lhs => rw [hw]
-  simp [map_sum]
-
-/-- Two operators between Hilbert sums with the same matrix entries are equal. -/
-theorem ext_piLpEntry [Finite ι]
-    {T U : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)}
-    (h : ∀ i j, T.piLpEntry i j = U.piLpEntry i j) : T = U := by
-  have := Fintype.ofFinite ι
-  ext w i
-  simp only [apply_eq_sum_piLpEntry, h]
-
 /-- The matrix entries of a product are the matrix products of the entries. -/
 theorem piLpEntry_mul [Fintype ι]
-    (T U : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
-    (i k : ι) : (T * U).piLpEntry i k = ∑ j, T.piLpEntry i j * U.piLpEntry j k := by
-  ext h
-  rw [piLpEntry_apply, mul_apply_eq_comp, apply_eq_sum_piLpEntry T, sum_apply]
-  simp only [mul_apply_eq_comp, piLpEntry_apply]
+    (T U : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => E))
+    (i k : ι) : (T * U).piLpEntry i k = ∑ j, T.piLpEntry i j * U.piLpEntry j k :=
+  piLpEntry_comp T U i k
 
 /-- Right multiplication by a block-diagonal operator multiplies column `j` on the right by its
 `(j, j)` entry. -/
@@ -162,35 +191,37 @@ theorem piLpEntry_star [CompleteSpace H]
     ← PiLp.inner_single_left (F := fun _ : ι => H) i u, adjoint_inner_right, ← inner_conj_symm,
     PiLp.inner_single_left (F := fun _ : ι => H) j, inner_conj_symm]
 
-/-- Every matrix entry of an operator between Hilbert sums has norm at most that of the
-operator. -/
-theorem norm_piLpEntry_le (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
-    (i j : ι) : ‖T.piLpEntry i j‖ ≤ ‖T‖ :=
-  opNorm_le_bound _ (norm_nonneg T) fun h => by
-    rw [piLpEntry_apply]
-    exact (PiLp.norm_apply_le (T (PiLp.single 2 j h)) i).trans
-      ((T.le_opNorm _).trans_eq (by rw [PiLp.norm_single]))
-
 end EntryAlgebra
 
-variable [Fintype ι]
+section OfPiLpEntries
 
-/-- The operator on the Hilbert sum with prescribed matrix entries `A i j`: it sends `w` to the
-vector with components `∑ j, A i j (w j)`. -/
-noncomputable def ofPiLpEntries (A : ι → ι → H →L[𝕜] H) :
-    PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H) :=
-  (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : ι => H)).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun i => ∑ j, A i j ∘L PiLp.proj 2 (fun _ : ι => H) j
+variable {κ : Type*} [Fintype κ]
+
+/-- The operator between Hilbert sums with prescribed matrix entries `A i j`, for a rectangular
+matrix `A`: it sends `w` to the vector with components `∑ j, A i j (w j)`. -/
+noncomputable def ofPiLpEntries (A : ι → κ → E →L[𝕜] F) :
+    PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F) :=
+  (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : ι => F)).symm.toContinuousLinearMap ∘L
+    ContinuousLinearMap.pi fun i => ∑ j, A i j ∘L PiLp.proj 2 (fun _ : κ => E) j
 
 @[simp]
-theorem ofPiLpEntries_apply (A : ι → ι → H →L[𝕜] H) (w : PiLp 2 (fun _ : ι => H)) (i : ι) :
+theorem ofPiLpEntries_apply (A : ι → κ → E →L[𝕜] F) (w : PiLp 2 (fun _ : κ => E)) (i : ι) :
     ofPiLpEntries A w i = ∑ j, A i j (w j) := by
   simp [ofPiLpEntries, sum_apply]
 
-variable [DecidableEq ι]
+/-- The operator with matrix entries `A i j` has norm at most `c` exactly when
+`∑ i, ‖∑ j, A i j (ξ j)‖² ≤ c² ∑ j, ‖ξ j‖²` for every family `ξ`. -/
+theorem norm_ofPiLpEntries_le_iff [Fintype ι] {A : ι → κ → E →L[𝕜] F} {c : ℝ} (hc : 0 ≤ c) :
+    ‖ofPiLpEntries A‖ ≤ c ↔
+      ∀ ξ : κ → E, ∑ i, ‖∑ j, A i j (ξ j)‖ ^ 2 ≤ c ^ 2 * ∑ j, ‖ξ j‖ ^ 2 := by
+  rw [opNorm_le_iff hc, (WithLp.equiv 2 (κ → E)).forall_congr_left]
+  refine forall_congr' fun ξ => ?_
+  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, PiLp.norm_sq_eq_of_L2,
+    PiLp.norm_sq_eq_of_L2]
+  simp
 
 @[simp]
-theorem piLpEntry_ofPiLpEntries (A : ι → ι → H →L[𝕜] H) (i j : ι) :
+theorem piLpEntry_ofPiLpEntries [DecidableEq κ] (A : ι → κ → E →L[𝕜] F) (i : ι) (j : κ) :
     (ofPiLpEntries A).piLpEntry i j = A i j := by
   ext h
   rw [piLpEntry_apply, ofPiLpEntries_apply,
@@ -198,9 +229,12 @@ theorem piLpEntry_ofPiLpEntries (A : ι → ι → H →L[𝕜] H) (i j : ι) :
   simp
 
 @[simp]
-theorem ofPiLpEntries_piLpEntry (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) :
+theorem ofPiLpEntries_piLpEntry [DecidableEq κ]
+    (T : PiLp 2 (fun _ : κ => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) :
     ofPiLpEntries T.piLpEntry = T :=
   ext_piLpEntry fun i j => piLpEntry_ofPiLpEntries _ i j
+
+end OfPiLpEntries
 
 end ContinuousLinearMap
 

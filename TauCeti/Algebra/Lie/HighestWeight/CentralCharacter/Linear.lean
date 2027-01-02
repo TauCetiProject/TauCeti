@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 -- Non-public: an element of `S(H)` is determined by its values over the infinite field `K`, used
 -- only in the comparison with the invariants of the coroot representation.
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
 /-!
@@ -60,9 +61,10 @@ Over an algebraically closed field the projection is onto the Weyl invariants
 
 * `TauCeti.linearInvariants_eq_symmetricAlgebraInvariants`: the Weyl invariants are the invariants
   of the coroot representation `RootPairing.weylGroupCorootRep` on `H`.
+* `TauCeti.moduleFinite_linearInvariants` and `TauCeti.finiteType_linearInvariants`: `S(H)` is a
+  finite module over the Weyl invariants, which are an algebra of finite type.
 * `TauCeti.isHomogeneous_linearInvariants`: every homogeneous component of a Weyl invariant is a
   Weyl invariant.
-* `TauCeti.isIntegral_linearInvariants`: `S(H)` is integral over the Weyl invariants `S(H)^W`.
 * `TauCeti.map_cartanEquivDual_linearInvariants`: the Killing identification `S(H) ≃ S(H*)`
   carries the Weyl invariants `S(H)^W` onto the Weyl-invariant polynomial functions on `H`.
 * `TauCeti.translation_neg_weylVector_mem_linearInvariants_iff`: translation by `-ρ` takes an
@@ -85,7 +87,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
+open LieAlgebra _root_.LieModule Module _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
 
 universe u v
 
@@ -163,12 +165,18 @@ theorem isHomogeneous_linearInvariants :
   linearInvariants_eq_symmetricAlgebraInvariants (H := H) ▸
     Representation.isHomogeneous_symmetricAlgebraInvariants _
 
-/-- `S(H)` is integral over the Weyl invariants `S(H)^W`: it is a finite module over them. -/
-instance isIntegral_linearInvariants :
-    Algebra.IsIntegral (linearInvariants H) (_root_.SymmetricAlgebra K H) := by
+/-- `S(H)` is a finite module over the Weyl invariants `S(H)^W`. -/
+instance moduleFinite_linearInvariants :
+    Module.Finite (linearInvariants H) (_root_.SymmetricAlgebra K H) := by
   have : Finite (IsKilling.rootSystem H).weylGroup :=
     RootPairing.finite_weylGroup (IsKilling.rootSystem H)
-  have : Finite (IsKilling.rootSystem H).weylGroup.op := Finite.of_equiv _ (Subgroup.equivOp _)
+  rw [linearInvariants_eq_symmetricAlgebraInvariants]
+  infer_instance
+
+/-- The Weyl invariants `S(H)^W` are an algebra of finite type. -/
+instance finiteType_linearInvariants : Algebra.FiniteType K (linearInvariants H) := by
+  have : Finite (IsKilling.rootSystem H).weylGroup :=
+    RootPairing.finite_weylGroup (IsKilling.rootSystem H)
   rw [linearInvariants_eq_symmetricAlgebraInvariants]
   infer_instance
 

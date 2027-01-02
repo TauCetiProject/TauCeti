@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinat
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.FinitePresentation
+import TauCeti.Algebra.MonoidAlgebra.CoeffOne
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -17,9 +19,10 @@ import TauCeti.Algebra.Polynomial.Laurent.Coeff
 Let `λ : 𝔾ₘ → G` be a cocharacter of an affine group `G = Spec H`, with dynamic parabolic
 `P(λ)`, dynamic unipotent subgroup `U(λ)` and dynamic Levi subgroup `Z(λ)`. This file proves that
 `P(λ)` is formally smooth whenever `G` is, over an arbitrary commutative base ring. Since `U(λ)`
-and `Z(λ)` are retracts of `P(λ)`, all three are smooth when `G` is a smooth affine group of
-finite type over a Noetherian ring, for example a field. Smoothness of `P(λ)` is part of what
-makes it a parabolic subgroup in the sense of `TauCeti.HopfIdeal.IsParabolic`.
+and `Z(λ)` are retracts of `P(λ)`, they are formally smooth too. All three are finitely
+presented if `G` is (`TauCeti.Algebra.AlgebraicGroup.Dynamic.FinitePresentation`), so they are
+smooth when `G` is. Smoothness of `P(λ)` is part of what makes it a parabolic subgroup in the sense
+of `TauCeti.HopfIdeal.IsParabolic`.
 
 The proof is the infinitesimal lifting criterion. Let `C → C ⧸ J` be a square-zero thickening
 and `g₀ ∈ P(λ)(C ⧸ J)`. By definition `T ↦ λ(T) g₀ λ(T)⁻¹` extends to a point `F₀` over
@@ -38,16 +41,16 @@ of `F(x)`. That coefficient vanishes for `n < 0`.
 * `BialgHom.smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal`,
   `BialgHom.smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal` and
   `BialgHom.smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal`: the dynamic parabolic,
-  unipotent and Levi subgroups of a smooth affine group of finite type over a Noetherian ring
-  are smooth; `BialgHom.smooth_quotient_parabolicDefiningHopfIdeal`,
+  unipotent and Levi subgroups of a smooth affine group are smooth, over any base ring;
+  `BialgHom.smooth_quotient_parabolicDefiningHopfIdeal`,
   `BialgHom.smooth_quotient_unipotentDefiningHopfIdeal` and
   `BialgHom.smooth_quotient_leviDefiningHopfIdeal` are the corresponding instances on the
   quotient algebras of a smooth Hopf algebra.
 * `BialgHom.isGeometricallyReduced_quotient_leviDefiningHopfIdeal`: the instance making the
   dynamic Levi subgroup of such a group geometrically reduced.
 * `BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`: the dynamic
-  unipotent subgroup of a smooth affine group of finite type over a field is smooth, with
-  unipotent geometric points.
+  unipotent subgroup of an affine group of finite type over a field, if smooth, has unipotent
+  geometric points. It is smooth if the group is.
 
 ## References
 
@@ -69,38 +72,14 @@ section Lift
 
 variable {C : Type*} [CommRing C] [Algebra R C] (l : H →ₐc[R] LaurentPolynomial R)
 
-/-- The point `l(T)⁻¹ · F · l(T)` over `C[T;T⁻¹]` obtained from a point `F` over `C[X]`. -/
-private noncomputable def twistedPoint (F : WithConv (H →ₐ[R] Polynomial C)) :
-    WithConv (H →ₐ[R] LaurentPolynomial C) :=
-  (genericPoint C l)⁻¹ * ofPolyPoint C F * genericPoint C l
-
-/-- On a coefficient of weight `n` of universal conjugation, the twisted point is the value of
-`F`, read as a Laurent polynomial, times `T⁻ⁿ`. -/
-private theorem twistedPoint_coeff_conjugationAlgHom (F : WithConv (H →ₐ[R] Polynomial C))
-    (h : H) (n : ℤ) :
-    (twistedPoint l F).ofConv ((conjugationAlgHom l h).coeff n) =
-      (F.ofConv ((conjugationAlgHom l h).coeff n)).toLaurent * LaurentPolynomial.T (-n) := by
-  -- The twisted point is generic conjugation of `F` followed by the substitution `T' ↦ T⁻¹`.
-  let ψ : LaurentPolynomial (LaurentPolynomial C) →ₐ[R] LaurentPolynomial C :=
-    (laurentEval (R := LaurentPolynomial C) (LaurentPolynomial.genericUnit C)⁻¹).restrictScalars R
-  have hψ : AlgHom.mapValue ψ (conjugate (LaurentPolynomial C) l (ofPolyPoint C F)) =
-      twistedPoint l F := by
-    rw [l.mapValue_laurentEval_conjugate (LaurentPolynomial.genericUnit C)⁻¹,
-      map_inv, inv_inv, ← genericPoint_eq_pointsHom, twistedPoint]
-  rw [← hψ, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    conjugate_ofConv_coeff_conjugationAlgHom, map_mul]
-  simp only [ψ, ofPolyPoint_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Polynomial.toLaurentAlg_apply, AlgHom.apply_laurentPolynomial_C,
-    Algebra.algebraMap_self, RingHom.id_apply, laurentEval_T,
-    inv_zpow', LaurentPolynomial.genericUnit_zpow_val]
-
 /-- If `F` reduces, along `φ`, to the extension over the affine line of the conjugation family of
-`g₀`, then the twisted point reduces to the constant point `g₀`. -/
-private theorem mapValue_twistedPoint {D : Type*} [CommRing D] [Algebra R D] (φ : C →ₐ[R] D)
-    (F : WithConv (H →ₐ[R] Polynomial C)) (g₀ : WithConv (H →ₐ[R] D))
+`g₀`, then the point `l(T)⁻¹ · F · l(T)` over `C[T;T⁻¹]` reduces to the constant point `g₀`. -/
+private theorem mapValue_inv_genericPoint_mul_mul {D : Type*} [CommRing D] [Algebra R D]
+    (φ : C →ₐ[R] D) (F : WithConv (H →ₐ[R] Polynomial C)) (g₀ : WithConv (H →ₐ[R] D))
     (hF : ofPolyPoint D (AlgHom.mapValue (Polynomial.mapAlgHom φ) F) = conjugate D l g₀) :
-    AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ φ) (twistedPoint l F) = constPoint D g₀ := by
-  rw [twistedPoint, map_mul, map_mul, map_inv, mapValue_genericPoint, mapValue_ofPolyPoint, hF,
+    AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ φ)
+      ((genericPoint C l)⁻¹ * ofPolyPoint C F * genericPoint C l) = constPoint D g₀ := by
+  rw [map_mul, map_mul, map_inv, mapValue_genericPoint, mapValue_ofPolyPoint, hF,
     conjugate_apply]
   group
 
@@ -119,40 +98,21 @@ private theorem mk_coeff_of_mapValue_eq_constPoint
     (x.ofConv h).coeff n) hΨ
   simpa [constPoint_apply, LaurentPolynomial.C_apply] using this
 
-/-- The constant coefficient of a point `Ψ` over `C[T;T⁻¹]` that reduces, modulo a square-zero
-ideal `J`, to a constant point. It is an algebra map because the nonconstant coefficients of `Ψ`
-lie in `J`. -/
-private noncomputable def constCoeffAlgHom (hJ : J ^ 2 = ⊥)
+/-- If `Ψ` reduces modulo `J` to a constant point, then its nonconstant coefficients lie in `J`. -/
+private theorem coeff_mem_of_mapValue_eq_constPoint
     (hΨ : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R J)) Ψ =
-      constPoint (C ⧸ J) g₀) : H →ₐ[R] C where
-  toFun h := (Ψ.ofConv h).coeff 0
-  map_one' := by simp
-  map_mul' a b := by
-    have hmem (h : H) (n : ℤ) (hn : n ≠ 0) : (Ψ.ofConv h).coeff n ∈ J := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, mk_coeff_of_mapValue_eq_constPoint hΨ]
-      simp [hn]
-    rw [map_mul]
-    exact AddMonoidAlgebra.coeff_zero_mul_of_coeff_mem hJ (hmem a) (hmem b)
-  map_zero' := by simp
-  map_add' a b := by simp
-  commutes' r := by
-    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R C (LaurentPolynomial C),
-      ← LaurentPolynomial.C_eq_algebraMap, LaurentPolynomial.C_apply]
-    simp
-
-private theorem constCoeffAlgHom_apply (hJ : J ^ 2 = ⊥)
-    (hΨ : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R J)) Ψ =
-      constPoint (C ⧸ J) g₀) (h : H) :
-    constCoeffAlgHom hJ hΨ h = (Ψ.ofConv h).coeff 0 :=
-  rfl
+      constPoint (C ⧸ J) g₀) (h : H) (n : ℤ) (hn : n ≠ 0) : (Ψ.ofConv h).coeff n ∈ J := by
+  rw [← Ideal.Quotient.eq_zero_iff_mem, mk_coeff_of_mapValue_eq_constPoint hΨ]
+  simp [hn]
 
 /-- The constant coefficient of `Ψ` lifts `g₀`. -/
-private theorem mkₐ_comp_constCoeffAlgHom (hJ : J ^ 2 = ⊥)
+private theorem mkₐ_comp_coeffZero (hJ : J ^ 2 = ⊥)
     (hΨ : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R J)) Ψ =
       constPoint (C ⧸ J) g₀) :
-    (Ideal.Quotient.mkₐ R J).comp (constCoeffAlgHom hJ hΨ) = g₀.ofConv := by
+    (Ideal.Quotient.mkₐ R J).comp (Ψ.ofConv.coeffZero hJ
+      (coeff_mem_of_mapValue_eq_constPoint hΨ)) = g₀.ofConv := by
   refine AlgHom.ext fun h ↦ ?_
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, constCoeffAlgHom_apply,
+  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.coeffZero_apply,
     mk_coeff_of_mapValue_eq_constPoint hΨ]
   simp
 
@@ -186,78 +146,74 @@ instance formallySmooth_quotient_parabolicDefiningHopfIdeal (l : H →ₐc[R] La
   let F := Algebra.FormallySmooth.liftOfSurjective F₀ π hπ hker
   have hF : π.comp F = F₀ := Algebra.FormallySmooth.comp_liftOfSurjective F₀ π hπ hker
   -- The twisted point `Ψ = l(T)⁻¹ · F · l(T)` reduces modulo `J` to the constant point `g₀`.
-  let Ψ := twistedPoint l (toConv F)
+  let Ψ := (genericPoint C l)⁻¹ * ofPolyPoint C (toConv F) * genericPoint C l
   have hΨ : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R J)) Ψ =
       constPoint (C ⧸ J) g₀ := by
-    refine mapValue_twistedPoint l _ _ g₀ ?_
+    refine mapValue_inv_genericPoint_mul_mul l _ _ g₀ ?_
     rw [AlgHom.mapValue_apply, ofConv_toConv, hF, ofPolyPoint_apply, ofConv_toConv, hF₀,
       toConv_ofConv]
   -- Its constant coefficient is an algebra map lifting `g₀`.
-  let g := constCoeffAlgHom hJ hΨ
+  let g := Ψ.ofConv.coeffZero hJ (coeff_mem_of_mapValue_eq_constPoint hΨ)
   -- It vanishes on the negative coefficients of universal conjugation, which generate the
   -- defining ideal of the dynamic parabolic.
   have hgI : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g : H →+* C) := by
     rw [parabolicDefiningHopfIdeal_toIdeal, Ideal.span_le]
     rintro _ ⟨h, n, hn, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, constCoeffAlgHom_apply,
-      twistedPoint_coeff_conjugationAlgHom,
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
+      AlgHom.coeffZero_apply, l.ofConv_inv_genericPoint_mul_mul_coeff, ofPolyPoint_apply,
       LaurentPolynomial.coeff_mul_T, zero_sub, neg_neg]
     exact exists_toLaurent_eq_iff.mp ⟨_, rfl⟩ n hn
   refine ⟨Ideal.Quotient.liftₐ _ g fun x hx ↦ RingHom.mem_ker.mp (hgI hx),
     Ideal.Quotient.algHom_ext R ?_⟩
-  rw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp, mkₐ_comp_constCoeffAlgHom]
+  rw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp, mkₐ_comp_coeffZero hJ hΨ]
 
-/-- **The dynamic parabolic of a smooth affine group over a Noetherian ring is smooth**, as an
-instance on the quotient algebra. -/
-instance smooth_quotient_parabolicDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+/-- **The dynamic parabolic of a smooth affine group is smooth**, as an instance on the quotient
+algebra. -/
+instance smooth_quotient_parabolicDefiningHopfIdeal [Algebra.Smooth R H]
     (l : H →ₐc[R] LaurentPolynomial R) :
     Algebra.Smooth R (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) :=
-  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+  ⟨inferInstance, inferInstance⟩
 
-/-- **The dynamic unipotent subgroup of a smooth affine group over a Noetherian ring is smooth**,
-as an instance on the quotient algebra. -/
-instance smooth_quotient_unipotentDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+/-- **The dynamic unipotent subgroup of a smooth affine group is smooth**, as an instance on the
+quotient algebra. -/
+instance smooth_quotient_unipotentDefiningHopfIdeal [Algebra.Smooth R H]
     (l : H →ₐc[R] LaurentPolynomial R) :
     Algebra.Smooth R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) :=
-  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+  ⟨inferInstance, inferInstance⟩
 
-/-- **The dynamic Levi subgroup of a smooth affine group over a Noetherian ring is smooth**, as an
-instance on the quotient algebra. -/
-instance smooth_quotient_leviDefiningHopfIdeal [IsNoetherianRing R] [Algebra.Smooth R H]
+/-- **The dynamic Levi subgroup of a smooth affine group is smooth**, as an instance on the quotient
+algebra. -/
+instance smooth_quotient_leviDefiningHopfIdeal [Algebra.Smooth R H]
     (l : H →ₐc[R] LaurentPolynomial R) :
     Algebra.Smooth R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) :=
-  ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+  ⟨inferInstance, inferInstance⟩
 
 section FiniteType
 
-variable [IsNoetherianRing R] {H : FiniteTypeCommHopfAlgCat.{u, v} R}
+variable {H : FiniteTypeCommHopfAlgCat.{u, v} R}
 
-/-- **The dynamic parabolic of a smooth affine group of finite type over a Noetherian ring is
-smooth.** -/
+/-- **The dynamic parabolic of a smooth affine group is smooth.** -/
 theorem smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     smoothCommHopfAlgProperty R
       (FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l)).obj :=
   (smoothCommHopfAlgProperty_iff _).mpr inferInstance
 
-/-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a Noetherian ring
-is smooth.** -/
+/-- **The dynamic unipotent subgroup of a smooth affine group is smooth.** -/
 theorem smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     smoothCommHopfAlgProperty R
       (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal).obj :=
   (smoothCommHopfAlgProperty_iff _).mpr inferInstance
 
-/-- **The dynamic Levi subgroup of a smooth affine group of finite type over a Noetherian ring
-is smooth.** -/
+/-- **The dynamic Levi subgroup of a smooth affine group is smooth.** -/
 theorem smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     smoothCommHopfAlgProperty R
       (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)).obj :=
   (smoothCommHopfAlgProperty_iff _).mpr inferInstance
 
-/-- **The dynamic Levi subgroup of a smooth affine group of finite type over a Noetherian ring
-is geometrically reduced.** -/
+/-- **The dynamic Levi subgroup of a smooth affine group is geometrically reduced.** -/
 instance isGeometricallyReduced_quotient_leviDefiningHopfIdeal
     [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R) :
     Algebra.IsGeometricallyReduced R
@@ -266,11 +222,13 @@ instance isGeometricallyReduced_quotient_leviDefiningHopfIdeal
 
 end FiniteType
 
-/-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a field is
-smooth, with unipotent geometric points.** -/
+/-- **A smooth dynamic unipotent subgroup of an affine group of finite type over a field is
+unipotent**: its geometric points are unipotent. The dynamic unipotent subgroup is smooth if the
+group is, by `BialgHom.smooth_quotient_unipotentDefiningHopfIdeal`. -/
 theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) :
+    (l : H →ₐc[k] LaurentPolynomial k)
+    [Algebra.Smooth k (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] :
     smoothUnipotentCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal) := by
   rw [smoothUnipotentCommHopfAlgProperty_iff]

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -184,6 +184,14 @@ sections of `E` (`LinearMap.rangeClosure`). It is closed, hence a Hilbert space.
 abbrev sectionChartSobolevSpace (s : ℝ) :
     Submodule ℂ (PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) :=
   (sectionChartReading he ψ t ρ hρ b s).rangeClosure
+
+omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- Real and complex scalars commute on `H^s(M; E)`. Instance search finds this only in the other
+order: in this order it compares two real module structures on `H^s(M; E)` and runs out of
+heartbeats. The real normed space of bounded operators into `H^s(M; E)` needs it. -/
+instance instSMulCommClassSectionChartSobolevSpace (s : ℝ) :
+    SMulCommClass ℂ ℝ (sectionChartSobolevSpace he ψ t ρ hρ b s) :=
+  SMulCommClass.symm ℝ ℂ _
 
 /-- A smooth section `u` of `E` as an element of the Sobolev space `H^s(M; E)`: its chart
 readings. Smooth sections are dense in `H^s(M; E)`

@@ -22,10 +22,10 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.NumberTheory.ArithmeticFunction.Liouville
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.EulerProduct.Summable
 import TauCeti.NumberTheory.EulerProduct.Zeta
-import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree
+import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree.ResidueClass
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!

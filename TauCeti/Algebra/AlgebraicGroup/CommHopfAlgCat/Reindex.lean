@@ -26,14 +26,18 @@ for different sets of legs. Fargues and Scholze use it for the fusion of excursi
 
 ## Main results
 
-* `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_reindex`: on points it sends `(g k)` to
-  `(g (f i))`.
+* `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductReindex`: on
+  points it sends `(g k)` to `(g (f i))`.
+* `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_symm_reindex_apply`: the value of a reindexed
+  function at the tuple `(g k)` is the value of the function at `(g (f i))`.
 * `CommHopfAlgCat.iteratedTensorProductReindex_id`,
   `CommHopfAlgCat.iteratedTensorProductReindex_comp`: the functoriality in `f`.
 * `CommHopfAlgCat.surjective_iteratedTensorProductReindex`: if `f` is surjective, the morphism is
   surjective. So the diagonal of an affine group is a closed subgroup.
 * `CommHopfAlgCat.injective_iteratedTensorProductReindex`: if `f` is injective, the morphism is
   injective.
+* `MonoidHom.mapDomain_reindex_pointPower`: the points of tuples that
+  `MonoidHom.pointPower` gives are compatible with reindexing.
 
 ## References
 
@@ -94,17 +98,34 @@ theorem iteratedTensorProductReindex_comp (H : μ → CommHopfAlgCat.{max u w} R
 /-- **Reindexing on points.** The homomorphism `∏ k, G k ⟶ ∏ i, G (f i)` sends a tuple `(g k)` of
 points to the tuple `(g (f i))`. The rule fires before the evaluation of the tuple at `i`. -/
 @[simp↓]
-theorem iteratedTensorProductPointsMulEquiv_reindex (A : CommAlgCat.{v} R)
-    (H : κ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
+theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductReindex
+    (A : CommAlgCat.{v} R) (H : κ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
     iteratedTensorProductPointsMulEquiv R A (fun i ↦ H (f i))
-        (((TauCeti.CommHopfAlgCat.pointsFunctor (R := R)).map
-          (iteratedTensorProductReindex R H f).op).app A p) i =
+        (BialgHom.mapDomain (iteratedTensorProductReindex R H f).hom p) i =
       iteratedTensorProductPointsMulEquiv R A H p (f i) := by
-  refine (iteratedTensorProductPointsMulEquiv_apply R A (fun i ↦ H (f i)) _ i).trans ?_
-  refine (TauCeti.CommHopfAlgCat.pointsFunctor_map_comp_app_apply _ _ A p).symm.trans ?_
-  rw [includeFactor_iteratedTensorProductReindex]
-  exact (iteratedTensorProductPointsMulEquiv_apply R A H p (f i)).symm
+  rw [iteratedTensorProductReindex,
+    iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
+
+/-- **Reindexing at a tuple of points.** The value of the reindexed function at the tuple `g` is the
+value of the function at the tuple `(g (f i))`. -/
+@[simp]
+theorem iteratedTensorProductPointsMulEquiv_symm_reindex_apply (A : CommAlgCat.{v} R)
+    (H : κ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
+    (g : ∀ k, HopfAlgebra.points (R := R) (H := H k) A)
+    (c : iteratedTensorProduct R fun i ↦ H (f i)) :
+    ((iteratedTensorProductPointsMulEquiv R A H).symm g).ofConv
+        ((iteratedTensorProductReindex R H f).hom c) =
+      ((iteratedTensorProductPointsMulEquiv R A fun i ↦ H (f i)).symm fun i ↦ g (f i)).ofConv
+        c := by
+  let p := (iteratedTensorProductPointsMulEquiv R A H).symm g
+  have h : BialgHom.mapDomain (iteratedTensorProductReindex R H f).hom p =
+      (iteratedTensorProductPointsMulEquiv R A fun i ↦ H (f i)).symm fun i ↦ g (f i) :=
+    (MulEquiv.eq_symm_apply _).mpr <| funext fun i ↦
+      (iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductReindex R A H f p i).trans
+        (congrFun (MulEquiv.apply_symm_apply _ g) (f i))
+  exact (BialgHom.mapDomain_apply_apply _ p c).symm.trans (congrArg (fun q ↦ q.ofConv c) h)
 
 /-- **Diagonals are closed.** If `f : ι → κ` is surjective, then the morphism of coordinate Hopf
 algebras is surjective. So `∏ k, G k ⟶ ∏ i, G (f i)` is a closed immersion. -/
@@ -136,3 +157,27 @@ theorem injective_iteratedTensorProductReindex (H : κ → CommHopfAlgCat.{max u
   exact Function.LeftInverse.injective fun x ↦ congr($(h).hom x)
 
 end CommHopfAlgCat
+
+namespace MonoidHom
+
+open CommHopfAlgCat
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
+  {H : CommHopfAlgCat.{max u w} R} {Γ : Type*} [Monoid Γ] (φ : Γ →* WithConv (H →ₐ[R] A))
+  {I J : Type*} [Finite I] [Finite J]
+
+/-- For a map `f : I → J` of finite types, the homomorphism `G^J ⟶ G^I` sends the point of a tuple
+`γ : J → Γ` to the point of the tuple `γ ∘ f`. -/
+@[simp↓]
+theorem mapDomain_reindex_pointPower (f : I → J) (γ : J → Γ) :
+    BialgHom.mapDomain (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (φ.pointPower J γ) =
+      φ.pointPower I (γ ∘ f) := by
+  rw [pointPower_apply, pointPower_apply]
+  refine WithConv.ofConv_injective (AlgHom.ext fun c ↦ ?_)
+  exact (BialgHom.mapDomain_apply_apply _ _ c).trans
+    (iteratedTensorProductPointsMulEquiv_symm_reindex_apply R (CommAlgCat.of R A)
+      (fun _ : J ↦ H) f (fun j ↦ φ (γ j)) c)
+
+end MonoidHom

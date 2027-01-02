@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
+public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.FieldTheory.Galois.FixedField
 
@@ -33,6 +34,8 @@ extension of the prime field.
   same statement for the subring of any domain.
 * `TauCeti.card_frobeniusFixedSubfield`: over a separably closed field and for `n ≠ 0` it has
   exactly `p ^ n` elements.
+* `TauCeti.natCast_pow_le_enatCard_frobeniusFixedSubfield`: over a separably closed field of
+  exponential characteristic `p` it has at least `p ^ n` elements, with no condition on `p` or `n`.
 * `TauCeti.eq_frobeniusFixedSubfield_of_natCard`: it is the unique subfield with that many elements.
 * `TauCeti.nonempty_frobeniusFixedSubfield_ringEquiv_galoisField`: it is therefore a copy of
   `GaloisField p n`.
@@ -47,6 +50,8 @@ extension of the prime field.
   with `q` elements, the fixed field in a separable closure of the `r`-th power of the arithmetic
   Frobenius `FiniteField.frobeniusAlgEquivOfAlgebraic` has `q ^ r` elements and degree `r` over
   `k`, for `r ≠ 0`.
+* `TauCeti.exists_finite_forall_frobeniusAlgEquivOfAlgebraic_zpow_dvd`: a power of the arithmetic
+  Frobenius that fixes a suitable finite set has an exponent divisible by a given `n ≠ 0`.
 
 ## References
 
@@ -145,6 +150,28 @@ theorem nonempty_frobeniusFixedSubfield_ringEquiv_galoisField (hn : n ≠ 0) :
 
 end IsSepClosed
 
+/-- **A separably closed field of exponential characteristic `p` has at least `p ^ n` elements
+fixed by the `p ^ n`-power Frobenius**, finitely or infinitely many. For `p ≠ 1` and `n ≠ 0` there
+are exactly `p ^ n` of them (`card_frobeniusFixedSubfield`). In characteristic zero, that is for
+`p = 1`, and for `n = 0` the bound is `1`, while every element is fixed. This form needs no case
+distinction at a use site that only has a lower bound on `p ^ n`. -/
+theorem natCast_pow_le_enatCard_frobeniusFixedSubfield (K : Type*) [Field K] [IsSepClosed K]
+    (p n : ℕ) [ExpChar K p] :
+    ((p ^ n : ℕ) : ℕ∞) ≤ ENat.card (frobeniusFixedSubfield K p n) := by
+  rcases eq_or_ne (p ^ n) 1 with h | h
+  · rw [h, Nat.cast_one, ENat.one_le_card_iff_nonempty]
+    infer_instance
+  · have hn : n ≠ 0 := by
+      rintro rfl
+      exact h (pow_zero p)
+    have hp : p.Prime := (expChar_is_prime_or_one K p).resolve_right <| by
+      rintro rfl
+      exact h (one_pow n)
+    have : Fact p.Prime := ⟨hp⟩
+    have : CharP K p := (expChar_prime_iff K hp).mp inferInstance
+    have : Finite (frobeniusFixedSubfield K p n) := finite_frobeniusFixedSubfield K p n hn
+    rw [ENat.card_eq_coe_natCard, card_frobeniusFixedSubfield K p n hn]
+
 /-! ## The fixed field of a power of the arithmetic Frobenius -/
 
 section FrobeniusPow
@@ -210,6 +237,25 @@ theorem finrank_fixedField_zpowers_frobeniusAlgEquivOfAlgebraic_pow {r : ℕ} (h
   rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := k)] at hcard
   exact Nat.pow_right_injective Fintype.one_lt_card hcard
 
+/-- **Powers of the Frobenius near the identity.** Let `L` be a separably closed algebraic extension
+of a finite field `k`. For every `n ≠ 0` there is a finite subset of `L` such that only powers
+`φ ^ m` of the arithmetic Frobenius `φ` with `n ∣ m` fix all its elements. -/
+theorem exists_finite_forall_frobeniusAlgEquivOfAlgebraic_zpow_dvd {n : ℕ} (hn : n ≠ 0) :
+    ∃ S : Set L, S.Finite ∧ ∀ m : ℤ,
+      (∀ c ∈ S, (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ m) c = c) → (n : ℤ) ∣ m := by
+  -- The subfield of degree `n` over `k` has this property.
+  let M := fixedField (Subgroup.zpowers (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ n))
+  have hM : Module.finrank k M = n :=
+    finrank_fixedField_zpowers_frobeniusAlgEquivOfAlgebraic_pow k L hn
+  have : FiniteDimensional k M := .of_finrank_pos (hM ▸ Nat.pos_of_ne_zero hn)
+  have : Finite M := Module.finite_of_finite k
+  refine ⟨M, Set.toFinite _, fun m hm ↦ ?_⟩
+  rw [← hM, ← FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic k M, orderOf_dvd_iff_zpow_eq_one,
+    ← restrictNormalHom_frobeniusAlgEquivOfAlgebraic k L M, ← map_zpow]
+  ext x
+  rw [AlgEquiv.restrictNormalHom_apply]
+  exact hm x x.property
+
 end FrobeniusPow
 
 /-! ## Exhaustion over an algebraic prime field -/
@@ -242,3 +288,50 @@ theorem exists_mem_frobeniusFixedSubfield (x : K) :
 end Algebraic
 
 end TauCeti
+
+section
+
+open IntermediateField FiniteField
+
+variable {k L M : Type*} [Field k] [_root_.Finite k] [Field L] [Field M]
+  [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
+
+attribute [local instance low] Fintype.ofFinite
+
+namespace AlgEquiv
+
+variable (e : L ≃ₐ[k] M) (r : ℕ)
+
+/-- An isomorphism of algebraic extensions of a finite field restricts to an isomorphism
+of the fixed fields of the `r`-th powers of arithmetic Frobenius. For two algebraic closures
+and positive `r`, this identifies their degree-`r` subextensions. -/
+noncomputable def frobeniusFixedFieldCongr :
+    fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r)) ≃ₐ[k]
+      fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k M ^ r)) :=
+  e.fixedFieldZpowersCongr (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r)
+
+/-- Frobenius transport is the restriction along the intertwining of Frobenius powers. -/
+theorem frobeniusFixedFieldCongr_def :
+    e.frobeniusFixedFieldCongr r =
+      e.fixedFieldZpowersCongr (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) :=
+  (rfl)
+
+@[simp]
+theorem coe_frobeniusFixedFieldCongr_apply
+    (x : fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r))) :
+    (e.frobeniusFixedFieldCongr r x : M) = e x := by
+  rw [frobeniusFixedFieldCongr_def]
+  exact e.coe_fixedFieldZpowersCongr_apply
+    (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) x
+
+@[simp]
+theorem frobeniusFixedFieldCongr_symm :
+    (e.frobeniusFixedFieldCongr r).symm = e.symm.frobeniusFixedFieldCongr r := by
+  ext x
+  rw [coe_frobeniusFixedFieldCongr_apply, frobeniusFixedFieldCongr_def]
+  exact e.coe_fixedFieldZpowersCongr_symm_apply
+    (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) x
+
+end AlgEquiv
+
+end

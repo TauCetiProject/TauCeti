@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Ideal.Oka
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.LocalRing.ResidueField.PurelyInseparable
 
 /-!
@@ -356,16 +357,11 @@ private theorem exists_mul_pow_sub_mem {A : Type*} {B : Type u} [CommRing A] [Co
     (by simpa using congrArg (algebraMap A q.ResidueField) hA)
   have hE : ExpChar q.ResidueField p := .prime hp.out
   obtain ⟨n, z, hz⟩ := IsPurelyInseparable.pow_mem q.ResidueField p (algebraMap B Q.ResidueField b)
-  obtain ⟨a, t, ht, rfl⟩ := IsFractionRing.div_surjective (A := A ⧸ q) z
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective t
-  have ht' : t ∉ q := fun h ↦ nonZeroDivisors.ne_zero ht (Ideal.Quotient.eq_zero_iff_mem.mpr h)
-  refine ⟨n, t, a, ht', ?_⟩
-  have ht₀ : algebraMap B Q.ResidueField (φ t) ≠ 0 :=
-    fun h ↦ ht' (Ideal.algebraMap_residueField_eq_zero.mp h : φ t ∈ Q)
+  obtain ⟨a, t, ht, hat⟩ := Ideal.ResidueField.exists_mul_algebraMap_eq q z
+  refine ⟨n, t, a, ht, ?_⟩
   -- in the residue field of `Q`, `b ^ p ^ n` is the fraction `a / t`
-  rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, map_mul, map_pow, ← hz]
-  simp [Ideal.algebraMap_quotient_residueField_mk, hi, mul_div_cancel₀ _ ht₀]
+  rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, map_mul, map_pow, ← hz,
+    ← hi, ← hi, ← hat, map_mul, mul_comm, sub_self]
 
 /-- **Universal homeomorphisms in characteristic `p` are `p`-radical.** Let `φ : A →+* B` be a ring
 map with `p = 0` in `A`. If `φ` is integral, `Spec B → Spec A` is surjective and restriction along

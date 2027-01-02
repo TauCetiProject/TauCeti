@@ -27,8 +27,13 @@ sum is finite strictly below the radius and infinite strictly above it.
 ## Main results
 
 * `ENNReal.monotone_tsum_mul_pow`: the sum is monotone.
+* `ENNReal.tsum_mul_pow_eq_zero_add`: the constant term split off the series.
+* `ENNReal.tsum_natCast_mul_mul_pow`: `∑ k a_k t^k` as `t` times the series of the derivative.
+* `ENNReal.tsum_natCast_mul_mul_pow_add`: `∑ k a_k t^k + a_0` as the sum of the series and of `t^2`
+  times the series with coefficients `(k + 1) a_{k+2}`.
 * `ENNReal.tsum_mul_pow_ne_zero`: the sum does not vanish at `t ≠ 0` when some coefficient is
   nonzero.
+* `ENNReal.tsum_factorial_mul_pow_eq_top`: the factorial series diverges at every nonzero argument.
 * `ENNReal.tendsto_tsum_mul_pow_nhdsLT`: the sum is left-continuous.
 * `ENNReal.continuousOn_tsum_mul_pow`: the sum is continuous on `[0, T]` when it is finite at `T`.
 * `ENNReal.tsum_coe_mul_pow_ne_top_of_lt_radius`,
@@ -47,6 +52,36 @@ namespace ENNReal
 /-- A power series with coefficients in `[0, ∞]` is a monotone function on `[0, ∞]`. -/
 theorem monotone_tsum_mul_pow (a : ℕ → ℝ≥0∞) : Monotone fun t : ℝ≥0∞ ↦ ∑' k, a k * t ^ k :=
   fun _ _ h ↦ _root_.tsum_le_tsum fun _ ↦ by gcongr
+
+/-- A power series with coefficients in `[0, ∞]` is its constant term plus `t` times the series of
+the shifted coefficients. -/
+theorem tsum_mul_pow_eq_zero_add (a : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
+    ∑' k, a k * t ^ k = a 0 + t * ∑' k, a (k + 1) * t ^ k := by
+  rw [tsum_eq_zero_add' CompleteLattice.summable, pow_zero, mul_one, ← ENNReal.tsum_mul_left]
+  simp only [pow_succ', mul_left_comm]
+
+/-- The constant term of a power series with coefficients in `[0, ∞]` is at most its sum. -/
+theorem apply_zero_le_tsum_mul_pow (a : ℕ → ℝ≥0∞) (t : ℝ≥0∞) : a 0 ≤ ∑' k, a k * t ^ k :=
+  le_self_add.trans_eq (tsum_mul_pow_eq_zero_add a t).symm
+
+/-- The series `∑ k a_k t^k` is `t` times the series `∑ (k + 1) a_{k+1} t^k` of the derivative of
+`∑ a_k t^k`. -/
+theorem tsum_natCast_mul_mul_pow (a : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
+    ∑' k : ℕ, k * a k * t ^ k = t * ∑' k : ℕ, (k + 1) * a (k + 1) * t ^ k := by
+  simpa using tsum_mul_pow_eq_zero_add (fun k ↦ k * a k) t
+
+/-- The identity `t F'(t) + a_0 = F(t) + t² f'(t)` for `F(t) = ∑ a_k t^k` and
+`f(t) = ∑ a_{k+1} t^k`, where the derivatives stand for their series. It holds for every `t` in
+`[0, ∞]`, both sides being possibly infinite. -/
+theorem tsum_natCast_mul_mul_pow_add (a : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
+    ∑' k : ℕ, k * a k * t ^ k + a 0 =
+      ∑' k, a k * t ^ k + t ^ 2 * ∑' k : ℕ, (k + 1) * a (k + 2) * t ^ k := by
+  have hsplit : ∑' k : ℕ, (k + 1) * a (k + 1) * t ^ k =
+      t * (∑' k : ℕ, (k + 1) * a (k + 2) * t ^ k) + ∑' k, a (k + 1) * t ^ k := by
+    rw [← tsum_natCast_mul_mul_pow fun k ↦ a (k + 1), ← tsum_add]
+    simp only [add_mul, one_mul]
+  rw [tsum_natCast_mul_mul_pow, hsplit, tsum_mul_pow_eq_zero_add a]
+  ring
 
 /-- A power series with coefficients in `[0, ∞]` does not vanish at `t ≠ 0` when one of its
 coefficients is nonzero. -/
@@ -113,6 +148,15 @@ theorem le_radius_of_tsum_coe_mul_pow_ne_top {a : ℕ → ℝ≥0} {t : ℝ≥0�
   refine FormalMultilinearSeries.le_radius_of_summable_nnNorm _ ?_
   simpa only [← norm_toNNReal, FormalMultilinearSeries.ofScalars_norm, NNReal.norm_eq,
     Real.toNNReal_coe] using hsum
+
+/-- The generating series of the factorial weights is infinite at every nonzero argument. -/
+theorem tsum_factorial_mul_pow_eq_top {s : ℝ≥0∞} (hs : s ≠ 0) :
+    (∑' k : ℕ, (k.factorial : ℝ≥0∞) * s ^ k) = ∞ := by
+  by_contra h
+  have hr := le_radius_of_tsum_coe_mul_pow_ne_top (a := fun k ↦ (k.factorial : ℝ≥0))
+    (t := s) (by simpa only [ENNReal.coe_natCast] using h)
+  simp only [NNReal.coe_natCast, FormalMultilinearSeries.ofScalars_factorial_radius_eq_zero] at hr
+  exact hs (nonpos_iff_eq_zero.mp hr)
 
 /-- If the power series `∑ a_k t^k` with coefficients in `[0, ∞]` is finite at `T`, then
 `∑ k a_k s^k` is finite for every `s < T`. -/

@@ -13,6 +13,7 @@ public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
@@ -20,10 +21,11 @@ import TauCeti.Topology.Algebra.IsOpenUnits
 
 For an inducing map `f : α → β` between Borel spaces, the Borel σ-algebra of `α` is the
 pullback of the Borel σ-algebra of `β` along `f`. Hence a map `g` into `α` is measurable exactly
-when `f ∘ g` is. Unlike `MeasurableEmbedding.measurable_comp_iff`, this needs no measurability
-of the range of `f`: a topological embedding with non-measurable range still detects
-measurability of maps into its domain. If only the open sets of `β` are measurable, a measurable
-inducing map `f` makes the open sets of `α` measurable.
+when `f ∘ g` is, and likewise for almost everywhere measurability. Unlike
+`MeasurableEmbedding.measurable_comp_iff`, this needs no measurability of the range of `f`: a
+topological embedding with non-measurable range still detects measurability of maps into its
+domain. If only the open sets of `β` are measurable, a measurable inducing map `f` makes the open
+sets of `α` measurable.
 
 The units of a topological group with zero with continuous inversion embed into it, so the
 measurable structure that Mathlib puts on them, pulled back along `Units.val`, is their Borel
@@ -49,12 +51,15 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 ## Main results
 
 * `IsSigmaCompact.measurableSet`
+* `ContinuousOn.measurable_indicator`
 * `ContinuousOn.measurableSet_preimage_inter`
+* `ContinuousOn.measurableSet_sep_lt`
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
 * `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.opensMeasurableSpace`
 * `Topology.IsInducing.measurable_comp_iff`
+* `Topology.IsInducing.aemeasurable_comp_iff`
 * `Units.borelSpace₀`
 * `Units.measurableEmbedding_val₀`
 * `OpenPartialHomeomorph.measurableSet_image_of_subset_source`
@@ -63,6 +68,8 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `MulAction.measurableSet_orbit` and `AddAction.measurableSet_orbit` show that an orbit
   parametrized continuously by a σ-compact space is measurable in a Hausdorff space with
   measurable open sets. No action laws are required.
+* `ContinuousVAdd.measurableVAdd₂`: a jointly continuous additive action is jointly measurable if
+  the acting type or the space is second countable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -72,6 +79,16 @@ public section
 
 open MeasureTheory Topology
 
+/-- A jointly continuous additive action is jointly measurable if the acting type or the space is
+second countable. This is the additive form of `ContinuousSMul.measurableSMul₂`. -/
+instance (priority := 100) ContinuousVAdd.measurableVAdd₂ {M α : Type*} [TopologicalSpace M]
+    [MeasurableSpace M] [OpensMeasurableSpace M] [TopologicalSpace α]
+    [SecondCountableTopologyEither M α] [MeasurableSpace α] [BorelSpace α] [VAdd M α]
+    [ContinuousVAdd M α] : MeasurableVAdd₂ M α :=
+  ⟨continuous_vadd.measurable⟩
+
+attribute [to_additive existing ContinuousVAdd.measurableVAdd₂] ContinuousSMul.measurableSMul₂
+
 /-- Every σ-compact set in a Hausdorff space with measurable open sets is measurable. -/
 theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {s : Set X} (hs : IsSigmaCompact s) :
@@ -79,6 +96,15 @@ theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X
   obtain ⟨K, hK, hk⟩ := hs
   rw [← hk]
   exact MeasurableSet.iUnion fun n ↦ (hK n).measurableSet
+
+/-- A function that is continuous on a measurable set, extended by zero, is measurable. -/
+theorem ContinuousOn.measurable_indicator {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y] [Zero Y]
+    {f : X → Y} {s : Set X} (hf : ContinuousOn f s) (hs : MeasurableSet s) :
+    Measurable (s.indicator f) := by
+  classical
+  rw [← Set.piecewise_eq_indicator]
+  exact hf.measurable_piecewise continuousOn_const hs
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/
@@ -90,6 +116,16 @@ theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpac
   apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
   rw [← Set.preimage_comp, ← Set.domRestrict_eq]
   exact hc.domRestrict.measurable hA
+
+/-- The part `{x ∈ U | f x < t}` of a measurable set `U` is measurable when `f` is continuous on
+`U`. No measurable structure on the codomain is needed. -/
+theorem ContinuousOn.measurableSet_sep_lt {X α : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace α] [LinearOrder α] [ClosedIciTopology α] {U : Set X}
+    {f : X → α} (hf : ContinuousOn f U) (hU : MeasurableSet U) (t : α) :
+    MeasurableSet {x ∈ U | f x < t} := by
+  obtain ⟨V, hV, h⟩ := continuousOn_iff'.1 hf _ (isOpen_Iio (a := t))
+  have : {x ∈ U | f x < t} = V ∩ U := by rw [← h, Set.inter_comm]; rfl
+  exact this ▸ hV.measurableSet.inter hU
 
 /-- For a map `s` continuous on a measurable set `U` and a measurable map `K`, the points `p` with
 `K p ∈ U` and `s (K p)` in a measurable set `D` form a measurable set. -/
@@ -141,6 +177,15 @@ theorem Topology.IsInducing.measurable_comp_iff {α β γ : Type*} [TopologicalS
     Measurable (f ∘ g) ↔ Measurable g := by
   rw [measurable_iff_comap_le, measurable_iff_comap_le, ← MeasurableSpace.comap_comp,
     BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
+
+/-- For an inducing map `f` between Borel spaces, a map `g` into the domain of `f` is almost
+everywhere measurable exactly when `f ∘ g` is. The range of `f` need not be measurable. -/
+theorem Topology.IsInducing.aemeasurable_comp_iff {α β γ : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [BorelSpace α] [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β]
+    [MeasurableSpace γ] {μ : Measure γ} {f : α → β} (hf : IsInducing f) {g : γ → α} :
+    AEMeasurable (f ∘ g) μ ↔ AEMeasurable g μ := by
+  refine TauCeti.aemeasurable_comp_iff_of_eq_comap ?_
+  rw [BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
 
 /-- The measurable structure on the units of a topological group with zero with continuous
 inversion, pulled back along `Units.val`, is the Borel structure: `Units.val` is a topological

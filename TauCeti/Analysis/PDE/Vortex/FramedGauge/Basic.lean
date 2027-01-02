@@ -22,7 +22,7 @@ The smooth framed gauge group consists of all smooth circle-valued maps on the p
 to one at infinity. There is no condition at a finite base point. Its charge-one action is
 `(a, α) ↦ (a - u⁻¹ du, u α)`, in the real coordinates of `Vortex.equation`.
 
-The action is free and preserves the equation, the physical energy density and the end phase
+The action is free and preserves the equation, the energy density `energyDensity` and the end phase
 framing. It agrees with the existing real-phase action. The logarithmic derivative is expressed
 without choosing a real phase. This permits gauges whose phase tends to zero too slowly to lie in an
 unweighted Sobolev space. The smooth group here is not a Banach completion.
@@ -49,8 +49,9 @@ connection forms and it carries the section of `x` to that of `y`
 (`TauCeti.Vortex.gaugeTransform_eq_iff`). Since `du = i u Im (u⁻¹ du)`, a differentiable gauge is
 one order smoother than its logarithmic derivative
 (`TauCeti.Vortex.contDiff_coe_of_contDiff_gaugeForm`). Two fields satisfying the holomorphicity
-rows `∂bar_a α = 0` whose sections differ by a real factor `g` have connection difference
-determined by `g`: where `g > 0` it is `i ⋆d log g`
+rows `∂bar_a α = 0` whose sections satisfy `α_x = g α_y` for a real function `g` have, where `g` is
+differentiable and `α_y ≠ 0`, connections with `g (a_x - a_y) = i (∂₁g dt - ∂₂g ds)`. So `g`
+determines `a_x - a_y` where moreover `g ≠ 0`, and where `g > 0` it is `i ⋆d log g`
 (`TauCeti.Vortex.smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`).
 
 ## References
@@ -954,7 +955,7 @@ theorem curvature_gaugeTransform {u : ℂ → Circle}
   simp [curvature_apply, gaugeTransform, fderiv_fun_sub, hb₀, hb₁, hg, -gaugeForm_apply]
   linear_combination fderiv_gaugeForm_symm hu 1 I
 
-/-- Gauge invariance of the physical energy density; hence any integral finite-energy
+/-- Gauge invariance of the energy density; hence any integral finite-energy
 condition is preserved, without decay assumptions on derivatives of the gauge. -/
 @[simp]
 theorem energyDensity_gaugeTransform {u : ℂ → Circle}

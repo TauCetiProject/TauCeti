@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
 public import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.Analysis.Sobolev.GraphStep.Map
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -38,6 +39,7 @@ here.
 * `TauCeti.ContinuousW1p.mk`: the element given by a continuous function and a weak derivative.
 * `TauCeti.ContinuousW1p.mapsToSet`: the elements with values in a set.
 * `TauCeti.ContinuousW1p.postcompL`: postcomposition with a continuous linear map.
+* `TauCeti.ContinuousW1p.constL`: the constant functions, as a continuous linear map of their value.
 
 ## Main results
 
@@ -45,6 +47,9 @@ here.
   its continuous function.
 * `TauCeti.ContinuousW1p.isOpen_mapsToSet`: the elements with values in an open set form an open
   set.
+* `TauCeti.ContinuousW1p.coeFn_value_toW1pL`: the scalar Sobolev function
+  `TauCeti.WeakDerivStep.toW1pL` defined by a continuous linear functional `ℓ` and an element `u` is
+  `ℓ ∘ u`.
 -/
 
 public section
@@ -56,7 +61,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- **The Banach space `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`**, for an open set `Ω` with compact
@@ -143,6 +148,59 @@ theorem weakFDeriv_postcompL (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
       (ContinuousLinearMap.compL ℝ E F G L).compLpL p (μ.restrict (Ω : Set E))
         (weakFDeriv _ u) := by
   simp [postcompL]
+
+/-! ### Constant functions -/
+
+section Const
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
+  [CompactSpace (closure (Ω : Set E))] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+variable (μ Ω p) in
+/-- **The constant functions**, as a continuous linear map from `F` to
+`W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`. Their weak derivative is `0`. -/
+def constL : F →L[ℝ] ContinuousW1p μ Ω p F where
+  toFun c := mk (.const _ c) 0 <| ((hasWeakFDerivOn_const c).congr_ae (by
+    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
+    rw [ContinuousMap.extendZero_of_mem _ (subset_closure hx), ContinuousMap.const_apply]))
+      |>.congr_ae_deriv (Lp.coeFn_zero ..).symm
+  map_add' c d := ext_prev_weakFDeriv (by ext; simp) <| by
+    simp only [← weakFDerivL_apply, map_add]
+    simp
+  map_smul' r c := ext_prev_weakFDeriv (by ext; simp) <| by
+    simp only [← weakFDerivL_apply, map_smul]
+    simp
+  cont := continuous_iff_continuousAt.2 fun c ↦ tendsto_iff_prev_weakFDeriv.2
+    ⟨by
+      simp only [prev_mk]
+      exact (ContinuousLinearMap.const ℝ (closure (Ω : Set E))).continuous.tendsto c, by simp⟩
+
+/-- The continuous function of `constL μ Ω p c` is the constant function `c`. -/
+@[simp]
+theorem prev_constL (c : F) : prev _ (constL μ Ω p c) = .const (closure (Ω : Set E)) c := by
+  simp [constL]
+
+/-- The weak derivative of a constant function is `0`. -/
+@[simp]
+theorem weakFDeriv_constL (c : F) : weakFDeriv _ (constL μ Ω p c) = 0 := by
+  simp [constL]
+
+end Const
+
+/-! ### Scalar projections -/
+
+/-- The scalar Sobolev function obtained by applying a continuous linear functional `ℓ` to an
+element `u` of `W^{1,p} ∩ C⁰` is `ℓ ∘ u` almost everywhere. -/
+theorem coeFn_value_toW1pL {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {Ω : Opens E} [CompactSpace (closure (Ω : Set E))] (ℓ : F →L[ℝ] ℝ)
+    (u : ContinuousW1p μ Ω p F) :
+    W1p.value (toW1pL _ ℓ u) =ᵐ[μ.restrict Ω] fun y ↦ ℓ ((prev _ u).extendZero y) := by
+  rw [value_toW1pL]
+  filter_upwards [ℓ.coeFn_compLpL (closureToLp μ p ℝ (prev _ u)),
+    ContinuousMap.coeFn_closureToLp μ p ℝ (prev _ u)] with y h₁ h₂
+  rw [h₁, h₂]
 
 end ContinuousW1p
 

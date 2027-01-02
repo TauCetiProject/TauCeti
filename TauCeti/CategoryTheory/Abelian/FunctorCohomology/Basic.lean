@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.Coproduct
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 public import TauCeti.CategoryTheory.Yoneda
@@ -49,7 +49,7 @@ Ext groups exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
 
 This file fixes the vocabulary built on these groups and proves the basic facts about them. The
 general notion of a morphism inducing bijections on `Extⁿ(-, F)`
-(`CategoryTheory.IsExtEquivFor`) is in `TauCeti.Algebra.Homology.Ext.EquivFor`.
+(`CategoryTheory.IsExtEquivFor`) is in `TauCeti.Algebra.Homology.Ext.EquivFor.Basic`.
 
 * `CategoryTheory.Subfunctor.IsDenseFor F U`: a subfunctor `U` of `Y` is *dense for `F`* if its
   preimage under every map `y : R ⟶ Y` from a corepresentable functor gives an equivalence
@@ -74,6 +74,8 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   a family of subfunctors closed under binary intersections be corepresented by objects at which
   `F` vanishes. Then `Extⁿ(ℤ[Y] / ℤ[⋃ U i], F) = 0` for finitely many members `U i`
   (`CategoryTheory.Subfunctor.subsingleton_ext_cokernel_free_iSup`).
+* `CategoryTheory.univLE_of_hasExt`: the universe of these Ext groups contains that of the values of
+  the functors.
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -371,6 +373,25 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp {Y Y' : C ⥤ 
 section ExtZero
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+
+variable (C) in
+/-- If the Ext groups of functors `C ⥤ AddCommGrpCat.{w}` exist in `Type t`, for `C` nonempty, then
+every type in `Type w` is `t`-small: a type `A` embeds into the maps from the constant functor `ℤ`
+to the constant functor `ℤ[A]`, that is, into an Ext group of degree `0`. -/
+theorem univLE_of_hasExt [Nonempty C] : UnivLE.{w, t} where
+  small A := by
+    let G : AddCommGrpCat.{w} := AddCommGrpCat.free.obj PUnit
+    let Z (M : AddCommGrpCat.{w}) : C ⥤ AddCommGrpCat.{w} := (Functor.const C).obj M
+    have : Small.{t} (Z G ⟶ Z (AddCommGrpCat.free.obj A)) :=
+      ⟨_, ⟨Equiv.ofBijective _ (Ext.mk₀_bijective.{t} _ _)⟩⟩
+    refine small_of_injective (f := fun a : A ↦ show Z G ⟶ Z _ from
+      (Functor.const C).map (AddCommGrpCat.free.map (↾fun _ ↦ a))) fun a b h ↦ ?_
+    -- evaluate at the generator of `ℤ`
+    have h' := ConcreteCategory.congr_hom (congr_app h (Classical.arbitrary C))
+      (AddCommGrpCat.freeMk PUnit.unit)
+    rw [Functor.const_map_app, Functor.const_map_app, AddCommGrpCat.free_map_apply,
+      AddCommGrpCat.free_map_apply, AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.freeMk_eq_of] at h'
+    exact FreeAddCommGroup.of_injective h'
 
 /-- **The additive Yoneda lemma in degree `0`.** If `Y` is corepresented by `A`, then
 `Ext⁰(ℤ[Y], F) ≃ F(A)`: a class of degree `0` is a morphism `ℤ[Y] ⟶ F`

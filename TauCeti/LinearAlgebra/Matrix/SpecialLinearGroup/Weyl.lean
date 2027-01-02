@@ -13,7 +13,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 The three-transvection Weyl word exchanges two coordinate root subgroups. Its two
 off-diagonal entries are a unit and the negative inverse unit. The word lies in the elementary
 subgroup, and conjugation by it exchanges opposite transvections with the corresponding square
-scale factors.
+scale factors and inverts the two-coordinate unit diagonal matrix
+(`Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv`). The word has finite
+order (`Matrix.SpecialLinearGroup.isOfFinOrder_transvectionWeylUnit`), and over a nontrivial ring it
+is not central (`Matrix.SpecialLinearGroup.transvectionWeylUnit_notMem_center`).
 -/
 
 public section
@@ -64,6 +67,33 @@ theorem coe_transvectionWeylUnit (hij : i ≠ j) (t : Rˣ) :
   change (toGL (transvectionWeylUnit hij t) : Matrix n n R) = _
   rw [toGL_transvectionWeylUnit]
   exact IndexedSteinbergGroup.coe_toGL_w hij t
+
+/-- Over a nontrivial ring, the Weyl word is not central: it has a nonzero entry off the
+diagonal. -/
+theorem transvectionWeylUnit_notMem_center [Nontrivial R] (hij : i ≠ j) (t : Rˣ) :
+    transvectionWeylUnit hij t ∉ Subgroup.center (SpecialLinearGroup n R) := fun h ↦ by
+  obtain ⟨r, -, hr⟩ := mem_center_iff.mp h
+  have h0 := congrFun₂ hr i j
+  simp only [scalar_apply, diagonal_apply_ne _ hij, coe_transvectionWeylUnit] at h0
+  exact t.ne_zero (by simpa [hij, hij.symm] using h0.symm)
+
+/-- The Weyl word has finite order. -/
+theorem isOfFinOrder_transvectionWeylUnit (hij : i ≠ j) (t : Rˣ) :
+    IsOfFinOrder (transvectionWeylUnit hij t) := by
+  -- The square is the diagonal matrix with the entries `-1` at `i` and `j`.
+  have h : toGL (transvectionWeylUnit hij t) ^ 2 =
+      GeneralLinearGroup.diagonal (Pi.mulSingle i (-1) * Pi.mulSingle j (-1)) := by
+    have hw := congrArg IndexedSteinbergGroup.toGL (IndexedSteinbergGroup.w_mul_w hij t t)
+    simp only [map_mul IndexedSteinbergGroup.toGL, map_inv IndexedSteinbergGroup.toGL,
+      IndexedSteinbergGroup.toGL_h] at hw
+    rw [toGL_transvectionWeylUnit, sq, hw, ← map_inv, ← map_mul]
+    congr 1
+    ext k
+    by_cases hi : k = i <;> by_cases hj : k = j <;> simp_all
+  refine toGL_injective.isOfFinOrder_iff.1 (isOfFinOrder_iff_pow_eq_one.2 ⟨2 * 2, by decide, ?_⟩)
+  have hsq : (Pi.mulSingle i (-1) * Pi.mulSingle j (-1) : n → Rˣ) ^ 2 = 1 := by
+    simp [mul_pow, ← Pi.mulSingle_pow]
+  rw [pow_mul, h, ← map_pow, hsq, map_one]
 
 /-- Conjugation by the unit-parameter Weyl word exchanges the root and rescales by `-t⁻²`. -/
 @[simp]
@@ -117,5 +147,18 @@ theorem transvectionWeylUnit_mul_transvection_symm_mul_inv (hij : i ≠ j) (t : 
     _ = _ := by
       congr 1
       simp [v, hij, hij.symm, pow_two, mul_comm, mul_left_comm]
+
+/-- Conjugation by the unit-parameter Weyl word inverts the unit diagonal matrix at its two
+distinguished coordinates. -/
+@[simp]
+theorem transvectionWeylUnit_mul_diag2nUnit_mul_inv (hij : i ≠ j) (t u : Rˣ) :
+    transvectionWeylUnit hij t * diag2nUnit hij u * (transvectionWeylUnit hij t)⁻¹ =
+      diag2nUnit hij u⁻¹ := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext a b
+  simp only [coe_mul, diag2nUnit_coe, coe_transvectionWeylUnit, Matrix.mul_diagonal,
+    Matrix.diagonal_mul, Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply, Matrix.single_apply]
+  by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;>
+    by_cases hbj : b = j <;> simp_all [eq_comm, mul_comm]
 
 end Matrix.SpecialLinearGroup

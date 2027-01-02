@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.TangentCone.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Topology.ContinuousOn.NhdsWithin
 
 /-!
 # Domains in a half-space of spacetime
@@ -25,8 +28,12 @@ derivatives within it are meaningful up to the initial slice.
 * `TauCeti.isHalfSpaceDomain_iff_mem_nhdsWithin`: the description by neighbourhoods within the
   half-space.
 * `TauCeti.IsHalfSpaceDomain.uniqueDiffOn`: half-space domains are uniquely differentiable.
+* `TauCeti.IsHalfSpaceDomain.locallyLipschitzOn`: `C¹` maps on half-space domains are locally
+  Lipschitz.
 * `TauCeti.IsHalfSpaceDomain.sUnion` and `TauCeti.IsHalfSpaceDomain.inter`: unions and finite
   intersections of half-space domains are half-space domains.
+* `TauCeti.IsHalfSpaceDomain.exists_isOpen_superset`: open neighbourhoods in spacetime of subsets of
+  a half-space domain.
 * `TauCeti.IsHalfSpaceDomain.isOpen_slice`: the time slices of a half-space domain are open in `E`.
 -/
 
@@ -63,9 +70,8 @@ theorem isHalfSpaceDomain_setOf_lt {α : Type*} [TopologicalSpace α] [LinearOrd
   simp [and_comm]
 
 /-- A half-space domain is contained in the half-space. -/
-theorem IsHalfSpaceDomain.subset (hD : IsHalfSpaceDomain t₀ D) : D ⊆ Ici t₀ ×ˢ univ := by
-  obtain ⟨W, -, rfl⟩ := hD
-  exact inter_subset_right
+theorem IsHalfSpaceDomain.subset (hD : IsHalfSpaceDomain t₀ D) : D ⊆ Ici t₀ ×ˢ univ :=
+  (exists_isOpen_eq_inter_iff.1 hD).1
 
 /-- The points of a half-space domain have times at least `t₀`. -/
 theorem IsHalfSpaceDomain.le_fst (hD : IsHalfSpaceDomain t₀ D) (hp : p ∈ D) : t₀ ≤ p.1 :=
@@ -73,27 +79,38 @@ theorem IsHalfSpaceDomain.le_fst (hD : IsHalfSpaceDomain t₀ D) (hp : p ∈ D) 
 
 /-- A half-space domain is a neighbourhood, within the half-space, of each of its points. -/
 theorem IsHalfSpaceDomain.mem_nhdsWithin (hD : IsHalfSpaceDomain t₀ D) (hp : p ∈ D) :
-    D ∈ 𝓝[Ici t₀ ×ˢ univ] p := by
-  obtain ⟨W, hW, rfl⟩ := hD
-  exact Filter.inter_mem (mem_nhdsWithin_of_mem_nhds (hW.mem_nhds hp.1)) self_mem_nhdsWithin
+    D ∈ 𝓝[Ici t₀ ×ˢ univ] p :=
+  (exists_isOpen_eq_inter_iff.1 hD).2 p hp
 
 /-- A set is a half-space domain when it is contained in the half-space and is a neighbourhood,
 within the half-space, of each of its points. -/
 theorem isHalfSpaceDomain_iff_mem_nhdsWithin : IsHalfSpaceDomain t₀ D ↔
-    D ⊆ Ici t₀ ×ˢ univ ∧ ∀ p ∈ D, D ∈ 𝓝[Ici t₀ ×ˢ univ] p := by
-  refine ⟨fun h ↦ ⟨h.subset, fun p hp ↦ h.mem_nhdsWithin hp⟩, fun ⟨hsub, h⟩ ↦ ?_⟩
-  choose! W hW hpW hWD using fun p hp ↦ _root_.mem_nhdsWithin.1 (h p hp)
-  refine ⟨⋃ p ∈ D, W p, isOpen_biUnion hW, Subset.antisymm
-    (fun p hp ↦ ⟨mem_biUnion hp (hpW p hp), hsub hp⟩) ?_⟩
-  rintro q ⟨hq, hq'⟩
-  obtain ⟨p, hp, hqp⟩ := mem_iUnion₂.1 hq
-  exact hWD p hp ⟨hqp, hq'⟩
+    D ⊆ Ici t₀ ×ˢ univ ∧ ∀ p ∈ D, D ∈ 𝓝[Ici t₀ ×ˢ univ] p :=
+  exists_isOpen_eq_inter_iff
 
 /-- A half-space domain is a neighbourhood in `ℝ × E` of its points after the time `t₀`. -/
 theorem IsHalfSpaceDomain.mem_nhds (hD : IsHalfSpaceDomain t₀ D) (hp : p ∈ D) (h : t₀ < p.1) :
     D ∈ 𝓝 p := by
   rw [← nhdsWithin_eq_nhds.2 (prod_mem_nhds (Ici_mem_nhds h) Filter.univ_mem)]
   exact hD.mem_nhdsWithin hp
+
+/-- A half-space domain is locally closed: it is the intersection of an open set with the closed
+half-space. -/
+theorem IsHalfSpaceDomain.isLocallyClosed (hD : IsHalfSpaceDomain t₀ D) : IsLocallyClosed D := by
+  obtain ⟨W, hW, rfl⟩ := hD
+  exact ⟨W, _, hW, isClosed_Ici.prod isClosed_univ, rfl⟩
+
+/-- A subset `K` of a half-space domain `D` whose points on the initial slice lie above an open set
+`S` has an open neighbourhood `W` in `ℝ × E` whose points at times at least `t₀` lie in `D`, and
+above `S` if they are on the initial slice. -/
+theorem IsHalfSpaceDomain.exists_isOpen_superset (hD : IsHalfSpaceDomain t₀ D) {K : Set (ℝ × E)}
+    {S : Set E} (hS : IsOpen S) (hK : K ⊆ D) (hKS : ∀ q ∈ K, q.1 = t₀ → q.2 ∈ S) :
+    ∃ W, IsOpen W ∧ K ⊆ W ∧ ∀ q ∈ W, t₀ ≤ q.1 → q ∈ D ∧ (q.1 = t₀ → q.2 ∈ S) := by
+  obtain ⟨V, hV, rfl⟩ := hD
+  refine ⟨V ∩ ({q | q.1 ≠ t₀} ∪ Prod.snd ⁻¹' S), hV.inter
+    ((isOpen_ne_fun continuous_fst continuous_const).union (hS.preimage continuous_snd)),
+    fun q hq ↦ ⟨(hK hq).1, or_iff_not_imp_left.2 fun h ↦ hKS q hq (not_not.1 h)⟩,
+    fun q hq ht ↦ ⟨⟨hq.1, ht, mem_univ _⟩, fun h ↦ hq.2.resolve_left (· h)⟩⟩
 
 /-- The empty set is a half-space domain. -/
 @[simp]
@@ -114,9 +131,8 @@ theorem isHalfSpaceDomain_Ico_prod_univ (t₀ t₁ : ℝ) :
 
 /-- A union of half-space domains is a half-space domain. -/
 theorem IsHalfSpaceDomain.iUnion {ι : Sort*} {D : ι → Set (ℝ × E)}
-    (hD : ∀ i, IsHalfSpaceDomain t₀ (D i)) : IsHalfSpaceDomain t₀ (⋃ i, D i) := by
-  choose W hW hDW using hD
-  exact ⟨⋃ i, W i, isOpen_iUnion hW, by rw [iUnion_inter]; exact iUnion_congr hDW⟩
+    (hD : ∀ i, IsHalfSpaceDomain t₀ (D i)) : IsHalfSpaceDomain t₀ (⋃ i, D i) :=
+  exists_isOpen_iUnion_eq_inter hD
 
 /-- The union of a set of half-space domains is a half-space domain. -/
 theorem IsHalfSpaceDomain.sUnion {𝒟 : Set (Set (ℝ × E))} (h : ∀ D ∈ 𝒟, IsHalfSpaceDomain t₀ D) :
@@ -132,16 +148,13 @@ theorem IsHalfSpaceDomain.union (hD : IsHalfSpaceDomain t₀ D) (hD' : IsHalfSpa
 
 /-- The intersection of a half-space domain with an open set is a half-space domain. -/
 theorem IsHalfSpaceDomain.inter_isOpen (hD : IsHalfSpaceDomain t₀ D) (hD' : IsOpen D') :
-    IsHalfSpaceDomain t₀ (D ∩ D') := by
-  obtain ⟨W, hW, rfl⟩ := hD
-  exact ⟨W ∩ D', hW.inter hD', inter_right_comm _ _ _⟩
+    IsHalfSpaceDomain t₀ (D ∩ D') :=
+  exists_isOpen_inter_eq_inter_of_isOpen hD hD'
 
 /-- The intersection of two half-space domains is a half-space domain. -/
 theorem IsHalfSpaceDomain.inter (hD : IsHalfSpaceDomain t₀ D) (hD' : IsHalfSpaceDomain t₀ D') :
-    IsHalfSpaceDomain t₀ (D ∩ D') := by
-  obtain ⟨W, hW, rfl⟩ := hD
-  obtain ⟨W', hW', rfl⟩ := hD'
-  exact ⟨W ∩ W', hW.inter hW', (inter_inter_distrib_right W W' _).symm⟩
+    IsHalfSpaceDomain t₀ (D ∩ D') :=
+  exists_isOpen_inter_eq_inter hD hD'
 
 /-- A nonempty finite intersection of half-space domains is a half-space domain. -/
 theorem IsHalfSpaceDomain.iInter {ι : Type*} [Finite ι] [Nonempty ι] {D : ι → Set (ℝ × E)}
@@ -183,5 +196,13 @@ theorem IsHalfSpaceDomain.uniqueDiffOn {E : Type*} [NormedAddCommGroup E] [Norme
   obtain ⟨W, hW, rfl⟩ := hD
   rw [inter_comm]
   exact ((uniqueDiffOn_Ici t₀).prod uniqueDiffOn_univ).inter hW
+
+/-- A continuously differentiable map on a half-space domain is locally Lipschitz on it, also near
+the points of the initial slice. -/
+theorem IsHalfSpaceDomain.locallyLipschitzOn {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ : ℝ} {D : Set (ℝ × E)} {f : ℝ × E → F}
+    (hD : IsHalfSpaceDomain t₀ D) (hf : ContDiffOn ℝ 1 f D) : LocallyLipschitzOn D f := by
+  obtain ⟨W, hW, rfl⟩ := hD
+  exact ((convex_Ici t₀).prod convex_univ).locallyLipschitzOn_inter_of_contDiffOn hW hf
 
 end TauCeti

@@ -15,15 +15,23 @@ public import TauCeti.Algebra.CentralSimple.Degree
 -- `TauCeti.Algebra.matrixBaseChangeAlgEquiv` is what splits a matrix algebra, and this module also
 -- supplies the `Matrix` type occurring in every statement below.
 public import TauCeti.Algebra.Matrix.BaseChange
+-- `SeparableClosure K` and its separably closed instance occur in the type and the definition of
+-- `TauCeti.Algebra.sepClosureSplitting`.
+public import Mathlib.FieldTheory.IsSepClosed
 -- The finite-field matrix presentation, matrix composition, the action of matrices on column
 -- vectors, the dimension tower law, and quaternion and complex-number facts are used only in
--- proofs and examples.
+-- proofs and examples, like the simplicity of matrix rings and the descent of central simplicity
+-- along a base change.
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Finiteness.Descent
+import Mathlib.RingTheory.SimpleRing.Congr
+import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.CentralSimple.BaseChange
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Central.Quaternion
 
@@ -61,6 +69,10 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
   `TauCeti/Algebra/Matrix/BaseChange.lean`).
 * `TauCeti.Algebra.IsSplittingField.finiteDimensional`: an algebra admitting a splitting field
   is finite-dimensional over its base field.
+* `TauCeti.Algebra.IsSplittingField.isCentral`, `TauCeti.Algebra.IsSplittingField.isSimpleRing`: an
+  algebra with a splitting field is central, and it is simple if it is nontrivial.
+* `TauCeti.ne_zero_of_algEquiv_matrix`: the size of a matrix presentation of a nontrivial algebra
+  is nonzero.
 * `TauCeti.Algebra.IsSplittingField.matrix`: a splitting field for `A` also splits every full
   matrix algebra over `A`.
 * `TauCeti.Algebra.IsSplittingField.of_isScalarTower`: every further field extension of a
@@ -76,6 +88,8 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
   divides the degree of every field splitting it.
 * `TauCeti.Algebra.isSplittingField_of_isSepClosed`: **a separably closed extension splits
   every finite-dimensional central simple algebra**.
+* `TauCeti.Algebra.sepClosureSplitting`: a chosen splitting of a finite-dimensional central
+  simple algebra over the separable closure of its base field.
 * `TauCeti.Algebra.isSplittingField_self_of_finite`: **over a finite field every central simple
   algebra is split by the base field**, so there is nothing to split.
 
@@ -107,6 +121,13 @@ public section
 namespace TauCeti
 
 open scoped TensorProduct
+
+/-- The size of a matrix presentation of a nontrivial algebra is nonzero, because a `0 × 0` matrix
+algebra is the zero ring. -/
+theorem ne_zero_of_algEquiv_matrix (K : Type*) [CommSemiring K] {A : Type*} [Semiring A]
+    [Algebra K A] [Nontrivial A] {p : ℕ} (e : A ≃ₐ[K] Matrix (Fin p) (Fin p) K) : p ≠ 0 := by
+  rintro rfl
+  exact not_subsingleton A e.toEquiv.subsingleton
 
 namespace Algebra
 
@@ -143,6 +164,24 @@ theorem IsSplittingField.finiteDimensional (h : IsSplittingField K A L) :
   obtain ⟨n, ⟨e⟩⟩ := (isSplittingField_iff K A L).1 h
   let : Module.Finite L (L ⊗[K] A) := Module.Finite.equiv e.toLinearEquiv.symm
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
+
+variable {K A L} in
+/-- An algebra with a splitting field is central: the matrix algebra is central, and
+centrality descends from `L ⊗[K] A` to `A`. -/
+theorem IsSplittingField.isCentral (h : IsSplittingField K A L) : Algebra.IsCentral K A := by
+  obtain ⟨m, ⟨φ⟩⟩ := (isSplittingField_iff K A L).1 h
+  have : Algebra.IsCentral L (L ⊗[K] A) := .of_algEquiv' L φ.symm
+  exact .of_baseChange (L := L)
+
+variable {K A L} in
+/-- A nontrivial algebra with a splitting field is simple: the matrix algebra is simple, and
+simplicity descends from `L ⊗[K] A` to `A`. -/
+theorem IsSplittingField.isSimpleRing [Nontrivial A] (h : IsSplittingField K A L) :
+    IsSimpleRing A := by
+  obtain ⟨m, ⟨φ⟩⟩ := (isSplittingField_iff K A L).1 h
+  have : NeZero m := ⟨ne_zero_of_algEquiv_matrix L φ⟩
+  have : IsSimpleRing (L ⊗[K] A) := .of_ringEquiv φ.symm.toRingEquiv inferInstance
+  exact .of_baseChange (K := K) (L := L)
 
 /-- Splitting is a property of the isomorphism class of `A`: a `K`-algebra isomorphic to a split
 one is split, by the same extension and with the same matrix size. -/
@@ -268,6 +307,13 @@ separable closure of `K`. -/
 theorem isSplittingField_of_isSepClosed [IsSepClosed L] : IsSplittingField K A L :=
   (isSplittingField_iff_deg K A L).2
     (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K L A)
+
+/-- A chosen splitting of `A` over the separable closure of `K`, which exists by
+`TauCeti.Algebra.isSplittingField_of_isSepClosed`. -/
+noncomputable def sepClosureSplitting :
+    SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
+      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
+  (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg.some
 
 /-- **Over a finite field every central simple algebra is split by the base field.** A finite
 central division algebra is its own base field (little Wedderburn), so the Wedderburn presentation

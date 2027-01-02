@@ -24,6 +24,12 @@ scheme étale over `Y`, and `V ≅ U ×_Y X` because a commutative square with �
 universal homeomorphisms as horizontal sides is cartesian
 (`AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`).
 
+Consequently base change along `f` is essentially surjective as soon as this holds for affine étale
+schemes and the ring maps `Γ(Y, U) → Γ(X, f⁻¹ U)`, for the affine opens `U` of `Y`
+(`AlgebraicGeometry.Scheme.Hom.essSurj_smallEtaleBaseChange_of_isAffineOpen`), by the local
+reduction to affine schemes, which holds for every affine morphism
+(`AlgebraicGeometry.Scheme.Hom.isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen`).
+
 ## References
 
 * The Stacks Project, [Tag 04DZ](https://stacks.math.columbia.edu/tag/04DZ), topological
@@ -113,5 +119,18 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
   have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop
   exact (f.mem_essImage_smallEtaleBaseChange_iff V).mpr
     ⟨U, u, g, hu, f.isPullback_of_etale_of_universallyInjective_of_surjective V.hom u g hgu⟩
+
+/-- **Reduction of essential surjectivity to affine schemes.** Let `f : X ⟶ Y` be a universal
+homeomorphism. If for every affine open `U` of `Y` each affine étale scheme over
+`Spec Γ(X, f⁻¹ U)` is the base change of an étale scheme over `Spec Γ(Y, U)`, then every étale
+`X`-scheme is the base change along `f` of an étale `Y`-scheme. -/
+theorem essSurj_smallEtaleBaseChange_of_isAffineOpen
+    (H : ∀ U : Y.Opens, IsAffineOpen U → ∀ (V : Scheme.{u}) [IsAffine V]
+      (v : V ⟶ Spec Γ(f ⁻¹ᵁ U, ⊤)) [AlgebraicGeometry.Etale v],
+      ∃ (W : Scheme.{u}) (w : W ⟶ Spec Γ(U, ⊤)) (g : V ⟶ W),
+        AlgebraicGeometry.Etale w ∧ IsPullback g v w (Spec.map (f ∣_ U).appTop)) :
+    f.smallEtaleBaseChange.EssSurj where
+  mem_essImage V := f.mem_essImage_smallEtaleBaseChange_of_isBasis V
+    (f.isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen H V)
 
 end AlgebraicGeometry.Scheme.Hom

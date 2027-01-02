@@ -42,8 +42,21 @@ but deletes its edges. The isolated vertex `a` is missed by every matching, so i
   matching covers each vertex outside `D(G)`.
 * `SimpleGraph.not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD`: no vertex of `C(G)` is
   adjacent to a vertex of `D(G)`.
+* `SimpleGraph.mem_gallaiEdmondsD_of_adj`, `SimpleGraph.mem_gallaiEdmondsC_of_adj`: an edge
+  leaving `D(G)` or `C(G)` ends in `A(G)`.
 * `SimpleGraph.gallaiEdmondsD_eq_empty_iff`: on a finite vertex type, `D(G)` is empty if and only if
   `G` has a perfect matching.
+* `SimpleGraph.gallaiEdmondsD_eq_univ_of_matchingNum_eq_top`: if `ν(G) = ⊤`, then `D(G)` is the
+  whole vertex set.
+* `SimpleGraph.mem_gallaiEdmondsD_of_injective`: an indexed family of `ν(G)` pairwise disjoint edges
+  avoiding `v` shows that `v` lies in `D(G)`.
+* `SimpleGraph.IsVertexCover.disjoint_gallaiEdmondsD`,
+  `SimpleGraph.IsVertexCover.gallaiEdmondsA_eq`: a finite vertex cover `c` with at most `ν(G)`
+  vertices is disjoint from `D(G)`, and if `D(G)` is the whole complement of `c`, then `A(G) = c`
+  and `C(G)` is empty.
+* `SimpleGraph.gallaiEdmondsD_sum`, `SimpleGraph.gallaiEdmondsA_sum`,
+  `SimpleGraph.gallaiEdmondsC_sum`: for graphs with finite matching numbers, the sets of a disjoint
+  sum `G ⊕g H` are the unions of the sets of `G` and `H`.
 * `SimpleGraph.matchingNum_deleteIncidenceSet_add_one`,
   `SimpleGraph.gallaiEdmondsD_deleteIncidenceSet`, `SimpleGraph.gallaiEdmondsA_deleteIncidenceSet`
   and `SimpleGraph.gallaiEdmondsC_deleteIncidenceSet`: **the stability lemma**. On a finite vertex
@@ -147,6 +160,17 @@ theorem not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD (hv : v ∈ G.gallai
     (hw : w ∈ G.gallaiEdmondsD) : ¬G.Adj v w :=
   fun hvw ↦ hv.2 ⟨hv.1, w, hw, hvw⟩
 
+/-- A neighbour outside `A(G)` of a vertex of `D(G)` lies in `D(G)`. -/
+theorem mem_gallaiEdmondsD_of_adj (hv : v ∈ G.gallaiEdmondsD) (hvw : G.Adj v w)
+    (hw : w ∉ G.gallaiEdmondsA) : w ∈ G.gallaiEdmondsD := by
+  by_contra hwD
+  exact hw ⟨hwD, v, hv, hvw.symm⟩
+
+/-- A neighbour outside `A(G)` of a vertex of `C(G)` lies in `C(G)`. -/
+theorem mem_gallaiEdmondsC_of_adj (hv : v ∈ G.gallaiEdmondsC) (hvw : G.Adj v w)
+    (hw : w ∉ G.gallaiEdmondsA) : w ∈ G.gallaiEdmondsC :=
+  ⟨fun hwD ↦ not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD hv hwD hvw, hw⟩
+
 /-- In the edgeless graph every vertex lies in `D`: its only maximum matching is empty. -/
 @[simp]
 theorem gallaiEdmondsD_bot : (⊥ : SimpleGraph V).gallaiEdmondsD = univ :=
@@ -163,6 +187,163 @@ theorem gallaiEdmondsD_eq_empty_iff [Finite V] :
     rw [hM.2.verts_eq_univ] at h
     rw [eq_of_subset_of_ncard_le (subset_univ _) h.ge]
     exact mem_univ v
+
+/-- If the matching number is infinite, then every vertex is missed by some maximum matching, since
+an infinite matching stays infinite when one edge is deleted. -/
+theorem gallaiEdmondsD_eq_univ_of_matchingNum_eq_top (h : G.matchingNum = ⊤) :
+    G.gallaiEdmondsD = univ := by
+  obtain ⟨M, hmax⟩ := G.exists_maximal_isMatching
+  obtain ⟨hM, hcov⟩ := Subgraph.maximal_isMatching_iff.mp hmax
+  have hinf : M.verts.Infinite := encard_eq_top_iff.mp <| top_unique <|
+    (matchingNum_eq_top_iff_vertexCoverNum_eq_top.mp h).symm.le.trans hcov.vertexCoverNum_le
+  have hmem {N : G.Subgraph} (hN : N.IsMatching) (hNinf : N.verts.Infinite) {v : V}
+      (hv : v ∉ N.verts) : v ∈ G.gallaiEdmondsD := by
+    refine ⟨N, Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr ⟨hN, ?_⟩, hv⟩
+    rw [h, encard_eq_top_iff]
+    exact hN.finite_edgeSet_iff.not.mpr hNinf
+  refine eq_univ_of_forall fun v ↦ ?_
+  by_cases hv : v ∈ M.verts
+  · obtain ⟨w, hvw, -⟩ := hM hv
+    refine hmem (hM.deleteVerts_of_adj hvw) ?_ (by simp)
+    rw [Subgraph.deleteVerts_verts]
+    exact hinf.sdiff (toFinite {v, w})
+  · exact hmem hM hinf hv
+
+/-- If every vertex is covered by all maximum matchings, then `A(G)` is empty. -/
+theorem gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty (h : G.gallaiEdmondsD = ∅) :
+    G.gallaiEdmondsA = ∅ := by
+  ext v
+  simp [h]
+
+/-- If every vertex is missed by some maximum matching, then `A(G)` is empty. -/
+theorem gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_univ (h : G.gallaiEdmondsD = univ) :
+    G.gallaiEdmondsA = ∅ := by
+  ext v
+  simp [h]
+
+/-- If every vertex is missed by some maximum matching, then `C(G)` is empty. -/
+theorem gallaiEdmondsC_eq_empty_of_gallaiEdmondsD_eq_univ (h : G.gallaiEdmondsD = univ) :
+    G.gallaiEdmondsC = ∅ := by
+  ext v
+  simp [h]
+
+/-- `C(G)` is the whole vertex set if and only if every maximum matching covers every vertex. On a
+finite vertex type this means that `G` has a perfect matching
+(`SimpleGraph.gallaiEdmondsD_eq_empty_iff`). -/
+theorem gallaiEdmondsC_eq_univ_iff : G.gallaiEdmondsC = univ ↔ G.gallaiEdmondsD = ∅ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [h] using disjoint_gallaiEdmondsD_gallaiEdmondsC (G := G)
+  · rw [gallaiEdmondsC_eq_compl, h, gallaiEdmondsA_eq_empty_of_gallaiEdmondsD_eq_empty h,
+      union_empty, compl_empty]
+
+/-! ### Certificates for the sets -/
+
+/-- A vertex `v` lies in `D(G)` if some family of pairwise disjoint edges `s(a i, b i)` avoids `v`
+and has at least as many members as the matching number. -/
+theorem mem_gallaiEdmondsD_of_injective {ι : Type*} {x y : ι → V}
+    (hxy : Function.Injective (Sum.elim x y)) (hadj : ∀ i, G.Adj (x i) (y i))
+    (hcard : G.matchingNum ≤ ENat.card ι) (hx : ∀ i, x i ≠ v) (hy : ∀ i, y i ≠ v) :
+    v ∈ G.gallaiEdmondsD := by
+  obtain ⟨M, hM, hMv, hMe⟩ := exists_isMatching_verts_eq_range_union_range hxy hadj
+  refine ⟨M, Subgraph.isMaximumMatching_iff_encard_edgeSet_eq.mpr
+    ⟨hM, le_antisymm hM.encard_edgeSet_le_matchingNum (hMe ▸ hcard)⟩, ?_⟩
+  simp [hMv, hx, hy]
+
+section VertexCover
+
+variable {c : Set V}
+
+/-- Every maximum matching covers a finite vertex cover `c` with at most `ν(G)` vertices, so `c` is
+disjoint from `D(G)`. -/
+theorem IsVertexCover.disjoint_gallaiEdmondsD (hc : G.IsVertexCover c) (hfin : c.Finite)
+    (h : c.encard ≤ G.matchingNum) : Disjoint c G.gallaiEdmondsD := by
+  refine Set.disjoint_left.mpr fun v hv ⟨M, hM, hvM⟩ ↦ ?_
+  -- If `M` misses `v`, it is a matching of `G − v`, which `c \ {v}` covers.
+  obtain ⟨N, hN, -, hNe⟩ := hM.isMatching.exists_isMatching_deleteIncidenceSet hvM
+  have hc' : (G.deleteIncidenceSet v).IsVertexCover (c \ {v}) := fun x y hxy ↦ by
+    obtain ⟨hxy, hxv, hyv⟩ := deleteIncidenceSet_adj.mp hxy
+    exact (hc hxy).imp (⟨·, hxv⟩) (⟨·, hyv⟩)
+  have hle := hN.encard_edgeSet_le_encard_of_isVertexCover hc'
+  rw [hNe, hM.encard_edgeSet_eq] at hle
+  exact (hfin.sdiff.encard_lt_encard (sdiff_singleton_ssubset.mpr hv)).not_ge (h.trans hle)
+
+/-- If `c` is a finite vertex cover with at most `ν(G)` vertices and every vertex outside `c` lies
+in `D(G)`, then `D(G)` is the complement of `c`. -/
+theorem IsVertexCover.gallaiEdmondsD_eq_compl (hc : G.IsVertexCover c) (hfin : c.Finite)
+    (h : c.encard ≤ G.matchingNum) (hD : cᶜ ⊆ G.gallaiEdmondsD) : G.gallaiEdmondsD = cᶜ :=
+  (subset_compl_iff_disjoint_left.mpr (hc.disjoint_gallaiEdmondsD hfin h)).antisymm hD
+
+/-- If `c` is a finite vertex cover with at most `ν(G)` vertices and every vertex outside `c` lies
+in `D(G)`, then `A(G) = c`. -/
+theorem IsVertexCover.gallaiEdmondsA_eq (hc : G.IsVertexCover c) (hfin : c.Finite)
+    (h : c.encard ≤ G.matchingNum) (hD : cᶜ ⊆ G.gallaiEdmondsD) : G.gallaiEdmondsA = c := by
+  ext v
+  rw [mem_gallaiEdmondsA_iff, hc.gallaiEdmondsD_eq_compl hfin h hD, mem_compl_iff, not_not,
+    and_iff_left_iff_imp]
+  intro hv
+  -- As `c` is a minimum vertex cover, `c \ {v}` misses an edge, whose other end is outside `c`.
+  by_contra! hvc
+  have hc' : G.IsVertexCover (c \ {v}) := fun x y hxy ↦ by
+    by_cases hxv : x = v
+    · subst hxv
+      exact .inr ⟨not_not.mp fun hy ↦ hvc y hy hxy, hxy.ne'⟩
+    by_cases hyv : y = v
+    · subst hyv
+      exact .inl ⟨not_not.mp fun hx ↦ hvc x hx hxy.symm, hxv⟩
+    exact (hc hxy).imp (⟨·, hxv⟩) (⟨·, hyv⟩)
+  exact (hfin.sdiff.encard_lt_encard (sdiff_singleton_ssubset.mpr hv)).not_ge
+    ((h.trans G.matchingNum_le_vertexCoverNum).trans hc'.vertexCoverNum_le)
+
+/-- If `c` is a vertex cover with at most `ν(G)` vertices and every vertex outside `c` lies in
+`D(G)`, then `C(G)` is empty. -/
+theorem IsVertexCover.gallaiEdmondsC_eq_empty (hc : G.IsVertexCover c)
+    (h : c.encard ≤ G.matchingNum) (hD : cᶜ ⊆ G.gallaiEdmondsD) : G.gallaiEdmondsC = ∅ := by
+  by_cases hfin : c.Finite
+  · rw [gallaiEdmondsC_eq_compl, hc.gallaiEdmondsD_eq_compl hfin h hD,
+      hc.gallaiEdmondsA_eq hfin h hD, compl_union_self, compl_univ]
+  · exact gallaiEdmondsC_eq_empty_of_gallaiEdmondsD_eq_univ <|
+      gallaiEdmondsD_eq_univ_of_matchingNum_eq_top <|
+      top_unique ((encard_eq_top_iff.mpr hfin).symm.le.trans h)
+
+end VertexCover
+
+/-! ### Disjoint sums -/
+
+section Sum
+
+variable {W : Type*} {H : SimpleGraph W}
+
+/-- For graphs with finite matching numbers, `D(G ⊕g H)` is the disjoint union of `D(G)` and
+`D(H)`. -/
+@[simp]
+theorem gallaiEdmondsD_sum (hG : G.matchingNum ≠ ⊤) (hH : H.matchingNum ≠ ⊤) :
+    (G ⊕g H).gallaiEdmondsD = Sum.inl '' G.gallaiEdmondsD ∪ Sum.inr '' H.gallaiEdmondsD := by
+  obtain ⟨A₀, hA₀⟩ := G.exists_isMaximumMatching hG
+  obtain ⟨B₀, hB₀⟩ := H.exists_isMaximumMatching hH
+  ext x
+  simp only [mem_gallaiEdmondsD_iff, (G.subgraphSumEquiv H).symm.surjective.exists, Prod.exists,
+    isMaximumMatching_subgraphSumEquiv_symm_iff hG hH]
+  cases x with
+  | inl v =>
+    simpa using ⟨fun ⟨A, ⟨hA, _⟩, hv⟩ ↦ ⟨A, hA, hv⟩, fun ⟨A, hA, hv⟩ ↦ ⟨A, ⟨hA, B₀, hB₀⟩, hv⟩⟩
+  | inr w =>
+    simpa using ⟨fun ⟨_, B, ⟨_, hB⟩, hw⟩ ↦ ⟨B, hB, hw⟩, fun ⟨B, hB, hw⟩ ↦ ⟨A₀, B, ⟨hA₀, hB⟩, hw⟩⟩
+
+/-- For graphs with finite matching numbers, `A(G ⊕g H)` is the disjoint union of `A(G)` and
+`A(H)`. -/
+@[simp]
+theorem gallaiEdmondsA_sum (hG : G.matchingNum ≠ ⊤) (hH : H.matchingNum ≠ ⊤) :
+    (G ⊕g H).gallaiEdmondsA = Sum.inl '' G.gallaiEdmondsA ∪ Sum.inr '' H.gallaiEdmondsA := by
+  ext (v | w) <;> simp [hG, hH]
+
+/-- For graphs with finite matching numbers, `C(G ⊕g H)` is the disjoint union of `C(G)` and
+`C(H)`. -/
+@[simp]
+theorem gallaiEdmondsC_sum (hG : G.matchingNum ≠ ⊤) (hH : H.matchingNum ≠ ⊤) :
+    (G ⊕g H).gallaiEdmondsC = Sum.inl '' G.gallaiEdmondsC ∪ Sum.inr '' H.gallaiEdmondsC := by
+  ext (v | w) <;> simp [hG, hH]
+
+end Sum
 
 /-! ### The stability lemma -/
 

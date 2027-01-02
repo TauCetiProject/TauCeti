@@ -433,8 +433,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sub_mem
       hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP' hP'e hΦ hP'G hcE hcF
   rw [h, h']
   refine ContinuousLinearMap.equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
-    hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
-    hcl hcl' hf hf' hF hF' ?_
+    hcE hcF hcl hcl' hf hf' hF hF' ?_
   rw [← ContinuousLinearMap.comp_sub,
     ← sectionChartSobolevExtension_sub_of_mem (s := m) (q := 0) hP' hP hψ hρψ (sub_self m).ge
       (sub_self m).ge]
@@ -495,8 +494,7 @@ theorem isLocallyConstant_sectionChartSobolevEquivariantIndex {X : Type*} [Topol
       ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (P := A x) (hA x) (hAe x) hΦ (hAG x) hcE hcF
   simp only [h]
   exact ContinuousLinearMap.isLocallyConstant_equivariantIndex_graphSndIntertwiningMap
-    hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
-    (continuous_const.clm_comp hcont) hcl hf hF
+    hcE hcF (continuous_const.clm_comp hcont) hcl hf hF
 
 /-- **Homotopy invariance of the equivariant index along a segment.** Let a compact group act as in
 `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`, and let `P, R : Γ(E) → Γ(F)` be

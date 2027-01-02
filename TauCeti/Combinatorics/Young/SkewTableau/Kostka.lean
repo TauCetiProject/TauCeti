@@ -26,6 +26,10 @@ of the Schur functions.
 * `TauCeti.skewKostkaNumber_ne_zero_iff`: it is nonzero exactly when such a tableau exists.
 * `TauCeti.skewKostkaNumber_bot`: on a straight shape `λ/∅` it is the Kostka number of `λ`.
 * `TauCeti.skewKostkaNumber_eq_zero_of_not_le`: it vanishes unless `μ ≤ λ`.
+* `TauCeti.skewKostkaNumber_eq_zero_of_infinite_support`: it vanishes when the weight function has
+  infinite support.
+* `TauCeti.SkewSemistandardYoungTableau.card_eq_of_content_eq`: a semistandard tableau of shape
+  `λ/μ` whose content is the diagram `ν` forces `|λ| = |μ| + |ν|`.
 
 ## References
 
@@ -72,6 +76,24 @@ instance SkewSemistandardYoungTableau.finite_content_eq (inner outer : YoungDiag
       BoundedSkewSSYT (T₀.content.support.sup id + 1) inner outer))
     fun T T' hTT' => Subtype.ext (Subtype.mk.inj hTT')
 
+/-- **The sizes add up for a skew tableau whose content is a diagram**: a semistandard tableau of
+shape `outer / inner` containing each letter `k` exactly `μ.rowLen k` times forces
+`|outer| = |inner| + |μ|`, as its content counts its cells. -/
+theorem SkewSemistandardYoungTableau.card_eq_of_content_eq {inner outer μ : YoungDiagram}
+    (T : SkewSemistandardYoungTableau inner outer) (h : ⇑T.content = μ.rowLen) :
+    outer.card = inner.card + μ.card := by
+  have hle : inner.card ≤ outer.card :=
+    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr T.le)
+  have hsum : (T.content.sum fun _ m => m) = μ.card := by
+    have hs : T.content.support ⊆ Finset.range (μ.colLen 0) := by
+      intro k hk
+      rw [Finsupp.mem_support_iff, h] at hk
+      exact Finset.mem_range.mpr (YoungDiagram.rowLen_pos_iff.mp (Nat.pos_of_ne_zero hk))
+    rw [Finsupp.sum_of_support_subset _ hs _ fun _ _ => rfl, h]
+    exact (YoungDiagram.card_eq_sum_range_rowLen μ le_rfl).symm
+  have := T.sum_content
+  omega
+
 /-- A skew Kostka number is nonzero exactly when a tableau of the prescribed skew shape and content
 exists. -/
 theorem skewKostkaNumber_ne_zero_iff {inner outer : YoungDiagram} {w : ℕ → ℕ} :
@@ -95,5 +117,13 @@ theorem skewKostkaNumber_eq_zero_of_not_le {inner outer : YoungDiagram} (h : ¬i
   haveI : IsEmpty {T : SkewSemistandardYoungTableau inner outer // ⇑T.content = w} :=
     ⟨fun T => h T.val.le⟩
   Nat.card_of_isEmpty
+
+/-- **A skew Kostka number vanishes when the weight function has infinite support**: a tableau uses
+only finitely many letters. -/
+theorem skewKostkaNumber_eq_zero_of_infinite_support (inner outer : YoungDiagram) {w : ℕ → ℕ}
+    (hw : (Function.support w).Infinite) : skewKostkaNumber inner outer w = 0 := by
+  by_contra h
+  obtain ⟨T, rfl⟩ := skewKostkaNumber_ne_zero_iff.mp h
+  exact hw T.content.hasFiniteSupport
 
 end TauCeti

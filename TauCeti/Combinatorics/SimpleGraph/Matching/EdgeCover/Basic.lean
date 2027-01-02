@@ -25,9 +25,10 @@ vertex (there is no edge cover) and when `V` is infinite (every edge cover is in
 The two inequalities of Gallai's identity come from two constructions, neither of which needs
 `V` to be finite.
 
-* A matching `M` extends to an edge cover by adding, at each vertex it leaves unmatched, one edge of
-  `G` at that vertex; this cover has at most `|M| + |V \ V(M)|` edges, and for a maximum matching
-  that number is `n − ν(G)`.
+* If every vertex of `G` has a neighbour, a matching `M` extends to an edge cover by adding, at each
+  vertex it leaves unmatched, one edge of `G` at that vertex; this cover has at most
+  `|M| + |V \ V(M)|` edges. When `V` is finite and `M` is a maximum matching, that number is
+  `n − ν(G)`.
 * Every set `F` of edges of `G` contains a matching `M` with `|V(F)| ≤ |M| + |F|`, where `V(F)` is
   the set of vertices lying on an edge of `F`. The bound is trivial when `F` is infinite. When `F`
   is finite, add its edges one at a time: an edge with both ends new to `V(F)` extends the
@@ -48,7 +49,8 @@ The two inequalities of Gallai's identity come from two constructions, neither o
 * `SimpleGraph.edgeCoverNum_eq_top_iff`: the edge cover number is `⊤` exactly when `G` has an
   isolated vertex or `V` is infinite.
 * `SimpleGraph.matchingNum_add_edgeCoverNum`: **Gallai's identity** `ν(G) + ρ(G) = n` for a graph
-  in which every vertex has a neighbour.
+  in which every vertex has a neighbour, and its form on a finite vertex type
+  `SimpleGraph.edgeCoverNum_eq_natCard_sub_matchingNum`, `ρ(G) = n - ν(G)`.
 
 ## References
 
@@ -313,5 +315,14 @@ theorem matchingNum_add_edgeCoverNum (h : ∀ v, ∃ w, G.Adj v w) :
         _ = ENat.card V := encard_add_encard_compl _
   · obtain ⟨F, hF, hFnum⟩ := edgeCoverNum_exists h
     exact hFnum ▸ hF.card_le_matchingNum_add_encard
+
+/-- **Gallai's identity**, solved for the edge cover number: if `G` is a graph on a finite vertex
+type in which every vertex has a neighbour, then `ρ(G) = n - ν(G)`. -/
+theorem edgeCoverNum_eq_natCard_sub_matchingNum [Finite V] (h : ∀ v, ∃ w, G.Adj v w) :
+    G.edgeCoverNum = (Nat.card V - G.matchingNum.toNat : ℕ) := by
+  have h' := G.matchingNum_add_edgeCoverNum h
+  rw [ENat.card_eq_coe_natCard, ← ENat.natCast_toNat G.matchingNum_ne_top_of_finite] at h'
+  rw [ENat.natCast_sub]
+  exact (ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h')
 
 end SimpleGraph

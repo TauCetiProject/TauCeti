@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
-public import Mathlib.Geometry.Manifold.Submersion
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.NormalForm.Submersion
+import TauCeti.Geometry.Manifold.Submersion.FibredChart
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The submersion normal form of a scalar function at a regular point
@@ -28,8 +32,9 @@ derivative stays invertible, and followed by `L⁻¹`, gives the chart
 
 (`TauCeti.scalarSubmersionChartAt_extend_apply`), so that `f` reads as `v ↦ D v + f x` in these
 coordinates (`TauCeti.apply_scalarSubmersionChartAt_extend_symm`). With the chart `t ↦ t - f x` of
-`ℝ`, this is the projection `Prod.fst ∘ L`: if `f` is `C^n` near `x`, `1 ≤ n`, then `f` is a `C^n`
-submersion at `x` with complement `ker D` (`TauCeti.IsRegularPoint.isSubmersionAtOfComplement`).
+`ℝ`, this is the projection `Prod.fst ∘ L`. That `f` is a submersion at `x` with complement the
+kernel of its derivative, when it is `C^n` near `x` with `1 ≤ n`, is a case of the submersion
+theorem `ContMDiffOn.isSubmersionAtOfComplement_iff`; this file is about the explicit chart.
 
 On a regular level `f⁻¹(c)` the second coordinate is all that remains: the chart restricts on the
 level to the preferred level chart `TauCeti.regularLevelChartAt`, built from the same `D`,
@@ -39,6 +44,13 @@ charts have the same domain on the level (`TauCeti.preimage_coe_scalarSubmersion
 Charts of the sublevels `{f ≤ c}` adapted to their boundary level `f⁻¹(c)` are read off from this
 comparison.
 
+Without the explicit formulas, the submersion theorem gives *level-adapted* charts: near a point
+`x` where `df ≠ 0`, a function which is `C^n` near `x`, `1 ≤ n`, is up to sign and a constant the
+first coordinate of a `C^n` partial diffeomorphism onto an open subset of `ℝ × V`, for any normed
+space `V` of dimension `dim E - 1` (`ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub`). In such a
+chart the first component of a tangent vector `u` is `-df(u)`
+(`PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv`).
+
 ## Main declarations
 
 * `TauCeti.scalarSubmersionChartAt`: the submersion chart of `f` at a regular point.
@@ -46,11 +58,12 @@ comparison.
   `TauCeti.scalarSubmersionChartAt_extend_symm_apply` and
   `TauCeti.mem_scalarSubmersionChartAt_extend_target_iff`: the chart formulas.
 * `TauCeti.scalarSubmersionChartAt_mem_maximalAtlas`: the chart is a `C^n` chart of `M`.
-* `TauCeti.IsRegularPoint.isSubmersionAtOfComplement`: `f` is a `C^n` submersion at `x` with
-  complement `ker D`.
 * `TauCeti.scalarSubmersionChartAt_extend_coe` and
   `TauCeti.preimage_coe_scalarSubmersionChartAt_source`: on a regular level, the chart is the
   preferred level chart.
+* `ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub`: level-adapted charts at regular points.
+* `PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv`: the first component of the derivative of a
+  level-adapted chart is `-df`.
 
 ## References
 
@@ -235,17 +248,6 @@ private theorem contMDiffAt_modelChart_symm {n : ℕ∞ω} [IsManifold I n M] {v
   rw [OpenPartialHomeomorph.coe_trans_symm]
   exact hchart.comp v hcoord
 
-/-- The submersion chart, restricted to an open set on which `f` is `C^n`, is a chart of the `C^n`
-maximal atlas of the self-modelled copy of `M`. -/
-private theorem restrOpen_modelChart_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n M]
-    {U : Set (BoundarylessModel I M)} (hU : IsOpen U)
-    (hfU : ∀ y ∈ U, ContMDiffAt I 𝓘(ℝ) n f ((BoundarylessModel.homeomorph I M).symm y)) :
-    (modelChart hf hx).restrOpen U hU ∈
-      IsManifold.maximalAtlas 𝓘(ℝ, E) n (BoundarylessModel I M) := by
-  refine OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn _ (fun y hy ↦ ?_) fun v hv ↦ ?_
-  · exact (contMDiffAt_modelChart hf hx hy.1 (hfU y hy.2)).contMDiffWithinAt
-  · exact (contMDiffAt_modelChart_symm hf hx hv.1 (hfU _ hv.2)).contMDiffWithinAt
-
 end ScalarSubmersion
 
 open ScalarSubmersion
@@ -378,41 +380,6 @@ theorem scalarSubmersionChartAt_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n 
   · exact (contMDiffAt_modelChart_symm hf hx hv
       (hfy _ ((modelChart hf hx).map_target hv))).contMDiffWithinAt
 
-/-- **A regular point of a scalar function is a submersion point.** If `f` is `C^n` near a regular
-point `x`, with `1 ≤ n`, then `f` is a `C^n` submersion at `x` with complement the kernel of the
-derivative `D` of `f` in the preferred extended chart at `x`. In the submersion chart at `x`,
-restricted to where `f` is `C^n`, and the chart `t ↦ t - f x` of `ℝ`, the map `f` is the
-projection `Prod.fst ∘ L`, where `L v = (D v, P v)` for the chosen projection `P` onto `ker D`. -/
-theorem IsRegularPoint.isSubmersionAtOfComplement {n : ℕ∞ω} [IsManifold I n M]
-    (hx : IsRegularPoint I 𝓘(ℝ) f x) (hn : 1 ≤ n) (hfn : ∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(ℝ) n f y) :
-    Manifold.IsSubmersionAtOfComplement
-      (fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x)).ker I 𝓘(ℝ) n f x := by
-  obtain ⟨U, hfU, hU, hxU⟩ := eventually_nhds_iff.1 hfn
-  have hf : ContMDiffAt I 𝓘(ℝ) 1 f x := (hfU x hxU).of_le hn
-  have hU' : IsOpen ((BoundarylessModel.homeomorph I M).symm ⁻¹' U) :=
-    hU.preimage (BoundarylessModel.homeomorph I M).symm.continuous
-  set φ := (modelChart hf hx).restrOpen _ hU'
-  -- The chart `t ↦ t - f x` of `ℝ`.
-  have hsub : (Homeomorph.subRight (f x)).toOpenPartialHomeomorph ∈
-      IsManifold.maximalAtlas 𝓘(ℝ) n ℝ :=
-    OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn _
-      (contMDiffOn_iff_contDiffOn.2 (contDiff_id.sub contDiff_const).contDiffOn)
-      (contMDiffOn_iff_contDiffOn.2 (contDiff_id.add contDiff_const).contDiffOn)
-  have hφ : ⇑φ.symm = (modelChart hf hx).symm := OpenPartialHomeomorph.coe_restrOpen_symm _ _
-  refine Manifold.IsSubmersionAtOfComplement.mk_of_charts (coordEquiv hx)
-    (BoundarylessModel.originalChart I φ) (Homeomorph.subRight (f x)).toOpenPartialHomeomorph
-    ?_ (mem_univ _) ?_ hsub (fun _ _ ↦ mem_univ _) fun v hv ↦ ?_
-  · rw [BoundarylessModel.originalChart_source, mem_preimage]
-    refine ⟨?_, by rwa [mem_preimage, Homeomorph.symm_apply_apply]⟩
-    have h := mem_scalarSubmersionChartAt_source hf hx
-    rwa [scalarSubmersionChartAt, BoundarylessModel.originalChart_source, mem_preimage] at h
-  · exact (BoundarylessModel.originalChart_mem_maximalAtlas_iff I φ n).2
-      (restrOpen_modelChart_mem_maximalAtlas hf hx hU' fun y hy ↦ hfU _ hy)
-  · rw [BoundarylessModel.originalChart_extend_target] at hv
-    rw [comp_apply, comp_apply, BoundarylessModel.originalChart_extend_symm_apply, hφ,
-      OpenPartialHomeomorph.extend_coe, modelWithCornersSelf_coe, id_comp]
-    exact apply_modelChart_symm hf hx hv.1
-
 end Chart
 
 /-- For the height projection on `M × ℝ`, the submersion coordinates are just the
@@ -477,3 +444,43 @@ theorem preimage_coe_scalarSubmersionChartAt_source (x : {x : M // f x = c}) :
   rfl
 
 end TauCeti
+
+/-- **Level-adapted charts.** Near a point `x` where `df ≠ 0`, a function `f` which is `C^n`,
+`1 ≤ n`, on an open set containing `x` is, up to sign and a constant, the first coordinate of a
+`C^n` partial diffeomorphism `Φ` onto an open subset of `ℝ × V`: `(Φ y).1 = f x - f y`. Here `V` is
+any normed space of dimension `dim M - 1`. -/
+theorem ContMDiffOn.exists_partialDiffeomorph_fst_eq_sub {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M] {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {n : ℕ∞ω} [IsManifold I n M] {f : M → ℝ}
+    {s : Set M} (hf : ContMDiffOn I 𝓘(ℝ) n f s) (hs : IsOpen s) {x : M} (hxs : x ∈ s)
+    (hn : 1 ≤ n) (hx : mvfderiv I f x ≠ 0) (hV : Module.finrank ℝ V + 1 = Module.finrank ℝ E) :
+    ∃ Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × V) M (ℝ × V) n,
+      x ∈ Φ.source ∧ ∀ y ∈ Φ.source, (Φ y).1 = f x - f y := by
+  let D : E →L[ℝ] ℝ := mfderiv I 𝓘(ℝ) (fun y ↦ f x - f y) x
+  have hD : D ≠ 0 := fun h ↦ hx (by
+    rw [← neg_eq_zero, ← TauCeti.mvfderiv_const_sub (f x), TauCeti.mvfderiv_eq_zero_iff]
+    exact h)
+  have hsurj : Surjective D := ContinuousLinearMap.surjective_iff_ne_zero.2 hD
+  have hker : Module.finrank ℝ D.ker = Module.finrank ℝ V := Nat.add_right_cancel
+    ((Module.Dual.finrank_ker_add_one_of_ne_zero (f := D.toLinearMap)
+      (ContinuousLinearMap.coe_injective.ne hD)).trans hV.symm)
+  exact ((contMDiffOn_const.sub hf).isSubmersionAtOfComplement_of_hasRightInverse_mfderiv hs hxs hn
+    (ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional hsurj)
+    (ContinuousLinearEquiv.ofFinrankEq hker)).exists_partialDiffeomorph_fst_eq
+
+/-- In a level-adapted chart `Φ`, one whose first coordinate is `c - f`, the first component of a
+tangent vector `u` is `-df(u)`. -/
+theorem PartialDiffeomorph.fst_mfderiv_eq_neg_mvfderiv {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞ω} {f : M → ℝ}
+    {c : ℝ} (Φ : PartialDiffeomorph I 𝓘(ℝ, ℝ × V) M (ℝ × V) n) (hn : n ≠ 0)
+    (hΦ : ∀ y ∈ Φ.source, (Φ y).1 = c - f y) {x : M} (hx : x ∈ Φ.source) (u : TangentSpace I x) :
+    (mfderiv I 𝓘(ℝ, ℝ × V) Φ x u : ℝ × V).1 = -mvfderiv I f x u := by
+  have h1 := (Φ.mdifferentiableAt hn hx).mvfderiv_fst_apply u
+  have h2 : (fun y ↦ (Φ y).1) =ᶠ[𝓝 x] fun y ↦ c - f y := by
+    filter_upwards [Φ.open_source.mem_nhds hx] with y hy
+    exact hΦ y hy
+  rw [h2.mvfderiv_eq, TauCeti.mvfderiv_const_sub, neg_apply] at h1
+  -- The tangent space of `ℝ × V` is `ℝ × V`, so `mvfderiv` of `Φ` is its `mfderiv`.
+  exact h1.symm

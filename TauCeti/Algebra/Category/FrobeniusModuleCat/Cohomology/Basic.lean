@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
-public import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
@@ -44,6 +44,8 @@ Horizontal isomorphisms induce fixed-ring-linear equivalences on `ker (F - 1)` a
 * `TauCeti.FrobeniusModuleCat.fixedRingFrobenius`: the Frobenius as an `S^{σ = 1}`-linear
   endomorphism.
 * `TauCeti.FrobeniusModuleCat.frobeniusSubOne`: the `S^{σ = 1}`-linear map `F - 1`.
+* `TauCeti.FrobeniusModuleCat.unitFrobenius`: `σ` as an `S^{σ = 1}`-linear endomorphism of `S`, the
+  Frobenius of the unit module.
 * `TauCeti.FrobeniusModuleCat.cochainComplex`: the Frobenius cohomology complex
   `M --(F - 1)--> M` in degrees `0` and `1`.
 * `TauCeti.FrobeniusModuleCat.cochainComplexFunctor`: the Frobenius cohomology complex as a
@@ -64,6 +66,8 @@ Horizontal isomorphisms induce fixed-ring-linear equivalences on `ker (F - 1)` a
 * `TauCeti.FrobeniusModuleCat.homologyZeroIso_hom_naturality` and
   `TauCeti.FrobeniusModuleCat.homologyOneIso_inv_naturality`: these identifications are natural
   in the linearized Frobenius module.
+* `TauCeti.FrobeniusModuleCat.isZero_cochainComplex_homology_of_frobeniusSubOne_surjective`: if
+  `F - 1` is surjective, then the cohomology vanishes outside degree `0`.
 * `TauCeti.FrobeniusModuleCat.frobeniusSubOne_injective_iff_of_iso` and
   `TauCeti.FrobeniusModuleCat.frobeniusSubOne_surjective_iff_of_iso` show that injectivity and
   surjectivity of `F - 1` are preserved by horizontal isomorphisms.
@@ -96,15 +100,15 @@ variable {k : Type*} [CommSemiring k] [Algebra k S]
 
 /-- The Frobenius differential over any base semiring whose image is fixed by the shift. -/
 noncomputable def frobeniusSubOneOfAlgebra : Module.End k M.carrier :=
-  M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1
+  M.frobenius.restrictScalarsₛₗ hσ - 1
 
 theorem frobeniusSubOneOfAlgebra_def :
-    M.frobeniusSubOneOfAlgebra hσ = M.frobenius.toLinearMapOfMapAlgebraMap hσ - 1 := (rfl)
+    M.frobeniusSubOneOfAlgebra hσ = M.frobenius.restrictScalarsₛₗ hσ - 1 := (rfl)
 
 @[simp]
 theorem frobeniusSubOneOfAlgebra_apply (m : M.carrier) :
     M.frobeniusSubOneOfAlgebra hσ m = M.frobenius m - m := by
-  rw [frobeniusSubOneOfAlgebra, LinearMap.sub_apply, LinearMap.coe_toLinearMapOfMapAlgebraMap,
+  rw [frobeniusSubOneOfAlgebra, LinearMap.sub_apply, LinearMap.coe_restrictScalarsₛₗ,
     one_apply_eq_self]
 
 /-- Restricting the differential to constants preserves the fixed-vector criterion. -/
@@ -220,12 +224,12 @@ end IsoOfAlgebra
 /-- The Frobenius of a linearized Frobenius module as an endomorphism linear over the fixed ring
 `S^{σ = 1}`, which it is because the Frobenius is `σ`-semilinear. -/
 noncomputable def fixedRingFrobenius : Module.End (σ.eqLocus (RingHom.id S)) M.carrier :=
-  M.frobenius.toLinearMapOfMapAlgebraMap (fun t ↦ t.prop)
+  M.frobenius.restrictScalarsₛₗ (fun t ↦ t.prop)
 
 @[simp]
-theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m := by
-  exact congrFun (M.frobenius.coe_toLinearMapOfMapAlgebraMap
-    (F := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)) m
+theorem fixedRingFrobenius_apply (m : M.carrier) : M.fixedRingFrobenius m = M.frobenius m :=
+  LinearMap.restrictScalarsₛₗ_apply (τ := RingHom.id (σ.eqLocus (RingHom.id S)))
+    (fun t ↦ t.prop) M.frobenius m
 
 /-- The map `F - 1` of a linearized Frobenius module, linear over the fixed ring `S^{σ = 1}`
 because the Frobenius is `σ`-semilinear. It is not `S`-linear in general. -/
@@ -243,6 +247,22 @@ theorem frobeniusSubOne_apply (m : M.carrier) : M.frobeniusSubOne m = M.frobeniu
 theorem mem_ker_frobeniusSubOne {m : M.carrier} :
     m ∈ LinearMap.ker M.frobeniusSubOne ↔ M.frobenius m = m :=
   M.mem_ker_frobeniusSubOneOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)
+
+open MonoidalCategory in
+variable (σ) in
+/-- The endomorphism `σ` of `S` as a linear endomorphism over its fixed ring `S^{σ = 1}`: the
+Frobenius of the unit linearized Frobenius module, whose underlying module is `S`. -/
+noncomputable def unitFrobenius : Module.End (σ.eqLocus (RingHom.id S)) S :=
+  (𝟙_ (FrobeniusModuleCat σ)).fixedRingFrobenius
+
+open MonoidalCategory in
+@[simp]
+theorem unitFrobenius_apply (r : S) : unitFrobenius σ r = σ r :=
+  ((𝟙_ (FrobeniusModuleCat σ)).fixedRingFrobenius_apply r).trans (tensorUnit_frobenius_apply r)
+
+/-- The powers of `unitFrobenius σ` are the iterates of `σ`. -/
+theorem unitFrobenius_pow_apply (k : ℕ) (r : S) : (unitFrobenius σ ^ k) r = σ^[k] r := by
+  rw [pow_apply_eq_iterate, funext (unitFrobenius_apply (σ := σ))]
 
 end frobeniusSubOne
 
@@ -416,6 +436,14 @@ theorem isZero_cochainComplex_homology_of_frobeniusSubOne_bijective (n : ℤ)
     IsZero (M.cochainComplex.homology n) :=
   M.fixedRingFrobenius.isZero_subOneComplex_homology_of_sub_one_bijective
     ComplexShape.up_rel_zero_one n (M.frobeniusSubOne_def ▸ h)
+
+variable {M} in
+/-- If `F - 1` is surjective, then the Frobenius cohomology vanishes outside degree `0`. -/
+theorem isZero_cochainComplex_homology_of_frobeniusSubOne_surjective
+    (h : Function.Surjective M.frobeniusSubOne) {n : ℤ} (hn : n ≠ 0) :
+    IsZero (M.cochainComplex.homology n) :=
+  M.fixedRingFrobenius.isZero_subOneComplex_homology_of_sub_one_surjective
+    ComplexShape.up_rel_zero_one n hn (M.frobeniusSubOne_def ▸ h)
 
 /-- The Frobenius cohomology in degree `0` is the module `ker (F - 1)` of Frobenius-fixed
 vectors. -/

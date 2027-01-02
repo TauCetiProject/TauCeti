@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.LinearAlgebra.Center
 
 /-!
 # The rank-one quadratic endomorphism of the Seiberg–Witten equations
@@ -33,6 +34,8 @@ derivative are only real-linear.
 * `trace_quadraticEnd`: `Q₀(ψ)` is trace free when `E` has complex dimension two.
 * `isSelfAdjoint_quadraticEnd`: `Q₀(ψ)` is self-adjoint.
 * `quadraticEnd_apply_self`: `Q₀(ψ) ψ = (‖ψ‖² / 2) ψ`.
+* `exists_eq_smul_one_of_forall_apply_quadraticEnd`: an endomorphism `T` with
+  `T (Q₀(ψ) ψ) = Q₀(ψ) (T ψ)` for every `ψ` is scalar.
 * `quadraticEnd_smul`, `quadraticEnd_smul_of_norm_eq_one`: `Q₀(c ψ) = |c|² Q₀(ψ)`; in particular
   `Q₀` is invariant under unit phases.
 * `quadraticEnd_linearIsometryEquiv_apply`: `Q₀(U ψ) = U Q₀(ψ) U⁻¹` for a unitary isomorphism `U`.
@@ -133,6 +136,21 @@ theorem trace_quadraticEnd (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
 theorem isSelfAdjoint_quadraticEnd [CompleteSpace E] (ψ : E) :
     IsSelfAdjoint (quadraticEnd ψ) := by
   simp [IsSelfAdjoint, quadraticEnd, star_eq_adjoint, adjoint_id]
+
+/-- **An endomorphism commuting with every `Q₀(ψ)` at `ψ` is scalar**: if
+`T (Q₀(ψ) ψ) = Q₀(ψ) (T ψ)` for every `ψ`, then `T` is multiplication by a complex number. -/
+theorem exists_eq_smul_one_of_forall_apply_quadraticEnd {T : Module.End ℂ E}
+    (hT : ∀ ψ, T (quadraticEnd ψ ψ) = quadraticEnd ψ (T ψ)) : ∃ a : ℂ, T = a • 1 := by
+  refine LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent fun ψ ↦ ?_
+  rw [LinearIndependent.pair_iff]
+  push Not
+  rcases eq_or_ne ψ 0 with rfl | hψ
+  · exact ⟨1, 0, by simp, by simp⟩
+  -- The hypothesis at `ψ` reads `‖ψ‖² T ψ = ⟪ψ, T ψ⟫ ψ`.
+  have h := hT ψ
+  rw [quadraticEnd_apply_self, map_smul, quadraticEnd_apply] at h
+  refine ⟨⟪ψ, T ψ⟫_ℂ, -(‖ψ‖ : ℂ) ^ 2, ?_, fun _ ↦ by simpa using hψ⟩
+  linear_combination (norm := module) -h
 
 /-- `Q₀(ψ)` scales the norm of every vector by exactly `‖ψ‖² / 2`: for `ψ ≠ 0` it is `‖ψ‖² / 2`
 times the reflection fixing `ψ` and negating its orthogonal complement. -/

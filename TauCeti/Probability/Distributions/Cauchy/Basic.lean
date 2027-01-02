@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT 5.6 High
 module
 
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Analysis.Fourier.ExpNegAbs
+public import TauCeti.Analysis.Fourier.Exp.NegAbs
 public import TauCeti.Probability.Distributions.Dirac
 
 /-!
@@ -55,9 +57,14 @@ a common location and scale has exactly the parent law.
 * `TauCeti.Probability.integral_Iic_cauchyPDFReal` — the integral of the Cauchy density over a left
   half-line;
 * `TauCeti.Probability.cdf_cauchyMeasure_of_scale_ne_zero` — the Cauchy cdf at nonzero scale;
+* `TauCeti.Probability.cauchyMeasure_closedBall` — the mass of an interval centred at the location
+  parameter;
+* `TauCeti.Probability.cauchyMeasure_Ioi` — the mass of a right half-line;
 * `TauCeti.Probability.cdf_cauchyMeasure_zero_scale` — the cdf of the zero-scale Dirac law;
 * `TauCeti.Probability.not_integrable_id_cauchyMeasure` — a nondegenerate Cauchy law has no first
   moment;
+* `TauCeti.Probability.not_integrable_pow_cauchyMeasure` — every positive integer power is
+  nonintegrable for a nondegenerate Cauchy law;
 * `TauCeti.Probability.integrableExpSet_id_cauchyMeasure` — its exponential-integrability domain is
   `{0}`;
 * `TauCeti.Probability.integrable_exp_mul_id_cauchyMeasure_iff` — an exponential integrand is
@@ -81,7 +88,9 @@ a common location and scale has exactly the parent law.
 * `ProbabilityTheory.IndepFun.hasLaw_add_cauchyMeasure` — the same for sums of independent
   Cauchy variables;
 * `ProbabilityTheory.iIndepFun.hasLaw_average_cauchyMeasure` — stability of the family under
-  averaging.
+  averaging;
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure` — the averages of the
+  first `n` variables of an independent Cauchy sequence converge in distribution to the same law.
 
 ## References
 
@@ -190,6 +199,32 @@ theorem cdf_cauchyMeasure_of_scale_ne_zero (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ
   rw [MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ fun y ↦ (cauchyPDF_pos x₀ hγ y).le)
     nullMeasurableSet_Iic (measurable_cauchyPDFReal x₀ γ).aemeasurable]
   exact integral_Iic_cauchyPDFReal x₀ hγ x
+
+/-- A nondegenerate Cauchy law of location `x₀` and scale `γ` gives the interval `[x₀ - r, x₀ + r]`
+the mass `(2 / π) arctan (r / γ)`. For `r < 0` both sides are `0`. -/
+theorem cauchyMeasure_closedBall (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (r : ℝ) :
+    cauchyMeasure x₀ γ (Metric.closedBall x₀ r) =
+      ENNReal.ofReal (2 / Real.pi * Real.arctan (r / γ)) := by
+  have : NullSingletonClass (cauchyMeasure x₀ γ) := by
+    rw [cauchyMeasure_of_scale_ne_zero x₀ hγ]
+    infer_instance
+  rw [Real.closedBall_eq_Icc, ← measure_congr Ioc_ae_eq_Icc, ← measure_cdf (cauchyMeasure x₀ γ),
+    StieltjesFunction.measure_Ioc, cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ,
+    cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ]
+  congr 1
+  rw [add_sub_cancel_left, sub_sub_cancel_left, neg_div, Real.arctan_neg]
+  ring
+
+/-- A nondegenerate Cauchy law of location `x₀` and scale `γ` gives the half-line `(x, ∞)` the mass
+`1 / 2 - arctan ((x - x₀) / γ) / π`. This is `1 / 2` at the location `x = x₀`. -/
+theorem cauchyMeasure_Ioi (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (x : ℝ) :
+    cauchyMeasure x₀ γ (Set.Ioi x) =
+      ENNReal.ofReal (1 / 2 - Real.arctan ((x - x₀) / γ) / Real.pi) := by
+  rw [← measure_cdf (cauchyMeasure x₀ γ),
+    StieltjesFunction.measure_Ioi _ (tendsto_cdf_atTop (cauchyMeasure x₀ γ)),
+    cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ]
+  congr 1
+  ring
 
 /-- **The cumulative distribution function at zero scale.** Mathlib totalizes the Cauchy family
 by setting `cauchyMeasure x₀ 0 = Measure.dirac x₀`. -/
@@ -324,6 +359,15 @@ theorem not_integrable_id_cauchyMeasure (x₀ : ℝ) (hγ : γ ≠ 0) :
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
     exact ha x hx.le
   exact not_integrableOn_Ioi_inv hinv
+
+/-- No positive integer power is integrable under a nondegenerate Cauchy law. -/
+theorem not_integrable_pow_cauchyMeasure (x₀ : ℝ) (hγ : γ ≠ 0) {k : ℕ} (hk : 0 < k) :
+    ¬ Integrable (fun x : ℝ ↦ x ^ k) (cauchyMeasure x₀ γ) := by
+  intro h
+  have hnorm := integrable_norm_pow_of_le (μ := cauchyMeasure x₀ γ) (f := id)
+    aestronglyMeasurable_id (Nat.succ_le_of_lt hk) (by simpa only [id, norm_pow] using h.norm)
+  apply not_integrable_id_cauchyMeasure x₀ hγ
+  exact (integrable_norm_iff aestronglyMeasurable_id).mp (by simpa using hnorm)
 
 /-- The exponential of a nonzero multiple of the identity is not integrable under a
 nondegenerate Cauchy law. -/
@@ -550,6 +594,21 @@ theorem iIndepFun.hasLaw_average_cauchyMeasure {Ω ι : Type*} [MeasurableSpace 
   rw [habs]
   push_cast
   field_simp
+
+/-- **The Cauchy law is attracted to itself.** If `X 0, X 1, …` are independent with the Cauchy law
+of location `x₀` and scale `γ`, then `(X 0 + ⋯ + X (n - 1)) / n` converges in distribution to that
+law. For `n ≥ 1` it has that law, by `ProbabilityTheory.iIndepFun.hasLaw_average_cauchyMeasure`. -/
+theorem iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {x₀ : ℝ} {γ : ℝ≥0} {X : ℕ → Ω → ℝ}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (cauchyMeasure x₀ γ) P) :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω) / n) atTop id
+      (fun _ ↦ P) (cauchyMeasure x₀ γ) := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hlaw i).aemeasurable
+  refine (tendstoInDistribution_const aemeasurable_id).congr_map (fun n ↦ by fun_prop)
+    aemeasurable_id ((eventually_ne_atTop 0).mono fun n hn ↦ ?_) rfl
+  have : NeZero n := ⟨hn⟩
+  simpa [Finset.sum_range, div_eq_inv_mul] using ((hindep.precomp
+    Fin.val_injective).hasLaw_average_cauchyMeasure fun i : Fin n ↦ hlaw i).map_eq.symm
 
 /-- The sum of independent Cauchy variables is Cauchy, with the locations and the scales
 added. -/

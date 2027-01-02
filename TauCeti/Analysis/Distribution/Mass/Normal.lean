@@ -38,11 +38,16 @@ of the map; the mass bounds of `TauCeti.Analysis.Distribution.Mass.SmulLeft` and
   support in `Ω`, normality is local normality.
 * `Distribution.IsLocallyNormal.comp_extDerivCLM`, `Distribution.IsNormal.comp_extDerivCLM`: the
   boundary of a (locally) normal current is (locally) normal.
+* `Distribution.IsNormal.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM`: in a decomposition
+  `T = R + ∂S` of a normal current into currents of finite mass, `R` and `S` are normal.
 * `Distribution.IsLocallyNormal.comp_monoCLM`, `Distribution.IsLocallyNormal.comp_smulLeftCLM`,
   `Distribution.IsLocallyNormal.comp_pullbackCLM`: restriction, smooth multiples and pushforward,
   with the corresponding statements for `Distribution.IsNormal`.
 * `Distribution.IsLocallyNormal.isNormal_comp_smulLeftCLM`: a test function times a locally normal
   current is normal.
+* `Distribution.IsNormal.exists_eq_add_dsupport_subset`: a normal current `T` with compact support
+  is the sum of a normal current supported off a closed set `B` and a normal current `T₁` for which
+  the integral of a given function `h` against `‖T₁‖` is at most `∫_B h d‖T‖`, up to a given error.
 * `Distribution.isNormal_comp_evalCLM_comp_toBoundedContinuousFunctionCLM`: degree-zero point
   currents are normal.
 
@@ -208,6 +213,22 @@ theorem IsNormal.comp_extDerivCLM (hT : IsNormal T) : IsNormal (T ∘L extDerivC
     rw [comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, FunLike.coe_zero, mass_zero]
     exact ENNReal.zero_ne_top
 
+/-- In a decomposition `T = R + ∂S` of a normal current into currents of finite mass, `R` and `S`
+are normal: `∂R = ∂T` since `∂∂S = 0`, and `∂S = T - R`. -/
+theorem IsNormal.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
+    {T R : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] V} {S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V}
+    (hT : IsNormal T) (hR : mass R ≠ ⊤) (hS : mass S ≠ ⊤) (h : T = R + S ∘L extDerivCLM) :
+    IsNormal R ∧ IsNormal S := by
+  refine ⟨?_, isNormal_succ_iff.2 ⟨hS, ?_⟩⟩
+  · cases k with
+    | zero => exact isNormal_finZero_iff.2 hR
+    | succ k =>
+      have hRd : R ∘L extDerivCLM = T ∘L extDerivCLM := by
+        rw [h, add_comp_extDerivCLM_comp_extDerivCLM]
+      exact isNormal_succ_iff.2 ⟨hR, hRd ▸ (isNormal_succ_iff.1 hT).2⟩
+  · have hSd : S ∘L extDerivCLM = T - R := by rw [h]; abel
+    exact hSd ▸ ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT.mass_ne_top, hR⟩) mass_sub_le
+
 end Boundary
 
 section CompactSupport
@@ -317,6 +338,67 @@ theorem IsLocallyNormal.isNormal_comp_smulLeftCLM (hT : IsLocallyNormal T) (χ :
   exact (hT.comp_smulLeftCLM χ.contDiff).isNormal
     (χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport hsub)
     (hsub.trans χ.tsupport_subset)
+
+section Cutting
+
+open Filter MeasureTheory
+open scoped Topology
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {B : Set E}
+
+/-- **Cutting a normal current near a closed set**: let `T` be a normal current whose support is a
+compact subset of `Ω`, `B` a closed set and `h` a function with finite integral against the mass
+measure of `T`. Then `T = T₁ + T₂` with `T₁` and `T₂` normal, `T₂` supported in the support of `T`
+off `B`, and the integral of `h` against the mass measure of `T₁` at most its integral over `B`
+against the mass measure of `T`, up to a given error. -/
+theorem IsNormal.exists_eq_add_dsupport_subset (hT : IsNormal T) (hKc : IsCompact (dsupport T))
+    (hKΩ : dsupport T ⊆ Ω) (hB : IsClosed B) {h : Ω → ℝ≥0∞}
+    (hh : ∫⁻ x, h x ∂massMeasure T ≠ ⊤) {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
+    ∃ T₁ T₂ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ, T = T₁ + T₂ ∧ IsNormal T₁ ∧ IsNormal T₂ ∧
+      dsupport T₁ ⊆ dsupport T ∧ dsupport T₂ ⊆ dsupport T \ B ∧
+      ∫⁻ x, h x ∂massMeasure T₁ ≤ ∫⁻ x in (↑) ⁻¹' B, h x ∂massMeasure T + δ := by
+  have hTf := hT.isLocallyNormal.hasLocallyFiniteMass
+  have hfin := (isFiniteMeasure_massMeasure_iff hTf).2 hT.mass_ne_top
+  have hνfin : IsFiniteMeasure ((massMeasure T).withDensity h) := isFiniteMeasure_withDensity hh
+  -- An open neighbourhood `W` of `B` on which the integral of `h` is almost that over `B`.
+  obtain ⟨W₀, hBW, hW₀, hW⟩ := ((↑) ⁻¹' B : Set Ω).exists_isOpen_lt_add
+    (measure_ne_top ((massMeasure T).withDensity h) _) hδ
+  rw [withDensity_apply _ hW₀.measurableSet,
+    withDensity_apply _ (hB.preimage continuous_subtypeVal).measurableSet] at hW
+  obtain ⟨W, hWo, rfl⟩ := isOpen_induced_iff.1 hW₀
+  -- Cut off with a test function equal to one near `B` on the support, and supported in `W`.
+  obtain ⟨χ, hχ01, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (Ω := Ω) (n := ⊤)
+    (hKc.inter_right hB) (hWo.mem_nhdsSet.2 fun x hx ↦ hBW (a := ⟨x, hKΩ hx.1⟩) hx.2)
+    (inter_subset_left.trans hKΩ)
+  set T₁ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ := T ∘L TestFunction.smulLeftCLM _ _ _ ⇑χ
+  have hT₁ : IsNormal T₁ := hT.isLocallyNormal.isNormal_comp_smulLeftCLM χ
+  have hT₂ : T - T₁ = T ∘L TestFunction.smulLeftCLM _ _ _ (fun x ↦ 1 - χ x) := by
+    rw [← Pi.sub_def, TestFunction.smulLeftCLM_sub contDiff_const χ.contDiff,
+      TestFunction.smulLeftCLM_const, one_smul, ContinuousLinearMap.comp_sub,
+      ContinuousLinearMap.comp_id]
+  refine ⟨T₁, T - T₁, (add_sub_cancel _ _).symm, hT₁, hT.sub hT₁,
+    (dsupport_comp_smulLeftCLM_subset T _).trans inter_subset_right, ?_, ?_⟩
+  · rw [hT₂]
+    intro x hx
+    obtain ⟨hx1, hxT⟩ := dsupport_comp_smulLeftCLM_subset T _ hx
+    refine ⟨hxT, fun hxB ↦ (notMem_tsupport_iff_eventuallyEq.2 ?_) hx1⟩
+    have hev : ∀ᶠ y in 𝓝 x, χ y = 1 := mem_nhdsSet_iff_forall.1 hχ1 x ⟨hxT, hxB⟩
+    exact hev.mono fun y hy ↦ by simp [hy]
+  · have hle : massMeasure T₁ ≤ (massMeasure T).restrict ((↑) ⁻¹' W) := by
+      refine massMeasure_le_of_enorm_apply_le _ fun φ ↦ ?_
+      rw [ContinuousLinearMap.comp_apply, ← lintegral_indicator hW₀.measurableSet]
+      refine (enorm_apply_le_lintegral_massMeasure hTf _).trans (lintegral_mono fun x ↦ ?_)
+      rw [TestFunction.smulLeftCLM_apply_apply χ.contDiff, eNorm_smul]
+      by_cases hx : (x : E) ∈ W
+      · rw [indicator_of_mem (show x ∈ ((↑) ⁻¹' W : Set Ω) from hx)]
+        refine mul_le_of_le_one_left' ?_
+        rw [← ofReal_norm, Real.norm_of_nonneg (hχ01 x).1]
+        exact ENNReal.ofReal_le_one.2 (hχ01 x).2
+      · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχW h)]
+    exact (lintegral_mono' hle le_rfl).trans hW.le
+
+end Cutting
 
 end SmulLeft
 

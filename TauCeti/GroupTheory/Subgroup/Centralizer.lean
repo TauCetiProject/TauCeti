@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Order.Minimal
+import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.Group.Subgroup.Prod
 
 /-!
 # Centralizers under group homomorphisms
@@ -36,11 +38,14 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `t ⊆ f(s)`.
 * `MulEquiv.centralizerMap`: the restriction `C_G(s) ≃* C_{G'}(t)` of `e : G ≃* G'`, for
   `t = e(s)`.
+* `Subgroup.centralizerBotEquiv`: the isomorphism `G ≃* C_G(1)`.
 * `Subgroup.centerEquivOfMapSubtypeEq`: an isomorphism identifying `S ≤ G` with `Subgroup.center H`
   when `(Subgroup.center H).map H.subtype = S`.
 
 ## Main results
 
+* `MonoidHom.inf_centralizer_range_le_center`: if `π ∘ ψ` is surjective, an element that commutes
+  with the kernel of `π` and with the values of `ψ` is central.
 * `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
   centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
@@ -50,6 +55,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `C_G(K) ∩ H`.
 * `Subgroup.centralizer_subgroupOf_eq_bot`: for `K ≤ H`, a trivial centralizer of `K` in `G`
   stays trivial in `H`.
+* `Subgroup.centralizer_inf_ker_snd`: the elements of `G × 1` that centralize a subset of `G × G'`
+  are those whose first component centralizes the first projection of the subset.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -103,6 +110,23 @@ theorem centralizerMap_injective {f : G →* G'} (hf : Function.Injective f) {s 
     {t : Set G'} (h : t ⊆ f '' s) : Function.Injective (f.centralizerMap h) :=
   fun _ _ hc => Subtype.ext (hf (congrArg Subtype.val hc))
 
+/-- If the composite of `ψ` with `π` is surjective, an element that commutes with the kernel of `π`
+and with the values of `ψ` is central. -/
+@[to_additive /-- If the composite of `ψ` with `π` is surjective, an element that commutes with the
+kernel of `π` and with the values of `ψ` is central. -/]
+theorem inf_centralizer_range_le_center {D L W : Type*} [MulOne D] [Group L]
+    [MulOneClass W] (ψ : D →* L) (π : L →* W) {A : Subgroup L} (hA : A ≤ centralizer π.ker)
+    (hπψ : Function.Surjective (π.comp ψ)) :
+    A ⊓ centralizer (Set.range ψ) ≤ center L := by
+  rintro a ⟨haA, haψ⟩
+  refine mem_center_iff.mpr fun l ↦ ?_
+  obtain ⟨d, hd⟩ := hπψ (π l)
+  have hl : (ψ d)⁻¹ * l ∈ π.ker := by
+    rw [mem_ker, map_mul, ← hd, coe_comp, Function.comp_apply, ← map_mul, inv_mul_cancel, map_one]
+  have h := mem_centralizer_iff.mp (hA haA) _ hl
+  rw [← mul_inv_cancel_left (ψ d) l, mul_assoc, h, ← mul_assoc,
+    mem_centralizer_iff.mp haψ _ ⟨d, rfl⟩, mul_assoc]
+
 end MonoidHom
 
 namespace Subgroup
@@ -114,6 +138,24 @@ variable {G G' : Type*} [Group G] [Group G']
 theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = ⊤) :
     centralizer s = center G := by
   rw [← centralizer_closure, hs, coe_top, centralizer_univ]
+
+/-- The isomorphism `G ≃* C_G(1)`: every element centralizes the trivial subgroup. -/
+@[to_additive /-- The isomorphism `G ≃+ C_G(0)`: every element centralizes the trivial additive
+subgroup. -/]
+def centralizerBotEquiv : G ≃* centralizer ((⊥ : Subgroup G) : Set G) :=
+  topEquiv.symm.trans (MulEquiv.subgroupCongr (by ext; simp [mem_centralizer_iff]))
+
+-- `simp` rewrites `((⊥ : Subgroup G) : Set G)` to `{1}` in the type of `centralizerBotEquiv`.
+-- So the left-hand sides of the next two lemmas are not in simp normal form, and they are not
+-- marked `@[simp]`.
+@[to_additive]
+theorem coe_centralizerBotEquiv (g : G) : (centralizerBotEquiv g : G) = g :=
+  (rfl)
+
+@[to_additive]
+theorem centralizerBotEquiv_symm_apply (c : centralizer ((⊥ : Subgroup G) : Set G)) :
+    centralizerBotEquiv.symm c = c :=
+  (rfl)
 
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
 `C_G(s)`. -/
@@ -150,6 +192,16 @@ centralizer in `H`. -/]
 theorem centralizer_subgroupOf_eq_bot {K H : Subgroup G} (hK : K ≤ H)
     (hC : centralizer (K : Set G) = ⊥) : centralizer (K.subgroupOf H : Set H) = ⊥ := by
   rw [centralizer_subgroupOf_of_le hK, hC, bot_subgroupOf]
+
+/-- An element of the kernel `G × 1` of the second projection centralizes a subset `s` of `G × G'`
+exactly when its first component centralizes the first projection of `s`. -/
+@[to_additive /-- An element of the kernel `G × 0` of the second projection centralizes a subset `s`
+of `G × G'` exactly when its first component centralizes the first projection of `s`. -/]
+theorem centralizer_inf_ker_snd (s : Set (G × G')) :
+    centralizer s ⊓ (MonoidHom.snd G G').ker = (centralizer (Prod.fst '' s)).prod ⊥ := by
+  have h : centralizer s = (centralizer (Prod.fst '' s)).prod (centralizer (Prod.snd '' s)) :=
+    SetLike.coe_injective (Set.centralizer_eq_prod_centralizer_image s)
+  rw [h, MonoidHom.ker_snd, prod_inf_prod, inf_top_eq, inf_bot_eq]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/

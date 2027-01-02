@@ -18,9 +18,10 @@ projective for a smooth algebra; the open-cover criterion then gives finite loca
 The affine-base version follows by `Scheme.relativeDifferentialsOverSpecIso`.
 
 This produces the cotangent bundle of a smooth scheme without any Noetherian or field
-hypothesis, packaged as the finite locally free sheaf
-`FiniteLocallyFreeSheaf.relativeDifferentials`. For a smooth curve, identifying its rank as one
-is the further step needed to regard the differential sheaf as the canonical line bundle.
+hypothesis, packaged as the finite locally free sheaves `Scheme.Hom.relativeDifferentialsBundle`,
+for a smooth morphism, and `FiniteLocallyFreeSheaf.relativeDifferentials`, over `Spec R`. Their
+rank, and the invertibility of the sheaf `Ω_{X/R}` over `Spec R` in relative dimension one, are in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Rank`.
 
 ## References
 
@@ -62,6 +63,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isFiniteLocallyFree_relativeDifferen
 instance _root_.AlgebraicGeometry.Scheme.Hom.isLocallyFree_relativeDifferentials
     {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] : f.relativeDifferentials.IsLocallyFree :=
   f.isFiniteLocallyFree_relativeDifferentials.1
+
+/-- The sheaf of relative differentials `Ω_{X/S}` of a smooth morphism `f : X ⟶ S`, as a finite
+locally free sheaf. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.relativeDifferentialsBundle
+    {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] : FiniteLocallyFreeSheaf X :=
+  ⟨f.relativeDifferentials, f.isFiniteLocallyFree_relativeDifferentials⟩
+
+/-- The underlying sheaf of `f.relativeDifferentialsBundle` is `Ω_{X/S}`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.relativeDifferentialsBundle_obj
+    {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] :
+    f.relativeDifferentialsBundle.obj = f.relativeDifferentials :=
+  (rfl)
 
 variable (R : Type u) [CommRing R]
 

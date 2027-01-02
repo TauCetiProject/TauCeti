@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Airy.HastingsMcLeod.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 public import TauCeti.Probability.Determinantal.PointProcess
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.MeasureTheory.Integral.Exp.TailL2
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Probability.Determinantal.GeneratingFunction
+import TauCeti.Probability.Determinantal.Kernel.HalfLine
 
 /-!
-# The Tracy–Widom distribution function `F₂`
+# The Tracy–Widom distribution functions `F₂` and `F₁`
 
 The GUE Tracy–Widom distribution function is the Fredholm determinant `F₂(s) = det(I - K_Ai)` of
 the Airy kernel `TauCeti.airyKernel`, `K_Ai(x, y) = ∫₀^∞ Ai(x + t) Ai(y + t) dt`, on `L²(s, ∞)`.
@@ -22,7 +26,7 @@ theorem of Tracy and Widom (Anderson–Guionnet–Zeitouni, Theorem 3.1.4), it i
 distribution functions of the rescaled largest eigenvalue `n^(2/3) (λ_max - 2)` of the GUE, which
 are the Fredholm determinants on `L²(s, ∞)` of the rescaled Hermite kernels
 (`TauCeti.Probability.measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet`).
-That limit theorem, and with it the monotonicity of `F₂` and its limit `0` at `-∞`, are proved in
+That limit theorem, and with it the limit `0` of `F₂` at `-∞`, are proved in
 `TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom`.
 
 The half-line `(s, ∞)` has infinite Lebesgue measure, so the convergence and continuity results
@@ -44,10 +48,23 @@ this gives:
 * `F₂(s) → 1` as `s → ∞` (`TauCeti.tendsto_tracyWidomTwo_atTop`), since the half-lines `(s, ∞)`
   then shrink to `∅` and `det(I - K) = 1` for the zero measure.
 
+The Tracy–Widom formula `F₂(s) = exp(-∫ₛ^∞ (x - s) q(x)² dx)` expresses `F₂` through the
+Hastings–McLeod solution `q` of the Painlevé II equation, `TauCeti.hastingsMcLeod`. Its proof is in
+two steps. The Airy kernel is the Gram kernel of the translates `Ai(· + x)` in `L²(0, ∞)`, so
+`F₂(s) = exp(-∫ₛ^∞ R_t(t, t) dt)` for the resolvent kernels `R_t` of the Airy kernel on `L²(t, ∞)`
+(`TauCeti.fredholmDet_inner_restrict_Ioi`). Then `R_t(t, t) = ∫ₜ^∞ q(x)² dx`
+(`TauCeti.airyResolventDiag_eq_integral`).
+
+The GOE Tracy–Widom distribution function is defined by `F₁(s) = √F₂(s) exp(-½ ∫ₛ^∞ q(x) dx)`
+(`TauCeti.tracyWidomOne`). It is the limiting distribution function of the rescaled largest
+eigenvalue `N^{2/3} (λ_max - 2)` of the `N × N` GOE along even `N → ∞`, as proved in
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Orthogonal.EvenSize`.
+
 ## Main definitions
 
 * `TauCeti.tracyWidomTwo s`: the Tracy–Widom distribution function `F₂(s) = det(I - K_Ai)` on
   `L²(s, ∞)`.
+* `TauCeti.tracyWidomOne s`: the GOE Tracy–Widom distribution function `F₁(s)`.
 
 ## Main results
 
@@ -58,13 +75,23 @@ this gives:
   of the Airy kernel on `(s, R]` as `R → ∞`.
 * `TauCeti.IsDeterminantal.measureReal_count_Ioi_eq_zero_eq_tracyWidomTwo`: `F₂(s)` is the
   probability that a determinantal point process with the Airy kernel has no point in `(s, ∞)`.
+* `TauCeti.tracyWidomTwo_eq_exp`: the Tracy–Widom formula
+  `F₂(s) = exp(-∫ₛ^∞ (x - s) q(x)² dx)`.
+* `TauCeti.hasDerivAt_tracyWidomTwo`: `F₂` has the density `F₂(s) ∫ₛ^∞ q(x)² dx`.
+* `TauCeti.tracyWidomTwo_pos`, `TauCeti.tracyWidomTwo_lt_one`, `TauCeti.strictMono_tracyWidomTwo`:
+  `F₂` is strictly increasing with values in `(0, 1)`.
+* `TauCeti.tracyWidomOne_sq`, `TauCeti.tracyWidomOne_eq_exp`: `F₁² = F₂ exp(-∫ₛ^∞ q)`, and the
+  representation `F₁(s) = exp(-½ ∫ₛ^∞ (q(x) + (x - s) q(x)²) dx)`.
+* `TauCeti.hasDerivAt_tracyWidomOne`: `F₁` has the density `½ F₁(s) (∫ₛ^∞ q(x)² dx + q(s))`.
 
 ## References
 
 * C. A. Tracy and H. Widom, *Level-spacing distributions and the Airy kernel*, Comm. Math. Phys.
   159 (1994), 151–174.
+* C. A. Tracy and H. Widom, *On orthogonal and symplectic matrix ensembles*, Comm. Math. Phys. 177
+  (1996), 727–754.
 * G. W. Anderson, A. Guionnet and O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
-  University Press, 2010, (3.1.6), Theorem 3.1.4 and §3.4.
+  University Press, 2010, (3.1.6), (3.1.13), Theorems 3.1.4 and 3.1.5, §3.4 and §3.8.
 -/
 
 public section
@@ -209,5 +236,119 @@ theorem IsDeterminantal.measureReal_count_Ioi_eq_zero_eq_tracyWidomTwo {Ω : Typ
   rw [← hinter] at hlim
   exact tendsto_nhds_unique hlim
     ((tendsto_fredholmDet_airyKernel_Ioc s).congr fun R ↦ (hgap R).symm)
+
+/-! ### The Painlevé II representation -/
+
+/-- The Tracy–Widom distribution function is `F₂(s) = exp(-∫ₛ^∞ R_t(t, t) dt)`, where `R_t` is the
+resolvent kernel of the Airy kernel on `L²(t, ∞)`. -/
+theorem tracyWidomTwo_eq_exp_neg_integral_airyResolventDiag (s : ℝ) :
+    tracyWidomTwo s = exp (-∫ t in Ioi s, airyResolventDiag t) := by
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by simp⟩
+  rw [tracyWidomTwo_def, funext₂ airyKernel_eq_inner_tailTranslate, fredholmDet_inner_restrict_Ioi
+    continuous_tailTranslate_airyAi (memLp_tailTranslate_airyAi s)
+    (by simpa only [← airyGram_def] using norm_airyGram_lt_one s)]
+  simp only [← airyGram_def, ← airyResolventDiag_def]
+
+/-- **The Tracy–Widom formula**: `F₂(s) = exp(-∫ₛ^∞ (x - s) q(x)² dx)`, where `q` is the
+Hastings–McLeod solution of the Painlevé II equation (Anderson–Guionnet–Zeitouni,
+Theorem 3.1.5). -/
+theorem tracyWidomTwo_eq_exp (s : ℝ) :
+    tracyWidomTwo s = exp (-∫ x in Ioi s, (x - s) * hastingsMcLeod x ^ 2) := by
+  rw [tracyWidomTwo_eq_exp_neg_integral_airyResolventDiag, integral_airyResolventDiag]
+
+/-- The Tracy–Widom distribution function `F₂` is everywhere positive. -/
+theorem tracyWidomTwo_pos (s : ℝ) : 0 < tracyWidomTwo s := by
+  rw [tracyWidomTwo_eq_exp]
+  exact exp_pos _
+
+/-- The logarithmic derivative of the Tracy–Widom distribution function: `(log F₂)'(s)` is the
+diagonal value `R_s(s, s) = ∫ₛ^∞ q(x)² dx` of the resolvent kernel. Since the derivative of the
+latter is `-q(s)²` (`TauCeti.hasDerivAt_airyResolventDiag`), this gives `(log F₂)'' = -q²`. -/
+theorem hasDerivAt_log_tracyWidomTwo (s : ℝ) :
+    HasDerivAt (fun s ↦ log (tracyWidomTwo s)) (airyResolventDiag s) s := by
+  simp only [tracyWidomTwo_eq_exp_neg_integral_airyResolventDiag, log_exp]
+  have hint := superexponentialDecay_airyResolventDiag.integrableOn_Ioi (s - 1)
+  have h := hint.hasDerivAt_integral_Ioi continuous_airyResolventDiag.continuousAt (sub_one_lt s)
+  simpa using h.fun_neg
+
+/-- The Tracy–Widom distribution function has the density `F₂'(s) = F₂(s) ∫ₛ^∞ q(x)² dx`, where `q`
+is the Hastings–McLeod solution of the Painlevé II equation. -/
+theorem hasDerivAt_tracyWidomTwo (s : ℝ) :
+    HasDerivAt tracyWidomTwo (tracyWidomTwo s * ∫ x in Ioi s, hastingsMcLeod x ^ 2) s := by
+  have h := (hasDerivAt_log_tracyWidomTwo s).exp
+  simp only [exp_log (tracyWidomTwo_pos _), airyResolventDiag_eq_integral] at h
+  exact h
+
+/-- The Tracy–Widom distribution function is strictly increasing. -/
+theorem strictMono_tracyWidomTwo : StrictMono tracyWidomTwo :=
+  strictMono_of_deriv_pos fun s ↦ by
+    rw [(hasDerivAt_tracyWidomTwo s).deriv, ← airyResolventDiag_eq_integral]
+    exact mul_pos (tracyWidomTwo_pos s) (airyResolventDiag_pos s)
+
+/-- The Tracy–Widom distribution function is less than `1`. -/
+theorem tracyWidomTwo_lt_one (s : ℝ) : tracyWidomTwo s < 1 :=
+  (strictMono_tracyWidomTwo (lt_add_one s)).trans_le
+    (strictMono_tracyWidomTwo.monotone.ge_of_tendsto tendsto_tracyWidomTwo_atTop _)
+
+/-! ### The distribution function `F₁` of the GOE -/
+
+/-- The **GOE Tracy–Widom distribution function** `F₁(s) = √F₂(s) exp(-½ ∫ₛ^∞ q(x) dx)`, where `F₂`
+is the GUE Tracy–Widom distribution function and `q` is the Hastings–McLeod solution of the
+Painlevé II equation (Anderson–Guionnet–Zeitouni, (3.1.13)). -/
+def tracyWidomOne (s : ℝ) : ℝ :=
+  √(tracyWidomTwo s) * exp (-(1 / 2) * ∫ x in Ioi s, hastingsMcLeod x)
+
+/-- The defining formula of `tracyWidomOne`. -/
+theorem tracyWidomOne_def (s : ℝ) : tracyWidomOne s =
+    √(tracyWidomTwo s) * exp (-(1 / 2) * ∫ x in Ioi s, hastingsMcLeod x) := (rfl)
+
+/-- `F₁(s)² = F₂(s) exp(-∫ₛ^∞ q(x) dx)`. -/
+theorem tracyWidomOne_sq (s : ℝ) :
+    tracyWidomOne s ^ 2 = tracyWidomTwo s * exp (-∫ x in Ioi s, hastingsMcLeod x) := by
+  rw [tracyWidomOne, mul_pow, sq_sqrt (tracyWidomTwo_pos s).le, ← exp_natCast_mul]
+  simp
+
+/-- **The Painlevé II representation of `F₁`** (Tracy–Widom): `F₁` is the exponential of
+`-½ ∫ₛ^∞ (q(x) + (x - s) q(x)²) dx`, for the Hastings–McLeod solution `q`. -/
+theorem tracyWidomOne_eq_exp (s : ℝ) : tracyWidomOne s = exp
+    (-(1 / 2) * ∫ x in Ioi s, (hastingsMcLeod x + (x - s) * hastingsMcLeod x ^ 2)) := by
+  rw [integral_add (superexponentialDecay_hastingsMcLeod.integrableOn_Ioi s)
+    (integrableOn_sub_mul_hastingsMcLeod_sq s), tracyWidomOne, tracyWidomTwo_eq_exp,
+    sqrt_eq_rpow, ← exp_mul, ← exp_add]
+  congr 1
+  ring
+
+/-- The GOE Tracy–Widom distribution function is everywhere positive. -/
+theorem tracyWidomOne_pos (s : ℝ) : 0 < tracyWidomOne s :=
+  mul_pos (sqrt_pos.2 (tracyWidomTwo_pos s)) (exp_pos _)
+
+/-- The logarithmic derivative of `F₁` is `½ (∫ₛ^∞ q(x)² dx + q(s))`. -/
+theorem hasDerivAt_log_tracyWidomOne (s : ℝ) : HasDerivAt (fun s ↦ log (tracyWidomOne s))
+    ((airyResolventDiag s + hastingsMcLeod s) / 2) s := by
+  have h : (fun s ↦ log (tracyWidomOne s)) = fun s ↦
+      log (tracyWidomTwo s) / 2 + -(1 / 2) * ∫ x in Ioi s, hastingsMcLeod x := by
+    funext s
+    rw [tracyWidomOne, log_mul (sqrt_pos.2 (tracyWidomTwo_pos s)).ne'
+      (exp_pos _).ne', log_exp, log_sqrt (tracyWidomTwo_pos s).le]
+  rw [h]
+  exact (((hasDerivAt_log_tracyWidomTwo s).div_const 2).add
+    ((hasDerivAt_integral_hastingsMcLeod s).const_mul _)).congr_deriv (by ring)
+
+/-- The GOE Tracy–Widom distribution function has the density
+`F₁'(s) = ½ F₁(s) (∫ₛ^∞ q(x)² dx + q(s))`. -/
+theorem hasDerivAt_tracyWidomOne (s : ℝ) : HasDerivAt tracyWidomOne
+    (tracyWidomOne s * (((∫ x in Ioi s, hastingsMcLeod x ^ 2) + hastingsMcLeod s) / 2)) s := by
+  simpa only [exp_log (tracyWidomOne_pos _), airyResolventDiag_eq_integral] using
+    (hasDerivAt_log_tracyWidomOne s).exp
+
+/-- The GOE Tracy–Widom distribution function is continuous. -/
+theorem continuous_tracyWidomOne : Continuous tracyWidomOne :=
+  continuous_iff_continuousAt.2 fun s ↦ (hasDerivAt_tracyWidomOne s).continuousAt
+
+/-- `F₁(s) → 1` as `s → ∞`. -/
+theorem tendsto_tracyWidomOne_atTop : Tendsto tracyWidomOne atTop (𝓝 1) := by
+  have h := tendsto_tracyWidomTwo_atTop.sqrt.mul ((continuous_exp.tendsto _).comp
+    (superexponentialDecay_hastingsMcLeod.integral_Ioi.tendsto_zero.const_mul (-(1 / 2))))
+  simpa only [Function.comp_def, ← tracyWidomOne_def, mul_zero, exp_zero, sqrt_one, mul_one] using h
 
 end TauCeti

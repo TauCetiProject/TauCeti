@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Set.Function
 import Mathlib.Algebra.Group.PowIterate
+import Mathlib.Algebra.Group.Submonoid.BigOperators
 
 /-!
 # Strings of a pair of operators
@@ -29,12 +31,17 @@ For a crystal lattice `L` over a local ring with maximal ideal `𝔪` this is us
 ## Main definitions
 
 * `TauCeti.IsOperatorString G H v N`: `v` is a string of length `N` for `G` and `H`.
+* `TauCeti.IsStringSum C x`: `x` is a sum of members of strings in a class `C`. In the examples `C`
+  says which weight the first vector has, and that the length is the pairing of this weight with a
+  coroot.
 
 ## Main results
 
 * `TauCeti.IsOperatorString.pow_left_apply`, `TauCeti.IsOperatorString.pow_left_apply_zero`,
   `TauCeti.IsOperatorString.pow_right_apply_add`, `TauCeti.IsOperatorString.pow_right_apply_self`,
   `TauCeti.IsOperatorString.pow_right_apply_eq_zero`: the powers of `G` and `H` on a string.
+* `TauCeti.IsOperatorString.mem_of_mapsTo`: a set that is stable under `G` and contains the first
+  vector of a string contains all its members.
 * `TauCeti.IsOperatorString.apply_zero_mem_of_sum_mem`: the components of an element of a stable
   subgroup.
 * `TauCeti.IsOperatorString.sum_sub_left_right_eq_apply_zero`: `x - G (H x)` is the component of `x`
@@ -44,6 +51,10 @@ For a crystal lattice `L` over a local ring with maximal ideal `𝔪` this is us
 * `TauCeti.IsOperatorString.pow_left_apply_mem_iff`,
   `TauCeti.IsOperatorString.pow_right_apply_mem_iff`: when the powers of `G` and `H` send a member
   of a string to a given set that contains `0` and is stable under `H`.
+* `TauCeti.IsOperatorString.injective`: the members of a string are distinct if the first one is not
+  `0`.
+* `TauCeti.IsStringSum.mem_closure`: a sum of members of strings that lies in a stable subgroup is a
+  sum of members of strings whose first vectors lie in the subgroup.
 
 ## References
 
@@ -97,6 +108,12 @@ theorem pow_left_apply (h : IsOperatorString G H v N) (k n : ℕ) : (G ^ k) (v n
 theorem pow_left_apply_zero (h : IsOperatorString G H v N) (n : ℕ) : (G ^ n) (v 0) = v n := by
   rw [h.pow_left_apply, zero_add]
 
+/-- If a set is stable under `G` and contains `v 0`, then it contains every `v n`. -/
+theorem mem_of_mapsTo (h : IsOperatorString G H v N) {S : Set V} (hG : Set.MapsTo G S S)
+    (hv : v 0 ∈ S) (n : ℕ) : v n ∈ S := by
+  rw [← h.pow_left_apply_zero, pow_apply_eq_iterate]
+  exact hG.iterate n hv
+
 /-- `Hᵏ (v (k + n)) = v n` for `k + n ≤ N`. -/
 theorem pow_right_apply_add (h : IsOperatorString G H v N) {k n : ℕ} (hn : k + n ≤ N) :
     (H ^ k) (v (k + n)) = v n := by
@@ -148,6 +165,15 @@ theorem pow_left_apply_mem_iff (h : IsOperatorString G H v N) (hS : 0 ∈ S)
     exact hv (hH.iterate (n + k) hk)
   · rwa [h.eq_zero _ hk]
 
+/-- The members `v 0, …, v N` of a string with `v 0 ≠ 0` are distinct. -/
+theorem injective (h : IsOperatorString G H v N) (hv : v 0 ≠ 0) :
+    Function.Injective fun n : Fin (N + 1) => v n := fun m n (hmn : v m = v n) => by
+  have key (k : ℕ) : (m : ℕ) < k ↔ (n : ℕ) < k := by
+    have hH : Set.MapsTo H {0} {0} := by simp
+    rw [← h.pow_right_apply_mem_iff rfl hH hv (Nat.le_of_lt_succ m.isLt),
+      ← h.pow_right_apply_mem_iff rfl hH hv (Nat.le_of_lt_succ n.isLt), hmn]
+  exact Fin.ext (eq_of_forall_gt_iff key)
+
 /-! ### Sums of members of strings -/
 
 /-- `Hᵐ` kills a sum of the members `w n n` with `n < m` of strings `w n`. -/
@@ -185,10 +211,7 @@ theorem apply_zero_mem_of_sum_mem {S : AddSubgroup V}
     rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hlt | rfl
     · refine ih (fun i hi => hw i (by omega)) ?_ hlt
       rcases le_or_gt m (N m) with hmN | hmN
-      · have h1 : (G ^ m) (w m 0) ∈ S := by
-          rw [pow_apply_eq_iterate]
-          exact Set.MapsTo.iterate (s := (S : Set V)) (fun x hx => hG x hx) m (htop hmN)
-        rw [hwm.pow_left_apply_zero] at h1
+      · have h1 : w m m ∈ S := hwm.mem_of_mapsTo (S := (S : Set V)) hG (htop hmN) m
         simpa using sub_mem hm h1
       · rwa [hwm.eq_zero m hmN, add_zero] at hm
     · by_cases h0 : w n 0 = 0
@@ -210,5 +233,87 @@ theorem sum_sub_left_right_eq_apply_zero
 end AddCommGroup
 
 end IsOperatorString
+
+/-! ### Sums of members of strings in a class -/
+
+/-- `x` is a **sum of members of strings** in the class `C`: `x = ∑ n < m, w n n`, where each `w n`
+is zero or a sequence in `C` of a length `N n ≥ n`. There is one string for every position `n`. -/
+def IsStringSum (C : (ℕ → V) → ℕ → Prop) (x : V) : Prop :=
+  ∃ (m : ℕ) (w : ℕ → ℕ → V) (N : ℕ → ℕ),
+    (∀ n, w n = 0 ∨ C (w n) (N n) ∧ n ≤ N n) ∧ x = ∑ n ∈ range m, w n n
+
+theorem isStringSum_iff {C : (ℕ → V) → ℕ → Prop} {x : V} :
+    IsStringSum C x ↔ ∃ (m : ℕ) (w : ℕ → ℕ → V) (N : ℕ → ℕ),
+      (∀ n, w n = 0 ∨ C (w n) (N n) ∧ n ≤ N n) ∧ x = ∑ n ∈ range m, w n n :=
+  Iff.rfl
+
+namespace IsStringSum
+
+variable {C C' : (ℕ → V) → ℕ → Prop}
+
+/-- The empty sum. -/
+theorem zero (C : (ℕ → V) → ℕ → Prop) : IsStringSum C 0 :=
+  ⟨0, 0, 0, fun _ => .inl rfl, by simp⟩
+
+/-- A member of a string in `C` is a sum of members of strings in `C`. -/
+theorem of_apply {v : ℕ → V} {N n : ℕ} (hv : C v N) (hn : n ≤ N) : IsStringSum C (v n) := by
+  refine ⟨n + 1, fun k => if k = n then v else 0, fun _ => N, fun k => ?_, ?_⟩
+  · by_cases hk : k = n
+    · exact .inr ⟨by simpa [hk] using hv, hk ▸ hn⟩
+    · exact .inl (by simp [hk])
+  · rw [sum_eq_single n (fun k _ hk => by simp [hk])
+      (fun h => absurd (self_mem_range_succ n) h)]
+    simp
+
+/-- A larger class of strings has more sums. -/
+theorem mono (h : ∀ v N, C v N → C' v N) {x : V} (hx : IsStringSum C x) : IsStringSum C' x := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  exact ⟨m, w, N, fun n => (hw n).imp_right (And.imp_left (h _ _)), rfl⟩
+
+private theorem isOperatorString (hC : ∀ v N, C v N → IsOperatorString G H v N)
+    {w : ℕ → ℕ → V} {N : ℕ → ℕ} (hw : ∀ n, w n = 0 ∨ C (w n) (N n) ∧ n ≤ N n) (n : ℕ) :
+    IsOperatorString G H (w n) (N n) := by
+  rcases hw n with h0 | h
+  · exact h0 ▸ .zero G H (N n)
+  · exact hC _ _ h.1
+
+/-- Some power of `H` kills a sum of members of strings. -/
+theorem exists_pow_right_apply_eq_zero (hC : ∀ v N, C v N → IsOperatorString G H v N) {x : V}
+    (hx : IsStringSum C x) : ∃ m, (H ^ m) x = 0 := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  exact ⟨m, IsOperatorString.pow_right_apply_sum_eq_zero fun n _ => isOperatorString hC hw n⟩
+
+section AddCommGroup
+
+variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V] {G H : End R V}
+  {C : (ℕ → V) → ℕ → Prop} {x : V}
+
+/-- If `x` is a sum of members of strings in `C`, then `x - G (H x)` is zero or the first vector of
+a string in `C`. -/
+theorem sub_left_right_eq_zero_or (hC : ∀ v N, C v N → IsOperatorString G H v N)
+    (hx : IsStringSum C x) : x - G (H x) = 0 ∨ ∃ v N, C v N ∧ x - G (H x) = v 0 := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  rcases m with _ | m
+  · exact .inl (by simp)
+  · rw [IsOperatorString.sum_sub_left_right_eq_apply_zero fun n _ => isOperatorString hC hw n]
+    exact (hw 0).imp (fun h => by rw [h, Pi.zero_apply]) fun h => ⟨w 0, N 0, h.1, rfl⟩
+
+/-- If a sum of members of strings in `C` lies in an additive subgroup `S` stable under `G` and `H`,
+then it is a sum of members `v n` of strings `v` in `C` with `v 0 ∈ S`. -/
+theorem mem_closure (hC : ∀ v N, C v N → IsOperatorString G H v N) (hx : IsStringSum C x)
+    {S : AddSubgroup V} (hG : ∀ y ∈ S, G y ∈ S) (hH : ∀ y ∈ S, H y ∈ S) (hxS : x ∈ S) :
+    x ∈ AddSubmonoid.closure {y | ∃ v N n, C v N ∧ v 0 ∈ S ∧ n ≤ N ∧ v n = y} := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  refine sum_mem fun n hn => ?_
+  rcases hw n with h0 | h
+  · rw [h0, Pi.zero_apply]
+    exact zero_mem _
+  · exact AddSubmonoid.subset_closure ⟨w n, N n, n, h.1,
+      IsOperatorString.apply_zero_mem_of_sum_mem (fun i _ => isOperatorString hC hw i) hG hH hxS
+        (mem_range.1 hn) fun _ => h.2, h.2, rfl⟩
+
+end AddCommGroup
+
+end IsStringSum
 
 end TauCeti
