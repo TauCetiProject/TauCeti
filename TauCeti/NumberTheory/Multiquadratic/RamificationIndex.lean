@@ -458,13 +458,13 @@ theorem ncard_primesOver_eq_two_pow_sub_one_of_dvd
 
 /-- **The number of primes above an odd ramified prime of residue degree two.** Let `K` be
 generated over `ℚ` by square roots of `n` square-class independent squarefree integers `d i` (no
-nonempty subset product is a square), and let `p` be an odd prime dividing some `d i` for which the
-criterion of `TauCeti.Multiquadratic.inertiaDeg_eq_one_iff_of_squarefree` fails. Then there are
-exactly `2 ^ (n - 2)` primes of `𝓞 K` above `p`: the decomposition type is `e = 2`, `f = 2`,
-`g = 2 ^ (n - 2)`. -/
+nonempty subset product is a square), and let `p` be a prime dividing some `d i` for which the
+criterion of `TauCeti.Multiquadratic.inertiaDeg_eq_one_iff_of_squarefree` fails; such a `p` is
+odd. Then there are exactly `2 ^ (n - 2)` primes of `𝓞 K` above `p`: the decomposition type is
+`e = 2`, `f = 2`, `g = 2 ^ (n - 2)`. -/
 theorem ncard_primesOver_eq_two_pow_sub_two
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
-    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤) (hodd : p ≠ 2)
+    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hsf : ∀ i, Squarefree (d i))
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {i : ι} (hi : (p : ℤ) ∣ d i)
@@ -472,6 +472,16 @@ theorem ncard_primesOver_eq_two_pow_sub_two
       ∀ j k, (p : ℤ) ∣ d j → (p : ℤ) ∣ d k →
         legendreSym p (d j / p) = legendreSym p (d k / p))) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 ^ (Nat.card ι - 2) := by
+  -- At `2` the criterion holds: odd integers have symbol `1`, and halves of even squarefree
+  -- integers are odd.
+  have hodd : p ≠ 2 := by
+    rintro rfl
+    have h2 {a : ℤ} (ha : ¬ ((2 : ℕ) : ℤ) ∣ a) : legendreSym 2 a = 1 := by
+      rw [legendreSym.eq_one_iff 2 (by rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd])]
+      exact FiniteField.isSquare_of_char_two (ZMod.ringChar_zmod_n 2) _
+    have hhalf {j : ι} (hj : ((2 : ℕ) : ℤ) ∣ d j) : ¬ ((2 : ℕ) : ℤ) ∣ d j / (2 : ℕ) :=
+      fun h ↦ Int.prime_two.not_isUnit (hsf j _ (Int.mul_dvd_of_dvd_ediv hj h))
+    exact hnr ⟨fun j ↦ h2, fun j k hj hk ↦ (h2 (hhalf hj)).trans (h2 (hhalf hk)).symm⟩
   obtain ⟨Q, _, _⟩ :=
     Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 K) (span {(p : ℤ)})
   refine eq_two_pow_sub_of_mul_two_pow_eq_finrank hr htop hindep (k := 2) ?_

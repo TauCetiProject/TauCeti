@@ -274,17 +274,23 @@ theorem ncard_primesOver_mul_two_eq_finrank
   rw [← (inertiaDeg_eq_two_iff_exists_legendreSym_eq_neg_one hr htop hodd hcop Q).mpr hnr]
   exact ncard_primesOver_mul_inertiaDeg_eq_finrank hr htop hodd hcop Q
 
-/-- **The number of primes above an odd prime with a non-residue radicand, explicitly.** Let `K`
+/-- **The number of primes above a prime with a non-residue radicand, explicitly.** Let `K`
 be generated over `ℚ` by square roots of `n` square-class independent integers `d i` (no nonempty
-subset product is a square), and let `p` be an odd prime dividing none of them such that some
-`d i` is a quadratic non-residue mod `p`. Then there are exactly `2 ^ (n - 1)` primes of `𝓞 K`
-above `p`. -/
+subset product is a square), and let `p` be a prime dividing none of them such that some
+`d i` is a quadratic non-residue mod `p`; such a `p` is odd. Then there are exactly `2 ^ (n - 1)`
+primes of `𝓞 K` above `p`. -/
 theorem ncard_primesOver_eq_two_pow_sub_one
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
-    (hodd : p ≠ 2) (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
+    (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 ^ (Nat.card ι - 1) := by
+  -- Every integer is a square modulo `2`, so a non-residue forces `p` to be odd.
+  have hodd : p ≠ 2 := by
+    rintro rfl
+    obtain ⟨i, hi⟩ := hnr
+    exact (legendreSym.eq_neg_one_iff 2).1 hi
+      (FiniteField.isSquare_of_char_two (ZMod.ringChar_zmod_n 2) _)
   exact eq_two_pow_sub_of_mul_two_pow_eq_finrank hr htop hindep (k := 1)
     (by rw [pow_one]; exact ncard_primesOver_mul_two_eq_finrank hr htop hodd hcop hnr)
 
@@ -333,7 +339,7 @@ theorem two_mul_two_pow_le_ncard_primesOver
       rw [h, hres₀] at hi
       norm_num at hi
     have hcard : 2 ≤ Nat.card ι := Finite.one_lt_card_iff_nontrivial.mpr ⟨i, i₀, hne⟩
-    rw [ncard_primesOver_eq_two_pow_sub_one hgen adjoin_gen_eq_top hindep hodd hcop ⟨i, hi⟩,
+    rw [ncard_primesOver_eq_two_pow_sub_one hgen adjoin_gen_eq_top hindep hcop ⟨i, hi⟩,
       show Nat.card ι - 1 = Nat.card ι - 2 + 1 by omega, pow_succ]
     exact (mul_comm _ _).le
 
