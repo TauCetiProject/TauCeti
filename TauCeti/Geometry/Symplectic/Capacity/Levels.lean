@@ -25,7 +25,7 @@ either constant or a closed orbit of `X_F` on a level `s ∈ (a, b)`, of period 
 level of `F` in `(a, b)` carries a nonconstant periodic orbit of `X_F` of period at most `τ` whose
 loop is contractible in `W`, then every `μ ∘ F` with `|μ'| ≤ τ` is `HZ°`-admissible for `U` in `W`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isContractibleHZAdmissible_comp`). Such steps exist for
-every `v < τ (b - a)` (`TauCeti.exists_contDiff_antitone_cutoff_abs_deriv_le`), so the
+every `v` with `0 ≤ v < τ (b - a)` (`TauCeti.exists_contDiff_antitone_cutoff_abs_deriv_le`), so the
 `π₁`-sensitive Hofer–Zehnder capacity `c°_HZ(U; W)` is at least `τ (b - a)`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.ofReal_mul_sub_le_contractibleHZCapacity`). For `U = W` this
 bounds the capacity `c°_HZ(W)` of `W`.
@@ -46,11 +46,11 @@ compactness argument for the resulting orbits; neither is treated here.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isContractibleHZAdmissible_comp`: in the absence of
-  short contractible closed orbits on the levels in `(a, b)`, `μ ∘ F` is `HZ°`-admissible for `U`
-  in `W`.
+  contractible closed orbits of period at most `τ` on the levels in `(a, b)`, `μ ∘ F` with
+  `|μ'| ≤ τ` is `HZ°`-admissible for `U` in `W`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.ofReal_mul_sub_le_contractibleHZCapacity`: in the
-  absence of short contractible closed orbits on the levels in `(a, b)`, the capacity is at least
-  `τ (b - a)`.
+  absence of contractible closed orbits of period at most `τ` on the levels in `(a, b)`, the
+  capacity is at least `τ (b - a)`.
 * `IsNondegenerate.exists_mem_Ioo_hasContractibleClosedCharacteristicOfPeriodLE`:
   if the capacity is less than `τ (b - a)`, a level in `(a, b)` carries a contractible closed
   characteristic of period at most `τ`.
