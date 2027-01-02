@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.Inequalities.Hardy.Strict
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -36,6 +37,8 @@ integral diverges whenever the function is continuous and nonzero at the origin.
 * `TauCeti.hardy_fderiv_rpow_weight_le`: Hardy's inequality with power weights. Its constant is
   best possible in an inner product space (`TauCeti.hardy_fderiv_rpow_weight_sharp`, in the
   module `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Sharp`).
+* `TauCeti.eLpNorm_norm_inv_smul_le_of_hasCompactSupport`: the case `s = 0` and `p < n`, in terms
+  of `Lᵖ` norms, `‖ |x|⁻¹ u ‖_p ≤ p / (n - p) ‖Du‖_p`.
 * `TauCeti.hardy_fderiv_rpow_weight_lt`: for `p > 1`, `E` nontrivial and nonzero compactly
   supported `u`, vanishing near the origin when `p > n + s`, the inequality is strict. For `p = 1`
   it can be an equality, by `TauCeti.hardy_fderiv_rpow_weight_one_eq_of_antitone_norm` in the module
@@ -180,6 +183,37 @@ theorem hardy_fderiv_rpow_weight_le {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff �
       ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact lintegral_mono fun ω ↦ (hardy_ray hp hu (norm_eq_of_mem_sphere ω) h).1
+
+/-- **Hardy's inequality for `C¹` functions of compact support**, in terms of `Lᵖ` norms. -/
+theorem eLpNorm_norm_inv_smul_le_of_hasCompactSupport {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hpn : p < finrank ℝ E) (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) :
+    eLpNorm (fun x ↦ ‖x‖⁻¹ • u x) p μ ≤
+      ENNReal.ofReal (p.toReal / (finrank ℝ E - p.toReal)) * eLpNorm (fderiv ℝ u) p μ := by
+  have hptop : p ≠ ∞ := (hpn.trans (ENNReal.natCast_lt_top _)).ne
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
+  have hp0' : 0 < p.toReal := zero_lt_one.trans_le hp1
+  have hpn' : p.toReal < finrank ℝ E := by
+    simpa using (ENNReal.toReal_lt_toReal hptop (ENNReal.natCast_ne_top _)).2 hpn
+  have h := hardy_fderiv_rpow_weight_le (μ := μ) (s := 0) hp1 hu (.inl ⟨by simpa using hpn', hc⟩)
+  simp only [add_zero, zero_sub, Real.rpow_zero, ENNReal.ofReal_one, mul_one,
+    abs_of_pos (sub_pos.2 hpn')] at h
+  have hint (x : E) : ‖‖x‖⁻¹ • u x‖ₑ ^ p.toReal =
+      ‖u x‖ₑ ^ p.toReal * ENNReal.ofReal (‖x‖ ^ (-p.toReal)) := by
+    rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp0'.le, mul_comm,
+      Real.eNorm_of_nonneg (inv_nonneg.2 (norm_nonneg x)),
+      ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 (norm_nonneg x)) hp0'.le,
+      Real.inv_rpow (norm_nonneg x), Real.rpow_neg (norm_nonneg x)]
+  have hmeas : AEStronglyMeasurable (fun x ↦ ‖x‖⁻¹ • u x) μ :=
+    continuous_norm.measurable.inv.aestronglyMeasurable.smul hu.continuous.aestronglyMeasurable
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop
+      (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable]
+  simp only [hint]
+  refine (ENNReal.rpow_le_rpow h (by positivity)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+    ← ENNReal.ofReal_rpow_of_nonneg (div_nonneg hp0'.le (sub_pos.2 hpn').le) hp0'.le,
+    ← ENNReal.rpow_mul, mul_one_div_cancel hp0'.ne', ENNReal.rpow_one]
 
 omit [FiniteDimensional ℝ E] in
 /-- **Hardy's inequality with power weights is strict.** Let `E` be a nontrivial real normed

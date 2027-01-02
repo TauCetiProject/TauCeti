@@ -20,19 +20,21 @@ Let `n` be the dimension of `E`, let `1/p⋆ + 1/n = 1/p` with `p⋆ ≠ ∞`, s
 
 `‖ |x|⁻¹ u ‖_p ≤ p / (n - p) ‖∇u‖_p`
 
-holds for test functions, and passes to all `u` in
-`\dot W^{1,p}(E; V) = {u ∈ L^{p⋆} : ∇u ∈ Lᵖ}` by density and Fatou's lemma.
+holds for test functions (`TauCeti.eLpNorm_norm_inv_smul_le_of_hasCompactSupport`), and passes to
+all `u` in `\dot W^{1,p}(E; V) = {u ∈ L^{p⋆} : ∇u ∈ Lᵖ}` by density and Fatou's lemma.
 
 It follows that multiplication by a bounded `C¹` function `T` with `|x| |∇T(x)| ≤ C` preserves
 these spaces: in `∇(T u) = (∇T) u + T ∇u` the first term is at most `C |x|⁻¹ |u|`. Smooth functions
-that are homogeneous of degree zero outside a ball have this property. Their gradient is in general
-not in `Lⁿ`, so Hölder's inequality does not suffice for the first term.
+that are homogeneous of degree zero outside a ball have this property
+(`TauCeti.exists_norm_mul_norm_fderiv_le_of_eq_of_smul_eq`). Their gradient is in general not in
+`Lⁿ`, so Hölder's inequality does not suffice for the first term.
 
 ## Main results
 
 * `TauCeti.MemD1p.eLpNorm_norm_inv_smul_le`: Hardy's inequality.
-* `TauCeti.MemD1p.bilin_of_norm_fderiv_le` and `TauCeti.MemD1p.clm_comp_of_norm_fderiv_le`: the
-  action of multipliers, through a bilinear map and by composition of operators.
+* `TauCeti.MemD1p.bilin_of_norm_mul_norm_fderiv_le` and
+  `TauCeti.MemD1p.clm_comp_of_norm_mul_norm_fderiv_le`: the action of multipliers, through a
+  bilinear map and by composition of operators.
 
 ## References
 
@@ -47,43 +49,10 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- **Hardy's inequality for `C¹` functions of compact support**, in terms of `Lᵖ` norms. -/
-theorem eLpNorm_norm_inv_smul_le_of_hasCompactSupport [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [μ.IsAddHaarMeasure] {p : ℝ≥0∞} (hp : 1 ≤ p) (hpn : p < finrank ℝ E) {u : E → V}
-    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) :
-    eLpNorm (fun x ↦ ‖x‖⁻¹ • u x) p μ ≤
-      ENNReal.ofReal (p.toReal / (finrank ℝ E - p.toReal)) * eLpNorm (fderiv ℝ u) p μ := by
-  have hptop : p ≠ ∞ := (hpn.trans (ENNReal.natCast_lt_top _)).ne
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
-  have hp0' : 0 < p.toReal := zero_lt_one.trans_le hp1
-  have hpn' : p.toReal < finrank ℝ E := by
-    simpa using (ENNReal.toReal_lt_toReal hptop (ENNReal.natCast_ne_top _)).2 hpn
-  have h := hardy_fderiv_rpow_weight_le (μ := μ) (s := 0) hp1 hu (.inl ⟨by simpa using hpn', hc⟩)
-  simp only [add_zero, zero_sub, Real.rpow_zero, ENNReal.ofReal_one, mul_one,
-    abs_of_pos (sub_pos.2 hpn')] at h
-  have hint (x : E) : ‖‖x‖⁻¹ • u x‖ₑ ^ p.toReal =
-      ‖u x‖ₑ ^ p.toReal * ENNReal.ofReal (‖x‖ ^ (-p.toReal)) := by
-    rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp0'.le, mul_comm,
-      Real.eNorm_of_nonneg (inv_nonneg.2 (norm_nonneg x)),
-      ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 (norm_nonneg x)) hp0'.le,
-      Real.inv_rpow (norm_nonneg x), Real.rpow_neg (norm_nonneg x)]
-  have hmeas : AEStronglyMeasurable (fun x ↦ ‖x‖⁻¹ • u x) μ :=
-    continuous_norm.measurable.inv.aestronglyMeasurable.smul hu.continuous.aestronglyMeasurable
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop
-      (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable]
-  simp only [hint]
-  refine (ENNReal.rpow_le_rpow h (by positivity)).trans_eq ?_
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-    ← ENNReal.ofReal_rpow_of_nonneg (div_nonneg hp0'.le (sub_pos.2 hpn').le) hp0'.le,
-    ← ENNReal.rpow_mul, mul_one_div_cancel hp0'.ne', ENNReal.rpow_one]
-
-variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
-  [FiniteDimensional ℝ V] {p pstar : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ pstar)]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {p pstar : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ pstar)]
 
 namespace MemD1p
 
@@ -137,7 +106,7 @@ theorem memLp_norm_inv_smul (hpstar : pstar ≠ ∞)
 `T` be a bounded `C¹` function on `E` such that `|x| |∇T(x)|` is bounded, and let `L` be a
 continuous bilinear map with values in `W`. If `u` is in `\dot W^{1,p}(E; V)`, then
 `x ↦ L (T x) (u x)` is in `\dot W^{1,p}(E; W)`. -/
-theorem bilin_of_norm_fderiv_le {Z W : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+theorem bilin_of_norm_mul_norm_fderiv_le {Z W : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
     [CompleteSpace Z] [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
     (hpstar : pstar ≠ ∞) (hp : 1 < p) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     (L : Z →L[ℝ] V →L[ℝ] W) {T : E → Z} (hT : ContDiff ℝ 1 T) {C₀ C₁ : ℝ} (h₀ : ∀ x, ‖T x‖ ≤ C₀)
@@ -181,17 +150,17 @@ theorem bilin_of_norm_fderiv_le {Z W : Type*} [NormedAddCommGroup Z] [NormedSpac
           ((hL _ _ (h₀ x)).trans (by gcongr; exact (D x).le_opNorm v))
     _ = _ := by ring
 
-/-- The form of `TauCeti.MemD1p.bilin_of_norm_fderiv_le` for the composition of operators: if `T`
-has values in the operators `V → W` and `u` in the operators `F → V`, then `x ↦ T x ∘ u x` is in
-`\dot W^{1,p}`. For `F = E` these are `V`-valued one-forms. -/
-theorem clm_comp_of_norm_fderiv_le {F U W : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+/-- The form of `TauCeti.MemD1p.bilin_of_norm_mul_norm_fderiv_le` for the composition of
+operators: if `T` has values in the operators `U → W` and `u` in the operators `F → U`, then
+`x ↦ T x ∘ u x` is in `\dot W^{1,p}`. For `F = E` the `u` are `U`-valued one-forms. -/
+theorem clm_comp_of_norm_mul_norm_fderiv_le {F U W : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] [NormedAddCommGroup U] [NormedSpace ℝ U] [FiniteDimensional ℝ U]
     [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
     (hpstar : pstar ≠ ∞) (hp : 1 < p) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     {T : E → U →L[ℝ] W} (hT : ContDiff ℝ 1 T) {C₀ C₁ : ℝ} (h₀ : ∀ x, ‖T x‖ ≤ C₀)
     (h₁ : ∀ x, ‖x‖ * ‖fderiv ℝ T x‖ ≤ C₁) {u : E → F →L[ℝ] U} (hu : MemD1p pstar p ⊤ u μ) :
     MemD1p pstar p ⊤ (fun x ↦ T x ∘L u x) μ :=
-  hu.bilin_of_norm_fderiv_le hpstar hp hexp (ContinuousLinearMap.compL ℝ F U W) hT h₀ h₁
+  hu.bilin_of_norm_mul_norm_fderiv_le hpstar hp hexp (ContinuousLinearMap.compL ℝ F U W) hT h₀ h₁
 
 end MemD1p
 

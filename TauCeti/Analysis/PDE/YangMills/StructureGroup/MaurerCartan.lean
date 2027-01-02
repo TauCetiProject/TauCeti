@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 
@@ -21,6 +22,9 @@ the form `O;x = (∂O) O⁻¹` takes values in `𝔤`. This file gives `O;x` as 
 homogeneous of degree zero, its size at infinity is computed in
 `TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous`.
 
+The form of a product is `(PO);x = P;x + Ad(P)(O;x)`. To state this for maps `P` with values in the
+matrices, the file also defines `Ad(Y)` for every matrix `Y`.
+
 ## Main declarations
 
 * `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan`: the form `O;x`, with
@@ -29,7 +33,12 @@ homogeneous of degree zero, its size at infinity is computed in
   constant `g ∈ G` and a map `O` with values in `G`, and
   `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul_const`: `(Oc);x = O;x` for an
   invertible constant matrix `c`.
+* `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul`: the product rule.
 * `TauCeti.CompactMatrixStructureGroup.contDiffOn_rightLieMaurerCartan`: the regularity of `O;x`.
+* `TauCeti.CompactMatrixStructureGroup.AdMatrixCLM`: the operator `Ad(Y)` on `𝔤` for a matrix `Y`,
+  equal to `S.Ad` on `G` (`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`), with its norm
+  bound `TauCeti.CompactMatrixStructureGroup.norm_AdMatrixCLM_le` and its regularity
+  `TauCeti.CompactMatrixStructureGroup.contDiffOn_AdMatrixCLM`.
 
 ## References
 
@@ -50,6 +59,64 @@ namespace TauCeti.CompactMatrixStructureGroup
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
   [NormedAddCommGroup E] [NormedSpace ℝ E] {O : E → Matrix n n ℂ} {x : E}
+
+/-! ### The adjoint action of a matrix -/
+
+/-- **The adjoint action in terms of matrices.** The map `X ↦ Y X Y⁻¹` followed by the projection
+`S.ofMatrixCLM` of the matrices onto `𝔤`. For `Y ∈ G` it is `Ad(Y)`
+(`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`). It is defined for all matrices `Y`, so that
+`Ad(P)` can be differentiated for a matrix-valued map `P`. -/
+def AdMatrixCLM (Y : Matrix n n ℂ) : S.NormedLieAlgebra →L[ℝ] S.NormedLieAlgebra :=
+  S.ofMatrixCLM ∘L ContinuousLinearMap.mulLeftRight ℝ (Matrix n n ℂ) Y Y⁻¹ʳ ∘L S.toMatrixCLM
+
+/-- `S.AdMatrixCLM Y X` is the projection of the matrix `Y X Y⁻¹` onto `𝔤`. -/
+theorem AdMatrixCLM_apply (Y : Matrix n n ℂ) (X : S.NormedLieAlgebra) :
+    S.AdMatrixCLM Y X = S.ofMatrixCLM (Y * (X : Matrix n n ℂ) * Y⁻¹) := by
+  rw [Matrix.nonsing_inv_eq_ringInverse]
+  simp [AdMatrixCLM]
+
+/-- On the structure group, `S.AdMatrixCLM` is the adjoint action `S.Ad`. -/
+@[simp]
+theorem AdMatrixCLM_coe (g : S.group) :
+    S.AdMatrixCLM ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) =
+      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap := by
+  have hAd (X : S.NormedLieAlgebra) : (S.Ad g X : Matrix n n ℂ) =
+      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * (X : Matrix n n ℂ) *
+        ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)⁻¹ := by
+    simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+  ext1 X
+  rw [AdMatrixCLM_apply, ← hAd]
+  exact S.ofMatrixCLM_coe (S.Ad g X)
+
+/-- For `Y ∈ G`, the matrix underlying `S.AdMatrixCLM Y X` is `Y X Y⁻¹`. -/
+theorem coe_AdMatrixCLM_apply {Y : Matrix n n ℂ}
+    (hY : Y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) (X : S.NormedLieAlgebra) :
+    (S.AdMatrixCLM Y X : Matrix n n ℂ) = Y * (X : Matrix n n ℂ) * Y⁻¹ := by
+  obtain ⟨g, hg, rfl⟩ := hY
+  rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
+  simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+
+/-- For `Y ∈ G`, the operator `S.AdMatrixCLM Y` has norm at most one. -/
+theorem norm_AdMatrixCLM_le {Y : Matrix n n ℂ}
+    (hY : Y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
+    ‖S.AdMatrixCLM Y‖ ≤ 1 := by
+  obtain ⟨g, hg, rfl⟩ := hY
+  rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
+  exact (S.Ad ⟨g, hg⟩).toLinearIsometry.norm_toContinuousLinearMap_le
+
+/-- If `P` is `C^m` with invertible values on a set, then so is `x ↦ S.AdMatrixCLM (P x)`. -/
+theorem contDiffOn_AdMatrixCLM {m : ℕ∞ω} {P : E → Matrix n n ℂ} {s : Set E}
+    (hP : ContDiffOn ℝ m P s) (hunit : ∀ y ∈ s, IsUnit (P y)) :
+    ContDiffOn ℝ m (fun y ↦ S.AdMatrixCLM (P y)) s := by
+  have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
+  refine contDiffOn_clm_apply.2 fun X ↦ ?_
+  refine (S.ofMatrixCLM.contDiff.comp_contDiffOn
+    ((hP.mul (contDiffOn_const (c := (X : Matrix n n ℂ)))).mul (hP.inverse hunit))).congr
+      fun y _ ↦ ?_
+  rw [AdMatrixCLM_apply, Matrix.nonsing_inv_eq_ringInverse]
+  rfl
+
+/-! ### The Maurer–Cartan form -/
 
 /-- **The Maurer–Cartan form `O;x = (∂O) O⁻¹` as a `𝔤`-valued one-form.** At every point it
 is the image of the matrix-valued form `(∂O) O⁻¹` under the projection `S.ofMatrixCLM` of the
@@ -106,20 +173,46 @@ theorem rightLieMaurerCartan_const_mul (g : S.group)
       ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group :=
     hG.mono fun y hy ↦
       ClosedSubgroup.mul_mem_image_coe_matrix (mem_image_of_mem _ g.property) hy
-  have hAd (X : S.NormedLieAlgebra) : (S.Ad g X : Matrix n n ℂ) =
-      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * (X : Matrix n n ℂ) *
-        ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)⁻¹ := by
-    simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+  rw [← AdMatrixCLM_coe]
   ext1 v
   refine NormedLieAlgebra.coe_injective S ?_
   have hg : IsUnit ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) := Unitary.isUnit_coe
   refine (S.coe_rightLieMaurerCartan_apply hG' v).trans <|
-    Eq.trans ?_ (hAd (S.rightLieMaurerCartan O x v)).symm
+    Eq.trans ?_ (S.coe_AdMatrixCLM_apply (mem_image_of_mem _ g.property)
+      (S.rightLieMaurerCartan O x v)).symm
   rw [S.coe_rightLieMaurerCartan_apply hG]
   have h := DFunLike.congr_fun (hg.rightMaurerCartan_const_mul (𝕜 := ℝ) (O := O) (x := x)) v
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mulLeftRight_apply,
     rightMaurerCartan_apply, ← Matrix.nonsing_inv_eq_ringInverse] at h
   exact h
+
+/-- **The product rule.** If `P` and `O` are differentiable at `x` and take values in the structure
+group on a neighbourhood of `x`, then `(PO);x = P;x + Ad(P)(O;x)` at `x`. -/
+theorem rightLieMaurerCartan_mul {P : E → Matrix n n ℂ} (hP : DifferentiableAt ℝ P x)
+    (hO : DifferentiableAt ℝ O x)
+    (hPG : ∀ᶠ y in 𝓝 x, P y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group)
+    (hOG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
+    S.rightLieMaurerCartan (fun y ↦ P y * O y) x =
+      S.rightLieMaurerCartan P x + S.AdMatrixCLM (P x) ∘L S.rightLieMaurerCartan O x := by
+  have hPOG : ∀ᶠ y in 𝓝 x, P y * O y ∈
+      ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group := by
+    filter_upwards [hPG, hOG] with y h₁ h₂ using ClosedSubgroup.mul_mem_image_coe_matrix h₁ h₂
+  ext1 v
+  refine NormedLieAlgebra.coe_injective S ?_
+  have hmul := DFunLike.congr_fun (rightMaurerCartan_mul hP hO
+    (ClosedSubgroup.isUnit_of_mem_image_coe_matrix hOG.self_of_nhds)) v
+  simp only [rightMaurerCartan_apply, add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.mulLeftRight_apply, ← Matrix.nonsing_inv_eq_ringInverse] at hmul
+  have h₁ := S.coe_rightLieMaurerCartan_apply hPG v
+  have h₂ := S.coe_rightLieMaurerCartan_apply hOG v
+  have h₃ := S.coe_AdMatrixCLM_apply hPG.self_of_nhds (S.rightLieMaurerCartan O x v)
+  have key : ((S.rightLieMaurerCartan P x v +
+      S.AdMatrixCLM (P x) (S.rightLieMaurerCartan O x v) : S.NormedLieAlgebra) : Matrix n n ℂ) =
+        fderiv ℝ P x v * (P x)⁻¹ + P x * (fderiv ℝ O x v * (O x)⁻¹) * (P x)⁻¹ := by
+    rw [← h₁, ← h₂, ← h₃]
+    simp
+  -- The products in `hmul` are those of the normed algebra of matrices.
+  exact ((S.coe_rightLieMaurerCartan_apply hPOG v).trans hmul).trans key.symm
 
 /-- **Dilations.** If `c ≠ 0` and `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is
 `c⁻¹` times its value at `x`. -/
