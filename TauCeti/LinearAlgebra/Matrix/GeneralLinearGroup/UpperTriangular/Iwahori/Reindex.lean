@@ -73,7 +73,7 @@ system. -/
 noncomputable def glAffineTitsSystemOfLinearOrder : TitsSystem G₁[v, ι] :=
   if _ : Nonempty ι then
     (v.glAffineTitsSystem hv _).comap
-      (reindexKerKottwitzHom v (Fintype.orderIsoFin ι).toEquiv).toMonoidHom
+      (reindexKerKottwitzHom v (Fintype.orderIsoFinSucc ι).toEquiv).toMonoidHom
       (TitsSystem.exists_mul_eq_of_surjective _ (MulEquiv.surjective _))
   else
     .trivial _
@@ -95,7 +95,7 @@ theorem glAffineTitsSystemOfLinearOrder_subgroupB :
     rw [glAffineTitsSystemOfLinearOrder, dite_eq_left h, TitsSystem.comap_subgroupB,
       glAffineTitsSystem_subgroupB, Subgroup.mem_comap, Subgroup.mem_subgroupOf,
       Subgroup.mem_subgroupOf, MulEquiv.coe_toMonoidHom, coe_reindexKerKottwitzHom_apply]
-    exact reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff _ _
+    exact OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff _ _
 
 /-- The subgroup `N` of the affine Tits system consists of the monomial matrices: for some
 permutation `σ` the entry at `(i, j)` vanishes unless `i = σ j`. -/
@@ -109,7 +109,7 @@ theorem mem_glAffineTitsSystemOfLinearOrder_subgroupN_iff {g : G₁[v, ι]} :
   | inr h =>
     rw [glAffineTitsSystemOfLinearOrder, dite_eq_left h, TitsSystem.comap_subgroupN,
       glAffineTitsSystem_subgroupN, Subgroup.mem_comap, Subgroup.mem_subgroupOf,
-      MulEquiv.coe_toMonoidHom, coe_reindexKerKottwitzHom_apply, reindexGL_mem_monomialGL_iff]
+      MulEquiv.coe_toMonoidHom, coe_reindexKerKottwitzHom_apply, Equiv.reindexGL_mem_monomialGL_iff]
 
 variable {n : ℕ} (e : ι ≃o Fin (n + 1))
 
@@ -124,7 +124,7 @@ theorem map_reindexKerKottwitzHom_glAffineTitsSystemOfLinearOrder_subgroupB :
   rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply,
     glAffineTitsSystemOfLinearOrder_subgroupB, glAffineTitsSystem_subgroupB,
     Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, coe_reindexKerKottwitzHom_apply]
-  exact (reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff _ _).symm
+  exact (OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff _ _).symm
 
 /-- Reindexing along `ι ≃o Fin (n + 1)` carries the subgroup `N` of the affine Tits system of
 `GL_ι(K)` onto the one of the affine Tits system of `GL_(n+1)(K)`. With
@@ -139,7 +139,7 @@ theorem map_reindexKerKottwitzHom_glAffineTitsSystemOfLinearOrder_subgroupN :
   obtain ⟨g, rfl⟩ := (reindexKerKottwitzHom v e.toEquiv).surjective g
   rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply,
     mem_glAffineTitsSystemOfLinearOrder_subgroupN_iff, glAffineTitsSystem_subgroupN,
-    Subgroup.mem_subgroupOf, coe_reindexKerKottwitzHom_apply, reindexGL_mem_monomialGL_iff]
+    Subgroup.mem_subgroupOf, coe_reindexKerKottwitzHom_apply, Equiv.reindexGL_mem_monomialGL_iff]
 
 end TitsSystem
 

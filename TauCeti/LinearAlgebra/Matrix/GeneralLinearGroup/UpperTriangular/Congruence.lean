@@ -63,8 +63,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
 * `TauCeti.mem_upperTriangularCongruenceSubgroup_iff`,
   `TauCeti.mem_upperUnitriangularCongruenceSubgroup_iff`: membership through the entries below
   the diagonal and the diagonal congruences.
-* `TauCeti.reindexGL_mem_upperTriangularCongruenceSubgroup_iff`,
-  `TauCeti.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff`: reindexing along an isomorphism
+* `OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff`,
+  `OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff`: reindexing along an isomorphism
   of linear orders preserves `B(I)` and its images under ring homomorphisms.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularGroup`: the preimage of the
   upper-triangular group under any ring homomorphism `f` is `B(ker f)`.
@@ -170,8 +170,8 @@ theorem mem_upperTriangularCongruenceSubgroup_iff {g : GL m R} :
 /-- Reindexing along an isomorphism of linear orders preserves the upper-triangular congruence
 subgroups. -/
 @[simp 1100]
-theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype n] [LinearOrder n]
-    (e : m ≃o n) {g : GL m R} :
+theorem _root_.OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype n]
+    [LinearOrder n] (e : m ≃o n) {g : GL m R} :
     e.toEquiv.reindexGL R g ∈ upperTriangularCongruenceSubgroup n I ↔
       g ∈ upperTriangularCongruenceSubgroup m I := by
   simp only [mem_upperTriangularCongruenceSubgroup_iff, Equiv.coe_reindexGL, submatrix_apply]
@@ -180,14 +180,14 @@ theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype
 /-- Reindexing along an isomorphism of linear orders preserves the images of the upper-triangular
 congruence subgroups under a ring homomorphism. -/
 @[simp 1100]
-theorem reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff {n S : Type*} [Fintype n]
-    [LinearOrder n] [CommRing S] (f : R →+* S) (e : m ≃o n) {g : GL m S} :
+theorem _root_.OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff {n S : Type*}
+    [Fintype n] [LinearOrder n] [CommRing S] (e : m ≃o n) (f : R →+* S) {g : GL m S} :
     e.toEquiv.reindexGL S g ∈
         (upperTriangularCongruenceSubgroup n I).map (GeneralLinearGroup.map f) ↔
       g ∈ (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f) := by
   simp only [Subgroup.mem_map]
   rw [(e.toEquiv.reindexGL R).surjective.exists]
-  simp only [reindexGL_mem_upperTriangularCongruenceSubgroup_iff,
+  simp only [OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff,
     GeneralLinearGroup.map_reindexGL, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The upper-triangular congruence subgroup modulo `I` coincides with `parahoricSubgroup` for the

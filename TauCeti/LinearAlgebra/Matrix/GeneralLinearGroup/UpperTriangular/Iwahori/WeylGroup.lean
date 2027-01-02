@@ -287,12 +287,12 @@ theorem exists_mem_normalizer_map_iwahori_ord_det_eq (ι : Type*) [Fintype ι] [
       GeneralLinearGroup.toAdd_kottwitzHom_apply, ← neg_neg (v.ord _),
       ← sum_toAdd_monomialToIwahoriWeyl_left, hg]
     simp [alcoveRotation_left_apply]
-  let e := (Fintype.orderIsoFin ι).symm
+  let e := (Fintype.orderIsoFinSucc ι).symm
   refine ⟨e.toEquiv.reindexGL K (g ^ (-k)).val, Subgroup.mem_normalizer_iff.2 fun x ↦ ?_, ?_⟩
   · obtain ⟨x, rfl⟩ := (e.toEquiv.reindexGL K).surjective x
     rw [← map_mul, ← _root_.map_inv, ← map_mul,
-      reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff,
-      reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff]
+      OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff,
+      OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff]
     exact Subgroup.mem_normalizer_iff.1 (zpow_mem hmem _) x
   · rw [← GeneralLinearGroup.val_det_apply, Equiv.det_reindexGL,
       GeneralLinearGroup.val_det_apply, hk]

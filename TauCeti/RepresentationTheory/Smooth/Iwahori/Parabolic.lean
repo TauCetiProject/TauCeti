@@ -38,8 +38,8 @@ follows from `Representation.IntertwiningMap.invariantsComap_bijective_of_titsSy
 
 The operators `[I g I]` are invertible on `V^I`, by
 `Representation.isUnit_invariantsDoubleCosetOperator_map_iwahori`. For a positive element `m` of `M`
-the projection carries `[I m I]` to a multiple of `m`: see
-`TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Iwahori`.
+with `m⁻¹ (I ∩ M) m ⊆ I ∩ M` the projection carries `[I m I]` to `δ_P(m)⁻¹ m`, where `δ_P` is the
+modulus character of `P`: see `TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Iwahori`.
 
 ## Main results
 
