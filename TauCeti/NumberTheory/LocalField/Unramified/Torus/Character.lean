@@ -83,13 +83,13 @@ public section
 
 open ValuativeRel WithConv
 open TauCeti.MultiplicativeType
-open scoped TensorProduct TauCeti.PointTopology
+open scoped TauCeti.PointTopology
 
 namespace TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {k L H : Type*} [Field k] [CommRing L] [NoZeroDivisors L]
-  [Algebra k L] [CommRing H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)] [Algebra k E]
+  [Algebra k L] [CommRing H] [HopfAlgebra k H] [Algebra k E]
   [Algebra L (Breve E)] [IsScalarTower k L (Breve E)]
   (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L}
   (hσ : ∀ x, frobenius E (algebraMap L (Breve E) x) = algebraMap L (Breve E) (σ x))
@@ -167,7 +167,6 @@ theorem torusValuation_eq_one_of_smul_eq_inv
 
 /-- **Naturality of the valuation** in the group. -/
 theorem torusValuation_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra k H']
-    [Module.IsTorsionFree L (L ⊗[k] H')]
     (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H') (t : WithConv (H' →ₐ[k] E)) :
     torusValuation hsplit hσ (BialgHom.mapDomain φ t) =
       φ.fixedCocharactersMap σ (torusValuation hsplit' hσ t) := by
@@ -316,7 +315,6 @@ theorem torusUnramifiedCharactersEquiv_mapValue {B : Type*} [CommSemiring B] [Al
 the pullback to `T'(E)` of the character of a point `s` is the character of the image of `s` under
 the morphism of diagonalizable groups given by the map of `φ` on fixed cocharacters. -/
 theorem torusUnramifiedCharactersEquiv_pointsMap {H' : Type*} [CommRing H'] [HopfAlgebra k H']
-    [Module.IsTorsionFree L (L ⊗[k] H')]
     (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H σ) →ₐ[R] A)) :
     (torusUnramifiedCharactersEquiv hsplit' hσ

@@ -28,13 +28,17 @@ subgroup of an affine group `G` with an integral model `𝓗`, then `T(K_v) ∩ 
 compact subgroup of `T(K_v)` at almost all places. No smoothness or flatness of the models is
 needed, and the excluded places are not specified.
 
-Suppose that `T` splits over a finite Galois extension `L` of `K`, and let `X_*(T)` be the group of
-its cocharacters over `L`. At almost all places `v`, for every place `w` of `L` above `v` with
-Frobenius element `σ`, the normalized valuation of the values of the characters gives a surjective
-homomorphism from `T(K_v)` to the group `X_*(T)^σ` of cocharacters fixed by `σ`, with kernel
-`𝓣(𝒪_v)`. As a consequence, at these places `T(K_v) / 𝓣(𝒪_v)` is isomorphic to `X_*(T)^σ`, and the
-characters of `T(K_v)` which are trivial on `𝓣(𝒪_v)` correspond to the characters of `X_*(T)^σ`; see
-`TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv` for the local statement.
+Suppose that `T` splits over an algebraic extension `L` of `K`, and let `X_*(T)` be the group of its
+cocharacters over `L`. Let `L` be embedded into the completed maximal unramified extension
+`Breve K_v`, and suppose that the Frobenius of `Breve K_v` acts on `L` by `σ`. The normalized
+valuation of the values of the characters is a surjective homomorphism
+`TauCeti.MaxUnramifiedCompletion.torusValuation` from `T(K_v)` to the group `X_*(T)^σ` of
+cocharacters fixed by `σ`. At almost all places `v` its kernel is `𝓣(𝒪_v)`, for all such embeddings,
+so that `T(K_v) / 𝓣(𝒪_v)` is isomorphic to `X_*(T)^σ`, and the characters of `T(K_v)` which are
+trivial on `𝓣(𝒪_v)` correspond to the characters of `X_*(T)^σ`; see
+`TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv` for the local statement. If `L` is
+a finite Galois extension of `K` which is unramified at `v`, every Frobenius element `σ` at a place
+of `L` above `v` arises from such an embedding, by `TauCeti.exists_algHom_breve_of_isArithFrobAt`.
 
 For the finite adelic points, the product of the greatest compact subgroups of the groups `T(K_v)`
 is the greatest compact subgroup of `T(𝔸_{K,f})`, and it is open.
@@ -53,8 +57,9 @@ In the namespace `TauCeti.multiplicativeTypeCommHopfAlgProperty`:
 
 In the namespace `TauCeti.MultiplicativeType`:
 
-* `eventually_exists_surjective_and_ker_eq_localPoints`: the homomorphism from `T(K_v)` onto
-  `X_*(T)^σ` with kernel `𝓣(𝒪_v)`.
+* `eventually_ker_torusValuation_eq_localPoints`: the kernel of the valuation is `𝓣(𝒪_v)`.
+* `eventually_exists_quotient_localPoints_mulEquiv_fixedCocharacters`: the isomorphism from
+  `T(K_v) / 𝓣(𝒪_v)` to `X_*(T)^σ` given by the valuation.
 
 ## References
 
@@ -198,52 +203,44 @@ end multiplicativeTypeCommHopfAlgProperty
 
 /-! ### The valuation at almost all places -/
 
-/-- **The valuation of a torus at almost all places.** Let `T` be a torus, or a group of
-multiplicative type, over a number field `K` which splits over a finite Galois extension `L`, and
+namespace MultiplicativeType
+
+variable {L : Type*} [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (hsplit : SplitsOver K L T)
+  {S : Set (HeightOneSpectrum (𝓞 K))} (M : SIntegerModel (𝓞 K) K T S)
+
+/-- **The kernel of the valuation of a torus at almost all places.** Let `T` be a torus, or a group
+of multiplicative type, over a number field `K` which splits over an algebraic extension `L`, and
 let `𝓣` be an integral model of `T` away from a set `S` of places. For almost all finite places
-`v ∉ S`, and for every Frobenius element `σ` at a place `w` of `L` above `v`, there are an embedding
-`ι` of `L` into `Breve K_v` which induces the place `w` and on which the Frobenius of `Breve K_v`
-acts by `σ`, and a surjective homomorphism from `T(K_v)` to the group of cocharacters of `T` over
-`L` fixed by `σ`, with kernel `𝓣(𝒪_v)`. It sends `t` to the cocharacter `χ ↦ v(χ(t))`, where the
-value `χ(t)` in `Breve K_v` is formed by means of `ι`. -/
-theorem MultiplicativeType.eventually_exists_surjective_and_ker_eq_localPoints {L : Type*} [Field L]
-    [NumberField L] [Algebra K L] [IsGalois K L] (hsplit : SplitsOver K L T)
-    {S : Set (HeightOneSpectrum (𝓞 K))} (M : SIntegerModel (𝓞 K) K T S) :
-    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (hv : v ∉ S) (w : HeightOneSpectrum (𝓞 L))
-      (σ : L ≃ₐ[K] L), w.asIdeal.LiesOver v.asIdeal → IsArithFrobAt (𝓞 K) σ w.asIdeal →
-        ∃ (ι : L →ₐ[K] Breve (v.adicCompletion K))
-          (Φ : LocalPoints (𝓞 K) K T v →* fixedCocharacters T σ),
-          (w.valuation L).IsEquiv
-            ((ValuativeRel.valuation (Breve (v.adicCompletion K))).comap ι.toRingHom) ∧
-          (∀ l, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι l) = ι (σ l)) ∧
-          (∀ t (χ : CharacterGroup K L T) (u : (Breve (v.adicCompletion K))ˣ),
-            Algebra.TensorProduct.lift ι ((IsScalarTower.toAlgHom K (v.adicCompletion K)
-              (Breve (v.adicCompletion K))).comp t.ofConv) (fun _ _ ↦ .all _ _) χ.val = u →
-            (Φ t : Multiplicative (CocharacterGroup K L T)).toAdd (.ofMul χ) =
-              ((ValuativeRel.valuation (Breve (v.adicCompletion K))).normalizedValuation u).toAdd) ∧
-          Function.Surjective Φ ∧ Φ.ker = M.localPoints v hv := by
-  filter_upwards [hsplit.multiplicativeType.eventually_localPoints_eq_generatedByCompactSubgroups M,
-    (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite]
-    with v h hvr hv w σ hw hσ
-  obtain ⟨ι, hwι, hισ⟩ := exists_algHom_breve_of_isArithFrobAt hvr w hσ
-  let _ : Algebra L (Breve (v.adicCompletion K)) := ι.toRingHom.toAlgebra
-  -- The `L`-algebra structure of `Breve K_v` is defined from `ι`.
-  have halg (l : L) : algebraMap L (Breve (v.adicCompletion K)) l = ι l := rfl
-  have : IsScalarTower K L (Breve (v.adicCompletion K)) :=
-    .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
-  have hφ (l : L) : MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (algebraMap L _ l) =
-      algebraMap L _ (σ l) := by rw [halg, halg, hισ]
-  refine ⟨ι, torusValuation hsplit hφ, hwι, hισ, fun t χ u hu ↦ ?_,
-    torusValuation_surjective hsplit hφ, ?_⟩
-  · rw [toAdd_torusValuation_apply_ofMul]
-    congr 2
-    refine Units.ext ?_
-    have hι : IsScalarTower.toAlgHom K L (Breve (v.adicCompletion K)) = ι := AlgHom.ext halg
-    rw [← hu, val_splitPointsMulEquiv_apply, ← hι, AlgHom.mapValue_apply, ofConv_toConv]
-    generalize χ.val = z
-    induction z with
-    | tmul l x => simp [Algebra.smul_def]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  · rw [h hv, generatedByCompactSubgroups_eq_ker_torusValuation hsplit hφ]
+`v ∉ S`, and for every embedding of `L` into `Breve K_v` on which the Frobenius of `Breve K_v` acts
+by an automorphism `σ` of `L`, the kernel of the valuation of `T(K_v)` is `𝓣(𝒪_v)`. -/
+theorem eventually_ker_torusValuation_eq_localPoints :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (hv : v ∉ S)
+      [Algebra L (Breve (v.adicCompletion K))] [IsScalarTower K L (Breve (v.adicCompletion K))]
+      {σ : L ≃ₐ[K] L} (hσ : ∀ x, MaxUnramifiedCompletion.frobenius (v.adicCompletion K)
+        (algebraMap L _ x) = algebraMap L _ (σ x)),
+      (torusValuation hsplit hσ).ker = M.localPoints v hv := by
+  filter_upwards [hsplit.multiplicativeType.eventually_localPoints_eq_generatedByCompactSubgroups M]
+    with v h hv _ _ σ hσ
+  rw [h hv, generatedByCompactSubgroups_eq_ker_torusValuation hsplit hσ]
+
+/-- **The quotient of `T(K_v)` by the integral points at almost all places.** In the situation of
+`eventually_ker_torusValuation_eq_localPoints`, the subgroup `𝓣(𝒪_v)` is normal, and the valuation
+induces an isomorphism from `T(K_v) / 𝓣(𝒪_v)` to the group of cocharacters of `T` over `L` fixed by
+`σ`. -/
+theorem eventually_exists_quotient_localPoints_mulEquiv_fixedCocharacters :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (hv : v ∉ S)
+      [Algebra L (Breve (v.adicCompletion K))] [IsScalarTower K L (Breve (v.adicCompletion K))]
+      {σ : L ≃ₐ[K] L} (hσ : ∀ x, MaxUnramifiedCompletion.frobenius (v.adicCompletion K)
+        (algebraMap L _ x) = algebraMap L _ (σ x)),
+      ∃ (_ : (M.localPoints v hv).Normal)
+        (e : LocalPoints (𝓞 K) K T v ⧸ M.localPoints v hv ≃* fixedCocharacters T σ),
+        ∀ t, e (QuotientGroup.mk t) = torusValuation hsplit hσ t := by
+  filter_upwards [eventually_ker_torusValuation_eq_localPoints hsplit M] with v h hv _ _ σ hσ
+  have hker := h hv hσ
+  have hnormal : (M.localPoints v hv).Normal := hker ▸ inferInstance
+  exact ⟨hnormal, QuotientGroup.liftEquiv _ (torusValuation_surjective hsplit hσ) hker.symm,
+    QuotientGroup.liftEquiv_mk _ _ _⟩
+
+end MultiplicativeType
 
 end TauCeti
