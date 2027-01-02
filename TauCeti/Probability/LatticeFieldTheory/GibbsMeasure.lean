@@ -408,6 +408,13 @@ theorem gibbsMeasure_def (J : Sym2 V → ℝ) (ρ : Measure ℝ) :
     gibbsMeasure J ρ = (Measure.pi fun _ : V ↦ ρ).tilted fun φ ↦ -hamiltonian J φ := by
   rw [gibbsMeasure]
 
+/-- Every Gibbs measure is a probability measure or the zero measure, with no hypothesis on the
+single-site measure. -/
+instance isZeroOrProbabilityMeasure_gibbsMeasure (J : Sym2 V → ℝ) (ρ : Measure ℝ) :
+    IsZeroOrProbabilityMeasure (gibbsMeasure J ρ) := by
+  rw [gibbsMeasure_def]
+  infer_instance
+
 /-- The Gibbs measure has density `exp (-H) / Z` with respect to the product measure. This holds
 for every triple: for `Z = ∞` both sides are the zero measure. -/
 theorem gibbsMeasure_eq_withDensity (J : Sym2 V → ℝ) (ρ : Measure ℝ) :

@@ -110,9 +110,6 @@ theorem gibbsMeasure_map_gibbsMeasure {ν : Measure ℝ} [SigmaFinite ν] (J : S
     {K : Sym2 ι → ℝ} (hK : partitionFunction K ν ≠ ∞) (q : ι → ℝ) :
     gibbsMeasure J ((gibbsMeasure K ν).map fun σ ↦ ∑ n, q n * σ n) =
       (gibbsMeasure (blockCoupling J K q) ν).map fun σ x ↦ ∑ n, q n * σ (x, n) := by
-  have hfin : IsFiniteMeasure (gibbsMeasure K ν) := by
-    rw [gibbsMeasure_def]
-    infer_instance
   have hsum : Measurable fun σ : ι → ℝ ↦ ∑ n, q n * σ n := by fun_prop
   -- The weights of the blocks are integrable for the product over the blocks.
   have hint : Integrable (fun τ : V → ι → ℝ ↦ Real.exp (∑ x, -hamiltonian K (τ x)))
