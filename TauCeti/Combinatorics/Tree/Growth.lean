@@ -62,10 +62,8 @@ theorem branchingNumber_le_lowerGrowth (T : LocallyFiniteTree) :
   calc
     _ ≤ ∑' x : {x | T.IsVertex x ∧ x.length = n}, t⁻¹ ^ (x : List ℕ).length :=
       iInf₂_le _ (T.isCutset_setOf_isVertex_length hn0.ne')
-    _ = ∑' _x : {x | T.IsVertex x ∧ x.length = n}, t⁻¹ ^ n :=
-      tsum_congr fun x ↦ by rw [x.property.2]
-    _ = (T.generationSize n : ℝ≥0∞) * t⁻¹ ^ n := by
-      rw [ENNReal.tsum_set_const, ← natCast_generationSize, ENat.toENNReal_coe]
+    _ = (T.generationSize n : ℝ≥0∞) * t⁻¹ ^ n :=
+      tsum_setOf_isVertex_length_comp_length (t⁻¹ ^ ·) n
     _ ≤ (μ * t⁻¹) ^ n := by rw [mul_pow]; exact mul_le_mul_left hn.le _
 
 /-- On a finite tree the `n`th roots of the generation sizes tend to `0`. -/
@@ -145,6 +143,12 @@ theorem IsSphericallySymmetric.isFlow_div_generationSize (hs : T.IsSphericallySy
     Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_mul]
   rw [← mul_div_assoc, mul_comm _ c, mul_div_mul_right _ _ (Nat.cast_ne_zero.2 hd)]
 
+/-- If the root has a child, the function that assigns equal shares of `c` to the vertices of each
+generation has strength `c`. -/
+theorem strength_div_generationSize (hd : T.rootDegree ≠ 0) (c : ℝ≥0) :
+    T.strength (fun x ↦ c / T.generationSize x.length) = c := by
+  simp [strength_eq, mul_div_cancel₀ c (Nat.cast_ne_zero.2 hd)]
+
 /-- **Branching number of a spherically symmetric tree** (Lyons–Peres, Exercise 1.2).
 The lower growth bound is sharp for such trees, with no bound on their degrees. -/
 theorem IsSphericallySymmetric.branchingNumber_eq_lowerGrowth (hs : T.IsSphericallySymmetric) :
@@ -157,9 +161,8 @@ theorem IsSphericallySymmetric.branchingNumber_eq_lowerGrowth (hs : T.IsSpherica
   obtain ⟨c, hc, hbound⟩ := exists_pos_mul_pow_le_generationSize htg
   have hflow := hs.isFlow_div_generationSize hinf c
   refine hbt.not_ge (hflow.le_branchingNumber ?_ fun x hx _ ↦ ?_)
-  · have hd : (T.rootDegree : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 fun h ↦
-      hinf (isFinite_iff_exists_generationSize_eq_zero.2 ⟨1, by rwa [generationSize_one]⟩)
-    simpa [strength_eq, nsmul_eq_mul, mul_div_cancel₀ c hd] using hc
+  · rwa [strength_div_generationSize fun h ↦
+      hinf (isFinite_iff_exists_generationSize_eq_zero.2 ⟨1, by rwa [generationSize_one]⟩)]
   · have hn : T.generationSize x.length ≠ 0 := fun h ↦ generationSize_eq_zero_iff.1 h x hx rfl
     rw [← one_div, div_le_div_iff₀ (by positivity) (pow_pos ht _), one_mul]
     exact hbound _
@@ -169,6 +172,20 @@ theorem isSphericallySymmetric_prune_comp_length (f : ℕ → ℕ) :
     (prune fun u ↦ f u.length).IsSphericallySymmetric := by
   refine isSphericallySymmetric_iff.2 fun u v hu hv hlen ↦ ?_
   simp [isVertex_prune.1 hu, isVertex_prune.1 hv, hlen]
+
+/-- If every vertex of depth `i` has `f i` children, the generation `n` has `∏ f i` vertices, the
+product over `i < n`. -/
+theorem generationSize_prune_comp_length (f : ℕ → ℕ) (n : ℕ) :
+    (prune fun u ↦ f u.length).generationSize n = ∏ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.prod_range_succ, ← ih, generationSize_succ_eq_sum_val,
+      generationSize_eq_ncard, Set.ncard_eq_toFinset_card _ (finite_setOf_isVertex_length _ n),
+      ← smul_eq_mul]
+    refine Finset.sum_eq_card_nsmul fun u hu ↦ ?_
+    obtain ⟨hv, rfl⟩ := (finite_setOf_isVertex_length _ n).mem_toFinset.1 hu
+    simp [isVertex_prune.1 hv]
 
 /-- The complete `b`-ary tree is spherically symmetric. -/
 @[simp] theorem isSphericallySymmetric_prune_const (b : ℕ) :

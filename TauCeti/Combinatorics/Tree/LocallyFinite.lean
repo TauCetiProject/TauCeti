@@ -614,6 +614,13 @@ theorem natCast_generationSize (n : ℕ) :
     (T.generationSize n : ℕ∞) = {u : List ℕ | T.IsVertex u ∧ u.length = n}.encard := by
   rw [generationSize, (finite_setOf_isVertex_length T n).cast_ncard_eq]
 
+/-- The sum over the generation `n` of a function of the depth is the size of the generation times
+the value at `n`. -/
+theorem tsum_setOf_isVertex_length_comp_length (f : ℕ → ℝ≥0∞) (n : ℕ) :
+    ∑' x : {x | T.IsVertex x ∧ x.length = n}, f (x : List ℕ).length = T.generationSize n * f n := by
+  rw [tsum_congr fun x ↦ congrArg f x.property.2, ENNReal.tsum_set_const, ← natCast_generationSize,
+    ENat.toENNReal_coe]
+
 /-- The root is the only vertex at depth `0`. -/
 @[simp] theorem generationSize_zero : T.generationSize 0 = 1 := by
   rw [generationSize, setOf_isVertex_length_zero, Set.ncard_singleton]
