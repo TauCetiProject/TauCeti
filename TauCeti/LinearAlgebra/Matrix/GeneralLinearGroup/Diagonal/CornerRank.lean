@@ -27,8 +27,12 @@ arguments, because they are lower semicontinuous (`Matrix.lowerSemicontinuous_co
   invertible upper triangular matrices.
 * `TauCeti.low_permutationGL`: the lows of a permutation matrix.
 * `TauCeti.perm_eq_of_cornerRank_eq`: the corner ranks determine the permutation `w`.
-* `Matrix.GeneralLinearGroup.bruhatPerm_eq_of_cornerRank_eq`: over a field, matrices with the same
-  corner ranks have the same permutation `Matrix.GeneralLinearGroup.bruhatPerm`.
+* `Matrix.GeneralLinearGroup.cornerRank_permutationGL_bruhatPerm`: over a field, `g` has the corner
+  ranks of the permutation matrix of `Matrix.GeneralLinearGroup.bruhatPerm g`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_eq_of_cornerRank_eq`,
+  `Matrix.GeneralLinearGroup.bruhatPerm_eq_iff_cornerRank_eq`: over a field, two matrices have the
+  same permutation `Matrix.GeneralLinearGroup.bruhatPerm` if and only if they have the same corner
+  ranks.
 -/
 
 public section
@@ -96,13 +100,32 @@ namespace Matrix.GeneralLinearGroup
 
 open TauCeti
 
+variable {k : Type*} [Field k] {n : ℕ} {g h : GL (Fin n) k}
+
+/-- The corner ranks of `g` are those of the permutation matrix of `bruhatPerm g`. -/
+theorem cornerRank_permutationGL_bruhatPerm (g : GL (Fin n) k) (i j : ℕ) :
+    (permutationGL (k := k) (bruhatPerm g) : Matrix (Fin n) (Fin n) k).cornerRank i j =
+      (g : Matrix (Fin n) (Fin n) k).cornerRank i j := by
+  obtain ⟨b, hb, c, hc, hg⟩ := DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_bruhatPerm g)
+  rw [← cornerRank_mul_mul hb hc, ← hg]
+
 /-- The permutation in the Bruhat decomposition depends only on the corner ranks. -/
-theorem bruhatPerm_eq_of_cornerRank_eq {k : Type*} [Field k] {n : ℕ} {g h : GL (Fin n) k}
+theorem bruhatPerm_eq_of_cornerRank_eq
     (hgh : ∀ i j : Fin (n + 1), (g : Matrix (Fin n) (Fin n) k).cornerRank i j =
       (h : Matrix (Fin n) (Fin n) k).cornerRank i j) : bruhatPerm g = bruhatPerm h := by
   obtain ⟨b, hb, c, hc, hg⟩ := DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_bruhatPerm g)
   obtain ⟨b', hb', c', hc', hh⟩ := DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_bruhatPerm h)
   refine perm_eq_of_cornerRank_eq hb hc hb' hc' fun i j ↦ ?_
   rw [← hg, ← hh, hgh]
+
+/-- **The corner ranks characterize the Bruhat cells**: two invertible matrices over a field are in
+the same Bruhat cell if and only if they have the same corner ranks. -/
+theorem bruhatPerm_eq_iff_cornerRank_eq :
+    bruhatPerm g = bruhatPerm h ↔ ∀ i j : Fin (n + 1),
+      (g : Matrix (Fin n) (Fin n) k).cornerRank i j =
+        (h : Matrix (Fin n) (Fin n) k).cornerRank i j :=
+  ⟨fun hgh i j ↦ by
+    rw [← cornerRank_permutationGL_bruhatPerm g, hgh, cornerRank_permutationGL_bruhatPerm],
+    bruhatPerm_eq_of_cornerRank_eq⟩
 
 end Matrix.GeneralLinearGroup

@@ -59,8 +59,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.sq_blockModulusChar_of_sq_eq`: the character for a square root of `q` is a square root
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
-  `TauCeti.borelModulusChar` of the diagonal entries, and `Units.blockModulusChar_id_diagGL` is
-  its value at the diagonal matrices `ϖ ^ a`.
+  `TauCeti.borelModulusChar` of the diagonal entries. `Units.blockModulusChar_id_of_eq_diagonal` is
+  its value at a diagonal matrix, and `Units.blockModulusChar_id_diagGL` is the case of `ϖ ^ a`.
 * `Units.blockModulusChar_const`: for a constant ranking the character is trivial.
 * `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on `P ∩ GL_m(𝒪)`.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
@@ -264,6 +264,18 @@ theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularG
     exact (Valuation.integer.integers (valuation F)).one_of_isUnit (Units.isUnit _)
   rw [blockModulusChar_apply, hv, toAdd_one, neg_zero, zpow_zero]
 
+/-- The modulus character of the upper triangular subgroup of `GL_m(F)` for the unit `u` has the
+value `u ^ (-v(∏_{i < j} dᵢ / dⱼ))` at a diagonal matrix `diag(d)`. -/
+theorem blockModulusChar_id_of_eq_diagonal {m : Type*} [Fintype m] [LinearOrder m] (u : Aˣ)
+    {p : blockTriangularGroup F (id : m → m)} {d : m → Fˣ}
+    (hp : (p : GL m F) = GeneralLinearGroup.diagonal d) :
+    blockModulusChar F (id : m → m) u p =
+      u ^ (-(normalizedValuation F (borelModulusChar (MonoidHom.id Fˣ) d)).toAdd) := by
+  have h : p = Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
+      (UpperTriangularGroup.diagonalHom d) :=
+    Subtype.ext (by rw [hp, Subgroup.coe_inclusion, UpperTriangularGroup.coe_diagonalHom])
+  rw [blockModulusChar_apply, h, blockRadicalAdDet_id, UpperTriangularGroup.diag_diagonalHom]
+
 /-- The modulus character of the upper triangular subgroup of `GL_m(F)` for the unit `s` has the
 value `s ^ (-∑_{i < j} (a_i - a_j))` at `ϖ ^ a`, for a uniformizer `ϖ`. -/
 theorem blockModulusChar_id_diagGL {m : Type*} [Fintype m] [LinearOrder m] (s : Aˣ) {ϖ : Fˣ}
@@ -271,13 +283,8 @@ theorem blockModulusChar_id_diagGL {m : Type*} [Fintype m] [LinearOrder m] (s : 
     blockModulusChar F (id : m → m) s (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
         ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩) =
       s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) := by
-  have h : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
-      ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩ =
-        Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
-          (UpperTriangularGroup.diagonalHom fun i ↦ ϖ ^ a i) :=
-    Subtype.ext (UpperTriangularGroup.coe_diagonalHom _).symm
-  rw [h, blockModulusChar_apply, blockRadicalAdDet_id, UpperTriangularGroup.diag_diagonalHom,
-    borelModulusChar_apply, map_prod, toAdd_prod]
+  rw [blockModulusChar_id_of_eq_diagonal s (Subgroup.coe_inclusion _ _), borelModulusChar_apply,
+    map_prod, toAdd_prod]
   simp [normalizedValuation_zpow_of_eq_ofAdd_one hϖ, sub_eq_add_neg]
 
 /-- **The modulus character of a standard parabolic subgroup is smooth**: its kernel is open. -/

@@ -41,6 +41,8 @@ is in general not left adjoint to restriction.
 * `TauCeti.SmoothRep.cIndEvalOne X`: evaluation at `1`, as a morphism of smooth representations.
 * `TauCeti.SmoothRep.retractCIndFunctorCompResFunctor hH`: the identity functor is a retract of
   `Res_H^G ∘ c-Ind_H^G`, by the identity-coset embedding and evaluation at `1`.
+* `TauCeti.SmoothRep.cIndResIsoOfEqTop`: for `H = G`, compact induction of the restriction of `π` to
+  `H` is `π`, by evaluation at `1`.
 
 ## Main results
 
@@ -52,7 +54,8 @@ is in general not left adjoint to restriction.
 * `Representation.compactInductionUnit_compactInductionEvalOne`: a vector that vanishes off `H` is
   the identity-coset vector of its value at `1`.
 * `Representation.compactInductionUnit_bijective_of_eq_top`: for `H = G` the identity-coset
-  embedding is bijective.
+  embedding is bijective, and so is evaluation at `1` by
+  `Representation.compactInductionEvalOne_bijective_of_eq_top`.
 * `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
   the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
 * `Representation.IntertwiningMap.exists_compactInduction_extend`: for open subgroups `K ≤ H`, an
@@ -164,6 +167,16 @@ theorem compactInductionUnit_bijective_of_eq_top (hH : IsOpen (H : Set G)) (h : 
     compactInductionEvalOne_compactInductionUnit hH, fun _ ↦
       compactInductionUnit_compactInductionEvalOne hH fun g hg ↦
         (hg (h ▸ Subgroup.mem_top g)).elim⟩
+
+/-- For `H = G`, evaluation at `1` is bijective on compact induction. -/
+theorem compactInductionEvalOne_bijective_of_eq_top (h : H = ⊤) :
+    Function.Bijective τ.compactInductionEvalOne := by
+  have hH : IsOpen (H : Set G) := by rw [h]; exact isOpen_univ
+  refine (Function.Bijective.of_comp_iff τ.compactInductionEvalOne
+    (compactInductionUnit_bijective_of_eq_top (τ := τ) hH h)).1 ?_
+  rw [show τ.compactInductionEvalOne ∘ compactInductionUnit hH = id from
+    funext (compactInductionEvalOne_compactInductionUnit hH)]
+  exact Function.bijective_id
 
 /-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
 identity-coset embedding. -/
@@ -453,5 +466,43 @@ theorem retractCIndFunctorCompResFunctor_r_app (hH : IsOpen (H : Set G))
     (X : SmoothRep.{max v w} A H) :
     (retractCIndFunctorCompResFunctor hH).r.app X = cIndEvalOne X :=
   (rfl)
+
+section EqTop
+
+variable (hH : H = ⊤) (W : SmoothRep.{max v w} A G)
+
+/-- **Compact induction from the whole group**: if `H = G`, then compact induction of the
+restriction to `H` of a smooth representation `W` of `G` gives back `W`, by evaluation at `1`. -/
+noncomputable def cIndResIsoOfEqTop :
+    (cIndFunctor.{u, v, w} A H).obj
+      ((resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj W) ≅ W :=
+  let X := (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj W
+  have : X.obj.ρ.IsSmooth := X.property
+  -- By definition, `cIndEvalOne` is `compactInductionEvalOne` on vectors.
+  have hb : Function.Bijective (cIndEvalOne.{u, v, w} X).hom.hom.toLinearMap :=
+    compactInductionEvalOne_bijective_of_eq_top (τ := X.obj.ρ) hH
+  mkIso (LinearEquiv.ofBijective _ hb) fun g ↦ LinearMap.ext fun f ↦
+    (cIndEvalOne_hom_hom_apply_coe_apply.{u, v, w} X (⟨g, hH ▸ Subgroup.mem_top g⟩ : H) f).trans
+      (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply _ W (⟨g, hH ▸ Subgroup.mem_top g⟩ : H)) _)
+
+/-- The isomorphism from compact induction from the whole group is evaluation at `1`. -/
+theorem cIndResIsoOfEqTop_hom_hom_hom_apply
+    (f : ((cIndFunctor.{u, v, w} A H).obj
+      ((resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj W)).obj) :
+    (cIndResIsoOfEqTop.{u, v, w} hH W).hom.hom.hom f = f.val.val 1 :=
+  (mkIso_hom_hom_hom_apply _ _ _).trans (cIndEvalOne_hom_hom_apply.{u, v, w} _ f)
+
+/-- The inverse of the isomorphism from compact induction from the whole group sends `v` to the
+function `g ↦ W(g) v`. -/
+theorem cIndResIsoOfEqTop_inv_hom_hom_apply_val_val (v : W.obj) (g : G) :
+    ((cIndResIsoOfEqTop.{u, v, w} hH W).inv.hom.hom v).val.val g = W.obj.ρ g v := by
+  have h (x) : (cIndResIsoOfEqTop.{u, v, w} hH W).hom.hom.hom
+      ((cIndResIsoOfEqTop.{u, v, w} hH W).inv.hom.hom x) = x :=
+    congrArg (fun k : W ⟶ W ↦ k.hom.hom x) (cIndResIsoOfEqTop.{u, v, w} hH W).inv_hom_id
+  have hg := Rep.hom_comm_apply (cIndResIsoOfEqTop.{u, v, w} hH W).inv.hom g v
+  rw [← h (W.obj.ρ g v), cIndResIsoOfEqTop_hom_hom_hom_apply, hg, cIndFunctor_obj_ρ_apply_val_val,
+    one_mul]
+
+end EqTop
 
 end TauCeti.SmoothRep

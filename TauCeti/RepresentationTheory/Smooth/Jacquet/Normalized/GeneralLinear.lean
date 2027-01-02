@@ -7,6 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized
+import TauCeti.Algebra.Group.Subgroup.SubgroupOf
+import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.FieldTheory.Finite.Card
+import TauCeti.NumberTheory.LocalField.UpperUnitriangular
+import TauCeti.RepresentationTheory.Smooth.Res.Exact
 
 /-!
 # The normalized Jacquet functor for the standard parabolic subgroups of `GL m F`
@@ -17,7 +22,7 @@ defines the standard parabolic subgroup `P = M ⋉ N` of `GL m F` of block upper
 with Levi factor the block diagonal matrices `M`. This file specializes the normalized Jacquet
 functor `V ↦ δ_P^{-1/2} ⊗ V_N` to `P`, as a functor from smooth representations of `GL m F` to
 smooth representations of `M`. It proves that this functor is left adjoint to normalized parabolic
-induction, and that it is transitive.
+induction, that it is transitive, and that it is exact if `q` is a unit in `A`.
 
 ## Main definitions
 
@@ -28,6 +33,12 @@ induction, and that it is transitive.
   normalized Jacquet functor from the Levi subgroup of `b` to that of `b'`.
 * `TauCeti.SmoothRep.normalizedJacquetAdjunctionGL`: normalized Frobenius reciprocity.
 * `TauCeti.SmoothRep.normalizedJacquetFunctorGLTransIso`: transitivity.
+
+## Main results
+
+* `TauCeti.SmoothRep.preservesHomology_normalizedJacquetFunctor_blockTriangularGroup`,
+  `TauCeti.SmoothRep.preservesHomology_normalizedJacquetFunctorGL`: if `q` is a unit in `A`, then
+  the normalized Jacquet functor is exact, on smooth representations of `P` and of `GL m F`.
 
 ## References
 
@@ -101,6 +112,39 @@ theorem normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk (V : SmoothRep.{w} A (GL 
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r
     (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     ((resBlockTriangular A b).obj V) g v
+
+/-- **The normalized Jacquet functor of a standard parabolic subgroup of `GL m F` is exact** on the
+smooth representations of the parabolic subgroup, if the order `q` of the residue field of `F` is a
+unit in `A`: it preserves homology. The unit `r` in the normalization is arbitrary. -/
+theorem preservesHomology_normalizedJacquetFunctor_blockTriangularGroup
+    (hq : IsUnit (Nat.card 𝓀[F] : A)) :
+    (normalizedJacquetFunctor.{u, max v v', max v v', w} A
+      (subgroupInclusion leviSubgroup_le_blockTriangularGroup :
+        leviSubgroup b F →ₜ* blockTriangularGroup F b)
+      (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+      (one_lt_natCard_residueField (K := F) (R := ℕ))
+      (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r).PreservesHomology := by
+  obtain ⟨K, hK, hN, h⟩ :=
+    exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
+      (A := A) b (FiniteField.isUnit_natCast_natCard_iff.1 hq)
+  have hle (i) : K i ≤ blockTriangularGroup F b :=
+    (le_iSup K i).trans (hN.ge.trans (unitriangularSubgroup_le_blockTriangularGroup b))
+  have (i : ℕ) : CompactSpace ((K i).subgroupOf (blockTriangularGroup F b)) :=
+    have := isCompact_iff_compactSpace.1 (h i).2.1
+    (Subgroup.subgroupOfContinuousMulEquivOfLe (hle i)).symm.toHomeomorph.compactSpace
+  exact preservesHomology_normalizedJacquetFunctor_of_hasUnitProOrder _ _ _ _ _
+    (K := fun i ↦ (K i).subgroupOf (blockTriangularGroup F b))
+    (Monotone.directed_le fun i j hij ↦ Subgroup.subgroupOf_mono _ (hK hij))
+    ((congrArg (Subgroup.subgroupOf · _) hN).trans (Subgroup.subgroupOf_iSup hle))
+    fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hle i)).2 (h i).2.2
+
+/-- **The normalized Jacquet functor for `GL m F` is exact** if the order `q` of the residue field
+of `F` is a unit in `A`: it preserves homology. The unit `r` in the normalization is arbitrary. -/
+theorem preservesHomology_normalizedJacquetFunctorGL (hq : IsUnit (Nat.card 𝓀[F] : A)) :
+    (normalizedJacquetFunctorGL.{u, v, v', w} A (F := F) b r).PreservesHomology :=
+  have := preservesHomology_normalizedJacquetFunctor_blockTriangularGroup.{u, v, v', w}
+    (b := b) r hq
+  Functor.preservesHomology_comp (resBlockTriangular A b) _
 
 variable (A b) in
 /-- **Normalized Frobenius reciprocity for `GL m F`**: the normalized Jacquet functor of the
