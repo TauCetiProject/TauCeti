@@ -11,10 +11,10 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Order conditions and the defect of linear multistep methods
@@ -119,30 +119,21 @@ and for `p = k` it holds for two explicit methods. -/
 theorem OrderConditions.eq_of_α_eq {m' : LinearMultistepMethod k} {p : ℕ}
     (h : m.OrderConditions p) (h' : m'.OrderConditions p) (hα : m.α = m'.α)
     (hβ : ∀ j : Fin (k + 1), p ≤ (j : ℕ) → m.β j = m'.β j) : m = m' := by
-  set D := m.sigma - m'.sigma with hD
-  have hcoeff (j : Fin (k + 1)) : D.coeff j = m.β j - m'.β j := by simp [hD]
-  have hk : D.degree < ((k + 1 : ℕ) : WithBot ℕ) := (degree_lt_iff_coeff_zero _ _).2 fun j hj ↦ by
-    simp [hD, coeff_sigma_eq_zero_of_lt _ (Nat.lt_of_succ_le hj)]
-  have hp : D.degree < (p : WithBot ℕ) := (degree_lt_iff_coeff_zero _ _).2 fun j hj ↦ by
-    rcases lt_or_ge j (k + 1) with hjk | hjk
-    · exact (hcoeff ⟨j, hjk⟩).trans (sub_eq_zero.2 (hβ ⟨j, hjk⟩ hj))
-    · exact (degree_lt_iff_coeff_zero _ _).1 hk j hjk
-  have hsum {n : ℕ} (hn : D.degree < (n : WithBot ℕ)) (q : ℕ) :
-      ∑ j : Fin n, D.coeff j * ((j : ℕ) : ℝ) ^ q = D.sum fun j a ↦ a * (j : ℝ) ^ q :=
-    sum_fin (fun j a ↦ a * (j : ℝ) ^ q) (by simp) hn
-  -- the coefficients of `D` of index below `p` have vanishing moments of order below `p`
-  have hzero := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
-    (f := fun j : Fin p ↦ ((j : ℕ) : ℝ)) (v := fun j ↦ D.coeff j)
-    (Nat.cast_injective.comp Fin.val_injective) fun q ↦ by
-      have hq := h (q + 1) q.isLt
-      rw [hα, h' (q + 1) q.isLt, Nat.add_sub_cancel] at hq
-      have hq' := mul_left_cancel₀ (Nat.cast_ne_zero.2 q.val.succ_ne_zero) hq
-      rw [hsum hp, ← hsum hk]
-      simp [hcoeff, sub_mul, hq']
-  refine LinearMultistepMethod.ext hα (funext fun j ↦ sub_eq_zero.1 ((hcoeff j).symm.trans ?_))
-  rcases lt_or_ge (j : ℕ) p with hj | hj
-  · exact congrFun hzero ⟨j, hj⟩
-  · exact (degree_lt_iff_coeff_zero _ _).1 hp j hj
+  refine LinearMultistepMethod.ext hα (funext fun j₀ ↦ ?_)
+  by_contra hj₀
+  -- otherwise the differences of index below `p` have a nonzero moment of order `q < p`
+  obtain ⟨q, hq, hne⟩ := exists_lt_card_sum_mul_pow_ne_zero
+    (s := Finset.univ.filter fun j : Fin (k + 1) ↦ (j : ℕ) < p)
+    (θ := fun j ↦ ((j : ℕ) : ℝ)) (w := fun j ↦ m.β j - m'.β j)
+    (Nat.cast_injective.comp Fin.val_injective).injOn
+    ⟨j₀, by simpa using mt (hβ j₀) hj₀, sub_ne_zero.2 hj₀⟩
+  rw [Fin.card_filter_val_lt] at hq
+  have hqp : q + 1 ≤ p := hq.trans_le (min_le_right _ _)
+  have hmom := h (q + 1) hqp
+  rw [hα, h' (q + 1) hqp, Nat.add_sub_cancel] at hmom
+  refine hne ?_
+  rw [Finset.sum_filter_of_ne fun j _ hj ↦ not_le.1 fun hpj ↦ hj (by simp [hβ j hpj])]
+  simp [sub_mul, mul_left_cancel₀ (Nat.cast_ne_zero.2 q.succ_ne_zero) hmom]
 
 variable (m)
 
