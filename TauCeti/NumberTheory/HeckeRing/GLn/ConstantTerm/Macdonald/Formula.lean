@@ -1,0 +1,451 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Triangular
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
+import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.Average
+import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Summation
+import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Alternant
+import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Triangular
+
+/-!
+# Macdonald's formula for the spherical functions of `GL_n`
+
+Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and a residue field
+with `q` elements. The constant terms of the indicator function of a double coset
+`GL_n(R) ϖ ^ λ GL_n(R)` are the coefficients of its unnormalized Satake transform
+(`HeckeRing.GLn.constantTerm`): at `a : Fin n → ℤ` the constant term is the number of cosets `u` in
+`N(K) ⧸ N(R)` with `ϖ ^ a * u ∈ GL_n(R) ϖ ^ λ GL_n(R)`, where `N` is the group of upper
+unitriangular matrices. Macdonald's formula computes them: for a decreasing `λ` in `ℕ ^ n` they are,
+up to an explicit power of `q`, the coefficients of the Hall–Littlewood polynomial `P_λ(x; q⁻¹)`
+(`TauCeti.hallLittlewood`). The formula holds over every commutative ring in which `q` is
+invertible.
+
+## Main results
+
+* `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood`: Macdonald's
+  formula for the constant terms.
+* `HeckeRing.GLn.zpow_mul_constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood`:
+  the normalized form, over a ring with a square root `s` of `q`. For a decreasing `λ` in `ℕ ^ n`
+  and an integer `c`, the coefficient at `a + c`, with `a` in `ℕ ^ n`, of the normalized Satake
+  transform of the indicator function of `GL_n(R) ϖ ^ (λ + c) GL_n(R)` is `s ^ ⟨λ, 2ρ⟩` times the
+  coefficient of `x ^ a` in `P_λ(x; q⁻¹)`.
+
+## Proof
+
+Let `t = q⁻¹`, let `x` be the vector of the variables in the field `ℚ(x₀, …, x_{n-1})`, let `R_a(x)`
+be the alternating sum `TauCeti.hallLittlewoodAlternant`, and let `Ψ` be the function on `GL_n(K)`,
+left invariant under `N(K)` and right invariant under `GL_n(R)`, with the values
+`t ^ (∑_{i < j} a_i) R_a(x)` at `ϖ ^ a`. These values satisfy the rank one relations, so the average
+of `Ψ` over `GL_n(R) ϖ ^ λ GL_n(R)` is `Ψ (ϖ ^ λ)`. On the other hand, by the Iwasawa decomposition
+the sum of `Ψ` over this double coset is the sum over `a` of the constant terms times `Ψ (ϖ ^ a)`.
+The constant terms multiplied by `t ^ (∑_{i < j} a_i)` are the coefficients of a symmetric
+polynomial `P`, so this sum is `P(x) R_0(x)`. Since `R_λ` and `R_0` are nonzero scalar multiples of
+the Vandermonde alternant times `P_λ(x; t)` and times `P_0 = 1`, it follows that `P` is a scalar
+multiple of `P_λ(x; t)`. Finally, both the coefficient of `P_λ` and the constant term at the
+increasing rearrangement of `λ` are `1`.
+
+## References
+
+* I. G. Macdonald, *Spherical functions on a group of `p`-adic type*, Publications of the Ramanujan
+  Institute 2, 1971.
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
+  1995, Chapter V, §3.
+* W. Casselman, *The unramified principal series of `p`-adic groups I. The spherical function*,
+  Compositio Math. 40 (1980), 387–406.
+-/
+
+public section
+
+open Matrix TauCeti IsLocalRing Finset Subgroup.HeckeFunctionAlgebra
+open scoped Pointwise
+
+namespace HeckeRing.GLn
+
+/-- The exponent `∑_{i < j} a_i` of the twist. -/
+private abbrev pairSum {n : ℕ} (a : Fin n → ℤ) : ℤ := ∑ p : Fin n × Fin n with p.1 < p.2, a p.1
+
+section CommRing
+
+variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] {n : ℕ} {ϖ : R} {π : Kˣ}
+  {lam : Fin n → ℤ} [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i) •
+  integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))]
+
+variable (R π lam) in
+/-- The constant terms of the indicator function of `GL_n(R) ϖ ^ λ GL_n(R)`, as natural numbers. -/
+private noncomputable def constantTermNat (a : Fin n → ℤ) : ℕ :=
+  constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) ℕ
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)) a
+
+private theorem constantTermNat_def (a : Fin n → ℤ) :
+    constantTermNat R π lam a = constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) ℕ
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)) a := by
+  rw [constantTermNat]
+
+private theorem natCast_constantTermNat {A : Type*} [CommSemiring A] (a : Fin n → ℤ) :
+    (constantTermNat R π lam a : A) =
+      constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)) a := by
+  rw [constantTermNat_def]
+  simpa only [Nat.coe_castRingHom] using
+    RingHom.map_constantTerm_indicatorDoubleCoset (Nat.castRingHom A) π _ a
+
+/-- The constant terms at exponents `a` in `ℕ ^ n`, multiplied by `t ^ (∑_{i < j} a_i)`, are the
+coefficients of a polynomial. -/
+private theorem exists_coeff_eq_zpow_mul_constantTermNat [FaithfulSMul R K] (hϖ : ¬IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) (t : ℚ) : ∃ P : MvPolynomial (Fin n) ℚ, ∀ d : Fin n →₀ ℕ,
+      P.coeff d = t ^ pairSum (fun i ↦ d i) * constantTermNat R π lam fun i ↦ d i := by
+  have hfin : {d : Fin n →₀ ℕ | constantTermNat R π lam (fun i ↦ d i) ≠ 0}.Finite := by
+    simp only [constantTermNat_def]
+    refine (finite_support_constantTerm hϖ hπ _).preimage
+      (f := fun d : Fin n →₀ ℕ ↦ fun i ↦ (d i : ℤ)) fun d _ e _ h ↦ ?_
+    ext i
+    exact Nat.cast_injective (congrFun h i)
+  refine ⟨.ofCoeff (Finsupp.ofSupportFinite
+    (fun d ↦ t ^ pairSum (fun i ↦ d i) * constantTermNat R π lam fun i ↦ d i)
+    (hfin.subset fun d hd h ↦ hd (by simp [h]))), fun d ↦ ?_⟩
+  rw [AddMonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
+
+end CommRing
+
+variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
+  [Algebra R K] [IsFractionRing R K] {n : ℕ} {ϖ : R} {π : Kˣ}
+
+section Rat
+
+variable {lam : Fin n → ℤ} [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i) •
+  integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))]
+
+/-- Let `Ψ` be left invariant under the upper unitriangular matrices and right invariant under
+`GL_n(R)`. By the Iwasawa decomposition its sum over the left cosets of `GL_n(R)` in
+`GL_n(R) ϖ ^ λ GL_n(R)` is the sum over `a` of the constant terms at `a` times `Ψ (ϖ ^ a)`. -/
+private theorem finsum_mem_eq_finsum_constantTermNat_mul {A : Type*} [CommSemiring A]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {Ψ : GL (Fin n) K → A}
+    (hN : ∀ u ∈ upperUnitriangularGroup (Fin n) K, ∀ g, Ψ (u * g) = Ψ g)
+    (hK : ∀ g, ∀ κ ∈ integralGL R K (Fin n), Ψ (g * κ) = Ψ g) :
+    ∑ᶠ x ∈ {x : GL (Fin n) K ⧸ integralGL R K (Fin n) | x.out ∈ DoubleCoset.doubleCoset
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i) (integralGL R K (Fin n))
+          (integralGL R K (Fin n))}, Ψ x.out =
+      ∑ᶠ a, (constantTermNat R π lam a : A) *
+        Ψ (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) := by
+  classical
+  simp only [natCast_constantTermNat]
+  rw [← finsum_mul_eq_finsum_constantTerm_mul hϖ hπ _ (w := Ψ) fun a u hu κ hκ ↦ ?_]
+  · exact finsum_congr fun x ↦ by simp [finsum_eq_if, Set.indicator_apply]
+  · have hu' := (Subgroup.mem_normalizer_iff.1
+      (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i) u).1 hu
+    rw [hK _ κ hκ, ← hN _ hu' (GeneralLinearGroup.diagonal _), inv_mul_cancel_right]
+
+/-- The function with values `t ^ (∑_{i < j} a_i) R_a(x)` at the matrices `ϖ ^ a`, where `R_a` is
+the alternating sum of Hall–Littlewood theory, has a multiple of its value at `ϖ ^ λ` as its sum
+over `GL_n(R) ϖ ^ λ GL_n(R)`. In terms of constant terms, this is the following identity. -/
+private theorem exists_finsum_constantTermNat_mul_eq [Finite (ResidueField R)] {L : Type*} [Field L]
+    [Algebra ℚ L] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (hlam : Antitone lam) {t : ℚ} (ht : t = (Nat.card (ResidueField R) : ℚ)⁻¹) {x : Fin n → L}
+    (hx : ∀ i, x i ≠ 0) : ∃ c : ℕ,
+      ∑ᶠ a, (constantTermNat R π lam a : L) *
+          (algebraMap ℚ L t ^ pairSum a * hallLittlewoodAlternant t x a) =
+        c • (algebraMap ℚ L t ^ pairSum lam * hallLittlewoodAlternant t x lam) := by
+  have : CharZero L := Algebra.charZero_of_charZero ℚ L
+  obtain ⟨Ψ, hN, hK, hΨ⟩ := exists_forall_apply_diagonal_zpow_eq (m := Fin n)
+    hϖ.not_isUnit hπ
+    fun a ↦ algebraMap ℚ L t ^ pairSum a * hallLittlewoodAlternant t x a
+  have ht' : algebraMap ℚ L t = (Nat.card (ResidueField R) : L)⁻¹ := by simp [ht]
+  have hq : (Nat.card (ResidueField R) : L) ≠ 0 := by simp [Nat.card_pos.ne']
+  have hrel (i j : Fin n) (hij : i ⋖ j) (μ : Fin n → ℤ) (d : ℕ) (hd : μ i = μ j + d) :
+      ∑ k ∈ range d, Nat.card (ResidueField R) ^ (d - k) •
+        (Ψ (GeneralLinearGroup.diagonal fun l ↦
+            π ^ (μ + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) l) -
+          Ψ (GeneralLinearGroup.diagonal fun l ↦
+            π ^ (μ + (k : ℤ) • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) l)) = 0 := by
+    -- this is `q ^ d` times the relation with the weights `t ^ k`
+    rw [← mul_zero ((Nat.card (ResidueField R) : L) ^ d),
+      ← sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant hx
+        (by simp [ht, Nat.card_pos.ne']) hij hd hΨ, mul_sum]
+    refine sum_congr rfl fun k hk ↦ ?_
+    rw [nsmul_eq_mul, Nat.cast_pow, pow_sub₀ _ hq (mem_range.1 hk).le, ht', inv_pow, mul_assoc]
+  have h := finsum_mem_apply_out_eq_card_nsmul (V := L) (isRegular_natCast.1 (.of_ne_zero hq)) hϖ hπ
+    hN hK hrel hlam
+    (X := {x | x.out ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)
+      (integralGL R K (Fin n)) (integralGL R K (Fin n))}) fun g ↦ by
+    obtain ⟨κ, hκ⟩ := QuotientGroup.mk_out_eq_mul (integralGL R K (Fin n)) g
+    rw [Set.mem_ofPred_eq, hκ, DoubleCoset.mul_mem_doubleCoset_iff_right κ.property]
+  rw [finsum_mem_eq_finsum_constantTermNat_mul hϖ hπ hN hK] at h
+  simp only [hΨ] at h
+  exact ⟨_, h⟩
+
+/-- Weyl invariance of the twisted constant terms. -/
+private theorem zpow_mul_constantTermNat_comp_perm [Finite (ResidueField R)]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {t : ℚ}
+    (ht : t = (Nat.card (ResidueField R) : ℚ)⁻¹) (a : Fin n → ℤ) (σ : Equiv.Perm (Fin n)) :
+    t ^ pairSum (a ∘ σ) * constantTermNat R π lam (a ∘ σ) =
+      t ^ pairSum a * constantTermNat R π lam a := by
+  have hq : (Nat.card (ResidueField R) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have h := zpow_mul_finsum_apply_diagonal_comp_perm
+    (indicatorDoubleCoset (integralGL R K (Fin n)) ℚ
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)) hϖ hπ (u := Units.mk0 _ hq)
+      (Units.val_mk0 hq) a σ
+  simp only [Units.val_zpow_eq_zpow_val, Units.val_inv_eq_inv_val, Units.val_mk0,
+    ← _root_.inv_zpow', ← ht] at h
+  rw [natCast_constantTermNat, natCast_constantTermNat, constantTerm_apply, constantTerm_apply]
+  exact h
+
+/-- For `t = q⁻¹`, the polynomial with the coefficients `t ^ (∑_{i < j} a_i)` times the constant
+term at `a` is symmetric. -/
+private theorem isSymmetric_of_coeff_eq [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {t : ℚ} (ht : t = (Nat.card (ResidueField R) : ℚ)⁻¹)
+    {P : MvPolynomial (Fin n) ℚ} (hP : ∀ d : Fin n →₀ ℕ,
+      P.coeff d = t ^ pairSum (fun i ↦ d i) * constantTermNat R π lam fun i ↦ d i) :
+    P.IsSymmetric := by
+  refine fun σ ↦ MvPolynomial.mem_permInvariants.1
+    ((MvPolynomial.mem_permInvariants_iff_forall_coeff_mapDomain (G := ⊤)).2 fun σ _ d ↦ ?_) σ
+      (Subgroup.mem_top σ)
+  have hcoe : (fun i ↦ (d.mapDomain σ i : ℤ)) = (fun i ↦ (d i : ℤ)) ∘ σ.symm := by
+    ext i
+    simp [Finsupp.mapDomain_equiv_apply]
+  rw [hP, hP, hcoe, zpow_mul_constantTermNat_comp_perm hϖ hπ ht]
+
+/-- Let `λ` have nonnegative entries, and let `P` be the polynomial with the coefficients
+`t ^ (∑_{i < j} a_i)` times the constant term at `a`. If `P` is symmetric, then the sum of the
+constant terms against the twisted alternating sums is `P(x) R_0(x)`. -/
+private theorem finsum_mul_hallLittlewoodAlternant_eq {L : Type*} [Field L]
+    [Algebra ℚ L] (hlam0 : ∀ i, 0 ≤ lam i) (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {t : ℚ} {x : Fin n → L} {P : MvPolynomial (Fin n) ℚ} (hPs : P.IsSymmetric)
+    (hP : ∀ d : Fin n →₀ ℕ,
+      P.coeff d = t ^ pairSum (fun i ↦ d i) * constantTermNat R π lam fun i ↦ d i) :
+    ∑ᶠ a, (constantTermNat R π lam a : L) *
+        (algebraMap ℚ L t ^ pairSum a * hallLittlewoodAlternant t x a) =
+      MvPolynomial.aeval x P * hallLittlewoodAlternant t x fun i ↦ ((0 : Fin n → ℕ) i : ℤ) := by
+  have : CharZero L := Algebra.charZero_of_charZero ℚ L
+  let ι (d : Fin n →₀ ℕ) : Fin n → ℤ := fun i ↦ d i
+  have hι : Function.Injective ι := fun d e h ↦ by
+    ext i
+    exact Nat.cast_injective (congrFun h i)
+  have hsupp : (Function.support fun a ↦ (constantTermNat R π lam a : L) *
+      (algebraMap ℚ L t ^ pairSum a * hallLittlewoodAlternant t x a)) ⊆
+        (P.support.map ⟨ι, hι⟩ : Finset (Fin n → ℤ)) := by
+    intro a ha
+    have hne : constantTermNat R π lam a ≠ 0 := fun h ↦ left_ne_zero_of_mul ha (by simp [h])
+    have ht := left_ne_zero_of_mul (right_ne_zero_of_mul ha)
+    rw [← map_zpow₀, map_ne_zero] at ht
+    have hne' := hne
+    rw [constantTermNat_def] at hne'
+    lift a to Fin n → ℕ using
+      (majorizes_of_constantTerm_indicatorDoubleCoset_ne_zero hϖ hπ hne').le_apply hlam0
+    refine mem_coe.2 (mem_map.2 ⟨Finsupp.equivFunOnFinite.symm a, ?_, by ext; simp [ι]⟩)
+    rw [MvPolynomial.mem_support_iff, hP]
+    simp only [Finsupp.equivFunOnFinite_symm_apply_apply]
+    exact mul_ne_zero ht (Nat.cast_ne_zero.2 hne)
+  have hw (w : Equiv.Perm (Fin n)) :
+      MvPolynomial.aeval (fun i ↦ x (w i)) P = MvPolynomial.aeval x P := by
+    conv_rhs => rw [← hPs w, MvPolynomial.aeval_rename, Function.comp_def]
+  rw [finsum_eq_sum_of_support_subset _ hsupp, sum_map]
+  simp only [hallLittlewoodAlternant_def, mul_sum, mul_smul_comm]
+  rw [sum_comm]
+  refine sum_congr rfl fun w _ ↦ ?_
+  rw [← smul_sum, ← hw w, MvPolynomial.aeval_def, MvPolynomial.eval₂_eq', sum_mul]
+  refine congrArg _ (sum_congr rfl fun d _ ↦ ?_)
+  simp [hP, ι]
+  ring
+
+end Rat
+
+/-- For `t = q⁻¹`, the polynomial with the coefficients `t ^ (∑_{i < j} a_i)` times the constant
+term at `a` is a scalar multiple of the Hall–Littlewood polynomial `P_λ(x; t)`. -/
+private theorem exists_eq_C_mul_hallLittlewood [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {t : ℚ} (ht : t = (Nat.card (ResidueField R) : ℚ)⁻¹)
+    {lam : Fin n → ℕ} (hlam : Antitone lam)
+    [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ)) •
+      integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))]
+    {P : MvPolynomial (Fin n) ℚ} (hP : ∀ d : Fin n →₀ ℕ, P.coeff d =
+      t ^ pairSum (fun i ↦ d i) * constantTermNat R π (fun i ↦ lam i) fun i ↦ d i) :
+    ∃ c : ℚ, P = MvPolynomial.C c * hallLittlewood t lam := by
+  have htpos : 0 < t := ht ▸ inv_pos.2 (Nat.cast_pos.2 Nat.card_pos)
+  let L := FractionRing (MvPolynomial (Fin n) ℚ)
+  have hL := FaithfulSMul.algebraMap_injective (MvPolynomial (Fin n) ℚ) L
+  let x (i : Fin n) : L := algebraMap (MvPolynomial (Fin n) ℚ) L (MvPolynomial.X i)
+  have hx (i : Fin n) : x i ≠ 0 := (map_ne_zero_iff _ hL).2 (MvPolynomial.X_ne_zero i)
+  have hinj : Function.Injective (MvPolynomial.aeval x : MvPolynomial (Fin n) ℚ →ₐ[ℚ] L) := by
+    rw [show MvPolynomial.aeval x = IsScalarTower.toAlgHom ℚ (MvPolynomial (Fin n) ℚ) L by
+      ext i; simp [x], IsScalarTower.coe_toAlgHom']
+    exact hL
+  have hq (ν : Fin n → ℕ) : algebraMap ℚ L (∏ b ∈ univ.image ν, qFactorial t #{i | ν i = b}) ≠ 0 :=
+    (map_ne_zero (algebraMap ℚ L)).2 (prod_pos fun b _ ↦ by
+      rw [qFactorial_def]
+      exact prod_pos fun i _ ↦ sum_pos (fun j _ ↦ pow_pos htpos j) ⟨0, by simp⟩).ne'
+  obtain ⟨c, h⟩ := exists_finsum_constantTermNat_mul_eq (R := R) (L := L) hϖ hπ
+    (fun i j h ↦ Nat.cast_le.2 (hlam h)) ht hx
+  rw [finsum_mul_hallLittlewoodAlternant_eq (fun i ↦ Nat.cast_nonneg _) hϖ hπ
+      (isSymmetric_of_coeff_eq hϖ hπ ht hP) hP,
+    hallLittlewoodAlternant_natCast_eq_alternant_mul_prod_qFactorial_mul_hallLittlewood x hlam,
+    hallLittlewoodAlternant_natCast_eq_alternant_mul_prod_qFactorial_mul_hallLittlewood x
+      (lam := 0) (fun _ _ _ ↦ by simp),
+    hallLittlewood_zero, map_one, nsmul_eq_mul] at h
+  have halt : MvPolynomial.aeval x (alternant (Fin n) ℚ fun i ↦ (Fin.rev i).val) ≠ 0 :=
+    (map_ne_zero_iff _ hinj).2 isRegular_alternant_rev_fin_val.ne_zero
+  set v := ∏ b ∈ univ.image lam, qFactorial t #{i | lam i = b}
+  have hv₀ := hq 0
+  set v₀ := ∏ b ∈ univ.image (0 : Fin n → ℕ), qFactorial t #{i | (0 : Fin n → ℕ) i = b}
+  have hc : algebraMap ℚ L (c * t ^ pairSum (fun i ↦ lam i) * v / v₀) * algebraMap ℚ L v₀ =
+      c * algebraMap ℚ L t ^ pairSum (fun i ↦ lam i) * algebraMap ℚ L v := by
+    rw [map_div₀, div_mul_cancel₀ _ hv₀, map_mul, map_mul, map_zpow₀, map_natCast]
+  refine ⟨c * t ^ pairSum (fun i ↦ lam i) * v / v₀, hinj ?_⟩
+  rw [map_mul, MvPolynomial.aeval_C]
+  refine mul_right_cancel₀ (mul_ne_zero halt hv₀) ?_
+  linear_combination h - MvPolynomial.aeval x (alternant (Fin n) ℚ fun i ↦ (Fin.rev i).val) *
+    MvPolynomial.aeval x (hallLittlewood t lam) * hc
+
+variable {lam : Fin n → ℕ}
+  [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ)) •
+      integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))]
+
+/-- The rational form of Macdonald's formula. -/
+private theorem zpow_mul_constantTermNat_eq [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {t : ℚ} (ht : t = (Nat.card (ResidueField R) : ℚ)⁻¹)
+    (hlam : Antitone lam) (d : Fin n →₀ ℕ) :
+    t ^ pairSum (fun i ↦ d i) * constantTermNat R π (fun i ↦ lam i) (fun i ↦ d i) =
+      t ^ (∑ p : Fin n × Fin n with p.1 < p.2, (lam p.2 : ℤ)) *
+        (hallLittlewood t lam).coeff d := by
+  obtain ⟨P, hP⟩ := exists_coeff_eq_zpow_mul_constantTermNat (lam := fun i ↦ (lam i : ℤ))
+    hϖ.not_isUnit hπ t
+  obtain ⟨c, hc⟩ := exists_eq_C_mul_hallLittlewood hϖ hπ ht hlam hP
+  -- compare the coefficients at the reversed weight
+  have hrev : (fun i ↦ (lam i : ℤ)) ∘ Tuple.sort (fun i ↦ (lam i : ℤ)) =
+      (fun i ↦ (lam i : ℤ)) ∘ Fin.revPerm :=
+    (Tuple.unique_monotone (fun i j h ↦ by simpa using hlam (Fin.rev_le_rev.2 h))
+      (Tuple.monotone_sort _)).symm
+  have h1 := constantTerm_indicatorDoubleCoset_comp_sort (A := ℕ) (b := fun i ↦ (lam i : ℤ)) hϖ hπ
+  rw [hrev, ← constantTermNat_def] at h1
+  have h2 := coeff_hallLittlewood_comp_perm t hlam Fin.revPerm
+  have h3 := hP (Finsupp.equivFunOnFinite.symm (lam ∘ Fin.revPerm))
+  simp only [Function.comp_def, Finsupp.equivFunOnFinite_symm_apply_apply, Fin.revPerm_apply]
+    at h1 h2 h3
+  rw [hc, MvPolynomial.coeff_C_mul, h2, mul_one, h1, Nat.cast_one, mul_one] at h3
+  have hW : pairSum (fun i ↦ lam (Fin.rev i)) =
+      ∑ p : Fin n × Fin n with p.1 < p.2, (lam p.2 : ℤ) := by
+    rw [pairSum, sum_finset_product' _ univ Ioi (by simp) (f := fun i _ ↦ (lam (Fin.rev i) : ℤ)),
+      sum_finset_product' _ univ Ioi (by simp) (f := fun _ j ↦ (lam j : ℤ)), sum_sum_Ioi_rev]
+    simp only [Fin.rev_rev]
+  rw [← hP, hc, MvPolynomial.coeff_C_mul, h3, hW]
+
+/-- The right-hand side of Macdonald's formula is compatible with ring homomorphisms. -/
+private theorem map_zpow_mul_coeff_hallLittlewood {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) (u : Aˣ) (k : ℤ) (lam : Fin n → ℕ) (d : Fin n →₀ ℕ) :
+    f (((u ^ k : Aˣ) : A) * (hallLittlewood ((u⁻¹ : Aˣ) : A) lam).coeff d) =
+      ((Units.map (f : A →* B) u ^ k : Bˣ) : B) *
+        (hallLittlewood (((Units.map (f : A →* B) u)⁻¹ : Bˣ) : B) lam).coeff d := by
+  rw [map_mul, ← MvPolynomial.coeff_map, RingHom.map_hallLittlewood, ← map_zpow, ← map_inv,
+    Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- Macdonald's formula over `ℚ`, in terms of the residue cardinality. -/
+private theorem constantTerm_indicatorDoubleCoset_rat [Finite (ResidueField R)]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {u : ℚˣ}
+    (hu : (u : ℚ) = Nat.card (ResidueField R)) (hlam : Antitone lam) (a : Fin n → ℕ) :
+    constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) ℚ
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ))) (fun i ↦ a i) =
+      ((u ^ (∑ p : Fin n × Fin n with p.1 < p.2, ((a p.1 : ℤ) - lam p.2)) : ℚˣ) : ℚ) *
+        (hallLittlewood ((u⁻¹ : ℚˣ) : ℚ) lam).coeff (Finsupp.equivFunOnFinite.symm a) := by
+  have h := zpow_mul_constantTermNat_eq (t := ((u⁻¹ : ℚˣ) : ℚ)) hϖ hπ (by simp [hu]) hlam
+    (Finsupp.equivFunOnFinite.symm a)
+  simp only [Finsupp.equivFunOnFinite_symm_apply_apply] at h
+  have hu0 := u.ne_zero
+  rw [natCast_constantTermNat] at h
+  simp only [pairSum, sum_sub_distrib, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
+    _root_.inv_zpow, zpow_sub₀ hu0] at h ⊢
+  field_simp at h ⊢
+  linear_combination h
+
+/-- **Macdonald's formula for `GL_n`.** Let `λ` be a decreasing vector of natural numbers, and let
+the residue cardinality `q` be the unit `u` of the commutative ring `A`. The constant term of the
+indicator function of `GL_n(R) ϖ ^ λ GL_n(R)` at `a ∈ ℕ ^ n` is `q ^ (∑_{i < j} (a_i - λ_j))` times
+the coefficient of `x ^ a` in the Hall–Littlewood polynomial `P_λ(x; q⁻¹)`. The constant terms at
+the other integral vectors vanish, by
+`HeckeRing.GLn.majorizes_of_constantTerm_indicatorDoubleCoset_ne_zero`. -/
+theorem constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood {A : Type*} [CommRing A]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {u : Aˣ}
+    (hu : (u : A) = Nat.card (ResidueField R)) (hlam : Antitone lam) (a : Fin n → ℕ) :
+    constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ))) (fun i ↦ a i) =
+      ((u ^ (∑ p : Fin n × Fin n with p.1 < p.2, ((a p.1 : ℤ) - lam p.2)) : Aˣ) : A) *
+        (hallLittlewood ((u⁻¹ : Aˣ) : A) lam).coeff (Finsupp.equivFunOnFinite.symm a) := by
+  cases finite_or_infinite (ResidueField R) with
+  | inr h =>
+    have : Subsingleton A :=
+      subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa [hu] using u.isUnit))
+    exact Subsingleton.elim _ _
+  | inl h =>
+  -- the formula holds over `ℤ[1 / q]`, which embeds into `ℚ` and maps to `A`
+  let q : ℤ := Nat.card (ResidueField R)
+  have hq : (q : ℚ) ≠ 0 := by simpa [q] using Nat.card_pos.ne'
+  let B := Localization.Away q
+  let v : Bˣ := (IsLocalization.Away.algebraMap_isUnit q).unit
+  have hv : (v : B) = Nat.card (ResidueField R) := by simp [v, q]
+  let f : B →+* ℚ := IsLocalization.Away.lift q (g := Int.castRingHom ℚ) (by simpa using hq)
+  have hf : Function.Injective f :=
+    IsLocalization.injective_of_map_algebraMap_zero (M := .powers q) (S := B) f fun x hx ↦ by
+      rw [IsLocalization.Away.lift_eq, eq_intCast, Int.cast_eq_zero] at hx
+      rw [hx, map_zero]
+  have hB : constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) B
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ))) (fun i ↦ a i) =
+      ((v ^ (∑ p : Fin n × Fin n with p.1 < p.2, ((a p.1 : ℤ) - lam p.2)) : Bˣ) : B) *
+        (hallLittlewood ((v⁻¹ : Bˣ) : B) lam).coeff (Finsupp.equivFunOnFinite.symm a) := hf <| by
+    rw [RingHom.map_constantTerm_indicatorDoubleCoset, map_zpow_mul_coeff_hallLittlewood]
+    exact constantTerm_indicatorDoubleCoset_rat hϖ hπ (by simp [hv]) hlam a
+  let g : B →+* A := IsLocalization.Away.lift q (g := Int.castRingHom A) (by simp [q, ← hu])
+  have hg : Units.map (g : B →* A) v = u := Units.ext (by simp [hv, hu])
+  have h := congrArg g hB
+  rwa [RingHom.map_constantTerm_indicatorDoubleCoset, map_zpow_mul_coeff_hallLittlewood, hg] at h
+
+/-- **Macdonald's formula for `GL_n`, normalized.** Let `s` be a unit of the commutative ring `A`
+with `s ^ 2 = q`, the residue cardinality. Write a decreasing integral vector as `λ + c` with
+`λ ∈ ℕ ^ n` and a constant `c`. The coefficient at `a + c` of the normalized Satake transform of the
+indicator function of `GL_n(R) ϖ ^ (λ + c) GL_n(R)`, that is, the constant term times
+`s ^ (-∑_{i < j} (a_i - a_j))`, is `s ^ (∑_{i < j} (λ_i - λ_j))` times the coefficient of `x ^ a` in
+`P_λ(x; q⁻¹)`.
+
+The exponent on the right is `⟨λ, 2ρ⟩`, the pairing of `λ` with the sum of the positive roots. If
+`q = q₀ ^ 2`, as for the quadratic unramified extension of a field with residue cardinality `q₀`,
+then one can take `s = q₀` in a ring where `q₀` is a unit. Since the constant terms at the other
+integral vectors vanish, by `HeckeRing.GLn.majorizes_of_constantTerm_indicatorDoubleCoset_ne_zero`,
+the formula for `c = 0` then says that the normalized Satake transform of the indicator function of
+`GL_n(R) ϖ ^ λ GL_n(R)` is `q₀ ^ ⟨λ, 2ρ⟩ P_λ(x; q₀⁻²)`. -/
+theorem zpow_mul_constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood
+    {A : Type*} [CommRing A] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {s : Aˣ}
+    (hs : (s : A) ^ 2 = Nat.card (ResidueField R)) {lam : Fin n → ℕ} (hlam : Antitone lam)
+    (a : Fin n → ℕ) (c : ℤ)
+    [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ ((lam i : ℤ) + c)) •
+      integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))] :
+    ((s ^ (-∑ p : Fin n × Fin n with p.1 < p.2, ((a p.1 : ℤ) - a p.2)) : Aˣ) : A) *
+        constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
+          (GeneralLinearGroup.diagonal fun i ↦ π ^ ((lam i : ℤ) + c))) (fun i ↦ a i + c) =
+      ((s ^ (∑ p : Fin n × Fin n with p.1 < p.2, ((lam p.1 : ℤ) - lam p.2)) : Aˣ) : A) *
+        (hallLittlewood (((s ^ 2)⁻¹ : Aˣ) : A) lam).coeff (Finsupp.equivFunOnFinite.symm a) := by
+  have : (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ)) •
+      integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n)) := by
+    rwa [← toConjAct_diagGL_zpow_add_const_smul_integralGL _ c]
+  rw [constantTerm_indicatorDoubleCoset_add_const,
+    constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood hϖ hπ (u := s ^ 2)
+      (by simpa using hs) hlam, ← mul_assoc, ← Units.val_mul, ← zpow_natCast s 2, ← _root_.zpow_mul,
+    ← _root_.zpow_add]
+  by_cases h : ∑ i, a i = ∑ i, lam i
+  · congr 3
+    -- the sum of `b_i + b_j` over the pairs `i < j` only depends on the sum of the entries of `b`
+    have key (b : Fin n → ℕ) : ∑ p : Fin n × Fin n with p.1 < p.2, ((b p.1 : ℤ) + b p.2) =
+        (n - 1) * (∑ i, b i : ℕ) := by
+      rw [sum_finset_product' _ univ Ioi (by simp) (f := fun i j ↦ (b i : ℤ) + b j),
+        sum_sum_Ioi_add_eq_card_sub_one_mul, Fintype.card_fin, Nat.cast_sum]
+    have h := (key a).trans (h ▸ (key lam).symm)
+    simp only [sum_sub_distrib, sum_add_distrib] at h ⊢
+    push_cast
+    linarith
+  · rw [(isHomogeneous_hallLittlewood _ lam).coeff_eq_zero, mul_zero, mul_zero]
+    simpa [Finsupp.degree_eq_sum] using h
+
+end HeckeRing.GLn

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Jacobson.Ideal
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 /-!
@@ -52,6 +53,10 @@ its image in the graded piece `X mod ξ` consists of the matrices supported on t
   that `μ(ξ)⁻¹ A μ(ξ)` has entries in `B`.
 * `TauCeti.mem_diagonalLatticeStabilizer_iff_map_eq`: `g ∈ GLₙ(B)` lies in the stabilizer iff
   `g μ(ξ) Bⁿ = μ(ξ) Bⁿ`.
+* `TauCeti.mem_diagonalLatticeStabilizer_of_isLowerTriangular`: if `k` is decreasing, the stabilizer
+  contains the lower triangular matrices.
+* `TauCeti.exists_ker_map_quotientMk_le_diagonalLatticeStabilizer`: the stabilizer contains the
+  principal congruence subgroup of level `ξ ^ N` for some `N`.
 * `TauCeti.diagonalLatticeSubalgebra_zero`: at `ξ = 0` the subalgebra is Mathlib's
   `Matrix.blockTriangularSubalgebra` of the block-triangular matrices.
 * `TauCeti.map_diagonalLatticeStabilizer`: if `ξ` lies in the Jacobson radical, reduction modulo
@@ -169,6 +174,28 @@ theorem mem_diagonalLatticeStabilizer {k : n → ℤ} {ξ : B} {g : GL n B} :
     g ∈ diagonalLatticeStabilizer k ξ ↔ (g : Matrix n n B) ∈ diagonalLatticeSubalgebra k ξ := by
   rw [diagonalLatticeStabilizer, Submonoid.mem_units_iff, coe_units_inv]
   exact ⟨And.left, fun h ↦ ⟨h, nonsing_inv_mem h⟩⟩
+
+/-- For a decreasing `k`, the lower triangular elements of `GL n B` lie in the stabilizer. -/
+theorem mem_diagonalLatticeStabilizer_of_isLowerTriangular {m : Type*} [Fintype m] [LinearOrder m]
+    {k : m → ℤ} (hk : Antitone k) {ξ : B} {g : GL m B}
+    (hg : (g : Matrix m m B).IsLowerTriangular) : g ∈ diagonalLatticeStabilizer k ξ := by
+  refine mem_diagonalLatticeStabilizer.2
+    (mem_diagonalLatticeSubalgebra_iff_forall_lt.2 fun i j h ↦ ?_)
+  rw [hg (OrderDual.toDual_lt_toDual.2 (hk.reflect_lt h))]
+  exact dvd_zero _
+
+/-- The stabilizer contains the elements of `GL n B` which are congruent to `1` modulo `ξ ^ N`, if
+`N` is large. -/
+theorem exists_ker_map_quotientMk_le_diagonalLatticeStabilizer (k : n → ℤ) (ξ : B) :
+    ∃ N : ℕ, (GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk (Ideal.span {ξ} ^ N))).ker ≤
+      diagonalLatticeStabilizer k ξ := by
+  refine ⟨Finset.univ.sup fun e : n × n ↦ (k e.1 - k e.2).toNat, fun g hg ↦
+    mem_diagonalLatticeStabilizer.2 (mem_diagonalLatticeSubalgebra_iff_forall_lt.2
+      fun i j hij ↦ ?_)⟩
+  have h := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne k hij.ne')
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
+  exact (pow_dvd_pow _ (Finset.le_sup (f := fun e : n × n ↦ (k e.1 - k e.2).toNat)
+    (Finset.mem_univ (i, j)))).trans h
 
 /-- **Reduction of the stabilizer modulo `ξ`.** If `ξ` lies in the Jacobson radical of `B`, the
 reduction modulo `ξ` maps the stabilizer for `ξ` onto the block-triangular subgroup of

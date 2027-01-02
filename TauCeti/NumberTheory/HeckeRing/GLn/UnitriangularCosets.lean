@@ -29,6 +29,8 @@ image of a unit of `R` for `k ≠ 0`.
   determines the exponents `a`.
 * `HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`: the exponents `a` of a matrix `u * ϖ ^ a * k` with
   `k` in `GL_m(R)` are unique.
+* `HeckeRing.GLn.exists_forall_apply_diagonal_zpow_eq`: a function on `N(K) \ GL_m(K) / GL_m(R)` can
+  have arbitrary values at the matrices `ϖ ^ a`.
 * `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`: a right `GL_m(R)`-invariant
   function supported on finitely many cosets is nonzero somewhere on `ϖ ^ a N(K)` for only finitely
   many `a`.
@@ -112,6 +114,24 @@ theorem eq_of_mul_diagonal_zpow_mul_eq [LinearOrder m] (hϖ : ¬IsUnit ϖ)
   convert mul_mem hk (inv_mem hk') using 1
   rw [mul_assoc _ u, mul_assoc _ u', mul_inv_cancel_left, mul_inv_cancel_left,
     inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, h]
+
+/-- For every function `F` on exponent vectors there is a function on `GL_m(K)`, left invariant
+under the upper unitriangular matrices and right invariant under `GL_m(R)`, whose value at `ϖ ^ a`
+is `F a`. -/
+theorem exists_forall_apply_diagonal_zpow_eq [LinearOrder m] {V : Type*} (hϖ : ¬IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) (F : (m → ℤ) → V) :
+    ∃ Ψ : GL m K → V, (∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g) ∧
+      (∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) ∧
+      ∀ a, Ψ (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = F a := by
+  let q := DoubleCoset.mk (upperUnitriangularGroup m K) (integralGL R K m)
+  let D (a : m → ℤ) : GL m K := GeneralLinearGroup.diagonal fun i ↦ π ^ a i
+  have hinj : Function.Injective fun a ↦ q (D a) := fun a b h ↦ by
+    obtain ⟨u, hu, κ, hκ, h⟩ := DoubleCoset.eq.1 h
+    refine eq_of_mul_diagonal_zpow_mul_eq hϖ hπ hu (one_mem _) hκ (one_mem _) ?_
+    simpa [D] using h.symm
+  refine ⟨fun g ↦ Function.extend (fun a ↦ q (D a)) F (fun _ ↦ F 0) (q g),
+    fun u hu g ↦ congrArg _ (DoubleCoset.mk_mem_mul ⟨u, hu⟩ g),
+    fun g κ hκ ↦ congrArg _ (DoubleCoset.mk_mul_mem ⟨κ, hκ⟩ g), hinj.extend_apply F _⟩
 
 /-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
 supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on

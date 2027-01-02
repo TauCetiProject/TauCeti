@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
-public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
@@ -37,6 +37,11 @@ many constant terms of `f` are nonzero.
 
 * `HeckeRing.GLn.finite_support_constantTerm`: if `R` embeds in `K` and `π` is the image of a
   non-unit of `R`, only finitely many constant terms are nonzero.
+* `RingHom.map_constantTerm_indicatorDoubleCoset`: the constant terms of the indicator
+  function of a double coset are compatible with homomorphisms of the coefficients.
+* `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_add_const`: the constant terms of the indicator
+  function of `GL_m(R) π ^ b GL_m(R)` do not change when the same integer is added to all the
+  entries of both exponents.
 
 The sum defining a constant term is finite by
 `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`, and its terms do not depend on the
@@ -52,7 +57,8 @@ chosen representatives by `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupO
 
 public section
 
-open Matrix TauCeti
+open Matrix TauCeti Subgroup.HeckeFunctionAlgebra
+open scoped Pointwise
 
 namespace HeckeRing.GLn
 
@@ -90,5 +96,41 @@ theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ 
       rw [Function.mem_support, constantTerm_apply] at ha
       obtain ⟨u, hu⟩ := exists_ne_zero_of_finsum_ne_zero ha
       exact ⟨u.out, u.out.property, hu⟩
+
+/-- The constant terms of the indicator function of a double coset are compatible with homomorphisms
+of the coefficients. -/
+@[simp]
+theorem _root_.RingHom.map_constantTerm_indicatorDoubleCoset {B : Type*} [CommSemiring B]
+    (f : A →+* B) (π : Kˣ) (g : GL m K)
+    [(ConjAct.toConjAct g • integralGL R K m).IsFiniteRelIndex (integralGL R K m)]
+    (a : m → ℤ) :
+    f (constantTerm π (indicatorDoubleCoset (integralGL R K m) A g) a) =
+      constantTerm π (indicatorDoubleCoset (integralGL R K m) B g) a := by
+  classical
+  rw [constantTerm_apply, constantTerm_apply, ← AddMonoidHom.coe_ofClass, AddMonoidHom.map_finsum _
+    ((indicatorDoubleCoset (integralGL R K m) A g).finite_support_apply_mul_out _ _)]
+  simp [Set.indicator_apply, apply_ite f]
+
+/-- The constant term of the indicator function of `GL_m(R) π ^ b GL_m(R)` at `a` does not change
+when the same integer is added to all the entries of `a` and `b`. The finiteness assumption on
+`π ^ b` follows from the one on `π ^ (b + c)`, by
+`HeckeRing.GLn.toConjAct_diagGL_zpow_add_const_smul_integralGL`. -/
+theorem constantTerm_indicatorDoubleCoset_add_const {π : Kˣ} (a b : m → ℤ) (c : ℤ)
+    [h : (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) •
+      integralGL R K m).IsFiniteRelIndex (integralGL R K m)] :
+    letI : (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) •
+        integralGL R K m).IsFiniteRelIndex (integralGL R K m) :=
+      toConjAct_diagGL_zpow_add_const_smul_integralGL (R := R) (K := K) b c ▸ h
+    constantTerm π (indicatorDoubleCoset (integralGL R K m) A
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c))) (fun i ↦ a i + c) =
+      constantTerm π (indicatorDoubleCoset (integralGL R K m) A
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) a := by
+  classical
+  rw [constantTerm_apply, constantTerm_apply]
+  refine finsum_congr fun u ↦ ?_
+  simp only [coe_indicatorDoubleCoset, Set.indicator_apply]
+  refine if_congr ?_ rfl rfl
+  rw [diagGL_zpow_add_const, diagGL_zpow_add_const, mul_assoc,
+    DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (scalar_mem_center _)]
 
 end HeckeRing.GLn
