@@ -21,6 +21,8 @@ and composing with `ModuleCat.extendScalarsLocalizationIso` gives a natural isom
 (`ModuleCat.localizedModuleFunctorIsoExtendScalars`). In particular, extension of scalars to a
 localization preserves finite limits.
 
+The target of a localization of a zero module is zero (`ModuleCat.isZero_of_isLocalizedModule`).
+
 For localization away from a single element `f`, `toLocalizedModuleZPow f n` sends `x` to
 `fⁿ • (x/1)` for any integer `n`. Its image in `M[1/f]` is used to describe the terms of
 a décalage complex. This image is isomorphic to `M` when multiplication by `f` is injective.
@@ -43,6 +45,12 @@ theorem isZero_localizedModule_iff [Small.{v} R] (M : ModuleCat.{v} R) (T : Subm
     IsZero (M.localizedModule T) ↔ Subsingleton (LocalizedModule T M) :=
   isZero_iff_subsingleton.trans
     (IsLocalizedModule.iso T (M.localizedModuleMkLinearMap T)).toEquiv.subsingleton_congr.symm
+
+/-- The target of a localization of a zero module is zero. -/
+theorem isZero_of_isLocalizedModule (T : Submonoid R) {M N : ModuleCat.{v} R} (f : M ⟶ N)
+    [IsLocalizedModule T f.hom] (hM : IsZero M) : IsZero N := by
+  have := isZero_iff_subsingleton.1 hM
+  exact isZero_iff_subsingleton.2 (IsLocalizedModule.subsingleton_of_subsingleton T f.hom)
 
 /-- Localization inverts multiplication by any denominator. -/
 theorem isIso_localizedModuleMap_smul_id [Small.{v} R] (M : ModuleCat.{v} R)

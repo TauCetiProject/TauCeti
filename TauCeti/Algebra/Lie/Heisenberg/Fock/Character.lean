@@ -5,7 +5,7 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.Colored
+public import TauCeti.Combinatorics.Enumerative.Partition.Colored.Basic
 public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Grading
 public import Mathlib.Combinatorics.Enumerative.Partition.GenFun

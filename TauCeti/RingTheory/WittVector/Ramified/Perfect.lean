@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
-public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.AdicTopology
 
 /-!
 # The Frobenius automorphism of ramified Witt vectors of a perfect algebra
@@ -31,6 +29,10 @@ The results on the automorphism are under the hypotheses above.
   continuous for the `(π, [ϖ])`-adic topology.
 * `TauCeti.RamifiedWittVector.frobeniusEquiv_pow_smul_teichmuller`: the `n`-th power of the
   Frobenius automorphism sends `[a]` to `[a] ^ (q ^ n)`.
+* `TauCeti.RamifiedWittVector.frobeniusEquiv_teichmuller_of_pow_eq` and
+  `TauCeti.RamifiedWittVector.frobeniusEquiv_symm_teichmuller_pow_of_pow_eq`: if `b ^ k = a ^ q`,
+  the Frobenius automorphism sends `[a]` to `[b] ^ k`, and its inverse sends `[b]` to a `k`-th root
+  of `[a]`.
 * `TauCeti.RamifiedWittVector.continuous_frobeniusEquiv` and
   `TauCeti.RamifiedWittVector.continuous_frobeniusEquiv_symm`: the Frobenius automorphism and its
   inverse are continuous for the `(π, [ϖ])`-adic topology.
@@ -109,19 +111,28 @@ theorem frobeniusEquiv_pow_smul_teichmuller (hπ : algebraMap O A π = 0)
     (frobeniusEquiv hπ hA ^ n) • (teichmuller a : W A) = teichmuller a ^ q ^ n := by
   rw [AlgEquiv.smul_def, frobeniusEquiv_pow_apply, frobenius_pow_teichmuller, map_pow]
 
+/-- If `b ^ k = a ^ q`, the Frobenius automorphism sends `[a]` to `[b] ^ k`. -/
+theorem frobeniusEquiv_teichmuller_of_pow_eq (hπ : algebraMap O A π = 0)
+    (hA : Function.Bijective fun a : A ↦ a ^ q) {a b : A} {k : ℕ} (h : b ^ k = a ^ q) :
+    frobeniusEquiv hπ hA (teichmuller a : W A) = teichmuller b ^ k := by
+  rw [frobeniusEquiv_apply, frobenius_teichmuller, ← map_pow, h]
+
+/-- If `b ^ k = a ^ q`, the `k`-th power of the image of `[b]` under the inverse Frobenius
+automorphism is `[a]`. -/
+theorem frobeniusEquiv_symm_teichmuller_pow_of_pow_eq (hπ : algebraMap O A π = 0)
+    (hA : Function.Bijective fun a : A ↦ a ^ q) {a b : A} {k : ℕ} (h : b ^ k = a ^ q) :
+    (frobeniusEquiv hπ hA).symm (teichmuller b : W A) ^ k = teichmuller a := by
+  rw [← map_pow, AlgEquiv.symm_apply_eq, frobeniusEquiv_teichmuller_of_pow_eq hπ hA h]
+
 variable [TopologicalSpace (RamifiedWittVector π A)] {ϖ : A}
 
 /-- The Frobenius of `W_π(A)` is continuous for the `(π, [ϖ])`-adic topology, for every `O`-algebra
-`A`: it fixes `π` and sends `[ϖ]` to `[ϖ] ^ q`, so it carries the ideal `(π, [ϖ])` into itself. -/
+`A`: it fixes `π` and sends `[ϖ]` to `[ϖ] ^ q`. -/
 theorem continuous_frobenius
     (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A))) :
-    Continuous (frobenius : W A →ₐ[O] W A) := by
-  refine hI.continuous_of_map_le_radical hI (Submodule.fg_span (by simp))
-    (f := ((frobenius : W A →ₐ[O] W A) : W A →+* W A)) (le_trans ?_ Ideal.le_radical)
-  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  refine ⟨?_, ?_⟩
-  · simpa using Ideal.subset_span (by simp)
-  · simpa using Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) q Nat.card_pos
+    Continuous (frobenius : W A →ₐ[O] W A) :=
+  continuous_of_teichmuller_pow_eq hI hI frobenius (j := 1) (k := q) Nat.card_pos.ne'
+    (by simp)
 
 /-- The Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology. -/
 theorem continuous_frobeniusEquiv
@@ -131,19 +142,14 @@ theorem continuous_frobeniusEquiv
   (continuous_frobenius hI).congr fun x ↦ (frobeniusEquiv_apply hπ hA x).symm
 
 /-- The inverse of the Frobenius automorphism is continuous for the `(π, [ϖ])`-adic topology: it
-fixes `π` and sends `[ϖ]` to a `q`-th root of `[ϖ]`, so it carries the ideal `(π, [ϖ])` into its
-radical. -/
+fixes `π` and sends `[ϖ]` to a `q`-th root of `[ϖ]`. -/
 theorem continuous_frobeniusEquiv_symm
     (hI : IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ} : Ideal (W A)))
     (hπ : algebraMap O A π = 0) (hA : Function.Bijective fun a : A ↦ a ^ q) :
-    Continuous (frobeniusEquiv (π := π) hπ hA).symm := by
-  refine hI.continuous_of_map_le_radical hI (Submodule.fg_span (by simp))
-    (f := (((frobeniusEquiv (π := π) hπ hA).symm : W A ≃ₐ[O] W A) : W A →+* W A)) ?_
-  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  refine ⟨Ideal.le_radical ?_, Ideal.mem_radical_iff.mpr ⟨q, ?_⟩⟩
-  · simpa using Ideal.subset_span (by simp)
-  · have h : (frobeniusEquiv hπ hA).symm (teichmuller ϖ : W A) ^ q = teichmuller ϖ := by
-      rw [← map_pow, AlgEquiv.symm_apply_eq, frobeniusEquiv_apply, frobenius_teichmuller, map_pow]
-    simpa [h] using Ideal.subset_span (by simp)
+    Continuous (frobeniusEquiv (π := π) hπ hA).symm :=
+  continuous_of_teichmuller_pow_eq hI hI
+    ((frobeniusEquiv (π := π) hπ hA).symm : W A →ₐ[O] W A) (j := q) one_ne_zero
+    (by rw [pow_one, AlgEquiv.toAlgHom_apply,
+      frobeniusEquiv_symm_teichmuller_pow_of_pow_eq hπ hA rfl])
 
 end TauCeti.RamifiedWittVector

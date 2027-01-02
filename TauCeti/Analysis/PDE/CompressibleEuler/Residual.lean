@@ -34,6 +34,8 @@ solution on a subset `D₀` dense in `D` is a classical solution on `D`.
 * `TauCeti.CompressibleEuler.EquationOfState.materialSymbol`: the symbol in material form.
 * `TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_residual`: on a set of unique
   differentiability, classical solutions are the `C¹` admissible fields of zero residual.
+* `TauCeti.CompressibleEuler.EquationOfState.continuousWithinAt_residual`: the residual is
+  continuous in the state and the derivative, at admissible states.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.of_subset_closure`: extension of the
   equations to the boundary.
 
@@ -206,31 +208,41 @@ theorem IsSolution.residual_eq_zero (h : e.IsSolution D U) {q : ℝ × Euclidean
     (hq : q ∈ D) : e.residual (U q) (fderivWithin ℝ U D q) = 0 :=
   (isSolution_iff_residual h.uniqueDiffOn h.contDiffOn h.mem_domain).1 h q hq
 
+/-- The residual depends continuously on the state and on the derivative, at admissible states. -/
+theorem continuousWithinAt_residual {X : Type*} [TopologicalSpace X] {s : Set X} {q : X}
+    {V : X → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    {A : X → (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (hV : ContinuousWithinAt V s q) (hA : ContinuousWithinAt A s q)
+    (hmem : ((V q).1, (V q).2.2) ∈ e.domain) :
+    ContinuousWithinAt (fun r ↦ e.residual (V r) (A r)) s q := by
+  have hz : ContinuousWithinAt (fun r ↦ ((V r).1, (V r).2.2)) s q := hV.fst.prodMk hV.snd.snd
+  have hP : ContinuousWithinAt (fun r ↦ e.densityDerivative ((V r).1, (V r).2.2)) s q :=
+    ContinuousAt.comp_continuousWithinAt (g := e.densityDerivative)
+      (e.contDiffOn_densityDerivative.continuousOn.continuousAt (e.isOpen_domain.mem_nhds hmem)) hz
+  have hS : ContinuousWithinAt (fun r ↦ e.entropyDerivative ((V r).1, (V r).2.2)) s q :=
+    ContinuousAt.comp_continuousWithinAt (g := e.entropyDerivative)
+      (e.contDiffOn_entropyDerivative.continuousOn.continuousAt (e.isOpen_domain.mem_nhds hmem)) hz
+  have hρ : (V q).1 ≠ 0 := (e.domain_subset hmem).1.ne'
+  have hB : ContinuousWithinAt (fun r ↦ A r (1, (V r).2.1)) s q :=
+    hA.clm_apply (continuousWithinAt_const.prodMk hV.snd.fst)
+  have hi (i : Fin n) : ContinuousWithinAt (fun r ↦ A r (0, EuclideanSpace.single i 1)) s q :=
+    hA.clm_apply continuousWithinAt_const
+  simp only [residual_apply, pressureVariation_def]
+  refine ContinuousWithinAt.prodMk ?_ (ContinuousWithinAt.prodMk ?_ hB.snd.snd)
+  · exact hB.fst.add (hV.fst.mul (tendsto_finsetSum _ fun i _ ↦
+      (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).continuous.continuousAt
+        |>.comp_continuousWithinAt (hi i).snd.fst))
+  · exact hB.snd.fst.add (tendsto_finsetSum _ fun i _ ↦
+      (((hP.mul (hi i).fst).add (hS.mul (hi i).snd.snd)).div hV.fst hρ).smul
+        continuousWithinAt_const)
+
 /-- On a set of unique differentiability, the residual of a `C¹` field with admissible states is
 continuous. -/
 theorem continuousOn_residual (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U D)
     (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain) :
-    ContinuousOn (fun q ↦ e.residual (U q) (fderivWithin ℝ U D q)) D := by
-  have hc : ContinuousOn U D := hU.continuousOn
-  have hA : ContinuousOn (fderivWithin ℝ U D) D := hU.continuousOn_fderivWithin hD le_rfl
-  have hz : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) D := hc.fst.prodMk hc.snd.snd
-  have hP : ContinuousOn (fun q ↦ e.densityDerivative ((U q).1, (U q).2.2)) D :=
-    e.contDiffOn_densityDerivative.continuousOn.comp hz hmem
-  have hS : ContinuousOn (fun q ↦ e.entropyDerivative ((U q).1, (U q).2.2)) D :=
-    e.contDiffOn_entropyDerivative.continuousOn.comp hz hmem
-  have hρ (q) (hq : q ∈ D) : (U q).1 ≠ 0 := (e.domain_subset (hmem q hq)).1.ne'
-  have hB : ContinuousOn (fun q ↦ fderivWithin ℝ U D q (1, (U q).2.1)) D :=
-    hA.clm_apply (continuousOn_const.prodMk hc.snd.fst)
-  have hi (i : Fin n) :
-      ContinuousOn (fun q ↦ fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)) D :=
-    hA.clm_apply continuousOn_const
-  simp only [residual_apply, pressureVariation_def]
-  refine ContinuousOn.prodMk ?_ (ContinuousOn.prodMk ?_ hB.snd.snd)
-  · exact hB.fst.add (hc.fst.mul (continuousOn_finsetSum _ fun i _ ↦
-      (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).continuous.comp_continuousOn
-        (hi i).snd.fst))
-  · exact hB.snd.fst.add (continuousOn_finsetSum _ fun i _ ↦
-      (((hP.mul (hi i).fst).add (hS.mul (hi i).snd.snd)).div hc.fst hρ).smul continuousOn_const)
+    ContinuousOn (fun q ↦ e.residual (U q) (fderivWithin ℝ U D q)) D := fun q hq ↦
+  continuousWithinAt_residual (hU.continuousOn q hq)
+    (hU.continuousOn_fderivWithin hD le_rfl q hq) (hmem q hq)
 
 /-- **The Euler equations extend to the boundary.** Let `D` be a set of unique differentiability. A
 field which is `C¹` with admissible states on `D` and a classical solution on a subset `D₀` dense in
