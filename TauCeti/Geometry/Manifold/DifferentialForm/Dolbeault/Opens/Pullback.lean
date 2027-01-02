@@ -29,6 +29,9 @@ forms on an open subset of the complex manifold `U`, is a special case.
 ## Main results
 
 * `TauCeti.pairPullback_id`, `TauCeti.pairPullback_comp`: functoriality.
+* `TauCeti.pairPullback_mem_typePiece`, `TauCeti.pairPullback_conj`, `TauCeti.pairPullback_del`,
+  `TauCeti.pairPullback_delBar`, `TauCeti.pairPullback_d`: compatibility with the types, complex
+  conjugation, `∂`, `∂bar` and `d`, and the same for `TauCeti.restrictForms`.
 -/
 
 public section
@@ -79,6 +82,62 @@ theorem pairPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g
     (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) : pairPullbackHom g hg h η = pairPullback g hg h η := by
   rw [pairPullbackHom, mpullbackDolbeaultHom_apply, pairPullback_eq_mpullbackAlgHom]
 
+/-- Pullback along a map of pairs acts on the component of each degree. -/
+@[simp]
+theorem pairPullback_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) (k : ℕ) : pairPullback g hg h η k =
+      SmoothForm.mpullback (M := Y) (M' := X) (h.restrict g Y X)
+        (hg.restrict h).contMDiff_real (η k) := by
+  rw [pairPullback_eq_mpullbackAlgHom, mpullbackAlgHom_apply]
+
+/-- Pullback along a map of pairs of a form of degree `k`. -/
+@[simp]
+theorem pairPullback_of (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X) {k : ℕ}
+    (φ : SmoothForm 𝓘(ℝ, E) X ℂ k) : pairPullback g hg h (DirectSum.of _ k φ) =
+      DirectSum.of _ k
+        (SmoothForm.mpullback (M := Y) (M' := X) (h.restrict g Y X)
+          (hg.restrict h).contMDiff_real φ) := by
+  rw [pairPullback_eq_mpullbackAlgHom, mpullbackAlgHom_of]
+
+/-- Pullback along a map of pairs preserves the types of forms. -/
+theorem pairPullback_mem_typePiece (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {i : ℤ × ℤ}
+    (hη : η ∈ (ofComplexManifold E X).typePiece i) :
+    pairPullback g hg h η ∈ (ofComplexManifold E' Y).typePiece i := by
+  simpa only [pairPullbackHom_apply] using (pairPullbackHom g hg h).map_mem hη
+
+/-- Pullback along a map of pairs commutes with complex conjugation. -/
+@[simp]
+theorem pairPullback_conj (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    pairPullback g hg h ((dolbeaultAlgebraOfComplexManifold E X).conj.toEquiv η) =
+      (dolbeaultAlgebraOfComplexManifold E' Y).conj.toEquiv (pairPullback g hg h η) := by
+  simpa only [pairPullbackHom_apply] using (pairPullbackHom g hg h).map_conj η
+
+/-- Pullback along a map of pairs commutes with `∂`. -/
+@[simp]
+theorem pairPullback_del (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    pairPullback g hg h ((dolbeaultAlgebraOfComplexManifold E X).del η) =
+      (dolbeaultAlgebraOfComplexManifold E' Y).del (pairPullback g hg h η) := by
+  simpa only [pairPullbackHom_apply] using (pairPullbackHom g hg h).map_del η
+
+/-- Pullback along a map of pairs commutes with `∂bar`. -/
+@[simp]
+theorem pairPullback_delBar (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    pairPullback g hg h ((dolbeaultAlgebraOfComplexManifold E X).delBar η) =
+      (dolbeaultAlgebraOfComplexManifold E' Y).delBar (pairPullback g hg h η) := by
+  simpa only [pairPullbackHom_apply] using (pairPullbackHom g hg h).map_delBar η
+
+/-- Pullback along a map of pairs commutes with the exterior derivative. -/
+@[simp]
+theorem pairPullback_d (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
+    (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    pairPullback g hg h ((dolbeaultAlgebraOfComplexManifold E X).d η) =
+      (dolbeaultAlgebraOfComplexManifold E' Y).d (pairPullback g hg h η) := by
+  simpa only [pairPullbackHom_apply] using (pairPullbackHom g hg h).map_d η
+
 end CompleteSpace
 
 section FiniteDimensional
@@ -121,6 +180,41 @@ theorem restrictForms_eq_pairPullback (X U : Opens M) :
         (show MapsTo (Subtype.val : U → M) (X.comap U.subtypeVal) X from
           fun _ ↦ Opens.mem_comap.1) :=
   (rfl)
+
+/-- Restriction to `X ∩ U` preserves the types of forms. -/
+theorem restrictForms_mem_typePiece (X U : Opens M) {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k}
+    {i : ℤ × ℤ} (hη : η ∈ (ofComplexManifold E X).typePiece i) :
+    restrictForms X U η ∈ (ofComplexManifold E (X.comap U.subtypeVal)).typePiece i :=
+  pairPullback_mem_typePiece _ _ hη
+
+/-- Restriction to `X ∩ U` commutes with complex conjugation. -/
+@[simp]
+theorem restrictForms_conj (X U : Opens M) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    restrictForms X U ((dolbeaultAlgebraOfComplexManifold E X).conj.toEquiv η) =
+      (dolbeaultAlgebraOfComplexManifold E (X.comap U.subtypeVal)).conj.toEquiv
+        (restrictForms X U η) :=
+  pairPullback_conj _ _ η
+
+/-- Restriction to `X ∩ U` commutes with `∂`. -/
+@[simp]
+theorem restrictForms_del (X U : Opens M) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    restrictForms X U ((dolbeaultAlgebraOfComplexManifold E X).del η) =
+      (dolbeaultAlgebraOfComplexManifold E (X.comap U.subtypeVal)).del (restrictForms X U η) :=
+  pairPullback_del _ _ η
+
+/-- Restriction to `X ∩ U` commutes with `∂bar`. -/
+@[simp]
+theorem restrictForms_delBar (X U : Opens M) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    restrictForms X U ((dolbeaultAlgebraOfComplexManifold E X).delBar η) =
+      (dolbeaultAlgebraOfComplexManifold E (X.comap U.subtypeVal)).delBar (restrictForms X U η) :=
+  pairPullback_delBar _ _ η
+
+/-- Restriction to `X ∩ U` commutes with the exterior derivative. -/
+@[simp]
+theorem restrictForms_d (X U : Opens M) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) :
+    restrictForms X U ((dolbeaultAlgebraOfComplexManifold E X).d η) =
+      (dolbeaultAlgebraOfComplexManifold E (X.comap U.subtypeVal)).d (restrictForms X U η) :=
+  pairPullback_d _ _ η
 
 end FiniteDimensional
 

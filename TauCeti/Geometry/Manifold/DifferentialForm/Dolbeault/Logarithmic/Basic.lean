@@ -37,6 +37,7 @@ A form is a direct sum of forms of all degrees, and algebras are subalgebras of
 
 ## Main results
 
+* `TauCeti.restrictForms_mem_logAdjoin_of_le`: the neighbourhood in the definition can be shrunk.
 * `TauCeti.mem_smoothLogForms_iff_restrictForms`: being logarithmic can be checked on an open cover.
 * `TauCeti.pairPullback_mem_smoothLogForms`: pullback along maps of pairs preserves logarithmic
   forms.
@@ -108,6 +109,19 @@ private theorem pairPullback_mem_logAdjoin_of_comp {W : Opens P} {a : N → M} {
   exact mpullbackAlgHom_mem_logAdjoin_of_comp_eq (hs.restrict hYW) hs
     (hYW.restrict_commutes s Y W) (fun _ _ ↦ mem_univ _) hη
 
+/-- If the restriction of a form to `X ∩ U` lies in the algebra of logarithmic forms on `U`, then so
+does its restriction to `X ∩ V` for every smaller open set `V`. -/
+theorem restrictForms_mem_logAdjoin_of_le {U V : Opens M} (h : V ≤ U)
+    {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k}
+    (hη : restrictForms X U η ∈ logAdjoin (M := U) univ (Subtype.val : X.comap U.subtypeVal → U)
+      (Manifold.mdifferentiable_subtype_val _)) :
+    restrictForms X V η ∈ logAdjoin (M := V) univ (Subtype.val : X.comap V.subtypeVal → V)
+      (Manifold.mdifferentiable_subtype_val _) := by
+  rw [restrictForms_eq_pairPullback] at hη ⊢
+  exact pairPullback_mem_logAdjoin_of_comp _
+    ((contMDiff_inclusion h (n := 1)).mdifferentiable one_ne_zero) _
+    (fun _ hy ↦ Opens.mem_comap.2 (Opens.mem_comap.1 hy)) _ _ (val_comp_inclusion h) hη
+
 /-- Two forms logarithmic at `x` lie in the algebra of logarithmic forms on a common
 neighbourhood. -/
 private theorem IsLogarithmicAt.exists_mem_and_mem {η θ : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M}
@@ -118,17 +132,8 @@ private theorem IsLogarithmicAt.exists_mem_and_mem {η θ : ⨁ k, SmoothForm �
         (Manifold.mdifferentiable_subtype_val _) := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   obtain ⟨V, hxV, hV⟩ := isLogarithmicAt_iff.1 hθ
-  have hle {W W' : Opens M} (h : W ≤ W') {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k}
-      (hη : restrictForms X W' η ∈
-        logAdjoin (M := W') univ (Subtype.val : X.comap W'.subtypeVal → W')
-          (Manifold.mdifferentiable_subtype_val _)) :
-      restrictForms X W η ∈ logAdjoin (M := W) univ (Subtype.val : X.comap W.subtypeVal → W)
-        (Manifold.mdifferentiable_subtype_val _) := by
-    rw [restrictForms_eq_pairPullback] at hη ⊢
-    exact pairPullback_mem_logAdjoin_of_comp _
-      ((contMDiff_inclusion h (n := 1)).mdifferentiable one_ne_zero) _
-      (fun _ hy ↦ Opens.mem_comap.2 (Opens.mem_comap.1 hy)) _ _ (val_comp_inclusion h) hη
-  exact ⟨U ⊓ V, ⟨hxU, hxV⟩, hle inf_le_left hU, hle inf_le_right hV⟩
+  exact ⟨U ⊓ V, ⟨hxU, hxV⟩, restrictForms_mem_logAdjoin_of_le inf_le_left hU,
+    restrictForms_mem_logAdjoin_of_le inf_le_right hV⟩
 
 /-- The sum of two forms logarithmic at a point is logarithmic there. -/
 theorem IsLogarithmicAt.add {η θ : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M}
@@ -216,6 +221,7 @@ def smoothLogForms (E : Type*) {M : Type*} [NormedAddCommGroup E] [NormedSpace �
   mul_mem' hη hθ x := (hη x).mul (hθ x)
 
 /-- A form belongs to `smoothLogForms E X` if it is logarithmic at every point. -/
+@[simp]
 theorem mem_smoothLogForms {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} :
     η ∈ smoothLogForms E X ↔ ∀ x, IsLogarithmicAt X η x :=
   Iff.rfl

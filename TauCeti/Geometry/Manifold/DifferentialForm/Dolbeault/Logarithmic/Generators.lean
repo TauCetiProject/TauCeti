@@ -14,9 +14,10 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.LogDeriv
 Let `j : N → M` be a holomorphic map of complex manifolds, for instance the inclusion of the
 complement of a hypersurface, and let `𝓕` be a set of functions on `M`. The smooth forms on `M`
 pulled back to `N`, together with the forms `log |u|²`, `dlog u` and `conj (dlog u)` of the
-holomorphic functions `u = f ∘ j` with `f ∈ 𝓕` and without zeros on `N`, generate a subalgebra of
-the smooth forms on `N`. This file shows that the subalgebra contains the type components of its
-elements and is stable under complex conjugation and under `∂`, and that it is functorial in `j`.
+functions `u = f ∘ j` without zeros on `N`, where `f ∈ 𝓕` is holomorphic on `M`, generate a
+subalgebra of the smooth forms on `N`. This file shows that the subalgebra contains the type
+components of its elements and is stable under complex conjugation, `∂` and `∂bar`, and that it is
+functorial in `j`.
 
 The set of generators is closed under conjugation, and `∂` maps `log |u|²` to `dlog u` and kills
 `dlog u` and its conjugate. The function `log |u|²` is needed as a potential of the closed form
@@ -35,7 +36,8 @@ set where they do not vanish, the algebra is generated over the smooth forms on 
 
 * `TauCeti.logAdjoin_le`: the subalgebra is the least one containing the generators.
 * `TauCeti.isHomogeneous_logAdjoin`, `TauCeti.conj_mem_logAdjoin`, `TauCeti.del_mem_logAdjoin`:
-  its stability under type components, conjugation and `∂`.
+  its stability under type components, conjugation and `∂`, and hence under `∂bar`
+  (`TauCeti.delBar_mem_logAdjoin`).
 * `TauCeti.mpullbackAlgHom_mem_logAdjoin_of_comp_eq`: pullback along a commutative square.
 
 ## References
@@ -231,6 +233,12 @@ theorem del_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x 
     obtain ⟨f, hf𝓕, hf, h₀, hx⟩ := hx
     rcases del_mem_smoothLogFormsOf hx with h | h
     exacts [h ▸ zero_mem _, smoothLogFormsOf_subset_logAdjoin hf𝓕 hf h₀ h]
+
+/-- The algebra of logarithmic forms is stable under `∂bar`. -/
+theorem delBar_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ logAdjoin 𝓕 j hj) :
+    (dolbeaultAlgebraOfComplexManifold E' N).delBar x ∈ logAdjoin 𝓕 j hj :=
+  (dolbeaultAlgebraOfComplexManifold E' N).delBar_mem_of_stable (fun _ ↦ conj_mem_logAdjoin)
+    (fun _ ↦ del_mem_logAdjoin) hx
 
 end Target
 

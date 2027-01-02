@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Algebra
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 
 /-!
 # Subalgebras of real Dolbeault algebras
@@ -62,6 +63,14 @@ private theorem coe_restrictConj (hconj : ∀ x ∈ S, X.conj.toEquiv x ∈ S) (
     ((X.restrictConj hconj).toEquiv x : A) = X.conj.toEquiv x :=
   X.conj.restrict_toEquiv_apply (U := Subalgebra.toSubmodule S) hconj x
 
+/-- The restriction of a linear map to a stable subalgebra. -/
+private def restrictMap (f : A →ₗ[ℂ] A) (hf : ∀ x ∈ S, f x ∈ S) : S →ₗ[ℂ] S :=
+  f.restrict (p := Subalgebra.toSubmodule S) (q := Subalgebra.toSubmodule S) hf
+
+private theorem coe_restrictMap (f : A →ₗ[ℂ] A) (hf : ∀ x ∈ S, f x ∈ S) (x : S) :
+    (restrictMap f hf x : A) = f x :=
+  S.coe_linearMapRestrict_apply f hf x
+
 /-- The real Dolbeault algebra on a subalgebra `S` stable under the conjugation and under `∂`. Its
 vectors of type `(p, q)` are those of the ambient algebra which lie in `S`. -/
 def restrict (S : Subalgebra ℂ A) (hconj : ∀ x ∈ S, X.conj.toEquiv x ∈ S)
@@ -70,24 +79,27 @@ def restrict (S : Subalgebra ℂ A) (hconj : ∀ x ∈ S, X.conj.toEquiv x ∈ S
   conj_mem hx := by
     rw [Subalgebra.mem_grading_iff] at hx ⊢
     exact X.coe_restrictConj hconj _ ▸ X.conj_mem hx
-  -- Here and in `restrictHom`, a restricted linear map is the ambient one on underlying elements,
-  -- by `LinearMap.coe_restrict_apply`. Rewriting with that lemma is not possible, as it is stated
-  -- for the coercion out of `Subalgebra.toSubmodule S` and not out of `S`; the two agree by
-  -- definition.
-  del := X.del.restrict (p := Subalgebra.toSubmodule S) (q := Subalgebra.toSubmodule S) hdel
-  delBar := X.delBar.restrict (p := Subalgebra.toSubmodule S) (q := Subalgebra.toSubmodule S)
-    fun _ ↦ X.delBar_mem_of_stable hconj hdel
-  del_mem hx := (S.mem_grading_iff 𝒜).2 (X.del_mem ((S.mem_grading_iff 𝒜).1 hx))
-  delBar_mem hx := (S.mem_grading_iff 𝒜).2 (X.delBar_mem ((S.mem_grading_iff 𝒜).1 hx))
-  del_del x := Subtype.ext (X.del_del x)
-  delBar_delBar x := Subtype.ext (X.delBar_delBar x)
-  del_delBar_add_delBar_del x := Subtype.ext (X.del_delBar_add_delBar_del x)
-  conj_del x := Subtype.ext <| (X.coe_restrictConj hconj _).trans <|
-    (X.conj_del x).trans (congrArg X.delBar (X.coe_restrictConj hconj x).symm)
+  del := restrictMap X.del hdel
+  delBar := restrictMap X.delBar fun _ ↦ X.delBar_mem_of_stable hconj hdel
+  del_mem hx := by
+    rw [Subalgebra.mem_grading_iff] at hx ⊢
+    exact coe_restrictMap X.del hdel _ ▸ X.del_mem hx
+  delBar_mem hx := by
+    rw [Subalgebra.mem_grading_iff] at hx ⊢
+    exact coe_restrictMap X.delBar _ _ ▸ X.delBar_mem hx
+  del_del x := Subtype.ext <| by simp [coe_restrictMap, X.del_del]
+  delBar_delBar x := Subtype.ext <| by simp [coe_restrictMap, X.delBar_delBar]
+  del_delBar_add_delBar_del x := Subtype.ext <| by
+    simp [coe_restrictMap, X.del_delBar_add_delBar_del]
+  conj_del x := Subtype.ext <| by
+    simp [coe_restrictConj, coe_restrictMap, X.conj_del]
   conj_mul x y := Subtype.ext <| by simp [coe_restrictConj, X.conj_mul]
-  del_mul hx y := Subtype.ext (X.del_mul ((S.mem_grading_iff 𝒜).1 hx) y)
-  mul_comm_of_mem hx hy := Subtype.ext <|
-    X.mul_comm_of_mem ((S.mem_grading_iff 𝒜).1 hx) ((S.mem_grading_iff 𝒜).1 hy)
+  del_mul hx y := Subtype.ext <| by
+    rw [Subalgebra.mem_grading_iff] at hx
+    simp [coe_restrictMap, X.del_mul hx, Units.smul_def]
+  mul_comm_of_mem hx hy := Subtype.ext <| by
+    rw [Subalgebra.mem_grading_iff] at hx hy
+    simp [X.mul_comm_of_mem hx hy, Units.smul_def]
 
 variable (hconj : ∀ x ∈ S, X.conj.toEquiv x ∈ S) (hdel : ∀ x ∈ S, X.del x ∈ S)
 
@@ -100,12 +112,12 @@ theorem coe_restrict_conj (x : S) :
 /-- The operator `∂` of a stable subalgebra is the ambient one. -/
 @[simp]
 theorem coe_restrict_del (x : S) : ((X.restrict S hconj hdel).del x : A) = X.del x :=
-  (rfl)
+  coe_restrictMap X.del hdel x
 
 /-- The operator `∂bar` of a stable subalgebra is the ambient one. -/
 @[simp]
 theorem coe_restrict_delBar (x : S) : ((X.restrict S hconj hdel).delBar x : A) = X.delBar x :=
-  (rfl)
+  coe_restrictMap X.delBar (fun _ ↦ X.delBar_mem_of_stable hconj hdel) x
 
 /-- The total differential of a stable subalgebra is the ambient one. -/
 @[simp]
@@ -136,7 +148,9 @@ def restrictHom (f : DolbeaultComplex.Hom X.toDolbeaultComplex Y.toDolbeaultComp
     (hf : ∀ x ∈ S, f x ∈ T) :
     DolbeaultComplex.Hom (X.restrict S hconj hdel).toDolbeaultComplex
       (Y.restrict T hconj' hdel').toDolbeaultComplex where
-  -- The restricted map is `f` on underlying elements; see the comment in `restrict`.
+  -- The restricted map is `f` on underlying elements, by `LinearMap.coe_restrict_apply`. Rewriting
+  -- with that lemma is not possible, as it is stated for the coercion out of
+  -- `Subalgebra.toSubmodule T` and not out of `T`; the two agree by definition.
   toLinearMap := f.toLinearMap.restrict (p := Subalgebra.toSubmodule S)
     (q := Subalgebra.toSubmodule T) hf
   map_mem' hx := (T.mem_grading_iff ℬ).2 (f.map_mem ((S.mem_grading_iff 𝒜).1 hx))

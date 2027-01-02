@@ -19,7 +19,7 @@ real forms and the Deligne complexes of `TauCeti.Hodge.DolbeaultAlgebra` are ava
 
 The motivation is a theorem of Burgos. If `M` is a smooth compactification of a quasi-projective `X`
 with normal crossings boundary, then the Deligne complexes of the algebra of forms which are
-logarithmic in terms of the coordinate functions cutting out the boundary compute the
+logarithmic in terms of the coordinate functions cutting out the boundary compute the real
 Deligne–Beilinson cohomology of `X`. That algebra is contained in the one defined here
 (`TauCeti.isLogarithmicAt_of_mem_logAdjoin`). The equality of the two is not proved here, and
 neither is the computation of cohomology.
@@ -74,8 +74,7 @@ theorem IsLogarithmicAt.conj {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : 
     IsLogarithmicAt X ((dolbeaultAlgebraOfComplexManifold E X).conj.toEquiv η) x := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
-  rw [restrictForms_eq_pairPullback, ← pairPullbackHom_apply, DolbeaultComplex.Hom.map_conj,
-    pairPullbackHom_apply, ← restrictForms_eq_pairPullback]
+  rw [restrictForms_conj]
   exact conj_mem_logAdjoin hU
 
 /-- If a form is logarithmic at a point, then so is its image under `∂`. -/
@@ -84,8 +83,7 @@ theorem IsLogarithmicAt.del {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} {x : M
     IsLogarithmicAt X ((dolbeaultAlgebraOfComplexManifold E X).del η) x := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
-  rw [restrictForms_eq_pairPullback, ← pairPullbackHom_apply, DolbeaultComplex.Hom.map_del,
-    pairPullbackHom_apply, ← restrictForms_eq_pairPullback]
+  rw [restrictForms_del]
   exact del_mem_logAdjoin hU
 
 /-- If a form is logarithmic at a point, then so is its image under `∂bar`. -/
@@ -102,14 +100,10 @@ theorem IsLogarithmicAt.decompose {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} 
       ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) x := by
   obtain ⟨U, hxU, hU⟩ := isLogarithmicAt_iff.1 hη
   refine isLogarithmicAt_iff.2 ⟨U, hxU, ?_⟩
-  have hmem {i : ℤ × ℤ} {y} (hy : y ∈ (ofComplexManifold E X).typePiece i) :
-      restrictForms X U y ∈ (ofComplexManifold E (X.comap U.subtypeVal)).typePiece i := by
-    rw [restrictForms_eq_pairPullback, ← pairPullbackHom_apply]
-    exact DolbeaultComplex.Hom.map_mem _ hy
   have h := DirectSum.map_decompose_shift (ofComplexManifold E X).typePiece
     (ofComplexManifold E (X.comap U.subtypeVal)).typePiece
     (restrictForms (E := E) X U).toLinearMap.toAddMonoidHom id Function.injective_id
-    (fun _ _ ↦ hmem) i η
+    (fun _ _ ↦ restrictForms_mem_typePiece X U) i η
   simp only [id_eq, LinearMap.toAddMonoidHom_coe, AlgHom.toLinearMap_apply] at h
   rw [h]
   exact isHomogeneous_logAdjoin i hU
@@ -233,16 +227,16 @@ theorem logDolbeaultInclusion_comp_logPullbackHom (hg : MDifferentiable 𝓘(ℂ
 theorem logPullbackHom_mul (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
     (η θ : smoothLogForms E X) :
     logPullbackHom g hg h (η * θ) = logPullbackHom g hg h η * logPullbackHom g hg h θ :=
-  Subtype.ext <| (coe_logPullbackHom_apply hg h _).trans <|
-    (map_mul (pairPullback g hg h) (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) θ).trans <|
-      congrArg₂ (· * ·) (coe_logPullbackHom_apply hg h η).symm
-        (coe_logPullbackHom_apply hg h θ).symm
+  Subtype.ext <| by
+    rw [coe_logPullbackHom_apply, Subalgebra.coe_mul, Subalgebra.coe_mul, map_mul,
+      coe_logPullbackHom_apply, coe_logPullbackHom_apply]
 
 /-- Pullback of logarithmic forms preserves the constant function `1`. -/
 @[simp]
 theorem logPullbackHom_one (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X) :
     logPullbackHom g hg h (1 : smoothLogForms E X) = 1 :=
-  Subtype.ext <| (coe_logPullbackHom_apply hg h _).trans (map_one (pairPullback g hg h))
+  Subtype.ext <| by
+    rw [coe_logPullbackHom_apply, Subalgebra.coe_one, Subalgebra.coe_one, map_one]
 
 /-- Pullback of logarithmic forms along the identity is the identity. -/
 @[simp]
