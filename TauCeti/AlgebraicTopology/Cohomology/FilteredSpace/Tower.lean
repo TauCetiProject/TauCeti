@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
-public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace
+public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Tower
 public import TauCeti.AlgebraicTopology.Singular.CompactSupport
 

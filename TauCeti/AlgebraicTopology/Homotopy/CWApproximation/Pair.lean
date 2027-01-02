@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 public import TauCeti.Topology.CWComplex.Abstract.AttachCells
+public import TauCeti.Topology.CWComplex.Classical.MappingCylinder
 public import TauCeti.Topology.CWComplex.Classical.Trans
 public import TauCeti.Topology.Homeomorph.Sigma
+import TauCeti.AlgebraicTopology.Homotopy.CellularWhitehead
 
 /-!
 # CW approximation of pairs
@@ -39,6 +41,8 @@ range of `j`; it is not a CW complex with that range as a subcomplex.
 
 ## Main results
 
+* `TauCeti.exists_cwComplex_isWeakHomotopyEquivalence_comp_eq`: a map from a CW complex to a space
+  is the inclusion of a subcomplex followed by a weak homotopy equivalence.
 * `TauCeti.exists_relCWComplex_isWeakHomotopyEquivalence`: a map from a Hausdorff space to a
   path-connected space factors through a relative CW complex over its source by a weak homotopy
   equivalence.
@@ -60,6 +64,37 @@ universe u
 open CategoryTheory Topology Topology.RelCWComplex Set
 
 namespace TauCeti
+
+/-- **Every map from a CW complex is a subcomplex inclusion followed by a weak homotopy
+equivalence** from a CW complex: the mapping cylinder of a cellular lift of the map to a CW
+approximation of the target. The map `i` carries the characteristic maps of `Z` to
+characteristic maps of `W`. -/
+theorem exists_cwComplex_isWeakHomotopyEquivalence_comp_eq {Z : Type u} [TopologicalSpace Z]
+    [T2Space Z] [CWComplex (univ : Set Z)] {X : TopCat.{u}} (f : C(Z, X)) :
+    ∃ (W : TopCat.{u}) (_ : T2Space W) (_ : CWComplex (univ : Set W)) (i : C(Z, W)) (φ : C(W, X))
+      (ι : ∀ n, cell (univ : Set Z) n → cell (univ : Set W) n),
+      IsClosedEmbedding i ∧ (∀ n c, ⇑(map n (ι n c)) = i ∘ map n c) ∧ φ.comp i = f ∧
+        φ.IsWeakHomotopyEquivalence := by
+  have hγ := isWeakHomotopyEquivalence_sigmaCWApproximationMap X
+  obtain ⟨g, hgf, hg⟩ := hγ.exists_comp_homotopic_mapsTo_skeletonLT f
+  -- The mapping cylinder of `g` maps to `X` by a homotopy from `f` to the composite with `g`.
+  obtain ⟨H⟩ : f.Homotopic ((sigmaCWApproximationMap X).hom.comp g) :=
+    hgf.symm
+  let φ : C(MappingCylinder g, X) :=
+    MappingCylinder.lift H.toContinuousMap (sigmaCWApproximationMap X).hom H.apply_one
+  have hφ : φ.comp (MappingCylinder.mkBase g) = (sigmaCWApproximationMap X).hom :=
+    ContinuousMap.ext fun y ↦ MappingCylinder.lift_mkBase _ y
+  let := MappingCylinder.cwComplex g hg
+  refine ⟨TopCat.of (MappingCylinder g), inferInstance, MappingCylinder.cwComplex g hg,
+    MappingCylinder.incl g, φ, MappingCylinder.inclCell hg, MappingCylinder.isClosedEmbedding_incl,
+    MappingCylinder.coe_map_inclCell hg, ?_, ?_⟩
+  · ext x
+    exact (congrArg φ (MappingCylinder.incl_apply x)).trans <|
+      (MappingCylinder.lift_mkCyl (f := g) H.apply_one (0, x)).trans (H.apply_zero x)
+  · have h : (MappingCylinder.mkBase g).IsWeakHomotopyEquivalence := by
+      convert (MappingCylinder.homotopyEquiv g).symm.isWeakHomotopyEquivalence using 1
+      exact ContinuousMap.ext fun y ↦ (MappingCylinder.homotopyEquiv_symm_apply y).symm
+    exact h.of_precomp (hφ ▸ hγ)
 
 section PathConnected
 

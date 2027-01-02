@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace
+public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Homotopy
 import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
