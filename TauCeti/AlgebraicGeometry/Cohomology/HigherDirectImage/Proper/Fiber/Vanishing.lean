@@ -18,7 +18,8 @@ import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 For a proper morphism to a locally Noetherian base and finitely presented coefficients flat
 over the base, vanishing of first cohomology over points closed in each affine chart of a cover
 makes the zeroth direct image finite locally free. Its comparison under arbitrary base change
-is an isomorphism, and its rank at each point is the dimension of zeroth fibre cohomology.
+is an isomorphism. `Scheme.Hom.sectionBundle` packages the ordinary direct image as a finite
+locally free sheaf, and its rank at each point is the dimension of zeroth fibre cohomology.
 
 The closed-point test is defined in `Cohomology.Fiber.BaseChange`.
 The affine inputs are the finite projectivity of zeroth cohomology in `Cohomology.Fiber.Restrict`
@@ -134,24 +135,52 @@ theorem
       M U hU (fun _ x _ ↦ hM x) 0 h₁ ((S.fromSpecResidueField s).iSup_preimage_eq_top hcov)
       (IsPullback.of_hasPullback f (S.fromSpecResidueField s)))
 
-/-- Under the degree-zero local-freeness criterion, the rank of the ordinary pushforward
-at a point equals the dimension of zeroth cohomology on the residue-field fibre. -/
-theorem rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints
-    (s : S) :
-    FiniteLocallyFreeSheaf.rank ⟨(pushforward f).obj M,
-      f.isFiniteLocallyFree_pushforward_of_subsingletonCohomologyAtChartClosedPoints
-        M U hU hcov hM h₁⟩ s = fiberCohomologyFinrank M f 0 s :=
-  let E : FiniteLocallyFreeSheaf S := ⟨(f.higherDirectImage 0).obj M,
-    f.isFiniteLocallyFree_higherDirectImage_zero_of_subsingletonCohomologyAtChartClosedPoints
-      M U hU hcov hM h₁⟩
-  let F : FiniteLocallyFreeSheaf S := ⟨(pushforward f).obj M,
+/-- Over a locally Noetherian base, the finite locally free direct image of a proper family with
+finitely presented, base-flat coefficients and vanishing first cohomology on the fibres over
+points closed in each chart of an affine cover. -/
+def sectionBundle : FiniteLocallyFreeSheaf S :=
+  ⟨(pushforward f).obj M,
     f.isFiniteLocallyFree_pushforward_of_subsingletonCohomologyAtChartClosedPoints
       M U hU hcov hM h₁⟩
-  let e : E.obj ≅ F.obj := f.higherDirectImageZeroIso.app M
-  rank_higherDirectImage_zero_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints
-    f M U hU hcov hM h₁ s |>.symm.trans
-      (congrArg (fun r : LocallyConstant S ℕ ↦ r s)
-        (FiniteLocallyFreeSheaf.rank_eq_of_iso e)) |>.symm
+
+/-- The underlying module sheaf of the section bundle is the ordinary direct image. -/
+@[simp]
+theorem sectionBundle_obj : (f.sectionBundle M U hU hcov hM h₁).obj = (pushforward f).obj M := (rfl)
+
+omit [IsProper f] [IsLocallyNoetherian S] [M.IsFinitePresentation] in
+/-- The rank of a finite locally free presentation of the direct image at `s` is the dimension
+of fibre sections if ordinary base change to the residue field of `s` is invertible. -/
+theorem rank_eq_of_pushforward_iso {Q : FiniteLocallyFreeSheaf S}
+    (e : (pushforward f).obj M ≅ Q.obj) (s : S)
+    (hBC : IsIso ((pushforwardBaseChange
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField s)).toCommSq).app M)) :
+    Q.rank s = fiberCohomologyFinrank M f 0 s := by
+  let i := f.higherDirectImageZeroIso.app M ≪≫ e
+  let E : FiniteLocallyFreeSheaf S := ⟨_, (isFiniteLocallyFree S).prop_of_iso i.symm Q.property⟩
+  have hr := congrArg (fun r : LocallyConstant S ℕ ↦ r s)
+    (FiniteLocallyFreeSheaf.rank_eq_of_iso (E := E) (F := Q) i)
+  have w := (IsPullback.of_hasPullback f (S.fromSpecResidueField s)).toCommSq
+  exact hr.symm.trans (f.rank_higherDirectImage_eq_fiberCohomologyFinrank M 0 s E.property
+    ((w.isIso_higherDirectImageBaseChange_zero_app_iff M).mpr hBC))
+
+include hcov hM h₁ in
+/-- Chartwise vanishing ensures the residue-field comparison is invertible at every point,
+so any finite locally free presentation has rank equal to the dimension of fibre sections. -/
+theorem rank_eq_of_pushforward_iso_of_subsingletonCohomologyAtChartClosedPoints
+    {Q : FiniteLocallyFreeSheaf S} (e : (pushforward f).obj M ≅ Q.obj) (s : S) :
+    Q.rank s = fiberCohomologyFinrank M f 0 s :=
+  f.rank_eq_of_pushforward_iso M (Q := Q) e s
+    (f.isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints M U hU
+      (fun _ x _ ↦ hM x) h₁ ((S.fromSpecResidueField s).iSup_preimage_eq_top hcov)
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField s)))
+
+/-- The rank of the section bundle at `s` is the dimension of sections on the fibre over `s`. -/
+@[simp]
+theorem rank_sectionBundle (s : S) :
+    (f.sectionBundle M U hU hcov hM h₁).rank s = fiberCohomologyFinrank M f 0 s :=
+  f.rank_eq_of_pushforward_iso_of_subsingletonCohomologyAtChartClosedPoints M U hU hcov hM h₁
+    (Q := f.sectionBundle M U hU hcov hM h₁)
+    (eqToIso (f.sectionBundle_obj M U hU hcov hM h₁).symm) s
 
 end
 

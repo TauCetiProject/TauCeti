@@ -65,20 +65,13 @@ theorem eventually_exists_generatingSections_tensor_twistingSheaf [CompactSpace 
     (F : (Proj 𝒜).Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
     ∀ᶠ n : ℕ in Filter.atTop,
       ∃ σ : (F ⊗ twistingSheaf 𝒜 n).GeneratingSections, σ.IsFiniteType := by
-  -- The invertibility results index the cover by a type in the universe of `A`; reindex the cover
-  -- by the range of `f`.
-  have hf' (a : Set.range f) : (a : A) ∈ 𝒜 1 := by
-    obtain ⟨_, i, rfl⟩ := a
-    exact hf i
-  have hcover' : ⨆ a : Set.range f, basicOpen 𝒜 (a : A) = ⊤ :=
-    (iSup_range' (basicOpen 𝒜) f).trans hcover
-  have := isInvertible_twistingSheaf_of_iSup_eq_top _ hf' hcover' 1
+  have := isInvertible_twistingSheaf_of_iSup_eq_top f hf hcover 1
   -- The sections `f i` of `𝒪(1)` have the affine standard opens `D₊(f i)` as nonvanishing loci.
   have hL (x : Proj 𝒜) : ∃ s : Γ(twistingSheaf 𝒜 1, ⊤),
       x ∈ (twistingSheaf 𝒜 1).nonvanishingLocus s ∧
         IsAffineOpen ((twistingSheaf 𝒜 1).nonvanishingLocus s) := by
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.symm ▸ Opens.mem_top x)
-    have h := twistingSheaf.nonvanishingLocus_toTwistingSheaf _ hf' hcover' 1 ⟨f i, hf i⟩
+    have h := twistingSheaf.nonvanishingLocus_toTwistingSheaf f hf hcover 1 ⟨f i, hf i⟩
     exact ⟨toTwistingSheaf 𝒜 rfl ⊤ ⟨f i, hf i⟩, h ▸ hi,
       h ▸ isAffineOpen_basicOpen 𝒜 (f i) (hf i) one_pos⟩
   filter_upwards [Scheme.Modules.eventually_exists_generatingSections_tensor_tensorPow F hL]

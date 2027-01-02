@@ -28,21 +28,23 @@ open CategoryTheory
 
 namespace AlgebraicGeometry.Proj
 
-universe u
-
-variable {R I : Type u} [CommRing R]
+universe u v
 
 attribute [local instance] MvPolynomial.gradedAlgebra
+
+/-- The twisting sheaves on polynomial projective space are invertible. -/
+instance isInvertible_twistingSheaf_polynomial {R : Type u} {I : Type v} [CommRing R] (n : ℤ) :
+    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible
+      (Proj (MvPolynomial.homogeneousSubmodule I R))
+      (twistingSheaf (MvPolynomial.homogeneousSubmodule I R) n) :=
+  isInvertible_twistingSheaf_of_iSup_eq_top MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule
+    (iSup_basicOpen_X_eq_top R I) n
+
+variable {R I : Type u} [CommRing R]
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
 local notation "𝒯" => twistingSheaf 𝒜 1
 local notation "D[" i "]" => basicOpen 𝒜 (MvPolynomial.X i)
-
-/-- The twisting sheaves on polynomial projective space are invertible. -/
-instance isInvertible_twistingSheaf_polynomial (n : ℤ) :
-    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Proj 𝒜) (twistingSheaf 𝒜 n) :=
-  isInvertible_twistingSheaf_of_iSup_eq_top MvPolynomial.X
-    MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R I) n
 
 /-- The section of `𝒪(1)` associated to the homogeneous variable `Xᵢ`, restricted to an
 arbitrary open `U`. -/

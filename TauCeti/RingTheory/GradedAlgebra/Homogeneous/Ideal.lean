@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Ideal.Colon
@@ -46,6 +47,10 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   asks the ideal to be two-sided, through `Ideal.IsTwoSided`.
 * `Ideal.IsHomogeneous.le_iff_forall_homogeneous`: containment of a homogeneous ideal in another
   ideal can be tested on homogeneous elements.
+* `Ideal.exists_forall_le_iff_homogeneous_mem_of_mem_of_pow_mul_mem`: for a finitely generated
+  homogeneous ideal in an `ℕ`-graded ring, test containment in any one sufficiently large degree.
+  The target must allow cancellation of powers of a degree-one element. The bound is independent
+  of both the target ideal and that element.
 * `Ideal.IsHomogeneous.isTwoSided_of_forall_homogeneous`: two-sidedness of a homogeneous left ideal
   can be tested on homogeneous elements.
 * `Ideal.mem_or_mem_of_maximal_isHomogeneous_disjoint`: if homogeneous left ideals are two-sided, a
@@ -231,6 +236,46 @@ theorem coe_mem_span_image_coe_iff (J : Ideal (𝒜 0)) {a : 𝒜 0} :
     (P := J.toAddSubmonoid.map (AddSubmonoidClass.subtype (𝒜 0)))
     (by rintro _ ⟨b, -, rfl⟩; exact b.property)
     (by rintro r hr _ ⟨b, hb, rfl⟩; exact ⟨⟨r, hr⟩ * b, J.mul_mem_left _ hb, by simp⟩) a.property
+
+end Ideal
+
+namespace Ideal
+
+variable {σ A : Type*} [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+  {𝒜 : ℕ → σ} [GradedRing 𝒜]
+
+/-- Containment of a finitely generated homogeneous ideal in an ideal closed under
+cancelling powers of a degree-one element can be checked in one sufficiently large degree.
+The bound is independent of the chosen element and target ideal. -/
+theorem exists_forall_le_iff_homogeneous_mem_of_mem_of_pow_mul_mem
+    (I : Ideal A)
+    (hI : I.IsHomogeneous 𝒜) (hfg : I.FG) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ (x : A), x ∈ 𝒜 1 → ∀ (J : Ideal A),
+      (∀ k (f : A), x ^ k * f ∈ J → f ∈ J) →
+      (I ≤ J ↔ ∀ f ∈ I, f ∈ 𝒜 n → f ∈ J) := by
+  classical
+  obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists _ _).mp hI
+  obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp (hS ▸ hfg)
+  simp only [Ideal.submodule_span_eq] at hspan
+  have hhom : ∀ f ∈ s, ∃ d, f ∈ 𝒜 d := by
+    intro f hf
+    obtain ⟨g, _, rfl⟩ := hs hf
+    exact g.property
+  choose d hd using hhom
+  refine ⟨Finset.univ.sup fun f : s ↦ d f f.property, fun n hn x hx J hJ ↦ ⟨?_, ?_⟩⟩
+  · exact fun h f hf _ ↦ h hf
+  · intro h
+    rw [hS, hspan, Ideal.span_le]
+    intro f hf
+    have hdn : d f hf ≤ n :=
+      (Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)).trans hn
+    have hfI : f ∈ I := by
+      rw [hS, hspan]
+      exact Ideal.subset_span hf
+    have hmul := h (x ^ (n - d f hf) * f) (I.mul_mem_left _ hfI)
+      (by simpa only [nsmul_eq_mul, Nat.cast_id, mul_one, Nat.sub_add_cancel hdn] using
+        SetLike.mul_mem_graded (SetLike.pow_mem_graded (n - d f hf) hx) (hd f hf))
+    exact hJ _ _ hmul
 
 end Ideal
 

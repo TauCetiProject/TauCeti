@@ -46,15 +46,15 @@ namespace AlgebraicGeometry.Proj
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-universe u
-
-variable (R σ : Type u) [CommRing R]
+universe u v
 
 /-- The standard coordinate opens cover polynomial projective space. -/
-theorem iSup_basicOpen_X_eq_top :
+theorem iSup_basicOpen_X_eq_top (R : Type u) (σ : Type v) [CommRing R] :
     ⨆ i : σ, basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) = ⊤ :=
   iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R) MvPolynomial.X
     (MvPolynomial.irrelevant_eq_span_X σ R).le
+
+variable (R σ : Type u) [CommRing R]
 
 /-- Polynomial projective space over a domain, with at least one coordinate, is integral. -/
 instance isIntegral_polynomial [IsDomain R] [Nonempty σ] :

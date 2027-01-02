@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 
 /-!
@@ -19,6 +20,8 @@ and the corresponding reduced closed subscheme is integral.
 For a homogeneous ideal `I`, the quotient map induces a closed immersion
 `I.projι`. When the quotient ring is reduced, `HomogeneousIdeal.ker_projι`
 identifies its kernel with the vanishing ideal of the projective zero locus.
+On a standard open, `HomogeneousIdeal.awayToSection_mem_ker_projι_iff` describes the
+kernel by homogeneous localization, also for nonreduced quotients.
 `HomogeneousIdeal.range_projι` describes its image for every homogeneous ideal.
 -/
 
@@ -99,6 +102,40 @@ theorem preimage_map_projectiveZeroLocus (f : 𝒜 →+*ᵍ ℬ)
   rw [TopologicalSpace.Closeds.coe_preimage, coe_projectiveZeroLocus, coe_projectiveZeroLocus]
   exact Proj.preimage_map_zeroLocus f hf I
 
+/-- The images of the elements defining a basic-open cover of `Proj 𝒜` cover `Proj ℬ`
+whenever the graded map induces a morphism on all of `Proj ℬ`. -/
+theorem iSup_basicOpen_map_eq_top (f : 𝒜 →+*ᵍ ℬ) (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f)
+    {ι : Type*} (a : ι → A) (hcover : ⨆ i, Proj.basicOpen 𝒜 (a i) = ⊤) :
+    ⨆ i, Proj.basicOpen ℬ (f (a i)) = ⊤ := by
+  simpa only [Proj.map_preimage_basicOpen] using (Proj.map f hf).iSup_preimage_eq_top hcover
+
+/-- A graded map inducing a morphism on all of the source Proj is affine: the inverse image
+of each positive-degree standard chart is again a standard affine chart. -/
+instance isAffineHom_map (f : 𝒜 →+*ᵍ ℬ) (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) :
+    IsAffineHom (Proj.map f hf) := by
+  apply isAffineHom_of_forall_exists_isAffineOpen
+  intro x
+  obtain ⟨i, hi, s, hs, hx⟩ := (x : ProjectiveSpectrum 𝒜).exists_le_mem_notMem 1
+  refine ⟨basicOpen 𝒜 s, hx, isAffineOpen_basicOpen 𝒜 s hs hi, ?_⟩
+  rw [map_preimage_basicOpen]
+  exact isAffineOpen_basicOpen ℬ (f s) (Graded.map_mem f hs) hi
+
+open HomogeneousLocalization in
+/-- On a positive-degree standard chart, the kernel of a morphism induced by a
+graded map is computed by the map on homogeneous localizations. -/
+theorem awayToSection_mem_ker_map_iff (f : 𝒜 →+*ᵍ ℬ) (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f)
+    {d : ℕ} {s : A} (hs : s ∈ 𝒜 d) (hd : 0 < d)
+    (z : Away 𝒜 s) :
+    awayToSection 𝒜 s z ∈ (Proj.map f hf).ker.ideal
+      ⟨Proj.basicOpen 𝒜 s, Proj.isAffineOpen_basicOpen 𝒜 s hs hd⟩ ↔ Away.map f s z = 0 := by
+  rw [Scheme.Hom.ker_ideal_eq_ker_appLE _ _ (Proj.map_preimage_basicOpen f hf s), RingHom.mem_ker]
+  have hz := DFunLike.congr_fun (congrArg CommRingCat.Hom.hom
+    (Proj.awayToSection_comp_appLE f hf hs)) z
+  simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom] at hz
+  rw [hz]
+  exact map_eq_zero_iff (awayToSection ℬ (f s)).hom
+    (awayToSection_bijective ℬ (f s) (Graded.map_mem _ hs) hd).1
+
 end AlgebraicGeometry.Proj
 
 namespace HomogeneousIdeal
@@ -114,6 +151,14 @@ noncomputable def projι : Proj I.quotientGrading ⟶ Proj 𝒜 :=
 /-- The projective quotient embedding is the map induced by the graded quotient homomorphism. -/
 theorem projι_def : I.projι = Proj.map I.quotientGradingMk
     (irrelevant_le_map_of_surjective _ I.quotientGradingMk_surjective) := (rfl)
+
+/-- The images of the elements defining a basic-open cover of `Proj 𝒜` cover the
+projective spectrum of its homogeneous quotient. -/
+theorem iSup_basicOpen_quotientGradingMk_eq_top {ι : Type*} (a : ι → A)
+    (hcover : ⨆ i, Proj.basicOpen 𝒜 (a i) = ⊤) :
+    ⨆ i, Proj.basicOpen I.quotientGrading (I.quotientGradingMk (a i)) = ⊤ :=
+  Proj.iSup_basicOpen_map_eq_top I.quotientGradingMk
+    (irrelevant_le_map_of_surjective _ I.quotientGradingMk_surjective) a hcover
 
 /-- The projective quotient embedding contracts the homogeneous prime of a point. -/
 @[simp]
@@ -141,6 +186,18 @@ zero locus of the defining ideal, even if the quotient is nonreduced. -/
 theorem range_projι : Set.range I.projι = zeroLocus 𝒜 I.toIdeal := by
   rw [projι, Proj.range_map_of_surjective I.quotientGradingMk I.quotientGradingMk_surjective,
     toRingHom_quotientGradingMk, Ideal.mk_ker]
+
+open HomogeneousLocalization in
+/-- On the standard affine chart of a positive-degree homogeneous element `f`, a section
+belongs to the kernel of the projective quotient map exactly when its image in the
+homogeneous localization of the quotient is zero. No reducedness is required. -/
+theorem awayToSection_mem_ker_projι_iff {d : ℕ} {f : A} (hf : f ∈ 𝒜 d) (hd : 0 < d)
+    (z : Away 𝒜 f) :
+    AlgebraicGeometry.Proj.awayToSection 𝒜 f z ∈ I.projι.ker.ideal
+      ⟨Proj.basicOpen 𝒜 f, Proj.isAffineOpen_basicOpen 𝒜 f hf hd⟩ ↔
+      Away.map I.quotientGradingMk f z = 0 :=
+  Proj.awayToSection_mem_ker_map_iff I.quotientGradingMk
+    (irrelevant_le_map_of_surjective _ I.quotientGradingMk_surjective) hf hd z
 
 /-- For a reduced homogeneous quotient, the kernel of the quotient embedding
 is the vanishing ideal sheaf of its projective zero locus. -/

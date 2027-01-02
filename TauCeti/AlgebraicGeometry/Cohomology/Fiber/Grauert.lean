@@ -225,10 +225,15 @@ theorem rank_pushforward_eq_fiberCohomologyFinrank_of_forall_subsingleton_cohomo
     (s : S) :
     FiniteLocallyFreeSheaf.rank ⟨(pushforward f).obj M,
       f.isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber M hM h⟩ s =
-        fiberCohomologyFinrank M f 0 s :=
-  f.rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints M
-    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S) hM
-    (fun _ _ _ ↦ h _) s
+        fiberCohomologyFinrank M f 0 s := by
+  let U := fun V : S.affineOpens ↦ V.val
+  have hU : ∀ i, IsAffineOpen (U i) := fun i ↦ i.property
+  have h₁ : ∀ i, f.SubsingletonCohomologyAtChartClosedPoints M (hU i) 1 := fun _ _ _ ↦ h _
+  let F : FiniteLocallyFreeSheaf S := ⟨(pushforward f).obj M,
+    f.isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fiber M hM h⟩
+  exact f.rank_eq_of_pushforward_iso_of_subsingletonCohomologyAtChartClosedPoints M U hU
+    (iSup_affineOpens_eq_top S) hM h₁
+    (Q := F) (Iso.refl _) s
 
 include hM in
 /-- **Base change below fibrewise vanishing.** Let `f : X ⟶ S` be a proper morphism to a locally

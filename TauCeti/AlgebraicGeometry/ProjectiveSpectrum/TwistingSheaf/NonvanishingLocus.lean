@@ -35,7 +35,7 @@ universe u
 
 variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   {𝒜 : ℕ → σ} [GradedRing 𝒜]
-  {ι : Type u} (f : ι → A) (hf : ∀ i, f i ∈ 𝒜 1)
+  {ι : Type*} (f : ι → A) (hf : ∀ i, f i ∈ 𝒜 1)
   (hcover : ⨆ i, basicOpen 𝒜 (f i) = ⊤)
 
 namespace twistingSheaf
