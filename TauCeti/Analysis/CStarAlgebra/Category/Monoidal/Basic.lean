@@ -38,6 +38,7 @@ Roberts.
 * `TauCeti.CStarCategory.norm_whiskerLeft_le`, `TauCeti.CStarCategory.norm_whiskerRight_le`,
   `TauCeti.CStarCategory.norm_tensorHom_le`: the tensor norm bounds;
 * `CategoryTheory.End.tensorHom_nonneg`: tensor products of positive endomorphisms are positive;
+* `CategoryTheory.End.sqrt_tensorHom`: their square roots are the tensor products of square roots;
 * `TauCeti.CStarCategory.faithful_tensorLeft_of_ne_zero`,
   `TauCeti.CStarCategory.faithful_tensorRight_of_ne_zero`: faithfulness of whiskering by an
   object admitting a nonzero cap, over a scalar unit, and
@@ -229,6 +230,16 @@ theorem tensorHom_nonneg {X₁ X₂ : C} {a : End X₁} {b : End X₂} (ha : 0 �
   obtain ⟨Y₁, f, rfl⟩ := nonneg_iff.1 ha
   obtain ⟨Y₂, g, rfl⟩ := nonneg_iff.1 hb
   simpa [tensorHom_comp_tensorHom] using self_comp_dagger_nonneg (f ⊗ₘ g)
+
+/-- The square root of a tensor product of positive endomorphisms is the tensor product of their
+square roots. -/
+theorem sqrt_tensorHom {X₁ X₂ : C} {a : End X₁} {b : End X₂} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    CFC.sqrt (End.of (a.asHom ⊗ₘ b.asHom)) =
+      End.of ((CFC.sqrt a).asHom ⊗ₘ (CFC.sqrt b).asHom) := by
+  refine CFC.sqrt_unique ?_ (tensorHom_nonneg (CFC.sqrt_nonneg a) (CFC.sqrt_nonneg b))
+  ext
+  rw [End.mul_asHom, tensorHom_comp_tensorHom]
+  simp only [← End.mul_asHom, CFC.sqrt_mul_sqrt_self a ha, CFC.sqrt_mul_sqrt_self b hb]
 
 end CategoryTheory.End
 

@@ -700,6 +700,12 @@ theorem leftMate_rightMate {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactP
     (f : X ⟶ Y) : leftMate pY pX (rightMate pX pY f) = f :=
   leftDualHom_ext (Y := Y') (by rw [leftMate_comp_evaluation, rightMate_comp_evaluation])
 
+/-- Taking right mates is injective, for explicitly given pairings: the left mate is a left
+inverse. -/
+theorem rightMate_injective {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y') :
+    Function.Injective (rightMate pX pY) :=
+  Function.LeftInverse.injective (leftMate_rightMate pX pY)
+
 /-- The left mate out of a pairing transported along an isomorphism `i` of its left member is
 the untransported left mate followed by `i.inv`. -/
 theorem leftMate_exactPairingCongrLeft_left {X Y X₁ X₂ Z : C} (p : ExactPairing X₂ X)

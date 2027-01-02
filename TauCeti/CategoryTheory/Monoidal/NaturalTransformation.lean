@@ -26,7 +26,9 @@ automorphism of `F` whose underlying natural transformation is monoidal.
 The group `Aut (LaxMonoidalFunctor.of (𝟭 C))` of monoidal natural automorphisms of the identity
 functor of a monoidal category, often written `Aut_⊗(𝟭_C)`, is commutative, like Mathlib's
 centre `CategoryTheory.CatCenter C` of all natural endomorphisms of `𝟭 C`. It is the group
-acting on the pivotal structures of a rigid monoidal category.
+acting on the pivotal structures of a rigid monoidal category. The component of `u` at `X` is the
+isomorphism `CategoryTheory.LaxMonoidalFunctor.autIdApp u X : X ≅ X`; these commute with every arrow
+and are compatible with tensor products.
 
 Composites and inverses of monoidal natural isomorphisms are monoidal, as instances on the forward
 maps of `u ≪≫ v` and `u.symm`.
@@ -132,6 +134,78 @@ variable (C) in
 /-- The monoidal natural automorphisms of the identity functor of a monoidal category commute. -/
 instance : IsMulCommutative (Aut (LaxMonoidalFunctor.of (𝟭 C))) :=
   .of_comm fun u v ↦ Aut.ext (Iso.ext (hom_ext (NatTrans.id_comm v.asIso.hom.hom u.asIso.hom.hom)))
+
+section AutIdApp
+
+/-- The component at `X` of a monoidal natural automorphism of the identity functor, as an
+isomorphism `X ≅ X`. -/
+def autIdApp (u : Aut (LaxMonoidalFunctor.of (𝟭 C))) (X : C) : X ≅ X :=
+  (forgetAut (𝟭 C) u).asIso.app X
+
+variable (u v : Aut (LaxMonoidalFunctor.of (𝟭 C))) {X Y : C}
+
+/-- The isomorphism `autIdApp u X` is the component of the natural automorphism underlying `u`. -/
+theorem autIdApp_def (X : C) : autIdApp u X = (forgetAut (𝟭 C) u).asIso.app X :=
+  (rfl)
+
+/-- The components of a monoidal automorphism of the identity functor made from a natural
+automorphism are those of the latter. -/
+@[simp]
+theorem autIdApp_autOfIsMonoidal (α : Aut (𝟭 C)) (h : NatTrans.IsMonoidal α.asIso.hom) (X : C) :
+    autIdApp (autOfIsMonoidal α h) X = α.asIso.app X := by
+  rw [autIdApp, forgetAut_autOfIsMonoidal]
+
+/-- A monoidal automorphism of the identity functor is determined by its components. -/
+theorem autIdApp_injective :
+    Function.Injective (autIdApp : Aut (LaxMonoidalFunctor.of (𝟭 C)) → ∀ X : C, X ≅ X) :=
+  fun _ _ h ↦ forgetAut_injective _ <| Aut.ext <| Iso.ext <| NatTrans.ext <| funext fun X ↦
+    congrArg Iso.hom (congrFun h X)
+
+/-- The components of the identity of `𝟭 C` are identities. -/
+@[simp]
+theorem autIdApp_one (X : C) : autIdApp 1 X = Iso.refl X :=
+  (rfl)
+
+/-- The component of a product is the composite of the components. -/
+@[simp]
+theorem autIdApp_mul (X : C) : autIdApp (u * v) X = autIdApp v X ≪≫ autIdApp u X :=
+  (rfl)
+
+/-- The component of an inverse is the inverse of the component. -/
+@[simp]
+theorem autIdApp_inv (X : C) : autIdApp u⁻¹ X = (autIdApp u X).symm :=
+  (rfl)
+
+/-- The components of an automorphism of the identity functor commute with every arrow. -/
+@[reassoc]
+theorem autIdApp_hom_naturality (f : X ⟶ Y) :
+    f ≫ (autIdApp u Y).hom = (autIdApp u X).hom ≫ f :=
+  (forgetAut (𝟭 C) u).asIso.hom.naturality f
+
+/-- The inverse components of an automorphism of the identity functor commute with every arrow. -/
+@[reassoc]
+theorem autIdApp_inv_naturality (f : X ⟶ Y) :
+    f ≫ (autIdApp u Y).inv = (autIdApp u X).inv ≫ f :=
+  (forgetAut (𝟭 C) u).asIso.inv.naturality f
+
+/-- The component of a monoidal automorphism of the identity functor at a tensor product is the
+tensor product of the components. -/
+@[simp]
+theorem autIdApp_tensor (X Y : C) : autIdApp u (X ⊗ Y) = autIdApp u X ⊗ᵢ autIdApp u Y := by
+  ext
+  have h := NatTrans.IsMonoidal.tensor (τ := (forgetAut (𝟭 C) u).asIso.hom) X Y
+  -- The tensor comparisons of `𝟭 C` are identities by definition.
+  exact (Category.id_comp _).symm.trans (h.trans (Category.comp_id _))
+
+/-- The component of a monoidal automorphism of the identity functor at the unit is the identity. -/
+@[simp]
+theorem autIdApp_unit : autIdApp u (𝟙_ C) = Iso.refl (𝟙_ C) := by
+  ext
+  have h := NatTrans.IsMonoidal.unit (τ := (forgetAut (𝟭 C) u).asIso.hom)
+  -- The unit comparison of `𝟭 C` is the identity by definition.
+  exact (Category.id_comp _).symm.trans h
+
+end AutIdApp
 
 end CategoryTheory.LaxMonoidalFunctor
 
