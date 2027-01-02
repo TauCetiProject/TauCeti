@@ -25,11 +25,11 @@ no extension if `P` is nonzero.
 
 * For the real integrands, `x` has a control process, because its increments over disjoint intervals
   are orthogonal and `∑ n, (n + 1)⁻²` converges.
-* For the integrands with values in the dual of `ℓ²`, paired with `x` by evaluation, the elementary
-  integrals of the simple processes bounded by `1` are not bounded in probability if `P` is nonzero,
-  because `∑ n, (n + 1)⁻¹` diverges: `x` is not a good integrator for these integrands. So its
-  elementary integral has no extension which satisfies the dominated convergence theorem, and `x`
-  has no control process if `P` is moreover finite.
+* For the integrands with values in the dual of `ℓ²`, paired with `x` by evaluation, `x` is not a
+  good integrator (`ContinuousLinearMap.IsGoodIntegrator`) if `P` is nonzero: as `∑ n, (n + 1)⁻¹`
+  diverges, for every `C` some simple process bounded by `1` has an elementary integral at time `1`
+  whose norm is everywhere at least `C`. So the elementary integral has no extension which satisfies
+  the dominated convergence theorem, and `x` has no control process if `P` is moreover finite.
 
 Hence, for a process with values in an infinite-dimensional Hilbert space, a control process for the
 real integrands does not provide one for the dual integrands.

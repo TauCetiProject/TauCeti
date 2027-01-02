@@ -17,7 +17,10 @@ Let `I` be an extension of the elementary integral against a process `X`
 (`TauCeti.IsElementaryIntegralExtension`). The dominated convergence theorem is stated for one
 sequence of integrands at a time. This file shows that it is uniform in the integrand, and deduces
 that `I` is bounded in probability, uniformly on compacts, on the processes dominated by a fixed
-process of its domain.
+process of its domain. Here and below, *bounded in probability* is meant as in
+`ContinuousLinearMap.IsGoodIntegrator`: for every `ε > 0`, a single constant `C` bounds by `ε` the
+`ℝ≥0∞`-valued outer measure `P` of the event that the norm in question is at least `C`, for all
+members of the family. The measure `P` need not be finite.
 
 As a consequence, `X` is a good integrator (`ContinuousLinearMap.IsGoodIntegrator`): for every time
 `T`, the elementary integrals at time `T` of the simple processes bounded by `1` are bounded in

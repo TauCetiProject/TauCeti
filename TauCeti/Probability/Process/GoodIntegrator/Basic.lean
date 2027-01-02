@@ -15,17 +15,26 @@ import TauCeti.Probability.Process.SimpleProcess.Map
 
 A process `X` is a *good integrator* for a continuous bilinear map `B` if, at every time `t`, the
 elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `1` are bounded in
-probability. It is the least one can ask of an integrator for which the elementary integral has an
-extension satisfying a dominated convergence theorem. The classical Bichteler–Dellacherie theorem
-states that, for a probability measure and a filtration satisfying the usual conditions, an adapted
-càdlàg real process is a semimartingale if and only if it is a good integrator for the
+probability for a measure `P`, which need not be finite. Here and below, *bounded in probability*
+means a tail bound for `P` as an `ℝ≥0∞`-valued outer measure: for every `ε > 0` there is `C` with
+`P {‖(V ●[B] X) t‖ ≥ C} ≤ ε` for all such `V`. The predicate
+`TauCeti.IsBoundedInProbabilityAlong` instead reads measures through `Measure.real`, which is `0`
+on sets of infinite measure, so it can hold for tails of infinite measure. The two conditions are
+therefore identified only for finite `P`.
+
+Being a good integrator is the least one can ask of an integrator for which the elementary integral
+has an extension satisfying a dominated convergence theorem. The classical Bichteler–Dellacherie
+theorem states that, for a probability measure and a filtration satisfying the usual conditions, an
+adapted càdlàg real process is a semimartingale if and only if it is a good integrator for the
 multiplication `ContinuousLinearMap.mul ℝ ℝ`. The pairing matters: every process is a good
 integrator for `B = 0`.
 
 The definition involves neither measurability, adaptedness nor path regularity of `X`, and no
-hypothesis on the measure or on the filtration. Two properties which are deep for semimartingales
-are elementary for good integrators: they pass to smaller filtrations and to absolutely continuous
-finite measures.
+hypothesis on the measure or on the filtration. Two stability properties which are deep for
+semimartingales are elementary for good integrators. A good integrator remains one for every smaller
+filtration, whether or not it is adapted to it; the corresponding statement for semimartingales
+(Stricker's theorem) requires the process to be adapted to the smaller filtration. A good integrator
+also remains one under every absolutely continuous finite measure.
 
 ## Main definitions
 
@@ -37,7 +46,7 @@ finite measures.
   is a good integrator exactly when, at each time, the family of its elementary integrals against
   simple processes bounded by `1` is bounded in probability.
 * `ContinuousLinearMap.IsGoodIntegrator.exists_nonneg_of_norm_le`: the integrals of the simple
-  processes bounded by any constant `c` are then bounded in probability too.
+  processes bounded by any constant `c` then satisfy the same tail bound.
 * `ContinuousLinearMap.IsGoodIntegrator.add`, `ContinuousLinearMap.IsGoodIntegrator.const_smul`,
   `ContinuousLinearMap.IsGoodIntegrator.congr_ae`,
   `ContinuousLinearMap.isGoodIntegrator_sub_const_iff`: good integrators form a vector space, stable
@@ -108,8 +117,9 @@ theorem exists_nonneg (hX : IsGoodIntegrator B X 𝓕 P) (t : ι) {ε : ℝ≥0�
   exact ⟨max C 0, le_max_right _ _, fun V hV ↦ (measure_mono fun ω hω ↦
     (le_max_left C 0).trans hω).trans (hC V hV)⟩
 
-/-- The elementary integrals against a good integrator of the simple processes bounded by a constant
-`c`, not only by `1`, are bounded in probability at every time. -/
+/-- The tail bound defining a good integrator holds for the simple processes bounded by any constant
+`c`, not only by `1`: at every time `t` and for every `ε > 0`, there is `C ≥ 0` with
+`P {‖(V ●[B] X) t‖ ≥ C} ≤ ε` for all simple processes `V` bounded by `c`. -/
 theorem exists_nonneg_of_norm_le (hX : IsGoodIntegrator B X 𝓕 P) (c : ℝ) (t : ι) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ V : SimpleProcess E 𝓕, (∀ s ω, ‖V s ω‖ ≤ c) →
