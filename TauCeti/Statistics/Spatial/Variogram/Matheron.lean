@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Analysis.PositiveDefinite.CondNegDef
+public import TauCeti.Probability.RandomField.Stationary
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
@@ -38,6 +40,16 @@ its mean and variance are `tr(A(h) S)` and `2 tr((A(h) S)²)`.
 
 ## Main results
 
+* `TauCeti.integral_matheronEstimator`: `γ̂(h)` is unbiased, `E γ̂(h) = γ(h)`, for an
+  intrinsically stationary field and a lag `h` with `N(h)` nonempty.
+* `TauCeti.integral_matheronEstimator_of_trend`: with a deterministic trend `m` added to the field,
+  the bias is Matheron's estimate from `m`. Both are cases of
+  `TauCeti.integral_matheronEstimator_of_integral_sq_sub_eq`.
+* `TauCeti.exists_forall_isCondNegDef_ne_matheronEstimator`: there are sites and data for which no
+  conditionally negative definite function agrees with `γ̂` at all lags `h` with `N(h)` nonempty,
+  whereas every semivariogram is conditionally negative definite.
+* `TauCeti.matheronEstimator_neg`, `TauCeti.matheronEstimator_zero`: `γ̂` is even, and for distinct
+  sites it vanishes at `0`.
 * `TauCeti.posSemidef_matheronMatrix`, `TauCeti.matheronMatrix_mulVec_const`,
   `TauCeti.matheronEstimator_eq_dotProduct_mulVec`, collected in
   `TauCeti.matheronMatrix_properties`: `A(h)` is positive semidefinite, `A(h) 1 = 0` and
@@ -53,7 +65,7 @@ its mean and variance are `tr(A(h) S)` and `2 tr((A(h) S)²)`.
 ## References
 
 * N. A. C. Cressie, *Statistics for Spatial Data*, revised ed., Wiley, 1993, (2.4.1)–(2.4.3),
-  p. 69.
+  p. 69, and pp. 70–71.
 * C. Gaetan, X. Guyon, *Spatial Statistics and Modeling*, Springer Series in Statistics,
   Springer, 2010, (5.1), p. 151 (with lag classes), and Proposition 5.1, p. 153.
 
@@ -61,7 +73,8 @@ The definitions and proofs are adapted from B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Geostatistics/VariogramEstimation.lean`
 (`lagPairs`, `matheronEstimator`, `matheronMatrix`, `matheronMatrix_properties`,
 `charpoly_sqrt_mul_matheronMatrix_mul_sqrt`, `map_matheronEstimator_gaussianLaw`,
-`moments_matheronEstimator_gaussianLaw`).
+`moments_matheronEstimator_gaussianLaw`, `integral_matheronEstimator`, `integral_sq_sub_of_mean`,
+`exists_matheronEstimator_not_condNegDef`).
 -/
 
 public section
@@ -119,6 +132,105 @@ theorem matheronEstimator_sub_const (s : ι → E) (h : E) (z : ι → ℝ) (c :
 theorem measurable_matheronEstimator (s : ι → E) (h : E) : Measurable (matheronEstimator s h) := by
   simp only [funext (matheronEstimator_def s h)]
   fun_prop
+
+/-- At distinct sites, Matheron's estimator is `0` at the lag `0`. -/
+theorem matheronEstimator_zero {E : Type*} [SubtractionMonoid E] [DecidableEq E] {s : ι → E}
+    (hs : Function.Injective s) (z : ι → ℝ) : matheronEstimator s 0 z = 0 := by
+  rw [matheronEstimator_def, Finset.sum_eq_zero, mul_zero]
+  intro p hp
+  rw [hs (eq_of_sub_eq_zero (mem_lagPairs.1 hp)), sub_self, zero_pow two_ne_zero]
+
+/-- The pairs of sites with lag `-h` are the reversed pairs with lag `h`. -/
+theorem map_prodComm_lagPairs {E : Type*} [SubtractionMonoid E] [DecidableEq E] (s : ι → E)
+    (h : E) :
+    (lagPairs s h).map (Equiv.prodComm ι ι).toEmbedding = lagPairs s (-h) := by
+  ext p
+  simp only [Finset.mem_map_equiv, mem_lagPairs, Equiv.prodComm_symm, Equiv.prodComm_apply,
+    Prod.fst_swap, Prod.snd_swap]
+  rw [← neg_sub, neg_eq_iff_eq_neg]
+
+/-- Matheron's estimator is an even function of the lag. -/
+@[simp]
+theorem matheronEstimator_neg {E : Type*} [SubtractionMonoid E] [DecidableEq E] (s : ι → E)
+    (h : E) (z : ι → ℝ) : matheronEstimator s (-h) z = matheronEstimator s h z := by
+  rw [matheronEstimator_def, matheronEstimator_def, ← map_prodComm_lagPairs, Finset.card_map,
+    Finset.sum_map]
+  exact congrArg _ (Finset.sum_congr rfl fun p _ ↦ sub_sq_comm (z p.2) (z p.1))
+
+/-! ### The mean of the estimator -/
+
+section Mean
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The mean of Matheron's estimator, for random data `Z` with
+`E (Zᵢ - Zⱼ)² = 2 a + (mᵢ - mⱼ)²` for all pairs of sites with lag `h`: `E γ̂(h)` is `a` plus
+Matheron's estimate from `m`. -/
+theorem integral_matheronEstimator_of_integral_sq_sub_eq {s : ι → E} {h : E}
+    (hN : (lagPairs s h).Nonempty) {Z : ι → Ω → ℝ} {a : ℝ} {m : ι → ℝ}
+    (hint : ∀ p ∈ lagPairs s h, Integrable (fun ω ↦ (Z p.1 ω - Z p.2 ω) ^ 2) P)
+    (hZ : ∀ p ∈ lagPairs s h, ∫ ω, (Z p.1 ω - Z p.2 ω) ^ 2 ∂P = 2 * a + (m p.1 - m p.2) ^ 2) :
+    ∫ ω, matheronEstimator s h (fun i ↦ Z i ω) ∂P = a + matheronEstimator s h m := by
+  have hcard : ((lagPairs s h).card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.card_ne_zero
+  simp only [matheronEstimator_def]
+  rw [integral_const_mul, integral_finsetSum _ hint, Finset.sum_congr rfl hZ,
+    Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_add]
+  field_simp
+
+variable {E : Type*} [AddCommGroup E] [DecidableEq E] {Z : E → Ω → ℝ}
+
+/-- **Matheron's estimator is unbiased**: for an intrinsically stationary field `Z` observed at the
+sites `s`, `E γ̂(h) = γ(h)` at every lag `h` of some pair of sites. -/
+theorem integral_matheronEstimator (hZ : IsIntrinsicallyStationary Z P) (s : ι → E) {h : E}
+    (hN : (lagPairs s h).Nonempty) :
+    ∫ ω, matheronEstimator s h (fun i ↦ Z (s i) ω) ∂P = semivariogram Z P h := by
+  rw [integral_matheronEstimator_of_integral_sq_sub_eq (a := semivariogram Z P h) (m := 0) hN
+    (fun p _ ↦ (hZ.memLp_sub' (s p.1) (s p.2)).integrable_sq) fun p hp ↦ by
+      rw [hZ.integral_sq_sub, mem_lagPairs.1 hp]
+      simp]
+  simp [matheronEstimator_def]
+
+/-- **The bias of Matheron's estimator under a trend**: for data `m + Z` with a deterministic trend
+`m` and an intrinsically stationary field `Z`, the mean of `γ̂(h)` exceeds the semivariogram of `Z`
+by Matheron's estimate from the trend itself. -/
+theorem integral_matheronEstimator_of_trend [IsProbabilityMeasure P]
+    (hZ : IsIntrinsicallyStationary Z P) (m : E → ℝ) (s : ι → E) {h : E}
+    (hN : (lagPairs s h).Nonempty) :
+    ∫ ω, matheronEstimator s h (fun i ↦ m (s i) + Z (s i) ω) ∂P =
+      semivariogram Z P h + matheronEstimator s h (fun i ↦ m (s i)) := by
+  refine integral_matheronEstimator_of_integral_sq_sub_eq hN (fun p _ ↦ ?_) fun p hp ↦ ?_
+  · simpa only [Pi.add_apply, add_sub_add_comm] using
+      ((memLp_const (m (s p.1) - m (s p.2))).add (hZ.memLp_sub' (s p.1) (s p.2))).integrable_sq
+  · rw [hZ.integral_sq_sub_of_trend, mem_lagPairs.1 hp]
+
+end Mean
+
+/-! ### Failure of conditional negative definiteness -/
+
+/-- **Matheron's estimator need not be conditionally negative definite**: there are four sites on
+the real line and data at them such that every conditionally negative definite function differs from
+`γ̂` at some lag of a pair of sites. -/
+theorem exists_forall_isCondNegDef_ne_matheronEstimator :
+    ∃ s z : Fin 4 → ℝ, ∀ γ : ℝ → ℝ, IsCondNegDef γ →
+      ∃ h, (lagPairs s h).Nonempty ∧ γ h ≠ matheronEstimator s h z := by
+  refine ⟨![0, 1, 2, 3], ![0, 1, 3, 4], fun γ hγ ↦ ?_⟩
+  by_contra! H
+  -- the coefficients `1, -2, 1` at the points `0, 1, 2` give `2 (-2 - 2 + 9/2) = 1 > 0`
+  have h0 := H 0 ⟨(0, 0), by simp⟩
+  have h1 := H 1 ⟨(1, 0), by simp⟩
+  have h2 := H 2 ⟨(2, 0), by simp⟩
+  have h1' := H (-1) ⟨(0, 1), by simp⟩
+  have h2' := H (-2) ⟨(0, 2), by simp⟩
+  rw [matheronEstimator_neg] at h1' h2'
+  have hval : matheronEstimator ![(0 : ℝ), 1, 2, 3] 0 ![0, 1, 3, 4] = 0 ∧
+      matheronEstimator ![(0 : ℝ), 1, 2, 3] 1 ![0, 1, 3, 4] = 1 ∧
+      matheronEstimator ![(0 : ℝ), 1, 2, 3] 2 ![0, 1, 3, 4] = 9 / 2 := by
+    refine ⟨?_, ?_, ?_⟩ <;>
+    · rw [matheronEstimator_def, lagPairs_def, Finset.card_filter, Finset.sum_filter]
+      simp only [Fintype.sum_prod_type, Fin.sum_univ_four]
+      norm_num
+  have h := hγ.sum_nonpos ![1, -2, 1] ![0, 1, 2] (by norm_num [Fin.sum_univ_three])
+  norm_num [Fin.sum_univ_three, h0, h1, h2, h1', h2', hval] at h
 
 /-! ### The matrix of the estimator -/
 

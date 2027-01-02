@@ -50,6 +50,9 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 * `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
   field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`; equivalently, `Var(Z s - Z t) = 2 γ(s - t)`
   (`TauCeti.IsIntrinsicallyStationary.variance_sub'`).
+* `TauCeti.IsIntrinsicallyStationary.integral_sq_sub_of_trend`: over a probability measure, adding a
+  deterministic trend `m` to the field gives the increments the second moment
+  `2 γ(s - t) + (m s - m t)²`.
 * `TauCeti.semivariogram_nonneg`: `γ(h) ≥ 0`.
 * `TauCeti.IsIntrinsicallyStationary.integral_sub_mul_sub`: the product of two increments with a
   common end point has mean `E (Z s - Z t) (Z s - Z u) = γ(s - t) + γ(s - u) - γ(u - t)`.
@@ -79,7 +82,7 @@ uniform continuity of stationary covariances that are continuous at `0`.
 * C. Gaetan and X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, Definitions 1.4
   and 1.6, Proposition 1.1 and (1.5).
 * N. Cressie, *Statistics for Spatial Data*, revised edition, Wiley, 1993, (2.3.2)–(2.3.4)
-  and (2.5.2).
+  and (2.5.2); p. 71 for the second moment of increments under a trend.
 -/
 
 public section
@@ -205,6 +208,22 @@ theorem integral_sq_sub (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
     ∫ ω, (Z s ω - Z t ω) ^ 2 ∂P = 2 * semivariogram Z P (s - t) := by
   rw [← hZ.variance_sub', variance_of_integral_eq_zero
     (hZ.memLp_sub' s t).aestronglyMeasurable.aemeasurable (hZ.integral_sub_eq_zero' s t)]
+
+/-- **The bias of squared increments under a trend**: adding a deterministic trend `m` to an
+intrinsically stationary field `Z` adds the squared increment of the trend to the second moment of
+an increment, `E ((m s + Z s) - (m t + Z t))² = 2 γ(s - t) + (m s - m t)²`. -/
+theorem integral_sq_sub_of_trend [IsProbabilityMeasure P] (hZ : IsIntrinsicallyStationary Z P)
+    (m : G → ℝ) (s t : G) :
+    ∫ ω, ((m s + Z s ω) - (m t + Z t ω)) ^ 2 ∂P =
+      2 * semivariogram Z P (s - t) + (m s - m t) ^ 2 := by
+  have hW := hZ.memLp_sub' s t
+  have h := variance_eq_sub ((memLp_const (m s - m t)).add hW)
+  simp only [Pi.add_def, Pi.pow_apply] at h
+  rw [variance_const_add hW.aestronglyMeasurable, hZ.variance_sub',
+    integral_add (integrable_const _) (hW.integrable one_le_two), hZ.integral_sub_eq_zero',
+    integral_const, probReal_univ, one_smul, add_zero] at h
+  simp only [add_sub_add_comm]
+  linarith
 
 /-- The canonical distance of an intrinsically stationary field is invariant under translation:
 `d(s + h, t + h) = d(s, t)`. -/
