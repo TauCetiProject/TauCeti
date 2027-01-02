@@ -75,7 +75,9 @@ abbrev cIndMackeyStep (n : ℕ) : SmoothRep.{max v w} A Q :=
 def cIndMackeyStepι (n : ℕ) :
     cIndMackeyStep.{u, v, w} σ Q s n ⟶ cIndMackeyStep.{u, v, w} σ Q s (n + 1) :=
   ObjectProperty.homMk <| Rep.ofHom
-    ⟨Submodule.inclusion (σ.monotone_compactInductionMackeyFiltration Q s n.le_succ), fun _ ↦ rfl⟩
+    ⟨Submodule.inclusion (σ.monotone_compactInductionMackeyFiltration Q s n.le_succ),
+      -- On both steps, `Q` acts by right translation of the same functions.
+      fun _ ↦ rfl⟩
 
 omit [LocallyCompactSpace G] [IsSmooth σ] in
 /-- The inclusion of a step of the Mackey filtration in the next one does not change the vector of
@@ -90,6 +92,7 @@ omit [LocallyCompactSpace G] [IsSmooth σ] in
 /-- The Mackey filtration starts with `0`. -/
 theorem isZero_cIndMackeyStep_zero :
     IsZero (cIndMackeyStep.{u, v, w} σ Q s 0) :=
+  -- By definition, the submodule of the subrepresentation `⊥` is `⊥`.
   (IsZero.iff_id_eq_zero _).2 <| hom_ext_apply fun f ↦ Subtype.ext <|
     (Submodule.mem_bot A).1 <|
       (congrArg Subrepresentation.toSubmodule (compactInductionMackeyFiltration_zero σ Q s)).le
@@ -111,27 +114,39 @@ def cIndMackeyStepπ (i : Fin k) :
       ((σ.compactInductionMackeyFiltration Q s i).comap
         (σ.compactInductionMackeyFiltration Q s (i + 1)).subtype).mkQ
 
+/-- The restriction to the orbit of `sᵢ` sends `f` to the image of its class under the isomorphism
+of the graded piece with the compact induction. -/
+private theorem cIndMackeyStepπ_hom_hom_apply (i : Fin k)
+    (f : (cIndMackeyStep.{u, v, w} σ Q s (i + 1)).obj) :
+    (cIndMackeyStepπ.{u, v, w} σ hH hs hopen i).hom.hom f =
+      σ.compactInductionMackeyGradedEquiv hH hs hopen i
+        (((σ.compactInductionMackeyFiltration Q s i).comap
+          (σ.compactInductionMackeyFiltration Q s (i + 1)).subtype).mkQ f) :=
+  -- By definition, `cIndMackeyStepπ` is the composition of these two intertwining maps.
+  rfl
+
 /-- The restriction to the orbit of `sᵢ` sends `f` to the function `q ↦ f (sᵢ⁻¹ q)`. -/
 theorem cIndMackeyStepπ_hom_hom_apply_val_val (i : Fin k)
     (f : (cIndMackeyStep.{u, v, w} σ Q s (i + 1)).obj) (q : Q) :
     ((cIndMackeyStepπ.{u, v, w} σ hH hs hopen i).hom.hom f).val.val q =
-      f.val.val.val ((s i)⁻¹ * q) :=
-  (congrArg (fun x ↦ (σ.compactInductionMackeyGradedEquiv hH hs hopen i x).val.val q)
-    (congrFun (Subrepresentation.coe_mkQ _) f)).trans
-      (σ.compactInductionMackeyGradedEquiv_mk_apply hH hs hopen i f q)
+      f.val.val.val ((s i)⁻¹ * q) := by
+  rw [cIndMackeyStepπ_hom_hom_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply]
+  exact σ.compactInductionMackeyGradedEquiv_mk_apply hH hs hopen i f q
 
 /-- A vector of the `i + 1`-st step vanishes on the orbit of `sᵢ` if and only if it is in the `i`-th
 step. -/
 theorem exact_cIndMackeyStepι_cIndMackeyStepπ (i : Fin k) :
     Function.Exact (cIndMackeyStepι.{u, v, w} σ Q s i).hom.hom
       (cIndMackeyStepπ.{u, v, w} σ hH hs hopen i).hom.hom := fun f ↦ by
+  rw [cIndMackeyStepπ_hom_hom_apply]
   refine (σ.compactInductionMackeyGradedEquiv hH hs hopen i).map_eq_zero_iff.trans <|
     (Subrepresentation.mkQ_comap_subtype_eq_zero_iff (W := σ.compactInduction.toSubmodule)
       (ρ := σ.compactInduction.toRepresentation.comp Q.subtype)
       (S := σ.compactInductionMackeyFiltration Q s i)
       (T := σ.compactInductionMackeyFiltration Q s (i + 1)) f).trans
-        ⟨fun h ↦ ⟨⟨f.val, h⟩, rfl⟩, ?_⟩
+        ⟨fun h ↦ ⟨⟨f.val, h⟩, Subtype.ext (coe_cIndMackeyStepι_hom_hom_apply σ Q s i _)⟩, ?_⟩
   rintro ⟨f, rfl⟩
+  rw [coe_cIndMackeyStepι_hom_hom_apply]
   exact f.property
 
 /-- The vectors of the `i`-th step vanish on the orbit of `sᵢ`. -/
@@ -145,11 +160,12 @@ theorem cIndMackeyStepι_comp_π (i : Fin k) :
 theorem shortExact_cIndMackeyStep (i : Fin k) :
     (ShortComplex.mk _ _ (cIndMackeyStepι_comp_π.{u, v, w} σ hH hs hopen i)).ShortExact where
   exact := (exact_iff_function_exact _).2 (exact_cIndMackeyStepι_cIndMackeyStepπ σ hH hs hopen i)
-  mono_f := (mono_iff_injective _).2 <| Submodule.inclusion_injective
-    (σ.monotone_compactInductionMackeyFiltration Q s i.val.le_succ)
-  epi_g := (epi_iff_surjective _).2 <|
-    (σ.compactInductionMackeyGradedEquiv hH hs hopen i).surjective.comp
-      (Subrepresentation.mkQ_surjective _)
+  mono_f := (mono_iff_injective _).2 fun f g h ↦ Subtype.ext <| by
+    rw [← coe_cIndMackeyStepι_hom_hom_apply, h, coe_cIndMackeyStepι_hom_hom_apply]
+  epi_g := (epi_iff_surjective _).2 fun y ↦ by
+    obtain ⟨x, rfl⟩ := (σ.compactInductionMackeyGradedEquiv hH hs hopen i).surjective y
+    obtain ⟨f, rfl⟩ := Subrepresentation.mkQ_surjective _ x
+    exact ⟨f, cIndMackeyStepπ_hom_hom_apply σ hH hs hopen i f⟩
 
 /-- **The last step of the Mackey filtration**: if the `sᵢ` represent all double cosets, then it is
 the restriction of `c-Ind_H^G σ` to `Q`. -/
@@ -158,7 +174,9 @@ def cIndMackeyStepIso (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s i)) {n : 
       (resFunctor A (⟨Q.subtype, continuous_subtypeVal⟩ : Q →ₜ* G)).obj
         ((cIndFunctor.{u, v, w} A H).obj (.of σ)) :=
   mkIso ((LinearEquiv.ofEq _ _ (congrArg Subrepresentation.toSubmodule
-    (compactInductionMackeyFiltration_eq_top (σ := σ) hs hn))).trans Submodule.topEquiv) fun _ ↦ rfl
+    (compactInductionMackeyFiltration_eq_top (σ := σ) hs hn))).trans Submodule.topEquiv)
+    -- On both sides, `Q` acts by right translation of the same functions.
+    fun _ ↦ rfl
 
 omit [LocallyCompactSpace G] [SigmaCompactSpace Q] in
 /-- The isomorphism from the last step of the Mackey filtration does not change the vector of

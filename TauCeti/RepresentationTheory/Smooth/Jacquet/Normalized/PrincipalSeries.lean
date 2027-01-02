@@ -18,7 +18,6 @@ import TauCeti.RepresentationTheory.Smooth.Center.Ext
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Jacquet
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Comparison
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.ShortExact
-import TauCeti.RepresentationTheory.Smooth.Jacquet.Exact
 import TauCeti.RepresentationTheory.Smooth.Twist.Res
 import TauCeti.Topology.Algebra.Group.Compact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
@@ -152,6 +151,14 @@ private theorem isClosed_cellSubgroup (w : Equiv.Perm (Fin n)) :
   exact Set.ext fun _ ↦ mem_cellSubgroup_iff
 
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- The stabilizer `B ∩ w B w⁻¹` normalizes its unipotent part. -/
+private theorem cellSubgroup_le_normalizer (w : Equiv.Perm (Fin n)) :
+    cellSubgroup (F := F) w ≤
+      Subgroup.normalizer ((cellSubgroup w ⊓ (𝓤).subgroupOf 𝓑 : Subgroup 𝓑) : Set 𝓑) :=
+  (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
+    Subgroup.inf_normalizer_le_normalizer_inf
+
+omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- If `x ∈ B ∩ w B w⁻¹` is unipotent, then so is `w⁻¹ x w`. -/
 private theorem mackeyToH_mem {w : Equiv.Perm (Fin n)} (x : cellSubgroup (F := F) w)
     (hx : (x : GL (Fin n) F) ∈ 𝓤) :
@@ -183,22 +190,6 @@ private theorem diagonal_eq (t : 𝓣) :
   (mem_diagonalTorus_iff_exists_diagGL.1
     ((leviSubgroup_eq_diagonalTorus_of_injective injective_id F).le t.property)).imp
       fun _ h ↦ h.symm
-
-/-- The modulus character of `B` at a diagonal matrix. -/
-private theorem blockModulusChar_incl (r : Aˣ) (t : 𝓣) {d : Fin n → Fˣ}
-    (hd : (t : GL (Fin n) F) = GeneralLinearGroup.diagonal d) :
-    blockModulusChar F (id : Fin n → Fin n) r (incl t) =
-      r ^ (-(normalizedValuation F (borelModulusChar (MonoidHom.id Fˣ) d)).toAdd) := by
-  have ht : (t : GL (Fin n) F) ∈ upperTriangularGroup (Fin n) F :=
-    hd ▸ diagGL_mem_upperTriangularGroup d
-  have h := blockRadicalAdDet_id (⟨t, ht⟩ : upperTriangularGroup (Fin n) F)
-  have hdiag : UpperTriangularGroup.diag (⟨t, ht⟩ : upperTriangularGroup (Fin n) F) = d := by
-    refine funext fun i ↦ Units.ext ?_
-    rw [UpperTriangularGroup.diag_apply_val]
-    simp [hd]
-  rw [Units.blockModulusChar_apply]
-  rw [hdiag] at h
-  exact congrArg (fun x ↦ r ^ (-(normalizedValuation F x).toAdd)) h
 
 include hr in
 /-- **The comparison of the modulus characters.** If `r² = q`, then
@@ -240,7 +231,9 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
   simp only [map_mul, map_pow, toAdd_mul, toAdd_pow, MonoidHom.id_apply] at hS
   rw [quotientConjModulus_apply, conjModulus_apply, conjModulus_apply,
     autModulus_apply_eq_zpow _ _ hu h₁, autModulus_apply_eq_zpow _ _ hu h₂,
-    blockModulusChar_incl r t hd, blockModulusChar_incl r _ (coe_weylConj_of_eq_diagonal w hd)]
+    Units.blockModulusChar_id_of_eq_diagonal r (p := incl t) hd,
+    Units.blockModulusChar_id_of_eq_diagonal r (p := incl (weylConj F w t))
+      (coe_weylConj_of_eq_diagonal w hd)]
   rw [← zpow_natCast r 2, ← _root_.zpow_mul, ← _root_.zpow_mul,
     ← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
   congr 1
@@ -263,45 +256,23 @@ private noncomputable abbrev jacquetB (r : Aˣ) :
       (one_lt_natCard_residueField (K := F) (R := ℕ))
       (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r
 
-/-- The unipotent radical of `B` is the union of an increasing sequence of compact open subgroups of
-pro-order invertible in `A`, if `q` is a unit in `A`. -/
-private theorem exists_exhaustion (hq : IsUnit (Nat.card 𝓀[F] : A)) :
-    ∃ K : ℕ → Subgroup ((𝓤).subgroupOf 𝓑), Monotone K ∧ ⨆ i, K i = ⊤ ∧
-      ∀ i, IsOpen (K i : Set ((𝓤).subgroupOf 𝓑)) ∧ CompactSpace (K i) ∧
-        HasUnitProOrder A (K i) :=
-  exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular
-    (f := (𝓑).subtype.comp ((𝓤).subgroupOf 𝓑).subtype)
-    (isClosed_blockTriangularGroup.isClosedEmbedding_subtypeVal.comp
-      ((isClosed_unitriangularSubgroup F id).preimage
-        continuous_subtypeVal).isClosedEmbedding_subtypeVal)
-    (fun x ↦ (unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id).le
-      (Subgroup.mem_subgroupOf.1 x.property))
-    (FiniteField.isUnit_natCast_natCard_iff.1 hq)
-
 /-- Every compact subset of the unipotent radical of `B` is contained in a compact open subgroup of
 pro-order invertible in `A`, if `q` is a unit in `A`. -/
 private theorem exists_compactOpenSubgroup (hq : IsUnit (Nat.card 𝓀[F] : A))
     (C : Set ((𝓤).subgroupOf 𝓑)) (hC : IsCompact C) :
     ∃ U : CompactOpenSubgroup ((𝓤).subgroupOf 𝓑), HasUnitProOrder A U.toSubgroup ∧ C ⊆ U := by
-  obtain ⟨K, hK, htop, h⟩ := exists_exhaustion (F := F) (n := n) hq
+  obtain ⟨K, hK, htop, h⟩ :=
+    exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upperUnitriangular (A := A)
+      (f := (𝓑).subtype.comp ((𝓤).subgroupOf 𝓑).subtype)
+      (isClosed_blockTriangularGroup.isClosedEmbedding_subtypeVal.comp
+        ((isClosed_unitriangularSubgroup F id).preimage
+          continuous_subtypeVal).isClosedEmbedding_subtypeVal)
+      (fun x ↦ (unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id).le
+        (Subgroup.mem_subgroupOf.1 x.property))
+      (FiniteField.isUnit_natCast_natCard_iff.1 hq)
   obtain ⟨i, hi⟩ := Subgroup.exists_subset_of_isCompact hK.directed_le htop.symm
     (fun i ↦ (h i).1.preimage continuous_subtypeVal) hC fun _ _ ↦ Subgroup.mem_top _
   exact ⟨⟨⟨K i, (h i).1⟩, isCompact_iff_compactSpace.2 (h i).2.1⟩, (h i).2.2, hi⟩
-
-/-- The normalized Jacquet functor is exact if `q` is a unit in `A`. -/
-private theorem preservesHomology_jacquetB (hq : IsUnit (Nat.card 𝓀[F] : A)) (r : Aˣ) :
-    (jacquetB.{u, v, w} (F := F) (n := n) r).PreservesHomology := by
-  obtain ⟨K, hK, htop, h⟩ := exists_exhaustion (F := F) (n := n) hq
-  have (i : ℕ) : CompactSpace ((K i).map ((𝓤).subgroupOf 𝓑).subtype) :=
-    isCompact_iff_compactSpace.1 <|
-      (isCompact_iff_compactSpace.2 (h i).2.1).image continuous_subtypeVal
-  exact preservesHomology_normalizedJacquetFunctor_of_hasUnitProOrder _ _ _ _ _
-    (K := fun i ↦ (K i).map ((𝓤).subgroupOf 𝓑).subtype)
-    (Monotone.directed_le fun i j hij ↦ Subgroup.map_mono (hK hij))
-    (by rw [← Subgroup.map_iSup, htop, ← MonoidHom.range_eq_map, Subgroup.range_subtype])
-    fun i ↦ (h i).2.2.of_surjective (((𝓤).subgroupOf 𝓑).subtype.subgroupMap _)
-      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
-      (((𝓤).subgroupOf 𝓑).subtype.subgroupMap_surjective _)
 
 /-- The representation `x ↦ (δ^{1/2} ⊗ W)(w⁻¹ x w)` of `B ∩ w B w⁻¹`. The graded piece of `i_B W`
 for the cell of `w` is its compact induction to `B`. -/
@@ -334,9 +305,8 @@ private theorem cellRep_ρ_apply_incl (w : Equiv.Perm (Fin n)) (r : Aˣ)
     (cellRep.{u, v, w} w r W).obj.ρ ⟨incl t, incl_mem w t⟩ v =
       blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) •
         W.obj.ρ (weylConj F w t) v := by
-  rw [cellRep_ρ_apply, mackeyToH_incl,
-    show leviProjection id F (incl (weylConj F w t)) = weylConj F w t from
-      leviProjection_inclusion _]
+  rw [cellRep_ρ_apply, mackeyToH_incl, ContinuousMonoidHom.subgroupInclusion_apply,
+    leviProjection_inclusion]
 
 /-- **The Jacquet module of one Bruhat cell.** The normalized Jacquet module of the compact
 induction to `B` of `cellRep w r W` is `W^w`, twisted by a character which is trivial if
@@ -353,31 +323,39 @@ private theorem exists_nonempty_jacquetB_cInd_cellRep_iso (hq : IsUnit (Nat.card
     Set ((𝓤).subgroupOf 𝓑)) := (isClosed_cellSubgroup w).preimage continuous_subtypeVal
   have hδ := (Units.isSmoothCharacter_blockModulusChar (F := F) (b := (id : Fin n → Fin n)) r).comp
     (incl (F := F) (n := n)).continuous
-  have hκ := (isSmoothCharacter_quotientConjModulus (P := cellSubgroup (F := F) w)
-    Subgroup.le_normalizer_of_normal
-    ((le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
-      Subgroup.inf_normalizer_le_normalizer_inf) hH h₀).comp
-      (f := (incl (F := F) (n := n) : 𝓣 →* 𝓑).codRestrict _ (incl_mem w))
-      (continuous_induced_rng.2 incl.continuous)
-  have hψ := hκ.mul (hδ.comp (weylConj F w).continuous)
+  let ψ : 𝓣 →* Aˣ := (quotientConjModulus (P := cellSubgroup (F := F) w)
+      Subgroup.le_normalizer_of_normal (cellSubgroup_le_normalizer w) hH h₀).comp
+        ((incl (F := F) (n := n) : 𝓣 →* 𝓑).codRestrict _ (incl_mem w)) *
+    ((blockModulusChar F (id : Fin n → Fin n) r).comp (incl (F := F) (n := n) : 𝓣 →* 𝓑)).comp
+      (weylConj F w : 𝓣 →* 𝓣)
+  have hψ : IsSmoothCharacter ψ := ((isSmoothCharacter_quotientConjModulus _ _ hH h₀).comp
+    (f := (incl (F := F) (n := n) : 𝓣 →* 𝓑).codRestrict _ (incl_mem w))
+      (continuous_induced_rng.2 incl.continuous)).mul (hδ.comp (weylConj F w).continuous)
+  have hψ_apply (t : 𝓣) : ψ t = quotientConjModulus (P := cellSubgroup (F := F) w)
+      Subgroup.le_normalizer_of_normal (cellSubgroup_le_normalizer w) hH h₀
+          ⟨incl t, incl_mem w t⟩ *
+        blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) := by
+    simp only [ψ, mul_apply, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
+      MonoidHom.coe_ofClass]
   refine ⟨_, hδ.inv.mul hψ, fun hr ↦ MonoidHom.ext fun t ↦ ?_, fun W ↦ ?_⟩
-  · have h := quotientConjModulus_mul hr w hH h₀ Subgroup.le_normalizer_of_normal
-      ((le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
-        Subgroup.inf_normalizer_le_normalizer_inf) t
-    exact inv_mul_eq_one.2 h.symm
+  · rw [mul_apply, inv_apply, hψ_apply, quotientConjModulus_mul hr w hH h₀]
+    exact inv_mul_cancel _
   · obtain ⟨e⟩ := nonempty_jacquetFunctor_cIndFunctor_obj_iso_of_forall_mem.{u, v, v, w}
       (A := A) (G := 𝓑) (N := (𝓤).subgroupOf 𝓑)
       (φ := continuousLeviProjection id F) (ι := incl) (H := cellSubgroup w)
       (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
       (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection])
       (exists_compactOpenSubgroup hq) hH h₀ (incl_mem w) (cellRep.{u, v, w} w r W)
-      ((twist _ hψ).obj ((resFunctor A (weylConj F w)).obj W)) (LinearEquiv.refl A W.obj)
+      ((twist _ hψ).obj ((resFunctor A (weylConj F w)).obj W))
+      -- By definition, `mackeyRep`, `twist` and `resFunctor` do not change the underlying module.
+      -- So both representations are on the module of `W`.
+      (LinearEquiv.refl A W.obj)
       (fun x hx ↦ LinearMap.ext (cellRep_ρ_apply_of_mem w r W
         (Subgroup.mem_subgroupOf.1 (Subgroup.mem_subgroupOf.1 hx))))
       (fun t v ↦ by
         refine (twist_obj_resFunctor_obj_ρ_apply hψ (weylConj F w) W t v).trans ?_
-        refine (mul_smul _ _ _).trans (congrArg (_ • ·) ?_)
-        exact (cellRep_ρ_apply_incl w r W t v).symm)
+        refine (congrArg (· • W.obj.ρ (weylConj F w t) v) (hψ_apply t)).trans ?_
+        exact (mul_smul _ _ _).trans (congrArg (_ • ·) (cellRep_ρ_apply_incl w r W t v).symm))
     -- The functor `jacquetB` is defined with `Subgroup.modulusChar`.
     exact ⟨(twistCongr (hχ := by rw [← Units.blockModulusChar_def]; exact hδ.inv) (hψ := hδ.inv)
         (congrArg (fun χ ↦ (χ.comp (incl (F := F) (n := n) : 𝓣 →* 𝓑))⁻¹)
@@ -404,7 +382,8 @@ private theorem exists_shortExact_twist (hq : IsUnit (Nat.card 𝓀[F] : A)) (r 
           ∀ i, (ShortComplex.mk (f i) (g i) (h i)).ShortExact := by
   obtain ⟨e, he, hopen⟩ := exists_equiv_isOpen_mackeyOrbitUnion_permutationGL (F := F) (n := n)
   choose ψ hψ hr I using exists_nonempty_jacquetB_cInd_cellRep_iso.{u, v, w} (n := n) hq r
-  have := preservesHomology_jacquetB.{u, v, w} (F := F) (n := n) hq r
+  have : (jacquetB.{u, v, w} (F := F) (n := n) r).PreservesHomology :=
+    preservesHomology_normalizedJacquetFunctor_blockTriangularGroup r hq
   have hB : IsClosed (𝓑 : Set (GL (Fin n) F)) := isClosed_blockTriangularGroup
   have : SigmaCompactSpace 𝓑 := by
     have : SigmaCompactSpace (GL (Fin n) F) := inferInstance
@@ -476,11 +455,13 @@ theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_linearEquiv
       let i : Fin (Nat.card (Equiv.Perm (Fin n))) := ⟨k, Nat.lt_of_succ_lt_succ hk⟩
       have : Module.Projective A
           ((twist _ (hψ (e i))).obj ((resFunctor A (weylConj F (e i))).obj W)).obj :=
+        -- By definition, `twist` and `resFunctor` do not change the underlying module.
         inferInstanceAs (Module.Projective A W.obj)
       obtain ⟨D, -, -⟩ := Function.Exact.exists_linearEquiv_prod_of_projective
         (f := (f i).hom.hom.toLinearMap) (g := (g i).hom.hom.toLinearMap)
         ((exact_iff_function_exact _).1 (hS i).exact) ((mono_iff_injective _).1 (hS i).mono_f)
         ((epi_iff_surjective _).1 (hS i).epi_g)
+      -- The second factor of the target of `D` is the module of `W`, as above.
       exact ⟨D ≪≫ₗ E.prodCongr (LinearEquiv.refl A W.obj) ≪≫ₗ LinearEquiv.prodComm A _ _ ≪≫ₗ
         Fin.consLinearEquiv A fun _ ↦ W.obj⟩
   obtain ⟨E⟩ := key _ (Nat.lt_succ_self _)

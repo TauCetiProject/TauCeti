@@ -22,10 +22,15 @@ determinant of `X ↦ g X h` on it is
 
 `∏_{a < a'} det(g_a) ^ n_{a'} * det(h_{a'}) ^ n_a`.
 
+For two rankings `b` and `c`, the matrices that are strictly block upper triangular for both have as
+coordinates the entries at the pairs `(i, j)` with `b i < b j` and `c i < c j`.
+
 ## Main definitions
 
 * `TauCeti.strictBlockTriangularSubmodule R b`: the strictly block upper triangular matrices.
 * `TauCeti.strictBlockTriangularEquiv R b`: its coordinates, the entries above the diagonal blocks.
+* `TauCeti.strictBlockTriangularInfEquiv R b c`: the coordinates of the matrices that are strictly
+  block upper triangular for both `b` and `c`.
 * `TauCeti.upperTriangularEquivProd m R`: an upper triangular matrix as its diagonal and its
   strictly upper triangular part.
 * `Matrix.BlockTriangular.strictMulLeftRight`: the endomorphism `X ↦ g X h` of the strictly block
@@ -36,6 +41,8 @@ determinant of `X ↦ g X h` on it is
 * `Matrix.BlockTriangular.det_strictMulLeftRight`: the determinant of `X ↦ g X h`.
 * `Matrix.BlockUnitriangular.det_strictMulLeftRight_eq_one`: it is `1` for block upper
   unitriangular `g` and `h`.
+* `TauCeti.det_strictBlockTriangularSubmodule_inf_eq_prod`: the determinant of an endomorphism that
+  scales each entry, on the matrices that are strictly block upper triangular for both `b` and `c`.
 -/
 
 public section
@@ -69,6 +76,15 @@ theorem mem_strictBlockTriangularSubmodule [LE α] {M : Matrix m m R} :
 
 variable [LinearOrder α]
 
+variable {b} in
+/-- Left multiplication by a block upper triangular matrix preserves the strictly block upper
+triangular matrices. -/
+theorem mul_mem_strictBlockTriangularSubmodule [Fintype m] {g X : Matrix m m R}
+    (hg : g.BlockTriangular b) (hX : X ∈ strictBlockTriangularSubmodule R b) :
+    g * X ∈ strictBlockTriangularSubmodule R b :=
+  mem_strictBlockTriangularSubmodule.2 <|
+    hg.mul_strictBlockTriangular (mem_strictBlockTriangularSubmodule.1 hX)
+
 variable (R) in
 /-- The coordinates of a strictly block upper triangular matrix: its entries above the diagonal
 blocks. -/
@@ -97,6 +113,63 @@ theorem coe_strictBlockTriangularEquiv_symm_apply (f : {p : m × m // b p.1 < b 
       if h : b i < b j then f ⟨(i, j), h⟩ else 0 :=
   (rfl)
 
+section Inf
+
+variable {β : Type*} [LinearOrder β] (c : m → β)
+
+variable (R) in
+/-- The coordinates of a matrix that is strictly block upper triangular for two rankings `b` and
+`c`: the entries at the pairs `(i, j)` with `b i < b j` and `c i < c j`. -/
+noncomputable def strictBlockTriangularInfEquiv :
+    ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c) ≃ₗ[R]
+      ({p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} → R) :=
+  let e : Matrix m m R ≃ₗ[R] (m × m → R) :=
+    (Matrix.ofLinearEquiv R).symm.trans (LinearEquiv.curry R R m m).symm
+  -- By definition, `e` only uncurries the entries.
+  have he (X : Matrix m m R) (p : m × m) : e X p = X p.1 p.2 := rfl
+  let I : Set (m × m) := {p | b p.1 < b p.2 ∧ c p.1 < c p.2}
+  have h : strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c =
+      (⨅ p ∈ Iᶜ, LinearMap.ker (LinearMap.proj p : (m × m → R) →ₗ[R] R)).comap e.toLinearMap := by
+    ext X
+    simp only [Submodule.mem_inf, mem_strictBlockTriangularSubmodule, Submodule.mem_comap,
+      Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.proj_apply,
+      LinearEquiv.coe_toLinearMap, he]
+    refine ⟨fun h p hp ↦ ?_, fun h ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩⟩
+    · obtain hp | hp := not_and_or.1 hp
+      · exact h.1 (not_lt.1 hp)
+      · exact h.2 (not_lt.1 hp)
+    · exact h (i, j) fun h' ↦ hij.not_gt h'.1
+    · exact h (i, j) fun h' ↦ hij.not_gt h'.2
+  have : DecidablePred (· ∈ I) := fun p ↦ inferInstanceAs (Decidable (_ ∧ _))
+  (LinearEquiv.ofEq _ _ h).trans <| (e.ofSubmodule' _).trans <|
+    LinearMap.iInfKerProjEquiv R (fun _ ↦ R) disjoint_compl_right (Set.union_compl_self I).ge
+
+variable {b c}
+
+@[simp]
+theorem strictBlockTriangularInfEquiv_apply
+    (X : ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c))
+    (p : {p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2}) :
+    strictBlockTriangularInfEquiv R b c X p = (X : Matrix m m R) p.val.1 p.val.2 :=
+  -- Mathlib defines `LinearMap.iInfKerProjEquiv` as the restriction of a function to `I`, but it
+  -- has no lemma for its values.
+  (rfl)
+
+@[simp]
+theorem coe_strictBlockTriangularInfEquiv_symm_apply
+    (f : {p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} → R) (i j : m) :
+    ((strictBlockTriangularInfEquiv R b c).symm f : Matrix m m R) i j =
+      if h : b i < b j ∧ c i < c j then f ⟨(i, j), h⟩ else 0 := by
+  obtain ⟨X, rfl⟩ := (strictBlockTriangularInfEquiv R b c).surjective f
+  rw [LinearEquiv.symm_apply_apply]
+  split_ifs with h
+  · rw [strictBlockTriangularInfEquiv_apply]
+  · obtain h | h := not_and_or.1 h
+    · exact mem_strictBlockTriangularSubmodule.1 X.property.1 (not_lt.1 h)
+    · exact mem_strictBlockTriangularSubmodule.1 X.property.2 (not_lt.1 h)
+
+end Inf
+
 /-- The strictly block upper triangular matrices form a free module. -/
 instance free_strictBlockTriangularSubmodule [Finite m] :
     Module.Free R (strictBlockTriangularSubmodule R b) :=
@@ -108,6 +181,28 @@ instance finite_strictBlockTriangularSubmodule [Finite m] :
   .of_basis (.ofEquivFun (strictBlockTriangularEquiv R b))
 
 end Submodule
+
+/-- **The determinant of an endomorphism that scales the entries**, on the matrices that are
+strictly block upper triangular for two rankings `b` and `c`: if the entry at `(i, j)` is multiplied
+by `a i j`, then the determinant is the product of the `a i j` over the pairs with `b i < b j` and
+`c i < c j`. -/
+theorem det_strictBlockTriangularSubmodule_inf_eq_prod {β : Type*} [Fintype m] [LinearOrder α]
+    [LinearOrder β] [CommRing R] {b : m → α} {c : m → β} (a : m → m → R)
+    {f : Module.End R ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c)}
+    (hf : ∀ X i j, (f X : Matrix m m R) i j = a i j * (X : Matrix m m R) i j) :
+    LinearMap.det f = ∏ p : m × m with b p.1 < b p.2 ∧ c p.1 < c p.2, a p.1 p.2 := by
+  classical
+  let e := strictBlockTriangularInfEquiv R b c
+  have h : e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap =
+      (diagonal fun p : {p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} ↦
+        a p.val.1 p.val.2).mulVecLin := by
+    refine LinearMap.ext fun x ↦ funext fun p ↦ ?_
+    obtain ⟨X, rfl⟩ := e.surjective x
+    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      strictBlockTriangularInfEquiv_apply, hf, mulVecLin_apply, mulVec_diagonal]
+  rw [← LinearMap.det_conj f e, h, det_mulVecLin, det_diagonal]
+  exact (Finset.prod_subtype (Finset.univ.filter fun p : m × m ↦ b p.1 < b p.2 ∧ c p.1 < c p.2)
+    (fun p ↦ Finset.mem_filter_univ p) fun p ↦ a p.1 p.2).symm
 
 section UpperTriangular
 

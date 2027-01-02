@@ -53,9 +53,10 @@ theorem prod_mul_prod_eq_sq_mul_prod_symmDiff [CommMonoid G] [DecidableEq ι] (f
   rw [← Finset.prod_union_inter, ← Finset.prod_sdiff Finset.inter_subset_union,
     symmDiff_eq_sup_sdiff_inf, sq, mul_assoc, mul_comm]
 
-/-- If `g p * g p.swap = 1` for all `p`, then the product of `g` over the pairs in increasing order
-for `b`, times that for `c`, is the square of the product over the pairs in increasing order for
-both. Indeed the pairs that are ordered differently by `b` and `c` cancel. -/
+/-- Let `b` and `c` be injective maps from a finite type to linear orders, and let
+`g p * g p.swap = 1` for all pairs `p`. Then the product of `g` over the pairs with `b i < b j`,
+times that over the pairs with `c i < c j`, is the square of the product over the pairs with
+both. -/
 theorem prod_filter_lt_mul_prod_filter_lt_eq_sq {m α β : Type*} [Fintype m] [LinearOrder α]
     [LinearOrder β] [CommMonoid G] {b : m → α} {c : m → β} (hb : Function.Injective b)
     (hc : Function.Injective c) (g : m × m → G) (hg : ∀ p, g p * g p.swap = 1) :

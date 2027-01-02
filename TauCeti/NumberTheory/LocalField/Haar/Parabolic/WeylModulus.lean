@@ -49,83 +49,6 @@ namespace TauCeti
 
 variable {m α β : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [LinearOrder β]
 
-section Determinant
-
-variable {R : Type*} [CommRing R]
-
-/-- The coordinates of a matrix that is strictly block upper triangular for two rankings `b` and
-`c`: the entries at the pairs `(i, j)` with `b i < b j` and `c i < c j`. -/
-private noncomputable def infStrictBlockTriangularEquiv (b : m → α) (c : m → β) :
-    ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c) ≃ₗ[R]
-      ({p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} → R) :=
-  let e : Matrix m m R ≃ₗ[R] (m × m → R) :=
-    (Matrix.ofLinearEquiv R).symm.trans (LinearEquiv.curry R R m m).symm
-  let I : Set (m × m) := {p | b p.1 < b p.2 ∧ c p.1 < c p.2}
-  have h : strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c =
-      (⨅ p ∈ Iᶜ, LinearMap.ker (LinearMap.proj p : (m × m → R) →ₗ[R] R)).comap e.toLinearMap := by
-    ext X
-    simp only [Submodule.mem_inf, mem_strictBlockTriangularSubmodule, Submodule.mem_comap,
-      Submodule.mem_iInf, LinearMap.mem_ker]
-    refine ⟨fun h p hp ↦ ?_, fun h ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩⟩
-    · obtain hp | hp := not_and_or.1 hp
-      · exact h.1 (not_lt.1 hp)
-      · exact h.2 (not_lt.1 hp)
-    · exact h (i, j) fun h' ↦ hij.not_gt h'.1
-    · exact h (i, j) fun h' ↦ hij.not_gt h'.2
-  have : DecidablePred (· ∈ I) := fun p ↦ inferInstanceAs (Decidable (_ ∧ _))
-  (LinearEquiv.ofEq _ _ h).trans <| (e.ofSubmodule' _).trans <|
-    LinearMap.iInfKerProjEquiv R (fun _ ↦ R) disjoint_compl_right (Set.union_compl_self I).ge
-
-omit [Fintype m] [DecidableEq m] in
-/-- The coordinates of a matrix are its entries. -/
-private theorem infStrictBlockTriangularEquiv_apply {b : m → α} {c : m → β}
-    (X : ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c))
-    (p : {p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2}) :
-    infStrictBlockTriangularEquiv b c X p = X.val p.val.1 p.val.2 :=
-  -- Mathlib defines `LinearMap.iInfKerProjEquiv` as the restriction of a function to `I`, but it
-  -- has no lemma for its values.
-  rfl
-
-omit [DecidableEq m] in
-/-- The determinant of `X ↦ diag(d) X diag(d)⁻¹` on the matrices that are strictly block upper
-triangular for both `b` and `c`. -/
-private theorem det_eq_prod_of_forall_apply_eq {b : m → α} {c : m → β} (d : m → Rˣ)
-    {f : Module.End R ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c)}
-    (hf : ∀ X i j, (f X).val i j = d i * X.val i j * ↑(d j)⁻¹) :
-    LinearMap.det f =
-      ((∏ p : m × m with b p.1 < b p.2 ∧ c p.1 < c p.2, d p.1 * (d p.2)⁻¹ : Rˣ) : R) := by
-  classical
-  let e := infStrictBlockTriangularEquiv (R := R) b c
-  have h : e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap =
-      (Matrix.diagonal fun p : {p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} ↦
-        ((d p.val.1 * (d p.val.2)⁻¹ : Rˣ) : R)).mulVecLin := by
-    refine LinearMap.ext fun x ↦ funext fun p ↦ ?_
-    obtain ⟨X, rfl⟩ := e.surjective x
-    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      infStrictBlockTriangularEquiv_apply, hf, Matrix.mulVecLin_apply, Matrix.mulVec_diagonal,
-      Units.val_mul]
-    ring
-  rw [← LinearMap.det_conj f e, h, Matrix.det_mulVecLin, Matrix.det_diagonal, Units.coe_prod]
-  exact (Finset.prod_subtype (Finset.univ.filter fun p : m × m ↦ b p.1 < b p.2 ∧ c p.1 < c p.2)
-    (fun p ↦ Finset.mem_filter_univ p) fun p ↦ ((d p.1 * (d p.2)⁻¹ : Rˣ) : R)).symm
-
-/-- Left multiplication by a matrix that is block upper unitriangular for both `b` and `c` preserves
-the matrices that are strictly block upper triangular for both. -/
-private theorem mul_mem_strictBlockTriangularSubmodule_inf {b : m → α} {c : m → β}
-    {g : GL m R} (hg : g ∈ unitriangularSubgroup b R ⊓ unitriangularSubgroup c R) {X : Matrix m m R}
-    (hX : X ∈ strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c) :
-    g.val * X ∈ strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c :=
-  ⟨mem_strictBlockTriangularSubmodule.2 <|
-      ((mem_unitriangularSubgroup _).1 hg.1).blockTriangular.mul_strictBlockTriangular
-        (mem_strictBlockTriangularSubmodule.1 hX.1),
-    mem_strictBlockTriangularSubmodule.2 <|
-      ((mem_unitriangularSubgroup _).1 hg.2).blockTriangular.mul_strictBlockTriangular
-        (mem_strictBlockTriangularSubmodule.1 hX.2)⟩
-
-end Determinant
-
-section Modulus
-
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {b : m → α} {c : m → β}
 
@@ -180,7 +103,11 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
   let J := strictBlockTriangularSubmodule F b ⊓ strictBlockTriangularSubmodule F c
   let T (u : U) : J →ₗ[F] J :=
     (LinearMap.mulLeft F (u : GL m F).val).restrict fun _ hX ↦
-      mul_mem_strictBlockTriangularSubmodule_inf ((hU u).1 u.property) hX
+      ((hU u).1 u.property).imp
+        (fun h ↦ mul_mem_strictBlockTriangularSubmodule
+          ((mem_unitriangularSubgroup b).1 h).blockTriangular hX.1)
+        fun h ↦ mul_mem_strictBlockTriangularSubmodule
+          ((mem_unitriangularSubgroup c).1 h).blockTriangular hX.2
   let f : J →ₗ[F] J := (LinearMap.mulLeftRight F ((GeneralLinearGroup.diagonal d).val,
     (GeneralLinearGroup.diagonal d)⁻¹.val)).restrict fun X hX ↦
       ⟨mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by
@@ -205,7 +132,9 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
     refine mulEquivHaarChar_eq_distribHaarChar_of_forall_mul (infUnitriangularHomeomorph hU hP) T
       (fun u ↦ LinearMap.det_eq_one_of_isNilpotent_sub_one
         (Module.End.isNilpotent_restrict_sub_one _ (hT u))) (fun u v ↦ Subtype.ext ?_)
-      (det_eq_prod_of_forall_apply_eq d fun X i j ↦ by rw [hfX, coe_diagGL_mul_mul_inv_apply])
+      ((det_strictBlockTriangularSubmodule_inf_eq_prod (fun i j ↦ ↑(d i * (d j)⁻¹)) fun X i j ↦ by
+        rw [hfX, coe_diagGL_mul_mul_inv_apply, Units.val_mul, mul_right_comm]).trans
+          (Units.coe_prod _ _).symm)
       fun u ↦ Subtype.ext ?_
     · rw [Submodule.coe_add, hTX]
       simp [coe_infUnitriangularHomeomorph_apply, Matrix.mul_sub]
@@ -215,7 +144,5 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
   rw [← Subgroup.conjHaarChar_eq_mulEquivHaarChar, Subgroup.conjHaarChar_eq_conjModulus,
     distribHaarChar_eq_normalizedAbsoluteValue] at h
   exact_mod_cast h
-
-end Modulus
 
 end TauCeti
