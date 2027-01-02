@@ -103,7 +103,8 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
     rw [tripletLogLaplace_spectrallyPositiveStableTriplet hα hypos.le, Real.rpow_sub hypos,
       Real.rpow_one]
   have heq := tendsto_nhds_unique hpow hrel; linarith
-/-- For `c > 0`, `(T.mapAffine c⁻¹ 0).drift = -(∫ r in Ioi c, r ∂T.levyMeasure) / c`. -/
+/-- For `T = spectrallyPositiveStableTriplet α hα` with `1 < α < 2` and `c > 0`,
+`(T.mapAffine c⁻¹ 0).drift = -(∫ r in Ioi c, r ∂T.levyMeasure) / c`. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : 0 <
   c) : c * ((spectrallyPositiveStableTriplet α hα).mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift =
   -∫ r in Ioi c, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
@@ -119,7 +120,8 @@ theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (h
       (spectrallyPositiveStableTriplet α hα).levyMeasure := LevyTriplet.integrable_expNegRemainder _
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos) hy
-/-- For `y ≥ 0`, `∫ r, expNegRemainder y r ∂T.levyMeasure = y ^ α`. -/
+/-- For `T = spectrallyPositiveStableTriplet α hα` with `1 < α < 2` and `y ≥ 0`,
+`∫ r, expNegRemainder y r ∂T.levyMeasure = y ^ α`. -/
 theorem integral_expNegRemainder_spectrallyPositiveStableTriplet_eq {α : ℝ} (hα : α ∈ Ioo 1 2)
     {y : ℝ} (hy : 0 ≤ y) : (∫ r, Real.expNegRemainder y r ∂
       (spectrallyPositiveStableTriplet α hα).levyMeasure) = y ^ α := by

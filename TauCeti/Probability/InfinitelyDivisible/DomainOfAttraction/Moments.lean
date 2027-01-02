@@ -68,7 +68,9 @@ does not use truncated moments.
 * `ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution`: for `α > 1`, each `X i` is
   integrable.
 * `Pairwise.integral_eq_zero_of_tendstoInDistribution`: uncentered sums of pairwise independent
-  i.i.d. summands with nondegenerate limit have `∫ ω, X 0 ω ∂P = 0`, also when not integrable.
+  i.i.d. summands with nondegenerate limit have `∫ ω, X 0 ω ∂P = 0`. If `X 0` is integrable this
+  says its mean is `0`; otherwise it holds by the convention that the Bochner integral of a
+  non-integrable function is `0`.
 * `ProbabilityTheory.iIndepFun.exists_eLpNorm_le_of_tendstoInDistribution`: the moments of order
   `q < α` of `(S n - b n) / a n` are bounded in `n`.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_integral_sub_div_of_tendstoInDistribution`: for `α > 1`,
@@ -483,7 +485,8 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
 /-- **Zero mean from an uncentered limit.** Let `X 0, X 1, …` be pairwise independent identically
 distributed real random variables with sums `S n` and norming constants `a n`. If
 `S n / a n` converges in distribution to a law `ν` that is not a point mass, then
-`E[X 0] = 0`. -/
+`∫ ω, X 0 ω ∂P = 0`. If `X 0` is integrable, this says its mean is `0`; otherwise the integral is
+`0` by the convention for non-integrable functions. -/
 theorem _root_.Pairwise.integral_eq_zero_of_tendstoInDistribution (hindep : Pairwise fun i j ↦
   IndepFun (X i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
   (hν : ¬ IsDegenerate ν) {a : ℕ → ℝ} (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range
