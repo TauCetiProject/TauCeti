@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
+import TauCeti.Analysis.PDE.SymmetricHyperbolic.WaveSystem
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -22,8 +22,8 @@ every sufficiently smooth time-independent profile as a classical solution.
 
 Further checks:
 
-* The one-dimensional wave equation as the system with `A⁰ = 1` and `A¹ = [[0, -1], [-1, 0]]`:
-  it is symmetric hyperbolic with constant `1` and has speed `1`.
+* The one-dimensional wave equation: `waveSystem 1` has `A¹ = [[0, -1], [-1, 0]]`, is symmetric
+  hyperbolic with constant `1` and has speed `1`.
 * The Jordan block `A¹ = [[0, 1], [0, 0]]` has no symmetrizer: if `A⁰ A¹` is symmetric, then
   `A⁰` is not positive definite.
 * With `A⁰ = 1`, `Aʲ = B = 0` and `N ≥ 1` the lower bound `λ` is admissible exactly when
@@ -75,26 +75,12 @@ example {S : LinearSystem 1 1} {F u v : ℝ → EuclideanSpace ℝ (Fin 1) → F
   (hu.sub_of_same_source hv).mono hT
 
 /-- The wave equation in one space dimension as a first-order system for `(w_t, w_x)`. -/
-example : (⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, -1; -1, 0], fun _ _ ↦ 0⟩ :
-    LinearSystem 1 2).IsSymmetricHyperbolic 1 ∧
-    (⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, -1; -1, 0], fun _ _ ↦ 0⟩ :
-      LinearSystem 1 2).IsPropagationSpeed 1 := by
-  have hS : (⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, -1; -1, 0], fun _ _ ↦ 0⟩ :
-      LinearSystem 1 2).IsSymmetricHyperbolic 1 :=
-    (LinearSystem.isSymmetricHyperbolic_iff _ _).mpr
-      ⟨one_pos, fun _ _ ↦ ⟨isSymm_one,
-        fun _ ↦ IsSymm.ext fun i j ↦ by fin_cases i <;> fin_cases j <;> simp, fun ξ ↦ by simp⟩⟩
-  have hA : ∀ ξ : Fin 2 → ℝ, |ξ ⬝ᵥ (!![(0 : ℝ), -1; -1, 0] *ᵥ ξ)| ≤ 1 * (ξ ⬝ᵥ ξ) := by
-    intro ξ
-    have hq : ξ ⬝ᵥ (!![(0 : ℝ), -1; -1, 0] *ᵥ ξ) = -2 * (ξ 0 * ξ 1) := by
-      simp [dotProduct, Fin.sum_univ_two, mulVec]
-      ring
-    have hξ : ξ ⬝ᵥ ξ = ξ 0 ^ 2 + ξ 1 ^ 2 := by
-      simp [dotProduct, Fin.sum_univ_two]
-      ring
-    rw [hq, hξ, one_mul, abs_le]
-    constructor <;> nlinarith [sq_nonneg (ξ 0 - ξ 1), sq_nonneg (ξ 0 + ξ 1)]
-  exact ⟨hS, by simpa using hS.isPropagationSpeed_of_bound zero_le_one fun _ _ _ ↦ hA⟩
+example (t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    (waveSystem 1).A 0 t x = !![0, -1; -1, 0] ∧
+      (waveSystem 1).IsSymmetricHyperbolic 1 ∧ (waveSystem 1).IsPropagationSpeed 1 := by
+  refine ⟨?_, isSymmetricHyperbolic_waveSystem, isPropagationSpeed_waveSystem⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [waveSystem_A]
 
 /-- The Jordan block has no symmetrizer. -/
 example (A0 : Matrix (Fin 2) (Fin 2) ℝ) (hsym : (A0 * !![0, 1; 0, 0]).IsSymm) :
@@ -203,24 +189,20 @@ example (S : LinearSystem 1 1) (F : ℝ → EuclideanSpace ℝ (Fin 1) → (Fin 
 
 /-! ### The wave equation in `n` space dimensions -/
 
-/-- For the wave equation in `n` space dimensions, written for `u = (w_t, ∇w) ∈ ℝ^{n+1}` with `Aʲ`
-having entries `-1` at `(0, j + 1)` and `(j + 1, 0)`, the matrix `Σⱼ dⱼ Aʲ` maps `(‖d‖, -d)` to
-`‖d‖ (‖d‖, -d)` and `(‖d‖, d)` to `-‖d‖ (‖d‖, d)`, and sends every `(0, w)` with `w ⊥ d` to `0`.
+/-- For the system `waveSystem n` of the wave equation in `n` space dimensions, the matrix
+`Σⱼ dⱼ Aʲ` maps `(‖d‖, -d)` to `‖d‖ (‖d‖, -d)` and `(‖d‖, d)` to `-‖d‖ (‖d‖, d)`, and sends every
+`(0, w)` with `w ⊥ d` to `0`.
 (For `d ≠ 0` these are eigenvectors with eigenvalues `±‖d‖`.) -/
-example (n : ℕ) (d : EuclideanSpace ℝ (Fin n)) (w : Fin n → ℝ) (hw : ∑ j, d j * w j = 0) :
-    let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-      ∑ j : Fin n, d j • -(single 0 j.succ 1 + single j.succ 0 1)
+example (n : ℕ) (t : ℝ) (x d : EuclideanSpace ℝ (Fin n)) (w : Fin n → ℝ)
+    (hw : ∑ j, d j * w j = 0) :
+    let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := ∑ j, d j • (waveSystem n).A j t x
     M *ᵥ Fin.cons ‖d‖ (fun j ↦ -d j) = ‖d‖ • Fin.cons ‖d‖ (fun j ↦ -d j) ∧
       M *ᵥ Fin.cons ‖d‖ (fun j ↦ d j) = -‖d‖ • Fin.cons ‖d‖ (fun j ↦ d j) ∧
       M *ᵥ Fin.cons 0 w = 0 := by
   intro M
   have hM (v : Fin (n + 1) → ℝ) :
-      M *ᵥ v = Fin.cons (-∑ j, d j * v j.succ) (fun k ↦ -(d k * v 0)) := by
-    simp only [M, sum_mulVec, Matrix.smul_mulVec, neg_mulVec, add_mulVec, single_mulVec]
-    ext i
-    refine Fin.cases ?_ (fun k ↦ ?_) i
-    · simp [fun x : Fin n ↦ (Fin.succ_ne_zero x).symm]
-    · simp [Function.update_apply, Fin.succ_ne_zero]
+      M *ᵥ v = Fin.cons (-∑ j, d j * v j.succ) (fun k ↦ -(d k * v 0)) :=
+    sum_smul_waveSystem_A_mulVec t x d v
   have hnorm : ∑ j, d j * d j = ‖d‖ * ‖d‖ := by
     rw [← sq, EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     simp [sq]

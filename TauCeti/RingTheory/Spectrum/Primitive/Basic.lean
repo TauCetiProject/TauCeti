@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Ideal.Primitive
-public import Mathlib.Topology.Order.HullKernel
+public import TauCeti.Topology.Order.HullKernel
 
 /-!
 # The primitive spectrum and its hull–kernel topology
@@ -84,6 +84,13 @@ theorem mem_kernel {s : Set (PrimitiveSpectrum R)} {a : R} :
   simp [kernel, _root_.PrimitiveSpectrum.kernel, TwoSidedIdeal.mem_sInf,
     equivSubtype]
 
+/-- The kernel of a set of primitive ideals is the infimum of their underlying two-sided
+ideals. -/
+theorem kernel_eq_sInf (s : Set (PrimitiveSpectrum R)) :
+    kernel s = sInf (asTwoSidedIdeal '' s) := by
+  ext a
+  simp only [mem_kernel, TwoSidedIdeal.mem_sInf, Set.forall_mem_image]
+
 /-- Hull and kernel reverse inclusion and form a Galois connection. -/
 theorem subset_hull_iff_le_kernel {s : Set (PrimitiveSpectrum R)} {I : TwoSidedIdeal R} :
     s ⊆ hull I ↔ I ≤ kernel s := by
@@ -148,32 +155,20 @@ theorem subset_hull_kernel (s : Set (PrimitiveSpectrum R)) : s ⊆ hull (kernel 
 theorem hull_kernel_hull (I : TwoSidedIdeal R) : hull (kernel (hull I)) = hull I :=
   gc.l_u_l_eq_l I
 
-private local instance : TopologicalSpace (TwoSidedIdeal R) := Topology.lower _
-
-private local instance : Topology.IsLower (TwoSidedIdeal R) := ⟨rfl⟩
-
 /-- The hull–kernel topology is the relative lower topology on primitive two-sided ideals. -/
 instance : TopologicalSpace (PrimitiveSpectrum R) :=
-  TopologicalSpace.induced (fun p : PrimitiveSpectrum R ↦
-    (⟨p.asTwoSidedIdeal, p.isPrimitive⟩ : {I : TwoSidedIdeal R | I.asIdeal.IsPrimitive}))
-    (@TopologicalSpace.induced _ _ Subtype.val (Topology.lower _))
+  TopologicalSpace.induced asTwoSidedIdeal (Topology.lower _)
 
-private def homeomorphSubtype : PrimitiveSpectrum R ≃ₜ
-    {I : TwoSidedIdeal R | I.asIdeal.IsPrimitive} :=
-  equivSubtype.toHomeomorphOfIsInducing ⟨rfl⟩
+private theorem isInducing_asTwoSidedIdeal :
+    @Topology.IsInducing (PrimitiveSpectrum R) (TwoSidedIdeal R) _ (Topology.lower _)
+      asTwoSidedIdeal := @Topology.IsInducing.induced _ _ (Topology.lower _) asTwoSidedIdeal
 
 /-- Closed subsets of the primitive spectrum are precisely hulls of two-sided ideals. -/
 theorem isClosed_iff (s : Set (PrimitiveSpectrum R)) : IsClosed s ↔ ∃ I, hull I = s := by
-  rw [← homeomorphSubtype.isClosed_image, _root_.PrimitiveSpectrum.isClosed_iff infPrime]
-  constructor
-  · rintro ⟨I, hI⟩
-    refine ⟨I, ?_⟩
-    simpa only [hull, ← hI, homeomorphSubtype, Equiv.toHomeomorphOfIsInducing_apply] using
-      equivSubtype.injective.preimage_image s
-  · rintro ⟨I, rfl⟩
-    exact ⟨I, by
-      simpa only [homeomorphSubtype, Equiv.toHomeomorphOfIsInducing_apply, hull] using
-        equivSubtype.surjective.image_preimage (_root_.PrimitiveSpectrum.hull _ I)⟩
+  have h (I : TwoSidedIdeal R) : {p : PrimitiveSpectrum R | I ≤ p.asTwoSidedIdeal} = hull I :=
+    Set.ext fun _ ↦ mem_hull.symm
+  simpa only [h] using
+    isInducing_asTwoSidedIdeal.isClosed_iff_of_infPrime (fun p ↦ infPrime _ p.isPrimitive) s
 
 theorem isClosed_hull (I : TwoSidedIdeal R) : IsClosed (hull I) :=
   (isClosed_iff _).mpr ⟨I, rfl⟩
@@ -181,11 +176,10 @@ theorem isClosed_hull (I : TwoSidedIdeal R) : IsClosed (hull I) :=
 /-- Closure in the primitive spectrum is obtained by taking kernel and then hull. -/
 theorem closure_eq_hull_kernel (s : Set (PrimitiveSpectrum R)) :
     closure s = hull (kernel s) := by
-  refine Set.Subset.antisymm
-    (closure_minimal (subset_hull_kernel s) (isClosed_hull _)) ?_
-  obtain ⟨I, hI⟩ := (isClosed_iff (closure s)).mp isClosed_closure
-  rw [← hI]
-  exact hull_anti_mono (subset_hull_iff_le_kernel.mp (hI ▸ subset_closure))
+  rw [isInducing_asTwoSidedIdeal.closure_eq_of_infPrime (fun p ↦ infPrime _ p.isPrimitive),
+    ← kernel_eq_sInf]
+  ext
+  exact mem_hull.symm
 
 /-- Closedness is the fixed-point property of hull after kernel. -/
 theorem isClosed_iff_hull_kernel (s : Set (PrimitiveSpectrum R)) :
@@ -204,7 +198,11 @@ theorem closure_singleton (p : PrimitiveSpectrum R) :
     closure ({p} : Set (PrimitiveSpectrum R)) = hull p.asTwoSidedIdeal := by
   rw [closure_eq_hull_kernel, kernel_singleton]
 
-instance : T0Space (PrimitiveSpectrum R) := homeomorphSubtype.symm.t0Space
+instance : T0Space (PrimitiveSpectrum R) := by
+  let : TopologicalSpace (TwoSidedIdeal R) := Topology.lower _
+  have : Topology.IsLower (TwoSidedIdeal R) := ⟨rfl⟩
+  exact Topology.IsEmbedding.t0Space
+    ⟨isInducing_asTwoSidedIdeal, fun _ _ h ↦ ext h⟩
 
 /-- The kernel of the entire primitive spectrum is the Jacobson radical. -/
 theorem kernel_univ :

@@ -12,6 +12,9 @@ public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 -- The `GL` notation, the coercion of an element of `GL n k` to a matrix,
 -- `Matrix.GeneralLinearGroup.det` and `Matrix.GeneralLinearGroup.det_ne_zero`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+-- `TauCeti.Matrix.entryPolynomialFunctions`, of which the polynomial functions on `GL n k` are a
+-- case.
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Functions
 
 /-!
 # Polynomial and rational functions on the general linear group
@@ -71,35 +74,20 @@ variable (k n) in
 polynomial in the matrix entries, that is, the range of the algebra map sending the variable indexed
 by `(i, j)` to the `(i, j)` entry. -/
 noncomputable def polynomialFunctions : Subalgebra k (GL (Fin n) k → k) :=
-  (MvPolynomial.aeval fun p : Fin n × Fin n =>
-    fun g : GL (Fin n) k => (g : Matrix (Fin n) (Fin n) k) p.1 p.2).range
-
-/-- Evaluating the generator of `TauCeti.Matrix.GeneralLinearGroup.polynomialFunctions` at a group
-element is evaluation of the polynomial at the entries of that element. -/
-private theorem aeval_entry_apply (P : MvPolynomial (Fin n × Fin n) k) (g : GL (Fin n) k) :
-    (MvPolynomial.aeval fun p : Fin n × Fin n =>
-        fun h : GL (Fin n) k => (h : Matrix (Fin n) (Fin n) k) p.1 p.2) P g
-      = MvPolynomial.eval (fun p => (g : Matrix (Fin n) (Fin n) k) p.1 p.2) P := by
-  simpa [MvPolynomial.aeval_eq_eval] using MvPolynomial.comp_aeval_apply
-    (fun p : Fin n × Fin n => fun h : GL (Fin n) k => (h : Matrix (Fin n) (Fin n) k) p.1 p.2)
-    (Pi.evalAlgHom k (fun _ : GL (Fin n) k => k) g) P
+  entryPolynomialFunctions fun g : GL (Fin n) k => (g : Matrix (Fin n) (Fin n) k)
 
 /-- **Membership in the polynomial functions**: `f` is polynomial exactly when some polynomial in
 the matrix entries evaluates to `f g` at every `g`. -/
 theorem mem_polynomialFunctions {f : GL (Fin n) k → k} :
     f ∈ polynomialFunctions k n ↔ ∃ P : MvPolynomial (Fin n × Fin n) k, ∀ g : GL (Fin n) k,
-      f g = MvPolynomial.eval (fun p => (g : Matrix (Fin n) (Fin n) k) p.1 p.2) P := by
-  constructor
-  · rintro ⟨P, rfl⟩
-    exact ⟨P, fun g => aeval_entry_apply P g⟩
-  · rintro ⟨P, hP⟩
-    exact ⟨P, funext fun g => (aeval_entry_apply P g).trans (hP g).symm⟩
+      f g = MvPolynomial.eval (fun p => (g : Matrix (Fin n) (Fin n) k) p.1 p.2) P :=
+  mem_entryPolynomialFunctions
 
 /-- The matrix entries themselves are polynomial functions. -/
 @[simp]
 theorem entry_mem_polynomialFunctions (i j : Fin n) :
     (fun g : GL (Fin n) k => (g : Matrix (Fin n) (Fin n) k) i j) ∈ polynomialFunctions k n :=
-  mem_polynomialFunctions.mpr ⟨X (i, j), fun g => by simp⟩
+  entry_mem_entryPolynomialFunctions i j
 
 end CommSemiring
 

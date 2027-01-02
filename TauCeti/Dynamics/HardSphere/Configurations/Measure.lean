@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import TauCeti.Dynamics.HardSphere.Configurations
 public import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 
@@ -12,7 +13,8 @@ public import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 # Phase-space symmetries preserving volume
 
 Permuting the labels preserves product volume and either hard-core condition,
-so it preserves the restriction of product volume to each configuration set.
+so it preserves the restriction of product volume to each configuration set. The closed hard-core
+set is measurable (`HardSphere.measurableSet_hardCoreSet`).
 
 The velocity negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`) is measurable and
 preserves a product of position measures and velocity laws invariant under `v ↦ −v`.
@@ -20,9 +22,21 @@ preserves a product of position measures and velocity laws invariant under `v �
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 
 namespace HardSphere
+
+/-- The closed hard-core set is measurable, for a measurable velocity space without a topology. -/
+@[measurability]
+theorem measurableSet_hardCoreSet {X V : Type*} [PseudoMetricSpace X] [SecondCountableTopology X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace V] (ε : ℝ) (N : ℕ) :
+    MeasurableSet (hardCoreSet ε N : Set (Fin N → X × V)) := by
+  have h : (hardCoreSet ε N : Set (Fin N → X × V)) =
+      (fun Z i ↦ ((Z i).1, ())) ⁻¹' hardCoreSet ε N := by
+    ext Z
+    simp only [mem_preimage, mem_hardCoreSet_iff]
+  rw [h]
+  exact (isClosed_hardCoreSet (X := X) (V := Unit) ε N).measurableSet.preimage (by fun_prop)
 
 variable {X V : Type*}
   [MeasureSpace X] [MeasureSpace V] [SigmaFinite (volume : Measure X)]

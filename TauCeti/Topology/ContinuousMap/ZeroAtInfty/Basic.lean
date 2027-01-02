@@ -30,7 +30,8 @@ equivalences:
   scalar function `f : C₀(α, 𝕜)` and a fixed vector `b`;
 * `ZeroAtInftyContinuousMap.norm_le` and `ZeroAtInftyContinuousMap.norm_eq_iSup_norm`: the norm
   on `C₀(α, β)` is the supremum of the pointwise norms, so a uniformly `r`-close function stays
-  pointwise `r`-close (`ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply`);
+  pointwise `r`-close (`ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply`), and on a nonempty
+  space this supremum is attained (`ZeroAtInftyContinuousMap.exists_norm_coe_eq_norm`);
 * `ZeroAtInftyContinuousMap.evalCLM`: evaluation at a point as a continuous linear map over an
   arbitrary semiring of scalars;
 * `ZeroAtInftyContinuousMap.toBCFₗᵢ`: the inclusion into bounded continuous functions as a linear
@@ -155,6 +156,20 @@ theorem norm_le {f : C₀(α, β)} {C : ℝ} (hC : 0 ≤ C) : ‖f‖ ≤ C ↔ 
 /-- The norm of a function vanishing at infinity is the supremum of the norms of its values. -/
 theorem norm_eq_iSup_norm (f : C₀(α, β)) : ‖f‖ = ⨆ x, ‖f x‖ :=
   f.toBCF.norm_eq_iSup_norm
+
+/-- **The sup norm is attained**: a function vanishing at infinity on a nonempty space has norm
+`‖f‖` at some point. This covers every nonzero `f`, whose domain is necessarily nonempty. -/
+theorem exists_norm_coe_eq_norm [Nonempty α] (f : C₀(α, β)) : ∃ x, ‖f x‖ = ‖f‖ := by
+  by_cases h : ∃ x₀, 0 < ‖f x₀‖
+  · obtain ⟨x₀, hx₀⟩ := h
+    have hlim : Tendsto (fun x ↦ ‖f x‖) (cocompact α) (𝓝 0) := by
+      simpa using (zero_at_infty f).norm
+    obtain ⟨x, hx⟩ := (map_continuous f).norm.exists_forall_ge' x₀
+      ((hlim.eventually_lt_const hx₀).mono fun _ ↦ le_of_lt)
+    exact ⟨x, (norm_coe_le_norm f x).antisymm ((norm_le (norm_nonneg _)).2 hx)⟩
+  · push Not at h
+    exact ⟨Classical.arbitrary α, (norm_coe_le_norm f _).antisymm
+      ((norm_le (norm_nonneg _)).2 fun x ↦ (h x).trans (norm_nonneg _))⟩
 
 /-- If `a` is uniformly `r`-close to `a₀`, then, for any function `γ`, `γ x + a x` is `r`-close to
 `γ x + a₀ x`. -/

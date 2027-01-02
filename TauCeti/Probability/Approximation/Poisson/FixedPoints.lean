@@ -59,12 +59,9 @@ variable {α : Type*} [Fintype α] [DecidableEq α] [MeasurableSpace (Perm α)]
 theorem measureReal_map_card_fixedPoints_singleton (j : ℕ) :
     ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} =
       (Fintype.card α).choose j * numDerangements (Fintype.card α - j) / (Fintype.card α)! := by
-  have hpre : (fun σ : Perm α => #{x | σ x = x}) ⁻¹' {j} =
-      ↑({σ : Perm α | #{x | σ x = x} = j} : Finset (Perm α)) := by
-    ext σ
-    simp
-  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton j), hpre,
-    uniformOn_univ_real_finset, card_filter_card_fixedPoints_eq, Fintype.card_perm]
+  rw [← coe_univ, measureReal_map_uniformOn_finset_apply _ _ (measurableSet_singleton j)]
+  simp only [Set.mem_singleton_iff, card_univ]
+  rw [card_filter_card_fixedPoints_eq, Fintype.card_perm]
   norm_cast
 
 /-- For `j > card α`, the number of fixed points of a permutation of `α` is never `j`. -/

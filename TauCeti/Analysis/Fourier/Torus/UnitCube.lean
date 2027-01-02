@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
-import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -50,49 +49,7 @@ open _root_.UnitAddTorus
 -- applies to the same measure.
 attribute [local instance 2000] instMeasureSpaceUnitAddCircle
 
-variable {d : Type*}
-
-/-- The half-open unit cube `(0, 1]ᵈ`, the image of `measurableEquivPiIoc 0`. -/
-private theorem setOf_forall_mem_Ioc_eq_pi :
-    {x : d → ℝ | ∀ i, x i ∈ Ioc ((0 : d → ℝ) i) ((0 : d → ℝ) i + 1)} =
-      univ.pi fun _ ↦ Ioc (0 : ℝ) 1 := by
-  ext x; simp
-
-private theorem measurableSet_setOf_forall_mem_Ioc [Countable d] :
-    MeasurableSet {x : d → ℝ | ∀ i, x i ∈ Ioc ((0 : d → ℝ) i) ((0 : d → ℝ) i + 1)} := by
-  rw [setOf_forall_mem_Ioc_eq_pi]
-  exact MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc
-
-/-- The coordinates of a point of the half-open cube, as a map to `d → ℝ`. -/
-private theorem measurePreserving_subtype_coe_setOf_forall_mem_Ioc [Fintype d] :
-    MeasurePreserving
-      (Subtype.val : {x : d → ℝ // ∀ i, x i ∈ Ioc ((0 : d → ℝ) i) ((0 : d → ℝ) i + 1)} → d → ℝ)
-      (Measure.comap Subtype.val volume)
-      ((volume : Measure (d → ℝ)).restrict (univ.pi fun _ ↦ Ioc (0 : ℝ) 1)) := by
-  rw [← setOf_forall_mem_Ioc_eq_pi]
-  exact measurePreserving_subtypeVal measurableSet_setOf_forall_mem_Ioc
-
-/-- The map from the torus to the half-open cube `(0, 1]ᵈ`, read in `d → ℝ`, is a measurable
-embedding. -/
-theorem measurableEmbedding_coe_measurableEquivPiIoc [Countable d] :
-    MeasurableEmbedding fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc 0 x : _) : d → ℝ) :=
-  (MeasurableEmbedding.subtypeVal measurableSet_setOf_forall_mem_Ioc).comp
-    (measurableEquivPiIoc 0).measurableEmbedding
-
-variable [Fintype d]
-
-/-- The map from the torus to the half-open cube `(0, 1]ᵈ`, read in `d → ℝ`, preserves measure
-onto the closed unit cube. The torus carries the product of the Haar probability measures on its
-circle factors, the measure on which Mathlib's `mFourierBasis` is defined. -/
-theorem measurePreserving_coe_measurableEquivPiIoc :
-    MeasurePreserving (fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc 0 x : _) : d → ℝ)) volume
-      ((volume : Measure (d → ℝ)).restrict (univ.pi fun _ ↦ Icc (0 : ℝ) 1)) := by
-  have h := measurePreserving_subtype_coe_setOf_forall_mem_Ioc.comp
-    (measurePreserving_equivPiIoc (d := d) 0)
-  have hae : (univ.pi fun _ : d ↦ Ioc (0 : ℝ) 1) =ᵐ[(volume : Measure (d → ℝ))]
-      univ.pi fun _ ↦ Icc (0 : ℝ) 1 :=
-    Measure.pi_Ioc_ae_eq_pi_Icc
-  rwa [Measure.restrict_congr_set hae] at h
+variable {d : Type*} [Fintype d]
 
 /-- **Fourier coefficients on the unit cube determine square-integrable functions.** If `g` is
 square integrable on `[0, 1]ᵈ` and `∫ exp (-2πi ⟨n, x⟩) g(x) dx = 0` over `[0, 1]ᵈ` for every
@@ -104,8 +61,9 @@ theorem ae_eq_zero_of_forall_setIntegral_mFourier_mul_eq_zero {g : (d → ℝ) �
       mFourier (-n) (fun i ↦ (x i : UnitAddCircle)) * g x = 0) :
     g =ᵐ[(volume : Measure (d → ℝ)).restrict (univ.pi fun _ ↦ Icc (0 : ℝ) 1)] 0 := by
   set T := fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc 0 x : _) : d → ℝ)
-  have hT : MeasurePreserving T volume _ := measurePreserving_coe_measurableEquivPiIoc
-  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc
+  have hT : MeasurePreserving T volume _ := measurePreserving_coe_measurableEquivPiIoc 0
+  simp only [Pi.zero_apply, zero_add] at hT
+  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc 0
   have hTx (x : UnitAddTorus d) : (fun i ↦ (T x i : UnitAddCircle)) = x := by
     ext i; simp [T]
   -- Transported to the torus, `g` has vanishing Fourier coefficients.

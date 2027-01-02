@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Pi.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 
 /-!
@@ -68,6 +69,9 @@ The fibers of `pi F` for `I : Type w` and `F i` with values in `Cat.{v', u'}` li
 * `TauCeti.Stack.terminal.point`: the strong transformation from the terminal pseudofunctor given by
   a family of objects of the fibers that is compatible with pullback, with
   `TauCeti.Stack.terminal.pointIso` for isomorphisms between such transformations.
+* `TauCeti.Stack.terminal.pointComp`: the point of the pullback of a pseudofunctor along a functor
+  `Φ` given by such a family of objects (`TauCeti.Stack.terminal.IsMapCompCompatible`), with
+  `TauCeti.Stack.terminal.pointCompIso` for pullback along a natural transformation `Ψ ⟶ Φ`.
 -/
 
 open CategoryTheory Bicategory Opposite
@@ -637,6 +641,144 @@ lemma pointIso_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
   rfl
 
 end pointIso
+
+/-! ### Points of the pullback along a functor -/
+
+section pointComp
+
+/-- The condition that isomorphisms `m f` from the pullbacks of objects `s X` of the fibers of `K`
+along `f : Y ⟶ X` to `s Y` are compatible with the composition comparisons of `K`. Under this
+condition the objects `s X` form a point of `K` and of its pullbacks along functors, see
+`terminal.pointComp`. -/
+-- This is a structure, and not a hypothesis that is written out in each lemma, because the kernel
+-- is slow to compare the written out equations when `K` is a concrete stack, such as that of
+-- torsors.
+structure IsMapCompCompatible (s : ∀ X : C, K.obj (.mk (op X)))
+    (m : ∀ {X Y : C} (f : Y ⟶ X), (K.map f.op.toLoc).toFunctor.obj (s X) ≅ s Y) : Prop where
+  /-- The isomorphism for a composite is the composite of the isomorphisms. -/
+  mapComp'_hom_app_comp {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ Y) (gf : Z ⟶ X) (h : g ≫ f = gf) :
+    (K.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (s X) ≫
+      (K.map g.op.toLoc).toFunctor.map (m f).hom ≫ (m g).hom = (m gf).hom
+
+namespace IsMapCompCompatible
+
+variable {s : ∀ X : C, K.obj (.mk (op X))}
+  {m : ∀ {X Y : C} (f : Y ⟶ X), (K.map f.op.toLoc).toFunctor.obj (s X) ≅ s Y}
+  (hm : IsMapCompCompatible s m)
+
+include hm
+
+/-- Isomorphisms `m f` that are compatible with the composition comparisons of `K` are compatible
+with the unit comparisons: at an arrow equal to an identity, `m f` is the unit comparison of `K`. -/
+lemma hom_eq_mapId'_hom_app {X : C} (f : X ⟶ X) (hf : f.op.toLoc = 𝟙 _) :
+    (m f).hom = (K.mapId' f.op.toLoc hf).hom.toNatTrans.app (s X) := by
+  have hf' : f ≫ f = f := Quiver.Hom.op_inj (congrArg Discrete.as
+    ((congrArg (f.op.toLoc ≫ ·) hf).trans (Category.comp_id f.op.toLoc)))
+  have h := hm.mapComp'_hom_app_comp f f f hf'
+  rw [← Category.assoc, ← cancel_mono (m f).inv, Category.assoc, Iso.hom_inv_id,
+    Category.comp_id] at h
+  refine (Pseudofunctor.map_inj_of_eq_id _ hf).1 ?_
+  rw [← cancel_epi ((K.mapComp' f.op.toLoc f.op.toLoc f.op.toLoc
+    (Quiver.Hom.op_toLoc_comp_op_toLoc hf')).hom.toNatTrans.app (s X)), h,
+    Pseudofunctor.mapComp'_hom_app_comp_map_mapId'_hom_app]
+
+/-- Isomorphisms `m f` that are compatible with the composition comparisons of `K` are compatible
+with the isomorphism that `K` assigns to a commutative square `f ≫ g = f' ≫ g'`. -/
+lemma isoMapOfCommSq_hom_app_comp_map_hom_comp_hom {W X X' Y : C} {f : W ⟶ X} {g : X ⟶ Y}
+    {f' : W ⟶ X'} {g' : X' ⟶ Y} (h : f ≫ g = f' ≫ g') :
+    (K.isoMapOfCommSq (CommSq.mk h).op.flip.toLoc).hom.toNatTrans.app (s Y) ≫
+        (K.map f'.op.toLoc).toFunctor.map (m g').hom ≫ (m f').hom =
+      (K.map f.op.toLoc).toFunctor.map (m g).hom ≫ (m f).hom := by
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f' ≫ g').op.toLoc
+    (Quiver.Hom.op_toLoc_comp_op_toLoc h), Iso.trans_hom, Cat.Hom₂.comp_app, Category.assoc,
+    hm.mapComp'_hom_app_comp g' f' (f' ≫ g') rfl, ← hm.mapComp'_hom_app_comp g f (f' ≫ g') h,
+    Iso.symm_hom, Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
+
+end IsMapCompCompatible
+
+variable {D : Type*} [Category* D] (Φ : D ⥤ C) {s : ∀ X : C, K.obj (.mk (op X))}
+  {m : ∀ {X Y : C} (f : Y ⟶ X), (K.map f.op.toLoc).toFunctor.obj (s X) ≅ s Y}
+  (hm : IsMapCompCompatible s m)
+
+/-- **The point of the pullback of `K` along a functor** `Φ : D ⥤ C` which over `T` is the object
+`s (Φ T)`. The data are objects `s X` of the fibers of `K` and isomorphisms `m f` from the pullback
+of `s X` along `f : Y ⟶ X` to `s Y`, in the direction opposite to that of `terminal.point`. They
+have to be compatible with the composition comparisons of `K`; compatibility with the unit
+comparisons follows (`IsMapCompCompatible.hom_eq_mapId'_hom_app`). -/
+def pointComp : terminal ⟶ Φ.op.toPseudofunctor.comp K :=
+  -- The unit and composition comparisons of the pullback are those of `K` at the arrows `Φ.map _`.
+  point (fun T ↦ s (Φ.obj T.as.unop)) (fun g ↦ (m (Φ.map g.as.unop)).symm)
+    (fun T ↦ by
+      rw [Pseudofunctor.comp_mapId_eq_mapId']
+      exact (Iso.inv_comp_eq _).mpr
+        ((hm.hom_eq_mapId'_hom_app _ _).symm.trans (Category.comp_id _).symm))
+    (fun f g ↦ by
+      have key {A B : Type _} [Category A] [Category B] (F : A ⥤ B) {a a' : A} {b b' : B}
+          (i : a ≅ a') {u : b ≅ b'} {v : F.obj a' ≅ b'} {n : b ⟶ F.obj a}
+          (h : n ≫ F.map i.hom ≫ v.hom = u.hom) : u.inv ≫ n = v.inv ≫ F.map i.inv := by
+        rw [Iso.inv_comp_eq, ← h, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc,
+          i.hom_inv_id_map, Category.comp_id]
+      rw [Pseudofunctor.comp_mapComp_eq_mapComp']
+      exact key (K.map (Φ.map g.as.unop).op.toLoc).toFunctor (m (Φ.map f.as.unop))
+        (hm.mapComp'_hom_app_comp _ _ _ (Φ.map_comp _ _).symm))
+
+/-- Over `T`, `terminal.pointComp` is the constant functor at `s (Φ T)`. -/
+@[simp]
+lemma pointComp_app_toFunctor (T : LocallyDiscrete Dᵒᵖ) :
+    ((pointComp Φ hm).app T).toFunctor = (Functor.const _).obj (s (Φ.obj T.as.unop)) :=
+  rfl
+
+/-- The naturality isomorphism of `terminal.pointComp` at `g` is the inverse of `m (Φ g)`. -/
+@[simp]
+lemma pointComp_naturality_hom_app {T T' : LocallyDiscrete Dᵒᵖ} (g : T ⟶ T')
+    (x : (terminal (C := D)).obj T) :
+    ((pointComp Φ hm).naturality g).hom.toNatTrans.app x = (m (Φ.map g.as.unop)).inv :=
+  rfl
+
+/-- The inverse of the naturality isomorphism of `terminal.pointComp` at `g` is `m (Φ g)`. -/
+@[simp]
+lemma pointComp_naturality_inv_app {T T' : LocallyDiscrete Dᵒᵖ} (g : T ⟶ T')
+    (x : (terminal (C := D)).obj T) :
+    ((pointComp Φ hm).naturality g).inv.toNatTrans.app x = (m (Φ.map g.as.unop)).hom :=
+  rfl
+
+variable {Φ} {Ψ : D ⥤ C}
+
+/-- The points `terminal.pointComp` for two functors `Φ` and `Ψ` correspond to each other under
+pullback along a natural transformation `α : Ψ ⟶ Φ`. -/
+def pointCompIso (α : Ψ ⟶ Φ) :
+    pointComp Φ hm ≫ K.mapNatTrans (NatTrans.op α) ≅ pointComp Ψ hm :=
+  pointIso (fun T _ ↦ m (α.app T.as.unop)) fun {T T'} g _ ↦ by
+    have key {A A' B : Type _} [Category A] [Category A'] [Category B] (F : A ⥤ B) (F' : A' ⥤ B)
+        {a a' : A} {c c' : A'} {b : B} (i : a ≅ a') (j : c ≅ c') {u : F.obj a' ≅ b}
+        {v : F'.obj c' ≅ b} {n : F.obj a ⟶ F'.obj c}
+        (h : n ≫ F'.map j.hom ≫ v.hom = F.map i.hom ≫ u.hom) :
+        u.hom ≫ v.inv = (F.map i.inv ≫ n) ≫ F'.map j.hom := by
+      rw [Iso.comp_inv_eq, Category.assoc, Category.assoc, h, i.inv_hom_id_map_assoc]
+    rw [Pseudofunctor.StrongTrans.comp_naturality_hom_app, Pseudofunctor.mapNatTrans_naturality]
+    -- The naturality isomorphisms of the points are inverses of values of `m`, and the pullback
+    -- functors of the pullback of `K` are those of `K`, by definition.
+    exact key (K.map (α.app T'.as.unop).op.toLoc).toFunctor
+      (K.map (Ψ.map g.as.unop).op.toLoc).toFunctor (m (Φ.map g.as.unop)) (m (α.app T.as.unop))
+      (hm.isoMapOfCommSq_hom_app_comp_map_hom_comp_hom (α.naturality g.as.unop).symm)
+
+/-- The components of `terminal.pointCompIso` are the isomorphisms `m` at the components of `α`. -/
+@[simp]
+lemma pointCompIso_hom_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Dᵒᵖ)
+    (x : (terminal (C := D)).obj T) :
+    ((pointCompIso hm α).hom.as.app T).toNatTrans.app x = (m (α.app T.as.unop)).hom :=
+  rfl
+
+/-- The components of the inverse of `terminal.pointCompIso` are the inverses of the isomorphisms
+`m` at the components of `α`. -/
+@[simp]
+lemma pointCompIso_inv_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Dᵒᵖ)
+    (x : (terminal (C := D)).obj T) :
+    ((pointCompIso hm α).inv.as.app T).toNatTrans.app x = (m (α.app T.as.unop)).inv :=
+  rfl
+
+end pointComp
 
 end terminal
 
