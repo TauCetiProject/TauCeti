@@ -69,6 +69,19 @@ lemma MonoidHom.pullback_translateSieve (ρ : H →* End (op X)) {T T' : C} (a b
   ext
   simp
 
+/-- A point of `X` differs from itself everywhere by an element of `H`, the unit. -/
+@[simp]
+lemma MonoidHom.translateSieve_self (ρ : H →* End (op X)) {T : C} (a : T ⟶ X) :
+    ρ.translateSieve a a = ⊤ :=
+  top_le_iff.1 fun _ _ _ ↦ (ρ.translateSieve_apply _ _ _).2 ⟨1, by simp⟩
+
+/-- If `b` and `a` differ by an element of `H` after `g`, and so do `c` and `b`, then so do `c` and
+`a`. -/
+lemma MonoidHom.translateSieve_inf_le (ρ : H →* End (op X)) {T : C} (a b c : T ⟶ X) :
+    ρ.translateSieve a b ⊓ ρ.translateSieve b c ≤ ρ.translateSieve a c := by
+  rintro _ g ⟨⟨h, hg⟩, h', hg'⟩
+  exact ⟨h * h', by simpa using (congrArg (· ≫ (ρ h').asHom.unop) hg).trans hg'⟩
+
 namespace CategoryTheory.GrothendieckTopology
 
 /-- The morphism `p : X ⟶ Y` is a *pseudo-torsor* under the constant monoid `H`, which acts on the

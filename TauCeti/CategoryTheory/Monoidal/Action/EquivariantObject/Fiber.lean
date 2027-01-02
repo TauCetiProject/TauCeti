@@ -25,7 +25,7 @@ This file gives the constructors and projections in these terms, as statements i
 
 * `TauCeti.EquivariantObject.fiberObj`, `TauCeti.EquivariantObject.fiberIso`: the object of `F(d)`
   and its isomorphisms, with `TauCeti.EquivariantObject.fiberIso_mul_hom` and
-  `TauCeti.EquivariantObject.fiberIso_one_hom`.
+  `TauCeti.EquivariantObject.fiberIso_one`.
 * `TauCeti.EquivariantObject.ofFiber`: the constructor from an object of `F(d)`.
 * `TauCeti.EquivariantObject.fiberHom`, `TauCeti.EquivariantObject.homOfFiber`: morphisms.
 
@@ -65,13 +65,14 @@ lemma fiberIso_mul_hom (A : EquivariantObject H (F.ActionFiber ρ)) (h h' : H) :
         (by simp [← Quiver.Hom.comp_toLoc])).hom.toNatTrans.app A.fiberObj ≫
           (F.map (ρ h).asHom.toLoc).toFunctor.map (A.fiberIso h').hom ≫ (A.fiberIso h).hom :=
   (A.iso_tensor ⟨h⟩ ⟨h'⟩).trans <| congrArg (· ≫ _)
-    (Pseudofunctor.actionFiber_actionAssocIso_hom ⟨h⟩ ⟨h'⟩ A.obj)
+    (congrArg Iso.hom (F.actionFiber_actionAssocIso ⟨h⟩ ⟨h'⟩ A.obj))
 
 /-- The isomorphism of an equivariant object of `F(d)` at the unit is the unit comparison of `F`. -/
 @[simp]
-lemma fiberIso_one_hom (A : EquivariantObject H (F.ActionFiber ρ)) :
-    (A.fiberIso 1).hom = (F.mapId' (ρ 1).asHom.toLoc (by simp)).hom.toNatTrans.app A.fiberObj :=
-  (congrArg Iso.hom A.iso_unit).trans (Pseudofunctor.actionFiber_actionUnitIso_hom A.obj)
+lemma fiberIso_one (A : EquivariantObject H (F.ActionFiber ρ)) :
+    A.fiberIso 1 =
+      (Cat.Hom.toNatIso (F.mapId' (ρ 1).asHom.toLoc (by simp))).app A.fiberObj :=
+  A.iso_unit.trans (F.actionFiber_actionUnitIso A.obj)
 
 /-- An object `M` of `F(d)` with isomorphisms `F(ρ h) M ≅ M` that are compatible with products is an
 equivariant object. -/
@@ -85,7 +86,7 @@ def ofFiber (M : F.obj (.mk d)) (φ : ∀ h, (F.map (ρ h).asHom.toLoc).toFuncto
   obj := M
   iso c := φ c.as
   iso_tensor c c' := (hφ c.as c'.as).trans <| congrArg (· ≫ _)
-    (Pseudofunctor.actionFiber_actionAssocIso_hom (F := F) (ρ := ρ) c c' M).symm
+    (congrArg Iso.hom (F.actionFiber_actionAssocIso (ρ := ρ) c c' M)).symm
 
 section OfFiber
 

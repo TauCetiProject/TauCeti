@@ -26,10 +26,11 @@ to objects of `F(Y)`, uses that `p` is a covering. So for a prestack and a pseud
 descent data along `p`, and they are objects over `Y` if descent along `p` is effective for `F`.
 
 For the proof, let `F` be a prestack and `A` an equivariant object over `X`. For two points `a` and
-`b` of `X` with the same image in `Y` the translations `b^* A ≅ a^* A` by the elements `h` with
-`b = a h` exist locally. If they do not depend on `h`, then they glue to an isomorphism, and this
-defines a descent datum along `p`. Over a pseudo-torsor they never depend on `h`. For a general
-action this is a condition on `A`.
+`b` of `X` which differ locally by elements `h` of `H` with `b = a h`, the translations
+`b^* A ≅ a^* A` by these `h` exist locally. If they do not depend on `h`, then they glue to an
+isomorphism. If this applies to all pairs of points with the same image in `Y`, it defines a descent
+datum along `p`. Over a pseudo-torsor the translations never depend on `h`. For a general action
+this is a condition on `A`.
 
 For a finite type `ι` and commuting automorphisms `φ_i` of `X`, let the abstract group `∏_i ℤ` act
 on `X` such that the `i`-th generator acts by `φ_i`. An equivariant object for this action is an
@@ -51,8 +52,12 @@ that setting are not treated here.
   needs no topology.
 * `TauCeti.EquivariantObject.descentData`: for a prestack and a locally transitive action, the
   descent datum of an equivariant object whose translations depend only on the two points.
+* `TauCeti.EquivariantObject.gluedHom`: its transition morphisms, for two points which differ
+  locally by an element of `H`.
 * `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.isEquivalence_toEquivariantObject`:
-  for a prestack, descent data along a pseudo-torsor are equivariant objects.
+  for a prestack, descent data along a pseudo-torsor are equivariant objects. This follows from
+  `CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_eq`,
+  where the action need not be free.
 * `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.invariantPullbackEquivalence`: for a
   prestack with effective descent along a pseudo-torsor `p : X ⟶ Y`, the equivalence of `F(Y)` with
   equivariant objects over `X`.
@@ -147,31 +152,26 @@ namespace TauCeti.EquivariantObject
 
 variable [F.IsPrestack J]
 
-/-- Let `F` be a prestack, and suppose that different elements of `H` act differently on every point
-defined on an object which is not covered by the empty family. Then translations between the same
-points by two elements of `H` agree: the elements are equal, or the points are defined on an object
-covered by the empty family, where parallel morphisms of a prestack are equal. -/
-lemma translate_congr (A : EquivariantObject H (F.ActionFiber ρ))
-    (hfree : ∀ {T : C} (a : T ⟶ X) {h h' : H}, h ≠ h' →
-      a ≫ (ρ h).asHom.unop = a ≫ (ρ h').asHom.unop → ⊥ ∈ J T)
-    {T : C} {a b : T ⟶ X} {h h' : H} (e : a ≫ (ρ h).asHom.unop = b)
-    (e' : a ≫ (ρ h').asHom.unop = b) : A.translate h a b e = A.translate h' a b e' := by
+/-- Let `F` be a prestack. Translations between the same points `T ⟶ X` by two elements of `H`
+agree, if the elements are equal unless `T` is covered by the empty family: in that case parallel
+morphisms of a prestack over `T` are equal. -/
+lemma translate_congr (A : EquivariantObject H (F.ActionFiber ρ)) {T : C} {a b : T ⟶ X} {h h' : H}
+    (hT : h ≠ h' → ⊥ ∈ J T) (e : a ≫ (ρ h).asHom.unop = b) (e' : a ≫ (ρ h').asHom.unop = b) :
+    A.translate h a b e = A.translate h' a b e' := by
   by_cases hh : h = h'
   · subst hh; rfl
-  · exact Pseudofunctor.IsPrestack.hom_ext (hfree a hh (e.trans e'.symm)) fun _ _ hg ↦ hg.elim
+  · exact Pseudofunctor.IsPrestack.hom_ext (hT hh) fun _ _ hg ↦ hg.elim
 
 variable (A : EquivariantObject H (F.ActionFiber ρ))
-  (htrans : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
   (hA : ∀ {T : C} {a b : T ⟶ X} {h h' : H} (e : a ≫ (ρ h).asHom.unop = b)
     (e' : a ≫ (ρ h').asHom.unop = b), A.translate h a b e = A.translate h' a b e')
 
-/-- Let `F` be a prestack, and suppose that two points of `X` with the same image in `Y` differ
-locally by an element of `H` and that the translations of `A` depend only on the two points. This is
-the morphism `b^* A ⟶ a^* A` for two points `a` and `b` of `X` with the same image in `Y`, glued
-from the translations by the elements `h` with `b = a h`, which exist locally. -/
-noncomputable def gluedHom {T : C} (a b : T ⟶ X) (hab : a ≫ p = b ≫ p) :
+/-- Let `F` be a prestack, and suppose that the translations of `A` depend only on the two points.
+For two points `a` and `b` of `X` such that locally `b = a h` for an element `h` of `H`, this is the
+morphism `b^* A ⟶ a^* A` glued from the translations by these elements. -/
+noncomputable def gluedHom {T : C} (a b : T ⟶ X) (hab : ρ.translateSieve a b ∈ J T) :
     (F.map b.op.toLoc).toFunctor.obj A.fiberObj ⟶ (F.map a.op.toLoc).toFunctor.obj A.fiberObj :=
-  Pseudofunctor.IsPrestack.glue (htrans hab)
+  Pseudofunctor.IsPrestack.glue hab
     (fun _ _ b' a' hb ha hg ↦ A.translate ((ρ.translateSieve_apply _ _ _).1 hg).choose a' b'
       (by rw [← ha, ← hb, ((ρ.translateSieve_apply _ _ _).1 hg).choose_spec]))
     fun _ _ _ _ _ _ _ _ _ _ _ _ hb' ha' _ _ ↦ by
@@ -179,64 +179,74 @@ noncomputable def gluedHom {T : C} (a b : T ⟶ X) (hab : a ≫ p = b ≫ p) :
       exact hA _ _
 
 /-- Where `b = a h`, the glued morphism is the translation by `h`. -/
-lemma pullHom_gluedHom_eq_translate {T : C} {a b : T ⟶ X} (hab : a ≫ p = b ≫ p) {T' : C}
-    (g : T' ⟶ T) {a' b' : T' ⟶ X} (ha : g ≫ a = a') (hb : g ≫ b = b') {h : H}
+lemma pullHom_gluedHom_eq_translate {T : C} {a b : T ⟶ X} (hab : ρ.translateSieve a b ∈ J T)
+    {T' : C} (g : T' ⟶ T) {a' b' : T' ⟶ X} (ha : g ≫ a = a') (hb : g ≫ b = b') {h : H}
     (e : a' ≫ (ρ h).asHom.unop = b') :
-    pullHom (A.gluedHom htrans hA a b hab) g b' a' hb ha = A.translate h a' b' e :=
+    pullHom (A.gluedHom hA a b hab) g b' a' hb ha = A.translate h a' b' e :=
   (Pseudofunctor.IsPrestack.pullHom_glue _ _ _ g b' a' hb ha
     ((ρ.translateSieve_apply _ _ _).2 ⟨h, by rw [ha, hb, e]⟩)).trans (hA _ _)
 
 /-- If `b = a h` globally, the glued morphism is the translation by `h`. -/
-lemma gluedHom_eq_translate {T : C} {a b : T ⟶ X} (hab : a ≫ p = b ≫ p) {h : H}
-    (e : a ≫ (ρ h).asHom.unop = b) : A.gluedHom htrans hA a b hab = A.translate h a b e := by
-  rw [← A.pullHom_gluedHom_eq_translate htrans hA hab (𝟙 T) (Category.id_comp a)
-    (Category.id_comp b) e, pullHom_id]
+lemma gluedHom_eq_translate {T : C} {a b : T ⟶ X} (hab : ρ.translateSieve a b ∈ J T) {h : H}
+    (e : a ≫ (ρ h).asHom.unop = b) : A.gluedHom hA a b hab = A.translate h a b e := by
+  rw [← A.pullHom_gluedHom_eq_translate hA hab (𝟙 T) (Category.id_comp a) (Category.id_comp b) e,
+    pullHom_id]
 
 /-- Glued morphisms are compatible with restriction along `g : T' ⟶ T`. -/
 @[simp]
-lemma pullHom_gluedHom {T : C} {a b : T ⟶ X} (hab : a ≫ p = b ≫ p) {T' : C} (g : T' ⟶ T)
-    {a' b' : T' ⟶ X} (ha : g ≫ a = a') (hb : g ≫ b = b') :
-    pullHom (A.gluedHom htrans hA a b hab) g b' a' hb ha =
-      A.gluedHom htrans hA a' b' (by rw [← ha, ← hb, Category.assoc, hab, Category.assoc]) := by
-  have hab' : a' ≫ p = b' ≫ p := by rw [← ha, ← hb, Category.assoc, hab, Category.assoc]
-  refine Pseudofunctor.IsPrestack.pullHom_ext (htrans hab') fun S k hk ↦ ?_
+lemma pullHom_gluedHom {T : C} {a b : T ⟶ X} (hab : ρ.translateSieve a b ∈ J T) {T' : C}
+    (g : T' ⟶ T) {a' b' : T' ⟶ X} (ha : g ≫ a = a') (hb : g ≫ b = b') :
+    pullHom (A.gluedHom hA a b hab) g b' a' hb ha =
+      A.gluedHom (J := J) hA a' b' (by
+        rw [← ha, ← hb, ← ρ.pullback_translateSieve]; exact J.pullback_stable g hab) := by
+  have hab' : ρ.translateSieve a' b' ∈ J T' := by
+    rw [← ha, ← hb, ← ρ.pullback_translateSieve]; exact J.pullback_stable g hab
+  refine Pseudofunctor.IsPrestack.pullHom_ext hab' fun S k hk ↦ ?_
   obtain ⟨h, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hk
-  rw [pullHom_pullHom, A.pullHom_gluedHom_eq_translate htrans hA _ (k ≫ g)
+  rw [pullHom_pullHom, A.pullHom_gluedHom_eq_translate hA _ (k ≫ g)
     (by rw [Category.assoc, ha]) (by rw [Category.assoc, hb]) hk,
-    A.pullHom_gluedHom_eq_translate htrans hA _ k rfl rfl hk]
+    A.pullHom_gluedHom_eq_translate hA _ k rfl rfl hk]
 
 /-- The glued morphism for a point and itself is the identity. -/
 @[simp]
-lemma gluedHom_self {T : C} (a : T ⟶ X) : A.gluedHom htrans hA a a rfl = 𝟙 _ := by
-  rw [A.gluedHom_eq_translate htrans hA rfl (h := 1) (by simp), A.translate_one]
+lemma gluedHom_self {T : C} (a : T ⟶ X) (ha : ρ.translateSieve a a ∈ J T) :
+    A.gluedHom hA a a ha = 𝟙 _ := by
+  rw [A.gluedHom_eq_translate hA ha (h := 1) (by simp), A.translate_one]
 
-/-- **The cocycle condition for glued morphisms.** For three points with the same image in `Y`, the
-glued morphisms `c^* A ⟶ b^* A` and `b^* A ⟶ a^* A` compose to the glued morphism
-`c^* A ⟶ a^* A`. -/
+/-- **The cocycle condition for glued morphisms.** If the points `a`, `b` and the points `b`, `c`
+differ locally by elements of `H`, the glued morphisms `c^* A ⟶ b^* A` and `b^* A ⟶ a^* A` compose
+to the glued morphism `c^* A ⟶ a^* A`. -/
 @[reassoc (attr := simp)]
-lemma gluedHom_comp_gluedHom {T : C} (a b c : T ⟶ X) (hab : a ≫ p = b ≫ p) (hbc : b ≫ p = c ≫ p) :
-    A.gluedHom htrans hA b c hbc ≫ A.gluedHom htrans hA a b hab =
-      A.gluedHom htrans hA a c (hab.trans hbc) := by
-  refine Pseudofunctor.IsPrestack.pullHom_ext (J.intersection_covering (htrans hbc) (htrans hab))
-    fun S k hk ↦ ?_
-  obtain ⟨h', hk'⟩ := (ρ.translateSieve_apply _ _ _).1 hk.1
-  obtain ⟨h, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hk.2
+lemma gluedHom_comp_gluedHom {T : C} (a b c : T ⟶ X) (hab : ρ.translateSieve a b ∈ J T)
+    (hbc : ρ.translateSieve b c ∈ J T) :
+    A.gluedHom hA b c hbc ≫ A.gluedHom hA a b hab =
+      A.gluedHom hA a c (J.superset_covering (ρ.translateSieve_inf_le a b c)
+        (J.intersection_covering hab hbc)) := by
+  refine Pseudofunctor.IsPrestack.pullHom_ext (J.intersection_covering hab hbc) fun S k hk ↦ ?_
+  obtain ⟨h, hk₁⟩ := (ρ.translateSieve_apply _ _ _).1 hk.1
+  obtain ⟨h', hk₂⟩ := (ρ.translateSieve_apply _ _ _).1 hk.2
   rw [Pseudofunctor.pullHom_comp _ _ k (k ≫ c) (k ≫ b) (k ≫ a),
-    A.pullHom_gluedHom_eq_translate htrans hA _ k rfl rfl hk,
-    A.pullHom_gluedHom_eq_translate htrans hA _ k rfl rfl hk',
-    A.pullHom_gluedHom_eq_translate htrans hA _ k rfl rfl (h := h * h')
-      (by simpa using (congrArg (· ≫ (ρ h').asHom.unop) hk).trans hk'),
-    A.translate_mul h h' _ _ _ hk hk']
+    A.pullHom_gluedHom_eq_translate hA _ k rfl rfl hk₁,
+    A.pullHom_gluedHom_eq_translate hA _ k rfl rfl hk₂,
+    A.pullHom_gluedHom_eq_translate hA _ k rfl rfl (h := h * h')
+      (by simpa using (congrArg (· ≫ (ρ h').asHom.unop) hk₁).trans hk₂),
+    A.translate_mul h h' _ _ _ hk₁ hk₂]
 
-/-- The glued morphism is an isomorphism. -/
-instance isIso_gluedHom {T : C} (a b : T ⟶ X) (hab : a ≫ p = b ≫ p) :
-    IsIso (A.gluedHom htrans hA a b hab) :=
-  ⟨A.gluedHom htrans hA b a hab.symm, by simp, by simp⟩
+/-- The glued morphism is an isomorphism, since translations are isomorphisms. -/
+instance isIso_gluedHom {T : C} (a b : T ⟶ X) (hab : ρ.translateSieve a b ∈ J T) :
+    IsIso (A.gluedHom hA a b hab) := by
+  refine Pseudofunctor.IsPrestack.isIso_of_isIso_map hab _ fun S k hk ↦ ?_
+  obtain ⟨h, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hk
+  rw [← isIso_pullHom_iff _ k (k ≫ b) (k ≫ a) rfl rfl,
+    A.pullHom_gluedHom_eq_translate hA _ k rfl rfl hk]
+  infer_instance
 
-/-- The inverse of a glued morphism is the glued morphism with the two points exchanged. -/
+/-- If also `a = b h` locally for elements `h` of `H`, the inverse of the glued morphism for `a` and
+`b` is the glued morphism for `b` and `a`. -/
 @[simp]
-lemma inv_gluedHom {T : C} (a b : T ⟶ X) (hab : a ≫ p = b ≫ p) :
-    inv (A.gluedHom htrans hA a b hab) = A.gluedHom htrans hA b a hab.symm :=
+lemma inv_gluedHom {T : C} (a b : T ⟶ X) (hab : ρ.translateSieve a b ∈ J T)
+    (hba : ρ.translateSieve b a ∈ J T) :
+    inv (A.gluedHom hA a b hab) = A.gluedHom hA b a hba :=
   IsIso.inv_eq_of_hom_inv_id (by simp)
 
 variable {A} in
@@ -246,58 +256,85 @@ condition on the translations of `A` does not occur on the left-hand side. -/
 lemma map_fiberHom_comp_gluedHom {B : EquivariantObject H (F.ActionFiber ρ)}
     (hB : ∀ {T : C} {a b : T ⟶ X} {h h' : H} (e : a ≫ (ρ h).asHom.unop = b)
       (e' : a ≫ (ρ h').asHom.unop = b), B.translate h a b e = B.translate h' a b e')
-    (f : A ⟶ B) {T : C} (a b : T ⟶ X) (hab : a ≫ p = b ≫ p) :
-    (F.map b.op.toLoc).toFunctor.map (fiberHom f) ≫ B.gluedHom htrans hB a b hab =
-      A.gluedHom htrans hA a b hab ≫ (F.map a.op.toLoc).toFunctor.map (fiberHom f) := by
-  refine Pseudofunctor.IsPrestack.pullHom_ext (htrans hab) fun S k hk ↦ ?_
+    (f : A ⟶ B) {T : C} (a b : T ⟶ X) (hab : ρ.translateSieve a b ∈ J T) :
+    (F.map b.op.toLoc).toFunctor.map (fiberHom f) ≫ B.gluedHom hB a b hab =
+      A.gluedHom hA a b hab ≫ (F.map a.op.toLoc).toFunctor.map (fiberHom f) := by
+  refine Pseudofunctor.IsPrestack.pullHom_ext hab fun S k hk ↦ ?_
   obtain ⟨h, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hk
   rw [Pseudofunctor.pullHom_comp _ _ k (k ≫ b) (k ≫ b) (k ≫ a),
     Pseudofunctor.pullHom_comp _ _ k (k ≫ b) (k ≫ a) (k ≫ a),
     Pseudofunctor.pullHom_map, Pseudofunctor.pullHom_map,
-    A.pullHom_gluedHom_eq_translate htrans hA _ k rfl rfl hk,
-    B.pullHom_gluedHom_eq_translate htrans hB _ k rfl rfl hk, map_fiberHom_comp_translate]
+    A.pullHom_gluedHom_eq_translate hA _ k rfl rfl hk,
+    B.pullHom_gluedHom_eq_translate hB _ k rfl rfl hk, map_fiberHom_comp_translate]
+
+variable (htrans : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
 
 /-- **The descent datum of an equivariant object.** Let `F` be a prestack, and let `p : X ⟶ Y` be a
 morphism such that two points of `X` with the same image in `Y` differ locally by an element of `H`.
 An equivariant object over `X` whose translations depend only on the two points has a descent datum
 along `p`, whose transition morphisms are glued from translations. -/
-@[expose, simps]
+@[expose, simps hom]
 noncomputable def descentData : F.DescentData (fun _ : PUnit.{1} ↦ p) where
   obj _ := A.fiberObj
-  hom _ _ _ _ b a hb ha := A.gluedHom htrans hA a b (ha.trans hb.symm)
-  pullHom_hom _ _ g _ _ _ _ _ _ _ _ _ _ _ hb' ha' := A.pullHom_gluedHom htrans hA _ g ha' hb'
-  hom_self _ _ _ a _ := A.gluedHom_self htrans hA a
+  hom _ _ _ _ b a hb ha := A.gluedHom hA a b (htrans (ha.trans hb.symm))
+  pullHom_hom _ _ g _ _ _ _ _ _ _ _ _ _ _ hb' ha' := A.pullHom_gluedHom hA _ g ha' hb'
+  hom_self _ _ _ a _ := A.gluedHom_self hA a _
   hom_comp _ _ _ _ _ c b a hc hb ha :=
-    A.gluedHom_comp_gluedHom htrans hA a b c (ha.trans hb.symm) (hb.trans hc.symm)
+    A.gluedHom_comp_gluedHom hA a b c (htrans (ha.trans hb.symm)) (htrans (hb.trans hc.symm))
+
+/-- The object of the descent datum of `A` is the object of `F(X)` underlying `A`. -/
+@[simp]
+lemma descentData_obj (i : PUnit.{1}) : (A.descentData hA htrans).obj i = A.fiberObj :=
+  rfl
 
 variable (hp : ∀ h, (ρ h).asHom.unop ≫ p = p)
+
+/-- The isomorphisms `h^* A ≅ A` given by the descent datum of `A` are those of `A`. -/
+@[simp]
+lemma equivarianceIso_descentData (h : H) :
+    (A.descentData hA htrans).equivarianceIso hp h = A.fiberIso h := by
+  refine Iso.ext ?_
+  rw [Pseudofunctor.DescentData.equivarianceIso_hom, ← A.translate_id_comp_idIso_hom,
+    ← A.gluedHom_eq_translate hA (htrans (by simp [hp])) (Category.id_comp (ρ h).asHom.unop),
+    descentData_hom]
+  -- The object of `A.descentData hA htrans` is `A.fiberObj` by definition.
+  rfl
 
 /-- The canonical isomorphism from the equivariant object of the descent datum of `A` to `A`. Its
 underlying morphism of `F(X)` is the identity. -/
 noncomputable def toEquivariantObjectDescentDataIso :
-    (Pseudofunctor.DescentData.toEquivariantObject hp).obj (A.descentData htrans hA) ≅ A :=
+    (Pseudofunctor.DescentData.toEquivariantObject hp).obj (A.descentData hA htrans) ≅ A :=
   isoOfFiber (Iso.refl A.fiberObj) fun h ↦ by
-    have key : ((A.descentData htrans hA).equivarianceIso hp h).hom = (A.fiberIso h).hom := by
-      rw [Pseudofunctor.DescentData.equivarianceIso_hom, ← A.translate_id_comp_idIso_hom,
-        ← A.gluedHom_eq_translate htrans hA (by simp [hp]) (Category.id_comp (ρ h).asHom.unop),
-        descentData_hom]
-      -- The object of `A.descentData htrans hA` is `A.fiberObj` by definition.
-      rfl
-    rw [Pseudofunctor.DescentData.fiberIso_toEquivariantObject_obj, key]
+    rw [Pseudofunctor.DescentData.fiberIso_toEquivariantObject_obj, equivarianceIso_descentData]
     exact (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans
       ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 @[simp]
 lemma fiberHom_toEquivariantObjectDescentDataIso_hom :
-    fiberHom (A.toEquivariantObjectDescentDataIso htrans hA hp).hom = 𝟙 A.fiberObj :=
+    fiberHom (A.toEquivariantObjectDescentDataIso hA htrans hp).hom = 𝟙 A.fiberObj :=
   fiberHom_isoOfFiber_hom _ _
 
 @[simp]
 lemma fiberHom_toEquivariantObjectDescentDataIso_inv :
-    fiberHom (A.toEquivariantObjectDescentDataIso htrans hA hp).inv = 𝟙 A.fiberObj :=
+    fiberHom (A.toEquivariantObjectDescentDataIso hA htrans hp).inv = 𝟙 A.fiberObj :=
   fiberHom_isoOfFiber_inv _ _
 
 end TauCeti.EquivariantObject
+
+open TauCeti in
+/-- **Descent data are equivariant objects.** Let `F` be a prestack, and let `p : X ⟶ Y` be an
+invariant morphism such that two points of `X` with the same image in `Y` differ locally by an
+element of `H`. If the translations of every equivariant object over `X` depend only on the two
+points, then the functor from descent data along `p` to equivariant objects is an equivalence. -/
+theorem CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_eq
+    [F.IsPrestack J] (hp : ∀ h, (ρ h).asHom.unop ≫ p = p)
+    (htrans : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
+    (hA : ∀ (A : EquivariantObject H (F.ActionFiber ρ)) {T : C} {a b : T ⟶ X} {h h' : H}
+      (e : a ≫ (ρ h).asHom.unop = b) (e' : a ≫ (ρ h').asHom.unop = b),
+      A.translate h a b e = A.translate h' a b e') :
+    (toEquivariantObject (F := F) hp).IsEquivalence where
+  full := full_toEquivariantObject hp htrans
+  essSurj := ⟨fun A ↦ ⟨_, ⟨A.toEquivariantObjectDescentDataIso (hA A) htrans hp⟩⟩⟩
 
 namespace CategoryTheory.GrothendieckTopology
 
@@ -313,10 +350,10 @@ include hp
 pseudo-torsor `p : X ⟶ Y` under `H`, the functor from descent data along `p` to `H`-equivariant
 objects over `X` is an equivalence. -/
 theorem isEquivalence_toEquivariantObject :
-    (Pseudofunctor.DescentData.toEquivariantObject (F := F) hp.comp_eq).IsEquivalence where
-  full := Pseudofunctor.DescentData.full_toEquivariantObject hp.comp_eq hp.translateSieve_mem
-  essSurj := ⟨fun A ↦ ⟨_, ⟨A.toEquivariantObjectDescentDataIso hp.translateSieve_mem
-    (A.translate_congr hp.bot_mem_of_ne_of_translate_eq) hp.comp_eq⟩⟩⟩
+    (Pseudofunctor.DescentData.toEquivariantObject (F := F) hp.comp_eq).IsEquivalence :=
+  Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_eq hp.comp_eq
+    hp.translateSieve_mem fun A _ a _ _ _ e e' ↦
+      A.translate_congr (fun hne ↦ hp.bot_mem_of_ne_of_translate_eq a hne (e.trans e'.symm)) e e'
 
 /-- **Descent along a pseudo-torsor.** For a prestack `F` and a pseudo-torsor `p : X ⟶ Y` under `H`
 along which descent is effective for `F`, pullback along `p` is an equivalence from `F(Y)` to

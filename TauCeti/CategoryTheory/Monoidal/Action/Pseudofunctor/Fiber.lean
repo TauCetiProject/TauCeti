@@ -23,6 +23,13 @@ fibred category given by `F`.
 For `D = Cᵒᵖ` a homomorphism `H →* End (op X)` is a right action of `H` on the object `X` of `C`,
 and `h` acts on `F(X)` by pullback along `X ⟶ X`, `x ↦ x h`.
 
+The equations `CategoryTheory.Pseudofunctor.actionFiber_actionObj`, `actionFiber_actionHomRight`,
+`actionFiber_actionAssocIso` and `actionFiber_actionUnitIso` express the action by `F`. Their
+right-hand sides are objects, morphisms and isomorphisms of `F(d)` and not of the type synonym. So
+they are not `simp` lemmas: after rewriting with them, general lemmas like `Iso.hom_inv_id` no
+longer apply in `F.ActionFiber ρ`. The `simp` lemmas for equivariant objects are stated in `F(d)`,
+in `TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject.Fiber`.
+
 ## Main definitions
 
 * `CategoryTheory.Pseudofunctor.ActionFiber F ρ`: the category `F(d)` with its action of `H`.
@@ -56,36 +63,32 @@ instance : Category.{v'} (F.ActionFiber ρ) :=
 instance : MonoidalLeftAction (Discrete H) (F.ActionFiber ρ) :=
   ((SingleObj.functor ρ).toPseudofunctor.comp F).monoidalLeftAction
 
-variable {F ρ}
+variable {ρ}
 
 /-- The element `h` acts on objects of `F(d)` by the functor `F(ρ h)`. -/
-@[simp]
 lemma actionFiber_actionObj (c : Discrete H) (M : F.ActionFiber ρ) :
     c ⊙ₗ M = (F.map (ρ c.as).asHom.toLoc).toFunctor.obj M :=
   rfl
 
 /-- The element `h` acts on morphisms of `F(d)` by the functor `F(ρ h)`. -/
-@[simp]
 lemma actionFiber_actionHomRight (c : Discrete H) {M N : F.ActionFiber ρ} (f : M ⟶ N) :
     c ⊴ₗ f = (F.map (ρ c.as).asHom.toLoc).toFunctor.map f :=
   rfl
 
 /-- The associator of the action on `F(d)` is the composition comparison of `F`. -/
-@[simp]
-lemma actionFiber_actionAssocIso_hom (c c' : Discrete H) (M : F.ActionFiber ρ) :
-    (αₗ c c' M).hom =
-      (F.mapComp' (ρ c'.as).asHom.toLoc (ρ c.as).asHom.toLoc (ρ (c ⊗ c').as).asHom.toLoc
-        (by simp [← Quiver.Hom.comp_toLoc])).hom.toNatTrans.app M := by
-  exact congrArg (fun e ↦ e.hom.toNatTrans.app M)
+lemma actionFiber_actionAssocIso (c c' : Discrete H) (M : F.ActionFiber ρ) :
+    αₗ c c' M =
+      (Cat.Hom.toNatIso (F.mapComp' (ρ c'.as).asHom.toLoc (ρ c.as).asHom.toLoc
+        (ρ (c ⊗ c').as).asHom.toLoc (by simp [← Quiver.Hom.comp_toLoc]))).app M :=
+  congrArg (fun e ↦ (Cat.Hom.toNatIso e).app M)
     ((SingleObj.functor ρ).toPseudofunctor.comp_mapComp_eq_mapComp' F
       (a := ⟨SingleObj.star H⟩) (b := ⟨SingleObj.star H⟩) (c := ⟨SingleObj.star H⟩) c' c)
 
 /-- The unitor of the action on `F(d)` is the unit comparison of `F`. -/
-@[simp]
-lemma actionFiber_actionUnitIso_hom (M : F.ActionFiber ρ) :
-    (λₗ[Discrete H] M).hom =
-      (F.mapId' (ρ 1).asHom.toLoc (by simp)).hom.toNatTrans.app M :=
-  congrArg (fun e ↦ e.hom.toNatTrans.app M)
+lemma actionFiber_actionUnitIso (M : F.ActionFiber ρ) :
+    λₗ[Discrete H] M =
+      (Cat.Hom.toNatIso (F.mapId' (ρ 1).asHom.toLoc (by simp))).app M :=
+  congrArg (fun e ↦ (Cat.Hom.toNatIso e).app M)
     ((SingleObj.functor ρ).toPseudofunctor.comp_mapId_eq_mapId' F ⟨SingleObj.star H⟩)
 
 end CategoryTheory.Pseudofunctor

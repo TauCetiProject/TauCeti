@@ -241,10 +241,10 @@ lemma fiberHom_toEquivariantObject_map {D D' : F.DescentData (fun _ : PUnit.{1} 
 /-- The isomorphism `h^* M ≅ M` given by a descent datum is the unit comparison of `F` if `h` is the
 unit. -/
 @[simp]
-lemma equivarianceIso_one_hom (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) :
-    (D.equivarianceIso hp 1).hom =
-      (F.mapId' (ρ 1).asHom.toLoc (by simp)).hom.toNatTrans.app (D.obj ⟨⟩) :=
-  ((toEquivariantObject hp).obj D).fiberIso_one_hom
+lemma equivarianceIso_one (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) :
+    D.equivarianceIso hp 1 =
+      (Cat.Hom.toNatIso (F.mapId' (ρ 1).asHom.toLoc (by simp))).app (D.obj ⟨⟩) :=
+  ((toEquivariantObject hp).obj D).fiberIso_one
 
 /-- The translations of the equivariant object of a descent datum are its transition morphisms. -/
 lemma translate_toEquivariantObject_obj (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h : H)
@@ -284,14 +284,15 @@ lemma fiberObj_invariantPullback_obj (M : F.obj (.mk (op Y))) :
 /-- The isomorphism `h^* (p^* M) ≅ p^* M` of `(invariantPullback F hp).obj M` is the component at
 `M` of the inverse of the composition comparison of `F` for `(ρ h).asHom.unop ≫ p = p`. -/
 @[simp]
-lemma fiberIso_invariantPullback_obj_hom (M : F.obj (.mk (op Y))) (h : H) :
-    (((invariantPullback F hp).obj M).fiberIso h).hom =
-      (F.mapComp' p.op.toLoc (ρ h).asHom.toLoc p.op.toLoc
-        (Quiver.Hom.op_toLoc_comp_op_toLoc (hp h))).inv.toNatTrans.app M := by
+lemma fiberIso_invariantPullback_obj (M : F.obj (.mk (op Y))) (h : H) :
+    ((invariantPullback F hp).obj M).fiberIso h =
+      ((Cat.Hom.toNatIso (F.mapComp' p.op.toLoc (ρ h).asHom.toLoc p.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc (hp h)))).app M).symm := by
   have e : (F.mapComp' p.op.toLoc (𝟙 X).op.toLoc p.op.toLoc (by simp)).hom.toNatTrans.app M =
       (F.idIso ((F.map p.op.toLoc).toFunctor.obj M)).inv :=
     F.mapComp'_comp_id_hom_app _ _
-  refine (congrArg Iso.hom (DescentData.fiberIso_toEquivariantObject_obj hp _ h)).trans <|
+  refine Iso.ext <|
+    (congrArg Iso.hom (DescentData.fiberIso_toEquivariantObject_obj hp _ h)).trans <|
     (DescentData.equivarianceIso_hom hp _ h).trans <|
       (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) ?_).trans (Category.comp_id _))
   exact (congrArg (· ≫ _) e).trans (Iso.inv_hom_id _)
