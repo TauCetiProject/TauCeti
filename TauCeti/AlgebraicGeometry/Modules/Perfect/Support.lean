@@ -69,11 +69,17 @@ variable {X Y : Scheme.{u}} [HasDerivedCategory.{w} X.Modules] [HasDerivedCatego
   {Z W : Closeds X} {E F : DerivedCategory X.Modules}
 
 /-- The perfect objects of `D(𝒪_X)` **supported on a closed subset** `Z`, that is, whose restriction
-to the open complement of `Z` is zero. The corresponding full subcategory is `Perf_Z(X)`. It is an
-abbreviation, so that it is a triangulated subcategory stable under direct summands by instance
-inference. -/
-abbrev isPerfectSupportedOn (Z : Closeds X) : ObjectProperty (DerivedCategory X.Modules) :=
+to the open complement of `Z` is zero. The corresponding full subcategory is `Perf_Z(X)`. -/
+def isPerfectSupportedOn (Z : Closeds X) : ObjectProperty (DerivedCategory X.Modules) :=
   isPerfect X ⊓ derivedSupportedOn Z
+
+/-- `Perf_Z(X)` is a triangulated subcategory of `D(𝒪_X)`. -/
+instance : (isPerfectSupportedOn Z).IsTriangulated :=
+  inferInstanceAs (isPerfect X ⊓ derivedSupportedOn Z).IsTriangulated
+
+/-- `Perf_Z(X)` is stable under direct summands. -/
+instance : (isPerfectSupportedOn Z).IsStableUnderRetracts :=
+  inferInstanceAs (isPerfect X ⊓ derivedSupportedOn Z).IsStableUnderRetracts
 
 /-- An object lies in `Perf_Z(X)` if and only if it is perfect and supported on `Z`. -/
 theorem isPerfectSupportedOn_iff :
@@ -101,23 +107,22 @@ theorem isPerfectSupportedOn_iff_forall_setOf_nontrivial_stalk_homology_subset
 /-- `Perf_Z(X)` is monotone in `Z`. -/
 @[gcongr]
 theorem isPerfectSupportedOn_mono (h : Z ≤ W) : isPerfectSupportedOn Z ≤ isPerfectSupportedOn W :=
-  inf_le_inf_left _ (derivedSupportedOn_mono h)
+  fun _ hE ↦ isPerfectSupportedOn_iff.2
+    ((isPerfectSupportedOn_iff.1 hE).imp_right (derivedSupportedOn_mono h _))
 
 /-- `Perf_{Z ∩ W}(X) = Perf_Z(X) ∩ Perf_W(X)`. -/
 theorem isPerfectSupportedOn_inf (Z W : Closeds X) :
     isPerfectSupportedOn (Z ⊓ W) = isPerfectSupportedOn Z ⊓ isPerfectSupportedOn W := by
-  rw [isPerfectSupportedOn, derivedSupportedOn_inf, inf_inf_distrib_left]
+  unfold isPerfectSupportedOn
+  rw [derivedSupportedOn_inf, inf_inf_distrib_left]
 
--- `simp high`, so that `simp` uses this lemma rather than unfolding to `isPerfect X ⊓ ⊤`.
 /-- `Perf_X(X)` consists of all perfect objects. -/
-@[simp high]
+@[simp]
 theorem isPerfectSupportedOn_top : isPerfectSupportedOn (⊤ : Closeds X) = isPerfect X := by
   simp [isPerfectSupportedOn]
 
--- Mathlib's `ObjectProperty.prop_inf_iff` is `simp high` and would split the conjunction first, so
--- this lemma needs a higher priority than `high = 10000`.
 /-- `Perf_∅(X)` consists of the zero objects. -/
-@[simp 10100]
+@[simp]
 theorem isPerfectSupportedOn_bot_iff : isPerfectSupportedOn ⊥ E ↔ IsZero E := by
   rw [isPerfectSupportedOn_iff, derivedSupportedOn_bot_iff]
   exact and_iff_right_of_imp (isPerfect X).prop_of_isZero
@@ -127,20 +132,23 @@ theorem isPerfectSupportedOn_bot_iff : isPerfectSupportedOn ⊥ E ↔ IsZero E :
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isPerfectSupportedOn_derivedPullback (f : Y ⟶ X)
     (hE : isPerfectSupportedOn Z E) :
     isPerfectSupportedOn (Z.preimage f.continuous) (f.derivedPullback.obj E) :=
-  ⟨isPerfect_derivedPullback f hE.1, f.derivedSupportedOn_derivedPullback hE.2⟩
+  isPerfectSupportedOn_iff.2 <| (isPerfectSupportedOn_iff.1 hE).imp
+    (isPerfect_derivedPullback f) f.derivedSupportedOn_derivedPullback
 
 /-- Restriction along an open immersion `f : Y ⟶ X` sends `Perf_Z(X)` to `Perf_{f⁻¹ Z}(Y)`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isPerfectSupportedOn_derivedRestrict (f : Y ⟶ X)
     [IsOpenImmersion f] (hE : isPerfectSupportedOn Z E) :
     isPerfectSupportedOn (Z.preimage f.continuous) (f.derivedRestrict.obj E) :=
-  ⟨isPerfect_derivedRestrict f hE.1, f.derivedSupportedOn_derivedRestrict hE.2⟩
+  isPerfectSupportedOn_iff.2 <| (isPerfectSupportedOn_iff.1 hE).imp
+    (isPerfect_derivedRestrict f) f.derivedSupportedOn_derivedRestrict
 
 /-- If `E` lies in `Perf_Z(X)` and `F` in `Perf_W(X)`, then the derived tensor product `E ⊗ᴸ F` lies
 in `Perf_{Z ∩ W}(X)`: it is perfect and supported on the intersection `Z ∩ W`. -/
 theorem isPerfectSupportedOn_derivedTensor (hE : isPerfectSupportedOn Z E)
     (hF : isPerfectSupportedOn W F) :
-    isPerfectSupportedOn (Z ⊓ W) (((TauCeti.derivedTensor X.Modules).obj E).obj F) :=
-  ⟨isPerfect_derivedTensor hE.1 hF.1, derivedSupportedOn_derivedTensor hE.2 hF.2⟩
+    isPerfectSupportedOn (Z ⊓ W) (((TauCeti.derivedTensor X.Modules).obj E).obj F) := by
+  rw [isPerfectSupportedOn_iff] at hE hF ⊢
+  exact ⟨isPerfect_derivedTensor hE.1 hF.1, derivedSupportedOn_derivedTensor hE.2 hF.2⟩
 
 /-- **The cone of a global function.** For a module `M` which is perfect when placed in degree `n`,
 for instance a finite locally free sheaf, and a global function `s`, the cone of multiplication by
@@ -153,7 +161,7 @@ theorem isPerfectSupportedOn_cone_globalSectionsSmul {M : X.Modules} {n : ℤ}
     (hT : Triangle.mk ((singleFunctor X.Modules n).map (M.globalSectionsSmul s)) g h ∈
       distTriang _) :
     isPerfectSupportedOn (X.basicOpen s).compl C :=
-  ⟨(isPerfect X).ext_of_isTriangulatedClosed₃ _ hT hM hM,
+  isPerfectSupportedOn_iff.2 ⟨(isPerfect X).ext_of_isTriangulatedClosed₃ _ hT hM hM,
     derivedSupportedOn_cone_globalSectionsSmul M s n hT⟩
 
 section Affine
@@ -167,9 +175,9 @@ theorem isPerfectSupportedOn_mapDerivedCategory_tilde_obj_iff {Z : Closeds (Spec
     {M : DerivedCategory (ModuleCat.{u} A)} (hM : TauCeti.DerivedDeRham.IsPerfect A M) :
     isPerfectSupportedOn Z ((tilde.functor A).mapDerivedCategory.obj M) ↔
       ∀ n : ℤ, _root_.Module.support A ((homologyFunctor (ModuleCat.{u} A) n).obj M) ⊆
-        (Z : Set (Spec A)) :=
-  (and_iff_right (isPerfect_mapDerivedCategory_tilde_obj hM)).trans
-    derivedSupportedOn_mapDerivedCategory_tilde_obj_iff
+        (Z : Set (Spec A)) := by
+  rw [isPerfectSupportedOn_iff, and_iff_right (isPerfect_mapDerivedCategory_tilde_obj hM),
+    derivedSupportedOn_mapDerivedCategory_tilde_obj_iff]
 
 end Affine
 

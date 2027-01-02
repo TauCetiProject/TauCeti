@@ -179,7 +179,7 @@ example [HasDerivedCategory.{w} (Spec (.of ℤ)).Modules] (p : ℤ) (hp : p ≠ 
   -- Otherwise `V(p)` is all of `Spec ℤ`, so `p` is nilpotent.
   have hbot : X.basicOpen s = ⊥ := by
     rw [← TopologicalSpace.Opens.compl_compl (X.basicOpen s),
-      (derivedSupportedOn_singleFunctor_unit_iff 0).1 hO.2]
+      (derivedSupportedOn_singleFunctor_unit_iff 0).1 (isPerfectSupportedOn_iff.1 hO).2]
     exact TopologicalSpace.Opens.ext Set.compl_univ
   rw [basicOpen_eq_of_affine] at hbot
   exact hp ((PrimeSpectrum.basicOpen_eq_bot_iff _).1 hbot).eq_zero
