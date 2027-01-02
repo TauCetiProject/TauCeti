@@ -54,6 +54,8 @@ a complete intersection, is not standard syntomic of relative dimension zero.
   relative dimension `n` are stable under arbitrary base change.
 * `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.of_algEquiv`: invariance under
   isomorphism.
+* `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.of_subsingleton`: the zero algebra is
+  standard syntomic of every relative dimension.
 * `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.mvPolynomial`: a polynomial algebra in
   finitely many variables is standard syntomic of relative dimension the number of variables.
 * `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_le`: over a field, a
@@ -238,6 +240,18 @@ instance baseChange (T : Type w) [CommRing T] [Algebra R T] :
   have : Nontrivial (q.ResidueField ⊗[R] S) := e.symm.toEquiv.nontrivial
   rw [ringKrullDim_eq_of_ringEquiv e.toRingEquiv, h.ringKrullDim_tensorProduct_of_field]
 
+variable (n R) in
+/-- The zero algebra is standard syntomic of every relative dimension `n`. -/
+theorem of_subsingleton (S : Type v) [CommRing S] [Algebra R S] [Subsingleton S] :
+    IsStandardSyntomicOfRelativeDimension n R S := by
+  -- It is the quotient of `R[x₀, …, xₙ]` by the equation `1 = 0`.
+  let v : Fin 1 → MvPolynomial (Fin (n + 1)) R := fun _ ↦ 1
+  have : Subsingleton (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span (Set.range v)) :=
+    Ideal.Quotient.subsingleton_iff.2 (by simp [v])
+  refine ((_root_.Algebra.Presentation.naive (v := v)).ofAlgEquiv
+    (default : _ ≃ₐ[R] S)).isStandardSyntomicOfRelativeDimension (by simp) fun p _ _ ↦ ?_
+  exact absurd ‹Nontrivial (p.Fiber S)› (not_nontrivial _)
+
 variable (R) in
 /-- A polynomial algebra in finitely many variables indexed by `ι` is standard syntomic of
 relative dimension `Nat.card ι`. -/
@@ -261,15 +275,14 @@ Krull dimension at most `n`. -/
 theorem quotient_span_singleton {k : Type u} [Field k] {f : MvPolynomial (Fin (n + 1)) k}
     (hf : f ≠ 0) :
     IsStandardSyntomicOfRelativeDimension n k (MvPolynomial (Fin (n + 1)) k ⧸ Ideal.span {f}) := by
-  let P := (_root_.Algebra.Presentation.naive (v := ![f])).ofAlgEquiv
-    (Ideal.quotientEquivAlgOfEq k (I := Ideal.span (Set.range ![f])) (J := Ideal.span {f})
-      (by simp))
   cases subsingleton_or_nontrivial (MvPolynomial (Fin (n + 1)) k ⧸ Ideal.span {f}) with
   | inl _ =>
-    -- `f` is a nonzero constant, and all fibres of the zero algebra are empty.
-    exact P.isStandardSyntomicOfRelativeDimension (by simp) fun p _ _ ↦ (not_subsingleton
-      (p.Fiber (MvPolynomial (Fin (n + 1)) k ⧸ Ideal.span {f})) inferInstance).elim
+    -- `f` is a nonzero constant.
+    exact of_subsingleton n k _
   | inr _ =>
+    let P := (_root_.Algebra.Presentation.naive (v := ![f])).ofAlgEquiv
+      (Ideal.quotientEquivAlgOfEq k (I := Ideal.span (Set.range ![f])) (J := Ideal.span {f})
+        (by simp))
     refine P.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_le (by simp [add_comm]) ?_
     rw [← ENat.WithBot.add_le_add_one_right_iff]
     simpa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field]

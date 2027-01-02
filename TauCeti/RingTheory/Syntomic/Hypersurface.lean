@@ -34,8 +34,6 @@ André's lemma, which adjoin roots of monic polynomials to an integral perfectoi
 
 * `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.quotient_span_singleton_of_map_ne_zero`:
   a hypersurface that is nonzero in every fibre is standard syntomic of relative dimension `n`.
-* `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.of_subsingleton`: the zero algebra is
-  standard syntomic of every relative dimension.
 * `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.quotient_span_C_mul_X_sub_toMvPolynomial`:
   `R[T, X] ⧸ (ϖX - q)` is standard syntomic of relative dimension one when `q` is nonzero in
   every fibre over a prime containing `ϖ`; `quotient_span_C_mul_X_sub_toMvPolynomial_of_monic`
@@ -82,17 +80,6 @@ theorem quotient_span_singleton_of_map_ne_zero {g : MvPolynomial (Fin (n + 1)) R
   have := quotient_span_singleton (hg p)
   rw [← ringKrullDim_eq_of_ringEquiv e.toRingEquiv]
   exact ringKrullDim_le_of_field n p.ResidueField _
-
-variable (n R) in
-/-- The zero algebra is standard syntomic of every relative dimension `n`. -/
-theorem of_subsingleton (S : Type*) [CommRing S] [Algebra R S] [Subsingleton S] :
-    IsStandardSyntomicOfRelativeDimension n R S := by
-  -- It is the quotient of `R[x₀, …, xₙ]` by the equation `1 = 0`.
-  have := quotient_span_singleton_of_map_ne_zero (n := n) (R := R) (g := 1) (by simp)
-  have : Subsingleton (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {(1 : MvPolynomial _ R)}) :=
-    Ideal.Quotient.subsingleton_iff.2 Ideal.span_singleton_one
-  exact .of_algEquiv
-    (default : (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {(1 : MvPolynomial _ R)}) ≃ₐ[R] S)
 
 /-- **The equation `ϖX - q` is syntomic.** Let `ϖ ∈ R` and `q ∈ R[T]` have nonzero image in
 `κ(p)[T]` for every prime `p` containing `ϖ`. Then `R[T, X] ⧸ (ϖX - q)` is standard syntomic of

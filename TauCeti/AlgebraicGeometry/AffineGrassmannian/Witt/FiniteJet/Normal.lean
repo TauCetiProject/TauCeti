@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.Kernel
 import TauCeti.RingTheory.SerreCondition.Normal
 import TauCeti.RingTheory.Smooth.Regular
 import TauCeti.RingTheory.Syntomic.CohenMacaulay
-import TauCeti.RingTheory.Syntomic.Hypersurface
 import TauCeti.RingTheory.WittVector.Truncated.Units
 
 /-!
