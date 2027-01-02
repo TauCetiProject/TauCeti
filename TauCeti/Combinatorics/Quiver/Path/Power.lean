@@ -34,6 +34,8 @@ indexed by `Fin m` (`m ≠ 0`) concatenates into a closed path of length `m`.
 
 * `Quiver.Path.length_loopPow`: the `n`-th power of `p` has length `n * p.length`, and
   `Quiver.Path.loopPow_add` adds exponents, which is what makes `loopPow` a power.
+* `Quiver.Path.exists_isPrimitiveLoop_eq_loopPow`: every nonempty closed path is a positive
+  power of a primitive loop based at the same vertex.
 * `Quiver.Path.loopPow_injective`: the powers of a closed path of positive length are pairwise
   distinct.
 * `Quiver.Path.infinite_of_ne_nil`: **a nontrivial closed path forces infinitely many closed
@@ -111,6 +113,13 @@ theorem loopPow_add (p : Quiver.Path a a) (m n : ℕ) :
     p.loopPow (m + n) = (p.loopPow m).comp (p.loopPow n) := by
   induction n <;> simp [← Nat.add_assoc, *]
 
+/-- Repeating a block of `m` turns `n` times gives `m * n` turns. -/
+theorem loopPow_mul (p : Path a a) (m n : ℕ) :
+    p.loopPow (m * n) = (p.loopPow m).loopPow n := by
+  induction n with
+  | zero => rw [Nat.mul_zero, loopPow_zero, loopPow_zero]
+  | succ n ih => rw [Nat.mul_succ, loopPow_add, ih, loopPow_succ]
+
 /-- Moving the initial segment of a loop past a power changes the base point. -/
 theorem loopPow_comp_rotate (p : Path a b) (q : Path b a) (n : ℕ) :
     ((p.comp q).loopPow n).comp p = p.comp ((q.comp p).loopPow n) := by
@@ -174,6 +183,28 @@ theorem IsPrimitiveLoop.length_ne_zero {x : Path a a} (hx : IsPrimitiveLoop x) :
 @[simp]
 theorem not_isPrimitiveLoop_nil : ¬ IsPrimitiveLoop (Path.nil : Path a a) :=
   fun h => h.length_ne_zero rfl
+
+/-- Every nonempty closed path is a positive power of a primitive loop at its base point. -/
+theorem exists_isPrimitiveLoop_eq_loopPow {p : Path a a} (hp : p.length ≠ 0) :
+    ∃ (q : Path a a) (n : ℕ), q.IsPrimitiveLoop ∧ p = q.loopPow (n + 1) := by
+  induction hl : p.length using Nat.strong_induction_on generalizing p with
+  | ind l ih =>
+    by_cases h : p.IsPrimitiveLoop
+    · exact ⟨p, 0, h, (loopPow_one p).symm⟩
+    rw [isPrimitiveLoop_iff] at h
+    push Not at h
+    obtain ⟨q, n, rfl⟩ := h
+    have hq : q.length ≠ 0 := by
+      intro he
+      apply hp
+      rw [length_loopPow, he, Nat.mul_zero]
+    have hlt : q.length < l := by
+      rw [length_loopPow, Nat.add_mul, Nat.two_mul] at hl
+      omega
+    obtain ⟨r, m, hr, rfl⟩ := ih _ hlt hq rfl
+    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero
+      (Nat.mul_ne_zero (Nat.succ_ne_zero m) (Nat.succ_ne_zero (n + 1)))
+    exact ⟨r, k, hr, by rw [← loopPow_mul, hk]⟩
 
 /-- Reversing a primitive loop gives a primitive loop. -/
 theorem IsPrimitiveLoop.reverse [HasInvolutiveReverse V] {x : Path a a}

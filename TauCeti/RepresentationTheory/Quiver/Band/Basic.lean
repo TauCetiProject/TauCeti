@@ -75,4 +75,16 @@ theorem isBand_iff_of_exists_ofPath_mem
     (isString_loopPow_iff_of_exists_ofPath_mem hI h.length_ne_zero).mp h.powers⟩,
     fun ⟨hp, hs, hd, hi⟩ => ⟨hp, hs.loopPow_of_square hd hi⟩⟩
 
+/-- A mixed loop whose square is a string is a positive power of a band at the same vertex. -/
+theorem IsString.exists_isBand_of_square (h : IsString I (p.comp p))
+    (hd : ¬ ∃ x : Path (V := Q) a a, Symmetrify.of.mapPath x = p)
+    (hi : ¬ ∃ x : Path (V := Q) a a, (Symmetrify.of.mapPath x).reverse = p) :
+    ∃ (q : Path a a) (n : ℕ), IsBand I q ∧ p = q.loopPow (n + 1) := by
+  have hp : p.length ≠ 0 := fun e => hd ⟨.nil, (p.eq_nil_of_length_zero e).symm⟩
+  obtain ⟨q, n, hq, rfl⟩ := Path.exists_isPrimitiveLoop_eq_loopPow hp
+  refine ⟨q, n, ⟨hq, fun m => ?_⟩, rfl⟩
+  have hs := h.loopPow_of_square hd hi m
+  rw [← Path.loopPow_mul, Nat.succ_mul, Path.loopPow_add] at hs
+  exact hs.suffix
+
 end TauCeti.PathAlgebra
