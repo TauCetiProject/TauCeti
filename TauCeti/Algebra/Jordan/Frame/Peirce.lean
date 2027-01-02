@@ -33,6 +33,10 @@ over unordered pairs `s : Sym2 ι` of the Peirce blocks `TauCeti.Jordan.peirceBl
 The projection onto `s(i, i)` is `peirceOne R (c i)` and the projection onto `s(i, j)` for `i ≠ j`
 is `peirceHalf R (c i) ∘ₗ peirceHalf R (c j) = 4 • (L_(c i) ∘ₗ L_(c j))`.
 
+The block projections determine an element (`ext_peirceBlockProj`). Scaling each block scales
+its projection by the same scalar (`peirceBlockProj_apply_of_forall_mem`). This gives the
+composition law `quadratic_sum_smul_comp` for two combinations of the same complete system.
+
 We establish the complete Faraut-Koranyi multiplication table for these blocks, the action of
 `L_x` and `2 L_x² - L_(x²)` for `x = ∑ i, a i • c i`, orthogonality of distinct blocks for every
 associative bilinear form, and the identification of the Peirce spaces of any partial sum
@@ -396,6 +400,73 @@ theorem homogeneousComponent_peirceBlock [DecidableEq ι] (hc : IsCompleteSystem
     homogeneousComponent (peirceBlock R c) s(i, j) = peirceBlockProj R c i j := by
   ext x
   simp [coe_decompose_peirceBlock hc]
+
+/-- An element is determined by its components in the Peirce blocks of a complete system. -/
+theorem ext_peirceBlockProj [DecidableEq ι] (hc : IsCompleteSystem c) {x y : J}
+    (h : ∀ i j, peirceBlockProj R c i j x = peirceBlockProj R c i j y) : x = y := by
+  let _ := (isInternal_peirceBlock (R := R) hc).chooseDecomposition
+  refine homogeneousComponent_ext (peirceBlock R c) fun s ↦ ?_
+  induction s using Sym2.ind with
+  | _ i j => simpa only [homogeneousComponent_peirceBlock hc] using h i j
+
+/-- A map that acts by a scalar on each Peirce block scales the corresponding projection
+by that scalar. -/
+theorem peirceBlockProj_apply_of_forall_mem [DecidableEq ι] (hc : IsCompleteSystem c)
+    {f : Module.End R J} {μ : ι → ι → R}
+    (hf : ∀ i j, ∀ y ∈ peirceBlock R c s(i, j), f y = μ i j • y) (i j : ι) (y : J) :
+    peirceBlockProj R c i j (f y) = μ i j • peirceBlockProj R c i j y := by
+  let _ := (isInternal_peirceBlock (R := R) hc).chooseDecomposition
+  have hmem (s : Sym2 ι) (x : J) (hx : x ∈ peirceBlock R c s) : f x ∈ peirceBlock R c s := by
+    induction s using Sym2.ind with
+    | _ k l => exact hf k l x hx ▸ Submodule.smul_mem _ _ hx
+  rw [← coe_decompose_peirceBlock hc, ← DirectSum.map_decompose_restrict _ _ f hmem,
+    coe_decompose_peirceBlock hc, hf i j _ (peirceBlockProj_mem hc i j y)]
+
+/-- Multiplication by `∑ k, a k • c k` scales the component in `J_ij` by `(a i + a j) / 2`. -/
+theorem peirceBlockProj_sum_smul_mul [DecidableEq ι] (hc : IsCompleteSystem c) (a : ι → R)
+    (i j : ι) (y : J) :
+    peirceBlockProj R c i j ((∑ k, a k • c k) * y) =
+      ((a i + a j) * ⅟(2 : R)) • peirceBlockProj R c i j y :=
+  peirceBlockProj_apply_of_forall_mem hc (f := LinearMap.mulLeft R (∑ k, a k • c k))
+    (μ := fun i j ↦ (a i + a j) * ⅟(2 : R))
+    (fun _ _ _ hy ↦ sum_smul_mul_of_mem_peirceBlock hc a hy) i j y
+
+/-- The quadratic representation of `∑ k, a k • c k` scales the component in `J_ij` by
+`a i * a j`. -/
+theorem peirceBlockProj_quadratic_sum_smul [DecidableEq ι] (hc : IsCompleteSystem c)
+    (a : ι → R) (i j : ι) (y : J) :
+    peirceBlockProj R c i j (quadratic R (∑ k, a k • c k) y) =
+      (a i * a j) • peirceBlockProj R c i j y :=
+  peirceBlockProj_apply_of_forall_mem hc (μ := fun i j ↦ a i * a j)
+    (fun _ _ _ hy ↦ quadratic_sum_smul_of_mem_peirceBlock hc a hy) i j y
+
+/-- An element all of whose off-diagonal components vanish is the sum of its components in the
+spaces `J_1(c i)`. -/
+theorem sum_peirceOne_eq_self [DecidableEq ι] (hc : IsCompleteSystem c) {b : J}
+    (h : ∀ i j, i ≠ j → peirceBlockProj R c i j b = 0) : ∑ i, peirceOne R (c i) b = b := by
+  classical
+  let _ := (isInternal_peirceBlock (R := R) hc).chooseDecomposition
+  have hsupp : (DirectSum.decompose (peirceBlock R c) b).support ⊆
+      Finset.univ.image (Sym2.diag : ι → Sym2 ι) := fun s hs ↦ by
+    rw [DirectSum.mem_support_decompose_iff] at hs
+    induction s using Sym2.ind with
+    | _ i j =>
+      rw [coe_decompose_peirceBlock hc] at hs
+      obtain rfl : i = j := by_contra fun hij ↦ hs (h i j hij)
+      exact Finset.mem_image_of_mem Sym2.diag (Finset.mem_univ i)
+  have hsum := DirectSum.sum_decompose_of_support_subset _ b hsupp
+  rw [Finset.sum_image Sym2.diag_injective.injOn] at hsum
+  simpa only [Sym2.diag, coe_decompose_peirceBlock hc, peirceBlockProj_diag] using hsum
+
+/-- Composing the quadratic representations of two combinations of the same complete system
+multiplies their coefficients pointwise. -/
+theorem quadratic_sum_smul_comp (hc : IsCompleteSystem c) (a b : ι → R) :
+    quadratic R (∑ k, a k • c k) ∘ₗ quadratic R (∑ k, b k • c k) =
+      quadratic R (∑ k, (a k * b k) • c k) := by
+  classical
+  refine LinearMap.ext fun y ↦ ext_peirceBlockProj (R := R) hc fun i j ↦ ?_
+  simp only [LinearMap.comp_apply, peirceBlockProj_quadratic_sum_smul hc, smul_smul]
+  rw [mul_mul_mul_comm]
 
 /-! ## Faraut-Koranyi block multiplication table -/
 
