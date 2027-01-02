@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import TauCeti.Algebra.Module.Involution.WittGroup.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Prod
 
 /-!
 # Symmetric bilinear forms and the symmetric Witt group of a commutative ring
@@ -23,15 +24,19 @@ bilinear forms apply to the symmetric Witt group of `R`.
 
 * `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.toBilinForm`: the perfect symmetric
   bilinear form of a nonsingular symmetric form.
-* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.ofBilinForm`: the nonsingular symmetric
-  form of a perfect symmetric bilinear form.
+* `LinearMap.BilinForm.toNonsingularSymmetricForm`: the nonsingular symmetric form of a perfect
+  symmetric bilinear form.
 
 ## Main results
 
-* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.isIsometric_iff_equivalent_toBilinForm`:
-  forms are isometric if and only if their bilinear forms are equivalent.
-* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.isMetabolic_iff_exists_toBilinForm`: a form
-  is metabolic if and only if its bilinear form has a Lagrangian.
+The following are in the namespace `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm`.
+
+* `isIsometric_iff_equivalent_toBilinForm`: forms are isometric if and only if their bilinear forms
+  are equivalent.
+* `isMetabolic_iff_exists_isLagrangian_toBilinForm`: a form is metabolic if and only if its bilinear
+  form has a Lagrangian.
+* `IsMetabolic.of_orthogonalSum`: over a field, metabolic forms can be cancelled from orthogonal
+  sums.
 -/
 
 public section
@@ -62,16 +67,21 @@ theorem isSymm_toBilinForm (X : (trivial R R).NonsingularSymmetricForm) : X.toBi
 instance isPerfPair_toBilinForm : X.toBilinForm.IsPerfPair :=
   .of_bijective _ ((formDualTrivialEquiv X.carrier).bijective.comp X.form.bijective)
 
-section OfBilinForm
+end TauCeti.ModuleWithInvolution.NonsingularSymmetricForm
 
-variable {P : Type u} [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
-  (B : LinearMap.BilinForm R P) [B.IsPerfPair] (hB : B.IsSymm)
+namespace LinearMap.BilinForm
+
+open TauCeti.ModuleWithInvolution NonsingularSymmetricForm
+
+variable {R : Type u} [CommRing R] {P : Type u} [AddCommGroup P] [Module R P] [Module.Finite R P]
+  [Module.Projective R P] (B : LinearMap.BilinForm R P) [B.IsPerfPair] (hB : B.IsSymm)
 
 /-- The nonsingular symmetric form of a perfect symmetric bilinear form on a finitely generated
 projective module. -/
 -- As for `orthogonalSum`, the body is exposed and implicitly reducible because the type of `form`
 -- depends on `carrier`.
-@[expose, implicit_reducible] def ofBilinForm : (trivial R R).NonsingularSymmetricForm where
+@[expose, implicit_reducible] def toNonsingularSymmetricForm :
+    (trivial R R).NonsingularSymmetricForm where
   carrier := .of R P
   finite := inferInstanceAs (Module.Finite R P)
   projective := inferInstanceAs (Module.Projective R P)
@@ -81,28 +91,36 @@ projective module. -/
     simpa using hB.eq y x
 
 /-- The underlying module of the form of `B` is that of `B`. -/
--- Not a `simp` lemma: rewriting the carrier would block `ofBilinForm_form_apply`.
-theorem ofBilinForm_carrier : (ofBilinForm B hB).carrier = .of R P :=
+-- Not a `simp` lemma: rewriting the carrier would block `toNonsingularSymmetricForm_form_apply`.
+theorem toNonsingularSymmetricForm_carrier : (B.toNonsingularSymmetricForm hB).carrier = .of R P :=
   rfl
 
 /-- The values of the form of `B` are those of `B`. -/
 @[simp]
-theorem ofBilinForm_form_apply (x y : P) : (ofBilinForm B hB).form x y = B x y := by
-  simp [ofBilinForm]
+theorem toNonsingularSymmetricForm_form_apply (x y : P) :
+    (B.toNonsingularSymmetricForm hB).form x y = B x y := by
+  simp [toNonsingularSymmetricForm]
 
 /-- The bilinear form of the form of `B` is `B`. -/
 @[simp]
-theorem toBilinForm_ofBilinForm : (ofBilinForm B hB).toBilinForm = B :=
-  LinearMap.ext₂ fun x y ↦ (toBilinForm_apply x y).trans (ofBilinForm_form_apply B hB x y)
+theorem toBilinForm_toNonsingularSymmetricForm :
+    (B.toNonsingularSymmetricForm hB).toBilinForm = B :=
+  LinearMap.ext₂ fun x y ↦ (toBilinForm_apply x y).trans
+    (toNonsingularSymmetricForm_form_apply B hB x y)
 
-end OfBilinForm
+end LinearMap.BilinForm
+
+namespace TauCeti.ModuleWithInvolution.NonsingularSymmetricForm
+
+variable {R : Type u} [CommRing R] {X Y : (trivial R R).NonsingularSymmetricForm}
 
 /-- A nonsingular symmetric form is the form of its bilinear form. -/
 @[simp]
-theorem ofBilinForm_toBilinForm (X : (trivial R R).NonsingularSymmetricForm) :
-    ofBilinForm X.toBilinForm X.isSymm_toBilinForm = X :=
+theorem toNonsingularSymmetricForm_toBilinForm (X : (trivial R R).NonsingularSymmetricForm) :
+    X.toBilinForm.toNonsingularSymmetricForm X.isSymm_toBilinForm = X :=
   NonsingularSymmetricForm.ext rfl <| heq_of_eq <| LinearEquiv.ext fun x ↦ FormDual.ext fun y ↦
-    (ofBilinForm_form_apply _ _ x y).trans (X.toBilinForm_apply x y)
+    (LinearMap.BilinForm.toNonsingularSymmetricForm_form_apply _ _ x y).trans
+      (X.toBilinForm_apply x y)
 
 /-- The bilinear form of the zero form is zero. -/
 @[simp]
@@ -148,8 +166,21 @@ theorem isLagrangian_form_iff {N : Submodule R X.carrier} :
     exact forall₂_congr fun y _ ↦ (h x y).symm
 
 /-- A nonsingular symmetric form is metabolic if and only if its bilinear form has a Lagrangian. -/
-theorem isMetabolic_iff_exists_toBilinForm :
+theorem isMetabolic_iff_exists_isLagrangian_toBilinForm :
     IsMetabolic X ↔ ∃ N, X.toBilinForm.IsLagrangian N :=
   isMetabolic_iff.trans (exists_congr fun _ ↦ isLagrangian_form_iff)
+
+/-- **Cancellation of metabolic forms.** Over a field, a form is metabolic if it becomes metabolic
+after adding a metabolic form. -/
+theorem IsMetabolic.of_orthogonalSum {K : Type u} [Field K]
+    {X A : (trivial K K).NonsingularSymmetricForm} (hA : IsMetabolic A)
+    (h : IsMetabolic (X.orthogonalSum A)) : IsMetabolic X := by
+  rw [isMetabolic_iff_exists_isLagrangian_toBilinForm] at hA h ⊢
+  obtain ⟨N, hN⟩ := hA
+  obtain ⟨L, hL⟩ := h
+  rw [toBilinForm_orthogonalSum] at hL
+  have hflip : A.toBilinForm.flip = A.toBilinForm :=
+    LinearMap.BilinForm.isSymm_iff_flip.1 A.isSymm_toBilinForm
+  exact ⟨_, hL.map_fst_inf_prod (by rwa [hflip])⟩
 
 end TauCeti.ModuleWithInvolution.NonsingularSymmetricForm

@@ -54,10 +54,11 @@ variable (S : Type u) [CommRing S] [Algebra R S]
 
 /-- The **extension of scalars** `(S ⊗ P, (s ⊗ x, t ⊗ y) ↦ s t b(x, y))` of a nonsingular symmetric
 form `(P, b)` along an algebra `S`. -/
--- The body is exposed for the same reason as that of `ofBilinForm`.
+-- The body is exposed for the same reason as that of
+-- `LinearMap.BilinForm.toNonsingularSymmetricForm`.
 @[expose, implicit_reducible] def baseChange (X : (trivial R R).NonsingularSymmetricForm) :
     (trivial S S).NonsingularSymmetricForm :=
-  ofBilinForm (X.toBilinForm.baseChange S)
+  (X.toBilinForm.baseChange S).toNonsingularSymmetricForm
     (LinearMap.BilinForm.isSymm_baseChange S X.isSymm_toBilinForm)
 
 variable (X Y : (trivial R R).NonsingularSymmetricForm)
@@ -70,7 +71,7 @@ theorem baseChange_carrier : (X.baseChange S).carrier = .of S (S ⊗[R] X.carrie
 /-- The bilinear form of the extension of scalars is the extension of the bilinear form. -/
 -- Not a `simp` lemma: `simp` evaluates the left-hand side by `baseChange_form_tmul_tmul`.
 theorem toBilinForm_baseChange : (X.baseChange S).toBilinForm = X.toBilinForm.baseChange S :=
-  toBilinForm_ofBilinForm ..
+  LinearMap.BilinForm.toBilinForm_toNonsingularSymmetricForm ..
 
 /-- The values of the extension of scalars on pure tensors. -/
 @[simp]
@@ -91,12 +92,28 @@ theorem IsIsometric.baseChange (h : IsIsometric X Y) :
 
 /-- Extension of scalars preserves metabolic forms. -/
 theorem IsMetabolic.baseChange (h : IsMetabolic X) : IsMetabolic (X.baseChange S) := by
-  rw [isMetabolic_iff_exists_toBilinForm] at h ⊢
+  rw [isMetabolic_iff_exists_isLagrangian_toBilinForm] at h ⊢
   obtain ⟨N, hN⟩ := h
   rw [toBilinForm_baseChange]
   exact ⟨_, hN.baseChange S⟩
 
 variable (X Y)
+
+/-- Extension of scalars commutes with negation. -/
+@[simp]
+theorem baseChange_neg : (-X).baseChange S = -X.baseChange S := by
+  rw [← (-X.baseChange S).toNonsingularSymmetricForm_toBilinForm]
+  simp only [NonsingularSymmetricForm.baseChange, toBilinForm_neg,
+    LinearMap.BilinForm.baseChange_neg, LinearMap.BilinForm.toBilinForm_toNonsingularSymmetricForm]
+
+variable (R) in
+/-- The extension of scalars of the zero form is zero up to isometry. -/
+@[simp]
+theorem isIsometric_baseChange_zero :
+    IsIsometric ((0 : (trivial R R).NonsingularSymmetricForm).baseChange S) 0 := by
+  have : Subsingleton ((0 : (trivial R R).NonsingularSymmetricForm).baseChange S).carrier :=
+    inferInstanceAs (Subsingleton (S ⊗[R] (0 : (trivial R R).NonsingularSymmetricForm).carrier))
+  exact isIsometric_iff.2 ⟨0, fun x y ↦ by simp [Subsingleton.elim x 0]⟩
 
 /-- Extension of scalars commutes with orthogonal sums up to isometry. -/
 theorem isIsometric_baseChange_orthogonalSum :

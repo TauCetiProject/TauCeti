@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Involution.WittGroup.BaseChange
 public import TauCeti.RingTheory.PruferDomain.Dedekind
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Localization
-import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Prod
 
 /-!
 # The symmetric Witt group of a Dedekind domain injects into that of its fraction field
@@ -52,23 +51,13 @@ variable {R : Type u} [CommRing R] [IsDomain R] [IsPruferDomain R]
 
 namespace NonsingularSymmetricForm
 
-/-- Over a field, a form is metabolic if it becomes metabolic after adding a metabolic form. -/
-private theorem IsMetabolic.of_orthogonalSum {K : Type u} [Field K]
-    {X A : (trivial K K).NonsingularSymmetricForm} (hA : IsMetabolic A)
-    (h : IsMetabolic (X.orthogonalSum A)) : IsMetabolic X := by
-  rw [isMetabolic_iff_exists_toBilinForm] at hA h ⊢
-  obtain ⟨N, hN⟩ := hA
-  obtain ⟨L, hL⟩ := h
-  rw [toBilinForm_orthogonalSum] at hL
-  exact ⟨_, hL.map_fst_inf_prod A.isSymm_toBilinForm.isRefl hN⟩
-
 /-- A nonsingular symmetric form over a Prüfer domain, for instance a Dedekind domain, is metabolic
 if and only if its extension to an injective localization is, for instance to the fraction field. -/
 theorem isMetabolic_baseChange_iff (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
     (p : Submonoid R) [IsLocalization p S] {X : (trivial R R).NonsingularSymmetricForm} :
     IsMetabolic (X.baseChange S) ↔ IsMetabolic X := by
-  rw [isMetabolic_iff_exists_toBilinForm, isMetabolic_iff_exists_toBilinForm,
-    toBilinForm_baseChange]
+  rw [isMetabolic_iff_exists_isLagrangian_toBilinForm,
+    isMetabolic_iff_exists_isLagrangian_toBilinForm, toBilinForm_baseChange]
   exact LinearMap.BilinForm.exists_isLagrangian_baseChange_iff S p _
 
 end NonsingularSymmetricForm
@@ -91,8 +80,9 @@ theorem mk_eq_zero_iff_isMetabolic {X : (trivial R R).NonsingularSymmetricForm} 
 variable (R) in
 /-- **The symmetric Witt group of a Dedekind domain injects into that of its fraction field**, in
 every characteristic. This holds for every Prüfer domain. -/
-theorem baseChange_injective (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K] :
+theorem baseChange_injective (K : Type u) [CommRing K] [Algebra R K] [IsFractionRing R K] :
     Function.Injective (baseChange R K) := by
+  let : Field K := IsFractionRing.toField R
   refine (injective_iff_map_eq_zero _).2 (mk_surjective.forall.2 fun X h ↦ ?_)
   rw [baseChange_mk, mk_eq_zero_iff_isMetabolic,
     isMetabolic_baseChange_iff K (nonZeroDivisors R)] at h

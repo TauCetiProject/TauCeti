@@ -12,14 +12,16 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 /-!
 # Lagrangians of orthogonal sums of bilinear forms
 
-Let `B` and `C` be bilinear forms on vector spaces `V` and `W` over a field. If `L` is a Lagrangian
-of the orthogonal sum `B ⊕ C` and `N` is a finite-dimensional Lagrangian of `C`, then the vectors
-`v` for which some `(v, n)` with `n ∈ N` lies in `L` form a Lagrangian of `B`. This is the reduction
-of `L` by the isotropic subspace `0 × N`, whose orthogonal is `V × N`.
+Let `B` and `C` be bilinear forms on vector spaces `V` and `W` over a field. Let `L` be a Lagrangian
+of the orthogonal sum `B ⊕ C`, and let `N` be a finite-dimensional subspace of `W` equal to its left
+orthogonal for `C`, that is, a Lagrangian of the flip of `C`. If `C` is symmetric, this says that
+`N` is a Lagrangian of `C`. Then the vectors `v` for which some `(v, n)` with `n ∈ N` lies in `L`
+form a Lagrangian of `B`. This is the reduction of `L` by the isotropic subspace `0 × N`, whose left
+orthogonal is `V × N`.
 
-Consequently metabolic forms can be cancelled: a form over a field which becomes metabolic after
-adding a metabolic form is itself metabolic. This holds in every characteristic, including
-characteristic two, where metabolic forms need not be hyperbolic.
+Consequently metabolic symmetric forms on finite-dimensional spaces can be cancelled: such a form
+which becomes metabolic after adding another metabolic one is itself metabolic. This holds in every
+characteristic, including characteristic two, where metabolic forms need not be hyperbolic.
 -/
 
 public section
@@ -30,17 +32,16 @@ variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W
   {B : LinearMap.BilinForm K V} {C : LinearMap.BilinForm K W}
 
 /-- **Cancellation of Lagrangians.** Over a field, let `L` be a Lagrangian of `B ⊕ C` and `N` a
-finite-dimensional Lagrangian of the reflexive form `C`. Then the projection of `L ∩ (V × N)` to `V`
-is a Lagrangian of `B`. -/
+finite-dimensional Lagrangian of the flip of `C`, that is, a subspace equal to its left orthogonal
+for `C`. Then the projection of `L ∩ (V × N)` to `V` is a Lagrangian of `B`. -/
 theorem IsLagrangian.map_fst_inf_prod {L : Submodule K (V × W)} {N : Submodule K W}
-    [FiniteDimensional K N] (hL : (B.prod C).IsLagrangian L) (hC : C.IsRefl)
-    (hN : C.IsLagrangian N) :
+    [FiniteDimensional K N] (hL : (B.prod C).IsLagrangian L) (hN : C.flip.IsLagrangian N) :
     B.IsLagrangian ((L ⊓ Submodule.prod ⊤ N).map (LinearMap.fst K V W)) := by
   have horth : (N.map (LinearMap.inr K V W)).orthogonalBilin (B.prod C).flip =
       Submodule.prod ⊤ N := by
     ext x
     rw [Submodule.mem_prod, hN.mem_iff]
-    simp [Submodule.mem_orthogonalBilin, hC.eq_iff]
+    simp [Submodule.mem_orthogonalBilin]
   have hperp : (L ⊓ Submodule.prod ⊤ N).orthogonalBilin (B.prod C) =
       L ⊔ N.map (LinearMap.inr K V W) := by
     rw [← horth]
@@ -57,6 +58,7 @@ theorem IsLagrangian.map_fst_inf_prod {L : Submodule K (V × W)} {N : Submodule 
   · rintro _ ⟨y, ⟨hyL, -, hyN⟩, rfl⟩
     rw [mem_orthogonal_iff]
     rintro _ ⟨x, ⟨hxL, -, hxN⟩, rfl⟩
-    simpa [hN.apply_eq_zero hxN hyN] using hL.apply_eq_zero hxL hyL
+    have hxy : C x.2 y.2 = 0 := hN.apply_eq_zero hyN hxN
+    simpa [hxy] using hL.apply_eq_zero hxL hyL
 
 end LinearMap.BilinForm
