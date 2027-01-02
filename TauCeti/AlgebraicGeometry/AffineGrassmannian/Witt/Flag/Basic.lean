@@ -47,7 +47,9 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
 * `TauCeti.AffineGrassmannian.mem_wittFlags_of_isStandardChain`: over every `S`, the translates of
   the standard chain are points.
 * `TauCeti.AffineGrassmannian.preimage_wittFlags_piMap_wittTranslateHom`: invariance under the
-  translations by `GL_n(W(k)[1/p])`.
+  translations by `GL_n(W(k)[1/p])`;
+  `TauCeti.AffineGrassmannian.smul_mem_wittFlags_perfectRestrictScalars_iff` is the version for an
+  element over a `k`-algebra.
 * `TauCeti.AffineGrassmannian.pi_map_smul_standardChain` and
   `TauCeti.AffineGrassmannian.pi_map_perfectStructureMap_smul_standardChain`: the base change of the
   translate `g L` of the standard chain to a perfect algebra.
@@ -140,6 +142,22 @@ theorem preimage_wittFlags_piMap_wittTranslateHom
   rw [Subfunctor.preimage_obj, Set.mem_preimage, mem_wittFlags, mem_wittFlags]
   simp only [FunctorToTypes.piMap_app_apply, wittTranslateHom_app_apply,
     awayNatCastBaseChange_GL_smul, isStandardChain_smul_iff]
+
+/-- Let `A` be a `k`-algebra and `T` a perfect algebra over `A`. A tuple `Φ` of lattices over `T` is
+a point of the affine flag variety over `A` if and only if its translate `g Φ` by an element `g` of
+`GL_n(W(A)[1/p])` is a point over the restriction of `T` to `k`. -/
+theorem smul_mem_wittFlags_perfectRestrictScalars_iff {A : Type*} [CommRing A] [Algebra k A]
+    (g : GL (Fin n) (Localization.Away (p : 𝕎 A)))
+    (T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := A) p).FullSubcategory)
+    {Φ : Fin n → ProjectiveLattice (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj))
+      (Fin n → Localization.Away (p : 𝕎 T.obj))} :
+    (fun i ↦ wittMapGL T.obj g • Φ i) ∈
+        (wittFlags p k n).obj ((perfectRestrictScalars (p := p) (algebraMap k A)).obj T) ↔
+      Φ ∈ (wittFlags p A n).obj T := by
+  refine (mem_wittFlags (k := k)).trans (.trans ?_ (mem_wittFlags (k := A)).symm)
+  simp only [awayNatCastBaseChange_GL_smul, isStandardChain_smul_iff]
+  -- By definition, the restriction of scalars of `T` to `k` has the same underlying ring as `T`.
+  rfl
 
 /-- Over a perfect field `K`, the points of the affine flag variety are the translates of the
 standard chain by `GL_n(W(K)[1/p])`. By `TauCeti.ProjectiveLattice.forall_smul_standardChain_eq_iff`

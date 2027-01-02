@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
+public import TauCeti.Algebra.DirectSum.Algebra
 public import TauCeti.Algebra.DirectSum.Pow
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
@@ -168,19 +169,10 @@ singular cohomology groups with coefficients in a commutative ring `k` a graded 
 the class `1 ∈ H⁰(X; k)` of the constant cocycle. -/
 instance singularCohomologyGRing :
     GRing fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
-  TauCeti.ModuleCat.gRingOfHomogeneous _
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
-    (fun p q ↦ ModuleCat.ofHom
-      (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
-    (fun _ ↦ TauCeti.ModuleCat.one_mul_of_bilinear _
-      (X.singularCup k (λ_ _).inv (λ_ _).hom)
-      fun b ↦ by simp [singularCohomologyOne_apply])
-    (fun _ ↦ TauCeti.ModuleCat.mul_one_of_bilinear _
-      (X.singularCup k (λ_ _).inv (λ_ _).hom)
-      fun a ↦ by simp [singularCohomologyOne_apply])
-    (fun _ _ _ ↦ TauCeti.ModuleCat.mul_assoc_of_bilinear
-      (X.singularCup k (λ_ _).inv (λ_ _).hom)
-      (X.singularCup_assoc_unit k _ _ _ _))
+  TauCeti.DirectSum.gRingOfBilinear
+    (A := fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
+    (X.singularCup k (λ_ _).inv (λ_ _).hom) X.singularCohomologyZeroOne
+    (fun _ ↦ by simp) (fun _ ↦ by simp) (X.singularCup_assoc_unit k _ _ _ _)
 
 /-- In the cohomology ring the product of homogeneous classes is their cup product. -/
 @[simp]
@@ -191,9 +183,7 @@ theorem singularCohomologyGRing_gMul {p q : ℕ}
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
         a b =
       X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl a b :=
-  (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ a b).trans
-    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ a b)
+  (rfl)
 
 /-- In the cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -201,20 +191,16 @@ theorem singularCohomologyGRing_gOne :
     GradedMonoid.GOne.one
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) =
       X.singularCohomologyZeroOne :=
-  (TauCeti.ModuleCat.gRingOfHomogeneous_gOne _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _).trans
-    ((X.singularCohomologyOne_apply 1).trans (one_smul k _))
+  (rfl)
 
 /-- **The singular cohomology ring is a `k`-algebra**: the structure map `k → H⁰(X; k)` sends `r`
 to `r • 1`, so that the scalar multiplication of `H*(X; k)` is the product with `r • 1`. -/
 instance singularCohomologyGAlgebra :
     GAlgebra k fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
-  TauCeti.ModuleCat.gAlgebraOfHomogeneous
-    (fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
-    (fun p q ↦ ModuleCat.ofHom
-      (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
-    _ _ _
+  TauCeti.DirectSum.gAlgebraOfBilinear
+    (A := fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
+    (X.singularCup k (λ_ _).inv (λ_ _).hom) X.singularCohomologyZeroOne
+    (fun _ ↦ by simp) (fun _ ↦ by simp) (X.singularCup_assoc_unit k _ _ _ _)
 
 /-- The structure map `k → H⁰(X; k)` of the cohomology ring sends `r` to `r • 1`. -/
 @[simp]
@@ -222,8 +208,7 @@ theorem singularCohomologyGAlgebra_toFun (r : k) :
     GAlgebra.toFun (R := k)
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) r =
       r • X.singularCohomologyZeroOne :=
-  (TauCeti.ModuleCat.gAlgebraOfHomogeneous_toFun _ X.singularCohomologyOne
-    (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ r).trans (X.singularCohomologyOne_apply r)
+  (rfl)
 
 /-- **The structure map of the cohomology ring** sends `r ∈ k` to `r • 1`, for the unit class
 `1 ∈ H⁰(X; k)`. -/

@@ -43,6 +43,7 @@ simply connected Chevalley groups
 
 ## Main definitions
 
+* `TauCeti.CurrentAlgebra.ArtinianLoopsFixCenter`: the hypothesis that the loops fix the center.
 * `TauCeti.CurrentAlgebra.ArtinianLift`, `TauCeti.CurrentAlgebra.JetLift`: the two types of lifts.
 * `TauCeti.CurrentAlgebra.ArtinianLift.toJetLift`,
   `TauCeti.CurrentAlgebra.ArtinianLift.toPointLift`: the forgetful maps. The transport functors of
@@ -100,15 +101,25 @@ variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
 
 section Artinian
 
+/-- **The loops with Artinian coefficients fix the center**: for every local Artinian `k`-algebra
+`R` with residue field `k`, the loops with coefficients in `R` fix the image of the center of `Û` in
+the base change of `Û` to `R`. -/
+-- This is a structure, and not the statement for all `R`, so that the types of lifts for a given
+-- group contain it with the instances of that group. The statement itself contains the instances
+-- in a different form there, and comparing the two exceeds the default recursion depth.
+structure ArtinianLoopsFixCenter : Prop where
+  /-- The loops with coefficients in `R` fix `1 ⊗ z`, for `z` in the center. -/
+  one_tmul (R : ArtinLocalAlg k k)
+    (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
+    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)) :
+    baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
+      ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
+        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)
+
 variable {Γ : ArtinLocalAlg k k ⥤ Cat.{v₁, u₁}}
   (χ : ∀ R, Γ.obj R →
     (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] (ArtinLocalAlg.forget k k).obj R))
-  (hz : ∀ (R : ArtinLocalAlg k k)
-    (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
-    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
-    baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
-      ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
-        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a))
+  (hz : ArtinianLoopsFixCenter hΦ hΦs a)
   (hχ : ∀ {R S : ArtinLocalAlg k k} (f : R ⟶ S) (p : Γ.obj R),
     ((ArtinLocalAlg.forget k k).map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p))
 
@@ -118,12 +129,19 @@ field `k`, whose transport functors over `R` are `R`-linear. -/
 @[ext]
 structure ArtinianLift where
   /-- The underlying relative equivariant lift. -/
-  val : RelativeEquivariantLift (loopCharacterFamily hΦ hΦs a χ hz hχ)
+  val : RelativeEquivariantLift (loopCharacterFamily hΦ hΦs a χ hz.one_tmul hχ)
   /-- The transport functors over `R` are `R`-linear. -/
   isLinear : val.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R
 
 /-- The categories prescribed over the algebras `R` with `𝔪 ^ (n + 1) = 0` are `R`-linear. -/
-instance linearFiberJet (n : ℕ)
+-- The hypothesis on the loops is stated for all `R` here: instance search does not find a proof of
+-- `ArtinianLoopsFixCenter`, as it is determined only up to proof irrelevance.
+instance linearFiberJet (hz : ∀ (R : ArtinLocalAlg k k)
+      (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
+      (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
+      baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
+        ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
+          1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) (n : ℕ)
     (R : (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).FullSubcategory)
     (p : ((ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι ⋙ Γ).obj R) :
     CategoryTheory.Linear ((ArtinLocalAlg.forget k k).obj R.obj) (EquivariantGroupoidLift.fiber
@@ -143,7 +161,7 @@ structure JetLift (n : ℕ) where
   val : RelativeEquivariantLift
     ((prescribedParametersPre
       (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι).toPseudofunctor.comp
-        (loopCharacterFamily hΦ hΦs a χ hz hχ))
+        (loopCharacterFamily hΦ hΦs a χ hz.one_tmul hχ))
   /-- The transport functors over `R` are `R`-linear. -/
   isLinear : val.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R.obj
 
@@ -168,7 +186,8 @@ variable {hΦ hΦs a χ hz hχ} (L : ArtinianLift hΦ hΦs a χ hz hχ)
 
 /-- The restriction of a lift over all Artinian coefficients to the coefficients of jets of order
 `n`, the algebras whose maximal ideal has `(n + 1)`-st power zero. -/
-def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
+-- Exposed so that the values over coefficients of jets can be compared with those of `L`.
+@[expose] def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
   have := L.isLinear
   ⟨L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι,
     RelativeEquivariantLift.isLinear_pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι
@@ -242,7 +261,7 @@ theorem residueCharacter_comp_centerCongr_symm (p : Γ.obj (ArtinLocalAlg.residu
   Subalgebra.comp_centerCongr_symm_of_one_tmul
     (Algebra.TensorProduct.includeRight_bijective
       (ArtinLocalAlg.algebraMap_forget_residue_bijective k)).injective
-    (hz (ArtinLocalAlg.residue k k) g)
+    (hz.one_tmul (ArtinLocalAlg.residue k k) g)
     (baseChangeLoopCompletedEnvelopingRingAut_forget_residue_one_tmul hΦ hΦs a g) _
 
 namespace ArtinianLift
@@ -340,12 +359,7 @@ variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H]
   {Γ : ArtinLocalAlg k k ⥤ Cat.{v₁, u₁}}
   {χ : ∀ R, Γ.obj R →
     (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] (ArtinLocalAlg.forget k k).obj R)}
-  {hz : ∀ (R : ArtinLocalAlg k k)
-    (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
-    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
-    baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
-      ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
-        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)}
+  {hz : ArtinianLoopsFixCenter hΦ hΦs a}
   {hχ : ∀ {R S : ArtinLocalAlg k k} (f : R ⟶ S) (p : Γ.obj R),
     ((ArtinLocalAlg.forget k k).map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p)}
   (L : ArtinianLift hΦ hΦs a χ hz hχ)

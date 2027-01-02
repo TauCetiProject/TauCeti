@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Simple
 public import TauCeti.Order.CompactlyGenerated
 public import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 public import TauCeti.RingTheory.Idempotents.Semiperfect
+import TauCeti.RingTheory.Idempotents.Retraction
+import TauCeti.RingTheory.SimpleModule.Pi
 
 /-!
 # Projective covers of finitely generated modules over semiperfect rings
@@ -53,6 +55,8 @@ rings by projective covers (`TauCeti.isSemiperfectRing_tfae`).
 * `TauCeti.exists_isProjectiveCover_pi_of_forall_isCoatom_exists_isProjectiveCover`: a finitely
   generated module whose simple quotients have projective covers has a projective cover by a
   finite product of them.
+* `TauCeti.exists_orthogonalIdempotents_of_isProjectiveCover`: over any ring, the covers of
+  finitely many pairwise nonisomorphic simples admit orthogonal primitive representatives.
 * `CompleteOrthogonalIdempotents.exists_isProjectiveCover_of_isLocalRing_corner`: for a complete
   family of orthogonal idempotents with local corners, every simple module is covered by some
   `Reᵢ`.
@@ -173,6 +177,40 @@ theorem exists_isProjectiveCover_pi_of_forall_isCoatom_exists_isProjectiveCover 
     exact neg_mem (Submodule.sum_mem _ fun j hj ↦ hfV (Finset.ne_of_mem_erase hj) _)
 
 end Generation
+
+/-- Projective covers of a finite family of pairwise nonisomorphic simple modules
+admit simultaneous representatives by orthogonal primitive idempotents. -/
+theorem exists_orthogonalIdempotents_of_isProjectiveCover {I : Type*} [Finite I]
+    {L : I → Type*} [∀ i, AddCommGroup (L i)] [∀ i, Module R (L i)]
+    [∀ i, IsSimpleModule R (L i)]
+    {P : I → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
+    {f : ∀ i, P i →ₗ[R] L i} (hf : ∀ i, IsProjectiveCover (f i))
+    (hL : ∀ i j, Nonempty (L i ≃ₗ[R] L j) → i = j) :
+    ∃ e : I → R, OrthogonalIdempotents e ∧ (∀ i, IsPrimitiveIdempotent (e i)) ∧
+      ∀ i, Nonempty (P i ≃ₗ[R] (Ideal.span {e i} : Ideal R)) := by
+  classical
+  let (i : I) := Module.addCommMonoidToAddCommGroup R (M := P i)
+  have h (i : I) : ∃ p : R →ₗ[R] P i, Function.Surjective p := by
+    have := IsSimpleModule.nontrivial R (L i)
+    obtain ⟨x, hx⟩ := exists_ne (0 : L i)
+    obtain ⟨p, -, hp⟩ :=
+      (hf i).exists_surjective (IsSimpleModule.toSpanSingleton_surjective R hx)
+    exact ⟨p, hp⟩
+  choose p hp using h
+  have (i : I) := (hf i).projective
+  have hpi : Function.Surjective (LinearMap.pi p) :=
+    surjective_pi_of_isSuperfluous_ker hL (f := f) (p := p)
+      (fun i ↦ (hf i).isSuperfluous_ker) (fun i ↦ (hf i).surjective.comp (hp i))
+  -- Lift the coordinate inclusions through the same surjection to get orthogonal projections.
+  choose s hs using fun i ↦ Module.projective_lifting_property (LinearMap.pi p)
+    (LinearMap.single R P i) hpi
+  have hcomp (i j : I) : p i ∘ₗ s j = LinearMap.proj i ∘ₗ LinearMap.single R P j := by
+    rw [← hs j, ← LinearMap.comp_assoc, LinearMap.proj_pi]
+  obtain ⟨he, hP⟩ := orthogonalIdempotents_of_retractions p s
+    (fun i ↦ (hcomp i i).trans (LinearMap.proj_comp_single_same R P i))
+    (fun i j hij ↦ (hcomp i j).trans (LinearMap.proj_comp_single_ne R P i j hij))
+  exact ⟨_, he, fun i ↦ isPrimitiveIdempotent_of_isIndecomposableModule (he.idem i)
+    ((hf i).isIndecomposableModule.of_linearEquiv (hP i).some), hP⟩
 
 section Semiperfect
 

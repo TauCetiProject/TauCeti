@@ -118,6 +118,13 @@ theorem cuspOrbitOfSL2Z_val (γ : SL(2, ℤ)) :
       Quotient.mk'' (sl2zToPSL2R γ • (∞ : OnePoint ℝ)) :=
   cuspOrbitMk_val _
 
+/-- The map on cusp orbits preserves the representative `γ • ∞`. -/
+@[simp]
+theorem cuspOrbitMap_cuspOrbitOfSL2Z {H K : Subgroup SL(2, ℤ)} [H.FiniteIndex] [K.FiniteIndex]
+    (h : H.map sl2zToPSL2R ≤ K.map sl2zToPSL2R) (γ : SL(2, ℤ)) :
+    cuspOrbitMap h (H.cuspOrbitOfSL2Z γ) = K.cuspOrbitOfSL2Z γ :=
+  Subtype.ext (by simp)
+
 /-- Every cusp orbit of a finite-index subgroup of `SL(2, ℤ)` is the orbit of `γ • ∞` for some
 `γ ∈ SL(2, ℤ)`. -/
 theorem cuspOrbitOfSL2Z_surjective : Function.Surjective H.cuspOrbitOfSL2Z := by
