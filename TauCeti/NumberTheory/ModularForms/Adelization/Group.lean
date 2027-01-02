@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -34,6 +35,9 @@ element of `GL₂(ℚ)^+` whose finite part lies in `J`.
 
 * `TauCeti.AdelicGL2.continuous_glEquiv`, `TauCeti.AdelicGL2.continuous_glEquiv_symm`: the
   isomorphism `glEquiv` is a homeomorphism.
+* `TauCeti.AdelicGL2.discreteTopology_range_ofRat`: `GL₂(ℚ)` is discrete in `GL₂(𝔸)`.
+* `TauCeti.AdelicGL2.upperRightHom_eq_ofReal_mul_ofFinite`: the real and finite parts of an adelic
+  matrix `[[1, a], [0, 1]]`.
 * `TauCeti.AdelicGL2.glEquiv_ofRat_mul_ofReal_mul_ofFinite`: the components of a product `γ g u`.
 * `TauCeti.AdelicGL2.exists_ofRat_mul_ofReal_mul_ofFinite_eq`: the decomposition.
 * `TauCeti.AdelicGL2.ofRat_mul_ofReal_mul_ofFinite_eq_iff`: when two products agree.
@@ -96,6 +100,11 @@ def ofRat : GL (Fin 2) ℚ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=
 theorem ofRat_def : ofRat = GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) :=
   (rfl)
 
+/-- `GL₂(ℚ)` is discrete in `GL₂(𝔸)`. -/
+instance discreteTopology_range_ofRat : DiscreteTopology ofRat.range := by
+  rw [ofRat_def]
+  infer_instance
+
 /-- The embedding `GL₂(ℝ) → GL₂(𝔸)` with trivial finite part. -/
 def ofReal : GL (Fin 2) ℝ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=
   glEquiv.symm.toMonoidHom.comp (MonoidHom.inl _ _)
@@ -122,6 +131,31 @@ theorem glEquiv_ofReal (g : GL (Fin 2) ℝ) : glEquiv (ofReal g) = (g, 1) := by
 theorem glEquiv_ofFinite (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     glEquiv (ofFinite u) = (1, u) := by
   simp [ofFinite]
+
+/-- The components of the adelic matrix `[[1, a], [0, 1]]`. -/
+-- Not a simp lemma: Mathlib's simp lemma `upperRightHom_apply` unfolds the left-hand side.
+theorem glEquiv_upperRightHom (a : AdeleRing ℤ ℚ) :
+    glEquiv (GeneralLinearGroup.upperRightHom a) =
+      (GeneralLinearGroup.upperRightHom (AdeleRing.ratRealComponent a),
+        GeneralLinearGroup.upperRightHom a.2) :=
+  glEquiv_eq_of_apply fun i j ↦ by
+    fin_cases i <;> fin_cases j <;> ext <;> simp
+
+/-- The rational matrix `[[1, q], [0, 1]]` in `GL₂(𝔸)`. -/
+-- Not a simp lemma, for the same reason.
+theorem ofRat_upperRightHom (q : ℚ) :
+    ofRat (GeneralLinearGroup.upperRightHom q) =
+      GeneralLinearGroup.upperRightHom (algebraMap ℚ (AdeleRing ℤ ℚ) q) := by
+  rw [ofRat_def, GeneralLinearGroup.map_upperRightHom]
+
+/-- The adelic matrix `[[1, a], [0, 1]]` is the product of its real and finite parts. -/
+theorem upperRightHom_eq_ofReal_mul_ofFinite (a : AdeleRing ℤ ℚ) :
+    GeneralLinearGroup.upperRightHom a =
+      ofReal (GeneralLinearGroup.upperRightHom (AdeleRing.ratRealComponent a)) *
+        ofFinite (GeneralLinearGroup.upperRightHom a.2) :=
+  glEquiv.injective <| by
+    rw [map_mul, glEquiv_ofReal, glEquiv_ofFinite, glEquiv_upperRightHom, Prod.mk_mul_mk, mul_one,
+      one_mul]
 
 /-- The components of the product `γ g u` are `γ g` in `GL₂(ℝ)` and `γ u` in `GL₂(𝔸_f)`. -/
 theorem glEquiv_ofRat_mul_ofReal_mul_ofFinite (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ)

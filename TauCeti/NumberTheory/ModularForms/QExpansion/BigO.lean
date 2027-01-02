@@ -25,8 +25,10 @@ coefficient vanishing through the norm map to level one.
   dictionary, for any function on `ℍ` whose cusp function is analytic at `0`.
 * `TauCeti.UpperHalfPlane.tendsto_valueAtInfty`: an `h`-periodic function with cusp
   function analytic at `0` tends to `valueAtInfty` along `atImInfty`.
-* The `TauCeti.ModularFormClass` corollaries of both, for a modular form on a
-  subgroup with `h` in its strict period set.
+* `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_valueAtInfty_eq_zero`: such a function vanishes at
+  `i∞` exactly when its value there is zero.
+* The `TauCeti.ModularFormClass` corollaries of the dictionary and of the limit, for a modular form
+  on a subgroup with `h` in its strict period set.
 
 ## References
 
@@ -56,6 +58,15 @@ public lemma tendsto_valueAtInfty (hh : 0 < h) (hper : Function.Periodic (f ∘ 
   rw [← cuspFunction_apply_zero hh hfanalytic hper]
   exact (hfanalytic.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).congr fun τ ↦
     eq_cuspFunction τ hh.ne' hper
+
+/-- A function on `ℍ` that is `h`-periodic with cusp function analytic at `0` vanishes at `i∞`
+exactly when its value there is zero. -/
+public theorem isZeroAtImInfty_iff_valueAtInfty_eq_zero (hh : 0 < h)
+    (hper : Function.Periodic (f ∘ ofComplex) h) (hfanalytic : AnalyticAt ℂ (cuspFunction h f) 0) :
+    IsZeroAtImInfty f ↔ valueAtInfty f = 0 := by
+  refine ⟨IsZeroAtImInfty.valueAtInfty_eq_zero, fun h0 ↦ ?_⟩
+  have hlim := tendsto_valueAtInfty hh hper hfanalytic
+  rwa [h0] at hlim
 
 /-- The cusp function of `f` is `O(‖q‖^N)` near `0` if and only if the first `N`
 `q`-coefficients of `f` vanish, provided the cusp function is analytic at `0`. -/

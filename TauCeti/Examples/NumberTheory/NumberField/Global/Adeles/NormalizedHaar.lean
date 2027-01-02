@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 # The normalized Haar measure on the adeles of `ℚ`: the unit box
 
 Check of `TauCeti.GlobalNumberFields.adeleHaar`: for `K = ℚ`, the box `[0,1) × ∏_p ℤ_p` in
-`𝔸_ℚ = ℝ × 𝔸_{ℚ,f}`, which is `TauCeti.GlobalNumberFields.ratFundamentalDomain`, has
+`𝔸_ℚ = ℝ × 𝔸_{ℚ,f}`, which is `TauCeti.GlobalNumberFields.ratFundamentalDomain 1`, has
 mass `1` (`adeleHaar_ratFundamentalDomain`). The box is the product of its real and finite
 factors (`ratFundamentalDomain_eq_prod`). The real factor `[0,1)` is the set of
 infinite adeles whose coordinate at the unique (real) infinite place lies in `[0,1)`
@@ -53,17 +53,17 @@ theorem infiniteAdeleHaar_realUnitInterval : infiniteAdeleHaar ℚ realUnitInter
     volume_pi_pi, volume_pi, Measure.pi_of_empty]
   simp
 
-/-- The standard fundamental domain `ratFundamentalDomain` of `𝔸_ℚ` is the box
+/-- The standard fundamental domain `ratFundamentalDomain 1` of `𝔸_ℚ` is the box
 `[0,1) × ∏_p ℤ_p`. -/
 theorem ratFundamentalDomain_eq_prod :
-    ratFundamentalDomain = realUnitInterval ×ˢ FiniteAdeleRing.integralAdeles (𝓞 ℚ) ℚ := by
+    ratFundamentalDomain 1 = realUnitInterval ×ˢ FiniteAdeleRing.integralAdeles (𝓞 ℚ) ℚ := by
   ext ⟨x, y⟩
   refine Iff.trans ?_ Set.mem_prod.symm
   simp [realUnitInterval, AdeleRing.ratRealComponent_apply,
     InfiniteAdeleRing.ringEquiv_mixedSpace_apply, FiniteAdeleRing.mem_integralAdeles]
 
 /-- **The Check `μ_𝔸([0,1) × ∏_p ℤ_p) = 1`** for `K = ℚ`. -/
-theorem adeleHaar_ratFundamentalDomain : adeleHaar ℚ ratFundamentalDomain = 1 := by
+theorem adeleHaar_ratFundamentalDomain : adeleHaar ℚ (ratFundamentalDomain 1) = 1 := by
   rw [ratFundamentalDomain_eq_prod, adeleHaar_prod, infiniteAdeleHaar_realUnitInterval,
     finiteAdeleHaar_integralAdeles, one_mul]
 

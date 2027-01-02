@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.MeasureTheory.Group.TypeTags
@@ -38,6 +38,8 @@ gives a measure on `U₂(R)`, which is a Haar measure if the measure on `R` is o
 * `TauCeti.UpperUnitriangularGroup.lintegral_finTwoMeasure`,
   `TauCeti.UpperUnitriangularGroup.integral_finTwoMeasure`: integrals over `U₂(R)` as integrals over
   `R`; the forms with suffix `_coe` are for functions on `GL₂(R)`.
+* `TauCeti.UpperUnitriangularGroup.setAverage_finTwoMeasure`: averages over subsets of `U₂(R)` as
+  averages over subsets of `R`; the form with suffix `_coe` is for functions on `GL₂(R)`.
 -/
 
 public section
@@ -157,6 +159,26 @@ end Integral
 theorem finTwoMeasure_apply (s : Set (upperUnitriangularGroup (Fin 2) R)) :
     finTwoMeasure μ s = μ {x | finTwoContinuousMulEquiv (Multiplicative.ofAdd x) ∈ s} := by
   rw [finTwoMeasure, measurableEmbedding_finTwo.map_apply, Set.preimage]
+
+/-- The average over a set of matrices `!![1, x; 0, 1]` is the average over the set of their entries
+`x`. Neither the set nor the function is assumed to be measurable. -/
+theorem setAverage_finTwoMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : upperUnitriangularGroup (Fin 2) R → E)
+    (s : Set (upperUnitriangularGroup (Fin 2) R)) :
+    ⨍ n in s, f n ∂finTwoMeasure μ =
+      ⨍ x in {x | finTwoContinuousMulEquiv (Multiplicative.ofAdd x) ∈ s},
+        f (finTwoContinuousMulEquiv (Multiplicative.ofAdd x)) ∂μ := by
+  rw [setAverage_eq, setAverage_eq, measureReal_def, measureReal_def, finTwoMeasure_apply,
+    finTwoMeasure, measurableEmbedding_finTwo.setIntegral_map, Set.preimage]
+
+/-- The average of a function on `GL₂` over a set of matrices `!![1, x; 0, 1]` is the average over
+the set of their entries `x`. Neither the set nor the function is assumed to be measurable. -/
+theorem setAverage_finTwoMeasure_coe {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : GL (Fin 2) R → E) (s : Set (upperUnitriangularGroup (Fin 2) R)) :
+    ⨍ n in s, f n ∂finTwoMeasure μ =
+      ⨍ x in {x | finTwoContinuousMulEquiv (Multiplicative.ofAdd x) ∈ s},
+        f (upperRightHom x) ∂μ := by
+  simp [setAverage_finTwoMeasure μ fun n ↦ f n]
 
 end FinTwo
 

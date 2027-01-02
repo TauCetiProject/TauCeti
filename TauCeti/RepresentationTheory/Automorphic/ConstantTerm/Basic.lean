@@ -174,17 +174,18 @@ variable [SecondCountableTopology N] [T2Space N] [DiscreteTopology (Γ.subgroupO
 /-! ### Fundamental domains and transport of structure -/
 
 variable {Γ N} in
-/-- The constant term of a Borel measurable left `Γ ∩ N`-invariant function is its average over any
-fundamental domain for `Γ ∩ N` in `N`. -/
+/-- The constant term at `g` of a left `Γ ∩ N`-invariant function `f` is the average of
+`n ↦ f (n * g)` over any fundamental domain for `Γ ∩ N` in `N`, if this function on `N` is Borel
+measurable. -/
 theorem constantTerm_eq_setAverage [MeasurableSpace N] [BorelSpace N] {μ : Measure N}
     [μ.IsHaarMeasure] {D : Set N} (hD : IsFundamentalDomain (Γ.subgroupOf N) D μ) {f : 𝒢 → V}
-    (hf : Measurable[borel 𝒢, borel V] f) (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢) :
+    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) {g : 𝒢}
+    (hf : Measurable[_, borel V] fun n : N ↦ f (n * g)) :
     Γ.constantTerm N f g = ⨍ n in D, f (n * g) ∂μ := by
-  borelize 𝒢 V
+  borelize V
   have : Countable (Γ.subgroupOf N) := countable_of_discreteTopology _
   rw [constantTerm_eq_average Γ N μ]
-  exact (identDistrib_cutoffMeasure_restrict hD (F := fun n : N ↦ f (n * g))
-    (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable)
+  exact (identDistrib_cutoffMeasure_restrict hD (F := fun n : N ↦ f (n * g)) hf
     (apply_smul_coe_mul hinv g)).average_eq
 
 /-- **Transport of structure along an isomorphism of `N`.** Let `φ : N ≃ₜ* N'` be an isomorphism of
@@ -372,10 +373,12 @@ theorem exists_isProbabilityMeasure_constantTerm_eq_integral.{w} [MeasurableSpac
   let μ : Measure N := haar
   have hμ₀ : μ D ≠ 0 := (hD μ).measure_ne_zero (NeZero.ne μ)
   have hμ : μ D ≠ ∞ := ((measure_mono hDC).trans_lt hC.measure_lt_top).ne
-  refine ⟨C, (μ D)⁻¹ • μ.restrict D, hC, ⟨?_⟩, ?_, fun hf hinv g ↦ ?_⟩
+  refine ⟨C, (μ D)⁻¹ • μ.restrict D, hC, ⟨?_⟩, ?_, fun {V} _ _ _ hf hinv g ↦ ?_⟩
   · simp [ENNReal.inv_mul_cancel hμ₀ hμ]
   · exact Measure.ae_smul_measure ((ae_restrict_mem hDm).mono fun n hn ↦ hDC hn) _
-  · rw [constantTerm_eq_setAverage (hD μ) hf hinv, setAverage_eq']
+  · borelize 𝒢 V
+    rw [constantTerm_eq_setAverage (hD μ) hinv
+      (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable), setAverage_eq']
 
 variable {Γ N} in
 omit [NormedSpace ℝ V] in

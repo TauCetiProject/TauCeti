@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 
 /-!
 # The adelic points of a maximal parabolic's unipotent radical modulo its rational points
@@ -65,29 +66,18 @@ theorem isFundamentalDomain_preimage_blockUnipotentHomeomorph_symm
         (unitriangularSubgroup (fun i ↦ decide (¬ p i)) 𝔸[K]))
       ((blockUnipotentHomeomorph 𝔸[K] p).symm ⁻¹'
         {X | ∀ i j, X i j ∈ adeleFundamentalDomain K}) ν := by
-  refine .mk' ((isAddFundamentalDomain_matrix_adeleFundamentalDomain K
-    (ν.map (blockUnipotentHomeomorph 𝔸[K] p).symm)).nullMeasurableSet.preimage
-      ((blockUnipotentHomeomorph 𝔸[K] p).symm.measurable.quasiMeasurePreserving ν)) fun u ↦ ?_
-  obtain ⟨X, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective u
-  have hsub (T : Matrix {i // p i} {i // ¬ p i} K) :
-      (blockUnipotentHomeomorph 𝔸[K] p).symm
-          (blockUnipotentHomeomorph 𝔸[K] p (T.map (algebraMap K 𝔸[K])) *
-            blockUnipotentHomeomorph 𝔸[K] p X) = X - (-T).map (algebraMap K 𝔸[K]) := by
-    rw [← blockUnipotentHomeomorph_add, Homeomorph.symm_apply_apply, Matrix.map_neg _ (map_neg _),
-      sub_neg_eq_add, add_comm]
-  obtain ⟨T, hT, hTu⟩ := existsUnique_sub_map_mem_matrix_adeleFundamentalDomain K X
-  refine ⟨⟨blockUnipotentHomeomorph 𝔸[K] p ((-T).map (algebraMap K 𝔸[K])),
-    (blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff K p).2
-      ((mem_principalMatrixSubgroup K).2 ⟨-T, rfl⟩)⟩, ?_, ?_⟩
-  · simpa only [Subgroup.smul_def, smul_eq_mul, Set.mem_preimage, Set.mem_ofPred_eq, hsub,
-      neg_neg] using hT
-  · rintro ⟨γ, hγ⟩ hγX
-    obtain ⟨Y, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective γ
-    obtain ⟨S, rfl⟩ := (mem_principalMatrixSubgroup K).1
-      ((blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff K p).1 hγ)
-    have hS : -S = T := hTu _ <| by
-      simpa only [Subgroup.smul_def, smul_eq_mul, Set.mem_preimage, Set.mem_ofPred_eq, hsub]
-        using hγX
-    simp only [← hS, neg_neg]
+  refine .of_existsUnique_inv_mul
+    (fun T : Matrix {i // p i} {i // ¬ p i} K ↦
+      blockUnipotentHomeomorph 𝔸[K] p (T.map (algebraMap K 𝔸[K]))) (fun u ↦ ?_)
+    ((isAddFundamentalDomain_matrix_adeleFundamentalDomain K
+      (ν.map (blockUnipotentHomeomorph 𝔸[K] p).symm)).nullMeasurableSet.preimage
+        ((blockUnipotentHomeomorph 𝔸[K] p).symm.measurable.quasiMeasurePreserving ν)) fun u ↦ ?_
+  · obtain ⟨X, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective u
+    simp only [blockUnipotentHomeomorph_mem_subgroupOf_range_map_iff, mem_principalMatrixSubgroup,
+      EmbeddingLike.apply_eq_iff_eq]
+  · obtain ⟨X, rfl⟩ := (blockUnipotentHomeomorph 𝔸[K] p).surjective u
+    simpa only [← blockUnipotentHomeomorph_neg, ← blockUnipotentHomeomorph_add, Set.mem_preimage,
+      Set.mem_ofPred_eq, Homeomorph.symm_apply_apply, neg_add_eq_sub]
+      using existsUnique_sub_map_mem_matrix_adeleFundamentalDomain K X
 
 end TauCeti.GlobalNumberFields

@@ -49,6 +49,8 @@ does not give a well-defined value.
 
 * `TauCeti.AdelicGL2.adelize_wellDefined`: the value `η(u) (f |ᵤ g)(i)` depends only on `γ g u`.
 * `TauCeti.AdelicGL2.adelize_isAdelicLift`: the adelization is an adelic lift.
+* `TauCeti.AdelicGL2.IsAdelicLift.mul_ofFinite_of_mem_map_ker`: an adelic lift is right invariant
+  under the kernel of `η`.
 * `TauCeti.AdelicGL2.IsAdelicLift.apply_ofReal_mul_ofFinite`: the value of an adelic lift at
   `g u`, for a finite part `u` that a rational matrix moves into the level.
 * `TauCeti.AdelicGL2.IsAdelicLift.of_apply_mul`: a function with `φ(γ g u) = η(u) (f |ᵤ g)(i)` is an
@@ -115,6 +117,13 @@ structure IsAdelicLift : Prop where
       UpperHalfPlane.denom g UpperHalfPlane.I ^ (-k) * f (g • UpperHalfPlane.I)
 
 namespace IsAdelicLift
+
+/-- The kernel of `η`, as a subgroup of `GL₂(𝔸_f)`, fixes an adelic lift on the right. -/
+theorem mul_ofFinite_of_mem_map_ker (h : IsAdelicLift J η k f φ)
+    {v : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hv : v ∈ η.ker.map J.subtype)
+    (x : GL (Fin 2) (AdeleRing ℤ ℚ)) : φ (x * ofFinite v) = φ x := by
+  obtain ⟨u, hu, rfl⟩ := Subgroup.mem_map.mp hv
+  rw [Subgroup.subtype_apply, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
 
 /-- On `GL₂⁺(ℝ)` an adelic lift of `f` is the value at `i` of the unitary slash of `f`. -/
 theorem apply_ofReal_eq_unitarySlash (h : IsAdelicLift J η k f φ) {g : GL (Fin 2) ℝ}
