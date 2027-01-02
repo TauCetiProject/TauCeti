@@ -13,9 +13,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Trace
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Random vectors with mean zero and a covariance operator
@@ -55,6 +57,8 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
   `TauCeti.isCenteredWithCovariance_id_map_iff`: the property depends only on the law of `ε`; and
   `TauCeti.IsCenteredWithCovariance.eq_covarianceOperator`: `S` is Mathlib's
   `ProbabilityTheory.covarianceOperator` of the law of `ε`.
+* `TauCeti.isCenteredWithCovariance_map_toLp_pi`: a finite product of probability measures on `ℝ`
+  with mean `0` and second moment `1` is centred with the identity as covariance operator.
 * `ProbabilityTheory.HasLaw.isCenteredWithCovariance_smul_stdGaussian`: `σ • Z`, for `Z` standard
   Gaussian, is white noise of variance `σ²`.
 * `TauCeti.IsCenteredWithCovariance.integral_inner_apply_add`: the mean of a quadratic form,
@@ -378,6 +382,37 @@ theorem IsCenteredWithCovariance.eq_covarianceOperator (h : IsCenteredWithCovari
     ← h.isSymmetric, real_inner_comm]
 
 end Measurable
+
+/-- A product of probability measures on `ℝ` with mean `0` and second moment `1` is isotropic:
+it is centred with the identity as covariance operator. -/
+theorem isCenteredWithCovariance_map_toLp_pi {ι : Type*} [Fintype ι] {ν : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (ν i)] (h1 : ∀ i, ∫ x, x ∂ν i = 0)
+    (h2 : ∀ i, ∫ x, x ^ 2 ∂ν i = 1) :
+    IsCenteredWithCovariance id LinearMap.id
+      ((Measure.pi ν).map (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)) := by
+  classical
+  have hL (i : ι) : MemLp id 2 (ν i) := (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 <|
+    .of_integral_ne_zero (by simp [h2 i])
+  have hX (i : ι) : MemLp (fun x : ι → ℝ ↦ x i) 2 (Measure.pi ν) :=
+    (hL i).comp_measurePreserving (measurePreserving_eval ν i)
+  have hm (i : ι) : ∫ x : ι → ℝ, x i ∂Measure.pi ν = 0 :=
+    (integral_comp_eval (μ := ν) (i := i) (f := fun x ↦ x) (by fun_prop)).trans (h1 i)
+  have hcov (i j : ι) :
+      cov[fun x : ι → ℝ ↦ x i, fun x ↦ x j; Measure.pi ν] = if i = j then 1 else 0 := by
+    simp only [covariance, hm, sub_zero]
+    split_ifs with hij
+    · subst hij
+      simp only [← sq]
+      rw [integral_comp_eval (μ := ν) (i := i) (f := fun x ↦ x ^ 2) (by fun_prop), h2]
+    · simpa [h1] using integral_comp_eval_mul_comp_eval ν hij (fun x : ℝ ↦ x) fun x : ℝ ↦ x
+  rw [isCenteredWithCovariance_id_map_iff (by fun_prop),
+    isCenteredWithCovariance_iff_covarianceBilin]
+  refine ⟨.of_eval_piLp hX, ?_, fun u v ↦ ?_⟩
+  · ext i
+    rw [eval_integral_piLp fun i ↦ (hX i).integrable one_le_two]
+    exact hm i
+  · rw [covarianceBilin_apply_pi hX]
+    simp [hcov, PiLp.inner_apply, mul_comm]
 
 end TauCeti
 

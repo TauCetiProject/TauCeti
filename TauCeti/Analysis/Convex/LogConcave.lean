@@ -51,8 +51,9 @@ the slices of a convex body, and are the objects of Vaaler's cube-slicing theore
 * `TauCeti.LogConcave.convex_support`, `TauCeti.LogConcave.convex_ge`,
   `TauCeti.LogConcave.convex_gt`: the support and the superlevel sets of a log-concave function
   are convex.
-* `TauCeti.LogConcave.mul`, `TauCeti.LogConcave.comp_affineMap`: products and affine
-  substitutions (in particular linear maps and translations) preserve log-concavity.
+* `TauCeti.LogConcave.mul`, `TauCeti.LogConcave.finsetProd`,
+  `TauCeti.LogConcave.comp_affineMap`: products and affine substitutions (in particular linear
+  maps and translations) preserve log-concavity.
 * `TauCeti.LogConcave.apply_smul_le_apply_smul`: an even log-concave function decreases along rays
   from the origin.
 * `TauCeti.LogConcave.concaveOn_log_toReal`: the logarithm of a log-concave function is concave
@@ -136,6 +137,11 @@ protected theorem mul (hf : LogConcave f) (hg : LogConcave g) : LogConcave (f * 
   simp only [Pi.mul_apply, ENNReal.mul_rpow_of_nonneg _ _ ha, ENNReal.mul_rpow_of_nonneg _ _ hb]
   rw [mul_mul_mul_comm]
   exact mul_le_mul' (hf ha hb hab) (hg ha hb hab)
+
+/-- A finite product of log-concave functions is log-concave. -/
+theorem finsetProd {ι : Type*} {s : Finset ι} {f : ι → E → ℝ≥0∞}
+    (hf : ∀ i ∈ s, LogConcave (f i)) : LogConcave (∏ i ∈ s, f i) :=
+  Finset.prod_induction f LogConcave (fun _ _ ↦ .mul) (fun _ _ _ _ _ _ _ ↦ by simp) hf
 
 /-- Composing a log-concave function with an affine map gives a log-concave function. This
 covers linear substitutions (`LinearMap.toAffineMap`) and translations. -/

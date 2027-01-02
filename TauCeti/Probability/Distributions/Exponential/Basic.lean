@@ -5,6 +5,7 @@ Authors: Claude, Codex, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Derangements.Finite
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.Probability.Moments.Basic
@@ -53,6 +54,10 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `integrable_rpow_expMeasure_iff`, `integral_rpow_expMeasure` — the exact real-power moment
   threshold `-1 < q` and formula `Gamma (1 + q) / r ^ q`, for `0 < r`;
 * `integral_id_expMeasure`, `integral_sq_expMeasure` — the mean and the second moment;
+* `integrable_sub_pow_expMeasure` — every power of `x - c` is integrable;
+* `integral_sub_inv_pow_expMeasure` — the `n`-th central moment, `D n / r ^ n` for `D n` the number
+  of derangements of `n` points; `integral_sub_inv_pow_three_expMeasure` and
+  `integral_sub_inv_pow_four_expMeasure` are the values `2 / r ^ 3` and `9 / r ^ 4`;
 * `variance_id_expMeasure` — the variance `(r ^ 2)⁻¹`;
 * `memLp_id_expMeasure` — the identity is square-integrable, for `0 < r`;
 * `integral_id_withDensity_exponentialPDF_add_inv` — the exponential density translated by its mean
@@ -281,6 +286,44 @@ theorem integral_id_expMeasure (hr : 0 < r) : ∫ x, x ∂(expMeasure r) = r⁻�
 /-- The second moment of the exponential law with rate `r` is `2 / r ^ 2`. -/
 theorem integral_sq_expMeasure (hr : 0 < r) : ∫ x, x ^ 2 ∂(expMeasure r) = 2 / r ^ 2 := by
   simpa using integral_pow_expMeasure hr 2
+
+/-- Every power of `x - c` is integrable under the exponential law. For a nonpositive rate the
+totalized measure is zero. -/
+@[simp]
+theorem integrable_sub_pow_expMeasure (c : ℝ) (n : ℕ) :
+    Integrable (fun x ↦ (x - c) ^ n) (expMeasure r) := by
+  simp_rw [sub_eq_add_neg, add_pow]
+  exact integrable_finsetSum _ fun k _ ↦
+    ((integrable_pow_expMeasure k).mul_const _).mul_const _
+
+/-- **The central moments of the exponential law.** For a positive rate `r`, the `n`-th central
+moment is `D n / r ^ n`, where `D n` is the number of derangements of `n` points. -/
+@[simp]
+theorem integral_sub_inv_pow_expMeasure (hr : 0 < r) (n : ℕ) :
+    ∫ x, (x - r⁻¹) ^ n ∂(expMeasure r) = numDerangements n / r ^ n := by
+  have hD : (numDerangements n : ℝ) =
+      ∑ k ∈ Finset.range (n + 1), (-1) ^ k * ((k + 1).ascFactorial (n - k) : ℝ) := by
+    exact_mod_cast congrArg (Int.cast : ℤ → ℝ) (numDerangements_sum n)
+  rw [integral_sub_pow_eq_sum_moment (X := fun x ↦ x) (fun k _ ↦ integrable_pow_expMeasure k), hD,
+    ← Finset.sum_flip, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  have hfac : ((n - k).factorial : ℝ) * n.choose (n - k) = (k + 1).ascFactorial (n - k) := by
+    rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_sub_cancel' hkn, Nat.cast_mul]
+  have hpow : r ^ n = r ^ (n - k) * r ^ k := by rw [← pow_add, Nat.sub_add_cancel hkn]
+  simp only [moment_def, Pi.pow_apply, integral_pow_expMeasure hr, Nat.sub_sub_self hkn]
+  rw [← hfac, hpow, neg_pow, inv_pow]
+  field_simp
+
+/-- The third central moment of the exponential law with rate `r` is `2 / r ^ 3`. -/
+theorem integral_sub_inv_pow_three_expMeasure (hr : 0 < r) :
+    ∫ x, (x - r⁻¹) ^ 3 ∂(expMeasure r) = 2 / r ^ 3 := by
+  simp [hr, numDerangements]
+
+/-- The fourth central moment of the exponential law with rate `r` is `9 / r ^ 4`. -/
+theorem integral_sub_inv_pow_four_expMeasure (hr : 0 < r) :
+    ∫ x, (x - r⁻¹) ^ 4 ∂(expMeasure r) = 9 / r ^ 4 := by
+  simp [hr, numDerangements]
 
 /-- **The variance of the exponential law** with rate `r` is `(r ^ 2)⁻¹`. -/
 @[simp]
