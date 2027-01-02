@@ -113,7 +113,7 @@ def fiberHom (f : A ⟶ B) : A.fiberObj ⟶ B.fiberObj :=
   f.hom
 
 /-- The morphism underlying a morphism of equivariant objects commutes with the isomorphisms. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma map_fiberHom_comp_fiberIso_hom (f : A ⟶ B) (h : H) :
     (F.map (ρ h).asHom.toLoc).toFunctor.map (fiberHom f) ≫ (B.fiberIso h).hom =
       (A.fiberIso h).hom ≫ fiberHom f :=

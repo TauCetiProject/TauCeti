@@ -58,12 +58,20 @@ instance : MonoidalLeftAction (Discrete H) (F.ActionFiber ρ) :=
 
 variable {F ρ}
 
+/-- The element `h` acts on objects of `F(d)` by the functor `F(ρ h)`. -/
+@[simp]
+lemma actionFiber_actionObj (c : Discrete H) (M : F.ActionFiber ρ) :
+    c ⊙ₗ M = (F.map (ρ c.as).asHom.toLoc).toFunctor.obj M :=
+  rfl
+
 /-- The element `h` acts on morphisms of `F(d)` by the functor `F(ρ h)`. -/
+@[simp]
 lemma actionFiber_actionHomRight (c : Discrete H) {M N : F.ActionFiber ρ} (f : M ⟶ N) :
     c ⊴ₗ f = (F.map (ρ c.as).asHom.toLoc).toFunctor.map f :=
   rfl
 
 /-- The associator of the action on `F(d)` is the composition comparison of `F`. -/
+@[simp]
 lemma actionFiber_actionAssocIso_hom (c c' : Discrete H) (M : F.ActionFiber ρ) :
     (αₗ c c' M).hom =
       (F.mapComp' (ρ c'.as).asHom.toLoc (ρ c.as).asHom.toLoc (ρ (c ⊗ c').as).asHom.toLoc
@@ -73,6 +81,7 @@ lemma actionFiber_actionAssocIso_hom (c c' : Discrete H) (M : F.ActionFiber ρ) 
       (a := ⟨SingleObj.star H⟩) (b := ⟨SingleObj.star H⟩) (c := ⟨SingleObj.star H⟩) c' c)
 
 /-- The unitor of the action on `F(d)` is the unit comparison of `F`. -/
+@[simp]
 lemma actionFiber_actionUnitIso_hom (M : F.ActionFiber ρ) :
     (λₗ[Discrete H] M).hom =
       (F.mapId' (ρ 1).asHom.toLoc (by simp)).hom.toNatTrans.app M :=

@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Sites.Grothendieck
 
 /-!
-# Torsors under a discrete group on a site
+# Torsors under a discrete monoid on a site
 
 Let a monoid `H` act on the right on an object `X` of a site `(C, J)`, by a homomorphism
 `ρ : H →* End (op X)`. We write `x ↦ x h` for the endomorphism `(ρ h).asHom.unop` of `X`. This file
@@ -29,8 +29,8 @@ Torsors under a sheaf of groups, as sheaves with an action, are `CategoryTheory.
 * `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor` and
   `CategoryTheory.GrothendieckTopology.IsDiscreteTorsor`: the conditions, written
   `J.IsDiscretePseudoTorsor ρ p` and `J.IsDiscreteTorsor ρ p`.
-* `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_group`: a criterion for groups in
-  terms of stabilisers.
+* `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one`: a
+  criterion for groups in terms of stabilisers.
 
 ## References
 
@@ -60,6 +60,15 @@ lemma MonoidHom.translateSieve_apply (ρ : H →* End (op X)) {T T' : C} (a b : 
     ρ.translateSieve a b g ↔ ∃ h, (g ≫ a) ≫ (ρ h).asHom.unop = g ≫ b :=
   .rfl
 
+/-- The sieve on which two points of `X` differ by an element of `H` is compatible with restriction
+along `g : T' ⟶ T`. -/
+@[simp]
+lemma MonoidHom.pullback_translateSieve (ρ : H →* End (op X)) {T T' : C} (a b : T ⟶ X)
+    (g : T' ⟶ T) :
+    (ρ.translateSieve a b).pullback g = ρ.translateSieve (g ≫ a) (g ≫ b) := by
+  ext
+  simp
+
 namespace CategoryTheory.GrothendieckTopology
 
 /-- The morphism `p : X ⟶ Y` is a *pseudo-torsor* under the constant monoid `H`, which acts on the
@@ -74,7 +83,7 @@ structure IsDiscretePseudoTorsor (J : GrothendieckTopology C) (ρ : H →* End (
   translateSieve_mem {T : C} {a b : T ⟶ X} (hab : a ≫ p = b ≫ p) : ρ.translateSieve a b ∈ J T
   /-- If two elements of `H` have the same value at a point `T ⟶ X`, then they are equal or `T` is
   covered by the empty family. -/
-  bot_mem {T : C} (a : T ⟶ X) {h h' : H} (hne : h ≠ h')
+  bot_mem_of_ne_of_translate_eq {T : C} (a : T ⟶ X) {h h' : H} (hne : h ≠ h')
     (e : a ≫ (ρ h).asHom.unop = a ≫ (ρ h').asHom.unop) : ⊥ ∈ J T
 
 /-- The morphism `p : X ⟶ Y` is a *torsor* under the constant monoid `H`, which acts on the right on
@@ -82,7 +91,8 @@ structure IsDiscretePseudoTorsor (J : GrothendieckTopology C) (ρ : H →* End (
 
 The definition makes sense for a monoid, and stacks satisfy descent along a torsor in this
 generality. Only the criterion
-`CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_group` uses inverses. -/
+`CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one` uses
+inverses. -/
 structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X)) (p : X ⟶ Y) : Prop
     extends IsDiscretePseudoTorsor J ρ p where
   /-- The morphism `p` is a covering. -/
@@ -90,14 +100,15 @@ structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X))
 
 /-- For a group it suffices for the uniqueness in `IsDiscretePseudoTorsor` that an element `h ≠ 1`
 fixes no point `T ⟶ X`, unless `T` is covered by the empty family. -/
-lemma IsDiscretePseudoTorsor.of_group {G : Type w} [Group G] {ρ : G →* End (op X)} {p : X ⟶ Y}
-    {J : GrothendieckTopology C} (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
+lemma IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one {G : Type w} [Group G]
+    {ρ : G →* End (op X)} {p : X ⟶ Y} {J : GrothendieckTopology C}
+    (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
     (translateSieve_mem : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
     (bot_mem : ∀ {T : C} (a : T ⟶ X) {h : G}, h ≠ 1 → a ≫ (ρ h).asHom.unop = a → ⊥ ∈ J T) :
     IsDiscretePseudoTorsor J ρ p where
   comp_eq := comp_eq
   translateSieve_mem := translateSieve_mem
-  bot_mem a h h' hne e := by
+  bot_mem_of_ne_of_translate_eq a h h' hne e := by
     refine bot_mem a (h := h * h'⁻¹) (fun hh ↦ hne (mul_inv_eq_one.1 hh)) ?_
     have key : (ρ (h * h'⁻¹)).asHom.unop = (ρ h).asHom.unop ≫ (ρ h'⁻¹).asHom.unop := by simp
     rw [key, reassoc_of% e, ← unop_comp, ← End.mul_asHom, ← map_mul, mul_inv_cancel]
