@@ -47,6 +47,8 @@ sphere-mean representation is in `TauCeti.Analysis.SpecialFunctions.Bessel.Zonal
   (`TauCeti.deriv_besselZonal_zero`) and `Ω''(0) = -λ²/n` (`TauCeti.deriv_deriv_besselZonal_zero`;
   both sides are `0` for `n = 0`). Thus for `n ≥ 1`, `Ω_n(λ, ·) = Ω_n(μ, ·)` exactly when
   `λ² = μ²` (`TauCeti.besselZonal_eq_besselZonal_iff`).
+* `TauCeti.hasDerivAt_pow_mul_besselZonal`: the ladder in the dimension,
+  `(rⁿ Ω_{n+2}(λ, r))' = n r^{n-1} Ω_n(λ, r)` for `n ≥ 1`.
 * `TauCeti.besselZonal_ode_mul`: the radial equation `r Ω'' + (n - 1) Ω' = -λ² r Ω`, for every
   `r`; `TauCeti.besselZonal_ode`: the same divided by `r ≠ 0`.
 * `TauCeti.besselZonal_zero_right`, `TauCeti.besselZonal_zero_left`, `TauCeti.besselZonal_zero`,
@@ -263,6 +265,24 @@ private theorem hasDerivAt_deriv_besselZonal (n : ℕ) (lam : ℂ) (r : ℝ) :
   rw [add_assoc, one_add_one_eq_two] at h
   rw [hd]
   exact h
+
+/-- **The dimension ladder of the zonal functions**: for `n ≥ 1`, the function
+`r ↦ rⁿ Ω_{n+2}(λ, r)` has derivative `n r^{n-1} Ω_n(λ, r)` at every real `r`. -/
+theorem hasDerivAt_pow_mul_besselZonal {n : ℕ} (hn : n ≠ 0) (lam : ℂ) (r : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ n * besselZonal (n + 2) lam t)
+      (n * (r : ℂ) ^ (n - 1) * besselZonal n lam r) r := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have hc : ((m + 1 : ℕ) : ℂ) / 2 ≠ 0 := div_ne_zero (Nat.cast_ne_zero.2 hn) two_ne_zero
+  have hc' : ((m + 1 + 2 : ℕ) : ℂ) / 2 = ((m + 1 : ℕ) : ℂ) / 2 + 1 := by
+    push_cast
+    ring
+  refine ((hasDerivAt_pow (m + 1) (r : ℂ)).comp_ofReal.mul
+    (hasDerivAt_besselZonal (m + 1 + 2) lam r)).congr_deriv ?_
+  -- the contiguous relation `F(c; w) = c F(c + 1; w) + w F(c + 2; w)` at `c = n / 2`
+  rw [besselZonal_eq_gamma_mul_regularizedHGFun, besselZonal_eq_gamma_mul_regularizedHGFun,
+    regularizedHGFun_zero_singleton_eq_mul_add_mul (((m + 1 : ℕ) : ℂ) / 2), hc',
+    Gamma_add_one _ hc, add_assoc _ (1 : ℂ) 1, one_add_one_eq_two, Nat.add_sub_cancel]
+  ring
 
 /-- `Ω''_n(λ, 0) = -λ²/n`: for `n ≥ 1`, with `Ω_n(λ, 0) = 1`, the radial equation at the origin
 reads `n Ω''(0) = -λ²`; for `n = 0` both sides are `0`, since `Ω_0 = 0` and division by zero
