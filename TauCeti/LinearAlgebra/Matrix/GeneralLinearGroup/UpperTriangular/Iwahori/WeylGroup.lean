@@ -269,9 +269,9 @@ theorem mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero
     (by rwa [_root_.map_inv, _root_.map_inv, RootPairing.Base.iwahoriWeylLength_inv]) hx
   simpa [mul_assoc] using this
 
-/-- **The normalizer of the Iwahori subgroup meets every Kottwitz class**: if `ι` is nonempty, then
-for every integer `k` some matrix in the normalizer of the Iwahori subgroup of `GL_ι(K)` has a
-determinant of order `k`. -/
+/-- **The normalizer of the Iwahori subgroup meets every Kottwitz class**: if `v` is surjective and
+`ι` is nonempty, then for every integer `k` some matrix in the normalizer of the Iwahori subgroup of
+`GL_ι(K)` has a determinant of order `k`. -/
 theorem exists_mem_normalizer_map_iwahori_ord_det_eq (ι : Type*) [Fintype ι] [LinearOrder ι]
     [Nonempty ι] (hv : Function.Surjective v) (k : ℤ) :
     ∃ w ∈ Subgroup.normalizer ((iwahori ι v.valuationSubring).map

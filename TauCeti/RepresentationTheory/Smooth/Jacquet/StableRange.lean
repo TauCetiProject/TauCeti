@@ -369,10 +369,12 @@ section Le
 
 variable {K₁ : Subgroup G} [CompactSpace K₁]
 
-/-- Let the compact subgroup `K` be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is a compact subgroup
-of pro-order invertible in `A` that `φ(φ⁻¹(K))` normalizes, and let `a` be strictly positive for an
-Iwahori factorization of `K₁`. Then for every `w ∈ W` fixed by `φ⁻¹(K)` some `aᵏ w` is the image of
-a vector of `V^K`. The pro-order of `K` need not be invertible. -/
+/-- Let `ρ` be smooth, and let `pr : V → W` be a surjective intertwining map with kernel `V(N)`. Let
+the compact subgroup `K` be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is a compact subgroup of
+pro-order invertible in `A` that `φ(φ⁻¹(K))` normalizes. Let `K₁` have an Iwahori factorization, and
+let `a` be strictly positive for `K₁`, such that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)`
+into themselves. Then for every `w ∈ W` fixed by `φ⁻¹(K)` some `aᵏ w` is the image under `pr` of a
+vector of `V^K`. The pro-order of `K` need not be invertible. -/
 theorem exists_mem_invariants_apply_eq_pow_apply_of_le (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
     (hK₁ : TauCeti.HasUnitProOrder A K₁) (hK₁K : K₁ ≤ K)

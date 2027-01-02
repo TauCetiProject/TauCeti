@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Degree
 import TauCeti.RingTheory.Valuation.ValuationSubring
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Multiplicativity of the `U_t` operators at pro-`p` Iwahori level

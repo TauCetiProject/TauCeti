@@ -64,8 +64,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   `TauCeti.mem_upperUnitriangularCongruenceSubgroup_iff`: membership through the entries below
   the diagonal and the diagonal congruences.
 * `OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff`,
-  `OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff`: reindexing along an isomorphism
-  of linear orders preserves `B(I)` and its images under ring homomorphisms.
+  `OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff`: reindexing along an
+  isomorphism of linear orders preserves `B(I)` and its images under ring homomorphisms.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularGroup`: the preimage of the
   upper-triangular group under any ring homomorphism `f` is `B(ker f)`.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularCongruenceSubgroup`: the preimage of `B(J)`
