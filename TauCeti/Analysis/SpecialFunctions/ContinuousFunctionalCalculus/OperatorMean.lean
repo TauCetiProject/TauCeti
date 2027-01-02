@@ -653,8 +653,7 @@ theorem ContinuousOn.opMean (hf : ContinuousOn f (Ici 0)) :
   refine ((hs.mul hc).mul hs).congr fun p hp ↦ ?_
   have hfg : EqOn f (fun x ↦ f (max 0 x)) (Ici 0) := fun x hx ↦ by
     simp only [max_eq_right (mem_Ici.1 hx)]
-  rw [opMean_congr_nonneg hfg hp.2]
-  rfl
+  rw [opMean_congr_nonneg hfg hp.2, opMean_def, conjSqrt_apply, Pi.mul_apply, Pi.mul_apply]
 
 /-- For a strictly positive first argument and a nonnegative second argument, regularization
 preserves the operator mean of a function continuous on `[0, ∞)`. -/
