@@ -107,9 +107,7 @@ theorem lawNorm_diag_le_doubleNorm (hν : IsUnitLaw ν) (hp : 1 ≤ p) (x : ι �
   -- Pass to the completion, where the mean recovers the diagonal.
   let L : E →ₗᵢ[𝕜] Completion E := Completion.toComplₗᵢ
   have hb : TauCeti.BiorthogonalAt (fun i (w : ι → 𝕜) ↦ w i) (fun i w ↦ w i) 2 P :=
-    hν.biorthogonalAt_self
-      (fun _ _ h ↦ (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id).indepFun h)
-      (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw) 2
+    hν.biorthogonalAt_eval 2
   have hint (i j : ι) : Integrable (fun w : ι → 𝕜 ↦ (w j * conj (w i)) • L (x (i, j))) P :=
     ((hb.memLp_left j).integrable_mul (hb.memLp_right i).star).smul_const _
   have hexp (i : ι) (w : ι → 𝕜) : conj (w i) • L (∑ j, w j • x (i, j)) =

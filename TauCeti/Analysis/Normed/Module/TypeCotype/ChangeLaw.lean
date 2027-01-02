@@ -24,6 +24,10 @@ law. Only the unit sums need moment comparison, so the estimate also applies whe
 higher moments of `ν` are infinite. For the reverse comparison at `p ≥ 1` see
 `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`.
 
+If `ν` has finite moments of all orders, some finite cotype suffices, and the exponents on the two
+sides are arbitrary: `p ≠ ∞` for `ν` and `s ≠ 0` for the unit law
+(`TauCeti.TypeCotype.exists_lawNorm_le_mul_lawNorm`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -103,5 +107,21 @@ theorem exists_lawNorm_le_mul_of_cot_lt_top (hν : SymmetricLaw 𝕜 id ν) (hu 
         le_rfl hK x
   refine (lawNorm_mono_exponent hpr x).trans (h₁.trans (mul_le_mul' le_rfl ?_))
   simpa only [lawNorm_def] using (hD E).eLpNorm_sum_smul_le x
+
+/-- At finite cotype, random sums with a symmetric law with all moments are dominated by unit sums,
+at exponents `p ≠ ∞` for the symmetric law and `s ≠ 0` for the unit law. -/
+theorem exists_lawNorm_le_mul_lawNorm (hν : SymmetricLaw 𝕜 id ν)
+    (hm : ∀ r : ℝ≥0∞, r ≠ ∞ → MemLp id r ν) (hu : IsUnitLaw u)
+    (hE : ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E u q q < ∞) {p s : ℝ≥0∞} (hp : p ≠ ∞) (hs : s ≠ 0) :
+    ∃ A : ℝ≥0, ∀ {ι : Type*} [Fintype ι] (x : ι → E), lawNorm ν p x ≤ A * lawNorm u s x := by
+  obtain ⟨q, hq₂, hq, hC⟩ := hE
+  obtain ⟨r, -, hr, -⟩ := ENNReal.lt_iff_exists_real_btwn.1 (max_lt hq hp.lt_top)
+  obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top hν hu (one_le_two.trans hq₂) hC
+    ((le_max_left q p).trans_lt hr) (hm _ ENNReal.ofReal_ne_top) ((le_max_right q p).trans hr.le)
+  obtain ⟨K, hK⟩ := hu.exists_forall_momentBound hp hs
+  refine ⟨A * K, fun {_} _ x ↦ (hA x).trans ?_⟩
+  rw [ENNReal.coe_mul, mul_assoc]
+  gcongr
+  simpa only [lawNorm_def] using (hK E).eLpNorm_sum_smul_le x
 
 end TauCeti.TypeCotype
