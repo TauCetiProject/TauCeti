@@ -222,7 +222,7 @@ private theorem eventually_exists_intCast_of_sum_smul_mem
       hne)] with z hz hmem
     exact (hz (mem_diagonal_iff.2 ((hσ.mem_hamiltonianFlowStabilizer hF hcomm hc).1 hmem))).elim
 
-variable [BoundarylessManifold I M] (hdim : 2 * Fintype.card ι = finrank ℝ E)
+variable (hdim : 2 * Fintype.card ι = finrank ℝ E)
 
 include hdim
 

@@ -182,18 +182,6 @@ theorem injective_mfderiv_hamiltonianFlowAction_section {t : Set (ι → ℝ)} (
   have h2 : Injective L.toLinearMap := by rw [hLeq]; exact this
   exact h2
 
-end Sweep
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
-  {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
-  {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
-  (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
-  (hc : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (F · i)))
-
-include hσ hF hcomm hc
-
 /-- **Sweeping a section is a local diffeomorphism along the section.** Let `s` be a smooth local
 section of `F`, defined on an open set `t`. Sweeping it by the Hamiltonian flow action,
 `(v, c) ↦ v • s c`, is a smooth local diffeomorphism at `(0, c₀)` for every `c₀ ∈ t` when
@@ -246,6 +234,18 @@ theorem isLocalDiffeomorphOn_hamiltonianFlowAction_section
     simpa using h0
   exact (htr.comp (hg := h0')).comp
     (hg := (hσ.hamiltonianFlowAction hF hcomm hc v).toMul.isLocalDiffeomorph _)
+
+end Sweep
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
+  {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
+  {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
+  (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
+  (hc : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (F · i)))
+
+include hσ hF hcomm hc
 
 /-- **Small elements of the Hamiltonian flow action reach every nearby point of a regular level.**
 Let `x` be a regular point of `F` on a manifold of dimension `2 · |ι|`. For every neighbourhood
