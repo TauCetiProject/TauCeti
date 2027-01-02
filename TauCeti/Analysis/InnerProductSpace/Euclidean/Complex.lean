@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Complex.CoordinateRealification
-public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 
 /-!
 # Real Euclidean coordinates of complex Euclidean space

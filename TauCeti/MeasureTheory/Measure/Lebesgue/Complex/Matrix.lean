@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
-public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.LinearAlgebra.Complex.Orientation.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
