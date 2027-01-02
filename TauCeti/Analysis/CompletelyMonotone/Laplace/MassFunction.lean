@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.NNReal
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
@@ -216,10 +217,8 @@ theorem massFunction_le_exp_one_mul_laplaceTransform_inv {μ : Measure ℝ≥0} 
 private theorem integral_massFunction_kernel {t : ℝ} (ht : 0 < t) (p : ℝ≥0) :
     ∫ v in Ioi (0 : ℝ), (Ici (p : ℝ)).indicator (fun v ↦ Real.exp (-(t * v))) v =
       Real.exp (-(t * (p : ℝ))) / t := by
-  rw [integral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
-    ← Measure.restrict_congr_set
-      ((Ioi_ae_eq_Ici (μ := volume) (a := (p : ℝ))).inter (.rfl (s := Ioi (0 : ℝ)))),
-    Ioi_inter_Ioi, max_eq_left p.coe_nonneg]
+  rw [integral_indicator measurableSet_Ici, Measure.restrict_Ioi_restrict_Ici,
+    max_eq_right p.coe_nonneg]
   simpa only [neg_mul, neg_div_neg_eq] using integral_exp_mul_Ioi (neg_neg_of_pos ht) (p : ℝ)
 
 private theorem massFunction_kernel_eq_indicator (t v : ℝ) :
