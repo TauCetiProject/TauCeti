@@ -93,12 +93,12 @@ theorem torusPoints_apply_eq_of_forall_semilinear
     obtain ⟨s, hs⟩ := M'.torusPointsMulEquiv.surjective (toConv (lift k k _ χ))
     have hχ : lift k k _ χ = (M'.torusPointsMulEquiv s).ofConv := congrArg ofConv hs.symm
     obtain ⟨s', ht', hxy⟩ := h s
-    rw [lift_mapRingHom_of_semilinear σ σ (by simp), hχ,
+    rw [σ.lift_mapRingHom_of_semilinear σ (by simp), hχ,
       M.lift_torusHom_of_semilinear M' e σ s s' ht' χ hχ]
     rwa [M'.torusPoints_apply, M.torusPoints_apply] at hxy
   obtain ⟨χ, hχ⟩ := (lift k R _).surjective (M'.torusPointsMulEquiv t).ofConv
   rw [M'.torusPoints_apply, M.torusPoints_apply, ← hχ,
-    ← lift_mapRingHom_of_semilinear σ f hf, he]
+    ← σ.lift_mapRingHom_of_semilinear f hf, he]
   exact M.lift_torusHom_of_semilinear M' e f t t' ht χ hχ _
 
 end TauCeti.SplitMaximalTorus.RootModel

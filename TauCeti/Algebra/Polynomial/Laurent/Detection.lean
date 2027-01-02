@@ -131,8 +131,8 @@ theorem laurent_eval₂_injective_iff_transcendental {R S : Type*} [CommRing R] 
 
 /-- Integer exponents are determined by their powers on a family of units with infinite
 range in a commutative ring with no zero divisors. -/
-theorem val_zpow_injective_of_infinite_range {R ι : Type*} [CommRing R] [NoZeroDivisors R]
-    (u : ι → Rˣ) (hu : Set.Infinite (Set.range u)) :
+theorem _root_.Set.Infinite.val_zpow_injective {R ι : Type*} [CommRing R] [NoZeroDivisors R]
+    {u : ι → Rˣ} (hu : Set.Infinite (Set.range u)) :
     Function.Injective (fun n : ℤ ↦ fun i ↦ ((u i ^ n : Rˣ) : R)) := by
   have : Nontrivial R := by
     obtain ⟨a, _, b, _, hab⟩ := hu.nontrivial
@@ -147,7 +147,7 @@ theorem val_zpow_injective_of_infinite_range {R ι : Type*} [CommRing R] [NoZero
 ring with no zero divisors and infinitely many units must be equal. -/
 theorem val_zpow_injective_of_infinite (R : Type*) [CommRing R] [NoZeroDivisors R] [Infinite Rˣ] :
     Function.Injective (fun n : ℤ ↦ fun t : Rˣ ↦ ((t ^ n : Rˣ) : R)) :=
-  val_zpow_injective_of_infinite_range id (Set.infinite_range_of_injective Function.injective_id)
+  (Set.infinite_range_of_injective (Function.injective_id (α := Rˣ))).val_zpow_injective
 
 /-- The unit group of a commutative ring with no zero divisors has exponent zero exactly when it is
 infinite. -/

@@ -732,7 +732,7 @@ theorem coeff_single_mul_mul_single_inv {R M : Type*} [Semiring R] [Monoid M]
 
 /-- Evaluating after a change of coefficients and a change of character values
 agrees with applying the semilinear map to the original evaluation. -/
-theorem lift_mapRingHom_of_semilinear {G k k' R S : Type*} [Monoid G]
+theorem _root_.RingHom.lift_mapRingHom_of_semilinear {G k k' R S : Type*} [Monoid G]
     [CommSemiring k] [CommSemiring k'] [Semiring R] [Semiring S] [Algebra k R] [Algebra k' S]
     (σ : k →+* k') (f : R →+* S) (hf : ∀ z : k, f (algebraMap k R z) = algebraMap k' S (σ z))
     (χ : G →* R) (z : MonoidAlgebra k G) :

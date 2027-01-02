@@ -42,7 +42,7 @@ theorem MonoidHom.eq_of_forall_lift_comp_eq_of_projective
     apply Module.eval_apply_injective ℤ
     refine LinearMap.ext fun f ↦ ?_
     rw [Module.Dual.eval_apply, Module.Dual.eval_apply]
-    apply Units.val_zpow_injective_of_infinite_range (Units.map σ) hσ
+    apply hσ.val_zpow_injective
     funext u
     -- Test this linear form at every unit before applying the coefficient map.
     let d := (zpowersHom Kˣ u).comp f.toAddMonoidHom.toMultiplicative
