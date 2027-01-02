@@ -5,24 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.GroupWithZero
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import Mathlib.RingTheory.Localization.Integral
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.RingTheory.Norm.NonZeroDivisors
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Algebraic elements of topological algebras
+# Algebraic elements of topological algebras and integral closures
 
 Let `b` be an element of a topological algebra over a topological field that is algebraic over the
 field. Computations with `b` take place in the finite-dimensional algebra it generates, so inverses
 of polynomials in `b` depend continuously on parameters, as elements of the algebra, even if the
 topology of its group of units is finer than the one induced from the algebra.
 
+Let `R` be a ring and `A` a topological ring which is a localization of `R` in which the image of
+`R` is open, such as the fraction field of an open valuation ring. The integral closure of `R` in an
+integral `A`-algebra with its module topology is open.
+
 ## Main results
 
 * `IsIntegral.continuous_unit_one_add_smul`: the unit `1 + z b` depends continuously on the scalar
   `z` where it exists.
+* `Submonoid.isOpen_integralClosure`: the integral closure of `R` in an integral algebra over a
+  localization of `R` in which the image of `R` is open is open.
 -/
 
 public section
@@ -70,3 +80,18 @@ theorem IsIntegral.continuous_unit_one_add_smul {k A : Type*} [Field k] [Topolog
   · simp only [Function.comp_def, IsUnit.unit_spec]
     fun_prop
   · simpa only [hy] using hyc
+
+/-- **An integral closure is open.** Let `A` be a localization of `R` at a submonoid `M` in which
+the image of `R` is open, for instance the fraction field of an open valuation ring `R`. The
+integral closure of `R` in an integral `A`-algebra `E` with its module topology, for instance a
+finite étale algebra, is open in `E`. -/
+theorem Submonoid.isOpen_integralClosure {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (M : Submonoid R) [IsLocalization M A] [TopologicalSpace A] [IsSemitopologicalRing A]
+    (hR : IsOpen (Set.range (algebraMap R A))) (E : Type*) [CommRing E] [Algebra R E] [Algebra A E]
+    [IsScalarTower R A E] [Algebra.IsIntegral A E] [TopologicalSpace E] [IsModuleTopology A E] :
+    IsOpen (integralClosure R E : Set E) :=
+  Submodule.isOpen_of_isOpen_range_algebraMap hR (L := (integralClosure R E).toSubmodule) <|
+    (Submodule.span_eq_top_iff_forall_exists_smul_mem M).2 fun e ↦
+      let ⟨m, hm⟩ :=
+        (Algebra.IsIntegral.isIntegral (R := A) e).exists_multiple_integral_of_isLocalization M e
+      ⟨m, m.property, hm⟩

@@ -33,7 +33,8 @@ over `E` with conjugate transposition, the self-adjoint elements form an `F`-str
 
 * every scalar is `a + b t` with `a b : F` (`TauCeti.exists_algebraMap_add_algebraMap_mul_eq`),
   so `E` is a quadratic algebra over `F` (`TauCeti.isQuadraticExtension_of_mem_skewAdjoint`),
-  hence artinian (`TauCeti.isArtinianRing_of_mem_skewAdjoint`), with norm `N c = star c * c`
+  hence artinian (`TauCeti.isArtinianRing_of_mem_skewAdjoint`), and reduced
+  (`TauCeti.isReduced_of_mem_skewAdjoint`), with norm `N c = star c * c`
   (`TauCeti.algebraMap_norm_eq_star_mul_self`);
 * multiplication by `t` identifies the skew-adjoint elements of `A` with the self-adjoint ones
   (`TauCeti.skewAdjointEquivSelfAdjoint`);
@@ -148,6 +149,33 @@ theorem isArtinianRing_of_mem_skewAdjoint [Nontrivial E]
   have : Module.Finite F E :=
     Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two F E)
   exact IsArtinianRing.of_finite F E
+
+variable [StarModule F E] in
+/-- If `2` is invertible in the field `F`, the fixed ring of the involution of `E` is `F` and there
+is a skew-adjoint unit, then `E` is reduced. -/
+theorem isReduced_of_mem_skewAdjoint
+    (hfix : ∀ c : E, IsSelfAdjoint c → c ∈ Set.range (algebraMap F E))
+    (ht : (t : E) ∈ skewAdjoint E) : IsReduced E := by
+  nontriviality E
+  refine ⟨fun x hx ↦ ?_⟩
+  obtain ⟨a, b, rfl⟩ := exists_algebraMap_add_algebraMap_mul_eq hfix ht x
+  have h0 {c : F} (hc : IsNilpotent (algebraMap F E c)) : c = 0 :=
+    ((IsNilpotent.map_iff (algebraMap F E).injective).1 hc).eq_zero
+  -- the trace `2 a` of the nilpotent element `a + b t` is nilpotent, so `a = 0`
+  have ha : a = 0 := by
+    have hs : IsNilpotent (star (algebraMap F E a + algebraMap F E b * t)) := hx.map (starRingEnd E)
+    have htr : (algebraMap F E a + algebraMap F E b * t) +
+        star (algebraMap F E a + algebraMap F E b * t) = algebraMap F E (2 * a) := by
+      simp only [star_add, star_mul, star_algebraMap, skewAdjoint.mem_iff.1 ht, map_mul, map_ofNat]
+      ring
+    have h := htr ▸ (Commute.all _ _).isNilpotent_add hx hs
+    exact (mul_eq_zero.1 (h0 h)).resolve_left (isUnit_of_invertible 2).ne_zero
+  have hb : b = 0 := by
+    rw [ha, map_zero, zero_add] at hx
+    have h := (Commute.all _ ((t⁻¹ : Eˣ) : E)).isNilpotent_mul_right hx
+    rw [Units.mul_inv_cancel_right] at h
+    exact h0 h
+  simp [ha, hb]
 
 variable [StarModule F E] in
 /-- **The norm of a quadratic algebra with involution** is `N c = star c * c`, when `F` is the

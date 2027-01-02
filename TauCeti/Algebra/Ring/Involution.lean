@@ -9,9 +9,10 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Hom
 
 /-!
-# Hilbert's Theorem 90 for an involution of a commutative ring
+# Involutions of a ring: Hilbert's Theorem 90 and restriction to a stable subring
 
 Let `τ` be an involutive ring endomorphism of a commutative ring `R` that moves some element. If
 `τ x * x = 1`, then `x * τ y = y` for some nonzero `y`; over a field this says `x = y / τ y`. This
@@ -24,6 +25,9 @@ More generally, for a commutative `R`-algebra `A` with a multiplicative map `c`,
 of units with `c a * a = algebraMap R A μ` form a subgroup of `Aˣ × Rˣ`.
 If `u` is a norm-one unit and `1 + u` is the value of a unit `w`, then `u = w / σ w`. This is an
 explicit witness for Hilbert's Theorem 90.
+
+An involution of an `R`-algebra `A` that maps the image of `R` into itself restricts to an
+involution of `R`, when `R → A` is injective.
 
 ## Main definitions
 
@@ -38,6 +42,8 @@ explicit witness for Hilbert's Theorem 90.
   `x * τ y = y` for some `y ≠ 0`.
 * `Units.div_map_eq_of_apply_mul_self_eq_one`: if `σ u * u = 1` and the unit `w` has the
   value `1 + u`, then `w / σ w = u`.
+* `RingHom.exists_ringHomInvPair_algebraMap_eq`: an involution of an `R`-algebra preserving the
+  image of `R` restricts to an involution of `R`.
 
 ## References
 
@@ -114,5 +120,20 @@ theorem _root_.Units.div_map_eq_of_apply_mul_self_eq_one {S : Type*} [Semiring S
   simp [hw, mul_add, hu', add_comm]
 
 end NormOne
+
+/-- **Restricting an involution to a stable subring.** Let `A` be an `R`-algebra with `R → A`
+injective, and `σ` an involutive ring endomorphism of `A` mapping the image of `R` into itself. Then
+`σ` restricts to an involutive ring endomorphism of `R`. -/
+theorem _root_.RingHom.exists_ringHomInvPair_algebraMap_eq {R A : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] (σ : A →+* A) [RingHomInvPair σ σ]
+    (hinj : Function.Injective (algebraMap R A))
+    (hσ : ∀ r, σ (algebraMap R A r) ∈ Set.range (algebraMap R A)) :
+    ∃ τ : R →+* R, RingHomInvPair τ τ ∧ ∀ r, algebraMap R A (τ r) = σ (algebraMap R A r) := by
+  let τ := (σ.comp (algebraMap R A)).codRestrictOfInjective (algebraMap R A) hinj hσ
+  have hτ (r : R) : algebraMap R A (τ r) = σ (algebraMap R A r) :=
+    RingHom.codRestrictOfInjective_comp_apply _ _ hinj hσ r
+  have h : τ.comp τ = RingHom.id R := RingHom.ext fun r ↦ hinj <| by
+    rw [RingHom.comp_apply, hτ, hτ, RingHomInvPair.comp_apply_eq₂, RingHom.id_apply]
+  exact ⟨τ, ⟨h, h⟩, hτ⟩
 
 end TauCeti

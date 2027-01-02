@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
-public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
-public import TauCeti.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.Topology.Algebra.Module.FullLattice
+import TauCeti.Algebra.Module.Lattice.Endomorphism
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -195,33 +195,18 @@ instance IsFullLattice.isModuleTopology : IsModuleTopology 𝒪[E] L := by
   · rintro ⟨w, hw, rfl⟩
     exact ⟨_, ⟨w, hw, rfl⟩, (hcomm w).symm⟩
 
+omit [TopologicalSpace V] [IsModuleTopology E V] in
 /-- **The endomorphisms preserving a lattice form an open set** of `Module.End E V`. -/
-theorem IsFullLattice.isOpen_setOf_mapsTo : IsOpen {f : Module.End E V | MapsTo f L L} := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd E V
-  obtain ⟨s, hs⟩ := IsLattice.fg (A := E) (M := L)
-  have h : {f : Module.End E V | MapsTo f L L} = ⋂ v ∈ s, {f | f v ∈ L} := by
-    ext f
-    have h := image_span_subset (f.restrictScalars 𝒪[E]) (s : Set V) L
-    rw [hs] at h
-    simpa [mapsTo_iff_image_subset] using h
-  rw [h]
-  exact isOpen_biInter_finset fun v _ => (IsFullLattice.isOpen L).preimage
-    (IsModuleTopology.continuous_of_linearMap (LinearMap.applyₗ v : Module.End E V →ₗ[E] V))
+theorem IsFullLattice.isOpen_setOf_mapsTo : IsOpen {f : Module.End E V | MapsTo f L L} :=
+  isOpen_setOf_mapsTo_of_isOpen_range_algebraMap L <|
+    (Subtype.range_coe (s := (𝒪[E] : Set E))).symm ▸ Valuation.isOpen_integer
 
+omit [TopologicalSpace V] [IsModuleTopology E V] in
 /-- **The stabilizer `GL(L)` of a lattice is open** in the group of linear automorphisms. -/
 theorem IsFullLattice.isOpen_stabilizer :
-    IsOpen (MulAction.stabilizer (V ≃ₗ[E] V) (L : Set V) : Set (V ≃ₗ[E] V)) := by
-  have hc := TauCeti.continuous_linearEquiv_iff.mp
-    (continuous_id : Continuous fun g : V ≃ₗ[E] V => g)
-  have h : (MulAction.stabilizer (V ≃ₗ[E] V) (L : Set V) : Set (V ≃ₗ[E] V)) =
-      (fun g : V ≃ₗ[E] V => (g : Module.End E V)) ⁻¹' {f | MapsTo f L L} ∩
-        (fun g : V ≃ₗ[E] V => ((g⁻¹ : V ≃ₗ[E] V) : Module.End E V)) ⁻¹' {f | MapsTo f L L} := by
-    ext g
-    rw [SetLike.mem_coe, TauCeti.mem_stabilizer_set_iff_mapsTo]
-    simp [LinearEquiv.smul_def]
-  rw [h]
-  exact ((IsFullLattice.isOpen_setOf_mapsTo L).preimage hc.1).inter
-    ((IsFullLattice.isOpen_setOf_mapsTo L).preimage hc.2)
+    IsOpen (MulAction.stabilizer (V ≃ₗ[E] V) (L : Set V) : Set (V ≃ₗ[E] V)) :=
+  isOpen_stabilizer_of_isOpen_range_algebraMap L <|
+    (Subtype.range_coe (s := (𝒪[E] : Set E))).symm ▸ Valuation.isOpen_integer
 
 omit L [IsFullLattice E L] in
 /-- **Coset expansion.** A compactly supported function with a lattice `M` of periods is a finite
@@ -380,20 +365,9 @@ omit [TopologicalSpace V] [IsModuleTopology E V] in
 theorem IsFullLattice.normalizedAbsoluteValue_det_eq_one_of_mem_stabilizer {T : V ≃ₗ[E] V}
     (hT : T ∈ MulAction.stabilizer (V ≃ₗ[E] V) (L : Set V)) :
     TauCeti.normalizedAbsoluteValue E (LinearMap.det (T : V →ₗ[E] V)) = 1 := by
-  have hmap : L.map ((T.restrictScalars 𝒪[E] : V ≃ₗ[𝒪[E]] V) : V →ₗ[𝒪[E]] V) = L := by
-    apply SetLike.coe_injective
-    rw [Submodule.map_coe]
-    simpa [LinearEquiv.smul_def] using Set.image_smul.trans (MulAction.mem_stabilizer_iff.mp hT)
-  let g : L ≃ₗ[𝒪[E]] L := (T.restrictScalars 𝒪[E]).ofSubmodules L L hmap
-  have : Module.Finite 𝒪[E] L := IsLattice.finite E L
   have : Module.Free 𝒪[E] L := IsLattice.free E L
-  have hdet : LinearMap.det (T : V →ₗ[E] V) =
-      algebraMap 𝒪[E] E (LinearMap.det (g : L →ₗ[𝒪[E]] L)) :=
-    LinearMap.det_eq_algebraMap_det_of_isFullLattice (T : V →ₗ[E] V) (g : L →ₗ[𝒪[E]] L) fun x ↦
-      (T.restrictScalars 𝒪[E]).ofSubmodules_apply hmap x
-  obtain ⟨u, hu⟩ := g.isUnit_det'
-  rw [hdet, ← hu]
-  exact TauCeti.normalizedAbsoluteValue_coe_unit u
+  obtain ⟨u, hu⟩ := IsFullLattice.exists_units_algebraMap_eq_det_of_mem_stabilizer L hT
+  exact hu ▸ TauCeti.normalizedAbsoluteValue_coe_unit u
 
 omit L [IsFullLattice E L] in
 /-- **Every neighbourhood of `0` contains a lattice.** -/

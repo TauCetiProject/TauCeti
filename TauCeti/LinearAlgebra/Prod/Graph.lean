@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Graphs of linear maps
@@ -63,6 +64,13 @@ theorem finrank_graph {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module 
   rw [graph_eq_range_prod, finrank_range_of_inj]
   intro x y h
   exact congr(($h).1)
+
+/-- The graph of a linear map `f` is spanned by the vectors `(b i, f (b i))` for a basis `b`. -/
+theorem _root_.Module.Basis.span_range_prodMk_eq_graph {ι R M M₂ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M₂] [Module R M₂] (b : Module.Basis ι R M)
+    (f : M →ₗ[R] M₂) : Submodule.span R (Set.range fun i ↦ (b i, f (b i))) = graph f := by
+  rw [graph_eq_range_prod, b.range_eq_span_comp]
+  rfl
 
 /-- The graph of a linear map `f : M → M₂` is a complement of the kernel `0 × M₂` of the first
 projection: every `(x, y)` splits uniquely as `(x, f x) + (0, y - f x)`. -/

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Signed hermitian spaces over a ring with involution
@@ -33,6 +34,12 @@ the adjoint as an equivalence.
   conjugate-linear isomorphism `V ≃ Dual K V` induced by the form.
 * `TauCeti.SignedHermitianSpace.adjointEquiv`: the adjoint `TauCeti.signedHermitianAdjoint`,
   bundled as a `σ`-semilinear involutive equivalence of `Module.End K V` with itself.
+
+## Main results
+
+* `TauCeti.SignedHermitianSpace.exists_form_basis_apply_eq_ite`: over a commutative ring
+  whose non-zero-divisors are units, for instance a finite product of fields, every finite basis has
+  a dual basis for the form.
 
 Finite dimension is essential for the adjoint: on the direct sum of countably many rational
 lines with the dot pairing, the endomorphism sending every basis vector to the first one has no
@@ -91,6 +98,35 @@ theorem line_form_apply (a : K) (ha : star a = ε • a) (ha₀ : a ∈ nonZeroD
   scalarSesqForm_apply K a x y
 
 end CommRing
+
+section DualBasis
+
+variable {K V : Type*} [CommRing K] [IsFractionRing K K] [AddCommGroup V] [Module K V]
+  {σ : K →+* K} {ε : ℤˣ} (h : SignedHermitianSpace K V σ ε)
+
+include h in
+/-- **Dual bases over a total ring of fractions.** Let `K` be a commutative ring whose
+non-zero-divisors are units, for instance an artinian ring. For a finite basis `c` of a signed
+hermitian space over `K` there are vectors `dⱼ` with `h cᵢ dⱼ = δᵢⱼ`. Over a field,
+`TauCeti.SignedHermitianSpace.exists_form_apply_eq_ite` finds such vectors, on the other side of the
+form, for a linearly independent family in place of a basis. -/
+theorem exists_form_basis_apply_eq_ite {ι : Type*} [Finite ι] [DecidableEq ι] (c : Basis ι K V)
+    (j : ι) : ∃ d, ∀ i, h.form (c i) d = if i = j then 1 else 0 := by
+  cases nonempty_fintype ι
+  let Φ : V →ₗ[K] ι → K := LinearMap.pi fun i ↦ h.form (c i)
+  have hΦ : LinearMap.ker Φ = ⊥ := LinearMap.ker_eq_bot'.2 fun d hd ↦
+    h.separatingRight d fun x ↦ by
+      have : h.form.flip d = 0 := c.ext fun i ↦ by simpa [Φ] using congrFun hd i
+      simpa using LinearMap.congr_fun this x
+  -- the determinant of `Φ` is a non-zero-divisor, hence a unit, so `Φ` is onto
+  have hdet := IsFractionRing.self_iff_nonZeroDivisors_le_isUnit.1 ‹IsFractionRing K K›
+    ((Pi.basisFun K ι).det_mem_nonZeroDivisors (c.linearIndependent.map' Φ hΦ))
+  have hspan := (Module.Basis.is_basis_iff_det (Pi.basisFun K ι)).2 hdet |>.2
+  rw [Set.range_comp, ← Submodule.map_span, c.span_eq, Submodule.map_top] at hspan
+  obtain ⟨d, hd⟩ := LinearMap.range_eq_top.1 hspan (Pi.single j 1)
+  exact ⟨d, fun i ↦ by simpa [Φ, Pi.single_apply] using congrFun hd i⟩
+
+end DualBasis
 
 section Field
 
