@@ -104,6 +104,15 @@ theorem jetTruncate_trans {r₁ r₂ r₃ : ℕ} (h₁₂ : r₁ ≤ r₂) (h₂
     (j : (i : Fin (r₃ + 1)) → E [×i.val]→L[𝕜] F) :
     jetTruncate h₁₂ (jetTruncate h₂₃ j) = jetTruncate (h₁₂.trans h₂₃) j := (rfl)
 
+/-- Truncation of a tuple of iterated derivatives retains the lower-order derivatives. -/
+@[simp]
+theorem jetTruncate_iteratedFDeriv {a b : ℕ} (h : a ≤ b) (f : E → F) (x : E) :
+    jetTruncate h (fun i : Fin (b + 1) ↦ iteratedFDeriv 𝕜 i f x) =
+      fun i : Fin (a + 1) ↦ iteratedFDeriv 𝕜 i f x :=
+  -- `i.castLE` preserves `i.val` by definition. Rewriting the index alone would change
+  -- the arity of the multilinear map in this dependent tuple.
+  funext fun i ↦ jetTruncate_apply h (fun k ↦ iteratedFDeriv 𝕜 k f x) i
+
 /-- Append a top-order `(r + 1)`-multilinear map `A` to a lower `r`-jet tuple `j₀`. -/
 def jetSnoc {r : ℕ} (j₀ : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F)
     (A : E [×(r + 1)]→L[𝕜] F) : (i : Fin (r + 2)) → E [×i.val]→L[𝕜] F :=
