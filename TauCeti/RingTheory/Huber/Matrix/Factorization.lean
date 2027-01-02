@@ -155,8 +155,10 @@ private theorem exists_map_sub_map_mul_eq
   obtain ⟨s, x, hs, hx, hfx⟩ := f.toLinearMap.exists_hasSum_sub_apply_eq ε f.continuous
     ((φ₂.continuous.comp continuous_snd).mul continuous_const) (ϖ := ϖ) (S := S)
     (fun s hs ↦ (Prod.tendsto_iff _ _).mpr
-      ⟨P₁.isBounded_ringOfDefinition.tendsto_matrix_pow_smul hϖ₁ (.of_forall fun k ↦ (hs k).1),
-      P₂.isBounded_ringOfDefinition.tendsto_matrix_pow_smul hϖ₂ (.of_forall fun k ↦ (hs k).2)⟩)
+      ⟨P₁.isBounded_ringOfDefinition.tendsto_matrix_pow_smul hϖ₁
+        fun i j ↦ .of_forall fun k ↦ (hs k).1 i j,
+      P₂.isBounded_ringOfDefinition.tendsto_matrix_pow_smul hϖ₂
+        fun i j ↦ .of_forall fun k ↦ (hs k).2 i j⟩)
     (fun m hm ↦ by
       let W := v • (φ₂ m.2 * (T - 1))
       have hW : ∀ i j, W i j ∈ H := fun i j ↦ by

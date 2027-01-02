@@ -24,8 +24,8 @@ tending to zero, and determinants.
   depend on the matrix sizes.
 * `TauCeti.Huber.IsBounded.eventually_forall_matrix_mul_mem`: the same for all `N` near zero, for
   matrices `N` with a fixed finite set of rows and a fixed finite set of columns.
-* `TauCeti.Huber.IsBounded.tendsto_matrix_smul`: if `a k` tends to zero in `A` and the matrices
-  `s k` eventually have entries in `S`, then `a k • s k` tends to zero.
+* `TauCeti.Huber.IsBounded.tendsto_matrix_smul`: if `a k` tends to zero in `A` and each entry of
+  the matrices `s k` eventually lies in `S`, then `a k • s k` tends to zero.
 * `TauCeti.Huber.IsBounded.tendsto_matrix_pow_smul`: the case of the powers of a scalar `ϖ` whose
   image in `A` is topologically nilpotent.
 * `TauCeti.Huber.isBounded_image_det`: over a commutative ring with a topological additive group,
@@ -78,22 +78,22 @@ theorem IsBounded.eventually_forall_matrix_mul_mem {l m n : Type*} [Fintype m] [
 
 end CommSemiring
 
-/-- If `a k` tends to zero and the matrices `s k` eventually have entries in a bounded set, then
-`a k • s k` tends to zero. -/
+/-- If `a k` tends to zero and each entry of the matrices `s k` eventually lies in a bounded set,
+then `a k • s k` tends to zero. -/
 theorem IsBounded.tendsto_matrix_smul {A : Type*} [MonoidWithZero A] [TopologicalSpace A]
     {S : Set A} (hS : IsBounded S) {ι m n : Type*} {l : Filter ι} {a : ι → A}
-    (ha : Tendsto a l (𝓝 0)) {s : ι → Matrix m n A} (hs : ∀ᶠ k in l, ∀ i j, s k i j ∈ S) :
+    (ha : Tendsto a l (𝓝 0)) {s : ι → Matrix m n A} (hs : ∀ i j, ∀ᶠ k in l, s k i j ∈ S) :
     Tendsto (fun k ↦ a k • s k) l (𝓝 0) := by
   -- The topology of matrices is by definition the product topology on the entries.
   refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
-  simpa using hS.tendsto_mul ha (hs.mono fun k hk ↦ hk i j)
+  simpa using hS.tendsto_mul ha (hs i j)
 
-/-- If the image of `ϖ` in `A` is topologically nilpotent and the matrices `s k` eventually have
-entries in a bounded set, then `ϖ ^ k • s k` tends to zero. -/
+/-- If the image of `ϖ` in `A` is topologically nilpotent and each entry of the matrices `s k`
+eventually lies in a bounded set, then `ϖ ^ k • s k` tends to zero. -/
 theorem IsBounded.tendsto_matrix_pow_smul {A : Type*} [Semiring A] [TopologicalSpace A]
     {S : Set A} (hS : IsBounded S) {m n R : Type*} [CommSemiring R] [Algebra R A] {ϖ : R}
     (hϖ : IsTopologicallyNilpotent (algebraMap R A ϖ)) {s : ℕ → Matrix m n A}
-    (hs : ∀ᶠ k in atTop, ∀ i j, s k i j ∈ S) :
+    (hs : ∀ i j, ∀ᶠ k in atTop, s k i j ∈ S) :
     Tendsto (fun k ↦ ϖ ^ k • s k) atTop (𝓝 0) :=
   (hS.tendsto_matrix_smul hϖ hs).congr fun k ↦ by rw [← map_pow, algebraMap_smul]
 
