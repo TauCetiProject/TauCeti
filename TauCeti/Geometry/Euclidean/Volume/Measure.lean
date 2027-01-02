@@ -74,7 +74,9 @@ Hence the isodiametric inequality holds on `s`:
 unit vector `ν` of a finite-dimensional real inner product space of dimension `n`, the
 restriction of `μHE[n - 1]` to the hyperplane `{x | ⟪x, ν⟫ = c}` is the image of the Lebesgue
 measure of the orthogonal complement `(ℝ ∙ ν)ᗮ` under `y ↦ c • ν + y`
-(`TauCeti.euclideanHausdorffMeasure_restrict_setOf_inner_eq`), so integrals over the hyperplane
+(`TauCeti.euclideanHausdorffMeasure_restrict_setOf_inner_eq`), so the section of any set by the
+hyperplane has the volume of the corresponding subset of `(ℝ ∙ ν)ᗮ`
+(`TauCeti.euclideanHausdorffMeasure_inter_setOf_inner_eq`), integrals over the hyperplane
 are integrals over `(ℝ ∙ ν)ᗮ` (`TauCeti.setIntegral_setOf_inner_eq`), the disc cut from the
 hyperplane by a ball of radius `r` centred on it has measure `ω_{n-1} r ^ (n - 1)`
 (`TauCeti.euclideanHausdorffMeasure_ball_inter_setOf_inner_eq`), in dimension `n ≥ 2` the
@@ -739,6 +741,17 @@ theorem euclideanHausdorffMeasure_restrict_setOf_inner_eq (hν : ‖ν‖ = 1) (
     Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
     (isometry_smul_add_coe c).map_euclideanHausdorffMeasure]
   exact congrArg _ (range_smul_add_coe_orthogonal hν c).symm
+
+/-- The `(n - 1)`-dimensional volume of the section of a set `s` by the hyperplane
+`{x | ⟪x, ν⟫ = t}`, for a unit vector `ν`, is the Lebesgue measure of the set of `y ∈ (ℝ ∙ ν)ᗮ` with
+`y + t • ν ∈ s`. The set `s` is arbitrary. -/
+theorem euclideanHausdorffMeasure_inter_setOf_inner_eq (hν : ‖ν‖ = 1) (s : Set F) (t : ℝ) :
+    μHE[finrank ℝ F - 1] (s ∩ {x | ⟪x, ν⟫ = t}) =
+      volume {y : (ℝ ∙ ν)ᗮ | (y : F) + t • ν ∈ s} := by
+  rw [← Measure.restrict_apply' (measurableSet_eq_fun (by fun_prop) measurable_const),
+    euclideanHausdorffMeasure_restrict_setOf_inner_eq hν,
+    (isometry_smul_add_coe t).isClosedEmbedding.measurableEmbedding.map_apply]
+  simp only [preimage, add_comm]
 
 /-- **A hyperplane has infinite Hausdorff measure.** For a unit vector `ν` of a space of dimension
 `n ≥ 2`, the hyperplane `{x | ⟪x, ν⟫ = c}` has infinite `μHE[n - 1]` measure. -/
