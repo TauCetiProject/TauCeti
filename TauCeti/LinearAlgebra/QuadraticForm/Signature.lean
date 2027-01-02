@@ -47,9 +47,11 @@ as the positive (negative) index.
 ## Main results
 
 * `QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero`: on a finite module over a linearly ordered
-  commutative ring, nonnegativity is characterized by vanishing negative index of inertia.
+  commutative ring whose order is compatible with addition and multiplication
+  (`IsStrictOrderedRing`), nonnegativity is characterized by vanishing negative index of inertia.
 * `QuadraticForm.forall_nonpos_iff_sigPos_eq_zero`: on a finite module over a linearly ordered
-  commutative ring, nonpositivity is characterized by vanishing positive index of inertia.
+  commutative ring whose order is compatible with addition and multiplication
+  (`IsStrictOrderedRing`), nonpositivity is characterized by vanishing positive index of inertia.
 * `QuadraticForm.exists_submodule_finrank_eq_sigPos_and_posDef` and
   `QuadraticForm.exists_submodule_finrank_eq_sigNeg_and_negDef`: a definite subspace of dimension
   the corresponding index of inertia exists, without finite-dimensionality.
@@ -226,8 +228,9 @@ positive index of inertia. -/
 theorem sigPos_eq_zero_of_nonpos [Nontrivial R] {Q : _root_.QuadraticForm R M}
     (hQ : ∀ x, Q x ≤ 0) : sigPos Q = 0 := by
   obtain ⟨V, hV, hpos⟩ := exists_submodule_finrank_eq_sigPos_and_posDef Q
-  have hbot : V = ⊥ := (Submodule.eq_bot_iff V).2 fun x hx ↦ congrArg Subtype.val <|
-    (hpos.le_zero_iff (x := ⟨x, hx⟩)).1 (by simpa only [QuadraticMap.restrict_apply] using hQ x)
+  have hbot : V = ⊥ := (Submodule.eq_bot_iff V).2 fun x hx ↦
+    (Submodule.mk_eq_zero V hx).1 <| (hpos.le_zero_iff (x := ⟨x, hx⟩)).1 <| by
+      simpa only [QuadraticMap.restrict_apply] using hQ x
   rw [← hV, hbot, finrank_bot]
 
 /-- The zero quadratic form over a nontrivial ring has positive index of inertia zero. -/
@@ -264,8 +267,8 @@ theorem sigPos_eq_finrank_of_codisjoint_of_posDef [Module.Finite R M]
   · have := Module.subsingleton R M
     rw [Subsingleton.elim A ⊤, finrank_top]
     exact sigPos_eq_finrank_of_posDef fun x hx ↦ (hx (Subsingleton.elim x 0)).elim
-  have hdisj : Disjoint A B := Submodule.disjoint_def.2 fun x hxA hxB ↦ congrArg Subtype.val <|
-    (hA.le_zero_iff (x := ⟨x, hxA⟩)).1 <| by
+  have hdisj : Disjoint A B := Submodule.disjoint_def.2 fun x hxA hxB ↦
+    (Submodule.mk_eq_zero A hxA).1 <| (hA.le_zero_iff (x := ⟨x, hxA⟩)).1 <| by
       simpa only [QuadraticMap.restrict_apply] using hB x hxB
   have hcompl : IsCompl A B := ⟨hdisj, hAB⟩
   have := Module.Finite.of_surjective _ (Submodule.projectionOnto_surjective hcompl)
@@ -312,8 +315,11 @@ theorem sigPos_le_sigPos_restrict_add (Q : _root_.QuadraticForm R M) (W : Submod
       Module.finrank R P + Module.finrank R W := by
     simpa only [Module.finrank, Cardinal.toNat_add (hlt _) (hlt _)] using
       congrArg Cardinal.toNat (Submodule.rank_sup_add_rank_inf_eq P W)
-  have hpos : ((Q.restrict W).restrict (P.comap W.subtype)).PosDef := fun x hx ↦
-    hP ⟨(x : W), x.property⟩ fun h ↦ hx (by ext; simpa using congrArg Subtype.val h)
+  have hpos : ((Q.restrict W).restrict (P.comap W.subtype)).PosDef :=
+    posDef_restrict_iff.2 fun x hx hx0 ↦ by
+      rw [QuadraticMap.restrict_apply]
+      exact posDef_restrict_iff.1 hP x (Submodule.mem_comap.1 hx)
+        fun h ↦ hx0 (Submodule.coe_eq_zero.1 h)
   have hcomap := Submodule.finrank_comap_subtype P W
   have hinf : Module.finrank R ↥(P ⊓ W) ≤ Module.finrank R W :=
     Cardinal.toNat_le_toNat (Submodule.rank_mono inf_le_right) (hlt W)
@@ -350,11 +356,13 @@ theorem sigPos_eq_finrank_of_le_range {N : Type*} [AddCommGroup N] [Module R N]
     by_contra fun h0 ↦ (hpos v (by simp [hv]) h0).not_ge (hneg v (by simp [hv]))
   have hfp := (Submodule.comap_equiv_self_of_inj_of_le hU hp).finrank_eq
   have hfm := (Submodule.comap_equiv_self_of_inj_of_le hU hm).finrank_eq
-  have hposDef : (Q.restrict (Rp.comap U)).PosDef := fun v hv0 ↦
-    hpos v v.property fun h ↦ hv0 (Subtype.ext h)
+  have hposDef : (Q.restrict (Rp.comap U)).PosDef :=
+    posDef_restrict_iff.2 fun v hv hv0 ↦ hpos v (Submodule.mem_comap.1 hv) hv0
   have hlower := finrank_le_sigPos_of_posDef hposDef (by omega)
   have hupper := sigPos_le_sigPos_restrict_add Q (Rm.comap U)
-  rw [sigPos_eq_zero_of_nonpos (Q := Q.restrict (Rm.comap U)) fun v ↦ hneg v v.property] at hupper
+  rw [sigPos_eq_zero_of_nonpos (Q := Q.restrict (Rm.comap U)) fun v ↦ by
+    simpa only [QuadraticMap.restrict_apply] using hneg v (Submodule.mem_comap.1 v.property)]
+    at hupper
   omega
 
 /-- **Sylvester's law of inertia through a linear map.** Let `U : M → N` be a linear map of modules
@@ -379,8 +387,9 @@ end IsDomain
 
 variable [IsStrictOrderedRing R]
 
-/-- A quadratic form on a finite module over a linearly ordered commutative ring is nonnegative
-exactly when its negative index of inertia vanishes. -/
+/-- A quadratic form on a finite module over a linearly ordered commutative ring whose order is
+compatible with addition and multiplication (`IsStrictOrderedRing`) is nonnegative exactly when its
+negative index of inertia vanishes. -/
 theorem forall_nonneg_iff_sigNeg_eq_zero [Module.Finite R M] (Q : _root_.QuadraticForm R M) :
     (∀ x, 0 ≤ Q x) ↔ sigNeg Q = 0 := by
   refine ⟨sigNeg_eq_zero_of_nonneg, fun hsig x ↦ ?_⟩
@@ -391,13 +400,15 @@ theorem forall_nonneg_iff_sigNeg_eq_zero [Module.Finite R M] (Q : _root_.Quadrat
     Nat.le_zero.1 ((le_sigNeg_of_negDef Q (posDef_restrict_span_singleton hneg)).trans_eq hsig)
   obtain ⟨a, ha, hax⟩ :=
     Module.finrank_eq_zero_iff.1 hrank ⟨x, Submodule.mem_span_singleton_self x⟩
-  have h : Q (a • x) = 0 := by
-    rw [show a • x = 0 from congrArg Subtype.val hax, map_zero]
+  have hax' : a • x = 0 := by
+    simpa only [Submodule.coe_smul, Submodule.coe_zero] using congrArg Subtype.val hax
+  have h : Q (a • x) = 0 := by rw [hax', map_zero]
   rw [QuadraticMap.map_smul, smul_eq_mul] at h
   exact (mul_neg_of_pos_of_neg (mul_self_pos.2 ha) hx).ne h
 
-/-- A quadratic form on a finite module over a linearly ordered commutative ring is nonpositive
-exactly when its positive index of inertia vanishes. -/
+/-- A quadratic form on a finite module over a linearly ordered commutative ring whose order is
+compatible with addition and multiplication (`IsStrictOrderedRing`) is nonpositive exactly when its
+positive index of inertia vanishes. -/
 theorem forall_nonpos_iff_sigPos_eq_zero [Module.Finite R M] (Q : _root_.QuadraticForm R M) :
     (∀ x, Q x ≤ 0) ↔ sigPos Q = 0 := by
   simpa only [neg_apply, neg_nonneg, sigNeg_neg] using forall_nonneg_iff_sigNeg_eq_zero (-Q)

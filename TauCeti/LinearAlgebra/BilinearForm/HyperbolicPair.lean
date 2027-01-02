@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -35,8 +36,8 @@ both lines, and its polar form pairs them perfectly: `polar (a (1 ⊗ v)) (c (1 
 * over a linearly ordered field both of its indices of inertia are one
   (`LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`,
   `LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`): the
-  isotropic line through `1 ⊗ t` bounds each index by one
-  (`QuadraticForm.sigPos_add_finrank_le_of_nonpos`), and the two add up to the dimension
+  isotropic line through `1 ⊗ t` has half the dimension, so the two indices are equal
+  (`QuadraticForm.sigPos_eq_sigNeg_of_isTotallyIsotropic`), and they add up to the dimension
   (`QuadraticForm.sigPos_add_sigNeg_of_nondegenerate`).
 
 None of these three facts uses `B v v = 0`.
@@ -310,23 +311,21 @@ end CharZero
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
-/-- Both indices of inertia are one: the isotropic line through `1 ⊗ t` bounds each of them by one,
-and they add up to the dimension two. -/
+/-- Both indices of inertia are one: they are equal, since the isotropic line through `1 ⊗ t` has
+half the dimension, and they add up to the dimension two. -/
 private theorem sigPos_eq_one_and_sigNeg_eq_one (ht : B t t = 0) (hvt : B v t = 1)
     (htv : B t v = 1) (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
     sigPos (B.baseChange 𝕜).toQuadraticMap = 1 ∧ sigNeg (B.baseChange 𝕜).toQuadraticMap = 1 := by
   have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
   have hdim := finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
-  have hsum := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
-    (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan)
+  have hnd :=
+    nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
+  have hsum := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _ hnd
   have hline : Module.finrank 𝕜 (𝕜 ∙ ((1 : 𝕜) ⊗ₜ[ℤ] t)) = 1 :=
     finrank_span_singleton (one_tmul_ne_zero hvt htv).2
   have hiso := isTotallyIsotropic_span_one_tmul (𝕜 := 𝕜) ht
-  have hpos := QuadraticForm.sigPos_add_finrank_le_of_nonpos fun _ hx ↦ (hiso.apply_eq_zero hx).le
-  have hneg := QuadraticForm.sigPos_add_finrank_le_of_nonpos
-    (Q := -(B.baseChange 𝕜).toQuadraticMap) (V := 𝕜 ∙ ((1 : 𝕜) ⊗ₜ[ℤ] t))
-    fun _ hx ↦ by rw [_root_.neg_apply, hiso.apply_eq_zero hx, neg_zero]
-  rw [sigPos_neg] at hneg
+  let _ : Invertible (2 : 𝕜) := invertibleOfNonzero two_ne_zero
+  have heq := QuadraticForm.sigPos_eq_sigNeg_of_isTotallyIsotropic hnd hiso (by omega)
   omega
 
 /-- **Positive index one.** Let `v, t` span `H` modulo torsion, with `B t t = 0` and
