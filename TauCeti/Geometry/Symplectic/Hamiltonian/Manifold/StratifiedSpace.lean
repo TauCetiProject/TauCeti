@@ -16,12 +16,12 @@ import TauCeti.Geometry.Symplectic.Manifold.Opens
 /-!
 # Stratified symplectic spaces
 
-A singular reduced space is not a manifold, but it is a union of symplectic manifolds, its strata,
-glued together by a Poisson algebra of functions on the whole space. Sjamaar and Lerman call such a
-space a *stratified symplectic space*: a decomposed space `X` together with a subalgebra `C^∞(X)`
-of the continuous functions, the *smooth functions*, and a Poisson bracket on `C^∞(X)`, such that
-every stratum is a symplectic manifold and restricting the smooth functions to a stratum is a
-Poisson map into the smooth functions on that stratum.
+A singular reduced space need not be a manifold, but it is a union of symplectic manifolds, its
+strata, glued together by a Poisson algebra of functions on the whole space. Sjamaar and Lerman call
+such a space a *stratified symplectic space*: a decomposed space `X` together with a subalgebra
+`C^∞(X)` of the continuous functions, the *smooth functions*, and a Poisson bracket on `C^∞(X)`,
+such that every stratum is a symplectic manifold and restricting the smooth functions to a stratum
+is a Poisson map into the smooth functions on that stratum.
 
 This file states the definition for a function `τ : X → ι` giving the type of a point, whose
 strata are the connected components of the sets of points of a given type
