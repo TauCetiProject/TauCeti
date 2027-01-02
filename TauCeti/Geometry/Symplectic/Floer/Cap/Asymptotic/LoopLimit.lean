@@ -21,44 +21,51 @@ Let `v : ℝ × ℝ → M` be the end of a map of a punctured surface into a man
 of a cylinder with the height `s` growing towards the puncture. This file introduces the condition
 `TauCeti.Floer.HasLoopLimit I v g` that the loops `t ↦ v (s, t)` converge in `C¹`, as `s → ∞`, to a
 smooth loop `g` of period one: the points of the loops together with their velocities converge in
-the tangent bundle of `M`, locally uniformly in the angular coordinate `t`.
+the tangent bundle of `M`, locally uniformly in the angular coordinate `t`. Only the limit is
+assumed to be smooth and of period one. The curves `t ↦ v (s, t)` are called loops for short, but
+the condition does not ask them to be differentiable or periodic; where such a curve is not
+differentiable, its velocity is zero by convention.
 
-The condition refers to no chart. It holds for an end which converges with its derivative to a loop
-in the source of a chart (`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), as a Floer solution
-does at a nondegenerate orbit lying in a chart, and for an end which is constant in the height
-beyond some height (`TauCeti.Floer.HasLoopLimit.of_forall_lt`), whatever the loop is. Ends of the
-second kind arise by cutting a map of a surface along a circle.
+The condition refers to no chart. It holds for an end which is `C¹` at large heights and converges
+with its derivative to a smooth loop of period one in the source of a chart
+(`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), as a Floer solution does at a nondegenerate
+orbit lying in a chart. It also holds for an end which equals one smooth loop of period one at all
+large heights (`TauCeti.Floer.HasLoopLimit.of_forall_lt`); this loop need not lie in a chart. Ends
+of the second kind arise by cutting a map of a surface along a circle.
 
 It suffices for the area law of caps
 (`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`):
-for a closed two-form `φ`, the integrals of `v^* φ` over `[0, T] × [0, 1]` converge, as `T → ∞`,
-to the change of area of a cap of the loop at height `0` lifted along the end to a cap of the limit
-loop. This is the law
+for a closed `C¹` two-form `φ` on a compact manifold and a smooth map `v` of period one in `t`, the
+integrals of `v^* φ` over `[0, T] × [0, 1]` converge, as `T → ∞`, to the change of area of a cap of
+the loop at height `0` lifted along the end to a cap of the limit loop. This is the law
 `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_atBot_transportAlong_asymptoticLoopHomotopy` for
 ends at `-∞`, applied to the end with its height reversed.
 
 ## Main definitions
 
-* `TauCeti.Floer.HasLoopLimit`: `C¹` convergence of the loops of an end to a smooth loop.
+* `TauCeti.Floer.HasLoopLimit`: convergence of the points and the velocities of the curves
+  `t ↦ v (s, t)` of an end to those of a smooth loop of period one.
 
 ## Main results
 
-* `TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`: convergence with the derivative through a
-  chart implies `C¹` convergence of the loops.
-* `TauCeti.Floer.HasLoopLimit.of_forall_lt`: the loops of an end constant at large heights
-  converge.
-* `TauCeti.Floer.HasLoopLimit.of_mem_periodicSolutions`: if the points and the angular derivatives
-  of an end converge to those of a one-periodic orbit, its loops converge to the orbit, which may
-  leave every chart.
+* `TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`: for an end which is `C¹` at large heights,
+  convergence with the derivative through a chart implies `C¹` convergence of the loops.
+* `TauCeti.Floer.HasLoopLimit.of_forall_lt`: the loops of an end equal to one smooth loop of period
+  one at all large heights converge.
+* `TauCeti.Floer.HasLoopLimit.of_mem_periodicSolutions`: if an end is `C¹` at large heights and its
+  points and angular derivatives converge to those of a one-periodic orbit of a smooth vector field,
+  its loops converge to the orbit, which may leave every chart.
 * `TauCeti.Floer.HasLoopLimit.comp_mul_of_mem_periodicSolutions`: the same for an end read with
   its time rescaled by a factor `ε`, such as an end whose angular coordinate runs backwards.
 * `TauCeti.Floer.HasLoopLimit.comp_neg_fst_of_mem_periodicSolutions`: the same for an end at `-∞`,
   read with its height reversed.
 * `TauCeti.Floer.HasLoopLimit.eqOn_extend` and
-  `TauCeti.Floer.HasLoopLimit.intervalIntegral_eq_extend`: the limit loop is the path to which the
-  loops converge pointwise, and integrals along the two agree.
+  `TauCeti.Floer.HasLoopLimit.intervalIntegral_eq_extend`: in a Hausdorff manifold, if the loops
+  converge to a path, then the limit loop is this path on `[0, 1]`, and integrals along the two
+  agree.
 * `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`:
-  the area law of caps along an end whose loops converge in `C¹`.
+  the area law of caps along an end whose loops converge in `C¹`, for a closed `C¹` two-form on a
+  compact manifold and a smooth map of period one in the angular coordinate.
 
 ## References
 
@@ -81,7 +88,8 @@ variable (I) in
 /-- **`C¹` convergence of the loops of an end.** The loops `t ↦ v (s, t)` of `v : ℝ × ℝ → M`
 converge in `C¹`, as `s → ∞`, to the smooth loop `g` of period one: the points `v (s, t')` together
 with the velocities of the loops there converge to `g t` and its velocity, in the tangent bundle,
-as `s → ∞` and `t' → t`. -/
+as `s → ∞` and `t' → t`. The curves `t ↦ v (s, t)` themselves are not required to be differentiable
+or of period one; where such a curve is not differentiable, its velocity is zero by convention. -/
 structure HasLoopLimit (v : ℝ × ℝ → M) (g : ℝ → M) : Prop where
   /-- The limit loop is smooth. -/
   contMDiff : ContMDiff 𝓘(ℝ) I ∞ g
@@ -101,14 +109,16 @@ theorem tendsto (h : HasLoopLimit I v g) (t : ℝ) : Tendsto v (atTop ×ˢ 𝓝 
   ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
     (h.tendsto_curveVelocity t)
 
-/-- If the loops of an end converge to a path `γ`, their `C¹` limit is `γ` on `[0, 1]`. -/
+/-- In a Hausdorff manifold, if the loops of an end converge to a path `γ`, their `C¹` limit is `γ`
+on `[0, 1]`. -/
 theorem eqOn_extend [T2Space M] (h : HasLoopLimit I v g) {x y : M} {γ : Path x y}
     (hγ : ∀ t : unitInterval, Tendsto v (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     EqOn g γ.extend (Icc 0 1) := fun t ht ↦ by
   rw [γ.extend_apply ht, tendsto_nhds_unique (h.tendsto t) (hγ ⟨t, ht⟩)]
 
-/-- If the loops of an end converge to a path `γ`, the integral over `[0, 1]` of a time-dependent
-function, such as a Hamiltonian, along their `C¹` limit is its integral along `γ`. -/
+/-- In a Hausdorff manifold, if the loops of an end converge to a path `γ`, the integral over
+`[0, 1]` of a time-dependent function, such as a Hamiltonian, along their `C¹` limit is its integral
+along `γ`. -/
 theorem intervalIntegral_eq_extend [T2Space M] (h : HasLoopLimit I v g) {x y : M} {γ : Path x y}
     (hγ : ∀ t : unitInterval, Tendsto v (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (K : ℝ → M → V) :
     ∫ t in (0 : ℝ)..1, K t (g t) = ∫ t in (0 : ℝ)..1, K t (γ.extend t) :=
