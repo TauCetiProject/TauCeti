@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic
 import TauCeti.Analysis.Normed.Group.DiscreteSubgroup
 import TauCeti.Analysis.PDE.CompressibleEuler.Development.Maximal
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Boundary
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.InitialTime
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Openness
 import TauCeti.Topology.Algebra.Group.Pointwise
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 public import TauCeti.Algebra.Lie.MaximalCommuting
+public import TauCeti.Algebra.Lie.Subalgebra.Centralizer
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -46,6 +47,7 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
 * `Submodule.lie_mem_restrictedRootSpace`: `[𝔤_λ, 𝔤_μ] ⊆ 𝔤_{λ + μ}`.
 * `Submodule.pow_ad_apply_mem_restrictedRootSpace`: `(ad x)^k 𝔤_ν ⊆ 𝔤_{ν + kμ}` for
   `x ∈ 𝔤_μ`.
+* `Submodule.restrictedRootSpace_zero_eq_centralizer`: `𝔤_0` is the centralizer of `𝔞`.
 * `Submodule.mem_restrictedRootSpace_span_singleton_iff`: for a line `𝔞 = R ∙ H`,
   `x ∈ 𝔤_μ ↔ [H, x] = μ(H) x`.
 * `Submodule.mem_restrictedRootSpace_iff_of_span_eq_top`: membership in `𝔤_μ` can be tested on a
@@ -171,6 +173,13 @@ theorem iSup₂_restrictedRootSpace_eq_sup {p : Dual R 𝔞 → Prop} {S : Set (
 theorem mem_restrictedRootSpace_zero :
     x ∈ 𝔞.restrictedRootSpace 0 ↔ ∀ H : 𝔞, ⁅(H : L), x⁆ = 0 := by
   simp [mem_restrictedRootSpace]
+
+variable (𝔞) in
+/-- The restricted root space `𝔤_0` is the centralizer of `𝔞`, as an equality of submodules. -/
+theorem restrictedRootSpace_zero_eq_centralizer :
+    𝔞.restrictedRootSpace 0 = (LieSubalgebra.centralizer R (𝔞 : Set L)).toSubmodule := by
+  ext
+  simp
 
 /-- For a line `𝔞 = R ∙ H`, membership in `𝔤_μ` is the single eigenvector equation
 `[H, x] = μ(H) x`. -/

@@ -74,8 +74,9 @@ character of `G` is `Δ g = |det Ad g|` (`TauCeti.Lie.coe_modularCharacter_eq_ab
 the convention of `MeasureTheory.Measure.modularCharacter`, where `μ (X * g⁻¹) = Δ g * μ X` for a
 left Haar measure `μ`. So `G` is unimodular if and only if `|det Ad g| = 1` for all `g`
 (`TauCeti.Lie.isMulRightInvariant_iff_abs_det_tangentAd_eq_one`), and then `j` is even
-(`TauCeti.Lie.exponentialDensity_neg_of_isMulRightInvariant`). The analogues over a nonarchimedean
-local field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
+(`TauCeti.Lie.exponentialDensity_neg_of_isMulRightInvariant`). The statements in this paragraph,
+apart from the reflection formula, assume that `G` is second countable. The analogues over a
+nonarchimedean local field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
 
 ## Main definitions
 
@@ -92,8 +93,8 @@ local field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
 * `TauCeti.Lie.riemannianJacobian_mulInvariantExp`: for a metric in which the left-invariant vector
   fields of a basis `b` of `E` are orthonormal, the Riemannian Jacobian of `exp` in `b` is `j`.
 * `TauCeti.Lie.map_withDensity_exponentialDensity_eq_riemannianVolume_restrict_image`: for such a
-  metric, `exp` carries `j x dx` on an injectivity set `s`, with `dx` the Haar measure of `b`, to
-  Riemannian volume restricted to `exp '' s`.
+  metric and `G` Lindelöf, `exp` carries `j x dx` on a measurable set `s` on which it is injective,
+  with `dx` the Haar measure of `b`, to Riemannian volume restricted to `exp '' s`.
 * `TauCeti.Lie.exists_isHaarMeasure_map_withDensity_exponentialDensity` and
   `TauCeti.Lie.exists_pos_map_withDensity_exponentialDensity`: Haar measure in exponential
   coordinates is `j x dx`, exactly for one left Haar measure and up to a positive factor for every
@@ -115,7 +116,8 @@ local field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
 ## References
 
 * P. D. Nelson, A. Venkatesh, *The orbit method and analysis of automorphic forms*, Acta Math.
-  226 (2021), §1.14 and §4.1.
+  226 (2021), §2.1, where `j` is introduced near `0` by `dg (exp x) = j x dx` and `j 0 = 1`, without
+  the determinant formula, and §2.5, for the function `φ / j`.
 * S. Helgason, *Groups and Geometric Analysis*, Academic Press (1984), Chapter I, for Haar
   measure in exponential coordinates.
 -/

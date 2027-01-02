@@ -47,12 +47,16 @@ disjoint hits of the vertices of the coarser one.
   time at which the path is in `A` away from its starting point.
 * `TauCeti.Probability.disjointHits_one_eq_top_iff`: `σ₁` is missing exactly when the path visits at
   most one point of `A`.
-* `TauCeti.Probability.disjointHits_ne_top_of_infinite`: every disjoint hit exists if the path is
-  infinitely often at each of two different points of `A`.
+* `TauCeti.Probability.disjointHits_ne_top`: every disjoint hit exists if, for each point, the path
+  is infinitely often in `A` away from that point. This holds if the path is infinitely often at
+  each of two different points of `A` (`TauCeti.Probability.disjointHits_ne_top_of_infinite`).
 * `TauCeti.Probability.disjointHits_add`: the path seen from the time `σ_k` makes its disjoint hits
   at the times `σ_(k+j) - σ_k`. So restarting a path that starts in `A` at its disjoint hit `σ₁`,
   `k` times in a row, gives the path seen from `σ_k`
-  (`TauCeti.Probability.iterate_stoppedValue_shift_disjointHits`). The skeleton and the durations
+  (`TauCeti.Probability.iterate_stoppedValue_shift_disjointHits`). For `k ≥ 1` this holds wherever
+  the path starts (`TauCeti.Probability.iterate_stoppedValue_shift_disjointHits_succ`), and the path
+  restarted `k` times has a next disjoint hit exactly when `σ_(k+1)` exists
+  (`TauCeti.Probability.disjointHits_one_iterate_eq_top_iff`). The skeleton and the durations
   are read off these restarts (`TauCeti.Probability.skeleton_eq_iterate_stoppedValue`,
   `TauCeti.Probability.durations_eq_iterate_stoppedValue`).
 * `TauCeti.Probability.hittingAfter_eq_disjointHits` and
@@ -190,6 +194,10 @@ theorem skeleton_mem (h : disjointHits A ω k ≠ ⊤) : skeleton A ω k ∈ A :
     obtain ⟨_, _, _, htA, _⟩ := disjointHits_succ_eq_natCast_iff.1 ht
     exact htA
 
+/-- At a finite disjoint hit of `A`, the path is in `A`. -/
+theorem mem_of_disjointHits_eq_natCast (h : disjointHits A ω k = t) : ω t ∈ A :=
+  skeleton_of_eq h ▸ skeleton_mem (h ▸ WithTop.natCast_ne_top t)
+
 /-! ### The hits increase -/
 
 /-- A finite disjoint hit is strictly before the next one. -/
@@ -233,27 +241,35 @@ theorem exists_disjointHits_le_and_lt (h : hittingAfter ω A 0 ≤ t) :
     (p := fun k ↦ (t : WithTop ℕ) < disjointHits A ω k)
     (by rw [disjointHits_zero]; exact h.not_gt) hex
 
+/-- If, for each point, the path is infinitely often in `A` away from that point, then every
+disjoint hit of `A` exists. -/
+theorem disjointHits_ne_top (hω : ∀ y, {t | ω t ∈ A \ {y}}.Infinite) (k : ℕ) :
+    disjointHits A ω k ≠ ⊤ := by
+  induction k with
+  | zero =>
+    obtain ⟨t, ht⟩ := (hω (ω 0)).nonempty
+    rw [disjointHits_zero]
+    exact fun h ↦ hittingAfter_eq_top_iff.1 h t t.zero_le ht.1
+  | succ k ih =>
+    obtain ⟨s, hs⟩ := WithTop.exists_eq_natCast ih
+    obtain ⟨t, ht, hst⟩ := (hω (ω s)).exists_gt s
+    rw [disjointHits_succ_of_eq hs]
+    exact fun h ↦ hittingAfter_eq_top_iff.1 h t hst ht
+
 /-- A path that is infinitely often at each of two different points of `A` has every disjoint hit
 of `A`. -/
 theorem disjointHits_ne_top_of_infinite {a b : S} (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
     (hωa : {t | ω t = a}.Infinite) (hωb : {t | ω t = b}.Infinite) (k : ℕ) :
     disjointHits A ω k ≠ ⊤ := by
-  induction k with
-  | zero =>
-    obtain ⟨t, ht⟩ := hωa.nonempty
-    rw [disjointHits_zero]
-    exact fun h ↦ hittingAfter_eq_top_iff.1 h t t.zero_le (ht ▸ ha)
-  | succ k ih =>
-    obtain ⟨s, hs⟩ := WithTop.exists_eq_natCast ih
-    rw [disjointHits_succ_of_eq hs]
-    intro h
-    have hmiss := hittingAfter_eq_top_iff.1 h
-    obtain ⟨t, ht, hst⟩ := hωa.exists_gt s
-    obtain ⟨r, hr, hsr⟩ := hωb.exists_gt s
-    -- The path is at `a` and at `b` after time `s`, and one of them is not `ω s`.
-    by_cases has : a = ω s
-    · exact hmiss r hsr (hr ▸ ⟨hb, fun hbs ↦ hab (has.trans hbs.symm)⟩)
-    · exact hmiss t hst (ht ▸ ⟨ha, has⟩)
+  refine disjointHits_ne_top (fun y ↦ ?_) k
+  -- One of `a` and `b` is not `y`.
+  by_cases hay : a = y
+  · refine hωb.mono fun t ht ↦ ?_
+    rw [mem_ofPred_eq] at ht ⊢
+    exact ht ▸ ⟨hb, fun hby ↦ hab (hay.trans hby.symm)⟩
+  · refine hωa.mono fun t ht ↦ ?_
+    rw [mem_ofPred_eq] at ht ⊢
+    exact ht ▸ ⟨ha, hay⟩
 
 /-! ### Restarting the path at a disjoint hit -/
 
@@ -264,8 +280,8 @@ theorem disjointHits_add (h : disjointHits A ω k = t) (j : ℕ) :
     disjointHits A ω (k + j) = disjointHits A ((shift S)^[t] ω) j + t := by
   induction j with
   | zero =>
-    have htA : ω t ∈ A := skeleton_of_eq h ▸ skeleton_mem (h ▸ WithTop.natCast_ne_top t)
-    rw [add_zero, h, disjointHits_zero_of_mem (by simpa using htA), Nat.cast_zero, zero_add]
+    rw [add_zero, h, disjointHits_zero_of_mem (by simpa using mem_of_disjointHits_eq_natCast h),
+      Nat.cast_zero, zero_add]
   | succ j ih =>
     by_cases hj : disjointHits A ((shift S)^[t] ω) j = ⊤
     · rw [← add_assoc, disjointHits_succ_of_eq_top hj,
@@ -274,6 +290,14 @@ theorem disjointHits_add (h : disjointHits A ω k = t) (j : ℕ) :
       rw [hr, ← Nat.cast_add] at ih
       rw [← add_assoc, disjointHits_succ_of_eq ih, disjointHits_succ_of_eq hr,
         shift_iterate_apply, add_right_comm, hittingAfter_coord_add]
+
+/-- If the path is in `A` at time `t`, which need not be a disjoint hit, then the disjoint hit `σ₁`
+of the path seen from time `t`, delayed by `t`, is the first time after `t` at which the path is in
+`A` away from `ω t`. -/
+theorem disjointHits_one_shift_iterate_add_eq_hittingAfter (ht : ω t ∈ A) :
+    disjointHits A ((shift S)^[t] ω) 1 + t = hittingAfter ω (A \ {ω t}) (t + 1) := by
+  rw [disjointHits_succ_of_eq (disjointHits_zero_of_mem (by simpa using ht)), shift_iterate_apply,
+    zero_add, zero_add, add_comm t 1, hittingAfter_coord_add _ 1 t ω]
 
 /-- The durations of the path seen from the disjoint hit `k` are the durations of the path from the
 index `k` on. -/
@@ -297,16 +321,14 @@ theorem skeleton_add (h : disjointHits A ω k = t) {j : ℕ} (hj : disjointHits 
   rw [skeleton_of_eq hr, skeleton_of_eq (t := r + t) (by rw [disjointHits_add h, hr, Nat.cast_add]),
     shift_iterate_apply]
 
-/-- **Iterated restarts at the next disjoint hit.** For a path that starts in `A`, restart the path
-at its disjoint hit `σ₁`. Doing this `k` times in a row gives the path seen from `σ_k`, if this
-hit exists. -/
-theorem iterate_stoppedValue_shift_disjointHits (h0 : ω 0 ∈ A) (h : disjointHits A ω k = t) :
-    (MeasureTheory.stoppedValue (fun n ↦ (shift S)^[n]) fun ω ↦ disjointHits A ω 1)^[k] ω =
+/-- **Iterated restarts at the next disjoint hit, from any starting point.** Restart the path at its
+disjoint hit `σ₁`. Doing this `k + 1` times in a row gives the path seen from `σ_(k+1)`, if this hit
+exists, wherever the path starts. -/
+theorem iterate_stoppedValue_shift_disjointHits_succ (h : disjointHits A ω (k + 1) = t) :
+    (MeasureTheory.stoppedValue (fun n ↦ (shift S)^[n]) fun ω ↦ disjointHits A ω 1)^[k + 1] ω =
       (shift S)^[t] ω := by
   induction k generalizing t with
-  | zero =>
-    obtain rfl : 0 = t := Nat.cast_injective ((disjointHits_zero_of_mem h0).symm.trans h)
-    rfl
+  | zero => exact MeasureTheory.stoppedValue_of_eq_natCast (τ := fun ω ↦ disjointHits A ω 1) h
   | succ k ih =>
     obtain ⟨s, hst, hs, -⟩ := disjointHits_succ_eq_natCast_iff.1 h
     have h1 : disjointHits A ((shift S)^[s] ω) 1 = (t - s : ℕ) := by
@@ -319,6 +341,18 @@ theorem iterate_stoppedValue_shift_disjointHits (h0 : ω 0 ∈ A) (h : disjointH
     rw [iterate_succ_apply', ih hs,
       MeasureTheory.stoppedValue_of_eq_natCast (τ := fun ω ↦ disjointHits A ω 1) h1,
       ← iterate_add_apply, Nat.sub_add_cancel hst.le]
+
+/-- **Iterated restarts at the next disjoint hit.** For a path that starts in `A`, restart the path
+at its disjoint hit `σ₁`. Doing this `k` times in a row gives the path seen from `σ_k`, if this
+hit exists. -/
+theorem iterate_stoppedValue_shift_disjointHits (h0 : ω 0 ∈ A) (h : disjointHits A ω k = t) :
+    (MeasureTheory.stoppedValue (fun n ↦ (shift S)^[n]) fun ω ↦ disjointHits A ω 1)^[k] ω =
+      (shift S)^[t] ω := by
+  cases k with
+  | zero =>
+    obtain rfl : 0 = t := Nat.cast_injective ((disjointHits_zero_of_mem h0).symm.trans h)
+    rfl
+  | succ k => exact iterate_stoppedValue_shift_disjointHits_succ h
 
 /-- For a path that starts in `A`, the disjoint hit `k` exists if each of the first `k` iterated
 restarts at the next disjoint hit has a next disjoint hit. -/
@@ -381,6 +415,32 @@ theorem disjointHits_one_eq_top_iff :
     refine skeleton_succ_ne h1 (h ⟨skeleton_mem h1, t, (skeleton_of_eq ht).symm⟩
       ⟨skeleton_mem h0, s, (skeleton_of_eq hs).symm⟩)
 
+/-- If the disjoint hit `σ₁` of a path is missing, it is also missing for the path seen from any
+later time. -/
+theorem disjointHits_one_shift_iterate_eq_top (h : disjointHits A ω 1 = ⊤) (t : ℕ) :
+    disjointHits A ((shift S)^[t] ω) 1 = ⊤ := by
+  rw [disjointHits_one_eq_top_iff] at h ⊢
+  refine h.anti (inter_subset_inter_right A ?_)
+  rintro _ ⟨r, rfl⟩
+  rw [shift_iterate_apply]
+  exact mem_range_self _
+
+/-- The path restarted `k` times at its next disjoint hit has no next disjoint hit exactly when
+`σ_(k+1) = ⊤`, wherever the path starts. -/
+theorem disjointHits_one_iterate_eq_top_iff :
+    disjointHits A ((MeasureTheory.stoppedValue (fun n ↦ (shift S)^[n])
+      fun ω ↦ disjointHits A ω 1)^[k] ω) 1 = ⊤ ↔ disjointHits A ω (k + 1) = ⊤ := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    by_cases hk : disjointHits A ω (k + 1) = ⊤
+    · rw [iterate_succ_apply', MeasureTheory.stoppedValue]
+      exact iff_of_true (disjointHits_one_shift_iterate_eq_top (ih.2 hk) _)
+        (disjointHits_succ_of_eq_top hk)
+    · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hk
+      rw [iterate_stoppedValue_shift_disjointHits_succ ht, disjointHits_add ht, Nat.cast_withTop,
+        WithTop.add_coe_eq_top_iff]
+
 /-- For a path that starts in `A`, the duration `σ_(k+1) - σ_k` is the time of the next disjoint hit
 of the path restarted `k` times at its next disjoint hit. Both sides are `0` when
 `σ_(k+1) = ⊤`. -/
@@ -388,21 +448,8 @@ theorem durations_eq_iterate_stoppedValue (h0 : ω 0 ∈ A) (k : ℕ) :
     durations A ω k = (disjointHits A ((MeasureTheory.stoppedValue (fun n ↦ (shift S)^[n])
       fun ω ↦ disjointHits A ω 1)^[k] ω) 1).untopD 0 := by
   by_cases h : disjointHits A ω k = ⊤
-  · -- Some restart has no next disjoint hit: it visits at most one point of `A`, and so do all the
-    -- later ones, which are shifts of it.
-    obtain ⟨j, hjk, hj⟩ : ∃ j < k, disjointHits A ((MeasureTheory.stoppedValue
-        (fun n ↦ (shift S)^[n]) fun ω ↦ disjointHits A ω 1)^[j] ω) 1 = ⊤ := by
-      by_contra! hne
-      exact disjointHits_ne_top_of_iterate h0 hne h
-    have hi : ∀ i, j ≤ i → disjointHits A ((MeasureTheory.stoppedValue
-        (fun n ↦ (shift S)^[n]) fun ω ↦ disjointHits A ω 1)^[i] ω) 1 = ⊤ := by
-      refine Nat.le_induction hj fun i _ ih ↦ ?_
-      rw [disjointHits_one_eq_top_iff] at ih ⊢
-      refine ih.anti (inter_subset_inter_right A ?_)
-      rintro _ ⟨r, rfl⟩
-      rw [iterate_succ_apply', MeasureTheory.stoppedValue, shift_iterate_apply]
-      exact mem_range_self _
-    rw [durations_of_eq_top (disjointHits_succ_of_eq_top h), hi k hjk.le, WithTop.untopD_top]
+  · have hk := disjointHits_succ_of_eq_top h
+    rw [durations_of_eq_top hk, disjointHits_one_iterate_eq_top_iff.2 hk, WithTop.untopD_top]
   · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast h
     have h0t : disjointHits A ((shift S)^[t] ω) 0 = (0 : ℕ) :=
       disjointHits_zero_of_mem (by simpa [← skeleton_of_eq ht] using skeleton_mem h)

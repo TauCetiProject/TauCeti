@@ -515,7 +515,8 @@ section Spherical
 variable {k : Type w} [Field k] [IsAlgClosed k]
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C]
-  [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
+  [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
+  [∀ i : SimpleClasses C, FiniteDimensional k (i.repr ⟶ i.repr)]
 
 -- Simplify the dual entry before `thetaMatrix_apply_eq` expands the diagonal.
 /-- In a spherical semisimple category the twist is ribbon, so dual simple classes have equal
@@ -525,7 +526,7 @@ theorem thetaMatrix_dual (i : SimpleClasses C) :
     thetaMatrix k C i.dual i.dual = thetaMatrix k C i i := by
   let := balancedOfBraidedPivotal C
   have := ribbonCategory_of_sphericalCategory (C := C)
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  have := (Linear.homCongr k i.dualReprIso i.dualReprIso).finiteDimensional
   rw [i.dualReprIso.thetaMatrix_eq_of_iso, RibbonCategory.twist_rightDual]
   simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k),
     rightAdjointMate_smul, rightAdjointMate_id, End.of_smul, map_smul, End.of_id, map_one,

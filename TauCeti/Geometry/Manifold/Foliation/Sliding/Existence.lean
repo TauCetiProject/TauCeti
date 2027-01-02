@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 
 Every leafwise path `γ` from a point `ι₀ z₀` to an interior point `ι₁ z₁` of a transversal
 `ι₁ : N₁ → M` has a sliding from `ι₀` to `ι₁` (`TauCeti.Foliation.exists_isSliding`), as soon as
-`ι₀` is continuous near `z₀` and `M` is modelled on a finite-dimensional space without boundary.
+`ι₀` is continuous near `z₀` and `M` is a manifold without boundary modelled on a
+finite-dimensional space.
 Together with the uniqueness of the endpoint germ
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`), this attaches a holonomy germ to every such
 leafwise path ending at an interior point of a transversal.
@@ -438,13 +439,15 @@ private theorem exists_isSliding_id_start {φ : PartialDiffeomorph I 𝓘(ℝ, P
 /-- A Lebesgue number `δ` for the cover of `[0, 1]` by the times at which a continuous curve lies
 in the domain of a foliation chart: every time interval of radius `δ` is mapped into the domain of
 one foliation chart. -/
-private theorem exists_pos_forall_isFoliationChart [FiniteDimensional ℝ E] [I.Boundaryless]
-    [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (hn : 1 ≤ n) (hP : finrank ℝ P = k)
-    (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) (hγ : ContinuousOn γ (Icc 0 1)) :
+private theorem exists_pos_forall_isFoliationChart [FiniteDimensional ℝ E]
+    [BoundarylessManifold I M] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q]
+    (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E)
+    (hγ : ContinuousOn γ (Icc 0 1)) :
     ∃ δ > 0, ∀ σ ∈ Icc (0 : ℝ) 1, ∃ φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) 1,
       F.IsFoliationChart φ ∧ ∀ u ∈ Icc (0 : ℝ) 1, |u - σ| < δ → γ u ∈ φ.source := by
   choose φ _ hφ hφγ _ _ using fun t : ℝ ↦
-    F.exists_isFoliationChart (P := P) (Q := Q) (m := 1) le_rfl (by simpa using hn) hP hPQ (γ t)
+    F.exists_isFoliationChart (P := P) (Q := Q) (m := 1) le_rfl (by simpa using F.one_le) hP hPQ
+      (BoundarylessManifold.isInteriorPoint (x := γ t))
   choose O hO hOeq using fun t ↦ continuousOn_iff'.1 hγ _ (φ t).open_source
   obtain ⟨δ, hδ, hleb⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := (0 : ℝ)) (b := 1))
     hO fun t ht ↦ mem_iUnion.2 ⟨t, ((hOeq t).subset ⟨hφγ t, ht⟩).1⟩
@@ -456,13 +459,13 @@ private theorem exists_pos_forall_isFoliationChart [FiniteDimensional ℝ E] [I.
 /-- **Following `γ` up to any time before `1`.** Cover `γ` by foliation charts and extend the
 family of `TauCeti.Foliation.exists_isSliding_id_start` along `γ` in steps shorter than a Lebesgue
 number of the cover. -/
-private theorem exists_isSliding_id_of_lt_one [FiniteDimensional ℝ E] [I.Boundaryless]
-    [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (hn : 1 ≤ n) (hP : finrank ℝ P = k)
+private theorem exists_isSliding_id_of_lt_one [FiniteDimensional ℝ E] [BoundarylessManifold I M]
+    [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (hP : finrank ℝ P = k)
     (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) (hγ : F.IsLeafwisePath γ)
     (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (hγ₀ : γ 0 = ι₀ z₀) {s : ℝ} (hs : s < 1) :
     ∃ (U : Set N₀) (Γ : N₀ → ℝ → M),
       F.IsSliding ι₀ id (Γ z₀) z₀ U Γ (fun z ↦ Γ z 1) ∧ EqOn (Γ z₀) γ (Icc 0 s) := by
-  obtain ⟨δ, hδ, hchart⟩ := exists_pos_forall_isFoliationChart (F := F) (P := P) (Q := Q) hn hP
+  obtain ⟨δ, hδ, hchart⟩ := exists_pos_forall_isFoliationChart (F := F) (P := P) (Q := Q) hP
     hPQ hγ.continuousOn
   obtain ⟨φ₀, hφ₀, hφ₀γ⟩ := hchart 0 (left_mem_Icc.2 zero_le_one)
   obtain ⟨s₀, hs₀, hR₀⟩ := exists_isSliding_id_start hφ₀ le_rfl hγ h₀ hγ₀
@@ -553,15 +556,15 @@ private theorem exists_isSliding_of_isAdaptedChart
     ← hφ.apply_symm_eq hz.2]
   exact φ.left_inv (hφ.mem_source_iff.1 (σ.map_target hz.2))
 
-/-- **Existence of slidings.** On a manifold modelled on a finite-dimensional real space without
-boundary, let `γ` be a leafwise path of a foliation of class at least one, running from a point
-`ι₀ z₀` of a map `ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal `ι₁`.
-Then `γ` slides from `ι₀` to `ι₁`: there is a family `Γ` of leafwise paths over an open
-neighbourhood `U` of `z₀`, jointly continuous, with `Γ z₀ = γ` on `[0, 1]`, running from `ι₀ z` to
-`ι₁ (h z)`, and `h z₀ = z₁`. The endpoint germ of such a sliding is the holonomy germ of `γ`
+/-- **Existence of slidings.** On a manifold without boundary modelled on a finite-dimensional real
+space, let `γ` be a leafwise path of a foliation of class at least one, running from a point `ι₀ z₀`
+of a map `ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal `ι₁`. Then `γ`
+slides from `ι₀` to `ι₁`: there is a family `Γ` of leafwise paths over an open neighbourhood `U` of
+`z₀`, jointly continuous, with `Γ z₀ = γ` on `[0, 1]`, running from `ι₀ z` to `ι₁ (h z)`, and
+`h z₀ = z₁`. The endpoint germ of such a sliding is the holonomy germ of `γ`
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`). -/
-theorem exists_isSliding [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J 1 N₁]
-    (hn : 1 ≤ n) (hγ : F.IsLeafwisePath γ) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
+theorem exists_isSliding [FiniteDimensional ℝ E] [BoundarylessManifold I M]
+    (hγ : F.IsLeafwisePath γ) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
     (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁)
     (hz₁ : J.IsInteriorPoint z₁) :
     ∃ (U : Set N₀) (Γ : N₀ → ℝ → M) (h : N₀ → N₁), F.IsSliding ι₀ ι₁ γ z₀ U Γ h ∧ h z₀ = z₁ := by
@@ -571,7 +574,7 @@ theorem exists_isSliding [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold 
   have hPQ := hι₁.finrank_fin_fun_add_eq one_ne_zero z₁
   -- A chart `φ` adapted to `ι₁` at `ι₁ z₁`, containing `γ` on `[1 - 2e/3, 1]`.
   obtain ⟨φ, σ, -, hφ, hz₁φ, -, -⟩ := hι₁.exists_isAdaptedChart (P := Fin k → ℝ) (m := 1) le_rfl
-    (by simpa using hn) hP hPQ hz₁
+    (by simpa using F.one_le) hP hPQ BoundarylessManifold.isInteriorPoint hz₁
   obtain ⟨η, hη, hηφ⟩ := Metric.mem_nhdsWithin_iff.1
     (hγ.continuousOn 1 (right_mem_Icc.2 zero_le_one) (φ.open_source.mem_nhds (hγ₁ ▸ hz₁φ)))
   set e := min η 1
@@ -582,22 +585,22 @@ theorem exists_isSliding [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold 
     rw [Metric.mem_ball, Real.dist_eq, abs_sub_lt_iff]
     constructor <;> linarith [hu.1, hu.2], by linarith [hu.1], hu.2⟩
   -- A family following `γ` up to the time `1 - e / 3`, finished in `φ`.
-  obtain ⟨U, Γ, hsl, heq⟩ := exists_isSliding_id_of_lt_one hn hP hPQ hγ h₀ hγ₀
+  obtain ⟨U, Γ, hsl, heq⟩ := exists_isSliding_id_of_lt_one hP hPQ hγ h₀ hγ₀
     (s := 1 - e / 3) (by linarith)
   obtain ⟨U, Γ, h, hs⟩ := exists_isSliding_of_isAdaptedChart hφ le_rfl hγ hγ₁ (by linarith)
     (by linarith) (by linarith) hγφ hsl heq
   exact ⟨U, Γ, h, hs, hs.apply_eq_of_injective hι₁.injective hγ₁⟩
 
-/-- **Holonomy germs are germs of diffeomorphisms.** On a Hausdorff σ-compact manifold modelled on
-a finite-dimensional real space without boundary, let `γ` be a leafwise path of a foliation of
+/-- **Holonomy germs are germs of diffeomorphisms.** On a Hausdorff σ-compact manifold without
+boundary modelled on a finite-dimensional real space, let `γ` be a leafwise path of a foliation of
 class at least `m ≥ 1` from `ι₀ z₀` to `ι₁ z₁`, between two boundaryless `C^m` transversals `ι₀` and
 `ι₁`. Then `γ` has a sliding from `ι₀` to `ι₁` whose endpoint map sends `z₀` to `z₁` and is a `C^m`
 local diffeomorphism on its parameter set. -/
 theorem exists_isSliding_isLocalDiffeomorphOn [T2Space M] [SigmaCompactSpace M]
-    [FiniteDimensional ℝ E] [I.Boundaryless]
+    [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace ℝ G₀]
     {H₀ : Type*} [TopologicalSpace H₀] {J₀ : ModelWithCorners ℝ G₀ H₀} [ChartedSpace H₀ N₀]
-    {m : ℕ∞} [IsManifold J₀ m N₀] [BoundarylessManifold J₀ N₀] [IsManifold J m N₁]
+    {m : ℕ∞} [BoundarylessManifold J₀ N₀]
     [BoundarylessManifold J N₁] (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n) (hγ : F.IsLeafwisePath γ)
     (hι₀ : F.IsTransversal J₀ m ι₀) (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J m ι₁)
     (hγ₁ : γ 1 = ι₁ z₁) :
@@ -605,8 +608,7 @@ theorem exists_isSliding_isLocalDiffeomorphOn [T2Space M] [SigmaCompactSpace M]
       F.IsSliding ι₀ ι₁ γ z₀ U Γ h ∧ h z₀ = z₁ ∧ IsLocalDiffeomorphOn J₀ J m h U := by
   have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
   have hm0 : (m : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le hm').ne'
-  have : IsManifold J 1 N₁ := IsManifold.of_le hm'
-  obtain ⟨U, Γ, h, hs, hz₀⟩ := exists_isSliding (hm'.trans hmn) hγ
+  obtain ⟨U, Γ, h, hs, hz₀⟩ := exists_isSliding hγ
     (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₀ (hι₁.of_le hm') hγ₁
     BoundarylessManifold.isInteriorPoint
   have := hι₁.finiteDimensional hm0 z₁

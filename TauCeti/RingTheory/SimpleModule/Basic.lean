@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.Generator
 -- `TauCeti.Module.IsGenerator.of_isSimpleRing`.
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
 # Simple and semisimple modules: commuting scalars, products, linear maps, idempotents
@@ -49,6 +50,8 @@ finite-generation hypothesis.
   that commutes with `R` modulo the annihilator and kills one nonzero element kills every element.
 * `IsSimpleModule.of_lsmul_surjective`: a nonzero module on which a `k`-algebra `A` acts through
   all of `End_k(M)` is simple.
+* `LinearMap.isSimpleModule_range_comp_single`: an injective linear map out of a product carries
+  each simple factor onto a simple submodule.
 * `LinearMap.exists_surjective_of_iInf_ker_le_ker`: if finitely many maps `Q → W` detect a nonzero
   map from `Q` onto a simple module `D`, then `D` is a quotient of a submodule of `W`.
 * `TauCeti.exists_linearEquiv_of_forall_isMaximal`: a family containing every quotient of `R` by a
@@ -157,6 +160,13 @@ theorem _root_.IsSimpleModule.of_lsmul_surjective {k A M : Type*} [Field k] [Rin
     obtain ⟨f, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective (Module.End k M) hx z
     obtain ⟨a, ha⟩ := hs f
     exact ⟨a, by simp [← ha]⟩⟩
+
+/-- The image of a simple factor under an injective linear map out of a product is simple. -/
+theorem _root_.LinearMap.isSimpleModule_range_comp_single {ι : Type*} [DecidableEq ι]
+    {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module R (T i)] (e : (∀ i, T i) →ₗ[R] M)
+    (he : Function.Injective e) (i : ι) [IsSimpleModule R (T i)] :
+    IsSimpleModule R (LinearMap.range (e ∘ₗ LinearMap.single R T i)) :=
+  .congr (e.equivRangeCompSingle he i).symm
 
 end SimpleModule
 

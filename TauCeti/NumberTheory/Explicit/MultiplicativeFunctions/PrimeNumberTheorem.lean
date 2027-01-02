@@ -13,7 +13,7 @@ import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt.Selberg
 import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.Chebyshev.Asymptotics

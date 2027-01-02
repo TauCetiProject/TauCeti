@@ -38,34 +38,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
   (T : ℝ) (x : M)
 
-private theorem contDiffOn_reducedEulerFamily_density
-    {Γ : E → ℝ → M} {β : E → ℝ → E × E} {W : Set E} {a b : ℝ} {U : Set (ℝ × E)}
-    (hchart : ∀ z ∈ U, z.2 ∈ (extChartAt I x).target)
-    (hG : ContDiffOn ℝ ∞ (squareTimeChartMetric g T x) U)
-    (hR : ContDiffOn ℝ ∞ (squareTimeChartScalar g T x) U)
-    (hβ : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ β z.1 z.2) (W ×ˢ Ioo a b))
-    (hΓβ : ∀ Z t, Γ Z t = (extChartAt I x).symm (β Z t).1)
-    (hphase : ∀ Z ∈ W, ∀ s ∈ Ioo a b, (s, (β Z s).1) ∈ U ∧
-      HasDerivAt (β Z) (reducedPhase (squareTimeChartMetric g T x)
-        (squareTimeChartScalar g T x) (s, β Z s)) s) :
-    ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ regularizedReducedActionDensity g T (Γ z.1) z.2)
-      (W ×ˢ Ioo a b) := by
-  let P (z : E × ℝ) : ℝ × E := (z.2, (β z.1 z.2).1)
-  have hP : MapsTo P (W ×ˢ Ioo a b) U := fun z hz ↦ (hphase _ hz.1 _ hz.2).1
-  have hcomp : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ (z.2, β z.1 z.2)) (W ×ˢ Ioo a b) :=
-    contDiffOn_snd.prodMk hβ
-  refine ((contDiffOn_regularizedReducedActionChartDensity x hG hR).comp hcomp
-    (fun z hz ↦ hP hz)).congr ?_
-  intro z hz
-  have hcoord : HasDerivAt (fun r ↦ (β z.1 r).1) (β z.1 z.2).2 z.2 := by
-    simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
-      (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt z.2 (hphase _ hz.1 _ hz.2).2
-  have heq : Γ z.1 = (extChartAt I x).symm ∘ fun r ↦ (β z.1 r).1 := funext (hΓβ z.1)
-  rw [regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity
-    (mem_of_superset (Ioo_mem_nhds hz.2.1 hz.2.2) fun r hr ↦ hchart _ (hphase _ hz.1 r hr).1)
-    (.of_eq heq), hcoord.deriv]
-  rfl
-
 /-- The actual local reduced Euler family has a smooth action normalized by twice the signed
 square time. At zero the normalization gives the kinetic form on the initial parameter. The
 curves are admissible competitors at positive square time, so the normalized action bounds
@@ -103,13 +75,16 @@ theorem exists_reducedEulerFamily_normalizedAction
       (hG.mono hVsub) (hR.mono hVsub)
   let D (z : E × ℝ) : ℝ := regularizedReducedActionDensity g T (Γ z.1) z.2
   have hD : ContDiffOn ℝ ∞ D (W ×ˢ Ioo a b) :=
-    contDiffOn_reducedEulerFamily_density g T x (U := V) hVchart (hG.mono hVsub)
-      (hR.mono hVsub) hβ hΓβ (fun Z hZ ↦ (hphase Z hZ).2.1)
+    contDiffOn_regularizedReducedActionDensity_of_chart g T x isOpen_Ioo (U := V) (hG.mono hVsub)
+      (hR.mono hVsub) hβ fun Z hZ s hs ↦ by
+        obtain ⟨hmem, hode⟩ := (hphase Z hZ).2.1 s hs
+        refine ⟨hΓβ Z s, hVchart _ hmem, hmem, ?_⟩
+        simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
+          (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt s hode
   let A (Z : E) (s : ℝ) : ℝ := (∫ t in (0 : ℝ)..1, D (Z, t * s)) / 2
   have hA : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ A z.1 z.2) (W ×ˢ Ioo a b) :=
     (hD.parametric_intervalIntegral_comp_mul_right hWo isOpen_Ioo (convex_Ioo a b) hab).div_const 2
-  have hzero (Z : E) (hZ : Z ∈ W) :
-      A Z 0 = (g T).inner x Z Z := by
+  have hzero (Z : E) (hZ : Z ∈ W) : A Z 0 = (g T).inner x Z Z := by
     have hA0 : A Z 0 = D (Z, 0) / 2 := by simp [A]
     let v : TangentSpace I (Γ Z 0) := Z
     have hv : curveVelocity I (Γ Z) 0 = (2 : ℝ) • v := (hphase Z hZ).1

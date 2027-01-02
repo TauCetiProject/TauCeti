@@ -23,12 +23,14 @@ of parallel sets.
 
 The vanishing of the derivative at almost every point `x` of `closure s`
 (`TauCeti.ae_hasFDerivAt_infDist_zero`) says that `infDist y s` is `o(‖y - x‖)` as `y → x`: the set
-`s`, which need not be measurable, has points much closer to `y` than `x` is.
+`s`, which need not be measurable, has points much closer to `y` than `x` is
+(`TauCeti.eventually_exists_mem_norm_sub_le_of_hasFDerivAt_infDist`).
 -/
 
 public section
 
 open Metric Set MeasureTheory Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -87,6 +89,21 @@ theorem norm_fderiv_infDist_eq_one {s : Set E} (hs : s.Nonempty) {x : E} (hx : x
     rw [hv, mul_one, Real.norm_eq_abs] at h
     exact (neg_le_abs _).trans h
   linarith
+
+/-- If the distance to `s` has derivative zero at a point `x ∈ s`, then for every `c > 0`, each
+point `y` near `x` lies within `c * ‖y - x‖` of a point of `s`. -/
+theorem eventually_exists_mem_norm_sub_le_of_hasFDerivAt_infDist {s : Set E} {x : E} (hx : x ∈ s)
+    (h₀ : HasFDerivAt (infDist · s) (0 : E →L[ℝ] ℝ) x) {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ y in 𝓝 x, ∃ e ∈ s, ‖e - y‖ ≤ c * ‖y - x‖ := by
+  filter_upwards [(hasFDerivAt_iff_isLittleO.1 h₀).def (half_pos hc)] with y hy
+  simp only [infDist_zero_of_mem hx, sub_zero, zero_apply, Real.norm_eq_abs] at hy
+  rw [abs_of_nonneg infDist_nonneg] at hy
+  rcases eq_or_ne y x with rfl | hyx
+  · exact ⟨y, hx, by simp⟩
+  have hpos : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hyx)
+  obtain ⟨e, he, hye⟩ := (infDist_lt_iff ⟨x, hx⟩).1
+    (hy.trans_lt (by nlinarith : c / 2 * ‖y - x‖ < c * ‖y - x‖))
+  exact ⟨e, he, by rw [← dist_eq_norm, dist_comm]; exact hye.le⟩
 
 section Rademacher
 

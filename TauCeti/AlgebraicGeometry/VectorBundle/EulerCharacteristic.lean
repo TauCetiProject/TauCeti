@@ -22,7 +22,7 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Tensor
 
 /-!
 # Twisting a sheaf supported on a semilocal scheme by a vector bundle
@@ -189,11 +189,7 @@ theorem eulerCharBelow_tensor_sub_mul_eq_of_finite (k : Type u) [Field k]
   -- Twisting by `E` keeps the support finite, as it keeps zero stalks zero.
   have hE (F : X.Modules) (hF : {x : X | Nontrivial (F.presheaf.stalk x)}.Finite) :
       {x : X | Nontrivial ((E.obj.obj ⊗ F).presheaf.stalk x)}.Finite :=
-    hF.subset fun x hx ↦ by_contra fun h ↦ by
-      let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf E.obj.obj F x
-      have : Subsingleton (TopCat.Presheaf.stalk (C := Ab.{u}) F.val.presheaf x) :=
-        (not_nontrivial_iff_subsingleton (α := F.presheaf.stalk x)).mp h
-      exact not_nontrivial_iff_subsingleton.mpr e.toEquiv.subsingleton hx
+    hF.subset ((setOf_nontrivial_stalk_tensor_subset E.obj.obj F).trans Set.inter_subset_right)
   -- `0 → ker φ → M → im φ → 0` and `0 → im φ → N → coker φ → 0` are short exact, and their
   -- connecting maps out of `Hⁿ⁺¹` vanish: into the kernel's `Hⁿ⁺²`, and out of the cokernel's
   -- `Hⁿ⁺¹`, both zero, also after twisting by `E`.

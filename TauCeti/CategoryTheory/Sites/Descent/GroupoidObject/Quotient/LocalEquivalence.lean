@@ -41,6 +41,8 @@ the square of `E ⟶ C` over `F ⟶ D`.
   equivalence.
 * `TauCeti.Stack.quotient.mapEquivalence`: the equivalence of quotient stacks given by a local
   equivalence of groupoid objects.
+* `TauCeti.Stack.quotient.mapEquivalenceOfInverse`: the equivalence of quotient stacks given by
+  mutually inverse morphisms of groupoid objects, with no stack hypothesis.
 
 ## References
 
@@ -175,5 +177,31 @@ def mapEquivalence [(quotient J G).IsStack J] (hF : F.IsLocalEquivalence J) :
 lemma mapEquivalence_hom [(quotient J G).IsStack J] (hF : F.IsLocalEquivalence J) :
     (mapEquivalence J F hF).hom = map J F :=
   (rfl)
+
+section Inverse
+
+variable (F' : Hom G' G) (h : F.comp F' = Hom.id G) (h' : F'.comp F = Hom.id G')
+
+/-- The equivalence of quotient stacks `[X/R] ≃ [X'/R']` given by mutually inverse morphisms of
+groupoid objects `F` and `F'`, built from the compatibility of `map` with identities and
+composites. Unlike `mapEquivalence`, it needs no hypothesis that `[X/R]` is a stack. -/
+def mapEquivalenceOfInverse : Bicategory.Equivalence (quotient J G) (quotient J G') :=
+  .mkOfAdjointifyCounit
+    ((mapId J G).symm ≪≫ eqToIso (congrArg (map J) h.symm) ≪≫ mapComp J F F')
+    ((mapComp J F' F).symm ≪≫ eqToIso (congrArg (map J) h') ≪≫ mapId J G')
+
+/-- The equivalence of quotient stacks given by mutually inverse morphisms `F` and `F'` is the
+morphism induced by `F`. -/
+@[simp]
+lemma mapEquivalenceOfInverse_hom : (mapEquivalenceOfInverse J F F' h h').hom = map J F :=
+  (rfl)
+
+/-- The inverse of the equivalence of quotient stacks given by mutually inverse morphisms `F` and
+`F'` is the morphism induced by `F'`. -/
+@[simp]
+lemma mapEquivalenceOfInverse_inv : (mapEquivalenceOfInverse J F F' h h').inv = map J F' :=
+  (rfl)
+
+end Inverse
 
 end TauCeti.Stack.quotient

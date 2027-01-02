@@ -59,6 +59,8 @@ follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 * `TauCeti.SobolevSection.chartValueL_homMulTopL_ae`,
   `TauCeti.SobolevSection.chartValueL_homMulTopL_ae_coord`: in every chart the product is the
   pointwise application of the chart data, and of section representatives.
+* `TauCeti.SobolevSection.represents_homMulTopL`: if `φ` represents `α` and `s` represents `ξ`, then
+  `x ↦ φ x (s x)` represents the product.
 * `TauCeti.SobolevSection.lowerOrderL_homMulTopL`: the products at consecutive orders commute
   with forgetting the highest weak derivative.
 
@@ -220,6 +222,16 @@ theorem chartValueL_homMulTopL_ae_coord {α : SobolevSection (A.hom (𝕜 := ℝ
     (A.ofBaseSet h).sectionChartData.chartValueL μ p k j (homMulTopL A h α ξ)
       =ᵐ[μ.restrict (A.image j)] (A.ofBaseSet h).coord j (fun x ↦ φ x (s x)) :=
   chartValueL_bilinOfAeEq_hom_ae_coord (hasAeProducts_hom_top A h) hφ hs
+
+/-- **Representatives.** If `φ` represents the `W^{k,∞}` section `α` of the hom bundle and `s`
+represents the `W^{k,p}` section `ξ` of `V₁`, then `x ↦ φ x (s x)` represents `homMulTopL α ξ`. -/
+theorem represents_homMulTopL {α : SobolevSection (A.hom (𝕜 := ℝ) h) μ ∞ k}
+    {ξ : SobolevSection A μ p k} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
+    (hφ : α.Represents φ) (hs : ξ.Represents s) :
+    (homMulTopL A h α ξ).Represents fun x ↦ φ x (s x) := fun i ↦
+  ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i)
+    (chartValueL_homMulTopL_ae_coord A h (ae_restrict_of_ae_restrict_of_subset
+      (SetLike.coe_subset_coe.2 (image_hom (𝕜 := ℝ) (h := h) i).ge) (hφ i)) (hs i))
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the product of a
 `W^{k+1,∞}` coefficient and a `W^{k+1,p}` section gives the product at order `k` of the

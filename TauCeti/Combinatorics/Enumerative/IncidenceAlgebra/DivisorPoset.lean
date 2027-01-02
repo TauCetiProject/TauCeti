@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.RingTheory.LaurentSeries.RamificationIndex
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 
 /-!
 # The divisor poset and its Möbius function

@@ -64,6 +64,9 @@ sections given by finite bundle atlases.
 * `TauCeti.IsSectionElliptic.injective_sobolevDifferentialOperatorProdCLM_iff`,
   `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorProdCLM_iff`: it is injective or
   surjective on pairs of Sobolev sections exactly when it is on smooth sections.
+* `TauCeti.IsSectionElliptic.exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM`: an
+  elliptic operator between direct sums which is injective on smooth sections is bounded below on
+  pairs of Sobolev sections.
 
 ## References
 
@@ -453,5 +456,19 @@ theorem surjective_sobolevDifferentialOperatorProdCLM_iff (hPe : IsSectionEllipt
   rw [hC, ← hPe.surjective_sobolevDifferentialOperatorCLM_iff C C' h]
   exact (Function.Surjective.of_comp_iff' (A'.sobolevSpaceProdEquiv B' C' t).bijective _).trans
     ((A.sobolevSpaceProdEquiv B C s).symm.surjective.of_comp_iff _)
+
+/-- **Injective elliptic operators between direct sums are bounded below** on pairs of Sobolev
+sections, as operators `H^(t + m)(V) × H^(t + m)(W) → H^t(V') × H^t(W')`, if they are injective on
+smooth sections: they are bounded below on the Sobolev sections of the direct sums, and the
+isomorphisms `sobolevSpaceProdEquiv` are bounded below. -/
+theorem exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM
+    (hPe : IsSectionElliptic ⟨P, hP⟩) (h : t + m = s) (hinj : Function.Injective P) :
+    ∃ K, AntilipschitzWith K (A.sobolevDifferentialOperatorProdCLM B A' B' hP h.le) := by
+  obtain ⟨_, _, C, C', hC⟩ :=
+    exists_sobolevDifferentialOperatorProdCLM_eq_comp A B A' B' (hP := hP) h.le
+  obtain ⟨K, hK⟩ := hPe.exists_antilipschitzWith_sobolevDifferentialOperatorCLM C C' h hinj
+  rw [hC]
+  exact ⟨_, (A'.sobolevSpaceProdEquiv B' C' t).antilipschitzWith.comp
+    (hK.comp (A.sobolevSpaceProdEquiv B C s).symm.antilipschitzWith)⟩
 
 end TauCeti.IsSectionElliptic

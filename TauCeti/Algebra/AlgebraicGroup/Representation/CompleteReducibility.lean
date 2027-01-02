@@ -81,13 +81,10 @@ theorem isCompletelyReducible_of_isKilling
   -- Make `M` a `Lie(G)`-module through the differentiated representation, with the commutator
   -- Lie ring structure on `Module.End k M` that `differential` is a Lie homomorphism into.
   let _ : LieRing (Module.End k M) := LieRing.ofAssociativeRing
-  let _ : LieRingModule (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
-    LieRingModule.compLieHom M (differential (R := k) (H := H) (M := M))
-  have : LieModule k (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
-    LieModule.compLieHom M (differential (R := k) (H := H) (M := M))
+  let _ := differentialLieRingModule k H M
+  have _ := differentialLieModule k H M
   have hlie (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) (m : M) :
-      ⁅d, m⁆ = differential (R := k) (H := H) (M := M) d m := by
-    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
+      ⁅d, m⁆ = differential (R := k) (H := H) (M := M) d m := lie_eq_differential d m
   let N : LieSubmodule k (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
     { W with lie_mem := fun {d _} hm ↦ (hlie d _).symm ▸ hW d _ hm }
   obtain ⟨N', hN'⟩ := exists_isCompl_of_isKilling N

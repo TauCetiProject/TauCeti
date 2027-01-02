@@ -17,12 +17,13 @@ import Mathlib.RingTheory.Noetherian.Basic
 /-!
 # Basic submodule lemmas
 
-Membership in a submodule splits into membership of the parts scaled by `r` and `1 - r`,
-without requiring `r` to be idempotent. Over a finite semiring, a finite module has finitely many
-submodules (`Submodule.finite_of_finite`), so finitely many submodules lie below a given finite one
-(`Submodule.finite_subtype_of_le`), and conversely a module with finitely many submodules is finite
-(`TauCeti.finite_of_finite_submodule`). Over an infinite division ring, a vector space with finitely
-many subspaces is spanned by one vector
+Membership in a submodule splits into membership of the parts scaled by `r` and `1 - r`, without
+requiring `r` to be idempotent. If membership in `V` of a nonzero element of `W ≠ ⊥` does not depend
+on the element, it decides whether `W ≤ V` (`Submodule.le_iff_of_forall_mem_iff`). Over a finite
+semiring, a finite module has finitely many submodules (`Submodule.finite_of_finite`), so finitely
+many submodules lie below a given finite one (`Submodule.finite_subtype_of_le`), and conversely a
+module with finitely many submodules is finite (`TauCeti.finite_of_finite_submodule`). Over an
+infinite division ring, a vector space with finitely many subspaces is spanned by one vector
 (`TauCeti.exists_span_singleton_eq_top_of_finite_submodule`).
 -/
 
@@ -36,6 +37,17 @@ theorem mem_iff_smul_mem_and_one_sub_smul_mem {R M : Type*} [Ring R] [AddCommMon
     y ∈ L ↔ r • y ∈ L ∧ (1 - r) • y ∈ L := by
   refine ⟨fun hy ↦ ⟨L.smul_mem r hy, L.smul_mem (1 - r) hy⟩, fun h ↦ ?_⟩
   simpa only [smul_add_one_sub_smul] using L.add_mem h.1 h.2
+
+/-- If all nonzero elements of a nonzero submodule `W` lie in a submodule `V` under the same
+condition `q`, then `W ≤ V` if and only if `q` holds. -/
+theorem le_iff_of_forall_mem_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {W V : Submodule R M} {q : Prop} (hW : W ≠ ⊥) (h : ∀ z ∈ W, z ≠ 0 → (z ∈ V ↔ q)) :
+    W ≤ V ↔ q := by
+  obtain ⟨z, hz, hz0⟩ := W.ne_bot_iff.1 hW
+  refine ⟨fun hle ↦ (h z hz hz0).1 (hle hz), fun hq y hy ↦ ?_⟩
+  rcases eq_or_ne y 0 with rfl | hy0
+  · exact zero_mem _
+  · exact (h y hy hy0).2 hq
 
 /-- A finite module over a finite semiring has finitely many submodules. -/
 instance finite_of_finite {R M : Type*} [Semiring R] [Finite R] [AddCommMonoid M] [Module R M]

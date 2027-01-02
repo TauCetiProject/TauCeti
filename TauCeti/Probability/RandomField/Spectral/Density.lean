@@ -12,7 +12,7 @@ import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.Fourier.Exp.NegAbs
 import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # The Lie algebra of the unitary group of a form
@@ -16,9 +17,10 @@ Let `J` be a complex `n × n` matrix and `U(J) = Matrix.unitaryGroupOf J` the gr
 `g ∈ GL n ℂ` with `gᴴ * J * g = J`. Its Lie algebra in matrix coordinates,
 `Subgroup.linearLieSubalgebra`, is the set of the matrices `X` with `exp (t • X) ∈ U(J)` for all
 real `t`. This file shows that it is the unitary Lie algebra `𝔲(J) = Matrix.unitaryLieAlgebraOf J`
-of the matrices with `Xᴴ * J = -(J * X)`: for `X ∈ 𝔲(J)` the exponential line is
-`t ↦ TauCeti.expU (t • X)`, and conversely the derivative `X` at `0` of a curve
-`t ↦ exp (t • X)` in `U(J)` lies in `𝔲(J)` (`TauCeti.mem_unitaryLieAlgebraOf_of_hasDerivAt`).
+of the matrices with `Xᴴ * J = -(J * X)`: this equation says that `J` intertwines `exp (t • Xᴴ)` and
+`exp (-t • X)` for all `t`. The membership criterion
+`Matrix.mem_linearLieAlgebra_unitaryGroupOf_iff` holds for real `J` too, where `U(J)` is the
+orthogonal group of the form.
 
 For every Lie group structure on `U(J)` with its subspace topology, for instance the closed-subgroup
 structure `TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed` of `Matrix.isClosed_unitaryGroupOf`,
@@ -35,6 +37,8 @@ Matrices carry the `ℓ²` operator norm (the scope `Matrix.Norms.L2Operator`, w
 
 ## Main results
 
+* `Matrix.mem_linearLieAlgebra_unitaryGroupOf_iff`: for a real or complex `J`, the exponential line
+  through `X` lies in `U(J)` exactly when `Xᴴ * J = -(J * X)`.
 * `Matrix.linearLieSubalgebra_unitaryGroupOf`: the Lie algebra of `U(J)` in matrix coordinates is
   `𝔲(J)`.
 * `TauCeti.Lie.lieExp_unitaryLieAlgebraOfEquiv`: the exponential of `U(J)` at the derivation of
@@ -61,23 +65,27 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 namespace Matrix
 
+/-- **The Lie algebra of the unitary group of a form**, real or complex: the exponential line
+`t ↦ exp (t • X)` lies in `U(J)` exactly when `Xᴴ * J = -(J * X)`. -/
+@[simp]
+theorem mem_linearLieAlgebra_unitaryGroupOf_iff {𝕜 : Type*} [RCLike 𝕜] {J X : Matrix n n 𝕜} :
+    X ∈ (unitaryGroupOf J).linearLieAlgebra ↔ Xᴴ * J = -(J * X) := by
+  rw [Subgroup.mem_linearLieAlgebra_iff, ← Matrix.mul_neg,
+    mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)]
+  refine forall_congr' fun t ↦ ?_
+  -- `(exp (t X))ᴴ * J * exp (t X) = J` says that `exp (t Xᴴ) * J = J * exp (-t X)`.
+  rw [mem_unitaryGroupOf_iff, ← Units.eq_mul_inv_iff_mul_eq, ← expUnit_neg, expUnit_coe,
+    expUnit_coe, star_eq_conjTranspose, ← exp_conjTranspose, conjTranspose_smul, star_trivial,
+    smul_neg]
+
 /-- **The Lie algebra of the unitary group of a form is `𝔲(J)`.** In matrix coordinates, the
 exponential line `t ↦ exp (t • X)` lies in `U(J)` exactly when `Xᴴ * J = -(J * X)`. -/
 @[simp]
 theorem linearLieSubalgebra_unitaryGroupOf (J : Matrix n n ℂ) :
     (unitaryGroupOf J).linearLieSubalgebra = unitaryLieAlgebraOf J := by
-  refine le_antisymm (fun X hX ↦ ?_) fun Y hY ↦ ?_
-  · rw [Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem] at hX
-    -- The curve `t ↦ exp (t • X)` in `U(J)` has derivative `exp 0 * X = X` at `0`.
-    refine mem_unitaryLieAlgebraOf_of_hasDerivAt (γ := fun t ↦ ⟨expUnit (t • X), hX t⟩)
-      (t := 0) ?_
-    simpa [expUnit_coe] using hasDerivAt_exp_smul_const (𝕂 := ℝ) X 0
-  · refine Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦ ?_
-    -- `exp (t • Y)` is the matrix of `expU (t • Y) ∈ U(J)`.
-    have h : (expU (t • (⟨Y, hY⟩ : unitaryLieAlgebraOf J)) : GL n ℂ) = expUnit (t • Y) :=
-      Units.ext ((coe_expU _).trans (expUnit_coe _).symm)
-    rw [← h]
-    exact (expU _).property
+  ext X
+  rw [Subgroup.mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_unitaryGroupOf_iff,
+    mem_unitaryLieAlgebraOf_iff]
 
 end Matrix
 

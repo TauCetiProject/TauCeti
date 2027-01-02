@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.RingTheory.MatrixAlgebra
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
-import TauCeti.RepresentationTheory.BaseChange.OfGL
-import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RingTheory.TensorProduct.ConjugacyDescent
 
 /-!
 # Similarity and conjugacy descent over a field (Noether–Deuring theorem)
@@ -20,10 +19,8 @@ Two square matrices over a field `k₀` that become similar over a nonzero commu
 **Noether–Deuring theorem**); in particular, two elements of `GL_n(k₀)` that are conjugate in
 `GL_n(k')` are already conjugate in `GL_n(k₀)`.
 
-A square matrix `A` over `k₀` is a representation of the monoid `ℕ`, by the powers of `A`, and two
-matrices are similar exactly when these representations are equivalent. So this is the
-Noether–Deuring theorem for representations of a monoid,
-`Representation.nonempty_equiv_of_nonempty_equiv_baseChange`.
+This is the case of one element of a matrix algebra in the descent of simultaneous conjugacy in a
+finite-dimensional algebra, `TauCeti.exists_units_forall_mul_eq_mul_of_baseChange`.
 
 ## Main results
 
@@ -46,6 +43,8 @@ public section
 
 open Matrix TauCeti
 
+open scoped TensorProduct
+
 namespace Matrix
 
 variable {k₀ k' n : Type*} [Field k₀] [Fintype n] [DecidableEq n]
@@ -60,22 +59,16 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
     (h : ∃ P : GL n k', (P : Matrix n n k') * A.map (algebraMap k₀ k') =
       B.map (algebraMap k₀ k') * (P : Matrix n n k')) :
     ∃ Q : GL n k₀, (Q : Matrix n n k₀) * A = B * (Q : Matrix n n k₀) := by
-  -- A matrix acts as a representation of the free monoid on one generator, by its powers.
-  have hpow (A : Matrix n n k₀) (g : Multiplicative ℕ) :
-      LinearMap.toMatrix (Pi.basisFun k₀ n) (Pi.basisFun k₀ n) (powersHom _ A.mulVecLin g) =
-        A ^ g.toAdd := by
-    rw [powersHom_apply, ← Matrix.mulVecLin_pow, LinearMap.toMatrix_eq_toMatrix',
-      Matrix.toMatrix'_mulVecLin]
   obtain ⟨P, hP⟩ := h
-  obtain ⟨Q, hQ⟩ := (Representation.nonempty_equiv_iff_exists_matrix (Pi.basisFun k₀ n)
-    (Pi.basisFun k₀ n) _ _).1 <|
-    Representation.nonempty_equiv_of_nonempty_equiv_baseChange (L := k') (powersHom _ A.mulVecLin)
-      (powersHom _ B.mulVecLin) <|
-    (Representation.nonempty_equiv_baseChange_iff_exists_matrix (Pi.basisFun k₀ n)
-      (Pi.basisFun k₀ n) k' _ _).2 ⟨P, fun g ↦ by
-        rw [hpow, hpow, Matrix.map_pow, Matrix.map_pow]
-        exact (SemiconjBy.pow_right hP g.toAdd).eq⟩
-  exact ⟨Q, by simpa [hpow] using hQ (.ofAdd 1)⟩
+  have hmap (M : Matrix n n k₀) :
+      matrixEquivTensor n k₀ k' (M.map (algebraMap k₀ k')) = 1 ⊗ₜ M := by
+    rw [← AlgEquiv.eq_symm_apply]
+    simp
+  obtain ⟨Q, hQ⟩ := exists_units_forall_mul_eq_mul_of_baseChange k'
+    (a := fun _ : Unit ↦ A) (b := fun _ ↦ B)
+    ⟨Units.map (N := k' ⊗[k₀] Matrix n n k₀) (matrixEquivTensor n k₀ k') P, fun _ ↦ by
+      simpa [hmap, -matrixEquivTensor_apply] using congrArg (matrixEquivTensor n k₀ k') hP⟩
+  exact ⟨Q, hQ ()⟩
 
 namespace GeneralLinearGroup
 

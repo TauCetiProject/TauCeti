@@ -46,7 +46,7 @@ For `π = p` and `q = p`, the map `θ_{B,O}` is the map `θ_B` of
 * `TauCeti.Perfectoid.uniformTilt.plusAlgebra`: the `O`-algebra structure of `B♭⁺`.
 * `TauCeti.Perfectoid.uniformTilt.plusMapₐ`: the tilt `g♭ : B♭⁺ → C♭⁺` of a continuous ring
   homomorphism `g : B → C` that restricts to an `O`-algebra homomorphism `B⁺ → C⁺`, as an
-  `O`-algebra homomorphism.
+  `O`-algebra homomorphism. It is functorial (`plusMapₐ_id`, `plusMapₐ_comp`).
 * `TauCeti.Perfectoid.uniformTilt.ramifiedTheta`: the map `θ_{B,O} : W_O(B♭⁺) → B⁺`.
 * `TauCeti.Perfectoid.uniformTilt.ramifiedWittVectorHomEquiv`: the bijection of `O`-algebra
   homomorphisms.
@@ -274,6 +274,38 @@ theorem coe_plusMapₐ_apply (x : plusSubring p h) :
 theorem plusSharp_plusMapₐ (x : plusSubring p h) :
     plusSharp p hC (plusMapₐ h hπ hC g hg gplus hgplus x) = gplus (plusSharp p h x) :=
   Subtype.ext <| by simp [hgplus, coeff_map]
+
+/-- The tilt of the identity is the identity. -/
+@[simp]
+theorem plusMapₐ_id :
+    letI := plusAlgebra p h hπ
+    plusMapₐ h hπ h (RingHom.id B) continuous_id (AlgHom.id O Bplus)
+        (fun _ ↦ by rw [AlgHom.id_apply, RingHom.id_apply]) = AlgHom.id O (plusSubring p h) := by
+  let := plusAlgebra p h hπ
+  ext x : 2
+  exact (coe_plusMapₐ_apply h hπ h _ continuous_id _ _ x).trans (RingHom.congr_fun map_id _)
+
+/-- **Tilting of `O`-algebra homomorphisms is functorial**: `(g₂ ∘ g)♭ = g₂♭ ∘ g♭`. -/
+theorem plusMapₐ_comp {D : Type*} [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
+    [IsTopologicalRing D] [IsTateRing D] [CompleteSpace D] [T2Space D] [IsUniform D]
+    [Fact (IsTopologicallyNilpotent (p : D))] [Nontrivial D]
+    {Dplus : Subring D} [Algebra O Dplus] (hD : IsRingOfIntegralElements Dplus)
+    (g₂ : C →+* D) (hg₂ : Continuous g₂) (g₂plus : Cplus →ₐ[O] Dplus)
+    (hg₂plus : ∀ x, g₂plus x = g₂ x) :
+    letI := plusAlgebra p h hπ
+    letI := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
+    letI := plusAlgebra p hD ((hπ.algebraMap_of_algHom hg hgplus).algebraMap_of_algHom hg₂ hg₂plus)
+    plusMapₐ h hπ hD (g₂.comp g) (hg₂.comp hg) (g₂plus.comp gplus)
+        (fun x ↦ (hg₂plus (gplus x)).trans (congrArg g₂ (hgplus x))) =
+      (plusMapₐ hC (hπ.algebraMap_of_algHom hg hgplus) hD g₂ hg₂ g₂plus hg₂plus).comp
+        (plusMapₐ h hπ hC g hg gplus hgplus) := by
+  let := plusAlgebra p h hπ
+  let := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
+  let := plusAlgebra p hD ((hπ.algebraMap_of_algHom hg hgplus).algebraMap_of_algHom hg₂ hg₂plus)
+  ext x : 2
+  have hx := coe_plusMapₐ_apply h hπ hC g hg gplus hgplus x
+  rw [AlgHom.comp_apply, coe_plusMapₐ_apply, coe_plusMapₐ_apply]
+  exact ((congrArg (map g₂ hg₂) hx).trans (map_map g hg g₂ hg₂ _)).symm
 
 end Map
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.StrictPositivity
 public import TauCeti.Analysis.CStarAlgebra.Hereditary.Basic
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import Mathlib.Analysis.Normed.Ring.Units
 

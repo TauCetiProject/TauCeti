@@ -48,15 +48,20 @@ section Action
 variable (R S M : Type*) [CommSemiring R] [Ring S] [Algebra R S]
   [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
 
+/-- The annihilator of a module is the kernel of the action homomorphism `Algebra.lsmul`. -/
+theorem annihilator_eq_ker_lsmul :
+    annihilator S M =
+      RingHom.ker ((Algebra.lsmul R R M : S →ₐ[R] Module.End R M) : S →+* Module.End R M) := by
+  ext s
+  simp [mem_annihilator, LinearMap.ext_iff]
+
 /-- The action identifies the quotient by the annihilator with its image in the algebra
 of base-linear endomorphisms. -/
 noncomputable def quotientAnnihilatorEquivRangeLsmul :
     (S ⧸ annihilator S M) ≃ₐ[R] (Algebra.lsmul R R M (A := S)).range := by
   let f := Algebra.lsmul R R M (A := S)
-  have h : annihilator S M = RingHom.ker (f : S →+* Module.End R M) := by
-    ext s
-    exact mem_annihilator.trans (LinearMap.ext_iff (f := f s) (g := 0)).symm
-  exact (Ideal.quotientEquivAlgOfEq R h).trans (Ideal.quotientKerEquivRange f)
+  exact (Ideal.quotientEquivAlgOfEq R (annihilator_eq_ker_lsmul R S M)).trans
+    (Ideal.quotientKerEquivRange f)
 
 /-- The class of a scalar acts by multiplication by that scalar. -/
 @[simp]

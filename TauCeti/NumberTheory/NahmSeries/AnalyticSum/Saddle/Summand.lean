@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.DedekindEta.RootOfUnity
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Tail
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.RootsOfUnity.LogOneSub
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
@@ -45,6 +46,8 @@ asymptotics of the Nahm sum at `θ` to sums of polynomial Gaussians over lattice
 * `TauCeti.nahmSummand_mul_pow_eq`: the formula for the terms.
 * `TauCeti.nahmSaddleConstant_ne_zero`: `κ_k ≠ 0`.
 * `TauCeti.nahmSaddleConstant_mod`: `κ_k` depends only on `k` modulo `m`.
+* `TauCeti.nahmSaddleConstant_eq_prod_div_qPochhammer`: if `ζ` is a primitive `m`-th root of unity,
+  then `κ_k` is a constant times `∏ i, x i ^ ((A k) i / m) / (ζ x i ^ (1 / m); ζ)_{k i}`.
 
 ## References
 
@@ -112,6 +115,79 @@ theorem nahmSaddleConstant_ne_zero (D : NahmDatum ℝ ι) (hζ : ζ ^ m = 1) (hm
     (k : ι → ℕ) : nahmSaddleConstant D m ζ k ≠ 0 := by
   rw [nahmSaddleConstant_eq_cexp D hζ hm]
   exact Complex.exp_ne_zero _
+
+omit [Fintype ι] in
+/-- One coordinate of the constant `κ_k`, before the Nahm equations are used. -/
+private theorem sqrt_mul_cexp_div_eq (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) {x : ℝ} (hx : x < 1)
+    (k : ℕ) {θ : ℂ} (hθ : θ ^ m = x) :
+    ((√(1 - x) : ℝ) : ℂ) * cexp (-(∑ r ∈ range m, r * log (1 - ζ ^ r * (ζ ^ k * θ))) / m) /
+        (1 - ζ ^ k * θ) =
+      (((1 - x) ^ (1 / 2 - 1 / m : ℝ) : ℝ) : ℂ) *
+        cexp (-(∑ r ∈ range m, r * log (1 - ζ ^ r * (ζ * θ))) / m) *
+        (((1 - x) ^ ((k : ℝ) / m) : ℝ) / qPochhammer (ζ * θ) ζ k) := by
+  have hm' : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm
+  have hlt : 0 < 1 - x := sub_pos.2 hx
+  have hθ₁ : θ ^ m ≠ 1 := by
+    rw [hθ]
+    exact_mod_cast hx.ne
+  have hne (j : ℕ) : 1 - ζ ^ j * θ ≠ 0 := sub_ne_zero.2 fun h ↦ hθ₁ <| by
+    simpa [mul_pow, pow_right_comm ζ j, hζ.pow_eq_one] using congrArg (· ^ m) h.symm
+  have hP : qPochhammer (ζ * θ) ζ k =
+      cexp (∑ j ∈ range k, log (1 - ζ ^ j * θ) - log (1 - θ)) * (1 - ζ ^ k * θ) := by
+    have h₀ : 1 - θ ≠ 0 := by simpa using hne 0
+    have hexp : cexp (∑ j ∈ range k, log (1 - ζ ^ j * θ)) = qPochhammer θ ζ k := by
+      simp only [Complex.exp_sum, Complex.exp_log (hne _), qPochhammer_def, mul_comm θ]
+    have hshift : (1 - θ) * qPochhammer (ζ * θ) ζ k = qPochhammer θ ζ k * (1 - θ * ζ ^ k) := by
+      rw [mul_comm ζ, ← qPochhammer_succ', qPochhammer_succ]
+    rw [Complex.exp_sub, Complex.exp_log h₀, hexp]
+    field_simp
+    linear_combination hshift
+  have hL : log (1 - θ ^ m) = (Real.log (1 - x) : ℝ) := by
+    rw [hθ, Complex.ofReal_log hlt.le, Complex.ofReal_sub, Complex.ofReal_one]
+  rw [hζ.sum_mul_log_one_sub_pow_mul_pow_mul hθ₁, hζ.sum_mul_log_one_sub_pow_mul_mul hθ₁, hL, hP]
+  simp only [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hlt, Complex.ofReal_exp]
+  have hk := hne k
+  generalize ∑ r ∈ range m, (r : ℂ) * log (1 - ζ ^ r * θ) = S,
+    ∑ j ∈ range k, log (1 - ζ ^ j * θ) = T
+  field_simp
+  simp only [← Complex.exp_add]
+  congr 1
+  push_cast
+  field_simp
+  ring
+
+/-- **The constant `κ_k` in terms of finite products.** Let `ζ` be a primitive `m`-th root of unity,
+and put `θ i = x i ^ (1 / m)`. Then
+
+`κ_k = ∏ i, x i ^ (B i / m) (1 - x i) ^ (1/2 - 1/m) D_ζ(ζ θ i) ^ (-1/m)
+  θ i ^ (A k) i / (ζ θ i; ζ)_{k i}`,
+
+where the power of the cyclic dilogarithm `D_ζ` is taken with the principal logarithms of its
+factors. Only the last quotient depends on `k`. -/
+theorem nahmSaddleConstant_eq_prod_div_qPochhammer (D : NahmDatum ℝ ι) (hζ : IsPrimitiveRoot ζ m)
+    (hm : m ≠ 0) (k : ι → ℕ) :
+    nahmSaddleConstant D m ζ k =
+      ∏ i, ((nahmSolution D.A i ^ (D.B i / m) *
+          (1 - nahmSolution D.A i) ^ (1 / 2 - 1 / m : ℝ) : ℝ) : ℂ) *
+        cexp (-(∑ r ∈ range m,
+          r * log (1 - ζ ^ r * (ζ * (nahmSolution D.A i ^ (m : ℝ)⁻¹ : ℝ)))) / m) *
+        (((nahmSolution D.A i ^ (m : ℝ)⁻¹) ^ (D.A *ᵥ fun j ↦ (k j : ℝ)) i : ℝ) /
+          qPochhammer (ζ * (nahmSolution D.A i ^ (m : ℝ)⁻¹ : ℝ)) ζ (k i)) := by
+  have hx := nahmEq_nahmSolution D.posDef
+  -- The Nahm equations turn the powers of `1 - x i` into powers of `θ i`.
+  have hN : ∏ i, (((1 - nahmSolution D.A i) ^ ((k i : ℝ) / m) : ℝ) : ℂ) =
+      ∏ i, (((nahmSolution D.A i ^ (m : ℝ)⁻¹) ^ (D.A *ᵥ fun j ↦ (k j : ℝ)) i : ℝ) : ℂ) := by
+    have hs : (fun i ↦ (k i : ℝ) / m) = (m : ℝ)⁻¹ • fun i ↦ (k i : ℝ) := by
+      ext i; simp [div_eq_inv_mul]
+    rw [← Complex.ofReal_prod, ← Complex.ofReal_prod, hx.prod_one_sub_rpow, hs,
+      ← mulVec_transpose, D.isSymm.eq, mulVec_smul]
+    simp only [Pi.smul_apply, smul_eq_mul, Real.rpow_mul (hx.pos _).le]
+  have hterm (i : ι) := sqrt_mul_cexp_div_eq hζ hm (hx.lt_one i) (k i)
+    (θ := (nahmSolution D.A i ^ (m : ℝ)⁻¹ : ℝ))
+    (by rw [← Complex.ofReal_pow, Real.rpow_inv_natCast_pow (hx.pos i).le hm])
+  simp only [nahmSaddleConstant_def, nahmSaddleRoot_def, Complex.ofReal_mul, mul_assoc,
+    mul_div_assoc] at hterm ⊢
+  simp only [hterm, prod_mul_distrib, prod_div_distrib, hN]
 
 /-- The real terms in the exponent of a term of a Nahm sum: the terms of order `1 / √ε` cancel, by
 the Nahm equations, and the quadratic terms combine to the form of `H`. -/

@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Units
+import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Module endomorphisms
@@ -122,6 +124,33 @@ theorem Module.End.sub_one_bijective_of_pow_sub_one_bijective
     obtain ⟨x, hx⟩ := h.2 y
     rw [← mul_geom_sum T r, mul_apply_eq_comp] at hx
     exact ⟨(∑ i ∈ Finset.range r, T ^ i) x, hx⟩
+
+namespace Module.End
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (T : Module.End R M)
+  {S : Submodule R M}
+
+/-- If a power of an endomorphism minus the identity is bijective on an invariant
+submodule, then so is the endomorphism minus the identity. -/
+theorem bijOn_sub_one_of_pow_sub_one (hS : ∀ x ∈ S, T x ∈ S) {r : ℕ}
+    (h : Set.BijOn ⇑(T ^ r - 1) (S : Set M) S) :
+    Set.BijOn ⇑(T - 1) (S : Set M) S := by
+  have hm : ∀ x ∈ S, (T - 1) x ∈ S := fun x hx ↦ S.sub_mem (hS x hx) hx
+  have hS' := pow_apply_mem_of_forall_mem r hS
+  have hm' : ∀ x ∈ S, (T ^ r - 1) x ∈ S := fun x hx ↦ S.sub_mem (hS' x hx) hx
+  have h₁ := LinearMap.restrict_eq_one_of_forall_apply_eq
+    (F := (1 : Module.End R M)) (D := S) (fun _ _ ↦ rfl)
+  have hsub {U : Module.End R M} (hU : ∀ x ∈ S, U x ∈ S) (hU' : ∀ x ∈ S, (U - 1) x ∈ S) :
+      (U - 1).restrict hU' = (U.restrict hU : Module.End R S) - 1 := by
+    rw [← h₁, LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
+      (p := S) (q := S) hU (fun _ hx ↦ hx) hU']
+  refine (LinearMap.bijective_restrict_iff (f := T - 1) (p := S) (q := S) hm).mp ?_
+  rw [hsub hS hm]
+  apply sub_one_bijective_of_pow_sub_one_bijective _ (r := r)
+  rw [pow_restrict, ← hsub hS' hm']
+  exact (LinearMap.bijective_restrict_iff (f := T ^ r - 1) (p := S) (q := S) hm').mpr h
+
+end Module.End
 
 namespace Module
 

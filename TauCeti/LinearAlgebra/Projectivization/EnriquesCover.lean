@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Analysis.MvPolynomial.Jacobian
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 
+import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -21,13 +23,15 @@ Write `tᵢ = i + 1` for `i : Fin 6`. The three diagonal quadrics
 `TauCeti.enriquesZeroSet` in native complex projective space. The linear sign change `σ` negating
 the first three coordinates (`TauCeti.enriquesInvolutionLinear`) preserves each quadric, so its
 projectivization (`TauCeti.enriquesProjectiveInvolution`) is an involution of `ℂℙ⁵` mapping `Y` to
-itself. This is the classical model of the K3 cover of an Enriques surface, the quotient of `Y` by
-this involution. This file proves the two polynomial facts on which that construction rests.
+itself.
+This file proves the polynomial regularity and freeness inputs of this diagonal model; the K3,
+manifold and quotient conclusions require their separate geometric dependencies.
 
 * **Regularity**: at every nonzero common zero `v` of the three quadrics the cone Jacobian, with
   rows `(2 tᵢ ^ j vᵢ)ᵢ`, is surjective (`TauCeti.mulVec_surjective_jacobiMatrixAt_enriquesQuadric`
-  and `TauCeti.enriquesQuadricJacobian_surjective`). This is the smoothness hypothesis under which
-  `TauCeti.complexProjectiveZeroLocusChartedSpace` makes `Y` a complex surface.
+  and `TauCeti.enriquesQuadricJacobian_surjective`). This is the rank hypothesis consumed by
+  `TauCeti.isManifold_complexProjectiveZeroLocus`; that theorem, not this file, is what makes `Y`
+  a complex manifold.
 * **Freeness**: the projective involution has no fixed point on `Y`
   (`TauCeti.enriquesProjectiveInvolution_no_fixed_point`).
 
@@ -37,10 +41,11 @@ squares `vᵢ²` of its coordinates on a set `s` of at most three indices satisf
 `∑_{i ∈ s} tᵢ ^ j vᵢ² = 0` for `j < #s`, a Vandermonde system with distinct nodes `tᵢ` and hence
 only the trivial solution
 (`TauCeti.exists_lt_card_sum_mul_pow_ne_zero`). So a nonzero common zero has at least four nonzero
-coordinates. Three of them have distinct nodes, so the corresponding columns
-`2 vᵢ (1, tᵢ, tᵢ²)` of the Jacobian are independent and the Jacobian is onto. A line fixed by the
-sign change lies in one of its two eigenspaces, each spanned by three coordinate vectors, so it
-cannot meet `Y`.
+coordinates. Three of them have distinct nodes, so the corresponding weighted Vandermonde
+submatrix is nonsingular, and `Matrix.mulVec_surjective_of_isUnit_det_submatrix` turns that
+invertible submatrix into surjectivity of the Jacobian.
+A line fixed by the sign change lies in one of its two eigenspaces, each spanned by three
+coordinate vectors, so it cannot meet `Y`.
 
 The equations cannot be dropped from these statements. The class of the first coordinate vector
 `e₀` is fixed by the involution, but the quadrics take the values `(1, 1, 1)` there, so it does not
@@ -71,14 +76,15 @@ lie on `Y`; the Jacobian at `e₀` has rank one, so its surjectivity uses the eq
 ## References
 
 * I. Dolgachev, *A brief introduction to Enriques surfaces*, arXiv:1412.7744v2, §3, pp. 8–9
-  (the K3 cover of an Enriques surface as an intersection of three quadrics in `ℙ⁵` invariant
-  under the change of sign of three coordinates).
+  (the K3 double cover and free involution); §4, p. 12 (the three-quadric presentation
+  under its stated polarization). The specified diagonal coefficients and their Vandermonde
+  calculations are an independent model.
 -/
 
 public section
 
 open MvPolynomial Finset
-open scoped LinearAlgebra.Projectivization
+open scoped LinearAlgebra.Projectivization Matrix
 
 namespace TauCeti
 
@@ -172,32 +178,63 @@ theorem four_le_card_filter_ne_zero_of_forall_eval_enriquesQuadric_eq_zero {v : 
   exact hv0 (eq_zero_of_forall_eval_enriquesQuadric_eq_zero_of_card_le_three hv (s := {i | v i ≠ 0})
     (by omega) fun i hi ↦ by simpa using hi)
 
+/-! ### Explicit submatrices -/
+
+/-- Each specified quadric has total degree exactly two. -/
+@[simp]
+theorem totalDegree_enriquesQuadric (j : Fin 3) : (enriquesQuadric j).totalDegree = 2 := by
+  apply (isHomogeneous_enriquesQuadric j).totalDegree
+  intro h
+  have h0 : eval (Pi.single 0 1 : Fin 6 → ℂ) (enriquesQuadric j) = 1 := by
+    simp [eval_enriquesQuadric, Pi.single_apply]
+  simp [h] at h0
+
+/-- The submatrix of the actual Jacobian on any three chosen columns is a transposed Vandermonde
+times its coordinate weights. The columns need not be distinct. -/
+theorem submatrix_jacobiMatrixAt_enriquesQuadric (v : Fin 6 → ℂ) (e : Fin 3 → Fin 6) :
+    (jacobiMatrixAt enriquesQuadric v).submatrix id e =
+      (Matrix.vandermonde (fun k ↦ (e k).val + 1 : Fin 3 → ℂ))ᵀ *
+        Matrix.diagonal (fun k ↦ 2 * v (e k)) := by
+  ext j k
+  simp [jacobiMatrixAt_apply, eval_pderiv_enriquesQuadric]
+
+/-- Any three distinct nonzero coordinates give a nonsingular submatrix of the actual cone
+Jacobian. -/
+theorem det_submatrix_jacobiMatrixAt_enriquesQuadric_ne_zero (v : Fin 6 → ℂ) (e : Fin 3 ↪ Fin 6)
+    (hv : ∀ k, v (e k) ≠ 0) :
+    ((jacobiMatrixAt enriquesQuadric v).submatrix id e).det ≠ 0 := by
+  rw [submatrix_jacobiMatrixAt_enriquesQuadric, Matrix.det_mul, Matrix.det_diagonal]
+  apply mul_ne_zero
+  · rw [Matrix.det_transpose, Matrix.det_vandermonde_ne_zero_iff]
+    exact enriquesNode_injective.comp e.injective
+  · exact Finset.prod_ne_zero_iff.mpr fun k _ ↦ mul_ne_zero two_ne_zero (hv k)
+
+/-- Every nonzero common zero has three nonzero coordinates whose Jacobian submatrix is
+nonsingular. -/
+theorem exists_det_submatrix_jacobiMatrixAt_enriquesQuadric_ne_zero {v : Fin 6 → ℂ} (hv0 : v ≠ 0)
+    (hv : ∀ j, eval v (enriquesQuadric j) = 0) :
+    ∃ e : Fin 3 ↪ Fin 6, (∀ k, v (e k) ≠ 0) ∧
+      ((jacobiMatrixAt enriquesQuadric v).submatrix id e).det ≠ 0 := by
+  have hcard : Fintype.card (Fin 3) ≤ #{i | v i ≠ 0} := by
+    simpa using (Nat.le_succ 3).trans
+      (four_le_card_filter_ne_zero_of_forall_eval_enriquesQuadric_eq_zero hv0 hv)
+  obtain ⟨e, he⟩ := Function.Embedding.exists_of_card_le_finset (α := Fin 3)
+    (s := {i | v i ≠ 0}) hcard
+  have hve (k : Fin 3) : v (e k) ≠ 0 := by simpa using he ⟨k, rfl⟩
+  exact ⟨e, hve, det_submatrix_jacobiMatrixAt_enriquesQuadric_ne_zero v e hve⟩
+
 /-! ### Regularity -/
 
-/-- **The Enriques K3 cover is smooth: the cone Jacobian is onto.** At every nonzero common zero
-`v` of the three quadrics, the Jacobian matrix `(2 (i + 1) ^ j vᵢ)` has rank three. -/
+/-- **The cone Jacobian is onto away from the vertex.** At every nonzero common zero `v` of the
+three quadrics, the Jacobian matrix `(2 (i + 1) ^ j vᵢ)` has rank three, so multiplication by it
+is surjective. This is the rank hypothesis under which the projective zero-locus atlas gives the
+Enriques K3 cover its complex manifold structure. -/
 theorem mulVec_surjective_jacobiMatrixAt_enriquesQuadric {v : Fin 6 → ℂ} (hv0 : v ≠ 0)
     (hv : ∀ j, eval v (enriquesQuadric j) = 0) :
     (jacobiMatrixAt enriquesQuadric v).mulVec.Surjective := by
-  -- Three coordinates where `v` does not vanish.
-  obtain ⟨t, ht, htc⟩ := exists_subset_card_eq
-    ((Nat.le_succ 3).trans (four_le_card_filter_ne_zero_of_forall_eval_enriquesQuadric_eq_zero
-      hv0 hv))
-  let e : Fin 3 ≃ t := (t.equivFinOfCardEq htc).symm
-  have hve (k : Fin 3) : v (e k) ≠ 0 := by simpa using ht (e k).property
-  -- The rows are independent: a relation `∑ⱼ cⱼ (2 (i + 1) ^ j vᵢ) = 0` makes the polynomial
-  -- `∑ⱼ cⱼ Xʲ` vanish at the three distinct nodes `e k + 1`.
-  refine LinearIndependent.mulVec_surjective (Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_)
-  refine congrFun (Matrix.eq_zero_of_forall_index_sum_mul_pow_eq_zero
-    (f := fun k ↦ ((e k : Fin 6).val + 1 : ℂ))
-    (enriquesNode_injective.comp (Subtype.val_injective.comp e.injective)) fun k ↦ ?_)
-  have h := congrFun hc (e k)
-  simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, jacobiMatrixAt_apply,
-    eval_pderiv_enriquesQuadric, smul_eq_mul, Pi.zero_apply] at h
-  have h' : (2 * v (e k)) * ∑ j, c j * ((e k : Fin 6).val + 1 : ℂ) ^ (j : ℕ) = 0 := by
-    rw [← h, mul_sum]
-    exact sum_congr rfl fun j _ ↦ by ring
-  exact (mul_eq_zero.mp h').resolve_left (mul_ne_zero two_ne_zero (hve k))
+  obtain ⟨e, _, hdet⟩ := exists_det_submatrix_jacobiMatrixAt_enriquesQuadric_ne_zero hv0 hv
+  exact Matrix.mulVec_surjective_of_isUnit_det_submatrix _ e.injective
+    (isUnit_iff_ne_zero.mpr hdet)
 
 /-- **Regularity in derivative form.** At every nonzero common zero `v` of the three quadrics, the
 derivative of the map `w ↦ (q₀(w), q₁(w), q₂(w))` from `ℂ⁶` to `ℂ³` is surjective. The equations
@@ -314,4 +351,45 @@ theorem enriquesProjectiveInvolution_no_fixed_point
     simp only [show ¬ i.val < 3 by simpa using hi, ite_false] at h
     exact (mul_left_eq_self₀.mp h).resolve_left ha1
 
+/-! ### Derivative entries and the restricted action -/
+
+/-- The actual Fréchet derivative applied to a direction has the displayed weighted entries. -/
+theorem enriquesQuadricJacobian_apply (v w : Fin 6 → ℂ) (j : Fin 3) :
+    fderiv ℂ (fun x : Fin 6 → ℂ ↦ fun k : Fin 3 ↦ eval x (enriquesQuadric k)) v w j =
+      ∑ i : Fin 6, (i.val + 1 : ℂ) ^ j.val * (2 * v i) * w i := by
+  simpa [Matrix.mulVec, dotProduct, jacobiMatrixAt_apply, eval_pderiv_enriquesQuadric] using
+    fderiv_eval_family_apply enriquesQuadric v w j
+
+/-- The actual sign involution restricted to the native common projective zero locus. -/
+noncomputable def enriquesZeroSetInvolution : enriquesZeroSet ≃ enriquesZeroSet :=
+  Function.Involutive.toPerm (Set.MapsTo.restrict _ _ _ mapsTo_enriquesProjectiveInvolution)
+    fun p ↦ Subtype.ext (enriquesProjectiveInvolution_involutive p)
+
+/-- The restricted involution acts by the ambient sign change. -/
+@[simp]
+theorem enriquesZeroSetInvolution_coe_apply (p : enriquesZeroSet) :
+    (enriquesZeroSetInvolution p : ℙ ℂ (Fin 6 → ℂ)) = enriquesProjectiveInvolution p :=
+  (rfl)
+
+/-- The restricted involution is its own inverse. -/
+@[simp]
+theorem enriquesZeroSetInvolution_symm :
+    enriquesZeroSetInvolution.symm = enriquesZeroSetInvolution :=
+  Function.Involutive.toPerm_symm _
+
+/-- The restricted involution squares to the identity. -/
+@[simp]
+theorem enriquesZeroSetInvolution_enriquesZeroSetInvolution (p : enriquesZeroSet) :
+    enriquesZeroSetInvolution (enriquesZeroSetInvolution p) = p :=
+  Subtype.ext <| by
+    simp only [enriquesZeroSetInvolution_coe_apply, enriquesProjectiveInvolution_involutive p]
+
+/-- The restricted involution has no fixed point on its actual subtype carrier. -/
+@[simp]
+theorem enriquesZeroSetInvolution_ne (p : enriquesZeroSet) :
+    enriquesZeroSetInvolution p ≠ p := fun h ↦
+  enriquesProjectiveInvolution_no_fixed_point p p.property <| by
+    rw [← enriquesZeroSetInvolution_coe_apply, h]
+
 end TauCeti
+

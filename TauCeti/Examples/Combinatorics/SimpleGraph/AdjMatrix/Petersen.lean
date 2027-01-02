@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ExpanderMixing
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.HoffmanColoring
+import TauCeti.Combinatorics.SimpleGraph.Clique.Density
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Spectral
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Petersen
@@ -77,15 +79,16 @@ example : |(#(petersenGraph.interedges (kneserStar 2 0) (kneserStar 2 0)) : ℝ)
       (1 - #(kneserStar 2 (0 : Fin 5)) / Fintype.card {s : Finset (Fin 5) | s.card = 2})) =
         24 / 5 := by
   have hS : #(kneserStar 2 (0 : Fin 5)) = 4 := card_kneserStar one_le_two 0
-  have he : petersenGraph.interedges (kneserStar 2 0) (kneserStar 2 0) = ∅ := by
-    refine eq_empty_of_forall_notMem fun x hx ↦ ?_
-    rw [mem_interedges_iff] at hx
-    exact isIndepSet_kneserStar (k := 2) (0 : Fin 5) hx.1 hx.2.1 hx.2.2.ne hx.2.2
-  have hsq : (4 : ℝ) * 4 * (1 - 4 / 10) * (1 - 4 / 10) = (12 / 5) ^ 2 := by norm_num
-  rw [he, hS, petersenGraph_card.1]
-  push_cast
-  rw [hsq, Real.sqrt_sq (by norm_num)]
-  norm_num
+  have hI : petersenGraph.IsIndepSet (kneserStar 2 (0 : Fin 5)) := isIndepSet_kneserStar 0
+  have hleft : |(#(petersenGraph.interedges (kneserStar 2 0) (kneserStar 2 0)) : ℝ) -
+      3 * #(kneserStar 2 (0 : Fin 5)) * #(kneserStar 2 (0 : Fin 5)) /
+        Fintype.card {s : Finset (Fin 5) | s.card = 2}| = 24 / 5 := by
+    rw [interedges_self_eq_empty_iff.2 hI, hS, petersenGraph_card.1]
+    norm_num
+  have heq := hI.abs_card_interedges_self_sub_eq (d := 3) (β := 2) (by norm_num) (by
+    rw [hS, petersenGraph_card.1]
+    norm_num)
+  exact ⟨hleft, heq.symm.trans hleft⟩
 
 -- The hypothesis of the expander mixing lemma holds with `β = 2`.
 example : ∀ i : Fin (Fintype.card {s : Finset (Fin 5) | s.card = 2}), (i : ℕ) ≠ 0 →

@@ -22,6 +22,8 @@ of the enveloping algebra on `A`.
 
 * `TauCeti.ModuleConnection.IsFlat.representation`: the representation of `Derivation R A A` given
   by a flat connection.
+* `TauCeti.ModuleConnection.IsHorizontal.map_representation_toAlgHom`: a horizontal `A`-linear map
+  between flat connections intertwines the induced actions of the enveloping algebra.
 
 The module structure over the enveloping algebra given by a flat connection `hc : c.IsFlat` is
 `hc.representation.module`; see `TauCeti.LieRinehartAlgebra.Representation.module`.
@@ -66,5 +68,16 @@ theorem isFlat_moduleConnection_representation :
   ext D a
   rw [IsFlat.representation_toLieHom_apply, evalDerivation_moduleConnection,
     Representation.self_toLieHom_apply, Derivation.bracket_eq_fun, Derivation.coeFn_coe]
+
+/-- A horizontal `A`-linear map between flat connections intertwines the induced actions of the
+enveloping algebra `V(A, Derivation R A A)`. -/
+theorem IsHorizontal.map_representation_toAlgHom {N : Type*} [AddCommGroup N] [Module A N]
+    [Module R N] [IsScalarTower R A N]
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hc : c.IsFlat) (hc' : c'.IsFlat)
+    (v : EnvelopingAlgebra R A (Derivation R A A)) (m : M) :
+    f (hc.representation.toAlgHom v m) = hc'.representation.toAlgHom v (f m) :=
+  hc.representation.map_toAlgHom hc'.representation f
+    (fun D m ↦ by simp [(hf.evalDerivation D m).symm]) v m
 
 end TauCeti.ModuleConnection

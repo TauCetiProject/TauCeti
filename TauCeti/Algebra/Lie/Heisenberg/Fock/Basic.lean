@@ -150,6 +150,12 @@ theorem annihilation_ι (j : ℕ) (h : H) (v : ℕ →₀ H) :
       algebraMap R (HeisenbergFockSpace R H) (((j : R) + 1) * B h (v j)) := by
   simp [annihilation, Algebra.smul_def]
 
+/-- The derivation by which the positive mode `h(j+1)` acts is the derivative along the linear form
+`v ↦ (j+1) B(h, v j)`. -/
+theorem annihilation_eq_pderiv (j : ℕ) (h : H) :
+    annihilation B j h = pderiv (((j : R) + 1) • (B h ∘ₗ FunLike.evalLinearMap R (ℕ →₀ H) j)) :=
+  (rfl)
+
 /-- The **mode operator** `h(n)` on the Fock space: for `n = -(j+1) < 0` multiplication by the
 generator `ι (single j h)`, for `n = 0` zero, and for `n = j + 1 > 0` the derivation
 `TauCeti.HeisenbergFockSpace.annihilation B j h`. -/

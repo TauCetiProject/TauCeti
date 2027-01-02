@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice
 public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Basic
+import TauCeti.Geometry.Lie.Tangent.Dual
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.InvariantLevel
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
@@ -308,8 +309,7 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
       (isotropy_eq_bot_of_isLocalDiffeomorph_smul hs (hsurj z))
   obtain ⟨hker, hnull⟩ := h.range_mfderiv_eq_ker_and_isNullSet hσ.isNondegenerate hdim hi hiG
     hiso hμi
-  let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
-    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
+  let T := Lie.dualEquivStrongDual ℝ I G
   -- The reduced form of the free part of the level.
   have hval : ContMDiff IZ IZ ∞ (Subtype.val : freeLocusOpens I G IZ Z → Z) :=
     contMDiff_subtypeVal
@@ -319,12 +319,10 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
   obtain ⟨τ, ⟨-, hτ⟩, -⟩ :=
     h.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersion hσ hiP
       (c := T.symm c) (fun g p ↦ hiG g p)
-      (fun p ↦ T.injective ((hμi p).trans (T.apply_symm_apply c).symm)) fun p ↦ by
+      (fun p ↦ T.injective (((Lie.dualEquivStrongDual_apply _).trans (hμi p)).trans
+        (T.apply_symm_apply c).symm)) fun p ↦ by
         rw [Manifold.range_mfderiv_comp_subtype_val, hker]
-        ext v
-        exact (congrArg (· = 0)
-          (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply _ v)).to_iff.trans
-            (map_eq_zero_iff T T.injective)
+        exact h.toIsMomentMap.ker_mfderiv_toContinuousLinearMap _
   have hτ' := congrArg Subtype.val hτ
   rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback] at hτ'
   have hs' : ContMDiff J IZ ∞ s := contMDiff_of_contMDiff_smul_slice hs.contMDiff

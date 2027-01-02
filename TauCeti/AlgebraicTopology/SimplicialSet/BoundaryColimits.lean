@@ -32,6 +32,8 @@ This is the analogue for boundaries of Mathlib's description of horns in
 * `SSet.boundary.descOne`: the map `∂Δ[1] ⟶ X` given by two vertices, characterised by
   `SSet.boundary.ι_descOne`, with values `x` and `y` at the two vertices
   (`SSet.boundary.descOne_app_yonedaEquiv_ι_one`, `SSet.boundary.descOne_app_yonedaEquiv_ι_zero`).
+* `SSet.boundary.forall_descOne_app`: a property holds at every vertex of `∂Δ[1]` after `descOne`
+  exactly when it holds at both points.
 * `SSet.boundary.yonedaEquiv_symm_app_yonedaEquiv_ι`: the values of a map `∂Δ[1] ⟶ X` at the two
   vertices are its restrictions to the two faces.
 * `SSet.boundary.isPushout_ι_one_ι_zero`: `∂Δ[1]` is the disjoint union of its two faces.
@@ -236,6 +238,25 @@ to `y`. -/
 lemma descOne_app_yonedaEquiv_ι_zero (x y : X _⦋0⦌) :
     dsimp% only [Subfunctor.toFunctor_obj] (descOne x y).app _ (yonedaEquiv (ι 0)) = y :=
   (yonedaEquiv_comp _ _).symm.trans (by rw [ι_zero_comp_descOne, Equiv.apply_symm_apply])
+
+/-- A property holds at the image of every vertex of `∂Δ[1]` under `SSet.boundary.descOne x y`
+exactly when it holds at `x` and at `y`. -/
+lemma forall_descOne_app {P : X _⦋0⦌ → Prop} {x y : X _⦋0⦌} :
+    (∀ k : (∂Δ[1] : SSet.{u}) _⦋0⦌, P ((descOne x y).app _ k)) ↔ P x ∧ P y := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hx, hy⟩ k ↦ ?_⟩
+  · have h1 := h (yonedaEquiv (ι 1))
+    rwa [descOne_app_yonedaEquiv_ι_one] at h1
+  · have h0 := h (yonedaEquiv (ι 0))
+    rwa [descOne_app_yonedaEquiv_ι_zero] at h0
+  obtain ⟨j, hj⟩ : ∃ j : Fin 2, stdSimplex.obj₀Equiv.symm j = k.val :=
+    ⟨_, Equiv.symm_apply_apply _ _⟩
+  fin_cases j
+  · have hk : k = yonedaEquiv (ι 1) :=
+      Subtype.ext (hj.symm.trans (by ext i; fin_cases i; rfl))
+    rwa [hk, descOne_app_yonedaEquiv_ι_one]
+  · have hk : k = yonedaEquiv (ι 0) :=
+      Subtype.ext (hj.symm.trans (by ext i; fin_cases i; rfl))
+    rwa [hk, descOne_app_yonedaEquiv_ι_zero]
 
 /-- The boundary `∂Δ[1]` is the disjoint union of its two faces: it is their pushout over the empty
 simplicial set. -/

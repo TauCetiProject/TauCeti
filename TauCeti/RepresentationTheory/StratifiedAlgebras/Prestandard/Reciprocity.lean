@@ -16,7 +16,8 @@ import TauCeti.RingTheory.Length.Free
 
 A standard flag of `M` computes the length of `Hom(M, properCostandard ι j)`. The only contributing
 factor is `Δ(j)`, and its contribution is the length of the endomorphism ring of
-the simple `L(j)`. Over an Artin algebra this weight is finite and positive, so
+the simple `L(j)`. Positivity alone detects a nonzero multiplicity, even if the weight is infinite.
+Over an Artin algebra this weight is finite and positive, so
 the number of occurrences of each label is independent of the flag.
 
 For a projective cover `P(i)`, computing the same length along a composition
@@ -62,11 +63,23 @@ theorem length_hom_properCostandard
     Module.length R (M ⟶ properCostandard ι j) =
       hM.multiplicities j * Module.length R (Module.End A (D.L j)) := by
   let := HasExt.standard (ModuleCat.{v} A)
+  have := (hι j).mono
   rw [hM.length_hom_eq_multiplicities_mul R
-    (fun _ hne ↦ hom_standardQuotient_properCostandard_eq_zero hι hne)
+    (fun i hne ↦ hom_standardQuotient_properCostandard_eq_zero
+      (fun _ ↦ ⟨ι i, (hι i).mono⟩) (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hne)
     (fun _ ↦ h.ext_standardQuotient_properCostandard_eq_zero hι),
-    (standardProperCostandardHomLinearEquiv (hι j) R).length_eq,
+    (standardProperCostandardHomLinearEquiv ι j R).length_eq,
     (ModuleCat.homLinearEquiv (S := R) (M := D.L j) (N := D.L j)).length_eq]
+
+/-- On a preorder, a proper costandard detects exactly the nonzero multiplicities
+of its label in a standard flag. No finiteness of the endomorphism weight is needed. -/
+theorem multiplicities_ne_zero_iff_exists_properCostandard_hom_ne_zero
+    (hM : B.hasFiniteFlag (ObjectProperty.ofObj (standardQuotient D.P)).isoClosure M) (j : I) :
+    hM.multiplicities j ≠ 0 ↔ ∃ g : M ⟶ properCostandard ι j, g ≠ 0 := by
+  have hw : Subsingleton (M ⟶ properCostandard ι j) ↔ hM.multiplicities j = 0 := by
+    simpa [Module.length_eq_zero_iff, not_subsingleton (Module.End A (D.L j))] using
+      congrArg (· = 0) (h.length_hom_properCostandard ℤ hι hM j)
+  rw [← nontrivial_iff_exists_ne, ← not_subsingleton_iff_nontrivial, hw]
 
 /-- Every labelled standard flag computes the same multiplicity at a label of
 finite endomorphism weight. For Artin algebras the weight condition is automatic. -/
@@ -80,9 +93,11 @@ theorem standard_multiplicities_apply_eq_card [DecidableEq I]
     hM.multiplicities j = (Finset.univ.filter fun m ↦ l m = j).card := by
   let := HasExt.standard (ModuleCat.{v} A)
   refine hM.multiplicities_apply_eq_card_of_length_hom R
-    (fun _ hne ↦ hom_standardQuotient_properCostandard_eq_zero hι hne)
+    (fun i hne ↦ hom_standardQuotient_properCostandard_eq_zero
+      (fun _ ↦ ⟨ι i, (hι i).mono⟩) (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hne)
     (fun _ ↦ h.ext_standardQuotient_properCostandard_eq_zero hι) ?_ hl
-  rwa [(standardProperCostandardHomLinearEquiv (hι j) R).length_eq,
+  have := (hι j).mono
+  rwa [(standardProperCostandardHomLinearEquiv ι j R).length_eq,
     (ModuleCat.homLinearEquiv (S := R) (M := D.L j) (N := D.L j)).length_eq]
 
 /-- **Weighted BGG reciprocity** for the projective at `i` and the proper costandard

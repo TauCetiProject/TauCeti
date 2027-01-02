@@ -165,6 +165,16 @@ theorem range_permutationRepresentation (e : α ≃ β) :
       (MulAction.toPermHom G α).range.map (Equiv.permCongrHom e).toMonoidHom := by
   rw [permutationRepresentation, MonoidHom.range_comp]
 
+/-- Equivariantly equivalent actions realize the same permutation images on `β`. -/
+theorem exists_range_permutationRepresentation_eq_iff {α' : Type*} [MulAction G α']
+    (f : α ≃ α') (hf : ∀ (g : G) (x : α), f (g • x) = g • f x) (Γ : Subgroup (Perm β)) :
+    (∃ i : α ≃ β, (permutationRepresentation (G := G) i).range = Γ) ↔
+      ∃ i : α' ≃ β, (permutationRepresentation (G := G) i).range = Γ := by
+  have h : permutationRepresentation f = MulAction.toPermHom G α' :=
+    f.permutationRepresentation_eq_of_map_smul fun g x ↦ by simp [hf]
+  simp only [range_permutationRepresentation]
+  rw [exists_map_permCongrHom_eq_iff f, ← range_permutationRepresentation, h]
+
 /-- **The kernel does not depend on the enumeration**: it is the kernel of the action. -/
 @[simp]
 theorem ker_permutationRepresentation (e : α ≃ β) :

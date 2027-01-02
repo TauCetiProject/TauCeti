@@ -6,7 +6,7 @@ Authors: pi
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
-public import TauCeti.Data.List.Rotate
+public import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Conjugation-invariant group seminorms and norms

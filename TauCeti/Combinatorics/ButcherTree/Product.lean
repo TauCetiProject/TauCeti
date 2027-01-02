@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ButcherTree.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Data.List.Sections
 
 /-!
@@ -26,6 +27,10 @@ computed on the representative `ButcherTree.out t`. Reordering children permutes
 the removed subtrees, so when both monoids are commutative the product may be computed
 on any representative.
 
+Sums over the cuts of a tree with root children `t₁, …, t_m` factor over the children, when the
+summand is multiplicative over the removed subtrees and over the children of the root of the kept
+subtree.
+
 ## Main definitions
 
 * `TauCeti.OrderedTree.cuts`: the ordered subtrees containing the root, with the removed forests;
@@ -37,6 +42,9 @@ on any representative.
 
 * `TauCeti.OrderedTree.coe_map_cuts_eq_of_mk_eq`: equivalent ordered trees have the same multiset
   of cuts, up to equivalence of the kept subtree and of each removed subtree.
+* `TauCeti.OrderedTree.sum_map_cuts_node`: a multiplicative sum over the cuts of `node m ch` is the
+  product over the children `ch i` of the sums over the two kinds of choices, removing `ch i` or
+  keeping one of its cuts.
 * `TauCeti.butcherProduct_some_mk`: the composition product may be computed on any
   representative.
 
@@ -188,6 +196,48 @@ theorem coe_map_cuts_eq_of_mk_eq {τ τ' : OrderedTree} (h : ButcherTree.mk τ =
   have hg : g τ = g τ' := by rw [← H τ, ← H τ', h]
   unfold g cutTrees at hg
   exact hg
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
+
+/-- **Sums over cuts factor over the children of the root.** Let `F` be multiplicative over the
+children of the root, `F [t₁, …, t_n] = ∏ₖ g(tₖ)`. Then the sum of `F(θ) ∏_{δ ∈ τ \ θ} a(δ)` over
+the cuts `(θ, τ \ θ)` of `τ = [t₁, …, t_m]` is the product over the children `tᵢ` of
+`a(tᵢ) + ∑_θ g(θ) ∏_{δ ∈ tᵢ \ θ} a(δ)`, the sum over the cuts of `tᵢ`. -/
+theorem sum_map_cuts_node {F g : OrderedTree → R} (a : OrderedTree → R)
+    (hF : ∀ n (c : Fin n → OrderedTree), F (node n c) = ∏ k, g (c k))
+    (m : ℕ) (ch : Fin m → OrderedTree) :
+    ((node m ch).cuts.map fun q ↦ F q.1 * (q.2.map a).prod).sum =
+      ∏ i, (a (ch i) + ((ch i).cuts.map fun q ↦ g q.1 * (q.2.map a).prod).sum) := by
+  -- the factor contributed by the choice `o` for one child
+  let w (o : Option OrderedTree × List OrderedTree) : R := o.1.elim 1 g * (o.2.map a).prod
+  have hw (l : List (Option OrderedTree × List OrderedTree)) :
+      F (node (l.filterMap Prod.fst).length fun i ↦ (l.filterMap Prod.fst).get i) *
+        ((l.map Prod.snd).flatten.map a).prod = (l.map w).prod := by
+    simp only [hF, List.get_eq_getElem, Fin.prod_univ_fun_getElem]
+    induction l with
+    | nil => simp
+    | cons o l ih =>
+      obtain ⟨_ | θ, δ⟩ := o
+      · simp only [List.filterMap_cons, List.map_cons, List.flatten_cons, List.map_append,
+          List.prod_append, List.prod_cons, ← ih, w, Option.elim_none, one_mul]
+        exact mul_left_comm _ _ _
+      · simp only [List.filterMap_cons, List.map_cons, List.flatten_cons, List.map_append,
+          List.prod_append, List.prod_cons, ← ih, w, Option.elim_some]
+        exact mul_mul_mul_comm _ _ _ _
+  -- the sum over the sections is the product of the sums over the choices
+  have hsections (L : List (List (Option OrderedTree × List OrderedTree))) :
+      (L.sections.map fun l ↦ (l.map w).prod).sum = (L.map fun l ↦ (l.map w).sum).prod := by
+    have h := Multiset.prod_map_sum
+      (s := Multiset.ofList ((L.map (List.map w)).map Multiset.ofList))
+    rw [Multiset.coe_sections, List.sections_map] at h
+    simpa [Function.comp_def] using h.symm
+  simp only [cuts_node, List.map_map, Function.comp_def, hw, hsections, List.map_ofFn,
+    List.prod_ofFn, List.map_cons, List.sum_cons]
+  simp [w]
+
+end CommSemiring
 
 end OrderedTree
 

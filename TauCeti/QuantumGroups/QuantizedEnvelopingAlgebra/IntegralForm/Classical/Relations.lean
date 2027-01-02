@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.AtOne
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
 import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
@@ -46,6 +47,8 @@ relations of the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
   `[K_y; c choose m]`, for any `R`. Additivity of `H_y` is the case `m = 1` with shifts `0`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_one`: `[K_y; c choose 1] = H_y + c`.
 * `IntegralFormAtOne.toralAtOneHom`: the map induced by the toral inclusion on the quotients.
+  `IntegralFormAtOne.toralAtOneHom_comp_torusQuotient` is its commutative square with the two
+  quotient maps.
 * `IntegralFormAtOne.factorial_smul_mk_specializedToralBinomial`:
   `m! [K_y; c choose m] = x (x - 1) ⋯ (x - m + 1)` for `x = H_y + c`.
 * `IntegralFormAtOne.mk_specializedToralBinomialPow`: `[K_(d y); c choose m]` in `v^d`, for `d > 0`,
@@ -163,6 +166,17 @@ theorem toralAtOneHom_binomial (y : Y) (c : ℤ) (m : ℕ) :
       mk D R (specializedToralBinomial D R y c m) := by
   rw [toralAtOneHom, ToralAtOne.lift_binomial, ofTorus_toralBinomial]
 
+/-- The square of the quotient maps `R ⊗ U_A⁰ → ToralAtOne` and `R ⊗ U_A → IntegralFormAtOne D R`
+with the maps induced by the inclusion `U_A⁰ → U_A` commutes. -/
+theorem toralAtOneHom_comp_torusQuotient :
+    (toralAtOneHom D R).comp (torusQuotient D R) = (mk D R).comp (torusToForm D R R) :=
+  torus_algHom_ext D R fun y c m => by simp
+
+@[simp]
+theorem toralAtOneHom_torusQuotient (x : TorusBaseChange D R) :
+    toralAtOneHom D R (torusQuotient D R x) = mk D R (torusToForm D R R x) :=
+  DFunLike.congr_fun (toralAtOneHom_comp_torusQuotient D R) x
+
 variable {D R}
 
 private theorem dividedE_eq (i : ι) (n : ℕ) : dividedE D R i n =
@@ -274,27 +288,15 @@ theorem mk_specializedToralBinomial_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
 theorem factorial_smul_mk_specializedToralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
     (c : ℤ) (m : ℕ) : m.factorial • mk D R (specializedToralBinomial D R y c m) =
       Polynomial.aeval (toralH D R y + c) (descPochhammer ℤ m) := by
-  induction m generalizing c with
-  | zero => simp
-  | succ m ih =>
-    have hq : algebraMap ℤ[T;T⁻¹] R (laurentQuantumInteger (m + 1)) = ((m + 1 : ℕ) : R) := by
-      rw [algebraMap_eq_laurentEval 1 (by simpa using hR), laurentEval_one_laurentQuantumInteger]
-      simp
-    have h : (m + 1) • mk D R (specializedToralBinomial D R y c (m + 1)) =
-        mk D R (specializedToralBinomial D R y (c - 1) m) * (toralH D R y + c) := by
-      simpa only [hq, Nat.cast_smul_eq_nsmul, map_nsmul, map_mul,
-        mk_specializedToralBinomial_one hR] using congrArg (mk D R)
-        (laurentQuantumInteger_smul_specializedToralBinomial_succ D R y c m)
-    calc (m + 1).factorial • mk D R (specializedToralBinomial D R y c (m + 1))
-      _ = m.factorial • (mk D R (specializedToralBinomial D R y (c - 1) m) *
-          (toralH D R y + c)) := by
-        rw [Nat.factorial_succ, Nat.mul_comm (m + 1), mul_smul, h]
-      _ = Polynomial.aeval (toralH D R y + (c - 1 : ℤ)) (descPochhammer ℤ m) *
-          (toralH D R y + c) := by
-        rw [← smul_mul_assoc, ih]
-      _ = Polynomial.aeval (toralH D R y + c) (descPochhammer ℤ (m + 1)) := by
-        rw [descPochhammer_succ_left, mul_comm (Polynomial.X : Polynomial ℤ)]
-        simp [Polynomial.aeval_comp, ← add_sub_assoc]
+  have h := congrArg (toralAtOneHom D R) (ToralAtOne.factorial_smul_binomial (K := 𝕂) hR (m := m)
+    (fun s _ => zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) s) y c)
+  have hp := Polynomial.aeval_algHom_apply ((toralAtOneHom D R).restrictScalars ℤ)
+    (ToralAtOne.binomial 𝕂 R y 0 1 + c) (descPochhammer ℤ m)
+  have hv : laurentParameter 𝕂 - (laurentParameter 𝕂)⁻¹ ≠ 0 := by
+    simpa using zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter 𝕂) 0
+  simp only [AlgHom.restrictScalars_apply] at hp
+  rwa [map_nsmul, toralAtOneHom_binomial, ← hp, ← ToralAtOne.binomial_one (K := 𝕂) hR hv y c,
+    toralAtOneHom_binomial, mk_specializedToralBinomial_one hR] at h
 
 /-- `[H_y, Eⱼ^(n)] = n ⟨αⱼ, y⟩ Eⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) (n : ℕ) :
