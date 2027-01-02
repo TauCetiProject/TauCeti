@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Harmonic.SelfDual
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Bogomolnyi
+public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.TopologicalClass
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Quaternion
 public import TauCeti.Algebra.Quaternion.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.TopologicallyTrivial
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -41,7 +43,8 @@ up to the factor `(1 + |x|²)⁻²`. In the basis `su2I`, `su2J`, `su2K` of `�
 
 Being anti-self-dual, the BPST potential is harmonic Yang–Mills, and its characteristic number
 `χ = -∫ ⟨F ∧ F⟩` equals its energy. These values are kept by the translates and dilates
-`x ↦ c A(c (x - b))`.
+`x ↦ c A(c (x - b))`. Since `χ ≠ 0`, none of these potentials is topologically trivial: they are
+gauge equivalent to no potential in `\dot H¹(ℝ⁴)`.
 
 The BPST potential realises the energy `8π² = 16π² / γ₀²` of the gap theorem for `SU(2)`, where
 `γ₀ = √2` is the structure constant of `𝔰𝔲(2)` with the trace form.
@@ -66,6 +69,9 @@ The BPST potential realises the energy `8π² = 16π² / γ₀²` of the gap the
   `TauCeti.YangMills.energy_smul_bpstPotential_smul_sub`,
   `TauCeti.YangMills.characteristicNumber_negInner_smul_bpstPotential_smul_sub`: the same for the
   translates and dilates.
+* `TauCeti.YangMills.not_isTopologicallyTrivial_smul_bpstPotential_smul_sub`,
+  `TauCeti.YangMills.not_isTopologicallyTrivial_bpstPotential`: none of them is topologically
+  trivial.
 
 ## References
 
@@ -85,6 +91,8 @@ namespace TauCeti.YangMills
 
 open CompactMatrixStructureGroup Quaternion _root_.MeasureTheory Module
 open scoped RealInnerProductSpace ContDiff
+
+universe w
 
 /-- The bilinear map `(x, v) ↦ Φ(Im (x* v))` on `ℝ⁴`, the numerator of the BPST potential. -/
 private def bpstNumerator : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) →L[ℝ]
@@ -374,5 +382,26 @@ theorem characteristicNumber_negInner_smul_bpstPotential_smul_sub {c : ℝ} (hc 
     (A := fun y => bpstPotential (y + -(c • b))) hc (by simp),
     characteristicNumber_comp_add_right (Ω := ⊤) (by simp),
     characteristicNumber_negInner_bpstPotential]
+
+/-! ### Topological non-triviality -/
+
+/-- **The translated and dilated BPST potentials are not topologically trivial**: for every centre
+`b` and every scale `c ≠ 0`, no gauge transformation of class `W^{2,2}_loc` puts
+`x ↦ c A(c (x - b))` in `\dot H¹(ℝ⁴)`. -/
+theorem not_isTopologicallyTrivial_smul_bpstPotential_smul_sub {c : ℝ} (hc : c ≠ 0)
+    (b : EuclideanSpace ℝ (Fin 4)) (hA : (specialUnitary (Fin 2)).IsRoughPotential ⊤
+      fun x => c • bpstPotential (c • (x - b))) :
+    ¬ (RoughConnection.ofPotential.{w} hA).IsTopologicallyTrivial := fun h =>
+  (by positivity : 8 * Real.pi ^ 2 ≠ 0) <|
+    (characteristicNumber_negInner_smul_bpstPotential_smul_sub hc b).symm.trans
+      h.characteristicNumber_negInner_eq_zero
+
+/-- **The BPST potential is not topologically trivial**: no gauge transformation of class
+`W^{2,2}_loc` puts it in `\dot H¹(ℝ⁴)`. -/
+theorem not_isTopologicallyTrivial_bpstPotential
+    (hA : (specialUnitary (Fin 2)).IsRoughPotential ⊤ bpstPotential) :
+    ¬ (RoughConnection.ofPotential.{w} hA).IsTopologicallyTrivial := fun h =>
+  (by positivity : 8 * Real.pi ^ 2 ≠ 0) <|
+    characteristicNumber_negInner_bpstPotential.symm.trans h.characteristicNumber_negInner_eq_zero
 
 end TauCeti.YangMills
