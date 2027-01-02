@@ -29,7 +29,9 @@ integrable against `volume.prod ν`. The signal is integrable at each time
 (`AEMeasurable.integrable_markedShotNoise`). Its integral against the sample measure is
 `r` times the integral of `g` against `volume.prod ν` (`AEMeasurable.integral_markedShotNoise`).
 This is independent of time because `(s, m) ↦ (t - s, m)` preserves the product measure
-(`measurePreserving_sub_left_mark`).
+(`measurePreserving_sub_left_mark`). For an s-finite `ν` and a separable response
+`(s, m) ↦ k s • a m`, with a real `k` integrable and `a` integrable against `ν`, the integral
+factors as `r • ((∫ k) • ∫ a dν)` (`AEMeasurable.integral_markedShotNoise_smul_prod`).
 
 For the same reason the integral of a product of two reflected translates of `g`, at the times `s`
 and `t`, depends only on `t - s` (`integral_sub_left_mark_mul_sub_left_mark`). So the
@@ -200,5 +202,16 @@ theorem _root_.AEMeasurable.integral_markedShotNoise
     (hg : Integrable g (volume.prod ν)) (t : ℝ) :
     ∫ ω, markedShotNoise g N t ω ∂P = r • ∫ p, g p ∂(volume.prod ν) :=
   (integrable_and_integral_markedShotNoise hN hΛ hg t).2
+
+/-- Campbell's formula for the separable response `(s, m) ↦ k s • a m`, a real time profile `k`
+scaling the amplitude `a m` carried by the mark, which may take values in any real normed space.
+If `N` is almost everywhere measurable with intensity `r • volume.prod ν` for an s-finite `ν`, `k`
+is integrable and `a` is integrable against `ν`, the integral of the signal against `P` is
+`r • ((∫ k) • ∫ a dν)` at every time. -/
+theorem _root_.AEMeasurable.integral_markedShotNoise_smul_prod [SFinite ν] {k : ℝ → ℝ}
+    {a : E → F} (hN : AEMeasurable N P) (hΛ : Measure.intensity P N = r • volume.prod ν)
+    (hk : Integrable k) (ha : Integrable a ν) (t : ℝ) :
+    ∫ ω, markedShotNoise (fun p ↦ k p.1 • a p.2) N t ω ∂P = r • ((∫ s, k s) • ∫ m, a m ∂ν) := by
+  rw [hN.integral_markedShotNoise hΛ (hk.smul_prod ha) t, integral_prod_smul]
 
 end TauCeti.Probability
