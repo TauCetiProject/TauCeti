@@ -9,14 +9,17 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 import TauCeti.Algebra.Algebra.IsUnit
 
 /-!
 # Block unipotent matrices
 
-Forming the block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) commutes with change
-of rings. The rest of this file is about these matrices in the original coordinates.
+The block unipotent matrix `fromBlocks 1 X 0 1` (`Matrix.upperBlockGL`) acts on row vectors by
+`(u, v) ↦ (u, u X + v)`, has determinant one, and its inverse transpose is the lower block unipotent
+matrix of `-Xᵀ`. Forming it commutes with change of rings. The rest of this file is about these
+matrices in the original coordinates.
 
 A predicate `p` on a finite index type `n` splits the coordinates into those with `p i` and those
 with `¬ p i`. For a matrix `X` with rows in the first and columns in the second set, the block
@@ -27,6 +30,12 @@ are described here without reference to the blocks.
 
 ## Main results
 
+* `Matrix.sumElim_vecMul_upperBlockGL`, `Matrix.sumElim_vecMul_lowerBlockGL`: the action of block
+  unipotent matrices on row vectors.
+* `Matrix.GeneralLinearGroup.det_upperBlockGL`, `Matrix.GeneralLinearGroup.det_lowerBlockGL`: the
+  determinant is one.
+* `Matrix.GeneralLinearGroup.inverseTranspose_upperBlockGL`,
+  `Matrix.GeneralLinearGroup.inverseTranspose_lowerBlockGL`: the inverse transpose.
 * `Matrix.coe_reindexGL_sumCompl_upperBlockGL_apply`: the entries.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec`: the action on column vectors, and
   `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec_extend`: the vectors supported on the first block
@@ -48,6 +57,50 @@ are described here without reference to the blocks.
 public section
 
 namespace Matrix
+
+section RowVectors
+
+variable {R m k : Type*} [Ring R] [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k]
+
+/-- Right multiplication of row vectors by `fromBlocks 1 X 0 1` maps `(u, v)` to `(u, u X + v)`. -/
+theorem sumElim_vecMul_upperBlockGL (u : m → R) (v : k → R) (X : Matrix m k R) :
+    Sum.elim u v ᵥ* (upperBlockGL X : Matrix (m ⊕ k) (m ⊕ k) R) = Sum.elim u (u ᵥ* X + v) := by
+  rw [coe_upperBlockGL, vecMul_fromBlocks, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  simp only [vecMul_one, vecMul_zero, add_zero]
+
+/-- Right multiplication of row vectors by `fromBlocks 1 0 Y 1` maps `(u, v)` to `(u + v Y, v)`. -/
+theorem sumElim_vecMul_lowerBlockGL (u : m → R) (v : k → R) (Y : Matrix k m R) :
+    Sum.elim u v ᵥ* (lowerBlockGL Y : Matrix (m ⊕ k) (m ⊕ k) R) = Sum.elim (u + v ᵥ* Y) v := by
+  rw [coe_lowerBlockGL, vecMul_fromBlocks, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  simp only [vecMul_one, vecMul_zero, zero_add]
+
+end RowVectors
+
+section CommRing
+
+variable {R m k : Type*} [CommRing R] [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k]
+
+/-- A block unipotent matrix `fromBlocks 1 X 0 1` has determinant one. -/
+@[simp]
+theorem GeneralLinearGroup.det_upperBlockGL (X : Matrix m k R) : det (upperBlockGL X) = 1 :=
+  Units.ext (by simp)
+
+/-- A block unipotent matrix `fromBlocks 1 0 Y 1` has determinant one. -/
+@[simp]
+theorem GeneralLinearGroup.det_lowerBlockGL (Y : Matrix k m R) : det (lowerBlockGL Y) = 1 :=
+  Units.ext (by simp)
+
+/-- The inverse transpose of `fromBlocks 1 X 0 1` is `fromBlocks 1 0 (-Xᵀ) 1`. -/
+theorem GeneralLinearGroup.inverseTranspose_upperBlockGL (X : Matrix m k R) :
+    inverseTranspose (upperBlockGL X) = lowerBlockGL (-Xᵀ) :=
+  Units.ext (by simp [fromBlocks_transpose])
+
+/-- The inverse transpose of `fromBlocks 1 0 Y 1` is `fromBlocks 1 (-Yᵀ) 0 1`. -/
+theorem GeneralLinearGroup.inverseTranspose_lowerBlockGL (Y : Matrix k m R) :
+    inverseTranspose (lowerBlockGL Y) = upperBlockGL (-Yᵀ) :=
+  Units.ext (by simp [fromBlocks_transpose])
+
+end CommRing
 
 section Ring
 

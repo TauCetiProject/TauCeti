@@ -82,6 +82,9 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
   `TauCeti.GlobalNumberFields.comp_smul_row_mem_adeleSchwartzBruhat`: right multiplication by
   `g ∈ GL_ι(𝔸_K)` and scaling by an idele preserve `S(𝔸_K^ι)`, and restriction to the line through
   a row of `g` lands in `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.comp_equiv_mem_adelePiSchwartzBruhat`,
+  `TauCeti.GlobalNumberFields.adelePiFourier_comp_equiv`: relabelling the coordinates preserves
+  Schwartz–Bruhat functions and commutes with the transform.
 * `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
   its transform are `S(𝔸_K)` and `adeleSelfDualFourier` read at that coordinate.
@@ -471,6 +474,12 @@ theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[
     f ∘ T ∈ adelePiSchwartzBruhat K ι :=
   comp_linearMap_mem_adelePiSchwartzBruhat T.toLinearMap T.symm.toLinearMap T.symm_apply_apply hf
 
+/-- Relabelling the coordinates along `e : ι ≃ κ` maps `S(𝔸_K^ι)` into `S(𝔸_K^κ)`. -/
+theorem comp_equiv_mem_adelePiSchwartzBruhat (e : ι ≃ κ)
+    {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι) :
+    (fun x : κ → 𝔸[K] ↦ f (x ∘ e)) ∈ adelePiSchwartzBruhat K κ :=
+  comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.funCongrLeft 𝔸[K] 𝔸[K] e) hf
+
 /-- `S(𝔸_K^ι)` is stable under right multiplication of row vectors by `GL_ι(𝔸_K)`. -/
 theorem comp_vecMul_mem_adelePiSchwartzBruhat [DecidableEq ι] (g : GL ι 𝔸[K])
     {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι) :
@@ -578,6 +587,18 @@ theorem adelePiFourier_comp_vecMul_eq_inverseTranspose [DecidableEq ι] (g : GL 
         (y ᵥ* (Matrix.GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
   rw [adelePiFourier_comp_vecMul, Matrix.GeneralLinearGroup.coe_inverseTranspose,
     Matrix.vecMul_transpose]
+
+/-- The transform commutes with relabelling the coordinates along `e : ι ≃ κ`. No integrability
+hypothesis is needed. -/
+theorem adelePiFourier_comp_equiv (e : ι ≃ κ) (f : (ι → 𝔸[K]) → ℂ)
+    (y : κ → 𝔸[K]) :
+    adelePiFourier K κ (fun x ↦ f (x ∘ e)) y = adelePiFourier K ι f (y ∘ e) := by
+  rw [adelePiFourier_apply, adelePiFourier_apply]
+  have h := (measurePreserving_piCongrLeft (fun _ : κ ↦ adeleSelfDualHaar K) e).symm
+  rw [← h.integral_comp' (fun x : ι → 𝔸[K] ↦ _)]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  have hx : (MeasurableEquiv.piCongrLeft (fun _ : κ ↦ 𝔸[K]) e).symm x = x ∘ e := rfl
+  simp only [hx, Function.comp_apply, e.sum_comp fun i ↦ x i * y i]
 
 /-- **The Fourier transform of a dilation by an idele** on `𝔸_K^ι`:
 `𝓕 (f (a ·)) (y) = |a| ^ (-#ι) • 𝓕 f (a⁻¹ y)`, where `|a|` is the idele norm. No integrability

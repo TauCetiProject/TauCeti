@@ -45,10 +45,11 @@ with `T` the integral over `‖c‖ ≥ 1` and `P` the polar term, is defined fo
 * `TauCeti.GlobalNumberFields.meromorphic_adelePiThetaMellin`,
   `TauCeti.GlobalNumberFields.differentiableAt_adelePiThetaMellin`: `Λ(f, χ ‖·‖ ^ s)` is
   meromorphic in `s`, and holomorphic where neither `χ ‖·‖ ^ s` nor `χ ‖·‖ ^ (s - n)` is trivial.
-* `TauCeti.GlobalNumberFields.adelePiThetaMellin_comp_neg`,
+* `TauCeti.GlobalNumberFields.adelePiThetaMellin_comp_equiv`,
+  `TauCeti.GlobalNumberFields.adelePiThetaMellin_comp_neg`,
   `TauCeti.GlobalNumberFields.adelePiThetaMellin_comp_vecMul_map`,
-  `TauCeti.GlobalNumberFields.adelePiThetaMellin_comp_smul`: the effect on `Λ` of `-1`, of
-  `GL_ι(K)` and of a scaling by an idele.
+  `TauCeti.GlobalNumberFields.adelePiThetaMellin_comp_smul`: the effect on `Λ` of a relabelling of
+  the coordinates, of `-1`, of `GL_ι(K)` and of a scaling by an idele.
 
 ## References
 
@@ -85,6 +86,14 @@ theorem adelePiThetaMellinTail_def (ν : Measure (IdeleClassGroup (𝓞 K) K)) (
     adelePiThetaMellinTail ν f χ =
       ∫ c in {c | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)}, (χ c : ℂ) * adelePiTheta K f c ∂ν :=
   (rfl)
+
+/-- The integral over `‖c‖ ≥ 1` is unchanged when the coordinates are relabelled along
+`e : ι ≃ κ`. -/
+theorem adelePiThetaMellinTail_comp_equiv {κ : Type*}
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) (e : ι ≃ κ) (f : (ι → 𝔸[K]) → ℂ)
+    (χ : HeckeCharacter K) :
+    adelePiThetaMellinTail ν (fun x : κ → 𝔸[K] ↦ f (x ∘ e)) χ = adelePiThetaMellinTail ν f χ := by
+  simp only [adelePiThetaMellinTail_def, adelePiTheta_comp_equiv]
 
 /-- The integral over `‖c‖ ≥ 1` is homogeneous in `f`. -/
 theorem adelePiThetaMellinTail_const_mul (ν : Measure (IdeleClassGroup (𝓞 K) K)) (r : ℂ)
@@ -169,6 +178,15 @@ theorem adelePiThetaMellin_def (ν : Measure (IdeleClassGroup (𝓞 K) K)) (f : 
       (adelePiFourier K ι f 0 * polarTerm ν (χ * normPow K (-Fintype.card ι)) -
         f 0 * polarTerm ν χ) :=
   (rfl)
+
+/-- The continued Mellin transform is unchanged when the coordinates are relabelled along
+`e : ι ≃ κ`. -/
+theorem adelePiThetaMellin_comp_equiv {κ : Type*} [Fintype κ]
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) (e : ι ≃ κ) (f : (ι → 𝔸[K]) → ℂ)
+    (χ : HeckeCharacter K) :
+    adelePiThetaMellin ν (fun x : κ → 𝔸[K] ↦ f (x ∘ e)) χ = adelePiThetaMellin ν f χ := by
+  simp only [adelePiThetaMellin_def, funext (adelePiFourier_comp_equiv e f),
+    adelePiThetaMellinTail_comp_equiv, Fintype.card_congr e, Pi.zero_comp]
 
 /-- The continued Mellin transform is homogeneous in `f`. -/
 theorem adelePiThetaMellin_const_mul (ν : Measure (IdeleClassGroup (𝓞 K) K)) (r : ℂ)

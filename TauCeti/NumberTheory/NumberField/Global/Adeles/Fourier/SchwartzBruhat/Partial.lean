@@ -59,7 +59,8 @@ transform of the restriction `a ↦ f (a, 0)` to `W_𝔸` is `y ↦ ∫ f̂ (y, 
   `𝔸_K^κ` preserves the Schwartz–Bruhat class.
 * `TauCeti.GlobalNumberFields.adelePiFourier_sumElim`: `𝓕 = 𝓕_ι ∘ 𝓕_κ` (Fubini).
 * `TauCeti.GlobalNumberFields.adelePiFourier_comp_sumElim_zero`: the transform of `f (·, 0)` is
-  `y ↦ ∫ f̂ (y, z) dz`.
+  `y ↦ ∫ f̂ (y, z) dz`; `TauCeti.GlobalNumberFields.adelePiFourier_comp_zero_sumElim` is the same
+  for `f (0, ·)`.
 
 ## References
 
@@ -306,5 +307,17 @@ theorem adelePiFourier_comp_sumElim_zero {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
   refine integral_congr_ae (ae_of_all _ fun b ↦ ?_)
   simp only [Circle.smul_def, smul_eq_mul, integral_const_mul,
     ← adelePiPartialFourier_sumElim_zero, adelePiPartialFourier_adelePiPartialFourier hf, neg_zero]
+
+/-- **The transform of a restriction to the second factor**: for `f ∈ S(𝔸_K^(ι ⊕ κ))`, the transform
+on `𝔸_K^κ` of `z ↦ f (0, z)` is `y ↦ ∫ f̂ (x, y) dx`. -/
+theorem adelePiFourier_comp_zero_sumElim {f : (ι ⊕ κ → 𝔸[K]) → ℂ}
+    (hf : f ∈ adelePiSchwartzBruhat K (ι ⊕ κ)) (y : κ → 𝔸[K]) :
+    adelePiFourier K κ (fun z ↦ f (Sum.elim 0 z)) y =
+      ∫ x, adelePiFourier K (ι ⊕ κ) f (Sum.elim x y)
+        ∂Measure.pi fun _ : ι ↦ adeleSelfDualHaar K := by
+  have hswap (v : κ → 𝔸[K]) (u : ι → 𝔸[K]) :
+      Sum.elim v u ∘ Equiv.sumComm ι κ = Sum.elim u v := by ext (i | j) <;> rfl
+  simpa only [adelePiFourier_comp_equiv, hswap] using adelePiFourier_comp_sumElim_zero
+    (comp_equiv_mem_adelePiSchwartzBruhat (Equiv.sumComm ι κ) hf) y
 
 end TauCeti.GlobalNumberFields

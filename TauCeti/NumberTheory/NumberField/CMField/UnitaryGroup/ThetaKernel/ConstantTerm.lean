@@ -143,16 +143,15 @@ theorem quotientMean_centerCoeff_zero_thetaIntegral [MeasurableSpace (adelicUnit
     simp only [centerCoeff_zero, ThetaKernel.thetaIntegral_def, hG, ← hK_def]
     exact AddSubgroup.quotientMean_integral _ ν (F := fun M h ↦ K M c h)
       (hK.comp (continuous_fst.prodMk (continuous_const.prodMk continuous_snd)))
-      (fun M h γ hγ ↦ hK_per c h M γ hγ) (fun M h ↦ hK_le M c h)
+      (fun M h γ hγ ↦ hK_per c h M γ hγ) (integrable_const C) (fun M h ↦ hK_le M c h)
   -- Then exchange the mean over `c`, under which the coefficients are periodic.
   simp only [h_inner]
-  refine AddSubgroup.quotientMean_integral _ ν ?_ (fun c h γ hγ ↦ ?_) (C := C) fun c h ↦ ?_
+  refine AddSubgroup.quotientMean_integral _ ν ?_ (fun c h γ hγ ↦ ?_) (integrable_const C) ?_
   · simp only [Function.uncurry_def, hG]
     exact AddSubgroup.continuous_quotientMean _ (fun x M γ hγ ↦ hK_per x.1 x.2 M γ hγ)
       (hK.comp (continuous_snd.prodMk continuous_fst))
   · simp only [hN_def]
     exact D.centerCoeff_zero_adelicUnipotent_add hj (f := fun k ↦ Θ.θ (Θ.ω (k, h) φ)) (hΓ h) c hγ g
-  · rw [hG]
-    exact AddSubgroup.norm_quotientMean_le _ fun M ↦ hK_le M c h
+  · exact fun c h ↦ hG c h ▸ AddSubgroup.norm_quotientMean_le _ fun M ↦ hK_le M c h
 
 end TauCeti.IsotropicSplitting

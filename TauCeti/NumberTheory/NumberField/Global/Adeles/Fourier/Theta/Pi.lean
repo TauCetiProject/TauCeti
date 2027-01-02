@@ -38,8 +38,13 @@ absolutely for `σ > #ι` (`integrable_mul_adelePiTheta`).
 
 * `TauCeti.GlobalNumberFields.adelePiTheta_comp_smul`,
   `TauCeti.GlobalNumberFields.adelePiTheta_comp_vecMul_map`: scaling `f` by an idele translates
-  `θ_f`, and `θ_f` is unchanged when `f` is composed with an element of `GL_ι(K)`.
-* `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_le`: the bound above.
+  `θ_f`, and `θ_f` is unchanged when `f` is composed with an element of `GL_ι(K)`;
+  `TauCeti.GlobalNumberFields.adelePiTheta_comp_equiv`: nor does it depend on the labelling of the
+  coordinates.
+* `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_le`: the bound above, and
+  `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_linearEquiv_smul_algebraMap_le`: the
+  same for `∑_{ξ ≠ 0} |f (T (a ξ))|`, uniformly in `T` from a compact family of linear
+  automorphisms of `𝔸^ι`.
 * `TauCeti.GlobalNumberFields.adelePiTheta_add`: `θ_{f + g} = θ_f + θ_g` for `f, g ∈ S(𝔸^ι)`.
 * `TauCeti.GlobalNumberFields.continuous_adelePiTheta`: `θ_f` is continuous for `f ∈ S(𝔸^ι)`.
 * `TauCeti.GlobalNumberFields.tsum_comp_smul_algebraMap`: dilated Poisson summation on `𝔸^ι`.
@@ -158,6 +163,18 @@ theorem adelePiTheta_eq_adelicTheta [Unique ι] (f : (ι → 𝔸[K]) → ℂ) :
     simp only [adelePiTheta_mk, adelicTheta_mk, ← e.tsum_eq, he, Pi.smul_def, Units.smul_def,
       smul_eq_mul]
 
+/-- The theta function is unchanged when the coordinates are relabelled along `e : ι ≃ κ`. -/
+theorem adelePiTheta_comp_equiv {κ : Type*} (e : ι ≃ κ) (f : (ι → 𝔸[K]) → ℂ) :
+    adelePiTheta K (fun x : κ → 𝔸[K] ↦ f (x ∘ e)) = adelePiTheta K f := by
+  ext c
+  induction c using QuotientGroup.induction_on with
+  | H a =>
+    let E : {ξ : κ → K // ξ ≠ 0} ≃ {ξ : ι → K // ξ ≠ 0} :=
+      (e.arrowCongr (Equiv.refl K)).symm.subtypeEquiv fun ξ ↦ by
+        simp [funext_iff, e.symm.forall_congr_left]
+    rw [adelePiTheta_mk, adelePiTheta_mk, ← E.tsum_eq]
+    rfl
+
 /-- The theta function is unchanged when `f` is composed with right multiplication by an element of
 `GL_ι(K)`, which permutes `K^ι ∖ {0}`. -/
 theorem adelePiTheta_comp_vecMul_map [Fintype ι] [DecidableEq ι] (f : (ι → 𝔸[K]) → ℂ)
@@ -210,34 +227,41 @@ private theorem two_zpow_rpow_neg_eq (k : ℤ) (e : IdeleGroup (𝓞 K) K) (γ :
 
 variable [Fintype ι]
 
-/-- **Growth of theta series.** For `f ∈ S(𝔸^ι)` and a real `α > #ι` there is `C` such that for
-every idele `a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (a ξ)|` converges and is at most
-`C |a| ^ (-α)`. -/
-theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ}
-    (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α) :
-    ∃ C : ℝ, ∀ a : IdeleGroup (𝓞 K) K,
-      Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖) ∧
-      ∑' ξ : {ξ : ι → K // ξ ≠ 0}, ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
+/-- **Growth of theta series, uniformly in a family of linear automorphisms.** Let `f ∈ S(𝔸^ι)`, let
+`α > #ι` be real, and let `T p` be linear automorphisms of `𝔸^ι` whose inverses depend continuously
+on `p`. For a compact set `S` of parameters there is `C` such that for every `p ∈ S` and every idele
+`a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (T p (a ξ))|` converges and is at most `C |a| ^ (-α)`. -/
+theorem exists_forall_tsum_norm_comp_linearEquiv_smul_algebraMap_le {X : Type*}
+    [TopologicalSpace X] (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (ι → 𝔸[K]))
+    (hT : ∀ y, Continuous fun p ↦ (T p).symm y) {f : (ι → 𝔸[K]) → ℂ}
+    (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α) {S : Set X}
+    (hS : IsCompact S) :
+    ∃ C : ℝ, ∀ p ∈ S, ∀ a : IdeleGroup (𝓞 K) K,
+      Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦
+        ‖f (T p (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)))‖) ∧
+      ∑' ξ : {ξ : ι → K // ξ ≠ 0}, ‖f (T p (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)))‖ ≤
         C * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) := by
   have hd : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
   obtain ⟨E, hE, hEa⟩ := exists_isCompact_forall_exists_twoInf_zpow_mul_eq (K := K)
   obtain ⟨u, hu, hu0, hfu⟩ := exists_summable_forall_norm_comp_linearEquiv_twoInf_zpow_smul_le
-    (fun e : IdeleGroup (𝓞 K) K ↦ LinearEquiv.smulOfUnit e)
-    LinearEquiv.continuous_smulOfUnit_symm_apply hf hE (r := finrank ℚ K * α) (by
+    (fun q : X × IdeleGroup (𝓞 K) K ↦ (LinearEquiv.smulOfUnit q.2).trans (T q.1))
+    (fun y ↦ (Units.continuous_val.comp continuous_snd.inv).smul ((hT y).comp continuous_fst))
+    hf (hS.prod hE) (r := finrank ℚ K * α) (by
       push_cast
       gcongr)
   obtain ⟨B, hB⟩ := hE.exists_bound_of_continuousOn
     (f := fun e ↦ ((ideleNorm e : ℝ≥0) : ℝ) ^ α)
     (continuous_coe_ideleNorm.rpow_const fun e ↦ .inl (coe_ideleNorm_pos e).ne').continuousOn
-  refine ⟨B * ∑' ξ, u ξ, fun a ↦ ?_⟩
+  refine ⟨B * ∑' ξ, u ξ, fun p hp a ↦ ?_⟩
   obtain ⟨k, e, γ, he, rfl⟩ := hEa a
   set a := twoInf K ^ k * e * IdeleGroup.unitEmbedding (𝓞 K) K γ
   have hnorm := two_zpow_rpow_neg_eq k e γ α
   let ε : {ξ : ι → K // ξ ≠ 0} → ι → K := fun ξ ↦ γ • ξ.val
   have hε : Function.Injective ε := (MulAction.injective γ).comp Subtype.val_injective
-  have hle (ξ : {ξ : ι → K // ξ ≠ 0}) : ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
-      B * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) * u (ε ξ) := by
-    have h := hfu (ε ξ) ((smul_ne_zero_iff_ne γ).2 ξ.property) e he k
+  have hle (ξ : {ξ : ι → K // ξ ≠ 0}) :
+      ‖f (T p (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)))‖ ≤
+        B * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) * u (ε ξ) := by
+    have h := hfu (ε ξ) ((smul_ne_zero_iff_ne γ).2 ξ.property) (p, e) ⟨hp, he⟩ k
     rw [hnorm] at h
     have hv : LinearEquiv.smulOfUnit e (twoInf K ^ k • fun i ↦ algebraMap K 𝔸[K] (ε ξ i)) =
         a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i) := by
@@ -245,7 +269,7 @@ theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) �
       simp only [ε, a, LinearEquiv.smulOfUnit_apply, Pi.smul_apply, Units.smul_def, smul_eq_mul,
         Units.val_mul, IdeleGroup.val_unitEmbedding_apply, map_mul]
       ring
-    rw [hv] at h
+    rw [LinearEquiv.trans_apply, hv] at h
     refine h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       ((le_abs_self _).trans (hB e he)) ?_) (hu0 _))
     exact Real.rpow_nonneg (coe_ideleNorm_pos a).le _
@@ -256,6 +280,20 @@ theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) �
   rw [tsum_mul_left, mul_right_comm]
   gcongr
   exact (hu.comp_injective hε).tsum_le_tsum_of_inj ε hε (fun _ _ ↦ hu0 _) (fun _ ↦ le_rfl) hu
+
+/-- **Growth of theta series.** For `f ∈ S(𝔸^ι)` and a real `α > #ι` there is `C` such that for
+every idele `a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (a ξ)|` converges and is at most
+`C |a| ^ (-α)`. -/
+theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ}
+    (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α) :
+    ∃ C : ℝ, ∀ a : IdeleGroup (𝓞 K) K,
+      Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖) ∧
+      ∑' ξ : {ξ : ι → K // ξ ≠ 0}, ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
+        C * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) :=
+  have ⟨C, hC⟩ := exists_forall_tsum_norm_comp_linearEquiv_smul_algebraMap_le
+    (fun _ : Unit ↦ LinearEquiv.refl 𝔸[K] (ι → 𝔸[K])) (fun _ ↦ continuous_const) hf hα
+    isCompact_univ
+  ⟨C, fun a ↦ hC () trivial a⟩
 
 /-- For `f ∈ S(𝔸^ι)` and an idele `a`, the function `ξ ↦ f (a ξ)` is summable over
 `K^ι ∖ {0}`. -/

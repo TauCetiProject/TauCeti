@@ -96,8 +96,9 @@ and so on).
 * `Subgroup.quotientMean_of_not_completeSpace`: the mean is `0` in a space that is not complete.
 * `Subgroup.hasSum_quotientMean`: means of continuous invariant functions dominated by a summable
   family can be taken term by term.
-* `Subgroup.quotientMean_integral`: the mean of the integral of a bounded continuous invariant
-  function against a finite measure is the integral of its means (Fubini).
+* `Subgroup.quotientMean_integral`: the mean of the integral of a continuous invariant function
+  dominated by an integrable function of the integration variable is the integral of its means
+  (Fubini).
 
 ## Provenance
 
@@ -654,23 +655,24 @@ theorem hasSum_quotientMean [CompleteSpace E] {ι : Type*} {A : ι → G → E}
   simpa only [← quotientMean_eq_integral_lift H (haarMeasure ⊤) (h_per _)] using h_int
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
-/-- **Fubini for a mean over a compact quotient.** Let `F` be a bounded continuous function on
-`G × Y`, invariant under right multiplication by `H` in its first variable, and `ν` a finite
-measure on `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the integral of the means over
-`G ⧸ H` of the functions `F · y`. -/
-@[to_additive /-- **Fubini for a mean over a compact quotient.** Let `F` be a bounded continuous
-function on `G × Y`, invariant under addition of elements of `H` in its first variable, and `ν` a
-finite measure on `Y`. Then the mean over `G ⧸ H` of `x ↦ ∫ F x y dν` is the integral of the means
-over `G ⧸ H` of the functions `F · y`. -/]
+/-- **Fubini for a mean over a compact quotient.** Let `F` be a continuous function on `G × Y`,
+invariant under right multiplication by `H` in its first variable, and `ν` an s-finite measure on
+`Y`. If `‖F x y‖ ≤ b y` for an integrable function `b`, then the mean over `G ⧸ H` of
+`x ↦ ∫ F x y dν` is the integral of the means over `G ⧸ H` of the functions `F · y`. -/
+@[to_additive /-- **Fubini for a mean over a compact quotient.** Let `F` be a continuous function on
+`G × Y`, invariant under addition of elements of `H` in its first variable, and `ν` an s-finite
+measure on `Y`. If `‖F x y‖ ≤ b y` for an integrable function `b`, then the mean over `G ⧸ H` of
+`x ↦ ∫ F x y dν` is the integral of the means over `G ⧸ H` of the functions `F · y`. -/]
 theorem quotientMean_integral {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y]
     [OpensMeasurableSpace Y] [SecondCountableTopologyEither (G ⧸ H) Y]
-    [SecondCountableTopologyEither ((G ⧸ H) × Y) E] (ν : Measure Y) [IsFiniteMeasure ν]
+    [SecondCountableTopologyEither ((G ⧸ H) × Y) E] (ν : Measure Y) [SFinite ν]
     {F : G → Y → E} (hc : Continuous (Function.uncurry F))
-    (h_per : ∀ x y, ∀ h ∈ H, F (x * h) y = F x y) {C : ℝ} (h_le : ∀ x y, ‖F x y‖ ≤ C) :
+    (h_per : ∀ x y, ∀ h ∈ H, F (x * h) y = F x y) {b : Y → ℝ} (hb : Integrable b ν)
+    (h_le : ∀ x y, ‖F x y‖ ≤ b y) :
     H.quotientMean (fun x ↦ ∫ y, F x y ∂ν) = ∫ y, H.quotientMean (fun x ↦ F x y) ∂ν := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  -- At the representatives, the integrand is a bounded continuous function on `G ⧸ H × Y`.
+  -- At the representatives, the integrand is a continuous function on `G ⧸ H × Y`.
   have hcont : Continuous fun p : (G ⧸ H) × Y ↦ F p.1.out p.2 :=
     (QuotientGroup.continuous_uncurry_apply_out (F := fun y x ↦ F x y)
       (fun y x h hh ↦ h_per x y h hh)
@@ -678,7 +680,7 @@ theorem quotientMean_integral {Y : Type*} [TopologicalSpace Y] [MeasurableSpace 
   rw [quotientMean_eq_integral_out H (haarMeasure ⊤),
     integral_congr_ae (.of_forall fun y ↦ quotientMean_eq_integral_out H (haarMeasure ⊤) _)]
   exact integral_integral_swap (f := fun (q : G ⧸ H) y ↦ F q.out y)
-    (.of_bound hcont.aestronglyMeasurable C (.of_forall fun p ↦ h_le _ _))
+    ((hb.comp_snd _).mono' hcont.aestronglyMeasurable (.of_forall fun _ ↦ h_le _ _))
 
 end Subgroup
 

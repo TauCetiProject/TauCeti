@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
@@ -39,6 +40,9 @@ quotient of matrices.
   functions invariant under `K^ι`, means over `𝔸^ι / K^ι` are averages over `(F × Ô)^ι`.
 * `TauCeti.GlobalNumberFields.quotientMean_comp_map_mulVec`: change of variables by `GL_ι(K)` in the
   mean of a function invariant under `K^ι`.
+* `TauCeti.GlobalNumberFields.quotientMean_comp_map_vecMul`: for a nonzero row vector `a` over `K`,
+  the mean of `X ↦ F (a X)` over the adelic matrices modulo the rational matrices is the mean
+  of `F`.
 -/
 
 public section
@@ -120,5 +124,36 @@ theorem quotientMean_comp_map_mulVec [NormedSpace ℝ E] [DecidableEq ι] (γ : 
     exact he x ▸ hmem γ hx
   · refine ⟨_, hmem γ⁻¹ hx, (he _).trans ?_⟩
     simp [mulVec_mulVec, ← Matrix.map_mul]
+
+/-- **Means along a row.** For a nonzero row vector `a ∈ K^ι` and a continuous function `F` on `𝔸^κ`
+invariant under `K^κ`, the mean over `M_{ι × κ}(𝔸) / M_{ι × κ}(K)` of `X ↦ F (a X)` is the mean of
+`F` over `𝔸^κ / K^κ`. -/
+theorem quotientMean_comp_map_vecMul [NormedSpace ℝ E] {κ : Type*} {a : ι → K} (ha : a ≠ 0)
+    {F : (κ → 𝔸[K]) → E}
+    (hF : ∀ x, ∀ h ∈ AddSubgroup.pi Set.univ fun _ : κ ↦ AdeleRing.principalSubgroup (𝓞 K) K,
+      F (x + h) = F x) (hc : Continuous F) :
+    (principalMatrixSubgroup K ι κ).quotientMean
+        (fun X ↦ F ((fun i ↦ algebraMap K 𝔸[K] (a i)) ᵥ* X)) =
+      (AddSubgroup.pi Set.univ fun _ : κ ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean F := by
+  classical
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
+  let π : Matrix ι κ 𝔸[K] →+ (κ → 𝔸[K]) :=
+    { toFun := fun X ↦ (fun i ↦ algebraMap K 𝔸[K] (a i)) ᵥ* X
+      map_zero' := vecMul_zero _
+      map_add' := fun X Y ↦ vecMul_add _ _ _ }
+  have hle : principalMatrixSubgroup K ι κ ≤
+      (AddSubgroup.pi Set.univ fun _ : κ ↦ AdeleRing.principalSubgroup (𝓞 K) K).comap π := by
+    intro X hX
+    obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hX
+    exact (mem_pi_principalSubgroup_iff K).2
+      ⟨a ᵥ* T, funext fun j ↦ RingHom.map_vecMul (algebraMap K 𝔸[K]) _ _ j⟩
+  refine AddSubgroup.quotientMean_comp_of_surjective _ _ (π := π)
+    (continuous_const.matrix_vecMul continuous_id) hle
+    (QuotientAddGroup.map_surjective_of_surjective _ _ _
+      (QuotientAddGroup.mk_surjective.comp fun y ↦ ?_) hle) hF hc
+  -- the matrix with `i`-th row `a i⁻¹ y` and other rows zero is mapped to `y`
+  refine ⟨vecMulVec (Pi.single i (algebraMap K 𝔸[K] (a i)⁻¹)) y, ?_⟩
+  simp only [π, AddMonoidHom.coe_mk, ZeroHom.coe_mk, vecMul_vecMulVec, dotProduct_single,
+    ← map_mul, mul_inv_cancel₀ (show a i ≠ 0 from hi), map_one, one_smul]
 
 end TauCeti.GlobalNumberFields

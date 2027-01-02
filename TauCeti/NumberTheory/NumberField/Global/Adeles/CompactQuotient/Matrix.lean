@@ -21,7 +21,8 @@ So is the quotient of the adelic matrices given by their archimedean and finite 
 `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem`.
 
 The mean (`AddSubgroup.quotientMean`) over this compact quotient is unchanged by scaling by a
-nonzero element of `K` (`TauCeti.GlobalNumberFields.quotientMean_comp_algebraMap_smul`).
+nonzero element of `K` (`TauCeti.GlobalNumberFields.quotientMean_comp_algebraMap_smul`) and by
+`X ↦ -Xᵀ` (`TauCeti.GlobalNumberFields.quotientMean_comp_neg_transpose`).
 -/
 
 public section
@@ -86,5 +87,27 @@ theorem quotientMean_comp_algebraMap_smul {X : Type*} [NormedAddCommGroup X] [No
     refine ⟨(algebraMap K (InfiniteAdeleRing K) e⁻¹ • M.1, algebraMap K 𝔸ᶠ[K] e⁻¹ • M.2), ?_⟩
     simp only [hπ, smul_smul, ← map_mul, mul_inv_cancel₀ he, map_one, one_smul]
   exact AddSubgroup.quotientMean_comp_of_surjective _ _ hcont hle hsurj hF hc
+
+variable {K} in
+/-- **Means over adelic matrices and transposition.** For a function `F` on `M_{κ × ι}(𝔸)`
+invariant under the rational matrices, the mean over `M_{ι × κ}(𝔸) / M_{ι × κ}(K)` of `X ↦ F (-Xᵀ)`
+is the mean of `F`. -/
+theorem quotientMean_comp_neg_transpose {ι κ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F : Matrix κ ι 𝔸[K] → E} (hF : ∀ Y, ∀ T ∈ principalMatrixSubgroup K κ ι, F (Y + T) = F Y) :
+    (principalMatrixSubgroup K ι κ).quotientMean (fun X ↦ F (-X.transpose)) =
+      (principalMatrixSubgroup K κ ι).quotientMean F := by
+  let e : Matrix ι κ 𝔸[K] ≃ₜ+ Matrix κ ι 𝔸[K] :=
+    { (Matrix.transposeAddEquiv ι κ 𝔸[K]).trans (AddEquiv.neg _) with
+      continuous_toFun := continuous_id.matrix_transpose.neg
+      continuous_invFun := continuous_neg.matrix_transpose }
+  have he (X : Matrix ι κ 𝔸[K]) : e X = -X.transpose := rfl
+  refine AddSubgroup.quotientMean_comp_continuousAddEquiv _ _ e ?_ hF
+  ext Y
+  simp only [AddSubgroup.mem_map, mem_principalMatrixSubgroup]
+  constructor
+  · rintro ⟨_, ⟨T, rfl⟩, rfl⟩
+    exact ⟨-T.transpose, .trans (by ext; simp) (he _).symm⟩
+  · rintro ⟨T, rfl⟩
+    exact ⟨_, ⟨-T.transpose, rfl⟩, (he _).trans (by ext; simp)⟩
 
 end TauCeti.GlobalNumberFields
