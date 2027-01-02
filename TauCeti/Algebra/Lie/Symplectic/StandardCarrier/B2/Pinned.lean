@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chevalley
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chevalley.Basic
 import TauCeti.Algebra.Lie.Symplectic.Coordinates
 import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.LieGeneration
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SerrePresentation

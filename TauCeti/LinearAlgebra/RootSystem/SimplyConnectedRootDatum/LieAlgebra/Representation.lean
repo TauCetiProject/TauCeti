@@ -8,10 +8,10 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SerrePresentation
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.KostantForm
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Serre
-import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Algebra.Lie.Weights.Faithful
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chevalley
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chevalley.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 
 /-!
 # Representations of the pinned Lie algebra
@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chev
 Serre representations transport to the pinned rational Lie algebra via
 `TauCeti.UniversalEnvelopingAlgebra.map` and `TauCeti.DynkinType.serreLiftEquiv`, preserving
 Cartan weights and stability of any additive lattice under the simple-generator Kostant form.
-Independently, nonzero weight vectors whose weights span the rational weight space detect
-faithfulness.
+Independently, nonzero weight vectors whose weights span the rational weight space, or generate a
+lattice that contains the roots, detect faithfulness.
 
 ## References
 
@@ -180,23 +180,21 @@ theorem representation_ι_injective_of_span_range_eq_top
     LieHom.comp_apply, AlgHom.toLieHom_apply]
   exact LinearMap.congr_fun hxy w
 
+/-- **Faithfulness from an integral span.** A representation of the pinned Lie algebra with nonzero
+weight vectors whose weights generate a lattice that contains every root is faithful. -/
+theorem representation_ι_injective_of_rootSpan_le
+    (hspan : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ Submodule.span ℤ (Set.range wt)) :
+    Function.Injective fun x : t.lieAlgebra ht =>
+      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) :=
+  representation_ι_injective_of_span_range_eq_top ht ρ hwt hv
+    (t.span_range_intCast_eq_top_of_rootSpan_le ht hspan)
+
 /-- Integral spanning of the weights of nonzero weight vectors also implies faithfulness. -/
 theorem representation_ι_injective_of_span_int
     (hspan : Submodule.span ℤ (Set.range wt) = ⊤) :
     Function.Injective fun x : t.lieAlgebra ht =>
-      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) := by
-  apply representation_ι_injective_of_span_range_eq_top ht ρ hwt hv
-  let c : (Fin t.rank → ℤ) →ₗ[ℤ] (Fin t.rank → ℚ) :=
-    LinearMap.pi fun i => (Int.castAddHom ℚ).toIntLinearMap.comp (LinearMap.proj i)
-  have hc : (fun a i => (wt a i : ℚ)) = c ∘ wt := by
-    funext a i
-    rfl
-  rw [hc, ← Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := ℚ) hspan c]
-  apply top_unique
-  rw [← (Pi.basisFun ℚ (Fin t.rank)).span_eq, Submodule.span_le]
-  rintro _ ⟨i, rfl⟩
-  apply Submodule.subset_span
-  exact ⟨Pi.single i 1, by ext j; simp [c, Pi.single_apply]⟩
+      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) :=
+  representation_ι_injective_of_rootSpan_le ht ρ hwt hv (hspan ▸ le_top)
 
 end
 

@@ -159,6 +159,17 @@ theorem sum_zsmul_root_eq_zero_iff_of_pairingIn {κ : Type*} [Fintype κ] (c : �
   exact ⟨fun h s ↦ by simpa [he] using h (e s), fun h s₂ ↦ by
     obtain ⟨s, rfl⟩ := e.surjective s₂; simpa [he] using h s⟩
 
+variable (P) in
+/-- A pairing-preserving bijection of root indices preserves and reflects the expansions of a root
+as an integer combination of roots. For coroots, apply this to the flipped root pairings. -/
+theorem root_eq_sum_zsmul_iff_of_pairingIn {κ : Type*} [Fintype κ] (c : κ → ℤ) (idx : κ → ι)
+    (i : ι) :
+    P₂.root (e i) = ∑ a, c a • P₂.root (e (idx a)) ↔ P.root i = ∑ a, c a • P.root (idx a) := by
+  -- This is the relation `-α + ∑ cₐ βₐ = 0`, indexed by `Option κ`.
+  simpa [Fintype.sum_option, neg_add_eq_zero] using
+    sum_zsmul_root_eq_zero_iff_of_pairingIn e he (fun a : Option κ ↦ a.elim (-1) c)
+      (fun a ↦ a.elim i idx)
+
 /-- The finitely supported form of `RootPairing.sum_zsmul_root_eq_zero_iff_of_pairingIn`. -/
 theorem linearCombination_root_eq_zero_iff_of_pairingIn (z : ι →₀ ℤ) :
     Finsupp.linearCombination ℤ (P₂.root ∘ e) z = 0 ↔

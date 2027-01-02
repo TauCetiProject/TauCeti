@@ -48,6 +48,8 @@ instead deduced over `ℚ` from connectedness of the pinned Dynkin diagram.
 ## Main results
 
 * `TauCeti.DynkinType.instIsRootSystemRationalRootSystem`: the roots and coroots span.
+* `TauCeti.DynkinType.span_range_intCast_eq_top_of_rootSpan_le`: integral weights that generate a
+  lattice containing the roots span the rational weight space.
 * `TauCeti.DynkinType.hasCartanType_rationalRootSystem`: the rational system realizes its own
   Dynkin type against the pinned numbering.
 * `TauCeti.DynkinType.pairingIn_rationalRootSystem`: its Cartan integers are those of the datum.
@@ -249,6 +251,25 @@ theorem span_range_root_rationalRootSystem_eq_top :
   refine top_le_iff.mp ?_
   rw [← hli.span_eq_top_of_card_eq_finrank' hcard]
   exact Submodule.span_mono (by rintro - ⟨i, rfl⟩; exact mem_range_self (i : Fin t.numRoots))
+
+/-- Integral weights that generate a lattice containing the roots span the rational weight space. -/
+theorem span_range_intCast_eq_top_of_rootSpan_le {η : Type*} {wt : η → Fin t.rank → ℤ}
+    (h : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ span ℤ (range wt)) :
+    span ℚ (range fun a i ↦ (wt a i : ℚ)) = ⊤ := by
+  have hle : span ℤ (range wt) ≤
+      ((span ℚ (range fun a i ↦ (wt a i : ℚ))).restrictScalars ℤ).comap
+        (Pi.algebraMap (Fin t.rank) ℤ ℚ) :=
+    Submodule.span_le.mpr <| by
+      rintro _ ⟨a, rfl⟩
+      exact Submodule.subset_span ⟨a, by ext i; simp [piAlgebraMap_apply]⟩
+  rw [← top_le_iff, ← span_range_root_rationalRootSystem_eq_top t ht, Submodule.span_le]
+  rintro _ ⟨i, rfl⟩
+  have hi : (t.rationalRootSystem ht).root i =
+      Pi.algebraMap (Fin t.rank) ℤ ℚ ((t.simplyConnectedRootDatum ht).root i) := by
+    ext k
+    simp [piAlgebraMap_apply]
+  rw [hi]
+  exact hle (h (Submodule.subset_span ⟨i, rfl⟩))
 
 instance instIsRootSystemRationalRootSystem : (t.rationalRootSystem ht).IsRootSystem where
   span_root_eq_top := span_range_root_rationalRootSystem_eq_top t ht
