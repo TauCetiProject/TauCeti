@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.InvariantInner
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 import TauCeti.Geometry.Lie.InvariantVectorField.RightTranslationDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 
@@ -49,6 +50,8 @@ for every `a : G`, the Laplacian of a `C²` function commutes with right transla
 * `TauCeti.AdInvariantInner.laplacian_of_form_eq_smul`: replacing `B` by `s B` divides `Δ` by `s`.
 * `TauCeti.AdInvariantInner.contMDiff_laplacian`: `Δ` maps `C^n` functions to `C^m` functions when
   `m + 2 ≤ n` and `m ≤ ∞`, and so smooth functions to smooth functions.
+* `TauCeti.AdInvariantInner.laplacian_congr_of_eventuallyEq`: `Δ f` at a point depends only on `f`
+  near that point.
 * `TauCeti.AdInvariantInner.laplacian_of_subsingleton`: on a group of dimension zero, `Δ = 0`.
 * `TauCeti.AdInvariantInner.laplacian_add`, `laplacian_sub`, `laplacian_const_smul`,
   `laplacian_clm_comp`, `laplacian_const_smul_field`, `laplacian_neg`, `laplacian_const`,
@@ -72,7 +75,7 @@ public section
 noncomputable section
 
 open Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -195,6 +198,17 @@ theorem contMDiff_laplacian {m n : WithTop ℕ∞} (hf : ContMDiff I 𝓘(ℝ, F
   rw [laplacian_def, Finset.sum_fn]
   exact ContMDiff.sum fun i _ ↦
     (hf.frameDeriv_of_add_one_le (hV hm1 _) hmn').frameDeriv_of_add_one_le (hV hm _) le_rfl
+
+/-- The Laplacian is a local operator: two functions that agree near a point have the same Laplacian
+there. No differentiability is needed. -/
+theorem laplacian_congr_of_eventuallyEq {f f' : G → F} {g : G} (h : f =ᶠ[𝓝 g] f') :
+    B.laplacian f g = B.laplacian f' g := by
+  have hD (X : GroupLieAlgebra I G) {u u' : G → F} (hu : u =ᶠ[𝓝 g] u') :
+      frameDeriv I mulInvariantVectorField X u =ᶠ[𝓝 g]
+        frameDeriv I mulInvariantVectorField X u' :=
+    hu.eventuallyEq_nhds.mono fun x hx ↦ by rw [frameDeriv_apply, frameDeriv_apply, hx.mvfderiv_eq]
+  simp only [laplacian_def, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ (hD _ (hD _ h)).eq_of_nhds
 
 /-- **On a group of dimension zero the Laplacian is zero**, for instance on a discrete group. -/
 theorem laplacian_of_subsingleton [Subsingleton (GroupLieAlgebra I G)] (f : G → F) :

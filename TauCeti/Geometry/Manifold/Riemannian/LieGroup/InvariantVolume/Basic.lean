@@ -28,6 +28,10 @@ measure `TauCeti.haarProb G`, for every `b`.
 
 ## Main results
 
+* `TauCeti.Lie.riemannianVolume_leftInvariantMetric`: the Riemannian volume of the left-invariant
+  metric in every regularity class is the invariant volume.
+* `TauCeti.Lie.invariantVolume_eq_count_of_subsingleton`: in dimension zero the invariant volume is
+  the counting measure.
 * `TauCeti.Lie.isHaarMeasure_invariantVolume`: the invariant volume is a left Haar measure.
 * `TauCeti.Lie.isMulRightInvariant_invariantVolume`: it is right invariant if the inner product is
   invariant under the adjoint action.
@@ -83,6 +87,34 @@ theorem invariantVolume_def :
       letI : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
         instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
       riemannianVolume I G := (rfl)
+
+/-- The left-invariant metric of `b` has the same Riemannian volume, the invariant volume of `b`,
+in every regularity class `C^m` in which the metric is considered. -/
+theorem riemannianVolume_leftInvariantMetric {m n : ℕ∞ω} [LieGroup I n G] (hmn : m + 1 ≤ n) :
+    letI : RiemannianBundle (fun x : G ↦ TangentSpace I x) :=
+      ⟨(leftInvariantMetric hmn b hsymm hpos).toRiemannianMetric⟩
+    letI : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
+      instIsContinuousRiemannianBundle
+        (leftInvariantMetric hmn b hsymm hpos).toContinuousRiemannianMetric
+    riemannianVolume I G = invariantVolume b hsymm hpos := by
+  let g := leftInvariantMetric (I := I) (G := G) (m := 0) (n := 1) (by simp) b hsymm hpos
+  let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+  have h : (leftInvariantMetric hmn b hsymm hpos).toRiemannianMetric = g.toRiemannianMetric :=
+    RiemannianMetric.ext fun x v w ↦ (leftInvariantMetric_inner hmn b hsymm hpos x v w).trans
+      (leftInvariantMetric_inner _ b hsymm hpos x v w).symm
+  exact (riemannianVolume_eq_of_riemannianBundle_eq (I := I) (M := G) _
+    (congrArg RiemannianBundle.mk h) _).trans (invariantVolume_def b hsymm hpos).symm
+
+/-- On a Lie group of dimension zero, the invariant volume is the counting measure. -/
+theorem invariantVolume_eq_count_of_subsingleton [Subsingleton E] :
+    invariantVolume b hsymm hpos = Measure.count := by
+  let g := leftInvariantMetric (I := I) (G := G) (m := 0) (n := 1) (by simp) b hsymm hpos
+  let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+  exact (invariantVolume_def b hsymm hpos).trans riemannianVolume_eq_count_of_subsingleton
 
 /-- The invariant volume is a left Haar measure. -/
 instance isHaarMeasure_invariantVolume : (invariantVolume b hsymm hpos).IsHaarMeasure := by
