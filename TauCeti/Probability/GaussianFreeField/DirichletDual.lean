@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 public import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Sobolev.D1p0.W1p
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
 # The Dirichlet energy on planar tests and its dual norm
@@ -64,16 +66,8 @@ namespace TauCeti.GaussianFreeField
 open MeasureTheory Set TopologicalSpace Filter
 open scoped Distributions ENNReal Gradient RealInnerProductSpace Topology
 
-/-- The open carrier of the tests on `D ⊆ ℂ`: the interior of `D`, which is `D` itself when `D` is
-open. -/
-def domain (D : Set ℂ) : Opens ℂ := ⟨interior D, isOpen_interior⟩
-
-@[simp]
-theorem coe_domain (D : Set ℂ) : (domain D : Set ℂ) = interior D := by
-  rw [domain, Opens.coe_mk]
-
 /-- The real smooth compactly supported test functions on the interior of `D`. -/
-abbrev Test (D : Set ℂ) := 𝓓(domain D, ℝ)
+abbrev Test (D : Set ℂ) := 𝓓(Opens.interior D, ℝ)
 
 variable {D : Set ℂ}
 
@@ -82,11 +76,12 @@ variable {D : Set ℂ}
 /-- The rescaled gradient embedding `f ↦ ∇f / √(2π)` of the tests on `D` into the homogeneous
 Sobolev space `D^{1,2}_0` of the interior of `D`. The factor makes it preserve the normalized
 Dirichlet energy `TauCeti.GaussianFreeField.energy`. -/
-def embed (D : Set ℂ) : Test D →ₗ[ℝ] D1p0 volume (domain D) 2 :=
-  (Real.sqrt (2 * Real.pi))⁻¹ • D1p0.ofTestFunctionₗ volume (domain D) 2
+def embed (D : Set ℂ) : Test D →ₗ[ℝ] D1p0 volume (Opens.interior D) 2 :=
+  (Real.sqrt (2 * Real.pi))⁻¹ • D1p0.ofTestFunctionₗ volume (Opens.interior D) 2
 
 theorem embed_apply (f : Test D) :
-    embed D f = (Real.sqrt (2 * Real.pi))⁻¹ • D1p0.ofTestFunctionₗ volume (domain D) 2 f := by
+    embed D f =
+      (Real.sqrt (2 * Real.pi))⁻¹ • D1p0.ofTestFunctionₗ volume (Opens.interior D) 2 f := by
   rw [embed, LinearMap.smul_apply]
 
 /-- The normalized Dirichlet integral of two tests is the inner product of their embeddings. -/
@@ -129,37 +124,24 @@ theorem energy_self_nonneg (f : Test D) : 0 ≤ energy D f f := by
   rw [← norm_embed_sq]
   positivity
 
+theorem embed_injective (D : Set ℂ) : Function.Injective (embed D) := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
+  have h0 : D1p0.ofTestFunctionₗ volume (Opens.interior D) 2 f = 0 := by
+    rw [embed_apply] at hf
+    exact (smul_eq_zero.1 hf).resolve_left (by positivity)
+  -- The test gives an element of `W^{1,2}_0` with vanishing gradient, hence zero.
+  have hw := W1p0.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top
+    (u := ⟨W1p.ofTestFunctionₗ volume (Opens.interior D) 2 f,
+      W1p.ofTestFunctionₗ_mem_w1p0Submodule f⟩)
+    (by rw [← W1p0.coe_toD1p0L_apply, W1p0.toD1p0L_ofTestFunctionₗ, h0]; rfl)
+  exact W1p.ofTestFunctionₗ_injective (by simpa using congrArg Subtype.val hw)
+
 /-- **Positive definiteness of the Dirichlet energy**: only the zero test has zero energy. -/
 theorem energy_self_eq_zero_iff {f : Test D} : energy D f f = 0 ↔ f = 0 := by
-  refine ⟨fun h => ?_, fun h => by simp [h]⟩
-  -- A test of zero energy has vanishing gradient, so it is constant on the plane, and its
-  -- compact support forces the constant to vanish.
-  have hgrad (z : ℂ) : ∇ (f : ℂ → ℝ) z = 0 := by
-    by_contra hz
-    have hpos : 0 < ∫ w : ℂ, ⟪∇ (f : ℂ → ℝ) w, ∇ (f : ℂ → ℝ) w⟫ :=
-      Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := z) (by fun_prop)
-        (f.hasCompactSupport.gradient.comp_left (g := fun v : ℂ => ⟪v, v⟫) (inner_zero_left _))
-        (fun w => real_inner_self_nonneg) (by simpa using hz)
-    rw [energy_apply] at h
-    have : 0 < (2 * Real.pi)⁻¹ * ∫ w : ℂ, ⟪∇ (f : ℂ → ℝ) w, ∇ (f : ℂ → ℝ) w⟫ :=
-      mul_pos (by positivity) hpos
-    exact this.ne' h
-  have hconst : ∀ z w, f z = f w := is_const_of_fderiv_eq_zero
-    (f.contDiff.differentiable (by simp)) fun z => by
-      rw [← toDual_gradient, hgrad z, map_zero]
-  obtain ⟨w, hw⟩ : ∃ w, w ∉ tsupport (f : ℂ → ℝ) := by
-    by_contra! hw
-    exact f.hasCompactSupport.isCompact.ne_univ (eq_univ_of_forall hw)
-  exact TestFunction.ext fun z => by
-    rw [hconst z w, image_eq_zero_of_notMem_tsupport hw]
-    rfl
+  rw [← norm_embed_sq, sq_eq_zero_iff, norm_eq_zero, map_eq_zero_iff _ (embed_injective D)]
 
 theorem energy_self_pos {f : Test D} (hf : f ≠ 0) : 0 < energy D f f :=
   (energy_self_nonneg f).lt_of_ne' (energy_self_eq_zero_iff.not.2 hf)
-
-theorem embed_injective (D : Set ℂ) : Function.Injective (embed D) := by
-  refine (injective_iff_map_eq_zero _).2 fun f hf => energy_self_eq_zero_iff.1 ?_
-  rw [← norm_embed_sq, hf, norm_zero, sq, mul_zero]
 
 /-- The tests are dense in `D^{1,2}_0` through the rescaled gradient embedding. -/
 theorem denseRange_embed (D : Set ℂ) : DenseRange (embed D) := by
@@ -212,7 +194,7 @@ theorem dualSq_lt_top_iff (L : Test D →ₗ[ℝ] ℝ) :
 
 /-- The dual norm of the pairing `f ↦ ⟪v, embed D f⟫` with a vector `v` of `D^{1,2}_0` is the
 squared norm of `v`. -/
-theorem dualSq_inner_embed (v : D1p0 volume (domain D) 2) :
+theorem dualSq_inner_embed (v : D1p0 volume (Opens.interior D) 2) :
     dualSq D (fun f => ⟪v, embed D f⟫) = ENNReal.ofReal (‖v‖ ^ 2) := by
   -- The bound `≤` is Cauchy–Schwarz; for `≥`, normalized tests approximating `v` nearly attain
   -- it, by density of the embedding.
@@ -278,14 +260,14 @@ theorem mem_chargeSubmodule_iff {L : Test D →ₗ[ℝ] ℝ} : L ∈ chargeSubmo
 abbrev Charge (D : Set ℂ) : Type := chargeSubmodule D
 
 /-- Pairing with vectors of `D^{1,2}_0` through the embedding, landing in the charges. -/
-private def pairing (D : Set ℂ) : D1p0 volume (domain D) 2 →ₗ[ℝ] Charge D where
+private def pairing (D : Set ℂ) : D1p0 volume (Opens.interior D) 2 →ₗ[ℝ] Charge D where
   toFun v := ⟨(innerₛₗ ℝ v).comp (embed D), by
     rw [mem_chargeSubmodule_iff, LinearMap.coe_comp]
     exact (dualSq_inner_embed v).trans_lt ENNReal.ofReal_lt_top⟩
   map_add' v w := Subtype.ext <| LinearMap.ext fun f => by simp
   map_smul' c v := Subtype.ext <| LinearMap.ext fun f => by simp
 
-private theorem pairing_apply (v : D1p0 volume (domain D) 2) (f : Test D) :
+private theorem pairing_apply (v : D1p0 volume (Opens.interior D) 2) (f : Test D) :
     (pairing D v : Test D →ₗ[ℝ] ℝ) f = ⟪v, embed D f⟫ :=
   rfl
 
@@ -324,12 +306,12 @@ private theorem pairing_bijective : Function.Bijective (pairing D) :=
 on `D` and `D^{1,2}_0`, determined by `L(f) = ⟪v_L, embed D f⟫` for every test `f`
 (`TauCeti.GaussianFreeField.eq_representative_iff`). It carries the dual norm to the norm
 (`TauCeti.GaussianFreeField.norm_representative_sq`). -/
-def representative (D : Set ℂ) : Charge D ≃ₗ[ℝ] D1p0 volume (domain D) 2 :=
+def representative (D : Set ℂ) : Charge D ≃ₗ[ℝ] D1p0 volume (Opens.interior D) 2 :=
   (LinearEquiv.ofBijective (pairing D) pairing_bijective).symm
 
 /-- The charge represented by a vector `v` of `D^{1,2}_0` is the pairing `f ↦ ⟪v, embed D f⟫`. -/
 @[simp]
-theorem representative_symm_apply (v : D1p0 volume (domain D) 2) (f : Test D) :
+theorem representative_symm_apply (v : D1p0 volume (Opens.interior D) 2) (f : Test D) :
     ((representative D).symm v : Test D →ₗ[ℝ] ℝ) f = ⟪v, embed D f⟫ := by
   rw [representative, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply, pairing_apply]
 
@@ -339,7 +321,7 @@ theorem inner_representative_embed (L : Charge D) (f : Test D) :
 
 /-- The Riesz representative of a charge `L` is the unique vector `v` with `⟪v, embed D f⟫ = L f`
 for every test `f`. -/
-theorem eq_representative_iff {L : Charge D} {v : D1p0 volume (domain D) 2} :
+theorem eq_representative_iff {L : Charge D} {v : D1p0 volume (Opens.interior D) 2} :
     v = representative D L ↔ ∀ f, ⟪v, embed D f⟫ = (L : Test D →ₗ[ℝ] ℝ) f := by
   refine ⟨fun h f => h ▸ inner_representative_embed L f, fun h => ?_⟩
   exact (denseRange_embed D).eq_of_inner_left ℝ fun f => by rw [h, inner_representative_embed]
@@ -357,7 +339,7 @@ theorem norm_representative_sq (L : Charge D) :
 /-- **Riesz representation with the dual norm.** Every charge has exactly one representative in
 `D^{1,2}_0`, and its squared norm is the dual norm of the charge. -/
 theorem exists_representative (L : Charge D) :
-    ∃! v : D1p0 volume (domain D) 2,
+    ∃! v : D1p0 volume (Opens.interior D) 2,
       (∀ f, (L : Test D →ₗ[ℝ] ℝ) f = ⟪v, embed D f⟫) ∧ ‖v‖ ^ 2 = (dualSq D L).toReal :=
   ⟨representative D L, ⟨fun f => (inner_representative_embed L f).symm,
     norm_representative_sq L⟩, fun _ hv => eq_representative_iff.2 fun f => (hv.1 f).symm⟩
