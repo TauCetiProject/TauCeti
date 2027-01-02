@@ -23,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.GroupTheory.GroupAction.Norm
 
 /-!
 # Characters of a reductive group as characters of a maximal torus
@@ -87,7 +88,7 @@ theorem prod_weylGroup_apply_eq_one (hH : reductiveCommHopfAlgProperty k H) {X :
   intro ψ
   -- The sum of the Weyl orbit of `ψ` is Weyl invariant, so it is central and kills `α`.
   have hc := hH.isCentralPoint_cocharacter_of_forall_comp_eq π hπ hT fun _ ↦
-    DiagonalizableGroup.prod_comp_toMonoidHom_comp_eq (BialgHom.weylGroup π hπ) ψ
+    ψ.prod_comp_mulAut_comp_eq (BialgHom.weylGroup π hπ)
   rw [← BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
     BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected] at hc
   rw [map_prod]
@@ -132,21 +133,15 @@ private theorem apply_eq_zero_of_tangentVector_mem_derivedSeries
     rw [← LieSubmodule.mem_bot (R := k) (L := Dual k (Bialgebra.CotangentSpace k H)),
       ← center_inf_derivedSeries_eq_bot]
     refine ⟨(LieModule.mem_maxTrivSubmodule k _ _ _).mpr fun y ↦ ?_, ?_⟩
-    · rw [← lie_skew, neg_eq_zero]
-      have hy : y ∈ ⨆ α, Derivation.adjointWeightSpace π α :=
-        (Derivation.isInternal_adjointWeightSpace π).submodule_iSup_eq_top ▸ Submodule.mem_top
-      induction hy using Submodule.iSup_induction' with
-      | mem α y hy =>
-        rw [BialgHom.lie_tangentVector (x := α.toAdd) π c' hy]
-        by_cases hα : α = 1
-        · rw [hα, toAdd_one, map_zero, zero_smul]
-        by_cases hα' : α ∈ Derivation.nontrivialAdjointWeights π
-        · rw [hroot (α := α.toAdd) hα', zero_smul]
-        · rw [Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights hα hα',
-            Submodule.mem_bot] at hy
-          rw [hy, smul_zero]
-      | zero => rw [lie_zero]
-      | add y z _ _ hy hz => rw [lie_add, hy, hz, add_zero]
+    · -- The weight `1` and the roots span the Lie algebra, and `c'` vanishes on them.
+      have hle {α : X} (hα : c' α = 0) : Derivation.adjointWeightSpace π (.ofAdd α) ≤
+          LinearMap.ker (LieAlgebra.ad k _ (BialgHom.tangentVector π c')) := fun z hz ↦ by
+        rw [LinearMap.mem_ker, LieAlgebra.ad_apply, BialgHom.lie_tangentVector π c' hz, hα,
+          zero_smul]
+      have hy : y ∈ LinearMap.ker (LieAlgebra.ad k _ (BialgHom.tangentVector π c')) :=
+        (Derivation.sup_iSup_adjointWeightSpace_eq_top π).ge.trans
+          (sup_le (hle (map_zero c')) (iSup₂_le fun _ hα ↦ hle (hroot hα))) Submodule.mem_top
+      rwa [← lie_skew, neg_eq_zero, ← LieAlgebra.ad_apply (R := k), ← LinearMap.mem_ker]
     · rw [map_sum]
       exact sum_mem fun w _ ↦ had w
   have h0 : c' = 0 := BialgHom.tangentVector_injective π hπ (by rw [hc'0, map_zero])
@@ -170,16 +165,12 @@ private theorem exists_linearMap_tangentVector_eq (hH : reductiveCommHopfAlgProp
   rw [hone] at hcompl
   let e := LinearEquiv.ofInjective _ (BialgHom.tangentVector_injective π hπ)
   let L : Dual k (Bialgebra.CotangentSpace k H) →ₗ[k] k :=
-    LinearMap.applyₗ' k x ∘ₗ e.symm.toLinearMap ∘ₗ Submodule.projectionOnto _ _ hcompl
-  have hL₁ (c) : L (BialgHom.tangentVector π c) = c x := by
-    have h : Submodule.projectionOnto _ _ hcompl (BialgHom.tangentVector π c) = e c :=
-      Submodule.projectionOnto_apply_left hcompl (e c)
-    simp [L, h]
-  have hL (α) (hα : α ≠ 1) {y} (hy : y ∈ Derivation.adjointWeightSpace π α) : L y = 0 := by
-    have h : Submodule.projectionOnto _ _ hcompl y = 0 :=
-      (Submodule.projectionOnto_apply_eq_zero_iff hcompl).mpr <|
-      Submodule.mem_iSup_of_mem α <| Submodule.mem_iSup_of_mem hα hy
-    simp [L, h]
+    LinearMap.ofIsCompl hcompl (LinearMap.applyₗ' k x ∘ₗ e.symm.toLinearMap) 0
+  have hL₁ (c) : L (BialgHom.tangentVector π c) = c x :=
+    (LinearMap.ofIsCompl_apply_left hcompl (e c)).trans (by simp)
+  have hL (α) (hα : α ≠ 1) {y} (hy : y ∈ Derivation.adjointWeightSpace π α) : L y = 0 :=
+    LinearMap.ofIsCompl_apply_right hcompl
+      ⟨y, Submodule.mem_iSup_of_mem α <| Submodule.mem_iSup_of_mem hα hy⟩
   refine ⟨L, hL₁, fun y z ↦ ?_⟩
   have htop := (Derivation.isInternal_adjointWeightSpace π).submodule_iSup_eq_top
   have hy : y ∈ ⨆ α, Derivation.adjointWeightSpace π α := htop ▸ Submodule.mem_top

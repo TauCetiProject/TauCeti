@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.GroupTheory.GroupAction.Norm
 
 /-!
 # Characters, cocharacters, and their pairing for the diagonalizable group
@@ -46,8 +47,6 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
 * `TauCeti.DiagonalizableGroup.pairing`: the character–cocharacter pairing `⟨m, ψ⟩ : ℤ`.
 * `TauCeti.DiagonalizableGroup.exists_forall_pairing_ne_zero`: finitely many characters, each of
   which pairs to a nonzero integer with some cocharacter, do so with one common cocharacter.
-* `TauCeti.DiagonalizableGroup.prod_comp_toMonoidHom_comp_eq`: the product of the translates of a
-  cocharacter under a finite group `W` of automorphisms of `M` is `W`-invariant.
 * `TauCeti.DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq`: averaging a cocharacter `ψ`
   over a group `W` of automorphisms of `M` gives a `W`-invariant cocharacter, whose pairing with a
   `W`-invariant character `x` is `|W| ⟨x, ψ⟩`.
@@ -268,16 +267,6 @@ theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)
     exact hφ (DFunLike.congr_fun hm (Additive.ofMul φ))
   exact ⟨ψ.toMul, fun m hm ↦ hψ ⟨m, hm⟩⟩
 
-/-- The product of the translates of a cocharacter `ψ` of `D(M)` under a finite group `W` of
-automorphisms of `M` is `W`-invariant. -/
-theorem prod_comp_toMonoidHom_comp_eq (W : Subgroup (MulAut M)) [Fintype W]
-    (ψ : M →* Multiplicative ℤ) {w : MulAut M} (hw : w ∈ W) :
-    (∏ v : W, ψ.comp (v : MulAut M).toMonoidHom).comp w.toMonoidHom =
-      ∏ v : W, ψ.comp (v : MulAut M).toMonoidHom := by
-  refine MonoidHom.ext fun y ↦ ?_
-  simp only [MonoidHom.comp_apply, _root_.prod_apply]
-  exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ by simp
-
 /-- **Averaging a cocharacter over a group of automorphisms.** Let the character `x` of `D(M)` be
 fixed by a subgroup `W` of the automorphisms of `M`. For every cocharacter `ψ` of `D(M)` there is a
 `W`-invariant cocharacter `ψ'` with `⟨x, ψ'⟩ = |W| ⟨x, ψ⟩`, namely the product of the translates of
@@ -291,7 +280,7 @@ theorem exists_forall_comp_eq_and_pairing_eq (W : Subgroup (MulAut M)) {x : M}
   · exact ⟨1, fun _ _ ↦ MonoidHom.one_comp _, by simp⟩
   have := Fintype.ofFinite W
   refine ⟨∏ w : W, ψ.comp (w : MulAut M).toMonoidHom,
-    fun w hw ↦ prod_comp_toMonoidHom_comp_eq W ψ hw, ?_⟩
+    fun w hw ↦ ψ.prod_comp_mulAut_comp_eq W hw, ?_⟩
   have h (w : W) : ψ ((w : MulAut M) x) = ψ x := congrArg ψ (hx w w.property)
   simp [pairing_def, _root_.prod_apply, h]
 
