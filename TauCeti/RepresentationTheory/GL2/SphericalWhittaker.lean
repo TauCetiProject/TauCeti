@@ -314,14 +314,15 @@ theorem coindWhittaker_eq_of_apply_one_eq_of_spherical_fin_two [Finite (ResidueF
         (minusculeDiag π 2 2) W' = c₂ • W')
     (h1 : W 1 = W' 1) : W = W' := by
   refine coindWhittaker_eq_of_apply_one_eq_of_spherical (n := 1)
-    (c := ![1, c₁, c₂] ∘ Fin.ofNat 3) hϖ hπ hψ hψ' hW hW' (fun j hj ↦ ?_) (fun j hj ↦ ?_) h1
+    (c := fun j ↦ if j = 1 then c₁ else if j = 2 then c₂ else 1) hϖ hπ hψ hψ' hW hW'
+    (fun j hj ↦ ?_) (fun j hj ↦ ?_) h1
   all_goals interval_cases j
   · simp [doubleCosetOperator_apply_of_mem_normalizer (one_mem _) hW]
-  · exact hT₁
-  · exact hT₂
+  · simpa using hT₁
+  · simpa using hT₂
   · simp [doubleCosetOperator_apply_of_mem_normalizer (one_mem _) hW']
-  · exact hT₁'
-  · exact hT₂'
+  · simpa using hT₁'
+  · simpa using hT₂'
 
 end Coind
 
