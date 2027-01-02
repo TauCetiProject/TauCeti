@@ -84,14 +84,15 @@ theorem isUnit_appTop_iff [_root_.IsReduced R] {f : Γ(𝔸(σ; Spec (.of R)), �
 
 end Spec
 
-/-- An affine space over the spectrum of a normal ring is normal. -/
-private lemma isNormalScheme_spec (σ : Type u) (R : CommRingCat.{u}) [IsNormalScheme (Spec R)] :
-    IsNormalScheme 𝔸(σ; Spec R) := by
-  have : IsNormalScheme (Spec (.of (MvPolynomial σ R))) :=
+/-- An affine space over a normal affine scheme is normal. -/
+private lemma isNormalScheme_of_isAffine (σ : Type u) (S : Scheme.{u}) [IsAffine S]
+    [IsNormalScheme S] : IsNormalScheme 𝔸(σ; S) := by
+  have : IsNormalScheme (Spec Γ(S, ⊤)) := .of_isOpenImmersion S.isoSpec.inv
+  have : IsNormalScheme (Spec (.of (MvPolynomial σ Γ(S, ⊤)))) :=
     (isNormalScheme_Spec_iff_forall_localization _).mpr fun P _ ↦
       TauCeti.MvPolynomial.forall_isDomain_and_isIntegrallyClosed
-        ((isNormalScheme_Spec_iff_forall_localization R).mp ‹_›) P
-  exact .of_isOpenImmersion (SpecIso σ R).hom
+        ((isNormalScheme_Spec_iff_forall_localization Γ(S, ⊤)).mp ‹_›) P
+  exact .of_isOpenImmersion (isoOfIsAffine σ S).hom
 
 /-- An affine space over a normal scheme is normal, in any number of variables. -/
 instance isNormalScheme (σ : Type u) (S : Scheme.{u}) [IsNormalScheme S] :
@@ -99,8 +100,8 @@ instance isNormalScheme (σ : Type u) (S : Scheme.{u}) [IsNormalScheme S] :
   -- Cover `𝔸(σ; S)` by the affine spaces over an affine open cover of `S`.
   refine (isNormalScheme_iff_openCover (S.affineCover.pullback₁ (𝔸(σ; S) ↘ S))).mpr
     fun (i : S.affineCover.I₀) ↦ ?_
-  have : IsNormalScheme (S.affineCover.X i) := inferInstance
-  have : IsNormalScheme 𝔸(σ; S.affineCover.X i) := @isNormalScheme_spec σ _ this
+  have : IsNormalScheme 𝔸(σ; S.affineCover.X i) :=
+    isNormalScheme_of_isAffine σ (S.affineCover.X i)
   -- The chart of the pulled-back cover is by definition this pullback.
   change IsNormalScheme (Limits.pullback (𝔸(σ; S) ↘ S) (S.affineCover.f i))
   exact .of_isOpenImmersion (isPullback_map (S.affineCover.f i)).isoPullback.inv
