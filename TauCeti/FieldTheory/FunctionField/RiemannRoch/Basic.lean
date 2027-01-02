@@ -67,6 +67,8 @@ Fields and Codes*, 2nd ed., Definition 1.4.4 through Definition 1.4.10.
   `ℓ(D) ≤ deg D⁺ + [algebraicClosure k F : k]` and hence `ℓ(D) ≤ deg D⁺ + 1` over an exact
   constant field (Proposition 1.4.9).
 * `TauCeti.natCard_riemannRochSpace`: `#L(D) = q ^ ℓ(D)`.
+* `TauCeti.exists_sum_smul_eq_of_mem_riemannRochSpace`: `ℓ(D)` nonzero functions in `L(D)` with
+  pairwise distinct orders at a place span `L(D)`.
 * `TauCeti.mem_algebraicClosure_of_mul_mem_riemannRochSpace`: a section `x` of `L(B)` with
   `z * x ∈ L(D)`, for `z` of the exact order `-D.coeff P` on the support of `B`, is algebraic
   over the constants.
@@ -525,6 +527,24 @@ theorem finiteDimensional_riemannRochSpace (hF : IsFunctionField k F) (D : Divis
     (posPart_nonneg D) le_rfl
     (finiteDimensional_riemannRochSpace_zero hF)).1
   exact Submodule.finiteDimensional_of_le (riemannRochSpace_mono (le_posPart D))
+
+/-- **Functions of pairwise distinct orders span a Riemann–Roch space of matching dimension**: if
+`ℓ(D)` nonzero functions in `L(D)` have pairwise distinct orders at some place `P`, every element
+of `L(D)` is a `k`-linear combination of them. -/
+theorem exists_sum_smul_eq_of_mem_riemannRochSpace (hF : IsFunctionField k F) {D : Divisor k F}
+    {P : Place k F} {ι : Type*} [Fintype ι] {v : ι → F} (hv0 : ∀ i, v i ≠ 0)
+    (hinj : Function.Injective fun i ↦ P.ord (v i)) (hmem : ∀ i, v i ∈ riemannRochSpace D)
+    (hdim : Divisor.dim D = Fintype.card ι) {z : F} (hz : z ∈ riemannRochSpace D) :
+    ∃ c : ι → k, ∑ i, c i • v i = z := by
+  have := finiteDimensional_riemannRochSpace hF D
+  -- The family is linearly independent in `L(D)`, of length `ℓ(D)`, hence a spanning family.
+  let v' : ι → riemannRochSpace D := fun i ↦ ⟨v i, hmem i⟩
+  have hli : LinearIndependent k v' :=
+    .of_comp (riemannRochSpace D).subtype (P.linearIndependent_of_injective_ord hv0 hinj)
+  have hspan := hli.span_eq_top_of_card_eq_finrank' (by rw [← Divisor.dim_def, hdim])
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp
+    (hspan ▸ Submodule.mem_top : (⟨z, hz⟩ : riemannRochSpace D) ∈ Submodule.span k (Set.range v'))
+  exact ⟨c, by simpa [v'] using congrArg Subtype.val hc⟩
 
 /-- **A Riemann–Roch space has `q ^ ℓ(D)` elements**, where `q` is the number of elements of the
 constant field `k`. -/

@@ -17,6 +17,7 @@ public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Ring.Card
 
 /-!
@@ -234,7 +235,7 @@ theorem map_mem_frobeniusFixedSubring_of_natCard_eq {A : Type*} [CommRing A] {p 
 
 section Domain
 
-open Polynomial
+open _root_.Polynomial
 
 variable (A : Type*) [CommRing A] [IsDomain A] (p : ℕ) [Fact p.Prime] [CharP A p] {n : ℕ}
 
@@ -243,8 +244,8 @@ is being a root of `X ^ p ^ n - X`. At `n = 0` the two sides differ: the subring
 `A`, while `X ^ 1 - X = 0` has no roots. -/
 theorem mem_frobeniusFixedSubring_iff_mem_roots (hn : n ≠ 0) {a : A} :
     a ∈ frobeniusFixedSubring A p n ↔ a ∈ (X ^ p ^ n - X : A[X]).roots := by
-  rw [mem_roots (X_pow_sub_X_ne_zero (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt)),
-    mem_frobeniusFixedSubring, IsRoot.def, eval_sub, eval_pow, eval_X, sub_eq_zero]
+  rw [mem_roots_X_pow_sub_X (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt),
+    mem_frobeniusFixedSubring]
 
 /-- The Frobenius-fixed subring of a domain of characteristic `p` is finite once `n ≠ 0`, being a
 set of roots of a nonzero polynomial. At `n = 0` the subring is the whole of `A`, which need not be
@@ -284,8 +285,7 @@ theorem natCard_frobeniusFixedSubring_le (hn : n ≠ 0) :
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun a ↦
       (mem_frobeniusFixedSubring_iff_mem_roots A p hn).trans Multiset.mem_toFinset.symm),
     Nat.card_eq_finsetCard]
-  exact (Multiset.toFinset_card_le _).trans <| (card_roots' _).trans
-    (natDegree_X_pow_sub_X (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt)).le
+  exact card_roots_toFinset_X_pow_sub_X_le (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt)
 
 /-- **The field of `q` elements inside a domain over which `X ^ q - X` splits.** In a domain of
 characteristic `p` over which `X ^ p ^ n - X` splits, for instance an absolutely integrally closed
