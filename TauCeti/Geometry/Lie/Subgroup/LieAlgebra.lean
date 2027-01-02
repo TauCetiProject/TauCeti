@@ -89,7 +89,8 @@ closed-subgroup theorem, promoting `K` to an embedded Lie subgroup with `Lie(K) 
 
 * `TauCeti.Lie.lieExp_smul_add_mem`, `TauCeti.Lie.lieExp_smul_smul_mem` and
   `TauCeti.Lie.lieExp_smul_lie_mem`: the three closure properties, stated on the defining
-  condition itself so that they can be used without producing the bundled subalgebra.
+  condition itself so that they can be used without producing the bundled subalgebra. Closure under
+  addition and under the bracket is for a closed `K`; closure under scalars is for every `K`.
 * `TauCeti.Lie.lie_mem_span_setOf_forall_lieExp_smul_mem`: for every subgroup, the bracket of two
   directions lies in the linear span of `𝔨`.
 * `TauCeti.Lie.hasDerivAt_Ad_lieExp_smul_apply_zero`: the adjoint orbit `s ↦ Ad (lieExp (s • X)) Y`
@@ -110,8 +111,8 @@ closed-subgroup theorem, promoting `K` to an embedded Lie subgroup with `Lie(K) 
   arbitrary subgroup.
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup` and `TauCeti.Lie.coe_lieSubalgebraOfSubgroup`: for a
   closed subgroup, the Lie algebra of `K` is exactly `𝔨`.
-* `TauCeti.Lie.isClosed_setOf_forall_lieExp_smul_mem`: the candidate Lie algebra is a closed
-  subset of `𝔤`.
+* `TauCeti.Lie.isClosed_setOf_forall_lieExp_smul_mem`: the candidate Lie algebra of a closed
+  subgroup is a closed subset of `𝔤`.
 * `TauCeti.Lie.Ad_mem_lieSubalgebraOfSubgroup`: the Lie algebra of `K` is invariant under the
   adjoint action of the normalizer of `K`.
 * `TauCeti.Lie.Ad_mem_lieSubalgebraOfSubgroup_of_normal`: the Lie algebra of a normal subgroup is
@@ -211,8 +212,8 @@ has derivative `⁅X, Y⁆` at `s = 0`.
 This is `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero`, the same statement for
 the tangent space at the identity, transported across the canonical isometric identification
 `TauCeti.Lie.leftInvariantDerivationLinearIsometryEquivModelVectorSpace` of
-`LeftInvariantDerivation I G` with the model space `E`. Bracket closure below is the only consumer
-so far: it is what makes `⁅X, Y⁆` a limit of difference quotients of a curve in `𝔨`. -/
+`LeftInvariantDerivation I G` with the model space `E`. In this file it gives bracket closure: it is
+what makes `⁅X, Y⁆` a limit of difference quotients of a curve in `𝔨`. -/
 theorem hasDerivAt_Ad_lieExp_smul_apply_zero (X Y : LeftInvariantDerivation I G) :
     HasDerivAt (fun s : ℝ => Ad (I := I) (lieExp (I := I) (s • X)) Y) ⁅X, Y⁆ 0 := by
   let e : LeftInvariantDerivation I G ≃ₗᵢ[ℝ] E :=
@@ -595,8 +596,9 @@ theorem coe_lieSubalgebraOfSubgroupMapConjEquiv_symm_apply (K : Subgroup G) (g :
     (by rw [map_inv, LieEquiv.coe_inv])
 
 /-- **Conjugation transports the kernel of the exponential.** For `X` in the Lie algebra of `K`,
-`exp(Ad g X) = 1` exactly when `exp X = 1`. So `Ad g` carries the period lattice
-`(2π)⁻¹ ker(exp)` of `K` onto that of `g K g⁻¹`. -/
+`exp(Ad g X) = 1` exactly when `exp X = 1`. So `Ad g` carries the set `(2π)⁻¹ ker(exp)` of `K` onto
+that of `g K g⁻¹`. For commutative `K` this set is the period lattice; in general it need not be
+closed under addition. -/
 theorem lieExp_lieSubalgebraOfSubgroupMapConjEquiv_eq_one_iff {K : Subgroup G} {g : G}
     (X : (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) :
     lieExp (I := I) (lieSubalgebraOfSubgroupMapConjEquiv K g X : LeftInvariantDerivation I G) = 1 ↔
