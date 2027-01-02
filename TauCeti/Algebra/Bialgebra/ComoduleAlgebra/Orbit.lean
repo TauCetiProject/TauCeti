@@ -34,6 +34,8 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_apply_of_mem_coinvariants`: the orbit map is constant on
   coinvariants.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom_comp_of_coact_eq`: naturality of the orbit map for
+  equivariant maps.
 * `TauCeti.ComoduleAlgebra.apply_eq_of_ker_orbitAlgHom_le`: a coinvariant takes the same value at a
   point `p` and at every point at which the kernel of the orbit map of `p` vanishes.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
@@ -112,6 +114,19 @@ theorem orbitAlgHom_apply_of_mem_coinvariants (q : A →ₐ[R] R) {a : A}
     (ha : a ∈ coinvariants R H A) : orbitAlgHom H q a = algebraMap R H (q a) := by
   rw [orbitAlgHom_apply, Comodule.matrixCoefficient_def, mem_coinvariants.1 ha]
   simp [Algebra.algebraMap_eq_smul_one]
+
+/-- **The orbit map is natural in the scheme.** An equivariant map takes the orbit map of a point to
+the orbit map of its image. -/
+theorem orbitAlgHom_comp_of_coact_eq {B : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    {f : A →ₐ[R] B} (hf : ∀ a, coact (R := R) (C := H) (f a) =
+      Algebra.TensorProduct.map f (.id R H) (coact (R := R) (C := H) a)) (q : B →ₐ[R] R) :
+    (orbitAlgHom H q).comp f = orbitAlgHom H (q.comp f) := by
+  refine AlgHom.ext fun a ↦ ?_
+  rw [AlgHom.comp_apply, orbitAlgHom_def, orbitAlgHom_def, AlgHom.pointAct_apply,
+    AlgHom.pointAct_apply, hf]
+  induction coact (R := R) (C := H) a with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a h => simp
 
 /-- If every function in the kernel of the orbit map of `p` vanishes at `q`, then every coinvariant
 takes the same value at `p` and at `q`. Over a field the hypothesis says that `q` lies in the

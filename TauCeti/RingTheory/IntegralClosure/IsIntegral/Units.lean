@@ -34,6 +34,8 @@ This generalizes the polynomial step of `exists_integral_blowup` in
   `p` can be chosen monic.
 * `Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval`: if `p(x) = 0` and `p(c)`
   is a unit in the coefficient ring, then `x - c` is a unit with integral inverse.
+* `Units.isIntegral_inv_of_aeval_eq_zero`: a unit annihilated by a polynomial whose constant term is
+  a unit has an integral inverse.
 -/
 
 public section
@@ -91,3 +93,13 @@ theorem Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval
   · let : Invertible (↑hu.unit : A) := hu.unit.invertible
     rw [← invOf_units hu.unit, eval₂_reverse_eq_zero_iff']
     simpa only [aeval_def, hu.unit_spec] using hy
+
+/-- If a polynomial over `R` whose constant term is a unit annihilates a unit of an `R`-algebra,
+then the inverse of this unit is integral over `R`. -/
+theorem Units.isIntegral_inv_of_aeval_eq_zero {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (u : Aˣ) {p : R[X]} (hu : aeval (u : A) p = 0) (hp : IsUnit (p.coeff 0)) :
+    IsIntegral R (↑u⁻¹ : A) := by
+  obtain ⟨v, hv, hint⟩ := p.exists_unit_sub_isIntegral_inv_of_isUnit_eval hu (c := 0)
+    (by rwa [← coeff_zero_eq_eval_zero])
+  rw [map_zero, sub_zero] at hv
+  rwa [← Units.ext hv]

@@ -76,7 +76,8 @@ Evaluation at `a : R` yields scalar towers `R → R[X] → C`
 For commuting elements `a` and `b` of an algebra, `a - b` divides `p(a) - p(b)`
 (`Commute.sub_dvd_aeval_sub_aeval`). Evaluating a polynomial at left or right multiplication by
 `y` is left or right multiplication by its value at `y` (`LinearMap.aeval_mulLeft`,
-`LinearMap.aeval_mulRight`).
+`LinearMap.aeval_mulRight`). Evaluation at an endomorphism commutes with conjugation by a linear
+equivalence (`LinearEquiv.aeval_conj`).
 
 ## Attribution
 
@@ -352,3 +353,11 @@ theorem aeval_mulRight (x : A) (p : R[X]) : aeval (mulRight R x) p = mulRight R 
   simp [aeval_eq_sum_range, pow_mulRight, Finset.mul_sum]
 
 end LinearMap
+
+/-- Evaluating a polynomial at a conjugate endomorphism is conjugating its value. The coefficients
+may lie in a ring `R` over which the scalar ring `A` of the modules is an algebra. -/
+theorem LinearEquiv.aeval_conj {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommMonoid N]
+    [Module R N] [Module A N] [IsScalarTower R A N] (e : M ≃ₗ[A] N) (f : Module.End A M)
+    (p : Polynomial R) : Polynomial.aeval (e.conj f) p = e.conj (Polynomial.aeval f p) :=
+  Polynomial.aeval_algHom_apply (e.conjAlgEquiv R).toAlgHom f p

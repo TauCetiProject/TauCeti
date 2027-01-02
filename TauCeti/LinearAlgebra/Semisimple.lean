@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Semisimple endomorphisms: local criteria, transport along intertwiners, kernel and range
@@ -47,6 +48,9 @@ internal direct sum of its kernel and its range.
 * `Module.End.IsSemisimple.map_ringHom`: over a perfect field, a ring homomorphism from the
   endomorphism ring of a finite-dimensional space to another endomorphism ring preserves
   semisimplicity if it is compatible with a field homomorphism.
+* `Module.End.IsSemisimple.mulLeft_comp_mulRight`: if `f` and `g` are semisimple endomorphisms of a
+  finite-dimensional space over a perfect field, then so is the endomorphism `h ↦ f h g` of its
+  endomorphism ring.
 * `Module.End.isSemisimple_add_of_commute`: over a perfect field, the sum of two commuting
   semisimple endomorphisms is semisimple.
 * `Module.End.IsSemisimple.isCompl_ker_range`: the kernel and the range of a semisimple
@@ -218,6 +222,27 @@ theorem IsSemisimple.map_ringHom [PerfectField K] [FiniteDimensional K V] {L W :
   have hp : (minpoly K f).Separable := PerfectField.separable_iff_squarefree.2 hf.minpoly_squarefree
   refine isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := σ)).squarefree ?_
   rw [← map_aeval_eq_aeval_map hφ, minpoly.aeval, map_zero]
+
+/-- Left multiplication by a semisimple endomorphism of a finite-dimensional space is a semisimple
+endomorphism of the endomorphism ring. -/
+theorem IsSemisimple.mulLeft [FiniteDimensional K V] (hf : f.IsSemisimple) :
+    IsSemisimple (LinearMap.mulLeft K f) :=
+  isSemisimple_of_squarefree_aeval_eq_zero hf.minpoly_squarefree <| by
+    rw [LinearMap.aeval_mulLeft, minpoly.aeval, LinearMap.mulLeft_zero_eq_zero]
+
+/-- Right multiplication by a semisimple endomorphism of a finite-dimensional space is a semisimple
+endomorphism of the endomorphism ring. -/
+theorem IsSemisimple.mulRight [FiniteDimensional K V] (hf : f.IsSemisimple) :
+    IsSemisimple (LinearMap.mulRight K f) :=
+  isSemisimple_of_squarefree_aeval_eq_zero hf.minpoly_squarefree <| by
+    rw [LinearMap.aeval_mulRight, minpoly.aeval, LinearMap.mulRight_zero_eq_zero]
+
+/-- If `f` and `g` are semisimple endomorphisms of a finite-dimensional space over a perfect field,
+then `h ↦ f * h * g` is a semisimple endomorphism of the endomorphism ring. -/
+theorem IsSemisimple.mulLeft_comp_mulRight [PerfectField K] [FiniteDimensional K V] {g : End K V}
+    (hf : f.IsSemisimple) (hg : g.IsSemisimple) :
+    IsSemisimple (LinearMap.mulLeft K f ∘ₗ LinearMap.mulRight K g) :=
+  hf.mulLeft.mul_of_commute (LinearMap.commute_mulLeft_right _ _) hg.mulRight
 
 /-- The sum of two commuting semisimple endomorphisms over a perfect field is semisimple, in any
 dimension. Mathlib's `Module.End.IsSemisimple.add_of_commute` is the finite-dimensional case. -/
