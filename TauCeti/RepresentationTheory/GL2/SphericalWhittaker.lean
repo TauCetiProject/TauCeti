@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Whittaker.Spherical
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.LucasSequence.Specializations
 
 /-!
@@ -32,12 +33,13 @@ second kind at `α + β` with parameter `α β` (`Polynomial.dickson_two_eval_ad
 `TauCeti.hasSum_geom_sum₂_mul_pow`. No case distinction `α ≠ β` is needed, and `α` and `β` need
 not be units.
 
-The proof reads the Hecke eigenvalues off the right cosets of the two double cosets: on the diagonal
-values `w(a, b) = W_v(diag(ϖ^a, ϖ^b))` with `a ≥ b`, the operator `T₁` gives
-`w(a + 1, b) q + w(a, b + 1)` and `T₂` gives `w(a + 1, b + 1)`
-(`Representation.whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow`), while
-`w(a, b) = 0` for `a < b`. With `w(m + 1, 1) = α β w(m, 0)` the first identity becomes the
-recurrence of `h_m` for `q^{m/2} w(m, 0)`. This is the rank-two case of Shintani's formula
+The proof computes the two Hecke operators on the diagonal values
+`w(a, b) = W_v(diag(ϖ^a, ϖ^b))`. Reading `T₁` off the right cosets of its double coset gives
+`w(a + 1, b) q + w(a, b + 1)` for `a ≥ b`
+(`Representation.whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow`), and `T₂`
+gives `w(a + 1, b + 1)` since `diag(ϖ, ϖ)` is central, while `w(a, b) = 0` for `a < b`. With
+`w(m + 1, 1) = α β w(m, 0)` the first identity becomes the recurrence of `h_m` for
+`q^{m/2} w(m, 0)`. This is the rank-two case of Shintani's formula
 (`Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly`), proved here directly from
 the recurrence, without Schur polynomials.
 
@@ -45,7 +47,8 @@ The results are also stated intrinsically, for functions `W` on `GL₂(K)` with 
 for `u = !![1, x; 0, 1]`: these are the vectors of the representation coinduced from the character
 `ψ` of the upper unitriangular group, with evaluation at `1` as Whittaker functional
 (`Representation.coindWhittakerFunctional`). A function of this kind that is right invariant under
-`K₀` and an eigenfunction of `T₁` and `T₂` is determined by its value `W(1)`.
+`K₀` and an eigenfunction of `T₁` and `T₂` is determined by its value `W(1)`; this is the rank-two
+case of `Representation.coind_eq_of_apply_one_eq`.
 
 ## Main results
 
@@ -124,6 +127,25 @@ theorem whittakerMap_apply_diagonal_zpow_one_eq_zero [NoZeroDivisors k]
     (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ m, 1]) = 0 := by
   simpa using whittakerMap_apply_diagonal_vecCons_zpow_eq_zero hπ hψ ℓ hv (b := 0) hm
 
+/-- **The Hecke operator `T₂` on a spherical Whittaker function of `GL₂`.** If `v` is fixed by
+`K₀ = GL₂(R)`, then for `T₂ = [K₀ diag(π, π) K₀]` and all integers `a` and `b`,
+`W_{T₂ v}(diag(π^a, π^b)) = W_v(diag(π^{a+1}, π^{b+1}))`. Since `diag(π, π)` is central, this holds
+for every unit `π` of `K` and every `ψ`. -/
+theorem whittakerMap_doubleCosetOperator_minusculeDiag_two_apply_diagonal_vecCons_zpow
+    (ℓ : ρ.whittakerFunctionals ψ) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin 2)).subtype) 1) (a b : ℤ) :
+    (whittakerMap ℓ (ρ.doubleCosetOperator (integralGL R K (Fin 2)) (minusculeDiag π 2 2) v)).val
+        (GeneralLinearGroup.diagonal ![π ^ a, π ^ b]) =
+      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ (a + 1), π ^ (b + 1)]) := by
+  have hd : GeneralLinearGroup.diagonal ![π ^ a, π ^ b] * minusculeDiag π 2 2 =
+      GeneralLinearGroup.diagonal ![π ^ (a + 1), π ^ (b + 1)] := by
+    rw [minusculeDiag_def, ← map_mul]
+    congr 1 with i
+    fin_cases i <;> simp [_root_.zpow_add]
+  rw [doubleCosetOperator_apply_of_mem_normalizer
+    (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π 2)) hv,
+    ← whittakerMap_apply_mul_right, hd]
+
 variable [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- **The Hecke operator `T₁` on a spherical Whittaker function of `GL₂`.** If `ψ` is trivial on
@@ -155,28 +177,6 @@ theorem whittakerMap_doubleCosetOperator_minusculeDiag_one_apply_diagonal_vecCon
   simp only [fun_zpow_eq_vecCons] at h
   rw [show (univ : Finset (Fin 2)).powersetCard 1 = {{0}, {1}} by decide, sum_pair (by decide),
     h₀, h₁] at h
-  simpa using h
-
-/-- **The Hecke operator `T₂` on a spherical Whittaker function of `GL₂`.** If `ψ` is trivial on
-`R`, `v` is fixed by `K₀ = GL₂(R)` and `a ≥ b`, then for `T₂ = [K₀ diag(ϖ, ϖ) K₀]`,
-`W_{T₂ v}(diag(ϖ^a, ϖ^b)) = W_v(diag(ϖ^{a+1}, ϖ^{b+1}))`. -/
-theorem whittakerMap_doubleCosetOperator_minusculeDiag_two_apply_diagonal_vecCons_zpow
-    [Finite (ResidueField R)] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
-    (ℓ : ρ.whittakerFunctionals ψ) {v : V}
-    (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin 2)).subtype) 1) {a b : ℤ} (hab : b ≤ a) :
-    (whittakerMap ℓ (ρ.doubleCosetOperator (integralGL R K (Fin 2)) (minusculeDiag π 2 2) v)).val
-        (GeneralLinearGroup.diagonal ![π ^ a, π ^ b]) =
-      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ (a + 1), π ^ (b + 1)]) := by
-  have h := whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow (n := 1) hϖ hπ hψ
-    ℓ hv (l := ![a, b]) (by simpa using hab) (j := 2) le_rfl
-  have h₀ : #((univ : Finset (Fin 2)).inversions fun i ↦ decide (i ∈ (univ : Finset (Fin 2)))) =
-      0 := by
-    rw [card_eq_zero]
-    ext ⟨a, b⟩
-    fin_cases a <;> fin_cases b <;> simp
-  simp only [fun_zpow_eq_vecCons] at h
-  rw [show (univ : Finset (Fin 2)).powersetCard 2 = {univ} by decide, sum_singleton, h₀] at h
   simpa using h
 
 variable [NoZeroDivisors k]
@@ -216,9 +216,9 @@ theorem whittakerMap_apply_diagonal_pow_one (hϖ : Irreducible ϖ) (hπ : algebr
       hψ ℓ hv hab
     rwa [hT₁, whittakerMap_apply_apply, map_smul, map_smul, ← whittakerMap_apply_apply,
       smul_eq_mul] at h
-  have hT₂' {a b : ℤ} (hab : b ≤ a) : α * β * w a b = w (a + 1) (b + 1) := by
-    have h := whittakerMap_doubleCosetOperator_minusculeDiag_two_apply_diagonal_vecCons_zpow hϖ hπ
-      hψ ℓ hv hab
+  have hT₂' (a b : ℤ) : α * β * w a b = w (a + 1) (b + 1) := by
+    have h := whittakerMap_doubleCosetOperator_minusculeDiag_two_apply_diagonal_vecCons_zpow
+      (π := π) ℓ hv a b
     rwa [hT₂, whittakerMap_apply_apply, map_smul, map_smul, ← whittakerMap_apply_apply,
       smul_eq_mul] at h
   have hw₀ : w 0 0 = (ℓ : Dual k V) v := by
@@ -236,7 +236,7 @@ theorem whittakerMap_apply_diagonal_pow_one (hϖ : Irreducible ϖ) (hπ : algebr
   have hrec (m : ℕ) : (s : k) * (α + β) * w (m + 1 : ℕ) 0 =
       (s : k) ^ 2 * w (m + 2 : ℕ) 0 + α * β * w m 0 := by
     have h := hT₁' (a := ((m + 1 : ℕ) : ℤ)) (b := 0) (by positivity)
-    have h2 := hT₂' (a := (m : ℤ)) (b := 0) (by positivity)
+    have h2 := hT₂' m 0
     rw [zero_add] at h2
     rw [zero_add, ← hs, show ((m + 1 : ℕ) : ℤ) = m + 1 by push_cast; ring, ← h2] at h
     rwa [show ((m + 2 : ℕ) : ℤ) = m + 1 + 1 by push_cast; ring,
@@ -310,20 +310,15 @@ theorem coind_eq_of_apply_one_eq_of_spherical [Finite (ResidueField R)] [IsFract
       (upperUnitriangularGroup (Fin 2) K).subtype).doubleCosetOperator (integralGL R K (Fin 2))
         (minusculeDiag π 2 2) W' = c₂ • W')
     (h1 : W 1 = W' 1) : W = W' := by
-  have hd := sub_mem hW hW'
-  have hT (j : ℕ) (hj : j ≤ 2) : ∃ c : k, ((ofLinearCharacter (adjacentChar ψ 1)).coind
-      (upperUnitriangularGroup (Fin 2) K).subtype).doubleCosetOperator (integralGL R K (Fin 2))
-        (minusculeDiag π 2 j) (W - W') = c • (W - W') := by
-    interval_cases j
-    · refine ⟨1, ?_⟩
-      rw [minusculeDiag_zero, doubleCosetOperator_apply_of_mem_normalizer (one_mem _) hd, map_one,
-        one_smul, one_apply_eq_self]
-    · exact ⟨c₁, by rw [map_sub, hT₁, hT₁', smul_sub]⟩
-    · exact ⟨c₂, by rw [map_sub, hT₂, hT₂', smul_sub]⟩
-  have h := whittakerMap_apply_eq_zero_of_apply_eq_zero (n := 1) hϖ hπ hψ hψ'
-    (coindWhittakerFunctional ψ) hd hT
-    (by rw [coindWhittakerFunctional_apply, Submodule.coe_sub, Pi.sub_apply, h1, sub_self])
-  rwa [whittakerMap_coindWhittakerFunctional, sub_eq_zero] at h
+  refine coind_eq_of_apply_one_eq (n := 1) (c := ![1, c₁, c₂] ∘ Fin.ofNat 3) hϖ hπ hψ hψ' hW hW'
+    (fun j hj ↦ ?_) (fun j hj ↦ ?_) h1
+  all_goals interval_cases j
+  · simp [doubleCosetOperator_apply_of_mem_normalizer (one_mem _) hW]
+  · exact hT₁
+  · exact hT₂
+  · simp [doubleCosetOperator_apply_of_mem_normalizer (one_mem _) hW']
+  · exact hT₁'
+  · exact hT₂'
 
 end Coind
 
