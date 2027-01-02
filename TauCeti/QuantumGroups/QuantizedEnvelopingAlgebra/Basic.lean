@@ -70,6 +70,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
   `TauCeti.QuantizedEnvelopingAlgebra.conjK_eq_rescale`: conjugation by `K_y` is a rescaling;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.rescaleHom`: the diagonal rescalings as a homomorphism from
+  the group of families of units.
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
 * `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`,
@@ -1040,6 +1042,18 @@ theorem rescale_mul_rescale (c d : ι → Kˣ) :
   · simp [AlgEquiv.mul_apply, smul_smul, mul_comm]
   · simp [AlgEquiv.mul_apply, smul_smul]
   · simp [AlgEquiv.mul_apply]
+
+/-- The diagonal rescalings `rescale D q c`, as a homomorphism from the group of families of units
+to the group of automorphisms of `QuantizedEnvelopingAlgebra D q`. -/
+noncomputable def rescaleHom : (ι → Kˣ) →*
+    (QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q) :=
+  MonoidHom.mk' (rescale D q) fun c d => (rescale_mul_rescale D q c d).symm
+
+@[simp] theorem rescaleHom_apply (c : ι → Kˣ) : rescaleHom D q c = rescale D q c := (rfl)
+
+/-- The diagonal rescaling by the family of units `1` is the identity. -/
+@[simp] theorem rescale_one : rescale D q (1 : ι → Kˣ) = 1 := by
+  rw [← rescaleHom_apply, map_one]
 
 /-- For `q ≠ 0`, conjugation by `K_y` is the diagonal rescaling `Eᵢ ↦ q^⟨αᵢ, y⟩ Eᵢ`,
 `Fᵢ ↦ q^(-⟨αᵢ, y⟩) Fᵢ`. -/

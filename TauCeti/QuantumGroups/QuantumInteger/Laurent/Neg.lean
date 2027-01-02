@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 public import TauCeti.Algebra.Polynomial.Laurent.Rescale
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
@@ -21,6 +22,8 @@ the parameters `q` and `-q`.
 * `TauCeti.rescale_neg_one_laurentQuantumFactorial`: `[n]!` goes to `(-1)^(n(n-1)/2) [n]!`.
 * `TauCeti.rescale_neg_one_signedLaurentQuantumBinomial`: `[m choose r]` goes to
   `(-1)^(r(m+1)) [m choose r]`, for every integer `m`.
+* `TauCeti.laurentFractionRescale_neg_one_laurentParameter`: the extension of the substitution to a
+  field of fractions of `ℤ[v, v⁻¹]` sends the quantum parameter to its negative.
 -/
 
 public section
@@ -30,6 +33,16 @@ noncomputable section
 open LaurentPolynomial
 
 namespace TauCeti
+
+/-! ### The quantum parameter -/
+
+/-- The automorphism `v ↦ -v` of a field of fractions of `ℤ[v, v⁻¹]` sends the quantum parameter to
+its negative. -/
+@[simp] theorem laurentFractionRescale_neg_one_laurentParameter (K : Type*) [Field K]
+    [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
+    laurentFractionRescale ℤ K (-1) (laurentParameter K) = -laurentParameter K := by
+  rw [laurentParameter_def, laurentFractionRescale_algebraMap, rescale_neg_one_T]
+  simp
 
 /-! ### Quantum integers and factorials -/
 
