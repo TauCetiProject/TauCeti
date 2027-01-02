@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Convex.Width
+import TauCeti.Analysis.Convex.Topology
 
 /-!
 # Hyperplanes and the sets they hit
@@ -129,8 +130,7 @@ theorem Convex.exists_mem_interior_eq {E α : Type*} [AddCommGroup E] [Module �
     [TopologicalSpace α] [OrderClosedTopology α] {K : Set E} (hK : Convex ℝ K)
     (hint : (interior K).Nonempty) {f : E → α} (hf : Continuous f) {t : α}
     (ht₁ : ∃ x ∈ K, f x < t) (ht₂ : ∃ x ∈ K, t < f x) : ∃ x ∈ interior K, f x = t := by
-  have hsub : K ⊆ closure (interior K) :=
-    (hK.closure_interior_eq_closure_of_nonempty_interior hint).symm ▸ subset_closure
+  have hsub : K ⊆ closure (interior K) := hK.subset_closure_interior_of_nonempty_interior hint
   obtain ⟨x, hxK, hx⟩ := ht₁
   obtain ⟨y, hyK, hy⟩ := ht₂
   obtain ⟨x', hx', hxi⟩ := mem_closure_iff.1 (hsub hxK) _ (isOpen_Iio.preimage hf) hx
