@@ -47,7 +47,9 @@ source form bounded above on the diagonal by `C ‖v‖²`, the map has operator
 The quadratic map `x ↦ B x x` of a continuous bilinear map is Lipschitz on every ball, with a
 constant proportional to the radius: `‖B x x - B y y‖ ≤ ‖B‖ (‖x‖ + ‖y‖) ‖x - y‖`
 (`ContinuousLinearMap.norm_apply_apply_sub_apply_apply_le`). This is the quadratic estimate on the
-nonlinear terms of an equation that is quadratic in its unknown.
+nonlinear terms of an equation that is quadratic in its unknown. The value of a continuous bilinear
+map at the difference of two pairs depends continuously on the two pairs
+(`ContinuousLinearMap.continuous_apply_sub_sub`).
 
 For a continuous map of two variables, semilinear in each argument with respect to isometric
 scalar homomorphisms (for instance sesquilinear), the sum `∑ i ∈ s, A (u i) (v i)` is bounded by
@@ -261,6 +263,12 @@ theorem norm_apply_apply_sub_apply_apply_le (B : V →L[𝕜] V →L[𝕜] G) (x
   calc ‖B x (x - y) + B (x - y) y‖ ≤ ‖B‖ * ‖x‖ * ‖x - y‖ + ‖B‖ * ‖x - y‖ * ‖y‖ :=
         (norm_add_le _ _).trans (add_le_add (B.le_opNorm₂ _ _) (B.le_opNorm₂ _ _))
     _ = ‖B‖ * (‖x‖ + ‖y‖) * ‖x - y‖ := by ring
+
+/-- The value of a continuous bilinear map `B` at the difference of two pairs is a continuous
+function of the two pairs. -/
+theorem continuous_apply_sub_sub (B : V →L[𝕜] W →L[𝕜] G) :
+    Continuous (Function.uncurry fun p q : V × W ↦ B (q.1 - p.1) (q.2 - p.2)) :=
+  B.continuous₂.comp (f := fun r : (V × W) × V × W ↦ (r.2.1 - r.1.1, r.2.2 - r.1.2)) (by fun_prop)
 
 /-- Pulling a nondegenerate bilinear map back along a bijective continuous linear map keeps it
 nondegenerate. -/

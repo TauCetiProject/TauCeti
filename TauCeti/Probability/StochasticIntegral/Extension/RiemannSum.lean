@@ -31,13 +31,11 @@ time index with a countable cofinal sequence, the convergence holds if the step 
 dominated by a process of the domain and converge pointwise.
 
 The convergence of the Riemann sums gives the limits of the sums of products of increments, by
-summation by parts: for a continuous bilinear map `C`,
-`∑ d, C (U d - U d⁻) (X d - X d⁻)` converges to
-`C (U t) (X t) - C (U ⊥) (X ⊥) - ∫ C (U₋, dX) - ∫ C (dU, X₋)`.
-For `C` the inner product and `U = X`, the sums of squared increments of `X` converge to
-`‖X t‖² - ‖X ⊥‖² - 2 ∫ ⟪X₋, dX⟫`. For each fixed pair of times `s ≤ t`, this limit, the quadratic
-variation of `X`, is therefore almost surely at least as large at `t` as at `s`, although its
-expression through the integral does not show it. The exceptional null set depends on `s` and `t`.
+summation by parts: for a continuous bilinear map `C`, `∑ d, C (U d - U d⁻) (X d - X d⁻)` converges
+to `C (U t) (X t) - C (U ⊥) (X ⊥) - ∫ C (U₋, dX) - ∫ C (dU, X₋)`. For `C` the inner product and
+`U = X`, the sums of squared increments of `X` converge to `‖X t‖² - ‖X ⊥‖² - 2 ∫ ⟪X₋, dX⟫`. These
+limits are the covariation of `U` and `X` and the quadratic variation of `X`, which are studied in
+`TauCeti.Probability.StochasticIntegral.Extension.Covariation`.
 
 ## Main statements
 
@@ -57,8 +55,6 @@ expression through the integral does not show it. The exceptional null set depen
   `TauCeti.IsElementaryIntegralExtension.tendstoUcp_sum_norm_sub_leftStep_sq_of_isCadlag`:
   convergence of the sums of squared increments, for locally bounded paths and for càdlàg paths on a
   time index with compact intervals.
-* `TauCeti.IsElementaryIntegralExtension.ae_norm_sq_sub_two_mul_le`: for each fixed pair `s ≤ t`,
-  the limit of the sums of squared increments is almost surely at most as large at `s` as at `t`.
 
 ## Implementation notes
 
@@ -93,9 +89,8 @@ The main statements are those of brownian-motion
 Rémy Degenne, for the integral built there from a control process and for semimartingales:
 * `BrownianMotion/Ito/RiemannSum.lean`, declarations `ae_stochIntegral_comp_leftStep` and
   `tendstoUcp_stochIntegral_comp_leftStep`;
-* `BrownianMotion/Ito/QuadVariation.lean`, declarations `IsSemimartingale.ae_sumSqIncrement_eq`,
-  `IsSemimartingale.exists_subseq_tendsto_sumSqIncrement` and
-  `IsSemimartingale.ae_monotone_semimartQuadVariation`;
+* `BrownianMotion/Ito/QuadVariation.lean`, declarations `IsSemimartingale.ae_sumSqIncrement_eq` and
+  `IsSemimartingale.exists_subseq_tendsto_sumSqIncrement`;
 * `BrownianMotion/Ito/Covariation.lean`, declaration `IsSemimartingale.tendstoInMeasure_sum_inner`.
 
 Here they are proved for an arbitrary extension of the elementary integral, from its characteristic
@@ -302,32 +297,6 @@ theorem tendstoUcp_sum_norm_sub_leftStep_sq_of_isCadlag
       (fun t ω ↦ ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * I X' t ω) :=
   hI.tendstoUcp_sum_norm_sub_leftStep_sq hS hX
     (fun ω ↦ (hXc ω).bddAbove_norm_image_Iic) hbot hX' hD
-
-/-- **The limit of the sums of squared increments almost surely does not decrease between two fixed
-times.** For an adapted process `X` with paths bounded on every `[⊥, t]` and with left values `X'`,
-and for each fixed pair of times `s ≤ t`, almost surely
-`‖X s‖² - 2 ∫_{(⊥, s]} ⟪X', dX⟫ ≤ ‖X t‖² - 2 ∫_{(⊥, t]} ⟪X', dX⟫`. -/
-theorem ae_norm_sq_sub_two_mul_le
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-    (hI : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P I S)
-    (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
-    (hX : StronglyAdapted 𝓕 X) (hXb : ∀ ω t, BddAbove ((fun s ↦ ‖X s ω‖) '' Iic t))
-    (hbot : X' ⊥ = X ⊥) (hX' : ∀ t ω, Tendsto (fun x : Iio t ↦ X x ω) atTop (𝓝 (X' t ω)))
-    {s t : ι} (hst : s ≤ t) :
-    ∀ᵐ ω ∂P, ‖X s ω‖ ^ 2 - 2 * I X' s ω ≤ ‖X t ω‖ ^ 2 - 2 * I X' t ω := by
-  rcases hst.eq_or_lt with rfl | hst
-  · exact ae_of_all _ fun _ ↦ le_rfl
-  obtain ⟨D, -, hD⟩ := exists_seq_finset_eventually_le_leftStep ι
-  -- Along grids containing `s`, the sum stopped at `s` is a part of the sum stopped at `t`.
-  have hD' : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (insert s (D n)).leftStep t := fun t a ha ↦
-    (hD t a ha).mono fun n hn ↦
-      hn.trans (Finset.leftStep_le_leftStep_of_subset (Finset.subset_insert _ _) t)
-  obtain ⟨φ, -, hφ⟩ := (hI.tendstoUcp_sum_norm_sub_leftStep_sq hS hX hXb hbot hX'
-    hD').exists_subseq_ae_tendstoUniformlyOn
-  filter_upwards [hφ] with ω hω
-  have h := le_of_tendsto_of_tendsto' ((hω t).tendsto_at hst.le) ((hω t).tendsto_at self_mem_Iic)
-    fun n ↦ Finset.sum_le_sum_of_subset_of_nonneg (by grind) fun _ _ _ ↦ sq_nonneg _
-  linarith
 
 end Square
 
