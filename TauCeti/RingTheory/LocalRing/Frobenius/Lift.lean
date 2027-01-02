@@ -17,6 +17,7 @@ import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.Ideal.Maps
@@ -97,16 +98,15 @@ theorem maximalIdeal_pow_le_comap_of_residue_eq_pow {O F : Type*} [CommRing O] [
     rw [Ideal.mem_comap, ← residue_eq_zero_iff, RingHom.coe_coe, hφ,
       (residue_eq_zero_iff x).2 hx, zero_pow hq]) n
 
-/-- **`φ - 1` is surjective on the graded pieces.** Let `O` be a complete local ring with finitely
-generated maximal ideal `𝔪` and separably closed residue field of characteristic `p`, and let `φ` be
-an endomorphism of the `R`-algebra `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Then
-`φ` induces an `R`-linear endomorphism `Φ` of `𝔪 ^ n / 𝔪 ^ (n + 1)`, viewed as an ideal of
+/-- **`φ - 1` is surjective on the graded pieces.** Let `O` be a local ring with finitely generated
+maximal ideal `𝔪` and separably closed residue field of characteristic `p`, and let `φ` be an
+endomorphism of the `R`-algebra `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Then `φ`
+induces an `R`-linear endomorphism `Φ` of `𝔪 ^ n / 𝔪 ^ (n + 1)`, viewed as an ideal of
 `O / 𝔪 ^ (n + 1)`, and `Φ - 1` is surjective. -/
 theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [CommRing R] [CommRing O]
-    [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p]
-    [IsAdicComplete (maximalIdeal O) O] [IsSepClosed (ResidueField O)] {φ : O →ₐ[R] O}
-    (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f)
-    (n : ℕ) :
+    [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p] [IsSepClosed (ResidueField O)]
+    {φ : O →ₐ[R] O} (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (n : ℕ) :
     ∃ Φ : (maximalIdeal O ^ n).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 1))) →ₗ[R]
         (maximalIdeal O ^ n).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 1))),
       (∀ z, (Φ z : O ⧸ maximalIdeal O ^ (n + 1)) = Ideal.quotientMapₐ _ φ
@@ -122,22 +122,22 @@ theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [Comm
       (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 z.property
     rw [← haz]
     exact Ideal.mem_map_of_mem _ (maximalIdeal_pow_le_comap_of_residue_eq_pow hφ n ha)
-  -- the values of this linear map are those of `φJ` by definition
-  refine ⟨{ toFun z := ⟨φJ z, hN z⟩
-            map_add' a b := Subtype.ext (by simp)
-            map_smul' r a := Subtype.ext (by simp) }, fun _ ↦ rfl, ?_⟩
-  rintro ⟨z, hz⟩
-  obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 hz
-  obtain ⟨b, hb, hba⟩ := LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ
-    (φ : O →+* O).toSemilinearMap n (by simpa using ha)
-  -- `RingHom.toSemilinearMap` has the same underlying function by definition
-  have hba' : φ b - b = a := hba
-  have hφb : φJ (Ideal.Quotient.mk J b) = Ideal.Quotient.mk J (φ b) := by simp [φJ]
-  refine ⟨⟨Ideal.Quotient.mk J b, Ideal.mem_map_of_mem _ (by simpa using hb)⟩, Subtype.ext ?_⟩
-  rw [LinearMap.sub_apply, LinearMap.id_apply, AddSubgroupClass.coe_sub, LinearMap.coe_mk,
-    AddHom.coe_mk]
-  dsimp only
-  rw [hφb, ← map_sub, hba']
+  -- `φJ` is a `φ`-semilinear endomorphism of the `O`-module `O / J`, which is killed by `J`
+  let Ψ : O ⧸ J →ₛₗ[(φ : O →+* O)] O ⧸ J :=
+    { toFun := φJ
+      map_add' := map_add φJ
+      map_smul' a z := by simp [Algebra.smul_def, φJ] }
+  have : IsAdicComplete (maximalIdeal O) (O ⧸ J) := isAdicComplete_of_pow_smul_eq_bot
+    (k := n + 1) (by simp [Ideal.smul_top_eq_map, J])
+  have hI (z : O ⧸ J) :
+      z ∈ (I • ⊤ : Submodule O (O ⧸ J)) ↔ z ∈ I.map (Ideal.Quotient.mk J) := by
+    rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.Quotient.algebraMap_eq]
+  refine ⟨(φJ.toLinearMap.comp ((I.map (Ideal.Quotient.mk J)).restrictScalars R).subtype).codRestrict
+    ((I.map (Ideal.Quotient.mk J)).restrictScalars R) hN, fun _ ↦ rfl, fun z ↦ ?_⟩
+  obtain ⟨b, hb, hbz⟩ :=
+    LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ Ψ n ((hI z).mpr z.property)
+  -- the values of `Φ` and of `Ψ` are those of `φJ` by definition
+  exact ⟨⟨b, (hI b).mp hb⟩, Subtype.ext hbz⟩
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {p f : ℕ} [Fact p.Prime]
   [CharP (ResidueField O) p] [IsAdicComplete (maximalIdeal O) O]

@@ -130,16 +130,6 @@ end AlgHom
 
 variable {S : Type w} [CommRing S] [Algebra R S]
 
-/-- The cocharacter `σ λ` arises from `λ` by applying `σ`, as a homomorphism, to the
-coefficients. -/
-private theorem scalarConjCocharacter_one_tmul_eq_mapAlgHom (σ : S ≃ₐ[R] S)
-    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (x : H) :
-    l.scalarConjCocharacter σ (1 ⊗ₜ x) =
-      AddMonoidAlgebra.mapAlgHom ℤ (σ : S →ₐ[R] S) (l (1 ⊗ₜ x)) := by
-  rw [BialgHom.scalarConjCocharacter_one_tmul]
-  ext n
-  simp
-
 /-- **Equivariance of the dynamic parabolic subgroup**: `σ(P(λ)) = P(σ λ)` for a cocharacter `λ` of
 `G_S` and an automorphism `σ` of `S` over `R`. -/
 @[simp]
@@ -149,7 +139,7 @@ theorem _root_.AlgEquiv.mapScalarsHopfIdeal_parabolicDefiningHopfIdeal (σ : S �
         (parabolicDefiningHopfIdeal l) =
       parabolicDefiningHopfIdeal (l.scalarConjCocharacter σ) :=
   (σ : S →ₐ[R] S).mapScalarsHopfIdeal_parabolicDefiningHopfIdeal_of_apply_one_tmul
-    (scalarConjCocharacter_one_tmul_eq_mapAlgHom σ l)
+    (l.scalarConjCocharacter_one_tmul_eq_mapAlgHom σ)
 
 /-- **Equivariance of the dynamic unipotent subgroup**: `σ(U(λ)) = U(σ λ)` for a cocharacter `λ` of
 `G_S` and an automorphism `σ` of `S` over `R`. -/
@@ -159,7 +149,7 @@ theorem _root_.AlgEquiv.mapScalarsHopfIdeal_unipotentDefiningHopfIdeal (σ : S �
     CommHopfAlgCat.mapScalarsHopfIdeal (H := .of R H) (σ : S →ₐ[R] S) l.unipotentDefiningHopfIdeal =
       (l.scalarConjCocharacter σ).unipotentDefiningHopfIdeal :=
   (σ : S →ₐ[R] S).mapScalarsHopfIdeal_unipotentDefiningHopfIdeal_of_apply_one_tmul
-    (scalarConjCocharacter_one_tmul_eq_mapAlgHom σ l)
+    (l.scalarConjCocharacter_one_tmul_eq_mapAlgHom σ)
 
 /-- **Equivariance of the dynamic Levi subgroup**: `σ(Z(λ)) = Z(σ λ)` for a cocharacter `λ` of
 `G_S` and an automorphism `σ` of `S` over `R`. -/
@@ -169,6 +159,6 @@ theorem _root_.AlgEquiv.mapScalarsHopfIdeal_leviDefiningHopfIdeal (σ : S ≃ₐ
     CommHopfAlgCat.mapScalarsHopfIdeal (H := .of R H) (σ : S →ₐ[R] S) (leviDefiningHopfIdeal l) =
       leviDefiningHopfIdeal (l.scalarConjCocharacter σ) :=
   (σ : S →ₐ[R] S).mapScalarsHopfIdeal_leviDefiningHopfIdeal_of_apply_one_tmul
-    (scalarConjCocharacter_one_tmul_eq_mapAlgHom σ l)
+    (l.scalarConjCocharacter_one_tmul_eq_mapAlgHom σ)
 
 end TauCeti.Cocharacter
