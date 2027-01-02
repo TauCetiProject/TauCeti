@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
 import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.SpecialFunctions.Pow.Exponent
 import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Perfect.Basic
@@ -448,16 +449,6 @@ private theorem norm_teichmullerMonomial_mul_teichmullerSeries_sub_le (b : A) {z
 
 variable {y : A} {ρ : ℝ}
 
-omit [Algebra O A] [PerfectRing A (Nat.card (ResidueField O))] in
-/-- If `f(y) ^ ((q - 1) ρ) = c` for some `ρ > 0`, then `0 < f(y) < 1`. -/
-private theorem apply_mem_Ioo (hc : c ∈ Set.Ioo 0 1) (hρ : f y ^ ((q - 1 : ℕ) * ρ) = c)
-    (hρ₀ : 0 < ρ) : f y ∈ Set.Ioo 0 1 := by
-  have hexp : 0 < ((q - 1 : ℕ) : ℝ) * ρ :=
-    mul_pos (Nat.cast_pos.2 (Nat.sub_pos_of_lt Finite.one_lt_card)) hρ₀
-  refine ⟨(apply_nonneg f y).lt_of_ne' fun h ↦ hc.1.ne' ?_,
-    (Real.rpow_lt_one_iff' (apply_nonneg f y) hexp).1 (hρ ▸ hc.2)⟩
-  rw [← hρ, h, Real.zero_rpow hexp.ne']
-
 omit [Algebra O A] in
 /-- If `f(y) ^ ((q - 1) ρ) = c`, then for exponents strictly between `ρ / q` and `ρ` the terms of
 nonzero index of `Θ(y ^ q)` are smaller than the term `[y ^ q]`, by a uniform factor. -/
@@ -466,7 +457,8 @@ private theorem exists_zpow_mul_rpow_le (hr : 0 < r) (hpow : IsPowMul f)
     (hrρ : r < ρ) : ∃ η ∈ Set.Ioo (0 : ℝ) 1, ∀ i : ℤ, i ≠ 0 →
         c ^ i * f ((ψ ^ (-i)) (y ^ q)) ^ r ≤ η * f (y ^ q) ^ r := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have ⟨hy₀, hy₁⟩ := apply_mem_Ioo hc hρ (hr.trans hrρ)
+  have ⟨hy₀, hy₁⟩ := (Real.rpow_mem_Ioo_iff (apply_nonneg f y)
+    (mul_pos (Nat.cast_pos.2 (Nat.sub_pos_of_lt Finite.one_lt_card)) (hr.trans hrρ))).1 (hρ ▸ hc)
   have hcast : ((q - 1 : ℕ) : ℝ) = q - 1 := Nat.cast_pred Nat.card_pos
   have hfy : f (y ^ q) ^ r = f y ^ (q * r) := by
     rw [hpow y Nat.card_pos, Real.rpow_natCast_mul hy₀.le]
@@ -492,7 +484,8 @@ exponents `π⁻¹ [y ^ q]` is the dominant term of the series. -/
 theorem isUnit_teichmullerSeries (hy : IsUnit y) (hmul : ∀ a, f (y * a) = f y * f a)
     (hρ : f y ^ ((q - 1 : ℕ) * ρ) = c) (hρr : ρ < q * r) (hρs : ρ < q * s) (hrρ : r < ρ)
     (hsρ : s < ρ) : IsUnit (Θ y) := by
-  have ⟨hy₀, hy₁⟩ := apply_mem_Ioo hc hρ (hr.trans hrρ)
+  have ⟨hy₀, hy₁⟩ := (Real.rpow_mem_Ioo_iff (apply_nonneg f y)
+    (mul_pos (Nat.cast_pos.2 (Nat.sub_pos_of_lt Finite.one_lt_card)) (hr.trans hrρ))).1 (hρ ▸ hc)
   have hyq : f (y ^ q) = f y ^ q := hpow y Nat.card_pos
   have hz₀ : 0 < f (y ^ q) := hyq ▸ pow_pos hy₀ q
   obtain ⟨b, hb⟩ := (hy.pow q).exists_right_inv

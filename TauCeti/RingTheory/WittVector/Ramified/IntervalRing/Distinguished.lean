@@ -306,7 +306,7 @@ theorem IsDistinguished.isUnit_toIntervalRing_of_norm_teichmuller_lt (hξ : ξ.I
   -- `V [ξ₁⁻¹] / π ^ 2`
   obtain ⟨u, hu⟩ := isDistinguished_iff.1 hξ
   have hV₁ : toIntervalRing hpow hπ hc hr hs hR (verschiebung 1) = algebraMap O B π := by
-    rw [toIntervalRing_apply, ← AlgHom.commutes (IsScalarTower.toAlgHom O Wᵇ B)]
+    rw [toIntervalRing_apply, IsScalarTower.algebraMap_apply O Wᵇ B]
     exact congrArg (algebraMap Wᵇ B) (Subtype.ext (by simp [verschiebung_one hπ]))
   have hV : toIntervalRing hpow hπ hc hr hs hR (verschiebung (teichmuller (ξ.coeff 1))) *
       toIntervalRing hpow hπ hc hr hs hR (verschiebung (teichmuller ((u⁻¹ : Rˣ) : R))) =

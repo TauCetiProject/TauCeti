@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Divisor
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace
+import TauCeti.Analysis.SpecialFunctions.Pow.Exponent
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomology
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Untilt
@@ -229,8 +230,8 @@ theorem exact_frobeniusEigenspaceMul_teichmullerSeries (h : IsDistinguishedAt f 
     rw [coe_frobeniusEigenspaceMul, ← hb', hbd, map_mul, intervalRingRestrict_teichmullerSeries]
   · rintro ⟨d, rfl⟩
     have ⟨_, _, hyρ⟩ := (isDistinguishedAt_distinguishedElement_iff _ ε hpow hπ).1 h
-    have hy : f (algebraMap A' A (ε .X)) < 1 := (hA' _).lt_of_ne fun h₁ ↦ hc.2.ne (by
-      rw [← hyρ, ← Subalgebra.algebraMap_apply, h₁, Real.one_rpow])
+    have hy : f (algebraMap A' A (ε .X)) < 1 :=
+      Real.lt_one_of_rpow_lt_one (hA' _) (hyρ.trans_lt hc.2)
     rw [coe_frobeniusEigenspaceMul]
     exact (toIntervalRing_distinguishedElement_dvd_teichmullerSeries hA' hlog ε hy).mul_right _
 

@@ -49,7 +49,7 @@ between the formal and the ordinary sum of two points are of second order. So th
 * `Units.ramifiedHondaLog_eq_add`: the recursion `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`.
 * `Units.map_ramifiedHondaLog`: continuous ring homomorphisms commute with the logarithm.
 * `Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le`: if `‖q‖ ≤ c`, then
-  `‖a - b‖ ≤ c` implies `‖ℓ(a) - ℓ(b)‖ ≤ c` for commuting `a` and `b` in the open unit ball.
+  `‖ℓ(a) - ℓ(b)‖ ≤ ‖a - b‖` for commuting `a` and `b` in the open unit ball with `‖a - b‖ ≤ c`.
 * `Units.exists_units_mul_eq_ramifiedHondaLog`: `ℓ(b)` is a unit times `b` for `‖b‖ < c`.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply`: if `ℓ(g(X)) = π ℓ(X)`, then
   `ℓ(κ(g)) = ϖ ℓ(κ(X))` for every homomorphism `κ` from `O⟦X⟧` to the closed unit ball with
@@ -202,23 +202,24 @@ theorem norm_ramifiedHondaLog_sub_le [IsUltrametricDist B] [CompleteSpace B] (hc
   exact le_of_tendsto' hs.norm fun s ↦
     norm_sum_le_of_forall_le_of_nonneg (by positivity) fun n _ ↦ hterm n
 
-/-- **The logarithm respects congruences modulo the ball of radius `c`**, if left multiplication by
-`ϖ` multiplies all norms by at least `c`, and the norm of `q` is at most `c`: commuting elements
-`a` and `b` of the open unit ball with `‖a - b‖ ≤ c` satisfy `‖ℓ(a) - ℓ(b)‖ ≤ c`. -/
+/-- **The logarithm does not increase distances of at most `c`**, if left multiplication by `ϖ`
+multiplies all norms by at least `c`, and the norm of `q` is at most `c`: commuting elements `a` and
+`b` of the open unit ball with `‖a - b‖ ≤ c` satisfy `‖ℓ(a) - ℓ(b)‖ ≤ ‖a - b‖`. -/
 theorem norm_ramifiedHondaLog_sub_ramifiedHondaLog_le [IsUltrametricDist B] [CompleteSpace B]
     (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hqc : ‖(q : B)‖ ≤ c)
     {a b : B} (hab : Commute a b) (ha : ‖a‖ < 1) (hb : ‖b‖ < 1) (h : ‖a - b‖ ≤ c) :
-    ‖ϖ.ramifiedHondaLog q a - ϖ.ramifiedHondaLog q b‖ ≤ c := by
+    ‖ϖ.ramifiedHondaLog q a - ϖ.ramifiedHondaLog q b‖ ≤ ‖a - b‖ := by
   have hc₀ := (norm_nonneg _).trans h
   have hs := (summable_ramifiedHondaLog ϖ hq ha).hasSum.sub
     (summable_ramifiedHondaLog ϖ hq hb).hasSum
   simp only [← ramifiedHondaLog_def] at hs
-  refine le_of_tendsto' hs.norm fun s ↦ norm_sum_le_of_forall_le_of_nonneg hc₀ fun n _ ↦ ?_
-  have hn : ‖a ^ q ^ n - b ^ q ^ n‖ ≤ c ^ n * c :=
+  refine le_of_tendsto' hs.norm fun s ↦ norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n _ ↦ ?_
+  have hn : ‖a ^ q ^ n - b ^ q ^ n‖ ≤ c ^ n * ‖a - b‖ :=
     (norm_pow_pow_sub_pow_pow_le hab ha.le hb.le q n).trans (by gcongr; exact max_le h hqc)
   rw [← mul_sub]
   rcases hc₀.eq_or_lt with rfl | hc
-  · rw [mul_zero] at hn
+  · rw [h.antisymm (norm_nonneg _), mul_zero] at hn
+    rw [h.antisymm (norm_nonneg _)]
     exact (norm_mul_le _ _).trans (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hn)
   refine (NormedRing.norm_units_inv_pow_mul_le hc hϖ n _).trans ?_
   rwa [inv_pow, inv_mul_le_iff₀ (pow_pos hc n)]

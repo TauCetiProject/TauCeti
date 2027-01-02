@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.Analysis.SpecialFunctions.Pow.Exponent
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.UniversalCover
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -101,41 +102,6 @@ local notation "Θ[" hr ", " hs "]" => teichmullerSeries hpow hπ hc hr hs
 local notation "q*" hr:max =>
   mul_pos (Iff.mpr Nat.cast_pos (Nat.card_pos (α := ResidueField O))) hr
 
-/-! ### Powers with real exponents
-
-The values of `f` at `y` and at its inverse, for exponents on either side of `ρ`. -/
-
-section Rpow
-
-variable {x d σ : ℝ} {k : ℕ}
-
-/-- If `x ^ (k ρ) ≤ c < 1` for some `x ∈ [0, 1]`, then `x < 1`. -/
-private theorem lt_one_of_rpow_mul_le (hx : x ≤ 1) (hc : c < 1) (h : x ^ (k * ρ) ≤ c) : x < 1 :=
-  hx.lt_of_ne fun h₁ ↦ (h.trans_lt hc).ne (by rw [h₁, Real.one_rpow])
-
-/-- For `x ∈ [0, 1]`, a bound `x ^ (k ρ) ≤ c` also holds for the positive exponents `σ ≥ ρ`. -/
-private theorem rpow_mul_le_of_le (hk : k ≠ 0) (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hc : 0 ≤ c)
-    (h : x ^ (k * ρ) ≤ c) (hσ : 0 < σ) (hρσ : ρ ≤ σ) : x ^ (k * σ) ≤ c := by
-  rcases hx₀.eq_or_lt with rfl | hx₀
-  · rwa [Real.zero_rpow (by positivity)]
-  · exact (Real.rpow_le_rpow_of_exponent_ge hx₀ hx₁ (by gcongr)).trans h
-
-/-- For `x ∈ [0, 1)`, a bound `x ^ (k ρ) ≤ c` is strict for the positive exponents `σ > ρ`. -/
-private theorem rpow_mul_lt_of_lt (hk : k ≠ 0) (hx₀ : 0 ≤ x) (hx₁ : x < 1) (hc : 0 < c)
-    (h : x ^ (k * ρ) ≤ c) (hσ : 0 < σ) (hρσ : ρ < σ) : x ^ (k * σ) < c := by
-  rcases hx₀.eq_or_lt with rfl | hx₀
-  · rwa [Real.zero_rpow (by positivity)]
-  · exact (Real.rpow_lt_rpow_of_exponent_gt hx₀ hx₁ (by gcongr)).trans_le h
-
-/-- A bound `x ^ (k ρ) ≤ d` with `d > 1` is strict for the positive exponents `σ < ρ`. -/
-private theorem rpow_mul_lt_of_gt (hk : k ≠ 0) (hx₀ : 0 ≤ x) (hd : 1 < d) (h : x ^ (k * ρ) ≤ d)
-    (hσ : 0 < σ) (hσρ : σ < ρ) : x ^ (k * σ) < d := by
-  rcases le_or_gt x 1 with hx₁ | hx₁
-  · exact (Real.rpow_le_one hx₀ hx₁ (by positivity)).trans_lt hd
-  · exact (Real.rpow_lt_rpow_of_exponent_lt hx₁ (by gcongr)).trans_le h
-
-end Rpow
-
 /-! ### The function `u` and its logarithm
 
 Here `ε` has values in an arbitrary `O`-algebra `R` whose image in `A` lies in `{f ≤ 1}`, and `y` is
@@ -201,7 +167,8 @@ theorem isUnit_toIntervalRing_wittLift_X {b : A} (hb : algebraMap R A (ε .X) * 
       IsUnit (ι[hr, hs] (hg.distinguishedElement ε)) := by
     have hlt {σ : ℝ} (hσ : 0 < σ) (hσρ : σ < ρ) : f (b ^ (q - 1)) ^ σ < c⁻¹ := by
       rw [hpow b hq₁, ← Real.rpow_natCast_mul (apply_nonneg f b)]
-      exact rpow_mul_lt_of_gt hq₁.ne' (apply_nonneg f b) ((one_lt_inv₀ hc.1).2 hc.2) hbρ hσ hσρ
+      exact Real.rpow_lt_of_rpow_le_of_one_lt (apply_nonneg f b) ((one_lt_inv₀ hc.1).2 hc.2) hbρ
+        (by positivity) (by gcongr)
     refine isUnit_toIntervalRing_of_coeff_zero_mul_eq_one hpow hπ hc hr hs hR (b := b ^ (q - 1))
       ?_ (hlt hr hrρ) (hlt hs hsρ)
     rw [algebraMap_coeff_zero_distinguishedElement hg ε hπ, ← mul_pow, hb, one_pow]
@@ -242,12 +209,14 @@ theorem norm_toIntervalRing_wittLift_X_lt
   have hξ : ‖ι[hr', hs'] (hg.distinguishedElement ε)‖ ≤ c := by
     refine (norm_toIntervalRing_le_max ..).trans (max_le le_rfl ?_)
     rw [norm_toIntervalRing_teichmuller_coeff_zero_distinguishedElement]
-    exact max_le (rpow_mul_le_of_le hq₁ (apply_nonneg f _) (hR _) hc.1.le hρ hr' hrρ)
-      (rpow_mul_le_of_le hq₁ (apply_nonneg f _) (hR _) hc.1.le hρ hs' hsρ)
+    exact max_le
+      (Real.rpow_le_of_rpow_le_of_le_one (apply_nonneg f _) (hR _) hρ (by positivity) (by gcongr))
+      (Real.rpow_le_of_rpow_le_of_le_one (apply_nonneg f _) (hR _) hρ (by positivity) (by gcongr))
   rw [← norm_intervalRingFrobenius (hr := hr') (hs := hs'), intervalRingFrobenius_wittLift_X]
   refine (norm_mul_le _ _).trans_lt ?_
   exact (mul_le_mul_of_nonneg_left hξ (norm_nonneg _)).trans_lt (mul_lt_of_lt_one_left hc.1
-    (norm_toIntervalRing_wittLift_X_lt_one hR hg ε (lt_one_of_rpow_mul_le (hR _) hc.2 hρ)))
+    (norm_toIntervalRing_wittLift_X_lt_one hR hg ε
+      (Real.lt_one_of_rpow_lt_one (hR _) (hρ.trans_lt hc.2))))
 
 end Variable
 
@@ -312,8 +281,14 @@ theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (algebraMap R A (ε .X)) <
         (ι[hr, hs] (hg.wittLift ε .X))) (fun {r s} hr hs ↦ ?_) (fun {r s} hr hs ↦ ?_) hr hs
   · refine (IsUltrametricDist.norm_sub_le_max_norm_sub _ _ _).trans
       (max_le (hpow.norm_teichmullerSeries_sub_ramifiedHondaLog_le hπ hc hr hs _) ?_)
-    refine Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le (fun b ↦ ?_) Finite.one_lt_card
-      ?_ (.all _ _) (norm_toIntervalRing_wittLift_X_lt_one hR hg ε hy) ?_ ?_
+    have hle : ‖ι[hr, hs] (hg.wittLift ε .X) -
+        teichmullerMonomial hpow hπ hc hr hs 0 (algebraMap R A (ε .X))‖ ≤ c := by
+      rw [teichmullerMonomial_zero_left, ← toIntervalRing_teichmuller hpow hπ hc hr hs hR]
+      simpa only [hg.coeff_zero_wittLift] using
+        norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hR (hg.wittLift ε .X)
+    refine (Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le (fun b ↦ ?_)
+      (Finite.one_lt_card (α := ResidueField O)) ?_ (.all _ _)
+      (norm_toIntervalRing_wittLift_X_lt_one hR hg ε hy) ?_ hle).trans hle
     · rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
     · obtain ⟨d, hd⟩ := dvd_natCard_residueField (Fact.out : maximalIdeal O = Ideal.span {π}).le
       rw [← map_natCast (algebraMap O B[hr, hs]), hd, map_mul,
@@ -321,9 +296,6 @@ theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (algebraMap R A (ε .X)) <
       exact mul_le_of_le_one_right hc.1.le (norm_algebraMap_intervalRing_le_one d)
     · rw [teichmullerMonomial_zero_left]
       exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
-    · rw [teichmullerMonomial_zero_left, ← toIntervalRing_teichmuller hpow hπ hc hr hs hR]
-      simpa only [hg.coeff_zero_wittLift] using
-        norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hR (hg.wittLift ε .X)
   · rw [map_sub, intervalRingFrobenius_teichmullerSeries, mul_sub,
       intervalRingFrobenius_ramifiedHondaLog_wittLift_X hR hlog ε hy]
 
@@ -373,7 +345,7 @@ theorem associated_teichmullerSeries_wittLift_X
       (ι[hr, hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
   have hq₁ : q - 1 ≠ 0 := Nat.sub_ne_zero_of_lt Finite.one_lt_card
-  have hy := lt_one_of_rpow_mul_le (hR _) hc.2 hρ
+  have hy := Real.lt_one_of_rpow_lt_one (hR _) (hρ.trans_lt hc.2)
   have h' : Associated (Θ[q*hr, q*hs] (algebraMap R A (ε .X)))
       (ι[q*hr, q*hs] (IsLubinTateSeries.wittLift hg₀ ε .X)) := by
     rw [teichmullerSeries_eq_ramifiedHondaLog hR hlog ε hy]
@@ -387,8 +359,9 @@ theorem associated_teichmullerSeries_wittLift_X
   refine (IsLubinTateSeries.isDistinguished_distinguishedElement hg₀ ε
     ).isUnit_toIntervalRing_of_norm_teichmuller_lt hpow hπ hc hr hs hR ?_
   rw [norm_toIntervalRing_teichmuller_coeff_zero_distinguishedElement]
-  exact max_lt (rpow_mul_lt_of_lt hq₁ (apply_nonneg f _) hy hc.1 hρ hr hρr)
-    (rpow_mul_lt_of_lt hq₁ (apply_nonneg f _) hy hc.1 hρ hs hρs)
+  exact max_lt
+    (Real.rpow_lt_of_rpow_le_of_lt_one (apply_nonneg f _) hy hc.1 hρ (by positivity) (by gcongr))
+    (Real.rpow_lt_of_rpow_le_of_lt_one (apply_nonneg f _) hy hc.1 hρ (by positivity) (by gcongr))
 
 /-- **The divisor of `Θ(y)` is the divisor of the distinguished element `ξ`** on annuli with
 exponents strictly between `ρ / q` and `q ρ`, if `y` is a unit of `A` at which `f` is
@@ -404,8 +377,8 @@ theorem associated_teichmullerSeries_distinguishedElement (hy : IsUnit (algebraM
   have hρ₀ : 0 < ((q - 1 : ℕ) : ℝ) * ρ :=
     mul_pos (Nat.cast_pos.2 (Nat.sub_pos_of_lt Finite.one_lt_card))
       (pos_of_mul_pos_right (hr.trans hrρ) (Nat.cast_nonneg _))
-  have hy₀ : 0 < f (algebraMap R A (ε .X)) := (apply_nonneg f _).lt_of_ne' fun h ↦
-    hc.1.ne' (by rw [← hρ, h, Real.zero_rpow hρ₀.ne'])
+  have hy₀ : 0 < f (algebraMap R A (ε .X)) :=
+    ((Real.rpow_mem_Ioo_iff (apply_nonneg f _) hρ₀).1 (hρ ▸ hc)).1
   obtain ⟨b, hb⟩ := hy.exists_right_inv
   have hfb : f b ≤ (f (algebraMap R A (ε .X)))⁻¹ := by
     rw [← one_div, le_div_iff₀' hy₀, ← hmul, hb]
@@ -463,7 +436,8 @@ theorem exists_isDistinguishedAt_associated_teichmullerSeries
       ρ < q * r → ρ < q * s → r < q * ρ → s < q * ρ →
         Associated (Θ[hr, hs] (y : A)) (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
   have hA₁ : ∀ a ∈ A', f a ≤ 1 := fun a ha ↦ by simpa using hA' ⟨a, ha⟩
-  have hy₁ : f (y : A) < 1 := lt_one_of_rpow_mul_le (hA₁ _ y.property) hc.2 hρ.le
+  have hy₁ : f (y : A) < 1 :=
+    Real.lt_one_of_rpow_lt_one (hA₁ _ y.property) (hρ.trans_lt hc.2)
   have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one hf hA₁
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ : UniformSpace O := ⊥
