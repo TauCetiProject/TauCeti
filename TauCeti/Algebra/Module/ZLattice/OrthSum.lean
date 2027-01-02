@@ -408,8 +408,8 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 instance : IsZLattice ℝ (orthSum L M) where
   span_top := by
-    obtain ⟨ι, _, _, b, rfl⟩ := exists_basis_span_eq ℝ L
-    obtain ⟨κ, _, _, c, rfl⟩ := exists_basis_span_eq ℝ M
+    obtain ⟨b, rfl⟩ := exists_basis_span_eq ℝ L
+    obtain ⟨c, rfl⟩ := exists_basis_span_eq ℝ M
     rw [orthSum_span_basis]
     exact ZSpan.span_top _
 
@@ -419,8 +419,8 @@ variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F]
 covolumes. -/
 @[simp]
 theorem covolume_orthSum : covolume (orthSum L M) = covolume L * covolume M := by
-  obtain ⟨ι, _, _, b, rfl⟩ := exists_basis_span_eq ℝ L
-  obtain ⟨κ, _, _, c, rfl⟩ := exists_basis_span_eq ℝ M
+  obtain ⟨b, rfl⟩ := exists_basis_span_eq ℝ L
+  obtain ⟨c, rfl⟩ := exists_basis_span_eq ℝ M
   rw [orthSum_span_basis]
   -- The Gram matrix of the product basis is block diagonal, so the squared covolumes multiply.
   have hgram : Matrix.gram ℝ ((b.prod c).map (WithLp.linearEquiv 2 ℝ (E × F)).symm) =

@@ -38,5 +38,5 @@ sense: it is finitely generated, and its `ℤ`-linearly independent subsets are 
 independent. -/
 theorem IsZLattice.isFullLattice (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice K L] :
     L.IsFullLattice K := by
-  obtain ⟨ι, _, _, b, rfl⟩ := ZLattice.exists_basis_span_eq K L
+  obtain ⟨b, rfl⟩ := ZLattice.exists_basis_span_eq K L
   infer_instance

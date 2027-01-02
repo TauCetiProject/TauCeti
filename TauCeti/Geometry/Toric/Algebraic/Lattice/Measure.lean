@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.Basis.LinearEquiv
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -150,10 +151,8 @@ theorem measurePreserving_dualBasis_equivFun (b : Basis κ ℤ N) :
     MeasurePreserving (h.dualBasis b).equivFun h.dualMeasure volume := by
   have := (h.dualBasis b).finiteDimensional_of_finite
   have hmap := (h.dualBasis b).map_addHaar (h.dualBasis b).equivFunL
-  have hb : (h.dualBasis b).map (h.dualBasis b).equivFunL.toLinearEquiv = Pi.basisFun ℝ κ := by
-    classical
-    ext j k
-    simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+  have hb : (h.dualBasis b).map (h.dualBasis b).equivFunL.toLinearEquiv = Pi.basisFun ℝ κ :=
+    (h.dualBasis b).map_equivFun_self
   rw [h.addHaar_dualBasis, hb, Basis.addHaar_basisFun] at hmap
   have hcoe : ⇑(h.dualBasis b).equivFunL = (h.dualBasis b).equivFun :=
     funext fun x ↦ funext fun j ↦ by rw [Basis.equivFunL_apply, Basis.equivFun_apply]

@@ -133,7 +133,7 @@ theorem isEven_comap_iff [NormedSpace ℝ E] [NormedSpace ℝ F] (L : Submodule 
 
 /-- An even lattice is discrete: a nonzero vector has squared norm at least `2`. -/
 theorem IsEven.discreteTopology {L : Submodule ℤ E} (hL : IsEven L) : DiscreteTopology L :=
-  discreteTopology_of_norm_sq_mem_int_mul (c := 2) (by norm_num) hL
+  discreteTopology_of_norm_sq_mem_int_mul (c := 2) hL
 
 variable [InnerProductSpace ℝ E] [InnerProductSpace ℝ F]
 

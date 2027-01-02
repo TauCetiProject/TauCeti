@@ -5,19 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # Linear equivalences and bases
 
 A linear equivalence from a module `V` with a basis `b` indexed by `ι` is determined by the image of
 `b`, which can be any basis indexed by `ι` of the target. So `b` identifies the linear equivalences
-`V ≃ₗ[k] V'` with the bases of `V'` indexed by `ι`.
+`V ≃ₗ[k] V'` with the bases of `V'` indexed by `ι`. For `ι` finite, the coordinate equivalence
+`b.equivFun : V ≃ₗ[k] ι → k` corresponds to the standard basis of `ι → k`.
 
 ## Main definitions
 
 * `Module.Basis.linearEquivEquiv`: the bijection `(V ≃ₗ[k] V') ≃ Module.Basis ι k V'` sending `e` to
   the image `b.map e` of the given basis `b` of `V`.
+
+## Main results
+
+* `Module.Basis.map_equivFun_self`: the coordinate equivalence `b.equivFun` carries `b` to the
+  standard basis `Pi.basisFun k ι`.
 -/
 
 public section
@@ -42,5 +48,12 @@ theorem linearEquivEquiv_apply (b : Basis ι k V) (e : V ≃ₗ[k] V') :
 @[simp]
 theorem linearEquivEquiv_symm_apply (b : Basis ι k V) (b' : Basis ι k V') :
     b.linearEquivEquiv.symm b' = b.equiv b' (Equiv.refl ι) := (rfl)
+
+/-- A basis, read in its own coordinates, is the standard basis of the coordinate space. -/
+@[simp]
+theorem map_equivFun_self [Finite ι] (b : Basis ι k V) : b.map b.equivFun = Pi.basisFun k ι := by
+  classical
+  ext i j
+  simp [Pi.single_apply, eq_comm]
 
 end Module.Basis

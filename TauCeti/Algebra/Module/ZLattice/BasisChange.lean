@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
-public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 import TauCeti.Algebra.Module.ZLattice.Coordinates
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
@@ -139,7 +139,8 @@ private theorem realCoordChange_mem_span_basisFun (b : Basis ι ℤ Λ) (c : Bas
     {x : ι → ℝ} (hx : x ∈ span ℤ (range (Pi.basisFun ℝ ι))) :
     realCoordChange b c x ∈ span ℤ (range (Pi.basisFun ℝ κ)) := by
   obtain ⟨l, rfl⟩ := (mem_span_basisFun_iff b).1 hx
-  exact (mem_span_basisFun_iff c).2 ⟨l, (realCoordChange_intCast b c l).symm⟩
+  exact (mem_span_basisFun_iff c).2
+    ⟨l, by simpa only [eq_intCast] using (realCoordChange_intCast b c l).symm⟩
 
 /-- The real coordinate change carries the standard lattice `ℤ^ι` onto `ℤ^κ`. -/
 theorem map_realCoordChange_span_basisFun (b : Basis ι ℤ Λ) (c : Basis κ ℤ Λ) :

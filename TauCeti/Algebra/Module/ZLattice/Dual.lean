@@ -520,13 +520,13 @@ section FiniteDimensional
 variable [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
 
 instance : DiscreteTopology (dual L) := by
-  obtain ⟨ι, _, _, b, rfl⟩ := exists_basis_span_eq ℝ L
+  obtain ⟨b, rfl⟩ := exists_basis_span_eq ℝ L
   rw [dual_span_basis]
   infer_instance
 
 instance : IsZLattice ℝ (dual L) where
   span_top := by
-    obtain ⟨ι, _, _, b, rfl⟩ := exists_basis_span_eq ℝ L
+    obtain ⟨b, rfl⟩ := exists_basis_span_eq ℝ L
     rw [dual_span_basis]
     exact ZSpan.span_top _
 
@@ -538,7 +538,7 @@ theorem dual_dual : dual (dual L) = L := by
   set K := span ℝ (L : Set E)
   let L' : Submodule ℤ K := ZLattice.comap ℝ L K.subtype
   have key : dual (dual L') = L' := by
-    obtain ⟨ι, _, _, b, hb⟩ := exists_basis_span_eq ℝ L'
+    obtain ⟨b, hb⟩ := exists_basis_span_eq ℝ L'
     rw [← hb]
     exact BilinForm.dualSubmodule_dualSubmodule_of_basis (innerₗ K)
       TauCeti.nondegenerate_inner TauCeti.isSymm_innerₗ b

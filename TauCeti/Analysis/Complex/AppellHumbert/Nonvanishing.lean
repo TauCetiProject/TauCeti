@@ -56,7 +56,7 @@ normalised values `‖D.twistedTranslate u f 0‖`
 (`TauCeti.AppellHumbertData.isCompact_range_norm_twistedTranslate`) and the fact that `f⁻¹` is a
 theta function of `-D` (`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`). The first result
 extends the additive map `l ↦ a_l` of logarithmic derivatives from `L` to `V` by
-`AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`.
+`AddMonoidHom.existsUnique_continuousLinearMap_eq_on_lattice`.
 
 ## Provenance
 
@@ -103,7 +103,7 @@ theorem exists_factor_of_automorphy {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 
   have a_add (l m : L) : a (l + m) = a l + a m :=
     eq_add_of_hasFDerivAt_div_add hf_ne (ha l m) (by simpa only [add_zero] using ha m 0)
       (by simpa only [Submodule.coe_add, add_zero] using ha (l + m) 0)
-  obtain ⟨B, hB⟩ := (AddMonoidHom.mk' a a_add).exists_continuousLinearMap_eq_on_lattice
+  obtain ⟨B, hB, -⟩ := (AddMonoidHom.mk' a a_add).existsUnique_continuousLinearMap_eq_on_lattice
   have factor (l : V) (hl : l ∈ L) (z : V) : f (z + l) = f z * exp (B l z) * f l / f 0 := by
     have h_deriv (w : V) :
         HasFDerivAt (fun w : V ↦ f (l + w) / f w * exp (-B l w)) (0 : V →L[ℂ] ℂ) w := by

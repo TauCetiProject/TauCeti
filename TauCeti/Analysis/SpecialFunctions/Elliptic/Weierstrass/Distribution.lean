@@ -178,7 +178,7 @@ theorem exists_weierstrassP_eq_sum_quotientTerm (h : L.lattice ≤ M.lattice) :
   let H := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup
   let Q := M.lattice.toAddSubgroup ⧸ H
   let : NeZero (L.lattice.toAddSubgroup.relIndex M.lattice.toAddSubgroup) :=
-    ⟨IsZLattice.relIndex_ne_zero_of_le h⟩
+    ⟨IsZLattice.relIndex_ne_zero_of_le ℝ h⟩
   let e : Q ≃ Fin (L.lattice.toAddSubgroup.relIndex M.lattice.toAddSubgroup) :=
     H.quotientEquivFin rfl
   refine ⟨fun i ↦ ((e.symm i).out : M.lattice.toAddSubgroup),

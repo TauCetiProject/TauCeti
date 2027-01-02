@@ -10,22 +10,27 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Matrix.Basis.Basic
+import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.Algebra.Module.ZLattice.Basic
 import Mathlib.RingTheory.Complex
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
-# Traces of endomorphisms of complex tori
+# Traces of endomorphisms of full lattices
 
-If a complex-linear endomorphism restricts to an endomorphism of a full lattice,
-the integral trace is twice the real part of the complex trace.
-The period equation criterion from `TauCeti.LinearAlgebra.Matrix.Basis.Basic`
-expresses this restriction in coordinates.
+If a real-linear endomorphism restricts to an endomorphism of a full lattice, both endomorphisms
+have the same trace (`Submodule.intCast_trace_eq_of_forall_apply_eq`). If a complex-linear
+endomorphism restricts to an endomorphism of a full lattice, the integral trace is twice the real
+part of the complex trace. The period equation criterion from
+`TauCeti.LinearAlgebra.Matrix.Basis.Basic` expresses this restriction in coordinates.
 
 ## Main results in the namespace `Submodule`
 
-* `intCast_trace_eq_two_mul_re_of_forall_apply_eq` gives the trace identity without
-  choosing bases.
+* `intCast_trace_eq_of_forall_apply_eq`: a lattice endomorphism and its real-linear extension have
+  the same trace.
+* `intCast_trace_eq_two_mul_re_of_forall_apply_eq` gives the trace identity for complex-linear
+  endomorphisms without choosing bases.
 * `intCast_trace_linearMap_toMatrix_eq_two_mul_re_of_linearMap_toMatrix_mul_basis_toMatrix_eq`
   gives the matrix trace identity under the period equation `κ P = P ρ`.
 -/
@@ -35,6 +40,23 @@ public section
 open Module
 
 namespace Submodule
+
+/-- An endomorphism of a full lattice has the same trace as a real-linear extension. -/
+theorem intCast_trace_eq_of_forall_apply_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+    (f : E →ₗ[ℝ] E) (u : L →ₗ[ℤ] L) (h : ∀ x : L, f x = (u x : E)) :
+    (LinearMap.trace ℤ L u : ℝ) = LinearMap.trace ℝ E f := by
+  by_cases hE : FiniteDimensional ℝ E
+  · have := ZLattice.module_free ℝ L
+    have := ZLattice.module_finite ℝ L
+    -- `f` is the base change of `u`, read through the identification `ℝ ⊗[ℤ] L ≃ E`.
+    have hu : (TauCeti.ZLattice.baseChangeEquiv ℝ L).conj (u.baseChange ℝ) = f :=
+      (ZLattice.isBaseChange_subtype ℝ L).algHom_ext _ _ fun x ↦ by
+        simp [LinearEquiv.conj_apply, h]
+    rw [← hu, LinearMap.trace_conj', LinearMap.trace_baseChange, eq_intCast]
+  · have hL : ¬Module.Finite ℤ L := fun _ ↦ hE (ZLattice.finiteDimensional_of_isZLattice L)
+    simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hL,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hE]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
