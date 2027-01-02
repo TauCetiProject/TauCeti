@@ -49,6 +49,9 @@ conjugation scales Haar measure on the points of `N`; see
   conjugation on `N` corresponds to the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
   the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
+* `TauCeti.HopfIdeal.det_adjointRepresentation_eq_mul_of_isCompl`: the determinant of `Ad(g)` is the
+  product of those on `Lie N` and `Lie N'`, if the Lie algebra of the ambient group is their direct
+  sum and `g` normalizes both subgroups.
 * `TauCeti.HopfIdeal.val_stabilizerAdjointDet_of_eq_comapOfSurjective`: for a normal subgroup `N` of
   a closed subgroup `P`, the determinant at a point of `P` is that of the adjoint action of `P`.
 * `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a reduced
@@ -120,6 +123,35 @@ theorem val_stabilizerAdjointDet_apply (g : MulAction.stabilizer (WithConv (H �
   (rfl)
 
 end Det
+
+/-- **The adjoint determinant for two subgroups with complementary Lie algebras.** If the Lie
+algebra of the ambient group is the direct sum of those of two closed subgroups, and both of these
+are finite free, then the determinant of `Ad(g)` for a rational point `g` normalizing both subgroups
+is the product of the determinants of its actions on their Lie algebras. -/
+theorem det_adjointRepresentation_eq_mul_of_isCompl {J : HopfIdeal R H}
+    [Module.Finite R (I.lieSubalgebra (B := R))] [Module.Free R (I.lieSubalgebra (B := R))]
+    [Module.Finite R (J.lieSubalgebra (B := R))] [Module.Free R (J.lieSubalgebra (B := R))]
+    (h : IsCompl (I.lieSubalgebra (B := R)).toSubmodule (J.lieSubalgebra (B := R)).toSubmodule)
+    {g : WithConv (H →ₐ[R] R)} (hI : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
+    (hJ : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) J) :
+    LinearMap.det (Derivation.adjointRepresentation R H R g) =
+      I.stabilizerAdjointDet ⟨g, hI⟩ * J.stabilizerAdjointDet ⟨g, hJ⟩ := by
+  have hmap {I : HopfIdeal R H} (hg : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I) :
+      (I.lieSubalgebra (B := R)).toSubmodule ∈
+        Module.End.invtSubmodule (Derivation.adjointRepresentation R H R g) := fun d hd ↦ by
+    simpa using adjointRepresentation_apply_mem_lieSubalgebra
+      (mem_stabilizer_iff_conjugate_eq_self.mp hg).ge hd
+  rw [LinearMap.det_eq_det_restrict_mul_of_isCompl h (hmap hI) (hmap hJ),
+    val_stabilizerAdjointDet_apply, val_stabilizerAdjointDet_apply,
+    LinearMap.projectiveDet_eq_det, LinearMap.projectiveDet_eq_det]
+  have hres {I : HopfIdeal R H} (hg : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I) :
+      (Derivation.adjointRepresentation R H R g).restrict (hmap hg) =
+        I.stabilizerAdjointRepresentation ⟨g, hg⟩ :=
+    LinearMap.ext fun d ↦ Subtype.ext <|
+      (congrArg Subtype.val (LinearMap.restrict_apply (hmap hg) d)).trans <| by
+        rw [I.coe_stabilizerAdjointRepresentation_apply ⟨g, hg⟩ d, Algebra.ofId_self,
+          AlgHom.mapValue_id, MonoidHom.id_apply]
+  exact congrArg₂ _ (congrArg _ (hres hI)) (congrArg _ (hres hJ))
 
 /-- **The differential of conjugation between closed subgroups is the adjoint action.** Let `N` be
 the closed subgroup cut out by `I`, and let `J` cut out `gNg⁻¹` for a rational point `g`. The

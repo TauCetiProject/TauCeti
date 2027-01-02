@@ -33,7 +33,8 @@ maximal ideal `𝔪` of `𝒪`, are compact open pro-`p` subgroups, and they are
 = GL_m` this gives a compact open pro-`p` subgroup of the group of invertible matrices over `E`. An
 affine group of finite type over `E` is a closed subgroup of some `GL_n`, so its group of points
 over `E` also has arbitrarily small compact open subgroups whose pro-order is invertible in a ring
-where `p` is a unit.
+where `p` is a unit. By base change the same holds for the points over `E` of an affine group of
+finite type over any commutative ring `R` with a homomorphism `R → E`.
 
 ## Main results
 
@@ -50,7 +51,7 @@ where `p` is a unit.
   `A` of characteristic zero.
 * `TauCeti.HopfAlgebra.hasCofinalUnitProOrder`: arbitrarily small compact open subgroups of `G(E)`
   have pro-order invertible in `A`, if the order of the residue field is a unit in `A`, for every
-  affine group `G` of finite type over `E`.
+  affine group `G` of finite type over a commutative ring `R` of which `E` is an algebra.
 
 ## References
 
@@ -61,7 +62,7 @@ where `p` is a unit.
 public section
 
 open Topology WithConv
-open scoped ValuativeRel
+open scoped ValuativeRel TensorProduct
 
 namespace TauCeti
 
@@ -152,15 +153,18 @@ end GeneralLinear
 
 namespace HopfAlgebra
 
-/-- Let `G = Spec H` be an affine group of finite type over a nonarchimedean local field `E`. If the
-order of the residue field of `E` is a unit in `A`, then the compact open subgroups of `G(E)` of
-invertible pro-order in `A` form a neighbourhood basis of `1`. -/
-theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] {E H : Type*} [Field E] [ValuativeRel E]
-    [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [_root_.HopfAlgebra E H]
-    [Algebra.FiniteType E H] (hq : IsUnit (Nat.card 𝓀[E] : A)) :
-    HasCofinalUnitProOrder A (WithConv (H →ₐ[E] E)) :=
-  let e := Classical.arbitrary (GeneralLinear.ClosedImmersion E H)
-  (GeneralLinear.hasCofinalUnitProOrder E (Fin e.dim) hq).comap (e.isClosedEmbedding_onPoints E)
+/-- Let `G = Spec H` be an affine group of finite type over a commutative ring `R`, and let `E` be a
+nonarchimedean local field that is an `R`-algebra, for instance `R = E`. If the order of the residue
+field of `E` is a unit in `A`, then the compact open subgroups of `G(E)` of invertible pro-order in
+`A` form a neighbourhood basis of `1`. -/
+theorem hasCofinalUnitProOrder {A : Type*} [Semiring A] {R E H : Type*} [CommRing R] [Field E]
+    [Algebra R E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H]
+    [_root_.HopfAlgebra R H] [Algebra.FiniteType R H] (hq : IsUnit (Nat.card 𝓀[E] : A)) :
+    HasCofinalUnitProOrder A (WithConv (H →ₐ[R] E)) :=
+  let e := Classical.arbitrary (GeneralLinear.ClosedImmersion E (E ⊗[R] H))
+  ((GeneralLinear.hasCofinalUnitProOrder E (Fin e.dim) hq).comap
+    (e.isClosedEmbedding_onPoints E)).of_equiv
+      PointTopology.baseChangePointsContinuousMulEquiv.symm
 
 end HopfAlgebra
 
