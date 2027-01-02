@@ -29,7 +29,6 @@ universe u v w
 variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q]
 
 local notation "vertexIndex₂" => vertexIndex (Nat.zero_lt_succ 1)
-local notation "arrowIndex₂" => arrowIndex (Nat.lt_succ_self 1)
 
 /-- At cutoff two the vertex indices form the first summand of the path decomposition. -/
 theorem vertexIndex_eq_shortPathTwoEquiv (i : Q) :
@@ -38,7 +37,7 @@ theorem vertexIndex_eq_shortPathTwoEquiv (i : Q) :
 
 /-- At cutoff two the arrow indices form the second summand of the path decomposition. -/
 theorem _root_.Quiver.Hom.arrowIndex_eq_shortPathTwoEquiv {i j : Q} (a : i ⟶ j) :
-    arrowIndex₂ a = shortPathTwoEquiv (.inr ⟨i, j, a⟩) :=
+    arrowIndex (Nat.lt_succ_self 1) a = shortPathTwoEquiv (.inr ⟨i, j, a⟩) :=
   Subtype.ext (coe_shortPathTwoEquiv_inr ⟨i, j, a⟩).symm
 
 variable [Finite Q]

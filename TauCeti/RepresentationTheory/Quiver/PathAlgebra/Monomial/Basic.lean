@@ -215,9 +215,10 @@ theorem isMonomialIdeal_iff_eq_span {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
     IsMonomialIdeal I ↔ I = (TwoSidedIdeal.span
       (ofPath '' {p : Quiver.TotalPath Q | (ofPath p : pathAlgebra k Q) ∈ I})).asIdeal := by
   refine ⟨fun h => le_antisymm ?_ ?_, fun he => he.symm ▸ isMonomialIdeal_span _⟩
-  · intro x hx
-    refine (isMonomialIdeal_span _).mem_iff.mpr fun p hp => ?_
-    exact TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨p, h x hx p hp, rfl⟩)
+  · refine h.eq_span_zeroPaths.le.trans (Ideal.span_le.mpr ?_)
+    intro x hx
+    obtain ⟨hm, p, rfl⟩ := mem_zeroPaths_iff.mp hx
+    exact TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨p, hm, rfl⟩)
   · apply le_trans (TwoSidedIdeal.asIdeal.monotone (TwoSidedIdeal.span_le.mpr ?_))
       (Ideal.asIdeal_toTwoSided I).le
     rintro _ ⟨p, hp, rfl⟩
