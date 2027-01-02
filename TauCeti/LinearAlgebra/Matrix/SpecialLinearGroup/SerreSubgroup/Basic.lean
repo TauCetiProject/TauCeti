@@ -296,6 +296,16 @@ theorem exists_serreElementarySubgroup_le (H : Subgroup (SpecialLinearGroup (Fin
   exact ⟨_, by simpa [Ideal.span_singleton_eq_bot] using hm, hH⟩
 
 omit [CharZero A] in
+/-- When the natural number `p` is invertible, every finite-index subgroup of `SL₂(A)`
+contains Serre's elementary subgroup at a positive integer level prime to `p`. -/
+theorem exists_serreElementarySubgroup_le_of_isUnit_natCast
+    (H : Subgroup (SpecialLinearGroup (Fin 2) A)) [H.FiniteIndex] {p : ℕ}
+    (hu : IsUnit (p : A)) :
+    ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ (Ideal.span {(m : A)}).serreElementarySubgroup ≤ H := by
+  exact H.exists_normalClosure_transvection_span_le_of_isUnit_natCast zero_ne_one hu
+
+
+omit [CharZero A] in
 /-- **Levels of finite-index subgroups from units.** If `A` has a unit of infinite order, then, in
 every characteristic, every finite-index subgroup of `SL₂(A)` contains Serre's relative elementary
 subgroup `Eˢ(A, I)` for some nonzero ideal `I`. -/
