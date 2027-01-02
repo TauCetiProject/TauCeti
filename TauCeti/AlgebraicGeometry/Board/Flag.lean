@@ -360,13 +360,25 @@ theorem zeroIdealSheaf_pullback_x (g : Y ⟶ X) :
     (F.pullback g).Hx.zeroIdealSheaf (F.pullback g).x = (F.Hx.zeroIdealSheaf F.x).comap g :=
   F.Hx.zeroIdealSheaf_pullbackSections g F.x
 
+/-- The zero scheme of the pulled-back `y` is the pull-back of the zero scheme of `y`. -/
+@[simp]
+theorem zeroIdealSheaf_pullback_y (g : Y ⟶ X) :
+    (F.pullback g).H.zeroIdealSheaf (F.pullback g).y = (F.H.zeroIdealSheaf F.y).comap g :=
+  F.H.zeroIdealSheaf_pullbackSections g F.y
+
+/-- The zero scheme of the pulled-back `w` is the pull-back of the zero scheme of `w`. -/
+@[simp]
+theorem zeroIdealSheaf_pullback_w (g : Y ⟶ X) :
+    (F.pullback g).H.zeroIdealSheaf (F.pullback g).w = (F.H.zeroIdealSheaf F.w).comap g :=
+  F.H.zeroIdealSheaf_pullbackSections g F.w
+
 /-- The zero scheme of a pulled-back axis is the pull-back of the zero scheme of the axis. -/
 @[simp]
 theorem zeroIdealSheaf_pullback_axis (g : Y ⟶ X) (b : Axis) :
     (F.pullback g).H.zeroIdealSheaf ((F.pullback g).axis b) =
       (F.H.zeroIdealSheaf (F.axis b)).comap g := by
-  rw [pullback_axis]
-  exact F.H.zeroIdealSheaf_pullbackSections g (F.axis b)
+  cases b
+  exacts [F.zeroIdealSheaf_pullback_y g, F.zeroIdealSheaf_pullback_w g]
 
 /-- The thickenings of a pulled-back flag are the pull-backs of the thickenings. -/
 @[simp]

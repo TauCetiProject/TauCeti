@@ -101,6 +101,8 @@ variable {X Y : Scheme.{u}}
 
 /-- The locus where the pull-back of a global section of a line bundle generates the pulled-back
 line bundle is the preimage of the locus where the section generates. -/
+-- Not a `simp` lemma: `Opens.map_top` rewrites `g ⁻¹ᵁ ⊤` in the type of the pulled-back section, so
+-- the left-hand side is not in `simp` normal form.
 theorem nonvanishingLocus_pullbackSections (g : Y ⟶ X) (L : InvertibleSheaf X)
     (s : Γ(L.obj, ⊤)) :
     ((InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus (U := ⊤)
