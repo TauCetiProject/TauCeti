@@ -92,7 +92,7 @@ open TauCeti
 
 namespace MeasureTheory.MeasurePreserving
 
-variable [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
+variable [MeasurableSpace Ω] {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
 
 /-- Almost everywhere, the normalized logarithms of all singular values of the cocycle
@@ -105,7 +105,7 @@ theorem tendsto_log_singularValues_cocycle (hT : MeasurePreserving T μ μ)
       Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ *
         Real.log ((cocycle A T n x).toLinearMap.singularValues i)) atTop
         (𝓝 (lyapunovExponent A T i x)) := by
-  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).1
+  have h := hT.ae_tendsto_lyapunovSum hA hinv hA₁ hA₂
   filter_upwards [ae_all_iff.2 h,
     ae_all_iff.2 (hT.quasiMeasurePreserving.ae_isUnit_cocycle hinv)] with x hlim hx
   intro i hi

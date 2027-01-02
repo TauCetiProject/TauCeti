@@ -32,12 +32,14 @@ import TauCeti.Probability.Ergodic.InvariantSigma
 /-!
 # Birkhoff's pointwise and `Lᵖ` ergodic theorems
 
-This file establishes Birkhoff's pointwise ergodic theorem and the accompanying `Lᵖ` (`1 ≤ p < ∞`)
-ergodic theorem for a measure-preserving endomorphism `T` of a finite measure space `(Ω, μ)` and
-an observable `f : Ω → E` taking values in a real Banach space `E`.
+Let `T` preserve a measure `μ` on `Ω` and let `f : Ω → E` take values in a real Banach space.
+For integrable `f`, Birkhoff's pointwise ergodic theorem identifies the limit of the averages
+with the conditional expectation when `μ` is σ-finite on the invariant σ-algebra. For finite `μ`
+and `f` in `Lᵖ` with `1 ≤ p < ∞`, the averages also converge in `Lᵖ`.
 
-The proof for real-valued observables follows the standard maximal-ergodic route (as in Garsia's
-presentation of Hopf's maximal ergodic theorem, Billingsley's *Ergodic Theory and Information*, and
+For finite measures, the proof for real-valued observables follows the standard maximal-ergodic
+route (as in Garsia's presentation of Hopf's maximal ergodic theorem,
+Billingsley's *Ergodic Theory and Information*, and
 Einsiedler–Ward, *Ergodic Theory*, Chapter 2): Mathlib's maximal ergodic theorem
 (`mul_measureReal_lt_birkhoffAverageSup_le_integral` and
 `mul_measureReal_lt_birkhoffAverageSup_le_norm`) shows that the upper and lower `EReal` limits of
@@ -51,6 +53,8 @@ convergence holds on simple functions by linearity and transfers to all `Integra
 `1 ≤ p < ∞` then follows directly from uniform integrability of the iterates `f ∘ T^[k]` and their
 averages (`ProbabilityTheory.MemLp.uniformIntegrable_of_identDistrib`, `uniformIntegrable_average`,
 `MemLp.condExp`, and `tendsto_Lp_finite_of_tendsto_ae`) combined with the pointwise theorem.
+The pointwise theorem for measures σ-finite on the invariant σ-algebra follows by restricting
+to invariant spanning sets of finite measure.
 
 Supporting general-purpose lemmas live in their canonical homes: function-level identities in
 `TauCeti.Dynamics.BirkhoffSum.Average`, pointwise norm bounds in

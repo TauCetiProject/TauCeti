@@ -93,13 +93,15 @@ namespace MeasureTheory.MeasurePreserving
 variable [MeasurableSpace Ω] {μ : Measure Ω} {E : Type*} [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
 
-/-- **The sum of the Lyapunov exponents.** Let `T` preserve a finite measure and let the
-generator `A` be almost everywhere invertible with `log |det A|` integrable. Then the sum of the
+/-- **The sum of the Lyapunov exponents.** Let `T` preserve a measure σ-finite on the
+invariant σ-algebra and let the generator `A` be almost everywhere invertible with
+`log |det A|` integrable. Then the sum of the
 `dim E` Lyapunov exponents is almost everywhere the conditional expectation of `log |det A|` on
 the σ-algebra of `T`-invariant sets. The integrability holds under the hypotheses of the
 Furstenberg–Kesten theorem: since `|det A| = ‖⋀ᵈ A‖` for `d = dim E`, it is the case `k = d`,
 `n = 1` of `MeasureTheory.MeasurePreserving.integrable_log_wedgeNorm_cocycle`. -/
-theorem sum_range_lyapunovExponent_ae_eq_condExp [IsFiniteMeasure μ]
+theorem sum_range_lyapunovExponent_ae_eq_condExp
+    [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))]
     (hT : MeasurePreserving T μ μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hdet : Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ) :
     (fun x ↦ ∑ i ∈ Finset.range (finrank ℝ E), lyapunovExponent A T i x) =ᵐ[μ]
@@ -120,21 +122,23 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_log_abs_det
   simpa [wedgeNorm_finrank] using
     (MeasurePreserving.id μ).integrable_log_wedgeNorm_cocycle hA hinv hA₁ hA₂ (finrank ℝ E) 1
 
-/-- If `T` preserves a finite measure and `A` is almost everywhere invertible with `log |det A|`
-integrable, then the integral of the sum of the Lyapunov exponents is that of `log |det A|`. -/
-theorem integral_sum_range_lyapunovExponent [IsFiniteMeasure μ]
+/-- If `T` preserves a measure σ-finite on the invariant σ-algebra and `A` is almost everywhere
+invertible with `log |det A|` integrable, then the integral of the sum of the Lyapunov exponents
+is that of `log |det A|`. -/
+theorem integral_sum_range_lyapunovExponent
+    [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))]
     (hT : MeasurePreserving T μ μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hdet : Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ) :
     ∫ x, ∑ i ∈ Finset.range (finrank ℝ E), lyapunovExponent A T i x ∂μ =
       ∫ x, Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)| ∂μ := by
   rw [integral_congr_ae (hT.sum_range_lyapunovExponent_ae_eq_condExp hinv hdet), integral_condExp]
-  exact MeasurableSpace.invariants_le T
 
-/-- If `T` preserves a finite measure and `A` is almost everywhere invertible with `log |det A|`
-integrable, then the volume growth of the cocycle on the whole space has almost everywhere the sum
-of the Lyapunov exponents as its exponential rate. -/
-theorem ae_tendsto_log_normDet_cocycle [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
-    (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+/-- If `T` preserves a measure σ-finite on the invariant σ-algebra and `A` is almost everywhere
+invertible with `log |det A|` integrable, then the volume growth of the cocycle on the whole space
+has almost everywhere the sum of the Lyapunov exponents as its exponential rate. -/
+theorem ae_tendsto_log_normDet_cocycle
+    [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))]
+    (hT : MeasurePreserving T μ μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hdet : Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ) :
     ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ *
       Real.log (cocycle A T n x).toLinearMap.normDet) atTop

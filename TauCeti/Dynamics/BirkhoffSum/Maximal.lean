@@ -16,6 +16,9 @@ Complements `Mathlib.Dynamics.BirkhoffSum.Maximal` with a weak-type inequality f
 `birkhoffAverageSup T (‖f ·‖)` over a measure-preserving endomorphism of an arbitrary measure space,
 and with the almost-everywhere finiteness of this function when `fun y ↦ ‖f y‖` is integrable.
 
+The finite-measure localization argument is adapted from the indicator case in
+`TauCeti.Dynamics.Ergodic.SharedVisits`.
+
 ## Main results
 
 * `MeasureTheory.MeasurePreserving.ofReal_mul_measure_lt_birkhoffAverageSup_norm_le` — the weak-type
@@ -51,8 +54,6 @@ theorem ofReal_mul_measure_lt_birkhoffAverageSup_norm_le (hT : MeasurePreserving
     simp [B, birkhoffAverageSup, lt_iSup_iff]
   rw [hset, measure_iUnion_eq_iSup_accumulate, ENNReal.mul_iSup]
   refine iSup_le fun n ↦ ?_
-  -- This generalizes the localization in the original SharedVisits indicator proofs
-  -- measure_maximalMissSet_inter_le and measure_maximalMissSet_le_of_measurable.
   -- The set `S` where one of the first averages exceeds `a` has finite measure, so that the
   -- maximal ergodic theorem applies to the integrable function `g - a 1_S`.
   let S : Set Ω := Set.accumulate B n

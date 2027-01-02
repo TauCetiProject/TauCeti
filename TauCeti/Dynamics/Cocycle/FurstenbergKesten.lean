@@ -290,24 +290,24 @@ namespace Ergodic
 
 /-! ### Ergodic constancy -/
 
-/-- **Ergodic constancy of the volume growth rates.** For an ergodic `T` on a finite measure space
+/-- **Ergodic constancy of the volume growth rates.** For an ergodic `T`
 and a generator satisfying the hypotheses of the Furstenberg–Kesten theorem, each growth rate
 `lyapunovSum A T k` is almost everywhere equal to a constant `c k`. -/
-theorem exists_ae_lyapunovSum_eq [IsFiniteMeasure μ] (hT : Ergodic T μ)
+theorem exists_ae_lyapunovSum_eq (hT : Ergodic T μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
     ∃ c : ℕ → ℝ, ∀ᵐ x ∂μ, ∀ k, lyapunovSum A T k x = c k := by
   have h k := hT.ae_eq_const_of_ae_eq_comp_ae
-    (hT.toMeasurePreserving.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).2.1.aestronglyMeasurable
+    (hT.toMeasurePreserving.integrable_lyapunovSum hA hinv hA₁ hA₂ k).aestronglyMeasurable
     (lyapunovSum_comp_ae_eq hinv k)
   choose c hc using h
   exact ⟨c, ae_all_iff.2 hc⟩
 
-/-- **Ergodic constancy of the Lyapunov exponents.** For an ergodic `T` on a finite measure space
+/-- **Ergodic constancy of the Lyapunov exponents.** For an ergodic `T`
 and a generator satisfying the hypotheses of the Furstenberg–Kesten theorem, each Lyapunov
 exponent `lyapunovExponent A T i` is almost everywhere equal to a constant `c i`. -/
-theorem exists_ae_lyapunovExponent_eq [IsFiniteMeasure μ] (hT : Ergodic T μ)
+theorem exists_ae_lyapunovExponent_eq (hT : Ergodic T μ)
     (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
     (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
     (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :

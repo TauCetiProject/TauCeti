@@ -10,6 +10,10 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Measurability of upper exponential growth
+
+`AEMeasurable.expGrowthSup` shows that the upper exponential growth rate of a sequence of
+almost everywhere measurable `ℝ≥0∞`-valued functions is almost everywhere measurable.
+Applied to norms, it gives measurability of the vector and maximal exponents of linear cocycles.
 -/
 
 public section
