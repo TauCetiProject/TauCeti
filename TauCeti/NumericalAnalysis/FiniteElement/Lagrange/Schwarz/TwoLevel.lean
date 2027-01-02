@@ -287,8 +287,8 @@ private theorem norm_sq_add_le_of_norm_sub_sq_le {F : Type*} [SeminormedAddCommG
         linarith
     _ = _ := by ring
 
-/-- **The two-level decomposition by a Scott–Zhang approximation and cutoffs.** For positive degrees
-`l`, `k` and every real `σ` there is `C ≥ 0` with the following property. Let the mesh `M` refine
+/-- **Two-level decomposition with cellwise Lipschitz constants.** For positive degrees `l`, `k` and
+every real `σ` there is `C ≥ 0` with the following property. Let the mesh `M` refine
 the mesh `M₀` of the same open domain, with `h_K ≤ σ ρ_K` for every cell of either and with `M₀`
 having connected stars, and let every cell of `M` belong to at most `N` of the finitely many sets
 `S j`, which carry a nodal partition of unity with Lipschitz constant `L i` on the cell `i`. Then

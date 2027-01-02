@@ -7,27 +7,30 @@ module
 
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import Mathlib.Analysis.Calculus.TaylorIntegral
 import Mathlib.Analysis.Convex.Star
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.Wkp.StarConvex
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Tightness
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Sobolev functions on a boundary layer
 
-Let `U` be a bounded open set in a finite-dimensional real inner product space of dimension `n`,
+Let `U` be a bounded measurable set in a finite-dimensional real normed space of dimension `n`,
 contained in the closed ball of radius `H` about `x₀` and star-convex with respect to every point of
 the open ball of radius `ρ` about `x₀`, for example a convex set containing that ball. The boundary
 layer of width `t` is the set `U ∩ thickening t Uᶜ` of the points of `U` at distance less than `t`
 from the complement. This file bounds integrals over the layer by the relative width `t / ρ`:
 
-* for a continuously differentiable function `f` on the whole space,
-  `∫_layer |f| ≤ 2ⁿ (n + 2) (t / ρ) (∫_U |f| + H ∫_U |∇f|)`
+* for a continuously differentiable function `f` on the whole space with values in a normed space,
+  `∫_layer ‖f‖ ≤ 2ⁿ (n + 2) (t / ρ) (∫_U ‖f‖ + H ∫_U ‖Df‖)`
   (`TauCeti.setIntegral_norm_inter_thickening_compl_le`);
-* for `u ∈ W^{1,2}(U)`,
+* for `U` open in an inner product space and `u ∈ W^{1,2}(U)`,
   `∫_layer u² ≤ 2ⁿ⁺¹ (n + 2) (t / ρ) (‖u‖² + H ‖u‖ ‖∇u‖)`
   (`TauCeti.W1p.setIntegral_value_sq_inter_thickening_compl_le`).
 
@@ -36,7 +39,7 @@ So the `L²` norm on a layer is small like the square root of its width, which i
 region where neighbouring subdomains overlap.
 
 The proof compares `f` with its dilates about `x₀`. The dilate of `U` by the factor `1 - t / ρ`
-does not meet the layer, so the integral of `|f|` over the layer is at most the difference of its
+does not meet the layer, so the integral of `‖f‖` over the layer is at most the difference of its
 integrals over `U` and over the dilate. That difference is of order `t / ρ` by the change of
 variables formula and the fundamental theorem of calculus on the segments towards `x₀`. The bound
 for Sobolev functions follows by density of the test functions of the whole space.
@@ -62,79 +65,72 @@ variable {E : Type*} [NormedAddCommGroup E]
 
 /-! ### Dilates of a star-shaped set -/
 
-section Dilate
-
-variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
-  (μ : Measure E) [μ.IsAddHaarMeasure]
-
-/-- Substituting the dilation by `r > 0` about `x₀` in an integral over `U`. -/
-private theorem setIntegral_comp_dilate (U : Set E) (x₀ : E) (g : E → ℝ) {r : ℝ} (hr : 0 < r) :
-    ∫ x in U, g (x₀ + r • (x - x₀)) ∂μ =
-      (r ^ finrank ℝ E)⁻¹ * ∫ z in (fun x ↦ x₀ + r • (x - x₀)) '' U, g z ∂μ := by
-  have h (x : E) : x₀ + r • (x - x₀) = (x₀ - r • x₀) + r • x := by module
-  have hinj : Function.Injective fun x : E ↦ (x₀ - r • x₀) + r • x :=
-    (add_right_injective _).comp (smul_right_injective E hr.ne')
-  simp only [h]
-  have := Measure.setIntegral_comp_add_smul μ g (x₀ - r • x₀) r
-    ((fun x ↦ (x₀ - r • x₀) + r • x) '' U)
-  rwa [hinj.preimage_image, abs_of_pos (by positivity), smul_eq_mul] at this
-
-end Dilate
-
 section Smooth
 
 variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {U : Set E} {x₀ : E} {H : ℝ}
 
-/-- A continuous function is integrable on a bounded set. -/
-private theorem integrableOn_of_continuous (hUb : Bornology.IsBounded U) {g : E → ℝ}
-    (hg : Continuous g) : IntegrableOn g U μ :=
-  (hg.continuousOn.integrableOn_compact hUb.isCompact_closure).mono_set subset_closure
+/-- The integral of a continuous function over the part of `U` outside its dilate by the factor
+`r`, in the coordinates of `U`. -/
+private theorem setIntegral_sdiff_dilate_eq (hUb : Bornology.IsBounded U) (hU : MeasurableSet U)
+    (hstar : StarConvex ℝ x₀ U) {g : E → ℝ} (hg : Continuous g) {r : ℝ} (hr₀ : 0 < r)
+    (hr₁ : r ≤ 1) :
+    ∫ x in U \ (fun x ↦ x₀ + r • (x - x₀)) '' U, g x ∂μ =
+      ∫ x in U, g x ∂μ - r ^ finrank ℝ E * ∫ x in U, g (x₀ + r • (x - x₀)) ∂μ := by
+  have h (x : E) : x₀ + r • (x - x₀) = (x₀ - r • x₀) + r • x := by module
+  have hemb : MeasurableEmbedding fun x : E ↦ x₀ + r • (x - x₀) := by
+    simp only [h]
+    exact (measurableEmbedding_addLeft _).comp (measurableEmbedding_const_smul₀ hr₀.ne')
+  have hsub : (fun x ↦ x₀ + r • (x - x₀)) '' U ⊆ U := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact hstar.add_smul_sub_mem hx hr₀.le hr₁
+  rw [setIntegral_sdiff (hemb.measurableSet_image.2 hU) (hg.integrableOn_of_isBounded hUb) hsub]
+  have hT := (r • LinearMap.id : E →ₗ[ℝ] E).integral_image_affine (x₀ - r • x₀) g U μ
+  simp only [LinearMap.smul_apply, LinearMap.id_apply, LinearMap.det_smul, LinearMap.det_id,
+    mul_one, abs_of_pos (pow_pos hr₀ _), smul_eq_mul, integral_const_mul] at hT
+  simp only [h, hT]
 
 /-- The integral of a nonnegative continuous function over a dilate of `U` by a factor in
 `[1/2, 1]`, in the coordinates of `U`. -/
-private theorem setIntegral_comp_dilate_le (hUb : Bornology.IsBounded U)
+private theorem setIntegral_comp_dilate_le (hUb : Bornology.IsBounded U) (hU : MeasurableSet U)
     (hstar : StarConvex ℝ x₀ U) {g : E → ℝ} (hg : Continuous g)
     (hg₀ : ∀ x, 0 ≤ g x) {r : ℝ} (hr : r ∈ Icc (1 / 2 : ℝ) 1) :
     ∫ x in U, g (x₀ + r • (x - x₀)) ∂μ ≤ 2 ^ finrank ℝ E * ∫ x in U, g x ∂μ := by
   have hr₀ : 0 < r := by linarith [hr.1]
-  rw [setIntegral_comp_dilate μ U x₀ g hr₀, ← inv_pow]
-  have hsub : (fun x ↦ x₀ + r • (x - x₀)) '' U ⊆ U := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact hstar.add_smul_sub_mem hx hr₀.le hr.2
-  refine mul_le_mul (pow_le_pow_left₀ (by positivity) ?_ _) ?_
-    (integral_nonneg fun _ ↦ hg₀ _) (by positivity)
-  · exact (inv_le_comm₀ hr₀ two_pos).2 (by linarith [hr.1])
-  · exact setIntegral_mono_set (integrableOn_of_continuous hUb hg)
-      (ae_of_all _ hg₀) (ae_of_all _ hsub)
+  have h := setIntegral_sdiff_dilate_eq (μ := μ) hUb hU hstar hg hr₀ hr.2
+  have h₀ : 0 ≤ ∫ x in U \ (fun x ↦ x₀ + r • (x - x₀)) '' U, g x ∂μ := integral_nonneg hg₀
+  calc ∫ x in U, g (x₀ + r • (x - x₀)) ∂μ
+      ≤ (2 * r) ^ finrank ℝ E * ∫ x in U, g (x₀ + r • (x - x₀)) ∂μ :=
+        le_mul_of_one_le_left (integral_nonneg fun _ ↦ hg₀ _)
+          (one_le_pow₀ (by linarith [hr.1]))
+    _ = 2 ^ finrank ℝ E * (r ^ finrank ℝ E * ∫ x in U, g (x₀ + r • (x - x₀)) ∂μ) := by
+        rw [mul_pow, mul_assoc]
+    _ ≤ _ := by
+        gcongr
+        linarith
 
 omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- The fundamental theorem of calculus on the segment from `x₀ + s (x - x₀)` to `x`. -/
-private theorem norm_le_norm_comp_dilate_add {f : E → ℝ} (hf : ContDiff ℝ 1 f) {s : ℝ} (hs : s ≤ 1)
+/-- The displacement bound on the segment from `x₀ + s (x - x₀)` to `x`. -/
+private theorem norm_le_norm_comp_dilate_add {f : E → F} (hf : ContDiff ℝ 1 f) {s : ℝ} (hs : s ≤ 1)
     {x : E} (hx : ‖x - x₀‖ ≤ H) : ‖f x‖ ≤ ‖f (x₀ + s • (x - x₀))‖ +
       ∫ r in s..1, H * ‖fderiv ℝ f (x₀ + r • (x - x₀))‖ := by
   have _ : Continuous (fderiv ℝ f) := hf.continuous_fderiv one_ne_zero
-  have hderiv (r : ℝ) : HasDerivAt (fun r : ℝ ↦ f (x₀ + r • (x - x₀)))
-      (fderiv ℝ f (x₀ + r • (x - x₀)) (x - x₀)) r := by
-    have h : HasDerivAt (fun r : ℝ ↦ x₀ + r • (x - x₀)) (x - x₀) r := by
-      simpa using ((hasDerivAt_id r).smul_const (x - x₀)).const_add x₀
-    exact ((hf.differentiable one_ne_zero _).hasFDerivAt).comp_hasDerivAt r h
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := s) (b := 1)
-    (fun r _ ↦ hderiv r) (Continuous.intervalIntegrable (by fun_prop) _ _)
-  rw [one_smul, add_sub_cancel] at hftc
-  have hle : ‖f x - f (x₀ + s • (x - x₀))‖ ≤
-      ∫ r in s..1, H * ‖fderiv ℝ f (x₀ + r • (x - x₀))‖ := by
-    rw [← hftc]
-    refine intervalIntegral.norm_integral_le_of_norm_le hs (ae_of_all _ fun r _ ↦ ?_)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-    rw [mul_comm]
-    exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+  have hfd : Differentiable ℝ f := hf.differentiable one_ne_zero
+  have hline : Differentiable ℝ fun r : ℝ ↦ f (x₀ + r • (x - x₀)) := by fun_prop
+  have hle := norm_sub_le_integral_of_norm_deriv_le_of_le
+    (B := fun r ↦ H * ‖fderiv ℝ f (x₀ + r • (x - x₀))‖) hs
+    hline.continuous.continuousOn hline.differentiableOn (ae_of_all _ fun r _ ↦ by
+      rw [(hfd _).deriv_comp_add_smul, mul_comm]
+      exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+  simp only [one_smul, add_sub_cancel] at hle
   linarith [norm_le_norm_add_norm_sub' (f x) (f (x₀ + s • (x - x₀)))]
 
 /-- A continuously differentiable function differs from its dilate by the integral of its gradient
 along the segments towards the centre. -/
 private theorem integral_norm_le_integral_norm_comp_dilate_add (hUb : Bornology.IsBounded U)
-    (hUm : MeasurableSet U) (hstar : StarConvex ℝ x₀ U) (hH : U ⊆ closedBall x₀ H) {f : E → ℝ}
+    (hUm : MeasurableSet U) (hstar : StarConvex ℝ x₀ U) (hH : U ⊆ closedBall x₀ H) {f : E → F}
     (hf : ContDiff ℝ 1 f) {s : ℝ} (hs : s ∈ Icc (1 / 2 : ℝ) 1) :
     ∫ x in U, ‖f x‖ ∂μ ≤ ∫ x in U, ‖f (x₀ + s • (x - x₀))‖ ∂μ +
       (1 - s) * (2 ^ finrank ℝ E * (H * ∫ x in U, ‖fderiv ℝ f x‖ ∂μ)) := by
@@ -151,17 +147,17 @@ private theorem integral_norm_le_integral_norm_comp_dilate_add (hUb : Bornology.
         (prod_mono uIoc_subset_uIcc subset_closure)
   have hswap := intervalIntegral_integral_swap hint
   have hint' : IntegrableOn (fun x ↦ ∫ r in s..1, H * ‖fderiv ℝ f (x₀ + r • (x - x₀))‖) U μ := by
-    refine integrableOn_of_continuous hUb ?_
+    refine Continuous.integrableOn_of_isBounded ?_ hUb
     exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) _ _
   calc ∫ x in U, ‖f x‖ ∂μ
       ≤ ∫ x in U, (‖f (x₀ + s • (x - x₀))‖ +
           ∫ r in s..1, H * ‖fderiv ℝ f (x₀ + r • (x - x₀))‖) ∂μ :=
-        setIntegral_mono_on (integrableOn_of_continuous hUb (by fun_prop))
-          ((integrableOn_of_continuous hUb (by fun_prop)).add hint') hUm
+        setIntegral_mono_on (Continuous.integrableOn_of_isBounded (by fun_prop) hUb)
+          ((Continuous.integrableOn_of_isBounded (by fun_prop) hUb).add hint') hUm
           fun x hx ↦ norm_le_norm_comp_dilate_add hf hs.2 (mem_closedBall_iff_norm.1 (hH hx))
     _ = ∫ x in U, ‖f (x₀ + s • (x - x₀))‖ ∂μ +
           ∫ r in s..1, ∫ x in U, H * ‖fderiv ℝ f (x₀ + r • (x - x₀))‖ ∂μ := by
-        rw [integral_add (integrableOn_of_continuous hUb (by fun_prop)) hint', hswap]
+        rw [integral_add (Continuous.integrableOn_of_isBounded (by fun_prop) hUb) hint', hswap]
     _ ≤ _ := by
         gcongr
         refine (intervalIntegral.integral_mono_on hs.2 ?_ intervalIntegrable_const
@@ -170,39 +166,28 @@ private theorem integral_norm_le_integral_norm_comp_dilate_add (hUb : Bornology.
         · rw [intervalIntegrable_iff]
           exact hint.integral_prod_left
         · rw [← integral_const_mul]
-          exact setIntegral_comp_dilate_le hUb hstar (g := fun x ↦ H * ‖fderiv ℝ f x‖)
+          exact setIntegral_comp_dilate_le hUb hUm hstar (g := fun x ↦ H * ‖fderiv ℝ f x‖)
             (by fun_prop) (fun _ ↦ by positivity) ⟨hs.1.trans hr.1, hr.2⟩
 
-/-- The integral of `|f|` over the part of `U` outside its dilate by the factor `s`. -/
-private theorem setIntegral_norm_sdiff_dilate_le (hU : IsOpen U) (hH : U ⊆ closedBall x₀ H)
-    (hstar : StarConvex ℝ x₀ U) {f : E → ℝ} (hf : ContDiff ℝ 1 f) {s : ℝ}
+/-- The integral of `‖f‖` over the part of `U` outside its dilate by the factor `s`. -/
+private theorem setIntegral_norm_sdiff_dilate_le (hU : MeasurableSet U) (hH : U ⊆ closedBall x₀ H)
+    (hstar : StarConvex ℝ x₀ U) {f : E → F} (hf : ContDiff ℝ 1 f) {s : ℝ}
     (hs : s ∈ Icc (1 / 2 : ℝ) 1) :
     ∫ x in U \ (fun x ↦ x₀ + s • (x - x₀)) '' U, ‖f x‖ ∂μ ≤ 2 ^ finrank ℝ E * (1 - s) *
       (finrank ℝ E * ∫ x in U, ‖f x‖ ∂μ + H * ∫ x in U, ‖fderiv ℝ f x‖ ∂μ) := by
   have hUb : Bornology.IsBounded U := isBounded_closedBall.subset hH
   have hs₀ : 0 < s := by linarith [hs.1]
-  set T := (fun x ↦ x₀ + s • (x - x₀)) '' U
-  have hTU : T ⊆ U := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact hstar.add_smul_sub_mem hx hs₀.le hs.2
-  have hTm : MeasurableSet T := by
-    have hT : AffineMap.homothety x₀ s '' U = T := image_congr fun x _ ↦ by
-      rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
-    exact hT ▸ (AffineMap.homothety_isOpenMap x₀ s hs₀.ne' U hU).measurableSet
   set P := ∫ x in U, ‖f (x₀ + s • (x - x₀))‖ ∂μ
   have hP : P ≤ 2 ^ finrank ℝ E * ∫ x in U, ‖f x‖ ∂μ :=
-    setIntegral_comp_dilate_le hUb hstar hf.continuous.norm (fun _ ↦ norm_nonneg _) hs
-  have hTint : ∫ x in T, ‖f x‖ ∂μ = s ^ finrank ℝ E * P := by
-    simp only [P, setIntegral_comp_dilate μ U x₀ (fun x ↦ ‖f x‖) hs₀]
-    rw [mul_inv_cancel_left₀ (by positivity)]
+    setIntegral_comp_dilate_le hUb hU hstar hf.continuous.norm (fun _ ↦ norm_nonneg _) hs
   have hbern : 1 - s ^ finrank ℝ E ≤ finrank ℝ E * (1 - s) := by
     have := one_add_mul_le_pow (a := s - 1) (by linarith) (finrank ℝ E)
     rw [add_sub_cancel] at this
     linarith
-  rw [setIntegral_sdiff hTm (integrableOn_of_continuous hUb hf.continuous.norm) hTU, hTint]
+  rw [setIntegral_sdiff_dilate_eq hUb hU hstar hf.continuous.norm hs₀ hs.2]
   calc _ ≤ (1 - s ^ finrank ℝ E) * P +
         (1 - s) * (2 ^ finrank ℝ E * (H * ∫ x in U, ‖fderiv ℝ f x‖ ∂μ)) := by
-        linarith [integral_norm_le_integral_norm_comp_dilate_add (μ := μ) hUb hU.measurableSet
+        linarith [integral_norm_le_integral_norm_comp_dilate_add (μ := μ) hUb hU
           hstar hH hf hs]
     _ ≤ finrank ℝ E * (1 - s) * (2 ^ finrank ℝ E * ∫ x in U, ‖f x‖ ∂μ) +
         (1 - s) * (2 ^ finrank ℝ E * (H * ∫ x in U, ‖fderiv ℝ f x‖ ∂μ)) := by
@@ -217,16 +202,17 @@ end Smooth
 section Estimate
 
 variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {U : Set E} {x₀ : E} {ρ H t : ℝ}
 
-/-- **Integrals over a boundary layer.** Let the bounded open set `U` lie in the closed ball of
-radius `H` about `x₀` and be star-convex with respect to every point of the open ball of radius
-`ρ > 0` about `x₀`. Then for a continuously differentiable function `f`, the integral of `|f|` over
-the points of `U` at distance less than `t` from the complement of `U` is at most
-`2ⁿ (n + 2) (t / ρ) (∫_U |f| + H ∫_U |∇f|)`, where `n` is the dimension of the space. -/
-theorem setIntegral_norm_inter_thickening_compl_le (hU : IsOpen U) (hH : U ⊆ closedBall x₀ H)
-    (hρ : 0 < ρ) (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y U) (ht : 0 ≤ t) {f : E → ℝ}
-    (hf : ContDiff ℝ 1 f) :
+/-- **Integrals over a boundary layer.** Let the measurable set `U` lie in the closed ball of radius
+`H` about `x₀` and be star-convex with respect to every point of the open ball of radius `ρ > 0`
+about `x₀`. Then for a continuously differentiable function `f` with values in a normed space, the
+integral of `‖f‖` over the points of `U` at distance less than `t` from the complement of `U` is at
+most `2ⁿ (n + 2) (t / ρ) (∫_U ‖f‖ + H ∫_U ‖Df‖)`, where `n` is the dimension of the space. -/
+theorem setIntegral_norm_inter_thickening_compl_le (hU : MeasurableSet U)
+    (hH : U ⊆ closedBall x₀ H) (hρ : 0 < ρ) (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y U)
+    (ht : 0 ≤ t) {f : E → F} (hf : ContDiff ℝ 1 f) :
     ∫ x in U ∩ thickening t Uᶜ, ‖f x‖ ∂μ ≤ 2 ^ finrank ℝ E * (finrank ℝ E + 2) * (t / ρ) *
       (∫ x in U, ‖f x‖ ∂μ + H * ∫ x in U, ‖fderiv ℝ f x‖ ∂μ) := by
   have hUb : Bornology.IsBounded U := isBounded_closedBall.subset hH
@@ -234,7 +220,7 @@ theorem setIntegral_norm_inter_thickening_compl_le (hU : IsOpen U) (hH : U ⊆ c
   · simp
   have hH₀ : 0 ≤ H := dist_nonneg.trans (mem_closedBall.1 (hH hy))
   have hfi : IntegrableOn (fun x ↦ ‖f x‖) U μ :=
-    integrableOn_of_continuous hUb hf.continuous.norm
+    hf.continuous.norm.integrableOn_of_isBounded hUb
   set n := finrank ℝ E
   set I := ∫ x in U, ‖f x‖ ∂μ
   set B := ∫ x in U, ‖fderiv ℝ f x‖ ∂μ
@@ -301,13 +287,11 @@ private theorem setIntegral_value_sq_restrictL_ofTestFunctionₗ_le
   have hw' : W1p.gradient w =ᵐ[μ.restrict (U : Set E)] ∇ (φ : E → ℝ) :=
     W1p.gradient_restrictL_ofTestFunctionₗ_ae le_top φ
   have hφ : ContDiff ℝ 1 (φ : E → ℝ) := φ.contDiff.of_le (by simp)
-  have h := setIntegral_norm_inter_thickening_compl_le (μ := μ) U.isOpen hH hρ hstar ht
-    (hφ.pow 2)
+  have h := setIntegral_norm_inter_thickening_compl_le (μ := μ) U.isOpen.measurableSet hH hρ hstar
+    ht (hφ.pow 2)
   have hval : ∫ x in U, ‖φ x ^ 2‖ ∂μ = ‖W1p.value w‖ ^ 2 := by
-    rw [← W1p.integral_value_sq_eq_norm_value_sq]
-    refine integral_congr_ae ?_
-    filter_upwards [hw] with x hx
-    rw [hx, norm_pow, Real.norm_eq_abs, sq_abs]
+    simp only [norm_pow]
+    exact (Lp.norm_sq_eq_integral_of_ae_eq hw).symm
   have hgrad : ∫ x in U, ‖fderiv ℝ (fun x ↦ φ x ^ 2) x‖ ∂μ ≤
       2 * (‖W1p.value w‖ * ‖W1p.gradient w‖) := by
     refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left
@@ -352,10 +336,8 @@ theorem W1p.setIntegral_value_sq_inter_thickening_compl_le (hH : (U : Set E) ⊆
   -- The integral over the layer is a squared norm, so it depends continuously on `u`.
   have hnorm (v : W1p μ U 2) : ∫ x in S, W1p.value v x ^ 2 ∂μ =
       ‖LpToLpRestrictCLM E ℝ ℝ (μ.restrict U) 2 S (W1p.value v)‖ ^ 2 := by
-    rw [← Lp.integral_norm_sq_eq_norm_sq, ← hrestrict]
-    refine integral_congr_ae ?_
-    filter_upwards [LpToLpRestrictCLM_coeFn ℝ S (W1p.value v)] with x hx
-    rw [hx, Real.norm_eq_abs, sq_abs]
+    rw [Lp.norm_LpToLpRestrictCLM_sq, hrestrict]
+    simp only [Real.norm_eq_abs, sq_abs]
   have hdense : DenseRange fun φ : 𝓓((⊤ : Opens E), ℝ) ↦
       W1p.restrictL (le_top : U ≤ ⊤) (W1p.ofTestFunctionₗ μ ⊤ 2 φ) := by
     have h := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_forall_starConvex (mu := μ)

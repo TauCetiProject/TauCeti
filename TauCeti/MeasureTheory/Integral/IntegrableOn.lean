@@ -30,6 +30,10 @@ integrable on each piece of a countable measurable partition of a set off which 
 everywhere (`MeasureTheory.AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn`). This
 reduces statements about such functions to statements about integrable ones, piece by piece.
 
+For a measure finite on compact sets, a continuous function on a proper space is integrable on every
+bounded set (`Continuous.integrableOn_of_isBounded`), and a function continuous on a closed ball is
+integrable on the open ball (`ContinuousOn.integrableOn_ball`).
+
 A map into a Borel space that is continuous at almost every point is almost everywhere measurable,
 with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): its continuity set has
 full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
@@ -128,6 +132,16 @@ theorem ContinuousOn.integrableOn_ball {X E : Type*} [PseudoMetricSpace X] [Prop
     IntegrableOn f (ball x r) μ :=
   hf.integrableOn_of_subset_isCompact (isCompact_closedBall x r) measurableSet_ball
     ball_subset_closedBall measure_ball_ne_top
+
+open MeasureTheory in
+/-- A continuous function on a proper space is integrable on every bounded set, measurable or not,
+for any measure finite on compact sets. -/
+theorem Continuous.integrableOn_of_isBounded {X E : Type*} [PseudoMetricSpace X] [ProperSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    [NormedAddCommGroup E] {f : X → E} (hf : Continuous f) {s : Set X}
+    (hs : Bornology.IsBounded s) : IntegrableOn f s μ :=
+  (hf.continuousOn.integrableOn_compact' hs.isCompact_closure
+    isClosed_closure.measurableSet).mono_set subset_closure
 
 namespace TauCeti
 

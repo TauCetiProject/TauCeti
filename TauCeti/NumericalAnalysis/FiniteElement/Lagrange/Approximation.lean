@@ -33,8 +33,10 @@ Scott–Zhang interpolation preserves the boundary condition and summing the loc
 estimates gives the global bound. At degree zero the zero function suffices. For positive degree
 the same approximant has error at most `C h^(s+1) |u|_{s+1,p}` in `Lᵖ`. In particular every function
 in `W₀^{1,p}(Ω)` has an approximant with error at most `C h ‖∇u‖` in `Lᵖ` and `C ‖∇u‖` in the
-gradient, which is the approximation property of coarse spaces in domain decomposition methods. The
-`Lᵖ` bound also holds with the error on each cell divided by the diameter of that cell.
+gradient, which is the approximation property of coarse spaces in domain decomposition methods. If
+the `Lᵖ` error on each cell is divided by the diameter of that cell, the ℓᵖ sum over the cells is at
+most `C ‖∇u‖`
+(`TauCeti.SimplicialMesh.exists_lagrangeSubmoduleW1p0_sum_norm_value_sub_div_cellDiam_rpow_le`).
 
 The gradient bound extends to finite families with the product ℓᵖ norm. For mean-zero L² data,
 subtracting the mean of the Scott–Zhang interpolant preserves the degree and does not increase

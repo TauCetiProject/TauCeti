@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.ThickenedIndicator
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Schwarz.TwoLevel
 import TauCeti.Analysis.Sobolev.W1p.BoundaryLayer
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
@@ -13,11 +12,14 @@ import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 /-!
 # The linear condition number bound for the overlapping two-level Schwarz method
 
-Let the overlapping subdomains of the two-level additive Schwarz method for Lagrange elements be
-built from the cells of the coarse mesh: the coarse cells are distributed among finitely many
-subdomains, and the subdomain `j` consists of the fine cells that come closer than `δ` to a coarse
-cell assigned to `j`. If every fine cell belongs to at most `N` subdomains and the coarse mesh has
-size `H`, then the condition number of the preconditioned operator is at most `C(N) (1 + H/δ)`
+Let the overlapping subdomains of the two-level additive Schwarz method for Lagrange elements of
+positive degree be built from the cells of the coarse mesh: the coarse cells are distributed among
+finitely many subdomains, and the subdomain `j` contains every fine cell that comes closer than `δ`
+to a coarse cell assigned to `j`. Let the fine mesh refine the coarse mesh, let both meshes satisfy
+`h_K ≤ σ ρ_K`, and let the coarse mesh have connected stars. If `δ` is at least the diameter of
+every fine cell, every fine cell belongs to at most `N` subdomains and the coarse mesh has size
+`H`, then the condition number of the preconditioned operator is at most `C (N + 1)⁴ (1 + H/δ)`,
+where `C` depends only on the dimension, the two degrees and `σ`
 (`TauCeti.SimplicialMesh.exists_conditionNumber_lagrangeTwoLevelSchwarz_le_one_add_div`). The bound
 of `TauCeti.SimplicialMesh.exists_conditionNumber_lagrangeTwoLevelSchwarz_le_div`, which only uses
 that the subdomains carry a partition of unity with gradients of size `1/δ`, is quadratic in `H/δ`.
@@ -42,9 +44,10 @@ the fine cells outside the layers:
 * `TauCeti.SimplicialMesh.exists_add_sum_eq_and_norm_gradient_sq_add_sum_le_of_subset_thickening`
   is the stable splitting `u = u₀ + ∑_j u_j` into coarse and local functions;
 * `TauCeti.SimplicialMesh.exists_conditionNumber_lagrangeTwoLevelSchwarz_le_of_subset_thickening`
-  is the resulting bound of the spectrum and the condition number;
-* `TauCeti.SimplicialMesh.exists_isNodalPartitionOfUnity_of_thickening_subset` constructs such a
-  partition of unity for subdomains built from coarse cells.
+  is the resulting bound of the spectrum and the condition number.
+
+For subdomains built from coarse cells, such a partition of unity is given by
+`TauCeti.SimplicialMesh.exists_isNodalPartitionOfUnity_of_thickening_subset`.
 
 The bounds hold in every positive dimension.
 
@@ -121,20 +124,14 @@ private theorem sum_norm_value_sq_le {M : SimplicialMesh d} [NeZero d]
     ∑ i ∈ F, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) w)‖ ^ 2 ≤
       ∫ x in S, W1p.value (W1p.restrictL hU w) x ^ 2 := by
   have hS : S ⊆ M.domainOpens := hSU.trans hU
-  have hSeq : ∫ x in S, W1p.value (W1p.restrictL hU w) x ^ 2 = ∫ x in S, W1p.value w x ^ 2 := by
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset hSU (W1p.value_restrictL_ae hU w)]
-      with x hx
-    rw [hx]
+  have hSeq := W1p.setIntegral_comp_value_restrictL hU hSU w (· ^ 2)
   have hint : IntegrableOn (fun x ↦ W1p.value w x ^ 2) M.domainOpens :=
     (Lp.memLp (W1p.value w)).integrable_sq
   have hcell (i : Fin M.numCells) :
       ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) w)‖ ^ 2 =
-        ∫ x in (M.cell i).cellOpen, W1p.value w x ^ 2 := by
-    rw [← W1p.integral_value_sq_eq_norm_value_sq]
-    refine integral_congr_ae ?_
-    filter_upwards [W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) w] with x hx
-    rw [hx]
+        ∫ x in (M.cell i).cellOpen, W1p.value w x ^ 2 :=
+    (W1p.integral_value_sq_eq_norm_value_sq _).symm.trans
+      (W1p.setIntegral_comp_value_restrictL (M.cellOpen_le_domainOpens i) Subset.rfl w (· ^ 2))
   simp only [hSeq, hcell]
   rw [← integral_biUnion_finset F (fun i _ ↦ (M.cell i).cellOpen.isOpen.measurableSet)
     (fun i _ j _ hij ↦ ?_) fun i hi ↦ hint.mono_set ((hF i hi).trans hS)]
@@ -317,197 +314,6 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_of_subset_thickening [
 
 /-! ### Subdomains built from the coarse mesh -/
 
-section CoarsePartition
-
-variable {ι : Type*} [Fintype ι]
-
-/-- Nonnegative functions with sum at least `1`, of which at most `N` are not zero, keep a Lipschitz
-bound `K` up to the factor `N + 1` when they are divided by their sum. -/
-private theorem abs_div_sum_sub_div_sum_le {a b : ι → ℝ} (hb : ∀ j, 0 ≤ b j) (ha₁ : 1 ≤ ∑ j, a j)
-    (hb₁ : 1 ≤ ∑ j, b j) {A : Finset ι} {N : ℕ} (hA : A.card ≤ N)
-    (hA₀ : ∀ j ∉ A, a j = 0 ∧ b j = 0) {K : ℝ} (hK : ∀ j, |a j - b j| ≤ K) (j : ι) :
-    |a j / ∑ i, a i - b j / ∑ i, b i| ≤ (N + 1) * K := by
-  have hK₀ : 0 ≤ K := (abs_nonneg _).trans (hK j)
-  have hsum : |∑ i, a i - ∑ i, b i| ≤ N * K := by
-    rw [← Finset.sum_sub_distrib, ← Finset.sum_subset (Finset.subset_univ A) fun i _ hi ↦ by
-      simp [hA₀ i hi]]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ ↦ hK i).trans ?_)
-    rw [Finset.sum_const, nsmul_eq_mul]
-    gcongr
-  have hq₀ : 0 ≤ b j / ∑ i, b i := div_nonneg (hb j) (by linarith)
-  have hq₁ : b j / ∑ i, b i ≤ 1 :=
-    div_le_one_of_le₀ (Finset.single_le_sum (fun i _ ↦ hb i) (Finset.mem_univ j)) (by linarith)
-  have hb₀ : (∑ i, b i) ≠ 0 := by linarith
-  have ha₀ : 0 < ∑ i, a i := by linarith
-  have heq : a j / ∑ i, a i - b j / ∑ i, b i =
-      (a j - b j - b j / (∑ i, b i) * (∑ i, a i - ∑ i, b i)) / ∑ i, a i := by
-    field_simp
-    ring
-  rw [heq, abs_div, abs_of_pos ha₀]
-  refine (div_le_self (abs_nonneg _) ha₁).trans ((abs_sub _ _).trans ?_)
-  rw [abs_mul, abs_of_nonneg hq₀]
-  calc _ ≤ K + 1 * (N * K) := by gcongr; exact hK j
-    _ = _ := by ring
-
-/-- The cutoff function of width `δ` around the union of the coarse cells assigned to the
-subdomain `j`. -/
-private def coarseCutoff (M₀ : SimplicialMesh d) (J : Fin M₀.numCells → ι) {δ : ℝ} (hδ : 0 < δ)
-    (j : ι) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  thickenedIndicator hδ (⋃ m ∈ J ⁻¹' {j}, (M₀.cell m).closedInterior) x
-
-section Cutoff
-
-variable {M₀ : SimplicialMesh d} {J : Fin M₀.numCells → ι} {δ : ℝ} (hδ : 0 < δ)
-
-omit [Fintype ι] in
-/-- The cutoff function of a subdomain is `1` on the coarse cells assigned to it. -/
-private theorem coarseCutoff_eq_one {m : Fin M₀.numCells} {x : EuclideanSpace ℝ (Fin d)}
-    (hx : x ∈ (M₀.cell m).closedInterior) : coarseCutoff M₀ J hδ (J m) x = 1 := by
-  have hxD : x ∈ ⋃ m' ∈ J ⁻¹' {J m}, (M₀.cell m').closedInterior := mem_iUnion₂.2 ⟨m, rfl, hx⟩
-  rw [coarseCutoff, thickenedIndicator_one hδ _ hxD, NNReal.coe_one]
-
-omit [Fintype ι] in
-/-- The cutoff functions of width `δ` are `δ⁻¹`-Lipschitz. -/
-private theorem abs_coarseCutoff_sub_le (j : ι) (x y : EuclideanSpace ℝ (Fin d)) :
-    |coarseCutoff M₀ J hδ j x - coarseCutoff M₀ J hδ j y| ≤ δ⁻¹ * dist x y := by
-  have h := (lipschitzWith_thickenedIndicator hδ
-    (⋃ m ∈ J ⁻¹' {j}, (M₀.cell m).closedInterior)).dist_le_mul x y
-  rwa [NNReal.dist_eq, NNReal.coe_inv, Real.coe_toNNReal _ hδ.le] at h
-
-omit [Fintype ι] in
-/-- Where the cutoff function of a subdomain is not zero, some coarse cell assigned to the
-subdomain is closer than `δ`. -/
-private theorem exists_mem_thickening_of_coarseCutoff_ne_zero {j : ι}
-    {x : EuclideanSpace ℝ (Fin d)} (hx : coarseCutoff M₀ J hδ j x ≠ 0) :
-    ∃ m, J m = j ∧ x ∈ thickening δ (M₀.cell m).closedInterior := by
-  have hxD : x ∈ thickening δ (⋃ m ∈ J ⁻¹' {j}, (M₀.cell m).closedInterior) := by
-    by_contra h
-    exact hx (by rw [coarseCutoff, thickenedIndicator_zero hδ _ h, NNReal.coe_zero])
-  obtain ⟨z, hz, hxz⟩ := mem_thickening_iff.1 hxD
-  obtain ⟨m, hm, hz⟩ := mem_iUnion₂.1 hz
-  exact ⟨m, hm, mem_thickening_iff.2 ⟨z, hz, hxz⟩⟩
-
-/-- The cutoff functions of the subdomains add up to at least `1` on the domain. -/
-private theorem one_le_sum_coarseCutoff {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ M₀.domainOpens) :
-    1 ≤ ∑ j, coarseCutoff M₀ J hδ j x := by
-  obtain ⟨m, hm⟩ := M₀.mem_domain.1 (M₀.domainOpens_subset_domain hx)
-  exact (coarseCutoff_eq_one hδ hm).ge.trans (Finset.single_le_sum
-    (f := fun j ↦ coarseCutoff M₀ J hδ j x) (fun _ _ ↦ NNReal.coe_nonneg _) (Finset.mem_univ _))
-
-omit [Fintype ι] in
-/-- The cutoff function of a subdomain is zero on the fine cells outside the subdomain. -/
-private theorem coarseCutoff_eq_zero_of_notMem {M : SimplicialMesh d}
-    {S : ι → Set (Fin M.numCells)}
-    (hS : ∀ m i, ((M.cell i).closedInterior ∩
-      thickening δ (M₀.cell m).closedInterior).Nonempty → i ∈ S (J m))
-    {j : ι} {i : Fin M.numCells} (hi : i ∉ S j) {x : EuclideanSpace ℝ (Fin d)}
-    (hx : x ∈ (M.cell i).closedInterior) : coarseCutoff M₀ J hδ j x = 0 := by
-  by_contra h
-  obtain ⟨m, rfl, hxm⟩ := exists_mem_thickening_of_coarseCutoff_ne_zero hδ h
-  exact hi (hS m i ⟨x, hx, hxm⟩)
-
-omit [Fintype ι] in
-open scoped Classical in
-/-- On a set of diameter at most `δ` in a coarse cell `K_m` with a subset that does not lie in the
-boundary layer of width `2δ` of `K_m`, the cutoff function of the subdomain of `K_m` is `1` and
-the others are zero. -/
-private theorem coarseCutoff_eq_ite [NeZero d] {m : Fin M₀.numCells}
-    {s : Set (EuclideanSpace ℝ (Fin d))} (hs : ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ δ)
-    (hsm : s ⊆ (M₀.cell m).closedInterior) {t : Set (EuclideanSpace ℝ (Fin d))} (hts : t ⊆ s)
-    (ht : ¬ t ⊆ thickening (2 * δ) ((M₀.cell m).cellOpen : Set (EuclideanSpace ℝ (Fin d)))ᶜ)
-    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ s) (j : ι) :
-    coarseCutoff M₀ J hδ j x = if j = J m then 1 else 0 := by
-  split_ifs with hj
-  · rw [hj, coarseCutoff_eq_one hδ (hsm hx)]
-  · by_contra h
-    obtain ⟨y, hy, hy'⟩ := not_subset.1 ht
-    obtain ⟨m', rfl, hxm⟩ := exists_mem_thickening_of_coarseCutoff_ne_zero hδ h
-    obtain ⟨z, hz, hxz⟩ := mem_thickening_iff.1 hxm
-    have hne : m ≠ m' := fun h ↦ hj (h ▸ rfl)
-    refine hy' (mem_thickening_iff.2 ⟨z, fun hz' ↦ ?_, ?_⟩)
-    · rw [(M₀.cell m).coe_cellOpen_eq_interior (M₀.affineSpan_cell_eq_top m)] at hz'
-      exact hne (eq_of_mem_interior_of_mem_closedInterior hz' hz)
-    · linarith [dist_triangle y x z, hs y (hts hy) x hx]
-
-end Cutoff
-
-/-- On a mesh without cells, every family of functions is a nodal partition of unity. -/
-private theorem isNodalPartitionOfUnity_of_isEmpty {M : SimplicialMesh d}
-    [hM : IsEmpty (Fin M.numCells)] (S : ι → Set (Fin M.numCells))
-    (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : Fin M.numCells → ℝ≥0) :
-    M.IsNodalPartitionOfUnity k S θ L :=
-  ⟨fun _ ha ↦ hM.elim (M.mem_domain.1 (M.domainOpens_subset_domain ha.2)).choose,
-    fun _ i ↦ hM.elim i, fun _ i ↦ hM.elim i, fun _ i ↦ hM.elim i⟩
-
-/-- **Partitions of unity for subdomains built from coarse cells.** Let `M₀` and `M` be meshes of
-the same open domain, the cells of `M` with diameter at most `δ`. Assign every cell `m` of `M₀` to
-a subdomain `J m`, and let the set `S j` contain every cell of `M` that comes closer than `δ` to a
-cell of `M₀` assigned to `j`. If every cell of `M` belongs to at most `N` of the `S j`, then these
-sets carry a nodal partition of unity of the following kind. Its Lipschitz constant `L i` on every
-cell `i` is at most `(N + 1) / δ`, and if `L i` is not zero, then the cell `i` lies in the boundary
-layer of width `2δ` of every cell of `M₀` that contains it. The functions are the cutoffs
-of width `δ` around the unions of the cells of `M₀` assigned to the subdomains, divided by their
-sum. -/
-theorem exists_isNodalPartitionOfUnity_of_thickening_subset [NeZero d] {M₀ M : SimplicialMesh d}
-    (hdom : M₀.domainOpens = M.domainOpens) (J : Fin M₀.numCells → ι)
-    {S : ι → Set (Fin M.numCells)} {N : ℕ} (hN : ∀ i, {j | i ∈ S j}.ncard ≤ N) {δ : ℝ}
-    (hfine : ∀ i, (M.cell i).cellDiam ≤ δ)
-    (hS : ∀ m i, ((M.cell i).closedInterior ∩
-      thickening δ (M₀.cell m).closedInterior).Nonempty → i ∈ S (J m)) :
-    ∃ (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : Fin M.numCells → ℝ≥0),
-      M.IsNodalPartitionOfUnity k S θ L ∧ (∀ i, L i * δ ≤ N + 1) ∧
-      ∀ i m, (M.cell i).closedInterior ⊆ (M₀.cell m).closedInterior → L i ≠ 0 →
-        ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) ⊆
-          thickening (2 * δ) ((M₀.cell m).cellOpen : Set (EuclideanSpace ℝ (Fin d)))ᶜ := by
-  classical
-  rcases isEmpty_or_nonempty (Fin M.numCells) with hM | ⟨⟨i₀⟩⟩
-  · exact ⟨0, 0, isNodalPartitionOfUnity_of_isEmpty S 0 0, fun i ↦ hM.elim i,
-      fun i ↦ hM.elim i⟩
-  have hδ : 0 < δ := (M.cell i₀).cellDiam_pos.trans_le (hfine i₀)
-  -- The cutoff functions of width `δ` around the unions of the coarse cells of the subdomains.
-  set g := coarseCutoff M₀ J hδ
-  have hg₀ (j x) : 0 ≤ g j x := NNReal.coe_nonneg _
-  have hsum {x} (hx : x ∈ M.domainOpens) : 1 ≤ ∑ j, g j x :=
-    one_le_sum_coarseCutoff hδ (hdom ▸ hx)
-  -- A fine cell is steep if it lies in the boundary layer of every coarse cell containing it.
-  set steep : Fin M.numCells → Prop := fun i ↦ ∀ m,
-    (M.cell i).closedInterior ⊆ (M₀.cell m).closedInterior →
-      ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) ⊆
-        thickening (2 * δ) ((M₀.cell m).cellOpen : Set (EuclideanSpace ℝ (Fin d)))ᶜ
-  refine ⟨fun j x ↦ g j x / ∑ i, g i x, fun i ↦ if steep i then (N + 1) * δ.toNNReal⁻¹ else 0,
-    M.isNodalPartitionOfUnity_of_nonneg
-      (fun j x _ ↦ div_nonneg (hg₀ j x) (Finset.sum_nonneg fun i _ ↦ hg₀ i x))
-      (fun x hx ↦ ?_) (fun j i hi x _ hxi ↦
-        div_eq_zero_iff.2 (.inl (coarseCutoff_eq_zero_of_notMem hδ hS hi hxi))) fun j i _ ↦ ?_,
-    fun i ↦ ?_, fun i m him hi ↦ ?_⟩
-  · rw [← Finset.sum_div, div_self (by linarith [hsum hx])]
-  · refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-    split_ifs with hi
-    · have h := abs_div_sum_sub_div_sum_le (fun j ↦ hg₀ j y) (hsum hx.1) (hsum hy.1)
-        (A := Finset.univ.filter fun j ↦ i ∈ S j) (N := N)
-        ((ncard_coe_finset _).symm.trans_le (by simpa using hN i))
-        (fun j hj ↦ ⟨coarseCutoff_eq_zero_of_notMem hδ hS (by simpa using hj) hx.2,
-          coarseCutoff_eq_zero_of_notMem hδ hS (by simpa using hj) hy.2⟩)
-        (fun j ↦ abs_coarseCutoff_sub_le hδ j x y) j
-      rw [Real.dist_eq]
-      refine h.trans_eq ?_
-      push_cast [Real.coe_toNNReal _ hδ.le]
-      ring
-    · -- On the other cells only one cutoff function is not zero, and it is `1`.
-      simp only [steep, not_forall] at hi
-      obtain ⟨m, hm, hz⟩ := hi
-      have hflat {x} (hx : x ∈ (M.cell i).closedInterior) := coarseCutoff_eq_ite (J := J) hδ
-        (fun x hx y hy ↦ ((M.cell i).dist_le_cellDiam hx hy).trans (hfine i)) hm
-        (M.cell i).cellOpen_subset_closedInterior hz hx
-      simp only [g, hflat hx.2, hflat hy.2, dist_self]
-      positivity
-  · dsimp only
-    split_ifs
-    · push_cast [Real.coe_toNNReal _ hδ.le]
-      rw [inv_mul_cancel_right₀ hδ.ne']
-    · simpa using by positivity
-  · exact (by_contra fun h ↦ hi (ite_eq_right h) : steep i) m him
-
 /-- **The linear bound for the overlapping two-level Schwarz method** (Toselli–Widlund,
 Theorem 3.13; Brenner–Scott, Remark 7.4.29). For positive degrees `l`, `k` and every real `σ` there
 is `C > 0` with the following property. Let the mesh `M` refine the mesh `M₀` of the same open
@@ -559,8 +365,6 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_one_add_div [NeZero d]
         ring
     _ ≤ C * (N + 1) ^ 2 * (2 * (N + 1) ^ 2 + 2 * (N + 1) ^ 2 * (M₀.meshSize / δ)) := by gcongr
     _ = _ := by ring
-
-end CoarsePartition
 
 end SimplicialMesh
 
