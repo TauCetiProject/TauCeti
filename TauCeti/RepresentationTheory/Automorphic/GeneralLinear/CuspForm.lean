@@ -81,8 +81,8 @@ theorem hasRapidDecay_iInf_smul_representation_of_mem_cuspForms
     HasRapidDecay (fun x ↦ ⨅ δ : Δ, H (δ • x)) (UniversalEnvelopingAlgebra.representation ℂ _
       (adelicSmoothFunctions 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)
         (GL (Fin n) 𝔸ᶠ[ℤ, ℚ])) u f).val :=
-  (hasRapidDecay_representation_of_mem_cuspForms C hf _ (by positivity) u).iInf_smul H.nonneg
-    (norm_apply_smul (representation_mem_leftEquivariant hχ u))
+  (hasRapidDecay_representation_of_mem_cuspForms C hf (1 / 2) (t := (√2)⁻¹) (by positivity)
+    u).iInf_smul H.nonneg (norm_apply_smul (representation_mem_leftEquivariant hχ u))
     (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hΔ hΔ')
 
 omit hΔ in
@@ -120,7 +120,7 @@ theorem mem_smoothSquareIntegrable_of_mem_cuspForms
   have h := hdecay.iInf_smul (Δ := S) H.nonneg
     (fun δ x ↦ by rw [Subgroup.smul_def, (hS δ).1 δ.property])
     (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hQ hA)
-  simpa using hasRapidDecay_iff.1 h 0
+  simpa only [pow_zero, one_mul] using hasRapidDecay_iff.1 h 0
 
 /-- **A cuspidal function on `GLₙ` with a unitary character is a cusp form if and only if it is
 bounded, if and only if it is rapidly decreasing on the quotient.** Let `f` be a left
@@ -143,6 +143,8 @@ theorem tfae_mem_cuspForms
       HasRapidDecay (fun x ↦ ⨅ δ : Δ, H (δ • x)) f.val.val] :=
   adelicSmoothFunctions.tfae_mem_cuspForms hcusp hK hZ hχ
     (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hΔ hΔ')
-    fun hf ↦ by simpa using hasRapidDecay_representation_of_mem_cuspForms C hf _ (by positivity) 1
+    fun hf ↦ by
+      simpa only [map_one, one_apply_eq_self] using
+        hasRapidDecay_representation_of_mem_cuspForms C hf (1 / 2) (t := (√2)⁻¹) (by positivity) 1
 
 end TauCeti.AdelicGL

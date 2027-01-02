@@ -83,7 +83,7 @@ theorem tfae_mem_cuspForms {K : Subgroup G} {height : G × D → ℝ} {h : ∀ x
       HasRapidDecay (fun x ↦ ⨅ δ : Δ, height (δ • x)) f.val.val] := by
   tfae_have 1 → 3 := fun hf ↦
     (hdecay hf).iInf_smul (fun x ↦ zero_le_one.trans (h x)) (norm_apply_smul hχ) hS
-  tfae_have 3 → 2 := fun hf ↦ by simpa using hasRapidDecay_iff.1 hf 0
+  tfae_have 3 → 2 := fun hf ↦ by simpa only [pow_zero, one_mul] using hasRapidDecay_iff.1 hf 0
   tfae_have 2 → 1 := fun ⟨c, hc⟩ ↦ mem_cuspForms_of_forall_norm_le hcusp hK hZ hc
   tfae_finish
 
