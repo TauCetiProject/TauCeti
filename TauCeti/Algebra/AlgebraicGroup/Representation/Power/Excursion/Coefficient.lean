@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Pairing
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dedekind
+public import TauCeti.RingTheory.PruferDomain.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.PruferDomain
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.PruferDomain.Dedekind
 
@@ -23,12 +24,15 @@ the quotient map. Fix a finite family of legs and a tuple.
 * `excursionPairing` pairs invariant vectors and functionals naturally on finite projective
   representations. Its values are excursion operators (`excursionPairing_apply`).
 * `excursion_eq_of_coefficient_eq` identifies the operators of any two presentations of the
-  same coefficient over a Dedekind domain when the coordinate ring of the power is flat.
+  same coefficient over a Prüfer domain when the coordinate ring of the power is flat.
   `excursion_eq_of_counit_comp` treats a presentation mapping to the regular comodule
   with the coefficient itself as vector and evaluation at the identity as functional.
-* `excursionAlgHom` is the map from the algebra of bi-invariant functions to the endomorphisms of
-  the unit that sends the coefficient function of each presentation to its operator. It is the
-  only linear map with this property (`eq_excursionAlgHom`).
+* `excursionAlgHom`, over a Dedekind domain and for projective `H`, is the map from the algebra of
+  bi-invariant functions to the endomorphisms of the unit that sends the coefficient function of
+  each presentation to its operator. It is the only linear map with this property
+  (`eq_excursionAlgHom`). The stronger hypotheses give a presentation of each bi-invariant function.
+  For this, `N` must be flat, and it is: as a module it is a direct summand of `H`, because the
+  extension is split.
 * `excursionAlgHom_reindex` and `excursionAlgHom_externalProduct`: pullback of functions
   corresponds to reindexing of the tuple, and the external product of two functions at a
   concatenated tuple goes to the product of the operators.
@@ -112,9 +116,10 @@ theorem excursionPairing_apply (γ : I → Γ)
   simp only [excursionPairing, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
-/-- Over a Dedekind domain with flat coordinate ring of the power, equal coefficient functions
+/-- Over a Prüfer domain with flat coordinate ring of the power, equal coefficient functions
 give equal excursion operators at each fixed tuple. -/
-theorem excursion_eq_of_coefficient_eq [IsDedekindDomain R] [Module.Flat R (tensorPower R H I)]
+theorem excursion_eq_of_coefficient_eq [IsDomain R] [IsPruferDomain R]
+    [Module.Flat R (tensorPower R H I)]
     {W : PowerRep R H I} (γ : I → Γ)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _)
@@ -133,10 +138,11 @@ theorem excursion_eq_of_coefficient_eq [IsDedekindDomain R] [Module.Flat R (tens
         diagonalVectorEquiv_apply] using he)
   exact fun U i hi ↦ isProjective_of_hom_injective U i hi
 
-/-- Over a Dedekind domain with flat coordinate ring of the power, a presentation mapping to the
+/-- Over a Prüfer domain with flat coordinate ring of the power, a presentation mapping to the
 regular comodule with vector the given coefficient and functional the counit gives the same
 operator. This applies in particular to the inclusion of a finite projective subcomodule. -/
-theorem excursion_eq_of_counit_comp [IsDedekindDomain R] [Module.Flat R (tensorPower R H I)]
+theorem excursion_eq_of_counit_comp [IsDomain R] [IsPruferDomain R]
+    [Module.Flat R (tensorPower R H I)]
     {W : PowerRep R H I} (γ : I → Γ)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _)
@@ -155,21 +161,38 @@ theorem excursion_eq_of_counit_comp [IsDedekindDomain R] [Module.Flat R (tensorP
 
 /-! ### The algebra map on bi-invariant functions -/
 
+omit [Finite Q] in
+include h in
+/-- For a split extension with projective `H`, each bi-invariant function is the coefficient
+function of maps from and to the unit. The module `N` is flat, because it is a retract of `H`. -/
+private theorem exists_coefficient_hom_eq [IsDedekindDomain R] [Module.Projective R H]
+    (c : diagonalBiInvariants n I) :
+    ∃ (V : PowerRep R H I) (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+      (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _),
+      V.coefficient β.hom.hom.toLinearMap (α.hom.hom.toLinearMap (1 : R)) = c.val := by
+  let e : H ≃ₗ[R] (Q → N) := h.isRightTransversal.algEquiv.toLinearEquiv
+  -- The inclusion of the constant functions and the evaluation at `1`.
+  have : Module.Flat R N := .of_retract (e.symm.toLinearMap ∘ₗ LinearMap.pi fun _ ↦ LinearMap.id)
+    (LinearMap.proj 1 ∘ₗ e.toLinearMap) (LinearMap.ext fun x ↦ by simp)
+  exact PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants n c.property
+
 /-- The linear map under `excursionAlgHom`. -/
 private noncomputable def excursionLinearMap [IsDedekindDomain R] [Module.Projective R H]
-    [Module.Flat R N] (γ : I → Γ) : diagonalBiInvariants n I →ₗ[R] End (𝟙_ E) :=
+    (γ : I → Γ) : diagonalBiInvariants n I →ₗ[R] End (𝟙_ E) :=
   (L.excursionPairing h hp γ).coefficientMap isProjective_of_hom_injective
     (Subalgebra.toSubmodule (diagonalBiInvariants n I)) fun c hc ↦ by
-    obtain ⟨V, φ, hφ, m, hm, hV⟩ :=
-      (PowerRep.mem_diagonalBiInvariants_iff_exists_coefficient_eq n).mp hc
-    exact ⟨V.obj, V.property, ⟨m, (V.diagonalInvariants_eq_semiInvariants n).le hm⟩,
-      ⟨φ, (V.diagonalInvariantFunctionals_eq_semiInvariantFunctionals n).le hφ⟩,
-      (PowerRep.coefficient_def V φ m).symm.trans hV⟩
+    obtain ⟨V, α, β, hV⟩ := exists_coefficient_hom_eq h ⟨c, hc⟩
+    refine ⟨V.obj, V.property,
+      LinearEquiv.ofEq _ _ (V.diagonalInvariants_eq_semiInvariants n) (diagonalVectorEquiv n V α),
+      LinearEquiv.ofEq _ _ (V.diagonalInvariantFunctionals_eq_semiInvariantFunctionals n)
+        (diagonalFunctionalEquiv n V β), ?_⟩
+    simpa only [LinearEquiv.coe_ofEq_apply, diagonalFunctionalEquiv_apply,
+      diagonalVectorEquiv_apply] using (PowerRep.coefficient_def V _ _).symm.trans hV
 
 /-- The value of the linear map at a function with a given presentation is the operator of that
 presentation. -/
 private theorem excursionLinearMap_apply [IsDedekindDomain R] [Module.Projective R H]
-    [Module.Flat R N] (γ : I → Γ) (c : diagonalBiInvariants n I)
+    (γ : I → Γ) (c : diagonalBiInvariants n I)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _)
     (hc : V.coefficient β.hom.hom.toLinearMap (α.hom.hom.toLinearMap (1 : R)) = c.val) :
@@ -182,11 +205,11 @@ private theorem excursionLinearMap_apply [IsDedekindDomain R] [Module.Projective
   simp only [LinearEquiv.coe_ofEq_apply, diagonalFunctionalEquiv_apply, diagonalVectorEquiv_apply]
 
 /-- **The excursion operators as an algebra map on bi-invariant functions.** Over a Dedekind
-domain, for projective `H` and flat `N`, the map sends a function on `G^I` that is invariant under
+domain, for projective `H`, the map sends a function on `G^I` that is invariant under
 left and right translation by the diagonal copy of the subgroup to the excursion operator, at the
 tuple `γ`, of any presentation of the function as a coefficient function. -/
-noncomputable def excursionAlgHom [IsDedekindDomain R] [Module.Projective R H] [Module.Flat R N]
-    (γ : I → Γ) : diagonalBiInvariants n I →ₐ[R] End (𝟙_ E) :=
+noncomputable def excursionAlgHom [IsDedekindDomain R] [Module.Projective R H] (γ : I → Γ) :
+    diagonalBiInvariants n I →ₐ[R] End (𝟙_ E) :=
   AlgHom.ofLinearMap (L.excursionLinearMap h hp γ)
     (by
       refine (L.excursionLinearMap_apply h hp γ 1 (ε (repDiagonalRestrictProjective n I))
@@ -198,10 +221,8 @@ noncomputable def excursionAlgHom [IsDedekindDomain R] [Module.Projective R H] [
         ((repDiagonalRestrictProjective_η_apply (I := I) n _).trans
           (repDiagonalRestrictProjective_ε_apply n 1))).trans (one_smul R _))
     (fun c d ↦ by
-      obtain ⟨V, α, β, hc⟩ :=
-        PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants n c.property
-      obtain ⟨W, α', β', hd⟩ :=
-        PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants n d.property
+      obtain ⟨V, α, β, hc⟩ := exists_coefficient_hom_eq h c
+      obtain ⟨W, α', β', hd⟩ := exists_coefficient_hom_eq h d
       rw [L.excursionLinearMap_apply h hp γ c α β hc, L.excursionLinearMap_apply h hp γ d α' β' hd]
       refine (L.excursionLinearMap_apply h hp γ (c * d) _ _ ?_).trans
         (L.excursion_tensor h hp V W γ α β α' β')
@@ -209,7 +230,7 @@ noncomputable def excursionAlgHom [IsDedekindDomain R] [Module.Projective R H] [
 
 section AlgHom
 
-variable [IsDedekindDomain R] [Module.Projective R H] [Module.Flat R N]
+variable [IsDedekindDomain R] [Module.Projective R H]
 
 /-- The algebra map sends the coefficient function of a presentation to its excursion operator. -/
 theorem excursionAlgHom_apply_of_coefficient_eq (γ : I → Γ) (c : diagonalBiInvariants n I)
@@ -240,8 +261,7 @@ theorem eq_excursionAlgHom (γ : I → Γ) (F : diagonalBiInvariants n I →ₗ[
         F c = L.excursion h hp V γ α β) :
     F = (L.excursionAlgHom h hp γ).toLinearMap := by
   refine LinearMap.ext fun c ↦ ?_
-  obtain ⟨V, α, β, hc⟩ :=
-    PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants n c.property
+  obtain ⟨V, α, β, hc⟩ := exists_coefficient_hom_eq h c
   exact (hF V α β c hc).trans (L.excursionAlgHom_apply_of_coefficient_eq h hp γ c α β hc).symm
 
 variable {J : Type} [Finite J]
@@ -252,8 +272,7 @@ variable {J : Type} [Finite J]
 theorem excursionAlgHom_reindex (f : I → J) (γ : J → Γ) (c : diagonalBiInvariants n I) :
     L.excursionAlgHom h hp γ ⟨(iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom c.val,
       reindex_mem_diagonalBiInvariants n f c.property⟩ = L.excursionAlgHom h hp (γ ∘ f) c := by
-  obtain ⟨V, α, β, hc⟩ :=
-    PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants n c.property
+  obtain ⟨V, α, β, hc⟩ := exists_coefficient_hom_eq h c
   refine Eq.trans ?_ ((L.excursion_repPullbackProjective h hp f V γ α β).trans
     (L.excursionAlgHom_apply_of_coefficient_eq h hp (γ ∘ f) c α β hc).symm)
   refine L.excursionAlgHom_apply_of_coefficient_eq h hp γ _ _ _ ?_

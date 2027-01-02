@@ -47,10 +47,10 @@ isomorphism. In characteristic not two with `a`, `b` not squares, it determines 
   `X⁴ - 2x X² + b z²`, whose roots are the square roots of `x + y √a` and of `x - y √a`.
 * `TauCeti.IsConicFieldOf.nonempty_algEquiv`: for `a` not a square and `y ≠ 0`, two conic fields at
   the same point are isomorphic over `K`.
-* `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `2 ≠ 0` in `K`, `a`, `b` are not
-  squares and `a b` is a square, then the Galois group of `F / K` is cyclic (of order `4`).
-* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: in that cyclic case, an automorphism has
-  square `1` exactly when it fixes `√a`.
+* `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `a b` is a square, then the
+  automorphism group of `F / K` is cyclic (of order `4` if `2 ≠ 0` and `a`, `b` are not squares).
+* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: if `2 ≠ 0` in `K`, `a`, `b` are not squares
+  and `a b` is a square, then an automorphism has square `1` exactly when it fixes `√a`.
 * `TauCeti.IsConicFieldOf.nonempty_dihedralGroup_mulEquiv`: if `2 ≠ 0` in `K` and none of `a`, `b`,
   `a b` is a square, then the Galois group of `F / K` is dihedral of order `8`.
 
@@ -328,18 +328,18 @@ theorem nonempty_algEquiv {F' : Type*} [Field F'] [Algebra K F'] (h : IsConicFie
 
 /-! ### The Galois group -/
 
-/-- **Conic fields of a square class are cyclic.** If `2 ≠ 0` in `K`, `a, b` are not squares and
-`a b` is a square, the Galois group over `K` of a conic field of `(a, b)` is cyclic (of order four,
-by `TauCeti.IsConicFieldOf.finrank_eq`). -/
-theorem isCyclic_algEquiv_of_isSquare_mul [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F)
-    (ha : ¬IsSquare a) (hb : ¬IsSquare b) (hab : IsSquare (a * b)) : IsCyclic (F ≃ₐ[K] F) := by
+/-- **Conic fields of a square class are cyclic.** If `a b` is a square, the automorphism
+group over `K` of a conic field of `(a, b)` is cyclic. If moreover `2 ≠ 0` in `K` and `a, b` are not
+squares, its order is four, by `TauCeti.IsConicFieldOf.finrank_eq`. -/
+theorem isCyclic_algEquiv_of_isSquare_mul (h : IsConicFieldOf a b x y z F)
+    (hab : IsSquare (a * b)) : IsCyclic (F ≃ₐ[K] F) := by
   obtain ⟨_, _, sa, sb, _, hsa, hsb, _⟩ := isConicFieldOf_iff.mp h
   -- This is the case `K(√a √b) = K` of `isCyclic_algEquiv_adjoin_mul`.
   have hfix : K⟮sa * sb⟯.fixingSubgroup = ⊤ := by
     rw [(TauCeti.IntermediateField.adjoin_simple_eq_bot_iff_isSquare
       (by rw [mul_pow, hsa, hsb, map_mul])).mpr hab, IntermediateField.fixingSubgroup_bot]
   exact (((MulEquiv.subgroupCongr hfix).trans Subgroup.topEquiv).symm.trans
-    (fixingSubgroupEquiv _)).isCyclic.mpr (h.isCyclic_algEquiv_adjoin_mul ha hb hsa hsb)
+    (fixingSubgroupEquiv _)).isCyclic.mpr (h.isCyclic_algEquiv_adjoin_mul hsa hsb)
 
 /-- **Automorphisms of square one of a cyclic conic field.** If `2 ≠ 0` in `K`, `a, b` are not
 squares and `a b` is a square, an automorphism over `K` of a conic field of `(a, b)` has square `1`
@@ -349,7 +349,7 @@ theorem sq_eq_one_iff_apply_eq_self [NeZero (2 : K)] (h : IsConicFieldOf a b x y
     (hsa : sa ^ 2 = algebraMap K F a) (σ : F ≃ₐ[K] F) : σ ^ 2 = 1 ↔ σ sa = sa := by
   have := h.finiteDimensional
   have := h.isGalois
-  have := h.isCyclic_algEquiv_of_isSquare_mul ha hb hab
+  have := h.isCyclic_algEquiv_of_isSquare_mul hab
   -- The automorphisms fixing `√a` form the subgroup of order two of a cyclic group of order four.
   have hcard : Nat.card K⟮sa⟯.fixingSubgroup = 2 := by
     have hmul := Module.finrank_mul_finrank K K⟮sa⟯ F
@@ -390,7 +390,7 @@ theorem nonempty_dihedralGroup_mulEquiv [NeZero (2 : K)] (h : IsConicFieldOf a b
     (h.swap ha hb).mul_self_eq_one_of_apply_eq hb hsb hφ
   -- A generator `σ` of the Galois group over `K(√a √b)` has order four, so it negates `√b`.
   obtain ⟨σ, hσ⟩ : ∃ σ : F ≃ₐ[K] F, orderOf σ = 4 := by
-    have := h.isCyclic_algEquiv_adjoin_mul ha hb hsa hsb
+    have := h.isCyclic_algEquiv_adjoin_mul hsa hsb
     obtain ⟨σ, hσ⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := F ≃ₐ[K⟮sa * sb⟯] F)
     rw [IsGalois.card_aut_eq_finrank, h.finrank_adjoin_mul ha hb hsa hsb] at hσ
     exact ⟨_, (orderOf_injective _ (AlgEquiv.restrictScalarsHom_injective K) σ).trans hσ⟩

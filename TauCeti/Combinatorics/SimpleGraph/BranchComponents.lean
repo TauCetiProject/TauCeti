@@ -7,17 +7,20 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
+import Mathlib.Logic.Equiv.Option
 
 /-!
-# Components left by deleting a branch vertex of a tree
+# Components left by deleting a vertex
 
-Deleting a vertex `c` from a tree separates it into one component for each neighbour of `c`.
+The vertices of a graph split into a chosen vertex and the vertices of the components left
+after deleting it. In a tree, there is one such component for each neighbour of the vertex.
 When every vertex of the complement has degree at most two there, the resulting components are
 paths.  This is the graph-theoretic extraction step behind the `D` and `E` branches of the
 finite-type Dynkin-diagram classification.
 
 ## Main results
 
+* `SimpleGraph.deleteVertexEquiv`: the vertex equivalence for deleting a vertex from any graph.
 * `TauCeti.IsTree.neighborSetEquivConnectedComponentCompl`: the neighbours of a vertex index the
   connected components left after deleting that vertex from a tree.
 * `TauCeti.IsTree.exists_equiv_pathGraph_components`: deleting a vertex of degree `n` from a finite
@@ -30,6 +33,42 @@ the corresponding extraction in the classification of Dynkin diagrams.
 -/
 
 public section
+
+namespace SimpleGraph
+
+variable {U : Type*}
+
+/-- The vertices of a graph consist of a vertex x together with the vertices of the connected
+components left after deleting x. -/
+noncomputable def deleteVertexEquiv (H : SimpleGraph U) (x : U) :
+    Option (Σ c : (H.induce ({x}ᶜ : Set U)).ConnectedComponent, c) ≃ U :=
+  letI := Classical.decEq U
+  (Equiv.optionCongr (H.induce ({x}ᶜ : Set U)).verticesEquivSigmaConnectedComponent.symm).trans
+    (Equiv.optionSubtypeNe x)
+
+/-- The vertex equivalence sends none to the deleted vertex. -/
+@[simp]
+theorem deleteVertexEquiv_none (H : SimpleGraph U) (x : U) :
+    deleteVertexEquiv H x none = x := by
+  classical
+  unfold deleteVertexEquiv
+  exact Equiv.optionSubtypeNe_none x
+
+/-- The vertex equivalence sends a vertex of a remaining component to itself. -/
+@[simp]
+theorem deleteVertexEquiv_some (H : SimpleGraph U) (x : U)
+    (c : (H.induce ({x}ᶜ : Set U)).ConnectedComponent) (v : c) :
+    deleteVertexEquiv H x (some ⟨c, v⟩) = v.val.val := by
+  classical
+  unfold deleteVertexEquiv
+  refine (Equiv.optionSubtypeNe_some x
+    ((H.induce ({x}ᶜ : Set U)).verticesEquivSigmaConnectedComponent.symm ⟨c, v⟩)).trans ?_
+  simp only [verticesEquivSigmaConnectedComponent_symm_apply]
+  exact congrArg Subtype.val
+    (Equiv.sigmaFiberEquiv_apply (H.induce ({x}ᶜ : Set U)).connectedComponentMk
+      ⟨c, ⟨v.val, (ConnectedComponent.mem_supp_iff c v.val).1 v.property⟩⟩)
+
+end SimpleGraph
 
 namespace TauCeti
 
@@ -111,6 +150,39 @@ noncomputable def IsTree.neighborSetEquivConnectedComponentCompl (hG : G.IsTree)
       (G.induce ({c}ᶜ : Set V)).connectedComponentMk
         ⟨x, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj x.property).symm⟩ := by
   rfl
+
+/-- After deleting a vertex `r` of a tree, each remaining connected component contains a unique
+neighbour of `r`. This is that neighbour, obtained as the inverse image of the component. -/
+noncomputable def _root_.SimpleGraph.IsTree.cutRoot (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) : c :=
+  let E := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hG r
+  ⟨⟨(E.symm c).val, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj (E.symm c).property).symm⟩,
+    by
+    apply (ConnectedComponent.mem_supp_iff c _).2
+    exact (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hG r _).symm.trans
+      (E.apply_symm_apply c)⟩
+
+/-- The root of each component left after deleting a vertex is adjacent to the deleted vertex. -/
+@[simp]
+theorem _root_.SimpleGraph.IsTree.cutRoot_adj (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) :
+    G.Adj r (SimpleGraph.IsTree.cutRoot hG r c).val.val :=
+  ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hG r).symm c).property
+
+/-- The only neighbour of a deleted vertex of a tree in a remaining component is the root of that
+component. -/
+theorem _root_.SimpleGraph.IsTree.cutRoot_unique (hG : G.IsTree) (r : V)
+    (c : (G.induce ({r}ᶜ : Set V)).ConnectedComponent) (v : c) (hv : G.Adj r v.val.val) :
+    v = SimpleGraph.IsTree.cutRoot hG r c := by
+  let E := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hG r
+  let a : G.neighborSet r := ⟨v.val.val, hv⟩
+  have ha : a = E.symm c := by
+    rw [E.eq_symm_apply]
+    dsimp only [E]
+    rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply]
+    exact (ConnectedComponent.mem_supp_iff c _).1 v.property
+  exact Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborSet r ↦ x.val) ha))
+
 
 /-- **Deleting a vertex of degree `n` from a finite tree leaves `n` components, and they are paths
 as soon as the complement has degree at most two.**

@@ -61,6 +61,8 @@ Hecke character along that homomorphism.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
+* `TauCeti.Langlands.not_hasSatakeParameterAt_detRepresentation_scalar`: for `n ≥ 2` no scalar
+  matrix is its Satake parameter at a finite place.
 -/
 
 public section
@@ -287,5 +289,27 @@ theorem hasSatakeParameterAt_detRepresentation_iff {t : GL (Fin (n + 1)) ℂ} :
   refine and_congr_right fun hv ↦ ?_
   rw [heckeSatake_singleton, v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K),
     ← HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hval, MonoidHom.coe_ofClass]
+
+/-- For `n ≥ 1` the representation `μ ∘ det` of `GL_{n + 1}(𝔸ᶠ)` has a scalar Satake parameter at no
+place. -/
+theorem not_hasSatakeParameterAt_detRepresentation_scalar (hn : n ≠ 0) (μ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) (c : ℂˣ) :
+    ¬ (μ.detRepresentation (Fin (n + 1))).HasSatakeParameterAt v
+      (GeneralLinearGroup.scalar (Fin (n + 1)) c) := by
+  intro h
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (v.adicCompletionIntegers K) (v.adicCompletion K)
+  obtain ⟨-, θ, hθ, hP⟩ := (Representation.hasSatakeParameter_iff hϖ hπ).1
+    (Representation.hasSatakeParameterAt_iff.1 h)
+  rw [v.natCard_residueField_adicCompletionIntegers_eq_absNorm, Nat.add_sub_cancel] at hP
+  refine heckeSatake_singleton_ne_replicate hn v μ c
+    ((glnHeckePolynomial_detRepresentation_eq_prod_iff hθ hϖ hπ).1 (hP.trans ?_)).symm
+  have hsmul : (√(Ideal.absNorm v.asIdeal : ℝ) : ℂ) ^ n •
+      (GeneralLinearGroup.scalar (Fin (n + 1)) c).val =
+        diagonal fun _ ↦ (√(Ideal.absNorm v.asIdeal : ℝ) : ℂ) ^ n * c := by
+    ext i j
+    simp [diagonal_apply]
+  rw [hsmul, charpoly_diagonal]
+  simp [Multiset.map_replicate, Multiset.prod_replicate, pow_succ']
 
 end TauCeti.Langlands

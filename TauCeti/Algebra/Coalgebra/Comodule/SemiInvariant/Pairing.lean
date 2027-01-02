@@ -47,7 +47,8 @@ does not construct the operators or prove their naturality.
 * `LinearMap.SemiInvariantPairing.pairing_eq_add_of_matrixCoefficient_eq_add`: under the same
   hypotheses, the value is additive in the matrix coefficient.
 * `LinearMap.SemiInvariantPairing.coefficientMap`: under the same hypotheses, the linear map on a
-  submodule of matrix coefficients whose value at the coefficient of `(m, φ)` is the pairing.
+  submodule of matrix coefficients whose value at the coefficient of `(m, φ)` is the pairing. It is
+  the only linear map with these values (`LinearMap.SemiInvariantPairing.eq_coefficientMap`).
 * `LinearMap.SemiInvariantPairing.pairing_eq_pairing_range`: for flat `C` and `w = v`,
   the value at `(m, φ)` equals the value at the matrix coefficient and the counit on the finite
   range of `matrixCoefficientHom φ` when this subcomodule of `C` belongs to `P`.
@@ -165,23 +166,6 @@ private theorem exists_pairing_eq_pairing_of_comp_eq [Module.Flat R C]
 -- The product comodule on `M × N` is not a global instance, as in `Comodule.Product`.
 attribute [local instance] TauCeti.Comodule.Prod
 
-/-- On a product of comodules the sum of two semi-invariant functionals is semi-invariant. -/
-private theorem coprod_mem_semiInvariantFunctionals {V W : FGComoduleCat.{u, v, w} R C}
-    (φ : f.semiInvariantFunctionals h V) (ψ : f.semiInvariantFunctionals h W) :
-    φ.val.coprod ψ.val ∈
-      f.semiInvariantFunctionals h (FGComoduleCat.of (R := R) (C := C) (V × W)) := by
-  let VW := FGComoduleCat.of (R := R) (C := C) (V × W)
-  have hsplit : φ.val.coprod ψ.val = φ.val ∘ₗ (prodFst : Hom R C VW V).toLinearMap +
-      ψ.val ∘ₗ (prodSnd : Hom R C VW W).toLinearMap := by
-    apply LinearMap.ext
-    rintro ⟨x, y⟩
-    simp only [prodFst_toLinearMap, prodSnd_toLinearMap, LinearMap.add_apply,
-      LinearMap.comp_apply]
-    exact LinearMap.coprod_apply φ.val ψ.val (x, y)
-  rw [hsplit]
-  exact add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
-    (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C VW W) ψ.property)
-
 /-- **A natural pairing is additive in the matrix coefficient**
 if `C` is flat and `P` contains every finite comodule that embeds into the regular comodule `C`.
 The three comodules can be different. -/
@@ -201,8 +185,10 @@ theorem pairing_eq_add_of_matrixCoefficient_eq_add [Module.Flat R C]
   let i : Hom R C V Y := (prodInl : Hom R C VW (VW × X)).comp (prodInl : Hom R C V (V × W))
   let j : Hom R C W Y := (prodInl : Hom R C VW (VW × X)).comp (prodInr : Hom R C W (V × W))
   let k : Hom R C X Y := (prodInr : Hom R C X (VW × X))
-  let φψ : f.semiInvariantFunctionals h VW := ⟨_, coprod_mem_semiInvariantFunctionals φ ψ⟩
-  let ω : f.semiInvariantFunctionals h Y := ⟨_, coprod_mem_semiInvariantFunctionals φψ χ⟩
+  let φψ : f.semiInvariantFunctionals h VW :=
+    ⟨_, coprod_mem_semiInvariantFunctionals φ.property ψ.property⟩
+  let ω : f.semiInvariantFunctionals h Y :=
+    ⟨_, coprod_mem_semiInvariantFunctionals φψ.property χ.property⟩
   have hl : ω.val ∘ₗ (prodInl : Hom R C VW (VW × X)).toLinearMap = φψ.val :=
     (congrArg (ω.val ∘ₗ ·) prodInl_toLinearMap).trans (LinearMap.coprod_inl _ _)
   have hi : ω.val ∘ₗ i.toLinearMap = φ.val :=
@@ -291,6 +277,24 @@ theorem coefficientMap_apply [Module.Flat R C]
     Φ.coefficientMap hC S hS c = Φ.pairing V hV m φ :=
   Φ.pairing_eq_of_matrixCoefficient_eq hC _ _ _ _ _ _
     ((hS c c.property).choose_spec.choose_spec.choose_spec.choose_spec.trans hc.symm)
+
+/-- A linear map on `S` that sends each matrix coefficient to the value of the pairing is
+`coefficientMap`. -/
+theorem eq_coefficientMap [Module.Flat R C]
+    {P : FGComoduleCat.{u, v, w} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
+    (hC : ∀ (U : FGComoduleCat.{u, v, w} R C) (i : Hom R C U C), Function.Injective i → P U)
+    (S : Submodule R C)
+    (hS : ∀ c ∈ S, ∃ (V : FGComoduleCat.{u, v, w} R C) (_ : P V) (m : f.semiInvariants g V)
+      (φ : f.semiInvariantFunctionals h V),
+      matrixCoefficient (R := R) (C := C) φ.val m.val = c)
+    (F : S →ₗ[R] M)
+    (hF : ∀ (V : FGComoduleCat.{u, v, w} R C) (hV : P V) (m : f.semiInvariants g V)
+      (φ : f.semiInvariantFunctionals h V) (c : S),
+      matrixCoefficient (R := R) (C := C) φ.val m.val = c → F c = Φ.pairing V hV m φ) :
+    F = Φ.coefficientMap hC S hS := by
+  refine LinearMap.ext fun c ↦ ?_
+  obtain ⟨V, hV, m, φ, hc⟩ := hS c c.property
+  rw [hF V hV m φ c hc, Φ.coefficientMap_apply hC S hS hV m φ c hc]
 
 end SemiInvariantPairing
 

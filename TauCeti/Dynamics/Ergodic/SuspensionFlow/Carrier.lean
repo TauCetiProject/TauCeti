@@ -19,11 +19,11 @@ import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 Let `T` be an automorphism of `(X, μ)` preserving the measure `μ` and let `r : X → ℝ` be a
 measurable roof which is positive almost everywhere. The set `TauCeti.suspensionCarrier T r` of
 points along whose orbit the roof is positive and at which its Birkhoff sums diverge in both time
-directions is measurable and `T`-invariant. It is conull when `T` is conservative and
-its inverse is nonsingular (`TauCeti.ae_mem_suspensionCarrier_of_conservative`), in particular when
-`μ` is finite (`TauCeti.ae_mem_suspensionCarrier`): almost every point returns infinitely often to
-one of the sets `{r ≥ 1 / (n + 1)}`, by Poincaré recurrence for `T` and for its inverse. No lower
-bound on the roof is needed.
+directions is measurable and `T`-invariant. It is conull when `T` is conservative
+(`TauCeti.ae_mem_suspensionCarrier_of_conservative`), in particular when `μ` is finite
+(`TauCeti.ae_mem_suspensionCarrier`): almost every point returns infinitely often to one of the
+sets `{r ≥ 1 / (n + 1)}`, by Poincaré recurrence for `T` and for its inverse. No lower bound on the
+roof is needed.
 
 Over the carrier the suspension flow is defined at every point. This gives the *suspension flow* of
 `T` under `r` in general, a measurable action of `ℝ` on `TauCeti.CarrierSuspensionSpace T hr` with
@@ -126,17 +126,18 @@ theorem preimage_suspensionCarrier (T : X ≃ᵐ X) (r : X → ℝ) :
     T ⁻¹' suspensionCarrier T r = suspensionCarrier T r :=
   Set.ext fun _ ↦ apply_mem_suspensionCarrier_iff
 
-/-- **The carrier of a suspension is conull**: if `T` is conservative, its inverse is nonsingular
-and the roof is positive almost everywhere, then at almost every point the roof is positive along
-the orbit and its Birkhoff sums diverge in both time directions. The measure may be infinite and
-need not be invariant. -/
+/-- **The carrier of a suspension is conull**: if `T` is conservative and the roof is almost
+everywhere measurable and positive almost everywhere, then at almost every point the roof is
+positive along the orbit and its Birkhoff sums diverge in both time directions. The measure may be
+infinite and need not be invariant. -/
 theorem ae_mem_suspensionCarrier_of_conservative (hc : Conservative T μ)
-    (hT' : QuasiMeasurePreserving T.symm μ μ) (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x) :
+    (hr : AEMeasurable r μ) (hpos : ∀ᵐ x ∂μ, 0 < r x) :
     ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r := by
+  have hT' := hc.symm.toQuasiMeasurePreserving
   filter_upwards [ae_all_iff.2 fun n : ℤ ↦
       (hc.toQuasiMeasurePreserving.toEquiv_zpow hT' n).ae hpos,
-    hc.ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos,
-    hT'.ae ((hc.symm hT').ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos)] with x h₁ h₂ h₃
+    hc.ae_tendsto_birkhoffSum_atTop hr hpos,
+    hT'.ae (hc.symm.ae_tendsto_birkhoffSum_atTop hr hpos)] with x h₁ h₂ h₃
   refine mem_suspensionCarrier_iff.2 ⟨h₁, ?_, ?_⟩
   · rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
     simpa [comp_def] using h₂
@@ -152,8 +153,7 @@ theorem ae_mem_suspensionCarrier_of_conservative (hc : Conservative T μ)
 almost everywhere. -/
 theorem ae_mem_suspensionCarrier [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x) : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r :=
-  ae_mem_suspensionCarrier_of_conservative hT.conservative
-    (hT.symm T).quasiMeasurePreserving hr hpos
+  ae_mem_suspensionCarrier_of_conservative hT.conservative hr.aemeasurable hpos
 
 /-- The restriction of `T` to the carrier of its suspension under `r`. -/
 def suspensionCarrierEquiv (T : X ≃ᵐ X) (r : X → ℝ) :

@@ -83,6 +83,7 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`;
   `Subgroup.ker_orthogonalNormalizerToLinearEquiv` is the same for the homomorphism to the linear
   automorphisms.
+* `Subgroup.semiconjBy_orthogonalNormalizerToLinearEquiv`: `k ∈ N_K(𝔞)` acts on `𝔞` by conjugation.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
 * `Subgroup.isClosed_orthogonalCentralizer`, `Subgroup.isClosed_orthogonalNormalizer`,
   `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
@@ -296,6 +297,15 @@ theorem coe_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) 
 theorem orthogonalNormalizerToLinearEquiv_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
     G.orthogonalNormalizerToLinearEquiv 𝔞 k H = G.orthogonalNormalizerRepresentation 𝔞 k H :=
   LinearMap.congr_fun (coe_orthogonalNormalizerToLinearEquiv k) H
+
+/-- The action of `k ∈ N_K(𝔞)` on `𝔞` is conjugation by `k`, stated without an inverse or a
+transpose: `k * H = H' * k` for the image `H'` of `H`. -/
+theorem semiconjBy_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    SemiconjBy ((k : GL m ℝ) : Matrix m m ℝ) H (G.orthogonalNormalizerToLinearEquiv 𝔞 k H) := by
+  rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply,
+    ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
+      (mem_orthogonalNormalizer.1 k.property).2.1]
+  exact Units.mk_semiconjBy _ _
 
 /-- The elements of `N_K(𝔞)` acting trivially on `𝔞` are those of `M = Z_K(𝔞)`. -/
 theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))
