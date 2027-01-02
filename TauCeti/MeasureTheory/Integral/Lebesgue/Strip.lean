@@ -20,8 +20,8 @@ import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
+import TauCeti.MeasureTheory.Measure.Ball.Average
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
-import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
 import TauCeti.MeasureTheory.Measure.Prod.Translation
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.Order.Interval.Finite

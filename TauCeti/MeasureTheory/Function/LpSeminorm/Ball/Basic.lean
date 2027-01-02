@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
+import TauCeti.MeasureTheory.Measure.Ball.Average
 
 /-!
 # `Lᵖ` seminorms on all balls of one radius
