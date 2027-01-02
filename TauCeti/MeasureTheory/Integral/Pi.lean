@@ -60,6 +60,8 @@ summing these bounds controls the difference of the product integrals.
   one coordinate.
 * `MeasureTheory.Measure.lintegral_pi_fin_one_indicator_mul`: over families of one point, the
   integral of the indicator of a set times a function is the integral of the function over the set.
+* `TauCeti.lintegral_pi_sum_sum_compl_singleton`: for a product of copies of a probability measure,
+  the integral of the sum of `f (x i) (x j)` over the ordered pairs `i ≠ j`.
 * `TauCeti.sum_mul_lintegral_pi_iSup_le`: for a product of copies of a measure, replacing the
   weights of a maximum over the coordinates by their mean does not increase the lower integral.
 * `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
@@ -145,6 +147,24 @@ theorem lintegral_pi_update (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMe
   funext x
   simp only [Function.update_idem]
   simp
+
+/-- **Sums over pairs of distinct coordinates.** For `N` independent points with a common law `μ`,
+the mean of the sum of `f (x i) (x j)` over the ordered pairs `i ≠ j` is `N (N - 1) ∫∫ f dμ dμ`. -/
+theorem lintegral_pi_sum_sum_compl_singleton {β : Type*} [MeasurableSpace β] (μ : Measure β)
+    [IsProbabilityMeasure μ] {f : β → β → ℝ≥0∞} (hf : Measurable (Function.uncurry f)) :
+    ∫⁻ x, ∑ i, ∑ j ∈ {i}ᶜ, f (x i) (x j) ∂Measure.pi (fun _ : ι ↦ μ) =
+      Fintype.card ι * (Fintype.card ι - 1) * ∫⁻ x, ∫⁻ y, f x y ∂μ ∂μ := by
+  have hm : ∀ i j : ι, Measurable fun x : ι → β ↦ f (x i) (x j) := fun i j ↦
+    hf.comp (f := fun x : ι → β ↦ (x i, x j)) (by fun_prop)
+  have hpair : ∀ i : ι, ∀ j ∈ ({i}ᶜ : Finset ι),
+      ∫⁻ x, f (x i) (x j) ∂Measure.pi (fun _ : ι ↦ μ) = ∫⁻ x, ∫⁻ y, f x y ∂μ ∂μ := fun i j hj ↦ by
+    have hij : i ≠ j := fun h ↦ Finset.mem_compl.1 hj (Finset.mem_singleton.2 h.symm)
+    rw [lintegral_lintegral hf.aemeasurable]
+    exact (measurePreserving_eval_pair (fun _ : ι ↦ μ) hij).lintegral_comp hf
+  rw [lintegral_finsetSum _ fun i _ ↦ Finset.measurable_fun_sum _ fun j _ ↦ hm i j]
+  simp only [lintegral_finsetSum _ fun j _ ↦ hm _ j, Finset.sum_congr rfl (hpair _),
+    Finset.sum_const, Finset.card_compl, Finset.card_singleton, Finset.card_univ, nsmul_eq_mul,
+    ENNReal.natCast_sub, Nat.cast_one, mul_assoc]
 
 /-- **Exchanging a coordinate with an independent copy.** Over a finite product of σ-finite
 measures, the pair `(update x i z, x i)` with `x ∼ Measure.pi μ` and `z ∼ μ i` independent has the

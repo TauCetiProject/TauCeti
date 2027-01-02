@@ -42,6 +42,9 @@ measure on the sphere, as in the proof of Dvoretzky's theorem.
 * `TauCeti.Probability.eq_measure_univ_smul_map_smul_uniformSphereMeasure`: every s-finite
   rotation-invariant measure on `E` concentrated on the sphere of radius `r > 0` is its total mass
   times the uniform law on that sphere.
+* `TauCeti.Probability.lintegral_lintegral_norm_smul_uniformSphereMeasure`: the integral of a
+  function against an s-finite rotation-invariant measure on `E` does not change when the function
+  is averaged over the spheres about the origin.
 
 ## References
 
@@ -54,6 +57,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Metric Set
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -135,6 +139,31 @@ theorem eq_measure_univ_smul_map_smul_uniformSphereMeasure {ρ : Measure E} [SFi
     -- `Unitary.coe_linearIsometryEquiv_apply`.
     (.of_forall fun U ↦ hinv (Unitary.linearIsometryEquiv U))
     (hρ.mono fun _ hy ↦ map_smul_haarProb_of_norm_eq hr hy)
+
+/-- **Averaging over spheres about the origin.** Let `ν` be an s-finite measure on a nontrivial
+space `E` that is invariant under all linear isometries. The integral of a measurable function
+`f : E → ℝ≥0∞` does not change when `f` is replaced by its averages `y ↦ ∫ f(‖y‖ u) dσ(u)` over the
+spheres about the origin, with `σ` the uniform law on the unit sphere. -/
+theorem lintegral_lintegral_norm_smul_uniformSphereMeasure [Nontrivial E] {ν : Measure E}
+    [SFinite ν] (hν : ∀ f : E ≃ₗᵢ[ℝ] E, ν.map f = ν) {f : E → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ y, ∫⁻ u : sphere (0 : E) 1, f (‖y‖ • (u : E)) ∂uniformSphereMeasure E ∂ν =
+      ∫⁻ y, f y ∂ν := by
+  have havg : ∀ y, ∫⁻ u : sphere (0 : E) 1, f (‖y‖ • (u : E)) ∂uniformSphereMeasure E =
+      ∫⁻ U, f (U • y) ∂haarProb (unitary (E →L[ℝ] E)) := fun y ↦ by
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    · rw [← lintegral_map (f := f) hf (by fun_prop),
+        ← map_smul_haarProb_of_norm_eq (norm_pos_iff.2 hy) rfl,
+        lintegral_map hf (measurable_smul_const y)]
+  have hinv : ∀ U : unitary (E →L[ℝ] E), ∫⁻ y, f (U • y) ∂ν = ∫⁻ y, f y ∂ν := fun U ↦ by
+    -- `U` acts as `Unitary.linearIsometryEquiv U` by definition, as in
+    -- `Unitary.coe_linearIsometryEquiv_apply`.
+    have h := hν (Unitary.linearIsometryEquiv U)
+    nth_rw 2 [← h]
+    exact (lintegral_map hf (Unitary.linearIsometryEquiv U).continuous.measurable).symm
+  simp_rw [havg]
+  rw [lintegral_lintegral_swap (by fun_prop)]
+  simp [hinv]
 
 /-- The random variable `U ↦ U • x` on the rotation group with normalized Haar measure has the
 uniform law on the sphere. -/

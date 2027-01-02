@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
 /-!
 # The circle fraction of a planar window and Ripley's threshold for the unit square
@@ -30,6 +32,11 @@ about the centre `(1/2, 1/2)`, the circle fraction is `0` for every radius `r > 
 
 ## Main statements
 
+* `TauCeti.circleFraction_eq_uniformSphereMeasure`: the circle fraction is the probability that
+  `x + r u ∈ W` for a uniform unit vector `u`; in particular it is at most `1`
+  (`TauCeti.circleFraction_le_one`).
+* `TauCeti.measurable_circleFraction`: for measurable `W`, the circle fraction is a measurable
+  function of `(x, r)`.
 * `TauCeti.circleFraction_unitSquare_pos`: for `x ∈ [0, 1]²` and `|r| < √2/2`,
   `0 < circleFraction unitSquare x r`.
 * `TauCeti.circleFraction_unitSquare_center_eq_zero`: for `r > √2/2`, the circle fraction
@@ -65,6 +72,54 @@ theorem circleFraction_def (W : Set (EuclideanSpace ℝ (Fin 2))) (x : Euclidean
     circleFraction W x r =
       volume {θ ∈ Ico 0 (2 * π) | x + WithLp.toLp 2 ![r * cos θ, r * sin θ] ∈ W} /
         ENNReal.ofReal (2 * π) := (rfl)
+
+/-- The circle fraction is the probability that `x + r u` lies in `W` for a uniform random unit
+vector `u`. -/
+theorem circleFraction_eq_uniformSphereMeasure (W : Set (EuclideanSpace ℝ (Fin 2)))
+    (x : EuclideanSpace ℝ (Fin 2)) (r : ℝ) :
+    circleFraction W x r = Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))
+      {u | x + r • (u : EuclideanSpace ℝ (Fin 2)) ∈ W} := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  set S : Set (AddCircle (2 * π)) :=
+    {θ | x + r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) ∈ W}
+  have hS : {θ ∈ Ico 0 (2 * π) | x + WithLp.toLp 2 ![r * cos θ, r * sin θ] ∈ W} =
+      ((↑) : ℝ → AddCircle (2 * π)) ⁻¹' S ∩ Ico 0 (0 + 2 * π) := by
+    ext θ
+    simp [S, and_comm, ← WithLp.toLp_smul]
+  have hemb : MeasurableEmbedding fun θ : AddCircle (2 * π) ↦
+      (AddCircle.equivIco (2 * π) 0 θ : ℝ) :=
+    (MeasurableEmbedding.subtypeVal measurableSet_Ico).comp
+      (AddCircle.measurableEquivIco (2 * π) 0).measurableEmbedding
+  rw [circleFraction_def, hS, ← Measure.restrict_apply' measurableSet_Ico,
+    ← AddCircle.map_coe_equivIco_volume, hemb.map_apply, ← preimage_comp,
+    ← Probability.map_circleSphereHomeomorph_haarAddCircle,
+    circleSphereHomeomorph.measurableEmbedding.map_apply, AddCircle.volume_eq_smul_haarAddCircle,
+    _root_.smul_apply, smul_eq_mul, ENNReal.mul_div_right_comm,
+    ENNReal.div_self (by simp [pi_pos]) ENNReal.ofReal_ne_top, one_mul]
+  congr 1
+  ext θ
+  simp [S, AddCircle.coe_equivIco]
+
+/-- The circle fraction is at most `1`. -/
+theorem circleFraction_le_one (W : Set (EuclideanSpace ℝ (Fin 2))) (x : EuclideanSpace ℝ (Fin 2))
+    (r : ℝ) : circleFraction W x r ≤ 1 := by
+  rw [circleFraction_eq_uniformSphereMeasure]
+  exact prob_le_one
+
+/-- The circle fraction is finite. -/
+@[simp]
+theorem circleFraction_ne_top (W : Set (EuclideanSpace ℝ (Fin 2))) (x : EuclideanSpace ℝ (Fin 2))
+    (r : ℝ) : circleFraction W x r ≠ ∞ :=
+  ((circleFraction_le_one W x r).trans_lt ENNReal.one_lt_top).ne
+
+/-- For a measurable set `W`, the circle fraction is a measurable function of the centre and the
+radius. -/
+theorem measurable_circleFraction {W : Set (EuclideanSpace ℝ (Fin 2))} (hW : MeasurableSet W) :
+    Measurable fun p : EuclideanSpace ℝ (Fin 2) × ℝ ↦ circleFraction W p.1 p.2 := by
+  simp only [circleFraction_eq_uniformSphereMeasure]
+  exact measurable_measure_prodMk_left (s := {q : (EuclideanSpace ℝ (Fin 2) × ℝ) ×
+    Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 | q.1.1 + q.1.2 • (q.2 : _) ∈ W})
+    (hW.preimage (by fun_prop))
 
 /-- The closed unit square `[0, 1]²`. -/
 def unitSquare : Set (EuclideanSpace ℝ (Fin 2)) :=
