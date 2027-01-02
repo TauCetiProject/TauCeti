@@ -17,10 +17,6 @@ On an arbitrary scheme `X`, the derived tensor product `E ⊗ᴸ F` of two perfe
 is perfect (`AlgebraicGeometry.Scheme.Modules.isPerfect_derivedTensor`). No finiteness of `X` is
 needed, because perfectness is a local condition.
 
-Locally `E` is represented by a bounded complex of finite free modules. For a fixed perfect `F`, the
-objects `E` for which `E ⊗ᴸ F` is perfect form a triangulated subcategory. It contains `𝒪_X`, hence
-finite free modules, hence bounded complexes of these.
-
 ## References
 
 * [Stacks Project, Lemma 20.49.8](https://stacks.math.columbia.edu/tag/09J5).
@@ -45,6 +41,8 @@ private theorem isPerfect_derivedTensor_Q_obj_of_finite_free {P : CochainComplex
     (hfree : ∀ i : ℤ, ∃ I : Type u, Finite I ∧ Nonempty (P.X i ≅ SheafOfModules.free I))
     {F : DerivedCategory X.Modules} (hF : isPerfect X F) :
     isPerfect X (((TauCeti.derivedTensor X.Modules).obj (Q.obj P)).obj F) := by
+  -- The objects `E` for which `E ⊗ᴸ F` is perfect form a triangulated subcategory. It contains
+  -- `𝒪_X`, hence finite free modules, hence bounded complexes of these.
   let T := (TauCeti.derivedTensor X.Modules).flip.obj F
   refine ((isPerfect X).inverseImage T).prop_Q_obj_of_bounded hP fun n ↦ ?_
   obtain ⟨I, _, ⟨e⟩⟩ := hfree n

@@ -52,11 +52,8 @@ lemma _root_.TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor :
 
 /-- **Bounded complexes are built from their terms.** A class of objects of the derived category
 that is closed under isomorphisms, shifts and extensions, and contains every term of a bounded
-complex, placed in degree zero, contains the complex.
-
-This transports `TauCeti.HomotopyCategory.Bounded.prop_quotient_obj`, the same statement for the
-bounded homotopy category, to the derived category. The argument is the one first used for
-`TauCeti.DerivedDeRham.IsPerfect.isCompactForCoproducts`, for the class of compact objects. -/
+complex, placed in degree zero, contains the complex. The analogue for the bounded homotopy category
+is `TauCeti.HomotopyCategory.Bounded.prop_quotient_obj`. -/
 lemma _root_.CategoryTheory.ObjectProperty.prop_Q_obj_of_bounded
     (P : ObjectProperty (DerivedCategory C)) [P.IsClosedUnderIsomorphisms]
     [P.IsStableUnderShift ℤ] [P.IsTriangulatedClosed₂]
@@ -67,6 +64,8 @@ lemma _root_.CategoryTheory.ObjectProperty.prop_Q_obj_of_bounded
   have : P.ContainsZero := ⟨_, (singleFunctor C 0).map_isZero
     (K.isZero_of_isStrictlyLE b (b + 1) (by lia)), h (b + 1)⟩
   have : P.IsTriangulated := {}
+  -- Pull `P` back to the bounded homotopy category. This generalizes the original proof of
+  -- `TauCeti.DerivedDeRham.IsPerfect.isCompactForCoproducts` from the class of compact objects.
   let F : TauCeti.HomotopyCategory.Bounded C ⥤ DerivedCategory C :=
     TauCeti.HomotopyCategory.Bounded.ι C ⋙ Qh
   have hF := TauCeti.HomotopyCategory.Bounded.prop_quotient_obj (P.inverseImage F) ⟨K, hK⟩
