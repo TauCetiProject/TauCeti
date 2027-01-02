@@ -254,7 +254,7 @@ theorem isRegular_bDeRhamLogarithm : IsRegular t := by
   obtain ⟨u, hu⟩ := hε.associated_bDeRhamLogarithm_xi.symm
   rw [← hu]
   exact (isRegular_toBDeRhamPlus O p
-    (isRegular_iff_mem_nonZeroDivisors.mpr (Perfectoid.xi_mem_nonZeroDivisors p hε.ne_one))
+    (isRegular_iff_mem_nonZeroDivisors.mpr (Perfectoid.xi_mem_nonZeroDivisors p ε))
     (hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ)).mul u.isUnit.isRegular
 
 include h in
