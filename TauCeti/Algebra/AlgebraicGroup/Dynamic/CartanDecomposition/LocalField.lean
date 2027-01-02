@@ -107,8 +107,8 @@ theorem exists_hasRelativePosition_of_isParabolicOver
   have hpos := mul_mem hz <| Subgroup.comap_le_positiveSubmonoid
     l.range_subtype_levi_le_normalizer_unipotent
     l.range_subtype_levi_le_normalizer_unipotent_oppositeCocharacter (Subgroup.inv_mem _ hwK)
-  have hdom := parabolicDefiningHopfIdeal_le_of_mem_positiveSubmonoid (m := ν.comp q) (u := π)
-    (ϖ := ϖ) rfl (by simp [hzw]) hpos
+  have hdom := parabolicDefiningHopfIdeal_le_and_oppositeCocharacter_le_of_mem_positiveSubmonoid
+    (m := ν.comp q) (u := π) (ϖ := ϖ) rfl (by simp [hzw]) hpos
   refine ⟨ν.comp q, hker, hdom.1, hdom.2, ?_⟩
   rw [hzw, hw, mul_assoc, mul_assoc, ← map_mul]
   exact (hasRelativePosition_mapValue_mul_iff x).mpr <|

@@ -41,8 +41,8 @@ points of `U(λ)(R)` are Zariski dense in the generic fibre of `U(λ)`, it follo
 
 * `TauCeti.Cocharacter.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_mem_range`:
   the criterion for `U(l) ≤ P(m)`.
-* `TauCeti.Cocharacter.parabolicDefiningHopfIdeal_le_of_mem_positiveSubmonoid`: if `m(ϖ)` is
-  positive for `l`, then `P(l) ≤ P(m)` and `P(-l) ≤ P(-m)`.
+* `TauCeti.Cocharacter.parabolicDefiningHopfIdeal_le_and_oppositeCocharacter_le_of_mem_positiveSubmonoid`:
+  if `m(ϖ)` is positive for `l`, then `P(l) ≤ P(m)` and `P(-l) ≤ P(-m)`.
 
 ## References
 
@@ -112,7 +112,7 @@ cocharacter of a smooth affine group `G` over `R` whose centralizer `Z(l)` is co
 `m` be a cocharacter of `G`. If `m(ϖ)` is a positive element of `Z(l)(K)`, that is, if conjugation
 by `m(ϖ)` maps `U(l)(R)` into itself and conjugation by `m(ϖ)⁻¹` maps `U(-l)(R)` into itself, then
 `P(l) ≤ P(m)` and `P(-l) ≤ P(-m)`. -/
-theorem parabolicDefiningHopfIdeal_le_of_mem_positiveSubmonoid
+theorem parabolicDefiningHopfIdeal_le_and_oppositeCocharacter_le_of_mem_positiveSubmonoid
     [HenselianLocalRing R] [Algebra.Smooth R H]
     [Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal l).toIdeal)]
     {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ} (hu : algebraMap R K ϖ = u)
