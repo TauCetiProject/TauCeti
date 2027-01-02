@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Derivative
 public import TauCeti.Geometry.Manifold.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 public import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -61,7 +62,9 @@ the image point.
 * `TauCeti.curveVelocity_mem_boundaryTangentSpace`: velocities of curves through the boundary.
 * `TauCeti.BoundaryTangentCorr`: tangent vectors of the boundaries corresponding under a map,
   `dι' u' = df (dι u)`; they vanish together when `df` is injective
-  (`TauCeti.BoundaryTangentCorr.eq_zero_iff`).
+  (`TauCeti.BoundaryTangentCorr.eq_zero_iff`), and the differential of a map of the boundaries
+  which agrees near the point with a differentiable `f` gives such vectors
+  (`MDifferentiableAt.boundaryTangentCorr_mfderiv`).
 * `TauCeti.map_mfderiv_boundaryTangentSpace`: naturality under diffeomorphisms.
 * `TauCeti.exists_boundaryTangentCorr`, `TauCeti.exists_boundaryTangentCorr_symm`: under a
   diffeomorphism, every tangent vector of either boundary has a corresponding one, and
@@ -380,40 +383,50 @@ theorem curveVelocity_mem_boundaryTangentSpace (c : ℝ → M) {t : ℝ}
 
 section Correspondence
 
-variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
+variable {m : ℕ} {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (m + 1)) M']
 
 /-- Tangent vectors `u ∈ T_q∂M` and `u' ∈ T_{q'}∂M'` of the boundaries **correspond** under a map
 `f : M → M'` when `dι' u' = df (dι u)`, for the boundary inclusions `ι : ∂M → M` and
-`ι' : ∂M' → M'`. -/
+`ι' : ∂M' → M'`. The dimensions of `M` and `M'` may differ. -/
 abbrev BoundaryTangentCorr (f : M → M') (q : (𝓡∂ (n + 1)).boundary M)
-    (q' : (𝓡∂ (n + 1)).boundary M') (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)
-    (u' : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q') : Prop :=
-  mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M' → M') q' u' =
-    mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) f q
+    (q' : (𝓡∂ (m + 1)).boundary M') (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q)
+    (u' : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) q') : Prop :=
+  mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (𝓡∂ (m + 1))
+      (Subtype.val : (𝓡∂ (m + 1)).boundary M' → M') q' u' =
+    mfderiv (𝓡∂ (n + 1)) (𝓡∂ (m + 1)) f q
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
         (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)
 
 /-- Tangent vectors of the boundaries corresponding under a map with injective differential vanish
 together. -/
 theorem BoundaryTangentCorr.eq_zero_iff {f : M → M'} {q : (𝓡∂ (n + 1)).boundary M}
-    {q' : (𝓡∂ (n + 1)).boundary M'} {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q}
-    {u' : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q'}
-    (hf : Injective (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) f q))
+    {q' : (𝓡∂ (m + 1)).boundary M'} {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q}
+    {u' : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) q'}
+    (hf : Injective (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (m + 1)) f q))
     (h : BoundaryTangentCorr f q q' u u') : u' = 0 ↔ u = 0 := by
   rw [← map_eq_zero_iff _ (injective_mfderiv_subtypeVal_boundary q'), h]
   exact (map_eq_zero_iff _ hf).trans (map_eq_zero_iff _ (injective_mfderiv_subtypeVal_boundary q))
+
+/-- Let `g : ∂M → ∂M'` agree near `q` with a map `f : M → M'` differentiable at `q`. Then every
+tangent vector of `∂M` at `q` corresponds under `f` to its image under the differential of `g`. -/
+theorem _root_.MDifferentiableAt.boundaryTangentCorr_mfderiv {f : M → M'}
+    {q : (𝓡∂ (n + 1)).boundary M} {g : (𝓡∂ (n + 1)).boundary M → (𝓡∂ (m + 1)).boundary M'}
+    (hf : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (m + 1)) f q) (h : ∀ᶠ p in 𝓝 q, (g p : M') = f p)
+    (u : TangentSpace (𝓡 n) q) :
+    BoundaryTangentCorr f q (g q) u (mfderiv (𝓡 n) (𝓡 m) g q u) := by
+  have hι := (contMDiff_subtypeVal_boundary (n := n) (k := 1) (M := M)).mdifferentiableAt
+    one_ne_zero (x := q)
+  have hι' := (contMDiff_subtypeVal_boundary (n := m) (k := 1) (M := M')).mdifferentiableAt
+    one_ne_zero (x := g q)
+  have h' : Subtype.val ∘ g =ᶠ[𝓝 q] f ∘ Subtype.val := h
+  exact (mfderiv_apply_mfderiv_of_eventuallyEq_comp h' hι' (hf.boundary_of_eventually_coe_eq h)
+    u).trans (mfderiv_comp_apply q hf hι u)
 
 end Correspondence
 
 section Naturality
 
-variable [IsManifold (𝓡∂ (n + 1)) 1 M] {M' : Type*} [TopologicalSpace M']
-  [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [IsManifold (𝓡∂ (n + 1)) 1 M']
-
-local instance instIsManifoldBoundaryTangentSpaceNaturality :
-    IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 ((𝓡∂ (n + 1)).boundary M') :=
-  isManifold_boundary M'
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
 
 /-- **Naturality.** A diffeomorphism `Φ` of manifolds with boundary, of class `C^k` with `k ≠ 0`,
 maps `∂M` onto `∂M'` (Mathlib's `Diffeomorph.image_boundary`), and its differential at `q ∈ ∂M`
@@ -423,25 +436,14 @@ theorem map_mfderiv_boundaryTangentSpace {k : WithTop ℕ∞} (hk : k ≠ 0)
     (boundaryTangentSpace q).map (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ q).toLinearMap =
       boundaryTangentSpace (⟨Φ q, Φ.image_boundary hk ▸ mem_image_of_mem Φ q.property⟩ :
         (𝓡∂ (n + 1)).boundary M') := by
-  have h1 : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.2 hk
   let ψ : (𝓡∂ (n + 1)).boundary M → (𝓡∂ (n + 1)).boundary M' :=
     fun y ↦ ⟨Φ y, Φ.image_boundary hk ▸ mem_image_of_mem Φ y.property⟩
   have hΦ : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ q :=
     (Φ.contMDiff.mdifferentiable hk) q
-  have hι := (isSmoothEmbedding_subtypeVal_boundary (n := n) (k := 1) M).contMDiff
-  have hι' := (isSmoothEmbedding_subtypeVal_boundary (n := n) (k := 1) M').contMDiff
-  have hψ : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 ψ :=
-    (contMDiff_iff_comp_subtypeVal_boundary (M := M')).2
-      ((Φ.contMDiff.of_le h1).comp hι)
   have hle : (boundaryTangentSpace q).map (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ q).toLinearMap ≤
       boundaryTangentSpace (ψ q) := by
     rintro _ ⟨_, ⟨w, rfl⟩, rfl⟩
-    refine ⟨mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ψ q w, ?_⟩
-    simp only [ContinuousLinearMap.coe_coe]
-    rw [← mfderiv_comp_apply _ (hι'.mdifferentiable one_ne_zero _)
-      (hψ.mdifferentiable one_ne_zero q),
-      ← mfderiv_comp_apply _ hΦ (hι.mdifferentiable one_ne_zero q)]
-    rfl
+    exact ⟨_, hΦ.boundaryTangentCorr_mfderiv (g := ψ) (.of_forall fun _ ↦ rfl) w⟩
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   have hinj : Injective (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ q) :=
     (Φ.isInvertible_mfderiv hk).injective
