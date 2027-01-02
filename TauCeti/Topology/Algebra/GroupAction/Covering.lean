@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Covering.Quotient
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.Topology.Algebra.Group.Separation
 import TauCeti.Topology.Covering.SimplyConnected
 import TauCeti.Topology.SeparatedMap
 
@@ -36,6 +37,8 @@ those of a unipotent group.
 * `IsLocallyInjective.isDiscrete_stabilizer`: the stabilizer of `x` is discrete when the orbit
   map of `x` is locally injective.
 * `TauCeti.isLocallyInjective_smul_const` gives the converse for a topological group.
+* `ContinuousAt.t2Space_of_discreteTopology_stabilizer` gives the Hausdorff property of the group
+  if the orbit map into a `T1` space is continuous at the identity and the stabilizer is discrete.
 * `IsOpenMap.exists_uniform_injOn_smul_const` gives a common neighborhood of injectivity
   for nearby base points when the orbit map is open.
 * `Topology.IsQuotientMap.isQuotientCoveringMap_smul_const`: an orbit map that is a quotient map and
@@ -85,6 +88,16 @@ theorem isLocallyInjective_smul_const [DiscreteTopology (stabilizer H y)] :
     h.isLocalHomeomorph.isLocallyInjective.comp_left (injective_ofQuotientStabilizer H y)
 
 variable [TopologicalSpace X]
+
+/-- A topological group is Hausdorff if a point in a `T1` space has a discrete stabilizer
+and its orbit map is continuous at the identity. -/
+theorem _root_.ContinuousAt.t2Space_of_discreteTopology_stabilizer
+    [T1Space X] [DiscreteTopology (stabilizer H y)]
+    (hc : ContinuousAt (fun g : H ↦ g • y) 1) : T2Space H := by
+  obtain ⟨U, hU, h1, hi⟩ := isLocallyInjective_smul_const (y := y) (1 : H)
+  apply IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne hc
+  filter_upwards [hU.mem_nhds h1] with g hg hne
+  exact mt (hi hg h1) hne
 
 /-- When the orbit map is open, one group neighborhood works for all
 base points in some neighborhood of the specified point. -/

@@ -29,6 +29,9 @@ almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). Tests common to two ex
 tests at the exponents between them (`TauCeti.BiorthogonalAt.of_inv_eq`). For `x` in a Banach
 space, the test `bᵢ` recovers the coefficient of `aⱼ ⊗ x`
 (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
+After conjugation, the coordinates and the tests may exchange their roles at the conjugate exponent
+(`TauCeti.BiorthogonalAt.conj_symm`), and their classes are the conjugates of the original classes
+(`TauCeti.BiorthogonalAt.coeFn_coord_conj_symm`, `TauCeti.BiorthogonalAt.coeFn_toLp_conj_symm`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
@@ -105,6 +108,33 @@ theorem BiorthogonalAt.injective_of_ae_eq {β : Type*} {a b : ι → Ω → 𝕜
     h.integral_mul_conj_of_ne hne] at h1
   exact zero_ne_one h1
 
+/-- **Exchanging coordinates and tests.** If the coordinates `a i ∈ Lᵖ(μ)` have tests `b i`, then at
+the conjugate exponent the conjugated tests `conj (b i)`, as coordinates, have the conjugated
+coordinates `conj (a i)` as tests. -/
+theorem BiorthogonalAt.conj_symm {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) (q : ℝ≥0∞) [q.HolderConjugate p] :
+    BiorthogonalAt (fun i ω ↦ conj (b i ω)) (fun i ω ↦ conj (a i ω)) q μ where
+  memLp_left i := by
+    have : p.HolderConjugate q := (inferInstance : q.HolderConjugate p).symm
+    rw [← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
+    exact (h.memLp_right i).star
+  memLp_right i := by
+    rw [ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)]
+    exact (h.memLp_left i).star
+  integral_mul_conj_self i := by
+    simpa only [RCLike.conj_conj, mul_comm] using h.integral_mul_conj_self i
+  integral_mul_conj_of_ne i j hij := by
+    simpa only [RCLike.conj_conj, mul_comm] using h.integral_mul_conj_of_ne hij.symm
+
+/-- The coordinates and tests at distinct indices `e k` form a biorthogonal system. -/
+theorem BiorthogonalAt.comp_injective {κ : Type*} {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) {e : κ → ι} (he : Function.Injective e) :
+    BiorthogonalAt (fun k ↦ a (e k)) (fun k ↦ b (e k)) p μ where
+  memLp_left k := h.memLp_left (e k)
+  memLp_right k := h.memLp_right (e k)
+  integral_mul_conj_self k := h.integral_mul_conj_self (e k)
+  integral_mul_conj_of_ne _ _ hkl := h.integral_mul_conj_of_ne (he.ne hkl)
+
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
 def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
@@ -120,6 +150,23 @@ theorem BiorthogonalAt.coord_def {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ
 theorem BiorthogonalAt.coeFn_coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : h.coord i =ᵐ[μ] a i :=
   (h.memLp_left i).coeFn_toLp
+
+/-- After exchanging coordinates and tests, the class of a coordinate is the conjugate of the class
+of the test. -/
+theorem BiorthogonalAt.coeFn_coord_conj_symm {a b : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
+    [q.HolderConjugate p] (h : BiorthogonalAt a b p μ) (i : ι) :
+    (h.conj_symm q).coord i =ᵐ[μ] fun ω ↦ conj ((h.memLp_right i).toLp (b i) ω) :=
+  ((h.conj_symm q).coeFn_coord i).trans
+    ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
+
+/-- After exchanging coordinates and tests, the class of a test is the conjugate of the class of the
+coordinate. -/
+theorem BiorthogonalAt.coeFn_toLp_conj_symm {a b : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
+    [q.HolderConjugate p] (h : BiorthogonalAt a b p μ) (i : ι) :
+    ((h.conj_symm q).memLp_right i).toLp (fun ω ↦ conj (a i ω)) =ᵐ[μ]
+      fun ω ↦ conj (h.coord i ω) :=
+  ((h.conj_symm q).memLp_right i).coeFn_toLp.trans
+    ((h.coeFn_coord i).mono fun ω hω ↦ by simp only [hω])
 
 /-- The classes of one family of coordinates at two exponents agree almost everywhere. -/
 theorem BiorthogonalAt.coord_ae_eq_coord {a b b' : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}

@@ -82,6 +82,11 @@ theorem tateMap_comp (f : A ⟶ B) (g : B ⟶ C) :
   simp only [tateMap, LinearMap.comp_apply, TateModule.mapLinearMap_apply, Points.mapHom_comp]
   exact DFunLike.congr_fun (TateModule.map_comp (p := ℓ) (Points.mapHom _ g) (Points.mapHom _ f)) x
 
+/-- An involution of an abelian variety induces an involution of its Tate module. -/
+theorem tateMap_mul_self_of_comp_self {w : A ⟶ A} (hw : w ≫ w = 𝟙 A) :
+    tateMap ℓ w * tateMap ℓ w = 1 := by
+  rw [Module.End.mul_eq_comp, ← tateMap_comp, hw, tateMap_id, Module.End.one_eq_id]
+
 open scoped Hom in
 /-- The pointwise product of abelian-variety homomorphisms induces the sum of their Tate maps. -/
 @[simp]

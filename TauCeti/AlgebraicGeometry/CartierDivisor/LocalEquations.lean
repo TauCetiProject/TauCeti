@@ -375,7 +375,7 @@ theorem IsLocalEquationAt.unit_mul {D : CartierDivisor X} {x : X} {g : X.functio
   have : Nonempty V := ⟨⟨x, hxV⟩⟩
   have : Nonempty W := ⟨⟨x, hxW⟩⟩
   have hu : IsUnit (X.presheaf.map (homOfLE hWU).op r) :=
-    X.isUnit_res_of_le_basicOpen r inf_le_right
+    (X.isUnit_res_iff_le_basicOpen hWU r).mpr inf_le_right
   refine isLocalEquationAt_iff.mpr ⟨W, hxW, ?_⟩
   rw [← rationalUnitClass_eq_of_le inf_le_left hV]
   refine (rationalUnitClass_eq_rationalUnitClass_iff X W _ g).mpr ⟨hu.unit, ?_⟩

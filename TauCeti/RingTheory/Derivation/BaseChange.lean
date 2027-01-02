@@ -24,6 +24,8 @@ derivation passes to its scalar extension, and it is reflected whenever `a ↦ 1
 
 Symmetrically, an `R`-derivation `D` of `A` gives the `R`-derivation `Derivation.rTensor B D`, that
 is `D ⊗ id`, of `A ⊗[S] B`, for every `S`-algebra `B` over a semiring `S` mapping to `R`.
+For an `R`-module `M` the operator `D ⊗ id` of `A ⊗[R] M` satisfies the Leibniz rule for scalars in
+`A` (`Derivation.toLinearMap_rTensor_smul`).
 -/
 
 public section
@@ -149,6 +151,23 @@ theorem baseChange_smul (a : A) (D : Derivation R A A) :
   intro b
   simp [Algebra.TensorProduct.tmul_mul_tmul, smul_eq_mul]
 
+/-- Scalar extension preserves finite sums of derivations. -/
+@[simp]
+theorem baseChange_sum {ι : Type*} (t : Finset ι) (D : ι → Derivation R A A) :
+    (∑ i ∈ t, D i).baseChange S = ∑ i ∈ t, (D i).baseChange S := by
+  apply baseChange_ext
+  intro a
+  simp [tmul_sum]
+
+/-- **The Leibniz rule for scalars**: the operator `D ⊗ id` of `A ⊗[R] M` satisfies
+`(D ⊗ id) (a • m) = a • (D ⊗ id) m + D a • m`. -/
+theorem toLinearMap_rTensor_smul {M : Type*} [AddCommMonoid M] [Module R M]
+    (D : Derivation R A A) (a : A) (m : A ⊗[R] M) :
+    (D : A →ₗ[R] A).rTensor M (a • m) = a • (D : A →ₗ[R] A).rTensor M m + D a • m := by
+  induction m with
+  | add m m' h h' => simp only [smul_add, map_add, h, h', add_add_add_comm]
+  | tmul b m => simp [smul_tmul', add_tmul, mul_comm]
+
 section RTensor
 
 variable {S R A : Type*} [CommSemiring S] [CommSemiring R] [CommSemiring A] [Algebra S R]
@@ -191,6 +210,12 @@ theorem rTensor_add (D E : Derivation R A A) :
 theorem rTensor_smul (a : A) (D : Derivation R A A) :
     (a • D).rTensor (S := S) B = (a ⊗ₜ[S] (1 : B)) • D.rTensor B := by
   apply tensorProduct_ext <;> intro <;> simp
+
+/-- Tensoring with the identity preserves finite sums of derivations. -/
+@[simp]
+theorem rTensor_sum {ι : Type*} (t : Finset ι) (D : ι → Derivation R A A) :
+    (∑ i ∈ t, D i).rTensor (S := S) B = ∑ i ∈ t, (D i).rTensor B := by
+  apply tensorProduct_ext <;> intro <;> simp [sum_tmul]
 
 section Ring
 

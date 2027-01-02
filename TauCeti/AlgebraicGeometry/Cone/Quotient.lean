@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Cone.Action
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Grading
-public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Over
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.MonoidAction
 
 /-!
@@ -70,11 +70,14 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {X : Scheme.{u}}
 
+-- `D` is given in both notations so that they agree syntactically with the types of the projections
+-- `relativeSpecSymmetricAlgebraPullbackFst` and `gradedRelativeSpecPullbackFst`.
 local notation "𝕍(" F ")" => Functor.obj (MorphismProperty.Over.forget _ _ _)
-  (Functor.obj (relativeSpec _) (op (Functor.obj (symmetricAlgebra _) F)))
+  (Functor.obj (D := AffineSchemeOver _) (relativeSpec _) (op (Functor.obj (symmetricAlgebra _) F)))
 
 local notation "𝐒(" A ")" => Functor.obj (MorphismProperty.Over.forget _ _ _)
-  (Functor.obj (relativeSpec _) (op (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj A)))
+  (Functor.obj (D := AffineSchemeOver _) (relativeSpec _)
+    (op (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj A)))
 
 variable (F : QuasicoherentSheaf X) (A : GradedQuasicoherentAlgebra X) [AddModObj 𝕍(F) 𝐒(A)]
 
@@ -136,10 +139,14 @@ def lineAction : Stack.MonoidAction (yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver
     (coneQuotient F A) :=
   Stack.quotient.monoidAction _ (actionGroupoidLineAction F A)
 
+-- `E` and `C` are given explicitly in the target. Read off from `coneQuotient F A`, they contain
+-- the instances in the body of that abbreviation, and comparing the values of a morphism of stacks
+-- at the two forms of `point (a • t)` is too slow.
 /-- Scaling by `a` the image in `[C/E]` of a point `t` of `C` gives an object isomorphic to the
 image of `a • t`. -/
 def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
-    ((lineAction F A).smul (U := T) a).obj (point t) ≅ point (a • t) :=
+    ((lineAction F A).smul (U := T) a).obj (point t) ≅
+      point (E := 𝕍(F)) (C := 𝐒(A)) (a • t) :=
   (Stack.quotient.toObjFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
     (U := T) a).app ⟨t⟩
 

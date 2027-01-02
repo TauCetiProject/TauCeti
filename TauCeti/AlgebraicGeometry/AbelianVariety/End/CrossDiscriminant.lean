@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.CrossDiscriminant
 public import TauCeti.RingTheory.Discriminant.Regular
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite

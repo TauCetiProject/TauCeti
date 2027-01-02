@@ -163,8 +163,7 @@ theorem isGradedPure_biSup_weightPart_of_isGradedPure (hq : 1 < q) (hq' : 1 < q'
       (fun a ↦ ⨆ n ≤ a, weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ))
       (Comodule.basePointsRepresentation (R := k) (H := H) M γ') := by
   simp only [biSup_weightPart_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hq hq' M]
-  simpa only [zero_add] using
-    isGradedPure_biSup_le (w := 0) (fun _ ↦ weightPart_le_comap) fun _ ↦ isPure_restrict_weightPart
+  exact isGradedPure_biSup_weightPart
 
 /-- **The global weight pattern.** If `γ` and `γ'` are pure of the same weight on the graded pieces
 of one finite increasing filtration of a faithful representation, relative to `q` and `q'`

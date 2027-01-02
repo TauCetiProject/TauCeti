@@ -39,10 +39,6 @@ theorem IsIsogeny.exists_comp_eq_mulBy_deg {f : A ⟶ B} (hf : IsIsogeny f) :
     apply Grp.hom_ext
     rw [CommGrp.forget₂Grp_map_hom]
   have hd : GroupScheme.IsogenyOfDegree f.hom.hom (deg f) := hforget ▸ hf.isogenyOfDegree_deg
-  have : LocallyOfFinitePresentation f.hom.hom.hom.hom.left := by
-    rw [← hforget, ← toOverHom_eq_forget₂Grp_map]
-    have := hf.isFinite
-    infer_instance
   let g : B ⟶ A := InducedCategory.homMk (GroupScheme.factorisationDual f.hom hd)
   exact ⟨g,
     InducedCategory.hom_ext ((GroupScheme.comp_factorisationDual f.hom hd).trans

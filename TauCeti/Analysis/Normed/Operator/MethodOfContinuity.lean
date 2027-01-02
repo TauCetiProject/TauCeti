@@ -47,6 +47,8 @@ solvability at the end point.
 * `ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap`: its form on a complete
   subspace, with estimates depending on `t`: if `L₀` maps the subspace onto `F`, then `L₁` maps it
   bijectively onto `F`.
+* `ContinuousLinearMap.surjective_id_add_of_forall_norm_le`: `x ↦ x + P x` is surjective if
+  `‖P x‖ ≤ C * ‖x + t • P x‖` for every `t ∈ [0, 1]`.
 * `ContinuousLinearMap.lineMap_apply_sub_lineMap_apply`: two points of the segment differ by a
   multiple of `L₁ - L₀`.
 * `TauCeti.exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc`: estimates with a zero-order shift
@@ -158,6 +160,26 @@ theorem surjective_iff_of_forall_norm_le_lineMap [NormedSpace ℝ F] [SMulCommCl
   simpa using isPreconnected_Icc.surjective_iff_of_forall_norm_le
     AffineMap.lineMap_continuous.continuousOn hC (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
+
+/-- **The method of continuity for a perturbation of the identity.** Let `P` be a bounded operator
+on a Banach space `E`, with `‖P x‖ ≤ C * ‖x + t • P x‖` for every `t ∈ [0, 1]` and every `x`. Then
+`x ↦ x + P x` maps `E` onto itself. The norm of `P` may be large. -/
+theorem surjective_id_add_of_forall_norm_le [NormedSpace ℝ E] [SMulCommClass 𝕜 ℝ E]
+    {P : E →L[𝕜] E} (hC : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, ‖P x‖ ≤ C * ‖x + t • P x‖) :
+    Surjective (ContinuousLinearMap.id 𝕜 E + P) := by
+  refine (surjective_iff_of_forall_norm_le_lineMap (L₀ := ContinuousLinearMap.id 𝕜 E) (C := 1 + C)
+    fun t ht x => ?_).1 surjective_id
+  have hline : AffineMap.lineMap (ContinuousLinearMap.id 𝕜 E) (ContinuousLinearMap.id 𝕜 E + P) t x =
+      x + t • P x := by
+    simp [AffineMap.lineMap_apply, add_comm]
+  rw [hline]
+  calc ‖x‖ = ‖x + t • P x - t • P x‖ := by rw [add_sub_cancel_right]
+    _ ≤ ‖x + t • P x‖ + ‖t • P x‖ := norm_sub_le _ _
+    _ ≤ ‖x + t • P x‖ + C * ‖x + t • P x‖ := by
+      gcongr
+      rw [norm_smul, Real.norm_of_nonneg ht.1]
+      exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans (hC t ht x)
+    _ = (1 + C) * ‖x + t • P x‖ := by ring
 
 omit [CompleteSpace E] in
 /-- **The method of continuity on a complete subspace.** Let `M` be a complete subspace of `E` and

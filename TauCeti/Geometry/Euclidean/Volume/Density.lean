@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Normed.Group.RelativeApproximation
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -35,6 +36,10 @@ involves rectifiability:
   transported from Mathlib's `Besicovitch.ae_tendsto_measure_inter_div`;
 * combining the two, every subset of a bi-Lipschitz image of a subset of a `k`-plane has its
   densities between `(a b) ^ (-k)` and `(a b) ^ k` almost everywhere;
+* the image of a neighbourhood of a point under an injective linear map has density one at the image
+  point, and under a map within relative error `ε < 1` of it, densities between the powers
+  `((1 - ε)⁻¹ (1 + ε)) ^ (-k)` and `((1 - ε)⁻¹ (1 + ε)) ^ k`;
+* density bounds `((1 - ε)⁻¹ (1 + ε)) ^ (±k)` for relative errors `ε → 0` give density one;
 * removing a part of density zero from a set does not lower its upper density;
 * along an antilipschitz map out of a finite-dimensional real inner product space, source volume is
   controlled by target `μHE[dim U]` measure, transferring vanishing density quotients back to the
@@ -51,10 +56,18 @@ the density theorem for rectifiable sets.
 * `LipschitzOnWith.limsup_euclideanHausdorffMeasure_image_inter_closedBall_div_le` and
   `LipschitzOnWith.le_liminf_euclideanHausdorffMeasure_image_inter_closedBall_div`: densities under
   bi-Lipschitz maps.
+* `Isometry.euclideanHausdorffMeasure_inter_closedBall`: in an isometric copy of `k`-dimensional
+  Euclidean space, `μHE[k]` of the part of a set in a ball is a volume.
 * `Isometry.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div`: Lebesgue's density theorem
   for subsets of an isometric copy of `k`-dimensional Euclidean space.
 * `Isometry.ae_limsup_le_and_le_liminf_euclideanHausdorffMeasure_inter_closedBall_div`: density
   bounds almost everywhere on a bi-Lipschitz image of a subset of a `k`-plane.
+* `Function.Injective.tendsto_euclideanHausdorffMeasure_image_inter_closedBall_div` and
+  `Function.Injective.limsup_le_and_le_liminf_euclideanHausdorffMeasure_image_inter_closedBall_div`:
+  densities of the image of a neighbourhood under an injective linear map, and under a map within
+  small relative error of it.
+* `TauCeti.tendsto_one_of_limsup_le_of_le_liminf`: the passage from the density bounds for relative
+  errors tending to zero to density one.
 * `TauCeti.limsup_measure_inter_div_le_of_tendsto_diff`: a part of a set with density zero does not
   contribute to the upper density.
 * `TauCeti.volume_le_mul_euclideanHausdorffMeasure_image_of_antilipschitzWith`,
@@ -111,6 +124,23 @@ theorem limsup_measure_inter_div_le_of_tendsto_diff {α X : Type*} [MeasurableSp
         by_cases hzS : z ∈ S
         exacts [Or.inl ⟨⟨hz.1, hzS⟩, hz.2⟩, Or.inr ⟨⟨hz.1, hzS⟩, hz.2⟩]
     _ = _ := ENNReal.limsup_add_of_right_tendsto_zero h _
+
+/-- **Density one from bounds with relative errors tending to zero.** If the upper and lower limits
+of `u` lie between the powers `((1 - ε)⁻¹ (1 + ε)) ^ (-k)` and `((1 - ε)⁻¹ (1 + ε)) ^ k` for
+relative errors `ε = ε i → 0`, then `u` tends to `1`. -/
+theorem tendsto_one_of_limsup_le_of_le_liminf {α ι : Type*} {l : Filter α} {m : Filter ι} [m.NeBot]
+    {u : α → ℝ≥0∞} {ε : ι → ℝ≥0} (k : ℕ) (hε : Tendsto ε m (𝓝 0))
+    (hu : ∀ᶠ i in m, limsup u l ≤ (((1 - ε i)⁻¹ * (1 + ε i) : ℝ≥0) : ℝ≥0∞) ^ k ∧
+      ((((1 - ε i)⁻¹ * (1 + ε i) : ℝ≥0) : ℝ≥0∞) ^ k)⁻¹ ≤ liminf u l) :
+    Tendsto u l (𝓝 1) := by
+  have hlim : Tendsto (fun i ↦ (((1 - ε i)⁻¹ * (1 + ε i) : ℝ≥0) : ℝ≥0∞) ^ k) m (𝓝 1) := by
+    have h : Tendsto (fun i ↦ (1 - ε i)⁻¹ * (1 + ε i)) m (𝓝 ((1 - 0)⁻¹ * (1 + 0))) :=
+      ((tendsto_const_nhds.sub hε).inv₀ (by simp)).mul (tendsto_const_nhds.add hε)
+    simpa [Function.comp_def] using
+      ((ENNReal.continuous_pow k).tendsto _).comp ((ENNReal.continuous_coe.tendsto _).comp h)
+  exact tendsto_of_le_liminf_of_limsup_le
+    (le_of_tendsto (by simpa using tendsto_inv_iff.2 hlim) (hu.mono fun _ h ↦ h.2))
+    (ge_of_tendsto hlim (hu.mono fun _ h ↦ h.1))
 
 /-- Along an `L`-antilipschitz restriction `s.domRestrict f`,
 `volume t ≤ L ^ dim U * μHE[dim U] (f '' t)` for any `t ⊆ s`. -/
@@ -424,6 +454,16 @@ namespace Isometry
 
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] {k : ℕ}
 
+/-- A subset `S` of the range of an isometry `ι` from `k`-dimensional Euclidean space meets a ball
+about `ι z` in the isometric image of the part of `ι ⁻¹' S` in a ball about `z`, so its `μHE[k]`
+measure there is a volume. -/
+theorem euclideanHausdorffMeasure_inter_closedBall {ι : EuclideanSpace ℝ (Fin k) → X}
+    (hι : Isometry ι) {S : Set X} (hS : S ⊆ range ι) (z : EuclideanSpace ℝ (Fin k)) (r : ℝ) :
+    μHE[k] (S ∩ closedBall (ι z) r) = volume (ι ⁻¹' S ∩ closedBall z r) := by
+  rw [← EuclideanSpace.euclideanHausdorffMeasure_eq_volume, ← hι.euclideanHausdorffMeasure_image,
+    ← hι.preimage_closedBall, ← preimage_inter, image_preimage_eq_of_subset
+      (inter_subset_left.trans hS)]
+
 /-- **Lebesgue's density theorem in a `k`-plane.** Let `ι` be an isometry from `k`-dimensional
 Euclidean space into `X`. Every subset `S` of its range has `k`-dimensional density one at
 `μHE[k]`-almost every point of `S`. No measurability of `S` is needed. -/
@@ -432,19 +472,6 @@ theorem ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div
     ∀ᵐ x ∂μHE[k], x ∈ S → Tendsto (fun r => μHE[k] (S ∩ closedBall x r) /
       volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 1) := by
   set T := ι ⁻¹' S
-  -- Balls about points of the range of `ι` meet `S` in isometric images of balls meeting `T`.
-  have key (z : EuclideanSpace ℝ (Fin k)) (r : ℝ) :
-      μHE[k] (S ∩ closedBall (ι z) r) = volume (T ∩ closedBall z r) := by
-    have : S ∩ closedBall (ι z) r = ι '' (T ∩ closedBall z r) := by
-      ext y
-      constructor
-      · rintro ⟨hy, hyr⟩
-        obtain ⟨w, rfl⟩ := hS hy
-        exact ⟨w, ⟨hy, by rwa [mem_closedBall, ← hι.dist_eq]⟩, rfl⟩
-      · rintro ⟨w, ⟨hw, hwr⟩, rfl⟩
-        exact ⟨hw, by rwa [mem_closedBall, hι.dist_eq]⟩
-    rw [this, hι.euclideanHausdorffMeasure_image,
-      EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
   have hT := ae_iff.1 (Besicovitch.ae_tendsto_measure_inter_div volume T)
   have hN := nonpos_iff_eq_zero.1 ((le_restrict_apply T _).trans_eq hT)
   rw [ae_iff]
@@ -455,7 +482,7 @@ theorem ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div
   replace hy := not_imp.1 hy
   obtain ⟨z, rfl⟩ := hS hy.1
   refine ⟨z, ⟨fun h => hy.2 (h.congr fun r => ?_), hy.1⟩, rfl⟩
-  rw [key, addHaar_closedBall_center volume z r]
+  rw [hι.euclideanHausdorffMeasure_inter_closedBall hS, addHaar_closedBall_center volume z r]
 
 variable {Y : Type*} [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
 
@@ -502,3 +529,57 @@ theorem ae_limsup_le_and_le_liminf_euclideanHausdorffMeasure_inter_closedBall_di
       hψ₁' ha hb hx (h hx)⟩, hx⟩, rfl⟩
 
 end Isometry
+
+namespace Function.Injective
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] {k : ℕ} {A : EuclideanSpace ℝ (Fin k) →ₗ[ℝ] E} {P : Set (EuclideanSpace ℝ (Fin k))}
+  {t : EuclideanSpace ℝ (Fin k)}
+
+/-- The image of a neighbourhood of `t` under an injective linear map `A` from `k`-dimensional
+Euclidean space has `k`-dimensional density one at `A t`. -/
+theorem tendsto_euclideanHausdorffMeasure_image_inter_closedBall_div (hA : Injective A)
+    (hP : P ∈ 𝓝 t) :
+    Tendsto (fun r ↦ μHE[k] (A '' P ∩ closedBall (A t) r) /
+      volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 1) := by
+  -- `A` is a linear automorphism `L` of Euclidean space followed by an isometry `ι`.
+  have hk : finrank ℝ A.range = k := by
+    rw [LinearMap.finrank_range_of_inj hA, finrank_euclideanSpace_fin]
+  let e := ((stdOrthonormalBasis ℝ A.range).reindex (finCongr hk)).repr
+  let ι : EuclideanSpace ℝ (Fin k) → E := fun w ↦ e.symm w
+  let L := (LinearEquiv.ofInjective A hA ≪≫ₗ e.toLinearEquiv).toContinuousLinearEquiv
+  have hι : Isometry ι := isometry_subtypeVal.comp e.symm.isometry
+  have hιL (w : EuclideanSpace ℝ (Fin k)) : ι (L w) = A w := by simp [ι, L]
+  have hS : A '' P ⊆ range ι := image_subset_iff.2 fun w _ ↦ ⟨L w, hιL w⟩
+  have hnhds : ι ⁻¹' (A '' P) ∈ 𝓝 (L t) :=
+    mem_of_superset (L.toHomeomorph.isOpenMap.image_mem_nhds hP)
+      (image_subset_iff.2 fun w hw ↦ ⟨w, hw, (hιL w).symm⟩)
+  simpa only [← hιL t, hι.euclideanHausdorffMeasure_inter_closedBall hS] using
+    TauCeti.tendsto_volume_inter_closedBall_div_of_mem_nhds hnhds
+
+/-- **Densities of the image of a nearly linear map.** If `f` is within relative error `ε < 1` of an
+injective linear map `A` on a neighbourhood `P` of `t`, then `f '' P` has upper density at most
+`((1 - ε)⁻¹ (1 + ε)) ^ k` and lower density at least the inverse at `f t`. -/
+theorem limsup_le_and_le_liminf_euclideanHausdorffMeasure_image_inter_closedBall_div
+    (hA : Injective A) (hP : P ∈ 𝓝 t) {f : EuclideanSpace ℝ (Fin k) → E} {ε : ℝ≥0} (hε : ε < 1)
+    (happ : ∀ x ∈ P, ∀ y ∈ P, ‖f x - f y - A (x - y)‖ ≤ ε * ‖A (x - y)‖) :
+    limsup (fun r ↦ μHE[k] (f '' P ∩ closedBall (f t) r) /
+      volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) ≤
+        (((1 - ε)⁻¹ * (1 + ε) : ℝ≥0) : ℝ≥0∞) ^ k ∧
+    ((((1 - ε)⁻¹ * (1 + ε) : ℝ≥0) : ℝ≥0∞) ^ k)⁻¹ ≤
+      liminf (fun r ↦ μHE[k] (f '' P ∩ closedBall (f t) r) /
+        volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) := by
+  obtain ⟨hlip, hanti⟩ := hA.lipschitzOnWith_and_antilipschitzWith_of_approx hε happ
+  have hdens := hA.tendsto_euclideanHausdorffMeasure_image_inter_closedBall_div hP
+  have ha : 0 < (1 - ε)⁻¹ := inv_pos.2 (tsub_pos_of_lt hε)
+  have hb : 0 < 1 + ε := add_pos_of_pos_of_nonneg one_pos zero_le
+  have ht : A t ∈ A '' P := mem_image_of_mem A (mem_of_mem_nhds hP)
+  have hinv (x : EuclideanSpace ℝ (Fin k)) : invFun A (A x) = x := leftInverse_invFun hA x
+  have himage : (f ∘ invFun A) '' (A '' P) = f '' P := by simp [image_image, hinv]
+  have h1 := hlip.limsup_euclideanHausdorffMeasure_image_inter_closedBall_div_le hanti ha ht hdens
+  have h2 := hlip.le_liminf_euclideanHausdorffMeasure_image_inter_closedBall_div hanti ha hb ht
+    hdens
+  rw [himage, comp_apply, hinv] at h1 h2
+  exact ⟨h1, h2⟩
+
+end Function.Injective

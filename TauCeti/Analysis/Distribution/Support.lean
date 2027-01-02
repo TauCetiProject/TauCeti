@@ -33,9 +33,9 @@ subset of `Ω`, `augmentation T c` is the junk value zero. On an infinite-dimens
 test function is zero, so every augmentation is zero. The augmentation of an additive map is
 additive in `c`, and that of a linear map is homogeneous in `c`. The augmentation is homogeneous in
 the map, and on maps whose supports are compact subsets of `Ω` it is also additive in the map. When
-`E` is finite-dimensional it sends the point evaluation `φ ↦ ℓ (φ x)` to `ℓ c`. It vanishes on the
-boundary `T ∘ d` of a current, because the exterior derivative of a cutoff equal to one vanishes
-near the support.
+`E` is finite-dimensional it sends the point evaluation `φ ↦ ℓ (φ x)` at a point `x ∈ Ω` to `ℓ c`.
+It vanishes on the boundary `T ∘ d` of a current `T` whose support is a compact subset of `Ω`,
+because the exterior derivative of a cutoff equal to one vanishes near the support.
 
 ## Main declarations
 
@@ -83,15 +83,17 @@ near the support.
   every augmentation is zero.
 * `Distribution.augmentation_comp_extDerivCLM`,
   `Distribution.not_exists_comp_extDerivCLM_eq_of_augmentation_ne_zero`,
-  `Distribution.not_exists_comp_extDerivCLM_eq_comp_evalCLM`: the augmentation of a boundary is
-  zero, obstructing compactly supported fillings of currents with nonzero augmentation (in
-  particular, for finite-dimensional `E`, nonzero point currents).
+  `Distribution.not_exists_comp_extDerivCLM_eq_comp_evalCLM`: the augmentation of the boundary of a
+  current whose support is a compact subset of `Ω` is zero, obstructing such fillings of currents
+  with nonzero augmentation (in particular, for finite-dimensional `E`, nonzero point currents at
+  points of `Ω`).
 * `Distribution.dsupport_ofFun_subset_tsupport`: the distribution of a function is supported in
   the closed support of the function, and `Distribution.ae_eq_zero_of_notMem_dsupport_ofFun`: for
-  finite-dimensional `E`, a locally integrable function vanishes almost everywhere on the part of
-  `Ω` outside the support of its distribution.
-* `Distribution.subset_dsupport_ofFun_const`: for finite-dimensional `E`, a nonzero constant
-  function is supported on all of `Ω`.
+  finite-dimensional `E` and complete `F`, a locally integrable function vanishes almost everywhere
+  on the part of `Ω` outside the support of its distribution.
+* `Distribution.subset_dsupport_ofFun_const`: for finite-dimensional `E`, complete `F` and a
+  measure that is positive on nonempty open sets and finite on compact sets, the support of the
+  distribution of a nonzero constant function contains `Ω`.
 
 ## References
 
@@ -639,7 +641,8 @@ theorem augmentation_add (S : 𝓖) (hT : IsCompact (dsupport T)) (hTΩ : dsuppo
     subset_union_left)), augmentation_eq S (hχ.filter_mono (nhdsSet_mono subset_union_right))]
   simp [A]
 
-/-- The augmentation of a difference is the difference of the augmentations. -/
+/-- If the supports of `T` and `S` are compact subsets of `Ω`, the augmentation of their difference
+is the difference of the augmentations. -/
 theorem augmentation_sub (S : 𝓖) (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
     (hS : IsCompact (dsupport S)) (hSΩ : dsupport S ⊆ Ω) (c : F) :
     augmentation (⇑T - ⇑S) c = augmentation T c - augmentation S c := by
@@ -810,8 +813,8 @@ end OpensMeasurableSpace
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace F] {μ : Measure E}
 
-/-- A function locally integrable on `Ω` vanishes almost everywhere on the part of `Ω` outside
-the support of its distribution. -/
+/-- For finite-dimensional `E` and complete `F`, a function locally integrable on `Ω` vanishes
+almost everywhere on the part of `Ω` outside the support of its distribution. -/
 theorem ae_eq_zero_of_notMem_dsupport_ofFun {f : E → F} (hf : LocallyIntegrableOn f Ω μ) :
     ∀ᵐ x ∂μ, x ∈ Ω → x ∉ dsupport (ofFun Ω f μ n) → f x = 0 := by
   have hU : IsOpen ((Ω : Set E) ∩ (dsupport (ofFun Ω f μ n))ᶜ) :=
@@ -830,8 +833,9 @@ theorem ae_eq_zero_of_notMem_dsupport_ofFun {f : E → F} (hf : LocallyIntegrabl
 
 variable [IsOpenPosMeasure μ] [IsFiniteMeasureOnCompacts μ]
 
-/-- A nonzero constant function is a distribution supported everywhere on `Ω`: near every point
-of `Ω` some nonnegative bump has nonzero pairing with it. -/
+/-- For finite-dimensional `E`, complete `F` and a measure that is positive on nonempty open sets
+and finite on compact sets, the support of the distribution of a nonzero constant function contains
+`Ω`: near every point of `Ω` some nonnegative bump has nonzero pairing with it. -/
 theorem subset_dsupport_ofFun_const {c : F} (hc : c ≠ 0) :
     (Ω : Set E) ⊆ dsupport (ofFun Ω (fun _ ↦ c) μ n) := by
   intro x hx

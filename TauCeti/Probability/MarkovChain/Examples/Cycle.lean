@@ -14,6 +14,7 @@ public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
+public import TauCeti.Probability.MarkovChain.RegenerativeVariance
 public import TauCeti.Probability.MarkovChain.StrongStationaryTime
 import TauCeti.Algebra.BigOperators.Field
 
@@ -47,6 +48,8 @@ time `n`, is positive recurrent (hence recurrent and not transient), and has inf
 function. From the uniform law, the mean hitting time of every state is `(n - 1) / 2`
 (`meanHittingTime_uniformOn_cycleKernel`). The cycle occupation measure of a state is counting
 measure on `Fin n`, whose normalization by `1 / n` recovers the uniform invariant probability.
+Every function has regenerative variance `0` (`regenerativeVariance_cycleKernel`), since the only
+excursion is the whole cycle.
 
 Despite this invariant probability, starting from a point mass does not approach equilibrium in
 total variation unless `n = 1`: at every time the total variation distance is `2 * (1 - 1 / n)`.
@@ -504,6 +507,18 @@ theorem tendsto_integral_visitCount_div_cycleKernel (ν : Measure (Fin n))
     simp [Measure.real, h1]
   simpa [hprob, cycleKernel_meanReturnTime, ENNReal.toReal_inv] using
     Measure.tendsto_integral_visitCount_div_markovChainLaw ν (cycleKernel n) y
+
+/-- **On the finite cycle every regenerative variance vanishes.** For every `f` and every reference
+state, the only excursion is the whole cycle, over which the centred function has sum zero. -/
+theorem regenerativeVariance_cycleKernel (f : Fin n → ℝ) (x : Fin n) :
+    (cycleKernel n).regenerativeVariance (uniformOn Set.univ) f x = 0 := by
+  have hπ := cycleKernel_invariant_uniformOn n
+  rw [hπ.regenerativeVariance_eq_integral_sq_sub_sq
+    ((cycleKernel_isRecurrent n x).memLp_two_cycleSum_of_finite_support (Set.toFinite _)),
+    integral_sub .of_finite .of_finite, sub_eq_zero]
+  -- Averaging over a row is evaluation at the next state, so it commutes with squaring.
+  rw [← hπ.integral_integral .of_finite]
+  simp
 
 /-! ### Two independent copies of the cycle -/
 

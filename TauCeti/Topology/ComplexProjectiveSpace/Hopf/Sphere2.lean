@@ -50,7 +50,8 @@ vanishes.
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Example 4.45 (the Hopf
-  fibration and `π₃(S²) ≅ ℤ`) and Theorem 4.41 (the exact homotopy sequence of a fibration).
+  fibration `S³ → S²`), Theorem 4.41 (the exact homotopy sequence of a fibration) and Example 4.51
+  (`π_k(S³) ≅ π_k(S²)` for `k ≥ 3`, and `π₃(S²) ≅ ℤ`).
 * H. Hopf, *Über die Abbildungen der dreidimensionalen Sphäre auf die Kugelfläche*, Math. Ann.
   104 (1931), 637–665.
 -/

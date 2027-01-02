@@ -85,7 +85,7 @@ theorem one_sub_tvDist_eq_integral_min (P Q : Measure X) [IsProbabilityMeasure P
         1 - tvDist P Q / 2 := by
   have hP := Measure.absolutelyContinuous_self_add P Q
   have hQ := Measure.absolutelyContinuous_add_self P Q
-  refine ⟨(integral_min_rnDeriv_eq_one_sub_tvDist_div_two hP hQ).symm, ?_⟩
+  refine ⟨(integral_min_rnDeriv_eq_one_sub_tvDist_div_two hP).symm, ?_⟩
   set A := {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x}
   have hA : MeasurableSet A :=
     measurableSet_lt (P.measurable_rnDeriv (P + Q)) (Q.measurable_rnDeriv (P + Q))

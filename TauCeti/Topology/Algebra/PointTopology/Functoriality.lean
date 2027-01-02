@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.Hom
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Functoriality of the affine point topology
@@ -18,10 +19,13 @@ Precomposition and continuous change of coefficients are continuous for the eval
 `AlgEquiv.pointComapHomeomorph` upgrades Mathlib's `AlgEquiv.arrowCongr` to a homeomorphism
 for a coordinate algebra equivalence. A surjection of coordinate rings gives a closed embedding
 of points over a T1 ring. Change of coefficients preserves embeddings and closed embeddings,
-and preserves open embeddings when the coordinate algebra is of finite type. Along an injective
-map of coefficients `R → S`, with no topology on `R`, the points with values in `R` form a closed
-subset of those with values in `S` when the image of `R` is closed, and a discrete subset when it
-is discrete and the coordinate algebra is commutative of finite type.
+and preserves open embeddings when the coordinate algebra is of finite type. For the points of an
+affine space it preserves density of the range. Along an injective map of coefficients `R → S`,
+with no topology on `R`, the points with values in `R` form a closed subset of those with values in
+`S` when the image of `R` is closed, and a discrete subset when it is discrete and the coordinate
+algebra is commutative of finite type.
+Finiteness of the set of connected components of the points passes along a continuous map of
+coefficients with a section.
 Over a reduced ring, passing to the quotient by the nilradical does not change the point space.
 Tensor products give products of point spaces, and base change does not alter the point topology.
 
@@ -30,7 +34,7 @@ construction of topological groups of rational points and integral points.
 
 ## References
 
-* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Prop. 2.1 and Exercises 2.2–2.3.
+* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Prop. 2.1 and Examples 2.2–2.3.
 * The surjective-precomposition argument follows Andrew Yang and Christian Merten's
   `CommRingCat.HomTopology.isClosedEmbedding_precomp_of_surjective` in Mathlib.
 -/
@@ -84,6 +88,15 @@ theorem continuous_map_codomain (ψ : R →ₐ[k] S) (hψ : Continuous ψ) :
     Continuous fun x : A →ₐ[k] R ↦ ψ.comp x :=
   continuous_iff.2 fun a ↦ hψ.comp (continuous_eval a)
 
+/-- If `ψ : R → S` is a continuous algebra map with a section `σ`, which need not be continuous, and
+the space of points with values in `R` has finitely many connected components, then so does the
+space of points with values in `S`. -/
+theorem finite_connectedComponents_of_comp_eq_id [Finite (ConnectedComponents (A →ₐ[k] R))]
+    (ψ : R →ₐ[k] S) (hψ : Continuous ψ) (σ : S →ₐ[k] R) (h : ψ.comp σ = .id k S) :
+    Finite (ConnectedComponents (A →ₐ[k] S)) :=
+  (continuous_map_codomain ψ hψ).finite_connectedComponents_of_surjective fun x ↦
+    ⟨σ.comp x, by simp [← AlgHom.comp_assoc, h]⟩
+
 /-- An embedding of coefficient rings induces an embedding of point spaces. -/
 theorem isEmbedding_map_codomain (ψ : R →ₐ[k] S) (hψ : IsEmbedding ψ) :
     IsEmbedding fun x : A →ₐ[k] R ↦ ψ.comp x := by
@@ -131,6 +144,28 @@ theorem isOpenEmbedding_map_codomain [Algebra.FiniteType k A]
   simp
 
 end FiniteType
+
+section AffineSpace
+
+variable {k A R S : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [CommSemiring R] [Algebra k R] [CommSemiring S] [Algebra k S] [TopologicalSpace S]
+  [IsTopologicalSemiring S]
+
+/-- A coefficient map with dense range induces a map with dense range on the points of an affine
+scheme isomorphic to an affine space, of any dimension. The coordinate algebra must be a polynomial
+algebra: `ℚ` is dense in `ℝ`, but the rational points of `x² = 2` are not dense in the real
+points. -/
+theorem denseRange_map_codomain_of_algEquiv_mvPolynomial {σ : Type*} (e : A ≃ₐ[k] MvPolynomial σ k)
+    (ψ : R →ₐ[k] S) (hψ : DenseRange ψ) : DenseRange fun x : A →ₐ[k] R ↦ ψ.comp x := by
+  -- In the coordinates `S^σ` of the points, the image contains that of `R^σ`.
+  let f := (mvPolynomialHomeomorph k S σ).symm.trans e.pointComapHomeomorph
+  have hd : DenseRange fun (v : σ → R) i ↦ ψ (v i) := .piMap fun _ ↦ hψ
+  refine (f.surjective.denseRange.comp hd f.continuous).mono ?_
+  rintro _ ⟨v, rfl⟩
+  refine ⟨(MvPolynomial.aeval v).comp e.toAlgHom, ?_⟩
+  simp [f, ← AlgHom.comp_assoc, MvPolynomial.comp_aeval]
+
+end AffineSpace
 
 section Discrete
 
