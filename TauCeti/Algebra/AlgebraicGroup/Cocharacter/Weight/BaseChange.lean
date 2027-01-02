@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 
 /-!
 # Base change of the weight filtration of a cocharacter
@@ -28,6 +30,14 @@ extensions of those of `V`:
   weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`). Each element of it is
   the sum of its component of weight `a` and an element of the next step
   (`BialgHom.exists_eq_baseChange_cocharacterWeightProj_add`).
+
+A cocharacter `l` of the base-changed group is a point of `G` with values in `S[T;T⁻¹]`. The weights
+of `S ⊗[R] V` for `l` are read off from the action of this point on `S[T;T⁻¹] ⊗[R] V`
+(`BialgHom.mem_cocharacterWeightSpace_baseChange_iff_endOfPoint`).
+
+The base change of a cocharacter of the base-changed group along `S → T` is a cocharacter over `T`.
+Its filtration of `T ⊗[R] V = T ⊗[S] (S ⊗[R] V)` is the scalar extension of the filtration of
+`S ⊗[R] V` (`BialgHom.cancelBaseChange_mem_weightFiltration_iff`).
 
 An automorphism `σ` of `S` over `R` carries the weight projections of `S ⊗[R] V` for a cocharacter
 of the base-changed group to those for its transport by `σ`
@@ -92,6 +102,66 @@ theorem weightFiltration_baseChange (a : ℤ) :
       (l.weightFiltration V a).baseChange S := by
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   simp only [weightFiltration_def, Submodule.baseChange_iSup, cocharacterWeightSpace_baseChange]
+
+variable {S V} in
+/-- **Weights of a scalar extension in terms of the original representation.** Let `l` be a
+cocharacter over `S` of the base-changed group. It is a point of the original group with values in
+`S[T;T⁻¹]`, and a vector of `S ⊗[R] V` has weight `n` exactly when this point multiplies its image
+in `S[T;T⁻¹] ⊗[R] V` by `Tⁿ`. -/
+theorem mem_cocharacterWeightSpace_baseChange_iff_endOfPoint
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {n : ℤ} {u : S ⊗[R] V} :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    u ∈ l.cocharacterWeightSpace (S ⊗[R] V) n ↔
+      Comodule.endOfPoint V
+          ((AlgHom.liftEquiv R S H (LaurentPolynomial S)).symm l.toAlgHom)
+          ((IsScalarTower.toAlgHom R S (LaurentPolynomial S)).toLinearMap.rTensor V u) =
+        (LaurentPolynomial.T n : LaurentPolynomial S) •
+          (IsScalarTower.toAlgHom R S (LaurentPolynomial S)).toLinearMap.rTensor V u := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [mem_cocharacterWeightSpace_iff_endOfPoint,
+    ← Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff, Equiv.apply_symm_apply]
+
+variable {S V} in
+/-- **The weight filtration in a tower of scalar extensions.** Let `l` be a cocharacter over `S` of
+the base-changed group and let `T` be an `S`-algebra. For the base change of `l` to `T`, an element
+of `T ⊗[S] (S ⊗[R] V) = T ⊗[R] V` lies in the filtration step at `a` exactly when it lies in the
+scalar extension of the filtration step at `a` of `S ⊗[R] V` for `l`. -/
+theorem cancelBaseChange_mem_weightFiltration_iff {T : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra S T] [IsScalarTower R S T] (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {a : ℤ}
+    {x : T ⊗[S] (S ⊗[R] V)} :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) T
+    TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T V x ∈
+        ((l.baseChangeCocharacter T).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+          R S H T).symm.toBialgHom).weightFiltration (T ⊗[R] V) a ↔
+      x ∈ (l.weightFiltration (S ⊗[R] V) a).baseChange T := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) T
+  let _ := Comodule.baseChange (R := S) (H := S ⊗[R] H) (M := S ⊗[R] V) T
+  let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T
+  let c := TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T V
+  let l' := (l.baseChangeCocharacter T).comp e.symm.toBialgHom
+  have hl : l'.comp e.toBialgHom = l.baseChangeCocharacter T := by
+    ext x
+    simp [l']
+  have hT := l'.weightFiltration_corestrict (M := T ⊗[S] (S ⊗[R] V)) e.toBialgHom a
+  rw [hl, l.weightFiltration_baseChange] at hT
+  have he : e.toBialgHom.toCoalgHom.toLinearMap =
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T H).toLinearMap := by
+    ext
+    simp [e]
+  -- over `T ⊗[R] H`, the isomorphism `c` is a morphism of comodules
+  let I : Comodule T (T ⊗[R] H) (T ⊗[S] (S ⊗[R] V)) :=
+    Comodule.Corestrict e.toBialgHom.toCoalgHom
+  let f : Comodule.Hom T (T ⊗[R] H) (T ⊗[S] (S ⊗[R] V)) (T ⊗[R] V) :=
+    { toLinearMap := c.toLinearMap
+      map_coact := LinearMap.ext fun x ↦ by
+        simp only [c, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          Comodule.coact_cancelBaseChange, Comodule.corestrict_coact_apply, he,
+          TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp] }
+  have hf (y) : f y = c y := rfl -- by definition of `f`
+  rw [← hT, l'.weightFiltration_eq_comap_of_injective f c.injective a, Submodule.mem_comap,
+    Comodule.Hom.coe_toLinearMap, hf]
 
 variable {S V} in
 /-- An element of `S ⊗[R] V` belongs to the scalar extension of the filtration step at `a` exactly

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
@@ -15,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
+import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.DegreeSum
 
 /-!
 # Weakly admissible pairs of a point and a cocharacter
@@ -65,6 +67,10 @@ number.
 * `TauCeti.IsWeaklyAdmissiblePair.eq_neg_log_of_groupLike`,
   `TauCeti.IsWeaklyAdmissiblePair.apply_one_tmul_eq_T`: the necessary condition on characters, for
   a given pairing `n` of `l` with `χ`, and as a formula for the value of `l` at `χ`.
+* `TauCeti.IsWeaklyAdmissiblePair.le_neg_log_of_eq_smul`: the necessary condition on eigenvectors:
+  if `b ∘ (σ ⊗ id)` multiplies a nonzero `x` by `c` and `1 ⊗ x` lies in step `i`, then `i ≤ v(c)`.
+* `TauCeti.IsWeaklyAdmissiblePair.le_neg_log_of_towerWeightFiltration_eq_top`: the same bound for
+  any conjugate of `l`, if step `i` of the filtration defined by `l` is everything.
 * `TauCeti.apply_one_tmul_eq_T_of_pow`: the condition for a character follows from the one for a
   nonzero power.
 * `TauCeti.hodgeNumber_towerWeightFiltration_eq_newtonNumber`: under this condition the Hodge number
@@ -171,11 +177,7 @@ theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmiss
     n = -WithZero.log (v (b.ofConv χ.val)) := by
   let _ : Comodule E H E := Comodule.groupLike χ
   let e : Basis Unit L (L ⊗[E] E) := (Basis.singleton Unit E).baseChange L
-  have hFil := l.hasFiltrationType_towerWeightFiltration (L := L) (w := fun _ ↦ n)
-    ((Basis.singleton Unit E).baseChange K) fun j ↦ by
-      rw [Basis.baseChange_apply, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
-        Comodule.baseChangeCoact_tmul, Comodule.groupLike_coact_apply]
-      simp [hn]
+  have hFil := l.hasFiltrationType_towerWeightFiltration_groupLike (L := L) χ hn
   have hWA := (h.isWeaklyAdmissible hv E).hodgeNumber_eq
   rw [hFil.hodgeNumber_eq, LinearMap.newtonNumber_eq_neg_log (σ := (σ : L →+* L)) hv _ e] at hWA
   have hdet : e.toMatrix (Comodule.semilinearEndOfPoint E σ b ∘ e) () () = b.ofConv χ.val := by
@@ -224,12 +226,55 @@ theorem hodgeNumber_towerWeightFiltration_eq_newtonNumber [CommRing H] [Bialgebr
   exact l.hodgeNumber_towerWeightFiltration (finBasis E V)
     (h ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (finBasis E V)⟩)
 
+section Eigenvector
+
+variable [Semiring H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
+  {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
+
+/-- **Weak admissibility on an eigenvector.** Let `σ` preserve the valuation `v`, let `(b, l)` be
+weakly admissible and let `V` be a finite-dimensional representation. If `b ∘ (σ ⊗ id)` multiplies a
+nonzero vector `x` of `L ⊗[E] V` by `c`, and if `1 ⊗ x` lies in step `i` of the filtration defined
+by `l`, then `i` is at most the additive valuation of `c`. -/
+theorem IsWeaklyAdmissiblePair.le_neg_log_of_eq_smul (hv : ∀ x, v (σ x) = v x)
+    (h : IsWeaklyAdmissiblePair v σ b l) {V : Type*} [AddCommGroup V] [Module E V]
+    [FiniteDimensional E V] [Comodule E H V]
+    {x : L ⊗[E] V} (hx : x ≠ 0) {c : L} (hc : Comodule.semilinearEndOfPoint V σ b x = c • x)
+    {i : ℤ} (hi : 1 ⊗ₜ x ∈ l.towerWeightFiltration L V i) : i ≤ -WithZero.log (v c) := by
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at hc
+    exact hx (Comodule.semilinearEndOfPoint_injective σ.injective b
+      (by rw [hc, LinearMap.map_zero]))
+  simpa using (h.isWeaklyAdmissible hv V).sum_range_le_of_iterate_eq_smul (s := 1) hv
+    (l.towerWeightFiltration_antitone L V) (l.iInf_towerWeightFiltration_eq_bot L V) hx hc0
+    (by rwa [Function.iterate_one])
+    (w := fun _ ↦ i) fun j hj ↦ by rwa [Nat.lt_one_iff.1 hj, Function.iterate_zero_apply]
+
+end Eigenvector
+
 section HopfAlgebra
 
 variable [CommSemiring H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
   {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
 
 namespace IsWeaklyAdmissiblePair
+
+/-- **Weak admissibility of a conjugate on an eigenvector.** Let `σ` preserve the valuation `v`, let
+`l` be a cocharacter of `G` over an extension `F` of `L`, and suppose that `b` and the conjugate of
+`l` by some point `g` of `G` over `K` form a weakly admissible pair. If step `i` of the filtration
+defined by `l` on a finite-dimensional representation `V` is everything, then `i` is at most the
+additive valuation of every eigenvalue of `b ∘ (σ ⊗ id)` on `L ⊗[E] V`. -/
+theorem le_neg_log_of_towerWeightFiltration_eq_top {F : Type*} [CommSemiring F] [Algebra E F]
+    [Algebra L F] [IsScalarTower E L F] [Algebra F K] [IsScalarTower E F K]
+    {l : F ⊗[E] H →ₐc[F] LaurentPolynomial F} {g : WithConv (H →ₐ[E] K)}
+    (h : IsWeaklyAdmissiblePair v σ b (((l.baseChangeCocharacter K).comp
+      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E F H K).symm.toBialgHom).conjCocharacter
+        (AlgHom.baseChangePointsMulEquiv g)))
+    (hv : ∀ x, v (σ x) = v x) {V : Type*} [AddCommGroup V] [Module E V] [FiniteDimensional E V]
+    [Comodule E H V] {i : ℤ} (hi : l.towerWeightFiltration L V i = ⊤) {x : L ⊗[E] V} (hx : x ≠ 0)
+    {c : L} (hc : Comodule.semilinearEndOfPoint V σ b x = c • x) : i ≤ -WithZero.log (v c) :=
+  h.le_neg_log_of_eq_smul hv hx hc
+    (BialgHom.towerWeightFiltration_conjCocharacter_eq_top g hi ▸ Submodule.mem_top)
 
 /-- **Invariance under twisted conjugation.** Let `σ` preserve the valuation `v`. If `(b, l)` is
 weakly admissible and `g ∈ G(L)`, then the pair of `g b σ(g)⁻¹` and of the conjugate of `l` by `g`

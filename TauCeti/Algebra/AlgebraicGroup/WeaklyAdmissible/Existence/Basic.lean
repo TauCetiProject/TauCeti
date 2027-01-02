@@ -1,0 +1,235 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Generic
+import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorPower
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
+import TauCeti.Algebra.HopfAlgebra.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.FinBasisWedge
+
+/-!
+# Weak admissibility at a generic point of the group
+
+Let `G = Spec H` be an affine group over a field `E`, let `L / E` be a field extension with an
+automorphism `σ` over `E` whose fixed field is `E` and which preserves a valuation `v` with values
+in `ℤᵐ⁰`, and let `b ∈ G(L)`. Let `l` be a cocharacter of `G` over an extension `F` of `L`. This
+file decides when some conjugate `g l g⁻¹`, over an extension `K` of `F`, forms a weakly admissible
+pair with `b`, if `K` is large enough to contain a generic point of `G_F`. For reductive `G` the
+conjugates of `l` correspond to the points of its flag variety, and the question is whether the
+weakly admissible locus is empty. This correspondence is not proved here.
+
+A point `g ∈ G(K)` is *generic* over `F` if no nonzero function on `G_F` vanishes at `g`, that is,
+if the homomorphism `F ⊗ H → K` is injective. Over a field `K` such points exist only if `G_F` is
+integral; then `K` can be the function field of `G_F`. The result is that weak admissibility at a
+generic point is the following condition, in which `g` does not occur:
+
+* for every finite-dimensional representation `V` of `G`, every step `i` of the filtration defined
+  by `l` which is all of `V`, and every nonzero `x ∈ L ⊗ V` with `b (σ x) = c x`, the additive
+  valuation of `c` is at least `i`.
+
+For every affine group `G` this condition is necessary at every point `g`, generic or not, as one
+sees from the line through `x`. So if one conjugate of `l` is weakly admissible, then so is the
+conjugate by each generic point. That the condition is sufficient is proved only when there is a
+generic point.
+
+For this let `P` be a stable subspace of `L ⊗ V`. Replace `V` by an exterior power and `P` by its
+determinant, a line spanned by an eigenvector `x`. Let `i` be the largest step of the filtration
+defined by `g l g⁻¹` which contains `x`. Because `g` is generic, the filtration defined by `l`
+itself contains at step `i` all translates of `x` under `G`. These span a stable subspace, which
+descends to a subrepresentation `N` of `V` over `E`, because `E` is the fixed field of `σ`. So step
+`i` of the filtration of `N` is everything, and the condition applies to `x ∈ L ⊗ N`. The step from
+`x` to `N` is `BialgHom.exists_subcomodule_towerWeightFiltration_eq_top`.
+
+## Main results
+
+* `TauCeti.Comodule.exists_eigenvector_exteriorPower`: the determinant of a stable subspace is an
+  eigenvector in an exterior power.
+* `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective`: the criterion at a generic
+  point.
+* `TauCeti.IsWeaklyAdmissiblePair.conjCocharacter_of_injective`: if some conjugate of `l` is weakly
+  admissible, then so is the conjugate by a generic point.
+* `TauCeti.exists_isWeaklyAdmissiblePair_conjCocharacter_iff_forall_le_neg_log`: existence of a
+  weakly admissible conjugate over an extension of `F` which contains the coordinate ring of `G_F`.
+
+## References
+
+* J.-M. Fontaine and M. Rapoport, *Existence de filtrations admissibles sur des isocristaux*,
+  Bull. Soc. Math. France 133 (2005), 73–86, for `GL_n`.
+* M. Rapoport and E. Viehmann, *Towards a theory of local Shimura varieties*, Münster J. Math. 7
+  (2014), Proposition 3.1.
+* M. Rapoport and Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
+  141, Princeton University Press (1996), Chapter 1.
+-/
+
+public section
+
+open Module TauCeti WithConv
+open scoped TensorProduct WithZero
+
+attribute [local instance] Comodule.baseChange Comodule.exteriorPower
+
+namespace TauCeti
+
+universe u
+
+section Eigenvector
+
+variable {E L K H V : Type*} [CommRing E] [Field L] [Algebra E L] [Field K] [Algebra E K]
+  [Algebra L K] [IsScalarTower E L K] [CommSemiring H] [Bialgebra E H] [AddCommGroup V]
+  [Module E V] [Comodule E H V] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
+  {b : WithConv (H →ₐ[E] L)}
+
+/-- **The determinant of a stable subspace.** Let `P` be a subspace of `L ⊗[E] V` of finite
+dimension `r` which is stable under `b ∘ (σ ⊗ id)`. The `r`-th exterior power of `V` has an
+eigenvector `x` of `b ∘ (σ ⊗ id)` with these properties: the additive valuation of the eigenvalue is
+the Newton number of `P`, and for every cocharacter `l` of `G` over `K` the vector `1 ⊗ x` lies in
+the step of the filtration whose index is the Hodge number of `P`. -/
+theorem Comodule.exists_eigenvector_exteriorPower {P : Submodule L (L ⊗[E] V)}
+    [FiniteDimensional L P] (hP : ∀ x ∈ P, semilinearEndOfPoint V σ b x ∈ P) :
+    ∃ (x : L ⊗[E] ⋀[E]^(finrank L P) V) (c : L), x ≠ 0 ∧
+      semilinearEndOfPoint (⋀[E]^(finrank L P) V) σ b x = c • x ∧
+      LinearMap.newtonNumber (N := P) v ((semilinearEndOfPoint V σ b).restrict hP) =
+        -WithZero.log (v c) ∧
+      ∀ l : K ⊗[E] H →ₐc[K] LaurentPolynomial K, 1 ⊗ₜ x ∈ l.towerWeightFiltration L _
+        (hodgeNumber fun i ↦ (l.towerWeightFiltration L V i).comap (P.subtype.baseChange K)) := by
+  have := Module.Free.of_divisionRing L P
+  have hP' : P.finBasisWedge = exteriorPower.ιMulti L _ (P.subtype ∘ Module.finBasis L P) := by
+    rw [Submodule.finBasisWedge_def, exteriorPower.map_apply_ιMulti]
+  refine ⟨(exteriorPower.baseChangeEquiv E V L _).symm P.finBasisWedge,
+    (Module.finBasis L P).det ((semilinearEndOfPoint V σ b).restrict hP ∘ Module.finBasis L P),
+    (LinearEquiv.map_ne_zero_iff _).2 P.finBasisWedge_ne_zero, ?_,
+    by rw [LinearMap.newtonNumber_def, Basis.det_apply],
+    fun l ↦ hP' ▸ l.one_tmul_mem_towerWeightFiltration_exteriorPower (Module.finBasis L P)⟩
+  rw [← map_smul, ← Submodule.exteriorPower_semilinearMap_finBasisWedge hP, hP',
+    Comodule.semilinearEndOfPoint_baseChangeEquiv_symm_ιMulti, exteriorPower.semilinearMap_ιMulti]
+
+end Eigenvector
+
+variable {E : Type u} {L F K H : Type*} [Field E] [Field L] [Algebra E L] [Field F] [Algebra E F]
+  [Algebra L F] [IsScalarTower E L F] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K]
+  [Algebra F K] [IsScalarTower E F K] [IsScalarTower L F K] [CommRing H] [HopfAlgebra E H]
+  {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
+
+/-- Let `l` be a cocharacter over `F`. If the eigenvectors in all representations satisfy the
+condition of `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective`, the pairing of `l`
+with every character of `G` over `E` is the additive valuation of its value at `b`. -/
+private theorem apply_one_tmul_eq_T_of_forall_le_neg_log
+    {l : F ⊗[E] H →ₐc[F] LaurentPolynomial F}
+    (h : ∀ (V : Type u) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V]
+      (i : ℤ) (x : L ⊗[E] V) (c : L), l.towerWeightFiltration L V i = ⊤ → x ≠ 0 →
+        Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b x = c • x → i ≤ -WithZero.log (v c))
+    (χ : GroupLike E H) :
+    l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))) := by
+  -- the representation given by `χ` bounds the pairing above, and `χ⁻¹` bounds it below
+  have hle (χ : GroupLike E H) {n : ℤ} (hn : l (1 ⊗ₜ χ.val) = .T n) :
+      n ≤ -WithZero.log (v (b.ofConv χ.val)) := by
+    let _ : Comodule E H E := Comodule.groupLike χ
+    refine h E n (1 ⊗ₜ 1) _
+      ((l.hasFiltrationType_towerWeightFiltration_groupLike χ hn).eq_top fun _ ↦ le_rfl) ?_ ?_
+    · simp
+    · rw [Comodule.semilinearEndOfPoint_tmul, map_one, Comodule.endOfPoint_groupLike,
+        LinearMap.smul_apply, LinearMap.id_apply]
+  obtain ⟨n, hn⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
+  rw [val_groupLikeBaseChange] at hn
+  have h1 := hle χ hn
+  have h2 := hle χ⁻¹ (n := -n) <| by
+    rw [← val_groupLikeBaseChange, map_inv, GroupLike.val_inv, BialgHomClass.map_antipode,
+      val_groupLikeBaseChange, hn, LaurentPolynomial.antipode_T]
+  rw [← GroupLike.val_characterValue, GroupLike.characterValue_inv, Units.val_inv_eq_inv_val,
+    GroupLike.val_characterValue, map_inv₀, WithZero.log_inv] at h2
+  rw [hn, le_antisymm h1 (by omega)]
+
+/-- **Weak admissibility at a generic point.** Let `σ` be an automorphism of `L` with fixed field
+`E` which preserves the valuation `v`, let `l` be a cocharacter of `G` over `F`, and let `g` be a
+point of `G` over `K` which is generic over `F`. The point `b ∈ G(L)` and the conjugate of `l` by
+`g` form a weakly admissible pair if and only if, in every finite-dimensional representation `V`, an
+eigenvector `x` of `b ∘ (σ ⊗ id)` with eigenvalue `c` satisfies `i ≤ v(c)` for each step `i` of the
+filtration defined by `l` which is everything. Here `v` is written additively. -/
+theorem isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective (hv : ∀ x, v (σ x) = v x)
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
+    (l : F ⊗[E] H →ₐc[F] LaurentPolynomial F) {g : WithConv (H →ₐ[E] K)}
+    (hg : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := F) g).ofConv) :
+    IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b (((l.baseChangeCocharacter K).comp
+      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E F H K).symm.toBialgHom).conjCocharacter
+        (AlgHom.baseChangePointsMulEquiv g)) ↔
+      ∀ (V : Type u) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V]
+        (i : ℤ) (x : L ⊗[E] V) (c : L), l.towerWeightFiltration L V i = ⊤ → x ≠ 0 →
+          Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b x = c • x →
+            i ≤ -WithZero.log (v c) := by
+  refine ⟨fun h _ _ _ _ _ _ _ _ hi hx hc ↦
+    h.le_neg_log_of_towerWeightFiltration_eq_top hv hi hx hc, fun h ↦ ?_⟩
+  have hchar := apply_one_tmul_eq_T_of_forall_le_neg_log h
+  refine isWeaklyAdmissiblePair_iff.2 fun n _ ↦
+    ⟨hodgeNumber_towerWeightFiltration_eq_newtonNumber hv (fun χ ↦ ?_) _, fun P hP ↦ ?_⟩
+  · rw [BialgHom.conjCocharacter_apply_of_isGroupLikeElem _ _
+      ((isGroupLikeElem_one_tmul_iff (K := K) χ.val).2 χ.isGroupLikeElem_val)]
+    simp [hchar χ]
+  · obtain ⟨x, c, hx0, hΦ, hc, hw⟩ := Comodule.exists_eigenvector_exteriorPower (v := v) (K := K) hP
+    rw [hc]
+    obtain ⟨N, hxN, hN⟩ := l.exists_subcomodule_towerWeightFiltration_eq_top hg hσ hΦ (hw _)
+    obtain ⟨y, hy⟩ : ∃ y : L ⊗[E] N, N.subtype.toLinearMap.baseChange L y = x := by
+      rwa [← N.range_subtype_toLinearMap, ← LinearMap.range_baseChange] at hxN
+    have hinj : Function.Injective (N.subtype.toLinearMap.baseChange L) :=
+      Module.Flat.lTensor_preserves_injective_linearMap _ N.subtype_injective
+    refine h N _ y _ hN (by rintro rfl; exact hx0 (by rw [← hy, map_zero])) (hinj ?_)
+    rw [Comodule.baseChange_semilinearEndOfPoint, map_smul, hy, hΦ]
+
+/-- **If some conjugate is weakly admissible, so is the generic one.** Let `σ` be an automorphism of
+`L` with fixed field `E` which preserves the valuation `v`, and let `l` be a cocharacter of `G` over
+`F`. If the conjugate of `l` by some point `g'` of `G` over an extension `K'` of `F` forms a weakly
+admissible pair with `b`, then so does its conjugate by every point `g` which is
+generic over `F`. -/
+theorem IsWeaklyAdmissiblePair.conjCocharacter_of_injective {K' : Type*} [Field K'] [Algebra E K']
+    [Algebra L K'] [IsScalarTower E L K'] [Algebra F K'] [IsScalarTower E F K']
+    {l : F ⊗[E] H →ₐc[F] LaurentPolynomial F} {g' : WithConv (H →ₐ[E] K')}
+    (h : IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b
+      (((l.baseChangeCocharacter K').comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+        E F H K').symm.toBialgHom).conjCocharacter (AlgHom.baseChangePointsMulEquiv g')))
+    (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
+    {g : WithConv (H →ₐ[E] K)}
+    (hg : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := F) g).ofConv) :
+    IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b (((l.baseChangeCocharacter K).comp
+      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E F H K).symm.toBialgHom).conjCocharacter
+        (AlgHom.baseChangePointsMulEquiv g)) :=
+  (isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective hv hσ l hg).2
+    fun _ _ _ _ _ _ _ _ hi hx hc ↦ h.le_neg_log_of_towerWeightFiltration_eq_top hv hi hx hc
+
+section FunctionField
+
+variable [Algebra (F ⊗[E] H) K] [IsScalarTower F (F ⊗[E] H) K] [FaithfulSMul (F ⊗[E] H) K]
+
+/-- **Existence of weakly admissible conjugates.** Let `σ` be an automorphism of `L` with fixed
+field `E` which preserves the valuation `v`, let `l` be a cocharacter of `G` over `F`, and let `K`
+contain the coordinate ring of `G_F`. Some conjugate of `l` under `G(K)` forms a weakly admissible
+pair with `b` if and only if, in every finite-dimensional representation `V`, an eigenvector `x` of
+`b ∘ (σ ⊗ id)` with eigenvalue `c` satisfies `i ≤ v(c)` for each step `i` of the filtration defined
+by `l` which is everything. -/
+theorem exists_isWeaklyAdmissiblePair_conjCocharacter_iff_forall_le_neg_log
+    (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
+    (l : F ⊗[E] H →ₐc[F] LaurentPolynomial F) :
+    (∃ g : WithConv (K ⊗[E] H →ₐ[K] K), IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b
+      (((l.baseChangeCocharacter K).comp (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+        E F H K).symm.toBialgHom).conjCocharacter g)) ↔
+      ∀ (V : Type u) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V]
+        (i : ℤ) (x : L ⊗[E] V) (c : L), l.towerWeightFiltration L V i = ⊤ → x ≠ 0 →
+          Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b x = c • x →
+            i ≤ -WithZero.log (v c) := by
+  obtain ⟨g, hg⟩ := AlgHom.exists_injective_baseChangePointsMulEquiv E F H K
+  rw [← isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective hv hσ l hg]
+  refine ⟨fun ⟨g', h⟩ ↦ ?_, fun h ↦ ⟨_, h⟩⟩
+  obtain ⟨g', rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective g'
+  exact h.conjCocharacter_of_injective hv hσ hg
+
+end FunctionField
+
+end TauCeti

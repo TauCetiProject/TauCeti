@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.Determinant
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.Semilinear
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.End.Restrict
@@ -18,6 +18,8 @@ import TauCeti.LinearAlgebra.End.Restrict
 Take the exterior product of a basis of a subspace. It gives a nonzero
 vector in the exterior power of the ambient space. Every endomorphism
 that preserves the subspace acts on this vector by its restricted determinant.
+A semilinear map that preserves the subspace multiplies the vector by the
+determinant of its matrix in the basis.
 In particular, every unipotent endomorphism that preserves the subspace
 fixes this vector.
 -/
@@ -57,16 +59,24 @@ theorem finBasisWedge_ne_zero (D : Submodule K V) [FiniteDimensional K D] :
   have h : ιMulti K _ (Module.finBasis K D) = 0 := hi (hz.trans (map_zero _).symm)
   exact (ιMulti_ne_zero_iff _).mpr (Module.finBasis K D).linearIndependent h
 
+/-- A semilinear map that preserves the subspace multiplies the exterior vector by the determinant
+of the images of the basis vectors. -/
+theorem exteriorPower_semilinearMap_finBasisWedge {a : K →+* K} {D : Submodule K V}
+    [FiniteDimensional K D] {F : V →ₛₗ[a] V} (hd : ∀ x ∈ D, F x ∈ D) :
+    exteriorPower.semilinearMap (finrank K D) F (finBasisWedge D) =
+      (Module.finBasis K D).det (F.restrict hd ∘ Module.finBasis K D) • finBasisWedge D := by
+  have he : F ∘ D.subtype ∘ Module.finBasis K D =
+      D.subtype ∘ F.restrict hd ∘ Module.finBasis K D := funext fun i ↦ by simp
+  rw [finBasisWedge_def, ← map_smul, ← (Module.finBasis K D).exteriorPower_ιMulti_eq_det_smul]
+  simp only [exteriorPower.map_apply_ιMulti, exteriorPower.semilinearMap_ιMulti, he]
+
 /-- The eigenvalue on the exterior vector is the determinant on the invariant subspace. -/
 theorem exteriorPower_map_finBasisWedge {D : Submodule K V} [FiniteDimensional K D]
     {F : Module.End K V} (hd : ∀ x ∈ D, F x ∈ D) :
     exteriorPower.map (finrank K D) F (finBasisWedge D) =
       LinearMap.det (F.restrict hd) • finBasisWedge D := by
-  have he : F.comp D.subtype = D.subtype.comp (F.restrict hd) :=
-    (LinearMap.subtype_comp_restrict hd).symm
-  rw [finBasisWedge_def, ← LinearMap.comp_apply, ← exteriorPower.map_comp, he,
-    exteriorPower.map_comp, LinearMap.map_exteriorPower_finrank_eq_det_smul]
-  simp
+  rw [← exteriorPower.semilinearMap_linearMap, exteriorPower_semilinearMap_finBasisWedge hd,
+    Basis.det_comp, Basis.det_self, mul_one]
 
 variable {D : Submodule K V} {F : Module.End K V}
 

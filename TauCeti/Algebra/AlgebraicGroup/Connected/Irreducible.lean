@@ -55,6 +55,8 @@ type is geometrically irreducible.
   smooth one (`CommHopfAlgCat.isDomain_of_smooth_of_connectedSpace`).
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct`: it keeps
   irreducible prime spectrum after every extension of the base field.
+* `TauCeti.HopfAlgebra.isDomain_tensorProduct_of_smooth_of_connectedSpace`: the coordinate algebra
+  of a smooth connected affine group is a domain after every extension of the base field.
 
 ## References
 
@@ -128,6 +130,18 @@ theorem geometricallyConnectedCommHopfAlgProperty.irreducibleSpace_tensorProduct
     (hH.baseChange k K H).irreducibleSpace K (CommHopfAlgCat.baseChange (K := K) H)
   exact (PrimeSpectrum.homeomorphOfRingEquiv
     (Algebra.TensorProduct.comm k H K).toRingEquiv).irreducibleSpace_iff.mpr this
+
+/-- **A smooth connected affine group is geometrically integral**: its coordinate algebra is a
+domain after every extension of the base field, in any universe. -/
+theorem HopfAlgebra.isDomain_tensorProduct_of_smooth_of_connectedSpace (k : Type u) (K : Type w)
+    (H : Type v) [Field k] [Field K] [Algebra k K] [CommRing H] [_root_.HopfAlgebra k H]
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] : IsDomain (K ⊗[k] H) := by
+  have : IrreducibleSpace (PrimeSpectrum (K ⊗[k] H)) :=
+    ((geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k
+      (CommHopfAlgCat.of k H)).baseChange k K _).irreducibleSpace K
+        (CommHopfAlgCat.baseChange (K := K) (CommHopfAlgCat.of k H))
+  have := isReduced_of_smooth K (K ⊗[k] H)
+  exact PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace _
 
 end TauCeti
 
