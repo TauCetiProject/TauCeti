@@ -143,7 +143,7 @@ theorem d_comp_averageLast (n : ℕ) :
   have hc : (inv (Fintype.card G • 𝟙 A)).hom (Fintype.card G • f y) = f y :=
     Rep.inv_hom_apply _ _ (asIso (Fintype.card G • 𝟙 A)) (f y)
   have hsign : (-1 : k) ^ (n + 1 + 1) = (-1) ^ n := by ring
-  simp only [map_add, map_smul, map_sum, Rep.hom_comm_apply, hc, hsign, add_assoc]
+  simp only [map_add, map_smul, map_sum, Rep.hom_comm_apply, hc, hsign, ← add_assoc]
 
 /-- **Averaging over the last argument of a coboundary of degree one.** On `0`-cochains,
 `h ∘ d` is the averaging projection minus the identity. -/
