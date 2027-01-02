@@ -53,10 +53,10 @@ compared and labelled in computational algebraic number theory.
 * `Module.Basis.natCast_absNorm_eq_prod_diag_idealHermiteMatrix`: in a Dedekind domain, `N(I)` is
   the product `∏ i, H_ω(I) i i` of the Hermite pivots.
 * `Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff`,
-  `Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff_exists_mul_eq`: a square matrix `H`
-  in Hermite normal form is the Hermite matrix of a nonzero ideal if and only if its lattice is
-  stable under multiplication by each `ω k`; equivalently, `M_k H = H X_k` for integer matrices
-  `X_k`, where `M_k` is the matrix of multiplication by `ω k` in `ω`.
+  `Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff_forall_exists_mul_eq`: a square
+  matrix `H` in Hermite normal form is the Hermite matrix of a nonzero ideal if and only if its
+  lattice is stable under multiplication by each `ω k`; equivalently, `M_k H = H X_k` for integer
+  matrices `X_k`, where `M_k` is the matrix of multiplication by `ω k` in `ω`.
 
 ## References
 
@@ -158,7 +158,7 @@ theorem cardQuot_eq_natAbs_det_idealHermiteMatrix (I : Ideal R) :
 form is the Hermite matrix of a nonzero ideal of `R` if and only if its lattice is stable under
 multiplication by every basis vector `ω k`. -/
 theorem _root_.Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff [Nontrivial R]
-    {H : Matrix (Fin n) (Fin n) ℤ} (hH : H.IsHermiteNormalForm) :
+    {H : Matrix (Fin n) (Fin n) ℤ} (hH : H.IsHermiteNormalForm) (ω : Basis (Fin n) ℤ R) :
     (∃ I : Ideal R, I ≠ ⊥ ∧ ω.idealHermiteMatrix I = H) ↔
       ∀ k, ∀ x ∈ ω.latticeOfMatrix H, ω k * x ∈ ω.latticeOfMatrix H := by
   refine ⟨?_, fun h ↦ ?_⟩
@@ -177,11 +177,12 @@ theorem _root_.Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff [Nont
 of multiplication by `ω k` in the basis `ω` (`Algebra.leftMulMatrix`). A square matrix `H` in
 Hermite normal form is the Hermite matrix of a nonzero ideal of `R` if and only if, for every `k`,
 `M_k H = H X_k` for an integer matrix `X_k`. -/
-theorem _root_.Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff_exists_mul_eq
-    [Nontrivial R] {H : Matrix (Fin n) (Fin n) ℤ} (hH : H.IsHermiteNormalForm) :
+theorem _root_.Matrix.IsHermiteNormalForm.exists_idealHermiteMatrix_eq_iff_forall_exists_mul_eq
+    [Nontrivial R] {H : Matrix (Fin n) (Fin n) ℤ} (hH : H.IsHermiteNormalForm)
+    (ω : Basis (Fin n) ℤ R) :
     (∃ I : Ideal R, I ≠ ⊥ ∧ ω.idealHermiteMatrix I = H) ↔
       ∀ k, ∃ X : Matrix (Fin n) (Fin n) ℤ, Algebra.leftMulMatrix ω (ω k) * H = H * X := by
-  simp only [hH.exists_idealHermiteMatrix_eq_iff, forall_mul_mem_latticeOfMatrix_iff]
+  simp only [hH.exists_idealHermiteMatrix_eq_iff ω, forall_mul_mem_latticeOfMatrix_iff]
 
 section IsDomain
 
@@ -311,7 +312,7 @@ example (ω : Basis (Fin 2) ℤ GaussianInt) (hω₀ : ω 0 = 1) (hω₁ : ω 1 
     ¬∃ I : Ideal GaussianInt, I ≠ ⊥ ∧ ω.idealHermiteMatrix I = !![2, 0; 0, 1] := by
   have hω := equivFun_gaussianInt ω hω₀ hω₁
   rw [(IsHermitePivotedBy.isHermiteNormalForm (p := id)
-    ⟨strictMono_id, by decide, by decide, by decide, by decide⟩).exists_idealHermiteMatrix_eq_iff]
+    ⟨strictMono_id, by decide, by decide, by decide, by decide⟩).exists_idealHermiteMatrix_eq_iff ω]
   intro h
   obtain ⟨c, hc⟩ := mem_latticeOfMatrix.mp <| h 1 (ω 1) <| mem_latticeOfMatrix.mpr
     ⟨![0, 1], by rw [hω, hω₁]; ext i; fin_cases i <;> simp⟩
