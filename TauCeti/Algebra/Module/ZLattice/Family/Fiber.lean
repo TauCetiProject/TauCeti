@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Algebra.Module.ZLattice.Family.Basic
+import TauCeti.Algebra.Module.ZLattice.BoundedAwayFromZero
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.CoveringLift
+import TauCeti.Topology.Algebra.Module.Quotient
+import TauCeti.Topology.Covering.Quotient
+import Mathlib.Analysis.Convex.Contractible
 
 /-!
 # The fibres of a period quotient
@@ -22,6 +28,12 @@ fibre carries its subspace topology in the total period quotient.
 
 The quotient topology on the slice `{y} × E` agrees with the subspace topology of the fibre.
 
+A map of fibres `[y, v] ↦ [y', A v + β]` with `A` additive is continuous only if `A` is, when `E` is
+a real seminormed space and the periods at `y'` are discrete
+(`TauCeti.continuous_addMonoidHom_of_torusFamilyFiber_eq_mk`): `v ↦ [A v]` lifts through the
+covering `E → E / LinearMap.range (P y')` to a continuous additive map, and its difference from `A`
+takes values in the discrete group of periods, so it is zero.
+
 ## References
 
 * Christina Birkenhake and Herbert Lange, *Complex Abelian Varieties*, second edition,
@@ -33,6 +45,8 @@ public section
 open Set Function Topology
 
 namespace TauCeti
+
+section Fiber
 
 variable {Y Λ E : Type*} [AddCommGroup Λ] [AddCommGroup E]
   (P : Y → Λ →ₗ[ℤ] E) (y : Y)
@@ -136,5 +150,69 @@ noncomputable def torusFamilyFiberHomeomorph :
       Quotient.mk _ v := by
   rw [← torusFamilyFiberHomeomorph_mk P y hcont]
   exact Homeomorph.symm_apply_apply _ _
+
+end Fiber
+
+section AutomaticContinuity
+
+variable {Y Λ E : Type*} [TopologicalSpace Y] [AddCommGroup Λ] [SeminormedAddCommGroup E]
+  [NormedSpace ℝ E] (P : Y → Λ →ₗ[ℤ] E) (hcont : ∀ l, Continuous fun y ↦ P y l)
+
+include hcont in
+/-- **The linear part of an affine fibre map is continuous.** Let `φ` be a continuous map from the
+fibre over `y` to the fibre over `y'` induced by an affine map `v ↦ A v + β` of `E`, where `A` is
+additive. If every period varies continuously on all of `Y` and the periods at `y'` are discrete,
+then `A` is continuous. The space `E` may be seminormed, the periods need not be injective or span
+`E`, and nothing is asked of discreteness at the other points. -/
+theorem continuous_addMonoidHom_of_torusFamilyFiber_eq_mk {y y' : Y}
+    [DiscreteTopology (LinearMap.range (P y'))]
+    (φ : letI := periodAddAction P
+      C({z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y},
+        {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y'}))
+    (A : E →+ E) (β : E)
+    (hφ : letI := periodAddAction P
+      ∀ (x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}) (v : E),
+        (x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y, v) →
+        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y', A v + β)) :
+    Continuous A := by
+  let _ := periodAddAction P
+  -- The class of `A v` is that of `A v + β`, read off `φ [y, v]` in the fibre over `y'`, minus
+  -- that of `β`, so it is continuous in `v`.
+  have hA : Continuous ((LinearMap.range (P y')).orbitRelQuotientMkHom.comp A) := by
+    have hφc : Continuous fun v ↦ (torusFamilyFiberHomeomorph P y' hcont).symm
+        (φ ⟨Quotient.mk _ (y, v), torusFamilyProjection_mk P (y, v)⟩) :=
+      (torusFamilyFiberHomeomorph P y' hcont).symm.continuous.comp (φ.continuous.comp
+        ((continuous_quotient_mk'.comp (Continuous.prodMk_right y)).subtype_mk _))
+    refine (hφc.sub (continuous_const (y := Quotient.mk _ β))).congr fun v ↦ ?_
+    have hv : φ ⟨Quotient.mk _ (y, v), torusFamilyProjection_mk P (y, v)⟩ =
+        ⟨Quotient.mk _ (y', A v + β), torusFamilyProjection_mk P _⟩ := Subtype.ext (hφ _ v rfl)
+    simp only [Pi.sub_apply, hv, torusFamilyFiberHomeomorph_symm_mk,
+      Submodule.orbitRelQuotient_mk_add, add_sub_cancel_right, AddMonoidHom.comp_apply,
+      Submodule.coe_orbitRelQuotientMkHom]
+  -- Lift it through the covering `E → E / range (P y')` to a continuous additive map `C`.
+  have cov : IsCoveringMap (LinearMap.range (P y')).orbitRelQuotientMkHom := by
+    rw [Submodule.coe_orbitRelQuotientMkHom]
+    exact (LinearMap.range (P y')).toAddSubgroup.isAddQuotientCoveringMap_quotientMk.isCoveringMap
+  obtain ⟨C, hC, -⟩ := IsCoveringMap.existsUnique_continuousAddMonoidHom_lifts
+    (p := ⟨(LinearMap.range (P y')).orbitRelQuotientMkHom, cov.continuous⟩) cov
+    ⟨(LinearMap.range (P y')).orbitRelQuotientMkHom.comp A, hA⟩
+  -- `A - C` takes values in the periods, so it vanishes: `E` is divisible and its norm is
+  -- homogeneous for integer multiples.
+  have : IsDivisibleBy E ℕ := ⟨fun v {n} hn ↦ ⟨(n : ℝ)⁻¹ • v, by
+    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_inv_smul₀ (Nat.cast_ne_zero.2 hn)]⟩⟩
+  have : NormSMulClass ℤ E := ⟨fun n v ↦ by rw [norm_zsmul ℝ, Int.norm_cast_real]⟩
+  -- A continuous additive map built from an additive map `f` evaluates as `f`, by definition.
+  have hmk (f : E →+ AddAction.orbitRel.Quotient (LinearMap.range (P y')) E) (hf : Continuous f) :
+      ⇑(⟨f, hf⟩ : E →ₜ+ AddAction.orbitRel.Quotient (LinearMap.range (P y')) E) = f := rfl
+  have hD : ∀ v, (A - (C : E →+ E)) v ∈ LinearMap.range (P y') := fun v ↦ by
+    have h := DFunLike.congr_fun hC v
+    rw [ContinuousAddMonoidHom.coe_comp, comp_apply, hmk, hmk,
+      AddMonoidHom.comp_apply, Submodule.coe_orbitRelQuotientMkHom] at h
+    rw [sub_apply, AddMonoidHom.coe_ofClass]
+    exact (LinearMap.range (P y')).orbitRelQuotient_mk_eq_mk_iff.1 h.symm
+  rw [sub_eq_zero.1 (AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology _ hD)]
+  exact C.continuous
+
+end AutomaticContinuity
 
 end TauCeti

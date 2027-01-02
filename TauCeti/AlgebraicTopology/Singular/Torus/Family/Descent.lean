@@ -89,7 +89,8 @@ variable {Y E : Type} [TopologicalSpace Y] [LocallyCompactSpace Y] [T2Space Y]
 
 include hR hbc
 
-omit [ContinuousConstSMul Γ Y] in
+omit [LocallyCompactSpace Y] [T2Space Y] [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
+  [ProperlyDiscontinuousSMul Γ Y] [ContinuousConstSMul Γ Y] in
 /-- The monodromy in the total space, with the end loop moved back by the action. Let `H'` be a
 free homotopy of loops in `X` from the loop `γ₀` over `y₀` to a loop over `g • y₀` whose image in
 `X/Γ` is that of the loop `γ₁` over `y₀`. Then the marking of `γ₁` is `ρ g⁻¹` applied to the
@@ -109,8 +110,6 @@ private theorem torusFamilyMarking_loopClass_of_homotopy_of_mk_eq {g : Γ} {y₀
       ρ g⁻¹ (torusFamilyMarking P hcont hinj y₀ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₀))) := by
   let _ := periodAddAction P
   let _ := torusFamilyAffineMulAction R hone hmul P ρ hP b hb hbmul
-  have covX := (isQuotientCoveringMap_quotientMk_torusFamilyAffineMulAction P hcont hinj R hone
-    hmul ρ hP b hb hbmul hR hbc).isCoveringMap
   let γ₁' : Path (⟨H' (0, 1), htop 0⟩ : {z | torusFamilyProjection P z = g • y₀})
       ⟨H' (0, 1), htop 0⟩ :=
     { toFun t := ⟨H' (t, 1), htop t⟩
@@ -128,28 +127,23 @@ private theorem torusFamilyMarking_loopClass_of_homotopy_of_mk_eq {g : Γ} {y₀
     (torusFamilyAffineMulAction_smul R hone hmul P ρ hP b hb hbmul g⁻¹ x).symm
   have key := torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy P hcont hinj R ρ hP b
     hb γ₀ γ₁' H' hloop (fun t ↦ (hbot t).symm) (fun _ ↦ rfl) φ (fun _ ↦ rfl)
-    ((hR g⁻¹).comp (Continuous.prodMk_right (g • y₀)))
-  -- The transported loop `φ ∘ γ₁'` is `γ₁`: both lift `H (·, 1)` to the fibre over `y₀`, and
-  -- they start at the same point since `Γ` acts freely on `Y`.
+  -- The transported loop `φ ∘ γ₁'` is `γ₁`: both lie in the fibre over `y₀` and have the same image
+  -- in `X/Γ`, and `Γ` acts freely on `Y`.
   have hφγ : ∀ t, Quotient.mk (MulAction.orbitRel Γ (AddAction.orbitRel.Quotient Λ (Y × E)))
       (φ (γ₁' t) : AddAction.orbitRel.Quotient Λ (Y × E)) =
         Quotient.mk _ (γ₁ t : AddAction.orbitRel.Quotient Λ (Y × E)) := fun t ↦ by
     rw [hφ, MulAction.orbitRel.Quotient.quotient_smul_eq]
     exact h₁ t
-  have hstart : (φ (γ₁' 0) : AddAction.orbitRel.Quotient Λ (Y × E)) = γ₁ 0 := by
-    obtain ⟨h, hh⟩ := Quotient.exact (hφγ 0)
+  have hγ₁ : ∀ t, (φ (γ₁' t) : AddAction.orbitRel.Quotient Λ (Y × E)) = γ₁ t := fun t ↦ by
+    obtain ⟨h, hh⟩ := Quotient.exact (hφγ t)
     beta_reduce at hh
     have h1 : h = 1 := IsCancelSMul.right_cancel h 1 y₀ <| by
       have e := congrArg (torusFamilyProjection P) hh
-      have e' : torusFamilyProjection P (φ (γ₁' 0) : _) = y₀ := (φ (γ₁' 0)).property
-      rw [torusFamilyAffineMulAction_smul, torusFamilyProjection_affineMap, (γ₁ 0).property,
+      have e' : torusFamilyProjection P (φ (γ₁' t) : _) = y₀ := (φ (γ₁' t)).property
+      rw [torusFamilyAffineMulAction_smul, torusFamilyProjection_affineMap, (γ₁ t).property,
         e'] at e
       rwa [one_smul]
     rw [← hh, h1, one_smul]
-  have hγ₁ : ∀ t, (φ (γ₁' t) : AddAction.orbitRel.Quotient Λ (Y × E)) = γ₁ t := congr_fun <|
-    covX.eq_of_comp_eq (g₁ := fun t ↦ (φ (γ₁' t) : AddAction.orbitRel.Quotient Λ (Y × E)))
-      (continuous_subtypeVal.comp (φ.continuous.comp γ₁'.continuous))
-      (continuous_subtypeVal.comp γ₁.continuous) (funext hφγ) 0 hstart
   rwa [ContinuousMap.singularHomologyMap_loopClass,
     loopClass_eq_of_apply_eq _ γ₁ fun t ↦ Subtype.ext (hγ₁ t)] at key
 

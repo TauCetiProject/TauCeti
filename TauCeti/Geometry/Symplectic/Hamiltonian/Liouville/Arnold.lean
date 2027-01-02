@@ -30,8 +30,13 @@ component of a level is compact, and every `X_{Fᵢ}` is complete when `F` is an
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.IsSymplectic.contMDiffOn_hamiltonianFlowAction_section`: sweeping a smooth
+  map by the action is smooth.
+* `TauCeti.SmoothTwoForm.IsSymplectic.injective_mfderiv_hamiltonianFlowAction_section`: sweeping a
+  local section of `F` by the action has injective derivative along the section, for any number of
+  functions.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isLocalDiffeomorphAt_hamiltonianFlowAction_section`: sweeping
-  a local section of `F` through a regular point by the action is a local diffeomorphism.
+  a local section of `F` by the action is a local diffeomorphism along the section.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isLocalDiffeomorphOn_hamiltonianFlowAction_section`:
   sweeping a local section of `F` by the action is a local diffeomorphism wherever it is defined.
 * `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_hamiltonianFlowAction_apply_eq`: small
@@ -72,12 +77,13 @@ component of a level is compact, and every `X_{Fᵢ}` is complete when `F` is an
 /- Proof outline. At a regular point `x`, the `X_{Fᵢ}(x)` are linearly independent and lie in
 `ker dF_x`. Sweeping a local section `s` of `F` through `x`
 (`TauCeti.IsRegularPoint.exists_contMDiffOn_section`) by the action gives a map
-`(v, c) ↦ v • s c` whose derivative `(a, b) ↦ ∑ i, aᵢ X_{Fᵢ}(x) + ds(b)` is injective, hence
-invertible since `dim M = 2n`. By the inverse function theorem the sweep is a local
-diffeomorphism, and its restriction to `c = F x` shows that small elements of the action reach
-every point of the level near `x`. So the orbits are open in the level, the orbit map is open onto
-`L`, and connectedness of `L` makes the action transitive. The orbit map is an immersion at `0`,
-hence injective near `0`, so the stabilizer is discrete; this needs no dimension count. -/
+`(v, c) ↦ v • s c` whose derivative `(a, b) ↦ ∑ i, aᵢ X_{Fᵢ}(x) + ds(b)` is injective, whatever
+the number of functions, hence invertible when `dim M = 2n`. By the inverse function theorem the
+sweep is then a local diffeomorphism, and its restriction to `c = F x` shows that small elements of
+the action reach every point of the level near `x`. So the orbits are open in the level, the orbit
+map is open onto `L`, and connectedness of `L` makes the action transitive. The orbit map is an
+immersion at `0`, hence injective near `0`, so the stabilizer is discrete; this needs no dimension
+count. -/
 
 public section
 
@@ -92,9 +98,11 @@ namespace SmoothTwoForm
 
 namespace IsSymplectic
 
+section Sweep
+
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
   (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
@@ -102,81 +110,95 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 include hσ hF hcomm hc
 
-/-- **Sweeping a section through a regular point is a local diffeomorphism.** Let `s` be a smooth
-local section of `F` through a regular point `x`, defined on an open set `t`. Sweeping it by the
-Hamiltonian flow action, `(v, c) ↦ v • s c`, is a smooth local diffeomorphism at `(0, F x)` when
-`dim M = 2 · |ι|`. -/
-theorem isLocalDiffeomorphAt_hamiltonianFlowAction_section
-    (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
-    (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) {t : Set (ι → ℝ)} (ht : IsOpen t) (hxt : F x ∈ t)
-    {s : (ι → ℝ) → M} (hsx : s (F x) = x) (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t)
-    (hFs : ∀ c ∈ t, F (s c) = c) :
-    IsLocalDiffeomorphAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞
+/-- The sweep `(v, c) ↦ v • s c` of a smooth map `s` on `t` by the Hamiltonian flow action is smooth
+on `ℝ^ι × t`. -/
+theorem contMDiffOn_hamiltonianFlowAction_section {t : Set (ι → ℝ)} {s : (ι → ℝ) → M}
+    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) :
+    ContMDiffOn (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞
       (fun p : (ι → ℝ) × (ι → ℝ) ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2))
-      (0, F x) := by
+      (univ ×ˢ t) :=
+  (hσ.contMDiff_hamiltonianFlowAction_uncurry hF hcomm hc).comp_contMDiffOn
+    (contMDiffOn_fst.prodMk (hs.comp contMDiffOn_snd fun (_ : (ι → ℝ) × (ι → ℝ)) hp ↦
+      (mem_prod.1 hp).2))
+
+/-- **Sweeping a section has injective derivative.** Let `s` be a smooth local section of `F`,
+defined on an open set `t`. The sweep `(v, c) ↦ v • s c` of `s` by the Hamiltonian flow action has
+injective derivative at `(0, c₀)` for every `c₀ ∈ t`. No relation between `|ι|` and the dimension of
+`M` is assumed. -/
+theorem injective_mfderiv_hamiltonianFlowAction_section {t : Set (ι → ℝ)} (ht : IsOpen t)
+    {c₀ : ι → ℝ} (hc₀ : c₀ ∈ t) {s : (ι → ℝ) → M} (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t)
+    (hFs : ∀ c ∈ t, F (s c) = c) :
+    Injective (mfderiv (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I
+      (fun p : (ι → ℝ) × (ι → ℝ) ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2))
+      (0, c₀)) := by
   classical
   set P : (ι → ℝ) × (ι → ℝ) → M :=
     fun p ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2) with hP
-  have hPs : ContMDiffOn (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞ P (univ ×ˢ t) :=
-    (hσ.contMDiff_hamiltonianFlowAction_uncurry hF hcomm hc).comp_contMDiffOn
-      (contMDiffOn_fst.prodMk (hs.comp contMDiffOn_snd fun (_ : (ι → ℝ) × (ι → ℝ)) hp ↦
-        (mem_prod.1 hp).2))
-  have hopen : IsOpen (univ ×ˢ t : Set ((ι → ℝ) × (ι → ℝ))) := isOpen_univ.prod ht
-  have hmem : ((0 : ι → ℝ), F x) ∈ univ ×ˢ t := ⟨mem_univ _, hxt⟩
-  have hPd : MDifferentiableAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I P (0, F x) :=
-    (hPs.contMDiffAt (hopen.mem_nhds hmem)).mdifferentiableAt (by simp)
-  have hsd : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s (F x) :=
-    (hs.contMDiffAt (ht.mem_nhds hxt)).mdifferentiableAt (by simp)
-  -- All derivatives are taken at `x' = P (0, F x)`, which is `x`; the tangent spaces at the two
+  have hPd : MDifferentiableAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I P (0, c₀) :=
+    ((hσ.contMDiffOn_hamiltonianFlowAction_section hF hcomm hc hs).contMDiffAt
+      (prod_mem_nhds univ_mem (ht.mem_nhds hc₀))).mdifferentiableAt (by simp)
+  have hsd : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s c₀ :=
+    (hs.contMDiffAt (ht.mem_nhds hc₀)).mdifferentiableAt (by simp)
+  -- All derivatives are taken at `x' = P (0, c₀)`, which is `s c₀`; the tangent spaces at the two
   -- spellings of this point are only identified up to the `TangentSpace` instances, so the
   -- computations below are stated in the model spaces.
-  set x' := P (0, F x) with hx'
-  have hx'x : x' = x := by simp only [hx', hP, hσ.hamiltonianFlowAction_zero_apply, hsx]
-  have hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x' := hx'x ▸ hx
+  set x' := P (0, c₀) with hx'
+  have hx's : x' = s c₀ := by simp only [hx', hP, hσ.hamiltonianFlowAction_zero_apply]
+  have hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x' := hx's ▸
+    isRegularPoint_of_contMDiffOn_section (by simp) ht hs hFs hc₀ (hF (s c₀))
   have hFd : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F x' := hF.mdifferentiableAt (by simp)
-  let S : (ι → ℝ) →L[ℝ] E := mfderiv 𝓘(ℝ, ι → ℝ) I s (F x)
+  let S : (ι → ℝ) →L[ℝ] E := mfderiv 𝓘(ℝ, ι → ℝ) I s c₀
   let dF : E →L[ℝ] (ι → ℝ) := mfderiv I 𝓘(ℝ, ι → ℝ) F x'
-  -- `dF ∘ ds = id`, since `F ∘ s` is the identity near `F x`.
+  -- `dF ∘ ds = id`, since `F ∘ s` is the identity near `c₀`.
   have hdFs (b : ι → ℝ) : dF (S b) = b := by
-    have hid : F ∘ s =ᶠ[𝓝 (F x)] id :=
-      eventually_of_mem (ht.mem_nhds hxt) fun c hc ↦ hFs c hc
-    have hm : mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (F ∘ s) (F x) =
-        mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) id (F x) := hid.mfderiv_eq
+    have hid : F ∘ s =ᶠ[𝓝 c₀] id := eventually_of_mem (ht.mem_nhds hc₀) hFs
+    have hm : mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (F ∘ s) c₀ =
+        mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) id c₀ := hid.mfderiv_eq
     have := congrArg (· b) hm
-    rw [mfderiv_comp_apply_of_eq (F x) hFd hsd (hsx.trans hx'x.symm) b, mfderiv_id] at this
+    rw [mfderiv_comp_apply_of_eq c₀ hFd hsd hx's.symm b, mfderiv_id] at this
     exact this
   let X : ι → E := fun i ↦ σ.hamiltonianVectorField (F · i) x'
-  -- The derivative of the sweep, read as a map between the model spaces. It is injective: `dF`
-  -- kills the `X_{Fᵢ}` and inverts `ds`, and the `X_{Fᵢ}(x)` are independent at the regular
-  -- point `x`.
-  let L : (ι → ℝ) × (ι → ℝ) →L[ℝ] E := mfderiv (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I P (0, F x)
-  have hL (a b : ι → ℝ) :
-      L (a, b) = ∑ i, a i • X i + S b := by
-    have hA : (mfderiv 𝓘(ℝ, ι → ℝ) I (fun z ↦ P (z, F x)) 0 : (ι → ℝ) →L[ℝ] E) a =
+  -- The derivative of the sweep, read as a map between the model spaces.
+  let L : (ι → ℝ) × (ι → ℝ) →L[ℝ] E := mfderiv (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I P (0, c₀)
+  have hL (a b : ι → ℝ) : L (a, b) = ∑ i, a i • X i + S b := by
+    have hA : (mfderiv 𝓘(ℝ, ι → ℝ) I (fun z ↦ P (z, c₀)) 0 : (ι → ℝ) →L[ℝ] E) a =
         ∑ i, a i • X i :=
-      hσ.mfderiv_hamiltonianFlowAction_apply hF hcomm hc (s (F x)) 0 a
-    have hB : (mfderiv 𝓘(ℝ, ι → ℝ) I (fun z ↦ P (0, z)) (F x) : (ι → ℝ) →L[ℝ] E) b = S b :=
-      congrArg (fun g : (ι → ℝ) → M ↦ (mfderiv 𝓘(ℝ, ι → ℝ) I g (F x) : (ι → ℝ) →L[ℝ] E) b)
+      hσ.mfderiv_hamiltonianFlowAction_apply hF hcomm hc (s c₀) 0 a
+    have hB : (mfderiv 𝓘(ℝ, ι → ℝ) I (fun z ↦ P (0, z)) c₀ : (ι → ℝ) →L[ℝ] E) b = S b :=
+      congrArg (fun g : (ι → ℝ) → M ↦ (mfderiv 𝓘(ℝ, ι → ℝ) I g c₀ : (ι → ℝ) →L[ℝ] E) b)
         (funext fun z ↦ hσ.hamiltonianFlowAction_zero_apply hF hcomm hc (s z))
     rw [← hA, ← hB]
     exact mfderiv_prod_eq_add_apply (v := ((a, b) : (ι → ℝ) × (ι → ℝ))) hPd
-  -- `L` is injective: `dF` recovers `b` from `L (a, b)`, kills the Hamiltonian vectors of the
-  -- Poisson-commuting `Fᵢ`, and then `a = 0` by independence.
-  have hinj : Injective L := by
-    have hLeq : L.toLinearMap = (Fintype.linearCombination ℝ X).coprod S.toLinearMap :=
-      LinearMap.ext fun ⟨a, b⟩ ↦ by
-        simp only [ContinuousLinearMap.coe_coe, hL, LinearMap.coprod_apply,
-          Fintype.linearCombination_apply]
-    have := LinearMap.injective_coprod_linearCombination
-      (hσ.isNondegenerate.linearIndependent_hamiltonianVectorField hreg) dF.toLinearMap
-      (fun i ↦ (TauCeti.SmoothTwoForm.hamiltonianVectorField_mem_ker_mfderiv_iff hFd i).2
-        fun j ↦ hcomm j i x') hdFs (S := S.toLinearMap)
-    have h2 : Injective L.toLinearMap := by rw [hLeq]; exact this
-    exact h2
+  -- `L` is injective: `dF` inverts `ds` and kills the Hamiltonian vectors `X_{Fᵢ}` of the
+  -- Poisson-commuting `Fᵢ`, and these are independent at the regular point `s c₀`.
+  have hLeq : L.toLinearMap = (Fintype.linearCombination ℝ X).coprod S.toLinearMap :=
+    LinearMap.ext fun ⟨a, b⟩ ↦ by
+      simp only [ContinuousLinearMap.coe_coe, hL, LinearMap.coprod_apply,
+        Fintype.linearCombination_apply]
+  have := LinearMap.injective_coprod_linearCombination
+    (hσ.isNondegenerate.linearIndependent_hamiltonianVectorField hreg) dF.toLinearMap
+    (fun i ↦ (TauCeti.SmoothTwoForm.hamiltonianVectorField_mem_ker_mfderiv_iff hFd i).2
+      fun j ↦ hcomm j i x') hdFs (S := S.toLinearMap)
+  have h2 : Injective L.toLinearMap := by rw [hLeq]; exact this
+  exact h2
+
+/-- **Sweeping a section is a local diffeomorphism along the section.** Let `s` be a smooth local
+section of `F`, defined on an open set `t`. Sweeping it by the Hamiltonian flow action,
+`(v, c) ↦ v • s c`, is a smooth local diffeomorphism at `(0, c₀)` for every `c₀ ∈ t` when
+`dim M = 2 · |ι|`. -/
+theorem isLocalDiffeomorphAt_hamiltonianFlowAction_section
+    (hdim : 2 * Fintype.card ι = finrank ℝ E) {t : Set (ι → ℝ)} (ht : IsOpen t)
+    {c₀ : ι → ℝ} (hc₀ : c₀ ∈ t) {s : (ι → ℝ) → M} (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t)
+    (hFs : ∀ c ∈ t, F (s c) = c) :
+    IsLocalDiffeomorphAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞
+      (fun p : (ι → ℝ) × (ι → ℝ) ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2))
+      (0, c₀) := by
   have hfin : finrank ℝ ((ι → ℝ) × (ι → ℝ)) = finrank ℝ E := by
     rw [Module.finrank_prod, Module.finrank_fintype_fun_eq_card, ← hdim, two_mul]
-  exact isLocalDiffeomorphAt_of_injective_mfderiv hPs hopen hmem
-    BoundarylessManifold.isInteriorPoint (by simp) hinj hfin
+  exact isLocalDiffeomorphAt_of_injective_mfderiv
+    (hσ.contMDiffOn_hamiltonianFlowAction_section hF hcomm hc hs) (isOpen_univ.prod ht)
+    ⟨mem_univ _, hc₀⟩ BoundarylessManifold.isInteriorPoint (by simp)
+    (hσ.injective_mfderiv_hamiltonianFlowAction_section hF hcomm hc ht hc₀ hs hFs) hfin
 
 /-- **Sweeping a section is a local diffeomorphism.** Let `s` be a smooth local section of `F`,
 defined on an open set `t`. When `dim M = 2 · |ι|`, sweeping it by the Hamiltonian flow action,
@@ -191,15 +213,9 @@ theorem isLocalDiffeomorphOn_hamiltonianFlowAction_section
   have hct : c ∈ t := hvc.2
   set G : (ι → ℝ) × (ι → ℝ) → M := fun q ↦
     (hσ.hamiltonianFlowAction hF hcomm hc q.1).toMul (s q.2)
-  have hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F (s c) :=
-    isRegularPoint_of_comp_eventuallyEq_id ((hF (s c)).mdifferentiableAt (by simp))
-      ((hs.contMDiffAt (ht.mem_nhds hct)).mdifferentiableAt (by simp))
-      (eventually_of_mem (ht.mem_nhds hct) hFs)
   -- At `(0, c)` the sweep is a local diffeomorphism by the inverse function theorem.
-  have h0 : IsLocalDiffeomorphAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞ G (0, c) := by
-    have h := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim hreg ht
-      (by rwa [hFs c hct]) (by rw [hFs c hct]) hs hFs
-    rwa [hFs c hct] at h
+  have h0 : IsLocalDiffeomorphAt (𝓘(ℝ, ι → ℝ).prod 𝓘(ℝ, ι → ℝ)) I ∞ G (0, c) :=
+    hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim ht hct hs hFs
   -- Elsewhere it is the flow `v •` after the sweep translated by `-v`.
   have hG : G = (hσ.hamiltonianFlowAction hF hcomm hc v).toMul ∘ G ∘
       Prod.map (· - v) (id : (ι → ℝ) → ι → ℝ) := by
@@ -219,6 +235,18 @@ theorem isLocalDiffeomorphOn_hamiltonianFlowAction_section
   exact (htr.comp (hg := h0')).comp
     (hg := (hσ.hamiltonianFlowAction hF hcomm hc v).toMul.isLocalDiffeomorph _)
 
+end Sweep
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
+  {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
+  {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
+  (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
+  (hc : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (F · i)))
+
+include hσ hF hcomm hc
+
 /-- **Small elements of the Hamiltonian flow action reach every nearby point of a regular level.**
 Let `x` be a regular point of `F` on a manifold of dimension `2 · |ι|`. For every neighbourhood
 `V` of `0` in `ι → ℝ`, every point `y` near `x` with `F y = F x` is `v • x` for some `v ∈ V`. -/
@@ -228,8 +256,8 @@ theorem eventually_exists_hamiltonianFlowAction_apply_eq
     ∀ᶠ y in 𝓝 x, F y = F x → ∃ v ∈ V, (hσ.hamiltonianFlowAction hF hcomm hc v).toMul x = y := by
   obtain ⟨t, ht, hxt, s, hsx, hs, hFs⟩ :=
     hx.exists_contMDiffOn_section hF.contMDiffOn isOpen_univ (mem_univ x) (by simp)
-  have hL := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim hx ht hxt hsx
-    hs hFs
+  have hL := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim ht hxt hs
+    hFs
   set P : (ι → ℝ) × (ι → ℝ) → M :=
     fun p ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2) with hP
   have hPx : P (0, F x) = x := by simp only [hP, hσ.hamiltonianFlowAction_zero_apply, hsx]

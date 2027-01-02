@@ -11,7 +11,7 @@ public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.GroupTheory.Perm.Translate
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Covering.BalancedProduct.Basic
+import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Wandering open sets

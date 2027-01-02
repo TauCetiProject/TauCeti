@@ -37,6 +37,8 @@ is finitely generated.
 * `Submodule.fg_of_forall_le_abs_eval_sub_eval_zero`: the same conclusion for a polynomial `p`
   with rational coefficients in rational coordinates `φ : V →+ (ι → ℚ)`, with
   `δ ≤ |p (φ x) - p 0|` on the nonzero points `x` of `N`.
+* `AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology`: an additive map from a divisible
+  additive monoid into a discrete subgroup of a seminormed group with `‖n • x‖ = |n| * ‖x‖` is zero.
 
 ## References
 
@@ -114,3 +116,21 @@ theorem fg_of_forall_le_abs_eval_sub_eval_zero {ι : Type*} (N : Submodule ℤ V
   exact_mod_cast h x hx hx0
 
 end Submodule
+
+/-- An additive map from a divisible additive monoid into a discrete subgroup of a seminormed group,
+on which `‖n • x‖ = |n| * ‖x‖` for integers `n`, is zero. For instance, the source and the target
+may be a real vector space and a real seminormed space. Continuity is not assumed. -/
+theorem AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology {V F : Type*} [AddMonoid V]
+    [IsDivisibleBy V ℕ] [SeminormedAddCommGroup F] [NormSMulClass ℤ F] {L : Submodule ℤ F}
+    [DiscreteTopology L] (D : V →+ F) (hD : ∀ v, D v ∈ L) : D = 0 := by
+  -- If `n • w = v` then `D v = n • D w`, and nonzero elements of `L` are bounded away from `0`.
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_singleton_iff.1 (isOpen_discrete ({0} : Set L))
+  refine AddMonoidHom.ext fun v ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_gt (‖D v‖ / ε)
+  have hn0 : (0 : ℝ) < n := (div_nonneg (norm_nonneg _) hε.le).trans_lt hn
+  obtain ⟨w, rfl⟩ := IsDivisibleBy.exists_div v (Nat.cast_pos.1 hn0).ne'
+  have hsmall : ‖D w‖ < ε := by
+    rw [div_lt_iff₀ hε, map_nsmul, ← natCast_zsmul, norm_smul, Int.norm_natCast] at hn
+    exact lt_of_mul_lt_mul_left hn hn0.le
+  have h0 : D w = 0 := congrArg Subtype.val (hball ⟨_, hD w⟩ (by simpa using hsmall))
+  rw [map_nsmul, h0, smul_zero, zero_apply]

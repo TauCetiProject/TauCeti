@@ -53,9 +53,8 @@ there for an abstract presentation of `E / H` rather than for a fixed model.
 * `TauCeti.BalancedProduct.orbitProj`: the map `⟦e, a⟧ ↦ ⟦a⟧` to the orbit space of `A`, which is
   surjective when `E` is nonempty (`TauCeti.BalancedProduct.orbitProj_surjective`), also as a
   continuous map `TauCeti.BalancedProduct.orbitProjContinuousMap`.
-* `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`: an action by homeomorphisms with
-  locally pairwise disjoint translates presents its orbit space as a quotient covering map.
-* `TauCeti.BalancedProduct.isQuotientCoveringMap_mk`: the class map `E × A → E ×_G A` is one such.
+* `TauCeti.BalancedProduct.isQuotientCoveringMap_mk`: the class map `E × A → E ×_G A` is a quotient
+  covering map for the diagonal action.
 * `TauCeti.BalancedProduct.isCoveringMap_proj`: **the balanced product of a quotient covering map
   with a discrete set is a covering map.**
 * `TauCeti.BalancedProduct.fiberEquiv`: its fibre over `q e` is `A`, through `a ↦ ⟦(e, a)⟧`. This
@@ -76,23 +75,6 @@ public section
 namespace TauCeti
 
 open Pointwise Topology
-
-section OrbitQuotient
-
-variable {E : Type*} [TopologicalSpace E] {G : Type*} [Group G] [MulAction G E]
-
-/-- **An action whose translates are locally pairwise disjoint presents its orbit space as a
-quotient covering map.** This is the free, not necessarily properly discontinuous, form of
-Mathlib's `isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul`: no local compactness
-or separation of `E` is assumed. -/
-theorem isQuotientCoveringMap_quotientMk_of_smul_disjoint [ContinuousConstSMul G E]
-    (hdisj : ∀ e : E, ∃ U ∈ 𝓝 e, ∀ g : G, ((g • ·) '' U ∩ U).Nonempty → g = 1) :
-    IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel G E)) G where
-  __ := isQuotientMap_quotient_mk'
-  apply_eq_iff_mem_orbit := Quotient.eq''
-  disjoint := hdisj
-
-end OrbitQuotient
 
 variable {E X A : Type*} {G : Type*} [Group G] [MulAction G E] [MulAction G A] {q : E → X}
 

@@ -6,22 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.Gauge
-public import TauCeti.Algebra.Module.ZLattice.Family.Lift
+public import TauCeti.Algebra.Module.ZLattice.Family.Lift.Basic
 
 /-!
 # Independence of the lift in cyclic translation normalization
 
 Suppose a period family `P` is invariant under a base map `r`. Replacing a vector lift `β`
-of a torus-valued translation by `β + P μ` changes its orbit-sum period `λ` to `λ + m • μ`.
-Thus the class of `λ` modulo `mΛ` is independent of the lift. Over a preconnected base, the
-comparison applies to any two continuous lifts, not just to a prescribed period change.
+of a translation with values in the period quotient (a torus when the lattice has full rank) by
+`β + P μ` changes its orbit-sum period `λ` to `λ + m • μ`.
+Thus the class of `λ` modulo `mΛ` is independent of the lift. Over a nonempty preconnected base,
+this comparison of the orbit-sum lattice vectors applies to any two continuous lifts, not just to a
+prescribed period change.
 
 When `m` is invertible in the scalar field, the centered lift `β - (1/m) • P λ` is unchanged
 by this replacement. Consequently its weighted cyclic correction is literally independent of
 the lift. This correction conjugates the original
 translation to `(1/m) • P λ`; the normalized torus translation is also independent of the
 representative `λ`. These are comparisons on the actual varying period quotient, without
-replacing the family by a constant torus. They supply the change-of-lift law needed when
+replacing the family by a constant one. They supply the change-of-lift law needed when
 constructing logarithmic gauges.
 
 ## References
@@ -77,7 +79,7 @@ theorem sub_inv_natCast_smul_period_add_nsmul {m : ℕ} (hm : (m : 𝕜) ≠ 0)
   abel
 
 /-- Normalized translations from representatives differing by `mΛ` are the same map on
-the torus family. This comparison retains the varying periods. -/
+the period quotient. This comparison retains the varying periods. -/
 theorem torusFamilyGauge_inv_natCast_smul_period_add_nsmul {m : ℕ}
     (hm : (m : 𝕜) ≠ 0) (l μ : Λ) :
     torusFamilyGauge P (fun y ↦ (m : 𝕜)⁻¹ • P y (l + m • μ)) =
@@ -125,19 +127,19 @@ end Algebra
 
 section ContinuousLifts
 
-variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y] [Nonempty Y]
-  [T2Space Y] [LocallyCompactSpace Y] [AddCommGroup Λ]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y]
+  [AddCommGroup Λ] [NormedAddCommGroup E] [NormedSpace ℝ E]
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
-  [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
+  [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Function.Injective (P y))
   (r : Y → Y) (hP : ∀ y, P (r y) = P y)
 
 include hcont hinj hP
 
-/-- Any two continuous lifts of the same torus-valued translation give orbit-sum lattice
-vectors differing by `mΛ`. In particular their classes modulo `mΛ` agree. -/
-theorem exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk
+/-- Over a nonempty preconnected base, if two continuous lifts of the same translation with values
+in the period quotient have orbit sums equal to the periods `P y l` and `P y l'`, then `l` and `l'`
+differ by an element of `mΛ`. -/
+theorem exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk [Nonempty Y]
     {β β' : Y → E} (hβ : Continuous β) (hβ' : Continuous β')
     (heq : ∀ y, letI := periodAddAction P
       Quotient.mk (AddAction.orbitRel Λ (Y × E)) (y, β' y) = Quotient.mk _ (y, β y))
@@ -157,11 +159,16 @@ theorem cyclicCorrection_sub_period_eq_of_mk_eq_mk
     {β β' : Y → E} (hβ : Continuous β) (hβ' : Continuous β')
     (heq : ∀ y, letI := periodAddAction P
       Quotient.mk (AddAction.orbitRel Λ (Y × E)) (y, β' y) = Quotient.mk _ (y, β y))
-    {m : ℕ} (hm : (m : 𝕜) ≠ 0) {l l' : Λ}
+    {m : ℕ} {l l' : Λ}
     (hsum : ∀ y, birkhoffSum r β m y = P y l)
     (hsum' : ∀ y, birkhoffSum r β' m y = P y l') :
     cyclicCorrection 𝕜 r (fun y ↦ β' y - (m : 𝕜)⁻¹ • P y l') m =
       cyclicCorrection 𝕜 r (fun y ↦ β y - (m : 𝕜)⁻¹ • P y l) m := by
+  funext y
+  -- If `m` vanishes in `𝕜`, then so does `(m : 𝕜)⁻¹`, and both corrections are zero.
+  rcases eq_or_ne (m : 𝕜) 0 with hm | hm
+  · simp [cyclicCorrection_apply, hm]
+  have : Nonempty Y := ⟨y⟩
   obtain ⟨μ, hμ, hl⟩ := exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk
     P hcont hinj r hP hβ hβ' heq hsum hsum'
   rw [funext hμ, hl, sub_inv_natCast_smul_period_add_nsmul P hm]
