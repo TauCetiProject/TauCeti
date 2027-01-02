@@ -423,40 +423,18 @@ without running the Gram–Schmidt process. -/
 theorem lanczosVec_eq_of_mem_krylov {j : ℕ} {v : ι → 𝕜} (hv : v ∈ krylov A b (j + 1))
     (horth : ∀ i < j, star ((A ^ i) *ᵥ b) ⬝ᵥ v = 0) (hpos : 0 < star ((A ^ j) *ᵥ b) ⬝ᵥ v)
     (hnorm : star v ⬝ᵥ v = 1) : lanczosVec A b j = v := by
-  -- `v` is orthogonal to `K_j(A, b)`, so its expansion in `q₀, …, q_j` is `v = c q_j`.
-  have hcomp (i : Fin j) : star (lanczosVec A b i) ⬝ᵥ v = 0 := by
-    refine star_dotProduct_eq_zero_of_mem_span ?_
-      ((krylov_def A b j).le (lanczosVec_mem_krylov i.is_lt))
-    rintro _ ⟨k, rfl⟩
-    exact horth k k.is_lt
-  have hsum := sum_star_lanczosVec_dotProduct_smul hv
-  rw [Fin.sum_univ_castSucc, Finset.sum_eq_zero fun i _ ↦ by
-    rw [Fin.val_castSucc, hcomp i, zero_smul], zero_add, Fin.val_last] at hsum
-  set c := star (lanczosVec A b j) ⬝ᵥ v
-  have hq : star ((A ^ j) *ᵥ b) ⬝ᵥ lanczosVec A b j =
-      ((‖gramSchmidt 𝕜 (krylovSeq A b) j‖ : ℝ) : 𝕜) := by
-    rw [star_dotProduct, star_lanczosVec_dotProduct_pow_mulVec, RCLike.star_def, RCLike.conj_ofReal]
-  rw [← hsum] at hpos hnorm
-  simp only [star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, hq] at hpos hnorm
-  -- The pairing `c ‖g_j‖` is positive, so `c` is a positive real; being of modulus one, `c = 1`.
-  have hqq : star (lanczosVec A b j) ⬝ᵥ lanczosVec A b j = 1 := by
-    refine star_lanczosVec_dotProduct_self fun h0 ↦ ?_
-    simp [h0] at hnorm
-  rw [hqq, mul_one, RCLike.star_def, RCLike.mul_conj] at hnorm
-  have hre := (RCLike.pos_iff.1 hpos).1
-  have him := (RCLike.pos_iff.1 hpos).2
-  simp only [RCLike.mul_re, RCLike.mul_im, RCLike.ofReal_re, RCLike.ofReal_im, mul_zero,
-    sub_zero, zero_add] at hre him
-  have hc : 0 < RCLike.re c := pos_of_mul_pos_left hre (norm_nonneg _)
-  have him' : RCLike.im c = 0 :=
-    (mul_eq_zero.1 him).resolve_right (pos_of_mul_pos_right hre hc.le).ne'
-  have hnorm' : RCLike.re c * RCLike.re c = 1 := by
-    have h : ‖c‖ ^ 2 = 1 := by exact_mod_cast hnorm
-    rwa [RCLike.norm_sq_eq_def, him', mul_zero, add_zero] at h
-  have hc1 : c = 1 := RCLike.ext (by
-    rw [RCLike.one_re]
-    nlinarith) (by rw [him', RCLike.one_im])
-  rwa [hc1, one_smul] at hsum
+  -- This is the Gram–Schmidt characterization, transferred to Euclidean space.
+  have hinner (i : ℕ) :
+      inner 𝕜 (krylovSeq A b i) (WithLp.toLp 2 v) = star ((A ^ i) *ᵥ b) ⬝ᵥ v := by
+    rw [← WithLp.toLp_ofLp (p := 2) (krylovSeq A b i), ofLp_krylovSeq,
+      EuclideanSpace.inner_toLp_toLp, dotProduct_comm]
+  apply WithLp.toLp_injective 2
+  rw [toLp_lanczosVec]
+  refine gramSchmidtNormed_eq_of_mem_span ?_ (fun i hi ↦ (hinner i).trans (horth i hi))
+    (by rwa [hinner]) ?_
+  · rwa [← Order.Iio_succ, mem_span_krylovSeq_iff]
+  · rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K] at hnorm
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast hnorm)
 
 /-! ### The Arnoldi relation -/
 
