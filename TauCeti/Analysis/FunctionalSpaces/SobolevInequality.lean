@@ -87,9 +87,10 @@ norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤
 * `TauCeti.eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: Mathlib's
   Gagliardo–Nirenberg–Sobolev inequality for compactly supported `C¹` functions, for exponents in
   `ℝ≥0∞` with `1 / p⋆ + 1 / n = 1 / p`.
-* `TauCeti.coe_eLpNormLESNormFDerivOfLeConst`: the constant of Mathlib's inequality
-  `‖u‖_q ≤ C ‖Du‖_p`, `q ≤ p⋆`, for functions supported in a set `s` of finite measure is the
-  constant at `p⋆` times `μ(s) ^ (1 / q - 1 / p⋆)`.
+* `TauCeti.coe_eLpNormLESNormFDerivOfLeConst`: for a set `s` of finite measure and
+  `1 / p⋆ = 1 / p - 1 / n ≤ 1 / q`, Mathlib's constant `eLpNormLESNormFDerivOfLeConst` is the
+  constant at `p⋆` times `μ(s) ^ (1 / q - 1 / p⋆)`. Mathlib's inequality with this constant,
+  `‖u‖_q ≤ C ‖Du‖_p`, is for `C¹` functions supported in a bounded set `s`.
 * `TauCeti.sobolevConst`: the constant `C(n, p)` of the Gagliardo–Nirenberg–Sobolev inequality
   `‖u‖_{p⋆} ≤ C(n, p) ‖Du‖_p`, depending on the dimension and the exponent alone.
 * `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`: that inequality for compactly supported

@@ -20,8 +20,11 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 # Sobolev inequalities on sets of finite measure
 
 Let `E` be a real normed space of dimension `n ≥ 1` with an additive Haar measure `μ`, and let
-`ω = μ(B(0, 1))`. On a set `Ω` of finite measure, `W^{1,p}_0(Ω)` embeds in `L^q(Ω)` whenever
-`1 ≤ p ≤ q < ∞` and `δ = 1/p - 1/q < 1/n`, with the explicit bound
+`ω = μ(B(0, 1))`. The estimates for `C¹` functions hold in this generality; the results on
+`W^{1,p}_0(Ω)` and on `W^{k,p}(Ω)` assume that `E` is a real inner product space.
+
+On a set `Ω` of finite measure, `W^{1,p}_0(Ω)` embeds in `L^q(Ω)` whenever `1 ≤ p ≤ q < ∞` and
+`δ = 1/p - 1/q < 1/n`, with the explicit bound
 
 `‖u‖_{L^q} ≤ n⁻¹ ω ^ (-1/n) ((1 - δ) / (1/n - δ)) ^ (1 - δ) μ(Ω) ^ (1/n - δ) ‖Du‖_{Lᵖ}`.
 
@@ -53,9 +56,10 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   supported `C¹` functions.
 * `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`: the bound on
   `W^{1,p}_0(Ω)`.
-* `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top`: for `1 ≤ p < n` and
-  `0 < q ≤ p⋆`, the bound of `‖u‖_{L^q}` by `‖∇u‖_{Lᵖ}` for `u ∈ W^{1,p}_0(Ω)` vanishing outside
-  a set `A` with `μ(Ω ∩ A) < ∞`, with Mathlib's constant for `Ω ∩ A`.
+* `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top`: on a real inner product
+  space, for `1 ≤ p < n` and `0 < q ≤ p⋆`, the bound of `‖u‖_{L^q}` by `‖∇u‖_{Lᵖ}` for
+  `u ∈ W^{1,p}_0(Ω)` vanishing outside a set `A` with `μ(Ω ∩ A) < ∞`, with Mathlib's constant
+  for `Ω ∩ A`.
 * `TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`: the `Lᵖ(Ω)` norm of
   `u ∈ W^{k+1,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{k+1,s}(Ω)` norm
   for `1/s - 1/p < 1/n`.
@@ -266,8 +270,9 @@ theorem W1p.eLpNorm_value_le_mul_enorm_gradient_of_measure_ne_top {q : ℝ≥0}
       ≤ eLpNorm (W1p.value u) pstar (mu.restrict Omega) *
           mu ((Omega : Set E) ∩ A) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
         rw [inter_comm (Omega : Set E), ← Measure.restrict_apply' Omega.isOpen.measurableSet]
-        exact eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero
-          (ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 hq)) (Lp.aestronglyMeasurable _) huA
+        simpa only [ENNReal.coe_toReal] using
+          eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero
+            (ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 hq)) (Lp.aestronglyMeasurable _) huA
     _ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient u‖ₑ *
           mu ((Omega : Set E) ∩ A) ^ (1 / (q : ℝ) - 1 / (pstar : ℝ)) := by
         gcongr
