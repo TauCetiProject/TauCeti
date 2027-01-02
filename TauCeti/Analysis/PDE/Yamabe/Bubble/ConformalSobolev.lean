@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.PDE.Yamabe.Bubble.Decay
 import TauCeti.Analysis.PDE.Yamabe.Bubble.Energy
 import TauCeti.Analysis.PDE.Yamabe.SharpSobolev
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
 # The sharp Sobolev inequality for the conformal metric of a bubble
@@ -29,7 +30,7 @@ stereographic chart (`TauCeti.Yamabe.inner_mfderiv_stereographic'_symm_smul_sub`
 
 `Y(Sⁿ) (∫ U ^ pₙ |f| ^ pₙ) ^ (2 / pₙ) ≤ ∫ (aₙ U² ‖df‖² + n (n - 1) U ^ pₙ f²)`
 
-for every bounded `C¹` function `f` with `∫ U² ‖df‖² < ∞`
+for every `C¹` function `f` with `∫ U² ‖df‖² < ∞`
 (`TauCeti.Yamabe.sphereYamabeConstant_mul_rpow_le_integral_bubble`).
 
 The inequality is the sharp Euclidean Sobolev inequality applied to `U f`. For compactly supported
@@ -38,10 +39,12 @@ The inequality is the sharp Euclidean Sobolev inequality applied to `U f`. For c
 
 `aₙ ∫ ‖d(U f)‖² = ∫ (aₙ U² ‖df‖² + n (n - 1) U ^ pₙ f²)`
 
-(`TauCeti.Yamabe.conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq`). A general `f` is
-cut off along the level sets `{U ≥ ε}` of the bubble: the cutoffs `χ_ε = 1 - φ(U / ε)` have
-compact support and satisfy `U ‖dχ_ε‖ ≤ C ‖dU‖` uniformly in `ε`, so dominated convergence passes
-to the limit `ε → 0`.
+(`TauCeti.Yamabe.conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq`), a case of
+`TauCeti.integral_norm_gradient_fun_mul_sq`. A bounded `f` is cut off along the level sets
+`{U ≥ ε}` of the bubble: the cutoffs `χ_ε = 1 - φ(U / ε)` have compact support and satisfy
+`U ‖dχ_ε‖ ≤ C ‖dU‖` uniformly in `ε`, so dominated convergence passes to the limit `ε → 0`. An
+unbounded `f` is replaced by its truncations `ε⁻¹ arctan (ε f)`, whose conformal energies are at
+most that of `f`.
 
 ## References
 
@@ -207,6 +210,44 @@ private theorem eventually_levelCutoff_mul_eventuallyEq {t : ℝ} (ht : 0 < t) (
   filter_upwards [levelCutoff_eventuallyEq_one (by positivity) b hk] with y hy
   rw [hy, Pi.one_apply, one_mul]
 
+/-! ### Bounded truncations -/
+
+/-- The smooth truncation `s ↦ ε⁻¹ arctan (ε s)` of the identity of `ℝ`. -/
+private def truncation (ε s : ℝ) : ℝ := ε⁻¹ * Real.arctan (ε * s)
+
+private theorem contDiff_truncation (ε : ℝ) : ContDiff ℝ 1 (truncation ε) :=
+  contDiff_const.mul (Real.contDiff_arctan.comp (contDiff_const.mul contDiff_id))
+
+private theorem abs_truncation_le_abs {ε : ℝ} (hε : 0 < ε) (s : ℝ) : |truncation ε s| ≤ |s| := by
+  rw [truncation, abs_mul, abs_of_pos (inv_pos.2 hε), inv_mul_le_iff₀ hε]
+  exact Real.abs_arctan_le_abs.trans_eq (by rw [abs_mul, abs_of_pos hε])
+
+private theorem abs_truncation_le {ε : ℝ} (hε : 0 < ε) (s : ℝ) :
+    |truncation ε s| ≤ ε⁻¹ * (Real.pi / 2) := by
+  rw [truncation, abs_mul, abs_of_pos (inv_pos.2 hε)]
+  exact mul_le_mul_of_nonneg_left (Real.abs_arctan_lt_pi_div_two _).le (inv_pos.2 hε).le
+
+private theorem tendsto_truncation (s : ℝ) :
+    Tendsto (fun ε ↦ truncation ε s) (𝓝[>] 0) (𝓝 s) := by
+  have h : HasDerivAt (fun ε ↦ Real.arctan (ε * s)) s 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const s).arctan
+  simpa [truncation] using h.tendsto_slope_zero_right
+
+/-- Truncating a differentiable function does not increase the norm of its derivative. -/
+private theorem norm_fderiv_truncation_comp_le {ε : ℝ} (hε : 0 < ε) {f : E → ℝ} {x : E}
+    (hf : DifferentiableAt ℝ f x) :
+    ‖fderiv ℝ (fun y ↦ truncation ε (f y)) x‖ ≤ ‖fderiv ℝ f x‖ := by
+  have hd : HasFDerivAt (fun y ↦ truncation ε (f y))
+      (ε⁻¹ • ((1 / (1 + (ε * f x) ^ 2)) • (ε • fderiv ℝ f x))) x :=
+    ((hf.hasFDerivAt.const_mul ε).arctan).const_mul ε⁻¹
+  have h1 : 1 / (1 + (ε * f x) ^ 2) ≤ 1 :=
+    div_le_one_of_le₀ (by nlinarith [sq_nonneg (ε * f x)]) (by positivity)
+  rw [hd.fderiv, smul_comm (1 / (1 + (ε * f x) ^ 2)) ε, inv_smul_smul₀ hε.ne', norm_smul,
+    Real.norm_of_nonneg (by positivity)]
+  exact mul_le_of_le_one_left (norm_nonneg _) h1
+
+/-! ### Compact support of the cutoffs -/
+
 variable [FiniteDimensional ℝ E]
 
 /-- In dimension `n > 2` the level cutoffs of positive level have compact support, since the
@@ -227,86 +268,41 @@ private theorem hasCompactSupport_levelCutoff (hn : 2 < finrank ℝ E) {t ε : �
 
 /-! ### The ground-state identity -/
 
-/-- The pointwise ground-state identity behind
-`TauCeti.Yamabe.conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq`. -/
-private theorem norm_gradient_bubble_mul_sq {t : ℝ} (b : E) {f : E → ℝ} {x : E}
-    (hf : DifferentiableAt ℝ f x) :
-    ‖∇ (fun y ↦ bubble t b y * f y) x‖ ^ 2 =
-      bubble t b x ^ 2 * ‖∇ f x‖ ^ 2 +
-        ⟪∇ (bubble t b) x, ∇ (fun y ↦ bubble t b y * f y ^ 2) x⟫_ℝ := by
-  have hU : DifferentiableAt ℝ (bubble t b) x :=
-    (contDiff_bubble (m := 1) t b).differentiable one_ne_zero x
-  have hsq : (fun y ↦ bubble t b y * f y ^ 2) = fun y ↦ (bubble t b y * f y) * f y := by
-    ext y; ring
-  rw [hsq, gradient_fun_mul (f := fun y ↦ bubble t b y * f y) (g := f) (hU.mul hf) hf,
-    gradient_fun_mul hU hf]
-  simp only [conj_trivial, norm_add_sq_real, norm_smul, inner_add_right, inner_smul_right,
-    real_inner_self_eq_norm_sq, Real.norm_eq_abs, mul_pow, sq_abs, smul_add, smul_smul,
-    inner_smul_left]
-  rw [real_inner_comm (∇ f x)]
-  ring
-
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- The **ground-state identity** of a bubble: for compactly supported `C¹` functions `f`, the
-Dirichlet energy of `U f` is the energy of `f` for the conformal metric `U ^ (4 / (n - 2)) δ`,
-`aₙ ∫ ‖d(U f)‖² = ∫ (aₙ U² ‖df‖² + n (n - 1) U ^ pₙ f²)`. -/
-theorem conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq (hn : finrank ℝ E ≠ 2)
-    {t : ℝ} (ht : 0 < t) (b : E) {f : E → ℝ} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
-    conformalCoefficient (finrank ℝ E) * ∫ x, ‖fderiv ℝ (fun y ↦ bubble t b y * f y) x‖ ^ 2 =
+/-- The **ground-state identity** of a bubble: for compactly supported `C¹` functions `f` and every
+additive Haar measure, the Dirichlet energy of `U f` is the energy of `f` for the conformal metric
+`U ^ (4 / (n - 2)) δ`, `aₙ ∫ ‖d(U f)‖² = ∫ (aₙ U² ‖df‖² + n (n - 1) U ^ pₙ f²)`. -/
+theorem conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq (μ : Measure E)
+    [μ.IsAddHaarMeasure] (hn : finrank ℝ E ≠ 2) {t : ℝ} (ht : 0 < t) (b : E) {f : E → ℝ}
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
+    conformalCoefficient (finrank ℝ E) *
+        ∫ x, ‖fderiv ℝ (fun y ↦ bubble t b y * f y) x‖ ^ 2 ∂μ =
       ∫ x, (conformalCoefficient (finrank ℝ E) * bubble t b x ^ 2 * ‖fderiv ℝ f x‖ ^ 2 +
         finrank ℝ E * (finrank ℝ E - 1) * bubble t b x ^ criticalExponent (finrank ℝ E) *
-          f x ^ 2) := by
-  have hU : ContDiff ℝ ∞ (bubble t b) := contDiff_bubble t b
-  have hv : ContDiff ℝ 1 (fun y ↦ bubble t b y * f y ^ 2) := (hU.of_le (by simp)).mul (hf.pow 2)
-  have hvc : HasCompactSupport (fun y ↦ bubble t b y * f y ^ 2) :=
-    hfc.mono fun x hx h0 ↦ hx (by simp [h0])
-  -- Green's identity moves the derivative off `U f²` onto the bubble, whose equation closes it.
-  have hibp := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-    (fun x _ ↦ (hU.of_le (by simp)).contDiffAt) hv hvc
+          f x ^ 2) ∂μ := by
+  have hU : ContDiff ℝ 2 (bubble t b) := contDiff_bubble t b
+  -- The bubble equation turns the Laplacian term into the critical power of the bubble.
   have hpt (x : E) : finrank ℝ E * (finrank ℝ E - 1) *
       bubble t b x ^ criticalExponent (finrank ℝ E) * f x ^ 2 =
-      conformalCoefficient (finrank ℝ E) * ((bubble t b x * f x ^ 2) * -Δ (bubble t b) x) := by
-    rw [show conformalCoefficient (finrank ℝ E) * ((bubble t b x * f x ^ 2) * -Δ (bubble t b) x) =
+      -(conformalCoefficient (finrank ℝ E) * (bubble t b x * f x ^ 2 * Δ (bubble t b) x)) := by
+    rw [show -(conformalCoefficient (finrank ℝ E) *
+          (bubble t b x * f x ^ 2 * Δ (bubble t b) x)) =
         (conformalCoefficient (finrank ℝ E) * -Δ (bubble t b) x) * (bubble t b x * f x ^ 2) by ring,
       conformalCoefficient_mul_neg_laplacian_bubble hn ht b x,
       Real.rpow_sub_one (bubble_pos ht b x).ne']
     field_simp [(bubble_pos ht b x).ne']
-  -- Every integrand below vanishes off the support of `f`.
-  have hsupp {g : E → ℝ} (hg : ∀ x ∉ tsupport f, g x = 0) : HasCompactSupport g :=
-    hfc.mono' fun x hx ↦ by_contra fun h ↦ hx (hg x h)
-  have hf0 {x : E} (hx : x ∉ tsupport f) : f x = 0 ∧ ∇ f x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
-  have hi1 : Integrable fun x ↦ bubble t b x ^ 2 * ‖∇ f x‖ ^ 2 :=
+  have hi₁ : Integrable (fun x ↦ bubble t b x ^ 2 * ‖∇ f x‖ ^ 2) μ :=
     ((hU.continuous.pow 2).mul ((hf.continuous_gradient one_ne_zero).norm.pow 2))
-      |>.integrable_of_hasCompactSupport (hsupp fun x hx ↦ by simp [(hf0 hx).2])
-  have hi2 : Integrable fun x ↦ ⟪∇ (bubble t b) x, ∇ (fun y ↦ bubble t b y * f y ^ 2) x⟫_ℝ :=
-    ((hU.continuous_gradient (by simp)).inner (hv.continuous_gradient one_ne_zero))
-      |>.integrable_of_hasCompactSupport (hvc.mono' fun x hx ↦ by_contra fun h ↦ hx (by
-        simp [gradient_of_notMem_tsupport h]))
-  have hi3 : Integrable fun x ↦ (bubble t b x * f x ^ 2) * -Δ (bubble t b) x :=
-    (hv.continuous.mul (hU.of_le (by simp)).continuous_laplacian.neg)
-      |>.integrable_of_hasCompactSupport hvc.mul_right
-  calc conformalCoefficient (finrank ℝ E) *
-        ∫ x, ‖fderiv ℝ (fun y ↦ bubble t b y * f y) x‖ ^ 2
-      = conformalCoefficient (finrank ℝ E) * ((∫ x, bubble t b x ^ 2 * ‖∇ f x‖ ^ 2) +
-          ∫ x, (bubble t b x * f x ^ 2) * -Δ (bubble t b) x) := by
-        have h3 : ∫ x, (bubble t b x * f x ^ 2) * -Δ (bubble t b) x =
-            ∫ x, ⟪∇ (bubble t b) x, ∇ (fun y ↦ bubble t b y * f y ^ 2) x⟫_ℝ := by
-          simp only [mul_neg, integral_neg, hibp]
-        rw [h3, ← integral_add hi1 hi2]
-        congr 1
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        dsimp only
-        rw [← norm_gradient_eq_norm_fderiv,
-          norm_gradient_bubble_mul_sq b (hf.differentiable one_ne_zero x)]
-    _ = _ := by
-        rw [mul_add, ← integral_const_mul, ← integral_const_mul, ← integral_add
-          (hi1.const_mul _) (hi3.const_mul _)]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        dsimp only
-        rw [hpt, norm_gradient_eq_norm_fderiv]
-        ring
+      |>.integrable_of_hasCompactSupport (hfc.gradient.mono fun x hx h0 ↦ hx (by simp [h0]))
+  have hi₂ : Integrable (fun x ↦ bubble t b x * f x ^ 2 * Δ (bubble t b) x) μ :=
+    ((hU.continuous.mul (hf.continuous.pow 2)).mul hU.continuous_laplacian)
+      |>.integrable_of_hasCompactSupport (hfc.mono fun x hx h0 ↦ hx (by simp [h0]))
+  have h := integral_norm_gradient_fun_mul_sq (μ := μ) (fun x _ ↦ hU.contDiffAt) hf hfc
+  simp_rw [hpt, mul_assoc (conformalCoefficient _), ← norm_gradient_eq_norm_fderiv]
+  rw [h, mul_sub, ← integral_const_mul, ← integral_const_mul,
+    ← integral_sub (hi₁.const_mul _) (hi₂.const_mul _)]
+  simp only [sub_eq_add_neg]
 
 /-- The sharp Sobolev inequality for the conformal metric of a bubble, for compactly supported
 functions. -/
@@ -321,7 +317,7 @@ private theorem sphereYamabeConstant_mul_rpow_le_integral_bubble_of_hasCompactSu
           f x ^ 2) := by
   have h := sphereYamabeConstant_mul_rpow_le_conformalCoefficient_mul_integral hn
     ((contDiff_bubble t b).mul hf) hfc.mul_left
-  rw [conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq hn.ne' ht b hf hfc] at h
+  rw [conformalCoefficient_mul_integral_norm_fderiv_bubble_mul_sq volume hn.ne' ht b hf hfc] at h
   have heq (x : E) : |bubble t b x * f x| ^ criticalExponent (finrank ℝ E) =
       bubble t b x ^ criticalExponent (finrank ℝ E) * |f x| ^ criticalExponent (finrank ℝ E) := by
     rw [abs_mul, abs_of_pos (bubble_pos ht b x),
@@ -404,12 +400,10 @@ private theorem tendsto_integral_energy_levelCutoff_mul (hn : 2 < finrank ℝ E)
   rw [Real.norm_of_nonneg (by positivity)]
   exact energy_levelCutoff_mul_le hn ht (by positivity) hC b hf hK x
 
-/-- The **sharp Sobolev inequality for the conformal metric of a bubble**: in dimension `n > 2`,
-every bounded `C¹` function `f` whose conformal Dirichlet energy `∫ U² ‖df‖²` is finite satisfies
-`Y(Sⁿ) (∫ U ^ pₙ |f| ^ pₙ) ^ (2 / pₙ) ≤ ∫ (aₙ U² ‖df‖² + n (n - 1) U ^ pₙ f²)`, where
-`U = U_{t,b}`. Through a stereographic chart this is the sharp Sobolev inequality on the round
-sphere. -/
-theorem sphereYamabeConstant_mul_rpow_le_integral_bubble (hn : 2 < finrank ℝ E) {t : ℝ}
+/-- The sharp Sobolev inequality for the conformal metric of a bubble, for bounded functions of
+finite conformal Dirichlet energy. -/
+private theorem sphereYamabeConstant_mul_rpow_le_integral_bubble_of_bounded
+    (hn : 2 < finrank ℝ E) {t : ℝ}
     (ht : 0 < t) (b : E) {f : E → ℝ} (hf : ContDiff ℝ 1 f) {K : ℝ} (hK : ∀ x, |f x| ≤ K)
     (hdf : Integrable fun x ↦ bubble t b x ^ 2 * ‖fderiv ℝ f x‖ ^ 2) :
     sphereYamabeConstant (finrank ℝ E) *
@@ -427,5 +421,105 @@ theorem sphereYamabeConstant_mul_rpow_le_integral_bubble (hn : 2 < finrank ℝ E
       sphereYamabeConstant_mul_rpow_le_integral_bubble_of_hasCompactSupport hn ht b
         (((contDiff_levelCutoff t b _).of_le (by simp)).mul hf)
         ((hasCompactSupport_levelCutoff hn ht (by positivity) b).mul_right)
+
+/-! ### Removing the bound on the function -/
+
+/-- If `U ^ pₙ |f| ^ pₙ` is integrable, then so is `U ^ pₙ f²`, since `U ^ pₙ` is integrable and
+`f² ≤ 1 + |f| ^ pₙ`. -/
+private theorem integrable_bubble_rpow_mul_sq (hn : 2 < finrank ℝ E) {t : ℝ} (ht : 0 < t) (b : E)
+    {f : E → ℝ} (hf : Continuous f)
+    (hfp : Integrable fun x ↦ bubble t b x ^ criticalExponent (finrank ℝ E) *
+      |f x| ^ criticalExponent (finrank ℝ E)) :
+    Integrable fun x ↦ bubble t b x ^ criticalExponent (finrank ℝ E) * f x ^ 2 := by
+  refine ((integrable_bubble_rpow_criticalExponent volume (by omega) hn.ne' ht b).add hfp).mono'
+    (((contDiff_bubble (m := 0) t b).continuous.rpow_const
+      fun _ ↦ .inr (criticalExponent_pos hn).le).mul (hf.pow 2)).aestronglyMeasurable
+    (.of_forall fun x ↦ ?_)
+  have hU := Real.rpow_nonneg (bubble_pos ht b x).le (criticalExponent (finrank ℝ E))
+  have hsq : f x ^ 2 ≤ 1 + |f x| ^ criticalExponent (finrank ℝ E) := by
+    rw [← sq_abs]
+    rcases le_total |f x| 1 with h | h
+    · exact (pow_le_one₀ (abs_nonneg _) h).trans
+        (le_add_of_nonneg_right (Real.rpow_nonneg (abs_nonneg _) _))
+    · rw [← Real.rpow_two]
+      exact (Real.rpow_le_rpow_of_exponent_le h (two_lt_criticalExponent hn).le).trans
+        (le_add_of_nonneg_left zero_le_one)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact (mul_le_mul_of_nonneg_left hsq hU).trans_eq (by rw [Pi.add_apply]; ring)
+
+/-- The weighted critical integrals of the truncations of `f` converge to that of `f`. -/
+private theorem tendsto_integral_bubble_rpow_mul_truncation (hn : 2 < finrank ℝ E) {t : ℝ}
+    (ht : 0 < t) (b : E) {f : E → ℝ} (hf : Continuous f)
+    (hfp : Integrable fun x ↦ bubble t b x ^ criticalExponent (finrank ℝ E) *
+      |f x| ^ criticalExponent (finrank ℝ E)) :
+    Tendsto (fun ε ↦ ∫ x, bubble t b x ^ criticalExponent (finrank ℝ E) *
+        |truncation ε (f x)| ^ criticalExponent (finrank ℝ E)) (𝓝[>] 0)
+      (𝓝 (∫ x, bubble t b x ^ criticalExponent (finrank ℝ E) *
+        |f x| ^ criticalExponent (finrank ℝ E))) := by
+  have hp := criticalExponent_pos hn
+  refine tendsto_integral_filter_of_dominated_convergence _
+    (.of_forall fun ε ↦ (((contDiff_bubble (m := 0) t b).continuous.rpow_const
+      fun _ ↦ .inr hp.le).mul (((contDiff_truncation ε).continuous.comp hf).abs.rpow_const
+        fun _ ↦ .inr hp.le)).aestronglyMeasurable)
+    ?_ hfp (.of_forall fun x ↦ ((tendsto_truncation (f x)).abs.rpow_const
+      (.inr hp.le)).const_mul _)
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  refine .of_forall fun x ↦ ?_
+  have hU := Real.rpow_nonneg (bubble_pos ht b x).le (criticalExponent (finrank ℝ E))
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left
+    (Real.rpow_le_rpow (abs_nonneg _) (abs_truncation_le_abs hε _) hp.le) hU
+
+/-- The **sharp Sobolev inequality for the conformal metric of a bubble**: in dimension `n > 2`,
+every `C¹` function `f` whose conformal Dirichlet energy `∫ U² ‖df‖²` is finite satisfies
+`Y(Sⁿ) (∫ U ^ pₙ |f| ^ pₙ) ^ (2 / pₙ) ≤ ∫ (aₙ U² ‖df‖² + n (n - 1) U ^ pₙ f²)`, where
+`U = U_{t,b}`. Through a stereographic chart this is the sharp Sobolev inequality on the round
+sphere. -/
+theorem sphereYamabeConstant_mul_rpow_le_integral_bubble (hn : 2 < finrank ℝ E) {t : ℝ}
+    (ht : 0 < t) (b : E) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hdf : Integrable fun x ↦ bubble t b x ^ 2 * ‖fderiv ℝ f x‖ ^ 2) :
+    sphereYamabeConstant (finrank ℝ E) *
+        (∫ x, bubble t b x ^ criticalExponent (finrank ℝ E) *
+          |f x| ^ criticalExponent (finrank ℝ E)) ^ (2 / criticalExponent (finrank ℝ E)) ≤
+      ∫ x, (conformalCoefficient (finrank ℝ E) * bubble t b x ^ 2 * ‖fderiv ℝ f x‖ ^ 2 +
+        finrank ℝ E * (finrank ℝ E - 1) * bubble t b x ^ criticalExponent (finrank ℝ E) *
+          f x ^ 2) := by
+  have hp := criticalExponent_pos hn
+  have ha := conformalCoefficient_nonneg (finrank ℝ E)
+  have hc : (0 : ℝ) ≤ finrank ℝ E * (finrank ℝ E - 1) := by
+    have : (1 : ℝ) ≤ finrank ℝ E := by exact_mod_cast (by omega : 1 ≤ finrank ℝ E)
+    nlinarith
+  have hU (x : E) := Real.rpow_nonneg (bubble_pos ht b x).le (criticalExponent (finrank ℝ E))
+  by_cases hfp : Integrable fun x ↦ bubble t b x ^ criticalExponent (finrank ℝ E) *
+      |f x| ^ criticalExponent (finrank ℝ E)
+  swap
+  · rw [integral_undef hfp, Real.zero_rpow (by positivity), mul_zero]
+    exact integral_nonneg fun x ↦ by have := hU x; positivity
+  have hint := (hdf.const_mul (conformalCoefficient (finrank ℝ E))).add
+    ((integrable_bubble_rpow_mul_sq hn ht b hf.continuous hfp).const_mul
+      ((finrank ℝ E : ℝ) * (finrank ℝ E - 1)))
+  -- Apply the bounded case to the truncations of `f`, whose energies are at most that of `f`.
+  refine le_of_tendsto (((tendsto_integral_bubble_rpow_mul_truncation hn ht b hf.continuous
+    hfp).rpow_const (.inr (by positivity))).const_mul _) ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hg : ContDiff ℝ 1 fun x ↦ truncation ε (f x) := (contDiff_truncation ε).comp hf
+  have hd (x : E) : ‖fderiv ℝ (fun y ↦ truncation ε (f y)) x‖ ^ 2 ≤ ‖fderiv ℝ f x‖ ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _)
+      (norm_fderiv_truncation_comp_le hε (hf.differentiable one_ne_zero x)) 2
+  refine (sphereYamabeConstant_mul_rpow_le_integral_bubble_of_bounded hn ht b hg
+    (fun x ↦ abs_truncation_le hε (f x)) (hdf.mono'
+      (((contDiff_bubble (m := 0) t b).continuous.pow 2).mul
+        ((hg.continuous_fderiv one_ne_zero).norm.pow 2)).aestronglyMeasurable
+      (.of_forall fun x ↦ ?_))).trans (integral_mono_of_nonneg (.of_forall fun x ↦ ?_)
+        (hint.congr (.of_forall fun x ↦ ?_)) (.of_forall fun x ↦ ?_))
+  · rw [Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (hd x) (sq_nonneg _)
+  · have := hU x
+    dsimp only [Pi.zero_apply]
+    positivity
+  · simp only [Pi.add_apply, mul_assoc]
+  · exact add_le_add (mul_le_mul_of_nonneg_left (hd x) (by positivity))
+      (mul_le_mul_of_nonneg_left (sq_le_sq.2 (abs_truncation_le_abs hε (f x)))
+        (mul_nonneg hc (hU x)))
 
 end TauCeti.Yamabe

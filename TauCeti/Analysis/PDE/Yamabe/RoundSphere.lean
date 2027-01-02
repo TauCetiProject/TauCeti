@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Analysis.PDE.Yamabe.Bubble.ConformalSobolev
 import TauCeti.Analysis.PDE.Yamabe.Bubble.Energy
 import TauCeti.Analysis.PDE.Yamabe.Bubble.Stereographic
+import TauCeti.Analysis.PDE.Yamabe.LowerBound
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -35,9 +37,10 @@ the Yamabe invariant of the conformal class of the round metric, and the smooth 
 `σ(Sⁿ)`, both equal `Y(Sⁿ)`: the round metric attains Aubin's bound `σ(M) ≤ Y(Sⁿ)`.
 
 The inequality is transported from the sharp Sobolev inequality for the conformal metric of a
-bubble (`TauCeti.Yamabe.sphereYamabeConstant_mul_rpow_le_integral_bubble`) along an inverse
-stereographic chart, which is an isometry from `U ^ (4 / (n - 2)) δ` onto the sphere minus a point,
-for the bubble `U = U_{1,0}` (`TauCeti.Yamabe.inner_mfderiv_stereographic'_symm_smul_sub`).
+bubble (`TauCeti.Yamabe.sphereYamabeConstant_mul_rpow_le_integral_bubble`) along the rescaled
+inverse stereographic chart `x ↦ σ⁻¹(2 x)`, with `σ = stereographic' n v`, which is an isometry from
+`U ^ (4 / (n - 2)) δ` onto the sphere minus a point, for the bubble `U = U_{1,0}`
+(`TauCeti.Yamabe.inner_mfderiv_stereographic'_symm_smul_sub`).
 
 ## Main results
 
@@ -53,7 +56,8 @@ for the bubble `U = U_{1,0}` (`TauCeti.Yamabe.inner_mfderiv_stereographic'_symm_
 ## References
 
 * J. M. Lee and T. H. Parker, *The Yamabe problem*, Bull. Amer. Math. Soc. 17 (1987), 37–91,
-  Theorem 3.3.
+  Theorem 3.2 (the round metric minimizes the Yamabe quotient of `Sⁿ`) and Theorem 3.3 (the sharp
+  Euclidean Sobolev inequality transported here).
 * T. Aubin, *Problèmes isopérimétriques et espaces de Sobolev*, J. Differential Geom. 11 (1976).
 * G. Talenti, *Best constant in Sobolev inequality*, Ann. Mat. Pura Appl. 110 (1976), 353–372.
 -/
@@ -84,8 +88,8 @@ private theorem bubble_sq_mul_norm_fderiv_comp_le (hn : n ≠ 2) (v : sphere (0 
   have hcomp : (fun y ↦ u ((stereographic' n v).symm ((2 / t) • (y - b)))) = u ∘ Ψ := rfl
   rw [hcomp]
   have hΨ : MDifferentiableAt (𝓡 n) (𝓡 n) Ψ x :=
-    (mdifferentiableAt_atlas_symm (e := stereographic' n v) (Exists.intro v rfl)
-      (x := (2 / t) • (x - b)) (by simp)).comp x
+    ((isSmoothEmbedding_stereographic'_symm v (k := 1)).contMDiff.mdifferentiable one_ne_zero
+      ((2 / t) • (x - b))).comp x
         (((differentiable_id.sub_const b).const_smul (2 / t)) x).mdifferentiableAt
   have hU := bubble_pos ht b x
   set s := bubble t b x ^ (2 / ((n : ℝ) - 2)) with hs_def
@@ -118,16 +122,6 @@ private theorem bubble_sq_mul_norm_fderiv_comp_le (hn : n ≠ 2) (v : sphere (0 
     _ = bubble t b x ^ criticalExponent n * ‖mgradient (𝓡 n) u (Ψ x)‖ ^ 2 := by
         rw [mul_pow, hs2, ← hp]; ring
 
-
-/-- The rescaled inverse stereographic chart `x ↦ σ⁻¹(2 x)` of the round sphere is smooth. -/
-private theorem contMDiff_stereographic'_symm_two_smul (v : sphere (0 : F) 1) :
-    ContMDiff (𝓡 n) (𝓡 n) ∞ fun x : EuclideanSpace ℝ (Fin n) ↦
-      (stereographic' n v).symm ((2 / (1 : ℝ)) • (x - 0)) := by
-  have hσ : ContMDiffOn (𝓡 n) (𝓡 n) ∞ (stereographic' n v).symm (stereographic' n v).target :=
-    contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas (Exists.intro v rfl))
-  rw [stereographic'_target, contMDiffOn_univ] at hσ
-  exact hσ.comp (contMDiff_iff_contDiff.2 ((contDiff_id.sub contDiff_const).const_smul _))
-
 variable [FiniteDimensional ℝ F]
 
 /-- A continuous function on the round sphere, read in the chart `x ↦ σ⁻¹(2 x)` and weighted by the
@@ -137,13 +131,16 @@ private theorem integrable_bubble_rpow_mul_comp_stereographic'_symm (hn : 2 < n)
     Integrable fun x : EuclideanSpace ℝ (Fin n) ↦ bubble 1 0 x ^ criticalExponent n *
       h ((stereographic' n v).symm ((2 / (1 : ℝ)) • (x - 0))) := by
   obtain ⟨M, hM⟩ := (isCompact_range hh.norm).bddAbove
+  have hΦ : Continuous fun x : EuclideanSpace ℝ (Fin n) ↦
+      (stereographic' n v).symm ((2 / (1 : ℝ)) • (x - 0)) :=
+    (isSmoothEmbedding_stereographic'_symm v (k := 0)).contMDiff.continuous.comp (by fun_prop)
   have hUp := integrable_bubble_rpow_criticalExponent
     (volume : Measure (EuclideanSpace ℝ (Fin n))) (by rw [finrank_euclideanSpace_fin]; omega)
     (by rw [finrank_euclideanSpace_fin]; omega) one_pos 0
   rw [finrank_euclideanSpace_fin] at hUp
   refine (hUp.mul_const M).mono' ((((contDiff_bubble (m := 0) 1 0).continuous.rpow_const
     fun _ ↦ .inr (criticalExponent_pos hn).le).mul
-      (hh.comp (contMDiff_stereographic'_symm_two_smul v).continuous)).aestronglyMeasurable)
+      (hh.comp hΦ)).aestronglyMeasurable)
     (.of_forall fun x ↦ ?_)
   have hU := Real.rpow_nonneg (bubble_pos one_pos 0 x).le (criticalExponent n)
   rw [norm_mul, Real.norm_of_nonneg hU]
@@ -168,8 +165,8 @@ theorem sphereYamabeConstant_mul_rpow_le_integral_sphere (hn : 2 < n)
   -- `U ^ (4 / (n - 2))` times the Euclidean one, for the bubble `U = U_{1,0}`.
   have hf : ContDiff ℝ 1 fun y ↦ u (σ.symm ((2 / (1 : ℝ)) • (y - 0))) :=
     contMDiff_iff_contDiff.1
-      (hu.comp ((contMDiff_stereographic'_symm_two_smul ⟨v, hv⟩).of_le (by simp)))
-  obtain ⟨K, hK⟩ := (isCompact_range hu.continuous.abs).bddAbove
+      (hu.comp ((isSmoothEmbedding_stereographic'_symm ⟨v, hv⟩).contMDiff.comp
+        (contMDiff_iff_contDiff.2 ((contDiff_id.sub contDiff_const).const_smul _))))
   have hpt (x : EuclideanSpace ℝ (Fin n)) := bubble_sq_mul_norm_fderiv_comp_le (by omega)
     (⟨v, hv⟩ : sphere (0 : F) 1) one_pos 0 (hu.mdifferentiable one_ne_zero) x
   have hdf : Integrable fun x ↦ bubble 1 0 x ^ 2 *
@@ -181,7 +178,7 @@ theorem sphereYamabeConstant_mul_rpow_le_integral_sphere (hn : 2 < n)
     rw [Real.norm_of_nonneg (by positivity)]
     exact hpt x
   have h := sphereYamabeConstant_mul_rpow_le_integral_bubble (E := EuclideanSpace ℝ (Fin n))
-    (by rwa [finrank_euclideanSpace_fin]) one_pos 0 hf (K := K) (fun x ↦ hK ⟨_, rfl⟩) hdf
+    (by rwa [finrank_euclideanSpace_fin]) one_pos 0 hf hdf
   rw [finrank_euclideanSpace_fin] at h
   rw [integral_riemannianVolume_sphere_eq_integral_bubble_rpow_smul (by omega) (by omega)
       ⟨v, hv⟩ one_pos 0,
@@ -217,17 +214,14 @@ theorem sphereYamabeConstant_le_yamabeQuotient_sphere (hn : 2 < n) {u : sphere (
   simpa only [scalarCurvature_sphere] using sphereYamabeConstant_mul_rpow_le_integral_sphere hn hu
 
 /-- On the round sphere `Sⁿ`, the Yamabe quotient of the constant function `1` is `Y(Sⁿ)`. -/
+@[simp high]
 theorem yamabeQuotient_one_sphere :
     yamabeQuotient (𝓡 n) (fun _ : sphere (0 : F) 1 ↦ (1 : ℝ)) = sphereYamabeConstant n := by
-  rw [yamabeQuotient_one, finrank_euclideanSpace_fin]
-  simp only [scalarCurvature_sphere, integral_const, smul_eq_mul]
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [sphereYamabeConstant_def]
-  have hV := roundSphereVolume_pos n
-  rw [← riemannianTotalVolume_def, riemannianTotalVolume_sphere, sphereYamabeConstant_def,
-    ← one_sub_two_div_criticalExponent hn, Real.rpow_sub hV, Real.rpow_one]
-  have := Real.rpow_pos_of_pos hV (2 / criticalExponent n)
-  field_simp
+  · rw [yamabeQuotient_one]
+    simp [sphereYamabeConstant_def, scalarCurvature_sphere]
+  · rw [yamabeQuotient_one_of_scalarCurvature_eq (by simpa using hn) scalarCurvature_sphere,
+      riemannianTotalVolume_sphere, finrank_euclideanSpace_fin, sphereYamabeConstant_def]
 
 /-- On the round sphere of dimension `n > 2`, the constant function `1` minimizes the Yamabe
 quotient among nonzero `C¹` functions. -/
