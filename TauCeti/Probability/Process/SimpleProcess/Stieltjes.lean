@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 import TauCeti.Order.Interval.Finite
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The elementary integral as a Stieltjes integral
@@ -55,6 +56,9 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
   increments of `X`.
 * `TauCeti.SimpleProcess.locallyBoundedVariationOn_integral`: the elementary integral of a process
   with paths of locally bounded variation has paths of locally bounded variation.
+* `TauCeti.SimpleProcess.norm_integral_apply_le_mul_variationProcess`:
+  `‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_t` for a path of bounded variation on `[⊥, t]`, if `‖V‖ ≤ c` on
+  `(⊥, t]`.
 * `TauCeti.SimpleProcess.eNorm_integral_sq_le`:
   `‖(V ●[B] X) t‖² ≤ ‖B‖² |X|_t ∫_{(⊥, t]} ‖V‖² d|X|` for a right-continuous path of locally
   bounded variation.
@@ -266,6 +270,29 @@ theorem locallyBoundedVariationOn_integral (V : SimpleProcess E 𝓕) (B : E →
     simp only [Finset.sum_insert hp]
     exact ((B (V.value p ω)).lipschitzWith.comp_locallyBoundedVariationOn
       ((hmin p.2).sub (hmin p.1))).add ih
+
+/-- If the path of `X` has bounded variation on `[⊥, t]` and `‖V‖ ≤ c` on `(⊥, t]`, then
+`‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_t`, where `|X|` is the variation process of `X`. No topology on the
+time index and no regularity of the path are needed. -/
+theorem norm_integral_apply_le_mul_variationProcess (V : SimpleProcess E 𝓕)
+    (B : E →L[ℝ] F →L[ℝ] G) (hX : BoundedVariationOn (X · ω) (Icc ⊥ t)) {c : ℝ}
+    (hV : ∀ s ∈ Ioc ⊥ t, ‖V s ω‖ ≤ c) :
+    ‖(V ●[B] X) t ω‖ ≤ ‖B‖ * c * variationProcess X ⊥ t ω := by
+  rcases eq_or_lt_of_le (bot_le : ⊥ ≤ t) with rfl | ht
+  · simp [integral_bot]
+  have hc : 0 ≤ c := (norm_nonneg _).trans (hV t ⟨ht, le_rfl⟩)
+  obtain ⟨τ, n, hτ, -, -, hτn, hmem, -, hsum⟩ :=
+    V.exists_monotone_integral_apply_eq_sum (F := F) (G := G) t
+  have hterm : ∀ k ∈ Finset.range n,
+      ‖B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω)‖ ≤
+        ‖B‖ * c * dist (X (τ (k + 1)) ω) (X (τ k) ω) := fun k hk ↦ by
+    rw [dist_eq_norm]
+    exact B.le_of_opNorm₂_le_of_le le_rfl (hV _ (hmem k (Finset.mem_range.1 hk))) le_rfl
+  rw [hsum B X ω, variationProcess_of_le bot_le]
+  refine (norm_sum_le_of_le _ hterm).trans ?_
+  rw [← Finset.mul_sum]
+  gcongr
+  exact hX.sum_dist_le (hτ.monotoneOn _) fun i hi ↦ ⟨bot_le, hτn ▸ hτ hi⟩
 
 section Variation
 
