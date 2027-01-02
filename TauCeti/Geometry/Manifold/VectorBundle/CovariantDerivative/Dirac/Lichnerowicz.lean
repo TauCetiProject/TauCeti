@@ -103,15 +103,17 @@ that its twisting curvature vanishes; that identification is not made here.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_scalarCurvature_add`: the
   Lichnerowicz formula `D² = ∇*∇ + Scal / 4 + (1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) K(eᵢ, eⱼ)`.
 * `CovariantDerivative.IsMetricCompatible.eq_zero_of_diracOperator_eq_zero_of_scalarCurvature_pos`:
-  the vanishing theorem in positive scalar curvature.
+  the vanishing theorem on a closed manifold of positive scalar curvature, for a solution of
+  `D σ = 0` whose twisting term is nonnegative.
 
 ## References
 
 * A. Lichnerowicz, *Spineurs harmoniques*, C. R. Acad. Sci. Paris 257 (1963), 7–9.
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Theorems II.4.15, II.8.8 and II.8.17, and Appendix D.
-* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, 2nd ed., World Scientific, 2007,
-  Theorem 12.2.33 and Exercise 12.1.68.
+* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*,
+  [electronic edition](https://academicweb.nd.edu/~lnicolae/Lectures.pdf), Theorem 12.2.33 and
+  Exercise 12.1.68.
 -/
 
 public section

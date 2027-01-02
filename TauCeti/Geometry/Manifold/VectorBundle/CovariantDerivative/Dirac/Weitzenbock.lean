@@ -44,7 +44,8 @@ with `R` the curvature of `∇`. As `c(T)` commutes with `∇_T` at such a point
 the transverse Dirac operator `B_T σ = D σ - c(T) ∇_T σ`
 (`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`), and with the
 splitting of `CovariantDerivative.diracOperator_diracOperator_eq` it gives the square
-`D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for a unit field `T`
+`D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for `T` of unit length at `x`, if also
+`c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` at `x` for every `u ∈ T_x M`
 (`CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureTensor`).
 
 If moreover the torsion of `∇ᵀ` vanishes at `x` (for instance, `∇ᵀ` is the Levi-Civita connection)
@@ -93,6 +94,10 @@ at `x`, such as a geodesic frame: there the Clifford multiplications `c(eᵢ)` p
 
 ## Main results
 
+The assumptions are those above. In particular the formulas for a commutator or a square in terms of
+the curvature `R` also need the torsion of `∇ᵀ` to vanish at the point, and those with the rough
+Laplacian `∇*∇` need the Clifford relation there.
+
 * `CovariantDerivative.mdifferentiableAt_diracOperator`: `D σ` is differentiable where `c` is.
 * `CovariantDerivative.covariantDerivative_diracOperator_apply`:
   `∇_w (D σ) = ∑ᵢ c(eᵢ) ∇²σ(w, eᵢ)`.
@@ -102,7 +107,7 @@ at `x`, such as a geodesic frame: there the Clifford multiplications `c(eᵢ)` p
   `∇_T (B_T σ) - B_T (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for the transverse Dirac operator.
 * `CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureTensor`:
   `D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for a unit field `T` parallel at the
-  point.
+  point with `c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` there for every `u`.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add`: the Weitzenböck
   formula, in every orthonormal basis.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt`: the same, with
@@ -134,8 +139,8 @@ bracket is symmetric, so the sum vanishes.
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Chapter II, Theorem 8.2.
-* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, 2nd ed., World Scientific, 2007,
-  Theorem 12.1.67.
+* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*,
+  [electronic edition](https://academicweb.nd.edu/~lnicolae/Lectures.pdf), Theorem 12.1.67.
 -/
 
 public section
