@@ -6,65 +6,54 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.HalfTransfer.Basic
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.CMType.PowerSum
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
-import TauCeti.Data.ZMod.Two
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
-import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
-import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 
 /-!
 # The half transfer in relative homology
 
-Let `H / ℚ` be a Galois extension with a complex embedding `ι`, `G = Gal(H/ℚ)` and `c ∈ G` the
-complex conjugation of `ι`. Let `E` be a subfield of `H` over which `H` is Galois, with a CM type
-`Φ`, and let `M` be a representation of `G` on which `Gal(H/E)` acts trivially. Then
-`γ ↦ [γ] ⊗ m` is additive on `Gal(H/E)`, with values in the homology `H₁(G, C; M)` relative to a
-subgroup `C` containing `c`, in its bar presentation `TauCeti.RelativeBarH1`. This file computes the
-image of Tate's half transfer `F_Φ(σ) = ∏_{φ ∈ Φ} w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` under this homomorphism. If
-`σ` induces `s ∈ G` and `g_φ ∈ G` induces the embedding `φ` of `E`, then
+Let `E` be a number field with a CM type `Φ`, such that complex conjugation commutes with the action
+of `Aut(ℂ)` on the complex embeddings of `E` (`TauCeti.CMType.StarCompCommute`). Let `H / E` be a
+normal extension, `F` a subfield of `E`, and `M` a representation of `G = Gal(H/F)` on which
+`Gal(H/E)` acts trivially. Let `ι` be a complex embedding of `H` whose complex conjugation is induced
+by an element `c` of `G`, and let `C` be a subgroup of `G` containing `c`. Then `γ ↦ [γ] ⊗ m` is
+additive on `Gal(H/E)`, with values in the homology `H₁(G, C; M)` relative to `C`, in its bar
+presentation `TauCeti.RelativeBarH1`. This file computes the image of Tate's half transfer
+`F_Φ(σ) = ∏_{φ ∈ Φ} w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` under this homomorphism, for `σ ∈ Aut(ℂ)` inducing an
+element `s` of `G` through `ι`, that is, `σ ∘ ι = ι ∘ s`.
+
+If the embeddings `φ` in `Φ` are also induced by elements `g_φ` of `G` through `ι`, for instance
+because `F = ℚ` and `H / ℚ` is normal, then
 
 `[F_Φ(σ)] ⊗ m = [s] ⊗ ∑_{φ ∈ Φ} g_φ • m`.
 
-Indeed, the cocycle relation writes the left side as the right side plus `∑_{φ ∈ Φ} [w φ] ⊗ m` minus
-`∑_{φ ∈ σΦ} [w φ] ⊗ m`. Since `[c] ⊗ m = 0`, the class `[w φ] ⊗ m` is the same for `φ` and for its
-conjugate, so the two sums agree.
+Indeed, every extension `w φ` is then of the form `ι ∘ a_φ` with `a_φ ∈ G`, and the cocycle relation
+writes the left side as the right side plus `∑_{φ ∈ Φ} [a_φ] ⊗ m` minus `∑_{φ ∈ σΦ} [a_φ] ⊗ m`. The
+element belonging to the conjugate of `φ` is `c a_φ`, and `[c a_φ] ⊗ m = [a_φ] ⊗ m` since `c ∈ C`. So
+the two sums agree.
 
-If `E` contains a primitive `q`-th root of unity and `G` acts on `M` through the `i`-th power of the
-cyclotomic character modulo `q`, as on the Tate twist `μ_q^{⊗ i}`, the sum is multiplication by the
-power sum `∑_{a ∈ Φ} a ^ i` of the exponents of `Φ`.
+If only one embedding `φ` in `Φ` is known to be induced by an element `g` of `G`, and `Φ'` arises from
+`Φ` by replacing `φ` by its conjugate, then
 
-If `Φ'` arises from `Φ` by replacing the restriction of `ι` by its conjugate, then
+`[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (g • m - c • g • m)`.
 
-`[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (m - c • m)`,
+This applies to the restriction of `ι` to `E`, with `g = 1`. Hence the classes `[F_Φ(σ)] ⊗ m` and
+`[F_Φ'(σ)] ⊗ m` generate `H₁(G, C; M)` when `c - 1` is surjective on `M`, and here `H / F` need not be
+normal.
 
-so the classes `[F_Φ(σ)] ⊗ m` generate `H₁(G, C; M)` when `1 - c` is surjective on `M`. This applies
-to the `i`-th power of the cyclotomic character if `q` and `i` are odd, since then `c` acts as `-1`
-and `2` is invertible. In particular a linear map out of `H₁(G, C; M)` is determined by its values
-on these classes.
-
-In the work of Feng, Galatius and Venkatesh, `H` is the `p`-Hilbert class field of `E = ℚ(ζ_q)` and
-`i = 2k - 1`. The inverse of `F_Φ(σ)` is the ideal class by which `σ` translates abelian varieties
-with complex multiplication of type `Φ`. There the formulas proved here are one of the inputs for
-identifying the cocycle of the extension `KSp_{4k-2}(ℤ; ℤ/q)` of `μ_q^{⊗ (2k-1)}` from its values on
-the classes of such varieties; the other inputs, which come from symplectic K-theory and the main
-theorem of complex multiplication, are not part of this file.
+`TauCeti.NumberTheory.NumberField.CMType.HalfTransfer.Cyclotomic` specializes these results to powers
+of the cyclotomic character.
 
 ## Main results
 
 * `TauCeti.CMType.toAdd_halfTransfer_mkHom`: the formula for `[F_Φ(σ)] ⊗ m`.
-* `TauCeti.CMType.toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul`: the formula for powers
-  of the cyclotomic character, `[F_Φ(σ)] ⊗ m = (∑_{a ∈ Φ} a ^ i) • [s] ⊗ m`.
-* `TauCeti.CMType.toAdd_halfTransfer_mkHom_sub_compl_singleton`: the difference for two types which
-  differ at one place.
+* `TauCeti.CMType.toAdd_halfTransfer_mkHom_sub_flipPair`: the difference for two types which differ
+  at one place.
+* `TauCeti.CMType.exists_toAdd_halfTransfer_mkHom_sub_flipPair_eq`: every class `[s] ⊗ (m - c • m)`
+  is such a difference.
 * `TauCeti.CMType.span_toAdd_halfTransfer_mkHom_eq_top`: the classes for two such types generate
-  `H₁(G, C; M)` if `1 - c` is surjective on `M`.
-* `IsPrimitiveRoot.span_toAdd_halfTransfer_mkHom_eq_top`: these classes generate `H₁(G, C; M)` for
-  powers of the cyclotomic character, if `q` and `i` are odd.
-* `IsPrimitiveRoot.eq_of_forall_map_cyclotomicPowerSum_smul`: for odd `q` and `i`, two linear maps
-  `f`, `f'` out of `H₁(G, C; M)` agree if the value of `f` at `[s] ⊗ (∑_{a ∈ Φ} a ^ i) • m` is the
-  value of `f'` at `[F_Φ(σ)] ⊗ m`, for every CM type `Φ` and every `σ` inducing `s`.
+  `H₁(G, C; M)` if `c - 1` is surjective on `M`.
 
 ## References
 
@@ -80,308 +69,168 @@ universe u v w
 
 namespace TauCeti.CMType
 
-variable {E : Type*} {H : Type v} [Field E] [Field H] [Algebra ℚ E] [Algebra ℚ H] [Algebra E H]
-  [IsScalarTower ℚ E H]
+variable {k : Type u} [CommRing k] {F E : Type*} {H : Type v} [Field F] [Field E] [Field H]
+  [Algebra F E] [Algebra F H] [Algebra E H] [IsScalarTower F E H] [Normal E H]
+  {C : Subgroup Gal(H/F)} {M : Rep.{w} k Gal(H/F)}
 
-section General
-
-variable {k : Type u} [CommRing k] [IsGalois E H] {C : Subgroup Gal(H/ℚ)} {M : Rep.{w} k Gal(H/ℚ)}
-
-/-- If `Gal(H/E)` acts trivially on `M`, the action of `g ∈ Gal(H/ℚ)` on `M` depends only on the
-restriction of `g` to `E`. -/
-private theorem ρ_eq_of_comp_algebraMap_eq
-    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1) {ι : H →+* ℂ}
-    {g g' : Gal(H/ℚ)}
-    (h : (ι.comp g).comp (algebraMap E H) = (ι.comp g').comp (algebraMap E H)) :
-    M.ρ g = M.ρ g' := by
-  obtain ⟨γ, hγ⟩ := exists_comp_mul_restrictScalarsHom_eq h
-  have : g * AlgEquiv.restrictScalarsHom ℚ γ = g' :=
-    AlgEquiv.ext fun x ↦ ι.injective (RingHom.congr_fun hγ x)
-  rw [← this, map_mul, hM, mul_one]
-
-omit [Algebra ℚ E] [IsScalarTower ℚ E H] [IsGalois E H] in
-/-- If `a` induces the chosen extension of `φ` through `ι`, and `c` induces complex conjugation,
-then `c * a` induces the chosen extension of the conjugate of `φ`. -/
-private theorem comp_mul_eq_starLift_star {w : StarLift E H} {ι : H →+* ℂ} {c a : Gal(H/ℚ)}
-    (hc : IsConj ι c) {φ : E →+* ℂ} (ha : ι.comp a = w φ) :
-    ι.comp (c * a : Gal(H/ℚ)) = w (star φ) := by
-  rw [w.map_star, ← ha]
-  exact RingHom.ext fun x ↦ by simp [hc.eq]
+omit [Normal E H] in
+/-- If `a` induces the extension `w φ` and `g` induces `φ` through `ι`, then `a` and `g` act in the same
+way on a representation on which `Gal(H/E)` acts trivially. -/
+private theorem ρ_eq_of_comp_eq (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
+    {w : StarLift E H} {ι : H →+* ℂ} {a g : Gal(H/F)} {φ : E →+* ℂ} (ha : ι.comp a = w φ)
+    (hg : (ι.comp g).comp (algebraMap E H) = φ) : M.ρ a = M.ρ g :=
+  MonoidHom.map_eq_map_of_restrictScalarsHom_eq_one M.ρ hM fun x ↦ ι.injective <|
+    calc ι (a (algebraMap E H x)) = w φ (algebraMap E H x) := RingHom.congr_fun ha _
+      _ = φ x := w.apply_algebraMap φ x
+      _ = ι (g (algebraMap E H x)) := (RingHom.congr_fun hg x).symm
 
 /-- The cocycle relation for the class of `w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ`, if `σ`, `w φ` and `w (σ ∘ φ)` are
 induced by `s`, `a` and `a'`. -/
 private theorem mk_restrictScalarsHom_diff
-    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1) {w : StarLift E H}
-    {ι : H →+* ℂ} {σ : RingAut ℂ} {s a a' : Gal(H/ℚ)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι)
+    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1) {w : StarLift E H}
+    {ι : H →+* ℂ} {σ : RingAut ℂ} {s a a' : Gal(H/F)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι)
     {φ : E →+* ℂ} (ha : ι.comp a = w φ) (ha' : ι.comp a' = w ((σ : ℂ →+* ℂ).comp φ)) :
-    RelativeBarH1.mk C M (AlgEquiv.restrictScalarsHom ℚ (w.diff σ φ)) =
+    RelativeBarH1.mk C M (AlgEquiv.restrictScalarsHom F (w.diff σ φ)) =
       RelativeBarH1.mk C M s ∘ₗ M.ρ a + RelativeBarH1.mk C M a - RelativeBarH1.mk C M a' := by
-  have hmul : a' * AlgEquiv.restrictScalarsHom ℚ (w.diff σ φ) = s * a :=
+  have hmul : a' * AlgEquiv.restrictScalarsHom F (w.diff σ φ) = s * a :=
     AlgEquiv.ext fun x ↦ ι.injective <| by
       have h (y : H) : ι (a y) = w φ y := RingHom.congr_fun ha y
       have h' (y : H) : ι (a' y) = w ((σ : ℂ →+* ℂ).comp φ) y := RingHom.congr_fun ha' y
       have hs' (y : H) : ι (s y) = σ (ι y) := RingHom.congr_fun hs y
-      rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, h', hs', h,
-        AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply, w.apply_diff_apply]
+      simp [h, h', hs']
   refine LinearMap.ext fun m ↦ ?_
   have h := RelativeBarH1.mk_mul_apply (H := C) (M := M) a'
-    (AlgEquiv.restrictScalarsHom ℚ (w.diff σ φ)) m
+    (AlgEquiv.restrictScalarsHom F (w.diff σ φ)) m
   rw [hmul, RelativeBarH1.mk_mul_apply, hM, one_apply_eq_self] at h
   simp [h]
 
-/-- If the embeddings of a CM type `Φ` of `E`, and the complex conjugation of `ι`, are induced by
-elements of `Gal(H/ℚ)` through `ι`, then so are all embeddings of `H` occurring in a choice of
-extensions. -/
-private theorem exists_comp_eq_starLift (Φ : CMType E) (w : StarLift E H) {ι : H →+* ℂ}
-    {c : Gal(H/ℚ)} (hc : IsConj ι c) {g : InfinitePlace E → Gal(H/ℚ)}
-    (hg : ∀ v, (ι.comp (g v)).comp (algebraMap E H) = Φ.embedding v) (φ : E →+* ℂ) :
-    ∃ a : Gal(H/ℚ), ι.comp a = w φ := by
-  have key {φ : E →+* ℂ} (hφ : φ ∈ Φ) : ∃ a : Gal(H/ℚ), ι.comp a = w φ :=
-    have ⟨_, h⟩ := exists_comp_mul_restrictScalarsHom_eq (E := E) (ψ := w φ) (g := g (.mk φ))
-      (by rw [hg, Φ.embedding_mk hφ, StarLift.comp_algebraMap])
-    ⟨_, h⟩
-  by_cases hφ : φ ∈ Φ
-  · exact key hφ
-  · obtain ⟨a, ha⟩ := key ((Φ.star_mem_iff φ).2 hφ)
-    exact ⟨c * a, by rw [comp_mul_eq_starLift_star hc ha, star_star]⟩
+variable [StarCompCommute E]
 
-variable [Fintype (InfinitePlace E)] [StarCompCommute E]
+/-- The class of the half transfer is the sum of the classes of the elements
+`w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ`. -/
+private theorem toAdd_halfTransfer_mkHom_eq_sum [Fintype (InfinitePlace E)] (Φ : CMType E)
+    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1) (σ : RingAut ℂ)
+    (w : StarLift E H) :
+    (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd =
+      ∑ v, RelativeBarH1.mk C M (AlgEquiv.restrictScalarsHom F (w.diff σ (Φ.embedding v))) := by
+  simp only [Φ.halfTransfer_eq_prod _ σ w, toAdd_prod, RelativeBarH1.mkHom_apply, toAdd_ofAdd]
 
 /-- **The half transfer in relative homology.** Let `Gal(H/E)` act trivially on the representation
-`M` of `Gal(H/ℚ)`, let `σ ∈ Aut(ℂ)` induce `s ∈ Gal(H/ℚ)` through the embedding `ι`, and let `g v`
-be elements of `Gal(H/ℚ)` inducing the embeddings of the CM type `Φ` of `E`. In the homology
+`M` of `Gal(H/F)`, let `σ ∈ Aut(ℂ)` induce `s ∈ Gal(H/F)` through the embedding `ι`, and let `g v`
+be elements of `Gal(H/F)` inducing the embeddings of the CM type `Φ` of `E`. In the homology
 relative to a subgroup containing the complex conjugation of `ι`, the class `[F_Φ(σ)] ⊗ m` of the
 half transfer is `[s] ⊗ ∑ v, g v • m`. -/
-theorem toAdd_halfTransfer_mkHom (Φ : CMType E)
-    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1)
-    {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C)
-    {σ : RingAut ℂ} {s : Gal(H/ℚ)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι)
-    {g : InfinitePlace E → Gal(H/ℚ)}
+theorem toAdd_halfTransfer_mkHom [Fintype (InfinitePlace E)] (Φ : CMType E)
+    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
+    {ι : H →+* ℂ} {c : Gal(H/F)} (hc : IsConj ι c) (hcC : c ∈ C)
+    {σ : RingAut ℂ} {s : Gal(H/F)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι)
+    {g : InfinitePlace E → Gal(H/F)}
     (hg : ∀ v, (ι.comp (g v)).comp (algebraMap E H) = Φ.embedding v) :
-    (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ) hM) σ).toAdd =
+    (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd =
       RelativeBarH1.mk C M s ∘ₗ ∑ v, M.ρ (g v) := by
   obtain ⟨w⟩ := StarLift.nonempty (H := H) Φ
-  choose a ha using Φ.exists_comp_eq_starLift w hc hg
+  choose a ha using w.exists_comp_eq_of_forall_mem Φ hc fun φ hφ ↦
+    ⟨g (.mk φ), by rw [hg, Φ.embedding_mk hφ]⟩
   have hstar (φ : E →+* ℂ) : a (star φ) = c * a φ := AlgEquiv.ext fun x ↦ ι.injective <|
-    RingHom.congr_fun ((ha _).trans (comp_mul_eq_starLift_star hc (ha φ)).symm) x
+    RingHom.congr_fun ((ha _).trans (w.comp_mul_eq_star hc (ha φ)).symm) x
   have hρ (v : InfinitePlace E) : M.ρ (a (Φ.embedding v)) = M.ρ (g v) :=
-    ρ_eq_of_comp_algebraMap_eq hM (ι := ι) (by rw [ha, hg, StarLift.comp_algebraMap])
-  have hdiff (φ : E →+* ℂ) := mk_restrictScalarsHom_diff (C := C) hM hs (ha φ) (ha _)
+    ρ_eq_of_comp_eq hM (ha _) (hg v)
   -- `[a φ] ⊗ m` is invariant under conjugation, so it has the same sum over `σΦ` and over `Φ`.
   have hcancel := Φ.sum_embedding_comp_eq_of_forall_star σ (F := fun φ ↦ RelativeBarH1.mk C M (a φ))
     fun φ ↦ LinearMap.ext fun m ↦ by rw [hstar, RelativeBarH1.mk_mul_apply_of_mem_left hcC]
-  rw [Φ.halfTransfer_eq_prod _ σ w, toAdd_prod]
-  simp only [RelativeBarH1.mkHom_apply, toAdd_ofAdd, hdiff, Finset.sum_sub_distrib,
-    Finset.sum_add_distrib, hcancel, add_sub_cancel_right, hρ, ← LinearMap.compRight_apply k,
-    ← map_sum]
+  simp only [Φ.toAdd_halfTransfer_mkHom_eq_sum hM σ w, mk_restrictScalarsHom_diff hM hs (ha _) (ha _),
+    Finset.sum_sub_distrib, Finset.sum_add_distrib, hcancel, add_sub_cancel_right, hρ,
+    ← LinearMap.compRight_apply k, ← map_sum]
 
-/-- **The half transfers of two types differing at one place.** Let `τ ∈ Φ` be the restriction of
-the embedding `ι` of `H`, and let `Φ'` be obtained from `Φ` by replacing `τ` by its conjugate. Then
-`[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (m - c • m)`. Here, in contrast to
+variable [Finite (InfinitePlace E)]
+
+/-- **The half transfers of two types differing at one place.** Let `Gal(H/E)` act trivially on the
+representation `M` of `Gal(H/F)`, let `σ ∈ Aut(ℂ)` induce `s ∈ Gal(H/F)` through the embedding `ι`,
+and let `c` be the complex conjugation of `ι`. Let the embedding `φ` in the CM type `Φ` of `E` be
+induced by `g ∈ Gal(H/F)` through `ι`, and let `Φ'` be obtained from `Φ` by replacing `φ` by its
+conjugate. In the homology relative to a subgroup containing `c`,
+`[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (g • m - c • g • m)`. Here, in contrast to
 `TauCeti.CMType.toAdd_halfTransfer_mkHom`, the other embeddings of `E` need not be induced by
 automorphisms of `H`. -/
-theorem toAdd_halfTransfer_mkHom_sub_compl_singleton (Φ : CMType E)
-    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1)
-    {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C)
-    {σ : RingAut ℂ} {s : Gal(H/ℚ)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι)
-    {τ : Φ} (hτ : ι.comp (algebraMap E H) = τ.val) :
-    (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ) hM) σ).toAdd -
-        ((Φ.equivSet.symm {τ}ᶜ).halfTransfer
-          (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ) hM) σ).toAdd =
-      RelativeBarH1.mk C M s ∘ₗ (1 - M.ρ c) := by
+theorem toAdd_halfTransfer_mkHom_sub_flipPair (Φ : CMType E)
+    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
+    {ι : H →+* ℂ} {c : Gal(H/F)} (hc : IsConj ι c) (hcC : c ∈ C)
+    {σ : RingAut ℂ} {s : Gal(H/F)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι)
+    {φ : E →+* ℂ} (hφ : φ ∈ Φ) {g : Gal(H/F)} (hg : (ι.comp g).comp (algebraMap E H) = φ) :
+    (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd -
+        ((Φ.flipPair φ).halfTransfer
+          (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd =
+      RelativeBarH1.mk C M s ∘ₗ (1 - M.ρ c) ∘ₗ M.ρ g := by
+  have := Fintype.ofFinite (InfinitePlace E)
   obtain ⟨w⟩ := StarLift.nonempty (H := H) Φ
-  obtain ⟨γ, ha⟩ := exists_comp_mul_restrictScalarsHom_eq (F := ℚ) (φ := ι) (ψ := w τ) (g := 1)
-    (by rw [StarLift.comp_algebraMap, ← hτ]; exact RingHom.ext fun _ ↦ by simp)
-  obtain ⟨δ, ha'⟩ := exists_comp_mul_restrictScalarsHom_eq (E := E)
-    (ψ := w ((σ : ℂ →+* ℂ).comp τ)) (g := s)
-    (by rw [hs, RingHom.comp_assoc, hτ, StarLift.comp_algebraMap])
-  rw [one_mul] at ha
-  have hcomm : star ((σ : ℂ →+* ℂ).comp τ) = (σ : ℂ →+* ℂ).comp (star τ.val) :=
-    StarCompCommute.star_comp _ _
-  have hinv (g : Gal(H/ℚ)) : RelativeBarH1.mk C M (c * g) = RelativeBarH1.mk C M g :=
+  obtain ⟨a, ha⟩ := w.exists_comp_eq hg
+  obtain ⟨a', ha'⟩ := w.exists_comp_eq (ι := ι) (g := s * g) (φ := (σ : ℂ →+* ℂ).comp φ) <| by
+    rw [AlgEquiv.toRingHom_mul, ← RingHom.comp_assoc, hs, ← hg]
+    simp only [RingHom.comp_assoc]
+  have hρ : M.ρ a = M.ρ g := ρ_eq_of_comp_eq hM ha hg
+  have hinv (g : Gal(H/F)) : RelativeBarH1.mk C M (c * g) = RelativeBarH1.mk C M g :=
     LinearMap.ext fun m ↦ by rw [RelativeBarH1.mk_mul_apply_of_mem_left hcC]
-  have h := Φ.sum_embedding_add_apply_star τ fun φ ↦
-    RelativeBarH1.mk C M (AlgEquiv.restrictScalarsHom ℚ (w.diff σ φ))
-  rw [Φ.halfTransfer_eq_prod _ σ w, CMType.halfTransfer_eq_prod _ _ σ w, toAdd_prod, toAdd_prod]
-  simp only [RelativeBarH1.mkHom_apply, toAdd_ofAdd]
-  rw [sub_eq_sub_iff_add_eq_add.2 (h.trans (add_comm _ _))]
   have hdiff := mk_restrictScalarsHom_diff (C := C) hM hs ha ha'
-  have hdiff' := mk_restrictScalarsHom_diff (C := C) hM hs (comp_mul_eq_starLift_star hc ha)
-    ((comp_mul_eq_starLift_star hc ha').trans (by rw [hcomm]))
-  rw [hM] at hdiff
-  rw [map_mul, hM, mul_one, hinv, hinv] at hdiff'
-  rw [hdiff, hdiff', LinearMap.comp_sub]
-  abel
+  have hdiff' := mk_restrictScalarsHom_diff (C := C) hM hs (w.comp_mul_eq_star hc ha)
+    ((w.comp_mul_eq_star hc ha').trans (by rw [StarCompCommute.star_comp]))
+  have h := Φ.sum_embedding_add_apply_star hφ fun φ ↦
+    RelativeBarH1.mk C M (AlgEquiv.restrictScalarsHom F (w.diff σ φ))
+  rw [toAdd_halfTransfer_mkHom_eq_sum _ hM σ w, toAdd_halfTransfer_mkHom_eq_sum _ hM σ w,
+    sub_eq_sub_iff_add_eq_add.2 (h.trans (add_comm _ _)), hdiff, hdiff']
+  ext m
+  simp [hinv, hρ]
+
+/-- **Differences of half transfers.** Let `Φ` contain the restriction of the embedding `ι` of `H` to
+`E`, let `Φ'` be obtained from `Φ` by replacing it by its conjugate, and let `c` be the complex
+conjugation of `ι`. Every `s ∈ Gal(H/F)` is induced through `ι` by some `σ ∈ Aut(ℂ)`, and then
+`[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (m - c • m)` in the homology relative to a subgroup containing
+`c`. -/
+theorem exists_toAdd_halfTransfer_mkHom_sub_flipPair_eq (Φ : CMType E)
+    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
+    {ι : H →+* ℂ} (hΦ : ι.comp (algebraMap E H) ∈ Φ) {c : Gal(H/F)} (hc : IsConj ι c) (hcC : c ∈ C)
+    (s : Gal(H/F)) :
+    ∃ σ : RingAut ℂ, ι.comp s = (σ : ℂ →+* ℂ).comp ι ∧
+      (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd -
+          ((Φ.flipPair (ι.comp (algebraMap E H))).halfTransfer
+            (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd =
+        RelativeBarH1.mk C M s ∘ₗ (1 - M.ρ c) := by
+  let : Algebra H ℂ := ι.toAlgebra
+  obtain ⟨σ, hσ⟩ := (s : H ≃+* H).exists_ringEquiv_apply_algebraMap (Ω := ℂ)
+  have hσ' (x : H) : σ (ι x) = ι (s x) := by
+    simpa only [RingHom.algebraMap_toAlgebra, AlgEquiv.coe_toRingEquiv] using hσ x
+  have hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι := RingHom.ext fun x ↦ by simp [hσ']
+  refine ⟨σ, hs, (Φ.toAdd_halfTransfer_mkHom_sub_flipPair hM hc hcC hs hΦ (g := 1) ?_).trans ?_⟩
+  · exact RingHom.ext fun _ ↦ by simp
+  · rw [map_one, Module.End.one_eq_id, LinearMap.comp_id]
 
 /-- **The half transfers of two CM types generate relative homology.** Let `Gal(H/E)` act trivially
-on the representation `M` of `Gal(H/ℚ)`, let `c` be the complex conjugation of the embedding `ι` of
+on the representation `M` of `Gal(H/F)`, let `c` be the complex conjugation of the embedding `ι` of
 `H`, and suppose that `c - 1` maps `M` onto itself, for instance that `c` acts as `-1` and `2` is
-invertible. Let `Φ'` be obtained from the CM type `Φ` by replacing the embedding above the infinite
-place of `E` induced by `ι` by its conjugate. Then the classes `[F_Φ(σ)] ⊗ m` and
-`[F_Φ'(σ)] ⊗ m`, for all `σ ∈ Aut(ℂ)` and all `m`, span the homology of `Gal(H/ℚ)` relative to any
-subgroup containing `c`. -/
+invertible. Let `Φ'` be obtained from the CM type `Φ` by exchanging its choice in the conjugate pair
+of the restriction of `ι` to `E`. Then the classes `[F_Φ(σ)] ⊗ m` and `[F_Φ'(σ)] ⊗ m`, for all
+`σ ∈ Aut(ℂ)` and all `m`, span the homology of `Gal(H/F)` relative to any subgroup containing `c`. -/
 theorem span_toAdd_halfTransfer_mkHom_eq_top (Φ : CMType E)
-    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1)
-    {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C)
+    (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
+    {ι : H →+* ℂ} {c : Gal(H/F)} (hc : IsConj ι c) (hcC : c ∈ C)
     (hcM : Function.Surjective fun m ↦ M.ρ c m - m) :
-    Submodule.span k {x : RelativeBarH1 C M | ∃ Ψ ∈ ({Φ,
-        Φ.equivSet.symm {Φ.equivInfinitePlace.symm (.mk (ι.comp (algebraMap E H)))}ᶜ} :
-          Set (CMType E)), ∃ (σ : RingAut ℂ) (m : M.V), (Ψ.halfTransfer
-        (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ) hM) σ).toAdd m = x} = ⊤ := by
-  -- Replacing `ι` by its conjugate if necessary, its restriction to `E` lies in `Φ`.
-  wlog hΦ : ι.comp (algebraMap E H) ∈ Φ generalizing ι
-  · have hstar : (star ι).comp (algebraMap E H) = star (ι.comp (algebraMap E H)) :=
-      (RingHom.star_comp_right _ _).symm
-    have hc' : IsConj (star ι) c := RingHom.ext fun x ↦ by simp [hc.eq]
-    have h := this hc' (by rwa [hstar, Φ.star_mem_iff])
-    rwa [hstar, ← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq] at h
-  have hτ : ι.comp (algebraMap E H) =
-      (Φ.equivInfinitePlace.symm (.mk (ι.comp (algebraMap E H)))).val := by
-    rw [coe_equivInfinitePlace_symm_apply, Φ.embedding_mk hΦ]
+    Submodule.span k {x : RelativeBarH1 C M |
+      ∃ Ψ ∈ ({Φ, Φ.flipPair (ι.comp (algebraMap E H))} : Set (CMType E)),
+        ∃ (σ : RingAut ℂ) (m : M.V), (Ψ.halfTransfer
+          (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom F) hM) σ).toAdd m = x} = ⊤ := by
+  -- The statement is symmetric in the two types, and one of them contains the restriction of `ι`.
+  wlog hΦ : ι.comp (algebraMap E H) ∈ Φ generalizing Φ
+  · simpa only [flipPair_flipPair, Set.pair_comm] using
+      this (Φ.flipPair (ι.comp (algebraMap E H))) (mem_flipPair_self.2 hΦ)
   rw [eq_top_iff, ← RelativeBarH1.iSup_range_mk C M]
   refine iSup_le fun s ↦ ?_
   rintro _ ⟨m, rfl⟩
-  obtain ⟨σ, hs⟩ := (s : H ≃+* H).exists_ringEquiv_comp_eq ι.injective
+  obtain ⟨σ, -, h⟩ := Φ.exists_toAdd_halfTransfer_mkHom_sub_flipPair_eq hM hΦ hc hcC s
   obtain ⟨m, rfl⟩ := hcM m
-  have h := LinearMap.congr_fun
-    (Φ.toAdd_halfTransfer_mkHom_sub_compl_singleton hM hc hcC hs.symm hτ) m
   have h' : RelativeBarH1.mk C M s (M.ρ c m - m) =
       -(RelativeBarH1.mk C M s ∘ₗ (1 - M.ρ c)) m := by simp
   beta_reduce
   rw [h', ← h]
   exact neg_mem (sub_mem (Submodule.subset_span ⟨Φ, .inl rfl, σ, m, rfl⟩)
     (Submodule.subset_span ⟨_, .inr rfl, σ, m, rfl⟩))
-
-end General
-
-section Cyclotomic
-
-variable {q : ℕ} [NeZero q] {ζ : E} {ξ : ℂ} (Φ : CMType E) (hζ : IsPrimitiveRoot ζ q)
-  (hξ : IsPrimitiveRoot ξ q)
-  {M : Rep.{w} (ZMod q) Gal(H/ℚ)} {i : ℕ}
-  (hM : ∀ (g : Gal(H/ℚ)) (m : M.V), M.ρ g m = (modularCyclotomicCharacter H
-    (hζ.map_of_injective (algebraMap E H).injective).card_rootsOfUnity g : ZMod q) ^ i • m)
-
-include hM in
-/-- If `E` contains a primitive `q`-th root of unity and `Gal(H/ℚ)` acts on `M` through a power of
-the cyclotomic character modulo `q`, then `Gal(H/E)` acts trivially on `M`. -/
-theorem _root_.IsPrimitiveRoot.ρ_restrictScalarsHom_eq_one
-    (γ : Gal(H/E)) : M.ρ (AlgEquiv.restrictScalarsHom ℚ γ) = 1 := by
-  have hζ' := hζ.map_of_injective (algebraMap E H).injective
-  have h := (hζ'.autToPow_eq_one_iff (AlgEquiv.restrictScalarsHom ℚ γ)).2 (γ.commutes ζ)
-  rw [hζ'.autToPow_eq_modularCyclotomicCharacter q ℚ] at h
-  ext m
-  rw [hM, h]
-  simp
-
-omit [Algebra ℚ E] [IsScalarTower ℚ E H] in
-include hM in
-/-- If `Gal(H/ℚ)` acts on `M` through the `i`-th power of the cyclotomic character modulo `q`, then
-complex conjugation acts as `(-1) ^ i`. -/
-theorem _root_.IsPrimitiveRoot.ρ_apply_of_isConj {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c)
-    (m : M.V) : M.ρ c m = (-1 : ZMod q) ^ i • m := by
-  have hζ' := hζ.map_of_injective (algebraMap E H).injective
-  have h := (hζ'.autToPow_eq_neg_one_iff c).2
-    (hc.apply_eq_inv_of_pow_eq_one (NeZero.ne q) hζ'.pow_eq_one)
-  rw [hζ'.autToPow_eq_modularCyclotomicCharacter q ℚ] at h
-  rw [hM, h, Units.val_neg, Units.val_one]
-
-variable [Fintype (InfinitePlace E)] [IsGalois E H] [StarCompCommute E] {C : Subgroup Gal(H/ℚ)}
-
-/-- **The half transfer and cyclotomic power sums.** Let `Gal(H/ℚ)` act on `M` through the `i`-th
-power of the cyclotomic character modulo `q`, and let `σ ∈ Aut(ℂ)` induce `s ∈ Gal(H/ℚ)` through the
-embedding `ι`. In the homology relative to a subgroup containing the complex conjugation of `ι`, the
-class `[F_Φ(σ)] ⊗ m` of the half transfer is `[s] ⊗ m` times the sum of the `i`-th powers of the
-exponents of `Φ`, relative to the root of unity `ι ζ`. -/
-theorem toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul [Normal ℚ H]
-    {ι : H →+* ℂ} (hι : ι (algebraMap E H ζ) = ξ) {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C)
-    {σ : RingAut ℂ} {s : Gal(H/ℚ)} (hs : ι.comp s = (σ : ℂ →+* ℂ).comp ι) (m : M.V) :
-    (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ)
-      (hζ.ρ_restrictScalarsHom_eq_one hM)) σ).toAdd m =
-      Φ.cyclotomicPowerSum hζ hξ i • RelativeBarH1.mk C M s m := by
-  have : IsGalois ℚ H := ⟨⟩
-  have hex (v : InfinitePlace E) : ∃ g : Gal(H/ℚ), (ι.comp g).comp (algebraMap E H) =
-      Φ.embedding v := by
-    obtain ⟨g, hg⟩ := exists_comp_symm_eq_of_comp_eq (k := ℚ) ι (lift H (Φ.embedding v))
-      (RingHom.ext fun _ ↦ by simp)
-    exact ⟨g.symm, by rw [hg, lift_comp_algebraMap]⟩
-  choose g hg using hex
-  have he : hζ.embeddingExponent hξ (ι.comp (algebraMap E H)) = 1 := by
-    rw [IsPrimitiveRoot.embeddingExponent_eq_one_iff, RingHom.comp_apply, hι]
-  rw [Φ.toAdd_halfTransfer_mkHom _ hc hcC hs hg, LinearMap.comp_apply, LinearMap.sum_apply,
-    cyclotomicPowerSum_eq_finsum, Φ.finsum_mem_eq_sum_embedding fun φ ↦
-      (hζ.embeddingExponent hξ φ : ZMod q) ^ i, ← map_smul, Finset.sum_smul]
-  refine congrArg _ (Finset.sum_congr rfl fun v _ ↦ ?_)
-  have hv := hζ.embeddingExponent_comp_comp hξ ι (g v : H ≃+* H) (algebraMap E H)
-  rw [he, mul_one] at hv
-  rw [hM, ← hv, ← hg v, RingHom.comp_assoc, AlgEquiv.toRingEquiv_toRingHom]
-
-/-- **The half transfers generate relative homology.** Let `q` and `i` be odd and let `Gal(H/ℚ)`
-act on `M` through the `i`-th power of the cyclotomic character modulo `q`. Then the classes
-`[F_Φ(σ)] ⊗ m`, for all CM types `Φ` of `E`, all `σ ∈ Aut(ℂ)` and all `m`, span the homology of
-`Gal(H/ℚ)` relative to any subgroup containing a complex conjugation. -/
-theorem _root_.IsPrimitiveRoot.span_toAdd_halfTransfer_mkHom_eq_top (hq : Odd q) (hi : Odd i)
-    {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C) :
-    Submodule.span (ZMod q) {x : RelativeBarH1 C M | ∃ (Φ : CMType E) (σ : RingAut ℂ) (m : M.V),
-      (Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ)
-        (hζ.ρ_restrictScalarsHom_eq_one hM)) σ).toAdd m = x} = ⊤ := by
-  by_cases h1 : q = 1
-  · subst h1
-    have := Module.subsingleton (ZMod 1) (RelativeBarH1 C M)
-    exact Subsingleton.elim _ _
-  obtain ⟨Φ⟩ := nonempty_iff_isTotallyComplex.2 (hζ.isTotallyComplex (by grind))
-  have hcM : Function.Surjective fun m ↦ M.ρ c m - m := fun m ↦ by
-    obtain ⟨m, rfl⟩ := (ZMod.isUnit_two_iff.2 hq).smul_bijective.surjective m
-    refine ⟨-m, ?_⟩
-    beta_reduce
-    rw [hζ.ρ_apply_of_isConj hM hc, hi.neg_one_pow]
-    module
-  refine top_le_iff.1 <| (Φ.span_toAdd_halfTransfer_mkHom_eq_top (hζ.ρ_restrictScalarsHom_eq_one hM)
-    hc hcC hcM).ge.trans (Submodule.span_mono ?_)
-  rintro _ ⟨Ψ, -, σ, m, rfl⟩
-  exact ⟨Ψ, σ, m, rfl⟩
-
-/-- **Identification of maps out of relative homology by CM types.** Let `q` and `i` be odd and let
-`Gal(H/ℚ)` act on `M` through the `i`-th power of the cyclotomic character modulo `q`. Two linear
-maps `f`, `f'` out of the relative homology agree if, for every CM type `Φ` of `E` and every
-`σ ∈ Aut(ℂ)` inducing `s ∈ Gal(H/ℚ)`, the value of `f` at `[s] ⊗ S m`, where `S` is the sum of the
-`i`-th powers of the exponents of `Φ`, is the value of `f'` at the class `[F_Φ(σ)] ⊗ m` of the half
-transfer. -/
-theorem _root_.IsPrimitiveRoot.eq_of_forall_map_cyclotomicPowerSum_smul (hq : Odd q) (hi : Odd i)
-    {ι : H →+* ℂ} (hι : ι (algebraMap E H ζ) = ξ) {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C)
-    {T : Type*} [AddCommGroup T] [Module (ZMod q) T] {f f' : RelativeBarH1 C M →ₗ[ZMod q] T}
-    (h : ∀ (Φ : CMType E) (σ : RingAut ℂ) (s : Gal(H/ℚ)),
-      ι.comp s = (σ : ℂ →+* ℂ).comp ι → ∀ m : M.V,
-        f (RelativeBarH1.mk C M s (Φ.cyclotomicPowerSum hζ hξ i • m)) =
-          f' ((Φ.halfTransfer (RelativeBarH1.mkHom C (AlgEquiv.restrictScalarsHom ℚ)
-            (hζ.ρ_restrictScalarsHom_eq_one hM)) σ).toAdd m)) : f = f' := by
-  by_cases h1 : q = 1
-  · subst h1
-    have := Module.subsingleton (ZMod 1) T
-    exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-  have := nonempty_iff_isTotallyComplex.2 (hζ.isTotallyComplex (by grind))
-  obtain ⟨Φ, hΦ⟩ := exists_mem (ι.comp (algebraMap E H))
-  refine RelativeBarH1.hom_ext fun s ↦ LinearMap.ext fun m ↦ ?_
-  obtain ⟨m, rfl⟩ := (ZMod.isUnit_two_iff.2 hq).smul_bijective.surjective m
-  obtain ⟨σ, hs⟩ := (s : H ≃+* H).exists_ringEquiv_comp_eq ι.injective
-  -- Compare `h` for two CM types differing only at the place of `ι`.
-  have hS := Φ.cyclotomicPowerSum_sub_compl_singleton hζ hξ ⟨_, hΦ⟩ i
-  rw [(hζ.embeddingExponent_eq_one_iff hξ _).2 hι, Units.val_one, one_pow, hi.neg_one_pow,
-    sub_neg_eq_add, one_add_one_eq_two] at hS
-  have hF := LinearMap.congr_fun (Φ.toAdd_halfTransfer_mkHom_sub_compl_singleton
-    (hζ.ρ_restrictScalarsHom_eq_one hM) hc hcC hs.symm (τ := ⟨_, hΦ⟩) rfl) m
-  have hcm : (1 - M.ρ c) m = (2 : ZMod q) • m := by
-    rw [LinearMap.sub_apply, one_apply_eq_self, hζ.ρ_apply_of_isConj hM hc, hi.neg_one_pow]
-    module
-  rw [LinearMap.comp_apply, hcm, LinearMap.sub_apply] at hF
-  let Ψ := Φ.equivSet.symm {⟨_, hΦ⟩}ᶜ
-  calc f (RelativeBarH1.mk C M s ((2 : ZMod q) • m))
-      = f (RelativeBarH1.mk C M s (Φ.cyclotomicPowerSum hζ hξ i • m)) -
-          f (RelativeBarH1.mk C M s (Ψ.cyclotomicPowerSum hζ hξ i • m)) := by
-        rw [← hS, sub_smul, map_sub, map_sub]
-    _ = f' (RelativeBarH1.mk C M s ((2 : ZMod q) • m)) := by
-        rw [h Φ σ s hs.symm m, h Ψ σ s hs.symm m, ← map_sub, hF]
-
-end Cyclotomic
 
 end TauCeti.CMType

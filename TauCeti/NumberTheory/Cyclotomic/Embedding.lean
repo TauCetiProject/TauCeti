@@ -50,11 +50,12 @@ theorem embeddingExponent_eq_iff (τ : K →+* L) (a : (ZMod q)ˣ) :
     ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, Units.ext_iff]
 
 /-- An embedding has label `1` precisely when it takes `ζ` to `ξ`. -/
+@[simp]
 theorem embeddingExponent_eq_one_iff (τ : K →+* L) :
     hζ.embeddingExponent hξ τ = 1 ↔ τ ζ = ξ := by
-  have h := hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q) (hζ.embeddingExponent hξ τ : ZMod q).val 1
-  rw [pow_embeddingExponent, pow_one, ZMod.natCast_zmod_val, Nat.cast_one, Units.val_eq_one] at h
-  exact h.symm
+  have h : ξ ^ (1 : ZMod q).val = ξ ^ 1 :=
+    (hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q) _ _).2 (by simp)
+  rw [embeddingExponent_eq_iff, Units.val_one, h, pow_one]
 
 /-- Inserting an automorphism `σ` of an intermediate domain multiplies the exponent by the
 cyclotomic character of `σ`. -/
@@ -64,12 +65,15 @@ theorem embeddingExponent_comp_comp {L' : Type*} [CommRing L'] [IsDomain L'] (ι
       modularCyclotomicCharacter L' (hζ.map_of_injective τ.injective).card_rootsOfUnity σ *
         hζ.embeddingExponent hξ (ι.comp τ) := by
   have hτ := hζ.map_of_injective τ.injective
-  have hσ := modularCyclotomicCharacter.spec L' hτ.card_rootsOfUnity σ hτ.toRootsOfUnity.property
-  rw [val_toRootsOfUnity_coe] at hσ
-  rw [embeddingExponent_eq_iff, RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, hσ,
-    map_pow, ← RingHom.comp_apply, ← hζ.pow_embeddingExponent hξ (ι.comp τ), ← pow_mul,
-    hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q)]
-  simp [mul_comm]
+  set χ := modularCyclotomicCharacter L' hτ.card_rootsOfUnity σ
+  have hσ : σ (τ ζ) = τ ζ ^ (χ : ZMod q).val := by
+    simpa using modularCyclotomicCharacter.spec L' hτ.card_rootsOfUnity σ hτ.toRootsOfUnity.property
+  rw [embeddingExponent_eq_iff]
+  calc ι (σ (τ ζ)) = (ι.comp τ ζ) ^ (χ : ZMod q).val := by simp [hσ]
+    _ = ξ ^ ((hζ.embeddingExponent hξ (ι.comp τ) : ZMod q).val * (χ : ZMod q).val) := by
+      rw [pow_mul, pow_embeddingExponent]
+    _ = ξ ^ ((χ * hζ.embeddingExponent hξ (ι.comp τ) : (ZMod q)ˣ) : ZMod q).val :=
+      (hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q) _ _).2 (by simp [mul_comm])
 
 /-- Postcomposing by an automorphism multiplies the exponent by its cyclotomic character. -/
 @[simp]

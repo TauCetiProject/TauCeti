@@ -40,9 +40,6 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
 * `NumberField.ComplexEmbedding.sum_filter_comp_algebraMap_eq_tower`: in a tower `L/E/F`, a sum
   over the embeddings of `L` above `σ` splits as a sum over the embeddings `τ` of `E` above `σ` of
   the sums over the embeddings of `L` above `τ`.
-* `NumberField.ComplexEmbedding.exists_comp_mul_restrictScalarsHom_eq`: in a tower `L/E/F` with
-  `L/E` Galois, if `φ ∘ g` and `ψ` agree on `E`, then `g ∈ Gal(L/F)` can be corrected by an element
-  of `Gal(L/E)` so that `φ ∘ g = ψ`.
 -/
 
 public noncomputable section
@@ -50,17 +47,6 @@ public noncomputable section
 open Module Finset
 
 namespace NumberField.ComplexEmbedding
-
-/-- Let `L/E` be a Galois extension and `F → E` a base ring. If `φ ∘ g` and `ψ` have the same
-restriction to `E`, for complex embeddings `φ`, `ψ` of `L` and `g ∈ Gal(L/F)`, then `g` can be
-corrected by an element of `Gal(L/E)` so that `φ ∘ g` becomes equal to `ψ`. -/
-theorem exists_comp_mul_restrictScalarsHom_eq {F E L : Type*} [CommSemiring F] [Field E] [Field L]
-    [Algebra F E] [Algebra E L] [Algebra F L] [IsScalarTower F E L] [IsGalois E L]
-    {φ ψ : L →+* ℂ} {g : Gal(L/F)}
-    (h : (φ.comp (g : L →+* L)).comp (algebraMap E L) = ψ.comp (algebraMap E L)) :
-    ∃ γ : Gal(L/E), φ.comp (g * AlgEquiv.restrictScalarsHom F γ : Gal(L/F)) = ψ := by
-  obtain ⟨γ, rfl⟩ := exists_comp_symm_eq_of_comp_eq (k := E) _ _ h
-  exact ⟨γ.symm, RingHom.ext fun _ ↦ by simp⟩
 
 variable {F : Type*} (E : Type*) [Field F] [Field E] [Algebra F E] (σ : F →+* ℂ)
 

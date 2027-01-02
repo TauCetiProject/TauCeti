@@ -95,9 +95,11 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
 * `TauCeti.CMType.finprod_mem_eq_prod_embedding`, `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a
   finite product or sum over the embeddings of `Φ` is the product or sum over the infinite places
-  `w` of the terms at `Φ_w`; `TauCeti.CMType.prod_embedding_smul` and
-  `TauCeti.CMType.prod_embedding_comp_eq_of_forall_star` compare `σΦ` with `Φ`, and
-  `TauCeti.CMType.prod_embedding_mul_apply_star` compares two types differing at one place.
+  `w` of the terms at `Φ_w`. `TauCeti.CMType.prod_embedding_smul` computes the product over `σΦ`;
+  for a function invariant under conjugation the product does not depend on the type
+  (`TauCeti.CMType.prod_embedding_eq_of_forall_star`).
+* `TauCeti.CMType.flipPair`: the CM type obtained from `Φ` by exchanging the choice in one conjugate
+  pair; `TauCeti.CMType.prod_embedding_mul_apply_star` is its effect on a product.
 * `TauCeti.CMType.card_infinitePlace`: there are as many infinite places as embeddings in `Φ`.
 * `TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace`: a product over the complex embeddings is a
   product over the infinite places `w` of the factors at `Φ_w` and `conj Φ_w`. Hence
@@ -302,13 +304,6 @@ theorem coe_star (Φ : CMType E) : ((star Φ : CMType E) : Set (E →+* ℂ)) = 
 theorem mem_star {Φ : CMType E} {φ : E →+* ℂ} : φ ∈ star Φ ↔ φ ∉ Φ :=
   Iff.rfl
 
-/-- If `E` has a CM type, then every complex embedding of `E` lies in one: `φ` lies in `Φ` or in its
-complement `star Φ`. -/
-theorem exists_mem [Nonempty (CMType E)] (φ : E →+* ℂ) : ∃ Φ : CMType E, φ ∈ Φ := by
-  obtain ⟨Φ⟩ := ‹Nonempty (CMType E)›
-  by_cases h : φ ∈ Φ
-  exacts [⟨Φ, h⟩, ⟨star Φ, mem_star.2 h⟩]
-
 /-- The complementary type is the image of `Φ` under conjugation, `ιΦ = {conj ∘ φ : φ ∈ Φ}`. -/
 theorem coe_star_eq_image (Φ : CMType E) :
     ((star Φ : CMType E) : Set (E →+* ℂ)) = star '' (Φ : Set (E →+* ℂ)) := by
@@ -413,22 +408,38 @@ theorem two_mul_ncard_mem (φ : E →+* ℂ) :
     rw [Nat.card_eq_zero_of_infinite, (infinite_setOf_mem φ).ncard, mul_zero]
 
 /-- The CM type obtained from `Φ` by exchanging its choice in the conjugate pair `{φ, star φ}`. -/
-private def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where
+def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where
   carrier := {ψ | ψ ∈ Φ ↔ ¬(ψ = φ ∨ ψ = star φ)}
   star_mem_iff' ψ := by
     have h : star ψ = φ ↔ ψ = star φ := by rw [star_eq_iff_star_eq, eq_comm]
     simp only [Set.mem_ofPred_eq, star_mem_iff, h, star_inj]
     tauto
 
-private theorem mem_flipPair {Φ : CMType E} {φ ψ : E →+* ℂ} :
-    ψ ∈ flipPair Φ φ ↔ (ψ ∈ Φ ↔ ¬(ψ = φ ∨ ψ = star φ)) :=
+theorem mem_flipPair {Φ : CMType E} {φ ψ : E →+* ℂ} :
+    ψ ∈ Φ.flipPair φ ↔ (ψ ∈ Φ ↔ ¬(ψ = φ ∨ ψ = star φ)) :=
   Iff.rfl
 
-private theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
-    flipPair (flipPair Φ φ) φ = Φ := by
+/-- Exchanging the choice in the pair of `φ` replaces `φ` by its conjugate or conversely. -/
+@[simp]
+theorem mem_flipPair_self {Φ : CMType E} {φ : E →+* ℂ} : φ ∈ Φ.flipPair φ ↔ φ ∉ Φ := by
+  simp [mem_flipPair]
+
+/-- Exchanging the choice in the pair of `φ` does not affect the other embeddings. -/
+theorem mem_flipPair_of_ne {Φ : CMType E} {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ) (h₂ : ψ ≠ star φ) :
+    ψ ∈ Φ.flipPair φ ↔ ψ ∈ Φ := by
+  simp [mem_flipPair, h₁, h₂]
+
+@[simp]
+theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) : (Φ.flipPair φ).flipPair φ = Φ := by
   ext ψ
   simp only [mem_flipPair]
   tauto
+
+/-- The exchange depends only on the conjugate pair of `φ`. -/
+@[simp]
+theorem flipPair_star (Φ : CMType E) (φ : E →+* ℂ) : Φ.flipPair (star φ) = Φ.flipPair φ := by
+  ext ψ
+  rw [mem_flipPair, mem_flipPair, star_star, or_comm]
 
 /-- A quarter of the CM types contain two given embeddings from different conjugate pairs:
 exchanging the choice in the pair of `ψ` matches the types containing `φ` and `ψ` with those
@@ -436,15 +447,14 @@ containing `φ` but not `ψ`. If there are infinitely many CM types, both sides 
 theorem four_mul_ncard_mem_and_mem {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ) (h₂ : ψ ≠ star φ) :
     4 * {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.ncard = Nat.card (CMType E) := by
   have h₃ : φ ≠ star ψ := fun h ↦ h₂ (by rw [h, star_star])
-  have hφ (Ψ : CMType E) : φ ∈ flipPair Ψ ψ ↔ φ ∈ Ψ := by simp [mem_flipPair, h₁.symm, h₃]
-  have hψ (Ψ : CMType E) : ψ ∈ flipPair Ψ ψ ↔ ψ ∉ Ψ := by simp [mem_flipPair]
+  have hφ (Ψ : CMType E) : φ ∈ flipPair Ψ ψ ↔ φ ∈ Ψ := mem_flipPair_of_ne h₁.symm h₃
   have hmem : ∀ Ψ ∈ {Ψ : CMType E | φ ∈ Ψ} \ {Ψ | ψ ∈ Ψ},
-      flipPair Ψ ψ ∈ {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ} := fun Ψ hΨ ↦ by simpa [hφ, hψ] using hΨ
+      flipPair Ψ ψ ∈ {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ} := fun Ψ hΨ ↦ by simpa [hφ] using hΨ
   have h : ({Ψ : CMType E | φ ∈ Ψ} \ {Ψ | ψ ∈ Ψ}).ncard =
       {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.ncard :=
     Set.ncard_congr (fun Ψ _ ↦ flipPair Ψ ψ) hmem
       (fun Ψ Ψ' _ _ h ↦ by rw [← flipPair_flipPair Ψ ψ, h, flipPair_flipPair])
-      fun Ψ hΨ ↦ ⟨flipPair Ψ ψ, by simpa [hφ, hψ] using hΨ, flipPair_flipPair Ψ ψ⟩
+      fun Ψ hΨ ↦ ⟨flipPair Ψ ψ, by simpa [hφ] using hΨ, flipPair_flipPair Ψ ψ⟩
   by_cases hfin : Finite (CMType E)
   · rw [← two_mul_ncard_mem φ,
       ← Set.ncard_inter_add_ncard_sdiff_eq_ncard {Ψ : CMType E | φ ∈ Ψ} {Ψ | ψ ∈ Ψ}, h]
@@ -776,14 +786,30 @@ theorem embedding_star (w : InfinitePlace E) : (star Φ).embedding w = star (Φ.
   (star Φ).embedding_eq_iff.2 ⟨by simpa using Φ.embedding_mem w, by
     rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq, mk_embedding]⟩
 
-/-- A function invariant under complex conjugation takes the same value at the embeddings of any
-two CM types above an infinite place. -/
-theorem apply_embedding_eq_of_forall_star {α : Type*} {f : (E →+* ℂ) → α}
-    (hf : ∀ φ, f (star φ) = f φ) (Φ Ψ : CMType E) (w : InfinitePlace E) :
-    f (Φ.embedding w) = f (Ψ.embedding w) := by
-  rcases InfinitePlace.mk_eq_iff.mp ((Φ.mk_embedding w).trans (Ψ.mk_embedding w).symm) with h | h
-  · rw [h]
-  · rw [← h, ComplexEmbedding.conjugate, hf]
+/-- Exchanging the choice of `Φ` in the pair of `φ` replaces the embedding above the place of `φ` by
+its conjugate. -/
+@[simp]
+theorem embedding_flipPair_mk (φ : E →+* ℂ) :
+    (Φ.flipPair φ).embedding (.mk φ) = star (Φ.embedding (.mk φ)) := by
+  have h : Φ.flipPair φ = Φ.flipPair (Φ.embedding (.mk φ)) := by
+    rcases InfinitePlace.mk_eq_iff.1 (Φ.mk_embedding (.mk φ)) with h | h
+    · rw [h]
+    · exact (congrArg Φ.flipPair h).symm.trans (Φ.flipPair_star _)
+  refine (Φ.flipPair φ).embedding_eq_iff.2 ⟨?_, ?_⟩
+  · rw [star_mem_iff, h, mem_flipPair_self, not_not]
+    exact Φ.embedding_mem _
+  · rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq, mk_embedding]
+
+/-- Exchanging the choice of `Φ` in the pair of `φ` does not change the embeddings above the other
+places. -/
+theorem embedding_flipPair_of_ne {φ : E →+* ℂ} {w : InfinitePlace E} (h : w ≠ .mk φ) :
+    (Φ.flipPair φ).embedding w = Φ.embedding w := by
+  refine (Φ.flipPair φ).embedding_eq_iff.2 ⟨(mem_flipPair_of_ne ?_ ?_).2 (Φ.embedding_mem w),
+    Φ.mk_embedding w⟩
+  all_goals
+    refine fun hφ ↦ h ?_
+    rw [← Φ.mk_embedding w, hφ]
+  rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
 
 /-- A finite product over the embeddings of `Φ` is the product, over the infinite places `w`, of
 the factors at the embeddings `Φ_w`. -/
@@ -793,9 +819,25 @@ terms at the embeddings `Φ_w`. -/]
 theorem finprod_mem_eq_prod_embedding [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
     (F : (E →+* ℂ) → M) :
     ∏ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∏ w, F (Φ.embedding w) := by
-  rw [← finprod_set_coe_eq_finprod_mem, ← finprod_eq_prod_of_fintype]
-  exact (finprod_comp_equiv (f := fun σ : (Φ : Set (E →+* ℂ)) ↦ F σ)
-    Φ.equivInfinitePlace.symm).symm
+  have h : (Φ : Set (E →+* ℂ)) = Set.range Φ.embedding :=
+    Set.ext fun φ ↦ ⟨fun hφ ↦ ⟨.mk φ, Φ.embedding_mk hφ⟩, by rintro ⟨w, rfl⟩; exact Φ.embedding_mem w⟩
+  rw [h, finprod_mem_range (Function.LeftInverse.injective Φ.mk_embedding), finprod_eq_prod_of_fintype]
+
+/-- If the CM type `Ψ` is the image of `Φ` under a map `f` of embeddings, then the product over `Ψ` is
+the product over `Φ` of the factors at the embeddings `f φ`, both products being indexed by the
+infinite places. The map `f` is injective on `Φ`, because `Φ` and `Ψ` have equally many elements. -/
+@[to_additive
+/-- If the CM type `Ψ` is the image of `Φ` under a map `f` of embeddings, then the sum over `Ψ` is the
+sum over `Φ` of the terms at the embeddings `f φ`, both sums being indexed by the infinite places. The
+map `f` is injective on `Φ`, because `Φ` and `Ψ` have equally many elements. -/]
+theorem prod_embedding_eq_of_coe_eq_image [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
+    {Ψ : CMType E} {f : (E →+* ℂ) → (E →+* ℂ)} (hΨ : (Ψ : Set (E →+* ℂ)) = f '' Φ) (F : (E →+* ℂ) → M) :
+    ∏ w, F (Ψ.embedding w) = ∏ w, F (f (Φ.embedding w)) := by
+  have hfin : (Φ : Set (E →+* ℂ)).Finite :=
+    Set.finite_coe_iff.1 (Finite.of_equiv _ Φ.equivInfinitePlace.symm)
+  have hf : Set.InjOn f Φ := (Set.ncard_image_iff hfin).1 (hΨ ▸ Ψ.card_eq_card Φ)
+  rw [← finprod_mem_eq_prod_embedding, hΨ, finprod_mem_image hf,
+    Φ.finprod_mem_eq_prod_embedding fun φ ↦ F (f φ)]
 
 /-- The product over `σΦ` is the product over `Φ` of the factors at the embeddings `σ ∘ φ`, both
 products being indexed by the infinite places. -/
@@ -804,52 +846,48 @@ products being indexed by the infinite places. -/
 indexed by the infinite places. -/]
 theorem prod_embedding_smul [StarCompCommute E] [Fintype (InfinitePlace E)] {M : Type*}
     [CommMonoid M] (σ : RingAut ℂ) (F : (E →+* ℂ) → M) :
-    ∏ w, F ((σ • Φ).embedding w) = ∏ w, F ((σ : ℂ →+* ℂ).comp (Φ.embedding w)) := by
-  rw [← finprod_mem_eq_prod_embedding, coe_smul, finprod_mem_image fun _ _ _ _ ↦
-    (RingHom.cancel_left (σ : ℂ →+* ℂ).injective).mp, Φ.finprod_mem_eq_prod_embedding
-      fun φ ↦ F ((σ : ℂ →+* ℂ).comp φ)]
+    ∏ w, F ((σ • Φ).embedding w) = ∏ w, F ((σ : ℂ →+* ℂ).comp (Φ.embedding w)) :=
+  Φ.prod_embedding_eq_of_coe_eq_image (coe_smul σ Φ) F
+
+/-- The product over a CM type of a function invariant under complex conjugation does not depend on
+the CM type, because every CM type contains one embedding from each conjugate pair. -/
+@[to_additive
+/-- The sum over a CM type of a function invariant under complex conjugation does not depend on
+the CM type, because every CM type contains one embedding from each conjugate pair. -/]
+theorem prod_embedding_eq_of_forall_star [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
+    (Ψ : CMType E) {F : (E →+* ℂ) → M} (hF : ∀ φ, F (star φ) = F φ) :
+    ∏ w, F (Φ.embedding w) = ∏ w, F (Ψ.embedding w) := by
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rcases InfinitePlace.mk_eq_iff.mp ((Φ.mk_embedding w).trans (Ψ.mk_embedding w).symm) with h | h
+  · rw [h]
+  · rw [← h, ComplexEmbedding.conjugate, hF]
 
 /-- The product over `Φ` of a function invariant under complex conjugation does not change if every
-embedding `φ` of `Φ` is replaced by `σ ∘ φ`, because `Φ` and `σΦ` both contain one embedding from
-each conjugate pair. -/
+embedding `φ` of `Φ` is replaced by `σ ∘ φ`, because `σΦ` is again a CM type. -/
 @[to_additive
 /-- The sum over `Φ` of a function invariant under complex conjugation does not change if every
-embedding `φ` of `Φ` is replaced by `σ ∘ φ`, because `Φ` and `σΦ` both contain one embedding from
-each conjugate pair. -/]
+embedding `φ` of `Φ` is replaced by `σ ∘ φ`, because `σΦ` is again a CM type. -/]
 theorem prod_embedding_comp_eq_of_forall_star [StarCompCommute E] [Fintype (InfinitePlace E)]
     {M : Type*} [CommMonoid M] (σ : RingAut ℂ) {F : (E →+* ℂ) → M} (hF : ∀ φ, F (star φ) = F φ) :
     ∏ w, F ((σ : ℂ →+* ℂ).comp (Φ.embedding w)) = ∏ w, F (Φ.embedding w) := by
-  rw [← Φ.prod_embedding_smul σ F]
-  exact Finset.prod_congr rfl fun w _ ↦ apply_embedding_eq_of_forall_star hF _ _ w
+  rw [← Φ.prod_embedding_smul σ F, prod_embedding_eq_of_forall_star _ Φ hF]
 
-/-- Replacing the embedding `τ` of `Φ` by its conjugate replaces the factor at `τ` by the factor at
-the conjugate of `τ`, in a product indexed by the infinite places. The set parameter in `equivSet`
-records which embeddings of `Φ` to retain. -/
+/-- Replacing the embedding `φ` of `Φ` by its conjugate replaces the factor at `φ` by the factor at
+the conjugate of `φ`, in a product indexed by the infinite places. -/
 @[to_additive
-/-- Replacing the embedding `τ` of `Φ` by its conjugate replaces the term at `τ` by the term at
-the conjugate of `τ`, in a sum indexed by the infinite places. The set parameter in `equivSet`
-records which embeddings of `Φ` to retain. -/]
+/-- Replacing the embedding `φ` of `Φ` by its conjugate replaces the term at `φ` by the term at
+the conjugate of `φ`, in a sum indexed by the infinite places. -/]
 theorem prod_embedding_mul_apply_star [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
-    (τ : Φ) (F : (E →+* ℂ) → M) :
-    (∏ w, F (Φ.embedding w)) * F (star τ.val) =
-      (∏ w, F ((Φ.equivSet.symm {τ}ᶜ).embedding w)) * F τ.val := by
+    {φ : E →+* ℂ} (hφ : φ ∈ Φ) (F : (E →+* ℂ) → M) :
+    (∏ w, F (Φ.embedding w)) * F (star φ) =
+      (∏ w, F ((Φ.flipPair φ).embedding w)) * F φ := by
   classical
-  let Ψ := Φ.equivSet.symm {τ}ᶜ
-  have hstar : Ψ.embedding (.mk τ.val) = star τ.val := by
-    refine Ψ.embedding_eq_iff.mpr ⟨?_, ?_⟩
-    · simp [Ψ]
-    · rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
-  have hsame (w : InfinitePlace E) (hw : w ≠ .mk τ.val) : Ψ.embedding w = Φ.embedding w := by
-    refine Ψ.embedding_eq_iff.mpr ⟨?_, Φ.mk_embedding w⟩
-    let υ : Φ := ⟨Φ.embedding w, Φ.embedding_mem w⟩
-    exact (mem_equivSet_symm (x := υ)).mpr fun he ↦ hw <|
-      (Φ.mk_embedding w).symm.trans (congrArg (fun φ : Φ ↦ InfinitePlace.mk φ.val) he)
-  have herase : ∏ w ∈ Finset.univ.erase (.mk τ.val), F (Ψ.embedding w) =
-      ∏ w ∈ Finset.univ.erase (.mk τ.val), F (Φ.embedding w) :=
-    Finset.prod_congr rfl fun w hw ↦ by rw [hsame w (Finset.ne_of_mem_erase hw)]
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (.mk τ.val)),
-    ← Finset.mul_prod_erase _ (fun w ↦ F (Ψ.embedding w)) (Finset.mem_univ (.mk τ.val)),
-    herase, hstar, Φ.embedding_mk τ.property]
+  have h : ∏ w ∈ Finset.univ.erase (.mk φ), F ((Φ.flipPair φ).embedding w) =
+      ∏ w ∈ Finset.univ.erase (.mk φ), F (Φ.embedding w) :=
+    Finset.prod_congr rfl fun w hw ↦ by rw [Φ.embedding_flipPair_of_ne (Finset.ne_of_mem_erase hw)]
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (.mk φ)),
+    ← Finset.mul_prod_erase _ (fun w ↦ F ((Φ.flipPair φ).embedding w)) (Finset.mem_univ (.mk φ)),
+    h, embedding_flipPair_mk, Φ.embedding_mk hφ]
   ac_rfl
 
 /-- The absolute value of `Φ_w x` is `|x|_w`. -/
