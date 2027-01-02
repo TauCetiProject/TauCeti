@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.RepresentationTheory.Cyclic.ZPowers
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
@@ -24,6 +26,8 @@ invariant `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`.
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.kottwitzHom v`: the homomorphism `b ↦ ord (det b)`.
+* `Matrix.GeneralLinearGroup.reindexKerKottwitzHom v e`: reindexing along a bijection `e` of the
+  index types, as an isomorphism between the kernels of the Kottwitz homomorphisms.
 * `MonoidHom.TwistedConjClasses.kottwitzInvariant hv`: the Kottwitz invariant of a class.
 
 ## Main results
@@ -70,6 +74,32 @@ determinant has order zero. -/
 theorem mem_ker_kottwitzHom_iff {b : GeneralLinearGroup ι R} :
     b ∈ (kottwitzHom v).ker ↔ v.ord (b : Matrix ι ι R).det = 0 := by
   rw [MonoidHom.mem_ker, ← toAdd_kottwitzHom_apply, toAdd_eq_zero]
+
+section Reindex
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
+
+/-- Reindexing along a bijection `e : ι ≃ κ`, as an isomorphism between the kernels of the Kottwitz
+homomorphisms, the groups of the matrices whose determinant has order zero. -/
+def reindexKerKottwitzHom : (kottwitzHom (ι := ι) v).ker ≃* (kottwitzHom (ι := κ) v).ker :=
+  TauCeti.Subgroup.congrOfMapEq (e.reindexGL R) <| by
+    ext g
+    obtain ⟨g, rfl⟩ := (e.reindexGL R).surjective g
+    rw [Equiv.mem_map_reindexGL_iff, Equiv.reindexGL_symm_apply_reindexGL, mem_ker_kottwitzHom_iff,
+      mem_ker_kottwitzHom_iff, ← val_det_apply, ← val_det_apply, Equiv.det_reindexGL]
+
+@[simp]
+theorem coe_reindexKerKottwitzHom_apply (g : (kottwitzHom (ι := ι) v).ker) :
+    (reindexKerKottwitzHom v e g : GL κ R) = e.reindexGL R g :=
+  TauCeti.Subgroup.coe_congrOfMapEq_apply _ _ g
+
+@[simp]
+theorem coe_reindexKerKottwitzHom_symm_apply (g : (kottwitzHom (ι := κ) v).ker) :
+    ((reindexKerKottwitzHom v e).symm g : GL ι R) = e.symm.reindexGL R g := by
+  rw [← Equiv.reindexGL_symm]
+  exact TauCeti.Subgroup.coe_congrOfMapEq_symm_apply _ _ g
+
+end Reindex
 
 variable {v} in
 /-- If `σ` preserves `v`, it preserves the Kottwitz homomorphism. -/

@@ -26,7 +26,8 @@ double cosets satisfy the Tits multiplication and nondegeneracy axioms.
 * `TauCeti.TitsSystem.simple`: the simple reflections in the Weyl group.
 * `TauCeti.TitsSystem.simple_mul_simple_self`, `TauCeti.TitsSystem.inv_simple` and
   `TauCeti.TitsSystem.simple_ne_one`: the simple reflections are nontrivial involutions.
-* `TauCeti.TitsSystem.ofSubsingleton`: the Tits system of a trivial group.
+* `TauCeti.TitsSystem.trivial`: the Tits system with `B = N = G` and no simple reflections, which
+  exists in every group.
 
 ## References
 
@@ -136,39 +137,39 @@ theorem simple_ne_one {s : T.WeylGroup} (hs : s ∈ T.simple) : s ≠ 1 := by
     (T.mem_intersection r).mp ((QuotientGroup.eq_one_iff r).mp hr)
   exact hb (mul_mem (mul_mem hrB b.property) (inv_mem hrB))
 
-/-! ### The Tits system of a trivial group -/
+/-! ### The trivial Tits system -/
 
-section Subsingleton
+section Trivial
 
-variable (G) [Subsingleton G]
+variable (G)
 
-/-- The Tits system of a trivial group: `B` and `N` are the whole group, and there are no simple
+/-- The trivial Tits system of a group: `B` and `N` are the whole group, and there are no simple
 reflections. -/
-def ofSubsingleton : TitsSystem G where
+protected def trivial : TitsSystem G where
   subgroupB := ⊤
   subgroupN := ⊤
-  closure_subgroupB_union_subgroupN := Subsingleton.elim _ _
+  closure_subgroupB_union_subgroupN := by simp
   intersection_normal := inferInstance
   simple := ∅
   closure_simple := (Subgroup.eq_top_iff' _).2 <| QuotientGroup.mk_surjective.forall.2 fun x ↦
-    Subsingleton.elim 1 x ▸ one_mem _
+    (QuotientGroup.eq_one_iff x).2 (Subgroup.mem_top _) ▸ one_mem _
   exists_simpleRep_mul_self_mem := fun _ h ↦ h.elim
   mul_doubleCoset_subset := fun _ h ↦ h.elim
   exists_conj_not_mem := fun _ h ↦ h.elim
 
 @[simp]
-theorem ofSubsingleton_subgroupB : (ofSubsingleton G).subgroupB = ⊤ :=
+theorem trivial_subgroupB : (TitsSystem.trivial G).subgroupB = ⊤ :=
   (rfl)
 
 @[simp]
-theorem ofSubsingleton_subgroupN : (ofSubsingleton G).subgroupN = ⊤ :=
+theorem trivial_subgroupN : (TitsSystem.trivial G).subgroupN = ⊤ :=
   (rfl)
 
 @[simp]
-theorem ofSubsingleton_simple : (ofSubsingleton G).simple = ∅ :=
+theorem trivial_simple : (TitsSystem.trivial G).simple = ∅ :=
   (rfl)
 
-end Subsingleton
+end Trivial
 
 end TitsSystem
 

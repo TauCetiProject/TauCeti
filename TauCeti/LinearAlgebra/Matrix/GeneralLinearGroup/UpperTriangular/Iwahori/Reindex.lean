@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.TitsSystem
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.TitsSystem.Comap
 
 /-!
@@ -20,8 +19,6 @@ orders, and finds elements of the normalizer of `I` with determinants of every o
 
 ## Main definitions
 
-* `Matrix.GeneralLinearGroup.reindexKerKottwitzHom`: reindexing on the matrices whose determinant
-  has order zero.
 * `Valuation.glAffineTitsSystemOfLinearOrder`: the affine Tits system of `GL_ι(K)`. The subgroup `B`
   is the Iwahori subgroup (`Valuation.glAffineTitsSystemOfLinearOrder_subgroupB`), and `N` consists
   of the monomial matrices (`Valuation.mem_glAffineTitsSystemOfLinearOrder_subgroupN_iff`).
@@ -47,36 +44,7 @@ public section
 open Matrix TauCeti TauCeti.GeneralLinear
 open scoped WithZero
 
-variable {K ι κ : Type*} [Field K] (v : Valuation K ℤᵐ⁰)
-
-section Reindex
-
-variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
-
-/-- Reindexing along a bijection `e : ι ≃ κ`, as an isomorphism between the kernels of the Kottwitz
-homomorphisms, the groups of the matrices whose determinant has order zero. -/
-def Matrix.GeneralLinearGroup.reindexKerKottwitzHom :
-    (kottwitzHom (ι := ι) v).ker ≃* (kottwitzHom (ι := κ) v).ker :=
-  TauCeti.Subgroup.congrOfMapEq (e.reindexGL K) <| by
-    ext g
-    obtain ⟨g, rfl⟩ := (e.reindexGL K).surjective g
-    rw [Equiv.mem_map_reindexGL_iff, Equiv.reindexGL_symm_apply_reindexGL, mem_ker_kottwitzHom_iff,
-      mem_ker_kottwitzHom_iff, ← val_det_apply, ← val_det_apply, Equiv.det_reindexGL]
-
-@[simp]
-theorem Matrix.GeneralLinearGroup.coe_reindexKerKottwitzHom_apply
-    (g : (kottwitzHom (ι := ι) v).ker) :
-    (reindexKerKottwitzHom v e g : GL κ K) = e.reindexGL K g :=
-  TauCeti.Subgroup.coe_congrOfMapEq_apply _ _ g
-
-@[simp]
-theorem Matrix.GeneralLinearGroup.coe_reindexKerKottwitzHom_symm_apply
-    (g : (kottwitzHom (ι := κ) v).ker) :
-    ((reindexKerKottwitzHom v e).symm g : GL ι K) = e.symm.reindexGL K g := by
-  rw [← Equiv.reindexGL_symm]
-  exact TauCeti.Subgroup.coe_congrOfMapEq_symm_apply _ _ g
-
-end Reindex
+variable {K ι : Type*} [Field K] (v : Valuation K ℤᵐ⁰)
 
 namespace Valuation
 
@@ -104,14 +72,14 @@ open scoped Classical in
 /-- **The affine Tits system of `GL_ι(K)`** for a finite linear order `ι`, in the group of the
 matrices whose determinant has order zero. The subgroup `B` is the Iwahori subgroup and `N` consists
 of the monomial matrices. It is the pullback of `Valuation.glAffineTitsSystem` along the isomorphism
-of `ι` with some `Fin (n + 1)`. For empty `ι` the group is trivial, and so is the Tits system. -/
+of `ι` with some `Fin (n + 1)`. For empty `ι` the group is trivial, and this is its trivial Tits
+system. -/
 noncomputable def glAffineTitsSystemOfLinearOrder : TitsSystem G₁[v, ι] :=
-  if h : Nonempty ι then
+  if _ : Nonempty ι then
     (v.glAffineTitsSystem hv _).comap (reindexKerKottwitzHom v (orderIsoFin ι).toEquiv).toMonoidHom
       (TitsSystem.exists_mul_eq_of_surjective _ (MulEquiv.surjective _))
   else
-    have := not_nonempty_iff.1 h
-    .ofSubsingleton _
+    .trivial _
 
 /-- The subgroup `B` of the affine Tits system is the Iwahori subgroup. -/
 @[simp]
@@ -128,6 +96,7 @@ theorem glAffineTitsSystemOfLinearOrder_subgroupB :
 
 /-- The subgroup `N` of the affine Tits system consists of the monomial matrices: for some
 permutation `σ` the entry at `(i, j)` vanishes unless `i = σ j`. -/
+@[simp]
 theorem mem_glAffineTitsSystemOfLinearOrder_subgroupN_iff {g : G₁[v, ι]} :
     g ∈ (v.glAffineTitsSystemOfLinearOrder ι hv).subgroupN ↔
       ∃ σ : Equiv.Perm ι, ∀ i j, i ≠ σ j → (g : GL ι K) i j = 0 := by
