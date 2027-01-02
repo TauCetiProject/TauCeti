@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.AStability.BDF
 public import TauCeti.Examples.Analysis.ODE.LinearMultistep.GStability
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Examples: regions of absolute stability
@@ -26,8 +27,8 @@ The regions of absolute stability of the simplest linear multistep methods.
   `TauCeti.isAStable_bdf_iff` says.
 
 The region `TauCeti.ButcherTableau.stabilityRegion` of a Runge–Kutta method is defined by
-`‖R(μ)‖ ≤ 1`, not by a strict inequality. So the region of the explicit Euler method there is the
-closed disc, which contains `-2`.
+`det (1 - μ A) ≠ 0` and `‖R(μ)‖ ≤ 1`, where the bound is not strict. So the region of the explicit
+Euler method there is the closed disc, which contains `-2`.
 
 ## References
 
@@ -62,36 +63,34 @@ example : (-2 : ℂ) ∉ explicitEuler.stabilityRegion := by
 /-- The region of absolute stability of the implicit Euler method `bdf 1` is the complement of the
 closed disc of radius `1` about `1`. -/
 theorem stabilityRegion_bdf_one : (bdf 1).stabilityRegion = {μ : ℂ | 1 < ‖μ - 1‖} := by
-  have hf : (fun w : ℂ ↦ ∑ j : Fin 2, ((bdf 1).α j : ℂ) * w ^ (1 - (j : ℕ))) = fun w ↦ 1 - w := by
+  have hf : (fun w : ℂ ↦ ∑ j : Fin 2, ((bdf 1).α j : ℂ) * w ^ (1 - (j : ℕ))) =
+      IsometryEquiv.subLeft (1 : ℂ) := by
     ext w
     simp [bdf_one, Fin.sum_univ_two]
     ring
-  rw [stabilityRegion_bdf, hf]
+  rw [stabilityRegion_bdf, hf, IsometryEquiv.image_closedBall]
   ext μ
-  simp only [Set.mem_compl_iff, Set.mem_image, mem_closedBall_zero_iff, Set.mem_ofPred_eq,
-    ← not_le, not_iff_not]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    simpa using hw
-  · exact fun h ↦ ⟨1 - μ, by rwa [norm_sub_rev], by simp⟩
+  simp [dist_eq_norm]
 
 /-- The region of absolute stability of the trapezoidal rule is the open left half-plane. -/
 theorem stabilityRegion_trapezoid : trapezoid.stabilityRegion = {μ : ℂ | μ.re < 0} := by
   refine Set.ext fun μ ↦ ⟨fun hμ ↦ ?_, (isAStable_iff _).1 trapezoid_isAStable μ⟩
   rw [Set.mem_ofPred_eq, ← not_le]
   intro hre
-  have hne : 2 + μ ≠ 0 := fun h ↦ by
+  have hne : -μ / 2 - 1 ≠ 0 := fun h ↦ by
     have := congrArg Complex.re h
     simp at this
     linarith
-  -- the reciprocal root `w = (2 - μ) / (2 + μ)` lies in the closed unit disc
-  refine (mem_stabilityRegion_iff_forall_sum_ne_zero _).1 hμ ((2 - μ) / (2 + μ)) ?_ ?_
-  · rw [norm_div, div_le_one (norm_pos_iff.2 hne), ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
-      ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
-      Complex.normSq_apply]
-    simp
-    nlinarith
-  · simp [Fin.sum_univ_two]
+  -- the reciprocal root `w = (2 - μ) / (2 + μ)` is minus the Cayley transform of `-μ / 2`, so it
+  -- lies in the closed unit disc
+  refine (mem_stabilityRegion_iff_forall_sum_ne_zero _).1 hμ
+    (-((-μ / 2 + 1) / (-μ / 2 - 1))) ?_ ?_
+  · rw [norm_neg, ← not_lt, Complex.one_lt_norm_add_one_div_sub_one_iff]
+    rintro ⟨-, h⟩
+    simp at h
+    linarith
+  · have hne' : -μ - 2 ≠ 0 := fun h ↦ hne (by linear_combination h / 2)
+    simp [Fin.sum_univ_two]
     field_simp
     ring
 

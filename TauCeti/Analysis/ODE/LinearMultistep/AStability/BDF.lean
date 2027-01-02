@@ -84,7 +84,7 @@ theorem isAStable_bdf_two : (bdf 2).IsAStable := by
 
 /-- **A-stability of the backward differentiation formulas.** The `k`-step formula is A-stable if
 and only if `k ≤ 2`. -/
-theorem isAStable_bdf_iff {k : ℕ} : (bdf k).IsAStable ↔ k ≤ 2 := by
+@[simp] theorem isAStable_bdf_iff {k : ℕ} : (bdf k).IsAStable ↔ k ≤ 2 := by
   refine ⟨fun h ↦ ?_, fun hk ↦ ?_⟩
   · by_contra! hk
     exact not_orderConditions_three_of_isAStable h ((bdf_orderConditions k).1.mono hk)

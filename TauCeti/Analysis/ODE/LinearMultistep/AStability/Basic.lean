@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Polynomial.PowerRemainder
 
 /-!
@@ -24,7 +25,7 @@ gives its values and coefficients, the bound `k` on its natural degree, and, whe
 `α k - μ β k ≠ 0`, its natural degree `k` and leading coefficient `α k - μ β k`.
 
 * `TauCeti.LinearMultistepMethod.stabilityRegion`, the region of absolute stability: the
-  `μ : ℂ` for which the leading coefficient `α k - μ β k` does not vanish and every root of
+  `μ : ℂ` for which the coefficient `α k - μ β k` of `X ^ k` does not vanish and every root of
   `ρ - μ σ` lies in the open unit disc.
 * `TauCeti.LinearMultistepMethod.IsAStable`, A-stability: the open left half-plane lies in the
   region of absolute stability.
@@ -38,7 +39,8 @@ membership of the region for each `μ` in the open left half-plane.
 In terms of the reciprocal `w = 1 / z` of a root, the two conditions of the region become one
 (`TauCeti.LinearMultistepMethod.mem_stabilityRegion_iff_forall_sum_ne_zero`): the polynomial
 `∑ j, (α j - μ β j) w ^ (k - j)` has no zero in the closed unit disc. The value at `w = 0` is the
-leading coefficient `α k - μ β k`.
+coefficient `α k - μ β k` of `X ^ k` in `ρ - μ σ`, which is the leading coefficient when it is
+nonzero.
 
 For `μ` in the region every solution of the recurrence `∑ j, (α j - μ β j) • y (n + j) = 0`
 decays; when `α k - μ β k ≠ 0` the converse holds, so membership then decides decay.
@@ -138,37 +140,37 @@ def stabilityRegion : Set ℂ :=
 
 /-- `μ` lies in the region of absolute stability exactly when the reciprocal stability polynomial
 `∑ j, (α j - μ β j) w ^ (k - j)` has no zero in the closed unit disc. Its value at `w = 0` is the
-leading coefficient `α k - μ β k`. -/
+coefficient `α k - μ β k` of `X ^ k` in the stability polynomial, which is the leading coefficient
+when it is nonzero. -/
 theorem mem_stabilityRegion_iff_forall_sum_ne_zero {μ : ℂ} :
     μ ∈ m.stabilityRegion ↔ ∀ w : ℂ, ‖w‖ ≤ 1 →
       ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) ≠ 0 := by
-  have h₀ : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * 0 ^ (k - (j : ℕ)) =
-      m.α (Fin.last k) - μ * m.β (Fin.last k) := by
-    rw [Fin.sum_univ_castSucc]
-    simp [Nat.sub_ne_zero_of_lt]
-  have hinv {z : ℂ} (hz : z ≠ 0) :
-      (m.stabilityPolynomial μ).eval z =
-        z ^ k * ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * z⁻¹ ^ (k - (j : ℕ)) := by
-    rw [eval_stabilityPolynomial, aeval_rho, aeval_sigma, mul_sum, mul_sum, ← sum_sub_distrib]
+  have hsum (w : ℂ) : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) =
+      ((m.stabilityPolynomial μ).reflect k).eval w := by
+    conv_rhs => rw [as_sum_range_C_mul_X_pow' (m.stabilityPolynomial μ)
+      (Nat.lt_succ_of_le (m.natDegree_stabilityPolynomial_le μ)), reflect_sum, eval_finsetSum,
+      ← Fin.sum_univ_eq_sum_range
+        (fun i ↦ (reflect k (C ((m.stabilityPolynomial μ).coeff i) * X ^ i)).eval w)]
     refine sum_congr rfl fun j _ ↦ ?_
-    have hj : z ^ k * z⁻¹ ^ (k - (j : ℕ)) = z ^ (j : ℕ) := by
-      rw [inv_pow, ← div_eq_mul_inv, div_eq_iff (pow_ne_zero _ hz), ← pow_add,
-        Nat.add_sub_cancel' j.is_le]
-    simp only [Complex.real_smul]
-    linear_combination -((m.α j : ℂ) - μ * m.β j) * hj
+    rw [reflect_C_mul_X_pow, revAt_le j.is_le, coeff_stabilityPolynomial, eval_C_mul, eval_X_pow]
+  have h₀ : ((m.stabilityPolynomial μ).reflect k).eval 0 =
+      m.α (Fin.last k) - μ * m.β (Fin.last k) := by
+    rw [← coeff_zero_eq_eval_zero, coeff_reflect, revAt_zero]
+    exact m.coeff_stabilityPolynomial μ (Fin.last k)
+  have hinv {z : ℂ} (hz : z ≠ 0) :=
+    (m.stabilityPolynomial μ).isRoot_reflect_inv_iff (m.natDegree_stabilityPolynomial_le μ) hz
+  simp only [hsum]
   constructor
-  · rintro ⟨hk, hroot⟩ w hw hsum
+  · rintro ⟨hk, hroot⟩ w hw hw₁
     rcases eq_or_ne w 0 with rfl | hw₀
-    · exact hk (h₀.symm.trans hsum)
-    · have hlt := hroot w⁻¹ (by rw [IsRoot.def, hinv (inv_ne_zero hw₀), inv_inv, hsum, mul_zero])
+    · exact hk (h₀.symm.trans hw₁)
+    · have hlt := hroot w⁻¹ ((hinv (inv_ne_zero hw₀)).1 (by rwa [inv_inv]))
       rw [norm_inv] at hlt
       exact hlt.not_ge ((one_le_inv₀ (norm_pos_iff.2 hw₀)).2 hw)
   · refine fun h ↦ ⟨h₀ ▸ h 0 (by simp), fun z hz ↦ ?_⟩
     by_contra! hz₁
-    have hz₀ : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hz₁)
-    rw [IsRoot.def, hinv hz₀, mul_eq_zero] at hz
     exact h z⁻¹ (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz₁)
-      (hz.resolve_left (pow_ne_zero k hz₀))
+      ((hinv (norm_pos_iff.1 (one_pos.trans_le hz₁))).2 hz)
 
 /-- A linear multistep method is A-stable when the open left half-plane `re μ < 0` lies in its
 region of absolute stability. -/
