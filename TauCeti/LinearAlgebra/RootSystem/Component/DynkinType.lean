@@ -265,18 +265,14 @@ theorem coroot_eq_sum_componentIndexEquiv (b : P.Base) (C : P.Component) (j : C.
   have hQ : Q.coroot (e j) = ∑ k, Q.coroot (e j) k • Q.coroot (t.simpleIndex ht k) := by
     simp only [Q, DynkinType.coroot_simpleIndex]
     exact pi_eq_sum_univ' _
-  -- The relation between coroots `-β^∨ + ∑ cₖ αₖ^∨ = 0` holds in `Q`, so it holds in `P`.
-  have h := (sum_zsmul_root_eq_zero_iff_of_pairingIn (P := (P.ambientComponentPairing C).flip)
+  -- The expansion of the coroot holds in `Q`, so it holds in `P`.
+  have h := ((P.ambientComponentPairing C).flip.root_eq_sum_zsmul_iff_of_pairingIn
     (P₂ := Q.flip) e (fun i k ↦ by
       rw [pairingIn_eq_pairing, pairingIn_eq_pairing, pairing_flip, pairing_flip,
         ambientComponentPairing_pairing, he, b.pairing_componentIndexEquiv])
-    (fun a : Option (Fin t.rank) ↦ a.elim (-1) (Q.coroot (e j)))
-    (fun a ↦ a.elim j fun k ↦ e.symm (t.simpleIndex ht k))).mp (by
-      simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, flip_root,
-        Equiv.apply_symm_apply, ← hQ, neg_one_zsmul, neg_add_cancel])
-  simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, flip_root,
-    ambientComponentPairing_coroot, neg_one_zsmul] at h
-  exact neg_add_eq_zero.mp h
+    (Q.coroot (e j)) (fun k ↦ e.symm (t.simpleIndex ht k)) j).mp (by
+      simpa only [flip_root, Equiv.apply_symm_apply] using hQ)
+  simpa only [flip_root, ambientComponentPairing_coroot] using h
 
 /-- The value of a weight on a coroot of an irreducible component is the combination of its values
 on the simple coroots of the component whose coefficients are the coordinates of the corresponding

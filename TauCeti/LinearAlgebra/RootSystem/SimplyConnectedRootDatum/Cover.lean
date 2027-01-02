@@ -51,6 +51,8 @@ roots, and its semisimple part is written in terms of the pinned data of the Dyn
 * `RootPairing.Base.simplyConnectedCoverHom`: the morphism from the root datum to its cover.
 * `RootPairing.Base.equivSimplyConnectedCover`: this morphism as an equivalence, if the coroots span
   the coweights.
+* `RootPairing.Base.simplyConnectedCoverUniqueHom`: for a root datum with one irreducible component,
+  the morphism to the pinned simply connected root datum of its Dynkin type.
 * `RootPairing.Base.simplyConnectedProdTorus`: the simply connected cover times a torus.
 * `RootPairing.Base.piProdTorusEquivSimplyConnectedProdTorus`: the presentations of the simply
   connected cover times a torus by other models of its factors.
@@ -279,11 +281,8 @@ theorem simplyConnectedCoverHom_coweightMap_injective :
 @[simp]
 theorem range_simplyConnectedCoverHom_coweightMap :
     LinearMap.range b.simplyConnectedCoverHom.coweightMap = P.corootSpan ℤ := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · rintro _ ⟨y, rfl⟩
-    exact b.simplyConnectedCoverHom.coweightMap_mem_corootSpan (by simp)
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨_, Hom.coroot_coweightMap_apply _ _ (b.sigmaComponentIndexEquiv i) _ |>.trans (by simp)⟩
+  rw [← b.simplyConnectedCoverHom.map_corootSpan, corootSpan_simplyConnectedCover,
+    Submodule.map_top, LinearMap.restrictScalars_self]
 
 /-- A weight is killed by the map to the weights of the simply connected cover exactly when it is
 killed by every coroot. -/
@@ -308,6 +307,90 @@ noncomputable def equivSimplyConnectedCover (h : P.corootSpan ℤ = ⊤) :
 theorem equivSimplyConnectedCover_toHom (h : P.corootSpan ℤ = ⊤) :
     (b.equivSimplyConnectedCover h).toHom = b.simplyConnectedCoverHom :=
   (rfl)
+
+/-! ### Root data with one irreducible component -/
+
+section Unique
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+  [Finite ι] [P.IsReduced] [Module.Finite ℤ Y] (b : P.Base) [Unique P.Component]
+
+/-- The simply connected cover of a based root datum with one irreducible component is the pinned
+simply connected root datum of the Dynkin type of that component. -/
+noncomputable def simplyConnectedCoverUniqueEquiv :
+    b.simplyConnectedCover.Equiv ((b.componentDynkinType default).simplyConnectedRootDatum
+      (b.valid_componentDynkinType default)) :=
+  piUniqueEquiv _
+
+@[simp]
+theorem simplyConnectedCoverUniqueEquiv_weightMap :
+    b.simplyConnectedCoverUniqueEquiv.weightMap = LinearMap.proj default :=
+  piUniqueEquiv_weightMap _
+
+@[simp]
+theorem simplyConnectedCoverUniqueEquiv_coweightMap :
+    b.simplyConnectedCoverUniqueEquiv.coweightMap =
+      LinearMap.single ℤ (fun C : P.Component ↦ Fin (b.componentDynkinType C).rank → ℤ) default :=
+  piUniqueEquiv_coweightMap _
+
+@[simp]
+theorem simplyConnectedCoverUniqueEquiv_indexEquiv :
+    b.simplyConnectedCoverUniqueEquiv.indexEquiv = .uniqueSigma _ :=
+  piUniqueEquiv_indexEquiv _
+
+/-- **The morphism from a based root datum with one irreducible component to the pinned simply
+connected root datum of its Dynkin type.** The coordinates of a weight are its values on the simple
+coroots. -/
+noncomputable def simplyConnectedCoverUniqueHom :
+    P.Hom ((b.componentDynkinType default).simplyConnectedRootDatum
+      (b.valid_componentDynkinType default)) :=
+  b.simplyConnectedCoverUniqueEquiv.toHom.comp b.simplyConnectedCoverHom
+
+/-- The morphism is the one to the simply connected cover, followed by the identification of the
+cover with the pinned datum of the only component. -/
+theorem simplyConnectedCoverUniqueHom_def : b.simplyConnectedCoverUniqueHom =
+    b.simplyConnectedCoverUniqueEquiv.toHom.comp b.simplyConnectedCoverHom :=
+  (rfl)
+
+@[simp]
+theorem simplyConnectedCoverUniqueHom_weightMap_apply (x : X)
+    (k : Fin (b.componentDynkinType (default : P.Component)).rank) :
+    b.simplyConnectedCoverUniqueHom.weightMap x k =
+      P.coroot' ((b.componentSupportEquiv default).symm k) x := by
+  rw [simplyConnectedCoverUniqueHom, Hom.comp_weightMap_apply,
+    simplyConnectedCoverUniqueEquiv_weightMap, LinearMap.proj_apply,
+    simplyConnectedCoverHom_weightMap_apply]
+
+@[simp]
+theorem simplyConnectedCoverUniqueHom_coweightMap_apply
+    (y : Fin (b.componentDynkinType (default : P.Component)).rank → ℤ) :
+    b.simplyConnectedCoverUniqueHom.coweightMap y =
+      ∑ k, y k • P.coroot ((b.componentSupportEquiv default).symm k) := by
+  rw [simplyConnectedCoverUniqueHom, Hom.comp_coweightMap_apply,
+    simplyConnectedCoverUniqueEquiv_coweightMap, simplyConnectedCoverHom_coweightMap_apply,
+    Fintype.sum_unique, LinearMap.single_apply, Pi.single_eq_same]
+
+/-- The bijection on roots is the numbering of the roots of the only component. -/
+@[simp]
+theorem simplyConnectedCoverUniqueHom_indexEquiv :
+    b.simplyConnectedCoverUniqueHom.indexEquiv =
+      b.sigmaComponentIndexEquiv.trans (Equiv.uniqueSigma _) := by
+  ext i
+  rw [simplyConnectedCoverUniqueHom, Hom.comp_indexEquiv_apply,
+    simplyConnectedCoverUniqueEquiv_indexEquiv, simplyConnectedCoverHom_indexEquiv,
+    Equiv.trans_apply]
+
+/-- The bijection on roots matches the simple roots with their numbers in the pinned datum. -/
+@[simp↓]
+theorem simplyConnectedCoverUniqueHom_indexEquiv_componentSupportEquiv_symm
+    (k : Fin (b.componentDynkinType (default : P.Component)).rank) :
+    b.simplyConnectedCoverUniqueHom.indexEquiv ((b.componentSupportEquiv default).symm k) =
+      (b.componentDynkinType default).simpleIndex (b.valid_componentDynkinType default) k := by
+  rw [simplyConnectedCoverUniqueHom_indexEquiv, ← val_componentIndexEquiv_symm_simpleIndex,
+    Equiv.trans_apply, sigmaComponentIndexEquiv_coe, Equiv.uniqueSigma_apply]
+  simp
+
+end Unique
 
 /-! ### The simply connected cover times a torus -/
 

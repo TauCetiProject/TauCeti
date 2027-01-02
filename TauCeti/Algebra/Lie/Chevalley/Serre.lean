@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Lie.Presentation.Serre.Injective
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 import TauCeti.Algebra.Lie.Killing.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
 # Serre's relations in a Chevalley Lie algebra
@@ -41,6 +43,8 @@ matrix `b.cartanMatrix` (`RootPairing.Base.chevalleyLieBasis`), so Serre's theor
 * `RootPairing.Base.isSerreSystem_root`: Serre's relations in `ChevalleyLieAlgebra c`, over `ℤ`.
 * `RootPairing.Base.isSerreSystem_tmul_root`: Serre's relations in `A ⊗ ChevalleyLieAlgebra c`, over
   every commutative ring `A`.
+* `RootPairing.Hom.isSerreSystem_tmul_root`: the same for the roots of `P` that correspond to
+  the simple roots of a based root datum under a morphism to it.
 
 ## References
 
@@ -147,3 +151,31 @@ theorem serreDerivedEquiv_symm_derivedRoot_reflectionPerm :
 end SerreDerivedEquiv
 
 end RootPairing.Base
+
+namespace RootPairing.Hom
+
+/-- **Serre's relations along a morphism of root data.** The root vectors of the roots of `P` that
+correspond to the simple roots of a based root datum `Q` under a morphism from `P` to `Q`, and of
+their negatives, satisfy Serre's relations for the transposed Cartan matrix of the base of `Q`. -/
+theorem isSerreSystem_tmul_root {ι ι₂ X Y X₂ Y₂ : Type*} [Finite ι] [AddCommGroup X]
+    [AddCommGroup Y] [AddCommGroup X₂] [AddCommGroup Y₂] {P : RootPairing ι ℤ X Y}
+    {Q : RootPairing ι₂ ℤ X₂ Y₂} (f : P.Hom Q) (b : Q.Base) (c : P.ChevalleyConstants)
+    (A : Type*) [CommRing A] :
+    IsSerreSystem A b.cartanMatrixᵀ
+      (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (P.coroot (f.indexEquiv.symm i)))
+      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (f.indexEquiv.symm i))
+      (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c
+        (P.reflectionPerm (f.indexEquiv.symm i) (f.indexEquiv.symm i))) := by
+  have : Finite ι₂ := .of_equiv _ f.indexEquiv
+  have he (i j) : P.pairing (f.indexEquiv.symm i) (f.indexEquiv.symm j) = Q.pairing i j := by
+    simpa using (f.pairing (i := f.indexEquiv.symm i) (j := f.indexEquiv.symm j)).symm
+  let b' : P.Base := b.mapOfPairingIn f.indexEquiv.symm (pairingIn_eq_of_pairing_eq he)
+  let s (i : b.support) : b'.support := ⟨f.indexEquiv.symm i, by simp [b']⟩
+  have hs : Function.Injective s := fun _ _ h ↦
+    Subtype.ext (f.indexEquiv.symm.injective (congrArg Subtype.val h))
+  have hA : b'.cartanMatrixᵀ.submatrix s s = b.cartanMatrixᵀ := by
+    ext i j
+    simp [Base.cartanMatrix, Base.cartanMatrixIn_def, s, he]
+  simpa [hA, Function.comp_def, s] using (b'.isSerreSystem_tmul_root c A).submatrix hs
+
+end RootPairing.Hom

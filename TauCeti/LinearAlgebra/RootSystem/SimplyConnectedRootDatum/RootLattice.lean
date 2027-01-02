@@ -8,6 +8,7 @@ module
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 
@@ -49,6 +50,8 @@ connected one.
   unit determinant has type `E₈`, `F₄` or `G₂`.
 * `TauCeti.DynkinType.span_range_root_eq_top_iff`: the resulting classification of the types whose
   root lattice is the whole character lattice.
+* `TauCeti.DynkinType.finrank_eq_rank_of_rootSpan_le`: every lattice between the root lattice and
+  the character lattice has full rank.
 
 ## References
 
@@ -139,6 +142,16 @@ generate only the root lattice is not the simply connected form there. -/
 theorem span_range_root_eq_top_iff (t : DynkinType) (ht : t.Valid) :
     span ℤ (range (t.simplyConnectedRootDatum ht).root) = ⊤ ↔ t = E8 ∨ t = F4 ∨ t = G2 :=
   (span_range_root_eq_top_iff_isUnit_det t ht).trans (isUnit_det_cartanMatrix_iff t ht)
+
+/-- A sublattice of the character lattice of the pinned datum that contains the roots has full
+rank. -/
+theorem finrank_eq_rank_of_rootSpan_le {t : DynkinType} {ht : t.Valid}
+    {Λ : Submodule ℤ (Fin t.rank → ℤ)} (h : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ Λ) :
+    Module.finrank ℤ Λ = t.rank := by
+  have : Subsingleton ((Fin t.rank → ℤ) ⧸ (t.simplyConnectedRootDatum ht).corootSpan ℤ) :=
+    Submodule.Quotient.subsingleton_iff.mpr (t.span_coroot_simplyConnectedRootDatum ht)
+  rw [(t.simplyConnectedRootDatum ht).finrank_eq_of_rootSpan_le inferInstance h,
+    Module.finrank_fin_fun]
 
 end TauCeti.DynkinType
 

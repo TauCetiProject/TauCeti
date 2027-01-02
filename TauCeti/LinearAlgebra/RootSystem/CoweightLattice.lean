@@ -104,6 +104,8 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
 * `RootPairing.finite_quotient_corootSpan_map_of_finite`: for a root datum with finitely many roots,
   the coroot lattice has finite index in the coweight lattice, without spanning hypotheses.
 * `RootPairing.toDualRootSpan_bijective`: if the roots span, the restriction map is bijective.
+* `RootPairing.finrank_eq_of_rootSpan_le`: if the coroot lattice has finite index in the cocharacter
+  lattice, then every lattice of characters that contains the roots has full rank.
 * `RootPairing.finite_quotient_rootSpan_iff_finite_quotient_corootSpan`: the root lattice has finite
   index in the character lattice exactly when the coroot lattice has finite index in the
   cocharacter lattice.
@@ -318,6 +320,17 @@ theorem finite_quotient_rootSpan_iff_finite_quotient_corootSpan {M N : Type*} [A
   -- `RootPairing.rootSpan_flip`, and conversely.
   ⟨P.finite_quotient_corootSpan_of_finite_quotient_rootSpan,
     P.flip.finite_quotient_corootSpan_of_finite_quotient_rootSpan⟩
+
+/-- **Lattices that contain the roots have full rank**, in a root datum with finitely many roots
+whose coroot lattice has finite index in the cocharacter lattice. -/
+theorem finrank_eq_of_rootSpan_le {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Finite ι]
+    (P : RootPairing ι ℤ M N) (hN : Finite (N ⧸ P.corootSpan ℤ)) {Λ : Submodule ℤ M}
+    (h : P.rootSpan ℤ ≤ Λ) : finrank ℤ Λ = finrank ℤ M := by
+  have : Finite (M ⧸ P.rootSpan ℤ) :=
+    P.finite_quotient_rootSpan_iff_finite_quotient_corootSpan.mpr hN
+  have : Module.Finite ℤ M := .of_submodule_quotient (P.rootSpan ℤ)
+  have : IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  exact (Submodule.finiteQuotient_iff Λ).mp (.of_surjective _ (Submodule.factor_surjective h))
 
 /-- **The coroot lattice has finite index in the cocharacter lattice** of a root datum with
 finitely many roots spanning the character lattice: the root lattice then has index one in the
