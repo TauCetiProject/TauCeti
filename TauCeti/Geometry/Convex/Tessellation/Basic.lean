@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.LocallyConvex.Separation
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -12,6 +13,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
+public import TauCeti.Geometry.Convex.Polytope.Defs
 
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
@@ -57,8 +59,10 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.IsTessellation.faces_nonempty` and `TauCeti.IsTessellation.tessFaces_nonempty_iff`:
   in a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`, so a
   tessellation has `k`-faces exactly for `k ≤ d`.
-* `TauCeti.IsConvexPolyhedron.finite_faces`: a nonempty compact convex polyhedron has finitely many
-  `k`-faces.
+* `Set.Finite.faces`: finitely many exposed subsets imply
+  finitely many `k`-faces.
+* `TauCeti.IsConvexPolyhedron.finite_faces` and `Set.IsConvexPolytope.finite_faces`: nonempty
+  compact convex polyhedra and convex polytopes have finitely many `k`-faces.
 * `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
   tessellation of a Hausdorff real topological vector space has countably many cells, and so,
   each cell being a polyhedron with finitely many faces, countably many `k`-faces.
@@ -118,12 +122,22 @@ theorem mem_faces {k : ℕ} {K F : NonemptyCompacts E} :
     F ∈ faces k K ↔ IsExposed ℝ (K : Set E) F ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k :=
   Iff.rfl
 
-/-- A nonempty compact convex polyhedron `K` has finitely many `k`-faces, even in an
-infinite-dimensional ambient space. -/
+/-- If the exposed subsets of a nonempty compact set `K` form a finite set, then `K` has
+finitely many `k`-faces. -/
+theorem _root_.Set.Finite.faces {K : NonemptyCompacts E}
+    (h : {F | IsExposed ℝ (K : Set E) F}.Finite) (k : ℕ) : (faces k K).Finite :=
+  (h.preimage SetLike.coe_injective.injOn).subset fun _ hF => (mem_faces.1 hF).1
+
+/-- A nonempty compact convex polyhedron `K` has finitely many `k`-faces. -/
 theorem IsConvexPolyhedron.finite_faces {K : NonemptyCompacts E}
     (hK : IsConvexPolyhedron (K : Set E)) (k : ℕ) : (faces k K).Finite :=
-  (hK.finite_setOf_isExposed.preimage SetLike.coe_injective.injOn).subset
-    fun _ hF => (mem_faces.1 hF).1
+  hK.finite_setOf_isExposed.faces k
+
+/-- A nonempty compact convex polytope `K` has finitely many `k`-faces in a real module
+equipped with a topology, including when the module is infinite-dimensional. -/
+theorem _root_.Set.IsConvexPolytope.finite_faces {K : NonemptyCompacts E}
+    (hK : IsConvexPolytope (K : Set E)) (k : ℕ) : (faces k K).Finite :=
+  hK.finite_setOf_isExposed.faces k
 
 /-- Forgetting the compact-set bundling identifies the `k`-faces of `K` with its nonempty
 exposed subsets whose vector spans have finrank `k`. -/
