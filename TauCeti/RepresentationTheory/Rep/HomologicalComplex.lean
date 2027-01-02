@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.RepresentationTheory.Rep.Res
 
 /-!
@@ -18,6 +19,9 @@ For a noncommutative monoid they need not be morphisms of representations.
 Restriction of a representation changes only its action. The isomorphism
 `HomologicalComplex.repResForget₂Iso` identifies the underlying module complexes before
 and after restriction, naturally in maps of complexes.
+
+Finitely supported functions with values in the cycles of a complex of representations are compared
+with those with values in its terms in `HomologicalComplex.mapRange_toCycles_eq`.
 -/
 
 public section
@@ -68,6 +72,18 @@ theorem repTranslation_naturality {D : HomologicalComplex (Rep.{w} k G) c}
         D.repTranslation g := by
   ext n : 1
   exact ModuleCat.hom_ext ((φ.f n).hom.isIntertwining' g)
+
+/-- Let `y` be a finitely supported function with values in `Cᵢ` and `w` one with values in the
+cycles `Zⱼ`. If `w` is the image of `y` under the differential after the inclusion `Zⱼ ⟶ Cⱼ`, then
+it is the image of `y` under `Cᵢ ⟶ Zⱼ`. -/
+theorem mapRange_toCycles_eq {α : Type*} {i j : ι} [C.HasHomology j] (y : α →₀ C.X i)
+    (w : α →₀ C.cycles j)
+    (h : Finsupp.mapRange.linearMap (C.iCycles j).hom.toLinearMap w =
+      Finsupp.mapRange.linearMap (C.d i j).hom.toLinearMap y) :
+    Finsupp.mapRange.linearMap (C.toCycles i j).hom.toLinearMap y = w := by
+  ext a
+  exact (Rep.mono_iff_injective (C.iCycles j)).1 inferInstance
+    ((congr(($(C.toCycles_i i j)).hom (y a))).trans congr($h a).symm)
 
 section Restriction
 

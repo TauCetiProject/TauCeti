@@ -61,6 +61,8 @@ right exact.
 * `TauCeti.topFrameClass_mul_sub_topFrameClass`: the exchange relation, over every commutative ring.
 * `TauCeti.homologyπ_comp_topFrameHomologyι`: `TauCeti.topFrameHomologyι` sends the class of a cycle
   to the cycle.
+* `TauCeti.exists_homologyπ_eq_of_topFrameHomologyι_eq`: a class is represented by the chain on
+  frames which corresponds to its value under `TauCeti.topFrameHomologyι`.
 * `TauCeti.topFrameHomologyι_topFrameBoundary_single`: for `R` satisfying the rank condition, the
   class of a tuple in general position is that of the alternating sum of its faces.
 * `TauCeti.exact_topFrameHomologyι_d`: for `R` satisfying the rank condition and `n ≠ 0`, the top
@@ -73,6 +75,8 @@ right exact.
   classes `⟨a⟩` generate the coinvariants, so that linear maps
   (`TauCeti.topFrameCoinvariants_hom_ext`) and, for `k = ℤ`, additive maps
   (`TauCeti.topFrameCoinvariants_addHom_ext`) are determined by their values on them.
+* `TauCeti.subsingleton_topFrameHomology`, `TauCeti.subsingleton_topFrameCoinvariants`: over the
+  zero ring the top homology and its coinvariants vanish.
 * `TauCeti.topFrameClass_ne_zero`: the classes `⟨a₁, …, aₙ⟩` are nonzero for even `n` and
   nontrivial `k` and `R`.
 
@@ -148,6 +152,20 @@ Suslin's group `Sₙ(R)`. -/
 abbrev topFrameCoinvariants (k : Type w) [CommRing k] (R : Type u) [Ring R] (n : ℕ) : Type _ :=
   (topFrameHomology k R n).ρ.Coinvariants
 
+/-- Over the zero ring every complex of frames is exact, so the top homology vanishes. -/
+instance subsingleton_topFrameHomology (k : Type w) [Ring k] (R : Type u) [Ring R] [Subsingleton R]
+    (n : ℕ) : Subsingleton (topFrameHomology k R n) := by
+  have h : ((frameSystem R (Fin n)).chainComplex k).ExactAt n :=
+    ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem _ k fun _ ↦ ⟨0, fun _ _ ↦ by
+      rw [frameSystem_carrier]
+      exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩⟩
+  exact (Rep.isZero_iff _).1 h.isZero_homology
+
+/-- Over the zero ring the coinvariants of the top homology vanish. -/
+instance subsingleton_topFrameCoinvariants (k : Type w) [CommRing k] (R : Type u) [Ring R]
+    [Subsingleton R] (n : ℕ) : Subsingleton (topFrameCoinvariants k R n) :=
+  (Representation.Coinvariants.mk_surjective _).subsingleton
+
 end Homology
 
 section Cycles
@@ -183,6 +201,32 @@ theorem homologyπ_comp_topFrameHomologyι :
           ColumnSystem.inclusionHom k
             (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n := by
   simp [topFrameHomologyι]
+
+variable {R n} in
+/-- A class `t` in the top homology whose cycle is the chain `y` is the class of a cycle of the
+complex of frames equal to `y`. -/
+theorem exists_homologyπ_eq_of_topFrameHomologyι_eq (t : topFrameHomology k R n)
+    (y : Rep.ofMulAction k (GL (Fin n) R) ((frameSystem R (Fin n)).carrier n))
+    (h : (ColumnSystem.inclusionHom k
+      (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n).hom y =
+        (topFrameHomologyι k R n).hom t) :
+    ∃ x : ((frameSystem R (Fin n)).chainComplex k).cycles n,
+      (((frameSystem R (Fin n)).chainComplex k).iCycles n).hom x =
+        ((frameSystem R (Fin n)).chainComplexXIso k n).inv.hom y ∧
+      (((frameSystem R (Fin n)).chainComplex k).homologyπ n).hom x = t := by
+  let F := frameSystem R (Fin n)
+  let ι := ColumnSystem.inclusionHom k
+    (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n
+  obtain ⟨x, rfl⟩ := (Rep.epi_iff_surjective ((F.chainComplex k).homologyπ n)).1 inferInstance t
+  have h1 := congr(($(homologyπ_comp_topFrameHomologyι k R n)).hom x)
+  have h2 : Mono ((F.chainComplexXIso k n).hom ≫ ι) := by
+    have := ColumnSystem.mono_chainComplexInclusion_f k
+      (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n
+    rw [ColumnSystem.chainComplexInclusion_f, ← Category.assoc] at this
+    exact mono_of_mono _ ((generalPositionSystem R (Fin n)).chainComplexXIso k n).inv
+  refine ⟨x, (Rep.mono_iff_injective _).1 h2 ?_, rfl⟩
+  have h3 : (F.chainComplexXIso k n).inv ≫ (F.chainComplexXIso k n).hom ≫ ι = ι := by simp
+  exact (h1.symm.trans h.symm).trans congr(($h3).hom y).symm
 
 instance mono_topFrameHomologyι : Mono (topFrameHomologyι k R n) := by
   rw [topFrameHomologyι]
