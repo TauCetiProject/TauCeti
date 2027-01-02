@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TensorProduct.External.Basic
+public import TauCeti.Algebra.TensorProduct.External.Hom
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.Flat.Basic
 
@@ -13,13 +13,16 @@ public import Mathlib.RingTheory.Flat.Basic
 # Short exact sequences of external tensor products
 
 The tensor product of module maps is linear over the tensor product algebra `A ⊗[k] B`, acting
-externally. Tensoring a short complex in either variable preserves short exactness when the
-fixed factor is flat over the commutative ground ring. Over a field this condition is automatic,
+externally. Its underlying linear map is the image of the pure tensor of the two maps under
+`TensorProduct.externalHomMap`.
+
+Tensoring a short complex in either variable preserves short exactness when the fixed
+factor is flat over the commutative ground ring. Over a field this condition is automatic,
 independently of finite dimensionality, commutativity of the acting algebras, or semisimplicity.
 
 This supplies separate exactness in the finite algebra model of the ordinary Deligne product:
 Etingof, Gelaki, Nikshych and Ostrik, *Tensor Categories* (AMS, 2015), Definitions 1.8.5–6
-and Proposition 1.11.2(iii)–(iv). The universal property and Hom comparison are separate results.
+and Proposition 1.11.2(iii)–(iv). The universal property is a separate result.
 -/
 
 public section
@@ -77,6 +80,17 @@ theorem externalTensor_hom_restrictScalars (f : X →ₗ[A] X') (g : Y →ₗ[B]
     (externalTensor (k := k) f g).hom.restrictScalars k =
       TensorProduct.map (f.restrictScalars k) (g.restrictScalars k) :=
   (rfl)
+
+/-- The underlying linear map of the external tensor of two morphisms is the
+image of their pure tensor under the Hom comparison map. -/
+theorem externalTensor_hom (f : X →ₗ[A] X') (g : Y →ₗ[B] Y') :
+    (externalTensor (k := k) f g).hom =
+      TensorProduct.externalHomMap k A B X Y X' Y' (f ⊗ₜ[k] g) := by
+  apply LinearMap.restrictScalars_injective k
+  rw [externalTensor_hom_restrictScalars]
+  exact TensorProduct.ext' fun x y ↦ by
+    simp only [TensorProduct.map_tmul, LinearMap.restrictScalars_apply,
+      TensorProduct.externalHomMap_tmul_apply]
 
 /-- The external tensor map applies each map to its own pure tensor factor.
 
