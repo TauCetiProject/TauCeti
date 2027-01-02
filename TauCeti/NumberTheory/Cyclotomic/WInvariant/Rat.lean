@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Normal.Defs
+public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
+import TauCeti.NumberTheory.Bernoulli.PadicIntegral
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
+import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
 import TauCeti.NumberTheory.Padics.PadicVal.Int
 
@@ -26,14 +29,23 @@ where the product runs over the odd primes `ℓ` such that `ℓ - 1` divides `i`
 unity are taken in any normal extension `K` of `ℚ` that contains all of them, for instance an
 algebraic closure or the maximal abelian extension of `ℚ`.
 
-The group `W_i(ℚ)` is the target of the `e`-invariant on the torsion of `K_{2i-1}(ℤ)`. For even
-`i > 0`, the number `w_i(ℚ)` is the denominator of `B_i / 2i`.
+For `k ≥ 1`, the number `w_{2k}(ℚ)` is the denominator of `B_{2k} / 4k`, where `B_{2k}` is the
+Bernoulli number. Both have the same exponent at every prime `p`: it is `1 + v_p(4k)` if `p - 1`
+divides `2k`, and `0` otherwise. For the denominator this uses the theorem of von Staudt and Clausen
+if `p - 1` divides `2k`, and the `p`-integrality of `B_{2k} / 2k` otherwise.
+
+The group `W_i(ℚ)` is the target of the `e`-invariant on the torsion of `K_{2i-1}(ℤ)`.
 
 ## Main results
 
 * `TauCeti.wInvariant_rat_of_odd`: `w_i(ℚ) = 2` for odd `i`.
 * `TauCeti.wInvariant_rat_of_even`: the product formula for `w_i(ℚ)` for even `i ≠ 0`.
 * `TauCeti.wInvariant_rat_two`: `w_2(ℚ) = 24`.
+* `TauCeti.factorization_wInvariant_rat_of_even`: the exponent of a prime in `w_i(ℚ)`, for even
+  `i ≠ 0`.
+* `TauCeti.wInvariant_rat_two_mul`: `w_{2k}(ℚ)` is the denominator of `B_{2k} / 4k`, for `k ≠ 0`.
+* `TauCeti.prime_dvd_wInvariant_rat_iff`: a prime `p` divides `w_i(ℚ)` exactly when `p - 1`
+  divides `i`.
 
 ## References
 
@@ -81,5 +93,49 @@ theorem wInvariant_rat_two : wInvariant ℚ K 2 = 24 := by
     padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 1) (by norm_num) (by norm_num),
     padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num)]
   norm_num
+
+/-- **The exponent of a prime in `w_i(ℚ)`, for even `i ≠ 0`.** It is `1 + v_p(2i)` if `p - 1`
+divides `i`, and `0` otherwise. The factor `2` in `2i` only matters for `p = 2`. -/
+theorem factorization_wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) {p : ℕ} (hp : p.Prime) :
+    (wInvariant ℚ K i).factorization p =
+      if ((p - 1 : ℕ) : ℤ) ∣ i then 1 + padicValInt p (2 * i) else 0 := by
+  have (n : ℕ) [NeZero n] : HasEnoughRootsOfUnity K n :=
+    ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨n, NeZero.pos n⟩
+  have := Fact.mk hp
+  have := WInvariant.finite_of_numberField ℚ K hi
+  refine Nat.pow_right_injective hp.two_le ?_
+  beta_reduce
+  rw [← WInvariant.natCard_primary _ _ _ hp, padicValInt.mul two_ne_zero hi]
+  obtain rfl | hp2 := eq_or_ne p 2
+  · rw [WInvariant.natCard_primary_two_rat K hi, ite_eq_right (Int.not_odd_iff_even.2 h2),
+      show padicValInt 2 2 = 1 from padicValInt_self]
+    simp [← add_assoc]
+  · have : padicValInt p 2 = 0 := padicValInt.eq_zero_of_not_dvd
+      (by exact_mod_cast fun h ↦ hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 h))
+    rw [WInvariant.natCard_primary_rat K hp2 hi, this, zero_add, apply_ite (p ^ ·), pow_zero]
+
+/-- **`w_{2k}(ℚ)` is the denominator of `B_{2k} / 4k`** in lowest terms, for `k ≠ 0`. -/
+theorem wInvariant_rat_two_mul {k : ℕ} (hk : k ≠ 0) :
+    wInvariant ℚ K (2 * k) = (bernoulli (2 * k) / (4 * k)).den := by
+  have hk' : (2 * k : ℤ) ≠ 0 := by simpa using hk
+  have := WInvariant.finite_of_numberField ℚ K hk'
+  refine Nat.eq_of_factorization_eq ?_ (Rat.den_ne_zero _) fun p ↦ ?_
+  · rw [wInvariant_def]
+    exact Nat.card_pos.ne'
+  by_cases hp : p.Prime
+  · have := Fact.mk hp
+    rw [factorization_wInvariant_rat_of_even K hk' (even_two_mul _) hp,
+      factorization_den_bernoulli_two_mul_div_four_mul hk, ← Nat.multiplicity_eq_factorization hp,
+      show (2 * (2 * k) : ℤ) = (4 * k : ℕ) by push_cast; ring]
+    norm_cast
+  · rw [Nat.factorization_eq_zero_of_not_prime _ hp, Nat.factorization_eq_zero_of_not_prime _ hp]
+
+/-- **The prime divisors of `w_i(ℚ)`.** A prime `p` divides `w_i(ℚ)` exactly when `p - 1` divides
+`i`. This holds for every integer `i`; for odd `i` only `p = 2` qualifies, and `w_0(ℚ) = 0`. -/
+theorem prime_dvd_wInvariant_rat_iff {p : ℕ} (hp : p.Prime) :
+    p ∣ wInvariant ℚ K i ↔ ((p - 1 : ℕ) : ℤ) ∣ i := by
+  have := Fact.mk hp
+  have : HasEnoughRootsOfUnity K p := ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨p, hp.pos⟩
+  exact WInvariant.dvd_wInvariant_iff_of_coprime_discr (by simp)
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.ModEq
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.ZMod.Torsion
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.ZMod.PrimitiveRoot
 
@@ -33,6 +34,8 @@ unit in `R` for every `k : ℕ` not divisible by `p - 1`
 * `Nat.Coprime.exists_modEq_one_forall_isUnit_pow_sub_one`: for a prime `p` coprime to `N` and any
   `ℤ_[p]`-algebra `R`, there is `a : ℕ` with `a ≡ 1 [MOD N]`, `p.Coprime a`, and
   `IsUnit ((a : R) ^ k - 1)` for all `k : ℕ` with `¬ (p - 1) ∣ k`.
+* `PadicInt.exists_unit_forall_isUnit_pow_sub_one`: there is a unit `u` of `ℤ_[p]` with
+  `IsUnit (u ^ k - 1)` for all `k : ℕ` with `¬ p - 1 ∣ k`.
 
 ## Provenance
 
@@ -72,3 +75,11 @@ theorem exists_modEq_one_forall_isUnit_pow_sub_one {p N : ℕ} [Fact p.Prime]
   simpa using h_unit.map (algebraMap ℤ_[p] R)
 
 end Nat.Coprime
+
+/-- There is a unit `u` of `ℤ_[p]` such that `u ^ k - 1` is a unit for every `k : ℕ` not divisible
+by `p - 1`. -/
+theorem PadicInt.exists_unit_forall_isUnit_pow_sub_one (p : ℕ) [Fact p.Prime] :
+    ∃ u : ℤ_[p]ˣ, ∀ k : ℕ, ¬ p - 1 ∣ k → IsUnit ((u : ℤ_[p]) ^ k - 1) := by
+  obtain ⟨a, -, ha, h⟩ :=
+    Nat.Coprime.exists_modEq_one_forall_isUnit_pow_sub_one (R := ℤ_[p]) p.coprime_one_right
+  exact ⟨(isUnit_natCast_of_coprime ha).unit, by simpa only [IsUnit.unit_spec] using h⟩
