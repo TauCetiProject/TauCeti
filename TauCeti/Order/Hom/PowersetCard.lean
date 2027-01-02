@@ -24,7 +24,10 @@ import TauCeti.Order.Hom.Basic
 
 This file collects enumerations of fixed-cardinality subsets through Mathlib's
 `Set.powersetCard.ofFinEmbEquiv`, together with the sum and product formulas for its increasing
-enumeration.
+enumeration. An embedding of `Fin n` into a linear order is, in exactly one way, a permutation of
+`Fin n` followed by the increasing enumeration of its image
+(`Set.powersetCard.sigmaPermEquivEmbedding`), so a sum over the embeddings is a sum over the
+`n`-element subsets and the permutations of `Fin n`.
 
 In a linear order, a two-element finite set is listed once as an increasing pair `a < b`
 (`Set.powersetCard.ofLtPair`), and a three-element finite set is listed once as an increasing
@@ -83,6 +86,50 @@ theorem image_ofFinEmbEquiv_symm_univ [DecidableEq I] {n : ℕ} (s : powersetCar
     Finset.univ.image (ofFinEmbEquiv.symm s) = (s : Finset I) := by
   rw [ofFinEmbEquiv_symm_apply]
   convert image_orderEmbOfFin_univ s.val (mem_iff.1 s.prop)
+
+/-- Each embedding `Fin n ↪ I` is, in exactly one way, a permutation of `Fin n` followed by the
+increasing enumeration of an `n`-element subset of `I`, namely its image. -/
+noncomputable def sigmaPermEquivEmbedding {n : ℕ} :
+    (Σ _ : powersetCard I n, Equiv.Perm (Fin n)) ≃ (Fin n ↪ I) :=
+  -- The `show` records the proof at type `Function.Bijective`, which
+  -- `sigmaPermEquivEmbedding_apply` needs to rewrite with `Equiv.ofBijective_apply`.
+  Equiv.ofBijective (fun x ↦ x.2.toEmbedding.trans (ofFinEmbEquiv.symm x.1).toEmbedding) <|
+    show Function.Bijective _ by
+    have himage (x : Σ _ : powersetCard I n, Equiv.Perm (Fin n)) :
+        ofFinEmb n I (x.2.toEmbedding.trans (ofFinEmbEquiv.symm x.1).toEmbedding) = x.1 := by
+      rw [ofFinEmb_trans_perm, ← ofFinEmbEquiv_apply, Equiv.apply_symm_apply]
+    refine ⟨fun x x' h ↦ ?_, fun m ↦ ?_⟩
+    · obtain ⟨s, τ⟩ := x
+      obtain ⟨s', τ'⟩ := x'
+      obtain rfl : s = s' := (himage _).symm.trans ((congrArg _ h).trans (himage _))
+      refine congrArg (Sigma.mk s) (Equiv.ext fun i ↦ ?_)
+      exact (ofFinEmbEquiv.symm s).injective (DFunLike.congr_fun h i)
+    · -- The subset is the image of `m`, and the permutation compares `m` with its enumeration.
+      set s := ofFinEmb n I m
+      obtain ⟨τ, hτ⟩ := (ofFinEmb_eq_iff_exists_perm m (ofFinEmbEquiv.symm s).toEmbedding).1 <| by
+        rw [← ofFinEmbEquiv_apply, Equiv.apply_symm_apply]
+      exact ⟨⟨s, τ⟩, Function.Embedding.ext fun i ↦ (congrFun hτ i).symm⟩
+
+/-- The embedding attached to a subset `s` and a permutation `τ` enumerates `s` in the order `τ`.
+-/
+@[simp]
+theorem sigmaPermEquivEmbedding_apply {n : ℕ} (x : Σ _ : powersetCard I n, Equiv.Perm (Fin n)) :
+    sigmaPermEquivEmbedding x = x.2.toEmbedding.trans (ofFinEmbEquiv.symm x.1).toEmbedding := by
+  rw [sigmaPermEquivEmbedding, Equiv.ofBijective_apply]
+
+/-- A product over the embeddings `Fin n ↪ I` is a product over the `n`-element subsets `s` of `I`
+and the permutations `τ` of `Fin n`, of the factor at the enumeration of `s` in the order `τ`. -/
+@[to_additive /-- A sum over the embeddings `Fin n ↪ I` is a sum over the `n`-element subsets `s`
+of `I` and the permutations `τ` of `Fin n`, of the term at the enumeration of `s` in the order
+`τ`. -/]
+theorem prod_embedding_eq_prod_prod_perm [Fintype I] {n : ℕ} {M : Type*} [CommMonoid M]
+    (f : (Fin n ↪ I) → M) :
+    ∏ m, f m = ∏ s : powersetCard I n, ∏ τ : Equiv.Perm (Fin n),
+      f (τ.toEmbedding.trans (ofFinEmbEquiv.symm s).toEmbedding) :=
+  (Fintype.prod_equiv sigmaPermEquivEmbedding _ f fun x ↦ by
+    rw [sigmaPermEquivEmbedding_apply]).symm.trans <|
+    Fintype.prod_sigma fun x : Σ _ : powersetCard I n, Equiv.Perm (Fin n) ↦
+      f (x.2.toEmbedding.trans (ofFinEmbEquiv.symm x.1).toEmbedding)
 
 /-- The increasing pairs `a < b` of a linear order enumerate its two-element sets, by
 `(a, b) ↦ {a, b}`. -/

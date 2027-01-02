@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
 public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Combinatorics.Quiver.Path.Weight
-import TauCeti.Data.Set.PowersetCard
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # The Cauchy–Binet formula from the Lindström–Gessel–Viennot lemma
@@ -22,10 +22,11 @@ A path from the source `i` to the sink `j` is determined by the middle vertex it
 so the path matrix is `X * Yᵀ`, where `X = Matrix.of x` and `Y = Matrix.of y`
 (`pathMatrix_weight`). A family of paths whose `i`-th path runs from the source `σ i` to the
 sink `i` is vertex-disjoint exactly when its middle vertices are distinct, so the vertex-disjoint
-families of each type are indexed by the embeddings `Fin p ↪ ι` (`disjointWeight_comp_perm`).
-Grouping the embeddings by their image turns the signed sum of the Lindström–Gessel–Viennot
-lemma into the sum of the products of the Plücker coordinates of `x` and `y`
-(`sum_sign_smul_disjointWeight`). The lemma `TauCeti.Quiver.det_pathMatrix` therefore gives the
+families of each type are indexed by the embeddings `Fin p ↪ ι`
+(`disjointWeight_comp_eq_sum_embedding`). Grouping the embeddings by their image
+(`Set.powersetCard.sum_embedding_eq_sum_sum_perm`) turns the signed sum of the
+Lindström–Gessel–Viennot lemma into the sum of the products of the Plücker coordinates of `x` and
+`y` (`sum_sign_smul_disjointWeight`). The lemma `TauCeti.Quiver.det_pathMatrix` therefore gives the
 Cauchy–Binet formula `det (X * Yᵀ) = ∑ₛ plucker x s * plucker y s`, which is
 `TauCeti.det_mul_transpose_eq_sum_plucker_mul`; the example at the end of the file derives it
 this way.
@@ -181,7 +182,7 @@ theorem isVertexDisjoint_via_iff (σ : Perm (Fin p)) (m : Fin p → ι) :
 /-- The vertex-disjoint families whose `i`-th path runs from the source `σ i` to the sink `i`
 have total weight `∑ₘ ∏ᵢ x (σ i) (m i) * y i (m i)`, summed over the embeddings `m : Fin p ↪ ι`
 that record their middle vertices. -/
-theorem disjointWeight_comp_perm [CommSemiring R] [Fintype ι] (x y : Fin p → ι → R)
+theorem disjointWeight_comp_eq_sum_embedding [CommSemiring R] [Fintype ι] (x y : Fin p → ι → R)
     (σ : Perm (Fin p)) :
     disjointWeight (weight x y) (source ∘ σ) sink =
       ∑ m : Fin p ↪ ι, ∏ i, x (σ i) (m i) * y i (m i) := by
@@ -208,29 +209,6 @@ section Plucker
 
 variable [Fintype ι] [LinearOrder ι]
 
-/-- Each embedding `Fin p ↪ ι` is, in exactly one way, a permutation of `Fin p` followed by the
-increasing enumeration of a `p`-element subset of `ι`. -/
-private theorem sum_embedding_eq_sum_sum_perm {M : Type*} [AddCommMonoid M]
-    (f : (Fin p ↪ ι) → M) :
-    ∑ m, f m = ∑ s : Set.powersetCard ι p, ∑ τ : Perm (Fin p),
-      f (τ.toEmbedding.trans (ofFinEmbEquiv.symm s).toEmbedding) := by
-  let g : (Σ _ : Set.powersetCard ι p, Perm (Fin p)) → (Fin p ↪ ι) :=
-    fun x ↦ x.2.toEmbedding.trans (ofFinEmbEquiv.symm x.1).toEmbedding
-  have himage (x) : ofFinEmb p ι (g x) = x.1 := by
-    rw [ofFinEmb_trans_perm, ← ofFinEmbEquiv_apply, apply_symm_apply]
-  have hg : Function.Bijective g := by
-    refine ⟨fun x x' h ↦ ?_, fun m ↦ ?_⟩
-    · obtain ⟨s, τ⟩ := x
-      obtain ⟨s', τ'⟩ := x'
-      obtain rfl : s = s' := (himage _).symm.trans ((congrArg _ h).trans (himage _))
-      refine congrArg (Sigma.mk s) (Equiv.ext fun i ↦ ?_)
-      exact (ofFinEmbEquiv.symm s).injective (DFunLike.congr_fun h i)
-    · set s := ofFinEmb p ι m
-      obtain ⟨τ, hτ⟩ := (ofFinEmb_eq_iff_exists_perm m (ofFinEmbEquiv.symm s).toEmbedding).1 <| by
-        rw [← ofFinEmbEquiv_apply, apply_symm_apply]
-      exact ⟨⟨s, τ⟩, Function.Embedding.ext fun i ↦ (congrFun hτ i).symm⟩
-  exact (Fintype.sum_bijective g hg _ _ fun _ ↦ rfl).symm.trans (Fintype.sum_sigma _)
-
 variable {R : Type*} [CommRing R]
 
 /-- The signed sum of the Lindström–Gessel–Viennot lemma for the Cauchy–Binet network is the sum,
@@ -239,7 +217,7 @@ at `s`. -/
 theorem sum_sign_smul_disjointWeight (x y : Fin p → ι → R) :
     ∑ σ : Perm (Fin p), Perm.sign σ • disjointWeight (weight x y) (source ∘ σ) sink =
       ∑ s, plucker x s * plucker y s := by
-  simp_rw [disjointWeight_comp_perm, Finset.smul_sum]
+  simp_rw [disjointWeight_comp_eq_sum_embedding, Finset.smul_sum]
   rw [Finset.sum_comm, sum_embedding_eq_sum_sum_perm]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   -- The sum over the types `σ` is the minor of `x` on the columns `ofFinEmbEquiv.symm s ∘ τ`.
