@@ -25,8 +25,8 @@ Let `λ` be a cocharacter of `𝒢` over `O` such that `P(λ)` and `P(-λ)` are 
 
 The file also proves that the double cosets `𝒢(O) μ(ϖ) 𝒢(O)` of different dominant cocharacters `μ`
 of `𝒢` are disjoint. Here `ϖ` is a uniformizer, and `μ` is dominant if `P(λ) ⊆ P(μ)` and
-`P(-λ) ⊆ P(-μ)`. This part holds over every discrete valuation ring `O`, and `P(λ)` and `P(-λ)` need
-not be parabolic.
+`P(-λ) ⊆ P(-μ)`. This part holds over every discrete valuation ring `O` if `G` is connected, and
+`P(λ)` and `P(-λ)` need not be parabolic.
 
 The hypothesis on the fibres holds for a reductive model, by
 `TauCeti.IntegralModel.SmoothModel.IsReductive.hasConnectedFibers`. In that case `𝒢(O)` is a
@@ -53,15 +53,6 @@ namespace TauCeti.IntegralModel.SmoothModel
 
 universe u
 
-/-- The base change to `K` of the coordinate ring of a smooth model with connected fibres has
-connected spectrum. -/
-private theorem HasConnectedFibers.connectedSpace_baseChange {O K : Type u} [CommRing O]
-    [IsLocalRing O] [Field K] [Algebra O K] {H : FiniteTypeCommHopfAlgCat.{u, u} K}
-    {𝒢 : SmoothModel O K H} (h𝒢 : 𝒢.HasConnectedFibers) :
-    ConnectedSpace (PrimeSpectrum (K ⊗[O] 𝒢.coord)) :=
-  ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
-    ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso.symm) h𝒢.genericFiber).connectedSpace
-
 section Existence
 
 variable {O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -87,7 +78,9 @@ theorem integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ (h𝒢 :
   intro m
   have : ConnectedSpace (PrimeSpectrum (ResidueField O ⊗[O] 𝒢.coord)) :=
     h𝒢.specialFiber.connectedSpace
-  have := h𝒢.connectedSpace_baseChange
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[O] 𝒢.coord)) :=
+    ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
+      ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso.symm) h𝒢.genericFiber).connectedSpace
   let φ := FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv
   have hφ : Function.Surjective φ :=
     fun a ↦ ⟨_, FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply 𝒢.genericFiberIso a⟩
@@ -167,11 +160,12 @@ theorem mem_doubleCoset_integralPoints_iff_hasRelativePosition
   exact (DoubleCoset.mem_doubleCoset_image_iff hΦ _ _ _ _).symm
 
 /-- **Different dominant cocharacters have different double cosets.** Let `𝒢` be a smooth model of
-`G` with connected fibres, for instance a reductive model, and let `l` be a cocharacter of `𝒢`. Let
-`m` and `m'` be cocharacters of `𝒢` which are dominant for `l`: the dynamic parabolic subgroups
-satisfy `P(l) ⊆ P(m)` and `P(-l) ⊆ P(-m)`, and likewise for `m'`. If a point of `G(K)` lies in both
-double cosets `𝒢(O) m(ϖ) 𝒢(O)` and `𝒢(O) m'(ϖ) 𝒢(O)`, for a uniformizer `ϖ`, then `m = m'`. -/
-theorem eq_of_mem_doubleCoset_integralPoints [IsFractionRing O K] (h𝒢 : 𝒢.HasConnectedFibers)
+a connected group `G`, for instance a reductive model, and let `l` be a cocharacter of `𝒢`. Let `m`
+and `m'` be cocharacters of `𝒢` which are dominant for `l`: the dynamic parabolic subgroups satisfy
+`P(l) ⊆ P(m)` and `P(-l) ⊆ P(-m)`, and likewise for `m'`. If a point of `G(K)` lies in both double
+cosets `𝒢(O) m(ϖ) 𝒢(O)` and `𝒢(O) m'(ϖ) 𝒢(O)`, for a uniformizer `ϖ`, then `m = m'`. -/
+theorem eq_of_mem_doubleCoset_integralPoints [IsFractionRing O K]
+    [ConnectedSpace (PrimeSpectrum H)]
     {l m m' : 𝒢.coord →ₐc[O] LaurentPolynomial O}
     (hm : parabolicDefiningHopfIdeal m ≤ parabolicDefiningHopfIdeal l)
     (hm₀ : parabolicDefiningHopfIdeal m.oppositeCocharacter ≤
@@ -186,7 +180,10 @@ theorem eq_of_mem_doubleCoset_integralPoints [IsFractionRing O K] (h𝒢 : 𝒢.
     (hg' : g ∈ DoubleCoset.doubleCoset (pointsHom K ((m'.baseChangeCocharacter K).comp
       (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)) t)
       𝒢.integralPoints 𝒢.integralPoints) : m = m' := by
-  have := h𝒢.connectedSpace_baseChange
+  let e := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[O] 𝒢.coord)) :=
+    (PrimeSpectrum.homeomorphOfRingEquiv
+      (BialgEquiv.toAlgEquiv e).toRingEquiv).connectedSpace_iff.mpr ‹_›
   exact ((mem_doubleCoset_integralPoints_iff_hasRelativePosition hϖ ht).mp
     hg).eq_of_parabolicDefiningHopfIdeal_le
       ((mem_doubleCoset_integralPoints_iff_hasRelativePosition hϖ ht).mp hg') hm hm₀ hm' hm'₀
