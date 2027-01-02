@@ -22,7 +22,7 @@ No positivity or invertibility of the loop parameter is required.
 The Jones–Wenzl projection belongs to the trace radical precisely when its quantum
 dimension vanishes, provided the quantum integers used in its construction are units.
 Under that same unit hypothesis, every radical element is a multiple of the projection.
-The radical vanishes if the next quantum integer is a unit and is spanned by the projection
+The radical vanishes if the next quantum integer is right regular and is spanned by the projection
 if the next quantum integer is zero. For real loop parameters over `ℂ`, positivity of the
 quantum integers through `[n + 1]` gives a zero radical, in particular when `δ ≥ 2`.
 
@@ -328,28 +328,35 @@ private theorem eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ {n : ℕ}
         hprev i x hx), aug_jonesWenzl, one_smul]
     _ = _ := mul_jonesWenzl h x
 
-/-- The Markov trace pairing is nondegenerate when the quantum integers through `[n + 1]`
-are units. -/
-theorem traceRadical_eq_bot_of_isUnit_qInt {n : ℕ}
-    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) : htr.traceRadical n = ⊥ := by
-  have hbot {k : ℕ} (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsUnit (qInt R δ j))
+/-- The Markov trace pairing is nondegenerate when the quantum integers through `[n]` are units
+and multiplication by `[n + 1]` is injective. -/
+theorem traceRadical_eq_bot_of_isRightRegular_qInt {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (hreg : IsRightRegular (qInt R δ (n + 1))) : htr.traceRadical n = ⊥ := by
+  have hbot {k : ℕ} (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
+      (hreg : IsRightRegular (qInt R δ (k + 1)))
       (heq : ∀ x ∈ htr.traceRadical k, x = aug x • jonesWenzl δ k) :
       htr.traceRadical k = ⊥ := by
     refine eq_bot_iff.mpr fun x hx ↦ Ideal.mem_bot.mpr ?_
-    have h' (j : ℕ) (hj : j ∈ Finset.Icc 1 k) : IsUnit (qInt R δ j) :=
-      h j (Finset.Icc_subset_Icc_right (Nat.le_succ k) hj)
     have hzero := (htr.mem_traceRadical_iff.1 hx) 1
-    rw [mul_one, heq x hx, map_smul, htr.map_jonesWenzl _ h', smul_eq_mul] at hzero
-    have hu := h (k + 1) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
-    rw [heq x hx, hu.mul_right_cancel (hzero.trans (zero_mul _).symm), zero_smul]
+    rw [mul_one, heq x hx, map_smul, htr.map_jonesWenzl _ h, smul_eq_mul] at hzero
+    rw [heq x hx, hreg (hzero.trans (zero_mul _).symm), zero_smul]
   induction n using Nat.twoStepInduction with
-  | zero => exact hbot h fun x _ ↦ eq_aug_smul_jonesWenzl_of_le_one (Nat.zero_le _) x
-  | one => exact hbot h fun x _ ↦ eq_aug_smul_jonesWenzl_of_le_one le_rfl x
+  | zero => exact hbot h hreg fun x _ ↦ eq_aug_smul_jonesWenzl_of_le_one (Nat.zero_le _) x
+  | one => exact hbot h hreg fun x _ ↦ eq_aug_smul_jonesWenzl_of_le_one le_rfl x
   | more n _ ih =>
-    have h' (k : ℕ) (hk : k ∈ Finset.Icc 1 (n + 2)) : IsUnit (qInt R δ k) :=
-      h k (Finset.Icc_subset_Icc_right (Nat.le_succ (n + 2)) hk)
-    exact hbot h fun _ hx ↦
-      htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ (ih h') h' hx
+    have hprev := ih (fun k hk ↦ h k (Finset.Icc_subset_Icc_right (Nat.le_succ _) hk))
+      (h (n + 2) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)).isRegular.right
+    exact hbot h hreg fun _ hx ↦
+      htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ hprev h hx
+
+/-- The Markov trace pairing is nondegenerate when the quantum integers through `[n + 1]`
+are units. -/
+theorem traceRadical_eq_bot_of_isUnit_qInt {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) : htr.traceRadical n = ⊥ :=
+  htr.traceRadical_eq_bot_of_isRightRegular_qInt
+    (fun k hk ↦ h k (Finset.Icc_subset_Icc_right (Nat.le_succ _) hk))
+    (h (n + 1) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)).isRegular.right
 
 section RealParameter
 

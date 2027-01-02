@@ -181,6 +181,11 @@ theorem aug_jonesWenzl : ∀ n, aug (jonesWenzl δ n) = 1
   | 1 => by simp
   | m + 2 => by simp [jonesWenzl_add_two, aug_jonesWenzl (m + 1)]
 
+/-- The Jones–Wenzl projection over a nontrivial ring is nonzero at every loop value. -/
+theorem jonesWenzl_ne_zero [Nontrivial R] (n : ℕ) : jonesWenzl δ n ≠ 0 := by
+  intro h
+  exact zero_ne_one (α := R) (by simpa [h] using aug_jonesWenzl (δ := δ) n)
+
 /-- On at most one strand, every element is its augmentation times the Jones–Wenzl projection. -/
 theorem eq_aug_smul_jonesWenzl_of_le_one {n : ℕ} (hn : n ≤ 1) (x : TemperleyLieb R δ n) :
     x = aug x • jonesWenzl δ n := by
