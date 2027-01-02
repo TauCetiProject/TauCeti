@@ -215,4 +215,36 @@ theorem exists_e_last_mul_strandIncl_mul_e_last_eq (x : TemperleyLieb R δ (n + 
         strandIncl (strandIncl y) * e δ (Fin.last (n + 1)) :=
   sandwich_of_span_towerSpanningSet_eq_top (span_towerSpanningSet_eq_top n) x
 
+/-- In the product `x * e_last`, the left factor can be taken from the previous stage. -/
+theorem exists_mul_e_last_eq_strandIncl_mul_e_last (x : TemperleyLieb R δ (n + 2)) :
+    ∃ y : TemperleyLieb R δ (n + 1),
+      x * e δ (Fin.last n) = strandIncl y * e δ (Fin.last n) := by
+  have hx : x ∈ Submodule.span R (towerSpanningSet R δ n) := by
+    rw [span_towerSpanningSet_eq_top]
+    exact Submodule.mem_top
+  induction hx using Submodule.span_induction with
+  | mem z hz =>
+    rcases hz with (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
+    · exact ⟨a, rfl⟩
+    · have hs : ∃ c : TemperleyLieb R δ (n + 1),
+          e δ (Fin.last n) * strandIncl b * e δ (Fin.last n) =
+            strandIncl c * e δ (Fin.last n) := by
+        cases n with
+        | zero => exact sandwich_two b
+        | succ n =>
+          obtain ⟨c, hc⟩ := exists_e_last_mul_strandIncl_mul_e_last_eq b
+          exact ⟨strandIncl c, hc⟩
+      obtain ⟨c, hc⟩ := hs
+      refine ⟨a * c, ?_⟩
+      simp only [map_mul, mul_assoc] at hc ⊢
+      rw [hc]
+  | zero => exact ⟨0, by simp⟩
+  | add a b _ _ ha hb =>
+    obtain ⟨a', ha⟩ := ha
+    obtain ⟨b', hb⟩ := hb
+    exact ⟨a' + b', by simp only [add_mul, map_add, ha, hb]⟩
+  | smul r a _ ha =>
+    obtain ⟨a', ha⟩ := ha
+    exact ⟨r • a', by simp only [map_smul, smul_mul_assoc, ha]⟩
+
 end TauCeti.TemperleyLieb

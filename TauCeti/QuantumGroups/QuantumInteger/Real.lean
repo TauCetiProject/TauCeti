@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.Order.Floor.Semiring
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+import TauCeti.QuantumGroups.QuantumInteger.OfReal
 
 /-!
 # Signs of quantum integers at real loop parameters
@@ -72,6 +73,16 @@ theorem qInt_two_mul_cos_pi_div_pos {m n : ℕ} (hn : 0 < n) (hnm : n < m) :
   rw [← mul_div_assoc, div_lt_iff₀ hm]
   have hnm' : (n : ℝ) < m := by exact_mod_cast hnm
   nlinarith [pi_pos]
+
+/-- The quantum integers before `[m]` are units over ℂ at the discrete cosine parameter. -/
+theorem isUnit_qInt_ofReal_two_mul_cos_pi_div {m n : ℕ} (hn : 0 < n) (hnm : n < m) :
+    IsUnit (qInt ℂ ((2 * cos (π / m) : ℝ) : ℂ) n) :=
+  isUnit_qInt_ofReal_of_pos (qInt_two_mul_cos_pi_div_pos hn hnm)
+
+/-- The complex quantum integer `[m]` vanishes at the discrete cosine parameter. -/
+theorem qInt_ofReal_two_mul_cos_pi_div_eq_zero {m : ℕ} (hm : 2 ≤ m) :
+    qInt ℂ ((2 * cos (π / m) : ℝ) : ℂ) m = 0 := by
+  rw [← ofReal_qInt, qInt_two_mul_cos_pi_div_eq_zero hm, Complex.ofReal_zero]
 
 /-- For a nonintegral `π / θ`, every positive index at most its floor has positive weight. -/
 theorem qInt_two_mul_cos_pos_of_le_floor {θ : ℝ} (hθ : 0 < θ)
