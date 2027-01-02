@@ -170,6 +170,45 @@ theorem IntertwiningMap.equivLinearMapAugmentedIwasawaAlgebra_symm_apply
     IntertwiningMap.equivLinearMapAugmentedIwasawaAlgebra (ρ := ρ) (σ := σ).symm f v = f v :=
   (rfl)
 
+namespace IntertwiningMap
+
+/-- Applying `equivLinearMapAugmentedIwasawaAlgebra.symm` to the `A⟨G⟩`-linear map attached to
+an intertwining map recovers the intertwining map. -/
+@[simp]
+theorem equivLinearMapAugmentedIwasawaAlgebra_symm_toAugmentedIwasawaAlgebraLinearMap
+    [IsSmooth ρ] [IsSmooth σ] (f : ρ.IntertwiningMap σ) :
+    letI := ρ.augmentedIwasawaAlgebraModule
+    letI := σ.augmentedIwasawaAlgebraModule
+    haveI := σ.isScalarTower_augmentedIwasawaAlgebraModule
+    equivLinearMapAugmentedIwasawaAlgebra (ρ := ρ) (σ := σ).symm
+      f.toAugmentedIwasawaAlgebraLinearMap = f := by
+  let := ρ.augmentedIwasawaAlgebraModule
+  let := σ.augmentedIwasawaAlgebraModule
+  have := σ.isScalarTower_augmentedIwasawaAlgebraModule
+  exact LinearEquiv.symm_apply_apply
+    (equivLinearMapAugmentedIwasawaAlgebra (ρ := ρ) (σ := σ)) f
+
+/-- Passing back to an `A⟨G⟩`-linear map from `equivLinearMapAugmentedIwasawaAlgebra.symm`
+recovers the original `A⟨G⟩`-linear map. -/
+@[simp]
+theorem toAugmentedIwasawaAlgebraLinearMap_equivLinearMapAugmentedIwasawaAlgebra_symm
+    [IsSmooth ρ] [IsSmooth σ]
+    (f : letI := ρ.augmentedIwasawaAlgebraModule
+         letI := σ.augmentedIwasawaAlgebraModule
+         V →ₗ[augmentedIwasawaAlgebra A G] W) :
+    letI := ρ.augmentedIwasawaAlgebraModule
+    letI := σ.augmentedIwasawaAlgebraModule
+    haveI := σ.isScalarTower_augmentedIwasawaAlgebraModule
+    (equivLinearMapAugmentedIwasawaAlgebra (ρ := ρ) (σ := σ).symm
+      f).toAugmentedIwasawaAlgebraLinearMap = f := by
+  let := ρ.augmentedIwasawaAlgebraModule
+  let := σ.augmentedIwasawaAlgebraModule
+  have := σ.isScalarTower_augmentedIwasawaAlgebraModule
+  exact LinearEquiv.apply_symm_apply
+    (equivLinearMapAugmentedIwasawaAlgebra (ρ := ρ) (σ := σ)) f
+
+end IntertwiningMap
+
 /-- **Subrepresentations of a smooth representation correspond to `A⟨G⟩`-submodules.** -/
 noncomputable def orderIsoAugmentedIwasawaAlgebraSubmodule
     (ρ : Representation A G V) [IsSmooth ρ] :

@@ -33,6 +33,8 @@ The map `A⟨G⟩ ⊗_{A[[U]]} W → c-Ind_U^G W` is induced by the identity-cos
   tensor `x ⊗ w` to the action of `x` on the identity-coset vector of `w`.
 * `Representation.compactInductionEquivBalancedExtension_compactInductionUnit`: the isomorphism
   sends the identity-coset vector of `w` to `1 ⊗ w`.
+* `Representation.compactInductionEquivBalancedExtension_asAugmentedIwasawaAlgebraHom_compactInductionUnit`:
+  the isomorphism sends the action of `x ∈ A⟨G⟩` on the identity-coset vector of `w` to `x ⊗ w`.
 * `Representation.compactInductionEquivBalancedExtension_compactInductionMap`: naturality of the
   isomorphism in `σ`, carrying `compactInductionMap φ` to `BalancedExtension.map`.
 
@@ -306,6 +308,22 @@ theorem compactInductionEquivBalancedExtension_compactInductionUnit (hU : IsOpen
   rw [LinearEquiv.symm_apply_apply, compactInductionEquivBalancedExtension_symm_tmul, map_one,
     one_apply_eq_self]
 
+/-- `compactInductionEquivBalancedExtension` sends the action of `x ∈ A⟨G⟩` on the
+identity-coset vector of `w` to the pure tensor `x ⊗ w`. -/
+@[simp]
+theorem compactInductionEquivBalancedExtension_asAugmentedIwasawaAlgebraHom_compactInductionUnit
+    (hU : IsOpen (U : Set G)) (x : augmentedIwasawaAlgebra A G) (w : W) :
+    letI := σ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
+    letI := σ.completedGroupAlgebraModule
+    compactInductionEquivBalancedExtension σ hU
+        (σ.compactInduction.toRepresentation.asAugmentedIwasawaAlgebraHom x
+          (compactInductionUnit hU w)) =
+      BalancedExtension.tmul
+        (RingHomClass.toRingHom (ofCompleted (A := A) U.subtype continuous_subtypeVal)) x w := by
+  let := σ.compactInduction.toRepresentation.augmentedIwasawaAlgebraModule
+  let := σ.completedGroupAlgebraModule
+  rw [← compactInductionEquivBalancedExtension_symm_tmul, LinearEquiv.apply_symm_apply]
+
 end
 
 /-- `compactInductionEquivBalancedExtension` is natural in the representation: compact induction
@@ -338,8 +356,9 @@ theorem compactInductionEquivBalancedExtension_compactInductionMap
   | tmul a w =>
     rw [compactInductionEquivBalancedExtension_symm_tmul,
       (compactInductionMap φ).map_asAugmentedIwasawaAlgebraHom,
-      compactInductionMap_compactInductionUnit, BalancedExtension.map_tmul,
-      ← compactInductionEquivBalancedExtension_symm_tmul, LinearEquiv.apply_symm_apply]
+      compactInductionMap_compactInductionUnit,
+      compactInductionEquivBalancedExtension_asAugmentedIwasawaAlgebraHom_compactInductionUnit,
+      BalancedExtension.map_tmul]
     rfl
   | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, map_add, map_add, h₁, h₂]
 
