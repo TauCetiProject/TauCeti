@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Analysis.Normed.Algebra.GroupAlgebra.Basic
 public import TauCeti.Topology.Algebra.Module.Spaces.CharacterSpace
+import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
 import TauCeti.MeasureTheory.Function.Lp.OpenPosMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Detection
 
@@ -18,8 +21,16 @@ The continuous unitary group character `γ` acts by `f ↦ ∫ x, f x * γ x ∂
 conjugation. The inverse reads the scalar by which translation acts on a character.
 The kernel of an algebra character is invariant under left translation, because the
 continuous translation coefficient of a kernel element pairs to zero against every
-integrable test function. Thus the correspondence `characterSpaceEquiv` works even for
-noncommutative groups. Neither σ-finiteness nor a countability assumption is needed.
+integrable test function. Thus the correspondence
+`MeasureTheory.Measure.pontryaginDualEquivCharacterSpace` works even for noncommutative groups.
+Neither σ-finiteness nor a countability assumption is needed.
+
+## References
+
+* J. B. Conway, *A Course in Functional Analysis*, 2nd ed., Springer (1990), VII.9.6 and VII.9.10,
+  pp. 226–229, for the correspondence on locally compact abelian groups. Conway integrates against
+  the inverse character `x ↦ γ x⁻¹`; here the integral is against `γ` itself, and the group need
+  not be abelian.
 -/
 
 public section
@@ -27,6 +38,7 @@ public section
 noncomputable section
 
 open MeasureTheory WeakDual
+open scoped ENNReal
 
 namespace TauCeti.L1GroupAlgebra
 
@@ -38,34 +50,39 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] [MeasurableSpace G] [OpensM
 local notation "A" => L1GroupAlgebra ℂ μ
 
 /-- Integrating against a continuous unitary character, with a positive sign. -/
-def characterCLM (μ : Measure G) (γ : PontryaginDual G) : L1GroupAlgebra ℂ μ →L[ℂ] ℂ :=
-  let K := fun x : G ↦ (γ x : ℂ) • ContinuousLinearMap.id ℂ ℂ
-  let T := weightedStrongIntegralL1 K μ
-    (fun f v ↦ (L1.integrable_coeFn f).mul_bdd (g := fun x ↦ K x v) (c := ‖v‖)
-      (by
-        simp only [K, smul_apply, ContinuousLinearMap.id_apply]
-        fun_prop)
-      (.of_forall fun x ↦ by simp [K]))
-    ⟨1, zero_le_one, fun v ↦ .of_forall fun x ↦ by simp [K]⟩
-  (T.flip 1).comp (linearIsometryEquiv ℂ ℂ μ).toContinuousLinearEquiv.toContinuousLinearMap
+def _root_.MeasureTheory.Measure.integratedCharacterCLM (μ : Measure G) (γ : PontryaginDual G) :
+    L1GroupAlgebra ℂ μ →L[ℂ] ℂ :=
+  (((ContinuousLinearMap.mul ℂ ℂ).lpPairing μ 1 ∞).flip
+    ((map_continuous γ).aemeasurable.memLp_coe_circle.toLp _)).comp
+    (linearIsometryEquiv ℂ ℂ μ).toContinuousLinearEquiv.toContinuousLinearMap
 
-@[simp] theorem characterCLM_apply (γ : PontryaginDual G) (f : A) :
-    characterCLM μ γ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
-  simp [characterCLM, weightedStrongIntegralL1_apply]
+@[simp] theorem _root_.PontryaginDual.integratedCharacterCLM_apply (γ : PontryaginDual G) (f : A) :
+    μ.integratedCharacterCLM γ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
+  simp only [Measure.integratedCharacterCLM, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, linearIsometryEquiv_apply]
+  exact ContinuousLinearMap.lpPairing_mul_toLp_right_eq_integral f.ofConv _
 
-variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
-
-/-- Integration against a unitary character is a nonzero functional. -/
-theorem characterCLM_ne_zero (γ : PontryaginDual G) : characterCLM μ γ ≠ 0 := by
-  have hc : Continuous (fun x ↦ (γ x : ℂ)) := by fun_prop
-  obtain ⟨f, hf, hne⟩ := hc.exists_integrable_integral_mul_ne_zero (μ := μ) (γ 1).coe_ne_zero
+/-- Integration against a unitary character is a nonzero functional whenever `L¹(μ)` is
+nontrivial. -/
+theorem _root_.PontryaginDual.integratedCharacterCLM_ne_zero [Nontrivial (Lp ℂ 1 μ)]
+    (γ : PontryaginDual G) : μ.integratedCharacterCLM γ ≠ 0 := by
+  obtain ⟨s, hs, hpos, hfin⟩ := ((nontrivial_Lp_iff ENNReal.one_ne_top).mp ‹_›).2
+  have hc : Continuous fun x ↦ (γ x : ℂ)⁻¹ := by
+    simp only [← Circle.coe_inv]
+    fun_prop
+  have hf : Integrable (s.indicator fun x ↦ (γ x : ℂ)⁻¹) μ :=
+    (integrable_indicator_iff hs).mpr <| Measure.integrableOn_of_bounded (M := 1) hfin
+      hc.measurable.aestronglyMeasurable (.of_forall fun x ↦ by simp)
+  have he : μ.integratedCharacterCLM γ (ofIntegrable hf) = (μ.real s : ℂ) := by
+    rw [γ.integratedCharacterCLM_apply, ← integral_indicator_one hs, ← integral_complex_ofReal]
+    refine integral_congr_ae ?_
+    filter_upwards [coeFn_ofConv_ofIntegrable hf] with x hx
+    rw [hx]
+    by_cases hxs : x ∈ s <;> simp [hxs]
   intro h
-  apply hne
-  have he := characterCLM_apply γ (ofIntegrable hf)
-  simp only [h, zero_apply] at he
-  refine (integral_congr_ae ?_).trans he.symm
-  filter_upwards [coeFn_ofConv_ofIntegrable hf] with x hx
-  rw [hx]
+  rw [h, zero_apply, eq_comm, Complex.ofReal_eq_zero, measureReal_eq_zero_iff hfin] at he
+  exact hpos he
 
 end Functional
 
@@ -77,10 +94,13 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [BorelSp
 local notation "A" => L1GroupAlgebra ℂ μ
 variable [IsTopologicalGroup G] [μ.IsMulLeftInvariant]
 
-/-- A group character diagonalizes left translation, with eigenvalue `γ x`. -/
-theorem characterCLM_leftTranslation (γ : PontryaginDual G) (x : G) (f : A) :
-    characterCLM μ γ (leftTranslation ℂ μ x f) = (γ x : ℂ) * characterCLM μ γ f := by
-  rw [characterCLM_apply, characterCLM_apply]
+/-- Covariance of integration against a group character: left translation by `x` multiplies the
+integral by `γ x`. -/
+theorem _root_.PontryaginDual.integratedCharacterCLM_leftTranslation (γ : PontryaginDual G) (x : G)
+    (f : A) :
+    μ.integratedCharacterCLM γ (leftTranslation ℂ μ x f) =
+      (γ x : ℂ) * μ.integratedCharacterCLM γ f := by
+  rw [γ.integratedCharacterCLM_apply, γ.integratedCharacterCLM_apply]
   refine (integral_congr_ae ((coeFn_ofConv_leftTranslation x f).mul
     (Filter.EventuallyEq.refl _ (fun y ↦ (γ y : ℂ))))).trans ?_
   rw [← integral_mul_left_eq_self (μ := μ) _ x, ← integral_const_mul]
@@ -89,33 +109,44 @@ theorem characterCLM_leftTranslation (γ : PontryaginDual G) (x : G) (f : A) :
 variable [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
 
 /-- Integration against a group character is multiplicative for convolution. -/
-theorem characterCLM_mul (γ : PontryaginDual G) (f h : A) :
-    characterCLM μ γ (f * h) = characterCLM μ γ f * characterCLM μ γ h := by
+theorem _root_.PontryaginDual.integratedCharacterCLM_mul (γ : PontryaginDual G) (f h : A) :
+    μ.integratedCharacterCLM γ (f * h) =
+      μ.integratedCharacterCLM γ f * μ.integratedCharacterCLM γ h := by
   rw [map_mul_eq_integral]
-  simp_rw [characterCLM_leftTranslation, smul_eq_mul, ← mul_assoc, integral_mul_const,
-    characterCLM_apply]
+  simp_rw [γ.integratedCharacterCLM_leftTranslation, smul_eq_mul, ← mul_assoc, integral_mul_const,
+    γ.integratedCharacterCLM_apply]
 
 variable [μ.IsOpenPosMeasure]
 
 variable (μ) in
 /-- A continuous unitary group character as a nonzero character of the convolution algebra. -/
-def integratedCharacter (γ : PontryaginDual G) : characterSpace ℂ A :=
-  ⟨StrongDual.toWeakDual (characterCLM μ γ),
-    (map_ne_zero_iff _ StrongDual.toWeakDual.injective).mpr (characterCLM_ne_zero γ),
+def _root_.MeasureTheory.Measure.integratedCharacter (γ : PontryaginDual G) :
+    characterSpace ℂ A :=
+  ⟨StrongDual.toWeakDual (μ.integratedCharacterCLM γ),
+    (map_ne_zero_iff _ StrongDual.toWeakDual.injective).mpr <| by
+      obtain ⟨U, h1, hU, hfin⟩ := μ.exists_isOpen_measure_lt_top 1
+      have : Nontrivial (Lp ℂ 1 μ) := (nontrivial_Lp_iff ENNReal.one_ne_top).mpr
+        ⟨inferInstance, U, hU.measurableSet, (hU.measure_pos μ ⟨1, h1⟩).ne', hfin.ne⟩
+      exact γ.integratedCharacterCLM_ne_zero,
     fun f h ↦ by
       simp only [StrongDual.toWeakDual_apply]
-      exact characterCLM_mul γ f h⟩
+      exact γ.integratedCharacterCLM_mul f h⟩
 
-@[simp] theorem integratedCharacter_apply (γ : PontryaginDual G) (f : A) :
-    integratedCharacter μ γ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
-  rw [← CharacterSpace.coe_coe, integratedCharacter, StrongDual.toWeakDual_apply]
-  exact characterCLM_apply γ f
+/-- The continuous linear functional underlying the integrated character is integration against
+the group character. -/
+@[simp] theorem _root_.PontryaginDual.toCLM_integratedCharacter (γ : PontryaginDual G) :
+    CharacterSpace.toCLM (μ.integratedCharacter γ) = μ.integratedCharacterCLM γ := (rfl)
+
+@[simp] theorem _root_.PontryaginDual.integratedCharacter_apply (γ : PontryaginDual G) (f : A) :
+    μ.integratedCharacter γ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
+  rw [← CharacterSpace.coe_toCLM, γ.toCLM_integratedCharacter, γ.integratedCharacterCLM_apply]
 
 /-- Covariance of the integrated character under left translation. -/
-theorem integratedCharacter_leftTranslation (γ : PontryaginDual G) (x : G) (f : A) :
-    integratedCharacter μ γ (leftTranslation ℂ μ x f) = (γ x : ℂ) * integratedCharacter μ γ f := by
-  rw [← CharacterSpace.coe_coe, integratedCharacter, StrongDual.coe_toWeakDual]
-  exact characterCLM_leftTranslation γ x f
+theorem _root_.PontryaginDual.integratedCharacter_leftTranslation (γ : PontryaginDual G) (x : G)
+    (f : A) :
+    μ.integratedCharacter γ (leftTranslation ℂ μ x f) = (γ x : ℂ) * μ.integratedCharacter γ f := by
+  rw [← CharacterSpace.coe_toCLM, γ.toCLM_integratedCharacter]
+  exact γ.integratedCharacterCLM_leftTranslation x f
 
 end Forward
 
@@ -149,10 +180,11 @@ theorem apply_leftTranslation_eq_zero_of_apply_eq_zero (χ : characterSpace ℂ 
 private theorem character_leftTranslation (χ : characterSpace ℂ A) {f₀ : A} (hf₀ : χ f₀ ≠ 0)
     (x : G) (f : A) :
     χ (leftTranslation ℂ μ x f) = χ (leftTranslation ℂ μ x f₀) / χ f₀ * χ f := by
-  have he := apply_leftTranslation_eq_zero_of_apply_eq_zero χ (f := f - (χ f / χ f₀) • f₀)
-    (by simp [div_mul_cancel₀ _ hf₀]) x
-  simp only [map_sub, map_smul, smul_eq_mul, sub_eq_zero] at he
-  rw [he, div_mul_eq_mul_div, div_mul_eq_mul_div, mul_comm]
+  let φ : Module.Dual ℂ A := (CharacterSpace.toCLM χ).toLinearMap
+  have hker : φ.ker ≤ (φ.comp (leftTranslation ℂ μ x).toLinearEquiv.toLinearMap).ker :=
+    fun _ hg ↦ apply_leftTranslation_eq_zero_of_apply_eq_zero χ hg x
+  rw [div_mul_eq_mul_div, eq_div_iff hf₀, mul_comm]
+  exact Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker hker f₀ f
 
 private theorem norm_character_div (χ : characterSpace ℂ A) {f₀ : A} (hf₀ : χ f₀ ≠ 0)
     (x : G) : ‖χ (leftTranslation ℂ μ x f₀) / χ f₀‖ = 1 := by
@@ -171,8 +203,9 @@ private theorem norm_character_div (χ : characterSpace ℂ A) {f₀ : A} (hf₀
   rw [ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, norm_smul] at h
   exact mul_right_cancel₀ (norm_ne_zero_iff.mpr hχ) (h.symm.trans (one_mul _).symm)
 
-/-- Every character is an eigenvector of translation on the dual, with an eigencharacter
-determined by its value on any one function it does not annihilate. -/
+/-- Every character `χ` satisfies `χ (L_x f) = γ x * χ f` for a continuous unitary character `γ`
+of the group. The values of `χ` on the translation orbit of any one function outside its kernel
+determine `γ`. -/
 theorem exists_character_leftTranslation (χ : characterSpace ℂ A) :
     ∃ γ : PontryaginDual G, ∀ (x : G) (f : A), χ (leftTranslation ℂ μ x f) = (γ x : ℂ) * χ f := by
   obtain ⟨f₀, hf₀⟩ := CharacterSpace.exists_ne_zero χ
@@ -194,50 +227,69 @@ theorem exists_character_leftTranslation (χ : characterSpace ℂ A) :
 
 variable [μ.IsOpenPosMeasure]
 
-/-- Eigenvalues of left translation recover the character by integration. -/
+/-- If `χ (L_x h) = γ x * χ h` for all `x` and one function `h` outside the kernel of `χ`, then `χ`
+is integration against `γ`. -/
 theorem integratedCharacter_eq_of_leftTranslation (χ : characterSpace ℂ A)
-    {γ : PontryaginDual G}
-    (he : ∀ (x : G) (f : A), χ (leftTranslation ℂ μ x f) = (γ x : ℂ) * χ f) :
-    integratedCharacter μ γ = χ := by
-  obtain ⟨h, hh⟩ := CharacterSpace.exists_ne_zero χ
+    {γ : PontryaginDual G} {h : A} (hh : χ h ≠ 0)
+    (he : ∀ x : G, χ (leftTranslation ℂ μ x h) = (γ x : ℂ) * χ h) :
+    μ.integratedCharacter γ = χ := by
   ext1 f
   apply mul_right_cancel₀ hh
   have hm := map_mul_eq_integral f h (CharacterSpace.toCLM χ)
   simp only [CharacterSpace.coe_toCLM, map_mul, he, smul_eq_mul, ← mul_assoc,
     integral_mul_const] at hm
-  rw [integratedCharacter_apply]
+  rw [γ.integratedCharacter_apply]
   exact hm.symm
 
 variable (μ) in
 /-- Continuous unitary group characters correspond bijectively to nonzero bounded
-complex characters of L¹, with the positive-character integral convention. -/
-def characterSpaceEquiv : PontryaginDual G ≃ characterSpace ℂ A :=
-  Equiv.ofBijective (integratedCharacter μ) <| by
+complex characters of L¹, with the positive-character integral convention. For abelian groups and
+the inverse-character convention this is Conway, VII.9.6 and VII.9.10. -/
+def _root_.MeasureTheory.Measure.pontryaginDualEquivCharacterSpace :
+    PontryaginDual G ≃ characterSpace ℂ A :=
+  Equiv.ofBijective μ.integratedCharacter <| by
     constructor
     · intro γ δ he
-      obtain ⟨f, hf⟩ := CharacterSpace.exists_ne_zero (integratedCharacter μ δ)
+      obtain ⟨f, hf⟩ := CharacterSpace.exists_ne_zero (μ.integratedCharacter δ)
       apply PontryaginDual.ext
       intro x
       apply Circle.ext
       apply mul_right_cancel₀ hf
-      rw [← integratedCharacter_leftTranslation, ← he, integratedCharacter_leftTranslation]
+      rw [← δ.integratedCharacter_leftTranslation, ← he, γ.integratedCharacter_leftTranslation]
     · intro χ
       obtain ⟨γ, he⟩ := exists_character_leftTranslation χ
-      exact ⟨γ, integratedCharacter_eq_of_leftTranslation χ he⟩
+      obtain ⟨h, hh⟩ := CharacterSpace.exists_ne_zero χ
+      exact ⟨γ, integratedCharacter_eq_of_leftTranslation χ hh (he · h)⟩
 
-@[simp] theorem characterSpaceEquiv_apply (γ : PontryaginDual G) :
-    characterSpaceEquiv μ γ = integratedCharacter μ γ := (rfl)
+@[simp] theorem _root_.PontryaginDual.pontryaginDualEquivCharacterSpace_apply
+    (γ : PontryaginDual G) :
+    μ.pontryaginDualEquivCharacterSpace γ = μ.integratedCharacter γ := (rfl)
 
-/-- The inverse group character satisfies the eigenvalue equation at every function. -/
+@[simp] theorem _root_.PontryaginDual.pontryaginDualEquivCharacterSpace_symm_integratedCharacter
+    (γ : PontryaginDual G) :
+    μ.pontryaginDualEquivCharacterSpace.symm (μ.integratedCharacter γ) = γ :=
+  μ.pontryaginDualEquivCharacterSpace.symm_apply_apply γ
+
+@[simp] theorem integratedCharacter_pontryaginDualEquivCharacterSpace_symm
+    (χ : characterSpace ℂ A) :
+    μ.integratedCharacter (μ.pontryaginDualEquivCharacterSpace.symm χ) = χ :=
+  μ.pontryaginDualEquivCharacterSpace.apply_symm_apply χ
+
+/-- The group character corresponding to `χ` gives the covariance of `χ` under left translation at
+every function. -/
 theorem apply_leftTranslation (χ : characterSpace ℂ A) (x : G) (f : A) :
-    χ (leftTranslation ℂ μ x f) = ((characterSpaceEquiv μ).symm χ x : ℂ) * χ f := by
-  obtain ⟨γ, rfl⟩ := (characterSpaceEquiv μ).surjective χ
-  rw [Equiv.symm_apply_apply, characterSpaceEquiv_apply]
-  exact integratedCharacter_leftTranslation γ x f
+    χ (leftTranslation ℂ μ x f) =
+      (μ.pontryaginDualEquivCharacterSpace.symm χ x : ℂ) * χ f := by
+  obtain ⟨γ, rfl⟩ := μ.pontryaginDualEquivCharacterSpace.surjective χ
+  rw [Equiv.symm_apply_apply, γ.pontryaginDualEquivCharacterSpace_apply]
+  exact γ.integratedCharacter_leftTranslation x f
 
-/-- The ratio formula is independent of the chosen function outside the kernel. -/
-theorem characterSpaceEquiv_symm_apply (χ : characterSpace ℂ A) {f : A} (hf : χ f ≠ 0) (x : G) :
-    ((characterSpaceEquiv μ).symm χ x : ℂ) = χ (leftTranslation ℂ μ x f) / χ f := by
+/-- For every `f` outside the kernel of `χ`, the group character corresponding to `χ` is
+`x ↦ χ (L_x f) / χ f`. -/
+theorem pontryaginDualEquivCharacterSpace_symm_apply (χ : characterSpace ℂ A) {f : A}
+    (hf : χ f ≠ 0) (x : G) :
+    (μ.pontryaginDualEquivCharacterSpace.symm χ x : ℂ) =
+      χ (leftTranslation ℂ μ x f) / χ f := by
   rw [apply_leftTranslation χ x f, mul_div_cancel_right₀ _ hf]
 
 omit [μ.IsOpenPosMeasure] in
@@ -245,8 +297,9 @@ omit [μ.IsOpenPosMeasure] in
 theorem existsUnique_eq_integral_mul (χ : characterSpace ℂ A) :
     ∃! γ : PontryaginDual G, ∀ f : A, χ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
   have : μ.IsOpenPosMeasure := isOpenPosMeasure_of_character χ
-  simp_rw [← integratedCharacter_apply, ← characterSpaceEquiv_apply]
-  refine ⟨(characterSpaceEquiv μ).symm χ, by simp, fun γ he ↦ ?_⟩
-  exact (characterSpaceEquiv μ).eq_symm_apply.mpr (CharacterSpace.ext fun f ↦ (he f).symm)
+  simp_rw [← PontryaginDual.integratedCharacter_apply]
+  refine ⟨μ.pontryaginDualEquivCharacterSpace.symm χ, by simp, fun γ he ↦ ?_⟩
+  exact μ.pontryaginDualEquivCharacterSpace.eq_symm_apply.mpr
+    (CharacterSpace.ext fun f ↦ (he f).symm)
 
 end TauCeti.L1GroupAlgebra

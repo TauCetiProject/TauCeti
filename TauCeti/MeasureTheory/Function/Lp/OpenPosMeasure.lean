@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
