@@ -24,6 +24,9 @@ cube root of `2`, because `ℚ(∛2)` is not Galois over `ℚ`. So `ℚ^ab ⊊ �
 * `TauCeti.not_isSolvablyClosed_maximalAbelianExtension_rat`: `ℚ^ab` is not solvably closed.
 * `TauCeti.notMem_solvableClosure_rat_of_pow_five_sub_self_sub_one_eq_zero`: the roots of
   `X⁵ - X - 1` do not lie in `ℚ^sol`.
+* `TauCeti.solvableClosure_rat_ne_top`: `ℚ^sol` is not `ℚ^alg`.
+* `TauCeti.not_injective_restrictNormalHom_solvableClosure_rat`: `Gal(ℚ^sol/ℚ)` is a proper quotient
+  of the absolute Galois group of `ℚ`.
 -/
 
 public section
@@ -77,11 +80,19 @@ theorem notMem_solvableClosure_rat_of_pow_five_sub_self_sub_one_eq_zero {E : Typ
   simp [hlabel.isSolvable_iff_ne_five_or_lt_three le_rfl] at hsol
 
 /-- The maximal solvable extension of `ℚ` is not the field of all algebraic numbers. -/
-example : solvableClosure ℚ (AlgebraicClosure ℚ) ≠ ⊤ := fun h ↦ by
+theorem solvableClosure_rat_ne_top : solvableClosure ℚ (AlgebraicClosure ℚ) ≠ ⊤ := fun h ↦ by
   obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure ℚ)
     (X ^ 5 - X - 1 : ℚ[X]) (by
       rw [show (X ^ 5 - X - 1 : ℚ[X]).degree = 5 by compute_degree!]; norm_num)
   exact notMem_solvableClosure_rat_of_pow_five_sub_self_sub_one_eq_zero (by simpa using hx)
     (h ▸ mem_top)
+
+/-- The absolute Galois group of `ℚ` has a nontrivial element that acts trivially on the maximal
+solvable extension of `ℚ`. -/
+theorem not_injective_restrictNormalHom_solvableClosure_rat :
+    ¬ Function.Injective (AlgEquiv.restrictNormalHom (solvableClosure ℚ (AlgebraicClosure ℚ)) :
+      (AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ) →* _) := fun h ↦ by
+  rw [← MonoidHom.ker_eq_bot_iff, IntermediateField.restrictNormalHom_ker] at h
+  exact solvableClosure_rat_ne_top (IntermediateField.fixingSubgroup_eq_bot_iff.mp h)
 
 end TauCeti

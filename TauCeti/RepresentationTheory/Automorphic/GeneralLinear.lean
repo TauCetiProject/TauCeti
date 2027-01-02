@@ -31,6 +31,8 @@ A real matrix `X` acts by differentiation along `s ↦ x exp (s X)`.
   bracket with a real matrix `X` differentiates along `s ↦ x exp (s X)`, at `s = 0`.
 * `TauCeti.adelicSmoothFunctions.norm_alternating_sum_apply_mul_expUnit_le`: iterated
   differences along `s ↦ x exp (s X)` are bounded by iterated derivatives.
+* `TauCeti.adelicSmoothFunctions.isCenterFinite_matrix_iff`: finiteness under the centre of the
+  enveloping algebra may be tested for `𝔤𝔩ₙ(ℂ)`.
 
 ## Implementation notes
 
@@ -134,6 +136,20 @@ theorem lie_eq_matrixDerivedAction (M : Matrix n n ℂ)
     (f : adelicSmoothFunctions 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D) :
     ⁅M, f⁆ = matrixDerivedAction n D M f :=
   (rfl)
+
+/-- Finiteness under the centre of `U(𝔤𝔩ₙ(ℂ))` is finiteness under the centre of the enveloping
+algebra of the complexified Lie algebra of `GLₙ(ℝ)`. -/
+theorem isCenterFinite_matrix_iff {f : adelicSmoothFunctions 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D} :
+    UniversalEnvelopingAlgebra.IsCenterFinite ℂ (Matrix n n ℂ) f ↔
+      UniversalEnvelopingAlgebra.IsCenterFinite ℂ
+        (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) f := by
+  refine ⟨fun hf ↦ hf.map_of_map_lie (Lie.complexGroupLieAlgebraGLLieEquiv n).symm .id
+      fun M v ↦ ?_,
+    fun hf ↦ hf.map_of_map_lie (Lie.complexGroupLieAlgebraGLLieEquiv n) .id fun X v ↦ ?_⟩
+  · rw [LinearMap.id_apply, LinearMap.id_apply, lie_eq_matrixDerivedAction,
+      matrixDerivedAction_apply, lie_eq_derivedAction]
+  · rw [LinearMap.id_apply, LinearMap.id_apply, lie_eq_matrixDerivedAction,
+      matrixDerivedAction_apply, LieEquiv.symm_apply_apply, lie_eq_derivedAction]
 
 /-- The bracket with a real matrix `X` is the derived action of `1 ⊗ X`. -/
 theorem lie_map_algebraMap_eq_derivedAction (X : Matrix n n ℝ)

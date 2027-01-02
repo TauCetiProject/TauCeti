@@ -12,9 +12,9 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 
 /-!
@@ -57,6 +57,9 @@ projective.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective_iff`: `Z_G(λ)` is the closed
+  subgroup `D(X)` exactly when the functions vanishing on `D(X)` vanish on `Z_G(λ)`. In that case
+  the points of `Z_G(λ)` are those of `D(X)` (`BialgHom.mem_levi_cocharacter_iff_mem_range`).
 * `BialgHom.existsUnique_groupLike_liftBialgHom_eq_single`: if `D(X) → G` is a closed immersion with
   image `Z_G(λ)`, then every character of `D(X)` extends uniquely to a character of `P_G(λ)`.
 * `BialgHom.exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero`: over a semisimple base ring,
@@ -112,6 +115,29 @@ theorem leviDefiningHopfIdeal_cocharacter_le_ker (ψ : X →* Multiplicative ℤ
   rwa [mem_levi_iff_toIdeal_le_ker, BialgHom.mapDomain_apply, WithConv.ofConv_toConv,
     WithConv.ofConv_toConv, AlgHom.id_comp] at h
 
+/-- If `D(X)` is a closed subgroup of `G`, then it is always contained in the dynamic Levi `Z_G(λ)`
+of a cocharacter `λ` through it. The two are equal exactly when every function that vanishes on
+`D(X)` vanishes on `Z_G(λ)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective_iff (hπ : Function.Surjective π)
+    {ψ : X →* Multiplicative ℤ} :
+    Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ) = HopfIdeal.kerOfSurjective π hπ ↔
+      ∀ h, π h = 0 → h ∈ Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ) := by
+  refine ⟨fun h _ hx ↦ h ▸ (HopfIdeal.mem_kerOfSurjective π hπ).mpr hx, fun h ↦
+    le_antisymm (fun _ hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mpr ?_)
+      fun _ hx ↦ h _ ((HopfIdeal.mem_kerOfSurjective π hπ).mp hx)⟩
+  exact mem_ker_toAlgHom_toRingHom.mp (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ hx)
+
+/-- If the closed subgroup `D(X)` of `G` is the dynamic Levi `Z_G(λ)`, then the points of `Z_G(λ)`
+are the points of `D(X)`. -/
+theorem mem_levi_cocharacter_iff_mem_range (hπ : Function.Surjective π)
+    {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ h, π h = 0 → h ∈ Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ))
+    {A : Type*} [CommRing A] [Algebra R A] {g : WithConv (H →ₐ[R] A)} :
+    g ∈ Cocharacter.levi A (π.cocharacter ψ) ↔ g ∈ (π.mapDomain (A := A)).range := by
+  rw [← HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ (.of R A),
+    ← (π.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective_iff hπ).mpr hψ,
+    Cocharacter.quotientPointsSubgroup_leviDefiningHopfIdeal]
+
 /-- The homomorphism `D(X) → G` factors through the dynamic parabolic subgroup of each cocharacter
 through `D(X)`: the functions vanishing there restrict to zero on `D(X)`. -/
 theorem parabolicDefiningHopfIdeal_cocharacter_le_ker (ψ : X →* Multiplicative ℤ) :
@@ -149,15 +175,10 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
     (ψ : X →* Multiplicative ℤ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
       DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-    rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
-  have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
   have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
     rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
     tauto
-  rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
+  rw [mem_levi_iff, h.conjugate_mapDomain, constPoint_mapDomain_gaPointsMulEquiv_symm,
     (mapDomain_injective_of_surjective x hx).eq_iff]
   simp [hT]
 

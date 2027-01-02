@@ -17,6 +17,8 @@ isomorphism `X ≅ Y` induces an isomorphism between the monoids `X ⟶ M` and `
 
 ## Main definitions
 
+* `CategoryTheory.Hom.mulEquivCongrRight_eq_comp`: `mulEquivCongrRight e X` is postcomposition
+  with `e.hom`.
 * `CategoryTheory.Hom.mulEquivCongrLeft e M`: the isomorphism from `X ⟶ M` to `Y ⟶ M` given by
   composition with the inverse of `e : X ≅ Y`. Its additive form is
   `CategoryTheory.Hom.addEquivCongrLeft`.
@@ -53,5 +55,18 @@ theorem mulEquivCongrLeft_symm_apply [MonObj M] (y : Y ⟶ M) :
     (mulEquivCongrLeft e M).symm y = e.hom ≫ y :=
   -- by definition of `yonedaMonObj M`, since `yonedaMonObj_map_hom_apply` has no additive form
   (rfl)
+
+end CategoryTheory.Hom
+
+namespace CategoryTheory.Hom
+
+/-- `mulEquivCongrRight e X` sends a point `x : X ⟶ M` to `x ≫ e.hom`. -/
+@[to_additive /-- `addEquivCongrRight e X` sends a point `x : X ⟶ M` to `x ≫ e.hom`. -/]
+theorem mulEquivCongrRight_eq_comp {C : Type*} [Category* C] [CartesianMonoidalCategory C]
+    {M N : C} [MonObj M] [MonObj N] (e : M ≅ N) [IsMonHom e.hom] (X : C) (x : X ⟶ M) :
+    mulEquivCongrRight e X x = x ≫ e.hom :=
+  (mulEquivCongrRight_apply e X x).trans <|
+    (DFunLike.congr_fun (MonCat.hom_ofHom _) x).trans <|
+      IsMonHom.monoidHom_apply e.hom X x
 
 end CategoryTheory.Hom

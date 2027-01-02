@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney
 public import TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass
+import TauCeti.Topology.VectorBundle.Subbundle.HermitianSum
 
 /-!
 # The top Chern class is the Euler class
