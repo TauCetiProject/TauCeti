@@ -77,15 +77,17 @@ theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν] :
       (show (0 : ℝ) ∈ Icc (0 : ℝ) 1 by norm_num) ⟨hu0.le, hu.2⟩ ⟨hv0.le, hv.2⟩ hu0.ne' hv0.ne'
       hlt.le
     simpa only [MeasureTheory.Measure.pgfDefect_zero, sub_zero] using hsec
-/-- For a probability offspring law and `0 < u` with `2 * u ≤ 1`, `2 * D u ≤ D (2 * u)`. -/
-theorem two_mul_pgfDefect_le (ν : Measure ℕ) [IsProbabilityMeasure ν] {u : ℝ}
-    (hu : 0 < u) (h2u : 2 * u ≤ 1) : 2 * ν.pgfDefect u ≤ ν.pgfDefect (2 * u) := by
-  have h2u_pos : 0 < 2 * u := by positivity
-  have hmono := ν.monotoneOn_pgfDefect_div ⟨hu, by linarith⟩ ⟨h2u_pos, h2u⟩ (by linarith)
-  have hcross := (div_le_div_iff₀ hu h2u_pos).1 hmono
-  have h' : (2 * ν.pgfDefect u) * u ≤ ν.pgfDefect (2 * u) * u := by
-    calc (2 * ν.pgfDefect u) * u = ν.pgfDefect u * (2 * u) := by ring
-      _ ≤ ν.pgfDefect (2 * u) * u := hcross
+/-- For a probability offspring law, `1 ≤ c` and `0 < u` with `c * u ≤ 1`, the defect is
+superhomogeneous: `c * D u ≤ D (c * u)`. -/
+theorem mul_pgfDefect_le (ν : Measure ℕ) [IsProbabilityMeasure ν] {c u : ℝ}
+    (hc : 1 ≤ c) (hu : 0 < u) (hcu : c * u ≤ 1) : c * ν.pgfDefect u ≤ ν.pgfDefect (c * u) := by
+  have hcu_pos : 0 < c * u := mul_pos (lt_of_lt_of_le one_pos hc) hu
+  have huc : u ≤ c * u := by simpa using mul_le_mul_of_nonneg_right hc hu.le
+  have hmono := ν.monotoneOn_pgfDefect_div ⟨hu, huc.trans hcu⟩ ⟨hcu_pos, hcu⟩ huc
+  have hcross := (div_le_div_iff₀ hu hcu_pos).1 hmono
+  have h' : (c * ν.pgfDefect u) * u ≤ ν.pgfDefect (c * u) * u := by
+    calc (c * ν.pgfDefect u) * u = ν.pgfDefect u * (c * u) := by ring
+      _ ≤ ν.pgfDefect (c * u) * u := hcross
   exact le_of_mul_le_mul_right h' hu
 /-- For any measure `ν` on `ℕ`, with `f = pgf id ν`, `D = ν.pgfDefect` and
 `s j = 1 - f^[j] 0`, the algebraic recurrence `s (j + 1) = s j - D (s j)` holds. For a probability

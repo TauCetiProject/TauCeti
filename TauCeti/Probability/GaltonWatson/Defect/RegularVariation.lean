@@ -63,7 +63,8 @@ private theorem eventually_pgfDefect_two_mul_div_le_two_of_one_lt_offspringMean 
   have hneg := eventually_pgfDefect_neg_of_one_lt_offspringMean hgt
   filter_upwards [self_mem_nhdsWithin, hneg, eventually_nhdsWithin_of_eventually_nhds
       (Iio_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num))] with u hu hDneg hu_half
-  have hu_pos : (0 : ℝ) < u := hu; have hD2u_ge := ν.two_mul_pgfDefect_le hu_pos (by linarith)
+  have hu_pos : (0 : ℝ) < u := hu
+  have hD2u_ge := ν.mul_pgfDefect_le (c := 2) (by norm_num) hu_pos (by linarith)
   exact (div_le_iff_of_neg hDneg).2 hD2u_ge
 /-- Regular variation of the defect with index `α > 1` forces the offspring law to be critical. -/
 theorem offspringMean_eq_one_of_tendsto_pgfDefect_mul_div {ν : Measure ℕ} [IsProbabilityMeasure ν]

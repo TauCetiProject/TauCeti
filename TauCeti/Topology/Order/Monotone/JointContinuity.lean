@@ -101,14 +101,14 @@ theorem tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto {ι : Type*} {l : Fil
   · have hEv : ∀ᶠ s in 𝓝 t, s ∈ I ∧ c < g s ∧ Tendsto (F s) l (𝓝 (g s)) := by
       filter_upwards [hI, (tendsto_order.1 hg).1 c hc, hpoint] with s hIs hcs hps
       exact ⟨hIs, hcs, hps⟩
-    obtain ⟨s, ⟨hsI, hcs, hps⟩, hsIci⟩ := exists_mem_Ici_nhds_of_eventually hEv
+    obtain ⟨s, ⟨hsI, hcs, hps⟩, hsIci⟩ := exists_Ici_mem_nhds_of_eventually hEv
     filter_upwards [prod_mem_prod (inter_mem hI hsIci)
       (hmono.and ((tendsto_order.1 hps).1 c hcs))] with p ⟨⟨hxI, hxs⟩, hmonoj, hFsj⟩
     exact lt_of_lt_of_le hFsj (hmonoj hsI hxI hxs)
   · have hEv : ∀ᶠ s in 𝓝 t, s ∈ I ∧ g s < c ∧ Tendsto (F s) l (𝓝 (g s)) := by
       filter_upwards [hI, (tendsto_order.1 hg).2 c hc, hpoint] with s hIs hcs hps
       exact ⟨hIs, hcs, hps⟩
-    obtain ⟨s, ⟨hsI, hcs, hps⟩, hsIic⟩ := exists_mem_Iic_nhds_of_eventually hEv
+    obtain ⟨s, ⟨hsI, hcs, hps⟩, hsIic⟩ := exists_Iic_mem_nhds_of_eventually hEv
     filter_upwards [prod_mem_prod (inter_mem hI hsIic)
       (hmono.and ((tendsto_order.1 hps).2 c hcs))] with p ⟨⟨hxI, hxs⟩, hmonoj, hFsj⟩
     exact lt_of_le_of_lt (hmonoj hxI hsI hxs) hFsj

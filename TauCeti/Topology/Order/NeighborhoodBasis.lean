@@ -72,7 +72,7 @@ public theorem exists_mem_Ioc_eventually_ge_nhds {R : Type*} [LinearOrder R] [To
 
 /-- If a property holds in a neighborhood of `t`, it holds at some `s` whose upper interval
 `Ici s` is a neighborhood of `t`. -/
-public theorem exists_mem_Ici_nhds_of_eventually {α : Type*} [LinearOrder α] [TopologicalSpace α]
+public theorem exists_Ici_mem_nhds_of_eventually {α : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] {p : α → Prop} {t : α} (h : ∀ᶠ s in 𝓝 t, p s) :
     ∃ s, p s ∧ Ici s ∈ 𝓝 t := by
   by_cases hbot : 𝓝[<] t = ⊥
@@ -82,12 +82,12 @@ public theorem exists_mem_Ici_nhds_of_eventually {α : Type*} [LinearOrder α] [
 
 /-- If a property holds in a neighborhood of `t`, it holds at some `s` whose lower interval
 `Iic s` is a neighborhood of `t`. -/
-public theorem exists_mem_Iic_nhds_of_eventually {α : Type*} [LinearOrder α] [TopologicalSpace α]
+public theorem exists_Iic_mem_nhds_of_eventually {α : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] {p : α → Prop} {t : α} (h : ∀ᶠ s in 𝓝 t, p s) :
     ∃ s, p s ∧ Iic s ∈ 𝓝 t := by
   have h' : ∀ᶠ s : αᵒᵈ in 𝓝 (OrderDual.toDual t), p (OrderDual.ofDual s) :=
     (continuous_ofDual.tendsto (OrderDual.toDual t)).eventually h
-  obtain ⟨s, hs, hsI⟩ := exists_mem_Ici_nhds_of_eventually (t := OrderDual.toDual t) h'
+  obtain ⟨s, hs, hsI⟩ := exists_Ici_mem_nhds_of_eventually (t := OrderDual.toDual t) h'
   refine ⟨OrderDual.ofDual s, hs, ?_⟩
   have hpre : OrderDual.toDual ⁻¹' Ici s ∈ 𝓝 t := (continuous_toDual.tendsto t).eventually hsI
   rw [Set.Iic_ofDual]; exact hpre
