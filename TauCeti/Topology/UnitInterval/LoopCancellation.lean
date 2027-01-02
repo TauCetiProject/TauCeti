@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.MeasureTheory.Constructions.UnitInterval.IntervalComplement
-import TauCeti.Order.Interval.Set.Disjoint
+import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Interval.Gap
 import TauCeti.Topology.Order.LoopCancellation
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Loop cancellation for paths that repeat periodically
@@ -111,15 +111,9 @@ private theorem exists_nat_sub_eq_volume_real_add {S : Finset (unitInterval × u
     (ht : t ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) :
     ∃ n : ℕ, (t : ℝ) - s = volume.real (Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) + n * p := by
   rw [← Set.sdiff_eq]
-  exact exists_nat_sub_eq_volume_real_Ioo_sdiff_biUnion_Ioo_add
-    (hd.mono fun _ ↦ Ioo_subset_Icc_self) (fun q hq ↦ (hlen q hq).imp fun _ ↦ And.right) hst hs ht
-
-/-- The complement of a finite family of open intervals is closed and contains `0` and `1`. -/
-private theorem isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo
-    (S : Finset (unitInterval × unitInterval)) :
-    IsClosed (⋃ q ∈ S, Ioo q.1 q.2)ᶜ ∧ 0 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ ∧
-      1 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ :=
-  ⟨(isOpen_biUnion fun _ _ ↦ isOpen_Ioo).isClosed_compl, by simp, by simp [not_lt_of_ge le_one']⟩
+  have hd' := hd.mono fun _ ↦ Ioo_subset_Icc_self
+  exact hd'.exists_nat_sub_eq_volume_real_Ioo_sdiff_biUnion_Ioo_add
+    (fun q hq ↦ (hlen q hq).imp fun _ ↦ And.right) hst hs ht
 
 /-- The gaps of a maximal loop cancellation remove as many whole periods as possible. -/
 private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × unitInterval)}
@@ -129,7 +123,9 @@ private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × u
     (hloop : ∀ s ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ, ∀ t ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ, s < t →
       (f s = f t ↔ Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ = ∅)) :
     ∑ q ∈ S, ((q.2 : ℝ) - q.1) = ⌊1 / p⌋₊ * p := by
-  obtain ⟨hA, h0, h1⟩ := isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo S
+  obtain ⟨hA, h0, h1⟩ := by
+    simpa only [Finset.mem_coe] using
+      isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo (S : Set _)
   have hvol := volume_real_compl_biUnion_Ioo (fun q hq ↦ (fst_lt_snd_of_eq_mul hp (hlen q hq)).le)
     (hd.mono fun _ ↦ Ioo_subset_Icc_self)
   have hmem : ∑ q ∈ S, ((q.2 : ℝ) - q.1) ∈ AddSubmonoid.multiples p := sum_mem fun q hq ↦ by
@@ -141,7 +137,7 @@ private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × u
   -- Then `f 0 = f t`, so nothing is left between `0` and `t`.
   have hlast : volume.real (⋃ q ∈ S, Ioo q.1 q.2)ᶜ < p := by
     by_contra! hpA
-    obtain ⟨t, htA, ht⟩ := hA.exists_mem_volume_real_Ioo_inter_eq ⟨1, h1⟩ hp.le hpA
+    obtain ⟨t, htA, ht⟩ := hA.exists_mem_measureReal_Ioo_inter_eq ⟨1, h1⟩ hp.le hpA
     obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 htA
     rw [ht] at hn
     have ht0 : 0 < t := by
@@ -163,11 +159,10 @@ private theorem eq_iff_of_sum_eq_floor_mul {S : Finset (unitInterval × unitInte
     (hsum : ∑ q ∈ S, ((q.2 : ℝ) - q.1) = ⌊1 / p⌋₊ * p) {s t : unitInterval} (hst : s < t)
     (hs : s ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) (ht : t ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) :
     f s = f t ↔ Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ = ∅ := by
-  rw [← Set.sdiff_eq, sdiff_eq_empty]
+  obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd hst.le hs ht
   constructor
   · intro hfst
     obtain ⟨m, hm⟩ := (hf s t).1 hfst
-    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd hst.le hs ht
     have hle : volume.real (Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) ≤
         volume.real (⋃ q ∈ S, Ioo q.1 q.2)ᶜ := measureReal_mono inter_subset_right
     rw [volume_real_compl_biUnion_Ioo (fun q hq ↦ (fst_lt_snd_of_eq_mul hp (hlen q hq)).le)
@@ -175,8 +170,9 @@ private theorem eq_iff_of_sum_eq_floor_mul {S : Finset (unitInterval × unitInte
     have hfl := (div_lt_iff₀ hp).1 (Nat.lt_floor_add_one (1 / p))
     -- What is left between `s` and `t` is a multiple of `p` and less than `p`.
     have : Fact (0 < p) := ⟨hp⟩
-    rw [← hd.volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff, Set.sdiff_eq,
-      ← AddCircle.coe_eq_zero_iff_of_mem_Ico (p := p)
+    rw [← Set.sdiff_eq, sdiff_eq_empty,
+      ← hd.measure_Ioo_sdiff_biUnion_Ioo_eq_zero_iff (μ := volume),
+      ← measureReal_eq_zero_iff, Set.sdiff_eq, ← AddCircle.coe_eq_zero_iff_of_mem_Ico (p := p)
         ⟨measureReal_nonneg, hle.trans_lt (by linarith)⟩,
       AddCircle.coe_eq_zero_iff]
     refine ⟨m - n, ?_⟩
@@ -184,8 +180,7 @@ private theorem eq_iff_of_sum_eq_floor_mul {S : Finset (unitInterval × unitInte
     push_cast
     linarith
   · intro h
-    have hd' := hd.mono fun _ ↦ Ioo_subset_Icc_self
-    obtain ⟨n, -, hn⟩ := hlen _ ((hd'.Ioo_subset_biUnion_Ioo_iff hst hs ht).1 h)
+    rw [h, measureReal_empty, zero_add] at hn
     exact (hf s t).2 ⟨n, mod_cast hn⟩
 
 /-- **Maximal loop cancellations of a periodic path.** Suppose that `f s = f t` exactly when `s` and
@@ -206,12 +201,15 @@ theorem isClosed_and_forall_eq_iff_iff_exists_finset (hp : 0 < p)
     obtain ⟨S, hlen, hd, rfl⟩ := exists_finset_of_forall_eq_iff hp hf hA h0 h1 hloop
     exact ⟨S, hlen, hd, sum_eq_floor_mul_of_forall_eq_iff hp hf hlen hd hloop, rfl⟩
   · rintro ⟨S, hlen, hd, hsum, rfl⟩
-    obtain ⟨hA, h0, h1⟩ := isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo S
+    obtain ⟨hA, h0, h1⟩ := by
+      simpa only [Finset.mem_coe] using
+        isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo (S : Set _)
     exact ⟨hA, h0, h1, fun s hs t ht hst ↦
       eq_iff_of_sum_eq_floor_mul hp hf hlen hd hsum hst hs ht⟩
 
-/-- All maximal loop cancellations of a periodic path leave the same set of values, namely the
-values of `f` on the initial interval that is as long as what is left. -/
+/-- Suppose that `f s = f t` exactly when `s` and `t` differ by an integer multiple of `p > 0`. Then
+all maximal loop cancellations of `f` leave the same set of values, namely the values of `f` on the
+initial interval that is as long as what is left. -/
 theorem image_eq_image_setOf_le_of_forall_eq_iff (hp : 0 < p)
     (hf : ∀ s t : unitInterval, f s = f t ↔ ∃ n : ℤ, (t : ℝ) - s = n * p)
     (hA : IsClosed A) (h0 : 0 ∈ A) (h1 : 1 ∈ A)
@@ -233,7 +231,7 @@ theorem image_eq_image_setOf_le_of_forall_eq_iff (hp : 0 < p)
     push_cast
     linarith
   · rintro _ ⟨u, hu, rfl⟩
-    obtain ⟨t, ht, htu⟩ := hA.exists_mem_volume_real_Ioo_inter_eq ⟨1, h1⟩ u.property.1
+    obtain ⟨t, ht, htu⟩ := hA.exists_mem_measureReal_Ioo_inter_eq ⟨1, h1⟩ u.property.1
       (hvol ▸ hu)
     obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 ht
     refine ⟨t, ht, ((hf u t).2 ⟨n, ?_⟩).symm⟩
@@ -246,11 +244,12 @@ private theorem nonempty_and_card_le {S : Finset (unitInterval × unitInterval)}
     (hp : 0 < p) (hm : 0 < m) (hlen : ∀ q ∈ S, ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p)
     (hsum : ∑ q ∈ S, ((q.2 : ℝ) - q.1) = m * p) : S.Nonempty ∧ S.card ≤ m :=
   ⟨Finset.nonempty_of_sum_ne_zero (hsum.trans_ne (by positivity)),
-    S.card_le_of_sum_le_nsmul _ hp (fun q hq ↦ le_sub_of_eq_mul hp (hlen q hq))
-      (by rw [hsum, nsmul_eq_mul])⟩
+    (nsmul_le_nsmul_iff_left hp).1 ((S.card_nsmul_le_sum _ p fun q hq ↦
+      le_sub_of_eq_mul hp (hlen q hq)).trans (by rw [hsum, nsmul_eq_mul]))⟩
 
-/-- If exactly one period of `f` fits in the unit interval, the maximal loop cancellations of `f`
-are the complements of the open intervals that last one period. -/
+/-- Suppose that `f s = f t` exactly when `s` and `t` differ by an integer multiple of `p`. If
+exactly one period `p` fits in the unit interval, the maximal loop cancellations of `f` are the
+complements of the open intervals that last one period. -/
 theorem isClosed_and_forall_eq_iff_iff_exists_Ioo (hp1 : p ≤ 1) (hp2 : 1 < 2 * p)
     (hf : ∀ s t : unitInterval, f s = f t ↔ ∃ n : ℤ, (t : ℝ) - s = n * p) :
     (IsClosed A ∧ 0 ∈ A ∧ 1 ∈ A ∧ ∀ s ∈ A, ∀ t ∈ A, s < t → (f s = f t ↔ Ioo s t ∩ A = ∅)) ↔
@@ -268,9 +267,9 @@ theorem isClosed_and_forall_eq_iff_iff_exists_Ioo (hp1 : p ≤ 1) (hp2 : 1 < 2 *
     exact ⟨{(u, v)}, by simpa using ⟨1, one_pos, by simpa using huv⟩, by simp, by simpa using huv,
       by simp⟩
 
-/-- If exactly two periods of `f` fit in the unit interval, the maximal loop cancellations of `f`
-remove either one open interval that lasts two periods or two separate ones that last one period
-each. -/
+/-- Suppose that `f s = f t` exactly when `s` and `t` differ by an integer multiple of `p`. If
+exactly two periods `p` fit in the unit interval, the maximal loop cancellations of `f` remove
+either one open interval that lasts two periods or two separate ones that last one period each. -/
 theorem isClosed_and_forall_eq_iff_iff_exists_Ioo_or_exists_Ioo_union_Ioo (hp2 : 2 * p ≤ 1)
     (hp3 : 1 < 3 * p) (hf : ∀ s t : unitInterval, f s = f t ↔ ∃ n : ℤ, (t : ℝ) - s = n * p) :
     (IsClosed A ∧ 0 ∈ A ∧ 1 ∈ A ∧ ∀ s ∈ A, ∀ t ∈ A, s < t → (f s = f t ↔ Ioo s t ∩ A = ∅)) ↔

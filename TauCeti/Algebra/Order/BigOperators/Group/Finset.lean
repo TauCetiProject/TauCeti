@@ -50,8 +50,6 @@ disjoint block sums.
 * `Finset.abs_sub_le_sum_abs`: two terms of a finite family differ by at most `∑ k ∈ s, |f k|`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
-* `Finset.card_le_of_sum_le_nsmul`: a sum of terms that are at least `c > 0` has at most `n` terms
-  if it is at most `n • c`.
 * `Finset.le_sum_mul_of_pos`: a term `k a` of positive weight `N a` is at most the weighted sum
   `∑ b ∈ s, N b * k b` of natural numbers.
 * `Finset.sum_range_card_le_sum`: the sum of a finset of naturals is at least the sum of the
@@ -200,13 +198,6 @@ theorem card_nsmul_le_sum_sum_of_exists_le {α ι R : Type*} [AddCommMonoid R] [
     _ ≤ ∑ x ∈ t, ∑ i ∈ I, w i x :=
       sum_le_sum_of_subset_of_nonneg hst fun x hx _ ↦ sum_nonneg fun i hi ↦ hw i hi x hx
     _ = _ := sum_comm
-
-/-- If every term of a finite sum is at least `c > 0` and the sum is at most `n • c`, it has at most
-`n` terms. -/
-theorem card_le_of_sum_le_nsmul {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
-    [IsOrderedCancelAddMonoid M] (s : Finset ι) (f : ι → M) {c : M} {n : ℕ} (hc : 0 < c)
-    (hf : ∀ i ∈ s, c ≤ f i) (hsum : ∑ i ∈ s, f i ≤ n • c) : s.card ≤ n :=
-  (nsmul_left_strictMono hc).le_iff_le.1 ((s.card_nsmul_le_sum f c hf).trans hsum)
 
 /-- A term `k a` of positive weight `N a` is at most the weighted sum `∑ b ∈ s, N b * k b` of
 natural numbers. -/

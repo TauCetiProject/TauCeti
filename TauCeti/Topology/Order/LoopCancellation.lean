@@ -37,10 +37,10 @@ used; in particular `f` need not be continuous.
 * `TauCeti.pairwiseDisjoint_Icc_of_forall_eq_iff`: the closed intervals that are cut out are
   pairwise disjoint.
 * `Set.InjOn.eq_univ_of_forall_eq`: an injective map has no loops to cut out.
-* `Set.InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty` and
-  `Set.InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty`: if `f` is injective on `Iic a` and
-  `f a = f ⊤`, the set `Iic a ∪ {⊤}` is as in the theorem, and dually. In general `A` is not
-  unique.
+
+In general `A` is not unique. For example, `Iic a ∪ {⊤}` is as in the theorem if `f` is injective on
+`Iic a` and `f a = f ⊤`, see `Set.InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty` in
+`TauCeti.Order.Interval.Set.Injective`, which also has the dual statement.
 
 ## References
 
@@ -51,7 +51,7 @@ used; in particular `f` need not be continuous.
 
 public section
 
-open Filter OrderDual Set Topology
+open Filter Set Topology
 
 /-- A continuous map to a Hausdorff space permits loop deletion: if it takes equal values at points
 arbitrarily close to `s` from the right and to `t` from the left, it takes equal values at `s` and
@@ -163,39 +163,5 @@ theorem eq_univ_of_forall_eq {α X : Type*} [CompleteLinearOrder α] [Topologica
   · refine (hlr.ne (hf hl hr (hloop l hl r hr hlr ?_))).elim
     exact eq_empty_iff_forall_notMem.2 fun z hz' ↦
       (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge
-
-/-- If `f` is injective up to `a` and takes the same value at `a` and at the greatest element, the
-whole part of `f` after `a` can be cut out. -/
-theorem eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty {α X : Type*} [PartialOrder α]
-    [DenselyOrdered α] [OrderTop α] {f : α → X} {a s t : α} (hf : InjOn f (Iic a))
-    (ha : f a = f ⊤) (hs : s ∈ Iic a ∪ {⊤}) (ht : t ∈ Iic a ∪ {⊤}) (hst : s < t) :
-    f s = f t ↔ Ioo s t ∩ (Iic a ∪ {⊤}) = ∅ := by
-  have hsa : s ≤ a := hs.resolve_right fun h ↦ (h ▸ hst).not_ge le_top
-  by_cases hta : t ≤ a
-  · obtain ⟨z, hz⟩ := exists_between hst
-    exact iff_of_false (fun h ↦ hst.ne (hf hsa hta h))
-      (Nonempty.ne_empty ⟨z, hz, .inl (hz.2.le.trans hta)⟩)
-  obtain rfl : t = ⊤ := ht.resolve_left hta
-  rw [← ha, hf.eq_iff hsa self_mem_Iic]
-  refine ⟨?_, fun h ↦ hsa.eq_of_not_lt fun h' ↦
-    h.subset ⟨⟨h', lt_top_iff_ne_top.2 fun ha ↦ hta ha.ge⟩, .inl le_rfl⟩⟩
-  rintro rfl
-  exact eq_empty_iff_forall_notMem.2 fun z hz ↦ hz.2.elim hz.1.1.not_ge hz.1.2.ne
-
-/-- If `f` is injective from `a` on and takes the same value at `a` and at the least element, the
-whole part of `f` before `a` can be cut out. -/
-theorem eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty {α X : Type*} [PartialOrder α]
-    [DenselyOrdered α] [OrderBot α] {f : α → X} {a s t : α} (hf : InjOn f (Ici a))
-    (ha : f ⊥ = f a) (hs : s ∈ {⊥} ∪ Ici a) (ht : t ∈ {⊥} ∪ Ici a) (hst : s < t) :
-    f s = f t ↔ Ioo s t ∩ ({⊥} ∪ Ici a) = ∅ := by
-  have hset : Iic (toDual a) ∪ {⊤} = ofDual ⁻¹' ({⊥} ∪ Ici a) := by
-    ext x
-    simp [ofDual_eq_bot]
-  have h := eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty (f := f ∘ ofDual)
-    (s := toDual t) (t := toDual s)
-    (Iic_toDual (a := a) ▸ hf.comp ofDual.injective.injOn (mapsTo_preimage _ _))
-    (by simpa using ha.symm) (by rwa [hset]) (by rwa [hset]) (toDual_lt_toDual.2 hst)
-  rwa [hset, Ioo_toDual, ← preimage_inter, preimage_eq_empty_iff, ofDual.surjective.range_eq,
-    disjoint_univ, eq_comm] at h
 
 end Set.InjOn

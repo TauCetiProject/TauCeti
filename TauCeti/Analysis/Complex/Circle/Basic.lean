@@ -331,7 +331,8 @@ theorem exp_mul_eq_exp_mul_iff {c : ℝ} (hc : c ≠ 0) {s t : ℝ} :
     exp (c * s) = exp (c * t) ↔ ∃ n : ℤ, t - s = n * (2 * Real.pi / c) := by
   rw [eq_comm, exp_eq_exp]
   refine exists_congr fun n ↦ ?_
-  rw [mul_div_assoc', eq_div_iff hc, sub_mul, sub_eq_iff_eq_add', mul_comm c, mul_comm c]
+  rw [mul_div_assoc', eq_div_iff hc]
+  constructor <;> intro h <;> linarith only [h]
 
 /-- **Rational rotations.** `exp (2π i x)` has finite order in the circle group exactly when `x` is
 rational. -/

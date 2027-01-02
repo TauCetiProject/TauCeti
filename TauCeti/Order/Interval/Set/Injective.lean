@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
+import Mathlib.Logic.Equiv.Set
 
 /-!
 # Injectivity on order intervals
@@ -22,9 +23,17 @@ is injective.
 If a function is injective on `Ico a b` and has equal endpoint values, its value at a point
 of `Ioo a b` is attained nowhere else on `Icc a b`.
 
+If a function is injective on `Iic a` and has equal values at `a` and at the greatest element `⊤`,
+it takes equal values at two distinct points of `Iic a ∪ {⊤}` exactly when no point of this set lies
+strictly between them. So the set is a maximal loop cancellation of the function in the sense of
+`TauCeti.Topology.Order.LoopCancellation`.
+
 ## Main results
 
 * `Set.InjOn.eq_of_mem_Ioo_of_mem_Icc`: uniqueness of values at points of an open interval.
+* `Set.InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty` and its dual
+  `Set.InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty`: equal values on an initial segment
+  together with `⊤`, or on a final segment together with `⊥`.
 * `TauCeti.injective_of_injOn_Iic_Icc_Ici`: injectivity from the three injective pieces.
 * `TauCeti.eq_or_eq_endpoints_of_notMem_of_forall_mem_Ioo`: repetitions only between the
   endpoints.
@@ -32,7 +41,7 @@ of `Ioo a b` is attained nowhere else on `Icc a b`.
 
 public section
 
-open Set
+open OrderDual Set
 
 /-- If `γ` is injective on `Ico a b` and `γ a = γ b`, then any `t ∈ Icc a b` with
 `γ t = γ t₀` for `t₀ ∈ Ioo a b` equals `t₀`. -/
@@ -44,6 +53,44 @@ theorem Set.InjOn.eq_of_mem_Ioo_of_mem_Icc {ι α : Type*} [PartialOrder ι]
   · exact absurd (hinj ⟨le_rfl, ht₀.1.trans ht₀.2⟩ (Ioo_subset_Ico_self ht₀) (hclosed.trans heq))
       ht₀.1.ne
   · exact hinj ⟨ht.1, htb⟩ (Ioo_subset_Ico_self ht₀) heq
+
+namespace Set.InjOn
+
+/-- If `f` is injective up to `a` and takes the same value at `a` and at the greatest element, the
+whole part of `f` after `a` can be cut out. -/
+theorem eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty {α X : Type*} [PartialOrder α]
+    [DenselyOrdered α] [OrderTop α] {f : α → X} {a s t : α} (hf : InjOn f (Iic a))
+    (ha : f a = f ⊤) (hs : s ∈ Iic a ∪ {⊤}) (ht : t ∈ Iic a ∪ {⊤}) (hst : s < t) :
+    f s = f t ↔ Ioo s t ∩ (Iic a ∪ {⊤}) = ∅ := by
+  have hsa : s ≤ a := hs.resolve_right (ne_top_of_lt hst)
+  by_cases hta : t ≤ a
+  · obtain ⟨z, hz⟩ := exists_between hst
+    exact iff_of_false (fun h ↦ hst.ne (hf hsa hta h))
+      (Nonempty.ne_empty ⟨z, hz, .inl (hz.2.le.trans hta)⟩)
+  obtain rfl : t = ⊤ := ht.resolve_left hta
+  rw [← ha, hf.eq_iff hsa self_mem_Iic]
+  refine ⟨?_, fun h ↦ hsa.eq_of_not_lt fun h' ↦
+    h.subset ⟨⟨h', lt_top_iff_ne_top.2 fun ha ↦ hta ha.ge⟩, .inl le_rfl⟩⟩
+  rintro rfl
+  exact eq_empty_iff_forall_notMem.2 fun z hz ↦ hz.2.elim hz.1.1.not_ge hz.1.2.ne
+
+/-- If `f` is injective from `a` on and takes the same value at `a` and at the least element, the
+whole part of `f` before `a` can be cut out. -/
+theorem eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty {α X : Type*} [PartialOrder α]
+    [DenselyOrdered α] [OrderBot α] {f : α → X} {a s t : α} (hf : InjOn f (Ici a))
+    (ha : f ⊥ = f a) (hs : s ∈ {⊥} ∪ Ici a) (ht : t ∈ {⊥} ∪ Ici a) (hst : s < t) :
+    f s = f t ↔ Ioo s t ∩ ({⊥} ∪ Ici a) = ∅ := by
+  have hset : Iic (toDual a) ∪ {⊤} = ofDual ⁻¹' ({⊥} ∪ Ici a) := by
+    ext x
+    simp [ofDual_eq_bot]
+  have h := eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty (f := f ∘ ofDual)
+    (s := toDual t) (t := toDual s)
+    (Iic_toDual (a := a) ▸ hf.comp ofDual.injective.injOn (mapsTo_preimage _ _))
+    (by simpa using ha.symm) (by rwa [hset]) (by rwa [hset]) (toDual_lt_toDual.2 hst)
+  simpa only [hset, Ioo_toDual, ← preimage_inter, ofDual.preimage_eq_iff_eq_image, image_empty,
+    Function.comp_apply, ofDual_toDual, eq_comm (a := f t)] using h
+
+end Set.InjOn
 
 namespace TauCeti
 

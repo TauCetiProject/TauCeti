@@ -42,6 +42,8 @@ ring `R`, whose algebraic structure Mathlib provides in
 * `unitInterval.eq_or_of_sub_eq_intCast`: two points of the unit interval differing by an integer
   are equal or are its two endpoints.
 * `unitInterval.dense_Ioo`: the open interval `(0, 1)` is dense in the unit interval.
+* `unitInterval.isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo`: the complement of a union of
+  open intervals is closed and contains `0` and `1`.
 * `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
   at distance `s * dist x y` from `x`.
 
@@ -122,6 +124,12 @@ theorem unitInterval.eq_or_of_sub_eq_intCast {a a' : I} {n : ℤ} (h : (a' : ℝ
 /-- The open interval `(0, 1)` is dense in the unit interval. -/
 theorem unitInterval.dense_Ioo : Dense (Ioo (0 : I) 1) := by
   rw [dense_iff_closure_eq, closure_Ioo zero_ne_one, univ_eq_Icc]
+
+/-- The complement of the union of a family of open intervals is closed and contains `0` and `1`. -/
+theorem unitInterval.isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo (S : Set (I × I)) :
+    IsClosed (⋃ q ∈ S, Ioo q.1 q.2)ᶜ ∧ 0 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ ∧
+      1 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ :=
+  ⟨(isOpen_biUnion fun _ _ ↦ isOpen_Ioo).isClosed_compl, by simp, by simp [not_lt_of_ge le_one']⟩
 
 /-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
 at distance `s * dist x y` from `x`. -/

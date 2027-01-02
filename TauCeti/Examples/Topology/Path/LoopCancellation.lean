@@ -7,6 +7,8 @@ module
 
 import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Order.Interval.Set.Injective
+import TauCeti.Topology.Circle.Arc
 import TauCeti.Topology.Order.LoopCancellation
 import TauCeti.Topology.UnitInterval.LoopCancellation
 
@@ -54,8 +56,7 @@ example (hf : Function.Injective f) {A : Set unitInterval} (hA : IsClosed A) (h0
 example (hf : f 0 = f 1) : IsClosed ({0, 1} : Set unitInterval) ∧
     ∀ s ∈ ({0, 1} : Set unitInterval), ∀ t ∈ ({0, 1} : Set unitInterval), s < t →
       (f s = f t ↔ Ioo s t ∩ {0, 1} = ∅) := by
-  have h : Iic (0 : unitInterval) = {0} :=
-    eq_singleton_iff_unique_mem.2 ⟨self_mem_Iic, fun _ ht ↦ le_antisymm ht nonneg'⟩
+  have h : Iic (0 : unitInterval) = {0} := IsMin.Iic_eq fun _ _ ↦ nonneg'
   refine ⟨(toFinite _).isClosed, ?_⟩
   rw [← singleton_union, ← h]
   exact fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
@@ -118,22 +119,18 @@ example {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ < 2 * π) {A : Set unitInterval} 
   rw [TauCeti.image_eq_image_setOf_le_of_forall_eq_iff (by positivity)
     (fun _ _ ↦ Circle.exp_mul_eq_exp_mul_iff hc.ne')
     hA h0 h1 hloop, hfloor]
-  have hθ1 : 1 - ((2 : ℕ) : ℝ) * (2 * π / (4 * π + θ)) = θ / (4 * π + θ) := by
-    push_cast
-    field_simp
-    ring
-  rw [hθ1]
-  ext z
-  constructor
-  · rintro ⟨t, ht, rfl⟩
-    exact ⟨_, ⟨mul_nonneg hc.le t.property.1, by
-      simpa only [mul_comm] using (le_div_iff₀ hc).1 ht⟩, rfl⟩
-  · rintro ⟨x, hx, rfl⟩
-    refine ⟨⟨x / (4 * π + θ), div_nonneg hx.1 hc.le, (div_le_one hc).2 ?_⟩, ?_, ?_⟩
-    · linarith [hx.2, pi_pos]
-    · exact div_le_div_of_nonneg_right hx.2 hc.le
-    · dsimp only
-      rw [mul_div_cancel₀ _ hc.ne']
+  -- The initial interval ends at the parameter `a` of the angle `θ`.
+  obtain ⟨a, ha⟩ : ∃ a : unitInterval, (a : ℝ) = θ / (4 * π + θ) :=
+    ⟨⟨_, div_mem hθ hc.le (by linarith [pi_pos])⟩, rfl⟩
+  have hset : {t : unitInterval | (t : ℝ) ≤ 1 - (2 : ℕ) * (2 * π / (4 * π + θ))} = Iic a := by
+    have : 1 - ((2 : ℕ) : ℝ) * (2 * π / (4 * π + θ)) = a := by
+      rw [ha]
+      push_cast
+      field_simp
+      ring
+    simp only [this, Subtype.coe_le_coe, Iic_def]
+  rw [hset, ← image_image Circle.exp, ← image_image ((4 * π + θ) * ·), image_subtype_val_Icc_Iic,
+    image_mul_left_Icc' hc, mul_zero, ha, mul_div_cancel₀ _ hc.ne']
 
 /-! ### Different choices -/
 
@@ -178,30 +175,22 @@ example {f : unitInterval → Circle}
   have hfa (t : unitInterval) (ht : t ≤ a) : f t = Circle.exp (π * (3 * t)) := by
     have : (t : ℝ) ≤ a := ht
     rw [hf, min_eq_left (by linarith)]
-  have hra (t : unitInterval) (ht : t ≤ a) : π * (3 * t) ∈ Icc 0 π := by
-    have : (t : ℝ) ≤ a := ht
-    exact ⟨by have := t.property.1; positivity, mul_le_of_le_one_right pi_pos.le (by linarith)⟩
+  have himg : (fun t : unitInterval ↦ π * (3 * (t : ℝ))) '' Iic a = Icc 0 π := by
+    rw [← image_image (π * ·), ← image_image (3 * ·), image_subtype_val_Icc_Iic,
+      image_mul_left_Icc' three_pos, image_mul_left_Icc' pi_pos, ha]
+    norm_num
   have ha1 : f a = f 1 := by
     rw [hfa a le_rfl, hf, ha, Icc.coe_one, min_eq_right (by norm_num), Circle.exp_eq_exp]
     exact ⟨1, by push_cast; ring⟩
   refine ⟨fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
     (fun x hx y hy hxy ↦ ?_) ha1 hs ht hst, ?_⟩
   · rw [hfa x hx, hfa y hy] at hxy
-    have := Circle.exp_injOn_Icc (by linarith [pi_pos]) (hra x hx) (hra y hy) hxy
+    have := Circle.exp_injOn_Icc (by linarith [pi_pos]) (himg ▸ mem_image_of_mem _ hx)
+      (himg ▸ mem_image_of_mem _ hy) hxy
     exact Subtype.ext (by linarith [mul_left_cancel₀ pi_ne_zero this])
   rw [image_union, image_singleton, ← ha1, union_singleton,
     insert_eq_of_mem (mem_image_of_mem f self_mem_Iic)]
-  refine Subset.antisymm ?_ fun z hz ↦ ?_
-  · rintro _ ⟨t, ht, rfl⟩
-    rw [mem_ofPred_eq, hfa t ht, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
-    exact sin_nonneg_of_mem_Icc (hra t ht)
-  · have h0 := Complex.arg_nonneg_iff.2 hz
-    have h1 := (div_le_one pi_pos).2 (Complex.arg_le_pi z)
-    have h2 : 0 ≤ Complex.arg z / π := by positivity
-    have hle : (⟨Complex.arg z / π / 3, by linarith, by linarith⟩ : unitInterval) ≤ a :=
-      Subtype.coe_le_coe.1 (by rw [ha]; dsimp only; linarith)
-    refine ⟨_, hle, ?_⟩
-    rw [hfa _ hle, mul_div_cancel₀ _ three_ne_zero, mul_div_cancel₀ _ pi_ne_zero, Circle.exp_arg]
+  rw [image_congr hfa, ← image_image Circle.exp, himg, Circle.image_exp_Icc_zero_pi]
 
 -- Keeping the last run of the same path leaves the lower half circle.
 example {f : unitInterval → Circle}
@@ -213,32 +202,20 @@ example {f : unitInterval → Circle}
   have hfb (t : unitInterval) (ht : b ≤ t) : f t = Circle.exp (π * (2 - 3 * t)) := by
     have : (b : ℝ) ≤ t := ht
     rw [hf, min_eq_right (by linarith)]
-  have hrb (t : unitInterval) (ht : b ≤ t) : π * (2 - 3 * t) ∈ Icc (-π) 0 := by
-    have : (b : ℝ) ≤ t := ht
-    have := t.property.2
-    constructor <;> nlinarith [pi_pos]
+  have himg : (fun t : unitInterval ↦ π * (2 - 3 * (t : ℝ))) '' Ici b = Icc (-π) 0 := by
+    rw [← image_image (π * ·), ← image_image (2 - ·), ← image_image (3 * ·),
+      image_subtype_val_Icc_Ici, image_mul_left_Icc' three_pos, image_const_sub_Icc,
+      image_mul_left_Icc' pi_pos, hb]
+    norm_num
   have h0b : f 0 = f b := by
     rw [hf 0, hfb b le_rfl, hb, Icc.coe_zero, min_eq_left (by norm_num)]
     norm_num
   refine ⟨fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty
     (fun x hx y hy hxy ↦ ?_) h0b hs ht hst, ?_⟩
   · rw [hfb x hx, hfb y hy] at hxy
-    have := Circle.exp_injOn_Icc (by linarith [pi_pos]) (hrb x hx) (hrb y hy) hxy
+    have := Circle.exp_injOn_Icc (by linarith [pi_pos]) (himg ▸ mem_image_of_mem _ hx)
+      (himg ▸ mem_image_of_mem _ hy) hxy
     exact Subtype.ext (by linarith [mul_left_cancel₀ pi_ne_zero this])
   rw [image_union, image_singleton, h0b, singleton_union,
     insert_eq_of_mem (mem_image_of_mem f self_mem_Ici)]
-  refine Subset.antisymm ?_ fun z hz ↦ ?_
-  · rintro _ ⟨t, ht, rfl⟩
-    rw [mem_ofPred_eq, hfb t ht, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
-    exact sin_nonpos_of_nonpos_of_neg_pi_le (hrb t ht).2 (hrb t ht).1
-  · -- The inverse of `z` lies in the upper half circle.
-    have h0 : 0 ≤ Complex.arg (z⁻¹ : Circle) := Complex.arg_nonneg_iff.2 (by
-      rw [Circle.coe_inv_eq_conj, Complex.conj_im]
-      exact neg_nonneg.2 hz)
-    have h1 := (div_le_one pi_pos).2 (Complex.arg_le_pi (z⁻¹ : Circle))
-    have h2 : 0 ≤ Complex.arg (z⁻¹ : Circle) / π := by positivity
-    have hle : b ≤ (⟨(2 + Complex.arg (z⁻¹ : Circle) / π) / 3, by linarith, by linarith⟩ :
-        unitInterval) := Subtype.coe_le_coe.1 (by rw [hb]; dsimp only; linarith)
-    refine ⟨_, hle, ?_⟩
-    rw [hfb _ hle, mul_div_cancel₀ _ three_ne_zero, sub_add_cancel_left, mul_neg,
-      mul_div_cancel₀ _ pi_ne_zero, Circle.exp_neg, Circle.exp_arg, inv_inv]
+  rw [image_congr hfb, ← image_image Circle.exp, himg, Circle.image_exp_Icc_neg_pi_zero]
