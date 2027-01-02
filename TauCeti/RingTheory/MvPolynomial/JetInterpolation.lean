@@ -56,6 +56,8 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 * `TauCeti.firstJetValueMap P d`, `TauCeti.firstJetDerivMap P d`: its value rows, and its
   derivative rows on the polynomials vanishing at every point.
 * `TauCeti.firstJetMatrix P d`: the monomial matrix of the first-jet map.
+* `TauCeti.jetValueMatrix D S d`: the first-jet matrix of the points `D i` with the value rows at
+  further points `S m` appended, for conditions mixing double and simple points.
 * `TauCeti.WellPoised P d`: the first-jet map is surjective.
 
 ## Main results
@@ -68,6 +70,11 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   first-jet map in monomial coordinates.
 * `TauCeti.firstJetMap_surjective_iff_mulVec_surjective`: the first-jet map is onto iff
   multiplication by its matrix is onto.
+* `TauCeti.jetValueMatrix_mulVec`: `jetValueMatrix D S d` represents the map sending a polynomial
+  to its first jets at the points `D i` and its values at the points `S m`.
+* `TauCeti.mulVec_jetValueMatrix_injective_iff`: multiplication by `jetValueMatrix D S d` is
+  injective iff no nonzero polynomial of total degree at most `d` is singular at the points `D i`
+  and vanishes at the points `S m`.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_range`, `TauCeti.rank_firstJetMatrix_le`: matrix rank
   equals the rank of the range of `firstJetMap P d` and is bounded by the row and column counts.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_map_mk`: over a commutative ring, the rank is the number
@@ -301,6 +308,57 @@ theorem firstJetMatrix_map {S : Type*} [CommSemiring S] (φ : R →+* S) :
     (firstJetMatrix P d).map φ = firstJetMatrix (fun i s ↦ φ (P i s)) d := by
   simp only [firstJetMatrix]
   exact (jetMatrix_map _ _ _ φ).symm
+
+section JetValueMatrix
+
+variable {μ : Type*}
+
+/-- The matrix of the values and first partial derivatives at the points `D i` and of the values at
+the points `S m`, on the polynomials of total degree at most `n` in monomial coordinates: the rows
+`Sum.inl` are those of `TauCeti.firstJetMatrix D n`, and the row `Sum.inr m` lists the values
+of the monomials at `S m`. -/
+noncomputable def jetValueMatrix (D : ι → σ → R) (S : μ → σ → R) (n : ℕ) :
+    Matrix ((ι × Option σ) ⊕ μ) {s : σ →₀ ℕ // s.degree ≤ n} R :=
+  Matrix.fromRows (firstJetMatrix D n) ((firstJetMatrix S n).submatrix (fun m ↦ (m, none)) id)
+
+/-- A first-jet row of `jetValueMatrix D S n` is the corresponding row of the first-jet matrix. -/
+@[simp]
+theorem jetValueMatrix_apply_inl (D : ι → σ → R) (S : μ → σ → R) (n : ℕ) (z : ι × Option σ)
+    (s : {s : σ →₀ ℕ // s.degree ≤ n}) :
+    jetValueMatrix D S n (.inl z) s = firstJetMatrix D n z s := by
+  rw [jetValueMatrix, Matrix.fromRows_apply_inl]
+
+/-- A value row of `jetValueMatrix D S n` lists the values of the monomials at the point. -/
+@[simp]
+theorem jetValueMatrix_apply_inr (D : ι → σ → R) (S : μ → σ → R) (n : ℕ) (m : μ)
+    (s : {s : σ →₀ ℕ // s.degree ≤ n}) :
+    jetValueMatrix D S n (.inr m) s = s.val.prod fun j e ↦ S m j ^ e := by
+  rw [jetValueMatrix, Matrix.fromRows_apply_inr, Matrix.submatrix_apply, firstJetMatrix_apply_none,
+    id]
+
+/-- Mapping the entries of `jetValueMatrix D S n` along a ring homomorphism `φ` produces the
+matrix of the image points. -/
+@[simp]
+theorem jetValueMatrix_map {S' : Type*} [CommSemiring S'] (φ : R →+* S') (D : ι → σ → R)
+    (S : μ → σ → R) (n : ℕ) :
+    (jetValueMatrix D S n).map φ = jetValueMatrix (fun i ↦ φ ∘ D i) (fun m ↦ φ ∘ S m) n := by
+  rw [jetValueMatrix, jetValueMatrix, Matrix.fromRows_map, ← Matrix.submatrix_map,
+    firstJetMatrix_map, firstJetMatrix_map]
+  rfl
+
+/-- In monomial coordinates, multiplication by `jetValueMatrix D S n` gives the first jets of a
+polynomial at the points `D i` and its values at the points `S m`. -/
+theorem jetValueMatrix_mulVec [Fintype σ] [DecidableEq σ] (D : ι → σ → R) (S : μ → σ → R)
+    (n : ℕ) (F : restrictTotalDegree σ R n) :
+    jetValueMatrix D S n *ᵥ (basisRestrictTotalDegree σ R n).equivFun F =
+      Sum.elim (Function.uncurry (firstJetMap D n F))
+        fun m ↦ eval (S m) (F : MvPolynomial σ R) := by
+  rw [jetValueMatrix, Matrix.fromRows_mulVec, firstJetMatrix_mulVec]
+  congr 1
+  funext m
+  exact (congrFun (firstJetMatrix_mulVec S n F) (m, none)).trans (firstJetMap_apply_none ..)
+
+end JetValueMatrix
 
 /-- In the monomial basis `basisRestrictTotalDegree σ R d` and the standard row basis
 `Pi.basisFun R (ι × Option σ)`, `firstJetMatrix P d` represents `firstJetMap P d` (up to
@@ -556,6 +614,32 @@ theorem wellPoised_of_isUnit_det_submatrix_firstJetMatrix [Fintype ι] [Decidabl
   intro v
   obtain ⟨x, rfl⟩ := h v
   exact ⟨_, Matrix.mulVec_mulVec _ _ _⟩
+
+/-- Multiplication by `jetValueMatrix D S n` is injective iff no nonzero polynomial of total degree
+at most `n` is singular at the points `D i` and vanishes at the points `S m`. -/
+theorem mulVec_jetValueMatrix_injective_iff {μ : Type*} [Fintype σ] [DecidableEq σ]
+    (D : ι → σ → R) (S : μ → σ → R) (n : ℕ) :
+    Function.Injective (jetValueMatrix D S n).mulVec ↔
+      ∀ F ∈ restrictTotalDegree σ R n, (∀ i, F ∈ RingHom.ker (eval (D i)) ^ 2) →
+        (∀ m, eval (S m) F = 0) → F = 0 := by
+  set e := (basisRestrictTotalDegree σ R n).equivFun
+  rw [← Matrix.coe_mulVecLin, ← LinearMap.ker_eq_bot, Matrix.ker_mulVecLin_eq_bot_iff]
+  refine ⟨fun h F hF hD hS ↦ ?_, fun h v hv ↦ ?_⟩
+  · have h0 : jetValueMatrix D S n *ᵥ e ⟨F, hF⟩ = 0 := by
+      rw [jetValueMatrix_mulVec]
+      funext z
+      rcases z with ⟨i, _ | j⟩ | m
+      · simpa using ((mem_ker_eval_sq_iff _ _).1 (hD i)).1
+      · simpa using ((mem_ker_eval_sq_iff _ _).1 (hD i)).2 j
+      · simpa using hS m
+    simpa using congrArg Subtype.val (e.map_eq_zero_iff.1 (h _ h0))
+  · rw [← e.apply_symm_apply v, jetValueMatrix_mulVec] at hv
+    have hF := h _ (e.symm v).property (fun i ↦ (mem_ker_eval_sq_iff _ _).2
+      ⟨by simpa using congrFun hv (.inl (i, none)),
+        fun j ↦ by simpa using congrFun hv (.inl (i, some j))⟩)
+      fun m ↦ by simpa using congrFun hv (.inr m)
+    have h0 : e.symm v = 0 := Subtype.ext hF
+    rw [← e.apply_symm_apply v, h0, map_zero]
 
 end CommRing
 
