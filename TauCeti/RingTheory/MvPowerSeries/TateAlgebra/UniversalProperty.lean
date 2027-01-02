@@ -70,6 +70,8 @@ and reduces to `‖bᵢ‖ ≤ 1` when the target is a complete nonarchimedean n
   continuous extension exists if and only if `∀ i, ‖bᵢ‖ ≤ 1`.
 * `TauCeti.MvPowerSeries.restrictedRename_id`, `TauCeti.MvPowerSeries.restrictedRename_comp`:
   renaming along the identity is the identity, and successive renamings compose.
+* `TauCeti.MvPowerSeries.restrictedRename_eq_renameAlgHom`: along an embedding, it is
+  `MvPowerSeries.IsRestricted.renameAlgHom` at unit radii.
 
 ## References
 
@@ -297,18 +299,16 @@ theorem continuous_restrictedRename (f : Fin m → Fin k) :
 @[simp]
 theorem restrictedRename_id :
     restrictedRename (R := R) (id : Fin k → Fin k) = AlgHom.id R _ :=
-  AlgHom.toRingHom_injective <| isRestricted_subring_ringHom_ext_of_continuous
-    (continuous_restrictedRename id) continuous_id (fun r ↦ by simp)
+  isRestricted_subring_algHom_ext_of_continuous (continuous_restrictedRename id) continuous_id
     (fun i ↦ restrictedRename_X id i)
 
 /-- Successive renamings compose: renaming along `f` and then `g` is renaming along `g ∘ f`. -/
 @[simp]
 theorem restrictedRename_comp {n : ℕ} (g : Fin k → Fin n) (f : Fin m → Fin k) :
     (restrictedRename (R := R) g).comp (restrictedRename f) = restrictedRename (g ∘ f) :=
-  AlgHom.toRingHom_injective <| isRestricted_subring_ringHom_ext_of_continuous
+  isRestricted_subring_algHom_ext_of_continuous
     ((continuous_restrictedRename g).comp (continuous_restrictedRename f))
-    (continuous_restrictedRename (g ∘ f)) (fun r ↦ by simp)
-    (fun i ↦ by simp)
+    (continuous_restrictedRename (g ∘ f)) (fun i ↦ by simp)
 
 /-- Applying `restrictedRename f` and then `restrictedRename g` is renaming along `g ∘ f`. -/
 @[simp]
@@ -316,6 +316,16 @@ theorem restrictedRename_restrictedRename {n : ℕ} (g : Fin k → Fin n) (f : F
     (x : IsRestricted.subring (R := R) (fun _ : Fin m ↦ 1)) :
     restrictedRename g (restrictedRename f x) = restrictedRename (g ∘ f) x :=
   congr($(restrictedRename_comp g f) x)
+
+/-- **Renaming along an embedding is `IsRestricted.renameAlgHom`**: for injective `e`,
+`restrictedRename e` agrees with renaming along the embedding `e` at unit radii, so both maps share
+one API. -/
+theorem restrictedRename_eq_renameAlgHom (e : Fin m ↪ Fin k) :
+    restrictedRename (R := R) e = IsRestricted.renameAlgHom e fun _ ↦ 1 :=
+  isRestricted_subring_algHom_ext_of_continuous (continuous_restrictedRename e)
+    (IsRestricted.isometry_renameAlgHom e _).continuous fun i ↦ by
+      rw [restrictedRename_X]
+      exact (IsRestricted.renameAlgHom_X e _ i).symm
 
 end Rename
 
