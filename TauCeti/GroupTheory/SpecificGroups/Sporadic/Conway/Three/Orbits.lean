@@ -100,14 +100,6 @@ private theorem basePoint_four : basePoint 4 = 4 := (rfl)
 
 private theorem basePoint_five : basePoint 5 = 5 := (rfl)
 
-/-! ### Words in the generators -/
-
-/- The tables from which the words in the generators are evaluated
-(`Equiv.Perm.binaryWord_apply_eq_iff`). -/
-private instance : Equiv.Perm.HasTable 9 23 12 a⁻¹ := .ofPerm a⁻¹ (by decide)
-
-private instance : Equiv.Perm.HasTable 9 23 12 b⁻¹ := .ofPerm b⁻¹ (by decide)
-
 /-! ### Two-transitivity -/
 
 /- At each point `x ≠ 0`, a word sending `0` to `0` and `1` to `x`. The entry at `0` encodes
@@ -765,9 +757,9 @@ private def stabGenA : Equiv.Perm (Fin 276) := binaryWord a b 3192139406738
 private def stabGenB : Equiv.Perm (Fin 276) := binaryWord a b 188222839641502868
 
 -- Lean finds the words by unfolding `stabGenA` and `stabGenB`.
-private instance : Equiv.Perm.HasTable 9 23 12 stabGenA⁻¹ := .binaryWordInv a b _
+private instance : Equiv.Perm.HasTable 9 12 23 stabGenA⁻¹ := .binaryWordInv a b _
 
-private instance : Equiv.Perm.HasTable 9 23 12 stabGenB⁻¹ := .binaryWordInv a b _
+private instance : Equiv.Perm.HasTable 9 12 23 stabGenB⁻¹ := .binaryWordInv a b _
 
 private theorem stabGen_fix :
     (stabGenA 0 = 0 ∧ stabGenA 1 = 1 ∧ stabGenA 2 = 2) ∧

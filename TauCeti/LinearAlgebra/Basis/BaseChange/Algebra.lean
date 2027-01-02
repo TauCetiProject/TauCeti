@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -19,12 +20,29 @@ Let `S` be a commutative `R`-algebra, let `φ : A → B` exhibit the `S`-algebra
 carries a basis of `M` over `A` to a basis of `N` over `B`. For `A = R` and `B = S` this is
 Mathlib's `IsBaseChange.basis`.
 
+If `b` is a basis of `A` over `R`, the structure constants of `S ⊗[R] A` in the basis
+`b.baseChange S` are the images in `S` of those of `A`. Here `S` need not be commutative.
+
 ## Main definitions
 
 * `IsBaseChange.basisOfAlgHom`: the basis `f ∘ b` of `N` over `B`, for a basis `b` of `M` over `A`.
+
+## Main results
+
+* `Module.Basis.baseChange_repr_mul`: the structure constants of `S ⊗[R] A`.
 -/
 
 public section
+
+open scoped TensorProduct in
+/-- The structure constants of `S ⊗[R] A` in the base change of a basis `b` of `A` over `R` are the
+images in `S` of the structure constants of `A` in the basis `b`. -/
+theorem Module.Basis.baseChange_repr_mul {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Type*) [Semiring S] [Algebra R S] (b : Module.Basis ι R A) (i j k : ι) :
+    (b.baseChange S).repr (b.baseChange S i * b.baseChange S j) k =
+      algebraMap R S (b.repr (b i * b j) k) := by
+  rw [baseChange_apply, baseChange_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+    baseChange_repr_tmul, Algebra.algebraMap_eq_smul_one]
 
 namespace IsBaseChange
 

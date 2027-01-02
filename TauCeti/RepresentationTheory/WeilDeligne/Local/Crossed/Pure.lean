@@ -53,6 +53,10 @@ cocycle `c` need not be semisimple, and `G` need not be connected or reductive.
   temperedness in terms of the `ι`-weights of the adjoint composite. One direction,
   `TauCeti.LocalCrossedWeilDeligneParameter.IsEssentiallyTempered.isMonodromyGrading`, needs neither
   finite type nor Frobenius semisimplicity.
+* `TauCeti.LocalCrossedWeilDeligneParameter.adjointComp_congrAction` and
+  `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_congrAction_iff`: the adjoint
+  composite does not depend on `Q`, and essential temperedness does not if the adjoint composite is
+  Frobenius semisimple, `E` is algebraically closed and `G` is of finite type.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_iff_of_monodromy_eq_zero`: without
   monodromy, it says that the adjoint composite is bounded at `ι`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`: if the
@@ -158,6 +162,20 @@ theorem adjointComp_N_apply (z : E ⊗[E] 𝔤) : D.adjointComp.N z = ⁅D.monod
     GroupWeilDeligneParameter.adjointComp_N_apply, toFiniteForm_N,
     ← semidirectCotangentDualLieEquiv_apply]
 
+variable (D) in
+/-- The adjoint composite does not depend on the finite quotient of `W_K`. -/
+@[simp]
+theorem adjointComp_congrAction {Q' : Type u} [Group Q'] [Finite Q'] [TopologicalSpace Q']
+    [DiscreteTopology Q'] {ρ' : Q' →* Aut H} {η' : WeilGroup K →ₜ* Q'}
+    (h : ∀ w, ρ' (η' w) = ρ (η w)) :
+    (congrAction h D).adjointComp = D.adjointComp := by
+  refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (LinearMap.ext fun z ↦ ?_)
+  · rw [adjointComp_r_apply, adjointComp_r_apply]
+    exact semidirectAdjoint_congr
+      (by rw [CrossedCocycle.left_toSemidirectHom, CrossedCocycle.left_toSemidirectHom,
+        cocycle_congrAction_apply]) (by simpa using h w)
+  · rw [adjointComp_N_apply, adjointComp_N_apply, monodromy_congrAction]
+
 /-! ### Purity and essential temperedness -/
 
 /-- A Weil–Deligne parameter for the L-group of `Spec H` is **pure** if its composite with every
@@ -251,6 +269,18 @@ theorem isEssentiallyTempered_iff_isMonodromyGrading (hs : D.adjointComp.IsFrobe
   exact GroupWeilDeligneParameter.isEssentiallyTempered_iff_isMonodromyGrading Finite.one_lt_card
     hΦ (finite_image_ker_weilDegree _ D.toFiniteForm.adjointComp.isOpen_ker)
     (D.adjointCompIso.isFrobeniusSemisimple_iff.mp hs)
+
+/-- **Essential temperedness does not depend on the finite quotient** of `W_K`, if `E` is
+algebraically closed, `Spec H` is of finite type and the adjoint composite is Frobenius
+semisimple. -/
+theorem isEssentiallyTempered_congrAction_iff {Q' : Type u} [Group Q'] [Finite Q']
+    [TopologicalSpace Q'] [DiscreteTopology Q'] {ρ' : Q' →* Aut H} {η' : WeilGroup K →ₜ* Q'}
+    (h : ∀ w, ρ' (η' w) = ρ (η w)) (hs : D.adjointComp.IsFrobeniusSemisimple) :
+    (congrAction h D).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by
+  obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
+  rw [isEssentiallyTempered_iff_isMonodromyGrading hs hΦ,
+    isEssentiallyTempered_iff_isMonodromyGrading (by rwa [adjointComp_congrAction]) hΦ,
+    adjointComp_congrAction]
 
 /-- **Pure adjoint composites and essential temperedness.** Let the adjoint composite be
 pure of weight `0` (for instance let the parameter be pure) and Frobenius semisimple. Then the
