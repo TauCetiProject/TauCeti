@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 import TauCeti.Algebra.Group.Subgroup.FiniteRange
-import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # The dual action on a based root pairing
@@ -171,6 +170,6 @@ target. -/
 theorem mem_basedAut_iff [Nontrivial R] {b : P.Base} {c : Q.Base}
     (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) : g ∈ b.basedAut ↔ g' ∈ c.basedAut := by
   simp_rw [Base.mem_basedAut_iff_forall_mem_support, ← f.indexEquiv.forall_congr_right,
-    ← f.indexEquiv_indexEquiv hg, f.indexEquiv_mem_support_iff hbase]
+    ← f.indexEquiv_indexEquiv hg, f.mem_support_indexEquiv_iff hbase]
 
 end RootPairing.Hom

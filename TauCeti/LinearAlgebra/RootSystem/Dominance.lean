@@ -587,7 +587,7 @@ theorem Hom.rootConeLE_weightMap_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M�
   · have := Module.subsingleton R M
     rw [Subsingleton.elim x y]
     exact iff_of_true (rootConeLE_refl _ _ _) (rootConeLE_refl _ _ _)
-  have hsupp := f.indexEquiv_mem_support_iff hbase
+  have hsupp := f.mem_support_indexEquiv_iff hbase
   obtain ⟨d, hd⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hxy
   have hfd : f.weightMap y - f.weightMap x =
       ∑ i ∈ c.support, d (f.indexEquiv.symm i) • Q.root i := by

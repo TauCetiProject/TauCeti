@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.Geometry.Convex.Cone.Saturation
-import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -257,4 +256,4 @@ theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff {ι ι₂ M N M₂
   refine (f.flip.baseChange ℚ).rootConeLE_weightMap_iff (b := c.flip.baseChange ℚ)
     (b.flip.baseChange ℚ) (fun i hi ↦ ?_) hxy
   obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
-  simpa using (f.indexEquiv_mem_support_iff hbase i).mp (by simpa using hi)
+  simpa using (f.mem_support_indexEquiv_iff hbase i).mp (by simpa using hi)

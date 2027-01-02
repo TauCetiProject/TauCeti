@@ -26,8 +26,6 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
 
 * `RootPairing.Base.mem_rootSpan_iff_exists_sum_smul_root`: the elements of the span of the roots
   are the linear combinations of the simple roots.
-* `RootPairing.Hom.indexEquiv_mem_support_iff`: a morphism which carries simple roots to simple
-  roots reflects simple roots.
 * `RootPairing.Base.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan`: a simple coroot takes
   an integer value on a weight that its reflection moves by an element of the root lattice.
 * `RootPairing.Base.rootSpan_addMonoidHom_ext`: an additive map out of the root lattice is
@@ -52,22 +50,6 @@ theorem Base.mem_rootSpan_iff_exists_sum_smul_root {ι R S M N : Type*} [CommRin
   rw [rootSpan, ← Submodule.span_span_of_tower ℤ, ← b.span_int_root_support,
     Submodule.span_span_of_tower, Submodule.mem_span_image_finset_iff_exists_fun']
   simp only [eq_comm]
-
-/-- **A morphism which carries simple roots to simple roots reflects simple roots**: if `αᵢ` is not
-simple, its image lies in the span of the other simple roots of the target. -/
-theorem Hom.indexEquiv_mem_support_iff {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [Nontrivial R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup M₂] [Module R M₂]
-    [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
-    {b : P.Base} {c : Q.Base} (f : P.Hom Q) (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support)
-    (i : ι) : f.indexEquiv i ∈ c.support ↔ i ∈ b.support := by
-  refine ⟨fun hi ↦ by_contra fun hib ↦ c.linearIndepOn_root.notMem_span hi ?_, hbase i⟩
-  obtain ⟨d, hd⟩ := (b.mem_rootSpan_iff_exists_sum_smul_root (S := R)).mp
-    (Submodule.subset_span (Set.mem_range_self i))
-  rw [← f.root_weightMap_apply, hd, map_sum]
-  refine sum_mem fun j hj ↦ ?_
-  rw [map_smul, f.root_weightMap_apply]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨hbase j hj, fun h ↦ hib ?_⟩, rfl⟩)
-  rwa [← f.indexEquiv.injective h]
 
 /-- **A simple coroot is integral on a weight moved by its reflection inside the root lattice**: if
 `x - sᵢ x = ⟨x, αᵢ^∨⟩ αᵢ` is an integer combination of roots, then `⟨x, αᵢ^∨⟩` is an integer, its
