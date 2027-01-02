@@ -25,8 +25,8 @@ truncation `TauCeti.circleConjugateTruncated f ε` integrates `cot (π t) • f 
 `ε < |t| ≤ 1/2`. This file records the properties of a single fixed truncation before taking the
 limit `ε → 0⁺`:
 
-* `TauCeti.setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt`: the half-open truncation
-  domain `ε < |t| ≤ 1/2` agrees almost everywhere with the open annulus `ε < |t| < 1/2`.
+* `TauCeti.setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt`: a half-open annulus
+  `ε < |t| ≤ R` agrees almost everywhere with the open annulus `ε < |t| < R`.
 * `TauCeti.aestronglyMeasurable_circleConjugateTruncated`: every truncation is almost everywhere
   strongly measurable, with no measurability or integrability hypothesis on `f`.
 * `MeasureTheory.Integrable.norm_circleConjugateTruncated_le`: for integrable `f` and `ε > 0`, the
@@ -53,13 +53,13 @@ open scoped ENNReal Real
 
 namespace TauCeti
 
-/-- The half-open truncation domain `{t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}` of
-`TauCeti.circleConjugateTruncated` agrees almost everywhere with the open annulus
-`{t : ℝ | ε < |t| ∧ |t| < 1 / 2}`. -/
-theorem setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt {ε : ℝ} :
-    {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} =ᵐ[volume] {t : ℝ | ε < |t| ∧ |t| < 1 / 2} := by
+/-- The half-open annulus `{t : ℝ | ε < |t| ∧ |t| ≤ R}` agrees almost everywhere with the open
+annulus `{t : ℝ | ε < |t| ∧ |t| < R}` (used with `R = 1 / 2` for
+`TauCeti.circleConjugateTruncated`). -/
+theorem setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt {ε R : ℝ} :
+    {t : ℝ | ε < |t| ∧ |t| ≤ R} =ᵐ[volume] {t : ℝ | ε < |t| ∧ |t| < R} := by
   filter_upwards
-    [volume.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt (0 : ℝ) ε (1 / 2)] with t ht
+    [volume.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt (0 : ℝ) ε R] with t ht
   simp only [sub_zero, Real.norm_eq_abs] at ht ⊢
   exact ⟨fun h ↦ ht.1 ⟨h.1.le, h.2⟩, fun h ↦ ⟨h.1, h.2.le⟩⟩
 
@@ -79,7 +79,7 @@ private theorem aestronglyMeasurable_restrict_of_integrableOn_cot_smul {E : Type
       (volume.restrict s₀) :=
     (hcot_meas.inv.aestronglyMeasurable.smul
       (hx.mono_set fun _ (ht : _ ∈ s₀) ↦ ⟨ht.1, ht.2.le⟩).aestronglyMeasurable).congr
-      ((ae_restrict_of_ae (Real.ae_cot_mul_ne_zero Real.pi_ne_zero)).mono
+      ((ae_restrict_of_ae (Real.ae_cot_mul_ne Real.pi_ne_zero 0)).mono
         fun t ht ↦ inv_smul_smul₀ ht _)
   let ψ : AddCircle (1 : ℝ) → ℝ := fun y ↦ (AddCircle.equivIco (1 : ℝ) (-(1 / 2)) (x - y) : ℝ)
   have hψ_mp : MeasurePreserving ψ AddCircle.haarAddCircle
