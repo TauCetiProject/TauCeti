@@ -269,6 +269,15 @@ theorem weilLift_sub (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
     weilLift q g (h₁ - h₂) = weilLift q g h₁ - weilLift q g h₂ := by
   simp only [weilLift_eq_aeval_homogenize, homogenize_sub, map_sub]
 
+/-- The Weil lift is injective on polynomials of degree at most `g`. -/
+theorem weilLift_inj (q : R) {g : ℕ} {h₁ h₂ : R[X]} (h₁g : h₁.natDegree ≤ g)
+    (h₂g : h₂.natDegree ≤ g) : weilLift q g h₁ = weilLift q g h₂ ↔ h₁ = h₂ := by
+  refine ⟨fun h ↦ ?_, congrArg (weilLift q g)⟩
+  apply sub_eq_zero.mp
+  by_contra hn
+  apply weilLift_ne_zero q ((natDegree_sub_le _ _).trans (max_le h₁g h₂g)) hn
+  rw [weilLift_sub, h, sub_self]
+
 /-- The Weil lift of the linear factor `X - u` in degree `1` is `X ^ 2 - u X + q`. -/
 theorem weilLift_X_sub_C (q u : R) : weilLift q 1 (X - C u) = X ^ 2 - C u * X + C q := by
   rw [weilLift_sub, weilLift_X q one_ne_zero, weilLift_C, Nat.sub_self, pow_zero, mul_one,
