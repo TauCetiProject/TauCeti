@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Prod
 public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.Prod
 
 /-!
@@ -72,6 +73,15 @@ theorem measurableEquivProd_symm_apply (p : M × G) :
     (measurableEquivProd α).symm p = ⟨p.1, p.2⟩ :=
   equivProd_symm_apply p
 
+/-- Measurability of open sets transports from the product to an extension. -/
+instance instOpensMeasurableSpace [TopologicalSpace G]
+    [TopologicalSpace M] [OpensMeasurableSpace (M × G)] :
+    OpensMeasurableSpace α.Extension := by
+  have hmeas : Measurable fun x : α.Extension ↦ (x.left, x.right) := by
+    simpa only [← measurableEquivProd_apply] using
+      (measurableEquivProd α).measurable
+  exact isInducing_leftRight.opensMeasurableSpace hmeas
+
 /-- The measurable structure in factor-set coordinates is Borel when the product structure is. -/
 instance instBorelSpace [TopologicalSpace G] [TopologicalSpace M] [BorelSpace (M × G)] :
     BorelSpace α.Extension := by
@@ -83,6 +93,23 @@ instance instBorelSpace [TopologicalSpace G] [TopologicalSpace M] [BorelSpace (M
 end Extension
 
 open Extension
+
+/-- The canonical section into the extension is measurable in product coordinates. -/
+@[fun_prop]
+theorem measurable_canonicalSection (α : FactorSet G M) : Measurable ⇑α.canonicalSection := by
+  simpa only [Function.comp_def, id, measurableEquivProd_symm_apply, ← canonicalSection_apply] using
+    (measurableEquivProd α).symm.measurable.comp
+      ((measurable_const (a := (1 : M))).prodMk (measurable_id : Measurable (@id G)))
+
+/-- The pushforward of a base measure `ν` along the canonical section projects back to `ν`. -/
+theorem measurePreserving_right_map_canonicalSection (α : FactorSet G M) (ν : Measure G) :
+    MeasurePreserving Extension.right (ν.map α.canonicalSection) ν := by
+  have hm : Measurable (Extension.right : α.Extension → G) := by
+    simpa only [Function.comp_def, measurableEquivProd_apply] using
+      measurable_snd.comp (measurableEquivProd α).measurable
+  refine ⟨hm, ?_⟩
+  rw [Measure.map_map hm α.measurable_canonicalSection]
+  simp only [Function.comp_def, canonicalSection_apply, Measure.map_id']
 
 /-- The product of the coefficient and quotient measures, in factor-set coordinates. -/
 noncomputable def prodMeasure (α : FactorSet G M) (μ : Measure M) (ν : Measure G) :
@@ -98,6 +125,14 @@ theorem prodMeasure_def (α : FactorSet G M) (μ : Measure M) (ν : Measure G) :
 theorem measurePreserving_measurableEquivProd (α : FactorSet G M) (μ : Measure M) (ν : Measure G) :
     MeasurePreserving (measurableEquivProd α) (prodMeasure α μ ν) (μ.prod ν) :=
   (measurableEquivProd α).symm.measurePreserving_symm (μ.prod ν)
+
+/-- For a probability measure `μ` on the coefficients and an s-finite base measure `ν`, the
+projection to the base sends the product measure to `ν`. -/
+theorem measurePreserving_right (α : FactorSet G M) (μ : Measure M) (ν : Measure G)
+    [IsProbabilityMeasure μ] [SFinite ν] :
+    MeasurePreserving Extension.right (α.prodMeasure μ ν) ν := by
+  simpa only [Function.comp_def, measurableEquivProd_apply] using
+    measurePreserving_snd.comp (α.measurePreserving_measurableEquivProd μ ν)
 
 /-- A coordinate rectangle has measure equal to the product of the measures of its sides. -/
 @[simp]
