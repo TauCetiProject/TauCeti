@@ -69,8 +69,7 @@ theorem det_adjointRepresentation {ι : Type*} [Fintype ι] [DecidableEq ι]
     LinearMap.det (adjointRepresentation R H A g) =
       g.ofConv (Comodule.coefficientMatrix (C := H) b).det := by
   let _ := adjointComodule (R := R) (H := H)
-  rw [adjointRepresentation_eq_conj_endOfPoint, AlgHom.map_det, AlgHom.mapMatrix_apply,
-    ← Comodule.toMatrix_endOfPoint, LinearMap.det_toMatrix]
+  rw [adjointRepresentation_eq_conj_endOfPoint, Comodule.map_det_coefficientMatrix]
   exact LinearMap.det_conj _ _
 
 end Derivation

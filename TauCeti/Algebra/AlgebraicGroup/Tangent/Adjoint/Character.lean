@@ -10,11 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+public import TauCeti.Algebra.Coalgebra.Comodule.Character
 public import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.RingTheory.Finiteness.Pi
 
 /-!
@@ -156,25 +156,16 @@ variable (R H : Type*) [CommRing R] [CommRing H] [HopfAlgebra R H]
 is finite free: the character `g ↦ det (Ad g)`, as a group-like element of `H`. -/
 noncomputable def adjointDeterminant : GroupLike R H :=
   letI := adjointComodule (R := R) (H := H)
-  ⟨(Comodule.coefficientMatrix (C := H)
-      (Module.Free.chooseBasis R (Module.Dual R (Bialgebra.CotangentSpace R H)))).det,
-    Comodule.isGroupLikeElem_det_coefficientMatrix _⟩
+  Comodule.determinantGroupLike R H (Module.Dual R (Bialgebra.CotangentSpace R H))
+
+/-- The adjoint determinant is the determinant character of the adjoint comodule. -/
+theorem adjointDeterminant_def :
+    adjointDeterminant R H =
+      letI := adjointComodule (R := R) (H := H)
+      Comodule.determinantGroupLike R H (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
+  (rfl)
 
 variable {R H} {A : Type*} [CommRing A] [Algebra R A]
-
-/-- The value of a point at the determinant of the matrix of coefficients of the adjoint
-representation, in any finite basis, is the determinant of `Ad`. -/
-private theorem ofConv_det_coefficientMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι R (Module.Dual R (Bialgebra.CotangentSpace R H)))
-    (g : WithConv (H →ₐ[R] A)) :
-    (letI := adjointComodule (R := R) (H := H)
-     g.ofConv (Comodule.coefficientMatrix (C := H) b).det) =
-      LinearMap.det (adjointRepresentation R H A g) := by
-  let := adjointComodule (R := R) (H := H)
-  rw [← det_adjointActionHom (.of R A) g,
-    ← LinearMap.ext (adjointComodule_endOfPoint_eq_adjointActionHom (.of R A) g),
-    ← LinearMap.det_toMatrix (b.baseChange A), Comodule.toMatrix_endOfPoint, AlgHom.map_det,
-    AlgHom.mapMatrix_apply]
 
 /-- **The value of the adjoint determinant** at a point `g` is the determinant of `Ad g` on the
 Lie algebra with values in the coefficient algebra. -/
@@ -182,8 +173,12 @@ Lie algebra with values in the coefficient algebra. -/
 theorem characterValue_adjointDeterminant (g : WithConv (H →ₐ[R] A)) :
     (adjointDeterminant R H).characterValue A g = (adjointRepresentation R H A).detChar g :=
   Units.ext <| by
-    rw [GroupLike.val_characterValue, Representation.coe_detChar_apply, adjointDeterminant,
-      ofConv_det_coefficientMatrix]
+    let := adjointComodule (R := R) (H := H)
+    rw [GroupLike.val_characterValue, Representation.coe_detChar_apply,
+      ← det_adjointActionHom (.of R A) g,
+      ← LinearMap.ext (adjointComodule_endOfPoint_eq_adjointActionHom (.of R A) g)]
+    exact Comodule.apply_determinantGroupLike
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv
 
 /-- A character of `Spec H` is the adjoint determinant as soon as its value at the universal point
 is the determinant of the adjoint action of that point. -/
@@ -200,8 +195,8 @@ theorem val_adjointDeterminant {ι : Type*} [Fintype ι] [DecidableEq ι]
     (adjointDeterminant R H : H) =
       letI := adjointComodule (R := R) (H := H)
       (Comodule.coefficientMatrix (C := H) b).det :=
-  (eq_adjointDeterminant_iff.1 rfl).trans
-    (ofConv_det_coefficientMatrix b (toConv (AlgHom.id R H))).symm
+  letI := adjointComodule (R := R) (H := H)
+  Comodule.val_determinantGroupLike (H := H) b
 
 /-- **The adjoint determinant along a homomorphism with bijective differential**, such as an
 isomorphism or an étale isogeny: it is the restriction of the adjoint determinant of the target.

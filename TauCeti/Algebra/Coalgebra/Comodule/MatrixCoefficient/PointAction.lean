@@ -95,6 +95,27 @@ theorem toMatrix_endOfPoint (b : Basis i R M) (g : C →ₐ[R] A) :
     endOfPoint_tmul, coact_basis_eq_sum_coefficientMatrix]
   simp [Finsupp.single_apply]
 
+section Determinant
+
+variable {H B : Type*} [CommRing H] [CommRing B] [Algebra R B] [Algebra R H]
+  [Coalgebra R H] [Comodule R H M]
+
+/-- Evaluating the determinant of the coefficient matrix at a point amounts to taking
+the determinant of the action of the point. -/
+theorem map_det_coefficientMatrix (b : Basis i R M) (g : H →ₐ[R] B) :
+    g (coefficientMatrix (C := H) b).det = LinearMap.det (endOfPoint M g) := by
+  rw [← LinearMap.det_toMatrix (b.baseChange B), toMatrix_endOfPoint,
+    ← AlgHom.coe_toRingHom, RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- In any finite basis the coefficient matrix has the same determinant as the action
+of the universal point `AlgHom.id R H` on `H ⊗[R] M`. In particular the determinant is
+independent of the basis. -/
+theorem det_coefficientMatrix (b : Basis i R M) :
+    (coefficientMatrix (C := H) b).det = LinearMap.det (endOfPoint M (AlgHom.id R H)) := by
+  rw [← map_det_coefficientMatrix b, AlgHom.id_apply]
+
+end Determinant
+
 /-- Under the canonical identification `A ⊗[R] (i → R) ≃ (i → A)`, an algebra-valued point acts
 on a comodule structure on the column space `i → R` by multiplication with the evaluated
 coefficient matrix of the standard basis. -/
