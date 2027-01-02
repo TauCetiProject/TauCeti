@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.InvariantForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.InvariantForm
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Curvature
 
 /-!
@@ -19,7 +21,9 @@ smooth tensorial two-form `ζ` which is fixed by all smooth gauge transformation
 the set of connections `Θ + a` of class `H^s` with curvature `ζ`, with the action of the group
 `TauCeti.AssociatedBundle.sobolevGaugeTransformationGroup`. For `ζ = 0` these are the weakly flat
 connections (`TauCeti.AssociatedBundle.sobolevCurvatureLevel_eq_weaklyFlatConnections`). The
-quotient is the moduli space of connections of class `H^s` with curvature `ζ`.
+quotient is the moduli space of connections of class `H^s` with curvature `ζ`. A smooth connection
+form with curvature `ζ` is a connection of class `H^s` with curvature `ζ`, and smooth connections
+are related by a Sobolev gauge transformation exactly when they are smoothly gauge equivalent.
 
 The values of `ζ` are then central in the Lie algebra
 (`TauCeti.PrincipalBundle.apply_mem_center_of_forall_gaugePullback_eq_self`). Conversely, if `G` is
@@ -34,11 +38,18 @@ harmonic representative of the central curvature class is gauge invariant for ev
 
 * `TauCeti.AssociatedBundle.sobolevCurvatureLevel`: the connections of class `H^s` with curvature
   `ζ`, as an invariant subset.
+* `TauCeti.AssociatedBundle.sobolevCurvatureLevelOfSmooth`: a smooth connection form with
+  curvature `ζ` as a connection of class `H^s` with curvature `ζ`.
 
 ## Main results
 
 * `TauCeti.AssociatedBundle.sobolevCurvature_sobolevGaugeTransform_eq`: smooth gauge transformations
   preserve the connections of class `H^s` with curvature `ζ`.
+* `TauCeti.AssociatedBundle.continuous_sobolevCurvatureLevelOfSmooth`: smooth connections with
+  curvature `ζ` map continuously to those of class `H^s`, from the weak Whitney topology.
+* `TauCeti.AssociatedBundle.sobolevCurvatureLevelOfSmooth_mem_orbit_iff`: smooth connections with
+  curvature `ζ` are related by a Sobolev gauge transformation if and only if they are related by a
+  smooth gauge transformation.
 
 ## References
 
@@ -169,5 +180,65 @@ instance instContinuousConstSMulSobolevCurvatureLevel :
     ContinuousConstSMul (sobolevGaugeTransformationGroup hΘ A B hs)
       (sobolevCurvatureLevel hβ hΘ A B C hs ht hζ) :=
   ⟨fun g ↦ (g.val.continuous.comp continuous_subtypeVal).subtype_mk _⟩
+
+/-! ### Smooth connections with curvature `ζ` as connections of class `H^s` -/
+
+/-- A smooth connection form `α` with curvature `ζ` as a connection of class `H^s` with curvature
+`ζ`: the class in `H^s` of the one-form `α - Θ` with values in `ad P`. -/
+def sobolevCurvatureLevelOfSmooth {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val) (α : curvatureLevel G P I₀ IG β hζ) :
+    sobolevCurvatureLevel hβ hΘ A B C hs ht
+      (forall_smul_eq_self_iff_forall_gaugePullback_eq_self.1 hζ) :=
+  ⟨B.ofContMDiffSection s (adTensorialOneFormsEquivSection ⟨α.val - Θ, mem_adTensorialForms.2
+      (((mem_curvatureLevel_iff hζ).1 α.property).1.isAdTensorialForm_sub hΘ)⟩),
+    (mem_sobolevCurvatureLevel_iff hβ hΘ A B C hs ht _).2 <|
+      (sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht _ _).2 <| by
+        rw [add_sub_cancel, ((mem_curvatureLevel_iff hζ).1 α.property).2]⟩
+
+/-- The Sobolev one-form of a smooth connection form `α` with curvature `ζ` is the class of
+`α - Θ`. -/
+@[simp]
+theorem coe_sobolevCurvatureLevelOfSmooth {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val) (α : curvatureLevel G P I₀ IG β hζ) :
+    (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α : B.sobolevSpace s) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ⟨α.val - Θ, mem_adTensorialForms.2
+        (((mem_curvatureLevel_iff hζ).1 α.property).1.isAdTensorialForm_sub hΘ)⟩) :=
+  (rfl)
+
+/-- The connection of class `H^s` defined by a smooth connection form `α = Θ + η` with curvature `ζ`
+is the class of `η`. -/
+theorem coe_sobolevCurvatureLevelOfSmooth_of_eq_add {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val) {α : curvatureLevel G P I₀ IG β hζ}
+    {η : adTensorialForms G P I₀ IG 1} (h : α.val = Θ + η.val) :
+    (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α : B.sobolevSpace s) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) :=
+  (coe_sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α).trans <|
+    congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
+      (Subtype.ext (sub_eq_of_eq_add' h))
+
+open scoped TauCeti.ManifoldWeakWhitney in
+/-- **Smooth connections with curvature `ζ` map continuously to connections of class `H^s`**, from
+the weak Whitney topology to the `H^s` topology. -/
+theorem continuous_sobolevCurvatureLevelOfSmooth {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val) :
+    Continuous (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ) := by
+  have hsub : Continuous fun α : curvatureLevel G P I₀ IG β hζ ↦ α.val - Θ :=
+    SmoothForm.continuous_sub_weakWhitney.comp (continuous_subtypeVal.prodMk continuous_const)
+  exact Topology.IsInducing.subtypeVal.continuous_iff.2 <|
+    ((continuous_ofContMDiffSection_adTensorialOneFormsEquivSection B s).comp
+      (hsub.subtype_mk _)).congr fun α ↦
+        (coe_sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α).symm
+
+/-- **Smooth connections with curvature `ζ` are related by `sobolevGaugeTransformationGroup` if and
+only if they are equivalent under smooth gauge transformations.** -/
+theorem sobolevCurvatureLevelOfSmooth_mem_orbit_iff {ζ : adTensorialForms G P I₀ IG 2}
+    (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val) {α α' : curvatureLevel G P I₀ IG β hζ} :
+    sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α ∈
+        MulAction.orbit (sobolevGaugeTransformationGroup hΘ A B hs)
+          (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α') ↔
+      α ∈ MulAction.orbit (gaugeGroup G P I₀ IG) α' := by
+  rw [SubMulAction.mem_orbit_subMul_iff, SubMulAction.mem_orbit_subMul_iff,
+    coe_sobolevCurvatureLevelOfSmooth, coe_sobolevCurvatureLevelOfSmooth]
+  exact (ofContMDiffSection_mem_orbit_iff hΘ A B).trans (by rw [add_sub_cancel, add_sub_cancel])
 
 end TauCeti.AssociatedBundle

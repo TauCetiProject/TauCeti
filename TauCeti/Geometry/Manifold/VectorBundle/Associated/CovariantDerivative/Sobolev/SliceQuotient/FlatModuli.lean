@@ -6,19 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.FlatModuli.Homeomorph
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient.OpenEmbedding
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient.CurvatureModuli
 
 /-!
 # The Coulomb slice as a local model of the moduli space of flat connections
 
-Let `P → M` be a principal bundle with compact structure group over a compact connected Riemannian
-manifold, with an `Ad`-invariant inner product on the Lie algebra, and let `Θ` be a smooth flat
-connection form on `P`. The smooth one-forms `η` with `d_Θ^* η = 0` for which `Θ + η` is flat and
+Let `P → M` be a principal bundle with compact structure group over a compact Riemannian manifold,
+with an `Ad`-invariant inner product on the Lie algebra, and let `Θ` be a smooth flat connection
+form on `P`. The smooth one-forms `η` with `d_Θ^* η = 0` for which `Θ + η` is flat and
 `η` is small in `H^s`, `dim M < 2 s`, form a set `Z` with an action of the stabilizer of `Θ`. This
 file shows that its quotient, with the topology of `H^s`, is homeomorphic to an open neighbourhood
 of the class of `Θ` in the moduli space of smooth flat connections modulo smooth gauge
 transformations, with the `C^∞` topology. The connection `Θ` can be reducible, and the moduli space
-need not be a manifold near its class.
+need not be a manifold near its class. This is the case of curvature `0` of the local model for
+connections with fixed curvature.
+
+Over a connected `M` the moduli spaces of smooth and of Sobolev flat connections are homeomorphic.
+So every slice in the weakly flat connections of class `H^s`, not only the Coulomb slice, is a local
+model of the moduli space of smooth flat connections.
 
 ## Main results
 
@@ -84,6 +89,41 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
+/-- **The Coulomb slice is a local model of the moduli space of flat connections.** Let `Θ` be a
+flat connection form on a principal bundle with compact structure group over a compact Riemannian
+manifold `M`, and `dim M < 2 s`. There is an open neighbourhood `U` of `0` in `H^s` such that the
+set `Z` of the smooth `η` in `U` with `d_Θ^* η = 0` and `Θ + η` flat is invariant under the
+stabilizer of `Θ`, only elements of this stabilizer carry points of `Z` into `Z`, and `η ↦ [Θ + η]`
+induces an open embedding of its quotient, with the topology of `H^s`, into the moduli space of
+smooth flat connections with the `C^∞` topology. Since `0 ∈ Z`, the image is an open neighbourhood
+of the class of `Θ`. -/
+theorem exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero [CompactSpace G]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hF : gaugeCurvature β Θ = 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ U : Set (B.sobolevSpace s), IsOpen U ∧ 0 ∈ U ∧
+      ∃ Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+          (0 : B.sobolevSpace s)) (B.sobolevSpace s),
+        (Z : Set (B.sobolevSpace s)) = U ∩ (fun η : adTensorialForms G P I₀ IG 1 ↦
+          B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ''
+            {η | (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+                (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+              gaugeCurvature β (Θ + η.val) = 0} ∧
+        (∀ g : sobolevGaugeTransformationGroup hΘ A B hs, ∀ y ∈ Z, g • y ∈ Z →
+          g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
+            (0 : B.sobolevSpace s)) ∧
+        ∃ φ : MulAction.orbitRel.Quotient (MulAction.stabilizer
+            (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s)) Z →
+              flatModuli G P I₀ IG hβ,
+          IsOpenEmbedding φ ∧ ∀ (a : Z) (α : flatConnectionForms G P I₀ IG hβ)
+            (η : adTensorialForms G P I₀ IG 1), α.val = Θ + η.val →
+            B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a →
+            φ (Quotient.mk'' a) = Quotient.mk'' α := by
+  have h := curvatureLevel_eq_flatConnectionForms (P := P) (IB := I₀) (IG := IG) hβ
+    (fun _ ↦ smul_zero _) rfl
+  unfold flatModuli
+  rw [← h]
+  exact exists_isOpenEmbedding_curvatureModuli_smoothFormalAdjoint_eq_zero hβ hΘ A B hs _ hF
+
 variable [PathConnectedSpace M]
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -114,53 +154,5 @@ theorem exists_isOpenEmbedding_flatModuli_of_isSliceIn
   rw [coe_weaklyFlatConnectionsOfSmooth, ← ha]
   exact congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
     (Subtype.ext (sub_eq_of_eq_add' hα))
-
-/-- **The Coulomb slice is a local model of the moduli space of flat connections.** Let `Θ` be a
-flat connection form on a principal bundle with compact structure group over a compact connected
-Riemannian manifold `M`, and `dim M < 2 s`. There is an open neighbourhood `U` of `0` in `H^s` such
-that the set `Z` of the smooth `η` in `U` with `d_Θ^* η = 0` and `Θ + η` flat is invariant under the
-stabilizer of `Θ`, only elements of this stabilizer carry points of `Z` into `Z`, and `η ↦ [Θ + η]`
-induces an open embedding of its quotient, with the topology of `H^s`, into the moduli space of
-smooth flat connections with the `C^∞` topology. Since `0 ∈ Z`, the image is an open neighbourhood
-of the class of `Θ`. -/
-theorem exists_isOpenEmbedding_flatModuli_smoothFormalAdjoint_eq_zero [CompactSpace G]
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hF : gaugeCurvature β Θ = 0) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    ∃ U : Set (B.sobolevSpace s), IsOpen U ∧ 0 ∈ U ∧
-      ∃ Z : SubMulAction (MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
-          (0 : B.sobolevSpace s)) (B.sobolevSpace s),
-        (Z : Set (B.sobolevSpace s)) = U ∩ (fun η : adTensorialForms G P I₀ IG 1 ↦
-          B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ''
-            {η | (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
-                (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
-              gaugeCurvature β (Θ + η.val) = 0} ∧
-        (∀ g : sobolevGaugeTransformationGroup hΘ A B hs, ∀ y ∈ Z, g • y ∈ Z →
-          g ∈ MulAction.stabilizer (sobolevGaugeTransformationGroup hΘ A B hs)
-            (0 : B.sobolevSpace s)) ∧
-        ∃ φ : MulAction.orbitRel.Quotient (MulAction.stabilizer
-            (sobolevGaugeTransformationGroup hΘ A B hs) (0 : B.sobolevSpace s)) Z →
-              flatModuli G P I₀ IG hβ,
-          IsOpenEmbedding φ ∧ ∀ (a : Z) (α : flatConnectionForms G P I₀ IG hβ)
-            (η : adTensorialForms G P I₀ IG 1), α.val = Θ + η.val →
-            B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a →
-            φ (Quotient.mk'' a) = Quotient.mk'' α := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := I₀)
-    (F := (CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-    (V := fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-      DensityBundle I₀ M x)
-  have ht : s - 1 + 1 ≤ s := (sub_add_cancel s 1).le
-  have h0 : adCurvature hβ hΘ = 0 := Subtype.ext ((coe_adCurvature hβ hΘ).trans hF)
-  have hT (a : B.sobolevSpace s) : a ∈ weaklyFlatConnections hβ hΘ A B C hs ht ↔
-      sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection (s - 1)
-        (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2
-          (adCurvature hβ hΘ)).toContMDiffSection := by
-    rw [← sobolevCurvatureLevel_eq_weaklyFlatConnections hβ hΘ A B C hs ht
-      (fun _ ↦ by rw [h0, map_zero]) h0, mem_sobolevCurvatureLevel_iff]
-  obtain ⟨U, hU, h0U, Z, hZ, hslice⟩ :=
-    exists_isSliceIn_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq hβ hΘ A B C hs ht hT
-  rw [hF] at hZ
-  exact ⟨U, hU, h0U, Z, hZ, hslice.mem_of_smul_mem,
-    exists_isOpenEmbedding_flatModuli_of_isSliceIn hβ hΘ A B C hs ht hslice⟩
 
 end TauCeti.AssociatedBundle

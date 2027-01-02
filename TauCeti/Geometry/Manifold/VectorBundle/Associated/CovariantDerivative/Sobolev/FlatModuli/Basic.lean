@@ -273,15 +273,9 @@ theorem weaklyFlatConnectionsOfSmooth_mem_orbit_iff {α α' : flatConnectionForm
         MulAction.orbit (sobolevGaugeTransformationGroup hΘ A B hs)
           (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α') ↔
       α ∈ MulAction.orbit (gaugeGroup G P I₀ IG) α' := by
-  constructor
-  · rintro ⟨g, hg⟩
-    obtain ⟨u, rfl⟩ := sobolevGaugeAction_surjective hΘ A B hs g
-    obtain ⟨hu, h⟩ :=
-      (sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff hβ hΘ A B C hs ht).1 hg
-    exact ⟨_, h⟩
-  · rintro ⟨u, hu⟩
-    exact ⟨_, (sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff hβ hΘ A B C hs ht
-      (u := ⟨u.val, gaugeGroup_le_sobolevGaugeGroup A _ u.property⟩)).2 ⟨u.property, hu⟩⟩
+  rw [SubMulAction.mem_orbit_subMul_iff, SubMulAction.mem_orbit_subMul_iff,
+    coe_weaklyFlatConnectionsOfSmooth, coe_weaklyFlatConnectionsOfSmooth]
+  exact (ofContMDiffSection_mem_orbit_iff hΘ A B).trans (by rw [add_sub_cancel, add_sub_cancel])
 
 /-- **Every weakly flat connection `Θ + a` is moved to a smooth flat connection by the exponential
 of an arbitrarily small section of class `H^(s + 1)`.** -/

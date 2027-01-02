@@ -37,6 +37,9 @@ the part of the slice in the level is a local model of the quotient of the level
   its stabilizer in `H`.
 * `SubMulAction.IsSliceIn.exists_isOpenEmbedding`: the orbit space of a slice in `T` as an open
   subset of any space homeomorphic to `T / G`, with the formula on representatives.
+* `SubMulAction.IsSliceIn.exists_isOpenEmbedding_of_continuous_lift`: the orbit space of a slice in
+  `T` as an open subset of the orbit space `Y / K` of another action, for a continuous map `Y → T`
+  along which the slice lifts.
 -/
 
 public section
@@ -122,6 +125,44 @@ theorem SubMulAction.IsSliceIn.exists_isOpenEmbedding {H : Subgroup G} {S : SubM
     e.isOpenEmbedding.comp h.isOpenEmbedding_orbitRelQuotientMap, fun a b hab ↦ congrArg e ?_⟩
   refine ((S.inclusionOfSubset h.subset).orbitRelQuotientMap_mk a).trans (congrArg _ ?_)
   exact Subtype.ext ((S.coe_inclusionOfSubset_apply h.subset a).trans hab.symm)
+
+omit [ContinuousConstSMul G X] in
+/-- **A slice is a local model of an orbit space for another action.** Let `S` be a slice in `T` for
+`H ≤ G`, and let `K` be a group acting on a space `Y`. Let `j : Y → T` be a continuous map such that
+two points of `Y` are in the same `K`-orbit if and only if their images are in the same `G`-orbit,
+and suppose that the inclusion of `S` lifts along `j` to a continuous map `σ : S → Y`. Then there is
+an open embedding of `S / H` into `Y / K` which sends the `H`-orbit of `a ∈ S` to the `K`-orbit of
+any `y` over `a`.
+
+Here `j` can be the inclusion of a dense subset with a finer topology, such as the smooth points of
+a space of Sobolev sections. Neither surjectivity of `Y / K → T / G` nor continuity of an inverse is
+required. -/
+theorem SubMulAction.IsSliceIn.exists_isOpenEmbedding_of_continuous_lift {H : Subgroup G}
+    {S : SubMulAction H X} {T : SubMulAction G X} (h : S.IsSliceIn T) {K Y : Type*} [Group K]
+    [TopologicalSpace Y] [MulAction K Y] {j : Y → T} (hj : Continuous j)
+    (horb : ∀ y y', j y ∈ orbit G (j y') ↔ y ∈ orbit K y') {σ : S → Y} (hσ : Continuous σ)
+    (hjσ : ∀ a, (j (σ a) : X) = a) :
+    ∃ φ : orbitRel.Quotient H S → orbitRel.Quotient K Y, IsOpenEmbedding φ ∧
+      ∀ (a : S) (y : Y), (j y : X) = a → φ (Quotient.mk'' a) = Quotient.mk'' y := by
+  -- The maps of orbit spaces `f : S / H → Y / K` and `g : Y / K → T / G` induced by `σ` and `j`.
+  let f : orbitRel.Quotient H S → orbitRel.Quotient K Y := Quotient.map' σ fun a b ⟨k, hk⟩ ↦
+    (horb _ _).1 ⟨k, Subtype.ext <| by
+      rw [SubMulAction.val_smul, hjσ, hjσ, ← hk, SubMulAction.val_smul, Subgroup.smul_def]⟩
+  let g : orbitRel.Quotient K Y → orbitRel.Quotient G T := Quotient.map' j fun y y' ↦ (horb y y').2
+  have hf : Continuous f := hσ.quotient_map' _
+  have hg : Continuous g := hj.quotient_map' _
+  have hginj : Function.Injective g := fun p q ↦ Quotient.inductionOn₂ p q fun y y' hyy' ↦
+    Quotient.sound' ((horb y y').1 (Quotient.exact' hyy'))
+  have hgf : g ∘ f = (S.inclusionOfSubset h.subset).orbitRelQuotientMap :=
+    funext fun p ↦ Quotient.inductionOn p fun a ↦
+      ((S.inclusionOfSubset h.subset).orbitRelQuotientMap_mk a).symm ▸ congrArg Quotient.mk''
+        (Subtype.ext ((hjσ a).trans (S.coe_inclusionOfSubset_apply h.subset a).symm))
+  have hemb := h.isOpenEmbedding_orbitRelQuotientMap
+  rw [← hgf] at hemb
+  refine ⟨f, ⟨.of_comp hf hg hemb.isEmbedding, ?_⟩, fun a y hy ↦
+    Quotient.sound' ((horb _ _).1 (Subtype.ext ((hjσ a).trans hy.symm) ▸ mem_orbit_self _))⟩
+  rw [← hginj.preimage_image (s := range f), ← range_comp]
+  exact hemb.isOpen_range.preimage hg
 
 /-- **Slices from the translates of an open set.** Let `T` be a `G`-invariant subset of `X`,
 `S ⊆ T` an `H`-invariant subset, `U` an open subset of `X`, `H • U` the union of the `H`-translates

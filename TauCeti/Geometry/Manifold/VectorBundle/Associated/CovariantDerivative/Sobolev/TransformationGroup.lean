@@ -59,9 +59,8 @@ of `H^s` connections.
 * `TauCeti.AssociatedBundle.sobolevGaugeAction_apply_ofContMDiffSection_eq_iff`: a gauge function
   sends a smooth connection to a smooth connection if and only if it is a smooth gauge
   transformation between them.
-* `TauCeti.AssociatedBundle.mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup`: smooth
-  connections which are related by an element of this group are equivalent under a smooth gauge
-  transformation.
+* `TauCeti.AssociatedBundle.ofContMDiffSection_mem_orbit_iff`: smooth connections are related by an
+  element of this group if and only if they are equivalent under a smooth gauge transformation.
 
 ## Implementation notes
 
@@ -459,18 +458,27 @@ theorem sobolevGaugeAction_apply_ofContMDiffSection_eq_iff {hs : finrank ℝ E <
   exact ⟨hu, adTensorialOneFormsEquivSection.injective
     (B.ofContMDiffSection_injective s ((key hu).symm.trans h))⟩
 
-/-- **Smooth connections which are related by an element of `sobolevGaugeTransformationGroup` are
-equivalent under a smooth gauge transformation.** -/
-theorem mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup {hs : finrank ℝ E < 2 * s}
-    {g : B.sobolevSpace s ≃ₜ B.sobolevSpace s}
-    (hg : g ∈ sobolevGaugeTransformationGroup hΘ A B hs) {η ζ : adTensorialForms G P I₀ IG 1}
-    (h : g (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ)) :
-    Θ + ζ.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η.val) := by
-  obtain ⟨u, hu⟩ := sobolevGaugeAction_surjective hΘ A B hs ⟨g, hg⟩
-  obtain rfl : (sobolevGaugeAction hΘ A B hs u).val = g := congrArg Subtype.val hu
-  obtain ⟨hsm, h⟩ := (sobolevGaugeAction_apply_ofContMDiffSection_eq_iff hΘ A B).1 h
-  exact ⟨⟨u.val, hsm⟩, (add_coe_gaugeTransform hΘ _ η).symm.trans (by rw [h])⟩
+/-- **Smooth connections are related by an element of `sobolevGaugeTransformationGroup` if and only
+if they are equivalent under a smooth gauge transformation**: the classes in `H^s` of the smooth
+one-forms `η` and `η'` lie in the same orbit of `sobolevGaugeTransformationGroup` if and only if
+`Θ + η` and `Θ + η'` lie in the same orbit of the gauge group. -/
+theorem ofContMDiffSection_mem_orbit_iff {hs : finrank ℝ E < 2 * s}
+    {η η' : adTensorialForms G P I₀ IG 1} :
+    B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈
+        MulAction.orbit (sobolevGaugeTransformationGroup hΘ A B hs)
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η')) ↔
+      Θ + η.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η'.val) := by
+  constructor
+  · rintro ⟨⟨g, hg⟩, h⟩
+    obtain ⟨u, hu⟩ := sobolevGaugeAction_surjective hΘ A B hs ⟨g, hg⟩
+    obtain rfl : (sobolevGaugeAction hΘ A B hs u).val = g := congrArg Subtype.val hu
+    obtain ⟨hsm, h⟩ := (sobolevGaugeAction_apply_ofContMDiffSection_eq_iff hΘ A B).1 h
+    exact ⟨⟨u.val, hsm⟩, (add_coe_gaugeTransform hΘ _ η').symm.trans (by rw [h])⟩
+  · rintro ⟨u, hu⟩
+    have h := (sobolevGaugeAction_apply_ofContMDiffSection_eq_iff hΘ A B (hs := hs)
+      (u := ⟨u.val, gaugeGroup_le_sobolevGaugeGroup A _ u.property⟩)).2 ⟨u.property,
+        Subtype.ext ((coe_gaugeTransform hΘ _ _).trans (sub_eq_of_eq_add' hu))⟩
+    exact ⟨_, h⟩
 
 /-! ### The based transformation group -/
 
