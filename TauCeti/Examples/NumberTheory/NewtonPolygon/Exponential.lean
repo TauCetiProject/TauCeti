@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.Convergence
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Padics.Factorial
 public import TauCeti.NumberTheory.Padics.LogGauge
-public import TauCeti.RingTheory.PowerSeries.Weierstrass.ZeroCount
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
 
@@ -53,9 +53,11 @@ open disc `‖x‖ < r₀`, where it evaluates to the analytic exponential, whic
   `p ^ (-1 / (p - 1))`, and `exp` is restricted exactly at radii of absolute value below it.
 * `TauCeti.NewtonPolygonExponentialExample.summable_exp_iff`: in a complete normed field over
   `ℚ_[p]`, the series converges at `x` exactly when `‖x‖ < p ^ (-1 / (p - 1))`.
-* `TauCeti.NewtonPolygonExponentialExample.evalAt_exp_ne_zero` and
-  `TauCeti.NewtonPolygonExponentialExample.zeroMultiset_exp`: `exp` has no zeros in the open disc
+* `TauCeti.NewtonPolygonExponentialExample.evalAt_exp_ne_zero`: `exp` has no zeros in the open disc
   of convergence.
+
+The zero multiset of `exp` is empty at every radius, in every normed field over `ℚ_[p]`
+(`PowerSeries.zeroMultiset_exp`).
 
 ## References
 
@@ -230,16 +232,5 @@ theorem evalAt_exp_ne_zero {x : L} (hx : ‖x‖ < amiceRadius p 0) :
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
   rw [evalAt_exp hx, ← norm_ne_zero_iff, norm_exp_of_norm_lt hx]
   exact one_ne_zero
-
-/-- For every radius `0 < r < p ^ (-1 / (p - 1))`, the zero multiset of the exponential series on
-the closed disc of radius `r` of a complete normed field over `ℚ_[p]` is empty. -/
-theorem zeroMultiset_exp {r : ℝ} (hr0 : 0 < r) (hr : r < amiceRadius p 0) :
-    (exp ℚ_[p]).zeroMultiset r L = 0 := by
-  have hres : (exp ℚ_[p]).IsRestricted r := isRestricted_exp_iff.mpr (by rwa [abs_of_pos hr0])
-  have hne : exp ℚ_[p] ≠ 0 := fun h ↦ by simpa using congrArg (constantCoeff ·) h
-  refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-  obtain ⟨hxr, hx0⟩ := (hres.mem_zeroMultiset_iff hr0 hne).mp hx
-  rw [evalAt_map_algebraMap] at hx0
-  exact evalAt_exp_ne_zero (hxr.trans_lt hr) hx0
 
 end TauCeti.NewtonPolygonExponentialExample

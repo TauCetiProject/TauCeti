@@ -39,6 +39,10 @@ an algebra homomorphism; it gives the comparisons used in Weierstrass division a
   summable strictly inside the radius of restrictedness.
 * `PowerSeries.IsRestricted.mul_of_abs_lt`: over any normed ring, a product of series restricted
   at `c'` is restricted at every `c` with `|c| < |c'|`.
+* `PowerSeries.isRestricted_zero_radius`: over any normed ring, every power series is restricted at
+  the radius `0`.
+* `PowerSeries.IsRestricted.map`: a bounded ring homomorphism maps restricted series to restricted
+  series coefficientwise.
 * `PowerSeries.IsRestricted.subring_zero` and `PowerSeries.IsRestricted.subring_abs`: the
   restricted subring is everything at the radius `0`, and depends only on `|c|`.
 * `TauCeti.PowerSeries.not_isRestricted_mk_pow`: for `a ≠ 0` and a multiplicative norm, `∑ aⁿ Xⁿ`
@@ -259,6 +263,24 @@ open scoped Topology
 
 variable {R : Type*} [NormedRing R] {c c' : ℝ} {f g : PowerSeries R}
 
+/-- At the radius `0` every power series is restricted: its weighted coefficient norms vanish past
+degree `0`. -/
+@[simp]
+theorem isRestricted_zero_radius (f : PowerSeries R) : f.IsRestricted 0 := by
+  rw [isRestricted_iff']
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  simp [zero_pow (by omega : n ≠ 0)]
+
+/-- A bounded ring homomorphism `φ`, `‖φ a‖ ≤ C * ‖a‖`, maps series restricted at `c` to series
+restricted at `c` coefficientwise. -/
+theorem IsRestricted.map {S : Type*} [NormedRing S] (hf : f.IsRestricted c) (φ : R →+* S) {C : ℝ}
+    (hφ : ∀ a, ‖φ a‖ ≤ C * ‖a‖) : (PowerSeries.map φ f).IsRestricted c :=
+  -- `PowerSeries.map φ` is `MvPowerSeries.map φ` in the single variable `Unit`, and
+  -- `MvPowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
+  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
+  MvPowerSeries.isRestricted_map _ φ hφ hf
+
 section Subring
 
 variable [IsUltrametricDist R]
@@ -268,15 +290,11 @@ variable [IsUltrametricDist R]
 theorem IsRestricted.mem_subring : f ∈ IsRestricted.subring c ↔ f.IsRestricted c :=
   Iff.rfl
 
-/-- At the radius `0` every series is restricted, its weighted coefficient norms vanishing past
-degree `0`, so the restricted subring is the whole ring of power series. -/
+/-- At the radius `0` every series is restricted, so the restricted subring is the whole ring of
+power series. -/
 @[simp]
-theorem IsRestricted.subring_zero : IsRestricted.subring (R := R) 0 = ⊤ := by
-  refine (Subring.eq_top_iff' _).mpr fun f ↦ ?_
-  rw [IsRestricted.mem_subring, isRestricted_iff']
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  simp [zero_pow (by omega : n ≠ 0)]
+theorem IsRestricted.subring_zero : IsRestricted.subring (R := R) 0 = ⊤ :=
+  (Subring.eq_top_iff' _).mpr fun f ↦ IsRestricted.mem_subring.mpr (isRestricted_zero_radius f)
 
 /-- The restricted subring depends only on the absolute value of the radius. -/
 @[simp]
