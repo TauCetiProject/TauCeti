@@ -73,7 +73,8 @@ Lefschetz fixed-point formula through traces on simplicial chains.
 * `PreAbstractSimplicialComplex.SimplicialMap.exists_isSimplicialApproximation_iff`: existence
   of a simplicial approximation.
 * `AbstractSimplicialComplex.joined_of_support_union_mem`: two points of a common closed simplex
-  are joined by a path.
+  are joined by a path; `AbstractSimplicialComplex.joinedIn_of_support_union_mem` keeps the path in
+  a subcomplex containing that simplex.
 * `PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.homotopic`: a
   continuous map is homotopic to the realization of each of its simplicial approximations.
 
@@ -147,10 +148,26 @@ theorem coe_affineHomotopy_apply (g₀ g₁ : C(Realization K, Realization L))
     (affineHomotopy g₀ g₁ h (t, x) : κ →₀ ℝ) = AffineMap.lineMap (g₀ x).val (g₁ x).val (t : ℝ) :=
   (rfl)
 
+/-- Two points of `|L|` whose supports together span a face of `L` and of a precomplex `P` are
+joined by a path in the subset of `|L|` of the points supported on a face of `P`. -/
+theorem joinedIn_of_support_union_mem {P : PreAbstractSimplicialComplex κ} {x y : Realization L}
+    (hL : x.val.support ∪ y.val.support ∈ L) (hP : x.val.support ∪ y.val.support ∈ P) :
+    JoinedIn {z : Realization L | z.val.support ∈ P} x y := by
+  let H := affineHomotopy (.const (Realization L) x) (.const _ y) fun _ ↦ hL
+  refine ⟨H.evalAt x, fun t ↦ ?_⟩
+  -- The path `H.evalAt x` is by definition `t ↦ H (t, x)`.
+  have hsupp : (H (t, x)).val.support ⊆ x.val.support ∪ y.val.support := by
+    have hval : (H (t, x)).val = AffineMap.lineMap x.val y.val (t : ℝ) :=
+      coe_affineHomotopy_apply _ _ _ t x
+    rw [hval, AffineMap.lineMap_apply_module]
+    exact Finsupp.support_add.trans
+      (Finset.union_subset_union Finsupp.support_smul Finsupp.support_smul)
+  exact P.isRelLowerSet_faces.mem_of_le hP hsupp (support_nonempty L _)
+
 /-- Two points of `|L|` which lie in a common closed simplex are joined by a path. -/
 theorem joined_of_support_union_mem {x y : Realization L}
     (h : x.val.support ∪ y.val.support ∈ L) : Joined x y :=
-  ⟨(affineHomotopy (.const (Realization L) x) (.const _ y) fun _ ↦ h).evalAt x⟩
+  (joinedIn_of_support_union_mem (P := L.toPreAbstractSimplicialComplex) h h).joined
 
 end AbstractSimplicialComplex
 

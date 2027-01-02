@@ -53,6 +53,8 @@ through the edges of weights `2` and `3` omits the strictly lightest edge leavin
   an edge exchange in a finite-edge graph.
 * `SimpleGraph.exists_isMinSpanningForest`: every graph on a finite vertex type has a minimum
   spanning forest.
+* `SimpleGraph.Connected.isMinSpanningForest_iff`: the minimum spanning forests of a connected
+  graph are its spanning trees of least weight.
 * `SimpleGraph.IsMinSpanningForest.exists_of_cut_of_subset_of_disjoint`,
   `SimpleGraph.IsMinSpanningForest.exists_of_cycle_of_subset_of_disjoint`: constrained cut and
   cycle properties retaining prescribed edges and avoiding forbidden edges.
@@ -180,6 +182,17 @@ theorem exists_isMinSpanningForest [Finite V] [AddCommMonoid R] [LinearOrder R]
   obtain ⟨F, hF, hmin⟩ := Set.exists_min_image {F : SimpleGraph V | F.IsSpanningForest G}
     (totalWeight w) (Set.toFinite _) G.exists_isSpanningForest
   exact ⟨F, hF, fun F' hF' ↦ hmin F' hF'⟩
+
+/-- The minimum spanning forests of a connected graph `G` are its spanning trees whose weight is at
+most the weight of every spanning tree of `G`. -/
+theorem Connected.isMinSpanningForest_iff [AddCommMonoid R] [LE R] {w : Sym2 V → R}
+    (hG : G.Connected) :
+    IsMinSpanningForest w F G ↔ (F ≤ G ∧ F.IsTree) ∧
+      ∀ T : SimpleGraph V, T ≤ G → T.IsTree → totalWeight w F ≤ totalWeight w T := by
+  rw [← hG.isSpanningForest_iff_le_and_isTree]
+  exact ⟨fun h ↦ ⟨h.isSpanningForest, fun T hT hT' ↦
+      h.totalWeight_le (hG.isSpanningForest_iff_le_and_isTree.mpr ⟨hT, hT'⟩)⟩,
+    fun h ↦ ⟨h.1, fun T hT ↦ h.2 T hT.le (hT.isTree hG)⟩⟩
 
 /-! ### The cut property and the cycle property -/
 
