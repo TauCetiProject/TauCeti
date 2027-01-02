@@ -127,8 +127,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   unchanged.
 * `TauCeti.norm_integral_mul_le_of_mean`: if `m` is the mean of a family `W θ` over a probability
   space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
-* `MeasureTheory.integral_indicator_prodMk`: integrating `s.indicator f` along a vertical line
-  integrates `f` over the vertical slice of `s`.
+* `MeasureTheory.integral_indicator_prodMk` and `MeasureTheory.integral_indicator_prodMk_right`:
+  integrating `s.indicator f` along a vertical, respectively horizontal, line integrates `f` over
+  the corresponding slice of `s`.
 * `MeasureTheory.setIntegral_eq_integral_setIntegral_prodMk_left` is Fubini's theorem on a
   measurable subset `s` of a product, integrating over the vertical slices `Prod.mk x ⁻¹' s`, and
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
@@ -295,6 +296,17 @@ theorem integral_indicator_prodMk {α β E : Type*} [MeasurableSpace α] [Measur
     ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
   rw [← integral_indicator (measurable_prodMk_left hs)]
   exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
+
+/-- Integrating the restriction of `f` to `s` along the horizontal line through `y` integrates `f`
+over the horizontal slice `(fun x ↦ (x, y)) ⁻¹' s`, if that slice is measurable. This is the
+counterpart of `MeasureTheory.integral_indicator_prodMk` for the second coordinate. -/
+theorem integral_indicator_prodMk_right {α β E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {f : α × β → E} {s : Set (α × β)}
+    {y : β} (hs : MeasurableSet ((fun x ↦ (x, y)) ⁻¹' s)) :
+    ∫ x, s.indicator f (x, y) ∂μ = ∫ x in (fun x ↦ (x, y)) ⁻¹' s, f (x, y) ∂μ := by
+  rw [← integral_indicator hs]
+  exact integral_congr_ae
+    (ae_of_all _ fun x ↦ (Set.indicator_comp_right fun x ↦ (x, y)).symm)
 
 end MeasureTheory
 

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
+public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Iic
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Variation
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
+import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.Random
 import TauCeti.Topology.EMetricSpace.BoundedVariation
@@ -55,6 +57,15 @@ of a bounded process are integrable if the variation of the path on `[a, t]` is
 process at a random time amounts to stopping the integrator
 (`MeasureTheory.stopIndicator_setIntegral_stieltjesMeasure`).
 
+For a process with paths of locally bounded variation, the Stieltjes vector measures up to `t` of
+the paths, `TauCeti.stieltjesMeasureIic (X · ω) t`, form a random vector measure
+(`TauCeti.stronglyMeasurable_stieltjesMeasureIic_apply`), and for right-continuous paths the
+Stieltjes measures of the paths of the variation process form a measurable family
+(`TauCeti.measurable_stieltjesMeasureOfMono_variationProcess`). For a right-continuous path, the
+variation of this measure is the Stieltjes measure of the variation process on `(⊥, t]`
+(`LocallyBoundedVariationOn.variation_stieltjesMeasureIic_eq_restrict`), which dominates the norm of
+the measure (`LocallyBoundedVariationOn.eNorm_stieltjesMeasureIic_le`).
+
 ## Provenance
 
 `LocallyBoundedVariationOn.eNorm_setIntegral_stieltjesMeasure_sq_le` is adapted from brownian-motion
@@ -63,6 +74,11 @@ process at a random time amounts to stopping the integrator
 Degenne: `HasFiniteVariation.eNorm_stieltjesIntegral_sq_le` in
 `BrownianMotion/Integral/ControlFiniteVariation.lean`. Here the integral is over `(a, t]` and the
 integrand is arbitrary.
+
+`LocallyBoundedVariationOn.variation_stieltjesMeasureIic_eq_restrict` follows
+`HasFiniteVariation.variation_stieltjesMeasureIic_eq` in
+`BrownianMotion/FiniteVariation/Process.lean`, by Rémy Degenne, in the same project at the same
+commit.
 -/
 
 public section
@@ -307,3 +323,59 @@ theorem stopIndicator_setIntegral_stieltjesMeasure [OrderBot ι]
 end MeasureTheory
 
 end Gaps
+
+/-! ### Random measures of the paths of a process of locally bounded variation -/
+
+section RandomMeasure
+
+variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [CompactIccSpace ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+  [BorelSpace ι] [NormedAddCommGroup F] {X : ι → Ω → F} {ω : Ω}
+
+/-- The Stieltjes measures of the paths of the variation process, computed from `⊥`, form a
+measurable family, if the process has strongly measurable values and right-continuous paths of
+locally bounded variation. -/
+theorem TauCeti.measurable_stieltjesMeasureOfMono_variationProcess
+    (hXm : ∀ t, StronglyMeasurable (X t)) (hX : ∀ ω, LocallyBoundedVariationOn (X · ω) univ)
+    (hc : ∀ ω, IsRightContinuous (X · ω)) :
+    Measurable fun ω ↦ TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω) := by
+  have hV : StronglyAdapted (Filtration.const ι mΩ le_rfl) (TauCeti.variationProcess X ⊥) :=
+    StronglyAdapted.variationProcess (fun t ↦ hXm t) hc
+  exact TauCeti.measurable_stieltjesMeasureOfMono (fun t ↦ (hV t).measurable)
+    (fun ω ↦ (hX ω).monotone_variationProcess ⊥)
+    fun ω ↦ (hX ω).isRightContinuous_variationProcess (hc ω) ⊥
+
+/-- The Stieltjes vector measures up to `t` of the paths of a process with strongly measurable
+values and paths of locally bounded variation form a random vector measure: the mass of each set is
+strongly measurable in `ω`. -/
+theorem TauCeti.stronglyMeasurable_stieltjesMeasureIic_apply [CompleteSpace F]
+    (hXm : ∀ t, StronglyMeasurable (X t)) (hX : ∀ ω, LocallyBoundedVariationOn (X · ω) univ)
+    (t : ι) (s : Set ι) :
+    StronglyMeasurable fun ω ↦ TauCeti.stieltjesMeasureIic (X · ω) t s := by
+  simp_rw [fun ω ↦ (hX ω).stieltjesMeasureIic_eq t]
+  exact BoundedVariationOn.stronglyMeasurable_stieltjesMeasure_apply (fun u ↦ hXm (min u t)) _ s
+
+/-- For a right-continuous path of locally bounded variation, the variation of the Stieltjes vector
+measure of the path up to `t` is the restriction to `(⊥, t]` of the Stieltjes measure of the
+variation process, computed from any starting time `c`. -/
+theorem LocallyBoundedVariationOn.variation_stieltjesMeasureIic_eq_restrict [CompleteSpace F]
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) (t c : ι) :
+    (TauCeti.stieltjesMeasureIic (X · ω) t).variation =
+      (TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X c · ω)).restrict (Ioc ⊥ t) := by
+  rw [← Measure.restrict_eq_self_of_ae_mem (hX.ae_mem_Ioc_variation_stieltjesMeasureIic hc),
+    hX.stieltjesMeasureIic_eq t]
+  exact hX.restrict_Ioc_variation_stieltjesMeasure hc _ ⊥ c
+
+/-- For a right-continuous path of locally bounded variation, the mass of a set for the Stieltjes
+vector measure of the path up to `t` has norm at most the mass of that set for the Stieltjes measure
+of the variation process, computed from any starting time `c`. -/
+theorem LocallyBoundedVariationOn.eNorm_stieltjesMeasureIic_le [CompleteSpace F]
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) (t c : ι)
+    (s : Set ι) :
+    ‖TauCeti.stieltjesMeasureIic (X · ω) t s‖ₑ
+      ≤ TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X c · ω) s := by
+  refine (VectorMeasure.eNorm_measure_le_variation _ _).trans ?_
+  rw [hX.variation_stieltjesMeasureIic_eq_restrict hc t c]
+  exact Measure.restrict_le_self _
+
+end RandomMeasure

@@ -11,6 +11,7 @@ public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
@@ -39,9 +40,9 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 ## Main statements
 
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
-  `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
-  the Doléans measure, are iterated integrals. `setLIntegral_doleansMeasureOfMono` is the version
-  for the integral over a measurable rectangle.
+  `integral_doleansMeasureOfMono`, `setIntegral_doleansMeasureOfMono`: the Doléans measure of a
+  set, and the integral of a function for the Doléans measure, are iterated integrals.
+  `setLIntegral_doleansMeasureOfMono` is the version for the integral over a measurable rectangle.
 * `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
   are almost everywhere measurable functions of `ω`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_mono`,
@@ -231,6 +232,28 @@ theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [Normed
       = ∫ ω, ∫ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   rw [doleansMeasureOfMono] at hf ⊢
   simp only [integral_swapCompProd hf, stieltjesKernelOfMono_apply hA]
+
+/-- If `f` is integrable on a measurable set `C` for the Doléans measure, then its pathwise
+integrals over the sections of `C` are integrable. -/
+theorem _root_.MeasureTheory.IntegrableOn.integrable_setIntegral_doleansMeasureOfMono {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ι × Ω → E} {C : Set (ι × Ω)}
+    (hf : IntegrableOn f C (P.doleansMeasureOfMono A)) (hC : MeasurableSet C) :
+    Integrable (fun ω ↦
+      ∫ t in (fun t ↦ (t, ω)) ⁻¹' C, f (t, ω) ∂stieltjesMeasureOfMono (A · ω)) P := by
+  exact (((integrable_indicator_iff hC).2 hf).integral_doleansMeasureOfMono hA).congr
+    (ae_of_all _ fun ω ↦ integral_indicator_prodMk_right (measurable_prodMk_right hC))
+
+/-- If `f` is integrable on a measurable set `C` for the Doléans measure, then its integral over `C`
+is the iterated integral `E[∫_{C_ω} f(t, ω) dA_t(ω)]` over the sections of `C`. -/
+theorem setIntegral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ι × Ω → E} {C : Set (ι × Ω)} (hC : MeasurableSet C)
+    (hf : IntegrableOn f C (P.doleansMeasureOfMono A)) :
+    ∫ p in C, f p ∂P.doleansMeasureOfMono A
+      = ∫ ω, ∫ t in (fun t ↦ (t, ω)) ⁻¹' C, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  rw [← integral_indicator hC,
+    integral_doleansMeasureOfMono hA ((integrable_indicator_iff hC).2 hf)]
+  exact integral_congr_ae (ae_of_all _ fun ω ↦
+    integral_indicator_prodMk_right (measurable_prodMk_right hC))
 
 end Apply
 

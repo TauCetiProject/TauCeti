@@ -44,6 +44,8 @@ function `f`.
   (`LocallyBoundedVariationOn.stieltjesMeasureIic_singleton_bot`).
 * `LocallyBoundedVariationOn.restrict_Iic_stieltjesMeasureIic_of_le`: for `s ≤ t`, the measure up
   to `t` restricted to `Iic s` is the measure up to `s`.
+* `LocallyBoundedVariationOn.stieltjesMeasureIic_eq_of_subset`: a set of times before `a` and `b`
+  has the same mass for the measures up to `a` and up to `b`.
 * `TauCeti.stieltjesMeasureIic_comp_min`: the measure up to `t` of `f` stopped at `a` is the measure
   of `f` up to `min t a`.
 * `LocallyBoundedVariationOn.variation_stieltjesMeasureIic_Ioc` and
@@ -69,6 +71,8 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `BrownianMotion/FiniteVariation/StieltjesIntegral.lean` by Rémy Degenne, declaration
 `stieltjesMeasureIic` and the lemmas about it, except those on jumps. The results on linearity,
 on `Ioi t` and on `Iic t` are proved here without assuming that `f` is right-continuous.
+`stieltjesMeasureIic_eq_of_subset` is adapted from the lemma of the same name in
+`BrownianMotion/Compensator/Banach.lean`, by Rémy Degenne, at the same commit.
 -/
 
 public section
@@ -339,6 +343,19 @@ theorem restrict_Iic_stieltjesMeasureIic_of_le (hf : LocallyBoundedVariationOn f
   exact BoundedVariationOn.vectorMeasureIcc_restrict_Ioc _ bot_le
     (fun x _ ↦ (isRightContinuous_iff_continuousWithinAt_Ici.1 hf_rc x).mono Icc_subset_Ici_self)
     ⟨le_rfl, bot_le⟩ ⟨bot_le, hst⟩ bot_le
+
+/-- A set of times which all lie before `a` and before `b` has the same mass for the Stieltjes
+vector measures of `f` up to `a` and up to `b`. -/
+theorem stieltjesMeasureIic_eq_of_subset (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) {u : Set ι} (ha : u ⊆ Iic a) (hb : u ⊆ Iic b) :
+    stieltjesMeasureIic f a u = stieltjesMeasureIic f b u := by
+  by_cases hu : MeasurableSet u
+  swap
+  · rw [VectorMeasure.not_measurable _ hu, VectorMeasure.not_measurable _ hu]
+  wlog hab : a ≤ b generalizing a b
+  · exact (this hb ha (le_of_not_ge hab)).symm
+  rw [← hf.restrict_Iic_stieltjesMeasureIic_of_le hf_rc hab,
+    VectorMeasure.restrict_apply _ measurableSet_Iic hu, inter_eq_left.2 ha]
 
 /-- The total variation of the Stieltjes vector measure of `f` up to `t` is the variation of `f` on
 `Iic t`. -/

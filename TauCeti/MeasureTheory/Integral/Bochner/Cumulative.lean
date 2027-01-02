@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Order.LeftRight
 
@@ -22,6 +23,9 @@ generated and the function is integrable up to some point after `t`, then the cu
 right-continuous at `t`. If the left neighbourhoods `𝓝[<] t` are countably generated and the
 function is integrable over the points strictly before `t`, then the limit from the left at `t` is
 the integral over these points.
+
+Together these show that the accumulated integral over `(a, t]` of a function which is integrable
+on every finite horizon is càdlàg (`MeasureTheory.isCadlag_integral_Ioc`).
 
 These statements apply in particular to nonnegative real time, without extending the integrand to
 negative times.
@@ -172,6 +176,17 @@ theorem IntegrableOn.tendsto_integral_Ioc_nhdsLT [OrderClosedTopology ι] {a t :
     rwa [IntegrableOn, Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi]
   simpa only [Measure.restrict_restrict measurableSet_Iic, Measure.restrict_restrict
     measurableSet_Iio, Iic_inter_Ioi, Iio_inter_Ioi] using h.tendsto_integral_Iic_nhdsLT
+
+omit [OrderTopology ι] in
+/-- The accumulated integral over `(a, t]` of a function which is integrable on every finite horizon
+is càdlàg in `t`. Atoms are allowed. -/
+theorem isCadlag_integral_Ioc [OrderClosedTopology ι] [FirstCountableTopology ι] {a : ι}
+    (hf : ∀ b, IntegrableOn f (Ioc a b) μ) : IsCadlag fun t ↦ ∫ s in Ioc a t, f s ∂μ := by
+  refine ⟨fun t ↦ ?_, fun t ↦
+    ⟨_, ((hf t).mono_set Ioo_subset_Ioc_self).tendsto_integral_Ioc_nhdsLT⟩⟩
+  rcases (Ioi t).eq_empty_or_nonempty with h | ⟨T, hT⟩
+  · simp [ContinuousWithinAt, h]
+  · exact (hf T).tendsto_integral_Ioc_nhdsGT hT
 
 /-- The variation of an accumulated integral on a finite horizon is bounded by its pathwise
 integral norm. No atomlessness or integrability outside the horizon is required. -/
