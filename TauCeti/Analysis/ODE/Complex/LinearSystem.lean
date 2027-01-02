@@ -312,6 +312,28 @@ theorem eqOn_of_hasDerivAt_clm_apply_add {A : ℂ → E →L[ℂ] E} {b v₁ v�
       hU_conn hz₀ hu_ps.eventually_eq_zero
   exact fun z hz ↦ sub_eq_zero.mp (hu_zero hz)
 
+/-- First-order uniqueness with zero initial value: if `u' = A u` on a preconnected open set and
+`u z₀ = 0`, then `u = 0`. This is `eqOn_of_hasDerivAt_clm_apply_add` with scalar coefficient `A`. -/
+theorem eqOn_of_deriv_eq_mul_of_eq_zero {U : Set ℂ} {z₀ : ℂ} {u A : ℂ → ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hz₀ : z₀ ∈ U)
+    (hu_an : AnalyticOnNhd ℂ u U) (hA_an : AnalyticOnNhd ℂ A U)
+    (hODE : ∀ z ∈ U, deriv u z = A z * u z) (hu0 : u z₀ = 0) :
+    Set.EqOn u (fun _ : ℂ => (0 : ℂ)) U := by
+  let Aclm : ℂ → ℂ →L[ℂ] ℂ := fun z => ContinuousLinearMap.mul ℂ ℂ (A z)
+  have hAclm : AnalyticAt ℂ Aclm z₀ :=
+    ((ContinuousLinearMap.mul ℂ ℂ).analyticAt (A z₀)).comp (hA_an z₀ hz₀)
+  have hu_ode : ∀ᶠ z in 𝓝 z₀, HasDerivAt u (Aclm z (u z) + (0 : ℂ)) z := by
+    filter_upwards [hU.mem_nhds hz₀] with z hz
+    have hd : HasDerivAt u (deriv u z) z := (hu_an z hz).differentiableAt.hasDerivAt
+    rw [hODE z hz] at hd
+    simpa [Aclm] using hd
+  have hzero_ode : ∀ᶠ z in 𝓝 z₀, HasDerivAt (fun _ : ℂ => (0 : ℂ))
+      (Aclm z ((fun _ : ℂ => (0 : ℂ)) z) + (0 : ℂ)) z := by
+    exact Filter.Eventually.of_forall fun z => by
+      simpa [Aclm] using hasDerivAt_const (x := z) (c := (0 : ℂ))
+  exact eqOn_of_hasDerivAt_clm_apply_add (A := Aclm) (b := (0 : ℂ → ℂ)) hU hUc hz₀ hAclm
+    hu_an.differentiableOn (differentiableOn_const (0 : ℂ)) hu_ode hzero_ode hu0
+
 /-- If `A` and `b` admit formal power series `mkPiRingSeries ℂ As` and `mkPiRingSeries ℂ bs` on
 `Metric.eball z₀ r`, then for every `v₀ : E` there exists a unique solution `v` of
 `v'(z) = A(z) (v(z)) + b(z)` on `Metric.eball z₀ r` with `v z₀ = v₀`, represented on the whole disc

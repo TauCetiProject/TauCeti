@@ -42,6 +42,8 @@ the relevant first derivatives where they are needed.
   `S(f) = 2 * s'' / s - 4 * (s' / s) ^ 2`.
 * `TauCeti.schwarzian_comp` -- the chain rule
   `S(f ∘ g) = (S(f) ∘ g) * (g') ^ 2 + S(g)`.
+* `TauCeti.schwarzian_of_local_left_inverse` -- the inverse chain rule
+  `S(g)(f x) = - S(f)(x) / f'(x) ^ 2` for a local inverse `g` of `f`.
 * `TauCeti.schwarzian_const_mul_add`, `TauCeti.schwarzian_fun_inv` and
   `TauCeti.schwarzian_moebius` -- invariance under postcomposition with affine maps, inversion and
   Möbius maps.
@@ -295,5 +297,46 @@ theorem schwarzian_moebius {a b c d : ℂ} (hD : a * d - b * c ≠ 0) (hf : Anal
       schwarzian_fun_inv (f := fun y => c * f y + d)
         ((analyticAt_const.mul hf).add analyticAt_const) hx,
       schwarzian_const_mul_add hc]
+
+/-- **The inverse chain rule for the Schwarzian derivative.** Let `f` be analytic at `x` and `g`
+analytic at `f x`, with `g (f x) = x` and `f (g y) = y` for `y` near `f x`. Then
+`S(g)(f x) = - S(f)(x) / (f'(x))²`. Here `f' x ≠ 0` is automatic: differentiating `f ∘ g = id`
+at `f x` gives `f' x * g' (f x) = 1`. -/
+theorem schwarzian_of_local_left_inverse {f g : ℂ → ℂ} {x : ℂ}
+    (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g (f x))
+    (hgx : g (f x) = x)
+    (hfg : ∀ᶠ y in 𝓝 (f x), f (g y) = y) :
+    schwarzian g (f x) = - schwarzian f x / (deriv f x) ^ 2 := by
+  have hfg_eq : f ∘ g =ᶠ[𝓝 (f x)] id := by
+    filter_upwards [hfg] with y hy
+    simpa [Function.comp_def] using hy
+  have hf_at_g : AnalyticAt ℂ f (g (f x)) := by
+    rw [hgx]
+    exact hf
+  have hfn : deriv f x ≠ 0 := fun h =>
+    (not_differentiableAt_of_local_left_inverse_hasDerivAt_zero
+      (by rw [hgx]; exact h ▸ hf.differentiableAt.hasDerivAt) hfg_eq) hg.differentiableAt
+  have hfx : HasDerivAt f (deriv f x) (g (f x)) := by
+    rw [hgx]
+    exact hf.differentiableAt.hasDerivAt
+  have hdg : HasDerivAt g (deriv f x)⁻¹ (f x) :=
+    HasDerivAt.of_local_left_inverse hg.continuousAt hfx hfn hfg
+  have hf_at : AnalyticAt ℂ f (g (f x)) := hf_at_g
+  have hfn_at : deriv f (g (f x)) ≠ 0 := by
+    rw [hgx]
+    exact hfn
+  have hcomp := schwarzian_comp (f := f) (g := g) (x := f x) hf_at hg hfn_at
+  have hleft : schwarzian (f ∘ g) (f x) = 0 := by
+    have hev : f ∘ g =ᶠ[𝓝 (f x)] fun y : ℂ => 1 * y + 0 := by
+      filter_upwards [hfg] with y hy
+      simpa [Function.comp_def] using hy
+    rw [Filter.EventuallyEq.schwarzian_eq hev]
+    simpa using schwarzian_affine (1 : ℂ) 0 (f x)
+  rw [hleft, hgx, hdg.deriv] at hcomp
+  field_simp [hfn] at hcomp
+  simp only [zero_mul] at hcomp
+  have hcomp' : schwarzian f x + deriv f x ^ 2 * schwarzian g (f x) = 0 := hcomp.symm
+  rw [eq_div_iff (pow_ne_zero 2 hfn)]
+  linear_combination hcomp'
 
 end TauCeti

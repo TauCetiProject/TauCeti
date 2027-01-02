@@ -7,8 +7,13 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Analysis.Complex.Conformal.Schwarzian
+public import TauCeti.Analysis.Complex.Conformal.PreSchwarzian
 public import TauCeti.Analysis.ODE.Complex.Wronskian
+public import TauCeti.Analysis.ODE.Complex.LinearSystem
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.BranchLogRoot
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -45,6 +50,9 @@ linear differential equation whose solution quotients recover the inverse.
   equation of `w` when `s ^ 2 = w'`.
 * `TauCeti.LinearEquation.exists_isSolution_ofSchwarzian`: on a simply connected domain, `w` is the
   quotient of two solutions of its Schwarzian equation with Wronskian `-1`.
+* `TauCeti.eqOn_of_schwarzian_eq_of_jet_two`: on a connected open set, a holomorphic function with
+  nonvanishing derivative is determined by its Schwarzian and its `2`-jet at one point. This
+  identifies a local inverse of a covering with an explicit quotient of ODE solutions.
 
 ## References
 
@@ -264,5 +272,96 @@ theorem exists_isSolution_ofSchwarzian (hU : IsSimplyConnected (U : Set ℂ)) :
 end Schwarzian
 
 end LinearEquation
+
+/-! ## Uniqueness from the Schwarzian and a `2`-jet -/
+
+/-- Two holomorphic functions with nonvanishing derivatives on a preconnected open set, equal
+Schwarzians and equal logarithmic derivatives of their derivatives at one point have equal
+logarithmic derivatives of their derivatives on the whole set. -/
+private theorem eqOn_logDeriv_deriv_of_schwarzian_eq {f g : ℂ → ℂ} {U : Set ℂ} {z₀ : ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hz₀ : z₀ ∈ U)
+    (hfn : ∀ z ∈ U, deriv f z ≠ 0) (hgn : ∀ z ∈ U, deriv g z ≠ 0)
+    (hS : Set.EqOn (schwarzian f) (schwarzian g) U)
+    (hP0 : logDeriv (deriv f) z₀ = logDeriv (deriv g) z₀) :
+    Set.EqOn (logDeriv (deriv f)) (logDeriv (deriv g)) U := by
+  have hf_diff : DifferentiableOn ℂ f U := fun z hz =>
+    (differentiableAt_of_deriv_ne_zero (hfn z hz)).differentiableWithinAt
+  have hg_diff : DifferentiableOn ℂ g U := fun z hz =>
+    (differentiableAt_of_deriv_ne_zero (hgn z hz)).differentiableWithinAt
+  have hf_an : AnalyticOnNhd ℂ f U := hf_diff.analyticOnNhd hU
+  have hg_an : AnalyticOnNhd ℂ g U := hg_diff.analyticOnNhd hU
+  let Pf : ℂ → ℂ := logDeriv (deriv f)
+  let Pg : ℂ → ℂ := logDeriv (deriv g)
+  have hPf_an : AnalyticOnNhd ℂ Pf U := fun z hz =>
+    AnalyticAt.logDeriv ((hf_an z hz).deriv) (hfn z hz)
+  have hPg_an : AnalyticOnNhd ℂ Pg U := fun z hz =>
+    AnalyticAt.logDeriv ((hg_an z hz).deriv) (hgn z hz)
+  let u : ℂ → ℂ := fun z => Pg z - Pf z
+  have hu_an : AnalyticOnNhd ℂ u U := fun z hz => (hPg_an z hz).sub (hPf_an z hz)
+  let A : ℂ → ℂ := fun z => (1 / 2 : ℂ) * (Pg z + Pf z)
+  have hA_an : AnalyticOnNhd ℂ A U := fun z hz =>
+    analyticAt_const.mul ((hPg_an z hz).add (hPf_an z hz))
+  -- The difference of the pre-Schwarzians satisfies the first-order linear equation `u' = A u`.
+  have hODE : ∀ z ∈ U, deriv u z = A z * u z := by
+    intro z hz
+    have hPfz := hPf_an z hz
+    have hPgz := hPg_an z hz
+    have hSf := schwarzian_eq_deriv_logDeriv_deriv_sub (f := f) (x := z) (hf_an z hz) (hfn z hz)
+    have hSg := schwarzian_eq_deriv_logDeriv_deriv_sub (f := g) (x := z) (hg_an z hz) (hgn z hz)
+    have hdiff : deriv u z = deriv Pg z - deriv Pf z :=
+      deriv_fun_sub hPgz.differentiableAt hPfz.differentiableAt
+    have hSdiff : deriv Pg z - deriv Pf z = (Pg z ^ 2 - Pf z ^ 2) / 2 := by
+      have h := hS hz
+      rw [hSf, hSg] at h
+      linear_combination -h
+    calc
+      deriv u z = deriv Pg z - deriv Pf z := hdiff
+      _ = (Pg z ^ 2 - Pf z ^ 2) / 2 := hSdiff
+      _ = A z * u z := by
+        simp only [A, u]
+        ring
+  have hu0 : u z₀ = 0 := by
+    simp only [u, Pf, Pg, hP0, sub_self]
+  -- Uniqueness of the first-order equation with zero initial value gives `u = 0` on `U`.
+  have hu_zero : Set.EqOn u (fun _ : ℂ => (0 : ℂ)) U :=
+    eqOn_of_deriv_eq_mul_of_eq_zero hU hUc hz₀ hu_an hA_an hODE hu0
+  intro z hz
+  have hz0 := hu_zero hz
+  have hz0' : Pg z - Pf z = 0 := by simpa [u] using hz0
+  exact (sub_eq_zero.mp hz0').symm
+
+/-- **Uniqueness for the Schwarzian equation with a matched `2`-jet.** If `f` and `g` are
+holomorphic with nonvanishing derivatives on a connected open set `U`, have the same Schwarzian
+on `U`, and have the same value, first derivative and second derivative at `z₀ ∈ U`, then
+`f = g` on `U`. -/
+theorem eqOn_of_schwarzian_eq_of_jet_two {f g : ℂ → ℂ} {U : Set ℂ} {z₀ : ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hz₀ : z₀ ∈ U)
+    (hfn : ∀ z ∈ U, deriv f z ≠ 0) (hgn : ∀ z ∈ U, deriv g z ≠ 0)
+    (hS : Set.EqOn (schwarzian f) (schwarzian g) U)
+    (h0 : f z₀ = g z₀) (h1 : deriv f z₀ = deriv g z₀)
+    (h2 : deriv (deriv f) z₀ = deriv (deriv g) z₀) :
+    Set.EqOn f g U := by
+  have hlog : Set.EqOn (logDeriv (deriv f)) (logDeriv (deriv g)) U := by
+    refine eqOn_logDeriv_deriv_of_schwarzian_eq hU hUc hz₀ hfn hgn hS ?_
+    simp only [logDeriv_apply, h1, h2]
+  obtain ⟨a, _, b, hab⟩ :=
+    (exists_eqOn_const_mul_add_iff_logDeriv_deriv_eqOn hU hUc hfn hgn).mpr hlog
+  have hderiv_a : deriv f z₀ = a * deriv g z₀ := by
+    have hd := hab.deriv hU hz₀
+    simpa [deriv_const_mul_field] using hd
+  have ha1 : a = 1 := by
+    have hdg : deriv g z₀ ≠ 0 := hgn z₀ hz₀
+    have hEq : a * deriv g z₀ = deriv g z₀ := by
+      rw [← hderiv_a, h1]
+    field_simp [hdg] at hEq
+    exact hEq
+  have hb0 : b = 0 := by
+    have hval := hab hz₀
+    rw [ha1] at hval
+    linear_combination -hval + h0
+  intro z hz
+  have hval := hab hz
+  rw [ha1, hb0] at hval
+  simpa using hval
 
 end TauCeti
