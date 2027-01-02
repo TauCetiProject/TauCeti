@@ -115,13 +115,9 @@ theorem inner_sub_compContinuousLinearMap_starProjection (α β : Covector V k) 
     ⟪α - toCovector (α.ofCovector.compContinuousLinearMap K.starProjection),
       toCovector (β.ofCovector.compContinuousLinearMap K.starProjection)⟫ = 0 := by
   have hsymm := K.starProjection_isSymmetric.exteriorPower_map k
-  have hp (γ : Covector V k) :
-      toExteriorPower V k (toCovector (γ.ofCovector.compContinuousLinearMap K.starProjection)) =
-        exteriorPower.map k K.starProjection.toLinearMap (toExteriorPower V k γ) := by
-    apply exteriorPower.ext_inner_ιMulti
-    intro v
-    simp [hsymm _ _]
-  rw [← (toExteriorPower V k).inner_map_map, map_sub, hp, hp, inner_sub_left]
+  rw [← (toExteriorPower V k).inner_map_map, map_sub, toExteriorPower_compContinuousLinearMap,
+    toExteriorPower_compContinuousLinearMap, K.starProjection_isSymmetric.adjoint_eq,
+    inner_sub_left]
   rw [hsymm _ _, ← LinearMap.comp_apply, ← exteriorPower.map_comp,
     ← ContinuousLinearMap.toLinearMap_comp,
     Submodule.starProjection_comp_starProjection_of_le le_rfl, sub_self]
@@ -129,10 +125,8 @@ theorem inner_sub_compContinuousLinearMap_starProjection (α β : Covector V k) 
 /-- Pullback by orthogonal projection onto a subspace is contractive in the Gram norm. -/
 theorem norm_compContinuousLinearMap_starProjection_le (α : Covector V k) (K : Submodule ℝ V) :
     ‖toCovector (α.ofCovector.compContinuousLinearMap K.starProjection)‖ ≤ ‖α‖ := by
-  let p := toCovector (α.ofCovector.compContinuousLinearMap K.starProjection)
-  have h := norm_sub_sq_real α p
-  rw [inner_eq_norm_sq_right_iff.mpr (α.inner_sub_compContinuousLinearMap_starProjection α K)] at h
-  nlinarith [sq_nonneg ‖α - p‖, norm_nonneg α]
+  exact (α.norm_compContinuousLinearMap_le K.starProjection).trans
+    (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) K.starProjection_norm_le))
 
 end Covector
 

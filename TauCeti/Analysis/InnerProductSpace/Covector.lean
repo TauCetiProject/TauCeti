@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Comass
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.WedgeNorm
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import Mathlib.Algebra.Module.TransferInstance
 
@@ -294,6 +296,26 @@ theorem continuous_toCovector_compContinuousLinearMap :
   simpa only [Function.comp_def, ofCovectorL_apply, ofCovectorL_symm_apply]
     using (ofCovectorL V k).symm.continuous.comp
       (((ofCovectorL W k).continuous.comp continuous_fst).compContinuousLinearMap continuous_snd)
+
+variable {k} in
+/-- Musical identification sends pullback by a linear map to the exterior power of its adjoint. -/
+theorem toExteriorPower_compContinuousLinearMap (α : Covector W k) (L : V →L[ℝ] W) :
+    toExteriorPower V k (toCovector (α.ofCovector.compContinuousLinearMap L)) =
+      exteriorPower.map k L.toLinearMap.adjoint (toExteriorPower W k α) := by
+  refine exteriorPower.ext_inner_ιMulti fun v ↦ ?_
+  rw [← exteriorPower.adjoint_map, LinearMap.adjoint_inner_left]
+  simp [exteriorPower.map_apply_ιMulti]
+
+variable {k} in
+/-- Pullback on degree-`k` covectors increases the Gram norm by at most a factor of `‖L‖ ^ k`. -/
+theorem norm_compContinuousLinearMap_le (α : Covector W k) (L : V →L[ℝ] W) :
+    ‖toCovector (α.ofCovector.compContinuousLinearMap L)‖ ≤ ‖L‖ ^ k * ‖α‖ := by
+  rw [← (toExteriorPower V k).norm_map, toExteriorPower_compContinuousLinearMap,
+    ContinuousLinearMap.adjoint_toLinearMap]
+  have h := ContinuousLinearMap.wedgeNorm_le_norm_pow k L.adjoint
+  rw [ContinuousLinearMap.wedgeNorm_def, ContinuousLinearMap.adjoint.norm_map] at h
+  simpa only [LinearMap.coe_toContinuousLinearMap', LinearIsometryEquiv.norm_map] using
+    ContinuousLinearMap.le_of_opNorm_le _ h (toExteriorPower W k α)
 
 /-- Pullback by a linear isometric equivalence acts isometrically on the Gram norm. -/
 def pullback (e : V ≃ₗᵢ[ℝ] W) : Covector W k ≃ₗᵢ[ℝ] Covector V k :=
