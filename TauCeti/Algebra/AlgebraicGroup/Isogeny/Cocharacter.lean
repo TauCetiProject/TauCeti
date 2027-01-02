@@ -21,8 +21,8 @@ one lift to `G'`. Over an infinite field it follows that two cocharacters of `G'
 values at rational points if their images in `G` do.
 
 A lift need not exist: the identity of `𝔾ₘ` does not lift through the isogeny `z ↦ z²` of `𝔾ₘ`. But
-over an infinite field, a homomorphism from a split torus to `G` lifts as soon as its composites with
-the cocharacters in one finite basis lift.
+over an infinite field, a homomorphism from a split torus to `G` lifts as soon as its composites
+with the cocharacters in one finite basis lift.
 
 ## Main results
 

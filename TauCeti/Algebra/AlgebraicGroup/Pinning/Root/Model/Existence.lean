@@ -154,7 +154,8 @@ theorem TauCeti.SplitMaximalTorus.exists_pinning_rootModel {k : Type u} [Field k
     (b.map f) hH T hroot' fun i ↦ by
       -- The simple reflections generate the Weyl group, which contains the reflection in `i`.
       obtain ⟨w, hw, h⟩ := BialgHom.exists_mem_weylGroup_forall_ofAdd_smul
-        (M := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom T.surjective (b.map f) hsimple (RootPairing.weylGroup.ofIdx _ i)
+        (M := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom T.surjective (b.map f) hsimple
+        (RootPairing.weylGroup.ofIdx _ i)
       convert hw
       ext1 χ
       rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply, ← ofAdd_toAdd χ,

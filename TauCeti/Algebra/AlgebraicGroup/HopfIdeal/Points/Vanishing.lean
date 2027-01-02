@@ -280,24 +280,17 @@ theorem exists_bialgHom_toAlgHom_eq {S : Subgroup (WithConv (H →ₐ[k] k))}
     refine AlgHom.ext fun a ↦ sub_eq_zero.mp <| tensor_eq_zero_of_forall_productMap_eq_zero
       (fun g : S ↦ g.val.ofConv) (fun g : S ↦ g.val.ofConv) hsep hsep _ fun g g' ↦ ?_
     let m := Algebra.TensorProduct.productMap g.val.ofConv g'.val.ofConv
-    have hl : (m.comp (Algebra.TensorProduct.map φ φ)).comp Algebra.TensorProduct.includeLeft =
-        (F g).ofConv := by
-      rw [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft, ← AlgHom.comp_assoc,
-        Algebra.TensorProduct.productMap_left, hF]
-    have hr : (m.comp (Algebra.TensorProduct.map φ φ)).comp Algebra.TensorProduct.includeRight =
-        (F g').ofConv := by
-      rw [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeRight, ← AlgHom.comp_assoc,
-        Algebra.TensorProduct.productMap_right, hF]
-    have hm : m.comp (Bialgebra.comulAlgHom k H) = (g * g').val.ofConv := by
-      refine toConv_injective ?_
-      rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.productMap_left,
-        Algebra.TensorProduct.productMap_right, toConv_ofConv, toConv_ofConv, toConv_ofConv,
-        Subgroup.coe_mul]
     have h : (m.comp (Algebra.TensorProduct.map φ φ)).comp (Bialgebra.comulAlgHom k A) =
         (m.comp (Bialgebra.comulAlgHom k H)).comp φ := by
+      have hm : m.comp (Bialgebra.comulAlgHom k H) = (g * g').val.ofConv := by
+        refine toConv_injective ?_
+        rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.productMap_left,
+          Algebra.TensorProduct.productMap_right, toConv_ofConv, toConv_ofConv, toConv_ofConv,
+          Subgroup.coe_mul]
       refine toConv_injective ?_
-      rw [AlgHom.toConv_comp_comulAlgHom, hl, hr, hm, ← hF, map_mul, toConv_ofConv, toConv_ofConv,
-        toConv_ofConv]
+      rw [AlgHom.comp_assoc, AlgHom.toConv_comp_map_comp_comulAlgHom,
+        Algebra.TensorProduct.productMap_left, Algebra.TensorProduct.productMap_right, hm, ← hF,
+        ← hF, ← hF, map_mul, toConv_ofConv, toConv_ofConv, toConv_ofConv]
     rw [map_sub, sub_eq_zero]
     exact DFunLike.congr_fun h a
   exact ⟨.ofAlgHom φ h1 h2, AlgHom.ext fun _ ↦ by simp⟩

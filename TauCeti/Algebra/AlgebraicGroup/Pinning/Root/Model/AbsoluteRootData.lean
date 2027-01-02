@@ -23,8 +23,8 @@ lattice `ℤʳ` of `T`.
 All maximal tori over the algebraic closure are conjugate, so the root datum `P` does not depend on
 `T`. No assumption on the characteristic is needed, and `T` need not lie in a Borel subgroup.
 
-Conversely, in characteristic zero every absolute root datum of a reductive group comes from a pinning
-over the algebraic closure.
+Conversely, in characteristic zero every absolute root datum of a reductive group comes from a
+pinning over the algebraic closure.
 
 ## Main declarations
 

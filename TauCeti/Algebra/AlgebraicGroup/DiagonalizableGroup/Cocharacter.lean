@@ -382,8 +382,8 @@ theorem ext_cocharacter_coord {M ι : Type*} [AddCommGroup M] (b : Module.Basis 
   let s := ((τ x).coeff.support ∪ (τ' x).coeff.support).biUnion fun m ↦ (b.repr m.toAdd).support
   let p := ∏ i ∈ s, DiagonalizableGroup.cocharPoints (b.coord i).toAddMonoidHom.toMultiplicative
     ((DiagonalizableGroup.pointsMulEquiv (R := R)).symm (zpowersHom _
-      (DiagonalizableGroup.pointsMulEquiv (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative M))))
-        (.ofAdd (b i)))))
+      (DiagonalizableGroup.pointsMulEquiv
+        (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative M)))) (.ofAdd (b i)))))
   have hp : τ.mapDomain p = τ'.mapDomain p := MonoidHom.mem_eqLocusM.mp <|
     Submonoid.prod_mem _ fun i _ ↦ by
       rw [MonoidHom.mem_eqLocusM, ← pointsHom_cocharacter, ← pointsHom_cocharacter, h]
@@ -397,7 +397,8 @@ theorem ext_cocharacter_coord {M ι : Type*} [AddCommGroup M] (b : Module.Basis 
         (Finset.subset_biUnion_of_mem (fun m ↦ (b.repr m.toAdd).support) (hy hm))
     simpa only [ofAdd_toAdd, DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe,
       DiagonalizableGroup.pointsMulEquiv_apply p, DiagonalizableGroup.charOfPoint_apply_coe,
-      MonoidAlgebra.of_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply] using congrArg Units.val hm
+      MonoidAlgebra.of_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply] using
+        congrArg Units.val hm
   rw [← hs Finset.subset_union_left, ← hs (y := τ' x) Finset.subset_union_right]
   simpa [mapDomain_apply] using congrArg (fun q ↦ q.ofConv x) hp
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/

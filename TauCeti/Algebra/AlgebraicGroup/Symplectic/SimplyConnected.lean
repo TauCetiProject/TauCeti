@@ -19,8 +19,8 @@ isomorphism, because the coroots span the cocharacter lattice of the diagonal to
 
 ## Main results
 
-* `TauCeti.Symplectic.simplyConnectedSemisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`: `Sp₂ₘ` is simply
-  connected.
+* `TauCeti.Symplectic.simplyConnectedSemisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`:
+  `Sp₂ₘ` is simply connected.
 
 ## References
 
@@ -42,8 +42,8 @@ instance subsingleton_fundamentalGroup_absoluteRootData (k : Type u) [Field k] (
     rw [rootDatum_absoluteRootData, corootSpan_diagonalRootDatum_eq_top]
 
 /-- **The group `Sp₂ₘ` is simply connected** over a field of characteristic zero. -/
-theorem simplyConnectedSemisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k] [CharZero k]
-    (m : ℕ) : simplyConnectedSemisimpleCommHopfAlgProperty k
+theorem simplyConnectedSemisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
+    (k : Type u) [Field k] [CharZero k] (m : ℕ) : simplyConnectedSemisimpleCommHopfAlgProperty k
       ⟨finiteTypeCoordinateHopfAlgebra k m,
         semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m⟩ := by
   simp only [finiteTypeCoordinateHopfAlgebra_eq_of]
