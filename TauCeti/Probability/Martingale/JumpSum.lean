@@ -294,7 +294,10 @@ namespace TauCeti.IsLocallySquareIntegrable
 
 variable {ι Ω H : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {M : ι → Ω → H}
+  (𝕜 : Type*) [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedSpace ℝ H]
+  [CompleteSpace H] {M : ι → Ω → H}
+
+include 𝕜
 
 /-- For a locally square-integrable martingale with values in a Hilbert space, almost surely the sum
 of the squared jumps up to time `t` is finite for every `t`. -/
@@ -307,7 +310,7 @@ theorem ae_forall_jumpSqSum_lt_top (hM : IsLocallySquareIntegrable M ℱ P) :
       (fun N : ι → Ω → H ↦ ∀ᵐ ω ∂P, ∀ t, jumpSqSum (fun s (_ : Unit) ↦ N s ω) t () < ∞) ℱ M P :=
     (isLocallySquareIntegrable_iff.1 hM).mono fun N hN ↦ by
       simp only [hcongr]
-      exact hN.martingale.ae_forall_jumpSqSum_lt_top ℝ
+      exact hN.martingale.ae_forall_jumpSqSum_lt_top 𝕜
         (fun t ↦ (hN.memLp_two t).sub (hN.memLp_two ⊥)) (ae_of_all _ hN.isCadlag)
   simpa only [hcongr] using h.ae_of_ae (p := fun f t ↦ jumpSqSum (fun s (_ : Unit) ↦ f s) t () < ∞)
     fun k ↦ ⟨k, fun f g hfg hf ↦
