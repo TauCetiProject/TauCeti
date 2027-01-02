@@ -69,6 +69,10 @@ steps form a path of length `n`.
   `m` neighbours one step further, and the vertices at distance `i + 1` are at least `m` times as
   many, then these counts are exact and each vertex at distance `i + 1` has one neighbour at
   distance `i`.
+* `SimpleGraph.sum_card_dist_eq_and_dist_eq_add_one`,
+  `SimpleGraph.card_dist_lt_and_dist_eq_add_one_or_eq_add`: the vertices at distance less than `t`
+  from `x` and one step further from `y`, counted by their distance from `x`, and the vertices for
+  which this holds for `x` and `y` in one of the two orders, counted by which is nearer.
 * `SimpleGraph.Reachable.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one
   more than distances from its neighbour.
 * `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
@@ -460,6 +464,31 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
       (by simpa using hv)
   · exact ((sum_eq_sum_iff_of_le hpar).mp (by rw [sum_const, smul_eq_mul, mul_one]; omega) w
       (by simpa using hw)).symm
+
+omit [DecidableRel G.Adj] in
+/-- The vertices at distance less than `t` from `x` and one step further from `y`, counted by their
+distance from `x`. -/
+theorem sum_card_dist_eq_and_dist_eq_add_one (t : ℕ) (x y : V) :
+    ∑ i ∈ range t, #{v | G.dist x v = i ∧ G.dist y v = i + 1} =
+      #{v | G.dist x v < t ∧ G.dist y v = G.dist x v + 1} := by
+  rw [card_eq_sum_card_fiberwise (f := G.dist x) (t := range t)
+    fun v hv ↦ by simpa using (mem_filter.1 hv).2.1]
+  refine sum_congr rfl fun i hi ↦ congrArg card ?_
+  rw [mem_range] at hi
+  ext v
+  simp only [mem_filter, mem_univ, true_and]
+  omega
+
+omit [DecidableRel G.Adj] in
+/-- The vertices at distance less than `t` from one of `x` and `y` and one step further from the
+other, counted by which of the two is nearer. -/
+theorem card_dist_lt_and_dist_eq_add_one_or_eq_add (t : ℕ) (x y : V) :
+    #{v | G.dist x v < t ∧ G.dist y v = G.dist x v + 1 ∨
+      G.dist y v < t ∧ G.dist x v = G.dist y v + 1} =
+    #{v | G.dist x v < t ∧ G.dist y v = G.dist x v + 1} +
+      #{v | G.dist y v < t ∧ G.dist x v = G.dist y v + 1} := by
+  classical
+  rw [filter_or, card_union_of_disjoint (disjoint_filter.mpr fun v _ hv hv' ↦ by omega)]
 
 end Count
 
