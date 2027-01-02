@@ -14,7 +14,9 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.NatCard
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Multiset.Fintype
@@ -218,23 +220,20 @@ theorem sum_pow_card_adj {R : Type*} [Ring R] (G : SimpleGraph V) [Fintype V]
     [DecidableRel G.Adj] (q : R) {n : ℕ} (i : Fin (n + 1)) :
     ∑ u : Fin (n + 1) → V, q ^ #{j | G.Adj (u i) (u j)} =
       ∑ x, (Fintype.card V - (1 - q) * G.degree x) ^ n := by
-  -- for a fixed value `x` of `u i`, the sum over the other members is an `n`-th power; `R` need not
-  -- be commutative, so `Fintype.sum_pow` does not apply
-  have hpow (x : V) (k : ℕ) : ∑ w : Fin k → V, q ^ #{j | G.Adj x (w j)} =
-      (∑ y, if G.Adj x y then q else 1) ^ k := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [← (Fin.consEquiv fun _ ↦ V).sum_comp, Fintype.sum_prod_type, pow_succ', ← ih,
-        sum_mul_sum]
-      refine sum_congr rfl fun y _ ↦ sum_congr rfl fun w _ ↦ ?_
-      rw [Fin.card_filter_univ_succ]
-      split_ifs <;> simp_all [pow_succ']
+  have hpow (x : V) : ∑ w : Fin n → V, q ^ #{j | G.Adj x (w j)} =
+      (∑ y, if G.Adj x y then q else 1) ^ n := by
+    rw [TauCeti.sum_pow_eq_sum_prod_ofFn]
+    refine sum_congr rfl fun w _ ↦ ?_
+    -- each factor is a power of `q`, so the product is the image of a sum of exponents
+    have h := List.prod_hom
+      (List.ofFn fun j ↦ Multiplicative.ofAdd (if G.Adj x (w j) then 1 else 0)) (powersHom R q)
+    rw [List.map_ofFn, List.prod_ofFn, ← ofAdd_sum, ← card_filter] at h
+    simpa [Function.comp_def, pow_ite] using h.symm
   have hdeg (x : V) : ∑ y, (if G.Adj x y then q else 1) =
       (Fintype.card V : R) - (1 - q) * G.degree x := by
     rw [sum_ite_eq_card_nsmul_add, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree,
       card_univ, nsmul_one, nsmul_eq_mul, Nat.cast_comm, ← neg_sub 1 q, neg_mul, ← sub_eq_add_neg]
-  rw [← (Fin.insertNthEquiv (fun _ ↦ V) i).sum_comp, Fintype.sum_prod_type]
+  rw [Fintype.sum_piFinSuccAbove i, sum_comm]
   refine sum_congr rfl fun x _ ↦ ?_
   rw [← hdeg, ← hpow]
   refine sum_congr rfl fun w _ ↦ ?_
