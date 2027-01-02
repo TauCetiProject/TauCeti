@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Torsion
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.PathFibration
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.SerreClass
 public import TauCeti.AlgebraicTopology.SerreClass.SubmonoidTorsion
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.LocallyFinite
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Homology
 import TauCeti.AlgebraicTopology.Singular.Coefficients.FlatBaseChange
 
