@@ -66,7 +66,10 @@ matrix of the path is a chain homotopy between two continuation maps.
   (`TauCeti.SymplecticForm.compactSpace_compactifiedCylinderFamilySpace`).
 
 It is not shown here that every once-broken solution is a limit of solutions from `x` to `z`, that
-is, that its filter is nontrivial, nor that the space of solutions is a manifold.
+is, that its filter is nontrivial. For a regular rigid solution that breaks at `-∞`, at an interior
+parameter, this is `TauCeti.SymplecticForm.neBot_cylinderFamilyBreakingFilter_inl` in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.Family`. Nor is it shown that the space of
+solutions is a manifold.
 
 ## References
 

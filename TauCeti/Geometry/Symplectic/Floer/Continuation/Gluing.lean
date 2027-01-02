@@ -59,8 +59,12 @@ spaces of continuation cylinders, which are broken cylinders; the ones considere
 that break at the negative end.
 
 The proofs apply `TauCeti.SymplecticForm.`
-`exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_comp_sub` to data truncated
-outside a neighbourhood of a compact set in which `u` and `v` lie. The continuity follows from
+`exists_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue_comp_sub` to data
+truncated outside a neighbourhood of a compact set in which `u` and `v` lie. This step is carried
+out for an equation with a further term that depends on a parameter (`TauCeti.SymplecticForm.`
+`exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue`), which
+is zero here; for a family of data it is used in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.Family`. The continuity follows from
 uniqueness: if `R_n → R`, a subsequence of the `G_{R_n}` converges in `C¹` on compact sets to a
 continuation cylinder, whose difference with the pre-glued map at `R` lies in the same ball of
 `W^{1,q}` by Fatou's lemma and satisfies the constraint at `R`, so the limit is `G_R`.
@@ -144,33 +148,42 @@ private theorem preglue_comp_add_properties (R : ℝ) :
       (tendstoUniformlyOn_univ.2 (tendstoUniformly_preglue_atTop (x := x) (u := u) (R := R)
         (mem_connectingCylinderSet.1 hv).2.2))
 
+omit hJper in
 /-- **Glued continuation cylinders are weak solutions for the translated data.** Let `H` be a smooth
-homotopy and `J` a smooth family of almost complex structures, of period one in `t` and cylindrical
-near the ends, with `J` tamed by `ω` on the compact set `K`. Let `u` be a connecting trajectory of
-`(H₋, J₋)` in `K` from `x₀` to `x`, and `v` a continuation cylinder in `K` from `x` to `x₁`, between
-orbits. Let `2 < q < ∞` and let `ξ ∈ W^{1,q}(ℝ × S¹, V)` be such that `w_R + ξ` takes values in `K`,
-where `w_R` is the pre-glued map. Then the translate `(w_R + ξ)(s + R, t)` is a continuation
-cylinder from `x₀` to `x₁` exactly when `w_R + ξ` solves the Floer equation of the translated data
-`(H, J)(s - R, t)` almost everywhere. -/
+homotopy and `J` a smooth family of almost complex structures, cylindrical near the ends, with `H`
+of period one in `t` and `J` tamed by `ω` on the compact set `K`. Let `u` be a connecting trajectory
+of `(H₋, J₋)` in `K` from `x₀` to `x`, and `v` a continuation cylinder in `K` from `x` to `x₁`,
+between orbits. Let `(H', J')` be data with the same properties and the same ends, with `J'` also of
+period one in `t`, such as `(H, J)` itself or a nearby member of a family of data. Let `2 < q < ∞`
+and let `ξ ∈ W^{1,q}(ℝ × S¹, V)` be such that `w_R + ξ` takes values in `K`, where `w_R` is the
+pre-glued map. Then the translate `(w_R + ξ)(s + R, t)` is a continuation cylinder from `x₀` to `x₁`
+for `(H', J')` exactly when `w_R + ξ` solves the Floer equation of the translated data
+`(H', J')(s - R, t)` almost everywhere. -/
 theorem preglue_add_continuousValue_comp_add_mem_connectingCylinderSet_iff_ae_floer
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ}
+    (hcyl' : IsCylindricalNearEnds J' (fun _ _ ↦ 0) H' Jm Jp Hm Hp S u₀)
+    (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
+    (hJ' : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper' : ∀ s t, J' (s, t + 1) = J' (s, t)) (hJt' : ∀ z, ∀ y ∈ K, ω.Tames (J' z y))
     (hq : 2 < q) (hqt : q ≠ ∞)
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (Hm t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (Hp t) (x₁ t)) t)
     {ξ : CylinderSobolev.W1p V q} (hmem : ∀ z, preglue x u v R z + continuousValue q ξ z ∈ K) :
     (fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q ξ (z + (R, 0))) ∈
-        ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x₀ x₁ ↔
+        ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' K x₀ x₁ ↔
       ∀ᵐ z ∂stripMeasure,
         fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
-            (J (z - (R, 0)) (preglue x u v R z + continuousValue q ξ z)
+            (J' (z - (R, 0)) (preglue x u v R z + continuousValue q ξ z)
               ).toLinearMap.toContinuousLinearMap
               (fderiv ℝ (preglue x u v R) z (0, 1) +
                   ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
-                ω.hamiltonianVectorField (H (z - (R, 0)))
+                ω.hamiltonianVectorField (H' (z - (R, 0)))
                   (preglue x u v R z + continuousValue q ξ z)) = 0 := by
   obtain ⟨hs, hper, ⟨M, hM⟩, hm, hp⟩ :=
     preglue_comp_add_properties hcyl hH hHper hJ hK hJt hx hu hv R
-  have h := add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly hcyl hH
-    hJ hJper hK hJt hHper hx₀ hx₁ hq hqt hs hper hM hm hp
+  have h := add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUniformly hcyl'
+    hH' hJ' hJper' hK hJt' hHper' hx₀ hx₁ hq hqt hs hper hM hm hp
     (ξ := StripSobolev.translate q (testSection V) R ξ)
     (fun z ↦ by simpa only [continuousValue_translate hq hqt] using hmem (z + (R, 0)))
   simp only [continuousValue_translate hq hqt] at h
@@ -181,14 +194,18 @@ theorem preglue_add_continuousValue_comp_add_mem_connectingCylinderSet_iff_ae_fl
   rw [StripSobolev.coe_translate, hz, fderiv_comp_add_right, add_sub_cancel_right]
 
 omit hJper in
-/-- The translate of `w_R + η` has the ends `x₀` and `x₁`, so it is a cylinder from `x₀` to `x₁` if
-it is a Floer cylinder. -/
-private theorem mem_connectingCylinderSet_of_mem_floerCylinderSet (hq : 2 < q) (hqt : q ≠ ∞)
+/-- **The ends of a glued Floer cylinder.** Let `u` be a connecting trajectory of `(H₋, J₋)` in `K`
+from `x₀` to `x`, and `v` a continuation cylinder in `K` from `x` to `x₁`, between orbits, for the
+data `(H, J)`, and let `η ∈ W^{1,q}(ℝ × S¹, V)`, `2 < q < ∞`. The translate `(w_R + η)(s + R, t)`
+has the ends `x₀` and `x₁`, so if it is a Floer cylinder for some data `(H', J')`, then it is a
+cylinder from `x₀` to `x₁`. -/
+theorem preglue_add_continuousValue_comp_add_mem_connectingCylinderSet_of_mem_floerCylinderSet
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : ℝ × ℝ → V → ℝ} (hq : 2 < q) (hqt : q ≠ ∞)
     {η : CylinderSobolev.W1p V q} {E : ℝ}
     (hη : (fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q η (z + (R, 0))) ∈
-      ω.floerCylinderSet J (fun _ _ ↦ 0) H K E) :
+      ω.floerCylinderSet J' (fun _ _ ↦ 0) H' K E) :
     (fun z ↦ preglue x u v R (z + (R, 0)) + continuousValue q η (z + (R, 0))) ∈
-      ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x₀ x₁ := by
+      ω.connectingCylinderSet J' (fun _ _ ↦ 0) H' K x₀ x₁ := by
   obtain ⟨-, -, -, hm, hp⟩ := preglue_comp_add_properties hcyl hH hHper hJ hK hJt hx hu hv R
   have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :=
     CylinderSobolev.tendstoUniformly_continuousValue hq hqt
@@ -254,7 +271,8 @@ theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt :
       (tendsto_const_nhds.congr fun n ↦ ?_)
     exact ((pointConstraint_apply _ _ _).symm.trans (hξ _ (haR n)).1).symm
   have hηξ : η = ξ R' := ((hξ R' hR').2.2 η hη0 hηr).1
-    (mem_connectingCylinderSet_of_mem_floerCylinderSet hcyl hH hHper hJ hK hJt hx hu hv hq hqt hf)
+    (preglue_add_continuousValue_comp_add_mem_connectingCylinderSet_of_mem_floerCylinderSet hcyl hH
+      hHper hJ hK hJt hx hu hv hq hqt hf)
   rwa [hηξ, ← funext (hG R' hR')] at hlim
 
 omit hJper in
@@ -343,10 +361,22 @@ private theorem exists_truncated_floerData (hK₀ : IsCompact K₀) :
       (by rw [hcyl.hamiltonianT_eq_of_le_neg (s, t) hs, hHS])
   · simpa only [hJS, hHS] using hev.self_of_nhdsSet y hy (-S, t)
 
-/-- For data truncated outside a neighbourhood of `K₀` and large `R`, exactly one `ξ` in a ball of
-`W^{1,q}` that satisfies the constraint at `R` makes `w_R + ξ` a weak solution of the Floer equation
-of the truncated data translated by `R`, and it is exponentially small in `R`. -/
-private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add
+/-- **Solutions near the pre-glued maps, for truncated data and with a parameter.** Let `H` be a
+smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t` and
+cylindrical near the ends, with `J` tamed by `ω` on the compact set `K₀`, and let the suspended
+vector fields of `H₋` and `H₊` be globally Lipschitz. Let `u` be a connecting trajectory of
+`(H₋, J₋)` in `K₀` from `x₀` to `x` and `v` a continuation cylinder in `K₀` from `x` to `x₁`,
+between nondegenerate orbits, let `D_u` be onto with one-dimensional kernel on `W^{1,q}(ℝ × S¹, V)`,
+`2 < q < ∞`, and let `lu (∂_s u zu) ≠ 0`. Let `Φ : W^{1,q}(ℝ × S¹, V) × Λ → L^q(ℝ × S¹, V)` be a
+further term, depending on a parameter in a finite-dimensional space `Λ`, which vanishes at
+`(0, σ₀)` and has the strict derivative `(ξ, σ) ↦ ι σ` there, with `ι σ = 0` for `s < -T`, and
+suppose that `(ξ, σ) ↦ D_v ξ + ι σ` is bijective.
+
+Then there are data `(H', J')` that agree with `(H, J)` near `K₀`, such that, for large `R`, exactly
+one pair `(ξ, σ)` in a ball around `(0, σ₀)` that satisfies the constraint at `R` makes `w_R + ξ` a
+weak solution of the Floer equation of `(H', J')(s - R, t)` with the further term
+`Φ(ξ(s + R, t), σ)(s - R, t)`, and its distance to `(0, σ₀)` is exponentially small in `R`. -/
+theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue
     (hq : 2 < q) (hqt : q ≠ ∞) (hK₀ : IsCompact K₀) (hJt : ∀ z, ∀ y ∈ K₀, ω.Tames (J z y))
     (hu : ω.IsConnectingTrajectory Hm Jm K₀ x₀ x u)
     (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H K₀ x x₁)
@@ -355,22 +385,32 @@ private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_fl
     (hku : Module.finrank ℝ (ω.floerSobolevOperator q
       (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w ↦ Hm w.2) u).ker = 1)
-    (hbv : Bijective (ω.floerSobolevOperator q
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H v))
+    {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
+    {Φ : CylinderSobolev.W1p V q × Λ → Lp V q stripMeasure} {ι : Λ →L[ℝ] Lp V q stripMeasure}
+    {σ₀ : Λ} {T : ℝ} (hΦ0 : Φ (0, σ₀) = 0)
+    (hΦ : HasStrictFDerivAt Φ ((0 : CylinderSobolev.W1p V q →L[ℝ] Lp V q stripMeasure).coprod ι)
+      (0, σ₀))
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0)
+    (hbv : Bijective ((ω.floerSobolevOperator q
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H v).coprod ι))
     {zu : ℝ × ℝ} {lu : V →L[ℝ] ℝ} (hlu : lu (fderiv ℝ u zu (1, 0)) ≠ 0) :
     ∃ (J' : ℝ × ℝ → V → V →L[ℝ] V) (H' : ℝ × ℝ → V → ℝ),
       (∀ᶠ y in 𝓝ˢ K₀, ∀ z, J' z =ᶠ[𝓝 y] (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∧
         H' z =ᶠ[𝓝 y] H z) ∧
-      ∃ C r κ : ℝ, 0 < r ∧ 0 < κ ∧ ∀ᶠ R in atTop, ∃ ξ : CylinderSobolev.W1p V q,
-        pointConstraint q (zu - (R, 0)) lu ξ = 0 ∧ ‖ξ‖ ≤ C * Real.exp (-(κ * R)) ∧ ‖ξ‖ ≤ r ∧
-          ∀ η : CylinderSobolev.W1p V q, pointConstraint q (zu - (R, 0)) lu η = 0 → ‖η‖ ≤ r →
+      ∃ C r κ : ℝ, 0 < r ∧ 0 < κ ∧ ∀ᶠ R in atTop, ∃ y₀ : CylinderSobolev.W1p V q × Λ,
+        pointConstraint q (zu - (R, 0)) lu y₀.1 = 0 ∧
+          ‖y₀ - (0, σ₀)‖ ≤ C * Real.exp (-(κ * R)) ∧ ‖y₀ - (0, σ₀)‖ ≤ r ∧
+          ∀ y : CylinderSobolev.W1p V q × Λ, pointConstraint q (zu - (R, 0)) lu y.1 = 0 →
+            ‖y - (0, σ₀)‖ ≤ r →
             ((∀ᵐ z ∂stripMeasure,
-              fderiv ℝ (preglue x u v R) z (1, 0) + ((η : Lp (V × V × V) q stripMeasure) z).2.1 +
-                  J' (z - (R, 0)) (preglue x u v R z + continuousValue q η z)
+              fderiv ℝ (preglue x u v R) z (1, 0) + ((y.1 : Lp (V × V × V) q stripMeasure) z).2.1 +
+                  J' (z - (R, 0)) (preglue x u v R z + continuousValue q y.1 z)
                     (fderiv ℝ (preglue x u v R) z (0, 1) +
-                      ((η : Lp (V × V × V) q stripMeasure) z).2.2) +
+                      ((y.1 : Lp (V × V × V) q stripMeasure) z).2.2) +
                 ω.floerZerothOrder J' (fun _ _ ↦ 0) H' (z - (R, 0))
-                  (preglue x u v R z + continuousValue q η z) = 0) ↔ η = ξ) := by
+                  (preglue x u v R z + continuousValue q y.1 z) +
+                Φ (StripSobolev.translate q (testSection V) R y.1, y.2) (z - (R, 0)) = 0) ↔
+              y = y₀) := by
   obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
   obtain ⟨⟨E, hvE⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   have hvK := mem_of_mem_floerCylinderSet hvE
@@ -378,11 +418,7 @@ private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_fl
   have : FiniteDimensional ℝ (ω.floerSobolevOperator q
     (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w ↦ Hm w.2) u).ker := .of_finrank_eq_succ hku
-  have hkv := LinearMap.ker_eq_bot.2 hbv.1
-  have := Submodule.finiteDimensional_of_le hkv.le
   obtain ⟨Qu, hQu⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsu
-  obtain ⟨Qv, hQv⟩ :=
-    ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hbv.2
   have hju := hu.memLp_jet_fderiv_apply_one_zero hq hqt (hHm.of_le (by simp))
     (hcyl.periodic_hamiltonian_neg hHper) (hJm.of_le (by simp))
     (hcyl.periodic_almostComplex_neg hJper) hK₀ (hcyl.tames_almostComplex_neg hJt) hLm hx₀ hnd₀ hx
@@ -404,10 +440,10 @@ private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_fl
   rw [← ω.floerSobolevOperator_congr_data_of_eventuallyEq q u (fun z ↦ (hdu' z).1) (fun _ ↦ .rfl)
     fun z ↦ (hdu' z).2] at hQu hku
   rw [← ω.floerSobolevOperator_congr_data_of_eventuallyEq q v (fun z ↦ (hdv z).1) (fun _ ↦ .rfl)
-    fun z ↦ (hdv z).2] at hQv hkv
+    fun z ↦ (hdv z).2] at hbv
   obtain ⟨C', r, hr, hξ⟩ :=
-    ω.exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_comp_sub hq hqt
-      (J := fun t ↦ J' (-S, t)) (H := fun t ↦ H' (-S, t)) (Jv := J') (Ksv := fun _ _ ↦ 0)
+    ω.exists_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue_comp_sub
+      hq hqt (J := fun t ↦ J' (-S, t)) (H := fun t ↦ H' (-S, t)) (Jv := J') (Ksv := fun _ _ ↦ 0)
       (Ktv := H') hJp hHp (fun t ↦ hxX t ▸ hx t) hu.right_periodic (hu.contDiff_nat 3)
       (contDiff_of_mem_floerCylinderSet hvE) hu.periodic (periodic_of_mem_floerCylinderSet hvE)
       hκ (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hBu z))
@@ -419,8 +455,17 @@ private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_fl
       (fun z ↦ (ω.floerOperator_congr_data_of_eventuallyEq v (hdv z).1.eq_of_nhds .rfl
         (hdv z).2).trans ((ω.floerOperator_eq_zero_iff J _ H v z).2
           (isComplexLinearMap_of_mem_floerCylinderSet hvE z))) hju
-      (ContinuousLinearMap.ext hQu) (ContinuousLinearMap.ext hQv) hku hkv hlu
+      (ContinuousLinearMap.ext hQu) hku hΦ0 hΦ hι hbv hlu
   exact ⟨J', H', hev, C', r, κ, hr, hκ, hξ⟩
+
+omit [FiniteDimensional ℝ V] hcyl hH hHper hJ hJper hx₀ hnd₀ hx hnd hx₁ hnd₁ in
+/-- A bijective operator stays bijective when it is stabilized by the zero space. -/
+private theorem bijective_coprod_zero_unit
+    {D : CylinderSobolev.W1p V q →L[ℝ] Lp V q stripMeasure} (hD : Bijective D) :
+    Bijective (D.coprod (0 : Unit →L[ℝ] Lp V q stripMeasure)) := by
+  refine ⟨fun y y' h ↦ Prod.ext (hD.1 (by simpa using h)) rfl, fun y ↦ ?_⟩
+  obtain ⟨ξ, rfl⟩ := hD.2 y
+  exact ⟨(ξ, ()), by simp⟩
 
 /-- **Solutions near the pre-glued maps.** For large `R`, exactly one `ξ` in a ball of `W^{1,q}`
 that satisfies the constraint at `R` makes `w_R + ξ` a weak solution of the Floer equation of the
@@ -450,19 +495,26 @@ private theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglu
                     (preglue x u v R z + continuousValue q η z)) = 0) ↔ η = ξ) := by
   obtain ⟨⟨E, hvE⟩, hvm, -⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨J', H', hev, C, r₁, κ, hr₁, hκ, hξ⟩ :=
-    exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add hcyl hH hHper hJ
-      hJper hLm hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hq hqt hK₀ hJt hu hv hsu hku hbv hlu
+    exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_add_parameter_preglue hcyl
+      hH hHper hJ hJper hLm hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hq hqt hK₀ hJt hu hv hsu hku
+      (Φ := fun _ ↦ 0) (σ₀ := ()) (ι := 0) (T := 0) rfl
+      ((hasStrictFDerivAt_const _ _).congr_fderiv (by ext <;> simp))
+      (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ) (bijective_coprod_zero_unit hbv) hlu
   -- Near the pre-glued maps the truncated data and the original ones give the same equation.
   obtain ⟨r₂, hr₂, hU⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK₀ hu.mem
     (mem_of_mem_floerCylinderSet hvE) hu.tendstoUniformly_atTop hvm hev q
   refine ⟨C, min r₁ r₂, κ, lt_min hr₁ hr₂, hκ, ?_⟩
   filter_upwards [hξ, hU, (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually
-    (ge_mem_nhds (lt_min hr₁ hr₂))] with R ⟨ξ, h0, hξe, _, h⟩ hRU hR
-  refine ⟨ξ, h0, hξe, hξe.trans hR, fun η hη hηr ↦ Iff.trans (eventually_congr (.of_forall fun z ↦
-    ?_)) (h η hη (hηr.trans (min_le_left _ _)))⟩
+    (ge_mem_nhds (lt_min hr₁ hr₂))] with R ⟨⟨ξ, _⟩, h0, hξe, _, h⟩ hRU hR
+  have hn (η : CylinderSobolev.W1p V q) : ‖(η, ()) - (0, ())‖ = ‖η‖ := by simp
+  refine ⟨ξ, h0, hn ξ ▸ hξe, hn ξ ▸ hξe.trans hR, fun η hη hηr ↦ Iff.trans (eventually_congr ?_)
+    ((h (η, ()) hη (hn η ▸ hηr.trans (min_le_left _ _))).trans (by simp))⟩
+  filter_upwards [(measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae
+    (Lp.coeFn_zero V q stripMeasure)] with z hz
+  rw [show z + (-R, 0) = z - (R, 0) by ext <;> simp [sub_eq_add_neg], Pi.zero_apply] at hz
   obtain ⟨hJz, hHz⟩ := hRU η (hηr.trans (min_le_right _ _)) z (z - (R, 0))
   rw [floerZerothOrder_def, ω.hamiltonianVectorField_congr_of_eventuallyEq hHz, hJz.eq_of_nhds,
-    map_sub, hamiltonianVectorField_const]
+    map_sub, hamiltonianVectorField_const, hz]
   simp [sub_eq_add_neg, add_assoc]
 
 /-- **The cylinders glued from a trajectory and a rigid continuation cylinder.** Let `H` be a smooth
@@ -515,7 +567,8 @@ theorem exists_tendsto_zero_forall_mem_connectingCylinderSet_iff
   have hv' : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H K x x₁ :=
     mem_connectingCylinderSet.2 ⟨⟨E, floerCylinderSet_mono hsub le_rfl hvE⟩, hvm, hvp⟩
   rw [preglue_add_continuousValue_comp_add_mem_connectingCylinderSet_iff_ae_floer hcyl hH hHper hJ
-    hJper hK hJt hx (hu.mono hsub) hv' hq hqt hx₀ hx₁ (hRU η (hηr.trans (min_le_right _ _)))]
+    hK hJt hx (hu.mono hsub) hv' hcyl hH hHper hJ hJper hJt hq hqt hx₀ hx₁
+    (hRU η (hηr.trans (min_le_right _ _)))]
   exact h η hη (hηr.trans (min_le_left _ _))
 
 /-- **A broken continuation cylinder is approached along an end of the space of continuation

@@ -181,9 +181,11 @@ theorem coeFn_floerCylinderExtendedOperator {p : P} {u : ℝ × ℝ → V}
     ω.coeFn_floerSobolevOperator hM ξ, ω.coeFn_floerParameterOperator hS μ] with z h₁ h₂ h₃
   rw [h₁, Pi.add_apply, h₂, h₃]
 
-/-- On the ends the parameter derivative of the family vanishes, since there the data do not depend
-on the parameter. -/
-private theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
+/-- **The parameter derivative vanishes on the ends.** For a family of data on an open set of
+parameters that is cylindrical near the ends, with radius `R` and end data independent of the
+parameter, the parameter derivative along any map is zero at the points `(s, t)` with `|s| > |R|`,
+since there the data do not depend on the parameter. -/
+theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
     (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀) {p₀ : P}
     (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z.1 ∉ Icc (-|R|) |R|) :
     ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p₀ z =
