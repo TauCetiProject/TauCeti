@@ -148,9 +148,9 @@ theorem universalHom_surjective_iff [Semiring R] [Semiring T] {S : Submonoid R} 
   rw [coe_universalHom]
   exact universalMulHom_surjective_iff f.toMonoidHom fS hf
 
-/-- **Recognition of an Ore localization.** Let `f : R →+* T` be an injective ring homomorphism whose
-restriction to `S` is a homomorphism `fS` to the units of `T`. If every element of `T` has a left
-multiple by some `f s` with `s ∈ S` in the range of `f`, then `T` is the localization of `R` at
+/-- **Recognition of an Ore localization.** Let `f : R →+* T` be an injective ring homomorphism
+whose restriction to `S` is a homomorphism `fS` to the units of `T`. If every element of `T` has a
+left multiple by some `f s` with `s ∈ S` in the range of `f`, then `T` is the localization of `R` at
 `S`. -/
 noncomputable def ringEquivOfInjective [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
     (f : R →+* T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f)
@@ -171,7 +171,7 @@ theorem ringEquivOfInjective_oreDiv (r : R) (s : S) :
   universalHom_apply f fS hf
 
 /-- The value of `ringEquivOfInjective` at a fraction, with the denominator cleared. -/
-@[simp]
+-- Not a `simp` lemma, since the hypothesis `hf` rewrites `f s` to `fS s`.
 theorem mul_ringEquivOfInjective_oreDiv (r : R) (s : S) :
     f s * ringEquivOfInjective f fS hf hinj hT (r /ₒ s) = f r := by
   rw [ringEquivOfInjective_oreDiv, hf, Units.mul_inv_cancel_left]
