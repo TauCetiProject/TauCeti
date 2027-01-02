@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Morita
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
 
 /-!
 # Projective `K₀` of a commutative ring through left modules
@@ -47,6 +46,8 @@ the ring isomorphism `Rᵐᵒᵖ ≃+* R`, restricted to finitely generated proj
   `TauCeti.KZero.splitK0Equiv_of_finiteProjectiveModulesRegular` is the converse.
 * `TauCeti.KZero.splitK0Equiv_symm_classOf`: the class `[M] - n[R]` of a finitely generated
   projective left module goes to the corresponding class in `KZero R`.
+* `TauCeti.KZero.splitK0Equiv_toKZero_mk`: the class of an idempotent matrix `e` goes to the class
+  of the left module `e Rⁿ`.
 -/
 
 public section
@@ -180,6 +181,29 @@ theorem splitK0Equiv_symm_classOf (M : Type u) [AddCommGroup M] [Module R M] [Mo
   -- `FiniteProjectiveModules.of R R` and `finiteProjectiveModulesRegular R` are both
   -- `ModuleCat.of R R`, as objects of the full subcategory.
   rfl
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- `TauCeti.KZero.splitK0Equiv` sends the class of an idempotent matrix `e` to the class of any
+left module isomorphic to its column range `e Rⁿ`. -/
+theorem splitK0Equiv_toKZero_mk {ι : Type*} [Fintype ι] {e : Matrix ι ι R}
+    (he : IsIdempotentElem e) (P : (finiteProjectiveModules R).FullSubcategory)
+    (θ : P.obj ≃ₗ[R] LinearMap.range e.mulVecLin) :
+    splitK0Equiv R (IdempotentMonoid.toKZero R (.mk e he)) = SplitK0.of.{u} P := by
+  rw [← AddEquiv.eq_symm_apply, splitK0Equiv_symm_of, ← IdempotentMonoid.kZeroEquiv_of]
+  let o := RingEquiv.toOpposite R
+  have h (v : ι → R) :
+      v ∈ LinearMap.range e.mulVecLin ↔ v ∈ LinearMap.range (e.mulVecBilin R Rᵐᵒᵖ) := by
+    simp
+  -- The left and the right column range have the same elements.
+  let c : LinearMap.range e.mulVecLin ≃ₛₗ[(o : R →+* Rᵐᵒᵖ)]
+      LinearMap.range (e.mulVecBilin R Rᵐᵒᵖ) :=
+    { Equiv.subtypeEquivRight h with
+      map_add' := fun _ _ ↦ rfl
+      -- `r` acts on a column by left multiplication by `r`, and `op r` by right multiplication.
+      map_smul' := fun r v ↦ Subtype.ext <| funext fun i ↦ mul_comm r (v.val i) }
+  exact IdempotentMonoid.kZeroEquiv_of_mk he _
+    ((eqToIso (finiteProjectiveRightEquivalence_functor_obj_obj R P)).toLinearEquiv.trans
+      (((o.symm.restrictScalarsSemilinearEquiv P.obj).trans θ).trans c))
 
 end KZero
 

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Defs
 
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -31,6 +32,7 @@ equipartite graphs.
 
 ## Main results
 
+* `IsIdempotentElem.kronecker`: the Kronecker product of two idempotent matrices is idempotent.
 * `CompleteOrthogonalIdempotents.kronecker`: the Kronecker products of two complete orthogonal
   families of idempotent matrices form a complete orthogonal family.
 * `Matrix.IsIdempotentElem.rank_kronecker`: the rank of a Kronecker product of idempotent
@@ -44,14 +46,21 @@ open scoped Kronecker
 
 variable {R ι κ m n : Type*} [CommSemiring R] [Fintype ι] [Fintype κ] [Fintype m] [Fintype n]
 
+/-- The Kronecker product of two idempotent matrices is idempotent. -/
+theorem IsIdempotentElem.kronecker {A : Type*} [NonUnitalCommSemiring A] {e : Matrix m m A}
+    {f : Matrix n n A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    IsIdempotentElem (e ⊗ₖ f) := by
+  -- `Matrix.mul_kronecker_mul` is stated for unital semirings only.
+  rw [IsIdempotentElem, ← mul_kronecker_mul_of_commute e e f f fun _ _ _ _ ↦ .all _ _, he.eq,
+    hf.eq]
+
 /-- The Kronecker products `e i ⊗ₖ f j` of two complete orthogonal families of idempotent matrices
 form a complete orthogonal family of idempotent matrices indexed by `ι × κ`. -/
 theorem CompleteOrthogonalIdempotents.kronecker [DecidableEq m] [DecidableEq n]
     {e : ι → Matrix m m R} {f : κ → Matrix n n R}
     (he : CompleteOrthogonalIdempotents e) (hf : CompleteOrthogonalIdempotents f) :
     CompleteOrthogonalIdempotents fun p : ι × κ ↦ e p.1 ⊗ₖ f p.2 where
-  idem p := by
-    rw [IsIdempotentElem, ← mul_kronecker_mul, (he.idem p.1).eq, (hf.idem p.2).eq]
+  idem p := (he.idem p.1).kronecker (hf.idem p.2)
   ortho p q hpq := by
     dsimp only
     rw [← mul_kronecker_mul]
@@ -72,6 +81,5 @@ theorem Matrix.IsIdempotentElem.rank_kronecker {A : Type*} [CommRing A] [IsLocal
     [CharZero A] {X : Matrix m m A} {Y : Matrix n n A} (hX : IsIdempotentElem X)
     (hY : IsIdempotentElem Y) : (X ⊗ₖ Y).rank = X.rank * Y.rank := by
   classical
-  refine IsIdempotentElem.rank_eq_of_trace_eq ?_ ?_
-  · rw [IsIdempotentElem, ← mul_kronecker_mul, hX.eq, hY.eq]
-  · rw [trace_kronecker, hX.trace_eq_rank, hY.trace_eq_rank, Nat.cast_mul]
+  refine IsIdempotentElem.rank_eq_of_trace_eq (hX.kronecker hY) ?_
+  rw [trace_kronecker, hX.trace_eq_rank, hY.trace_eq_rank, Nat.cast_mul]
