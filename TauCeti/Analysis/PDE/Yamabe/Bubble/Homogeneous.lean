@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Energy
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Analysis.Sobolev.SmoothCutoff
@@ -21,6 +22,10 @@ Dirichlet norm, including in dimensions three and four where the bubble itself n
 belong to `L²`. The Sobolev embedding of the resulting element is the original bubble.
 This identifies the explicit extremal profiles with elements of the domain of the sharp
 Sobolev inequality, rather than merely functions with finite formal energy.
+
+The cutoffs themselves are available as
+`TauCeti.Yamabe.exists_seq_cutoff_bubble_mul_norm_fderiv_le`: their differentials, weighted by the
+bubble, are bounded by the differential of the bubble uniformly in the radius.
 
 ## References
 
@@ -88,13 +93,19 @@ private theorem rescaled_bubbleCutoff_eventuallyEq_one (r : ℝ) (b x : E)
     (continuous_id.sub continuous_const)).continuousAt.eventually
       ((bubbleCutoff (E := E)).eventuallyEq_one_of_mem_ball hx)
 
-private theorem cutoffBubble_eventuallyEq (t : ℝ) (b x : E) :
-    ∀ᶠ n : ℕ in atTop, cutoffBubble t b n =ᶠ[𝓝 x] bubble t b := by
+private theorem eventually_rescaled_bubbleCutoff_eventuallyEq_one (b x : E) :
+    ∀ᶠ n : ℕ in atTop,
+      (fun y ↦ bubbleCutoff (E := E) (((n : ℝ) + 1)⁻¹ • (y - b))) =ᶠ[𝓝 x] 1 := by
   have hlim : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ • (x - b)) atTop (𝓝 0) := by
     simpa only [one_div, zero_smul] using
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const (x - b)
   filter_upwards [hlim.eventually (Metric.ball_mem_nhds (0 : E) one_pos)] with n hn
-  filter_upwards [rescaled_bubbleCutoff_eventuallyEq_one ((n : ℝ) + 1) b x hn] with y hy
+  exact rescaled_bubbleCutoff_eventuallyEq_one ((n : ℝ) + 1) b x hn
+
+private theorem cutoffBubble_eventuallyEq (t : ℝ) (b x : E) :
+    ∀ᶠ n : ℕ in atTop, cutoffBubble t b n =ᶠ[𝓝 x] bubble t b := by
+  filter_upwards [eventually_rescaled_bubbleCutoff_eventuallyEq_one b x] with n hn
+  filter_upwards [hn] with y hy
   simp only [Pi.one_apply] at hy
   rw [cutoffBubble_apply, hy, one_mul]
 
@@ -102,10 +113,8 @@ private theorem cutoffBubble_smooth_compact (t : ℝ) (b : E) (n : ℕ) :
     ContDiff ℝ ∞ (cutoffBubble t b n) ∧ HasCompactSupport (cutoffBubble t b n) := by
   rw [cutoffBubble_eq]
   let χ : ContDiffBump (0 : E) := bubbleCutoff
-  exact ⟨(χ.contDiff.comp ((contDiff_id.sub contDiff_const).const_smul _)).mul
-      (contDiff_bubble t b),
-    ((χ.hasCompactSupport.comp_smul (by positivity : ((n : ℝ) + 1)⁻¹ ≠ 0)).comp_homeomorph
-      (Homeomorph.subRight b)).mul_right⟩
+  exact ⟨(χ.contDiff.comp_inv_smul_sub _ b).mul (contDiff_bubble t b),
+    (χ.hasCompactSupport.comp_inv_smul_sub n.cast_add_one_ne_zero b).mul_right⟩
 
 private theorem fderiv_rescaled_bubbleCutoff (r : ℝ) (b x : E) :
     fderiv ℝ (fun y ↦ bubbleCutoff (E := E) (r⁻¹ • (y - b))) x =
@@ -152,11 +161,12 @@ private theorem norm_fderiv_rescaled_bubbleCutoff_mul_bubble_le
     have hC0 : 0 ≤ C := by simpa using hC 0
     exact mul_nonneg (mul_nonneg hC0 hA) (norm_nonneg _)
 
-private theorem exists_bound_fderiv_cutoffBubble (hn : 2 < finrank ℝ E) {t : ℝ}
-    (ht : 0 < t) (b : E) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ (n : ℕ) (x : E),
-      ‖fderiv ℝ (cutoffBubble t b n) x - fderiv ℝ (bubble t b) x‖ ≤
-        B * ‖fderiv ℝ (bubble t b) x‖ := by
+/-- The expanding cutoffs satisfy `U ‖dχ‖ ≤ C ‖dU‖` with a constant independent of the radius. -/
+private theorem exists_bubble_mul_norm_fderiv_rescaled_bubbleCutoff_le (hn : 2 < finrank ℝ E)
+    {t : ℝ} (ht : 0 < t) (b : E) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (n : ℕ) (x : E), bubble t b x *
+        ‖fderiv ℝ (fun y ↦ bubbleCutoff (E := E) (((n : ℝ) + 1)⁻¹ • (y - b))) x‖ ≤
+      C * ‖fderiv ℝ (bubble t b) x‖ := by
   -- Compact support bounds radius times the cutoff derivative, uniformly under dilation.
   let χ : ContDiffBump (0 : E) := bubbleCutoff
   have hχd : Continuous (fun y : E ↦ ‖y‖ * ‖fderiv ℝ χ y‖) :=
@@ -165,23 +175,43 @@ private theorem exists_bound_fderiv_cutoffBubble (hn : 2 < finrank ℝ E) {t : �
     (χ.hasCompactSupport.fderiv ℝ).norm.mul_left
   obtain ⟨C, hC⟩ := hχd.bounded_above_of_compact_support hχc
   have hC0 : 0 ≤ C := by simpa using hC 0
-  let A : ℝ := (t ^ 2 + 1) / ((finrank ℝ E : ℝ) - 2)
-  have hA : 0 ≤ A := bubble_fderiv_bound_nonneg hn t
+  refine ⟨_, mul_nonneg hC0 (bubble_fderiv_bound_nonneg hn t), fun n x ↦ ?_⟩
+  rw [mul_comm (bubble t b x)]
+  exact norm_fderiv_rescaled_bubbleCutoff_mul_bubble_le hn ht b
+    (fun y ↦ (Real.le_norm_self _).trans (hC y)) (by linarith [Nat.cast_nonneg (α := ℝ) n]) x
+
+/-- **Cutoffs adapted to a bubble.** In dimension greater than two there are smooth compactly
+supported cutoffs `χ k` with values in `[0, 1]`, eventually equal to one near each point, whose
+differentials satisfy `U ‖d(χ k)‖ ≤ C ‖dU‖` for the bubble `U = U_{t,b}`, uniformly in `k`. Since
+`‖dU‖²` is integrable, this dominates the cutoff terms in Dirichlet energies weighted by `U²`. -/
+theorem exists_seq_cutoff_bubble_mul_norm_fderiv_le (hn : 2 < finrank ℝ E) {t : ℝ} (ht : 0 < t)
+    (b : E) :
+    ∃ (χ : ℕ → E → ℝ) (C : ℝ), 0 ≤ C ∧ (∀ k, ContDiff ℝ ∞ (χ k)) ∧
+      (∀ k, HasCompactSupport (χ k)) ∧ (∀ k x, χ k x ∈ Icc 0 1) ∧
+      (∀ x, ∀ᶠ k in atTop, χ k =ᶠ[𝓝 x] 1) ∧
+      ∀ k x, bubble t b x * ‖fderiv ℝ (χ k) x‖ ≤ C * ‖fderiv ℝ (bubble t b) x‖ := by
+  obtain ⟨C, hC0, hC⟩ := exists_bubble_mul_norm_fderiv_rescaled_bubbleCutoff_le hn ht b
+  exact ⟨_, C, hC0, fun k ↦ bubbleCutoff.contDiff.comp_inv_smul_sub _ b,
+    fun k ↦ bubbleCutoff.hasCompactSupport.comp_inv_smul_sub k.cast_add_one_ne_zero b,
+    fun _ _ ↦ ⟨bubbleCutoff.nonneg, bubbleCutoff.le_one⟩,
+    eventually_rescaled_bubbleCutoff_eventuallyEq_one b, hC⟩
+
+private theorem exists_bound_fderiv_cutoffBubble (hn : 2 < finrank ℝ E) {t : ℝ}
+    (ht : 0 < t) (b : E) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ (n : ℕ) (x : E),
+      ‖fderiv ℝ (cutoffBubble t b n) x - fderiv ℝ (bubble t b) x‖ ≤
+        B * ‖fderiv ℝ (bubble t b) x‖ := by
+  obtain ⟨C, hC0, hC⟩ := exists_bubble_mul_norm_fderiv_rescaled_bubbleCutoff_le hn ht b
+  let χ : ContDiffBump (0 : E) := bubbleCutoff
   have hbound (n : ℕ) (x : E) :
       ‖fderiv ℝ (cutoffBubble t b n) x - fderiv ℝ (bubble t b) x‖ ≤
-        (C * A + 2) * ‖fderiv ℝ (bubble t b) x‖ := by
-    let r : ℝ := (n : ℝ) + 1
-    have hr : 1 ≤ r := by dsimp [r]; linarith [Nat.cast_nonneg (α := ℝ) n]
-    let ψ : E → ℝ := fun y ↦ χ (r⁻¹ • (y - b))
-    have hψ : ContDiff ℝ ∞ ψ :=
-      χ.contDiff.comp ((contDiff_id.sub contDiff_const).const_smul _)
-    have hψbound : ‖fderiv ℝ ψ x‖ * bubble t b x ≤
-        C * A * ‖fderiv ℝ (bubble t b) x‖ :=
-      norm_fderiv_rescaled_bubbleCutoff_mul_bubble_le hn ht b
-        (fun y ↦ (Real.le_norm_self _).trans (hC y)) hr x
+        (C + 2) * ‖fderiv ℝ (bubble t b) x‖ := by
+    let ψ : E → ℝ := fun y ↦ χ (((n : ℝ) + 1)⁻¹ • (y - b))
+    have hψ : ContDiff ℝ ∞ ψ := χ.contDiff.comp_inv_smul_sub _ b
+    have hψbound : bubble t b x * ‖fderiv ℝ ψ x‖ ≤ C * ‖fderiv ℝ (bubble t b) x‖ := hC n x
     -- The product rule now dominates the full derivative error by the bubble's derivative.
     have hψval : |ψ x| ≤ 1 := by
-      exact abs_le.mpr ⟨by linarith [χ.nonneg (x := r⁻¹ • (x - b))], χ.le_one⟩
+      exact abs_le.mpr ⟨by linarith [χ.nonneg (x := ((n : ℝ) + 1)⁻¹ • (x - b))], χ.le_one⟩
     have hdprod : fderiv ℝ (cutoffBubble t b n) x =
         ψ x • fderiv ℝ (bubble t b) x + bubble t b x • fderiv ℝ ψ x := by
       rw [cutoffBubble_eq]
@@ -197,7 +227,7 @@ private theorem exists_bound_fderiv_cutoffBubble (hn : 2 < finrank ℝ E) {t : �
         rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
           abs_of_pos (bubble_pos ht b x)]
         nlinarith [mul_le_mul_of_nonneg_right hψval (norm_nonneg (fderiv ℝ (bubble t b) x))]
-  exact ⟨C * A + 2, by positivity, hbound⟩
+  exact ⟨C + 2, by positivity, hbound⟩
 
 variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
