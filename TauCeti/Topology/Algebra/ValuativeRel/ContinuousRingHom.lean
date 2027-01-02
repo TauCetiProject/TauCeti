@@ -50,6 +50,8 @@ Chapter II, Proposition (3.3), for absolute values.
   `TauCeti.isClosedEmbedding_algebraMap_of_coinitial`: coinitiality of nonzero base-field values
   implies that the algebra map of a compatible extension is continuous, a topological and uniform
   embedding, and a closed embedding when the base field is complete.
+* `RingEquiv.completeSpace_congr_of_vle_iff`: completeness passes along ring isomorphisms that
+  preserve and reflect the valuative relations.
 * `TauCeti.continuous_algebraMap_of_valuativeExtension`,
   `TauCeti.isEmbedding_algebraMap_of_valuativeExtension`, and
   `TauCeti.isClosedEmbedding_algebraMap_of_valuativeExtension`: the specializations to algebraic
@@ -139,6 +141,22 @@ theorem isUniformEmbedding_algebraMap_of_coinitial
     IsUniformEmbedding (algebraMap K L) :=
   AddMonoidHom.isUniformEmbedding_of_isEmbedding (f := (algebraMap K L).toAddMonoidHom)
     (isEmbedding_algebraMap_of_coinitial K L h)
+
+omit [Algebra K L] [ValuativeExtension K L] in
+variable {K L} in
+/-- Completeness of a field for the uniform structure of its valuation passes along ring
+isomorphisms that preserve and reflect the valuative relations. -/
+theorem _root_.RingEquiv.completeSpace_congr_of_vle_iff (e : K ≃+* L)
+    (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : CompleteSpace K ↔ CompleteSpace L := by
+  let _ : Algebra K L := (e : K →+* L).toAlgebra' fun x y ↦ by
+    obtain ⟨y, rfl⟩ := e.surjective y
+    simp only [RingHom.coe_coe, ← map_mul, mul_comm]
+  have halg (x : K) : algebraMap K L x = e x := rfl
+  have : ValuativeExtension K L := ⟨fun {x y} ↦ by simp only [halg, he x y]⟩
+  refine (isUniformEmbedding_algebraMap_of_coinitial K L fun y hy ↦ ⟨e.symm y, ?_, ?_⟩)
+    |>.completeSpace_congr fun y ↦ ⟨e.symm y, by simp [halg]⟩
+  · simpa using hy
+  · simp [halg]
 
 /-- When the base field `K` is complete, the algebra map of a compatible extension with coinitial
 nonzero base-field values is a closed embedding. -/
