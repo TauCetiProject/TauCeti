@@ -52,7 +52,8 @@ then `D = Ω` and the subdifferential is the set of `y` with `u x + ⟪x' - x, y
 `x' ∈ Ω` (`TauCeti.mongeAmpereMeasure_ite_apply`).
 
 For a convex function that is twice differentiable on `D`, the Aleksandrov measure is the
-classical one, `MA_f = det (D²f) dx` on `D` (`TauCeti.mongeAmpereMeasure_eq_withDensity_det`).
+classical one, `MA_f = det (D²f) dx` on `D`
+(`MeasureTheory.Measure.mongeAmpereMeasure_eq_withDensity_det`).
 On `D` the subdifferential is the gradient, so `MA_f(s) = μ(∇f(s ∩ D))`. This is computed by the
 change of variables formula along the gradient
 (`TauCeti.withDensity_image_gradient_eq_setLIntegral`): on a set where the subdifferential is the
@@ -61,7 +62,7 @@ is nondegenerate (`TauCeti.apply_sub_eq_zero_of_isLittleO_subdifferentialNhds`) 
 the set where `H x` is degenerate to a null set. A derivative of the subdifferential is positive
 (`TauCeti.isPositive_of_isLittleO_subdifferentialNhds`). The formula also holds when `f` fails to be
 twice differentiable on a set `N` which is null both for `μ` and for `MA_f`
-(`TauCeti.mongeAmpereMeasure_eq_withDensity_det_of_null`).
+(`MeasureTheory.Measure.mongeAmpereMeasure_eq_withDensity_det_of_null`).
 
 The *Aleksandrov maximum principle* bounds a convex function by its Monge–Ampère mass: if `u` is
 convex on a bounded open convex `Ω`, continuous on the closure and nonnegative on the frontier,
@@ -125,15 +126,15 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
 * `TauCeti.withDensity_image_gradient_eq_setLIntegral` — the change of variables formula
   `∫_{∇F(t)} g dμ = ∫_t det (H x) g (∇F x) dμ` along the gradient of a convex function, on a set
   `t` where the subdifferential is the single gradient with positive derivative `H x`;
-* `TauCeti.mongeAmpereMeasure_eq_withDensity_det_of_null` and
-  `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det_of_null` — for a convex function twice
-  differentiable off a set which is null for `μ` and for the Aleksandrov measure, that measure is
-  `det (D²f) dx` on the interior of the effective domain;
-* `TauCeti.mongeAmpereMeasure_eq_withDensity_det`,
+* `MeasureTheory.Measure.mongeAmpereMeasure_eq_withDensity_det_of_null` and
+  `MeasureTheory.Measure.mongeAmpereMeasure_ite_eq_withDensity_det_of_null` — for a convex
+  function twice differentiable off a set which is null for `μ` and for the Aleksandrov measure,
+  that measure is `det (D²f) dx` on the interior of the effective domain;
+* `MeasureTheory.Measure.mongeAmpereMeasure_eq_withDensity_det`,
   `MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det` and
-  `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det` — in particular this holds for a twice
-  differentiable convex function; the interior of the effective domain is all of `E` for a real
-  function convex on `E`;
+  `MeasureTheory.Measure.mongeAmpereMeasure_ite_eq_withDensity_det` — in particular this holds
+  for a twice differentiable convex function; the interior of the effective domain is all of `E` for
+  a real function convex on `E`;
 * `TauCeti.ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure` — **the Aleksandrov
   maximum principle**.
 
@@ -751,7 +752,8 @@ Aleksandrov Monge–Ampère measure of `f` is `μ` restricted to `D` with densit
 determinant of the Hessian. The points of `N` have to be null for the Monge–Ampère measure: a cone
 is twice differentiable off its vertex, which carries all the mass
 (`TauCeti.mongeAmpereMeasure_mul_norm_sub`). -/
-theorem mongeAmpereMeasure_eq_withDensity_det_of_null (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_eq_withDensity_det_of_null
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {N : Set E} (hN : μ N = 0) (hfN : mongeAmpereMeasure μ f N = 0)
     (hd : ∀ x ∈ interior {x | f x ≠ ⊤} \ N,
       ∀ᶠ x' in 𝓝 x, DifferentiableAt ℝ (fun x' => (f x').toReal) x')
@@ -802,7 +804,8 @@ suppose that on the interior `D` of the effective domain both `F` and its gradie
 differentiable. Then for every additive Haar measure `μ`, the Aleksandrov Monge–Ampère measure of
 `f` is `μ` restricted to `D` with density `det (D(∇ F))`, the determinant of the Hessian. This is
 the case `N = ∅` of `mongeAmpereMeasure_eq_withDensity_det_of_null`. -/
-theorem mongeAmpereMeasure_eq_withDensity_det (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_eq_withDensity_det
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥)
     (hd : ∀ x ∈ interior {x | f x ≠ ⊤}, DifferentiableAt ℝ (fun x' => (f x').toReal) x)
     (hd₂ : ∀ x ∈ interior {x | f x ≠ ⊤},
@@ -831,8 +834,9 @@ be a set which is null both for `μ` and for the Aleksandrov Monge–Ampère mea
 by `⊤` off `Ω`). If at every point of `Ω` off `N`, `u` is differentiable nearby and its gradient is
 differentiable, then the Aleksandrov Monge–Ampère measure of `u` is `det (D²u) dx` on `Ω`: it is
 `μ` restricted to `Ω` with density `det (D(∇ u))`. -/
-theorem mongeAmpereMeasure_ite_eq_withDensity_det_of_null {Ω N : Set E} [DecidablePred (· ∈ Ω)]
-    {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hN : μ N = 0)
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ite_eq_withDensity_det_of_null
+    {Ω N : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u)
+    (hN : μ N = 0)
     (huN : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) N = 0)
     (hd : ∀ x ∈ Ω \ N, ∀ᶠ x' in 𝓝 x, DifferentiableAt ℝ u x')
     (hd₂ : ∀ x ∈ Ω \ N, DifferentiableAt ℝ (∇ u) x) :
@@ -863,9 +867,9 @@ Aleksandrov Monge–Ampère measure of `u` (extended by `⊤` off `Ω`) is `det 
 `μ` restricted to `Ω` with density `det (D(∇ u))`, for every additive Haar measure `μ`. This
 applies in particular to every convex `u` of class `C²` on `Ω`. It is the case `N = ∅` of
 `mongeAmpereMeasure_ite_eq_withDensity_det_of_null`. -/
-theorem mongeAmpereMeasure_ite_eq_withDensity_det {Ω : Set E} [DecidablePred (· ∈ Ω)]
-    {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hd : DifferentiableOn ℝ u Ω)
-    (hd₂ : DifferentiableOn ℝ (∇ u) Ω) :
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ite_eq_withDensity_det
+    {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u)
+    (hd : DifferentiableOn ℝ u Ω) (hd₂ : DifferentiableOn ℝ (∇ u) Ω) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) =
       (μ.restrict Ω).withDensity fun x => ENNReal.ofReal (fderiv ℝ (∇ u) x).det :=
   mongeAmpereMeasure_ite_eq_withDensity_det_of_null μ hΩ hu measure_empty measure_empty

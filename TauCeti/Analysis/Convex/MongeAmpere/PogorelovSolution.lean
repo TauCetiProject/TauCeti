@@ -40,9 +40,9 @@ Hölder with exponent `a - 1 = 1 - 2 / n` and with no larger exponent. So strict
 omitted from the theorems of Caffarelli by which a strictly convex Aleksandrov solution of
 `det D²u = f`, with `f` between two positive constants, is of class `C^{2,α}` when `f` is of class
 `C^{0,α}`, and smooth when `f` is
-(`TauCeti.exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two`). In accordance with
-`TauCeti.eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure`, the segment on which `u`
-vanishes extends to the boundary of the domain.
+(`MeasureTheory.Measure.exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two`).
+In accordance with `TauCeti.eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure`, the
+segment on which `u` vanishes extends to the boundary of the domain.
 
 The slab of convexity cannot be enlarged, because the determinant of the Hessian is negative beyond
 it (`TauCeti.not_convexOn_pogorelovSolution`). For `n = 2` the exponent is `a = 1` and the
@@ -58,7 +58,7 @@ identity plus two endomorphisms of rank one, which reduces its determinant to a 
 two (`LinearMap.det_smul_one_add_sum_smulRight`). The axis is a null set where `u` need not be twice
 differentiable. It is also null for the Monge–Ampère measure of `u`, since `∇ u` vanishes there, so
 this measure is `det D²u` times the Haar measure
-(`TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det_of_null`).
+(`MeasureTheory.Measure.mongeAmpereMeasure_ite_eq_withDensity_det_of_null`).
 
 ## Main definitions
 
@@ -78,13 +78,14 @@ this measure is `det D²u` times the Haar measure
 * `TauCeti.not_contDiffAt_pogorelovSolution`: for `a < 2`, `u` is not `C²` at any point of the axis.
 * `TauCeti.hasFDerivAt_gradient_pogorelovSolution`, `TauCeti.det_fderiv_gradient_pogorelovSolution`:
   the Hessian of `u` off the axis, and its determinant.
-* `TauCeti.mongeAmpereMeasure_ite_pogorelovSolution`: `u` is an Aleksandrov solution of the equation
-  above; `TauCeti.mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub`: the case
+* `MeasureTheory.Measure.mongeAmpereMeasure_ite_pogorelovSolution`: `u` is an Aleksandrov
+  solution of the equation above;
+  `MeasureTheory.Measure.mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub`: the case
   `a = 2 - 2 / n`, and `TauCeti.two_mul_pow_mul_one_add_inner_sq_pow_mul_mem_Icc`: the bounds for
   its right-hand side.
-* `TauCeti.exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two`: **Pogorelov's
-  example**, in dimension `n ≥ 3`, of an Aleksandrov solution on a ball which is not of class `C²`,
-  although its right-hand side is smooth and bounded between two positive constants.
+* `MeasureTheory.Measure.exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two`:
+  **Pogorelov's example**, in dimension `n ≥ 3`, of an Aleksandrov solution on a ball which is not
+  of class `C²`, although its right-hand side is smooth and bounded between two positive constants.
 
 ## References
 
@@ -490,8 +491,9 @@ solution on `Ω` of
 `det D²u = 2 a ^ (n - 1) (1 + x₁ ^ 2) ^ (n - 2) ((a - 1) - (a + 1) x₁ ^ 2) ‖x'‖ ^ (n (a - 2) + 2)`.
 There is no singular part on the axis `ℝ e`, although `u` need not be twice differentiable there:
 the gradient of `u` vanishes on the axis. -/
-theorem mongeAmpereMeasure_ite_pogorelovSolution (he : ‖e‖ = 1) (ha : 1 < a) {Ω : Set E}
-    [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ite_pogorelovSolution
+    (he : ‖e‖ = 1) (ha : 1 < a) {Ω : Set E} [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω)
+    (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (pogorelovSolution e a x : EReal) else ⊤) =
       (μ.restrict Ω).withDensity fun x => ENNReal.ofReal
         (2 * a ^ (finrank ℝ E - 1) * (1 + ⟪e, x⟫ ^ 2) ^ (finrank ℝ E - 2) *
@@ -527,7 +529,7 @@ theorem mongeAmpereMeasure_ite_pogorelovSolution (he : ‖e‖ = 1) (ha : 1 < a)
   have hN : μ (ℝ ∙ e : Set E) = 0 := Measure.addHaar_submodule μ _ htop
   have hoff {x : E} (hx : x ∉ (ℝ ∙ e : Set E)) : x - ⟪e, x⟫ • e ≠ 0 := fun h =>
     hx (Submodule.mem_span_singleton.2 ⟨⟪e, x⟫, (sub_eq_zero.1 h).symm⟩)
-  rw [mongeAmpereMeasure_ite_eq_withDensity_det_of_null μ hΩ hu hN huN
+  rw [μ.mongeAmpereMeasure_ite_eq_withDensity_det_of_null hΩ hu hN huN
     (fun x _ => Eventually.of_forall hdiff)
     fun x hx => (hasFDerivAt_gradient_pogorelovSolution he (hoff hx.2)).differentiableAt]
   refine withDensity_congr_ae (ae_restrict_of_ae ?_)
@@ -539,9 +541,9 @@ open set on which `u = ‖x'‖ ^ a * (1 + x₁ ^ 2)` is convex, for instance th
 `x₁ ^ 2 < (n - 2) / (3 n - 2)`. Then `u` is an Aleksandrov solution on `Ω` of
 `det D²u = 2 a ^ (n - 1) (1 + x₁ ^ 2) ^ (n - 2) ((a - 1) - (a + 1) x₁ ^ 2)`, with a right-hand side
 which is a polynomial in `x₁`. -/
-theorem mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub (he : ‖e‖ = 1)
-    (hE : 3 ≤ finrank ℝ E) (ha : a = 2 - 2 / finrank ℝ E) {Ω : Set E} [DecidablePred (· ∈ Ω)]
-    (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub
+    (he : ‖e‖ = 1) (hE : 3 ≤ finrank ℝ E) (ha : a = 2 - 2 / finrank ℝ E) {Ω : Set E}
+    [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (pogorelovSolution e a x : EReal) else ⊤) =
       (μ.restrict Ω).withDensity fun x => ENNReal.ofReal
         (2 * a ^ (finrank ℝ E - 1) * (1 + ⟪e, x⟫ ^ 2) ^ (finrank ℝ E - 2) *
@@ -555,7 +557,7 @@ theorem mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub (he : ‖e‖ = 1
     field_simp
     ring
   simpa only [h0, Real.rpow_zero, mul_one] using
-    mongeAmpereMeasure_ite_pogorelovSolution μ he ha1 hΩ hu
+    μ.mongeAmpereMeasure_ite_pogorelovSolution he ha1 hΩ hu
 
 open scoped Classical in
 /-- **Strict convexity cannot be omitted from the interior regularity theory of the Monge–Ampère
@@ -563,7 +565,8 @@ equation in dimension at least three** (Pogorelov). Let `n = dim E ≥ 3`. There
 convex function `u` on `B` and a smooth function `f`, bounded on `B` between two positive constants,
 such that `u` is an Aleksandrov solution of `det D²u = f` on `B` and is not of class `C²` on `B`.
 This `u` is of class `C^{1, 1 - 2 / n}` on compact sets, and it is not strictly convex on `B`. -/
-theorem exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two
+theorem
+  _root_.MeasureTheory.Measure.exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two
     (hE : 3 ≤ finrank ℝ E) :
     ∃ (u f : E → ℝ) (r lam Lam : ℝ), 0 < r ∧ ConvexOn ℝ (Metric.ball 0 r) u ∧
       ContDiff ℝ ∞ f ∧ 0 < lam ∧ (∀ x ∈ Metric.ball 0 r, f x ∈ Icc lam Lam) ∧
@@ -602,7 +605,7 @@ theorem exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two
       (convex_ball 0 r)
   refine ⟨pogorelovSolution e a, _, r, _, _, hr0, hu, ?_, ?_,
     fun x hx => two_mul_pow_mul_one_add_inner_sq_pow_mul_mem_Icc ha1 hr.le (hball x hx),
-    mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub μ he hE ha Metric.isOpen_ball hu,
+    μ.mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub he hE ha Metric.isOpen_ball hu,
     contDiff_pogorelovSolution e ha1, fun K hK => ?_, fun h => ?_,
     not_strictConvexOn_pogorelovSolution he (zero_lt_one.trans ha1).ne' h0⟩
   · have h : ContDiff ℝ ∞ fun x : E => ⟪e, x⟫ := contDiff_const.inner ℝ contDiff_id
