@@ -257,10 +257,9 @@ theorem HasChainPosition.eq_of_forall_ne
 
 /-- **The chain closest to `Φ`.** If `Φ` and `Λ` are in relative position `w`, and the simple
 reflection `s` shortens `w` from the right, then exactly one chain in relative position `s` to `Λ`
-is in relative position `w s` to `Φ`. The proof of
-`TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_of_length_mul_eq`, which factors any
-relative position `x y` whose length is `ℓ(x) + ℓ(y)`, uses this theorem for adjacent
-transpositions. -/
+is in relative position `w s` to `Φ`.
+`TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_of_length_mul_eq` is the generalization to
+all relative positions `x y` with `ℓ(x y) = ℓ(x) + ℓ(y)`. -/
 theorem HasChainPosition.existsUnique_mul_affineSimpleReflection
     [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
     {Φ : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
@@ -375,16 +374,16 @@ theorem iwahoriWeylLift_mul_affineSimpleTransvection_mul_inv_smul_standardChain
 /-- The case `n = 0` of
 `TauCeti.ProjectiveLattice.affineSimpleTransvection_mul_smul_standardChain_le`. Then `ξ` is a unit,
 and all diagonal lattices agree. -/
-private theorem standardChain_le_of_dvd_one_sub {M : ProjectiveLattice B K (Fin 1 → K)}
-    {k : Fin 1 → ℤ} (hM : diagonal k hξ ≤ M) {v : Fin 1 → K} {a b i : Fin 1} {y c : B}
-    (hvb : v b = (hξ.unit ^ ((if a < b then 1 else 0) - 1 : ℤ) : Kˣ) * algebraMap B K y)
-    (hva : v a = algebraMap B K c) (h : ξ ∣ 1 - y) : standardChain hξ i ≤ M := by
+private theorem standardChain_le_of_apply_eq {M : ProjectiveLattice B K (Fin 1 → K)}
+    {k : Fin 1 → ℤ} (hM : diagonal k hξ ≤ M) {v : Fin 1 → K} {a b i : Fin 1} {c : B}
+    (hvb : v b = (hξ.unit ^ ((if a < b then 1 else 0) - 1 : ℤ) : Kˣ))
+    (hva : v a = algebraMap B K c) : standardChain hξ i ≤ M := by
   obtain rfl := Subsingleton.elim a b
-  have hyc : y = ξ * c := FaithfulSMul.algebraMap_injective B K <| by
+  have hc : ξ * c = 1 := FaithfulSMul.algebraMap_injective B K <| by
     rw [ite_eq_right (lt_irrefl a), zero_sub, _root_.zpow_neg_one] at hvb
-    rw [map_mul]
-    linear_combination algebraMap B K ξ * (hva - hvb) - algebraMap B K y * hξ.mul_val_inv
-  have hξ' : IsUnit ξ := isUnit_of_dvd_one ((dvd_sub_left ⟨c, hyc⟩).1 h)
+    rw [map_mul, map_one]
+    linear_combination algebraMap B K ξ * (hvb - hva) + hξ.mul_val_inv
+  have hξ' : IsUnit ξ := .of_mul_eq_one c hc
   have hξ₀ : Associated ξ (ξ ^ 0) := by simpa [associated_one_iff_isUnit] using hξ'
   rw [standardChain_def, diagonal_eq_diagonal_nsmul_of_associated_pow hξ₀ _ hξ hξ]
   rw [diagonal_eq_diagonal_nsmul_of_associated_pow hξ₀ _ hξ hξ] at hM
@@ -392,27 +391,25 @@ private theorem standardChain_le_of_dvd_one_sub {M : ProjectiveLattice B K (Fin 
 
 /-- **Recovering the parameter from a vector.** Let `s` be the simple reflection of `t`, with affine
 root at `(a, b)`. If a lattice `M` contains the intersection of `L a` and `m_s L a`, and a vector of
-their sum whose `b`-th coordinate is a unit modulo `ξ` in the scale of `m_s L a`, normalized to `1`,
-then `M` contains the translate `x_t(d) m_s L a`, where `d` modulo `ξ` is the `a`-th coordinate of
-the vector. The matrix `x_t(d)` is `TauCeti.GeneralLinear.affineSimpleTransvection`. -/
+their sum whose `b`-th coordinate is `1` in the scale of `m_s L a`, then `M` contains the translate
+`x_t(d) m_s L a`, where `d` modulo `ξ` is the `a`-th coordinate of the vector. The matrix `x_t(d)` is
+`TauCeti.GeneralLinear.affineSimpleTransvection`. -/
 theorem affineSimpleTransvection_mul_smul_standardChain_le
     {M : ProjectiveLattice B K (Fin (n + 1) → K)}
     (hM : diagonal (fun k ↦ if (affineSimpleRootIndex n t).1 ≤ k then 1 else 0) hξ ≤ M)
     {v : Fin (n + 1) → K} (hv : v ∈ M) (hvN : v ∈ diagonal (fun k ↦
         (if (affineSimpleRootIndex n t).1 < k then 1 else 0) -
-          if k = (affineSimpleRootIndex n t).2 then 1 else 0) hξ) {y c : B}
+          if k = (affineSimpleRootIndex n t).2 then 1 else 0) hξ) {c : B}
     (hvb : v (affineSimpleRootIndex n t).2 = (hξ.unit ^
       ((if (affineSimpleRootIndex n t).1 < (affineSimpleRootIndex n t).2 then 1 else 0) - 1 : ℤ) :
-        Kˣ) * algebraMap B K y)
-    (hva : v (affineSimpleRootIndex n t).1 = algebraMap B K c)
-    (hy : ξ ∣ 1 - y) {d : B} (hd : ξ ∣ d - c) :
+        Kˣ))
+    (hva : v (affineSimpleRootIndex n t).1 = algebraMap B K c) {d : B} (hd : ξ ∣ d - c) :
     (affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K d) *
         iwahoriWeylLift hξ.unit (affineSimpleReflection n t)) •
           standardChain hξ (affineSimpleRootIndex n t).1 ≤ M := by
   obtain rfl | hn := eq_or_ne n 0
-  · simpa using standardChain_le_of_dvd_one_sub hM hvb hva hy
+  · simpa using standardChain_le_of_apply_eq hM hvb hva
   have hab := affineSimpleRootIndex_fst_ne_snd hn t
-  obtain ⟨q, hq⟩ := hy
   obtain ⟨r, hr⟩ := hd
   intro x hx
   -- Write `x = x_t(d) x'` with `x'` in the diagonal lattice `m_s L_a`.
@@ -445,15 +442,9 @@ theorem affineSimpleTransvection_mul_smul_standardChain_le
         (algebraMap B K c + algebraMap B K ξ * algebraMap B K r)) * hu
   rw [Function.update_of_ne hka]
   obtain rfl | hkb := eq_or_ne k b
-  · refine ⟨w k * q, ?_⟩
-    obtain rfl : y = 1 - ξ * q := by rw [← hq]; ring
+  · refine ⟨0, ?_⟩
     rw [hvb, hwk]
-    have : a < k ↔ a ≤ k := ⟨le_of_lt, fun h ↦ h.lt_of_ne hab⟩
-    by_cases hak : a ≤ k
-    · simp [this, hak, hka]
-      ring
-    · simp [this, hak, hka]
-      linear_combination (algebraMap B K (w k) * algebraMap B K q) * hu
+    simp [hka, neg_add_eq_sub, mul_comm]
   · refine ⟨w k - w b * v' k, ?_⟩
     have : a < k ↔ a ≤ k := ⟨le_of_lt, fun h ↦ h.lt_of_ne hka.symm⟩
     rw [hwk, hvk]

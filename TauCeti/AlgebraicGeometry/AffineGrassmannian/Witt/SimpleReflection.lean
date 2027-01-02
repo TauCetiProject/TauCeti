@@ -18,15 +18,15 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 Let `S` be a perfect ring of characteristic `p`, let `L` be the standard chain of lattices in
 `W(S)[1/p]^(n+1)`, and let `s` be the simple reflection of a node `t` of the affine Dynkin diagram
-of `GL_(n+1)`. Let `m_s` be its lift to a monomial matrix and `x_t` the root subgroup of its affine
-root. We show that the tuples `Λ` of lattices which are in relative position `s` to a translate
-`g L` at all perfect field points of `S` are the chains
+of `GL_(n+1)`, where `n ≠ 0`. Let `m_s` be its lift to a monomial matrix and `x_t` the root subgroup
+of its affine root. We show that the tuples `Λ` of lattices which are in relative position `s` to a
+translate `g L` at all perfect field points of `S` are the chains
 
 `Λ = g x_t([c]) m_s L`
 
-for `c ∈ S`, where `[c]` is the Teichmüller representative, and that `c` is unique if `n ≠ 0`. So
-they form an affine line for `n ≠ 0`, the panel of type `t` through `g L` without `g L`. This is the
-rank one case of the Bruhat decomposition, in families.
+for a unique `c ∈ S`, where `[c]` is the Teichmüller representative. So they form an affine line,
+the panel of type `t` through `g L` without `g L`. This is the rank one case of the Bruhat
+decomposition, in families.
 
 For the transposition of two adjacent indices, that is, for a node `t` other than the affine one,
 `TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.PanelLine` has the corresponding description of
@@ -34,19 +34,18 @@ the chains which are in relative position `s` to `g L` over `S` itself. Here we 
 the perfect field points, as for the points of the affine flag variety
 `TauCeti.AffineGrassmannian.wittFlags`.
 
-The proof takes `g = 1` and `n ≠ 0`. Let `(a, b)` be the position of the affine root. Only the
-member `Λ a` differs from the standard chain, and it lies between two diagonal lattices. At no
-perfect field point is the `b`-th coordinate of `Λ a` divisible by an additional factor `p`, and
-therefore some vector of `Λ a` has the `b`-th coordinate `1` modulo `p`, in the scale of `m_s L a`.
-Its `a`-th coordinate modulo `p` is `c`.
+The proof takes `g = 1`. Let `(a, b)` be the position of the affine root. Only the member `Λ a`
+differs from the standard chain, and it lies between two diagonal lattices. At no perfect field
+point is the `b`-th coordinate of `Λ a` divisible by an additional factor `p`, and therefore some
+vector of `Λ a` has the `b`-th coordinate `1`, in the scale of `m_s L a`. Its `a`-th coordinate
+modulo `p` is `c`.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.forall_hasChainPosition_affineSimpleReflection_iff_existsUnique`: the
-  chains in relative position `s` to `g L` at all perfect field points, and their coordinate `c`,
-  for `n ≠ 0`.
+  chains in relative position `s` to `g L` at all perfect field points, and their coordinate `c`.
 * `TauCeti.AffineGrassmannian.smul_standardChain_affineSimpleTransvection_teichmuller_eq_iff`: the
-  chains `g x_t([c]) m_s L` are distinct for `n ≠ 0`.
+  chains `g x_t([c]) m_s L` are distinct.
 
 ## References
 
@@ -156,7 +155,7 @@ private theorem exists_smul_standardChain_le_of_forall_perfectField (hS : (p : S
     (le_iff_forall_perfectField hS).2 fun K _ _ _ φ ↦ by
       rw [awayNatCastBaseChange_diagonal _ _ hp (hpK K)]
       exact (h φ).diagonal_le_apply_and_apply_le_diagonal.2
-  obtain ⟨y, hy, v, hv, hvy⟩ := exists_coeff_zero_eq_one_of_forall_perfectField_not_le
+  obtain ⟨v, hv, hvb⟩ := exists_apply_eq_zpow_of_forall_perfectField_not_le hS
     (b := (affineSimpleRootIndex n t).2) hup fun K _ _ _ φ ↦ by
       have := (h φ).not_apply_le (WittVector.irreducible p).not_isUnit hn
       rw [standardChain_def] at this
@@ -164,12 +163,10 @@ private theorem exists_smul_standardChain_le_of_forall_perfectField (hS : (p : S
       ext k
       simp [Pi.single_apply]
   obtain ⟨z, hz⟩ := mem_diagonal.1 (hup hv) (affineSimpleRootIndex n t).1
-  have hdvd (x : 𝕎 S) (hx : x.coeff 0 = 0) : (p : 𝕎 S) ∣ x :=
-    (WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius S p) x).1 hx
-  refine ⟨z.coeff 0, affineSimpleTransvection_mul_smul_standardChain_le hlow hv (hup hv) (y := y)
-    (c := z) (by simpa using hvy) (by simpa [hab] using hz) (hdvd _ ?_) (hdvd _ ?_)⟩
-  · rw [WittVector.sub_coeff_zero, hy, WittVector.one_coeff_zero, sub_self]
-  · rw [WittVector.sub_coeff_zero, WittVector.teichmuller_coeff_zero, sub_self]
+  refine ⟨z.coeff 0, affineSimpleTransvection_mul_smul_standardChain_le hlow hv (hup hv)
+    (c := z) (by simpa using hvb) (by simpa [hab] using hz)
+    ((WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius S p) _).1 ?_)⟩
+  rw [WittVector.sub_coeff_zero, WittVector.teichmuller_coeff_zero, sub_self]
 
 /-- The case `g = 1` of the existence of the coordinate. -/
 private theorem exists_eq_smul_standardChain_of_forall_perfectField (hS : (p : S) = 0)
