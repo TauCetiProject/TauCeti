@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Homomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
@@ -65,6 +66,8 @@ homomorphism of groups is a central isogeny.
 * `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom` and
   `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny_of_rootPairingHom`: the same results
   for a morphism of based root data. The second is the isogeny theorem.
+* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedHom`: the first result in terms of
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`.
 
 ## References
 
@@ -272,6 +275,15 @@ theorem existsUnique_hom_of_rootPairingHom :
   obtain ⟨φ, ⟨h, h'⟩, huniq⟩ := M.existsUnique_hom M' f.weightMap (f.supportEquiv hf).symm
     (by simp [RootPairing.Hom.root_weightMap_apply]) (by simp [← f.coroot'_weightMap])
   exact ⟨φ, ⟨h, fun _ ↦ hom_mem_borel h h', h'⟩, fun ψ hψ ↦ huniq ψ ⟨hψ.1, hψ.2.2⟩⟩
+
+include hf in
+/-- **Existence and uniqueness of pinned homomorphisms.** Over a field of characteristic zero,
+exactly one homomorphism of pinned groups is pinned over a given morphism of root data which maps
+simple roots to simple roots. -/
+theorem existsUnique_isPinnedHom : ∃! φ : H ⟶ H', M.IsPinnedHom M' f φ := by
+  obtain ⟨φ, ⟨h, h', h''⟩, -⟩ := M.existsUnique_hom_of_rootPairingHom M' f hf
+  have hφ : M.IsPinnedHom M' f φ := ⟨f.mem_support_indexEquiv_iff hf, h, h', h''⟩
+  exact ⟨φ, hφ, fun _ hψ ↦ hψ.eq hφ⟩
 
 include hf in
 /-- **The isogeny theorem for pinned reductive groups.** Let `G` and `G'` be reductive groups over a
