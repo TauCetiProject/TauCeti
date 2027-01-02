@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
-import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Order.Fin.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.FreeGradedCommutative
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.PoincareLemma
 
@@ -235,9 +235,7 @@ theorem map_pullback_predAbove_t_self (i : Fin (n + 1)) :
     KaehlerDeRham.map (pullback K i.predAbove) (t (K := K) i) = t i.castSucc + t i.succ := by
   have : Finset.univ.filter (fun j ↦ i.predAbove j = i) = {i.castSucc, i.succ} := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, Fin.ext_iff, Fin.val_predAbove, Fin.val_castSucc, Fin.val_succ]
-    split_ifs <;> omega
+    simp [Fin.predAbove_eq_self_iff]
   rw [map_pullback_t, this, Finset.sum_pair (Fin.castSucc_lt_succ (i := i)).ne]
 
 /-- The face operator `∂ᵢ`, the pullback along `Fin.succAbove i`, sends `dtᵢ` to zero. -/

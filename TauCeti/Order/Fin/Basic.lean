@@ -30,6 +30,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   if they determine the same order cut on the embedded indices `i'.castSucc` (`i' : Fin k`).
 * `Fin.galoisConnection_predAbove_castSucc_succAbove`: `i.predAbove ⊣ i.castSucc.succAbove`.
 * `Fin.galoisConnection_succ_succAbove_predAbove`: `i.succ.succAbove ⊣ i.predAbove`.
+* `Fin.predAbove_eq_self_iff`: the preimages of `i` under the codegeneracy `i.predAbove` are
+  `i.castSucc` and `i.succ`.
 * `Fin.eq_of_predAbove_eq`: two different codegeneracies `i.predAbove` and `j.predAbove` are jointly
   injective.
 * `Fin.monotone_snoc`, `Fin.strictMono_snoc`: appending a coordinate above (resp. strictly above)
@@ -130,6 +132,15 @@ theorem galoisConnection_succ_succAbove_predAbove {n : ℕ} (i : Fin (n + 1)) :
     (OrderDual.toDual x.rev) (OrderDual.toDual y.rev)
   simp only [Function.comp_apply, OrderDual.ofDual_toDual, OrderDual.toDual_le_toDual] at h
   rw [← Fin.rev_le_rev, Fin.rev_succAbove, Fin.rev_succ, h, ← Fin.rev_predAbove, Fin.rev_le_rev]
+
+/-- The codegeneracy `p.predAbove` collapses exactly `p.castSucc` and `p.succ` to `p`. Every other
+index has a single preimage (`Fin.predAbove_eq_iff_of_lt` and `Fin.predAbove_eq_iff_of_gt` in
+`TauCeti.Data.Fin.SuccAbove`). -/
+theorem predAbove_eq_self_iff {n : ℕ} {p : Fin n} {x : Fin (n + 1)} :
+    p.predAbove x = p ↔ x = p.castSucc ∨ x = p.succ := by
+  refine ⟨fun h ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_, ?_⟩
+  · rw [← succAbove_predAbove hx, h, succAbove_castSucc_self]
+  · rintro (rfl | rfl) <;> simp
 
 /-- Two different codegeneracies `i.predAbove` and `j.predAbove` are jointly injective: the only
 elements identified by `i.predAbove` are `i.castSucc` and `i.succ`. -/

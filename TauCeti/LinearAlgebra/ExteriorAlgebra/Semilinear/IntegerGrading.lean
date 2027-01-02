@@ -33,12 +33,7 @@ variable {R R' M M' : Type*} [CommRing R] [CommRing R'] [AddCommGroup M] [AddCom
 /-- `semilinearMap f` preserves the integer grading by exterior degree. -/
 theorem semilinearMap_mem_integerGrading (f : M →ₛₗ[a] M') {p : ℤ} {x : ExteriorAlgebra R M}
     (hx : x ∈ integerGrading R M p) : semilinearMap f x ∈ integerGrading R' M' p := by
-  obtain hp | hp := lt_or_ge p 0
-  · rw [integerGrading_of_neg hp, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
-    exact zero_mem _
-  · lift p to ℕ using hp
-    rw [integerGrading_natCast] at hx ⊢
-    exact semilinearMap_mem_exteriorPower f hx
+  simpa using map_mem_integerGrading_of_map_mem_exteriorPower (semilinearMap f) 0
+    (semilinearMap_mem_exteriorPower f) hx
 
 end ExteriorAlgebra

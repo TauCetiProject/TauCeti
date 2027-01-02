@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DividedPowerSimplex.Forms
 public import TauCeti.Algebra.Homology.DG.Algebra.Category
 public import TauCeti.Data.Fin.SuccAbove
 public import Mathlib.AlgebraicTopology.SimplexCategory.Defs
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Pullback of relative divided-power forms
@@ -258,13 +259,8 @@ theorem pullback_const_dpCoord_two :
 theorem pullback_predAbove_dpCoord_self {n : ℕ} (i : Fin (n + 1)) (r : ℕ) :
     pullback R i.predAbove (dpCoord R (Fin (n + 1)) r i) =
       ∑ a ∈ Finset.antidiagonal r,
-        dpCoord R (Fin (n + 2)) a.1 i.castSucc * dpCoord R (Fin (n + 2)) a.2 i.succ := by
-  refine pullback_dpCoord_of_fiber_eq_pair R Fin.castSucc_lt_succ.ne (fun l ↦ ?_) r
-  -- Every vertex is `i.castSucc` or `i.castSucc.succAbove k`, which `i.predAbove` sends to `k`.
-  obtain rfl | ⟨k, rfl⟩ := Fin.eq_self_or_eq_succAbove i.castSucc l
-  · simp
-  · rw [Fin.predAbove_succAbove, ← Fin.succAbove_castSucc_self, Fin.succAbove_right_inj]
-    simp [Fin.succAbove_ne]
+        dpCoord R (Fin (n + 2)) a.1 i.castSucc * dpCoord R (Fin (n + 2)) a.2 i.succ :=
+  pullback_dpCoord_of_fiber_eq_pair R Fin.castSucc_lt_succ.ne (fun _ ↦ Fin.predAbove_eq_self_iff) r
 
 /-- The `i`-th degeneracy sends `xᵢ` to `xᵢ + xᵢ₊₁`. -/
 theorem pullback_predAbove_coord_self {n : ℕ} (i : Fin (n + 1)) :

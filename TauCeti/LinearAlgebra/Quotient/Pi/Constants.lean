@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Tower
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.LinearMap.ScalarTower
 public import TauCeti.LinearAlgebra.Pi.FunLeft.Single
 

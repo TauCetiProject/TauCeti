@@ -30,8 +30,9 @@ def quotientByConstantsIntCast (ι : Type*) :
 
 @[simp] theorem quotientByConstantsIntCast_mk (ι : Type*) (v : ι → ℤ) :
     quotientByConstantsIntCast ι (Submodule.Quotient.mk v) =
-      Submodule.Quotient.mk (fun i ↦ (v i : ℝ)) :=
-  QuotientByConstants.coeffMap_mk ℤ ℝ ι v
+      Submodule.Quotient.mk (fun i ↦ (v i : ℝ)) := by
+  simpa only [quotientByConstantsIntCast, LinearMap.toAddMonoidHom_coe, algebraMap_int_eq,
+    Int.coe_castRingHom, Function.comp_def] using QuotientByConstants.coeffMap_mk ℤ ℝ ι v
 
 /-- The induced casting map is injective, including for an empty coordinate set. -/
 theorem quotientByConstantsIntCast_injective (ι : Type*) :
