@@ -46,8 +46,8 @@ function `f`.
   to `t` restricted to `Iic s` is the measure up to `s`.
 * `TauCeti.stieltjesMeasureIic_comp_min`: the measure up to `t` of `f` stopped at `a` is the measure
   of `f` up to `min t a`.
-* `TauCeti.variation_stieltjesMeasureIic_Ioc_bot_le`: the variation of the measure on `(⊥, t]` is
-  at most the total variation of `f`, without any assumption on `f`.
+* `TauCeti.variation_stieltjesMeasureIic_Ioc_le`: the variation of the measure on `(a, t]` is
+  at most the variation of `f` on `[a, t]`, without any assumption on `f`.
 * `LocallyBoundedVariationOn.variation_stieltjesMeasureIic_Ioc` and
   `LocallyBoundedVariationOn.variation_stieltjesMeasureIic_univ`: the variation of the measure on
   `(a, b]` is the variation of `f` on `[min a t, min b t]`, and its total variation is the variation
@@ -166,10 +166,12 @@ theorem variation_stieltjesMeasureIic_Ioi (f : ι → F) (t : ι) :
 
 /-! ### Linearity in the function -/
 
-/-- The variation of the Stieltjes vector measure of `f` up to `t` gives `(⊥, t]` mass at most the
-total variation of `f`. -/
-theorem variation_stieltjesMeasureIic_Ioc_bot_le [OrderBot ι] (f : ι → F) (t : ι) :
-    (stieltjesMeasureIic f t).variation (Ioc ⊥ t) ≤ eVariationOn f univ := by
+/-- The variation of the Stieltjes vector measure of `f` up to `t` gives `(a, t]` mass at most the
+variation of `f` on `[a, t]`. -/
+theorem variation_stieltjesMeasureIic_Ioc_le (f : ι → F) (a t : ι) :
+    (stieltjesMeasureIic f t).variation (Ioc a t) ≤ eVariationOn f (Icc a t) := by
+  rcases le_total t a with hta | hat
+  · simp [Ioc_eq_empty_of_le hta]
   by_cases h : BoundedVariationOn (fun s ↦ f (min s t)) univ
   swap
   · simp [stieltjesMeasureIic_of_not_boundedVariationOn h]
@@ -178,9 +180,8 @@ theorem variation_stieltjesMeasureIic_Ioc_bot_le [OrderBot ι] (f : ι → F) (t
   have h_rc : ContinuousWithinAt (fun s ↦ f (min s t)) (Ici t) t :=
     continuousWithinAt_const.congr (fun y hy ↦ by rw [min_eq_right (mem_Ici.1 hy)])
       (by rw [min_self])
-  refine (h.variation_stieltjesMeasure_Ioc_le_eVariationOn h_rc).trans ?_
-  rw [eVariationOn.comp_min_Icc]
-  exact eVariationOn.mono f (subset_univ _)
+  refine (h.variation_stieltjesMeasure_Ioc_le_eVariationOn h_rc).trans_eq ?_
+  rw [eVariationOn.comp_min_Icc, min_eq_left hat, min_self]
 
 /-- The Stieltjes vector measure of a constant function is zero. -/
 @[simp]
