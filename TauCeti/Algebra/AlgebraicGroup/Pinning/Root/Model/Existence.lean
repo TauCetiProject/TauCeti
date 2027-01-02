@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
-import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
+import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Chevalley
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.Lie.Chevalley.Existence
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.CartanMatrix
 import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
@@ -36,12 +37,14 @@ rational point that normalizes `T`
 that of `P` (`BialgHom.weylGroup_eq_map_weylGroup`). Twice the half sum of the positive coroots
 pairs positively with the positive roots, so its dynamic parabolic subgroup is a Borel subgroup
 containing `T`, and its simple roots are the simple roots of `b`
-(`TauCeti.SplitMaximalTorus.isBorel_parabolicDefiningHopfIdeal_cocharacter`). A choice of simple
-root vectors completes the pinning.
+(`TauCeti.SplitMaximalTorus.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support`). A
+choice of simple root vectors completes the pinning.
 
 ## Main results
 
 * `RootPairing.Base.exists_pinning_rootModel`: the existence theorem.
+* `Matrix.IsFiniteCartan.exists_pinning_rootModel`: every Cartan matrix of finite type and every
+  rank which is at least the number of nodes occur.
 
 ## References
 
@@ -55,7 +58,7 @@ public section
 open CategoryTheory Module TauCeti TensorProduct WithConv
 open RootPairing.ChevalleyLieAlgebra
 
-universe u
+universe u v
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -75,28 +78,9 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
     exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
   have : Algebra.Smooth k H := hH.smooth
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  let ψ := P.twoWeylCocharacter b
-  let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
-  have hB : B.IsBorel k H := T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH <| by
-    rw [hroots]
-    rintro _ ⟨i, rfl⟩
-    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
-  have hBT : B ≤ T.definingIdeal :=
-    (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-      (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ)
-  have hψ (i : ι) : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ↔ b.IsPos i :=
-    (P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff b i).trans (mem_posRoots P b i)
-  have hpos (α : ULift.{u} (Fin r) →₀ ℤ) :
-      T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α := by
-    rw [T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff ψ, hroots]
-    constructor
-    · rintro ⟨⟨i, hi⟩, hα⟩
-      obtain rfl := Multiplicative.ofAdd.injective hi
-      exact ⟨i, (hψ i).mp hα, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, rfl⟩, (hψ i).mpr hi⟩
-  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB.isBorelOver hBT
-  have M : T.RootModel B b := .ofWeylGroupEq hroots (isSimpleRoot_root_iff_mem_support hpos)
+  obtain ⟨B, hB, hBT, hs⟩ := T.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support hH b hroots
+  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB hBT
+  have M : T.RootModel B b := .ofWeylGroupEq hroots hs
     (BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) hroots hrefl)
   exact ⟨H, inferInstance, inferInstance, p, ⟨M.copy hpT hpB⟩⟩
 
@@ -124,3 +108,20 @@ theorem exists_pinning_rootModel (k : Type u) [Field k] [CharZero k] [Finite ι]
   exact ⟨H, inferInstance, inferInstance, p, ⟨M.map e.symm (Base.ext (by classical ext; simp))⟩⟩
 
 end RootPairing.Base
+
+/-- **Every Cartan matrix of finite type is that of a split reductive group**, over any field `k` of
+characteristic zero, and the rank can be any number which is at least the number of nodes. The group
+is given with a pinning and with a root model of its based root datum. By
+`TauCeti.SplitMaximalTorus.RootModel.semisimple_iff_card_support_eq` it is semisimple exactly when
+`s = 0`. -/
+theorem Matrix.IsFiniteCartan.exists_pinning_rootModel (k : Type u) [Field k] [CharZero k]
+    {n : Type v} [Fintype n] [DecidableEq n] {A : Matrix n n ℤ} (hA : A.IsFiniteCartan) (s : ℕ) :
+    ∃ (ι : Type v) (P : RootDatum ι (Dual ℤ (n → ℤ) × Dual ℤ (Fin s → ℤ))
+        ((n → ℤ) × (Fin s → ℤ))) (b : P.Base)
+      (H : _root_.CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k H) (_ : Algebra.Smooth k H)
+      (p : Pinning k H (Fintype.card n + s)), Nonempty (p.torus.RootModel p.borel b) ∧
+        ∃ σ : n ≃ b.support, ∀ i j, b.cartanMatrix (σ i) (σ j) = A i j := by
+  obtain ⟨ι, _, P, b, σ, hσ⟩ := hA.exists_base_cartanMatrix_eq s
+  have hr : finrank ℤ (Dual ℤ (n → ℤ) × Dual ℤ (Fin s → ℤ)) = Fintype.card n + s := by simp
+  obtain ⟨H, h₁, h₂, p, hp⟩ := hr ▸ b.exists_pinning_rootModel k
+  exact ⟨ι, P, b, H, h₁, h₂, p, hp, σ, hσ⟩

@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
+import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.AbsoluteRoot
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Criterion
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.AbsoluteRoot
+import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Semisimplicity of a split reductive group in terms of its root datum
@@ -26,6 +30,8 @@ centre.
 
 * `TauCeti.SplitMaximalTorus.RootModel.semisimple_iff_finite_quotient_rootSpan`: the group is
   semisimple exactly when `X ⧸ ℤΦ` is finite.
+* `TauCeti.SplitMaximalTorus.RootModel.semisimple_iff_card_support_eq`: the group is semisimple
+  exactly when its rank is the number of simple roots.
 * `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff_of_reductive`: the centre
   is finite exactly when `X ⧸ ℤΦ` is.
 
@@ -72,5 +78,17 @@ theorem moduleFinite_centerCoordinate_iff_of_reductive :
       Finite (X ⧸ P.rootSpan ℤ) :=
   Iff.trans ⟨hH.semisimple_of_moduleFinite_centerCoordinate,
     fun h ↦ h.moduleFinite_centerCoordinate⟩ (M.semisimple_iff_finite_quotient_rootSpan hH)
+
+/-- **A split reductive group is semisimple exactly when its rank is the number of simple roots**,
+in every characteristic, if its split maximal torus has a root model. -/
+theorem semisimple_iff_card_support_eq :
+    semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) ↔ b.support.card = r := by
+  have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap
+  have : Module.Finite ℤ X := .equiv M.characterEquiv.symm
+  have h := P.flip.rootSpan_flip ℤ
+  rw [RootPairing.flip_flip] at h
+  rw [M.semisimple_iff_finite_quotient_rootSpan hH, Submodule.finiteQuotient_iff, M.finrank_eq, h,
+    Module.finrank_eq_card_basis b.flip.corootSpanBasis]
+  simp
 
 end TauCeti.SplitMaximalTorus.RootModel
