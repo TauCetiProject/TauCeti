@@ -6,12 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Data.Nat.Choose.Central
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Div
+import TauCeti.Algebra.Polynomial.Sequence
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Existence
+import TauCeti.Analysis.Polynomial.SupNorm.Factor
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Smul
 import TauCeti.RingTheory.Polynomial.DegreeLT
+import TauCeti.RingTheory.Polynomial.HenselLift
 import TauCeti.RingTheory.Polynomial.Resultant.Hadamard
 
 /-!
@@ -32,6 +42,14 @@ with `‖g‖`, Hadamard's bound for the resultant of `g` and `b₀`
 This is how the algorithm of Lenstra, Lenstra and Lovász finds the irreducible factor `g` of an
 integer polynomial from a factor `u` of it modulo a prime power.
 
+The factor `g` is not known in advance, so the modulus has to be chosen from the polynomial `f` to
+be factored. The Landau–Mignotte bound `‖g‖² ≤ (2n choose n) ‖f‖²` for a divisor `g` of `f`, with
+`n = deg f`, gives a condition on `m` in terms of `n` and `‖f‖` alone. Let `p` be a prime and
+`l > 0`, and let `u` divide `f` modulo `p^l` and be irreducible modulo `p`. If `u^2` does not divide
+`f` modulo `p`, for instance if `f` is squarefree modulo `p`, then `u` divides exactly one
+irreducible factor `g` of `f` modulo `p^l`, up to sign, and for `p^l` large it is recovered as the
+first vector of a reduced basis.
+
 ## Main definitions
 
 * `Polynomial.factorLattice u m j`: the integer polynomials of degree `< j` in the ideal generated
@@ -44,16 +62,26 @@ integer polynomial from a factor `u` of it modulo a prime power.
 * `Polynomial.mem_factorLattice`: membership in the factor lattice.
 * `Polynomial.factorLattice_eq_span`: a spanning family of the factor lattice for monic `u`.
 * `Polynomial.norm_coeffVector_sq`: `‖coeffVector j f‖² = ∑ᵢ fᵢ²` for `deg f < j`.
+* `Polynomial.linearIndependent_coeffVector_iff`: linear independence over `ℝ` of coefficient
+  vectors is linear independence over `ℤ` of the polynomials.
+* `Polynomial.finrank_factorLattice`: the factor lattice has rank `j` for `m ≠ 0`.
+* `Polynomial.exists_isLLLReduced_factorLattice`: the factor lattice has an LLL-reduced basis for
+  `m ≠ 0`.
 * `Polynomial.dvd_of_isLLLReduced_factorLattice`: the first vector of an LLL-reduced basis of the
   factor lattice is divisible by the irreducible `g`, once `m` is large.
 * `Polynomial.associated_of_isLLLReduced_factorLattice`: for `j = deg g + 1` it is `± g`.
+* `Polynomial.dvd_of_isLLLReduced_factorLattice_of_dvd` and
+  `Polynomial.associated_of_isLLLReduced_factorLattice_of_dvd`: the same for an irreducible factor
+  `g` of `f`, with the bound on `m` in terms of `deg f` and `‖f‖`.
+* `Polynomial.exists_irreducible_forall_associated_of_isLLLReduced_factorLattice`: the
+  irreducible factor of `f` found from a factor of `f` modulo `p^l`.
 
 ## References
 
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University
   Press, 2013, (6)–(7), p. 488, Algorithm 16.22, pp. 489–490, and Theorem 16.23, p. 490.
 * A. K. Lenstra, H. W. Lenstra, Jr., L. Lovász, *Factoring polynomials with rational
-  coefficients*, Math. Ann. 261 (1982), 515–534, (2.6), (2.7) and (2.13), pp. 526–528.
+  coefficients*, Math. Ann. 261 (1982), 515–534, (2.5)–(2.7) and (2.13), pp. 526–528.
 -/
 
 public section
@@ -182,6 +210,98 @@ theorem coeffVector_eq_zero_iff {j : ℕ} {f : ℤ[X]} (hf : f.degree < j) :
   · simpa using congr($h ⟨k, hk⟩)
   · exact coeff_eq_zero_of_degree_lt (hf.trans_le (by exact_mod_cast hk))
 
+/-- Integer polynomials of degree `< j` are linearly independent over `ℤ` exactly when their
+coefficient vectors are linearly independent over `ℝ`. -/
+theorem linearIndependent_coeffVector_iff {j : ℕ} {ι : Type*} {b : ι → ℤ[X]}
+    (hb : ∀ i, (b i).degree < j) :
+    LinearIndependent ℝ (fun i ↦ coeffVector j (b i)) ↔ LinearIndependent ℤ b := by
+  let b' : ι → degreeLT ℤ j := fun i ↦ ⟨b i, mem_degreeLT.2 (hb i)⟩
+  have hb' : (fun i ↦ coeffVector j (b i)) =
+      (WithLp.linearEquiv 2 ℝ (Fin j → ℝ)).symm.toLinearMap ∘
+        fun i ↦ algebraMap ℤ ℝ ∘ degreeLTEquiv ℤ j (b' i) := by
+    ext i k
+    simp [b', degreeLTEquiv_apply, WithLp.linearEquiv_symm_apply]
+  rw [hb']
+  calc LinearIndependent ℝ ((WithLp.linearEquiv 2 ℝ (Fin j → ℝ)).symm.toLinearMap ∘
+        fun i ↦ algebraMap ℤ ℝ ∘ degreeLTEquiv ℤ j (b' i))
+      ↔ LinearIndependent ℝ (fun i ↦ algebraMap ℤ ℝ ∘ degreeLTEquiv ℤ j (b' i)) :=
+        (WithLp.linearEquiv 2 ℝ (Fin j → ℝ)).symm.toLinearMap.linearIndependent_iff
+          (LinearEquiv.ker _)
+    _ ↔ LinearIndependent ℤ (fun i ↦ degreeLTEquiv ℤ j (b' i)) :=
+        linearIndependent_algebraMap_comp_iff
+    _ ↔ LinearIndependent ℤ b' :=
+        (degreeLTEquiv ℤ j).toLinearMap.linearIndependent_iff (LinearEquiv.ker _)
+    _ ↔ LinearIndependent ℤ b :=
+        ((degreeLT ℤ j).subtype.linearIndependent_iff (degreeLT ℤ j).ker_subtype).symm
+
+/-- **Reduced bases of a lattice of polynomials.** The `ℤ`-span of linearly independent integer
+polynomials of degree `< j` is the `ℤ`-span of a family of the same length whose coefficient vectors
+are LLL-reduced. -/
+theorem _root_.LinearIndependent.exists_isLLLReduced_coeffVector {n j : ℕ} {b : Fin n → ℤ[X]}
+    (hb : LinearIndependent ℤ b) (hdeg : ∀ i, (b i).degree < j) :
+    ∃ b' : Fin n → ℤ[X], span ℤ (Set.range b') = span ℤ (Set.range b) ∧
+      InnerProductSpace.IsLLLReduced fun i ↦ coeffVector j (b' i) := by
+  obtain ⟨c, hcspan, hc⟩ := ((linearIndependent_coeffVector_iff hdeg).2 hb).exists_isLLLReduced
+  let φ : ℤ[X] →ₗ[ℤ] EuclideanSpace ℝ (Fin j) :=
+    (AddMonoidHom.mk' (coeffVector j) (coeffVector_add j)).toIntLinearMap
+  have hφ (f : ℤ[X]) : φ f = coeffVector j f := by simp [φ]
+  let ψ := φ.domRestrict (span ℤ (Set.range b))
+  -- A polynomial of degree `< j` is determined by its coefficient vector.
+  have hbdeg : span ℤ (Set.range b) ≤ degreeLT ℤ j :=
+    span_le.2 (Set.range_subset_iff.2 fun i ↦ mem_degreeLT.2 (hdeg i))
+  have hψ : Function.Injective ψ := (injective_iff_map_eq_zero ψ).2 fun f hf ↦ Subtype.ext <|
+    (coeffVector_eq_zero_iff (mem_degreeLT.1 (hbdeg f.property))).1 ((hφ f).symm.trans hf)
+  have hrange : span ℤ (Set.range c) = LinearMap.range ψ := by
+    rw [hcspan, LinearMap.range_domRestrict, map_span, ← Set.range_comp]
+    simp only [Function.comp_def, hφ]
+  -- Transport the basis `c` of the lattice of coefficient vectors back to the span of `b`.
+  let e := (Module.Basis.ofSpanEq (hc.linearIndependent.restrict_scalars' ℤ) hrange).map
+    (LinearEquiv.ofInjective ψ hψ).symm
+  refine ⟨fun i ↦ e i, e.span_range_coe, ?_⟩
+  have hec (i : Fin n) : coeffVector j (e i) = c i := by
+    have h : ψ (e i) = c i := by
+      rw [← LinearEquiv.ofInjective_apply (h := hψ), Module.Basis.map_apply,
+        LinearEquiv.apply_symm_apply, Module.Basis.coe_ofSpanEq]
+    rw [← hφ, ← h, LinearMap.domRestrict_apply]
+  simpa only [hec] using hc
+
+/-! ### Reduced bases of the factor lattice -/
+
+/-- The factor lattice is finitely generated. -/
+instance (u : ℤ[X]) (m : ℤ) (j : ℕ) : Module.Finite ℤ (factorLattice u m j) :=
+  have : Module.Finite ℤ (degreeLT ℤ j) := .of_basis (degreeLT.basis ℤ j)
+  .of_injective _ (inclusion_injective (inf_le_left : factorLattice u m j ≤ degreeLT ℤ j))
+
+/-- For `m ≠ 0` the factor lattice of `(u, m, j)` has rank `j`: it contains the `m X^i` with
+`i < j`. -/
+@[simp]
+theorem finrank_factorLattice (u : ℤ[X]) {m : ℤ} (hm : m ≠ 0) (j : ℕ) :
+    Module.finrank ℤ (factorLattice u m j) = j := by
+  have : Module.Finite ℤ (degreeLT ℤ j) := .of_basis (degreeLT.basis ℤ j)
+  refine le_antisymm ((finrank_mono inf_le_left).trans_eq (finrank_degreeLT j)) ?_
+  have hmem (i : Fin j) : C m * X ^ (i : ℕ) ∈ factorLattice u m j :=
+    mem_factorLattice.2 ⟨(degree_C_mul_X_pow_le _ _).trans_lt (by exact_mod_cast i.isLt), 0,
+      ⟨X ^ (i : ℕ), by simp⟩⟩
+  have hli : LinearIndependent ℤ fun i : Fin j ↦ (⟨_, hmem i⟩ : factorLattice u m j) :=
+    .of_comp (factorLattice u m j).subtype <| linearIndependent_of_injective_natDegree
+      (fun i k h ↦ Fin.ext (by
+        simpa only [Function.comp_apply, subtype_apply, natDegree_C_mul_X_pow _ _ hm] using h))
+      fun i ↦ by
+        simpa only [Function.comp_apply, subtype_apply, leadingCoeff_C_mul_X_pow] using
+          (IsRegular.of_ne_zero hm).right
+  simpa using hli.fintype_card_le_finrank
+
+/-- **Existence of reduced bases of the factor lattice.** For `m ≠ 0` the factor lattice of
+`(u, m, j)` is spanned by `j` polynomials whose coefficient vectors are LLL-reduced. -/
+theorem exists_isLLLReduced_factorLattice (u : ℤ[X]) {m : ℤ} (hm : m ≠ 0) (j : ℕ) :
+    ∃ b : Fin j → ℤ[X], span ℤ (Set.range b) = factorLattice u m j ∧
+      InnerProductSpace.IsLLLReduced fun i ↦ coeffVector j (b i) := by
+  have hdeg {f : ℤ[X]} (hf : f ∈ factorLattice u m j) : f.degree < j := (mem_factorLattice.1 hf).1
+  let e := Module.finBasisOfFinrankEq ℤ _ (finrank_factorLattice u hm j)
+  obtain ⟨b, hspan, hb⟩ :=
+    e.linearIndependent_coe_basis.exists_isLLLReduced_coeffVector fun i ↦ hdeg (e i).property
+  exact ⟨b, hspan.trans e.span_range_coe, hb⟩
+
 /-! ### Short vectors of the factor lattice -/
 
 /-- **The first vector of a reduced basis.** Let `u` be monic of positive degree, `g ∈ ℤ[X]`
@@ -256,5 +376,101 @@ theorem associated_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} (hu : 
       (by rw [hc, mul_comm, ← smul_eq_C_mul, coeffVector_smul])
   rw [hc]
   exact (associated_mul_unit_right g _ (isUnit_C.2 hunit)).symm
+
+/-! ### Bounds in terms of the polynomial to be factored -/
+
+/-- The bound on the modulus in terms of a divisor `g` of `f` is at most the one in which `deg g`
+and `‖g‖²` are replaced by `deg f` and the Landau–Mignotte bound `(2n choose n) ‖f‖²`. -/
+private theorem two_pow_mul_sum_coeff_sq_pow_le_of_dvd {f g : ℤ[X]} (hf : f ≠ 0) (hgf : g ∣ f)
+    {k l : ℕ} (hkl : k ≤ l) :
+    2 ^ (k * g.natDegree) * (∑ i ∈ g.support, g.coeff i ^ 2) ^ (k + g.natDegree) ≤
+      2 ^ (l * f.natDegree) *
+        (f.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2) ^ (l + f.natDegree) := by
+  have hd : g.natDegree ≤ f.natDegree := natDegree_le_of_dvd hgf hf
+  have hG : ∑ i ∈ g.support, g.coeff i ^ 2 ≤
+      f.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2 := by
+    refine (sum_coeff_sq_le_centralBinom_mul_sum_coeff_sq_of_dvd hgf hf).trans ?_
+    gcongr
+    exact Nat.centralBinom_strictMono.monotone hd
+  have h1 := (one_le_sum_coeff_sq (ne_zero_of_dvd_ne_zero hf hgf)).trans hG
+  exact mul_le_mul (pow_le_pow_right₀ one_le_two (Nat.mul_le_mul hkl hd))
+    ((pow_le_pow_left₀ (sum_nonneg fun _ _ ↦ sq_nonneg _) hG _).trans
+      (pow_le_pow_right₀ h1 (add_le_add hkl hd))) (pow_nonneg (sum_nonneg fun _ _ ↦ sq_nonneg _) _)
+    (pow_nonneg zero_le_two _)
+
+/-- **The first vector of a reduced basis, with a bound in terms of `f`.** Let `f ∈ ℤ[X]` be nonzero
+of degree `n`, `g` an irreducible factor of `f` with `deg g < j`, `u` monic of positive degree
+dividing `g` modulo `m`, and `b` a family that spans the factor lattice of `(u, m, j)` and whose
+coefficient vectors are LLL-reduced. If
+`2^((j-1) n) ((2n choose n) ‖f‖²)^(j-1+n) < m²`, then `g` divides `b₀`. -/
+theorem dvd_of_isLLLReduced_factorLattice_of_dvd {f u g : ℤ[X]} {m : ℤ} {j : ℕ}
+    (hu : u.Monic) (hu0 : 0 < u.natDegree) (hf : f ≠ 0) (hgf : g ∣ f) (hg : Irreducible g)
+    (hgj : g.natDegree < j) (hug : ∃ w : ℤ[X], C m ∣ g - u * w) {b : Fin j → ℤ[X]}
+    (hspan : span ℤ (Set.range b) = factorLattice u m j)
+    (hred : InnerProductSpace.IsLLLReduced fun i ↦ coeffVector j (b i))
+    (hm : 2 ^ ((j - 1) * f.natDegree) *
+      (f.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2) ^ (j - 1 + f.natDegree) <
+        m ^ 2) :
+    g ∣ b ⟨0, Nat.zero_lt_of_lt hgj⟩ :=
+  dvd_of_isLLLReduced_factorLattice (Nat.zero_lt_of_lt hgj) hu hu0 hg hgj hug hspan hred
+    ((two_pow_mul_sum_coeff_sq_pow_le_of_dvd hf hgf le_rfl).trans_lt hm)
+
+/-- **Recovery of the factor, with a bound in terms of `f`.** Let `f ∈ ℤ[X]` be nonzero of degree
+`n`, `g` an irreducible factor of `f`, `u` monic of positive degree dividing `g` modulo `m`, and `b`
+a family that spans the factor lattice of `(u, m, deg g + 1)` and whose coefficient vectors are
+LLL-reduced. If `2^(n²) ((2n choose n) ‖f‖²)^(2n) < m²`, then `b₀ = ± g`. -/
+theorem associated_of_isLLLReduced_factorLattice_of_dvd {f u g : ℤ[X]} {m : ℤ} (hu : u.Monic)
+    (hu0 : 0 < u.natDegree) (hf : f ≠ 0) (hgf : g ∣ f) (hg : Irreducible g)
+    (hug : ∃ w : ℤ[X], C m ∣ g - u * w) {b : Fin (g.natDegree + 1) → ℤ[X]}
+    (hspan : span ℤ (Set.range b) = factorLattice u m (g.natDegree + 1))
+    (hred : InnerProductSpace.IsLLLReduced fun i ↦ coeffVector (g.natDegree + 1) (b i))
+    (hm : 2 ^ (f.natDegree * f.natDegree) *
+      (f.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2) ^ (2 * f.natDegree) < m ^ 2) :
+    Associated (b 0) g := by
+  refine associated_of_isLLLReduced_factorLattice hu hu0 hg hug hspan hred ?_
+  rw [two_mul] at hm ⊢
+  exact (two_pow_mul_sum_coeff_sq_pow_le_of_dvd hf hgf (natDegree_le_of_dvd hgf hf)).trans_lt hm
+
+/-- **Factoring by short vectors.** Let `p` be a prime, `f ∈ ℤ[X]` of degree `n`, and `u` a monic
+factor of `f` modulo `p^l` that is irreducible modulo `p`. Suppose that `u^2` does not divide `f`
+modulo `p`, which holds when `f` is squarefree modulo `p`. If
+`2^(n²) ((2n choose n) ‖f‖²)^(2n) < p^(2l)`, then `f` has an irreducible factor `g` in `ℤ[X]` that
+`u` divides modulo `p^l`, and `g` is, up to sign, the first vector of every LLL-reduced basis of the
+factor lattice of `(u, p^l, deg g + 1)`. Such bases exist by
+`Polynomial.exists_isLLLReduced_factorLattice`. -/
+theorem exists_irreducible_forall_associated_of_isLLLReduced_factorLattice {p : ℕ}
+    (hp : p.Prime) {f u : ℤ[X]} (hu : u.Monic)
+    (hirr : Irreducible (u.map (Int.castRingHom (ZMod p))))
+    (hsq : ¬ u.map (Int.castRingHom (ZMod p)) * u.map (Int.castRingHom (ZMod p)) ∣
+      f.map (Int.castRingHom (ZMod p))) {l : ℕ}
+    (huf : ∃ w : ℤ[X], C ((p : ℤ) ^ l) ∣ f - u * w)
+    (hl : 2 ^ (f.natDegree * f.natDegree) *
+      (f.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2) ^ (2 * f.natDegree) <
+        ((p : ℤ) ^ l) ^ 2) :
+    ∃ g : ℤ[X], Irreducible g ∧ g ∣ f ∧ (∃ w : ℤ[X], C ((p : ℤ) ^ l) ∣ g - u * w) ∧
+      ∀ b : Fin (g.natDegree + 1) → ℤ[X],
+        span ℤ (Set.range b) = factorLattice u ((p : ℤ) ^ l) (g.natDegree + 1) →
+        InnerProductSpace.IsLLLReduced (fun i ↦ coeffVector (g.natDegree + 1) (b i)) →
+        Associated (b 0) g := by
+  have : Fact p.Prime := ⟨hp⟩
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact hsq (by simp)
+  have hu0 : 0 < u.natDegree := by
+    have h := hirr.natDegree_pos
+    rwa [hu.natDegree_map] at h
+  -- The left-hand side of the bound is at least `1`, so `l ≠ 0`.
+  have hl0 : l ≠ 0 := by
+    rintro rfl
+    have hF := one_le_sum_coeff_sq hf
+    have hc : (1 : ℤ) ≤ f.natDegree.centralBinom := by exact_mod_cast f.natDegree.centralBinom_pos
+    rw [pow_zero, one_pow] at hl
+    exact hl.not_ge (one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le_two)
+      (one_le_pow₀ (one_le_mul_of_one_le_of_one_le hc hF)))
+  obtain ⟨g, hg, hgf, hiff⟩ :=
+    exists_irreducible_forall_exists_C_pow_dvd_sub_mul_iff hp hirr hsq hl0 huf
+  have hug := (hiff g hgf).2 dvd_rfl
+  exact ⟨g, hg, hgf, hug, fun b hspan hred ↦
+    associated_of_isLLLReduced_factorLattice_of_dvd hu hu0 hf hgf hg hug hspan hred hl⟩
 
 end Polynomial
