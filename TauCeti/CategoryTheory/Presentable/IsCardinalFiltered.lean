@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Preorder
 public import Mathlib.CategoryTheory.Presentable.IsCardinalFiltered
 
+import TauCeti.Order.WellFounded.Basic
+
 /-!
 # Cardinal filtered preorders
 
@@ -18,6 +20,14 @@ of its objects. This complements Mathlib's
 `CategoryTheory.isCardinalFiltered_preorder`, which gives one direction for preorders in the
 universe of `κ`; it is the comparison through which `κ`-filtered simplicial sets and `κ`-filtered
 colimits in nerves of preorders are compared with Mathlib's `κ`-filtered categories.
+
+A `κ`-filtered preorder also contains chains of any length at most `κ`, and images of other
+well-founded partially ordered sets whose strict initial segments have fewer than `κ` elements, with
+a prescribed relation between their members
+(`CategoryTheory.IsCardinalFiltered.exists_monotone_forall_lt`). Together with
+the final functor from a `κ`-filtered partially ordered set to a given `κ`-filtered category
+(`CategoryTheory.IsCardinalFiltered.exists_cardinal_directed` in Mathlib), this gives chains in
+`κ`-filtered categories without a recursion on functors.
 
 ## References
 
@@ -41,5 +51,31 @@ lemma isCardinalFiltered_preorder_iff (J : Type u) [Preorder J] (κ : Cardinal.{
   obtain ⟨j, hj⟩ := h (Set.range F.obj)
     ((hasCardinalLT_of_hasCardinalLT_arrow hA).of_surjective _ Set.rangeFactorization_surjective)
   exact ⟨Preorder.coconeOfUpperBound F hj⟩
+
+/-- Let `α` be a `κ`-filtered preorder and let `r` be a relation on `α` such that every element `a`
+has some `b` with `r a b`, and such that `r a b` and `b ≤ c` imply `r a c`. Then for every element
+`a₀` and every well-founded partially ordered set `Λ` in which every element has fewer than `κ`
+elements below it, for example the cardinal `κ` itself, there is a monotone map `f` from `Λ` to `α`
+with values above `a₀` such that `r (f i) (f j)` for all `i < j`. -/
+theorem IsCardinalFiltered.exists_monotone_forall_lt {α : Type*} [Preorder α] (κ : Cardinal.{w})
+    [Fact κ.IsRegular] [IsCardinalFiltered α κ] {r : α → α → Prop} (hr : ∀ a, ∃ b, r a b)
+    (hr' : ∀ ⦃a b c⦄, r a b → b ≤ c → r a c) (a₀ : α)
+    (Λ : Type*) [PartialOrder Λ] [WellFoundedLT Λ] (hΛ : ∀ j : Λ, HasCardinalLT (Set.Iio j) κ) :
+    ∃ f : Λ → α, Monotone f ∧ (∀ i, a₀ ≤ f i) ∧ ∀ ⦃i j⦄, i < j → r (f i) (f j) := by
+  choose s hs using hr
+  have hκ : Cardinal.aleph0 ≤ κ := Cardinal.IsRegular.aleph0_le Fact.out
+  have : Nonempty α := ⟨a₀⟩
+  -- The value at `j` is above `a₀`, all earlier values `f i` and all `s (f i)`.
+  obtain ⟨f, hf⟩ := TauCeti.exists_forall_of_forall_exists_Iio (J := Λ) (X := α)
+    (fun j g b ↦ a₀ ≤ b ∧ ∀ i : Set.Iio j, g i ≤ b ∧ s (g i) ≤ b) fun f j _ ↦ by
+      have h := IsCardinalFiltered.toMax (κ := κ)
+        (Sum.elim (fun _ : Unit ↦ a₀)
+          (Sum.elim (fun i : Set.Iio j ↦ f i) fun i : Set.Iio j ↦ s (f i)))
+        ((hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hasCardinalLT_of_finite _ _ hκ,
+          (hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hΛ j, hΛ j⟩⟩)
+      exact ⟨_, leOfHom (h (.inl ())), fun i ↦
+        ⟨leOfHom (h (.inr (.inl i))), leOfHom (h (.inr (.inr i)))⟩⟩
+  exact ⟨f, monotone_iff_forall_lt.2 fun i j hij ↦ ((hf j).2 ⟨i, hij⟩).1, fun i ↦ (hf i).1,
+    fun i j hij ↦ hr' (hs (f i)) ((hf j).2 ⟨i, hij⟩).2⟩
 
 end CategoryTheory

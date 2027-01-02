@@ -15,6 +15,7 @@ Complementing Mathlib's `Mathlib.SetTheory.Cardinal.HasCardinalLT` and
 small-fibre results for ordinal-valued ranks:
 
 * an initial segment `Set.Iio o` has cardinality less than `κ` iff `o < κ.ord` (after lifting);
+* the well-ordered type of a cardinal `lam` has cardinality less than `κ` iff `lam < κ`;
 * a family of ordinals below `a` indexed by fewer than `a.cof` elements is strictly bounded
   below `a`;
 * for a regular cardinal `κ`, the preimage of `Set.Iio β` (with `HasCardinalLT (Set.Iio β) κ`)
@@ -25,6 +26,7 @@ small-fibre results for ordinal-valued ranks:
 ## Main results
 
 * `TauCeti.hasCardinalLT_Iio_iff`: `HasCardinalLT (Set.Iio o) κ ↔ lift o < lift κ.ord`.
+* `Cardinal.hasCardinalLT_ord_toType_iff`: `HasCardinalLT lam.ord.ToType κ ↔ lam < κ`.
 * `HasCardinalLT.exists_lt_forall_lt`: fewer than `a.cof` ordinals below `a` are strictly bounded
   below `a`.
 * `Cardinal.IsRegular.hasCardinalLT_preimage_Iio_iff`: for regular `κ` and `β` with
@@ -47,6 +49,13 @@ theorem TauCeti.hasCardinalLT_Iio_iff {o : Ordinal.{w}} {κ : Cardinal.{v}} :
   rw [hasCardinalLT_iff_of_equiv Ordinal.ToType.mk.toEquiv κ]
   simp only [HasCardinalLT, Cardinal.mk_toType, Ordinal.lift_card, Cardinal.lift_ord,
     Cardinal.lt_ord]
+
+/-- The well-ordered type of a cardinal `lam` has fewer than `κ` elements if and only if
+`lam < κ`. -/
+@[simp]
+theorem Cardinal.hasCardinalLT_ord_toType_iff {lam κ : Cardinal.{w}} :
+    HasCardinalLT lam.ord.ToType κ ↔ lam < κ := by
+  rw [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord]
 
 /-- **Fewer than `a.cof` ordinals below `a` are strictly bounded below `a`.** -/
 theorem HasCardinalLT.exists_lt_forall_lt {ι : Type u} {f : ι → Ordinal.{w}} {a : Ordinal.{w}}

@@ -9,8 +9,10 @@ public import TauCeti.CategoryTheory.Inserter.Accessible.Basic
 public import TauCeti.CategoryTheory.Inserter.Small
 
 import Mathlib.CategoryTheory.Inserter.Limits
+import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
-import Mathlib.CategoryTheory.Presentable.Uniformization
+import TauCeti.CategoryTheory.Presentable.Uniformization
+import TauCeti.SetTheory.Cardinal.HasCardinalLT
 
 /-!
 # Inserters of accessible functors are accessible
@@ -119,11 +121,9 @@ theorem isCardinalFilteredGenerator_inverseImage_proj
     [PreservesColimitsOfShape lam.ord.ToType F] [PreservesColimitsOfShape lam.ord.ToType G] :
     ((isCardinalPresentable K κ).inverseImage
       (Inserter.proj F G)).IsCardinalFilteredGenerator κ := by
-  have hlam : HasCardinalLT lam.ord.ToType κ := by
-    rw [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord]
-    exact hlamκ
-  have : Nonempty lam.ord.ToType := Cardinal.nonempty_ord_toType
-    (ne_of_gt (Cardinal.aleph0_pos.trans_le hlam₀))
+  have hlam := Cardinal.hasCardinalLT_ord_toType_iff.2 hlamκ
+  have : Nonempty lam.ord.ToType :=
+    Cardinal.nonempty_ord_toType (Cardinal.aleph0_pos.trans_le hlam₀).ne'
   have : NoMaxOrder lam.ord.ToType := Cardinal.noMaxOrder hlam₀
   have : ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι.IsDense :=
     ⟨fun E ↦ isDenseAt_ι_inverseImage_proj κ lam.ord.ToType hlam E⟩
@@ -177,25 +177,19 @@ instance isAccessibleCategory_inserter
     [IsAccessibleCategory.{w} K] [IsAccessibleCategory.{w} L]
     [F.IsAccessible.{w}] [G.IsAccessible.{w}] :
     IsAccessibleCategory.{w} (Inserter F G) := by
-  obtain ⟨κ₀, _, _, _, _, _, _, _, _, _⟩ :=
-    IsCardinalAccessibleCategory.uniformization_pair F G
-  have : HasColimitsOfShape κ₀.ord.ToType K :=
-    HasCardinalFilteredColimits.hasColimitsOfShape K κ₀ κ₀.ord.ToType
-  have : PreservesColimitsOfShape κ₀.ord.ToType F :=
-    F.preservesColimitsOfShape_of_isCardinalAccessible κ₀ κ₀.ord.ToType
-  have : PreservesColimitsOfShape κ₀.ord.ToType G :=
-    G.preservesColimitsOfShape_of_isCardinalAccessible κ₀ κ₀.ord.ToType
-  obtain ⟨κ, _, hκ₀κ, -⟩ := Cardinal.SharplyLT.exists_of_pair κ₀ κ₀
-  let _ : IsCardinalAccessibleCategory K κ := hκ₀κ.isCardinalAccessibleCategory K
-  let _ : IsCardinalAccessibleCategory L κ := hκ₀κ.isCardinalAccessibleCategory L
-  let _ : F.IsCardinalAccessible κ := Functor.isCardinalAccessible_of_le F hκ₀κ.le
-  let _ : G.IsCardinalAccessible κ := Functor.isCardinalAccessible_of_le G hκ₀κ.le
-  let _ : F.PreservesCardinalPresentable κ :=
-    IsCardinalAccessibleCategory.uniformization_aux F hκ₀κ (fun X hX =>
-      isCardinalPresentable_monotone _ hκ₀κ.le _
-        (Functor.le_inverseImage_isCardinalPresentable F κ₀ X hX))
+  have (j : Bool) : (cond j F G).IsAccessible.{w} :=
+    match j with
+    | true => ‹F.IsAccessible.{w}›
+    | false => ‹G.IsAccessible.{w}›
+  obtain ⟨κ₀, κ, _, _, hκ₀κ, -, _, _, _, h₁, h₂, h₃⟩ :=
+    IsCardinalAccessibleCategory.exists_lt_uniformization_of_small (fun j : Bool ↦ cond j F G) 0
+  have : PreservesColimitsOfShape κ₀.ord.ToType F := h₁ true
+  have : PreservesColimitsOfShape κ₀.ord.ToType G := h₁ false
+  have : F.IsCardinalAccessible κ := h₂ true
+  have : G.IsCardinalAccessible κ := h₂ false
+  have : F.PreservesCardinalPresentable κ := h₃ true
   exact ⟨κ, inferInstance, isCardinalAccessibleCategory_inserter κ κ₀
-    (Cardinal.IsRegular.aleph0_le (Fact.out : κ₀.IsRegular)) hκ₀κ.lt⟩
+    (Cardinal.IsRegular.aleph0_le (Fact.out : κ₀.IsRegular)) hκ₀κ⟩
 
 /-- If `K` is an accessible category and `F` is an accessible functor, then the projection to `K` of
 the inserter of `F` and any functor `G` is accessible. -/
