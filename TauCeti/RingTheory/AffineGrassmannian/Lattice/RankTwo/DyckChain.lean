@@ -23,10 +23,10 @@ is, `Λ_d = ϖ^(d/2) Λ₀`, it is the height function of a Dyck word.
 A walk in a tree which leaves a vertex and comes back at the same distance without going below it
 returns to the same vertex (`SimpleGraph.IsAcyclic.eq_of_isLevelChord_dist`). So every level chord
 `(i, j)` of `h` gives an equation `Λ_j = ϖ^((j - i)/2) Λ_i`; here `j - i` is even. The chains
-satisfying these equations for a given `h` are the *Dyck chains* of shape `h`. For functions `h` with other steps there can be level chords
-of odd length, and then `(j - i)/2` is the quotient in `ℕ`, rounded down. Every chain is a Dyck
-chain for its own distance function, so the closed chains of length `2n` are the union of the sets
-of Dyck chains for the Dyck words of semilength `n`.
+satisfying these equations for a given `h` are the *Dyck chains* of shape `h`. For functions `h`
+with other steps there can be level chords of odd length, and then `(j - i)/2` is the quotient in
+`ℕ`, rounded down. Every chain is a Dyck chain for its own distance function, so the closed chains
+of length `2n` are the union of the sets of Dyck chains for the Dyck words of semilength `n`.
 A chain can be a Dyck chain for several functions `h`. But if the residue field is infinite, then
 for every `h` which starts at `0` and has steps `1` and `-1` there is a *free* chain, which
 satisfies the equation `Λ_j = ϖ^((j - i)/2) Λ_i`, for `j - i` even, only if `(i, j)` is a level
@@ -351,7 +351,7 @@ theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     rw [eq_comm, LatticeClass.mk_eq_mk_iff_exists_zpow hϖ hξ.unit_spec]
     refine exists_congr fun m ↦ ?_
     rw [← toSubmodule_injective.eq_iff, toSubmodule_scalar_units_smul]
-  refine ⟨fun k ↦ G.dist (.mk (L 0)) (.mk (L k)), hG.isAcyclic.isDyckHeight_dist hv,
+  refine ⟨fun k ↦ G.dist (.mk (L 0)) (.mk (L k)), hG.isBipartite.isDyckHeight_dist hv,
     ⟨hΛ, fun i j hij ↦ ?_⟩, fun i ↦ ?_⟩
   · have hj := j.is_le
     obtain ⟨m, hm⟩ := (hmk i j).1 (hG.isAcyclic.eq_of_isLevelChord_dist hv hij hj)

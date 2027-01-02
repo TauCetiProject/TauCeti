@@ -25,8 +25,8 @@ The zero fibre `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber` is the fibre 
 map of `GL₂` for `2 n` minuscule steps over the central lattice `p ^ n Λ₀`. We show that it is the
 union, on points over perfect domains, of the loci for the height functions of the Dyck words of
 semilength `n`. Each of these loci is closed. They are not contained in each other, and this can be
-tested on the points over any infinite perfect field of characteristic `p` over `k`, where no locus
-is even covered by the others. Such a field exists if `p` is not a unit in `k`, and then there are
+tested on the points over any infinite perfect `k`-algebra with `p = 0`, where no locus is even
+covered by the others. Such an algebra exists if `p` is not a unit in `k`, and then there are
 `catalan n` of these loci: one for `n = 0` and `n = 1`, and two for `n = 2`. Neither the loci nor
 their number depends on a ring of coefficients for sheaves.
 
@@ -47,10 +47,10 @@ their number depends on a ring of coefficients for sheaves.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittDyckChains_iff`: the loci of Dyck chains are
   closed in the product of affine Grassmannians.
 * `TauCeti.AffineGrassmannian.exists_mem_wittDyckChains_height_forall_eq`: over an infinite perfect
-  field, each Dyck word of semilength `n` has a Dyck chain which is not in the locus of any other
+  algebra, each Dyck word of semilength `n` has a Dyck chain which is not in the locus of any other
   Dyck word of semilength `n`.
-* `TauCeti.AffineGrassmannian.wittDyckChains_height_obj_subset_biUnion_iff`: over such a field, the
-  locus of a Dyck word is not covered by the loci of other Dyck words of the same semilength.
+* `TauCeti.AffineGrassmannian.wittDyckChains_height_obj_subset_biUnion_iff`: over such an algebra,
+  the locus of a Dyck word is not covered by the loci of other Dyck words of the same semilength.
 * `TauCeti.AffineGrassmannian.wittDyckChains_height_le_height_iff`: the loci of two different Dyck
   words of the same semilength `n` are not contained in each other.
 * `TauCeti.AffineGrassmannian.card_range_wittDyckChains_height`: the number of loci for the Dyck
@@ -151,6 +151,16 @@ theorem mem_wittDyckChains_iff_forall_perfectField : Λ ∈ (wittDyckChains p k 
         (eq_scalar_smul_iff_forall_perfectField S.property.natCast_eq_zero _).2 fun _ _ _ _ φ ↦
           (H φ).eq_smul i j hij⟩⟩
 
+/-- A Dyck chain of lattices over `W(S)` which begins with the standard lattice is a point of
+`TauCeti.AffineGrassmannian.wittDyckChains` over `S`. Over a perfect field the converse holds
+(`TauCeti.AffineGrassmannian.mem_wittDyckChains_field_iff`). -/
+theorem mem_wittDyckChains_of_isDyckChain
+    (h0 : Λ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2))
+    (hΛ : IsDyckChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S.obj)) h Λ) :
+    Λ ∈ (wittDyckChains p k h d).obj S :=
+  mem_wittDyckChains.2 ⟨h0, fun i ↦ hasWittRelativePosition_iff.2 fun _ _ _ _ φ ↦
+    (hΛ.step i).awayNatCastBaseChange (WittVector.map φ) _, hΛ.eq_smul⟩
+
 /-- Over a perfect field, the points are the Dyck chains which begin with the standard lattice. -/
 theorem mem_wittDyckChains_field_iff {K : Type w} [Field K] [Algebra k K]
     {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
@@ -160,9 +170,9 @@ theorem mem_wittDyckChains_field_iff {K : Type w} [Field K] [Algebra k K]
         IsDyckChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) h Λ := by
   have := hK.perfectRing
   have : CharP K p := hK.charP_of_nontrivial
-  exact mem_wittDyckChains.trans (and_congr_right fun _ ↦
-    ⟨fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.1 (H.1 i), H.2⟩,
-      fun H ↦ ⟨fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.2 (H.step i), H.eq_smul⟩⟩)
+  refine ⟨fun hΛ ↦ ?_, fun H ↦ mem_wittDyckChains_of_isDyckChain H.1 H.2⟩
+  obtain ⟨h0, hstep, hchord⟩ := mem_wittDyckChains.1 hΛ
+  exact ⟨h0, fun i ↦ hasWittRelativePosition_iff_hasRelativePosition.1 (hstep i), hchord⟩
 
 /-! ### Removing the last lattice -/
 
@@ -261,50 +271,48 @@ theorem wittMinusculeZeroFiber_obj_eq_iUnion [IsDomain S.obj] :
 
 /-! ### The loci of different Dyck words -/
 
-section Field
+section Infinite
 
-variable {K : Type w} [Field K] [Algebra k K] [Infinite K]
-  {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)} {q : DyckWord}
+variable [Infinite S.obj] {q : DyckWord}
 
-/-- **Free Dyck chains.** Over an infinite perfect field, there is for each Dyck word `q` of
-semilength `n` a Dyck chain for `q` which is not a Dyck chain for any other Dyck word of semilength
-`n`. -/
+/-- **Free Dyck chains.** Over an infinite perfect algebra, for example an infinite perfect field,
+there is for each Dyck word `q` of semilength `n` a Dyck chain for `q` which is not a Dyck chain for
+any other Dyck word of semilength `n`. -/
 theorem exists_mem_wittDyckChains_height_forall_eq (hq : q.semilength = n) :
-    ∃ Λ ∈ (wittDyckChains p k q.height (2 * n)).obj ⟨.of k K, hK⟩,
+    ∃ Λ ∈ (wittDyckChains p k q.height (2 * n)).obj S,
       ∀ q' : DyckWord, q'.semilength = n →
-        Λ ∈ (wittDyckChains p k q'.height (2 * n)).obj ⟨.of k K, hK⟩ → q' = q := by
-  have := hK.perfectRing
-  have : CharP K p := hK.charP_of_nontrivial
-  have : Infinite (𝕎 K ⧸ Ideal.span {(p : 𝕎 K)}) := .of_injective _
-    (WittVector.quotientPEquivOfNatCastEqZero (CharP.cast_eq_zero K p)).symm.injective
+        Λ ∈ (wittDyckChains p k q'.height (2 * n)).obj S → q' = q := by
+  have := S.property.perfectRing
+  have : Infinite (𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)}) := .of_injective _
+    (WittVector.quotientPEquivOfNatCastEqZero S.property.natCast_eq_zero).symm.injective
   obtain ⟨Λ, h0, hΛ, hfree⟩ := exists_isDyckChain_forall_isLevelChord (h := q.height) (d := 2 * n)
-    (hξ := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K))
-    (Λ₀ := standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin 2))
+    (hξ := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 S.obj))
+      (p : 𝕎 S.obj)) (Λ₀ := standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin 2))
     (by simpa using infinite_setOf_hasRelativePosition_single 1) (by simp [← hq])
-  refine ⟨Λ, mem_wittDyckChains_field_iff.2 ⟨h0, hΛ⟩, fun q' hq' hΛ' ↦ ?_⟩
+  refine ⟨Λ, mem_wittDyckChains_of_isDyckChain h0 hΛ, fun q' hq' hΛ' ↦ ?_⟩
   -- All equations of the chain come from chords of `q`, so the chords of `q'` are chords of `q`.
   refine (DyckWord.eq_of_isLevelChord_imp hq hq' fun i j hj hij ↦ ?_).symm
   have hh : IsDyckHeight q'.height (2 * n) := by simp [← hq']
   let i' : Fin (2 * n + 1) := ⟨i, Nat.lt_succ_of_le (hij.le.trans hj)⟩
   let j' : Fin (2 * n + 1) := ⟨j, Nat.lt_succ_of_le hj⟩
   exact hfree i' j' hij.le (even_sub_of_forall_step hij.eq fun l hl ↦ hh.step l (hl.2.trans_le hj))
-    ((mem_wittDyckChains_field_iff.1 hΛ').2.eq_smul i' j' hij)
+    ((mem_wittDyckChains.1 hΛ').2.2 i' j' hij)
 
-/-- Let `T` be a set of Dyck words of semilength `n`. Over an infinite perfect field, the Dyck
+/-- Let `T` be a set of Dyck words of semilength `n`. Over an infinite perfect algebra, the Dyck
 chains for a Dyck word `q` of semilength `n` are covered by those for the words in `T` only if `q`
 is in `T`. For `T = {q'}` this says that each Dyck chain for `q` is one for `q'` only if
 `q = q'`. -/
 theorem wittDyckChains_height_obj_subset_biUnion_iff {T : Set DyckWord} (hq : q.semilength = n)
     (hT : ∀ q' ∈ T, q'.semilength = n) :
-    (wittDyckChains p k q.height (2 * n)).obj ⟨.of k K, hK⟩ ⊆
-      ⋃ q' ∈ T, (wittDyckChains p k q'.height (2 * n)).obj ⟨.of k K, hK⟩ ↔ q ∈ T := by
+    (wittDyckChains p k q.height (2 * n)).obj S ⊆
+      ⋃ q' ∈ T, (wittDyckChains p k q'.height (2 * n)).obj S ↔ q ∈ T := by
   refine ⟨fun hle ↦ ?_, fun h ↦ Set.subset_biUnion_of_mem
-    (u := fun q' : DyckWord ↦ (wittDyckChains p k q'.height (2 * n)).obj ⟨.of k K, hK⟩) h⟩
-  obtain ⟨Λ, hΛ, H⟩ := exists_mem_wittDyckChains_height_forall_eq (hK := hK) hq
+    (u := fun q' : DyckWord ↦ (wittDyckChains p k q'.height (2 * n)).obj S) h⟩
+  obtain ⟨Λ, hΛ, H⟩ := exists_mem_wittDyckChains_height_forall_eq (S := S) hq
   obtain ⟨q', hq', hΛ'⟩ := Set.mem_iUnion₂.1 (hle hΛ)
   exact H q' (hT q' hq') hΛ' ▸ hq'
 
-end Field
+end Infinite
 
 /-- **The loci of two different Dyck words of the same semilength `n` are not contained in each
 other**, if `p` is not a unit in `k`. If it is one, the loci have no points over nonzero rings. -/
@@ -321,7 +329,9 @@ theorem wittDyckChains_height_le_height_iff (hp : ¬ IsUnit (p : k)) {q q' : Dyc
       Ideal.Quotient.eq_zero_iff_mem.2 hpm, map_zero])
   have hK : CommAlgCat.isPerfectFpAlgebra p (.of k K) :=
     CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero K p⟩
-  exact (wittDyckChains_height_obj_subset_biUnion_iff (K := K) (hK := hK) (T := {q'}) hq
+  let S : PerfectFpAlgCat.{u} p k := ⟨.of k K, hK⟩
+  have : Infinite S.obj := inferInstanceAs (Infinite K)
+  exact (wittDyckChains_height_obj_subset_biUnion_iff (S := S) (T := {q'}) hq
     (by simpa using hq')).1 (by simpa only [Set.biUnion_singleton] using hle _)
 
 variable (n) in

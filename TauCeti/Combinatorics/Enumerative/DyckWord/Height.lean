@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Enumerative.DyckWord
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
 # Heights and level chords of Dyck words
@@ -25,8 +25,8 @@ chord which joins a letter `U` to its matching letter `D`. We show that among th
 given semilength `n`, a word is determined by its chords `(i, j)` with `j ≤ 2 * n`, and more
 precisely that the sets of these chords of two different words are not contained in each other.
 
-The distances from the first vertex along a walk in a forest are such heights, and the walk is at
-the same vertex at both ends of a level chord.
+The distances from the first vertex along a walk in a bipartite graph are such heights. In a forest,
+the walk is at the same vertex at both ends of a level chord.
 
 ## Main definitions
 
@@ -40,11 +40,12 @@ the same vertex at both ends of a level chord.
 * `TauCeti.exists_isLevelChord_of_down` and `TauCeti.exists_isLevelChord_of_up`: a step down is
   matched by an earlier step up if `h` was low enough before, and a step up begins a chord if `h`
   comes back later.
-* `SimpleGraph.IsAcyclic.isDyckHeight_dist` and `SimpleGraph.IsAcyclic.eq_of_isLevelChord_dist`: the
-  distances along a walk in a forest, and its level chords.
+* `SimpleGraph.Colorable.isDyckHeight_dist` and `SimpleGraph.IsAcyclic.eq_of_isLevelChord_dist`: the
+  distances along a walk in a bipartite graph, and its level chords in a forest.
 * `DyckWord.getElem_eq_U_iff` and `DyckWord.getElem_eq_D_iff`: the letters `U` are the steps up, and
   the letters `D` are the steps down.
-* `DyckWord.height_add` and `DyckWord.height_nest_succ`: the heights of `p + q` and of `p.nest`.
+* `DyckWord.height_add`, `DyckWord.height_nest_succ` and `DyckWord.height_reverse`: the heights of
+  `p + q`, of `p.nest` and of `p.reverse`.
 * `DyckWord.exists_height_eq_iff`: the height functions of Dyck words.
 * `DyckWord.eq_of_isLevelChord_imp`: a Dyck word of the same semilength as `p` whose chords, up to
   the end of the word, are chords of `p` is equal to `p`.
@@ -211,32 +212,33 @@ theorem exists_isLevelChord_of_up (hi : i < d) (hd : h d ≤ h i) (hup : h i ≤
 
 end TauCeti
 
-/-! ### Walks in forests -/
+/-! ### Walks in bipartite graphs and forests -/
 
-namespace SimpleGraph.IsAcyclic
+namespace SimpleGraph
 
 open TauCeti
 
 variable {V : Type*} {G : SimpleGraph V} {v : ℕ → V} {d i j : ℕ}
 
-/-- The distances from the first vertex along a walk of `d` steps in a forest are the heights of a
-prefix of a Dyck word. -/
-theorem isDyckHeight_dist (hG : G.IsAcyclic) (hv : ∀ k < d, G.Adj (v k) (v (k + 1))) :
-    IsDyckHeight (fun k ↦ G.dist (v 0) (v k)) d := by
+/-- The distances from the first vertex along a walk of `d` steps in a bipartite graph are the
+heights of a prefix of a Dyck word. -/
+theorem Colorable.isDyckHeight_dist (hG : G.Colorable 2)
+    (hv : ∀ k < d, G.Adj (v k) (v (k + 1))) : IsDyckHeight (fun k ↦ G.dist (v 0) (v k)) d := by
   refine ⟨dist_self, fun k hk ↦ ?_⟩
   have hr : G.Reachable (v 0) (v k) := by
     clear * - hv hk
     induction k with
     | zero => rfl
     | succ k ih => exact (ih (by omega)).trans (hv k (by omega)).reachable
-  exact (hG.dist_eq_dist_add_one_of_adj_of_reachable (v 0) (hv k hk) hr).symm
+  have := hG.dist_eq_dist_add_one_of_adj_of_reachable (v 0) (hv k hk) hr
+  omega
 
 /-- **Level chords of a walk in a forest.** If a walk of `d` steps in a forest comes back to the
 same distance from its first vertex without getting closer to it in between, it comes back to the
 same vertex. -/
-theorem eq_of_isLevelChord_dist (hG : G.IsAcyclic) (hv : ∀ k < d, G.Adj (v k) (v (k + 1)))
+theorem IsAcyclic.eq_of_isLevelChord_dist (hG : G.IsAcyclic) (hv : ∀ k < d, G.Adj (v k) (v (k + 1)))
     (hij : IsLevelChord (fun k ↦ G.dist (v 0) (v k)) i j) (hj : j ≤ d) : v i = v j := by
-  have hh := hG.isDyckHeight_dist hv
+  have hh := hG.isBipartite.isDyckHeight_dist hv
   induction j using Nat.strong_induction_on generalizing i with | _ j ih =>
   obtain rfl | hlt := hij.le.eq_or_lt
   · rfl
@@ -255,7 +257,7 @@ theorem eq_of_isLevelChord_dist (hG : G.IsAcyclic) (hv : ∀ k < d, G.Adj (v k) 
   exact (ih m (by have := hm.2; omega) (hij.of_trans_right hm₁ hm.1) (by have := hm.2; omega)).trans
     ((hG.existsUnique_adj_dist_lt hr hne).unique ⟨hadj, by omega⟩ ⟨hv j hj, by omega⟩)
 
-end SimpleGraph.IsAcyclic
+end SimpleGraph
 
 namespace DyckWord
 

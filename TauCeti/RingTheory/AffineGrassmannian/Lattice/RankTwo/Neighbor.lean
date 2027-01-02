@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Neighbouring lattices in rank two
@@ -38,7 +37,7 @@ of a lattice by explicit matrices, over more general rings.
 
 public section
 
-open Equiv Matrix
+open Equiv Matrix SemidirectProduct
 
 namespace TauCeti.ProjectiveLattice
 
@@ -54,33 +53,14 @@ theorem HasRelativePosition.single_scalar_smul
   convert (hasRelativePosition_scalar_smul_iff 1).2 h.symm using 2 with i
   fin_cases i <;> simp
 
-/-- Exchanging the coordinates maps the lattice `⟨e₀, ξ e₁⟩` to `⟨ξ e₀, e₁⟩`. -/
-private theorem permutationGL_swap_smul_standardChain_zero :
-    (permutationGL (swap 0 1) : GL (Fin 2) K) • standardChain hξ (0 : Fin 2) =
-      diagonal (Pi.single 0 1) hξ := by
-  rw [standardChain_def, permutationGL_smul_diagonal]
-  congr 1
-  ext i
-  fin_cases i <;> simp
-
-/-- The lattices `g B²` and `g ⟨e₀, ξ e₁⟩` are neighbours. -/
-theorem hasRelativePosition_single_smul_standard_smul_standardChain_zero (g : GL (Fin 2) K) :
-    HasRelativePosition hξ (Pi.single 0 1) (g • standard B K (Fin 2))
-      (g • standardChain hξ 0) := by
-  rw [hasRelativePosition_smul_iff,
-    ← hasRelativePosition_standard_map_smul_iff (permutationGL (swap 0 1)), map_permutationGL,
-    permutationGL_swap_smul_standardChain_zero]
-  exact hasRelativePosition_standard_diagonal hξ _
-
-/-- The matrices `(1 + c E₀₁) s` stabilize the standard lattice. -/
-private theorem mul_transvectionUnit_mul_permutationGL_smul_standard (g : GL (Fin 2) K) (c : B) :
-    (g * transvectionUnit zero_ne_one (algebraMap B K c) * permutationGL (swap 0 1)) •
-      standard B K (Fin 2) = g • standard B K (Fin 2) := by
-  let s : GL (Fin 2) B := transvectionUnit zero_ne_one c * permutationGL (swap 0 1)
-  have hs : transvectionUnit zero_ne_one (algebraMap B K c) * permutationGL (swap 0 1) =
-      GeneralLinearGroup.map (algebraMap B K) s := by
-    rw [map_mul, map_transvectionUnit, map_permutationGL]
-  rw [mul_assoc, hs, mul_smul, map_smul_standard]
+/-- The chains `g (1 + c E₀₁) s L` are in relative position `s` to `g L`, for the standard chain `L`
+and the transposition `s`. -/
+private theorem hasChainPosition_swap_transvectionUnit_smul (g : GL (Fin 2) K) (c : B) :
+    HasChainPosition hξ (inr (swap 0 1)) (fun i : Fin 2 ↦ g • standardChain hξ i) fun i ↦
+      (g * transvectionUnit zero_ne_one (algebraMap B K c) * permutationGL (swap 0 1)) •
+        standardChain hξ i :=
+  (hasChainPosition_swap_smul_standardChain_iff
+    (Fin.covBy_iff.2 (Nat.covBy_iff_add_one_eq.2 rfl))).2 ⟨c, rfl⟩
 
 /-- The lattices `g B²` and `g ⟨ξ e₀, e₁ + c e₀⟩` are neighbours. Here `⟨e₀, ξ e₁⟩` is the first
 member of the standard chain, and `⟨ξ e₀, e₁ + c e₀⟩` is its image under `(1 + c E₀₁) s`, where `s`
@@ -89,9 +69,11 @@ theorem hasRelativePosition_single_smul_standard_transvectionUnit_smul (g : GL (
     HasRelativePosition hξ (Pi.single 0 1) (g • standard B K (Fin 2))
       ((g * transvectionUnit zero_ne_one (algebraMap B K c) * permutationGL (swap 0 1)) •
         standardChain hξ 0) := by
-  have h := hasRelativePosition_single_smul_standard_smul_standardChain_zero (hξ := hξ)
-    (g * transvectionUnit zero_ne_one (algebraMap B K c) * permutationGL (swap 0 1))
-  rwa [mul_transvectionUnit_mul_permutationGL_smul_standard] at h
+  have h := (hasChainPosition_swap_transvectionUnit_smul (hξ := hξ) g c).hasRelativePosition 1 0
+  rw [standardChain_of_isMax (i := 1) fun j _ ↦ by omega] at h
+  convert h using 1
+  ext k
+  fin_cases k <;> simp [chainPosition_apply]
 
 /-- The lattices `g ⟨ξ e₀, e₁ + c e₀⟩` and `g ⟨ξ e₀, e₁ + c' e₀⟩` are equal exactly when `ξ` divides
 `c' - c`. -/
@@ -103,10 +85,11 @@ theorem smul_standardChain_zero_eq_iff {g : GL (Fin 2) K} {c c' : B} :
   rw [← smul_standardChain_swap_eq_iff (K := K) (hξ := hξ) (g := g) (zero_lt_one' (Fin 2)),
     funext_iff, Fin.forall_fin_two]
   -- The other member of both chains is `g B²`.
-  refine (and_iff_left ?_).symm
-  rw [standardChain_of_isMax (i := 1) fun j _ ↦ by omega]
-  exact (mul_transvectionUnit_mul_permutationGL_smul_standard g c).trans
-    (mul_transvectionUnit_mul_permutationGL_smul_standard g c').symm
+  have h (c : B) :=
+    (hasChainPosition_swap_transvectionUnit_smul (hξ := hξ) g c).hasRelativePosition 1 1
+  simp only [chainPosition_of_isMax _ (i := (1 : Fin 2)) fun j _ ↦ by omega, left_inr,
+    Pi.one_apply, toAdd_one, neg_zero] at h
+  exact (and_iff_left ((h c).eq.symm.trans (h c').eq)).symm
 
 /-- If the residue ring `B ⧸ (ξ)` is infinite, the lattice `g B²` has infinitely many neighbours. -/
 theorem infinite_setOf_hasRelativePosition_single [Infinite (B ⧸ Ideal.span {ξ})]
