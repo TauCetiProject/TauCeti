@@ -11,6 +11,7 @@ public import TauCeti.Topology.ContinuousMap.Bounded.Tendsto
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 public import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.Topology.Order.Compact
 public import TauCeti.Topology.ContinuousMap.Bounded.CompLeft
 import Mathlib.Analysis.CStarAlgebra.Hom
 
