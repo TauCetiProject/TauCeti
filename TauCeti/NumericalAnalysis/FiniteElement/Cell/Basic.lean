@@ -436,6 +436,19 @@ theorem cellInball_le_dist_points {i j : Fin (n + 1)} (hij : i ≠ j) :
     K.cellInball ≤ dist (K.points i) (K.points j) :=
   K.cellInball_def ▸ K.two_mul_inradius_le_dist hij
 
+/-- The heights of a simplex are at most its diameter. -/
+theorem height_le_cellDiam (i : Fin (n + 1)) : K.height i ≤ K.cellDiam := by
+  obtain ⟨j, hj⟩ := exists_ne i
+  exact (K.height_le_dist hj.symm).trans
+    (K.dist_le_cellDiam (K.point_mem_closedInterior i) (K.point_mem_closedInterior j))
+
+/-- If a simplex `K` satisfies `h_K ≤ σ ρ_K`, then its diameter is at most `σ` times each of its
+heights. -/
+theorem cellDiam_le_mul_height {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) (i : Fin (n + 1)) :
+    K.cellDiam ≤ σ * K.height i :=
+  hK.trans (mul_le_mul_of_nonneg_left (K.cellInball_def ▸ K.two_mul_inradius_le_height i)
+    (K.pos_of_cellDiam_le_mul_cellInball hK).le)
+
 /-- If a simplex `K` satisfies `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in a closed
 simplex `K'`, of any dimension, then `h_K ≤ σ h_{K'}`. In particular this compares the diameters
 of two cells of a mesh sharing an edge, such as two cells of dimension at least two sharing a
@@ -590,13 +603,25 @@ theorem euclideanHausdorffMeasure_real_closedInterior_le_cellDiam_mul [NormedAdd
     [BorelSpace P] [NeZero n] (K : Simplex ℝ P n) (i : Fin (n + 1)) :
     μHE[n].real K.closedInterior ≤
       K.cellDiam * μHE[n - 1].real (K.faceOpposite i).closedInterior := by
-  obtain ⟨j, hj⟩ := exists_ne i
-  have hh : K.height i ≤ K.cellDiam := (K.height_le_dist hj.symm).trans
-    (K.dist_le_cellDiam (K.point_mem_closedInterior _) (K.point_mem_closedInterior _))
   rw [← K.volume_eq_euclideanHausdorffMeasure_real_closedInterior, K.volume_eq i,
     volume_eq_euclideanHausdorffMeasure_real_closedInterior]
   exact mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (K.height_pos i).le
-    n.cast_inv_le_one).trans hh) measureReal_nonneg
+    n.cast_inv_le_one).trans (K.height_le_cellDiam i)) measureReal_nonneg
+
+/-- If an `n`-simplex `K` satisfies `h_K ≤ σ ρ_K`, then its diameter times the
+`(n - 1)`-dimensional measure of any of its facets is at most `σ n` times its `n`-dimensional
+measure. -/
+theorem cellDiam_mul_euclideanHausdorffMeasure_real_closedInterior_le [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P]
+    [BorelSpace P] [NeZero n] (K : Simplex ℝ P n) {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball)
+    (i : Fin (n + 1)) :
+    K.cellDiam * μHE[n - 1].real (K.faceOpposite i).closedInterior ≤
+      σ * n * μHE[n].real K.closedInterior := by
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
+  rw [← K.volume_eq_euclideanHausdorffMeasure_real_closedInterior, K.volume_eq i,
+    volume_eq_euclideanHausdorffMeasure_real_closedInterior, mul_assoc σ, mul_assoc (n : ℝ)⁻¹,
+    mul_inv_cancel_left₀ hn, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (K.cellDiam_le_mul_height hK i) measureReal_nonneg
 
 /-- A function continuous on a closed simplex is integrable on it for normalized Euclidean
 Hausdorff measure in the dimension of the simplex. -/

@@ -53,6 +53,8 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
   affine functions.
 * `TauCeti.SimplicialMesh.exists_gradient_ae_eq_const_of_mem_lagrangeSpace_one`: the weak gradient
   of a piecewise affine function is constant on every cell.
+* `TauCeti.SimplicialMesh.totalDegree_le_of_mem_lagrangeSubmoduleW1p`: a polynomial representing a
+  finite element function of degree `k` on a cell has degree at most `k`.
 
 ## References
 
@@ -421,6 +423,23 @@ theorem exists_cellPolynomial_ae_eq_value_gradient
     huv'.trans ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).aeEq_restrict
       (M.cell i).isClosed_closedInterior.measurableSet),
     M.gradient_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ huv i⟩
+
+/-- A polynomial that represents a finite element function of degree `k` on a cell has degree at
+most `k`. Its gradient represents the weak gradient there, by
+`TauCeti.SimplicialMesh.gradient_ae_eq_of_value_ae_eq`. -/
+theorem totalDegree_le_of_mem_lagrangeSubmoduleW1p {u : W1p volume M.domainOpens p}
+    (hu : u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p) {i : Fin M.numCells}
+    {q : MvPolynomial (Fin d) ℝ} (hq : W1p.value u
+      =ᵐ[volume.restrict (M.cell i).closedInterior] polynomialEvalₗ (Fin d) q) :
+    q.totalDegree ≤ k := by
+  obtain ⟨r, hr, hur, -⟩ := M.exists_cellPolynomial_ae_eq_value_gradient hu i
+  rw [← polynomialEvalₗ_mem_polynomialsDegLE_iff]
+  have h := eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := volume)
+    ((polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ q).2 le_rfl) hr (M.cell i).cellOpen.isOpen
+    ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))
+    (ae_restrict_of_ae_restrict_of_subset (M.cell i).cellOpen_subset_closedInterior
+      (hq.symm.trans hur))
+  rwa [h]
 
 /-- **Piecewise affine functions have piecewise constant gradient.** If a Lagrange function `Q` of
 degree one represents `u ∈ W^{1,p}` of the open mesh domain, then on every closed cell the weak

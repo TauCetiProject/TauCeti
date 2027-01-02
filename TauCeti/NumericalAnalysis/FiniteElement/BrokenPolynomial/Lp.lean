@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Broken polynomials in Lᵖ on a simplicial mesh
@@ -25,7 +26,9 @@ even though the values on shared facets need not agree.
 
 In L² the image of the degree-bounded families is a finite-dimensional subspace.
 Its orthogonal projection is characterized by the cell integrals in the pressure equation
-of the mixed finite element method for diffusion.
+of the mixed finite element method for diffusion. It is contractive on every cell. So every square
+integrable function has the same polynomial moments as a broken polynomial whose norm is no larger
+on any cell (`TauCeti.SimplicialMesh.exists_mem_brokenPoly_moments_eq`).
 -/
 
 public section
@@ -265,5 +268,35 @@ theorem lpNorm_starProjection_brokenPolyLp_le (k : ℕ) (w : Lp ℝ 2 μ) (i : F
     apply mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := ℝ)
     rw [one_mul, RCLike.re_to_real, hinner, real_inner_self_eq_norm_sq]
   simpa only [one_mul, Lp.norm_toLp, toReal_eLpNorm] using h
+
+/-- **The broken L² projection as a family of polynomials.** For every square integrable `g` there
+is a broken polynomial of degree at most `k` with the same moments of degree at most `k` as `g` on
+every cell. Its L² norm on every cell is at most that of `g`. -/
+theorem exists_mem_brokenPoly_moments_eq (k : ℕ) (g : Lp ℝ 2 μ) :
+    ∃ p ∈ M.brokenPoly k,
+      (∀ i (r : P), r.totalDegree ≤ k →
+        ∫ x in (M.cell i).closedInterior, polynomialEvalₗ (Fin d) (p i) x *
+            polynomialEvalₗ (Fin d) r x =
+          ∫ x in (M.cell i).closedInterior, g x * polynomialEvalₗ (Fin d) r x) ∧
+      ∀ i, ∫ x in (M.cell i).closedInterior, polynomialEvalₗ (Fin d) (p i) x ^ 2 ≤
+        ∫ x in (M.cell i).closedInterior, g x ^ 2 := by
+  let v := (M.brokenPolyLp 2 k).starProjection g
+  have hv : v ∈ M.brokenPolyLp 2 k := Submodule.starProjection_apply_mem _ _
+  rw [brokenPolyLp_def, Submodule.mem_map] at hv
+  obtain ⟨p, hp, hp'⟩ := hv
+  have hm := (M.sum_setIntegral_mul_brokenPoly_eq_iff
+    (u := fun j ↦ polynomialEvalₗ (Fin d) (p j)) (v := fun _ ↦ ⇑g)).mp
+      ((M.starProjection_brokenPolyLp_eq_iff (Lp.memLp g) hp).mp
+        (by rw [Lp.toLp_coeFn]; exact hp'.symm))
+  refine ⟨p, hp, hm, fun i ↦ ?_⟩
+  have hpi : ⇑v =ᵐ[volume.restrict (M.cell i).closedInterior] polynomialEvalₗ (Fin d) (p i) :=
+    hp' ▸ M.coeFn_brokenPolyToLp 2 p i
+  have h := pow_le_pow_left₀ lpNorm_nonneg (M.lpNorm_starProjection_brokenPolyLp_le k g i) 2
+  have hle := M.restrict_closedInterior_le i
+  rw [← toReal_eLpNorm, ← toReal_eLpNorm,
+    ← integral_norm_sq_eq_toReal_eLpNorm_sq ((Lp.aestronglyMeasurable g).mono_measure hle),
+    ← integral_norm_sq_eq_toReal_eLpNorm_sq ((Lp.aestronglyMeasurable v).mono_measure hle)] at h
+  simp only [Real.norm_eq_abs, sq_abs] at h
+  exact (integral_congr_ae (hpi.symm.pow_const 2)).trans_le h
 
 end TauCeti.SimplicialMesh

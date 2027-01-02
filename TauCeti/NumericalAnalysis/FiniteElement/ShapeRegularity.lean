@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.MeanInequalities.Pow
@@ -16,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 
 /-!
 # Local consequences of shape regularity
@@ -39,7 +41,9 @@ patches of cells into global estimates.
   common point visits each cell of its star at most once, which bounds its length by the overlap.
   For estimates whose constants are fixed before the mesh,
   `TauCeti.SimplicialMesh.exists_cellDiam_le_mul_cellDiam_of_inter_nonempty` states the comparison
-  with one constant `κ ≥ 1` depending only on `d` and `σ`.
+  with one constant `κ ≥ 1` depending only on `d` and `σ`, and
+  `TauCeti.SimplicialMesh.exists_sq_cellDiam_mul_volume_le` compares the scaling factors
+  `h_K² / |K|` of a cell with those of the cells touching it and of their facets.
 
 In dimension one the comparison of neighbouring cells fails: every mesh of intervals satisfies
 `h_K = ρ_K`, while the adjacent cells `[0, 1]` and `[1, 1 + ε]` have diameters in ratio `1 / ε`.
@@ -202,15 +206,8 @@ theorem SharesFacet.volume_div_cellDiam_sq_le {M : SimplicialMesh d} {i j : Fin 
   obtain ⟨a, b, hab⟩ := M.sharesFacet_iff_exists_neighborFacet_eq_some.mp h
   have hv := M.volume_faceOpposite_eq_of_neighborFacet_eq_some hab
   have hσ' := (M.cell j).pos_of_cellDiam_le_mul_cellInball hσ
-  have hi : (M.cell i).height a ≤ (M.cell i).cellDiam := by
-    obtain ⟨c, hc⟩ := exists_ne a
-    exact ((M.cell i).height_le_dist hc.symm).trans
-      ((M.cell i).dist_le_cellDiam ((M.cell i).point_mem_closedInterior a)
-        ((M.cell i).point_mem_closedInterior c))
-  have hj : (M.cell j).cellDiam ≤ σ * (M.cell j).height b := by
-    rw [Affine.Simplex.cellInball_def] at hσ
-    exact hσ.trans (mul_le_mul_of_nonneg_left ((M.cell j).two_mul_inradius_le_height b)
-      hσ'.le)
+  have hi := (M.cell i).height_le_cellDiam a
+  have hj := (M.cell j).cellDiam_le_mul_height hσ b
   rw [← mul_div_assoc, div_le_div_iff₀ (sq_pos_of_pos (M.cell i).cellDiam_pos)
     (sq_pos_of_pos (M.cell j).cellDiam_pos), (M.cell i).volume_eq a, (M.cell j).volume_eq b, hv,
     sq (M.cell j).cellDiam]
@@ -304,5 +301,60 @@ theorem exists_cellDiam_pow_le_mul_volume (σ : ℝ) :
   apply (pow_le_pow_left₀ (M.cell i).cellDiam_nonneg hdiam d).trans
   rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hV, mul_assoc]
   exact mul_le_mul_of_nonneg_left hvol (by positivity)
+
+/-- **Comparison of touching cells.** On a shape-regular mesh with connected stars, let the cells
+`K_i` and `K_j` touch, and let `d ≥ 2` or `i = j`. Then `h_i² |K_j| ≤ C h_j² |K_i|`, and
+`h_i² |F| ≤ C h_j |K_i|` for every facet `F` of `K_j`. The constant depends only on `d` and `σ`. -/
+theorem exists_sq_cellDiam_mul_volume_le (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ i j : Fin M.numCells, i = j ∨ 2 ≤ d →
+        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        (M.cell i).cellDiam ^ 2 * (M.cell j).volume ≤
+            C * (M.cell j).cellDiam ^ 2 * (M.cell i).volume ∧
+          ∀ a, (M.cell i).cellDiam ^ 2 * ((M.cell j).faceOpposite a).volume ≤
+            C * (M.cell j).cellDiam * (M.cell i).volume := by
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
+  obtain ⟨B, hB, hvol⟩ := exists_cellDiam_pow_le_mul_volume (d := d) σ
+  obtain ⟨S, hS, hsize⟩ := Simplex.exists_cellSize_le_and_cellDiam_le d σ
+  have hvol_le (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) :
+      K.volume ≤ S ^ d * K.cellDiam ^ d := by
+    rw [K.volume_eq_volume_real_closedInterior (by simp), ← K.cellSize_pow, ← mul_pow]
+    exact pow_le_pow_left₀ K.cellSize_nonneg (hsize K).1 d
+  let C := κ ^ 2 * (S ^ d * B)
+  have _hC : 0 ≤ C := by positivity
+  refine ⟨C + |σ| * d * C, by positivity, fun M hσ hM i j h hij ↦ ?_⟩
+  have hi := (M.cell i).cellDiam_nonneg
+  have hj := (M.cell j).cellDiam_pos
+  have _hvi := (M.cell i).volume_pos
+  have h₁ : (M.cell i).cellDiam ^ 2 * (M.cell j).volume ≤
+      C * (M.cell j).cellDiam ^ 2 * (M.cell i).volume := by
+    have h₂ := hvol M hσ hM (h.imp_left Eq.symm) (inter_comm _ _ ▸ hij)
+    rw [← (M.cell i).volume_eq_volume_real_closedInterior (by simp)] at h₂
+    calc _ ≤ (κ * (M.cell j).cellDiam) ^ 2 * (S ^ d * (B * (M.cell i).volume)) := by
+          gcongr
+          · exact hcmp M hσ hM h hij
+          · exact (hvol_le _).trans (mul_le_mul_of_nonneg_left h₂ (by positivity))
+      _ = _ := by ring
+  have hfacet_le (j a) : (M.cell j).cellDiam * ((M.cell j).faceOpposite a).volume ≤
+      σ * d * (M.cell j).volume := by
+    simpa only [Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior] using
+      (M.cell j).cellDiam_mul_euclideanHausdorffMeasure_real_closedInterior_le (hσ j) a
+  refine ⟨h₁.trans ?_, fun a ↦ le_of_mul_le_mul_left ?_ hj⟩
+  · gcongr
+    exact le_add_of_nonneg_right (by positivity)
+  · calc _ = (M.cell i).cellDiam ^ 2 *
+          ((M.cell j).cellDiam * ((M.cell j).faceOpposite a).volume) := by ring
+      _ ≤ (M.cell i).cellDiam ^ 2 * (|σ| * d * (M.cell j).volume) := by
+          have := (M.cell j).volume_pos.le
+          refine mul_le_mul_of_nonneg_left ((hfacet_le j a).trans ?_)
+            (sq_nonneg _)
+          gcongr
+          exact le_abs_self σ
+      _ = |σ| * d * ((M.cell i).cellDiam ^ 2 * (M.cell j).volume) := by ring
+      _ ≤ |σ| * d * (C * (M.cell j).cellDiam ^ 2 * (M.cell i).volume) := by gcongr
+      _ ≤ _ := by
+          have : 0 ≤ C * (M.cell j).cellDiam ^ 2 * (M.cell i).volume := by positivity
+          linarith
 
 end TauCeti.SimplicialMesh
