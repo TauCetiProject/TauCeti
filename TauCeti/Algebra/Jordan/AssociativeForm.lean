@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Algebra.Jordan.Peirce
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
 import Mathlib.Algebra.Order.Invertible
 import TauCeti.Algebra.Jordan.Quadratic
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair

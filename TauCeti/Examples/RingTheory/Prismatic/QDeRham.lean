@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Ring.QInteger
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.RingTheory.PowerSeries.QInteger
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.Prismatic.Bounded
@@ -26,7 +27,10 @@ for the variable of `ℤ_[p]⟦t⟧`, so that `q = 1 + t`:
 * `p ∉ (q - 1, q ^ p - 1)`, so the same condition fails for `I = (q - 1)`, and `(q - 1)` is not
   the ideal of a prism;
 * `p` is a nonzerodivisor modulo every power of `[p]_q`;
-* `ℤ_p⟦q - 1⟧` is classically `(p, [p]_q)`-adically complete.
+* `ℤ_p⟦q - 1⟧` is classically `(p, [p]_q)`-adically complete;
+* `ℤ_p⟦q - 1⟧` is not a perfect `δ`-ring;
+* `ℤ_p⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]` by `q ↦ ζ`, for a primitive `p`-th root of unity `ζ` in an
+  extension field of `ℚ_p`; for `p = 2` this is `ℤ_2⟦q - 1⟧ ⧸ (1 + q) ≃ ℤ_2`, `q ↦ -1`.
 
 ## References
 
@@ -93,5 +97,32 @@ example : IsAdicComplete
   let := DeltaRing.qDeRham p
   rw [← Prism.qDeRham_ideal]
   exact Prism.isBounded_qDeRham.isAdicComplete
+
+/-- **The `q`-de Rham prism is not perfect.** -/
+example : letI := DeltaRing.qDeRham p; ¬ DeltaRing.IsPerfect p (PowerSeries ℤ_[p]) :=
+  DeltaRing.not_isPerfect_qDeRham
+
+/-- **`ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]`** by `q ↦ ζ`, for a primitive `p`-th root of unity `ζ` in a
+field `L` over `ℤ_[p]`. Such a field contains `ℚ_p`. -/
+example {L : Type*} [Field L] [Algebra ℤ_[p] L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ p) :
+    letI := DeltaRing.qDeRham p
+    ∃ e : (PowerSeries ℤ_[p] ⧸ (Prism.qDeRham p).ideal) ≃ₐ[ℤ_[p]] Algebra.adjoin ℤ_[p] {ζ},
+      (e (Ideal.Quotient.mk _ (q p)) : L) = ζ := by
+  let := DeltaRing.qDeRham p
+  have hζ' : IsPrimitiveRoot
+      (⟨ζ, Algebra.self_mem_adjoin_singleton ℤ_[p] ζ⟩ : Algebra.adjoin ℤ_[p] {ζ}) p :=
+    IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ
+  exact ⟨Prism.qDeRhamReductionEquiv hζ' (Algebra.adjoin_singleton_subtype_mk_eq_top ζ),
+    by simp [q]⟩
+
+/-- **The case `p = 2`**: `ℤ_2⟦q - 1⟧ ⧸ (1 + q) ≃ ℤ_2` by `q ↦ -1`. -/
+example :
+    letI := DeltaRing.qDeRham 2
+    ∃ e : (PowerSeries ℤ_[2] ⧸ (Prism.qDeRham 2).ideal) ≃ₐ[ℤ_[2]] ℤ_[2],
+      e (Ideal.Quotient.mk _ (q 2)) = -1 := by
+  let := DeltaRing.qDeRham 2
+  exact ⟨Prism.qDeRhamReductionEquiv (IsPrimitiveRoot.neg_one 0 (by decide))
+    (Subsingleton.elim _ _), by simp [q]⟩
 
 end TauCeti.Examples.QDeRham

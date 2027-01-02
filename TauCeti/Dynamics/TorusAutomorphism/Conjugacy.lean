@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus.Lift
 
 /-!
-# Topological conjugacies of hyperbolic toral automorphisms are affine
+# Topological conjugacies of hyperbolic toral endomorphisms are affine
 
 Let `A` and `B` be square integer matrices and `f_A = TauCeti.toralEndomorphism A`, `f_B` the
 endomorphisms of the torus `UnitAddTorus ι = (ℝ / ℤ)^ι` that they induce. Suppose that `B` is
@@ -23,6 +23,8 @@ affine: there is an integer matrix `C` with `C A = B C` and `h x = f_C x + h 0`
 (`TauCeti.exists_eq_toralEndomorphism_add_of_semiconj`). If `h` is a homeomorphism and
 `det B ≠ 0`, then `f_A = h⁻¹ ∘ f_B ∘ h` is surjective and `det C = ±1`
 (`TauCeti.exists_eq_toralEndomorphism_add_of_comp_eq`); this is the theorem of Adler and Palais.
+Their paper is about automorphisms, while here `f_A` and `f_B` need not be invertible: `A = B = (2)`
+gives the doubling map of the circle.
 
 The proof lifts `h` to a continuous map `H` of `ι → ℝ` with `H (y + v) = H y + C v` for integer
 vectors `v` (`TauCeti.UnitAddTorus.exists_continuous_lift_add_mulVec`). The conjugacy relation
@@ -152,7 +154,8 @@ theorem exists_eq_toralEndomorphism_add_of_semiconj {A B : Matrix ι ι ℤ}
   ext i
   simp
 
-/-- **Topological conjugacies of hyperbolic toral automorphisms are affine** (Adler–Palais). Let
+/-- **Topological conjugacies of hyperbolic toral endomorphisms are affine** (Adler–Palais, whose
+paper is about automorphisms; here `f_A` and `f_B` need not be invertible). Let
 `A` and `B` be square integer matrices with `det B ≠ 0` and no complex eigenvalue of `B` of modulus
 `1`. If a homeomorphism `h` of the torus satisfies `h ∘ f_A = f_B ∘ h`, then there is an integer
 matrix `C` with `det C = ±1` and `C A = B C` such that `h x = f_C x + h 0` for every `x`. -/

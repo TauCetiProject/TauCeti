@@ -352,11 +352,9 @@ theorem hasWittRelativePositionLE_iff_of_subsingleton [Subsingleton ι] :
 are equal. -/
 theorem hasWittRelativePosition_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
     HasWittRelativePosition 0 Λ Λ' ↔ Λ = Λ' := by
-  refine ⟨fun h ↦ le_antisymm ?_ ?_, ?_⟩
-  · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.le
-  · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.ge
-  · rintro rfl K _ _ _ φ
-    exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
+  refine ⟨fun h ↦ (eq_iff_forall_perfectField hA).2 fun _ _ _ _ φ ↦ (h φ).eq, ?_⟩
+  rintro rfl K _ _ _ φ
+  exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
 
 /-- Over a perfect ring with `p = 0`, two lattices are in relative position at most zero exactly
 when they are equal. -/
