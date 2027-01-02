@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.Convergence.OptionalSampling
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
@@ -34,7 +35,8 @@ surely.
 
 * `TauCeti.IsSquareIntegrable X ℱ μ`: `X` is a martingale for `ℱ` and `μ`, with càdlàg paths and
   bounded in `L²`.
-* Algebra: `IsSquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`, the zero process
+* Algebra: `IsSquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`, subtraction of the initial
+  value `IsSquareIntegrable.sub_bot`, the zero process
   `MeasureTheory.Filtration.isSquareIntegrable_zero`, constants
   `MeasureTheory.Filtration.isSquareIntegrable_const` and
   `MeasureTheory.StronglyMeasurable.isSquareIntegrable_const_fun`, and images by continuous linear
@@ -62,7 +64,8 @@ surely.
   every stopping time `τ`, with `X_τ = X_∞` on `{τ = ⊤}`
   (`IsSquareIntegrable.condExp_limitProcess_ae_eq_stoppedValue'`,
   `IsSquareIntegrable.memLp_two_stoppedValue'`), and it is the terminal value of `X^τ`
-  (`IsSquareIntegrable.limitProcess_stoppedProcess`).
+  (`IsSquareIntegrable.limitProcess_stoppedProcess`), and that of `1_{τ > ⊥} X^τ` is
+  `1_{τ > ⊥} X_τ` (`IsSquareIntegrable.limitProcess_stopIndicator`).
 * Constructions: a strongly adapted càdlàg version of `t ↦ E[ξ | ℱ_t]` with `ξ ∈ L²`
   (`MeasureTheory.StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp`), and a càdlàg martingale
   stopped at a fixed time at which its value is in `L²`
@@ -201,6 +204,15 @@ theorem neg [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) :
 theorem sub [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) (hY : IsSquareIntegrable Y ℱ μ) :
     IsSquareIntegrable (X - Y) ℱ μ := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
+
+/-- A square-integrable martingale minus its initial value is a square-integrable martingale. -/
+theorem sub_bot [OrderBot ι] [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) :
+    IsSquareIntegrable (X - fun _ ↦ X ⊥) ℱ μ :=
+  hX.martingale.sub_bot.isSquareIntegrable_of_eLpNorm_le
+    (fun ω ↦ (hX.isCadlag ω).sub IsCadlag.const)
+    (ENNReal.add_ne_top.2 ⟨hX.iSup_eLpNorm_lt_top.ne, hX.iSup_eLpNorm_lt_top.ne⟩) fun t ↦
+      (eLpNorm_sub_le one_le_two).trans <| add_le_add
+        (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t) (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) ⊥)
 
 /-- A continuous linear map between Banach spaces sends square-integrable martingales to
 square-integrable martingales. -/
@@ -493,6 +505,16 @@ theorem limitProcess_stoppedProcess (hE : HasRNP E) (hX : IsSquareIntegrable X �
     ℱ.limitProcess (stoppedProcess X τ) μ =ᵐ[μ] ℱ.stoppedValue' X τ μ := by
   borelize ι
   exact (hX.hasLimitProcess hE).limitProcess_stoppedProcess hX.isStronglyProgressive hτ
+
+omit [Nonempty ι] in
+/-- The terminal value of `1_{τ > ⊥} X^τ`, for a square-integrable martingale `X` and a stopping
+time `τ`, is `1_{τ > ⊥} X_τ`, for values in a space with the Radon–Nikodým property. -/
+theorem limitProcess_stopIndicator [OrderBot ι] (hE : HasRNP E) (hX : IsSquareIntegrable X ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) :
+    ℱ.limitProcess (stopIndicator τ X) μ =ᵐ[μ]
+      {ω | ⊥ < τ ω}.indicator (ℱ.stoppedValue' X τ μ) := by
+  borelize ι
+  exact (hX.hasLimitProcess hE).limitProcess_stopIndicator hX.isStronglyProgressive hτ
 
 end IsSquareIntegrable
 

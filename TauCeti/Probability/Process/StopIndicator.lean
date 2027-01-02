@@ -32,7 +32,8 @@ deterministic positive time passes from each path of `X` to the same path of `st
 (`MeasureTheory.prop_stopIndicator_of_prop`). So the processes whose every path has the property
 form a stable class (`ProbabilityTheory.isStable_forall_path`), and so do the processes whose almost
 every path has it (`ProbabilityTheory.isStable_ae_path`). Monotonicity and right continuity are
-preserved in this way on each path (`Monotone.stopIndicator`, `IsRightContinuous.stopIndicator`).
+preserved in this way on each path (`Monotone.stopIndicator`, `IsRightContinuous.stopIndicator`), as
+is the absence of jumps (`TauCeti.HasNoJumps.stopIndicator`).
 
 If a pointwise map vanishing at `0` sends the processes with a property `p` to processes with a
 property `q`, it sends the processes which have `p` locally to processes which have `q` locally
@@ -300,6 +301,11 @@ theorem stopIndicator_stopIndicator (σ τ : Ω → WithTop ι) (X : ι → Ω �
   simp_rw [stopIndicator_eq_indicator', stoppedProcess_indicator_comm', Set.indicator_indicator, h,
     stoppedProcess_stoppedProcess]
 
+/-- The operations `stopIndicator σ` and `stopIndicator τ` commute. -/
+theorem stopIndicator_comm (σ τ : Ω → WithTop ι) (X : ι → Ω → E) :
+    stopIndicator σ (stopIndicator τ X) = stopIndicator τ (stopIndicator σ X) := by
+  rw [stopIndicator_stopIndicator, stopIndicator_stopIndicator, inf_comm]
+
 /-- At a sample point where `σ` is at most `τ`, a process stopped at `τ` and then at `σ` is stopped
 at `σ`. -/
 theorem stopIndicator_stopIndicator_apply_of_le (h : σ ω ≤ τ ω) (X : ι → Ω → E) (t : ι) :
@@ -373,6 +379,12 @@ theorem stopIndicator_neg [NegZeroClass E] (τ : Ω → WithTop ι) (X : ι → 
 theorem stopIndicator_sub [SubNegZeroMonoid E] (τ : Ω → WithTop ι) (X Y : ι → Ω → E) :
     stopIndicator τ (X - Y) = stopIndicator τ X - stopIndicator τ Y :=
   stopIndicator_comp₂ τ X Y (· - ·) (sub_zero 0)
+
+/-- Stopping `X - X ⊥` is the same as stopping `X` and then subtracting the initial value of the
+result. -/
+theorem stopIndicator_sub_bot [SubNegZeroMonoid E] (τ : Ω → WithTop ι) (X : ι → Ω → E) :
+    stopIndicator τ (X - fun _ ↦ X ⊥) = stopIndicator τ X - fun _ ↦ stopIndicator τ X ⊥ := by
+  rw [stopIndicator_sub, stopIndicator_const, stopIndicator_bot]
 
 /-- `stopIndicator τ` commutes with multiplication by a constant scalar. -/
 @[simp]
@@ -497,6 +509,15 @@ protected theorem IsRightContinuous.stopIndicator {ι Ω E : Type*} [LinearOrder
     {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
     IsRightContinuous (MeasureTheory.stopIndicator τ X · ω) :=
   MeasureTheory.prop_stopIndicator_of_prop continuous_const.isRightContinuous
+    (fun _ u _ hf ↦ hf.comp_min_const u) hX
+
+/-- If a path of `X` has no jumps, then neither has the same path of `stopIndicator τ X`, for every
+random time `τ`. -/
+protected theorem TauCeti.HasNoJumps.stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] [Zero E] {X : ι → Ω → E}
+    {ω : Ω} (hX : TauCeti.HasNoJumps (X · ω)) (τ : Ω → WithTop ι) :
+    TauCeti.HasNoJumps (MeasureTheory.stopIndicator τ X · ω) :=
+  MeasureTheory.prop_stopIndicator_of_prop (TauCeti.hasNoJumps_const 0)
     (fun _ u _ hf ↦ hf.comp_min_const u) hX
 
 namespace ProbabilityTheory

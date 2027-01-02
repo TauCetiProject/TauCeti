@@ -316,7 +316,7 @@ private theorem exists_compatible_decomposition
     obtain ⟨M, A, hMA⟩ := (hτX n).exists_isSemimartingaleDecomposition
     refine ⟨M, A, hMA.isLocalMartingale,
       ⟨hMA.stronglyAdapted, hMA.hasFiniteVariation⟩, ae_of_all _ fun ω t ↦ ?_⟩
-    rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
+    rw [stopIndicator_sub_bot]
     simp only [Pi.sub_apply, Pi.add_apply, hMA.eq_add t ω]
     abel
   exact ⟨τ, M, A, hτ, hM, hA, hMA, hAA⟩
