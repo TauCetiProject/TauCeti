@@ -113,18 +113,9 @@ private theorem barLeftAct_mem_barDegenerate (i : ℕ) (b : Fin i → B)
       Mm.toRightModule.normalizedBarMk ιA (Mm.barLeftAct k b' x) = 0 :=
     Mm.toRightModule.normalizedBarMk_eq_zero_of_mem_span
       (barLeftAct_mem_span_degenerate hMm hk b' hx)
-  -- The differential and product terms are those of the zero family, which vanish.
-  have h0 (k : ℕ) (hk : k ≠ 0) (b' : Fin k → B) :
-      (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B)
-        (UngradedBarCarrier R A M →ₗ[R] Mm.toRightModule.NormalizedBarCarrier ιA)) k b' x =
-      Mm.toRightModule.normalizedBarMk ιA
-        (ungradedBimoduleLeftFamily (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M)
-          (Mm.barResolution hd).act 0 Fin.elim0 k b' x) := by
-    rw [ungradedBimoduleLeftFamily_apply, barResolution_act_zero_right, hdeg hk]
-    rfl
-  rw [map_add, map_add, ← ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ h0,
-    ← ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ h0,
-    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero _ fun _ _ _ _ => rfl,
+  rw [map_add_ungradedStasheffDiff_add_ungradedStasheffMul_of_map_apply_eq_zero _ _
+      fun k hk _ b' => by
+        rw [ungradedBimoduleLeftFamily_apply, barResolution_act_zero_right, hdeg hk],
     map_zero, map_sum, Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add] at h
   · rw [← h]
     simp only [barResolution_act_zero_right, LinearMap.comp_apply]
@@ -299,6 +290,25 @@ theorem normalizedBarSection_map_add_one (i j : ℕ) :
     (normalizedBarSection hMm hd).map (i + 1) j = 0 :=
   UngradedAInfinityBimoduleHom.ofRightFamily_map_add_one ..
 
+/-- The components of the section after a morphism of bimodules are composite terms in the right
+inputs. -/
+theorem normalizedBarSection_comp_map_apply {N : Type*} [AddCommGroup N] [Module R N]
+    {Nm : UngradedAInfinityBimodule dB dA N} (f : UngradedAInfinityBimoduleHom Nm Mm) (i j : ℕ)
+    (b : Fin i → B) (a : Fin j → A) (x : N) :
+    ((normalizedBarSection hMm hd).comp f).map i j b a x =
+      compMap (Mm.toRightModule.normalizedBarSection ιA hd).map (fun n => f.map i n b) j a x :=
+  UngradedAInfinityBimoduleHom.ofRightFamily_comp_map_apply ..
+
+/-- The components of a morphism of bimodules after the section are composite terms in the right
+inputs. -/
+theorem comp_normalizedBarSection_map_apply {N : Type*} [AddCommGroup N] [Module R N]
+    {Nm : UngradedAInfinityBimodule dB dA N}
+    (f : UngradedAInfinityBimoduleHom (normalizedBarResolution hMm hd) Nm) (i j : ℕ)
+    (b : Fin i → B) (a : Fin j → A) (m : M) :
+    (f.comp (normalizedBarSection hMm hd)).map i j b a m =
+      compMap (fun n => f.map i n b) (Mm.toRightModule.normalizedBarSection ιA hd).map j a m :=
+  UngradedAInfinityBimoduleHom.comp_ofRightFamily_map_apply ..
+
 /-- The section of the normalized bar resolution is strictly unital. -/
 theorem isStrictlyUnital_normalizedBarSection :
     (normalizedBarSection hMm hd).IsStrictlyUnital ιB ιA :=
@@ -422,7 +432,7 @@ theorem normalizedBarAugmentation_comp_normalizedBarSection
     (normalizedBarAugmentation hMm hd).comp (normalizedBarSection hMm hd) =
       UngradedAInfinityBimoduleHom.id Mm := by
   ext i j b a m
-  rw [normalizedBarSection, UngradedAInfinityBimoduleHom.comp_ofRightFamily_map_apply]
+  rw [comp_normalizedBarSection_map_apply]
   cases i with
   | zero =>
     have h := congr(
@@ -478,7 +488,7 @@ noncomputable def normalizedBarHomotopy : UngradedAInfinityBimoduleHom.Homotopy
         UngradedAInfinityRightModuleHom.Homotopy.relation_eq]
       congr 1
       · ext c z
-        rw [normalizedBarSection, UngradedAInfinityBimoduleHom.ofRightFamily_comp_map_apply,
+        rw [normalizedBarSection_comp_map_apply,
           funext fun n => normalizedBarAugmentation_map_zero hMm hd n Fin.elim0,
           UngradedAInfinityRightModuleHom.comp_map]
       · ext c z
@@ -495,8 +505,7 @@ noncomputable def normalizedBarHomotopy : UngradedAInfinityBimoduleHom.Homotopy
         normalizedBarResolution_act_zero_right, normalizedBarLeftAct_mk,
         UngradedAInfinityRightModule.normalizedBarHomotopy_map_mk,
         UngradedAInfinityRightModule.normalizedBarHomotopy_map_mk, normalizedBarLeftAct_mk,
-        ← map_add, barHomotopy_barLeftAct_add hd hi, normalizedBarSection,
-        UngradedAInfinityBimoduleHom.ofRightFamily_comp_map_apply,
+        ← map_add, barHomotopy_barLeftAct_add hd hi, normalizedBarSection_comp_map_apply,
         UngradedAInfinityBimoduleHom.id_map_eq_zero (by omega), compMap_apply, compMap_apply,
         map_sum]
       simp)

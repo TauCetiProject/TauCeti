@@ -46,6 +46,9 @@ Unlike the operations of `Bar M`, its components may have both left and right in
 
 ## Main results
 
+* `TauCeti.UngradedBarCarrier.mapFamily_add_ungradedStasheffDiff_add_ungradedStasheffMul`: a
+  relation of bimodule components on `M` gives the same relation between the induced maps of bar
+  resolutions. It gives the relations of the left operations of `Bar M`.
 * `TauCeti.UngradedAInfinityBimodule.toRightModule_barResolution`: the underlying right module of
   the bar resolution is the bar resolution of the underlying right module.
 * `TauCeti.UngradedAInfinityBimodule.isRightDG_barResolution`: the bar resolution is right
@@ -75,6 +78,62 @@ open UngradedBarCarrier
 
 variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   [AddCommGroup M] [Module R M] {dB : B →ₗ[R] B} {dA : A →ₗ[R] A}
+
+/-! ### Relations of maps of bar resolutions with left inputs -/
+
+/-- **Relations of induced maps with left inputs.** Let `F` be a family of bimodule components, `L`
+a family of operations with left inputs which, when there is a left input, are the maps of bar
+resolutions induced by `F`, and `Ψ` a family of right-module components whose sum with the
+differential and product terms of `F` in the left inputs vanishes. Then the sum of the map induced
+by `Ψ` with the differential and product terms of `L` vanishes. -/
+theorem UngradedBarCarrier.mapFamily_add_ungradedStasheffDiff_add_ungradedStasheffMul
+    {M' : Type*} [AddCommGroup M'] [Module R M']
+    {F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M'))}
+    {L : (i : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M')}
+    (hL : ∀ i ≠ 0, ∀ (b : Fin i → B) x, L i b x = mapFamily (fun n => F i n b) x) {i : ℕ}
+    {b : Fin i → B}
+    {Ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')}
+    (hΨ : ∀ k (a : Fin k → A) m, Ψ k a m +
+      ungradedStasheffDiff (ungradedBimoduleLeftFamily F k a) dB i b m +
+      ungradedStasheffMul (ungradedBimoduleLeftFamily F k a) i b m = 0)
+    (x : UngradedBarCarrier R A M) :
+    mapFamily Ψ x +
+      ungradedStasheffDiff (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M')
+        L dB i b x +
+      ungradedStasheffMul (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M')
+        L i b x = 0 := by
+  suffices h : (mapFamily Ψ).restrictScalars R +
+      ungradedStasheffDiff (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M')
+        L dB i b +
+      ungradedStasheffMul (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M')
+        L i b = 0 from congr($h x)
+  refine hom_ext fun n a m => ?_
+  have hD : ungradedStasheffDiff
+      (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M') L dB i b
+      (gen R A M (n + 1) a m) =
+      ∑ k : Fin (n + 1 + 1), gen R A M' (n + 1 - k) (fun l => a ⟨k + l, by omega⟩)
+        (ungradedStasheffDiff (ungradedBimoduleLeftFamily F k fun l => a ⟨l, by omega⟩) dB i b
+          m) := by
+    simp only [ungradedStasheffDiff_apply, ungradedBimoduleLeftFamily_apply, map_sum]
+    rw [sum_comm]
+    exact sum_congr rfl fun l _ => by rw [hL i l.pos.ne', mapFamily_gen, compMap_apply]
+  have hM : ungradedStasheffMul
+      (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M') L i b
+      (gen R A M (n + 1) a m) =
+      ∑ k : Fin (n + 1 + 1), gen R A M' (n + 1 - k) (fun l => a ⟨k + l, by omega⟩)
+        (ungradedStasheffMul (ungradedBimoduleLeftFamily F k fun l => a ⟨l, by omega⟩) i b m) := by
+    cases i with
+    | zero => simp only [ungradedStasheffMul_zero_apply, map_zero, sum_const_zero]
+    | succ i =>
+      simp only [ungradedStasheffMul_succ_apply, ungradedBimoduleLeftFamily_apply, map_sum]
+      rw [sum_comm]
+      exact sum_congr rfl fun l _ => by rw [hL i l.pos.ne', mapFamily_gen, compMap_apply]
+  -- On a word, the relation is the sum, over the initial parts of the word, of the given ones.
+  rw [LinearMap.add_apply, LinearMap.add_apply, hD, hM, LinearMap.coe_restrictScalars,
+    mapFamily_gen, compMap_apply, ← sum_add_distrib, ← sum_add_distrib, LinearMap.zero_apply]
+  exact sum_eq_zero fun k _ => by rw [← map_add, ← map_add, hΨ, map_zero]
 
 namespace UngradedAInfinityBimodule
 
@@ -127,8 +186,9 @@ theorem barLeftAct_of_ne_zero {i : ℕ} (hi : i ≠ 0) (b : Fin i → B)
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
   rfl
 
-/-- The left operations of the bar resolution in every arity. -/
-private theorem barLeftAct_eq (i : ℕ) (b : Fin i → B) (x : UngradedBarCarrier R A M) :
+/-- The left operations of the bar resolution in every arity: the maps induced by the operations of
+`M`, plus, with no left input, the differential of the bar resolution of the zero structure. -/
+theorem barLeftAct_eq_mapFamily_add (i : ℕ) (b : Fin i → B) (x : UngradedBarCarrier R A M) :
     Mm.barLeftAct i b x = mapFamily (fun n => Mm.act i n b) x +
       if i = 0 then (0 : UngradedAInfinityRightModule dA M).barDifferential x else 0 := by
   rcases eq_or_ne i 0 with rfl | hi
@@ -141,34 +201,6 @@ theorem barLeftAct_op_smul {i : ℕ} (hi : i ≠ 0) (b : Fin i → B) (c : A)
     (x : UngradedBarCarrier R A M) :
     Mm.barLeftAct i b (op c • x) = op c • Mm.barLeftAct i b x := by
   rw [Mm.barLeftAct_of_ne_zero hi, Mm.barLeftAct_of_ne_zero hi, map_smul]
-
-/-- The differential terms of the left operations of the bar resolution on a word. -/
-private theorem ungradedStasheffDiff_barLeftAct_gen {i : ℕ} (hi : i ≠ 0) (b : Fin i → B) (n : ℕ)
-    (a : Fin (n + 1) → A) (m : M) :
-    ungradedStasheffDiff
-      (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M) Mm.barLeftAct dB i b
-      (gen R A M (n + 1) a m) =
-    ∑ k : Fin (n + 1 + 1), gen R A M (n + 1 - k) (fun l => a ⟨k + l, by omega⟩)
-      (ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act k fun l => a ⟨l, by omega⟩) dB i b
-        m) := by
-  simp only [ungradedStasheffDiff_apply, Mm.barLeftAct_of_ne_zero hi, mapFamily_gen,
-    compMap_apply, ungradedBimoduleLeftFamily_apply, map_sum]
-  exact sum_comm
-
-/-- The product terms of the left operations of the bar resolution on a word. -/
-private theorem ungradedStasheffMul_barLeftAct_gen {i : ℕ} (hi : i ≠ 0) (b : Fin i → B) (n : ℕ)
-    (a : Fin (n + 1) → A) (m : M) :
-    ungradedStasheffMul
-      (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M) Mm.barLeftAct i b
-      (gen R A M (n + 1) a m) =
-    ∑ k : Fin (n + 1 + 1), gen R A M (n + 1 - k) (fun l => a ⟨k + l, by omega⟩)
-      (ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act k fun l => a ⟨l, by omega⟩) i b
-        m) := by
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
-  simp only [ungradedStasheffMul_succ_apply, ungradedBimoduleLeftFamily_apply, map_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun l _ => ?_
-  rw [Mm.barLeftAct_of_ne_zero l.pos.ne', mapFamily_gen, compMap_apply]
 
 variable [CharP R 2] (hd : IsUngradedDGAlgebra dA)
 
@@ -185,7 +217,7 @@ private theorem sum_barLeftAct_barLeftAct (i : ℕ) (b : Fin i → B)
           (0 : UngradedAInfinityRightModule dA M) fun n => Mm.act i n b) x := by
   rw [sum_comp_apply_of_apply_eq_add_ite (fun i b => Mm.barLeftAct i b) (fun x => x)
       (fun i b x => mapFamily (fun n => Mm.act i n b) x)
-      (0 : UngradedAInfinityRightModule dA M).barDifferential Mm.barLeftAct_eq
+      (0 : UngradedAInfinityRightModule dA M).barDifferential Mm.barLeftAct_eq_mapFamily_add
       ((0 : UngradedAInfinityRightModule dA M).barDifferential_barDifferential hd),
     mapFamily_barDifferential_add]
   simp only [mapFamily_compMap, LinearMap.comp_apply]
@@ -199,36 +231,18 @@ private theorem barLeftAct_stasheff (i : ℕ) (b : Fin i → B) (x : UngradedBar
         Mm.barLeftAct dB i b x +
       ungradedStasheffMul (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M)
         Mm.barLeftAct i b x = 0 := by
-  rcases eq_or_ne i 0 with rfl | hi
-  · rw [Fin.sum_univ_one, ungradedStasheffDiff_apply, Fin.sum_univ_zero,
-      ungradedStasheffMul_zero_apply, add_zero, add_zero]
-    exact Mm.toRightModule.barDifferential_barDifferential hd x
-  suffices h : ∑ p : Fin (i + 1), Mm.barLeftAct p (fun l => b ⟨l, by omega⟩) ∘ₗ
-        Mm.barLeftAct (i - p) (fun l => b ⟨p + l, by omega⟩) +
-      ungradedStasheffDiff (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M)
-        Mm.barLeftAct dB i b +
-      ungradedStasheffMul (V := UngradedBarCarrier R A M →ₗ[R] UngradedBarCarrier R A M)
-        Mm.barLeftAct i b = 0 by
-    simpa only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.comp_apply,
-      LinearMap.zero_apply] using congr($h x)
-  refine hom_ext fun n a m => ?_
-  -- On a word, the relation is the sum, over the initial parts of the word, of relations of `M`.
-  have key : ∑ k : Fin (n + 1 + 1), gen R A M (n + 1 - k) (fun l => a ⟨k + l, by omega⟩)
-      (∑ p : Fin (i + 1), compMap (fun n => Mm.act p n fun l => b ⟨l, by omega⟩)
-          (fun n => Mm.act (i - p) n fun l => b ⟨p + l, by omega⟩) k (fun l => a ⟨l, by omega⟩) m +
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act k fun l => a ⟨l, by omega⟩) dB i b
-          m +
-        ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act k fun l => a ⟨l, by omega⟩) i b m +
-        relation (0 : UngradedAInfinityRightModule dA M) (0 : UngradedAInfinityRightModule dA M)
-          (fun n => Mm.act i n b) k (fun l => a ⟨l, by omega⟩) m) = 0 :=
-    sum_eq_zero fun k _ => by rw [Mm.stasheff_eq, map_zero]
-  rw [LinearMap.add_apply, LinearMap.add_apply, Mm.ungradedStasheffDiff_barLeftAct_gen hi,
-    Mm.ungradedStasheffMul_barLeftAct_gen hi, LinearMap.sum_apply]
-  simp only [LinearMap.comp_apply]
-  rw [sum_barLeftAct_barLeftAct Mm hd, LinearMap.zero_apply, ← key]
-  simp only [map_add, sum_add_distrib, map_sum, mapFamily_gen, compMap_apply (gen R A M)]
-  rw [sum_comm]
-  abel
+  have h := UngradedBarCarrier.mapFamily_add_ungradedStasheffDiff_add_ungradedStasheffMul
+    (fun i hi => Mm.barLeftAct_of_ne_zero hi) (b := b)
+    (Ψ := fun n => ∑ p : Fin (i + 1), compMap (fun n => Mm.act p n fun l => b ⟨l, by omega⟩)
+        (fun n => Mm.act (i - p) n fun l => b ⟨p + l, by omega⟩) n +
+      relation (0 : UngradedAInfinityRightModule dA M) (0 : UngradedAInfinityRightModule dA M)
+        (fun n => Mm.act i n b) n)
+    (fun k a m => by
+      rw [← Mm.stasheff_eq i k b a m, _root_.add_apply, LinearMap.add_apply,
+        _root_.sum_apply, LinearMap.sum_apply]
+      abel) x
+  rw [mapFamily_add, mapFamily_sum, LinearMap.add_apply, LinearMap.sum_apply] at h
+  rw [sum_barLeftAct_barLeftAct Mm hd, h]
 
 /-! ### The bar resolution -/
 

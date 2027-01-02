@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Bimodule.BarResolution.Normalized
+public import TauCeti.Algebra.Homology.AInfinity.Bimodule.BarResolution.Functoriality
 public import TauCeti.LowDimTopology.Bordered.TypeA.BarTensor
 public import TauCeti.LowDimTopology.Bordered.TypeAA.BalancedTensor
 public import TauCeti.LowDimTopology.Bordered.TypeAA.Invariance
@@ -34,12 +34,21 @@ differential graded bimodule `Bar M`, and its inverse `U` is the inverse isomorp
 morphism induced by the augmentation `Bar M → M`. Then `U ∘ T` is the identity, and, with no
 condition on `1`, `T ∘ U` is homotopic to the identity.
 
+The equivalence is natural in `M`. A strictly unital morphism `f : M → M'` of type `AA` bimodules
+induces the morphism `f ⊠_I N` of box tensor products and the morphism `Bar f ⊗ 1` of bar tensor
+products (`TauCeti.TypeDStructure.typeAABarTensorModuleHom`), functorially, and
+`(Bar f ⊗ 1) ∘ T = T' ∘ (f ⊠_I N)`. When `1` is a strict unit of `M'` acting as the identity, `U`
+and `U'` commute with the induced morphisms up to homotopy.
+
 ## Main definitions
 
 * `TauCeti.TypeDStructure.typeAABarTensorModule`: the `A∞` module `Bar M ⊗_A (A ⊠ N)` over `Bᵐᵒᵖ`.
 * `TauCeti.TypeDStructure.typeAABoxTensorToBarTensor`,
   `TauCeti.TypeDStructure.barTensorToTypeAABoxTensor`: the morphisms `T` and `U`.
 * `TauCeti.TypeDStructure.typeAABarTensorHomotopy`: the homotopy between `T ∘ U` and the identity.
+* `TauCeti.TypeDStructure.typeAABarTensorModuleHom`: the morphism `Bar f ⊗ 1`.
+* `TauCeti.TypeDStructure.barTensorToTypeAABoxTensorNaturalityHomotopy`: the homotopy between
+  `(f ⊠_I N) ∘ U` and `U' ∘ (Bar f ⊗ 1)`.
 
 ## Main results
 
@@ -51,6 +60,11 @@ condition on `1`, `T ∘ U` is homotopic to the identity.
   `TauCeti.TypeDStructure.isStrictlyUnital_barTensorToTypeAABoxTensor` and
   `TauCeti.TypeDStructure.isStrictlyUnital_typeAABarTensorHomotopy`: the equivalence is strictly
   unital for the units of `B`.
+* `TauCeti.TypeDStructure.typeAABarTensorModuleHom_id` and
+  `TauCeti.TypeDStructure.typeAABarTensorModuleHom_comp`: the bar tensor product with `N` is
+  functorial in the type `AA` bimodule.
+* `TauCeti.TypeDStructure.typeAABarTensorModuleHom_comp_typeAABoxTensorToBarTensor`: the comparison
+  `T` is natural in the type `AA` bimodule.
 
 ## References
 
@@ -100,6 +114,63 @@ theorem typeAABarTensorModule_act_zero (c : Fin 0 → Bᵐᵒᵖ) :
 theorem isStrictlyUnital_typeAABarTensorModule :
     (N.typeAABarTensorModule hMm hd hι).IsStrictlyUnital fun s => op (ιB s) :=
   (isStrictlyUnital_normalizedBarResolution hMm hd ι).balancedTensor _ _ _
+
+/-! ### Functoriality of the bar tensor product in the type `AA` bimodule -/
+
+section Functoriality
+
+open UngradedAInfinityBimoduleHom
+
+variable {M' M'' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup M''] [Module R M'']
+  {Mm' : UngradedAInfinityBimodule dB dA M'} {Mm'' : UngradedAInfinityBimodule dB dA M''}
+  (hMm' : Mm'.IsStrictlyUnital ιB ι) (hMm'' : Mm''.IsStrictlyUnital ιB ι)
+  {f : UngradedAInfinityBimoduleHom Mm Mm'} (hf : f.IsStrictlyUnital ιB ι)
+
+/-- **The morphism `Bar f ⊗ 1 : Bar M ⊗_A (A ⊠ N) → Bar M' ⊗_A (A ⊠ N)`** of bar tensor products
+induced by a strictly unital morphism `f : M → M'` of type `AA` bimodules, through the morphism
+`Bar f` of normalized bar resolutions
+(`TauCeti.UngradedAInfinityBimoduleHom.normalizedBarMap`). -/
+noncomputable def typeAABarTensorModuleHom :
+    UngradedAInfinityRightModuleHom (N.typeAABarTensorModule hMm hd hι)
+      (N.typeAABarTensorModule hMm' hd hι) :=
+  balancedRTensor (isRightDG_normalizedBarResolution hMm hd)
+    (isRightDG_normalizedBarResolution hMm' hd) (N.inducedDifferential_smul hd hι)
+    (N.inducedDifferential_inducedDifferential hd hι)
+    (normalizedBarMap_map_add_one_right hMm hMm' hd hf)
+
+/-- The components of `Bar f ⊗ 1` on pure tensors:
+`(Bar f ⊗ 1)_{n+1}(z ⊗ ψ, c₁, …, cₙ) = (Bar f)_{n,1,0}(unop cₙ, …, unop c₁, z) ⊗ ψ`. -/
+@[simp]
+theorem typeAABarTensorModuleHom_map_tmul (n : ℕ) (c : Fin n → Bᵐᵒᵖ)
+    (z : Mm.toRightModule.NormalizedBarCarrier ι) (ψ : N.inducedModule) :
+    (N.typeAABarTensorModuleHom hMm hd hι hMm' hf).map n c (BalancedTensorProduct.tmul R A z ψ) =
+      BalancedTensorProduct.tmul R A ((normalizedBarMap hMm hMm' hd hf).map n 0
+        (fun l => unop (c (Fin.rev l))) Fin.elim0 z) ψ :=
+  balancedRTensor_map_tmul ..
+
+/-- The identity morphism induces the identity of the bar tensor product. -/
+@[simp]
+theorem typeAABarTensorModuleHom_id
+    (h : (UngradedAInfinityBimoduleHom.id Mm).IsStrictlyUnital ιB ι) :
+    N.typeAABarTensorModuleHom hMm hd hι hMm h = .id (N.typeAABarTensorModule hMm hd hι) := by
+  simp only [typeAABarTensorModuleHom, normalizedBarMap_id, balancedRTensor_id]
+
+/-- The morphism of bar tensor products induced by a composite is the composite of the induced
+morphisms. -/
+theorem typeAABarTensorModuleHom_comp {g : UngradedAInfinityBimoduleHom Mm' Mm''}
+    (hg : g.IsStrictlyUnital ιB ι) :
+    N.typeAABarTensorModuleHom hMm hd hι hMm'' (hg.comp hf) =
+      (N.typeAABarTensorModuleHom hMm' hd hι hMm'' hg).comp
+        (N.typeAABarTensorModuleHom hMm hd hι hMm' hf) := by
+  simp only [typeAABarTensorModuleHom, normalizedBarMap_comp hMm hMm' hMm'' hd hf hg]
+  exact balancedRTensor_comp ..
+
+/-- The morphism `Bar f ⊗ 1` is strictly unital for the units of `B`. -/
+theorem isStrictlyUnital_typeAABarTensorModuleHom :
+    (N.typeAABarTensorModuleHom hMm hd hι hMm' hf).IsStrictlyUnital fun s => op (ιB s) :=
+  (isStrictlyUnital_normalizedBarMap hMm hMm' hd hf ι).balancedRTensor ..
+
+end Functoriality
 
 /-! ### The homotopy equivalence -/
 
@@ -244,6 +315,92 @@ theorem isStrictlyUnital_typeAABarTensorHomotopy :
       ((isStrictlyUnital_normalizedBarHomotopy hMm hd).matrix X).twistedLeftMap_eq_zero N.coeff
         (l := Fin.rev l) hb]
     simp
+
+/-! ### Naturality in the type `AA` bimodule -/
+
+section Naturality
+
+open UngradedAInfinityBimoduleHom
+
+variable {M' : Type*} [AddCommGroup M'] [Module R M'] {Mm' : UngradedAInfinityBimodule dB dA M'}
+  (hMm' : Mm'.IsStrictlyUnital ιB ι) {f : UngradedAInfinityBimoduleHom Mm Mm'}
+  (hf : f.IsStrictlyUnital ιB ι)
+
+/-- **The comparison `T : M ⊗_I N → Bar M ⊗_A (A ⊠ N)` is natural in the type `AA` bimodule**: for
+a strictly unital morphism `f : M → M'`, `(Bar f ⊗ 1) ∘ T = T' ∘ (f ⊠_I N)` as morphisms of `A∞`
+modules over `Bᵐᵒᵖ`. -/
+theorem typeAABarTensorModuleHom_comp_typeAABoxTensorToBarTensor :
+    (N.typeAABarTensorModuleHom hMm hd hι hMm' hf).comp
+        (typeAABoxTensorToBarTensor hMm hd hι hN hidem) =
+      (typeAABoxTensorToBarTensor hMm' hd hι hN hidem).comp
+        (N.typeAABoxTensorModuleHom f (.inl hN) (.inl hN) (.inl hN) hMm hMm' hι hf) := by
+  rw [typeAABoxTensorToBarTensor, typeAABoxTensorToBarTensor, typeAABarTensorModuleHom,
+    ← UngradedAInfinityRightModuleHom.comp_assoc,
+    N.balancedRTensor_comp_typeAABoxTensorToBalancedTensor (h' := .inl hN)
+      (hQu' := isStrictlyUnital_normalizedBarResolution hMm' hd ι)
+      (hfu := isStrictlyUnital_normalizedBarMap hMm hMm' hd hf ι),
+    UngradedAInfinityRightModuleHom.comp_assoc, UngradedAInfinityRightModuleHom.comp_assoc,
+    ← typeAABoxTensorModuleHom_comp (hgf := .inl hN),
+    ← typeAABoxTensorModuleHom_comp (hgf := .inl hN)]
+  simp only [normalizedBarMap_comp_normalizedBarSection]
+
+/-- **The comparison `U : Bar M ⊗_A (A ⊠ N) → M ⊗_I N` is natural in the type `AA` bimodule up to
+homotopy**: for a strictly unital morphism `f : M → M'`, `(f ⊠_I N) ∘ U` is homotopic to
+`U' ∘ (Bar f ⊗ 1)`, when `1` is a strict unit of `M'` for the right action and acts on `M'` as the
+identity. Since `U' ∘ T'` is the identity and `T` is natural, `(f ⊠_I N) ∘ U` is
+`U' ∘ (Bar f ⊗ 1) ∘ (T ∘ U)`, and the homotopy is that between `T ∘ U` and the identity followed by
+`U' ∘ (Bar f ⊗ 1)`. -/
+noncomputable def barTensorToTypeAABoxTensorNaturalityHomotopy
+    (hu : Mm'.IsStrictlyUnital ιB fun _ : Unit => (1 : A))
+    (hone : ∀ m, Mm'.act 0 1 Fin.elim0 (fun _ => 1) m = m) :
+    UngradedAInfinityRightModuleHom.Homotopy
+      ((N.typeAABoxTensorModuleHom f (.inl hN) (.inl hN) (.inl hN) hMm hMm' hι hf).comp
+        (barTensorToTypeAABoxTensor hMm hd hι hN hidem))
+      ((barTensorToTypeAABoxTensor hMm' hd hι hN hidem).comp
+        (N.typeAABarTensorModuleHom hMm hd hι hMm' hf)) :=
+  ((UngradedAInfinityRightModuleHom.Homotopy.ofEq (by
+      rw [← UngradedAInfinityRightModuleHom.comp_assoc (typeAABoxTensorToBarTensor ..),
+        UngradedAInfinityRightModuleHom.comp_assoc (N.typeAABarTensorModuleHom ..),
+        typeAABarTensorModuleHom_comp_typeAABoxTensorToBarTensor,
+        ← UngradedAInfinityRightModuleHom.comp_assoc (typeAABoxTensorToBarTensor ..),
+        barTensorToTypeAABoxTensor_comp_typeAABoxTensorToBarTensor hMm' hd hι hN hidem hu hone,
+        UngradedAInfinityRightModuleHom.id_comp])).trans
+    ((typeAABarTensorHomotopy hMm hd hι hN hidem).compRight
+      ((barTensorToTypeAABoxTensor hMm' hd hι hN hidem).comp
+        (N.typeAABarTensorModuleHom hMm hd hι hMm' hf)))).trans
+    (.ofEq (UngradedAInfinityRightModuleHom.comp_id _))
+
+/-- The components of the homotopy between `(f ⊠_I N) ∘ U` and `U' ∘ (Bar f ⊗ 1)` are the composite
+terms of `U' ∘ (Bar f ⊗ 1)` after the homotopy between `T ∘ U` and the identity. -/
+theorem barTensorToTypeAABoxTensorNaturalityHomotopy_map
+    (hu : Mm'.IsStrictlyUnital ιB fun _ : Unit => (1 : A))
+    (hone : ∀ m, Mm'.act 0 1 Fin.elim0 (fun _ => 1) m = m) :
+    (barTensorToTypeAABoxTensorNaturalityHomotopy hMm hd hι hN hidem hMm' hf hu hone).map =
+      UngradedAInfinityRightModuleHom.compMap
+        ((barTensorToTypeAABoxTensor hMm' hd hι hN hidem).comp
+          (N.typeAABarTensorModuleHom hMm hd hι hMm' hf)).map
+        (typeAABarTensorHomotopy hMm hd hι hN hidem).map := by
+  funext n
+  simp only [barTensorToTypeAABoxTensorNaturalityHomotopy,
+    UngradedAInfinityRightModuleHom.Homotopy.trans_map,
+    UngradedAInfinityRightModuleHom.Homotopy.ofEq_map, Pi.zero_apply, zero_add, add_zero,
+    UngradedAInfinityRightModuleHom.Homotopy.compRight_map]
+
+/-- The homotopy between `(f ⊠_I N) ∘ U` and `U' ∘ (Bar f ⊗ 1)` is strictly unital for the units of
+`B`. -/
+theorem isStrictlyUnital_barTensorToTypeAABoxTensorNaturalityHomotopy
+    (hu : Mm'.IsStrictlyUnital ιB fun _ : Unit => (1 : A))
+    (hone : ∀ m, Mm'.act 0 1 Fin.elim0 (fun _ => 1) m = m) :
+    (barTensorToTypeAABoxTensorNaturalityHomotopy hMm hd hι hN hidem hMm' hf hu
+      hone).IsStrictlyUnital fun s => op (ιB s) := by
+  have h := (isStrictlyUnital_typeAABarTensorHomotopy hMm hd hι hN hidem).compRight
+    ((isStrictlyUnital_barTensorToTypeAABoxTensor hMm' hd hι hN hidem).comp
+      (N.isStrictlyUnital_typeAABarTensorModuleHom hMm hd hι hMm' hf))
+  rw [UngradedAInfinityRightModuleHom.Homotopy.isStrictlyUnital_iff] at h ⊢
+  rwa [barTensorToTypeAABoxTensorNaturalityHomotopy_map,
+    ← UngradedAInfinityRightModuleHom.Homotopy.compRight_map]
+
+end Naturality
 
 end TypeDStructure
 

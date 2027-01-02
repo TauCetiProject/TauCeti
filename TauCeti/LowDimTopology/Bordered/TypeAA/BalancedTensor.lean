@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.BalancedTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.BalancedTensor
-public import TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD
+public import TauCeti.LowDimTopology.Bordered.TypeAA.Invariance
 
 /-!
 # The box tensor product of a right differential graded type `AA` bimodule
@@ -29,6 +29,10 @@ by a strict isomorphism of `A∞` modules over `Bᵐᵒᵖ`. On the underlying c
 identification `TauCeti.TypeDStructure.typeABoxTensorEquivBalancedTensor` for the underlying
 differential right module of `Q`.
 
+The identification is natural in `Q` for the morphisms `f` of bimodules whose components with a
+right input vanish: it carries `f ⊠_I N` to the morphism `f ⊗ 1`
+(`TauCeti.UngradedAInfinityBimoduleHom.balancedRTensor`).
+
 ## Main definitions
 
 * `TauCeti.TypeDStructure.typeAABoxTensorEquivBalancedTensor`: the identification, a linear
@@ -41,6 +45,8 @@ differential right module of `Q`.
 
 * `TauCeti.TypeDStructure.typeAABoxTensorEquivBalancedTensor_act`: the identification commutes with
   the operations.
+* `TauCeti.TypeDStructure.balancedRTensor_comp_typeAABoxTensorToBalancedTensor`: the identification
+  is natural in `Q`.
 
 ## References
 
@@ -231,6 +237,33 @@ theorem typeAABoxTensorToBalancedTensor_comp_balancedTensorToTypeAABoxTensor :
         (N.balancedTensorToTypeAABoxTensor hQ hQu hd hidem hι h) = .id _ :=
   UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap_eq_id _ _
     (N.typeAABoxTensorEquivBalancedTensor hQ hidem).apply_symm_apply
+
+/-! ### Naturality in the bimodule -/
+
+variable {Q' : Type*} [AddCommGroup Q'] [Module R Q'] {Qm' : UngradedAInfinityBimodule dB dA Q'}
+  {f : UngradedAInfinityBimoduleHom Qm Qm'} (hf : ∀ i j, f.map i (j + 1) = 0)
+
+variable [Module Aᵐᵒᵖ Q'] [IsScalarTower R Aᵐᵒᵖ Q'] (hQ' : Qm'.IsRightDG)
+  (hQu' : Qm'.IsStrictlyUnital ιB ι) (h' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Qm'.act i n = 0)
+
+/-- **The identification `Q ⊗_I N ≅ Q ⊗_A (A ⊠ N)` is natural in the bimodule**: for a strictly
+unital morphism `f : Q → Q'` of right differential graded type `AA` bimodules whose components with
+a right input vanish, it carries `f ⊠_I N` to `f ⊗ 1`. -/
+theorem balancedRTensor_comp_typeAABoxTensorToBalancedTensor (hfu : f.IsStrictlyUnital ιB ι) :
+    (UngradedAInfinityBimoduleHom.balancedRTensor hQ hQ' (N.inducedDifferential_smul hd hι)
+        (N.inducedDifferential_inducedDifferential hd hι) hf).comp
+        (N.typeAABoxTensorToBalancedTensor hQ hQu hd hidem hι h) =
+      (N.typeAABoxTensorToBalancedTensor hQ' hQu' hd hidem hι h').comp
+        (N.typeAABoxTensorModuleHom f h h' (.inr fun i => ⟨1, fun n hn => by
+          obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+          exact hf i n⟩) hQu hQu' hι hfu) := by
+  ext n c φ
+  rw [typeAABoxTensorToBalancedTensor_comp_map_apply, typeAABoxTensorToBalancedTensor,
+    UngradedAInfinityRightModuleHom.comp_ofLinearMap_map_apply, LinearEquiv.coe_toLinearMap,
+    typeAABoxTensorEquivBalancedTensor_apply, typeAABoxTensorEquivBalancedTensor_apply, map_sum]
+  refine sum_congr rfl fun x _ => ?_
+  rw [UngradedAInfinityBimoduleHom.balancedRTensor_map_tmul,
+    coe_typeAABoxTensorModuleHom_map_apply, N.typeAABoxMap_apply_of_map_add_one_right hf]
 
 end TypeDStructure
 

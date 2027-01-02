@@ -114,9 +114,18 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
 
 * `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_zero_left`: the relations with no left input
   are the relations of the right-module components.
+* `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_zero_right`: the relations with no right input
+  are the relations of a morphism of left modules for the components with no right input.
 * `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_apply_of_semiconj`: naturality of the relations
   for linear maps commuting strictly with the operations.
-* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`: the components of a composite.
+* `TauCeti.UngradedAInfinityBimoduleHom.stasheff_left`: the components with no right input of a
+  morphism satisfy the relations of a morphism of left modules.
+* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`: the components of a composite, with
+  `TauCeti.UngradedAInfinityBimoduleHom.comp_map_zero_right` and
+  `TauCeti.UngradedAInfinityBimoduleHom.comp_map_eq_sum_compMap` for those with no right input and
+  as right-module composites. By
+  `TauCeti.UngradedAInfinityBimoduleHom.comp_map_add_one_right`, composites of morphisms with no
+  components with a right input have none either.
 * `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply_eq_zero`: a composite of morphisms
   vanishing from some numbers of right inputs on, on the tuples of elements of a set, vanishes from
   the sum of these numbers on. `TauCeti.UngradedAInfinityBimoduleHom.exists_comp_map_apply_eq_zero`
@@ -192,6 +201,19 @@ structure UngradedAInfinityBimoduleHom (Mm : UngradedAInfinityBimodule dB dA M)
 namespace UngradedAInfinityBimoduleHom
 
 variable {Mm : UngradedAInfinityBimodule dB dA M} {Mm' : UngradedAInfinityBimodule dB dA M'}
+
+/-- Two morphisms whose components with a right input vanish are equal when their components with no
+right input are. -/
+theorem ext_of_map_add_one_right {f g : UngradedAInfinityBimoduleHom Mm Mm'}
+    (hf : ∀ i j, f.map i (j + 1) = 0) (hg : ∀ i j, g.map i (j + 1) = 0)
+    (h : ∀ (i : ℕ) (b : Fin i → B) (m : M), f.map i 0 b Fin.elim0 m = g.map i 0 b Fin.elim0 m) :
+    f = g := by
+  refine UngradedAInfinityBimoduleHom.ext (funext fun i => funext fun j => ?_)
+  cases j with
+  | zero =>
+    refine MultilinearMap.ext fun b => MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
+    rw [Subsingleton.elim a Fin.elim0, h]
+  | succ j => rw [hf, hg]
 
 /-! ### Strict morphisms -/
 
@@ -388,6 +410,37 @@ theorem relationLHS_zero_left
     ungradedStasheffDiff_apply (ungradedBimoduleLeftFamily F j a), Fin.sum_univ_zero,
     ungradedStasheffMul_zero_apply, add_zero, add_zero, Subsingleton.elim b Fin.elim0]
   simp only [UngradedAInfinityBimodule.toRightModule_act]
+
+variable (Mm Mm') in
+/-- With no right input, the relation of a family of bimodule components is the relation of a
+morphism of left modules for its components with no right input. -/
+theorem relationLHS_zero_right
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i : ℕ) (b : Fin i → B) (a : Fin 0 → A) (m : M) :
+    relationLHS Mm Mm' F i 0 b a m =
+      ∑ p : Fin (i + 1), F p 0 (fun l => b ⟨l, by omega⟩) a
+          (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
+        ∑ p : Fin (i + 1), Mm'.act p 0 (fun l => b ⟨l, by omega⟩) a
+          (F (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily F 0 a) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily F 0 a) i b m := by
+  rw [relationLHS_def, ungradedBimoduleComp_zero_right, ungradedBimoduleComp_zero_right,
+    ungradedStasheffDiff_apply (fun n => F i n b), Fin.sum_univ_zero,
+    ungradedStasheffMul_zero_apply, add_zero, add_zero]
+
+/-- The components with no right input of a morphism of bimodules satisfy the relations of a
+morphism of left `A∞` modules over `B`. -/
+theorem stasheff_left (f : UngradedAInfinityBimoduleHom Mm Mm') (i : ℕ) (b : Fin i → B)
+    (a : Fin 0 → A) (m : M) :
+    ∑ p : Fin (i + 1), f.map p 0 (fun l => b ⟨l, by omega⟩) a
+        (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
+      ∑ p : Fin (i + 1), Mm'.act p 0 (fun l => b ⟨l, by omega⟩) a
+        (f.map (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
+      ungradedStasheffDiff (ungradedBimoduleLeftFamily f.map 0 a) dB i b m +
+      ungradedStasheffMul (ungradedBimoduleLeftFamily f.map 0 a) i b m = 0 := by
+  rw [← relationLHS_zero_right]
+  exact f.relationLHS_eq_zero i 0 b a m
 
 /-- **Naturality of the bimodule relations.** Let `p` and `q` be linear maps which commute strictly
 with the operations of the sources and of the targets of two families `F` and `G`, with
@@ -1046,6 +1099,44 @@ theorem comp_map_zero_zero [CharP R 2] (b : Fin 0 → B) (a : Fin 0 → A) (m : 
   rw [comp_map_apply, ungradedBimoduleComp_zero_left, Fin.sum_univ_one]
   -- The empty tuples of inputs are identified by `congr!` as elements of subsingletons.
   congr!
+
+/-- The components with no right input of a composite are the composite terms, in the left inputs,
+of the components with no right input. -/
+theorem comp_map_zero_right [CharP R 2] (i : ℕ) (b : Fin i → B) (a : Fin 0 → A) (m : M) :
+    (g.comp f).map i 0 b a m =
+      ∑ p : Fin (i + 1), g.map p 0 (fun l => b ⟨l, by omega⟩) a
+        (f.map (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) := by
+  rw [comp_map_apply, ungradedBimoduleComp_zero_right]
+
+/-- The components of a composite with `i` left inputs, as a family of right-module components: the
+sum, over the ways of distributing the left inputs, of the right-module composites of the
+components of `g` and `f`. -/
+theorem comp_map_eq_sum_compMap [CharP R 2] (i : ℕ) (b : Fin i → B) :
+    (fun n => (g.comp f).map i n b) = fun n => ∑ p : Fin (i + 1),
+      UngradedAInfinityRightModuleHom.compMap (fun n => g.map p n fun l => b ⟨l, by omega⟩)
+        (fun n => f.map (i - p) n fun l => b ⟨p + l, by omega⟩) n := by
+  refine funext fun n => MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
+  rw [comp_map_apply, ungradedBimoduleComp_eq_sum_compMap, _root_.sum_apply, LinearMap.sum_apply]
+
+variable {g f} in
+/-- If the components with a right input of two morphisms vanish, then so do those of their
+composite. -/
+theorem comp_map_add_one_right [CharP R 2] (hg : ∀ i j, g.map i (j + 1) = 0)
+    (hf : ∀ i j, f.map i (j + 1) = 0) (i j : ℕ) : (g.comp f).map i (j + 1) = 0 := by
+  have hg0 {i j : ℕ} (hj : j ≠ 0) : g.map i j = 0 := by
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
+    exact hg i j
+  have hf0 {i j : ℕ} (hj : j ≠ 0) : f.map i j = 0 := by
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
+    exact hf i j
+  ext b a m
+  rw [comp_map_apply, ungradedBimoduleComp_def]
+  refine sum_eq_zero fun p _ => sum_eq_zero fun q _ => ?_
+  rcases eq_or_ne (q : ℕ) 0 with hq | hq
+  · rw [hg0 (by omega)]
+    rfl
+  · rw [hf0 hq]
+    exact map_zero _
 
 /-- If, for at most `i` left inputs, the components of `f` vanish from `K` right inputs on and those
 of `g` from `K'` right inputs on, in both cases on every tuple of elements of a set `U`, then the

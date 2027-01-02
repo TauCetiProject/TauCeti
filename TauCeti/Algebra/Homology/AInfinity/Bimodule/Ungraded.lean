@@ -173,6 +173,18 @@ theorem ungradedBimoduleComp_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j �
   -- as elements of the subsingleton `Fin 0 → B`.
   congr!
 
+/-- With no right inputs, the composite terms of two families are the composite terms of their
+operations with no right input, as for left modules. -/
+theorem ungradedBimoduleComp_zero_right (i : ℕ) (b : Fin i → B) (a : Fin 0 → A) (m : M) :
+    ungradedBimoduleComp φ ψ i 0 b a m =
+      ∑ p : Fin (i + 1), φ p 0 (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩) a
+        (ψ (i - p) 0 (fun l => b ⟨p + l, by have := l.isLt; omega⟩) a m) := by
+  rw [ungradedBimoduleComp_def]
+  refine sum_congr rfl fun p _ => ?_
+  rw [Fin.sum_univ_one]
+  -- The two sides differ only in their empty tuples of right inputs.
+  congr!
+
 /-- The operations `m_{n,1,j}` with the right inputs fixed to `a`, as a family of multilinear maps
 in the left inputs. The differential and product terms of the bimodule relations in the left
 inputs are `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of this family. The
@@ -473,12 +485,7 @@ theorem ungradedBimoduleStasheff_zero_right (dB : B →ₗ[R] B) (dA : A →ₗ[
         ungradedStasheffDiff (ungradedBimoduleLeftFamily act 0 Fin.elim0) dB i b m +
         ungradedStasheffMul (ungradedBimoduleLeftFamily act 0 Fin.elim0) i b m := by
   rw [ungradedStasheffMul_zero_apply, add_zero, ungradedStasheffDiff_apply (act i · b),
-    Fin.sum_univ_zero, add_zero, ungradedBimoduleComp_def]
-  congr 2
-  refine sum_congr rfl fun p _ => ?_
-  rw [Fin.sum_univ_one]
-  exact ungradedFamily_apply_congr act rfl rfl (fun _ => rfl) (fun l => l.elim0)
-    (ungradedFamily_apply_congr act rfl rfl (fun _ => rfl) (fun l => l.elim0) rfl)
+    Fin.sum_univ_zero, add_zero, ungradedBimoduleComp_zero_right]
 
 end Stasheff
 
