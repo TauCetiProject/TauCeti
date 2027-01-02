@@ -51,15 +51,53 @@ noncomputable def auxiliaryDegrees (Y C : ℝ) (k S : ℕ) (V : ι → ℝ) (j :
   ⌊Y / (C * Fintype.card ι * k * S * V j)⌋₊
 
 /-- The defining formula for the degrees in Yu's auxiliary box. -/
-@[simp] theorem auxiliaryDegrees_apply (Y C : ℝ) (k S : ℕ) (V : ι → ℝ) (j : ι) :
+theorem auxiliaryDegrees_def (Y C : ℝ) (k S : ℕ) (V : ι → ℝ) (j : ι) :
     auxiliaryDegrees Y C k S V j = ⌊Y / (C * Fintype.card ι * k * S * V j)⌋₊ := (rfl)
+
+/-- Each degree is at most its nonnegative unrounded value. -/
+theorem cast_auxiliaryDegrees_le {Y C : ℝ} {k S : ℕ} {V : ι → ℝ} (j : ι)
+    (h : 0 ≤ Y / (C * Fintype.card ι * k * S * V j)) :
+    (auxiliaryDegrees Y C k S V j : ℝ) ≤ Y / (C * Fintype.card ι * k * S * V j) := by
+  rw [auxiliaryDegrees_def]
+  exact Nat.floor_le h
+
+/-- A natural number is at most a degree exactly when it is at most its nonnegative
+unrounded value. -/
+theorem le_auxiliaryDegrees_iff {Y C : ℝ} {k S : ℕ} {V : ι → ℝ} (j : ι)
+    (h : 0 ≤ Y / (C * Fintype.card ι * k * S * V j)) (G : ℕ) :
+    G ≤ auxiliaryDegrees Y C k S V j ↔ (G : ℝ) ≤ Y / (C * Fintype.card ι * k * S * V j) := by
+  rw [auxiliaryDegrees_def]
+  exact Nat.le_floor_iff h
+
+/-- The unrounded value is strictly below the degree plus one, even for negative budgets. -/
+theorem lt_auxiliaryDegrees_add_one (Y C : ℝ) (k S : ℕ) (V : ι → ℝ) (j : ι) :
+    Y / (C * Fintype.card ι * k * S * V j) < (auxiliaryDegrees Y C k S V j : ℝ) + 1 := by
+  rw [auxiliaryDegrees_def]
+  exact Nat.lt_floor_add_one _
+
+/-- Each weighted degree uses at most one coordinate's share of the height budget.
+Nonpositive weights contribute zero. -/
+theorem auxiliaryDegrees_mul_le {Y C : ℝ} {k S : ℕ} {V : ι → ℝ} (hY : 0 ≤ Y)
+    (hB : 0 ≤ C * Fintype.card ι * k * S) (j : ι) :
+    (auxiliaryDegrees Y C k S V j : ℝ) * V j ≤
+      Y / (C * Fintype.card ι * k * S) := by
+  rcases hB.eq_or_lt with hB | hB
+  · simp [auxiliaryDegrees_def, ← hB]
+  rcases le_or_gt (V j) 0 with hj | hj
+  · have hdiv : Y / (C * Fintype.card ι * k * S * V j) ≤ 0 :=
+      div_nonpos_of_nonneg_of_nonpos hY (mul_nonpos_of_nonneg_of_nonpos hB.le hj)
+    simp [auxiliaryDegrees_def, Nat.floor_of_nonpos hdiv, div_nonneg hY hB.le]
+  calc
+    _ ≤ Y / (C * Fintype.card ι * k * S * V j) * V j :=
+      mul_le_mul_of_nonneg_right (cast_auxiliaryDegrees_le j (by positivity)) hj.le
+    _ = _ := by rw [div_mul_eq_div_div, div_mul_cancel₀ _ hj.ne']
 
 /-- Yu's height budget (2.34) for the rounded degree box. Nonpositive weights contribute zero. -/
 theorem mul_sum_auxiliaryDegrees_mul_le {Y C : ℝ} (hY : 0 ≤ Y) (hC : 0 ≤ C)
     (k S : ℕ) (V : ι → ℝ) :
     (k : ℝ) * S * ∑ j, (auxiliaryDegrees Y C k S V j : ℝ) * V j ≤ Y / C := by
   rcases hC.eq_or_lt with rfl | hC
-  · simp
+  · simp [auxiliaryDegrees_def]
   rcases isEmpty_or_nonempty ι with hι | hι
   · simpa using div_nonneg hY hC.le
   by_cases hk : k = 0
@@ -68,19 +106,10 @@ theorem mul_sum_auxiliaryDegrees_mul_le {Y C : ℝ} (hY : 0 ≤ Y) (hC : 0 ≤ C
   · simp [hS, div_nonneg hY hC.le]
   have : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hB : 0 < C * Fintype.card ι * k * S := by positivity
-  have hrow (j : ι) : (auxiliaryDegrees Y C k S V j : ℝ) * V j ≤
-      Y / (C * Fintype.card ι * k * S) := by
-    rcases le_or_gt (V j) 0 with hj | hj
-    · have hdiv : Y / (C * Fintype.card ι * k * S * V j) ≤ 0 :=
-        div_nonpos_of_nonneg_of_nonpos hY (mul_nonpos_of_nonneg_of_nonpos hB.le hj)
-      simp [Nat.floor_of_nonpos hdiv, div_nonneg hY hB.le]
-    calc
-      _ ≤ Y / (C * Fintype.card ι * k * S * V j) * V j :=
-        mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity)) hj.le
-      _ = _ := by rw [div_mul_eq_div_div, div_mul_cancel₀ _ hj.ne']
   calc
     _ ≤ (k : ℝ) * S * ∑ _ : ι, Y / (C * Fintype.card ι * k * S) :=
-      mul_le_mul_of_nonneg_left (sum_le_sum fun j _ ↦ hrow j) (by positivity)
+      mul_le_mul_of_nonneg_left
+        (sum_le_sum fun j _ ↦ auxiliaryDegrees_mul_le hY hB.le j) (by positivity)
     _ = Y / C := by
       simp only [sum_const, card_univ, nsmul_eq_mul]
       field_simp
@@ -96,11 +125,11 @@ private theorem auxiliaryDegrees_sub_lower_bound {Y C h : ℝ} {k S : ℕ}
     (le_div_iff₀ hB).2 (by simpa [mul_assoc] using hG)
   have hGle : (G : ℝ) ≤ Y / (C * Fintype.card ι * k * S * V j) :=
     (le_mul_of_one_le_left (Nat.cast_nonneg G) hh).trans hGx
-  have hGnat : G ≤ auxiliaryDegrees Y C k S V j := Nat.le_floor hGle
+  have hGnat : G ≤ auxiliaryDegrees Y C k S V j :=
+    (le_auxiliaryDegrees_iff j ((Nat.cast_nonneg G).trans hGle) G).2 hGle
   rw [Nat.cast_sub (hGnat.trans (Nat.le_succ _))]
   simp only [Nat.cast_succ]
-  have hround := Nat.lt_floor_add_one (Y / (C * Fintype.card ι * k * S * V j))
-  rw [← auxiliaryDegrees_apply Y C k S V j] at hround
+  have hround := lt_auxiliaryDegrees_add_one Y C k S V j
   have hloss : (G : ℝ) ≤ (Y / (C * Fintype.card ι * k * S * V j)) / h :=
     (le_div_iff₀ hh0).2 (by simpa [mul_comm] using hGx)
   have heq : (1 - 1 / h) * (Y / (C * Fintype.card ι * k * S)) / V j =
@@ -156,7 +185,7 @@ theorem pow_mul_pow_div_prod_le_prod_auxiliaryDegrees_sub {Y C h : ℝ}
 
 /-- The rounded degree box retains at least its volume, times `(1 - 1 / h) ^ n / G`, in every
 solvable linear congruence class modulo `G`. For Yu's auxiliary system the residue is zero. -/
-theorem pow_mul_pow_div_prod_le_mul_card_auxiliaryDegrees [DecidableEq ι] {Y C h : ℝ}
+theorem pow_mul_pow_div_prod_le_mul_card_filter_sum_mul_modEq [DecidableEq ι] {Y C h : ℝ}
     (hC : 0 ≤ C) (k S : ℕ) {V : ι → ℝ} (hV : ∀ j, 0 ≤ V j) (hh : 1 ≤ h)
     {G : ℕ} (hG : 0 < G)
     (hside : ∀ j, h * G * (C * Fintype.card ι * k * S) * V j ≤ Y)
