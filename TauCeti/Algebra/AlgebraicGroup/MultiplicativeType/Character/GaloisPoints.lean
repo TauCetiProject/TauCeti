@@ -94,19 +94,11 @@ theorem mem_fixedCocharacters_iff_exists [CommSemiring k] [CommRing L] [IsDomain
     (hsplit : SplitsOver k L H) {c : Multiplicative (CocharacterGroup k L H)} :
     c ∈ fixedCocharacters H σ ↔
       ∃ ν : H →ₐc[k] k[T;T⁻¹], cocharacterOfBialgHom L (ν.baseChangeCocharacter L) = c.toAdd := by
-  rw [mem_fixedCocharacters_iff]
-  constructor
-  · obtain ⟨ν, hν⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c.toAdd
-    rw [← hν, ← cocharacterOfBialgHom_scalarConjCocharacter,
-      (cocharacterOfBialgHom_injective hsplit).eq_iff,
-      BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter k hk hσ]
-    rintro ⟨ν₀, rfl⟩
-    refine ⟨ν₀.comp (Bialgebra.TensorProduct.lid k H).symm.toBialgHom, congrArg _ ?_⟩
-    refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-    simp
-  · rintro ⟨ν, hν⟩
-    rw [← hν, ← cocharacterOfBialgHom_scalarConjCocharacter,
-      BialgHom.scalarConjCocharacter_baseChangeCocharacter]
+  obtain ⟨ν, hν⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c.toAdd
+  rw [mem_fixedCocharacters_iff, ← hν, ← cocharacterOfBialgHom_scalarConjCocharacter]
+  simpa only [(cocharacterOfBialgHom_injective hsplit).eq_iff, Set.mem_singleton_iff,
+    forall_eq] using BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_base
+      (Γ := {σ}) hk (by simpa using hσ) ν
 
 /-- **The values of a cocharacter in the two descriptions.** If `Spec H` splits over `L`, the point
 `ν(u)` of the cocharacter `ν` of `T_L` is the point `λ(u)` of the homomorphism `λ : X → ℤ` attached
@@ -133,9 +125,11 @@ theorem smul_equiv_pointOfCocharacter [CommRing k] [CommRing L] [IsDomain L]
         (.ofAdd (cocharacterAut H σ l))) :=
   (GaloisPoints.smul_equiv σ _).trans (congrArg _ (mapValue_pointOfCocharacter hsplit σ u l))
 
-/-- **The rational points of a fixed cocharacter are the values of a cocharacter over `k`.** If the
-cocharacter `ν` over `k` gives the homomorphism `c : X → ℤ` fixed by `σ`, then the rational point
-`c(u)` is `ν(u)`, for every unit `u` of `k`. -/
+/-- **The rational points of a fixed cocharacter are the values of a cocharacter over `k`.** Let `L`
+be a domain which contains `k` as the fixed ring of an automorphism `σ` over `k`, let `L ⊗[k] H` be
+torsion-free over `L`, and let `Spec H` split over `L`. If the cocharacter `ν` over `k` gives the
+homomorphism `c : X → ℤ` fixed by `σ`, then the rational point `c(u)` is `ν(u)`, for every unit `u`
+of `k`. -/
 theorem pointOfFixedCocharacter_eq_pointsHom [CommRing k] [CommRing L] [IsDomain L]
     [Algebra k L] [FaithfulSMul k L] [CommRing H] [HopfAlgebra k H]
     [Module.IsTorsionFree L (L ⊗[k] H)] {σ : L ≃ₐ[k] L}

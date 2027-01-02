@@ -65,9 +65,7 @@ the completed maximal unramified extension of `E`.** -/
 theorem IsReductive.splitsOver_breve {𝒢 : SmoothModel 𝒪[E] E T}
     (h𝒢 : 𝒢.IsReductive) (hT : torusCommHopfAlgProperty E T) :
     MultiplicativeType.SplitsOver E (Breve E) T :=
-  have : @IsScalarTower 𝒪[E] E (Breve E) _ Algebra.toSMul Algebra.toSMul := inferInstance
-  have : @IsScalarTower 𝒪[E] 𝒪[Breve E] (Breve E) Algebra.toSMul Algebra.toSMul Algebra.toSMul :=
-    .of_algebraMap_eq fun _ ↦ rfl
+  have := breve_isScalarTower_integer (E := E)
   h𝒢.splitsOver hT 𝒪[Breve E] (Breve E)
 
 /-- **The integral points of a reductive model of a torus are the points of trivial valuation.** -/
@@ -110,24 +108,15 @@ theorem reductiveCommHopfAlgPropertyOver.exists_pointsHom_mul_mapValue_eq
     ⟨A, hA.smooth, Iso.refl _⟩
   have h𝒢 : 𝒢.IsReductive :=
     IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver hA
+  -- The coordinate algebra of `baseChange A` is by definition `E ⊗[𝒪[E]] A`, but instance search does
+  -- not unfold `baseChange`.
   have : Coalgebra.IsCocomm E (FiniteTypeCommHopfAlgCat.baseChange (K := E) A) :=
     inferInstanceAs (Coalgebra.IsCocomm E (E ⊗[𝒪[E]] A))
   have hT := h𝒢.genericFiber.torus_of_geometricallySolvable
     (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm _ _)
   obtain ⟨ν', hν'⟩ := h𝒢.exists_inv_pointsHom_mul_mem_integralPoints hπ
     (AlgHom.baseChangePointsMulEquiv t)
-  have hinj := FaithfulSMul.algebraMap_injective 𝒪[E] E
-  let e := AddMonoidAlgebra.scalarTensorBialgEquiv 𝒪[E] E (G := ℤ)
-  let φ : E ⊗[𝒪[E]] A →ₐc[E] E ⊗[𝒪[E]] LaurentPolynomial 𝒪[E] := e.symm.toBialgHom.comp ν'
-  obtain ⟨ν, hν, -⟩ := BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top hinj
-    (Algebra.adjoin_univ 𝒪[E] A) φ fun a _ ↦
-      (h𝒢.exists_one_tmul_eq_apply_one_tmul hT φ a).imp fun _ ↦ Eq.symm
-  have hνν' : ν.baseChangeCocharacter E = ν' := by
-    refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s x ↦ ?_)
-    have h : ν' (1 ⊗ₜ x) = AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId 𝒪[E] E) (ν x) := by
-      simpa [φ, e] using congrArg e (hν x)
-    rw [TensorProduct.tmul_eq_smul_one_tmul]
-    simp [h]
+  obtain ⟨ν, hνν'⟩ := h𝒢.exists_baseChangeCocharacter_eq hT ν'
   obtain ⟨s, hs⟩ := IntegralModel.mem_integralPoints_iff_exists.mp
     ((IntegralModel.SmoothModel.mem_integralPoints_iff_mapDomain _ _).mp hν')
   refine ⟨ν, s, (AlgHom.baseChangePointsMulEquiv (K := E)).injective ?_⟩

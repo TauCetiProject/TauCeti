@@ -19,7 +19,7 @@ import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
-# Descent of homomorphisms between bialgebras spanned by group-like elements
+# Descent of group-like elements and of homomorphisms between bialgebras spanned by them
 
 Let `A` and `B` be commutative bialgebras over a domain `R`, both spanned by their group-like
 elements. For an extension `K` of `R` with connected spectrum, extending scalars creates no new
@@ -32,11 +32,14 @@ Over a Galois extension `L / k` it is enough that `L ⊗[k] A` is spanned by its
 and `B` can be any bialgebra: the morphisms `A → B` over `k` are the Galois-equivariant
 homomorphisms from the group-like elements of `L ⊗[k] A` to those of `L ⊗[k] B`.
 
-The group-like elements themselves descend along a faithfully flat extension `R → S` of a ring to a
-domain if `S ⊗[R] S` has connected spectrum. This holds for a purely inseparable extension of
-fields, and for a totally ramified extension of discrete valuation rings. The two pullbacks of a
-group-like element to the tensor square agree, because the group-like elements do not change in an
-extension with connected spectrum. Exactness of the Amitsur complex
+Let `R → S` be a faithfully flat extension of a ring to a domain such that `S ⊗[R] S` has connected
+spectrum. If `S ⊗[R] A` is torsion-free over `S` and spanned by its group-like elements, these
+descend to `A`. The condition on `S ⊗[R] S` holds for a purely inseparable extension of fields,
+where it is a local ring (`TauCeti.IsPurelyInseparable.isLocalRing_tensorProduct`), so a group of
+multiplicative type split by a purely inseparable extension is already split. It also holds for a
+finite totally ramified extension of discrete valuation rings. The two pullbacks of a group-like
+element to the tensor square agree, because `S ⊗[R] A`, being spanned by its group-like elements,
+acquires no new ones in an extension with connected spectrum. Exactness of the Amitsur complex
 (`Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one`) then descends its coefficients.
 
 ## Main results
@@ -53,7 +56,8 @@ extension with connected spectrum. Exactness of the Amitsur complex
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapter 12.
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 12; Theorem 12.18 and Corollary 12.20 for purely
+  inseparable extensions.
 -/
 
 public section
@@ -141,8 +145,8 @@ private theorem map_includeLeft_val_eq_map_includeRight_val
   rwa [hhg] at heq
 
 /-- **Characters descend along a faithfully flat extension with connected tensor square.** Let
-`R → S` be faithfully flat, `S` a domain and `Spec (S ⊗[R] S)` connected. If the group-like elements
-of `S ⊗[R] A` span it, then each of them comes from a unique group-like element of `A`. -/
+`R → S` be faithfully flat, `S` a domain, `Spec (S ⊗[R] S)` connected and `S ⊗[R] A` torsion-free
+over `S`. If the group-like elements of `S ⊗[R] A` span it, then each of them comes from a unique group-like element of `A`. -/
 theorem groupLikeBaseChange_bijective_of_connectedSpace_tensorProduct [Module.FaithfullyFlat R S]
     (hspan : Submodule.span S
       (Set.range (_root_.GroupLike.val (R := S) (A := S ⊗[R] A))) = ⊤) :
@@ -177,8 +181,8 @@ theorem groupLikeBaseChange_bijective_of_connectedSpace_tensorProduct [Module.Fa
     (by simpa only [val_groupLikeBaseChange] using ha)⟩
 
 /-- **Splitting descends along a faithfully flat extension with connected tensor square.** Let
-`R → S` be faithfully flat, `S` a domain and `Spec (S ⊗[R] S)` connected. If the group-like elements
-of `S ⊗[R] A` span it, then those of `A` span `A`. -/
+`R → S` be faithfully flat, `S` a domain, `Spec (S ⊗[R] S)` connected and `S ⊗[R] A` torsion-free
+over `S`. If the group-like elements of `S ⊗[R] A` span it, then those of `A` span `A`. -/
 theorem span_groupLike_eq_top_of_connectedSpace_tensorProduct [Module.FaithfullyFlat R S]
     (hspan : Submodule.span S
       (Set.range (_root_.GroupLike.val (R := S) (A := S ⊗[R] A))) = ⊤) :

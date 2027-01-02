@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
-public import Mathlib.RingTheory.Henselian
+public import TauCeti.RingTheory.Henselian.Strict
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 
 /-!
@@ -16,13 +17,13 @@ Let `R` be a henselian discrete valuation ring with fraction field `K`, and let 
 ring of a chosen place of a finite separable extension of `K` (`TauCeti.FiniteDVRExtension`). The
 integral closure of `R` in the extension field is a discrete valuation ring, so the place is unique,
 and `R'` is the integral closure itself. In particular `R'` is integral over `R`, and if the residue
-field of `R` is algebraically closed, then `R'` has the same residue field.
+field of `R` is separably closed, then the extension of residue fields is purely inseparable.
 
 ## Main results
 
 * `TauCeti.FiniteDVRExtension.isIntegral_localRing`: `R'` is integral over `R`.
-* `TauCeti.FiniteDVRExtension.algebraMap_residueField_surjective`: over an algebraically closed
-  residue field, the extension of residue fields is trivial.
+* `TauCeti.FiniteDVRExtension.isPurelyInseparable_residueField`: if `R` is strictly henselian, the
+  extension of residue fields is purely inseparable.
 
 ## References
 
@@ -38,11 +39,11 @@ universe u
 namespace TauCeti.FiniteDVRExtension
 
 variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [HenselianLocalRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+  [Field K] [Algebra R K] [IsFractionRing R K]
 
 /-- The local ring of a place of a finite separable extension is integral over a henselian discrete
 valuation ring `R`: it is the integral closure of `R` in the extension field. -/
-theorem isIntegral_localRing (E : FiniteDVRExtension R K) :
+theorem isIntegral_localRing [HenselianLocalRing R] (E : FiniteDVRExtension R K) :
     Algebra.IsIntegral R E.localRing := by
   have := TauCeti.integralClosure.isDiscreteValuationRing R K E.extensionField
   have hp : E.prime = maximalIdeal E.integralClosure := IsLocalRing.eq_maximalIdeal inferInstance
@@ -51,14 +52,15 @@ theorem isIntegral_localRing (E : FiniteDVRExtension R K) :
   exact .of_surjective (IsScalarTower.toAlgHom R E.integralClosure E.localRing)
     (IsLocalization.atUnits _ _ (S := E.localRing) hle).surjective
 
-/-- A finite separable extension of a henselian discrete valuation ring with algebraically closed
-residue field induces a surjection, hence an isomorphism, of residue fields. -/
-theorem algebraMap_residueField_surjective [IsAlgClosed (ResidueField R)]
+/-- A finite separable extension of a strictly henselian discrete valuation ring induces a purely
+inseparable extension of residue fields. -/
+theorem isPurelyInseparable_residueField [IsStrictlyHenselianLocalRing R]
     (E : FiniteDVRExtension R K) :
-    Function.Surjective (algebraMap (ResidueField R) (ResidueField E.localRing)) := by
+    IsPurelyInseparable (ResidueField R) (ResidueField E.localRing) := by
+  have := IsStrictlyHenselianLocalRing.isSepClosed_residueField (S := R)
   have := E.isIntegral_localRing
   have : Algebra.IsIntegral R (ResidueField E.localRing) := .trans E.localRing
   have : Algebra.IsIntegral (ResidueField R) (ResidueField E.localRing) := .tower_top R
-  exact (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := ResidueField R)).2
+  infer_instance
 
 end TauCeti.FiniteDVRExtension

@@ -45,10 +45,10 @@ are not proved here.
   a stable closed subgroup of finite type of `U(λ)` is geometrically connected.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`:
   `U(λ)` is geometrically connected when `G` is of finite type.
-* `TauCeti.Cocharacter.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal`: the fibres
-  of `U(λ)` are connected, for a cocharacter `λ` over a ring.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal_sup`: so is
   `U(λ) ∩ U(μ)` when `λ` factors through `P(μ)`.
+* `BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal`: the fibres of `U(λ)` over
+  fields are connected, for a cocharacter `λ` of a finite-type affine group over a ring.
 
 ## References
 
@@ -153,8 +153,8 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopf
 
 /-- For a cocharacter `l` of a finite-type affine group over a ring `R`, the fibre of `U(l)` over a
 field `K` is connected. -/
-theorem connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal {R K H : Type u} [CommRing R]
-    [Field K] [Algebra R K] [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
+theorem _root_.BialgHom.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal
+    {R K H : Type u} [CommRing R] [Field K] [Algebra R K] [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
     (l : H →ₐc[R] LaurentPolynomial R) :
     ConnectedSpace (PrimeSpectrum (K ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))) := by
   have h := geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal

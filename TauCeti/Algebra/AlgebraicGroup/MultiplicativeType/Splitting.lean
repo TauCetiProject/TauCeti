@@ -8,11 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CharacterLattice
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteExtension
-public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.FieldTheory.PurelyInseparable.BaseChange
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Finite Galois splitting fields for groups of multiplicative type
@@ -73,8 +75,9 @@ theorem span_groupLike_separableClosure_eq_top
         (A := separableClosure k (AlgebraicClosure k) ⊗[k] H))) = ⊤ := by
   have hspanΩ := (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
     ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH)
-  apply span_groupLike_eq_top_of_isPurelyInseparable
-    (k := separableClosure k (AlgebraicClosure k)) (L := AlgebraicClosure k)
+  -- The tensor square of the purely inseparable extension is local, so its spectrum is connected.
+  apply span_groupLike_eq_top_of_connectedSpace_tensorProduct
+    (R := separableClosure k (AlgebraicClosure k)) (S := AlgebraicClosure k)
     (A := separableClosure k (AlgebraicClosure k) ⊗[k] H)
   rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
   exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv

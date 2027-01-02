@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Tangent.FirstOrderPoint
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.SmoothSection
 
@@ -22,6 +23,10 @@ Let `R` be a henselian local domain with fraction field `K`, for instance the ri
 nonarchimedean local field, and let `G` be a smooth affine group over `R` with connected generic
 fibre. If `R` is not a field, the group `G(R)` is Zariski dense in the generic fibre `G_K`. No
 completeness or separatedness of `R` is needed, and the residue field is arbitrary.
+
+The closure of `G(R)` is a closed subgroup of `G_K`. Its Lie algebra contains every tangent vector
+`d` at the identity: after scaling, the first-order point `1 + c d` over `R ⧸ (c²)` lifts to a point
+of `G(R)`, for every `c` in the maximal ideal. So the closure is all of `G_K`.
 
 ## Main results
 
@@ -43,44 +48,17 @@ open scoped nonZeroDivisors TensorProduct
 
 namespace TauCeti.IntegralModel
 
-section Lifting
-
-variable {R H : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
-
-/-- Let `G = Spec H` be a smooth affine group over a henselian local ring `R`, let `c` lie in the
-maximal ideal and let `D : H → R` be a derivation at the identity of `G`. Then `G` has a point over
-`R` which agrees modulo `c²` with the first-order deformation `1 + c D` of the identity. -/
-private theorem exists_point_sub_mem_of_derivation [HenselianLocalRing R] [Algebra.Smooth R H]
-    {c : R} (hc : c ∈ maximalIdeal R) (D : H →ₗ[R] R)
-    (hD : ∀ a b, D (a * b) = Coalgebra.counit a * D b + Coalgebra.counit b * D a) :
-    ∃ x : H →ₐ[R] R, ∀ a, x a - (Coalgebra.counit a + c * D a) ∈ Ideal.span {c ^ 2} := by
-  have : HenselianRing R (Ideal.span {c ^ 2}) :=
-    Ideal.henselianRing_of_le (I := maximalIdeal R) <|
-      (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.pow_mem_of_mem _ hc 2 two_pos)
-  have hD1 : D 1 = 0 := by simpa using hD 1 1
-  let f : H →ₐ[R] R ⧸ Ideal.span {c ^ 2} := AlgHom.ofLinearMap
-    ((Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ (Coalgebra.counit + c • D)) (by simp [hD1])
-    fun a b ↦ by
-      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.add_apply,
-        LinearMap.smul_apply, smul_eq_mul, Bialgebra.counit_mul, hD, ← map_mul]
-      refine Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton'.mpr ⟨-(D a * D b), ?_⟩)
-      ring
-  obtain ⟨x, hx⟩ := HenselianRing.comp_surjective (Ideal.span {c ^ 2}) f
-  exact ⟨x, fun a ↦ Ideal.Quotient.eq.mp (by simpa [f] using DFunLike.congr_fun hx a)⟩
-
-end Lifting
-
 variable {R K H : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing H]
 
 /-- A derivation at the identity of the generic fibre of `G = Spec H` has bounded denominators on
-`H`: a nonzero multiple `b d` is the extension of a derivation `D : H → R` at the identity. -/
+`H`: a nonzero multiple `b d` is the extension of a derivation `D` of `H` at the identity with values
+in `R`. -/
 private theorem exists_linearMap_algebraMap_eq_smul_derivation [Bialgebra R H]
     [Algebra.FiniteType R H]
     (d : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) :
-    ∃ b : R, b ≠ 0 ∧ ∃ D : H →ₗ[R] R,
-      (∀ h, algebraMap R K (D h) =
-        b • Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K (d (1 ⊗ₜ h))) ∧
-      ∀ u v, D (u * v) = Coalgebra.counit u * D v + Coalgebra.counit v * D u := by
+    ∃ b : R, b ≠ 0 ∧ ∃ D : Derivation R H (Bialgebra.CounitAlgebra R H R),
+      ∀ h, algebraMap R K (Bialgebra.CounitAlgebra.algEquivSelf R H R (D h)) =
+        b • Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K (d (1 ⊗ₜ h)) := by
   have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
   let δ : H →ₗ[R] K := (((Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).toLinearMap ∘ₗ
     d.toLinearMap).restrictScalars R) ∘ₗ TensorProduct.mk R K H 1
@@ -112,19 +90,22 @@ private theorem exists_linearMap_algebraMap_eq_smul_derivation [Bialgebra R H]
   have hD (h : H) : algebraMap R K (D h) = (b : R) • δ h :=
     congrArg Subtype.val ((LinearEquiv.ofInjective (Algebra.linearMap R K) hK).apply_symm_apply
       (((b : R) • δ).codRestrict _ key h))
-  refine ⟨b, nonZeroDivisors.ne_zero b.property, D, fun h ↦ (hD h).trans (by rw [hδ]),
-    fun u v ↦ hK ?_⟩
-  simp only [map_add, map_mul, hD, hmul, smul_add, mul_smul_comm]
+  have hDmul (u v : H) : D (u * v) = Coalgebra.counit u * D v + Coalgebra.counit v * D u :=
+    hK <| by simp only [map_add, map_mul, hD, hmul, smul_add, mul_smul_comm]
+  let ψ := Bialgebra.CounitAlgebra.algEquivSelf R H R
+  refine ⟨b, nonZeroDivisors.ne_zero b.property,
+    .mk' (ψ.symm.toLinearMap ∘ₗ D) fun u v ↦ ψ.injective ?_, fun h ↦ ?_⟩
+  · simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_add, ψ,
+      Bialgebra.CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply, hDmul,
+      Algebra.algebraMap_self_apply]
+  · rw [Derivation.coe_mk', LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+      AlgEquiv.apply_symm_apply, hD, hδ]
 
 /-- **The integral points are Zariski dense in the generic fibre.** Let `R` be a henselian local
 domain which is not a field, with fraction field `K`, and let `G` be a smooth affine group over `R`
 with connected generic fibre. A function on the generic fibre `G_K` that vanishes at the points of
-`G(R)` is zero.
-
-The closure of `G(R)` is a closed subgroup of `G_K`. Its Lie algebra contains every tangent vector
-`d` at the identity: after scaling, `1 + c d` lifts modulo `c²` to a point of `G(R)`, for every `c`
-in the maximal ideal. So the closure is all of `G_K`. The hypothesis that `R` is not a field cannot
-be omitted, since the rational points of a group over a finite field are finite in number. -/
+`G(R)` is zero. The hypothesis that `R` is not a field cannot be omitted, since the rational points
+of a group over a finite field are finite in number. -/
 theorem vanishingIdeal_integralPoints_eq_bot [HopfAlgebra R H] [HenselianLocalRing R]
     (hR : ¬ IsField R) [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] :
     HopfIdeal.vanishingIdeal (integralPoints R K H) = ⊥ := by
@@ -137,25 +118,39 @@ theorem vanishingIdeal_integralPoints_eq_bot [HopfAlgebra R H] [HenselianLocalRi
   -- Clear denominators in `x` and in `d`.
   obtain ⟨⟨h, a⟩, ha⟩ := IsLocalizedModule.surj R⁰ (TensorProduct.mk R K H 1) x
   replace ha : algebraMap R K a • x = 1 ⊗ₜ h := by simpa [Submonoid.smul_def] using ha
-  obtain ⟨b, hb, D, hD, hmul⟩ := exists_linearMap_algebraMap_eq_smul_derivation (R := R) (H := H) d
+  obtain ⟨b, hb, D, hD⟩ := exists_linearMap_algebraMap_eq_smul_derivation (R := R) (H := H) d
   have hpt (y : WithConv (H →ₐ[R] R)) : y.ofConv h = 0 := hK <| by
     have := hx ⟨_, pointsBaseChange_mem_integralPoints (K := K) y⟩
     have h2 := congrArg (AlgHom.pointsBaseChange (k := R) (A := H) K y).ofConv ha
     rw [map_smul, this, smul_zero] at h2
     simpa using h2.symm
-  have hDh : D h = 0 := by
+  let ψ := Bialgebra.CounitAlgebra.algEquivSelf R H R
+  have hDh : ψ (D h) = 0 := by
     by_contra hne
     obtain ⟨ϖ, hϖ, hϖ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
       (mt IsLocalRing.isField_iff_maximalIdeal_eq.mpr hR)
-    obtain ⟨y, hy⟩ := exists_point_sub_mem_of_derivation (c := ϖ * D h)
-      (Ideal.mul_mem_right _ _ hϖ) D hmul
-    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (hy h)
+    -- Lift the first-order point `1 + c D` over `R ⧸ (c²)` to `G(R)`, for `c = ϖ D(h)`.
+    let c := ϖ * ψ (D h)
+    let I := Ideal.span {c ^ 2}
+    have : HenselianRing R I := Ideal.henselianRing_of_le (I := maximalIdeal R) <|
+      (Ideal.span_singleton_le_iff_mem _).mpr
+        (Ideal.pow_mem_of_mem _ (Ideal.mul_mem_right _ _ hϖ) 2 two_pos)
+    have hc : Ideal.Quotient.mk I c * Ideal.Quotient.mk I c = 0 := by
+      rw [← map_mul, ← pow_two]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
+    obtain ⟨y, hy⟩ := HenselianRing.comp_surjective I
+      (Derivation.firstOrderPoint _ hc (D.mapValue (Ideal.Quotient.mkₐ R I))).ofConv
     have h0 : Coalgebra.counit (R := R) h = 0 := by simpa using hpt 1
-    have h1 : y h = 0 := hpt (toConv y)
-    rw [h0, h1] at hr
-    refine (mem_maximalIdeal _).mp hϖ (.of_mul_eq_one (-r) ?_)
-    have : ϖ * (D h) ^ 2 ≠ 0 := mul_ne_zero hϖ0 (pow_ne_zero 2 hne)
-    exact mul_left_cancel₀ this (by linear_combination -hr)
+    have h1 : Ideal.Quotient.mk I (c * ψ (D h)) = 0 := by
+      have := DFunLike.congr_fun hy h
+      rw [AlgHom.comp_apply, show y h = 0 from hpt (toConv y), Derivation.firstOrderPoint_apply,
+        Derivation.mapValue_apply,
+        Bialgebra.CounitAlgebra.algEquivSelf_map, h0] at this
+      simpa [ψ, -Bialgebra.CounitAlgebra.algEquivSelf_apply] using this.symm
+    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (Ideal.Quotient.eq_zero_iff_mem.mp h1)
+    refine (mem_maximalIdeal _).mp hϖ (.of_mul_eq_one r ?_)
+    have : ϖ * ψ (D h) ^ 2 ≠ 0 := mul_ne_zero hϖ0 (pow_ne_zero 2 hne)
+    exact mul_left_cancel₀ this (by linear_combination hr)
   have h3 := hD h
   rw [hDh, map_zero, ← ha, Algebra.smul_def] at h3
   have h4 := (mul_eq_zero.mp h3.symm).resolve_left (by simpa using hb)
