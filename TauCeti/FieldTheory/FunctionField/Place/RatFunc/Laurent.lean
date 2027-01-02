@@ -25,7 +25,7 @@ degree of `f`. So the substitution `X ↦ 1 / X`, which is
 and its Laurent order at zero, up to sign: `RatFunc.order_branchPointAut_swap_zero_two` and
 `RatFunc.intDegree_branchPointAut_swap_zero_two`. For `f = X ^ k * (P / Q)`, where `P` and `Q` are
 polynomials not vanishing at zero, the degree of `f(1 / X)` is `-k`:
-`RatFunc.intDegree_branchPointAut_swap_zero_two_X_zpow_mul_div`.
+`TauCeti.RatFunc.intDegree_branchPointAut_swap_zero_two_X_zpow_mul_div`.
 -/
 
 public noncomputable section
@@ -135,17 +135,23 @@ of `f`: for `f = 1 / (1 - X)`, of degree `-1`, the degree of `f(1 / X) = -X / (1
   rw [← neg_eq_iff_eq_neg, ← order_branchPointAut_swap_zero_two,
     branchPointAut_swap_zero_two_apply_apply]
 
+end RatFunc
+
+namespace TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
 /-- If the polynomials `P` and `Q` do not vanish at zero, then substituting `1 / X` for `X` in
 `X ^ k * (P / Q)` gives a rational function of degree `-k`, whatever the degrees of `P` and `Q`. -/
 theorem intDegree_branchPointAut_swap_zero_two_X_zpow_mul_div {P Q : Polynomial K}
     (hP : P.coeff 0 ≠ 0) (hQ : Q.coeff 0 ≠ 0) (k : ℤ) :
     (branchPointAut K (Equiv.swap 0 2)
-      (X ^ k * (algebraMap (Polynomial K) (RatFunc K) P /
+      (RatFunc.X ^ k * (algebraMap (Polynomial K) (RatFunc K) P /
         algebraMap (Polynomial K) (RatFunc K) Q))).intDegree = -k := by
   have hP0 : P ≠ 0 := by rintro rfl; simp at hP
   have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
-  rw [intDegree_branchPointAut_swap_zero_two]
+  rw [RatFunc.intDegree_branchPointAut_swap_zero_two]
   simp [hP0, hQ0, Polynomial.natTrailingDegree_eq_zero.2 (.inr hP),
     Polynomial.natTrailingDegree_eq_zero.2 (.inr hQ)]
 
-end RatFunc
+end TauCeti.RatFunc

@@ -146,7 +146,8 @@ theorem invVars_prod_one_sub_monomial {ι : Type*} (s : Finset ι) (d : ι → �
     Finset.prod_inv_distrib]
 
 /-- **Inverting the variables is an involution.** -/
-@[simp]
+@[simp↓] -- `↓`: otherwise a rule such as `LaurentRing.invVars_toPolynomialFractionRing` rewrites
+-- the inner inversion first.
 theorem invVars_invVars (F : FractionRing (MvPolynomial σ R)) : invVars (invVars F) = F := by
   simp [invVars, ← AlgHom.comp_apply, invVarsHom_comp_invVarsHom]
 
@@ -180,6 +181,12 @@ integers, to `r x^(-γ)`. -/
 example (γ : σ →₀ ℤ) (r : R) :
     invVars (toPolynomialFractionRing (AddMonoidAlgebra.single γ r)) =
       toPolynomialFractionRing (AddMonoidAlgebra.single (-γ) r) := by
+  simp
+
+/-- Inverting the variables twice in a Laurent polynomial cancels, before
+`invVars_toPolynomialFractionRing` can rewrite the inner inversion. -/
+example (p : LaurentRing R σ) :
+    invVars (invVars (toPolynomialFractionRing p)) = toPolynomialFractionRing p := by
   simp
 
 end TauCeti.LaurentRing
