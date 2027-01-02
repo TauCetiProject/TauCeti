@@ -16,15 +16,14 @@ import TauCeti.SetTheory.Cardinal.Finite
 /-!
 # Vanishing of Borel cohomology for symmetric powers
 
-This module deduces vanishing of `H¹` of twisted symmetric powers from the resonance criterion of
-`TauCeti.RepresentationTheory.GL2.Borel.Resonance`. The subgroups of the Borel, the polynomial
-model and the explicit torus and unipotent action formulas are supplied by
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`,
-`TauCeti.LinearAlgebra.SymmetricPower.FinTwo`,
-`TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.FinTwo`,
-`TauCeti.RepresentationTheory.ClassicalGroups.GL2Coefficient.SymPowerDetTwist` and
-`TauCeti.RepresentationTheory.GL2.Borel.Cohomology.Basic`; the cocycle normalization and
-coboundary arguments are carried out in this module.
+Let `p` be a prime, `F` a finite field with `#F = p ^ r`, `E` a field, and `φ : F →+* E` a ring
+homomorphism. Let `T` be a subgroup of the diagonal torus `Fˣ × Fˣ`, and let `B ≤ GL₂(F)` be the
+subgroup of the Borel attached to `T`. Write `Symᵏ = Symᵏ(E²)` for the symmetric power with
+`GL₂(F)` acting through `φ`, with determinant twist `detʲ`. This module deduces vanishing of
+`H¹` of twisted symmetric powers from the resonance criterion of
+`TauCeti.RepresentationTheory.GL2.Borel.Resonance`; the coefficient representation and its torus
+and unipotent action formulas live in `TauCeti.RepresentationTheory.GL2.Borel.Cohomology.Basic`,
+and the cocycle normalization and coboundary arguments are carried out here.
 
 ## Main results
 
@@ -35,8 +34,8 @@ coboundary arguments are carried out in this module.
   `H¹(G, Symᵏ ⊗ detʲ) = 0` for an injective homomorphism `ι : G →* GL₂(F)` with
   `B ≤ ι(G)` and `p ∤ [ι(G) : B]`, when `k < p` and every resonance on `T` has Frobenius index
   `0` and monomial index below `k`.
-* `TauCeti.GL2.subsingleton_H1_symPowerDetTwistRep_sl2`: `H¹(SL₂(F), Symᵏ) = 0` for `p ≥ 5`,
-  `k < p`, unless `r = 1` and `k = p - 3`.
+* `TauCeti.GL2.subsingleton_H1_symPowerDetTwistRep_sl2`: `H¹(SL₂(F), Symᵏ ⊗ detʲ) = 0` for
+  `p ≥ 5`, `k < p`, and every `j : ℤ`, unless `r = 1` and `k = p - 3`.
 * `TauCeti.GL2.subsingleton_H1_symPowerDetTwistRep_gl2_symTwoDetInv`:
   `H¹(GL₂(F), Sym² ⊗ det⁻¹) = 0` for `p ≥ 5`.
 
@@ -61,25 +60,8 @@ universe u
 
 variable {F E : Type u} [Field F] [Field E]
 
-/-- Transport vanishing of `H¹` between pullbacks of a representation along group
-homomorphisms that agree across a group isomorphism. -/
-private theorem subsingleton_H1_comp_of_mulEquiv {K : Type u} [Group K]
-    {V : Type u} [AddCommGroup V] [Module E V] (ρ : Representation E K V)
-    {G H : Type u} [Group G] [Group H] (f : G →* K) (g : H →* K)
-    (e : G ≃* H) (he : ∀ x, g (e x) = f x)
-    (h : Subsingleton (H1 (Rep.of (ρ.comp f)))) :
-    Subsingleton (H1 (Rep.of (ρ.comp g))) := by
-  refine subsingleton_of_mulEquiv (e := e)
-    (A := Rep.of (ρ.comp g)) (B := Rep.of (ρ.comp f)) (e' := LinearEquiv.refl E _) (n := 1) ?_ h
-  intro x
-  apply LinearMap.ext
-  intro v
-  simp only [LinearMap.comp_apply, LinearEquiv.refl_toLinearMap, LinearMap.id_apply,
-    MonoidHom.comp_apply]
-  rw [he x]
-
-/-- Subtracting a torus-averaged primitive makes a cocycle vanish on the diagonal torus, without
-changing its cohomology class. -/
+/-- Over a finite field `F`, every one-cocycle of the Borel subgroup attached to `T` is
+cohomologous to one that vanishes on the diagonal torus `T`. -/
 private theorem torus_normalized_cocycle [Finite F] (φ : F →+* E)
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
     (c : cocycles₁ (Rep.of (subgroupOfTorusSymPowerDetTwistRep φ T k j))) :
@@ -87,13 +69,13 @@ private theorem torus_normalized_cocycle [Finite F] (φ : F →+* E)
       (∀ t : T, c' (GL2Borel.torusToSubgroupOfTorus T t) = 0) ∧
         H1π (Rep.of (subgroupOfTorusSymPowerDetTwistRep φ T k j)) c' =
           H1π (Rep.of (subgroupOfTorusSymPowerDetTwistRep φ T k j)) c := by
-  exact exists_cocycle_apply_eq_zero_of_isUnit_natCard
+  exact exists_forall_apply_eq_zero_and_H1π_eq_of_isUnit_natCard
     (A := Rep.of (subgroupOfTorusSymPowerDetTwistRep φ T k j))
     (GL2Borel.torusToSubgroupOfTorus T)
     (TauCeti.FiniteField.isUnit_natCard_subgroup_units_prod_units φ T) c
 
 /-- Restriction of `H¹` of the Borel subgroup to the range of the unipotent subgroup is
-injective when `T` is finite. -/
+injective when `F` is finite. -/
 private theorem injective_map_unipotent_range [Finite F] (φ : F →+* E)
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
     Function.Injective (groupCohomology.map
@@ -131,6 +113,53 @@ private theorem injective_map_unipotent_range [Finite F] (φ : F →+* E)
       (MulAction.bijective hunit.unit : Function.Bijective fun a : A => hunit.unit • a)
   exact map_subtype_injective_of_bijective_nsmul U hbij 1
 
+/-- Vanishing of `H¹` for `Symᵏ(E²) ⊗ detʲ` on a subgroup of `G` pulls back along an
+isomorphism with the subgroup of the Borel attached to `T`. -/
+private theorem subsingleton_H1_symPowerDetTwistRep_comap (φ : F →+* E)
+    (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) {G : Type u} [Group G]
+    (ι : G →* GL (Fin 2) F) (hι : Function.Injective ι)
+    (hB : GL2Borel.subgroupOfTorus T ≤ ι.range)
+    (hmain : Subsingleton (H1 (Rep.of
+      ((symPowerDetTwistRep φ k j).comp (GL2Borel.subgroupOfTorus T).subtype)))) :
+    Subsingleton (H1 (Rep.res ((GL2Borel.subgroupOfTorus T).comap ι).subtype
+      (Rep.of ((symPowerDetTwistRep φ k j).comp ι)))) := by
+  let S : Subgroup G := (GL2Borel.subgroupOfTorus T).comap ι
+  let A : Rep E G := Rep.of ((symPowerDetTwistRep φ k j).comp ι)
+  let eS : S ≃* GL2Borel.subgroupOfTorus T :=
+    (S.equivMapOfInjective ι hι).trans
+      (MulEquiv.subgroupCongr (Subgroup.map_comap_eq_self hB))
+  have heS : ∀ y : S, (eS y : GL (Fin 2) F) = ι y := by
+    intro y
+    simp [eS, Subgroup.coe_equivMapOfInjective_apply]
+  have hcompat : ∀ g : GL2Borel.subgroupOfTorus T,
+      (LinearEquiv.refl E (Sym[E]^k(Fin 2 → E))) ∘ₗ
+          (Rep.of ((symPowerDetTwistRep φ k j).comp
+            (GL2Borel.subgroupOfTorus T).subtype)).ρ g =
+        (Rep.res S.subtype A).ρ (eS.symm g) ∘ₗ
+          (LinearEquiv.refl E (Sym[E]^k(Fin 2 → E))) := by
+    intro g
+    have hcoe : (GL2Borel.subgroupOfTorus T).subtype g = ι (eS.symm g) := by
+      have h := heS (eS.symm g)
+      rw [eS.apply_symm_apply] at h
+      exact h
+    apply LinearMap.ext
+    intro v
+    change (Rep.of ((symPowerDetTwistRep φ k j).comp
+        (GL2Borel.subgroupOfTorus T).subtype)).ρ g v =
+      (Rep.res S.subtype A).ρ (eS.symm g) v
+    conv_lhs => rw [Rep.of_ρ, MonoidHom.comp_apply]
+    conv_rhs => rw [Rep.coe_res_obj_ρ']
+    change (symPowerDetTwistRep φ k j)
+        ((GL2Borel.subgroupOfTorus T).subtype g) v =
+      (symPowerDetTwistRep φ k j) (ι (S.subtype (eS.symm g))) v
+    rw [hcoe]
+    rfl
+  exact subsingleton_of_mulEquiv (e := eS.symm)
+    (A := Rep.res S.subtype A)
+    (B := Rep.of ((symPowerDetTwistRep φ k j).comp
+      (GL2Borel.subgroupOfTorus T).subtype))
+    (e' := LinearEquiv.refl E (Sym[E]^k(Fin 2 → E))) (n := 1) hcompat hmain
+
 end TorusNormalization
 
 section BorelH1
@@ -150,7 +179,7 @@ private theorem cocycle_torusToSubgroupOfTorus_conj (φ : F →+* E)
         (GL2Borel.torusToSubgroupOfTorus T t)
         (c (GL2Borel.unipotentToSubgroupOfTorus T x)) := by
   rw [← GL2Borel.torusToSubgroupOfTorus_conj_unipotentToSubgroupOfTorus t x]
-  simpa [Rep.of_ρ] using cocycles₁_conj_of_apply_eq_zero c (hc_t t)
+  simpa [Rep.of_ρ] using cocycles₁_apply_conj_of_apply_eq_zero c (hc_t t)
 
 /-- Under the resonance criterion, a torus-normalized Borel cocycle restricts on the unipotent
 radical to a coboundary. -/
@@ -183,7 +212,8 @@ private theorem exists_unipotent_coboundary (φ : F →+* E) (hF : Nat.card F = 
     dsimp only [f]
     rw [cocycle_torusToSubgroupOfTorus_conj φ T k j c hc_t t x]
     have hcoeff :=
-      coeff_symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_torus φ T k j t
+      coeff_symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus
+        φ T k j t
         (c (GL2Borel.unipotentToSubgroupOfTorus T x)) m
     by_cases hm : m ≤ k
     · simpa only [hm, ↓reduceIte] using hcoeff
@@ -208,8 +238,9 @@ private theorem exists_unipotent_coboundary (φ : F →+* E) (hF : Nat.card F = 
     symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_unipotentToSubgroupOfTorus, hv]
   exact hP x
 
-/-- Vanishing of `H¹(B, Symᵏ ⊗ detʲ)` for the subgroup `B` of the Borel attached to `T`, under
-the resonance criterion. -/
+/-- If `#F = p ^ r`, `k < p`, and every resonance on `T` has Frobenius index `0` and monomial
+index below `k`, then `H¹(B, Symᵏ(E²) ⊗ detʲ) = 0` for the subgroup `B` of the Borel attached
+to `T`. -/
 theorem subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus (φ : F →+* E)
     (hF : Nat.card F = p ^ r) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (hk : k < p)
     (hres : ∀ (i : Fin (k + 1)) (s : Fin r),
@@ -229,7 +260,6 @@ theorem subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus (φ : F →+* E)
   refine subsingleton_of_forall_eq 0 fun ξ => ?_
   induction ξ using H1_induction_on with
   | h c =>
-    change H1π A c = 0
     obtain ⟨c', hc't, hclass⟩ := torus_normalized_cocycle φ T k j c
     obtain ⟨v, hcU⟩ := exists_unipotent_coboundary φ hF T k j hk hres c' hc't
     have hres0 : (resNatTrans E U.subtype 1).app A (H1π A c') = 0 :=
@@ -245,7 +275,7 @@ theorem subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus (φ : F →+* E)
       rw [← resNatTrans_app]
       exact hres0
     have hc'0 : H1π A c' = 0 := hinj (by rw [hzero, map_zero])
-    rw [← hclass, hc'0]
+    exact hclass.symm.trans hc'0
 
 /-- If `ι : G →* GL₂(F)` is injective and `B ≤ ι(G) ≤ GL₂(F)` with `p ∤ [ι(G) : B]`,
 `k < p`, and every resonance on `T` has Frobenius index `0` and monomial index below `k`, then
@@ -278,46 +308,32 @@ theorem subsingleton_H1_symPowerDetTwistRep_of_subgroupOfTorus_le (φ : F →+* 
           Subgroup.map_top ι]
       rwa [hindex]
   have hResSub : Subsingleton (H1 (Rep.res S.subtype A)) := by
-    let eS : S ≃* GL2Borel.subgroupOfTorus T :=
-      (S.equivMapOfInjective ι hι).trans
-        (MulEquiv.subgroupCongr (Subgroup.map_comap_eq_self hB))
     have hmain : Subsingleton (H1 (Rep.of
         ((symPowerDetTwistRep φ k j).comp (GL2Borel.subgroupOfTorus T).subtype))) := by
       simpa only [subgroupOfTorusSymPowerDetTwistRep_eq_comp] using
         (subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus φ hF T k j hk hres)
-    have h := subsingleton_H1_comp_of_mulEquiv (symPowerDetTwistRep φ k j)
-      (GL2Borel.subgroupOfTorus T).subtype (ι.comp S.subtype) eS.symm ?_ hmain
-    · simpa [A, ρ, Rep.res, Rep.of, MonoidHom.comp_assoc] using h
-    · intro x
-      have hx : eS (eS.symm x) = x := eS.apply_symm_apply x
-      have hcoe := congrArg
-        (fun y : GL2Borel.subgroupOfTorus T => (y : GL (Fin 2) F)) hx
-      have heS : ∀ y : S, (eS y : GL (Fin 2) F) = ι y := by
-        intro y
-        simp [eS, Subgroup.coe_equivMapOfInjective_apply]
-      rw [heS (eS.symm x)] at hcoe
-      simpa using hcoe
+    exact subsingleton_H1_symPowerDetTwistRep_comap φ T k j ι hι hB hmain
   constructor
   intro x y
   apply hS
   exact Subsingleton.elim _ _
 
-/-- Borel `H¹` vanishing for the symmetric power `Symᵏ` on the determinant-one Borel subgroup
-of `GL₂(F)`, for `p ≥ 5` and `k < p`, unless `r = 1` and `k = p - 3`. -/
+/-- Borel `H¹` vanishing for `Symᵏ ⊗ detʲ` on the determinant-one Borel subgroup of `GL₂(F)`,
+for `p ≥ 5`, `k < p`, and every `j : ℤ`, unless `r = 1` and `k = p - 3`. -/
 theorem subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus_diagTorusSL2 (φ : F →+* E)
-    (hF : Nat.card F = p ^ r) (k : ℕ) (hk : k < p) (hp : 5 ≤ p)
+    (hF : Nat.card F = p ^ r) (k : ℕ) (j : ℤ) (hk : k < p) (hp : 5 ≤ p)
     (hnot : ¬ (r = 1 ∧ k = p - 3)) :
     Subsingleton (H1 (Rep.of (subgroupOfTorusSymPowerDetTwistRep φ
-      (GL2.diagTorusSL2 F) k 0))) :=
-  subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus φ hF (GL2.diagTorusSL2 F) k 0 hk
-    (eq_zero_and_lt_of_isResonance_diagTorusSL2 hF k hk hp hnot)
+      (GL2.diagTorusSL2 F) k j))) :=
+  subsingleton_H1_symPowerDetTwistRep_subgroupOfTorus φ hF (GL2.diagTorusSL2 F) k j hk
+    (eq_zero_and_lt_of_isResonance_diagTorusSL2 hF k j hk hp hnot)
 
-/-- Vanishing of `H¹(SL₂(F), Symᵏ)` for `p ≥ 5`, `k < p`, and either `r ≥ 2` or
-`k ≠ p - 3`. -/
+/-- Vanishing of `H¹(SL₂(F), Symᵏ ⊗ detʲ)` for every `j : ℤ`, `p ≥ 5` and `k < p`, unless
+`r = 1` and `k = p - 3`. -/
 theorem subsingleton_H1_symPowerDetTwistRep_sl2 (φ : F →+* E) (hF : Nat.card F = p ^ r)
-    (k : ℕ) (hk : k < p) (hp : 5 ≤ p) (hnot : ¬ (r = 1 ∧ k = p - 3)) :
+    (k : ℕ) (j : ℤ) (hk : k < p) (hp : 5 ≤ p) (hnot : ¬ (r = 1 ∧ k = p - 3)) :
     Subsingleton (H1 (Rep.of
-      ((symPowerDetTwistRep φ k 0).comp
+      ((symPowerDetTwistRep φ k j).comp
         (SpecialLinearGroup.toGL (n := Fin 2) (R := F))))) := by
   classical
   have hp' : p.Prime := Fact.out
@@ -332,8 +348,8 @@ theorem subsingleton_H1_symPowerDetTwistRep_sl2 (φ : F →+* E) (hF : Nat.card 
       GL2Borel.coprime_relIndex_subgroupOfTorus_diagTorusSL2_range_toGL (F := F) hF
   exact subsingleton_H1_symPowerDetTwistRep_of_subgroupOfTorus_le φ hF T
     (SpecialLinearGroup.toGL (n := Fin 2) (R := F))
-    SpecialLinearGroup.toGL_injective hB k 0 hk
-    (eq_zero_and_lt_of_isResonance_diagTorusSL2 hF k hk hp hnot) hcop
+    SpecialLinearGroup.toGL_injective hB k j hk
+    (eq_zero_and_lt_of_isResonance_diagTorusSL2 hF k j hk hp hnot) hcop
 
 /-- Vanishing of `H¹(GL₂(F), Sym² ⊗ det⁻¹)` for `p ≥ 5`. -/
 theorem subsingleton_H1_symPowerDetTwistRep_gl2_symTwoDetInv (φ : F →+* E)

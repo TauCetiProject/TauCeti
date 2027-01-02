@@ -317,13 +317,32 @@ theorem coeff_symFinTwoToPolynomial (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) (m : �
       (Nat.lt_of_le_of_lt (natDegree_symFinTwoToPolynomial_le k v)
         (Nat.lt_of_not_le hm))
 
+/-- On the `j`-th monomial basis vector, `symFinTwoEquivDegreeLE` is the polynomial `X ^ j`. -/
+@[simp]
+theorem coe_symFinTwoEquivDegreeLE_symFinTwoMonomial (k : ℕ) (j : Fin (k + 1)) :
+    ((symFinTwoEquivDegreeLE (E := E) k (symFinTwoMonomial E k j) :
+        Polynomial.degreeLE E k) : E[X]) = X ^ (j : ℕ) := by
+  rw [← symFinTwoBasis_apply, coe_symFinTwoEquivDegreeLE_apply,
+    Module.Basis.equiv_apply, Polynomial.degreeLT.basis_val]
+  simp
+
 /-- The value of `symFinTwoToPolynomial` on a monomial basis vector. -/
 @[simp]
 theorem symFinTwoToPolynomial_symFinTwoMonomial (k : ℕ) (j : Fin (k + 1)) :
     symFinTwoToPolynomial (E := E) k (symFinTwoMonomial E k j) = X ^ (j : ℕ) := by
-  rw [← symFinTwoBasis_apply, symFinTwoToPolynomial_apply, coe_symFinTwoEquivDegreeLE_apply]
-  rw [Module.Basis.equiv_apply, Polynomial.degreeLT.basis_val]
-  simp
+  rw [symFinTwoToPolynomial_apply, coe_symFinTwoEquivDegreeLE_symFinTwoMonomial]
+
+/-- The inverse of `symFinTwoEquivDegreeLE` sends `X ^ j` to the `j`-th monomial basis vector. -/
+@[simp]
+theorem symFinTwoEquivDegreeLE_symm_X_pow (k : ℕ) (j : Fin (k + 1))
+    (h : X ^ (j : ℕ) ∈ Polynomial.degreeLE E k) :
+    (symFinTwoEquivDegreeLE (E := E) k).symm ⟨X ^ (j : ℕ), h⟩ =
+      symFinTwoMonomial E k j := by
+  apply_fun (symFinTwoEquivDegreeLE (E := E) k) using
+    (symFinTwoEquivDegreeLE (E := E) k).injective
+  rw [LinearEquiv.apply_symm_apply]
+  apply Subtype.ext
+  exact (coe_symFinTwoEquivDegreeLE_symFinTwoMonomial k j).symm
 
 /-- `symFinTwoToPolynomial` is injective. -/
 theorem symFinTwoToPolynomial_injective (k : ℕ) :

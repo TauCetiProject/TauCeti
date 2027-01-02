@@ -746,7 +746,8 @@ theorem subgroupOfTorus_mono {T T' : Subgroup (Fˣ × Fˣ)} (h : T ≤ T') :
   rcases (mem_subgroupOfTorus_iff).1 hg with ⟨hgB, hT⟩
   exact (mem_subgroupOfTorus_iff).2 ⟨hgB, h hT⟩
 
-/-- The diagonal torus maps homomorphically into the subgroup of the Borel attached to `T`. -/
+/-- The inclusion of `T` into `subgroupOfTorus T`, sending `(a, d)` to the diagonal matrix
+`diag(a, d)`. -/
 def torusToSubgroupOfTorus (T : Subgroup (Fˣ × Fˣ)) : T →* subgroupOfTorus T :=
   ((GL2Borel F).subtype.comp (GL2Borel.torusHom.comp T.subtype)).codRestrict
     (subgroupOfTorus T) fun t => by
@@ -760,7 +761,7 @@ theorem coe_torusToSubgroupOfTorus (T : Subgroup (Fˣ × Fˣ)) (t : T) :
       GL2Borel.torusHom t.val :=
   (rfl)
 
-/-- The diagonal torus inclusion into `subgroupOfTorus T` is injective. -/
+/-- The inclusion of `T` into `subgroupOfTorus T` is injective. -/
 theorem torusToSubgroupOfTorus_injective (T : Subgroup (Fˣ × Fˣ)) :
     Function.Injective (torusToSubgroupOfTorus T) := by
   intro a b h

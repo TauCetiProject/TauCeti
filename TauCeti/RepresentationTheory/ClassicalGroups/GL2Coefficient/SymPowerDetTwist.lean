@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.SymmetricPower
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Tensor
 
 /-!
 # The representation `Symᵏ(E²) ⊗ detʲ` of `GL₂(F)` through a ring homomorphism
@@ -25,11 +27,16 @@ matrices, acting by the symmetric-power representation, and twisting by `det^j`.
 
 * `TauCeti.GL2.symPowerDetTwistRep_apply`: its action on a vector is the symmetric-power action
   of `map φ g`, scaled by `det (map φ g) ^ j`.
+* `TauCeti.GL2.symFinTwoBasis_mem_weightSpace_charTwist`: the `m`-th monomial basis vector
+  has weight `(k - m, m)` shifted by `j`.
+* `TauCeti.GL2.charTwist_diagGL_symFinTwoBasis`: the twisted diagonal action on a monomial
+  basis vector scales by the shifted weight.
 -/
 
 public section
 
 open scoped TensorProduct
+open TauCeti Matrix Polynomial
 
 namespace TauCeti.GL2
 
@@ -54,6 +61,32 @@ theorem symPowerDetTwistRep_apply (φ : F →+* E) (k : ℕ) (j : ℤ)
           (Matrix.GeneralLinearGroup.map φ g) : Eˣ) : E) •
         symPowerRep E 2 k (Matrix.GeneralLinearGroup.map φ g) v := by
   rw [symPowerDetTwistRep, MonoidHom.comp_apply, Representation.charTwist_apply_apply]
+
+/-- The `m`-th monomial basis vector of `Symᵏ(E²)` has weight `(k - m, m)` after twisting by
+`det^j`. -/
+theorem symFinTwoBasis_mem_weightSpace_charTwist (k : ℕ) (j : ℤ) (m : Fin (k + 1)) :
+    symFinTwoBasis E k m ∈
+      weightSpace (Representation.charTwist
+        ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
+        (symPowerRep E 2 k))
+        ![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j] := by
+  rw [weightSpace_charTwist_detPow]
+  have hvec : (![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j] : Fin 2 → ℤ) - (fun _ => j) =
+      ![((k - (m : ℕ) : ℕ) : ℤ), (m : ℤ)] := by
+    ext i
+    fin_cases i <;> simp
+  rw [hvec]
+  exact symFinTwoBasis_mem_weightSpace (K := E) k m
+
+/-- The twisted diagonal action on a monomial basis vector scales by the shifted weight. -/
+theorem charTwist_diagGL_symFinTwoBasis (k : ℕ) (j : ℤ) (u : Fin 2 → Eˣ)
+    (m : Fin (k + 1)) :
+    (Representation.charTwist
+        ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
+        (symPowerRep E 2 k)) (GeneralLinearGroup.diagonal u) (symFinTwoBasis E k m) =
+      ((weightChar E ![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j] u : Eˣ) : E) •
+        symFinTwoBasis E k m :=
+  apply_of_mem_weightSpace (symFinTwoBasis_mem_weightSpace_charTwist (E := E) k j m) u
 
 end CommRing
 

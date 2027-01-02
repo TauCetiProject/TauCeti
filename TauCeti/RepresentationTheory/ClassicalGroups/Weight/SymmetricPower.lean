@@ -162,7 +162,8 @@ section SymFinTwoBasis
 
 variable {K : Type u} [CommRing K]
 
-/-- The monomial basis vector of degree `m` in `Symᵏ(K²)` has weight `(k - m, m)`. -/
+/-- The `m`-th monomial basis vector `e₀ ^ (k - m) e₁ ^ m` of `Symᵏ(K²)` has weight
+`(k - m, m)`. -/
 theorem symFinTwoBasis_mem_weightSpace (k : ℕ) (m : Fin (k + 1)) :
     symFinTwoBasis K k m ∈
       weightSpace (symPowerRep K 2 k) ![((k - (m : ℕ) : ℕ) : ℤ), (m : ℤ)] := by

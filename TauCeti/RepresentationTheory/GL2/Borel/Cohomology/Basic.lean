@@ -58,7 +58,6 @@ noncomputable def subgroupOfTorusSymPowerDetTwistRep (φ : F →+* E)
 
 /-- The restriction representation is the composite of `symPowerDetTwistRep` with the inclusion
 of `GL2Borel.subgroupOfTorus T`. -/
-@[simp]
 theorem subgroupOfTorusSymPowerDetTwistRep_eq_comp (φ : F →+* E)
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
     subgroupOfTorusSymPowerDetTwistRep φ T k j =
@@ -74,6 +73,7 @@ theorem subgroupOfTorusSymPowerDetTwistRep_apply (φ : F →+* E)
   (rfl)
 
 /-- On polynomials, the unipotent action is translation by `φ x`. -/
+@[simp]
 theorem symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_unipotentToSubgroupOfTorus
     (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (x : F)
     (v : Sym[E]^k(Fin 2 → E)) :
@@ -95,32 +95,6 @@ theorem symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_unipotentToSubg
     simp
   rw [hchar, one_smul]
   exact symFinTwoToPolynomial_symPowerRep_upperRightHom k (φ x) v
-
-/-- The `m`-th monomial basis vector of `Symᵏ(E²)` has weight `(k - m, m)` after twisting by
-`det^j`. -/
-private theorem symFinTwoBasis_mem_weightSpace_charTwist (k : ℕ) (j : ℤ) (m : Fin (k + 1)) :
-    symFinTwoBasis E k m ∈
-      weightSpace (Representation.charTwist
-        ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
-        (symPowerRep E 2 k))
-        ![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j] := by
-  rw [weightSpace_charTwist_detPow]
-  have hvec : (![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j] : Fin 2 → ℤ) - (fun _ => j) =
-      ![((k - (m : ℕ) : ℕ) : ℤ), (m : ℤ)] := by
-    ext i
-    fin_cases i <;> simp
-  rw [hvec]
-  exact symFinTwoBasis_mem_weightSpace (K := E) k m
-
-/-- The twisted diagonal action on a monomial basis vector scales by the shifted weight. -/
-private theorem charTwist_diagGL_symFinTwoBasis (k : ℕ) (j : ℤ) (u : Fin 2 → Eˣ)
-    (m : Fin (k + 1)) :
-    (Representation.charTwist
-        ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
-        (symPowerRep E 2 k)) (GeneralLinearGroup.diagonal u) (symFinTwoBasis E k m) =
-      ((weightChar E ![((k - (m : ℕ) : ℕ) : ℤ) + j, (m : ℤ) + j] u : Eˣ) : E) •
-        symFinTwoBasis E k m :=
-  apply_of_mem_weightSpace (symFinTwoBasis_mem_weightSpace_charTwist (E := E) k j m) u
 
 private theorem torusToSubgroupOfTorus_weightChar_eq (φ : F →+* E)
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
@@ -162,6 +136,18 @@ theorem subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_symFinTwoBasis
   congr 1
   exact torusToSubgroupOfTorus_weightChar_eq φ T k j t m
 
+/-- The `m`-th monomial basis vector is an eigenvector for every diagonal Borel element. -/
+@[simp]
+theorem subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_symFinTwoMonomial
+    (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
+    subgroupOfTorusSymPowerDetTwistRep φ T k j
+        (GL2Borel.torusToSubgroupOfTorus T t) (symFinTwoMonomial E k m) =
+      φ (((t.val.1 ^ ((k : ℤ) - (m : ℕ) + j) *
+        t.val.2 ^ ((m : ℤ) + j) : Fˣ) : F)) • symFinTwoMonomial E k m := by
+  rw [← symFinTwoBasis_apply]
+  exact subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_symFinTwoBasis
+    φ T k j t m
+
 /-- On a basis coordinate, a diagonal element multiplies by the weight of that coordinate. -/
 private theorem subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_repr
     (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T)
@@ -176,7 +162,9 @@ private theorem subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus_repr
       φ T k j t i) v r
 
 /-- Coefficient formula for a diagonal element acting on a polynomial. -/
-theorem coeff_symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_torus (φ : F →+* E)
+@[simp]
+theorem coeff_symFinTwoToPolynomial_subgroupOfTorusSymPowerDetTwistRep_torusToSubgroupOfTorus
+    (φ : F →+* E)
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) (t : T)
     (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
     (symFinTwoToPolynomial (E := E) k

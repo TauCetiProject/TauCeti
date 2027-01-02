@@ -37,7 +37,9 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {E : Type*} [CommRing E]
+section CommSemiring
+
+variable {E : Type*} [CommSemiring E]
 
 /-- The symmetric-power basis vector is sent to the binary monomial by the polynomial model. -/
 theorem symPowerRepEquivPolynomialRep_symFinTwoBasis (k : ℕ) (m : Fin (k + 1)) :
@@ -68,6 +70,12 @@ theorem symFinTwoToPolynomial_eq_binaryFormToPolynomial_symPowerRepEquivPolynomi
     simp only [LinearMap.comp_apply, Representation.Equiv.coe_toLinearMap]
     rw [h1, h2]
   exact LinearMap.congr_fun h v
+
+end CommSemiring
+
+section CommRing
+
+variable {E : Type*} [CommRing E]
 
 /-- The polynomial model of the symmetric power intertwines the upper unipotent action with
 translation on a monomial basis vector. -/
@@ -107,5 +115,7 @@ theorem symFinTwoToPolynomial_symPowerRep_upperRightHom (k : ℕ) (t : E)
     rw [h1]
     exact symFinTwoToPolynomial_symPowerRep_upperRightHom_basis k t m
   exact LinearMap.congr_fun h v
+
+end CommRing
 
 end TauCeti

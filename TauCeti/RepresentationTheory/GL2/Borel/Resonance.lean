@@ -150,14 +150,14 @@ theorem isResonance_diagTorusSL2_iff {k : ℕ} {j : ℤ}
 
 /-- For `p ≥ 5`, `k < p`, and not both `r = 1` and `k = p - 3`, every resonance on the
 determinant-one torus has Frobenius index `0` and monomial index below `k`. -/
-theorem eq_zero_and_lt_of_isResonance_diagTorusSL2 (hF : Nat.card F = p ^ r) (k : ℕ)
+theorem eq_zero_and_lt_of_isResonance_diagTorusSL2 (hF : Nat.card F = p ^ r) (k : ℕ) (j : ℤ)
     (hk : k < p) (hp : 5 ≤ p) (hnot : ¬ (r = 1 ∧ k = p - 3)) :
     ∀ (i : Fin (k + 1)) (s : Fin r),
       IsResonance (fun t : GL2.diagTorusSL2 F => t.val.1)
-        (fun t : GL2.diagTorusSL2 F => t.val.2) p k 0 i s → s.val = 0 ∧ i.val < k := by
+        (fun t : GL2.diagTorusSL2 F => t.val.2) p k j i s → s.val = 0 ∧ i.val < k := by
   intro i s h
   rw [isResonance_diagTorusSL2_iff] at h
-  have h' := (isResonance_sl2_iff_of_lt hF hp hk 0 i s).1 h
+  have h' := (isResonance_sl2_iff_of_lt hF hp hk j i s).1 h
   refine ⟨h'.1, ?_⟩
   rcases h'.2 with hk2 | ⟨hr, hk2⟩
   · have := i.isLt

@@ -77,9 +77,11 @@ restrictions.
   `Nat.card G`.
 * `groupCohomology.subsingleton_of_isUnit_natCard`: positive-degree cohomology of a group
   vanishes when `Nat.card G` is a unit of the coefficient ring.
-* `groupCohomology.exists_cocycle_apply_eq_zero_of_isUnit_natCard`: when `Nat.card H` is
-  invertible in `k`, every one-cocycle of a representation of `G` has an equivalent cocycle
-  vanishing on the image of a homomorphism `H →* G`.
+* `groupCohomology.exists_forall_apply_eq_zero_and_H1π_eq_of_subsingleton_H1`: when the
+  restriction of a representation of `G` to `H` has vanishing `H¹`, every one-cocycle has an
+  equivalent cocycle vanishing on the image of a homomorphism `H →* G`. The `IsUnit` version
+  `groupCohomology.exists_forall_apply_eq_zero_and_H1π_eq_of_isUnit_natCard` deduces this from
+  `Nat.card H` being invertible in `k`.
 * `groupCohomology.subsingleton_of_bijective_nsmul`: positive-degree cohomology of a group
   vanishes when multiplication by `Nat.card G` is bijective on the coefficients.
 * `groupCohomology.isIso_δ_of_bijective_nsmul`: the connecting homomorphisms of a short exact
@@ -584,16 +586,16 @@ theorem subsingleton_of_isUnit_natCard (A : Rep k G) (h : IsUnit (Nat.card G : k
     simpa only [Units.smul_def, IsUnit.unit_spec, Nat.cast_smul_eq_nsmul] using
       (MulAction.bijective h.unit : Function.Bijective fun a : A ↦ h.unit • a)) n
 
-/-- If the order of `H` is invertible in `k`, every one-cocycle `c` of a representation `A` of
-`G` can be adjusted by a coboundary so that it vanishes on the image of `f : H →* G`, without
-changing its cohomology class. -/
-theorem exists_cocycle_apply_eq_zero_of_isUnit_natCard {H : Type u} [Group H]
-    {A : Rep k G} (f : H →* G) (hcard : IsUnit (Nat.card H : k)) (c : cocycles₁ A) :
+/-- If the restriction of a representation `A` of `G` to `H` has vanishing `H¹`, every one-cocycle
+`c` of `A` can be adjusted by a coboundary so that it vanishes on the image of `f : H →* G`,
+without changing its cohomology class. -/
+theorem exists_forall_apply_eq_zero_and_H1π_eq_of_subsingleton_H1 {H : Type u} [Group H]
+    {A : Rep k G} (f : H →* G) (h : Subsingleton (H1 (Rep.res f A))) (c : cocycles₁ A) :
     ∃ c' : cocycles₁ A, (∀ h, c' (f h) = 0) ∧ H1π A c' = H1π A c := by
   classical
   let AH : Rep k H := Rep.res f A
   let cH : cocycles₁ AH := mapCocycles₁ f (𝟙 AH) c
-  have hsub : Subsingleton (H1 AH) := subsingleton_of_isUnit_natCard AH hcard 0
+  have hsub : Subsingleton (H1 AH) := h
   obtain ⟨v0, hv0⟩ :=
     (H1π_eq_zero_iff_exists_forall cH).1 (hsub.elim (H1π AH cH) 0)
   refine ⟨c - d₀₁ToCocycles₁ A v0, ?_, H1π_sub_d₀₁ToCocycles₁ c v0⟩
@@ -606,6 +608,15 @@ theorem exists_cocycle_apply_eq_zero_of_isUnit_natCard {H : Type u} [Group H]
   have hA : A.ρ (f h) v0 - v0 = c (f h) := by
     simpa [AH, hCT, Rep.of_ρ] using hT
   simp [d₀₁ToCocycles₁_apply, hA]
+
+/-- If the order of `H` is invertible in `k`, every one-cocycle `c` of a representation `A` of
+`G` can be adjusted by a coboundary so that it vanishes on the image of `f : H →* G`, without
+changing its cohomology class. -/
+theorem exists_forall_apply_eq_zero_and_H1π_eq_of_isUnit_natCard {H : Type u} [Group H]
+    {A : Rep k G} (f : H →* G) (hcard : IsUnit (Nat.card H : k)) (c : cocycles₁ A) :
+    ∃ c' : cocycles₁ A, (∀ h, c' (f h) = 0) ∧ H1π A c' = H1π A c :=
+  exists_forall_apply_eq_zero_and_H1π_eq_of_subsingleton_H1 f
+    (subsingleton_of_isUnit_natCard (Rep.res f A) hcard 0) c
 
 /-- The connecting homomorphism `Hⁿ⁺¹(G, X₃) ⟶ Hⁿ⁺²(G, X₁)` of a short exact sequence
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations of a group is an isomorphism when multiplication by
