@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.LieAlgebra
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.RootSystem.Basic
 
@@ -48,9 +48,10 @@ variable {R : Type u} [CommRing R] [Nontrivial R] {H : CommHopfAlgCat.{u} R}
 
 include D
 
-/-- A group of finite type over a nonzero ring with a system of root groups has finitely many roots,
-since they are the nontrivial weights of the torus on the Lie algebra. -/
+/-- A group of finite type over a nonzero ring with a system of root groups has finitely many
+roots. -/
 theorem finite_index : Finite ι :=
+  -- The roots are the nontrivial weights of the torus on the Lie algebra.
   BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
     D.nontrivialAdjointWeights_eq_range_root.ge
 

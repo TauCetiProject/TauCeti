@@ -26,6 +26,8 @@ in the degrees `i` and `m - i`. These vanish for `0 < i < m`, so `(m choose i) =
 
 * `TauCeti.AdditiveGroup.iterateFrobeniusBialgHom`: the endomorphism `a ↦ a ^ p ^ n` of `𝔾ₐ`, on
   the coordinate bialgebra.
+* `TauCeti.AdditiveGroup.mapDomain_iterateFrobeniusBialgHom_gaPointsMulEquiv_symm`: on points it is
+  `a ↦ a ^ p ^ n`.
 * `TauCeti.AdditiveGroup.mapDomain_iterateFrobeniusBialgHom_comp`: its composite with a homomorphism
   `x : 𝔾ₐ → G` is `a ↦ x(a ^ p ^ n)`.
 * `TauCeti.AdditiveGroup.iterateFrobeniusBialgHom_add`: the composites of these endomorphisms.
@@ -108,6 +110,15 @@ theorem coeff_iterateFrobeniusBialgHom (n m : ℕ) (a : SymmetricAlgebra R R) :
   rw [← coeff_equivPolynomial, h, Polynomial.coeff_expand (pow_pos (expChar_pos R p) n),
     coeff_equivPolynomial]
 
+/-- **On points, `iterateFrobeniusBialgHom R p n` is `a ↦ a ^ p ^ n`.** -/
+theorem mapDomain_iterateFrobeniusBialgHom_gaPointsMulEquiv_symm {A : Type*} [CommSemiring A]
+    [Algebra R A] (n : ℕ) (a : A) :
+    (iterateFrobeniusBialgHom R p n).mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
+      gaPointsMulEquiv.symm (.ofAdd (a ^ p ^ n)) := by
+  refine gaPointsMulEquiv.injective (Multiplicative.toAdd.injective ?_)
+  simp only [toAdd_gaPointsMulEquiv, BialgHom.mapDomain_apply_apply, iterateFrobeniusBialgHom_ι_one,
+    map_pow, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd]
+
 variable {R} {H : Type*} [Semiring H] [Bialgebra R H]
 
 /-- The composite of a homomorphism `x : 𝔾ₐ → G` with the iterated Frobenius endomorphism is
@@ -117,10 +128,8 @@ theorem mapDomain_iterateFrobeniusBialgHom_comp {A : Type*} [CommSemiring A] [Al
     ((iterateFrobeniusBialgHom R p n).comp x).mapDomain
         ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
       x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (a ^ p ^ n))) := by
-  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-  refine congrArg _ (gaPointsMulEquiv.injective (Multiplicative.toAdd.injective ?_))
-  simp only [toAdd_gaPointsMulEquiv, BialgHom.mapDomain_apply_apply, iterateFrobeniusBialgHom_ι_one,
-    map_pow, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd]
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mapDomain_iterateFrobeniusBialgHom_gaPointsMulEquiv_symm]
 
 end TauCeti.AdditiveGroup
 

@@ -65,6 +65,9 @@ over the field of rational functions in `t`, and compare it with the relation be
 `α_j^∨(t)`. Different roots `j` give different roots `i`, as `P'` is reduced. For an isogeny all
 roots `i` occur, because `Lie G` and `Lie G'` have the same dimension.
 
+If the kernel is central, then the differential of `G' → G` is injective on the root spaces. For
+`p ^ n ≠ 1` the differential of `a ↦ x_i(c a ^ p ^ n)` is zero, so all exponents are `1`.
+
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_rootHom_comp_eq`: the image of a root group of `G'`.
@@ -259,14 +262,15 @@ variable {k : Type u} [Field k] {H H' : CommHopfAlgCat.{u} k} [Algebra.FiniteTyp
 
 /-- **Homomorphisms with central kernel have exponent `1` on the root groups.** If the kernel of
 `G' → G` is central and a root group of `G'` maps to one of `G` by `x_j(a) ↦ x_i(c a ^ p ^ n)`, then
-`p ^ n = 1`. Otherwise the differential of `G' → G` would vanish on the root space of `j`, but it is
-injective on the weight spaces for the nontrivial weights. -/
+`p ^ n = 1`, so the map is `x_j(a) ↦ x_i(c a)`. -/
 theorem pow_eq_one_of_isCentral (D : T.RootGroups P) (D' : T'.RootGroups P') {p : ℕ} [ExpChar k p]
     (hcent : (CommHopfAlgCat.kernelHopfIdeal φ).IsCentral) {i : ι} {j : ι'} {n : ℕ} {c : k}
     (h : (D'.rootHom j).hom.comp φ.hom =
       (iterateFrobeniusBialgHom k p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom)) :
     p ^ n = 1 := by
   by_contra hne
+  -- The differential of `G' → G` vanishes on the root space of `j`, but it is injective on the
+  -- weight spaces for the nontrivial weights.
   have hj : Multiplicative.ofAdd (P'.root j) ≠ 1 := ofAdd_eq_one.not.mpr (P'.ne_zero j)
   have h0 : Derivation.dualCotangentMap φ.hom (D'.rootSpaceEquiv j 1) =
       Derivation.dualCotangentMap φ.hom 0 := by
