@@ -31,7 +31,9 @@ map satisfying the Leibniz rule is applied to a column determinant one column at
 (`AddMonoidHom.map_columnDet_of_leibniz`).
 
 For a matrix of polynomials the column determinant has degree at most the sum of the degrees of the
-columns (`Matrix.natDegree_columnDet_le`). A map that kills the images of the entries below the
+columns (`Matrix.natDegree_columnDet_le`). If all entries have degree at most `d`, the coefficient
+of degree `n * d` is the column determinant of the coefficients of degree `d`
+(`Matrix.coeff_columnDet_of_natDegree_le`). A map that kills the images of the entries below the
 diagonal and intertwines the diagonal entries with polynomials `Gᵢ` intertwines the column
 determinant with the product of the `Gᵢ` (`AddMonoidHom.map_coeff_columnDet_smul_of_lower_eq_zero`).
 
@@ -207,6 +209,19 @@ theorem natDegree_columnDet_le {A : Matrix (Fin n) (Fin n) R[X]} {d : Fin n → 
   refine (natDegree_smul_le _ _).trans <| (natDegree_list_prod_le _).trans ?_
   rw [List.map_ofFn, List.sum_ofFn]
   exact Finset.sum_le_sum fun j _ ↦ hA (σ j) j
+
+/-- The coefficient of degree `n * d` of the column determinant of an `n × n` matrix of polynomials
+of degree at most `d` is the column determinant of the matrix of coefficients of degree `d`. -/
+theorem coeff_columnDet_of_natDegree_le (A : Matrix (Fin n) (Fin n) R[X]) {d : ℕ}
+    (hA : ∀ i j, (A i j).natDegree ≤ d) :
+    A.columnDet.coeff (n * d) = (A.map fun p ↦ p.coeff d).columnDet := by
+  simp only [columnDet_apply, finsetSum_coeff, Units.smul_def,
+    AddMonoidAlgebra.coeff_smul_apply, map_apply]
+  refine Finset.sum_congr rfl fun σ _ ↦ congrArg _ ?_
+  have h := coeff_list_prod_of_natDegree_le (List.ofFn fun j ↦ A (σ j) j) d (by
+    simpa only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff] using
+      fun j ↦ hA (σ j) j)
+  rwa [List.length_ofFn, List.map_ofFn] at h
 
 /-- **Column determinants along a triangular intertwiner.** Let `N` be a matrix of polynomials with
 coefficients acting on `M`, and let `p : M →+ M'` be a map that kills the images of the entries

@@ -12,6 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
@@ -54,6 +56,8 @@ projective.
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff`: the point `x(a)` lies in
+  `P_G(λ)` if and only if `0 ≤ ⟨α, ψ⟩` or `a = 0`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -181,6 +185,35 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
   rw [mem_levi_iff, h.conjugate_mapDomain, constPoint_mapDomain_gaPointsMulEquiv_symm,
     (mapDomain_injective_of_surjective x hx).eq_iff]
   simp [hT]
+
+open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- **A subgroup `𝔾ₐ` in the dynamic parabolic subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
+closed subgroup that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of
+`D(X)`. The point `x(a)` lies in the dynamic parabolic subgroup of the cocharacter of `ψ` exactly
+when `0 ≤ ⟨α, ψ⟩` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
+    (ψ : X →* Multiplicative ℤ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ parabolic A (π.cocharacter ψ) ↔
+      0 ≤ DiagonalizableGroup.pairing α ψ ∨ a = 0 := by
+  constructor
+  · intro hp
+    obtain ⟨y, hy⟩ := hx (SymmetricAlgebra.ι R R 1)
+    refine (le_or_gt 0 _).imp_right fun hn ↦ ?_
+    have h0 := mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hp y _ hn
+    rw [h.conjugate_mapDomain, mul_comm, ← single_eq_C_mul_T] at h0
+    simpa [hy] using h0
+  · rintro (hn | rfl)
+    · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hn
+      refine mem_parabolic_of_eq
+        (F := x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) ?_
+      rw [h.conjugate_mapDomain, mul_comm, hn, ofPolyPoint_def,
+        mapValue_mapDomain_gaPointsMulEquiv_symm]
+      simp
+    · rw [ofAdd_zero, map_one, map_one]
+      exact one_mem _
 
 end Levi
 
@@ -470,5 +503,17 @@ theorem leviDefiningHopfIdeal_cocharacter_le_definingIdeal (T : SplitMaximalToru
     Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) ≤ T.definingIdeal :=
   fun _ hx ↦ (T.mem_definingIdeal _).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
     BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker _ ψ (HopfIdeal.mem_toIdeal.mpr hx)
+
+/-- **The dynamic parabolic subgroup of a cocharacter of a split maximal torus commutes with base
+change**: the base change of `P(ψ)` is the subgroup `P(ψ)` for the base-changed torus. -/
+theorem baseChangeHopfIdeal_parabolicDefiningHopfIdeal_cocharacter (T : SplitMaximalTorus R H r)
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (S : Type u) [CommRing S]
+    [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S)
+        (Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) =
+      Cocharacter.parabolicDefiningHopfIdeal
+        ((T.baseChange S).coordinateMap.hom.cocharacter ψ) := by
+  rw [hom_baseChange_coordinateMap, BialgHom.cocharacter_monoidAlgebraBaseChange]
+  exact Cocharacter.baseChangeHopfIdeal_parabolicDefiningHopfIdeal _
 
 end TauCeti.SplitMaximalTorus

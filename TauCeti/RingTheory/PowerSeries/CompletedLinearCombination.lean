@@ -57,6 +57,8 @@ The completed map extends `Finsupp.linearCombination R[X] g` on polynomial chain
 
 * `TauCeti.completedLinearCombination_apply`,
   `TauCeti.completedLinearCombination_apply_eq_sum`: the components of the completed map.
+* `TauCeti.completedLinearCombination_apply_eq_zero`: a component of the completed map vanishes on
+  the chains vanishing at every generator whose image has a nonzero coefficient there.
 * `TauCeti.completedLinearCombination_single`: the completed map on a chain supported at one
   generator.
 * `TauCeti.completedLinearCombination_coe`: the completed map extends the finite-support map.
@@ -160,6 +162,16 @@ theorem completedLinearCombination_apply_eq_sum (c : σ → PowerSeries R) (D : 
     completedLinearCombination g hg c D = ∑ C ∈ s, (g C D : PowerSeries R) * c C := by
   rw [completedLinearCombination_apply]
   exact finsum_eq_sum_of_support_subset _ (support_mul_subset c D hs)
+
+/-- The component at `D` of the completed map vanishes on a completed chain which vanishes at all
+generators `C` whose image `g C` has a nonzero coefficient at `D`. -/
+theorem completedLinearCombination_apply_eq_zero {c : σ → PowerSeries R} {D : σ}
+    (hc : ∀ C, g C D ≠ 0 → c C = 0) : completedLinearCombination g hg c D = 0 := by
+  rw [completedLinearCombination_apply]
+  refine finsum_eq_zero_of_forall_eq_zero fun C ↦ ?_
+  by_cases hC : g C D = 0
+  · rw [hC, Polynomial.coe_zero, zero_mul]
+  · rw [hc C hC, mul_zero]
 
 /-- The completed map sends the completed chain supported at a single generator `C` with value
 `φ` to `φ` times the chain `g C`, read as power series. -/

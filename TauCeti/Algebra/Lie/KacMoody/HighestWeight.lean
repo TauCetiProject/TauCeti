@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.Algebra.Lie.DerivedCenter
+import TauCeti.Algebra.Lie.Weights.Central
 import TauCeti.LinearAlgebra.Span.Independent
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
@@ -108,6 +110,29 @@ theorem mem_weightSpace_iff {μ : Module.Dual K H} {m : M} :
 theorem weightSpace_le_eigenspace (μ : Module.Dual K H) (x : H) :
     weightSpace R M μ ≤ (toEnd K (PresentedLieAlgebra R) M (cartanElement R x)).eigenspace (μ x) :=
   iInf_le _ x
+
+/-- A central Cartan element acts on a cyclic weight module by its value on the
+weight of the generator. -/
+theorem lie_cartanElement_of_mem_cartanCenter {μ : Module.Dual K H} {v : M}
+    (hv : v ∈ weightSpace R M μ) (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤)
+    {z : H} (hz : z ∈ R.cartanCenter) (m : M) : ⁅cartanElement R z, m⁆ = μ z • m :=
+  lie_center_eq_smul_of_lieSpan_eq_top hgen ⟨cartanElement R z, cartanElement_mem_center R hz⟩
+    (mem_weightSpace_iff.mp hv z) m
+
+/-- Over a field of characteristic zero, every weight of a finite-dimensional module
+vanishes on the intersection of the Cartan center with the coroot span. If `μ z ≠ 0`
+for some `z` in this intersection, the weight space of `μ` is zero. -/
+theorem weightSpace_eq_bot_of_ne_zero_on_cartanCenter [CharZero K]
+    [FiniteDimensional K M]
+    {z : H} (hz : z ∈ R.cartanCenter) (hd : z ∈ R.corootSpan)
+    {μ : Module.Dual K H} (hμ : μ z ≠ 0) : weightSpace R M μ = ⊥ := by
+  have hmem : cartanElement R z ∈ derivedSeries K (PresentedLieAlgebra R) 1 := by
+    have h := Submodule.mem_map_of_mem (f := cartanElement R) hd
+    rw [← derivedSeries_one_inf_cartanSubalgebra] at h
+    exact h.1
+  exact eq_bot_iff.mpr ((weightSpace_le_eigenspace μ z).trans_eq
+    (eigenspace_toEnd_eq_bot_of_mem_center_of_mem_derivedSeries M
+      (cartanElement_mem_center R hz) hmem hμ))
 
 variable (R M) in
 /-- Weight spaces of distinct weights are supremum-independent. -/
