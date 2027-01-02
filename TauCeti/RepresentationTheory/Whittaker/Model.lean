@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.RepresentationTheory.Coinduced.Range
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Irreducible
@@ -253,6 +254,11 @@ theorem whittakerFunctionalsEquiv_apply (ℓ : ρ.whittakerFunctionals ψ) :
     whittakerFunctionalsEquiv ρ ψ ℓ = whittakerMap ℓ :=
   (rfl)
 
+/-- The Whittaker realization is the Frobenius lift of the equivariant functional. -/
+theorem whittakerMap_eq_coindLift (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerMap ℓ = (whittakerFunctionalsIntertwiningMapEquiv ρ ψ ℓ).coindLift := by
+  simp [whittakerMap, whittakerFunctionalsEquiv]
+
 /-- A Whittaker functional is recovered from an equivariant map by evaluation at `1`. -/
 @[simp]
 theorem coe_whittakerFunctionalsEquiv_symm_apply
@@ -403,8 +409,8 @@ theorem mem_whittakerModel_iff {ℓ : ρ.whittakerFunctionals ψ}
     {W : (ofLinearCharacter (adjacentChar ψ 1)).coindV
       (upperUnitriangularGroup (Fin (n + 1)) R).subtype} :
     W ∈ whittakerModel ℓ ↔ ∃ v, ∀ g, W.val g = (ℓ : Dual k V) (ρ g v) := by
-  simp only [whittakerModel_eq_range, IntertwiningMap.mem_range, Subtype.ext_iff, funext_iff,
-    whittakerMap_apply_apply, eq_comm]
+  simp only [whittakerModel_eq_range, whittakerMap_eq_coindLift,
+    IntertwiningMap.mem_range_coindLift_iff, whittakerFunctionalsIntertwiningMapEquiv_apply_apply]
 
 @[simp]
 theorem whittakerMap_mem_whittakerModel (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
@@ -415,7 +421,8 @@ theorem whittakerMap_mem_whittakerModel (ℓ : ρ.whittakerFunctionals ψ) (v : 
 @[simp]
 theorem whittakerModel_eq_bot_iff {ℓ : ρ.whittakerFunctionals ψ} :
     whittakerModel ℓ = ⊥ ↔ ℓ = 0 := by
-  rw [whittakerModel_eq_range, ← IntertwiningMap.eq_zero_iff_range_eq_bot, whittakerMap_eq_zero_iff]
+  rw [whittakerModel_eq_range, whittakerMap_eq_coindLift,
+    IntertwiningMap.range_coindLift_eq_bot_iff, LinearEquiv.map_eq_zero_iff]
 
 /-- Rescaling the functional can only make the Whittaker model smaller. -/
 theorem whittakerModel_smul_le (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
@@ -426,9 +433,9 @@ theorem whittakerModel_smul_le (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
 /-- Rescaling the functional by a unit does not change the Whittaker model. -/
 @[simp]
 theorem whittakerModel_units_smul (c : kˣ) (ℓ : ρ.whittakerFunctionals ψ) :
-    whittakerModel (c • ℓ) = whittakerModel ℓ :=
-  (whittakerModel_smul_le (c : k) ℓ).antisymm <| by
-    simpa [← Units.smul_def] using whittakerModel_smul_le ((c⁻¹ : kˣ) : k) (c • ℓ)
+    whittakerModel (c • ℓ) = whittakerModel ℓ := by
+  rw [Units.smul_def, whittakerModel_eq_range, whittakerMap_smul,
+    IntertwiningMap.range_smul_of_isUnit _ c.isUnit, whittakerModel_eq_range]
 
 end Model
 
@@ -639,23 +646,24 @@ theorem IsWhittakerGeneric.not_moduleFinite {D : Type*} [DivisionRing D] [Topolo
     rw [MonoidHom.mem_ker.1 (hE (transvectionUnit_mem_elementarySubgroup _ x)), one_apply_eq_self]
   simpa using whittakerMap_apply_diagonal_eq_zero ⟨ℓ, hℓ⟩ (t := 1) hv (by simpa using hx)
 
-variable [IsTopologicalRing R]
-
 /-- The Whittaker functions of a smooth representation are locally constant. -/
-theorem isLocallyConstant_whittakerMap (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+theorem isLocallyConstant_whittakerMap
+    [ContinuousConstSMul (GL (Fin (n + 1)) R) (GL (Fin (n + 1)) R)]
+    (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
     IsLocallyConstant (whittakerMap ℓ v).val := by
-  rw [funext (whittakerMap_apply_apply ℓ v)]
-  exact (ρ.isLocallyConstant_orbit v).comp (ℓ : Dual k V)
+  rw [whittakerMap_eq_coindLift]
+  exact (whittakerFunctionalsIntertwiningMapEquiv ρ ψ ℓ).isLocallyConstant_of_mem_range_coindLift
+    (by simp)
 
 /-- The Whittaker model of a smooth representation is contained in the smooth induction of `ψ_N`,
 the space of the functions `W` with `W (u g) = ψ (∑ᵢ uᵢ,ᵢ₊₁) W(g)` that are invariant under right
 translation by some open subgroup. -/
-theorem whittakerModel_le_smoothVectors (ℓ : ρ.whittakerFunctionals ψ) :
+theorem whittakerModel_le_smoothVectors [SeparatelyContinuousMul (GL (Fin (n + 1)) R)]
+    (ℓ : ρ.whittakerFunctionals ψ) :
     whittakerModel ℓ ≤ smoothVectors ((ofLinearCharacter (adjacentChar ψ 1)).coind
       (upperUnitriangularGroup (Fin (n + 1)) R).subtype) := by
   rw [whittakerModel_eq_range]
-  rintro _ ⟨v, rfl⟩
-  exact (whittakerMap ℓ).apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
+  exact (whittakerMap ℓ).range_le_smoothVectors
 
 end Smooth
 
@@ -671,8 +679,9 @@ variable {R k V : Type*} [Ring R] [Field k] [AddCommGroup V] [Module k V] {n : �
 /-- **Injectivity of the Whittaker realization**: for an irreducible representation and a nonzero
 Whittaker functional, a vector is determined by its Whittaker function. -/
 theorem whittakerMap_injective [ρ.IsIrreducible] {ℓ : ρ.whittakerFunctionals ψ} (hℓ : ℓ ≠ 0) :
-    Function.Injective (whittakerMap ℓ) :=
-  (IsIrreducible.injective_or_eq_zero _).resolve_right (whittakerMap_eq_zero_iff.not.2 hℓ)
+    Function.Injective (whittakerMap ℓ) := by
+  rw [whittakerMap_eq_coindLift]
+  exact IntertwiningMap.coindLift_injective _ (by simpa)
 
 /-- **The Whittaker model is a realization of the representation**: for `ρ` irreducible and a
 nonzero Whittaker functional `ℓ`, the map `v ↦ W_v` is an isomorphism from `ρ` onto its Whittaker
