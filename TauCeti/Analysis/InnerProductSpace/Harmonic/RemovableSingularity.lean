@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 
@@ -35,12 +36,16 @@ function. In dimension at least three, subfundamental growth also suffices for r
   continuous there (`TauCeti.harmonicOnNhd_sdiff_singleton_and_continuousAt_iff`). A harmonic
   function on a punctured neighbourhood of `a` with a limit at `a` extends harmonically by that
   limit (`TauCeti.harmonicOnNhd_update_of_tendsto`).
+* **Removable points of continuous subharmonic functions.** A function continuous on an open set
+  `U` and subharmonic on `U \ {a}` is subharmonic on `U`
+  (`TauCeti.SubharmonicOn.of_sdiff_singleton`): by the maximum principle with an exceptional point
+  it lies below its harmonic majorants on small balls, including those about `a`.
 
-Both fail in dimension one. On `(-1, 1) \ {0}` the function `1 - |x|` is harmonic, vanishes at
-`±1` and is positive, and the function equal to `0` on `(-1, 0)` and to `1` on `(0, 1)` is
-harmonic and bounded, with no limit at `0`. In potential-theoretic terms, points are polar in
-dimension `n ≥ 2`; this is why an isolated point of the boundary of a domain is an irregular
-point for the Dirichlet problem.
+These fail in dimension one. On `(-1, 1) \ {0}` the function `1 - |x|` is harmonic, vanishes at
+`±1` and is positive; it is continuous on `(-1, 1)` but not subharmonic there. The function equal
+to `0` on `(-1, 0)` and to `1` on `(0, 1)` is harmonic and bounded, with no limit at `0`. In
+potential-theoretic terms, points are polar in dimension `n ≥ 2`; this is why an isolated point of
+the boundary of a domain is an irregular point for the Dirichlet problem.
 
 ## The argument
 
@@ -176,6 +181,47 @@ theorem SubharmonicOn.le_of_le_frontier_of_isBoundedUnder (hE : 2 ≤ Module.fin
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε ↦
     le_add_mul_sub_of_le_frontier hU hUb hu huc hw hwc hψa hψt hψh hR hδ₀
       (fun y hyU hya hy ↦ hM ⟨mem_ball.2 hy, hyU, hya⟩) hle (mem_Ioi.1 hε) hxU hxa)
+
+/-- **A point is removable for continuous subharmonic functions.** In dimension at least two, a
+function subharmonic on `U \ {a}`, for an open set `U`, and continuous at `a` within `U` is
+subharmonic on `U`. -/
+theorem SubharmonicOn.of_sdiff_singleton (hE : 2 ≤ Module.finrank ℝ E) (hU : IsOpen U)
+    (hu : SubharmonicOn u (U \ {a})) (ha : ContinuousWithinAt u U a) : SubharmonicOn u U := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have huc : ContinuousOn u U := fun x hx ↦ by
+    rcases eq_or_ne x a with rfl | hxa
+    · exact ha
+    · exact (hu.continuousOn.continuousAt
+        ((hU.sdiff isClosed_singleton).mem_nhds ⟨hx, hxa⟩)).continuousWithinAt
+  refine subharmonicOn_of_forall_le huc hU fun x r hr hrU k hk hkc hle ↦ ?_
+  have hx : x ∈ U := hrU (mem_closedBall_self hr.le)
+  have hcl : closure (ball x r) = closedBall x r := closure_ball x hr.ne'
+  have hxb : x ∈ closedBall x r := mem_closedBall_self hr.le
+  -- The comparison principle with the exceptional point `a` gives `u ≤ k` on the ball off `a`.
+  have hoff : ∀ y ∈ closedBall x r \ {a}, u y ≤ k y := by
+    rw [← hcl]
+    refine (hu.mono (sdiff_subset_sdiff_left
+      (ball_subset_closedBall.trans hrU))).le_of_le_frontier_of_isBoundedUnder hE isOpen_ball
+      isBounded_ball ?_ (hk.neg.subharmonicOn.mono sdiff_subset) ?_ ?_ ?_ <;>
+      simp only [hcl, frontier_ball x hr.ne']
+    · exact huc.mono (sdiff_subset.trans hrU)
+    · exact hkc.mono sdiff_subset
+    · by_cases hab : a ∈ closedBall x r
+      · exact (((huc.mono hrU).sub hkc a hab).mono sdiff_subset).tendsto.isBoundedUnder_le
+      · rw [sdiff_singleton_eq_self hab, notMem_closure_iff_nhdsWithin_eq_bot.1
+          (by rwa [isClosed_closedBall.closure_eq])]
+        exact isBoundedUnder_of_eventually_le (a := 0) (by simp)
+    · exact fun y hy _ ↦ hle y hy
+  -- If the centre is `a` itself, let the inequality pass to the limit there.
+  rcases eq_or_ne x a with rfl | hxa
+  · have hball : closedBall x r ∈ 𝓝 x := closedBall_mem_nhds x hr
+    exact le_of_tendsto_of_tendsto
+      ((huc.continuousAt (hU.mem_nhds hx)).tendsto.mono_left nhdsWithin_le_nhds)
+      ((hkc.continuousAt hball).tendsto.mono_left nhdsWithin_le_nhds)
+      (show ∀ᶠ y in 𝓝[≠] x, u y ≤ k y by
+        filter_upwards [nhdsWithin_le_nhds hball, self_mem_nhdsWithin] with y hy hyx
+        exact hoff y ⟨hy, hyx⟩)
+  · exact hoff x ⟨hxb, hxa⟩
 
 /-- The comparison principle with an exceptional point under subfundamental growth: if,
 for every `ε > 0`, `‖x - a‖ ^ (dim E - 2) * (u x - w x) ≤ ε` eventually within

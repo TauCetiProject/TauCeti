@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Dynamics.Flow.DynamicalDistance
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 
 /-!
 # The Bowen property of potentials for flows
