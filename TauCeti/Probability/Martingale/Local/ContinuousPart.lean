@@ -52,6 +52,12 @@ indistinguishable from `0`.
 * `TauCeti.IsLocalContinuousPart.isLocallySquareIntegrable`, `.ae_hasNoJumps`, `.ae_bot_eq_zero`,
   `.indist_zero`: properties of the continuous part.
 * `TauCeti.IsLocalContinuousPart.stopIndicator`: compatibility with stopping.
+* `TauCeti.IsLocalContinuousPart.congr_left`, `.congr_right`,
+  `TauCeti.isLocalContinuousPart_sub_bot_iff` and `TauCeti.localContinuousPart_congr`: invariance
+  under indistinguishability and under subtracting the initial value.
+* `TauCeti.IsLocalContinuousPart.add`, `.const_smul`, `.neg`, `.sub`: linearity.
+* `MeasureTheory.StronglyAdapted.isLocalContinuousPart_self`: a process without jumps which
+  vanishes at `⊥` is its own continuous martingale part.
 * `TauCeti.IsAESquareIntegrable.isLocalContinuousPart_continuousPart_sub_bot`: for
   `M - M_⊥ ∈ ℳ²(E)`, the orthogonal projection of `M - M_⊥` is a continuous martingale part of `M`,
   and `Mᶜ` is one if `M ∈ ℳ²(E)` and `M_⊥ = 0`
@@ -84,7 +90,7 @@ namespace TauCeti
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] [IsFiniteMeasure P]
-  [𝓕.IsComplete P] {M Y Y' : ι → Ω → E} {σ : Ω → WithTop ι}
+  [𝓕.IsComplete P] {M M' Y Y' : ι → Ω → E} {σ : Ω → WithTop ι}
 
 /-- `Y` is a **continuous martingale part** of `M`: a strongly adapted process with càdlàg paths
 such that, for every stopping time `τ` for which `N = 1_{τ > ⊥} (M - M ⊥)^τ` is a square-integrable
@@ -128,6 +134,22 @@ theorem _root_.MeasureTheory.StronglyAdapted.isLocalContinuousPart_of_forall_sto
     rw [stopIndicator_comm]
     exact continuousPart_stopIndicator hMσ.isAESquareIntegrable (hτ n)
   simpa only [stopIndicator_stopIndicator, inf_idem] using key.stopIndicator σ
+
+/-- A strongly adapted process with càdlàg paths which almost surely has no jumps and vanishes at
+the initial time is its own continuous martingale part. -/
+theorem _root_.MeasureTheory.StronglyAdapted.isLocalContinuousPart_self
+    (hM : StronglyAdapted 𝓕 M) (hc : ∀ ω, IsCadlag (M · ω))
+    (hj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) (h0 : M ⊥ =ᵐ[P] 0) : IsLocalContinuousPart M M 𝓕 P := by
+  refine ⟨hM, hc, fun τ _ hN ↦ ?_⟩
+  have heq : M - (fun _ ↦ M ⊥) ≡ᵐ[P] M := by
+    filter_upwards [h0] with ω hω t
+    simp [hω]
+  have hNj : ∀ᵐ ω ∂P, HasNoJumps (stopIndicator τ (M - fun _ ↦ M ⊥) · ω) := by
+    refine (heq.stopIndicator τ).ae_hasNoJumps_congr.2 ?_
+    filter_upwards [hj] with ω hω using hω.stopIndicator τ
+  have h := (hN.isAESquareIntegrable.indist_continuousPart_self hNj).stopIndicator τ
+  rw [stopIndicator_stopIndicator, inf_idem] at h
+  exact (heq.stopIndicator τ).symm.trans h
 
 namespace IsLocalContinuousPart
 
@@ -191,17 +213,13 @@ theorem ae_bot_eq_zero (hY : IsLocalContinuousPart M Y 𝓕 P)
     (hM : IsLocallySquareIntegrable (M - fun _ ↦ M ⊥) 𝓕 P) : Y ⊥ =ᵐ[P] 0 := by
   have hL := isLocallySquareIntegrable_iff.1 hM
   have h := hL.isLocalizingSequence_localSeq
-  have hn : ∀ᵐ ω ∂P, ∀ n, stopIndicator (hL.localSeq n) Y ⊥ ω = 0 := by
-    refine ae_all_iff.2 fun n ↦ ?_
-    have hMn := hL.stopIndicator_localSeq n
-    filter_upwards [hY.stopIndicator_indist_continuousPart (h.isStoppingTime n) hMn,
-      hMn.isAESquareIntegrable.continuousPart_bot_ae_eq] with ω heq hbot
-    rw [heq ⊥, hbot]
-    simp
-  filter_upwards [hn,
-    h.toIsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator (X := Y)] with ω h0 heq
-  obtain ⟨n, hn⟩ := (heq ⊥).exists
-  exact (hn Set.self_mem_Iic).symm.trans (h0 n)
+  refine ((locally_ae_bot_eq_zero_and_iff (p := fun _ ↦ True)).1 <| locally_iff_stopIndicator.2
+    ⟨_, h, fun n ↦ ⟨trivial, ?_⟩⟩).2
+  have hMn := hL.stopIndicator_localSeq n
+  filter_upwards [hY.stopIndicator_indist_continuousPart (h.isStoppingTime n) hMn,
+    hMn.isAESquareIntegrable.continuousPart_bot_ae_eq] with ω heq hbot
+  rw [heq ⊥, hbot]
+  simp
 
 /-- On a time set in which every time is finitely many successors away from the initial time, such
 as `ℕ`, a continuous martingale part of `M` is indistinguishable from `0`, when `M - M ⊥` is a
@@ -230,7 +248,137 @@ protected theorem stopIndicator (hY : IsLocalContinuousPart M Y 𝓕 P) (hσ : I
   have h := (hY.stopIndicator_indist_continuousPart (τ := τ ⊓ σ) (hτ.min hσ) hN).stopIndicator τ
   rwa [stopIndicator_stopIndicator, ← inf_assoc, inf_idem] at h
 
+/-- A strongly adapted process with càdlàg paths which is indistinguishable from a continuous
+martingale part of `M` is also one. -/
+theorem congr_right (hY : IsLocalContinuousPart M Y 𝓕 P) (hY' : StronglyAdapted 𝓕 Y')
+    (hc : ∀ ω, IsCadlag (Y' · ω)) (h : Y ≡ᵐ[P] Y') : IsLocalContinuousPart M Y' 𝓕 P :=
+  ⟨hY', hc, fun τ hτ hN ↦ (h.symm.stopIndicator τ).trans (hY.stopIndicator_indist τ hτ hN)⟩
+
+/-- A continuous martingale part of `M` is also one of every process indistinguishable from
+`M`. -/
+theorem congr_left (hY : IsLocalContinuousPart M Y 𝓕 P) (h : M ≡ᵐ[P] M') :
+    IsLocalContinuousPart M' Y 𝓕 P := by
+  classical
+  refine ⟨hY.stronglyAdapted, hY.isCadlag, fun τ hτ hN ↦ ?_⟩
+  -- Replace `τ` by `⊥` on the null event where the paths of `M` and `M'` differ.
+  let G : Set Ω := {ω | ∀ t, M t ω = M' t ω}
+  have hG : MeasurableSet[𝓕 ⊥] G :=
+    Filtration.IsComplete.measurableSet_of_ae_eq MeasurableSet.univ (eventuallyEqSet_univ.2 h)
+  let σ := G.piecewise τ fun _ ↦ ⊥
+  have hστ : ∀ᵐ ω ∂P, σ ω = τ ω := h.mono fun ω hω ↦ Set.piecewise_eq_of_mem _ _ _ hω
+  have hσ : IsStoppingTime 𝓕 σ := hτ.congr_ae hστ
+  have hstop (X : ι → Ω → E) : stopIndicator σ X ≡ᵐ[P] stopIndicator τ X :=
+    hστ.mono fun ω hω _ ↦ stopIndicator_apply_congr hω fun _ _ ↦ rfl
+  have heq : stopIndicator σ (M - fun _ ↦ M ⊥) =
+      fun t ↦ G.indicator (stopIndicator τ (M' - fun _ ↦ M' ⊥) t) := by
+    ext t ω
+    by_cases hω : ω ∈ G
+    · rw [Set.indicator_of_mem hω]
+      exact stopIndicator_apply_congr (Set.piecewise_eq_of_mem _ _ _ hω) fun s _ ↦ by
+        simp [hω _]
+    · have hbot : σ ω = ⊥ := Set.piecewise_eq_of_notMem _ _ _ hω
+      rw [Set.indicator_of_notMem hω, stopIndicator_apply_of_eq_bot hbot]
+  have hind : stopIndicator σ (M - fun _ ↦ M ⊥) ≡ᵐ[P] stopIndicator τ (M' - fun _ ↦ M' ⊥) := by
+    filter_upwards [h, hστ] with ω hω hσω t
+    exact stopIndicator_apply_congr hσω fun s _ ↦ by simp [hω]
+  have hσN : IsSquareIntegrable (stopIndicator σ (M - fun _ ↦ M ⊥)) 𝓕 P := by
+    refine hN.congr (fun t ↦ ?_) (fun ω ↦ ?_) hind.symm.ae_eq_eval
+    · rw [heq]
+      exact (hN.martingale.stronglyAdapted t).indicator (𝓕.mono bot_le _ hG)
+    · rw [heq]
+      by_cases hω : ω ∈ G
+      · simpa only [Set.indicator_of_mem hω] using hN.isCadlag ω
+      · simp only [Set.indicator_of_notMem hω, IsCadlag.const]
+  refine (hstop Y).symm.trans <| (hY.stopIndicator_indist σ hσ hσN).trans ?_
+  rw [continuousPart_congr hind]
+  exact hstop _
+
+/-- The sum of continuous martingale parts of `M` and `M'` is a continuous martingale part of
+`M + M'`, when `M' - M' ⊥` is a locally square-integrable martingale. -/
+protected theorem add (hY : IsLocalContinuousPart M Y 𝓕 P)
+    (hY' : IsLocalContinuousPart M' Y' 𝓕 P)
+    (hM' : IsLocallySquareIntegrable (M' - fun _ ↦ M' ⊥) 𝓕 P) :
+    IsLocalContinuousPart (M + M') (Y + Y') 𝓕 P := by
+  have hL := isLocallySquareIntegrable_iff.1 hM'
+  have hρ := hL.isLocalizingSequence_localSeq
+  have heq : M + M' - (fun _ ↦ (M + M') ⊥) =
+      (M - fun _ ↦ M ⊥) + (M' - fun _ ↦ M' ⊥) := by
+    ext t ω
+    simp [add_sub_add_comm]
+  refine ⟨hY.stronglyAdapted.add hY'.stronglyAdapted,
+    fun ω ↦ (hY.isCadlag ω).add (hY'.isCadlag ω), fun τ hτ hN ↦ ?_⟩
+  -- The identity holds after stopping at each `ρ n`, where `ρ` localizes `M' - M' ⊥`.
+  have key : stopIndicator τ (Y + Y') ≡ᵐ[P]
+      continuousPart (stopIndicator τ (M + M' - fun _ ↦ (M + M') ⊥)) 𝓕 P := by
+    refine indist_of_stopIndicator hρ.tendsto_top fun n ↦ ?_
+    have hσ := hτ.min (hρ.isStoppingTime n)
+    have hστ (X : ι → Ω → E) : stopIndicator (hL.localSeq n) (stopIndicator τ X) =
+        stopIndicator (τ ⊓ hL.localSeq n) X := by
+      rw [stopIndicator_stopIndicator, inf_comm]
+    have hM'σ : IsSquareIntegrable (stopIndicator (τ ⊓ hL.localSeq n) (M' - fun _ ↦ M' ⊥)) 𝓕 P :=
+      stopIndicator_stopIndicator τ (hL.localSeq n) (M' - fun _ ↦ M' ⊥) ▸
+        (hL.stopIndicator_localSeq n).stopIndicator hτ
+    have hMσ : IsSquareIntegrable (stopIndicator (τ ⊓ hL.localSeq n) (M - fun _ ↦ M ⊥)) 𝓕 P := by
+      have h := (hN.stopIndicator (hρ.isStoppingTime n)).sub hM'σ
+      rwa [hστ, heq, stopIndicator_add, add_sub_cancel_right] at h
+    refine Indistinguishable.trans ?_
+      (continuousPart_stopIndicator hN.isAESquareIntegrable (hρ.isStoppingTime n))
+    rw [hστ, hστ, heq, stopIndicator_add, stopIndicator_add]
+    exact ((hY.stopIndicator_indist_continuousPart hσ hMσ).add
+      (hY'.stopIndicator_indist_continuousPart hσ hM'σ)).trans
+      (continuousPart_add hMσ.isAESquareIntegrable hM'σ.isAESquareIntegrable).symm
+  simpa only [stopIndicator_stopIndicator, inf_idem] using key.stopIndicator τ
+
+/-- A real multiple of a continuous martingale part of `M` is a continuous martingale part of the
+same multiple of `M`. -/
+theorem const_smul (hY : IsLocalContinuousPart M Y 𝓕 P) (c : ℝ) :
+    IsLocalContinuousPart (c • M) (c • Y) 𝓕 P := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp only [zero_smul]
+    exact StronglyAdapted.isLocalContinuousPart_self (fun _ ↦ stronglyMeasurable_zero)
+      (fun _ ↦ .const) (ae_of_all _ fun _ ↦ hasNoJumps_const 0) .rfl
+  refine ⟨fun t ↦ (hY.stronglyAdapted t).const_smul c, fun ω ↦ (hY.isCadlag ω).const_smul c,
+    fun τ hτ hN ↦ ?_⟩
+  have heq : c • M - (fun _ ↦ (c • M) ⊥) = c • (M - fun _ ↦ M ⊥) := by
+    ext t ω
+    simp [smul_sub]
+  rw [heq, stopIndicator_const_smul] at hN ⊢
+  have hMτ : IsSquareIntegrable (stopIndicator τ (M - fun _ ↦ M ⊥)) 𝓕 P := by
+    simpa only [inv_smul_smul₀ hc] using hN.const_smul c⁻¹
+  rw [stopIndicator_const_smul]
+  exact ((hY.stopIndicator_indist τ hτ hMτ).const_smul (c := c)).trans
+    (((continuousPart_const_smul hMτ.isAESquareIntegrable c).stopIndicator τ).trans
+      (by rw [stopIndicator_const_smul])).symm
+
+/-- The opposite of a continuous martingale part of `M` is a continuous martingale part of `-M`. -/
+protected theorem neg (hY : IsLocalContinuousPart M Y 𝓕 P) :
+    IsLocalContinuousPart (-M) (-Y) 𝓕 P := by
+  simpa only [neg_one_smul] using hY.const_smul (-1)
+
+/-- The difference of continuous martingale parts of `M` and `M'` is a continuous martingale part
+of `M - M'`, when `M' - M' ⊥` is a locally square-integrable martingale. -/
+protected theorem sub (hY : IsLocalContinuousPart M Y 𝓕 P)
+    (hY' : IsLocalContinuousPart M' Y' 𝓕 P)
+    (hM' : IsLocallySquareIntegrable (M' - fun _ ↦ M' ⊥) 𝓕 P) :
+    IsLocalContinuousPart (M - M') (Y - Y') 𝓕 P := by
+  have heq : -M' - (fun _ ↦ (-M') ⊥) = -(M' - fun _ ↦ M' ⊥) := by
+    ext t ω
+    simp [neg_add_eq_sub]
+  simpa only [sub_eq_add_neg] using hY.add hY'.neg (heq ▸ hM'.neg)
+
 end IsLocalContinuousPart
+
+/-- The continuous martingale parts of `M` are those of `M - M ⊥`. -/
+theorem isLocalContinuousPart_sub_bot_iff :
+    IsLocalContinuousPart (M - fun _ ↦ M ⊥) Y 𝓕 P ↔ IsLocalContinuousPart M Y 𝓕 P := by
+  have h : (M - fun _ ↦ M ⊥) - (fun _ ↦ (M - fun _ ↦ M ⊥ : ι → Ω → E) ⊥) = M - fun _ ↦ M ⊥ := by
+    ext t ω
+    simp
+  constructor <;> intro hY <;> refine ⟨hY.stronglyAdapted, hY.isCadlag, fun τ hτ hN ↦ ?_⟩
+  · rw [← h] at hN ⊢
+    exact hY.stopIndicator_indist τ hτ hN
+  · rw [h] at hN ⊢
+    exact hY.stopIndicator_indist τ hτ hN
 
 /-- **Existence of the continuous martingale part** of `M`, when `M - M ⊥` is a locally
 square-integrable martingale. -/
@@ -292,6 +440,14 @@ indistinguishable from `localContinuousPart M 𝓕 P`. -/
 theorem IsLocalContinuousPart.indist_localContinuousPart (hY : IsLocalContinuousPart M Y 𝓕 P)
     (hM : IsLocallySquareIntegrable (M - fun _ ↦ M ⊥) 𝓕 P) : Y ≡ᵐ[P] localContinuousPart M 𝓕 P :=
   hY.indistinguishable hM.isLocalContinuousPart_localContinuousPart hM
+
+/-- Indistinguishable processes have the same `localContinuousPart`. -/
+theorem localContinuousPart_congr (h : M ≡ᵐ[P] M') :
+    localContinuousPart M 𝓕 P = localContinuousPart M' 𝓕 P := by
+  classical
+  have heq : (IsLocalContinuousPart M · 𝓕 P) = (IsLocalContinuousPart M' · 𝓕 P) :=
+    funext fun _ ↦ propext ⟨(·.congr_left h), (·.congr_left h.symm)⟩
+  exact congrArg (fun p : (ι → Ω → E) → Prop ↦ if h : ∃ Y, p Y then h.choose else 0) heq
 
 /-- The process `localContinuousPart M 𝓕 P` is strongly adapted, for every `M`. -/
 theorem stronglyAdapted_localContinuousPart (M : ι → Ω → E) :

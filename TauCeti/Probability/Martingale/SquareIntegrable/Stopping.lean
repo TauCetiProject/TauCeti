@@ -35,6 +35,9 @@ and `E[Y_∞ | 𝓕_τ] = Y_τ`, so both sides are equal to `E⟪X_τ, Y_τ⟫`.
 
 * `Filter.Tendsto.indist_stoppedProcess_of_tendsto`: the relation `X = Y^τ`, up to
   indistinguishability, passes to the limit.
+* `TauCeti.SquareIntegrable.inner_mk_stoppedProcess_eq_integral_inner_stoppedValue'`,
+  `TauCeti.SquareIntegrable.inner_mk_stopIndicator_eq_integral_indicator_inner_stoppedValue'`:
+  the inner product of a stopped martingale with another one, as an integral of values at `τ`.
 * `TauCeti.SquareIntegrable.inner_mk_stoppedProcess_left_eq_right`,
   `TauCeti.SquareIntegrable.inner_mk_stopIndicator_left_eq_right`: the two stopping operations are
   self-adjoint.
@@ -104,83 +107,88 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
 
 namespace SquareIntegrable
 
-/-- If the terminal value of `Z` is `1_A X_τ` for an event `A` known at the stopping time `τ`, then
-`⟪Z, Y⟫ = E[1_A ⟪X_τ, Y_τ⟫]` in `ℳ²(E)`. -/
+/-- Let `S` be a stopping operation which preserves indistinguishability, and such that the
+terminal value of `S U`, for a square-integrable martingale `U`, is `1_A U_τ` for an event `A` known
+at the stopping time `τ`. Then `⟪S X, Y⟫ = E[1_A ⟪X_τ, Y_τ⟫]` in `ℳ²(E)`. -/
 private theorem inner_mk_eq_integral_indicator_inner_stoppedValue' [Nonempty ι]
-    (hX : IsSquareIntegrable X 𝓕 P) (hY : IsSquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A) {Z : ι → Ω → E}
-    (hZ : IsAESquareIntegrable Z 𝓕 P)
-    (hlim : 𝓕.limitProcess Z P =ᵐ[P] A.indicator (𝓕.stoppedValue' X τ P)) :
-    ⟪mk Z hZ, mk Y hY.isAESquareIntegrable⟫_ℝ =
+    (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
+    {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A) (S : (ι → Ω → E) → ι → Ω → E)
+    (hSc : ∀ {U V}, U ≡ᵐ[P] V → S U ≡ᵐ[P] S V)
+    (hlim : ∀ {U}, IsSquareIntegrable U 𝓕 P →
+      𝓕.limitProcess (S U) P =ᵐ[P] A.indicator (𝓕.stoppedValue' U τ P))
+    (hSX : IsAESquareIntegrable (S X) 𝓕 P) :
+    ⟪mk (S X) hSX, mk Y hY⟫_ℝ =
       ∫ ω, A.indicator
         (fun ω ↦ ⟪𝓕.stoppedValue' X τ P ω, 𝓕.stoppedValue' Y τ P ω⟫_ℝ) ω ∂P := by
   borelize ι
   have hE : HasRNP E := .of_innerProductSpace ℝ
-  have hξ : MemLp (A.indicator (𝓕.stoppedValue' X τ P)) 2 P :=
-    (hX.memLp_two_stoppedValue' hE hτ).indicator
-      (hτ.measurableSpace_le _ hA).nullMeasurableSet
-  have hY' : MemLp (𝓕.limitProcess Y P) 2 P := hY.memLp_limitProcess hE
-  have hint : Integrable (fun ω ↦
-      ⟪A.indicator (𝓕.stoppedValue' X τ P) ω, 𝓕.limitProcess Y P ω⟫_ℝ) P :=
-    hξ.integrable_inner (𝕜 := ℝ) hY'
-  -- Pairing with a function known at time `τ`, `Y_∞` can be replaced by `E[Y_∞ | 𝓕_τ] = Y_τ`.
-  have h := TauCeti.MeasureTheory.integral_bilin_condExp (innerSL ℝ) hτ.measurableSpace_le
-    ((hX.isStronglyProgressive.stronglyMeasurable_stoppedValue' hτ).indicator
-      hA).aestronglyMeasurable hint (hY'.integrable one_le_two)
-  rw [inner_mk_eq_integral_inner_limitProcess]
-  refine (integral_congr_ae ?_).trans (h.symm.trans (integral_congr_ae ?_))
-  · filter_upwards [hlim] with ω hω
-    rw [hω, innerSL_apply_apply]
-  · filter_upwards [hY.condExp_limitProcess_ae_eq_stoppedValue' hE hτ] with ω hω
-    by_cases hA : ω ∈ A
-    · rw [Set.indicator_of_mem hA, Set.indicator_of_mem hA, hω, innerSL_apply_apply]
-    · simp [hA]
-
-/-- A stopping operation `S` is self-adjoint on `ℳ²(E)` if it preserves square-integrable
-martingales and indistinguishability, and the terminal value of `S U` is `1_A U_τ` for an event `A`
-known at the stopping time `τ`. -/
-private theorem inner_mk_left_eq_right_of_limitProcess_ae_eq [Nonempty ι]
-    (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A) (S : (ι → Ω → E) → ι → Ω → E)
-    (hS : ∀ {U}, IsSquareIntegrable U 𝓕 P → IsSquareIntegrable (S U) 𝓕 P)
-    (hSc : ∀ {U V}, U ≡ᵐ[P] V → S U ≡ᵐ[P] S V)
-    (hlim : ∀ {U}, IsSquareIntegrable U 𝓕 P →
-      𝓕.limitProcess (S U) P =ᵐ[P] A.indicator (𝓕.stoppedValue' U τ P))
-    (hSX : IsAESquareIntegrable (S X) 𝓕 P) (hSY : IsAESquareIntegrable (S Y) 𝓕 P) :
-    ⟪mk (S X) hSX, mk Y hY⟫_ℝ = ⟪mk X hX, mk (S Y) hSY⟫_ℝ := by
+  -- Pass to square-integrable martingales indistinguishable from `X` and `Y`.
   obtain ⟨X', hX', hXX'⟩ := isAESquareIntegrable_def.1 hX
   obtain ⟨Y', hY', hYY'⟩ := isAESquareIntegrable_def.1 hY
-  have key {U V : ι → Ω → E} (hU : IsSquareIntegrable U 𝓕 P) (hV : IsSquareIntegrable V 𝓕 P) :
-      ⟪mk (S U) (hS hU).isAESquareIntegrable, mk V hV.isAESquareIntegrable⟫_ℝ =
-      ∫ ω, A.indicator
-        (fun ω ↦ ⟪𝓕.stoppedValue' U τ P ω, 𝓕.stoppedValue' V τ P ω⟫_ℝ) ω ∂P :=
-    inner_mk_eq_integral_indicator_inner_stoppedValue' hU hV hτ hA _ (hlim hU)
-  rw [(mk_eq_mk (hY := (hS hX').isAESquareIntegrable)).2 (hSc hXX'),
-    (mk_eq_mk (hY := (hS hY').isAESquareIntegrable)).2 (hSc hYY'),
-    (mk_eq_mk (hY := hX'.isAESquareIntegrable)).2 hXX',
-    (mk_eq_mk (hY := hY'.isAESquareIntegrable)).2 hYY', key hX' hY', real_inner_comm, key hY' hX']
-  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-  simp only [real_inner_comm]
+  have hξ : MemLp (A.indicator (𝓕.stoppedValue' X' τ P)) 2 P :=
+    (hX'.memLp_two_stoppedValue' hE hτ).indicator
+      (hτ.measurableSpace_le _ hA).nullMeasurableSet
+  have hY'2 : MemLp (𝓕.limitProcess Y' P) 2 P := hY'.memLp_limitProcess hE
+  have hint : Integrable (fun ω ↦
+      ⟪A.indicator (𝓕.stoppedValue' X' τ P) ω, 𝓕.limitProcess Y' P ω⟫_ℝ) P :=
+    hξ.integrable_inner (𝕜 := ℝ) hY'2
+  -- Pairing with a function known at time `τ`, `Y_∞` can be replaced by `E[Y_∞ | 𝓕_τ] = Y_τ`.
+  have h := TauCeti.MeasureTheory.integral_bilin_condExp (innerSL ℝ) hτ.measurableSpace_le
+    ((hX'.isStronglyProgressive.stronglyMeasurable_stoppedValue' hτ).indicator
+      hA).aestronglyMeasurable hint (hY'2.integrable one_le_two)
+  rw [(mk_eq_mk (hY := hSX.congr (hSc hXX'))).2 (hSc hXX'),
+    (mk_eq_mk (hY := hY'.isAESquareIntegrable)).2 hYY', inner_mk_eq_integral_inner_limitProcess]
+  refine (integral_congr_ae ?_).trans (h.symm.trans (integral_congr_ae ?_))
+  · filter_upwards [hlim hX'] with ω hω
+    rw [hω, innerSL_apply_apply]
+  · filter_upwards [hY'.condExp_limitProcess_ae_eq_stoppedValue' hE hτ,
+      𝓕.stoppedValue'_congr (τ := τ) hXX', 𝓕.stoppedValue'_congr (τ := τ) hYY'] with ω hω hXω hYω
+    by_cases hA : ω ∈ A
+    · rw [Set.indicator_of_mem hA, Set.indicator_of_mem hA, hω, hXω, hYω, innerSL_apply_apply]
+    · simp [hA]
+
+/-- The inner product of `X^τ` and `Y` in `ℳ²(E)` is `E⟪X_τ, Y_τ⟫`, for every stopping time
+`τ`. -/
+theorem inner_mk_stoppedProcess_eq_integral_inner_stoppedValue' [Nonempty ι]
+    (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
+    ⟪mk (stoppedProcess X τ) (hX.stoppedProcess hτ), mk Y hY⟫_ℝ =
+      ∫ ω, ⟪𝓕.stoppedValue' X τ P ω, 𝓕.stoppedValue' Y τ P ω⟫_ℝ ∂P := by
+  simpa only [Set.indicator_univ] using
+    inner_mk_eq_integral_indicator_inner_stoppedValue' hX hY hτ .univ (stoppedProcess · τ)
+      (fun h ↦ h.stoppedProcess τ)
+      (fun hU ↦ by
+        simpa only [Set.indicator_univ] using
+          hU.limitProcess_stoppedProcess (.of_innerProductSpace ℝ) hτ)
+      (hX.stoppedProcess hτ)
+
+/-- The inner product of `1_{τ > ⊥} X^τ` and `Y` in `ℳ²(E)` is `E[1_{τ > ⊥} ⟪X_τ, Y_τ⟫]`, for
+every stopping time `τ`. -/
+theorem inner_mk_stopIndicator_eq_integral_indicator_inner_stoppedValue' [OrderBot ι]
+    (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
+    ⟪mk (stopIndicator τ X) (hX.stopIndicator hτ), mk Y hY⟫_ℝ =
+      ∫ ω, {ω | ⊥ < τ ω}.indicator
+        (fun ω ↦ ⟪𝓕.stoppedValue' X τ P ω, 𝓕.stoppedValue' Y τ P ω⟫_ℝ) ω ∂P :=
+  inner_mk_eq_integral_indicator_inner_stoppedValue' hX hY hτ (hτ.measurableSet_gt' ⊥)
+    (stopIndicator τ) (fun h ↦ h.stopIndicator τ)
+    (fun hU ↦ hU.limitProcess_stopIndicator (.of_innerProductSpace ℝ) hτ) _
 
 /-- **Stopping is self-adjoint** on `ℳ²(E)`: `⟪X^τ, Y⟫ = ⟪X, Y^τ⟫` for every stopping time `τ`. -/
 theorem inner_mk_stoppedProcess_left_eq_right [Nonempty ι] (hX : IsAESquareIntegrable X 𝓕 P)
     (hY : IsAESquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
     ⟪mk (stoppedProcess X τ) (hX.stoppedProcess hτ), mk Y hY⟫_ℝ =
-      ⟪mk X hX, mk (stoppedProcess Y τ) (hY.stoppedProcess hτ)⟫_ℝ :=
-  inner_mk_left_eq_right_of_limitProcess_ae_eq hX hY hτ .univ (stoppedProcess · τ)
-    (fun hU ↦ hU.stoppedProcess hτ) (fun h ↦ h.stoppedProcess τ)
-    (fun hU ↦ by
-      simpa only [Set.indicator_univ] using
-        hU.limitProcess_stoppedProcess (.of_innerProductSpace ℝ) hτ) _ _
+      ⟪mk X hX, mk (stoppedProcess Y τ) (hY.stoppedProcess hτ)⟫_ℝ := by
+  rw [inner_mk_stoppedProcess_eq_integral_inner_stoppedValue' hX hY hτ, real_inner_comm,
+    inner_mk_stoppedProcess_eq_integral_inner_stoppedValue' hY hX hτ]
+  simp only [real_inner_comm]
 
 /-- The operation `X ↦ 1_{τ > ⊥} X^τ` is self-adjoint on `ℳ²(E)`, for every stopping time `τ`. -/
 theorem inner_mk_stopIndicator_left_eq_right [OrderBot ι] (hX : IsAESquareIntegrable X 𝓕 P)
     (hY : IsAESquareIntegrable Y 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
     ⟪mk (stopIndicator τ X) (hX.stopIndicator hτ), mk Y hY⟫_ℝ =
-      ⟪mk X hX, mk (stopIndicator τ Y) (hY.stopIndicator hτ)⟫_ℝ :=
-  inner_mk_left_eq_right_of_limitProcess_ae_eq hX hY hτ (hτ.measurableSet_gt' ⊥)
-    (stopIndicator τ) (fun hU ↦ hU.stopIndicator hτ) (fun h ↦ h.stopIndicator τ)
-    (fun hU ↦ hU.limitProcess_stopIndicator (.of_innerProductSpace ℝ) hτ) _ _
+      ⟪mk X hX, mk (stopIndicator τ Y) (hY.stopIndicator hτ)⟫_ℝ := by
+  rw [inner_mk_stopIndicator_eq_integral_indicator_inner_stoppedValue' hX hY hτ, real_inner_comm,
+    inner_mk_stopIndicator_eq_integral_indicator_inner_stoppedValue' hY hX hτ]
+  simp only [real_inner_comm]
 
 end SquareIntegrable
 
