@@ -49,6 +49,37 @@ theorem eq_two_iff (h : G.IsOrientation C) {i j : V} (hne : i ≠ j) :
   · rw [← hl, he, eq_self, true_and]
     exact ⟨(G.isDimensionSequence j i).eq_of_length_eq_two, fun e => by simp [e]⟩
 
+/-- An edge of exponent three carries `[1, 1, 1]` in the direction selected by the flag.
+A true flag selects the direction from `i` to `j`. -/
+theorem exists_labels_of_eq_three (h : G.IsOrientation C) {i j : V} (hlen : C i j = 3) :
+    ∃ a : Bool, G.label i j = (if a then [1, 1, 1] else [0, 0]) ∧
+      G.label j i = (if a then [0, 0] else [1, 1, 1]) := by
+  have hij : i ≠ j := by
+    intro he
+    subst j
+    exact (by decide : (1 : ℕ) ≠ 3) ((C.diagonal i).symm.trans hlen)
+  rcases h.edge i j hij with ⟨hl, he⟩ | ⟨he, hl⟩
+  · exact ⟨true, (G.isDimensionSequence i j).eq_of_length_eq_three (hl.trans hlen), he⟩
+  · exact ⟨false, he, (G.isDimensionSequence j i).eq_of_length_eq_three (hl.trans hlen)⟩
+
+/-- An edge of exponent five carries a rotation of the Schofield sequence.
+A true flag selects the direction from `i` to `j`. -/
+theorem exists_labels_of_eq_five (h : G.IsOrientation C) {i j : V} (hlen : C i j = 5) :
+    ∃ (a : Bool) (k : Fin 5),
+      G.label i j = (if a then [1, 2, 2, 1, 3].rotate k.val else [0, 0]) ∧
+      G.label j i = (if a then [0, 0] else [1, 2, 2, 1, 3].rotate k.val) := by
+  have hij : i ≠ j := by
+    intro he
+    subst j
+    exact (by decide : (1 : ℕ) ≠ 5) ((C.diagonal i).symm.trans hlen)
+  rcases h.edge i j hij with ⟨hl, he⟩ | ⟨he, hl⟩
+  · obtain ⟨k, hk⟩ :=
+      (G.isDimensionSequence i j).exists_rotate_of_length_eq_five (hl.trans hlen)
+    exact ⟨true, k, hk, he⟩
+  · obtain ⟨k, hk⟩ :=
+      (G.isDimensionSequence j i).exists_rotate_of_length_eq_five (hl.trans hlen)
+    exact ⟨false, k, he, hk⟩
+
 /-- Reversing incident arrows and rotating their labels preserves the Coxeter diagram. -/
 theorem reflectAt [DecidableEq V] (h : G.IsOrientation C) (i : V) :
     (G.reflectAt i).IsOrientation C where

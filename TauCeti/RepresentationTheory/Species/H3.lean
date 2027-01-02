@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Species.Orientation
 public import TauCeti.RepresentationTheory.Species.SinkSequence
-import TauCeti.RepresentationTheory.Species.ShortSequences
 
 /-!
 # Branches of type H₃
@@ -84,20 +83,8 @@ theorem reflectAt_h₃ (a b : Bool) (k : Fin 5) (i : Fin 3) :
 /-- The four edge orientations and five rotations exhaust the graphs of type H₃. -/
 theorem IsOrientation.exists_eq_h₃ {G : LabeledGraph (Fin 3)}
     (h : G.IsOrientation CoxeterMatrix.H₃) : ∃ a b k, G = h₃ a b k := by
-  obtain ⟨a, h01, h10⟩ : ∃ a : Bool,
-      G.label 0 1 = (if a then [1, 1, 1] else [0, 0]) ∧
-      G.label 1 0 = (if a then [0, 0] else [1, 1, 1]) := by
-    rcases h.edge 0 1 (by decide) with ⟨hl, he⟩ | ⟨he, hl⟩
-    · exact ⟨true, (G.isDimensionSequence 0 1).eq_of_length_eq_three hl, he⟩
-    · exact ⟨false, he, (G.isDimensionSequence 1 0).eq_of_length_eq_three hl⟩
-  obtain ⟨b, k, h12, h21⟩ : ∃ (b : Bool) (k : Fin 5),
-      G.label 1 2 = (if b then [1, 2, 2, 1, 3].rotate k.val else [0, 0]) ∧
-      G.label 2 1 = (if b then [0, 0] else [1, 2, 2, 1, 3].rotate k.val) := by
-    rcases h.edge 1 2 (by decide) with ⟨hl, he⟩ | ⟨he, hl⟩
-    · obtain ⟨k, hk⟩ := (G.isDimensionSequence 1 2).exists_rotate_of_length_eq_five hl
-      exact ⟨true, k, hk, he⟩
-    · obtain ⟨k, hk⟩ := (G.isDimensionSequence 2 1).exists_rotate_of_length_eq_five hl
-      exact ⟨false, k, he, hk⟩
+  obtain ⟨a, h01, h10⟩ := h.exists_labels_of_eq_three (i := 0) (j := 1) (by decide)
+  obtain ⟨b, k, h12, h21⟩ := h.exists_labels_of_eq_five (i := 1) (j := 2) (by decide)
   obtain ⟨h02, h20⟩ := (h.eq_two_iff (i := 0) (j := 2) (by decide)).mp (by decide)
   refine ⟨a, b, k, ?_⟩
   ext i j : 3
