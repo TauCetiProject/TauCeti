@@ -35,6 +35,8 @@ This file collects facts used to compare power series to a finite order `m`:
 
 * `PowerSeries.trunc_eq_zero_iff_le_order`: `trunc m φ = 0 ↔ m ≤ order φ`.
 * `PowerSeries.trunc_eq_trunc_iff`: `trunc m φ = trunc m ψ ↔ ∀ n < m, coeff n φ = coeff n ψ`.
+* `PowerSeries.trunc_mk_natCard_congr`: the `m`-truncation of a series counting the elements with
+  a property `p n` in degree `n` depends only on the properties `p n` with `n < m`.
 * `PowerSeries.coe_trunc_eq_self_of_coeff_eq_zero`: a series vanishing from degree `m` on is its
   `m`-truncation.
 * `PowerSeries.exists_coe_eq_iff`: a series is a polynomial exactly when its coefficients vanish
@@ -126,6 +128,15 @@ theorem trunc_eq_trunc_iff {m : ℕ} {φ ψ : R⟦X⟧} :
   rw [coeff_trunc, coeff_trunc]
   split_ifs with hn
   exacts [h n hn, rfl]
+
+/-- The `m`-truncation of a series whose coefficient of `X ^ n` is the number of elements of `α`
+with a property `p n` depends only on the properties `p n` with `n < m`. -/
+theorem trunc_mk_natCard_congr {α : Type*} {m : ℕ} {p q : ℕ → α → Prop}
+    (h : ∀ n < m, ∀ a, p n a ↔ q n a) :
+    trunc m (mk fun n ↦ (Nat.card {a // p n a} : R)) =
+      trunc m (mk fun n ↦ (Nat.card {a // q n a} : R)) :=
+  trunc_eq_trunc_iff.mpr fun n hn ↦ by
+    rw [coeff_mk, coeff_mk, Nat.card_congr (Equiv.subtypeEquivRight (h n hn))]
 
 /-- A power series whose coefficients vanish from degree `m` on is its `m`-truncation. -/
 theorem coe_trunc_eq_self_of_coeff_eq_zero {m : ℕ} {φ : R⟦X⟧} (h : ∀ n, m ≤ n → coeff n φ = 0) :

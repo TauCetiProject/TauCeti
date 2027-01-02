@@ -18,8 +18,9 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 
 The pairs `(i, j)` of natural numbers with `i + j < m` are the union of the antidiagonals
 `i + j = s` for `s < m`, and there are `m (m + 1) / 2` of them. The antidiagonal `i + j = n` has
-`⌊(n + 1) / 2⌋` pairs with `i < j`. Similarly, there are `binom(N - 1, 2)` ordered triples of
-positive integers with sum `N`.
+`⌊(n + 1) / 2⌋` pairs with `i < j`. The pairs with sum `k` in a rectangle `[0, r) × [0, c)` are
+counted too: for `k < c` there are `min (k + 1) r` of them. Similarly, there are
+`binom(N - 1, 2)` ordered triples of positive integers with sum `N`.
 
 ## Main results
 
@@ -29,14 +30,18 @@ positive integers with sum `N`.
   `i + j = s` for `s < m` has `m (m + 1) / 2` elements.
 * `Finset.Nat.card_filter_Icc_triple`: there are `binom(N - 1, 2)` ordered triples of positive
   integers with sum `N`.
+* `Finset.Nat.card_filter_range_product_add_eq`: there are `min (k + 1) r - (k + 1 - c)` pairs
+  `(i, j)` with `i < r`, `j < c` and `i + j = k`.
 * `Finset.Nat.div_eq_zero_of_mem_antidiagonal`: both coordinates of any pair in `antidiagonal n`
   vanish upon Euclidean division by `d > n`.
 
 ## References
 
-* The count `Finset.Nat.card_filter_fst_lt_snd_antidiagonal` is a step inside the proof of
+* `Finset.Nat.card_filter_range_product_add_eq` extends `card_filter_add_eq`, the case `k < c`, in
+  `EnumerativeCombinatorics/PlanePartition/GeneratingFunction.lean`, and
+  `Finset.Nat.card_filter_fst_lt_snd_antidiagonal` is a step inside the proof of
   `prod_inv_one_sub_eq_prod_upperCellsSumLt` in
-  `EnumerativeCombinatorics/PlanePartition/Symmetric.lean` of
+  `EnumerativeCombinatorics/PlanePartition/Symmetric.lean`, both of
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`).
 -/
@@ -55,6 +60,18 @@ theorem two_mul_card_biUnion_range_antidiagonal (m : ℕ) :
   have h := sum_range_id_mul_two (m + 1)
   rw [sum_range_succ'] at h
   simpa [mul_comm] using h
+
+/-- **The number of pairs with a given sum in a rectangle**: there are
+`min (k + 1) r - (k + 1 - c)` pairs `(i, j)` with `i < r`, `j < c` and `i + j = k`, with truncated
+subtraction. For `k < c` this is `min (k + 1) r`. -/
+theorem card_filter_range_product_add_eq (r c k : ℕ) :
+    #{p ∈ range r ×ˢ range c | p.1 + p.2 = k} = min (k + 1) r - (k + 1 - c) := by
+  have h : {p ∈ range r ×ˢ range c | p.1 + p.2 = k} =
+      (Ico (k + 1 - c) (min (k + 1) r)).image fun i ↦ (i, k - i) := by
+    ext ⟨i, j⟩
+    simp only [mem_filter, mem_product, mem_range, mem_image, mem_Ico, Prod.mk.injEq]
+    exact ⟨fun _ ↦ ⟨i, by omega, rfl, by omega⟩, by rintro ⟨_, _, rfl, rfl⟩; omega⟩
+  rw [h, card_image_of_injective _ fun _ _ h ↦ congrArg Prod.fst h, Nat.card_Ico]
 
 /-- There are `binom(N - 1, 2)` ordered triples of positive integers with sum `N`. -/
 theorem card_filter_Icc_triple (N : ℕ) :

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Products of the series `1 - X ^ d`
@@ -34,10 +36,22 @@ multiset of the weights `d i`.
   antidiagonal.
 * `PowerSeries.mk_natCard_weight_mul_prod_one_sub_X_pow`: the series counting the
   `e : ι →₀ ℕ` of each weight for positive weights `d` is the inverse of `∏ i, (1 - X ^ d i)`.
+* `PowerSeries.trunc_prod_one_sub_X_pow`: up to degree `N`, a product of factors
+  `1 - X ^ e (g i)` is the product of the powers of the `1 - X ^ e k` with `k ∈ t`, the exponent of
+  `1 - X ^ e k` being the number of `i` with `g i = k`, if `e (g i) > N` whenever `g i ∉ t`.
 * `Multiset.eq_of_prod_map_one_sub_X_pow_eq`: the product `∏ d ∈ s, (1 - X ^ d)` over a
   multiset `s` of positive integers determines `s`, in characteristic zero.
 * `Multiset.map_univ_eq_of_natCard_weight_eq`: the counting functions of the weights determine
   the multiset of the weights.
+
+## References
+
+* `PowerSeries.trunc_prod_one_sub_X_pow` is a general form of
+  `coeff_prod_product_inv_one_sub_X_pow` in
+  `EnumerativeCombinatorics/PlanePartition/GeneratingFunction.lean` of
+  <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which collects the factors
+  `(1 - X ^ (i + j + 1))⁻¹` in the same way.
 -/
 
 public section
@@ -86,6 +100,20 @@ theorem mk_natCard_weight_mul_prod_one_sub_X_pow {ι : Type*} [Fintype ι] {d : 
     rw [coeff_mk, hcard, coeff_prod_expand_mk_one]
   rw [hmk, ← prod_mul_distrib]
   exact prod_eq_one fun i _ ↦ expand_mk_one_mul_one_sub_X_pow (m i) _
+
+/-- **Truncating and collecting a product of factors `1 - X ^ e (g i)`.** Up to degree `N` the
+factors of degree greater than `N` do not matter. If they include all those with `g i ∉ t`, then
+collecting the other factors by the value of `g` gives the product over `k ∈ t` of the powers of
+`1 - X ^ e k`, the exponent being the number of `i` with `g i = k`. -/
+theorem trunc_prod_one_sub_X_pow {ι κ : Type*} [DecidableEq κ] {s : Finset ι} {t : Finset κ}
+    {g : ι → κ} {e : κ → ℕ} {N : ℕ} (h : ∀ i ∈ s, g i ∉ t → N < e (g i)) :
+    trunc (N + 1) (∏ i ∈ s, (1 - X ^ e (g i) : R⟦X⟧)) =
+      trunc (N + 1) (∏ k ∈ t, (1 - X ^ e k) ^ #{i ∈ s | g i = k}) := by
+  classical
+  simp only [← prod_const, prod_fiberwise_eq_prod_filter' s t g fun k ↦ (1 - X ^ e k : R⟦X⟧)]
+  refine trunc_eq_trunc_iff.2 fun n hn ↦ ?_
+  simpa using coeff_prod_one_sub_C_mul_X_pow_eq (1 : R) (fun i ↦ e (g i)) (filter_subset _ s)
+    (by grind : ∀ i ∈ s \ {i ∈ s | g i ∈ t}, n < e (g i))
 
 /-- If every exponent in the multiset `s` is at least `n > 0`, the coefficient of `X ^ n` in
 `∏ d ∈ s, (1 - X ^ d)` is minus the number of exponents equal to `n`. -/

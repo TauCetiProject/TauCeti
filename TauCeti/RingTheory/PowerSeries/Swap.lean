@@ -28,6 +28,8 @@ as a ring homomorphism. It is an involution.
 * `PowerSeries.swap_C`, `PowerSeries.swap_map_C`, `PowerSeries.swap_X`: `swap` exchanges the
   power series in the inner variable `u`, embedded as constants, with those in the outer variable
   `v`, embedded through `map C`.
+* `PowerSeries.map_coeToPowerSeries_one_sub_C_X_pow_mul_X_pow`: a factor `1 - uᵈ vᵐ`, read as a
+  power series in `v` over the polynomials in `u`, is the exchange of `1 - uᵐ vᵈ`.
 * `PowerSeries.coeff_constantCoeff_swap`: setting the outer variable of `swap G` to zero sets the
   inner variable of `G` to zero.
 * `PowerSeries.coeff_swap_derivative`: after exchanging the variables, the derivative in the outer
@@ -94,6 +96,14 @@ theorem swap_map_C (f : R⟦X⟧) : swap (map C f) = C f := by
 @[simp]
 theorem swap_X : swap (X : R⟦X⟧⟦X⟧) = C X := by
   rw [← map_X (C (R := R)), swap_map_C]
+
+/-- The factor `1 - uᵈ vᵐ`, as a power series in `v` whose coefficients are polynomials in `u`,
+becomes the exchange of `1 - uᵐ vᵈ` when the polynomials are read as power series. -/
+theorem map_coeToPowerSeries_one_sub_C_X_pow_mul_X_pow {R : Type*} [Ring R] (d m : ℕ) :
+    map Polynomial.coeToPowerSeries.ringHom
+        (1 - C ((Polynomial.X : Polynomial R) ^ d) * X ^ m) =
+      swap (1 - C (X ^ m) * X ^ d) := by
+  simp [(commute_X_pow _ m).eq]
 
 /-- Setting the outer variable `v` of `swap G` to zero sets the inner variable `u` of `G` to zero:
 the coefficient of `uᵃ` in the constant coefficient of `swap G` is the constant coefficient of the
