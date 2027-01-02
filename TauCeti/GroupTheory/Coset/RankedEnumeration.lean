@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coset.RankedTable
+import TauCeti.Data.List.GetElem
+import TauCeti.Data.List.Range
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 
@@ -160,11 +162,10 @@ deduces it. -/
 @[expose]
 def checkEdge (rels stab : List (List (Fin m))) (t : Fin m) (j : Fin k) : Bool :=
   !T.known t j || T.isForestEdge t j ||
-    match rels[T.rel t j]? with
-    | some w => T.closes t j (w.rotate (T.rot t j))
-    | none =>
-      !decide (T.parent (T.act t j) < T.act t j) &&
-        (stab[T.rel t j - rels.length]?).any (T.closes t j)
+    rels[T.rel t j]?.elim
+      (!decide (T.parent (T.act t j) < T.act t j) &&
+        (stab[T.rel t j - rels.length]?).any (T.closes t j))
+      fun w ↦ T.closes t j (w.rotate (T.rot t j))
 
 /-- The check of the pointer of the point `j` for the relators `rels`: the point is its own
 pointer, or the scan at the rank `T.ptrRank j` of the rotation by `T.ptrRot j` of the relator at
@@ -244,10 +245,8 @@ theorem checkEdge_eq_true_iff {rels stab : List (List (Fin m))} {t : Fin m} {j :
         (rels.length ≤ T.rel t j ∧ ¬ T.parent (T.act t j) < T.act t j ∧
           ∃ w, stab[T.rel t j - rels.length]? = some w ∧ T.closes t j w = true) := by
   rw [checkEdge, Bool.or_eq_true, Bool.or_eq_true, or_assoc, Bool.not_eq_true']
-  refine or_congr_right (or_congr_right ?_)
-  cases h : rels[T.rel t j]? with
-  | none => simp [List.getElem?_eq_none_iff.1 h, Option.any_eq_true]
-  | some w => simp [(List.getElem?_eq_some_iff.1 h).1]
+  refine or_congr_right (or_congr_right (List.elim_getElem?_eq_true_iff.trans ?_))
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
 
 /-- The pointer of `j` passes `checkPtr` exactly when `j` is its own pointer, or the scan of the
 rotated relator at the rank of the pointer leads from one of `j`, `T.ptr j` to the other. -/
@@ -279,12 +278,7 @@ theorem checkPoint_eq_true_iff {rels stab : List (List (Fin m))} {r : ℕ} {j : 
 theorem checkRange_eq_true_iff {rels stab : List (List (Fin m))} {r lo len : ℕ} :
     T.checkRange rels stab r lo len = true ↔
       ∀ j : Fin k, lo ≤ j → j < lo + len → T.checkPoint rels stab r j = true := by
-  simp only [checkRange, List.all_eq_true, List.mem_range'_1, and_imp]
-  refine ⟨fun h j hlo hj ↦ ?_, fun h n hlo hn ↦ ?_⟩
-  · simpa using h j hlo hj
-  · split
-    · next hk => exact h ⟨n, hk⟩ hlo hn
-    · rfl
+  exact List.all_range'_dite_eq_true_iff
 
 /-- If intervals of length `b` covering all the points pass `checkRange`, every point passes
 `checkPoint`. This assembles the separate computations that check a large enumeration. -/

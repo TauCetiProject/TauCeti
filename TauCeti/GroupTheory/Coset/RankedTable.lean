@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.Coset.Table
+import TauCeti.Data.List.GetElem
+import TauCeti.Data.List.Range
 
 /-!
 # Ranked coset tables
@@ -43,17 +46,29 @@ The generators `g : Fin m → G` are an arbitrary family, so inverses of generat
 letters of their own; the relators then include the two-letter words `[t', t]` with
 `g t' * g t = 1`, which deduce an edge from its reverse.
 
+In the check of a large table almost all the time goes to following the closed words. When the
+table is read off packed data, an edge can be given by the single number
+`k * T.rank t j + T.act t j`, and `TauCeti.RankedCosetTable.checkEdgeNat` is the same check with
+the words followed on these numbers. This takes the kernel far fewer steps.
+
 ## Main definitions
 
 * `TauCeti.RankedCosetTable`: the action, the forest, and the rank and closed word of each edge.
 * `TauCeti.RankedCosetTable.toCosetTable`: the coset table it describes.
 * `TauCeti.RankedCosetTable.checkEdge`: the Boolean check of one edge.
 * `TauCeti.RankedCosetTable.checkRange`: the check of all edges at an interval of points.
+* `TauCeti.RankedCosetTable.checkEdgeNat`, `TauCeti.RankedCosetTable.checkRangeNat`: the check of
+  one edge, and of the edges of one generator at an interval of points, on edges given by numbers.
 
 ## Main results
 
 * `TauCeti.RankedCosetTable.smul_point`: if every edge passes the check, the table describes the
   action of the generators on the points it names.
+* `TauCeti.RankedCosetTable.checkEdgeNat_eq_true_iff` and
+  `TauCeti.RankedCosetTable.checkRangeNat_eq_true_iff`: what the checks on numbers say, whatever
+  the numbers are.
+* `TauCeti.RankedCosetTable.checkEdgeNat_eq_checkEdge`: the check on numbers is the check of the
+  edge, if the numbers describe the edges of the table.
 * `TauCeti.RankedCosetTable.index_le` and `TauCeti.RankedCosetTable.finiteIndex`: a nonempty
   such table on `k` points for a subgroup `H` shows `H.index ≤ k`, and in particular that `H` has
   finite index.
@@ -169,11 +184,10 @@ is an edge of the forest, or the rotation by `T.rot t j` of the relator at the p
 @[expose]
 def checkEdge (rels stab : List (List (Fin m))) (t : Fin m) (j : Fin k) : Bool :=
   T.isForestEdge t j ||
-    match rels[T.rel t j]? with
-    | some w => T.closes t j (w.rotate (T.rot t j))
-    | none =>
-      !decide (T.parent (T.act t j) < T.act t j) &&
-        (stab[T.rel t j - rels.length]?).any (T.closes t j)
+    rels[T.rel t j]?.elim
+      (!decide (T.parent (T.act t j) < T.act t j) &&
+        (stab[T.rel t j - rels.length]?).any (T.closes t j))
+      fun w ↦ T.closes t j (w.rotate (T.rot t j))
 
 /-- The check of every edge at the points `lo, …, lo + len - 1`. A large table is checked by
 covering its points with several such intervals, each one a separate computation. -/
@@ -240,10 +254,8 @@ theorem checkEdge_eq_true_iff {rels stab : List (List (Fin m))} {t : Fin m} {j :
         (rels.length ≤ T.rel t j ∧ ¬ T.parent (T.act t j) < T.act t j ∧
           ∃ w, stab[T.rel t j - rels.length]? = some w ∧ T.closes t j w = true) := by
   rw [checkEdge, Bool.or_eq_true]
-  refine or_congr_right ?_
-  cases h : rels[T.rel t j]? with
-  | none => simp [List.getElem?_eq_none_iff.1 h, Option.any_eq_true]
-  | some w => simp [(List.getElem?_eq_some_iff.1 h).1]
+  refine or_congr_right (List.elim_getElem?_eq_true_iff.trans ?_)
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
 
 /-- An interval of points passes `checkRange` exactly when every edge at each of its points
 passes `checkEdge`. -/
@@ -251,15 +263,170 @@ passes `checkEdge`. -/
 theorem checkRange_eq_true_iff {rels stab : List (List (Fin m))} {lo len : ℕ} :
     T.checkRange rels stab lo len = true ↔
       ∀ (t : Fin m) (j : Fin k), lo ≤ j → j < lo + len → T.checkEdge rels stab t j = true := by
-  simp only [checkRange, List.all_eq_true, List.mem_range'_1, and_imp]
-  refine ⟨fun h t j hlo hj ↦ ?_, fun h n hlo hn ↦ ?_⟩
-  · have hj' := h j hlo hj
-    simp only [j.isLt, ↓reduceDIte, Fin.eta, List.all_eq_true, List.mem_finRange,
-      forall_const] at hj'
-    exact hj' t
-  · split
-    · next hk => exact List.all_eq_true.2 fun t _ ↦ h t ⟨n, hk⟩ hlo hn
-    · rfl
+  rw [checkRange, List.all_range'_dite_eq_true_iff
+    (p := fun j ↦ (List.finRange m).all fun t ↦ T.checkEdge rels stab t j)]
+  simp only [List.all_eq_true, List.mem_finRange, forall_const]
+  exact ⟨fun h t j hlo hj ↦ h j hlo hj t, fun h j hlo hj t ↦ h t j hlo hj⟩
+
+/-! ### The check on natural numbers
+
+In this section one natural number `edge t j = k * T.rank t j + T.act t j` gives both the rank
+and the end of the edge `(t, j)`. The kernel then reads the data once for each letter of a closed
+word, and the number of every edge is reduced to a numeral by `Nat.force` before it is used. -/
+
+/-- Whether the word `u`, its letters applied from right to left, leads from the point `j` along
+edges whose numbers `edge t j` are all less than `b` to a point that satisfies `c`. The number of
+an edge is reduced modulo `k` to give the point it leads to. The test `c` is an argument of the
+recursion, so that the last letter of `u` comes first without reversing the word. The recursor is
+applied directly because this saves the kernel the steps that unfold a recursive definition at
+every letter; `Nat.rankedCosetScan_nil` and `Nat.rankedCosetScan_cons` are the equations of the
+recursion. -/
+@[expose]
+def _root_.Nat.rankedCosetScan (k : ℕ) {m : ℕ} (edge : Fin m → ℕ → ℕ) (b : ℕ)
+    (u : List (Fin m)) : (ℕ → Bool) → ℕ → Bool :=
+  List.rec (fun c ↦ c)
+    (fun t _ scan c ↦ scan fun j ↦ (edge t j).force fun e ↦ e.blt b && c (e % k)) u
+
+/-- `TauCeti.RankedCosetTable.closes` for edges given by numbers: the word has the form `t :: u`,
+where `u`, its letters applied from right to left, leads from the point `e % k` to `j` along edges
+whose numbers are less than `e - e % k`, for the number `e = edge t j`. -/
+@[expose]
+def _root_.Nat.rankedCosetCloses (k : ℕ) {m : ℕ} (edge : Fin m → ℕ → ℕ) (t : Fin m) (j : ℕ) :
+    List (Fin m) → Bool
+  | [] => false
+  | t' :: u => decide (t' = t) &&
+      (edge t j).force fun e ↦ k.rankedCosetScan edge (e - e % k) u (fun i ↦ i.beq j) (e % k)
+
+/-- `TauCeti.RankedCosetTable.checkEdge` with the closed words followed on the numbers `edge t j`.
+A rotation by `0` is skipped, because `List.rotate` first finds the length of the word.
+The two checks agree if every edge `(t', j')` of the table, not only `(t, j)`, has the number
+`edge t' j' = k * T.rank t' j' + T.act t' j'`
+(`TauCeti.RankedCosetTable.checkEdgeNat_eq_checkEdge`). -/
+@[expose]
+def checkEdgeNat (edge : Fin m → ℕ → ℕ) (rels stab : List (List (Fin m))) (t : Fin m)
+    (j : Fin k) : Bool :=
+  T.isForestEdge t j ||
+    rels[T.rel t j]?.elim
+      (!decide (T.parent (T.act t j) < T.act t j) &&
+        (stab[T.rel t j - rels.length]?).any (k.rankedCosetCloses edge t j))
+      fun w ↦ k.rankedCosetCloses edge t j (if T.rot t j = 0 then w else w.rotate (T.rot t j))
+
+/-- The check `TauCeti.RankedCosetTable.checkEdgeNat` of the edges of one generator `t` at the
+points `lo, …, lo + len - 1`. `TauCeti.RankedCosetTable.checkRange` checks the edges of all
+generators at these points. -/
+@[expose]
+def checkRangeNat (edge : Fin m → ℕ → ℕ) (rels stab : List (List (Fin m))) (t : Fin m)
+    (lo len : ℕ) : Bool :=
+  (List.range' lo len).all fun n ↦ n.force fun n ↦
+    if h : n < k then T.checkEdgeNat edge rels stab t ⟨n, h⟩ else true
+
+@[simp]
+theorem _root_.Nat.rankedCosetScan_nil (k : ℕ) {m : ℕ} (edge : Fin m → ℕ → ℕ) (b : ℕ)
+    (c : ℕ → Bool) (j : ℕ) :
+    k.rankedCosetScan edge b [] c j = c j := (rfl)
+
+@[simp]
+theorem _root_.Nat.rankedCosetScan_cons (k : ℕ) {m : ℕ} (edge : Fin m → ℕ → ℕ) (b : ℕ)
+    (t : Fin m) (u : List (Fin m)) (c : ℕ → Bool) (j : ℕ) :
+    k.rankedCosetScan edge b (t :: u) c j =
+      k.rankedCosetScan edge b u (fun i ↦ decide (edge t i < b) && c (edge t i % k)) j := by
+  have h (i : ℕ) : ((edge t i).force fun e ↦ e.blt b && c (e % k)) =
+      (decide (edge t i < b) && c (edge t i % k)) := by
+    rw [Nat.force_eq, Bool.eq_iff_iff]
+    simp
+  exact congrArg (k.rankedCosetScan edge b u · j) (funext h)
+
+@[simp]
+theorem _root_.Nat.rankedCosetCloses_nil (k : ℕ) {m : ℕ} (edge : Fin m → ℕ → ℕ) (t : Fin m)
+    (j : ℕ) :
+    k.rankedCosetCloses edge t j [] = false := (rfl)
+
+@[simp]
+theorem _root_.Nat.rankedCosetCloses_cons (k : ℕ) {m : ℕ} (edge : Fin m → ℕ → ℕ) (t : Fin m)
+    (j : ℕ) (t' : Fin m) (u : List (Fin m)) :
+    k.rankedCosetCloses edge t j (t' :: u) = (decide (t' = t) &&
+      k.rankedCosetScan edge (edge t j - edge t j % k) u (· == j) (edge t j % k)) := by
+  have h : (fun i ↦ Nat.beq i j) = (· == j) := by
+    funext i
+    rw [Bool.eq_iff_iff, Nat.beq_eq, beq_iff_eq]
+  rw [Nat.rankedCosetCloses, Nat.force_eq, h]
+
+/-- An edge `(t, j)` passes `checkEdgeNat` exactly when it is an edge of the forest, or the
+rotation by `T.rot t j` of the relator at the position `T.rel t j` passes
+`Nat.rankedCosetCloses`, or the position `T.rel t j` lies beyond the relators, `T.act t j` is a
+root and the subgroup generator at the position `T.rel t j - rels.length` passes
+`Nat.rankedCosetCloses`. Nothing is assumed about the numbers `edge t j`. -/
+theorem checkEdgeNat_eq_true_iff {edge : Fin m → ℕ → ℕ} {rels stab : List (List (Fin m))}
+    {t : Fin m} {j : Fin k} :
+    T.checkEdgeNat edge rels stab t j = true ↔
+      T.isForestEdge t j = true ∨
+        (∃ w, rels[T.rel t j]? = some w ∧
+          k.rankedCosetCloses edge t j (w.rotate (T.rot t j)) = true) ∨
+        (rels.length ≤ T.rel t j ∧ ¬ T.parent (T.act t j) < T.act t j ∧
+          ∃ w, stab[T.rel t j - rels.length]? = some w ∧
+            k.rankedCosetCloses edge t j w = true) := by
+  have hrot (w : List (Fin m)) :
+      (if T.rot t j = 0 then w else w.rotate (T.rot t j)) = w.rotate (T.rot t j) := by
+    split_ifs with h <;> simp [h]
+  simp only [checkEdgeNat, Bool.or_eq_true, hrot]
+  refine or_congr_right (List.elim_getElem?_eq_true_iff.trans ?_)
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+
+/-- An interval of points passes `checkRangeNat` for the generator `t` exactly when the edge of
+`t` at each of its points passes `checkEdgeNat`. Nothing is assumed about the numbers
+`edge t j`. -/
+@[simp]
+theorem checkRangeNat_eq_true_iff {edge : Fin m → ℕ → ℕ} {rels stab : List (List (Fin m))}
+    {t : Fin m} {lo len : ℕ} :
+    T.checkRangeNat edge rels stab t lo len = true ↔
+      ∀ j : Fin k, lo ≤ j → j < lo + len → T.checkEdgeNat edge rels stab t j = true := by
+  simp only [checkRangeNat, Nat.force_eq]
+  exact List.all_range'_dite_eq_true_iff
+
+section Nat
+
+variable {T} {edge : Fin m → ℕ → ℕ}
+  (hedge : ∀ (t : Fin m) (j : Fin k), edge t j = k * T.rank t j + T.act t j)
+include hedge
+
+/-- The scan of a word on numbers succeeds exactly when the scan of the word leads to a point that
+satisfies the test. -/
+theorem rankedCosetScan_eq_scan (r : ℕ) (u : List (Fin m)) (c : ℕ → Bool) (j : Fin k) :
+    k.rankedCosetScan edge (k * r) u c j = (T.scan r j u).any fun i : Fin k ↦ c i := by
+  induction u generalizing c with
+  | nil => simp
+  | cons t u ih =>
+    rw [Nat.rankedCosetScan_cons, ih, scan_cons]
+    cases T.scan r j u with
+    | none => rfl
+    | some i =>
+      have hlt : k * T.rank t i + T.act t i < k * r ↔ T.rank t i < r := by
+        rw [Nat.mul_comm k r, ← Nat.div_lt_iff_lt_mul i.pos, Nat.mul_add_div i.pos,
+          Nat.div_eq_of_lt (Fin.isLt _), Nat.add_zero]
+      have hmod : (T.act t i : ℕ) % k = T.act t i := Nat.mod_eq_of_lt (Fin.isLt _)
+      by_cases h : T.rank t i < r <;> simp [hedge, hmod, hlt, h]
+
+/-- A word deduces the edge `(t, j)` on numbers exactly when it deduces the edge. -/
+theorem rankedCosetCloses_eq_closes (t : Fin m) (j : Fin k) (w : List (Fin m)) :
+    k.rankedCosetCloses edge t j w = T.closes t j w := by
+  cases w with
+  | nil => simp
+  | cons t' u =>
+    have hmod : edge t j % k = T.act t j := by
+      rw [hedge, Nat.mul_add_mod, Nat.mod_eq_of_lt (Fin.isLt _)]
+    have hsub : edge t j - edge t j % k = k * T.rank t j := by
+      rw [hmod, hedge, Nat.add_sub_cancel]
+    rw [Nat.rankedCosetCloses_cons, hsub, hmod, rankedCosetScan_eq_scan hedge, closes_cons]
+    cases T.scan (T.rank t j) (T.act t j) u <;> simp [Fin.ext_iff, Bool.beq_eq_decide_eq]
+
+/-- **The check on numbers is the check of the edge**, if `edge t j` is the number
+`k * T.rank t j + T.act t j` for every edge `(t, j)`. -/
+theorem checkEdgeNat_eq_checkEdge (rels stab : List (List (Fin m))) (t : Fin m) (j : Fin k) :
+    T.checkEdgeNat edge rels stab t j = T.checkEdge rels stab t j := by
+  rw [Bool.eq_iff_iff, checkEdgeNat_eq_true_iff, checkEdge_eq_true_iff]
+  simp only [rankedCosetCloses_eq_closes hedge]
+
+end Nat
 
 /-! ### Soundness -/
 
