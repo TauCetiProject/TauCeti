@@ -6,19 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Constant
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Points of a pullback presented by a coproduct
 
 When a pullback is a disjoint union of graphs of morphisms, a pair of points with connected
-source and equal images in the base lies on a unique graph.
+source and equal images in the base lies on a unique graph. For an arbitrary source, the pair lies
+on the graphs indexed by a unique locally constant function.
 
 ## Main results
 
 * `CategoryTheory.IsPullback.existsUnique_index_comp_eq_of_sigmaDesc`: for a pullback
   presented by a coproduct of graphs, a compatible pair of morphisms from a connected scheme
   factors through one graph, with unique index.
+* `AlgebraicGeometry.Scheme.isPullback_sigmaDesc_iff`: a family `ρ a : P ⟶ P` of endomorphisms
+  over `p : P ⟶ S` presents `P ×_S P` as the coproduct of its graphs, `∐_α P ≅ P ×_S P`, if and only
+  if any two points of `P` with the same image in `S` differ by a unique locally constant function
+  with values in `α`.
 -/
 
 public section
@@ -54,3 +61,42 @@ theorem existsUnique_index_comp_eq_of_sigmaDesc {ι : Type v} [Small.{u} ι]
     (Classical.arbitrary T)
 
 end CategoryTheory.IsPullback
+
+/-- **Simply transitive actions by a constant group, on points.** Let `ρ a : P ⟶ P` be a family of
+endomorphisms over `p : P ⟶ S` indexed by `α`. The square with upper map `Sigma.desc ρ` from the
+coproduct of copies of `P`, left map the codiagonal and lower and right maps `p` is cartesian, that
+is `∐_α P ≅ P ×_S P` through `(a, t) ↦ (ρ a t, t)`, if and only if any two points `x`, `y` of `P`
+with the same image in `S` differ by a unique locally constant function `f` with values in `α`:
+on the fibre of `f` over `a`, the point `x` is `y` followed by `ρ a`. -/
+theorem AlgebraicGeometry.Scheme.isPullback_sigmaDesc_iff {α : Type v} [Small.{u} α]
+    {P S : Scheme.{u}} (p : P ⟶ S) (ρ : α → (P ⟶ P)) (hρ : ∀ a, ρ a ≫ p = p) :
+    IsPullback (Sigma.desc ρ) (Sigma.desc fun _ : α ↦ 𝟙 P) p p ↔
+      ∀ ⦃T : Scheme.{u}⦄ (x y : T ⟶ P), x ≫ p = y ≫ p →
+        ∃! f : LocallyConstant T α, f.toSigma y ≫ Sigma.desc ρ = x := by
+  have w : Sigma.desc ρ ≫ p = Sigma.desc (fun _ : α ↦ 𝟙 P) ≫ p :=
+    Sigma.hom_ext _ _ fun a ↦ by simp [hρ]
+  rw [IsPullback.iff_existsUnique w]
+  refine forall_congr' fun T ↦ forall₂_congr fun x y ↦ imp_congr_right fun _ ↦ ?_
+  -- Over `P` through `y`, the morphisms `q` with `q ≫ Sigma.desc (fun _ ↦ 𝟙 P) = y` are the
+  -- morphisms to the coproduct of copies of `P`, that is, the locally constant functions on `T`.
+  let e := sigmaConstOverHomEquiv (S := P) (ι := α) (Over.mk y)
+  have he (r : Over.mk y ⟶ sigmaConstOver α) : (e r).toSigma y = r.left :=
+    (sigmaConstOverHomEquiv_symm_apply_left (e r)).symm.trans
+      (congrArg CommaMorphism.left (e.symm_apply_apply r))
+  let r (q : T ⟶ ∐ fun _ : α ↦ P) (hq : q ≫ Sigma.desc (fun _ ↦ 𝟙 P) = y) :
+      Over.mk y ⟶ sigmaConstOver α :=
+    Over.homMk q (by rw [sigmaConstOver_hom]; exact hq)
+  constructor
+  · rintro ⟨q, ⟨hq₁, hq₂⟩, hu⟩
+    have hr : (e (r q hq₂)).toSigma y = q := he _
+    refine ⟨e (r q hq₂), (congrArg (· ≫ Sigma.desc ρ) hr).trans hq₁,
+      fun g hg ↦ e.symm.injective ?_⟩
+    rw [e.symm_apply_apply]
+    have hg' : (e.symm g).left = g.toSigma y :=
+      sigmaConstOverHomEquiv_symm_apply_left (S := P) (ι := α) (T := Over.mk y) g
+    exact Over.OverMorphism.ext (hg'.trans (hu _ ⟨hg, g.toSigma_sigmaDesc y⟩))
+  · rintro ⟨f, hf, hu⟩
+    refine ⟨f.toSigma y, ⟨hf, f.toSigma_sigmaDesc y⟩, fun q ⟨hq₁, hq₂⟩ ↦ ?_⟩
+    have hr : (e (r q hq₂)).toSigma y = q := he _
+    exact hr.symm.trans (congrArg (fun g ↦ g.toSigma y)
+      (hu _ ((congrArg (· ≫ Sigma.desc ρ) hr).trans hq₁)))

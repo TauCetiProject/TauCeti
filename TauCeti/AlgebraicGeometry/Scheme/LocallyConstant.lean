@@ -21,7 +21,11 @@ the fibre over `a` is the `a`-th coprojection (`LocallyConstant.ι_inv_sigmaDesc
 The open immersion of the fibre over `a` has range `φ⁻¹(a)`
 (`LocallyConstant.range_ι_fiberClopens`). Hence a locally constant function `φ : X → α` and a
 morphism `g : X ⟶ Y` give a morphism from `X` to a coproduct of copies of `Y` indexed by `α`
-(`LocallyConstant.toSigma`), which is an open immersion or quasi-compact if `g` is.
+(`LocallyConstant.toSigma`), which is an open immersion or quasi-compact if `g` is. Morphisms out of
+`X` are determined by their restrictions to the fibres of `φ`
+(`LocallyConstant.hom_ext_fiberClopens`), and every morphism `m` into a coproduct of copies of `Y`
+is of this form: it is `toSigma` of its summand index and of its composite with the codiagonal
+(`LocallyConstant.toSigma_comap_sigmaIndex`).
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
@@ -75,6 +79,13 @@ pre-simp lemma, so that it fires before `Scheme.Opens.ι_apply` rewrites the inc
 theorem apply_ι_fiberClopens (x : (φ.fiberClopens a).toOpens) :
     φ (Scheme.Opens.ι (φ.fiberClopens a).toOpens x) = a :=
   (φ.mem_range_ι_fiberClopens a).mp ⟨x, rfl⟩
+
+/-- Two morphisms out of `X` are equal if they agree on every fibre of a locally constant
+function on `X`. -/
+theorem hom_ext_fiberClopens {Z : Scheme.{u}} {f₁ f₂ : X ⟶ Z}
+    (h : ∀ b, Scheme.Opens.ι (φ.fiberClopens b).toOpens ≫ f₁ =
+      Scheme.Opens.ι (φ.fiberClopens b).toOpens ≫ f₂) : f₁ = f₂ :=
+  Scheme.Cover.hom_ext (X.openCoverOfIsOpenCover _ (.mk φ.iSup_toOpens_fiberClopens)) _ _ h
 
 end Fiber
 
@@ -134,6 +145,38 @@ theorem sigmaIndex_toSigma (x : X) :
   obtain ⟨y, rfl⟩ := (φ.mem_range_ι_fiberClopens a).mpr ha
   rw [← Scheme.Hom.comp_apply, ι_toSigma, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact TauCeti.AlgebraicGeometry.sigmaIndex_ι _ _ _
+
+/-- On a morphism `j` into `X` along which `φ` takes the constant value `a`, the morphism
+`φ.toSigma g` is `g` followed by the `a`-th coprojection. -/
+@[reassoc]
+theorem comp_toSigma_of_forall_eq {V : Scheme.{u}} (j : V ⟶ X) {a : α} (h : ∀ v, φ (j v) = a) :
+    j ≫ φ.toSigma g = j ≫ g ≫ Sigma.ι (fun _ : α ↦ Y) a := by
+  obtain ⟨l, rfl⟩ : ∃ l, l ≫ Scheme.Opens.ι (φ.fiberClopens a).toOpens = j :=
+    ⟨_, IsOpenImmersion.lift_fac _ _ fun _ ⟨v, hv⟩ ↦
+      (φ.mem_range_ι_fiberClopens a).mpr (hv ▸ h v)⟩
+  simp only [Category.assoc, ι_toSigma]
+
+/-- **Morphisms into a coproduct of copies of `Y`.** A morphism `m` from `X` to a coproduct of
+copies of `Y` is `toSigma` of the locally constant function giving the summand of each point and of
+the composite of `m` with the codiagonal. With `LocallyConstant.sigmaIndex_toSigma` and
+`LocallyConstant.toSigma_sigmaDesc`, this identifies such morphisms with pairs of a locally constant
+function on `X` and a morphism `X ⟶ Y`; over the base `Y`, this is the left inverse law of
+`TauCeti.AlgebraicGeometry.sigmaConstOverHomEquiv`, which is proved from it. -/
+@[simp]
+theorem toSigma_comap_sigmaIndex (m : X ⟶ ∐ fun _ : α ↦ Y) :
+    ((TauCeti.AlgebraicGeometry.sigmaIndex fun _ : α ↦ Y).comap m.base.hom).toSigma
+      (m ≫ Sigma.desc fun _ ↦ 𝟙 Y) = m := by
+  set ψ := (TauCeti.AlgebraicGeometry.sigmaIndex fun _ : α ↦ Y).comap m.base.hom
+  refine ψ.hom_ext_fiberClopens fun a ↦ ?_
+  -- On the fibre of `ψ` over `a`, the morphism `m` lands in the `a`-th summand.
+  obtain ⟨l, hl⟩ : ∃ l, l ≫ Sigma.ι (fun _ : α ↦ Y) a =
+      Scheme.Opens.ι (ψ.fiberClopens a).toOpens ≫ m := by
+    refine ⟨_, IsOpenImmersion.lift_fac _ _ ?_⟩
+    rintro _ ⟨x, rfl⟩
+    rw [← TauCeti.AlgebraicGeometry.sigmaIndex_fiber]
+    exact ψ.apply_ι_fiberClopens a x
+  rw [ι_toSigma, Category.assoc, ← reassoc_of% hl, ← hl]
+  simp
 
 /-- If `g` is an open immersion, so is `φ.toSigma g`: on each fibre of `φ` it is `g` followed by a
 coprojection. -/

@@ -121,11 +121,10 @@ to the function sending a point to the index of the summand which contains its i
 def sigmaConstOverHomEquiv (T : Over S) : (T ⟶ sigmaConstOver ι) ≃ LocallyConstant T.left ι where
   toFun f := (sigmaIndex fun _ : ι ↦ S).comap f.left.base.hom
   invFun φ := Over.homMk (φ.toSigma T.hom) (φ.toSigma_sigmaDesc T.hom)
-  left_inv f := sigmaConstOver_hom_ext fun x ↦ by
-    have hx (f : T ⟶ sigmaConstOver ι) {i : ι} (hi : sigmaIndex (fun _ : ι ↦ S) (f.left x) = i) :
-        f.left x ∈ Set.range (sigmaConstOverι (S := S) i).left :=
-      (mem_range_sigmaOverι_left_iff (fun _ : ι ↦ Over.mk (𝟙 S)) i _).mpr hi
-    exact ⟨_, hx _ (LocallyConstant.sigmaIndex_toSigma _ _ x), hx f rfl⟩
+  left_inv f := Over.OverMorphism.ext <| by
+    -- `f.left` composed with the codiagonal is the structure morphism of `T`.
+    have hf : f.left ≫ Sigma.desc (fun _ : ι ↦ 𝟙 S) = T.hom := Over.w f
+    exact (congrArg _ hf.symm).trans (LocallyConstant.toSigma_comap_sigmaIndex f.left)
   right_inv φ := LocallyConstant.ext (φ.sigmaIndex_toSigma T.hom)
 
 /-- The locally constant function of a map takes at `x` the index of the summand containing the
