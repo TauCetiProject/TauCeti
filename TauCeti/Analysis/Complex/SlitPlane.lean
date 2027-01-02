@@ -1175,6 +1175,14 @@ theorem one_sub_inv_sq_mem_slitPlane_iff {z : ℂ} :
     have hx₀' : x ≠ 0 := hx₀
     refine ⟨x ^ 2, ⟨by positivity, by nlinarith⟩, by push_cast; ring⟩
 
+/-- For `1 - z⁻²` in the slit plane, neither `z - 1` nor `z + 1` vanishes. -/
+theorem sub_one_ne_zero_and_add_one_ne_zero_of_one_sub_inv_sq_mem_slitPlane {z : ℂ}
+    (hz : 1 - (z ^ 2)⁻¹ ∈ slitPlane) :
+    z - 1 ≠ 0 ∧ z + 1 ≠ 0 := by
+  constructor <;> intro h
+  · simp [sub_eq_zero.1 h] at hz
+  · simp [eq_neg_of_add_eq_zero_left h] at hz
+
 /-- On the cut plane `ℂ \ (-∞, 1]`, `1 - z⁻²` lies in the slit plane. -/
 theorem one_sub_inv_sq_mem_slitPlane {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     1 - (z ^ 2)⁻¹ ∈ slitPlane := by

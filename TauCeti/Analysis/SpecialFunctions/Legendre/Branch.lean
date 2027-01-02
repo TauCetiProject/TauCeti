@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -36,6 +37,9 @@ all of `U` for `((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` f
 * `Complex.one_sub_sq_cpow`, `Complex.one_add_div_one_sub_cpow`: on `D`,
   `(1 - z²)^s = (1 - z)^s (1 + z)^s` and `((1 + z) / (1 - z))^s = (1 + z)^s (1 - z)^(-s)`.
 * `Complex.add_one_div_sub_one_cpow`: on `U`, `((z + 1) / (z - 1))^s = (z + 1)^s (z - 1)^(-s)`.
+* `Complex.one_sub_inv_sq_cpow`: on `U`, `(1 - z⁻²)^s = (z - 1)^s (z + 1)^s z^{-s} z^{-s}`.
+* `Complex.hasDerivAt_sub_one_cpow_mul_add_one_cpow`: on `U`, the logarithmic derivative of
+  `(z - 1)^s (z + 1)^s` is `2 s z / (z² - 1)`.
 * `Complex.sq_sub_one_cpow`: for `0 < re z`, `(z² - 1)^s = (z - 1)^s (z + 1)^s`, so the product
   `(z - 1)^s (z + 1)^s`, which is holomorphic on `U`, is the principal power on the right
   half-plane, and for real `x > 0` the principal power of the real number `x² - 1`, nonnegative
@@ -180,5 +184,26 @@ theorem differentiableOn_sub_one_cpow_mul_add_one_cpow (s : ℂ) :
   ((differentiableOn_id.sub (differentiableOn_const 1)).cpow_const fun _ hz => hz).mul
     ((differentiableOn_id.add (differentiableOn_const 1)).cpow_const
       fun _ hz => add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
+
+/-- On the cut plane `ℂ \ (-∞, 1]`, the product `(z - 1)^s (z + 1)^s` has logarithmic
+derivative `2 s z / (z² - 1)`. -/
+theorem hasDerivAt_sub_one_cpow_mul_add_one_cpow (s : ℂ) {z : ℂ} (hz : z - 1 ∈ slitPlane) :
+    HasDerivAt (fun y => (y - 1) ^ s * (y + 1) ^ s)
+      ((z - 1) ^ s * (z + 1) ^ s * (2 * s * z / (z ^ 2 - 1))) z := by
+  have hz₁ := add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz
+  refine ((((hasDerivAt_id' z).sub_const 1).cpow_const hz).fun_mul
+    (((hasDerivAt_id' z).add_const 1).cpow_const hz₁)).congr_deriv ?_
+  rw [cpow_sub _ _ (slitPlane_ne_zero hz), cpow_sub _ _ (slitPlane_ne_zero hz₁),
+    cpow_one, cpow_one, show z ^ 2 - 1 = (z - 1) * (z + 1) by ring]
+  field_simp [slitPlane_ne_zero hz, slitPlane_ne_zero hz₁]
+  ring
+
+/-- For `z ≠ 0` with `1 - z⁻²` in the slit plane, in particular on the cut plane `ℂ \ (-∞, 1]`, the
+principal power of `1 - z⁻²` splits: `(1 - z⁻²)^s = (z - 1)^s (z + 1)^s z^{-s} z^{-s}`. -/
+theorem one_sub_inv_sq_cpow {z : ℂ} (hz₀ : z ≠ 0) (hz : 1 - (z ^ 2)⁻¹ ∈ slitPlane) (s : ℂ) :
+    (1 - (z ^ 2)⁻¹) ^ s = (z - 1) ^ s * (z + 1) ^ s * (z ^ (-s) * z ^ (-s)) := by
+  obtain ⟨h₁, h₂⟩ := one_sub_sq_mem_slitPlane_iff.1 (inv_pow z 2 ▸ hz)
+  rw [← inv_pow, one_sub_sq_cpow h₁ h₂, one_sub_inv_cpow hz₀, one_add_inv_cpow hz₀ h₂]
+  ring
 
 end Complex

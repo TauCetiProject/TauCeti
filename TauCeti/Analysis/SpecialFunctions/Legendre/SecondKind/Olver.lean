@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
+import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 
 /-!
 # The associated Legendre functions of the second kind
@@ -30,6 +29,9 @@ kind is `Q^μ_ν(z) = e^{μπi} Γ(ν + μ + 1) 𝑸^μ_ν(z)`. Both are holomor
 all `ν` and `μ`, while `Q^μ_ν` is undefined for `ν + μ = -1, -2, …`; at these parameters
 `Complex.associatedLegendreQ` has the junk value `0`.
 
+The separate definition `Complex.legendreQ` uses Heine's integral for real `t > 1` and
+`-1 < re ν`. This file leaves its comparison with `associatedLegendreQ ν 0` open.
+
 The product `(z - 1)^{μ/2} (z + 1)^{μ/2}` is holomorphic on `U`. The principal power
 `(z² - 1)^{μ/2}` is not: it jumps across the imaginary axis.
 
@@ -44,14 +46,13 @@ The product `(z - 1)^{μ/2} (z + 1)^{μ/2}` is holomorphic on `U`. The principal
   in `(ν, μ, z)` for `z ∈ U`, in the second case for `ν + μ ∉ {-1, -2, …}`;
   `Complex.analyticOnNhd_olverLegendreQ`, `Complex.analyticOnNhd_associatedLegendreQ`: holomorphy
   in the variable.
-* `Complex.differentiable_olverLegendreQ_degree`, `Complex.differentiable_olverLegendreQ_order`:
-  for `z ≠ 0`, `𝑸^μ_ν(z)` is entire in the degree and in the order.
-* `Complex.olverLegendreQ_conj`: `𝑸` at the conjugate degree, order and argument is the conjugate of
-  `𝑸`; `Complex.olverLegendreQ_ofReal_im`: for real `ν`, `μ` it is real at real `x > 0`.
+* `Complex.differentiable_olverLegendreQ_parameters`: for `z ≠ 0`, `𝑸^μ_ν(z)` is jointly entire
+  in the degree and order.
+* `Complex.olverLegendreQ_conj`: for `z ∈ slitPlane`, in particular on `U`, conjugating the degree,
+  order and argument conjugates `𝑸`.
+* `Complex.olverLegendreQ_ofReal_im`: for real `ν`, `μ` it is real at real `x > 0`.
 * `Complex.olverLegendreQ_neg_order`: the order symmetry `𝑸^{-μ}_ν(z) = 𝑸^μ_ν(z)` for `z ≠ 0`
   (DLMF 14.9.14).
-* `TauCeti.legendreEquation_of_hypergeometricEquation_inv_sq`: the associated Legendre equation in
-  the variable `z⁻²`.
 * `Complex.olverLegendreQ_legendreEquation`, `Complex.olverLegendreQ_neg_sub_one_legendreEquation`,
   `Complex.associatedLegendreQ_legendreEquation`: on `U`, `𝑸^μ_ν`, `𝑸^μ_{-ν-1}` and `Q^μ_ν` solve
   the associated Legendre equation of degree `ν` and order `μ`.
@@ -107,7 +108,7 @@ theorem associatedLegendreQ_eq_zero {ν μ : ℂ} {n : ℕ} (h : ν + μ = -(n +
   rw [associatedLegendreQ_def, h, neg_add_rev, neg_add_cancel_comm, Gamma_neg_nat_eq_zero, mul_zero,
     zero_mul]
 
-/-- At order `0`, `Q_ν(z) = Γ(ν + 1) 𝑸_ν(z)`. -/
+/-- At order `0`, `Q^0_ν(z) = Γ(ν + 1) 𝑸^0_ν(z)`. -/
 theorem associatedLegendreQ_zero_order (ν z : ℂ) :
     associatedLegendreQ ν 0 z = Gamma (ν + 1) * olverLegendreQ ν 0 z := by
   simp [associatedLegendreQ_def]
@@ -164,48 +165,52 @@ theorem analyticOnNhd_associatedLegendreQ (ν μ : ℂ) :
 
 /-- On `[-1, 1] \ {0}` the hypergeometric factor, and with it `olverLegendreQ`, is the junk value
 `0`. -/
+@[simp]
 theorem olverLegendreQ_of_one_sub_inv_sq_notMem_slitPlane (ν μ : ℂ) {z : ℂ}
     (hz : 1 - (z ^ 2)⁻¹ ∉ slitPlane) : olverLegendreQ ν μ z = 0 := by
   rw [olverLegendreQ_def, regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz, mul_zero]
 
-/-- For `1 - z⁻²` in the slit plane, neither `z - 1` nor `z + 1` vanishes. -/
-private theorem sub_one_ne_zero_and_add_one_ne_zero {z : ℂ} (hz : 1 - (z ^ 2)⁻¹ ∈ slitPlane) :
-    z - 1 ≠ 0 ∧ z + 1 ≠ 0 := by
-  constructor <;> intro h
-  · simp [sub_eq_zero.1 h] at hz
-  · simp [eq_neg_of_add_eq_zero_left h] at hz
+/-- On `[-1, 1] \ {0}`, the associated function also has the junk value `0`. -/
+@[simp]
+theorem associatedLegendreQ_of_one_sub_inv_sq_notMem_slitPlane (ν μ : ℂ) {z : ℂ}
+    (hz : 1 - (z ^ 2)⁻¹ ∉ slitPlane) : associatedLegendreQ ν μ z = 0 := by
+  rw [associatedLegendreQ_def, olverLegendreQ_of_one_sub_inv_sq_notMem_slitPlane ν μ hz, mul_zero]
+
+/-- For `z ≠ 0`, `𝑸^μ_ν(z)` is jointly entire in the degree and order. -/
+theorem differentiable_olverLegendreQ_parameters {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun p : ℂ × ℂ => olverLegendreQ p.1 p.2 z := by
+  by_cases h : 1 - (z ^ 2)⁻¹ ∈ slitPlane
+  swap
+  · simp only [olverLegendreQ_of_one_sub_inv_sq_notMem_slitPlane _ _ h]
+    exact differentiable_const 0
+  obtain ⟨h₁, h₂⟩ := sub_one_ne_zero_and_add_one_ne_zero_of_one_sub_inv_sq_mem_slitPlane h
+  have hF : Differentiable ℂ fun p : ℂ × ℂ =>
+      regularizedGaussHypergeometric (p.1 / 2 + p.2 / 2 + 1)
+        (p.1 / 2 + p.2 / 2 + 1 / 2) (p.1 + 3 / 2) ((z ^ 2)⁻¹) :=
+    .regularizedGaussHypergeometric (by fun_prop) (by fun_prop) (by fun_prop) _
+  have hz₁ : Differentiable ℂ fun p : ℂ × ℂ => (z - 1) ^ (p.2 / 2) :=
+    .const_cpow (by fun_prop) (.inl h₁)
+  have hz₂ : Differentiable ℂ fun p : ℂ × ℂ => (z + 1) ^ (p.2 / 2) :=
+    .const_cpow (by fun_prop) (.inl h₂)
+  have ht : Differentiable ℂ fun p : ℂ × ℂ => (2 : ℂ) ^ (p.1 + 1) :=
+    .const_cpow (by fun_prop) (.inl two_ne_zero)
+  have hz' : Differentiable ℂ fun p : ℂ × ℂ => z ^ (p.1 + p.2 + 1) :=
+    .const_cpow (by fun_prop) (.inl hz)
+  simp only [olverLegendreQ_def]
+  exact (((hz₁.const_mul _).mul hz₂).mul
+    ((ht.mul hz').fun_inv fun _ => by simp [cpow_eq_zero_iff, hz])).mul hF
 
 /-- For `z ≠ 0`, `𝑸^μ_ν(z)` is entire in the degree `ν`. -/
 theorem differentiable_olverLegendreQ_degree (μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     Differentiable ℂ fun ν => olverLegendreQ ν μ z := by
-  have hF : Differentiable ℂ fun ν => regularizedGaussHypergeometric (ν / 2 + μ / 2 + 1)
-      (ν / 2 + μ / 2 + 1 / 2) (ν + 3 / 2) ((z ^ 2)⁻¹) :=
-    .regularizedGaussHypergeometric (by fun_prop) (by fun_prop) (by fun_prop) _
-  have h₂ : Differentiable ℂ fun ν : ℂ => (2 : ℂ) ^ (ν + 1) :=
-    .const_cpow (by fun_prop) (.inl two_ne_zero)
-  have hz' : Differentiable ℂ fun ν : ℂ => z ^ (ν + μ + 1) := .const_cpow (by fun_prop) (.inl hz)
-  simp only [olverLegendreQ_def]
-  exact (((h₂.mul hz').fun_inv fun ν => by simp [cpow_eq_zero_iff, hz]).const_mul _).mul hF
+  exact (differentiable_olverLegendreQ_parameters hz).comp
+    (differentiable_id.prodMk (differentiable_const μ))
 
 /-- For `z ≠ 0`, `𝑸^μ_ν(z)` is entire in the order `μ`. -/
 theorem differentiable_olverLegendreQ_order (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     Differentiable ℂ fun μ => olverLegendreQ ν μ z := by
-  by_cases h : 1 - (z ^ 2)⁻¹ ∈ slitPlane
-  swap
-  · simp only [olverLegendreQ_of_one_sub_inv_sq_notMem_slitPlane ν _ h]
-    exact differentiable_const 0
-  obtain ⟨h₁, h₂⟩ := sub_one_ne_zero_and_add_one_ne_zero h
-  have hF : Differentiable ℂ fun μ => regularizedGaussHypergeometric (ν / 2 + μ / 2 + 1)
-      (ν / 2 + μ / 2 + 1 / 2) (ν + 3 / 2) ((z ^ 2)⁻¹) :=
-    .regularizedGaussHypergeometric (by fun_prop) (by fun_prop) (by fun_prop) _
-  have hz₁ : Differentiable ℂ fun μ : ℂ => (z - 1) ^ (μ / 2) :=
-    .const_cpow (by fun_prop) (.inl h₁)
-  have hz₂ : Differentiable ℂ fun μ : ℂ => (z + 1) ^ (μ / 2) :=
-    .const_cpow (by fun_prop) (.inl h₂)
-  have hz' : Differentiable ℂ fun μ : ℂ => z ^ (ν + μ + 1) := .const_cpow (by fun_prop) (.inl hz)
-  simp only [olverLegendreQ_def]
-  exact (((hz₁.const_mul _).mul hz₂).mul
-    ((hz'.const_mul _).fun_inv fun μ => by simp [cpow_eq_zero_iff, hz])).mul hF
+  exact (differentiable_olverLegendreQ_parameters hz).comp
+    ((differentiable_const ν).prodMk differentiable_id)
 
 /-! ### Conjugation -/
 
@@ -242,14 +247,6 @@ theorem olverLegendreQ_ofReal_im {ν μ x : ℝ} (hx : 0 < x) : (olverLegendreQ 
 
 /-! ### The order symmetry -/
 
-/-- For `z ≠ 0` with `1 - z⁻²` in the slit plane, in particular on the cut plane `ℂ \ (-∞, 1]`, the
-principal power of `1 - z⁻²` splits: `(1 - z⁻²)^s = (z - 1)^s (z + 1)^s z^{-s} z^{-s}`. -/
-theorem one_sub_inv_sq_cpow {z : ℂ} (hz₀ : z ≠ 0) (hz : 1 - (z ^ 2)⁻¹ ∈ slitPlane) (s : ℂ) :
-    (1 - (z ^ 2)⁻¹) ^ s = (z - 1) ^ s * (z + 1) ^ s * (z ^ (-s) * z ^ (-s)) := by
-  obtain ⟨h₁, h₂⟩ := one_sub_sq_mem_slitPlane_iff.1 (inv_pow z 2 ▸ hz)
-  rw [← inv_pow, one_sub_sq_cpow h₁ h₂, one_sub_inv_cpow hz₀, one_add_inv_cpow hz₀ h₂]
-  ring
-
 /-- **The order symmetry** `𝑸^{-μ}_ν(z) = 𝑸^μ_ν(z)` for `z ≠ 0`, in particular on the cut plane
 `ℂ \ (-∞, 1]` (DLMF 14.9.14), from Euler's transformation of `𝐅` (DLMF 15.8.1). -/
 @[simp]
@@ -258,7 +255,7 @@ theorem olverLegendreQ_neg_order (ν μ : ℂ) {z : ℂ} (hz₀ : z ≠ 0) :
   by_cases hz : 1 - (z ^ 2)⁻¹ ∈ slitPlane
   swap
   · simp only [olverLegendreQ_of_one_sub_inv_sq_notMem_slitPlane ν _ hz]
-  obtain ⟨hz₂, hz₁⟩ := sub_one_ne_zero_and_add_one_ne_zero hz
+  obtain ⟨hz₂, hz₁⟩ := sub_one_ne_zero_and_add_one_ne_zero_of_one_sub_inv_sq_mem_slitPlane hz
   rw [olverLegendreQ_def, olverLegendreQ_def, regularizedGaussHypergeometric_euler
       (ν / 2 + μ / 2 + 1), regularizedGaussHypergeometric_comm (ν + 3 / 2 - (ν / 2 + μ / 2 + 1)),
     show ν + 3 / 2 - (ν / 2 + μ / 2 + 1) - (ν / 2 + μ / 2 + 1 / 2) = -μ by ring,
@@ -274,95 +271,7 @@ theorem olverLegendreQ_neg_order (ν μ : ℂ) {z : ℂ} (hz₀ : z ≠ 0) :
   rw [← h hz₂, ← h hz₁, mul_inv, mul_inv, ← h']
   ring
 
-end Complex
-
 /-! ### The associated Legendre equation -/
-
-namespace TauCeti
-
-open Complex
-
-/-- The logarithmic derivative of `(z - 1)^{μ/2} (z + 1)^{μ/2} z^{-(ν+μ+1)}`. -/
-private theorem hasDerivAt_sub_one_cpow_mul_add_one_cpow_mul_cpow (ν μ : ℂ) {z : ℂ}
-    (hz : z - 1 ∈ slitPlane) :
-    HasDerivAt (fun y => (y - 1) ^ (μ / 2) * (y + 1) ^ (μ / 2) * y ^ (-(ν + μ + 1)))
-      ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2) * z ^ (-(ν + μ + 1)) *
-        (μ * z / (z ^ 2 - 1) - (ν + μ + 1) / z)) z := by
-  have hz₀ := mem_slitPlane_of_sub_one_mem_slitPlane hz
-  have hz₁ := add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz
-  have hpow {f : ℂ → ℂ} (hf : HasDerivAt f 1 z) (hs : f z ∈ slitPlane) (s : ℂ) :
-      HasDerivAt (fun y => f y ^ s) (f z ^ s * (s / f z)) z := by
-    refine (hf.cpow_const hs).congr_deriv ?_
-    rw [cpow_sub _ _ (slitPlane_ne_zero hs), cpow_one]
-    ring
-  refine (((hpow ((hasDerivAt_id' z).sub_const 1) hz _).fun_mul
-    (hpow ((hasDerivAt_id' z).add_const 1) hz₁ _)).fun_mul
-    (hpow (hasDerivAt_id' z) hz₀ _)).congr_deriv ?_
-  rw [show z ^ 2 - 1 = (z - 1) * (z + 1) by ring]
-  field_simp [slitPlane_ne_zero hz, slitPlane_ne_zero hz₁, slitPlane_ne_zero hz₀]
-  ring
-
-/-- **The associated Legendre equation in the variable `z⁻²`** (DLMF 14.21.1, 14.3.7, 15.10.1). Let
-`z` lie in the cut plane `ℂ \ (-∞, 1]`, and let `u` be analytic at `t = z⁻²` and solve the
-hypergeometric equation `t (1 - t) u′′ + (c - (a + b + 1) t) u′ - a b u = 0` there, with
-`a = ν/2 + μ/2 + 1`, `b = ν/2 + μ/2 + 1/2`, `c = ν + 3/2`. Then
-`w(z) = (z - 1)^{μ/2} (z + 1)^{μ/2} z^{-(ν+μ+1)} u(z⁻²)` solves the associated Legendre equation
-`(1 - z²) w′′ - 2 z w′ + (ν (ν + 1) - μ² / (1 - z²)) w = 0` at `z`. -/
-theorem legendreEquation_of_hypergeometricEquation_inv_sq {ν μ z : ℂ} {u : ℂ → ℂ}
-    (hz : z - 1 ∈ slitPlane) (hu : AnalyticAt ℂ u ((z ^ 2)⁻¹))
-    (h : (z ^ 2)⁻¹ * (1 - (z ^ 2)⁻¹) * deriv^[2] u ((z ^ 2)⁻¹) +
-        (ν + 3 / 2 - (ν / 2 + μ / 2 + 1 + (ν / 2 + μ / 2 + 1 / 2) + 1) * (z ^ 2)⁻¹) *
-          deriv u ((z ^ 2)⁻¹) -
-        (ν / 2 + μ / 2 + 1) * (ν / 2 + μ / 2 + 1 / 2) * u ((z ^ 2)⁻¹) = 0) :
-    let w : ℂ → ℂ := fun y =>
-      (y - 1) ^ (μ / 2) * (y + 1) ^ (μ / 2) * y ^ (-(ν + μ + 1)) * u ((y ^ 2)⁻¹)
-    (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
-      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * w z = 0 := by
-  intro w
-  have hz₀ := slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz)
-  have hz₁ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
-  have hz' : z ^ 2 - 1 ≠ 0 := by
-    rw [show z ^ 2 - 1 = (z - 1) * (z + 1) by ring]
-    exact mul_ne_zero (slitPlane_ne_zero hz) hz₁
-  have : 1 - z ^ 2 ≠ 0 := by rwa [← neg_ne_zero, neg_sub]
-  have hp := (isOpen_setOf_sub_one_mem_slitPlane.eventually_mem hz).mono fun _ hy =>
-    hasDerivAt_sub_one_cpow_mul_add_one_cpow_mul_cpow ν μ hy
-  have hpa := analyticAt_iff_eventually_differentiableAt.2 (hp.mono fun _ hy => hy.differentiableAt)
-  have hφa : AnalyticAt ℂ (fun y : ℂ => (y ^ 2)⁻¹) z :=
-    AnalyticAt.inv (by fun_prop) (pow_ne_zero 2 hz₀)
-  have hℓ : HasDerivAt (fun y : ℂ => μ * y / (y ^ 2 - 1) - (ν + μ + 1) / y)
-      (-μ * (z ^ 2 + 1) / (z ^ 2 - 1) ^ 2 + (ν + μ + 1) / z ^ 2) z := by
-    refine ((((hasDerivAt_id' z).const_mul μ).fun_div
-      ((hasDerivAt_pow 2 z).sub_const 1) hz').fun_sub
-      ((hasDerivAt_const z (ν + μ + 1)).fun_div (hasDerivAt_id' z) hz₀)).congr_deriv ?_
-    field_simp
-    ring
-  have hφ {y : ℂ} (hy : y ≠ 0) : HasDerivAt (fun y : ℂ => (y ^ 2)⁻¹) (-2 / y ^ 3) y := by
-    refine ((hasDerivAt_pow 2 y).fun_inv (pow_ne_zero 2 hy)).congr_deriv ?_
-    field_simp
-    ring
-  have hφ' : HasDerivAt (deriv fun y : ℂ => (y ^ 2)⁻¹) (6 / z ^ 4) z := by
-    have hd : HasDerivAt (fun y : ℂ => -2 / y ^ 3) (6 / z ^ 4) z := by
-      refine ((hasDerivAt_const z (-2 : ℂ)).fun_div (hasDerivAt_pow 3 z)
-        (pow_ne_zero 3 hz₀)).congr_deriv ?_
-      field_simp
-      ring
-    exact hd.congr_of_eventuallyEq ((eventually_ne_nhds hz₀).mono fun y hy => (hφ hy).deriv)
-  rw [Function.iterate_succ_apply, Function.iterate_one] at h ⊢
-  simp only [w]
-  rw [(hpa.hasDerivAt_deriv_mul_comp hφa hu).deriv,
-    (hpa.deriv_mul_comp_eventuallyEq hφa hu).self_of_nhds]
-  beta_reduce
-  rw [(hasDerivAt_deriv_of_eventually_hasDerivAt_mul hp hℓ).deriv, hp.self_of_nhds.deriv,
-    (hφ hz₀).deriv, hφ'.deriv]
-  linear_combination (norm := skip)
-    -4 / z ^ 2 * ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2) * z ^ (-(ν + μ + 1))) * h
-  field_simp
-  ring
-
-end TauCeti
-
-namespace Complex
 
 /-- **`𝑸^μ_ν` solves the associated Legendre equation** (DLMF 14.21.1) on the cut plane
 `ℂ \ (-∞, 1]`. -/
