@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MvPolynomial.Laurent.Regular
+import TauCeti.GroupTheory.Perm.Coxeter
+
+/-!
+# Recovering permutation operators from the Demazure–Lusztig action
+
+If the image of a monoid homomorphism contains the adjacent Demazure–Lusztig operators,
+its Laurent span contains a regular Laurent multiple of every permutation operator.
+The finite and affine Hecke Laurent representations use this recovery step.
+
+## References
+
+* I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials*, Cambridge Tracts in
+  Mathematics 157, 2003, §4.3, for recovering permutation operators from the polynomial action.
+-/
+
+public section
+
+namespace TauCeti.LaurentRing
+
+open BraidGroup
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- Over a commutative ring `R`, suppose the source `A` has a multiplication and unit satisfying
+`MulOneClass`. If the image of the homomorphism `f` contains the adjacent Demazure–Lusztig
+operators at parameter `a` in rank `n`, its Laurent span contains a regular Laurent multiple
+of the renaming operator for each permutation `w` of `Fin n`. -/
+theorem exists_isRegular_and_smul_rename_mem_span_range {A : Type*} [MulOneClass A]
+    (a : R) (f : A →* Module.End R (LaurentRing R (Fin n)))
+    (hT : ∀ i : Fin (n - 1), demazureLusztig a (strand_ne_strandSucc i) ∈ Set.range f)
+    (w : Equiv.Perm (Fin n)) :
+    ∃ d : LaurentRing R (Fin n), IsRegular d ∧
+      d • (rename (R := R) w).toLinearMap ∈
+        Submodule.span (LaurentRing R (Fin n)) (Set.range f) := by
+  let S := Submodule.span (LaurentRing R (Fin n)) (Set.range f)
+  have hMul (i : Fin (n - 1)) (B : Module.End R (LaurentRing R (Fin n))) (hB : B ∈ S) :
+      B * demazureLusztig a (strand_ne_strandSucc i) ∈ S := by
+    obtain ⟨b, hb⟩ := hT i
+    rw [← hb]
+    refine (Submodule.map_span_le (LinearMap.mulRight (LaurentRing R (Fin n)) (f b)) _ _).2
+      ?_ (Submodule.mem_map_of_mem hB)
+    rintro _ ⟨c, rfl⟩
+    refine Submodule.subset_span ⟨c * b, ?_⟩
+    rw [LinearMap.mulRight_apply, map_mul]
+  induction w using (permCoxeterSystem n).simple_induction_right with
+  | one =>
+    have hId : (rename (R := R) (1 : Equiv.Perm (Fin n))).toLinearMap = 1 :=
+      LinearMap.ext fun f ↦ by simp
+    exact ⟨1, isRegular_one, by
+      rw [hId, one_smul]
+      exact Submodule.subset_span ⟨1, map_one f⟩⟩
+  | mul_simple_right w i ih =>
+    obtain ⟨d, hd, hmem⟩ := ih
+    let x : LaurentRing R (Fin n) := X (strand i)
+    let y : LaurentRing R (Fin n) := X (strandSucc i)
+    let t := algebraMap R (LaurentRing R (Fin n)) a
+    have hreg : IsRegular (t * x - y) := by
+      simpa only [t, x, y, neg_one_mul, neg_sub] using
+        (isUnit_neg_one (α := LaurentRing R (Fin n))).isRegular.mul
+          (isRegular_X_sub_algebraMap_mul_X (strand_ne_strandSucc i).symm a)
+    refine ⟨d * rename w (t * x - y), hd.mul ((isRegular_rename_iff w.injective).mpr hreg), ?_⟩
+    have hmul := hMul i _ hmem
+    have hsum := Submodule.add_mem _
+      (Submodule.smul_mem _ (rename w (x - y)) hmul)
+      (Submodule.smul_mem _ (rename w ((t - 1) * y)) hmem)
+    convert hsum using 1
+    refine LinearMap.ext fun g ↦ ?_
+    rw [permCoxeterSystem_simple, transposition_eq_swap]
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, mul_apply_eq_comp,
+      AlgHom.toLinearMap_apply, smul_eq_mul, Equiv.Perm.coe_mul, ← rename_rename]
+    have h := congrArg (rename w) (LaurentRing.X_sub_X_mul_demazureLusztig a
+      (strand_ne_strandSucc i) g)
+    dsimp only [x, y, t]
+    simp only [map_mul, map_sub, map_add, map_one] at h ⊢
+    linear_combination -d * h
+
+end TauCeti.LaurentRing
