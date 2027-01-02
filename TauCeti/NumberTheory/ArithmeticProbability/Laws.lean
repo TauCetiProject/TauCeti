@@ -22,7 +22,7 @@ multiplicity: the mass of a measurable set `B` is `#{k < N | f (k + 1) ∈ B} / 
 distribution function at `x` is `#{k < N | f (k + 1) ≤ x} / N`, and the characteristic function at
 `t` is `(1 / N) ∑_{k < N} exp (i t f (k + 1))`. These are the sample `f (1), ..., f (N)` cases of
 the formulas for empirical measures of arbitrary sequences in
-`TauCeti.Probability.Process.EmpiricalMeasure`. Limit laws of probabilistic number theory, such as
+`TauCeti.Probability.Process.Empirical.Measure`. Limit laws of probabilistic number theory, such as
 the Erdős–Kac theorem, are statements about the weak convergence of these laws.
 
 The second half compares the number of distinct prime factors `ω` with the number `Ω` of prime

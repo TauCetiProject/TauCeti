@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 public import Mathlib.Data.Nat.Factorization.Basic
 
 /-!

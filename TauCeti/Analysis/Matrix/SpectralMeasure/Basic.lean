@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.MeasureTheory.Measure.Dirac

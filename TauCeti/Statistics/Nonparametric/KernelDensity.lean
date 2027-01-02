@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace

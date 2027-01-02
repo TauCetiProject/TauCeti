@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 public import TauCeti.Probability.StochasticOrder.Lorenz
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Statistics.Samples.EmpiricalCdf

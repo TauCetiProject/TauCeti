@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TightNormed
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.MeasureTheory.Measure.Tight
+import TauCeti.MeasureTheory.Measure.Tight.Coercive
 
 /-!
 # Tightness from a uniform moment bound
@@ -31,7 +31,7 @@ family restricted to an eventual set of indices is tight and Prokhorov's theorem
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal Topology
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -45,26 +45,11 @@ theorem isTightMeasureSet_of_lintegral_edist_rpow_le [ProperSpace X] {S : Set (M
     (a : X) {p : ℝ} (hp : 0 < p) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (h : ∀ μ ∈ S, ∫⁻ x, edist x a ^ p ∂μ ≤ C) :
     IsTightMeasureSet S := by
-  refine isTightMeasureSet_of_tendsto_measure_compl_closedBall (x := a) ?_
-  have hlim : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (C.toReal / r ^ p)) atTop (𝓝 0) := by
-    simpa using ENNReal.tendsto_ofReal (tendsto_const_nhds.div_atTop (tendsto_rpow_atTop hp))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [eventually_gt_atTop 0] with r hr
-  refine iSup₂_le fun μ hμ ↦ ?_
-  have hrp : 0 < r ^ p := Real.rpow_pos_of_pos hr p
-  calc μ (Metric.closedBall a r)ᶜ
-      ≤ μ {x | ENNReal.ofReal (r ^ p) ≤ edist x a ^ p} := by
-        refine measure_mono fun x hx ↦ ?_
-        rw [mem_compl_iff, Metric.mem_closedBall, not_le] at hx
-        rw [mem_ofPred_eq, edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg hp.le]
-        exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow hr.le hx.le hp.le)
-    _ ≤ (∫⁻ x, edist x a ^ p ∂μ) / ENNReal.ofReal (r ^ p) :=
-        meas_ge_le_lintegral_div
-          ((continuous_id.edist continuous_const).measurable.pow_const p).aemeasurable
-          (by simpa using hrp) ENNReal.ofReal_ne_top
-    _ ≤ C / ENNReal.ofReal (r ^ p) := by gcongr; exact h μ hμ
-    _ = ENNReal.ofReal (C.toReal / r ^ p) := by
-        rw [ENNReal.ofReal_div_of_pos hrp, ENNReal.ofReal_toReal hC]
+  refine isTightMeasureSet_of_lintegral_le (V := fun x ↦ edist x a ^ p)
+    (fun r ↦ ⟨Metric.closedBall a (r ^ p⁻¹ : ℝ≥0), isCompact_closedBall _ _,
+      Metric.isClosed_closedBall.measurableSet, fun x hx ↦ ?_⟩) hC h
+  have hx' : edist x a ≤ (r : ℝ≥0∞) ^ p⁻¹ := (ENNReal.le_rpow_inv_iff hp).2 hx
+  rwa [← ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hp.le), edist_le_coe, ← NNReal.coe_le_coe,
+    coe_nnDist] at hx'
 
 end TauCeti

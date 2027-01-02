@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Basic
 import TauCeti.Dynamics.Ergodic.RotationUniquelyErgodic

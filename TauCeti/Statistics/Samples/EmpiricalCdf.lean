@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 public import TauCeti.Probability.Quantile
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Probability.Cdf

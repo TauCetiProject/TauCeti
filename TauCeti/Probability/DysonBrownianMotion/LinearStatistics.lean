@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import TauCeti.Probability.DysonBrownianMotion.Lyapunov
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add

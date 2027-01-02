@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.Analysis.Convex.FiniteMean
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Moments.Sample.Mean
