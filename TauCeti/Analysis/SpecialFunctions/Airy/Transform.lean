@@ -53,6 +53,8 @@ contraction property its transform vanishes on `(-∞, s)`, hence everywhere, wh
 
 * `TauCeti.airyKernel_eq_inner_tailTranslate`: `K_Ai(x, y) = ⟪a_x, a_y⟫`, so the Airy kernel is the
   Gram kernel of the translates.
+* `TauCeti.hasDerivAt_airyKernel_right`, `TauCeti.integral_Ioi_airyKernel_left`: the derivative of
+  the Airy kernel in the second variable and its tail integral in the first one.
 * `TauCeti.integral_inner_tailTranslate_airyAi_sq_le`: the Airy transform is a contraction.
 * `TauCeti.inner_tailTranslate_airyAi_eq_zero_of_forall_lt`: an Airy transform that vanishes on a
   half-line `(-∞, s)` vanishes everywhere.
@@ -297,6 +299,23 @@ theorem airyKernel_eq_inner_tailTranslate (x y : ℝ) :
   rw [superexponentialDecay_airyAi.inner_tailTranslate_tailTranslate superexponentialDecay_airyAi,
     airyKernel_def]
   simp only [add_comm]
+
+/-- The derivative of the Airy kernel in the second variable:
+`∂_y K_Ai(x, y) = ⟪Ai(· + x), Ai'(· + y)⟫` in `L²(0, ∞)`. -/
+theorem hasDerivAt_airyKernel_right (x y : ℝ) : HasDerivAt (airyKernel x)
+    ⟪tailTranslate Real.airyAi x, tailTranslate (deriv Real.airyAi) y⟫ y := by
+  rw [funext (airyKernel_eq_inner_tailTranslate x)]
+  simpa using (hasDerivAt_const y (tailTranslate Real.airyAi x)).inner ℝ
+    (hasDerivAt_tailTranslate_airyAi y)
+
+/-- The tail integral of the Airy kernel in the first variable: `∫ₓ^∞ K_Ai(t, y) dt` is the inner
+product in `L²(0, ∞)` of the translates by `x` and `y` of `s ↦ ∫ₛ^∞ Ai` and `Ai`. -/
+theorem integral_Ioi_airyKernel_left (x y : ℝ) : ∫ t in Ioi x, airyKernel t y =
+    ⟪tailTranslate (fun s ↦ ∫ t in Ioi s, Real.airyAi t) x, tailTranslate Real.airyAi y⟫ := by
+  rw [← superexponentialDecay_airyAi.integral_Ioi_tailTranslate x, real_inner_comm,
+    ← integral_inner (superexponentialDecay_airyAi.tailTranslate.integrableOn_Ioi x)]
+  exact integral_congr_ae (.of_forall fun t ↦ by
+    simp only [airyKernel_eq_inner_tailTranslate, real_inner_comm])
 
 section Contraction
 

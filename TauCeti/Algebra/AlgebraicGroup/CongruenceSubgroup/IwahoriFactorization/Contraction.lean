@@ -25,8 +25,9 @@ congruence subgroups in `G(B)` as follows.
 * It carries `K_I ∩ U(λ)` into `K_{aI} ∩ U(λ)`, and its inverse carries `K_I ∩ U(-λ)` into
   `K_{aI} ∩ U(-λ)` (`TauCeti.Cocharacter.conj_mem_map_congruenceSubgroup_inf_unipotent`,
   `TauCeti.Cocharacter.inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter`).
-  Likewise the intersections of `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I` with `U(λ)`
-  and `U(-λ)` are carried into themselves. Conjugation by `λ(t)` fixes the elements of `Z(λ)(B)` by
+  So `K_I ∩ U(λ)` and `K_I ∩ U(-λ)` are carried into themselves, and likewise the intersections of
+  `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I` with `U(λ)` and `U(-λ)` are carried into
+  themselves. Conjugation by `λ(t)` fixes the elements of `Z(λ)(B)` by
   `BialgHom.commute_pointsHom_of_mem_levi`. So `λ(t)` is a positive element for the Iwahori
   factorizations of `K_I` and of `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I`.
 * If `G` is of finite type, `B = A[1/a]` and `A → B` is injective, then for every point `n` of
@@ -179,6 +180,32 @@ theorem inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter
       (congruenceSubgroup R H (Ideal.span {a} * I)).map
         (AlgHom.mapValue (IsScalarTower.toAlgHom R A B)) ⊓ unipotent B l.oppositeCocharacter := by
   simpa using conj_mem_map_congruenceSubgroup_inf_unipotent hAB hat hn
+
+/-- Let `a ∈ A` become the unit `t` in the extension `B` of `A`. Conjugation by `λ(t)` maps the
+intersection of `U(λ)(B)` with the image of `K_I` into itself. -/
+theorem conj_mem_map_congruenceSubgroup_inf_unipotent_self
+    (hAB : Function.Injective (algebraMap A B)) (hat : algebraMap A B a = t)
+    {n : WithConv (H →ₐ[R] B)}
+    (hn : n ∈ (congruenceSubgroup R H I).map (AlgHom.mapValue (IsScalarTower.toAlgHom R A B)) ⊓
+      unipotent B l) :
+    pointsHom B l t * n * (pointsHom B l t)⁻¹ ∈
+      (congruenceSubgroup R H I).map (AlgHom.mapValue (IsScalarTower.toAlgHom R A B)) ⊓
+        unipotent B l :=
+  inf_le_inf_right _ (Subgroup.map_mono (congruenceSubgroup_mono _ _ _ Ideal.mul_le_right))
+    (conj_mem_map_congruenceSubgroup_inf_unipotent hAB hat hn)
+
+/-- Let `a ∈ A` become the unit `t` in the extension `B` of `A`. Conjugation by `λ(t)⁻¹` maps the
+intersection of `U(-λ)(B)` with the image of `K_I` into itself. -/
+theorem inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self
+    (hAB : Function.Injective (algebraMap A B)) (hat : algebraMap A B a = t)
+    {n : WithConv (H →ₐ[R] B)}
+    (hn : n ∈ (congruenceSubgroup R H I).map (AlgHom.mapValue (IsScalarTower.toAlgHom R A B)) ⊓
+      unipotent B l.oppositeCocharacter) :
+    (pointsHom B l t)⁻¹ * n * pointsHom B l t ∈
+      (congruenceSubgroup R H I).map (AlgHom.mapValue (IsScalarTower.toAlgHom R A B)) ⊓
+        unipotent B l.oppositeCocharacter :=
+  inf_le_inf_right _ (Subgroup.map_mono (congruenceSubgroup_mono _ _ _ Ideal.mul_le_right))
+    (inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter hAB hat hn)
 
 /-- Let `G` be of finite type, `B = A[1/a]` with `A → B` injective, `t` the image of `a` in `B`, and
 `I` an ideal of `A` containing a power of `a`. For `n ∈ U(λ)(B)`, the conjugates `λ(t)ᵏ n λ(t)⁻ᵏ`

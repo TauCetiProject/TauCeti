@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
@@ -15,7 +16,9 @@ public import TauCeti.GroupTheory.DoubleCoset.Orbits
 /-!
 # Topology of double cosets
 
-A double coset is open if its right-hand set is open.
+A double coset is open if its right-hand set is open. If `H` is an open subgroup, then a product
+`C₁ ⋯ Cₙ K` of compact sets and a subgroup `K ≤ L` meets only finitely many double cosets of `H` and
+`L` (`DoubleCoset.finite_image_mk_list_prod_mul_of_isCompact`).
 
 For a compact open subgroup `K` of a topological group `G` and `g ∈ G`, the double coset `K g K`
 is compact and `G ⧸ K` is discrete, so `K g K` is a union of finitely many left cosets of `K`. In
@@ -47,6 +50,7 @@ PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.isHeckeFunction_doubleCoset`).
 public section
 
 open Function Set Topology
+open scoped Pointwise
 
 /-- The double coset `s a t` is open whenever `t` is open. -/
 theorem IsOpen.doubleCoset {G : Type*} [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
@@ -75,6 +79,18 @@ end QuotientGroup
 namespace DoubleCoset
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- If `H` is an open subgroup, `C₁, …, Cₙ` are compact sets and `K ≤ L`, then `C₁ ⋯ Cₙ K` meets
+only finitely many double cosets of `H` and `L`. The multiplication need not be jointly continuous,
+so `C₁ ⋯ Cₙ` need not be compact. -/
+theorem finite_image_mk_list_prod_mul_of_isCompact [SeparatelyContinuousMul G] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) {K L : Subgroup G} (hKL : K ≤ L) {l : List (Set G)}
+    (hl : ∀ C ∈ l, IsCompact C) : (mk H L '' (l.prod * (K : Set G))).Finite := by
+  obtain ⟨F, hF, hlF⟩ := Subgroup.exists_finite_list_prod_subset_mul_of_isCompact hH hl
+  refine (hF.image (mk H L)).subset ?_
+  rintro _ ⟨_, ⟨a, ha, k, hk, rfl⟩, rfl⟩
+  obtain ⟨h, hh, x, hx, rfl⟩ := hlF ha
+  exact ⟨x, hx, DoubleCoset.eq.2 ⟨h, hh, k, hKL hk, rfl⟩⟩
 
 /-- The space of double cosets `H \ G / K` has the quotient topology of `G`. -/
 instance instTopologicalSpaceQuotient (H K : Set G) : TopologicalSpace (Quotient H K) :=

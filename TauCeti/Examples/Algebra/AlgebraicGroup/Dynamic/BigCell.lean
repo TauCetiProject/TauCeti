@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Simple
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth

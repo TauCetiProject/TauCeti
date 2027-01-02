@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Young
 
 /-!
-# Young's inequality for the derivative of a convolution
+# Bounds for the derivatives of a convolution
 
 Convolution with a fixed compactly supported `C¹` kernel `f` gains one derivative on `Lᵖ`: since
 the derivative falls on the kernel, `D(f ⋆[L] g) = Df ⋆ g`
@@ -25,6 +25,10 @@ turns convergence in `Lᵖ` into convergence in `W^{1,p}`. The constant is finit
 (`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`). For a smooth kernel the same
 argument applies to derivatives of every order: each derivative of `f ⋆[L] g` lies in `Lᵖ`
 (`HasCompactSupport.memLp_iteratedFDeriv_convolution_left`).
+
+When the derivatives fall on the other factor `g`, a uniformly small change of the kernel changes
+`f ⋆[L] g` little with all derivatives that `g` has
+(`HasCompactSupport.norm_iteratedFDeriv_convolution_sub_convolution_le`).
 -/
 
 public section
@@ -82,3 +86,33 @@ theorem HasCompactSupport.memLp_iteratedFDeriv_convolution_left {N : ℕ∞} {g 
   -- The derivatives fall on `f`, so this is Young's inequality for the kernel `Dⁿ f`.
   rw [hfc.iteratedFDeriv_convolution_left L hf (hg.locallyIntegrable hp) hn]
   exact hint.memLp_convolution _ hg hp
+
+/-- **Changing the kernel of a convolution.** Let `g` be `C^N` with compact support and let `n ≤ N`.
+If the kernels `f₁` and `f₂` are `δ`-close on `x - supp g`, then the `n`-th derivatives of
+`f₁ ⋆[L] g` and `f₂ ⋆[L] g` at `x` differ by at most `‖L‖ δ ∫ ‖Dⁿg‖`. -/
+theorem HasCompactSupport.norm_iteratedFDeriv_convolution_sub_convolution_le {N : ℕ∞}
+    {f₁ f₂ : G → E} {g : G → E'} (hgc : HasCompactSupport g) (hf₁ : LocallyIntegrable f₁ μ)
+    (hf₂ : LocallyIntegrable f₂ μ) (hg : ContDiff ℝ N g) {n : ℕ} (hn : n ≤ N) {δ : ℝ}
+    {x : G} (hclose : ∀ t ∈ tsupport g, ‖f₁ (x - t) - f₂ (x - t)‖ ≤ δ) :
+    ‖iteratedFDeriv ℝ n (f₁ ⋆[L, μ] g) x - iteratedFDeriv ℝ n (f₂ ⋆[L, μ] g) x‖ ≤
+      ‖L‖ * δ * ∫ t, ‖iteratedFDeriv ℝ n g t‖ ∂μ := by
+  have hDc : Continuous (iteratedFDeriv ℝ n g) :=
+    hg.continuous_iteratedFDeriv (by exact_mod_cast hn)
+  have hDs : HasCompactSupport (iteratedFDeriv ℝ n g) := hgc.iteratedFDeriv n
+  rw [hgc.iteratedFDeriv_convolution_right L hf₁ hg hn,
+    hgc.iteratedFDeriv_convolution_right L hf₂ hg hn, convolution_def, convolution_def,
+    ← integral_sub (hDs.convolutionExists_right _ hf₁ hDc x)
+      (hDs.convolutionExists_right _ hf₂ hDc x),
+    ← integral_sub_left_eq_self (fun t ↦ ‖iteratedFDeriv ℝ n g t‖) μ x, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le
+    (((hDc.norm.integrable_of_hasCompactSupport hDs.norm).comp_sub_left x).const_mul _)
+    (.of_forall fun t ↦ ?_)
+  rw [← sub_apply, ← map_sub, comp_apply, compContinuousMultilinearMapL_apply]
+  refine (norm_compContinuousMultilinearMap_le _ _).trans ?_
+  by_cases ht : x - t ∈ tsupport g
+  · gcongr
+    refine L.le_opNorm_of_le ?_
+    simpa using hclose _ ht
+  · have h0 : iteratedFDeriv ℝ n g (x - t) = 0 :=
+      Function.notMem_support.1 fun h ↦ ht (support_iteratedFDeriv_subset n h)
+    simp [h0]
