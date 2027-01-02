@@ -273,6 +273,38 @@ theorem dualEquiv_dualEvacuation :
     rw [permCongrHom_dualEquiv_tauPerm (by omega), show n - 1 - 1 - (n - 1 - 1 - i) = i by omega]
   simpa using congr($h (dualEquiv P n w))
 
+section cast
+
+variable {m : ℕ} (v : LinExt P m) (h : m = n)
+
+/-- Promotion commutes with the change of the number of letters to an equal one. -/
+@[simp]
+theorem promotion_cast : promotion P n (v.cast h) = (promotion P m v).cast h := by
+  subst h
+  simp
+
+/-- The inverse of promotion commutes with the change of the number of letters to an equal one. -/
+@[simp]
+theorem promotion_symm_cast :
+    (promotion P n).symm (v.cast h) = ((promotion P m).symm v).cast h := by
+  subst h
+  simp
+
+/-- Evacuation commutes with the change of the number of letters to an equal one. -/
+@[simp]
+theorem evacuation_cast : evacuation P n (v.cast h) = (evacuation P m v).cast h := by
+  subst h
+  simp
+
+/-- Dual evacuation commutes with the change of the number of letters to an equal one. -/
+@[simp]
+theorem dualEvacuation_cast :
+    dualEvacuation P n (v.cast h) = (dualEvacuation P m v).cast h := by
+  subst h
+  simp
+
+end cast
+
 end LinExt
 
 end TauCeti

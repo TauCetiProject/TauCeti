@@ -37,6 +37,10 @@ linear extension of a standard tableau `T` are the descents of `T`
 that only involves these descents is a sum over the standard tableaux
 (`YoungDiagram.sum_descentSet_bottomUpLabel_comp`).
 
+Swapping the two coordinates of a cell is an isomorphism between the posets of cells of `μᵗ` and of
+`μ` (`YoungDiagram.transposeCellsOrderIso`). Its inverse carries the linear extension of a standard
+tableau to that of its transpose (`TauCeti.StandardYoungTableau.linearExtensionEquiv_transpose`).
+
 ## Main definitions
 
 * `TauCeti.BoundedSSYT.pPartitionEquiv`: bounded semistandard tableaux are P-partitions.
@@ -58,8 +62,9 @@ that only involves these descents is a sum over the standard tableaux
   `EnumerativeCombinatorics/YoungTableau/StandardTableauCount.lean`, by Colin Defant
   (Apache-2.0).
 
-The two equivalences are adapted, for straight shapes, from the skew-shape formalization by Jeremy
-Meza in Tau Ceti pull request #56448.
+`TauCeti.BoundedSSYT.pPartitionEquiv` and `TauCeti.StandardYoungTableau.linearExtensionEquiv` are
+adapted, for straight shapes, from the skew-shape formalization by Jeremy Meza in Tau Ceti pull
+request #56448.
 -/
 
 public section
@@ -198,6 +203,15 @@ theorem toTableau_linearExtensionEquiv_symm_apply
     (w : {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm}) :
     (linearExtensionEquiv.symm w).toTableau = w.val.symm :=
   (rfl)
+
+/-- **Transposition of tableaux is transport of linear extensions** along the isomorphism from the
+poset of cells of `μ` to that of `μᵗ` which swaps the two coordinates. -/
+@[simp]
+theorem linearExtensionEquiv_transpose (T : StandardYoungTableau μ) :
+    linearExtensionEquiv T.transpose =
+      LinExt.cast (μ.transposeCellsOrderIso.symm.linExtCongr _ (linearExtensionEquiv T))
+        μ.card_transpose.symm :=
+  Subtype.ext <| Equiv.ext fun k => by simp
 
 /-- **The descents of a standard tableau are those of its word of labels**: along the linear
 extension of `T`, the bottom-up label of the cells decreases from the cell of `i` to the cell of

@@ -25,6 +25,8 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 
 * `TauCeti.LinExt P n`: the linear extensions of `P`, as bijections `Fin n ≃ P`.
 * `TauCeti.LinExt.init`: the linear extension left after deleting the last letter.
+* `TauCeti.LinExt.cast`: the change of the number of letters in the type of a linear extension to an
+  equal number.
 * `TauCeti.LinExt.equivSurjectiveOrderHom`: the linear extensions of a partial order with `n`
   elements are its surjective order-preserving maps to `Fin n`.
 * `TauCeti.LinExt.equivMonotone`: the linear extensions of a partial order are its monotone
@@ -116,6 +118,36 @@ label words of the linear extensions of `P` are as many as the linear extensions
 theorem comp_val_injective [Preorder P] {L : Type*} {γ : P → L} (hγ : Function.Injective γ) :
     Function.Injective fun w : LinExt P n => γ ∘ w.val :=
   hγ.comp_left.comp (DFunLike.coe_injective.comp Subtype.val_injective)
+
+section cast
+
+variable [Preorder P] {m k : ℕ}
+
+/-- Change the number `m` of letters in `w : LinExt P m` to an equal number `n`. The word stays the
+same. -/
+protected def cast (w : LinExt P m) (h : m = n) : LinExt P n :=
+  ⟨(finCongr h.symm).trans w.val, fun _ _ hxy => w.property hxy⟩
+
+@[simp]
+theorem val_cast_apply (w : LinExt P m) (h : m = n) (a : Fin n) :
+    (w.cast h).val a = w.val (a.cast h.symm) :=
+  (rfl)
+
+@[simp]
+theorem symm_val_cast_apply (w : LinExt P m) (h : m = n) (x : P) :
+    (w.cast h).val.symm x = (w.val.symm x).cast h :=
+  (rfl)
+
+@[simp]
+theorem cast_rfl (w : LinExt P n) : w.cast rfl = w :=
+  (rfl)
+
+@[simp]
+theorem cast_cast (w : LinExt P m) (h : m = n) (h' : n = k) :
+    (w.cast h).cast h' = w.cast (h.trans h') :=
+  (rfl)
+
+end cast
 
 section OrderHom
 
@@ -225,6 +257,11 @@ theorem linExtCongr_trans (e : P ≃o Q) (f : Q ≃o R) (n : ℕ) :
     (e.linExtCongr n).trans (f.linExtCongr n) = (e.trans f).linExtCongr n :=
   (rfl)
 
+@[simp]
+theorem linExtCongr_cast (e : P ≃o Q) {m : ℕ} (w : LinExt P m) (h : m = n) :
+    e.linExtCongr n (w.cast h) = (e.linExtCongr m w).cast h :=
+  (rfl)
+
 end OrderIso
 
 namespace TauCeti
@@ -277,6 +314,12 @@ theorem dualEquiv_dualEquiv (w : LinExt P n) :
 theorem dualEquiv_linExtCongr {Q : Type*} [Preorder Q] (e : P ≃o Q) (w : LinExt P n) :
     dualEquiv Q n (e.linExtCongr n w) = e.dual.linExtCongr n (dualEquiv P n w) :=
   Subtype.ext <| Equiv.ext fun a => by simp
+
+@[simp]
+theorem dualEquiv_cast {m : ℕ} (w : LinExt P m) (h : m = n) :
+    dualEquiv P n (w.cast h) = (dualEquiv P m w).cast h := by
+  subst h
+  simp
 
 end dualEquiv
 

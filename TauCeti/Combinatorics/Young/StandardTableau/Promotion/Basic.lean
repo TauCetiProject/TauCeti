@@ -19,6 +19,9 @@ over to standard tableaux of shape `μ`, as permutations of the set of these tab
 Schützenberger's theorem holds for them: for a shape with `n` cells, `ε` and `ε*` are involutions,
 `∂ⁿ = ε* ∘ ε` and `∂ ∘ ε ∘ ∂ = ε`.
 
+The definition treats rows and columns alike: the three operators commute with the transposition of
+tableaux, which exchanges the shapes `μ` and `μᵗ`.
+
 ## Main definitions
 
 * `YoungDiagram.promotion μ`, `YoungDiagram.evacuation μ`, `YoungDiagram.dualEvacuation μ`: the
@@ -29,6 +32,10 @@ Schützenberger's theorem holds for them: for a shape with `n` cells, `ε` and `
 * `YoungDiagram.evacuation_mul_self`, `YoungDiagram.dualEvacuation_mul_self`,
   `YoungDiagram.promotion_pow_card_eq_dualEvacuation_mul_evacuation`,
   `YoungDiagram.promotion_mul_evacuation_mul_promotion`: Schützenberger's theorem.
+* `TauCeti.StandardYoungTableau.transpose_promotion`,
+  `TauCeti.StandardYoungTableau.transpose_evacuation`,
+  `TauCeti.StandardYoungTableau.transpose_dualEvacuation`: the three operators commute with
+  transposition.
 
 ## References
 
@@ -167,5 +174,31 @@ theorem promotion_evacuation_promotion :
 theorem promotion_dualEvacuation_promotion :
     μ.promotion (μ.dualEvacuation (μ.promotion T)) = μ.dualEvacuation T :=
   congr($(μ.promotion_mul_dualEvacuation_mul_promotion) T)
+
+/-! ### Transposition -/
+
+/-- Transposition of standard tableaux commutes with promotion. -/
+@[simp]
+theorem transpose_promotion :
+    (μ.promotion T).transpose = μ.transpose.promotion T.transpose :=
+  linearExtensionEquiv.injective <| by simp
+
+/-- Transposition of standard tableaux commutes with the inverse of promotion. -/
+@[simp]
+theorem transpose_promotion_symm :
+    (μ.promotion.symm T).transpose = μ.transpose.promotion.symm T.transpose :=
+  linearExtensionEquiv.injective <| by simp
+
+/-- Transposition of standard tableaux commutes with evacuation. -/
+@[simp]
+theorem transpose_evacuation :
+    (μ.evacuation T).transpose = μ.transpose.evacuation T.transpose :=
+  linearExtensionEquiv.injective <| by simp
+
+/-- Transposition of standard tableaux commutes with dual evacuation. -/
+@[simp]
+theorem transpose_dualEvacuation :
+    (μ.dualEvacuation T).transpose = μ.transpose.dualEvacuation T.transpose :=
+  linearExtensionEquiv.injective <| by simp
 
 end TauCeti.StandardYoungTableau
