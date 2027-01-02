@@ -61,6 +61,12 @@ theorem coe_comp (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) :
 theorem const_apply (y : M') (x : M) : (const y : C^n⟮I, M; I', M'⟯) x = y :=
   rfl
 
+/-- A constant map composed with any bundled `C^n` map is constant. -/
+@[simp]
+theorem const_comp (y : N) (f : C^n⟮I, M; I', M'⟯) :
+    (const y : C^n⟮I', M'; J, N⟯).comp f = const y :=
+  ContMDiffMap.ext fun x ↦ by rw [comp_apply, const_apply, const_apply]
+
 /-- The first projection `C^n` map coerces to `Prod.fst`. -/
 -- Not `simp`: the coercion also occurs inside the types of pullback bundles `⇑fst *ᵖ E`, whose
 -- instances are stated for the bundled map; `fst_apply` is the simp lemma.

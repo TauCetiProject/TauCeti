@@ -72,6 +72,7 @@ sheaf with value a zero object.
 * `TopCat.Sheaf.pullbackIdIso_hom_app_eq_counit_app`,
   `TopCat.Sheaf.pullbackCompIsoOfEq_inv_app_comp_counit_app`: these identifications in terms of the
   counits of the adjunctions between inverse and direct image.
+* `TopCat.Sheaf.pushforward_additive`: the direct image is additive.
 * `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
   is left exact and additive.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
@@ -229,6 +230,16 @@ theorem pushforwardSpecializes_app_hom_app (p : Y ⟶ Z) {f : Y ⟶ X} {g : Z �
       G.presheaf.map (homOfLE fun y hy ↦ (h y).mem_open U.isOpen hy :
         (Opens.map p).obj ((Opens.map g).obj U) ⟶ (Opens.map f).obj U).op :=
   (rfl)
+
+/-- The direct image of sheaves with values in a preadditive category is additive. -/
+instance pushforward_additive [Preadditive C] (f : X ⟶ Y) : (pushforward C f).Additive :=
+  inferInstanceAs ((Opens.map f).sheafPushforwardContinuous C _ _).Additive
+
+/-- Direct image along a bundled continuous map is additive. Instance search does not find
+`TopCat.Sheaf.pushforward_additive` here, since the carrier of `TopCat.of X` is unfolded. -/
+instance pushforward_additive_ofHom [Preadditive C] {X Y : Type w} [TopologicalSpace X]
+    [TopologicalSpace Y] (f : C(X, Y)) : (pushforward C (TopCat.ofHom f)).Additive :=
+  pushforward_additive _
 
 section Pullback
 

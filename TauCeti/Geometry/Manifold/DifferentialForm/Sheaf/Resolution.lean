@@ -41,13 +41,15 @@ manifold and coefficients in the same universe.
 
 * `TauCeti.smoothFormSheaf.ofConstantSheaf`: the inclusion of the constant sheaf `F` into the sheaf
   of smooth `F`-valued `0`-forms.
+* `TauCeti.smoothDeRhamSheafComplex.augmentation`: the same morphism, to the degree-zero term of the
+  de Rham complex of sheaves.
 
 ## Main results
 
 * `TauCeti.smoothFormSheaf.mono_ofConstantSheaf`,
   `TauCeti.smoothFormSheaf.exact_ofConstantSheaf_d`,
-  `TauCeti.smoothFormSheaf.exact_ofConstantSheaf_smoothDeRhamSheafComplex_d`: the constant sheaf is
-  the kernel of `d : Ω⁰(-; F) ⟶ Ω¹(-; F)`.
+  `TauCeti.smoothDeRhamSheafComplex.exact_augmentation_d`: the constant sheaf is the kernel of
+  `d : Ω⁰(-; F) ⟶ Ω¹(-; F)`.
 * `TauCeti.smoothFormSheaf.exact_d_d`, `TauCeti.exactAt_smoothDeRhamSheafComplex_succ`: the de Rham
   complex of sheaves is exact in positive degrees.
 
@@ -188,24 +190,54 @@ theorem exact_ofConstantSheaf_d :
     exact ((SmoothForm.ofFunctionEquiv_symm_apply _ y).trans (congrArg (fun α ↦ α 0)
       (smoothFormPresheaf_map_val_apply (homOfLE hVU).op φ y))).symm
 
-/-- Constant `0`-forms are closed, for the differential of the de Rham complex of sheaves. -/
-theorem ofConstantSheaf_comp_smoothDeRhamSheafComplex_d :
-    ofConstantSheaf I M F ≫ (smoothDeRhamSheafComplex I M F).d 0 1 = 0 := by
+end smoothFormSheaf
+
+/-! ### The augmentation of the de Rham complex -/
+
+namespace smoothDeRhamSheafComplex
+
+variable {E : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) (M F : Type u) [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 2 M]
+
+/-- **The augmentation of the de Rham complex of sheaves** by the constant sheaf `F`. It is
+`TauCeti.smoothFormSheaf.ofConstantSheaf`, as a morphism to the degree-zero term of the complex. -/
+def augmentation :
+    (constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{u}).obj
+      (AddCommGrpCat.of F) ⟶ (smoothDeRhamSheafComplex I M F).X 0 :=
+  smoothFormSheaf.ofConstantSheaf I M F
+
+/-- The degree-zero term of the de Rham complex of sheaves is the sheaf of `0`-forms, and the
+augmentation is the inclusion of the constant sheaf into it. -/
+@[simp]
+theorem augmentation_eq : augmentation I M F = smoothFormSheaf.ofConstantSheaf I M F :=
+  (rfl)
+
+/-- The augmentation of the de Rham complex of sheaves is a monomorphism. -/
+instance mono_augmentation : Mono (augmentation I M F) :=
+  smoothFormSheaf.mono_ofConstantSheaf I M F
+
+/-- Constant `0`-forms are closed, for the differential of the de Rham complex of sheaves. Not
+`@[simp]`: `TauCeti.smoothDeRhamSheafComplex_d` rewrites the differential first. -/
+@[reassoc]
+theorem augmentation_comp_d : augmentation I M F ≫ (smoothDeRhamSheafComplex I M F).d 0 1 = 0 := by
   rw [smoothDeRhamSheafComplex_d]
-  exact ofConstantSheaf_comp_d I M F
+  -- As in `exactAt_smoothDeRhamSheafComplex_succ`, the terms agree by definition
+  -- (`smoothDeRhamSheafComplex_X`).
+  exact smoothFormSheaf.ofConstantSheaf_comp_d I M F
 
 /-- The constant sheaf is the kernel of the first differential of the de Rham complex of sheaves:
 together with `TauCeti.exactAt_smoothDeRhamSheafComplex_succ`, this makes the complex a resolution
 of the constant sheaf. -/
-theorem exact_ofConstantSheaf_smoothDeRhamSheafComplex_d :
-    (ShortComplex.mk (ofConstantSheaf I M F) ((smoothDeRhamSheafComplex I M F).d 0 1)
-      (ofConstantSheaf_comp_smoothDeRhamSheafComplex_d I M F)).Exact := by
-  have h := exact_ofConstantSheaf_d I M F
+theorem exact_augmentation_d :
+    (ShortComplex.mk (augmentation I M F) ((smoothDeRhamSheafComplex I M F).d 0 1)
+      (augmentation_comp_d I M F)).Exact := by
+  have h := smoothFormSheaf.exact_ofConstantSheaf_d I M F
   simp only [← smoothDeRhamSheafComplex_d] at h
   -- As in `exactAt_smoothDeRhamSheafComplex_succ`, the terms agree by definition
   -- (`smoothDeRhamSheafComplex_X`).
   exact h
 
-end smoothFormSheaf
+end smoothDeRhamSheafComplex
 
 end TauCeti
