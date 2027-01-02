@@ -12,8 +12,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 /-!
 # Sampling polynomial derivatives on a ball
 
-`TauCeti.exists_norm_iteratedFDeriv_le_of_closedBall` rescales a sampling estimate on the unit
-ball to control derivatives of bounded-degree polynomials from nearby samples.
+`TauCeti.exists_norm_iteratedFDeriv_le_mul_of_mem_polynomialsDegLE` rescales a sampling estimate
+on the unit ball to control derivatives of bounded-degree polynomials from nearby samples.
 -/
 
 public section
@@ -28,7 +28,7 @@ variable {ι : Type*} [Fintype ι]
 `σ > 0` around `c`. If a polynomial of total degree at most `ℓ` is bounded in norm by `m` at
 the samples with `dist (x j) c ≤ 2 σ`, its `n`-th derivative has norm at most `K σ⁻ⁿ m` whenever
 `dist z c ≤ R * σ`. The constants `ε` and `K` may depend on the dimension, `ℓ`, `n` and `R`. -/
-theorem exists_norm_iteratedFDeriv_le_of_closedBall (ℓ n : ℕ) (R : ℝ) :
+theorem exists_norm_iteratedFDeriv_le_mul_of_mem_polynomialsDegLE (ℓ n : ℕ) (R : ℝ) :
     ∃ ε > 0, ∃ K : NNReal, ∀ {κ : Type*} (x : κ → EuclideanSpace ℝ ι) (c : EuclideanSpace ℝ ι)
       {σ : ℝ}, 0 < σ → (∀ w ∈ closedBall c σ, ∃ j, dist w (x j) ≤ ε * σ) →
       ∀ z ∈ closedBall c (R * σ), ∀ f ∈ polynomialsDegLE ι ℓ, ∀ m,

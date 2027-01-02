@@ -65,7 +65,8 @@ theorem exists_polynomialReproduction_of_closedBall (ℓ n : ℕ) (R : ℝ) :
         (∀ f ∈ polynomialsDegLE ι ℓ, ∑ j, u j * f (x j) = iteratedFDeriv ℝ n f z v) ∧
         ∑ j, |u j| ≤ K * (σ ^ n)⁻¹ * ∏ i, ‖v i‖ ∧
         ∀ j, 2 * σ < dist (x j) c → u j = 0 := by
-  obtain ⟨ε, hε, K, hK⟩ := exists_norm_iteratedFDeriv_le_of_closedBall (ι := ι) ℓ n R
+  obtain ⟨ε, hε, K, hK⟩ :=
+    exists_norm_iteratedFDeriv_le_mul_of_mem_polynomialsDegLE (ι := ι) ℓ n R
   refine ⟨ε, hε, K, fun {κ} _ x c σ hσ hx z hz v ↦ ?_⟩
   have hsmooth (f : polynomialsDegLE ι ℓ) : ContDiffAt ℝ n (f : EuclideanSpace ℝ ι → ℝ) z :=
     (contDiff_of_mem_polynomialsDegLE f.property).contDiffAt
