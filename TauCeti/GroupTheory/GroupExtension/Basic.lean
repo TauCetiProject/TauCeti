@@ -30,6 +30,8 @@ This file provides operations on an existing group extension.
   term is finite.
 * `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
   term differ by an element of the kernel term.
+* `GroupExtension.exists_inl_mul_eq`: for a function into the extension that is surjective on the
+  quotient term, each element is a product of a kernel element and a value of the function.
 * `GroupExtension.mul_inv_eq_of_rightHom_eq`: the quotient of two homomorphisms agreeing on the
   kernel is constant on each fibre of the projection.
 * `GroupExtension.apply_smul_eq_of_rightHom_eq`: a function invariant under the kernel takes
@@ -140,6 +142,18 @@ theorem exists_eq_inl_mul_of_rightHom_eq (S : GroupExtension N E G) {e e' : E}
   obtain ⟨n, hn⟩ : e * e'⁻¹ ∈ S.inl.range := by
     rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
   exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
+
+/-- If a function into a group extension is surjective on the quotient term, then every element of
+the extension is a product of an element of the kernel term and a value of the function. -/
+@[to_additive
+  /-- If a function into an additive group extension is surjective on the quotient term, then every
+  element of the extension is a sum of an element of the kernel term and a value of the
+  function. -/]
+theorem exists_inl_mul_eq (S : GroupExtension N E G) {X : Type*} (f : X → E)
+    (h : Function.Surjective (S.rightHom ∘ f)) (e : E) : ∃ (n : N) (x : X), S.inl n * f x = e := by
+  obtain ⟨x, hx⟩ := h (S.rightHom e)
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq (e := e) (e' := f x) hx.symm
+  exact ⟨n, x, hn.symm⟩
 
 /-- If two homomorphisms agree on the kernel of an extension, their pointwise quotient
 is constant on each fibre of the projection. -/
