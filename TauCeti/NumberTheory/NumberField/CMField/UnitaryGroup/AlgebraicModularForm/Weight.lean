@@ -10,9 +10,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+public import TauCeti.RepresentationTheory.Continuous.Intertwining
+public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 import TauCeti.RepresentationTheory.Irreducible
@@ -49,9 +52,10 @@ with a rational Gram matrix and integral structure.
   `z ↦ ∏_τ det (conj (Φ_τ z)) ^ e τ`.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
-* `TauCeti.CMType.isIrreducible_schurWeightRep` and
-  `TauCeti.CMType.continuous_schurWeightRep_apply`: `schurWeightRep` is irreducible if the diagrams
-  have at most `n` rows, and it is strongly continuous.
+* `TauCeti.CMType.isIrreducible_schurWeightRep`,
+  `TauCeti.CMType.continuous_schurWeightRep_apply`, and
+  `TauCeti.CMType.isUnitary_schurWeightRep`: `schurWeightRep` is irreducible if the diagrams
+  have at most `n` rows, strongly continuous, and unitary.
 * `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
   coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
 * `TauCeti.FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep`: the
@@ -222,6 +226,37 @@ theorem continuous_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : Infinite
   exact (LinearMap.continuous_of_finiteDimensional _).comp
     ((DualWeylModule.continuous_kroneckerPiConjSchurRep _ μ e v.coords).comp
       (continuous_pi fun τ ↦ (continuous_unitaryEquivOfEq hU).comp (Φ.continuous_unitaryAt τ 1)))
+
+/-- The representation `TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is unitary for the
+Gram inner product on `TauCeti.DualWeylModule.WeylCoord`. -/
+theorem isUnitary_schurWeightRep (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ) :
+    (Φ.schurWeightRep n μ e).toContRepresentation.IsUnitary := by
+  refine (ContRepresentation.isUnitary_iff_norm_map _).2 fun z v ↦ ?_
+  have hmem (τ : InfinitePlace E) :
+      ((GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)) :
+        Matrix (Fin n) (Fin n) ℂ) ∈ unitaryGroup (Fin n) ℂ := by
+    have hz := Matrix.unitaryGroupOf.conjTranspose_mul_mul_cancel (Φ.unitaryAt τ 1 z)
+    have hmul : (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ).valᴴ *
+        (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ).val = 1 := by
+      simpa only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, Matrix.one_mul] using hz
+    rw [Matrix.mem_unitaryGroup_iff']
+    ext i j
+    have h1 := congr_arg (fun M ↦ starRingEnd ℂ (M i j)) hmul
+    simpa [Matrix.mul_apply, Matrix.conjTranspose_apply, GeneralLinearGroup.map_apply,
+      Matrix.one_apply, map_sum, map_mul] using h1
+  let u (τ : InfinitePlace E) : unitaryGroup (Fin n) ℂ := ⟨_, hmem τ⟩
+  have hu (τ : InfinitePlace E) :
+      Unitary.toUnits (u τ) =
+        GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ) :=
+    Units.ext rfl
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), DualWeylModule.WeylCoord.norm_sq_eq,
+    DualWeylModule.WeylCoord.norm_sq_eq, DualWeylModule.WeylCoord.toCoords_apply,
+    DualWeylModule.WeylCoord.toCoords_apply, Representation.toContRepresentation_apply,
+    coords_schurWeightRep_apply, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
+  simp only [← hu]
+  exact congrArg Complex.re
+    (DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurRep e u v.coords v.coords)
 
 /-- **Spanning translates of a nonzero vector.** Let `z ∈ U(n)^Φ` act on coordinate vectors by
 `ρ_{μ,e}(z)`, its components being read through the embeddings of the CM type and not conjugated.
