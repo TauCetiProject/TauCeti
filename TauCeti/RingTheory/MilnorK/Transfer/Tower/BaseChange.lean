@@ -237,19 +237,8 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
         (P.asIdeal.adjoin_map_algebraMap_residueField_eq_top (K := F) (L := F') h) n
           (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) := by
   have : IsArtinianRing A := .of_isPushout F F' E A
-  have : Algebra.IsPushout F K F' B := .symm ‹_›
-  have : Algebra.IsPushout F E F' A := .symm ‹_›
   -- The map `K → E` makes `A` an algebra over `B`, and `A` is `B ⊗[K] E`.
-  let := ((algebraMap E A).comp (algebraMap K E)).toAlgebra
-  have : IsScalarTower K E A := .of_algebraMap_eq' rfl
-  have : IsScalarTower F K A := .to₁₂₄ F K E A
-  let g : B →ₐ[F'] A := Algebra.IsPushout.lift F' (IsScalarTower.toAlgHom F K A)
-  let := g.toRingHom.toAlgebra
-  have : IsScalarTower F' B A := .of_algebraMap_eq' g.comp_algebraMap.symm
-  have : IsScalarTower K B A := .of_algebraMap_eq fun x ↦
-    (Algebra.IsPushout.lift_algebraMap (R' := F') (IsScalarTower.toAlgHom F K A) x).symm
-  have : IsScalarTower F B A := .to₁₃₄ F F' B A
-  have : Algebra.IsPushout K B E A := .symm ((Algebra.IsPushout.comp_iff F K F' B).1 ‹_›)
+  obtain ⟨_, _, _, _, _, _⟩ := Algebra.IsPushout.exists_algebra_isPushout_of_tower F K F' B E A
   have : Module.Flat B A := .isBaseChange K B E A (Algebra.IsPushout.out (R := K) (R' := E))
   -- Apply the formula for `K / F`, and split the sum over the primes of `A` according to their
   -- contractions `q` to `B`.
@@ -257,13 +246,8 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
   refine Eq.trans (finsum_congr fun q ↦ ?_)
     (PrimeSpectrum.finsum_eq_finsum_primesOver B (Set.toFinite _)).symm
   -- The fibre of `A` at `q` is `κ(q) ⊗[B] A = κ(q) ⊗[K] E`.
-  let := Algebra.TensorProduct.rightAlgebra (R := B) (A := q.asIdeal.ResidueField) (B := A)
-  let := ((algebraMap A (q.asIdeal.Fiber A)).comp (algebraMap E A)).toAlgebra
-  have : IsScalarTower E A (q.asIdeal.Fiber A) := .of_algebraMap_eq' rfl
-  have : IsScalarTower K A (q.asIdeal.Fiber A) := .to₁₃₄ K B A _
-  have : IsScalarTower K E (q.asIdeal.Fiber A) := .to₁₂₄ K E A _
-  have : Algebra.IsPushout K q.asIdeal.ResidueField E (q.asIdeal.Fiber A) :=
-    (Algebra.IsPushout.comp_iff K B E A).2 inferInstance
+  obtain ⟨_, _, hE, _⟩ :=
+    Algebra.IsPushout.exists_algebra_tensorProduct_isPushout K E B A q.asIdeal.ResidueField
   have : IsArtinianRing (q.asIdeal.Fiber A) := .of_isPushout K q.asIdeal.ResidueField E _
   have : Module.Finite q.asIdeal.ResidueField (q.asIdeal.Fiber A) :=
     have : Algebra.IsPushout K E q.asIdeal.ResidueField (q.asIdeal.Fiber A) := .symm ‹_›
@@ -288,8 +272,8 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
       (q.asIdeal.primesOverResidueFieldFiberAlgEquiv F' r) (RingHom.ext fun z ↦ ?_) _ _ x).symm
   refine (congrArg _ (IsScalarTower.algebraMap_apply E A _ z)).trans
     ((q.asIdeal.primesOverResidueFieldFiberAlgEquiv_apply_algebraMap F' r _).trans ?_)
-  -- The structure map of the fibre over `A` is `a ↦ 1 ⊗ a`.
-  exact (IsScalarTower.algebraMap_apply E (q.asIdeal.Fiber A) _ z).symm
+  exact (congrArg _ (hE z).symm).trans
+    (IsScalarTower.algebraMap_apply E (q.asIdeal.Fiber A) _ z).symm
 
 end Tower
 
