@@ -57,7 +57,7 @@ universe of representations. -/
 theorem relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra
     {B : StarSubalgebra ℂ (groupVonNeumannAlgebra Γ).toStarSubalgebra}
     (hΛB : ∀ h ∈ Λ,
-      (⟨_, leftRegular_mem_groupVonNeumannAlgebra h⟩ :
+      (⟨_, VonNeumannAlgebra.mem_carrier.mpr (leftRegular_mem_groupVonNeumannAlgebra h)⟩ :
         (groupVonNeumannAlgebra Γ).toStarSubalgebra) ∈ B)
     (hB : (groupVonNeumannAlgebra Γ).RelativePropertyT
       (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap B) :
@@ -77,7 +77,7 @@ theorem relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra
   filter_upwards [Metric.tendstoUniformlyOn_iff.mp hu ε hε] with i hi h hh
   -- The multiplier moves the unit vector `[u_h]` by `‖φ i h - 1‖`.
   set u : (groupVonNeumannAlgebra Γ).toStarSubalgebra :=
-    ⟨_, leftRegular_mem_groupVonNeumannAlgebra h⟩
+    ⟨_, VonNeumannAlgebra.mem_carrier.mpr (leftRegular_mem_groupVonNeumannAlgebra h)⟩
   have hnorm : ‖u‖ ≤ 1 := by
     rw [AddSubgroupClass.coe_norm]
     exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
@@ -103,7 +103,7 @@ theorem relativePropertyT_of_relativePropertyT_range_vonNeumannInclusion
     Λ.RelativePropertyT.{u} :=
   relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra (fun h hh ↦ by
     rw [← SetLike.mem_coe, StarAlgHom.coe_range]
-    exact ⟨⟨_, leftRegular_mem_vonNeumannSubalgebra hh⟩,
+    exact ⟨⟨_, VonNeumannAlgebra.mem_carrier.mpr (leftRegular_mem_vonNeumannSubalgebra hh)⟩,
       Subtype.ext (Λ.coe_vonNeumannInclusion _)⟩) hΛ
 
 /-- **Property (T) of `Γ` from property (T) of `L(Γ)`.** If the group von Neumann algebra `L(Γ)`

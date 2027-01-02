@@ -262,8 +262,11 @@ theorem tendsto_toGNS_groupVonNeumannFourierMultiplier {ι : Type*} {l : Filter 
   have hbdd : ∀ᶠ i in l, ‖(⟨φ i, (hφ i).memℓp_infty⟩ : ℓ^∞(Γ, ℂ))‖ ≤ 2 := by
     filter_upwards [((Complex.continuous_re.tendsto _).comp (hlim 1)).eventually
       (gt_mem_nhds (show (1 : ℂ).re < 2 by norm_num))] with i hi
-    exact lp.norm_le_of_forall_le zero_le_two fun g ↦
-      ((hφ i).norm_apply_le_re_apply_one g).trans hi.le
+    refine lp.norm_le_of_forall_le zero_le_two fun g ↦ ?_
+    rw [lp.coe_mk]
+    refine ((hφ i).norm_apply_le_re_apply_one g).trans ?_
+    rw [RCLike.re_to_complex]
+    exact hi.le
   simpa using (groupVonNeumannGNSHilbertBasis Γ).tendsto_diagonal_apply (m₀ := 1) hbdd
     (fun g ↦ by simpa using hlim g)
     ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toPreGNS a :
