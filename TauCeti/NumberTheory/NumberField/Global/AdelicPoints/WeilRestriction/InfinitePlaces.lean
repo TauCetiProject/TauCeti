@@ -190,7 +190,8 @@ theorem infiniteLocalLevel_le_iff :
     infiniteLocalLevel F U v ≤ infiniteLocalLevel F V v ↔
       ∀ w : InfinitePlace E, w.LiesOver v → U w ≤ V w := by
   rw [infiniteLocalLevel, infiniteLocalLevel,
-    Subgroup.comap_le_comap_of_surjective (infiniteLocalPointsContinuousMulEquiv F E H v).surjective,
+    Subgroup.comap_le_comap_of_surjective
+      (infiniteLocalPointsContinuousMulEquiv F E H v).surjective,
     ← SetLike.coe_subset_coe, Subgroup.coe_pi, Subgroup.coe_pi, Set.univ_pi_subset_univ_pi_iff,
     or_iff_left fun ⟨w, hw⟩ ↦ (U w.val).coe_nonempty.ne_empty hw]
   simp only [SetLike.coe_subset_coe, Subtype.forall]

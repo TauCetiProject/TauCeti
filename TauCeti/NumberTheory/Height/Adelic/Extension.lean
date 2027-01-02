@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.FieldTheory.ConjugateMatrix
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
-import TauCeti.NumberTheory.NumberField.LocalGlobal.Norm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Norm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 import Mathlib.FieldTheory.Normal.Closure
 
 /-!

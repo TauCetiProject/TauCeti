@@ -30,9 +30,10 @@ height of a tuple of adeles of `E` and the height of its coordinates over `F`.
 
 ## Main results
 
-* `TauCeti.Algebra.WeilRestriction.exists_adelicTupleHeight_apply_le_height_adelicPointsContinuousMulEquiv` and
-  `TauCeti.Algebra.WeilRestriction.exists_adelicTupleHeight_adelicPointsContinuousMulEquiv_apply_le`: regular
-  functions on either group grow at most polynomially in the height of the other.
+* `exists_adelicTupleHeight_apply_le_height_adelicPointsContinuousMulEquiv` and
+  `exists_adelicTupleHeight_adelicPointsContinuousMulEquiv_apply_le`, in the namespace
+  `TauCeti.Algebra.WeilRestriction`: regular functions on either group grow at most polynomially in
+  the height of the other.
 * `TauCeti.Algebra.WeilRestriction.hasModerateGrowth_comp_adelicPointsContinuousMulEquiv_iff`: a
   function on `G(𝔸_E)` has moderate growth if and only if it has moderate growth on
   `(Res_{E/F} G)(𝔸_F)`.
@@ -136,7 +137,8 @@ theorem hasModerateGrowth_height_height_adelicPointsContinuousMulEquiv
     {φ : coordinateHopfAlgebra F n →ₐc[F] WeilRestriction F E H} (hφ : Function.Surjective φ)
     (ψ : coordinateHopfAlgebra E m →ₐc[E] H) :
     HasModerateGrowth (height φ) fun x ↦ height ψ (adelicPointsContinuousMulEquiv F E H x) := by
-  obtain ⟨C, _, N, h⟩ := exists_adelicTupleHeight_adelicPointsContinuousMulEquiv_apply_le hφ (entryFamily ψ)
+  obtain ⟨C, _, N, h⟩ := exists_adelicTupleHeight_adelicPointsContinuousMulEquiv_apply_le hφ
+    (entryFamily ψ)
   refine (HasModerateGrowth.iff_nat (one_le_height φ)).2 ⟨C, N, fun x ↦ ?_⟩
   rw [Real.norm_of_nonneg (height_pos ψ _).le, height_eq_adelicTupleHeight,
     entriesAndInv_pointsMulEquiv_mapDomain]
@@ -144,10 +146,12 @@ theorem hasModerateGrowth_height_height_adelicPointsContinuousMulEquiv
 
 /-- Every height on `(Res_{E/F} G)(𝔸_F)` has moderate growth in the height of a closed immersion of
 `G`, as a function on `(Res_{E/F} G)(𝔸_F)`. -/
-theorem hasModerateGrowth_height_adelicPointsContinuousMulEquiv_height (φ : coordinateHopfAlgebra F n →ₐc[F]
-    WeilRestriction F E H) {ψ : coordinateHopfAlgebra E m →ₐc[E] H} (hψ : Function.Surjective ψ) :
+theorem hasModerateGrowth_height_adelicPointsContinuousMulEquiv_height
+    (φ : coordinateHopfAlgebra F n →ₐc[F] WeilRestriction F E H)
+    {ψ : coordinateHopfAlgebra E m →ₐc[E] H} (hψ : Function.Surjective ψ) :
     HasModerateGrowth (fun x ↦ height ψ (adelicPointsContinuousMulEquiv F E H x)) (height φ) := by
-  obtain ⟨C, _, N, h⟩ := exists_adelicTupleHeight_apply_le_height_adelicPointsContinuousMulEquiv hψ (entryFamily φ)
+  obtain ⟨C, _, N, h⟩ := exists_adelicTupleHeight_apply_le_height_adelicPointsContinuousMulEquiv hψ
+    (entryFamily φ)
   refine (HasModerateGrowth.iff_nat fun x ↦ one_le_height ψ _).2 ⟨C, N, fun x ↦ ?_⟩
   rw [Real.norm_of_nonneg (height_pos φ _).le, height_eq_adelicTupleHeight,
     entriesAndInv_pointsMulEquiv_mapDomain]

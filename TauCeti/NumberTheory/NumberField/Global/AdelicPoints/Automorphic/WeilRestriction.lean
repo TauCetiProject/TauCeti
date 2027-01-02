@@ -192,10 +192,12 @@ theorem resScalarsSmoothFunctionsEquiv_mem_automorphicForms_iff
       forall_mem_infiniteLocalLevel_iff]
   · simp only [height_infinitePlacesContinuousMulEquiv, hd']
     exact (HasModerateGrowth.comp_surjective_iff e.surjective).2
-      (hasModerateGrowth_height_height_adelicPointsContinuousMulEquiv d'.embedding.surjective d.embedding.coord)
+      (hasModerateGrowth_height_height_adelicPointsContinuousMulEquiv
+        d'.embedding.surjective d.embedding.coord)
   · simp only [height_infinitePlacesContinuousMulEquiv, hd']
     exact (HasModerateGrowth.comp_surjective_iff e.surjective).2
-      (hasModerateGrowth_height_adelicPointsContinuousMulEquiv_height d'.embedding.coord d.embedding.surjective)
+      (hasModerateGrowth_height_adelicPointsContinuousMulEquiv_height
+        d'.embedding.coord d.embedding.surjective)
 
 /-- **Restriction of scalars for the spaces of automorphic forms**: the pullback of functions along
 `(Res_{E/F} G)(𝔸_F) ≃ₜ* G(𝔸_E)` is an isomorphism from the space of automorphic forms on
