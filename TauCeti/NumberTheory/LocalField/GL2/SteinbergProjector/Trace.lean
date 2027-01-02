@@ -242,17 +242,8 @@ theorem traceDistributionMod_steinbergProjectorDifferenceMod [ρ.IsIrreducible]
       (le_sup_right.trans (center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det neg_one_sq))
       (unramifiedCharacter_det_atkinLehnerUnitGL (-1) hϖ), MonoidHom.domRestrict_eq_comp_subtype,
     charEigenspace_comp_subtype_sup_eq_invariants_charTwist hρ]
-  have h1 : (charTwist δ⁻¹ ρ).IsTrivial ↔ Nonempty (ρ.Equiv (ofLinearCharacter δ)) := by
-    rw [IsIrreducible.nonempty_equiv_ofLinearCharacter_iff ‹_›]
-    refine ⟨fun h g ↦ LinearMap.ext fun v ↦ ?_, fun h ↦ ⟨fun g ↦ LinearMap.ext fun v ↦ ?_⟩⟩
-    · simpa using charTwist_inv_apply_eq_iff.1 (isTrivial_apply (charTwist δ⁻¹ ρ) g v)
-    · exact charTwist_inv_apply_eq_iff.2 (by simp [h g])
-  have h2 : Nonempty ((charTwist δ⁻¹ ρ).Equiv 𝓢t) ↔
-      Nonempty (ρ.Equiv (charTwist δ 𝓢t)) := by
-    refine ⟨fun ⟨e⟩ ↦ ⟨?_⟩, fun ⟨e⟩ ↦ ⟨?_⟩⟩
-    · simpa using e.charTwist δ
-    · simpa using e.charTwist δ⁻¹
-  simp only [h1, h2] at h
+  simp only [isTrivial_charTwist_inv_iff, ← nonempty_equiv_charTwist_iff,
+    ← IsIrreducible.nonempty_equiv_ofLinearCharacter_iff ‹ρ.IsIrreducible›] at h
   rw [sub_eq_sub_iff_add_eq_add, add_comm (ite _ _ _)]
   exact_mod_cast h
 
@@ -283,16 +274,15 @@ theorem traceDistributionMod_steinbergProjectorDifferenceMod_eq_one
     sub_zero]
   -- Otherwise `St` would be trivial, but it has no nonzero vector fixed by `GL₂(𝒪)`.
   rintro ⟨e'⟩
-  have h := (IsIrreducible.nonempty_equiv_ofLinearCharacter_iff inferInstance _).1
-    ⟨e.symm.trans e'⟩
+  have h := isTrivial_charTwist_inv_iff.2
+    ((IsIrreducible.nonempty_equiv_ofLinearCharacter_iff inferInstance _).1 ⟨e.symm.trans e'⟩)
+  rw [charTwist_inv_charTwist] at h
   obtain ⟨v, hv⟩ := exists_ne (0 : LocallyConstant
     (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) 𝕜 ⧸
       (glTitsSystem F 1).steinbergRelations 𝕜 𝕜 ∅)
   refine hv ((Submodule.eq_bot_iff _).1
-    (invariants_integralGL_generalizedSteinberg_eq_bot Set.empty_ne_univ hK) v fun g ↦ ?_)
-  have hg := congr($(h g) v)
-  rw [charTwist_apply_apply] at hg
-  exact smul_right_injective _ (Units.ne_zero _) hg
+    (invariants_integralGL_generalizedSteinberg_eq_bot Set.empty_ne_univ hK) v fun g ↦
+      isTrivial_apply _ (g : GL (Fin 2) F) v)
 
 end Representation
 

@@ -55,16 +55,6 @@ variable {G 𝕜 : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] {Z H : Su
 
 namespace Subgroup
 
-/-- The function `e_H^ψ` is locally constant if `H` is open and `ψ` is smooth. -/
-theorem isLocallyConstant_characterIdempotent [SeparatelyContinuousMul G] (μ : Measure (G ⧸ Z))
-    (hH : IsOpen (H : Set G)) (hψ : IsSmoothCharacter ψ) :
-    IsLocallyConstant (characterIdempotent H μ ψ) := by
-  refine OpenSubgroup.isLocallyConstant_of_forall_mul_eq
-    ⟨ψ.ker.map H.subtype, hH.isOpenMap_subtypeVal _ (isSmoothCharacter_iff.1 hψ)⟩ ?_
-  rintro _ ⟨u, hu, rfl⟩ g
-  rw [subtype_apply, characterIdempotent_mul_left, MonoidHom.mem_ker.1 hu, inv_one, Units.val_one,
-    one_mul]
-
 variable [SeparatelyContinuousMul G]
 
 /-- **The idempotent `e_H^ψ` as a test function with a central character.** Here `H` is an open
@@ -74,7 +64,7 @@ def characterIdempotentMod (H : Subgroup G) {ψ : H →* 𝕜ˣ} (μ : Measure (
     (hH : IsOpen (H : Set G)) (hHc : IsCompact ((↑) '' (H : Set G) : Set (G ⧸ Z)))
     (hψ : IsSmoothCharacter ψ) (hZ : Z ≤ H) (hω : ∀ z : Z, ω z = ψ ⟨z, hZ z.property⟩) :
     compactlySupportedMod ω⁻¹ :=
-  ⟨⟨characterIdempotent H μ ψ, isLocallyConstant_characterIdempotent μ hH hψ⟩, by
+  ⟨⟨characterIdempotent H μ ψ, isLocallyConstant_characterIdempotent hH hψ⟩, by
     have h : HasCentralCharacter Z ω⁻¹ (characterIdempotent H μ ψ) :=
       hasCentralCharacter_iff.2 fun z g ↦ by
         rw [inv_apply, hω, ← characterIdempotent_mul_right]
