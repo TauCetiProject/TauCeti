@@ -35,10 +35,14 @@ cobounded.
   `s` with `u ≤ v` on `s`.
 * `TauCeti.eqOn_upperEnvelope_iff`: `u* = u` on `s` exactly when `u` is upper semicontinuous on
   `s`.
+* `TauCeti.le_upperEnvelope_of_frequently_le`: `c ≤ u*(x)` if `c ≤ u` frequently along a map that
+  tends to `x` within `s`.
+* `TauCeti.eventually_lt_of_upperEnvelope_lt`: `u < c` near `x` within `s` if `u*(x) < c`.
 * `TauCeti.lowerEnvelope_univ`: on the whole space, in a complete linear order, `u_*` is the
   regularization `TauCeti.lscRegularization`.
 * The duals `TauCeti.lowerEnvelope_le`, `TauCeti.lowerSemicontinuousOn_lowerEnvelope`,
-  `LowerSemicontinuousOn.le_lowerEnvelope` and `TauCeti.eqOn_lowerEnvelope_iff`.
+  `LowerSemicontinuousOn.le_lowerEnvelope`, `TauCeti.eqOn_lowerEnvelope_iff`,
+  `TauCeti.lowerEnvelope_le_of_frequently_le` and `TauCeti.eventually_lt_of_lt_lowerEnvelope`.
 
 ## References
 
@@ -89,12 +93,38 @@ end TauCeti
 
 end ConditionallyCompleteLattice
 
+section CompleteLattice
+
+variable {X β : Type*} [TopologicalSpace X] [CompleteLattice β] {s : Set X} {u : X → β} {x : X}
+
+namespace TauCeti
+
+/-- If `f` tends to `x` within `s` and frequently `c ≤ u (f i)`, then `c ≤ u*(x)`. -/
+@[to_dual lowerEnvelope_le_of_frequently_le
+  /-- If `f` tends to `x` within `s` and frequently `u (f i) ≤ c`, then `u_*(x) ≤ c`. -/]
+theorem le_upperEnvelope_of_frequently_le {ι : Type*} {l : Filter ι} {f : ι → X} {c : β}
+    (hf : Tendsto f l (𝓝[s] x)) (h : ∃ᶠ i in l, c ≤ u (f i)) : c ≤ s.upperEnvelope u x :=
+  le_limsup_of_frequently_le' (hf.frequently h)
+
+end TauCeti
+
+end CompleteLattice
+
 section ConditionallyCompleteLinearOrder
 
 variable {X β : Type*} [TopologicalSpace X] [ConditionallyCompleteLinearOrder β]
   {s : Set X} {u v : X → β} {x : X}
 
 namespace TauCeti
+
+/-- If `u*(x) < c`, and `u` is bounded above near `x` within `s`, then `u < c` near `x` within
+`s`. -/
+@[to_dual eventually_lt_of_lt_lowerEnvelope
+  /-- If `c < u_*(x)`, and `u` is bounded below near `x` within `s`, then `c < u` near `x` within
+  `s`. -/]
+theorem eventually_lt_of_upperEnvelope_lt {c : β} (h : s.upperEnvelope u x < c)
+    (hb : IsBoundedUnder (· ≤ ·) (𝓝[s] x) u) : ∀ᶠ y in 𝓝[s] x, u y < c :=
+  eventually_lt_of_limsup_lt h hb
 
 /-- At `x ∈ s`, `u*(x) ≤ v(x)` for every function `v` that is upper semicontinuous at `x` within
 `s` and satisfies `u ≤ v` eventually near `x` within `s`. -/
@@ -133,7 +163,7 @@ theorem upperSemicontinuousOn_upperEnvelope (hb : ∀ x ∈ s, IsBoundedUnder (�
     UpperSemicontinuousOn (s.upperEnvelope u) s := by
   intro x hx c hc
   obtain ⟨d, hd, e, hec, hsep⟩ := hc.exists_disjoint_Iio_Ioi
-  have h := eventually_eventually_nhdsWithin.2 (eventually_lt_of_limsup_lt hd (hb x hx))
+  have h := eventually_eventually_nhdsWithin.2 (eventually_lt_of_upperEnvelope_lt hd (hb x hx))
   filter_upwards [h, eventually_mem_nhdsWithin] with y hy hys
   exact (limsup_le_of_le (isCoboundedUnder_of_pure_le (pure_le_nhdsWithin hys))
     (hy.mono fun _ hb' ↦ le_of_forall_gt (hsep _ hb'))).trans_lt hec

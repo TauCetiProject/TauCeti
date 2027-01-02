@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Trace.Density
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
 import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
+import TauCeti.Analysis.Normed.Ring.Lipschitz
 
 /-!
 # The closed domain of a trace
@@ -39,6 +41,8 @@ The closed domain is all of `B` exactly when `τ` is densely defined
 * `TauCeti.IsTrace.closedDomain_le_iff`: `I_τ` is the least closed two-sided ideal containing
   `𝔪_τ⁺`.
 * `TauCeti.IsTrace.coe_closedDomain_eq_closure_sqIntegrable`: `I_τ` is the closure of `𝔫_τ`.
+* `TauCeti.IsTrace.exists_tendsto_mul_of_mem_closedDomain`: `𝔫_τ` contains positive contractions `e`
+  with `ze → z` and `ez → z` for every `z ∈ I_τ`.
 * `TauCeti.IsTrace.map_eq_top_of_notMem_closedDomain`: `τ = ∞` on `B₊ \ I_τ`.
 * `TauCeti.mem_domain_comp_starAlgHom_iff`: the domain of the restriction of `τ` to a closed
   ideal `J ⊇ 𝔪_τ⁺` is `J ∩ 𝔪_τ`.
@@ -57,7 +61,7 @@ The closed domain is all of `B` exactly when `τ` is densely defined
 public section
 
 open scoped ENNReal NNReal
-open Topology
+open Filter Topology
 
 namespace TauCeti
 
@@ -106,6 +110,25 @@ theorem coe_closedDomain_eq_closure_sqIntegrable (hτ : IsTrace τ) :
   · rw [coe_closedDomain]
     exact closure_mono hτ.domain_subset_sqIntegrable
   · exact closure_minimal hτ.sqIntegrable_subset_closedDomain hτ.isClosed_closedDomain
+
+/-- The ideal `𝔫_τ` contains a two-sided approximate unit for the closed domain: a filter of
+positive contractions `e ∈ 𝔫_τ` with `ze → z` and `ez → z` for every `z` in the closed domain. -/
+theorem exists_tendsto_mul_of_mem_closedDomain (hτ : IsTrace τ) :
+    ∃ l : Filter B, l.NeBot ∧ (∀ᶠ e in l, e ∈ sqIntegrable τ) ∧ (∀ᶠ e in l, 0 ≤ e) ∧
+      (∀ᶠ e in l, ‖e‖ ≤ 1) ∧
+        ∀ z ∈ hτ.closedDomain, Tendsto (z * ·) l (𝓝 z) ∧ Tendsto (· * z) l (𝓝 z) := by
+  obtain ⟨l, hl, hmem, hpos, hnorm, hright, hleft⟩ :=
+    hτ.sqIntegrableSubmodule.exists_rightApproximateUnit fun a _ hy ↦
+      hτ.mem_sqIntegrableSubmodule.2
+        (hτ.mul_mem_sqIntegrable_left a (hτ.mem_sqIntegrableSubmodule.1 hy))
+  refine ⟨l, hl, hmem.mono fun e he ↦ hτ.mem_sqIntegrableSubmodule.1 he, hpos, hnorm, fun z hz ↦ ?_⟩
+  have hnorm' : ∀ᶠ e in l, ‖e‖₊ ≤ 1 := hnorm.mono fun _ he ↦ by exact_mod_cast he
+  have hz' : z ∈ closure (sqIntegrable τ) := hτ.coe_closedDomain_eq_closure_sqIntegrable ▸ hz
+  exact ⟨tendsto_mul_left_of_mem_closure hnorm'
+      (fun y hy ↦ hright y (hτ.mem_sqIntegrableSubmodule.2 hy)) hz',
+    tendsto_mul_right_of_mem_closure hnorm'
+      (fun y hy ↦ hleft y (hτ.mem_sqIntegrableSubmodule.2 hy)
+        (hτ.mem_sqIntegrableSubmodule.2 (hτ.star_mem_sqIntegrable hy))) hz'⟩
 
 omit [StarOrderedRing B] in
 /-- A closed two-sided ideal of `B` containing the finite part `𝔪_τ⁺` contains the domain

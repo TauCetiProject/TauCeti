@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Trace.Density
+public import TauCeti.Analysis.CStarAlgebra.Trace.ClosedDomain
 public import TauCeti.Topology.Semicontinuity.Envelope
+import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
 
 /-!
 # The lower semicontinuous regularization of a trace
@@ -22,25 +23,29 @@ and no density, the general theory of envelopes shows that on `B₊`
   (`LowerSemicontinuousOn.le_lowerEnvelope`);
 * `τ' = τ` if and only if `τ` is lower semicontinuous (`TauCeti.eqOn_lowerEnvelope_iff`).
 
-This file shows that `τ'` is a trace when `τ` is a densely defined trace. For `e ∈ 𝔫_τ` with
-`‖e‖ ≤ 1`, the map `x ↦ τ(e⋆xe)` is continuous on `B₊`
-(`TauCeti.IsTrace.continuousOn_map_star_mul_mul`) and lies below `τ` there
+This file shows that `τ'` is a trace for every trace `τ`. For `e ∈ 𝔫_τ` with `‖e‖ ≤ 1`, the map
+`x ↦ τ(e⋆xe)` is continuous on `B₊` (`TauCeti.IsTrace.continuousOn_map_star_mul_mul`) and lies
+below `τ` there
 (`TauCeti.IsTrace.map_star_mul_mul_le_of_norm_le_one`), so it lies below `τ'`
-(`TauCeti.IsTrace.map_star_mul_mul_le_lowerEnvelope`). If `τ` is densely defined, the dense
-left ideal `𝔫_τ` contains an increasing approximate unit `f` of `B`
-(`TauCeti.IsTrace.exists_isIncreasingApproximateUnit`). Since `f⋆xf → x`, we have
-`τ'(x) ≤ liminf τ(f⋆xf)`, and therefore `τ(f⋆xf) → τ'(x)` for `x ∈ B₊`
-(`TauCeti.IsTrace.tendsto_lowerEnvelope`). Hence `τ'` is additive and homogeneous on `B₊`. Since
-also `a⋆ff⋆a → a⋆a`, the trace identity gives
-`τ'(a⋆a) ≤ liminf τ(a⋆ff⋆a) = lim τ(f⋆aa⋆f) = τ'(aa⋆)`, so `τ'` is a trace
-(`TauCeti.IsTrace.lowerEnvelope`). It is the largest lower semicontinuous trace below `τ`
-(Thomsen [WTK], Proposition 4.12).
+(`TauCeti.IsTrace.map_star_mul_mul_le_lowerEnvelope`). The ideal `𝔫_τ` contains contractions `e`
+with `ez → z` for every `z` in its closure, the closed domain `I_τ` of `τ`
+(`TauCeti.IsTrace.exists_tendsto_mul_of_mem_closedDomain`).
 
-Thomsen proves this for separable `B` with a sequential approximate unit `dₙ` satisfying
-`dₙdₙ₊₁ = dₙ`, setting `τ'(a) = lim τ(dₙadₙ)`, and passes to general `B` through separable
-subalgebras. Starting from the envelope avoids both steps. For example, the densely defined trace
-on `c₀` equal to `∑ f(n)` on finitely supported `f ≥ 0` and to `∞` on the other positive `f` has
-regularization `τ'(f) = ∑ f(n)`.
+* For `z ∈ I_τ`, `τ((ez)⋆(ez)) = τ(ezz⋆e⋆) ≤ τ'(zz⋆)`, while `τ'(z⋆z) ≤ liminf τ((ez)⋆(ez))` because
+  `(ez)⋆(ez) → z⋆z` in `B₊`. Hence `τ'(z⋆z) ≤ τ'(zz⋆)`, which is the trace identity by symmetry, and
+  `τ(exe⋆) → τ'(x)` for `x ∈ I_τ ∩ B₊` (`TauCeti.IsTrace.tendsto_map_mul_mul_star`). So `τ'` is
+  additive and homogeneous on `I_τ ∩ B₊`.
+* On the positive elements of the open set `B ∖ I_τ`, `τ = ∞` and so `τ' = ∞`
+  (`TauCeti.IsTrace.lowerEnvelope_eq_top`).
+
+So `τ'` is the largest lower semicontinuous trace below `τ`, and it is densely defined if `τ` is.
+Thomsen [WTK, Proposition 4.12] proves this for densely defined `τ`: first for separable `B`, with a
+sequential approximate unit `dₙ` satisfying `dₙdₙ₊₁ = dₙ`, setting `τ'(a) = lim τ(dₙadₙ)`, and then
+for general `B` through separable subalgebras. Starting from the envelope avoids both steps.
+
+For example, the densely defined trace on `c₀` equal to `∑ f(n)` on finitely supported `f ≥ 0` and
+to `∞` on the other positive `f` has regularization `τ'(f) = ∑ f(n)`. A Dixmier trace on the compact
+operators, which vanishes on finite-rank operators, has regularization `0`.
 
 ## Main results
 
@@ -48,10 +53,13 @@ regularization `τ'(f) = ∑ f(n)`.
   `e ∈ 𝔫_τ`.
 * `TauCeti.IsTrace.tendsto_lowerEnvelope`: `τ(f⋆xf) → τ'(x)` along an increasing approximate unit
   of `B` lying in `𝔫_τ`.
-* `TauCeti.IsTrace.lowerEnvelope`, `TauCeti.IsDenselyDefined.lowerEnvelope`: for a densely defined
-  trace `τ`, `τ'` is a densely defined trace.
-* `TauCeti.IsTrace.exists_lowerSemicontinuous_regularization`: a densely defined trace has a
-  largest lower semicontinuous trace below it, which is densely defined.
+* `TauCeti.IsTrace.tendsto_map_mul_mul_star`: `τ(exe⋆) → τ'(x)` along contractions `e ∈ 𝔫_τ` with
+  `ex → x`.
+* `TauCeti.IsTrace.lowerEnvelope_eq_top`: `τ' = ∞` outside the closed domain.
+* `TauCeti.IsTrace.lowerEnvelope`, `TauCeti.IsDenselyDefined.lowerEnvelope`: `τ'` is a trace, and it
+  is densely defined if `τ` is.
+* `TauCeti.IsTrace.exists_lowerSemicontinuous_regularization`: every trace has a largest lower
+  semicontinuous trace below it, which is densely defined if the given one is.
 
 ## References
 
@@ -76,9 +84,17 @@ protected theorem IsDenselyDefined.lowerEnvelope (hd : IsDenselyDefined τ) :
     (lowerEnvelope_le (mem_finitePart.1 hx).1 (by isBoundedDefault)).trans_lt
       (mem_finitePart.1 hx).2⟩
 
-namespace IsTrace
-
 variable [StarOrderedRing B]
+
+/-- If `ez → z`, then `τ'(z⋆z)` is at most every frequent upper bound of `τ((ez)⋆(ez))`. This is
+`TauCeti.lowerEnvelope_le_of_frequently_le` for `(ez)⋆(ez) → z⋆z` in `B₊`. -/
+private theorem lowerEnvelope_star_mul_self_le {l : Filter B} {z : B}
+    (hz : Tendsto (· * z) l (𝓝 z)) {c : ℝ≥0∞} (hc : ∃ᶠ e in l, τ (star (e * z) * (e * z)) ≤ c) :
+    {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤ c :=
+  lowerEnvelope_le_of_frequently_le (tendsto_nhdsWithin_iff.2
+    ⟨hz.star.mul hz, Eventually.of_forall fun _ ↦ star_mul_self_nonneg _⟩) hc
+
+namespace IsTrace
 
 /-- Each compression `τ(e⋆xe)` by a contraction `e ∈ 𝔫_τ` lies below the lower semicontinuous
 envelope of `τ` on `B₊`, because `x ↦ τ(e⋆xe)` is continuous on `B₊` and lies below `τ` there. -/
@@ -93,67 +109,123 @@ theorem map_star_mul_mul_le_lowerEnvelope (hτ : IsTrace τ) {e : B} (he : e ∈
         hx ((isClosed_Ici (a := (0 : B))).closure_subset h)
     simp [Set.lowerEnvelope_def, hbot]
 
+/-- One has `τ((ez)⋆(ez)) ≤ τ'(zz⋆)` for contractions `e ∈ 𝔫_τ`. -/
+private theorem map_star_mul_mul_mul_le (hτ : IsTrace τ) {e : B} (he : e ∈ sqIntegrable τ)
+    (he₁ : ‖e‖ ≤ 1) (z : B) :
+    τ (star (e * z) * (e * z)) ≤ {x : B | 0 ≤ x}.lowerEnvelope τ (z * star z) := by
+  rw [hτ.map_star_mul_self]
+  simpa [star_mul, mul_assoc] using hτ.map_star_mul_mul_le_lowerEnvelope
+    (hτ.star_mem_sqIntegrable he) (by rwa [norm_star]) (z * star z)
+
+/-- The envelope of `τ` is `∞` outside the closed domain. -/
+theorem lowerEnvelope_eq_top (hτ : IsTrace τ) {x : B} (hxI : x ∉ hτ.closedDomain) :
+    {x : B | 0 ≤ x}.lowerEnvelope τ x = ∞ := by
+  have hev : ∀ᶠ y in 𝓝[{x : B | 0 ≤ x}] x, τ y = ∞ := by
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (hτ.isClosed_closedDomain.isOpen_compl.mem_nhds hxI),
+      eventually_mem_nhdsWithin] with y hyI hy using hτ.map_eq_top_of_notMem_closedDomain hy hyI
+  rw [Set.lowerEnvelope_def, ← top_le_iff]
+  exact le_liminf_of_le (by isBoundedDefault) (hev.mono fun _ h ↦ h.ge)
+
+/-- The trace identity for the envelope of a trace. -/
+private theorem lowerEnvelope_star_mul_self (hτ : IsTrace τ) (z : B) :
+    {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) =
+      {x : B | 0 ≤ x}.lowerEnvelope τ (z * star z) := by
+  have h (z : B) : {x : B | 0 ≤ x}.lowerEnvelope τ (star z * z) ≤
+      {x : B | 0 ≤ x}.lowerEnvelope τ (z * star z) := by
+    by_cases hz : z ∈ hτ.closedDomain
+    · obtain ⟨l, hl, hmem, -, hnorm, hlim⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
+      refine lowerEnvelope_star_mul_self_le (hlim z hz).2 (Eventually.frequently ?_)
+      filter_upwards [hmem, hnorm] with e he he₁ using hτ.map_star_mul_mul_mul_le he he₁ z
+    · rw [hτ.lowerEnvelope_eq_top
+        (mt (TwoSidedIdeal.mul_star_self_mem_iff_of_isClosed _).1 hz)]
+      exact le_top
+  exact (h z).antisymm (by simpa using h (star z))
+
+/-- **The envelope along an approximate identity.** If `e` runs through contractions in `𝔫_τ` such
+that `ex → x`, for some `x ∈ B₊`, then `τ(exe⋆) → τ'(x)`. -/
+theorem tendsto_map_mul_mul_star (hτ : IsTrace τ) {l : Filter B}
+    (hmem : ∀ᶠ e in l, e ∈ sqIntegrable τ) (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1) {x : B} (hx : 0 ≤ x)
+    (h : Tendsto (· * x) l (𝓝 x)) :
+    Tendsto (fun e ↦ τ (e * x * star e)) l (𝓝 ({x : B | 0 ≤ x}.lowerEnvelope τ x)) := by
+  set z := CFC.sqrt x
+  have hz : star z = z := (CFC.sqrt_nonneg x).isSelfAdjoint.star_eq
+  have hzz : z * z = x := CFC.sqrt_mul_sqrt_self x
+  have hsq : Tendsto (· * z) l (𝓝 z) :=
+    CStarAlgebra.tendsto_mul_of_tendsto_mul_mul_star ⟨1, hnorm⟩ (by rwa [hz, hzz])
+  -- `τ(exe⋆) = τ((ez)(ez)⋆) = τ((ez)⋆(ez))`
+  have he (e : B) : τ (e * x * star e) = τ (star (e * z) * (e * z)) := by
+    rw [hτ.map_star_mul_self, star_mul, hz, ← hzz]
+    simp only [mul_assoc]
+  simp only [he]
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · by_contra h
+    refine hc.not_ge ?_
+    have h' := lowerEnvelope_star_mul_self_le hsq
+      ((not_eventually.1 h).mono fun e he ↦ not_lt.1 he)
+    rwa [hz, hzz] at h'
+  · filter_upwards [hmem, hnorm] with e he he₁
+    refine (hτ.map_star_mul_mul_mul_le he he₁ z).trans_lt ?_
+    rwa [hz, hzz]
+
 /-- **The regularization as a limit.** Along an increasing approximate unit of `B` lying in `𝔫_τ`,
 `τ(f⋆xf)` tends to the lower semicontinuous envelope of `τ` on `B₊`, for every `x ∈ B₊`. -/
 theorem tendsto_lowerEnvelope (hτ : IsTrace τ) {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
     (hlτ : ∀ᶠ f in l, f ∈ sqIntegrable τ) {x : B} (hx : 0 ≤ x) :
     Tendsto (fun f ↦ τ (star f * x * f)) l (𝓝 ({x : B | 0 ≤ x}.lowerEnvelope τ x)) := by
-  have hv : Tendsto (fun f ↦ star f * x * f) l (𝓝[{x | 0 ≤ x}] x) :=
-    tendsto_nhdsWithin_iff.2 ⟨hl.tendsto_star_mul_mul x,
-      Eventually.of_forall fun f ↦ star_left_conjugate_nonneg hx f⟩
-  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
-  · rw [Set.lowerEnvelope_def] at hb
-    exact hv.eventually (eventually_lt_of_lt_liminf hb)
-  · filter_upwards [hlτ, hl.eventually_norm] with f hf hf₁
-    exact (hτ.map_star_mul_mul_le_lowerEnvelope hf hf₁ x).trans_lt hb
+  have h := hτ.tendsto_map_mul_mul_star (l := l.map star)
+    (eventually_map.2 (hlτ.mono fun _ hf ↦ hτ.star_mem_sqIntegrable hf))
+    (eventually_map.2 (hl.eventually_norm.mono fun _ hf ↦ by rwa [norm_star])) hx
+    (tendsto_map'_iff.2 (hl.tendsto_star_mul x))
+  simpa only [tendsto_map'_iff, Function.comp_def, star_star] using h
 
-/-- **The regularization is a trace**: the lower semicontinuous envelope on `B₊` of a densely
-defined trace is a trace (Thomsen [WTK], Proposition 4.12). -/
-protected theorem lowerEnvelope (hτ : IsTrace τ) (hd : IsDenselyDefined τ) :
-    IsTrace ({x : B | 0 ≤ x}.lowerEnvelope τ) := by
-  obtain ⟨l, hl, hlτ⟩ :=
-    hτ.exists_isIncreasingApproximateUnit (hτ.dense_sqIntegrable_of_isDenselyDefined hd)
-  have := hl.neBot
-  -- `τ'(a⋆a) ≤ liminf τ(a⋆ff⋆a) = lim τ(f⋆aa⋆f) = τ'(aa⋆)`, since `a⋆ff⋆a → a⋆a`.
-  have key (a : B) : {x : B | 0 ≤ x}.lowerEnvelope τ (star a * a) ≤
-      {x : B | 0 ≤ x}.lowerEnvelope τ (a * star a) := by
-    have hv : Tendsto (fun f ↦ star (star f * a) * (star f * a)) l (𝓝[{x | 0 ≤ x}] (star a * a)) :=
-      tendsto_nhdsWithin_iff.2 ⟨(hl.tendsto_star_mul a).star.mul (hl.tendsto_star_mul a),
-        Eventually.of_forall fun f ↦ star_mul_self_nonneg (star f * a)⟩
-    have hlim := (hτ.tendsto_lowerEnvelope hl hlτ (mul_star_self_nonneg a)).congr fun f ↦
-      show _ = τ (star (star f * a) * (star f * a)) by
-        rw [hτ.map_star_mul_self]
-        simp only [star_mul, star_star, mul_assoc]
-    rw [Set.lowerEnvelope_def _ _ (star a * a)]
-    exact (liminf_le_liminf_of_le hv).trans_eq hlim.liminf_eq
-  refine ⟨fun x y hx hy ↦ ?_, fun c x hx ↦ ?_, fun a ↦ ?_⟩
-  · refine tendsto_nhds_unique (hτ.tendsto_lowerEnvelope hl hlτ (add_nonneg hx hy))
-      (((hτ.tendsto_lowerEnvelope hl hlτ hx).add
-        (hτ.tendsto_lowerEnvelope hl hlτ hy)).congr fun f ↦ ?_)
-    rw [← hτ.map_add_of_nonneg (star_left_conjugate_nonneg hx f)
-      (star_left_conjugate_nonneg hy f), mul_add, add_mul]
-  · refine tendsto_nhds_unique
-      (hτ.tendsto_lowerEnvelope hl hlτ (smul_nonneg (NNReal.coe_nonneg c) hx))
-      ((ENNReal.Tendsto.const_mul (hτ.tendsto_lowerEnvelope hl hlτ hx)
-        (Or.inr ENNReal.coe_ne_top)).congr fun f ↦ ?_)
-    rw [← hτ.map_nnreal_smul_of_nonneg c (star_left_conjugate_nonneg hx f), mul_smul_comm,
-      smul_mul_assoc]
-  · refine le_antisymm (key a) ?_
-    simpa using key (star a)
+/-- **The regularization is a trace.** The lower semicontinuous envelope of a trace on `B₊` is a
+trace. -/
+protected theorem lowerEnvelope (hτ : IsTrace τ) : IsTrace ({x : B | 0 ≤ x}.lowerEnvelope τ) := by
+  set I := hτ.closedDomain
+  obtain ⟨l, hl, hmem, -, hnorm, hlim⟩ := hτ.exists_tendsto_mul_of_mem_closedDomain
+  have h {x : B} (hx : 0 ≤ x) (hxI : x ∈ I) :=
+    hτ.tendsto_map_mul_mul_star hmem hnorm hx (hlim x hxI).2
+  refine ⟨fun x y hx hy ↦ ?_, fun c x hx ↦ ?_, hτ.lowerEnvelope_star_mul_self⟩
+  · by_cases hxI : x ∈ I
+    · by_cases hyI : y ∈ I
+      · refine tendsto_nhds_unique (h (add_nonneg hx hy) (I.add_mem hxI hyI))
+          (((h hx hxI).add (h hy hyI)).congr fun e ↦ ?_)
+        rw [mul_add, add_mul, hτ.map_add_of_nonneg (star_right_conjugate_nonneg hx e)
+          (star_right_conjugate_nonneg hy e)]
+      · rw [hτ.lowerEnvelope_eq_top hyI, add_top, hτ.lowerEnvelope_eq_top]
+        exact fun hxy ↦ hyI (by simpa using I.sub_mem hxy hxI)
+    · rw [hτ.lowerEnvelope_eq_top hxI, top_add, hτ.lowerEnvelope_eq_top]
+      exact fun hxy ↦ hxI <|
+        I.isHereditary_of_isClosed.mem_of_le hx (le_add_of_nonneg_right hy) hxy
+  · rcases eq_or_ne c 0 with rfl | hc
+    · simpa [hτ.map_zero] using lowerEnvelope_le (u := τ) (s := {x : B | 0 ≤ x}) (x := 0)
+        (le_refl (0 : B)) (by isBoundedDefault)
+    by_cases hxI : x ∈ I
+    · refine tendsto_nhds_unique
+        (h (smul_nonneg c.coe_nonneg hx)
+          (by simpa only [Complex.coe_smul] using I.smul_mem_of_isClosed ((c : ℝ) : ℂ) hxI))
+        ((ENNReal.Tendsto.const_mul (h hx hxI) (.inr ENNReal.coe_ne_top)).congr fun e ↦ ?_)
+      rw [mul_smul_comm, smul_mul_assoc,
+        hτ.map_nnreal_smul_of_nonneg c (star_right_conjugate_nonneg hx e)]
+    · rw [hτ.lowerEnvelope_eq_top hxI, ENNReal.mul_top (by simpa using hc),
+        hτ.lowerEnvelope_eq_top]
+      refine fun hcx ↦ hxI ?_
+      have h := I.smul_mem_of_isClosed (((c : ℝ)⁻¹ : ℝ) : ℂ) hcx
+      rwa [Complex.coe_smul, inv_smul_smul₀ (NNReal.coe_ne_zero.2 hc)] at h
 
-/-- **The lower semicontinuous regularization** (Thomsen [WTK], Proposition 4.12). A densely
-defined trace `τ` has a densely defined lower semicontinuous trace `τ' ≤ τ` that dominates every
-map that is lower semicontinuous on `B₊` and lies below `τ` there; it is the envelope
+/-- **The lower semicontinuous regularization.** Every trace `τ` has a lower semicontinuous trace
+`τ' ≤ τ` that dominates every map that is lower semicontinuous on `B₊` and lies below `τ` there; it
+is densely defined if `τ` is, the case of Thomsen [WTK], Proposition 4.12. It is the envelope
 `Set.lowerEnvelope {x | 0 ≤ x} τ`. By `TauCeti.eqOn_lowerEnvelope_iff`, `τ' = τ` on `B₊` if and
 only if `τ` is lower semicontinuous. -/
-theorem exists_lowerSemicontinuous_regularization (hτ : IsTrace τ) (hd : IsDenselyDefined τ) :
+theorem exists_lowerSemicontinuous_regularization (hτ : IsTrace τ) :
     ∃ τ' : B → ℝ≥0∞, IsTrace τ' ∧ LowerSemicontinuousOn τ' {x | 0 ≤ x} ∧
-      IsDenselyDefined τ' ∧ (∀ x : B, 0 ≤ x → τ' x ≤ τ x) ∧
+      (IsDenselyDefined τ → IsDenselyDefined τ') ∧ (∀ x : B, 0 ≤ x → τ' x ≤ τ x) ∧
       ∀ σ : B → ℝ≥0∞, LowerSemicontinuousOn σ {x | 0 ≤ x} → (∀ x : B, 0 ≤ x → σ x ≤ τ x) →
         ∀ x : B, 0 ≤ x → σ x ≤ τ' x :=
-  ⟨{x : B | 0 ≤ x}.lowerEnvelope τ, hτ.lowerEnvelope hd,
-    lowerSemicontinuousOn_lowerEnvelope fun _ _ ↦ by isBoundedDefault, hd.lowerEnvelope,
-    fun _ hx ↦ lowerEnvelope_le hx (by isBoundedDefault),
+  ⟨{x : B | 0 ≤ x}.lowerEnvelope τ, hτ.lowerEnvelope,
+    lowerSemicontinuousOn_lowerEnvelope fun _ _ ↦ by isBoundedDefault,
+    IsDenselyDefined.lowerEnvelope, fun _ hx ↦ lowerEnvelope_le hx (by isBoundedDefault),
     fun _ hσ hστ ↦ hσ.le_lowerEnvelope hστ⟩
 
 end IsTrace
