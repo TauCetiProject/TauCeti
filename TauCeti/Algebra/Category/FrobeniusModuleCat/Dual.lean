@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
@@ -169,15 +170,8 @@ instance isIso_linearization_dualFrobenius :
     (𝟙 ((ModuleCat.extendScalars σ).obj D))
   have hι (x : D) : ι x = (1 : S) ⊗ₜ[S,σ] x :=
     ModuleCat.extendScalarsHomEquivSemilinearMap_apply σ _ x
-  obtain ⟨n, π, j, -, -, hπj⟩ := Module.Finite.exists_comp_eq_id_of_projective S M.carrier
-  set e : Fin n → M.carrier := fun k ↦ π fun i ↦ if k = i then 1 else 0
-  set c : Fin n → Module.Dual S M.carrier := fun k ↦ LinearMap.proj k ∘ₗ j
-  have hx (x : M.carrier) : ∑ k, c k x • e k = x :=
-    (LinearMap.pi_apply_eq_sum_univ π (j x)).symm.trans (LinearMap.congr_fun hπj x)
-  have hf (f : Module.Dual S M.carrier) : ∑ k, f (e k) • c k = f := by
-    ext x
-    conv_rhs => rw [← hx x]
-    simp [mul_comm]
+  obtain ⟨n, e, c, hx⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M.carrier)
+  have hf := TauCeti.sum_apply_smul_eq_of_sum_dual_smul_eq hx
   -- `Λ (1 ⊗ f) = F^∨ f`.
   have hΛ (f : D) : (E.symm M.dualFrobenius).hom (ι f) = M.dualFrobenius f :=
     (congrArg (E.symm M.dualFrobenius).hom (hι f)).trans

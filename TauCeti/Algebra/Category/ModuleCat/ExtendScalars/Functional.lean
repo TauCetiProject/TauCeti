@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 
+import Mathlib.LinearAlgebra.Dual.BaseChange
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -27,7 +30,8 @@ assumed.
 
 ## Main declarations
 
-* `ModuleCat.extendScalarsFunctional`: the extension of scalars of a functional.
+* `ModuleCat.extendScalarsFunctional`: the extension of scalars of a functional, semilinear in the
+  functional.
 * `ModuleCat.sum_extendScalarsFunctional_smul`: the extension of scalars of a dual basis.
 * `ModuleCat.extendScalarsFunctional_conj_extendScalarsComp'`: the coordinates of the pullback of a
   morphism along `g : B →+* C` are the images under `g` of its coordinates.
@@ -37,42 +41,58 @@ assumed.
 
 public section
 
-universe u
+universe u v w
 
 open CategoryTheory
-open scoped ChangeOfRings
+open scoped ChangeOfRings TensorProduct
 
 namespace ModuleCat
 
-variable {A B C : Type u} [CommRing A] [CommRing B] [CommRing C] {M N : ModuleCat.{u} A}
+section Functional
+
+variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] {N : ModuleCat.{w} A} (f : A →+* B)
 
 /-- The extension of scalars of a linear functional `ε : N → A` along `f : A →+* B`: the functional
-`b ⊗ n ↦ b * f (ε n)` on `B ⊗_A N`. -/
-noncomputable def extendScalarsFunctional (f : A →+* B) (ε : N →ₗ[A] A) :
-    (extendScalars.{u, u, u} f).obj N →ₗ[B] B :=
-  ((extendScalarsHomEquivSemilinearMap f N (of B B)).symm (f.toSemilinearMap.comp ε)).hom
+`b ⊗ n ↦ b * f (ε n)` on `B ⊗_A N`, bundled as an `f`-semilinear map in `ε`. -/
+noncomputable def extendScalarsFunctional :
+    (N →ₗ[A] A) →ₛₗ[f] ((extendScalars f).obj N →ₗ[B] B) := by
+  -- For this algebra structure `(extendScalars f).obj N` is `B ⊗[A] N` by definition.
+  letI := f.toAlgebra
+  exact (Module.Dual.baseChange B).toSemilinearMapOfCompHom (σ := f)
+    (fun a y ↦ (algebraMap_smul B a y).symm)
 
 @[simp]
-theorem extendScalarsFunctional_tmul (f : A →+* B) (ε : N →ₗ[A] A) (b : B) (n : N) :
-    extendScalarsFunctional f ε (b ⊗ₜ[A,f] n) = b * f (ε n) :=
-  extendScalarsHomEquivSemilinearMap_symm_apply_tmul _ _ _ _
+theorem extendScalarsFunctional_tmul (ε : N →ₗ[A] A) (b : B) (n : N) :
+    extendScalarsFunctional f ε (b ⊗ₜ[A,f] n) = b * f (ε n) := by
+  let := f.toAlgebra
+  have h := LinearMap.coe_toSemilinearMapOfCompHom (σ := f)
+    (Module.Dual.baseChange B : Module.Dual A N →ₗ[A] Module.Dual B (B ⊗[A] N))
+    (fun a y ↦ (algebraMap_smul B a y).symm)
+  -- `(extendScalars f).obj N` is `B ⊗[A] N`, and `extendScalarsFunctional f` is the semilinear
+  -- repackaging of `Module.Dual.baseChange B`, both by definition, so `h` applies to the goal.
+  refine (LinearMap.congr_fun (congrFun h ε) (b ⊗ₜ[A] n)).trans ?_
+  rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
 
 @[simp]
-theorem extendScalarsFunctional_oneTmul (f : A →+* B) (ε : N →ₗ[A] A) (n : N) :
-    extendScalarsFunctional f ε (ExtendScalars.oneTmul f N n) = f (ε n) :=
-  extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul _ _ _
+theorem extendScalarsFunctional_oneTmul (ε : N →ₗ[A] A) (n : N) :
+    extendScalarsFunctional f ε (ExtendScalars.oneTmul f N n) = f (ε n) := by
+  rw [ExtendScalars.oneTmul_apply]
+  exact (extendScalarsFunctional_tmul f ε 1 n).trans (one_mul _)
 
 /-- **Extension of scalars of a dual basis.** If `n = ∑ⱼ εⱼ(n) • eⱼ` for all `n : N`, then
 `y = ∑ⱼ (B ⊗ εⱼ)(y) • (1 ⊗ eⱼ)` for all `y : B ⊗_A N`. -/
 theorem sum_extendScalarsFunctional_smul {ι : Type*} [Fintype ι] {e : ι → N}
-    {ε : ι → N →ₗ[A] A} (h : ∀ n, ∑ j, ε j n • e j = n) (f : A →+* B)
-    (y : (extendScalars.{u, u, u} f).obj N) :
+    {ε : ι → N →ₗ[A] A} (h : ∀ n, ∑ j, ε j n • e j = n) (y : (extendScalars f).obj N) :
     ∑ j, extendScalarsFunctional f (ε j) y • ExtendScalars.oneTmul f N (e j) = y := by
   suffices ∑ j, (extendScalarsFunctional f (ε j)).smulRight (ExtendScalars.oneTmul f N (e j)) =
       LinearMap.id by simpa using LinearMap.congr_fun this y
-  refine LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f N) fun n ↦ ?_
+  refine ExtendScalars.semilinearMap_ext (σ := RingHom.id B) fun n ↦ ?_
   simp_rw [LinearMap.sum_apply, LinearMap.smulRight_apply, extendScalarsFunctional_oneTmul,
     ← map_smulₛₗ, ← map_sum, h, LinearMap.id_apply]
+
+end Functional
+
+variable {A B C : Type u} [CommRing A] [CommRing B] [CommRing C] {M N : ModuleCat.{u} A}
 
 /-- The functionals `extendScalarsFunctional` are compatible with composition of ring maps: under
 `C ⊗_B (B ⊗_A N) ≅ C ⊗_A N`, the value of the extension of `ε` to `C` at `1 ⊗ y` is the image in
@@ -143,7 +163,7 @@ theorem existsUnique_extendScalars_map_eq [Module.Finite A N] [Module.Projective
   choose a _ ha using fun (m : M) (j : Fin k) ↦ hs.surjOn (hg (ε j) m)
   have hφ (m : M) (i : ι) : ExtendScalars.oneTmul (r i) N (∑ j, a m j • e j) =
       (g i).hom (ExtendScalars.oneTmul (r i) M m) := by
-    rw [map_sum, ← sum_extendScalarsFunctional_smul h (r i) ((g i).hom _)]
+    rw [map_sum, ← sum_extendScalarsFunctional_smul (r i) h ((g i).hom _)]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [map_smulₛₗ, ← congrFun (ha m j) i]
   refine ⟨ofHom
     { toFun m := ∑ j, a m j • e j

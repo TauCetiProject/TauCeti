@@ -28,6 +28,9 @@ finite projectives, as required when forming the Auslander–Bridger transpose.
 * `TauCeti.oppositeDual_projective`: the opposite dual of a finite projective module is projective.
 * `TauCeti.oppositeDual_finite`: the opposite dual of a finite projective module is finite.
 
+* `TauCeti.sum_apply_smul_eq_of_sum_dual_smul_eq`: a dual family over a commutative
+  semiring reconstructs linear forms as well as vectors.
+
 ## References
 
 * M. Auslander, M. Bridger, *Stable module theory*, Mem. Amer. Math. Soc. 94 (1969), Section 2.1.
@@ -85,6 +88,15 @@ theorem exists_sum_dual_smul_eq [Module.Projective R M] :
   obtain ⟨n, b, φ, -, h⟩ := exists_sum_dual_smul_eq_of_span_eq_top (R := R) (M := M)
     Submodule.span_univ
   exact ⟨n, b, φ, h⟩
+
+/-- A dual family reconstructing every vector also reconstructs every linear form. -/
+theorem sum_apply_smul_eq_of_sum_dual_smul_eq {A V ι : Type*} [CommSemiring A]
+    [AddCommMonoid V] [Module A V] [Fintype ι] {x : ι → V} {y : ι → Module.Dual A V}
+    (hx : ∀ z, ∑ i, y i z • x i = z) (f : Module.Dual A V) :
+    ∑ i, f (x i) • y i = f := by
+  ext z
+  simpa only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, smul_eq_mul,
+    mul_comm] using congrArg f (hx z)
 
 /-- The opposite dual of a finite projective module is a retract of the opposite dual of a
 finite free module. -/
