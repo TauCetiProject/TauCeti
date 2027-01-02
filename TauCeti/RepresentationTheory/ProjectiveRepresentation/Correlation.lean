@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.IdealAction
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.RankOne
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Norming
 
 /-!
 # Trace correlations for projective unitary lifts
@@ -55,31 +56,26 @@ private theorem continuous_trace_comp_conjStarAlgAut (T : S) (A : B) :
 
 private theorem norm_trace_comp_conjStarAlgAut_le (T : S) (A : B) (x : G) :
     ‖(T.toContinuousLinearMap ∘L D.conjStarAlgAut x A).trace‖ ≤ ‖T‖ * ‖A‖ := by
-  rw [D.trace_comp_conjStarAlgAut_eq, ← toContinuousLinearMap_traceAction, mul_comm]
-  have h := (traceClassTraceCLM ℂ H).le_of_opNorm_le norm_traceClassTraceCLM_le
-    ((traceClass ℂ).compRight A (D.traceAction x⁻¹ T))
-  rw [traceClassTraceCLM_apply, toContinuousLinearMap_compRight, one_mul] at h
-  refine h.trans ?_
-  simpa using ((traceClass ℂ).compRight A).le_of_opNorm_le
-    ((traceClass ℂ).norm_compRight_le A) (D.traceAction x⁻¹ T)
+  have h := ENNReal.toReal_mono
+    (ENNReal.mul_ne_top (by simpa using T.gauge_lt_top.ne) eNorm_ne_top)
+    (enorm_trace_comp_le_nuclearENorm_mul T.toContinuousLinearMap (D.conjStarAlgAut x A))
+  simpa [OperatorGauge.Carrier.norm_def] using h
 
 private def correlationLinear : S →ₗ[ℂ] B →ₗ[ℂ] (G →ᵇ ℂ) :=
   LinearMap.mk₂ ℂ (fun T A ↦ BoundedContinuousFunction.ofNormedAddCommGroup _
     (D.continuous_trace_comp_conjStarAlgAut T A) _ (D.norm_trace_comp_conjStarAlgAut_le T A))
     (fun T U A ↦ BoundedContinuousFunction.ext fun x ↦ by
-      simp only [_root_.add_apply, BoundedContinuousFunction.ofNormedAddCommGroup,
+      simp only [_root_.add_apply, BoundedContinuousFunction.coe_ofNormedAddCommGroup,
         OperatorGauge.Carrier.toContinuousLinearMap_add, add_comp]
       exact trace_add (comp_right_mem_finiteSubmodule T.mem_finiteSubmodule _)
         (comp_right_mem_finiteSubmodule U.mem_finiteSubmodule _))
-    (fun c T A ↦ BoundedContinuousFunction.ext fun x ↦ by
-      simp [BoundedContinuousFunction.ofNormedAddCommGroup])
+    (fun c T A ↦ BoundedContinuousFunction.ext fun x ↦ by simp)
     (fun T A B' ↦ BoundedContinuousFunction.ext fun x ↦ by
-      simp only [_root_.add_apply, BoundedContinuousFunction.ofNormedAddCommGroup,
+      simp only [_root_.add_apply, BoundedContinuousFunction.coe_ofNormedAddCommGroup,
         map_add, comp_add]
       exact trace_add (comp_right_mem_finiteSubmodule T.mem_finiteSubmodule _)
         (comp_right_mem_finiteSubmodule T.mem_finiteSubmodule _))
-    (fun c T A ↦ BoundedContinuousFunction.ext fun x ↦ by
-      simp [BoundedContinuousFunction.ofNormedAddCommGroup])
+    (fun c T A ↦ BoundedContinuousFunction.ext fun x ↦ by simp)
 
 /-- The trace correlation `x ↦ tr(T αₓ(A))` as a continuous bilinear map. -/
 def correlation : S →L[ℂ] B →L[ℂ] (G →ᵇ ℂ) :=
@@ -89,8 +85,8 @@ def correlation : S →L[ℂ] B →L[ℂ] (G →ᵇ ℂ) :=
 
 @[simp] theorem correlation_apply (T : S) (A : B) (x : G) :
     D.correlation T A x = (T.toContinuousLinearMap ∘L D.conjStarAlgAut x A).trace := by
-  rw [correlation, LinearMap.mkContinuous₂_apply, correlationLinear, LinearMap.mk₂_apply]
-  rfl
+  rw [correlation, LinearMap.mkContinuous₂_apply, correlationLinear, LinearMap.mk₂_apply,
+    BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
 /-- A pointwise bound with the trace norm on the first argument. -/
 theorem norm_correlation_apply_le (T : S) (A : B) (x : G) :
@@ -133,7 +129,8 @@ theorem correlation_rankOne (u v : H) (A : B) (x : G) :
     D.correlation (traceClassRankOne ℂ u v) A x = ⟪v, D.conjStarAlgAut x A u⟫_ℂ := by
   rw [correlation_apply, toContinuousLinearMap_traceClassRankOne, trace_rankOne_comp]
 
-/-- The correlation of two rank-one operators has a separate coefficient for each vector. -/
+/-- The correlation of two rank-one operators is a product of two matrix coefficients, pairing
+`v` with `D x a` and `D x b` with `u`. -/
 theorem correlation_rankOne_rankOne (u v a b : H) (x : G) :
     D.correlation (traceClassRankOne ℂ u v) (rankOne ℂ a b) x =
       ⟪v, D x a⟫_ℂ * ⟪D x b, u⟫_ℂ := by

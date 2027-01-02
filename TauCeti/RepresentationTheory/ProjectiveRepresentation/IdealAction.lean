@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Unitary
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
-public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Schatten
 import TauCeti.Topology.MetricSpace.Isometry.Group
 
 /-!
