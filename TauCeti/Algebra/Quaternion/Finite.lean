@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.ModuleEquivalence
+public import TauCeti.Algebra.Quaternion.ModuleEquivalence.Basic
+import TauCeti.Algebra.Quaternion.Finrank
 
 /-!
 # Finite Hamilton modules and quaternionic spaces
@@ -15,6 +16,8 @@ identifies finite dimension after complex restriction with finite generation
 over the Hamilton quaternions. Thus `TauCeti.QuaternionicSpace.fgModuleEquivalence`
 restricts the correspondence on both objects and morphisms to finite dimensions.
 Its defining equality `fgModuleEquivalence_def` identifies the inherited unit and counit.
+The theorem `TauCeti.QuaternionicSpace.finrank_space` compares the dimensions: the complex
+dimension is twice the dimension over the Hamilton quaternions.
 
 ## References
 
@@ -74,5 +77,25 @@ on objects and on maps. -/
 @[simp] theorem fgModuleEquivalence_inverse_comp_ι :
     fgModuleEquivalence.{u}.inverse ⋙ (ModuleCat.isFG ℍ).ι =
       (ConjLinearSpace.isFG (-1)).ι ⋙ moduleEquivalence.inverse := (rfl)
+
+/-- The complex dimension of a quaternionic space is twice the dimension of its Hamilton
+module. For infinite-dimensional spaces both sides are zero. -/
+-- Not a `simp` lemma: it would rewrite each complex dimension of a quaternionic space.
+theorem finrank_space (X : QuaternionicSpace.{u}) :
+    Module.finrank ℂ X.space = 2 * Module.finrank ℍ X.toHamiltonModule := by
+  let := Module.restrictScalars ℝ ℂ X.space
+  have := IsScalarTower.restrictScalars ℝ ℂ X.space
+  let := Module.restrictScalars ℝ ℍ X.toHamiltonModule
+  have := IsScalarTower.restrictScalars ℝ ℍ X.toHamiltonModule
+  let e : X.space ≃ₗ[ℝ] X.toHamiltonModule :=
+    X.toHamilton.toLinearEquiv fun r x ↦ by
+      rw [← algebraMap_smul ℍ r (X.toHamilton x), smul_toHamilton, ← algebraMap_smul ℂ r x]
+      congr 1
+      have h : (⟨(algebraMap ℝ ℍ r).imJ, (algebraMap ℝ ℍ r).imK⟩ : ℂ) = 0 :=
+        Complex.ext (by simp) (by simp)
+      have h' : (⟨(algebraMap ℝ ℍ r).re, (algebraMap ℝ ℍ r).imI⟩ : ℂ) = algebraMap ℝ ℂ r :=
+        Complex.ext (by simp) (by simp)
+      rw [h, h', zero_smul, add_zero]
+  exact e.finrank_complex_eq_two_mul_finrank_quaternion
 
 end TauCeti.QuaternionicSpace
