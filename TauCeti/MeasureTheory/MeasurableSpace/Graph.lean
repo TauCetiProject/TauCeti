@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Rel
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.MeasureTheory.MeasurableSpace.Prod
+public import TauCeti.Data.Setoid.Basic
 
 /-!
-# Graphs of measurable maps are measurable
+# Measurable graphs of maps and equivalence relations
 
 The graph `Function.graph f` of a measurable map `f : α → β` is a measurable subset of `α × β`
 as soon as the diagonal of `β` is measurable (`MeasurableEq β`), since it is the preimage of the
@@ -37,6 +37,9 @@ Lusin–Souslin theorem, are in `TauCeti.MeasureTheory.Constructions.Polish.Grap
   maps into a space with measurable diagonal is measurable.
 * `MeasurableSet.graphOn`: the graph of a map that is measurable on a measurable set is
   measurable.
+* `MeasurableSet.setoidClass`: each class of an equivalence relation with measurable graph
+  is measurable.
+* `MeasurableSet.setoidGraph_comap`: measurable pullback preserves measurability of the graph.
 
 ## References
 
@@ -94,3 +97,17 @@ protected theorem MeasurableSet.graphOn [MeasurableEq β] {s : Set α} {f : α �
   rw [this]
   exact ((MeasurableEmbedding.subtypeVal hs).prodMap .id).measurableSet_image.2
     hf.measurableSet_graph
+
+/-- Every class of an equivalence relation with measurable graph is measurable, as a section
+of the graph. -/
+theorem MeasurableSet.setoidClass {E : Setoid α} (hE : MeasurableSet E.graph) (x : α) :
+    MeasurableSet {y | E x y} := by
+  rw [E.graph_def] at hE
+  exact measurable_prodMk_left hE
+
+/-- A measurable pullback preserves measurability of the graph of an equivalence relation.
+In particular, this applies to continuous maps between spaces with their Borel σ-algebras. -/
+theorem MeasurableSet.setoidGraph_comap {E : Setoid β} (hE : MeasurableSet E.graph)
+    {f : α → β} (hf : Measurable f) : MeasurableSet (E.comap f).graph := by
+  rw [E.graph_comap]
+  exact (hf.prodMap hf) hE

@@ -73,27 +73,34 @@ section Graph
 variable {α β : Type*}
 
 /-- The graph of an equivalence relation is the set of pairs of related points. -/
-@[expose] def graph (r : Setoid α) : SetRel α α := {p | r p.1 p.2}
+def graph (r : Setoid α) : SetRel α α := {p | r p.1 p.2}
+
+/-- Express the graph as a set of pairs satisfying the relation. -/
+theorem graph_def (r : Setoid α) : r.graph = {p | r p.1 p.2} :=
+  (rfl)
 
 /-- A pair belongs to the graph exactly when its two coordinates are related. -/
-@[simp]
-theorem mem_graph {r : Setoid α} {p : α × α} : p ∈ r.graph ↔ r p.1 p.2 :=
-  Iff.rfl
+@[simp, grind =]
+theorem mem_graph {r : Setoid α} {p : α × α} : p ∈ r.graph ↔ r p.1 p.2 := by
+  rw [graph_def, Set.mem_ofPred_eq]
 
 /-- The graph of equality is the diagonal. -/
 @[simp]
-theorem graph_bot : (⊥ : Setoid α).graph = Set.diagonal α :=
-  rfl
+theorem graph_bot : (⊥ : Setoid α).graph = Set.diagonal α := by
+  ext p
+  rw [mem_graph, bot_def, Set.mem_diagonal_iff]
 
 /-- The graph of the universal relation is the whole square. -/
 @[simp]
-theorem graph_top : (⊤ : Setoid α).graph = Set.univ :=
-  rfl
+theorem graph_top : (⊤ : Setoid α).graph = Set.univ := by
+  ext p
+  simp [top_def]
 
 /-- Pulling a relation back along `f` pulls its graph back along `Prod.map f f`. -/
 theorem graph_comap (r : Setoid β) (f : α → β) :
-    (r.comap f).graph = Prod.map f f ⁻¹' r.graph :=
-  rfl
+    (r.comap f).graph = Prod.map f f ⁻¹' r.graph := by
+  ext p
+  simp [comap_rel]
 
 end Graph
 
