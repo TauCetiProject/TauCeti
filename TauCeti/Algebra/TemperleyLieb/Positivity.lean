@@ -15,6 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Algebra.TemperleyLieb.PathModel
 import TauCeti.Algebra.TemperleyLieb.SpinPositivity
 import TauCeti.Algebra.TemperleyLieb.TypeA
+import TauCeti.QuantumGroups.QuantumInteger.OfReal
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.StarAlgebra.CauchySchwarz
 
@@ -364,17 +365,13 @@ trace takes a negative value: the witness is the Jones–Wenzl projection `f_k`,
 theorem exists_map_star_mul_self_neg (htr : IsMarkovTrace ℂ (δ : ℂ) tr) (hδ : 0 < δ)
     (hδJ : δ ∉ jonesLoopParameters) {n : ℕ} (hn : ⌊π / arccos (δ / 2)⌋₊ ≤ n) :
     ∃ x : TemperleyLieb ℂ (δ : ℂ) n, tr n (star x * x) < 0 := by
-  have hq (j : ℕ) : qInt ℂ (δ : ℂ) j = (qInt ℝ δ j : ℂ) :=
-    (Complex.ofRealHom.map_qInt δ j).symm
   have hunit : ∀ j ∈ Finset.Icc 1 ⌊π / arccos (δ / 2)⌋₊, IsUnit (qInt ℂ (δ : ℂ) j) := by
     intro j hj
     obtain ⟨hj, hjk⟩ := Finset.mem_Icc.1 hj
-    rw [hq]
-    exact (Complex.ofReal_ne_zero.2
-      (qInt_pos_of_notMem_jonesLoopParameters hδ hδJ hj hjk).ne').isUnit
+    exact isUnit_qInt_ofReal_of_pos (qInt_pos_of_notMem_jonesLoopParameters hδ hδJ hj hjk)
   obtain ⟨x, hx⟩ := htr.exists_map_star_mul_self_eq hunit hn
   refine ⟨x, ?_⟩
-  rw [hx, hq]
+  rw [hx]
   exact_mod_cast mul_neg_of_pos_of_neg (pow_pos hδ _)
     (qInt_floor_add_one_neg_of_notMem_jonesLoopParameters hδ hδJ)
 

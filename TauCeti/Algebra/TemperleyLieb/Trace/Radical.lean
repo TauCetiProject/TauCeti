@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.TemperleyLieb.QuantumDimension
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.QuantumGroups.QuantumInteger.OfReal
+import TauCeti.QuantumGroups.QuantumInteger.Order
 
 /-!
 # Trace radicals in the Temperley–Lieb tower
@@ -19,7 +21,10 @@ No positivity or invertibility of the loop parameter is required.
 
 The Jones–Wenzl projection belongs to the trace radical precisely when its quantum
 dimension vanishes, provided the quantum integers used in its construction are units.
-These are the negligible projections killed in the positive Jones quotients.
+Under that same unit hypothesis, every radical element is a multiple of the projection.
+The radical vanishes if the next quantum integer is right regular and is spanned by the projection
+if the next quantum integer is zero. For real loop parameters over `ℂ`, positivity of the
+quantum integers through `[n + 1]` gives a zero radical, in particular when `δ ≥ 2`.
 
 The radical and quotient trace are the general constructions `LinearMap.traceRadical`
 and `LinearMap.quotientTrace`; this file supplies the `IsMarkovTrace.traceRadical` and
@@ -290,6 +295,114 @@ theorem jonesWenzl_mem_traceRadical_iff {n : ℕ}
     simpa only [mul_one, htr.map_jonesWenzl n h] using hz
   · intro hz y
     rw [jonesWenzl_mul h, map_smul, htr.map_jonesWenzl n h, hz, smul_zero]
+
+private theorem mul_e_eq_zero_of_traceRadical_eq_bot {n : ℕ}
+    (hprev : htr.traceRadical (n + 1) = ⊥) (i : Fin (n + 1))
+    (x : TemperleyLieb R δ (n + 2)) (hx : x ∈ htr.traceRadical (n + 2)) :
+    x * e δ i = 0 := by
+  induction i using Fin.reverseInduction generalizing x with
+  | last =>
+    obtain ⟨a, ha⟩ := exists_mul_e_last_eq_strandIncl_mul_e_last x
+    have haRad : a ∈ htr.traceRadical (n + 1) := (htr.mem_traceRadical_iff).2 fun b ↦ by
+      have h := (htr.mem_traceRadical_iff.1 hx) (e δ (Fin.last n) * strandIncl b)
+      rwa [← mul_assoc, ha, htr.map_strandIncl_mul_e_last_mul] at h
+    have haZero : a = 0 := Ideal.mem_bot.mp (hprev ▸ haRad)
+    simp [ha, haZero]
+  | cast i ih =>
+    have hz := ih (x * e δ i.castSucc) ((htr.traceRadical _).mul_mem_right _ hx)
+    have hadj := e_mul_e_mul_e (n := n + 2) (δ := δ) (i := i.castSucc) (j := i.succ)
+      (Or.inl (by simp))
+    calc
+      x * e δ i.castSucc = (x * e δ i.castSucc * e δ i.succ) * e δ i.castSucc := by
+        rw [mul_assoc x, mul_assoc x, hadj]
+      _ = 0 := by rw [hz, zero_mul]
+
+private theorem eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ {n : ℕ}
+    (hprev : htr.traceRadical (n + 1) = ⊥)
+    (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k))
+    {x : TemperleyLieb R δ (n + 2)} (hx : x ∈ htr.traceRadical (n + 2)) :
+    x = aug x • jonesWenzl δ (n + 2) := by
+  calc
+    x = x * jonesWenzl δ (n + 2) := by
+      rw [mul_eq_aug_smul_of_mul_e_eq_zero (fun i ↦ htr.mul_e_eq_zero_of_traceRadical_eq_bot
+        hprev i x hx), aug_jonesWenzl, one_smul]
+    _ = _ := mul_jonesWenzl h x
+
+/-- The Markov trace pairing is nondegenerate when the quantum integers through `[n]` are units
+and multiplication by `[n + 1]` is injective. -/
+theorem traceRadical_eq_bot_of_isRightRegular_qInt {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (hreg : IsRightRegular (qInt R δ (n + 1))) : htr.traceRadical n = ⊥ := by
+  have hbot {k : ℕ} (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
+      (hreg : IsRightRegular (qInt R δ (k + 1)))
+      (heq : ∀ x ∈ htr.traceRadical k, x = aug x • jonesWenzl δ k) :
+      htr.traceRadical k = ⊥ := by
+    refine eq_bot_iff.mpr fun x hx ↦ Ideal.mem_bot.mpr ?_
+    have hzero := (htr.mem_traceRadical_iff.1 hx) 1
+    rw [mul_one, heq x hx, map_smul, htr.map_jonesWenzl _ h, smul_eq_mul] at hzero
+    rw [heq x hx, hreg (hzero.trans (zero_mul _).symm), zero_smul]
+  induction n using Nat.twoStepInduction with
+  | zero => exact hbot h hreg fun x _ ↦ eq_aug_smul_jonesWenzl_of_le_one (Nat.zero_le _) x
+  | one => exact hbot h hreg fun x _ ↦ eq_aug_smul_jonesWenzl_of_le_one le_rfl x
+  | more n _ ih =>
+    have hprev := ih (fun k hk ↦ h k (Finset.Icc_subset_Icc_right (Nat.le_succ _) hk))
+      (h (n + 2) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)).isRegular.right
+    exact hbot h hreg fun _ hx ↦
+      htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ hprev h hx
+
+/-- The Markov trace pairing is nondegenerate when the quantum integers through `[n + 1]`
+are units. -/
+theorem traceRadical_eq_bot_of_isUnit_qInt {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (qInt R δ k)) : htr.traceRadical n = ⊥ :=
+  htr.traceRadical_eq_bot_of_isRightRegular_qInt
+    (fun k hk ↦ h k (Finset.Icc_subset_Icc_right (Nat.le_succ _) hk))
+    (h (n + 1) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)).isRegular.right
+
+section RealParameter
+
+variable {δ : ℝ} {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ}
+
+/-- **The trace radical vanishes when the quantum integers are positive.** If `[1], …, [n + 1]`
+are positive at `δ : ℝ`, the trace radical of every Markov trace on `n` strands is zero. -/
+theorem traceRadical_eq_bot_of_qInt_pos (htr : IsMarkovTrace ℂ (δ : ℂ) tr) {n : ℕ}
+    (hq : ∀ j ∈ Finset.Icc 1 (n + 1), 0 < qInt ℝ δ j) : htr.traceRadical n = ⊥ :=
+  htr.traceRadical_eq_bot_of_isUnit_qInt fun j hj ↦ isUnit_qInt_ofReal_of_pos (hq j hj)
+
+/-- **The trace radical vanishes for `δ ≥ 2`.** For `δ ≥ 2`, the trace radical of every Markov
+trace is zero on every number of strands. -/
+theorem traceRadical_eq_bot_of_two_le (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
+    (hδ : 2 ≤ δ) (n : ℕ) : htr.traceRadical n = ⊥ :=
+  htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦
+    qInt_pos_of_two_le hδ (Finset.mem_Icc.1 hj).1
+
+end RealParameter
+
+/-- When the preceding quantum integers are units, every radical element is its augmentation
+times the Jones–Wenzl projection. -/
+theorem eq_aug_smul_jonesWenzl_of_mem_traceRadical {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    {x : TemperleyLieb R δ n} (hx : x ∈ htr.traceRadical n) : x = aug x • jonesWenzl δ n := by
+  cases n with
+  | zero => exact eq_aug_smul_jonesWenzl_of_le_one (Nat.zero_le _) x
+  | succ n =>
+    cases n with
+    | zero => exact eq_aug_smul_jonesWenzl_of_le_one le_rfl x
+    | succ n =>
+      exact htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ
+        (htr.traceRadical_eq_bot_of_isUnit_qInt h) h hx
+
+/-- If the preceding quantum integers are units and the next one vanishes, the Markov trace
+radical is spanned over `R` by the Jones–Wenzl projection. -/
+theorem restrictScalars_traceRadical_eq_span_jonesWenzl_of_qInt_eq_zero {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (hz : qInt R δ (n + 1) = 0) :
+    (htr.traceRadical n).restrictScalars R = R ∙ jonesWenzl δ n := by
+  apply le_antisymm
+  · intro x hx
+    rw [Submodule.restrictScalars_mem] at hx
+    exact Submodule.mem_span_singleton.mpr
+      ⟨aug x, (htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical h hx).symm⟩
+  · rw [Submodule.span_singleton_le_iff_mem, Submodule.restrictScalars_mem]
+    exact (htr.jonesWenzl_mem_traceRadical_iff h).mpr hz
 
 /-- Adding a last strand preserves the algebraic normalized trace for a unit `δ`. -/
 @[simp↓]
