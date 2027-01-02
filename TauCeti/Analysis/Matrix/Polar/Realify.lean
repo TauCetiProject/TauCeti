@@ -69,7 +69,7 @@ theorem sqrt_mul_star_realify (A : GL n 𝕜) :
     CFC.sqrt ((realify n 𝕜 A : Matrix (n ⊕ n) (n ⊕ n) ℝ) *
         star (realify n 𝕜 A : Matrix (n ⊕ n) (n ⊕ n) ℝ)) =
       (CFC.sqrt ((A : Matrix n n 𝕜) * star (A : Matrix n n 𝕜))).realify := by
-  rw [coe_realify, ← realify_star, ← realify_mul, realify_sqrt]
+  rw [coe_realify, ← Matrix.realify_star, ← realify_mul, realify_sqrt]
 
 /-- **The orthogonal polar factor of a realified matrix** is the realification of the unitary polar
 factor. -/

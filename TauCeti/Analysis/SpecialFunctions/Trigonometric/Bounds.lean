@@ -551,6 +551,11 @@ end TauCeti
 
 namespace Complex
 
+/-- Multiplication by a real cosine contracts the absolute imaginary part. -/
+theorem abs_im_mul_cos_le (z : ℂ) (θ : ℝ) : |(z * Real.cos θ).im| ≤ |z.im| := by
+  rw [im_mul_ofReal, abs_mul]
+  exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one θ)
+
 /-- Translating the argument by an integer preserves the norm of `sin (π s)`. -/
 @[simp] theorem norm_sin_pi_mul_add_intCast (s : ℂ) (k : ℤ) :
     ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by

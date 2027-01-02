@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # Closed subgroups cut out by Hopf ideals in the point topology
@@ -25,6 +27,13 @@ zero sets of the continuous evaluations at the elements of `I`.
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` is a multiplicative
   homeomorphism from the points of the quotient onto the subgroup vanishing on the ideal.
+* `TauCeti.PointTopology.quotientPointsMap` is the continuous homomorphism on points induced by a
+  homomorphism from the closed subgroup to another affine group. Its kernel, inverse images and
+  surjectivity do not depend on the topology, see
+  `TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Map.lean`.
+  `TauCeti.PointTopology.isOpenQuotientMap_quotientPointsMap` says that it is an open quotient map
+  if it is surjective, for a `σ`-compact locally compact Hausdorff topological ring `A` and groups
+  whose base changes to `A` are of finite type.
 * `coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
   under these identifications, the coordinate isomorphism between a closed subgroup and its
   conjugate by a rational point is conjugation on the points with values in any algebra.
@@ -36,7 +45,7 @@ zero sets of the continuous evaluations at the elements of `I`.
 
 public section
 
-open WithConv TauCeti.CommHopfAlgCat
+open CategoryTheory WithConv TauCeti.CommHopfAlgCat
 
 universe u
 
@@ -117,6 +126,49 @@ theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk
 
 end
 
+/-! ### Points of homomorphisms from a closed subgroup -/
+
+section Map
+
+variable {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
+
+/-- Let `I` cut out a closed subgroup `P` of an affine group `G`, and let `p` be the coordinate map
+of a homomorphism `P → M`. This is the continuous homomorphism `P(A) → M(A)` that it induces, with
+`P(A)` realised as a subgroup of `G(A)`. The underlying homomorphism of groups is
+`TauCeti.CommHopfAlgCat.quotientPointsMap`. -/
+noncomputable def quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    quotientPointsSubgroup H I (CommAlgCat.of R A) →ₜ* WithConv (K →ₐ[R] A) where
+  toMonoidHom := CommHopfAlgCat.quotientPointsMap A p
+  continuous_toFun := ((BialgHom.continuous_mapDomain p.hom).comp
+    (map_continuous (quotientPointsSubgroupContinuousMulEquiv A H I).symm)).congr fun g ↦ by
+      rw [Function.comp_apply, quotientPointsSubgroupContinuousMulEquiv_symm_apply]
+      exact (quotientPointsMap_apply p g).symm
+
+variable {A}
+
+/-- Forgetting the topology recovers the homomorphism of groups. -/
+@[simp]
+theorem coe_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    ⇑(quotientPointsMap A p) = CommHopfAlgCat.quotientPointsMap A p :=
+  (rfl)
+
+/-- Forgetting the topology recovers the homomorphism of groups, as a bundled homomorphism. -/
+@[simp]
+theorem toMonoidHom_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    (quotientPointsMap A p : quotientPointsSubgroup H I (CommAlgCat.of R A) →*
+      WithConv (K →ₐ[R] A)) = CommHopfAlgCat.quotientPointsMap A p :=
+  (rfl)
+
+/-- The continuous homomorphism on points of a composite `P → M → M'` is the composite of the
+continuous homomorphisms on points. -/
+theorem quotientPointsMap_comp {K' : _root_.CommHopfAlgCat.{u} R} (f : K' ⟶ K)
+    (p : K ⟶ CommHopfAlgCat.quotient H I) : quotientPointsMap A (f ≫ p) =
+      (⟨BialgHom.mapDomain f.hom, BialgHom.continuous_mapDomain f.hom⟩ :
+        WithConv (K →ₐ[R] A) →ₜ* WithConv (K' →ₐ[R] A)).comp (quotientPointsMap A p) :=
+  ContinuousMonoidHom.toMonoidHom_injective (CommHopfAlgCat.quotientPointsMap_comp f p)
+
+end Map
+
 /-- **Conjugation on the points of a closed subgroup.** Let `I` cut out the closed subgroup `N`, and
 let `J` cut out `gNg⁻¹` for a rational point `g`. Precomposition with the coordinate isomorphism
 from `H ⧸ J` to `H ⧸ I` sends a point `x` of `N` to the point `gxg⁻¹` of `gNg⁻¹`, with values in any
@@ -161,5 +213,28 @@ theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : H
   ext x
   simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
   exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
+
+variable {A}
+
+open scoped TensorProduct in
+omit [T1Space A] in
+/-- **Surjective homomorphisms on points are open quotient maps**, for points in a `σ`-compact
+locally compact Hausdorff topological ring `A`, for instance a second countable one, of affine
+groups `P` and `M` whose base changes to `A` are of finite type, in particular if `P` and `M` are.
+Here `P(A)` is realised as a subgroup of `G(A)`; see `BialgHom.isOpenQuotientMap_mapDomain` for a
+homomorphism without an ambient group. -/
+theorem isOpenQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A]
+    [LocallyCompactSpace A] [SigmaCompactSpace A] {H K : _root_.CommHopfAlgCat.{u} R}
+    {I : HopfIdeal R H}
+    [Algebra.FiniteType A (A ⊗[R] CommHopfAlgCat.quotient H I)] [Algebra.FiniteType A (A ⊗[R] K)]
+    (p : K ⟶ CommHopfAlgCat.quotient H I) (hp : Function.Surjective (quotientPointsMap A p)) :
+    IsOpenQuotientMap (quotientPointsMap A p) := by
+  have h : ⇑(quotientPointsMap A p) = BialgHom.mapDomain (A := A) p.hom ∘
+      (quotientPointsSubgroupContinuousMulEquiv A H I).symm := funext fun g ↦ by
+    rw [coe_quotientPointsMap, quotientPointsMap_apply, Function.comp_apply,
+      quotientPointsSubgroupContinuousMulEquiv_symm_apply]
+  rw [h] at hp ⊢
+  exact (p.hom.isOpenQuotientMap_mapDomain hp.of_comp).comp
+    (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isOpenQuotientMap
 
 end TauCeti.PointTopology
