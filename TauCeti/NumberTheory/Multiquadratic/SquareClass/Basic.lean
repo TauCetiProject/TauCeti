@@ -185,9 +185,9 @@ theorem squareClass_of_sq_mem (d : ℕ → K) (root : ℕ → L) {n : ℕ}
     (fun j hj => hroot j (Finset.mem_range.mp hj)) hy hmem
   exact ⟨T, s, by simpa [← Finset.coe_range] using hT, hs⟩
 
-/-- **Square-class descent over an arbitrary index type.** If `y² = r` over `K` and
-`y ∈ K(root i | i : ι)`, where `root i` is a chosen square root of `d i`, then `r` is a square
-times a finite subset product of the `d i`. -/
+/-- **Square-class descent over an arbitrary index type.** In characteristic not two, if
+`y² = r` over `K` and `y ∈ K(root i | i : ι)`, where `root i` is a chosen square root of `d i`,
+then `r` is a square times a finite subset product of the `d i`. -/
 theorem squareClass_of_sq_mem_adjoin_range {ι : Type*} (d : ι → K) (root : ι → L)
     (hroot : ∀ j, root j ^ 2 = algebraMap K L (d j)) [NeZero (2 : K)]
     {r : K} {y : L} (hy : y ^ 2 = algebraMap K L r)
