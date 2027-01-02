@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Simple
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Character
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Weight

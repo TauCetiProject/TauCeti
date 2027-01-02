@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Form
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
@@ -129,34 +129,26 @@ instance instConnectedSpaceRestrictedLorentzGroup : ConnectedSpace (restrictedLo
 theorem transpose_mul_lorentzForm_add_lorentzForm_mul_eq_zero {X : 𝕄}
     (hX : X ∈ (restrictedLorentzGroup ι).linearLieAlgebra) :
     Xᵀ * lorentzForm ι + lorentzForm ι * X = 0 := by
-  have h : Xᵀ * lorentzForm ι = lorentzForm ι * (-X) := by
-    refine (mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).2 fun t ↦ ?_
-    have h1 := mem_unitaryGroupOf_lorentzForm.1 (Subgroup.ambientConnectedComponentOfOne_le _
-      (Subgroup.mem_linearLieAlgebra_iff.1 hX t))
-    rw [expUnit_coe] at h1
-    rw [← transpose_smul, exp_transpose, smul_neg]
-    nth_rw 2 [← h1]
-    rw [mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
-  rw [h, mul_neg, neg_add_cancel]
+  have h := mem_linearLieAlgebra_unitaryGroupOf_iff.1 (Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
+    Subgroup.ambientConnectedComponentOfOne_le _ (Subgroup.mem_linearLieAlgebra_iff.1 hX t))
+  rw [conjTranspose_eq_transpose_of_trivial] at h
+  rw [h, neg_add_cancel]
 
 /-- The exponentials `exp (t Y)` lie in `SO₀(n, 1)`. -/
 theorem boost_mem_linearLieAlgebra : boost ι ∈ (restrictedLorentzGroup ι).linearLieAlgebra := by
-  have hO (t : ℝ) : expUnit (t • boost ι) ∈ unitaryGroupOf (lorentzForm ι) := by
-    have h : (boost ι)ᵀ * lorentzForm ι = lorentzForm ι * (-boost ι) := by
-      rw [boost, diagonal_transpose]
-      ext i j
-      rw [diagonal_mul, mul_neg, Matrix.neg_apply, mul_diagonal]
-      rcases i with i | i <;> rcases j with j | j
-      · simp [weight]
-      · simp [weight, lorentzForm]
-      · simp [weight, lorentzForm]
-      · fin_cases i <;> fin_cases j <;> simp [weight, lorentzForm]
-    have h1 := (mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).1 h t
-    rw [mem_unitaryGroupOf_lorentzForm, expUnit_coe, ← exp_transpose, transpose_smul, h1,
-      mul_assoc, smul_neg, Matrix.exp_neg_mul_exp, mul_one]
+  have h : (boost ι)ᵀ * lorentzForm ι = -(lorentzForm ι * boost ι) := by
+    rw [boost, diagonal_transpose]
+    ext i j
+    rw [diagonal_mul, Matrix.neg_apply, mul_diagonal]
+    rcases i with i | i <;> rcases j with j | j
+    · simp [weight]
+    · simp [weight, lorentzForm]
+    · simp [weight, lorentzForm]
+    · fin_cases i <;> fin_cases j <;> simp [weight, lorentzForm]
+  have hO : boost ι ∈ (unitaryGroupOf (lorentzForm ι)).linearLieAlgebra :=
+    mem_linearLieAlgebra_unitaryGroupOf_iff.2 (by rw [conjTranspose_eq_transpose_of_trivial, h])
   exact Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
-    Subgroup.expUnit_mem_ambientConnectedComponentOfOne
-      (Subgroup.smul_mem_linearLieAlgebra t (Subgroup.mem_linearLieAlgebra_iff.2 hO))
+    Subgroup.expUnit_mem_ambientConnectedComponentOfOne (Subgroup.smul_mem_linearLieAlgebra t hO)
 
 /-- A matrix commuting with `Y` is block diagonal, with diagonal lower right block. -/
 theorem commute_boost_iff {X : 𝕄} :

@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 -- The multiplicity vector `TauCeti.weightOfMultiset` of a multiset, and its torus character.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics
+-- The permutation matrices `TauCeti.permutationGL`.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 
 /-!
 # The weights of a symmetric power of the standard representation
@@ -51,6 +53,7 @@ classification and is not done here.
 
 * `TauCeti.symPowerRep_diagGL_apply_basis`: **a product of standard basis vectors is an
   eigenvector of every diagonal matrix**, with eigenvalue the product of the entries it lists.
+* `TauCeti.symPowerRep_permutationGL_apply_basis`: a permutation matrix permutes these products.
 * `TauCeti.basis_mem_weightSpace_symPowerRep`: that product lies in the weight space of the
   multiplicity vector of its index.
 * `TauCeti.iSup_weightSpace_symPowerRep_eq_top` and
@@ -111,6 +114,22 @@ theorem symPowerRep_diagGL_apply_basis (t : Fin n → kˣ) (s : Sym (Fin n) d) :
         (Pi.basisFun k (Fin n)).symmetricPower d s := by
   rw [Representation.symmetricPower_apply]
   exact (Pi.basisFun k (Fin n)).map_symmetricPower_of_apply _ _ (stdRep_diagGL_apply_basisFun t) s
+
+variable {k : Type u} [CommSemiring k] {n d : ℕ} in
+/-- **Permutation matrices permute the products of standard basis vectors**: the permutation matrix
+of `σ` sends the product of the basis vectors listed by `s` to the product of those listed by
+`s.map σ`.
+
+Like `TauCeti.symPowerRep_diagGL_apply_basis`, this is not in `simp` normal form. -/
+theorem symPowerRep_permutationGL_apply_basis (σ : Equiv.Perm (Fin n)) (s : Sym (Fin n) d) :
+    symPowerRep k n d (permutationGL σ) ((Pi.basisFun k (Fin n)).symmetricPower d s) =
+      (Pi.basisFun k (Fin n)).symmetricPower d (s.map σ) := by
+  have hstd (i : Fin n) : stdRep k n (permutationGL σ) (Pi.basisFun k (Fin n) i) =
+      Pi.basisFun k (Fin n) (σ i) := by
+    ext j
+    simp [Pi.single_apply, Equiv.symm_apply_eq]
+  rw [Representation.symmetricPower_apply]
+  exact (Pi.basisFun k (Fin n)).map_symmetricPower_apply_eq_symmetricPower_map _ _ σ hstd s
 
 section CommRing
 

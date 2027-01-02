@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
-import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Partition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Basic

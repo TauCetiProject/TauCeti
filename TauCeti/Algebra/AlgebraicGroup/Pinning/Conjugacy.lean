@@ -49,6 +49,8 @@ trivially on the characters.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_mapValue_eq_reindex`: conjugacy of pinnings by a
+  point, up to reindexing, is compatible with change of the value algebra of the point.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_eq_reindex_iff`: if an isomorphism matches
   two pinnings, up to reindexing, then its composite with the inner automorphism of a point does so
   exactly when the point is central and the two reindexings are equal.
@@ -84,27 +86,24 @@ theorem exists_comapOfIso_innerConjugationIso_eq_reindex (P Q : Pinning k H r) :
       P.comapOfIso (H.innerConjugationIso g) = Q.reindex φ := by
   have hP := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp P.isBorel
   have hQ := (HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp Q.isBorel
-  obtain ⟨a, ha⟩ := hP.exists_conjugate_eq hQ
-  obtain ⟨b, hb, hbT⟩ := (HopfIdeal.IsMaximalTorus.conjugate (H := FiniteTypeCommHopfAlgCat.of k H)
-    P.torus.isMaximalTorus_definingIdeal a).exists_mem_quotientPointsSubgroup_conjugate_eq
-      Q.torus.isMaximalTorus_definingIdeal
-      (ha.ge.trans (HopfIdeal.conjugate_mono a P.borel_le_torus)) Q.borel_le_torus
-  have hborel : (P.comapOfIso (H.innerConjugationIso (b * a))).borel = Q.borel := by
-    rw [comapOfIso_innerConjugationIso_borel, HopfIdeal.conjugate_mul, ha,
-      HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb]
+  obtain ⟨g, -, hgB, hgT⟩ :=
+    hP.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq hQ bot_le bot_le
+      P.torus.isMaximalTorus_definingIdeal Q.torus.isMaximalTorus_definingIdeal P.borel_le_torus
+      Q.borel_le_torus
+  have hborel : (P.comapOfIso (H.innerConjugationIso g)).borel = Q.borel := by
+    rw [comapOfIso_innerConjugationIso_borel, hgB]
   obtain ⟨φ, hφ⟩ := SplitMaximalTorus.definingIdeal_eq_iff_exists_reindex_eq.mp
     (show Q.torus.definingIdeal =
-        (P.comapOfIso (H.innerConjugationIso (b * a))).torus.definingIdeal by
-      rw [comapOfIso_torus, SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso,
-        HopfIdeal.conjugate_mul, hbT])
-  -- `P` conjugated by `b * a` and `Q.reindex φ` have the same Borel subgroup and the same torus, so
+        (P.comapOfIso (H.innerConjugationIso g)).torus.definingIdeal by
+      rw [comapOfIso_torus, SplitMaximalTorus.definingIdeal_comapOfIso_innerConjugationIso, hgT])
+  -- `P` conjugated by `g` and `Q.reindex φ` have the same Borel subgroup and the same torus, so
   -- they differ by a rescaling, which a point `t` of the torus achieves.
   obtain ⟨t, ht⟩ := ((Q.reindex φ).forall_exists_comapOfIso_innerConjugationIso_eq_iff.mpr
     (SplitMaximalTorus.simpleRootValues_surjective <| (Q.reindex φ).torus.linearIndepOn_isSimpleRoot
       (Q.reindex φ).reductive (Q.reindex φ).isBorel (Q.reindex φ).borel_le_torus))
-    (P.comapOfIso (H.innerConjugationIso (b * a))) (by rw [reindex_torus, hφ])
+    (P.comapOfIso (H.innerConjugationIso g)) (by rw [reindex_torus, hφ])
     (by rw [reindex_borel, hborel])
-  refine ⟨(BialgHom.mapDomain (Q.reindex φ).torus.coordinateMap.hom t)⁻¹ * (b * a), φ, ?_⟩
+  refine ⟨(BialgHom.mapDomain (Q.reindex φ).torus.coordinateMap.hom t)⁻¹ * g, φ, ?_⟩
   rw [CommHopfAlgCat.innerConjugationIso_mul, ← comapOfIso_comapOfIso, ← ht, comapOfIso_comapOfIso,
     ← CommHopfAlgCat.innerConjugationIso_mul, inv_mul_cancel,
     CommHopfAlgCat.innerConjugationIso_one, comapOfIso_refl]
@@ -154,6 +153,58 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
       baseChange_reindex]
   rw [reindex_refl, comapOfIso_eq_self_iff] at h
   exact ⟨h, rfl⟩
+
+section BaseChange
+
+variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+
+/-- **Transport by inner automorphisms is compatible with change of the value algebra.** Let the
+inner automorphism of a point `g` of `G` over `S` transport `P` to the reindexing of `Q` by `φ`,
+after base change to `S`. Then the image of `g` under a homomorphism `S → S'` does the same over
+`S'`. The pinnings `P` and `Q` are defined over the base ring `R`. For `S' = S` this applies to the
+automorphisms of `S` over `R`. -/
+theorem comapOfIso_innerConjugationIso_mapValue_eq_reindex {S S' : Type u} [CommRing S]
+    [CommRing S'] [Algebra R S] [Algebra R S'] [ConnectedSpace (PrimeSpectrum S)]
+    [ConnectedSpace (PrimeSpectrum S')] (ψ : S →ₐ[R] S') {P Q : Pinning R H r}
+    {g : WithConv (H →ₐ[R] S)} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
+    (h : (P.baseChange S).comapOfIso ((CommHopfAlgCat.baseChange (K := S) H).innerConjugationIso
+      (AlgHom.baseChangePointsMulEquiv g)) = (Q.baseChange S).reindex φ) :
+    (P.baseChange S').comapOfIso ((CommHopfAlgCat.baseChange (K := S') H).innerConjugationIso
+      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue ψ g))) = (Q.baseChange S').reindex φ := by
+  let _ : Algebra S S' := ψ.toRingHom.toAlgebra
+  have : IsScalarTower R S S' := .of_algebraMap_eq fun r ↦ (ψ.commutes r).symm
+  let t := CommHopfAlgCat.baseChangeTowerIso (E := S) R S' H
+  let g' := AlgHom.baseChangePointsMulEquiv (k := R) (K := S') (AlgHom.mapValue ψ g)
+  -- The tower comparison matches the two base changes of the inner automorphism.
+  have hg : t.hom.mapPointsFunctor.app (CommAlgCat.of S' S') g' =
+      AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g) := by
+    have h := CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := S)
+      (𝟙 H) g'
+    rw [CommHopfAlgCat.baseChangeMap_id, MulEquiv.symm_apply_eq,
+      CommHopfAlgCat.hom_id_eq_bialgHom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+      BialgHom.mapDomain_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
+      MulEquiv.symm_apply_apply] at h
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
+    refine h.trans ?_
+    rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, AlgHom.mapValue_baseChangePointsMulEquiv]
+    -- The structure map of `S'` over `S` is `ψ` by the choice of the algebra structure.
+    rfl
+  have ht : t.symm ≪≫ (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S)
+      H)).innerConjugationIso (AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g)) ≪≫
+        t = (CommHopfAlgCat.baseChange (K := S') H).innerConjugationIso g' := by
+    ext1
+    rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.inv_comp_eq, ← hg]
+    exact CommHopfAlgCat.Hom.innerConjugationIso_hom_comp t.hom g'
+  have h' := congrArg (fun T ↦ (T.baseChange S').comapOfIso t.symm) h
+  dsimp only at h'
+  rw [baseChange_comapOfIso, baseChange_reindex, baseChange_baseChange, baseChange_baseChange,
+    CommHopfAlgCat.baseChangeFunctor_mapIso_innerConjugationIso, comapOfIso_comapOfIso,
+    comapOfIso_comapOfIso, Iso.trans_assoc, ht, ← comapOfIso_reindex, comapOfIso_comapOfIso,
+    Iso.symm_self_id, comapOfIso_refl] at h'
+  exact h'
+
+end BaseChange
 
 section Isomorphism
 
