@@ -45,8 +45,9 @@ The freeness hypothesis cannot be dropped. The group `ℤˣ = {±1} ≅ ℤ/2` a
 (`TauCeti.Examples.LatticeTorus.not_isCancelSMul_units_int`) and the construction above does not
 apply. Indeed the orbit projection is not even a local homeomorphism near the origin
 (`TauCeti.Examples.LatticeTorus.not_isLocalHomeomorph_quotientMk_units_int`), so the orbit space
-carries no smooth structure in which the projection is a local diffeomorphism: it is a cone, with
-the image of the origin as its vertex.
+carries no smooth structure in which the projection is a local diffeomorphism. The obstruction is in
+the projection and not in the topology of the orbit space: as a flat space it is a cone, with the
+image of the origin as its vertex, and it is homeomorphic to the plane, by `z ↦ z ^ 2` on `ℝ² = ℂ`.
 
 ## References
 
@@ -178,10 +179,10 @@ construction fails. -/
 theorem not_isCancelSMul_units_int : ¬ IsCancelSMul ℤˣ (ℝ × ℝ) := fun _ ↦
   absurd (IsCancelSMul.right_cancel' (G := ℤˣ) (-1) 1 (0 : ℝ × ℝ) (by simp)) (by decide)
 
-/-- **The quotient of the plane by `x ↦ -x` is not locally the plane at the origin.** The orbit
-projection for the action of `ℤˣ = {±1}` is not a local homeomorphism: every neighbourhood of the
-origin contains a pair of distinct points `x` and `-x` with the same image. So the orbit space
-carries no smooth structure in which the projection is a local diffeomorphism. -/
+/-- **The projection of the plane to its quotient by `x ↦ -x` is not a local homeomorphism.** This
+is the orbit projection for the action of `ℤˣ = {±1}`, and it fails at the origin: every
+neighbourhood of the origin contains a pair of distinct points `x` and `-x` with the same image. So
+the orbit space carries no smooth structure in which the projection is a local diffeomorphism. -/
 theorem not_isLocalHomeomorph_quotientMk_units_int :
     ¬ IsLocalHomeomorph (Quotient.mk (MulAction.orbitRel ℤˣ (ℝ × ℝ))) := by
   intro h
