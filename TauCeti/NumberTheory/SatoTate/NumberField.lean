@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.SatoTate.NormOrder
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.EulerProduct
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
@@ -112,11 +113,11 @@ theorem tendsto_expect_conjClasses_of_hasProd_det
     (fun _ _ ↦ rfl) f
   obtain ⟨L, hL, hL0, hp⟩ := hprod m hm
   -- On `Re s > 1` the partial `L`-function is analytic and nonvanishing; `L` agrees with it there.
-  obtain ⟨P, hP, hP0, hPp⟩ := m.rep.exists_analyticOnNhd_hasProd_det m.continuous_rep
-    m.isUnitary (x := x) (N := fun v ↦ Ideal.absNorm v.val.asIdeal)
-    (fun v ↦ Ideal.absNorm_eq_zero_iff.not.mpr v.val.ne_bot)
-    (fun _ ↦ LFunctions.dedekindZetaPoleRemoved_mul_prod_one_sub_absNorm_cpow_neg_ne_zero S)
-    (fun _ hs ↦ LFunctions.dedekindZeta_eulerProduct_compl_hasProd S hs)
+  obtain ⟨P, hP, hP0, hPp⟩ := m.rep.exists_analyticOnNhd_hasProd_det m.isUnitary (x := x)
+    (N := fun v ↦ Ideal.absNorm v.val.asIdeal)
+    (fun v ↦ Ideal.one_lt_absNorm v.val.ne_bot v.val.isPrime.ne_top)
+    (fun _ hσ ↦ summable_absNorm_rpow_subtype_of_one_lt
+      ((S : Set (HeightOneSpectrum (𝓞 F)))ᶜ) hσ)
   have hLP (s : ℂ) (hs : 1 < s.re) : L s = P s := (hp s hs).unique (hPp s hs)
   refine ⟨L, fun s hs ↦ ?_, fun s hs ↦ ?_, fun s hs ↦ by simpa using hp s hs⟩
   · rcases hs.eq_or_lt with h | h

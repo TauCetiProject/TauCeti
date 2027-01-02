@@ -64,9 +64,9 @@ finiteness of each set `{i | N i ≤ x}`, all follow from the hypothesis on the 
 * `TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub`: under the hypotheses above,
   `(∑_{N i ≤ x} ∑ j, α i j) · log x / x → c`.
 * `TauCeti.tendsto_ncard_mul_log_div_of_hasProd_inv_one_sub`: `#{i | N i ≤ x} · log x / x → 1`.
-* `TauCeti.exists_analyticOnNhd_hasProd_inv_prod_one_sub`: under the scalar hypothesis alone,
-  the Euler product `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹` is analytic and nonvanishing on `Re s > 1`,
-  so only its behaviour on the line `Re s = 1` is a genuine hypothesis.
+* `TauCeti.exists_analyticOnNhd_hasProd_inv_prod_one_sub`: if `N i ≥ 2` and `∑ᵢ N i ^ (-σ)`
+  converges for `σ > 1`, the Euler product `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹` is analytic and
+  nonvanishing on `Re s > 1`, so only its behaviour on the line `Re s = 1` is a genuine hypothesis.
 
 ## Implementation notes
 
@@ -734,20 +734,15 @@ theorem tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub (hN : ∀ i, N i 
   filter_upwards [eventually_ge_atTop 0] with x hx
   rw [finsum_le_eq_sum hfin hx]
 
-/-- **The Euler product on `Re s > 1`.** Suppose the scalar Euler product `∏ᵢ (1 - N i ^ (-s))⁻¹`
-over positive integers `N i` equals `(s - 1)⁻¹ M₀(s)` on `Re s > 1`, with `M₀` nonvanishing on
-`Re s ≥ 1`. For complex numbers `α i j` of modulus at most `1`, the Euler product
-`∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹` then converges on `Re s > 1` to a function analytic and
-nonvanishing there, namely the exponential of an absolutely convergent Dirichlet series. -/
-theorem exists_analyticOnNhd_hasProd_inv_prod_one_sub (hN : ∀ i, N i ≠ 0)
-    (hα : ∀ i j, ‖α i j‖ ≤ 1) {M₀ : ℂ → ℂ} (hM₀0 : ∀ s : ℂ, 1 ≤ s.re → M₀ s ≠ 0)
-    (hprod₀ : ∀ s : ℂ, 1 < s.re →
-      HasProd (fun i ↦ (1 - (N i : ℂ) ^ (-s))⁻¹) ((s - 1)⁻¹ * M₀ s)) :
+/-- **The Euler product on `Re s > 1`.** Let `N i ≥ 2` be integers with `∑ᵢ N i ^ (-σ)`
+convergent for every real `σ > 1`. For complex numbers `α i j` of modulus at most `1`, the Euler
+product `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹` then converges on `Re s > 1` to a function analytic and
+nonvanishing there. -/
+theorem exists_analyticOnNhd_hasProd_inv_prod_one_sub (hN : ∀ i, 2 ≤ N i)
+    (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1) :
     ∃ P : ℂ → ℂ, AnalyticOnNhd ℂ P {s | 1 < s.re} ∧ (∀ s, P s ≠ 0) ∧ ∀ s : ℂ, 1 < s.re →
       HasProd (fun i ↦ (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹) (P s) := by
-  replace hN := two_le_of_hasProd hN hM₀0 hprod₀
-  have hsum (σ : ℝ) (hσ : 1 < σ) : Summable fun i ↦ (N i : ℝ) ^ (-σ) :=
-    summable_rpow_neg_of_hasProd hN (by linarith) (hprod₀ σ (by simpa using hσ))
+  -- The witness is the exponential of the Dirichlet series of the logarithm of the product.
   refine ⟨fun s ↦ exp (LSeries (fiberSum N (logCoeff α)) s), fun s hs ↦ ?_,
     fun _ ↦ exp_ne_zero _, fun s hs ↦ hasProd_exp_LSeries hN hsum hα hs⟩
   refine (LSeries_analyticOnNhd _ s ?_).cexp
