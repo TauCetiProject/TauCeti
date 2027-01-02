@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Final.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
 public import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Prod
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.WeaklyContractible
+
+import TauCeti.AlgebraicTopology.Quasicategory.Product
+import TauCeti.CategoryTheory.MorphismProperty.Monoidal
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 
 /-!
 # Sifted quasicategories
@@ -85,16 +90,39 @@ lemma isSifted_iff (K : SSet.{u}) [K.Quasicategory] :
     IsSifted K ↔ K.Nonempty ∧ IsFinal (lift (𝟙 K) (𝟙 K)) :=
   ⟨fun h ↦ ⟨h.nonempty, h.isFinal_diag⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
+/-- A quasicategory admitting a right anodyne map from a sifted quasicategory is sifted. -/
+private theorem IsSifted.of_rightAnodyneExtensions {K L : SSet.{u}}
+    [K.Quasicategory] [L.Quasicategory] [IsSifted K] {i : K ⟶ L}
+    (hi : rightAnodyneExtensions i) : IsSifted L := by
+  obtain ⟨x⟩ := IsSifted.nonempty (K := K)
+  refine ⟨⟨i.app _ x⟩, (hi.isFinal_comp_iff _).1 ?_⟩
+  have hd : rightAnodyneExtensions (lift (𝟙 K) (𝟙 K)) :=
+    (isFinal_iff_rightAnodyneExtensions _).1 IsSifted.isFinal_diag
+  have h : i ≫ lift (𝟙 L) (𝟙 L) = lift (𝟙 K) (𝟙 K) ≫ (i ⊗ₘ i) := by
+    ext : 1 <;> simp
+  rw [h, hd.isFinal_comp_iff, tensorHom_def]
+  exact (rightAnodyneExtensions.comp_mem _ _ (hi.whiskerRight K) (hi.whiskerLeft L)).isFinal
+
+/-- A quasicategory admitting a final map from a sifted quasicategory is sifted. -/
+theorem IsSifted.of_isFinal {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory]
+    [IsSifted K] {i : K ⟶ L} (hi : IsFinal i) : IsSifted L := by
+  obtain ⟨X, j, q, hj, hq, rfl⟩ := (isFinal_iff_exists_rightAnodyneExtensions_comp i).mp hi
+  have := (rlp_monomorphisms_iff_fibration_and_isWeaklyContractible_fiber.mp hq).1
+  have := quasicategory_of_innerFibration q
+  have hs : IsSifted X := IsSifted.of_rightAnodyneExtensions hj
+  obtain ⟨x⟩ := hs.nonempty
+  refine ⟨⟨q.app _ x⟩, (isFinal_precomp_iff_of_rlp_monomorphisms hq).mp ?_⟩
+  have h : q ≫ lift (𝟙 L) (𝟙 L) = lift (𝟙 X) (𝟙 X) ≫ (q ⊗ₘ q) := by
+    ext : 1 <;> simp
+  have := IsMonoidal.of_isStableUnderBaseChange (monomorphisms SSet.{u}).rlp
+  rw [h, isFinal_postcomp_iff_of_rlp_monomorphisms
+    ((monomorphisms SSet.{u}).rlp.tensorHom_mem q q hq hq)]
+  exact hs.isFinal_diag
+
 /-- Being sifted is invariant under isomorphism of quasicategories. -/
 lemma IsSifted.of_iso {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory] (e : K ≅ L)
-    [IsSifted K] : IsSifted L := by
-  obtain ⟨x⟩ := IsSifted.nonempty (K := K)
-  refine ⟨⟨e.hom.app _ x⟩, ?_⟩
-  have h : lift (𝟙 L) (𝟙 L) = e.inv ≫ lift (𝟙 K) (𝟙 K) ≫ (e.hom ⊗ₘ e.hom) := by
-    ext : 1 <;> simp
-  rw [h, isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ e.inv),
-    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
-  exact IsSifted.isFinal_diag
+    [IsSifted K] : IsSifted L :=
+  IsSifted.of_isFinal (rightAnodyneExtensions.isFinal (MorphismProperty.of_isIso _ e.hom))
 
 /-- The diagonal of `Δ[0]` is an isomorphism, with inverse either projection. -/
 instance isIso_lift_id_stdSimplex_zero : IsIso (lift (𝟙 (Δ[0] : SSet.{u})) (𝟙 Δ[0])) :=

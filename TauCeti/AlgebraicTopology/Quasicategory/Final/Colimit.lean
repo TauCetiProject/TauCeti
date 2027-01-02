@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
+public import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
 import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -26,6 +27,13 @@ cocone exactly when its restriction along `f` is (`SSet.coslice.isColimit_map_if
 final preserves and reflects limit cones
 (`SSet.slice.isWeakHomotopyEquivalence_fiber_map_of_isFinal_op`,
 `SSet.slice.isLimit_map_iff_of_isFinal_op`, `SSet.slice.exists_isLimit_iff_of_isFinal_op`).
+
+For a right anodyne map `f` neither indexing simplicial set need be a quasicategory: restriction
+of cocones along `f` preserves and reflects colimit cocones
+(`SSet.coslice.isColimit_map_iff_of_rightAnodyneExtensions`) and has a section over `C`
+(`SSet.coslice.exists_section_map_of_rightAnodyneExtensions`). Dually for cones and left anodyne
+maps (`SSet.slice.isLimit_map_iff_of_leftAnodyneExtensions`,
+`SSet.slice.exists_section_map_of_leftAnodyneExtensions`).
 
 Restriction of cocones along a right anodyne map is a trivial fibration. Since `f` is a right
 anodyne map `i : K ⟶ X` followed by a trivial fibration `q : X ⟶ L`, and a section `s` of `q` is
@@ -141,6 +149,37 @@ theorem isColimit_map_iff_of_isFinal [Quasicategory L] (hf : IsFinal f) (h : f �
     ← isInitialVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
     NatTrans.id_app, types_id_apply]
 
+/-- Restriction along a right anodyne map preserves and reflects colimit cocones
+even when the indexing simplicial sets are not quasicategories. -/
+theorem isColimit_map_iff_of_rightAnodyneExtensions (hf : rightAnodyneExtensions f)
+    (h : f ≫ p ≫ 𝟙 C = r) (c : (coslice p) _⦋0⦌) :
+    IsColimit r ((map f (𝟙 C) h).app _ c) ↔ IsColimit p c := by
+  obtain rfl : f ≫ p = r := by simpa using h
+  rw [isColimit_iff, isColimit_iff,
+    isInitialVertex_app_iff_of_rlp_monomorphisms (rlp_map_of_rightAnodyneExtensions p hf)]
+
+/-- Restriction along a right anodyne map admits a section on cocones over `C`.
+This extends every cocone coherently, keeping the same cone point and preserving and
+reflecting the colimit property. The indexing simplicial sets need not be quasicategories. -/
+theorem exists_section_map_of_rightAnodyneExtensions (p : L ⟶ C)
+    (hf : rightAnodyneExtensions f) (h : f ≫ p ≫ 𝟙 C = r) :
+    ∃ s : coslice r ⟶ coslice p,
+      s ≫ map f (𝟙 C) h = 𝟙 _ ∧
+      s ≫ π p = π r ∧
+      ∀ c, IsColimit p (s.app _ c) ↔ IsColimit r c := by
+  obtain rfl : f ≫ p = r := by simpa using h
+  let m : coslice p ⟶ coslice (f ≫ p) := map f (𝟙 C) (by simp)
+  have hm : (monomorphisms SSet.{u}).rlp m := rlp_map_of_rightAnodyneExtensions p hf
+  have := isSplitEpi_of_rlp_monomorphisms hm
+  let s := section_ m
+  have hs : s ≫ m = 𝟙 _ := IsSplitEpi.id _
+  refine ⟨s, hs, ?_, fun c ↦ ?_⟩
+  · have h : m ≫ π _ = π p := by simp only [m, map_π, Category.comp_id]
+    rw [← h, ← Category.assoc, hs, Category.id_comp]
+  · have h : m.app _ (s.app _ c) = c := ConcreteCategory.congr_hom (NatTrans.congr_app hs _) c
+    exact (isColimit_map_iff_of_rightAnodyneExtensions (p := p) (r := f ≫ p)
+      hf (by simp) (s.app _ c)).symm.trans (iff_of_eq (congrArg (IsColimit _) h))
+
 /-- For a final map `f : K ⟶ L` into a quasicategory, a diagram `p : L ⟶ C` in a quasicategory has a
 colimit cocone exactly when its restriction along `f` has one. -/
 theorem exists_isColimit_iff_of_isFinal [Quasicategory L] (hf : IsFinal f)
@@ -202,6 +241,39 @@ theorem isLimit_map_iff_of_isFinal_op [Quasicategory L] (hf : IsFinal (opFunctor
     isTerminalVertex_iff_of_rlp_monomorphisms ha,
     ← isTerminalVertex_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
     NatTrans.id_app, types_id_apply]
+
+/-- Restriction along a left anodyne map preserves and reflects limit cones
+even when the indexing simplicial sets are not quasicategories. It is dual to
+`SSet.coslice.isColimit_map_iff_of_rightAnodyneExtensions`. -/
+theorem isLimit_map_iff_of_leftAnodyneExtensions (hf : leftAnodyneExtensions f)
+    (h : f ≫ p ≫ 𝟙 C = r) (c : (slice p) _⦋0⦌) :
+    IsLimit r ((map f (𝟙 C) h).app _ c) ↔ IsLimit p c := by
+  obtain rfl : f ≫ p = r := by simpa using h
+  rw [isLimit_iff, isLimit_iff,
+    isTerminalVertex_iff_of_rlp_monomorphisms (rlp_map_of_leftAnodyneExtensions p hf)]
+
+/-- Restriction along a left anodyne map admits a section on cones over `C`.
+This extends every cone coherently, keeping the same cone point and preserving and
+reflecting the limit property. The indexing simplicial sets need not be quasicategories. It
+is dual to `SSet.coslice.exists_section_map_of_rightAnodyneExtensions`. -/
+theorem exists_section_map_of_leftAnodyneExtensions (p : L ⟶ C)
+    (hf : leftAnodyneExtensions f) (h : f ≫ p ≫ 𝟙 C = r) :
+    ∃ s : slice r ⟶ slice p,
+      s ≫ map f (𝟙 C) h = 𝟙 _ ∧
+      s ≫ π p = π r ∧
+      ∀ c, IsLimit p (s.app _ c) ↔ IsLimit r c := by
+  obtain rfl : f ≫ p = r := by simpa using h
+  let m : slice p ⟶ slice (f ≫ p) := map f (𝟙 C) (by simp)
+  have hm : (monomorphisms SSet.{u}).rlp m := rlp_map_of_leftAnodyneExtensions p hf
+  have := isSplitEpi_of_rlp_monomorphisms hm
+  let s := section_ m
+  have hs : s ≫ m = 𝟙 _ := IsSplitEpi.id _
+  refine ⟨s, hs, ?_, fun c ↦ ?_⟩
+  · have h : m ≫ π _ = π p := by simp only [m, map_π, Category.comp_id]
+    rw [← h, ← Category.assoc, hs, Category.id_comp]
+  · have h : m.app _ (s.app _ c) = c := ConcreteCategory.congr_hom (NatTrans.congr_app hs _) c
+    exact (isLimit_map_iff_of_leftAnodyneExtensions (p := p) (r := f ≫ p)
+      hf (by simp) (s.app _ c)).symm.trans (iff_of_eq (congrArg (IsLimit _) h))
 
 /-- If the opposite of `f : K ⟶ L` is final, for quasicategories `L` and `C`, a diagram `p : L ⟶ C`
 has a limit cone exactly when its restriction along `f` has one. -/

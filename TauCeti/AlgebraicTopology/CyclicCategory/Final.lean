@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.CyclicCategory.SimplexHull
+public import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
+public import TauCeti.AlgebraicTopology.Quasicategory.Final.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.Sifted
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.ULift
+import TauCeti.AlgebraicTopology.CyclicCategory.Interval.Nerve
+
+/-!
+# Cofinality of the simplex category in the paracyclic category
+
+The inclusion `Δᵒᵖ ⥤ Λ_∞ᵒᵖ` induces a final map of nerves. The comma category over a
+paracyclic ordinal retracts up to homotopy onto the poset of nonempty integer intervals
+of diameter at most one period. Its nerve is weakly contractible by clipping the endpoints
+to bounded intervals. The criterion for finality of maps of nerves then applies.
+
+As a consequence, the opposite paracyclic nerve is sifted and weakly contractible. In an
+arbitrary quasicategory the cocones on the simplicial restriction of a cyclic object extend
+to cocones on its paracyclic restriction, coherently and with the same cone points. This
+identifies the colimit problem underlying the construction of the circle action.
+
+## References
+
+* T. Nikolaus and P. Scholze, *On topological cyclic homology*, Appendix B, Theorem B.3,
+  the first two assertions of Corollary B.4 and the proof of Proposition B.5.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory SSet Simplicial
+
+namespace TauCeti.ParacyclicCategory
+
+/-- The interval hull induces a weak homotopy equivalence from the nerve of the comma
+category to the nerve of the poset of windows. -/
+instance (T : ParacyclicCategoryᵒᵖ) : IsWeakHomotopyEquivalence (nerveMap (toWindow T)) := by
+  have := (windowAdjunction T).isRightAdjoint
+  exact (Functor.isFinal_nerveMap_of_isRightAdjoint (toWindow T)).isWeakHomotopyEquivalence
+
+/-- **Nikolaus–Scholze, Theorem B.3.** The inclusion of the opposite simplex category in
+the opposite paracyclic category is cofinal as a functor of ∞-categories. -/
+theorem isFinal_nerveMap_fromSimplex_op : SSet.IsFinal (nerveMap fromSimplex.op) := by
+  rw [Functor.isFinal_nerveMap_iff]
+  intro T
+  exact (isWeaklyContractible_iff_of_isWeakHomotopyEquivalence
+    (nerveMap (toWindow T))).2 inferInstance
+
+instance : fromSimplex.op.Final :=
+  Functor.final_of_isFinal_nerveMap _ isFinal_nerveMap_fromSimplex_op
+
+instance : Mono (nerveMap fromSimplex.op) := by
+  apply Functor.mono_nerveMap
+  intro a b h
+  apply Opposite.unop_injective
+  exact SimplexCategory.ext (congrArg (fun t ↦ (Opposite.unop t).len) h)
+
+/-- The cofinal inclusion is a monomorphism, hence right anodyne. -/
+theorem rightAnodyneExtensions_nerveMap_fromSimplex_op :
+    rightAnodyneExtensions (nerveMap fromSimplex.op) :=
+  (isFinal_iff_rightAnodyneExtensions _).1 isFinal_nerveMap_fromSimplex_op
+
+/-- **Nikolaus–Scholze, Corollary B.4**. The opposite paracyclic nerve is sifted,
+i.e. nonempty with final diagonal. -/
+instance : IsSifted (nerve ParacyclicCategoryᵒᵖ) :=
+  IsSifted.of_isFinal isFinal_nerveMap_fromSimplex_op
+
+/-- **Nikolaus–Scholze, Corollary B.4**. The opposite paracyclic nerve is weakly
+contractible. -/
+instance : IsWeaklyContractible (nerve ParacyclicCategoryᵒᵖ) := by
+  have := isFinal_nerveMap_fromSimplex_op.isWeakHomotopyEquivalence
+  exact (isWeaklyContractible_iff_of_isWeakHomotopyEquivalence
+    (nerveMap fromSimplex.op)).1 SimplexCategory.isTerminalZero.op.isWeaklyContractible_nerve
+
+/-- The paracyclic category has weakly contractible nerve. -/
+instance : IsWeaklyContractible (nerve ParacyclicCategory) :=
+  (isWeaklyContractible_op_iff _).1 (IsWeaklyContractible.of_iso (nerve.opIso _))
+
+/-- The universe lift of the nerve of the inclusion of the opposite simplex category in the
+opposite paracyclic category is right anodyne. For a paracyclic diagram in a quasicategory,
+restriction of cocones along it is therefore a trivial fibration
+(`SSet.coslice.rlp_map_of_rightAnodyneExtensions`) with a section over the target that preserves
+and reflects colimit cocones (`SSet.coslice.exists_section_map_of_rightAnodyneExtensions`). -/
+theorem rightAnodyneExtensions_uliftFunctor_map_nerveMap_fromSimplex_op :
+    rightAnodyneExtensions (SSet.uliftFunctor.{u}.map (nerveMap fromSimplex.op)) :=
+  rightAnodyneExtensions_nerveMap_fromSimplex_op.uliftFunctor_map
+
+/-- The universe lift of the nerve of the inclusion of the opposite simplex category
+in the opposite paracyclic category is final. -/
+theorem isFinal_uliftFunctor_map_nerveMap_fromSimplex_op :
+    IsFinal (SSet.uliftFunctor.{u}.map (nerveMap fromSimplex.op)) :=
+  rightAnodyneExtensions_uliftFunctor_map_nerveMap_fromSimplex_op.isFinal
+
+/-- The lifted opposite paracyclic nerve is sifted in every universe. -/
+instance : IsSifted (SSet.uliftFunctor.{u}.obj (nerve ParacyclicCategoryᵒᵖ)) :=
+  IsSifted.of_isFinal isFinal_uliftFunctor_map_nerveMap_fromSimplex_op
+
+/-- For a cyclic diagram, restriction along the paracyclic category computes the
+underlying simplicial diagram. -/
+@[reassoc]
+lemma uliftFunctor_map_nerveMap_fromSimplex_op_comp_toCyclic_op :
+    SSet.uliftFunctor.{u}.map (nerveMap fromSimplex.op) ≫
+        SSet.uliftFunctor.map (nerveMap toCyclic.op) =
+      SSet.uliftFunctor.map (nerveMap CyclicCategory.fromSimplex.op) := by
+  rw [← Functor.map_comp, ← Functor.nerveMap_comp]
+  -- CyclicCategory.fromSimplex is defined by composing the paracyclic inclusion with toCyclic.
+  rfl
+
+variable {C : SSet.{u}} [C.Quasicategory]
+
+/-- Every simplicial cocone on a paracyclic diagram extends coherently to a paracyclic
+cocone. A single section works for all cocones, preserves their vertices and preserves
+and detects the colimit property. -/
+theorem exists_section_map_fromSimplex_op
+    (X : SSet.uliftFunctor.obj (nerve ParacyclicCategoryᵒᵖ) ⟶ C) :
+    ∃ s : coslice (SSet.uliftFunctor.map (nerveMap fromSimplex.op) ≫ X) ⟶ coslice X,
+      s ≫ coslice.map (SSet.uliftFunctor.map (nerveMap fromSimplex.op)) (𝟙 C) (by simp) = 𝟙 _ ∧
+      s ≫ coslice.π _ = coslice.π _ ∧
+      ∀ c, coslice.IsColimit _ (s.app _ c) ↔ coslice.IsColimit _ c :=
+  coslice.exists_section_map_of_rightAnodyneExtensions X
+    rightAnodyneExtensions_uliftFunctor_map_nerveMap_fromSimplex_op _
+
+/-- For a cyclic object, every cocone on its simplicial restriction extends coherently
+to its paracyclic restriction, with the same vertex and colimit property. These are the
+diagrams of Nikolaus–Scholze, Proposition B.5. -/
+theorem exists_section_map_fromSimplex_op_of_cyclic
+    (Y : SSet.uliftFunctor.obj (nerve CyclicCategoryᵒᵖ) ⟶ C) :
+    ∃ s : coslice (SSet.uliftFunctor.map (nerveMap CyclicCategory.fromSimplex.op) ≫ Y) ⟶
+        coslice (SSet.uliftFunctor.map (nerveMap toCyclic.op) ≫ Y),
+      s ≫ coslice.map (SSet.uliftFunctor.map (nerveMap fromSimplex.op)) (𝟙 C)
+        (by rw [Category.comp_id,
+          uliftFunctor_map_nerveMap_fromSimplex_op_comp_toCyclic_op_assoc]) = 𝟙 _ ∧
+      s ≫ coslice.π _ = coslice.π _ ∧
+      ∀ c, coslice.IsColimit _ (s.app _ c) ↔ coslice.IsColimit _ c :=
+  coslice.exists_section_map_of_rightAnodyneExtensions _
+    rightAnodyneExtensions_uliftFunctor_map_nerveMap_fromSimplex_op _
+
+end TauCeti.ParacyclicCategory
