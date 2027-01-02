@@ -150,7 +150,7 @@ theorem HasRankOneCoinvariants.finrank_eq_one [StrongRankCondition O]
 /-- For an endomorphism of a module over a ring `O`, free rank-one coinvariants are invariant
 under taking the `n`th power if the endomorphism minus the identity is nilpotent and `n` is a
 unit in `O`. -/
-theorem hasRankOneCoinvariants_pow_iff {u : End O T} (hu : IsNilpotent (u - 1)) {n : ℕ}
+theorem hasRankOneCoinvariants_pow_iff (u : End O T) (hu : IsNilpotent (u - 1)) {n : ℕ}
     (hn : IsUnit (n : O)) : HasRankOneCoinvariants (u ^ n) ↔ HasRankOneCoinvariants u := by
   have hn' : IsUnit (n : End O T) := (Module.End.isUnit_iff _).mpr <| by
     have h : ⇑(n : End O T) = ((n : O) • ·) := by
