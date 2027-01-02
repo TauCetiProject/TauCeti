@@ -38,12 +38,14 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerChart`:
 * `congr`: only the values of `u` on `U` matter.
 * `contDiffOn_of_apply_eq`: the coordinate of a `Cⁿ` map in the chart is `Cⁿ` for `1 ≤ n ≤ ∞`.
 * `tendsto_apply`: where `u` converges to a point, so does the chart at vectors tending to `0`.
-* `fiberChartStructure_zero`: along `u` the structure in the chart is multiplication by `i`.
+* `fiberChartStructure_zero`: along `u` the structure in the chart is multiplication by `i`, so it
+  has norm at most one (`norm_fiberChartStructure_zero_le`).
 * `isComplexLinearMap_perturbedMFDeriv_iff_orthonormalJet`: the Floer equation for `Φ(·, ξ)` as a
   quasilinear first-order equation for `ξ`.
 * `exists_isOpen_forall_exists_orthonormalJet_eq_zero`: the solutions uniformly near `u` are the
   maps `Φ(·, ξ)` for small solutions `ξ` of this equation.
-* `floerOperator_eq_zero`: if `u` solves the Floer equation, then so does the zero section.
+* `floerOperator_eq_zero`: if `u` solves the Floer equation, then so does the zero section, and the
+  rescaled zeroth-order term vanishes there (`smul_fiberChartZerothOrder_zero`).
 * `floerFrameConformalJetCoeff_eq`: if `σ` is nondegenerate, then along a solution `u` of the Floer
   equation the coefficients of the linearized operator are those of the linearization of the
   equation in the chart.
@@ -214,6 +216,14 @@ theorem IsFloerChart.fiberChartStructure_zero
     (hΦ.apply_I_smul z hz v).trans (by simp)
 
 omit [FiniteDimensional ℂ F] in
+/-- Along `u` the structure of the chart has norm at most one. -/
+theorem IsFloerChart.norm_fiberChartStructure_zero_le (hΦ : IsFloerChart σ U ρ K J u Φ r)
+    (z : ℝ × ℝ) (hz : z ∈ U) :
+    ‖fiberChartStructure (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Φ z 0‖ ≤ 1 :=
+  norm_fiberChartStructure_le_one (hΦ.isInvertible z hz 0 (mem_ball_self hΦ.pos))
+    (hΦ.apply_I_smul z hz)
+
+omit [FiniteDimensional ℂ F] in
 /-- The Floer operator vanishes at the zero section of a chart along a solution `u` of the Floer
 equation on an open set `U`. That `u` is differentiable follows from the smoothness of the chart. -/
 theorem IsFloerChart.floerOperator_eq_zero (hΦ : IsFloerChart σ U ρ K J u Φ r) (hU : IsOpen U)
@@ -233,6 +243,21 @@ theorem IsFloerChart.floerOperator_eq_zero (hΦ : IsFloerChart σ U ρ K J u Φ 
           (fun z : ℝ × ℝ ↦ (z, (0 : F))) z).mdifferentiableAt
   rw [← σ.floerOperator_congr_of_eventuallyEq _ _ _ hΦu,
     (σ.floerOperator_eq_zero_iff J _ _ (hd.congr_of_eventuallyEq hΦu)).2 (hu z hz), map_zero]
+
+omit [FiniteDimensional ℂ F] in
+/-- The zeroth-order term of a chart along a solution `u` of the Floer equation, rescaled by the
+weight, vanishes at the zero section. -/
+theorem IsFloerChart.smul_fiberChartZerothOrder_zero (hΦ : IsFloerChart σ U ρ K J u Φ r)
+    (hU : IsOpen U)
+    (hu : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (σ.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    (z : ℝ × ℝ) (hz : z ∈ U) :
+    (√(ρ z))⁻¹ • σ.fiberChartZerothOrder (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) Φ z 0 = 0 :=
+  σ.smul_fiberChartZerothOrder_eq_zero (hΦ.isInvertible z hz 0 (mem_ball_self hΦ.pos))
+    (hΦ.floerOperator_eq_zero hU hu z hz) _
 
 /-- Let `σ` be nondegenerate, let `K` be of class `C²` and `J` of class `C¹` over the open set `U`,
 and let `u` solve the Floer equation on `U`. Then the coefficients of the linearized Floer operator

@@ -179,11 +179,13 @@ private theorem contDiffAt_linearization (hU : ∀ᵐ z ∂μ, z ∈ U) {δ : �
       coeFn_toLpTop (𝕜 := ℝ) μ (e k)] with z hz h h₁ h₂
     simp [h₁, h₂, h, (hA₁ z hz _ (hx z)).2]
 
-/-- The quasilinear section of coefficients uniformly `C^n` on a ball in the fibre: a strictly
-differentiable map `S`, of class `C^n` at `0`, with `S 0 = 0` which, on the `x` with values in the
-ball `B(0, δ)` where the cutoff is the identity, is `ξ_s + A(z, ξ) ξ_t + G(z, ξ) - G(z, 0)`, and
-whose derivative there is the linearization of this expression. -/
-private theorem exists_section (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+/-- The quasilinear section of coefficients uniformly `C^n` on a ball in the fibre, for a given
+cutoff `κ`: a strictly differentiable map `S`, of class `C^n` at `0`, with `S 0 = 0` which, on the
+`x` with values in the ball `B(0, δ)` where the cutoff is the identity, is
+`ξ_s + A(z, ξ) ξ_t + G(z, ξ) - G(z, 0)`, and whose derivative there is the linearization of this
+expression. -/
+private theorem exists_section_of_cutoff
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U) (hn : n ≠ 0) (hA : IsUniformlyContDiffOn n U (ball 0 r) A)
     (hAC : ∀ z ∈ U, ‖A z 0‖ ≤ C) (hG : IsUniformlyContDiffOn n U (ball 0 r) G) {κ : V → V}
     {δ : ℝ} (hκ : ContDiff ℝ 1 κ) (hκc : HasCompactSupport κ) (hκr : ∀ y, κ y ∈ ball 0 r)
@@ -227,33 +229,71 @@ private theorem exists_section (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V
       (hA₁ z hzU _ hxz).2, (hG₁ z hzU _ hxz).2]
     abel
 
-/-- The superposition section of a variation `g` uniformly `C^n` on a ball in the fibre: a strictly
-differentiable map `N`, of class `C^n` at `0`, with `N 0 = d`, the class of `g(z, 0)`, which on the
-`x` with values in the ball `B(0, δ)` where the cutoff is the identity is `g(z, ξ)`, with derivative
+/-- The quasilinear section of coefficients uniformly `C^n` on the ball `B(0, r)` in the fibre: a
+strictly differentiable map `S`, of class `C^n` at `0`, with `S 0 = 0` which, on the `x` with values
+in a smaller ball `B(0, δ)`, is `ξ_s + A(z, ξ) ξ_t + G(z, ξ) - G(z, 0)`, and whose derivative there
+is the linearization of this expression. In particular its derivative at `0` is the operator
+`D h = h_s + A(z, 0) h_t + ∂_y G(z, 0) h`. -/
+private theorem exists_section [FiniteDimensional ℝ V]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hr : 0 < r) (hn : n ≠ 0) (hA : IsUniformlyContDiffOn n U (ball 0 r) A)
+    (hAC : ∀ z ∈ U, ‖A z 0‖ ≤ C) (hG : IsUniformlyContDiffOn n U (ball 0 r) G) :
+    ∃ (S : X → Lp V p μ) (S' : X → X →L[ℝ] Lp V p μ), (∀ x, HasStrictFDerivAt S (S' x) x) ∧
+      ContDiffAt ℝ n S 0 ∧ S 0 = 0 ∧
+      (∀ D : X →L[ℝ] Lp V p μ, (∀ h : X, D h =ᵐ[μ] fun z ↦ ((h : Lp (V × V × V) p μ) z).2.1 +
+        A z 0 ((h : Lp (V × V × V) p μ) z).2.2 +
+          fderiv ℝ (G z) 0 ((h : Lp (V × V × V) p μ) z).1) → S' 0 = D) ∧
+      ∃ δ > 0, δ ≤ r ∧ ∀ x, (∀ z, ‖e x z‖ < δ) →
+        (S x =ᵐ[μ] fun z ↦ ((x : Lp (V × V × V) p μ) z).2.1 +
+          A z (e x z) ((x : Lp (V × V × V) p μ) z).2.2 + (G z (e x z) - G z 0)) ∧
+        ∀ h, S' x h =ᵐ[μ] fun z ↦ ((h : Lp (V × V × V) p μ) z).2.1 +
+          A z (e x z) ((h : Lp (V × V × V) p μ) z).2.2 +
+            fderiv ℝ (A z) (e x z) (e h z) ((x : Lp (V × V × V) p μ) z).2.2 +
+            fderiv ℝ (G z) (e x z) (e h z) := by
+  -- Cut the coefficients off in the fibre, keeping them on a small ball `ball 0 δ`.
+  obtain ⟨κ, hκ, hκ1, hκr, hκs⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := V) hr
+  have hκc : HasCompactSupport κ := (isCompact_closedBall 0 r).of_isClosed_subset
+    (isClosed_tsupport κ) hκs
+  obtain ⟨δ, hδ, hκδ⟩ := Metric.eventually_nhds_iff_ball.1 hκ1
+  obtain ⟨S, S', hS, hSn, hS0, hSx⟩ := exists_section_of_cutoff he hU hn hA hAC hG
+    (hκ.of_le (m := 1) (by simp)) hκc hκr hκδ hδ
+  refine ⟨S, S', hS, hSn, hS0, fun D hD ↦ ContinuousLinearMap.ext fun h ↦ Lp.ext ?_, min δ r,
+    lt_min hδ hr, min_le_right _ _, fun x hx ↦ hSx x fun z ↦ (hx z).trans_le (min_le_left _ _)⟩
+  filter_upwards [hD h, (hSx 0 (by simpa using hδ)).2 h, he h, Lp.coeFn_zero (V × V × V) p μ]
+    with z h₁ h₂ h₃ h₄
+  rw [Submodule.coe_zero, h₄] at h₂
+  simp [h₁, h₂, h₃]
+
+/-- The superposition section of a variation `g` uniformly `C^n` on the ball `B(0, r)` in the fibre:
+a strictly differentiable map `N`, of class `C^n` at `0`, with `N 0 = d`, the class of `g(z, 0)`,
+which on the `x` with values in a smaller ball `B(0, δ)` is `g(z, ξ)`, with derivative
 `h ↦ ∂_y g(z, ξ) h`.
 
 It is a difference of two sections of the form in `exists_section`, which cancels `ξ_s`. -/
-private theorem exists_variation (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hU : ∀ᵐ z ∂μ, z ∈ U) (hn : n ≠ 0) {g : ℝ × ℝ → V → V}
-    (hg : IsUniformlyContDiffOn n U (ball 0 r) g)
-    {d : Lp V p μ} (hd : d =ᵐ[μ] fun z ↦ g z 0) {κ : V → V} {δ : ℝ} (hκ : ContDiff ℝ 1 κ)
-    (hκc : HasCompactSupport κ) (hκr : ∀ y, κ y ∈ ball 0 r) (hκδ : ∀ y ∈ ball 0 δ, κ y = y)
-    (hδ : 0 < δ) :
+private theorem exists_variation [FiniteDimensional ℝ V]
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hr : 0 < r) (hn : n ≠ 0) {g : ℝ × ℝ → V → V} (hg : IsUniformlyContDiffOn n U (ball 0 r) g)
+    {d : Lp V p μ} (hd : d =ᵐ[μ] fun z ↦ g z 0) :
     ∃ (N : X → Lp V p μ) (N' : X → X →L[ℝ] Lp V p μ), (∀ x, HasStrictFDerivAt N (N' x) x) ∧
-      ContDiffAt ℝ n N 0 ∧ N 0 = d ∧ ∀ x, (∀ z, ‖e x z‖ < δ) → (N x =ᵐ[μ] fun z ↦ g z (e x z)) ∧
+      ContDiffAt ℝ n N 0 ∧ N 0 = d ∧ ∃ δ > 0, ∀ x, (∀ z, ‖e x z‖ < δ) →
+        (N x =ᵐ[μ] fun z ↦ g z (e x z)) ∧
         ∀ h, N' x h =ᵐ[μ] fun z ↦ fderiv ℝ (g z) (e x z) (e h z) := by
   have h0 := IsUniformlyContDiffOn.const (V := V) n U (ball 0 r) (0 : V →L[ℝ] V)
-  obtain ⟨S₀, S₀', hS₀, hS₀n, hS₀0, hS₀x⟩ := exists_section he hU hn h0 (C := 0) (by simp)
-    (.const n U (ball 0 r) (0 : V)) hκ hκc hκr hκδ hδ
-  obtain ⟨T, T', hT, hTn, hT0, hTx⟩ := exists_section he hU hn h0 (C := 0) (by simp) hg hκ hκc hκr
-    hκδ hδ
+  obtain ⟨S₀, S₀', hS₀, hS₀n, hS₀0, -, δ₀, hδ₀, -, hS₀x⟩ := exists_section he hU hr hn h0 (C := 0)
+    (by simp) (.const n U (ball 0 r) (0 : V))
+  obtain ⟨T, T', hT, hTn, hT0, -, δ₁, hδ₁, -, hTx⟩ := exists_section he hU hr hn h0 (C := 0)
+    (by simp) hg
   refine ⟨fun x ↦ T x - S₀ x + d, fun x ↦ T' x - S₀' x, fun x ↦ ((hT x).sub (hS₀ x)).add_const _,
-    (hTn.sub hS₀n).add contDiffAt_const, by simp [hT0, hS₀0], fun x hx ↦ ⟨?_, fun h ↦ ?_⟩⟩
-  · filter_upwards [(hTx x hx).1, (hS₀x x hx).1, Lp.coeFn_sub (T x) (S₀ x),
+    (hTn.sub hS₀n).add contDiffAt_const, by simp [hT0, hS₀0], min δ₀ δ₁, lt_min hδ₀ hδ₁,
+    fun x hx ↦ ?_⟩
+  replace hS₀x := hS₀x x fun z ↦ (hx z).trans_le (min_le_left _ _)
+  replace hTx := hTx x fun z ↦ (hx z).trans_le (min_le_right _ _)
+  refine ⟨?_, fun h ↦ ?_⟩
+  · filter_upwards [hTx.1, hS₀x.1, Lp.coeFn_sub (T x) (S₀ x),
       Lp.coeFn_add (T x - S₀ x) d, hd] with z h₁ h₂ h₃ h₄ h₅
     rw [h₄, Pi.add_apply, h₃, Pi.sub_apply, h₁, h₂, h₅]
     simp
-  · filter_upwards [(hTx x hx).2 h, (hS₀x x hx).2 h, Lp.coeFn_sub (T' x h) (S₀' x h)]
+  · filter_upwards [hTx.2 h, hS₀x.2 h, Lp.coeFn_sub (T' x h) (S₀' x h)]
       with z h₁ h₂ h₃
     rw [sub_apply, h₃, Pi.sub_apply, h₁, h₂]
     simp
@@ -274,24 +314,12 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_ae [FiniteDimensional ℝ V]
     ∃ S : X → Lp V p μ, S 0 = 0 ∧ HasStrictFDerivAt S D 0 ∧ ∃ δ > 0, δ ≤ r ∧
       ∀ x, (∀ z, ‖e x z‖ < δ) → (S x = 0 ↔ ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).2.1 +
         A z (e x z) ((x : Lp (V × V × V) p μ) z).2.2 + G z (e x z) = 0) := by
-  obtain ⟨κ, hκ, hκ1, hκr, hκs⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := V) hr
-  have hκc : HasCompactSupport κ := (isCompact_closedBall 0 r).of_isClosed_subset
-    (isClosed_tsupport κ) hκs
-  obtain ⟨δ, hδ, hκδ⟩ := Metric.eventually_nhds_iff_ball.1 hκ1
-  obtain ⟨S, S', hS, -, hS0, hSx⟩ := exists_section he hU one_ne_zero
+  obtain ⟨S, S', hS, -, hS0, hSD, δ, hδ, hδr, hSx⟩ := exists_section he hU hr one_ne_zero
     (isUniformlyContDiffOn_one_iff.2 hA) hAC (isUniformlyContDiffOn_one_iff.2 hG)
-    (hκ.of_le (m := 1) (by simp)) hκc hκr hκδ hδ
-  have hSD : S' 0 = D := by
-    refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
-    filter_upwards [hD h, (hSx 0 (by simpa using hδ)).2 h, he h, Lp.coeFn_zero (V × V × V) p μ]
-      with z h₁ h₂ h₃ h₄
-    rw [Submodule.coe_zero, h₄] at h₂
-    simp [h₁, h₂, h₃]
-  refine ⟨S, hS0, hSD ▸ hS 0, min δ r, lt_min hδ hr, min_le_right _ _, fun x hx ↦ ?_⟩
-  have hSx' := (hSx x fun z ↦ (hx z).trans_le (min_le_left _ _)).1
+  refine ⟨S, hS0, hSD D hD ▸ hS 0, δ, hδ, hδr, fun x hx ↦ ?_⟩
   rw [Lp.eq_zero_iff_ae_eq_zero]
   refine eventually_congr ?_
-  filter_upwards [hSx', hU] with z h hzU
+  filter_upwards [(hSx x hx).1, hU] with z h hzU
   rw [h, hG0 z hzU, sub_zero, Pi.zero_apply]
 
 /-- **Local parametric transversality for quasilinear first-order equations, with parameters in a
@@ -325,21 +353,10 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_add_eq
           ((h : Lp (V × V × V) p μ) z).2.1 + A z (e x z) ((h : Lp (V × V × V) p μ) z).2.2 +
             fderiv ℝ (A z) (e x z) (e h z) ((x : Lp (V × V × V) p μ) z).2.2 +
             fderiv ℝ (G z) (e x z) (e h z) + fderiv ℝ N (x, l) (h, 0) z = φ z) := by
-  -- Cut the coefficients off in the fibre, keeping them on a small ball `ball 0 δ`.
-  obtain ⟨κ, hκ, hκ1, hκr, hκs⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := V) hr
-  have hκc : HasCompactSupport κ := (isCompact_closedBall 0 r).of_isClosed_subset
-    (isClosed_tsupport κ) hκs
-  obtain ⟨δ, hδ, hκδ⟩ := Metric.eventually_nhds_iff_ball.1 hκ1
-  replace hκ := hκ.of_le (m := 1) (by simp)
   have hn : n ≠ 0 := Nat.ne_zero_of_lt hind
   have hn' : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast hn
-  obtain ⟨S, S', hS, hSn, hS0, hSx⟩ := exists_section he hU hn hA hAC hG hκ hκc hκr hκδ hδ
-  have hSD : S' 0 = D := by
-    refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
-    filter_upwards [hD h, (hSx 0 (by simpa using hδ)).2 h, he h, Lp.coeFn_zero (V × V × V) p μ]
-      with z h₁ h₂ h₃ h₄
-    rw [Submodule.coe_zero, h₄] at h₂
-    simp [h₁, h₂, h₃]
+  obtain ⟨S, S', hS, hSn, hS0, hSD, δ, hδ, hδr, hSx⟩ := exists_section he hU hr hn hA hAC hG
+  replace hSD := hSD D hD
   -- The derivative of the section `S x + N (x, l)` of all the equations.
   have hf {q : X × Λ} (hq : ContDiffAt ℝ n N q) :
       HasFDerivAt (fun q : X × Λ ↦ S q.1 + N q)
@@ -362,8 +379,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_add_eq
     ((e.continuous.comp continuous_fst).norm.tendsto' 0 0 (by simp)).eventually_lt_const hδ
   refine ⟨_, inter_mem (inter_mem hU₁ hVo) (hN.eventually (by simp)), Z, hZ, fun x l hxl ↦ ?_⟩
   have hx (z : ℝ × ℝ) : ‖e x z‖ < δ := ((e x).norm_coe_le_norm z).trans_lt hxl.1.2
-  refine ⟨fun z ↦ by simpa [hκδ _ (mem_ball_zero_iff.2 (hx z))] using hκr (e x z),
-    fun hsol hlZ φ ↦ ?_⟩
+  refine ⟨fun z ↦ (hx z).trans_le hδr, fun hsol hlZ φ ↦ ?_⟩
   -- A solution of the equation is a zero of the section, hence regular.
   have hzero : S x + N (x, l) = 0 := by
     refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
@@ -407,15 +423,9 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq [Finite
             fderiv ℝ (A z) (e x z) (e h z) ((x : Lp (V × V × V) p μ) z).2.2 +
             fderiv ℝ (G z) (e x z) (e h z) + ∑ i, c i • fderiv ℝ (g i z) (e x z) (e h z) =
               φ z) := by
-  -- Cut the variations off in the fibre, keeping them on a small ball `ball 0 δ`.
-  obtain ⟨κ, hκ, hκ1, hκr, hκs⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := V) hr
-  have hκc : HasCompactSupport κ := (isCompact_closedBall 0 r).of_isClosed_subset
-    (isClosed_tsupport κ) hκs
-  obtain ⟨δ, hδ, hκδ⟩ := Metric.eventually_nhds_iff_ball.1 hκ1
-  choose N N' hN hNn hN0 hNx using fun i ↦
-    exists_variation he hU (Nat.ne_zero_of_lt hind) (hg i) (hd i) (hκ.of_le (m := 1) (by simp)) hκc
-      hκr hκδ hδ
-  -- Their combinations `∑ cᵢ Nᵢ x` depend on the parameter `c ∈ ℝ^ι` as in the general theorem.
+  choose N N' hN hNn hN0 δ hδ hNx using fun i ↦
+    exists_variation he hU hr (Nat.ne_zero_of_lt hind) (hg i) (hd i)
+  -- The combinations `∑ cᵢ Nᵢ x` depend on the parameter `c ∈ ℝ^ι` as in the general theorem.
   have hNd (x : X) (c : ι → ℝ) : HasFDerivAt (fun q : X × (ι → ℝ) ↦ ∑ i, q.2 i • N i q.1)
       ((∑ i, c i • N' i x).coprod
         (Fintype.linearCombination ℝ fun i ↦ N i x).toContinuousLinearMap) (x, c) := by
@@ -430,17 +440,17 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq [Finite
       (by simp) hD hDF hind (by
         rwa [← Prod.mk_zero_zero, (hNd 0 0).fderiv, ContinuousLinearMap.coprod_comp_inr,
           LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination, funext hN0])
-  have hVo : ∀ᶠ q : X × (ι → ℝ) in 𝓝 0, ‖e q.1‖ < δ :=
-    ((e.continuous.comp continuous_fst).norm.tendsto' 0 0 (by simp)).eventually_lt_const hδ
+  have hVo : ∀ᶠ q : X × (ι → ℝ) in 𝓝 0, ∀ i, ‖e q.1‖ < δ i := eventually_all.2 fun i ↦
+    ((e.continuous.comp continuous_fst).norm.tendsto' 0 0 (by simp)).eventually_lt_const (hδ i)
   refine ⟨_, inter_mem hU₁ hVo, Z, hZ, fun x c hxc ↦ ⟨(hreg x c hxc.1).1, fun hsol hcN φ ↦ ?_⟩⟩
-  have hx (z : ℝ × ℝ) : ‖e x z‖ < δ := ((e x).norm_coe_le_norm z).trans_lt hxc.2
+  have hx (i : ι) (z : ℝ × ℝ) : ‖e x z‖ < δ i := ((e x).norm_coe_le_norm z).trans_lt (hxc.2 i)
   obtain ⟨h, hh⟩ := (hreg x c hxc.1).2 (by
     filter_upwards [hsol, Lp.coeFn_finsetSum_smul Finset.univ c (N · x),
-      ae_all_iff.2 fun i ↦ (hNx i x hx).1] with z h₁ h₂ h₃
+      ae_all_iff.2 fun i ↦ (hNx i x (hx i)).1] with z h₁ h₂ h₃
     simp only [h₂, h₃, h₁]) hcN φ
   refine ⟨h, ?_⟩
   filter_upwards [hh, Lp.coeFn_finsetSum_smul Finset.univ c (N' · x h),
-    ae_all_iff.2 fun i ↦ (hNx i x hx).2 h] with z h₁ h₂ h₃
+    ae_all_iff.2 fun i ↦ (hNx i x (hx i)).2 h] with z h₁ h₂ h₃
   rw [← h₁, (hNd x c).fderiv]
   simp only [ContinuousLinearMap.coprod_apply, map_zero, add_zero, sum_apply, smul_apply, h₂, h₃]
 

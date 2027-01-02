@@ -435,10 +435,11 @@ theorem IsNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_l
     exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_add_eq
       (C := 1) (e := continuousValue p hρ) (fst_ae_eq_continuousValue hρ hp hpt)
       (ae_areaMeasure_mem hUm) hr hA
-      (fun z hz ↦ norm_fiberChartStructure_zero_le_one (hi z hz 0 h0) (hJΦ z hz))
-      hG (fun z hz ↦ inv_sqrt_smul_fiberChartZerothOrder_zero (hi z hz 0 h0) (hF z hz))
+      (fun z hz ↦ norm_fiberChartStructure_le_one (hi z hz 0 h0) (hJΦ z hz))
+      hG (fun z hz ↦ ω.smul_fiberChartZerothOrder_eq_zero (hi z hz 0 h0) (hF z hz) _)
       hN hN0 (coeFn_jetOperator_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF
-        hΦ₂ hG₁ fun z hz ↦ fiberChartStructure_zero_apply (hi z hz 0 h0) (hJΦ z hz)) hD hind hspan
+        hΦ₂ hG₁ fun z hz ↦ fiberChartStructure_apply_eq_I_smul (hi z hz 0 h0) (hJΦ z hz))
+      hD hind hspan
   have hVo : ∀ᶠ q : W1p F U ρ p × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C in 𝓝 0,
       ‖continuousValue p hρ q.1‖ < r :=
     (continuous_fst.tendsto' 0 0 rfl).eventually (eventually_norm_continuousValue_lt hρ hr)

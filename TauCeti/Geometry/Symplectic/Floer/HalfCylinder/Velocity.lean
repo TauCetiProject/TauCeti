@@ -52,9 +52,9 @@ converge to those of `(s, t) ↦ x(t)`, and this gives the convergence.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `mem_periodicSolutions_and_tendsto_mfderiv_of_floer_of_forall_tendsto`: if the loops converge in
-  `C⁰`, then they converge in `C¹` and the limit is an orbit, without the assumption of finite
-  energy.
+* `mem_periodicSolutions_and_tendsto_tangentBundle_mfderiv_atTop_of_floer_of_forall_tendsto`:
+  if the loops converge in `C⁰`, then they converge in `C¹` and the limit is an orbit, without the
+  assumption of finite energy.
 * `mem_periodicSolutions_of_floer_of_tendsto_atTop`: the limit loop is a one-periodic orbit.
 * `tendsto_tangentBundle_mfderiv_atTop_of_floer`: the derivatives of `u` converge in the tangent
   bundle to those of `(s, t) ↦ x(t)`.
@@ -152,7 +152,7 @@ converge to `x` as `s → ∞`, locally uniformly in `t`, then `x` is a one-peri
 the derivatives of `u` converge in the tangent bundle to those of the stationary cylinder over `x`:
 `du(s, t) w → w₂ X_{H_t}(x(t))`, jointly as `s → ∞` and in `t`. Finite energy is not assumed, in
 contrast to `tendsto_tangentBundle_mfderiv_atTop_of_floer`. -/
-theorem mem_periodicSolutions_and_tendsto_mfderiv_of_floer_of_forall_tendsto
+theorem mem_periodicSolutions_and_tendsto_tangentBundle_mfderiv_atTop_of_floer_of_forall_tendsto
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
     (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b : ℝ} {u : ℝ × ℝ → M}

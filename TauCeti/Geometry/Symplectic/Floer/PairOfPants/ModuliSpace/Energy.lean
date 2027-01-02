@@ -168,10 +168,11 @@ theorem isFloerPairOfPants_of_forall_tendsto (hσ : σ.IsNondegenerate)
     obtain ⟨hJq, hJqt, -⟩ := hσ.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
     obtain ⟨h₁, h₂, h₃⟩ := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart
       (hKH q) (hH q) ((hHs q).of_le (by simp)) (hJe q) (by norm_num) hus hfl
-    obtain ⟨hx, hd⟩ := hσ.mem_periodicSolutions_and_tendsto_mfderiv_of_floer_of_forall_tendsto
-      (contMDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
-      (fun α ↦ (hJq q α).of_le (by norm_num)) (hJqt q) h₁ h₂ (b := max T₀ 2 + 1)
-      (fun z hz ↦ h₃ z (by linarith)) (hlim q)
+    obtain ⟨hx, hd⟩ :=
+      hσ.mem_periodicSolutions_and_tendsto_tangentBundle_mfderiv_atTop_of_floer_of_forall_tendsto
+        (contMDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
+        (fun α ↦ (hJq q α).of_le (by norm_num)) (hJqt q) h₁ h₂ (b := max T₀ 2 + 1)
+        (fun z hz ↦ h₃ z (by linarith)) (hlim q)
     have h := hσ.hasLoopLimit_endSign_mul (hHs q) hx (h₁.of_le (by simp))
       fun t ↦ hd t (0, q.endSign)
     simpa only [endChart_eq_positiveEndChart, comp_apply, endSign_mul_endSign_mul] using h

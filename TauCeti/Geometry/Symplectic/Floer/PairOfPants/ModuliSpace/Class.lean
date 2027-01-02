@@ -33,8 +33,6 @@ The Floer equation plays no role in this: the class is that of the underlying ma
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `tendsto_endChart_of_tendsto_positiveEndChart`: convergence along the ends of a map, from the
-  positive end charts to the end charts.
 * `IsFloerPairOfPants.tendsto_input` and `IsFloerPairOfPants.tendsto_output`: the convergence of the
   ends to the loops of the orbits, in the end charts.
 * `IsFloerPairOfPants.productClass_eq_pairOfPantsClass`: the class is that of the underlying map.
@@ -63,23 +61,6 @@ open scoped Manifold
 namespace TauCeti.SmoothTwoForm
 
 open Floer TauCeti.ThricePuncturedSphere.Puncture
-
-/-- **Convergence along the ends in the end charts.** If the loops of a map `u` along every end `q`,
-read in the positive end chart, converge to `t ↦ y_q(±t)`, with the sign of `q`, then in the end
-charts they converge to `y_q`: along the input ends as `s → ∞`, and along the output end as
-`s → -∞`. -/
-theorem tendsto_endChart_of_tendsto_positiveEndChart {M : Type*} [TopologicalSpace M]
-    {u : ℝ × ℝ → M} {y : Puncture → ℝ → M}
-    (h : ∀ q t, Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) (𝓝 (y q (q.endSign * t)))) :
-    (∀ q ≠ .inf, ∀ t : ℝ, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 t) (𝓝 (y q t))) ∧
-      ∀ t : ℝ, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 t) (𝓝 (y .inf t)) := by
-  refine ⟨fun q hq t ↦ ?_, fun t ↦ ?_⟩
-  · have hq₁ : q.endSign = 1 := by cases q <;> simp_all
-    simpa only [positiveEndChart_of_endSign_eq_one hq₁, hq₁, one_mul] using h q t
-  · have h := (h .inf (-t)).comp
-      (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
-    simp only [endSign_inf, neg_mul, one_mul, neg_neg] at h
-    exact h.congr fun z ↦ by simp [Prod.map, positiveEndChart_inf]
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} {M : Type} [TopologicalSpace M] [ChartedSpace G M]

@@ -37,6 +37,9 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   `TauCeti.SmoothTwoForm.fiberChartZerothOrder_eq_zero_iff` says that the latter vanishes exactly
   where `w ↦ Φ w y` solves the Floer equation. The frame of a `C¹` chart is continuous along
   `z ↦ Φ z y` (`TauCeti.Floer.continuousOn_fiberChartFrame_apply`).
+* `TauCeti.Floer.fiberChartStructure_mul_self`, `TauCeti.Floer.fiberChartStructure_apply_eq_I_smul`
+  and `TauCeti.Floer.norm_fiberChartStructure_le_one`: the structure in the chart squares to `-1` if
+  `J` does, and where the frame carries `i` to `J` it is multiplication by `i`, of norm at most one.
 * `TauCeti.Floer.contDiffAt_uncurry_fiberChartStructure` and
   `TauCeti.SmoothTwoForm.contDiffAt_uncurry_fiberChartZerothOrder`: both are `C^m` in `(z, y)`
   jointly, for a `C^(m+1)` chart and `C^m` data.
@@ -197,6 +200,40 @@ theorem fiberChartStructure_eq_iff {Φ : ℝ × ℝ → F → M} {z : ℝ × ℝ
   simp only [← fiberChartFrame_fiberChartStructure_apply J hi, hi.injective.eq_iff,
     ContinuousLinearMap.ext_iff]
 
+/-- Where the frame is invertible and `J` squares to `-1`, so does `fiberChartStructure`. -/
+theorem fiberChartStructure_mul_self {Φ : ℝ × ℝ → F → M} {z : ℝ × ℝ} {y : F}
+    (hi : (fiberChartFrame I Φ z y).IsInvertible)
+    (hJ : ∀ v, J z (Φ z y) (J z (Φ z y) v) = -v) :
+    fiberChartStructure J Φ z y * fiberChartStructure J Φ z y = -1 := by
+  refine ContinuousLinearMap.ext fun v ↦ hi.injective ?_
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
+    fiberChartFrame_fiberChartStructure_apply J hi, fiberChartFrame_fiberChartStructure_apply J hi,
+    hJ]
+  simp
+
+section Complex
+
+variable {J} [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] {Φ : ℝ × ℝ → F → M} {z : ℝ × ℝ} {y : F}
+
+/-- Where the frame is invertible and carries `i` to `J`, `fiberChartStructure` is multiplication by
+`i`. -/
+theorem fiberChartStructure_apply_eq_I_smul (hi : (fiberChartFrame I Φ z y).IsInvertible)
+    (hJΦ : ∀ v, J z (Φ z y) (fiberChartFrame I Φ z y v) =
+      fiberChartFrame I Φ z y (Complex.I • v)) (v : F) :
+    fiberChartStructure J Φ z y v = Complex.I • v :=
+  congr($((fiberChartStructure_eq_iff J hi (T := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)).2 hJΦ) v)
+
+/-- Where the frame is invertible and carries `i` to `J`, `fiberChartStructure` has norm at most
+`1`. -/
+theorem norm_fiberChartStructure_le_one (hi : (fiberChartFrame I Φ z y).IsInvertible)
+    (hJΦ : ∀ v, J z (Φ z y) (fiberChartFrame I Φ z y v) =
+      fiberChartFrame I Φ z y (Complex.I • v)) :
+    ‖fiberChartStructure J Φ z y‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    rw [fiberChartStructure_apply_eq_I_smul hi hJΦ, norm_smul, Complex.norm_I]
+
+end Complex
+
 section Differentiability
 
 variable {Φ : ℝ × ℝ → F → M} {z : ℝ × ℝ} {y : F}
@@ -302,6 +339,15 @@ theorem fiberChartZerothOrder_eq_zero_iff {y : F}
     ω.fiberChartZerothOrder J Ks Kt Φ z y = 0 ↔
       ω.floerOperator J Ks Kt (fun w ↦ Φ w y) z = 0 := by
   rw [← ω.fiberChartFrame_fiberChartZerothOrder J Ks Kt hi, map_eq_zero_iff _ hi.injective]
+
+variable {J Ks Kt} in
+/-- Where the frame is invertible and the map `w ↦ Φ w y` solves the Floer equation, the multiples
+of `fiberChartZerothOrder`, such as its rescaling by a conformal weight, vanish. -/
+theorem smul_fiberChartZerothOrder_eq_zero {y : F}
+    (hi : (fiberChartFrame I Φ z y).IsInvertible)
+    (hF : ω.floerOperator J Ks Kt (fun w ↦ Φ w y) z = 0) (c : ℝ) :
+    c • ω.fiberChartZerothOrder J Ks Kt Φ z y = 0 := by
+  rw [(ω.fiberChartZerothOrder_eq_zero_iff J Ks Kt hi).2 hF, smul_zero]
 
 /-- **The Floer operator in a fibre chart.** For `u w = Φ w (ξ w)`, at a point where the frame is
 invertible, `F(u) = Φ' (ξ_s + A(z, ξ) ξ_t + G(z, ξ))` with `A = fiberChartStructure J Φ` and

@@ -164,17 +164,11 @@ theorem IsFloerChart.exists_isOpen_forall_eqOn {Φ : ℝ × ℝ → F → M} {r 
         (∀ z ∈ U, (u z, v z) ∈ D) → EqOn u v U := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have hU := hρ.isOpen
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hΦ.pos
-  have hfl := hΦ.floerOperator_eq_zero hU hu
   rw [jetOperator_congr_ae ((ae_areaMeasure_mem hU.measurableSet).mono
     fun z hz ↦ hΦ.floerFrameConformalJetCoeff_eq hU hu hσ hK hJ htor hz)] at hD
   obtain ⟨ε, hε, h⟩ := hτ.exists_pos_forall_eqOn_zero_of_isUniformlyC1On
-    (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure (fun z hz ↦ by
-      rw [hΦ.fiberChartStructure_zero hz]
-      exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp [norm_smul])
-    hΦ.isUniformlyC1On_zerothOrder (fun z hz ↦ by
-      rw [(σ.fiberChartZerothOrder_eq_zero_iff _ _ _ (hΦ.isInvertible z hz 0 h0)).2 (hfl z hz),
-        smul_zero]) hD.1 hD.2
+    (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure hΦ.norm_fiberChartStructure_zero_le
+    hΦ.isUniformlyC1On_zerothOrder (hΦ.smul_fiberChartZerothOrder_zero hU hu) hD.1 hD.2
   obtain ⟨D, hDo, hDd, hDξ⟩ :=
     hΦ.exists_isOpen_forall_exists_orthonormalJet_eq_zero hU hρ.pos hε
   refine ⟨D, hDo, hDd, fun hv hvfl hvD z hz ↦ ?_⟩
