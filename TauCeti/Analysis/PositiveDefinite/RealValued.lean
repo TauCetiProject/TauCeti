@@ -28,6 +28,8 @@ estimate and uniform continuity of real positive-definite functions are
 
 * `TauCeti.isPositiveDefiniteSub_ofReal_iff_posSemidef`: a real function is positive definite if
   and only if its real kernel `(s, t) ↦ C(s − t)` is positive semidefinite.
+* `TauCeti.posSemidef_cos_inner_sub`: on a real inner product space the kernel
+  `(x, y) ↦ cos ⟪ω, x − y⟫` is positive semidefinite.
 
 ## References
 
@@ -39,7 +41,7 @@ estimate and uniform continuity of real positive-definite functions are
 
 public section
 
-open scoped ComplexOrder
+open scoped ComplexOrder RealInnerProductSpace
 
 namespace TauCeti
 
@@ -55,5 +57,19 @@ theorem isPositiveDefiniteSub_ofReal_iff_posSemidef :
   · refine (congrArg Matrix.PosSemidef ?_).mp hC.map_ofReal
     ext s t
     simp
+
+/-- The cosine kernel `(x, y) ↦ cos ⟪ω, x − y⟫` is positive semidefinite: its quadratic form is
+`(∑ x, c x * cos ⟪ω, x⟫)² + (∑ x, c x * sin ⟪ω, x⟫)²`. -/
+theorem posSemidef_cos_inner_sub {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (ω : V) : Matrix.PosSemidef fun x y : V ↦ Real.cos ⟪ω, x - y⟫ := by
+  refine ⟨Matrix.IsHermitian.ext fun x y ↦ ?_, fun c ↦ ?_⟩
+  · rw [← neg_sub x y, inner_neg_right, Real.cos_neg, star_trivial]
+  have : (c.sum fun x a ↦ c.sum fun y b ↦ star a * Real.cos ⟪ω, x - y⟫ * b) =
+      (c.sum fun x a ↦ a * Real.cos ⟪ω, x⟫) ^ 2 + (c.sum fun x a ↦ a * Real.sin ⟪ω, x⟫) ^ 2 := by
+    simp only [Finsupp.sum, sq, Finset.sum_mul_sum, ← Finset.sum_add_distrib, inner_sub_right,
+      Real.cos_sub, star_trivial]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [this]
+  positivity
 
 end TauCeti

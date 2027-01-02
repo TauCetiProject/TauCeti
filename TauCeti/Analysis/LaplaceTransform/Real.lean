@@ -46,6 +46,9 @@ Lebesgue-measure (`volume`) result for a Banach target space `E`.
   `x > 0` is `x` times that of the primitive `t ↦ ∫ u in 0..t, f u`.
 * `TauCeti.integral_exp_neg_mul_smul_comp_add_right`: the advance rule, the Laplace integral of
   `t ↦ f (t + δ)` for `δ ≥ 0`.
+* `TauCeti.integrableOn_exp_neg_mul_mul_max_sub_pow`,
+  `TauCeti.integral_exp_neg_mul_mul_max_sub_pow`: the Laplace integral of the truncated power
+  `u ↦ max (u - r) 0 ^ n`, with value `n! / s ^ (n + 1) * exp (-(s * r))` for `n ≠ 0`, `r ≥ 0`.
 -/
 
 public section
@@ -214,5 +217,42 @@ theorem integral_exp_neg_mul_smul_comp_add_right {f : ℝ → E} {x δ : ℝ} (h
   rw [hshift, integral_smul, integral_comp_add_right_Ioi (fun t ↦ Real.exp (-(x * t)) • f t) 0 δ,
     zero_add, ← intervalIntegral.integral_interval_add_Ioi hf
     (hf.mono_set (Ioi_subset_Ioi hδ)), add_sub_cancel_left]
+
+/-! ### Truncated powers -/
+
+private theorem exp_neg_mul_mul_max_sub_pow_eq_zero {n : ℕ} (hn : n ≠ 0) {r : ℝ} (s : ℝ) :
+    ∀ u ∈ Ioi 0 \ Ioi r, Real.exp (-(s * u)) * max (u - r) 0 ^ n = 0 := fun u hu ↦ by
+  simp [max_eq_right (sub_nonpos.2 (not_lt.1 hu.2)), hn]
+
+private theorem exp_neg_mul_mul_max_add_sub_pow_eqOn (n : ℕ) (r s : ℝ) :
+    EqOn (fun u ↦ Real.exp (-(s * (u + r))) * max (u + r - r) 0 ^ n)
+      (fun u ↦ Real.exp (-(s * r)) * (u ^ n * Real.exp (-(s * u)))) (Ioi 0) := fun u hu ↦ by
+  simp only [add_sub_cancel_right, max_eq_left (le_of_lt (mem_Ioi.1 hu)), mul_add, neg_add,
+    Real.exp_add]
+  ring
+
+/-- For `s > 0` the Laplace integrand of the truncated power `u ↦ max (u - r) 0 ^ n` is integrable
+on `(0, ∞)`. -/
+theorem integrableOn_exp_neg_mul_mul_max_sub_pow (n : ℕ) (r : ℝ) {s : ℝ} (hs : 0 < s) :
+    IntegrableOn (fun u ↦ Real.exp (-(s * u)) * max (u - r) 0 ^ n) (Ioi 0) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using integrableOn_pow_mul_exp_neg_mul_Ioi 0 hs
+  refine ((integrableOn_Ioi_comp_add_right_iff (a := 0) (c := r)).1 ?_).of_forall_sdiff_eq_zero
+    measurableSet_Ioi (by simpa using exp_neg_mul_mul_max_sub_pow_eq_zero hn s)
+  exact IntegrableOn.congr_fun ((integrableOn_pow_mul_exp_neg_mul_Ioi n hs).const_mul _)
+    (exp_neg_mul_mul_max_add_sub_pow_eqOn n r s).symm measurableSet_Ioi
+
+/-- **The Laplace transform of a truncated power**: for `n ≠ 0`, `r ≥ 0` and `s > 0`,
+`∫₀^∞ e^{-su} (u - r)₊ⁿ du = n! / s^{n + 1} * e^{-sr}`. -/
+theorem integral_exp_neg_mul_mul_max_sub_pow {n : ℕ} (hn : n ≠ 0) {r s : ℝ} (hr : 0 ≤ r)
+    (hs : 0 < s) :
+    ∫ u in Ioi 0, Real.exp (-(s * u)) * max (u - r) 0 ^ n =
+      n.factorial / s ^ (n + 1) * Real.exp (-(s * r)) := by
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi (Ioi_subset_Ioi hr)
+      (exp_neg_mul_mul_max_sub_pow_eq_zero hn s), ← zero_add r,
+    ← integral_comp_add_right_Ioi (fun u ↦ Real.exp (-(s * u)) * max (u - (0 + r)) 0 ^ n)]
+  simp only [zero_add]
+  rw [setIntegral_congr_fun measurableSet_Ioi (exp_neg_mul_mul_max_add_sub_pow_eqOn n r s),
+    integral_const_mul, integral_pow_mul_exp_neg_mul_Ioi n hs, mul_comm]
 
 end TauCeti
