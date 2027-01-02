@@ -183,7 +183,7 @@ theorem orderEmbOfFin_lt_iff_lt_gapIndex (s : Finset α) {k : ℕ} (h : s.card =
     s.orderEmbOfFin h i < x ↔ i.val < (s.gapIndex x).val := by
   rw [val_gapIndex]
   exact (s.lt_card_filter_iff_apply_orderEmbOfFin_of_imp h i (· < x)
-    (fun _ _ h h' ↦ h.trans_lt h')).symm
+    (fun _ _ _ _ h h' ↦ h.trans_lt h')).symm
 
 /-- For the full set of cuts in `Fin n`, the gap number of `i` is `i.val`. -/
 @[simp] theorem val_gapIndex_univ {n : ℕ} (i : Fin n) :

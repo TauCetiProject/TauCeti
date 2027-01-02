@@ -145,10 +145,7 @@ theorem delBarCoeff_eq_alternatizeUncurryFin {k : ℕ}
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   have hcard : #(I.erase (e b)) = k := by
     rw [card_erase_of_mem (I.orderEmbOfFin_mem hI b), hI, Nat.add_sub_cancel]
-  have herase := removeNth_orderEmbOfFin_symm_eq (e b) I (I.orderEmbOfFin_mem hI b) hI hcard
-  have heb : (⟨e b, I.orderEmbOfFin_mem hI b⟩ : I) = I.orderIsoOfFin hI b :=
-    Subtype.ext (coe_orderIsoOfFin_apply ..).symm
-  rw [heb, OrderIso.symm_apply_apply] at herase
+  have herase := removeNth_orderEmbOfFin I hI b hcard
   have hcoeff : a (I.erase (e b)) =ᶠ[𝓝 z]
       fun y ↦ Θ y (b.removeNth fun c ↦ (Pi.single (e c) 1 : ι → ℂ)) := by
     filter_upwards [ha _ hcard] with y hy

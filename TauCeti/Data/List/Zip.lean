@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Defs
 public import Mathlib.Data.List.Zip
-import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.List.Map2
 
 /-!
 # Zipping lists
 
-The entries of the differences of consecutive entries of a list, closed up by an extra entry `b`,
-are described by `List.getElem_zipWith_sub_tail_append_singleton`. If consecutive entries are
-related by `R`, then a property that `R` implies for a function of two entries holds for all values
-of that function on consecutive entries (`List.IsChain.forall_mem_zipWith_tail_append_singleton`).
+The entries of zipping a binary function `f` over consecutive entries of a list, closed up by an
+extra entry `b`, are described by `List.getElem_zipWith_tail_append_singleton`. If consecutive
+entries are related by `R`, then a property that `R` implies for a function of two entries holds
+for all values of that function on consecutive entries
+(`List.IsChain.forall_mem_zipWith_tail_append_singleton`).
 
 The equation `List.consecutivePairs_cons_cons` splits the first pair from the consecutive pairs of
 the tail, and `List.consecutivePairs_scanl_cons` does the same for the successive values of a left
@@ -43,17 +43,16 @@ theorem consecutivePairs_scanl_cons {α β : Type*} (f : β → α → β) (b : 
       (b, f b a) :: (l.scanl f (f b a)).consecutivePairs := by
   cases l <;> simp [consecutivePairs_cons_cons]
 
-/-- The entry at `i` of the differences of consecutive entries of `l`, closed up by `b`, is the
-difference from `l[i]` to the next entry of `l`, or to `b` at the last index. -/
-theorem getElem_zipWith_sub_tail_append_singleton {G : Type*} [Sub G] {b : G} {l : List G}
-    {i : ℕ} (hi : i < (zipWith (· - ·) (l.tail ++ [b]) l).length) :
-    (zipWith (· - ·) (l.tail ++ [b]) l)[i] =
-      (if h : i + 1 < l.length then l[i + 1] else b) - l[i]'(by simp at hi; omega) := by
+/-- The entry at `i` of zipping `f` over the tail of `l`, closed up by `b`, and `l` itself applies
+`f` to the next entry of `l` (or `b` at the last index) and `l[i]`. -/
+theorem getElem_zipWith_tail_append_singleton {α β : Type*} (f : α → α → β) {b : α} {l : List α}
+    {i : ℕ} (hi : i < (zipWith f (l.tail ++ [b]) l).length) :
+    (zipWith f (l.tail ++ [b]) l)[i] =
+      f (if h : i + 1 < l.length then l[i + 1] else b) (l[i]'(by simp at hi; omega)) := by
   rw [getElem_zipWith]
   split_ifs with h
   · rw [getElem_append_left (by simp; omega), getElem_tail]
-  · rw [getElem_append_right (by simp; omega)]
-    simp
+  · rw [getElem_append_right (by simp; omega), getElem_singleton]
 
 /-- If consecutive entries of `l`, closed up by `b`, are related by `R`, and `R x y` implies
 `P (f y x)`, then `P` holds for the values of `f` at each entry's successor and the entry itself. -/

@@ -83,7 +83,7 @@ theorem getElem_cyclicGaps {l : List ℝ} (hl : l ≠ []) {i : ℕ} (hi : i < l.
     l.cyclicGaps[i] = (if h : i + 1 < l.length then l[i + 1] else l.head hl + 2 * π) -
       l[i]'(by cases l <;> simp_all [cyclicGaps]) := by
   simp_rw [cyclicGaps_of_ne_nil hl]
-  rw [getElem_zipWith_sub_tail_append_singleton]
+  rw [getElem_zipWith_tail_append_singleton]
 
 /-- A single angle leaves one gap, the full circle. -/
 theorem cyclicGaps_singleton (a : ℝ) : [a].cyclicGaps = [2 * π] := by

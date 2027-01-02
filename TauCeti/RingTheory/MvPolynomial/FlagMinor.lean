@@ -309,7 +309,7 @@ theorem exponentEntries_flagDiagonalExponent (I : Finset (Fin n)) :
   have key (hcI : c < #I) :
       c < #{r ∈ I | r.val < j} ↔ (I.orderEmbOfFin rfl ⟨c, hcI⟩).val < j :=
     lt_card_filter_iff_apply_orderEmbOfFin_of_imp I rfl ⟨c, hcI⟩ (fun r : Fin n ↦ r.val < j)
-      fun _ _ hba hp ↦ lt_of_le_of_lt (Fin.le_iff_val_le_val.1 hba) hp
+      fun _ _ _ _ hba hp ↦ lt_of_le_of_lt (Fin.le_iff_val_le_val.1 hba) hp
   split_ifs with h hcj hcj
   · -- Only the row `i_c` contributes to the sum.
     have hcI : c < #I := hcj.2.trans_le (card_le_card (filter_subset _ _))

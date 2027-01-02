@@ -124,7 +124,7 @@ theorem map_gapAfter_orbit (x : UnitAddCircle) (α : ℝ) (N : ℕ) :
   have hO : ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle)) =
       (orbitFract α N).image fun y : ℝ ↦ x + (y : UnitAddCircle) := by
     rw [← coe_inj, coe_image_orbit, Set.image_image, coe_image]
-  rw [gaps_eq_coe, coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _ fun y hy ↦
+  rw [gaps_eq_coe, coe_zipWith_sort_tail_append_singleton_eq_map _ _ (· - ·) fun y hy ↦
     ⟨fun _ hz ↦ gapAfter_orbit_of_isLeast x (coe_orbitFract_subset_Ico α N hy).1 hz,
       fun hmax ↦ gapAfter_orbit_of_isGreatest x hmax⟩]
   conv_lhs => enter [2]; rw [hO]
