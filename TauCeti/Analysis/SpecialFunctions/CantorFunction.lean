@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Analysis.Calculus.Monotone.Series
+import TauCeti.Topology.Instances.CantorSet
 
 /-!
 # The Cantor–Lebesgue function
@@ -51,7 +52,8 @@ theorem on termwise differentiation: a continuous strictly increasing singular f
   `cantorFunction` on the Cantor set.
 * `TauCeti.continuous_cantorFunction`, `TauCeti.monotone_cantorFunction`.
 * `TauCeti.cantorFunction_pos_iff`: `cantorFunction x` is positive exactly for `x > 0`.
-* `TauCeti.image_cantorFunction_cantorSet`: `cantorFunction` maps the Cantor set onto `[0, 1]`.
+* `TauCeti.image_cantorFunction_cantorSet`, `TauCeti.image_cantorFunction_unitInterval`:
+  `cantorFunction` maps both the Cantor set and `[0, 1]` onto `[0, 1]`.
 * `TauCeti.ae_hasDerivAt_cantorFunction`: the derivative of `cantorFunction` is `0` almost
   everywhere.
 * `TauCeti.eVariationOn_cantorFunction`: the total variation of `cantorFunction` is `1`.
@@ -100,9 +102,9 @@ theorem cantorFunction_eq_sSup (x : ℝ) :
     cantorFunction x = sSup ((fun s ↦ ofDigits fun i ↦ cond (s i) (1 : Fin 2) 0) ''
       {s | (cantorSetEquivNatToBool.symm s : ℝ) ≤ x}) := (rfl)
 
-/-- Mathlib's `cantorSetEquivNatToBool.symm` is defined by this formula. -/
 private lemma ternary_eq (s : ℕ → Bool) :
-    ternary s = ofDigits fun i ↦ cond (s i) (2 : Fin 3) 0 := (rfl)
+    ternary s = ofDigits fun i ↦ cond (s i) (2 : Fin 3) 0 :=
+  coe_cantorSetEquivNatToBool_symm s
 
 private lemma range_ternary : range ternary = cantorSet := by
   ext x
@@ -227,6 +229,11 @@ theorem image_cantorFunction_cantorSet : cantorFunction '' cantorSet = Icc 0 1 :
 theorem range_cantorFunction : range cantorFunction = Icc 0 1 :=
   range_cantorFunction_subset.antisymm
     (image_cantorFunction_cantorSet ▸ image_subset_range _ _)
+
+/-- The Cantor function maps `[0, 1]` onto `[0, 1]`. -/
+theorem image_cantorFunction_unitInterval : cantorFunction '' Icc 0 1 = Icc 0 1 :=
+  ((image_subset_range _ _).trans range_cantorFunction_subset).antisymm <|
+    image_cantorFunction_cantorSet.symm.le.trans (image_mono cantorSet_subset_unitInterval)
 
 /-- The Cantor function is continuous, being monotone with an interval as its range. -/
 @[fun_prop]

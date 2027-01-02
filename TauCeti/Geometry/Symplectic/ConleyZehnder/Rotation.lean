@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Geometry.Symplectic.ConleyZehnder.Homotopy
 import TauCeti.LinearAlgebra.Eigenspace.Comp
 
 /-!
 # The Conley–Zehnder index does not depend on the time origin
 
-Let `A : ℝ → Sp(V, ω)` be a continuous path of linear symplectic maps with `A(0) = 1` and
-`A(t + 1) = A(t) A(1)`, such as the fundamental solution of a linear Hamiltonian system with
+Let `A : ℝ → Sp(V, ω)` be a continuous path of linear symplectic maps with `A(t + 1) = A(t) A(1)`,
+so that `A(0) = 1`, such as the fundamental solution of a linear Hamiltonian system with
 one-periodic coefficients. Starting the system at the time `θ` instead of `0` replaces `A` by the
 path `A'(t) = A(t + θ) A(θ)⁻¹`. This file proves that `A` and `A'` have the same Conley–Zehnder
 index over `[0, 1]`, whether or not `A(1)` has the eigenvalue `1`
@@ -49,12 +50,12 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   (ω : SymplecticForm V)
 
 /-- **The Conley–Zehnder index does not depend on the time origin.** Let `A` be a continuous family
-of linear maps preserving `ω`, defined for all times, with `A(0) = 1` and `A(t + 1) = A(t) A(1)`,
-such as the fundamental solution of a one-periodic linear Hamiltonian system. If `Ψ` is the path
-`A` on `[0, 1]` and `Ψ'` is the path `t ↦ A(t + θ) A(θ)⁻¹` of the system started at the time `θ`,
-then `Ψ` and `Ψ'` have the same Conley–Zehnder index. -/
+of linear maps preserving `ω`, defined for all times, with `A(t + 1) = A(t) A(1)`, so that
+`A(0) = 1`, such as the fundamental solution of a one-periodic linear Hamiltonian system. If `Ψ` is
+the path `A` on `[0, 1]` and `Ψ'` is the path `t ↦ A(t + θ) A(θ)⁻¹` of the system started at the
+time `θ`, then `Ψ` and `Ψ'` have the same Conley–Zehnder index. -/
 theorem conleyZehnderIndex_eq_of_apply_add {A : ℝ → V →L[ℝ] V} (hA : Continuous A)
-    (hAω : ∀ t u v, ω (A t u) (A t v) = ω u v) (hA₀ : A 0 = 1)
+    (hAω : ∀ t u v, ω (A t u) (A t v) = ω u v)
     (hA₁ : ∀ t v, A (t + 1) v = A t (A 1 v)) (θ : ℝ) {B₀ B₁ C₀ C₁ : V →L[ℝ] V}
     (Ψ : Path B₀ B₁) (Ψ' : Path C₀ C₁) (hΨω : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v)
     (hΨ'ω : ∀ t u v, ω (Ψ' t u) (Ψ' t v) = ω u v) (hΨ : ∀ t : I, Ψ t = A t)
@@ -67,12 +68,11 @@ theorem conleyZehnderIndex_eq_of_apply_add {A : ℝ → V →L[ℝ] V} (hA : Con
   have hAe (t : ℝ) (v : V) : A t ((e t).symm v) = v := by rw [← he, (e t).apply_symm_apply]
   have heA (t : ℝ) (v : V) : (e t).symm (A t v) = v := (e t).symm_apply_apply v
   have hinv : Continuous fun t ↦ ((e t).symm : V →L[ℝ] V) := by
-    have (t : ℝ) : ((e t).symm : V →L[ℝ] V) = (A t).inverse := by
-      rw [← he', ContinuousLinearMap.inverse_equiv]
-    simp only [this]
-    exact continuous_iff_continuousAt.2 fun t ↦
-      ((contDiffAt_map_inverse (𝕜 := ℝ) (n := 0) (e t)).continuousAt (x := (e t : V →L[ℝ] V))).comp
-        (f := A) hA.continuousAt
+    simpa only [Function.comp_def, ← he', ContinuousLinearMap.inverse_equiv] using
+      ContinuousLinearMap.continuousOn_inverse.comp_continuous hA fun t ↦ ⟨e t, he' t⟩
+  -- `A 0` is the identity, since `A 1 = A 0 A 1` and `A 1` is onto.
+  have hA₀ : A 0 = 1 := ContinuousLinearMap.ext fun v ↦ by
+    simpa [hAe] using (hA₁ 0 ((e 1).symm v)).symm
   have hsymm (t : ℝ) (u v : V) : ω ((e t).symm u) ((e t).symm v) = ω u v := by
     rw [← hAω t, hAe, hAe]
   obtain rfl : B₀ = 1 := by simpa [hA₀] using hΨ 0

@@ -167,6 +167,21 @@ theorem hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero
   simpa using hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha hHper hJ
     hJper hJt (nonempty_rigidFloerTrajectorySpace_of_floerDifferentialKernel_ne_zero h)
 
+/-- The action bound of
+`TauCeti.SmoothTwoForm.hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero` as a potential bound
+with the constant `0`, which is the form in which `TauCeti.NovikovModule.kernelMap` takes it. -/
+theorem hamiltonianAction_le_add_zero_of_floerDifferentialKernel_ne_zero
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J t x))
+    (p₁ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t))
+    (h : floerDifferentialKernel hσ hc hH J p₁ p₀ ≠ 0) :
+    CappedOrbit.hamiltonianAction hσ ha hH p₀ ≤ CappedOrbit.hamiltonianAction hσ ha hH p₁ + 0 :=
+  (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt h).le.trans_eq
+    (add_zero _).symm
+
 section Recapping
 
 variable [PathConnectedSpace M]
@@ -284,8 +299,7 @@ def floerDifferential :
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH) :=
   novikovKernelMap (C := 0) (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH)
     (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH)
-    (fun _ _ h ↦ (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt
-      h).le.trans_eq (add_zero _).symm)
+    (hamiltonianAction_le_add_zero_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt)
     (floerDifferentialKernel_mem_novikovModule hσ ha hc hH hHper hJ hJper hJt hnd)
     fun B x₁ κ₁ x₀ κ₀ ↦ floerDifferentialKernel_vadd_vadd hσ hc hH J x₁ κ₁ x₀ κ₀ B
 

@@ -16,8 +16,11 @@ For a smooth representation and a compact open subgroup of invertible pro-order,
 identifies the fixed smooth functionals with the algebraic dual of the fixed vectors. Its inverse
 extends a functional by precomposing with the averaging projector. This fixed-space dual
 equivalence commutes with smooth transposes for compact open subgroups of invertible pro-order.
-In particular, a fixed smooth functional is determined by its values on the fixed vectors. Every
-smooth functional is fixed by such a subgroup as soon as one exists.
+A smooth functional fixed by a compact subgroup of invertible pro-order, open or not, is determined
+by its values on the fixed vectors (`Representation.smoothDual_ext_of_invariants`). Every smooth
+functional is fixed by a compact open subgroup of invertible pro-order as soon as one exists
+(`Representation.exists_openSubgroup_forall_apply_eq`). In that case the smooth dual also separates
+points, if the module is projective (`Representation.exists_smoothDual_apply_ne_zero`).
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
@@ -53,6 +56,16 @@ theorem exists_openSubgroup_forall_apply_eq {A G V : Type*} [CommSemiring A] [Gr
   have ⟨K, hK, hKA, hl⟩ :=
     exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ.dual hU₀ hA l.property
   ⟨K, hK, hKA, fun k hk ↦ mem_stabilizer_dual_iff.1 (mem_stabilizer.2 (hl k hk))⟩
+
+omit [IsSmooth ρ] in
+/-- Two smooth functionals that are fixed by a compact subgroup of invertible pro-order, on which
+the representation is smooth, agree if they agree on its fixed vectors. -/
+theorem smoothDual_ext_of_invariants (K : Subgroup G) [CompactSpace K] [IsSmooth (ρ.comp K.subtype)]
+    (hK : TauCeti.HasUnitProOrder A K) {l l' : ρ.dual.smoothVectors.toSubmodule}
+    (hl : ∀ u ∈ K, ∀ v, l.val (ρ u v) = l.val v) (hl' : ∀ u ∈ K, ∀ v, l'.val (ρ u v) = l'.val v)
+    (h : ∀ v, (∀ u ∈ K, ρ u v = v) → l.val v = l'.val v) : l = l' :=
+  Subtype.ext <| linearMap_ext_of_invariants (ρ.comp K.subtype) hK (fun u ↦ hl u u.property)
+    (fun u ↦ hl' u u.property) fun v hv ↦ h v fun u hu ↦ hv ⟨u, hu⟩
 
 section Invariants
 
@@ -116,21 +129,6 @@ theorem smoothDualInvariantsEquiv_apply
   simp only [smoothDualInvariantsEquiv, LinearEquiv.trans_apply,
     dualInvariantsEquivOfProjection_apply, smoothDualInvariantsEquivAlgebraic_apply]
 
-include hU in
-/-- Two smooth functionals that are fixed by a compact open subgroup of invertible pro-order agree
-if they agree on its fixed vectors. -/
-theorem smoothDual_ext_of_invariants {l l' : ρ.dual.smoothVectors.toSubmodule}
-    (hl : ∀ u ∈ U, ∀ v, l.val (ρ u v) = l.val v) (hl' : ∀ u ∈ U, ∀ v, l'.val (ρ u v) = l'.val v)
-    (h : ∀ v, (∀ u ∈ U, ρ u v = v) → l.val v = l'.val v) : l = l' := by
-  have mem {m : ρ.dual.smoothVectors.toSubmodule} (hm : ∀ u ∈ U, ∀ v, m.val (ρ u v) = m.val v) :
-      m ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule)
-        (ρ.smoothDual.comp U.toSubgroup.subtype) :=
-    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer_smoothDual_iff.2 (hm u hu)
-  refine congrArg Subtype.val <| (ρ.smoothDualInvariantsEquiv U hU).injective
-    (a₁ := ⟨l, mem hl⟩) (a₂ := ⟨l', mem hl'⟩) <| LinearMap.ext fun v ↦ ?_
-  rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply]
-  exact h v fun u hu ↦ mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 v.property hu)
-
 /-- The inverse fixed-space dual equivalence extends a functional by averaging its argument
 over `U` before evaluation. -/
 @[simp]
@@ -191,8 +189,22 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_iff_dualMap_surje
       (σ.smoothDualInvariantsEquiv U hU).apply_symm_apply]
     exact hm
 
-
 end Invariants
+
+/-- A nonzero vector of a smooth representation on a projective module has a nonzero value under
+some smooth functional, as soon as one compact open subgroup of invertible pro-order exists. -/
+theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ≠ 0) :
+    ∃ l : ρ.dual.smoothVectors.toSubmodule, l.val v ≠ 0 := by
+  obtain ⟨U, hUc, hU, hUv⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ
+    hU₀ hA (IsSmooth.mem_smoothVectors v)
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
+  have : IsSmooth (ρ.comp U.toSubgroup.subtype) := .comp continuous_subtypeVal
+  -- A linear form `l` with `l v ≠ 0`, precomposed with the average over `U`, is smooth.
+  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
+  refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
+  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU <|
+    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 (hUv u hu)]
 
 section Field
 
