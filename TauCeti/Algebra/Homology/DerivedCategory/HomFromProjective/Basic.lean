@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.Single.Projective
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.Homology.Basic
 
 /-!
 # Morphisms from a projective object placed in one degree
@@ -69,11 +70,9 @@ theorem homologyFunctor_map_bijective_of_projective (P : C) [Projective P]
     · rw [← sub_eq_zero]
       obtain ⟨g, hg⟩ := CochainComplex.IsKProjective.Q_map_surjective K L (φ₁ - φ₂)
       rw [← hg]
-      obtain ⟨ho⟩ := CochainComplex.nonempty_homotopy_zero_of_homologyMap_eq_zero g (by
-        have h := homologyFunctorFactors_hom_naturality g n
-        rw [hg, H.map_sub, hφ, sub_self, zero_comp] at h
-        exact (Iso.cancel_iso_hom_left ((homologyFunctorFactors C n).app K) _ _).1
-          (h.symm.trans comp_zero.symm))
+      obtain ⟨ho⟩ := CochainComplex.nonempty_homotopy_zero_of_homologyMap_eq_zero g <|
+        ((homologyFunctor_map_Q_map_eq_iff g 0 n).1 (by simpa [hg, sub_eq_zero] using hφ)).trans
+          (homologyMap_zero K L n)
       exact (Q_map_eq_of_homotopy C ho).trans (Q.map_zero _ _)
     · obtain ⟨g, hg⟩ := CochainComplex.exists_homologyMap_eq_of_projective (L := L) (n := n)
         ((singleObjHomologySelfIso _ n P).inv ≫ η.inv.app K ≫ ψ ≫ η.hom.app L)
@@ -88,6 +87,7 @@ theorem homologyFunctor_map_bijective_of_projective (P : C) [Projective P]
     simp only [Function.comp_apply, Functor.mapIso_hom, Iso.symm_hom, ← H.map_comp,
       Category.assoc, Iso.inv_hom_id, Category.comp_id]
   rw [h]
+  -- `Iso.homToEquiv` is composition with the isomorphism by definition.
   exact ((H.mapIso e).homToEquiv.bijective.comp key).comp e.symm.homToEquiv.bijective
 
 end DerivedCategory
