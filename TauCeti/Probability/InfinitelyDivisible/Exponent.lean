@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
-public import TauCeti.Data.Real.Truncation
 public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
@@ -310,8 +309,7 @@ theorem integrable_indicator_sq (T : LevyTriplet) :
 truncation shrinks. -/
 theorem tendsto_truncSecondMoment_levyMeasure_nhdsGT_zero (T : LevyTriplet) :
     Tendsto (fun c : ℝ => truncSecondMoment T.levyMeasure c) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
-  TauCeti.tendsto_truncSecondMoment_nhdsGT_zero (T.levyMeasure) one_pos
-    ((integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq)
+  TauCeti.tendsto_truncSecondMoment_nhdsGT_zero (T.levyMeasure)
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
     Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=

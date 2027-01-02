@@ -113,8 +113,7 @@ theorem truncate_add_indicator_Ioi_eq_self_of_nonneg (c : ℝ) {x : ℝ} (hx : 0
       have hmem : x ∈ Ioi c := mem_Ioi.mpr hxc
       rw [indicator_of_notMem hnot, indicator_of_mem hmem]; simp
     · have hle : x ≤ c := le_of_not_gt hxc
-      have hmem : x ∈ Ioc 0 c := mem_Ioc.mpr ⟨hx0, hle⟩
-      have hnot : x ∉ Ioi c := not_lt.mpr hle
+      have hmem : x ∈ Ioc 0 c := mem_Ioc.mpr ⟨hx0, hle⟩; have hnot : x ∉ Ioi c := not_lt.mpr hle
       rw [indicator_of_mem hmem, indicator_of_notMem hnot]; simp
 /-- Truncation is an odd function of the observation. -/
 @[simp] theorem truncate_neg (c x : ℝ) : truncate c (-x) = -truncate c x := by

@@ -10,9 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Triplet calculations for the spectrally positive stable law
 For `1 < α < 2`, the triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent and
-affine scalings. The normalization makes the integral of `Real.expNegRemainder y` against the Lévy
-measure equal `y ^ α` for `y ≥ 0`, which identifies the limit in the Laplace asymptotics of the
-summands. -/
+affine scalings; the `Real.expNegRemainder y` integral against the Lévy measure equals `y ^ α`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -92,8 +90,7 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
     rw [tripletLogLaplace_spectrallyPositiveStableTriplet hα hypos.le, Real.rpow_sub hypos,
       Real.rpow_one]
   have heq := tendsto_nhds_unique hpow hrel; linarith
-/-- For `c > 0`, `c` times the drift of the triplet's image under `x ↦ c⁻¹ * x` is
-`-∫ r in Ioi c, r ∂T.levyMeasure`, with `T = spectrallyPositiveStableTriplet α hα`. -/
+/-- For `c > 0`, `(T.mapAffine c⁻¹ 0).drift = -(∫ r in Ioi c, r ∂T.levyMeasure) / c`. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : 0 <
   c) : c * ((spectrallyPositiveStableTriplet α hα).mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift =
   -∫ r in Ioi c, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
@@ -103,15 +100,13 @@ theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : 
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
   have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
   rw [h, habs, spectrallyPositiveStableTriplet_drift_eq hα]; field_simp [hc.ne']; ring
-/-- For `y ≥ 0`, `r ↦ expNegRemainder y r` is integrable against the Lévy measure of
-`spectrallyPositiveStableTriplet α hα`. -/
+/-- For `y ≥ 0`, `expNegRemainder y` is integrable against the Lévy measure of the triplet. -/
 theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2)
     {y : ℝ} (hy : 0 ≤ y) : Integrable (fun r : ℝ => Real.expNegRemainder y r)
       (spectrallyPositiveStableTriplet α hα).levyMeasure := LevyTriplet.integrable_expNegRemainder _
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos) hy
-/-- For `y ≥ 0`, the integral of `expNegRemainder y` against the Lévy measure of
-`spectrallyPositiveStableTriplet α hα` is `y ^ α`. -/
+/-- For `y ≥ 0`, `∫ r, expNegRemainder y r ∂T.levyMeasure = y ^ α`. -/
 theorem integral_expNegRemainder_spectrallyPositiveStableTriplet_eq {α : ℝ} (hα : α ∈ Ioo 1 2)
     {y : ℝ} (hy : 0 ≤ y) : (∫ r, Real.expNegRemainder y r ∂
       (spectrallyPositiveStableTriplet α hα).levyMeasure) = y ^ α := by

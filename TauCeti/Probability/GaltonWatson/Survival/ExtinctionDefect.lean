@@ -4,19 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.GaltonWatson.Defect
+public import TauCeti.Probability.GaltonWatson.Defect.Basic
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.ScaledRoot
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Topology.Order.Monotone.JointContinuity
 /-!
 # The generating-function defect and its Laplace limit
-If the shifted sums `∑_{i < n} (ξ i - 1)` (the Łukasiewicz walk) divided by an eventually positive
-norming `B n` converge to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then `D u = f (1 - u) - (1 - u)`
-satisfies `n D (y / B n) → y ^ α` for `y > 0`.
+If the shifted Łukasiewicz walk divided by a norming `B n` converges to `S₀(α, 1, s_α, m_α)` with
+`1 < α < 2`, then `D u = f (1 - u) - (1 - u)` satisfies `n D (y / B n) → y ^ α` for `y > 0`.
 ## References
-* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, theorem
-  `Survival.tendsto_realGF_expansion`; earlier Lean formalization, proof here independent. -/
+* I. Kortchemski, *random-trees-lean*, theorem `Survival.tendsto_realGF_expansion`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -44,15 +43,13 @@ private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProba
     filter_upwards with ω; rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
       Real.expNegRemainder_mul_div _ _ B hB]
   rw [hD, hscale]
-/-- **Fixed-scale defect limit:** if the shifted sums `∑_{i < n} (ξ i - 1)` (the Łukasiewicz walk)
-divided by an eventually positive `B n` converge to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then
-`n D (y / B n) → y ^ α` for `y > 0`. -/
+/-- **Fixed-scale defect limit:** if the shifted Łukasiewicz walk divided by `B n` converges to
+`S₀(α, 1, s_α, m_α)` (`1 < α < 2`), then `n D (y / B n) → y ^ α` for `y > 0`. -/
 theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ →
-  ℝ} (hα : α ∈ Ioo 1 2) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ
+  ℝ} (hα : α ∈ Ioo 1 2) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ
   ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ ↦ ν))
   atTop (𝓝 (∫ y, F y ∂(stableMeasure α 1 (stableScale α) (stableLocation α))))) {y : ℝ} (hy : 0 < y)
   : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop (𝓝 (y ^ α)) := by
-  -- Stage 1: stable-limit consequences and integrability of the centered offspring law.
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
@@ -65,6 +62,11 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
     simpa only [P, X] using hhiid.identDistrib i 0
   have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q)
     (by simpa only [Q] using hconv)
+  have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
+      simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
+  have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
+    hindep.eventually_pos_norming_of_tendstoInDistribution hident hlower hα
+      (by simpa only [P, X, Q, sub_zero] using hconvQ)
   have hBtop : Tendsto B atTop atTop :=
     tendsto_norming_atTop_of_tendstoInDistribution hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
@@ -73,16 +75,12 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
       hindep hident hQstable hα.1 hconvQ 0
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
-  have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
-      simp only [X]
-      have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
-      linarith
   -- Stage 2: the exponential-remainder integral `T n z` and its monotonicity in the scale variable.
   let T : ℕ → ℝ → ℝ := fun n z => (n : ℝ) * ∫ ω, Real.expNegRemainder z (X 0 ω / B n) ∂P
   have hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α)) := by
     intro z hz
     have h := ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_expNegRemainder hindep
-      hident hlower hα hB (by simpa only [P, X, Q, sub_zero] using hconvQ) hz
+      hident hlower hα (by simpa only [P, X, Q, sub_zero] using hconvQ) hz
     simpa only [T, Q] using h
   have hTmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (T n) (Set.Ioi (0 : ℝ)) := by
     filter_upwards [hB] with n hBn; intro z hz w hw hzw
@@ -92,8 +90,7 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
           Set.Ioi_subset_Ici_self) hz hw hzw) (Nat.cast_nonneg n)
   -- Stage 3: change variable to z n = -B n log (1 - y / B n) and use the moving-point limit.
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
-    filter_upwards [hBtop.eventually_gt_atTop y] with n hn
-    have hBn : 0 < B n := lt_trans hy hn
+    filter_upwards [hBtop.eventually_gt_atTop y] with n hn; have hBn : 0 < B n := lt_trans hy hn
     exact ⟨div_pos hy hBn, (div_lt_one hBn).2 hn⟩
   have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hBtop
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
@@ -103,7 +100,6 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
       (F := fun z n => T n z) (I := Set.Ioi (0 : ℝ)) (Ioi_mem_nhds hy) hTmono
       (Real.continuousAt_rpow_const y α (Or.inl hy.ne'))
       ((eventually_gt_nhds hy).mono fun z hz => hphi z hz) hzlim tendsto_id
-  -- Stage 4: identify the defect with the exponential-remainder integral `T n z` and conclude.
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos
     have h := pgfDefect_eq_mul_integral_infinitePi hcrit hBpos.ne' (div_pos hy hBpos) hn.2

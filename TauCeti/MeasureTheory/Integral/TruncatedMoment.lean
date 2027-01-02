@@ -48,8 +48,7 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
 * `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
-* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` if `y²`
-  is integrable on some symmetric interval `[-r, r]` with `r > 0`.
+* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` for every measure.
 -/
 
 public section
@@ -318,36 +317,40 @@ theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
     have hpre : (fun y : ℝ => a * y) ⁻¹' Icc (-x) x = Icc (-(|a|⁻¹ * x)) (|a|⁻¹ * x) := by
       ext y
       simp only [Set.mem_preimage, Set.mem_Icc, ← abs_le, ← abs_le, abs_mul]
-      have hapos : 0 < |a| := abs_pos.mpr ha
-      refine ⟨fun h => ?_, fun h => ?_⟩
+      have hapos : 0 < |a| := abs_pos.mpr ha; refine ⟨fun h => ?_, fun h => ?_⟩
       · rw [inv_mul_eq_div, le_div_iff₀ hapos]; linarith [mul_comm |y| |a|]
       · have h2 := mul_le_mul_of_nonneg_left h hapos.le
         rwa [← mul_assoc, mul_inv_cancel₀ hapos.ne', one_mul] at h2
     rw [hpre, show (fun y : ℝ => (a * y) ^ 2) = fun y => a ^ 2 * y ^ 2 by funext y; ring,
       integral_const_mul]
-/-- The truncated second moment tends to `0` at `0⁺` when `y²` is integrable on `[-r, r]` for
-some `r > 0`. -/
-theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) {r : ℝ} (hr : 0 < r)
-    (hint : IntegrableOn (fun y : ℝ => y ^ 2) (Icc (-r) r) μ) :
+/-- The truncated second moment tends to `0` at `0⁺`. -/
+theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) :
     Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-  simp_rw [truncSecondMoment_def]
-  have hmem : ∀ᵐ x ∂μ, ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
-    refine .of_forall fun x => ?_; by_cases hx : x = 0
-    · subst hx; filter_upwards [self_mem_nhdsWithin] with c hc; simp [hc.le]
-    · have hpos : 0 < |x| := abs_pos.mpr hx
+  by_cases h : ∃ r : ℝ, 0 < r ∧ IntegrableOn (fun y : ℝ => y ^ 2) (Icc (-r) r) μ
+  · obtain ⟨r, hr, hint⟩ := h
+    simp_rw [truncSecondMoment_def]
+    have hmem : ∀ᵐ x ∂μ, ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
+      refine .of_forall fun x => ?_; by_cases hx : x = 0
+      · subst hx; filter_upwards [self_mem_nhdsWithin] with c hc; simp [hc.le]
+      · have hpos : 0 < |x| := abs_pos.mpr hx
+        filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+          (eventually_lt_nhds hpos)] with c hc
+        have hnot : x ∉ Icc (-c) c := fun h => by
+          have hc' : c < |x| := hc; linarith [abs_le.mpr ⟨h.1, h.2⟩, hc']
+        simp [hnot, hx]
+    have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-r) r := by
       filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
-        (eventually_lt_nhds hpos)] with c hc
-      have hnot : x ∉ Icc (-c) c := fun h => by
-        have hc' : c < |x| := hc
-        linarith [abs_le.mpr ⟨h.1, h.2⟩, hc']
-      simp [hnot, hx]
-  have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-r) r := by
-    filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
-      (eventually_lt_nhds hr)] with c hc
-    have hc' : c < r := hc
-    exact fun x hx => ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
-  have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
-    measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
-    (measurableSet_singleton 0) hmem hsub
-  simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
+        (eventually_lt_nhds hr)] with c hc
+      have hc' : c < r := hc
+      exact fun x hx => ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
+    have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
+      measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
+      (measurableSet_singleton 0) hmem hsub
+    simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
+  · have hev : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), truncSecondMoment μ c = (0 : ℝ) := by
+      filter_upwards [self_mem_nhdsWithin] with c hc
+      have hnotint : ¬ Integrable (fun y : ℝ => y ^ 2) (μ.restrict (Icc (-c) c)) := by
+        intro hi; exact h ⟨c, hc, hi⟩
+      rw [truncSecondMoment_def, integral_undef hnotint]
+    exact tendsto_const_nhds.congr' (hev.mono fun c hc => hc.symm)
 end TauCeti

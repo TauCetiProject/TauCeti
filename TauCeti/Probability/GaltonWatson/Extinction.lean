@@ -65,8 +65,6 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
 * `TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero`: if `0 < m ≤ 1` and `ν` is
   not the point mass at `1`, the survival probabilities `1 - f^[j] 0` tend to `0` from above.
-* `TauCeti.Probability.one_sub_iterate_pgf_zero_succ_lt`: if `m ≠ 0` and `ν {0} ≠ 0`, the
-  survival probabilities `1 - f^[j] 0` strictly decrease.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
@@ -297,43 +295,6 @@ theorem _root_.TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_nhdsGT_zero
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · exact tendsto_one_sub_iterate_pgf_zero hm h1
   · exact Eventually.of_forall fun j => one_sub_iterate_pgf_zero_pos (ν := ν) hm0 j
-/-- For an offspring law of nonzero mean, `pgf id ν` is strictly increasing on `[0, 1]`. -/
-private theorem strictMonoOn_pgf_of_offspringMean_ne_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    (hm0 : ν.offspringMean ≠ 0) : StrictMonoOn (pgf id ν) (Icc (0 : ℝ) 1) := by
-  have hpos : ∃ k : ℕ, 0 < k ∧ ν {k} ≠ 0 := by
-    by_contra hcon
-    rw [not_exists] at hcon
-    have hzero : ν {0}ᶜ = 0 := by
-      rw [show ({0} : Set ℕ)ᶜ = ⋃ k : ℕ, ({k + 1} : Set ℕ) by
-        ext x; simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_iUnion]
-        exact ⟨fun hx => ⟨x - 1, by omega⟩, by rintro ⟨k, rfl⟩; omega⟩]
-      exact measure_iUnion_null fun k => by
-        by_contra hk; exact hcon (k + 1) ⟨Nat.succ_pos k, hk⟩
-    exact hm0 (Measure.offspringMean_eq_zero_iff.2 hzero)
-  obtain ⟨k, hk, hνk⟩ := hpos
-  intro s hs t ht hst
-  exact hasSum_lt (i := k) (fun n => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hs.1 hst.le n)
-      measureReal_nonneg) (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hst hs.1 hk.ne')
-        (ENNReal.toReal_pos hνk (measure_ne_top ν _)))
-    (hasSum_pgf ν (by rw [abs_of_nonneg hs.1]; exact hs.2))
-    (hasSum_pgf ν (by rw [abs_of_nonneg ht.1]; exact ht.2))
-/-- For an offspring law of nonzero mean with `ν {0} ≠ 0`, the survival probabilities
-`s j = 1 - f^[j] 0` strictly decrease. -/
-theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_succ_lt
-    (hm0 : ν.offspringMean ≠ 0) (h0 : ν {0} ≠ 0) (j : ℕ) :
-    1 - (pgf id ν)^[j + 1] 0 < 1 - (pgf id ν)^[j] 0 := by
-  have hmono := strictMonoOn_pgf_of_offspringMean_ne_zero hm0
-  have hlt : ∀ j : ℕ, (pgf id ν)^[j] 0 < (pgf id ν)^[j + 1] 0 := by
-    intro j
-    induction j with
-    | zero =>
-        rw [zero_add, Function.iterate_zero, Function.iterate_one, id_eq, pgf_zero,
-          Measure.real_def]
-        exact ENNReal.toReal_pos h0 (measure_ne_top ν _)
-    | succ j ih =>
-        simpa only [Function.iterate_succ_apply'] using
-          hmono (iterate_pgf_zero_mem_Icc ν j) (iterate_pgf_zero_mem_Icc ν (j + 1)) ih
-  linarith [hlt j]
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=

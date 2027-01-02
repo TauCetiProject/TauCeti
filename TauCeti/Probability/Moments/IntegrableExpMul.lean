@@ -75,7 +75,8 @@ moments are dominated by those of a measure for which it is finite.
   `ProbabilityTheory.HasLaw.integrableExpSet_eq` — exponential-integrability domains transport
   along a random variable with a prescribed law, for general observables and the identity.
 * `MeasureTheory.Integrable.expNegRemainder_comp` — for an integrable variable bounded below a.e.
-  and `y ≥ 0`, `ω ↦ Real.expNegRemainder y (X ω)` is integrable; the Laplace-defect integrand.
+  under a finite measure and `y ≥ 0`, `ω ↦ Real.expNegRemainder y (X ω)` is integrable; the
+  Laplace-defect integrand.
 * `MeasureTheory.Integrable.monotoneOn_integral_expNegRemainder` — for an integrable variable
   bounded below a.e. under a finite measure, `z ↦ ∫ ω, Real.expNegRemainder z (X ω) ∂P` is
   monotone on `[0, ∞)`.

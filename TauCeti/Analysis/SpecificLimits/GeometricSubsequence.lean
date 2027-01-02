@@ -106,12 +106,9 @@ theorem exists_monotone_tendsto_div_pow {u : ℕ → ℝ}
     exists_tendsto_atTop_tendsto_div_nhds_one hu hratio hv
   have hn_mono : Monotone n := by
     intro j k hjk
-    by_contra hlt
-    have hlt' : n k < n j := not_le.mp hlt
-    have h1 := hn_lt j (n k) hlt'
-    have h2 := hn_ge k
-    have hpow : q ^ j ≤ q ^ k := pow_le_pow_right₀ hq.le hjk
-    linarith
+    by_contra hlt; have hlt' : n k < n j := not_le.mp hlt
+    have h1 := hn_lt j (n k) hlt'; have h2 := hn_ge k
+    have hpow : q ^ j ≤ q ^ k := pow_le_pow_right₀ hq.le hjk; linarith
   exact ⟨n, hn_mono, hn_top, hn_ratio, hn_ge, hn_lt⟩
 
 /-- A sequence asymptotic to the geometric levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`:

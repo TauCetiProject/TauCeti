@@ -8,10 +8,9 @@ public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 /-!
 # Behaviour of the Laplace exponent at zero
-For a Lévy triplet `T = (b, σ², ν)` with `ν` carried by `[0, ∞)` and integrable `x` over `(1, ∞)`,
-`ψ_T(y) / y → -(b + ∫_{(1, ∞)} x ν(dx))` as `y → 0⁺`; the exponential-remainder integral is
-expressed through `ψ_T`. The slope at zero identifies the drift of a centred law from its Laplace
-exponent. -/
+For a triplet `T = (b, σ², ν)` with `ν` carried by `[0, ∞)` and integrable `x` over `(1, ∞)`,
+`ψ_T(y) / y → -(b + ∫_{(1, ∞)} x ν(dx))` as `y → 0⁺`; the slope at zero identifies the drift of a
+centred law from its Laplace exponent. -/
 public section
 noncomputable section
 open MeasureTheory Filter Set Topology
@@ -45,8 +44,7 @@ private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 �
       Real.expNegRemainder_le_mul (mul_nonneg hy0.le hr)
     rw [Real.expNegRemainder_def] at h0 h1
     have hdiv : |Real.exp ((-y) * r) - 1| / y ≤ r := by
-      refine div_le_iff₀ hy0 |>.2 ?_
-      rw [abs_le]
+      refine div_le_iff₀ hy0 |>.2 ?_; rw [abs_le]
       exact ⟨by linarith, by linarith [mul_nonneg hy0.le hr]⟩
     simp only [Set.indicator_of_notMem (show r ∉ Iic (1 : ℝ) from hr1),
       Set.indicator_of_mem (show r ∈ Ioi (1 : ℝ) from mem_Ioi.mpr hrgt), zero_add]
@@ -64,11 +62,9 @@ private theorem tendsto_levyLaplaceIntegrand_div_of_nonneg {r : ℝ} (hr : 0 ≤
     refine hslope.congr' ?_; filter_upwards [self_mem_nhdsWithin] with y _; simp [div_eq_inv_mul]
   have hf_eq : -((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) = -r + Real.truncate 1 r := by
     have h := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hr; linarith
-  rw [hf_eq]
-  have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
+  rw [hf_eq]; have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
   refine hsum.congr' ?_; filter_upwards [self_mem_nhdsWithin] with y hypos
-  have hy0 : 0 < y := hypos
-  rw [levyLaplaceIntegrand_def]; field_simp [hy0.ne']
+  have hy0 : 0 < y := hypos; rw [levyLaplaceIntegrand_def]; field_simp [hy0.ne']
 /-- For `r ≥ 0`, `Real.expNegRemainder y r = levyLaplaceIntegrand y r + y r 1_{r > 1}`. -/
 theorem expNegRemainder_eq_levyLaplaceIntegrand_add {r : ℝ} (hr : 0 ≤ r) (y : ℝ) :
     Real.expNegRemainder y r = levyLaplaceIntegrand y r +
@@ -100,8 +96,7 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.lev
     filter_upwards [hν] with r hr; rw [Real.norm_eq_abs]
     exact abs_levyLaplaceIntegrand_div_le_of_nonneg hr hypos hy1
   -- Stage 2: pointwise limit and dominated convergence for the integral.
-  let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r))
-  have hlim : ∀ᵐ r ∂T.levyMeasure,
+  let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r)); have hlim : ∀ᵐ r ∂T.levyMeasure,
       Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ)) (𝓝 (f r)) := by
     filter_upwards [hν] with r hr; exact tendsto_levyLaplaceIntegrand_div_of_nonneg hr
   have hlimInt : Tendsto (fun y : ℝ => ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure)
@@ -116,15 +111,13 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.lev
       dsimp only [f]; simp only [Pi.neg_apply]
       rw [integral_neg, integral_indicator measurableSet_Ioi]
     simpa only [hval] using h
-  -- Stage 3: assemble the triplet decomposition and pass to the limit.
   have hgauss : Tendsto (fun y : ℝ => (T.gaussVar : ℝ) * y / 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     have h : Tendsto (fun y : ℝ => y) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
       tendsto_id.mono_left nhdsWithin_le_nhds
     simpa using (h.const_mul (T.gaussVar : ℝ)).div_const 2
   have htriplet : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), tripletLogLaplace T y / y =
       -T.drift + (T.gaussVar : ℝ) * y / 2 + ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure := by
-    filter_upwards [self_mem_nhdsWithin] with y hypos
-    have hy0 : 0 < y := hypos
+    filter_upwards [self_mem_nhdsWithin] with y hypos; have hy0 : 0 < y := hypos
     rw [tripletLogLaplace_def, add_div, add_div]
     have h1 : (-T.drift * y) / y = -T.drift := by field_simp [hy0.ne']
     have h2 : ((T.gaussVar : ℝ) * y ^ 2 / 2) / y = (T.gaussVar : ℝ) * y / 2 := by

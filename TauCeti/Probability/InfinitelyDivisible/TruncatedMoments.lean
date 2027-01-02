@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 public import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 

@@ -9,21 +9,12 @@ public import TauCeti.Probability.GaltonWatson.Survival.Slack
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 /-!
 # Extinction at the stable scale
-For an offspring law whose Łukasiewicz walk (the shifted sums `∑_{i < n} (ξ i - 1)`) has the
-spectrally positive `α`-stable limit with Laplace exponent `λ ^ α` (`1 < α < 2`) along a norming
-`B`, at time scale `k n ∼ δ n / B n` with `δ > 0` we prove
-`B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`; criticality is derived from the limit
-hypotheses, and the time-scale limit forces eventual positivity of `B`.
+For an offspring law whose Łukasiewicz walk has the spectrally positive `α`-stable limit with
+Laplace exponent `λ ^ α` (`1 < α < 2`) along a norming `B`, at time scale `k n ∼ δ n / B n` with
+`δ > 0`, `B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`; criticality follows from the
+limit hypotheses, and the time-scale limit forces eventual positivity of `B`.
 ## References
-* T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching processes*,
-  Astérisque 281, Société Mathématique de France, 2002, Theorem 2.3.2 and condition (2.28), p. 53.
-* R. S. Slack, *A branching process with mean one and possibly infinite variance*, Z.
-  Wahrscheinlichkeitstheorie verw. Gebiete 9 (1968), 139–145; I. Kortchemski, *A simple proof of
-  Duquesne's theorem on contour processes of conditioned Galton–Watson trees*, Séminaire de
-  Probabilités XLV (2013), 537–558.
-* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, theorem
-  `Survival.tendsto_survivalProb_scaled` in `BGW.StableTrees`; earlier Lean formalization, proof
-  here independent. -/
+* Duquesne–Le Gall (2002), Theorem 2.3.2; Slack (1968); Kortchemski (2013), *random-trees-lean*. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -36,8 +27,7 @@ private theorem pgfDefectRatioInv_eq_of_one_le {ν : Measure ℕ} {t : ℝ} (ht 
   unfold pgfDefectRatioInv; rw [max_eq_right ht, div_inv_eq_mul, mul_comm]
 private theorem pgfDefectRatioInv_antitone {ν : Measure ℕ} [IsProbabilityMeasure ν] :
     Antitone (pgfDefectRatioInv ν) := by
-  intro a b hab
-  have hmax : max 1 a ≤ max 1 b := max_le_max le_rfl hab
+  intro a b hab; have hmax : max 1 a ≤ max 1 b := max_le_max le_rfl hab
   have hmem (x : ℝ) : (max 1 x)⁻¹ ∈ Ioc (0 : ℝ) 1 :=
     ⟨inv_pos.mpr (zero_lt_one.trans_le (le_max_left _ _)), inv_le_one_of_one_le₀ (le_max_left _ _)⟩
   have hinv_le : (max 1 b)⁻¹ ≤ (max 1 a)⁻¹ :=
@@ -92,8 +82,7 @@ private theorem tendsto_natCast_mul_pgfDefect_iterate_div {ν : Measure ℕ} [Is
     have hprod_ne : (k n : ℝ) * B n ≠ 0 := by intro h0; exact hkne (by rw [h0, zero_div])
     have hknR : (k n : ℝ) ≠ 0 := (mul_ne_zero_iff.mp hprod_ne).1
     have hBn : B n ≠ 0 := (mul_ne_zero_iff.mp hprod_ne).2
-    have hsk := (hs_pos (k n)).ne'; dsimp only [s]
-    field_simp [hnR, hknR, hsk, hBn]
+    have hsk := (hs_pos (k n)).ne'; dsimp only [s]; field_simp [hnR, hknR, hsk, hBn]
   simpa only [s] using hRel
 private theorem tendsto_pgfDefectRatioInv_div_iterate {ν : Measure ℕ} {α : ℝ} {B : ℕ → ℝ} {δ : ℝ} {k
   : ℕ → ℕ} {s : ℕ → ℝ} (hα : 1 < α) (hBtop : Tendsto B atTop atTop) (hδ : 0 < δ) (hDlim : ∀ y > 0,
@@ -119,7 +108,7 @@ private theorem tendsto_pgfDefectRatioInv_div_iterate {ν : Measure ℕ} {α : �
 private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProbabilityMeasure ν] {α :
   ℝ} {B : ℕ → ℝ} {δ : ℝ} {k : ℕ → ℕ} (hα : 1 < α) (hBtop : Tendsto B atTop atTop) (hδ : 0 < δ)
   (hDlim : ∀ y : ℝ, 0 < y → Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop (𝓝 (y ^
-  α))) (hk_tendsto : Tendsto k atTop atTop) (hk : Tendsto (fun n : ℕ => (k n : ℝ) * B n / n) atTop
+  α))) (hk : Tendsto (fun n : ℕ => (k n : ℝ) * B n / n) atTop
   (𝓝 δ)) : Tendsto (fun n : ℕ => B n * (1 - (pgf id ν)^[k n] 0)) atTop (𝓝 (((α - 1) *
   δ) ^ (-1 / (α - 1)))) := by
   have hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u)
@@ -127,8 +116,38 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
     hBtop.pgfDefect_mul_div_nhdsGT_zero hDlim hc
   have hcrit := offspringMean_eq_one_of_tendsto_pgfDefect_mul_div hα hDvar
   have h1 := measure_singleton_one_ne_one_of_tendsto_pgfDefect_mul_div hDvar
-  let s : ℕ → ℝ := fun j : ℕ => 1 - (pgf id ν)^[j] 0
-  have hmean : ν.offspringMean ≤ 1 := hcrit.le
+  have hBpos_ev : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
+  have hu : Tendsto (fun n : ℕ => 1 / B n) atTop (𝓝[>] (0 : ℝ)) := by
+    simpa only [Function.comp_def, one_div] using tendsto_inv_atTop_nhdsGT_zero.comp hBtop
+  have hslope : Tendsto (fun u : ℝ => ν.pgfDefect u / u) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have hfin : ν.offspringMean ≠ ∞ := by rw [hcrit]; exact ENNReal.one_ne_top
+    have h := tendsto_pgfDefect_div_nhdsGT_zero (ν := ν) hfin
+    simpa only [hcrit, ENNReal.toReal_one, sub_self] using h
+  have hBD : Tendsto (fun n : ℕ => B n * ν.pgfDefect (1 / B n)) atTop (𝓝 0) := by
+    have h := hslope.comp hu; refine h.congr' ?_
+    filter_upwards [hBpos_ev] with n hBn; simp only [Function.comp_apply]; field_simp [hBn.ne']
+  have hD1 : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (1 / B n)) atTop (𝓝 1) := by
+    simpa using hDlim 1 one_pos
+  have hDpos : ∀ᶠ n : ℕ in atTop, 0 < ν.pgfDefect (1 / B n) := by
+    filter_upwards [hBtop.eventually_gt_atTop 1] with n hn
+    have hBn : 0 < B n := by linarith
+    exact ν.pgfDefect_pos hcrit.le h1 ⟨by positivity, (div_le_one hBn).2 hn.le⟩
+  have hBDpos : ∀ᶠ n : ℕ in atTop, 0 < B n * ν.pgfDefect (1 / B n) := by
+    filter_upwards [hBpos_ev, hDpos] with n hBn hDn; exact mul_pos hBn hDn
+  have hndivB : Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop := by
+    have hinv := tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hBD, hBDpos⟩)
+    refine (hinv.atTop_mul_pos one_pos hD1).congr' ?_
+    filter_upwards [hBpos_ev, hDpos] with n hBn hDn; simp only [Function.comp_apply]
+    field_simp [hBn.ne', hDn.ne']
+  have hk_tendsto : Tendsto k atTop atTop := by
+    have hdiv : Tendsto (fun n : ℕ => (k n : ℝ) / (δ * ((n : ℝ) / B n))) atTop (𝓝 1) := by
+      have h := hk.div_const δ; rw [div_self hδ.ne'] at h
+      refine h.congr' ?_; filter_upwards [hBpos_ev, eventually_gt_atTop (0 : ℕ)] with n hBn hn
+      have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn)
+      field_simp [hBn.ne', hnR, hδ.ne']
+    exact (tendsto_natCast_atTop_iff (R := ℝ)).1
+      ((tendsto_atTop_iff_of_tendsto_div_nhds_one hdiv).2 (hndivB.const_mul_atTop hδ))
+  let s : ℕ → ℝ := fun j : ℕ => 1 - (pgf id ν)^[j] 0; have hmean : ν.offspringMean ≤ 1 := hcrit.le
   have hs_pos (j : ℕ) : 0 < s j := by
     simpa only [s] using one_sub_iterate_pgf_zero_pos (by simp [hcrit]) j
   have hs_le_one (j : ℕ) : s j ≤ 1 := by
@@ -166,10 +185,8 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
   have ht_tendsto : Tendsto t atTop (𝓝 L) := by
     refine ht_inv.congr' ?_; filter_upwards with n; dsimp only [t]; rw [div_inv_eq_mul]
   simpa only [L, t, s] using ht_tendsto
-/-- **Extinction at the stable scale.** Let `ν` be an offspring law whose shifted sums
-`∑_{i < n} (ξ i - 1)` (the Łukasiewicz walk) divided by `B n` converge in distribution to the
-spectrally positive `α`-stable limit `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, and let `f` be its
-offspring generating function. If `δ > 0` and `k n * B n / n → δ`, then
+/-- **Extinction at the stable scale.** If the Łukasiewicz walk divided by `B n` converges to
+`S₀(α, 1, s_α, m_α)` (`1 < α < 2`) and `k n * B n / n → δ > 0`, then
 `B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`. -/
 theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ → ℝ}
   (hα : α ∈ Ioo 1 2) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x
@@ -189,17 +206,7 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
   have hBtop : Tendsto B atTop atTop :=
     tendsto_norming_atTop_of_tendstoInDistribution hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
-  have hndivB : Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop :=
-    tendsto_natCast_div_norming_atTop_of_tendstoInDistribution hQstable hα.1 hB
-      (by simpa only [Q] using hconv)
   have hDlim : ∀ y : ℝ, 0 < y → Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop
-      (𝓝 (y ^ α)) := fun y hy => tendsto_natCast_mul_pgfDefect_div hα hB hconv hy
-  have hk_tendsto : Tendsto k atTop atTop := by
-    have hprod_k := hndivB.atTop_mul_pos hδ hk
-    have hk_real : Tendsto (fun n : ℕ => (k n : ℝ)) atTop atTop := by
-      refine hprod_k.congr' ?_; filter_upwards [eventually_gt_atTop 0, hB] with n hn hBn
-      have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hn)
-      have hBn' := hBn.ne'; field_simp [hnR, hBn']
-    exact (tendsto_natCast_atTop_iff (R := ℝ)).1 hk_real
-  exact tendsto_mul_one_sub_iterate_pgf_zero hα.1 hBtop hδ hDlim hk_tendsto hk
+      (𝓝 (y ^ α)) := fun y hy => tendsto_natCast_mul_pgfDefect_div hα hconv hy
+  exact tendsto_mul_one_sub_iterate_pgf_zero hα.1 hBtop hδ hDlim hk
 end TauCeti.Probability

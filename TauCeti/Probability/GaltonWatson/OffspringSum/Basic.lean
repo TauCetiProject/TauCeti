@@ -8,9 +8,8 @@ public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
 /-!
 # Shifted offspring sums
-The coordinates `ω i - 1` of the infinite product walk with offspring law `ν` are i.i.d. with law
-`ν.map (k - 1)`, and convergence in distribution of their normalized sums can be checked through
-bounded-continuous integrals. -/
+The coordinates `ω i - 1` of the infinite product walk with law `ν` are i.i.d. with law
+`ν.map (k - 1)`, and convergence in distribution is checked through bounded-continuous integrals. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory ProbabilityTheory.iIndepFun Filter Set Topology

@@ -188,8 +188,7 @@ theorem mapAffine_drift_of_ae_nonneg (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     filter_upwards [hν] with x hx
     have hc_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg |a|⁻¹ hx
     have h1_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hx
-    have hsub := Real.truncate_sub_truncate |a|⁻¹ 1 x
-    rw [← hsub]; linarith
+    have hsub := Real.truncate_sub_truncate |a|⁻¹ 1 x; rw [← hsub]; linarith
   -- Stage 3: integrate over the Lévy measure.
   have hint_eq : (∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
       (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure) =
@@ -220,8 +219,7 @@ theorem mapAffine_levyMeasure_setOf_abs_eq (T : LevyTriplet) {a : ℝ} (ha : a �
     (measurableSet_eq_fun (by fun_prop) measurable_const)]
   congr 1
   ext x
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, abs_mul]
-  have hapos : 0 < |a| := abs_pos.mpr ha
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, abs_mul]; have hapos : 0 < |a| := abs_pos.mpr ha
   constructor
   · intro h; rw [eq_div_iff hapos.ne', mul_comm]; exact h
   · intro h; rw [h]; field_simp [hapos.ne']

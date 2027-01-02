@@ -95,8 +95,7 @@ private theorem exists_mem_Ici_nhds_of_eventually {p : α → Prop} (h : ∀ᶠ 
   · exact ⟨t, mem_of_mem_nhds h,
       by simpa [← nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin⟩
   · let : NeBot (𝓝[<] t) := Filter.neBot_iff.mpr hbot
-    obtain ⟨s, hst, hs⟩ := h.exists_lt
-    exact ⟨s, hs, Ici_mem_nhds hst⟩
+    obtain ⟨s, hst, hs⟩ := h.exists_lt; exact ⟨s, hs, Ici_mem_nhds hst⟩
 private theorem exists_mem_Iic_nhds_of_eventually {p : α → Prop} (h : ∀ᶠ s in 𝓝 t, p s) :
     ∃ s, p s ∧ Iic s ∈ 𝓝 t := by
   have h' : ∀ᶠ s : αᵒᵈ in 𝓝 (toDual t), p (ofDual s) :=
@@ -104,10 +103,7 @@ private theorem exists_mem_Iic_nhds_of_eventually {p : α → Prop} (h : ∀ᶠ 
   obtain ⟨s, hs, hsI⟩ := exists_mem_Ici_nhds_of_eventually (t := toDual t) h'
   refine ⟨ofDual s, hs, ?_⟩
   have hpre : toDual ⁻¹' Ici s ∈ 𝓝 t := (continuous_toDual.tendsto t).eventually hsI
-  convert hpre using 1
-  ext x
-  simp only [Set.mem_preimage, Set.mem_Ici, Set.mem_Iic]
-  exact OrderDual.toDual_le_toDual
+  rw [Set.Iic_ofDual]; exact hpre
 /-- **Joint limit of eventually monotone functions.** Let `F · y` be monotone on `I ∈ 𝓝 t`
 eventually along `l`, `F s y → g s` along `l` for `s` eventually near `t`, and let `g` be
 continuous at `t`. Then `F s y → g t` as `s → t` and `y` tends along `l`, jointly. -/

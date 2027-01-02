@@ -4,35 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.GaltonWatson.OffspringSum.Basic
+public import TauCeti.Probability.GaltonWatson.OffspringSum.Norming
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 public import TauCeti.Probability.GaltonWatson.Kernel
 /-! # Shifted offspring sums with a stable limit
-The shifted coordinates `ω i - 1` of the infinite product walk are i.i.d. Stable-limit
-convergence of index `α > 1` gives offspring mean `1`; nondegenerate convergence gives `ν ≠ δ₁`.
-With `B n > 0` for large `n`, the norming `B` satisfies `B → ∞` for a nondegenerate limit
-(`tendsto_norming_atTop_of_tendstoInDistribution`) and `n / B n → ∞` for a stable limit of
-index `α > 1` (`tendsto_natCast_div_norming_atTop_of_tendstoInDistribution`). -/
+The shifted coordinates `ω i - 1` of the infinite product walk are i.i.d.; stable convergence of
+index `α > 1` gives offspring mean `1`, and nondegenerate convergence gives `ν ≠ δ₁` and, with
+`B n > 0` eventually, `n / B n → ∞`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory ProbabilityTheory.iIndepFun Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- Convergence of the normalized shifted sums to a nondegenerate law `Q`, with an eventually
-positive norming `B`, forces `B → ∞`. -/
-theorem tendsto_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ} (hQ : ¬ IsDegenerate Q)
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
-      ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
-        ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : Tendsto B atTop atTop := by
-  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
-  exact ProbabilityTheory.iIndepFun.tendsto_norming_atTop hhiid.iIndepFun
-    (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
-/-- For shifted sums with a stable limit of index `α > 1` and eventually positive `B`,
-`n / B n → ∞`. -/
+/-- For shifted sums with stable limit of index `α > 1` and `B > 0` eventually, `n / B n → ∞`. -/
 theorem tendsto_natCast_div_norming_atTop_of_tendstoInDistribution {ν : Measure ℕ}
     [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
     (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
@@ -73,21 +58,4 @@ theorem offspringMean_eq_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProb
   have hintν : Integrable (fun k : ℕ => (k : ℝ)) ν :=
     Integrable.of_integral_ne_zero (by rw [hν_eq]; norm_num)
   rw [Measure.offspringMean_eq_ofReal_integral hintν, hν_eq]; simp
-/-- If the shifted sums of `ν` have a nondegenerate limit, then `ν ≠ δ₁`. -/
-theorem measure_singleton_one_ne_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure
-  ν] {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ} (hQ : ¬ IsDegenerate Q) (hconv : ∀ F : ℝ
-  →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
-  ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : ν {1} ≠ 1 := by
-  intro h1eq
-  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
-  have hndegMap := hconvQ.not_isDegenerate_map (b := fun _ : ℕ => (0 : ℝ))
-    (fun i => hhiid.identDistrib i 0) hQ
-  have hdeg : IsDegenerate ((Measure.infinitePi fun _ : ℕ => ν).map
-      fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) := by
-    rw [show (Measure.infinitePi fun _ : ℕ => ν).map (fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) =
-        ν.map (fun k : ℕ => (k : ℝ) - 1) from by
-      simpa only using hhiid.map_eq 0, Measure.eq_dirac_of_measure_singleton_eq_one h1eq]
-    exact (isDegenerate_dirac (1 : ℕ)).map (f := fun k : ℕ => (k : ℝ) - 1)
-  exact hndegMap hdeg
 end TauCeti.Probability

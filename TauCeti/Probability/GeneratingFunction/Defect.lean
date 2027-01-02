@@ -7,11 +7,9 @@ module
 public import TauCeti.Probability.GeneratingFunction
 /-!
 # The generating-function defect
-For a measure `ν` on `ℕ` with generating function `f = pgf id ν`, the defect is
-`D u = f (1 - u) - (1 - u)`. This module gives its defining equation, endpoints, continuity and
-convexity on `[0, 1]` for a finite measure, the monotonicity of `D u / u` on `(0, 1]` for a
-probability law, and the recurrence of the iterates of `f` at `0`. The defect `D` is the
-one-step decrement of the survival probabilities `1 - f^[j] 0`. -/
+For `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`, this module gives its defining equation,
+endpoints, continuity and convexity, the monotonicity of `D u / u` on `(0, 1]`, and the recurrence
+of the iterates at `0`; `D` is the decrement of the survival probabilities `1 - f^[j] 0`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -36,8 +34,7 @@ theorem pgfDefect_one (ν : Measure ℕ) : pgfDefect ν 1 = ν.real {0} := by si
 /-- The defect vanishes identically for a probability measure with `ν {1} = 1`. -/
 theorem pgfDefect_eq_zero_of_measure_singleton_eq_one {ν : Measure ℕ} [IsProbabilityMeasure ν]
     (h1 : ν {1} = 1) (u : ℝ) : pgfDefect ν u = 0 := by
-  rw [pgfDefect_def, pgf_apply_eq_self_of_measure_singleton_eq_one h1]
-  simp
+  rw [pgfDefect_def, pgf_apply_eq_self_of_measure_singleton_eq_one h1]; simp
 /-- The defect is continuous on `[0, 1]` for a finite offspring measure. -/
 theorem continuousOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
     ContinuousOn (pgfDefect ν) (Icc (0 : ℝ) 1) := by
@@ -71,20 +68,27 @@ theorem convexOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
 /-- For a probability offspring law, `D u / u` is nondecreasing on `(0, 1]`. -/
 theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     MonotoneOn (fun u : ℝ => ν.pgfDefect u / u) (Ioc (0 : ℝ) 1) := by
-  intro u hu v hv huv
-  have hu0 : 0 < u := hu.1
-  have hv0 : 0 < v := lt_of_lt_of_le hu0 huv
-  rcases eq_or_lt_of_le huv with hEq | hlt
+  intro u hu v hv huv; have hu0 : 0 < u := hu.1
+  have hv0 : 0 < v := lt_of_lt_of_le hu0 huv; rcases eq_or_lt_of_le huv with hEq | hlt
   · subst hEq; exact le_rfl
   · have hsec := (ν.convexOn_pgfDefect).secant_mono
       (show (0 : ℝ) ∈ Icc (0 : ℝ) 1 by norm_num) ⟨hu0.le, hu.2⟩ ⟨hv0.le, hv.2⟩ hu0.ne' hv0.ne'
       hlt.le
     simpa only [MeasureTheory.Measure.pgfDefect_zero, sub_zero] using hsec
+/-- For a probability offspring law and `0 < u` with `2 * u ≤ 1`, `2 * D u ≤ D (2 * u)`. -/
+theorem two_mul_pgfDefect_le (ν : Measure ℕ) [IsProbabilityMeasure ν] {u : ℝ}
+    (hu : 0 < u) (h2u : 2 * u ≤ 1) : 2 * ν.pgfDefect u ≤ ν.pgfDefect (2 * u) := by
+  have h2u_pos : 0 < 2 * u := by positivity
+  have hmono := ν.monotoneOn_pgfDefect_div ⟨hu, by linarith⟩ ⟨h2u_pos, h2u⟩ (by linarith)
+  have hcross := (div_le_div_iff₀ hu h2u_pos).1 hmono
+  have h' : (2 * ν.pgfDefect u) * u ≤ ν.pgfDefect (2 * u) * u := by
+    calc (2 * ν.pgfDefect u) * u = ν.pgfDefect u * (2 * u) := by ring
+      _ ≤ ν.pgfDefect (2 * u) * u := hcross
+  exact le_of_mul_le_mul_right h' hu
 end MeasureTheory.Measure
 namespace TauCeti.Probability
 /-- The recurrence satisfied by the iterates of an offspring generating function at `0`. -/
 theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
-  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_one_sub]
-  ring
+  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_one_sub]; ring
 end TauCeti.Probability

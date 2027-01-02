@@ -10,12 +10,9 @@ public import TauCeti.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.GeneratingFunction.Defect
 /-!
 # The generating-function defect
-The basic defect `D u = f (1 - u) - (1 - u)` with `f = pgf id ν` and its elementary shape properties
-live in `TauCeti.Probability.GeneratingFunction.Defect`. For an offspring law this module gives
-nonnegativity and monotonicity under `ν.offspringMean ≤ 1` (with positivity on `(0, 1]` when
-moreover `ν ≠ δ₁`), interval integrability of its reciprocal, the small-argument limits
-`D u / u → 1 - m` for finite mean and `D u < 0` near `0⁺` when `m > 1`, the critical Laplace
-expansion. -/
+For an offspring law with `ν.offspringMean ≤ 1`, the defect `D u = f (1 - u) - (1 - u)` is
+nonnegative, positive on `(0, 1]` unless `ν = δ₁`, its reciprocal is interval integrable, and
+`D u / u → 1 - m` for finite mean. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -42,16 +39,14 @@ theorem monotoneOn_pgfDefect (ν : Measure ℕ) [IsProbabilityMeasure ν]
 theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.offspringMean ≤ 1)
     (h1 : ν {1} ≠ 1) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) : 0 < pgfDefect ν u := by
   have hs0 : 0 ≤ 1 - u := by linarith [hu.2]
-  have hs1 : 1 - u < 1 := sub_lt_self 1 hu.1
-  have hle : 1 - u ≤ pgf id ν (1 - u) :=
+  have hs1 : 1 - u < 1 := sub_lt_self 1 hu.1; have hle : 1 - u ≤ pgf id ν (1 - u) :=
     self_le_pgf_of_offspringMean_le_one hmean ⟨by linarith, hs1.le⟩
   rcases hle.lt_or_eq with hlt | heq
   · simpa only [pgfDefect_def] using sub_pos.mpr hlt
   · have hfix := Measure.eq_extinctionProb_of_pgf_eq_self (ν := ν) h1 hs0 hs1 heq.symm
     have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
-/-- For an offspring law with mean at most one, the reciprocal `(D u)⁻¹` of the defect is
-interval integrable on `[a, b] ⊆ (0, 1]`. -/
+/-- For mean at most one, `(D u)⁻¹` is interval integrable on `[a, b] ⊆ (0, 1]`. -/
 theorem intervalIntegrable_inv_pgfDefect {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean :
   ν.offspringMean ≤ 1) {a b : ℝ} (ha : 0 < a) (hb : b ≤ 1) (hab : a ≤ b) :
   IntervalIntegrable (fun u : ℝ => (ν.pgfDefect u)⁻¹) volume a b := by
@@ -78,7 +73,6 @@ private theorem integral_exp_neg_sub_one_eq_exp_mul_pgf {ν : Measure ℕ} (t : 
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     pgfDefect ν u = (1 - u) * ∫ k, Real.expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
-  -- Stage 1: change variable to `t = -log (1 - u)` and record integrability.
   set t : ℝ := -Real.log (1 - u) with ht_def
   have h1u : 0 < 1 - u := by linarith
   have htu : Real.exp (-t) = 1 - u := by rw [ht_def, neg_neg, Real.exp_log h1u]
@@ -94,10 +88,8 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
   have hint_exp : Integrable (fun k : ℕ => Real.exp ((-t) * ((k : ℝ) - 1))) ν :=
     TauCeti.integrable_exp_mul_of_ge (-t) (-1) (by linarith) hXmeas
       (ae_of_all _ fun k => by linarith [Nat.cast_nonneg (α := ℝ) k])
-  -- Stage 2: identify the exponential integral with the generating function at `1 - u`.
   have hmgf_exp : ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν = Real.exp t * pgf id ν (1 - u) := by
     rw [integral_exp_neg_sub_one_eq_exp_mul_pgf t, ← htu]
-  -- Stage 3: rewrite the defect using the exponential integral.
   have hdef : pgfDefect ν u = (1 - u) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν - 1) := by
     rw [pgfDefect_def]
     calc pgf id ν (1 - u) - (1 - u)
@@ -106,7 +98,6 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
       _ = Real.exp (-t) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν) - Real.exp (-t) := by
             rw [hmgf_exp, ← htu]
       _ = (1 - u) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν - 1) := by rw [← htu]; ring
-  -- Stage 4: subtract the critical linear term, whose integral vanishes, to obtain the remainder.
   have hint_exp1 : Integrable (fun k : ℕ => Real.exp ((-t) * ((k : ℝ) - 1)) - 1) ν :=
     hint_exp.sub (integrable_const (1 : ℝ))
   have hint_tlin : Integrable (fun k : ℕ => t * ((k : ℝ) - 1)) ν := hint_lin.const_mul t
