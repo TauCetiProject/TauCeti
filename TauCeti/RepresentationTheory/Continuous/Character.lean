@@ -42,8 +42,9 @@ it to the matrix coefficients of
   inverse is the conjugate of its value.
 * `ContRepresentation.norm_character_apply_le`: a unitary character is bounded by the
   dimension.
-* `ContRepresentation.exists_character_eq_sum_and_det_eq_prod`: the unitary spectral theorem
-  gives a common list of eigenvalues for the character and the determinant Euler factor.
+* `ContRepresentation.exists_trace_eq_sum_and_det_eq_prod`: the unitary spectral theorem gives a
+  common list of eigenvalues for the trace of `π g` and the determinant Euler factor, with no
+  continuity assumption on `π`.
 * `ContRepresentation.continuous_character_mul_self`: the character read along the squaring map
   `g ↦ g * g` is continuous.
 
@@ -202,16 +203,15 @@ end MonoidInner
 
 section Complex
 
-variable {G V : Type*} [Monoid G] [TopologicalSpace G]
+variable {G V : Type*} [Monoid G]
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
 
-/-- The character is the sum of the same unit-modulus eigenvalues that factor the
-polynomial `det(1 - z • π g)`, with multiplicities. -/
-theorem exists_character_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V)
-    (hπ : Continuous π) (hu : π.IsUnitary)
+/-- For a unitary representation, the trace of `π g` is the sum of the same unit-modulus
+eigenvalues that factor the polynomial `det(1 - z • π g)`, with multiplicities. -/
+theorem exists_trace_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V) (hu : π.IsUnitary)
     (g : G) :
     ∃ α : Fin (Module.finrank ℂ V) → ℂ, (∀ j, ‖α j‖ = 1) ∧
-      π.character hπ g = ∑ j, α j ∧
+      LinearMap.trace ℂ V (π g : V →ₗ[ℂ] V) = ∑ j, α j ∧
       ∀ z : ℂ, LinearMap.det (1 - z • (π g : V →ₗ[ℂ] V)) = ∏ j, (1 - α j * z) := by
   let T := (π g : V →ₗ[ℂ] V)
   have hT : IsStarNormal T := by
@@ -228,8 +228,7 @@ theorem exists_character_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V
   refine ⟨α, fun j ↦ ?_, ?_, fun z ↦ ?_⟩
   · have hn : ‖T (b j)‖ = ‖b j‖ := hu.norm_map g _
     simpa only [hb, norm_smul, b.orthonormal.1 j, mul_one] using hn
-  · rw [character_apply, LinearMap.trace_eq_matrix_trace ℂ b.toBasis, hmat,
-      Matrix.trace_diagonal]
+  · rw [LinearMap.trace_eq_matrix_trace ℂ b.toBasis, hmat, Matrix.trace_diagonal]
   · rw [← LinearMap.det_toMatrix b.toBasis, map_sub, map_smul, LinearMap.toMatrix_one, hmat]
     rw [← Matrix.diagonal_one, ← Matrix.diagonal_smul, Matrix.diagonal_sub, Matrix.det_diagonal]
     simp only [Pi.smul_apply, smul_eq_mul, mul_comm z]

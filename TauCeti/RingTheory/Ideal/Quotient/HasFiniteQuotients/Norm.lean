@@ -17,7 +17,8 @@ for counting nonzero ideals over any such domain.
 
 The same finiteness for the height-one primes allows one to enumerate them by nondecreasing norm, if
 there are infinitely many
-(`IsDedekindDomain.HeightOneSpectrum.exists_equiv_monotone_absNorm`).
+(`IsDedekindDomain.HeightOneSpectrum.exists_equiv_monotone_absNorm`), and likewise those outside a
+finite set (`IsDedekindDomain.HeightOneSpectrum.exists_equiv_compl_monotone_absNorm`).
 -/
 
 public section
@@ -48,5 +49,18 @@ theorem exists_equiv_monotone_absNorm (R : Type*) [CommRing R] [IsDedekindDomain
     (fun v : HeightOneSpectrum R ↦ Ideal.absNorm v.asIdeal)
     Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le
   exact ⟨e, he, fun m w hw ↦ ⟨e.symm w, he.reflect_lt (by simpa using hw), by simp⟩⟩
+
+/-- **Enumeration away from a finite set.** If a Dedekind domain `R` has finite quotients and
+infinitely many height-one primes, then the height-one primes outside any finite set `S` can be
+enumerated by nondecreasing absolute norm, each exactly once. -/
+theorem exists_equiv_compl_monotone_absNorm (R : Type*) [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] [Infinite (HeightOneSpectrum R)]
+    (S : Finset (HeightOneSpectrum R)) : ∃ e : ℕ ≃ {v : HeightOneSpectrum R // v ∉ S},
+      Monotone (fun m ↦ Ideal.absNorm (e m).val.asIdeal) := by
+  have : Infinite {v : HeightOneSpectrum R // v ∉ S} := S.finite_toSet.infinite_compl.to_subtype
+  exact TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le
+    (fun v : {v : HeightOneSpectrum R // v ∉ S} ↦ Ideal.absNorm v.val.asIdeal) fun n ↦
+      (Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le n).preimage
+        Subtype.val_injective.injOn
 
 end IsDedekindDomain.HeightOneSpectrum
