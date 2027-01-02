@@ -55,6 +55,8 @@ with a constant simplicial set.
   `i`-th degeneracy of its `i`-th face.
 * `CategoryTheory.nerve.mem_range_σ_iff`: the image of the `i`-th degeneracy consists of the
   strings whose `i`-th arrow is an identity.
+* `CategoryTheory.nerve.bijOn_δ_succ`: in a groupoid, deleting a later vertex is bijective on the
+  strings with a given first face.
 * `CategoryTheory.nerve.δ_succ_precomp`, `CategoryTheory.nerve.σ_succ_precomp`: the faces and
   degeneracies of a string with a prepended arrow.
 * `CategoryTheory.nerve.map_obj`, `CategoryTheory.nerve.totalArrow_map`,
@@ -196,6 +198,40 @@ theorem δ_succ_precomp {n : ℕ} (j : Fin (n + 2)) (σ : ComposableArrows C (n 
   -- By definition of `precomp`, the first arrow of the right-hand side is the prepended one.
   rw [ComposableArrows.totalArrow_def]
   rfl
+
+/-- In a groupoid, deleting a vertex other than the first one carries the strings whose first face
+is a given string `σ` bijectively onto the strings whose first face is the corresponding face
+of `σ`: both sets are parametrized by the arrows into the first vertex. -/
+theorem bijOn_δ_succ [IsGroupoid C] {n : ℕ} (j : Fin (n + 2)) (σ : ComposableArrows C (n + 1)) :
+    Set.BijOn (fun τ : ComposableArrows C (n + 2) ↦ (nerve C).δ j.succ τ)
+      ((fun τ : ComposableArrows C (n + 2) ↦ τ.δ₀) ⁻¹' {σ})
+      ((fun τ : ComposableArrows C (n + 1) ↦ τ.δ₀) ⁻¹' {(nerve C).δ j σ}) := by
+  -- Every arrow `e` is invertible, so postcomposition with `e` is bijective.
+  have hcomp {X Y Z : C} (e : Y ⟶ Z) : Function.Bijective fun b : X ⟶ Y ↦ b ≫ e :=
+    have := IsGroupoid.all_isIso e
+    (asIso e).homToEquiv.bijective
+  refine ⟨?_, ?_, ?_⟩
+  · intro τ hτ
+    obtain ⟨F, x, a, rfl⟩ := ComposableArrows.precomp_surjective τ
+    obtain rfl : F = σ := (ComposableArrows.precomp_δ₀ F a).symm.trans hτ
+    exact (congrArg ComposableArrows.δ₀ (δ_succ_precomp j F a)).trans
+      (ComposableArrows.precomp_δ₀ _ _)
+  · intro τ hτ τ' hτ' h
+    obtain ⟨F, x, a, rfl⟩ := ComposableArrows.precomp_surjective τ
+    obtain rfl : F = σ := (ComposableArrows.precomp_δ₀ F a).symm.trans hτ
+    obtain ⟨F', x', a', rfl⟩ := ComposableArrows.precomp_surjective τ'
+    obtain rfl : F' = F := (ComposableArrows.precomp_δ₀ F' a').symm.trans hτ'
+    replace h : (nerve C).δ j.succ (F'.precomp a) = (nerve C).δ j.succ (F'.precomp a') := h
+    rw [δ_succ_precomp, δ_succ_precomp] at h
+    obtain ⟨rfl, hb⟩ := Sigma.mk.inj (((nerve C).δ j F').precomp_injective
+      (a₁ := ⟨x, a ≫ _⟩) (a₂ := ⟨x', a' ≫ _⟩) h)
+    rw [(hcomp _).injective (eq_of_heq hb)]
+  · intro τ hτ
+    obtain ⟨F, x, a, rfl⟩ := ComposableArrows.precomp_surjective τ
+    obtain rfl : F = (nerve C).δ j σ := (ComposableArrows.precomp_δ₀ F a).symm.trans hτ
+    obtain ⟨b, hb⟩ := (hcomp (σ.map (homOfLE (Fin.zero_le (j.succAbove 0))))).surjective a
+    exact ⟨σ.precomp b, ComposableArrows.precomp_δ₀ σ b,
+      (δ_succ_precomp j σ b).trans (congrArg _ hb)⟩
 
 section Map
 

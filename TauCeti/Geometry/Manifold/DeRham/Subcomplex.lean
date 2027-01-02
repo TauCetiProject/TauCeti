@@ -42,6 +42,7 @@ by a smooth homotopy `F : N × [0, 1] → M` induce the same map as soon as the 
 ## Main definitions
 
 * `TauCeti.DeRhamSubcomplex`: a family of subspaces of smooth forms stable under `d`.
+* `TauCeti.DeRhamSubcomplex.ι`: the inclusion of its complex into the de Rham complex.
 * `TauCeti.DeRhamSubcomplex.cohomology`: its cohomology, with the class map
   `TauCeti.DeRhamSubcomplex.cohomology.mk` from closed forms.
 * `TauCeti.DeRhamSubcomplex.map`: functoriality under smooth maps compatible with the subcomplexes.
@@ -141,6 +142,25 @@ theorem complex_d_apply (k : ℕ) (x : S.complex.X k) :
     S.complex.d k (k + 1) x = (S.complexXIso (k + 1)).inv (S.d k ((S.complexXIso k).hom x)) := by
   rw [(Iso.eq_comp_inv _).mpr (S.complex_d k), ModuleCat.comp_apply, ModuleCat.comp_apply,
     ConcreteCategory.hom_ofHom]
+
+/-- The inclusion of a de Rham subcomplex into the de Rham complex, as a cochain map. -/
+def ι : S.complex ⟶ deRhamComplex I M :=
+  CochainComplex.ofHom (fun k ↦ (S.complexXIso k).hom ≫ ModuleCat.ofHom (S.forms k).subtype ≫
+      (deRhamComplexXIso I k).inv)
+    fun k ↦ by
+      have hcomm : ModuleCat.ofHom (S.forms k).subtype ≫ ModuleCat.ofHom (mextDerivₗ I (F := ℝ) k) =
+          ModuleCat.ofHom (S.d k) ≫ ModuleCat.ofHom (S.forms (k + 1)).subtype := by
+        ext φ : 2
+        exact (S.coe_d φ).symm
+      rw [(Iso.eq_comp_inv _).mpr (deRhamComplex_d I (M := M) k),
+        (Iso.eq_comp_inv _).mpr (S.complex_d k)]
+      simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm]
+
+/-- The inclusion of a de Rham subcomplex, on a form read through the canonical identification of
+the degree-`k` term, is that form. -/
+theorem ι_f_inv_apply (k : ℕ) (φ : S.forms k) :
+    S.ι.f k ((S.complexXIso k).inv φ) = (deRhamComplexXIso I k).inv φ.val := by
+  simp [ι]
 
 /-- The closed forms of a de Rham subcomplex. -/
 def closedForms (k : ℕ) : Submodule ℝ (SmoothForm I M ℝ k) :=
