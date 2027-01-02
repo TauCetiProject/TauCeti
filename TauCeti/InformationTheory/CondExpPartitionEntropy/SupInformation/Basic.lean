@@ -28,9 +28,9 @@ by the maximal inequality `TauCeti.measure_setOf_exists_condAtomProb_lt_le` happ
 measure at most `card ι * exp (-m) * μ univ`. Bounding a function by the number of natural
 numbers below it and summing the geometric series gives the bound
 (`MeasureTheory.lintegral_le_tsum_measure_natCast_lt`). No measurability of the supremum is
-needed: the level sets are replaced by measurable hulls of the same measure. This finite lower
-integral of the supremum is the domination step of the martingale proof of the
-Shannon–McMillan–Breiman theorem.
+needed: the level sets are replaced by measurable hulls of the same measure. A supremum of finite
+lower integral dominates the conditional informations along the filtration, which gives their
+convergence in `L¹` (`TauCeti.tendsto_lintegral_enorm_toReal_condInformation_sub`).
 
 ## Main definitions
 
