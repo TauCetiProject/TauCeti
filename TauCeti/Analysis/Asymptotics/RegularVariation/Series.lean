@@ -265,16 +265,18 @@ private theorem tendsto_mul_tsum_sub_tsum_sum_range_div {d : ℕ} {f : ℕ → �
           Finset.sum_le_sum fun _ ht ↦ Finset.sum_le_sum_of_subset_of_nonneg
             (Finset.range_subset_range.2 (Finset.mem_range.1 ht).le) fun _ _ _ ↦ abs_nonneg _
       _ = d * |F k| := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, habs]
-  -- As `F k / a k` converges, `d |F k| / (k a k) → 0`.
-  have hFk : Tendsto (fun k : ℕ ↦ d * (F k / a k) / k) atTop (𝓝 0) := by
-    simpa using ((hFa.const_mul (d : ℝ)).div_atTop tendsto_natCast_atTop_atTop)
-  refine squeeze_zero_norm' ?_ (by simpa using hFk.abs)
+  -- As `F k / a k` converges, `d |F k / a k| / k → 0`.
+  have hFk : Tendsto (fun k : ℕ ↦ d * |F k / a k| / k) atTop (𝓝 0) :=
+    (hFa.abs.const_mul (d : ℝ)).div_atTop tendsto_natCast_atTop_atTop
+  refine squeeze_zero_norm' ?_ hFk
   filter_upwards [hpos, eventually_ge_atTop 1] with k hak hk
   have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 hk
-  rw [htail, Real.norm_eq_abs, abs_div, abs_of_pos (mul_pos hk0 hak), abs_div, abs_mul, abs_div,
-    abs_of_pos hak, abs_of_pos hk0, Nat.abs_cast, div_le_div_iff₀ (mul_pos hk0 hak) hk0]
-  calc |E k| * k ≤ d * |F k| * k := by gcongr; exact hE k
-    _ = d * (|F k| / a k) * (k * a k) := by field_simp
+  calc _ = |E k| / (k * a k) := by
+        rw [htail, Real.norm_eq_abs, abs_div, abs_of_pos (mul_pos hk0 hak)]
+    _ ≤ d * |F k| / (k * a k) := div_le_div_of_nonneg_right (hE k) (mul_pos hk0 hak).le
+    _ = d * |F k / a k| / k := by
+        rw [abs_div, abs_of_pos hak]
+        field_simp
 
 /-- **Karamata's theorem for tails of series supported on a residue class.** Let `a` be a regularly
 varying sequence with index `ρ < -1`. If `f` vanishes off the residue class of `m` modulo `d`, and
