@@ -45,7 +45,10 @@ values in `[0, ∞]`, it dominates the principal value at every point
 The substitution `y = x - t` centres the truncation at `x`
 (`TauCeti.hilbertTruncated_eq_integral_hilbertKernel`). Where the truncations converge absolutely,
 the principal value commutes with continuous linear maps
-(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`). Existence transfers from a function
+(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`). For real or complex scalar functions it
+commutes with complex conjugation everywhere, since the kernel is real
+(`TauCeti.hilbertTransform_conj`), and the maximal transform is unchanged by it
+(`TauCeti.maximalHilbertTransform_conj`). Existence transfers from a function
 agreeing on a punctured neighbourhood of `x` whose truncations converge absolutely for all
 sufficiently small positive cutoffs (`Filter.EventuallyEq.exists_hasHilbertTransformAt`).
 
@@ -375,6 +378,44 @@ theorem maximalHilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) 
     ENNReal.mul_iSup]
 
 end Smul
+
+section Conj
+
+open scoped ComplexConjugate
+
+variable {𝕜 : Type*} [RCLike 𝕜] {φ : ℝ → 𝕜} {c : 𝕜}
+
+/-- The truncated Hilbert transform commutes with complex conjugation, since its kernel is
+real. -/
+@[simp]
+theorem hilbertTruncated_conj (φ : ℝ → 𝕜) (ε x : ℝ) :
+    hilbertTruncated (fun y ↦ conj (φ y)) ε x = conj (hilbertTruncated φ ε x) := by
+  simp only [hilbertTruncated_def, RCLike.conj_smul, ← integral_conj]
+
+/-- If the principal value of `φ` at `x` is `c`, that of its complex conjugate is `conj c`. -/
+theorem HasHilbertTransformAt.conj (h : HasHilbertTransformAt φ c x) :
+    HasHilbertTransformAt (fun y ↦ conj (φ y)) (conj c) x := by
+  simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_conj, Function.comp_def] using
+    (RCLike.continuous_conj.tendsto c).comp (hasHilbertTransformAt_iff_tendsto.1 h)
+
+/-- The principal value commutes with complex conjugation, at every point. -/
+@[simp]
+theorem hilbertTransform_conj (φ : ℝ → 𝕜) (x : ℝ) :
+    hilbertTransform (fun y ↦ conj (φ y)) x = conj (hilbertTransform φ x) := by
+  by_cases h : ∃ c, HasHilbertTransformAt φ c x
+  · exact (hasHilbertTransformAt_hilbertTransform_iff.2 h).conj.hilbertTransform_eq
+  · have h' : ¬∃ c, HasHilbertTransformAt (fun y ↦ conj (φ y)) c x := fun ⟨c, hc⟩ ↦
+      h ⟨conj c, by simpa only [RCLike.conj_conj] using hc.conj⟩
+    rw [hilbertTransform_eq_zero_of_not_exists h, hilbertTransform_eq_zero_of_not_exists h',
+      map_zero]
+
+/-- The maximal Hilbert transform is invariant under complex conjugation, at every point. -/
+@[simp]
+theorem maximalHilbertTransform_conj (φ : ℝ → 𝕜) (x : ℝ) :
+    maximalHilbertTransform (fun y ↦ conj (φ y)) x = maximalHilbertTransform φ x := by
+  simp only [maximalHilbertTransform_def, hilbertTruncated_conj, RCLike.eNorm_conj]
+
+end Conj
 
 /-- In a space that is not complete every Bochner integral is `0`, and so is every principal
 value. -/

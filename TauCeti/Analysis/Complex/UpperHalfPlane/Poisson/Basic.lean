@@ -61,7 +61,8 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
   `√(π / |Im w|)`.
 * `TauCeti.setOf_lt_upperHalfPlanePoissonKernel`: the superlevel sets of `P(z, ·)` are balls
   centred at `Re z`.
-* `TauCeti.upperHalfPlanePoissonKernel_le`: `P(z, x) ≤ C(z) / (1 + x ^ 2)`.
+* `TauCeti.upperHalfPlanePoissonKernel_le`: `P(z, x) ≤ C(z) / (1 + x ^ 2)`; hence the Cauchy
+  density lies in `L^q(ℝ)` for every `q > 1 / 2` (`TauCeti.memLp_cauchyPDFReal`).
 * `TauCeti.subtractedResolventKernel_im_eq_pi_mul_upperHalfPlanePoissonKernel`: the imaginary part
   of the Schwarz kernel is `π P(z, x)`.
 * `TauCeti.upperHalfPlanePoissonMeasure`, `TauCeti.IsPoissonFinite`: the Poisson measure
@@ -116,7 +117,7 @@ noncomputable section
 
 open Complex InnerProductSpace MeasureTheory Metric Set Filter
 
-open scoped Real Topology ENNReal ComplexConjugate
+open scoped Real Topology ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -671,6 +672,14 @@ theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le (z : �
     [Fact (1 ≤ q)] : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume :=
   z.memLp_upperHalfPlanePoissonKernel_ofReal
     ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans_le Fact.out)
+
+/-- The Cauchy density `cauchyPDFReal x₀ γ`, the Poisson kernel of the point `x₀ + i γ`, lies in
+`L^q` for Lebesgue measure for every exponent `q > 1 / 2`. -/
+theorem memLp_cauchyPDFReal (x₀ : ℝ) (γ : ℝ≥0) {q : ℝ≥0∞} (hq : (1 / 2 : ℝ≥0∞) < q) :
+    MemLp (ProbabilityTheory.cauchyPDFReal x₀ γ) q volume := by
+  convert ((x₀ + (γ : ℝ) * I).memLp_upperHalfPlanePoissonKernel_ofReal hq).re using 1
+  funext x
+  simp [upperHalfPlanePoissonKernel_eq_cauchyPDFReal]
 
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :
