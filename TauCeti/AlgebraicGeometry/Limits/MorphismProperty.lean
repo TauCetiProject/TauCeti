@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicGeometry.Limits.Affine.SpreadOut
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
-import TauCeti.AlgebraicGeometry.Limits.Descent
-import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.AlgebraicGeometry.Limits.Descent.Property
+import TauCeti.CategoryTheory.MorphismProperty.Limits.Cofiltered
 import TauCeti.RingTheory.Flat.Models
 import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.RingHom.PreIndSpreads
@@ -302,29 +302,21 @@ private theorem exists_flat_surjective_isPullback_allStages (hc : IsLimit c) (i�
     ∃ (j : I) (_ : j ⟶ i₀) (T : Scheme.{u}) (r : T ⟶ D.obj j) (_ : LocallyOfFinitePresentation r)
       (_ : QuasiCompact r) (_ : QuasiSeparated r) (_ : Flat r) (_ : Surjective r) (a : V ⟶ T),
       IsPullback a q r (c.π.app j) := by
-  -- A finitely presented model `r` of `q` (Stacks 01ZM).
-  obtain ⟨j, tj, T, r, _, _, _, a, sq⟩ := hc.exists_isPullback_of_finitePresentation i₀ q
-  have hr : pullback.snd r (c.π.app j) = sq.isoPullback.inv ≫ q := by simp
-  have : Flat (pullback.snd r (c.π.app j)) := by rw [hr]; infer_instance
-  have : Surjective (pullback.snd r (c.π.app j)) := by rw [hr]; infer_instance
-  -- Flatness (Stacks 04AI) and surjectivity (EGA IV₃, Théorème 8.10.5 (vi)) hold at later stages,
-  -- and at a common one.
-  obtain ⟨j₁, a₁, h₁⟩ := hc.exists_flat_pullback_snd r
-  obtain ⟨j₂, a₂, h₂⟩ := hc.exists_surjective_pullback_snd r
-  obtain ⟨k, t₁, t₂, ht⟩ := IsCofiltered.cospan a₁ a₂
-  have : MorphismProperty.RespectsIso @Flat.{u} :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have hf : Flat (pullback.snd r (D.map (t₁ ≫ a₁))) := by
-    rw [D.map_comp]
-    exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @Flat) _ _ _
-      (inferInstanceAs (Flat (pullback.snd (pullback.snd r (D.map a₁)) (D.map t₁))))
-  have hs : Surjective (pullback.snd r (D.map (t₁ ≫ a₁))) := by
-    rw [ht, D.map_comp]
-    exact MorphismProperty.pullback_snd_comp_of_iterated_pullback (P := @Surjective) _ _ _
-      (inferInstanceAs (Surjective (pullback.snd (pullback.snd r (D.map a₂)) (D.map t₂))))
-  obtain ⟨a', sq', -⟩ := c.exists_isPullback_pullback_snd (t₁ ≫ a₁) sq
-  exact ⟨k, t₁ ≫ a₁ ≫ tj, _, pullback.snd r (D.map (t₁ ≫ a₁)), inferInstance, inferInstance,
-    inferInstance, hf, hs, a', sq'⟩
+  let P : MorphismProperty Scheme.{u} := @Flat ⊓ @Surjective
+  have : P.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  obtain ⟨j, t, T, r, _, _, _, hr, a, sq⟩ :=
+    hc.exists_isPullback_of_property i₀ P
+      (fun {_} _ _ {_} r _ _ _ hr ↦ by
+        have : Flat (pullback.snd r _) := hr.1
+        have : Surjective (pullback.snd r _) := hr.2
+        exact MorphismProperty.exists_inf_pullback_snd_of_cofiltered
+          (P := @Flat) (Q := @Surjective) r
+          (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+          (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+          (hc.exists_flat_pullback_snd r) (hc.exists_surjective_pullback_snd r))
+      q ⟨inferInstance, inferInstance⟩
+  exact ⟨j, t, T, r, inferInstance, inferInstance, inferInstance, hr.1, hr.2, a, sq⟩
 
 end Surjective
 

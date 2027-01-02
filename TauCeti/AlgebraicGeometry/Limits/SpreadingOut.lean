@@ -10,13 +10,14 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
-import TauCeti.AlgebraicGeometry.Limits.Descent
+import TauCeti.AlgebraicGeometry.Limits.Descent.Property
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import TauCeti.CategoryTheory.MorphismProperty.Limits.Cofiltered
 
 /-!
 # Spreading out schemes over a localization or a local ring of the base
@@ -25,6 +26,8 @@ Let `K` be a localization of a commutative ring `R` at a submonoid `M`. Each of 
 results gives a Cartesian square over `Spec R` exhibiting a `K`-scheme as the base change of a
 scheme of finite presentation over `R[1/f]` for some `f ∈ M`.
 
+* `AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_localizationAway_of_property` spreads out
+  any property of morphisms that descends from `Spec K = lim Spec R[1/f]` to a finite stage.
 * `AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_localizationAway_of_finitePresentation`
   applies to any `K`-scheme of finite presentation.
 * `AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_localizationAway_of_finiteType`
@@ -68,6 +71,39 @@ open CategoryTheory
 
 namespace AlgebraicGeometry
 
+/-- Let `K` be the localization of `R` at `M`, and let `P` be a property of morphisms that passes
+from the limit `Spec K = lim Spec R[1/f]` to a finite stage. Then a scheme of finite presentation
+over `K` whose structure morphism has `P` is the base change of a scheme of finite presentation
+over some `R[1/f]`, with `f ∈ M`, whose structure morphism has `P`. -/
+theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_property
+    {K : Type u} [CommRing K]
+    {X : Scheme.{u}} (p : X ⟶ Spec (.of K))
+    [LocallyOfFinitePresentation p] [QuasiCompact p] [QuasiSeparated p]
+    {R : Type u} [CommRing R] [Algebra R K] (M : Submonoid R) [IsLocalization M K]
+    (P : MorphismProperty Scheme.{u}) [P.RespectsLeft (MorphismProperty.isomorphisms Scheme.{u})]
+    (hP : ∀ {s : (Finset M)ᵒᵖ} {Y : Scheme.{u}} (q : Y ⟶ M.localizationAwaySpecDiagram.obj s)
+      [LocallyOfFinitePresentation q] [QuasiCompact q] [QuasiSeparated q],
+      P (Limits.pullback.snd q ((M.localizationAwaySpecCone K).π.app s)) →
+        ∃ (t : (Finset M)ᵒᵖ) (a : t ⟶ s),
+          P (Limits.pullback.snd q (M.localizationAwaySpecDiagram.map a)))
+    (hp : P p) :
+    ∃ (f : M) (Y : Scheme.{u}) (q : Y ⟶ Spec (.of (Localization.Away (f : R))))
+      (k : Spec (.of K) ⟶ Spec (.of (Localization.Away (f : R)))) (a : X ⟶ Y),
+      k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R K ∧
+      LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ P q ∧
+      IsPullback a p q k := by
+  have desc :=
+    (M.localizationAwaySpecConeIsLimit K).exists_isPullback_of_property
+      (Opposite.op ∅) P (fun {_} _ _ {_} q _ _ _ hq ↦ hP q hq) (X := X)
+  dsimp only [M.localizationAwaySpecCone_pt K] at desc
+  obtain ⟨t, -, Y, q, hfp, hqc, hqs, ht, a, h⟩ := desc p hp
+  obtain ⟨f, k, hk, Y', q', a', h₁⟩ := M.exists_localizationAway_of_stage K
+    (fun A k ↦ ∃ (Y : Scheme.{u}) (q : Y ⟶ Spec (.of A)) (a : X ⟶ Y),
+      LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ P q ∧
+        IsPullback a p q k) t
+    ⟨Y, q, a, hfp, hqc, hqs, ht, h⟩
+  exact ⟨f, Y', q', k, a', hk, h₁⟩
+
 /-- A scheme of finite presentation over a localization `K` of `R` at `M` has a model of
 finite presentation over some `R[1/f]` with `f ∈ M`. The map `k` lies over `Spec R`, and the
 Cartesian square identifies the given scheme with the base change of `q` along `k`. -/
@@ -81,15 +117,10 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_finitePresentation
       k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R K ∧
       LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧
       IsPullback a p q k := by
-  have desc :=
-    (M.localizationAwaySpecConeIsLimit K).exists_isPullback_of_finitePresentation
-      (Opposite.op ∅) (X := X)
-  dsimp only [M.localizationAwaySpecCone_pt K, M.localizationAwaySpecDiagram_obj] at desc
-  obtain ⟨s, _, Y, q, hfp, hqc, hqs, a, h⟩ := desc p
-  obtain ⟨f, k, hk, q, a, h⟩ := M.exists_localizationAway_of_stage K
-    (fun A k ↦ ∃ (q : Y ⟶ Spec (.of A)) (a : X ⟶ Y), LocallyOfFinitePresentation q ∧
-      QuasiCompact q ∧ QuasiSeparated q ∧ IsPullback a p q k) s ⟨q, a, hfp, hqc, hqs, h⟩
-  exact ⟨f, Y, q, k, a, hk, h⟩
+  obtain ⟨f, Y, q, k, a, hk, hfp, hqc, hqs, -, h⟩ :=
+    p.exists_isPullback_over_localizationAway_of_property M ⊤
+      (fun {s _} _ _ _ _ _ ↦ ⟨s, 𝟙 s, trivial⟩) trivial
+  exact ⟨f, Y, q, k, a, hk, hfp, hqc, hqs, h⟩
 
 /-- A scheme of finite type over a Noetherian localization `K` of `R` at `M` has a model of
 finite presentation over some `R[1/f]` with `f ∈ M`. -/
@@ -239,34 +270,28 @@ theorem Scheme.Hom.exists_smooth_isPullback_fromSpecStalk {X S : Scheme.{u}}
       IsPullback a p q (S.fromSpecStalk s) := by
   obtain ⟨A, (hA : IsAffineOpen A), hsA, -⟩ :=
     TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens (U := ⊤) (x := s) trivial
-  let D := hA.specStalkDiagram hsA
   let ι := hA.specStalkDiagramι hsA
   let c := hA.specStalkCone hsA
   have hc : IsLimit c := hA.specStalkConeIsLimit hsA
-  -- Descend `X` to a member of the presentation, then its properties to later members.
-  obtain ⟨i, -, Y₀, p₀, _, _, _, a₀, h₀⟩ :=
-    hc.exists_isPullback_of_finitePresentation (Opposite.op ∅) p
-  have : Smooth (pullback.snd p₀ (c.π.app i)) := by
-    rw [← h₀.isoPullback_inv_snd]
-    infer_instance
-  obtain ⟨j, b, _⟩ := hc.exists_smooth_pullback_snd p₀
-  let p₁ := pullback.snd p₀ (D.map b)
-  have hb : c.π.app j ≫ D.map b = c.π.app i := c.w b
-  rw [← hb] at h₀
-  obtain ⟨a₁, h₁⟩ : ∃ a₁, IsPullback a₁ p p₁ (c.π.app j) :=
-    ⟨_, h₀.of_right' (.of_hasPullback p₀ (D.map b))⟩
-  have : IsSeparated (pullback.snd p₁ (c.π.app j)) := by
-    rw [← h₁.isoPullback_inv_snd]
-    infer_instance
-  have : CompactSpace ↥(pullback p₀ (D.map b)) :=
-    QuasiCompact.compactSpace_of_compactSpace p₁
-  have : QuasiSeparatedSpace ↥(pullback p₀ (D.map b)) := quasiSeparatedSpace_of_quasiSeparated p₁
-  obtain ⟨k, d, _⟩ := hc.exists_isSeparated_pullback_snd p₁
-  let p₂ := pullback.snd p₁ (D.map d)
-  have hd : c.π.app k ≫ D.map d = c.π.app j := c.w d
-  rw [← hd] at h₁
-  have h₂ : IsPullback _ p p₂ (c.π.app k) := h₁.of_right' (.of_hasPullback p₁ (D.map d))
-  have : Smooth p₁ := ‹_›
+  -- Descend a finitely presented model with both smoothness and separatedness.
+  let P : MorphismProperty Scheme.{u} := @Smooth ⊓ @IsSeparated
+  have : P.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  obtain ⟨k, _, _, p₂, _, _, _, hp₂, _, h₂⟩ :=
+    hc.exists_isPullback_of_property (Opposite.op ∅) P
+      (fun {_} _ _ {_} r _ _ _ hr ↦ by
+        have : Smooth (pullback.snd r _) := hr.1
+        have : IsSeparated (pullback.snd r _) := hr.2
+        have : CompactSpace _ := QuasiCompact.compactSpace_of_compactSpace r
+        have : QuasiSeparatedSpace _ := quasiSeparatedSpace_of_quasiSeparated r
+        exact MorphismProperty.exists_inf_pullback_snd_of_cofiltered
+          (P := @Smooth) (Q := @IsSeparated) r
+          (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+          (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+          (hc.exists_smooth_pullback_snd r) (hc.exists_isSeparated_pullback_snd r))
+      p ⟨inferInstance, inferInstance⟩
+  have : Smooth p₂ := hp₂.1
+  have : IsSeparated p₂ := hp₂.2
   -- The member `D k` is an open subscheme of `S`.
   have h₃ : IsPullback _ (p ≫ 𝟙 (Spec (S.presheaf.stalk s))) (p₂ ≫ ι k) (c.π.app k ≫ ι k) :=
     h₂.paste_vert (.of_id_snd_comp_mono (c.π.app k) (ι k))

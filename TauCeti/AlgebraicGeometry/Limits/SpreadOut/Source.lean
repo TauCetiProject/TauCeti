@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Basic
 import TauCeti.CategoryTheory.Filtered.Basic
 import TauCeti.CategoryTheory.MorphismProperty.Local
+import TauCeti.CategoryTheory.MorphismProperty.Limits.Cofiltered
 
 /-!
 # Spreading out from affine source charts
@@ -55,8 +56,8 @@ theorem exists_pullback_snd_of_forall_isAffine (P : MorphismProperty Scheme.{u})
   simp_rw [P.pullback_snd_iff_of_zeroHypercover_source 𝒰 p] at hp ⊢
   refine IsCofiltered.exists_forall_of_stable ?_ (fun b ↦ h (𝒰.f b) (hp b))
   intro b j k t g ht
-  rw [D.map_comp]
-  exact (hstable g).of_isPullback
-    ((IsPullback.of_hasPullback _ _).of_right' (.of_hasPullback _ (D.map t))) ht
+  have := hstable g
+  exact pullback_snd_of_comp_eq_of_stableAlong (𝒰.f b ≫ p) (D.map t) (D.map g)
+    (D.map_comp g t).symm ht
 
 end CategoryTheory.MorphismProperty
