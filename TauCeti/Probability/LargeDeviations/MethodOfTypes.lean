@@ -36,8 +36,6 @@ probability is `0`, so both sides are `⊥`.
 
 ## Main results
 
-* `TauCeti.Probability.card_image_empiricalMeasureOfFintype_le`: the number of types is at most
-  `(n + 1) ^ |α|` for samples of size `n`.
 * `TauCeti.Probability.pi_setOf_empiricalMeasureOfFintype_eq`: the probability of a type class.
 * `TauCeti.Probability.log_measure_empiricalMeasure_eq`: the method-of-types bounds.
 
@@ -57,34 +55,7 @@ open scoped ENNReal
 
 namespace TauCeti.Probability
 
-variable {α : Type*} [Fintype α] [MeasurableSpace α]
-
-/-- Over the samples of size `n`, the empirical measure takes at most `(n + 1) ^ |α|` values, since
-it is determined by the counts of the letters. -/
-theorem card_image_empiricalMeasureOfFintype_le
-    [DecidableEq (ProbabilityMeasure α)] {κ : Type*} [Fintype κ] [DecidableEq κ] [Nonempty κ] :
-    (Finset.univ.image (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α)).card ≤
-      (Fintype.card κ + 1) ^ Fintype.card α := by
-  classical
-  rcases isEmpty_or_nonempty α with _ | _
-  · simp
-  -- The empirical measure factors through the count vector.
-  let c : (κ → α) → α → Fin (Fintype.card κ + 1) := fun x a ↦
-    ⟨(Finset.univ.filter fun i ↦ x i = a).card, Nat.lt_succ_of_le (Finset.card_le_univ _)⟩
-  have hc : Function.FactorsThrough
-      (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α) c := by
-    intro x y hxy
-    refine empiricalMeasureOfFintype_eq_of_map_univ_val_eq (Multiset.ext.2 fun a ↦ ?_)
-    simpa [c, Multiset.count_map, Finset.card_def, Finset.filter_val, eq_comm] using
-      congrArg Fin.val (congrFun hxy a)
-  have himage : Finset.univ.image (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α) ⊆
-      Finset.univ.image (Function.extend c empiricalMeasureOfFintype
-        fun _ ↦ empiricalMeasureOfFintype fun _ : κ ↦ Classical.arbitrary α) := by
-    refine Finset.image_subset_iff.2 fun x _ ↦ Finset.mem_image.2 ⟨c x, Finset.mem_univ _, ?_⟩
-    exact hc.extend_apply _ x
-  exact (Finset.card_le_card himage).trans (Finset.card_image_le.trans (by simp))
-
-variable [MeasurableSingletonClass α]
+variable {α : Type*} [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
 
 /-- **The probability of a type class.** Under the product of `n + 1` copies of a σ-finite
 measure `μ` on a finite type, the samples with the same empirical measure as `y` have measure

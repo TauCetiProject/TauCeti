@@ -31,8 +31,9 @@ of `μ` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`): the rel
 fixed law with respect to laws approximating it. The reverse relative entropy `klDiv ν μ` need not
 tend to `0`: it is `⊤` as long as `ν` charges a point that `μ` does not. For a fixed reference
 measure, `μ ↦ klDiv μ ν` is continuous along measures absolutely continuous with respect to `ν`
-(`TauCeti.tendsto_klDiv_of_tendsto_measureReal_singleton`). On a finite discrete space this gives
-`TauCeti.continuousOn_klDiv_of_finite` for the weak topology on probability measures.
+(`Filter.Eventually.tendsto_klDiv_of_tendsto_measureReal_singleton`). On a finite discrete space
+this gives `MeasureTheory.Measure.continuousOn_klDiv_of_finite` for the weak topology on
+probability measures.
 -/
 
 public section
@@ -117,7 +118,8 @@ omit [Fintype α] in
 finite measures `μ b` are eventually absolutely continuous with respect to `ν` and their singleton
 masses converge to those of `μ₀`, then `klDiv (μ b) ν` tends to `klDiv μ₀ ν`. Without absolute
 continuity the values `klDiv (μ b) ν = ∞` are possible for a finite limit. -/
-theorem tendsto_klDiv_of_tendsto_measureReal_singleton [Finite α] {β : Type*} {l : Filter β}
+theorem _root_.Filter.Eventually.tendsto_klDiv_of_tendsto_measureReal_singleton
+    [Finite α] {β : Type*} {l : Filter β}
     [IsFiniteMeasure ν] {μ₀ : Measure α} [IsFiniteMeasure μ₀] {μ : β → Measure α}
     [∀ b, IsFiniteMeasure (μ b)] (hac : ∀ᶠ b in l, μ b ≪ ν)
     (h : ∀ x, Tendsto (fun b ↦ (μ b).real {x}) l (𝓝 (μ₀.real {x}))) :
@@ -129,17 +131,16 @@ theorem tendsto_klDiv_of_tendsto_measureReal_singleton [Finite α] {β : Type*} 
     (measureReal_eq_zero_iff (measure_ne_top _ _)).1 <| tendsto_nhds_unique (h x) <|
       tendsto_const_nhds.congr' <| hac.mono fun b hb ↦ by simp [measureReal_def, hb hx]
   -- Each term is `ν {x}` times `φ (μ {x} / ν {x})`, for the continuous function `φ t = t log t`.
-  have hterm (a b : ℝ) (hb : b = 0 → a = 0) :
+  have hterm (a b : ℝ) :
       a * Real.log (a / b) = b * (a / b * Real.log (a / b)) := by
     rcases eq_or_ne b 0 with rfl | hb0
-    · simp [hb rfl]
+    · simp
     · field_simp
   have hform {ρ : Measure α} [IsFiniteMeasure ρ] (hρ : ρ ≪ ν) : klDiv ρ ν = ENNReal.ofReal
       ((∑ x : α, ν.real {x} * (ρ.real {x} / ν.real {x} * Real.log (ρ.real {x} / ν.real {x}))) +
         ν.real Set.univ - ∑ x : α, ρ.real {x}) := by
     rw [klDiv_eq_ofReal_sum_log_singleton hρ, sum_measureReal_singleton, Finset.coe_univ]
-    simp_rw [← hterm _ _ fun h0 ↦ (measureReal_eq_zero_iff (measure_ne_top ρ _)).2
-      (hρ ((measureReal_eq_zero_iff (measure_ne_top ν _)).1 h0))]
+    simp_rw [← hterm]
   rw [hform hac₀]
   refine Tendsto.congr' (hac.mono fun b hb ↦ (hform hb).symm) (ENNReal.tendsto_ofReal ?_)
   refine ((tendsto_finsetSum _ fun x _ ↦ ?_).add_const _).sub (tendsto_finsetSum _ fun x _ ↦ h x)
@@ -148,12 +149,14 @@ theorem tendsto_klDiv_of_tendsto_measureReal_singleton [Finite α] {β : Type*} 
 omit [Fintype α] in
 /-- On a finite discrete space, relative entropy with respect to `μ` is continuous on the set of
 probability measures that are absolutely continuous with respect to `μ`. -/
-theorem continuousOn_klDiv_of_finite [Finite α] [TopologicalSpace α] [DiscreteTopology α]
+theorem _root_.MeasureTheory.Measure.continuousOn_klDiv_of_finite
+    [Finite α] [TopologicalSpace α] [DiscreteTopology α]
     (μ : Measure α) [IsFiniteMeasure μ] :
     ContinuousOn (fun ν : ProbabilityMeasure α ↦ klDiv (ν : Measure α) μ)
       {ν | (ν : Measure α) ≪ μ} := by
   intro ν _
-  refine tendsto_klDiv_of_tendsto_measureReal_singleton self_mem_nhdsWithin fun a ↦ ?_
+  refine Filter.Eventually.tendsto_klDiv_of_tendsto_measureReal_singleton self_mem_nhdsWithin
+    fun a ↦ ?_
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp <|
     ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto'
       (tendsto_id.mono_left inf_le_left) (by simp)
