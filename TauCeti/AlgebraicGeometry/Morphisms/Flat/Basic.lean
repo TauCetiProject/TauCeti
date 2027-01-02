@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Flat.Localization
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.RingTheory.Flat.Tower
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -42,6 +43,8 @@ Instance search does not find this from Mathlib's instance for properties of rin
 ## Main results
 
 * `TauCeti.flat_respectsIso`: flat morphisms of schemes respect isomorphisms.
+* `AlgebraicGeometry.Scheme.Hom.flat_ker_subschemeι_comp`: flatness of a closed immersion
+  composite passes to the closed subscheme defined by its kernel.
 * `TauCeti.flat_specAlgebraMap`, `TauCeti.surjective_specAlgebraMap`: if `S` is flat, resp.
   faithfully flat, over `R`, then `Spec S ⟶ Spec R` is flat, resp. surjective.
 * `AlgHom.faithfullyFlat_range_of_comp_eq`: `B` is faithfully flat over the image of `A` if
@@ -141,6 +144,11 @@ end TauCeti
 namespace AlgebraicGeometry.Scheme.Hom
 
 open CategoryTheory
+
+/-- If `i : Z ⟶ X` is a closed immersion with `i ≫ f` flat, then `V(i.ker) ⟶ S` is flat. -/
+instance flat_ker_subschemeι_comp {Z X S : Scheme.{u}} (i : Z ⟶ X) (f : X ⟶ S)
+    [IsClosedImmersion i] [Flat (i ≫ f)] : Flat (i.ker.subschemeι ≫ f) :=
+  (i.property_ker_subschemeι_comp_iff f @Flat).mpr inferInstance
 
 /-- Base change of a quasi-compact dominant morphism along a flat morphism is dominant, for any
 cartesian square. -/

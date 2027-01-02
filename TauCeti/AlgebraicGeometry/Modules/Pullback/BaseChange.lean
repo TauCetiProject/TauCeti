@@ -18,6 +18,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -40,6 +41,8 @@ Use `pullbackSectionsEquiv` for extension of scalars along the coordinate-ring m
 `isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`. On global
 sections the pullback carries the action of `R` to that of `S` through `algebraMap R S`
 (`TauCeti.AlgebraicGeometry.pullbackSections_base_smul_of_commSq`).
+Over a fixed base `Spec R`, pullback on global sections is `R`-linear without affineness
+assumptions (`AlgebraicGeometry.Scheme.Hom.pullbackGlobalSectionsBaseLinear`).
 More generally, for affine opens `U` and `V ≤ g⁻¹ U`, pulling back sections and restricting them
 to `V` is a base change along `Γ(X, U) → Γ(Y, V)`, even when `g⁻¹ U` is not affine
 (`isBaseChange_pullbackSectionsLE`); this is the case of the cartesian-square statement below with
@@ -1460,3 +1463,25 @@ theorem pullbackSections_base_smul_of_commSq {A : Type u} [CommRing A] [Algebra 
 end GlobalSectionsSMul
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}} (k : Y ⟶ X) (R : Type u) [CommRing R]
+  [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [k.IsOver (Spec (.of R))] (M : X.Modules)
+
+/-- Pullback on global sections along a morphism over `Spec R`, with the canonical
+`R`-module structures on both sides. -/
+def pullbackGlobalSectionsBaseLinear :
+    Γ(M, ⊤) →ₗ[R] Γ((Scheme.Modules.pullback k).obj M, ⊤) where
+  toFun := k.pullbackSections M ⊤
+  map_add' := map_add _
+  map_smul' r s := pullbackSections_base_smul_of_commSq (k.commSq_specMap_algebraMap_self R) M r s
+
+/-- The base-linear pullback evaluates to the usual pullback of sections. -/
+@[simp] theorem pullbackGlobalSectionsBaseLinear_apply (s : Γ(M, ⊤)) :
+    k.pullbackGlobalSectionsBaseLinear R M s = k.pullbackSections M ⊤ s := by
+  rfl
+
+end AlgebraicGeometry.Scheme.Hom

@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!
@@ -48,11 +49,10 @@ affine open is a base change of finite projective algebras
 
 Finite, locally finite type and locally finitely presented morphisms each respect isomorphisms
 (`TauCeti.isFinite_respectsIso`, `TauCeti.locallyOfFiniteType_respectsIso` and
-`TauCeti.locallyOfFinitePresentation_respectsIso`; for flat morphisms this is
-`TauCeti.flat_respectsIso` in `TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic`),
+`TauCeti.locallyOfFinitePresentation_respectsIso`),
 and hence transfer from a closed immersion composite `i ≫ f` to `i.ker.subschemeι ≫ f`
+by `AlgebraicGeometry.Scheme.Hom.property_ker_subschemeι_comp_iff` in `ClosedImmersion.Basic`
 (`AlgebraicGeometry.Scheme.Hom.isFinite_ker_subschemeι_comp`,
-`AlgebraicGeometry.Scheme.Hom.flat_ker_subschemeι_comp`,
 `AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_ker_subschemeι_comp`).
 When the composite is finite and flat, the rank is preserved as well
 (`AlgebraicGeometry.Scheme.Hom.finrank_ker_subschemeι_comp`).
@@ -201,7 +201,7 @@ end AlgebraicGeometry
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -233,12 +233,8 @@ universe u
 variable {Z X S : Scheme.{u}} (i : Z ⟶ X) (f : X ⟶ S) [IsClosedImmersion i]
 
 /-- If `i : Z ⟶ X` is a closed immersion with `i ≫ f` finite, then `V(i.ker) ⟶ S` is finite. -/
-instance isFinite_ker_subschemeι_comp [IsFinite (i ≫ f)] : IsFinite (i.ker.subschemeι ≫ f) := by
-  rw [← (Iso.inv_comp_eq (asIso i.toImage)).mpr (i.toImage_imageι_assoc f).symm]; infer_instance
-
-/-- If `i : Z ⟶ X` is a closed immersion with `i ≫ f` flat, then `V(i.ker) ⟶ S` is flat. -/
-instance flat_ker_subschemeι_comp [Flat (i ≫ f)] : Flat (i.ker.subschemeι ≫ f) := by
-  rw [← (Iso.inv_comp_eq (asIso i.toImage)).mpr (i.toImage_imageι_assoc f).symm]; infer_instance
+instance isFinite_ker_subschemeι_comp [IsFinite (i ≫ f)] : IsFinite (i.ker.subschemeι ≫ f) :=
+  (i.property_ker_subschemeι_comp_iff f @IsFinite).mpr inferInstance
 
 /-- For a closed immersion `i` with `i ≫ f` finite and flat, the closed subscheme cut out by
 `i.ker` has the same rank over the base. -/
@@ -253,7 +249,7 @@ lemma finrank_ker_subschemeι_comp [Flat (i ≫ f)] [IsFinite (i ≫ f)] :
 /-- If `i : Z ⟶ X` is a closed immersion with `i ≫ f` locally of finite presentation, then
 `V(i.ker) ⟶ S` is locally of finite presentation. -/
 instance locallyOfFinitePresentation_ker_subschemeι_comp [LocallyOfFinitePresentation (i ≫ f)] :
-    LocallyOfFinitePresentation (i.ker.subschemeι ≫ f) := by
-  rw [← (Iso.inv_comp_eq (asIso i.toImage)).mpr (i.toImage_imageι_assoc f).symm]; infer_instance
+    LocallyOfFinitePresentation (i.ker.subschemeι ≫ f) :=
+  (i.property_ker_subschemeι_comp_iff f @LocallyOfFinitePresentation).mpr inferInstance
 
 end AlgebraicGeometry.Scheme.Hom

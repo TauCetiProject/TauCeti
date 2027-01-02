@@ -15,9 +15,9 @@ import TauCeti.CategoryTheory.EquivalenceRelation
 /-!
 # Closed equivalence classes in families
 
-Let `Z ⟶ S` be a scheme over `S`. An ideal on `Z ×ₛ Z` gives a natural family of ideals on
-`T ×ₛ Z` for each `S`-morphism `T ⟶ Z`. When the ideal cuts out an equivalence relation, two
-such families agree exactly when the two morphisms are related over `T`.
+For schemes `Z` and `P` over `S`, an ideal on `Z ×ₛ P` gives a natural family of ideals on
+`T ×ₛ P` for each `S`-morphism `T ⟶ Z`. When `P = Z` and the ideal cuts out an equivalence
+relation, two such families agree exactly when the two morphisms are related over `T`.
 
 This is the family of equivalence classes used in Kleiman's Hilbert-scheme construction.
 Here the family takes values in ideal sheaves and does not require a representing Hilbert scheme.
@@ -40,20 +40,21 @@ noncomputable section
 
 variable {S Z R : Scheme.{u}} {f : Z ⟶ S}
 
-/-- Classify `x : T ⟶ Z` by pulling back the given ideal along `(x, 𝟙)` on `T ×ₛ Z`. -/
-def relationFamily (I : (pullback f f).IdealSheafData) :
-    yoneda.obj (Over.mk f) ⟶ baseChangeIdealSheafFunctor f :=
+/-- Classify `x : T ⟶ Z` by pulling back the given ideal along `(x, 𝟙)` on `T ×ₛ P`. -/
+def relationFamily {P : Scheme.{u}} {g : P ⟶ S} (I : (pullback f g).IdealSheafData) :
+    yoneda.obj (Over.mk f) ⟶ baseChangeIdealSheafFunctor g :=
   yonedaEquiv.symm I
 
 /-- The family at a test morphism is the pullback of the ideal along `(x, 𝟙)`. -/
 -- Rewrite classifier applications before simp normalizes the underlying TypeCat morphism.
 @[simp↓]
-theorem relationFamily_app {T : Over S} (I : (pullback f f).IdealSheafData)
+theorem relationFamily_app {P : Scheme.{u}} {g : P ⟶ S} {T : Over S}
+    (I : (pullback f g).IdealSheafData)
     (x : T ⟶ Over.mk f) :
-    (relationFamily I).app (op T) x = I.comap ((Over.pullback f).map x).left :=
+    (relationFamily I).app (op T) x = I.comap ((Over.pullback g).map x).left :=
   (yonedaEquiv_symm_app_apply (X := Over.mk f)
-    (F := baseChangeIdealSheafFunctor f) I (op T) x).trans
-    (baseChangeIdealSheafFunctor_map_apply f x.op I)
+    (F := baseChangeIdealSheafFunctor g) I (op T) x).trans
+    (baseChangeIdealSheafFunctor_map_apply g x.op I)
 
 variable {i : R ⟶ pullback f f}
   (hrel : IsEquivalenceRelation (i ≫ pullback.fst f f) (i ≫ pullback.snd f f))

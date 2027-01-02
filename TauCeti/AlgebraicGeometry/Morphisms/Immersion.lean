@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.RingTheory.Spectrum.Prime.GenericPoint
@@ -139,9 +140,8 @@ defined by the ideal sheaf of `i.liftCoborder` is isomorphic to `Z`, so its stru
 theorem property_ker_liftCoborder_subschemeι_comp_iff (Q : MorphismProperty Scheme.{u})
     [Q.RespectsIso] (i : Z ⟶ Y) [IsImmersion i] (p : Y ⟶ X) :
     Q (i.liftCoborder.ker.subschemeι ≫ i.coborderRange.ι ≫ p) ↔ Q (i ≫ p) := by
-  have h : i.liftCoborder.toImage ≫ i.liftCoborder.ker.subschemeι = i.liftCoborder :=
-    i.liftCoborder.toImage_imageι
-  rw [← Q.cancel_left_of_respectsIso i.liftCoborder.toImage, reassoc_of% h, liftCoborder_ι_assoc]
+  rw [i.liftCoborder.property_ker_subschemeι_comp_iff (i.coborderRange.ι ≫ p) Q,
+    liftCoborder_ι_assoc]
 
 /-- The underlying set of the open `i.coborderRange` is the coborder of the range of `i`. -/
 @[simp]

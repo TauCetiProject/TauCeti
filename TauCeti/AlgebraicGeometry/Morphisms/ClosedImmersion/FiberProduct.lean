@@ -9,8 +9,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
 # Closed immersions into fibre products
@@ -28,6 +30,9 @@ separatedness on affine charts.
 ## Main results
 
 * `AlgebraicGeometry.isClosedImmersion_of_isProper_fst`: the criterion using properness.
+* `AlgebraicGeometry.isClosedImmersion_comp_mapSnd` and
+  `AlgebraicGeometry.isClosedImmersion_ker_subschemeι_comp_mapSnd`: the criterion after
+  changing the second factor along a monomorphism into a separated scheme.
 * `AlgebraicGeometry.isClosedImmersion_iff_isAffine_and_surjective_productMap`: the affine test.
 -/
 
@@ -50,6 +55,39 @@ theorem AlgebraicGeometry.isClosedImmersion_of_isProper_fst
     (by simpa only [← Category.assoc] using congrArg (· ≫ pullback.fst f g) hab)
     (by simpa only [← Category.assoc] using congrArg (· ≫ pullback.snd f g) hab)⟩
   exact (IsClosedImmersion.iff_isProper_and_mono i).mpr ⟨hproper, hmono⟩
+
+namespace AlgebraicGeometry
+
+variable {S Z P R : Scheme.{u}} {f : Z ⟶ S} {g : P ⟶ S} {i : R ⟶ pullback f f}
+  (j : Z ⟶ P) (hj : j ≫ g = f) [Mono j] [IsSeparated g] [IsProper (i ≫ pullback.fst f f)]
+  (hm : JointlyMono₂ (i ≫ pullback.fst f f) (i ≫ pullback.snd f f))
+
+include hm in
+/-- Changing the second factor along a monomorphism into a separated scheme gives a closed
+immersion for a jointly monic pair with proper first projection. -/
+theorem isClosedImmersion_comp_mapSnd :
+    IsClosedImmersion (i ≫ pullback.mapSnd f g f j hj) := by
+  have : IsSeparated f := by rw [← hj]; infer_instance
+  let := hm
+  have : IsClosedImmersion i := isClosedImmersion_of_isProper_fst (i := i)
+  have : IsProper ((i ≫ pullback.mapSnd f g f j hj) ≫ pullback.fst f g) := by
+    rw [Category.assoc, pullback.mapSnd_fst]
+    infer_instance
+  exact (IsClosedImmersion.iff_isProper_and_mono _).mpr
+    ⟨IsProper.of_comp _ (pullback.fst f g), inferInstance⟩
+
+include hm in
+/-- The closed subscheme defined by the kernel also embeds as a closed subscheme after changing
+the second factor. -/
+theorem isClosedImmersion_ker_subschemeι_comp_mapSnd :
+    IsClosedImmersion (i.ker.subschemeι ≫ pullback.mapSnd f g f j hj) := by
+  have : IsSeparated f := by rw [← hj]; infer_instance
+  let := hm
+  have : IsClosedImmersion i := isClosedImmersion_of_isProper_fst (i := i)
+  exact (i.property_ker_subschemeι_comp_iff _ @IsClosedImmersion).mpr
+    (isClosedImmersion_comp_mapSnd j hj hm)
+
+end AlgebraicGeometry
 
 /-- A morphism `k : R ⟶ P` to a fibre product `P = X ×_S Y` of affine schemes is a closed immersion
 exactly when `R` is affine and the ring homomorphism `Γ(X) ⊗[ℤ] Γ(Y) →+* Γ(R)` given by the

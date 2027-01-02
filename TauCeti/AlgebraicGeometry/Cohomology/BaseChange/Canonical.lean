@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -35,6 +36,10 @@ Mayer-Vietoris connecting maps. On the top open this recovers the whole-scheme m
 `cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange`.
 
 If one global section spans, its pullback spans after surjective degree-zero base change.
+
+`surjectiveOnSectionsAfterAffineBaseChange_of_surjective_cohomologyBaseChange_zero`
+transports surjectivity of restriction via degree-zero base change, without properness or
+finite projectivity. Only the restricted family must be a pullback.
 
 ## References
 
@@ -563,3 +568,74 @@ theorem surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finr
   exact h₂
 
 end CategoryTheory.CommSq
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {R : Type u} [CommRing R] {X D : Scheme.{u}} (i : D ⟶ X) (p : X ⟶ Spec (.of R))
+
+/-- For each affine base change of the closed family, restriction of global sections of the
+pullback of `M` to any compatible ambient scheme over the new base is surjective. The ambient
+scheme need not itself be the base change of `X`. -/
+def SurjectiveOnSectionsAfterAffineBaseChange (M : X.Modules) : Prop :=
+  ∀ (A : Type u) [CommRing A] [Algebra R A] {Y V : Scheme.{u}}
+    (q : V ⟶ Spec (.of A)) (r : Y ⟶ Spec (.of A)) (w : V ⟶ D) (k : V ⟶ Y) (b : Y ⟶ X),
+    IsPullback w q (i ≫ p) (Spec.algebraMap R A) → w ≫ i = k ≫ b → k ≫ r = q →
+      Function.Surjective (k.pullbackSections ((Scheme.Modules.pullback b).obj M) ⊤)
+
+/-- Introduce or eliminate surjectivity of restriction on arbitrary affine tests. -/
+theorem surjectiveOnSectionsAfterAffineBaseChange_iff (M : X.Modules) :
+    SurjectiveOnSectionsAfterAffineBaseChange i p M ↔
+      ∀ (A : Type u) [CommRing A] [Algebra R A] {Y V : Scheme.{u}}
+        (q : V ⟶ Spec (.of A)) (r : Y ⟶ Spec (.of A)) (w : V ⟶ D) (k : V ⟶ Y) (b : Y ⟶ X),
+        IsPullback w q (i ≫ p) (Spec.algebraMap R A) → w ≫ i = k ≫ b → k ≫ r = q →
+          Function.Surjective (k.pullbackSections ((Scheme.Modules.pullback b).obj M) ⊤) :=
+  Iff.rfl
+
+variable {i p} in
+/-- An affine base change of the family in a compatible ambient square has surjective
+restriction of sections. -/
+theorem SurjectiveOnSectionsAfterAffineBaseChange.surjective_pullbackSections {M : X.Modules}
+    (h : SurjectiveOnSectionsAfterAffineBaseChange i p M) (A : Type u) [CommRing A] [Algebra R A]
+    {Y V : Scheme.{u}}
+    {q : V ⟶ Spec (.of A)} {r : Y ⟶ Spec (.of A)} {w : V ⟶ D} {k : V ⟶ Y} {b : Y ⟶ X}
+    (H : IsPullback w q (i ≫ p) (Spec.algebraMap R A)) (hcomm : w ≫ i = k ≫ b) (hkq : k ≫ r = q) :
+    Function.Surjective (k.pullbackSections ((Scheme.Modules.pullback b).obj M) ⊤) :=
+  h A q r w k b H hcomm hkq
+
+/-- Surjectivity of restriction and of the degree-zero comparison on every affine base change
+suffice for surjectivity of restriction in any compatible ambient family. -/
+theorem surjectiveOnSectionsAfterAffineBaseChange_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules)
+    (hs : Function.Surjective (i.pullbackSections M ⊤))
+    (hb : letI : D.Over (Spec (.of R)) := ⟨i ≫ p⟩
+      ∀ (A : Type u) [CommRing A] [Algebra R A] {V : Scheme.{u}} [V.Over (Spec (.of A))]
+        {w : V ⟶ D}
+        (H : IsPullback w (V ↘ Spec (.of A)) (i ≫ p) (Spec.algebraMap R A)),
+        Function.Surjective
+          (cohomologyBaseChange H.toCommSq ((Scheme.Modules.pullback i).obj M) 0)) :
+    SurjectiveOnSectionsAfterAffineBaseChange i p M := by
+  intro A _ _ Y V q r w k b H h hkq
+  let : D.Over (Spec (.of R)) := ⟨i ≫ p⟩
+  let : V.Over (Spec (.of A)) := ⟨q⟩
+  let : Y.Over (Spec (.of A)) := ⟨r⟩
+  let N := (Scheme.Modules.pullback i).obj M
+  have hspan := (H.toCommSq.surjective_cohomologyBaseChange_zero_iff_span N).mp (hb A H)
+  let sq : CommSq w k i b := ⟨h⟩
+  let e := (pullbackCompIsoOfCommSq sq).app M
+  have : k.IsOver (Spec (.of A)) := ⟨hkq⟩
+  let kLinear := k.pullbackGlobalSectionsBaseLinear A ((Scheme.Modules.pullback b).obj M)
+  let f : Γ(N, ⊤) → Γ((Scheme.Modules.pullback w).obj N, ⊤) := w.pullbackSections N ⊤
+  let g : Γ((Scheme.Modules.pullback w).obj N, ⊤) →
+      Γ((Scheme.Modules.pullback k).obj ((Scheme.Modules.pullback b).obj M), ⊤) := e.hom.app ⊤
+  have he : Submodule.span A (Set.range (g ∘ f)) = ⊤ :=
+    (congrArg (Submodule.span A) (Set.range_comp g f)).trans
+      ((e.hom.span_image_app_top_eq_top_iff (K := A) (Set.range f)).mpr hspan)
+  have hk : ⇑kLinear = ⇑(k.pullbackSections ((Scheme.Modules.pullback b).obj M) ⊤) :=
+    funext (k.pullbackGlobalSectionsBaseLinear_apply A ((Scheme.Modules.pullback b).obj M))
+  refine (congrArg Function.Surjective hk).mp ?_
+  refine kLinear.surjective_of_span_range_eq_top he fun s ↦ ?_
+  obtain ⟨a, rfl⟩ := hs s
+  let t := b.pullbackSections M ⊤ a
+  exact ⟨t, (congrFun hk t).trans (pullbackCompIsoOfCommSq_hom_app_pullbackSections sq M a).symm⟩
+
+end TauCeti.AlgebraicGeometry
