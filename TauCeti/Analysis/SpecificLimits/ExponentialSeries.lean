@@ -40,8 +40,8 @@ namespace TauCeti
 
 /-- For `0 ≤ s` and `0 < d`, the term `sᵐ / m!` of the exponential series is at most `k! / dᵏ` times
 the term `(s + d)ᵐ⁺ᵏ / (m + k)!`, whose index is larger by `k` and whose base is larger by `d`. -/
-theorem pow_div_factorial_le_mul_add_pow_div_factorial {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {s d : K} (hs : 0 ≤ s) (hd : 0 < d) (m k : ℕ) :
+theorem pow_div_factorial_le_mul_add_pow_div_factorial {K : Type*} [Semifield K]
+    [LinearOrder K] [IsStrictOrderedRing K] {s d : K} (hs : 0 ≤ s) (hd : 0 < d) (m k : ℕ) :
     s ^ m / m ! ≤ k ! / d ^ k * ((s + d) ^ (m + k) / (m + k)!) := by
   have hle := choose_mul_pow_mul_pow_le_add_pow hs hd.le m k
   rw [Nat.cast_add_choose K] at hle

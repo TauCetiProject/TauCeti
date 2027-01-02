@@ -7,12 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.PairShift
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.AnalyticVector
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Complex.IPow
-import TauCeti.Analysis.InnerProductSpace.ExponentialSeries
-import TauCeti.Analysis.Normed.Module.InfiniteSum
-import TauCeti.Analysis.SpecificLimits.ExponentialSeries
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.ExponentialSeries
 
 /-!
 # Nelson's analytic vector theorem
@@ -21,14 +17,10 @@ A symmetric partially defined linear map on a real or complex Hilbert space whos
 are dense is essentially self-adjoint
 (`LinearPMap.IsFormalAdjoint.isSelfAdjoint_closure_of_dense_analyticVectors`).
 
-The proof constructs no self-adjoint extension. Let `v : ℕ → F` be a sequence in a Hilbert space
-with `⟪v m, v (n + 1)⟫ = -⟪v (m + 1), v n⟫`, the relation satisfied by the orbit `v n = Tⁿ x` of a
-skew-symmetric `T`, and suppose that `∑ rⁿ / n! ‖v n‖` converges for some `r > 0`. For `0 < t < r`
-the exponential series `w k = ∑ tⁿ / n! v (n + k)`, formally `exp (t T) v k`, then converges for
-every `k` and defines a sequence with the same relation and the same norms `‖w k‖ = ‖v k‖`.
-The construction can therefore be repeated with the same `t` any number of times. A continuous
-linear functional `L` with `L (v (n + 1)) = L (v n)` is multiplied by `exp t > 1` at each step while
-`‖L (w 0)‖` stays bounded by `‖L‖ ‖v 0‖`, so `L (v 0) = 0`.
+The proof constructs no self-adjoint extension. It rests on
+`TauCeti.apply_eq_zero_of_skew_of_apply_succ_eq`: if `v n = Tⁿ x` is the orbit of an analytic vector
+`x` of a skew-symmetric `T`, then a continuous linear functional `L` with `L (v (n + 1)) = L (v n)`
+for all `n` vanishes on the orbit.
 
 To treat real and complex scalars together, this is applied in the `L²` product `E × E` to the
 orbits of `T (x, y) = (-S y, S x)`, the operator `i S` in real coordinates. It shows that the pair
@@ -54,86 +46,9 @@ public section
 
 noncomputable section
 
-open Finset
 open scoped InnerProductSpace Nat
 
 namespace LinearPMap
-
-section Sequence
-
-variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-! ### Iterated exponential steps along a skew-symmetric sequence -/
-
-variable (𝕜) in
-/-- The sequence `k ↦ ∑ tⁿ / n! v (n + k)`; for an orbit `v k = Tᵏ x` it is `exp (t T) v k`. -/
-private def expStep (t : ℝ) (v : ℕ → F) (k : ℕ) : F :=
-  ∑' n, ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k)
-
-variable {t : ℝ} {v : ℕ → F}
-
-/-- One exponential step preserves all the norms of the sequence. -/
-private theorem norm_expStep [CompleteSpace F]
-    (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
-    (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (k : ℕ) :
-    ‖expStep 𝕜 t v k‖ = ‖v k‖ :=
-  (hs k).norm_tsum_pow_div_factorial_smul_comp_add hv
-
-/-- One exponential step preserves skew-symmetry of the sequence. -/
-private theorem inner_expStep_succ [CompleteSpace F]
-    (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
-    (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) (m n : ℕ) :
-    ⟪expStep 𝕜 t v m, expStep 𝕜 t v (n + 1)⟫_𝕜 =
-      -⟪expStep 𝕜 t v (m + 1), expStep 𝕜 t v n⟫_𝕜 :=
-  have hsum (k : ℕ) : Summable fun n ↦ ((t ^ n / n ! : ℝ) : 𝕜) • v (n + k) :=
-    (summable_norm_ofReal_smul_iff.2 (hs k)).of_norm
-  (hsum m).inner_tsum_smul_comp_add_succ (hsum (m + 1)) (hsum n) (hsum (n + 1)) hv
-
-/-- One exponential step multiplies a functional that is constant on the sequence by `exp t`. -/
-private theorem apply_expStep [CompleteSpace F]
-    (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) {L : F →L[𝕜] 𝕜}
-    (hL : ∀ n, L (v (n + 1)) = L (v n)) (k : ℕ) :
-    L (expStep 𝕜 t v k) = (Real.exp t : 𝕜) * L (v k) := by
-  have hconst (n : ℕ) : L (v (n + k)) = L (v k) := by
-    induction n with
-    | zero => rw [Nat.zero_add]
-    | succ n ih => rw [Nat.add_right_comm, hL, ih]
-  have h₁ : HasSum (fun n ↦ L (((t ^ n / n ! : ℝ) : 𝕜) • v (n + k))) (L (expStep 𝕜 t v k)) :=
-    (summable_norm_ofReal_smul_iff.2 (hs k)).of_norm.hasSum.mapL L
-  have hexp : HasSum (fun n : ℕ ↦ t ^ n / n !) (Real.exp t) := by
-    rw [Real.exp_eq_exp_ℝ]
-    exact NormedSpace.expSeries_div_hasSum_exp t
-  have h₂ : HasSum (fun n : ℕ ↦ ((t ^ n / n ! : ℝ) : 𝕜) * L (v k)) ((Real.exp t : 𝕜) * L (v k)) :=
-    ((RCLike.hasSum_ofReal 𝕜).2 hexp).mul_right _
-  refine h₁.unique ?_
-  simpa only [_root_.map_smul, smul_eq_mul, hconst] using h₂
-
-/-- A continuous functional that is constant on a skew-symmetric sequence with convergent
-exponential series vanishes on it. -/
-private theorem apply_zero_eq_zero_of_skew [CompleteSpace F] (ht : 0 < t)
-    (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
-    (hs : ∀ k, Summable fun n ↦ t ^ n / n ! * ‖v (n + k)‖) {L : F →L[𝕜] 𝕜}
-    (hL : ∀ n, L (v (n + 1)) = L (v n)) : L (v 0) = 0 := by
-  -- After `j` exponential steps the functional has grown by `exp t ^ j`, the vector not at all.
-  have hgrowth (j : ℕ) : ∀ u : ℕ → F, (∀ m n, ⟪u m, u (n + 1)⟫_𝕜 = -⟪u (m + 1), u n⟫_𝕜) →
-      (∀ k, Summable fun n ↦ t ^ n / n ! * ‖u (n + k)‖) → (∀ n, L (u (n + 1)) = L (u n)) →
-      Real.exp t ^ j * ‖L (u 0)‖ ≤ ‖L‖ * ‖u 0‖ := by
-    induction j with
-    | zero =>
-      intro u _ _ _
-      rw [pow_zero, one_mul]
-      exact L.le_opNorm _
-    | succ j ih =>
-      intro u hu hus hLu
-      have hstep := ih (expStep 𝕜 t u) (inner_expStep_succ hu hus)
-        (fun k ↦ by simpa only [norm_expStep hu hus] using hus k)
-        (fun n ↦ by rw [apply_expStep hus hLu, apply_expStep hus hLu, hLu])
-      rwa [norm_expStep hu hus, apply_expStep hus hLu, norm_mul, RCLike.norm_ofReal,
-        abs_of_pos (Real.exp_pos t), ← mul_assoc, ← pow_succ] at hstep
-  exact norm_eq_zero.1 <| TauCeti.eq_zero_of_forall_pow_mul_le (Real.one_lt_exp_iff.2 ht)
-    (norm_nonneg _) fun j ↦ hgrowth j v hv hs hL
-
-end Sequence
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {S : E →ₗ.[𝕜] E}
@@ -165,7 +80,7 @@ private theorem inner_rotatedOrbit_succ {v : ℕ → E}
 
 /-- If `S† p = -q` and `S† q = p` weakly, then `p` is orthogonal to the analytic vectors of the
 symmetric map `S`. -/
-private theorem IsFormalAdjoint.inner_eq_zero_of_isAnalyticVector [CompleteSpace E]
+private theorem IsFormalAdjoint.inner_eq_zero_of_isAnalyticVector
     (hS : S.IsFormalAdjoint S) {p q : E} (hp : ∀ y : S.domain, ⟪p, S y⟫_𝕜 = -⟪q, (y : E)⟫_𝕜)
     (hq : ∀ y : S.domain, ⟪q, S y⟫_𝕜 = ⟪p, (y : E)⟫_𝕜) {x : E} (hx : S.IsAnalyticVector x) :
     ⟪p, x⟫_𝕜 = 0 := by
@@ -180,16 +95,16 @@ private theorem IsFormalAdjoint.inner_eq_zero_of_isAnalyticVector [CompleteSpace
   have hq' (n : ℕ) : ⟪q, v (n + 1)⟫_𝕜 = ⟪p, v n⟫_𝕜 := by
     rw [hstep n]
     exact hq ⟨v n, hdom n⟩
-  have hsum (k : ℕ) : Summable fun n ↦ (r / 2) ^ n / n ! * ‖rotatedOrbit 𝕜 v (n + k)‖ := by
-    simpa only [norm_rotatedOrbit] using hs.pow_div_factorial_mul_comp_add
-      (by rwa [abs_of_pos (half_pos hr), abs_of_pos hr, half_lt_self_iff]) k
+  have hsum : Summable fun n ↦ r ^ n / n ! * ‖rotatedOrbit 𝕜 v n‖ := by
+    simpa only [norm_rotatedOrbit] using hs
   -- Pairing with `(p, q)` is constant along the rotated orbit.
   have hL (n : ℕ) : innerSL 𝕜 (WithLp.toLp 2 (p, q)) (rotatedOrbit 𝕜 v (n + 1)) =
       innerSL 𝕜 (WithLp.toLp 2 (p, q)) (rotatedOrbit 𝕜 v n) := by
     simp only [innerSL_apply_apply, rotatedOrbit, WithLp.prod_inner_apply, inner_smul_right,
       Complex.re_I_pow_succ, Complex.im_I_pow_succ, RCLike.ofReal_neg, hp', hq']
     ring
-  have hzero := apply_zero_eq_zero_of_skew (half_pos hr) (inner_rotatedOrbit_succ hsymm) hsum hL
+  have hzero := TauCeti.apply_eq_zero_of_skew_of_apply_succ_eq hr.ne'
+    (inner_rotatedOrbit_succ hsymm) hsum hL 0
   simpa only [innerSL_apply_apply, rotatedOrbit, WithLp.prod_inner_apply, pow_zero, Complex.one_re,
     Complex.one_im, RCLike.ofReal_one, RCLike.ofReal_zero, one_smul, zero_smul, inner_zero_right,
     add_zero] using hzero
