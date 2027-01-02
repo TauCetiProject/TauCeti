@@ -127,21 +127,6 @@ private theorem unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical [Char
   rw [← hψ', unipotentRadical_le_unipotentRadical_iff hPψ]
   exact hP.le_unipotentRadical_of_le hPψ
 
-/-- Let `D(X)` be a diagonalizable subgroup of a closed subgroup `M` of `G`. The translate of a
-cocharacter `ψ` of `D(X)` by an element of the Weyl group of `D(X)` in `M` is, as a cocharacter of
-`G`, the conjugate of `ψ` by a rational point of `M`. -/
-private theorem exists_conjCocharacter_eq_of_mem_weylGroup {X : Type*} [CommGroup X]
-    (π : CommHopfAlgCat.quotient G.obj M →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
-    {w : MulAut X} (hw : w ∈ BialgHom.weylGroup π hπ) (ψ : X →* Multiplicative ℤ) :
-    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj M (.of k k),
-      ((π.comp (CommHopfAlgCat.mkQuotient G.obj M).hom).cocharacter ψ).conjCocharacter g =
-        (π.comp (CommHopfAlgCat.mkQuotient G.obj M).hom).cocharacter
-          (ψ.comp w.toMonoidHom) := by
-  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy_mapDomain π hπ
-    (CommHopfAlgCat.mkQuotient_surjective G.obj M)).mp hw
-  exact ⟨_, CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ g,
-    hg.conjCocharacter_cocharacter ψ⟩
-
 /-- The case of an algebraically closed field of
 `IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_cocharacter_eq`. -/
 private theorem IsLeviDecomposition.exists_cocharacter_eq_of_isAlgClosed [CharZero k]
@@ -162,9 +147,9 @@ private theorem IsLeviDecomposition.exists_cocharacter_eq_of_isAlgClosed [CharZe
   obtain ⟨ψ, hψ, rfl⟩ := hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hG T hBT
   set π := T.coordinateMap.hom
   -- `N` lies in the unipotent radical `U(ψ)` of the Borel subgroup `P(ψ)`.
+  have hN := h.eq_unipotentRadical hP.geometricallyConnected
   have hNψ : (π.cocharacter ψ).unipotentDefiningHopfIdeal ≤ N :=
-    (unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical hG T hψ hB hPB).trans_eq
-      (h.eq_unipotentRadical hP.geometricallyConnected).symm
+    (unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical hG T hψ hB hPB).trans_eq hN.symm
   have hker : M.toIdeal ≤ RingHom.ker π.toAlgHom.toRingHom :=
     fun x hx ↦ (T.mem_definingIdeal x).mp (hMT hx)
   let πM := (CommHopfAlgCat.liftQuotient M T.coordinateMap hker).hom
@@ -180,22 +165,22 @@ private theorem IsLeviDecomposition.exists_cocharacter_eq_of_isAlgClosed [CharZe
       ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj P (.of k k),
         (π.cocharacter ψ).conjCocharacter g =
           π.cocharacter (ψ.comp (w : MulAut _).toMonoidHom) := by
-    obtain ⟨g, hg, hgw⟩ := exists_conjCocharacter_eq_of_mem_weylGroup πM hπMs w.property ψ
-    exact ⟨g, CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_right _ hg, hπM ▸ hgw⟩
+    obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy_mapDomain πM hπMs
+      (CommHopfAlgCat.mkQuotient_surjective G.obj M)).mp w.property
+    exact ⟨_, CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_right _
+      (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ g),
+      hπM ▸ hg.conjCocharacter_cocharacter ψ⟩
   refine ⟨μ, h.parabolicDefiningHopfIdeal_eq_of_le ?_ ?_ ?_⟩
   · have : Algebra.Smooth k (G ⧸ P.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hP.smooth
-    refine BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_prod
-      Finset.univ_nonempty fun w _ ↦ ?_
+    refine BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_prod (by simp) fun w _ ↦ ?_
     obtain ⟨g, hg, hgw⟩ := hW w
     rw [← hgw, BialgHom.parabolicDefiningHopfIdeal_conjCocharacter]
     exact (conjugate_eq_self_of_mem_quotientPointsSubgroup P hg).ge.trans (conjugate_mono g hPB)
-  · refine BialgHom.unipotentDefiningHopfIdeal_cocharacter_prod_le Finset.univ_nonempty
-      fun w _ ↦ ?_
+  · refine BialgHom.unipotentDefiningHopfIdeal_cocharacter_prod_le (by simp) fun w _ ↦ ?_
     obtain ⟨g, hg, hgw⟩ := hW w
     rw [← hgw, BialgHom.unipotentDefiningHopfIdeal_conjCocharacter]
     refine (conjugate_mono g hNψ).trans_eq ?_
-    rw [h.eq_unipotentRadical hP.geometricallyConnected, ← unipotentRadical_conjugate,
-      conjugate_eq_self_of_mem_quotientPointsSubgroup P hg]
+    rw [hN, ← unipotentRadical_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup P hg]
   · rw [← hπM]
     refine h.reductive.leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq πM hπMs ?_
       fun _ ↦ ψ.prod_comp_toMonoidHom_comp_eq_self _
