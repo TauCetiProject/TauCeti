@@ -56,7 +56,8 @@ The proof combines the Mackey filtration of the restriction to `Q`, the exactnes
   `TauCeti.SmoothRep.jacquetMackeyFiltration_zero`,
   `TauCeti.SmoothRep.jacquetMackeyFiltration_eq_top`: the filtration increases from `0` to the
   whole Jacquet module.
-* `TauCeti.SmoothRep.mem_jacquetMackeyFiltration_iff`: the members of `Fₙ`.
+* `TauCeti.SmoothRep.jacquetMackeyFiltration_eq_jacquetImage`,
+  `TauCeti.SmoothRep.mem_jacquetMackeyFiltration_iff`: `Fₙ` as an image, and its members.
 * `TauCeti.SmoothRep.map_mem_jacquetMackeyFiltration`: the filtration is functorial in `σ`.
 * `TauCeti.SmoothRep.orbitJacquetFunctor_eq`,
   `TauCeti.SmoothRep.orbitJacquetFunctor_eq_orbitJacquetFunctor`: the functor of one orbit as a
@@ -158,6 +159,15 @@ def jacquetMackeyFiltration (n : ℕ) : Subrepresentation
       jacquetFunctor A N ι).obj X).obj.ρ :=
   jacquetImage N ι (V := (resFunctor A (subgroupSubtype Q)).obj ((cIndFunctor.{u, v, w} A H).obj X))
     (X.obj.ρ.compactInductionMackeyFiltration Q s n)
+
+/-- The `n`-th step of the filtration is the image in the Jacquet module of the `n`-th step of the
+Mackey filtration of the restriction of `c-Ind_H^G X` to `Q`. -/
+theorem jacquetMackeyFiltration_eq_jacquetImage (n : ℕ) :
+    jacquetMackeyFiltration.{u, v, v', w} N ι X s n =
+      jacquetImage N ι
+        (V := (resFunctor A (subgroupSubtype Q)).obj ((cIndFunctor.{u, v, w} A H).obj X))
+        (X.obj.ρ.compactInductionMackeyFiltration Q s n) :=
+  (rfl)
 
 variable {N ι X s} in
 /-- The `n`-th step of the filtration consists of the classes of the vectors supported in the first
