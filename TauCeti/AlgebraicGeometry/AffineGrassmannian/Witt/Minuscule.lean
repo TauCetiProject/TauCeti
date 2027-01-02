@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Schubert.Bound
 public import TauCeti.Algebra.Module.ProjectiveLattice.Minuscule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 public import TauCeti.RingTheory.Grassmannian.Perfect

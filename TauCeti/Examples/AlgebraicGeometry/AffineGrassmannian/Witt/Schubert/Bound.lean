@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Schubert.Bound
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finite.Basic
