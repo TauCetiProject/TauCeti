@@ -1,0 +1,274 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.Ring.Contraction.Basic
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+
+/-!
+# Exchange of variables for `NF` and `LF`
+
+For a functor `F` from rings to an abelian category and an additive commutative monoid `M`, the
+contraction of the functor `R ↦ F(R[M])` is `R ↦ LF(R[M])`, because `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]`
+compatibly with the two charts. For `M = ℕ` this gives the interchange `L(NF) ≅ N(LF)` of the two
+constructions. It identifies, for instance, `NK₋₁` with the contraction of `NK₀`.
+
+## Main definitions
+
+* `CategoryTheory.Functor.addMonoidAlgebraComm`: the natural isomorphism `F(R[M][N]) ≅ F(R[N][M])`.
+* `TauCeti.contractionAddMonoidAlgebraIso`: the contraction of `R ↦ F(R[M])` is `R ↦ LF(R[M])`.
+* `TauCeti.contractionNilPartIso`, `TauCeti.nilPartCompContractionIso`: the isomorphism
+  `L(NF) ≅ N(LF)`, for one functor and naturally in the functor.
+
+## References
+
+* C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Grad. Stud. Math. 145 (2013),
+  Chapter III, Section 4.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits RingCat
+
+universe u v w
+
+variable {A : Type w} [Category.{v} A]
+
+namespace CategoryTheory.Functor
+
+/-! ### Exchanging variables -/
+
+section Comm
+
+variable (F : RingCat.{u} ⥤ A) (M N : Type) [AddCommMonoid M] [AddCommMonoid N]
+
+/-- The natural isomorphism `F(R[M][N]) ≅ F(R[N][M])`. -/
+@[expose, simps!]
+def addMonoidAlgebraComm :
+    addMonoidAlgebraFunctor M ⋙ addMonoidAlgebraFunctor N ⋙ F ≅
+      addMonoidAlgebraFunctor N ⋙ addMonoidAlgebraFunctor M ⋙ F :=
+  isoWhiskerRight (RingCat.addMonoidAlgebraComm M N) F
+
+/-- Exchanging variables turns the constants for `R ↦ F(R[M])` into those for `F`. -/
+@[reassoc]
+theorem toPolynomial_addMonoidAlgebraComm_hom :
+    (addMonoidAlgebraFunctor M ⋙ F).toPolynomial ≫ (F.addMonoidAlgebraComm ℕ M).hom =
+      whiskerLeft (addMonoidAlgebraFunctor M) F.toPolynomial := by
+  ext R
+  simpa [-addMonoidAlgebraFunctor_map] using congrArg F.map
+    (map_addMonoidAlgebraC_app_comp_addMonoidAlgebraComm_hom_app M ℕ R)
+
+/-- Exchanging variables turns the constants for `F` at `R[M]` into those for `R ↦ F(R[M])`. -/
+@[reassoc]
+theorem whiskerLeft_toPolynomial_addMonoidAlgebraComm_hom :
+    whiskerLeft (addMonoidAlgebraFunctor M) F.toPolynomial ≫ (F.addMonoidAlgebraComm M ℕ).hom =
+      (addMonoidAlgebraFunctor M ⋙ F).toPolynomial := by
+  rw [← F.toPolynomial_addMonoidAlgebraComm_hom, Category.assoc]
+  have h : (F.addMonoidAlgebraComm M ℕ).hom = (F.addMonoidAlgebraComm ℕ M).inv :=
+    congrArg (fun e ↦ (isoWhiskerRight e F).hom) (addMonoidAlgebraComm_symm ℕ M).symm
+  rw [h, Iso.hom_inv_id, Category.comp_id]
+
+variable {N} in
+/-- Exchanging variables is natural in the monoids. In particular it turns the charts for
+`R ↦ F(R[M])` into those for `F`. -/
+@[reassoc]
+theorem whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type} [AddCommMonoid N']
+    (g : N →+ N') :
+    whiskerRight (addMonoidAlgebraMap g) (addMonoidAlgebraFunctor M ⋙ F) ≫
+        (F.addMonoidAlgebraComm N' M).hom =
+      (F.addMonoidAlgebraComm N M).hom ≫
+        whiskerLeft (addMonoidAlgebraFunctor M) (whiskerRight (addMonoidAlgebraMap g) F) := by
+  ext R
+  simpa [-addMonoidAlgebraFunctor_map] using congrArg F.map
+    (map_addMonoidAlgebraMap_app_comp_addMonoidAlgebraComm_hom_app M g R)
+
+end Comm
+
+end CategoryTheory.Functor
+
+namespace TauCeti
+
+variable [Abelian A]
+
+/-! ### Exchanging the contraction with a monoid algebra extension -/
+
+section Comm
+
+variable (F : RingCat.{u} ⥤ A) {G : RingCat.{u} ⥤ A} (M : Type) [AddCommMonoid M]
+
+instance : Epi (Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F)) :=
+  (NatTrans.epi_iff_epi_app _).2 fun _ ↦ inferInstanceAs (Epi ((contractionπ F).app _))
+
+/-- A chart for `F`, applied to `R[M]`, vanishes in the contraction of `R ↦ F(R[M])`. -/
+private theorem whiskerLeft_chart_comp_inv_contractionπ (g : ℕ →+ ℤ)
+    (hg : Functor.whiskerRight (addMonoidAlgebraMap g) (addMonoidAlgebraFunctor M ⋙ F) ≫
+      contractionπ (addMonoidAlgebraFunctor M ⋙ F) = 0) :
+    Functor.whiskerLeft (addMonoidAlgebraFunctor M)
+        (Functor.whiskerRight (addMonoidAlgebraMap g) F) ≫
+      (F.addMonoidAlgebraComm ℤ M).inv ≫ contractionπ (addMonoidAlgebraFunctor M ⋙ F) = 0 := by
+  rw [← cancel_epi (F.addMonoidAlgebraComm ℕ M).hom, comp_zero,
+    ← F.whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom_assoc, Iso.hom_inv_id_assoc, hg]
+
+/-- The sequence defining `LF(R[M])` is exact. -/
+private theorem exact_whiskerLeft_contractionπ :
+    (ShortComplex.mk _ _ (laurentSequence_g_contractionπ (F := F))).map
+      ((Functor.whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M)) |>.Exact :=
+  (exact_laurentSequence_g_contractionπ F).map _
+
+private theorem whiskerLeft_laurentSequence_g_comp :
+    Functor.whiskerLeft (addMonoidAlgebraFunctor M) (laurentSequence F).g ≫
+      (F.addMonoidAlgebraComm ℤ M).inv ≫ contractionπ (addMonoidAlgebraFunctor M ⋙ F) = 0 := by
+  have hg : Functor.whiskerLeft (addMonoidAlgebraFunctor M) (laurentSequence F).g =
+      Functor.whiskerLeft (addMonoidAlgebraFunctor M) biprod.fst ≫
+          Functor.whiskerLeft (addMonoidAlgebraFunctor M) F.polynomialToLaurent -
+        Functor.whiskerLeft (addMonoidAlgebraFunctor M) biprod.snd ≫
+          Functor.whiskerLeft (addMonoidAlgebraFunctor M) F.polynomialToLaurentInv := by
+    have h : (laurentSequence F).g = biprod.fst ≫ F.polynomialToLaurent -
+        biprod.snd ≫ F.polynomialToLaurentInv := by
+      rw [sub_eq_add_neg, ← Preadditive.comp_neg]
+      exact biprod.desc_eq
+    rw [h]
+    rfl
+  rw [hg, Preadditive.sub_comp, Category.assoc, Category.assoc,
+    whiskerLeft_chart_comp_inv_contractionπ F M _ polynomialToLaurent_contractionπ,
+    whiskerLeft_chart_comp_inv_contractionπ F M _ polynomialToLaurentInv_contractionπ]
+  simp
+
+private instance : Epi ((ShortComplex.mk _ _ (laurentSequence_g_contractionπ (F := F))).map
+    ((Functor.whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M))).g :=
+  inferInstanceAs (Epi (Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F)))
+
+/-- The inverse of the exchange of variables for the contraction. -/
+private def contractionAddMonoidAlgebraInv :
+    addMonoidAlgebraFunctor M ⋙ (contraction A).obj F ⟶
+      (contraction A).obj (addMonoidAlgebraFunctor M ⋙ F) :=
+  (exact_whiskerLeft_contractionπ F M).desc
+    ((F.addMonoidAlgebraComm ℤ M).inv ≫ contractionπ (addMonoidAlgebraFunctor M ⋙ F))
+    (whiskerLeft_laurentSequence_g_comp F M)
+
+private theorem whiskerLeft_contractionπ_inv :
+    Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F) ≫
+        contractionAddMonoidAlgebraInv F M =
+      (F.addMonoidAlgebraComm ℤ M).inv ≫ contractionπ (addMonoidAlgebraFunctor M ⋙ F) :=
+  (exact_whiskerLeft_contractionπ F M).g_desc _ _
+
+/-- **Exchange of variables for the contraction**: applied to the functor `R ↦ F(R[M])`, it gives
+`R ↦ LF(R[M])`. -/
+def contractionAddMonoidAlgebraIso :
+    (contraction A).obj (addMonoidAlgebraFunctor M ⋙ F) ≅
+      addMonoidAlgebraFunctor M ⋙ (contraction A).obj F where
+  hom := contractionDesc ((F.addMonoidAlgebraComm ℤ M).hom ≫
+      Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F))
+    (by
+      rw [F.whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom_assoc,
+        ← Functor.whiskerLeft_comp, polynomialToLaurent_contractionπ]
+      exact comp_zero)
+    (by
+      rw [F.whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom_assoc,
+        ← Functor.whiskerLeft_comp, polynomialToLaurentInv_contractionπ]
+      exact comp_zero)
+  inv := contractionAddMonoidAlgebraInv F M
+  hom_inv_id := by
+    rw [← cancel_epi (contractionπ _), contractionπ_contractionDesc_assoc, Category.assoc,
+      whiskerLeft_contractionπ_inv, Iso.hom_inv_id_assoc, Category.comp_id]
+  inv_hom_id := by
+    rw [← cancel_epi (Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F)),
+      ← Category.assoc, whiskerLeft_contractionπ_inv, Category.assoc,
+      contractionπ_contractionDesc, Iso.inv_hom_id_assoc, Category.comp_id]
+
+@[reassoc (attr := simp)]
+theorem contractionπ_contractionAddMonoidAlgebraIso_hom :
+    contractionπ (addMonoidAlgebraFunctor M ⋙ F) ≫ (contractionAddMonoidAlgebraIso F M).hom =
+      (F.addMonoidAlgebraComm ℤ M).hom ≫
+        Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F) :=
+  contractionπ_contractionDesc _ _ _
+
+@[reassoc (attr := simp)]
+theorem whiskerLeft_contractionπ_contractionAddMonoidAlgebraIso_inv :
+    Functor.whiskerLeft (addMonoidAlgebraFunctor M) (contractionπ F) ≫
+        (contractionAddMonoidAlgebraIso F M).inv =
+      (F.addMonoidAlgebraComm ℤ M).inv ≫ contractionπ (addMonoidAlgebraFunctor M ⋙ F) :=
+  whiskerLeft_contractionπ_inv F M
+
+variable {F} in
+/-- The exchange of variables for the contraction is natural in the functor. -/
+@[reassoc]
+theorem contractionAddMonoidAlgebraIso_hom_naturality (α : F ⟶ G) :
+    (contraction A).map (Functor.whiskerLeft (addMonoidAlgebraFunctor M) α) ≫
+        (contractionAddMonoidAlgebraIso G M).hom =
+      (contractionAddMonoidAlgebraIso F M).hom ≫
+        Functor.whiskerLeft (addMonoidAlgebraFunctor M) ((contraction A).map α) := by
+  rw [← cancel_epi (contractionπ _), contractionπ_naturality_assoc,
+    contractionπ_contractionAddMonoidAlgebraIso_hom,
+    contractionπ_contractionAddMonoidAlgebraIso_hom_assoc, ← Functor.whiskerLeft_comp,
+    contractionπ_naturality, Functor.whiskerLeft_comp]
+  ext R
+  simp
+
+/-- The exchange of variables for the contraction turns the map induced by `F(R) → F(R[X])` into
+the corresponding map of `LF`. -/
+@[reassoc]
+theorem map_toPolynomial_contractionAddMonoidAlgebraIso_hom :
+    (contraction A).map F.toPolynomial ≫ (contractionAddMonoidAlgebraIso F ℕ).hom =
+      ((contraction A).obj F).toPolynomial := by
+  rw [← cancel_epi (contractionπ _), contractionπ_naturality_assoc,
+    contractionπ_contractionAddMonoidAlgebraIso_hom,
+    F.whiskerLeft_toPolynomial_addMonoidAlgebraComm_hom_assoc, Functor.toPolynomial_naturality]
+
+end Comm
+
+/-! ### The interchange of `N` and `L` -/
+
+section Interchange
+
+variable (F : RingCat.{u} ⥤ A)
+
+@[reassoc]
+private theorem toPolynomial_contractionAddMonoidAlgebraIso_inv :
+    ((contraction A).obj F).toPolynomial ≫ (contractionAddMonoidAlgebraIso F ℕ).inv =
+      (contraction A).map F.toPolynomial := by
+  rw [Iso.comp_inv_eq, map_toPolynomial_contractionAddMonoidAlgebraIso_hom]
+
+/-- **The interchange of `N` and `L`**: the contraction of `NF` is the `N`-part of `LF`. -/
+def contractionNilPartIso :
+    (contraction A).obj ((nilPart A).obj F) ≅ (nilPart A).obj ((contraction A).obj F) where
+  hom := (contraction A).map (nilPartι F) ≫ (contractionAddMonoidAlgebraIso F ℕ).hom ≫
+    nilPartπ ((contraction A).obj F)
+  inv := nilPartι ((contraction A).obj F) ≫ (contractionAddMonoidAlgebraIso F ℕ).inv ≫
+    (contraction A).map (nilPartπ F)
+  hom_inv_id := by
+    simp [nilPartπ_nilPartι_assoc, toPolynomial_contractionAddMonoidAlgebraIso_inv_assoc,
+      ← Functor.map_comp]
+  inv_hom_id := by
+    simp only [Category.assoc, ← Functor.map_comp_assoc, nilPartπ_nilPartι]
+    simp [map_toPolynomial_contractionAddMonoidAlgebraIso_hom_assoc]
+
+/-- On classes, the interchange of `N` and `L` is the exchange of variables
+`F(R[X][T;T⁻¹]) ≅ F(R[T;T⁻¹][X])`. -/
+@[reassoc]
+theorem map_nilPartπ_contractionNilPartIso_hom :
+    (contraction A).map (nilPartπ F) ≫ (contractionNilPartIso F).hom =
+      (contractionAddMonoidAlgebraIso F ℕ).hom ≫ nilPartπ ((contraction A).obj F) := by
+  simp only [contractionNilPartIso, ← Functor.map_comp_assoc, nilPartπ_nilPartι]
+  simp [map_toPolynomial_contractionAddMonoidAlgebraIso_hom_assoc]
+
+variable (A) in
+/-- **The interchange of `N` and `L`**, as a natural isomorphism. -/
+@[expose, simps!]
+def nilPartCompContractionIso :
+    nilPart.{u} A ⋙ contraction A ≅ contraction A ⋙ nilPart A :=
+  NatIso.ofComponents contractionNilPartIso fun {F G} α ↦ by
+    have h := contractionAddMonoidAlgebraIso_hom_naturality ℕ α
+    have h' := nilPartπ_naturality ((contraction A).map α)
+    simp only [contractionNilPartIso, Functor.comp_map, Category.assoc, h']
+    rw [← Functor.map_comp_assoc, nilPartι_naturality, Functor.map_comp_assoc, reassoc_of% h]
+
+end Interchange
+
+end TauCeti
