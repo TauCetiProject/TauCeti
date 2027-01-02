@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Filter.Pi
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Instances.Matrix
 
@@ -37,6 +38,9 @@ The coordinate boxes `TauCeti.valuationBox K ι m = (P ^ m)^ι` have the volume 
 to the number of coordinates (`AddChar.pi_selfDualMeasure_valuationBox`). For a bilinear form `B`
 on `K^ι`, the annihilator of `(P ^ m)^ι` for the pairing `ψ (B (u, w))` is the preimage of
 `(P ^ (-ν - m))^ι` under the Gram matrix of `B` (`AddChar.coe_characterAnnihilator_valuationBox`).
+For any translation-invariant measure on `K^ι`, the integral of `y ↦ ψ (y ⬝ x)` over `(P ^ m)^ι` is
+the volume of the box if `x` lies in `(P ^ (-ν - m))^ι`, and zero otherwise
+(`AddChar.setIntegral_valuationBox_dotProduct`).
 -/
 
 public section
@@ -204,5 +208,30 @@ theorem coe_characterAnnihilator_valuationBox {ι : Type*} [Fintype ι] [Decidab
   simp only [SetLike.mem_coe, AddSubgroup.mem_characterAnnihilator, mem_preimage,
     Matrix.toLin'_apply', Matrix.mulVecLin_apply, mem_valuationBox, hB]
   exact forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m _
+
+/-- The integral of `y ↦ ψ (y ⬝ᵥ x)` over the box `(P ^ m)^ι` is the volume of the box if `x` lies
+in the dual box `(P ^ (-ν(ψ) - m))^ι`, and zero otherwise. -/
+theorem setIntegral_valuationBox_dotProduct {ι : Type*} [Fintype ι] (μ : Measure (ι → K))
+    [μ.IsAddLeftInvariant] (hψ : Continuous ψ) (h1 : ψ ≠ 1) (m : ℤ) (x : ι → K) :
+    ∫ y in (valuationBox K ι m : Set (ι → K)), (ψ (y ⬝ᵥ x) : ℂ) ∂μ =
+      (valuationBox K ι (-ψ.conductorExponent - m) : Set (ι → K)).indicator
+        (fun _ ↦ (μ.real (valuationBox K ι m) : ℂ)) x := by
+  classical
+  have hm : MeasurableSet (valuationBox K ι m : Set (ι → K)) :=
+    (isOpen_valuationBox m).measurableSet
+  have hB : LinearMap.BilinForm.toMatrix' (dotProductBilin K K) = (1 : Matrix ι ι K) := by
+    ext i j
+    simp [LinearMap.BilinForm.toMatrix'_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
+  -- the integral is the Fourier transform of the indicator of the box, for the character `ψ⁻¹`
+  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ⁻¹ μ
+    (dotProductBilin K K) hm (1 : ℂ)) x
+  rw [coe_characterAnnihilator_valuationBox (continuous_inv hψ) (inv_ne_one.2 h1), hB,
+    Matrix.toLin'_apply', Matrix.mulVecLin_one, LinearMap.id_coe, preimage_id,
+    conductorExponent_inv, VectorFourier.fourierIntegral_inv_dotProductBilin] at h
+  rw [← integral_indicator hm]
+  convert h using 2 with y
+  · ext y
+    by_cases hy : y ∈ valuationBox K ι m <;> simp [hy, dotProduct_comm x, Circle.smul_def]
+  · simp
 
 end AddChar

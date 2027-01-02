@@ -10,8 +10,10 @@ public import TauCeti.RepresentationTheory.Whittaker.Model
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DominantWeight
 import TauCeti.Algebra.Group.AddChar.Reduction
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Combinatorics.Young.Rect.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 
 /-!
 # Spherical Whittaker functions of `GLₙ`: Shintani's formula
@@ -66,7 +68,9 @@ vectors, are proved over a field.
   operators on spherical Whittaker functions.
 * `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly`: **Shintani's formula**;
   `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape`: the same for `λ` with
-  nonnegative entries, in terms of the Schur polynomial of the Young diagram of `λ`.
+  nonnegative entries, in terms of the Schur polynomial of the Young diagram of `λ`;
+  `Representation.whittakerMap_apply_diagonal_mulSingle_pow_eq_hsymm`: the same for
+  `λ = (m, 0, …, 0)`, in terms of a complete homogeneous symmetric polynomial.
 * `Representation.whittakerMap_apply_eq_zero_of_apply_eq_zero`: `W_v = 0` if `W_v(1) = 0`.
 * `Representation.whittakerFunctionals_apply_ne_zero`: `W_v(1) ≠ 0` for `ρ` irreducible.
 * `Representation.whittakerFunctionals_apply_smul_eq`: in an irreducible generic representation the
@@ -335,6 +339,50 @@ theorem whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape [IsDomain R]
   rw [whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly hϖ hπ hψ hψ' ℓ hv hs z hT,
     eval_diagramSchurPoly_shape hl, Units.val_mul]
   simp only [mul_assoc]
+
+/-- **Shintani's formula for the matrices `diag(ϖ ^ m, 1, …, 1)`**: a one-row weight gives the
+complete homogeneous symmetric polynomial `h_m`, and `W_v = s^{-n m} h_m(z) ℓ(v)` at this matrix,
+with the hypotheses of `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly`. -/
+theorem whittakerMap_apply_diagonal_mulSingle_pow_eq_hsymm [IsDomain R]
+    [IsDiscreteValuationRing R] [NoZeroDivisors k] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
+    (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) (ℓ : ρ.whittakerFunctionals ψ) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin (n + 1))).subtype) 1)
+    {s : kˣ} (hs : (s : k) ^ 2 = Nat.card (ResidueField R)) (z : Fin (n + 1) → kˣ)
+    (hT : ∀ j ≤ n + 1, ρ.doubleCosetOperator (integralGL R K (Fin (n + 1)))
+      (minusculeDiag π (n + 1) j) v =
+        ((s : k) ^ (j * (n + 1 - j)) * (univ.val.map fun i ↦ (z i : k)).esymm j) • v) (m : ℕ) :
+    (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal (Pi.mulSingle 0 (π ^ m))) =
+      (((s ^ (n * m))⁻¹ : kˣ) : k) *
+        MvPolynomial.eval (fun i ↦ (z i : k)) (MvPolynomial.hsymm (Fin (n + 1)) k m) *
+          (ℓ : Dual k V) v := by
+  -- an infinite residue field would give `s ^ 2 = 0`
+  rcases finite_or_infinite (ResidueField R) with _ | _
+  swap
+  · have h0 := s.isUnit.pow 2
+    rw [hs, Nat.card_eq_zero_of_infinite, Nat.cast_zero, isUnit_zero_iff] at h0
+    have := subsingleton_of_zero_eq_one h0
+    exact Subsingleton.elim _ _
+  set μ := YoungDiagram.rect 1 m
+  have hμ : μ.colLen 0 ≤ 1 := by
+    rw [YoungDiagram.colLen_rect]
+    split_ifs <;> lia
+  have hl (i : Fin (n + 1)) :
+      (weightOfShape (n + 1) μ).val i = if i = 0 then (m : ℤ) else 0 := by
+    rw [weightOfShape_apply, YoungDiagram.rowLen_rect, Nat.cast_ite, Nat.cast_zero]
+    exact if_congr (by rw [Nat.lt_one_iff, Fin.val_eq_zero_iff]) rfl rfl
+  have hd : (fun i ↦ π ^ (weightOfShape (n + 1) μ).val i) = Pi.mulSingle 0 (π ^ m) := by
+    funext i
+    rw [hl, Pi.mulSingle_apply]
+    split_ifs <;> simp
+  have h := whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape hϖ hπ hψ hψ' ℓ hv hs z hT
+    (isPolynomial_weightOfShape (n + 1) μ)
+  have hsum : ∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * (weightOfShape (n + 1) μ).val i =
+      -((n * m : ℕ) : ℤ) := by
+    simp only [hl]
+    simp
+  rwa [hd, shape_weightOfShape (by lia), diagramSchurPoly_eq_hsymm_of_colLen_le_one hμ,
+    YoungDiagram.card_rect, one_mul, hsum, _root_.zpow_neg, zpow_natCast] at h
 
 end CommRing
 

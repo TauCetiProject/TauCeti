@@ -8,12 +8,18 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.LinearAlgebra.Charpoly.Semisimple
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Conjugacy of semisimple matrices
 
 `Matrix.isConj_iff_charpoly_eq_of_isSemisimple` applies the semisimple endomorphism
 classification to matrices. Its `Matrix.GeneralLinearGroup` version uses `IsConj.units_val_iff`.
+A semisimple invertible matrix whose characteristic polynomial splits is conjugate to a diagonal one
+(`Matrix.GeneralLinearGroup.exists_isConj_diagonal_of_isSemisimple`).
 -/
 
 public section
@@ -48,5 +54,22 @@ theorem GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple {K n : Type*}
     (hA : Module.End.IsSemisimple A.val.toLin') (hB : Module.End.IsSemisimple B.val.toLin') :
     IsConj A B ↔ A.val.charpoly = B.val.charpoly :=
   IsConj.units_val_iff.symm.trans (A.val.isConj_iff_charpoly_eq_of_isSemisimple hA hB)
+
+/-- An invertible matrix with semisimple endomorphism whose characteristic polynomial splits is
+conjugate in the general linear group to a diagonal matrix. -/
+theorem GeneralLinearGroup.exists_isConj_diagonal_of_isSemisimple {K n : Type*} [Field K]
+    [Fintype n] [DecidableEq n] {A : GeneralLinearGroup n K}
+    (hA : Module.End.IsSemisimple A.val.toLin') (hs : A.val.charpoly.Splits) :
+    ∃ d : n → Kˣ, IsConj A (GeneralLinearGroup.diagonal d) := by
+  have h0 : IsUnit (A.val.charpoly.coeff 0) :=
+    isUnit_iff_ne_zero.2 (mt Polynomial.X_dvd_iff.2 (not_X_dvd_charpoly_of_isUnit A.isUnit))
+  obtain ⟨a, ha⟩ := hs.exists_eq_prod_X_sub_C_units A.val.charpoly_monic h0
+  let e : n ≃ Fin A.val.charpoly.natDegree :=
+    Fintype.equivFinOfCardEq A.val.charpoly_natDegree_eq_dim.symm
+  refine ⟨a ∘ e, (isConj_iff_charpoly_eq_of_isSemisimple A hA
+    (isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal (E := 1) (d := fun i ↦ (a (e i) : K))
+      (by simp))).2 ?_⟩
+  rw [coe_diagonal_apply, charpoly_diagonal]
+  exact ha.trans (e.prod_comp fun i ↦ Polynomial.X - Polynomial.C (a i : K)).symm
 
 end Matrix

@@ -16,7 +16,8 @@ counterpart of Mathlib's `Matrix.cons_eq_zero_iff` and `Matrix.cons_ne_zero_iff`
 (negating) a tuple `Fin.snoc p x` entrywise inverts (negates) both the initial tuple `p` and the
 appended last entry `x`. Prepending `1` (`0`) to the tuple `Pi.mulSingle i x` (`Pi.single i x`)
 gives `Pi.mulSingle i.succ x` (`Pi.single i.succ x`), the `Pi` counterpart of Mathlib's
-`Finsupp.cons_zero_single_eq_single_succ`.
+`Finsupp.cons_zero_single_eq_single_succ`. Appending `1` (`0`) to it gives
+`Pi.mulSingle i.castSucc x` (`Pi.single i.castSucc x`).
 
 ## Main results
 
@@ -26,6 +27,9 @@ gives `Pi.mulSingle i.succ x` (`Pi.single i.succ x`), the `Pi` counterpart of Ma
 * `Fin.cons_one_mulSingle_eq_mulSingle_succ`, `Fin.cons_zero_single_eq_single_succ`: prepending
   `1` (`0`) to `Pi.mulSingle i x` (`Pi.single i x`) gives `Pi.mulSingle i.succ x`
   (`Pi.single i.succ x`).
+* `Fin.snoc_mulSingle_one_eq_mulSingle_castSucc`, `Fin.snoc_single_zero_eq_single_castSucc`:
+  appending `1` (`0`) to `Pi.mulSingle i x` (`Pi.single i x`) gives `Pi.mulSingle i.castSucc x`
+  (`Pi.single i.castSucc x`).
 -/
 
 public section
@@ -71,5 +75,19 @@ theorem cons_one_mulSingle_eq_mulSingle_succ [∀ j, One (α j)] (i : Fin n) (x 
   · obtain rfl | hki := eq_or_ne k i
     · simp
     · simp [Pi.mulSingle_eq_of_ne hki, Pi.mulSingle_eq_of_ne ((succ_injective n).ne hki)]
+
+/-- Appending `1` to the tuple `Pi.mulSingle i x` gives `Pi.mulSingle i.castSucc x`. -/
+@[to_additive (attr := simp)
+  /-- Appending `0` to the tuple `Pi.single i x` gives `Pi.single i.castSucc x`. -/]
+theorem snoc_mulSingle_one_eq_mulSingle_castSucc [∀ j, One (α j)] (i : Fin n)
+    (x : α i.castSucc) :
+    snoc (Pi.mulSingle i x : ∀ j : Fin n, α j.castSucc) (1 : α (last n)) =
+      Pi.mulSingle i.castSucc x := by
+  funext j
+  refine lastCases ?_ (fun k ↦ ?_) j
+  · simp
+  · obtain rfl | hki := eq_or_ne k i
+    · simp
+    · simp [Pi.mulSingle_eq_of_ne hki, Pi.mulSingle_eq_of_ne ((castSucc_injective n).ne hki)]
 
 end Fin

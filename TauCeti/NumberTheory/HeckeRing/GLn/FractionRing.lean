@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
@@ -57,6 +58,10 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.permutationGL_mem_integralGL`, `HeckeRing.GLn.diagonal_unitsMap_mem_integralGL`
   and `HeckeRing.GLn.transvectionUnit_algebraMap_mem_integralGL`: the permutation matrices, the
   diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
+* `HeckeRing.GLn.leftCornerGL_mem_integralGL`: so do the matrices `[[g, x], [0, 1]]` with
+  `g ∈ GL_n(R)` and `x` integral.
+* `HeckeRing.GLn.relIndex_conjAct_inv_integralGL_eq`: for an invertible diagonal matrix `d`, the
+  double cosets of `d` and `d⁻¹` have the same degree.
 * `HeckeRing.GLn.diag_mem_range_unitsMap_of_mem_integralGL`: the diagonal entries of an upper
   triangular matrix in `GL_ι(R)` are units of `R`, if `R → K` is injective.
 * `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
@@ -140,6 +145,13 @@ theorem transvectionUnit_algebraMap_mem_integralGL {i j : ι} (hij : i ≠ j) (c
     TauCeti.transvectionUnit hij (algebraMap R K c) ∈ integralGL R K ι :=
   ⟨TauCeti.transvectionUnit hij c, TauCeti.map_transvectionUnit _ hij c⟩
 
+/-- If `g ∈ GL_n(R)` and `x` has entries in `R`, then `[[g, x], [0, 1]]` lies in `GL_{n + 1}(R)`. -/
+theorem leftCornerGL_mem_integralGL {n : ℕ} {g : GL (Fin n) K} (hg : g ∈ integralGL R K (Fin n))
+    (x : Fin n → R) :
+    TauCeti.leftCornerGL g (algebraMap R K ∘ x) ∈ integralGL R K (Fin (n + 1)) := by
+  obtain ⟨g, rfl⟩ := hg
+  exact ⟨TauCeti.leftCornerGL g x, TauCeti.generalLinearGroupMap_leftCornerGL _ g x⟩
+
 /-- Inverse transpose preserves `GL_ι(R)`. Not tagged `@[simp]` because `integralGL` is an `abbrev`
 for `MonoidHom.range`, so `MonoidHom.mem_range` already simplifies the left-hand side (`simpNF`). -/
 theorem inverseTranspose_mem_integralGL_iff {g : GL ι K} :
@@ -162,6 +174,21 @@ theorem image_inverseTranspose_integralGL :
   rw [Set.image_eq_preimage_of_inverse GeneralLinearGroup.inverseTranspose_inverseTranspose
     GeneralLinearGroup.inverseTranspose_inverseTranspose]
   exact Set.ext fun _ ↦ inverseTranspose_mem_integralGL_iff
+
+open scoped Pointwise in
+/-- **`K₀ d K₀` and `K₀ d⁻¹ K₀` have the same degree** for every invertible diagonal matrix `d`,
+where `K₀ = GL_ι(R)`: `[K₀ : K₀ ∩ d⁻¹ K₀ d] = [K₀ : K₀ ∩ d K₀ d⁻¹]`, as inverse transpose preserves
+`K₀` and inverts `d`. -/
+theorem relIndex_conjAct_inv_integralGL_eq (d : ι → Kˣ) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal d)⁻¹ • integralGL R K ι).relIndex
+        (integralGL R K ι) =
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • integralGL R K ι).relIndex
+        (integralGL R K ι) := by
+  have hσ : (integralGL R K ι).map
+      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι :=
+    Subgroup.map_inverseTranspose_eq_self fun _ ↦ inverseTranspose_mem_integralGL_iff.2
+  simpa only [hσ] using TauCeti.relIndex_conjAct_inv_diagonal_map_inverseTranspose d
+    (integralGL R K ι) (integralGL R K ι)
 
 /-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
 theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :

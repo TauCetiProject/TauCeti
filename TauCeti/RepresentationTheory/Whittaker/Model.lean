@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -57,6 +58,9 @@ character `ψ`.
 
 ## Main results
 
+* `Representation.mem_whittakerFunctionals_iff_comp_stabilizeGL`: a linear form is a Whittaker
+  functional for `GLₙ₊₂(R)` exactly when it is one for `GLₙ₊₁(R)` and transforms by `ψ(xₙ)` under
+  the last column.
 * `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
   two transformation laws of Whittaker functions;
   `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix.
@@ -81,8 +85,11 @@ character `ψ`.
   representation are locally constant.
 * `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`: the constraint on the
   support of a Whittaker function of a smooth representation on the diagonal torus.
-* `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
-  can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
+* `Representation.IsWhittakerGeneric.eventually_apply_eq_one`,
+  `Representation.IsWhittakerGeneric.isLocallyConstant_addChar`: for `n ≥ 1`, a smooth
+  representation can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`,
+  and hence locally constant, and `Representation.IsWhittakerGeneric.continuous_addChar`: with
+  values in the unit circle, `ψ` is continuous.
 
 ## References
 
@@ -141,6 +148,30 @@ theorem whittakerFunctionals_apply_apply (ℓ : ρ.whittakerFunctionals ψ)
     {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R) (v : V) :
     (ℓ : Dual k V) (ρ u v) = ψ (∑ i : Fin n, u i.castSucc i.succ) * (ℓ : Dual k V) v :=
   mem_whittakerFunctionals_iff.1 ℓ.property u hu v
+
+/-- **Whittaker functionals, one column at a time.** A linear form is a Whittaker functional of a
+representation of `GLₙ₊₂(R)` exactly when it transforms by `ψ(xₙ)` under the matrices
+`[[1, x], [0, 1]]` and is a Whittaker functional for the action of `GLₙ₊₁(R)` in the upper left
+corner. -/
+theorem mem_whittakerFunctionals_iff_comp_stabilizeGL
+    {ρ : Representation k (GL (Fin (n + 2)) R) V} {ℓ : Dual k V} :
+    ℓ ∈ ρ.whittakerFunctionals ψ ↔
+      (∀ x v, ℓ (ρ (leftCornerGL 1 x) v) = ψ (x (Fin.last n)) * ℓ v) ∧
+        ℓ ∈ whittakerFunctionals (n := n) (ρ.comp (stabilizeGL R (Nat.le_succ (n + 1)))) ψ := by
+  rw [mem_whittakerFunctionals_iff, mem_whittakerFunctionals_iff]
+  refine ⟨fun h ↦ ⟨fun x v ↦ ?_, fun u hu v ↦ ?_⟩, fun ⟨h1, h2⟩ u hu v ↦ ?_⟩
+  · rw [h _ (leftCornerGL_mem_upperUnitriangularGroup_iff.2 (one_mem _)), Fin.sum_univ_castSucc]
+    simp [← Fin.castSucc_succ, Fin.ext_iff]
+  · rw [MonoidHom.comp_apply, ← leftCornerGL_zero,
+      h _ (leftCornerGL_mem_upperUnitriangularGroup_iff.2 hu), Fin.sum_univ_castSucc]
+    simp [← Fin.castSucc_succ]
+  · obtain ⟨⟨u', y⟩, h⟩ := lastColumnEquiv.surjective ⟨u, hu⟩
+    have hu' : u = leftCornerGL 1 y * leftCornerGL (u' : GL (Fin (n + 1)) R) 0 := by
+      simpa using (congrArg Subtype.val h).symm
+    have h3 := h2 u' u'.property v
+    rw [MonoidHom.comp_apply, ← leftCornerGL_zero] at h3
+    rw [hu', map_mul, mul_apply_eq_comp, h1, h3, Fin.sum_univ_castSucc]
+    simp [AddChar.map_add_eq_mul, ← Fin.castSucc_succ, mul_left_comm, mul_assoc]
 
 variable (ρ ψ) in
 /-- The Whittaker functionals are the equivariant maps, for the group `N` of upper unitriangular
@@ -618,6 +649,22 @@ theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivi
   obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
   filter_upwards [hU] with y hy
   simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
+
+/-- If a smooth representation of `GLₙ₊₁(R)`, `n ≥ 1`, has a nonzero Whittaker functional for `ψ`,
+then `ψ` is locally constant. -/
+theorem IsWhittakerGeneric.isLocallyConstant_addChar [IsTopologicalAddGroup R] [NoZeroDivisors k]
+    [NeZero n] (h : ρ.IsWhittakerGeneric ψ) : IsLocallyConstant ψ :=
+  AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero h.eventually_apply_eq_one
+
+/-- If a smooth complex representation of `GLₙ₊₁(R)`, `n ≥ 1`, has a nonzero Whittaker functional
+for the character `ψ` with values in the unit circle, then `ψ` is continuous. -/
+theorem IsWhittakerGeneric.continuous_addChar [IsTopologicalAddGroup R] {V : Type*}
+    [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} [IsSmooth ρ]
+    {ψ : AddChar R Circle} [NeZero n] (h : ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ)) :
+    Continuous ψ := by
+  refine (IsLocallyConstant.desc ψ Circle.toUnits ?_ fun x y hxy ↦ Circle.ext ?_).continuous
+  · simpa only [MonoidHom.coe_compAddChar] using h.isLocallyConstant_addChar
+  · simpa using congrArg Units.val hxy
 
 variable [IsTopologicalRing R]
 
