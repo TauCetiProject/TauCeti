@@ -189,30 +189,13 @@ private theorem isPullback_baseChangeMap_gammaNaiveQuotient_of_isRegularRing [Is
       (Spec.map (CommRingCat.ofHom φ)) := by
   let p := Spec.map (CommRingCat.ofHom φ)
   let r := gammaNaiveRepresentableBy (Spec (.of R)) h3
-  let C := yFullData R h3
-  let C' := ofRepresentableBy (restrictRepresentableBy p r)
-  let K' : KatzMazurQuotientData _ ((gammaNaiveQuotient (Spec (.of R)) H).restrict p) _ :=
-    katzMazurQuotientDataOfFreeRestrict _ _ p
-  have hC : IsPullback (C'.baseChangeMap C (𝟙 _)) C'.structureMap C.structureMap p :=
-    isPullback_baseChangeMap_of_representableBy r C' C (Iso.refl _)
-  have hO := IsPullback.of_hasPullback D.structureMap p
-  let q : C'.M ⟶ pullback D.structureMap p := C'.map D' K'.q ≫ D'.toPullback D (𝟙 _)
-  have hqt : q ≫ pullback.snd _ _ = C'.structureMap := by
-    rw [Category.assoc, D'.toPullback_snd, C'.map_structureMap]
-  have hq : IsPullback (C'.baseChangeMap C (𝟙 _)) q (C.map D (gammaNaiveQuotientπ _ H))
-      (pullback.fst _ _) :=
-    .of_bot (by rwa [hqt, C.map_structureMap]) (by simp [q, K', p]) hO
-  have hσ (g) : ((C'.mapAut.comp K'.act) g).asIso.hom ≫ C'.baseChangeMap C (𝟙 _) =
-      C'.baseChangeMap C (𝟙 _) ≫ (yFullAction R h3 H g).asIso.hom := by
-    simp [K', p, C]
-  rw [← D'.isIso_toPullback_iff]
-  refine (K'.isCategoricalQuotient_map C' D').isIso_of_comp
-    (isCategoricalQuotient_of_isPullback_yFull h3 hO hq hσ fun g ↦ hO.hom_ext ?_ ?_)
-  · have h := ((gammaNaiveKatzMazurQuotientData H).isCategoricalQuotient_map C D).asIso_hom_comp g
-    rw [katzMazurQuotientDataOfFree_q] at h
-    rw [Category.assoc, ← hq.w, reassoc_of% hσ g, h]
-  · rw [Category.assoc, hqt, MonoidHom.comp_apply, C'.mapAut_apply_asIso, C'.mapIso_hom,
-      C'.map_structureMap]
+  let K := gammaNaiveKatzMazurQuotientData (B := Spec (.of R)) H
+  exact K.isPullback_baseChangeMap_of_isCategoricalQuotient (yFullData R h3) D
+    (katzMazurQuotientDataOfFreeRestrict _ _ p) (by simp [K]) (by simp [K])
+    (ofRepresentableBy (restrictRepresentableBy p r)) D'
+    (isPullback_baseChangeMap_of_representableBy r _ _ (Iso.refl _))
+    fun q hq hσ hσq ↦ isCategoricalQuotient_of_isPullback_yFull h3
+      (IsPullback.of_hasPullback D.structureMap p) (by simpa [K] using hq) hσ hσq
 
 end Regular
 

@@ -28,6 +28,8 @@ in `TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty`.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData P P' H`: data exhibiting `𝒫'` as
   the quotient of `𝒫` by an action of `H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.restrict`: the restriction of a
+  quotient along a morphism of base schemes over which condition Q2 persists.
 
 ## Main results
 
@@ -78,6 +80,51 @@ structure KatzMazurQuotientData where
       (relRep.mapRep relRep' q U).left
 
 attribute [reassoc (attr := simp)] KatzMazurQuotientData.act_asIso_hom_comp_q
+
+namespace KatzMazurQuotientData
+
+variable {B' : Scheme.{u}} (K : KatzMazurQuotientData P P' H) (p : B' ⟶ B)
+  (h : ∀ ⦃Q : ModuliProblem B'⦄ ⦃U : EllObj B'⦄ (_ : Q.RepresentableBy U) (DQ : Q.RelRepData),
+    DQ.HasProperty @Etale → DQ.HasProperty @Surjective →
+      CategoryTheory.IsCategoricalQuotient (K.relRep.schemeAction K.act ((EllObj.map p).obj U))
+        (K.relRep.mapRep K.relRep' K.q ((EllObj.map p).obj U)).left)
+
+/-- **Restriction of a Katz–Mazur quotient** along a morphism `p : B' ⟶ B`. Condition Q1 passes to
+the restrictions of `𝒫` and `𝒫/H` to `Ell/B'`. Condition Q2 does not in general, and is the
+hypothesis `h`: over every `U` representing a moduli problem étale and surjective over `Ell/B'`, the
+morphism `𝒫_U ⟶ (𝒫/H)_U` is the categorical quotient by `H`. -/
+noncomputable def restrict : KatzMazurQuotientData (P.restrict p) (P'.restrict p) H where
+  q := Functor.whiskerLeft (EllObj.map p).op K.q
+  act := restrictAction p K.act
+  relRep := K.relRep.restrict p
+  relRep' := K.relRep'.restrict p
+  act_asIso_hom_comp_q x := by
+    rw [restrictAction_asIso_hom, ← Functor.whiskerLeft_comp, act_asIso_hom_comp_q]
+  isCategoricalQuotient_of_representableBy _ U R DQ he hs := by
+    rw [RelRepData.schemeAction_restrict, RelRepData.mapRep_restrict]
+    exact h R DQ he hs
+
+/-- The quotient morphism of `K.restrict p h` is the restriction of that of `K`. -/
+@[simp]
+theorem restrict_q : (K.restrict p h).q = Functor.whiskerLeft (EllObj.map p).op K.q :=
+  (rfl)
+
+/-- The action of `K.restrict p h` is the restriction of that of `K`. -/
+@[simp]
+theorem restrict_act : (K.restrict p h).act = restrictAction p K.act :=
+  (rfl)
+
+/-- The representing schemes of the restriction of `𝒫` in `K.restrict p h` are those of `𝒫`. -/
+@[simp]
+theorem restrict_relRep : (K.restrict p h).relRep = K.relRep.restrict p :=
+  (rfl)
+
+/-- The representing schemes of the restriction of `𝒫/H` in `K.restrict p h` are those of `𝒫/H`. -/
+@[simp]
+theorem restrict_relRep' : (K.restrict p h).relRep' = K.relRep'.restrict p :=
+  (rfl)
+
+end KatzMazurQuotientData
 
 variable {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData} {q : P ⟶ P'}
   (hq : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)

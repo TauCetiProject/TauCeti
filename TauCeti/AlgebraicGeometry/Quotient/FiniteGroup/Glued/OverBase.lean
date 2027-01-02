@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Invariant.FiniteType
 
@@ -17,8 +19,8 @@ import TauCeti.RingTheory.Invariant.FiniteType
 Let a finite group `G` act on a scheme `X` over a base `S`, that is, through automorphisms that
 preserve the structure morphism `f : X ⟶ S`. The glued quotient `X/G` is a scheme over `S` through
 the descent `TauCeti.InvariantQuotient.desc σ f hf : X/G ⟶ S` of `f`. This file describes that
-morphism on charts, and deduces that it is locally of finite type when `f` is and `S` is locally
-Noetherian.
+morphism on charts, and deduces that it is locally of finite type, or finite, when `f` is and `S` is
+locally Noetherian.
 
 The quotient is covered by the charts `Spec Γ(X, U)ᴳ` of invariant affine opens `U` contained in
 `f ⁻¹(V)` for an affine open `V` of `S`. The pullback of functions `Γ(S, V) → Γ(X, U)` takes values
@@ -40,6 +42,8 @@ and `Γ(X, U)` is of finite type over it.
 * `TauCeti.InvariantQuotient.chartι_desc_of_le`: the morphism `X/G ⟶ S` on charts.
 * `TauCeti.InvariantQuotient.locallyOfFiniteType_desc`: over a locally Noetherian base, the quotient
   of a scheme locally of finite type is locally of finite type.
+* `TauCeti.InvariantQuotient.isFinite_desc`: over a locally Noetherian base, the quotient of a
+  finite scheme is finite.
 
 ## References
 
@@ -186,6 +190,19 @@ theorem locallyOfFiniteType_desc : LocallyOfFiniteType (desc σ f hf) := by
     (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).2
       (finiteType_appLEFixedPoints f hf U hV e)
   infer_instance
+
+omit [LocallyOfFiniteType f] in
+/-- **The quotient of a finite scheme over a locally Noetherian base is finite.** If a finite group
+acts on a scheme `X` finite over a locally Noetherian scheme `S`, by automorphisms over `S`, then
+the glued quotient is finite over `S`. -/
+theorem isFinite_desc [IsFinite f] : IsFinite (desc σ f hf) := by
+  have hσ : HasInvariantAffineCover σ := hasInvariantAffineCover_of_isAffineHom f hf
+  have := isAffineHom_desc f hf
+  have := locallyOfFiniteType_desc f hf
+  have : IsIntegralHom (projection σ hσ ≫ desc σ f hf) := by
+    rw [projection_desc]
+    infer_instance
+  exact .of_surjective_of_isIntegralHom_comp (projection σ hσ) _
 
 end Noetherian
 

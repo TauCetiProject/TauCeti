@@ -86,6 +86,8 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
 * `TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`: an affine invariant morphism `X ⟶ Y`
   identifies `Y` with `X/G` if, locally on `Y`, the sections of `Y` are the invariant sections of
   `X`.
+* `TauCeti.InvariantQuotient.isIso_map`: an equivariant isomorphism induces an isomorphism of
+  quotients.
 * `TauCeti.InvariantQuotient.isPullback_map_of_isIso_desc`: the quotient commutes with a base change
   if the base change of the projection is again a quotient by `G`.
 * `TauCeti.InvariantQuotient.isAffineHom_desc`: if `X` is affine over a base `S` and `G` acts over
@@ -1022,6 +1024,16 @@ lemma map_comp_map (hτ : HasInvariantAffineCover τ) (hυ : HasInvariantAffineC
     map σ hτ f hf ≫ map τ hυ f' hf' =
       map σ hυ (f ≫ f') (fun g ↦ by rw [reassoc_of% hf g, hf' g, Category.assoc]) := by
   simp [map, desc_comp]
+
+/-- An equivariant isomorphism induces an isomorphism of quotients. -/
+theorem isIso_map (hτ : HasInvariantAffineCover τ) (f : X ⟶ Y) [IsIso f]
+    (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f ≫ (τ g).asIso.hom) : IsIso (map σ hτ f hf) := by
+  have hσ : HasInvariantAffineCover σ := hτ.of_isPullback (π' := f ≫ projection τ hτ)
+    (g := 𝟙 _) (.of_horiz_isIso ⟨(Category.comp_id _).symm⟩) hf fun g ↦ by
+      rw [reassoc_of% hf g, asIso_hom_projection]
+  have hf' (g : G) : (τ g).asIso.hom ≫ inv f = inv f ≫ (σ g).asIso.hom := by
+    rw [IsIso.comp_inv_eq, Category.assoc, hf, IsIso.inv_hom_id_assoc]
+  exact ⟨map τ hσ (inv f) hf', hom_ext hσ (by simp), hom_ext hτ (by simp)⟩
 
 /-- **Base change of the quotient by a finite group, reduced to the projection.** Let `π : X ⟶ S` be
 a `G`-invariant morphism, and let `X'` be the base change of `X` along `g : S' ⟶ S`, with an action

@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.OverBase
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -109,6 +110,12 @@ noncomputable def quotientToBase (X : EllObj B) :
     InvariantQuotient.quotient (D.schemeAction ρ X) ⟶ X.base :=
   InvariantQuotient.desc _ (D.rep X).hom (D.schemeAction_asIso_hom_comp_hom ρ X)
 
+/-- The structure morphism `𝒫_{E/S}/H ⟶ S` is the descent of the one of `𝒫_{E/S}`. -/
+theorem quotientToBase_def (X : EllObj B) :
+    D.quotientToBase ρ X =
+      InvariantQuotient.desc _ (D.rep X).hom (D.schemeAction_asIso_hom_comp_hom ρ X) :=
+  (rfl)
+
 /-- The structure morphism `𝒫_{E/S}/H ⟶ S` is induced by the one of `𝒫_{E/S}`. -/
 @[reassoc (attr := simp)]
 theorem projection_quotientToBase (X : EllObj B)
@@ -122,6 +129,14 @@ theorem isAffineHom_quotientToBase (X : EllObj B) : IsAffineHom (D.quotientToBas
   have := D.hasProperty_iff.mp hD X
   rw [quotientToBase]
   exact InvariantQuotient.isAffineHom_desc _ _
+
+/-- If `𝒫` is finite over `Ell/B`, then `𝒫_{E/S}/H ⟶ S` is finite for every elliptic curve `E/S`
+over a locally Noetherian scheme `S`. -/
+theorem HasProperty.isFinite_quotientToBase (hfin : D.HasProperty @IsFinite) (X : EllObj B)
+    [IsLocallyNoetherian X.base] : IsFinite (D.quotientToBase ρ X) := by
+  have := D.hasProperty_iff.mp hfin X
+  rw [quotientToBase]
+  exact InvariantQuotient.isFinite_desc _ _
 
 /-- The morphisms of quotients induced by arrows of `Ell/B` are compatible with the structure
 morphisms. -/
@@ -258,16 +273,9 @@ variable {B' : Scheme.{u}} (p : B' ⟶ B)
 /-- **The quotient by a free action commutes with restriction** along a morphism `p : B' ⟶ B`: the
 restriction of `𝒫/H` to `Ell/B'` is the quotient by `H` of the restriction of `𝒫`. -/
 noncomputable def katzMazurQuotientDataOfFreeRestrict :
-    KatzMazurQuotientData (P.restrict p) ((freeQuotient hD hρ).restrict p) H where
-  q := Functor.whiskerLeft (EllObj.map p).op (freeQuotientπ hD hρ)
-  act := restrictAction p ρ
-  relRep := D.restrict p
-  relRep' := (freeQuotientRelRepData hD hρ).restrict p
-  act_asIso_hom_comp_q h := by
-    rw [restrictAction_asIso_hom, ← Functor.whiskerLeft_comp, asIso_hom_comp_freeQuotientπ]
-  isCategoricalQuotient_of_representableBy _ U _ _ _ _ := by
-    rw [schemeAction_restrict, mapRep_restrict]
-    exact isCategoricalQuotient_mapRep_freeQuotientπ hD hρ _
+    KatzMazurQuotientData (P.restrict p) ((freeQuotient hD hρ).restrict p) H :=
+  (katzMazurQuotientDataOfFree hD hρ).restrict p fun _ _ _ _ _ _ ↦
+    isCategoricalQuotient_mapRep_freeQuotientπ hD hρ _
 
 /-- The quotient morphism of `katzMazurQuotientDataOfFreeRestrict` is the restriction of the
 projection. -/
@@ -275,20 +283,20 @@ projection. -/
 theorem katzMazurQuotientDataOfFreeRestrict_q :
     (katzMazurQuotientDataOfFreeRestrict hD hρ p).q =
       Functor.whiskerLeft (EllObj.map p).op (freeQuotientπ hD hρ) :=
-  (rfl)
+  (katzMazurQuotientDataOfFree hD hρ).restrict_q p _
 
 /-- The action of `katzMazurQuotientDataOfFreeRestrict` is the restriction of the given one. -/
 @[simp]
 theorem katzMazurQuotientDataOfFreeRestrict_act :
     (katzMazurQuotientDataOfFreeRestrict hD hρ p).act = restrictAction p ρ :=
-  (rfl)
+  (katzMazurQuotientDataOfFree hD hρ).restrict_act p _
 
 /-- The representing schemes of the restriction of `𝒫` in `katzMazurQuotientDataOfFreeRestrict` are
 those of `𝒫`. -/
 @[simp]
 theorem katzMazurQuotientDataOfFreeRestrict_relRep :
     (katzMazurQuotientDataOfFreeRestrict hD hρ p).relRep = D.restrict p :=
-  (rfl)
+  (katzMazurQuotientDataOfFree hD hρ).restrict_relRep p _
 
 /-- The representing schemes of the restriction of `𝒫/H` in `katzMazurQuotientDataOfFreeRestrict`
 are those of `𝒫/H`. -/
@@ -296,7 +304,7 @@ are those of `𝒫/H`. -/
 theorem katzMazurQuotientDataOfFreeRestrict_relRep' :
     (katzMazurQuotientDataOfFreeRestrict hD hρ p).relRep' =
       (freeQuotientRelRepData hD hρ).restrict p :=
-  (rfl)
+  (katzMazurQuotientDataOfFree hD hρ).restrict_relRep' p _
 
 end Restrict
 

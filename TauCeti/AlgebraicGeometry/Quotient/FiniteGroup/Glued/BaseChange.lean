@@ -17,7 +17,7 @@ Let a finite group `G` act on a scheme `X` which is covered by invariant affine 
 `q : X ⟶ X/G` (`TauCeti.InvariantQuotient.projection`). The formation of `X/G` commutes with base
 change along a morphism `i : O ⟶ X/G` which is flat, and along every `i` such that the order of `G`
 is invertible on `O`: in both cases the base change `X ×_{X/G} O ⟶ O` is again a categorical
-quotient by `G` (`TauCeti.InvariantQuotient.existsUnique_comp_eq_of_isPullback_projection`). In
+quotient by `G` (`TauCeti.InvariantQuotient.isCategoricalQuotient_of_isPullback_projection`). In
 particular `q` is a categorical quotient over every open subscheme of `X/G`.
 
 The charts `Spec Γ(X, U)ᴳ` of `X/G`, for `U` an invariant affine open of `X`, form a basis of the
@@ -41,6 +41,7 @@ groups of the points of `X` with `s ≠ 0` act trivially.
 public section
 
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace TensorProduct
+  TauCeti.AlgebraicGeometry
 
 universe u v
 
@@ -237,5 +238,17 @@ theorem existsUnique_comp_eq_of_isPullback_projection_of_forall_mem_inertia
       exact congrArg _ (Scheme.Hom.appLE_eq_app _).symm
     refine Set.mem_of_eq_of_mem congr($(h2).hom s) (mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_)
     exact hi W (by simpa [mul_comm] using hx)
+
+/-- The base change `q : X' ⟶ O` of the projection `X ⟶ X/G` along a morphism `i : O ⟶ X/G` which
+is flat, or for which the order of `G` is invertible on `O`, is a categorical quotient by the action
+`σ'` of `G` on `X'` which lifts `σ`. -/
+theorem isCategoricalQuotient_of_isPullback_projection (hσ : HasInvariantAffineCover σ)
+    {X' O : Scheme.{u}} {p : X' ⟶ X} {q : X' ⟶ O} {i : O ⟶ quotient σ}
+    (hi : Flat i ∨ Scheme.IsInvertibleOn (Nat.card G) O)
+    (hp : IsPullback p q (projection σ hσ) i) {σ' : G →* Aut X'}
+    (hσ' : ∀ g, (σ' g).asIso.hom ≫ p = p ≫ (σ g).asIso.hom)
+    (hσ'q : ∀ g, (σ' g).asIso.hom ≫ q = q) : CategoryTheory.IsCategoricalQuotient σ' q :=
+  .of_existsUnique_comp_eq hσ'q fun _ h hh ↦
+    existsUnique_comp_eq_of_isPullback_projection hσ hi hp hσ' hσ'q h hh
 
 end TauCeti.InvariantQuotient
