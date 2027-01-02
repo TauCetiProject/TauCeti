@@ -46,13 +46,10 @@ for the model orientation `o`.
 
 ## Smoothness assumptions
 
-Every result of this file except the self-duality of the Kähler form assumes that the principal
-bundle of `s_ω` is smooth. Taubes's 1994 paper does not make this assumption, and the library does
-not yet prove it, although `j` is smooth here. The module docstring of
-`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why. The irreducibility
-theorem also assumes that the principal bundle of `s_ω ⊗ E` is smooth, which follows from the first
-assumption when the circle bundle of `E` is smooth
-(`TauCeti.SpinCStructure.instContMDiffFiberBundleTwist`).
+The irreducibility theorem assumes that the principal bundle of `s_ω ⊗ E` is smooth. This holds
+when the circle bundle of `E` is smooth (`TauCeti.SpinCStructure.instContMDiffFiberBundleTwist`),
+because the principal bundle of `s_ω` is smooth
+(`TauCeti.SmoothAlmostComplexStructure.contMDiffFiberBundle_canonicalSpinCStructure`).
 
 ## References
 
@@ -121,9 +118,6 @@ local notation "o[" x "]" => OrthonormalFrameLift.fiberOrientation (𝔰 : SpinC
   (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
 
 variable {oX : Manifold.Orientation IB B (Fin (2 + 2))}
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
   {A₀ : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -133,10 +127,7 @@ variable {oX : Manifold.Orientation IB B (Fin (2 + 2))}
 omit [Fact (finrank ℝ V = 4)] in
 /-- **Taubes's perturbation as a two-form**: when the canonical `Spinᶜ` structure induces the
 orientation of `X`, the two-form of the two-vector `η_r` is `F_A⁺ - (r / 4) ω`, for the curvature
-form `F` of the connection, `F_A = i F`, and the Kähler form `ω` of `j`.
-
-The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
-not yet prove; see the module docstring. -/
+form `F` of the connection, `F_A = i F`, and the Kähler form `ω` of `j`. -/
 theorem alternatingFormEquiv_canonicalPerturbation [IB.Boundaryless]
     (hoX : ∀ x, o[x] = oX.orientationAt x)
     (hA₀ : IsConnectionForm A₀) (r : ℝ) (x : B) :
@@ -153,9 +144,7 @@ variable {JV : AlmostComplexStructure V}
   (hJV : ∀ w, JV (b.repr.symm w) =
     b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
 
-omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC] in
+omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
 include hJV in
 /-- **The Kähler form is self-dual** for the orientation induced by the canonical `Spinᶜ` structure,
 when the frame `e` of the model is positive for `o`. -/
@@ -189,8 +178,7 @@ connection `A` on the determinant circle bundle of `s_ω ⊗ E` and positive hal
 
 have `ψ x ≠ 0` for some `x`. The Dirac equation is not assumed.
 
-The principal bundles of `s_ω` and of `s_ω ⊗ E` are assumed smooth, which the library does not yet
-prove for `s_ω`; see the module docstring. -/
+The principal bundle of `s_ω ⊗ E` is assumed smooth; see the module docstring. -/
 theorem exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hoX : ∀ x, o[x] = oX.orientationAt x) (hω : (j.kahlerTwoForm hj).IsClosed)

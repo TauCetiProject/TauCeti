@@ -22,14 +22,22 @@ follow from Schur's lemma for `(𝔤, K)`-modules. However, every vector is fixe
 subgroup `J` of `G`, and the `J`-fixed vectors form an admissible `(𝔤, K)`-module. An endomorphism
 has an eigenvector there, and its eigenspace in `M` is stable under the three actions.
 
-Two consequences are drawn here. The centre of the enveloping algebra acts by scalars if it commutes
-with `K`, so `M` has an infinitesimal character. If `𝔤`, `K` and `G` are all commutative and `K`
-acts trivially on `𝔤`, as for a torus, then `M` is a line.
+Four consequences are drawn here. The centre of `G` acts by scalars. Central elements of `𝔤` fixed
+by `K` act by scalars, and so do the elements of `K` that act trivially on `𝔤` and whose operators
+commute with those of `K`. For automorphic forms this gives the values of central characters at the
+archimedean places. The centre of the enveloping algebra acts by scalars if it commutes with `K`, so
+`M` has an infinitesimal character. If `𝔤`, `K` and `G` are all commutative and `K` acts trivially
+on `𝔤`, as for a torus, then `M` is a line.
 
 ## Main statements
 
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.exists_forall_apply_eq_smul`: **Schur's lemma**
   for the joint action.
+* `exists_forall_ρ_apply_eq_smul_of_mem_center`, in the namespace
+  `TauCeti.GKModule.CommutingAction.IsIrreducible`: the centre of `G` acts by scalars.
+* `TauCeti.GKModule.CommutingAction.IsIrreducible.exists_forall_lie_eq_smul` and
+  `TauCeti.GKModule.CommutingAction.IsIrreducible.exists_forall_gkModule_ρ_apply_eq_smul`: central
+  elements of `𝔤` fixed by `K`, and central elements of `K` acting trivially on `𝔤`, act by scalars.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible
   admissible module for the joint action has an infinitesimal character.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.finrank_eq_one` and
@@ -91,6 +99,37 @@ theorem IsIrreducible.exists_forall_ρ_apply_eq_smul (hA : A.IsIrreducible) (had
     ∃ c : k, ∀ v, C.ρ h v = c • v := by
   simpa using hA.exists_forall_apply_eq_smul hadm hG (C.toHom h) (isIntertwiningMap_toHom C hC)
 
+/-- **The centre of `G` acts by scalars** on an irreducible admissible module. -/
+theorem IsIrreducible.exists_forall_ρ_apply_eq_smul_of_mem_center (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {z : G}
+    (hz : z ∈ Subgroup.center G) : ∃ c : k, ∀ v, A.ρ z v = c • v :=
+  hA.exists_forall_ρ_apply_eq_smul hadm hG A fun g ↦
+    ((commute_iff_eq z g).2 (Subgroup.mem_center_iff.1 hz g).symm).map A.ρ
+
+/-- **A central element of the Lie algebra that is fixed by `K` acts by a scalar**, if the module is
+irreducible and admissible for the joint action of `𝔤`, `K` and `G`. -/
+theorem IsIrreducible.exists_forall_lie_eq_smul (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
+    (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {x : 𝔤} (hx : ∀ y : 𝔤, ⁅x, y⁆ = 0)
+    (hK : ∀ a, Ad a x = x) : ∃ c : k, ∀ v : V, ⁅x, v⁆ = c • v := by
+  simpa using hA.exists_forall_apply_eq_smul hadm hG
+    { toLinearMap := LieModule.toEnd k 𝔤 V x
+      map_lie' {y v} := by simp [leibniz_lie x y v, hx]
+      map_ρ a v := by simp [M.map_lie, hK] }
+    ⟨fun g v ↦ by simp [A.map_lie]⟩
+
+/-- **An element of `K` that acts trivially on `𝔤` and whose operator commutes with those of `K`
+acts by a scalar**, if the module is irreducible and admissible for the joint action of `𝔤`, `K` and
+`G`. -/
+theorem IsIrreducible.exists_forall_gkModule_ρ_apply_eq_smul (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {a : K}
+    (ha : ∀ x, Ad a x = x) (hK : ∀ b, Commute (M.ρ a) (M.ρ b)) :
+    ∃ c : k, ∀ v : V, M.ρ a v = c • v := by
+  simpa using hA.exists_forall_apply_eq_smul hadm hG
+    { toLinearMap := M.ρ a
+      map_lie' {x v} := by simp [M.map_lie, ha]
+      map_ρ b v := by simpa using LinearMap.congr_fun (hK b).eq v }
+    ⟨fun g v ↦ by simp [A.map_ρ]⟩
+
 /-- **An irreducible admissible module for the joint action has an infinitesimal character** when
 the centre of `U(𝔤)` commutes with `K`, as it does when `Ad(K)` fixes that centre
 (`TauCeti.GKModule.map_centralAction_of_map_eq`). -/
@@ -101,12 +140,11 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter (hA : A.IsIrreducible)
     ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
       HasInfinitesimalCharacter k 𝔤 V χ := by
   refine exists_hasInfinitesimalCharacter_iff.2 fun z ↦ ?_
-  simpa only [Hom.coe_mk, LieModuleHom.coe_mk] using hA.exists_forall_apply_eq_smul hadm hG
-    ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun a v ↦ by
-      simpa only [LieModuleHom.coe_mk] using (hZ a z v).symm⟩
+  simpa only [centralActionHom_apply] using hA.exists_forall_apply_eq_smul hadm hG
+    (M.centralActionHom z fun a ↦ hZ a z)
     -- `G` commutes with `𝔤`, hence with the centre of `U(𝔤)`.
     ⟨fun g v ↦ by
-      simpa only [LieModuleHom.coe_toLinearMap, LieModuleHom.coe_mk, Hom.coe_toLieModuleHom,
+      simpa only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, centralActionHom_apply,
         toHom_apply] using (map_centralAction (A.toHom g).toLieModuleHom z v).symm⟩
 
 /-- **An irreducible admissible module for commutative `𝔤`, `K` and `G` is a line**, if `K` acts
@@ -114,20 +152,11 @@ trivially on `𝔤`. This is the case of a torus, where such a module is a chara
 theorem IsIrreducible.finrank_eq_one [IsLieAbelian 𝔤] [IsMulCommutative K] [Ad.IsTrivial]
     [IsMulCommutative G] (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
     (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) : Module.finrank k V = 1 := by
-  have h𝔤 (x : 𝔤) : ∃ c : k, ∀ v : V, ⁅x, v⁆ = c • v := by
-    simpa using hA.exists_forall_apply_eq_smul hadm hG
-      { toLinearMap := LieModule.toEnd k 𝔤 V x
-        map_lie' {y v} := by simp [leibniz_lie x y v, trivial_lie_zero]
-        map_ρ a v := by simp [M.map_lie, isTrivial_apply] }
-      ⟨fun g v ↦ by simp [A.map_lie]⟩
-  have hK (a : K) : ∃ c : k, ∀ v : V, M.ρ a v = c • v := by
-    simpa using hA.exists_forall_apply_eq_smul hadm hG
-      { toLinearMap := M.ρ a
-        map_lie' {x v} := by simp [M.map_lie, isTrivial_apply]
-        map_ρ b v := by
-          have hab : Commute a b := (commute_iff_eq a b).mpr (mul_comm' a b)
-          simpa using LinearMap.congr_fun (hab.map M.ρ).eq v }
-      ⟨fun g v ↦ by simp [A.map_ρ]⟩
+  have h𝔤 (x : 𝔤) : ∃ c : k, ∀ v : V, ⁅x, v⁆ = c • v :=
+    hA.exists_forall_lie_eq_smul hadm hG (trivial_lie_zero 𝔤 𝔤 x) fun a ↦ by simp [isTrivial_apply]
+  have hK (a : K) : ∃ c : k, ∀ v : V, M.ρ a v = c • v :=
+    hA.exists_forall_gkModule_ρ_apply_eq_smul hadm hG (fun x ↦ by simp [isTrivial_apply])
+      fun b ↦ ((commute_iff_eq a b).mpr (mul_comm' a b)).map M.ρ
   have hG' (g : G) : ∃ c : k, ∀ v : V, A.ρ g v = c • v :=
     hA.exists_forall_ρ_apply_eq_smul hadm hG A fun h ↦
       ((commute_iff_eq g h).mpr (mul_comm' g h)).map A.ρ

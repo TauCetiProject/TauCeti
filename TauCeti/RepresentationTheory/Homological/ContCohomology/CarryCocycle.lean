@@ -50,6 +50,8 @@ actions, as does the degree-two cohomology carrier `H2`.
 
 * `TauCeti.ContCohomology.intCast_characterCarry`: `⌊χ'(g) + χ'(h)⌋ = χ'(g) + χ'(h) - χ'(gh)`.
 * `TauCeti.ContCohomology.characterCarry_mul_add`: the carry is an integer `2`-cocycle.
+* `TauCeti.ContCohomology.intCast_sum_characterCarry`: on a finite group the carries against `g`
+  add up to `#G * χ'(g)`.
 * `TauCeti.ContCohomology.characterCarry_eq_ite`: if `χ(g)` and `χ(h)` are the classes of
   `i / n` and `j / n` with `i, j < n`, the carry is `1` if `n ≤ i + j` and `0` otherwise.
 * `TauCeti.ContCohomology.cocyclesMap2_characterCarryCocycle`: pulling back the carry cocycle of
@@ -145,6 +147,18 @@ theorem characterCarry_mul_add (χ : Additive G →+ AddCircle (1 : ℚ)) (g h j
   rw [mul_assoc] at h₁
   exact_mod_cast (by linarith : (characterCarry χ (g * h) j + characterCarry χ g h : ℚ) =
     characterCarry χ h j + characterCarry χ g (h * j))
+
+/-- **The sum of the carries** of a character of a finite group against a fixed element `g` is
+`#G * χ'(g)`: the representatives `χ'(h)` and `χ'(hg)` have the same sum over `h`. -/
+theorem intCast_sum_characterCarry [Fintype G] (χ : Additive G →+ AddCircle (1 : ℚ))
+    (g : G) : ((∑ h, characterCarry χ h g : ℤ) : ℚ) =
+      Nat.card G * AddCircle.equivIco 1 0 (χ (.ofMul g)) := by
+  have h := Equiv.sum_comp (Equiv.mulRight g)
+    fun h ↦ (AddCircle.equivIco 1 0 (χ (.ofMul h)) : ℚ)
+  simp only [Equiv.coe_mulRight] at h
+  simp only [Int.cast_sum, intCast_characterCarry, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    h]
+  simp
 
 end Carry
 
@@ -313,24 +327,6 @@ theorem explicitCoeff2_characterCarryCocycle [ContinuousSMul G M]
   -- The composite of `χ` with the identity of `G` is `χ` by definition.
   exact explicitMap2_characterCarryCocycle (ContinuousMonoidHom.id G) (f : M →+ N) hf
     (fun g m ↦ f.map_smul g m) χ hχ a
-
-/-- **A carry class pulled back to a coefficient where its invariant vanishes is zero**: if the
-compatible pair `(φ, f)` sends the invariant `a` to `0`, it sends the carry class of `χ` and `a` to
-`0`. -/
-theorem explicitMap2_characterCarryCocycle_eq_zero {H : Type uH} [Group H] [TopologicalSpace H]
-    [ContinuousMul H] [ContinuousSMul G M]
-    {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
-    [IsTopologicalAddGroup N] [DistribMulAction H N] [ContinuousSMul H N]
-    (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
-    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
-    (χ : Additive G →+ AddCircle (1 : ℚ)) (hχ : IsOpen (χ.ker : Set (Additive G)))
-    (a : H0 G M) (ha : f a = 0) :
-    explicitMap2 G M H N φ f hf hequiv (characterCarryCocycle χ hχ a : H2 G M) = 0 := by
-  rw [explicitMap2_characterCarryCocycle]
-  generalize hz : explicitMap0 G M (φ : H →* G) f hequiv a = z
-  obtain rfl : z = 0 := Subtype.ext (by rw [← hz, coe_explicitMap0]; exact ha)
-  rw [map_zero]
-  rfl
 
 end Cohomology
 

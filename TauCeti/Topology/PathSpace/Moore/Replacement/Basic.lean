@@ -65,6 +65,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
 * `TauCeti.MooreReplacement.isWeakHomotopyEquivalence_proj`: the projection `E' → E` is a weak
   homotopy equivalence.
+* `TauCeti.MooreReplacement.isWeakHomotopyEquivalence_squareMap`: the map of replacements induced by
+  a commutative square is a weak homotopy equivalence if its map of total spaces is one.
 * `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
   `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
@@ -859,6 +861,14 @@ theorem endpoint_comp_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h =
 theorem proj_comp_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) :
     (proj p').comp (squareMap h g hsq) = h.comp (proj p) :=
   ContinuousMap.ext fun _ ↦ by simp
+
+/-- The map of replacements induced by a weak homotopy equivalence `h : E → E'` covering any map
+`g : B → B'` is a weak homotopy equivalence, as the projections to `E` and `E'` are. -/
+theorem isWeakHomotopyEquivalence_squareMap {h : C(E, E')} {g : C(B, B')}
+    (hh : h.IsWeakHomotopyEquivalence) (hsq : p'.comp h = g.comp p) :
+    (squareMap h g hsq).IsWeakHomotopyEquivalence :=
+  (isWeakHomotopyEquivalence_proj p').of_postcomp
+    (proj_comp_squareMap h g hsq ▸ hh.comp (isWeakHomotopyEquivalence_proj p))
 
 end MooreReplacement
 

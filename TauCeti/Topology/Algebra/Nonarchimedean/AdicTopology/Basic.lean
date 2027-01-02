@@ -10,9 +10,10 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.RingTheory.Finiteness.Ideal
-public import TauCeti.RingTheory.Ideal.Maps
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
+import TauCeti.RingTheory.Ideal.Radical
 import TauCeti.Topology.Discrete
 
 /-!
@@ -26,9 +27,9 @@ across that equation — the openness, the complementary closedness, and the top
 nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may be used directly.
 
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
-again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
-series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
+again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how the value of a
+power series at arguments of `I ^ n` is confined to `I ^ n`, provided the coefficient map sends its
+constant coefficient into `I ^ n`, in `TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 
@@ -64,6 +65,8 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
   continuous iff `(I ^ k).map f ≤ J` for some `k > 0` (no finite generation or completeness).
 * `IsAdic.of_radical_eq` and `Ideal.adicTopology_eq_of_radical_eq` : finitely generated ideals
   with the same radical define the same adic topology.
+* `Ideal.isAdic_span_pair_map_iff_of_radical_eq` : for a monoid homomorphism `t : R →* S` and
+  `x : S`, being `(x, t a)`-adic depends only on `x` and the radical of `(a)`.
 * `IsAdic.isAdic_iff_isOpen_and_exists_pow_le` : an ideal of definition is characterized by
   openness and containment of one of its powers in a fixed ideal of definition.
 * `IsAdic.exists_pow_succ_le` : some positive power of an ideal of definition lies in any open
@@ -431,6 +434,17 @@ theorem Ideal.adicTopology_eq_of_radical_eq {R : Type*} [CommRing R] {I J : Idea
   letI := I.adicTopology
   -- for the `I`-adic topology, `IsAdic I` is `rfl` by the definition of `IsAdic`
   IsAdic.of_radical_eq (I := I) rfl hIfg hJfg h
+
+/-- Let `t : R →* S` be a monoid homomorphism and `x : S`. If `a` and `b` generate ideals of `R`
+with the same radical, then a topology on `S` is the `(x, t a)`-adic one exactly when it is the
+`(x, t b)`-adic one. -/
+theorem Ideal.isAdic_span_pair_map_iff_of_radical_eq {R S : Type*} [CommSemiring R] [CommRing S]
+    [TopologicalSpace S] {a b : R} (t : R →* S) (x : S)
+    (h : (Ideal.span {a}).radical = (Ideal.span {b}).radical) :
+    IsAdic (Ideal.span {x, t a}) ↔ IsAdic (Ideal.span {x, t b}) :=
+  have hrad := Ideal.radical_span_pair_map_eq_of_radical_eq t x h
+  ⟨fun hI ↦ hI.of_radical_eq (Submodule.fg_span (by simp)) (Submodule.fg_span (by simp)) hrad,
+    fun hI ↦ hI.of_radical_eq (Submodule.fg_span (by simp)) (Submodule.fg_span (by simp)) hrad.symm⟩
 
 section InitialTopology
 

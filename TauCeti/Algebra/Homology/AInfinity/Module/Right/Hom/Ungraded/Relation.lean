@@ -172,6 +172,23 @@ private theorem relation_zero_relation_zero [CharP R 2] (hd : IsUngradedDGAlgebr
       sum_contract_update F hd.map_mul b (mem_range.mp hp) m)).trans ?_
     exact add_self_eq_zero_of_charTwo R _
 
+variable (Mm) in
+/-- The relation of a family with values in the zero structure consists of the composite terms with
+the operations of the source and the relation between the zero structures. -/
+theorem relation_zero_right_eq_compMap_add (n : ℕ) :
+    relation Mm (0 : UngradedAInfinityRightModule d M') F n =
+      compMap F Mm.act n +
+        relation (0 : UngradedAInfinityRightModule d M) (0 : UngradedAInfinityRightModule d M') F
+          n := by
+  rw [relation_eq_compMap_add, UngradedAInfinityRightModule.zero_act, compMap_zero_left, add_zero]
+
+/-- The relation of a family between zero structures consists of its differential and product
+terms. -/
+theorem relation_zero_zero_apply (n : ℕ) (a : Fin n → A) (m : M) :
+    relation (0 : UngradedAInfinityRightModule d M) (0 : UngradedAInfinityRightModule d M') F n a
+        m = ungradedStasheffDiff F d n a m + ungradedStasheffMul F n a m := by
+  simp [relation_apply, UngradedAInfinityRightModule.zero_act]
+
 /-- The relation of the operations of a module, between zero structures, is their composite: these
 are the `A∞` relations. -/
 theorem relation_zero_zero_act [CharP R 2] (Mm : UngradedAInfinityRightModule d M) (n : ℕ) :
@@ -188,8 +205,7 @@ theorem relation_zero_zero_act [CharP R 2] (Mm : UngradedAInfinityRightModule d 
 structure, vanishes: these are again the `A∞` relations. -/
 theorem relation_zero_right_act [CharP R 2] (Mm : UngradedAInfinityRightModule d M) :
     relation Mm (0 : UngradedAInfinityRightModule d M) Mm.act = 0 := funext fun n => by
-  rw [relation_eq_compMap_add, relation_zero_zero_act, UngradedAInfinityRightModule.zero_act,
-    compMap_zero_left, add_zero]
+  rw [relation_zero_right_eq_compMap_add, relation_zero_zero_act]
   exact add_self_eq_zero_of_charTwo R _
 
 /-- **The relation is a differential**: over a ring of characteristic two, the relation of the
