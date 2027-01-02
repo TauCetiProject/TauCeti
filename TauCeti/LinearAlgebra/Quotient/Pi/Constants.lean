@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.Algebra.Algebra.Tower
+public import TauCeti.LinearAlgebra.LinearMap.ScalarTower
 public import TauCeti.LinearAlgebra.Pi.FunLeft.Single
 
 /-!
@@ -14,7 +15,8 @@ public import TauCeti.LinearAlgebra.Pi.FunLeft.Single
 The quotient of a function module by the constant functions preserves coordinate differences.
 Precomposition with a map `f : ι → κ` fixes the constants, so it induces a linear map
 `TauCeti.QuotientByConstants.funLeft R f` from `R^κ` modulo constants to `R^ι` modulo constants,
-contravariantly functorial in `f`.
+contravariantly functorial in `f`. An `R`-algebra `S` induces the change of coefficients
+`TauCeti.QuotientByConstants.coeffMap R S ι` from `R^ι` modulo constants to `S^ι` modulo constants.
 -/
 
 public section
@@ -74,6 +76,50 @@ theorem funLeft_id : funLeft R (id : ι → ι) = LinearMap.id :=
 theorem funLeft_comp (f : ι → κ) (g : υ → ι) :
     funLeft R (f ∘ g) = funLeft R g ∘ₗ funLeft R f :=
   linearMap_qext _ (LinearMap.ext fun v ↦ by simp [Function.comp_assoc])
+
+/-! ### Change of coefficients -/
+
+section CoeffMap
+
+variable (R S T ι : Type*) [CommRing R]
+
+/-- The map `R^ι ⧸ R ∙ (1, …, 1) → S^ι ⧸ S ∙ (1, …, 1)` induced by the structure map of an
+`R`-algebra `S`. -/
+def coeffMap [Ring S] [Algebra R S] : QuotientByConstants R ι →ₗ[R] QuotientByConstants S ι :=
+  ((Algebra.linearMap R S).compLeft ι).mapQOfTower fun v hv ↦ by
+    obtain ⟨a, rfl⟩ := mem_span_singleton.mp hv
+    exact mem_span_singleton.mpr ⟨algebraMap R S a, by ext i; simp⟩
+
+/-- The change of coefficients sends the class of `v` to the class of `algebraMap R S ∘ v`. -/
+@[simp]
+theorem coeffMap_mk [Ring S] [Algebra R S] (v : ι → R) :
+    coeffMap R S ι (Submodule.Quotient.mk v) = Submodule.Quotient.mk (algebraMap R S ∘ v) :=
+  LinearMap.mapQOfTower_mk _ _ v
+
+/-- Unchanged coefficients induce the identity. -/
+@[simp]
+theorem coeffMap_self : coeffMap R R ι = LinearMap.id :=
+  linearMap_qext _ (LinearMap.ext fun v ↦ by simp)
+
+variable {R ι}
+
+/-- The changes of coefficients compose along a tower `R → S → T`. -/
+@[simp]
+theorem coeffMap_coeffMap [CommRing S] [Algebra R S] [Ring T] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] (q : QuotientByConstants R ι) :
+    coeffMap S T ι (coeffMap R S ι q) = coeffMap R T ι q := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  simp only [coeffMap_mk, ← Function.comp_assoc, ← RingHom.coe_comp,
+    ← IsScalarTower.algebraMap_eq]
+
+/-- The change of coefficients commutes with the maps induced by precomposition. -/
+theorem coeffMap_funLeft [Ring S] [Algebra R S] {κ : Type*} (f : ι → κ)
+    (q : QuotientByConstants R κ) :
+    coeffMap R S ι (funLeft R f q) = funLeft S f (coeffMap R S κ q) := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  simp only [coeffMap_mk, funLeft_mk, Function.comp_assoc]
+
+end CoeffMap
 
 end QuotientByConstants
 

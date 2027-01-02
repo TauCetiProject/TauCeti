@@ -142,17 +142,23 @@ theorem ι_mul_mem_integerGrading (m : M) {p : ℤ} {x : ExteriorAlgebra R M}
   exact SetLike.mul_mem_graded (ι_mem_integerGrading_one m) hx
 
 /-- **A map raising the exterior degree by `r` raises the integer degree by `r`**: if `f` maps
-`⋀[R]^n M` into `⋀[R]^(n + r) N` for every `n`, it maps `integerGrading R M p` into
-`integerGrading R N (p + r)`. -/
-theorem map_mem_integerGrading_of_map_mem_exteriorPower {N F : Type*} [AddCommGroup N]
-    [Module R N] [FunLike F (ExteriorAlgebra R M) (ExteriorAlgebra R N)]
-    [ZeroHomClass F (ExteriorAlgebra R M) (ExteriorAlgebra R N)] (f : F) (r : ℕ)
-    (hf : ∀ {n : ℕ} {x : ExteriorAlgebra R M}, x ∈ ⋀[R]^n M → f x ∈ ⋀[R]^(n + r) N) {p : ℤ}
+`⋀[R]^n M` into `⋀[R']^(n + r) N` for every `n`, it maps `integerGrading R M p` into
+`integerGrading R' N (p + r)`. The base rings `R` and `R'` may differ. -/
+theorem map_mem_integerGrading_of_map_mem_exteriorPower {R' N F : Type*} [CommRing R']
+    [AddCommGroup N] [Module R' N] [FunLike F (ExteriorAlgebra R M) (ExteriorAlgebra R' N)]
+    (f : F) (r : ℕ)
+    (hf : ∀ {n : ℕ} {x : ExteriorAlgebra R M}, x ∈ ⋀[R]^n M → f x ∈ ⋀[R']^(n + r) N) {p : ℤ}
     {x : ExteriorAlgebra R M} (hx : x ∈ integerGrading R M p) :
-    f x ∈ integerGrading R N (p + r) := by
+    f x ∈ integerGrading R' N (p + r) := by
   rcases lt_or_ge p 0 with hp | hp
   · rw [integerGrading_of_neg hp, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
+    -- `f 0` has both degree `r` and degree `r + 1`, so it vanishes.
+    have h0 : f 0 = 0 := by
+      by_contra h
+      have := DirectSum.degree_eq_of_mem_mem (fun n : ℕ ↦ ⋀[R']^n N) (hf (n := 0) (zero_mem _))
+        (hf (n := 1) (zero_mem _)) h
+      omega
+    rw [hx, h0]
     exact zero_mem _
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hp
   rw [integerGrading_natCast] at hx

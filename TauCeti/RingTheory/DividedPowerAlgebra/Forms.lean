@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RingTheory.Derivation.LiftExterior
 public import TauCeti.RingTheory.DividedPowerAlgebra.Derivation
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.IntegerGrading
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.DividedPowerAlgebra.Basis
@@ -46,9 +47,12 @@ but `t` itself is retained, and the forms `γᵣ(t)` are cycles over which `d` i
 * `TauCeti.DividedPowerForms R M Q`: the algebra `⋀_Γ (Γ ⊗[R] Q)` of divided-power forms.
 * `TauCeti.DividedPowerForms.derivation π`: the derivation `Γ → Γ ⊗[R] Q`,
   `γₙ₊₁(m) ↦ γₙ(m) • (1 ⊗ₜ π m)`, whose extension is the differential.
-* `TauCeti.DividedPowerForms.map g h`: the `R`-algebra map of divided-power forms induced by linear
-  maps `g : M → M'` and `h : Q → Q'`, which is `Γ_R(g)` in degree zero and `Γ_R(g) ⊗ h` on
-  one-forms.
+* `TauCeti.DividedPowerForms.mapOneForms S g h`: the semilinear map of one-forms
+  `Γ_R(M) ⊗[R] Q → Γ_S(M') ⊗[S] Q'` induced by `g : M → M'` and `h : Q → Q'`.
+* `TauCeti.DividedPowerForms.map S g h`: the `R`-algebra map of divided-power forms induced by
+  `R`-linear maps `g : M → M'` and `h : Q → Q'` into modules over an `R`-algebra `S`, which is
+  `DividedPowerAlgebra.map S g` in degree zero and sends `a ⊗ₜ q` to
+  `DividedPowerAlgebra.map S g a ⊗ₜ h q` on one-forms.
 
 ## Main results
 
@@ -64,12 +68,14 @@ but `t` itself is retained, and the forms `γᵣ(t)` are cycles over which `d` i
 * `TauCeti.DividedPowerForms.algHom_ext_of_span_eq_top`, `TauCeti.DividedPowerForms.algHom_ext`:
   `R`-algebra maps out of the divided-power forms are determined by their values on the divided
   powers `γₙ(m)` and the one-forms `ι (1 ⊗ₜ q)`, for `m` and `q` in spanning families.
-* `TauCeti.DividedPowerForms.map_id`, `TauCeti.DividedPowerForms.map_comp`: functoriality of the
-  forms in the pair `(M, Q)`.
+* `TauCeti.DividedPowerForms.map_id`, `TauCeti.DividedPowerForms.map_comp`,
+  `TauCeti.DividedPowerForms.map_map`: functoriality of the forms in the pair `(M, Q)`, also along
+  a tower `R → S → T` of coefficient rings.
 * `TauCeti.DividedPowerForms.derivation_map`,
   `TauCeti.DividedPowerForms.liftExterior_derivation_map`: if `h ∘ π = π' ∘ g`, the derivation and
-  the differential are natural, so `map g h` is a map of differential graded algebras. This gives
-  the pullback of forms on a simplex along a map of vertex sets.
+  the differential are natural, also along `R → S`, so `map S g h` is a map of differential graded
+  algebras. This gives the pullback of forms on a simplex along a map of vertex sets and their
+  change of coefficients.
 
 ## References
 
@@ -123,28 +129,39 @@ theorem derivation_map_eq_zero {K : Type*} [AddCommMonoid K] [Module R K] {g : K
     (hg : π ∘ₗ g = 0) (a : DividedPowerAlgebra R K) : derivation π (map R g a) = 0 :=
   dpDerivation_map_eq_zero (by rw [LinearMap.comp_assoc, hg, LinearMap.comp_zero]) a
 
-variable {M' Q' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommMonoid Q'] [Module R Q']
+section OneForms
 
-/-- The map of one-forms `Γ_R(M) ⊗[R] Q → Γ_R(M') ⊗[R] Q'`, `a ⊗ₜ q ↦ Γ_R(g) a ⊗ₜ h q`, which is
-semilinear along `Γ_R(g)`. -/
-private def mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    DividedPowerAlgebra R M ⊗[R] Q →ₛₗ[(DividedPowerAlgebra.map R g).toRingHom]
-      DividedPowerAlgebra R M' ⊗[R] Q' :=
-  h.baseChangeₛₗ (σ := RingHom.id R) fun r ↦ (DividedPowerAlgebra.map R g).commutes r
+variable (S : Type*) [CommSemiring S] [Algebra R S]
+  {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module S M'] [IsScalarTower R S M']
+  {Q' : Type*} [AddCommMonoid Q'] [Module R Q'] [Module S Q'] [IsScalarTower R S Q']
 
-private theorem mapOneForms_tmul (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M)
-    (q : Q) : mapOneForms g h (a ⊗ₜ q) = DividedPowerAlgebra.map R g a ⊗ₜ h q :=
-  LinearMap.baseChangeₛₗ_tmul _ _ a q
+/-- The map of one-forms `Γ_R(M) ⊗[R] Q → Γ_S(M') ⊗[S] Q'`,
+`a ⊗ₜ q ↦ DividedPowerAlgebra.map S g a ⊗ₜ h q`, which is semilinear along
+`DividedPowerAlgebra.map S g`. -/
+def mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
+    DividedPowerAlgebra R M ⊗[R] Q →ₛₗ[(DividedPowerAlgebra.map S g).toRingHom]
+      DividedPowerAlgebra S M' ⊗[S] Q' :=
+  (h.toSemilinearMapOfCompHom (σ := algebraMap R S)
+    fun r q ↦ (algebraMap_smul S r q).symm).baseChangeₛₗ
+      fun r ↦ by simp [← IsScalarTower.algebraMap_apply]
 
-private theorem coe_mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    ⇑(mapOneForms g h) = TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h :=
-  LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ rfl) _ _
+/-- The map of one-forms sends `a ⊗ₜ q` to `DividedPowerAlgebra.map S g a ⊗ₜ h q`. -/
+@[simp]
+theorem mapOneForms_tmul (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M)
+    (q : Q) : mapOneForms S g h (a ⊗ₜ q) = DividedPowerAlgebra.map S g a ⊗ₜ h q := by
+  rw [mapOneForms, LinearMap.baseChangeₛₗ_tmul, LinearMap.coe_toSemilinearMapOfCompHom,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
-private theorem derivation_map_eq_mapOneForms {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'}
-    {h : Q →ₗ[R] Q'} (hgh : h ∘ₗ π = π' ∘ₗ g) (a : DividedPowerAlgebra R M) :
-    derivation π' (DividedPowerAlgebra.map R g a) = mapOneForms g h (derivation π a) := by
+/-- **The derivation along `π` is natural**, also along a change of coefficients `R → S`: if
+`h ∘ π = π' ∘ g`, then the derivation along `π'` of `DividedPowerAlgebra.map S g a` is the image of
+the derivation along `π` of `a` under the map of one-forms induced by `g` and `h`. -/
+theorem derivation_map {π' : M' →ₗ[S] Q'} {g : M →ₗ[R] M'}
+    {h : Q →ₗ[R] Q'} (hgh : ∀ m, h (π m) = π' (g m)) (a : DividedPowerAlgebra R M) :
+    derivation π' (DividedPowerAlgebra.map S g a) = mapOneForms S g h (derivation π a) := by
   induction a using DividedPowerAlgebra.induction_on with
-  | C r => simp only [AlgHom.commutes, Derivation.map_algebraMap, map_zero]
+  | C r =>
+    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R S (DividedPowerAlgebra S M'),
+      Derivation.map_algebraMap, Derivation.map_algebraMap, map_zero]
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, map_add]
   | dp x n m hx =>
     rw [map_mul, Derivation.leibniz, Derivation.leibniz, hx, map_add, map_smulₛₗ, map_smulₛₗ]
@@ -152,16 +169,18 @@ private theorem derivation_map_eq_mapOneForms {π' : M' →ₗ[R] Q'} {g : M →
     rcases n with _ | n
     · simp only [DividedPowerAlgebra.map_apply_dp, derivation_dp_zero, map_zero]
     · rw [DividedPowerAlgebra.map_apply_dp, derivation_dp_succ, derivation_dp_succ,
-        mapOneForms_tmul, DividedPowerAlgebra.map_apply_dp, ← LinearMap.comp_apply h, hgh,
-        LinearMap.comp_apply]
+        mapOneForms_tmul, DividedPowerAlgebra.map_apply_dp, hgh]
 
-/-- **The derivation along `π` is natural**: if `h ∘ π = π' ∘ g`, then the derivation along `π'` of
-`Γ_R(g) a` is the image of the derivation along `π` of `a` under `Γ_R(g) ⊗ h`. -/
-theorem derivation_map {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'} {h : Q →ₗ[R] Q'}
-    (hgh : h ∘ₗ π = π' ∘ₗ g) (a : DividedPowerAlgebra R M) :
-    derivation π' (DividedPowerAlgebra.map R g a) =
-      TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h (derivation π a) := by
-  rw [derivation_map_eq_mapOneForms π hgh, coe_mapOneForms]
+end OneForms
+
+/-- Over one base ring the map of one-forms is the tensor product `Γ_R(g) ⊗ h`. -/
+theorem coe_mapOneForms {M' Q' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommMonoid Q']
+    [Module R Q'] (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
+    ⇑(mapOneForms R g h) = TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h := by
+  funext ω
+  induction ω using TensorProduct.inductionOn with
+  | tmul a q => rw [mapOneForms_tmul, TensorProduct.map_tmul, AlgHom.toLinearMap_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 end Derivation
 
@@ -272,48 +291,51 @@ theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : DividedPowerFor
 
 section Map
 
-variable {M' Q' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommGroup Q'] [Module R Q']
+variable (S : Type*) [CommRing S] [Algebra R S]
+  {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module S M'] [IsScalarTower R S M']
+  {Q' : Type*} [AddCommGroup Q'] [Module R Q'] [Module S Q'] [IsScalarTower R S Q']
 
-/-- The map of divided-power forms induced by linear maps `g : M → M'` and `h : Q → Q'`: the
-`R`-algebra map `⋀_Γ (Γ ⊗[R] Q) → ⋀_Γ' (Γ' ⊗[R] Q')`, for `Γ = Γ_R(M)` and `Γ' = Γ_R(M')`, which is
-`Γ_R(g)` in degree zero and sends the one-form `ι (a ⊗ₜ q)` to `ι (Γ_R(g) a ⊗ₜ h q)`. If
-`h ∘ π = π' ∘ g`, it commutes with the differentials along `π` and `π'`
+/-- The map of divided-power forms induced by `R`-linear maps `g : M → M'` and `h : Q → Q'` into
+modules over an `R`-algebra `S`: the `R`-algebra map `⋀_Γ (Γ ⊗[R] Q) → ⋀_Γ' (Γ' ⊗[S] Q')`, for
+`Γ = Γ_R(M)` and `Γ' = Γ_S(M')`, which is `DividedPowerAlgebra.map S g` in degree zero and sends the
+one-form `ι (a ⊗ₜ q)` to `ι (DividedPowerAlgebra.map S g a ⊗ₜ h q)`. If `h ∘ π = π' ∘ g`, it
+commutes with the differentials along `π` and `π'`
 (`TauCeti.DividedPowerForms.liftExterior_derivation_map`). -/
 def map (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    DividedPowerForms R M Q →ₐ[R] DividedPowerForms R M' Q' where
-  toRingHom := ExteriorAlgebra.semilinearMap (mapOneForms g h)
+    DividedPowerForms R M Q →ₐ[R] DividedPowerForms S M' Q' where
+  toRingHom := ExteriorAlgebra.semilinearMap (mapOneForms S g h)
   commutes' r := by
-    simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
-      MonoidHom.coe_ofClass]
-    rw [IsScalarTower.algebraMap_apply R (DividedPowerAlgebra R M),
-      ExteriorAlgebra.semilinearMap_algebraMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
+    rw [IsScalarTower.algebraMap_apply R (DividedPowerAlgebra R M) (DividedPowerForms R M Q),
+      IsScalarTower.algebraMap_apply R (DividedPowerAlgebra S M') (DividedPowerForms S M' Q')]
+    exact (ExteriorAlgebra.semilinearMap_algebraMap _ _).trans
+      (congrArg _ ((DividedPowerAlgebra.map S g).commutes r))
 
 private theorem map_apply_eq_semilinearMap (g : M →ₗ[R] M') (h : Q →ₗ[R] Q')
     (x : DividedPowerForms R M Q) :
-    map g h x = ExteriorAlgebra.semilinearMap (mapOneForms g h) x :=
+    map S g h x = ExteriorAlgebra.semilinearMap (mapOneForms S g h) x :=
   (rfl)
 
-/-- In degree zero the map of divided-power forms is `Γ_R(g)`. -/
+/-- In degree zero the map of divided-power forms is `DividedPowerAlgebra.map S g`. -/
 @[simp]
 theorem map_algebraMap (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M) :
-    map g h (algebraMap _ (DividedPowerForms R M Q) a) =
-      algebraMap _ _ (DividedPowerAlgebra.map R g a) := by
+    map S g h (algebraMap _ (DividedPowerForms R M Q) a) =
+      algebraMap _ _ (DividedPowerAlgebra.map S g a) := by
   rw [map_apply_eq_semilinearMap, ExteriorAlgebra.semilinearMap_algebraMap,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
-/-- The map of divided-power forms sends the one-form `ι (a ⊗ₜ q)` to `ι (Γ_R(g) a ⊗ₜ h q)`. -/
+/-- The map of divided-power forms sends the one-form `ι (a ⊗ₜ q)` to
+`ι (DividedPowerAlgebra.map S g a ⊗ₜ h q)`. -/
 @[simp]
 theorem map_ι_tmul (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M) (q : Q) :
-    map g h (ExteriorAlgebra.ι _ (a ⊗ₜ[R] q)) =
-      ExteriorAlgebra.ι _ (DividedPowerAlgebra.map R g a ⊗ₜ[R] h q) := by
+    map S g h (ExteriorAlgebra.ι _ (a ⊗ₜ[R] q)) =
+      ExteriorAlgebra.ι _ (DividedPowerAlgebra.map S g a ⊗ₜ[S] h q) := by
   rw [map_apply_eq_semilinearMap, ExteriorAlgebra.semilinearMap_ι, mapOneForms_tmul]
 
 /-- The map of divided-power forms commutes with the grade involution. -/
 @[simp]
 theorem map_involute (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (x : DividedPowerForms R M Q) :
-    map g h (CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) x) =
-      CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (map g h x) := by
+    map S g h (CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (map S g h x) := by
   rw [map_apply_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute,
     map_apply_eq_semilinearMap]
 
@@ -322,43 +344,56 @@ theorem map_mem_restrictScalarsIntegerGrading (g : M →ₗ[R] M') (h : Q →ₗ
     {x : DividedPowerForms R M Q}
     (hx : x ∈ ExteriorAlgebra.restrictScalarsIntegerGrading R (DividedPowerAlgebra R M)
       (DividedPowerAlgebra R M ⊗[R] Q) p) :
-    map g h x ∈ ExteriorAlgebra.restrictScalarsIntegerGrading R (DividedPowerAlgebra R M')
-      (DividedPowerAlgebra R M' ⊗[R] Q') p := by
-  rcases lt_or_ge p 0 with hp | hp
-  · rw [ExteriorAlgebra.restrictScalarsIntegerGrading_of_neg hp, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
-    exact zero_mem _
-  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hp
-  rw [ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast] at hx ⊢
-  exact ExteriorAlgebra.semilinearMap_mem_exteriorPower _ hx
+    map S g h x ∈ ExteriorAlgebra.restrictScalarsIntegerGrading S (DividedPowerAlgebra S M')
+      (DividedPowerAlgebra S M' ⊗[S] Q') p := by
+  rw [ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff] at hx ⊢
+  exact ExteriorAlgebra.semilinearMap_mem_integerGrading _ hx
 
 /-- The identity maps induce the identity of the divided-power forms. -/
 @[simp]
-theorem map_id : map (LinearMap.id : M →ₗ[R] M) (LinearMap.id : Q →ₗ[R] Q) = AlgHom.id R _ :=
+theorem map_id : map R (LinearMap.id : M →ₗ[R] M) (LinearMap.id : Q →ₗ[R] Q) = AlgHom.id R _ :=
   algHom_ext (fun n m ↦ by simp) fun q ↦ by simp
 
-/-- The map of divided-power forms is functorial. -/
-theorem map_comp {M'' Q'' : Type*} [AddCommMonoid M''] [Module R M''] [AddCommGroup Q'']
-    [Module R Q''] (g' : M' →ₗ[R] M'') (h' : Q' →ₗ[R] Q'') (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    map (g' ∘ₗ g) (h' ∘ₗ h) = (map g' h').comp (map g h) :=
-  algHom_ext (fun n m ↦ by simp) fun q ↦ by simp
+/-- The maps of divided-power forms compose, also along a tower `R → S → T` of coefficient
+rings. -/
+theorem map_map (T : Type*) [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    {M'' : Type*} [AddCommMonoid M''] [Module R M''] [Module S M''] [Module T M'']
+    [IsScalarTower R T M''] [IsScalarTower S T M'']
+    {Q'' : Type*} [AddCommGroup Q''] [Module R Q''] [Module S Q''] [Module T Q'']
+    [IsScalarTower R T Q''] [IsScalarTower S T Q'']
+    (g' : M' →ₗ[S] M'') (h' : Q' →ₗ[S] Q'') (g : M →ₗ[R] M') (h : Q →ₗ[R] Q')
+    (x : DividedPowerForms R M Q) :
+    haveI := IsScalarTower.to₁₂₄ R S T M''
+    haveI := IsScalarTower.to₁₂₄ R S T Q''
+    map T g' h' (map S g h x) =
+      map T (g'.restrictScalars R ∘ₗ g) (h'.restrictScalars R ∘ₗ h) x := by
+  have := IsScalarTower.to₁₂₄ R S T M''
+  have := IsScalarTower.to₁₂₄ R S T Q''
+  refine DFunLike.congr_fun (f := ((map T g' h').restrictScalars R).comp (map S g h))
+    (algHom_ext (fun n m ↦ ?_) fun q ↦ ?_) x <;> simp
+
+/-- The map of divided-power forms is functorial over a fixed coefficient ring. -/
+theorem map_comp {M' Q' M'' Q'' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommGroup Q']
+    [Module R Q'] [AddCommMonoid M''] [Module R M''] [AddCommGroup Q''] [Module R Q'']
+    (g' : M' →ₗ[R] M'') (h' : Q' →ₗ[R] Q'') (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
+    map R (g' ∘ₗ g) (h' ∘ₗ h) = (map R g' h').comp (map R g h) :=
+  AlgHom.ext fun x ↦ (map_map R R g' h' g h x).symm
 
 /-- **The map of divided-power forms commutes with the differentials**: if `h ∘ π = π' ∘ g`, then
 the map induced by `g` and `h` intertwines the differentials along `π` and `π'`. -/
-theorem liftExterior_derivation_map {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'} {h : Q →ₗ[R] Q'}
-    (hgh : h ∘ₗ π = π' ∘ₗ g) (x : DividedPowerForms R M Q) :
-    (derivation π').liftExterior (map g h x) = map g h ((derivation π).liftExterior x) := by
+theorem liftExterior_derivation_map {π' : M' →ₗ[S] Q'} {g : M →ₗ[R] M'} {h : Q →ₗ[R] Q'}
+    (hgh : ∀ m, h (π m) = π' (g m)) (x : DividedPowerForms R M Q) :
+    (derivation π').liftExterior (map S g h x) = map S g h ((derivation π).liftExterior x) := by
   simp only [map_apply_eq_semilinearMap]
   refine (isExtDeriv_liftExterior_derivation π).apply_semilinearMap
-    (isExtDeriv_liftExterior_derivation π') (fun a ↦ (derivation_map_eq_mapOneForms π hgh a).symm)
-    (fun ω ↦ ?_) x
-  -- On a one-form `ι (a ⊗ₜ q)` both sides are `ι (d (Γ_R(g) a)) * ι (1 ⊗ₜ h q)`.
+    (isExtDeriv_liftExterior_derivation π')
+    (fun a ↦ (derivation_map π S hgh a).symm) (fun ω ↦ ?_) x
+  -- On a one-form `ι (a ⊗ₜ q)` both sides are `ι (d (map S g a)) * ι (1 ⊗ₜ h q)`.
   induction ω using TensorProduct.inductionOn with
   | tmul a q =>
     rw [mapOneForms_tmul, Derivation.liftExterior_ι_tmul, Derivation.liftExterior_ι_tmul, map_mul,
       ExteriorAlgebra.semilinearMap_ι, ExteriorAlgebra.semilinearMap_ι,
-      derivation_map_eq_mapOneForms π hgh,
-      mapOneForms_tmul, map_one]
+      derivation_map π S hgh, mapOneForms_tmul, map_one]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end Map
