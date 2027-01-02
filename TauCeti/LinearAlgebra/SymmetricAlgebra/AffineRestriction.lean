@@ -50,6 +50,8 @@ the coordinate form of the affine chart `M` of the projective completion `P(M ×
   point, and its surjectivity when every linear form on `N` is the pullback of one on `M`.
 * `SymmetricAlgebra.lift_affineComap`: the value of a pullback at a point with values in any
   commutative `R`-algebra.
+* `SymmetricAlgebra.algebraMapInv_affineComap` and `SymmetricAlgebra.pderiv_affineComap`: the value
+  of a pullback at the base point `v = 0`, and the chain rule for its derivatives.
 * `SymmetricAlgebra.affineComap_zero` and `SymmetricAlgebra.affineComap_comp_affineComap`: the
   pullback along a linear map, and the pullback along a composition of affine maps.
 * `SymmetricAlgebra.restrictAffine_eq_affineComap`: the restriction to `e + V` is the pullback along
@@ -126,6 +128,28 @@ theorem lift_eval_affineComap (e : M) (f : N →ₗ[R] M) (v : N)
   congr 2
   ext φ
   simp [add_comm]
+
+/-- **The value at the base point**: the pullback of `p` along `v ↦ e + f v` takes the value `p e`
+at `v = 0`. -/
+@[simp]
+theorem algebraMapInv_affineComap (e : M) (f : N →ₗ[R] M) (p : SymmetricAlgebra R (Dual R M)) :
+    algebraMapInv (affineComap e f p) = lift (Dual.eval R M e) p := by
+  have h : algebraMapInv.comp (affineComap e f) = lift (Dual.eval R M e) :=
+    algHom_ext <| LinearMap.ext fun φ ↦ by simp [algebraMapInv_ι]
+  exact DFunLike.congr_fun h p
+
+/-- **The chain rule for a pullback along an affine map.** The derivative of the pullback of `p`
+along `v ↦ e + f v` in the direction of `v : N` is the pullback of the derivative of `p` in the
+direction of `f v`. -/
+@[simp]
+theorem pderiv_affineComap (e : M) (f : N →ₗ[R] M) (v : N) (p : SymmetricAlgebra R (Dual R M)) :
+    pderiv (Dual.eval R N v) (affineComap e f p) =
+      affineComap e f (pderiv (Dual.eval R M (f v)) p) := by
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι φ => simp
+  | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
+  | add p q hp hq => simp [hp, hq]
 
 /-- The pullback along a linear map `f` is the map induced by the transpose of `f`. -/
 @[simp]
@@ -225,9 +249,7 @@ theorem lift_eval_restrictAffine (e : M) (V : Submodule R M) (v : V)
 theorem algebraMapInv_restrictAffine (e : M) (V : Submodule R M)
     (p : SymmetricAlgebra R (Dual R M)) :
     algebraMapInv (restrictAffine e V p) = lift (Dual.eval R M e) p := by
-  have h : algebraMapInv.comp (restrictAffine e V) = lift (Dual.eval R M e) :=
-    algHom_ext <| LinearMap.ext fun φ ↦ by simp [algebraMapInv_ι]
-  exact DFunLike.congr_fun h p
+  rw [restrictAffine_eq_affineComap, algebraMapInv_affineComap]
 
 /-- **Differentiation along the affine subspace.** The derivative of the restriction of `p` to
 `e + V` in the direction of `v : V` is the restriction of the derivative of `p` in that direction.
@@ -237,11 +259,7 @@ theorem pderiv_restrictAffine (e : M) (V : Submodule R M) (v : V)
     (p : SymmetricAlgebra R (Dual R M)) :
     pderiv (Dual.eval R V v) (restrictAffine e V p) =
       restrictAffine e V (pderiv (Dual.eval R M v) p) := by
-  induction p using SymmetricAlgebra.induction with
-  | algebraMap r => simp
-  | ι φ => simp
-  | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
-  | add p q hp hq => simp [hp, hq]
+  rw [restrictAffine_eq_affineComap, pderiv_affineComap, Submodule.subtype_apply]
 
 end SymmetricAlgebra
 

@@ -95,8 +95,8 @@ theorem VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image
   obtain ⟨g, hg, hgs⟩ := hDs
   obtain ⟨w, rfl⟩ := SymmetricAlgebra.exists_eq_lift_eval g
   -- But `w` lies in the closure of the orbit.
-  have hsw := (mem_projectiveOrbitMap_counit_iff _ (Module.isUnimodular_mk_one w) hs).mp
-    (hsO _ (mk_le_mk_iff.mp (h w hg)))
+  have hsw := (mem_projectiveOrbitMap_counit_iff (R := k) (H := H) (M := M × k) (w, 1)
+    (Module.isUnimodular_mk_one w) hs).mp (hsO _ (mk_le_mk_iff.mp (h w hg)))
   exact hgs (by simpa [D] using hsw)
 
 /-- **The dimension of an irreducible closed subset meeting finitely many orbits.** Let `P` be a

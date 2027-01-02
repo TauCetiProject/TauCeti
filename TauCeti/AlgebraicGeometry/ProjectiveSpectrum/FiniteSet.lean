@@ -232,18 +232,8 @@ theorem TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preima
       aeval (v t) p ≠ 0 ∧
       Φ ⁻¹' Z ⊆ {u | aeval (v u) p = 0} := by
   obtain ⟨W, hW, rfl⟩ := hj.isClosed_iff.mp hZ
-  let U : TopologicalSpace.Opens (ProjectiveSpectrum (homogeneousSubmodule ι R)) :=
-    ⟨Wᶜ, hW.isOpen_compl⟩
-  have htU : {j (Φ t)} ⊆ (U : Set _) := Set.singleton_subset_iff.mpr ht
-  obtain ⟨n, hn, p, hp, hx, hu⟩ :=
-    exists_basicOpen_superset_le (Set.finite_singleton _) htU
-  refine ⟨n, p, hn, hp, ?_, ?_⟩
-  · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
-      (hx (Set.mem_singleton _)))
-  · intro u huZ
-    apply (hv u p n hp).mp
-    by_contra h
-    exact hu ((mem_basicOpen _ _ _).mpr h) huZ
+  obtain ⟨n, hn, p, hp, hpW, hpt⟩ := hW.exists_homogeneous_mem_notMem ht
+  exact ⟨n, p, hn, hp, (hv t p n hp).not.mp hpt, fun u hu ↦ (hv u p n hp).mp (hpW _ hu)⟩
 
 end
 
