@@ -8,48 +8,47 @@ module
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.Induction.Projection
 
+-- The comparison proof needs the unexposed identification of `indFDRepForgetIso` with
+-- `Rep.mkIso (indFDRepForgetEquiv _)`.
+import all TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+
 /-!
 # The projection formula on finite-dimensional representations
 
 For a finite-index subgroup `S ≤ G` over a field `k`, this file specializes the projection formula
-`TauCeti.indProjection` of `TauCeti/RepresentationTheory/Induction/Projection.lean` to
+`TauCeti.indProjectionEquiv` of `TauCeti/RepresentationTheory/Induction/Projection.lean` to
 finite-dimensional representations, as
 
 `Ind_S^G (A ⊗ Res_S^G B) ≅ (Ind_S^G A) ⊗ B`  in  `FDRep k G`.
 
-The forgetful functor `forget₂ (FDRep k G) (Rep k G)` is fully faithful, so the isomorphism is
-obtained as the preimage of its `Rep k G` counterpart, conjugated by the comparison
-`TauCeti.indFDRepForgetIso` between the small carrier chosen by `TauCeti.indFDRep` and Mathlib's.
+The field and the group may lie in different universes. We transport the equivalence on Mathlib's
+induced carriers to the small carriers of `TauCeti.indFDRep` via `TauCeti.indFDRepForgetEquiv`,
+tensoring the inverse comparison with the identity on `B` using `Representation.Equiv.tprod`.
 
 ## Main definitions
 
-* `TauCeti.indFDRepProjection`: the projection formula in `FDRep k G` for a finite-index subgroup.
+* `FDRep.indFDRepProjection`: the projection formula in `FDRep k G` for a finite-index subgroup.
 
 ## Main statements
 
-* `TauCeti.forget₂_map_indFDRepProjection_hom`: what `TauCeti.indFDRepProjection` is, read through
-  the forgetful functor.
-
-## Implementation notes
-
-The subgroup has finite index because that is what keeps an induced representation
-finite-dimensional. The ambient group is confined to the universe of `k` by the proof route
-through the `Rep`-level `TauCeti.indProjection`, not by the statement: `FDRep k G` is monoidal for
-`G` in any universe, so both sides of the isomorphism elaborate with `G` free. Lifting the
-restriction would mean rebuilding the isomorphism at the universe-polymorphic
-`Representation.Equiv` level, which needs a tensor-congruence for `Representation.Equiv` that the
-library does not have.
+* `FDRep.indFDRepProjection_hom_apply_mk`: the forward map on generators, with the inverse
+  action on the second tensor factor.
+* `FDRep.forget₂_map_indFDRepProjection_hom`: what `FDRep.indFDRepProjection` is, read through
+  the forgetful functor when `k` and `G` share a universe, as required by `TauCeti.indProjection`.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory TauCeti
+open scoped TensorProduct
 
-namespace TauCeti
+namespace FDRep
 
-universe u
+universe u v
 
-variable {k G : Type u} [Field k] [Group G] {S : Subgroup G} [S.FiniteIndex]
+section
+
+variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G} [S.FiniteIndex]
 
 /-- **The projection formula on finite-dimensional representations**,
 `Ind_S^G (A ⊗ Res_S^G B) ≅ (Ind_S^G A) ⊗ B` in `FDRep k G`.
@@ -57,28 +56,69 @@ variable {k G : Type u} [Field k] [Group G] {S : Subgroup G} [S.FiniteIndex]
 On isomorphism classes this becomes the statement that induction is a homomorphism of modules over
 the representation ring, `TauCeti.repRingInd_mul_repRingRes`. -/
 noncomputable def indFDRepProjection (A : FDRep k S) (B : FDRep k G) :
-    indFDRep (A ⊗ (Action.res (FGModuleCat k) S.subtype).obj B) ≅ indFDRep A ⊗ B :=
-  (forget₂ (FDRep k G) (Rep k G)).preimageIso
-    ((indFDRepForgetIso _).trans
-      ((indProjection S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A)
-          ((forget₂ (FDRep k G) (Rep k G)).obj B)).trans
-        (((indFDRepForgetIso A).symm ⊗ᵢ Iso.refl ((forget₂ (FDRep k G) (Rep k G)).obj B)).trans
-          -- The closing `eqToIso` only renames the tensor product of the forgotten objects. The
-          -- two are definitionally equal, but the unifier does not find that equality on its own:
-          -- an `Iso.refl` in this position exhausts the heartbeat budget in `whnf`.
-          (eqToIso (FDRep.forget₂_obj_tensor (indFDRep A) B).symm))))
+    indFDRep (A ⊗ (Action.res (FGModuleCat k) S.subtype).obj B) ≅ indFDRep A ⊗ B := by
+  let R : FDRep k S := (Action.res (FGModuleCat k) S.subtype).obj B
+  let e := (indFDRepForgetEquiv (A ⊗ R)).trans ((FDRep.tprodEquiv A R).ind S.subtype)
+  let f := ((indFDRepForgetEquiv A).symm.tprod (.refl B.ρ)).trans
+    (FDRep.tprodEquiv (indFDRep A) B).symm
+  exact ((e.trans (indProjectionEquiv S.subtype A.ρ B.ρ)).trans f).toFDRepIso
+
+/-- On the induced carriers, the projection sends `⟦g ⊗ (a ⊗ b)⟧` to `⟦g ⊗ a⟧ ⊗ ρ_B(g⁻¹) b`.
+As for `TauCeti.indProjectionHom_apply_mk`, this is not a `simp` lemma because `simp` unfolds
+`Representation.IndV.mk`. -/
+theorem indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep k G)
+    (g : G) (a : A) (b : B) :
+    (indFDRepProjection A B).hom.hom.hom
+        ((indFDRepForgetEquiv (A ⊗ (Action.res (FGModuleCat k) S.subtype).obj B)).symm
+          (Representation.IndV.mk S.subtype _ g (a ⊗ₜ[k] b))) =
+      (indFDRepForgetEquiv A).symm (Representation.IndV.mk S.subtype _ g a) ⊗ₜ[k] B.ρ g⁻¹ b := by
+  -- Evaluate each factor separately: rewriting the whole composite with `trans_apply` makes
+  -- Lean reconstruct the module instances across the forgotten and carried tensor actions.
+  let R : FDRep k S := (Action.res (FGModuleCat k) S.subtype).obj B
+  let t := FDRep.tprodEquiv A R
+  have hInd := (congrArg (t.ind S.subtype) ((indFDRepForgetEquiv (A ⊗ R)).apply_symm_apply
+      (Representation.IndV.mk S.subtype _ g (a ⊗ₜ[k] b)))).trans <|
+    (Representation.Equiv.ind_mk S.subtype t g (a ⊗ₜ[k] b)).trans
+      (congrArg (Representation.IndV.mk S.subtype (Representation.tprod A.ρ R.ρ) g)
+        (FDRep.tprodEquiv_apply A R (a ⊗ₜ[k] b)))
+  have hProj := (congrArg (indProjectionEquiv S.subtype A.ρ B.ρ) hInd).trans
+    ((indProjectionEquiv_apply S.subtype A.ρ B.ρ _).trans
+      (indProjectionHom_apply_mk S.subtype A.ρ B.ρ g a b))
+  have hTensor := (congrArg ((indFDRepForgetEquiv A).symm.tprod (.refl B.ρ)) hProj).trans
+    (Representation.Equiv.tprod_tmul (indFDRepForgetEquiv A).symm (.refl B.ρ) _ _)
+  dsimp only [indFDRepProjection]
+  -- The lemma rebundles the actions with `FDRep.of`, while the goal uses `indFDRep (A ⊗ R)`
+  -- and `indFDRep A ⊗ B`. Matching these endpoints requires unfolding `forget₂` and `FDRep.ρ`
+  -- beyond the transparency of `rw` or `simp only`.
+  erw [Representation.Equiv.toFDRepIso_hom_hom_hom]
+  exact (congrArg (FDRep.tprodEquiv (indFDRep A) B).symm hTensor).trans
+    (FDRep.tprodEquiv_symm_apply (indFDRep A) B _)
+
+end
 
 /-- Read through the fully faithful `forget₂ (FDRep k G) (Rep k G)`, the forward direction of
-`TauCeti.indFDRepProjection` is the `Rep`-level projection formula conjugated by the small-carrier
+`FDRep.indFDRepProjection` is the `Rep`-level projection formula conjugated by the small-carrier
 comparisons `TauCeti.indFDRepForgetIso`. -/
-theorem forget₂_map_indFDRepProjection_hom (A : FDRep k S) (B : FDRep k G) :
+theorem forget₂_map_indFDRepProjection_hom {k G : Type u} [Field k] [Group G] {S : Subgroup G}
+    [S.FiniteIndex] (A : FDRep k S) (B : FDRep k G) :
     (forget₂ (FDRep k G) (Rep k G)).map (indFDRepProjection A B).hom =
       (indFDRepForgetIso (A ⊗ (Action.res (FGModuleCat k) S.subtype).obj B)).hom ≫
         (indProjection S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A)
             ((forget₂ (FDRep k G) (Rep k G)).obj B)).hom ≫
           (((indFDRepForgetIso A).symm ⊗ᵢ
               Iso.refl ((forget₂ (FDRep k G) (Rep k G)).obj B)).hom ≫
-            eqToHom (FDRep.forget₂_obj_tensor (indFDRep A) B).symm) :=
-  (forget₂ (FDRep k G) (Rep k G)).map_preimage _
+            eqToHom (FDRep.forget₂_obj_tensor (indFDRep A) B).symm) := by
+  let X := (forget₂ (FDRep k S) (Rep k S)).obj A
+  let Y := (forget₂ (FDRep k G) (Rep k G)).obj B
+  let f := ((indFDRepForgetIso A).symm ⊗ᵢ Iso.refl Y).hom ≫
+    eqToHom (FDRep.forget₂_obj_tensor (indFDRep A) B).symm
+  refine (Iso.inv_comp_eq _).mp ?_
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext
+    (Representation.IndV.hom_ext S.subtype (X ⊗ Rep.res S.subtype Y).ρ fun g ↦
+      TensorProduct.ext' fun a b ↦ ?_))
+  -- On pure tensors `f` applies the inverse carrier comparison on the left; the final
+  -- `eqToHom` only identifies two names for the same tensor product.
+  exact (A.indFDRepProjection_hom_apply_mk B g a b).trans
+    (congrArg f.hom (indProjection_hom_hom_apply S.subtype X Y g a b)).symm
 
-end TauCeti
+end FDRep
