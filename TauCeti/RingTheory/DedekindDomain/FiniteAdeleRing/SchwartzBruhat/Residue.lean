@@ -286,6 +286,43 @@ theorem integralBoxResidueLift_map_mulVec [Fintype ι] [DecidableEq ι]
       integralBoxResidueLift_of_notMem _ _ _ hx]
 
 open Matrix IsDedekindDomain.HeightOneSpectrum in
+/-- **Integral left inverses at a place of the box.** Let `w ∈ S` be a place with `N ⊆ w`, and `Ψ`
+a function on `m × k` matrices over `Ô / N Ô` such that `Ψ(r) ≠ 0` only if `r` has a left inverse.
+If the lift of `Ψ` does not vanish at a finite adelic `m × k` matrix `y`, then the components of `y`
+at `w` form a matrix `Y` over `𝒪_w` with a left inverse over `𝒪_w`. -/
+theorem exists_integral_mul_eq_one_of_integralBoxResidueLift_ne_zero
+    {S : Set (HeightOneSpectrum R)} {N : Ideal R} {w : HeightOneSpectrum R} (hw : w ∈ S)
+    (hN : N ≤ w.asIdeal) {m k : Type*} [Fintype m] [Finite k] [DecidableEq k]
+    {Ψ : (m × k → integralAdeles R K ⧸ completedIdeal K N) → ℂ}
+    (hΨ : ∀ r, Ψ r ≠ 0 → ∃ L : Matrix k m (integralAdeles R K ⧸ completedIdeal K N),
+      L * of (Function.curry r) = 1)
+    {y : m × k → FiniteAdeleRing R K} (hy : integralBoxResidueLift S N Ψ y ≠ 0) :
+    ∃ (Y : Matrix m k (w.adicCompletionIntegers K)) (L : Matrix k m (w.adicCompletionIntegers K)),
+      L * Y = 1 ∧
+        Y.map (w.adicCompletionIntegers K).subtype = (of (Function.curry y)).map (proj K w) := by
+  have hy_box : y ∈ integralBox S := by
+    by_contra h_box
+    exact hy (integralBoxResidueLift_of_notMem _ _ _ h_box)
+  rw [integralBoxResidueLift_of_mem _ _ _ hy_box] at hy
+  let ρ := w.quotientCompletedIdealResidue K hN
+  -- The matrix `Y` over `𝒪_w` of the components of `y` at `w`.
+  let Y : Matrix m k (w.adicCompletionIntegers K) := of fun i j ↦ integralProj K w
+    ⟨projectPlaces S y (i, j), (mem_integralBox_iff S y).mp hy_box (i, j)⟩
+  have hY : Y.map (IsLocalRing.residue _) =
+      (of (Function.curry (integralBoxResidue S N ⟨y, hy_box⟩))).map ρ := by
+    ext i j
+    simp only [Y, ρ, map_apply, of_apply, Function.curry_apply, integralBoxResidue_apply,
+      quotientCompletedIdealResidue_mk]
+  obtain ⟨L, hL⟩ := hΨ _ hy
+  obtain ⟨L', hL'⟩ := (RingHom.map_mem_unimodularFrames_iff (IsLocalRing.residue _)
+    IsLocalRing.residue_surjective).mp ⟨L.map ρ, by
+      rw [hY, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero ρ) (map_one ρ)]⟩
+  refine ⟨Y, L', hL', ?_⟩
+  -- `Y` is the matrix of the components at `w`, as `w ∈ S`.
+  ext i j
+  simp [Y, projectPlaces_apply, hw, proj_apply]
+
+open Matrix IsDedekindDomain.HeightOneSpectrum in
 /-- **Left inverses at a place of the box.** Let `w ∈ S` be a place with `N ⊆ w`, and `Ψ` a function
 on `m × k` matrices over `Ô / N Ô` such that `Ψ(r) ≠ 0` only if `r` has a left inverse. If the lift
 of `Ψ` does not vanish at a finite adelic `m × k` matrix `y`, then the matrix of the components of
@@ -298,30 +335,9 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
       L * of (Function.curry r) = 1)
     {y : m × k → FiniteAdeleRing R K} (hy : integralBoxResidueLift S N Ψ y ≠ 0) :
     ∃ L : Matrix k m (w.adicCompletion K), L * (of (Function.curry y)).map (proj K w) = 1 := by
-  have hy_box : y ∈ integralBox S := by
-    by_contra h_box
-    exact hy (integralBoxResidueLift_of_notMem _ _ _ h_box)
-  rw [integralBoxResidueLift_of_mem _ _ _ hy_box] at hy
-  let ρ := w.quotientCompletedIdealResidue K hN
-  -- The matrix `Y` over `𝒪_w` of the components of `y` at `w`.
-  let Y : Matrix m k (w.adicCompletionIntegers K) := of fun i j ↦ integralProj K w
-    ⟨projectPlaces S y (i, j), (mem_integralBox_iff S y).1 hy_box (i, j)⟩
-  have hY : Y.map (IsLocalRing.residue _) =
-      (of (Function.curry (integralBoxResidue S N ⟨y, hy_box⟩))).map ρ := by
-    ext i j
-    simp only [Y, ρ, map_apply, of_apply, Function.curry_apply, integralBoxResidue_apply,
-      quotientCompletedIdealResidue_mk]
-  obtain ⟨L, hL⟩ := hΨ _ hy
-  obtain ⟨L', hL'⟩ := (RingHom.map_mem_unimodularFrames_iff (IsLocalRing.residue _)
-    IsLocalRing.residue_surjective).1 ⟨L.map ρ, by
-      rw [hY, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero ρ) (map_one ρ)]⟩
-  -- `Y` is the matrix of the components at `w`, as `w ∈ S`.
-  have hYw : Y.map (w.adicCompletionIntegers K).subtype =
-      (of (Function.curry y)).map (proj K w) := by
-    ext i j
-    simp [Y, projectPlaces_apply, hw, proj_apply]
-  refine ⟨L'.map (w.adicCompletionIntegers K).subtype, ?_⟩
-  rw [← hYw, ← Matrix.map_mul, hL', Matrix.map_one _ (map_zero _) (map_one _)]
+  obtain ⟨Y, L, hL, hYw⟩ := exists_integral_mul_eq_one_of_integralBoxResidueLift_ne_zero hw hN hΨ hy
+  refine ⟨L.map (w.adicCompletionIntegers K).subtype, ?_⟩
+  rw [← hYw, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _)]
 
 /-- The lift is constant on the cosets of the open subgroup `r B_S`, for any `r ∈ N` with nonzero
 image in `K`. -/
