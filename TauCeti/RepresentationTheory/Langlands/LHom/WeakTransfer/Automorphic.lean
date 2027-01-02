@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
-public import TauCeti.RepresentationTheory.Automorphic.JointModule
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.KFinite
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.JointModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
@@ -36,10 +35,14 @@ The data of the statement are the following.
 
 * At every finite place `v` an embedding `j v` of the separable closure of `F` in that of `F_v`. It
   determines the local Weil map `W_{F_v} → W_F`. The statement does not depend on it
-  (`TauCeti.Langlands.LHom.glFunctorialityW_iff_of_localEmbeddings`).
+  (`TauCeti.Langlands.LHom.glFunctorialityW_localEmbeddings_iff`).
 * For both groups, automorphic data `d` (`TauCeti.AdelicPoints.AutomorphicData`). They define the
-  automorphic forms. The maximal compact subgroup at infinity has to be the fixed subgroup of a
-  reductive Cartan datum, which is a condition on `GL_n(F_∞)` as a real reductive group.
+  automorphic forms.
+* For both groups, the hypothesis `TauCeti.AdelicPoints.AutomorphicData.HasReductiveCartanDatum`:
+  the maximal compact subgroup `K_∞` of `GL_n(F_∞)` chosen in `d` is the fixed subgroup of a
+  reductive Cartan datum. Under this hypothesis the automorphic forms are a module for the Lie
+  algebra. It is not proved here that data `d` with this property exist for `GL_n`, so every
+  statement about automorphic representations in this file takes it as a hypothesis.
 
 The maximal compact subgroup at a finite place `v` is `GL_n(𝒪_v)`. The integral model that is part
 of `d` has the same integral points at almost all places
@@ -56,7 +59,7 @@ all places.
 ## Main results
 
 * `TauCeti.Langlands.LHom.glFunctorialityW_smul_iff` and
-  `TauCeti.Langlands.LHom.glFunctorialityW_iff_of_localEmbeddings`: functoriality depends only on
+  `TauCeti.Langlands.LHom.glFunctorialityW_localEmbeddings_iff`: functoriality depends only on
   the equivalence class of `φ`, and it does not depend on the embeddings `j v`.
 * `TauCeti.Langlands.LHom.glFunctorialityW_id`: functoriality along the identity.
 * `TauCeti.Langlands.LHom.GLFunctorialityW.comp`: functoriality along composites.
@@ -79,13 +82,11 @@ public section
 noncomputable section
 
 open CategoryTheory Filter IsDedekindDomain Matrix NumberField TauCeti.AdelicPoints
-  TauCeti.ClassFieldTheory TauCeti.GKModule.CommutingAction TauCeti.adelicSmoothFunctions
+  TauCeti.ClassFieldTheory TauCeti.GKModule.CommutingAction
 open TauCeti.Langlands.LGroup (LocalClasses)
 open scoped SemidirectProduct TauCeti.CommHopfAlgCat
 open TauCeti.GeneralLinear (coordinateHopfAlgebra)
-open scoped ContDiff Manifold NumberField NumberField.InfinitePlace.Completion TensorProduct
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+open scoped NumberField
 
 namespace TauCeti
 
@@ -112,14 +113,6 @@ abbrev Langlands.GLLocalClasses (j : Langlands.LocalEmbeddings F) : Type :=
 
 namespace AdelicPoints.AutomorphicData
 
-/-- **The condition on the maximal compact subgroup at infinity** under which the automorphic forms
-are a module for the Lie algebra: the chosen subgroup `K_∞` of `∏_w G(F_w)` is the fixed subgroup of
-a reductive Cartan datum. -/
-abbrev HasReductiveCartanDatum {H : Type} [CommRing H] [HopfAlgebra F H] [Algebra.Smooth F H]
-    (d : AutomorphicData F H) : Prop :=
-  ∃ C : Lie.ReductiveCartanDatum (infinitePointsModel F H) (∀ w, InfiniteLocalPoints F H w),
-    C.fixedSubgroup = d.compactSubgroupAtInfinity
-
 variable {d : AutomorphicData F (coordinateHopfAlgebra F n)} (hd : d.HasReductiveCartanDatum)
   (j : Langlands.LocalEmbeddings F)
 
@@ -127,33 +120,31 @@ variable {d : AutomorphicData F (coordinateHopfAlgebra F n)} (hd : d.HasReductiv
 `v ↦ c_v(π)`, where `π` runs through the irreducible admissible subquotients of the joint module of
 automorphic forms. The classes lie over the arithmetic Frobenius elements. -/
 def automorphicSatakeSystems : Set (Langlands.GLLocalClasses n j) :=
-  (automorphicFormsAction hd d.groupHeight (rationalSubgroupOfInfinitePlacesFinite (𝓞 F) F
-    (coordinateHopfAlgebra F n))).satakeSystems
-      (fun v ↦ ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F))
-      (fun v ↦ (weilDegree (v.adicCompletion F)).ker) fun v ↦ weilFrobenius (v.adicCompletion F)
+  (d.automorphicFormsAction hd).satakeSystems
+    (fun v ↦ ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F))
+    (fun v ↦ (weilDegree (v.adicCompletion F)).ker) fun v ↦ weilFrobenius (v.adicCompletion F)
 
 /-- The systems of all automorphic representations are the Satake systems of the joint module of
 automorphic forms. -/
 theorem automorphicSatakeSystems_def :
-    d.automorphicSatakeSystems hd j = (automorphicFormsAction hd d.groupHeight
-      (rationalSubgroupOfInfinitePlacesFinite (𝓞 F) F (coordinateHopfAlgebra F n))).satakeSystems
-        (fun v ↦ ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F))
-        (fun v ↦ (weilDegree (v.adicCompletion F)).ker)
-        fun v ↦ weilFrobenius (v.adicCompletion F) :=
+    d.automorphicSatakeSystems hd j = (d.automorphicFormsAction hd).satakeSystems
+      (fun v ↦ ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F))
+      (fun v ↦ (weilDegree (v.adicCompletion F)).ker)
+      fun v ↦ weilFrobenius (v.adicCompletion F) :=
   (rfl)
 
 variable {j} in
 /-- **Transport to conjugates.** If the local Weil map of `j' v` is the conjugate of the one of
 `j v` by `u v`, then the transports of the Satake systems for `j` are the Satake systems for
 `j'`. -/
-theorem automorphicSatakeSystems_conj {j' : Langlands.LocalEmbeddings F}
+theorem conj_automorphicSatakeSystems {j' : Langlands.LocalEmbeddings F}
     {u : HeightOneSpectrum (𝓞 F) → GlobalWeilGroup F}
     (hu : ∀ v w, ((j' v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w =
       u v * ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w *
         (u v)⁻¹) :
     (fun c v ↦ (c v).conj (hu v)) '' d.automorphicSatakeSystems hd j =
       d.automorphicSatakeSystems hd j' :=
-  satakeSystems_conj hu
+  conj_satakeSystems hu
 
 end AdelicPoints.AutomorphicData
 
@@ -204,7 +195,7 @@ theorem glFunctorialityW_smul_iff (g : WithConv (coordinateHopfAlgebra ℂ m →
 
 /-- **Functoriality does not depend on the embeddings `j v`** of separable closures, because the
 local Weil maps of two embeddings are conjugate by elements of `W_F`. -/
-theorem glFunctorialityW_iff_of_localEmbeddings (j j' : LocalEmbeddings F) :
+theorem glFunctorialityW_localEmbeddings_iff (j j' : LocalEmbeddings F) :
     φ.GLFunctorialityW hd hd' j ↔ φ.GLFunctorialityW hd hd' j' := by
   have hj (v) : ∃ u : GlobalWeilGroup F,
       ∀ w, (j' v).localWeilMap w = u * (j v).localWeilMap w * u⁻¹ := by
@@ -213,7 +204,7 @@ theorem glFunctorialityW_iff_of_localEmbeddings (j j' : LocalEmbeddings F) :
     exact (AlgHom.exists_localWeilMap_eq_conj z fun x ↦ by simp [← hσ]).imp fun _ ↦ And.right
   choose u hu using hj
   rw [glFunctorialityW_iff, glFunctorialityW_iff, ← isWeaklyFunctorial_conj_iff hu,
-    ← automorphicSatakeSystems_conj hd hu, ← automorphicSatakeSystems_conj hd' hu]
+    ← conj_automorphicSatakeSystems hd hu, ← conj_automorphicSatakeSystems hd' hu]
 
 /-- **Functoriality along composites**: functoriality along `φ` and along `ψ` implies functoriality
 along `ψ ∘ φ`. -/
@@ -248,22 +239,22 @@ lift of `π` along `φ`, for the images in `W_F` of the arithmetic Frobenius ele
 representations are written as quotients of stable submodules of the module of automorphic forms; by
 `TauCeti.GKModule.CommutingAction.IsSubquotientOf.exists_isEquivalent_quotient` these are all. -/
 theorem glFunctorialityW_iff_forall_exists_isWeakLift :
-    let X := automorphicFormsAction hd d.groupHeight
-      (rationalSubgroupOfInfinitePlacesFinite (𝓞 F) F (coordinateHopfAlgebra F n))
-    let Y := automorphicFormsAction hd' d'.groupHeight
-      (rationalSubgroupOfInfinitePlacesFinite (𝓞 F) F (coordinateHopfAlgebra F m))
     φ.GLFunctorialityW hd hd' j ↔
-      ∀ U (hU : X.IsStable U) T (hT : (X.submodule U hU).IsStable T),
-        ((X.submodule U hU).quotient T hT).IsIrreducibleAdmissibleSubquotientOf X →
-        ∃ U', ∃ (hU' : Y.IsStable U'), ∃ T', ∃ (hT' : (Y.submodule U' hU').IsStable T'),
-          ((Y.submodule U' hU').quotient T' hT').IsIrreducibleAdmissibleSubquotientOf Y ∧
+      ∀ U (hU : (d.automorphicFormsAction hd).IsStable U) T
+        (hT : ((d.automorphicFormsAction hd).submodule U hU).IsStable T),
+        (((d.automorphicFormsAction hd).submodule U hU).quotient
+          T hT).IsIrreducibleAdmissibleSubquotientOf (d.automorphicFormsAction hd) →
+        ∃ U', ∃ (hU' : (d'.automorphicFormsAction hd').IsStable U'), ∃ T',
+          ∃ (hT' : ((d'.automorphicFormsAction hd').submodule U' hU').IsStable T'),
+          (((d'.automorphicFormsAction hd').submodule U' hU').quotient
+            T' hT').IsIrreducibleAdmissibleSubquotientOf (d'.automorphicFormsAction hd') ∧
           (∀ᶠ v in cofinite, (weilDegree (v.adicCompletion F)).ker ≤
             (φ.comap (j v).localWeilMap).cocycle.ker) ∧
           φ.IsWeakLift
             (fun v ↦ (j v).localWeilMap '' {w | IsArithFrobeniusLift _ (weilToAbsolute _ w)})
-            ((X.submodule U hU).quotient T hT).matrixRepresentation
-            ((Y.submodule U' hU').quotient T' hT').matrixRepresentation := by
-  intro X Y
+            (((d.automorphicFormsAction hd).submodule U hU).quotient T hT).matrixRepresentation
+            (((d'.automorphicFormsAction hd').submodule U' hU').quotient
+              T' hT').matrixRepresentation := by
   simp only [← mk_eq_weilFrobenius_iff, ← isWeakTransfer_satakeClasses_iff]
   rw [glFunctorialityW_iff, isWeaklyFunctorial_iff]
   constructor

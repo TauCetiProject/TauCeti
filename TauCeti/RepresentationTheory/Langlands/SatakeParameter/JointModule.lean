@@ -42,7 +42,7 @@ used: a matrix over `F_v` acts on `π` through the embedding of `GL_n(F_v)` in `
 * `TauCeti.GKModule.CommutingAction.IsIrreducibleAdmissibleSubquotientOf.satakeSystem_mem`:
   the Satake system of every irreducible admissible subquotient, in any universe, belongs to the
   set.
-* `TauCeti.GKModule.CommutingAction.satakeSystems_conj`: the set does not depend on the choice of
+* `TauCeti.GKModule.CommutingAction.conj_satakeSystems`: the set does not depend on the choice of
   the local homomorphisms in their conjugacy classes.
 
 ## References
@@ -172,7 +172,7 @@ theorem isSemisimple_of_mem_satakeSystems
 
 /-- **The Satake systems do not depend on the choice of the homomorphisms `ι v`** in their conjugacy
 classes: the transports of the systems for `ι` are the systems for `ι'`. -/
-theorem satakeSystems_conj {u : HeightOneSpectrum R → W}
+theorem conj_satakeSystems {u : HeightOneSpectrum R → W}
     (hι : ∀ v w, ι' v w = u v * ι v w * (u v)⁻¹) :
     (fun c v ↦ (c v).conj (hι v)) '' A.satakeSystems ι I Fr = A.satakeSystems ι' I Fr := by
   ext c
