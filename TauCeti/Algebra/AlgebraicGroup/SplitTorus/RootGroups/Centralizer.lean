@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Fiberwise
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
@@ -48,6 +53,8 @@ In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
   over `R`.
 * `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: the same for a connected group over a
   field.
+* `conjugatesBy_id_iff_mem_range_mapDomain`: a point of a connected group over a field acts
+  trivially on `T` exactly when it is a point of `T`.
 
 ## References
 
@@ -168,6 +175,23 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
     (fun _ ↦ D.mem_adjointWeightSpace_one_iff.mp) fun χ hχ ↦ ?_
   obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hχ
   exact hψ i
+
+/-- **The points which centralize the torus are its points.** Let `G` be connected of finite type
+over a field, with a system of root groups for the split maximal torus `T` and a reduced root datum.
+A point of `G` acts trivially on `T` exactly when it is a point of `T`. -/
+theorem conjugatesBy_id_iff_mem_range_mapDomain [P.IsReduced] {A : Type*} [CommRing A] [Algebra k A]
+    {g : WithConv (H →ₐ[k] A)} :
+    T.coordinateMap.hom.ConjugatesBy g (.id _) ↔
+      g ∈ (T.coordinateMap.hom.mapDomain (A := A)).range := by
+  refine ⟨fun hg ↦ ?_, by rintro ⟨t, rfl⟩; exact BialgHom.conjugatesBy_mapDomain t⟩
+  have := D.finite_index
+  have : Module.Finite ℤ Y := .equiv P.flip.toPerfPair.symm
+  obtain ⟨b⟩ := P.nonempty_base_int
+  refine (T.coordinateMap.hom.mem_levi_cocharacter_iff_mem_range T.surjective
+    (ψ := P.twoWeylCocharacter b) fun h hh ↦ ?_).mp (hg.mem_levi (MonoidHom.comp_id _))
+  rw [D.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
+    (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b)]
+  exact (T.mem_definingIdeal h).mpr hh
 
 end Field
 

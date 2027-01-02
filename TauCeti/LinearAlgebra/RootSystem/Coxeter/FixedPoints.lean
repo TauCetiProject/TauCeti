@@ -37,6 +37,8 @@ group, where a Coxeter element has finite order `h` and so its eigenvalues have 
 * `TauCeti.wordProd_smul_eq_self_iff_forall_coroot'_eq_zero` and
   `TauCeti.wordProd_smul_eq_self_iff_forall_smul_eq_self`: a Coxeter element fixes `x` exactly when
   every coroot vanishes on `x`, that is, exactly when the whole Weyl group fixes `x`.
+* `TauCeti.eq_zero_of_forall_wordProd_smul_eq`: a linear form which is invariant under a Coxeter
+  element of a finite Weyl group and vanishes on the vectors killed by every coroot is zero.
 * `TauCeti.wordProd_smul_eq_self_iff_eq_zero` and `TauCeti.not_hasEigenvalue_one_wordProd`: for a
   root system, a Coxeter element fixes no nonzero vector, so `1` is not one of its eigenvalues.
 
@@ -96,6 +98,32 @@ theorem wordProd_smul_eq_self_iff_forall_smul_eq_self {l : List b.support} (hl :
     wordProd P b l • y = y ↔ ∀ w : P.weylGroup, w • y = y :=
   ⟨fun h ↦ smul_eq_self_of_forall_coroot'_eq_zero b fun i hi ↦
     (wordProd_smul_eq_self_iff b hl).mp h ⟨i, hi⟩ (hl' _), fun h ↦ h _⟩
+
+/-- **Linear forms fixed by a Coxeter element.** Let `c` be a product of all the simple reflections
+of a base of a finite Weyl group, each exactly once and in any order. A linear form which is
+invariant under `c` and vanishes on the vectors killed by every coroot is zero. -/
+theorem eq_zero_of_forall_wordProd_smul_eq [Finite P.weylGroup] [IsAddTorsionFree R]
+    {l : List b.support} (hl : l.Nodup) (hl' : ∀ i, i ∈ l) {f : Module.Dual R M}
+    (hf : ∀ x, f (wordProd P b l • x) = f x) (hK : ∀ x ∈ P.corootKer, f x = 0) : f = 0 := by
+  ext x
+  set c := wordProd P b l
+  -- The sum over the orbit of `x` is fixed by `c`, and `f` is constant on the orbit.
+  have hpow (j : ℕ) : f (c ^ j • x) = f x := by
+    induction j with
+    | zero => rw [pow_zero, one_smul]
+    | succ j ih => rw [pow_succ', mul_smul, hf, ih]
+  have hsum : c • ∑ j ∈ Finset.range (orderOf c), c ^ j • x =
+      ∑ j ∈ Finset.range (orderOf c), c ^ j • x := by
+    refine add_right_cancel (b := c ^ 0 • x) ?_
+    have h := (Finset.sum_range_succ (fun j ↦ c ^ j • x) (orderOf c)).symm.trans
+      (Finset.sum_range_succ' _ _)
+    rw [pow_orderOf_eq_one, ← pow_zero c] at h
+    rw [h, Finset.smul_sum]
+    simp only [pow_succ', mul_smul]
+  have h := hK _ (mem_corootKer.mpr
+    ((wordProd_smul_eq_self_iff_forall_coroot'_eq_zero b hl hl').mp hsum))
+  simp only [map_sum, hpow, Finset.sum_const, Finset.card_range] at h
+  exact (nsmul_eq_zero_iff_right (orderOf_pos c).ne').mp h
 
 /-- **A Coxeter element of a root system fixes no nonzero vector.** For a root system, a product
 of all the simple reflections of a base, each exactly once and in any order, fixes only `0`. -/
