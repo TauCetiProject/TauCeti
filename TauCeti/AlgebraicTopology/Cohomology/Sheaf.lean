@@ -17,6 +17,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 import Mathlib.Algebra.Homology.Single
+import TauCeti.Algebra.Homology.Single.Kernel
 import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.Algebra.Homology.Single.Kernel
@@ -347,6 +348,26 @@ theorem constantToSingularCochainSheafComplex_f_zero :
   erw [Category.comp_id, constantToSingularCochainSheafComplex,
     CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero,
     constantToSingularCochainPresheafComplex_f_zero]
+
+/-- The degree-zero constant-sheaf augmentation is a quasi-isomorphism exactly when its mapped
+presheaf augmentation is exact and monic. -/
+theorem quasiIsoAt_zero_constantToSingularCochainSheafComplex_iff
+    [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)] :
+    QuasiIsoAt (X.constantToSingularCochainSheafComplex R k M) 0 ↔
+      ((ShortComplex.mk (X.singularCochainPresheafAugmentation R k M)
+          ((X.singularCochainPresheafComplex R k M).d 0 1)
+          (X.singularCochainPresheafAugmentation_comp_d R k M)).map
+        (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))).Exact ∧
+      Mono ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
+        (X.singularCochainPresheafAugmentation R k M)) := by
+  unfold constantToSingularCochainSheafComplex
+  convert (CochainComplex.quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))
+      (X.constantToSingularCochainPresheafComplex R k M)) using 1 <;>
+    (try simp only [constantToSingularCochainPresheafComplex_f_zero,
+      CochainComplex.single₀_obj_zero])
+  -- The two constructions use the subsingleton instances of zero morphisms on sheaves.
+  exact Iff.of_eq (by congr 1)
 
 /-- The degree-zero augmentation commutes with the presheaf sheafification units. -/
 @[reassoc]
