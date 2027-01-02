@@ -192,7 +192,7 @@ theorem IsShiftedFloerCylinder.isComplexLinearMap_of_eq_bot_or_eq_top {u : ℝ �
 
 /-- A shifted cylinder at shift `0` solves the Floer equation
 `∂ₛu + J(s, t, u) (∂ₜu - X_{G(s, t)}(u)) = 0` of the data `(G, J)` themselves. -/
-theorem IsShiftedFloerCylinder.floer_eq_of_zero {u : ℝ × ℝ → M}
+theorem IsShiftedFloerCylinder.floer_eq_zero {u : ℝ × ℝ → M}
     (hu : IsShiftedFloerCylinder ω r G J Q 0 u) (z : ℝ × ℝ) :
     mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -

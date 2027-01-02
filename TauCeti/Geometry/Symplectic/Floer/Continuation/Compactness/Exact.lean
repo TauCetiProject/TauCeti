@@ -292,7 +292,7 @@ private theorem IsFloerHomotopy.lintegral_of_fst_eq_zero (h : hω.IsFloerHomotop
   exact hω.lintegral_floerEnergyDensity_eq_of_tendsto_sub_integral_of_mextDeriv_eq
     hα hG (hx'.contMDiff.of_le (by simp)) (fun z ↦ hx'.apply_add_one z.1 z.2)
     (fun z ↦ J z (x.val.2 z)) (fun z _ ↦ h.tames _ _)
-    (fun z _ ↦ hx'.floer_eq_of_zero z)
+    (fun z _ ↦ hx'.floer_eq_zero z)
     (Floer.integrableOn_univ_prod_fderiv hG hx₁ hG₀ hG₁) h₀ h₁
 
 omit [I.Boundaryless] [T2Space M] in

@@ -24,9 +24,11 @@ one at `s = +∞`, the actions of the two ends satisfy
 
 and the energy `E(u)` is not negative. So the action rises by at most the number
 `-∫∫ (∂ₛG)(s, t, u(s, t)) ds dt`. We say that `δ` is an *action shift bound* of the homotopy
-(`TauCeti.SmoothTwoForm.IsActionShiftBound`) if this number is at most `δ` for all continuation
-cylinders `u` with values in `Q`. This file gives the usual action shift bounds, and proves the
-action estimate for the orbits of the translation flow of the space of shifted cylinders
+(`TauCeti.SmoothTwoForm.IsActionShiftBound`) if this number is at most `δ` for every smooth solution
+`u` of the Floer equation of `(G, J)` of period one in `t` with values in `Q`, whether or not it has
+limits at the ends; for the continuation cylinders between orbits, the energy identity above turns
+this into a bound on the rise of the action. This file gives the usual action shift bounds, and
+proves the action estimate for the orbits of the translation flow of the space of shifted cylinders
 (`TauCeti.SmoothTwoForm.shiftedCylinderFlow`), from which the compactified moduli spaces of
 continuation cylinders are built.
 
@@ -89,9 +91,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {δ δ' : ℝ}
 
 /-- **Action shift bounds of a homotopy.** The number `δ` bounds
-`-∫∫_{[-r, r] × [0, 1]} (∂ₛG)(s, t, u(s, t)) ds dt` for every continuation cylinder `u` of the
-homotopy `(G, J)` with values in `Q`. By the energy identity, this number bounds the rise of the
-action along `u`. -/
+`-∫∫_{[-r, r] × [0, 1]} (∂ₛG)(s, t, u(s, t)) ds dt` for every smooth solution `u` of the Floer
+equation of the homotopy `(G, J)` of period one in `t` with values in `Q`, whether or not `u` has
+limits at the ends. If `u` is a continuation cylinder between orbits, then by the energy identity
+this number bounds the rise of the action along `u`. -/
 def IsActionShiftBound (ω : SmoothTwoForm I M) (r : ℝ≥0) (G : ℝ × ℝ → M → ℝ)
     (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M) (δ : ℝ) : Prop :=
   ∀ u : ℝ × ℝ → M, IsShiftedFloerCylinder ω r G J Q 0 u →
@@ -256,7 +259,7 @@ theorem antitone_shiftedAction_sub_integral (h : hω.IsFloerHomotopy r G J)
   have hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G) := h.contMDiff.of_le (by simp)
   have hle := hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq hα hG
     (hu.contMDiff.of_le (by simp)) (fun z ↦ hu.apply_add_one z.1 z.2) hs
-    (fun z ↦ J z (y.val.2 z)) (fun z _ ↦ h.tames _ _) fun z _ ↦ hu.floer_eq_of_zero z
+    (fun z ↦ J z (y.val.2 z)) (fun z _ ↦ h.tames _ _) fun z _ ↦ hu.floer_eq_zero z
   have hcurv := neg_setIntegral_fderiv_le_setIntegral (a := s) (b := s') hG
     (hu.contMDiff.of_le (by simp)) hk.integrableOn fun z hz ↦ hGk z.1 z.2 hz.2 _ (hu.mem z)
   have hsub := intervalIntegral.integral_Iic_sub_Iic (μ := volume) (f := k) (a := s) (b := s')
@@ -291,7 +294,7 @@ theorem shiftedAction_le_add_of_mem_unstableSet_inter_stableSet (h : hω.IsFloer
   simp only [comp_def, shiftedAction_flow_of_fst_eq_zero h0] at hbot htop
   have hle := hω.le_sub_of_tendsto_of_mextDeriv_eq hα hG (hu.contMDiff.of_le (by simp))
     (fun z ↦ hu.apply_add_one z.1 z.2) (fun z ↦ J z (x.val.2 z)) (fun z _ ↦ h.tames _ _)
-    (fun z _ ↦ hu.floer_eq_of_zero z)
+    (fun z _ ↦ hu.floer_eq_zero z)
     (integrableOn_univ_prod_fderiv hG (hu.contMDiff.of_le (by simp)) hG₀ hG₁) hbot htop
   rw [setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod hG₀ hG₁] at hle
   linarith [hδ _ hu]
