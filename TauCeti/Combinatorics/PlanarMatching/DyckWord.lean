@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.DyckWord
+public import TauCeti.Combinatorics.Enumerative.DyckWord.BoolWord
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.OpeningWord
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
 public import TauCeti.Combinatorics.PlanarMatching.Basic
@@ -43,6 +44,9 @@ For all perfect matchings, planar or not, the same information with values in `B
 * `TauCeti.PlanarMatching.dyckStep_injective`: a planar matching is determined by the points at
   which its arcs open. `TauCeti.PlanarMatching.openingWord_injective` states this for the opening
   word.
+* `TauCeti.PlanarMatching.boolWord_toDyckWord`: the opening word of a planar matching is its Dyck
+  word, written in the booleans. By `TauCeti.PlanarMatching.exists_openingWord_eq_iff` every Dyck
+  word of length `k` arises in this way from a planar matching of `k` points.
 * `TauCeti.PlanarMatching.card_planarMatching`: there are `catalan n` planar matchings of `2 * n`
   points.
 * `TauCeti.PlanarMatching.toList_toDyckWord_nested`: the fully nested matching is the word
@@ -217,6 +221,15 @@ theorem openingWord_injective :
   · rw [dyckStep_eq_D_iff.2 ((not_lt.1 hx).lt_of_ne (x.val.apply_ne a)),
       dyckStep_eq_D_iff.2 ((not_lt.1 (mt ha.2 hx)).lt_of_ne (y.val.apply_ne a))]
 
+/-- The Dyck word of a planar matching, written in the booleans, is its opening word. -/
+@[simp]
+theorem boolWord_toDyckWord (x : PlanarMatching k) :
+    x.toDyckWord.boolWord = List.ofFn x.val.openingWord := by
+  rw [DyckWord.boolWord_def, toList_toDyckWord, List.map_ofFn]
+  refine congrArg List.ofFn (funext fun a => ?_)
+  rw [Function.comp_apply, Bool.eq_iff_iff, decide_eq_true_iff, dyckStep_eq_U_iff,
+    PerfectMatching.openingWord_eq_true_iff]
+
 /-- **The Dyck word of a planar matching determines it.** -/
 theorem toDyckWord_injective : Function.Injective (toDyckWord (k := k)) := fun _ _ h =>
   dyckStep_injective (List.ofFn_injective (congrArg DyckWord.toList h))
@@ -256,6 +269,19 @@ theorem coe_dyckWordEquiv_apply (n : ℕ) (x : PlanarMatching (2 * n)) :
 theorem toDyckWord_dyckWordEquiv_symm_apply (n : ℕ) (p : {p : DyckWord // p.semilength = n}) :
     ((dyckWordEquiv n).symm p).toDyckWord = p := by
   rw [← coe_dyckWordEquiv_apply, Equiv.apply_symm_apply]
+
+/-- A word of length `k` is the opening word of a planar matching of `k` points exactly when it is a
+Dyck word. -/
+theorem exists_openingWord_eq_iff {s : Fin k → Bool} :
+    (∃ x : PlanarMatching k, x.val.openingWord = s) ↔
+      ∃ y : DyckWord, y.boolWord = List.ofFn s := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨x.toDyckWord, x.boolWord_toDyckWord⟩
+  · rintro ⟨y, hy⟩
+    obtain rfl : k = 2 * y.semilength := by rw [← y.length_boolWord, hy, List.length_ofFn]
+    refine ⟨(dyckWordEquiv _).symm ⟨y, rfl⟩, List.ofFn_injective ?_⟩
+    rw [← boolWord_toDyckWord, toDyckWord_dyckWordEquiv_symm_apply, hy]
 
 /-- The fully nested planar matching opens its arcs at the first `n` points and closes them at the
 last `n`: its Dyck word is `Uⁿ Dⁿ`. -/
