@@ -81,9 +81,8 @@ theorem eulerPolynomial_stdRep_mk_of_charpoly_eq_prod {x : LGroup σ A} {α : Fi
 /-- **The Euler factor in terms of Satake roots**: if the characteristic polynomial of the matrix of
 `x` is `∏ᵢ (X - αᵢ)`, then the Euler factor of the standard representation is
 `∏ᵢ (1 - αᵢ q ^ (-s))⁻¹`. -/
-theorem eulerFactor_stdRep_mk_of_charpoly_eq_prod
-    {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ n)} (hσ : σ = 1) {x : LGroup σ ℂ}
-    {α : Fin n → ℂ} (h : (toGeneralLinear hσ x).val.charpoly = ∏ i, (X - C (α i))) (q : ℕ) (s : ℂ) :
+theorem eulerFactor_stdRep_mk_of_charpoly_eq_prod [Algebra k ℂ] {x : LGroup σ ℂ} {α : Fin n → ℂ}
+    (h : (toGeneralLinear hσ x).val.charpoly = ∏ i, (X - C (α i))) (q : ℕ) (s : ℂ) :
     eulerFactor ((stdRep ℂ n).comp (toGeneralLinear hσ)) (.mk x) q s =
       ∏ i, (1 - α i * (q : ℂ) ^ (-s))⁻¹ := by
   simp [eulerFactor_def, eulerPolynomial_stdRep_mk_of_charpoly_eq_prod hσ h, eval_prod]
@@ -96,8 +95,8 @@ open TauCeti TauCeti.Langlands TauCeti.Langlands.LGroup
 
 variable {R K V W : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Finite (ResidueField R)] [Field K] [Algebra R K] [IsFractionRing R K]
-  [AddCommGroup V] [Module ℂ V] [Group W] {n : ℕ}
-  {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ n)} {hσ : σ = 1}
+  [AddCommGroup V] [Module ℂ V] [Group W] {n : ℕ} {k : Type*} [CommRing k] [Algebra k ℂ]
+  {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} {hσ : σ = 1}
   {ρ : Representation ℂ (GL (Fin n) K) V} {ϖ : R} {π : Kˣ}
 
 /-- **The Euler factor of `GL_n` in terms of Hecke eigenvalues.** Let the Satake parameter of `ρ` be

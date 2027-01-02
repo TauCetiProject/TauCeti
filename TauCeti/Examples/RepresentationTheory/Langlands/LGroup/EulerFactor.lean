@@ -51,8 +51,8 @@ end Scalars
 /-- The Euler factor of a representation of `GL₂` in terms of its Hecke eigenvalues. -/
 example {R K V W : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [Finite (IsLocalRing.ResidueField R)] [Field K] [Algebra R K] [IsFractionRing R K]
-    [AddCommGroup V] [Module ℂ V] [Group W]
-    {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} {hσ : σ = 1}
+    [AddCommGroup V] [Module ℂ V] [Group W] {k : Type*} [CommRing k] [Algebra k ℂ]
+    {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k 2)} {hσ : σ = 1}
     {ρ : Representation ℂ (GL (Fin 2) K) V} {ϖ : R} {π : Kˣ} {x : LGroup σ ℂ}
     (h : ρ.HasSatakeParameter R (toGeneralLinear hσ x))
     {θ : (integralGL R K (Fin 2)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ}
