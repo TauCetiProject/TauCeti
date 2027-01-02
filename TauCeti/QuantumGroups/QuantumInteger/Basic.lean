@@ -21,7 +21,8 @@ ladder coefficients of generic rank-one quantum-group representations.
 
 The predicate `TauCeti.IsGenericQuantumParameter` (nonzero and not a root of unity) is defined in
 any monoid with zero, and each of its lemmas assumes only the cancellation, inverses or
-subtraction that it needs.
+subtraction that it needs. It is preserved and reflected by injective homomorphisms of monoids
+with zero (`TauCeti.isGenericQuantumParameter_map_iff`), such as the inclusion of `ℝ` in `ℂ`.
 -/
 
 public section
@@ -91,6 +92,14 @@ theorem pow_mul_injective [IsRightCancelMulZero M₀] {q c : M₀} (hq : IsGener
   fun _ _ h => hq.pow_injective (mul_right_cancel₀ hc h)
 
 end IsGenericQuantumParameter
+
+/-- An injective homomorphism of monoids with zero preserves and reflects generic quantum
+parameters. -/
+theorem isGenericQuantumParameter_map_iff {N₀ F : Type*} [MonoidWithZero N₀] [FunLike F M₀ N₀]
+    [MonoidWithZeroHomClass F M₀ N₀] {f : F} (hf : Function.Injective f) {q : M₀} :
+    IsGenericQuantumParameter (f q) ↔ IsGenericQuantumParameter q := by
+  simp only [isGenericQuantumParameter_iff, ← map_pow, ne_eq, hf.eq_iff' (map_zero f),
+    hf.eq_iff' (map_one f)]
 
 section DistribNeg
 

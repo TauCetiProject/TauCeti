@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ChangeBasis
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
-public import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import Mathlib.RingTheory.HopfAlgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 
 /-!
 # Finite-dimensional unitary comodules
@@ -20,8 +21,13 @@ coefficient matrix in an orthonormal basis is unitary. The coefficient algebra m
 noncommutative; matrix star is conjugate transpose, not entrywise star. No norm or positivity
 on the coefficient algebra is required.
 
-`OrthonormalBasis.coefficientMatrix_eq_conjTranspose_mul` gives the change-of-basis formula,
-including bases with different finite index types. Consequently
+For bases of a comodule without an inner product,
+`Module.Basis.coefficientMatrix_eq_conjTranspose_mul_of_smul_toMatrix` gives the change-of-basis
+formula when a multiple `P` of the change-of-basis matrix satisfies `Pᴴ P = 1`, including bases
+with different finite index types, and
+`Module.Basis.coefficientMatrix_mem_unitary_of_smul_toMatrix` deduces that unitarity transfers
+when moreover `P Pᴴ = 1`. For orthonormal bases this specializes to
+`OrthonormalBasis.coefficientMatrix_eq_conjTranspose_mul`, and
 `OrthonormalBasis.isUnitary_comodule_iff` tests unitarity in any orthonormal basis,
 independently of the arbitrary standard basis used in the definition. For Hopf algebras,
 unitarity is equivalent to the antipode acting on coefficients by transposed star (for any basis
@@ -49,6 +55,57 @@ public section
 open Module TauCeti TauCeti.Comodule
 open scoped Matrix
 
+section ConformalChange
+
+namespace Module.Basis
+
+variable {R A M ι κ : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A]
+  [Algebra R A] [StarModule R A] [Coalgebra R A] [AddCommMonoid M] [Module R M] [Comodule R A M]
+  [Fintype κ] [DecidableEq ι]
+
+/-- **Conformal change of basis.** If some scalar multiple `P` of the change-of-basis matrix from
+`c` to `b` satisfies `Pᴴ P = 1`, then `P` conjugates the coefficient matrix of `c` to that of `b`.
+The index types of the two bases may differ. -/
+theorem coefficientMatrix_eq_conjTranspose_mul_of_smul_toMatrix (b : Basis ι R M)
+    (c : Basis κ R M) (μ : R) (hP : (μ • c.toMatrix b)ᴴ * (μ • c.toMatrix b) = 1) :
+    coefficientMatrix (C := A) b =
+      ((μ • c.toMatrix b).map (algebraMap R A))ᴴ * coefficientMatrix (C := A) c *
+        (μ • c.toMatrix b).map (algebraMap R A) := by
+  -- Over `A`, the matrix `P = μ T` keeps its left inverse and intertwines the two coefficient
+  -- matrices, because the change-of-basis matrix `T` does. Over the zero ring both sides agree
+  -- trivially; otherwise `ι` is finite, like the index type of the basis `c`.
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have := Module.subsingleton R A
+    exact Subsingleton.elim _ _
+  have := Module.Finite.of_basis c
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite ι
+  set f := algebraMap R A
+  rw [Matrix.mul_assoc, Matrix.map_smul f μ (map_smul (Algebra.linearMap R A) μ), Matrix.mul_smul,
+    c.coefficientMatrix_mul_toMatrix b, ← Matrix.smul_mul,
+    ← Matrix.map_smul f μ (map_smul (Algebra.linearMap R A) μ), ← Matrix.mul_assoc,
+    Matrix.conjTranspose_map_mul_map_eq_one f algebraMap_star_comm hP, Matrix.one_mul]
+
+/-- **Unitarity under a conformal change of basis.** If the basis `c` has unitary coefficient
+matrix and some scalar multiple `P` of the change-of-basis matrix from `c` to `b` satisfies
+`Pᴴ P = 1` and `P Pᴴ = 1`, then `b` also has unitary coefficient matrix. The index types of the two
+bases may differ. -/
+theorem coefficientMatrix_mem_unitary_of_smul_toMatrix [Fintype ι] [DecidableEq κ]
+    (b : Basis ι R M) (c : Basis κ R M)
+    (hc : coefficientMatrix (C := A) c ∈ unitary (Matrix κ κ A)) (μ : R)
+    (hP : (μ • c.toMatrix b)ᴴ * (μ • c.toMatrix b) = 1)
+    (hP' : (μ • c.toMatrix b) * (μ • c.toMatrix b)ᴴ = 1) :
+    coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A) := by
+  -- Over `A`, the matrix `P = μ T` keeps both inverse identities.
+  rw [b.coefficientMatrix_eq_conjTranspose_mul_of_smul_toMatrix c μ hP]
+  exact Matrix.conjTranspose_mul_mul_mem_unitary _
+    (Matrix.conjTranspose_map_mul_map_eq_one _ algebraMap_star_comm hP)
+    (Matrix.map_mul_conjTranspose_map_eq_one _ algebraMap_star_comm hP') hc
+
+end Module.Basis
+
+end ConformalChange
+
 section Coalgebra
 
 variable {𝕜 A M ι κ : Type*} [RCLike 𝕜] [Semiring A] [StarRing A]
@@ -67,18 +124,18 @@ theorem coefficientMatrix_eq_conjTranspose_mul
         coefficientMatrix (C := A) b.toBasis *
           (b.toBasis.toMatrix c.toBasis).map (algebraMap 𝕜 A) := by
   classical
-  rw [Matrix.mul_assoc, b.toBasis.coefficientMatrix_mul_toMatrix c.toBasis,
-    ← Matrix.mul_assoc, c.coe_toBasis, b.toMatrix_map_conjTranspose_mul_self c,
-    Matrix.one_mul]
+  simpa only [one_smul] using c.toBasis.coefficientMatrix_eq_conjTranspose_mul_of_smul_toMatrix
+    b.toBasis 1
+    (by rw [one_smul, c.coe_toBasis, b.toMatrix_orthonormalBasis_conjTranspose_mul_self c])
 
 /-- Transfer unitarity across an orthonormal change of coefficient basis. -/
 private theorem coefficientMatrix_mem_unitary [DecidableEq ι] [DecidableEq κ]
     (b : OrthonormalBasis ι 𝕜 M) (c : OrthonormalBasis κ 𝕜 M)
     (h : coefficientMatrix (C := A) b.toBasis ∈ unitary (Matrix ι ι A)) :
-    coefficientMatrix (C := A) c.toBasis ∈ unitary (Matrix κ κ A) := by
-  rw [b.coefficientMatrix_eq_conjTranspose_mul c]
-  exact Matrix.conjTranspose_mul_mul_mem_unitary _
-    (b.toMatrix_map_conjTranspose_mul_self c) (b.toMatrix_map_self_mul_conjTranspose c) h
+    coefficientMatrix (C := A) c.toBasis ∈ unitary (Matrix κ κ A) :=
+  c.toBasis.coefficientMatrix_mem_unitary_of_smul_toMatrix b.toBasis h 1
+    (by rw [one_smul, c.coe_toBasis, b.toMatrix_orthonormalBasis_conjTranspose_mul_self c])
+    (by rw [one_smul, c.coe_toBasis, b.toMatrix_orthonormalBasis_self_mul_conjTranspose c])
 
 /-- Unitarity of the coefficient matrix is independent of the orthonormal basis, even when
 the two bases use different finite index types. -/

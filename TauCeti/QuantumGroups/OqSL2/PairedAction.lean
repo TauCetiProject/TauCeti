@@ -59,6 +59,8 @@ The Hopf pairing equations make this assignment compatible with all the structur
   through the antipode.
 * `TauCeti.UqSl2.adjoint_pairedAction`: on a unitary comodule the action is a star
   representation of the compact real form.
+* `TauCeti.UqSl2.toMatrix_pairedAction_star`: in any basis with unitary coefficient matrix, `x*`
+  acts by the conjugate transpose of the matrix of `x`.
 
 ## References
 
@@ -254,6 +256,22 @@ theorem pairedAction_dual {M : Type*} [AddCommGroup M] [Module ℂ M] [Module.Fi
 section Unitary
 
 variable [Fact (IsSelfAdjoint q)]
+
+/-- **The compact real form in a unitary basis.** For real `q` and a unitary normalization `β`,
+in a basis of a comodule whose coefficient matrix is unitary, `x*` acts by the conjugate
+transpose of the matrix of `x`. -/
+theorem toMatrix_pairedAction_star {M : Type*} [AddCommMonoid M] [Module ℂ M]
+    [Comodule ℂ (OqSL2 q) M] (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Basis ι ℂ M)
+    (hb : Comodule.coefficientMatrix (C := OqSL2 q) b ∈ unitary (Matrix ι ι (OqSL2 q)))
+    (x : UqSl2 q) :
+    LinearMap.toMatrix b b (pairedAction hq β (star x)) =
+      (LinearMap.toMatrix b b (pairedAction hq β x)).conjTranspose := by
+  ext i j
+  rw [toMatrix_pairedAction, toMatrix_pairedAction, Matrix.conjTranspose_apply, Matrix.map_apply,
+    Matrix.map_apply, hopfPairing_star_left hq β hβ,
+    Comodule.antipode_coefficientMatrix_of_mem_unitary b hb, star_star]
+
 variable {M : Type*} [NormedAddCommGroup M] [InnerProductSpace ℂ M] [FiniteDimensional ℂ M]
   [Comodule ℂ (OqSL2 q) M]
 
@@ -263,20 +281,11 @@ the action of `x*` for the compact real form of `U_q(sl₂)`. -/
 theorem adjoint_pairedAction (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹)
     (hM : Comodule.IsUnitary ℂ (OqSL2 q) M) (x : UqSl2 q) :
     LinearMap.adjoint (pairedAction hq β (M := M) x) = pairedAction hq β (star x) := by
+  -- Both sides have the same matrix in an orthonormal basis, by `toMatrix_pairedAction_star`.
   let b := stdOrthonormalBasis ℂ M
-  -- In an orthonormal basis, `⟪bᵢ, y • bⱼ⟫` is the `(i, j)` matrix entry `⟨y, u_ij⟩`.
-  have hentry (y : UqSl2 q) (i j) : ⟪b i, pairedAction hq β y (b j)⟫_ℂ =
-      hopfPairing hq β y (Comodule.coefficientMatrix (C := OqSL2 q) b.toBasis i j) := by
-    have h := congrFun (congrFun (toMatrix_pairedAction hq β b.toBasis y) i) j
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
-      OrthonormalBasis.repr_apply_apply, OrthonormalBasis.coe_toBasis] at h
-    simpa using h
-  symm
-  refine (LinearMap.eq_adjoint_iff_basis b.toBasis b.toBasis _ _).2 fun i j ↦ ?_
-  simp only [OrthonormalBasis.coe_toBasis]
-  rw [← inner_conj_symm, hentry, hentry, hopfPairing_star_left hq β hβ,
-    hM.antipode_coefficientMatrix, star_star]
-  simp
+  apply (LinearMap.toMatrix b.toBasis b.toBasis).injective
+  rw [LinearMap.toMatrix_adjoint b b,
+    toMatrix_pairedAction_star hq β hβ b.toBasis (hM.coefficientMatrix_mem_unitary b) x]
 
 /-- On a unitary comodule, `⟪x • v, w⟫ = ⟪v, x* • w⟫` for the compact real form. -/
 theorem inner_pairedAction_left (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹)
