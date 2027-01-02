@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Category.Basic
 public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Category.TopPair
 public import Mathlib.Topology.ContinuousMap.Basic
+import TauCeti.Topology.Category.TopPair
 
 /-!
 # Based topological spaces
@@ -21,6 +22,10 @@ continuous maps preserving the basepoint.
 A based space `X` gives the topological pair `(X, *)` whose subspace is the one-point space
 mapped to the basepoint (`TauCeti.BasedTopologicalSpace.toTopPair`). Relative invariants of this
 pair, such as the relative groups of a homology theory, are the reduced invariants of `X`.
+A map of pairs `(X, *) ⟶ (Y, *)` is the same as a based map
+(`TauCeti.BasedTopologicalSpace.fullyFaithfulToTopPair`), and homotopies relative to the basepoint
+give homotopies of pairs (`ContinuousMap.HomotopicRel.toTopPair_map`).
+
 Adding a disjoint basepoint to a space `X` gives the based space `X₊ = * ⊔ X`
 (`TauCeti.BasedTopologicalSpace.addBasepoint`), the coproduct of the point and `X`
 (`TauCeti.BasedTopologicalSpace.addBasepointIsColimit`).
@@ -30,7 +35,8 @@ Adding a disjoint basepoint to a space `X` gives the based space `X₊ = * ⊔ X
 * `TauCeti.BasedTopologicalSpace`: a topological space with a basepoint.
 * `TauCeti.BasedTopologicalSpace.Hom`: basepoint-preserving continuous maps, with `Hom.id` and
   `Hom.comp`, forming a category.
-* `TauCeti.BasedTopologicalSpace.toTopPair`: the functor `X ↦ (X, *)` to topological pairs.
+* `TauCeti.BasedTopologicalSpace.toTopPair`: the functor `X ↦ (X, *)` to topological pairs, which is
+  fully faithful.
 * `TauCeti.BasedTopologicalSpace.addBasepoint`: the functor `X ↦ X₊` adding a disjoint basepoint.
 * `TauCeti.BasedTopologicalSpace.addBasepointInr` and `addBasepointIsColimit`: the inclusion
   `X ⟶ X₊`, which with the basepoint exhibits `X₊` as the coproduct `* ⊔ X`.
@@ -172,6 +178,33 @@ def toTopPair : BasedTopologicalSpace.{u} ⥤ TopPair.{u} where
       w := by ext; exact f.map_basepoint.symm
       prop_hom_left := trivial
       prop_hom_right := trivial }
+
+/-- A map of pairs `(X, *) ⟶ (Y, *)` is a based map `X ⟶ Y`. -/
+def fullyFaithfulToTopPair : toTopPair.{u}.FullyFaithful where
+  preimage g := ⟨(TopPair.Hom.fst g).hom, (TopPair.Hom.w_apply g PUnit.unit).symm⟩
+  map_preimage _ := TopPair.hom_ext_of_fst _ rfl
+  preimage_map _ := rfl
+
+/-- The based map which gives the map of pairs `g : (X, *) ⟶ (Y, *)` is `g` on the space `X`. -/
+@[simp]
+lemma fullyFaithfulToTopPair_preimage_toContinuousMap {X Y : BasedTopologicalSpace.{u}}
+    (g : toTopPair.obj X ⟶ toTopPair.obj Y) :
+    (fullyFaithfulToTopPair.preimage g).toContinuousMap = (TopPair.Hom.fst g).hom := (rfl)
+
+instance : toTopPair.{u}.Full := fullyFaithfulToTopPair.full
+
+instance : toTopPair.{u}.Faithful := fullyFaithfulToTopPair.faithful
+
+/-- Based maps `X ⟶ Y` which are homotopic relative to the basepoint induce homotopic maps of pairs
+`(X, *) ⟶ (Y, *)`. -/
+lemma _root_.ContinuousMap.HomotopicRel.toTopPair_map {X Y : BasedTopologicalSpace.{u}}
+    {f g : X ⟶ Y}
+    (h : f.toContinuousMap.HomotopicRel g.toContinuousMap {X.basepoint}) :
+    TopPair.Homotopic (toTopPair.map f) (toTopPair.map g) := by
+  obtain ⟨H⟩ := h
+  exact ⟨{ fst := H.toHomotopy, snd := .refl _, w := by
+            ext ⟨x, t⟩
+            exact (H.eq_fst _ rfl).trans f.map_basepoint }⟩
 
 /-- The space `X₊ = * ⊔ X` obtained by adding a disjoint basepoint to a space `X`. -/
 @[expose, implicit_reducible, simps]
