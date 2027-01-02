@@ -184,21 +184,9 @@ theorem upperDensity_lt_top [IsFiniteMeasureOnCompacts V]
     (V := fun x : M ↦ TangentSpace I x)
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- The weight is finite on a small ball about `x`.
-  obtain ⟨s, hs, hfin⟩ := (weight V).finiteAt_nhds x
-  obtain ⟨ε, hε, hεs⟩ := EMetric.mem_nhds_iff.1 hs
-  obtain ⟨r, -, hr, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
   obtain ⟨ρ₀, κ, hρ₀, h, hK, hκρ, hδ⟩ := exists_isNormalDomain_ball_forall_firstVariationMass_le hδ
-  set ρ := min (ρ₀ / 2) r
-  have hρ : ρ ∈ Ioo 0 ρ₀ :=
-    ⟨lt_min (half_pos hρ₀) (ENNReal.ofReal_pos.1 hr), (min_le_left _ _).trans_lt (half_lt_self hρ₀)⟩
-  have hball : weight V (eball x (.ofReal ρ)) ≠ ⊤ := ne_top_of_le_ne_top hfin.ne <|
-    measure_mono <| (eball_subset_eball (ENNReal.ofReal_le_ofReal (min_le_right _ _))).trans <|
-      (eball_subset_eball hrε.le).trans hεs
-  refine (upperDensity_le_exp_mul_densityRatio h subset_rfl hK hκρ hδ hρ).trans_lt <|
-    ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_
-  rw [Measure.densityRatio_def]
-  exact ENNReal.div_lt_top hball (unitBallVolume_mul_ofReal_pow_ne_zero k hρ.1)
+  exact Measure.upperDensity_lt_top_of_monotoneOn hρ₀
+    (monotoneOn_exp_mul_densityRatio h subset_rfl hK hκρ hδ) ((weight V).finiteAt_nhds x)
 
 /-- **The density of a stationary varifold exists** at every point. -/
 theorem IsStationary.hasDensity_upperDensity (hV : IsStationary I V) (x : M) :
