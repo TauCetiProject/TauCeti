@@ -79,8 +79,8 @@ theorem CochainComplex.isIso_homologyTensorToHomology_of_flat_homology_of_isStri
     fun j hj ↦ hH j (hi.trans_le hj)
   exact K.isIso_homologyTensorToHomology_of_flat_opcycles i M
 
-/-- If a chain complex of modules has flat terms in the degrees below `n` and is exact in the degrees
-at most `n`, then it stays exact in degree `n` after the tensor product with any module. -/
+/-- If a chain complex of modules has flat terms in the degrees below `n` and is exact in the
+degrees at most `n`, then it stays exact in degree `n` after the tensor product with any module. -/
 theorem ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt
     (K : ChainComplex (ModuleCat.{u} R) ℕ) {n : ℕ} (hX : ∀ p < n, Module.Flat R (K.X p))
     (hK : ∀ p ≤ n, K.ExactAt p) (M : ModuleCat.{u} R) :

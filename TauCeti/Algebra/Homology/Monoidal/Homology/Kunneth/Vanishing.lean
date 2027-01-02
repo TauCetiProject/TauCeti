@@ -17,9 +17,10 @@ import TauCeti.Algebra.Homology.TotalComplex.Basic
 # Vanishing of the homology of a tensor product in low degrees
 
 Let `K` be a chain complex of modules over a commutative ring, indexed by `ℕ`. If `K` has flat terms
-in the degrees below `n` and is exact in the degrees at most `n`, then `K ⊗ L` is exact in degree `n` for every chain complex `L`. For a
-module in place of `L` this is `ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt`.
-If all terms and the homology of `K` are flat, the statement follows from the Künneth theorem
+in the degrees below `n` and is exact in the degrees at most `n`, then `K ⊗ L` is exact in degree
+`n` for every chain complex `L`. For a module in place of `L` this is
+`ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt`. If all terms and the homology
+of `K` are flat, the statement follows from the Künneth theorem
 (`ChainComplex.isIso_homologyKunneth_of_flat_homology_left`); here nothing is assumed about the
 terms of `K` in the degrees from `n` on, nor about its homology in the degrees above `n`.
 
