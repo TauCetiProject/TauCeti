@@ -20,7 +20,9 @@ A smooth functional fixed by a compact subgroup of invertible pro-order, open or
 by its values on the fixed vectors (`Representation.smoothDual_ext_of_invariants`). Every smooth
 functional is fixed by a compact open subgroup of invertible pro-order as soon as one exists
 (`Representation.exists_openSubgroup_forall_apply_eq`). In that case the smooth dual also separates
-points, if the module is projective (`Representation.exists_smoothDual_apply_ne_zero`).
+points, if the module is projective (`Representation.exists_smoothDual_apply_ne_zero`), and a vector
+fixed by such a subgroup is detected by a functional fixed by the same subgroup
+(`Representation.exists_mem_smoothVectors_dual_forall_apply_eq_and_apply_ne_zero`).
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
@@ -191,6 +193,21 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_iff_dualMap_surje
 
 end Invariants
 
+/-- A nonzero vector of a smooth representation on a projective module that is fixed by a compact
+open subgroup `U` of invertible pro-order has a nonzero value under some smooth functional fixed by
+`U`. -/
+theorem exists_mem_smoothVectors_dual_forall_apply_eq_and_apply_ne_zero [Module.Projective A V]
+    (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U) {v : V}
+    (hUv : ∀ u ∈ U, ρ u v = v) (hv : v ≠ 0) :
+    ∃ l ∈ ρ.dual.smoothVectors, (∀ u ∈ U, ∀ w, l (ρ u w) = l w) ∧ l v ≠ 0 := by
+  have : IsSmooth (ρ.comp U.toSubgroup.subtype) := .comp continuous_subtypeVal
+  -- A linear form `l` with `l v ≠ 0`, precomposed with the average over `U`, is smooth.
+  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
+  refine ⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l, fun u hu w ↦ ?_, ?_⟩
+  · exact congrArg l (smoothAverage_apply_apply (ρ.comp U.toSubgroup.subtype) hU ⟨u, hu⟩ w)
+  · rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU <|
+      mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 (hUv u hu)]
+
 /-- A nonzero vector of a smooth representation on a projective module has a nonzero value under
 some smooth functional, as soon as one compact open subgroup of invertible pro-order exists. -/
 theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
@@ -199,12 +216,9 @@ theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubg
   obtain ⟨U, hUc, hU, hUv⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ
     hU₀ hA (IsSmooth.mem_smoothVectors v)
   have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
-  have : IsSmooth (ρ.comp U.toSubgroup.subtype) := .comp continuous_subtypeVal
-  -- A linear form `l` with `l v ≠ 0`, precomposed with the average over `U`, is smooth.
-  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
-  refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
-  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU <|
-    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 (hUv u hu)]
+  obtain ⟨l, hl, -, hlv⟩ :=
+    ρ.exists_mem_smoothVectors_dual_forall_apply_eq_and_apply_ne_zero U hU hUv hv
+  exact ⟨⟨l, hl⟩, hlv⟩
 
 section Field
 

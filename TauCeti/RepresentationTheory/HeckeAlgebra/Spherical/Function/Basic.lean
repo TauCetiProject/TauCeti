@@ -47,6 +47,7 @@ finite-dimensional representation over a field in which the order of `K` is inve
 
 ## Main results
 
+* `AlgHom.sphericalFunction_mul_of_mem_normalizer`: `φ (z x) = φ z * φ x` if `z` normalizes `K`.
 * `AlgHom.apply_eq_finsum_mul_sphericalFunction`: the character is summation against its spherical
   function, if all the indices are nonzero in `A`. In particular the spherical function determines
   it (`AlgHom.sphericalFunction_injective`).
@@ -57,6 +58,8 @@ finite-dimensional representation over a field in which the order of `K` is inve
 * `Representation.HasSphericalCharacter.map_apply_eq_sphericalFunction_smul`: matrix coefficients of
   spherical vectors are multiples of the spherical function, at every `g` for which
   `[K : K ∩ g K g⁻¹]` is nonzero in the coefficients.
+* `Representation.HasSphericalCharacter.apply_eq_sphericalFunction_smul_of_mem_normalizer`: elements
+  that normalize `K` act on the `K`-fixed vectors through the spherical function.
 * `Representation.HasSphericalCharacter.sphericalFunction_ofLinearCharacter`: the spherical function
   of a linear character of `G` trivial on `K` is this linear character, at every `g` for which
   `[K : K ∩ g K g⁻¹]` is nonzero in the coefficients.
@@ -114,6 +117,19 @@ theorem sphericalFunction_eq_of_mem_doubleCoset {g g' : G} (h : g' ∈ doubleCos
 theorem biInvariant_sphericalFunction : K.BiInvariant χ.sphericalFunction :=
   K.biInvariant_iff.2 fun a b _ ↦ sphericalFunction_eq_of_mem_doubleCoset χ
     (mem_doubleCoset.2 ⟨a, a.property, b, b.property, rfl⟩)
+
+/-- The spherical function is multiplicative in a factor that normalizes `K`, for instance a central
+one. -/
+theorem sphericalFunction_mul_of_mem_normalizer {z : G} (hz : z ∈ Subgroup.normalizer (K : Set G))
+    (x : G) : χ.sphericalFunction (z * x) = χ.sphericalFunction z * χ.sphericalFunction x := by
+  have hindex : (ConjAct.toConjAct (z * x) • K).relIndex K =
+      (ConjAct.toConjAct x • K).relIndex K := by
+    have h := Subgroup.isCosetSystem_out_mul K K x
+    rw [← h.natCard_eq_relIndex, ← (h.mul_left_of_mem_normalizer hz).natCard_eq_relIndex]
+  rw [sphericalFunction_apply, sphericalFunction_apply, sphericalFunction_apply, hindex,
+    ← indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer hz, map_mul,
+    Subgroup.conjAct_pointwise_smul_iff.2 hz, Subgroup.relIndex_self, Nat.cast_one, inv_one,
+    one_mul, mul_left_comm]
 
 variable {χ}
 
@@ -253,6 +269,19 @@ theorem HasSphericalCharacter.map_apply_eq_sphericalFunction_smul
     l (π g v) = χ.sphericalFunction g • l v := by
   rw [AlgHom.sphericalFunction_apply, mul_smul, ← h.relIndex_smul_map_apply hv l hl,
     ← Nat.cast_smul_eq_nsmul A, inv_smul_smul₀ hg]
+
+/-- Let the Hecke algebra act on the `K`-fixed vectors of `π` through a character with spherical
+function `φ`. An element `z` that normalizes `K`, for instance a central one, acts on the `K`-fixed
+vectors as the scalar `φ z`. -/
+theorem HasSphericalCharacter.apply_eq_sphericalFunction_smul_of_mem_normalizer
+    [FiniteStabilizerOrbits G (G ⧸ K)] {A V : Type*} [Semifield A] [AddCommMonoid V] [Module A V]
+    {π : Representation A G V} {χ : K.HeckeFunctionAlgebra A →ₐ[A] A}
+    (h : π.HasSphericalCharacter K χ) {v : V} (hv : v ∈ weightSpace (π.comp K.subtype) 1) {z : G}
+    (hz : z ∈ Subgroup.normalizer (K : Set G)) : π z v = χ.sphericalFunction z • v := by
+  rw [AlgHom.sphericalFunction_apply, Subgroup.conjAct_pointwise_smul_iff.2 hz,
+    Subgroup.relIndex_self, Nat.cast_one, inv_one, one_mul,
+    ← ((π.hasSphericalCharacter_iff K χ).1 h).2 _ v hv, heckeOp_indicatorDoubleCoset,
+    doubleCosetOperator_apply_of_mem_normalizer hz hv]
 
 /-- The spherical function attached to the line of a linear character `χ` of `G` has the value `χ g`
 at every `g` for which `[K : K ∩ g K g⁻¹]` is nonzero in `A`. Here `χ` is trivial on `K`, as its
