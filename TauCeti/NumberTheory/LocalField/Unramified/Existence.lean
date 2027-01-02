@@ -63,7 +63,7 @@ of `TauCeti.finiteIntermediateFieldValuativeRel`.
   unramified extension of the same degree in the target.
 * `TauCeti.unramifiedExtension_le_restrictScalars_unramifiedExtension`: for an extension `L/K` of
   nonarchimedean local fields inside `Ω`, it lies in the unramified extension of `L` of degree `f`.
-* `TauCeti.isGalois_unramifiedExtension`: it is Galois over `K`.
+* `TauCeti.isAbelianGalois_unramifiedExtension`: it is abelian Galois over `K`.
 * `TauCeti.isUnramified_unramifiedExtension_of_isPrimitiveRoot`,
   `TauCeti.isUnramified_unramifiedExtension`: it is unramified over `K`.
 * `TauCeti.finrank_unramifiedExtension_of_isPrimitiveRoot`,
@@ -255,9 +255,10 @@ instance finiteDimensional_unramifiedExtension (f : ℕ) :
     FiniteDimensional K (unramifiedExtension K Ω f) :=
   finiteDimensional_adjoin fun _ hx ↦ (isAlgebraic_of_mem_rootSet hx).isIntegral
 
-/-- The unramified extension of degree `f` is Galois over `K`, for any extension `Ω` of `K`. For
-`f = 0` it is `K` itself. -/
-instance isGalois_unramifiedExtension (f : ℕ) : IsGalois K (unramifiedExtension K Ω f) := by
+/-- The unramified extension of degree `f` is abelian Galois over `K`, for any extension `Ω` of
+`K`. For `f = 0` it is `K` itself. -/
+instance isAbelianGalois_unramifiedExtension (f : ℕ) :
+    IsAbelianGalois K (unramifiedExtension K Ω f) := by
   rcases eq_or_ne f 0 with rfl | hf
   · rw [unramifiedExtension_zero]
     infer_instance
@@ -265,7 +266,7 @@ instance isGalois_unramifiedExtension (f : ℕ) : IsGalois K (unramifiedExtensio
   have : NeZero (Nat.card 𝓀[K] ^ f - 1) :=
     ⟨Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hf Finite.one_lt_card)⟩
   rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf]
-  exact (IntermediateField.isAbelianGalois_adjoin_nth_roots K _).toIsGalois
+  exact IntermediateField.isAbelianGalois_adjoin_nth_roots K _
 
 variable {K Ω} in
 /-- **The unramified extension of degree `f` is unramified** when `Ω` contains a primitive

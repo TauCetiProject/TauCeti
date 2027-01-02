@@ -72,6 +72,8 @@ those of `TauCeti.gradedStringGram m N`.
 * `Matrix.Grading.transpose_stringIncl_mul_stringIncl`,
   `Matrix.Grading.exists_stringIncl_mulVec_eq_iff`: the transpose of the string inclusion is a
   left inverse, and the vectors with zero coordinates on `X` are its images.
+* `Matrix.Grading.eq_splitGram`: a matrix with a grading along `(gradedSplitEquiv X ϱ).symm` is the
+  split Gram matrix `splitGram ϱ (middleGram N)`.
 
 ## Attribution
 
@@ -452,3 +454,11 @@ def splitGramGrading {R : Type*} [Zero R] [One R] [Neg R] (X : Type*) [Decidable
     (splitGramGrading X ϱ N).indexEquiv = (gradedSplitEquiv X ϱ).symm := (rfl)
 
 end TauCeti
+
+/-- A matrix `J` with a grading of string length `2 * ϱ + 1` along `(gradedSplitEquiv X ϱ).symm` is
+the split Gram matrix `splitGram ϱ (middleGram N)`. -/
+theorem Matrix.Grading.eq_splitGram {R : Type*} [Zero R] [One R] [Neg R] {X : Type*}
+    [DecidableEq X] {ϱ : ℕ} {J : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) R} {N c : R}
+    (Y : J.Grading X (2 * ϱ + 1) N c) (hY : Y.indexEquiv = (gradedSplitEquiv X ϱ).symm) :
+    J = splitGram ϱ (middleGram (κ := X) N) := by
+  rw [Y.gram_eq, (splitGramGrading X ϱ N).gram_eq, hY, splitGramGrading_indexEquiv]

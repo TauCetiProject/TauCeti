@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.LinearCombination
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The real vector space of rational characters
@@ -56,6 +57,8 @@ left inverse of it is continuous.
 * `TauCeti.RealCharacterSpace.pairing`: the pairing with a character, as a linear functional.
 * `TauCeti.RealCharacterSpace.continuous_iff`: continuity into `a_G` is tested on each
   character, when the characters are finitely generated; `a_G` is then finite-dimensional.
+* `TauCeti.RealCharacterSpace.forall_apply_eq_zero_iff`: every element of `a_G` vanishes on a
+  character exactly when the character has finite order.
 * `TauCeti.RealCharacterSpace.finrank_eq`: `a_G` has dimension the rank of `X*_k(G)`, when the
   characters form a free abelian group of finite rank.
 
@@ -324,6 +327,23 @@ end pairing
 section finrank
 
 variable {k H : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
+
+/-- **The elements of `a_G` separate the characters of `G` up to finite order.** -/
+theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
+    (∀ a : RealCharacterSpace k H, a χ = 0) ↔ IsOfFinOrder χ := by
+  refine ⟨fun h ↦ ?_, fun h a ↦ ?_⟩
+  · -- Otherwise, as `ℝ` is divisible, some homomorphism to `ℝ` takes the value `1` at `χ`.
+    by_contra hχ
+    obtain ⟨f, -, h1⟩ := (⊥ : AddSubgroup (Additive (GroupLike k H)))
+      |>.exists_addMonoidHom_eq_zero_and_apply_eq (d := .ofMul χ) (fun n hn h ↦
+        hχ (isOfFinOrder_iff_zpow_eq_one.2 ⟨n, hn, AddSubgroup.mem_bot.1 h⟩)) (1 : ℝ)
+    have h0 := h ((linearEquiv k H).symm f)
+    rw [linearEquiv_symm_apply, h1] at h0
+    exact one_ne_zero h0
+  · obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.1 h
+    have := a.apply_pow χ n
+    rw [hχ, apply_one, eq_comm, mul_eq_zero] at this
+    exact this.resolve_left (Nat.cast_ne_zero.2 hn.ne')
 
 variable [Module.Free ℤ (Additive (GroupLike k H))] [Module.Finite ℤ (Additive (GroupLike k H))]
 

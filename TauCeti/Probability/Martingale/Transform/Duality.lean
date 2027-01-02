@@ -57,7 +57,9 @@ fibre and identification of the full Bochner dual are unnecessary. -/
 theorem norm_scalarTransformLpCLM_dual (F : Filtration ℕ m) (c : ℕ → 𝕜) (n : ℕ) :
     ‖(F.scalarTransformLpCLM μ q c n : Lp (StrongDual 𝕜 X) q μ →L[𝕜] _)‖ =
       ‖(F.scalarTransformLpCLM μ p c n : Lp X p μ →L[𝕜] _)‖ :=
-  TauCeti.norm_eq_of_bochnerDualMap_apply_eq (.inr inferInstance) (.inr inferInstance)
+  have hμ (s : Set Ω) (hs : MeasurableSet s) (h0 : μ s ≠ 0) :
+      ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞ := ⟨s, subset_rfl, hs, h0, measure_lt_top μ s⟩
+  TauCeti.norm_eq_of_bochnerDualMap_apply_eq (.inr hμ) (.inr hμ)
     (F.bochnerDualMap_scalarTransformLpCLM c n)
 
 end MeasureTheory.Filtration
