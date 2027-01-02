@@ -55,6 +55,10 @@ given values at the classes of the elements `g`. For `ζ_χ · (η ∘ det)` suc
 
 ## Main results
 
+* `TauCeti.GL2.unramifiedCharacter_det_atkinLehnerUnitGL`,
+  `TauCeti.GL2.center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det`: for
+  the unramified character `μ_a` with value `a` at the uniformizers, `μ_a ∘ det` is `a` at their
+  Atkin–Lehner elements, and it is trivial on `Z` and on the Iwahori subgroup if `a² = 1`.
 * `TauCeti.GL2.steinbergProjectorDifference_scalar_mul`,
   `TauCeti.GL2.steinbergProjectorDifference_mul_character`: the behaviour of `ζ_χ` under translation
   by scalars and under twisting `χ`.
@@ -99,6 +103,29 @@ local notation "ξ[" χ "]" => (unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ �
 /-- The restriction to a subgroup `H` of the character `χ ∘ det` of `GL₂(F)`. -/
 local notation "detChar[" χ ", " H "]" =>
   MonoidHom.domRestrict (MonoidHom.comp ((χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ) GeneralLinearGroup.det) H
+
+section UnramifiedCharacter
+
+variable {A : Type*} [Group A] [TopologicalSpace A]
+
+omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))]
+
+/-- The unramified character with value `a` at the uniformizers takes the value `a` at the
+determinant of the Atkin–Lehner element of a uniformizer. -/
+theorem unramifiedCharacter_det_atkinLehnerUnitGL (a : A) {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+    unramifiedCharacter F a (GeneralLinearGroup.det (atkinLehnerUnitGL ϖ)) = a := by
+  rw [unramifiedCharacter_apply, normalizedValuation_det_atkinLehnerUnitGL hϖ, zpow_one]
+
+/-- If `a² = 1`, the composition of the determinant and the unramified character with value `a` at
+the uniformizers is trivial on the centre and on the Iwahori subgroup. -/
+theorem center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det {a : A} (ha : a ^ 2 = 1) :
+    𝓩 ⊔ 𝓘 ≤ ((unramifiedCharacter F a : Fˣ →* A).comp GeneralLinearGroup.det).ker :=
+  fun g hg ↦ by
+    obtain ⟨n, hn⟩ := even_normalizedValuation_det_of_mem_center_sup_map_iwahori hg
+    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.coe_ofClass, unramifiedCharacter_apply,
+      hn, ← two_mul, _root_.zpow_mul, zpow_ofNat, ha, _root_.one_zpow]
+
+end UnramifiedCharacter
 
 /-- The **Steinberg projector difference** `ζ_χ = e_H^{ξ ∘ det} - e_{Z GL₂(𝒪)}^{χ ∘ det}`
 attached to a character `χ` of `Fˣ` and a measure `μ` on `GL₂(F) ⧸ Z`. Here `H` is the extended
@@ -296,11 +323,8 @@ theorem integral_steinbergProjectorDifference_mul_eq_neg_one
       fun h ↦ (MonoidHom.domRestrict_apply _ _ h).symm,
     integral_characterIdempotent_mul_eq_zero h₁
       (h := ⟨_, atkinLehnerUnitGL_mem_extendedIwahori hϖ⟩) ?_, zero_sub]
-  -- The unramified quadratic character takes the value `-1` at `det w_ϖ = -ϖ`.
-  have h1 : unramifiedCharacter F (-1 : 𝕜ˣ) (-ϖ) = -1 := by
-    rw [unramifiedCharacter_apply, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ,
-      toAdd_ofAdd, zpow_one]
-  simp [h1, -unramifiedCharacter_apply]
+  simp [unramifiedCharacter_det_atkinLehnerUnitGL (-1 : 𝕜ˣ) hϖ, -unramifiedCharacter_apply,
+    -det_atkinLehnerUnitGL]
 
 /-- If `ζ_χ · (η ∘ det)` descends to the quotient by the centre, then `η² = χ²`. -/
 theorem sq_eq_sq_of_forall_eq_steinbergProjectorDifference_mul

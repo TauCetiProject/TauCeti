@@ -41,6 +41,7 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 ## Main results
 
 * `TauCeti.GL2.mem_extendedIwahori_iff`: `H = Z I ∪ Z I w_ϖ⁻¹`.
+* `TauCeti.GL2.center_le_of_map_iwahori_le`: a subgroup which contains `I` and `w_ϖ²` contains `Z`.
 * `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer`,
   `TauCeti.GL2.extendedIwahori_le_normalizer_map_iwahori`: `w_ϖ` and `H` normalize `I`.
 * `TauCeti.GL2.relIndex_center_sup_map_iwahori_extendedIwahori`: `[H : Z I] = 2`.
@@ -149,6 +150,22 @@ theorem mem_extendedIwahori_iff {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (F
   rw [h, Subgroup.mem_sup_zpowers_iff_of_sq_mem _ hw hsq,
     Subgroup.mem_normalizer_iff.1 hw (g * atkinLehnerUnitGL ϖ), ← mul_assoc, mul_inv_cancel_right]
 
+/-- A subgroup of `GL₂(F)` which contains the Iwahori subgroup and the square of the Atkin–Lehner
+element of a uniformizer contains the centre. -/
+theorem center_le_of_map_iwahori_le {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
+    {S : Subgroup (GL (Fin 2) F)} (hI : 𝓘 ≤ S)
+    (hw : atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ ∈ S) : 𝓩 ≤ S := by
+  rw [atkinLehnerUnitGL_mul_self] at hw
+  rw [GeneralLinearGroup.center_eq_range_scalar]
+  rintro _ ⟨c, rfl⟩
+  obtain ⟨π, hπ, hπϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
+  obtain ⟨u, n, hu, rfl⟩ := exists_eq_mul_zpow_of_irreducible hπ c
+  have hϖ' : Units.mk0 (π : F) (fun h ↦ hπ.ne_zero (Subtype.ext h)) = ϖ := Units.ext hπϖ
+  rw [hϖ', map_mul, map_zpow]
+  refine S.mul_mem (hI ?_) (S.zpow_mem hw n)
+  rw [Valuation.mem_map_iwahori_integer_fin_two_iff]
+  simp [hu]
+
 /-- The determinant of an element of `Z I` has even valuation. -/
 theorem even_normalizedValuation_det_of_mem_center_sup_map_iwahori {g : GL (Fin 2) F}
     (hg : g ∈ 𝓩 ⊔ 𝓘) :
@@ -163,7 +180,8 @@ theorem even_normalizedValuation_det_of_mem_center_sup_map_iwahori {g : GL (Fin 
   rw [map_mul, map_mul, hi1, mul_one, hc, map_mul, toAdd_mul]
   exact ⟨_, rfl⟩
 
-private theorem normalizedValuation_det_atkinLehner {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+/-- The determinant of the Atkin–Lehner element of a uniformizer has normalized valuation `1`. -/
+theorem normalizedValuation_det_atkinLehnerUnitGL {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
     (normalizedValuation F (GeneralLinearGroup.det (atkinLehnerUnitGL ϖ))).toAdd = 1 := by
   rw [det_atkinLehnerUnitGL, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd]
 
@@ -176,7 +194,7 @@ theorem relIndex_center_sup_map_iwahori_extendedIwahori :
   rw [xor_iff_or_and_not_and]
   refine ⟨((mem_extendedIwahori_iff hϖ).1 hb).symm, fun ⟨h1, h2⟩ ↦ ?_⟩
   have h := even_normalizedValuation_det_of_mem_center_sup_map_iwahori h1
-  rw [map_mul, map_mul, toAdd_mul, normalizedValuation_det_atkinLehner hϖ] at h
+  rw [map_mul, map_mul, toAdd_mul, normalizedValuation_det_atkinLehnerUnitGL hϖ] at h
   have := even_normalizedValuation_det_of_mem_center_sup_map_iwahori h2
   grind
 

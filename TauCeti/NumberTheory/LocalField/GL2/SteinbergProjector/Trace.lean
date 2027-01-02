@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.GL2.SteinbergProjector
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterIdempotent
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.FinTwo
+import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
 import TauCeti.RepresentationTheory.Smooth.Iwahori.GL2.Steinberg
 
@@ -52,8 +52,8 @@ vectors on which `H` acts through `ξ ∘ det`, minus the dimension of the space
 
 ## Main results
 
-* `TauCeti.GL2.charEigenspace_center_sup_integralGL`, `TauCeti.GL2.charEigenspace_extendedIwahori`:
-  the vectors on which `Z GL₂(𝒪)` and `H` act through the two characters, in terms of the twist.
+* `TauCeti.GL2.charEigenspace_extendedIwahori`: the vectors on which `H` acts through `ξ ∘ det`, in
+  terms of the twist.
 * `TauCeti.GL2.traceDistributionMod_steinbergProjectorDifferenceMod_eq_sub`: the trace of `ζ_χ` as
   a difference of dimensions, for `ρ` not necessarily irreducible.
 * `TauCeti.GL2.traceDistributionMod_steinbergProjectorDifferenceMod`: the trace of `ζ_χ` on an
@@ -95,46 +95,12 @@ section Eigenspace
 variable {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
   {ρ : Representation k (GL (Fin 2) F) V} {η : GL (Fin 2) F →* kˣ}
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-private theorem charTwist_inv_apply_of_mem_center (hρ : ∀ (z : 𝓩) v, ρ z v = η z • v)
-    {z : GL (Fin 2) F} (hz : z ∈ 𝓩) (v : V) : charTwist η⁻¹ ρ z v = v := by
-  rw [charTwist_apply_apply, hρ ⟨z, hz⟩]
-  simp [Units.smul_def, smul_smul]
-
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- If the centre acts on `ρ` through `η`, the vectors on which `Z GL₂(𝒪)` acts through `η` are the
-vectors of the twist `ρ ⊗ η⁻¹` which are fixed by `GL₂(𝒪)`. -/
-theorem charEigenspace_center_sup_integralGL (hρ : ∀ (z : 𝓩) v, ρ z v = η z • v) :
-    charEigenspace (ρ.comp (𝓩 ⊔ 𝓚).subtype) (η.domRestrict (𝓩 ⊔ 𝓚)) =
-      invariants ((charTwist η⁻¹ ρ).comp (𝓚).subtype) := by
-  ext v
-  have h : η.domRestrict (𝓩 ⊔ 𝓚) = η.comp (𝓩 ⊔ 𝓚).subtype := MonoidHom.ext fun _ ↦ rfl
-  rw [h, charEigenspace_comp_eq_invariants_charTwist, mem_invariants_comp_subtype_iff,
-    mem_invariants_comp_subtype_iff, sup_le_iff, and_iff_right]
-  exact fun z hz ↦ mem_stabilizer.2 (charTwist_inv_apply_of_mem_center hρ hz v)
-
-/-- A subgroup of `GL₂(F)` which contains the Iwahori subgroup and the square of the Atkin–Lehner
-element of a uniformizer contains the centre. -/
-private theorem center_le_of_map_iwahori_le {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
-    {S : Subgroup (GL (Fin 2) F)} (hI : 𝓘 ≤ S)
-    (hw : atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ ∈ S) : 𝓩 ≤ S := by
-  rw [atkinLehnerUnitGL_mul_self] at hw
-  rw [GeneralLinearGroup.center_eq_range_scalar]
-  rintro _ ⟨c, rfl⟩
-  obtain ⟨π, hπ, hπϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
-  obtain ⟨u, n, hu, rfl⟩ := exists_eq_mul_zpow_of_irreducible hπ c
-  have hϖ' : Units.mk0 (π : F) (fun h ↦ hπ.ne_zero (Subtype.ext h)) = ϖ := Units.ext hπϖ
-  rw [hϖ', map_mul, map_zpow]
-  refine S.mul_mem (hI ?_) (S.zpow_mem hw n)
-  rw [Valuation.mem_map_iwahori_integer_fin_two_iff]
-  simp [hu]
-
-/-- Let `ε` be a character of `GL₂(F)` which is trivial on the centre and on the Iwahori subgroup
-`I` and is `-1` at the Atkin–Lehner element `w_ϖ` of a uniformizer. Then, for every character `η`
-of `GL₂(F)`, the vectors on which the extended Iwahori subgroup acts through `ε η` are the vectors
-of the twist `ρ ⊗ η⁻¹` which are fixed by `I` and on which `w_ϖ` acts by `-1`. -/
+/-- Let `ε` be a character of `GL₂(F)` which is trivial on the Iwahori subgroup `I` and is `-1` at
+the Atkin–Lehner element `w_ϖ` of a uniformizer. Then, for every character `η` of `GL₂(F)`, the
+vectors on which the extended Iwahori subgroup acts through `ε η` are the vectors of the twist
+`ρ ⊗ η⁻¹` which are fixed by `I` and on which `w_ϖ` acts by `-1`. -/
 theorem charEigenspace_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
-    {ε : GL (Fin 2) F →* kˣ} (hε : 𝓩 ⊔ 𝓘 ≤ ε.ker) (hw : ε (atkinLehnerUnitGL ϖ) = -1) :
+    {ε : GL (Fin 2) F →* kˣ} (hε : 𝓘 ≤ ε.ker) (hw : ε (atkinLehnerUnitGL ϖ) = -1) :
     charEigenspace (ρ.comp (extendedIwahori F).subtype) ((ε * η).domRestrict (extendedIwahori F)) =
       Module.End.eigenspace (charTwist η⁻¹ ρ (atkinLehnerUnitGL ϖ)) (-1) ⊓
         invariants ((charTwist η⁻¹ ρ).comp (𝓘).subtype) := by
@@ -142,10 +108,11 @@ theorem charEigenspace_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
   set σ := charTwist η⁻¹ ρ with hσ
   -- On `H` the two characters differ by `ε`.
   have h (g : GL (Fin 2) F) : ρ g v = ((ε * η) g : k) • v ↔ σ g v = (ε g : k) • v := by
-    rw [hσ, charTwist_apply_apply, ← Units.smul_def, ← Units.smul_def, ← Units.smul_def, inv_apply,
-      inv_smul_eq_iff, smul_smul, mul_comm, _root_.mul_apply]
+    rw [hσ, charTwist_inv_apply_eq_iff, smul_smul, ← Units.val_mul, mul_comm, _root_.mul_apply]
+  have hεZ : 𝓩 ≤ ε.ker := center_le_of_map_iwahori_le hϖ hε <| by
+    rw [MonoidHom.mem_ker, map_mul, hw, neg_one_mul, neg_neg]
   have hZI (g) (hg : g ∈ 𝓩 ⊔ 𝓘) : ((ε g : kˣ) : k) = 1 := by
-    rw [MonoidHom.mem_ker.1 (hε hg), Units.val_one]
+    rw [MonoidHom.mem_ker.1 (sup_le hεZ hε hg), Units.val_one]
   simp only [mem_charEigenspace_iff, Subtype.forall, Submodule.mem_inf, MonoidHom.comp_apply,
     Subgroup.subtype_apply, MonoidHom.domRestrict_apply, h, Module.End.mem_eigenspace_iff,
     mem_invariants]
@@ -172,43 +139,35 @@ section Trace
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The character `χ ∘ det` of `GL₂(F)`. -/
-local notation "det[" χ "]" =>
-  MonoidHom.comp ((χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ) (GeneralLinearGroup.det (n := Fin 2) (R := F))
+/-- The product of a character `χ` of `Fˣ` and the unramified character with value `-1` at the
+uniformizers. -/
+local notation "ξ[" χ "]" => (unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ)
 
-/-- The unramified character of `Fˣ` with value `-1` at the uniformizers. -/
-local notation "μ₋₁" => (unramifiedCharacter F (-1 : 𝕜ˣ) : Fˣ →ₜ* 𝕜ˣ)
+/-- The restriction to a subgroup `H` of the character `χ ∘ det` of `GL₂(F)`. -/
+local notation "detChar[" χ ", " H "]" =>
+  MonoidHom.domRestrict (MonoidHom.comp ((χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ) GeneralLinearGroup.det) H
 
 /-- The Steinberg representation of `GL₂(F)`. -/
 local notation "𝓢t" => TitsSystem.generalizedSteinberg (glTitsSystem F 1) 𝕜 𝕜 ∅
 
 private theorem isSmoothCharacter_domRestrict_comp_det (χ : Fˣ →ₜ* 𝕜ˣ)
-    (H : Subgroup (GL (Fin 2) F)) : IsSmoothCharacter ((det[χ]).domRestrict H) :=
+    (H : Subgroup (GL (Fin 2) F)) : IsSmoothCharacter detChar[χ, H] :=
   (χ.isSmoothCharacter.comp GeneralLinearGroup.continuous_det).comp continuous_subtypeVal
 
-/-- The character `μ₋₁ ∘ det` is trivial on `Z I`. -/
-private theorem center_sup_map_iwahori_le_ker : 𝓩 ⊔ 𝓘 ≤ (det[μ₋₁]).ker := fun g hg ↦ by
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.coe_ofClass, unramifiedCharacter_apply]
-  exact (even_normalizedValuation_det_of_mem_center_sup_map_iwahori hg).neg_one_zpow
-
 private theorem domRestrict_center_eq_unramifiedCharacter_mul (χ : Fˣ →ₜ* 𝕜ˣ) (z : 𝓩) :
-    (det[χ]).domRestrict 𝓩 z = (det[μ₋₁ * χ]).domRestrict (extendedIwahori F)
+    detChar[χ, 𝓩] z = detChar[ξ[χ], extendedIwahori F]
       ⟨z, center_le_extendedIwahori z.property⟩ := by
-  have h := MonoidHom.mem_ker.1 (center_sup_map_iwahori_le_ker (𝕜 := 𝕜) (mem_sup_left z.property))
+  have h := MonoidHom.mem_ker.1
+    (center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det (neg_one_sq (R := 𝕜ˣ))
+      (mem_sup_left z.property))
   rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass] at h
   simp [h, -unramifiedCharacter_apply]
 
 omit [IsNonarchimedeanLocalField F] in
 private theorem domRestrict_center_eq (χ : Fˣ →ₜ* 𝕜ˣ) (z : 𝓩) :
-    (det[χ]).domRestrict 𝓩 z =
-      (det[χ]).domRestrict (𝓩 ⊔ 𝓚) ⟨z, (le_sup_left : 𝓩 ≤ 𝓩 ⊔ 𝓚) z.property⟩ := by
+    detChar[χ, 𝓩] z =
+      detChar[χ, 𝓩 ⊔ 𝓚] ⟨z, (le_sup_left : 𝓩 ≤ 𝓩 ⊔ 𝓚) z.property⟩ := by
   simp
-
-/-- The character `μ₋₁ ∘ det` is `-1` at the Atkin–Lehner elements. -/
-private theorem unramifiedCharacter_det_atkinLehnerUnitGL {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
-    det[μ₋₁] (atkinLehnerUnitGL ϖ) = -1 := by
-  rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, det_atkinLehnerUnitGL, unramifiedCharacter_apply,
-    normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd, zpow_one]
 
 variable [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))]
   (μ : Measure (GL (Fin 2) F ⧸ center (GL (Fin 2) F))) (χ : Fˣ →ₜ* 𝕜ˣ)
@@ -216,14 +175,15 @@ variable [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))]
 /-- **The Steinberg projector difference as a test function.** The function `ζ_χ`
 (`TauCeti.GL2.steinbergProjectorDifference`) is locally constant, has compact support modulo the
 centre, and transforms under the centre by the inverse of `χ ∘ det`. -/
-def steinbergProjectorDifferenceMod : compactlySupportedMod ((det[χ]).domRestrict 𝓩)⁻¹ :=
-  characterIdempotentMod μ isOpen_extendedIwahori isCompact_image_extendedIwahori
-      (ψ := (det[μ₋₁ * χ]).domRestrict (extendedIwahori F))
+def steinbergProjectorDifferenceMod : compactlySupportedMod (detChar[χ, 𝓩])⁻¹ :=
+  characterIdempotentMod (extendedIwahori F) μ isOpen_extendedIwahori
+      isCompact_image_extendedIwahori
+      (ψ := detChar[ξ[χ], extendedIwahori F])
       (isSmoothCharacter_domRestrict_comp_det _ _) center_le_extendedIwahori
       (domRestrict_center_eq_unramifiedCharacter_mul χ) -
-    characterIdempotentMod μ (isOpen_center_sup_integralGL_integer F (Fin 2))
+    characterIdempotentMod (𝓩 ⊔ 𝓚) μ (isOpen_center_sup_integralGL_integer F (Fin 2))
       (isCompact_image_center_sup_integralGL_integer F (Fin 2))
-      (ψ := (det[χ]).domRestrict (𝓩 ⊔ 𝓚))
+      (ψ := detChar[χ, 𝓩 ⊔ 𝓚])
       (isSmoothCharacter_domRestrict_comp_det _ _) le_sup_left
       (domRestrict_center_eq χ)
 
@@ -247,12 +207,11 @@ of vectors on which the extended Iwahori subgroup acts through `ξ ∘ det`, whe
 of `χ` and the unramified character with value `-1` at the uniformizers, and of the space of vectors
 on which `Z GL₂(𝒪)` acts through `χ ∘ det`. -/
 theorem traceDistributionMod_steinbergProjectorDifferenceMod_eq_sub
-    (hρ : ∀ (z : 𝓩) v, ρ z v = (det[χ]).domRestrict 𝓩 z • v) :
+    (hρ : ∀ (z : 𝓩) v, ρ z v = detChar[χ, 𝓩] z • v) :
     ρ.traceDistributionMod hρ hG (steinbergProjectorDifferenceMod μ χ) (ofMeasureRCLike 𝕜 μ) =
       Module.finrank 𝕜 (charEigenspace (ρ.comp (extendedIwahori F).subtype)
-        ((det[μ₋₁ * χ]).domRestrict (extendedIwahori F))) -
-      Module.finrank 𝕜 (charEigenspace (ρ.comp (𝓩 ⊔ 𝓚).subtype)
-        ((det[χ]).domRestrict (𝓩 ⊔ 𝓚))) := by
+        detChar[ξ[χ], extendedIwahori F]) -
+      Module.finrank 𝕜 (charEigenspace (ρ.comp (𝓩 ⊔ 𝓚).subtype) detChar[χ, 𝓩 ⊔ 𝓚]) := by
   rw [steinbergProjectorDifferenceMod, map_sub, LinearMap.sub_apply,
     traceDistributionMod_characterIdempotentMod, traceDistributionMod_characterIdempotentMod]
 
@@ -261,33 +220,38 @@ open scoped Classical in
 which the centre acts through `χ ∘ det`: it is `1` on the twist `St ⊗ (χ ∘ det)` of the Steinberg
 representation, `-1` on the character `χ ∘ det`, and `0` otherwise. -/
 theorem traceDistributionMod_steinbergProjectorDifferenceMod [ρ.IsIrreducible]
-    (hρ : ∀ (z : 𝓩) v, ρ z v = (det[χ]).domRestrict 𝓩 z • v) :
+    (hρ : ∀ (z : 𝓩) v, ρ z v = detChar[χ, 𝓩] z • v) :
     ρ.traceDistributionMod hρ hG (steinbergProjectorDifferenceMod μ χ) (ofMeasureRCLike 𝕜 μ) =
-      (if Nonempty (ρ.Equiv (charTwist det[χ] 𝓢t)) then 1 else 0) -
-        if Nonempty (ρ.Equiv (ofLinearCharacter det[χ])) then 1 else 0 := by
+      (if Nonempty (ρ.Equiv
+        (charTwist ((χ : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2))) 𝓢t)) then 1 else 0) -
+      if Nonempty (ρ.Equiv
+        (ofLinearCharacter ((χ : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2)))))
+      then 1 else 0 := by
+  set δ : GL (Fin 2) F →* 𝕜ˣ := (χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det with hδ
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
   have : CompactSpace 𝓚 := isCompact_iff_compactSpace.1 (isCompact_integralGL_integer F (Fin 2))
   have h := open IsIrreducible in
     finrank_eigenspace_neg_one_inf_invariants_iwahori_fin_two_add_eq_finrank_spherical_add
-      (ρ := charTwist (det[χ])⁻¹ ρ) hϖ (hasUnitProOrder_of_algebra 𝕜)
-      (LinearMap.ext (charTwist_inv_apply_of_mem_center hρ (scalar_mem_center ϖ)))
-  have hdet : det[μ₋₁ * χ] = det[μ₋₁] * det[χ] := rfl
+      (ρ := charTwist δ⁻¹ ρ) hϖ (hasUnitProOrder_of_algebra 𝕜)
+      (LinearMap.ext fun v ↦ charTwist_inv_apply_eq_iff.2 (hρ ⟨_, scalar_mem_center ϖ⟩ v))
+  have hdet : (ξ[χ] : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2)) =
+      (unramifiedCharacter F (-1 : 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det * δ :=
+    MonoidHom.ext fun g ↦ by simp [hδ]
   rw [traceDistributionMod_steinbergProjectorDifferenceMod_eq_sub, hdet,
-    charEigenspace_extendedIwahori hϖ center_sup_map_iwahori_le_ker
-      (unramifiedCharacter_det_atkinLehnerUnitGL hϖ), charEigenspace_center_sup_integralGL hρ]
-  have h1 : (charTwist (det[χ])⁻¹ ρ).IsTrivial ↔ Nonempty (ρ.Equiv (ofLinearCharacter det[χ])) := by
+    charEigenspace_extendedIwahori hϖ
+      (le_sup_right.trans (center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det neg_one_sq))
+      (unramifiedCharacter_det_atkinLehnerUnitGL (-1) hϖ), MonoidHom.domRestrict_eq_comp_subtype,
+    charEigenspace_comp_subtype_sup_eq_invariants_charTwist hρ]
+  have h1 : (charTwist δ⁻¹ ρ).IsTrivial ↔ Nonempty (ρ.Equiv (ofLinearCharacter δ)) := by
     rw [IsIrreducible.nonempty_equiv_ofLinearCharacter_iff ‹_›]
     refine ⟨fun h g ↦ LinearMap.ext fun v ↦ ?_, fun h ↦ ⟨fun g ↦ LinearMap.ext fun v ↦ ?_⟩⟩
-    · have := isTrivial_apply (charTwist (det[χ])⁻¹ ρ) g v
-      rw [charTwist_apply_apply, ← Units.smul_def, inv_apply, inv_smul_eq_iff] at this
-      simpa [Units.smul_def] using this
-    · rw [charTwist_apply_apply, ← Units.smul_def, inv_apply, inv_smul_eq_iff]
-      simp [h g, Units.smul_def]
-  have h2 : Nonempty ((charTwist (det[χ])⁻¹ ρ).Equiv 𝓢t) ↔
-      Nonempty (ρ.Equiv (charTwist det[χ] 𝓢t)) := by
+    · simpa using charTwist_inv_apply_eq_iff.1 (isTrivial_apply (charTwist δ⁻¹ ρ) g v)
+    · exact charTwist_inv_apply_eq_iff.2 (by simp [h g])
+  have h2 : Nonempty ((charTwist δ⁻¹ ρ).Equiv 𝓢t) ↔
+      Nonempty (ρ.Equiv (charTwist δ 𝓢t)) := by
     refine ⟨fun ⟨e⟩ ↦ ⟨?_⟩, fun ⟨e⟩ ↦ ⟨?_⟩⟩
-    · simpa using e.charTwist det[χ]
-    · simpa using e.charTwist (det[χ])⁻¹
+    · simpa using e.charTwist δ
+    · simpa using e.charTwist δ⁻¹
   simp only [h1, h2] at h
   rw [sub_eq_sub_iff_add_eq_add, add_comm (ite _ _ _)]
   exact_mod_cast h
@@ -295,8 +259,9 @@ theorem traceDistributionMod_steinbergProjectorDifferenceMod [ρ.IsIrreducible]
 /-- **`ζ_χ` has trace `0` on the infinite-dimensional irreducible representations** other than
 `St ⊗ (χ ∘ det)` on which the centre acts through `χ ∘ det`. -/
 theorem traceDistributionMod_steinbergProjectorDifferenceMod_eq_zero [ρ.IsIrreducible]
-    (hρ : ∀ (z : 𝓩) v, ρ z v = (det[χ]).domRestrict 𝓩 z • v) (hV : ¬ FiniteDimensional 𝕜 V)
-    (hSt : IsEmpty (ρ.Equiv (charTwist det[χ] 𝓢t))) :
+    (hρ : ∀ (z : 𝓩) v, ρ z v = detChar[χ, 𝓩] z • v) (hV : ¬ FiniteDimensional 𝕜 V)
+    (hSt : IsEmpty (ρ.Equiv
+      (charTwist ((χ : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2))) 𝓢t))) :
     ρ.traceDistributionMod hρ hG (steinbergProjectorDifferenceMod μ χ) (ofMeasureRCLike 𝕜 μ) =
       0 := by
   rw [traceDistributionMod_steinbergProjectorDifferenceMod, ite_eq_right (not_nonempty_iff.2 hSt),
@@ -305,8 +270,8 @@ theorem traceDistributionMod_steinbergProjectorDifferenceMod_eq_zero [ρ.IsIrred
 /-- **`ζ_χ` has trace `1` on the twist `St ⊗ (χ ∘ det)`** of the Steinberg representation, that is,
 on every representation `ρ` equivalent to it. -/
 theorem traceDistributionMod_steinbergProjectorDifferenceMod_eq_one
-    (hρ : ∀ (z : 𝓩) v, ρ z v = (det[χ]).domRestrict 𝓩 z • v)
-    (e : ρ.Equiv (charTwist det[χ] 𝓢t)) :
+    (hρ : ∀ (z : 𝓩) v, ρ z v = detChar[χ, 𝓩] z • v)
+    (e : ρ.Equiv (charTwist ((χ : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2))) 𝓢t)) :
     ρ.traceDistributionMod hρ hG (steinbergProjectorDifferenceMod μ χ) (ofMeasureRCLike 𝕜 μ) =
       1 := by
   have : CompactSpace 𝓚 := isCompact_iff_compactSpace.1 (isCompact_integralGL_integer F (Fin 2))
@@ -327,7 +292,7 @@ theorem traceDistributionMod_steinbergProjectorDifferenceMod_eq_one
     (invariants_integralGL_generalizedSteinberg_eq_bot Set.empty_ne_univ hK) v fun g ↦ ?_)
   have hg := congr($(h g) v)
   rw [charTwist_apply_apply] at hg
-  exact smul_right_injective _ (Units.ne_zero (det[χ] g)) hg
+  exact smul_right_injective _ (Units.ne_zero _) hg
 
 end Representation
 
@@ -335,12 +300,16 @@ open scoped Classical in
 /-- **The trace of `ζ_χ` on the one-dimensional representations** `η ∘ det` with the same central
 character as `χ ∘ det`: it is `-1` for `η = χ`, and `0` otherwise. -/
 theorem traceDistributionMod_steinbergProjectorDifferenceMod_ofLinearCharacter {η : Fˣ →ₜ* 𝕜ˣ}
-    (hη : ∀ (z : 𝓩) a, ofLinearCharacter det[η] z a = (det[χ]).domRestrict 𝓩 z • a) :
-    haveI : (ofLinearCharacter det[η]).IsSmooth := isSmooth_ofLinearCharacter_iff.2 <|
-      η.isSmoothCharacter.comp GeneralLinearGroup.continuous_det
-    (ofLinearCharacter det[η]).traceDistributionMod hη hG (steinbergProjectorDifferenceMod μ χ)
-      (ofMeasureRCLike 𝕜 μ) = if η = χ then -1 else 0 := by
-  have h0 : IsSmoothCharacter det[η] :=
+    (hη : ∀ (z : 𝓩) a,
+      ofLinearCharacter ((η : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2))) z a =
+        detChar[χ, 𝓩] z • a) :
+    haveI : (ofLinearCharacter
+        ((η : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2)))).IsSmooth :=
+      isSmooth_ofLinearCharacter_iff.2 <| η.isSmoothCharacter.comp GeneralLinearGroup.continuous_det
+    (ofLinearCharacter
+      ((η : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2)))).traceDistributionMod hη hG
+      (steinbergProjectorDifferenceMod μ χ) (ofMeasureRCLike 𝕜 μ) = if η = χ then -1 else 0 := by
+  have h0 : IsSmoothCharacter ((η : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2))) :=
     η.isSmoothCharacter.comp GeneralLinearGroup.continuous_det
   have := isSmooth_ofLinearCharacter_iff.2 h0
   rw [traceDistributionMod_ofLinearCharacter hG h0 (fun z ↦ by

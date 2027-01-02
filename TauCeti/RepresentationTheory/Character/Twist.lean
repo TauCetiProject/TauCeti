@@ -60,6 +60,8 @@ representation need neither.
 
 * `Representation.charTwist_one` and `Representation.charTwist_charTwist`: twisting is an action of
   the character group `G →* kˣ`.
+* `Representation.charTwist_inv_apply_eq_iff`: the twist by `χ⁻¹` maps `v` to `w` exactly when
+  `ρ g v = χ g • w`.
 * `Representation.charTwist_trivial`: twisting the trivial representation of the line gives the
   one-dimensional representation of the character.
 * `Representation.lid_ofLinearCharacter_tprod_apply` and
@@ -148,6 +150,12 @@ theorem charTwist_apply (χ : G →* kˣ) (ρ : Representation k G V) (g : G) :
 theorem charTwist_apply_apply (χ : G →* kˣ) (ρ : Representation k G V) (g : G) (v : V) :
     charTwist χ ρ g v = (χ g : k) • ρ g v :=
   (rfl)
+
+/-- The twist of `ρ` by `χ⁻¹` maps `v` to `w` exactly when `ρ g` maps `v` to `χ g • w`. -/
+theorem charTwist_inv_apply_eq_iff {χ : G →* kˣ} {ρ : Representation k G V} {g : G} {v w : V} :
+    charTwist χ⁻¹ ρ g v = w ↔ ρ g v = (χ g : k) • w := by
+  rw [charTwist_apply_apply, inv_apply, ← Units.smul_def, inv_smul_eq_iff,
+    Units.smul_def]
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
