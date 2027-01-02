@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.LocallyConstant.Basic
-public import Mathlib.Topology.Sets.Closeds
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Rank
+public import TauCeti.AlgebraicGeometry.Scheme.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
@@ -75,32 +72,6 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
-/-- Two bases of an `𝒪_X`-module over open neighbourhoods of a common point have the same number of
-elements, as soon as the first is finite (the second is then finite too). -/
-theorem natCard_generatingSections_eq_of_mem
-    {M : X.Modules} {U V : X.Opens} {x : X} (hU : x ∈ U) (hV : x ∈ V)
-    (σ : (M.over U).GeneratingSections) (τ : (M.over V).GeneratingSections)
-    [IsIso σ.π] [IsIso τ.π] [Finite σ.I] : Nat.card σ.I = Nat.card τ.I := by
-  let W : X.Opens := U ⊓ V
-  have : Nonempty W := ⟨⟨x, hU, hV⟩⟩
-  let f : W ⟶ U := homOfLE inf_le_left
-  let g : W ⟶ V := homOfLE inf_le_right
-  have : σ.IsFiniteType := ⟨inferInstance⟩
-  have : Finite (σ.restrict f).I :=
-    (SheafOfModules.GeneratingSections.isFiniteType_restrict σ f).finite
-  have := SheafOfModules.GeneratingSections.isIso_restrict_π σ f
-  have := SheafOfModules.GeneratingSections.isIso_restrict_π τ g
-  -- The ring of sections of the restricted structure sheaf over the terminal object of the slice
-  -- is `Γ(X, W)`, which is nonzero because `W` is nonempty.
-  have : Nontrivial ((SheafOfModules.ringCatSheaf (X.sheaf.over W)).obj.obj
-      (Opposite.op (Over.mk (𝟙 W)))) := inferInstanceAs (Nontrivial Γ(X, W))
-  rw [← congrArg Nat.card (SheafOfModules.GeneratingSections.restrict_I σ f),
-    ← congrArg Nat.card (SheafOfModules.GeneratingSections.restrict_I τ g)]
-  -- The isomorphism is elaborated on its own: against the expected type, phrased with the
-  -- structure sheaf of the slice, instance search does not find the `IsIso` instances above.
-  exact SheafOfModules.natCard_eq_of_iso_free (R := X.sheaf.over W)
-    (asIso (σ.restrict f).π ≪≫ (asIso (τ.restrict g).π).symm :) (Opposite.op (Over.mk (𝟙 W)))
-
 namespace FiniteLocallyFreeSheaf
 
 attribute [local instance] preservesBinaryBiproducts_of_preservesBinaryProducts
@@ -109,41 +80,27 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBinaryProducts
 point. -/
 theorem exists_generatingSections (E : FiniteLocallyFreeSheaf X) (x : X) :
     ∃ (U : X.Opens) (_ : x ∈ U) (σ : (E.obj.over U).GeneratingSections),
-      IsIso σ.π ∧ Finite σ.I := by
-  obtain ⟨q, hq, hq'⟩ :=
-    (SheafOfModules.isFiniteLocallyFree_iff_exists_isLocallyFreeData_isFiniteType E.obj).1
-      E.property
-  obtain ⟨i, hi⟩ := ((Opens.coversTop_iff _ _).1 q.coversTop).exists_mem x
-  exact ⟨q.X i, hi, q.generators i, hq.isIso i, (hq'.isFiniteType i).finite⟩
-
-/-- The number of elements of a finite basis of `E` over a neighbourhood of `x`, for the basis
-chosen by `exists_generatingSections`. -/
-private def rankAt (E : FiniteLocallyFreeSheaf X) (x : X) : ℕ :=
-  Nat.card (E.exists_generatingSections x).choose_spec.choose_spec.choose.I
-
-private theorem rankAt_eq (E : FiniteLocallyFreeSheaf X) {U : X.Opens} {x : X} (hx : x ∈ U)
-    (σ : (E.obj.over U).GeneratingSections) [IsIso σ.π] :
-    E.rankAt x = Nat.card σ.I := by
-  obtain ⟨_, _⟩ := (E.exists_generatingSections x).choose_spec.choose_spec.choose_spec
-  exact natCard_generatingSections_eq_of_mem
-    (E.exists_generatingSections x).choose_spec.choose hx _ σ
+      IsIso σ.π ∧ Finite σ.I :=
+  _root_.SheafOfModules.isFiniteLocallyFree.exists_generatingSections (R := X.sheaf) E.property x
 
 /-- The rank of a finite locally free sheaf `E` on `X`, as a locally constant function on `X`.
 Its value at `x` is the number of elements of a basis of `E` over any open neighbourhood of `x`
 on which `E` is free (`rank_apply_eq_natCard`). -/
-def rank (E : FiniteLocallyFreeSheaf X) : LocallyConstant X ℕ where
-  toFun := E.rankAt
-  isLocallyConstant := by
-    refine (IsLocallyConstant.iff_exists_open _).2 fun x ↦ ?_
-    obtain ⟨U, hx, σ, _, _⟩ := E.exists_generatingSections x
-    exact ⟨U, U.isOpen, hx, fun y hy ↦ by rw [E.rankAt_eq hy σ, E.rankAt_eq hx σ]⟩
+def rank (E : FiniteLocallyFreeSheaf X) : LocallyConstant X ℕ :=
+  _root_.SheafOfModules.isFiniteLocallyFree.rank (R := X.sheaf) E.property
+
+/-- The rank of a finite locally free sheaf on a scheme is its rank as a sheaf of modules over
+`X.sheaf`. -/
+theorem rank_def (E : FiniteLocallyFreeSheaf X) :
+    E.rank = _root_.SheafOfModules.isFiniteLocallyFree.rank (R := X.sheaf) E.property :=
+  (rfl)
 
 /-- The rank of `E` at `x` is the number of elements of any basis of `E` over an open
 neighbourhood of `x`. -/
 theorem rank_apply_eq_natCard (E : FiniteLocallyFreeSheaf X) {U : X.Opens} {x : X}
     (hx : x ∈ U) (σ : (E.obj.over U).GeneratingSections) [IsIso σ.π] :
     E.rank x = Nat.card σ.I :=
-  E.rankAt_eq hx σ
+  _root_.SheafOfModules.isFiniteLocallyFree.rank_apply_eq_natCard (R := X.sheaf) E.property hx σ
 
 /-- **Local frames.** A finite locally free sheaf `E` has a local frame of `rank E x` sections
 near every point `x`: there are an open neighbourhood `V` of `x` and sections `t i` of `E` over `V`,
@@ -180,13 +137,8 @@ private theorem rank_apply_eq_natCard_of_obj_eq (E : FiniteLocallyFreeSheaf X) {
 
 /-- Isomorphic finite locally free sheaves have the same rank. -/
 theorem rank_eq_of_iso {E F : FiniteLocallyFreeSheaf X} (e : E.obj ≅ F.obj) :
-    E.rank = F.rank := by
-  ext x
-  obtain ⟨U, hx, σ, hσ, -⟩ := E.exists_generatingSections x
-  let p := ((SheafOfModules.overFunctor X.ringCatSheaf U).mapIso e).hom
-  rw [E.rank_apply_eq_natCard hx σ, F.rank_apply_eq_natCard_of_obj_eq rfl hx (σ.ofEpi p)
-    (SheafOfModules.GeneratingSections.isIso_ofEpi_π σ p hσ),
-    SheafOfModules.GeneratingSections.ofEpi_I]
+    E.rank = F.rank :=
+  _root_.SheafOfModules.isFiniteLocallyFree.rank_eq_of_iso (R := X.sheaf) E.property e
 
 /-- The free sheaf on a finite type `I` has rank `|I|` at every point. -/
 @[simp]
@@ -285,26 +237,13 @@ theorem isZero_obj_iff_forall_rank_eq_zero (E : FiniteLocallyFreeSheaf X) :
     ((TauCeti.SheafOfModules.isZero_free _).of_iso (asIso (σ x).π).symm)).of_iso
       ((Scheme.Modules.overFunctorEquiv (U x)).app E.obj).symm
 
-/-- Two finite locally free sheaves are free on finite bases over a common open neighbourhood of
-each point: the intersection of neighbourhoods on which each of them is free. -/
-private theorem exists_generatingSections_pair (E F : FiniteLocallyFreeSheaf X) (x : X) :
-    ∃ (W : X.Opens) (_ : x ∈ W) (σ : (E.obj.over W).GeneratingSections)
-      (τ : (F.obj.over W).GeneratingSections), IsIso σ.π ∧ Finite σ.I ∧ IsIso τ.π ∧ Finite τ.I := by
-  obtain ⟨U, hxU, σ, hσ, hI⟩ := E.exists_generatingSections x
-  obtain ⟨V, hxV, τ, hτ, hJ⟩ := F.exists_generatingSections x
-  have : σ.IsFiniteType := ⟨hI⟩
-  have : τ.IsFiniteType := ⟨hJ⟩
-  exact ⟨U ⊓ V, ⟨hxU, hxV⟩, σ.restrict (homOfLE inf_le_left), τ.restrict (homOfLE inf_le_right),
-    SheafOfModules.GeneratingSections.isIso_restrict_π σ _,
-    (SheafOfModules.GeneratingSections.isFiniteType_restrict σ _).finite,
-    SheafOfModules.GeneratingSections.isIso_restrict_π τ _,
-    (SheafOfModules.GeneratingSections.isFiniteType_restrict τ _).finite⟩
-
 /-- The rank of a direct sum is the sum of the ranks of its summands. -/
 @[simp]
 theorem rank_biprod_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
     (E ⊞ F).rank x = E.rank x + F.rank x := by
-  obtain ⟨W, hx, σ, τ, hσ, hI, hτ, hJ⟩ := exists_generatingSections_pair E F x
+  obtain ⟨W, hx, σ, τ, hσ, hI, hτ, hJ⟩ :=
+    _root_.SheafOfModules.isFiniteLocallyFree.exists_generatingSections_pair (R := X.sheaf)
+      E.property F.property x
   have : σ.IsFiniteType := ⟨hI⟩
   have : τ.IsFiniteType := ⟨hJ⟩
   -- The direct sum of the two bases, transported to the restriction of the direct sum.
@@ -322,30 +261,10 @@ theorem rank_biprod_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
 @[simp]
 theorem rank_tensor_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
     (E ⊗ F).rank x = E.rank x * F.rank x := by
-  obtain ⟨W, hx, σ, τ, hσ, hI, hτ, hJ⟩ := exists_generatingSections_pair E F x
-  -- The monoidal structure on sheaves of modules is stated over sheaves of commutative rings, and
-  -- instance search does not recognize `X.ringCatSheaf.over W` as the restriction of `X.sheaf`.
-  let _ : MonoidalCategory
-      (_root_.SheafOfModules.{u} (X.ringCatSheaf.over W)) :=
-    SheafOfModules.monoidalCategory (X.sheaf.over W)
-  -- The basis of the free sheaf on `σ.I × τ.I`, transported to the restriction of the tensor
-  -- product.
-  let e : (E ⊗ F).obj.over W ≅
-      _root_.SheafOfModules.free (R := X.ringCatSheaf.over W) (σ.I × τ.I) :=
-    (SheafOfModules.overFunctor X.ringCatSheaf W).mapIso
-        (Functor.Monoidal.μIso (ObjectProperty.ι (Scheme.Modules.isFiniteLocallyFree X))
-          E F).symm ≪≫
-      SheafOfModules.overTensorIso E.obj F.obj W ≪≫
-      tensorIso (asIso σ.π).symm (asIso τ.π).symm ≪≫ SheafOfModules.freeTensorFreeIso σ.I τ.I
-  let ρ := SheafOfModules.GeneratingSections.equivOfIso e.symm
-    (_root_.SheafOfModules.free.generatingSections (σ.I × τ.I))
-  have : Finite ρ.I := by
-    rw [SheafOfModules.GeneratingSections.equivOfIso_apply_I,
-      _root_.SheafOfModules.free.generatingSections_I]
-    infer_instance
-  rw [(E ⊗ F).rank_apply_eq_natCard hx ρ, E.rank_apply_eq_natCard hx σ,
-    F.rank_apply_eq_natCard hx τ, SheafOfModules.GeneratingSections.equivOfIso_apply_I,
-    _root_.SheafOfModules.free.generatingSections_I, Nat.card_prod]
+  -- The closing `rfl` of `rw` identifies the underlying module of `E ⊗ F` with `E.obj ⊗ F.obj`,
+  -- which holds by `ObjectProperty.tensorObj_obj`.
+  rw [rank_def, rank_def, rank_def, ← mul_apply,
+    ← _root_.SheafOfModules.isFiniteLocallyFree.rank_tensor (R := X.sheaf) E.property F.property]
 
 /-- The rank locus of `E` in rank `n`: the clopen set of points at which `E` has rank `n`. -/
 def rankLocus (E : FiniteLocallyFreeSheaf X) (n : ℕ) : TopologicalSpace.Clopens X :=

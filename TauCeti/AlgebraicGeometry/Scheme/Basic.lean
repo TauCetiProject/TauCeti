@@ -10,10 +10,12 @@ public import Mathlib.AlgebraicGeometry.Scheme
 /-!
 # Basic facts about morphisms of schemes
 
-Basic facts about the underlying spaces and global section maps of morphisms of schemes.
+Basic facts about the underlying spaces and global section maps of morphisms of schemes, and
+nontriviality of the stalks of the structure sheaf.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.nontrivial_sheaf_stalk`: the stalks of `X.sheaf` are nontrivial.
 * `AlgebraicGeometry.Scheme.Hom.image_comp`: the image under a composite is the image of the
   image.
 * `AlgebraicGeometry.Scheme.Hom.preimage_preimage_eq_of_comp_eq`: inverse images along the two sides
@@ -32,6 +34,15 @@ Basic facts about the underlying spaces and global section maps of morphisms of 
 public section
 
 open CategoryTheory
+
+namespace AlgebraicGeometry.Scheme
+
+/-- The stalks of `X.sheaf` are nontrivial. Instance search does not see that they are those of
+`X.presheaf`. -/
+instance nontrivial_sheaf_stalk (X : Scheme) (x : X) : Nontrivial (X.sheaf.presheaf.stalk x) :=
+  inferInstanceAs (Nontrivial (X.presheaf.stalk x))
+
+end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.Hom
 
