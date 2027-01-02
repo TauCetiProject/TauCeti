@@ -29,6 +29,11 @@ comodule to its regular target comodule.
   categories, which is faithful.
 * `CoalgHom.toComoduleHom`: a coalgebra morphism as a morphism of regular comodules.
 
+## Main results
+
+* `CoalgHom.corestrictCoact_mem_range_lTensor`: the coaction of the corestriction of `M` along
+  `f : C → D` takes values in `M ⊗ f(C)`.
+
 ## References
 
 This is the standard corestriction of comodules along a coalgebra morphism; see for example
@@ -96,6 +101,14 @@ theorem corestrictCoact_apply (f : C →ₗc[R] D) (m : M) :
     corestrictCoact (R := R) (C := C) (D := D) (M := M) f m =
       TensorProduct.map LinearMap.id f.toLinearMap (coact (R := R) (C := C) (M := M) m) :=
   rfl
+
+/-- The corestriction of a coaction along a coalgebra map `f : C → D` takes values in the image of
+`M ⊗ g`, for every linear map `g : P → D` whose image contains the image of `f`. -/
+theorem _root_.CoalgHom.corestrictCoact_mem_range_lTensor {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : C →ₗc[R] D) {g : P →ₗ[R] D} (h : LinearMap.range f.toLinearMap ≤ LinearMap.range g)
+    (m : M) : corestrictCoact f m ∈ LinearMap.range (g.lTensor M) := by
+  rw [corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+  exact TensorProduct.range_map_mono le_rfl h (LinearMap.mem_range_self _ _)
 
 /-- The coaction of `Corestrict f` evaluates as `(id ⊗ f) (ρ m)`. -/
 @[simp]

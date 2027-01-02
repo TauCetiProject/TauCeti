@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.RingTheory.Idempotents.Connected.Pi
 
 /-!
@@ -26,12 +27,18 @@ transversal of `N` in `N ⋊ Γ` (`TauCeti.ConstantGroup.IsSplitExtension.isRigh
 
 * `BialgHom.IsRightTransversal`: the condition above.
 * `BialgHom.IsRightTransversal.algEquiv`: the coordinate ring of `L` is `ι → D`.
+* `BialgHom.IsRightTransversal.extendByZero`: the extension by zero of a function on `N` from the
+  coset `N * s i` to `L`.
 * `BialgHom.IsRightTransversal.tensorEquiv`: the functions on `L` with values in a module `M` are
   the families of functions on `N` with values in `M`.
 
 ## Main results
 
 * `BialgHom.IsRightTransversal.tensor_ext`: functions on `L` are equal if they agree on each coset.
+* `BialgHom.IsRightTransversal.rTensor_comp_comul_comp_extendByZero`,
+  `BialgHom.IsRightTransversal.lTensor_comp_comul_comp_extendByZero`: extension by zero from a coset
+  commutes with the left translations by `N`, and extension by zero from `N` commutes with the right
+  translations by `N`.
 * `BialgHom.IsRightTransversal.bijective_map_comp_comul`: restriction to `N` and evaluation at the
   points `s i` give a product decomposition of the coordinate ring of `L`.
 * `BialgHom.IsRightTransversal.mul_injective`: over a nontrivial algebra, `n * s i` determines `n`
@@ -87,11 +94,74 @@ noncomputable def algEquiv : C ≃ₐ[R] (ι → D) :=
 theorem algEquiv_apply (x : C) (i : ι) : hs.algEquiv x i = f.restrictMulRight (s i) x :=
   (rfl)
 
+/-- The component at `i` of `algEquiv`, as a linear map, is `x ↦ (n ↦ x (n * s i))`. -/
+@[simp]
+theorem proj_comp_toLinearMap_algEquiv (i : ι) :
+    LinearMap.proj i ∘ₗ hs.algEquiv.toLinearMap = (f.restrictMulRight (s i)).toLinearMap :=
+  LinearMap.ext fun x ↦ hs.algEquiv_apply x i
+
 /-- The function on `L` given by a family `y` of functions on `N` is `n * s i ↦ y i n`. -/
 @[simp]
 theorem restrictMulRight_algEquiv_symm (y : ι → D) (i : ι) :
     f.restrictMulRight (s i) (hs.algEquiv.symm y) = y i := by
   rw [← hs.algEquiv_apply, AlgEquiv.apply_symm_apply]
+
+section ExtendByZero
+
+/-- **Extension by zero.** A function `y` on `N` gives the function on `L` which is `n * s i ↦ y n`
+on the coset `N * s i` and `0` on the other cosets. -/
+noncomputable def extendByZero (i : ι) : D →ₗ[R] C :=
+  letI := Classical.decEq ι
+  hs.algEquiv.symm.toLinearMap ∘ₗ LinearMap.single R (fun _ : ι ↦ D) i
+
+/-- The restrictions of `extendByZero i y` to the cosets of `N`. -/
+@[simp]
+theorem restrictMulRight_extendByZero [DecidableEq ι] (i j : ι) (y : D) :
+    f.restrictMulRight (s j) (hs.extendByZero i y) = if j = i then y else 0 := by
+  rw [extendByZero, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    restrictMulRight_algEquiv_symm, LinearMap.single_apply]
+  -- `extendByZero` uses the classical decidability of equality on `ι`; `convert` identifies it with
+  -- the given one.
+  convert Pi.single_apply i y j
+
+/-- The restrictions of `extendByZero i y` to the cosets of `N`, as linear maps in `y`. -/
+theorem restrictMulRight_comp_extendByZero [DecidableEq ι] (i j : ι) :
+    (f.restrictMulRight (s j)).toLinearMap ∘ₗ hs.extendByZero i = if j = i then .id else 0 := by
+  ext y
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, restrictMulRight_extendByZero]
+  split_ifs <;> simp
+
+/-- If `s i` is the identity, then the coset `N * s i` is `N`, and `extendByZero i y` restricts to
+`y` on `N`. -/
+@[simp]
+theorem apply_extendByZero {i : ι} (hi : s i = 1) (y : D) : f (hs.extendByZero i y) = y := by
+  classical
+  simpa [hi] using hs.restrictMulRight_extendByZero i i y
+
+/-- The function `extendByZero i 1` is the indicator function of the coset `N * s i`, and its
+product with `x` is the extension by zero of the restriction of `x`. -/
+theorem extendByZero_restrictMulRight (i : ι) (x : C) :
+    hs.extendByZero i (f.restrictMulRight (s i) x) = x * hs.extendByZero i 1 := by
+  classical
+  refine hs.algEquiv.injective (funext fun j ↦ ?_)
+  simp only [algEquiv_apply, map_mul, restrictMulRight_extendByZero]
+  split_ifs with h
+  · rw [h, mul_one]
+  · rw [mul_zero]
+
+/-- If `s i` is the identity, then extending the restriction of `x` to `N` by zero multiplies `x` by
+the indicator function of `N`. -/
+theorem extendByZero_apply {i : ι} (hi : s i = 1) (x : C) :
+    hs.extendByZero i (f x) = x * hs.extendByZero i 1 := by
+  simpa [hi] using hs.extendByZero_restrictMulRight i x
+
+/-- If `s i` is the identity, then `extendByZero i y` has the same value at the identity as `y`. -/
+theorem counit_comp_extendByZero {i : ι} (hi : s i = 1) :
+    Coalgebra.counit ∘ₗ hs.extendByZero i = Coalgebra.counit (R := R) (A := D) := by
+  ext y
+  rw [LinearMap.comp_apply, ← CoalgHomClass.counit_comp_apply f, hs.apply_extendByZero hi]
+
+end ExtendByZero
 
 section Tensor
 
@@ -126,6 +196,89 @@ theorem tensor_ext {t t' : M ⊗[R] C}
     (h : ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor M t =
       (f.restrictMulRight (s i)).toLinearMap.lTensor M t') : t = t' :=
   (hs.tensorEquiv M).injective <| funext fun i ↦ by simpa using h i
+
+/-- Extension by zero commutes with the left translations by `N`. -/
+theorem rTensor_comp_comul_comp_extendByZero (i : ι) :
+    (f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ hs.extendByZero i =
+      (hs.extendByZero i).lTensor D ∘ₗ Coalgebra.comul := by
+  classical
+  refine LinearMap.ext fun y ↦ hs.tensor_ext fun j ↦ ?_
+  simp only [LinearMap.comp_apply]
+  rw [← LinearMap.lTensor_comp_apply, hs.restrictMulRight_comp_extendByZero,
+    ← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    ← f.comul_restrictMulRight, restrictMulRight_extendByZero]
+  split_ifs <;> simp
+
+/-- The indicator function `e` of `N`, which is `extendByZero i 1` if `s i = 1`, satisfies
+`e p * e (p * q) = e p * e q` for points `p`, `q` of `L`, by left invariance under `N`. -/
+private theorem apply_mul_apply_mul_extendByZero_one {i : ι} (hi : s i = 1) {A : Type*}
+    [CommSemiring A] [Algebra R A] (p q : WithConv (C →ₐ[R] A)) :
+    p.ofConv (hs.extendByZero i 1) * (p * q).ofConv (hs.extendByZero i 1) =
+      p.ofConv (hs.extendByZero i 1) * q.ofConv (hs.extendByZero i 1) := by
+  let L : D ⊗[R] C →ₗ[R] A := LinearMap.mul' R A ∘ₗ
+    TensorProduct.map (p.ofConv.toLinearMap ∘ₗ hs.extendByZero i) q.ofConv.toLinearMap
+  have hL (t : C ⊗[R] C) : p.ofConv (hs.extendByZero i 1) *
+      Algebra.TensorProduct.lift p.ofConv q.ofConv (fun _ _ ↦ .all ..) t =
+        L ((f.toCoalgHom : C →ₗ[R] D).rTensor C t) := by
+    induction t with
+    | add x y hx hy => simp only [map_add, mul_add, hx, hy]
+    | tmul a b => simp [L, hs.extendByZero_apply hi, mul_left_comm, mul_assoc]
+  have h := LinearMap.congr_fun (hs.rTensor_comp_comul_comp_extendByZero i) 1
+  rw [LinearMap.comp_apply, LinearMap.comp_apply] at h
+  rw [AlgHom.convMul_apply, hL, h]
+  simp [L, Algebra.TensorProduct.one_def]
+
+/-- The indicator function of `N` is invariant under right translation by points `n` of `N`. -/
+private theorem mul_mapDomain_apply_extendByZero_one {i : ι} (hi : s i = 1) {A : Type*}
+    [CommSemiring A] [Algebra R A] (l : WithConv (C →ₐ[R] A)) (n : WithConv (D →ₐ[R] A)) :
+    (l * f.mapDomain n).ofConv (hs.extendByZero i 1) = l.ofConv (hs.extendByZero i 1) := by
+  have key := hs.apply_mul_apply_mul_extendByZero_one (A := A) hi
+  have hn : (f.mapDomain n).ofConv (hs.extendByZero i 1) = 1 := by
+    rw [mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+      hs.apply_extendByZero hi, map_one]
+  have h1 : (1 : WithConv (C →ₐ[R] A)).ofConv (hs.extendByZero i 1) = 1 := by
+    rw [AlgHom.convOne_apply, ← LinearMap.comp_apply, hs.counit_comp_extendByZero hi,
+      Bialgebra.counit_one, map_one]
+  -- The inverse of `n` in `L` lies in `N`, so `l * n` lies in `N` if and only if `l` does.
+  have hn' := key (f.mapDomain n) (f.mapDomain n)⁻¹
+  rw [mul_inv_cancel, hn, h1, one_mul, one_mul] at hn'
+  have ha := key l (f.mapDomain n)
+  have hb := key (l * f.mapDomain n) (f.mapDomain n)⁻¹
+  rw [mul_inv_cancel_right, ← hn', mul_one] at hb
+  rw [hn, mul_one, mul_comm, hb] at ha
+  exact ha
+
+/-- If `s i` is the identity, then extension by zero from `N` to `L` commutes with the right
+translations by `N`. -/
+theorem lTensor_comp_comul_comp_extendByZero {i : ι} (hi : s i = 1) :
+    (f.toCoalgHom : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ hs.extendByZero i =
+      (hs.extendByZero i).rTensor D ∘ₗ Coalgebra.comul := by
+  let T : C ⊗[R] C →ₐ[R] C ⊗[R] D := Algebra.TensorProduct.map (.id R C) (f : C →ₐ[R] D)
+  have hT (t : C ⊗[R] C) : (f.toCoalgHom : C →ₗ[R] D).lTensor C t = T t := by
+    induction t with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul a b => simp [T]
+  -- The indicator function of `N` is invariant under right translations by `N`.
+  have he : T (Coalgebra.comul (R := R) (hs.extendByZero i 1)) = hs.extendByZero i 1 ⊗ₜ 1 := by
+    have h := hs.mul_mapDomain_apply_extendByZero_one hi
+      (toConv (Algebra.TensorProduct.includeLeft : C →ₐ[R] C ⊗[R] D))
+      (toConv Algebra.TensorProduct.includeRight)
+    have hΔ := AlgHom.toConv_comp_comulAlgHom T
+    rw [Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
+      AlgHom.comp_id] at hΔ
+    rw [mapDomain_apply, ofConv_toConv, ← hΔ] at h
+    simpa using h
+  have hmul (t : C ⊗[R] C) : T t * hs.extendByZero i 1 ⊗ₜ 1 =
+      (hs.extendByZero i).rTensor D (TensorProduct.map (f : C →ₗ[R] D) (f : C →ₗ[R] D) t) := by
+    induction t with
+    | add x y hx hy => simp only [map_add, add_mul, hx, hy]
+    | tmul a b => simp [T, hs.extendByZero_apply hi]
+  ext y
+  have hy := hs.extendByZero_apply hi (hs.extendByZero i y)
+  rw [hs.apply_extendByZero hi] at hy
+  simp only [LinearMap.comp_apply]
+  rw [hT, hy, Bialgebra.comul_mul, map_mul, he, hmul, CoalgHomClass.map_comp_comul_apply,
+    hs.apply_extendByZero hi]
 
 include hs in
 /-- **The product decomposition given by a right transversal.** The map

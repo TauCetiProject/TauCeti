@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.EquationalCriterion
+public import Mathlib.RingTheory.Flat.Basic
+import Mathlib.Algebra.Colimit.TensorProduct
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Flatness from flat submodules containing finite subsets
 
-A module is flat as soon as each of its finite subsets lies in a flat submodule. In particular a
-directed union of flat submodules is flat.
+A module over a commutative semiring is flat as soon as each of its finite subsets lies in a flat
+submodule. In particular a directed union of flat submodules is flat.
 
 ## Main results
 
@@ -20,23 +23,36 @@ directed union of flat submodules is flat.
 
 ## References
 
-* The Stacks project, Tag 058C (equational criterion for flatness).
+* The Stacks project, Tag 05UT (directed colimits of flat modules).
 -/
 
 public section
 
 namespace Module.Flat
 
-/-- A module is flat when each of its finite subsets lies in a flat submodule. -/
-theorem of_forall_finset_subset {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+/-- A module over a commutative semiring is flat when each of its finite subsets lies in a flat
+submodule. -/
+theorem of_forall_finset_subset {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     (h : ∀ s : Finset M, ∃ N : Submodule R M, Module.Flat R N ∧ (s : Set M) ⊆ N) :
     Module.Flat R M := by
-  classical
-  refine Module.Flat.of_forall_isTrivialRelation fun {l f x} hfx ↦ ?_
-  obtain ⟨N, hN, hs⟩ := h (Finset.univ.image x)
-  let x' (i : Fin l) : N := ⟨x i, hs (by simp)⟩
-  have hx' : ∑ i, f i • x' i = 0 := Subtype.ext (by simpa [x'] using hfx)
-  obtain ⟨k, a, y, h₁, h₂⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero hx'
-  exact ⟨k, a, fun j ↦ y j, fun i ↦ by simpa [x'] using congrArg Subtype.val (h₁ i), h₂⟩
+  refine iff_lTensor_injectiveₛ.mpr fun Q _ _ N t t' htt' ↦ ?_
+  obtain ⟨M', hM', ht⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {t, t'}
+    (Set.toFinite _)
+  obtain ⟨y, rfl⟩ := ht (Set.mem_insert _ _)
+  obtain ⟨y', rfl⟩ := ht (Set.mem_insert_of_mem _ rfl)
+  simp only [LinearMap.lTensor_rTensor_comm] at htt'
+  -- The images in `M ⊗ Q` agree already in `M'' ⊗ Q` for a finitely generated submodule `M''`.
+  obtain ⟨M'', hM'', hle, hyy'⟩ :=
+    (Module.Finite.iff_fg.mp hM').exists_rTensor_fg_inclusion_eq htt'
+  obtain ⟨s, rfl⟩ := hM''
+  obtain ⟨P, hP, hsP⟩ := h s
+  let φ := Submodule.inclusion (Submodule.span_le.mpr hsP) ∘ₗ Submodule.inclusion hle
+  have hφ : P.subtype ∘ₗ φ = M'.subtype := LinearMap.ext fun _ ↦ rfl
+  have hyP : φ.rTensor N y = φ.rTensor N y' :=
+    lTensor_preserves_injective_linearMap (M := P) N.subtype N.subtype_injective <| by
+      rw [LinearMap.lTensor_rTensor_comm, LinearMap.lTensor_rTensor_comm,
+        LinearMap.rTensor_comp_apply, LinearMap.rTensor_comp_apply, hyy']
+  rw [← hφ, LinearMap.rTensor_comp_apply N P.subtype φ, LinearMap.rTensor_comp_apply N P.subtype φ,
+    hyP]
 
 end Module.Flat
