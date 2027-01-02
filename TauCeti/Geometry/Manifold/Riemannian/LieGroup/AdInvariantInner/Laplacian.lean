@@ -36,7 +36,7 @@ connected.
 ## References
 
 * M. Liao, *Lévy Processes in Lie Groups*, Cambridge Tracts in Mathematics 162, Cambridge
-  University Press, 2004, Propositions 2.5 and 2.6.
+  University Press, 2004, Chapter 2.
 -/
 
 public section
