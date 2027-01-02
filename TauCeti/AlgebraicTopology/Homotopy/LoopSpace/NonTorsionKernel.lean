@@ -66,6 +66,8 @@ this file transfer to `ker i_{Q*}` as
 * `HomotopyGroupsDetectDegree.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths`
   in the namespace `TauCeti`: under the alternatives, the kernel of the inclusion of path spaces on
   integral homology has a class not killed by `d`.
+* `HomotopyGroupsDetectDegree.exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace` in the
+  namespace `TauCeti`: the same class, in the reduced integral homology of the double loop space.
 * `TauCeti.homotopyGroupsDetectDegree_iff_not_isAspherical`: for `d = ±1` and path-connected `Q`
   the alternatives say that `Q` is not aspherical.
 * `TauCeti.HomotopyGroupsDetectDegree.of_not_isMulTorsion`: a non-torsion higher homotopy group
@@ -305,6 +307,24 @@ theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
       · rwa [← hd]
       · rw [hd] at h
         simpa using h
+
+/-- **The homological content of Proposition 5.11 of Barraud–Damian–Humilière–Oancea.** If the
+homotopy groups of `Q` at `x` detect `d`, then the reduced integral homology of the double loop
+space is not killed by `d`: in some degree `i` it has an element `w` with `d • w ≠ 0`. -/
+theorem exists_smul_ne_zero_reducedSingularHomology_doubleLoopSpace
+    (h : HomotopyGroupsDetectDegree Q x d) :
+    ∃ i, ∃ w : (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) i).obj
+      (TopCat.of (Ω (Ω Q x) (Path.refl x))), d • w ≠ 0 := by
+  obtain ⟨i, z, hz, hdz⟩ :=
+    h.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
+  -- The class `z` lies in the kernel of the inclusion, which is `H~ᵢ(Ω²Q)`.
+  let f := ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).map
+    (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))
+  let e := (kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of ℤ ℤ) Q x
+    i).symm ≪≫ ModuleCat.kernelIsoKer f
+  refine ⟨i, e.toLinearEquiv.symm ⟨z, hz⟩, fun h0 ↦ hdz ?_⟩
+  rw [← map_zsmul, LinearEquiv.map_eq_zero_iff] at h0
+  exact congrArg Subtype.val h0
 
 end HomotopyGroupsDetectDegree
 
