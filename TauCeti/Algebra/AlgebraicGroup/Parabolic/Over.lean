@@ -42,6 +42,9 @@ the geometric fibers.
 * `TauCeti.HopfIdeal.IsParabolicOver.conjugate` and
   `TauCeti.HopfIdeal.isParabolicOver_conjugate_iff`: invariance under conjugation by an `R`-point.
 * `TauCeti.HopfIdeal.IsParabolicOver.baseChange`: stability under base change along `R → S`.
+* `TauCeti.HopfIdeal.IsParabolicOver.isParabolicOver_baseChangeHopfIdeal_iff`: a closed subgroup
+  containing a parabolic subgroup is parabolic exactly when its base change along a faithfully flat
+  `R → S` is.
 
 ## References
 
@@ -170,6 +173,17 @@ theorem baseChange (hI : IsParabolicOver R H I) :
     ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
   exact FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal (E := S) R k H' I ▸
     (hI.geometricFiber k).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso R k H')
+
+variable {S} in
+/-- A closed subgroup that contains a parabolic subgroup over `R` is parabolic exactly when its base
+change to a faithfully flat `R`-algebra `S` is, for instance to an extension field of a field. -/
+theorem isParabolicOver_baseChangeHopfIdeal_iff [Module.FaithfullyFlat R S]
+    (hI : IsParabolicOver R H I) {J : HopfIdeal R H} (hJI : J ≤ I) :
+    IsParabolicOver S (CommHopfAlgCat.baseChange (K := S) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := S) J) ↔ IsParabolicOver R H J := by
+  refine ⟨fun hJ ↦ hI.of_le hJI ?_, fun hJ ↦ hJ.baseChange S⟩
+  exact (smoothCommHopfAlgProperty_iff _).mp ((smoothCommHopfAlgProperty_quotient_baseChange_iff
+    (K := S) J).mp ((smoothCommHopfAlgProperty_iff _).mpr hJ.smooth))
 
 end BaseChange
 

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.LinearAlgebra.Trace.Nilpotent
@@ -70,6 +71,8 @@ restriction theorem and of the Harish-Chandra isomorphism.
   action matrix.
 * `TauCeti.charpoly_coeff_genericActionMatrix_mem_lieInvariants`: the characteristic coefficients
   of the generic action matrix are invariant under the coadjoint action.
+* `TauCeti.charpoly_coeff_map_genericActionMatrix_mem_lieInvariants`: so are those of its image
+  under a homomorphism of Lie modules `L* → N`.
 * `TauCeti.charpoly_genericActionMatrix_eq`: its characteristic polynomial does not depend on the
   basis.
 * `TauCeti.map_dualMap_genericActionMatrix`: pullback of the generic action matrix along a linear
@@ -284,6 +287,18 @@ theorem charpoly_coeff_genericActionMatrix_mem_lieInvariants (c : Basis κ R M) 
   rw [map_lieModuleDerivation_genericActionMatrix]
   simp only [Matrix.neg_mul, Matrix.mul_neg]
   abel
+
+/-- Moving the generic action matrix from `S(L*)` to `S(N)` along a homomorphism of Lie modules
+`L* → N` keeps the coefficients of its characteristic polynomial invariant. -/
+theorem charpoly_coeff_map_genericActionMatrix_mem_lieInvariants {N : Type*} [AddCommGroup N]
+    [Module R N] [LieRingModule L N] [LieModule R L N] (c : Basis κ R M)
+    (f : Dual R L →ₗ⁅R,L⁆ N) (i : ℕ) :
+    ((genericActionMatrix R L c).map
+      (SymmetricAlgebra.map R (f : Dual R L →ₗ[R] N))).charpoly.coeff i ∈ lieInvariants R L N := by
+  rw [← Matrix.map_charpoly_coeff]
+  refine mem_lieInvariants.2 fun x ↦ ?_
+  rw [← f.map_apply_lieModuleDerivation,
+    mem_lieInvariants.1 (charpoly_coeff_genericActionMatrix_mem_lieInvariants R L c i), map_zero]
 
 variable {R L} in
 /-- **The characteristic coefficients of the generic action matrix are invariant under a group**

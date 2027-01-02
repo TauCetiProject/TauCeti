@@ -209,11 +209,27 @@ It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCe
 
 It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
 (`TauCeti.mul_one_div_mul_lt_one`).
+
+It also records that in a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer
+denominators satisfy `1/(q q') ≤ |a/q - a'/q'|` (`TauCeti.one_div_mul_le_abs_div_sub_div`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- For `0 < x` there is `e > 0` with `e * p ≤ x` and, if `0 < y`, also `e * q ≤ y`.
+The factors `p` and `q` may have either sign. -/
+theorem exists_pos_mul_le {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x y p q : K} (hx : 0 < x) : ∃ e > 0, e * p ≤ x ∧ (0 < y → e * q ≤ y) := by
+  obtain ⟨r, hr, hrx, hry⟩ : ∃ r > 0, r ≤ x ∧ (0 < y → r ≤ y) := by
+    by_cases hy : 0 < y
+    · exact ⟨min x y, lt_min hx hy, min_le_left _ _, fun _ ↦ min_le_right _ _⟩
+    · exact ⟨x, hx, le_rfl, fun h ↦ absurd h hy⟩
+  obtain ⟨e, he, h⟩ := exists_pos_mul_lt hr (max p q)
+  rw [mul_comm] at h
+  exact ⟨e, he, (mul_le_mul_of_nonneg_left (le_max_left _ _) he.le).trans (h.le.trans hrx),
+    fun hy ↦ (mul_le_mul_of_nonneg_left (le_max_right _ _) he.le).trans (h.le.trans (hry hy))⟩
 
 /-- Translating by `a⁻¹ - 1` and scaling by a positive `a` preserves the strict unit bound. -/
 theorem mul_add_inv_sub_one_lt_one_iff {R : Type*} [Field R] [LinearOrder R]
@@ -1008,6 +1024,30 @@ theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
   rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
     div_lt_iff₀ (by positivity)]
   linarith
+
+/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer denominators are
+at distance at least `1/(q q')`. When both denominators are nonzero, this holds because
+`a q' - q a'` is a nonzero integer. -/
+theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a a' q q' : ℤ}
+    (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
+  by_cases hq : q = 0
+  · simp [hq]
+  by_cases hq' : q' = 0
+  · simp [hq']
+  have hq0 : (q : K) ≠ 0 := Int.cast_ne_zero.2 hq
+  have hq0' : (q' : K) ≠ 0 := Int.cast_ne_zero.2 hq'
+  have hne : a * q' - q * a' ≠ 0 := by
+    refine fun h' => h ?_
+    rw [div_eq_div_iff hq0 hq0', mul_comm (a' : K)]
+    exact_mod_cast sub_eq_zero.1 h'
+  have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
+    exact_mod_cast Int.one_le_abs hne
+  push_cast at hone
+  rw [div_sub_div _ _ hq0 hq0', abs_div]
+  calc 1 / ((q : K) * q') ≤ |1 / ((q : K) * q')| := le_abs_self _
+    _ = 1 / |(q : K) * q'| := by rw [abs_div, abs_one]
+    _ ≤ _ := div_le_div_of_nonneg_right hone (abs_nonneg _)
 
 end TauCeti
 

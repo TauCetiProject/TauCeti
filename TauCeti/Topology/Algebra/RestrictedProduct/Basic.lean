@@ -146,6 +146,21 @@ theorem integralSubgroupOf_self (U : ∀ i, Subgroup (G i)) :
     integralSubgroupOf U U = integralSubgroup U :=
   (rfl)
 
+/-- The subgroup cut out by a family of normal subgroups is normal. -/
+@[to_additive /-- The additive subgroup cut out by a family of normal additive subgroups is
+normal. -/]
+instance normal_integralSubgroupOf (U V : ∀ i, Subgroup (G i)) [h : ∀ i, (V i).Normal] :
+    (integralSubgroupOf U V).Normal :=
+  ⟨fun x hx g ↦ (mem_integralSubgroupOf U V _).mpr fun i ↦
+    (h i).conj_mem _ ((mem_integralSubgroupOf U V x).mp hx i) (g i)⟩
+
+/-- The subgroup of integral points with respect to normal subgroups is normal. -/
+@[to_additive /-- The additive subgroup of integral points with respect to normal additive subgroups
+is normal. -/]
+instance normal_integralSubgroup (U : ∀ i, Subgroup (G i)) [∀ i, (U i).Normal] :
+    (integralSubgroup U).Normal :=
+  normal_integralSubgroupOf U U
+
 /-- An element of the factor `G i` lies in the subgroup cut out by a family `V` exactly when it lies
 in `V i`. -/
 @[to_additive /-- An element of the factor `G i` lies in the additive subgroup cut out by a family
