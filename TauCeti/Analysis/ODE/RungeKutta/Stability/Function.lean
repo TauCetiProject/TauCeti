@@ -232,7 +232,7 @@ theorem existsUnique_isStage_smul
     simp only [hsum', hsum, smul_smul]
 
 /-- On a nonzero complex vector space the stage equations of `y' = λ y` have exactly one solution
-only if `det (1 - h λ A) ≠ 0`. -/
+if and only if `det (1 - h λ A) ≠ 0`. -/
 theorem existsUnique_isStage_smul_iff [Nontrivial E] :
     (∃! k, T.IsStage (fun _ u ↦ lam • u) t y h k) ↔
       (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := by

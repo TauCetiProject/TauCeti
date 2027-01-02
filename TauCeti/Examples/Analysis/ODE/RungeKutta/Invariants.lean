@@ -40,8 +40,9 @@ Two further systems have other invariants.
 * The free rigid body `u' = u × (w u)` on `ℝ³`, with `w` the vector of inverse principal moments of
   inertia, conserves `|u|²` and `∑ w i * u i ^ 2`. So does every step of a method with vanishing
   algebraic-stability matrix, such as the implicit midpoint method and the two-stage Gauss method:
-  this condition on the tableau guarantees conservation, for steps of any size. For an arbitrary
-  tableau the stage equations have a solution from every state when the step size is small.
+  this condition on the tableau guarantees conservation, for steps of any size. For every tableau
+  and every initial time `t` and state `y` there is a `δ > 0`, depending on `t` and `y`, such that
+  the stage equations from `y` at time `t` have a solution for every step `h` with `|h| < δ`.
 * For `f t u = M u` with all column sums of `M` equal to `0`, every step of every tableau conserves
   the sum of the coordinates.
 -/
@@ -102,8 +103,9 @@ theorem normSq_explicitEuler_rotation (t h : ℝ) (y : ℂ) :
   simp [Complex.normSq_apply]
   ring
 
-/-- The stage equations of every tableau for the free rigid body `u' = u × (w u)` have a solution
-from every state `y` if the step is small. -/
+/-- For every tableau, every `w` and every initial time `t` and state `y` there is a `δ > 0`,
+depending on all of them, such that the stage equations for the free rigid body `u' = u × (w u)`
+from `y` at time `t` have a solution for every step `h` with `|h| < δ`. -/
 theorem exists_isStage_rigidBody {s : ℕ} (T : ButcherTableau s) (w : Fin 3 → ℝ) (t : ℝ)
     (y : Fin 3 → ℝ) :
     ∃ δ > 0, ∀ h : ℝ, |h| < δ → ∃ k, T.IsStage (fun _ u ↦ u ⨯₃ (w * u)) t y h k := by
