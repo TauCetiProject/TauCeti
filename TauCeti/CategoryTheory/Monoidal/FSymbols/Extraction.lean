@@ -202,7 +202,7 @@ theorem homOrthogonal : HomOrthogonal S := fun a b hab ↦
   -- `S u ⊗ S a ⟶ S b` has an empty basis.
   have : IsEmpty (Fin (N.N N.unit a b)) := ⟨fun i ↦ hab (N.eq_of_unit_left i)⟩
   have := (φ.basis N.unit a b).repr.subsingleton
-  (unitTensorHomEquiv R φ.unitIso (S a) (S b)).subsingleton
+  (unitLeftHomEquiv R φ.unitIso (S a) (S b)).subsingleton
 
 section Nontrivial
 

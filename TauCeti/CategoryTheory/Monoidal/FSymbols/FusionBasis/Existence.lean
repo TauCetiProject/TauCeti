@@ -81,15 +81,15 @@ def ofHomFinrank (e : 𝟙_ C ≅ S i₀) (hS : ∀ a, Function.Bijective (algeb
   unit := i₀
   N a b c := finrank R (S a ⊗ S b ⟶ S c)
   N_unit_left_self a := by
-    rw [← ((End.scalarEquiv (hS a)).trans (unitTensorHomEquiv R e _ _)).finrank_eq, finrank_self]
+    rw [← ((End.scalarEquiv (hS a)).trans (unitLeftHomEquiv R e _ _)).finrank_eq, finrank_self]
   N_unit_left_of_ne a b h := by
     have := hS' h
-    rw [← (unitTensorHomEquiv R e _ _).finrank_eq, finrank_zero_of_subsingleton]
+    rw [← (unitLeftHomEquiv R e _ _).finrank_eq, finrank_zero_of_subsingleton]
   N_unit_right_self a := by
-    rw [← ((End.scalarEquiv (hS a)).trans (tensorUnitHomEquiv R e _ _)).finrank_eq, finrank_self]
+    rw [← ((End.scalarEquiv (hS a)).trans (unitRightHomEquiv R e _ _)).finrank_eq, finrank_self]
   N_unit_right_of_ne a b h := by
     have := hS' h
-    rw [← (tensorUnitHomEquiv R e _ _).finrank_eq, finrank_zero_of_subsingleton]
+    rw [← (unitRightHomEquiv R e _ _).finrank_eq, finrank_zero_of_subsingleton]
 
 variable (e : 𝟙_ C ≅ S i₀) (hS : ∀ a, Function.Bijective (algebraMap R (End (S a))))
   (hS' : HomOrthogonal S)
@@ -143,7 +143,7 @@ private theorem exists_basis (e : 𝟙_ C ≅ S i₀)
     ⟨((Basis.singleton (Fin 1) R).map l).reindexFinrank, fun i ↦ by simp⟩
   by_cases hl : a = i₀ ∧ b = c
   · obtain ⟨rfl, rfl⟩ := hl
-    obtain ⟨B, hB⟩ := hB ((End.scalarEquiv (hS b)).trans (unitTensorHomEquiv R e (S b) (S b)))
+    obtain ⟨B, hB⟩ := hB ((End.scalarEquiv (hS b)).trans (unitLeftHomEquiv R e (S b) (S b)))
     have hB' (i) : B i = (e.inv ▷ S b) ≫ (λ_ (S b)).hom := by
       simp [hB]
     refine ⟨B, fun _ _ i ↦ by simp [hB'], fun hb _ i ↦ ?_⟩
@@ -155,7 +155,7 @@ private theorem exists_basis (e : 𝟙_ C ≅ S i₀)
     simp [hB', hu]
   by_cases hr : b = i₀ ∧ a = c
   · obtain ⟨rfl, rfl⟩ := hr
-    obtain ⟨B, hB⟩ := hB ((End.scalarEquiv (hS a)).trans (tensorUnitHomEquiv R e (S a) (S a)))
+    obtain ⟨B, hB⟩ := hB ((End.scalarEquiv (hS a)).trans (unitRightHomEquiv R e (S a) (S a)))
     refine ⟨B, fun ha hb ↦ (hl ⟨ha, hb⟩).elim, fun _ _ i ↦ ?_⟩
     simp [hB]
   exact ⟨finBasis R _, fun ha hb ↦ (hl ⟨ha, hb⟩).elim, fun hb ha ↦ (hr ⟨hb, ha⟩).elim⟩

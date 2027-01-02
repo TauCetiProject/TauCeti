@@ -18,8 +18,8 @@ not be additive.
 
 ## Main definitions
 
-* `CategoryTheory.MonoidalCategory.unitTensorHomEquiv`: morphisms out of `U ⊗ X`.
-* `CategoryTheory.MonoidalCategory.tensorUnitHomEquiv`: morphisms out of `X ⊗ U`.
+* `CategoryTheory.MonoidalCategory.unitLeftHomEquiv`: morphisms out of `U ⊗ X`.
+* `CategoryTheory.MonoidalCategory.unitRightHomEquiv`: morphisms out of `X ⊗ U`.
 -/
 
 public section
@@ -33,32 +33,32 @@ variable (R : Type*) [Semiring R] {C : Type*} [Category* C] [Preadditive C] [Lin
 
 /-- Morphisms out of `U ⊗ X` are the morphisms out of `X`, if `U` is isomorphic to the tensor
 unit. -/
-def unitTensorHomEquiv (e : 𝟙_ C ≅ U) (X Y : C) : (X ⟶ Y) ≃ₗ[R] (U ⊗ X ⟶ Y) :=
+def unitLeftHomEquiv (e : 𝟙_ C ≅ U) (X Y : C) : (X ⟶ Y) ≃ₗ[R] (U ⊗ X ⟶ Y) :=
   Linear.homCongr R ((λ_ X).symm ≪≫ whiskerRightIso e X) (Iso.refl Y)
 
 @[simp]
-theorem unitTensorHomEquiv_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : X ⟶ Y) :
-    unitTensorHomEquiv R e X Y f = e.inv ▷ X ≫ (λ_ X).hom ≫ f := by
-  simp [unitTensorHomEquiv, Linear.homCongr_apply]
+theorem unitLeftHomEquiv_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : X ⟶ Y) :
+    unitLeftHomEquiv R e X Y f = e.inv ▷ X ≫ (λ_ X).hom ≫ f := by
+  simp [unitLeftHomEquiv, Linear.homCongr_apply]
 
 @[simp]
-theorem unitTensorHomEquiv_symm_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : U ⊗ X ⟶ Y) :
-    (unitTensorHomEquiv R e X Y).symm f = (λ_ X).inv ≫ e.hom ▷ X ≫ f := by
-  simp [unitTensorHomEquiv, Linear.homCongr_symm_apply]
+theorem unitLeftHomEquiv_symm_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : U ⊗ X ⟶ Y) :
+    (unitLeftHomEquiv R e X Y).symm f = (λ_ X).inv ≫ e.hom ▷ X ≫ f := by
+  simp [unitLeftHomEquiv, Linear.homCongr_symm_apply]
 
 /-- Morphisms out of `X ⊗ U` are the morphisms out of `X`, if `U` is isomorphic to the tensor
 unit. -/
-def tensorUnitHomEquiv (e : 𝟙_ C ≅ U) (X Y : C) : (X ⟶ Y) ≃ₗ[R] (X ⊗ U ⟶ Y) :=
+def unitRightHomEquiv (e : 𝟙_ C ≅ U) (X Y : C) : (X ⟶ Y) ≃ₗ[R] (X ⊗ U ⟶ Y) :=
   Linear.homCongr R ((ρ_ X).symm ≪≫ whiskerLeftIso X e) (Iso.refl Y)
 
 @[simp]
-theorem tensorUnitHomEquiv_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : X ⟶ Y) :
-    tensorUnitHomEquiv R e X Y f = X ◁ e.inv ≫ (ρ_ X).hom ≫ f := by
-  simp [tensorUnitHomEquiv, Linear.homCongr_apply]
+theorem unitRightHomEquiv_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : X ⟶ Y) :
+    unitRightHomEquiv R e X Y f = X ◁ e.inv ≫ (ρ_ X).hom ≫ f := by
+  simp [unitRightHomEquiv, Linear.homCongr_apply]
 
 @[simp]
-theorem tensorUnitHomEquiv_symm_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : X ⊗ U ⟶ Y) :
-    (tensorUnitHomEquiv R e X Y).symm f = (ρ_ X).inv ≫ X ◁ e.hom ≫ f := by
-  simp [tensorUnitHomEquiv, Linear.homCongr_symm_apply]
+theorem unitRightHomEquiv_symm_apply (e : 𝟙_ C ≅ U) {X Y : C} (f : X ⊗ U ⟶ Y) :
+    (unitRightHomEquiv R e X Y).symm f = (ρ_ X).inv ≫ X ◁ e.hom ≫ f := by
+  simp [unitRightHomEquiv, Linear.homCongr_symm_apply]
 
 end CategoryTheory.MonoidalCategory
