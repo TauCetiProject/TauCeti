@@ -185,17 +185,6 @@ theorem preadditiveSheafHom_map_app_hom {F F' : (Sheaf J A)ᵒᵖ} (α : F ⟶ F
       (preadditivePresheafHom.map α.unop.hom.op).app G.obj :=
   (rfl)
 
--- The value formula is tried before `simp` rewrites the type of its left side.
-omit [Preadditive A] in
-/-- Mathlib's isomorphism from the presheaf of types underlying `sheafHom F G` to `presheafHom F G`,
-which underlies `preadditiveSheafHom`, sends a morphism of restricted sheaves to that of restricted
-presheaves. -/
-@[simp↓]
-theorem sheafHom'Iso_hom_app_apply (F G : Sheaf J A) (U : Cᵒᵖ)
-    (φ : (J.overPullback A U.unop).obj F ⟶ (J.overPullback A U.unop).obj G) :
-    (sheafHom'Iso F G).hom.app U φ = φ.hom :=
-  (rfl)
-
 instance (F : (Sheaf J A)ᵒᵖ) : (preadditiveSheafHom.obj F).Additive where
   map_add := Sheaf.hom_ext (preadditivePresheafHom.obj (op F.unop.obj)).map_add
 
