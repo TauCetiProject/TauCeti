@@ -94,7 +94,7 @@ noncomputable def parabolicDescent : 𝕋 Δ' K R →ₗ[R] 𝕋 Δ (K.comap φ)
   ofHeckeFunction ∘ₗ
     HeckeFunctionAlgebra.parabolicDescent (fun m ↦ hN ⟨m, rfl⟩)
       (fun m _ ↦ mem_of_mul_mem_of_mem_normalizer (hN ⟨m, rfl⟩) fun n hn ↦ hNM n hn m) 1
-      (fun _ _ ↦ rfl) ∘ₗ toHeckeFunction
+      (fun _ _ ↦ rfl) ∘ₗ toHeckeFunction.toLinearMap
 
 variable {R Δ}
 
@@ -104,7 +104,7 @@ theorem parabolicDescent_apply (f : 𝕋 Δ' K R) (D : HeckeCoset Δ (K.comap φ
       ∑ᶠ u : N ⧸ K.subgroupOf N, toFunction f (φ D.rep * u.out) := by
   rw [parabolicDescent, LinearMap.comp_apply, LinearMap.comp_apply, ofHeckeFunction_apply,
     HeckeFunctionAlgebra.parabolicDescent_apply, _root_.one_apply, _root_.one_mul]
-  simp only [toHeckeFunction_apply]
+  simp only [AlgHom.toLinearMap_apply, toHeckeFunction_apply]
 
 /-- **The coefficient of the restriction–integration of `f`** at `K_M a K_M` is the sum of the
 values `f (φ a * u)` over `u ∈ N ⧸ (K ∩ N)`. -/
@@ -114,13 +114,13 @@ theorem parabolicDescent_apply_mk (f : 𝕋 Δ' K R) (a : Δ) :
       ∑ᶠ u : N ⧸ K.subgroupOf N, toFunction f (φ a * u.out) := by
   rw [parabolicDescent, LinearMap.comp_apply, LinearMap.comp_apply, ofHeckeFunction_apply_mk,
     HeckeFunctionAlgebra.parabolicDescent_apply, _root_.one_apply, _root_.one_mul]
-  simp only [toHeckeFunction_apply]
+  simp only [AlgHom.toLinearMap_apply, toHeckeFunction_apply]
 
 /-- Restriction–integration sends the unit of the Hecke ring to the unit. -/
 @[simp]
 theorem parabolicDescent_one : parabolicDescent R Δ hN hNM (1 : 𝕋 Δ' K R) = 1 := by
-  rw [parabolicDescent, LinearMap.comp_apply, LinearMap.comp_apply, toHeckeFunction_one,
-    HeckeFunctionAlgebra.parabolicDescent_one, ofHeckeFunction_one]
+  rw [parabolicDescent, LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    map_one, HeckeFunctionAlgebra.parabolicDescent_one, ofHeckeFunction_one]
 
 end Def
 

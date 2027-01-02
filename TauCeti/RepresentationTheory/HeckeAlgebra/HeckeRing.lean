@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.HeckeRing.One
 public import TauCeti.NumberTheory.HeckeRing.ToFunction
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
+import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.NumberTheory.HeckeRing.LinearExtension
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
@@ -25,9 +27,10 @@ The isomorphism is the composite of `Subgroup.HeckeFunctionAlgebra.toLevelAlgEqu
 comparison `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv` of the Hecke algebra
 `H(G, K; A) = End_G(A[G ⧸ K])` of level `K` with the Hecke ring.
 
-For a submonoid `Δ` of `G` and coefficients in a commutative semiring there are still linear maps in
-both directions: an element of `𝕋 Δ K A` extends by zero to a Hecke function on `G`, and a Hecke
-function restricts to `Δ`. Restriction after extension is the identity.
+For a submonoid `Δ` of `G` that forms a Hecke pair with `K`, and coefficients in a commutative
+semiring, extension by zero from `Δ` to `G` is an injective homomorphism of algebras from `𝕋 Δ K A`
+to the Hecke functions on `G`. Restriction of Hecke functions to `Δ` is a linear map in the other
+direction, and restriction after extension is the identity.
 
 On the `K`-invariants of a representation, the right action of the double coset of `g` is the Hecke
 operator of the indicator of `K g⁻¹ K`.
@@ -37,7 +40,8 @@ For a locally profinite group, the corner forms of these isomorphisms are in
 
 ## Main definitions
 
-* `HeckeCosetModule.toHeckeFunction`: the Hecke function of an element of `𝕋 Δ K A`.
+* `HeckeCosetModule.toHeckeFunction`: the Hecke function of an element of `𝕋 Δ K A`, as a
+  homomorphism of algebras.
 * `HeckeCosetModule.ofHeckeFunction`: the restriction of a Hecke function to `Δ`, as an element of
   `𝕋 Δ K A`.
 * `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv K A`: the isomorphism
@@ -45,7 +49,9 @@ For a locally profinite group, the corner forms of these isomorphisms are in
 
 ## Main results
 
-* `HeckeCosetModule.ofHeckeFunction_toHeckeFunction`: restriction after extension is the identity.
+* `HeckeCosetModule.ofHeckeFunction_toHeckeFunction`,
+  `HeckeCosetModule.toHeckeFunction_injective`: restriction after extension is the identity, so
+  extension is injective.
 * `Subgroup.HeckeFunctionAlgebra.ofHeckeFunction_eq_toHeckeRingAlgEquiv`,
   `Subgroup.HeckeFunctionAlgebra.toHeckeFunction_eq_toHeckeRingAlgEquiv_symm`: for `Δ = G` the two
   maps are the isomorphism and its inverse.
@@ -72,26 +78,87 @@ noncomputable section
 open DoubleCoset TauCeti
 open scoped HeckeCosetModule Pointwise
 
+namespace Subgroup.HeckeFunctionAlgebra
+
+/-- **The convolution of two double-coset indicators** takes at `x` the value
+`m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_apply {G A : Type*} [Group G]
+    [CommSemiring A] {K : Subgroup G} (g₁ g₂ x : G) [(ConjAct.toConjAct g₁ • K).IsFiniteRelIndex K]
+    [(ConjAct.toConjAct g₂ • K).IsFiniteRelIndex K] :
+    (indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂) x =
+      (multiplicity K K K g₁ g₂ x : A) := by
+  classical
+  have hg₁ := isCosetSystem_out_mul K K g₁
+  have := hg₁.finite_of_isFiniteRelIndex
+  rw [indicatorDoubleCoset_mul_apply_of_isCosetSystem hg₁, multiplicity_eq_card_filter,
+    Nat.card_coe_set_eq, ← nsmul_one, ← Set.finsum_mem_const, finsum_mem_def]
+  exact finsum_congr fun i ↦ by simp [Set.indicator_apply]
+
+end Subgroup.HeckeFunctionAlgebra
+
 namespace HeckeCosetModule
 
 open Subgroup
 
 variable {G A : Type*} [Group G] [CommSemiring A] {Δ : Submonoid G} {K : Subgroup G}
 
-/-- **The Hecke function of an element of the Hecke ring**: the function `∑_D f(D) 1_D` on `G`,
-which is zero outside `Δ`, as a linear map in `f`. -/
-def toHeckeFunction [IsHeckeTriple Δ K K] : 𝕋 Δ K A →ₗ[A] K.HeckeFunctionAlgebra A where
+/-- The Hecke function of an element of the Hecke ring, as a linear map. -/
+private def toHeckeFunctionLinearMap [IsHeckeTriple Δ K K] :
+    𝕋 Δ K A →ₗ[A] K.HeckeFunctionAlgebra A where
   toFun f := ⟨toFunction f, isHeckeFunction_iff.2 ⟨finite_support_toFunction_on_quotient f,
     fun g _ hk ↦ ⟨by simpa using toFunction_mul_mul f hk K.one_mem g,
       toFunction_mul_right f g hk⟩⟩⟩
   map_add' f f' := HeckeFunctionAlgebra.ext fun g ↦ by simp
   map_smul' c f := HeckeFunctionAlgebra.ext fun g ↦ by simp
 
+private theorem toHeckeFunctionLinearMap_apply [IsHeckeTriple Δ K K] (f : 𝕋 Δ K A) (g : G) :
+    toHeckeFunctionLinearMap f g = toFunction f g :=
+  rfl
+
+private theorem toHeckeFunctionLinearMap_single [IsHeckeTriple Δ K K] (D : HeckeCoset Δ K K) :
+    toHeckeFunctionLinearMap (single A D 1) =
+      HeckeFunctionAlgebra.indicatorDoubleCoset K A (D.rep : G) := by
+  ext g
+  rw [toHeckeFunctionLinearMap_apply, toFunction_single, HeckeCoset.toSet_eq_doubleCoset_rep,
+    HeckeFunctionAlgebra.coe_indicatorDoubleCoset, Pi.one_def]
+
+private theorem toHeckeFunctionLinearMap_mul [IsHeckeTriple Δ K K] (f f' : 𝕋 Δ K A) :
+    toHeckeFunctionLinearMap (f * f') =
+      toHeckeFunctionLinearMap f * toHeckeFunctionLinearMap f' := by
+  refine LinearMap.map_mul_of_basis _ (fun D₁ D₂ ↦ HeckeFunctionAlgebra.ext fun g ↦ ?_) f f'
+  rw [toHeckeFunctionLinearMap_single, toHeckeFunctionLinearMap_single,
+    toHeckeFunctionLinearMap_apply]
+  by_cases hg : g ∈ Δ
+  · lift g to Δ using hg
+    rw [HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_apply, toFunction_coe,
+      single_mul_single, one_smul, one_smul, structureConstants_apply,
+      multiplicity_doubleCoset_congr _ _ (HeckeCoset.rep_mk_mem_doubleCoset g)]
+  · -- Both sides vanish outside `Δ`, which contains the two double cosets and their product.
+    have hle : K.toSubmonoid ≤ Δ := IsHeckeTriple.left_le K
+    have hD (D : HeckeCoset Δ K K) {x : G}
+        (hx : HeckeFunctionAlgebra.indicatorDoubleCoset K A (D.rep : G) x ≠ 0) : x ∈ Δ :=
+      Submonoid.mem_of_mem_doubleCoset hle hle D.rep.property
+        (HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset K A _ hx)
+    rw [not_imp_comm.1 (mem_of_toFunction_ne_zero hle hle) hg, eq_comm]
+    by_contra h
+    obtain ⟨x, hx, y, hy, rfl⟩ := HeckeFunctionAlgebra.support_mul_subset _ _ h
+    exact hg (Δ.mul_mem (hD D₁ hx) (hD D₂ hy))
+
+/-- **The Hecke function of an element of the Hecke ring**: the function `∑_D f(D) 1_D` on `G`,
+which is zero outside `Δ`, as a homomorphism of algebras in `f`. -/
+def toHeckeFunction [IsHeckeTriple Δ K K] : 𝕋 Δ K A →ₐ[A] K.HeckeFunctionAlgebra A :=
+  AlgHom.ofLinearMap toHeckeFunctionLinearMap
+    (by
+      ext g
+      rw [toHeckeFunctionLinearMap_apply, one_def, toFunction_single, HeckeCoset.toSet_one,
+        HeckeFunctionAlgebra.coe_one, Pi.one_def])
+    toHeckeFunctionLinearMap_mul
+
 /-- The values of the Hecke function of `f` are those of `HeckeCosetModule.toFunction f`. -/
 @[simp]
 theorem toHeckeFunction_apply [IsHeckeTriple Δ K K] (f : 𝕋 Δ K A) (g : G) :
-    toHeckeFunction f g = toFunction f g :=
-  (rfl)
+    toHeckeFunction f g = toFunction f g := by
+  rw [toHeckeFunction, AlgHom.ofLinearMap_apply, toHeckeFunctionLinearMap_apply]
 
 /-- **The restriction of a Hecke function to `Δ`**, as a linear map to the Hecke ring: the
 coefficient of `K g K` with `g ∈ Δ` is the value at `g`. -/
@@ -124,6 +191,11 @@ theorem ofHeckeFunction_toHeckeFunction [IsHeckeTriple Δ K K] (f : 𝕋 Δ K A)
   ext D
   rw [ofHeckeFunction_apply, toHeckeFunction_apply, toFunction_coe, HeckeCoset.mk_rep]
 
+/-- An element of the Hecke ring is determined by its Hecke function. -/
+theorem toHeckeFunction_injective [IsHeckeTriple Δ K K] :
+    Function.Injective (toHeckeFunction : 𝕋 Δ K A →ₐ[A] K.HeckeFunctionAlgebra A) :=
+  Function.LeftInverse.injective ofHeckeFunction_toHeckeFunction
+
 /-- The Hecke function of `c [K g K]` is `c` times the indicator of `K g K`. -/
 @[simp]
 theorem toHeckeFunction_single_mk [IsHeckeTriple Δ K K] (g : Δ) (c : A) :
@@ -145,13 +217,6 @@ theorem ofHeckeFunction_indicatorDoubleCoset (g : Δ)
   rw [ofHeckeFunction_apply_mk, HeckeFunctionAlgebra.coe_indicatorDoubleCoset, single_apply,
     ← HeckeCoset.toSet_mk, Set.indicator_apply, Pi.one_apply]
   exact if_congr (HeckeCoset.mem_toSet_iff.trans eq_comm) rfl rfl
-
-/-- The Hecke function of the unit of the Hecke ring is the unit, the indicator of `K`. -/
-@[simp]
-theorem toHeckeFunction_one [IsHeckeTriple Δ K K] : toHeckeFunction (1 : 𝕋 Δ K A) = 1 := by
-  ext g
-  rw [toHeckeFunction_apply, one_def, toFunction_single, HeckeCoset.toSet_one,
-    HeckeFunctionAlgebra.coe_one, Pi.one_def]
 
 /-- The restriction to `Δ` of the unit, the indicator of `K`, is the unit of the Hecke ring. -/
 @[simp]
@@ -246,16 +311,6 @@ theorem toHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
 theorem toHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) K A) (x : G) :
     (toHeckeRingAlgEquiv K A).symm T x = T (HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) := by
   rw [← toHeckeRingAlgEquiv_apply_mk, AlgEquiv.apply_symm_apply]
-
-/-- **The convolution of two double-coset indicators** takes at `x` the value
-`m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/
-theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_apply (g₁ g₂ x : G) :
-    (indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂) x =
-      (multiplicity K K K g₁ g₂ x : A) := by
-  have h := toLevelAlgEquiv_apply_mk (indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂) 1 x
-  rw [inv_one, one_mul] at h
-  rw [← h, map_mul, toLevelAlgEquiv_indicator_doubleCoset, toLevelAlgEquiv_indicator_doubleCoset,
-    HeckeAlgebraLevel.indicator_orbit_mul_indicator_orbit_apply]
 
 /-- **Convolution of double-coset indicators**:
 `1_{K g₁ K} * 1_{K g₂ K} = ∑_D m(K g₁ K, K g₂ K; D) 1_D`, where `m` is Shimura's multiplicity. -/
