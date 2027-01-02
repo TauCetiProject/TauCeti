@@ -79,4 +79,54 @@ theorem exists_continuousMap_principalOrderIdeal {u : E} [Fact (0 ≤ u)] (hu0 :
       refine ⟨S (PrincipalOrderIdeal.mk x hx), ?_⟩
       rw [hJ, S.symm_apply_apply, PrincipalOrderIdeal.val_mk]
 
+open Set in
+/-- A nonnegative vector generates an order interval represented by continuous functions on
+a compact Hausdorff space, via a positive linear lattice homomorphism. -/
+theorem exists_compact_interval_representation
+    {u₀ : E} (hu₀ : 0 ≤ u₀) :
+    ∃ (K : Type v) (_ : TopologicalSpace K) (_ : CompactSpace K) (_ : T2Space K)
+      (T : C(K, ℝ) →L[ℝ] E), Monotone T ∧ T 1 = u₀ ∧
+        (∀ x y, T (x ⊓ y) = T x ⊓ T y) ∧
+        ∀ x, SurjOn T (Icc 0 x) (Icc 0 (T x)) := by
+  by_cases hu : u₀ = 0
+  · subst u₀
+    refine ⟨PEmpty.{v+1}, inferInstance, inferInstance, inferInstance, 0,
+      fun _ _ _ ↦ le_rfl, rfl, fun _ _ ↦ (inf_idem _).symm, ?_⟩
+    intro w x hx
+    have hw : w = 0 := Subsingleton.elim _ _
+    exact ⟨0, ⟨le_rfl, hw.ge⟩, hx.1.antisymm hx.2⟩
+  let : Fact (0 ≤ u₀) := ⟨hu₀⟩
+  have he := PrincipalOrderIdeal.isOrderUnitNorm_unit hu
+  let K := ↥(OrderUnit.latticeStateSpace (PrincipalOrderIdeal.unit : PrincipalOrderIdeal u₀))
+  have : CompactSpace K := he.compactSpace_latticeStateSpace
+  let S := he.latticeStateSpaceEquiv
+  let O : PrincipalOrderIdeal u₀ ≃o C(K, ℝ) :=
+    { S.toEquiv with map_rel_iff' := he.latticeStateSpaceEquiv_le_iff }
+  let T := PrincipalOrderIdeal.inclusion.comp S.symm.toContinuousLinearEquiv.toContinuousLinearMap
+  have hT (x : C(K, ℝ)) : T x = (O.symm x).val := by
+    -- The order isomorphism O uses the underlying equivalence of S.
+    have hsymm : O.symm x = S.symm x := rfl
+    simp [T, hsymm]
+  refine ⟨K, inferInstance, inferInstance, inferInstance, T, ?_, ?_, ?_, ?_⟩
+  · intro a b hab
+    rw [hT, hT]
+    exact PrincipalOrderIdeal.val_le_val.2 (O.symm.monotone hab)
+  · rw [hT]
+    have h : O.symm 1 = PrincipalOrderIdeal.unit := O.injective (by
+      rw [O.apply_symm_apply]
+      exact he.latticeStateSpaceEquiv_map_unit.symm)
+    rw [h, PrincipalOrderIdeal.val_unit]
+  · intro a b
+    rw [hT, hT, hT, map_inf, PrincipalOrderIdeal.val_inf]
+  · intro w x hx
+    have himage := PrincipalOrderIdeal.image_inclusion_Icc (O.symm w)
+    rw [hT] at hx
+    obtain ⟨y, hy, hxy⟩ := himage.symm ▸ hx
+    refine ⟨O y, ⟨?_, O.monotone hy.2 |>.trans_eq (O.apply_symm_apply w)⟩, ?_⟩
+    · have hzero : O 0 = 0 := map_zero S
+      rw [← hzero]
+      exact O.monotone hy.1
+    · rw [hT, O.symm_apply_apply, ← PrincipalOrderIdeal.inclusion_apply]
+      exact hxy
+
 end TauCeti
