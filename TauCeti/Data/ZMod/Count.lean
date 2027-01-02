@@ -61,6 +61,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_comp_natCast_val`: summing a function of the reduction modulo `m ∣ n`.
 * `ZMod.sum_val_filter_castHom_eq_sum_range`: summing a function of the representatives over a
   fibre of the reduction `ZMod (k * m) → ZMod m`.
+* `ZMod.sum_filter_castHom_comp_eq_sum_range_sum_range`: summing a function of a pair of residues
+  over a fibre of the reduction modulo `m` in both coordinates.
 * `ZMod.sum_val_sub_filter_cast_eq_sum_range`: the same for a shift `y - c`, with `n = k * m`.
 * `ZMod.sum_inv_val_eq_harmonic`: the reciprocals of the representatives sum to `H_{n-1}`, the
   residue `0` contributing `0⁻¹ = 0`.
@@ -167,6 +169,31 @@ theorem sum_val_filter_castHom_eq_sum_range {M : Type*} [AddCommMonoid M] {k : �
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
   · rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt x.val_lt, zero_add]
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
+
+/-- **Summing over a fibre of the reduction on pairs.** For `k, m > 0`, the pairs of residues modulo
+`k * m` that reduce to `x : Fin 2 → ZMod m` are the classes of `(x₀ + m i, x₁ + m j)` for
+`i, j < k`. -/
+theorem sum_filter_castHom_comp_eq_sum_range_sum_range {M : Type*} [AddCommMonoid M] {k : ℕ}
+    [NeZero k] [NeZero m] (x : Fin 2 → ZMod m) (f : (Fin 2 → ZMod (k * m)) → M) :
+    ∑ y ∈ {y : Fin 2 → ZMod (k * m) | castHom (dvd_mul_left m k) (ZMod m) ∘ y = x}, f y =
+      ∑ i ∈ range k, ∑ j ∈ range k,
+        f ![(((x 0).val + m * i : ℕ) : ZMod (k * m)),
+          (((x 1).val + m * j : ℕ) : ZMod (k * m))] := by
+  have h (c : ZMod (k * m)) :
+      ∑ j ∈ range k, f ![c, (((x 1).val + m * j : ℕ) : ZMod (k * m))] =
+        ∑ z : ZMod (k * m) with castHom (dvd_mul_left m k) (ZMod m) z = x 1, f ![c, z] := by
+    rw [← sum_val_filter_castHom_eq_sum_range (x 1) fun b ↦ f ![c, (b : ZMod (k * m))]]
+    simp only [natCast_zmod_val]
+  simp_rw [h]
+  rw [← sum_val_filter_castHom_eq_sum_range (x 0) fun a ↦
+    ∑ z : ZMod (k * m) with castHom (dvd_mul_left m k) (ZMod m) z = x 1,
+      f ![(a : ZMod (k * m)), z]]
+  simp only [natCast_zmod_val]
+  rw [← sum_product']
+  exact sum_equiv (finTwoArrowEquiv _) (fun y ↦ by
+    simp only [mem_product, mem_filter, mem_univ, true_and, funext_iff, Fin.forall_fin_two,
+      Function.comp_apply]
+    exact Iff.rfl) fun y _ ↦ congrArg f ((finTwoArrowEquiv _).symm_apply_apply y).symm
 
 /-- **Summing shifted representatives over a fibre of the reduction.** Let `n = k * m` with
 `n > 0`. As `y` runs through the residues modulo `n` that reduce to `x : ZMod m`, the

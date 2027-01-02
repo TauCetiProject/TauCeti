@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.FunctionField
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.ZMod.Units
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
@@ -102,17 +100,12 @@ theorem coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction
     coe_modularFunctionFieldDiagAction_siegelMeromorphicFunction he ((Int.odd_natCast e).mpr heo)]
   -- The numerators `(cᵢ₁, e cᵢ₂)` reduce modulo `N` to `aᵢ γ ≡ bᵢ`.
   refine siegelMeromorphicFunction_eq_of_intCast_eq hm fun i hi j ↦ ?_
-  have hγ : (γ : Matrix (Fin 2) (Fin 2) (ZMod N)) =
-      (γ₀ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom (ZMod N)) *
-        Matrix.diagonal ![1, (det γ : ZMod N)] := by
-    rw [Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal γ, ← hγ₀,
-      Matrix.SpecialLinearGroup.map_apply_coe]
-  have hc : (fun k ↦ (a i k : ZMod N)) ᵥ*
-      (γ₀ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom (ZMod N)) =
-      fun k ↦ (c i k : ZMod N) :=
-    Matrix.map_intCast_vecMul (a i) _
-  rw [congrFun (hb i hi) j, hγ, ← Matrix.vecMul_vecMul, hc, Matrix.vecMul_diagonal_vec2, ← he,
-    mul_one, mul_comm (c i 1 : ZMod N), ← Int.cast_mul, ← Matrix.comp_vec2, Function.comp_apply]
+  have hc : (fun k ↦ (a i k : ZMod N)) ᵥ* (γ.slFactor : Matrix (Fin 2) (Fin 2) (ZMod N)) =
+      fun k ↦ (c i k : ZMod N) := by
+    rw [← hγ₀]
+    exact Matrix.map_intCast_vecMul (a i) _
+  rw [congrFun (hb i hi) j, Matrix.GeneralLinearGroup.vecMul_eq_vecMul_slFactor, hc, ← he]
+  fin_cases j <;> simp
 
 /-- **The values of the image of a Siegel modular unit under `GL(2, ℤ/Nℤ)`.** Under the
 Kubert–Lang conditions, with every exponent `mᵢ` a multiple of `12 N / gcd(6, N)`, the image of

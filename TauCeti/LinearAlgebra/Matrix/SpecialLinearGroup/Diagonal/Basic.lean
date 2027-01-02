@@ -43,7 +43,8 @@ endomorphism of `SL₂`.
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
   `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`, and as a matrix
-  identity `Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal`).
+  identity `Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal`; on row vectors,
+  `Matrix.GeneralLinearGroup.vecMul_eq_vecMul_slFactor`).
 * `Matrix.SpecialLinearGroup.diag2nUnit_mul`, `Matrix.SpecialLinearGroup.diag2nUnit_pow`:
   multiplicativity in the defining unit, and compatibility with powers.
 * `Matrix.SpecialLinearGroup.diag2nUnit_mem_center_iff`: in rank two, `diag(a, a⁻¹)` is central
@@ -336,6 +337,17 @@ theorem _root_.Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal (γ : GL (
   conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
   rw [Units.val_mul, diagGL_coe_fin_two, Units.val_one,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+
+open scoped Matrix in
+/-- A row vector times an invertible `2 × 2` matrix `γ`: multiply by the special linear factor of
+`γ`, then multiply the second coordinate by `det γ`. -/
+theorem _root_.Matrix.GeneralLinearGroup.vecMul_eq_vecMul_slFactor (γ : GL (Fin 2) R)
+    (v : Fin 2 → R) :
+    v ᵥ* (γ : Matrix (Fin 2) (Fin 2) R) =
+      ![(v ᵥ* (γ.slFactor : Matrix (Fin 2) (Fin 2) R)) 0,
+        Matrix.GeneralLinearGroup.det γ * (v ᵥ* (γ.slFactor : Matrix (Fin 2) (Fin 2) R)) 1] := by
+  rw [Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal γ, ← Matrix.vecMul_vecMul,
+    Matrix.vecMul_diagonal_vec2, mul_one, mul_comm]
 
 /-- An invertible `2 × 2` matrix of determinant one is its own special linear factor. -/
 theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_of_det_eq_one {γ : GL (Fin 2) R}
