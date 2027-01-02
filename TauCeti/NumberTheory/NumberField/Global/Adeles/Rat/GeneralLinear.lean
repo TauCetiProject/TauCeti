@@ -110,6 +110,7 @@ def absDet : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ] →* ℝ where
   map_mul' x y := by simp [abs_mul, mul_mul_mul_comm]
 
 /-- The value of `absDet` in terms of the real and the finite component. -/
+@[simp]
 theorem absDet_apply (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) :
     absDet m x = |(x.1 : Matrix m m ℝ).det| * ‖(x.2 : Matrix m m 𝔸ᶠ[ℤ, ℚ]).det‖ :=
   (rfl)
@@ -119,27 +120,26 @@ theorem absDet_mk_of_mem_range_integralGL (g : GL m ℝ) {κ : GL m 𝔸ᶠ[ℤ,
     (hκ : κ ∈ (integralGL (R := ℤ) ℚ m).range) :
     absDet m (g, κ) = |(g : Matrix m m ℝ).det| := by
   obtain ⟨k, rfl⟩ := hκ
-  have h := FiniteAdeleRing.norm_eq_one_of_mem_integralUnits
-    (det_map_mem_integralUnits (R := ℤ) (K := ℚ) k)
-  rw [GeneralLinearGroup.val_det_apply] at h
-  rw [absDet_apply, integralGL_def]
-  exact (congrArg _ h).trans (mul_one _)
+  rw [absDet_apply, integralGL_def, ← GeneralLinearGroup.val_det_apply (GeneralLinearGroup.map _ k),
+    FiniteAdeleRing.norm_eq_one_of_mem_integralUnits (det_map_mem_integralUnits k), mul_one]
 
 /-- **The product formula**: `absDet` is `1` on `GLₙ(ℚ)`. -/
 theorem absDet_eq_one_of_mem_rationalSubgroup {γ : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]}
     (hγ : γ ∈ rationalSubgroup m) : absDet m γ = 1 := by
   obtain ⟨γ, rfl⟩ := mem_rationalSubgroup_iff.1 hγ
-  have h₁ : (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ : Matrix m m ℝ).det =
-      algebraMap ℚ ℝ (γ : Matrix m m ℚ).det := (RingHom.map_det _ _).symm
-  have h₂ : (GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℤ, ℚ]) γ : Matrix m m 𝔸ᶠ[ℤ, ℚ]).det =
-      algebraMap ℚ 𝔸ᶠ[ℤ, ℚ] (γ : Matrix m m ℚ).det := (RingHom.map_det _ _).symm
-  rw [absDet_apply, h₁, h₂, FiniteAdeleRing.norm_algebraMap_int_rat]
+  have h {A : Type} [CommRing A] (φ : ℚ →+* A) :
+      (GeneralLinearGroup.map φ γ : Matrix m m A).det = φ (γ : Matrix m m ℚ).det := by
+    rw [← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, Units.coe_map,
+      MonoidHom.coe_ofClass, GeneralLinearGroup.val_det_apply]
+  rw [absDet_apply, h, h, FiniteAdeleRing.norm_algebraMap_int_rat, eq_ratCast]
   exact mul_inv_cancel₀ (by simp [GeneralLinearGroup.det_ne_zero])
 
 /-- The absolute value of the determinant is positive. -/
 theorem absDet_pos (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) : 0 < absDet m x := by
   have h : absDet m x ≠ 0 := ((Group.isUnit x).map (absDet m)).ne_zero
-  exact lt_of_le_of_ne (mul_nonneg (abs_nonneg _) (FiniteAdeleRing.norm_nonneg _)) h.symm
+  refine lt_of_le_of_ne ?_ h.symm
+  rw [absDet_apply]
+  exact mul_nonneg (abs_nonneg _) (FiniteAdeleRing.norm_nonneg _)
 
 /-- The absolute value of the determinant is continuous. -/
 @[fun_prop]

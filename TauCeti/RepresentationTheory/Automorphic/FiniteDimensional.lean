@@ -36,6 +36,9 @@ with `z` independent of `Φ`.
 
 * `TauCeti.adelicSmoothFunctions.exists_forall_rightTranslate_mulInvariantExp_eq`: the general
   statement on translation by `exp X`.
+* `TauCeti.adelicSmoothFunctions.exists_forall_norm_apply_mul_mulInvariantExp_smul_le_of_cofg`: in
+  the same situation the functions `Φ m` grow at most exponentially along `exp (t X)`, with
+  constants independent of `Φ`.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulInvariantExp_eq_sum`: a finite family of
   functions on which `X` acts through a matrix `Q` is translated by `exp X` through `exp Q`.
 * `TauCeti.adelicSmoothFunctions.isExpOf_rightTranslate_mulInvariantExp`: right translation by
@@ -69,6 +72,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] instLieGroupOne ContMDiffMul.boundarylessManifold
 
+/-- The value of `Φ a` at `x exp(s X)`, as a linear functional of `a`. -/
+private def evalAlong [CompleteSpace E] [T2Space G] (X : GroupLieAlgebra I G) {M : Type*}
+    [AddCommGroup M] [Module ℂ M] (Φ : M →ₗ[ℂ] adelicSmoothFunctions I G D) (x : G × D) (s : ℝ) :
+    M →ₗ[ℂ] ℂ :=
+  LinearMap.proj (x.1 * mulInvariantExp (I := I) (G := G) (s • X), x.2) ∘ₗ
+    (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ Φ
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+private theorem evalAlong_apply [CompleteSpace E] [T2Space G] (X : GroupLieAlgebra I G) {M : Type*}
+    [AddCommGroup M] [Module ℂ M] (Φ : M →ₗ[ℂ] adelicSmoothFunctions I G D) (x : G × D) (s : ℝ)
+    (a : M) : evalAlong X Φ x s a =
+      (Φ a).val (x.1 * mulInvariantExp (I := I) (G := G) (s • X), x.2) := by
+  simp [evalAlong]
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- If `Φ` intertwines `u` with right differentiation along `X`, then the functionals
+`evalAlong X Φ x s` solve the differential equation `φ' = φ ∘ u`. -/
+private theorem hasDerivAt_evalAlong [CompleteSpace E] [T2Space G] {X : GroupLieAlgebra I G}
+    {M : Type*} [AddCommGroup M] [Module ℂ M] {Φ : M →ₗ[ℂ] adelicSmoothFunctions I G D}
+    {u : Module.End ℂ M} (hu : ∀ a, derivedAction I G D (1 ⊗ₜ[ℝ] X) (Φ a) = Φ (u a))
+    (x : G × D) (s : ℝ) (a : M) :
+    HasDerivAt (fun s ↦ evalAlong X Φ x s a) (evalAlong X Φ x s (u a)) s := by
+  simpa only [evalAlong_apply, hu] using hasDerivAt_apply_mul_mulInvariantExp_smul X (Φ a) x.1 x.2 s
+
 /-- **Integration of right differentiation along `X`.** Let `u` be an endomorphism of a vector space
 `M`, let `N` be a subspace of finite codimension, and let `m : M`. Then there is `z : M` such that
 `R(exp X) (Φ m) = Φ z` for every linear map `Φ` from `M` to the smooth functions that vanishes on
@@ -82,17 +109,50 @@ theorem exists_forall_rightTranslate_mulInvariantExp_eq [CompleteSpace E] (X : G
         rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (Φ m) = Φ z := by
   intro _
   obtain ⟨z, hz⟩ := hN.exists_forall_apply_eq_of_hasDerivWithinAt u zero_le_one m
-  refine ⟨z, fun Φ hΦ hu ↦ Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)⟩
-  -- The value of `Φ a` at `x exp(s X)`, as a linear functional of `a`.
-  let φ (s : ℝ) : M →ₗ[ℂ] ℂ :=
-    LinearMap.proj (x * mulInvariantExp (I := I) (G := G) (s • X), t) ∘ₗ
-      (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ Φ
-  have hφ (s : ℝ) (a : M) : φ s a = (Φ a).val
-      (x * mulInvariantExp (I := I) (G := G) (s • X), t) := by simp [φ]
-  have h := hz φ (fun s _ a ha ↦ by simp [hφ, hΦ a ha]) fun s _ a ↦ by
-    simpa only [hφ, hu] using
-      (hasDerivAt_apply_mul_mulInvariantExp_smul X (Φ a) x t s).hasDerivWithinAt
-  simpa [hφ, mulInvariantExp_zero] using h
+  refine ⟨z, fun Φ hΦ hu ↦ Subtype.ext (funext fun x ↦ ?_)⟩
+  have h := hz (evalAlong X Φ x) (fun s _ a ha ↦ by simp [evalAlong_apply, hΦ a ha])
+    fun s _ a ↦ (hasDerivAt_evalAlong hu x s a).hasDerivWithinAt
+  simpa [evalAlong_apply, mulInvariantExp_zero] using h
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- **Exponential growth along `X`.** Let `u` be an endomorphism of a vector space `M`, let `N` be a
+subspace of finite codimension, and let `m : M`. Then there are finitely many vectors `z` and
+constants `A` and `B` such that `‖(Φ m)(x exp(t X))‖ ≤ A exp(B |t|) ∑ ‖(Φ z)(x)‖` for every point
+`x`, every real `t` and every linear map `Φ` from `M` to the smooth functions that vanishes on `N`
+and intertwines `u` with right differentiation along `X`. The vectors and the constants serve for
+all `Φ`. -/
+theorem exists_forall_norm_apply_mul_mulInvariantExp_smul_le_of_cofg [CompleteSpace E]
+    (X : GroupLieAlgebra I G) {M : Type*} [AddCommGroup M] [Module ℂ M] {N : Submodule ℂ M}
+    (hN : N.CoFG) (u : Module.End ℂ M) (m : M) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    ∃ (s : Finset M) (A B : ℝ), 0 ≤ A ∧ 0 ≤ B ∧ ∀ Φ : M →ₗ[ℂ] adelicSmoothFunctions I G D,
+      (∀ a ∈ N, Φ a = 0) → (∀ a, derivedAction I G D (1 ⊗ₜ[ℝ] X) (Φ a) = Φ (u a)) →
+        ∀ (x : G × D) (t : ℝ), ‖(Φ m).val (x.1 * mulInvariantExp (I := I) (t • X), x.2)‖ ≤
+          A * Real.exp (B * |t|) * ∑ z ∈ s, ‖(Φ z).val x‖ := by
+  intro _
+  classical
+  obtain ⟨s, A, B, hA, hB, h⟩ := hN.exists_forall_norm_apply_le_of_hasDerivWithinAt u m
+  obtain ⟨s', A', B', -, -, h'⟩ := hN.exists_forall_norm_apply_le_of_hasDerivWithinAt (-u) m
+  refine ⟨s ∪ s', max A A', max B B', le_max_of_le_left hA, le_max_of_le_left hB,
+    fun Φ hΦ hu x t ↦ ?_⟩
+  rcases le_total 0 t with ht | ht
+  · have h1 := h (evalAlong X Φ x) (fun s _ a ha ↦ by simp [evalAlong_apply, hΦ a ha])
+      (fun s _ a ↦ (hasDerivAt_evalAlong hu x s a).hasDerivWithinAt) t ht
+    simp only [evalAlong_apply, zero_smul, mulInvariantExp_zero, mul_one] at h1
+    rw [abs_of_nonneg ht]
+    refine h1.trans ?_
+    gcongr
+    exacts [le_max_left _ _, le_max_left _ _, Finset.subset_union_left]
+  · -- For `t ≤ 0` use the one-parameter subgroup of `-X`.
+    have h1 := h' (evalAlong (-X) Φ x) (fun s _ a ha ↦ by simp [evalAlong_apply, hΦ a ha])
+      (fun s _ a ↦ (hasDerivAt_evalAlong (u := -u)
+        (fun a ↦ by simp [TensorProduct.tmul_neg, hu]) x s a).hasDerivWithinAt) (-t)
+          (neg_nonneg.2 ht)
+    simp only [evalAlong_apply, zero_smul, mulInvariantExp_zero, mul_one, neg_smul_neg] at h1
+    rw [abs_of_nonpos ht]
+    refine h1.trans ?_
+    gcongr
+    exacts [le_max_right _ _, neg_nonneg.2 ht, le_max_right _ _, Finset.subset_union_right]
 
 /-- **Integration of a linear system of functions.** If right differentiation along `X` acts on a
 finite family of functions through a matrix `Q`, then right translation by `exp X` acts on it

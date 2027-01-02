@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite.Uniform
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
-import TauCeti.Analysis.ODE.FiniteCodimension
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.Subgroup.Image
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
@@ -76,6 +75,20 @@ local notation "Z" => Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra �
 
 variable [ContinuousConstSMul (ConjAct D) D] [T2Space G]
 
+variable (D) in
+omit [ContinuousConstSMul (ConjAct D) D] [T2Space G] in
+/-- Right differentiation along a central element `X` of the Lie algebra is the action of an element
+`u` of the centre of the enveloping algebra, the image of `X`. -/
+private theorem exists_forall_derivedAction_centralAction_eq {X : GroupLieAlgebra I G}
+    (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G)) :
+    ∃ u : Z, ∀ (w : Z) (f : adelicSmoothFunctions I G D),
+      derivedAction I G D (1 ⊗ₜ[ℝ] X) (centralAction ℂ L _ w f) =
+        centralAction ℂ L _ (u * w) f := by
+  have hu : UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X : L) ∈ Z := by
+    rw [← UniversalEnvelopingAlgebra.baseChangeRingHom_ι]
+    exact UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (ι_mem_center_of_mem_center hX)
+  exact ⟨⟨_, hu⟩, fun w f ↦ by simp [mul_apply_eq_comp, lie_eq_derivedAction]⟩
+
 /-- **Translation by a central one-parameter subgroup.** Let `𝔞` be an ideal of finite codimension
 in the centre of the enveloping algebra and `X` a central element of the Lie algebra. Then there is
 an element `z` of the centre of the enveloping algebra with `R(exp X) f = z f` for every smooth
@@ -88,19 +101,14 @@ theorem exists_center_forall_rightTranslate_lieExp_eq (𝔞 : Ideal Z) [FiniteDi
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   let Y : GroupLieAlgebra I G := e X
-  -- The image `u` of `X` in the enveloping algebra is central.
-  have hY : Y ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G) := (LieEquiv.apply_mem_center_iff e).2 hX
-  have hu : UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] Y : L) ∈ Z := by
-    rw [← UniversalEnvelopingAlgebra.baseChangeRingHom_ι]
-    exact UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (ι_mem_center_of_mem_center hY)
-  let u : Z := ⟨_, hu⟩
+  obtain ⟨u, hu⟩ := exists_forall_derivedAction_centralAction_eq D (X := Y)
+    ((LieEquiv.apply_mem_center_iff e).2 hX)
   obtain ⟨z, hz⟩ := exists_forall_rightTranslate_mulInvariantExp_eq (D := D) Y
     ((Submodule.cofg_restrictScalars_iff_finite_quotient ℂ 𝔞).2 ‹_›) (LinearMap.mulLeft ℂ u) 1
   refine ⟨z, fun f hf ↦ ?_⟩
   -- Apply this to the linear map `w ↦ w f`.
   have h := hz ((centralAction ℂ L (adelicSmoothFunctions I G D)).toLinearMap.flip f)
-    (fun w hw ↦ by simpa using hf w hw) fun w ↦ by
-      simp [u, mul_apply_eq_comp, lie_eq_derivedAction]
+    (fun w hw ↦ by simpa using hf w hw) fun w ↦ by simpa using hu w f
   simpa [lieExp_eq_mulInvariantExp, Y, e] using h
 
 /-- **Translation by products of central exponentials.** Let `𝔞` be an ideal of finite
@@ -134,37 +142,6 @@ theorem exists_center_forall_rightTranslate_eq (𝔞 : Ideal Z) [FiniteDimension
 
 variable (D) in
 omit [ContinuousConstSMul (ConjAct D) D] in
-/-- The growth of a function killed by `𝔞` along `exp (t X)` for `t ≥ 0`, where `X` is central. -/
-private theorem exists_forall_norm_apply_mul_le_of_nonneg (𝔞 : Ideal Z)
-    [FiniteDimensional ℂ (Z ⧸ 𝔞)] {X : GroupLieAlgebra I G}
-    (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G)) :
-    ∃ (s : Finset Z) (A B : ℝ), 0 ≤ A ∧ 0 ≤ B ∧ ∀ f : adelicSmoothFunctions I G D,
-      (∀ w ∈ 𝔞, centralAction ℂ L _ w f = 0) → ∀ (x : G × D) (t : ℝ), 0 ≤ t →
-        ‖f.val (x.1 * mulInvariantExp (I := I) (t • X), x.2)‖ ≤
-          A * Real.exp (B * t) * ∑ z ∈ s, ‖(centralAction ℂ L _ z f).val x‖ := by
-  let u : Z := ⟨UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X : L), by
-    rw [← UniversalEnvelopingAlgebra.baseChangeRingHom_ι]
-    exact UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (ι_mem_center_of_mem_center hX)⟩
-  obtain ⟨s, A, B, hA, hB, h⟩ := ((Submodule.cofg_restrictScalars_iff_finite_quotient ℂ 𝔞).2
-    ‹_›).exists_forall_norm_apply_le_of_hasDerivWithinAt (LinearMap.mulLeft ℂ u) 1
-  refine ⟨s, A, B, hA, hB, fun f hf x t ht ↦ ?_⟩
-  -- The value of `w f` at `x exp(s X)`, as a linear functional of `w`.
-  let φ (s : ℝ) : Z →ₗ[ℂ] ℂ :=
-    LinearMap.proj (x.1 * mulInvariantExp (I := I) (G := G) (s • X), x.2) ∘ₗ
-      (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ
-        (centralAction ℂ L (adelicSmoothFunctions I G D)).toLinearMap.flip f
-  have hφ (s : ℝ) (w : Z) : φ s w = (centralAction ℂ L _ w f).val
-      (x.1 * mulInvariantExp (I := I) (G := G) (s • X), x.2) := by simp [φ]
-  have hu (w : Z) : centralAction ℂ L _ (u * w) f =
-      derivedAction I G D (1 ⊗ₜ[ℝ] X) (centralAction ℂ L _ w f) := by
-    simp [u, mul_apply_eq_comp, lie_eq_derivedAction]
-  simpa [hφ, mulInvariantExp_zero] using h φ
-    (fun s _ w hw ↦ by simp [hφ, hf w hw]) (fun s _ w ↦ by
-      simpa only [hφ, LinearMap.mulLeft_apply, hu] using
-        (hasDerivAt_apply_mul_mulInvariantExp_smul X _ x.1 x.2 s).hasDerivWithinAt) t ht
-
-variable (D) in
-omit [ContinuousConstSMul (ConjAct D) D] in
 /-- **Exponential growth along a central one-parameter subgroup.** Let `𝔞` be an ideal of finite
 codimension in the centre of the enveloping algebra and `X` a central element of the Lie algebra.
 There are finitely many elements `z` of the centre of the enveloping algebra and constants `A` and
@@ -177,22 +154,14 @@ theorem exists_forall_norm_apply_mul_mulInvariantExp_smul_le (𝔞 : Ideal Z)
       (∀ w ∈ 𝔞, centralAction ℂ L _ w f = 0) → ∀ (x : G × D) (t : ℝ),
         ‖f.val (x.1 * mulInvariantExp (I := I) (t • X), x.2)‖ ≤
           A * Real.exp (B * |t|) * ∑ z ∈ s, ‖(centralAction ℂ L _ z f).val x‖ := by
-  classical
-  obtain ⟨s, A, B, hA, hB, h⟩ := exists_forall_norm_apply_mul_le_of_nonneg D 𝔞 hX
-  obtain ⟨s', A', B', -, -, h'⟩ := exists_forall_norm_apply_mul_le_of_nonneg D 𝔞 (neg_mem hX)
-  refine ⟨s ∪ s', max A A', max B B', le_max_of_le_left hA, le_max_of_le_left hB,
-    fun f hf x t ↦ ?_⟩
-  rcases le_total 0 t with ht | ht
-  · rw [abs_of_nonneg ht]
-    refine (h f hf x t ht).trans ?_
-    gcongr
-    exacts [le_max_left _ _, le_max_left _ _, Finset.subset_union_left]
-  · rw [abs_of_nonpos ht]
-    refine (by simpa using h' f hf x (-t) (neg_nonneg.2 ht) :
-      ‖f.val (x.1 * mulInvariantExp (I := I) (t • X), x.2)‖ ≤
-          A' * Real.exp (B' * -t) * ∑ z ∈ s', ‖(centralAction ℂ L _ z f).val x‖).trans ?_
-    gcongr
-    exacts [le_max_right _ _, neg_nonneg.2 ht, le_max_right _ _, Finset.subset_union_right]
+  obtain ⟨u, hu⟩ := exists_forall_derivedAction_centralAction_eq D hX
+  obtain ⟨s, A, B, hA, hB, h⟩ := exists_forall_norm_apply_mul_mulInvariantExp_smul_le_of_cofg
+    (D := D) X ((Submodule.cofg_restrictScalars_iff_finite_quotient ℂ 𝔞).2 ‹_›)
+      (LinearMap.mulLeft ℂ u) 1
+  refine ⟨s, A, B, hA, hB, fun f hf x t ↦ ?_⟩
+  -- Apply this to the linear map `w ↦ w f`.
+  simpa using h ((centralAction ℂ L (adelicSmoothFunctions I G D)).toLinearMap.flip f)
+    (fun w hw ↦ by simpa using hf w hw) (fun w ↦ by simpa using hu w f) x t
 
 omit [T2Space G] in
 /-- **Uniform finiteness under a connected central subgroup.** The right translations by a connected

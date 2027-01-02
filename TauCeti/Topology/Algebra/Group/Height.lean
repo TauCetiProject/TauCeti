@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Asymptotics.RapidDecay
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Algebra.Group.SigmaCompact
 import TauCeti.Topology.UrysohnsLemma
 
 /-!
@@ -429,63 +430,7 @@ theorem hasModerateGrowth_of_compactSpace [CompactSpace G] (H H' : GroupHeight G
 
 section Exhaustion
 
-variable [IsTopologicalGroup G]
-
-/-- The function `x ↦ K.find x` of a compact exhaustion `K` is at distance at most one from a
-continuous function. -/
-private theorem exists_continuousMap_find_le (K : CompactExhaustion G) :
-    ∃ l : C(G, ℝ), ∀ x, (K.find x : ℝ) ≤ l x + 1 ∧ l x ≤ K.find x := by
-  obtain ⟨ψ, -, hsupp, h01, hone, -⟩ := K.exists_monotone_cutoff
-  have hzero {n : ℕ} {x : G} (h : K.find x ≤ n) : 1 - ψ n x = 0 := by
-    rw [hone n (K.mem_iff_find_le.2 h), Pi.one_apply, sub_self]
-  have hsum (x : G) : ∑ᶠ n, (1 - ψ n x) = ∑ n ∈ Finset.range (K.find x), (1 - ψ n x) :=
-    finsum_eq_sum_of_support_subset _ fun n hn ↦ by
-      simpa using lt_of_not_ge fun h ↦ hn (hzero h)
-  refine ⟨⟨fun x ↦ ∑ᶠ n, (1 - ψ n x), continuous_finsum (fun n ↦ by fun_prop) fun x ↦
-    ⟨interior (K (K.find x + 1)),
-      isOpen_interior.mem_nhds (K.subset_interior_succ _ (K.mem_find x)),
-      (finite_Iic (K.find x)).subset ?_⟩⟩, fun x ↦ ?_⟩
-  · rintro n ⟨y, hy, hyx⟩
-    by_contra h
-    exact hy (hzero ((K.mem_iff_find_le.1 (interior_subset hyx)).trans (by simpa using h)))
-  · rw [ContinuousMap.coe_mk, hsum]
-    constructor
-    · rcases Nat.eq_zero_or_pos (K.find x) with h | h
-      · simp [h]
-      · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero h.ne'
-        have h1 (n) (hn : n ∈ Finset.range m) : 1 - ψ n x = 1 := by
-          have hx : x ∉ tsupport (ψ n) := fun hx ↦ by
-            have := K.mem_iff_find_le.1 (interior_subset (hsupp n hx))
-            have := Finset.mem_range.1 hn
-            omega
-          rw [image_eq_zero_of_notMem_tsupport hx, sub_zero]
-        rw [hm, Finset.sum_range_succ, Finset.sum_congr rfl h1]
-        simpa using (h01 m x).2
-    · exact (Finset.sum_le_card_nsmul _ _ 1 fun n _ ↦ by linarith [(h01 n x).1]).trans (by simp)
-
-variable [WeaklyLocallyCompactSpace G] [SigmaCompactSpace G]
-
-variable (G) in
-/-- A compact exhaustion of a group in which each set contains the products and the inverses of the
-elements of the previous one. -/
-private theorem exists_compactExhaustion_mul_subset : ∃ K : CompactExhaustion G,
-    ∀ n, K n * K n ⊆ K (n + 1) ∧ (K n)⁻¹ ⊆ K (n + 1) := by
-  let E : CompactExhaustion G := default
-  have hnext (n : ℕ) (S : {S : Set G // IsCompact S}) : ∃ T : {T : Set G // IsCompact T},
-      S.val ∪ S.val * S.val ∪ S.val⁻¹ ∪ E n ⊆ interior T.val := by
-    obtain ⟨T, hT, h⟩ := exists_compact_superset
-      (((S.property.union (S.property.mul S.property)).union S.property.inv).union (E.isCompact n))
-    exact ⟨⟨T, hT⟩, h⟩
-  choose next h using hnext
-  let K (n : ℕ) : {S : Set G // IsCompact S} := Nat.rec ⟨∅, isCompact_empty⟩ next n
-  have hK (n : ℕ) : (K n).val ∪ (K n).val * (K n).val ∪ (K n).val⁻¹ ∪ E n ⊆
-      interior (K (n + 1)).val := h n (K n)
-  refine ⟨⟨fun n ↦ (K n).val, fun n ↦ (K n).property, fun n x hx ↦ hK n (by simp [hx]),
-    iUnion_eq_univ_iff.2 fun x ↦ ?_⟩, fun n ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩⟩
-  · obtain ⟨n, hn⟩ := E.exists_mem x
-    exact ⟨n + 1, interior_subset (hK n (.inr hn))⟩
-  · exact interior_subset (hK n (.inl (.inl (.inr hx))))
-  · exact interior_subset (hK n (.inl (.inr hx)))
+variable [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [SigmaCompactSpace G]
 
 variable (G) in
 /-- **A locally compact σ-compact group has a height with compact sublevel sets.** It is the
@@ -494,7 +439,7 @@ compact exhaustion `K` with `K n * K n ⊆ K (n + 1)`. -/
 theorem exists_forall_isCompact_setOf_le :
     ∃ H : GroupHeight G, ∀ R : ℝ, IsCompact {x | H x ≤ R} := by
   obtain ⟨K, hK⟩ := exists_compactExhaustion_mul_subset G
-  obtain ⟨l, hl⟩ := exists_continuousMap_find_le K
+  obtain ⟨l, hl⟩ := K.exists_continuousMap_find_le
   have hmul (x y : G) : K.find (x * y) ≤ max (K.find x) (K.find y) + 1 :=
     K.mem_iff_find_le.1 <| (hK _).1 <| mul_mem_mul (K.mem_iff_find_le.2 (le_max_left _ _))
       (K.mem_iff_find_le.2 (le_max_right _ _))
@@ -516,7 +461,7 @@ theorem exists_forall_isCompact_setOf_le :
         linarith [(hl x⁻¹).2, (hl x).1]⟩ }
   refine ⟨H, fun R ↦ (K.isCompact ⌈Real.log R⌉₊).of_isClosed_subset
     (isClosed_le H.continuous continuous_const) fun x hx ↦ K.mem_iff_find_le.2 ?_⟩
-  have hx' : Real.exp (l x + 1) ≤ R := hx
+  have hx' : Real.exp (l x + 1) ≤ R := by simpa only [H, mem_ofPred_eq, coe_mk] using hx
   have h := (Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le hx')).2 hx'
   exact_mod_cast ((hl x).1.trans h).trans (Nat.le_ceil _)
 

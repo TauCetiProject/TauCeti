@@ -29,7 +29,9 @@ continuous function lying between `0` and itself
 
 Along a compact exhaustion `K` of an `R1Space`, Urysohn cutoffs `ψ n` equal to `1` on `K n` and
 with topological support in the interior of `K (n + 1)` increase with `n`
-(`CompactExhaustion.exists_monotone_cutoff`).
+(`CompactExhaustion.exists_monotone_cutoff`). The sum of the functions `1 - ψ n` is a continuous
+function at distance at most one from `x ↦ K.find x`
+(`CompactExhaustion.exists_continuousMap_find_le`).
 
 In a completely regular space, every point `x` of an open set `U` carries an `RCLike`-valued Urysohn
 function `g` with `‖g‖ ≤ 1`, `g x = 1` and `g = 0` off `U` (`TauCeti.exists_bump_of_isOpen`).
@@ -119,6 +121,39 @@ theorem CompactExhaustion.exists_monotone_cutoff {X : Type*} [TopologicalSpace X
     exact (h_mem n x).2
   · rw [image_eq_zero_of_notMem_tsupport hx]
     exact (h_mem (n + 1) x).1
+
+/-- The function `x ↦ K.find x` of a compact exhaustion `K` is at distance at most one from a
+continuous function. -/
+theorem CompactExhaustion.exists_continuousMap_find_le {X : Type*} [TopologicalSpace X] [R1Space X]
+    (K : CompactExhaustion X) :
+    ∃ l : C(X, ℝ), ∀ x, (K.find x : ℝ) ≤ l x + 1 ∧ l x ≤ K.find x := by
+  obtain ⟨ψ, -, hsupp, h01, hone, -⟩ := K.exists_monotone_cutoff
+  have hzero {n : ℕ} {x : X} (h : K.find x ≤ n) : 1 - ψ n x = 0 := by
+    rw [hone n (K.mem_iff_find_le.2 h), Pi.one_apply, sub_self]
+  have hsum (x : X) : ∑ᶠ n, (1 - ψ n x) = ∑ n ∈ Finset.range (K.find x), (1 - ψ n x) :=
+    finsum_eq_sum_of_support_subset _ fun n hn ↦ by
+      simpa using lt_of_not_ge fun h ↦ hn (hzero h)
+  refine ⟨⟨fun x ↦ ∑ᶠ n, (1 - ψ n x), continuous_finsum (fun n ↦ by fun_prop) fun x ↦
+    ⟨interior (K (K.find x + 1)),
+      isOpen_interior.mem_nhds (K.subset_interior_succ _ (K.mem_find x)),
+      (finite_Iic (K.find x)).subset ?_⟩⟩, fun x ↦ ?_⟩
+  · rintro n ⟨y, hy, hyx⟩
+    by_contra h
+    exact hy (hzero ((K.mem_iff_find_le.1 (interior_subset hyx)).trans (by simpa using h)))
+  · rw [ContinuousMap.coe_mk, hsum]
+    constructor
+    · rcases Nat.eq_zero_or_pos (K.find x) with h | h
+      · simp [h]
+      · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero h.ne'
+        have h1 (n) (hn : n ∈ Finset.range m) : 1 - ψ n x = 1 := by
+          have hx : x ∉ tsupport (ψ n) := fun hx ↦ by
+            have := K.mem_iff_find_le.1 (interior_subset (hsupp n hx))
+            have := Finset.mem_range.1 hn
+            omega
+          rw [image_eq_zero_of_notMem_tsupport hx, sub_zero]
+        rw [hm, Finset.sum_range_succ, Finset.sum_congr rfl h1]
+        simpa using (h01 m x).2
+    · exact (Finset.sum_le_card_nsmul _ _ 1 fun n _ ↦ by linarith [(h01 n x).1]).trans (by simp)
 
 namespace TauCeti
 
