@@ -22,11 +22,15 @@ neighbourhood filter, which is therefore countably generated in a second-countab
 space with basis `b` has cardinality at most `2 ^ #b`, so every second-countable `T₀` space has at
 most continuum many points. Open-cover criteria also establish second countability of a
 preconnected space from second-countable pieces.
+Whether a continuous map is inducing can be checked on a family of sets generating the topology of
+its source.
 
 ## Main results
 
 * `TauCeti.isTopologicalBasis_of_hasBasis_nhds`: the union of neighbourhood bases of open sets at
   all points is a basis of the topology.
+* `Continuous.isInducing_of_eq_generateFrom`: a continuous map is inducing if every member of a
+  family generating the topology of its source is the preimage of an open set.
 * `TopologicalSpace.IsTopologicalBasis.nhdsSet_hasBasis` and
   `IsCompact.isCountablyGenerated_nhdsSet`: finite unions of basic open sets covering a compact set
   form a basis of its neighbourhood filter, which is countably generated in a second-countable
@@ -69,6 +73,15 @@ open scoped Topology
 universe u v
 
 /-! ### Bases and neighbourhood bases -/
+
+/-- A continuous map `f` is inducing if every member of a family `S` that generates the topology of
+its source, such as a basis, is the preimage of an open set. -/
+theorem Continuous.isInducing_of_eq_generateFrom {X Y : Type*} [t : TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) {S : Set (Set X)} (hS : t = generateFrom S)
+    (h : ∀ U ∈ S, ∃ W, IsOpen W ∧ f ⁻¹' W = U) : Topology.IsInducing f := by
+  refine ⟨le_antisymm hf.le_induced (hS ▸ le_generateFrom fun U hU ↦ ?_)⟩
+  obtain ⟨W, hW, rfl⟩ := h U hU
+  exact isOpen_induced hW
 
 /-- If every point has a neighbourhood basis of open sets, then these sets together form a basis of
 the topology. For instance, the balls of positive radius of a pseudometric space do. -/

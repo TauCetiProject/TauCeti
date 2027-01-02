@@ -16,12 +16,13 @@ import TauCeti.RingTheory.Huber.OpenIdeal
 **A generalization of the rational half of Wedhorn, *Adic Spaces* (arXiv:1910.05934v1),
 Proposition 7.48.** Wedhorn states that for an affinoid ring `A` the canonical map
 `Spa Â → Spa A` is a homeomorphism which maps rational subsets to rational subsets. This file
-proves the **preimage** direction, and the inducing property it gives, for an arbitrary continuous
+proves the **preimage** direction for an arbitrary continuous
 ring homomorphism `φ : A → B` with dense image between Huber rings: every rational subset of
 `Spa(B, B⁺)` is the preimage under `spaComap φ` of a rational subset of `Spa(A, A⁺)`. Wedhorn's
 image statement follows when `spaComap φ` is surjective, by injectivity of preimage.
 Neither ring is assumed complete, and the plus rings `A⁺ ⊆ A` and `B⁺ ⊆ B` are arbitrary subrings
-with `φ(A⁺) ⊆ B⁺`.
+with `φ(A⁺) ⊆ B⁺`. Pullback is inducing even when `A` is a commutative ring with an arbitrary
+topology. In that case the proof needs only an open set downstairs.
 
 For a homomorphism `φ : R →+* A` from a semiring with dense range, every rational subset
 of `Spa(A, A⁺)` has defining functions from `R`, with `u ^ n` among the numerators for any
@@ -42,7 +43,8 @@ of Tate algebras.
   is also surjective, a subset with rational preimage is rational.
 * `TauCeti.Huber.Pair.Hom.mem_spaRationalFamily_of_preimage_of_denseRange`: the same criterion
   for a morphism of Huber pairs with dense image and surjective pullback.
-* `TauCeti.ValuationSpectrum.isInducing_spaComap_of_denseRange`: `spaComap φ` is inducing.
+* `TauCeti.ValuationSpectrum.isInducing_spaComap_of_denseRange`: `spaComap φ` is inducing
+  for any topology on the source ring.
 * `TauCeti.Huber.Pair.Hom.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange` and
   `TauCeti.Huber.Pair.Hom.isInducing_spaComap_of_denseRange`: the same two results for a morphism
   of Huber pairs whose underlying ring homomorphism has dense range.
@@ -126,8 +128,8 @@ image, every member `R(T/s)` of the rational family of `Spa(B, B⁺)` is the pre
 `spaComap φ` of a member `R(T'/s')` of the rational family of `Spa(A, A⁺)`; that is,
 `R(T/s) = R(φ(T')/φ(s'))` with `T' · A` open.
 
-As the rational family is a basis of `Spa(B, B⁺)`, this makes `spaComap φ` inducing
-(`isInducing_spaComap_of_denseRange`). -/
+As the rational family is a basis of `Spa(B, B⁺)`, this makes `spaComap φ` inducing. The theorem
+`isInducing_spaComap_of_denseRange` proves that for any topology on `A`. -/
 theorem exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange [IsHuberRing A]
     [IsHuberRing B] {φ : A →+* B} (hφc : Continuous φ) (hφ : DenseRange φ) (Aplus : Subring A)
     (Bplus : Subring B) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) {U : Set (spa Bplus)}
@@ -156,22 +158,24 @@ theorem mem_spaRationalFamily_of_preimage_of_denseRange [IsHuberRing A] [IsHuber
     exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
   rwa [← hsurj.preimage_injective hWU]
 
-/-- **Pullback of adic spectra along a continuous homomorphism of Huber rings with dense image is
-inducing.** For the completion `A → Â` this is the inducing part of Wedhorn Proposition 7.48; here
-neither ring needs to be complete, and `A⁺`, `B⁺` are arbitrary subrings with `φ(A⁺) ⊆ B⁺`.
+omit [IsTopologicalRing A] in
+/-- **Pullback on adic spectra along a continuous ring map with dense image and Huber target
+is inducing.** The source can have any topology, and `A⁺`, `B⁺` are arbitrary subrings with
+`φ(A⁺) ⊆ B⁺`. For the completion `A → Â` this is the inducing part of Wedhorn Proposition 7.48.
 
 Since `spa Bplus` is T0, `Topology.IsInducing.isEmbedding` upgrades this to an embedding. Unlike
 `isEmbedding_spaComap`, this assumes no embedding of the full valuation spectra along `comap φ`. -/
-theorem isInducing_spaComap_of_denseRange [IsHuberRing A] [IsHuberRing B] {φ : A →+* B}
+theorem isInducing_spaComap_of_denseRange [IsHuberRing B] {φ : A →+* B}
     (hφc : Continuous φ) (hφ : DenseRange φ) (Aplus : Subring A) (Bplus : Subring B)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (spaComap φ hφc Aplus Bplus hplus) := by
-  refine ⟨le_antisymm (continuous_spaComap φ hφc Aplus Bplus hplus).le_induced ?_⟩
-  -- every member of the rational basis of `Spa(B, B⁺)` is the preimage of an open of `Spa(A, A⁺)`
-  rw [(isTopologicalBasis_spaRationalFamily Bplus).eq_generateFrom]
-  refine le_generateFrom fun U hU ↦ ?_
-  obtain ⟨W, hW, rfl⟩ :=
-    exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
-  exact isOpen_induced ((isTopologicalBasis_spaRationalFamily Aplus).isOpen hW)
+  classical
+  refine hφc.isInducing_spaComap_of_rational_preimage Aplus Bplus hplus fun U hU ↦ ?_
+  obtain ⟨T, s, hT, rfl⟩ := mem_spaRationalFamily_iff.mp hU
+  -- an open set downstairs suffices, so the numerators need not span an open ideal of `A`
+  obtain ⟨-, G, p, -, heq⟩ := exists_pow_mem_rationalSubset_image_eq_of_denseRange φ hφ (u := 0)
+    (by simpa using IsTopologicallyNilpotent.zero) Bplus T hT s
+  exact ⟨_, isOpen_val_preimage_rationalSubset Aplus G p,
+    by rw [spaComap_preimage_rationalSubset, heq]⟩
 
 end TauCeti.ValuationSpectrum
 

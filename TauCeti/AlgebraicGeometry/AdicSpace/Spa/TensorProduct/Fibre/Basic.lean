@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Rational.Basic
 import TauCeti.RingTheory.Huber.TensorProduct.Fraction
 
 /-!
@@ -47,38 +46,23 @@ theorem isEmbedding_spaComap_completedTensor_inl (S : Pair B) (T : Pair C)
       c * algebraMap A C s = algebraMap A C a}) :
     IsEmbedding (Pair.completedTensor.inl A S T).spaComap := by
   classical
-  refine IsInducing.isEmbedding
-    ⟨le_antisymm (Pair.completedTensor.inl A S T).continuous_spaComap.le_induced ?_⟩
-  rw [(isTopologicalBasis_spaRationalFamily (S.completedTensor A T).plus).eq_generateFrom]
-  refine le_generateFrom fun U hU ↦ ?_
+  apply IsInducing.isEmbedding
+  rw [Pair.Hom.spaComap_def]
+  refine (Pair.completedTensor.inl A S T).continuous_toRingHom
+    |>.isInducing_spaComap_of_rational_preimage _ _ _ fun U hU ↦ ?_
   obtain ⟨T', s', hT', rfl⟩ := mem_spaRationalFamily_iff.mp hU
   obtain ⟨-, G, p, -, heq⟩ := exists_pow_mem_rationalSubset_image_eq_of_denseRange
     (fractionHom A B C) (denseRange_fractionHom hC) (u := 0)
     (by simpa using IsTopologicallyNilpotent.zero) (S.completedTensor A T).plus T' hT' s'
-  -- clear the denominators of the finitely many elements `p` and `g ∈ G`
-  obtain ⟨m, hm⟩ := IsLocalization.exist_integer_multiples_of_finset
-    (denominators A B C) (S := Localization (denominators A B C)) (insert p G)
-  have hb : ∀ g ∈ insert p G, ∃ b : B, CompletedTensor.inl A B C b =
-      CompletedTensor.inl A B C m * fractionHom A B C g := by
-    intro g hg
-    obtain ⟨b, hb⟩ := hm g hg
-    refine ⟨b, ?_⟩
-    have h := congrArg (fractionHom A B C) hb
-    rwa [Algebra.smul_def, map_mul, fractionHom_algebraMap, fractionHom_algebraMap] at h
-  choose! b hb using hb
-  refine isOpen_induced_iff.mpr
-    ⟨_, isOpen_val_preimage_rationalSubset S.plus (G.image b) (b p), ?_⟩
-  have h (g) (hg : g ∈ insert p G) :
-      CompletedTensor.inl A B C (b g) = fractionHom A B C g * CompletedTensor.inl A B C m :=
-    (hb g hg).trans (mul_comm _ _)
-  have hG : (G.image b).image (CompletedTensor.inl A B C) =
-      (G.image (fractionHom A B C)).image (· * CompletedTensor.inl A B C m) := by
-    rw [Finset.image_image, Finset.image_image]
-    exact Finset.image_congr fun g hg ↦ h g (Finset.mem_insert_of_mem hg)
-  rw [Pair.completedTensor.inl_spaComap_preimage_rationalSubset S T (G.image b) (b p), ← heq,
-    ← rationalSubset_image_mul_right _ (G.image (fractionHom A B C)) (fractionHom A B C p)
-      (CompletedTensor.inl A B C m) (isUnit_inl_denominators m), hG,
-    h p (Finset.mem_insert_self _ _)]
+  -- the open set given by `G` and `p` over the localization comes from an open set of `Spv B`
+  obtain ⟨W, hW, hWG⟩ := (localization_comap_isInducing (denominators A B C)
+    (Localization (denominators A B C))).isOpen_iff.mp (isOpen_basicOpenFinset G p)
+  refine ⟨Subtype.val ⁻¹' W, hW.preimage continuous_subtypeVal, ?_⟩
+  have hinl : (fractionHom A B C).comp (algebraMap B (Localization (denominators A B C))) =
+      CompletedTensor.inl A B C := RingHom.ext fractionHom_algebraMap
+  rw [← heq, val_preimage_rationalSubset, ← comap_preimage_basicOpenFinset, ← hWG]
+  ext v
+  simp only [Set.mem_preimage, spaComap_val, Pair.completedTensor.toRingHom_inl, comap_comap, hinl]
 
 end TauCeti.ValuationSpectrum
 

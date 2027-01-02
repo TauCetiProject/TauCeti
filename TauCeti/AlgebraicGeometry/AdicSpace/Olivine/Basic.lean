@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGene
 import Mathlib.GroupTheory.ArchimedeanDensely
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Microbial
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Bases
 
 /-!
 # The olivine spectrum of a Huber pair
@@ -91,8 +92,10 @@ locus is empty, since `|ϖ⁻¹|ᵃ > 1`; in particular a Tate pair has no forma
 * `TauCeti.OlivineSpectrum.boundedLocus_eq_empty`: with a pseudouniformizer the bounded locus is
   empty.
 * `TauCeti.OlivineSpectrum.continuous_comap`: functoriality is continuous.
-* `TauCeti.OlivineSpectrum.analyticLocalization_eq_preimage`: over a Tate ring, analytic
-  localizations are pulled back from `Spa(A, A⁺)`.
+* `TauCeti.OlivineSpectrum.analyticLocalization_eq_preimage`: in the presence of a
+  pseudouniformizer, analytic localizations are pulled back from `Spa(A, A⁺)`.
+* `TauCeti.OlivineSpectrum.isInducing_toSpa`: in the presence of a pseudouniformizer, the olivine
+  topology is induced from `Spa(A, A⁺)` by `h`.
 
 ## References
 
@@ -548,6 +551,17 @@ theorem analyticLocalization_eq_preimage {ϖ : A} (hϖ : Huber.IsPseudoUniformiz
     exact lt_of_pow_lt_pow_left₀ n zero_le
       (hle'.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.mpr hb₂) hϖ1))
 
+/-- **In the presence of a pseudouniformizer, the olivine topology is induced from `Spa(A, A⁺)`**
+by the first projection. -/
+theorem isInducing_toSpa {ϖ : A} (hϖ : Huber.IsPseudoUniformizer ϖ) :
+    IsInducing (toSpa : OlivineSpectrum Aplus → spa Aplus) := by
+  refine continuous_toSpa.isInducing_of_eq_generateFrom rfl ?_
+  rintro _ (⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩)
+  · exact ⟨_, (isOpen_basicOpen b₁ b₂).preimage continuous_subtypeVal,
+      toSpa_preimage_basicOpen b₁ b₂⟩
+  · exact ⟨_, isOpen_iUnion fun n ↦ (isOpen_basicOpen _ _).preimage continuous_subtypeVal,
+      (analyticLocalization_eq_preimage hϖ b₁ b₂).symm⟩
+
 /-- **With a pseudouniformizer the bounded locus is empty**: a topologically nilpotent unit `ϖ`
 has `|ϖ|ᵃ < 1`, so `|ϖ⁻¹|ᵃ > 1`. In particular a Tate pair has no formal points. -/
 theorem boundedLocus_eq_empty {ϖ : A} (hϖ : Huber.IsPseudoUniformizer ϖ) :
@@ -574,22 +588,11 @@ theorem toSpa_injective : Function.Injective (toSpa : OlivineSpectrum Aplus → 
   fun x y h ↦ eq_of_point_eq (congrArg Subtype.val h) (iff_of_false (not_isDiscrete x)
     (not_isDiscrete y))
 
-/-- Over a Tate ring the olivine topology is induced from `Spa(A, A⁺)` by the first projection. -/
-theorem isInducing_toSpa : IsInducing (toSpa : OlivineSpectrum Aplus → spa Aplus) := by
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  refine ⟨le_antisymm (continuous_iff_le_induced.mp continuous_toSpa)
-    (le_generateFrom ?_)⟩
-  rintro _ (⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩)
-  · exact isOpen_induced ((isOpen_basicOpen b₁ b₂).preimage continuous_subtypeVal)
-  · rw [analyticLocalization_eq_preimage hϖ]
-    exact isOpen_induced
-      (isOpen_iUnion fun n ↦ (isOpen_basicOpen _ _).preimage continuous_subtypeVal)
-
 /-- **Over a Tate ring the first projection is a homeomorphism** `Spo(A, A⁺) ≃ₜ Spa(A, A⁺)`
 (Gleason, Proposition 2.13). -/
 noncomputable def toSpaHomeomorph : OlivineSpectrum Aplus ≃ₜ spa Aplus :=
   (Equiv.ofBijective toSpa ⟨toSpa_injective, toSpa_surjective⟩).toHomeomorphOfIsInducing
-    isInducing_toSpa
+    (isInducing_toSpa (IsTateRing.exists_isPseudoUniformizer (A := A)).choose_spec)
 
 @[simp]
 theorem coe_toSpaHomeomorph : ⇑(toSpaHomeomorph : OlivineSpectrum Aplus ≃ₜ spa Aplus) = toSpa :=

@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 import TauCeti.RingTheory.Valuation.Annulus
 import TauCeti.Topology.Algebra.Ring.Ideal
+import TauCeti.Topology.Bases
 import TauCeti.Topology.Maps.GeneralizingMap
 
 /-!
@@ -89,6 +90,9 @@ the basis arguments uses it.
   statement in the `Opens.IsBasis` form.
 * `TauCeti.ValuationSpectrum.isBasis_range_spaBasicOpen`: for a fixed pair of definition, the
   rational opens of admissible presentations form a basis, indexed by the presentations.
+* `Continuous.isInducing_spaComap_of_rational_preimage`: a continuous ring map that preserves the
+  plus rings and has a Huber target induces an inducing map on spectra, if each rational subset
+  upstairs is the preimage of an open set downstairs.
 * `TauCeti.ValuationSpectrum.isCompact_of_mem_spaRationalFamily`: every member of the family is
   quasi-compact. Each result also has an `_of_pairOfDefinition` form for use with a specified
   pair of definition.
@@ -414,6 +418,19 @@ theorem isTopologicalBasis_spaRationalFamily [IsHuberRing A] (Aplus : Subring A)
     IsTopologicalBasis (spaRationalFamily Aplus) :=
   (IsHuberRing.nonempty_pairOfDefinition (A := A)).elim
     fun P ↦ isTopologicalBasis_spaRationalFamily_of_pairOfDefinition P Aplus
+
+omit [IsTopologicalRing A] in
+/-- For a continuous ring map preserving the plus rings with Huber target, the map on adic
+spectra is inducing if each rational subset upstairs is the preimage of an open set downstairs. -/
+theorem _root_.Continuous.isInducing_spaComap_of_rational_preimage {B : Type*} [CommRing B]
+    [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] {φ : A →+* B}
+    (hφc : Continuous φ) (Aplus : Subring A) (Bplus : Subring B)
+    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (h : ∀ U ∈ spaRationalFamily Bplus,
+      ∃ W : Set (spa Aplus), IsOpen W ∧ spaComap φ hφc Aplus Bplus hplus ⁻¹' W = U) :
+    IsInducing (spaComap φ hφc Aplus Bplus hplus) :=
+  (continuous_spaComap φ hφc Aplus Bplus hplus).isInducing_of_eq_generateFrom
+    (isTopologicalBasis_spaRationalFamily Bplus).eq_generateFrom h
 
 /-- Let `f` be a generalizing map from `Spa(A,A⁺)` for a Huber ring `A`.
 If every point of the target specializes to `f x`, then each neighborhood `V` of

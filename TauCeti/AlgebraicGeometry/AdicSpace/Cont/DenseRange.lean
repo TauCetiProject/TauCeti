@@ -16,7 +16,7 @@ Let `φ : A →+* B` be a ring homomorphism with dense image into a ring `B` who
 separately continuous, the prototype being the completion map `A → Â`. A continuous point `w` of
 `Spv B` is locally constant off its support, so each nonzero value of `w` is already attained on
 the image of `φ` (`TauCeti.ValuationSpectrum.IsContinuous.exists_valuation_map_eq`). This file
-draws three consequences, comparing `w` with its pullback `comap φ w`.
+draws four consequences, comparing `w` with its pullback `comap φ w`.
 
 * **Rank.** If `comap φ w` has rank at most one, so does `w`
   (`TauCeti.ValuationSpectrum.isRankLeOne_of_isRankLeOne_comap`): the map from the value group
@@ -28,10 +28,13 @@ draws three consequences, comparing `w` with its pullback `comap φ w`.
   `w(φ c) ≠ 0`. Then `w` vanishes on the open set `{z : w(z) < 1}`, and an element `φ b` with
   `w(φ b - y) < 1` has `w(φ b) = w(y) ≠ 0` but `w'(φ b) = 0`, against the equality of supports
   on `A`.
-* **Injectivity.** A continuous point is determined by its pullback
+* **Specialization.** If `comap φ w ⤳ comap φ w'` for continuous points `w` and `w'`, then
+  `w ⤳ w'`
+  (`TauCeti.ValuationSpectrum.IsContinuous.specializes_of_comap_specializes_of_denseRange`).
+* **Injectivity.** So a continuous point is determined by its pullback
   (`TauCeti.ValuationSpectrum.IsContinuous.eq_of_comap_eq_of_denseRange`).
 
-The first two facts are what is needed to see that a vertical generization of rank at most one of
+The first three facts are what is needed to see that a vertical generization of rank at most one of
 a point of `Spa(A, A⁺)` lifts to `Spa(Â, Â⁺)` with the same properties, so that Gleason's olivine
 spectrum is unchanged by completion.
 
@@ -43,6 +46,8 @@ spectrum is unchanged by completion.
   pullback.
 * `TauCeti.ValuationSpectrum.supp_eq_of_specializes_of_denseRange`: equality of supports ascends
   from the pullbacks of a specialization of continuous points.
+* `TauCeti.ValuationSpectrum.IsContinuous.specializes_of_comap_specializes_of_denseRange`:
+  specialization of continuous points follows from specialization of their pullbacks.
 * `TauCeti.ValuationSpectrum.IsContinuous.eq_of_comap_eq_of_denseRange`: continuous points with
   the same pullback are equal.
 
@@ -147,40 +152,50 @@ theorem supp_eq_of_specializes_of_denseRange (hφ : DenseRange φ) {w w' : Spv B
     exact le_antisymm ((w'.valuation.map_add _ _).trans (by simp [hb', hy])) zero_le
   exact hy0 (hby.symm.trans ((hzero b).mpr this))
 
+/-- **Specialization of continuous points is detected on a dense image.** If the pullbacks of two
+continuous points of `Spv B` along a ring map with dense image specialize, so do the points. -/
+theorem IsContinuous.specializes_of_comap_specializes_of_denseRange {w w' : Spv B}
+    (hw : w.IsContinuous) (hw' : w'.IsContinuous) (hφ : DenseRange φ)
+    (h : ValuationSpectrum.comap φ w ⤳ ValuationSpectrum.comap φ w') : w ⤳ w' := by
+  -- on the image of `φ` the comparisons at `w'` hold at `w`
+  have key {a b : A} (hab : w'.valuation (φ a) ≤ w'.valuation (φ b))
+      (hb : w'.valuation (φ b) ≠ 0) :
+      w.valuation (φ a) ≤ w.valuation (φ b) ∧ w.valuation (φ b) ≠ 0 := by
+    have hmem := h.mem_open (isOpen_basicOpen a b)
+      ((mem_basicOpen_iff_valuation a b _).mpr ⟨(valuation_map_le_iff rfl a b).mp hab, by
+        rwa [Ne, ← valuation_map_eq_zero_iff rfl]⟩)
+    rw [mem_basicOpen_iff_valuation] at hmem
+    exact ⟨(valuation_map_le_iff rfl a b).mpr hmem.1, by
+      rw [Ne, valuation_map_eq_zero_iff rfl]; exact hmem.2⟩
+  refine specializes_of_forall_mem_basicOpen fun f s hfs ↦ ?_
+  rw [mem_basicOpen_iff_valuation] at hfs ⊢
+  obtain ⟨hfs, hs'⟩ := hfs
+  have hs : w.valuation s ≠ 0 := fun hs ↦ by
+    obtain ⟨c, -, hc⟩ := hw'.exists_valuation_map_eq hφ hs' Filter.univ_mem
+    have hc0 := (key le_rfl (hc ▸ hs')).2
+    have hsc : w.valuation s < w.valuation (φ c) := hs ▸ pos_iff_ne_zero.mpr hc0
+    obtain ⟨d, hd, hds⟩ := hw'.exists_valuation_map_eq hφ hs'
+      ((Valuation.isContinuous_def.mp ((isContinuous_def w).mp hw) (φ c)).mem_nhds hsc)
+    exact (key (hc.trans hds.symm).le (hds ▸ hs')).1.not_gt hd
+  refine ⟨?_, hs⟩
+  by_contra! hsf
+  -- approximate `s` for both points at once, and then `f`
+  obtain ⟨b, hb, hbs⟩ := hw'.exists_valuation_map_eq hφ hs'
+    (((isContinuous_def w).mp hw).eventually_eq hs)
+  have hf : ∀ᶠ z in 𝓝 f, w'.valuation z ≤ w'.valuation s :=
+    (((isContinuous_def w').mp hw').isOpen_le hs').mem_nhds hfs
+  obtain ⟨a, ha, haf⟩ := hw.exists_valuation_map_eq hφ (zero_le.trans_lt hsf).ne' hf
+  have hab := (key (ha.trans hbs.ge) (hbs ▸ hs')).1
+  rw [haf, hb] at hab
+  exact hab.not_gt hsf
+
 /-- **A continuous point is determined by its pullback along a map with dense image.** Two
 continuous points of `Spv B` with the same pullback along a ring map `φ : A →+* B` with dense
 image are equal. -/
 theorem IsContinuous.eq_of_comap_eq_of_denseRange {w w' : Spv B} (hw : w.IsContinuous)
     (hw' : w'.IsContinuous) (hφ : DenseRange φ)
-    (h : ValuationSpectrum.comap φ w = ValuationSpectrum.comap φ w') : w = w' := by
-  -- on the image of `φ` the two points compare values in the same way
-  have hlt {u u' : Spv B} (huu' : ValuationSpectrum.comap φ u = ValuationSpectrum.comap φ u')
-      {a b : A} (hab : u.valuation (φ a) < u.valuation (φ b)) :
-      u'.valuation (φ a) < u'.valuation (φ b) := by
-    rwa [← not_le, valuation_map_le_iff huu'.symm, ← valuation_map_le_iff rfl, not_le]
-  -- if `u(f) ≤ u(g)` and `u'(g) < u'(f)`, approximate `f` and `g` for both points at once
-  have key {u u' : Spv B} (hu : u.IsContinuous) (hu' : u'.IsContinuous)
-      (huu' : ValuationSpectrum.comap φ u = ValuationSpectrum.comap φ u') {f g : B}
-      (hfg : u.valuation f ≤ u.valuation g) : u'.valuation f ≤ u'.valuation g := by
-    by_contra! hgf
-    have hf : u'.valuation f ≠ 0 := (zero_le.trans_lt hgf).ne'
-    have near {x : Spv B} (hx : x.IsContinuous) (b : B) {c : A} (hc : x.valuation b <
-        x.valuation (φ c)) : {z | x.valuation z < x.valuation (φ c)} ∈ 𝓝 b :=
-      (Valuation.isContinuous_def.mp ((isContinuous_def x).mp hx) (φ c)).mem_nhds hc
-    obtain ⟨c, -, hc⟩ := hu'.exists_valuation_map_eq hφ hf Filter.univ_mem
-    have hc0 : u.valuation (φ c) ≠ 0 := by
-      have := hlt huu'.symm (a := 0) (b := c) (by simpa [hc] using pos_iff_ne_zero.mpr hf)
-      exact (zero_le.trans_lt this).ne'
-    -- it suffices that `u(f) < u(φ c)`, by approximating `f`
-    have hcf : u.valuation (φ c) ≤ u.valuation f := by
-      by_contra! hfc
-      obtain ⟨a, ha, haf⟩ := hu'.exists_valuation_map_eq hφ hf (near hu f hfc)
-      exact (hlt huu' ha).ne (haf.trans hc.symm)
-    have hg : u.valuation g ≠ 0 := ((pos_iff_ne_zero.mpr hc0).trans_le (hcf.trans hfg)).ne'
-    obtain ⟨d, hd, hdg⟩ := hu.exists_valuation_map_eq hφ hg (near hu' g (hc ▸ hgf))
-    exact (hlt huu'.symm hd).not_ge (hcf.trans (hfg.trans hdg.ge))
-  refine ext' fun f g ↦ ?_
-  rw [← valuation_le_iff, ← valuation_le_iff]
-  exact ⟨key hw hw' h, key hw' hw h.symm⟩
+    (h : ValuationSpectrum.comap φ w = ValuationSpectrum.comap φ w') : w = w' :=
+  ((hw.specializes_of_comap_specializes_of_denseRange hw' hφ (specializes_of_eq h)).antisymm
+    (hw'.specializes_of_comap_specializes_of_denseRange hw hφ (specializes_of_eq h.symm))).eq
 
 end TauCeti.ValuationSpectrum

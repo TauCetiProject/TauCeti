@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Olivine.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DenseRange
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Bases
 
 /-!
 # The olivine spectrum is unchanged by completion
@@ -26,28 +26,33 @@ Proposition 2.10). This is the olivine counterpart of Wedhorn's Proposition 7.48
 spectra, `TauCeti.ValuationSpectrum.spaCompletionHomeomorph`, and it lets statements about the
 olivine spectrum of a Huber pair be proved for complete pairs.
 
-Most of the argument works for a continuous ring homomorphism `φ : A →+* B` of Huber rings with
-dense image. Pullback of adic spectra along `φ` is inducing
-(`TauCeti.ValuationSpectrum.isInducing_spaComap_of_denseRange`), so pullback of olivine spectra is
-injective. It is also inducing. The classical localizations come from the adic spectrum. For an
-analytic localization `N(b₁ ≪ b₂)` of `Spo(B, B⁺)` and a point `x` in it, choose a pair of
+Most of the argument works for a continuous ring homomorphism `φ : A →+* B` with dense image, for
+any topology on the ring `A`. If addition on `B` is separately continuous, a continuous point is
+determined by its pullback
+(`TauCeti.ValuationSpectrum.IsContinuous.eq_of_comap_eq_of_denseRange`), so pullback of olivine
+spectra is injective. If `B` is a Huber ring, it is also inducing. The classical localizations
+come from the adic spectrum, where pullback is inducing
+(`TauCeti.ValuationSpectrum.isInducing_spaComap_of_denseRange`). For an analytic localization
+`N(b₁ ≪ b₂)` of `Spo(B, B⁺)` and a point `x` in it, choose a pair of
 definition `(B₀, I)` and an `n` with `|Iⁿ|ʰ_x < |b₂|ʰ_x`, and write `bⱼ = φ aⱼ + ∑ z cⱼ(z)` with
 `z` running over generators of `I` and `cⱼ(z) ∈ Iⁿ`. Wherever `|cⱼ(z)|ʰ ≤ |b₂|ʰ ≠ 0`, the
 topologically nilpotent `z` make `|bⱼ - φ aⱼ|ᵃ < |b₂|ᵃ`, and there `N(b₁ ≪ b₂)` agrees with the
-pullback of `N(a₁ ≪ a₂)`. Finally, pullback of olivine spectra is surjective as soon as pullback of
-adic spectra is: both components of a point lift, and the lifted generization keeps rank at most
-one and the support of the lifted point
+pullback of `N(a₁ ≪ a₂)`. Finally, if addition on `B` is separately continuous, pullback of olivine
+spectra is surjective as soon as pullback of adic spectra is: both components of a point lift, and
+the lifted generization keeps rank at most one and the support of the lifted point
 (`TauCeti.ValuationSpectrum.isRankLeOne_of_isRankLeOne_comap`,
+`TauCeti.ValuationSpectrum.IsContinuous.specializes_of_comap_specializes_of_denseRange`,
 `TauCeti.ValuationSpectrum.supp_eq_of_specializes_of_denseRange`). For the completion map this
 surjectivity is that of `spaCompletionHomeomorph`.
 
 ## Main results
 
-* `TauCeti.OlivineSpectrum.comap_injective_of_denseRange`,
-  `TauCeti.OlivineSpectrum.isInducing_comap_of_denseRange`: pullback along a map of Huber rings
-  with dense image is injective and inducing.
+* `TauCeti.OlivineSpectrum.comap_injective_of_denseRange`: pullback along a map with dense image
+  is injective if addition on the target is separately continuous.
+* `TauCeti.OlivineSpectrum.isInducing_comap_of_denseRange`: it is inducing if the target is a
+  Huber ring.
 * `TauCeti.OlivineSpectrum.comap_surjective_of_surjective_spaComap`: it is surjective when
-  pullback of adic spectra is.
+  pullback of adic spectra is and addition on the target is separately continuous.
 * `TauCeti.OlivineSpectrum.completionHomeomorph`: the olivine spectrum is unchanged by
   completion.
 * `TauCeti.OlivineSpectrum.toSpa_completionHomeomorph`: it lies over the completion
@@ -68,22 +73,23 @@ open ValuationSpectrum Topology Huber UniformSpace
 
 section DenseRange
 
-variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+variable {A B : Type*} [CommRing A] [TopologicalSpace A] [CommRing B] [TopologicalSpace B]
   {Aplus : Subring A} {Bplus : Subring B} {φ : A →+* B}
 
-/-- **Pullback along a map with dense image is injective** on olivine spectra of Huber rings. -/
-theorem comap_injective_of_denseRange (hφc : Continuous φ) (hφ : DenseRange φ)
-    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) :
+/-- **Pullback along a map with dense image is injective** on olivine spectra, for any topology on
+the source and separately continuous addition on the target. -/
+theorem comap_injective_of_denseRange [SeparatelyContinuousAdd B]
+    (hφc : Continuous φ) (hφ : DenseRange φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) :
     Function.Injective (comap φ hφc hplus : OlivineSpectrum Bplus → OlivineSpectrum Aplus) := by
-  have hinj := (isInducing_spaComap_of_denseRange hφc hφ Aplus Bplus hplus).isEmbedding.injective
   intro x y hxy
+  have hcont {v : Spv B} (hv : v ∈ spa Bplus) : v.IsContinuous := ((mem_spa_iff Bplus v).mp hv).1
   ext1
-  · exact congrArg Subtype.val (@hinj ⟨x.point, x.point_mem_spa⟩ ⟨y.point, y.point_mem_spa⟩
-      (Subtype.ext (by simpa using congrArg point hxy)))
-  · exact congrArg Subtype.val (@hinj ⟨x.generization, x.generization_mem_spa⟩
-      ⟨y.generization, y.generization_mem_spa⟩
-      (Subtype.ext (by simpa using congrArg generization hxy)))
+  · exact (hcont x.point_mem_spa).eq_of_comap_eq_of_denseRange (hcont y.point_mem_spa) hφ
+      (by simpa using congrArg point hxy)
+  · exact (hcont x.generization_mem_spa).eq_of_comap_eq_of_denseRange
+      (hcont y.generization_mem_spa) hφ (by simpa using congrArg generization hxy)
+
+variable [IsTopologicalRing B] [IsHuberRing B]
 
 /-- A classical localization of `Spo(B, B⁺)` is a neighbourhood of each of its points for the
 topology induced by pullback along a map with dense image. -/
@@ -193,7 +199,8 @@ private theorem analyticLocalization_mem_comap_nhds (hφc : Continuous φ) (hφ 
   rw [Set.mem_preimage, ← Set.mem_preimage, comap_preimage_analyticLocalization] at hyN
   exact (key hyU).mpr hyN
 
-/-- **Pullback along a map with dense image is inducing** on olivine spectra of Huber rings. -/
+/-- **Pullback along a map with dense image into a Huber ring is inducing** on olivine
+spectra. -/
 theorem isInducing_comap_of_denseRange (hφc : Continuous φ) (hφ : DenseRange φ)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (comap φ hφc hplus) := by
   -- for the topology induced by the pullback, a neighbourhood of each of its points is open
@@ -204,18 +211,17 @@ theorem isInducing_comap_of_denseRange (hφc : Continuous φ) (hφ : DenseRange 
       s).mpr fun x hx ↦ ?_
     rw [nhds_induced]
     exact hs x hx
-  refine ⟨le_antisymm (continuous_comap φ hφc hplus).le_induced (continuous_id_iff_le.mp ?_)⟩
-  refine (@continuous_iff_isOpen_preimage_localization B _ _ Bplus (OlivineSpectrum Bplus)
-    (TopologicalSpace.induced (comap φ hφc hplus) inferInstance) id).mpr
-    ⟨fun b₁ b₂ ↦ ?_, fun b₁ b₂ ↦ ?_⟩ <;> rw [Set.preimage_id]
-  exacts [hopen _ fun x hx ↦ classicalLocalization_mem_comap_nhds hφc hφ hplus hx,
-    hopen _ fun x hx ↦ analyticLocalization_mem_comap_nhds hφc hφ hplus hx]
+  refine (continuous_comap φ hφc hplus).isInducing_of_eq_generateFrom rfl ?_
+  rintro _ (⟨b₁, b₂, rfl⟩ | ⟨b₁, b₂, rfl⟩) <;> refine isOpen_induced_iff.mp (hopen _ fun x hx ↦ ?_)
+  exacts [classicalLocalization_mem_comap_nhds hφc hφ hplus hx,
+    analyticLocalization_mem_comap_nhds hφc hφ hplus hx]
 
+omit [IsTopologicalRing B] [IsHuberRing B] in
 /-- **Pullback along a map with dense image is surjective on olivine spectra** as soon as it is
-surjective on adic spectra: the lift of the rank-at-most-one component keeps its rank and the
-support of the lift of the point. -/
-theorem comap_surjective_of_surjective_spaComap (hφc : Continuous φ) (hφ : DenseRange φ)
-    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+surjective on adic spectra, if addition on the target is separately continuous: the lift of the
+rank-at-most-one component keeps its rank and the support of the lift of the point. -/
+theorem comap_surjective_of_surjective_spaComap [SeparatelyContinuousAdd B]
+    (hφc : Continuous φ) (hφ : DenseRange φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
     (hsurj : Function.Surjective (spaComap φ hφc Aplus Bplus hplus)) :
     Function.Surjective (comap φ hφc hplus : OlivineSpectrum Bplus → OlivineSpectrum Aplus) := by
   intro x
@@ -226,12 +232,9 @@ theorem comap_surjective_of_surjective_spaComap (hφc : Continuous φ) (hφ : De
   have ha' : ValuationSpectrum.comap φ a.val = x.generization := by
     rw [← spaComap_val φ hφc Aplus Bplus hplus, ha]
   have hcont (v : spa Bplus) : v.val.IsContinuous := ((mem_spa_iff Bplus _).mp v.prop).1
-  -- the lifts specialize to each other, since pullback of adic spectra is inducing
-  have hspec : a.val ⤳ h.val := by
-    rw [← subtype_specializes_iff,
-      ← (isInducing_spaComap_of_denseRange hφc hφ Aplus Bplus hplus).specializes_iff, ha, hh,
-      subtype_specializes_iff]
-    simpa using x.generization_specializes
+  have hspec : a.val ⤳ h.val :=
+    (hcont a).specializes_of_comap_specializes_of_denseRange (hcont h) hφ
+      (by rw [ha', hh']; exact x.generization_specializes)
   refine ⟨⟨h.val, a.val, h.prop, a.prop,
     isRankLeOne_of_isRankLeOne_comap hφ (hcont a) (by rw [ha']; exact x.isRankLeOne_generization),
     hspec, supp_eq_of_specializes_of_denseRange hφ (hcont a) (hcont h) hspec
