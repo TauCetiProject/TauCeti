@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Conjugates
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
+import TauCeti.GroupTheory.GroupAction.Quotient.Equiv
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.SubMulAction
 
@@ -75,6 +78,8 @@ stabilizers of the principal points
 * `SubMulAction.preimage_range_orbitRelQuotientMap_stabilizerEq`: the orbits of `S_K / N(K)` are
   the orbits through the orbit-type set `S_(K)`.
 * `SubMulAction.stabilizer_stabilizerEq`: the stabilizer in `N(K)` of a point of `S_K` is `K`.
+* `MulAction.orbitRel.Quotient.exists_equiv_iff_exists_orbitType_eq`: two `G`-sets are isomorphic
+  exactly when their orbits correspond bijectively with the same orbit types.
 * `TauCeti.MulAction.isPrincipalStabilizer_map_conj_iff`: a conjugate of `H` is a principal
   stabilizer exactly when `H` is.
 
@@ -181,6 +186,16 @@ theorem orbitType_mk_eq_orbitType_mk_iff {Y : Type*} [MulAction G Y] {x : X} {y 
       ∃ g : G, stabilizer G x = (stabilizer G y).map (MulAut.conj g).toMonoidHom := by
   rw [orbitType_mk y, orbitType_mk_eq_mk_iff]
 
+/-- An injective equivariant map preserves orbit types. -/
+@[simp]
+theorem _root_.MulActionHom.orbitType_orbitRelQuotientMap {Y : Type*} [MulAction G Y] (f : X →[G] Y)
+    (hf : Function.Injective f) (q : orbitRel.Quotient G X) :
+    orbitType (f.orbitRelQuotientMap q) = orbitType q := by
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [MulActionHom.orbitRelQuotientMap_mk, orbitType_mk, orbitType_mk,
+      TauCeti.MulAction.stabilizer_eq_of_injective f hf fun g ↦ map_smul f g x]
+
 /-- The orbit type of a point of the orbit space of an invariant subset `Z` is the conjugacy class
 of its stabilizer in the whole space. -/
 theorem orbitType_mk_subMul {Z : SubMulAction G X} {x : X} (hx : x ∈ Z) :
@@ -195,6 +210,40 @@ theorem orbitType_mk_subMul_eq_mk_iff {Z : SubMulAction G X} {x : X} (hx : x ∈
         Quotient.mk (orbitRel (ConjAct G) (Subgroup G)) K ↔
       ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom := by
   rw [orbitType_mk_eq_mk_iff, SubMulAction.stabilizer_of_subMul]
+
+/-- **`G`-sets are classified by their orbit types.** Two `G`-sets are equivariantly isomorphic
+exactly when there is a bijection between their orbits that preserves orbit types. -/
+theorem exists_equiv_iff_exists_orbitType_eq {Y : Type*} [MulAction G Y] :
+    (∃ e : X ≃ Y, ∀ (g : G) x, e (g • x) = g • e x) ↔
+      ∃ σ : orbitRel.Quotient G X ≃ orbitRel.Quotient G Y, ∀ ω, (σ ω).orbitType = ω.orbitType := by
+  constructor
+  · rintro ⟨e, he⟩
+    let f : X →[G] Y := ⟨e, he⟩
+    exact ⟨.ofBijective f.orbitRelQuotientMap
+      ⟨f.orbitRelQuotientMap_injective e.injective Function.surjective_id,
+        f.orbitRelQuotientMap_surjective e.surjective⟩,
+      f.orbitType_orbitRelQuotientMap e.injective⟩
+  · rintro ⟨σ, hσ⟩
+    have hE (ω : orbitRel.Quotient G X) :
+        ∃ e : G ⧸ stabilizer G ω.out ≃ G ⧸ stabilizer G (σ ω).out,
+          ∀ (g : G) x, e (g • x) = g • e x := by
+      rw [Subgroup.exists_equiv_quotient_iff_mem_orbit, ← orbitRel_apply, ← Quotient.eq,
+        ← orbitType_mk, ← orbitType_mk, Quotient.out_eq, Quotient.out_eq, hσ]
+    choose E hE using hE
+    let eX := TauCeti.MulAction.sigmaQuotientStabilizerEquiv G (X := X) (x := Quotient.out)
+      (Function.bijective_iff_has_inverse.mpr ⟨id, Quotient.out_eq', Quotient.out_eq'⟩)
+    let eY := TauCeti.MulAction.sigmaQuotientStabilizerEquiv G (X := Y) (x := Quotient.out)
+      (Function.bijective_iff_has_inverse.mpr ⟨id, Quotient.out_eq', Quotient.out_eq'⟩)
+    have heX (g : G) z : eX (g • z) = g • eX z :=
+      TauCeti.MulAction.sigmaQuotientStabilizerEquiv_smul G _ g z
+    have heY (g : G) z : eY (g • z) = g • eY z :=
+      TauCeti.MulAction.sigmaQuotientStabilizerEquiv_smul G _ g z
+    let S : (Σ ω : orbitRel.Quotient G X, G ⧸ stabilizer G ω.out) ≃
+      Σ ω : orbitRel.Quotient G Y, G ⧸ stabilizer G ω.out := σ.sigmaCongr E
+    have hS (g : G) z : S (g • z) = g • S z := congrArg (Sigma.mk (σ z.1)) (hE z.1 g z.2)
+    refine ⟨(eX.symm.trans S).trans eY, fun g x ↦ ?_⟩
+    obtain ⟨z, rfl⟩ := eX.surjective x
+    simp only [← heX, Equiv.trans_apply, Equiv.symm_apply_apply, hS, heY]
 
 end MulAction.orbitRel.Quotient
 

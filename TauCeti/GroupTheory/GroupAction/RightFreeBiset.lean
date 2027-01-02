@@ -8,10 +8,14 @@ module
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Action.Opposite
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.GroupTheory.GroupAction.Quotient.Equiv
 public import TauCeti.GroupTheory.Subgroup.PartialGraph
 public import TauCeti.GroupTheory.Subgroup.RightMulAction
+public import Mathlib.Algebra.Group.Action.Sum
+import Mathlib.Algebra.Group.Action.TransferInstance
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -33,8 +37,16 @@ the second factor, and inversion does not change its orbits.
   presentations agree by simultaneous conjugation in source and target.
 * `MonoidHom.bisetProductEquivQuotientPartialGraph` identifies the balanced product
   `G ×_K H` with the graph coset space by inverting the second coordinate.
-* `MonoidHom.natCard_orbitRelQuotient_partialGraph` computes the augmentation of
-  this orbit in the Burnside module of finite right-free bisets.
+* `MonoidHom.natCard_bisetRightOrbits_partialGraph` computes the augmentation of
+  this orbit in the Burnside module.
+* `TauCeti.IsRightFreeBisetWithFiniteRightOrbits` is the class of right-free bisets with
+  finitely many right orbits, `TauCeti.BisetRightOrbits`. When `H` is finite these are the finite
+  right-free bisets (`TauCeti.isRightFreeBisetWithFiniteRightOrbits_iff_of_finite`). The
+  class is closed under finite disjoint unions and invariant subsets, and contains the coset space
+  of a graph exactly when the domain has finite index
+  (`MonoidHom.isRightFreeBisetWithFiniteRightOrbits_quotient_partialGraph_iff`).
+* `TauCeti.IsRightFreeBisetWithFiniteRightOrbits.exists_equiv_fin_prod`: every such biset is
+  isomorphic to one carried by a standard set `Fin n × H`.
 
 The classification uses Tau Ceti's `TauCeti.quotientStabilizerEquiv` and applies
 without finiteness assumptions.
@@ -96,14 +108,6 @@ theorem exists_equiv_quotient_partialGraph_iff (φ : K →* H) (ψ : L →* H) :
     by_cases hx : x ∈ L
     · simp [hx, (hg x).mpr hx, hφ ⟨x, hx⟩]
     · simp [hx, hg]
-
-/-- The number of right orbits of the transitive biset for `φ` is the index of its
-domain. Both sides use zero for an infinite orbit space. -/
-theorem natCard_orbitRelQuotient_partialGraph (φ : K →* H) :
-    letI := MulAction.compHom ((G × H) ⧸ φ.partialGraph) (inr G H)
-    Nat.card (orbitRel.Quotient H ((G × H) ⧸ φ.partialGraph)) = K.index := by
-  rw [Nat.card_congr φ.partialGraph.orbitRelQuotientInrEquiv,
-    map_fst_partialGraph, Subgroup.index_eq_card]
 
 end MonoidHom
 
@@ -259,3 +263,302 @@ theorem bisetProductEquivQuotientPartialGraph_smul (g : G) (h : H) :
     simp [MulAction.Quotient.smul_mk, smul_eq_mul, Prod.mk_mul_mk]
 
 end MonoidHom
+
+namespace TauCeti
+
+section RightOrbits
+
+variable (G H : Type*) [Monoid G] [Group H]
+
+/-- The space of right orbits of a biset: the orbits of the second factor of `G × H`. -/
+def BisetRightOrbits (X : Type*) [MulAction (G × H) X] : Type _ :=
+  letI := MulAction.compHom X (MonoidHom.inr G H)
+  orbitRel.Quotient H X
+
+namespace BisetRightOrbits
+
+variable {X Y : Type*} [MulAction (G × H) X] [MulAction (G × H) Y]
+
+/-- The right orbit of a point of a biset. -/
+def mk (x : X) : BisetRightOrbits G H X :=
+  letI := MulAction.compHom X (MonoidHom.inr G H)
+  (Quotient.mk'' x : orbitRel.Quotient H X)
+
+/-- Every right orbit is the right orbit of a point. -/
+theorem mk_surjective : Function.Surjective (mk G H (X := X)) :=
+  Quotient.mk''_surjective
+
+variable {G H}
+
+/-- Two points have the same right orbit exactly when the second factor moves one to the
+other. -/
+theorem mk_eq_mk_iff {x y : X} :
+    mk G H x = mk G H y ↔ ∃ h : H, ((1 : G), h) • y = x :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  Quotient.eq''.trans (orbitRel_apply.trans mem_orbit_iff)
+
+section lift
+
+variable {α : Type*} (f : X → α) (hf : ∀ (h : H) (x : X), f (((1 : G), h) • x) = f x)
+
+/-- A function on a biset that is invariant under the second factor descends to the right
+orbits. -/
+def lift : BisetRightOrbits G H X → α :=
+  letI := MulAction.compHom X (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientLift f hf
+
+@[simp]
+theorem lift_mk (x : X) : lift f hf (mk G H x) = f x :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientLift_mk x
+
+/-- A function on the right orbits is the one induced by `f` exactly when it sends the right orbit
+of every point `x` to `f x`. -/
+theorem eq_lift_iff {g : BisetRightOrbits G H X → α} :
+    g = lift f hf ↔ ∀ x, g (mk G H x) = f x := by
+  rw [← (mk_surjective G H).injective_comp_right.eq_iff, funext_iff]
+  simp
+
+end lift
+
+/-- A bijection of bisets that is equivariant for the second factor induces a bijection of right
+orbits. -/
+def congr (e : X ≃ Y) (he : ∀ (h : H) x, e (((1 : G), h) • x) = ((1 : G), h) • e x) :
+    BisetRightOrbits G H X ≃ BisetRightOrbits G H Y :=
+  letI := MulAction.compHom X (MonoidHom.inr G H)
+  letI := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientCongr (.refl H) e he
+
+@[simp]
+theorem congr_mk (e : X ≃ Y) (he : ∀ (h : H) x, e (((1 : G), h) • x) = ((1 : G), h) • e x)
+    (x : X) :
+    congr e he (mk G H x) = mk G H (e x) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientCongr_mk (.refl H) e he x
+
+@[simp]
+theorem congr_symm_mk (e : X ≃ Y) (he : ∀ (h : H) x, e (((1 : G), h) • x) = ((1 : G), h) • e x)
+    (y : Y) :
+    (congr e he).symm (mk G H y) = mk G H (e.symm y) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientCongr_symm_mk (.refl H) e he y
+
+/-- The right orbits of a disjoint union are those of the two summands. -/
+def sumEquiv :
+    BisetRightOrbits G H (X ⊕ Y) ≃ BisetRightOrbits G H X ⊕ BisetRightOrbits G H Y :=
+  letI := MulAction.compHom X (MonoidHom.inr G H)
+  letI := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSumEquiv
+
+@[simp]
+theorem sumEquiv_mk (x : X ⊕ Y) : sumEquiv (mk G H x) = x.map (mk G H) (mk G H) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSumEquiv_mk x
+
+@[simp]
+theorem sumEquiv_symm_inl_mk (x : X) :
+    (sumEquiv (Y := Y)).symm (.inl (mk G H x)) = mk G H (.inl x) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSumEquiv_symm_inl_mk x
+
+@[simp]
+theorem sumEquiv_symm_inr_mk (y : Y) :
+    (sumEquiv (X := X)).symm (.inr (mk G H y)) = mk G H (.inr y) :=
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSumEquiv_symm_inr_mk y
+
+/-- The right orbits of an indexed disjoint union are those of the summands. -/
+def sigmaEquiv {ι : Type*} {Z : ι → Type*} [∀ i, MulAction (G × H) (Z i)] :
+    BisetRightOrbits G H (Σ i, Z i) ≃ Σ i, BisetRightOrbits G H (Z i) :=
+  letI := fun i ↦ MulAction.compHom (Z i) (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSigmaEquiv
+
+@[simp]
+theorem sigmaEquiv_mk {ι : Type*} {Z : ι → Type*} [∀ i, MulAction (G × H) (Z i)]
+    (z : Σ i, Z i) : sigmaEquiv (mk G H z) = ⟨z.1, mk G H z.2⟩ :=
+  let := fun i ↦ MulAction.compHom (Z i) (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSigmaEquiv_mk z
+
+@[simp]
+theorem sigmaEquiv_symm_mk {ι : Type*} {Z : ι → Type*} [∀ i, MulAction (G × H) (Z i)]
+    (i : ι) (z : Z i) : (sigmaEquiv (Z := Z)).symm ⟨i, mk G H z⟩ = mk G H ⟨i, z⟩ :=
+  let := fun i ↦ MulAction.compHom (Z i) (MonoidHom.inr G H)
+  MulAction.orbitRelQuotientSigmaEquiv_symm_mk i z
+
+end BisetRightOrbits
+
+/-- A right-free biset with finitely many right orbits. The biset itself is infinite if `H` is
+infinite and the biset is nonempty. For finite `H` the condition says that the biset is finite and
+right-free, see `TauCeti.isRightFreeBisetWithFiniteRightOrbits_iff_of_finite`. -/
+class IsRightFreeBisetWithFiniteRightOrbits (X : Type*) [MulAction (G × H) X] : Prop where
+  /-- The second factor acts freely. -/
+  protected isCancelSMul :
+    letI := MulAction.compHom X (MonoidHom.inr G H)
+    IsCancelSMul H X
+  /-- There are finitely many right orbits. -/
+  protected finite_rightOrbits : Finite (BisetRightOrbits G H X)
+
+attribute [instance] IsRightFreeBisetWithFiniteRightOrbits.finite_rightOrbits
+
+variable {G H} {X Y : Type*} [MulAction (G × H) X] [MulAction (G × H) Y]
+
+/-- The defining conditions, with freeness stated through the action of `G × H`. -/
+theorem isRightFreeBisetWithFiniteRightOrbits_iff :
+    IsRightFreeBisetWithFiniteRightOrbits G H X ↔
+      (∀ (h : H) (x : X), ((1 : G), h) • x = x → h = 1) ∧ Finite (BisetRightOrbits G H X) := by
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  have key : IsCancelSMul H X ↔ ∀ (h : H) (x : X), ((1 : G), h) • x = x → h = 1 := by
+    simp only [isCancelSMul_iff_eq_one_of_smul_eq, compHom_smul_def, MonoidHom.inr_apply]
+  exact ⟨fun h ↦ ⟨key.mp h.isCancelSMul, h.finite_rightOrbits⟩, fun h ↦ ⟨key.mpr h.1, h.2⟩⟩
+
+/-- The condition passes to the source of an injective map that is equivariant for the second
+factor. -/
+theorem _root_.Function.Injective.isRightFreeBisetWithFiniteRightOrbits
+    [IsRightFreeBisetWithFiniteRightOrbits G H Y] {f : X → Y} (hf : Function.Injective f)
+    (he : ∀ (h : H) x, f (((1 : G), h) • x) = ((1 : G), h) • f x) :
+    IsRightFreeBisetWithFiniteRightOrbits G H X := by
+  obtain ⟨hfree, hfin⟩ := isRightFreeBisetWithFiniteRightOrbits_iff.mp
+    ‹IsRightFreeBisetWithFiniteRightOrbits G H Y›
+  refine isRightFreeBisetWithFiniteRightOrbits_iff.mpr
+    ⟨fun h x hx ↦ hfree h (f x) (by rw [← he, hx]), ?_⟩
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  let := MulAction.compHom Y (MonoidHom.inr G H)
+  -- `BisetRightOrbits` is by definition the orbit space of the second factor.
+  have : Finite (orbitRel.Quotient H Y) := hfin
+  let g : X →[H] Y := ⟨f, he⟩
+  exact .of_injective _ (g.orbitRelQuotientMap_injective hf Function.surjective_id)
+
+namespace IsRightFreeBisetWithFiniteRightOrbits
+
+/-- An element of the second factor that fixes a point is trivial. -/
+theorem eq_one_of_smul_eq [IsRightFreeBisetWithFiniteRightOrbits G H X] {h : H} {x : X}
+    (hx : ((1 : G), h) • x = x) : h = 1 :=
+  (isRightFreeBisetWithFiniteRightOrbits_iff.mp ‹_›).1 h x hx
+
+instance of_isEmpty [IsEmpty X] : IsRightFreeBisetWithFiniteRightOrbits G H X :=
+  isRightFreeBisetWithFiniteRightOrbits_iff.mpr ⟨fun _ x ↦ isEmptyElim x,
+    .of_surjective _ (BisetRightOrbits.mk_surjective G H)⟩
+
+instance sum [IsRightFreeBisetWithFiniteRightOrbits G H X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H Y] :
+    IsRightFreeBisetWithFiniteRightOrbits G H (X ⊕ Y) := by
+  refine isRightFreeBisetWithFiniteRightOrbits_iff.mpr
+    ⟨?_, .of_equiv _ BisetRightOrbits.sumEquiv.symm⟩
+  rintro h (x | y) hx
+  · exact eq_one_of_smul_eq (Sum.inl_injective hx)
+  · exact eq_one_of_smul_eq (Sum.inr_injective hx)
+
+instance sigma {ι : Type*} [Finite ι] {Z : ι → Type*} [∀ i, MulAction (G × H) (Z i)]
+    [∀ i, IsRightFreeBisetWithFiniteRightOrbits G H (Z i)] :
+    IsRightFreeBisetWithFiniteRightOrbits G H (Σ i, Z i) := by
+  refine isRightFreeBisetWithFiniteRightOrbits_iff.mpr
+    ⟨?_, .of_equiv _ BisetRightOrbits.sigmaEquiv.symm⟩
+  rintro h ⟨i, x⟩ hx
+  exact eq_one_of_smul_eq (sigma_mk_injective hx)
+
+end IsRightFreeBisetWithFiniteRightOrbits
+
+/-- The underlying set of a right-free biset is a product of its right orbits with `H`. -/
+theorem BisetRightOrbits.nonempty_equiv_prod
+    (hf : letI := MulAction.compHom X (MonoidHom.inr G H)
+          IsCancelSMul H X) :
+    Nonempty (X ≃ BisetRightOrbits G H X × H) := by
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  have := hf
+  exact ⟨selfEquivOrbitsQuotientProd fun x ↦ IsCancelSMul.stabilizer_eq_bot x⟩
+
+variable (G H X) in
+/-- A right-free biset with finitely many right orbits is isomorphic to one carried by a standard
+set `Fin n × H`. In particular it is isomorphic to one in the universe of `H`. -/
+theorem IsRightFreeBisetWithFiniteRightOrbits.exists_equiv_fin_prod
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] :
+    ∃ (n : ℕ) (_ : MulAction (G × H) (Fin n × H))
+      (_ : IsRightFreeBisetWithFiniteRightOrbits G H (Fin n × H)) (e : X ≃ Fin n × H),
+      ∀ (a : G × H) x, e (a • x) = a • e x := by
+  obtain ⟨e⟩ := BisetRightOrbits.nonempty_equiv_prod (G := G) (H := H) (X := X)
+    IsRightFreeBisetWithFiniteRightOrbits.isCancelSMul
+  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin (BisetRightOrbits G H X)
+  let t := e.trans (f.prodCongr (.refl H))
+  let := t.symm.mulAction (G × H)
+  have ht (a : G × H) (x : X) : t (a • x) = a • t x := by simp [Equiv.smul_def]
+  exact ⟨n, _, t.symm.injective.isRightFreeBisetWithFiniteRightOrbits
+    fun h x ↦ t.symm_apply_eq.mpr (by simp [ht]), t, ht⟩
+
+/-- For finite `H`, a right-free biset has finitely many right orbits exactly when it is finite. -/
+theorem isRightFreeBisetWithFiniteRightOrbits_iff_of_finite [Finite H] :
+    IsRightFreeBisetWithFiniteRightOrbits G H X ↔
+      (∀ (h : H) (x : X), ((1 : G), h) • x = x → h = 1) ∧ Finite X := by
+  refine ⟨fun h ↦ ⟨fun _ _ ↦ h.eq_one_of_smul_eq, ?_⟩, fun h ↦ ?_⟩
+  · obtain ⟨e⟩ := BisetRightOrbits.nonempty_equiv_prod h.isCancelSMul
+    exact .of_equiv _ e.symm
+  · have := h.2
+    exact isRightFreeBisetWithFiniteRightOrbits_iff.mpr
+      ⟨h.1, .of_surjective _ (BisetRightOrbits.mk_surjective G H)⟩
+
+end RightOrbits
+
+end TauCeti
+
+namespace MonoidHom
+
+open TauCeti
+
+/-- The number of right orbits of the transitive biset for `φ` is the index of its
+domain. Both sides use zero for an infinite orbit space. -/
+@[simp]
+theorem natCard_bisetRightOrbits_partialGraph (φ : K →* H) :
+    Nat.card (BisetRightOrbits G H ((G × H) ⧸ φ.partialGraph)) = K.index :=
+  -- `BisetRightOrbits` is by definition the orbit space that the equivalence describes.
+  (Nat.card_congr φ.partialGraph.orbitRelQuotientInrEquiv).trans <| by
+    rw [map_fst_partialGraph, Subgroup.index_eq_card]
+
+/-- The graph coset biset of `φ : K →* H` has finitely many right orbits exactly when `K`
+has finite index in `G`. -/
+theorem isRightFreeBisetWithFiniteRightOrbits_quotient_partialGraph_iff (φ : K →* H) :
+    IsRightFreeBisetWithFiniteRightOrbits G H ((G × H) ⧸ φ.partialGraph) ↔ K.FiniteIndex := by
+  have e := φ.partialGraph.orbitRelQuotientInrEquiv
+  rw [map_fst_partialGraph] at e
+  rw [Subgroup.finiteIndex_iff_finite_quotient, ← e.finite_iff]
+  exact ⟨fun h ↦ h.finite_rightOrbits, fun h ↦ ⟨φ.isCancelSMul_quotient_partialGraph, h⟩⟩
+
+instance isRightFreeBisetWithFiniteRightOrbits_quotient_partialGraph (φ : K →* H) [K.FiniteIndex] :
+    IsRightFreeBisetWithFiniteRightOrbits G H ((G × H) ⧸ φ.partialGraph) :=
+  φ.isRightFreeBisetWithFiniteRightOrbits_quotient_partialGraph_iff.mpr ‹_›
+
+end MonoidHom
+
+namespace TauCeti
+
+variable {X : Type*} [MulAction (G × H) X]
+
+variable (G H X) in
+/-- Every orbit of a biset is a union of right orbits, so finitely many right orbits leave
+finitely many orbits. -/
+theorem BisetRightOrbits.finite_orbitRelQuotient [Finite (BisetRightOrbits G H X)] :
+    Finite (orbitRel.Quotient (G × H) X) := by
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  -- `BisetRightOrbits` is by definition the orbit space of the second factor.
+  have : Finite (orbitRel.Quotient H X) := ‹Finite (BisetRightOrbits G H X)›
+  let f : X →ₑ[MonoidHom.inr G H] X := ⟨id, compHom_smul_def (MonoidHom.inr G H)⟩
+  exact .of_surjective _ (f.orbitRelQuotientMap_surjective Function.surjective_id)
+
+/-- The stabilizer of a point of a right-free biset with finitely many right orbits is the
+graph of a homomorphism on a subgroup of finite index. -/
+theorem IsRightFreeBisetWithFiniteRightOrbits.exists_stabilizer_eq_partialGraph
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] (x : X) :
+    ∃ (K : Subgroup G) (φ : K →* H), K.FiniteIndex ∧ stabilizer (G × H) x = φ.partialGraph := by
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  have := IsRightFreeBisetWithFiniteRightOrbits.isCancelSMul (G := G) (H := H) (X := X)
+  obtain ⟨K, φ, hφ⟩ :=
+    TauCeti.exists_stabilizer_eq_partialGraph G H x (IsCancelSMul.stabilizer_eq_bot x)
+  refine ⟨K, φ, φ.isRightFreeBisetWithFiniteRightOrbits_quotient_partialGraph_iff.mp ?_, hφ⟩
+  rw [← hφ]
+  exact (injective_ofQuotientStabilizer (G × H) x).isRightFreeBisetWithFiniteRightOrbits
+    fun h ↦ ofQuotientStabilizer_smul (G × H) x (1, h)
+
+end TauCeti
