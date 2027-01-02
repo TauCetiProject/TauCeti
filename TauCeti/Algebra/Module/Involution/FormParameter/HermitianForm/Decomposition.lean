@@ -68,8 +68,7 @@ value at `1`. -/
 def selfEquiv : Λ.HermitianForm R ≃+ Q where
   toFun h := h 1
   invFun x :=
-    { pairing := LinearMap.toSpanSingleton R _ <|
-        FormDual.ofLinearMap J (LinearMap.toSpanSingleton R M (Λ.restriction x))
+    { pairing := J.pairingSelfEquiv (Λ.restriction x)
       toFun r := Λ.action r x
       formTranspose_pairing := by ext; simp
       apply_smul' r s := by simp

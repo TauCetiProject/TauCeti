@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
 /-!
 # Isomorphisms and central elements in full subcategories of modules
@@ -27,6 +28,9 @@ Composites and zero morphisms in such a subcategory are evaluated on elements by
 `ModuleCat.fullSubcategory_comp_hom_hom_apply` and `ModuleCat.fullSubcategory_zero_hom_hom_apply`.
 Natural transformations between functors to such a subcategory are compared on elements by
 `ModuleCat.fullSubcategory_natTrans_ext_iff`.
+
+If the subcategory contains the regular module `R`, the morphisms from `R` to an object are the
+elements of its module, by evaluation at `1` (`ModuleCat.fullSubcategoryHomSelfAddEquiv`).
 
 If the subcategory contains a copy of the regular module, a natural endomorphism of its identity
 functor is multiplication by a central element of the ring
@@ -141,6 +145,54 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
     LinearEquiv.restrictScalars_symm_apply, LinearEquiv.restrictScalars_apply,
     Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_hom,
     Functor.mapIso_inv, ObjectProperty.ι_map] using h
+
+/-! ### Morphisms out of the regular module -/
+
+section HomSelf
+
+universe u
+
+variable {R : Type u} [Ring R] {S : ObjectProperty (ModuleCat.{u} R)} (hR : S (of R R))
+
+/-- In a full subcategory of modules which contains the regular module `R`, the morphisms `R ⟶ P`
+are the elements of `P`, by evaluation at `1`. This is `ModuleCat.homSelfLinearEquiv` for full
+subcategories. -/
+noncomputable def fullSubcategoryHomSelfAddEquiv (P : S.FullSubcategory) :
+    ((⟨of R R, hR⟩ : S.FullSubcategory) ⟶ P) ≃+ P.obj :=
+  InducedCategory.homAddEquiv.trans (homSelfLinearEquiv ℕ P.obj).toAddEquiv
+
+/-- `ModuleCat.fullSubcategoryHomSelfAddEquiv` evaluates a morphism `R ⟶ P` at `1`. -/
+@[simp]
+theorem fullSubcategoryHomSelfAddEquiv_apply {P : S.FullSubcategory}
+    (f : (⟨of R R, hR⟩ : S.FullSubcategory) ⟶ P) :
+    fullSubcategoryHomSelfAddEquiv hR P f = f.hom.hom (1 : R) :=
+  -- By definition, this equivalence is `homSelfLinearEquiv` after taking the underlying morphism.
+  homSelfLinearEquiv_apply f.hom
+
+/-- The linear map underlying the morphism `R ⟶ P` given by an element `v` of `P` is
+`r ↦ r • v`. -/
+@[simp]
+theorem fullSubcategoryHomSelfAddEquiv_symm_apply_hom_hom {P : S.FullSubcategory} (v : P.obj) :
+    ((fullSubcategoryHomSelfAddEquiv hR P).symm v).hom.hom = LinearMap.toSpanSingleton R P.obj v :=
+  -- As above, by the definition of the equivalence.
+  congrArg Hom.hom (homSelfLinearEquiv_symm_apply v)
+
+/-- Following the morphism `R ⟶ P` given by `v` by a morphism `f` gives the one given by `f v`. -/
+@[simp]
+theorem fullSubcategoryHomSelfAddEquiv_symm_comp {P Q : S.FullSubcategory} (v : P.obj)
+    (f : P ⟶ Q) : (fullSubcategoryHomSelfAddEquiv hR P).symm v ≫ f =
+      (fullSubcategoryHomSelfAddEquiv hR Q).symm (f.hom.hom v) := by
+  ext : 2
+  simp [LinearMap.comp_toSpanSingleton]
+
+/-- The morphism `R ⟶ R` given by `1` is the identity. -/
+@[simp]
+theorem fullSubcategoryHomSelfAddEquiv_symm_one :
+    (fullSubcategoryHomSelfAddEquiv hR ⟨of R R, hR⟩).symm (1 : R) = 𝟙 _ := by
+  rw [AddEquiv.symm_apply_eq, fullSubcategoryHomSelfAddEquiv_apply,
+    ObjectProperty.FullSubcategory.id_hom, hom_id, LinearMap.id_apply]
+
+end HomSelf
 
 end ModuleCat
 

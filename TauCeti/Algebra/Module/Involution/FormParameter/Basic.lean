@@ -42,6 +42,7 @@ direct sums and retracts in
 * `TauCeti.ModuleWithInvolution.FormParameter J Q`: a form parameter for `J` on the
   additive commutative monoid `Q`, in practice an abelian group.
 * `TauCeti.ModuleWithInvolution.FormParameter.Hom`: morphisms of form parameters.
+* `TauCeti.ModuleWithInvolution.FormParameter.Hom.inverse`: the inverse of a bijective morphism.
 * `TauCeti.ModuleWithInvolution.FormParameter.quadratic`,
   `TauCeti.ModuleWithInvolution.FormParameter.even`,
   `TauCeti.ModuleWithInvolution.FormParameter.symmetric`: the form parameters on the coinvariants,
@@ -191,6 +192,26 @@ theorem id_comp (f : Λ.Hom Λ') : (id Λ').comp f = f := by
 theorem comp_assoc (h : Λ''.Hom Λ''') (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') :
     (h.comp g).comp f = h.comp (g.comp f) := by
   ext; simp
+
+/-- The inverse of a bijective morphism of form parameters. -/
+noncomputable def inverse (f : Λ.Hom Λ') (hf : Function.Bijective f) : Λ'.Hom Λ :=
+  have h (x : Q') : f ((AddEquiv.ofBijective f hf).symm x) = x :=
+    (AddEquiv.ofBijective f hf).apply_symm_apply x
+  { toAddMonoidHom := (AddEquiv.ofBijective f hf).symm.toAddMonoidHom
+    map_action' r x := hf.injective <| by simp [h]
+    map_transfer' m := hf.injective <| by simp [h]
+    restriction_map' x := by simp [← f.restriction_map, h] }
+
+@[simp]
+theorem apply_inverse_apply (f : Λ.Hom Λ') (hf : Function.Bijective f) (x : Q') :
+    f (f.inverse hf x) = x :=
+  -- By the definition of `inverse`, its underlying map is `(AddEquiv.ofBijective f hf).symm`.
+  (AddEquiv.ofBijective f hf).apply_symm_apply x
+
+@[simp]
+theorem inverse_apply_apply (f : Λ.Hom Λ') (hf : Function.Bijective f) (x : Q) :
+    f.inverse hf (f x) = x :=
+  hf.injective <| f.apply_inverse_apply hf _
 
 end Hom
 

@@ -394,6 +394,43 @@ theorem pairing_ext_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.
     {φ ψ : P →ₗ[R] J.FormDual Q} (h : ∀ i j, φ (b i) (c j) = ψ (b i) (c j)) : φ = ψ :=
   b.ext fun i ↦ (ofLinearMap J).symm.injective <| c.ext fun j ↦ by simpa using h i j
 
+/-- The pairings of `R` with itself are the elements of the coefficient: `m` corresponds to the
+pairing `(r, s) ↦ s • (r ⋆ m)`, where `⋆` is the second action, and a pairing to its value at
+`(1, 1)`. -/
+def pairingSelfEquiv : M ≃+ (R →ₗ[R] J.FormDual R) :=
+  ((LinearMap.ringLmapEquivSelf R ℕ M).symm.toAddEquiv.trans (ofLinearMap J)).trans
+    (LinearMap.ringLmapEquivSelf R ℕ (J.FormDual R)).symm.toAddEquiv
+
+@[simp]
+theorem pairingSelfEquiv_apply (m : M) (r s : R) :
+    J.pairingSelfEquiv m r s = s • J.secondAction r m := by
+  simp [pairingSelfEquiv]
+
+@[simp]
+theorem pairingSelfEquiv_symm_apply (φ : R →ₗ[R] J.FormDual R) :
+    J.pairingSelfEquiv.symm φ = φ 1 1 :=
+  (rfl)
+
+variable {J} in
+/-- A pairing of `R` with itself is determined by its value at `(1, 1)`. -/
+theorem pairing_self_apply (φ : R →ₗ[R] J.FormDual R) (r s : R) :
+    φ r s = s • J.secondAction r (φ 1 1) := by
+  rw [← pairingSelfEquiv_symm_apply, ← pairingSelfEquiv_apply, AddEquiv.apply_symm_apply]
+
+/-- The pullback of a pairing `φ` along the maps `r ↦ r • v` and `r ↦ r • w` from `R` is the pairing
+of `R` with itself given by `φ (v, w)`. -/
+@[simp]
+theorem formDualMap_toSpanSingleton_comp_comp_toSpanSingleton (φ : P →ₗ[R] J.FormDual Q) (v : P)
+    (w : Q) : J.formDualMap (LinearMap.toSpanSingleton R Q w) ∘ₗ φ ∘ₗ
+      LinearMap.toSpanSingleton R P v = J.pairingSelfEquiv (φ v w) :=
+  LinearMap.ext_ring (FormDual.ext fun r ↦ by simp)
+
+/-- The transpose of the pairing of `R` with itself given by `m` is the one given by `J m`. -/
+@[simp]
+theorem formTranspose_pairingSelfEquiv (m : M) :
+    J.formTranspose (J.pairingSelfEquiv m) = J.pairingSelfEquiv (J m) :=
+  LinearMap.ext fun r ↦ FormDual.ext fun s ↦ by simp
+
 /-- Full faithfulness of coefficient duality on maps into a reflexive module. -/
 theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
     Function.Bijective (J.formDualMap (P := P) (Q := Q)) := by
