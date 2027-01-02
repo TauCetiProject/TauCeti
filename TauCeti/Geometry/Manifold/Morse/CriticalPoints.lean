@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.RegularValue.Open
+import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 import TauCeti.Topology.Maps.Proper.LocallyCompact
@@ -668,7 +669,7 @@ theorem exists_mem_criticalPoints_of_isCompact_sublevel {t : ℝ}
 /-- **A nonempty compact regular sublevel forces the model space to be finite dimensional.** If
 `f` is continuous, the sublevel `{f ≤ b}` is compact and nonempty, and `b` is a regular value, then
 `E` is finite dimensional. -/
-theorem finiteDimensional_of_isCompact_sublevel [T2Space M] {b : ℝ} (hf : Continuous f)
+theorem finiteDimensional_of_isCompact_sublevel [R1Space M] {b : ℝ} (hf : Continuous f)
     (hcompact : IsCompact {x | f x ≤ b}) (hb : IsRegularValue I 𝓘(ℝ) f b)
     [hK : Nonempty {x | f x ≤ b}] : FiniteDimensional ℝ E := by
   obtain ⟨x₀, hcrit, hx₀b⟩ := exists_mem_criticalPoints_of_isCompact_sublevel (I := I)
@@ -676,18 +677,8 @@ theorem finiteDimensional_of_isCompact_sublevel [T2Space M] {b : ℝ} (hf : Cont
   -- A critical point cannot have the regular value `b`, so it lies strictly below `b`.
   have hlt : f x₀ < b := hx₀b.lt_of_ne fun heq ↦
     isRegularValue_iff_notMem_image_criticalPoints.1 hb ⟨x₀, hcrit, heq⟩
-  let U : TopologicalSpace.Opens M := ⟨{x | f x < b}, isOpen_lt hf continuous_const⟩
-  have : Nonempty U := ⟨⟨x₀, hlt⟩⟩
-  have : CompactSpace {x | f x ≤ b} := isCompact_iff_compactSpace.1 hcompact
-  have : LocallyCompactSpace U :=
-    (Topology.IsOpenEmbedding.inclusion (s := (U : Set M)) (t := {x | f x ≤ b})
-      -- A point of `U` lies in `{f < b}`: the underlying set of the `Opens` structure `U` is
-      -- `{x | f x < b}`, and membership in it is the strict inequality by definition.
-      (fun x hx ↦ by
-        have hlt : f x < b := hx
-        simpa using hlt.le)
-      (U.isOpen.preimage continuous_subtypeVal)).locallyCompactSpace
-  exact FiniteDimensional.of_locallyCompact_manifold U I
+  exact I.finiteDimensional_of_isCompact_of_mem_interior hcompact <| mem_interior_iff_mem_nhds.2 <|
+    Filter.mem_of_superset ((isOpen_lt hf continuous_const).mem_nhds hlt) fun _ hx ↦ le_of_lt hx
 
 end Boundaryless
 
