@@ -22,14 +22,14 @@ second.
 
 ## Main results
 
-* `MvPolynomial.algEquivOfAlgEquiv_uniqueAlgEquiv_invVars`: the comparison of the two substitutions.
+* `FractionRing.algEquivOfAlgEquiv_uniqueAlgEquiv_invVars`: the comparison of the two substitutions.
 -/
 
 public section
 
-namespace MvPolynomial
+namespace FractionRing
 
-open TauCeti.RatFunc
+open MvPolynomial TauCeti.RatFunc
 
 variable {σ K : Type*} [Unique σ] [Field K]
 
@@ -48,4 +48,4 @@ theorem algEquivOfAlgEquiv_uniqueAlgEquiv_invVars (F : FractionRing (MvPolynomia
     algHom_ext fun i => by simp [e]
   exact congr($(IsLocalization.algHom_ext (nonZeroDivisors (MvPolynomial σ K)) h) F)
 
-end MvPolynomial
+end FractionRing

@@ -82,6 +82,7 @@ theorem order_inv (s : HahnSeries Γ R) : s⁻¹.order = -s.order := by
   exact eq_neg_of_add_eq_zero_left hmul.symm
 
 /-- The order of a quotient of nonzero Hahn series over a field is the difference of the orders. -/
+@[simp]
 theorem order_div (hs : s ≠ 0) (ht : t ≠ 0) : (s / t).order = s.order - t.order := by
   rw [div_eq_mul_inv, order_mul hs (inv_ne_zero ht), order_inv, sub_eq_add_neg]
 

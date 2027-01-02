@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.HahnSeries.Inverse
 
 /-!
 # Laurent expansion of rational functions at infinity
@@ -17,6 +18,14 @@ import Mathlib.Tactic.LinearCombination
 The Laurent expansion at the rational place at infinity, with uniformizer `X⁻¹`,
 carries a dilation to the reciprocal dilation. The expansion of
 `(1 - X^(-d))⁻¹ (1 - X^(-e))⁻¹ (1 + c X^(-n))` is a power series in `X⁻¹`.
+
+The expansion at infinity of `f` is the expansion at zero of `f(1 / X)`, and its order is minus the
+degree of `f`. So the substitution `X ↦ 1 / X`, which is
+`TauCeti.RatFunc.branchPointAut K (Equiv.swap 0 2)`, exchanges the degree of a rational function
+and its Laurent order at zero, up to sign: `RatFunc.order_branchPointAut_swap_zero_two` and
+`RatFunc.intDegree_branchPointAut_swap_zero_two`. For `f = X ^ k * (P / Q)`, where `P` and `Q` are
+polynomials not vanishing at zero, the degree of `f(1 / X)` is `-k`:
+`RatFunc.intDegree_branchPointAut_swap_zero_two_X_zpow_mul_div`.
 -/
 
 public noncomputable section
@@ -106,3 +115,37 @@ theorem exists_powerSeries_eq_laurentSeriesExpansion_infty (c : K) {d e : ℕ} (
       ((1 - PowerSeries.X ^ e) * (1 - PowerSeries.X ^ e)⁻¹ * hunit hd + hunit he)
 
 end TauCeti.Place
+
+namespace RatFunc
+
+open TauCeti.Place TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- The Laurent order at zero of `f(1 / X)` is minus the degree of `f`. -/
+@[simp] theorem order_branchPointAut_swap_zero_two (f : RatFunc K) :
+    (algebraMap (RatFunc K) K⸨X⸩ (branchPointAut K (Equiv.swap 0 2) f)).order = -f.intDegree := by
+  rw [← laurentSeriesExpansion_infty_eq_algebraMap, order_laurentSeriesExpansion, ord_infty]
+
+/-- The degree of `f(1 / X)` is minus the Laurent order of `f` at zero. It is not minus the degree
+of `f`: for `f = 1 / (1 - X)`, of degree `-1`, the degree of `f(1 / X) = -X / (1 - X)` is `0`. -/
+@[simp] theorem intDegree_branchPointAut_swap_zero_two (f : RatFunc K) :
+    (branchPointAut K (Equiv.swap 0 2) f).intDegree =
+      -(algebraMap (RatFunc K) K⸨X⸩ f).order := by
+  rw [← neg_eq_iff_eq_neg, ← order_branchPointAut_swap_zero_two,
+    branchPointAut_swap_zero_two_apply_apply]
+
+/-- If the polynomials `P` and `Q` do not vanish at zero, then substituting `1 / X` for `X` in
+`X ^ k * (P / Q)` gives a rational function of degree `-k`, whatever the degrees of `P` and `Q`. -/
+theorem intDegree_branchPointAut_swap_zero_two_X_zpow_mul_div {P Q : Polynomial K}
+    (hP : P.coeff 0 ≠ 0) (hQ : Q.coeff 0 ≠ 0) (k : ℤ) :
+    (branchPointAut K (Equiv.swap 0 2)
+      (X ^ k * (algebraMap (Polynomial K) (RatFunc K) P /
+        algebraMap (Polynomial K) (RatFunc K) Q))).intDegree = -k := by
+  have hP0 : P ≠ 0 := by rintro rfl; simp at hP
+  have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
+  rw [intDegree_branchPointAut_swap_zero_two]
+  simp [hP0, hQ0, Polynomial.natTrailingDegree_eq_zero.2 (.inr hP),
+    Polynomial.natTrailingDegree_eq_zero.2 (.inr hQ)]
+
+end RatFunc
