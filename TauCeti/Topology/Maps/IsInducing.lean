@@ -42,6 +42,9 @@ of the partial equivalence `Set.InjOn.toPartialEquiv f s` is continuous on its t
 A continuous injection on a compact set with values in a Hausdorff space restricts to a closed
 embedding, so all of this applies to it; see `TauCeti.Topology.Compactness.Compact`.
 
+An inducing map sends a closed set and its complement to sets such that the closure of the first
+does not meet the second (`Topology.IsInducing.disjoint_closure_image_image_compl`).
+
 An inducing map `f : X → Y` with closed range extends an open `V` of `X` to the open
 `f V ∪ (range f)ᶜ` of `Y` (`Topology.IsInducing.extendOpens`), whose preimage under `f` is `V`
 (`Topology.IsInducing.preimage_extendOpens`).
@@ -185,6 +188,13 @@ of the original point. -/
 theorem preimage_closure_singleton (hf : IsInducing f) (x : X) :
     f ⁻¹' closure {f x} = closure {x} := by
   simpa only [Set.image_singleton] using (hf.closure_eq_preimage_closure_image {x}).symm
+
+/-- Under an inducing map, the closure of the image of a closed set is disjoint from the image of
+the complement of that set. -/
+theorem disjoint_closure_image_image_compl (hf : IsInducing f) {t : Set X} (ht : IsClosed t) :
+    Disjoint (closure (f '' t)) (f '' tᶜ) := by
+  rw [disjoint_image_right, ← hf.closure_eq_preimage_closure_image, ht.closure_eq]
+  exact disjoint_compl_right
 
 /-- For an inducing map `f` with closed range, the open `f V ∪ (range f)ᶜ` of `Y` extending an
 open `V` of `X`. Its preimage under `f` is `V` (`Topology.IsInducing.preimage_extendOpens`). -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Connected.Clopen
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Complements of components of a complement
@@ -80,14 +81,11 @@ theorem union_of_compl_eq_union [PreconnectedSpace X] (hc : IsPreconnected c) (h
 its complement is preconnected. -/
 theorem union_image_val_of_isClopen [PreconnectedSpace X] (hc : IsPreconnected c) {u : Set ↥cᶜ}
     (hu : IsClopen u) : IsPreconnected (c ∪ (↑) '' u) := by
-  have key {t : Set ↥cᶜ} (ht : IsClosed t) :
-      Disjoint (closure ((↑) '' t : Set X)) ((↑) '' tᶜ) := by
-    rw [disjoint_image_right, ← Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image,
-      ht.closure_eq]
-    exact disjoint_compl_right
-  refine hc.union_of_compl_eq_union (a := (↑) '' uᶜ) ?_ ?_ (key hu.isClosed).symm
+  refine hc.union_of_compl_eq_union (a := (↑) '' uᶜ) ?_ ?_
+    (Topology.IsInducing.subtypeVal.disjoint_closure_image_image_compl hu.isClosed).symm
   · rw [union_comm, image_union_image_compl_eq_range, Subtype.range_coe]
-  · simpa only [compl_compl] using key hu.compl.isClosed
+  · simpa only [compl_compl] using
+      Topology.IsInducing.subtypeVal.disjoint_closure_image_image_compl hu.compl.isClosed
 
 /-- In a preconnected space, let `u` be an open set and `t` a preconnected set disjoint from `u`
 whose closure contains the frontier of `u`. Then the complement of `u` is preconnected. -/
