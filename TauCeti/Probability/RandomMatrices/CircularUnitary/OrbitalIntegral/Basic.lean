@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -181,8 +182,7 @@ theorem unitaryOrbitalIntegral_vecMulVec_eq_integral (x y : ι → ℂ) (B : Mat
         ∂haarProb (unitaryGroup ι ℂ) := by
   rw [unitaryOrbitalIntegral_def]
   refine integral_congr_ae (.of_forall fun U ↦ congrArg exp ?_)
-  simp only [Matrix.mul_assoc, vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm x,
-    vecMul_vecMul]
+  simp only [Matrix.mul_assoc, dotProduct_mulVec_eq_trace_vecMulVec_mul]
 
 /-- A scalar factor may be moved from one matrix to the other. -/
 theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :
