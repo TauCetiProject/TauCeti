@@ -73,10 +73,9 @@ namespace TauCeti
 
 variable {𝕜 E G M : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G] [TopologicalSpace M] [ChartedSpace E M] {n : ℕ∞ω}
-  [IsManifold 𝓘(𝕜, E) n M] {q e : OpenPartialHomeomorph M E} {L : Submodule 𝕜 E}
-  {s s' U : Set M} {y : M} {g : M → 𝕜} {P : E →L[𝕜] G} {v : E}
+  {q e : OpenPartialHomeomorph M E} {L : Submodule 𝕜 E} {s s' U : Set M} {y : M} {g : M → 𝕜}
+  {P : E →L[𝕜] G} {v : E}
 
-omit [IsManifold 𝓘(𝕜, E) n M] in
 /-- The parametrization `z ↦ q⁻¹ (q y + z)` of a set `S` flattened by a chart `q` of the maximal
 atlas onto a subspace `F`, read in a chart `e` around `y`: it is continuous at `0` with value `y`,
 takes values in `S` near `0` and reaches every point of `S` near `y` from small parameters, is
@@ -112,8 +111,7 @@ Then the map `ι : L → M`, `ι z = q⁻¹ (q y + z)`, is continuous at `0` wit
 in `s` near `0` and reaches every point of `s` near `y` from arbitrarily small parameters, and
 `e ∘ ι` is strictly differentiable at `0` with derivative `ι'` such that `P ∘ ι'` is invertible.
 So near `y`, read in `e`, the set `s` is a graph over `G`. -/
-theorem exists_param_of_span_mtangentConeAt_sup_eq_top [FiniteDimensional 𝕜 E]
-    [FiniteDimensional 𝕜 G] (hn : n ≠ 0)
+theorem exists_param_of_span_mtangentConeAt_sup_eq_top [FiniteDimensional 𝕜 E] (hn : n ≠ 0)
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
     (hy : y ∈ q.source) (hys : y ∈ s) (hys' : y ∈ s')
     (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊔
@@ -125,14 +123,14 @@ theorem exists_param_of_span_mtangentConeAt_sup_eq_top [FiniteDimensional 𝕜 E
     ∃ (ι : L → M) (ι' : L →L[𝕜] E), ι 0 = y ∧ ContinuousAt ι 0 ∧ (∀ᶠ z in 𝓝 0, ι z ∈ s) ∧
       HasStrictFDerivAt (fun z ↦ e (ι z)) ι' 0 ∧ (P ∘L ι').IsInvertible ∧
       ∀ V ∈ 𝓝 (0 : L), ∀ᶠ w in 𝓝 y, w ∈ s → ∃ z ∈ V, ι z = w := by
+  have : FiniteDimensional 𝕜 G := .of_surjective (P : E →ₗ[𝕜] G) hP
   set T := Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)
   have hL : IsClosed (L : Set E) := Submodule.isClosed_of_finiteDimensional _
   -- Derivatives of the transitions from the preferred chart at `y` to `q` and to `e`.
-  have hchart := IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, E)) (n := n) y
-  obtain ⟨A', hA'⟩ := exists_hasFDerivAt_symm_trans (z := chartAt E y y) hn hchart hq
-    (by simp [hy, mem_chart_source])
-  obtain ⟨Ae, hAe⟩ := exists_hasFDerivAt_symm_trans (z := chartAt E y y) hn hchart he
-    (by simp [hye, mem_chart_source])
+  obtain ⟨A', hA'⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas (z := chartAt E y y) hn
+    (chart_mem_atlas E y) hq (by simp [hy, mem_chart_source])
+  obtain ⟨Ae, hAe⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas (z := chartAt E y y) hn
+    (chart_mem_atlas E y) he (by simp [hye, mem_chart_source])
   -- `A'` carries the tangent space of `s` onto `L`.
   have hA'L : ∀ z ∈ L, A'.symm z ∈ T := by
     intro z hz
@@ -214,9 +212,8 @@ private theorem exists_isSliceChart_inter_preimage_of_mvfderiv_ne_zero [FiniteDi
   replace hs₀ : IsSliceChart q' (F : Set E) (s ∩ g ⁻¹' {g y}) := hs₀
   replace hmT : mtangentConeAt 𝓘(𝕜, E) (s ∩ g ⁻¹' {g y}) y = F := hmT
   -- The derivative of the transition from the preferred chart at `y` to `q'`.
-  have hchart := IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, E)) (n := n) y
-  obtain ⟨A', hA'⟩ := exists_hasFDerivAt_symm_trans (z := chartAt E y y) hn hchart hq'
-    (by simp [hyq', mem_chart_source])
+  obtain ⟨A', hA'⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas (z := chartAt E y y) hn
+    (chart_mem_atlas E y) hq' (by simp [hyq', mem_chart_source])
   -- `A'` carries the tangent space `F` of the cut onto its image `F` in `q'`.
   have hA'F : ∀ z ∈ F, A'.symm z ∈ F := by
     intro z hz
@@ -264,9 +261,8 @@ theorem exists_param_inter_preimage_surjective_of_span_mtangentConeAt_sup_eq_top
   replace hgv : dg v ≠ 0 := hgv
   set F : Submodule 𝕜 E := T ⊓ dg.ker
   -- The derivative of the transition from the preferred chart at `y` to `e`.
-  obtain ⟨Ae, hAe⟩ := exists_hasFDerivAt_symm_trans (z := chartAt E y y) hn
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, E)) (n := n) y) he
-    (by simp [hye, mem_chart_source])
+  obtain ⟨Ae, hAe⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas (z := chartAt E y y) hn
+    (chart_mem_atlas E y) he (by simp [hye, mem_chart_source])
   -- Linear algebra for `π = P ∘ Ae`: it kills the tangent space of `s'` and is onto, so by
   -- transversality it maps `T` onto `G`. Correcting a preimage in `T` by a multiple of `v`, which
   -- `π` kills, puts it in `ker dg`, so `π` maps `F` onto `G`.
@@ -283,13 +279,9 @@ theorem exists_param_inter_preimage_surjective_of_span_mtangentConeAt_sup_eq_top
     · simp [inv_mul_cancel_right₀ hgv]
     · simpa [hvπ] using htw
   -- `A'⁻¹` maps `F` injectively into itself, hence onto itself.
-  have hA'Fsurj : ∀ t ∈ F, ∃ z ∈ F, A'.symm z = t := by
-    set B : F →ₗ[𝕜] F := (A'.symm : E →ₗ[𝕜] E).restrict hA'F
-    have hB : Function.Surjective B := LinearMap.injective_iff_surjective.1 fun z z' h ↦
+  have hA'Fsurj : Function.Surjective ((A'.symm : E →ₗ[𝕜] E).restrict hA'F) :=
+    LinearMap.injective_iff_surjective.1 fun z z' h ↦
       Subtype.ext (A'.symm.injective (congrArg Subtype.val h))
-    intro t ht
-    obtain ⟨z, hz⟩ := hB ⟨t, ht⟩
-    exact ⟨z, z.property, congrArg Subtype.val hz⟩
   have hdimF : Module.finrank 𝕜 F + 1 = Module.finrank 𝕜 T := by
     have h := Module.Dual.finrank_ker_inf_add_one (f := (dg : E →ₗ[𝕜] 𝕜)) (U := T)
       fun h ↦ hgv (h hvs)
@@ -305,8 +297,9 @@ theorem exists_param_inter_preimage_surjective_of_span_mtangentConeAt_sup_eq_top
   refine ⟨F, ι, _, hι0, hcont, hmem, hd, fun w ↦ ?_, hdimF, hinj,
     fun V hV ↦ (hreach V hV).mono fun w hw hws hwg ↦ hw ⟨hws, hwg⟩⟩
   obtain ⟨t, htF, htw⟩ := hπF w
-  obtain ⟨z, hzF, hzt⟩ := hA'Fsurj t htF
-  refine ⟨⟨z, hzF⟩, ?_⟩
+  obtain ⟨z, hz⟩ := hA'Fsurj ⟨t, htF⟩
+  have hzt : A'.symm z = t := congrArg Subtype.val hz
+  refine ⟨z, ?_⟩
   rw [← htw, ← hzt]
   exact congrArg P (hDF z)
 
@@ -321,7 +314,7 @@ with `ι 0 = y`, which near `0` takes values in the level cut `s ∩ g⁻¹ {g y
 every point of it from arbitrarily small parameters, such that `e ∘ ι` is strictly differentiable
 at `0` with derivative `ι'` and `P ∘ ι'` is invertible. -/
 theorem exists_param_inter_preimage_of_span_mtangentConeAt_sup_eq_top [FiniteDimensional 𝕜 E]
-    [FiniteDimensional 𝕜 G] (hn : n ≠ 0)
+    (hn : n ≠ 0)
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
     (hy : y ∈ q.source) (hys : y ∈ s) (hys' : y ∈ s') (hU : IsOpen U) (hyU : y ∈ U)
     (hg : ContMDiffOn 𝓘(𝕜, E) 𝓘(𝕜, 𝕜) n g U)
@@ -338,6 +331,7 @@ theorem exists_param_inter_preimage_of_span_mtangentConeAt_sup_eq_top [FiniteDim
       (∀ᶠ z in 𝓝 0, ι z ∈ s ∧ g (ι z) = g y) ∧ HasStrictFDerivAt (fun z ↦ e (ι z)) ι' 0 ∧
       (P ∘L ι').IsInvertible ∧
       ∀ V ∈ 𝓝 (0 : F), ∀ᶠ w in 𝓝 y, w ∈ s → g w = g y → ∃ z ∈ V, ι z = w := by
+  have : FiniteDimensional 𝕜 G := .of_surjective (P : E →ₗ[𝕜] G) hP
   obtain ⟨F, ι, ι', hι0, hcont, hmem, hd, hsurj, hdimF, -, hreach⟩ :=
     exists_param_inter_preimage_surjective_of_span_mtangentConeAt_sup_eq_top hn hq hs hy hys hys'
       hU hyU hg htr hvs hvs' hgv he hye hP hs'P
