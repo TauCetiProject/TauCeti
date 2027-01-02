@@ -33,7 +33,8 @@ also preserves the symplectic complement.
   `U_t (K) = K`.
 * `StandardSubspace.modularGroup_symplComp`: the modular group of the symplectic complement
   is the time-reversed modular group, and `StandardSubspace.modularGroup_mem_symplComp_iff`
-  shows that `U_t` preserves the symplectic complement.
+  and `StandardSubspace.image_modularGroup_symplComp` show that `U_t` preserves the
+  symplectic complement.
 
 ## References
 
@@ -57,9 +58,8 @@ local notation "J" => S.modularConjugation
 /-- The modular conjugation commutes with the modular group. -/
 public theorem modularConjugation_modularGroup_apply (t : ℝ) (x : H) :
     J (S.modularGroup t x) = S.modularGroup t (J x) :=
-  S.hasBorelPhase_modularGroup.conj_apply
-    S.denseRange_complexLinearPart_starProjection_mul_one_sub J
-    S.conjOperator_modularConjugation_complexLinearPart_starProjection t x
+  (S.hasBorelPhase_modularGroup.apply_comm_of_conjOperator_eq_one_sub J
+    S.conjOperator_modularConjugation_complexLinearPart_starProjection t x).symm
 
 /-- The modular group commutes with the conjugate-linear projection difference `p - q`. -/
 public theorem projectionSub_modularGroup_apply (t : ℝ) (x : H) :
@@ -113,18 +113,26 @@ public theorem image_modularGroup (t : ℝ) : S.modularGroup t '' (K : Set H) = 
 @[simp]
 public theorem modularGroup_symplComp (t : ℝ) :
     S.symplComp.modularGroup t = S.modularGroup (-t) := by
-  have e : S.symplComp.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart = 1 - P :=
-    (K).complexLinearPart_starProjection_symplComp
+  have e : S.symplComp.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart = 1 - P := by
+    rw [toClosedSubmodule_symplComp]
+    exact (K).complexLinearPart_starProjection_symplComp
   have h' : (1 - P).HasBorelPhase S.symplComp.modularGroup := by
     convert S.symplComp.hasBorelPhase_modularGroup using 1
     exact e.symm
-  exact congrFun (h'.unique (S.hasBorelPhase_modularGroup.one_sub
-    S.denseRange_complexLinearPart_starProjection_mul_one_sub)) t
+  exact congrFun (h'.unique S.hasBorelPhase_modularGroup.one_sub) t
 
 /-- The modular unitaries preserve membership in the symplectic complement. -/
+@[simp↓]
 public theorem modularGroup_mem_symplComp_iff (t : ℝ) (x : H) :
     S.modularGroup t x ∈ (K).symplComp ↔ x ∈ (K).symplComp := by
   simpa only [modularGroup_symplComp, neg_neg, toClosedSubmodule_symplComp] using
     S.symplComp.modularGroup_mem_iff (-t) x
+
+/-- Each modular unitary maps the symplectic complement onto itself. -/
+@[simp]
+public theorem image_modularGroup_symplComp (t : ℝ) :
+    S.modularGroup t '' ((K).symplComp : Set H) = ((K).symplComp : Set H) := by
+  rw [LinearIsometryEquiv.image_eq_preimage_symm, modularGroup_symm]
+  exact Set.ext fun x => S.modularGroup_mem_symplComp_iff (-t) x
 
 end StandardSubspace
