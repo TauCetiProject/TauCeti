@@ -31,6 +31,8 @@ holds for smooth automorphic forms.
 
 * `TauCeti.AdelicPoints.AutomorphicData.generalLinearClassicalAutomorphicEquiv`: automorphic forms
   on `GL_n` of open level `U` are families of classical automorphic forms.
+* `TauCeti.AdelicPoints.AutomorphicData.generalLinearClassicalSmoothAutomorphicEquiv`: the same for
+  smooth automorphic forms.
 
 ## Main results
 
@@ -212,5 +214,48 @@ theorem slice_generalLinearClassicalAutomorphicEquiv_symm
         ((d.generalLinearClassicalAutomorphicEquiv hU).symm m).val =
       (m c).val := by
   rw [← d.coe_generalLinearClassicalAutomorphicEquiv_apply hU, LinearEquiv.apply_symm_apply]
+
+/-- **Smooth automorphic forms on `GL_n` of open level `U` are families of classical smooth
+automorphic forms**, indexed by the class set `GL_n(K)\GL_n(𝔸_{K,f})/U`. For explicit
+representatives use `TauCeti.AdelicPoints.AutomorphicData.classicalSmoothAutomorphicEquiv` with
+`TauCeti.AdelicPoints.AutomorphicData.hasPolynomialReduction_generalLinear`. -/
+def generalLinearClassicalSmoothAutomorphicEquiv :
+    ↥(d.smoothAutomorphicForms ⊓ adelicSmoothFunctions.leftInvariantLevel
+        (infinitePointsModel K (GeneralLinear.coordinateHopfAlgebra K n))
+        (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
+          (GeneralLinear.coordinateHopfAlgebra K n)) U) ≃ₗ[ℂ]
+      ((c : ClassSet U) → classicalSmoothAutomorphicForms
+        (infinitePointsModel K (GeneralLinear.coordinateHopfAlgebra K n))
+        (componentSubgroup (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
+          (GeneralLinear.coordinateHopfAlgebra K n)) U c.out) d.groupHeight.restrictFst) :=
+  have := finite_classSet_generalLinear hU
+  have ht := isComponentSystem_classSet_out U
+  d.classicalSmoothAutomorphicEquiv hU ht
+    (d.hasPolynomialReduction_generalLinear hU ht.exists_mul_mul_eq)
+
+@[simp]
+theorem coe_generalLinearClassicalSmoothAutomorphicEquiv_apply
+    (f : ↥(d.smoothAutomorphicForms ⊓ adelicSmoothFunctions.leftInvariantLevel
+      (infinitePointsModel K (GeneralLinear.coordinateHopfAlgebra K n))
+      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
+        (GeneralLinear.coordinateHopfAlgebra K n)) U)) (c : ClassSet U) :
+    (d.generalLinearClassicalSmoothAutomorphicEquiv hU f c).val =
+      adelicSmoothFunctions.slice _ _ c.out f :=
+  have := finite_classSet_generalLinear hU
+  d.coe_classicalSmoothAutomorphicEquiv_apply (ι := ClassSet U) hU
+    (isComponentSystem_classSet_out U) _ f c
+
+/-- The component over the class `c` of the smooth automorphic form glued from `m` is `m c`. -/
+@[simp]
+theorem slice_generalLinearClassicalSmoothAutomorphicEquiv_symm
+    (m : (c : ClassSet U) → classicalSmoothAutomorphicForms
+      (infinitePointsModel K (GeneralLinear.coordinateHopfAlgebra K n))
+      (componentSubgroup (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
+        (GeneralLinear.coordinateHopfAlgebra K n)) U c.out) d.groupHeight.restrictFst)
+    (c : ClassSet U) :
+    adelicSmoothFunctions.slice _ _ c.out
+        ((d.generalLinearClassicalSmoothAutomorphicEquiv hU).symm m).val =
+      (m c).val := by
+  rw [← d.coe_generalLinearClassicalSmoothAutomorphicEquiv_apply hU, LinearEquiv.apply_symm_apply]
 
 end TauCeti.AdelicPoints.AutomorphicData
