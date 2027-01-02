@@ -52,6 +52,19 @@ theorem kolmogorovNumber_matrixCLM_one_top_eq_gelfandWidth_l1Ball
       simp [matrixCLM_apply, PiLp.coe_continuousLinearEquiv]
   rw [he]
 
+/-- For `1 ≤ p ≤ ∞` and `m < N`, the `m`-th Kolmogorov number of the real coordinate inclusion
+from ℓᵖ into ℓ∞ is bounded below by `min(1, log(eN/m)/m) ^ (1/p) / 50`. -/
+theorem le_kolmogorovNumber_matrixCLM_one_top (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    {m N : ℕ} (hmN : m < N) :
+    min 1 (Real.log (Real.exp 1 * N / m) / m) ^ (1 / p.toReal) / 50 ≤
+      ((matrixCLM p ∞ (1 : Matrix (Fin N) (Fin N) ℝ)).kolmogorovNumber m : ℝ) := by
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have hlower := PiLp.le_gelfandWidth_l1Ball p.conjExponent hmN
+  rw [← kolmogorovNumber_matrixCLM_one_top_eq_gelfandWidth_l1Ball p,
+    ENNReal.toReal_inv, ENNReal.inv_toReal_conjExponent (Fact.out : 1 ≤ p),
+    sub_sub_cancel] at hlower
+  simpa only [one_div] using ENNReal.ofReal_le_coe.mp hlower
+
 /-- **Kashin–Garnaev–Gluskin bounds.** For `2 ≤ p ≤ ∞` and `0 < m < N`, the `m`-th
 Kolmogorov number of the real coordinate inclusion from ℓᵖ to ℓ∞ lies between
 `min(1, log(eN/m)/m) ^ (1/p) / 50` and `128 * min(1, log(eN/m)/m) ^ (1/p)`.
@@ -69,13 +82,12 @@ theorem kolmogorovNumber_matrixCLM_one_top_bounds {p : ℝ≥0∞} [Fact (1 ≤ 
   have hexp : 1 - p.conjExponent⁻¹.toReal = 1 / p.toReal := by
     rw [ENNReal.toReal_inv, ENNReal.inv_toReal_conjExponent (Fact.out : 1 ≤ p), sub_sub_cancel,
       one_div]
-  have hlower := PiLp.le_gelfandWidth_l1Ball p.conjExponent hmN
   have hupper := PiLp.gelfandWidth_l1Ball_le p.conjExponent hp' hm (N := N)
-  rw [← kolmogorovNumber_matrixCLM_one_top_eq_gelfandWidth_l1Ball p, hexp] at hlower hupper
+  rw [← kolmogorovNumber_matrixCLM_one_top_eq_gelfandWidth_l1Ball p, hexp] at hupper
   have hlog : 0 ≤ Real.log (Real.exp 1 * N / m) :=
     zero_le_one.trans (Real.one_le_log_exp_one_mul_div (by exact_mod_cast hm)
       (by exact_mod_cast hmN.le))
-  refine ⟨ENNReal.ofReal_le_coe.mp hlower, ?_⟩
+  refine ⟨le_kolmogorovNumber_matrixCLM_one_top p hmN, ?_⟩
   simpa only [ENNReal.coe_toReal] using ENNReal.toReal_le_of_le_ofReal (by positivity) hupper
 
 end TauCeti
