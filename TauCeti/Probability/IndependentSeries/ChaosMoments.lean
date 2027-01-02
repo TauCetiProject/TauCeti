@@ -11,6 +11,7 @@ public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.IndependentSeries.MomentConvergence
 
 /-!
 # Moment convergence of sign and Gaussian series
@@ -24,6 +25,11 @@ are unnecessary. Real scalars can also act on a complex normed space.
 The finite Kahane comparisons control every interval sum. Passing to the limit in the
 terminal index gives convergence of the remaining tails in every moment. A general
 finite-subsum comparison criterion isolates this step for other coefficient laws.
+
+For a symmetric coefficient law whose moment of some larger order is controlled by the given one,
+convergence in probability already implies convergence in the given moment. The argument follows
+`memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
+`GaussianExpSquare/Bound.lean`.
 
 ## References
 
@@ -99,6 +105,32 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound
       (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
   exact TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
     hZ hp hq K (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x) h
+
+/-- Suppose a symmetric coefficient law with a finite moment of order `p > 0` has a uniform
+multiplier from this moment to a larger one. If an independent series with these coefficients
+converges in probability, then its specified limit belongs to `Lᵖ` and the series converges to
+it in `Lᵖ`. The normed target need not be complete. -/
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure
+    [ν.IsNegInvariant] (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
+    (hm : MemLp (id : 𝕜 → 𝕜) p ν) (hb : TauCeti.MomentBound ν E q p K)
+    (hp : p ≠ 0) (hpq : p < q) {x : ℕ → E}
+    (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) :
+    MemLp S p μ ∧ Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0) := by
+  borelize E
+  let _ := NormedSpace.restrictScalars ℝ 𝕜 E
+  have hx (i : ℕ) : Measurable fun z : 𝕜 ↦ z • x i := by fun_prop
+  have hind : iIndepFun (fun i ω ↦ a i ω • x i) μ := hi.comp (fun i z ↦ z • x i) hx
+  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) p μ := by
+    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
+      (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
+  have hs (i : ℕ) : IdentDistrib (fun ω ↦ -(a i ω • x i)) (fun ω ↦ a i ω • x i) μ μ := by
+    simpa only [Function.comp_def, neg_smul] using
+      (((Measure.measurePreserving_neg ν).fun_comp_hasLaw (ha i)).identDistrib (ha i)).comp (hx i)
+  refine hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul (K := K) hZ hs hc
+    (pos_iff_ne_zero.2 hp) hpq fun n ↦ ?_
+  rw [funext (partialSum_apply (fun i ω ↦ a i ω • x i) n)]
+  exact hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.range n)
 
 end MomentBound
 

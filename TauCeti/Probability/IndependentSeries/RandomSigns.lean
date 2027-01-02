@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments.Rademacher
 import Mathlib.Analysis.PSeries
+import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Function.L2Space.OrthogonalSeries
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
-import TauCeti.Probability.IndependentSeries.MeanSquare
 
 /-!
 # Series with random signs in a Hilbert space
@@ -72,22 +73,15 @@ theorem Pairwise.exists_tendsto_eLpNorm_finsetSum_rademacher_smul_sub
     (hv : Summable fun i ↦ ‖v i‖ ^ 2) :
     ∃ S : Ω → H, MemLp S 2 μ ∧ Tendsto
       (fun s : Finset ι ↦ eLpNorm ((fun ω ↦ ∑ i ∈ s, r i ω • v i) - S) 2 μ) atTop (𝓝 0) := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · exact ⟨0, MemLp.zero, by simp [Finset.sum_of_isEmpty]⟩
-  have := (hr i₀).isProbabilityMeasure
-  borelize H
-  let X (i : ι) (ω : Ω) := r i ω • v i
-  have hind : Pairwise fun i j ↦ IndepFun (X i) (X j) μ := by
-    intro i j hij
-    simpa only [Function.comp_def, X] using
-      (hi hij).comp (show Measurable fun z : ℝ ↦ z • v i by fun_prop)
-        (show Measurable fun z : ℝ ↦ z • v j by fun_prop)
-  refine hind.exists_tendsto_eLpNorm_finsetSum_sub_of_summable_integral_norm_sq
-    (fun i ↦ ?_) (fun i ↦ ?_) (hv.congr fun i ↦ ?_)
-  · simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply, X] using
+  refine Pairwise.exists_tendsto_eLpNorm_finsetSum_sub_of_summable_integral_norm_sq (𝕜 := ℝ)
+    (fun i j hij ↦ ?_) (fun i ↦ ?_) (hv.congr fun i ↦ ?_)
+  · simp only [real_inner_smul_left, real_inner_smul_right, ← mul_assoc, integral_mul_const]
+    rw [(hi hij.symm).integral_fun_mul_eq_mul_integral (hr j).aemeasurable.aestronglyMeasurable
+      (hr i).aemeasurable.aestronglyMeasurable, (hr j).integral_rademacherMeasure, zero_mul,
+      zero_mul]
+  · simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
       (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' ((hr i).memLp_rademacherMeasure 2)
-  · simp only [X, integral_smul_const, (hr i).integral_rademacherMeasure, zero_smul]
-  · simpa only [sum_singleton, X] using
+  · simpa only [sum_singleton] using
       (integral_norm_sum_smul_sq_eq_sum_norm_sq (s := {i})
         (fun _ _ _ _ hij ↦ hi hij) (fun j _ ↦ hr j) v).symm
 

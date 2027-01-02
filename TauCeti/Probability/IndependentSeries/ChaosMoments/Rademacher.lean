@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
-import TauCeti.Probability.IndependentSeries.MomentConvergence
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 /-!
@@ -17,9 +16,11 @@ probability to a given limit implies convergence to it in every positive finite 
 In particular, one can recover second moments of scalar tests without assuming any
 integrability of their limits. The ambient normed space need not be complete or separable.
 
-Lévy's equivalence theorem gives almost sure boundedness of the partial sums. A uniform
-fourth-to-second moment comparison bounds their second moments. The moment version of
-Itô–Nisio gives convergence in mean square, and Kahane's inequalities give all other moments.
+This is the case of fair signs in the criterion for symmetric coefficient laws,
+`memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure`.
+Lévy's equivalence theorem gives almost sure boundedness of the partial sums. Kahane's inequality
+compares their moments of orders `p` and `p + 1`, which bounds the moments of order `p`, and the
+moment version of Itô–Nisio gives convergence.
 
 This argument adapts the Gaussian series proofs in `GaussianExpSquare/Bound.lean`,
 `iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw` and
@@ -34,7 +35,7 @@ This argument adapts the Gaussian series proofs in `GaussianExpSquare/Bound.lean
 public section
 
 open MeasureTheory Filter
-open TauCeti.Probability (partialSum partialSum_apply rademacherMeasure)
+open TauCeti.Probability (partialSum rademacherMeasure)
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -51,29 +52,11 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
     {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ∞) :
     MemLp S p μ ∧ Tendsto
       (fun n ↦ eLpNorm (partialSum (fun i ω ↦ ε i ω • x i) n - S) p μ) atTop (𝓝 0) := by
-  borelize E
-  let X (i : ℕ) (ω : Ω) := ε i ω • x i
-  have hind : iIndepFun X μ := hi.comp (fun i z ↦ z • x i) fun i ↦ by fun_prop
-  have hm (i : ℕ) : MemLp (X i) 2 μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply, X] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
-  have hK (n : ℕ) : eLpNorm (partialSum X n) 4 μ ≤
-      TauCeti.kahaneConst 2 4 * eLpNorm (partialSum X n) 2 μ := by
-    rw [funext (partialSum_apply X n)]
-    simpa only [ENNReal.ofReal_ofNat, X] using
-      hi.eLpNorm_finsetSum_smul_le_of_momentBound hε
-        (TauCeti.momentBound_rademacherMeasure zero_lt_two (by norm_num : (0 : ℝ) < 4))
-        x (Finset.range n)
-  have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ := by
-    have hs : IdentDistrib (fun ω ↦ -ε i ω) (ε i) μ μ :=
-      ((Measure.measurePreserving_neg rademacherMeasure).fun_comp_hasLaw (hε i)).identDistrib (hε i)
-    simpa only [Function.comp_def, neg_smul, X] using
-      hs.comp (show Measurable fun z : ℝ ↦ z • x i by fun_prop)
-  have h₂ := (hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul
-    hm hneg hc zero_lt_two (by norm_num : (2 : ℝ≥0∞) < 4) hK).2
-  simpa only [ENNReal.ofReal_toReal hp'] using
-    hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure
-      (S := S) hε x zero_lt_two
-      (ENNReal.toReal_pos hp hp') (by simpa only [ENNReal.ofReal_ofNat, Pi.sub_def] using h₂)
+  have hr := ENNReal.toReal_pos hp hp'
+  have hb := TauCeti.momentBound_rademacherMeasure (E := E) hr (add_pos hr one_pos)
+  rw [ENNReal.ofReal_toReal hp'] at hb
+  exact hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure hε
+    (HasLaw.id.memLp_rademacherMeasure p) hb hp
+    ((ENNReal.lt_ofReal_iff_toReal_lt hp').2 (lt_add_one _)) hc
 
 end ProbabilityTheory.iIndepFun
