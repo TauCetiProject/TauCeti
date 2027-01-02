@@ -70,6 +70,10 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Semimartingale/Basic.lean` by Rémy Degenne. The two definitions are those of that
 file.
+
+The additivity of jumps along a decomposition, `jump_eq_add`, is also formalized there, as
+`IsSemimartingaleDecomposition.jump_eq_add` in `BrownianMotion/Semimartingale/Special.lean`,
+Copyright (c) 2026 Rémy Degenne, by Rémy Degenne. No code was copied.
 -/
 
 public section

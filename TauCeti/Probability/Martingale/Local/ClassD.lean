@@ -64,7 +64,8 @@ That local submartingales are locally of class D is also formalized in brownian-
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
 `BrownianMotion/StochasticIntegral/ClassD.lean` by Rémy Degenne, with code by nick-kuhn, Yongxi Lin,
 Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying. There the filtration satisfies the
-usual conditions. No code was copied.
+usual conditions, and the proof there also goes through locally integrable suprema. No code was
+copied.
 
 ## References
 

@@ -50,6 +50,12 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
 file `BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne, declaration
 `hittingAfter_Ici_le_iff`. Here the statement is generalized to closed upper sets and any starting
 time, and the proof goes through the attainment of closed-set hitting times instead.
+
+That the first time at which a predictable, nondecreasing, right-continuous real process reaches a
+level is a predictable time is also formalized there, under the usual conditions, as
+`isPredictableTime_debut_setOf_le` in
+`BrownianMotion/Compensator/PredictableLocallyIntegrable.lean`, Copyright (c) 2026 Rémy Degenne, by
+Rémy Degenne. No code was copied.
 -/
 
 public section

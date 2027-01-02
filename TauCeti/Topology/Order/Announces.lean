@@ -49,7 +49,7 @@ along the sequence.
 * `TauCeti.exists_announces`: in a linear order with the order topology and a least element, every
   point with a countable neighborhood basis is announced by some sequence.
 * `TauCeti.announces_min_sub_one`: on `WithTop ℕ`, the sequence `n ↦ min (t - 1) n` announces `t`.
-* `TauCeti.Announces.notMem_of_le_hittingAfter`: up to an announcing time of a hitting time, a path
+* `TauCeti.Announces.notMem_of_le`: up to an announcing time of a hitting time, a path
   has not yet reached the target.
 
 ## References
@@ -258,7 +258,7 @@ end LinearOrder
 
 /-- Let `σ` announce the first time after `n` at which the path `u` is in `s`. At a time `t ≠ ⊥`
 from `n` on which is at most some `σ k`, the path is not in `s`. -/
-theorem Announces.notMem_of_le_hittingAfter {ι β : Type*} [ConditionallyCompleteLinearOrderBot ι]
+theorem Announces.notMem_of_le {ι β : Type*} [ConditionallyCompleteLinearOrderBot ι]
     {u : ι → β} {s : Set β} {n t : ι} {σ : ℕ → WithTop ι} {k : ℕ}
     (h : Announces σ (Function.hittingAfter u s n)) (hnt : n ≤ t) (ht0 : ⊥ < t)
     (ht : (t : WithTop ι) ≤ σ k) : u t ∉ s :=

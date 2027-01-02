@@ -49,6 +49,21 @@ every finite measure. No other condition is put on the filtration.
 * J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition, Springer,
   2003, Chapter I, §4.
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter VII.
+
+## Provenance
+
+Both criteria are also formalized in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0. The criterion by values at stopping times is
+`hasLocallyIntegrableSup_of_integrable_stoppedValue` in
+`BrownianMotion/StochasticIntegral/ClassD.lean`, Copyright (c) 2025 Rémy Degenne, by Rémy Degenne,
+with code by nick-kuhn, Yongxi Lin, Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying.
+The criterion by jumps, for jumps bounded by a constant, is `hasLocallyIntegrableSup_of_jump_le` in
+`BrownianMotion/Semimartingale/Special.lean`, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
+The argument is the same: stop at a level, and bound the stopped process by the level plus its value
+or jump at the stopping time. No code was copied. The proofs there stop at the levels of the norm,
+for a finite measure and a filtration satisfying the usual conditions. The proofs here stop at the
+levels of the running supremum, which needs no condition on the filtration.
 -/
 
 public section
@@ -194,11 +209,10 @@ theorem hasLocallyIntegrableSup_sub_bot_of_jump_le_integrable (hX : StronglyAdap
   obtain ⟨C, g, hg, hle⟩ := hjump T
   refine ⟨C, g, hg, ?_⟩
   filter_upwards [hle] with ω hω t ht
-  -- `X` and `X - X ⊥` have the same jumps, as `- X ⊥` is constant in time.
-  have h := sub_leftLimProcess_add (Y := fun _ ↦ -X ⊥) ((hc ω).tendsto_nhdsLT t)
-    ⟨_, tendsto_const_nhds⟩
-  rw [leftLimProcess_const, sub_self, add_zero] at h
-  rw [sub_eq_add_neg X, show (-fun _ : ι ↦ X ⊥) = fun _ ↦ -X ⊥ from rfl, h]
+  -- `X` and `X - X ⊥` have the same jumps, as `X ⊥` is constant in time.
+  rw [leftLimProcess_sub (Y := fun _ ↦ X ⊥) ((hc ω).tendsto_nhdsLT t) ⟨_, tendsto_const_nhds⟩,
+    leftLimProcess_const]
+  simp only [Pi.sub_apply, sub_sub_sub_cancel_right]
   exact hω t ht
 
 /-- Let `X` be a strongly adapted process with càdlàg paths whose jumps are almost surely bounded by

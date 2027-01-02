@@ -94,6 +94,14 @@ The definition `IsSpecialSemimartingale` is that of brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Semimartingale/Special.lean` by Rémy Degenne.
+
+The characterization by the supremum and the theorem on bounded jumps are also formalized in that
+file, as `IsSemimartingale.isSpecialSemimartingale_iff` and
+`IsSemimartingale.isSpecialSemimartingale_of_jump_le`, and the criterion by a predictable finite
+variation part in `BrownianMotion/Semimartingale/Canonical.lean`, Copyright (c) 2026 Rémy Degenne,
+by Rémy Degenne, as
+`IsSemimartingaleDecomposition.isSpecialSemimartingale_of_isStronglyPredictable`. The filtrations
+there satisfy the usual conditions. The proofs follow the same plan. No code was copied.
 -/
 
 public section

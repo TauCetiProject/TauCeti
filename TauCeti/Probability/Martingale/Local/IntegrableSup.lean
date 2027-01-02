@@ -37,6 +37,9 @@ A local martingale having locally integrable supremum is also formalized in brow
 (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, where it is used in
 `BrownianMotion/Semimartingale/Special.lean`, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
+That a real local submartingale has locally integrable supremum is also formalized there, in
+`BrownianMotion/StochasticIntegral/ClassD.lean`, Copyright (c) 2025 Rémy Degenne, by Rémy Degenne,
+with code by nick-kuhn, Yongxi Lin, Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying.
 No code was copied.
 -/
 

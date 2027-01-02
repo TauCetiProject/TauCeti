@@ -38,6 +38,19 @@ before `τ`, and then the variation up to `σ k` is at most `n`.
 * J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition, Springer,
   2003, Lemma I.3.10.
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential B*, North-Holland, 1982, Chapter VII.
+
+## Provenance
+
+That a predictable process of finite variation has locally integrable variation is also formalized
+in brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Compensator/PredictableLocallyIntegrable.lean` by Rémy Degenne, declaration
+`IsStronglyPredictable.hasLocallyIntegrableVariation`, for a filtration satisfying the usual
+conditions. The plan of the proof is the same: the first time at which the variation reaches a level
+is predictable, and one stops at a time of an announcing sequence chosen outside an event of small
+measure. No code was copied. The proof there combines these times by the Borel–Cantelli lemma,
+while the proof here applies `IsStable.locally_of_forall_exists_measure_le` to the finite measure
+`P.toFinite`, and needs no completeness of the filtration.
 -/
 
 public section
@@ -72,7 +85,7 @@ private theorem eVariationOn_Iic_le_of_le_announces {ω : Ω} {n : ℕ} {σ : �
   rcases eq_bot_or_bot_lt t with rfl | ht0
   · rw [Iic_bot, eVariationOn.subsingleton _ subsingleton_singleton]
     exact zero_le
-  exact (not_le.1 (h.notMem_of_le_hittingAfter bot_le ht0 ht)).le
+  exact (not_le.1 (h.notMem_of_le bot_le ht0 ht)).le
 
 /-- For a finite measure, a predictable process of finite variation can be stopped, outside an event
 of arbitrarily small measure up to a given time, so that its total variation is almost surely
