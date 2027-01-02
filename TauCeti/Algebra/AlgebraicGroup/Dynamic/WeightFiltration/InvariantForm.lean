@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugatio
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 public import TauCeti.RepresentationTheory.InvariantForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.LinearAlgebra.Charpoly.Pairing

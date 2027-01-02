@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.LeviComparison
 public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.RingTheory.LocalRing.Card
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.FormStabilizer
 
 /-!

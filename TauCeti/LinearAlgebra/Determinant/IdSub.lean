@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # The image and the determinant of `id - f` for an invertible `f`
@@ -29,6 +30,8 @@ gives `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`. For every power, `1 - 
   `id - Q` and `id - P` have the same image.
 * `LinearMap.det_one_sub_comp_self`: `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`.
 * `LinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
+* `LinearMap.finite_setOf_det_one_sub_sum_pow_smul_eq_zero`: over a domain, a polynomial family of
+  endomorphisms `f c` with `f 0 = 0` has `det (1 - f c) = 0` for finitely many scalars `c` only.
 -/
 
 public section
@@ -70,5 +73,30 @@ theorem det_one_sub_comp_self (f : M →ₗ[R] M) :
 theorem det_one_sub_dvd_det_one_sub_pow (f : M →ₗ[R] M) (n : ℕ) :
     (1 - f).det ∣ (1 - f ^ n).det :=
   map_dvd LinearMap.det (one_sub_dvd_one_sub_pow f n)
+
+/-- Over a domain, `det (1 - ∑ i ∈ S, c ^ e i • f i)` vanishes for only finitely many scalars `c`,
+if all exponents `e i` are positive. -/
+theorem finite_setOf_det_one_sub_sum_pow_smul_eq_zero [IsDomain R] {ι : Type*} {S : Finset ι}
+    {e : ι → ℕ} (f : ι → Module.End R M) (he : ∀ i ∈ S, e i ≠ 0) :
+    {c : R | LinearMap.det (1 - ∑ i ∈ S, c ^ e i • f i) = 0}.Finite := by
+  classical
+  by_cases hM : ∃ s : Finset M, Nonempty (Module.Basis s R M)
+  · obtain ⟨s, ⟨b⟩⟩ := hM
+    -- the determinant is the value at `c` of a polynomial whose value at `0` is `1`
+    let P : Matrix s s (Polynomial R) :=
+      1 - ∑ i ∈ S, (Polynomial.X ^ e i : Polynomial R) • (toMatrix b b (f i)).map Polynomial.C
+    have hP (c : R) : P.det.eval c = LinearMap.det (1 - ∑ i ∈ S, c ^ e i • f i) := by
+      have hPc : (Polynomial.evalRingHom c).mapMatrix P =
+          toMatrix b b (1 - ∑ i ∈ S, c ^ e i • f i) := by
+        ext i j
+        simp [P, Matrix.sum_apply, Matrix.one_apply, apply_ite (Polynomial.eval c),
+          Polynomial.eval_finsetSum, toMatrix_one, mul_comm (c ^ _)]
+      rw [← det_toMatrix b, ← hPc, ← RingHom.map_det, Polynomial.coe_evalRingHom]
+    have hP₀ : P.det ≠ 0 := fun h ↦ by
+      have h₁ := hP 0
+      rw [h, Finset.sum_eq_zero fun i hi ↦ by rw [zero_pow (he i hi), zero_smul]] at h₁
+      simp at h₁
+    exact (Polynomial.finite_setOfPred_isRoot hP₀).subset fun c hc ↦ (hP c).trans hc
+  · simp [coe_det, hM]
 
 end LinearMap

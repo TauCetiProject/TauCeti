@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.LinearAlgebra.Determinant.IdSub
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Detecting cocharacter weights on points
@@ -71,52 +71,28 @@ theorem basePointsRepresentation_pointsHom_eq_sum {R H V : Type*} [CommSemiring 
 
 /-- Let `m` be a rational point of `G`. Then `m l(s)` has a nonzero fixed vector in the sum of the
 weight spaces of positive weight for only finitely many `s`. -/
-theorem finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self {k H V : Type*} [Field k]
-    [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
-    [FiniteDimensional k V] (l : H →ₐc[k] LaurentPolynomial k) (m : WithConv (H →ₐ[k] k)) :
-    {s : kˣ | ∃ v ∈ l.weightFiltration V 1, v ≠ 0 ∧
-      basePointsRepresentation V (m * pointsHom k l s) v = v}.Finite := by
-  classical
-  let b := Module.finBasis k V
-  let S := {n ∈ (l.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset | 0 < n}
-  have hS {v : V} (hv : v ∈ l.weightFiltration V 1) :
-      ∑ n ∈ S, l.cocharacterWeightProj V n v = v := by
-    obtain ⟨T, hT, hST⟩ := ((l.eventually_sum_cocharacterWeightProj v).and
-      (Filter.eventually_ge_atTop S)).exists
-    refine (Finset.sum_subset hST fun n _ hn ↦ ?_).trans hT
-    rcases lt_or_ge n 1 with h | h
-    · exact l.mem_weightFiltration_iff.mp hv n h
-    · have hbot : l.cocharacterWeightSpace V n = ⊥ := by
-        by_contra hn'
-        exact hn (by simp [S, hn', show 0 < n by lia])
-      exact (Submodule.mem_bot k).mp (hbot ▸ l.cocharacterWeightProj_mem n v)
-  -- the values `s` are zeros of the polynomial `det (1 - ∑ₙ Xⁿ • m pₙ)`, for `pₙ` the projection to
-  -- the weight space of a weight `n > 0`, whose value at `0` is `1`
-  let A (n : ℤ) : Module.End k V := basePointsRepresentation V m * l.cocharacterWeightProj V n
-  let P : Matrix _ _ (Polynomial k) :=
-    1 - ∑ n ∈ S, (Polynomial.X ^ n.toNat : Polynomial k) • (LinearMap.toMatrix b b (A n)).map
-      Polynomial.C
-  have hP (c : k) : P.det.eval c = LinearMap.det (1 - ∑ n ∈ S, c ^ n.toNat • A n) := by
-    rw [← LinearMap.det_toMatrix b, ← Polynomial.coe_evalRingHom, RingHom.map_det]
-    refine congrArg _ (Matrix.ext fun i j ↦ ?_)
-    simpa [P, Matrix.sum_apply, Matrix.one_apply, apply_ite (Polynomial.eval c),
-      Polynomial.eval_finsetSum, LinearMap.toMatrix_one] using
-      Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  have hP₀ : P.det ≠ 0 := fun h ↦ by
-    have h₁ := hP 0
-    rw [h, Finset.sum_eq_zero fun n hn ↦ by
-      rw [zero_pow (by have := (Finset.mem_filter.mp hn).right; lia), zero_smul]] at h₁
-    simp at h₁
-  refine ((Polynomial.finite_setOfPred_isRoot hP₀).preimage Units.val_injective.injOn).subset ?_
+theorem finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self {R H V : Type*}
+    [CommRing R] [IsDomain R] [CommRing H] [HopfAlgebra R H] [AddCommGroup V] [Module R V]
+    [Comodule R H V] [Module.Free R V] [Module.Finite R V] (l : H →ₐc[R] LaurentPolynomial R)
+    (m : WithConv (H →ₐ[R] R)) :
+    {s : Rˣ | ∃ v ∈ l.weightFiltration V 1, v ≠ 0 ∧
+      basePointsRepresentation V (m * pointsHom R l s) v = v}.Finite := by
+  let S := {n ∈ (l.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset | 1 ≤ n}
+  have hS {n : ℤ} (hn : n ∈ S) : 1 ≤ n := (Finset.mem_filter.mp hn).right
+  -- such an `s` is a zero of `det (1 - ∑ₙ sⁿ • m pₙ)`, for `pₙ` the projection to the weight space
+  -- of a weight `n > 0`
+  refine ((LinearMap.finite_setOf_det_one_sub_sum_pow_smul_eq_zero (S := S) (e := Int.toNat)
+    (fun n ↦ basePointsRepresentation V m * l.cocharacterWeightProj V n)
+    fun n hn ↦ by have := hS hn; lia).preimage Units.val_injective.injOn).subset ?_
   rintro s ⟨v, hv, hv₀, hfix⟩
-  refine (hP s).trans (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr
-    ((Submodule.ne_bot_iff _).mpr ⟨v, ?_, hv₀⟩))
-  rw [map_mul, mul_apply_eq_comp, l.basePointsRepresentation_pointsHom_eq_sum (hS hv) s,
-    Finset.sum_congr rfl fun n hn ↦ by
-      rw [show ((s ^ n : kˣ) : k) = (s : k) ^ n.toNat by
-        lift n to ℕ using (Finset.mem_filter.mp hn).right.le
-        simp]] at hfix
-  simpa [A, sub_eq_zero, LinearMap.sum_apply, map_sum] using hfix.symm
+  refine LinearMap.det_eq_zero_iff_ker_ne_bot.mpr ((Submodule.ne_bot_iff _).mpr ⟨v, ?_, hv₀⟩)
+  have hpow : ∀ n ∈ S, ((s ^ n : Rˣ) : R) = (s : R) ^ n.toNat := fun n hn ↦ by
+    lift n to ℕ using by have := hS hn; lia
+    simp
+  rw [map_mul, mul_apply_eq_comp, l.basePointsRepresentation_pointsHom_eq_sum
+    (l.sum_cocharacterWeightProj_of_mem_weightFiltration V hv) s,
+    Finset.sum_congr rfl fun n hn ↦ by rw [hpow n hn]] at hfix
+  simpa [sub_eq_zero, LinearMap.sum_apply, map_sum] using hfix.symm
 
 section ScalarExtension
 
