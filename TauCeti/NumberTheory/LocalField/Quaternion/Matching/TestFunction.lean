@@ -32,9 +32,11 @@ import TauCeti.Topology.Instances.RealVectorSpace
 # Matching test functions for a quaternion algebra over a local field
 
 Let `D` be a quaternion division algebra over a nonarchimedean local field `K`, with residue field
-of cardinality `q`. Suppose that every elliptic element of `GL₂(K)` matches an element of `D`; in
-Tau Ceti this is known if `2` is invertible in `K`. This file shows that every locally constant
-function `f` on `Dˣ` then has a partner `φ` on `GL₂(K)` with matching orbital integrals
+of cardinality `q`. Suppose that every elliptic element of `GL₂(K)` matches an element of `D`, which
+holds if `2` is invertible in `K`
+(`TauCeti.QuaternionAlgebra.exists_isMatching_of_isNonarchimedeanLocalField`). This file shows that
+every locally constant function `f` on `Dˣ` then has a partner `φ` on `GL₂(K)` with matching orbital
+integrals
 (`TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals`): the orbital integral of `φ` at an
 elliptic element is the negative of that of `f` at a matching element of `Dˣ`. Such pairs are used
 to compare the trace formulas of `D` and of `GL₂` at the places where `D` is ramified.

@@ -269,8 +269,11 @@ theorem IsMatching.isMulCommutative_centralizer {u : ℍ[F,c₁,c₂,c₃]ˣ} {g
     (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
     IsMulCommutative (Subgroup.centralizer {u}) :=
-  TauCeti.isMulCommutative_centralizer_of_aeval_eq_zero hg
-    (by simp [finrank_eq_four, charpoly_natDegree_eq_dim]) (h.charpoly_eq ▸ aeval_reducedCharpoly _)
+  ⟨⟨fun v w ↦ Subtype.ext <| Commute.units_val_iff.1 <|
+    .of_aeval_eq_zero_of_finrank_lt hg (by simp [finrank_eq_four, charpoly_natDegree_eq_dim])
+      (h.charpoly_eq ▸ aeval_reducedCharpoly _)
+      (mem_centralizer_singleton_iff_commute_val.1 v.property)
+      (mem_centralizer_singleton_iff_commute_val.1 w.property)⟩⟩
 
 section Centralizer
 

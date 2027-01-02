@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.Algebra.Units
 
 /-!
