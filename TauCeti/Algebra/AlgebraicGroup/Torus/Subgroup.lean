@@ -22,11 +22,13 @@ a morphism between these objects.
   category of tori.
 * `TauCeti.TorusCommHopfAlgCat.quotientMap`: the coordinate map of the homomorphism between two such
   tori induced by a homomorphism of the ambient groups.
+* `TauCeti.TorusCommHopfAlgCat.quotientMapOfLe`: the coordinate map of the inclusion of one such
+  torus into another.
 
 ## Main results
 
 * `TauCeti.TorusCommHopfAlgCat.quotientMap_id` and `TauCeti.TorusCommHopfAlgCat.quotientMap_comp`:
-  this map is functorial.
+  the identity induces the inclusions, and composites induce composites.
 
 ## References
 
@@ -70,13 +72,49 @@ theorem hom_hom_quotientMap {f : H ⟶ K} {J : HopfIdeal k H.obj} {I : HopfIdeal
     (quotientMap hJ hI h).hom.hom = CommHopfAlgCat.quotientMap J I f.hom h :=
   (rfl)
 
-/-- The identity of `H` induces the identity on a closed subgroup which is a torus. -/
-@[simp]
-theorem quotientMap_id {I : HopfIdeal k H.obj}
+/-- Let `I ≤ J` cut out tori of `Spec H`. This is the coordinate map of the inclusion of the torus
+cut out by `J` into the torus cut out by `I`. -/
+noncomputable def quotientMapOfLe {I J : HopfIdeal k H.obj}
     (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
-    (h : I.map (𝟙 H : H ⟶ H).hom.hom ≤ I) : quotientMap hI hI h = 𝟙 (ofHopfIdeal hI) :=
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) (h : I ≤ J) :
+    ofHopfIdeal hI ⟶ ofHopfIdeal hJ :=
+  ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.quotientMapOfLe H.obj h))
+
+/-- The Hopf algebra morphism underlying `quotientMapOfLe` is the map between the quotients. -/
+@[simp]
+theorem hom_hom_quotientMapOfLe {I J : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) (h : I ≤ J) :
+    (quotientMapOfLe hI hJ h).hom.hom = CommHopfAlgCat.quotientMapOfLe H.obj h :=
+  (rfl)
+
+/-- The inclusion of a torus into itself is the identity. -/
+@[simp]
+theorem quotientMapOfLe_refl {I : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    quotientMapOfLe hI hI le_rfl = 𝟙 (ofHopfIdeal hI) :=
   ObjectProperty.hom_ext _ <| ObjectProperty.hom_ext _ <|
-    (CommHopfAlgCat.quotientMap_id I I h).trans (CommHopfAlgCat.quotientMapOfLe_refl _ I)
+    CommHopfAlgCat.quotientMapOfLe_refl H.obj I
+
+/-- The inclusions between closed subgroups which are tori compose. -/
+@[reassoc (attr := simp)]
+theorem quotientMapOfLe_comp {I J M : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
+    (hM : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H M))
+    (h : I ≤ J) (h' : J ≤ M) :
+    quotientMapOfLe hI hJ h ≫ quotientMapOfLe hJ hM h' = quotientMapOfLe hI hM (h.trans h') :=
+  ObjectProperty.hom_ext _ <| ObjectProperty.hom_ext _ <|
+    CommHopfAlgCat.quotientMapOfLe_comp H.obj h h'
+
+/-- The identity of `H` induces the inclusions between closed subgroups which are tori. -/
+@[simp]
+theorem quotientMap_id {I J : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
+    (h : I.map (𝟙 H : H ⟶ H).hom.hom ≤ J) :
+    quotientMap hI hJ h = quotientMapOfLe hI hJ ((HopfIdeal.map_id I).ge.trans h) :=
+  ObjectProperty.hom_ext _ <| ObjectProperty.hom_ext _ <| CommHopfAlgCat.quotientMap_id I J h
 
 /-- The maps between closed subgroups which are tori compose along composites of morphisms. -/
 @[reassoc (attr := simp)]

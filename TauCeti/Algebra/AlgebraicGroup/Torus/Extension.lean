@@ -21,11 +21,6 @@ Let `1 → N → G → Q → 1` be a short exact sequence of affine groups of fi
 solvable. Hence, for a faithfully flat homomorphism whose kernel is a torus, a closed subgroup of
 the target is a torus exactly when its inverse image is one.
 
-## Main definitions
-
-* `TauCeti.TorusCommHopfAlgCat.kernelι`: the inclusion of the kernel of a homomorphism into a torus
-  which contains it, as a morphism of tori.
-
 ## Main results
 
 * `TauCeti.torusCommHopfAlgProperty.quotient_kernelHopfIdeal`: if the first term of a short exact
@@ -33,7 +28,7 @@ the target is a torus exactly when its inverse image is one.
 * `TauCeti.torusCommHopfAlgProperty.of_isShortExact`: an extension of a torus by a torus is a torus.
 * `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_map_iff`: a closed subgroup is a torus
   exactly when its inverse image is.
-* `TauCeti.TorusCommHopfAlgCat.isShortExact_quotientMap_kernelι`: a torus, its inverse image and
+* `TauCeti.TorusCommHopfAlgCat.isShortExact_quotientMap_quotientMapOfLe`: a torus, its inverse image and
   the kernel form a short exact sequence.
 
 ## References
@@ -101,31 +96,17 @@ variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {f : H ⟶ K} {J : HopfIdeal 
   (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
   (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K I))
 
-/-- The coordinate map of the inclusion of the kernel of `Spec K → Spec H` into a torus of `Spec K`
-which contains it. -/
-noncomputable def kernelι (h : I ≤ CommHopfAlgCat.kernelHopfIdeal f.hom) :
-    ofHopfIdeal hI ⟶ ofHopfIdeal hker :=
-  ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.liftQuotient I
-    (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
-    ((HopfIdeal.toIdeal_le_toIdeal.mpr h).trans_eq (CommHopfAlgCat.mkQuotient_ker _ _).symm)))
-
-/-- The Hopf algebra morphism underlying `kernelι` is the factorization of the coordinate map of
-the inclusion of the kernel into `Spec K` through the coordinate ring of the torus. -/
-@[simp]
-theorem hom_hom_kernelι (h : I ≤ CommHopfAlgCat.kernelHopfIdeal f.hom) :
-    (kernelι hker hI h).hom.hom = CommHopfAlgCat.liftQuotient I
-      (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
-      ((HopfIdeal.toIdeal_le_toIdeal.mpr h).trans_eq (CommHopfAlgCat.mkQuotient_ker _ _).symm) :=
-  (rfl)
-
 include hf in
 /-- **The inverse image `Tt` of a torus `T` under a faithfully flat homomorphism whose kernel `Z` is
 a torus gives a short exact sequence of tori** `1 → Z → Tt → T → 1`. -/
-theorem isShortExact_quotientMap_kernelι (h : J.map f.hom.hom = I) :
+theorem isShortExact_quotientMap_quotientMapOfLe (h : J.map f.hom.hom = I) :
     CommHopfAlgCat.IsShortExact (quotientMap hJ hI h.le).hom.hom
-      (kernelι hker hI (CommHopfAlgCat.le_kernelHopfIdeal_of_le_map h.ge)).hom.hom := by
-  rw [hom_hom_quotientMap, hom_hom_kernelι]
-  exact CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h
+      (quotientMapOfLe hI hker (CommHopfAlgCat.le_kernelHopfIdeal_of_le_map h.ge)).hom.hom := by
+  rw [hom_hom_quotientMap, hom_hom_quotientMapOfLe]
+  refine (congrArg (CommHopfAlgCat.IsShortExact _) ?_).mpr
+    (CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h)
+  apply CommHopfAlgCat.mkQuotient_hom_ext
+  rw [CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe, CommHopfAlgCat.mkQuotient_comp_liftQuotient]
 
 end TorusCommHopfAlgCat
 

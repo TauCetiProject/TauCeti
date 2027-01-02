@@ -445,7 +445,7 @@ theorem torusExtensionHom_weightMap_torusGaloisAction_smul (σ : Field.absoluteG
 
 /-- The coordinate map of the inclusion of the kernel `Z` of `Gt → G` into the torus `Tt` of `D`. -/
 noncomputable abbrev extensionKernelι : D.torusObj ⟶ .ofHopfIdeal hker :=
-  TorusCommHopfAlgCat.kernelι hker D.isTorus
+  TorusCommHopfAlgCat.quotientMapOfLe D.isTorus hker
     (CommHopfAlgCat.le_kernelHopfIdeal_of_le_map (D.isMaximalTorus.map_comap hf hker).ge)
 
 include h in
@@ -463,7 +463,7 @@ theorem cocharacterMap_shortExact :
       Function.Surjective (MultiplicativeTypeCommHopfAlgCat.cocharacterMap
         (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le))) :=
   (TorusCommHopfAlgCat.isShortExact_iff_cocharacterMap _ _).mp
-    (TorusCommHopfAlgCat.isShortExact_quotientMap_kernelι hf hker D'.isTorus D.isTorus h)
+    (TorusCommHopfAlgCat.isShortExact_quotientMap_quotientMapOfLe hf hker D'.isTorus D.isTorus h)
 
 /-- The morphism of root data is surjective on coweights. -/
 theorem torusExtensionHom_coweightMap_surjective :
