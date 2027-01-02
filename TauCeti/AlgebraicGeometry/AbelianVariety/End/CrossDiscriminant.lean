@@ -10,9 +10,11 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.CrossDiscriminant
 public import TauCeti.RingTheory.Discriminant.Regular
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Norm
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
+import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Decomposition
 import TauCeti.RingTheory.Discriminant.Peirce
 import TauCeti.RingTheory.IntegralOrder.ClassIndex.CrossDiscriminant
 import TauCeti.RingTheory.NormTrace.BaseChange
@@ -44,8 +46,11 @@ For simple `A`, the rational endomorphism algebra `End⁰ A` is a division algeb
 with an isogeny `φ : A ⟶ B` and postcomposing with a quasi-inverse `ψ` carry `Hom(B, A)` and
 `Hom(A, B)` to full lattices in `End⁰ A`, whose products are `deg φ` times the composites. The bound
 `N(μ * ν) ^ 2 ≤ c(M, M')` for full lattices in a division algebra
-(`Module.Basis.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and `g : A ⟶ B`
-with `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`.
+(`Module.Basis.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and
+`f' : A ⟶ B` with `N(f ∘ f') ^ 2 ≤ c(Hom(B, A), Hom(A, B))`. Both are isogenies, and the degree of
+`f ∘ f'` is related to its regular norm by `deg (f ∘ f') ^ m = N(f ∘ f') ^ (2g)`, where `g` is the
+dimension of `A` and `m` the rank of `End A` (`AbelianVariety.deg_pow_finrank_eq_norm_pow`). Hence
+`deg f ≤ deg (f ∘ f') ≤ c(Hom(B, A), Hom(A, B)) ^ g`.
 
 The homomorphism groups of abelian varieties are finitely generated free `ℤ`-modules
 (`TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite`), so they have bases, and the
@@ -66,8 +71,10 @@ traces above are traces on free modules of finite rank.
 * `AbelianVariety.crossDiscr_compTracePairing_self`: for `B = A` the cross-discriminant of a family
   with itself is the square of its regular discriminant.
 * `AbelianVariety.exists_norm_compEnd_sq_le_crossDiscr`: for simple `A` isogenous to `B`, some
-  nonzero `f : B ⟶ A` and `g : A ⟶ B` have `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`, where `N` is
-  the regular norm on `End A`.
+  nonzero `f : B ⟶ A` and `f' : A ⟶ B` have `N(f ∘ f') ^ 2 ≤ c(Hom(B, A), Hom(A, B))`, where `N`
+  is the regular norm on `End A`.
+* `AbelianVariety.exists_isIsogeny_deg_le_crossDiscr_pow`: for simple `A` of dimension `g`
+  isogenous to `B`, some isogeny `B ⟶ A` has degree at most `c(Hom(B, A), Hom(A, B)) ^ g`.
 
 The formula for the endomorphism ring of a power `Aⁿ` is
 `AbelianVariety.regularDiscr_end_pi`, in
@@ -76,9 +83,9 @@ The formula for the endomorphism ring of a power `Aⁿ` is
 ## References
 
 * D. W. Masser and G. Wüstholz, *Factorization estimates for abelian varieties*, Publ. Math.
-  IHÉS 81 (1995): §4, definition of the cross-discriminant before Lemma 4.2, and the proof of
-  Lemma 4.2 for the composite of small norm; Lemma 5.1, the discriminant of the endomorphism ring
-  of `A × B`.
+  IHÉS 81 (1995): §4, definition of the cross-discriminant before Lemma 4.2, and Lemma 4.2 with
+  its proof, the isogeny of degree at most `c(Hom(B, A), Hom(A, B)) ^ g`; Lemma 5.1, the
+  discriminant of the endomorphism ring of `A × B`.
 -/
 
 public section
@@ -515,6 +522,35 @@ theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny 
   calc n ^ (2 * Fintype.card ι) * Algebra.norm ℤ (compEnd A B f g) ^ 2
       = (n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g)) ^ 2 := by ring
     _ ≤ _ := hle'
+
+/-- **The simple cross-discriminant isogeny bound.** Let `A` be a simple abelian variety of
+dimension `g`, `B` isogenous to `A`, and `u`, `v` `ℤ`-bases of `Hom(B, A)` and `Hom(A, B)`. Then
+some isogeny `f : B ⟶ A` has degree at most `c(Hom(B, A), Hom(A, B)) ^ g`, where
+`c(Hom(B, A), Hom(A, B))` is the cross-discriminant of the composition trace pairing on `u`
+and `v`. -/
+theorem exists_isIsogeny_deg_le_crossDiscr_pow (hA : IsSimple A) (hφ : IsIsogeny φ) {g : ℕ}
+    (hg : A.dim = g) (u : Basis ι ℤ (Additive (B ⟶ A))) (v : Basis ι ℤ (Additive (A ⟶ B))) :
+    ∃ f : B ⟶ A, IsIsogeny f ∧ (deg f : ℤ) ≤ (compTracePairing A B).crossDiscr u v ^ g := by
+  obtain ⟨f, f', hf, hf', hle⟩ := exists_norm_compEnd_sq_le_crossDiscr hA hφ u v
+  have hB : IsSimple B := hφ.isSimple_iff.1 hA
+  have hfi : IsIsogeny f.toMul := hB.isIsogeny hA (by simpa using hf)
+  have hfi' : IsIsogeny f'.toMul := hA.isIsogeny hB (by simpa using hf')
+  have := hA.isDomain_end
+  have hm : finrank ℤ (End A) ≠ 0 := Module.finrank_pos.ne'
+  refine ⟨f.toMul, hfi, ?_⟩
+  -- `deg f ≤ deg (f ∘ f') ≤ deg (f ∘ f') ^ m = N(f ∘ f') ^ (2g) ≤ c ^ g`.
+  have hdeg : (deg (compEnd A B f f').toHom : ℤ) = deg f'.toMul * deg f.toMul := by
+    rw [toHom_compEnd, deg_comp_of_isIsogeny hfi' hfi, Nat.cast_mul]
+  have hle' : (deg f.toMul : ℤ) ≤ deg (compEnd A B f f').toHom := by
+    rw [hdeg]
+    exact le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast deg_pos hfi')
+  have hone : (1 : ℤ) ≤ deg f.toMul := by exact_mod_cast deg_pos hfi
+  calc (deg f.toMul : ℤ) ≤ deg (compEnd A B f f').toHom := hle'
+    _ ≤ (deg (compEnd A B f f').toHom : ℤ) ^ finrank ℤ (End A) :=
+        le_self_pow₀ (hone.trans hle') hm
+    _ = (Algebra.norm ℤ (compEnd A B f f') ^ 2) ^ g := by
+        rw [deg_pow_finrank_eq_norm_pow hA hg, pow_mul]
+    _ ≤ (compTracePairing A B).crossDiscr u v ^ g := pow_le_pow_left₀ (sq_nonneg _) hle g
 
 end SmallComposite
 
