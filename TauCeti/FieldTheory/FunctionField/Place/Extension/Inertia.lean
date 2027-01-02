@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 
 /-!
@@ -75,7 +77,7 @@ order of the decomposition group, and the decomposition field — is in
 * `TauCeti.Place.ker_residueAut`: the kernel of `TauCeti.Place.residueAut` is the inertia group,
   restated elementwise as `ValuationSubring.mem_inertiaSubgroup_iff`.
 * `TauCeti.Place.residueAut_surjective`: **the decomposition group surjects onto the automorphism
-  group of the residue extension**.
+  group of the residue extension**, for a normal extension of any degree.
 * `TauCeti.Place.card_inertiaSubgroup_mul_card_residueFieldAut`: the order of the inertia group
   times the order of the residue automorphism group is `e · f`.
 * `TauCeti.Place.card_decompositionQuotientInertia_eq_finSepDegree` and
@@ -227,6 +229,27 @@ theorem normal_residueField [Normal F F'] : Normal (P.restrict k F).ResidueField
   P.integers.normal_residueField (integers_comap_restrict k F P)
     IsLocalRing.ResidueField.algebraMap_residue
 
+/-- **The decomposition group surjects onto the automorphisms of the residue extension**, for a
+normal extension `F' / F` of any degree (Stichtenoth, Theorem 3.8.2, for a finite Galois
+extension). -/
+theorem residueAut_surjective [Normal F F'] : Function.Surjective (residueAut F P) := by
+  intro τ
+  obtain ⟨g, hg⟩ := P.integers.exists_algEquiv_residue_eq (K := F) (.id P.ResidueField)
+    (τ : _ →+* _) fun x hx ↦ by
+      have h := algebraMap_residueField_residue k F P
+        ⟨x, (mem_integers_restrict_iff k F P x).2 hx⟩ hx
+      rw [← h, RingHom.id_apply, RingHom.coe_coe, AlgEquiv.commutes]
+  -- `g` maps the valuation ring of `P` into itself, hence onto itself.
+  have hle : P.integers ≤ g⁻¹ • P.integers := fun x hx ↦ by
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, inv_inv]
+    exact (hg x hx).choose
+  have hfix := ValuationSubring.eq_of_le_of_comap_eq (K := F) hle
+    (ValuationSubring.comap_algebraMap_pointwise_smul _ _).symm
+  refine ⟨⟨g, MulAction.mem_stabilizer_iff.2 (eq_inv_smul_iff.1 hfix)⟩, AlgEquiv.ext fun z ↦ ?_⟩
+  obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective z
+  rw [residueAut_residue]
+  exact (hg x hx).choose_spec
+
 end ResidueAction
 
 section Galois
@@ -266,16 +289,6 @@ theorem isIntegral_iff_mem_integers_of_decompositionSubgroup_eq_top
   have : IsScalarTower (P.restrict k F).integers P.integers F' := .of_algebraMap_eq fun _ ↦ rfl
   exact (Algebra.IsIntegral.isIntegral (⟨z, hz⟩ : P.integers)).map
     (IsScalarTower.toAlgHom (P.restrict k F).integers P.integers F')
-
-omit [FiniteDimensional F F'] in
-/-- **The decomposition group surjects onto the automorphisms of the residue extension**
-(Stichtenoth, Theorem 3.8.2). -/
-theorem residueAut_surjective : Function.Surjective (residueAut F P) := by
-  intro τ
-  obtain ⟨g, hg⟩ := P.integers.exists_decompositionSubgroup_smul_eq
-    (integers_comap_restrict k F P) IsLocalRing.ResidueField.algebraMap_residue τ
-  refine ⟨g, AlgEquiv.ext fun z ↦ ?_⟩
-  rw [residueAut, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hg]
 
 /-- **The decomposition group modulo the inertia group is the automorphism group of the residue
 extension** (Stichtenoth, Theorem 3.8.2). -/

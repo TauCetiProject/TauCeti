@@ -504,11 +504,14 @@ theorem fibreResidueMap_mk_rfl (P' : Place k' F') :
 
 /-- The residue field extension at a point of a fibre sends the residue of a function of `F` to its
 residue upstairs. -/
+@[simp]
 theorem fibreResidueMap_residue (P' : {P' : Place k' F' // P'.restrict k F = P})
-    (f : P.integers) (hf : algebraMap F F' f ∈ P'.val.integers) :
-    fibreResidueMap P' (IsLocalRing.residue _ f) = IsLocalRing.residue P'.val.integers ⟨_, hf⟩ := by
+    (f : P.integers) :
+    fibreResidueMap P' (IsLocalRing.residue _ f) =
+      IsLocalRing.residue P'.val.integers ⟨algebraMap F F' f,
+        (mem_integers_restrict_iff k F P'.val f).1 (P'.property.symm ▸ f.property)⟩ := by
   obtain ⟨P', rfl⟩ := P'
-  rw [fibreResidueMap_mk_rfl, algebraMap_residueField_residue k F P' f hf]
+  rw [fibreResidueMap_mk_rfl, algebraMap_residueField_residue]
 
 /-- The residue field extension at a point of a fibre is compatible with the constants. -/
 @[simp]

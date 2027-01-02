@@ -7,16 +7,17 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Fibre
 public import TauCeti.RingTheory.Norm.Units
-import TauCeti.FieldTheory.FunctionField.Place.Approximation
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
 # Norms from residue fields in a constant field extension
 
-Let `F / k` be an algebraic function field with exact constant field `k`, let `k' / k` be a
-separable algebraic extension, finite or not, and let `F' = F · k'`. The residue ring of `F'` along
-a place `P` of `F / k` is `k' ⊗ F_P`, and it is the product of the residue fields of the places `P'`
+Let `F / k` be an algebraic function field, let `k' / k` be a separable algebraic extension, finite
+or not, and let `F' = F · k'`. Assume that `k'` and `F` are linearly disjoint over `k` in `F'`. This
+holds if `k` is the exact constant field of `F`
+(`TauCeti.linearDisjoint_fieldRange_of_isIntegrallyClosedIn`). The residue ring of `F'` along a
+place `P` of `F / k` is `k' ⊗ F_P`, and it is the product of the residue fields of the places `P'`
 of `F' / k'` over `P`:
 
 `k' ⊗[k] F_P ≃ ∏_{P' ∣ P} F'_{P'}`.
@@ -31,10 +32,11 @@ So the product of the norms of a family of elements of residue fields, one at ea
 does not change when the constants are extended. This compares Weil reciprocity over `k` and over
 `k'`.
 
-Exactness of `k` and separability of `k' / k` cannot be dropped. If `F = F₀ · k'` already contains
-`k'`, then `F' = F` has the same places as `F`, and the two norms of `a` differ by `N_{k' / k}`. If
-`k' = k(α)` with `α ^ p = c ∈ k` in characteristic `p`, the place `t ^ p = c` of `k(t)` has one
-place over it, which is rational, and the residue `α` of `t` has norms `c` and `α` up to sign.
+Linear disjointness and separability of `k' / k` cannot be dropped. If `F = F₀ · k'` already
+contains `k'`, then `F' = F` has the same places as `F`, and the two norms of `a` differ by
+`N_{k' / k}`. If `k' = k(α)` with `α ^ p = c ∈ k` in characteristic `p`, the place `t ^ p = c` of
+`k(t)` has one place over it, which is rational, and the residue `α` of `t` has norms `c` and `α` up
+to sign.
 
 ## Main definitions
 
@@ -97,7 +99,7 @@ private theorem exists_fibreMap_eq_residue (P : Place k F) {g : F'}
     refine ⟨1 ⊗ₜ IsLocalRing.residue _ ⟨f, hf⟩, fun P' ↦ ?_⟩
     have h : algebraMap F F' f ∈ P'.val.integers :=
       (mem_integers_restrict_iff k F P'.val f).1 (P'.property.symm ▸ hf)
-    exact ⟨h, by rw [fibreMap_tmul, map_one, one_mul, fibreResidueMap_residue P' ⟨f, hf⟩ h]⟩
+    exact ⟨h, by rw [fibreMap_tmul, map_one, one_mul, fibreResidueMap_residue]⟩
   | zero =>
     exact ⟨0, fun P' ↦ ⟨zero_mem _, by rw [map_zero, Pi.zero_apply]; exact (map_zero _).symm⟩⟩
   | add x y _ _ hzx hzy =>
@@ -111,8 +113,8 @@ private theorem exists_fibreMap_eq_residue (P : Place k F) {g : F'}
     obtain ⟨z, hz⟩ := hzx
     refine ⟨c • z, fun P' ↦ ?_⟩
     obtain ⟨hx, hzx⟩ := hz P'
-    have hcx : c • x = (algebraMap k' P'.val.integers c * ⟨x, hx⟩ : P'.val.integers) :=
-      Algebra.smul_def c x
+    have hcx : c • x = (algebraMap k' P'.val.integers c * ⟨x, hx⟩ : P'.val.integers) := by
+      simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_algebraMap_constants]
     refine ⟨hcx ▸ SetLike.coe_mem _, ?_⟩
     rw [map_smul, Pi.smul_apply, hzx, Algebra.smul_def, algebraMap_residueField, ← map_mul]
     exact congrArg _ (Subtype.ext hcx.symm)
@@ -123,10 +125,11 @@ section Equiv
 
 variable [Algebra.IsSeparable k k'] [Algebra.IsIntegral F F']
 
-variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
+variable (hF : IsFunctionField k F)
+  (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
   (h : constantCompositum F k' F' = ⊤) (P : Place k F)
 
-include hF hex h
+include hF H h
 
 /-- Residues at the places over `P` can be prescribed by a `k'`-combination of functions in `𝒪_P`,
 and both sides of `fibreMap` have dimension `deg P` over `k'`. -/
@@ -149,7 +152,7 @@ private theorem fibreMap_bijective : Function.Bijective (fibreMap k' F' P) := by
   have hdim : finrank k' (k' ⊗[k] P.ResidueField) =
       finrank k' (∀ P' : {P' : Place k' F' // P'.restrict k F = P}, P'.val.ResidueField) := by
     rw [finrank_baseChange, finrank_pi_fintype, ← degree_eq_finrank,
-      ← finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top hF hex h P,
+      ← finsum_degree_restrict_eq_degree_of_linearDisjoint hF H h P,
       ← finsum_eq_sum_of_fintype]
     simp only [← degree_eq_finrank]
     exact (finsum_mem_eq_of_bijOn _ (Set.bijOn_id _) fun _ _ ↦ rfl).trans
@@ -157,22 +160,22 @@ private theorem fibreMap_bijective : Function.Bijective (fibreMap k' F' P) := by
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (fibreMap k' F' P).toLinearMap) hdim).2 hsurj, hsurj⟩
 
-/-- **The residue ring of a constant field extension**: let `k` be the exact constant field of the
-function field `F / k`, let `k' / k` be separable and algebraic, finite or not, and let
-`F' = F · k'`. For a place `P` of `F / k`, the residue ring `k' ⊗ F_P` of `F'` along `P` is the
-product of the residue fields of the places of `F' / k'` over `P`. The component at `P'` of
-`c ⊗ a` is `c · a` (`TauCeti.Place.tensorResidueFieldEquiv_tmul`). -/
+/-- **The residue ring of a constant field extension**: let `F / k` be a function field, let
+`k' / k` be separable and algebraic, finite or not, and let `F' = F · k'`, with `k'` and `F`
+linearly disjoint over `k`. For a place `P` of `F / k`, the residue ring `k' ⊗ F_P` of `F'` along
+`P` is the product of the residue fields of the places of `F' / k'` over `P`. The component at `P'`
+of `c ⊗ a` is `c · a` (`TauCeti.Place.tensorResidueFieldEquiv_tmul`). -/
 noncomputable def tensorResidueFieldEquiv :
     k' ⊗[k] P.ResidueField ≃ₐ[k']
       ∀ P' : {P' : Place k' F' // P'.restrict k F = P}, P'.val.ResidueField :=
-  AlgEquiv.ofBijective (fibreMap k' F' P) (fibreMap_bijective hF hex h P)
+  AlgEquiv.ofBijective (fibreMap k' F' P) (fibreMap_bijective hF H h P)
 
 /-- The component of `c ⊗ a` at a place `P'` over `P` is the product of `c` and `a` in the residue
 field of `P'`. -/
 @[simp]
 theorem tensorResidueFieldEquiv_tmul (c : k') (a : P.ResidueField)
     (P' : {P' : Place k' F' // P'.restrict k F = P}) :
-    tensorResidueFieldEquiv hF hex h P (c ⊗ₜ a) P' =
+    tensorResidueFieldEquiv hF H h P (c ⊗ₜ a) P' =
       algebraMap k' P'.val.ResidueField c * fibreResidueMap P' a := by
   rw [tensorResidueFieldEquiv, AlgEquiv.ofBijective_apply, fibreMap_tmul]
 
@@ -182,16 +185,16 @@ section Norm
 
 variable [Algebra.IsSeparable k k'] [Algebra.IsIntegral F F']
 
-/-- **The norm of a residue in a constant field extension**: let `k` be the exact constant field of
-the function field `F / k`, let `k' / k` be separable and algebraic, finite or not, and let
-`F' = F · k'`. For every place `P` of `F / k` and `a ∈ F_Pˣ`,
+/-- **The norm of a residue in a constant field extension**: let `F / k` be a function field, let
+`k' / k` be separable and algebraic, finite or not, and let `F' = F · k'`, with `k'` and `F`
+linearly disjoint over `k`. For every place `P` of `F / k` and `a ∈ F_Pˣ`,
 
 `∏_{P' ∣ P} N_{F'_{P'} / k'} (a) = N_{F_P / k} (a)`,
 
 the product over the places `P'` of `F' / k'` over `P`. -/
 theorem finprod_normUnits_map_fibreResidueMap (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤) (P : Place k F)
-    (a : P.ResidueFieldˣ) :
+    (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
+    (h : constantCompositum F k' F' = ⊤) (P : Place k F) (a : P.ResidueFieldˣ) :
     ∏ᶠ P' : {P' : Place k' F' // P'.restrict k F = P}, Algebra.normUnits k'
         (Units.map (fibreResidueMap P' : P.ResidueField →* P'.val.ResidueField) a) =
       Units.map (algebraMap k k' : k →* k') (Algebra.normUnits k a) := by
@@ -202,7 +205,7 @@ theorem finprod_normUnits_map_fibreResidueMap (hF : IsFunctionField k F)
   have (P' : {P' : Place k' F' // P'.restrict k F = P}) :
       FiniteDimensional k' P'.val.ResidueField :=
     P'.val.finiteDimensional_residueField (hF.of_constantCompositum_eq_top h)
-  have hnorm := Algebra.norm_eq_of_algEquiv (tensorResidueFieldEquiv hF hex h P)
+  have hnorm := Algebra.norm_eq_of_algEquiv (tensorResidueFieldEquiv hF H h P)
     ((1 : k') ⊗ₜ[k] (a : P.ResidueField))
   rw [Algebra.norm_baseChange_tmul, Algebra.norm_pi] at hnorm
   rw [finprod_eq_prod_of_fintype]

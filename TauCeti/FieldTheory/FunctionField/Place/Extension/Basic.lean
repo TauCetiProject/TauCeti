@@ -666,6 +666,12 @@ itself. -/
 theorem restrict_constantsEquiv (Q : Place k F) : (constantsEquiv k k' F Q).restrict k F = Q := by
   rw [← constantsEquiv_symm_apply, Equiv.symm_apply_apply]
 
+/-- A place of `F / k'`, restricted to the smaller constants `k` and regarded as a place of `F / k'`
+again, is itself. -/
+@[simp]
+theorem constantsEquiv_restrict (P : Place k' F) : constantsEquiv k k' F (P.restrict k F) = P := by
+  rw [← constantsEquiv_symm_apply, Equiv.apply_symm_apply]
+
 end ConstantsEquiv
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
