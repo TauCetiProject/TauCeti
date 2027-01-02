@@ -96,7 +96,6 @@ private theorem bottomHalf_dragRight_symm_glue (B : HalfDiagram n (k + 1)) (T : 
   let G := B.glue ((HalfDiagram.lastDefectEquiv m k).symm T).val
   have hn : (G.val.val ⟨n, by omega⟩ : ℕ) = HalfDiagram.rightmostDefect B :=
     coe_glue_lastDefectEquiv_symm_val_apply B T
-  have hr := (HalfDiagram.rightmostDefect B).isLt
   refine Equiv.ext fun i ↦ Fin.ext ((coe_bottomHalf_dragRight_symm_apply ⟨G, c⟩ i).trans ?_)
   dsimp only
   induction i using Fin.lastCases with
