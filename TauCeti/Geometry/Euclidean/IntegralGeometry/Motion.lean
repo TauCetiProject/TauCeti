@@ -108,7 +108,7 @@ theorem image_motion_eq (M : Set (EuclideanSpace ℝ (Fin d)))
   simp only [image_image, motion_def]
 
 /-- The image of a measurable set under a rigid motion is measurable. -/
-theorem measurableSet_image_motion {M : Set (EuclideanSpace ℝ (Fin d))}
+theorem _root_.MeasurableSet.image_motion {M : Set (EuclideanSpace ℝ (Fin d))}
     (hM : MeasurableSet M)
     (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
     MeasurableSet (motion g t '' M) := by

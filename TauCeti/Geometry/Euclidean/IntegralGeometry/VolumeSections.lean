@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Flat
-import TauCeti.MeasureTheory.Group.Translative
+import TauCeti.MeasureTheory.Group.Translation.Overlap
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Coordinates
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.MeasurableHull
+import TauCeti.MeasureTheory.Measure.Prod.NullMeasurable
 
 /-!
 # Volume as a mean over flat sections, and the kinematic formula for the volume
@@ -56,9 +57,9 @@ open MeasureTheory Measure Module Set
 open Matrix.UnitaryGroup (toLinearIsometryEquiv)
 open scoped ENNReal
 
-namespace TauCeti
-
 variable {d k : ℕ}
+
+namespace TauCeti
 
 /-! ### Sections by flats -/
 
@@ -66,15 +67,6 @@ variable {d k : ℕ}
 private def joinCoord (k : ℕ) (y : {i : Fin d // k ≤ i.val} → ℝ)
     (x : EuclideanSpace ℝ {i : Fin d // ¬k ≤ i.val}) : EuclideanSpace ℝ (Fin d) :=
   (EuclideanSpace.sumComplEquivProd ℝ fun i : Fin d ↦ k ≤ i.val).symm (WithLp.toLp 2 y, x)
-
-/-- For fixed `y`, the map `joinCoord k y` is an isometry. -/
-private theorem isometry_joinCoord (y : {i : Fin d // k ≤ i.val} → ℝ) :
-    Isometry (joinCoord k y) := by
-  refine Isometry.of_dist_eq fun x x' ↦ ?_
-  have h := EuclideanSpace.norm_fst_sumComplEquivProd_sq_add_norm_snd_sq
-    (p := fun i : Fin d ↦ k ≤ i.val) (joinCoord k y x - joinCoord k y x')
-  rw [dist_eq_norm, dist_eq_norm, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← h]
-  simp [joinCoord]
 
 /-- The range of `joinCoord k y` is the coordinate flat `L_k + y`. -/
 private theorem range_joinCoord (y : {i : Fin d // k ≤ i.val} → ℝ) :
@@ -114,27 +106,32 @@ private theorem euclideanHausdorffMeasure_inter_affineFlat (hk : k ≤ d)
       (V := EuclideanSpace ℝ {i : Fin d // ¬k ≤ i.val})
     rwa [hfin] at h
   have hiso : Isometry fun x ↦ toLinearIsometryEquiv g (joinCoord k y x) :=
-    (toLinearIsometryEquiv g).isometry.comp (isometry_joinCoord y)
+    (toLinearIsometryEquiv g).isometry.comp
+      (EuclideanSpace.isometry_sumComplEquivProd_symm_prodMk
+        (p := fun i : Fin d ↦ k ≤ i.val) (WithLp.toLp 2 y))
   rw [affineFlat_def, ← range_joinCoord, ← range_comp', ← image_preimage_eq_inter_range,
     hiso.euclideanHausdorffMeasure_image, hvol]
 
+private theorem measurable_rotate_joinCoord :
+    Measurable fun q : Matrix.orthogonalGroup (Fin d) ℝ ×
+        ({i : Fin d // k ≤ i.val} → ℝ) × EuclideanSpace ℝ {i : Fin d // ¬k ≤ i.val} ↦
+      toLinearIsometryEquiv q.1 (joinCoord k q.2.1 q.2.2) := by
+  simp_rw [← motion_zero]
+  exact measurable_motion.comp (measurable_fst.prodMk
+    ((measurable_const (a := (0 : EuclideanSpace ℝ (Fin d)))).prodMk
+      (measurePreserving_joinCoord.measurable.comp measurable_snd)))
+
 /-- For a measurable set `K`, the `k`-dimensional volume of the section of `K` by the flat
 `ϑ (L_k + y)` depends measurably on the parameters `(ϑ, y)`. -/
-theorem measurable_euclideanHausdorffMeasure_inter_affineFlat {K : Set (EuclideanSpace ℝ (Fin d))}
+theorem _root_.MeasurableSet.measurable_euclideanHausdorffMeasure_inter_affineFlat
+    {K : Set (EuclideanSpace ℝ (Fin d))}
     (hK : MeasurableSet K) :
     Measurable fun p : Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ) ↦
       μHE[k] (K ∩ affineFlat k p.1 p.2) := by
   rcases le_or_gt k d with hk | hk
   · simp_rw [euclideanHausdorffMeasure_inter_affineFlat hk]
-    have hmap : Measurable fun q : (Matrix.orthogonalGroup (Fin d) ℝ ×
-        ({i : Fin d // k ≤ i.val} → ℝ)) × EuclideanSpace ℝ {i : Fin d // ¬k ≤ i.val} ↦
-          toLinearIsometryEquiv q.1.1 (joinCoord k q.1.2 q.2) := by
-      simp_rw [← motion_zero]
-      exact measurable_motion.comp (measurable_fst.fst.prodMk
-        ((measurable_const (a := (0 : EuclideanSpace ℝ (Fin d)))).prodMk
-          (measurePreserving_joinCoord.measurable.comp
-            (measurable_fst.snd.prodMk measurable_snd))))
-    exact measurable_measure_prodMk_left (hmap hK)
+    exact measurable_measure_prodMk_left
+      ((measurable_rotate_joinCoord (d := d) (k := k)).comp MeasurableEquiv.prodAssoc.measurable hK)
   · simp [affineFlat_eq_univ hk.le]
 
 /-- **Volume by parallel sections.** For `k ≤ d` and a fixed rotation `ϑ`, the `k`-dimensional
@@ -150,42 +147,38 @@ theorem lintegral_euclideanHausdorffMeasure_inter_affineFlat (hk : k ≤ d)
   rw [← h.measure_preimage hK, Measure.prod_apply₀ (hK.preimage h.quasiMeasurePreserving)]
   simp only [preimage_preimage, Function.comp_apply]
 
+end TauCeti
+
+open TauCeti
+
 /-- For a null-measurable set, section volumes are almost everywhere measurable on flats. -/
-theorem aemeasurable_euclideanHausdorffMeasure_inter_affineFlat
+theorem MeasureTheory.NullMeasurableSet.aemeasurable_euclideanHausdorffMeasure_inter_affineFlat
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : NullMeasurableSet K volume) :
     AEMeasurable (fun p ↦ μHE[k] (K ∩ affineFlat k p.1 p.2)) (flatMeasure d k) := by
   rcases le_or_gt k d with hk | hk
-  · -- Almost every flat cuts the excess of the measurable hull in a null section.
-    let N := toMeasurable volume (toMeasurable volume K \ K)
-    have hN : MeasurableSet N := measurableSet_toMeasurable _ _
-    have hzero : volume N = 0 :=
-      (measure_toMeasurable _).trans (ae_eq_set.mp hK.toMeasurable_ae_eq).1
-    have hm := measurable_euclideanHausdorffMeasure_inter_affineFlat (k := k) hN
-    have hz : ∫⁻ p, μHE[k] (N ∩ affineFlat k p.1 p.2) ∂flatMeasure d k = 0 := by
-      rw [flatMeasure_def, lintegral_prod _ hm.aemeasurable]
-      simp [lintegral_euclideanHausdorffMeasure_inter_affineFlat hk hN.nullMeasurableSet, hzero]
-    refine (measurable_euclideanHausdorffMeasure_inter_affineFlat
-      (measurableSet_toMeasurable volume K)).aemeasurable.congr ?_
-    filter_upwards [(lintegral_eq_zero_iff hm).mp hz] with p hp
-    apply measure_congr
-    rw [ae_eq_set]
-    constructor
-    · apply measure_mono_null _ hp
-      exact fun x hx ↦ ⟨subset_toMeasurable volume _ ⟨hx.1.1, fun h ↦ hx.2 ⟨h, hx.1.2⟩⟩, hx.1.2⟩
-    · rw [sdiff_eq_empty.mpr (inter_subset_inter_left _ (subset_toMeasurable volume K)),
-        measure_empty]
+  · simp_rw [euclideanHausdorffMeasure_inter_affineFlat hk]
+    have hq := QuasiMeasurePreserving.prod_of_right (μ := rotationMeasure d)
+      (ν := volume.prod volume) (τ := volume)
+      (measurable_rotate_joinCoord (d := d) (k := k)).aemeasurable
+      (ae_of_all _ fun g ↦ ((toLinearIsometryEquiv g).measurePreserving.comp
+        measurePreserving_joinCoord).quasiMeasurePreserving)
+    rw [flatMeasure_def]
+    exact (hK.preimage (hq.comp (measurePreserving_prodAssoc (rotationMeasure d) volume
+      volume).quasiMeasurePreserving)).aemeasurable_measure_prodMk_left
   · simp [affineFlat_eq_univ hk.le]
 
 /-- **Volume as the integral of flat sections**, the case `j = k` of Crofton's formula. For
 `k ≤ d` and a null-measurable set `K`, the `k`-dimensional volumes of the sections of `K` by affine
 `k`-flats integrate over the flats to the volume of `K`. -/
-theorem lintegral_euclideanHausdorffMeasure_inter_affineFlat_flatMeasure (hk : k ≤ d)
+theorem TauCeti.lintegral_euclideanHausdorffMeasure_inter_affineFlat_flatMeasure (hk : k ≤ d)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : NullMeasurableSet K volume) :
     ∫⁻ p, μHE[k] (K ∩ affineFlat k p.1 p.2) ∂flatMeasure d k = volume K := by
-  have hm := aemeasurable_euclideanHausdorffMeasure_inter_affineFlat (k := k) hK
+  have hm := hK.aemeasurable_euclideanHausdorffMeasure_inter_affineFlat (k := k)
   rw [flatMeasure_def] at hm ⊢
   rw [lintegral_prod _ hm]
   simp [lintegral_euclideanHausdorffMeasure_inter_affineFlat hk hK]
+
+namespace MeasureTheory.NullMeasurableSet
 
 /-- For a null-measurable set `K` of finite volume, the `k`-dimensional volume of its section
 by an affine `k`-flat is an integrable function of the flat. -/
@@ -194,7 +187,7 @@ theorem integrable_euclideanHausdorffMeasure_real_inter_affineFlat_flatMeasure
     Integrable (fun p ↦ μHE[k].real (K ∩ affineFlat k p.1 p.2)) (flatMeasure d k) := by
   rcases le_or_gt k d with hk | hk
   · refine integrable_toReal_of_lintegral_ne_top
-      (aemeasurable_euclideanHausdorffMeasure_inter_affineFlat hK) ?_
+      hK.aemeasurable_euclideanHausdorffMeasure_inter_affineFlat ?_
     rwa [lintegral_euclideanHausdorffMeasure_inter_affineFlat_flatMeasure hk hK]
   · have : IsEmpty {i : Fin d // k ≤ i.val} := ⟨fun i ↦ absurd i.property (by lia)⟩
     have : IsFiniteMeasure (flatMeasure d k) := by
@@ -202,12 +195,16 @@ theorem integrable_euclideanHausdorffMeasure_real_inter_affineFlat_flatMeasure
       infer_instance
     simp [affineFlat_eq_univ hk.le]
 
+end MeasureTheory.NullMeasurableSet
+
+namespace TauCeti
+
 /-- For `k ≤ d` and a null-measurable set `K` of finite volume, the `k`-dimensional volumes of the
 sections of `K` by affine `k`-flats have Bochner integral the volume of `K`. -/
 theorem integral_euclideanHausdorffMeasure_real_inter_affineFlat_flatMeasure (hk : k ≤ d)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : NullMeasurableSet K volume) (hKv : volume K ≠ ∞) :
     ∫ p, μHE[k].real (K ∩ affineFlat k p.1 p.2) ∂flatMeasure d k = volume.real K := by
-  have hm := aemeasurable_euclideanHausdorffMeasure_inter_affineFlat (k := k) hK
+  have hm := hK.aemeasurable_euclideanHausdorffMeasure_inter_affineFlat (k := k)
   have h := lintegral_euclideanHausdorffMeasure_inter_affineFlat_flatMeasure hk hK
   rw [measureReal_def, ← h]
   exact integral_toReal hm (ae_lt_top' hm (h ▸ hKv))
@@ -221,18 +218,12 @@ parameters of the rigid motion `g`. -/
 theorem measurable_volume_inter_image_motion (K : Set (EuclideanSpace ℝ (Fin d)))
     (hM : NullMeasurableSet M volume) :
     Measurable fun p : Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) ↦
-      volume (K ∩ motion p.1 p.2 '' M) := by
-  have heq (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
-      volume (K ∩ motion g t '' M) =
-        volume (motion g t ⁻¹' toMeasurable volume K ∩ toMeasurable volume M) := by
-    exact measure_inter_image_eq_preimage_inter_toMeasurable
-      (fun S ↦ volume_image_motion S g t) K hM
-      (measurableSet_image_motion (measurableSet_toMeasurable volume M) g t).nullMeasurableSet
-  simp_rw [heq]
-  exact measurable_measure_prodMk_left
-    (((measurable_motion.comp (measurable_fst.fst.prodMk
-      (measurable_fst.snd.prodMk measurable_snd))) (measurableSet_toMeasurable volume K)).inter
-        (measurable_snd (measurableSet_toMeasurable volume M)))
+      volume (K ∩ motion p.1 p.2 '' M) :=
+  Measurable.measure_inter_image
+    (f := fun p : Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) ↦ motion p.1 p.2)
+    (measurable_motion.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd)))
+    (fun p S ↦ volume_image_motion S p.1 p.2) K hM
+    (fun p ↦ ((measurableSet_toMeasurable volume M).image_motion p.1 p.2).nullMeasurableSet)
 
 /-- **Kinematic formula for the volume.** For a null-measurable set `M` and any set `K`, the volume
 of `K ∩ g M` integrates over the rigid motions `g` to `vol K * vol M`. -/
@@ -252,7 +243,8 @@ theorem lintegral_volume_inter_image_motion (K : Set (EuclideanSpace ℝ (Fin d)
 
 /-- For sets `K` and `M` of finite volume, `M` null-measurable, the volume of `K ∩ g M` is an
 integrable function of the rigid motion `g`. -/
-theorem integrable_volume_real_inter_image_motion (hM : NullMeasurableSet M volume)
+theorem _root_.MeasureTheory.NullMeasurableSet.integrable_volume_real_inter_image_motion
+    (hM : NullMeasurableSet M volume)
     (hKv : volume K ≠ ∞) (hMv : volume M ≠ ∞) :
     Integrable (fun p ↦ volume.real (K ∩ motion p.1 p.2 '' M)) (motionMeasure d) :=
   integrable_toReal_of_lintegral_ne_top (measurable_volume_inter_image_motion K hM).aemeasurable
@@ -261,7 +253,8 @@ theorem integrable_volume_real_inter_image_motion (hM : NullMeasurableSet M volu
 /-- For a null-measurable set `M` and any set `K`, at least one of them of finite volume, the volume
 of `K ∩ g M` has Bochner integral `vol K * vol M` over the rigid motions `g`. If the other set has
 infinite volume, both sides are `0`. -/
-theorem integral_volume_real_inter_image_motion (hM : NullMeasurableSet M volume)
+theorem _root_.MeasureTheory.NullMeasurableSet.integral_volume_real_inter_image_motion
+    (hM : NullMeasurableSet M volume)
     (hv : volume K ≠ ∞ ∨ volume M ≠ ∞) :
     ∫ p, volume.real (K ∩ motion p.1 p.2 '' M) ∂motionMeasure d =
       volume.real K * volume.real M := by

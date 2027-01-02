@@ -27,32 +27,32 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
-  (μ : Measure G) [SFinite μ] [μ.IsAddRightInvariant] {K M : Set G}
+  (μ : Measure G) {K M : Set G}
 
-/-- Move the intersection back along the translation and replace both sets by measurable hulls. -/
-private theorem measure_inter_image_add_right_eq (K : Set G) (hM : NullMeasurableSet M μ)
-    (t : G) :
-    μ (K ∩ (· + t) '' M) = μ ((· + t) ⁻¹' toMeasurable μ K ∩ toMeasurable μ M) := by
-  have himage (s : Set G) : μ ((· + t) '' s) = μ s := by
-    rw [image_add_right, measure_preimage_add_right]
-  exact measure_inter_image_eq_preimage_inter_toMeasurable himage K hM
-    ((measurableEmbedding_addRight t).measurableSet_image.2
-      (measurableSet_toMeasurable μ M)).nullMeasurableSet
+private theorem measure_image_add_right [μ.IsAddRightInvariant] (t : G) (s : Set G) :
+    μ ((· + t) '' s) = μ s := by
+  rw [image_add_right, measure_preimage_add_right]
+
+private theorem nullMeasurableSet_image_add_right_toMeasurable (M : Set G) (t : G) :
+    NullMeasurableSet ((· + t) '' toMeasurable μ M) μ :=
+  ((measurableEmbedding_addRight t).measurableSet_image.2
+    (measurableSet_toMeasurable μ M)).nullMeasurableSet
+
+variable [SFinite μ] [μ.IsAddRightInvariant]
 
 /-- The measure of overlap with a right translate is measurable in the translation parameter. -/
 theorem measurable_measure_inter_image_add_right (K : Set G) (hM : NullMeasurableSet M μ) :
-    Measurable fun t : G ↦ μ (K ∩ (· + t) '' M) := by
-  simp_rw [measure_inter_image_add_right_eq μ K hM]
-  exact measurable_measure_prodMk_left
-    (((measurable_snd.add measurable_fst) (measurableSet_toMeasurable μ K)).inter
-      (measurable_snd (measurableSet_toMeasurable μ M)))
+    Measurable fun t : G ↦ μ (K ∩ (· + t) '' M) :=
+  Measurable.measure_inter_image (f := fun t x ↦ x + t) (measurable_snd.add measurable_fst)
+    (measure_image_add_right μ) K hM (nullMeasurableSet_image_add_right_toMeasurable μ M)
 
 variable [μ.IsAddLeftInvariant]
 
 /-- The integral of the measure of overlap with right translates is the product of the measures. -/
 theorem lintegral_measure_inter_image_add_right (K : Set G) (hM : NullMeasurableSet M μ) :
     ∫⁻ t, μ (K ∩ (· + t) '' M) ∂μ = μ K * μ M := by
-  simp_rw [measure_inter_image_add_right_eq μ K hM]
+  simp_rw [fun t ↦ measure_inter_image_eq_preimage_inter_toMeasurable
+    (measure_image_add_right μ t) K hM (nullMeasurableSet_image_add_right_toMeasurable μ M t)]
   rw [lintegral_measure_preimage_add_right_inter μ (measurableSet_toMeasurable μ K)
     (measurableSet_toMeasurable μ M), measure_toMeasurable, measure_toMeasurable]
 
@@ -74,7 +74,7 @@ theorem integral_measureReal_inter_image_add_right (hM : NullMeasurableSet M μ)
   have hlt (t : G) : μ (K ∩ (· + t) '' M) < ∞ := hv.elim
     (fun h ↦ (measure_mono inter_subset_left).trans_lt h.lt_top) fun h ↦
       (measure_mono inter_subset_right).trans_lt
-        (by rw [image_add_right, measure_preimage_add_right]; exact h.lt_top)
+        (by rw [measure_image_add_right]; exact h.lt_top)
   simp only [measureReal_def]
   rw [integral_toReal (measurable_measure_inter_image_add_right μ K hM).aemeasurable
     (ae_of_all _ hlt),

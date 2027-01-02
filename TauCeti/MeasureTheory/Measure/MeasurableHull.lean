@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Module
-public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Measurable hulls inside a measurable set
@@ -53,6 +52,18 @@ theorem measure_inter_image_eq_preimage_inter_toMeasurable {F : Type*} [Measurab
   rw [← image_preimage_inter, hf, ← measure_congr (.inter .rfl hΩ.toMeasurable_ae_eq),
     ← hf, image_preimage_inter, ← hh,
     ← image_preimage_inter, hf]
+
+/-- For a jointly measurable family preserving image measures, overlap with a fixed set
+is measurable in the parameter if the images of the measurable hull are null-measurable. -/
+theorem _root_.Measurable.measure_inter_image {P F : Type*} [MeasurableSpace P] [MeasurableSpace F]
+    [SFinite μ] {ν : Measure F} [SFinite ν] {f : P → E → F}
+    (hf : Measurable fun q : P × E ↦ f q.1 q.2) (hvol : ∀ p s, ν (f p '' s) = μ s)
+    (K : Set F) (hΩ : NullMeasurableSet Ω μ)
+    (hm : ∀ p, NullMeasurableSet (f p '' toMeasurable μ Ω) ν) :
+    Measurable fun p ↦ ν (K ∩ f p '' Ω) := by
+  simp_rw [fun p ↦ measure_inter_image_eq_preimage_inter_toMeasurable (hvol p) K hΩ (hm p)]
+  exact measurable_measure_prodMk_left
+    ((hf (measurableSet_toMeasurable ν K)).inter (measurable_snd (measurableSet_toMeasurable μ Ω)))
 
 /-- A subset `A` of a measurable set `Ω` lies in a measurable subset of `Ω` of the same measure. -/
 theorem exists_measurableSet_subset_measure_eq {A : Set E} (hΩ : MeasurableSet Ω) (hA : A ⊆ Ω) :
