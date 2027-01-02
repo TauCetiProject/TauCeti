@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.NormalClosure
@@ -66,8 +66,7 @@ theorem infty_mem_branchValues_compactifiedModularJMap_iff :
     suffices g ∈ stabilizer psl2zToPSL2R.range (c : OnePoint ℝ)
       from mem_subgroupOf.mp (he this)
     rw [mem_stabilizer_iff, subgroup_smul_def]
-    dsimp only [g, c]
-    rw [map_mul, map_mul, map_inv, mul_smul, inv_smul_smul, mul_smul,
+    simp only [g, c, map_mul, map_inv, mul_smul, inv_smul_smul,
       (sl2zToPSL2R_smul_infty_eq_infty_iff T).mpr (by decide)]
   rw [eq_top_iff, ← normalClosure_T_eq_top, normalClosure, closure_le]
   intro x hx
@@ -115,11 +114,15 @@ theorem ncard_fiber_compactifiedModularJMap_mul_eq_iff (a : ℂ) :
     obtain ⟨z, rfl, rfl⟩ := (hmem x).mp hx
     rw [← H.card_stabilizer_mul_localMultiplicity_compactifiedModularJMap]
     exact Nat.le_mul_of_pos_left _ (card_stabilizer_pos _ z)
-  rw [← degree_compactifiedQuotientMap_map_sl2zToPSL2R,
-    ← degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap,
-    degree_eq_fiber_sum H.compactifiedModularJMap (a : OnePoint ℂ),
-    Set.ncard_eq_toFinset_card _ (H.compactifiedModularJMap.finite_fiber _),
-    ← smul_eq_mul, ← Finset.sum_const, eq_comm, Finset.sum_eq_sum_iff_of_le hle]
+  have hdeg : degree H.compactifiedModularJMap = H.withCenter.index := by
+    rw [compactifiedModularJMap,
+      degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap,
+      degree_compactifiedQuotientMap_map_sl2zToPSL2R]
+  rw [← hdeg, degree_eq_fiber_sum H.compactifiedModularJMap (a : OnePoint ℂ),
+    Set.ncard_eq_toFinset_card _ F, eq_comm]
+  have hsum := Finset.sum_eq_sum_iff_of_le hle
+  simp only [Finset.sum_const, Nat.nsmul_eq_mul] at hsum
+  refine hsum.trans ?_
   constructor
   · intro h z hz
     have he := H.card_stabilizer_mul_localMultiplicity_compactifiedModularJMap z
