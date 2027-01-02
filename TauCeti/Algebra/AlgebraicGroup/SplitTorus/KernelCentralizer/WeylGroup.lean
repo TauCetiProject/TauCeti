@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.GroupTheory.Automorphism.CyclicQuotient
 
@@ -21,7 +22,8 @@ kernel of the character.
 Over a field, this image is a group of order at most two. For a nonzero character, any
 nonidentity element acts by a reflection `χ ↦ χ - c(χ) • α`, for a unique integral
 homomorphism `c` with `c(α) = 2`. This is the upper bound used in the construction of
-rank-one root subgroups.
+rank-one root subgroups. Conversely, if `α` has a coroot, then the corresponding reflection
+belongs to this image (`TauCeti.SplitMaximalTorus.IsCoroot.mem_centralizerKerWeylGroup`).
 
 ## References
 
@@ -241,6 +243,32 @@ theorem existsUnique_reflection_of_mem_centralizerKerWeylGroup (α : ULift.{u} (
   simpa only [AddEquiv.coe_toAddMonoidHom, AddEquiv.toMultiplicative_symm_apply_apply] using
     AddMonoidHom.existsUnique_reflection_of_sub_mem_zmultiples
       (AddEquiv.toMultiplicative.symm w).toAddMonoidHom ha hmem hneg'
+
+/-- **The reflection in a character with a coroot is in the Weyl group of `Z_G(ker α)`**: a rational
+point that normalizes `T` and induces the reflection centralizes the kernel of `α`. -/
+theorem IsCoroot.mem_centralizerKerWeylGroup {T : SplitMaximalTorus R H r}
+    {α : ULift.{u} (Fin r) →₀ ℤ} {β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ} (h : T.IsCoroot α β) :
+    (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h.apply_self) ∈
+      T.centralizerKerWeylGroup α := by
+  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mp
+    h.mem_weylGroup
+  refine (T.mem_centralizerKerWeylGroup_iff α _).mpr ⟨g, ?_, hg⟩
+  have hinv : BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective g⁻¹ =
+      (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h.apply_self) := by
+    rw [map_inv, hg, ← map_inv, Module.reflection_inv]
+  -- The reflection is the identity on the characters modulo `α`.
+  have hc := (BialgHom.conjugatesBy_normalizerCharacterHom T.surjective g).mapDomainBialgHom_comp
+    (QuotientGroup.mk' (Subgroup.zpowers (ofAdd α))) (w' := .id _) <| by
+      rw [hinv]
+      refine MonoidHom.ext fun χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ↦
+        QuotientGroup.eq_iff_div_mem.mpr ?_
+      refine Subgroup.mem_zpowers_iff.mpr ⟨-β χ.toAdd, toAdd.injective ?_⟩
+      rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply, Module.reflection_apply,
+        toAdd_div, toAdd_ofAdd, toAdd_zpow, toAdd_ofAdd, neg_smul, sub_sub_cancel_left]
+  rw [← T.kerCoordinateMap_def] at hc
+  rw [Subgroup.mem_subgroupOf, T.centralizerKerHopfIdeal_def]
+  exact BialgHom.conjugatesBy_id_iff_mem_centralizerPointsSubgroup.mp hc
 
 end
 

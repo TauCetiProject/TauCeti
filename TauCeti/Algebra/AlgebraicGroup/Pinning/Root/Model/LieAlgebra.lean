@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.Algebra.Lie.KacMoody.Pinning
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Datum
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Sl2Triple
 import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
@@ -132,10 +132,12 @@ theorem exists_isSl2Triple_of_mem_adjointWeightSpace
       IsSl2Triple (M.torusVector (Algebra.linearMap ℤ k ∘ₗ P.coroot' i)) x y := by
   have hα := M.characterEquiv_root_ne_zero i
   obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
-  obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
-  have hh := T.eq_tangentVector_of_isSl2Triple hH
-    (β := P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap) (by simp) (g := g)
-    (fun χ ↦ by simpa [RootPairing.reflection_apply] using hg (M.characterEquiv.symm χ)) t hx hy
+  have h2 : (P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap)
+      (M.characterEquiv (P.root i)) = 2 := by simp
+  have hβ := (isCoroot_iff_mem_weylGroup h2).mpr
+    (M.mem_weylGroup_of_apply_eq_reflection i fun χ ↦ by
+      simp [reflection_apply, RootPairing.reflection_apply])
+  have hh := hβ.eq_tangentVector_of_isSl2Triple t hx hy
   refine ⟨y, hy, ?_⟩
   rwa [torusVector_apply, LinearMap.comp_assoc, ← hh]
 

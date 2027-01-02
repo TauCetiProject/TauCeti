@@ -83,6 +83,14 @@ theorem mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply {M : Type*} [Ad
     (mulAutMultiplicativeEquivIntLinearEquiv M).symm f x = ofAdd (f x.toAdd) :=
   (rfl)
 
+/-- The endomorphism of `Multiplicative M` underlying the automorphism attached to `f` is `f`,
+regarded as an additive endomorphism and read multiplicatively. -/
+theorem toMonoidHom_mulAutMultiplicativeEquivIntLinearEquiv_symm {M : Type*} [AddCommGroup M]
+    (f : M ≃ₗ[ℤ] M) :
+    ((mulAutMultiplicativeEquivIntLinearEquiv M).symm f).toMonoidHom =
+      f.toAddEquiv.toAddMonoidHom.toMultiplicative :=
+  MonoidHom.ext fun x ↦ by simp
+
 section LinearMap
 
 variable {A B : Type*} [AddCommGroup A] [AddCommGroup B] [Module ℤ A] [Module ℤ B]

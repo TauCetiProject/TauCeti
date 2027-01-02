@@ -5,70 +5,103 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Sl2Triple
 
 /-!
-# Coroots in the Lie algebra of a reductive group
+# Coroots of the roots of a split reductive group
 
-Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero, and
-let `α` be a root with coroot `β`, regarded as an additive function on the characters of `T`. The
-root spaces of `α` and `-α` contain an `sl₂`-triple `(h, x, y)`
-(`TauCeti.SplitMaximalTorus.exists_isSl2Triple_of_mem_adjointWeightSpace`). This file identifies
-`h`: it is the vector of `Lie T` which differentiates each character `χ` to `β χ`, that is, the
-differential of the coroot.
+Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero. Every
+root vector of a root `α` belongs to an `sl₂`-triple `(h, x, y)` with `y` in the root space of `-α`
+(`TauCeti.SplitMaximalTorus.exists_isSl2Triple_of_mem_adjointWeightSpace`), so `α` has a coroot `β`,
+and the reflection in `α` is induced by a rational point of `G`. The field need not be algebraically
+closed, and the proof does not use the classification of reductive groups of semisimple rank one.
 
-The reflection `χ ↦ χ - β χ • α` is assumed to be induced by a rational point `g` of the normalizer
-of `T`. The root spaces are lines, so the computation for a closed diagonalizable subgroup of an
-affine group applies (`BialgHom.eq_of_isSl2Triple_tangentVector`).
+The homomorphism `SL₂ → G` of the triple takes values in the centralizer `Z_G(ker α)`, the closed
+subgroup in which the rank-one theory of the root takes place. Its differential is injective and
+sends the matrix units to root vectors, and its restriction to the diagonal torus is the coroot `β`.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.eq_tangentVector_of_isSl2Triple`: the semisimple element of an
-  `sl₂`-triple in opposite root spaces is the coroot.
+* `TauCeti.SplitMaximalTorus.existsUnique_isCoroot`: every root has a unique coroot.
+* `TauCeti.SplitMaximalTorus.IsCoroot.exists_hom_coordinateHopfAlgebra`: the homomorphism
+  `SL₂ → Z_G(ker α)` of a root.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapters 20 and 21.
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 21.11.
+* A. Borel, *Linear Algebraic Groups*, 2nd ed., §13.18.
+* B. Conrad, *Reductive group schemes*, Panoramas et Synthèses 42–43, SMF, 2014, Section 4.2.
 -/
 
 public section
 
-open Module
+open CategoryTheory Module Multiplicative TauCeti
 
 universe u
 
 namespace TauCeti.SplitMaximalTorus
 
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {r : ℕ}
+  {r : ℕ} {α : ULift.{u} (Fin r) →₀ ℤ}
 
-/-- **The coroot in the Lie algebra of a reductive group.** Let `x` and `y` be vectors of the root
-spaces of `α` and `-α` that belong to an `sl₂`-triple `(h, x, y)`, and suppose that a rational point
-of the normalizer of `T` acts on the characters as the reflection `χ ↦ χ - β χ • α`. Then `h` is the
-vector of `Lie T` that differentiates each character `χ` to `β χ`. -/
-theorem eq_tangentVector_of_isSl2Triple
+/-- **Every root of a reductive group has a unique coroot**, for a split maximal torus over a field
+of characteristic zero. In particular the reflection in the root is induced by a rational point,
+even if the field is not algebraically closed. -/
+theorem existsUnique_isCoroot
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ}
-    {β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ} (hβ : β α = 2)
-    {g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective}
-    (hg : ∀ χ : ULift.{u} (Fin r) →₀ ℤ, BialgHom.normalizerCharacterHom T.coordinateMap.hom
-      T.surjective g (.ofAdd χ) = Multiplicative.ofAdd (χ - β χ • α))
-    {h x y : Dual k (Bialgebra.CotangentSpace k H)} (t : IsSl2Triple h x y)
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd α))
-    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (-α))) :
-    h = BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
-      (Algebra.linearMap ℤ k ∘ₗ β) := by
-  have hα : α ≠ 0 := by rintro rfl; simp at hβ
-  have hline {γ : ULift.{u} (Fin r) →₀ ℤ} (hγ : γ ≠ 0) {z}
-      (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd γ)) (hz₀ : z ≠ 0) :
-      Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd γ) = k ∙ z :=
-    le_antisymm (fun _ hv ↦ Submodule.mem_span_singleton.mpr
-      (T.exists_smul_eq_of_mem_adjointWeightSpace hH hγ hz hz₀ hv))
-      ((Submodule.span_singleton_le_iff_mem _ _).mpr hz)
-  obtain ⟨c, rfl⟩ := (T.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH).mp
-    (t.lie_e_f ▸ Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy)
-  rw [BialgHom.eq_of_isSl2Triple_tangentVector
-    (X := ULift.{u} (Fin r) →₀ ℤ) T.surjective hβ hg t
-    (hline hα hx t.e_ne_zero) (hline (neg_ne_zero.mpr hα) hy t.f_ne_zero)]
+    (T : SplitMaximalTorus k H r)
+    (hα : ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    ∃! β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ, T.IsCoroot α β := by
+  obtain ⟨hα₁, hα₂⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hα₂
+  obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH
+    (fun h ↦ hα₁ (ofAdd_eq_one.mpr h)) hx hx₀
+  obtain ⟨β, hβ, -⟩ := T.exists_isCoroot_of_isSl2Triple t hx hy
+  exact ⟨β, hβ, fun β' hβ' ↦ hβ'.unique hβ⟩
+
+/-- **The homomorphism `SL₂ → G` of a root of a reductive group**, over a field of characteristic
+zero. Let `β` be the coroot of a root `α` of a split maximal torus `T`. There is a homomorphism
+`SL₂ → Z_G(ker α) ⊆ G` with injective differential, which restricts to the coroot `β` on the
+diagonal torus and whose differential sends the matrix units `E₀₁` and `E₁₀` into the root spaces of
+`α` and `-α`. -/
+theorem IsCoroot.exists_hom_coordinateHopfAlgebra
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ} (hβ : T.IsCoroot α β)
+    (hα : ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    ∃ φ : CommHopfAlgCat.quotient H (T.centralizerKerHopfIdeal α) ⟶
+        SpecialLinear.coordinateHopfAlgebra k 2,
+      let f := CommHopfAlgCat.mkQuotient H (T.centralizerKerHopfIdeal α) ≫ φ
+      Function.Injective (derivationCompLieHom (B := k) f.hom) ∧
+      (SpecialLinear.simpleCorootCocharacter 1 k 0).comp f.hom =
+        T.coordinateMap.hom.cocharacter β.toAddMonoidHom.toMultiplicative ∧
+      derivationComp (B := k) f.hom ((SpecialLinear.tangentLieEquivSl 2).symm
+          (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1)) ∈
+        (Derivation.adjointWeightSpace T.coordinateMap.hom (ofAdd α)).map
+          (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ∧
+      derivationComp (B := k) f.hom ((SpecialLinear.tangentLieEquivSl 2).symm
+          (LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1)) ∈
+        (Derivation.adjointWeightSpace T.coordinateMap.hom (ofAdd (-α))).map
+          (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap := by
+  obtain ⟨-, hα₂⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hα₂
+  obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hβ.ne_zero hx hx₀
+  obtain ⟨β', hβ', -, hc⟩ := T.exists_isCoroot_of_isSl2Triple t hx hy
+  obtain rfl := hβ.unique hβ'
+  obtain ⟨φ, hφ⟩ := T.exists_mkQuotient_comp_eq_sl2CoordinateMap t hx hy
+  refine ⟨φ, ?_⟩
+  simp only [hφ]
+  refine ⟨IsSl2Triple.derivationCompLieHom_sl2CoordinateMap_injective _,
+    (IsSl2Triple.cocharacter_def _).symm.trans hc.symm, ?_, ?_⟩
+  · rw [IsSl2Triple.derivationComp_sl2CoordinateMap_symm,
+      IsSl2TripleOrZero.toLieHom_single_zero_one]
+    exact ⟨x, hx, (Derivation.cotangentDualLieEquiv_apply _).symm⟩
+  · rw [IsSl2Triple.derivationComp_sl2CoordinateMap_symm,
+      IsSl2TripleOrZero.toLieHom_single_one_zero]
+    exact ⟨y, hy, (Derivation.cotangentDualLieEquiv_apply _).symm⟩
 
 end TauCeti.SplitMaximalTorus

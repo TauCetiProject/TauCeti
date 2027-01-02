@@ -69,6 +69,8 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
   `BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom`: if `G` is a group, the action
   of a rational point through an endomorphism or an automorphism of `X`, as an identity of
   coordinate maps.
+* `BialgHom.conjugatesBy_iff_comp_pointConjugationBialgEquiv`: the same for an endomorphism, as an
+  identity of homomorphisms of bialgebras.
 
 ## References
 
@@ -368,6 +370,18 @@ theorem conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom {g : WithConv (
       (MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom := by
   rw [conjugatesBy_iff_comp_pointConjugationAlgHom, MulEquiv.toMonoidHom_eq_coe,
     MonoidAlgebra.domCongr_toAlgHom]
+
+/-- A rational point `g` of a group `G` acts on `D(X)` through `w` if and only if `D(X) → G`
+followed by conjugation by `g` is the endomorphism of `D(X)` given by `w` followed by `D(X) → G`. -/
+theorem conjugatesBy_iff_comp_pointConjugationBialgEquiv {g : WithConv (H →ₐ[R] R)} {w : X →* X} :
+    π.ConjugatesBy g w ↔ π.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
+      (MonoidAlgebra.mapDomainBialgHom R w).comp π := by
+  have hw : (MonoidAlgebra.mapDomainBialgHom R w).toAlgHom =
+      MonoidAlgebra.mapDomainAlgHom R R w := by
+    ext; simp
+  rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
+    BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
+    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hw]
 
 end PointConjugation
 

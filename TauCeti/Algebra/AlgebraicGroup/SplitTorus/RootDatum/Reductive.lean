@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.RankOne.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.HasRootDatum
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # Rational reflections in the root datum of a split reductive group
@@ -58,21 +57,6 @@ namespace TauCeti.SplitMaximalTorus
 
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y] {r : ℕ}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
-
-/-- The coroot functional `P.coroot' i` of a root datum is a coroot for the torus exactly when the
-reflection in `P.root i` is in the Weyl group of the torus. -/
-theorem isCoroot_coroot'_iff {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
-    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {T : SplitMaximalTorus R H r} (i : ι) :
-    T.IsCoroot (P.root i) (P.coroot' i) ↔
-      MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
-        (RootPairing.Equiv.reflection P i) ∈
-          BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
-  rw [← RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection,
-    isCoroot_iff_mem_weylGroup (by simp : P.coroot' i (P.root i) = 2)]
-  have hr : P.reflection i = reflection (by simp : P.coroot' i (P.root i) = 2) :=
-    LinearEquiv.ext fun χ ↦ by rw [RootPairing.reflection_apply, reflection_apply]
-  rw [hr]
-
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {T : SplitMaximalTorus k H r}
 
@@ -107,9 +91,7 @@ theorem isReduced_of_reductive (h : T.HasRootDatum P)
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) : P.IsReduced := by
   have hmem (i : ι) := Derivation.mem_nontrivialAdjointWeights.mp
     (h.nontrivialAdjointWeights_eq_range_root ▸ Set.mem_range_self i)
-  have : Finite ι := Set.finite_range_iff (ofAdd.injective.comp P.root.injective) |>.mp
-    (h.nontrivialAdjointWeights_eq_range_root ▸
-      Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom)
+  have : Finite ι := h.finite_index
   refine P.isReduced_of_forall_isIndivisible fun i ↦ RootPairing.isIndivisible_iff.mpr fun j hj ↦ ?_
   obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (hmem j).2
   have h₂ := (hmem i).2

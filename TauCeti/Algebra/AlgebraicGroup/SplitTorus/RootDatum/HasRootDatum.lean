@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
@@ -51,6 +51,8 @@ compose the inverse of the first isomorphism with the second.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.isCoroot_coroot'_iff`: the coroot functional of `P` at a root is a
+  coroot for `T` exactly when the reflection is in the Weyl group of `T`.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.adjointWeightSpace_one`: the weight space of weight `1`
   is `Lie T`.
 * `TauCeti.SplitMaximalTorus.HasRootDatum.nontrivialAdjointWeights_eq_range_root`: over a
@@ -94,6 +96,21 @@ namespace TauCeti.SplitMaximalTorus
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
+
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- The coroot functional `P.coroot' i` of a root datum is a coroot for the torus exactly when the
+reflection in `P.root i` is in the Weyl group of the torus. -/
+theorem isCoroot_coroot'_iff [ConnectedSpace (PrimeSpectrum R)] {T : SplitMaximalTorus R H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (i : ι) :
+    T.IsCoroot (P.root i) (P.coroot' i) ↔
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+        (RootPairing.Equiv.reflection P i) ∈
+          BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
+  rw [← RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection,
+    isCoroot_iff_mem_weylGroup (by simp : P.coroot' i (P.root i) = 2)]
+  have hr : P.reflection i = Module.reflection (by simp : P.coroot' i (P.root i) = 2) :=
+    LinearEquiv.ext fun χ ↦ by rw [RootPairing.reflection_apply, Module.reflection_apply]
+  rw [hr]
 
 /-- A split maximal torus `T` of `G` *has the root datum* `P` on its character lattice if the weight
 space of weight `1` in `Lie G` is `Lie T`, the other weights are roots, the root spaces are free of

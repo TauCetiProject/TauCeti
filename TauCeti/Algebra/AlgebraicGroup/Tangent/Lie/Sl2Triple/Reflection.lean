@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.WeylPoint
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentCriteria
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Criteria
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 
 /-!
@@ -45,18 +45,9 @@ universe u
 
 namespace IsSl2Triple
 
-variable {k H X : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] [AddCommGroup X] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
   {α : X} {x y : Dual k (Bialgebra.CotangentSpace k H)}
-
-private theorem lie_cotangentLinearEquiv_tangentVector (c : X →ₗ[ℤ] k) {χ : X}
-    (hx : x ∈ Derivation.adjointWeightSpace π (.ofAdd χ)) :
-    ⁅Derivation.cotangentLinearEquiv (B := k) (BialgHom.tangentVector π c),
-      Derivation.cotangentLinearEquiv (B := k) x⁆ =
-        c χ • Derivation.cotangentLinearEquiv (B := k) x := by
-  rw [← Derivation.cotangentLinearEquiv_bracket, BialgHom.lie_tangentVector π c hx, map_smul]
-
-variable [CharZero k]
 
 /-- **The coroot of an `sl₂`-triple.** Let `(h, x, y)` be an `sl₂`-triple in which `h` is tangent to
 a closed diagonalizable subgroup `D(X)` and `x` is a vector of weight `α`. Then the cocharacter of
@@ -71,7 +62,7 @@ theorem exists_cocharacter_eq_cocharacter (hπ : Function.Surjective π) {c : X 
   obtain ⟨β, hβ, rfl⟩ := BialgHom.exists_cocharacter_eq_of_cotangentLinearEquiv_tangentVector_eq hπ
     (l := t.cocharacter) t.derivationComp_cocharacter_unit.symm
   refine ⟨β, ?_, rfl, hβ⟩
-  have h := t.eq_two_of_lie_h_e_eq_smul (lie_cotangentLinearEquiv_tangentVector _ hx)
+  have h := t.eq_two_of_lie_h_e_eq_smul (BialgHom.lie_cotangentLinearEquiv_tangentVector _ _ hx)
   rw [LinearMap.comp_apply, Algebra.linearMap_apply, eq_intCast] at h
   exact_mod_cast h
 
@@ -102,14 +93,18 @@ theorem conjugatesBy_weylPoint [Module.Finite ℤ X] [Module.IsTorsionFree ℤ X
         Derivation.cotangentLinearEquiv (B := k) (BialgHom.tangentVector π c₀) := by
     rw [weylPoint_def]
     refine t.adjointRepresentation_mapDomain_sl2CoordinateMap_eq_self ?_ ?_ _
-    · rw [lie_cotangentLinearEquiv_tangentVector _ hx, hc₀α, ← map_smul, zero_smul, map_zero]
-    · rw [lie_cotangentLinearEquiv_tangentVector _ hy, map_neg, hc₀α, neg_zero, ← map_smul,
+    · rw [BialgHom.lie_cotangentLinearEquiv_tangentVector _ _ hx, hc₀α, ← map_smul,
         zero_smul, map_zero]
+    · rw [BialgHom.lie_cotangentLinearEquiv_tangentVector _ _ hy, map_neg, hc₀α, neg_zero,
+        ← map_smul, zero_smul, map_zero]
   have hc : c = c₀ + (c α / 2) • b := by rw [hc₀, sub_add_cancel]
   have hs : c ∘ₗ (reflection hβ).toAddEquiv.toAddMonoidHom.toIntLinearMap =
       c₀ - (c α / 2) • b := by
     ext χ
-    simp [hc₀, hb, reflection_apply, mul_comm]
+    simp only [AddEquiv.toAddMonoidHom_eq_coe, LinearMap.comp_apply,
+      AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass, LinearEquiv.coe_toAddEquiv,
+      LinearEquiv.coe_addEquiv_apply, reflection_apply, map_sub, map_smul, zsmul_eq_mul, hc₀, hb,
+      LinearMap.sub_apply, LinearMap.smul_apply, Algebra.linearMap_apply, eq_intCast, smul_eq_mul]
     ring
   rw [hs]
   clear_value c₀

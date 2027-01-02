@@ -51,8 +51,8 @@ character `χ` gives `c χ = β χ`.
   determines the additive map.
 * `BialgHom.dualCotangentMap_tangentVector` and
   `BialgHom.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
-* `BialgHom.lie_tangentVector`: the bracket with a vector of an adjoint weight
-  space.
+* `BialgHom.lie_tangentVector` and `BialgHom.lie_cotangentLinearEquiv_tangentVector`: the bracket
+  with a vector of an adjoint weight space, in the dual of the cotangent space and for derivations.
 * `BialgHom.mem_adjointWeightSpace_ofAdd_iff`: over a domain of characteristic zero, if `X` is
   free and the cotangent space of `G` is finite projective, these brackets characterize the
   adjoint weight spaces.
@@ -159,23 +159,6 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGro
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X))
 
-omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-variable {π} in
-/-- A rational point `g` acts on `D(X)` through the endomorphism `w` of the characters exactly when
-`D(X) → G` followed by conjugation by `g` is the endomorphism `w` of `D(X)` followed by
-`D(X) → G`. -/
-theorem conjugatesBy_iff_comp_pointConjugationBialgEquiv {g : WithConv (H →ₐ[R] R)} {w : X →+ X} :
-    π.ConjugatesBy g w.toMultiplicative ↔
-      π.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
-        (MonoidAlgebra.mapDomainBialgHom R w.toMultiplicative).comp π := by
-  have hw : (MonoidAlgebra.mapDomainBialgHom R w.toMultiplicative).toAlgHom =
-      MonoidAlgebra.mapDomainAlgHom R R w.toMultiplicative := by
-    ext; simp
-  rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
-    BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hw]
-
 attribute [local instance] Derivation.adjointComodule in
 /-- The adjoint action of a rational point `g` on the tangent vectors of `D(X) → G`: it gives the
 tangent vectors of `D(X) → G` followed by conjugation by `g`. -/
@@ -230,6 +213,16 @@ theorem lie_tangentVector (c : X →ₗ[ℤ] R) {x : X} {y : Dual R (Bialgebra.C
     ((tangentLinearEquiv R X R).symm c) hy
   rwa [algEquivSelf_tangentLinearEquiv_symm_single, Derivation.cotangentDualLieEquiv_symm_apply,
     ← cotangentLinearEquiv_tangentVector, LinearEquiv.symm_apply_apply] at h
+
+/-- The formula `lie_tangentVector` for the corresponding derivations: as a derivation,
+`tangentVector π c` acts on the adjoint weight space of the character `x` by the scalar `c x`. -/
+theorem lie_cotangentLinearEquiv_tangentVector (c : X →ₗ[ℤ] R) {x : X}
+    {y : Dual R (Bialgebra.CotangentSpace R H)}
+    (hy : y ∈ Derivation.adjointWeightSpace π (.ofAdd x)) :
+    ⁅Derivation.cotangentLinearEquiv (B := R) (tangentVector π c),
+      Derivation.cotangentLinearEquiv (B := R) y⁆ =
+        c x • Derivation.cotangentLinearEquiv (B := R) y := by
+  rw [← Derivation.cotangentLinearEquiv_bracket, lie_tangentVector π c hy, map_smul]
 
 /-- **Adjoint weight spaces are determined infinitesimally.** Over a domain of characteristic zero,
 let `D(X)` be a split torus, that is, let `X` be free, and let the cotangent space of `G` be finite

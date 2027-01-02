@@ -83,7 +83,10 @@ private theorem adjointRepresentation_weylPoint_toLieHom (t : IsSl2Triple h e f)
     ← SpecialLinear.tangentLieEquivSl_apply, LieEquiv.apply_symm_apply,
     Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
   simp only [Matrix.mul_apply, Fin.sum_univ_two, htr]
-  simp [ModularGroup.S]
+  simp only [ModularGroup.S, Int.reduceNeg, Fin.isValue, Matrix.SpecialLinearGroup.map_apply_coe,
+    Matrix.SpecialLinearGroup.coe_mk, Int.coe_castRingHom, Matrix.map_apply, Matrix.of_apply,
+    Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_fin_one, Int.cast_zero,
+    Matrix.cons_val_one, Int.cast_neg, Int.cast_one]
   module
 
 /-- The Weyl element of an `sl₂`-triple `(h, e, f)` sends `h` to `-h`. -/
