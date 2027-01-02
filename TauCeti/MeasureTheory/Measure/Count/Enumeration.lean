@@ -39,6 +39,14 @@ theorem sum_dirac_apply {ι X : Type*} [MeasurableSpace X] (x : ι → X) {s : S
   exact tsum_congr fun i => by
     rw [Measure.dirac_apply' _ hs, ← Set.indicator_comp_right, Pi.one_comp, Pi.one_def]
 
+/-- An optional family of Dirac masses charges a singleton exactly when the point occurs. -/
+theorem sum_option_dirac_apply_singleton_ne_zero_iff {ι X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] (e : ι → Option X) (a : X) :
+    (Measure.sum fun i ↦ (e i).elim 0 Measure.dirac) {a} ≠ 0 ↔ ∃ i, e i = some a := by
+  rw [Measure.sum_apply _ (measurableSet_singleton a), Ne, tsum_eq_zero_iff, not_forall]
+  refine exists_congr fun i ↦ ?_
+  cases e i <;> simp
+
 /-- The mass of a sum of Dirac measures at a singleton is the extended cardinality of
 its fiber. The index type need not be countable. -/
 theorem sum_dirac_apply_singleton {ι X : Type*}

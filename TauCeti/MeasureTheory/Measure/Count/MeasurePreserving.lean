@@ -30,3 +30,17 @@ theorem measurePreserving_count {f : α → β} (hf : Measurable f) (hbij : f.Bi
   rw [map_apply hf hs, count_apply hs, count_apply (hf hs), Set.encard_preimage_of_bijective hbij]
 
 end MeasureTheory.Measure
+
+open MeasureTheory Set
+
+/-- A measurable embedding transports counting measure on any set to counting measure
+on its image. -/
+theorem MeasurableEmbedding.map_restrict_count {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β} (hf : MeasurableEmbedding f) (s : Set α) :
+    (Measure.count.restrict s).map f = Measure.count.restrict (f '' s) := by
+  have hc : Measure.count.comap f = Measure.count := by
+    ext t ht
+    rw [hf.comap_apply, Measure.count_apply (hf.measurableSet_image.2 ht), Measure.count_apply ht,
+      hf.injective.encard_image]
+  rw [← Measure.restrict_restrict_of_subset (image_subset_range f s), ← hf.map_comap, hc,
+    hf.restrict_map, preimage_image_eq _ hf.injective]

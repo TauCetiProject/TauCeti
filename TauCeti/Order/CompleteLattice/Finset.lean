@@ -20,6 +20,7 @@ indexed by finite sets.
 
 ## Main results
 
+* `Finset.set_biInter_attach_image` reindexes an intersection over an image of `s.attach`.
 * `Finset.set_biUnion_disjSum`: `⋃_{x ∈ s.disjSum t} f x` is the union of
   `⋃_{a ∈ s} f (inl a)` and `⋃_{b ∈ t} f (inr b)`.
 * `Finset.set_biUnion_product_inter`:
@@ -47,5 +48,13 @@ theorem set_biUnion_product_inter (s : Finset α) (t : Finset β) (f : α → Se
     ⋃ p ∈ s ×ˢ t, f p.1 ∩ g p.2 = (⋃ a ∈ s, f a) ∩ ⋃ b ∈ t, g b := by
   simpa [coe_product] using (biSup_inf_biSup (f := f) (g := g) (s := (s : Set α))
     (t := (t : Set β))).symm
+
+/-- An intersection indexed by the image of an attached finset can be indexed directly
+by its elements and their membership proofs. -/
+theorem set_biInter_attach_image [DecidableEq β] (s : Finset α)
+    (f : s → β) (g : β → Set γ) :
+    ⋂ b ∈ s.attach.image f, g b = ⋂ a, ⋂ ha : a ∈ s, g (f ⟨a, ha⟩) := by
+  rw [Finset.set_biInter_finset_image]
+  simp only [Finset.mem_attach, Set.iInter_true, Set.iInter_subtype]
 
 end Finset

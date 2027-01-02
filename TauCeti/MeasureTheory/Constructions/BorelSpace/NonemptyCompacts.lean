@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Topology.Algebra.NonemptyCompacts
 public import TauCeti.Topology.Sets.VietorisTopology
 
-import Mathlib.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -171,23 +170,6 @@ theorem measurable_shift_left (x : E) : Measurable fun K : NonemptyCompacts E �
   have : BorelSpace (NonemptyCompacts E) := TauCeti.borelSpace_nonemptyCompacts E
   simp_rw [shift_def]
   exact (continuous_add_const x).nonemptyCompacts_map.measurable
-
-/-- Translating a family of measures by a fixed group element preserves almost
-everywhere measurability in both directions. -/
-theorem aemeasurable_map_shift_iff {E Ω : Type*} [AddGroup E] [TopologicalSpace E]
-    [ContinuousAdd E] [MeasurableSpace Ω] {P : Measure Ω}
-    {μ : Ω → Measure (NonemptyCompacts E)} (x : E) :
-    AEMeasurable (fun ω ↦ (μ ω).map fun K ↦ shift (x, K)) P ↔
-      AEMeasurable μ P := by
-  have hm (y : E) := measurable_shift_left (E := E) y
-  refine ⟨fun h ↦ ?_, fun h ↦ (Measure.measurable_map _ (hm x)).comp_aemeasurable h⟩
-  refine ((Measure.measurable_map _ (hm (-x))).comp_aemeasurable h).congr (.of_forall fun ω ↦ ?_)
-  have hid : ((fun K ↦ shift (-x, K)) ∘ fun K : NonemptyCompacts E ↦
-      shift (x, K)) = id := by
-    funext K
-    simp [shift_shift, shift_zero]
-  simp only [Function.comp_apply]
-  rw [Measure.map_map (hm _) (hm _), hid, Measure.map_id]
 
 /-- In a Hausdorff space with measurable open sets, where the space or the Vietoris space of its
 nonempty compact sets is second countable, the measure of a nonempty compact set under an s-finite

@@ -122,6 +122,15 @@ theorem measurable_comap {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   simpa only [hf.comap_apply] using measurable_coe (hf.measurableSet_image.2 hA)
 
+/-- Pushing a family of measures forward along a measurable embedding preserves and
+reflects almost everywhere measurability. -/
+theorem _root_.MeasurableEmbedding.aemeasurable_measure_map_iff {X Y Ω : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Ω] {P : Measure Ω}
+    {f : X → Y} (hf : MeasurableEmbedding f) {μ : Ω → Measure X} :
+    AEMeasurable (fun ω ↦ (μ ω).map f) P ↔ AEMeasurable μ P := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (Measure.measurable_map _ hf.measurable).comp_aemeasurable h⟩
+  simpa only [Function.comp_def, hf.comap_map] using (measurable_comap hf).comp_aemeasurable h
+
 /-- The measures of total mass `r` form a measurable set. -/
 theorem measurableSet_mass_eq {X : Type*} [MeasurableSpace X] (r : ℝ≥0∞) :
     MeasurableSet {μ : Measure X | μ Set.univ = r} :=
