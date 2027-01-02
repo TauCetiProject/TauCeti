@@ -97,7 +97,7 @@ private theorem isGlHighestWeightVector_dualStandardCoeff {nu : Fin n → K}
     (hs : dualStandardCoeff M s x ≠ 0) (hmin : ∀ r < s, dualStandardCoeff M r x = 0) :
     IsGlHighestWeightVector (nu + Pi.single s (1 : K)) (dualStandardCoeff M s x) := by
   refine isGlHighestWeightVector_iff.mpr ⟨hs, fun k => lie_single_self_dualStandardCoeff
-    hx.lie_single_self_eq_smul k s, fun i j hij => ?_⟩
+    (hx.lie_single_self_eq_smul k) s, fun i j hij => ?_⟩
   have h := dualStandardCoeff_lie_single i j s x
   rw [hx.lie_single_eq_zero hij, map_zero, eq_comm, sub_eq_zero] at h
   rw [h]
