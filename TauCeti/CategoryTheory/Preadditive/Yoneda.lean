@@ -19,6 +19,7 @@ public import Mathlib.CategoryTheory.Yoneda
 
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 
 /-!
 # The preadditive Yoneda and coYoneda functors
@@ -87,6 +88,8 @@ which is moreover additive.
 * `CategoryTheory.exact_preadditiveYoneda_map_iff`: exactness at a representable functor, for a
   sequence with zero composite.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda`: the embedding preserves small limits.
+* `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda_obj`: the functor `(-, X)` preserves
+  limits of every shape.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_zero` and
   `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_zero`: the corepresentation and its
   inverse preserve zero.
@@ -401,6 +404,13 @@ instance preservesLimitsOfShape_preadditiveYoneda (J : Type*) [Category* J] [Sma
     infer_instance
   exact preservesLimitsOfShape_of_reflects_of_preserves _
     ((Functor.whiskeringRight Cᵒᵖ AddCommGrpCat (Type v)).obj (forget AddCommGrpCat))
+
+/-- The functor `(-, X)` into abelian groups preserves limits of every shape. -/
+instance preservesLimitsOfShape_preadditiveYoneda_obj (X : C) (J : Type*) [Category* J] :
+    PreservesLimitsOfShape J (preadditiveYoneda.obj X) := by
+  have : PreservesLimitsOfShape J (preadditiveYoneda.obj X ⋙ forget AddCommGrpCat.{v}) :=
+    inferInstanceAs (PreservesLimitsOfShape J (yoneda.obj X))
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ (forget AddCommGrpCat.{v})
 
 namespace Functor.CorepresentableBy
 
