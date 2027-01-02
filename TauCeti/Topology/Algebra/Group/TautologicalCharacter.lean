@@ -21,7 +21,7 @@ compact subgroups. Then the tautological character is the universal unramified c
 unramified character `G → Aˣ`, for a commutative algebra `A` over `R`, is its composite with a
 unique algebra homomorphism `R[Λ] → A`, by the isomorphism
 `Function.Surjective.pointsUnramifiedCharactersEquiv` and the formula
-`Function.Surjective.coe_pointsUnramifiedCharactersEquiv` for it. For a reductive group over a
+`Function.Surjective.coe_pointsUnramifiedCharactersEquiv_apply` for it. For a reductive group over a
 nonarchimedean local field, `Λ` is a lattice and `R[Λ]` is the coordinate ring of the torus of
 unramified characters.
 

@@ -32,7 +32,7 @@ diagonalizable group is a split torus.
 
 * `Function.Surjective.pointsUnramifiedCharactersEquiv_apply_apply`: the value of the character of a
   point.
-* `Function.Surjective.coe_pointsUnramifiedCharactersEquiv`: the character of a point is its
+* `Function.Surjective.coe_pointsUnramifiedCharactersEquiv_apply`: the character of a point is its
   composite with the tautological character `MonoidHom.tautologicalCharacter`, which is therefore
   the universal unramified character.
 * `Function.Surjective.pointsUnramifiedCharactersEquiv_mapValue`: naturality in `A`.
@@ -71,7 +71,7 @@ theorem pointsUnramifiedCharactersEquiv_apply_apply (s : WithConv (MonoidAlgebra
 
 /-- **The tautological character is the universal unramified character**: the character of a point
 `s` is the composite of `s` with the tautological character `g ↦ [φ(g)]`. -/
-theorem coe_pointsUnramifiedCharactersEquiv (s : WithConv (MonoidAlgebra R Λ →ₐ[R] A)) :
+theorem coe_pointsUnramifiedCharactersEquiv_apply (s : WithConv (MonoidAlgebra R Λ →ₐ[R] A)) :
     (hφ.pointsUnramifiedCharactersEquiv hker s : G →* Aˣ) =
       (Units.map (s.ofConv : MonoidAlgebra R Λ →* A)).comp (φ.tautologicalCharacter R) :=
   MonoidHom.ext fun g ↦ Units.ext <| by simp

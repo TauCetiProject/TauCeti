@@ -29,7 +29,7 @@ character of `P` constructed by `Subgroup.modulusChar` from a chosen square root
 representation `i_P (σ ⊗ χ_univ)` parabolically induced from the universal unramified twist.
 
 * *Specialization.* Suppose that `G ⧸ P` is Hausdorff and that `G → G ⧸ P` has a continuous section,
-  as it does if `G` is locally profinite
+  as it does if `G` is locally profinite and `P` is closed
   (`Subgroup.exists_continuous_section_of_weaklyLocallyCompactSpace`). At a character `ψ` of `M`
   obtained from the tautological character of `M` by a homomorphism from `A[Λ]` to an `A`-algebra
   `B`, the family specializes to the representation induced from `(B ⊗ σ) ⊗ ψ`, twisted by the
