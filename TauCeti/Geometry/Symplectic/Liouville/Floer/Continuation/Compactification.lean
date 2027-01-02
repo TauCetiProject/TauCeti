@@ -31,7 +31,7 @@ manifold (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactification`) app
 `Q = {r ≤ R}`, and it compactifies the space of all continuation cylinders, with no condition on
 their values. The one-periodic orbits in `{r ≤ R}` are assumed to be nondegenerate at both ends, so
 that there are finitely many. They are all one-periodic orbits if the slopes `a₀, a₁ ≠ 0` are not
-periods of the radial field `X_r`
+periods of the Hamiltonian vector field `X_r` of the radial coordinate
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`), but this is not
 assumed. Compactness, the closed embeddings of the composition maps and the closedness of the
 boundary need no condition at infinity: they hold for any compact `Q`, and are the results with the
