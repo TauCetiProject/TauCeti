@@ -64,8 +64,9 @@ introduced locally with `have`.
 * `CovariantDerivative.isGeodesicOn_maximalGeodesic_of_contMDiffHolder_geodesicSpray`,
   `CovariantDerivative.curveVelocityLift_maximalGeodesic_zero_of_contMDiffHolder_geodesicSpray` and
   `CovariantDerivative.IsGeodesicOn.eqOn_maximalGeodesic_of_contMDiffHolder_geodesicSpray`: for a
-  locally Lipschitz spray, **the maximal geodesic is a geodesic with the prescribed initial data and
-  extends every geodesic with the same initial data** on an open interval containing `0`;
+  locally Lipschitz spray, **the maximal geodesic is a geodesic, with the prescribed initial data on
+  a manifold without boundary, and extends every geodesic with the same initial data** on an open
+  interval containing `0`;
   `CovariantDerivative.isGeodesicOn_maximalGeodesic` and
   `CovariantDerivative.IsGeodesicOn.eqOn_maximalGeodesic` are the case of a `C¹` connection.
 * `CovariantDerivative.zero_mem_geodesicInterval_of_continuous_geodesicSpray`: on a manifold

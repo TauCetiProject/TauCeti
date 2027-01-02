@@ -150,9 +150,9 @@ theorem eventuallyEq_of_isPreconnected_of_contMDiffHolderAt
   have hlip : LipschitzOnWith (1 * K) (fun y ↦ tangentCoordChange I (φ.symm y) (γ t₀) (φ.symm y)
       (v (φ.symm y))) z :=
     LipschitzOnWith.congr (LipschitzWith.prod_snd.comp_lipschitzOnWith hK) fun y _ ↦ by
-      rw [Function.comp_apply, writtenInExtChartAt, Function.comp_apply, Function.comp_apply,
-        extChartAt_coe, Function.comp_apply, TangentBundle.chartAt]
-      exact (TangentBundle.trivializationAt_snd_eq_tangentCoordChange _).symm
+      simp only [φ, Function.comp_apply, writtenInExtChartAt, extChartAt_coe,
+        modelWithCorners_prod_coe, Prod.map_snd, modelWithCornersSelf_coe, id_eq,
+        TangentBundle.coe_chartAt_snd]
   -- Chart coordinates of a curve through the common value stay in the range of the model, so
   -- they eventually lie in `z`.
   have hnear {c : ℝ → M} (hc : IsMIntegralCurveOn c v s) (hc₀ : c t₀ = γ t₀) :
