@@ -48,9 +48,12 @@ integrable modules behind Lusztig's braid operators on them.
   and `isStringDecomposition_single` decomposes a single term.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
-  `Eᵢm = 0`, and
+  `Eᵢm = 0`; `quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero`: `Eᵢ^(a) Fᵢ^(b) m = 0`
+  for such a vector and `b < a`; and
   `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq`:
-  `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients.
+  `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients, and
+  `quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul` for
+  `Eᵢ^(a) Fᵢ^(b) Fᵢ^(c)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
   `[j+r]_(qᵢ)! ≠ 0`.
@@ -308,6 +311,20 @@ theorem e_pow_smul_f_pow_smul_eq_zero (he : e D q i • m = 0) {a b : ℕ} (hab 
       smul_zero, zero_add, mul_smul]
     exact ih (e_smul_simpleK_sub_simpleKInv_smul i _ _ he) (by omega)
 
+omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+/-- On a vector `m` with `Eᵢm = 0`, `Eᵢ^(a) Fᵢ^(b) m = 0` for `b < a`, for all parameters `c` and
+`d` of the divided powers. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero (he : e D q i • m = 0)
+    {a b : ℕ} (hab : b < a) (c d : K) :
+    quantumDividedPower c (e D q i) a • quantumDividedPower d (f D q i) b • m = 0 := by
+  -- Collect the scalars in `U`, since `K` need not act on `M`.
+  have h : quantumDividedPower c (e D q i) a * quantumDividedPower d (f D q i) b =
+      algebraMap K _ ((quantumFactorial c a)⁻¹ * (quantumFactorial d b)⁻¹) *
+        (e D q i ^ a * f D q i ^ b) := by
+    rw [quantumDividedPower_def, quantumDividedPower_def, smul_mul_smul_comm, Algebra.smul_def]
+  rw [← mul_smul, h]
+  simp only [mul_smul, e_pow_smul_f_pow_smul_eq_zero i he hab, smul_zero]
+
 /-- For generic `qᵢ`, a vector `m ∈ M_λ` with `Eᵢm = 0` on which `Fᵢ` is nilpotent is killed by
 `Fᵢ ^ (p + 1).toNat`, `p = ⟨λ, hᵢ⟩` (so `m = 0` when `p < 0`). -/
 theorem f_pow_smul_eq_zero_of_e_smul_eq_zero
@@ -367,6 +384,29 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
   rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq0) hm he hfac,
     hp, add_sub_cancel_left, signedLaurentQuantumBinomial_natCast,
     laurentEval_laurentQuantumBinomial, Units.val_pow_eq_pow_val, Units.val_mk0]
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = n + k`, if `b + c = n + a` and
+`[b + c]ᵢ! ≠ 0`, then `Eᵢ^(a) Fᵢ^(b) Fᵢ^(c) m = [b + c choose b] [k choose a] Fᵢ^(n) m`. For `k < a`
+both sides are zero. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPower_f_smul
+    {a b c n k : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + c) ≠ 0)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hp : D.pairing lam (D.coroot i) = n + k) (hbc : b + c = n + a) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) c • m =
+      (quantumBinomial (q ^ D.symmetrizer i) (b + c) b *
+          quantumBinomial (q ^ D.symmetrizer i) k a) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m := by
+  have hF : quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) c • m =
+        quantumBinomial (q ^ D.symmetrizer i) (b + c) b •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + c) • m := by
+    rw [← mul_smul, quantumDividedPower_mul_quantumDividedPower _ hfac, smul_assoc]
+  rw [hbc] at hfac hF ⊢
+  rw [hF, smul_comm (quantumDividedPower _ (e D q i) a) (_ : K),
+    quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i hfac hm he hp,
+    smul_smul (M := K)]
 
 /-- For generic `qᵢ`, a nonzero vector of weight `λ` killed by `Eᵢ` on which `Fᵢ` is nilpotent
 has nonnegative coweight `⟨λ, hᵢ⟩`. -/
