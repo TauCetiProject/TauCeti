@@ -72,6 +72,8 @@ semimartingales extend.
   path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
+* `TauCeti.SimpleProcess.integral_apply_eq_integral_apply_of_forall_eq`: the elementary integral is
+  constant along a path on an interval on which the integrator is.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`, `TauCeti.SimpleProcess.stopIndicator_integral`:
   the elementary integral commutes with stopping at any random time `τ`, with or without the
   indicator of `{⊥ < τ}`.
@@ -767,6 +769,16 @@ theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X :
   simp only [integral_apply, ← Finset.sum_sub_distrib, ← map_sub]
   refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
   rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
+
+/-- The elementary integral is constant along a path on an interval of times on which the integrator
+is constant. -/
+theorem integral_apply_eq_integral_apply_of_forall_eq (V : SimpleProcess E 𝓕) {X : ι → Ω → F}
+    {s t : ι} {ω : Ω} (hst : s ≤ t) (h : ∀ u, s ≤ u → u ≤ t → X u ω = X s ω) :
+    (V ●[B] X) t ω = (V ●[B] X) s ω := by
+  rw [← sub_eq_zero, V.integral_apply_sub_integral_apply_eq_sum X hst]
+  refine Finset.sum_eq_zero fun p _ ↦ ?_
+  rw [h _ (le_max_left _ _) (max_le hst (min_le_right _ _)),
+    h _ (le_max_left _ _) (max_le hst (min_le_right _ _)), sub_self, map_zero]
 
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
