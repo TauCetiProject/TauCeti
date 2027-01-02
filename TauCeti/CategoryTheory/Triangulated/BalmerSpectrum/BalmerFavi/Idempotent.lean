@@ -153,6 +153,12 @@ lemma isBalmerFaviIdempotent_univ : IsBalmerFaviIdempotent i univ (𝟙_ T) := b
   rw [localizingSupportedOn_univ]
   exact isLeftIdempotent_top
 
+/-- If the spectrum has at most one point, then the unit is a Balmer–Favi idempotent of it. -/
+lemma isBalmerFaviIdempotent_unit_of_subsingleton [Subsingleton (Spc K)] (P : Spc K) :
+    IsBalmerFaviIdempotent i {P} (𝟙_ T) := by
+  rw [Subsingleton.eq_univ_of_nonempty (singleton_nonempty P)]
+  exact isBalmerFaviIdempotent_univ
+
 variable [∀ (X : T) (J : Type v), PreservesColimitsOfShape (Discrete J) (tensorLeft X)]
   (hi : i.essImage.localizingClosure = ⊤)
   (h₁ : IsCompactForCoproducts (𝟙_ T)) {W W' : Set (Spc K)} {G G' : T}
