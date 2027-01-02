@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # The modules of inhomogeneous chains
@@ -31,6 +32,9 @@ If `f : A ⟶ B` and `g : B ⟶ C` compose to zero, so do the maps they induce o
 image of a chain of `A`, then the image of `u` in the chains of `C` is a cycle
 (`groupHomology.d_chainsMap_eq_zero`). This is one step of a zigzag through the chains of a complex
 of representations.
+
+The chains are exact in the coefficients: an exact sequence `A ⟶ B ⟶ C` of representations gives an
+exact sequence of chains in every degree (`groupHomology.chainsMap_id_f_exact`).
 
 The projectivity is over `k`. For representations that are projective over the group algebra `k[G]`,
 see `TauCeti.RepresentationTheory.Homological.GroupHomology.Flat`.
@@ -67,6 +71,14 @@ theorem d_chainsMap_eq_zero {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C} (h
   have h₁ := ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) g).comm m n) u
   rwa [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h,
     chainsMap_chainsMap_eq_zero hfg] at h₁
+
+/-- An exact sequence `A ⟶ B ⟶ C` of representations induces exact sequences of chains. -/
+theorem chainsMap_id_f_exact {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C}
+    (h : Function.Exact f.hom g.hom) (n : ℕ) :
+    Function.Exact ((chainsMap (MonoidHom.id G) f).f n).hom
+      ((chainsMap (MonoidHom.id G) g).f n).hom := by
+  rw [chainsMap_id_f_hom_eq_mapRange, chainsMap_id_f_hom_eq_mapRange]
+  exact Finsupp.exact_mapRange (map_zero _) (map_zero _) h
 
 /-- The inhomogeneous chains with coefficients in a representation that is projective over `k` are
 projective `k`-modules. -/

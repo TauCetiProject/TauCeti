@@ -66,6 +66,8 @@ Neither half uses a Künneth formula.
   `TauCeti.groupHomology.exteriorSquareToH2_surjective` and
   `TauCeti.groupHomology.exteriorSquareToH2_bijective`: the comparison is bijective for every
   commutative group.
+* `TauCeti.groupHomology.addMonoidHom_ext_homologicalCommutator`: a homomorphism out of `H₂(A, ℤ)`
+  is determined by its values on the classes `⟨a, b⟩`.
 
 ## References
 
@@ -331,5 +333,17 @@ theorem exteriorSquareEquivH2_symm_homologicalCommutator (a b : A) :
     (exteriorSquareEquivH2 A).symm (homologicalCommutator ℤ (Commute.all a b)) =
       ιMulti ℤ 2 ![Additive.ofMul a, Additive.ofMul b] :=
   (LinearEquiv.symm_apply_eq _).2 (by simp)
+
+/-- Two homomorphisms out of `H₂(A, ℤ)` agree if they agree on the homological commutators. -/
+theorem addMonoidHom_ext_homologicalCommutator {M : Type*} [AddMonoid M]
+    {f g : H2 (Rep.trivial ℤ A ℤ) →+ M}
+    (h : ∀ a b : A, f (homologicalCommutator ℤ (Commute.all a b)) =
+      g (homologicalCommutator ℤ (Commute.all a b))) : f = g := by
+  have hs : AddSubgroup.closure (Set.range (ιMulti ℤ 2 (M := Additive A))) = ⊤ := by
+    rw [← Submodule.span_int_eq_addSubgroupClosure, ιMulti_span, Submodule.top_toAddSubgroup]
+  refine (AddMonoidHom.cancel_right (f := (exteriorSquareToH2 A).toAddMonoidHom)
+    exteriorSquareToH2_surjective).1 (AddMonoidHom.eq_of_eqOn_dense hs ?_)
+  rintro _ ⟨v, rfl⟩
+  simpa using h (v 0).toMul (v 1).toMul
 
 end TauCeti.groupHomology

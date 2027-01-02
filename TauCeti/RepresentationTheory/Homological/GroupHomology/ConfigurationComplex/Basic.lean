@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Augmentation.Basic
 import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
@@ -70,6 +71,8 @@ proof for infinite `X` prepends instead a single point avoiding every word of th
 * `TauCeti.configurationDifferential_single`: the differential on an injective word.
 * `TauCeti.exact_configurationDifferential`: the alternating sums of faces are exact at
   `k[Fin (n + 1) ↪ X]` when `n + 1 < |X|`.
+* `TauCeti.exact_configurationDifferential_permutationAugmentation`: exactness at the points, with
+  the augmentation `k[Fin 1 ↪ X] ⟶ k`, for every `X`.
 * `TauCeti.isZero_configurationComplex_X`, `TauCeti.isZero_augmentedConfigurationComplex_X`: the
   term in degree `n` vanishes when `|X| < n + 1`, respectively `|X| < n`, since there are no
   injective words of that length.
@@ -615,6 +618,27 @@ private theorem configurationDifferential_zero_hom (c : MonoidAlgebra k (Fin 1 �
     rw [configurationDifferential_single, permutationAugmentation_apply]
     simp [Unique.eq_default (configurationFace G X _ w)]
 
+/-- **Exactness of the augmentation**: a chain of points with coefficient sum zero is the image of a
+chain of words of length `2`. This holds for every `X`, also if it has at most one point. -/
+theorem exact_configurationDifferential_permutationAugmentation :
+    Function.Exact (configurationDifferential k G X 1).hom
+      (permutationAugmentation k G (Fin 1 ↪ X)).hom := by
+  rcases lt_or_ge 1 (ENat.card X) with hX | hX
+  · -- the augmentation takes the place of the differential to `k[∅]`
+    exact fun c ↦ (by rw [configurationDifferential_zero_hom, single_eq_zero] :
+      (configurationDifferential k G X 0).hom c = 0 ↔ _).symm.trans
+        (exact_configurationDifferential k G X (n := 0) (by simpa using hX) c)
+  · -- with at most one point, the augmentation is injective
+    have : Subsingleton X := ENat.card_le_one_iff_subsingleton X |>.1 hX
+    refine fun c ↦ ⟨fun hc ↦ ⟨0, ?_⟩, ?_⟩
+    · rw [map_zero]
+      refine MonoidAlgebra.ext (Finsupp.ext fun w ↦ ?_)
+      have : Subsingleton (Fin 1 ↪ X) := Equiv.embeddingUnique.subsingleton
+      rw [c.eq_single_of_subsingleton w, permutationAugmentation_hom_single] at hc
+      simp [hc]
+    · rintro ⟨x, rfl⟩
+      exact congr(($(configurationDifferential_comp_permutationAugmentation k G X)).hom x)
+
 /-- The augmentation is onto when `X` is nonempty. -/
 private theorem epi_permutationAugmentation [Nonempty X] :
     Epi (permutationAugmentation k G (Fin 1 ↪ X)) :=
@@ -635,17 +659,14 @@ theorem augmentedConfigurationComplex_exactAt {n : ℕ} (hn : (n : ℕ∞) < ENa
     refine (ChainComplex.augment_exactAt_zero_iff _ _ _).2 ?_
     infer_instance
   | 1 =>
-    have h := exact_configurationDifferential k G X (n := 0) (by simpa using hn)
     refine (ChainComplex.augment_exactAt_one_iff _ _ _).2 <|
       (ShortComplex.exact_iff_of_iso (S₂ := ShortComplex.mk _ _
         (configurationDifferential_comp_permutationAugmentation k G X)) ?_).2 <|
-      (Rep.exact_iff_function_exact _).2 fun c ↦ ?_
-    · exact ShortComplex.isoMk (eqToIso (configurationComplex_X k G X 1))
-        (eqToIso (configurationComplex_X k G X 0)) (Iso.refl _)
-        (by dsimp only; rw [configurationComplex_d]; simp) (by simp)
-    -- exactness at `k[Fin 1 ↪ X]`, with the augmentation in place of the differential to `k[∅]`
-    exact (by rw [configurationDifferential_zero_hom, single_eq_zero] :
-      (configurationDifferential k G X 0).hom c = 0 ↔ _).symm.trans (h c)
+      (Rep.exact_iff_function_exact _).2
+        (exact_configurationDifferential_permutationAugmentation k G X)
+    exact ShortComplex.isoMk (eqToIso (configurationComplex_X k G X 1))
+      (eqToIso (configurationComplex_X k G X 0)) (Iso.refl _)
+      (by dsimp only; rw [configurationComplex_d]; simp) (by simp)
   | n + 2 =>
     exact (ChainComplex.augment_exactAt_add_two_iff _ _ _ n).2
       (configurationComplex_exactAt k G X (by exact_mod_cast hn))

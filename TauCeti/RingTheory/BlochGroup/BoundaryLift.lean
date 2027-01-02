@@ -70,7 +70,8 @@ occurs with an even coefficient.
 * `TauCeti.d_rankTwoLiftOne`, `TauCeti.rankTwo_d3_lift`: `d y = ∂ (1 ⊗ (0, ∞, 1, a))` and
   `d u = ∂ y`, as equalities of chains.
 * `TauCeti.isIso_rankTwoPointsToTorus`: for an infinite field, the map
-  `Hₙ(GL₂(F), k[ℙ¹(F)]) ⟶ Hₙ(Fˣ × Fˣ, k)` is an isomorphism.
+  `Hₙ(GL₂(F), k[ℙ¹(F)]) ⟶ Hₙ(Fˣ × Fˣ, k)` is an isomorphism. So is its section, the map of the
+  point `0` (`TauCeti.isIso_fixedPointMap_torusToGL`).
 * `TauCeti.rankTwo_d3_shapiro`: the class `ξ(a)`, over every commutative ring `k`.
 * `TauCeti.h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle`: the Künneth coordinates of `ξ(a)`
   for `k = ℤ`.
@@ -744,6 +745,28 @@ instance isIso_rankTwoPointsToTorus [Infinite F] (n : ℕ) : IsIso (rankTwoPoint
   have h := map_torusHom_comp_inv_comp_rankTwoPointsToTorus (F := F) k n
   rw [← Category.assoc] at h
   exact IsIso.of_isIso_fac_left h
+
+variable (F) in
+/-- The map of the point `0`, from the homology of the torus to that of `GL₂(F)` with coefficients
+in the points of the projective line, is a section of `TauCeti.rankTwoPointsToTorus`. -/
+@[reassoc (attr := simp)]
+theorem fixedPointMap_torusToGL_comp_rankTwoPointsToTorus (n : ℕ) :
+    fixedPointMap k (GL2Borel.torusToGL F) (zeroEmbedding F)
+        (range_torusToGL_le_stabilizer_zeroEmbedding F) n ≫ rankTwoPointsToTorus F k n = 𝟙 _ := by
+  rw [← map_torusHom_comp_inv_comp_rankTwoPointsToTorus, ofMulActionStabilizerEquivIso_inv,
+    Category.assoc, map_trivial_comp_map_assoc, fixedPointMap_def, Category.assoc]
+  refine congrArg (· ≫ _) (map_trivial_congr k (MonoidHom.ext fun t ↦ Subtype.ext ?_) n)
+  rw [MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
+  exact (GL2Borel.torusToGL_apply t).trans ((GL2Borel.coe_torusHom_eq_diagonal t).symm.trans
+    (MulEquiv.subgroupCongr_symm_apply (stabilizer_zeroEmbedding F) _).symm)
+
+variable (F) in
+/-- For an infinite field, the map of the point `0` is an isomorphism from the homology of the torus
+to that of `GL₂(F)` with coefficients in the points of the projective line. -/
+instance isIso_fixedPointMap_torusToGL [Infinite F] (n : ℕ) :
+    IsIso (fixedPointMap k (GL2Borel.torusToGL F) (zeroEmbedding F)
+      (range_torusToGL_le_stabilizer_zeroEmbedding F) n) :=
+  IsIso.of_isIso_fac_right (fixedPointMap_torusToGL_comp_rankTwoPointsToTorus F k n)
 
 /-- The map to the homology of the torus is induced by an explicit chain map. -/
 private theorem rankTwoPointsToTorus_eq (n : ℕ) :

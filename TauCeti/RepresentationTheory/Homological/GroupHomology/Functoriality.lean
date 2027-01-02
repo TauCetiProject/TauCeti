@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.Algebra.Category.ModuleCat.Finsupp
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -58,6 +59,8 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
 * `TauCeti.groupHomology.epi_map_1_of_surjective`,
   `TauCeti.groupHomology.mono_map_1_of_bijective`: with trivial coefficients, surjectivity and
   injectivity on `H₁` from the map on abelianizations.
+* `Group.IsAbelianization.h1AddEquiv_map`: the isomorphism of `H₁(G, ℤ)` with an abelianization of
+  `G` is natural in `G`.
 * `TauCeti.groupHomology.isIso_map_0_of_bijective`: with trivial coefficients, homomorphisms
   induce isomorphisms on `H₀`.
 * `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
@@ -274,6 +277,29 @@ theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
     Subsingleton (groupHomology (Rep.trivial R G R) n) :=
   (mapIso (A := Rep.trivial R G R) (B := Rep.trivial R H R) e (LinearEquiv.refl R R)
     (fun _ ↦ by ext; simp) n).toLinearEquiv.toEquiv.subsingleton
+
+/-- **Naturality of `Group.IsAbelianization.h1AddEquiv`**: for abelianizations `f : G →* A` and
+`g : H →* B`, the map `H₁(G, ℤ) → H₁(H, ℤ)` induced by `φ : G →* H` is the map `A → B` induced by
+`φ`. -/
+@[simp]
+theorem _root_.Group.IsAbelianization.h1AddEquiv_map {G H : Type} {A B : Type*} [Group G] [Group H]
+    [Group A] [Group B] {f : G →* A} {g : H →* B} (hf : Group.IsAbelianization f)
+    (hg : Group.IsAbelianization g) (φ : G →* H) (y : H1 (Rep.trivial ℤ G ℤ)) :
+    hg.h1AddEquiv (map φ (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ φ).toRes 1 y) =
+      (hf.map hg φ).toAdditive (hf.h1AddEquiv y) := by
+  obtain ⟨a, rfl⟩ := hf.h1AddEquiv.symm.surjective y
+  obtain ⟨x, hx⟩ := hf.surjective a.toMul
+  obtain rfl : Additive.ofMul (f x) = a := congrArg Additive.ofMul hx
+  -- the class of `[x]` goes to the class of `[φ x]`
+  have h : map φ (Rep.isIntertwiningMap_trivial (R := ℤ) ℤ φ).toRes 1
+      (hf.h1AddEquiv.symm (Additive.ofMul (f x))) =
+        hg.h1AddEquiv.symm (Additive.ofMul (g (φ x))) := by
+    rw [hf.h1AddEquiv_symm_ofMul, hg.h1AddEquiv_symm_ofMul, ← mkH1OfIsTrivial_apply,
+      ← mkH1OfIsTrivial_apply, map_mkH1OfIsTrivial,
+      Representation.IsIntertwiningMap.toRes_hom_apply]
+    simp
+  rw [h, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+  simp
 
 end IsTrivial
 

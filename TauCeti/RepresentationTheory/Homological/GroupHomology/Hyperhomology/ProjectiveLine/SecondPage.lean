@@ -406,9 +406,8 @@ torus goes to `a * b`
 def secondPageXZeroOneEquiv :
     ((projectiveLineSpectralSequence ℤ F).page 3).X (-((1 : ℕ) : ℤ) - 2 * (0 : ℕ), (0 : ℕ)) ≃+
       Additive Fˣ :=
-  (secondPageXZeroOneIso ℤ F).toLinearEquiv.toAddEquiv.trans <|
-    (groupHomology.H1AddEquivOfIsTrivial (Rep.trivial ℤ Fˣ ℤ)).trans <|
-      (TensorProduct.rid ℤ _).toAddEquiv.trans Group.Abelianization.equivOfComm.symm.toAdditive
+  (secondPageXZeroOneIso ℤ F).toLinearEquiv.toAddEquiv.trans
+    (Group.IsAbelianization.id (G := Fˣ)).h1AddEquiv
 
 -- Not a `simp` lemma: `simp` first rewrites the numerals in the position of the term `E²_(0,1)`,
 -- and then the left-hand side no longer matches. Use it with `rw` or `simp only`.
@@ -427,11 +426,9 @@ theorem secondPageXZeroOneEquiv_torusToSecondPage (a b : Fˣ) :
     rw [← ModuleCat.comp_apply, torusToSecondPage_comp_secondPageXZeroOneIso_hom,
       map_mkH1OfIsTrivial, Representation.IsIntertwiningMap.toRes_hom_apply]
     simp
-  have h' := (groupHomology.H1AddEquivOfIsTrivial (Rep.trivial ℤ Fˣ ℤ)).apply_symm_apply
-    (Additive.ofMul (Group.Abelianization.of (a * b)) ⊗ₜ[ℤ] (1 : ℤ))
-  rw [groupHomology.H1AddEquivOfIsTrivial_symm_tmul, ← groupHomology.mkH1OfIsTrivial_apply] at h'
-  rw [secondPageXZeroOneEquiv, AddEquiv.trans_apply, h, AddEquiv.trans_apply, h']
-  simp
+  rw [secondPageXZeroOneEquiv, AddEquiv.trans_apply, h,
+    groupHomology.mkH1OfIsTrivial_apply,
+    Group.IsAbelianization.h1AddEquiv_H1π_single, zpow_one, MonoidHom.id_apply]
 
 /-- **The integral term `E²_(0,2)`.** For infinite `F`, it is
 `⋀²Fˣ × (Fˣ ⊗ Fˣ) / ⟨a ⊗ b + b ⊗ a⟩`. On classes coming from the torus the isomorphism is

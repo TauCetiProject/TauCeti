@@ -24,10 +24,15 @@ of these two columns. In terms of the spectral sequence of the filtration by col
 the part of `H_(n+1)(Tot K)` which comes from the rows `q > 0`, and the conditions are on its first
 page. The terms of `L` in the columns beyond `1` do not matter.
 
+If the homology of the columns is exact at the column `1` as well, only the column `0` is left, and
+it suffices that `φ` is onto on the homology of that column.
+
 ## Main results
 
 * `HomologicalComplex₂.mem_range_homologyMap_total_map_of_homologyMap_totalRowAugmentation_eq_zero`:
   the statement above.
+* `mem_range_homologyMap_total_map_of_surjective_column_zero`, in the namespace
+  `HomologicalComplex₂`: the variant in which only the column `0` is left.
 
 ## References
 
@@ -165,6 +170,18 @@ private lemma IsRepresentedIn.of_succ {n j q : ℕ} (hq : j + 1 + q = n + 1)
       rw [map_neg, map_zsmul, smul_neg, TauCeti.neg_one_pow_smul_neg_one_pow_smul, hv,
         ← sub_eq_add_neg, sub_sub_cancel])
   exact isRepresentedIn_of_component_sub_d_eq_zero z w hw
+
+/-- If the homology of the columns is exact at the columns beyond `m`, in the rows beyond `0`, a
+class represented in the columns up to `n` is represented in the columns up to `m`. -/
+private lemma IsRepresentedIn.of_exact {n m : ℕ} (hm : m ≤ n)
+    (hrow : ∀ p q, m ≤ p → p + q + 1 = n →
+      Function.Exact (HomologicalComplex.homologyMap (K.d (p + 2) (p + 1)) (q + 1)).hom
+        (HomologicalComplex.homologyMap (K.d (p + 1) p) (q + 1)).hom)
+    {y : (K.total (down ℕ)).homology (n + 1)} (hy : IsRepresentedIn n y n) :
+    IsRepresentedIn n y m := by
+  refine Nat.decreasingInduction' (motive := IsRepresentedIn n y) (fun j hj hj' ih ↦ ?_) hm hy
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt hj
+  exact ih.of_succ (q := q + 1) (by omega) (hrow j q hj' rfl)
 
 variable {L : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ)} (φ : L ⟶ K)
 
@@ -307,18 +324,24 @@ private lemma d_twoColumns {n : ℕ} {a : (K.X 1).X n} {b : (K.X 0).X (n + 1)}
     rw [component_one_d_twoColumns, ha, neg_zero]
   · exact component_d_twoColumns_of_lt a b h hp
 
-/-- A class represented in the columns `0` and `1` comes from `L`, when `φ` is onto on the homology
-of the column `1` in degree `n`, injective on the homology of the column `0` in degree `n` and onto
-on it in degree `n + 1`. -/
-private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homology (n + 1)}
-    (hy : IsRepresentedIn n y 1)
-    (h₁ : Function.Surjective (HomologicalComplex.homologyMap (φ.f 1) n).hom)
-    (h₀ : Function.Injective (HomologicalComplex.homologyMap (φ.f 0) n).hom)
-    (h₀' : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom) :
-    y ∈ LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
-  obtain ⟨z, rfl, hz⟩ := hy
-  obtain ⟨a, b, v, w, ha, hab, hc₁, hc₀⟩ := exists_components_of_isRepresentedIn_one φ h₁ h₀ h₀'
-    (LinearMap.mem_ker.1 z.property) hz
+/-- The class of a cycle `z` in the columns `0` and `1` comes from `L`, if `z` is the image of the
+cycle with components `a` and `b` of `L` up to the boundary of an element with components `v` and
+`-w`. -/
+private lemma moduleCatKerHomologyClass_mem_range_of_components {n : ℕ}
+    (z : LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom)
+    (hz : ∀ p q (h : p + q = n + 1), 1 < p → (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom z) = 0)
+    {a : (L.X 1).X n} {b : (L.X 0).X (n + 1)} {v : (K.X 1).X (n + 1)} {w : (K.X 0).X (n + 2)}
+    (ha : ∀ q, ((L.X 1).d n q).hom a = 0)
+    (hab : ((L.d 1 0).f n).hom a + ((L.X 0).d (n + 1) n).hom b = 0)
+    (hc₁ : (K.πTotalProduct (down ℕ) 1 n _ (add_comm 1 n)).hom
+      ((K.totalToTotalProduct.f _).hom z) =
+        ((φ.f 1).f n).hom a + ((K.X 1).d (n + 1) n).hom v)
+    (hc₀ : (K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+      ((K.totalToTotalProduct.f _).hom z) = ((φ.f 0).f (n + 1)).hom b -
+        ((K.d 1 0).f (n + 1)).hom v + ((K.X 0).d (n + 2) (n + 1)).hom w) :
+    HomologicalComplex.moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ n) z ∈
+      LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
   have hzx : ((K.total (down ℕ)).d (n + 2) (n + 1)).hom (twoColumns v (-w)) =
       ((total.map φ (down ℕ)).f (n + 1)).hom (twoColumns a b) - z := by
     refine total_ext_components fun p q h ↦ ?_
@@ -337,6 +360,46 @@ private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homo
   exact (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans
     (((K.total (down ℕ)).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ (n + 1)) _ _).2
       ⟨_, hzx⟩)
+
+/-- A class represented in the columns `0` and `1` comes from `L`, when `φ` is onto on the homology
+of the column `1` in degree `n`, injective on the homology of the column `0` in degree `n` and onto
+on it in degree `n + 1`. -/
+private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homology (n + 1)}
+    (hy : IsRepresentedIn n y 1)
+    (h₁ : Function.Surjective (HomologicalComplex.homologyMap (φ.f 1) n).hom)
+    (h₀ : Function.Injective (HomologicalComplex.homologyMap (φ.f 0) n).hom)
+    (h₀' : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom) :
+    y ∈ LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
+  obtain ⟨z, rfl, hz⟩ := hy
+  obtain ⟨a, b, v, w, ha, hab, hc₁, hc₀⟩ := exists_components_of_isRepresentedIn_one φ h₁ h₀ h₀'
+    (LinearMap.mem_ker.1 z.property) hz
+  exact moduleCatKerHomologyClass_mem_range_of_components φ z hz ha hab hc₁ hc₀
+
+/-- A class represented in the column `0` comes from `L`, when `φ` is onto on the homology of that
+column. -/
+private lemma IsRepresentedIn.mem_range_of_surjective {n : ℕ}
+    {y : (K.total (down ℕ)).homology (n + 1)} (hy : IsRepresentedIn n y 0)
+    (h₀ : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom) :
+    y ∈ LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom := by
+  obtain ⟨z, rfl, hz⟩ := hy
+  obtain ⟨c, hc⟩ := h₀ (HomologicalComplex.moduleCatKerHomologyClass _
+    (ChainComplex.next_nat_succ n) ⟨(K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+        ((K.totalToTotalProduct.f _).hom z),
+      K.d_πTotalProduct_totalToTotalProduct_eq_zero_of_d_eq_zero _
+        (LinearMap.mem_ker.1 z.property) (fun q h ↦ hz 1 q h one_pos) _⟩)
+  obtain ⟨b, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _
+    (ChainComplex.next_nat_succ n) c
+  replace hc := (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ b).symm.trans hc
+  obtain ⟨w, hw⟩ := ((K.X 0).moduleCatKerHomologyClass_eq_iff (p := n + 2) _
+    (ChainComplex.prev ℕ (n + 1)) _ _).1 hc
+  dsimp only at hw
+  refine moduleCatKerHomologyClass_mem_range_of_components φ z
+    (fun p q h hp ↦ hz p q h (by omega)) (a := 0) (b := b) (v := 0) (w := -w)
+    (fun _ ↦ map_zero _) ?_ ?_ ?_
+  · rw [map_zero, zero_add]
+    exact b.property
+  · rw [hz _ _ _ one_pos, map_zero, map_zero, add_zero]
+  · rw [map_zero, sub_zero, map_neg, hw, neg_sub, add_sub_cancel]
 
 /-- **Classes of a total complex which come from a map of bicomplexes.** Let `φ : L ⟶ K` be a map
 of first-quadrant bicomplexes of modules, and `ε` an augmentation of the row `0` of `K` by `E` such
@@ -365,9 +428,30 @@ theorem mem_range_homologyMap_total_map_of_homologyMap_totalRowAugmentation_eq_z
   rcases Nat.eq_zero_or_pos n with rfl | hpos
   · obtain ⟨z, h, hz⟩ := hn
     exact ⟨z, h, fun p q hpq hp ↦ hz p q hpq (by omega)⟩
-  refine Nat.decreasingInduction' (motive := IsRepresentedIn n y) (fun j hj hj' ih ↦ ?_) hpos hn
-  obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' hj'
-  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt hj
-  exact ih.of_succ (q := q + 1) (by omega) (hrow p q (by omega))
+  refine hn.of_exact hpos fun p q hp h ↦ ?_
+  obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' hp
+  exact hrow p q (by omega)
+
+/-- **Classes of a total complex which come from the column `0`.** Let `φ : L ⟶ K` be a map of
+first-quadrant bicomplexes of modules, and `ε` an augmentation of the row `0` of `K` by `E` such
+that `K_(p,1) ⟶ K_(p,0) ⟶ E_p ⟶ 0` is exact for every `p`. A class `y` of `H_(n+1)(Tot K)` whose
+image in `H_(n+1)(E)` vanishes comes from `H_(n+1)(Tot L)`, provided that, for the homology
+`H_q(K_p)` of the columns,
+
+* `H_q(K_(p+1)) ⟶ H_q(K_p) ⟶ H_q(K_(p-1))` is exact for `p + q = n + 1` with `p ≥ 1` and `q ≥ 1`;
+* `H_(n+1)(L_0) ⟶ H_(n+1)(K_0)` is onto. -/
+theorem mem_range_homologyMap_total_map_of_surjective_column_zero
+    {E : ChainComplex (ModuleCat.{v} R) ℕ} (ε : K.flip.X 0 ⟶ E) (hε : K.flip.d 1 0 ≫ ε = 0)
+    (hexact : ∀ p, Function.Exact ((K.X p).d 1 0).hom (ε.f p).hom)
+    (hsurj : ∀ p, Function.Surjective (ε.f p).hom) {n : ℕ}
+    (hrow : ∀ p q, p + q + 1 = n →
+      Function.Exact (HomologicalComplex.homologyMap (K.d (p + 2) (p + 1)) (q + 1)).hom
+        (HomologicalComplex.homologyMap (K.d (p + 1) p) (q + 1)).hom)
+    (h₀ : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom)
+    {y : (K.total (down ℕ)).homology (n + 1)}
+    (hy : HomologicalComplex.homologyMap (K.totalRowAugmentation ε hε) (n + 1) y = 0) :
+    y ∈ LinearMap.range (HomologicalComplex.homologyMap (total.map φ (down ℕ)) (n + 1)).hom :=
+  ((isRepresentedIn_of_homologyMap_eq_zero ε hε hexact hsurj n y hy).of_exact n.zero_le
+    fun p q _ ↦ hrow p q).mem_range_of_surjective φ h₀
 
 end HomologicalComplex₂
