@@ -7,11 +7,15 @@ module
 
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
-# Conjugates and traces of compact open subgroups of invertible pro-order
+# Images and traces of compact open subgroups of invertible pro-order
+
+The image of an open subgroup of invertible pro-order under a continuous open homomorphism again has
+invertible pro-order.
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
@@ -20,6 +24,7 @@ nonarchimedean subgroup `N`, if `H ⊓ N` is closed in `N`.
 
 ## Main results
 
+* `TauCeti.HasUnitProOrder.map_openSubgroup`: the image under a continuous open homomorphism.
 * `TauCeti.HasUnitProOrder.smul_compactOpenSubgroup`: the image under a continuous automorphism.
 * `TauCeti.HasUnitProOrder.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`.
 -/
@@ -29,6 +34,18 @@ public section
 namespace TauCeti
 
 variable {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+
+/-- The image of an open subgroup of invertible pro-order under a continuous open homomorphism has
+invertible pro-order. -/
+theorem HasUnitProOrder.map_openSubgroup {N : Type*} [Group N] [TopologicalSpace N]
+    {U : OpenSubgroup G} (h : HasUnitProOrder A U) {φ : G →* N} (hφ : Continuous φ)
+    (hφo : IsOpenMap φ) : HasUnitProOrder A (U.map φ hφo) := by
+  have key : HasUnitProOrder A (U.map φ hφo : Subgroup N) := by
+    rw [OpenSubgroup.toSubgroup_map]
+    exact h.of_surjective (φ.subgroupMap U) ((hφ.comp continuous_subtypeVal).subtype_mk _)
+      (φ.subgroupMap_surjective U)
+  -- an open subgroup and its underlying subgroup are the same topological group
+  exact key
 
 /-- The image of a compact open subgroup of invertible pro-order under a continuous automorphism of
 the ambient group has invertible pro-order. For `φ = ContinuousAut.conj g` this is the conjugate

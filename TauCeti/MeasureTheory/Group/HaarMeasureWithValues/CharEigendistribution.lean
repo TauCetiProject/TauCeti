@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.RepresentationTheory.Smooth.CompactSupport.CentralCharacter
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.LocallyConstant.Distribution.Basic

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import Mathlib.Data.Set.Pointwise.Support
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Algebra.Group.CompactOpens
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -45,6 +46,8 @@ For `X = G` acting on itself on the right, this gives the right regular represen
 * `TauCeti.support_compactlySupportedRep_apply`: translation by `g` moves the support by `g`.
 * `TauCeti.compactlySupportedRep_apply_compactOpenIndicator`: translating the indicator `1_K • m`
   by `g` gives `1_{gK} • m`.
+* `TauCeti.smulLocallyConstant_compactlySupportedRep`: multiplication by a smooth character `ψ`
+  commutes with left translation by `g` up to the factor `ψ(g)`.
 * `TauCeti.compactlySupportedRep_conjAct`: on a group, conjugation of test functions is left
   translation after right translation.
 
@@ -140,6 +143,18 @@ instance isSmooth_compactlySupportedRep [TopologicalSpace G] [IsTopologicalGroup
       (continuous_snd.smul continuous_fst) (one_smul G) fun _ _ ↦ inv_smul_smul _ _).mono
       fun g hg ↦ Representation.mem_stabilizer.2 <| Subtype.ext <| LocallyConstant.ext fun x ↦ by
         simpa using (hg (g⁻¹ • x)).symm
+
+/-- Multiplication by a smooth character `ψ` of `G` commutes with left translation by `g` up to the
+factor `ψ(g)`: `(λ_g f) ψ = ψ(g) λ_g(f ψ)`. -/
+theorem smulLocallyConstant_compactlySupportedRep {A G : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {ψ : G →* Aˣ}
+    (hψ : IsSmoothCharacter ψ) (g : G) (f : LocallyConstant.compactlySupported A G A) :
+    LocallyConstant.compactlySupported.smulLocallyConstant (compactlySupportedRep A G G A g f)
+        hψ.toLocallyConstant =
+      (ψ g : A) • compactlySupportedRep A G G A g
+        (LocallyConstant.compactlySupported.smulLocallyConstant f hψ.toLocallyConstant) := by
+  ext x
+  simp [mul_left_comm (ψ g : A)]
 
 section RightRegular
 

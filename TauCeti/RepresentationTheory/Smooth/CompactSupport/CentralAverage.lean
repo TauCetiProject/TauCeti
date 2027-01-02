@@ -38,9 +38,9 @@ integral `TauCeti.twistedIntegral`, which is a map to a compactly induced repres
 * `TauCeti.HaarMeasureWithValues.averageMod_apply`: the value of `f^χ` as an integral over `Z`.
 * `TauCeti.HaarMeasureWithValues.averageMod_compactlySupportedRep`: averaging commutes with left
   translation by `G`.
-* `TauCeti.HaarMeasureWithValues.averageMod_smulLocallyConstant_apply`: the average of the product of
-  `f` with a function that has a central character `θ`, with the twist by a smooth character of `G`
-  and the projection formula as special cases.
+* `TauCeti.HaarMeasureWithValues.averageMod_smulLocallyConstant_apply`: the average of the product
+  of `f` with a function that has a central character `θ`, with the twist by a smooth character of
+  `G` and the projection formula as special cases.
 * `TauCeti.HaarMeasureWithValues.toQuotient_averageMod_one`: for the trivial character, the average
   is the integral along the cosets of `Z`.
 * `TauCeti.HaarMeasureWithValues.averageMod_surjective`: averaging is surjective if `G` is
@@ -154,16 +154,17 @@ theorem averageMod_smulLocallyConstant_apply {χ' θ : Z →* Aˣ} (hχ' : IsSmo
   rw [averageMod_apply, averageMod_apply, mul_comm, ← smul_eq_mul, ← map_smul]
   congr 1
   ext z
-  have hz : ((χ' z)⁻¹ : Aˣ) = (χ z)⁻¹ * (θ z)⁻¹ := by rw [h, mul_inv]
+  have hz : (θ z : A) * ((χ' z)⁻¹ : Aˣ) = ((χ z)⁻¹ : Aˣ) := by
+    rw [← Units.val_mul, h, mul_inv_rev, mul_inv_cancel_left]
   simp only [smulLocallyConstant_apply, cosetSlice_apply, IsSmoothCharacter.coe_toLocallyConstant,
-    inv_apply, hz, hF.apply_mul, Units.val_mul, smul_eq_mul, SetLike.val_smul, smul_apply]
-  rw [show ∀ a b c d e : A, a * (b * c) * (d * e) = c * (a * d) * (b * e) by intros; ring,
-    Units.mul_inv, mul_one]
+    inv_apply, hF.apply_mul, ← hz, smul_eq_mul, SetLike.val_smul, smul_apply]
+  ring
 
 /-- **Twisting.** Averaging against `χ' = χ ψ|_Z` the product of `f` with a smooth character `ψ` of
 `G` gives the product of the average of `f` with `ψ`. -/
-theorem averageMod_smulLocallyConstant {χ' : Z →* Aˣ} (hχ' : IsSmoothCharacter χ') {ψ : G →* Aˣ}
-    (hψ : IsSmoothCharacter ψ) (h : ∀ z : Z, χ' z = χ z * ψ z) (f : compactlySupported A G A) :
+theorem averageMod_smulLocallyConstant_eq_mulCharacter {χ' : Z →* Aˣ}
+    (hχ' : IsSmoothCharacter χ') {ψ : G →* Aˣ} (hψ : IsSmoothCharacter ψ)
+    (h : ∀ z : Z, χ' z = χ z * ψ z) (f : compactlySupported A G A) :
     averageMod hχ' ν (smulLocallyConstant f hψ.toLocallyConstant) =
       compactlySupportedMod.mulCharacter hψ h (averageMod hχ ν f) := by
   ext g
@@ -185,7 +186,7 @@ theorem toQuotient_averageMod_one (f : compactlySupported A G A) :
 
 /-- **Projection formula.** If `F` has central character `χ`, then the average against `χ` of the
 product of a test function `f` with `F` is `F` times the integral of `f` along the cosets of `Z`. -/
-theorem averageMod_smulLocallyConstant_apply_of_hasCentralCharacter
+theorem averageMod_smulLocallyConstant_apply_eq_cosetIntegral_mul
     (f : compactlySupported A G A) {F : LocallyConstant G A}
     (hF : HasCentralCharacter Z χ F) (g : G) :
     (averageMod hχ ν (smulLocallyConstant f F) : LocallyConstant G A) g =
@@ -202,8 +203,8 @@ variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [Nonarchi
   {χ : Z →* Aˣ} (hχ : IsSmoothCharacter χ) {ν : HaarMeasureWithValues A Z} {U₀ : OpenSubgroup Z}
   {hU₀ : IsCompact (U₀ : Set Z)}
 
-/-- **Averaging is surjective**: if `G` is nonarchimedean and `ν` gives some compact open subgroup of
-`Z` a unit volume, then every test function with central character `χ` is the average of a test
+/-- **Averaging is surjective**: if `G` is nonarchimedean and `ν` gives some compact open subgroup
+of `Z` a unit volume, then every test function with central character `χ` is the average of a test
 function with compact support. -/
 theorem averageMod_surjective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) :
     Surjective (averageMod hχ ν) := fun F ↦ by
@@ -212,7 +213,7 @@ theorem averageMod_surjective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) :
     (compactlySupportedMod.isCompact_image_support F) hF.isClopen_image_support.isOpen
   refine ⟨smulLocallyConstant f F, ?_⟩
   ext g
-  rw [averageMod_smulLocallyConstant_apply_of_hasCentralCharacter hχ ν f hF]
+  rw [averageMod_smulLocallyConstant_apply_eq_cosetIntegral_mul hχ ν f hF]
   by_cases hg : (F : LocallyConstant G A) g = 0
   · simp [hg]
   · rw [hf g ⟨g, hg, rfl⟩, one_mul]

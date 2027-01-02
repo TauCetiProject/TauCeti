@@ -156,7 +156,8 @@ theorem ofInvariant_apply [ContinuousConstSMul G G] (L : compactlySupported A G 
 /-- Integration against the Haar measure of an invariant functional is the functional. -/
 @[simp]
 theorem integral_ofInvariant [ContinuousConstSMul G G] (L : compactlySupported A G A →ₗ[A] A)
-    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) : (ofInvariant L hL).integral = L := by
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) :
+    (ofInvariant L hL).integral = L := by
   rw [← CompactOpensAddContent.equivDual_apply]
   exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
 

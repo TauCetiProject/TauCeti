@@ -12,9 +12,12 @@ public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.LinearIndepe
 /-!
 # Traces with a fixed central character and averages over the centre
 
-Let `Z` be a closed normal subgroup of a locally profinite group `G`, for instance a closed subgroup
-of the centre, and let `ρ` be a smooth representation of `G` on which `Z` acts through a character
-`ω`. A test function `f` with compact support acts on `ρ` by an integral over `G`. Its average
+Let `G` be a Hausdorff topological group with arbitrarily small compact open subgroups of pro-order
+invertible in the coefficients (`TauCeti.HasCofinalUnitProOrder`); over a field of characteristic
+zero this says that `G` is locally profinite. Let `Z` be a closed normal subgroup of `G`, for
+instance a closed subgroup of the centre, and let `ρ` be a smooth representation of `G` on which `Z`
+acts through a character `ω`. A test function `f` with compact support acts on `ρ` by an integral
+over `G`. Its average
 
 `f^ω(g) = ∫_Z ω(z) f(g z) dν(z)`
 
@@ -67,7 +70,8 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologi
   (hρ : ∀ (z : Z) v, ρ z v = ω z • v) (hG : HasCofinalUnitProOrder A G)
 
 /-- **The trace of an average.** If `Z` acts on `ρ` through `ω`, then the trace of the average of
-`f` against `ω⁻¹` is the trace of `f`. -/
+`f` against `ω⁻¹`, for a Haar measure `μ` on `G ⧸ Z`, is the trace of `f` for the Haar measure on
+`G` attached to `ν` and `μ` by Weil's formula. -/
 theorem traceDistributionMod_averageMod (hω : IsSmoothCharacter ω) (f : compactlySupported A G A)
     (ν : HaarMeasureWithValues A Z) (μ : HaarMeasureWithValues A (G ⧸ Z)) :
     ρ.traceDistributionMod hρ hG (averageMod hω.inv ν f) μ =
@@ -89,7 +93,8 @@ variable {k G : Type*} [Field k] [IsAlgClosed k] [Group G] [TopologicalSpace G]
   [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] {ρ : ∀ i, Representation k G (V i)}
   [∀ i, (ρ i).IsSmooth] [∀ i, (ρ i).IsIrreducible] [∀ i, (ρ i).HasFiniteProjectiveInvariants]
 
-/-- **Linear independence of characters with a fixed central character.** Let `ρ_i` be pairwise
+/-- **Linear independence of characters with a fixed central character.** Let `G` have arbitrarily
+small compact open subgroups of pro-order invertible in `k`, and let `ρ_i` be pairwise
 non-isomorphic irreducible smooth representations over an algebraically closed field, whose
 invariants under compact open subgroups of invertible pro-order are finite-dimensional, and on which
 `Z` acts through the same character `ω`. Their trace distributions, as linear forms on the test
@@ -125,8 +130,9 @@ variable {k G V W : Type*} [Field k] [CharZero k] [Group G] [TopologicalSpace G]
   [σ.HasFiniteProjectiveInvariants]
 
 /-- **An irreducible representation is determined by its traces on test functions with the inverse
-central character.** Over a field of characteristic zero, let `ρ` and `σ` be irreducible smooth
-representations, whose invariants under compact open subgroups of invertible pro-order are
+central character.** Let `k` be a field of characteristic zero, let `G` have arbitrarily small
+compact open subgroups of pro-order invertible in `k`, and let `ρ` and `σ` be irreducible smooth
+representations over `k`, whose invariants under compact open subgroups of invertible pro-order are
 finite-dimensional, and on which `Z` acts through the same character `ω`. If their trace
 distributions agree on all test functions with central character `ω⁻¹`, for one nonzero Haar measure
 on `G ⧸ Z`, they are equivalent. -/
