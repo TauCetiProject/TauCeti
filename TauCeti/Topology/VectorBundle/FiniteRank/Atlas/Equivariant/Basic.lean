@@ -120,6 +120,22 @@ theorem mk_act_congr (α : A.LinearAction G) (g : G) {x x' : X} {v : A.Fiber x}
   congrArg (fun p : TotalSpace Unit A.Fiber ↦
     (⟨g • p.proj, α.act g p.proj p.snd⟩ : TotalSpace Unit A.Fiber)) h
 
+section Group
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [MulAction H X]
+
+/-- Moving a vector by `g⁻¹` and then by `g` gives it back, as a point of the total space. -/
+theorem mk_act_act_inv (α : A.LinearAction H) (g : H) (x : X) (v : A.Fiber x) :
+    (⟨g • g⁻¹ • x, α.act g (g⁻¹ • x) (α.act g⁻¹ x v)⟩ : TotalSpace Unit A.Fiber) = ⟨x, v⟩ := by
+  rw [← α.mk_act_mul, mul_inv_cancel, α.mk_act_one]
+
+/-- Moving a vector by `g` and then by `g⁻¹` gives it back, as a point of the total space. -/
+theorem mk_act_inv_act (α : A.LinearAction H) (g : H) (x : X) (v : A.Fiber x) :
+    (⟨g⁻¹ • g • x, α.act g⁻¹ (g • x) (α.act g x v)⟩ : TotalSpace Unit A.Fiber) = ⟨x, v⟩ := by
+  rw [← α.mk_act_mul, inv_mul_cancel, α.mk_act_one]
+
+end Group
+
 /-- The fibre map of an action from the fibre over `x` to the fibre over `g • x`, as a continuous
 linear map. Linear maps between finite coordinate spaces are continuous, without assuming
 completeness of `𝕜`. -/

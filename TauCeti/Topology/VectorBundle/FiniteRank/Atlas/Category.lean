@@ -123,6 +123,13 @@ def fiberCLM (f : A ⟶ D) (x : X) : A.Fiber x →L[𝕜] D.Fiber x :=
 @[simp] theorem fiberCLM_apply (f : A ⟶ D) (x : X) (v : A.Fiber x) :
     f.fiberCLM x v = f.fiberMap x v := (rfl)
 
+/-- The map on total spaces given by the continuous linear fibre maps of a morphism is
+continuous. -/
+theorem continuous_totalSpaceMk_fiberCLM (f : A ⟶ D) :
+    Continuous fun p : TotalSpace Unit A.Fiber ↦
+      TotalSpace.mk' (E := D.Fiber) Unit p.proj (f.fiberCLM p.proj p.snd) :=
+  f.continuous_totalSpaceMap.congr fun p ↦ by rw [fiberCLM_apply]
+
 end Hom
 
 @[simp] theorem fiberCLM_id (A : FiniteRankAtlas 𝕜 X) (x : X) :
