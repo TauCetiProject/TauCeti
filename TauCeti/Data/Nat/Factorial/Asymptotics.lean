@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Topology.Algebra.Order.Field
+public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Choose
 import Mathlib.Data.Nat.Factorial.BigOperators
 
 /-!
@@ -65,3 +67,14 @@ theorem Filter.Tendsto.natCast_descFactorial_add_one_div_mul_pow {ι 𝕜 : Type
   have h := Nat.succ_descFactorial_succ (p i - 1) k
   rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi)] at h
   rw [h, Nat.cast_mul, mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hi)]
+
+/-- If the trial count tends to infinity and its product with a weight converges to `r`,
+the order-`k` falling factorial times the `k`th power of that weight converges to `r ^ k`. -/
+theorem Filter.Tendsto.natCast_descFactorial_mul_pow {ι : Type*} {l : Filter ι}
+    {n : ι → ℕ} {p : ι → ℝ} {r : ℝ} (hn : Tendsto n l atTop)
+    (hp : Tendsto (fun i ↦ (n i : ℝ) * p i) l (𝓝 r)) (k : ℕ) :
+    Tendsto (fun i ↦ ((n i).descFactorial k : ℝ) * p i ^ k) l (𝓝 (r ^ k)) := by
+  have h := (isEquivalent_descFactorial k).comp_tendsto hn
+  refine (h.mul (Asymptotics.IsEquivalent.refl (u := fun i ↦ p i ^ k))).symm.tendsto_nhds ?_
+  change Tendsto (fun i ↦ (n i : ℝ) ^ k * p i ^ k) l (𝓝 (r ^ k))
+  simpa only [mul_pow] using hp.pow k
