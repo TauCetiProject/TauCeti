@@ -7,12 +7,16 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Signed
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Tactic
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Polynomial.Laurent.AdjoinRoot
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.QuantumGroups.QuantumInteger.Gaussian
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 
 /-!
 # The `q`-Lucas theorem for an integer upper index
@@ -27,11 +31,20 @@ field, `n = n₁ m + n₀` with `n₁ ∈ ℤ` and `0 ≤ n₀ < m`, and `k = k�
 
 In the standard parameter there is no additional sign or power of `ζ`.
 
+The identity holds more generally at every root `ζ` of the cyclotomic polynomial `Φ_m` in any
+commutative ring, for instance in characteristic `p` or in a ring with zero divisors. Equivalently,
+the two sides are congruent modulo `Φ_m(T)` as Laurent polynomials in `T` over `ℤ`. Both forms are
+obtained from the field case at the root of `Φ_m` in the domain `ℤ[X]/(Φ_m)`.
+
 ## Main results
 
 * `TauCeti.signedGaussianBinomial_sq`: the comparison of the two parameters, over a commutative
   ring.
 * `TauCeti.signedGaussianBinomial_mul_add_mul_add`: the `q`-Lucas theorem.
+* `TauCeti.signedGaussianBinomial_mul_add_mul_add_of_isRoot_cyclotomic`: the `q`-Lucas theorem at
+  a root of `Φ_m` in any commutative ring.
+* `TauCeti.toLaurent_cyclotomic_dvd_signedGaussianBinomial_mul_add_mul_add_sub`: the `q`-Lucas
+  congruence modulo `Φ_m(T)` in `ℤ[T;T⁻¹]`.
 
 ## References
 
@@ -40,6 +53,8 @@ In the standard parameter there is no additional sign or power of `ζ`.
 -/
 
 public section
+
+open LaurentPolynomial Polynomial
 
 namespace TauCeti
 
@@ -138,5 +153,59 @@ theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPri
     rw [← hexp]
     ring
   · simp [quantumBinomial_eq_zero_of_lt _ h]
+
+/-- **The `q`-Lucas theorem at a root of a cyclotomic polynomial.** Let `ζ` be a unit of a
+commutative ring `R` that is a root of `Φ_m`, and let `n₀ < m` and `k₀ < m`. Then for every integer
+`n₁` and natural number `k₁`, `[n₁ m + n₀ k₁ m + k₀]_ζ = binom(n₁, k₁) [n₀ k₀]_ζ`, where
+`binom(n₁, k₁)` is the integer `Ring.choose n₁ k₁`.
+
+Every root of `Φ_m` with `m > 0` satisfies `ζ ^ m = 1`, so it is a unit. In a domain, every
+primitive `m`-th root of unity with `m > 0` is a root of `Φ_m`
+(`IsPrimitiveRoot.isRoot_cyclotomic`). -/
+theorem signedGaussianBinomial_mul_add_mul_add_of_isRoot_cyclotomic {R : Type*} [CommRing R]
+    {ζ : Rˣ} {m : ℕ} (hζ : (cyclotomic m R).IsRoot (ζ : R)) (n₁ : ℤ) (k₁ : ℕ) {n₀ k₀ : ℕ}
+    (hn₀ : n₀ < m) (hk₀ : k₀ < m) :
+    signedGaussianBinomial ζ (n₁ * m + n₀) (k₁ * m + k₀ : ℕ) =
+      ((Ring.choose n₁ k₁ : ℤ) : R) * gaussianBinomial (ζ : R) n₀ k₀ := by
+  have : NeZero m := ⟨by omega⟩
+  -- The universal case: the root `z` of `Φ_m` in the domain `B = ℤ[X]/(Φ_m)` is a primitive
+  -- `m`-th root of unity, and `B` embeds in its field of fractions.
+  let B := AdjoinRoot (cyclotomic m ℤ)
+  let z : Bˣ := (isUnit_root_adjoinRoot_cyclotomic ℤ m).unit
+  have hι := IsFractionRing.injective B (FractionRing B)
+  have hB : signedGaussianBinomial z (n₁ * m + n₀) (k₁ * m + k₀ : ℕ) =
+      ((Ring.choose n₁ k₁ : ℤ) : B) * gaussianBinomial (z : B) n₀ k₀ := by
+    refine hι ?_
+    rw [map_signedGaussianBinomial, map_mul, map_intCast, map_gaussianBinomial]
+    exact signedGaussianBinomial_mul_add_mul_add
+      (isPrimitiveRoot_root_adjoinRoot_cyclotomic_int.map_of_injective hι) n₁ k₁ hn₀ hk₀
+  -- Specialize along the map `B → R` sending `z` to `ζ`.
+  have hζ' : (cyclotomic m ℤ).eval₂ (Int.castRingHom R) ζ = 0 := by
+    rw [eval₂_eq_eval_map, map_cyclotomic, hζ.eq_zero]
+  let φ := AdjoinRoot.lift (Int.castRingHom R) (ζ : R) hζ'
+  have hφ : Units.map (φ : B →* R) z = ζ := Units.ext (AdjoinRoot.lift_root hζ')
+  have h := congrArg φ hB
+  rwa [map_signedGaussianBinomial, hφ, map_mul, map_intCast, map_gaussianBinomial,
+    IsUnit.unit_spec, AdjoinRoot.lift_root] at h
+
+/-- **The `q`-Lucas congruence.** As Laurent polynomials in `T` over `ℤ`,
+`[n₁ m + n₀ k₁ m + k₀]_T ≡ binom(n₁, k₁) [n₀ k₀]_T` modulo the cyclotomic polynomial `Φ_m(T)`,
+for every integer `n₁`, natural number `k₁` and `n₀ < m`, `k₀ < m`. Here `binom(n₁, k₁)` is the
+integer `Ring.choose n₁ k₁`. -/
+theorem toLaurent_cyclotomic_dvd_signedGaussianBinomial_mul_add_mul_add_sub {m : ℕ} (n₁ : ℤ)
+    (k₁ : ℕ) {n₀ k₀ : ℕ} (hn₀ : n₀ < m) (hk₀ : k₀ < m) :
+    toLaurent (cyclotomic m ℤ) ∣
+      signedGaussianBinomial (genericUnit ℤ) (n₁ * m + n₀) (k₁ * m + k₀ : ℕ) -
+        ((Ring.choose n₁ k₁ : ℤ) : ℤ[T;T⁻¹]) * gaussianBinomial (T 1 : ℤ[T;T⁻¹]) n₀ k₀ := by
+  -- Evaluation at the root `z` of `Φ_m` in `ℤ[X]/(Φ_m)` has kernel `(Φ_m)`, and the difference
+  -- vanishes at `z` by the `q`-Lucas theorem there.
+  have hu := isUnit_root_adjoinRoot_cyclotomic ℤ m
+  have hz : (cyclotomic m (AdjoinRoot (cyclotomic m ℤ))).IsRoot (hu.unit : AdjoinRoot _) := by
+    rw [IsUnit.unit_spec, IsRoot.def, ← map_cyclotomic m (AdjoinRoot.of (cyclotomic m ℤ)),
+      eval_map, AdjoinRoot.eval₂_root]
+  rw [← Ideal.mem_span_singleton, ← ker_laurentEval_eq_span_toLaurent hu.unit_spec,
+    RingHom.mem_ker, RingHom.coe_coe, map_sub, map_signedGaussianBinomial, map_mul, map_intCast,
+    map_gaussianBinomial, map_genericUnit, laurentEvalEquiv_symm_laurentEval, laurentEval_T_one,
+    signedGaussianBinomial_mul_add_mul_add_of_isRoot_cyclotomic hz n₁ k₁ hn₀ hk₀, sub_self]
 
 end TauCeti
