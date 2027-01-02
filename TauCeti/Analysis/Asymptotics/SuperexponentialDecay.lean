@@ -36,6 +36,8 @@ multiplication by the coordinate, and the integrability it gives on half-lines `
   integrable on `(s, ∞)`.
 * `TauCeti.SuperexponentialDecay.integral_Ioi`: the tail integral `t ↦ ∫ₜ^∞ f` of a
   superexponentially decaying function decays superexponentially.
+* `TauCeti.superexponentialDecay_exp_mul_sub_mul_exp`: `exp(c x - b eˣ)` decays superexponentially
+  for `b > 0`.
 * `TauCeti.SuperexponentialDecay.integral_Ioi_of_hasDerivAt`: `∫ₜ^∞ f' = -f(t)`.
 -/
 
@@ -209,5 +211,20 @@ theorem integral_Ioi [NormedSpace ℝ E] (hf : SuperexponentialDecay f) :
   exact le_max_left k 1
 
 end SuperexponentialDecay
+
+/-- For every real `c` and every `b > 0`, the function `x ↦ exp(c x - b eˣ)` decays
+superexponentially. -/
+theorem superexponentialDecay_exp_mul_sub_mul_exp (c : ℝ) {b : ℝ} (hb : 0 < b) :
+    SuperexponentialDecay fun x : ℝ ↦ Real.exp (c * x - b * Real.exp x) := by
+  refine .intro (by fun_prop) fun k ↦ ?_
+  have h : Tendsto (fun x : ℝ ↦ Real.exp ((c + k) * x - b * Real.exp x)) atTop (𝓝 0) := by
+    refine ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (c + k) b hb).comp
+      Real.tendsto_exp_atTop).congr fun x ↦ ?_
+    rw [Function.comp_apply, ← Real.exp_mul, ← Real.exp_add]
+    ring_nf
+  refine ((h.isBigO_one ℝ).mul (isBigO_refl (fun x ↦ Real.exp (-(k * x))) atTop)).congr
+    (fun x ↦ ?_) fun x ↦ one_mul _
+  rw [← Real.exp_add]
+  ring_nf
 
 end TauCeti
