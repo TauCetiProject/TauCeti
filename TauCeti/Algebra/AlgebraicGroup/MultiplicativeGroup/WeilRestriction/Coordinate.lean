@@ -54,8 +54,9 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
   is the unit-group localization at the generic norm.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv`: this isomorphism
   preserves the unit classified by a point.
-* `eq_of_forall_algHom_apply_eq`, `algHom_ext_basePoints`: over an infinite field, the rational
-  points of `Res_{B/A} 𝔾ₘ` separate functions, so they determine the homomorphisms out of it.
+* `eq_of_forall_algHom_apply_eq`, `algHom_ext_basePoints`, `bialgHom_ext_of_forall_mapDomain_eq`:
+  over an infinite field, the rational points of `Res_{B/A} 𝔾ₘ` separate functions, so they
+  determine the homomorphisms out of it.
 * `multiplicativeGroupAlgEquiv`: **`Res_{B/A} 𝔾ₘ ≅ Spec A[X][1 / N]`**, for every localization of
   `A[X]` away from the norm form `N`.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupAlgEquiv`: the point attached to a
@@ -160,6 +161,16 @@ theorem algHom_ext_basePoints {K B H : Type*} [Field K] [Infinite K] [CommRing B
   rw [MultiplicativeGroup.pointsMulEquiv_symm_apply] at hu
   have h := DFunLike.congr_fun (h u) x
   rwa [hu, MulEquiv.symm_apply_apply] at h
+
+/-- **A homomorphism from `Res_{B/K} 𝔾ₘ` is determined by its effect on rational points**, for a
+finite commutative algebra `B` over an infinite field `K`. -/
+theorem bialgHom_ext_of_forall_mapDomain_eq {K B H : Type*} [Field K] [Infinite K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] [Semiring H] [Bialgebra K H]
+    {f g : H →ₐc[K] WeilRestriction K B B[T;T⁻¹]}
+    (h : ∀ p : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] K),
+      BialgHom.mapDomain f p = BialgHom.mapDomain g p) : f = g :=
+  BialgHom.ext fun x ↦ eq_of_forall_algHom_apply_eq fun p ↦ by
+    simpa using congrArg (fun q ↦ q.ofConv x) (h (toConv p))
 
 end UnitGroup
 

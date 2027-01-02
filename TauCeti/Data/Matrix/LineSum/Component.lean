@@ -48,6 +48,8 @@ matrix.
   components, as soon as they contain a row.
 * `Matrix.IsIrreducibleLineSumComponent.eq_of_not_disjoint`: irreducible components that meet are
   equal.
+* `Matrix.IsLineSumComponent.supp_subset`: a component contains each connected component of the
+  support graph that it meets.
 * `Matrix.isIrreducibleLineSumComponent_iff_exists_supp_eq`: the irreducible components are the
   connected components of the support graph.
 * `Matrix.HasMarginals.existsUnique_isIrreducibleLineSumComponent_mem_left` and
@@ -341,7 +343,7 @@ theorem IsIrreducibleLineSumComponent.eq_of_not_disjoint
 
 /-- If all line sums of `A` are equal to `r`, a component contains each connected component of the
 support graph that it meets. -/
-private theorem IsLineSumComponent.supp_subset (h : A.IsLineSumComponent r S T)
+theorem IsLineSumComponent.supp_subset (h : A.IsLineSumComponent r S T)
     (hA : A.HasMarginals (fun _ => r) (fun _ => r)) {c : A.supportGraph.ConnectedComponent}
     {v : ι ⊕ κ} (hvc : v ∈ c.supp) (hv : v ∈ S.disjSum T) : c.supp ⊆ S.disjSum T := by
   refine fun w hw => (c.reachable_of_mem_supp hvc hw).imp_of_adj

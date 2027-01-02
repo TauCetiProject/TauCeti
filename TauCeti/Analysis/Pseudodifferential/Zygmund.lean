@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
-import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecificLimits.DyadicSum

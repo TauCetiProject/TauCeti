@@ -47,6 +47,7 @@ Along the way we identify the counit with pairing against `1`.
 * `TauCeti.PSHAlgebra.inner_adjoint`, `TauCeti.PSHAlgebra.inner_adjoint_right`:
   `⟪x* y, z⟫ = ⟪y, x * z⟫` and `⟪y, x* z⟫ = ⟪x * y, z⟫`.
 * `TauCeti.PSHAlgebra.eq_adjoint_iff`: the first of these identities characterizes `x*`.
+* `TauCeti.PSHAlgebra.inner_eq_counit_adjoint`: `⟪x, y⟫ = ε (x* y)`.
 * `TauCeti.PSHAlgebra.inner_one_left`: the counit is `⟪1, -⟫`.
 * `TauCeti.PSHAlgebra.isPrimitiveElem_basis_iff`: primitivity of a basis element in terms of the
   structure constants.
@@ -219,11 +220,14 @@ theorem adjoint_apply_basis_eq_zero_of_adjoint_basis_apply_ne_zero {x y : H}
 
 /-! ### The counit -/
 
+/-- The form is recovered from the adjoint operators and the counit: `⟪x, y⟫ = ε (x* y)`. -/
+theorem inner_eq_counit_adjoint (x y : H) :
+    P.inner x y = Coalgebra.counit (R := ℤ) (P.adjoint x y) := by
+  rw [adjoint_apply_eq_matrixCoefficient, Comodule.counit_matrixCoefficient]
+
 /-- The counit of a PSH-algebra is pairing against `1`. -/
 theorem inner_one_left (x : H) : P.inner 1 x = Coalgebra.counit (R := ℤ) x := by
-  -- The counit of the matrix coefficient `1* x = x` is `⟪1, x⟫`.
-  have h := Comodule.counit_matrixCoefficient (R := ℤ) (C := H) (P.inner 1) x
-  rwa [← adjoint_apply_eq_matrixCoefficient, adjoint_one, LinearMap.id_apply, eq_comm] at h
+  rw [inner_eq_counit_adjoint, adjoint_one, LinearMap.id_apply]
 
 /-- The counit vanishes on basis elements other than `1`. -/
 theorem counit_basis_of_ne {α : Ω} (hα : α ≠ P.one) :
@@ -285,6 +289,11 @@ theorem mem_primitives {ρ : Ω} :
 theorem isPrimitiveElem_basis (ρ : P.primitives) :
     Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
   ρ.property
+
+/-- If `ρ` is the only primitive basis element, then `ρ` is primitive. -/
+theorem isPrimitiveElem_basis_of_primitives_eq {ρ : Ω} (h : P.primitives = {ρ}) :
+    Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
+  P.mem_primitives.1 (h ▸ Set.mem_singleton ρ)
 
 /-- Primitive basis elements have positive degree. -/
 theorem deg_primitives_pos (ρ : P.primitives) : 0 < P.deg ρ :=

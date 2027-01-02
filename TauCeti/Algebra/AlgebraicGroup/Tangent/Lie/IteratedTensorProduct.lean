@@ -32,6 +32,16 @@ that of each of its components is.
 * `CommHopfAlgCat.derivationPiLieEquiv_derivationComp_projectFactor`,
   `CommHopfAlgCat.derivationPiLieEquiv_symm_apply`: the differential of the embedding of a factor,
   and the inverse isomorphism as a sum of these.
+* `CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor` and
+  `CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor`: the components of the image of a
+  tangent vector to a factor, and extensionality by components, for tangent vectors as functionals
+  on the cotangent space.
+* `CommHopfAlgCat.sum_dualCotangentMap_projectFactor_dualCotangentMap_includeFactor`: a tangent
+  vector is the sum of the images of its components.
+* `CommHopfAlgCat.iSup_range_dualCotangentMap_projectFactor`: the differentials of the embeddings of
+  the factors span the Lie algebra of the product.
+* `CommHopfAlgCat.bijective_dualCotangentMap_pi`: the Lie algebra of a product given by arbitrary
+  projections is the product of the Lie algebras, through the differentials of the projections.
 * `CommHopfAlgCat.exists_iterate_leftInvariantDerivation_eq_zero_iff_forall`: local nilpotence is
   tested on the components.
 
@@ -42,7 +52,7 @@ that of each of its components is.
 
 public section
 
-open TauCeti
+open CategoryTheory TauCeti
 
 namespace CommHopfAlgCat
 
@@ -147,6 +157,83 @@ theorem derivationPiLieEquiv_symm_apply (R : Type u) [CommRing R] {ι : Type*} [
   derivation_ext_of_includeFactor fun j ↦ by
     rw [derivationComp_includeFactor_derivationPiLieEquiv_symm,
       derivationComp_includeFactor_sum_projectFactor]
+
+/-- The embedding of the factor `i` followed by the projection to the factor `j`, on tangent
+vectors: the identity for `j = i` and zero otherwise. -/
+@[simp]
+theorem dualCotangentMap_includeFactor_dualCotangentMap_projectFactor [DecidableEq ι] (i j : ι)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R (H i))) :
+    Derivation.dualCotangentMap (includeFactor R H j).hom
+        (Derivation.dualCotangentMap (projectFactor R H i).hom x) =
+      Pi.single (M := fun j ↦ Module.Dual R (Bialgebra.CotangentSpace R (H j))) i x j := by
+  refine (Derivation.cotangentLinearEquiv (R := R) (A := H j) (B := R)).injective ?_
+  rw [Derivation.cotangentLinearEquiv_dualCotangentMap,
+    Derivation.cotangentLinearEquiv_dualCotangentMap, ← derivationPiLieEquiv_apply,
+    derivationPiLieEquiv_derivationComp_projectFactor]
+  exact (Pi.apply_single (fun j ↦ Derivation.cotangentLinearEquiv (R := R) (A := H j) (B := R))
+    (fun j ↦ map_zero _) i x j).symm
+
+/-- The embedding of a factor is injective on tangent vectors. -/
+theorem dualCotangentMap_projectFactor_injective (i : ι) :
+    Function.Injective (Derivation.dualCotangentMap (projectFactor R H i).hom) :=
+  (projectFactor R H i).hom.dualCotangentMap_injective_of_surjective
+    (projectFactor_surjective R H i)
+
+variable {R H} in
+/-- Tangent vectors of a finite product agree when their images under the projections to the factors
+do. -/
+theorem dual_cotangentSpace_ext_of_includeFactor
+    {x y : Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct R H))}
+    (h : ∀ i, Derivation.dualCotangentMap (includeFactor R H i).hom x =
+      Derivation.dualCotangentMap (includeFactor R H i).hom y) : x = y := by
+  refine (Derivation.cotangentLinearEquiv (R := R) (B := R)).injective
+    (derivation_ext_of_includeFactor fun i ↦ ?_)
+  rw [← Derivation.cotangentLinearEquiv_dualCotangentMap, h,
+    Derivation.cotangentLinearEquiv_dualCotangentMap]
+
+/-- A tangent vector of a finite product is the sum of the images of its components under the
+embeddings of the factors. -/
+theorem sum_dualCotangentMap_projectFactor_dualCotangentMap_includeFactor {R : Type u} [CommRing R]
+    {ι : Type*} [Fintype ι] {H : ι → CommHopfAlgCat.{max u w} R}
+    (x : Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct R H))) :
+    ∑ i, Derivation.dualCotangentMap (projectFactor R H i).hom
+      (Derivation.dualCotangentMap (includeFactor R H i).hom x) = x := by
+  classical
+  exact dual_cotangentSpace_ext_of_includeFactor fun j ↦ by
+    simp only [map_sum, dualCotangentMap_includeFactor_dualCotangentMap_projectFactor,
+      Finset.sum_pi_single, Finset.mem_univ, ite_true]
+
+/-- **The Lie algebra of a finite product is the sum of the Lie algebras of the factors**: the
+images of the differentials of the embeddings of the factors span. -/
+theorem iSup_range_dualCotangentMap_projectFactor :
+    ⨆ i, LinearMap.range (Derivation.dualCotangentMap (projectFactor R H i).hom) = ⊤ := by
+  let _ := Fintype.ofFinite ι
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  rw [← sum_dualCotangentMap_projectFactor_dualCotangentMap_includeFactor y]
+  exact Submodule.sum_mem_iSup fun i ↦ LinearMap.mem_range_self _ _
+
+variable {R H} in
+/-- **The Lie algebra of a product given by arbitrary projections** is the product of the Lie
+algebras of the factors, through the differentials of the projections. Here `p i` is the coordinate
+map of the projection to the factor `i`. -/
+theorem bijective_dualCotangentMap_pi {G : CommHopfAlgCat.{max u w} R} (p : ∀ i, H i ⟶ G)
+    [IsIso (iteratedTensorProductDesc R H p)] :
+    Function.Bijective fun (v : Module.Dual R (Bialgebra.CotangentSpace R G)) (i : ι) ↦
+      Derivation.dualCotangentMap (p i).hom v := by
+  let e : iteratedTensorProduct R H ≃ₐc[R] G :=
+    isoEquivBialgEquiv (asIso (iteratedTensorProductDesc R H p))
+  let c (A : Type (max u w)) [CommRing A] [HopfAlgebra R A] :=
+    Derivation.cotangentLinearEquiv (R := R) (A := A) (B := R)
+  convert ((c _).trans ((derivationPiLieEquiv R H R).toLinearEquiv.trans
+    (LinearEquiv.piCongrRight fun i ↦ (c (H i)).symm))).bijective.comp
+      e.dualCotangentMap_bijective using 1
+  funext v i
+  have hp : (p i).hom = e.toBialgHom.comp (includeFactor R H i).hom :=
+    congr(($(includeFactor_iteratedTensorProductDesc R H p i)).hom).symm
+  refine (LinearEquiv.symm_apply_eq _).mpr ?_ |>.symm
+  rw [hp, Derivation.dualCotangentMap_comp, LinearMap.comp_apply,
+    Derivation.cotangentLinearEquiv_dualCotangentMap]
+  exact derivationPiLieEquiv_apply R H R _ i
 
 variable {R H} in
 /-- **The invariant vector field of a tangent vector to a product is locally nilpotent exactly when

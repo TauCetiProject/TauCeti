@@ -448,7 +448,8 @@ end Limit
 
 section EvalZero
 
-variable (R : Type*) [CommRing R] [Algebra k R]
+-- Evaluation at `X = 0` and the constant loops do not need `H` to be commutative.
+variable (H : Type*) [Semiring H] [_root_.HopfAlgebra k H] (R : Type*) [CommRing R] [Algebra k R]
 
 /-- **Evaluation of loops at `X = 0`**, the homomorphism `L⁺G(R) = G(R⟦X⟧) → G(R)` induced by the
 constant coefficient. The constant loops are a section of it

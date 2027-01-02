@@ -21,7 +21,7 @@ everywhere, and `Fₖ → F` in `L²(U)`, then the Dirichlet problems `-∂ᵢ(a
 dependence on the coefficients and on the data.
 
 These approximations, with data mollified by
-`TauCeti.exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub`, reduce the interior `W^{1,p}`
+`TauCeti.exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub`, reduce the interior `W^{1,p}`
 regularity theorem for divergence-form equations to problems with smooth coefficients and data.
 -/
 

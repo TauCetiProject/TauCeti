@@ -450,7 +450,7 @@ theorem stabilizerWeightedPairing_levelTrace {V U : Subgroup G} (hle : V ≤ U)
       stabilizerWeightedPairing (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle))
         h := by
   classical
-  have := finite_orbitRelQuotient_of_le (X := α) hle
+  have := V.finite_orbitRelQuotient_of_isFiniteRelIndex (X := α) U
   have := Fintype.ofFinite (orbitRel.Quotient U α)
   have := Fintype.ofFinite (orbitRel.Quotient V α)
   -- regroup the sum over `V`-orbits by the `U`-orbit below, then use the trace at each `U`-orbit
@@ -611,8 +611,7 @@ theorem levelTrace_heckeOperator {V U : Subgroup G} (hle : V ≤ U) {g : G}
   -- `U ⊆ V (U ∩ g⁻¹Ug)`, inverted
   have hcover' : (U : Set G) ⊆
       (ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) : Subgroup G) * (V : Set G) := by
-    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, inf_comm, ← Set.inv_subset_inv, mul_inv_rev,
-      inv_coe_set, inv_coe_set, inv_coe_set]
+    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, inf_comm, Subgroup.subset_mul_comm]
     exact Subgroup.subset_mul_inf_of_subset_mul hle hcover
   -- both sides are traces from `V ∩ gVg⁻¹` to `U`, by base change, translation and transitivity
   rw [heckeOperator, levelTrace_levelTrace inf_le_left hle, heckeOperator]

@@ -48,6 +48,8 @@ integrality.
   maximal ideal contracts to the maximal ideal.
 * `Ideal.liesOver_maximalIdeal_of_isIntegral`: for an integral algebra `S` over a local ring `R`,
   every maximal ideal of `S` lies over `maximalIdeal R`.
+* `TauCeti.Ring.radical_map_maximalIdeal_eq_jacobson`: over a local ring with maximal ideal `m`, the
+  Jacobson radical of an integral algebra `A` is the radical of `m A`.
 * `TauCeti.radical_map_maximalIdeal_of_isIntegral`: along an integral algebra of local
   rings, the radical of the extended maximal ideal is the maximal ideal of the target.
 * `Ideal.map_le_jacobson_of_isIntegral`: along an integral algebra, the extension of an ideal in
@@ -210,24 +212,44 @@ theorem exists_isPrime_algebraMap_quotient_injective {R S : Type*} [CommRing R] 
 
 end Ideal
 
+/-- **The Jacobson radical of an integral algebra over a local ring.** Let `R` be a local ring with
+maximal ideal `m` and `A` a commutative integral `R`-algebra. The Jacobson radical of `A` is the
+radical of `m A`. -/
+theorem TauCeti.Ring.radical_map_maximalIdeal_eq_jacobson (R A : Type*) [CommRing R]
+    [IsLocalRing R] [CommRing A] [Algebra R A] [Algebra.IsIntegral R A] :
+    ((IsLocalRing.maximalIdeal R).map (algebraMap R A)).radical = Ring.jacobson A := by
+  refine le_antisymm ((Ring.isRadical_jacobson A).radical_le_iff.mpr
+    (Ideal.map_le_ringJacobson_of_isIntegral (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge)) ?_
+  rw [Ideal.radical_eq_sInf]
+  refine le_sInf fun p ⟨hmp, hp⟩ ↦ ?_
+  have hm : IsLocalRing.maximalIdeal R = p.under R :=
+    (IsLocalRing.maximalIdeal.isMaximal R).eq_of_le (hp.comap _).ne_top
+      (Ideal.map_le_iff_le_comap.mp hmp)
+  have : (p.under R).IsMaximal := hm ▸ IsLocalRing.maximalIdeal.isMaximal R
+  have : p.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_under p this
+  exact Ring.jacobson_le_of_isMaximal p
+
 /-- Along an integral algebra `R → S` of local rings, the radical of the extended maximal ideal
 `𝔪_R S` is `𝔪_S`: the closed point of `Spec S` is the unique prime over `𝔪_R`. -/
 theorem TauCeti.radical_map_maximalIdeal_of_isIntegral {R S : Type*} [CommRing R]
     [IsLocalRing R] [CommRing S] [IsLocalRing S] [Algebra R S] [Algebra.IsIntegral R S] :
     ((IsLocalRing.maximalIdeal R).map (algebraMap R S)).radical =
-      IsLocalRing.maximalIdeal S := by
-  apply le_antisymm
-  · exact (Ideal.IsPrime.radical_le_iff inferInstance).mpr <|
-      Ideal.map_le_iff_le_comap.mpr
-        (Ideal.comap_eq_maximalIdeal_of_isIntegral (IsLocalRing.maximalIdeal S)).ge
-  · rw [Ideal.radical_eq_sInf]
-    refine le_sInf fun J ⟨hIJ, hJp⟩ ↦ ?_
-    have hcomap : IsLocalRing.maximalIdeal R = J.under R :=
-      (IsLocalRing.maximalIdeal.isMaximal R).eq_of_le (hJp.comap _).ne_top
-        (Ideal.map_le_iff_le_comap.mp hIJ)
-    exact (IsLocalRing.eq_maximalIdeal <|
-      Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) J
-        (hcomap ▸ IsLocalRing.maximalIdeal.isMaximal R)).ge
+      IsLocalRing.maximalIdeal S :=
+  (Ring.radical_map_maximalIdeal_eq_jacobson R S).trans (IsLocalRing.ringJacobson_eq_maximalIdeal S)
+
+/-- An integral algebra over a local ring is local exactly when the radical of the
+extended maximal ideal is maximal. -/
+theorem TauCeti.isLocalRing_iff_isMaximal_radical_map_maximalIdeal {R B : Type*}
+    [CommRing R] [IsLocalRing R] [CommRing B] [Algebra R B] [Algebra.IsIntegral R B] :
+    IsLocalRing B ↔ ((IsLocalRing.maximalIdeal R).map (algebraMap R B)).radical.IsMaximal := by
+  constructor
+  · intro h
+    rw [radical_map_maximalIdeal_of_isIntegral]
+    exact IsLocalRing.maximalIdeal.isMaximal B
+  · intro h
+    refine .of_unique_max_ideal ⟨_, h, fun P hP ↦ (h.eq_of_le hP.ne_top ?_).symm⟩
+    exact hP.isPrime.radical_le_iff.mpr (Ideal.map_le_iff_le_comap.mpr
+      (Ideal.comap_eq_maximalIdeal_of_isIntegral P).ge)
 
 /-- Every `R₀`-algebra homomorphism from an integral domain `R` integral over `R₀` into a faithful
 `R₀`-algebra `S` is injective. -/

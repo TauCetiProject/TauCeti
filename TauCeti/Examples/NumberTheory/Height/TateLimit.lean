@@ -15,6 +15,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.CanonicalHeight.Limit
 * A function that already scales exactly is its own Tate limit.
 * The hypothesis `1 < d` cannot be dropped: along the successor map with `d = 1`, the normalized
   iterates of `n ↦ n` diverge.
+* The Northcott hypothesis cannot be dropped from the criterion for preperiodicity: along the
+  successor map of `ℤ` the zero function has Tate limit zero, and no point is preperiodic.
 * On an elliptic curve, the Tate limit of half the naïve height under doubling is half the
   canonical height, and the Tate limit along tripling with factor `9` is the canonical height.
 -/
@@ -43,6 +45,17 @@ example (L : ℝ) :
     ¬ Tendsto (fun n : ℕ ↦ ((Nat.succ^[n] 0 : ℕ) : ℝ) / 1 ^ n) atTop (𝓝 L) := by
   simp only [Nat.succ_iterate, zero_add, one_pow, div_one]
   exact not_tendsto_nhds_of_tendsto_atTop tendsto_natCast_atTop_atTop L
+
+/-- Without the Northcott property a point of Tate limit zero need not be preperiodic: along the
+successor map of `ℤ` the zero function has Tate limit zero everywhere, and no point is
+preperiodic. -/
+example (n : ℤ) :
+    tateLimit (fun m : ℤ ↦ m + 1) 2 0 n = 0 ∧
+      ¬Function.IsPreperiodicPt (fun m : ℤ ↦ m + 1) n := by
+  refine ⟨congrFun (tateLimit_eq_self fun _ ↦ by simp) n, ?_⟩
+  rw [Function.isPreperiodicPt_iff_not_injective, not_not]
+  intro a b h
+  simpa using h
 
 namespace WeierstrassCurve.Affine
 

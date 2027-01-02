@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Polar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.SymplecticGroup
 
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Cartan
 
 /-!
@@ -52,6 +53,10 @@ symmetric matrix `S ^ s`.
   `S ^ (-s) = J S ^ s J⁻¹`.
 * `SymplecticGroup.rpow_mem`: every real power of a positive semidefinite real symplectic matrix is
   symplectic.
+* `SymplecticGroup.exists_mul_transpose_eq`: a positive semidefinite real symplectic matrix is
+  `g gᵀ` for a symplectic matrix `g`.
+* `SymplecticGroup.exists_mul_eq_neg_mul_J`: a real symplectic matrix `A` with `J A` positive
+  semidefinite is conjugate to `-J` by a symplectic matrix.
 * `SymplecticGroup.joinedIn_polarUnitary`: a real symplectic matrix is joined to its orthogonal
   factor by a path of symplectic matrices.
 
@@ -193,6 +198,28 @@ theorem rpow_mem (hS : S.PosSemidef) (hSp : S ∈ symplecticGroup l ℝ) (s : �
   have hJ : J l ℝ * S ^ s = S ^ (-s) * J l ℝ :=
     ((eq_J_conj_iff_mul_J_eq _ _).1 (rpow_neg_eq_J_conj_rpow hSp s)).symm
   rw [mem_iff, hSym, mul_assoc, hJ, ← mul_assoc, CFC.rpow_mul_rpow_neg s hpos, one_mul]
+
+/-- **A positive semidefinite symplectic matrix is `g gᵀ` for a symplectic matrix `g`**, for example
+its positive square root. -/
+theorem exists_mul_transpose_eq (hS : S.PosSemidef) (hSp : S ∈ symplecticGroup l ℝ) :
+    ∃ g ∈ symplecticGroup l ℝ, g * gᵀ = S :=
+  ⟨CFC.sqrt S, by rw [CFC.sqrt_eq_rpow]; exact rpow_mem hS hSp _, hS.sqrt_mul_transpose_sqrt⟩
+
+/-- **Positive symplectic complex structures are conjugate.** A symplectic matrix `A` for which the
+form `(x, y) ↦ xᵀ J A y` is symmetric and positive semidefinite satisfies `A = g (-J) g⁻¹` for a
+symplectic matrix `g`; in particular `A ^ 2 = -1`. -/
+theorem exists_mul_eq_neg_mul_J {A : Matrix (l ⊕ l) (l ⊕ l) ℝ} (hA : A ∈ symplecticGroup l ℝ)
+    (hpos : (J l ℝ * A).PosSemidef) : ∃ g ∈ symplecticGroup l ℝ, A * g = -(g * J l ℝ) := by
+  -- `A J = Jᵀ (J A) J` is positive semidefinite and symplectic.
+  have hAJ : (A * J l ℝ).PosSemidef := by
+    have h := hpos.conjTranspose_mul_mul_same (J l ℝ)
+    rwa [conjTranspose_eq_transpose_of_trivial, J_transpose, ← Matrix.mul_assoc, Matrix.neg_mul,
+      J_squared, neg_neg, Matrix.one_mul] at h
+  obtain ⟨g, hg, hgS⟩ := exists_mul_transpose_eq hAJ (mul_mem hA (J_mem l ℝ))
+  refine ⟨g, hg, ?_⟩
+  have hAg : A = -(g * gᵀ * J l ℝ) := by
+    rw [hgS, Matrix.mul_assoc, J_squared, Matrix.mul_neg, Matrix.mul_one, neg_neg]
+  rw [hAg, Matrix.neg_mul, Matrix.mul_assoc g, Matrix.mul_assoc g, mem_iff'.1 hg]
 
 /-- **The positive factor contracts inside the symplectic group.** An invertible symplectic
 matrix `A = P U` is joined to its orthogonal factor `U` by the path `t ↦ P ^ (1 - t) U` of

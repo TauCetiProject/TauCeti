@@ -19,13 +19,18 @@ Let `G` be a closed transpose-stable subgroup of `GL m ℝ`, with orthogonal par
 of the Lie algebra and a regular element `H₀ ∈ 𝔞` gives a minimal parabolic subgroup
 `P = M * exp 𝔞 * N` (`Subgroup.minimalParabolic`). This file proves that any two such pairs are
 conjugate, in the sense that some `k` in the identity component of `K` carries one subspace onto the
-other and one group `P` onto the other. No connectedness of `G` is assumed.
+other and one group `P` onto the other. No connectedness of `G` is assumed. It also determines which
+elements of the normalizer `N_K(𝔞)` carry `N`, or `P`, into itself.
 
 ## Main results
 
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_minimalParabolic_eq`,
   `Subgroup.IsMaximalAbelianSymmetric.exists_conj_minimalParabolic`: conjugacy of the pairs
   `(𝔞, P)`, for the action by conjugation and in terms of matrix products.
+* `Subgroup.IsMaximalAbelianSymmetric.smul_dynamicUnipotent_le_iff`: `k ∈ N_K(𝔞)` satisfies
+  `k N k⁻¹ ⊆ N` if and only if it keeps positive the restricted roots positive at `H₀`;
+  `Subgroup.IsMaximalAbelianSymmetric.smul_minimalParabolic_le_iff`: this is equivalent to
+  `k P k⁻¹ ⊆ P`.
 
 ## References
 
@@ -91,6 +96,38 @@ theorem exists_conj_minimalParabolic (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
       ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, inv_inv,
       TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hkU] at hH
   · rw [← hkP, mem_conjAct_smul_iff]
+
+/-! ### The stabilizers of `N` and `P` in `N_K(𝔞)` -/
+
+/-- **The stabilizer of `N`**: for `H₀ ∈ 𝔞` and `k ∈ N_K(𝔞)`, `k * N * k⁻¹ ⊆ N` for
+`N = G.dynamicUnipotent H₀` if and only if the restricted roots positive at `H₀` are positive at
+`k * H₀ * kᵀ`. -/
+theorem smul_dynamicUnipotent_le_iff (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+    (hG : IsClosed (G : Set (GL m ℝ))) (H₀ : 𝔞) (k : G.orthogonalNormalizer 𝔞) :
+    ConjAct.toConjAct (k : GL m ℝ) • G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤
+        G.dynamicUnipotent (H₀ : Matrix m m ℝ) ↔
+      ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ →
+        0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀) := by
+  rw [← dynamicUnipotent_smul (le_normalizer (mem_orthogonalNormalizer.1 k.property).1),
+    ← coe_orthogonalNormalizerRepresentation_eq_smul, dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
+      (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG,
+    forall_restrictedRoots_pos_orthogonalNormalizerRepresentation_iff]
+
+/-- **The stabilizer of `P` in `N_K(𝔞)`**: for `H₀ ∈ 𝔞` and `k ∈ N_K(𝔞)`, `k * P * k⁻¹ ⊆ P` for
+the minimal parabolic subgroup `P` of `(𝔞, H₀)` if and only if `k * N * k⁻¹ ⊆ N` for its unipotent
+part `N = G.dynamicUnipotent H₀`. -/
+theorem smul_minimalParabolic_le_iff (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+    (hG : IsClosed (G : Set (GL m ℝ))) (hH₀ : H₀ ∈ 𝔞) {k : GL m ℝ}
+    (hk : k ∈ G.orthogonalNormalizer 𝔞) :
+    ConjAct.toConjAct k • G.minimalParabolic 𝔞 H₀ ≤ G.minimalParabolic 𝔞 H₀ ↔
+      ConjAct.toConjAct k • G.dynamicUnipotent H₀ ≤ G.dynamicUnipotent H₀ := by
+  obtain ⟨hkG, hkU, -⟩ := mem_orthogonalNormalizer.1 hk
+  lift H₀ to 𝔞 using hH₀
+  rw [← dynamicUnipotent_smul (le_normalizer hkG), ← minimalParabolic_smul (le_normalizer hkG) hkU,
+    smul_eq_of_mem_orthogonalNormalizer hk,
+    ← coe_orthogonalNormalizerRepresentation_eq_smul ⟨k, hk⟩, h𝔞.minimalParabolic_le_iff hG,
+    dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
+      (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG]
 
 end IsMaximalAbelianSymmetric
 

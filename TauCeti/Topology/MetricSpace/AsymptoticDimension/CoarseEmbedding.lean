@@ -177,7 +177,6 @@ theorem asdim_univ : asdim (univ : Set X) = asdim X :=
 /-! ### The real line -/
 
 /-- The real line has asymptotic dimension `1`: it is quasi-isometric to the integers. -/
-@[simp]
 theorem asdim_real : asdim ℝ = 1 :=
   quasiIsometryWith_intCast.quasiIsometric.asdim_eq.symm.trans asdim_int
 

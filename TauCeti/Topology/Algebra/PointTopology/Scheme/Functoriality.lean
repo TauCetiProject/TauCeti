@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 
 /-!
@@ -13,7 +14,8 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 A morphism of schemes over `Spec k` acts on `R`-points by composition. Over a local
 topological ring with open units and continuous inversion on the units, this action is
 continuous, and open immersions induce open embeddings. Thus an open subscheme carries
-exactly the subspace topology on its points. No finiteness or separation assumptions
+exactly the subspace topology on its points. The continuity of open immersions needs no
+hypothesis on the topology of the coefficient ring. No finiteness or separation assumptions
 on the schemes or coefficient ring are needed.
 
 For an open immersion, the image consists of the points whose underlying scheme
@@ -21,7 +23,9 @@ morphism lands in the open subscheme. When `R` is local it suffices to test the 
 of the closed point of `Spec R`. On affine schemes the action agrees with
 precomposition of algebra homomorphisms under the equivalence `Spec.homEquivAlgHom`,
 as expressed by `map_homEquivAlgHom_symm` and, for the values of points,
-`homEquivAlgHom_map_apply`.
+`homEquivAlgHom_map_apply`. In terms of algebra homomorphisms, a map of algebras whose
+morphism of spectra is an open immersion induces an open embedding on points
+(`isOpenEmbedding_comap_of_isOpenImmersion`).
 
 ## References
 
@@ -41,20 +45,6 @@ namespace TauCeti.SchemePointTopology
 variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
   {X Y Z : Scheme.{u}} {fX : X ⟶ Spec (.of k)} {fY : Y ⟶ Spec (.of k)}
   {fZ : Z ⟶ Spec (.of k)}
-
-/-- The identity morphism acts as the identity on points. -/
-@[simp]
-theorem map_id (x : Points (R := R) fX) : map (𝟙 X) (Category.id_comp fX) x = x := by
-  apply Subtype.ext
-  simp
-
-/-- Composition of morphisms acts by composition of the maps on points. -/
-@[simp]
-theorem map_map (g : X ⟶ Y) (h : Y ⟶ Z) (hg : g ≫ fY = fX) (hh : h ≫ fZ = fY)
-    (x : Points (R := R) fX) :
-    map h hh (map g hg x) = map (g ≫ h) (by rw [Category.assoc, hh, hg]) x := by
-  apply Subtype.ext
-  simp
 
 /-- Applying a morphism to a chart point composes the chart with that morphism. -/
 @[simp]
@@ -109,11 +99,22 @@ under the native equivalence `Spec.homEquivAlgHom`. -/
 theorem map_homEquivAlgHom_symm {A B : Type u} [CommRing A] [CommRing B]
     [Algebra k A] [Algebra k B] (φ : A →ₐ[k] B) (x : B →ₐ[k] R) :
     map (Spec.map (CommRingCat.ofHom (φ : A →+* B)))
-      (by rw [← Spec.map_comp]; congr 1; ext a; exact φ.commutes a)
+      (Spec.map_algHom_comp_map_algebraMap φ)
       (Spec.homEquivAlgHom.symm x) = Spec.homEquivAlgHom.symm (x.comp φ) := by
   apply Subtype.ext
   simp only [map_val, Spec.homEquivAlgHom_symm_apply_val, AlgHom.toRingHom_eq_coe,
     AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp]
+
+/-- An open immersion over the base is continuous on points, over any coefficient ring with a
+topology. For other morphisms see `continuous_map`. -/
+theorem continuous_map_of_isOpenImmersion [TopologicalSpace R] (g : X ⟶ Y) (hg : g ≫ fY = fX)
+    [IsOpenImmersion g] : Continuous (map (R := R) g hg) := by
+  refine (continuous_iff fX _).2 fun A i hi _ ↦ ?_
+  have hcomp : map (R := R) g hg ∘ chartPoint fX A i hi =
+      chartPoint fY A (i ≫ g) (by rw [Category.assoc, hg, hi]) :=
+    funext fun x ↦ map_chartPoint g hg A i hi x
+  rw [hcomp]
+  exact continuous_chartPoint fY A (i ≫ g) _
 
 /-- The value of `a` at the image of a point `y` under `Spec φ` is the value of `φ a` at `y`. -/
 @[simp]
@@ -156,5 +157,21 @@ theorem isOpenEmbedding_of_isOpenImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX)
   · exact (isOpenEmbedding_chartPoint fY A (i ≫ g) hj).isOpenMap _
       (hs.preimage (continuous_chartPoint fX A i hi))
   · exact ⟨z, hx, (map_chartPoint g hg A i hi z).symm⟩
+
+/-- A map of `k`-algebras whose morphism of spectra is an open immersion induces an open embedding
+on points. -/
+theorem isOpenEmbedding_comap_of_isOpenImmersion {A B : Type u} [CommRing A] [CommRing B]
+    [Algebra k A] [Algebra k B] (φ : A →ₐ[k] B)
+    [IsOpenImmersion (Spec.map (CommRingCat.ofHom (φ : A →+* B)))] :
+    IsOpenEmbedding fun x : B →ₐ[k] R ↦ x.comp φ := by
+  have hφ : Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ Spec.algebraMap k A =
+      Spec.algebraMap k B := Spec.map_algHom_comp_map_algebraMap φ
+  have h : (fun x : B →ₐ[k] R ↦ x.comp φ) = (affineHomeomorph A).symm ∘
+      map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ ∘ affineHomeomorph B := by
+    ext x a
+    simp
+  rw [h]
+  exact (affineHomeomorph A).symm.isOpenEmbedding.comp
+    ((isOpenEmbedding_of_isOpenImmersion _ hφ).comp (affineHomeomorph B).isOpenEmbedding)
 
 end TauCeti.SchemePointTopology

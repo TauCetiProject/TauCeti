@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Ext.TorEquivalence
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Graded
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Category.GradedModuleCat.Ext.Colimit
+import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Tor
 
@@ -34,6 +36,9 @@ The assumption on `N` cannot be dropped: for `N = R₊(𝔽₂)`, the identity d
   the bigraded groups `Ext^{s,t}`.
 * `TauCeti.SingerModule.ModTwo.bijective_precomp_gradedExt_gradedAugmentation_trivialGradedModule`:
   the case of `N = 𝔽₂`, and of other vector spaces with trivial action.
+* `TauCeti.SingerModule.ModTwo.existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor`: if `R₊(M)`
+  is the colimit of a small filtered diagram of modules `Mⱼ`, then `Ext^{s,t}(M, N)` is the limit of
+  the groups `Ext^{s,t}(Mⱼ, N)`, for `N` bounded below and finite in each degree.
 * `TauCeti.SingerModule.ModTwo.existsUnique_gradedAugmentation_comp_eq`: graded maps from `R₊(M)` to
   a module which is bounded below factor uniquely through the augmentation.
 
@@ -56,7 +61,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Abelian MulOpposite
 
-universe w v
+universe a b w v
 
 namespace TauCeti.SingerModule.ModTwo
 
@@ -123,6 +128,40 @@ theorem bijective_precomp_gradedExt_gradedAugmentation_trivialGradedModule (V : 
           (gradedFunctor.obj M) (trivialGradedModule V d) s t) :=
   bijective_precomp_gradedExt_gradedAugmentation M _
     (fun _ he ↦ trivialGradedModule_piece_eq_bot V d he.ne) s t
+
+/-- **`Ext` of a filtered system with colimit `R₊(M)`.** Let `D` be a small filtered diagram of
+graded modules over the mod 2 Steenrod algebra whose colimit is the Singer construction `R₊(M)`, and
+let `N` be a graded module which vanishes below some degree and is finite in each degree, for
+example `trivialGradedModule V d` for `V` finite-dimensional, and in particular `𝔽₂`. Then every
+family of classes in `Ext^s(D j, N{t})` compatible with the maps of the diagram is the restriction,
+along `D j ⟶ R₊(M) ⟶ M`, of a unique class in `Ext^s(M, N{t})`. The index category is small: its
+objects and its morphisms fit into the universe of the modules, which always holds if it lies in
+`Type`, as `ℕ` does. -/
+theorem existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor {J : Type b} [Category.{a} J]
+    [IsFiltered J] [UnivLE.{a, v}] [UnivLE.{b, v}]
+    {D : J ⥤ GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading} {c : Limits.Cocone D}
+    (hc : Limits.IsColimit c) (e : c.pt ≅ gradedFunctor.obj M) {b : ℤ}
+    (hN : ∀ d < b, N.grading.piece d = ⊥) [∀ d, Module.Finite (ZMod 2) (N.grading.piece d)]
+    (s : ℕ) (t : ℤ)
+    (x : ∀ j, GradedExt.{w} (GradedModuleCat.shift ModTwoSteenrodAlgebra.grading) (D.obj j) N s t)
+    (hx : ∀ {i j : J} (f : i ⟶ j), (Ext.mk₀ (D.map f)).comp (x j) (zero_add s) = x i) :
+    ∃! y : GradedExt.{w} (GradedModuleCat.shift ModTwoSteenrodAlgebra.grading) M N s t,
+      ∀ j, (Ext.mk₀ (c.ι.app j ≫ e.hom ≫ gradedAugmentation.app M)).comp y (zero_add s) = x j := by
+  have h : Function.Bijective ((Ext.mk₀ (e.hom ≫ gradedAugmentation.app M)).precomp
+      (((GradedModuleCat.shift _) ^ t).functor.obj N) (zero_add s)) := by
+    rw [Ext.precomp_mk₀_comp]
+    exact ((isExtEquivFor_of_isIso e.hom).bijective s).comp
+      (bijective_precomp_gradedExt_gradedAugmentation M N hN s t)
+  have hcomp (y : GradedExt.{w} (GradedModuleCat.shift ModTwoSteenrodAlgebra.grading) M N s t)
+      (j : J) : (Ext.mk₀ (c.ι.app j)).comp ((Ext.mk₀ (e.hom ≫ gradedAugmentation.app M)).precomp
+        (((GradedModuleCat.shift _) ^ t).functor.obj N) (zero_add s) y) (zero_add s) =
+      (Ext.mk₀ (c.ι.app j ≫ e.hom ≫ gradedAugmentation.app M)).comp y (zero_add s) := by
+    simp only [Ext.precomp, Ext.bilinearComp_apply_apply, Ext.mk₀_comp_mk₀_assoc]
+  obtain ⟨z, hz, hz'⟩ :=
+    GradedModuleCat.existsUnique_mk₀_comp_eq_of_isColimit _ s hc x hx
+  obtain ⟨y, rfl⟩ := h.surjective z
+  exact ⟨y, fun j ↦ (hcomp y j).symm.trans (hz j), fun y' hy' ↦
+    h.injective (hz' _ fun j ↦ (hcomp y' j).trans (hy' j))⟩
 
 end Ext
 

@@ -160,12 +160,8 @@ theorem eq_zero_of_hasRealPart (hI : I.IsNormal)
   have := hV.finite
   refine (hν.forall_isIotaPure_zero_iff_eq_zero
     (hV.closure_setOf_weightSpace_ne_bot_eq_top hπ)).mp fun μ hμ ↦ ?_
-  -- A point has the same eigenvalues as its semisimple part and as its conjugates.
-  rw [← Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
-    Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff,
-    Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
-    hasEigenvalue_basePointsRepresentation_semisimplePart_iff] at hμ
-  exact h.isIotaPure_zero hI hZ hΓ hV hγ hμ
+  exact h.isIotaPure_zero hI hZ hΓ hV hγ
+    ((hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff _ _ _ x).mp hμ)
 
 end Iota
 

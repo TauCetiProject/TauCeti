@@ -44,7 +44,8 @@ single vertex.
 * `TauCeti.ButcherTree.order_eq_two_iff`: the only tree of order two is `tall 1`.
 * `TauCeti.ButcherTree.order_unary`, `TauCeti.ButcherTree.leafCount_unary`: a unary root adds a
   vertex and keeps the number of leaves.
-* `TauCeti.ButcherTree.density_unary`: `γ([t]) = (|t| + 1) γ(t)`.
+* `TauCeti.ButcherTree.density_unary`, `TauCeti.ButcherTree.density_iterate_unary`:
+  `γ([t]) = (|t| + 1) γ(t)`, and `k` unary roots multiply the density by `(|t| + k)! / |t|!`.
 * `TauCeti.ButcherTree.iterate_unary_node_zero`: adding `k` unary roots over the single vertex gives
   `tall k`.
 * `TauCeti.ButcherTree.eq_unary_iff`, `TauCeti.ButcherTree.mem_range_unary_iff`: the unary roots
@@ -223,6 +224,17 @@ theorem order_eq_two_iff {t : ButcherTree} : t.order = 2 ↔ t = tall 1 := by
     (le_antisymm (by simpa [hsum] using hcard) (Multiset.card_pos.2 hne))
   rw [hu, Multiset.map_singleton, Multiset.sum_singleton, order_eq_one_iff] at hsum
   rw [← node_children t, hu, hsum, tall_succ, tall_zero, unary_def]
+
+/-- Adding `k` unary roots to `t` multiplies the density by the falling factorial
+`(|t| + k)! / |t|!`. -/
+@[simp]
+theorem density_iterate_unary (k : ℕ) (t : ButcherTree) :
+    (unary^[k] t).density = (t.order + k).descFactorial k * t.density := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', density_unary, order_iterate_unary, ih, ← add_assoc,
+      Nat.succ_descFactorial_succ, mul_assoc]
 
 /-- Adding `k` unary roots over the single vertex gives the tall tree with `k` edges. -/
 @[simp]

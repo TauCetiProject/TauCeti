@@ -11,6 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
@@ -38,17 +42,26 @@ this transported form and hyperboloid.
 
 * `TauCeti.RealHyperbolic.lorentz`, `hyperboloid`, `basePoint`, `hyperbolicDist`: the Lorentz form,
   `ℍⁿ`, `o` and `d`.
+* `TauCeti.RealHyperbolic.lorentzMatrix n`: the matrix `J = diag(1, -1, …, -1)` of the Lorentz
+  form, `[x, y] = xᵀ J y`; `forall_lorentz_mulVec_eq_iff`: a matrix `M` preserves the form exactly
+  when `Mᵀ J M = J`.
 * `TauCeti.RealHyperbolic.lorentzGroup n`: the group `SO₀(n, 1)`, with the membership criterion
   `mem_lorentzGroup_of_lorentz_mulVec` (form preservation and `(g o)₀ > 0`) and its action on
   `hyperboloid n`.
 * `TauCeti.RealHyperbolic.rotationSubgroup n`, `orbitMap n`: `K` and the orbit map `g ↦ g o`;
-  `rotationSubgroup_eq_stabilizer`: `K` is the stabilizer of `o` for the action on `ℍⁿ`.
+  `rotationSubgroup_eq_stabilizer`: `K` is the stabilizer of `o` for the action on `ℍⁿ`;
+  `mem_rotationSubgroup_iff_forall_orbitMap_succ_eq_zero`: `g ∈ K` exactly when the spatial
+  coordinates of `g o` vanish.
 * `TauCeti.RealHyperbolic.exists_orbitMap_eq`: `SO₀(n, 1)` acts transitively on `ℍⁿ`, registered
   as a `MulAction.IsPretransitive` instance.
 * `TauCeti.RealHyperbolic.hyperbolicDist_mulVec`, `hyperbolicDist_smul`: `d(gx, gy) = d(x, y)`.
 * `TauCeti.RealHyperbolic.one_le_lorentz`, `lorentz_eq_one_iff`: `[x, y] ≥ 1` on `ℍⁿ`, with
   equality only at `x = y`.
 * `TauCeti.RealHyperbolic.hyperboloidEquiv`: `ℍⁿ ≃ TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n))`.
+* The global chart `hyperboloidChart` sends `y` to `(√(1 + |y|²), y)`. It is a closed embedding
+  with range `ℍⁿ` (`isClosedEmbedding_hyperboloidChart`, `range_hyperboloidChart`).
+* The set `futureCone` is characterized by `mem_futureCone` and invariant under `SO₀(n, 1)`
+  (`preimage_mulVec_futureCone`). The chart and cone support the construction of invariant volume.
 
 ## Implementation notes
 
@@ -118,6 +131,14 @@ theorem lorentz_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
   simp [lorentz_eq_fst_mul_fst_sub_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
     mul_comm]
 
+/-- The Lorentz pairing of continuous vector-valued functions is continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.lorentz {α : Type*} [TopologicalSpace α] {n : ℕ}
+    {f g : α → Fin (n + 1) → ℝ} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun a ↦ TauCeti.RealHyperbolic.lorentz (f a) (g a) := by
+  simp only [lorentz_def]
+  fun_prop
+
 /-- The Lorentz form is symmetric. -/
 theorem lorentz_comm {n : ℕ} (x y : Fin (n + 1) → ℝ) : lorentz x y = lorentz y x := by
   rw [lorentz_eq_fst_mul_fst_sub_inner, lorentz_eq_fst_mul_fst_sub_inner, real_inner_comm,
@@ -172,6 +193,62 @@ theorem lorentz_self_eq_minkowskiNormSq {n : ℕ} (x : Fin (n + 1) → ℝ) :
   rw [lorentz, minkowskiForm_apply_self, minkowskiNormSq_def]
   ring
 
+/-! ### The matrix of the Lorentz form -/
+
+/-- The matrix `J = diag(1, -1, …, -1)` of the Lorentz form. -/
+def lorentzMatrix (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
+  diagonal (Fin.cons 1 fun _ ↦ -1)
+
+/-- The defining formula of `lorentzMatrix`. -/
+theorem lorentzMatrix_def (n : ℕ) :
+    lorentzMatrix n = diagonal (Fin.cons 1 fun _ ↦ -1) := by
+  rw [lorentzMatrix]
+
+/-- `J = diag(1, -1)` in blocks of sizes `1` and `n`. -/
+theorem lorentzMatrix_eq_cornerBlockSucc (n : ℕ) : lorentzMatrix n = cornerBlockSucc 1 (-1) := by
+  rw [lorentzMatrix_def, ← cornerBlockSucc_diagonal, ← diagonal_one, diagonal_neg]
+
+/-- `J` fixes the time coordinate and changes the sign of the spatial coordinates. -/
+@[simp]
+theorem lorentzMatrix_mulVec_cons {n : ℕ} (a : ℝ) (v : Fin n → ℝ) :
+    lorentzMatrix n *ᵥ Fin.cons a v = Fin.cons a (-v) := by
+  rw [lorentzMatrix_eq_cornerBlockSucc, cornerBlockSucc_mulVec_cons, one_mul, neg_mulVec,
+    one_mulVec]
+
+/-- `J` is symmetric. -/
+@[simp]
+theorem transpose_lorentzMatrix (n : ℕ) : (lorentzMatrix n)ᵀ = lorentzMatrix n := by
+  rw [lorentzMatrix_def, diagonal_transpose]
+
+/-- `J² = 1`. -/
+@[simp]
+theorem lorentzMatrix_mul_self (n : ℕ) : lorentzMatrix n * lorentzMatrix n = 1 := by
+  simp [lorentzMatrix_eq_cornerBlockSucc]
+
+/-- `J` is the matrix of the Lorentz form: `[x, y] = xᵀ J y`. -/
+theorem lorentz_eq_dotProduct_lorentzMatrix_mulVec {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    lorentz x y = x ⬝ᵥ lorentzMatrix n *ᵥ y := by
+  rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y, lorentzMatrix_mulVec_cons]
+  simp only [lorentz_def, Fin.cons_zero, Fin.cons_succ]
+  simp only [← vecCons.eq_def, cons_dotProduct_cons, dotProduct_neg, sub_eq_add_neg]
+  simp only [dotProduct, Fin.tail]
+
+/-- A matrix `M` preserves the Lorentz form exactly when `Mᵀ J M = J`. -/
+theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} :
+    (∀ x y, lorentz (M *ᵥ x) (M *ᵥ y) = lorentz x y) ↔
+      Mᵀ * lorentzMatrix n * M = lorentzMatrix n := by
+  simpa [lorentz_eq_dotProduct_lorentzMatrix_mulVec] using
+    (transpose_map_mul_mul_eq_self_iff (σ := RingHom.id ℝ) (Q := lorentzMatrix n) (g := M)).symm
+
+/-- `diag(1, A)` preserves the Lorentz form exactly when `A` is orthogonal. -/
+theorem forall_lorentz_cornerBlockSucc_mulVec_eq_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} :
+    (∀ x y, lorentz (cornerBlockSucc 1 A *ᵥ x) (cornerBlockSucc 1 A *ᵥ y) = lorentz x y) ↔
+      A ∈ orthogonalGroup (Fin n) ℝ := by
+  have hA : star A = Aᵀ := by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  rw [forall_lorentz_mulVec_eq_iff, ← conjTranspose_eq_transpose_of_trivial,
+    ← star_eq_conjTranspose, lorentzMatrix_eq_cornerBlockSucc, mem_orthogonalGroup_iff']
+  simp [hA]
+
 /-! ### The hyperboloid and the base point -/
 
 /-- The hyperboloid model `ℍⁿ = {x | [x, x] = 1, x₀ > 0}`: the preimage of
@@ -207,6 +284,11 @@ theorem basePoint_zero (n : ℕ) : basePoint n 0 = 1 := by
 @[simp]
 theorem basePoint_succ (n : ℕ) (i : Fin n) : basePoint n i.succ = 0 := by
   simp [basePoint_def, Fin.succ_ne_zero]
+
+/-- The base point in terms of time and space: `o = (1, 0)`. -/
+theorem basePoint_eq_cons (n : ℕ) : basePoint n = Fin.cons 1 0 := by
+  ext i
+  cases i using Fin.cases <;> simp
 
 /-- The first spatial coordinate of the base point vanishes. -/
 @[simp]
@@ -251,7 +333,7 @@ point `x` of `ℍⁿ`. -/
 theorem mem_hyperboloid_iff_lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ}
     (hx : x ∈ hyperboloid n) : y ∈ hyperboloid n ↔ lorentz y y = 1 ∧ 0 < lorentz x y := by
   rw [mem_hyperboloid_iff_coordEquiv_mem, mem_hyperboloid_iff_neg_minkowskiForm_pos
-    (hyperboloid_subset_futureCone (mem_hyperboloid_iff_coordEquiv_mem.mp hx)),
+    (TauCeti.hyperboloid_subset_futureCone (mem_hyperboloid_iff_coordEquiv_mem.mp hx)),
     lorentz_self_eq_minkowskiNormSq, lorentz]
 
 /-- The ambient formula `d(x, y) = arcosh [x, y]`, interpreted as hyperbolic distance when
@@ -362,6 +444,13 @@ theorem lorentz_mulVec {n : ℕ} (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ
       ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ y) = lorentz x y :=
   (mem_lorentzGroup_iff.mp g.property).1 x y
 
+/-- The underlying invertible matrix of a Lorentz group element preserves the Lorentz matrix. -/
+theorem toGL_mem_unitaryGroupOf {n : ℕ} (g : lorentzGroup n) :
+    SpecialLinearGroup.toGL g.val ∈ unitaryGroupOf (lorentzMatrix n) := by
+  rw [mem_unitaryGroupOf_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
+    SpecialLinearGroup.coe_GL_coe_matrix]
+  exact forall_lorentz_mulVec_eq_iff.mp (lorentz_mulVec g)
+
 /-- Elements of `SO₀(n, 1)` map `ℍⁿ` to itself. -/
 theorem mulVec_mem_hyperboloid {n : ℕ} (g : lorentzGroup n) {x : Fin (n + 1) → ℝ}
     (hx : x ∈ hyperboloid n) :
@@ -404,6 +493,21 @@ theorem mem_rotationSubgroup_iff {n : ℕ} {g : lorentzGroup n} :
       (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ basePoint n = basePoint n := by
   rw [rotationSubgroup, MulAction.mem_stabilizer_iff, lorentzGroup_smul_eq_mulVec]
 
+/-- An element of `K` is the block matrix `diag(1, A)` of its lower right block `A`. -/
+theorem cornerBlockSucc_submatrix_of_mem_rotationSubgroup {n : ℕ} {g : lorentzGroup n}
+    (hg : g ∈ rotationSubgroup n) :
+    cornerBlockSucc 1 ((g : SpecialLinearGroup (Fin (n + 1)) ℝ).val.submatrix Fin.succ Fin.succ) =
+      (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val := by
+  rw [mem_rotationSubgroup_iff, basePoint_def, mulVec_single_one_eq_single_one_iff] at hg
+  apply Matrix.ext_fin_succ
+  · simp [hg]
+  · intro j
+    simpa [lorentzMatrix_def, diagonal_mul, diagonal_apply_ne _ (Fin.succ_ne_zero j).symm,
+      SpecialLinearGroup.coe_GL_coe_matrix] using
+      (mul_val_apply_eq_apply_of_mem_unitaryGroupOf (toGL_mem_unitaryGroupOf g) hg j.succ).symm
+  · simp [hg]
+  · simp
+
 /-- `K` is the stabilizer of the base point for the action of `SO₀(n, 1)` on `ℍⁿ`. -/
 theorem rotationSubgroup_eq_stabilizer (n : ℕ) :
     rotationSubgroup n =
@@ -445,6 +549,18 @@ theorem orbitMap_eq_orbitMap_iff {n : ℕ} {g h : lorentzGroup n} :
     orbitMap n g = orbitMap n h ↔ g⁻¹ * h ∈ rotationSubgroup n := by
   rw [rotationSubgroup, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, orbitMap_eq_smul,
     orbitMap_eq_smul, eq_comm]
+
+/-- `K` consists of the `g` for which the spatial coordinates of `g o` vanish. -/
+theorem mem_rotationSubgroup_iff_forall_orbitMap_succ_eq_zero {n : ℕ} {g : lorentzGroup n} :
+    g ∈ rotationSubgroup n ↔ ∀ i : Fin n, orbitMap n g i.succ = 0 := by
+  rw [mem_rotationSubgroup_iff, ← orbitMap_def]
+  refine ⟨fun h i ↦ by rw [h, basePoint_succ], fun h ↦ ?_⟩
+  have hg := orbitMap_mem_hyperboloid n g
+  obtain ⟨h1, h0⟩ := mem_hyperboloid.mp hg
+  simp only [lorentz_def, h, mul_zero, Finset.sum_const_zero, sub_zero] at h1
+  refine ((lorentz_eq_one_iff (basePoint_mem_hyperboloid n) hg).mp ?_).symm
+  rw [lorentz_basePoint_left]
+  nlinarith
 
 /-! ### Transitivity -/
 
@@ -530,5 +646,122 @@ theorem hyperboloidEquiv_symm_apply {n : ℕ} (v : TauCeti.hyperboloid (Euclidea
     ((hyperboloidEquiv n).symm v : Fin (n + 1) → ℝ) =
       Fin.cons (v : ℝ × EuclideanSpace ℝ (Fin n)).1 (v : ℝ × EuclideanSpace ℝ (Fin n)).2.ofLp :=
   (rfl)
+
+/-! ### The global chart and the future cone -/
+
+open Function Topology
+
+variable {n : ℕ}
+
+/-- The chart `y ↦ (√(1 + |y|²), y)` of `ℍⁿ` over `ℝⁿ`: `TauCeti.Hyperboloid.parametrization` in
+the coordinates `coordEquiv n`. -/
+noncomputable def hyperboloidChart (n : ℕ) (y : Fin n → ℝ) : Fin (n + 1) → ℝ :=
+  (coordEquiv n).symm (Hyperboloid.parametrization (WithLp.toLp 2 y))
+
+/-- The chart is `TauCeti.Hyperboloid.parametrization` in the coordinates `coordEquiv n`. -/
+theorem coordEquiv_hyperboloidChart (y : Fin n → ℝ) :
+    coordEquiv n (hyperboloidChart n y) = Hyperboloid.parametrization (WithLp.toLp 2 y) := by
+  rw [hyperboloidChart, LinearEquiv.apply_symm_apply]
+
+/-- The chart in coordinates. -/
+theorem hyperboloidChart_def (n : ℕ) (y : Fin n → ℝ) :
+    hyperboloidChart n y = Fin.cons (√(1 + ∑ i, y i ^ 2)) y := by
+  rw [hyperboloidChart, Hyperboloid.coe_parametrization, coordEquiv_symm_apply,
+    EuclideanSpace.real_norm_sq_eq]
+
+/-- The time coordinate of the chart. -/
+@[simp]
+theorem hyperboloidChart_zero (y : Fin n → ℝ) :
+    hyperboloidChart n y 0 = √(1 + ∑ i, y i ^ 2) := by
+  rw [hyperboloidChart_def, Fin.cons_zero]
+
+/-- The spatial coordinates of the chart. -/
+@[simp]
+theorem hyperboloidChart_succ (y : Fin n → ℝ) (i : Fin n) :
+    hyperboloidChart n y i.succ = y i := by
+  rw [hyperboloidChart_def, Fin.cons_succ]
+
+/-- The chart takes values in `ℍⁿ`. -/
+@[simp]
+theorem hyperboloidChart_mem_hyperboloid (y : Fin n → ℝ) :
+    hyperboloidChart n y ∈ hyperboloid n := by
+  rw [mem_hyperboloid_iff_coordEquiv_mem, coordEquiv_hyperboloidChart]
+  exact Subtype.property _
+
+/-- A point of `ℍⁿ` is the value of the chart at its spatial coordinates. -/
+@[simp]
+theorem hyperboloidChart_comp_succ {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
+    hyperboloidChart n (fun i ↦ x i.succ) = x := by
+  refine (coordEquiv n).injective ?_
+  rw [coordEquiv_hyperboloidChart]
+  simpa only [Hyperboloid.parametrization_symm_apply, coordEquiv_apply] using
+    congrArg Subtype.val (Hyperboloid.parametrization.apply_symm_apply
+      ⟨coordEquiv n x, mem_hyperboloid_iff_coordEquiv_mem.1 hx⟩)
+
+/-- The range of the chart is `ℍⁿ`. -/
+@[simp]
+theorem range_hyperboloidChart (n : ℕ) : range (hyperboloidChart n) = hyperboloid n :=
+  Subset.antisymm (range_subset_iff.2 hyperboloidChart_mem_hyperboloid)
+    fun _ hx ↦ ⟨_, hyperboloidChart_comp_succ hx⟩
+
+/-- The chart is continuous. -/
+@[fun_prop]
+theorem continuous_hyperboloidChart (n : ℕ) : Continuous (hyperboloidChart n) := by
+  rw [funext (hyperboloidChart_def n)]
+  exact Continuous.finCons (by fun_prop) continuous_id
+
+/-- The chart is a closed embedding of `ℝⁿ` into `ℝⁿ⁺¹`. -/
+theorem isClosedEmbedding_hyperboloidChart (n : ℕ) : IsClosedEmbedding (hyperboloidChart n) :=
+  LeftInverse.isClosedEmbedding (f := fun x i ↦ x i.succ) (fun y ↦ by simp) (by fun_prop)
+    (continuous_hyperboloidChart n)
+
+/-- The open future cone `TauCeti.futureCone` in the coordinates `coordEquiv n`. -/
+noncomputable def futureCone (n : ℕ) : Set (Fin (n + 1) → ℝ) :=
+  coordEquiv n ⁻¹' TauCeti.futureCone (EuclideanSpace ℝ (Fin n))
+
+/-- Coordinate cone membership is membership in the future cone under `coordEquiv`. -/
+theorem mem_futureCone_iff_coordEquiv_mem {x : Fin (n + 1) → ℝ} :
+    x ∈ futureCone n ↔ coordEquiv n x ∈ TauCeti.futureCone (EuclideanSpace ℝ (Fin n)) := by
+  rw [futureCone, mem_preimage]
+
+/-- A point lies in the future cone iff its spatial norm is less than its time coordinate. -/
+@[simp]
+theorem mem_futureCone {x : Fin (n + 1) → ℝ} :
+    x ∈ futureCone n ↔ √(∑ i : Fin n, x i.succ ^ 2) < x 0 := by
+  simp only [mem_futureCone_iff_coordEquiv_mem, TauCeti.mem_futureCone, coordEquiv_apply,
+    EuclideanSpace.norm_eq, Real.norm_eq_abs, sq_abs]
+
+/-- The hyperboloid lies in the open future cone. -/
+theorem hyperboloid_subset_futureCone (n : ℕ) : hyperboloid n ⊆ futureCone n :=
+  fun _ hx ↦ mem_futureCone_iff_coordEquiv_mem.2
+    (TauCeti.hyperboloid_subset_futureCone (mem_hyperboloid_iff_coordEquiv_mem.1 hx))
+
+/-- The future cone is open in the ambient coordinate space. -/
+theorem isOpen_futureCone (n : ℕ) : IsOpen (futureCone n) := by
+  rw [show futureCone n = {x | √(∑ i : Fin n, x i.succ ^ 2) < x 0} from
+    Set.ext fun _ ↦ mem_futureCone]
+  exact isOpen_lt (by fun_prop) (by fun_prop)
+
+/-- `SO₀(n, 1)` maps the future cone into itself. -/
+theorem mulVec_mem_futureCone (g : lorentzGroup n) {x : Fin (n + 1) → ℝ} (hx : x ∈ futureCone n) :
+    (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x ∈ futureCone n := by
+  rw [mem_futureCone_iff_coordEquiv_mem] at hx ⊢
+  let L := (coordEquiv n).toLinearMap ∘ₗ g.val.val.mulVecLin ∘ₗ (coordEquiv n).symm.toLinearMap
+  have hL : MapsTo L (TauCeti.hyperboloid _) (TauCeti.hyperboloid _) := by
+    intro v hv
+    apply mem_hyperboloid_iff_coordEquiv_mem.1
+    apply mulVec_mem_hyperboloid g
+    rwa [mem_hyperboloid_iff_coordEquiv_mem, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply]
+  simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    Matrix.mulVecLin_apply] using L.mapsTo_futureCone_of_mapsTo_hyperboloid hL hx
+
+/-- The preimage of the future cone under an element of `SO₀(n, 1)` is the cone itself. -/
+@[simp] theorem preimage_mulVec_futureCone (g : lorentzGroup n) :
+    (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) ⁻¹' futureCone n =
+      futureCone n := by
+  refine Subset.antisymm (fun x hx ↦ ?_) fun _ ↦ mulVec_mem_futureCone g
+  have h := mulVec_mem_futureCone g⁻¹ (mem_preimage.1 hx)
+  rwa [← lorentzGroup_smul_eq_mulVec, ← lorentzGroup_smul_eq_mulVec, inv_smul_smul] at h
 
 end TauCeti.RealHyperbolic

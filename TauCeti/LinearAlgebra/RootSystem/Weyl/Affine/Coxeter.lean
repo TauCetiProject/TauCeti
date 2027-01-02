@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coxeter.Inversion
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Affine.Realization
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
 import TauCeti.GroupTheory.Coxeter.Matsumoto
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.TitsCone
+import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Basic
 
 /-!
 # The affine Weyl group is a Coxeter group
@@ -79,7 +81,9 @@ that it is at least the length.
 * `RootPairing.Base.coe_affineWeylCoxeterSystem_simple`,
   `RootPairing.Base.coe_affineWeylCoxeterSystem_simple_none` and
   `RootPairing.Base.coe_affineWeylCoxeterSystem_simple_some`: the simple reflections of the
-  Coxeter system are the wall reflections.
+  Coxeter system are the wall reflections;
+  `RootPairing.Base.exists_affineCoreflection_of_affineWeylCoxeterSystem_isReflection`: all its
+  reflections are affine reflections `s_{αᵢ,k}`.
 * `RootPairing.Base.affineWeylCoxeterSystem_length`: **the length of an element is the number of
   affine root hyperplanes separating the fundamental alcove from its image.**
 
@@ -391,6 +395,20 @@ root `αᵢ` is the reflection in the wall `αᵢ = 0`, the coreflection `s_{α�
 lemma coe_affineWeylCoxeterSystem_simple_some (i : b.support) :
     (b.affineWeylCoxeterSystem.simple (some i) : N ≃ᵃ[R] N) = (P.coreflection i).toAffineEquiv := by
   rw [coe_affineWeylCoxeterSystem_simple, affineSimpleReflection_some]
+
+/-- The reflections of `RootPairing.Base.affineWeylCoxeterSystem` are affine reflections
+`s_{αᵢ,k}`. -/
+theorem exists_affineCoreflection_of_affineWeylCoxeterSystem_isReflection {t : P.affineWeylGroup}
+    (ht : b.affineWeylCoxeterSystem.IsReflection t) :
+    ∃ (i : ι) (k : ℤ), (t : N ≃ᵃ[R] N) = P.affineCoreflection i k := by
+  obtain ⟨w, s, rfl⟩ := ht
+  obtain ⟨i, k, hs⟩ : ∃ (i : ι) (k : ℤ),
+      (b.affineWeylCoxeterSystem.simple s : N ≃ᵃ[R] N) = P.affineCoreflection i k := by
+    cases s with
+    | none => exact ⟨b.highestRoot, 1, by simp⟩
+    | some i => exact ⟨i, 0, by simp⟩
+  simpa [hs] using P.exists_mul_affineCoreflection_mul_inv_eq
+    (P.affineWeylGroup_le_extendedAffineWeylGroup w.property) i k
 
 /-! ### The length -/
 

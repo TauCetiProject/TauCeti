@@ -60,12 +60,18 @@ coordinates of the parameter and the point
 * `TauCeti.IsSmoothForm.contDiffOn_inChartAt_mpullback_prodMk`: the coordinate expressions of the
   slices of a `C^m` form on `N × M` are jointly `C^m` in the chart coordinates of the parameter and
   the point, on the product chart target.
+* `TauCeti.IsSmoothForm.continuousOn_inChartAt_mpullback_prodMk`: the coordinate expressions of the
+  slices of a continuous form on `N × M` are jointly continuous in the parameter and the point.
+* `TauCeti.IsSmoothForm.continuous_mpullback_prodMk_apply`: at a fixed point of `M`, the slices of a
+  continuous form on `N × M` depend continuously on the parameter.
 * `TauCeti.SmoothForm.mpullback_prodMk_mpullback_prodMap_id`: reparametrizing a family along
   `g × id` replaces the slice at `u` by the slice at `g u`.
 * `TauCeti.SmoothForm.lineMapFamily`, `TauCeti.SmoothForm.mpullback_prodMk_lineMapFamily`: the
   family `t ↦ α₀ + c(t) (α₁ - α₀)` interpolating two forms, as a form on `ℝ × M`.
 * `TauCeti.mpullback_prodMk_mpullback_prodMap`: the slices of the pullback of a family along
   `id × g` are the pullbacks along `g` of the slices.
+* `TauCeti.SmoothForm.mpullback_smul_mpullback_prodMk`: translating a slice of a form invariant
+  under a diagonal action moves the slice.
 -/
 
 public section
@@ -351,6 +357,47 @@ theorem IsSmoothForm.contDiffOn_inChartAt_mpullback_prodMk [IsManifold J 1 N]
   rw [inChartAt_mpullback_prodMk φ a ((extChartAt J a.1).map_target hX'.1) hX'.2,
     (extChartAt J a.1).right_inv hX'.1]
   exact ContinuousAlternatingMap.compContinuousLinearMapCLM_apply _ _
+
+/-- **The slices of a continuous form are jointly continuous in coordinates.** For a continuous form
+`φ` on `N × M`, the coordinate expressions `(p, w) ↦ (ι_p^* φ).inChartAt x w` of the slices at `x`
+are jointly continuous in the parameter `p ∈ N` and the point `w` of the chart target at `x`. -/
+theorem IsSmoothForm.continuousOn_inChartAt_mpullback_prodMk [IsManifold J 1 N]
+    {φ : RoughForm (J.prod I) (N × M) F k} (hφ : IsSmoothForm (J.prod I) 0 φ) (x : M) :
+    ContinuousOn (fun q : N × E ↦
+        (TauCeti.mpullback I (J.prod I) (Prod.mk q.1) φ).inChartAt x q.2)
+      (univ ×ˢ (extChartAt I x).target) := by
+  rintro ⟨p, w⟩ ⟨-, hw⟩
+  have : IsManifold I (0 + 1) M := by rwa [zero_add]
+  have : IsManifold J (0 + 1) N := by rwa [zero_add]
+  have h := (hφ.contDiffOn_inChartAt_mpullback_prodMk (I := I) (J := J) (p, x)).continuousOn
+  -- Near `p`, read the parameter in the chart at `p`.
+  have hs : (extChartAt J p).source ×ˢ (extChartAt I x).target ∈
+      𝓝[univ ×ˢ (extChartAt I x).target] (p, w) := by
+    rw [nhdsWithin_prod_eq, nhdsWithin_univ]
+    exact prod_mem_prod (extChartAt_source_mem_nhds p) self_mem_nhdsWithin
+  have hmaps : MapsTo (fun q : N × E ↦ (extChartAt J p q.1, q.2))
+      ((extChartAt J p).source ×ˢ (extChartAt I x).target)
+      (extChartAt (J.prod I) (p, x)).target := fun q hq ↦ by
+    rw [extChartAt_prod, PartialEquiv.prod_target]
+    exact ⟨(extChartAt J p).map_source hq.1, hq.2⟩
+  have hcont := h.comp (((continuousOn_extChartAt p).comp continuousOn_fst
+    fun q (hq : q ∈ (extChartAt J p).source ×ˢ (extChartAt I x).target) ↦ hq.1).prodMk
+      continuousOn_snd) hmaps
+  refine ((hcont.congr fun q hq ↦ ?_) (p, w)
+    ⟨mem_extChartAt_source p, hw⟩).mono_of_mem_nhdsWithin hs
+  simp only [Function.comp_apply, (extChartAt J p).left_inv hq.1]
+
+/-- The slices `ι_p^* φ` of a continuous form `φ` on `N × M`, evaluated at a fixed point of `M`,
+depend continuously on the parameter `p ∈ N`. -/
+theorem IsSmoothForm.continuous_mpullback_prodMk_apply [IsManifold J 1 N]
+    {φ : RoughForm (J.prod I) (N × M) F k} (hφ : IsSmoothForm (J.prod I) 0 φ) (x : M) :
+    Continuous fun p : N ↦ TauCeti.mpullback I (J.prod I) (Prod.mk p) φ x := by
+  have h := (hφ.continuousOn_inChartAt_mpullback_prodMk x).comp_continuous
+    (Continuous.prodMk_left (extChartAt I x x)) fun p ↦ ⟨mem_univ p, mem_extChartAt_target x⟩
+  simp only [Function.comp_def, RoughForm.inChartAt_extChartAt_self] at h
+  -- The tangent space at `x` is the model space `E`.
+  exact h
+
 /-! ### Linear interpolation of two forms -/
 
 /-- **The linear interpolation of two forms, as a form on `ℝ × M`.** For smooth forms `α₀`, `α₁`
@@ -422,5 +469,27 @@ theorem mpullback_prodMk_mpullback_prodMap {g : M → M'} (hg : MDifferentiable 
     mdifferentiable_const.prodMk mdifferentiable_id
   have hcomp : Prod.map id g ∘ (Prod.mk p : M → N × M) = Prod.mk p ∘ g := (rfl)
   rw [← mpullback_comp hι (mdifferentiable_id.prodMap hg), hcomp, mpullback_comp hg hι']
+
+section Action
+
+variable {G : Type*} [Group G] [MulAction G N] [MulAction G M] [ContMDiffConstSMul J ∞ G N]
+  [ContMDiffConstSMul I ∞ G M]
+
+/-- **Translating a slice of an invariant form.** If a form `β` on `N × M` is invariant under the
+diagonal action of `a`, then the translate by `a` of its slice at `y` is its slice at `a⁻¹ • y`:
+`(a •)^* ι_y^* β = ι_{a⁻¹ • y}^* β`, since `(y, a • x) = a • (a⁻¹ • y, x)`. The group `G` need
+carry no topology: each `a` acts by smooth maps. -/
+theorem SmoothForm.mpullback_smul_mpullback_prodMk [IsManifold J 1 N]
+    {β : SmoothForm (J.prod I) (N × M) F k} {a : G}
+    (hβ : mpullback (fun p : N × M ↦ a • p) (contMDiff_const_smul a) β = β) (y : N) :
+    mpullback (fun x : M ↦ a • x) (contMDiff_const_smul a)
+        (mpullback (Prod.mk y) (contMDiff_const.prodMk contMDiff_id) β) =
+      mpullback (Prod.mk (a⁻¹ • y)) (contMDiff_const.prodMk contMDiff_id) β := by
+  conv_rhs => rw [← hβ]
+  rw [mpullback_mpullback, mpullback_mpullback]
+  exact mpullback_congr _ _
+    (funext fun x : M ↦ (Prod.ext (smul_inv_smul a y).symm rfl : (y, a • x) = a • (a⁻¹ • y, x))) β
+
+end Action
 
 end TauCeti

@@ -66,8 +66,9 @@ boundaries (`HomologicalComplex.exists_fin_moduleCat_cycles_generating`).
 Cycles are elements of the kernel of the outgoing differential
 (`HomologicalComplex.moduleCatCyclesToKer`), that kernel has a homology class map
 (`HomologicalComplex.moduleCatKerHomologyClass`), surjective and compatible with chain maps
-(`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`), and the image of the incoming
-differential, the kernel and the homology form an exact sequence
+(`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`) and equal on two elements exactly when
+they differ by a boundary (`HomologicalComplex.moduleCatKerHomologyClass_eq_iff`), and the image of
+the incoming differential, the kernel and the homology form an exact sequence
 (`HomologicalComplex.exact_inclusion_moduleCatKerHomologyClass`). If the homology and the next term
 are torsion-free, then the cokernel of the incoming differential is torsion-free
 (`HomologicalComplex.isTorsionFree_quotient_range_d`). The homology vanishes where
@@ -701,13 +702,34 @@ lemma homologyMap_moduleCatKerHomologyClass {L : HomologicalComplex (ModuleCat R
   exact homologyMap_moduleCatHomologyClass hm _ _ φ _ _
     ((φ.f n).hom.restrict (φ.d_apply_eq_zero_of_d_apply_eq_zero n m)) (fun _ ↦ rfl) z
 
+/-- The homology class of an element of the kernel of `K.d n m` vanishes if and only if the element
+is a boundary. -/
+lemma moduleCatKerHomologyClass_eq_zero_iff {p : ι} (hp : c.prev n = p)
+    (z : LinearMap.ker (K.d n m).hom) :
+    K.moduleCatKerHomologyClass hm z = 0 ↔ ∃ y : K.X p, K.d p n y = z := by
+  rw [moduleCatKerHomologyClass, K.moduleCatHomologyClass_eq_zero_iff _ _ _ hp,
+    Submodule.subtype_apply]
+
+/-- Two cycles have the same homology class if and only if their difference is a boundary. -/
+lemma moduleCatKerHomologyClass_eq_iff {p : ι} (hp : c.prev n = p)
+    (z z' : LinearMap.ker (K.d n m).hom) :
+    K.moduleCatKerHomologyClass hm z = K.moduleCatKerHomologyClass hm z' ↔
+      ∃ y : K.X p, K.d p n y = (z : K.X n) - z' := by
+  rw [← sub_eq_zero, ← map_sub, K.moduleCatKerHomologyClass_eq_zero_iff hm hp, Submodule.coe_sub]
+
+/-- Changing a cycle by a boundary does not change its homology class. -/
+lemma moduleCatKerHomologyClass_sub_d {p : ι} (hp : c.prev n = p) (x : K.X n) (y : K.X p)
+    (h₁ : K.d n m (x - K.d p n y) = 0) (h₂ : K.d n m x = 0) :
+    K.moduleCatKerHomologyClass hm ⟨x - K.d p n y, h₁⟩ = K.moduleCatKerHomologyClass hm ⟨x, h₂⟩ :=
+  (K.moduleCatKerHomologyClass_eq_iff hm hp _ _).2 ⟨-y, by rw [map_neg, sub_sub_cancel_left]⟩
+
 /-- The boundaries, the cycles and the homology in degree `n` form an exact sequence: the kernel
 of the homology class map on the kernel of `K.d n m` is the image of the incoming differential. -/
 theorem exact_inclusion_moduleCatKerHomologyClass {p : ι} (hp : c.prev n = p) :
     Function.Exact (Submodule.inclusion (K.range_d_le_ker_d n p m))
       (K.moduleCatKerHomologyClass hm) := by
   intro z
-  rw [moduleCatKerHomologyClass, K.moduleCatHomologyClass_eq_zero_iff _ _ _ hp]
+  rw [K.moduleCatKerHomologyClass_eq_zero_iff hm hp]
   constructor
   · rintro ⟨y, hy⟩
     exact ⟨⟨_, y, rfl⟩, Subtype.ext hy⟩

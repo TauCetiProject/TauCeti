@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Tensor.External
-import TauCeti.RingTheory.TensorProduct.Finite
 
 /-!
 # A representation of `C₂ × C₂` that is not an external tensor product
@@ -65,21 +64,6 @@ theorem not_nonempty_equiv_externalTensor {V W : Type*} [AddCommGroup V] [Module
     [AddCommGroup W] [Module ℂ W] (ρ : Representation ℂ ℤˣ V) (σ : Representation ℂ ℤˣ W) :
     ¬ Nonempty (Representation.Equiv τ (ρ.externalTensor σ)) := by
   rintro ⟨e⟩
-  have : FiniteDimensional ℂ (V ⊗[ℂ] W) := e.toLinearEquiv.finiteDimensional
-  -- `V ⊗ W ≃ ℂ²` is nonzero, so both factors are nonzero, hence finite-dimensional.
-  have : Nontrivial (ℂ ⊗[ℂ] ℂ) := (TensorProduct.lid ℂ ℂ).symm.injective.nontrivial
-  have : Nontrivial (V ⊗[ℂ] W) := e.toLinearEquiv.injective.nontrivial
-  have : Nontrivial W := by
-    by_contra h
-    rw [not_nontrivial_iff_subsingleton] at h
-    exact not_subsingleton (V ⊗[ℂ] W) inferInstance
-  have : Nontrivial V := by
-    by_contra h
-    rw [not_nontrivial_iff_subsingleton] at h
-    exact not_subsingleton (V ⊗[ℂ] W) inferInstance
-  have : FiniteDimensional ℂ V := Module.Finite.of_tensorProduct_left (N := W) inferInstance
-  have : FiniteDimensional ℂ W :=
-    Module.Finite.of_tensorProduct_left (N := V) (TensorProduct.comm ℂ V W).finiteDimensional
   apply char_τ_mul_ne
   simp only [char_iso e, char_externalTensor]
   ring

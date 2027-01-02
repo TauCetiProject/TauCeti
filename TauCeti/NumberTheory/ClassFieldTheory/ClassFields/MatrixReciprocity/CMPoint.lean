@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QuadraticPoint
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.PeriodMatrixHom
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Stabilizer
 
 /-!
@@ -55,6 +56,17 @@ trivially on `K_(N)` over `H_K`
 (`frickeModularFunction_apply_cmPoint_of_neg_four_le`), so the Fricke values do not see the
 exceptional unit kernels there; the regularized powers `f_a² / (j - 1728)` and `f_a³ / j` do, which
 is how the statement for all of `F_N` covers these two discriminants.
+
+Let `k ⊆ ℂ` be a subfield containing `τ_D` and `j(τ_D)`, for instance the image of `H_K`, and let
+`V` be the field generated over `k` by the values at `τ_D` of the functions of `F_N`. An
+automorphism `σ` of `V` over `k` acts on these values through a multiplication matrix `M`, unique
+modulo the units (`TauCeti.modularFunctionValueFieldPeriodMatrixHom`), and sending `σ` to the
+automorphism `σ_M` of `K_(N)` over `H_K` embeds `Gal(V/k)` into `Gal(K_(N)/H_K)`
+(`modularFunctionValueFieldPeriodMatrixArtinHom`,
+`modularFunctionValueFieldPeriodMatrixArtinHom_injective`). So `[V : k]` divides `[K_(N) : H_K]`
+(`finrank_modularFunctionValueField_cmPoint_dvd`). Shimura's reciprocity law at `τ_D` says
+moreover that, for `k` the image of `H_K`, `V` is the image of `K_(N)` and this embedding is inverse
+to restriction to `V`; that is not proved here.
 
 ## References
 
@@ -266,6 +278,81 @@ theorem frickeModularFunction_apply_cmPoint_of_neg_four_le (hD0 : discr K < 0)
   rw [mul_eq_zero, ← ModularForm.j_eq_zero_iff, ← ModularForm.j_eq_1728_iff,
     j_cmPoint_eq_zero_iff hD0 hmod, j_cmPoint_eq_1728_iff hD0 hmod]
   omega
+
+/-- **The Galois group of the value field at `τ_D` inside `Gal(K_(N)/H_K)`.** Let `K` be an
+imaginary quadratic field of discriminant `D` with a complex embedding `φ`, and `k ⊆ ℂ` a subfield
+containing `τ_D` and `j(τ_D)`. An automorphism `σ` of the field generated over `k` by the values at
+`τ_D` of `F_N` is sent to the automorphism `σ_M` of `K_(N)` over `H_K` induced by a level-`N`
+multiplication matrix `M` in the basis `(τ_D, 1)` with `σ(F(τ_D)) = F^M(τ_D)` for every `F ∈ F_N`
+finite at `τ_D`
+(`modularFunctionValueFieldPeriodMatrixArtinHom_eq_periodMatrixArtinHom_iff`). -/
+def modularFunctionValueFieldPeriodMatrixArtinHom (hK : finrank ℚ K = 2) (hD0 : discr K < 0)
+    (φ : K →+* ℂ) (N : ℕ) [NeZero N]
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    {k : Subfield ℂ} (hτk : (cmPoint (discr K) hD0 : ℂ) ∈ k)
+    (hjk : ModularForm.j (cmPoint (discr K) hD0) ∈ k) :
+    Gal(modularFunctionValueField N (cmPoint (discr K) hD0) k/k) →*
+      Gal(rayClassField (Modulus.spanNat K N)/hilbertClassField K) :=
+  (periodMatrixQuotientArtinEquiv (cmPointRingEquiv hK hD0 φ) N).toMonoidHom.comp
+    (modularFunctionValueFieldPeriodMatrixHom N
+      (cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)) hτk hjk)
+
+section ValueField
+
+variable (hK : finrank ℚ K = 2) (hD0 : discr K < 0) (φ : K →+* ℂ) (N : ℕ) [NeZero N]
+  [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+  [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+  {k : Subfield ℂ} (hτk : (cmPoint (discr K) hD0 : ℂ) ∈ k)
+  (hjk : ModularForm.j (cmPoint (discr K) hD0) ∈ k)
+
+/-- **Characterization of `modularFunctionValueFieldPeriodMatrixArtinHom`.** An automorphism `σ` of
+the value field at `τ_D` over `k` is sent to the automorphism `σ_M` of `K_(N)` over `H_K` induced
+by a multiplication matrix `M` exactly when `σ(F(τ_D)) = F^M(τ_D)` for every `F ∈ F_N` finite at
+`τ_D`. -/
+theorem modularFunctionValueFieldPeriodMatrixArtinHom_eq_periodMatrixArtinHom_iff
+    (σ : Gal(modularFunctionValueField N (cmPoint (discr K) hD0) k/k))
+    (M : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod N)
+      ((-cmTraceCoeff (discr K) : ℤ) : ZMod N)) :
+    modularFunctionValueFieldPeriodMatrixArtinHom hK hD0 φ N hτk hjk σ =
+        periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N M ↔
+      ∀ (F : modularFunctionField N) (z : ℂ)
+        (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) = z),
+        (unop (modularFunctionFieldGLAction N M) F :
+            MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+            (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) =
+          ((σ ⟨z, mem_modularFunctionValueField k F hz⟩ :
+            modularFunctionValueField N (cmPoint (discr K) hD0) k) : ℂ) := by
+  rw [periodMatrixArtinHom_apply, modularFunctionValueFieldPeriodMatrixArtinHom,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, (MulEquiv.injective _).eq_iff]
+  exact modularFunctionValueFieldPeriodMatrixHom_eq_mk_iff _ _ _ σ M
+
+/-- **The values at `τ_D` see the value field faithfully in `Gal(K_(N)/H_K)`.** The homomorphism
+`modularFunctionValueFieldPeriodMatrixArtinHom` is injective. -/
+theorem modularFunctionValueFieldPeriodMatrixArtinHom_injective :
+    Function.Injective (modularFunctionValueFieldPeriodMatrixArtinHom hK hD0 φ N hτk hjk) :=
+  (MulEquiv.injective _).comp (modularFunctionValueFieldPeriodMatrixHom_injective _ _ _)
+
+include hK hτk hjk in
+/-- **The degree of the value field at `τ_D` divides the ray degree.** For an imaginary quadratic
+field `K` of discriminant `D` and a subfield `k ⊆ ℂ` containing `τ_D` and `j(τ_D)`, the degree over
+`k` of the field generated by the values at `τ_D` of the level-`N` modular functions of `F_N`
+divides `[K_(N) : H_K]`. -/
+theorem finrank_modularFunctionValueField_cmPoint_dvd :
+    finrank k (modularFunctionValueField N (cmPoint (discr K) hD0) k) ∣
+      finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) := by
+  obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := inferInstance
+  have : IsGalois (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) :=
+    IsGalois.tower_top_of_isGalois K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))
+  have : FiniteDimensional (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) :=
+    FiniteDimensional.right K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))
+  rw [← IsGalois.card_aut_eq_finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K N)),
+    ← Nat.card_congr (periodMatrixQuotientArtinEquiv (cmPointRingEquiv hK hD0 φ) N).toEquiv]
+  exact finrank_modularFunctionValueField_dvd_card
+    (cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)) hτk hjk
+
+end ValueField
 
 end Values
 

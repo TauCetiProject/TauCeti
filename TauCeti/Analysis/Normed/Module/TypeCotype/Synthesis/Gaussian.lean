@@ -111,16 +111,13 @@ theorem eLpNorm_sum_smul_le_cot_mul_lawNorm (hg : IsStandardGaussianLaw g)
     (h : ∀ a : EuclideanSpace 𝕜 ι,
       eLpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ENNReal.ofReal ‖a‖) :
     eLpNorm (fun ω ↦ ∑ i, f i ω • x i) 2 μ ≤ cot E g 2 2 * A * lawNorm g 2 x := by
-  classical
   have := hg.isProbabilityMeasure
-  have hcol (i : ι) : eLpNorm (f i) 2 μ ≤ A := by
-    simpa [PiLp.single_apply] using h (PiLp.single 2 i 1)
   generalize hC : cot E g 2 2 = C
   by_cases htop : C = ∞
   · rcases eq_or_ne A 0 with rfl | hA
     · have hzero (i : ι) : f i =ᵐ[μ] 0 := by
         apply (eLpNorm_eq_zero_iff two_ne_zero).mp
-        simpa using hcol i
+        simpa using eLpNorm_le_of_eLpNorm_sum_mul_le h i
       refine (eLpNorm_eq_zero_of_ae_zero ?_).trans_le zero_le
       filter_upwards [ae_all_iff.2 hzero] with ω hω
       simp [hω]
@@ -133,8 +130,7 @@ theorem eLpNorm_sum_smul_le_cot_mul_lawNorm (hg : IsStandardGaussianLaw g)
     exact le_top
   lift C to ℝ≥0 using htop
   let F : Ω → EuclideanSpace 𝕜 ι := fun ω ↦ WithLp.toLp 2 (fun i ↦ f i ω)
-  have hF : MemLp F 2 μ := MemLp.of_eval_piLp fun i ↦
-    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ((hcol i).trans_lt ENNReal.coe_lt_top)
+  have hF : MemLp F 2 μ := MemLp.of_eval_piLp (memLp_of_eLpNorm_sum_mul_le two_ne_zero h)
   set G := lawNorm g 2 x
   have hG : G ≠ ∞ := (hg.memLp_id (by simp)).lawNorm_ne_top x
   refine ENNReal.le_of_forall_pos_le_add_ofReal_mul

@@ -47,8 +47,8 @@ In an elementary-symmetric chart at the tuple over `y`, the divisor `V_z` is the
 monic polynomial of the points in the coordinate patch `V` of `z`, evaluated at the coordinate
 `φ z` (`TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`). Along the curve
 this equation is the product over the fibre of `f` of the function equal to
-`φ z - φ (u x)` when `u x ∈ V` and to `1` otherwise, and the order of a product along the fibres
-of `f` is the sum of the orders of its factor over the fibre
+`φ z - φ (u x)` when `u x ∈ V` and to `1` otherwise (`TauCeti.basepointDivisorFactor`), and the
+order of a product along the fibres of `f` is the sum of the orders of its factor over the fibre
 (`TauCeti.RiemannSurface.analyticOrderAt_prod_map_fiberMultiset_of_isProperMap`).
 
 Lipshitz identifies holomorphic curves in `Σ × [0,1] × ℝ` with holomorphic disks in `Sym^g(Σ)` by
@@ -83,76 +83,6 @@ open scoped Manifold
 
 namespace TauCeti.RiemannSurface.FiniteHolomorphicMap
 
-/-! ### The equation of the divisor along the fibres
-
-Along the curve `y ↦ u_* (f^* y)`, the equation of `V_z` in the patch `V` of `z`, with chart `φ`, is
-the product over the fibre of `f` of the patch function `x ↦ φ z - φ (u x)` for `u x ∈ V`, and `1`
-otherwise. -/
-
-section Patch
-
-variable {X Z : Type*} [TopologicalSpace Z] {V : Set Z} {φ : OpenPartialHomeomorph Z ℂ} {z : Z}
-
-open Classical in
-/-- The zeros of the patch function are the points sent to `z`. -/
-private theorem patch_eq_zero_iff (hzV : z ∈ V) (hVφ : V ⊆ φ.source) (a : Z) :
-    (if a ∈ V then φ z - φ a else 1) = 0 ↔ a = z := by
-  by_cases hV : a ∈ V
-  · simp only [hV, ↓reduceIte, sub_eq_zero]
-    exact ⟨fun h ↦ φ.injOn (hVφ hV) (hVφ hzV) h.symm, fun h ↦ by rw [h]⟩
-  · simp only [hV, ↓reduceIte, one_ne_zero, false_iff]
-    exact fun h ↦ hV (h ▸ hzV)
-
-open Classical in
-/-- Near a point sent into `V`, the patch function is `φ z - φ ∘ u`. -/
-private theorem patch_eventuallyEq [TopologicalSpace X] {u : X → Z} (hVo : IsOpen V)
-    (hu : Continuous u) {x : X} (hx : u x ∈ V) :
-    (fun x ↦ if u x ∈ V then φ z - φ (u x) else 1) =ᶠ[𝓝 x] fun x' ↦ φ z - φ (u x') := by
-  filter_upwards [(hVo.preimage hu).mem_nhds hx] with x' hx'
-  simp only [mem_preimage.1 hx', ↓reduceIte]
-
-variable [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] [TopologicalSpace X] [ChartedSpace ℂ X]
-  {u : X → Z}
-
-/-- Near a point sent into `V`, `φ ∘ u` is holomorphic. -/
-private theorem eventually_mdifferentiableAt_chart_comp (hVo : IsOpen V) (hVφ : V ⊆ φ.source)
-    (hφ : φ ∈ atlas ℂ Z) (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) u) {x : X} (hx : u x ∈ V) :
-    ∀ᶠ x' in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun x' ↦ φ (u x')) x' := by
-  filter_upwards [(hVo.preimage hu.continuous).mem_nhds hx] with x' hx'
-  exact (mdifferentiableAt_atlas hφ (hVφ hx')).comp x' (hu x')
-
-open Classical in
-/-- The patch function is holomorphic near a point sent into an open set `W` that is `V` or
-disjoint from `V`. -/
-private theorem eventually_mdifferentiableAt_patch (hVo : IsOpen V) (hVφ : V ⊆ φ.source)
-    (hφ : φ ∈ atlas ℂ Z) (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) u) {x : X} {W : Set Z} (hWo : IsOpen W)
-    (hxW : u x ∈ W) (hW : W = V ∨ Disjoint W V) : ∀ᶠ x' in 𝓝 x,
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ if u x ∈ V then φ z - φ (u x) else 1) x' := by
-  have hO : IsOpen (u ⁻¹' W) := hWo.preimage hu.continuous
-  filter_upwards [hO.mem_nhds hxW] with x' hx'
-  rcases hW with rfl | hWV
-  · exact (mdifferentiableAt_const.sub (eventually_mdifferentiableAt_chart_comp hWo hVφ hφ hu hx'
-      ).self_of_nhds).congr_of_eventuallyEq (patch_eventuallyEq hWo hu.continuous hx')
-  · refine (mdifferentiableAt_const (c := (1 : ℂ))).congr_of_eventuallyEq ?_
-    filter_upwards [hO.mem_nhds hx'] with x'' hx''
-    simp only [Set.disjoint_left.1 hWV (mem_preimage.1 hx''), ↓reduceIte]
-
-open Classical in
-/-- At a point sent to `z`, the patch function `φ z - φ ∘ u` has the local multiplicity of `u`. -/
-private theorem localMultiplicity_patch [IsManifold 𝓘(ℂ) 1 X] (hVo : IsOpen V) (hzV : z ∈ V)
-    (hVφ : V ⊆ φ.source) (hφ : φ ∈ atlas ℂ Z) (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) u) {x : X}
-    (hux : u x = z) :
-    localMultiplicity (fun x ↦ if u x ∈ V then φ z - φ (u x) else 1) x = localMultiplicity u x := by
-  have hxV : u x ∈ V := hux ▸ hzV
-  rw [localMultiplicity_congr (patch_eventuallyEq hVo hu.continuous hxV),
-    localMultiplicity_const_sub _ (eventually_mdifferentiableAt_chart_comp hVo hVφ hφ hu hxV),
-    ← Function.comp_def, localMultiplicity_comp_of_eventually_mdifferentiableAt
-      ((φ.open_source.eventually_mem (hVφ hxV)).mono fun _ hy ↦ mdifferentiableAt_atlas hφ hy)
-      (.of_forall fun x' ↦ hu x'),
-    localMultiplicity_eq_one_of_mem_maximalAtlas (subset_maximalAtlas hφ) (hVφ hxV), one_mul]
-
-end Patch
-
 variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [T2Space X] [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y] [PreconnectedSpace Y]
   [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z]
@@ -172,7 +102,6 @@ theorem basepointIntersectionOrder_fiberSym_comp_symm (hu : MDifferentiable 𝓘
     (hu₀ : ∀ x, f x = y → u x = z → ¬ EventuallyConst u (𝓝 x)) :
     basepointIntersectionOrder z (f.fiberSym hp u ∘ e'.symm) (e' y) =
       ↑(∑ᶠ x ∈ f ⁻¹' {y} ∩ u ⁻¹' {z}, localMultiplicity u x) := by
-  classical
   set F := f.fiberSym hp u ∘ e'.symm
   have hFy : F (e' y) = f.fiberSym hp u y := by simp only [F, comp_apply, e'.left_inv hy]
   have hmemF (x : X) (hx : f x = y) : u x ∈ F (e' y) := by
@@ -195,27 +124,29 @@ theorem basepointIntersectionOrder_fiberSym_comp_symm (hu : MDifferentiable 𝓘
       ((f.continuous_fiberSym hp hu.continuous).continuousAt.comp
         (e'.continuousAt_symm (e'.map_source hy))) ha hz
   -- Along the curve, the equation of the divisor is the product over the fibres of `f` of the
-  -- patch function `g`, holomorphic near the fibre over `y` and constant near none of its zeros.
-  set g : X → ℂ := fun x ↦ if u x ∈ V then φ z - φ (u x) else 1
-  have hg : ∀ x ∈ f ⁻¹' {y}, ∀ᶠ x' in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g x' := fun x hx ↦ by
-    obtain ⟨W, hWo, hxW, hW⟩ := hpatch (u x) (hmemF x hx)
-    exact eventually_mdifferentiableAt_patch hVo hVφ hφ hu hWo hxW hW
+  -- factor `g`, holomorphic near the fibre over `y` and constant near none of its zeros.
+  set g : X → ℂ := fun x ↦ basepointDivisorFactor V φ z (u x)
+  have hg : ∀ x ∈ f ⁻¹' {y}, ∀ᶠ x' in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g x' := fun x hx ↦
+    eventually_mdifferentiableAt_basepointDivisorFactor_comp hVo hVφ hφ (.of_forall hu)
+      (hpatch (u x) (hmemF x hx))
   have hg₀ : ∀ x ∈ f ⁻¹' {y}, g x = 0 → ¬ EventuallyConst g (𝓝 x) := fun x hx hgx hconst ↦ by
-    have hux := (patch_eq_zero_iff hzV hVφ (u x)).1 hgx
+    have hux := (basepointDivisorFactor_eq_zero_iff hzV hVφ).1 hgx
     have : Nonempty Z := ⟨z⟩
     refine hu₀ x hx hux (eventuallyConst_iff_exists_eventuallyEq.2 ⟨z, ?_⟩)
     obtain ⟨c, hc⟩ := eventuallyConst_iff_exists_eventuallyEq.1 hconst
     filter_upwards [hc] with x' hx'
-    exact (patch_eq_zero_iff hzV hVφ (u x')).1 (hx'.trans (hc.self_of_nhds.symm.trans hgx))
+    exact (basepointDivisorFactor_eq_zero_iff hzV hVφ).1
+      (hx'.trans (hc.self_of_nhds.symm.trans hgx))
   rw [horder, analyticOrderAt_congr (g := fun t ↦ ((fiberMultiset f (e'.symm t)).map g).prod)
       (.of_forall fun t ↦ by simp only [comp_apply, coe_fiberSym, Multiset.map_map, g]),
     analyticOrderAt_prod_map_fiberMultiset_of_isProperMap f.holomorphic f.not_eventuallyConst he'
       hy hg hp hg₀]
   congr 1
-  refine finsum_mem_congr ?_ fun x ⟨_, hux⟩ ↦ localMultiplicity_patch hVo hzV hVφ hφ hu hux
+  refine finsum_mem_congr ?_ fun x ⟨_, hux⟩ ↦
+    localMultiplicity_basepointDivisorFactor_comp hVo hzV hVφ hφ (.of_forall hu) hux
   ext x
   simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]
-  exact and_congr_right fun _ ↦ patch_eq_zero_iff hzV hVφ (u x)
+  exact and_congr_right fun _ ↦ basepointDivisorFactor_eq_zero_iff hzV hVφ
 
 include he' in
 /-- **The intersection number of the unordered fibres with the basepoint divisor.** Under the

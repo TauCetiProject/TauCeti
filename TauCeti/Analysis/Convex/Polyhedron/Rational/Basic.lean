@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.RationalFunctional
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
+import TauCeti.Topology.Algebra.ContinuousAffineMap
 
 /-!
 # Rational-normal affine polyhedra
@@ -193,6 +194,19 @@ theorem carrier_preimage (P : RationalAffinePolyhedron h) (f : W →ᴬ[ℝ] V)
   ext x
   rfl
 
+/-- Pulling back along an affine map that sends the origin to a point with a positive multiple in
+the lattice preserves rational offsets. -/
+theorem HasRationalOffsets.preimage {P : RationalAffinePolyhedron h} (hP : P.HasRationalOffsets)
+    (f : W →ᴬ[ℝ] V) (hf : Toric.IsRationalLinearMap h' h f.toAffineMap.linear)
+    (hf0 : f 0 ∈ (AddMonoidHom.mrange i).nsmulSaturation) :
+    (P.preimage f hf).HasRationalOffsets := by
+  intro j
+  obtain ⟨q, hq⟩ := (P.rational_linear j).exists_rat_apply_of_mem_nsmulSaturation hf0
+  obtain ⟨r, hr⟩ := hP j
+  refine ⟨q + r, ?_⟩
+  simp [RationalAffinePolyhedron.preimage,
+    (P.inequality j).apply_eq_linear_add_apply_zero (f 0), hq, hr]
+
 end RationalAffinePolyhedron
 
 /-- A set admits a finite rational-normal affine presentation. -/
@@ -244,6 +258,17 @@ theorem inter (hP : IsRationalPolyhedron h P) (hQ : IsRationalPolyhedron h Q) :
   obtain ⟨Q, rfl, hQ⟩ := hQ
   exact ⟨P.inter Q, P.carrier_inter Q,
     RationalAffinePolyhedron.hasRationalOffsets_inter_iff.mpr ⟨hP, hQ⟩⟩
+
+/-- Rational polyhedra pull back along affine maps with rational linear part that send the origin to
+a point with a positive multiple in the lattice. -/
+theorem preimage {N' W : Type*} [AddCommGroup N'] [AddCommGroup W] [Module ℝ W]
+    [TopologicalSpace W] {i' : N' →+ W} {h' : Toric.IsIntegralLattice i'}
+    (hP : IsRationalPolyhedron h P) (f : W →ᴬ[ℝ] V)
+    (hf : Toric.IsRationalLinearMap h' h f.toAffineMap.linear)
+    (hf0 : f 0 ∈ (AddMonoidHom.mrange i).nsmulSaturation) :
+    IsRationalPolyhedron h' (f ⁻¹' P) := by
+  obtain ⟨Q, rfl, hQ⟩ := hP
+  exact ⟨Q.preimage f hf, Q.carrier_preimage f hf, hQ.preimage f hf hf0⟩
 
 end IsRationalPolyhedron
 

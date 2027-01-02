@@ -11,6 +11,9 @@ import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Localization.Submodule
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Basic facts about algebraic integers
@@ -31,10 +34,12 @@ is an integer, and about descent of integral elements along field extensions.
   height-one prime has characteristic zero.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
+* `NumberField.RingOfIntegers.exists_basis_sum_algebraMap`: for an extension `L / F` of
+  number fields, every `ℤ`-basis of `𝓞 F` extends to a `ℤ`-basis of `𝓞 L`.
 * `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
   in a rational subalgebra if all its algebraic integers lie there.
-* `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
-  nonzero integer multiple in it.
+* `Submodule.exists_zsmul_mem_of_mem_span`: for an algebraic extension `K` of `ℚ`, a vector in the
+  `K`-span of an `𝓞 K`-submodule of a `K`-vector space has a nonzero integer multiple in it.
 -/
 
 public section
@@ -81,6 +86,40 @@ theorem mem_range_algebraMap_iff_coe_mem_range {L : Type*} [Field L] [Algebra K 
 theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
     Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := fun z ↦
   (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
+
+open Module in
+/-- **An integral basis adapted to a subfield.** For an extension `L / F` of number fields, every
+`ℤ`-basis `b` of `𝓞 F` extends to a `ℤ`-basis `e` of `𝓞 L`: each `e (inl i)` is the image of `b i`,
+and the `inr` coordinates in `e` vanish on the image of `𝓞 F`. -/
+theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberField F] [Field L]
+    [NumberField L] [Algebra F L] (b : Basis ι ℤ (𝓞 F)) :
+    ∃ e : Basis (ι ⊕ Fin (finrank ℚ L - finrank ℚ F)) ℤ (𝓞 L),
+      (∀ i, e (.inl i) = algebraMap (𝓞 F) (𝓞 L) (b i)) ∧
+      ∀ y ∈ Set.range (algebraMap (𝓞 F) (𝓞 L)), ∀ j, e.repr y (.inr j) = 0 := by
+  let f : 𝓞 F →ₗ[ℤ] 𝓞 L := (Algebra.linearMap (𝓞 F) (𝓞 L)).restrictScalars ℤ
+  have hf (a : 𝓞 F) : f a = algebraMap (𝓞 F) (𝓞 L) a := by
+    simp only [f, LinearMap.restrictScalars_apply, Algebra.linearMap_apply]
+  have hfinj : Function.Injective f := by
+    simpa only [Function.Injective, hf] using algebraMap.injective F L
+  -- The image of `𝓞 F` is the preimage of the `F`-subspace `F` of `L`.
+  have hN : LinearMap.range f = ((LinearMap.range (Algebra.linearMap F L)).restrictScalars ℤ).comap
+      ((Algebra.linearMap (𝓞 L) L).restrictScalars ℤ) := by
+    ext y
+    simpa only [hf, LinearMap.mem_range, Submodule.mem_comap, Submodule.restrictScalars_mem,
+      LinearMap.restrictScalars_apply, Algebra.linearMap_apply, Set.mem_range]
+      using mem_range_algebraMap_iff_coe_mem_range y
+  have : IsTorsionFree ℤ (𝓞 L ⧸ LinearMap.range f) := by
+    rw [hN]
+    infer_instance
+  have hq : finrank ℤ (𝓞 L ⧸ LinearMap.range f) = finrank ℚ L - finrank ℚ F := by
+    rw [Submodule.finrank_quotient, LinearMap.finrank_range_of_inj hfinj, rank, rank]
+  refine ⟨(b.map (LinearEquiv.ofInjective f hfinj)).sumQuot (finBasisOfFinrankEq ℤ _ hq),
+    fun i ↦ ?_, fun y hy j ↦ ?_⟩
+  · rw [Basis.sumQuot_inl, Basis.map_apply, LinearEquiv.ofInjective_apply, hf]
+  · have hy' : y ∈ LinearMap.range f := by
+      obtain ⟨a, rfl⟩ := hy
+      exact ⟨a, hf a⟩
+    exact Basis.sumQuot_repr_inr_of_mem _ _ y hy' _
 
 open IsDedekindDomain in
 /-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero. -/
@@ -129,13 +168,15 @@ namespace Submodule
 open NumberField
 open scoped nonZeroDivisors
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
 
-/-- Every vector `x` in the `K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero
-integer multiple in `M`, as `K` is the localization of `𝓞 K` at the nonzero integers. -/
+/-- Let `K` be an algebraic extension of `ℚ`, not necessarily finite. Every vector `x` in the
+`K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero integer multiple in `M`, as
+`K` is the localization of `𝓞 K` at the nonzero integers. -/
 theorem exists_zsmul_mem_of_mem_span {V : Type*} [AddCommGroup V] [Module K V] [Module (𝓞 K) V]
     [IsScalarTower (𝓞 K) K V] {M : Submodule (𝓞 K) V} {x : V} (hx : x ∈ span K (M : Set V)) :
     ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ M := by
+  have := IsIntegralClosure.isLocalization ℤ ℚ K (𝓞 K)
   obtain ⟨y, hy, z, rfl⟩ :=
     (IsLocalization.mem_span_iff (Algebra.algebraMapSubmonoid (𝓞 K) ℤ⁰)).mp hx
   obtain ⟨m, hm, hmz⟩ := Submonoid.mem_map.mp z.property

@@ -9,6 +9,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 
@@ -30,8 +32,12 @@ problems.
 
 ## Main results
 
+* `TopologicalSpace.Opens.submoduleW1pOf` realizes a space of representatives as a Sobolev
+  subspace on an open set, independently of the choice of finite element.
 * `TauCeti.SimplicialMesh.exists_lipschitzOnWith_of_contDiffOn`: a function that is `C^n`, for
   some `n ≠ 0`, on each closed cell has a common Lipschitz constant on the closed cells.
+* `TauCeti.SimplicialMesh.gradient_ae_eq_of_value_ae_eq`: the weak gradient on a cell of a function
+  that is `C¹` there.
 * `TauCeti.SimplicialMesh.exists_W1p_of_lipschitzOnWith`: a function with a common Lipschitz
   constant on the closed cells is the value of an element of `W^{1,p}` of the open domain, whose
   weak gradient is its classical gradient.
@@ -51,6 +57,38 @@ public section
 open Set MeasureTheory
 open scoped NNReal ENNReal Gradient
 
+namespace TopologicalSpace.Opens
+
+open TauCeti TopologicalSpace
+
+variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {S T : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)}
+
+variable (Ω p S) in
+/-- The subspace of `W^{1,p}(Ω)` whose elements agree almost everywhere on `Ω` with
+a function in `S`. This realizes a space of finite element representatives in Sobolev space. -/
+noncomputable def submoduleW1pOf : Submodule ℝ (W1p volume Ω p) where
+  carrier := {u | ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v}
+  zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
+  add_mem' := by
+    rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
+    exact ⟨v + v', add_mem hv hv', W1p.value_add_ae_of_ae_eq huv hwv⟩
+  smul_mem' := by
+    rintro c u ⟨v, hv, huv⟩
+    exact ⟨c • v, Submodule.smul_mem _ c hv, W1p.value_smul_ae_of_ae_eq c huv⟩
+
+/-- Membership in the Sobolev space represented by `S` amounts to having a representative in
+`S` almost everywhere on `Ω`. -/
+theorem mem_submoduleW1pOf_iff {u : W1p volume Ω p} :
+    u ∈ Ω.submoduleW1pOf p S ↔ ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
+  Iff.rfl
+
+/-- Enlarging the space of representatives enlarges the corresponding Sobolev subspace. -/
+theorem submoduleW1pOf_mono (h : S ≤ T) : Ω.submoduleW1pOf p S ≤ Ω.submoduleW1pOf p T :=
+  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+
+end TopologicalSpace.Opens
+
 namespace TauCeti
 
 namespace SimplicialMesh
@@ -68,6 +106,22 @@ theorem exists_lipschitzOnWith_of_contDiffOn {F : Type*} [NormedAddCommGroup F]
   exact ⟨Finset.univ.sup K, fun i => (hK i).weaken (Finset.le_sup (Finset.mem_univ i))⟩
 
 variable {f : EuclideanSpace ℝ (Fin d) → ℝ} {K : ℝ≥0} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- If a Sobolev function on the domain of a mesh agrees almost everywhere on a cell with a
+function `g` that is `C¹` on the open cell, then its weak gradient on that cell is `∇g`. -/
+theorem gradient_ae_eq_of_value_ae_eq (i : Fin M.numCells)
+    {u : W1p volume M.domainOpens p} {g : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hg : ContDiffOn ℝ 1 g (M.cell i).cellOpen)
+    (hu : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] g) :
+    W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ g := by
+  have hle := M.cellOpen_le_domainOpens i
+  have hK : volume.restrict (M.cell i).closedInterior =
+      volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) := by
+    rw [Affine.Simplex.coe_cellOpen]
+    exact (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
+  rw [hK] at hu ⊢
+  exact (W1p.gradient_restrictL_ae hle u).symm.trans (W1p.gradient_ae_eq_of_contDiffOn _
+    hg ((W1p.value_restrictL_ae hle u).trans hu))
 
 /-- The value of an element of `W^{1,p}` of the open mesh domain is integrable on every closed
 cell. -/

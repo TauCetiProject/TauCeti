@@ -95,6 +95,12 @@ variable (R : Type*) [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGro
 abbrev affineChartRing (σ : PointedCone ℝ V) : Type _ :=
   AddMonoidAlgebra R (dualSemigroup hi σ)
 
+variable {R hi} in
+/-- The monomial `χ^(m - m)` of the chart ring `R[P_σ]` is `1`. -/
+theorem single_sub_self_eq_one (m : N →+ ℤ) (h : m - m ∈ dualSemigroup hi σ) :
+    (single ⟨m - m, h⟩ (1 : R) : affineChartRing R hi σ) = 1 :=
+  (congrArg (single · (1 : R)) (Subtype.ext (sub_self m))).trans one_def.symm
+
 /-- A face inclusion `τ ≼ σ` induces the restriction map `R[P_σ] → R[P_τ]`, sending the monomial
 of a character of `σ` to the monomial of the same character, viewed in the dual semigroup of
 `τ`. -/

@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.WuClass
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
-import TauCeti.Algebra.Category.ModuleCat.Finrank
+import TauCeti.Algebra.Homology.ModuleCat.Single
 import TauCeti.Algebra.Homology.Single.Basic
 
 /-!
@@ -52,6 +52,9 @@ invertible coefficient.
 * `TauCeti.ModuleWithInvolution.isPoincare_symmetricFormClass_iff` and
   `TauCeti.ModuleWithInvolution.isPoincare_singleFormClass_iff`: the class of a symmetric form is
   Poincaré if and only if the form is nonsingular.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyMap_singleFormClass_iff`: the pullback
+  of the class of `b` along linear maps `f` and `g` is nonsingular if and only if the pairing
+  `(x, y) ↦ b(f x, g y)` is.
 * `TauCeti.ModuleWithInvolution.isPoincare_singleFormClass_smul_mul_iff`: the case of `⟨u⟩`.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincareComplex.exists_iso_ofForm_ofForm_iff`: the
   complexes of two forms are isomorphic, with their structures, if and only if the forms are
@@ -89,43 +92,82 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 
 /-! ### The Poincaré condition for a form -/
 
+/-- The pullback along `φ` and `ψ` of the class of pairings underlying the class of a symmetric form
+`b` is nonsingular if and only if the pullback of `b` is. Here `b` is a symmetric form on the term
+`K_0` of a complex, and the sources of `φ` and `ψ` are concentrated in degree `0`. -/
+theorem isNonsingularPairing_homologyMap_symmetricFormClass_iff
+    {K K' L' : ChainComplex (ModuleCat.{v} R) ℤ} (hK' : ∀ i, i ≠ 0 → IsZero (K'.X i))
+    (hL' : ∀ i, i ≠ 0 → IsZero (L'.X i)) (φ : K' ⟶ K) (ψ : L' ⟶ K)
+    (b : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb : J.formTranspose b = b)
+    (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0) :
+    IsNonsingularPairing ((homologyMap (J.pairingComplexMap φ ψ) 0).hom
+        (J.symmetricPairingHomologyForget K 0 (symmetricFormClass b hb hd))) ↔
+      Function.Bijective (J.formDualMap (ψ.f 0).hom ∘ₗ b ∘ₗ (φ.f 0).hom) := by
+  have hs : ((J.pairingTranspose K K).f 0).hom (J.formPairing K K b) = J.formPairing K K b := by
+    rw [pairingTranspose_formPairing, hb]
+  have hc : ((J.pairingComplex K K).d 0 (0 - 1)).hom (J.formPairing K K b) = 0 :=
+    d_formPairing_eq_zero b hd (fun x y ↦ by rw [← hb, formTranspose_apply, hd, map_zero]) _
+  rw [symmetricFormClass_def b hb hd hs hc, symmetricPairingHomologyForget_strictSymmetricClass,
+    homologyMap_homologyπ_addCommGrpCatCyclesMk,
+    isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X hK' hL', iCycles_addCommGrpCatCyclesMk]
+  exact iff_of_eq (congrArg _ (funext fun x ↦ FormDual.ext fun y ↦ by
+    rw [pairingComplexMap_f_apply, LinearMap.comp_apply, LinearMap.comp_apply, formDualMap_apply]
+    exact formPairing_apply b _ _ _))
+
 /-- **The class of a symmetric form is Poincaré exactly when the form is nonsingular.** Here `b` is
 a symmetric form on the term `K_0` of a complex concentrated in degree `0`. -/
 theorem isPoincare_symmetricFormClass_iff {K : ChainComplex (ModuleCat.{v} R) ℤ}
     (hK : ∀ i, i ≠ 0 → IsZero (K.X i)) (b : K.X 0 →ₗ[R] J.FormDual (K.X 0))
     (hb : J.formTranspose b = b) (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0) :
     IsPoincare (symmetricFormClass b hb hd) ↔ Function.Bijective b := by
-  have hs : ((J.pairingTranspose K K).f 0).hom (J.formPairing K K b) = J.formPairing K K b := by
-    rw [pairingTranspose_formPairing, hb]
-  have hc : ((J.pairingComplex K K).d 0 (0 - 1)).hom (J.formPairing K K b) = 0 :=
-    d_formPairing_eq_zero b hd (fun x y ↦ by rw [← hb, formTranspose_apply, hd, map_zero]) _
-  rw [symmetricFormClass_def b hb hd hs hc, isPoincare_iff,
-    symmetricPairingHomologyForget_strictSymmetricClass,
-    isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X hK hK, iCycles_addCommGrpCatCyclesMk]
-  exact iff_of_eq (congrArg _ (funext fun x ↦ FormDual.ext fun y ↦ formPairing_apply b _ x y))
+  simpa [isPoincare_iff] using
+    isNonsingularPairing_homologyMap_symmetricFormClass_iff hK hK (𝟙 K) (𝟙 K) b hb hd
+
+/-- The pullback along `S.map f` and `S.map g`, for `S` the functor placing a module in degree `0`,
+of the class of pairings underlying the class of a symmetric form `b` is nonsingular if and only if
+the pairing `(x, y) ↦ b(f x, g y)` is. -/
+theorem isNonsingularPairing_homologyMap_singleFormClass_iff {P P' P'' : ModuleCat.{v} R}
+    (f : P' ⟶ P) (g : P'' ⟶ P) (b : P →ₗ[R] J.FormDual P) (hb : J.formTranspose b = b) :
+    IsNonsingularPairing ((homologyMap (J.pairingComplexMap
+        ((single (ModuleCat.{v} R) (down ℤ) 0).map f)
+        ((single (ModuleCat.{v} R) (down ℤ) 0).map g)) 0).hom
+          (J.symmetricPairingHomologyForget _ 0 (singleFormClass b hb))) ↔
+      Function.Bijective (J.formDualMap g.hom ∘ₗ b ∘ₗ f.hom) := by
+  have he (N : ModuleCat.{v} R) : Function.Bijective (singleObjXSelf (down ℤ) 0 N).hom.hom :=
+    ConcreteCategory.bijective_of_isIso _
+  have h (N : ModuleCat.{v} R) (i : ℤ) (hi : i ≠ 0) := isZero_single_obj_X (down ℤ) 0 N i hi
+  rw [singleFormClass_def _ _ (by rw [formTranspose_formDualMap_comp_comp, hb]) (by simp),
+    isNonsingularPairing_homologyMap_symmetricFormClass_iff (h P') (h P'')]
+  have key : J.formDualMap (((single (ModuleCat.{v} R) (down ℤ) 0).map g).f 0).hom ∘ₗ
+      (J.formDualMap (singleObjXSelf (down ℤ) 0 P).hom.hom ∘ₗ b ∘ₗ
+        (singleObjXSelf (down ℤ) 0 P).hom.hom) ∘ₗ
+          (((single (ModuleCat.{v} R) (down ℤ) 0).map f).f 0).hom =
+      J.formDualMap (singleObjXSelf (down ℤ) 0 P'').hom.hom ∘ₗ
+        (J.formDualMap g.hom ∘ₗ b ∘ₗ f.hom) ∘ₗ (singleObjXSelf (down ℤ) 0 P').hom.hom := by
+    ext x y
+    simp [single_map_f_self]
+  rw [key, LinearMap.coe_comp, LinearMap.coe_comp,
+    (J.formDualMap_bijective_of_bijective (he P'')).of_comp_iff',
+    Function.Bijective.of_comp_iff _ (he P')]
 
 /-- **The class of a symmetric form on a module is Poincaré exactly when it is nonsingular.** -/
 @[simp]
 theorem isPoincare_singleFormClass_iff {P : ModuleCat.{v} R} (b : P →ₗ[R] J.FormDual P)
     (hb : J.formTranspose b = b) :
     IsPoincare (singleFormClass b hb) ↔ Function.Bijective b := by
-  have he : Function.Bijective (singleObjXSelf (down ℤ) 0 P).hom.hom :=
-    ConcreteCategory.bijective_of_isIso _
-  rw [singleFormClass_def _ _ (by rw [formTranspose_formDualMap_comp_comp, hb]) (by simp),
-    isPoincare_symmetricFormClass_iff fun i hi ↦ isZero_single_obj_X (down ℤ) 0 P i hi,
-    LinearMap.coe_comp, LinearMap.coe_comp,
-    (J.formDualMap_bijective_of_bijective he).of_comp_iff',
-    Function.Bijective.of_comp_iff _ he]
+  simpa [isPoincare_iff] using
+    isNonsingularPairing_homologyMap_singleFormClass_iff (𝟙 P) (𝟙 P) b hb
 
 /-- **Rank one forms.** For the identity involution of a commutative ring `S` and `u : S`, the class
 of the form `⟨u⟩`, `(x, y) ↦ u x y`, on the module `S` is Poincaré exactly when `u` is a unit. For
 instance `⟨2⟩` gives a zero-dimensional symmetric class on `ℤ` which is not Poincaré. -/
 theorem isPoincare_singleFormClass_smul_mul_iff {S : Type u} [CommRing S] (u : S) :
     IsPoincare (singleFormClass (J := trivial S S) (P := .of S S)
-      ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ (u • LinearMap.mul S S))
+      ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ
+        (u • LinearMap.mul S S))
       (by ext; simp)) ↔ IsUnit u := by
   rw [isPoincare_singleFormClass_iff, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    (formDualTrivialEquiv (S := S) S).symm.bijective.of_comp_iff',
+    (formDualEquivDual S (secondAction_trivial S S)).symm.bijective.of_comp_iff',
     ← (LinearMap.ringLmapEquivSelf S S S).bijective.of_comp_iff',
     IsUnit.isUnit_iff_mulLeft_bijective]
   refine iff_of_eq (congrArg _ (funext fun x ↦ ?_))
@@ -152,15 +194,8 @@ complex is `DP` in degree `0`, with the symmetric structure given by the inverse
     (hb : J.formTranspose b.toLinearMap = b.toLinearMap) : J.SymmetricPoincareComplex 0 where
   complex := (single (ModuleCat.{v} R) (down ℤ) 0).obj P
   isZero_X i hi := by exact isZero_single_obj_X (down ℤ) 0 P i (by omega)
-  finite i := by
-    by_cases hi : i = 0
-    · exact .equiv (singleObjXIsoOfEq (down ℤ) 0 P i hi).symm.toLinearEquiv
-    · exact ModuleCat.finite_of_isZero (isZero_single_obj_X (down ℤ) 0 P i hi)
-  projective i := by
-    by_cases hi : i = 0
-    · exact .of_equiv (singleObjXIsoOfEq (down ℤ) 0 P i hi).symm.toLinearEquiv
-    · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X (down ℤ) 0 P i hi)
-      infer_instance
+  finite i := by infer_instance
+  projective i := by infer_instance
   form := (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexSingleIso P).hom) 0).hom
     (singleFormClass (P := .of R (J.FormDual P)) (J.inverseForm b) (formTranspose_inverseForm hb))
   isPoincare := by
@@ -278,14 +313,7 @@ theorem exists_iso_orthogonalSum_ofForm :
         (ofForm (.of R (P × P')) (J.prodForm b b') (formTranspose_prodForm hb hb')).form := by
   let S := single (ModuleCat.{v} R) (down ℤ) 0
   have := preservesBinaryBiproducts_of_preservesBiproducts S
-  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) :=
-    (S.mapBiprod P P').symm ≪≫ S.mapIso (ModuleCat.biprodIsoProd P P')
-  have hl : biprod.inl ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inl R P P')) := by
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inl_desc_assoc,
-      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inl_comp_biprodIsoProd_hom]
-  have hr : biprod.inr ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inr R P P')) := by
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inr_desc_assoc,
-      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inr_comp_biprodIsoProd_hom]
+  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) := S.mapBiprodIsoProd P P'
   have key : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) 0).hom
       ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap
           (biprod.inl : S.obj P ⟶ S.obj P ⊞ S.obj P'))) 0).hom
@@ -296,7 +324,8 @@ theorem exists_iso_orthogonalSum_ofForm :
       (ofForm (.of R (P × P')) (J.prodForm b b') (formTranspose_prodForm hb hb')).form := by
     rw [map_add, homologyMap_symmetricPairingComplexMap_comp_apply,
       homologyMap_symmetricPairingComplexMap_comp_apply, ← formDualComplexMap_comp,
-      ← formDualComplexMap_comp, hl, hr, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
+      ← formDualComplexMap_comp, S.inl_comp_mapBiprodIsoProd_hom,
+      S.inr_comp_mapBiprodIsoProd_hom, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
       ← map_add, ← singleFormClass_add, ofForm_form]
     congr 2
     refine LinearMap.ext fun f ↦ FormDual.ext fun f' ↦ ?_

@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 
+import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.RCLike.Basic
 
 /-!
@@ -17,10 +20,11 @@ import TauCeti.Analysis.RCLike.Basic
 
 For a real normed space `E`, real scalars `α : ι → ℝ` bounded in absolute value by `M`, and any
 convex nondecreasing function `Φ : ℝ → ℝ` on `[0, ∞)`, the expected value of
-`Φ ‖∑ i, εᵢ (αᵢ xᵢ)‖` over the sign cube is at most that of `Φ (M ‖∑ i, εᵢ xᵢ‖)`. Writing each
-coordinate `t ∈ [-1, 1]` as the convex combination `((1 - t) / 2) (-1) + ((1 + t) / 2) 1` and
-flipping the sign `εᵢ` on the `-1` endpoint replaces the coefficients by `1` one coordinate at a
-time without branching on a maximizing corner.
+`Φ ‖∑ i, εᵢ (αᵢ xᵢ)‖` over the sign cube is at most that of `Φ (M ‖∑ i, εᵢ xᵢ‖)`. This is a case
+of a contraction principle for every convex function of the signed sum, or of the family
+`(εᵢ (αᵢ xᵢ))ᵢ`, with `M = 1` and vectors in real vector spaces without a norm. The average is a
+convex function of `α`, so its maximum over the cube `[-1, 1]^ι` is attained at a vertex, which is a
+vector of signs and does not change the average.
 
 Specializing `Φ` to `id` and to `t ↦ t ^ p` (`1 ≤ p`) gives the `L¹`, `K_p`, and `R₂` contraction
 principles with sharp constant `1`, both for an explicit bound `∀ i, |α i| ≤ M` and in terms of
@@ -34,6 +38,10 @@ a predicate can only decrease `K_p` for `1 ≤ p`; consequently, for an arbitrar
 
 ## Main declarations
 
+* `ConvexOn.expect_units_smul_smul_le`: contraction principle for a convex function of the family
+  of signed vectors.
+* `ConvexOn.expect_sum_units_smul_smul_le`: contraction principle for a convex function of the
+  signed sum.
 * `ConvexOn.expect_map_norm_sum_smul_le`: convex contraction principle on `[0, ∞)`.
 * `TauCeti.expect_norm_sum_smul_le`, `TauCeti.expect_norm_sum_smul_le_norm_toLp_top`: `L¹`
   contraction principle.
@@ -53,6 +61,9 @@ a predicate can only decrease `K_p` for `1 ≤ p`; consequently, for an arbitrar
 
 * M. Ledoux and M. Talagrand, *Probability in Banach Spaces*, Theorem 4.4.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, §6.2.
+* The proof for convex functions is adapted from LML (https://github.com/anhhuyalex/LML at commit
+  ed57c4f68eea64493860d6f295b63e8ac1c9569e, Apache 2.0), file
+  `LeanMachineLearning/ForMathlib/Analysis/Convex/SignAverage.lean`.
 -/
 
 public section
@@ -66,80 +77,62 @@ namespace TauCeti
 
 section Contraction
 
-variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Replacing a single real coefficient `α i₀ ∈ [-1, 1]` by `1` does not decrease
-`𝔼_ε Φ ‖∑ i, εᵢ (αᵢ xᵢ)‖` when `Φ` is convex and monotone on `[0, ∞)`. -/
-private theorem expect_map_norm_sum_smul_le_update_one [NormedSpace ℝ E] {Φ : ℝ → ℝ}
-    (hΦ_conv : ConvexOn ℝ (Set.Ici 0) Φ) (hΦ_mono : MonotoneOn Φ (Set.Ici 0))
-    (α : ι → ℝ) {i₀ : ι} (hi₀ : |α i₀| ≤ 1) (x : ι → E) :
-    𝔼 ε : ι → ℤˣ, Φ ‖∑ i, ε i • (α i • x i)‖ ≤
-      𝔼 ε : ι → ℤˣ, Φ ‖∑ i, ε i • (Function.update α i₀ 1 i • x i)‖ := by
-  obtain ⟨hneg, hpos⟩ := abs_le.1 hi₀
-  let a : ℝ := (1 - α i₀) / 2
-  let b : ℝ := (1 + α i₀) / 2
-  have ha : 0 ≤ a := by dsimp [a]; linarith
-  have hb : 0 ≤ b := by dsimp [b]; linarith
-  have hab : a + b = 1 := by dsimp [a, b]; ring
-  let u (ε : ι → ℤˣ) : E := ∑ i ∈ univ.erase i₀, ε i • (α i • x i)
-  let v (ε : ι → ℤˣ) : E := ε i₀ • x i₀
-  have hsplit (β : ι → ℝ) (ε : ι → ℤˣ) (hβ : ∀ i ≠ i₀, β i = α i) :
-      ∑ i, ε i • (β i • x i) = u ε + β i₀ • v ε := by
-    rw [← add_sum_erase _ _ (mem_univ i₀), add_comm, smul_comm (ε i₀) (β i₀)]
-    congr 1
-    exact sum_congr rfl fun i hi ↦ by rw [hβ i (ne_of_mem_erase hi)]
-  have hpt (ε : ι → ℤˣ) :
-      Φ ‖u ε + α i₀ • v ε‖ ≤ a * Φ ‖u ε - v ε‖ + b * Φ ‖u ε + v ε‖ := by
-    have hba : b - a = α i₀ := by dsimp [a, b]; ring
-    have hlin : u ε + α i₀ • v ε = a • (u ε - v ε) + b • (u ε + v ε) := calc
-      u ε + α i₀ • v ε = (a + b) • u ε + (b - a) • v ε := by rw [hab, hba, one_smul]
-      _ = a • (u ε - v ε) + b • (u ε + v ε) := by
-        rw [add_smul, sub_smul, smul_sub, smul_add]; abel
-    have hnorm : ‖u ε + α i₀ • v ε‖ ≤ a * ‖u ε - v ε‖ + b * ‖u ε + v ε‖ := by
-      rw [hlin]
-      exact (norm_add_le _ _).trans_eq (by rw [norm_smul_of_nonneg ha, norm_smul_of_nonneg hb])
-    exact (hΦ_mono (Set.mem_Ici.2 (norm_nonneg _)) (Set.mem_Ici.2 (by positivity)) hnorm).trans
-      (hΦ_conv.2 (Set.mem_Ici.2 (norm_nonneg _)) (Set.mem_Ici.2 (norm_nonneg _)) ha hb hab)
-  let σ := Equiv.mulLeft (Pi.mulSingle i₀ (-1) : ι → ℤˣ)
-  have hflip : 𝔼 ε : ι → ℤˣ, Φ ‖u ε - v ε‖ = 𝔼 ε : ι → ℤˣ, Φ ‖u ε + v ε‖ := by
-    refine Fintype.expect_equiv σ _ _ fun ε ↦ ?_
-    have hu : u (σ ε) = u ε := sum_congr rfl fun i hi ↦ by
-      simp [σ, Pi.mulSingle_eq_of_ne (ne_of_mem_erase hi)]
-    have hv : v (σ ε) = -v ε := by simp [v, σ, Units.smul_def]
-    rw [hu, hv, ← sub_eq_add_neg]
-  simp_rw [hsplit α _ (fun _ _ ↦ rfl),
-    hsplit (Function.update α i₀ 1) _ (fun _ hi ↦ Function.update_of_ne hi 1 α),
-    Function.update_self, one_smul]
-  calc 𝔼 ε : ι → ℤˣ, Φ ‖u ε + α i₀ • v ε‖
-      ≤ 𝔼 ε : ι → ℤˣ, (a * Φ ‖u ε - v ε‖ + b * Φ ‖u ε + v ε‖) :=
-        expect_le_expect fun ε _ ↦ hpt ε
-    _ = 𝔼 ε : ι → ℤˣ, Φ ‖u ε + v ε‖ := by
-        rw [expect_add_distrib, ← mul_expect, ← mul_expect, hflip, ← add_mul, hab, one_mul]
+/-- **Contraction principle for a convex function of the signed vectors.** Let `F` be convex on a
+set `s` of families that contains `(εᵢ xᵢ)ᵢ` for every choice of signs `ε`. If `|α i| ≤ 1` for all
+`i`, then the average of `F ((εᵢ αᵢ xᵢ)ᵢ)` over the signs is at most that of `F ((εᵢ xᵢ)ᵢ)`. -/
+theorem _root_.ConvexOn.expect_units_smul_smul_le {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] {s : Set (∀ i, E i)} {F : (∀ i, E i) → ℝ} (hF : ConvexOn ℝ s F)
+    {x : ∀ i, E i} (hx : ∀ ε : ι → ℤˣ, (fun i ↦ ε i • x i) ∈ s) {α : ι → ℝ}
+    (hα : ∀ i, |α i| ≤ 1) :
+    𝔼 ε : ι → ℤˣ, F (fun i ↦ ε i • α i • x i) ≤ 𝔼 ε : ι → ℤˣ, F (fun i ↦ ε i • x i) := by
+  -- the average is a convex function of `α`, so its maximum over a cube is attained at a vertex
+  let L (ε : ι → ℤˣ) : (ι → ℝ) →ₗ[ℝ] ∀ i, E i :=
+    .piMap fun i ↦ LinearMap.toSpanSingleton ℝ (E i) (ε i • x i)
+  have hL (ε : ι → ℤˣ) (u : ι → ℝ) : L ε u = fun i ↦ ε i • u i • x i := by
+    ext i
+    simp only [L, LinearMap.coe_piMap, Pi.map_apply, LinearMap.toSpanSingleton_apply,
+      smul_comm (u i) (ε i) (x i)]
+  have hvertex {u : ι → ℝ} (hu : u ∈ Set.univ.pi fun _ ↦ {-1, 1}) :
+      ∃ η : ι → ℤˣ, ∀ ε, L ε u = fun i ↦ (ε * η) i • x i := by
+    simp only [Set.mem_univ_pi, Set.mem_insert_iff, Set.mem_singleton_iff] at hu
+    have (i : ι) : ∃ η : ℤˣ, u i • x i = η • x i := by
+      rcases hu i with h | h
+      · exact ⟨-1, by simp [h]⟩
+      · exact ⟨1, by simp [h]⟩
+    choose η hη using this
+    exact ⟨η, fun ε ↦ by simp only [hL, hη, Pi.mul_apply, mul_smul]⟩
+  have hconv : ConvexOn ℝ (⋂ ε, L ε ⁻¹' s) fun u ↦ ∑ ε, F (L ε u) := by
+    have hs : Convex ℝ (⋂ ε, L ε ⁻¹' s) := convex_iInter fun ε ↦ hF.1.linear_preimage (L ε)
+    exact convexOn_sum hs fun ε _ ↦ (hF.comp_linearMap (L ε)).subset (Set.iInter_subset _ ε) hs
+  have hmem : α ∈ convexHull ℝ (Set.univ.pi fun _ : ι ↦ ({-1, 1} : Set ℝ)) :=
+    mem_convexHull_pi fun i _ ↦ by
+      rw [convexHull_pair, segment_eq_Icc (by norm_num)]
+      exact Set.mem_Icc.2 (abs_le.1 (hα i))
+  obtain ⟨u, hu, hle⟩ := hconv.exists_ge_of_mem_convexHull (fun u hu ↦ Set.mem_iInter.2 fun ε ↦ by
+    obtain ⟨η, hη⟩ := hvertex hu
+    simpa only [Set.mem_preimage, hη] using hx (ε * η)) hmem
+  obtain ⟨η, hη⟩ := hvertex hu
+  simp only [hη, hL] at hle
+  rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card]
+  exact div_le_div_of_nonneg_right
+    (hle.trans_eq (Equiv.sum_comp (Equiv.mulRight η) fun ε ↦ F fun i ↦ ε i • x i))
+    (Nat.cast_nonneg _)
 
-/-- Unit-interval form of convex contraction: if `∀ i, |α i| ≤ 1`, replacing every `α i` by `1`
-does not decrease `𝔼_ε Φ ‖∑ i, εᵢ (αᵢ xᵢ)‖`. -/
-private theorem expect_map_norm_sum_smul_le_of_abs_le_one [NormedSpace ℝ E] {Φ : ℝ → ℝ}
-    (hΦ_conv : ConvexOn ℝ (Set.Ici 0) Φ) (hΦ_mono : MonotoneOn Φ (Set.Ici 0))
-    {α : ι → ℝ} (hα : ∀ i, |α i| ≤ 1) (x : ι → E) :
-    𝔼 ε : ι → ℤˣ, Φ ‖∑ i, ε i • (α i • x i)‖ ≤ 𝔼 ε : ι → ℤˣ, Φ ‖∑ i, ε i • x i‖ := by
-  suffices ∀ (s : Finset ι) (β : ι → ℝ), (∀ i ∈ s, |β i| ≤ 1) →
-      𝔼 ε : ι → ℤˣ, Φ ‖∑ i, ε i • (β i • x i)‖ ≤
-        𝔼 ε : ι → ℤˣ, Φ ‖∑ i, ε i • ((if i ∈ s then 1 else β i) • x i)‖ by
-    simpa using this univ α fun i _ ↦ hα i
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i₀ s hi₀ ih =>
-    intro β hβ
-    refine (expect_map_norm_sum_smul_le_update_one hΦ_conv hΦ_mono β
-      (hβ i₀ (mem_insert_self i₀ s)) x).trans ?_
-    refine (ih (Function.update β i₀ 1) fun i hi ↦ ?_).trans_eq ?_
-    · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hi₀)]
-      exact hβ i (mem_insert_of_mem hi)
-    · congr 1; ext ε; congr 2; refine sum_congr rfl fun i _ ↦ ?_
-      by_cases hi : i = i₀
-      · subst hi; simp [hi₀]
-      · simp [hi]
+/-- **Contraction principle for a convex function of a signed sum.** For a convex function `F` on a
+real vector space and `|α i| ≤ 1`, the average of `F (∑ i, εᵢ (αᵢ xᵢ))` over the signs is at most
+that of `F (∑ i, εᵢ xᵢ)`. It is enough that `F` is convex on a set that contains the signed sums
+`∑ i, εᵢ xᵢ`. -/
+theorem _root_.ConvexOn.expect_sum_units_smul_smul_le {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {s : Set E} {F : E → ℝ} (hF : ConvexOn ℝ s F) {x : ι → E}
+    (hx : ∀ ε : ι → ℤˣ, ∑ i, ε i • x i ∈ s) {α : ι → ℝ} (hα : ∀ i, |α i| ≤ 1) :
+    𝔼 ε : ι → ℤˣ, F (∑ i, ε i • α i • x i) ≤ 𝔼 ε : ι → ℤˣ, F (∑ i, ε i • x i) := by
+  have h := (hF.comp_linearMap (LinearMap.lsum ℝ (fun _ : ι ↦ E) ℝ fun _ ↦ .id))
+    |>.expect_units_smul_smul_le (x := x) (by simpa using hx) hα
+  simpa using h
+
+variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- **Convex Rademacher contraction principle.** For any convex nondecreasing function `Φ` on
 `[0, ∞)` and real coefficients satisfying `∀ i, |α i| ≤ M`, the average of
@@ -153,30 +146,19 @@ theorem _root_.ConvexOn.expect_map_norm_sum_smul_le [NormedSpace ℝ E] {Φ : �
   · simp
   obtain ⟨i₀⟩ := hne
   have hM : 0 ≤ M := (abs_nonneg (α i₀)).trans (hα i₀)
-  rcases eq_or_lt_of_le hM with rfl | hMpos
-  · have hα₀ (i : ι) : α i = 0 := abs_nonpos_iff.1 (hα i)
-    simp [hα₀]
-  · let Ψ (t : ℝ) : ℝ := Φ (M * t)
-    have hΨ_conv : ConvexOn ℝ (Set.Ici 0) Ψ := by
-      refine ⟨convex_Ici 0, fun u hu v hv a b ha hb hab ↦ ?_⟩
-      dsimp [Ψ]
-      rw [mul_add, mul_left_comm M a u, mul_left_comm M b v]
-      exact hΦ_conv.2 (Set.mem_Ici.2 (mul_nonneg hM hu))
-        (Set.mem_Ici.2 (mul_nonneg hM hv)) ha hb hab
-    have hΨ_mono : MonotoneOn Ψ (Set.Ici 0) := fun u hu v hv huv ↦
-      hΦ_mono (Set.mem_Ici.2 (mul_nonneg hM hu)) (Set.mem_Ici.2 (mul_nonneg hM hv))
-        (mul_le_mul_of_nonneg_left huv hM)
-    have hβ (i : ι) : |α i / M| ≤ 1 := by
-      rw [abs_div, abs_of_pos hMpos]
-      exact (div_le_one hMpos).2 (hα i)
-    have key := expect_map_norm_sum_smul_le_of_abs_le_one hΨ_conv hΨ_mono hβ x
-    refine le_of_eq_of_le ?_ key
-    congr 1; ext ε
-    dsimp [Ψ]
-    rw [← norm_smul_of_nonneg hM, smul_sum]
-    congr 2
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [smul_comm M (ε i), smul_smul, mul_div_cancel₀ _ hMpos.ne']
+  have hα' (i : ι) : M * (α i / M) = α i :=
+    mul_div_cancel_of_imp' fun h ↦ abs_nonpos_iff.1 (h ▸ hα i)
+  have h0 (y : E) : M * ‖y‖ ∈ Set.Ici 0 := Set.mem_Ici.2 (mul_nonneg hM (norm_nonneg y))
+  have hF : ConvexOn ℝ Set.univ fun y : E ↦ Φ (M * ‖y‖) := by
+    simpa only [Function.comp_def, smul_eq_mul] using
+      hΦ_conv.comp_of_mapsTo (convexOn_univ_norm.smul hM) hΦ_mono fun y _ ↦ h0 y
+  have h := hF.expect_sum_units_smul_smul_le (x := x) (α := fun i ↦ α i / M)
+    (fun _ ↦ Set.mem_univ _) fun i ↦ by
+      rw [abs_div, abs_of_nonneg hM]
+      exact div_le_one_of_le₀ (hα i) hM
+  refine le_of_eq_of_le (expect_congr rfl fun ε _ ↦ ?_) h
+  rw [← norm_smul_of_nonneg hM, smul_sum]
+  exact congrArg (Φ ‖·‖) (sum_congr rfl fun i _ ↦ by rw [smul_comm M (ε i), smul_smul, hα' i])
 
 /-- **Kahane–Khintchine contraction principle** in `L¹`: if `∀ i, |α i| ≤ M`, then
 `𝔼_ε ‖∑ i, εᵢ (αᵢ xᵢ)‖ ≤ M * 𝔼_ε ‖∑ i, εᵢ xᵢ‖`. -/
@@ -237,44 +219,6 @@ theorem rademacherMoment_ite_zero_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤ p
     (fun i ↦ by split_ifs <;> norm_num) x
   simpa [ite_smul] using h
 
-/-- **Deleting terms at a positive exponent.** For every `0 < p` in a real normed space, setting
-the coordinates not satisfying `P` to zero at most doubles the `p`-th power of
-`rademacherMoment p`. For `1 ≤ p` the factor `2` can be dropped
-(`TauCeti.rademacherMoment_ite_zero_le`). -/
-theorem rademacherMoment_ite_zero_rpow_le_two_mul [NormedSpace ℝ E] {p : ℝ} (hp : 0 < p)
-    (P : ι → Prop) [DecidablePred P] (x : ι → E) :
-    rademacherMoment p (fun i ↦ if P i then x i else 0) ^ p ≤ 2 * rademacherMoment p x ^ p := by
-  -- Write `U` for the kept part and `V` for the deleted part of a signed sum. Since
-  -- `2 U = (U + V) + (U - V)`, `‖U‖ ^ p ≤ ‖U + V‖ ^ p + ‖U - V‖ ^ p`, and flipping the deleted
-  -- signs by `δ` exchanges `U + V` and `U - V`.
-  let δ : ι → ℤˣ := fun i ↦ if P i then 1 else -1
-  have hpt (ε : ι → ℤˣ) : ‖∑ i, ε i • (if P i then x i else 0)‖ ^ p ≤
-      ‖∑ i, ε i • x i‖ ^ p + ‖∑ i, ε i • δ i • x i‖ ^ p := by
-    set U := ∑ i, ε i • (if P i then x i else 0)
-    set V := ∑ i, ε i • (if P i then 0 else x i)
-    have hx : ∑ i, ε i • x i = U + V := by
-      rw [← sum_add_distrib]
-      exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp
-    have hδ : ∑ i, ε i • δ i • x i = U - V := by
-      rw [← sum_sub_distrib]
-      exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp [δ, *]
-    -- `2 ‖U‖ ≤ ‖U + V‖ + ‖U - V‖`, so `‖U‖` is at most the larger of the two norms.
-    have h2 : 2 * ‖U‖ ≤ ‖U + V‖ + ‖U - V‖ := by
-      have h := norm_add_le (U + V) (U - V)
-      rwa [add_add_sub_cancel, ← two_smul ℝ U, norm_smul, Real.norm_two] at h
-    rw [hx, hδ]
-    rcases le_total ‖U + V‖ ‖U - V‖ with h | h
-    · exact (Real.rpow_le_rpow (norm_nonneg _) (by linarith) hp.le).trans
-        (le_add_of_nonneg_left (by positivity))
-    · exact (Real.rpow_le_rpow (norm_nonneg _) (by linarith) hp.le).trans
-        (le_add_of_nonneg_right (by positivity))
-  have hflip : rademacherMoment p x ^ p = 𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • δ i • x i‖ ^ p := by
-    rw [← rademacherMoment_units_smul δ p x, rademacherMoment_rpow]
-  rw [rademacherMoment_rpow, two_mul]
-  nth_rw 2 [hflip]
-  rw [rademacherMoment_rpow, ← expect_add_distrib]
-  exact expect_le_expect fun ε _ ↦ hpt ε
-
 /-- **Contraction principle for `RCLike` coefficients** (`1 ≤ p`): for real signs and
 coefficients `c i` in an `RCLike` field with `‖c i‖ ≤ M`, `K_p(cᵢ • xᵢ) ≤ 2 * M * K_p(x)`. -/
 theorem rademacherMoment_smul_le_two_mul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace ℝ E]
@@ -319,15 +263,6 @@ theorem rademacherMoment_subtype_monotone [NormedSpace ℝ E] {p : ℝ} (hp : 1 
   dsimp only
   rw [rademacherMoment_subtype_eq_ite hst p x]
   exact rademacherMoment_ite_zero_le hp (fun j : t ↦ (j : α) ∈ s) (fun j : t ↦ x j)
-
-/-- For `0 < p` in a real normed space and `s ⊆ t`, restricting a family from `t` to `s` at most
-doubles the `p`-th power of `rademacherMoment p`. For `1 ≤ p` the restriction does not increase
-it (`TauCeti.rademacherMoment_subtype_monotone`). -/
-theorem rademacherMoment_subtype_rpow_le_two_mul [NormedSpace ℝ E] {p : ℝ} (hp : 0 < p)
-    {s t : Finset α} (hst : s ⊆ t) (x : α → E) :
-    rademacherMoment p (fun i : s ↦ x i) ^ p ≤ 2 * rademacherMoment p (fun i : t ↦ x i) ^ p := by
-  rw [rademacherMoment_subtype_eq_ite hst p x]
-  exact rademacherMoment_ite_zero_rpow_le_two_mul hp (fun j : t ↦ (j : α) ∈ s) (fun j : t ↦ x j)
 
 /-- On a finite index type, restricting to `s : Finset α` does not increase `rademacherMoment p`
 when `1 ≤ p` in a real normed space. -/

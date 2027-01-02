@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HolderEmbedding
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Compact
@@ -27,8 +27,10 @@ and let `H^{s,p}` be the Bessel-potential spaces of distributional sections of `
 has a class in every `H^{s,p}` (`TauCeti.SquareChartPartition.besselPotentialOfContMDiffSection`),
 and for `p = 2` this is its class in the Sobolev space `H^s`. These classes determine the section
 and are dense (`besselPotentialOfContMDiffSection_injective`,
-`denseRange_besselPotentialOfContMDiffSection`), and the inclusions and embeddings between the
-spaces `H^{s,p}` fix them (`besselPotentialExponentInclusion_besselPotentialOfContMDiffSection`,
+`denseRange_besselPotentialOfContMDiffSection`), so that continuous linear maps on `H^{s,p}` are
+determined by their values on them (`clm_ext_of_forall_besselPotentialOfContMDiffSection`). The
+inclusions and embeddings between the spaces `H^{s,p}` fix them
+(`besselPotentialExponentInclusion_besselPotentialOfContMDiffSection`,
 `besselPotentialSobolevEmbedding_besselPotentialOfContMDiffSection`). This file collects the
 inequalities between the norms of these classes that are used to improve the regularity of families
 of solutions of nonlinear elliptic equations.
@@ -44,6 +46,9 @@ of solutions of nonlinear elliptic equations.
   Conversely, by the Sobolev embedding, a family of sections which is bounded in `H^{k,p}` with
   `k p > n` takes its values in a compact set
   (`exists_isCompact_forall_mem_of_norm_besselPotentialOfContMDiffSection_le`).
+* **Components.** For the square chart partition of a finite bundle atlas, the components of the
+  class of a smooth section in `H^s` are Schwartz functions, its localizations as a test section
+  (`TauCeti.FiniteBundleAtlas.val_ofContMDiffSection_dualDensitySquareChartPartition`).
 * **Products.** The bounded bilinear map on `H^{s,p}`, `s p > n`, induced by a smooth fibrewise
   bilinear map is that map on smooth sections
   (`besselPotentialBilinOfFinrankLtL_besselPotentialOfContMDiffSection`).
@@ -135,6 +140,16 @@ theorem denseRange_besselPotentialOfContMDiffSection :
 
 variable {s}
 
+/-- **Extensionality by smooth sections.** Let `1 < p < ∞`. Two continuous linear maps on `H^{s,p}`,
+with values in a Hausdorff space, are equal if they agree on smooth sections, since these are
+dense. -/
+theorem clm_ext_of_forall_besselPotentialOfContMDiffSection {X : Type*} [TopologicalSpace X]
+    [T2Space X] [AddCommMonoid X] [Module ℝ X] {S T : B.besselPotentialSpace s p →L[ℝ] X}
+    (h : ∀ u, S (B.besselPotentialOfContMDiffSection s hp hp_top u) =
+      T (B.besselPotentialOfContMDiffSection s hp hp_top u)) : S = T :=
+  DFunLike.coe_injective <| (B.denseRange_besselPotentialOfContMDiffSection s hp hp_top).equalizer
+    S.continuous T.continuous (funext h)
+
 /-- Lowering the order does not change a smooth section. -/
 @[simp]
 theorem besselPotentialInclusion_besselPotentialOfContMDiffSection {r : ℝ} (h : r ≤ s)
@@ -171,6 +186,25 @@ theorem besselPotentialSpaceTwoEquivSobolevSpace_besselPotentialOfContMDiffSecti
         (B.besselPotentialOfContMDiffSection s ENNReal.one_lt_two ENNReal.ofNat_ne_top u) =
       B.ofContMDiffSection s u :=
   B.toDistribution_injective s (by simp)
+
+variable (s) in
+/-- The components in `H^s` of a smooth section `u` of `V`, for the square chart partition of the
+dual-density bundle of a finite bundle atlas `A` of `V`, are the Schwartz functions
+`A.ofSectionLocalization ρ hρ i j u`. -/
+@[simp]
+theorem _root_.TauCeti.FiniteBundleAtlas.val_ofContMDiffSection_dualDensitySquareChartPartition
+    (A : FiniteBundleAtlas E M F V) (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ)
+    (hρ : ρ.IsSubordinate A.dom) (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)
+    (m : Fin A.n × Fin (finrank ℝ (F →L[ℝ] ℝ))) :
+    ((A.dualDensitySquareChartPartition ρ hρ).ofContMDiffSection s u).val m =
+      SchwartzMap.toBesselPotentialSpaceCLM s 2 (A.ofSectionLocalization ρ hρ m.1 m.2
+        (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V u)) := by
+  have h : (A.dualDensitySquareChartPartition ρ hρ).ofContMDiffSection s u =
+      (A.dualDensitySquareChartPartition ρ hρ).besselPotentialSpaceTwoEquivSobolevSpace s
+        (A.bundleTestToBesselPotentialSpace ρ hρ s 2 (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V u)) :=
+    toDistribution_injective _ s (by simp)
+  rw [h, besselPotentialSpaceTwoEquivSobolevSpace_apply,
+    FiniteBundleAtlas.bundleTestToBesselPotentialSpace_apply]
 
 /-- **Lowering the exponent.** Let `2 ≤ p < ∞`. The `H^s` norm of a smooth section is at most a
 constant multiple of its `H^{s,p}` norm. -/
