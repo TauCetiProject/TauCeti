@@ -52,10 +52,12 @@ theorem diagonalCoordinates_source : φ.diagonalCoordinates.source = φ.source �
   intro h
   simpa [Homeomorph.shearAddRight_symm_coe] using φ.map_source h.1
 
+@[simp]
 theorem diagonalCoordinates_apply {z : M × M} (hz : z.1 ∈ φ.source) :
     φ.diagonalCoordinates z = (z.1, -φ z.1 + φ z.2) := by
   simp [diagonalCoordinates, Homeomorph.shearAddRight_symm_coe, φ.left_inv hz]
 
+@[simp]
 theorem diagonalCoordinates_symm_apply {w : M × H} (hw : w.1 ∈ φ.source) :
     φ.diagonalCoordinates.symm w = (w.1, φ.symm (φ w.1 + w.2)) := by
   simp [diagonalCoordinates, Homeomorph.shearAddRight_coe, φ.left_inv hw]

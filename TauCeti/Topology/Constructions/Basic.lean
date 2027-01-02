@@ -320,6 +320,16 @@ theorem Homeomorph.pullbackProdFst_symm_apply_val (y : C × W) :
     ((Homeomorph.pullbackProdFst f).symm y).val = (y.1, (f y.1, y.2)) :=
   (rfl)
 
+@[simp]
+theorem Homeomorph.pullbackProdFst_symm_apply_fst (y : C × W) :
+    ((Homeomorph.pullbackProdFst f).symm y).fst = y.1 :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.pullbackProdFst_symm_apply_snd (y : C × W) :
+    ((Homeomorph.pullbackProdFst f).symm y).snd = (f y.1, y.2) :=
+  (rfl)
+
 end PullbackProdFst
 
 section PullbackComp
