@@ -503,4 +503,17 @@ theorem integral_exp_re_mul_mul_I_mul_eq_integral_besselJ {k h : ℝ → ℂ}
   simp only [hcirc, intervalIntegral.integral_mul_const, integral_exp_mul_cos_mul_I, real_smul]
   ring
 
+/-- On any closed disk centered at zero, `J_ν(z)` is bounded by a constant times `‖z^ν‖`.
+For positive real arguments this gives the growth rate `x^(Re ν)`. -/
+theorem exists_norm_besselJ_le_norm_cpow_mul (ν : ℂ) (X : ℝ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℂ, ‖z‖ ≤ X → ‖besselJ ν z‖ ≤ ‖z ^ ν‖ * M := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (X ^ 2)).exists_bound_of_continuousOn
+    (differentiable_besselJEntire ν).continuous.continuousOn
+  refine ⟨|M|, abs_nonneg _, fun z hz ↦ ?_⟩
+  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul]
+  refine mul_le_mul_of_nonneg_left ((hM _ (mem_closedBall_zero_iff.2 ?_)).trans
+    (le_abs_self M)) (norm_nonneg _)
+  rw [norm_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) hz 2
+
 end Complex

@@ -51,3 +51,35 @@ theorem HasCompactSupport.exists_contDiff_eq_apply_sub {k : ℕ∞} {f : E → F
   · simp [ρ.one_of_mem_closedBall (closedBall_subset_closedBall (le_max_left _ _) (hR hy)),
       ← hH]
   · simp [← hH, image_eq_zero_of_notMem_tsupport hy]
+
+open Complex Set
+
+/-- A smooth function with compact support in `(0, ∞)` that vanishes at `1` is divisible by
+`r² - 1`. -/
+theorem ContDiff.exists_eq_sq_sub_one_mul {φ : ℝ → ℂ}
+    (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
+    (hs : tsupport φ ⊆ Ioi 0) (h1 : φ 1 = 0) :
+    ∃ χ : ℝ → ℂ, ContDiffOn ℝ ∞ χ (Ioi 0) ∧ HasCompactSupport χ ∧ tsupport χ ⊆ Ioi 0 ∧
+      ∀ r, 0 < r → φ r = ((r : ℂ) ^ 2 - 1) * χ r := by
+  have hfac (r : ℝ) : φ r = ((r : ℂ) - 1) * hadamardFactor φ 1 r 1 := by
+    have h := ContDiff.sub_eq_hadamardFactor_apply φ (hφ.of_le (by simp)) 1 r
+    rw [h1, sub_zero, ← mul_one (r - 1), ← smul_eq_mul (r - 1), map_smul, real_smul] at h
+    simpa using h
+  have hsub : tsupport (fun r : ℝ ↦ ((r : ℂ) + 1)⁻¹ * hadamardFactor φ 1 r 1) ⊆
+      insert 1 (tsupport φ) := by
+    refine closure_minimal (fun r hr ↦ ?_) ((isClosed_tsupport φ).insert 1)
+    rcases eq_or_ne r 1 with rfl | hr1
+    · exact mem_insert _ _
+    refine mem_insert_of_mem _ (subset_tsupport φ ?_)
+    rw [Function.mem_support, hfac]
+    exact mul_ne_zero (sub_ne_zero.2 (by exact_mod_cast hr1)) (right_ne_zero_of_mul hr)
+  refine ⟨_, ?_, (hc.isCompact.insert 1).of_isClosed_subset (isClosed_tsupport _) hsub,
+    hsub.trans (insert_subset (mem_Ioi.2 one_pos) hs), fun r hr ↦ ?_⟩
+  · refine ContDiffOn.mul (ContDiffOn.inv (ofRealCLM.contDiff.add contDiff_const).contDiffOn
+        fun r (hr : 0 < r) ↦ ?_)
+      ((hφ.contDiff_hadamardFactor φ 1).clm_apply contDiff_const).contDiffOn
+    exact_mod_cast (by linarith : r + 1 ≠ 0)
+  · have h : (r : ℂ) + 1 ≠ 0 := by exact_mod_cast (by linarith : r + 1 ≠ 0)
+    rw [hfac]
+    field_simp
+    ring

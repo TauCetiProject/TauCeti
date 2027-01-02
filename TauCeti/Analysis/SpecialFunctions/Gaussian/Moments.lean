@@ -235,6 +235,22 @@ theorem integral_pow_three_mul_exp_mul_sq {c : ℝ} (hc : c ≠ 0) (a b : ℝ) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
     (Continuous.intervalIntegrable (by fun_prop) _ _), sub_div]
 
+open Complex in
+/-- The function `r^ν e^{-r²/2}` is integrable with weight `(r^ν + 1) r` for `ν > -1`. -/
+theorem integrableOn_rpow_add_one_mul_mul_rpow_mul_exp_neg_sq_div_two
+    {ν : ℝ} (hν : -1 < ν) :
+    IntegrableOn (fun r ↦ (((r ^ ν + 1) * r : ℝ) : ℂ) *
+      ((r ^ ν * Real.exp (-r ^ 2 / 2) : ℝ) : ℂ)) (Ioi 0) := by
+  have h (s : ℝ) (hs : -1 < s) :
+      IntegrableOn (fun r : ℝ ↦ r ^ s * Real.exp (-r ^ 2 / 2)) (Ioi 0) := by
+    simpa only [neg_mul, one_div_mul_eq_div, neg_div] using
+      integrableOn_rpow_mul_exp_neg_mul_sq one_half_pos hs
+  refine IntegrableOn.congr_fun (ofRealCLM.integrable_comp ((h (2 * ν + 1) (by linarith)).add
+    (h (ν + 1) (by linarith)))) (fun r (hr : 0 < r) ↦ ?_) measurableSet_Ioi
+  simp only [ofRealCLM_apply, Pi.add_apply, Real.rpow_add_one hr.ne', two_mul ν, Real.rpow_add hr,
+    ofReal_add, ofReal_mul, ofReal_one]
+  ring
+
 end TauCeti
 
 namespace Polynomial

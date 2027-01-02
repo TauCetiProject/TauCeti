@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
+import TauCeti.MeasureTheory.Function.L1Space.Domination
 
 /-!
 # The Parseval relation for the Hankel transform
@@ -40,7 +41,7 @@ variable {ν : ℂ} {A : ℝ}
 
 /-- A product bound on the kernel reduces absolute convergence to two weighted integrals. -/
 private theorem integrable_mul_besselJ_mul_mul_mul {w : ℝ → ℝ} (hw : Measurable w)
-    (hw0 : ∀ x, 0 < x → 0 < w x)
+    (hw0 : ∀ x, 0 < x → 0 ≤ w x)
     (hA : ∀ r k : ℝ, 0 < r → 0 < k → ‖besselJ ν (k * r)‖ * k * r ≤ A * (w r * w k))
     {f g : ℝ → ℂ}
     (hf : IntegrableOn (fun r ↦ (w r : ℂ) * f r) (Ioi 0))
@@ -52,23 +53,24 @@ private theorem integrable_mul_besselJ_mul_mul_mul {w : ℝ → ℝ} (hw : Measu
       z ∈ Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ) := by
     rw [Measure.prod_restrict]
     exact ae_restrict_mem hs
-  have hm : Measurable fun z : ℝ × ℝ ↦
-      besselJ ν (z.2 * z.1) * z.2 * z.1 / ((w z.1 * w z.2 : ℝ) : ℂ) := by fun_prop
-  refine ((hf.mul_prod hg).mul_bdd (c := A) hm.aestronglyMeasurable ?_).congr ?_
+  have hp : Integrable (fun z : ℝ × ℝ ↦ ((w z.1 * w z.2 : ℝ) : ℂ) • (f z.1 * g z.2))
+      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
+    refine (hf.mul_prod hg).congr (.of_forall fun z ↦ ?_)
+    simp only [smul_eq_mul, ofReal_mul]
+    ring
+  refine (hp.smul_of_norm_le_mul (C := A)
+    (f := fun z ↦ besselJ ν (z.2 * z.1) * z.2 * z.1)
+    (by fun_prop) (by fun_prop) ?_).congr (.of_forall fun z ↦ ?_)
   · filter_upwards [hmem] with z ⟨(hr : 0 < z.1), (hk : 0 < z.2)⟩
-    have hp := mul_pos (hw0 _ hr) (hw0 _ hk)
-    rw [norm_div, norm_mul, norm_mul, norm_real, norm_real, norm_real,
-      Real.norm_of_nonneg hr.le, Real.norm_of_nonneg hk.le, Real.norm_of_nonneg hp.le,
-      div_le_iff₀ hp]
+    simp only [norm_mul, norm_real]
+    rw [Real.norm_of_nonneg hr.le, Real.norm_of_nonneg hk.le,
+      Real.norm_of_nonneg (hw0 _ hr), Real.norm_of_nonneg (hw0 _ hk)]
     exact hA _ _ hr hk
-  · filter_upwards [hmem] with z hz
-    have h1 := ofReal_ne_zero.2 (hw0 _ hz.1).ne'
-    have h2 := ofReal_ne_zero.2 (hw0 _ hz.2).ne'
-    rw [Function.uncurry_apply_pair, ofReal_mul]
-    field_simp
+  · simp only [smul_eq_mul, Function.uncurry]
+    ring
 
 /-- Fubini's theorem for the double Hankel integral, when it converges absolutely. -/
-private theorem integral_mul_hankelTransform_eq_of_integrable {f g : ℝ → ℂ}
+theorem integral_mul_hankelTransform_eq_of_integrable {f g : ℝ → ℂ}
     (h : Integrable (Function.uncurry fun r k : ℝ ↦ f r * g k * besselJ ν (k * r) * k * r)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0)))) :
     ∫ r in Ioi (0 : ℝ), f r * hankelTransform ν g r * r =
@@ -101,7 +103,7 @@ theorem integral_mul_hankelTransform_eq_integral_hankelTransform_mul
   obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
   refine integral_mul_hankelTransform_eq_of_integrable
     (integrable_mul_besselJ_mul_mul_mul (w := Real.sqrt) (by fun_prop)
-      (fun _ hx ↦ Real.sqrt_pos.2 hx) (A := A) ?_ hf hg)
+      (fun _ _ ↦ Real.sqrt_nonneg _) (A := A) ?_ hf hg)
   intro r k hr hk
   have h := hA (k * r) (mul_pos hk hr)
   rw [ofReal_mul, Real.sqrt_mul hk.le] at h
@@ -123,8 +125,9 @@ theorem integral_mul_hankelTransform_eq_integral_hankelTransform_mul_of_weight {
     (integrable_mul_besselJ_mul_mul_mul (w := fun r ↦ (r ^ ν.re + 1) * r)
       (by fun_prop) (fun _ hx ↦ by positivity) (A := A) ?_ hf hg)
   intro r k hr hk
-  have h := hA (fun _ ↦ 1) k r hk hr
-  rw [one_mul, mul_one, norm_mul, norm_real, norm_real, Real.norm_of_nonneg hr.le,
+  have h := hA (fun _ ↦ 1) k r hk.le hr.le
+  simp only [one_mul, mul_one, norm_mul, norm_real] at h
+  rw [Real.norm_of_nonneg hr.le,
     Real.norm_of_nonneg (by positivity)] at h
   calc ‖besselJ ν (k * r)‖ * k * r = ‖besselJ ν (k * r)‖ * r * k := mul_right_comm _ _ _
     _ ≤ A * (k ^ ν.re + 1) * ((r ^ ν.re + 1) * r) * k := by gcongr
