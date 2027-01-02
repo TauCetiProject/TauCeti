@@ -8,8 +8,12 @@ module
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Order.Filter.Extr
+import Mathlib.Analysis.LocallyConvex.Basic
 import TauCeti.Algebra.Order.Group.EvenFunction
+import TauCeti.Analysis.Convex.Intrinsic.Closure
 import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 
@@ -177,3 +181,59 @@ theorem Set.Nontrivial.not_quasiconcaveOn_of_finite {𝕜 E β : Type*} [Field �
     [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LE β] [IsCodirectedOrder β]
     {s : Set E} (hs : s.Nontrivial) (hfin : s.Finite) (f : E → β) : ¬ QuasiconcaveOn 𝕜 s f :=
   fun hf ↦ hf.convex.infinite_of_nontrivial hs hfin
+
+namespace TauCeti
+
+/-- Taking the supremum along open radial segments preserves evenness. -/
+theorem iSup_smul_neg {E β : Type*} [AddCommGroup E] [Module ℝ E] [SupSet β]
+    {ℓ : E → β} (hsymm : ∀ x, ℓ (-x) = ℓ x) (x : E) :
+    (⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • -x)) = ⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • x) := by
+  simp only [smul_neg, hsymm]
+
+/-- Taking the supremum along open radial segments preserves convexity of sublevel sets. -/
+theorem convex_sublevel_iSup_smul {E β : Type*} [AddCommGroup E] [Module ℝ E] [CompleteLattice β]
+    {ℓ : E → β} (c : β) (hconv : Convex ℝ {x | ℓ x ≤ c}) :
+    Convex ℝ {x | (⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • x)) ≤ c} := by
+  simp only [iSup_le_iff, Set.ofPred_forall]
+  exact convex_iInter fun r ↦ hconv.smul_preimage r.val
+
+private theorem radial_le {E β : Type*} [AddCommGroup E] [Module ℝ E] [Preorder β]
+    {ℓ : E → β} (hsymm : ∀ x, ℓ (-x) = ℓ x) (hconv : ∀ c, Convex ℝ {x | ℓ x ≤ c})
+    (x : E) (r : Set.Ioo (0 : ℝ) 1) : ℓ (r.val • x) ≤ ℓ x := by
+  have hb := (balanced_iff_neg_mem (hconv (ℓ x))).mpr fun y hy ↦ (hsymm y).trans_le hy
+  exact hb.smul_mem
+    (by rw [Real.norm_eq_abs, abs_of_pos r.property.1]; exact r.property.2.le : ‖r.val‖ ≤ 1)
+    (show x ∈ {y | ℓ y ≤ ℓ x} from le_rfl)
+
+/-- An even function with convex sublevel sets dominates its radial regularization. -/
+theorem iSup_smul_le_of_even {E β : Type*} [AddCommGroup E] [Module ℝ E]
+    [ConditionallyCompleteLattice β]
+    {ℓ : E → β} (hsymm : ∀ x, ℓ (-x) = ℓ x) (hconv : ∀ c, Convex ℝ {x | ℓ x ≤ c}) (x : E) :
+    (⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • x)) ≤ ℓ x := by
+  have : Nonempty (Set.Ioo (0 : ℝ) 1) := Set.nonempty_Ioo_subtype zero_lt_one
+  exact ciSup_le (radial_le hsymm hconv x)
+
+/-- On a finite-dimensional real normed space, if the sublevel sets of `ℓ` are convex and
+symmetric about `0`, then `x ↦ ⨆ r ∈ (0, 1), ℓ (r x)` is lower semicontinuous. -/
+theorem lowerSemicontinuous_iSup_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {β : Type*} [ConditionallyCompleteLinearOrder β] {ℓ : E → β}
+    (hsymm : ∀ x, ℓ (-x) = ℓ x) (hconv : ∀ c, Convex ℝ {x | ℓ x ≤ c}) :
+    LowerSemicontinuous fun x ↦ ⨆ r : Set.Ioo (0 : ℝ) 1, ℓ (r.val • x) := by
+  have : Nonempty (Set.Ioo (0 : ℝ) 1) := Set.nonempty_Ioo_subtype zero_lt_one
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun c ↦ isClosed_of_closure_subset ?_
+  intro x hx
+  refine Set.mem_preimage.2 (Set.mem_Iic.2 (ciSup_le fun r ↦ ?_))
+  -- Choose `s` with `r < s < 1`; then `s • x` is in the closure of the sublevel set.
+  obtain ⟨s, hrs, hs⟩ := exists_between r.property.2
+  have hs₀ : 0 < s := r.property.1.trans hrs
+  have hsx : s • x ∈ closure {x | ℓ x ≤ c} := by
+    refine map_mem_closure (continuous_const_smul s) hx fun y hy ↦ ?_
+    have hb : BddAbove (Set.range fun r : Set.Ioo (0 : ℝ) 1 ↦ ℓ (r.val • y)) :=
+      ⟨ℓ y, Set.forall_mem_range.2 (radial_le hsymm hconv y)⟩
+    exact (le_ciSup hb ⟨s, hs₀, hs⟩).trans hy
+  have := (hconv c).smul_mem_of_mem_closure (fun y hy ↦ (hsymm y).trans_le hy) hsx
+    (abs_lt.2 ⟨neg_one_lt_zero.trans (div_pos r.property.1 hs₀), (div_lt_one hs₀).2 hrs⟩)
+  rwa [smul_smul, div_mul_cancel₀ _ hs₀.ne'] at this
+
+end TauCeti

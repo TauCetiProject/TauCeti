@@ -9,6 +9,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Statistics.Completeness.Basic
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.Probability.Kernel.Disintegration.Map
 
 /-!
@@ -44,10 +45,15 @@ integrable has integral `0` by convention.
   complete for a family of probability measures and the finite kernel `K` disintegrates every joint
   law of `(T, id)`, then a bounded measurable `φ` with mean `α` under every `P θ` has conditional
   mean `∫ φ dK(T) = α` almost everywhere under every `P θ`.
+* `TauCeti.IsBoundedlyCompleteStatistic.ae_kernel_eq`: finite kernels with equal averages under the
+  laws of a boundedly complete, almost everywhere measurable statistic agree almost surely if
+  the statistic space is countable or the target is countably generated.
 
-The last result is adapted from `ae_integral_kernel_eq_of_isBoundedlyCompleteStatistic` in
-`CKSD/Inference/Sufficiency.lean` of lean-CKSD, and the definition from
-`CKSD.IsBoundedlyCompleteStatistic` in `CKSD/Inference/Basic.lean`.
+The result on conditional means is adapted from
+`ae_integral_kernel_eq_of_isBoundedlyCompleteStatistic` in `CKSD/Inference/Sufficiency.lean` of
+lean-CKSD (<https://github.com/bjbraams/lean-CKSD>), the one on finite kernels from
+`ae_eq_kernel_of_bounded_complete` in `CKSD/Asymptotics/LAN/ConvolutionKernel.lean`, and the
+definition from `CKSD.IsBoundedlyCompleteStatistic` in `CKSD/Inference/Basic.lean`.
 
 ## References
 
@@ -145,5 +151,67 @@ theorem IsBoundedlyCompleteStatistic.ae_integral_kernel_eq [∀ θ, IsProbabilit
   have hzero := h.ae_eq_zero (g := fun s ↦ r s - α) (hr.sub measurable_const)
     ⟨|C| * K.bound.toReal + |α|, fun s ↦ (abs_sub _ _).trans (by linarith [hrb s])⟩ hmean θ
   exact hzero.mono fun x hx ↦ sub_eq_zero.mp hx
+
+/-- **Bounded completeness identifies finite kernels.** Suppose `T` is boundedly complete and
+almost everywhere measurable under each finite law `P θ`. Assume that the statistic space is
+countable or the kernel target is countably generated. If finite kernels `K` and `J` have the
+same average `K ∘ₘ (P θ).map T = J ∘ₘ (P θ).map T` for every `θ`, then `K (T x) = J (T x)` for
+`P θ`-almost every `x`, for every `θ`. -/
+theorem IsBoundedlyCompleteStatistic.ae_kernel_eq [∀ θ, IsFiniteMeasure (P θ)]
+    [MeasurableSpace.CountableOrCountablyGenerated S S'] (h : IsBoundedlyCompleteStatistic P T)
+    (hT : ∀ θ, AEMeasurable T (P θ)) {K J : Kernel S S'} [IsFiniteKernel K] [IsFiniteKernel J]
+    (hKJ : ∀ θ, K ∘ₘ (P θ).map T = J ∘ₘ (P θ).map T) (θ : Θ) :
+    ∀ᵐ x ∂P θ, K (T x) = J (T x) := by
+  have hmeas (η : Kernel S S') {A : Set S'} (hA : MeasurableSet A) :
+      Measurable fun s ↦ (η s).real A := (η.measurable_coe hA).ennreal_toReal
+  have hbound (η : Kernel S S') [IsFiniteKernel η] (A : Set S') (s : S) :
+      |(η s).real A| ≤ η.bound.toReal := by
+    rw [abs_of_nonneg measureReal_nonneg]
+    exact ENNReal.toReal_mono η.bound_ne_top (η.measure_le_bound s A)
+  have hint (η : Kernel S S') [IsFiniteKernel η] {A : Set S'} (hA : MeasurableSet A) (θ : Θ) :
+      Integrable (fun x ↦ (η (T x)).real A) (P θ) :=
+    .of_bound ((hmeas η hA).comp_aemeasurable (hT θ)).aestronglyMeasurable η.bound.toReal
+      (.of_forall fun x ↦ by rw [Real.norm_eq_abs]; exact hbound η A _)
+  have hmean (η : Kernel S S') [IsFiniteKernel η] {A : Set S'} (hA : MeasurableSet A) (θ : Θ) :
+      ∫ x, (η (T x)).real A ∂P θ = (η ∘ₘ (P θ).map T).real A := by
+    rw [← integral_map (hT θ) (hmeas η hA).aestronglyMeasurable, measureReal_def,
+      Measure.bind_apply hA η.aemeasurable]
+    exact integral_toReal (η.measurable_coe hA).aemeasurable (.of_forall fun s ↦ measure_lt_top _ _)
+  have hmass {A : Set S'} (hA : MeasurableSet A) : ∀ᵐ x ∂P θ, K (T x) A = J (T x) A := by
+    have hzero := h.ae_eq_zero (g := fun s ↦ (K s).real A - (J s).real A)
+      ((hmeas K hA).sub (hmeas J hA)) ⟨K.bound.toReal + J.bound.toReal, fun s ↦
+        (abs_sub _ _).trans (add_le_add (hbound K A s) (hbound J A s))⟩
+      (fun θ ↦ by rw [integral_sub (hint K hA θ) (hint J hA θ), hmean K hA, hmean J hA, hKJ θ,
+        sub_self]) θ
+    filter_upwards [hzero] with x hx
+    exact (measureReal_eq_measureReal_iff).1 (sub_eq_zero.1 hx)
+  refine ae_of_ae_map (hT θ) (Kernel.ae_eq_of_compProd_eq (κ := K) (η := J) ?_)
+  refine Measure.ext_prod fun hs ht ↦ ?_
+  rw [Measure.compProd_apply_prod hs ht, Measure.compProd_apply_prod hs ht]
+  exact lintegral_congr_ae (ae_restrict_of_ae
+    ((ae_map_iff (hT θ) (measurableSet_eq_fun (K.measurable_coe ht)
+      (J.measurable_coe ht))).2 (hmass ht)))
+
+/-- For a complete family of probability laws, a kernel whose averages are probability
+measures has mass one almost surely under every law in the family. -/
+theorem IsCompleteStatistic.ae_kernel_univ_eq_one [∀ θ, IsProbabilityMeasure (P θ)]
+    (hc : IsCompleteStatistic P id) (K : Kernel X S)
+    (hK : ∀ θ, IsProbabilityMeasure (K ∘ₘ P θ)) (θ : Θ) : ∀ᵐ x ∂P θ, K x univ = 1 := by
+  have hm : Measurable fun x ↦ K x Set.univ := K.measurable_coe .univ
+  have hmass (h) : ∫⁻ x, K x Set.univ ∂P h = 1 := by
+    have := (hK h).measure_univ
+    rwa [Measure.bind_apply .univ K.aemeasurable] at this
+  have hfin (h) : ∫⁻ x, K x Set.univ ∂P h ≠ ⊤ := by simp [hmass]
+  have hzero := isCompleteStatistic_iff.1 hc
+    (fun x ↦ (K x Set.univ).toReal - 1) (by fun_prop) (fun h ↦ by
+      have hint := integrable_toReal_of_lintegral_ne_top hm.aemeasurable (hfin h)
+      refine ⟨hint.sub (integrable_const 1), ?_⟩
+      simp only [id]
+      rw [integral_sub hint (integrable_const 1),
+        integral_toReal hm.aemeasurable (ae_lt_top hm (hfin h)), hmass]
+      simp) θ
+  filter_upwards [hzero, ae_lt_top hm (hfin θ)] with x hx hx'
+  have h1 : (K x Set.univ).toReal = 1 := sub_eq_zero.1 hx
+  rw [← ENNReal.ofReal_toReal hx'.ne, h1, ENNReal.ofReal_one]
 
 end TauCeti
