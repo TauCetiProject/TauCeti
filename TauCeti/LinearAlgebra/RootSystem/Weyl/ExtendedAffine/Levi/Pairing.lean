@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Pairing
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.StandardCoweight
 
 /-!
 # The Iwahori–Weyl group of the root pairing of a standard Levi subgroup
@@ -180,33 +180,35 @@ theorem mem_extendedAffineWeylGroup_leviPairing_setOf_root'_eq_zero_iff {y : N}
     f ∈ (b.leviPairing {j | P.root' j y = 0}).extendedAffineWeylGroup ↔
       f ∈ P.extendedAffineWeylGroup ∧ f.linear y = y := by
   set J : Set b.support := {j | P.root' j y = 0}
+  have hJ : b.IsStandardCoweight J (-y) :=
+    isStandardCoweight_iff_neg_mem_dominantChamber_and_forall_root'_eq_zero_iff.mpr
+      ⟨(neg_neg y).symm ▸ hy, fun i ↦ by rw [map_neg, neg_eq_zero, Set.mem_ofPred_eq]⟩
   refine ⟨fun hf ↦ ⟨b.extendedAffineWeylGroup_leviPairing_le J hf, ?_⟩, fun ⟨hf, hfy⟩ ↦ ?_⟩
   · -- The coreflections in the roots of `M_J` fix `y`.
     have hle : Subgroup.closure (range (b.leviPairing J).coreflection) ≤
         MulAction.stabilizer (N ≃ₗ[ℤ] N) y := by
       rw [Subgroup.closure_le]
       rintro _ ⟨i, rfl⟩
-      have hi := (root'_eq_zero_iff_mem_leviRoots hy i).mpr i.property
+      have hi : P.root' i y = 0 := by
+        rw [← neg_eq_zero, ← map_neg]
+        exact hJ.root'_eq_zero_iff.mpr i.property
       simp [coreflection_apply, hi]
     exact hle ((b.leviPairing J).mem_extendedAffineWeylGroup_iff.mp hf).1
-  · have := b.isReduced
-    have := b.flip.isReduced
-    obtain ⟨w, hw⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
+  · obtain ⟨w, hw, hwf⟩ := P.mem_closure_range_coreflection_iff.mp
       (P.mem_extendedAffineWeylGroup_iff.mp hf).1
-    have hwy : w ∈ MulAction.stabilizer P.flip.weylGroup y := (hw y).trans hfy
-    rw [stabilizer_eq_closure_wallReflections P.flip b.flip hy] at hwy
-    have hle : Subgroup.closure (wallReflections P.flip b.flip y) ≤
-        (Subgroup.closure (range (b.leviPairing J).coreflection)).comap
-          ((Equiv.weightHom P.flip).domRestrict P.flip.weylGroup) := by
-      rw [Subgroup.closure_le]
-      intro v hv
-      obtain ⟨j, -, hjy, rfl⟩ := mem_wallReflections.mp hv
-      refine Subgroup.subset_closure ⟨⟨j, (root'_eq_zero_iff_mem_leviRoots hy j).mp hjy⟩, ?_⟩
-      rw [leviPairing_coreflection, coreflection_eq_flip_reflection]
-      simp
+    have hpair (x : M) (z : N) :
+        P.toLinearMap ((⟨w, hw⟩ : P.weylGroup) • x) (f.linear z) = P.toLinearMap x z := by
+      rw [← hwf, ← P.toLinearMap_smul_weylGroupFlipEquiv_smul ⟨w, hw⟩ x z, weylGroupFlipEquiv_smul]
+    obtain ⟨v, hv⟩ := (hJ.exists_weylGroup_leviPairing_smul_eq_iff ⟨w, hw⟩).mpr fun x ↦ by
+      rw [map_neg, map_neg, ← hpair x y, hfy]
     refine (b.leviPairing J).mem_extendedAffineWeylGroup_iff.mpr
-      ⟨?_, (b.leviPairing J).coweightLattice_eq_top ▸ Submodule.mem_top⟩
-    convert Subgroup.mem_comap.mp (hle hwy)
-    exact LinearEquiv.ext fun z ↦ (hw z).symm.trans (Equiv.weightHom_apply_eq_smul P.flip w z).symm
+      ⟨(b.leviPairing J).mem_closure_range_coreflection_iff.mpr ⟨v, v.property, ?_⟩,
+        (b.leviPairing J).coweightLattice_eq_top ▸ Submodule.mem_top⟩
+    -- The elements `v` and `w` agree on the weights, so they agree on the coweights.
+    refine LinearEquiv.ext fun z ↦ P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+    obtain ⟨x, rfl⟩ := MulAction.surjective v x
+    simp only [LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply]
+    rw [← weylGroupFlipEquiv_smul, ← b.leviPairing_toLinearMap J,
+      toLinearMap_smul_weylGroupFlipEquiv_smul, b.leviPairing_toLinearMap J, hv, hpair]
 
 end RootPairing.Base

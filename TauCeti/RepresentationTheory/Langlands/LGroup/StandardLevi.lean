@@ -45,6 +45,8 @@ not construct a pinning of `M_J`.
 
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.comap_inl_standardLevi`: the subgroup
   `M_J(K) ⋊ W` meets `G(K)` in `M_J(K)`.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.range_lGroupMap_mkQuotient_standardLeviHopfIdeal`:
+  the inclusion of `M_J` in `G` maps the L-group of `M_J` onto `M_J(K) ⋊ W`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.standardLevi_eq_map_range_sup_iSup_range_sup`:
   generation by the torus, the root groups and `W`, over an algebraically closed field.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.standardLevi_univ` and
@@ -175,6 +177,14 @@ theorem lGroupMap_standardLeviEquiv_symm_apply (y : L.standardLevi hJ K) :
       (fun w ↦ (HopfIdeal.IsStable.mkQuotient_comp_quotientAction _ w).symm) K
         ((L.standardLeviEquiv hJ K).symm y) = y :=
   HopfIdeal.IsStable.lGroupMap_semidirectSubgroupEquiv_symm_apply ..
+
+/-- The homomorphism of L-groups induced by the inclusion of `M_J` in `G` has the image
+`M_J(K) ⋊ W`. -/
+theorem range_lGroupMap_mkQuotient_standardLeviHopfIdeal :
+    (LGroup.map (H.mkQuotient (M.standardLeviHopfIdeal J)) (.id W)
+      (fun w ↦ (HopfIdeal.IsStable.mkQuotient_comp_quotientAction
+        (L.isStable_standardLeviHopfIdeal_iff.mpr hJ) w).symm) K).range = L.standardLevi hJ K :=
+  HopfIdeal.IsStable.range_lGroupMap_mkQuotient ..
 
 /-- The identification of the L-group of `M_J` with the subgroup `M_J(K) ⋊ W` of the L-group of `G`
 is a homeomorphism. -/

@@ -68,9 +68,7 @@ private theorem exists_standardLeviHopfIdeal_eq_and_pairing_eq_zero_iff (J : Set
       ∀ i, DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv (P.root i))) ψ = 0 ↔
         i ∈ leviRoots P b J := by
   obtain ⟨y, hy, hJ⟩ := M.exists_isStandardCoweight_and_standardLeviHopfIdeal_eq J
-  refine ⟨_, hJ.trans (by rw [cocharacter_def]), fun i ↦ ?_⟩
-  rw [pairing_characterEquiv_cocharacterEquiv]
-  exact hy.root'_eq_zero_iff
+  exact ⟨_, hJ.trans (by rw [cocharacter_def]), M.pairing_root_eq_zero_iff hy⟩
 
 /-- The standard Levi subgroup `M_J` contains the torus: its ideal is killed by the restriction of
 functions to `T`. -/
