@@ -205,21 +205,14 @@ private theorem exists_minorant_selection (hK : IsCompact K)
 
 /-- A continuous function on `K` has continuous affine majorants, chosen measurably from a finite
 family, that exceed it by less than `ε` off a set of measure at most `ε`, provided the measure is
-carried by the extreme points and is inner regular for compact sets. -/
+finite, carried by the extreme points and inner regular for compact sets. -/
 private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K)
-    (hfc : ContinuousOn f K) {M : ℝ} (hM : ∀ x ∈ K, f x ≤ M) (μ : Measure K)
+    (hfc : ContinuousOn f K) {M : ℝ} (hM : ∀ x ∈ K, f x ≤ M) (μ : Measure K) [IsFiniteMeasure μ]
     [μ.InnerRegularCompactLTTop] (hμ : μ {y : K | y.val ∉ K.extremePoints ℝ} = 0) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ (n : ℕ) (a : Fin n → StrongDual ℝ V × ℝ) (q : K → Fin n) (C : Set K), Measurable q ∧
-      (∀ j, ∀ x ∈ K, f x ≤ (a j).1 x + (a j).2) ∧ MeasurableSet C ∧ μ.real Cᶜ ≤ ε ∧
+      (∀ j, ∀ x ∈ K, f x ≤ (a j).1 x + (a j).2) ∧ MeasurableSet C ∧ μ Cᶜ ≤ ENNReal.ofReal ε ∧
       ∀ y : K, (a (q y)).1 y + (a (q y)).2 < f y + ε ∨ (a (q y) = (0, M) ∧ y ∉ C) := by
-  by_cases hfin : IsFiniteMeasure μ
-  -- If `μ` is infinite, then `μ.real univ = 0`, and `C = ∅` will do.
-  swap
-  · refine ⟨1, fun _ ↦ (0, M), fun _ ↦ 0, ∅, measurable_const, fun _ x hx ↦ by simpa using hM x hx,
-      .empty, ?_, fun y ↦ Or.inr ⟨rfl, notMem_empty y⟩⟩
-    rw [compl_empty, measureReal_def, not_isFiniteMeasure_iff.1 hfin, ENNReal.toReal_top]
-    exact hε.le
   have : T2Space V := SeparatingDual.t2Space (R := ℝ)
   let S : Set (StrongDual ℝ V × ℝ) := {a | ∀ x ∈ K, f x ≤ a.1 x + a.2}
   let U (a : StrongDual ℝ V × ℝ) : Set K := {y | a.1 y + a.2 < f y + ε}
@@ -239,8 +232,7 @@ private theorem exists_majorant_selection (hK : IsCompact K) (hKc : Convex ℝ K
   have hWm : MeasurableSet (⋃ a ∈ S, U a) := (isOpen_biUnion fun a _ ↦ hU a).measurableSet
   obtain ⟨C, hCW, hC, hμC⟩ := hWm.exists_isCompact_sdiff_lt (μ := μ)
     (measure_ne_top _ _) (ENNReal.ofReal_pos.2 hε).ne'
-  have hCε : μ.real Cᶜ ≤ ε := by
-    refine ENNReal.toReal_le_of_le_ofReal hε.le ?_
+  have hCε : μ Cᶜ ≤ ENNReal.ofReal ε := by
     rw [← measure_sdiff_null hW, compl_sdiff_compl]
     exact hμC.le
   obtain ⟨n, a, q, hq, ha, haq⟩ := hC.exists_measurable_mem_open_cover
@@ -281,6 +273,7 @@ private theorem exists_majorant_selection_integral_le (hK : IsCompact K) (hKc : 
         rw [integral_add hfδ hint, integral_add hfμ (integrable_const δ),
           integral_indicator_const _ hC.compl, integral_const, smul_eq_mul, smul_eq_mul]
     _ ≤ ∫ y, f y ∂μ + ε := by
+        have hCδ : μ.real Cᶜ ≤ δ := ENNReal.toReal_le_of_le_ofReal hδ.le hCε
         have h : μ.real Cᶜ * (2 * M) ≤ δ * (2 * M) := by gcongr
         linarith
 
