@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung
-public import TauCeti.LowDimTopology.Plumbing.String
+public import TauCeti.LowDimTopology.Plumbing.String.Basic
 
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.FieldSimp

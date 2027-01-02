@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung
-public import TauCeti.LowDimTopology.Plumbing.String
+public import TauCeti.LowDimTopology.Plumbing.String.Basic
 
 /-!
 # Seifert-fibered plumbings and their definiteness

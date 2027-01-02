@@ -43,6 +43,11 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
   sequence lies in a successive half-open cell.
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
+* `TauCeti.le_zero_or_exists_lt_mem_Icc`: a point at or below `τ n` lies at or below `τ 0` or in
+  a successive closed cell;
+* `StrictMono.eq_succ_and_eq_of_mem_Icc`, `StrictMono.eq_zero_and_eq_of_le_of_mem_Icc`: for a
+  strictly monotone sequence, two closed cells, or a closed cell and `(-∞, τ 0]`, meet only in
+  their common endpoint;
 * `MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne`, `MonotoneOn.injOn_prodMk_succ`: distinct cells of a
   monotone sequence are disjoint, and a nonempty cell determines its index;
 * `MonotoneOn.card_filter_range_mem_Ioc_eq_one`: for a sequence monotone up to `n`, that cell is
@@ -112,6 +117,42 @@ theorem exists_lt_mem_Ioc_of_mem_Ioc {α : Type*} [LinearOrder α] {τ : ℕ →
     · obtain ⟨j, hj, htj⟩ := ih ⟨ht.1, htn⟩
       exact ⟨j, hj.trans (Nat.lt_succ_self n), htj⟩
     · exact ⟨n, Nat.lt_succ_self n, lt_of_not_ge htn, ht.2⟩
+
+/-- A point at or below `τ n` either lies at or below `τ 0` or in a successive closed cell
+`[τ j, τ (j + 1)]` with `j < n`. The sequence need not be monotone. This is the closed-cell
+companion of `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: with `n = 0` the first alternative is the
+hypothesis itself. -/
+theorem le_zero_or_exists_lt_mem_Icc {α : Type*} [LinearOrder α] {τ : ℕ → α}
+    {n : ℕ} {t : α} (ht : t ≤ τ n) :
+    t ≤ τ 0 ∨ ∃ j < n, t ∈ Icc (τ j) (τ (j + 1)) := by
+  induction n with
+  | zero => exact Or.inl ht
+  | succ n ih =>
+    by_cases htn : t ≤ τ n
+    · rcases ih htn with h | ⟨j, hj, htj⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨j, Nat.lt_succ_of_lt hj, htj⟩
+    · exact Or.inr ⟨n, Nat.lt_succ_self n, le_of_lt (lt_of_not_ge htn), ht⟩
+
+/-- In a strictly monotone subdivision two distinct closed cells meet only in their common
+endpoint: a point of both `[τ i, τ (i + 1)]` and `[τ j, τ (j + 1)]` with `i < j` forces
+`j = i + 1` and pins the point to `τ j`. -/
+theorem _root_.StrictMono.eq_succ_and_eq_of_mem_Icc {α : Type*} [LinearOrder α] {τ : ℕ → α}
+    (hτ : StrictMono τ) {i j : ℕ} (hij : i < j) {t : α}
+    (hi : t ∈ Icc (τ i) (τ (i + 1))) (hj : t ∈ Icc (τ j) (τ (j + 1))) :
+    j = i + 1 ∧ t = τ j := by
+  have hj' : j ≤ i + 1 := hτ.le_iff_le.mp (hj.1.trans hi.2)
+  have he : j = i + 1 := le_antisymm hj' hij
+  refine ⟨he, le_antisymm ?_ hj.1⟩
+  simpa only [he] using hi.2
+
+/-- In a strictly monotone subdivision only the first closed cell reaches down to `τ 0`: a point
+at or below `τ 0` lying in `[τ i, τ (i + 1)]` forces `i = 0` and pins the point to `τ 0`. -/
+theorem _root_.StrictMono.eq_zero_and_eq_of_le_of_mem_Icc {α : Type*} [LinearOrder α] {τ : ℕ → α}
+    (hτ : StrictMono τ) {i : ℕ} {t : α} (ht : t ≤ τ 0) (hi : t ∈ Icc (τ i) (τ (i + 1))) :
+    i = 0 ∧ t = τ 0 := by
+  have hzero : i = 0 := Nat.eq_zero_of_le_zero (hτ.le_iff_le.mp (hi.1.trans ht))
+  exact ⟨hzero, le_antisymm ht (by simpa only [hzero] using hi.1)⟩
 
 /-- In a monotone subdivision, a point below the right endpoint of cell `i` lies below
 any point above the left endpoint of cell `k` when `i < k`. -/

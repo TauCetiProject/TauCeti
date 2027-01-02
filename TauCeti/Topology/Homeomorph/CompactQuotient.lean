@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Basic
+public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
-# Identifying the image of a compact set by its fibres
+# Identifying a compact quotient by its fibres
 
 Let `π : X → Y` be continuous on a compact set `S ⊆ X` with Hausdorff image `π '' S` (for
 instance when `Y` is Hausdorff). To identify the image `π '' S` with a model space `T`, it
@@ -19,6 +20,20 @@ suffices to give a continuous surjection `S → T` onto a Hausdorff space with t
 continuous bijection `π '' S → T` from a compact space to a Hausdorff one. The same compactness
 argument makes a continuous injection on a compact set a homeomorphism onto its Hausdorff image,
 `IsCompact.imageHomeomorph`.
+
+The same argument identifies the quotient `Quot r` of a compact space by a relation `r` with a
+Hausdorff space `Y`, given a continuous surjection `f : X → Y` whose fibres are exactly the
+equivalence closure of `r` (`TauCeti.quotHomeomorphOfEqvGen`). This is how a space glued from
+finitely many compact pieces along a gluing relation is identified with a model: realize the
+pieces inside the model, and check that two pieces meet exactly where the relation says.
+
+## Main results
+
+* `TauCeti.exists_homeomorph_image_of_forall_eq_iff`: identifying the image of a compact set.
+* `TauCeti.quotHomeomorphOfEqvGen`: identifying the quotient of a compact space, with
+  `TauCeti.quotHomeomorphOfEqvGen_mk` evaluating it on `Quot.mk`.
+* `IsCompact.imageHomeomorph`: a continuous injection on a compact set is a homeomorphism onto
+  its Hausdorff image.
 -/
 
 public section
@@ -61,6 +76,38 @@ theorem exists_homeomorph_image_of_forall_eq_iff {X Y T : Type*} [TopologicalSpa
     ⟨q x, (hgq x).trans hx⟩
   exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective g ⟨hginj, hgs⟩) g.continuous,
     hgq⟩
+
+/-- **Compact quotients by their fibres.** A continuous surjection `f : X → Y` from a compact
+space onto a Hausdorff space, whose fibres are exactly the equivalence closure of a relation
+`r`, identifies the quotient `Quot r` with `Y`. Use this to recognise a space glued from compact
+pieces: `X` is the disjoint union of the pieces, `r` the gluing relation, and `f` the
+realization of each piece inside `Y`. -/
+@[expose]
+noncomputable def quotHomeomorphOfEqvGen {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [T2Space Y] (r : X → X → Prop) (f : X → Y) (hc : Continuous f)
+    (hs : Surjective f) (hr : ∀ x y, r x y → f x = f y)
+    (hf : ∀ x y, f x = f y → Relation.EqvGen r x y) : Quot r ≃ₜ Y :=
+  haveI hg : Bijective (Quot.lift f hr) := by
+    constructor
+    · intro a b
+      refine Quot.inductionOn a (fun x => ?_)
+      refine Quot.inductionOn b (fun y => ?_)
+      intro hxy
+      exact Quot.eq.mpr (hf x y hxy)
+    · intro y
+      obtain ⟨x, rfl⟩ := hs y
+      exact ⟨Quot.mk r x, rfl⟩
+  Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ hg) (continuous_quot_lift hr hc)
+
+/-- `TauCeti.quotHomeomorphOfEqvGen` sends the class of `x` to `f x`. -/
+@[simp]
+theorem quotHomeomorphOfEqvGen_mk {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [T2Space Y] {r : X → X → Prop} {f : X → Y} (hc : Continuous f)
+    (hs : Surjective f) (hr : ∀ x y, r x y → f x = f y)
+    (hf : ∀ x y, f x = f y → Relation.EqvGen r x y) (x : X) :
+    quotHomeomorphOfEqvGen r f hc hs hr hf (Quot.mk r x) = f x := by
+  unfold quotHomeomorphOfEqvGen
+  rfl
 
 end TauCeti
 
