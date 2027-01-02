@@ -63,6 +63,8 @@ The proof combines three facts, as for convex sets in
   `P(Ω) = Hⁿ⁻¹(frontier Ω)`.
 * `Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`: up to an `Hⁿ⁻¹`-null set, the
   frontier is the reduced boundary, in every dimension.
+* `Set.IsLipschitzDomain.setIntegral_frontier_eq_setIntegral_reducedBoundary`: an integral over the
+  frontier is an integral over the reduced boundary.
 * `Set.IsLipschitzDomain.ae_norm_outerNormal_eq_one`: the outer normal is a unit vector at
   `Hⁿ⁻¹`-almost every frontier point.
 * `Set.IsLipschitzDomain.perimeter_lt_top`: a Lipschitz domain with bounded frontier has finite
@@ -113,6 +115,14 @@ theorem frontier_inter_ae_eq_reducedBoundary (hΩ : Ω.IsLipschitzDomain E)
       (locallyIntegrableOn_indicator_const (μ := μ)
         hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK
+
+/-- For the surface measure, the integral of any function over the frontier of a Lipschitz domain is
+its integral over the reduced boundary. -/
+theorem setIntegral_frontier_eq_setIntegral_reducedBoundary {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (hΩ : Ω.IsLipschitzDomain E) (h : F → G) :
+    ∫ x in frontier Ω, h x ∂μHE[finrank ℝ F - 1] =
+      ∫ x in reducedBoundary μ ⊤ Ω, h x ∂μHE[finrank ℝ F - 1] :=
+  setIntegral_congr_set (by simpa using hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) ⊤)
 
 /-- **The perimeter of a Lipschitz domain is the Hausdorff measure of its frontier.** A
 Lipschitz domain `Ω` has `P(Ω; U) = Hⁿ⁻¹(frontier Ω ∩ U)` in every open set `U`. No
