@@ -14,11 +14,11 @@ import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
 /-!
 # Cumulants of marked Poisson shot noise
 
-For an integrable, essentially bounded response, the cumulant generating function of
-`markedShotNoise` and all its derivatives are independent of the observation time.
-The cumulant of order `n ≥ 1` is the arrival rate times the integral of the `n`-th power
-of the response over time and marks. The formulas hold for any mark measure and include
-rate zero.
+For Poisson intensity `r • volume.prod ν` and an integrable, essentially bounded response,
+the cumulant generating function of `markedShotNoise` and all its derivatives are independent
+of the observation time. The cumulant of order `n ≥ 1` is `r` times the integral of the
+`n`-th power of the response against `volume.prod ν`. The formulas hold for any mark measure
+`ν` and include `r = 0`. When `ν` is a probability measure, `r` is the arrival rate.
 
 As in `AEMeasurable.integral_markedShotNoise`, the reflection
 `measurePreserving_sub_left_mark` removes the observation time from the integral.
@@ -57,8 +57,8 @@ theorem cgf_markedShotNoise (h : IsPoissonRandomMeasure P N (r • volume.prod �
   exact congrArg ((r : ℝ) * ·) (hT.hasLaw.integral_comp
     ((by fun_prop : Continuous fun y : ℝ ↦ exp (θ * y) - 1).comp_aestronglyMeasurable hg.1))
 
-/-- Positive-order derivatives of the shot-noise cumulant generating function are
-exponentially weighted moments of the response times the arrival rate. -/
+/-- For `n ≥ 1`, the `n`-th derivative of the shot-noise cumulant generating function at `θ`
+is `r` times the integral of `g p ^ n * exp (θ * g p)` against `volume.prod ν`. -/
 theorem iteratedDeriv_cgf_markedShotNoise (h : IsPoissonRandomMeasure P N (r • volume.prod ν))
     (hg : Integrable g (volume.prod ν)) (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C)
     (t : ℝ) {n : ℕ} (hn : n ≠ 0) (θ : ℝ) :
