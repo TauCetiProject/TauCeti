@@ -697,6 +697,30 @@ theorem tabloidDominates_relabel_swap (t : YoungTableau μ) {a : ℕ} (ha : a + 
     split_ifs <;> omega
   · exact (rowCount_relabel_swap_of_ne t ha hm i).le
 
+/-- If the larger of two consecutive labels in `S` lies weakly above the smaller one,
+exchanging those labels in `U` cannot make it dominate `S` unless it already did. -/
+theorem tabloidDominates_of_relabel_swap {S U : YoungTableau μ} {k : ℕ} (hk : k + 1 < μ.card)
+    (hs : rowIndex S ⟨k + 1, hk⟩ ≤ rowIndex S ⟨k, by omega⟩)
+    (hu : TabloidDominates (relabel (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩) U) S) :
+    TabloidDominates U S := by
+  rw [tabloidDominates_iff] at hu ⊢
+  intro m i
+  have h (r : ℕ) (hr : r ≠ k + 1) :
+      rowCount S r i ≤ rowCount U r i := by
+    simpa only [rowCount_relabel_swap_of_ne _ hk hr] using hu r i
+  by_cases hm : m = k + 1
+  · subst m
+    -- If the smaller label contributes to the count in S, both labels contribute.
+    have h₀ := h k (by omega)
+    have h₂ := h (k + 2) (by omega)
+    have step (T : YoungTableau μ) := rowCount_succ T ⟨k, by omega⟩ i
+    have next (T : YoungTableau μ) := rowCount_succ T ⟨k + 1, hk⟩ i
+    simp only at step next
+    rw [next, next, step, step] at h₂
+    rw [step, step]
+    split_ifs at * <;> omega
+  · exact h m hm
+
 /-- Two tableaux of the same shape whose rows both increase with the labels have the same rows:
 both put the labels below `μ₀ + ⋯ + μᵢ` in their first `i + 1` rows. -/
 theorem rowIndex_eq_of_monotone {t u : YoungTableau μ} (ht : Monotone (rowIndex t))

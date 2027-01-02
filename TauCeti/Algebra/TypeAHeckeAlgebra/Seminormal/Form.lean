@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Swap
 import TauCeti.Data.Fin.Basic
 
@@ -323,17 +322,11 @@ additive Jucys–Murphy elements are self-adjoint, and their eigenvalues separat
 private theorem apply_single_single_eq_zero {B : LinearMap.BilinForm K (StandardYoungTableau μ → K)}
     (hB : ∀ i, B.IsSelfAdjoint (seminormalRep q μ hμ (T q i))) {U V : StandardYoungTableau μ}
     (hUV : U ≠ V) : B (Pi.single U 1) (Pi.single V 1) = 0 := by
-  obtain ⟨j, hj⟩ : ∃ j, labelContent U.toTableau j ≠ labelContent V.toTableau j := by
-    by_contra! h
-    exact hUV (StandardYoungTableau.labelContent_injective μ (funext h))
-  have hsep : additiveContent ((q : K) ^ 2) (labelContent U.toTableau j) ≠
-      additiveContent ((q : K) ^ 2) (labelContent V.toTableau j) := by
-    rw [ne_eq, additiveContent_inj (pow_ne_zero 2 q.ne_zero) hμ]
-    · exact hj
-    rw [labelContent_def, labelContent_def]
-    exact YoungDiagram.abs_cellContent_sub_lt_card
-      ((YoungDiagram.mem_cells _).mp (U.toTableau.symm j).property)
-      ((YoungDiagram.mem_cells _).mp (V.toTableau.symm j).property)
+  obtain ⟨j, hj⟩ := exists_isUnit_sub_unitAdditiveContent_labelContent (q ^ 2)
+    (by simpa only [unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val,
+      isUnit_iff_ne_zero] using hμ) U V hUV
+  rw [unitAdditiveContent_eq_additiveContent, unitAdditiveContent_eq_additiveContent,
+    Units.val_pow_eq_pow_val] at hj
   have h := isSelfAdjoint_additiveJucysMurphy_of_forall_isSelfAdjoint_T hB j
     (Pi.single U 1) (Pi.single V 1)
   rw [seminormalRep_additiveJucysMurphy_single, seminormalRep_additiveJucysMurphy_single,
@@ -342,7 +335,7 @@ private theorem apply_single_single_eq_zero {B : LinearMap.BilinForm K (Standard
       additiveContent ((q : K) ^ 2) (labelContent V.toTableau j)) *
         B (Pi.single U 1) (Pi.single V 1) = 0 := by
     rw [sub_mul, h, sub_self]
-  exact (mul_eq_zero.mp h').resolve_left (sub_ne_zero.mpr hsep)
+  exact (mul_eq_zero.mp h').resolve_left hj.ne_zero
 
 /-- For a form making the generators self-adjoint, the values on the tableau vectors satisfy the
 exchange relation of `seminormalGamma_swap_mul`. -/

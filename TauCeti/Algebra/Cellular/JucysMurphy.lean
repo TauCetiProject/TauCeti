@@ -223,6 +223,30 @@ theorem det_gramMatrix_eq_prod (h : c.IsJucysMurphyFamily L content) {μ : Λ}
 
 end IsJucysMurphyFamily
 
+/-- A commuting family fixed by the anti-involution is a Jucys–Murphy family exactly when
+its cell matrices agree with the prescribed diagonal outside the strict lower part.
+In particular the triangularity test includes incomparable pairs of indices. -/
+theorem isJucysMurphyFamily_iff [∀ μ, DecidableEq (M μ)] {c : CellularBasis R A M}
+    {L : ι → A} {content : ∀ μ, M μ → ι → R} :
+    c.IsJucysMurphyFamily L content ↔
+      (∀ i j, Commute (L i) (L j)) ∧ (∀ i, (c.antiInvolution (L i)).unop = L i) ∧
+      ∀ i μ (u s : M μ), ¬ s < u →
+        c.cellRep μ (L i) u s = if u = s then content μ s i else 0 := by
+  constructor
+  · intro h
+    refine ⟨h.commute, h.unop_antiInvolution, fun i μ u s hsu ↦ ?_⟩
+    split
+    · subst u
+      exact h.cellRep_apply_self i μ s
+    · next hne => exact h.cellRep_apply_of_not_le i fun hle ↦ hsu (lt_of_le_of_ne hle (Ne.symm hne))
+  · rintro ⟨hc, ha, ht⟩
+    refine ⟨hc, ha, fun i μ s t ↦ ?_⟩
+    refine ⟨fun u ↦ c.cellRep μ (L i) u s - if u = s then content μ s i else 0,
+      fun u hsu ↦ sub_eq_zero.mpr (ht i μ u s hsu), ?_⟩
+    simp only [sub_smul, Finset.sum_sub_distrib, ite_smul, zero_smul, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, add_sub_cancel]
+    exact c.mul_basis_sub_sum_mem (L i) μ s t
+
 end CellularBasis
 
 end TauCeti

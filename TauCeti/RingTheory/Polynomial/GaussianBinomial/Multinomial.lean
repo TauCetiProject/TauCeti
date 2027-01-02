@@ -219,6 +219,12 @@ theorem qMultinomial_mul_prod_qFactorial {R : Type*} [CommSemiring R] (q : R) (m
       ← gaussianBinomial_add_mul_qFactorial_mul_qFactorial, ← ih]
     ring
 
+/-- If the quantum factorial of the sum is nonzero, then so is the product of the
+quantum factorials of the parts. -/
+theorem prod_qFactorial_ne_zero {R : Type*} [CommSemiring R] {q : R} (m : Multiset ℕ)
+    (h : qFactorial q m.sum ≠ 0) : (m.map (qFactorial q)).prod ≠ 0 :=
+  ne_zero_of_dvd_ne_zero h (Dvd.intro_left _ (qMultinomial_mul_prod_qFactorial q m))
+
 /-- **The q-Pochhammer form of the Gaussian multinomial coefficient**, without division:
 `[n; a₁, …, a_r]_q (q; q)_{a₁} ⋯ (q; q)_{a_r} = (q; q)_n` for `n = a₁ + ⋯ + a_r`. -/
 theorem qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] (q : R) (m : Multiset ℕ) :

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.YoungParabolic
 import TauCeti.Order.WellFounded.Injective
+import TauCeti.RingTheory.Polynomial.GaussianBinomial.Multinomial
 
 /-!
 # Murphy's Specht modules are the seminormal modules
@@ -81,26 +82,26 @@ theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (p : n.Partition) :
     seminormalBlockRep hn p (youngRowSymmetrizer q p)
         (Pi.single (rowSuperstandard (ofPartition p)) 1) =
-      (p.parts.map fun r ↦ ∏ d ∈ Finset.Icc 1 r, ∑ j ∈ Finset.range d, (q : K) ^ (2 * j)).prod •
+      (p.parts.map (qFactorial ((q : K) ^ 2))).prod •
         Pi.single (rowSuperstandard (ofPartition p)) 1 := by
   let := Fintype.ofFinite ((permCoxeterSystem n).parabolic (youngParabolicSet p))
   rw [youngRowSymmetrizer_def, parabolicEigenSum_apply_of_forall_T_apply_eq _ _ _
     fun i hi ↦ seminormalBlockRep_T_single_rowSuperstandard hn p hi]
   congr 1
-  simpa only [pow_mul] using sum_pow_length_parabolic_youngParabolicSet ((q : K) ^ 2) p
+  simpa only [qFactorial_eq_prod_Icc, pow_mul] using
+    sum_pow_length_parabolic_youngParabolicSet ((q : K) ^ 2) p
 
-/-- Under the criterion, the product of the quantum factorials of the parts of a partition of `n`
-is nonzero. -/
-private theorem prod_qFactorial_parts_ne_zero
+/-- The Young row symmetrizer acts nontrivially on the row-reading seminormal vector. -/
+theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard_ne_zero
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (p : n.Partition) :
-    (p.parts.map fun r ↦ ∏ d ∈ Finset.Icc 1 r, ∑ j ∈ Finset.range d, (q : K) ^ (2 * j)).prod ≠
-      0 := by
-  refine Multiset.prod_ne_zero fun h0 ↦ ?_
-  obtain ⟨r, hr, hr0⟩ := Multiset.mem_map.mp h0
-  obtain ⟨d, hd, hd0⟩ := Finset.prod_eq_zero_iff.mp hr0
-  obtain ⟨hd1, hdr⟩ := Finset.mem_Icc.mp hd
-  apply hn d hd1 (hdr.trans (Nat.Partition.le_of_mem_parts hr))
-  simpa only [additiveContent_natCast, pow_mul] using hd0
+    seminormalBlockRep hn p (youngRowSymmetrizer q p)
+      (Pi.single (rowSuperstandard (ofPartition p)) 1) ≠ 0 := by
+  rw [seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard]
+  have hfac : qFactorial ((q : K) ^ 2) n ≠ 0 := by
+    simpa only [qFactorial_eq_prod_Icc, Finset.prod_ne_zero_iff, Finset.mem_Icc, and_imp,
+      Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero, additiveContent_natCast] using hn
+  exact smul_ne_zero (p.parts.prod_qFactorial_ne_zero (by rwa [p.parts_sum]))
+    (Pi.single_ne_zero_iff.mpr one_ne_zero)
 
 /-- A Specht module `S^μ` isomorphic to the seminormal module of `p` has its cell below that of
 `p`: the Young symmetrizer `x_p` does not act by zero on it. -/
@@ -119,10 +120,8 @@ private theorem toDual_le_of_map_smul
     murphyCellularBasis_basis_rowSuperstandard q n (toDual p)
   rw [hxp] at hx
   have h0 := congrArg e hx
-  rw [he, e.apply_symm_apply, seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard,
-    map_zero] at h0
-  exact smul_ne_zero (prod_qFactorial_parts_ne_zero hn p)
-    (Pi.single_ne_zero_iff.mpr one_ne_zero) h0
+  rw [he, e.apply_symm_apply, map_zero] at h0
+  exact seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard_ne_zero hn p h0
 
 /-- Two seminormal modules isomorphic to the same Specht module belong to the same partition: the
 central idempotent of the seminormal block of `p` acts as the identity on the seminormal module of

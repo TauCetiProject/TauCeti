@@ -529,6 +529,22 @@ open Function.ExtendByZero
 
 variable {μ : YoungDiagram} {Q : K}
 
+/-- Distinct standard tableaux of one shape have additive contents differing by a unit at
+some label if the positive quantum integers strictly below the size of the shape are units. -/
+theorem exists_isUnit_sub_unitAdditiveContent_labelContent {R : Type*} [Ring R] (Q : Rˣ)
+    (hμ : ∀ d : ℕ, 0 < d → d < μ.card → IsUnit (unitAdditiveContent Q d))
+    (s u : StandardYoungTableau μ) (hsu : s ≠ u) :
+    ∃ i, IsUnit (unitAdditiveContent Q (labelContent s.toTableau i) -
+      unitAdditiveContent Q (labelContent u.toTableau i)) := by
+  obtain ⟨i, hi⟩ : ∃ i, labelContent s.toTableau i ≠ labelContent u.toTableau i := by
+    by_contra! h
+    exact hsu (StandardYoungTableau.labelContent_injective μ (funext h))
+  refine ⟨i, isUnit_sub_unitAdditiveContent Q hμ ?_ hi⟩
+  rw [labelContent_def, labelContent_def]
+  exact YoungDiagram.abs_cellContent_sub_lt_card
+    ((YoungDiagram.mem_cells _).mp (s.toTableau.symm i).property)
+    ((YoungDiagram.mem_cells _).mp (u.toTableau.symm i).property)
+
 /-- Under the hypothesis of `TauCeti.TypeAHeckeAlgebra.seminormalRep` on `Q`, the additive
 content of the difference of the contents of two labels of a standard tableau that differ by at
 most two is nonzero. -/
