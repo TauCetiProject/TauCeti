@@ -37,9 +37,10 @@ This file proves regularity for the maps `v` which satisfy the hypotheses collec
 `TauCeti.StripSobolev.IsHolomorphicRectangle`: `v` is holomorphic on a slightly wider strip, meets
 the diagonal at one parameter `ζ` with `0 < Im ζ < 1` only, is transverse to the divisor `V_x` of
 the pairs containing `x` for every `x`, and near each end consists of two holomorphic sheets which
-converge to distinct corners of angles in `(0, π)`. The fibre maps above have these properties when
-the rectangle has analytic sides and analytic corners of openings in `(0, π)`, as shown in
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`. The two points of the
+stay apart and whose derivatives decay exponentially with rates in `(0, π)`. For a sheet which runs
+into an analytic corner, the rate is the opening of the corner. The fibre maps above have these
+properties when the rectangle has analytic sides and analytic corners of openings in `(0, π)`, as
+shown in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`. The two points of the
 pair are not holomorphic functions on the strip: they are exchanged around `ζ`.
 
 For such a map, in the elementary symmetric coordinates `{a, b} ↦ (a b, -(a + b))`, which identify
@@ -62,11 +63,12 @@ The second member is `g N - k v'`, with the following `g` and `k`.
   Then `g (a - b)` is real on the boundary lines, and the frame spans there the same real plane as
   `a' ∂a` and `b' ∂b`, the tangent space of the torus.
 * The function `g (a - b)` tends to `± 1` at `-∞`, and `g (a - b) / X` tends to `± |X₀|⁻¹` at `∞`.
-  With `a` the sheet which converges more slowly at the given end, these are real constants `κ` and
-  `κ'`, and `k = κ + κ' X` cancels the leading term of `g (a - b) a' ∂a` at both ends.
+  With `a` the sheet with the smaller rate at the given end, or either sheet if the rates are equal,
+  these are real constants `κ` and `κ'`, and `k = κ + κ' X` cancels the leading term of
+  `g (a - b) a' ∂a` at both ends.
 
-If the corners have the angles `θ₀ ≤ θ₁` at `-∞` and `φ₀ ≤ φ₁` at `∞`, the first member has the
-rates `θ₀` and `-φ₀`, and the second the rates `θ₁` and `π - φ₁`. The determinant of the frame is
+If the sheets have the rates `θ₀ ≤ θ₁` at `-∞` and `φ₀ ≤ φ₁` at `∞`, the first member has the rates
+`θ₀` and `-φ₀`, and the second the rates `θ₁` and `π - φ₁`. The determinant of the frame is
 `2 g ∏ (w₁' x + w₀')` over the points `x` of the pair, where `(w₀, w₁)` are the coordinates of `v`;
 it has no zeros because `v` is transverse to the divisors `V_x`.
 
@@ -75,7 +77,7 @@ it has no zeros because `v` is transverse to the divisors `V_x`.
 In the namespace `TauCeti.StripSobolev`:
 
 * `IsCornerEnd v H p θ`: on the end `H` of the strip, `v` consists of the sheets `p 0` and `p 1`,
-  which converge to corners of angles `θ 0` and `θ 1`.
+  which stay apart and whose derivatives decay with the rates `θ 0` and `θ 1`.
 * `IsHolomorphicRectangle v ε ζ`: the map `v` is a holomorphic rectangle with branch parameter `ζ`.
 
 The tangent space of the torus of two curves is `TauCeti.torusTangentSpace ![x, y] ![v, w]`, which
@@ -118,8 +120,10 @@ local notation "𝕊" ε:max => Complex.im ⁻¹' Ioo (-ε) (1 + ε)
 /-- The derivative of the elementary symmetric coordinates of `v : ℂ → Sym ℂ 2`. -/
 local notation:max "𝒟" v:max z:max => deriv (fun t ↦ Sym.coeffEquiv ℂ 2 (v t)) z
 
-/-- The vectors `u` and `w` are at most of the sizes `E` and `E'`, and their determinant is at least
-of the size `E E'`, up to the constant `C`. -/
+/-- The vectors `u` and `w` are at most of the sizes `E` and `E'`, and the inverse of their
+determinant is at most of the size `(E E')⁻¹`, up to the constant `C`. So a nonzero determinant is
+at least of the size `E E'`; a zero determinant is not excluded, as its inverse is zero by
+convention. -/
 private abbrev FrameBounds (u w : Fin 2 → ℂ) (C E E' : ℝ) : Prop :=
   ‖u‖ ≤ C * E ∧ ‖w‖ ≤ C * E' ∧ ‖(Matrix.of ![u, w]).det⁻¹‖ ≤ C * (E * E')⁻¹
 
@@ -135,8 +139,10 @@ private theorem strip_subset {ε ε' : ℝ} (h : ε' ≤ ε) : 𝕊 ε' ⊆ 𝕊
 
 /-! ### Bounds by exponentials -/
 
-/-- A function whose square is exponentially close to `m²` on a connected set is exponentially close
-to one of `±m`. -/
+/-- Let `m > 0`, and let `f` be continuous on a preconnected set `H`, with
+`‖f z ^ 2 - m ^ 2‖ ≤ K exp (-π |Re z|)` on `H`, where this bound is at most `m ^ 2 / 2` everywhere
+on `H`. Then there is a real constant `κ` with `‖f z - κ‖ ≤ K / m * exp (-π |Re z|)` and
+`m / 2 ≤ ‖f z‖` on `H`. -/
 private theorem exists_forall_norm_sub_le_of_sq {f : ℂ → ℂ} {H : Set ℂ} {m K : ℝ} (hm : 0 < m)
     (hH : IsPreconnected H) (hf : ContinuousOn f H)
     (h : ∀ z ∈ H, ‖f z ^ 2 - (m : ℂ) ^ 2‖ ≤ K * rexp (-(π * |z.re|)))
@@ -162,7 +168,7 @@ private theorem exists_forall_norm_sub_le_of_sq {f : ℂ → ℂ} {H : Set ℂ} 
 /-! ### The model function `q` -/
 
 /-- The function `(X - X₀) (X - conj X₀) / |X₀|²`, for `X = exp (π z)` and `X₀ = exp (π ζ)`. It is
-real on the lines `Im z = 0` and `Im z = 1`, and has a simple zero at `ζ`. -/
+real on the lines `Im z = 0` and `Im z = 1`, and for `0 < Im ζ < 1` it has a simple zero at `ζ`. -/
 private def modelSq (ζ z : ℂ) : ℂ :=
   (Complex.exp (π * z) - Complex.exp (π * ζ)) * (Complex.exp (π * z) - conj (Complex.exp (π * ζ))) /
     (‖Complex.exp (π * ζ)‖ : ℂ) ^ 2
@@ -319,14 +325,16 @@ private theorem rootShift_pair (a b a' b' : ℂ) :
 
 /-! ### Holomorphic rectangles -/
 
-/-- The unordered pairs `v z` have **two corners** at the end `H` of the strip, with angles `θ 0`
-and `θ 1` in `(0, π)`: on `H` they consist of the values of two sheets `p 0` and `p 1`, which are
-bounded, stay apart, and have derivatives comparable to `exp (-θ i |Re z|)`. The derivatives do not
-vanish, so the sheets are holomorphic (`TauCeti.StripSobolev.IsCornerEnd.differentiableOn`). This is
-how two sheets converge to corners of these angles. -/
+/-- The unordered pairs `v z` have **two corners** at the end `H` of the strip, with decay rates
+`θ 0` and `θ 1` in `(0, π)`: on `H` they consist of the values of two sheets `p 0` and `p 1`, which
+are bounded, stay apart, and have derivatives comparable to `exp (-θ i |Re z|)`. The derivatives do
+not vanish, so the sheets are holomorphic (`TauCeti.StripSobolev.IsCornerEnd.differentiableOn`).
+This is how two sheets converge to analytic corners of openings `θ 0` and `θ 1`, but the condition
+only bounds the sizes of the derivatives: it does not say that the sheets have tangent directions at
+their limits. -/
 structure IsCornerEnd (v : ℂ → Sym ℂ 2) (H : Set ℂ) (p : Fin 2 → ℂ → ℂ) (θ : Fin 2 → ℝ) :
     Prop where
-  /-- The angles are those of convex corners. -/
+  /-- The decay rates lie in `(0, π)`, as the openings of convex corners do. -/
   mem_Ioo (i : Fin 2) : θ i ∈ Ioo 0 π
   /-- The pair consists of the values of the two sheets. -/
   eq_cons (z : ℂ) (hz : z ∈ H) : v z = p 0 z ::ₛ p 1 z ::ₛ .nil
@@ -337,10 +345,10 @@ structure IsCornerEnd (v : ℂ → Sym ℂ 2) (H : Set ℂ) (p : Fin 2 → ℂ �
 /-- A map `v` from the strip `-ε < Im z < 1 + ε` to `Sym² ℂ` is a **holomorphic rectangle** with
 branch parameter `ζ`, where `0 < Im ζ < 1`, when it is holomorphic in the elementary symmetric
 coordinates, meets the diagonal only at `ζ`, is transverse to the divisor `V_x` of the pairs
-containing `x` for every `x`, and has two convex corners at each end. The model is the unordered
-fibre `z ↦ u⁻¹(z)` of a double cover `u` of the strip by an embedded rectangle with analytic sides
-and analytic corners of openings in `(0, π)`
-(`exists_isHolomorphicRectangle_of_isJordanCurve_frontier`, in
+containing `x` for every `x`, and has two corners with decay rates in `(0, π)` at each end, in the
+sense of `TauCeti.StripSobolev.IsCornerEnd`. The model is the unordered fibre `z ↦ u⁻¹(z)` of a
+double cover `u` of the strip by an embedded rectangle with analytic sides and analytic corners of
+openings in `(0, π)` (`exists_isHolomorphicRectangle_of_isJordanCurve_frontier`, in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Embedded.Rectangle`). -/
 structure IsHolomorphicRectangle (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ) : Prop where
   /-- The strip contains a neighbourhood of `0 ≤ Im z ≤ 1`. -/
@@ -356,9 +364,9 @@ structure IsHolomorphicRectangle (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ) :
   /-- The map is transverse to the divisor `V_x` wherever it meets it. -/
   transverse (z : ℂ) (hz : z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε)) (x : ℂ) (hx : x ∈ v z) :
     deriv (fun t ↦ (Sym.toMonic (v t) : ℂ[X]).eval x) z ≠ 0
-  /-- The map has two convex corners at `-∞`. -/
+  /-- The map has two corners with decay rates in `(0, π)` at `-∞`. -/
   atBot : ∃ R p θ, IsCornerEnd v {z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε) | z.re < -R} p θ
-  /-- The map has two convex corners at `∞`. -/
+  /-- The map has two corners with decay rates in `(0, π)` at `∞`. -/
   atTop : ∃ R p θ, IsCornerEnd v {z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε) | R < z.re} p θ
 
 /-- The sheets of an end are holomorphic. -/
@@ -375,7 +383,8 @@ theorem IsCornerEnd.swap {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → �
   exact ⟨fun i ↦ h.mem_Ioo _, fun z hz ↦ (h.eq_cons z hz).trans (Sym.cons_swap _ _ _), c, hc, B,
     fun z hz ↦ ⟨(hb z hz).1.trans_eq (norm_sub_rev _ _), fun i ↦ (hb z hz).2 _⟩⟩
 
-/-- The sheets at an end can be labelled so that the first one converges more slowly. -/
+/-- The sheets at an end can be labelled so that the rate of the first one is at most that of the
+second. -/
 private theorem IsCornerEnd.exists_le {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → ℂ → ℂ}
     {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) :
     ∃ p' θ', IsCornerEnd v H p' θ' ∧ θ' 0 ≤ θ' 1 := by
@@ -420,8 +429,9 @@ private theorem IsCornerEnd.deriv_eq {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : 
   filter_upwards [hH.mem_nhds hz] with t ht
   rw [h.eq_cons t ht]
 
-/-- The determinant of the frame at an end is as large as the product of the sizes of the two
-members. -/
+/-- The inverse of the determinant of the frame at an end is at most a multiple of the inverse of
+`exp (-θ 0 |Re z|) · L exp (-θ 1 |Re z|)`, if `g (p 0 - p 1)` is at least a multiple of `L > 0`.
+There is no condition on `k`, on which the determinant does not depend. -/
 private theorem IsCornerEnd.exists_norm_det_inv_le {v : ℂ → Sym ℂ 2} {H : Set ℂ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) (hH : IsOpen H) {g k : ℂ → ℂ}
     {L : ℂ → ℝ} {c : ℝ} (hc : 0 < c) (hL : ∀ z ∈ H, c * L z ≤ ‖g z * (p 0 z - p 1 z)‖)
@@ -462,11 +472,12 @@ private theorem norm_add_le_of_norm_sub_le {x k : ℂ} {K L t : ℝ}
         gcongr
     _ ≤ 3 * K * L := by nlinarith
 
-/-- **The frame at an end.** Suppose that `g (p 0 - p 1)` is comparable to a function `L`, differs
-from `k` by at most a multiple of `L exp (-π |Re z|)`, and that `k` is at most a multiple of `L`.
-Then the derivative of the rectangle has size
-`exp (-θ 0 |Re z|)`, the second member of the frame has size `L exp (-θ 1 |Re z|)`, and the
-determinant of the two is as large as their product. -/
+/-- **The frame at an end.** Let the end `H` be open and let `θ 0 ≤ θ 1`. Suppose that on `H` the
+norm of `g (p 0 - p 1)` is at least a positive multiple of a function `L > 0`, that `g (p 0 - p 1)`
+differs from `k` by at most a multiple of `L exp (-π |Re z|)`, and that `k` is at most a multiple of
+`L`. Then the derivative of the rectangle is at most a multiple of `exp (-θ 0 |Re z|)`, the second
+member of the frame is at most a multiple of `L exp (-θ 1 |Re z|)`, and the inverse of the
+determinant of the two is at most a multiple of the inverse of the product of these sizes. -/
 private theorem IsCornerEnd.exists_frame_bounds {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → ℂ → ℂ}
     {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) (hθ : θ 0 ≤ θ 1) (hH : IsOpen H) {g k : ℂ → ℂ}
     {L : ℂ → ℝ} {c K : ℝ} (hc : 0 < c) (hL : ∀ z ∈ H, c * L z ≤ ‖g z * (p 0 z - p 1 z)‖)
@@ -628,9 +639,10 @@ end IsHolomorphicRectangle
 
 /-! ### The frame near the ends -/
 
-/-- **The frame near `-∞`.** The function `g (p 0 - p 1)`, whose square is the model function,
-tends to a real number `κ`, and the frame has the expected size for every constant `κ'` in
-`k = κ + κ' exp (π z)`. -/
+/-- **The frame near `-∞`.** Let `θ 0 ≤ θ 1`, and let `g` be continuous on the strip with
+`(g (x - y))²` equal to the model function, where `x` and `y` are the points of the pair. Then there
+are `R'` and a real number `κ` such that, for every real constant `κ'` in `k = κ + κ' exp (π z)`,
+the frame has the expected size on the part of the strip with `Re z < -R'`. -/
 private theorem IsCornerEnd.exists_frame_bounds_atBot {v : ℂ → Sym ℂ 2} {ε R : ℝ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v {z ∈ 𝕊 ε | z.re < -R} p θ)
     (hθ : θ 0 ≤ θ 1) {g : ℂ → ℂ} {ζ : ℂ} (hg : ContinuousOn g (𝕊 ε))
@@ -726,8 +738,10 @@ private theorem IsCornerEnd.exists_limit_atTop {v : ℂ → Sym ℂ 2} {ε R : �
     gcongr
     exact (hκ' z hz).2
 
-/-- **The frame near `∞`.** For `κ'` the limit of `g (p 0 - p 1) exp (-π z)`, the frame has the
-expected size for every constant `κ` in `k = κ + κ' exp (π z)`. -/
+/-- **The frame near `∞`.** Let `θ 0 ≤ θ 1`, and let `g` be continuous on the strip with
+`(g (x - y))²` equal to the model function, where `x` and `y` are the points of the pair. Then there
+are `R'` and a real number `κ'` such that, for every real constant `κ` in `k = κ + κ' exp (π z)`,
+the frame has the expected size on the part of the strip with `R' < Re z`. -/
 private theorem IsCornerEnd.exists_frame_bounds_atTop {v : ℂ → Sym ℂ 2} {ε R : ℝ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v {z ∈ 𝕊 ε | R < z.re} p θ)
     (hθ : θ 0 ≤ θ 1) {g : ℂ → ℂ} {ζ : ℂ} (hg : ContinuousOn g (𝕊 ε))
