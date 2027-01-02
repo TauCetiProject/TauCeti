@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Connected.Clopen
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Complements of components of a complement
@@ -20,7 +21,9 @@ connected set leaves it connected. No separation axiom or local connectedness is
 This rests on a fact about separated sets, that is, sets neither of which meets the closure of the
 other. If a preconnected subset `c` of `D` cuts `D` into two separated sets `a` and `b`, then
 `c ∪ b` is preconnected (`IsPreconnected.union_of_sdiff_eq_union`, and
-`IsPreconnected.union_of_compl_eq_union` for a preconnected space).
+`IsPreconnected.union_of_compl_eq_union` for a preconnected space). In particular, in a preconnected
+space the union of `c` and a relatively clopen subset of `cᶜ` is preconnected
+(`IsPreconnected.union_image_val_of_isClopen`).
 
 It also follows that, in a preconnected space, the complement of an open set `u` is preconnected as
 soon as some preconnected subset of it has a closure containing the frontier of `u`
@@ -73,6 +76,16 @@ theorem union_of_sdiff_eq_union (hD : IsPreconnected D) (hc : IsPreconnected c) 
 theorem union_of_compl_eq_union [PreconnectedSpace X] (hc : IsPreconnected c) (h : cᶜ = a ∪ b)
     (ha : Disjoint (closure a) b) (hb : Disjoint a (closure b)) : IsPreconnected (c ∪ b) :=
   isPreconnected_univ.union_of_sdiff_eq_union hc (subset_univ c) (compl_eq_univ_sdiff c ▸ h) ha hb
+
+/-- In a preconnected space, the union of a preconnected set `c` and a relatively clopen subset of
+its complement is preconnected. -/
+theorem union_image_val_of_isClopen [PreconnectedSpace X] (hc : IsPreconnected c) {u : Set ↥cᶜ}
+    (hu : IsClopen u) : IsPreconnected (c ∪ (↑) '' u) := by
+  refine hc.union_of_compl_eq_union (a := (↑) '' uᶜ) ?_ ?_
+    (Topology.IsInducing.subtypeVal.disjoint_closure_image_image_compl hu.isClosed).symm
+  · rw [union_comm, image_union_image_compl_eq_range, Subtype.range_coe]
+  · simpa only [compl_compl] using
+      Topology.IsInducing.subtypeVal.disjoint_closure_image_image_compl hu.compl.isClosed
 
 /-- In a preconnected space, let `u` be an open set and `t` a preconnected set disjoint from `u`
 whose closure contains the frontier of `u`. Then the complement of `u` is preconnected. -/

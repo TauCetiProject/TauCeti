@@ -33,6 +33,9 @@ many components.
 
 ## Main declarations
 
+* `TauCeti.natCast_le_enatCard_connectedComponents_iff`: a space has at least `n` connected
+  components, for a natural number `n`, if and only if it contains `n` pairwise disjoint nonempty
+  clopen sets.
 * `Set.Finite.finite_connectedComponents_of_forall_isClopen`: a space in which a finite set meets
   every nonempty clopen set has finitely many connected components.
 * `IsClosed.finite_connectedComponents_of_finite_frontier`: a closed set with finite frontier that
@@ -57,6 +60,29 @@ open Function Set Topology
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- A space has at least `n` connected components, for a natural number `n`, if and only if it
+contains `n` pairwise disjoint nonempty clopen sets. -/
+theorem natCast_le_enatCard_connectedComponents_iff {n : ℕ} :
+    (n : ℕ∞) ≤ ENat.card (ConnectedComponents X) ↔ ∃ U : Fin n → Set X,
+      (∀ i, IsClopen (U i)) ∧ (∀ i, (U i).Nonempty) ∧ Pairwise (Disjoint on U) := by
+  rw [← encard_univ, le_encard_iff_exists_fin_injective]
+  constructor
+  · rintro ⟨f, -, hf⟩
+    cases finite_or_infinite (ConnectedComponents X)
+    · exact ⟨fun i ↦ ConnectedComponents.mk ⁻¹' {f i},
+        fun i ↦ (isClopen_discrete _).preimage ConnectedComponents.continuous_coe,
+        fun i ↦ (singleton_nonempty _).preimage ConnectedComponents.surjective_coe,
+        (pairwise_disjoint_fiber _).comp_of_injective hf⟩
+    · obtain rfl | hn := n.eq_zero_or_pos
+      · exact ⟨fun _ ↦ univ, by simp, finZeroElim, finZeroElim⟩
+      · obtain ⟨U, hU, hUn, hUd, -⟩ := ConnectedComponents.exists_fun_isClopen_of_infinite X n hn
+        exact ⟨U, hU, hUn, hUd⟩
+  · rintro ⟨U, hU, hUn, hUd⟩
+    choose p hp using hUn
+    refine ⟨fun i ↦ ConnectedComponents.mk (p i), fun _ ↦ mem_univ _, fun i j hij ↦ hUd.eq ?_⟩
+    exact not_disjoint_iff.2 ⟨p i, hp i, (hU j).connectedComponent_subset (hp j)
+      (ConnectedComponents.coe_eq_coe'.1 hij)⟩
 
 /-- If a finite set meets every nonempty clopen set, the space has finitely many connected
 components. -/
