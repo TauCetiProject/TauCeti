@@ -27,6 +27,8 @@ stand:
   (`ContMDiffSection.wedge_comm`) and associative (`ContMDiffSection.wedge_assoc`), together with
   the contraction `ContMDiffSection.interior` with a smooth covector field.
 
+In degree zero, a multivector field is a smooth function
+(`TauCeti.MultivectorField.degreeZeroEquiv`).
 In degree one, a multivector field is a smooth vector field: a vector `v` at `x` defines the
 alternating map `α ↦ α v` of one covector, and in finite dimension every such map arises from a
 unique `v` (`TauCeti.MultivectorField.degreeOneEquiv`). The wedge of two vector fields `X`, `Y`
@@ -63,6 +65,34 @@ abbrev MultivectorField (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalS
     fun x : M ↦ (TangentSpace I x →L[ℝ] ℝ) [⋀^Fin k]→L[ℝ] ℝ⟯
 
 namespace MultivectorField
+
+section DegreeZero
+
+variable (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M]
+
+/-- Degree-zero multivector fields are smooth functions: the multivector field `P` corresponds to
+the function `x ↦ P x ![]`. -/
+def degreeZeroEquiv : MultivectorField I M 0 ≃ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
+  (ContMDiffSection.constOfIsEmptyEquiv I (E →L[ℝ] ℝ) ∞
+    (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (Fin 0)).symm
+
+variable {I M}
+
+/-- The function of a degree-zero multivector field `P` is `x ↦ P x ![]`. -/
+@[simp]
+theorem degreeZeroEquiv_apply (P : MultivectorField I M 0) (x : M) :
+    degreeZeroEquiv I M P x = P x ![] := by
+  simp [degreeZeroEquiv, Subsingleton.elim (isEmptyElim : Fin 0 → TangentSpace I x →L[ℝ] ℝ) ![]]
+
+/-- The degree-zero multivector field of a function `f` takes the empty tuple at `x` to `f x`. -/
+@[simp]
+theorem degreeZeroEquiv_symm_apply (f : C^∞⟮I, M; ℝ⟯) (x : M)
+    (v : Fin 0 → TangentSpace I x →L[ℝ] ℝ) :
+    (degreeZeroEquiv I M).symm f x v = f x := by
+  simp [degreeZeroEquiv]
+
+end DegreeZero
 
 variable [FiniteDimensional ℝ E] (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I 1 M]

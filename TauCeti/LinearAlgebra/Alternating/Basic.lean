@@ -39,6 +39,8 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
 * `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
   a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
+* `AlternatingMap.map_update_comp_swap_add`: putting `x` in place of the argument `i`, or in place
+  of the argument `j` after exchanging the arguments `i` and `j`, gives values that add up to zero.
 * `AlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul`: a rule for applying a self-map
   to the first argument of an alternating map, multiplying its value by a scalar, holds for every
   argument.
@@ -102,6 +104,17 @@ theorem map_vecCons_self (f : M [⋀^Fin 2]→ₗ[R] N) (x : M) : f ![x, x] = 0 
 theorem map_vecCons_swap {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀^Fin 2]→ₗ[R] N)
     (x y : M) : f ![x, y] = -f ![y, x] := by
   simpa using f.map_swap ![y, x] (i := 0) (j := 1) Fin.zero_ne_one
+
+/-- Putting `x` in place of the argument `i` of an alternating map, or in place of the argument `j`
+after exchanging the arguments `i` and `j`, gives values that add up to zero. In particular both
+values have additive inverses, also when the codomain is only an additive monoid. -/
+theorem map_update_comp_swap_add [DecidableEq ι] (f : M [⋀^ι]→ₗ[R] N) (v : ι → M) {i j : ι}
+    (hij : i ≠ j) (x : M) :
+    f (Function.update (v ∘ Equiv.swap i j) j x) + f (Function.update v i x) = 0 := by
+  have hcomp : Function.update (v ∘ Equiv.swap i j) j x =
+      Function.update v i x ∘ Equiv.swap i j := by
+    rw [Function.update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left]
+  rw [hcomp, f.map_swap_add _ hij]
 
 /-- If every vector of an injective family `w` is a vector of the family `v`, indexed by the same
 finite type, then `v` is `w` reordered, so an alternating map takes the same value on `v` and on
