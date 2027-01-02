@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.NumberTheory.EulerProduct.Logarithm
 import TauCeti.NumberTheory.LSeries.Landau.Basic
 
@@ -25,7 +24,8 @@ that is for `∏ᵢ ∏_{j, l} (1 - α i j conj (α i l) N i ^ (-s))⁻¹`, sinc
 `L(s, π × π^∨)` converges absolutely on `Re s > 1` for a unitary cuspidal representation `π` of
 `GLₙ`. By the inequality between the arithmetic and geometric means, the Euler product of two
 families `α` and `β` converges absolutely wherever those of `α` and of `β` with their conjugates
-do. The same holds for the Euler product of `α` alone, where `∑ᵢ N i ^ (-s)` converges absolutely.
+do. If `N i ≥ 2` for all `i`, the same holds for the Euler product of `α` alone at the points with
+`Re s > 0` at which `∑ᵢ N i ^ (-s)` converges absolutely.
 
 ## Main results
 
@@ -51,45 +51,6 @@ open scoped ComplexConjugate ComplexOrder
 namespace TauCeti.EulerProduct
 
 variable {I ι κ : Type*} [Fintype ι] [Fintype κ] {N : I → ℕ} {α : I → ι → ℂ}
-
-/-! ### Half-planes of convergence -/
-
-/-- If the logarithm of `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹` converges absolutely at `s₀`, then it does
-so at every `s` with `Re s₀ ≤ Re s`. -/
-theorem summable_logCoeff_of_re_le (hN : ∀ i, N i ≠ 0) {s₀ s : ℂ} (hs : s₀.re ≤ s.re)
-    (h : Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s₀))) :
-    Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s)) := by
-  refine h.norm.of_norm_bounded fun p ↦ ?_
-  have hN0 : 0 < N p.1 := Nat.pos_of_ne_zero (hN p.1)
-  rw [logCoeff_mul_right α fun i ↦ (N i : ℂ) ^ (-s),
-    logCoeff_mul_right α fun i ↦ (N i : ℂ) ^ (-s₀), norm_mul, norm_mul, norm_pow, norm_pow,
-    norm_natCast_cpow_of_pos hN0, norm_natCast_cpow_of_pos hN0]
-  have h1 : (1 : ℝ) ≤ N p.1 := by exact_mod_cast hN0
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
-    (Real.rpow_le_rpow_of_exponent_le h1 (by simpa using hs)) _) (norm_nonneg _)
-
-/-- The abscissa of absolute convergence of the logarithm of an Euler product is at most the real
-part of any point at which the logarithm converges absolutely. -/
-theorem abscissaOfAbsConv_normFiberSum_logCoeff_le {s : ℂ}
-    (h : Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s))) :
-    LSeries.abscissaOfAbsConv (normFiberSum N (logCoeff α)) ≤ s.re :=
-  (LSeriesSummable_normFiberSum_logCoeff h).abscissaOfAbsConv_le
-
-/-- If the logarithm of an Euler product converges absolutely on `Re s > σ`, then the product is
-holomorphic there. -/
-theorem differentiableOn_tprod (hN : ∀ i, N i ≠ 0) {σ : ℝ}
-    (h : ∀ s : ℂ, σ < s.re → Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s))) :
-    DifferentiableOn ℂ (fun s : ℂ ↦ ∏' i, (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹)
-      {s | σ < s.re} := by
-  refine DifferentiableOn.congr (f := fun s ↦ exp (LSeries (normFiberSum N (logCoeff α)) s)) ?_
-    fun s hs ↦ (hasProd_exp_LSeries_normFiberSum hN (h s hs)).tprod_eq
-  have hsub : {s : ℂ | σ < s.re} ⊆
-      {s | LSeries.abscissaOfAbsConv (normFiberSum N (logCoeff α)) < s.re} := by
-    intro s hs
-    obtain ⟨y, hσy, hys⟩ := exists_between (Set.mem_ofPred.1 hs)
-    exact (abscissaOfAbsConv_normFiberSum_logCoeff_le (h y (by simpa using hσy))).trans_lt
-      (by simpa using hys)
-  exact ((LSeries_differentiableOn _).mono hsub).cexp
 
 /-! ### Euler products with nonnegative logarithmic coefficients -/
 

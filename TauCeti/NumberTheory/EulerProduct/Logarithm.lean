@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Order
-public import Mathlib.NumberTheory.LSeries.Convergence
+public import Mathlib.NumberTheory.LSeries.Deriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.PowerSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
@@ -41,14 +41,22 @@ logarithms of Euler products.
 * `TauCeti.EulerProduct.norm_lt_one_of_summable_logCoeff`: such convergence forces `‖z i j‖ < 1`.
 * `TauCeti.EulerProduct.summable_logCoeff`: the logarithm converges absolutely if the largest roots
   at the places are summable and lie in the open unit disc.
-* `TauCeti.EulerProduct.summable_logCoeff_of_norm_le_rpow`: a half-plane of absolute convergence if
-  the roots are bounded by a power of `N i`.
-* `TauCeti.EulerProduct.one_le_tprod_of_logCoeff_nonneg`: an Euler product whose logarithm has
-  nonnegative terms is at least `1`.
+* `TauCeti.EulerProduct.summable_logCoeff_of_norm_le_rpow`: absolute convergence for
+  `z i j = α i j * N i ^ (-s)` if `N i ≥ 2`, `|α i j| ≤ N i ^ θ`, `Re s > θ` and
+  `∑ᵢ N i ^ (-(Re s - θ))` converges.
+* `TauCeti.EulerProduct.one_le_tprod_of_logCoeff_nonneg`: an Euler product whose logarithm converges
+  and has nonnegative terms is at least `1`.
 * `TauCeti.EulerProduct.hasProd_exp_LSeries_normFiberSum`: the Euler product as the exponential of
-  a Dirichlet series.
-* `TauCeti.EulerProduct.summable_of_LSeriesSummable_normFiberSum`: for nonnegative terms the double
-  series converges where the Dirichlet series does.
+  a Dirichlet series, where its logarithm converges absolutely.
+* `TauCeti.EulerProduct.summable_of_LSeriesSummable_normFiberSum`: for nonnegative terms whose
+  double series converges absolutely at some point, the double series converges absolutely wherever
+  the Dirichlet series of the fibre sums does.
+* `TauCeti.EulerProduct.summable_logCoeff_of_re_le`: absolute convergence of the logarithm at a
+  point implies absolute convergence at all points with at least the same real part.
+* `TauCeti.EulerProduct.abscissaOfAbsConv_normFiberSum_logCoeff_le`: the resulting bound for the
+  abscissa of absolute convergence of the Dirichlet series.
+* `TauCeti.EulerProduct.differentiableOn_tprod`: the Euler product is holomorphic on an open right
+  half-plane on which its logarithm converges absolutely.
 
 ## Implementation notes
 
@@ -272,5 +280,44 @@ theorem hasProd_exp_LSeries_normFiberSum (hN : ∀ i, N i ≠ 0)
       (exp (LSeries (normFiberSum N (logCoeff α)) s)) := by
   rw [(LSeriesHasSum_normFiberSum_logCoeff hN h).LSeries_eq]
   exact hasProd_exp_tsum_logCoeff h
+
+/-! ### Half-planes of convergence -/
+
+/-- If the logarithm of `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹` converges absolutely at `s₀`, then it does
+so at every `s` with `Re s₀ ≤ Re s`. -/
+theorem summable_logCoeff_of_re_le (hN : ∀ i, N i ≠ 0) {s₀ : ℂ} (hs : s₀.re ≤ s.re)
+    (h : Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s₀))) :
+    Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s)) := by
+  refine h.norm.of_norm_bounded fun p ↦ ?_
+  have hN0 : 0 < N p.1 := Nat.pos_of_ne_zero (hN p.1)
+  rw [logCoeff_mul_right α fun i ↦ (N i : ℂ) ^ (-s),
+    logCoeff_mul_right α fun i ↦ (N i : ℂ) ^ (-s₀), norm_mul, norm_mul, norm_pow, norm_pow,
+    norm_natCast_cpow_of_pos hN0, norm_natCast_cpow_of_pos hN0]
+  have h1 : (1 : ℝ) ≤ N p.1 := by exact_mod_cast hN0
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
+    (Real.rpow_le_rpow_of_exponent_le h1 (by simpa using hs)) _) (norm_nonneg _)
+
+/-- The abscissa of absolute convergence of the logarithm of an Euler product is at most the real
+part of any point at which the logarithm converges absolutely. -/
+theorem abscissaOfAbsConv_normFiberSum_logCoeff_le
+    (h : Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s))) :
+    LSeries.abscissaOfAbsConv (normFiberSum N (logCoeff α)) ≤ s.re :=
+  (LSeriesSummable_normFiberSum_logCoeff h).abscissaOfAbsConv_le
+
+/-- If the logarithm of an Euler product converges absolutely on `Re s > σ`, then the product is
+holomorphic there. -/
+theorem differentiableOn_tprod (hN : ∀ i, N i ≠ 0) {σ : ℝ}
+    (h : ∀ s : ℂ, σ < s.re → Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s))) :
+    DifferentiableOn ℂ (fun s : ℂ ↦ ∏' i, (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹)
+      {s | σ < s.re} := by
+  refine DifferentiableOn.congr (f := fun s ↦ exp (LSeries (normFiberSum N (logCoeff α)) s)) ?_
+    fun s hs ↦ (hasProd_exp_LSeries_normFiberSum hN (h s hs)).tprod_eq
+  have hsub : {s : ℂ | σ < s.re} ⊆
+      {s | LSeries.abscissaOfAbsConv (normFiberSum N (logCoeff α)) < s.re} := by
+    intro s hs
+    obtain ⟨y, hσy, hys⟩ := exists_between (Set.mem_ofPred.1 hs)
+    exact (abscissaOfAbsConv_normFiberSum_logCoeff_le (h y (by simpa using hσy))).trans_lt
+      (by simpa using hys)
+  exact ((LSeries_differentiableOn _).mono hsub).cexp
 
 end TauCeti.EulerProduct
