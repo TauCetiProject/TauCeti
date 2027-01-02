@@ -23,6 +23,7 @@ gives the coordinates of a product, and expands an element in the basis.
 
 ## Main definitions
 
+* `TauCeti.StrandsAlgebra.torusPair`: the two matched pairs, which index the idempotents.
 * `TauCeti.StrandsAlgebra.torusIdem`, `TauCeti.StrandsAlgebra.torusChord`: the basis.
 * `TauCeti.StrandsAlgebra.torusIdemCoord`, `TauCeti.StrandsAlgebra.torusChordCoord`: the
   coordinates.
@@ -50,12 +51,17 @@ namespace StrandsAlgebra
 
 open PointedMatchedCircle
 
-variable (R : Type*) [CommRing R]
+variable (R : Type*) [CommSemiring R]
+
+/-- The matched pair of the point `i` of the torus: `{0, 2}` for `i = 0, 2` and `{1, 3}` for
+`i = 1, 3`. It indexes the idempotents of the torus algebra. -/
+abbrev torusPair (i : Fin 4) : Set.range genusOne.pair :=
+  Set.rangeFactorization genusOne.pair i
 
 /-- The idempotent of the torus algebra at the pair of the point `i`: `ι₀` for `i = 0, 2` and `ι₁`
 for `i = 1, 3`. -/
 abbrev torusIdem (i : Fin 4) : matchedSummand R genusOne.pair 1 :=
-  oneStrandIdem R genusOne.pair (Set.rangeFactorization genusOne.pair i)
+  oneStrandIdem R genusOne.pair (torusPair i)
 
 /-- The chord of the torus algebra from `i` to `j`. -/
 abbrev torusChord (i j : Fin 4) (h : i < j := by decide) : matchedSummand R genusOne.pair 1 :=
@@ -63,7 +69,7 @@ abbrev torusChord (i j : Fin 4) (h : i < j := by decide) : matchedSummand R genu
 
 /-- The coordinate of the idempotent at the pair of the point `i` on the torus algebra. -/
 abbrev torusIdemCoord (i : Fin 4) : Module.Dual R (matchedSummand R genusOne.pair 1) :=
-  oneStrandIdemCoord R genusOne.pair (Set.rangeFactorization genusOne.pair i)
+  oneStrandIdemCoord R genusOne.pair (torusPair i)
 
 /-- The coordinate of the chord from `i` to `j` on the torus algebra. -/
 abbrev torusChordCoord (i j : Fin 4) (h : i < j := by decide) :
@@ -180,20 +186,18 @@ theorem torus_eq_sum (a : matchedSummand R genusOne.pair 1) :
       torusChordCoord R 0 2 (by decide) a • torusChord R 0 2 +
       torusChordCoord R 1 3 (by decide) a • torusChord R 1 3 +
       torusChordCoord R 0 3 (by decide) a • torusChord R 0 3 := by
-  have h := (oneStrandSummandBasis R genusOne.pair).ext (f₁ := LinearMap.id)
-    (f₂ := (torusIdemCoord R 0).smulRight (torusIdem R 0) +
-      (torusIdemCoord R 1).smulRight (torusIdem R 1) +
-      (torusChordCoord R 0 1).smulRight (torusChord R 0 1) +
-      (torusChordCoord R 1 2).smulRight (torusChord R 1 2) +
-      (torusChordCoord R 2 3).smulRight (torusChord R 2 3) +
-      (torusChordCoord R 0 2).smulRight (torusChord R 0 2) +
-      (torusChordCoord R 1 3).smulRight (torusChord R 1 3) +
-      (torusChordCoord R 0 3).smulRight (torusChord R 0 3)) fun b ↦ by
-    rcases b with p | ⟨⟨i, j⟩, hij⟩
-    · rcases eq_rangeFactorization_genusOne_pair_zero_or_one p with rfl | rfl <;>
-        simp
-    · fin_cases i <;> fin_cases j <;> first | exact absurd hij (by decide) | simp
-  exact LinearMap.congr_fun h a
+  have hp : (Finset.univ : Finset (Set.range genusOne.pair)) =
+      {Set.rangeFactorization genusOne.pair 0, Set.rangeFactorization genusOne.pair 1} := by
+    ext x
+    rcases eq_rangeFactorization_genusOne_pair_zero_or_one x with rfl | rfl <;> simp
+  have hc : (Finset.univ : Finset {p : Fin 4 × Fin 4 // p.1 < p.2}) =
+      {⟨(0, 1), by decide⟩, ⟨(1, 2), by decide⟩, ⟨(2, 3), by decide⟩, ⟨(0, 2), by decide⟩,
+        ⟨(1, 3), by decide⟩, ⟨(0, 3), by decide⟩} := by decide
+  conv_lhs => rw [← (oneStrandSummandBasis R genusOne.pair).sum_repr a]
+  rw [Fintype.sum_sum_type, hp, hc]
+  simp [Finset.sum_insert, oneStrandChordCoord_eq_coord, oneStrandIdemCoord_eq_coord,
+    Subtype.ext_iff, genusOne_pair_zero, genusOne_pair_one]
+  abel
 
 end StrandsAlgebra
 

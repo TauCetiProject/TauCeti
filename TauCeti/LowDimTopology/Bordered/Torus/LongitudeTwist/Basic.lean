@@ -57,6 +57,8 @@ holomorphic curves in bordered Heegaard diagrams of the mapping cylinders is not
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.LongitudeTwistGen.eq_of_rightIdem_eq_leftIdem`: the pairs of generators
+  that generate box tensor products of these bimodules.
 * `TauCeti.StrandsAlgebra.torusLongitudeTwistTypeDA_coeff`,
   `TauCeti.StrandsAlgebra.torusLongitudeInverseTwistTypeDA_coeff`: the operations.
 * `TauCeti.StrandsAlgebra.isRightIdemCompatible_torusLongitudeTwistTypeDA`,
@@ -111,6 +113,13 @@ def rightIdem : LongitudeTwistGen → Set.range genusOne.pair
 @[simp] theorem rightIdem_p : rightIdem p = Set.rangeFactorization genusOne.pair 0 := (rfl)
 @[simp] theorem rightIdem_q : rightIdem q = Set.rangeFactorization genusOne.pair 1 := (rfl)
 @[simp] theorem rightIdem_s : rightIdem s = Set.rangeFactorization genusOne.pair 1 := (rfl)
+
+/-- **The generators of a box tensor product of two of these bimodules**: the pairs `(y, z)` with
+the right idempotent of `y` equal to the left idempotent of `z` are `p ⊗ p`, `q ⊗ q`, `p ⊗ s` and
+`s ⊗ q`. -/
+theorem eq_of_rightIdem_eq_leftIdem {y z : LongitudeTwistGen} (h : rightIdem y = leftIdem z) :
+    (y, z) = (p, p) ∨ (y, z) = (q, q) ∨ (y, z) = (p, s) ∨ (y, z) = (s, q) := by
+  rcases y <;> rcases z <;> simp at h ⊢
 
 /-- A sum over the three generators. -/
 theorem sum_univ {V : Type*} [AddCommMonoid V] (f : LongitudeTwistGen → V) :

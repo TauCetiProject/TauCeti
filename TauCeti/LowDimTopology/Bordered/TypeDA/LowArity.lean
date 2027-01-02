@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Multilinear.LowArity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Type `DA` bimodules with at most two algebra inputs
@@ -503,6 +504,15 @@ section Box
 variable {S Y C T Z : Type*} {ιB : S → B} [Fintype Y] [Ring C] [Algebra R C] {dC : C →ₗ[R] C}
     {ιA : T → A} [DecidableEq Y] [Fintype Z] [DecidableEq Z]
 
+/-- A path of length two has ends `a` and `b` exactly when it is the update at `1` of the path
+`a, a, b`. -/
+private theorem and_iff_eq_update_one {α : Type*} (f : Fin 3 → α) (a b : α) :
+    f 0 = a ∧ f (Fin.last 2) = b ↔ f = Function.update ![a, a, b] 1 (f 1) := by
+  refine ⟨fun h => funext fun t => ?_, fun h => ⟨?_, ?_⟩⟩
+  · fin_cases t <;> simp [h.1, ← h.2]
+  · rw [h]; rfl
+  · rw [h]; rfl
+
 /-- **The operations of `P ⊠ Q` when those of `P` have at most two algebra inputs.** The operation
 of `P ⊠ Q` on `c₁, …, cₙ` is the sum of `δ¹₁` of `P`, when `n = 0`, of `δ¹₂` of `P` on the operation
 of `Q` on `c₁, …, cₙ`, and, over the cuts of `c₁, …, cₙ` in two blocks and the intermediate
@@ -537,23 +547,19 @@ theorem boxTypeDACoeff_eq_add_of_coeff_eq_zero [CharP R 2] (P : TypeDAStructure 
     fin_cases t
     exact congrFun (congrFun ((Q.blockMatrix_apply_of_le c (Nat.zero_le _)).trans
       (Q.coeff_congr (Nat.sub_zero n) fun l => congrArg c (Fin.ext (Nat.zero_add _)))) _) _
-  · rw [Fintype.sum_finThreeArrow, Fintype.sum_eq_single 0 fun x₀ hx => ?_]
-    · refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Fintype.sum_eq_single (Fin.last n) fun x₂ hx => ?_]
-      · rw [Fintype.sum_finThreeArrow, Fintype.sum_eq_single p.2 fun w₀ hw => ?_]
-        · refine Finset.sum_congr rfl fun w _ => ?_
-          rw [Fintype.sum_eq_single q.2 fun w₂ hw => ite_eq_right fun h => hw h.2.2.2,
-            ite_eq_left ⟨rfl, rfl, rfl, rfl⟩]
-          refine congrArg (P.coeff 2 · p.1 q.1) (funext fun t => ?_)
-          fin_cases t
-          · exact congrFun (congrFun ((Q.blockMatrix_apply_of_le c (Nat.zero_le _)).trans
-              (Q.coeff_congr (Nat.sub_zero _) fun l => congrArg c (Fin.ext (Nat.zero_add _)))) _) _
-          · exact congrFun (congrFun (Q.blockMatrix_apply_of_le c k.is_le) _) _
-        · exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-            ite_eq_right fun h => hw h.2.2.1
-      · exact Finset.sum_eq_zero fun _ _ => ite_eq_right fun h => hx h.2.1
-    · exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-        Finset.sum_eq_zero fun _ _ => ite_eq_right fun h => hx h.1
+  · -- The paths of length two with fixed ends are the updates at `1` of a fixed path.
+    simp_rw [show ∀ (x : Fin 3 → Fin (n + 1)) (w : Fin 3 → Z), (x 0 = 0 ∧
+        x (Fin.last 2) = Fin.last n ∧ w 0 = p.2 ∧ w (Fin.last 2) = q.2) ↔
+        (x = Function.update ![0, 0, Fin.last n] 1 (x 1) ∧
+          w = Function.update ![p.2, p.2, q.2] 1 (w 1)) from
+        fun x w => by rw [← and_assoc, and_iff_eq_update_one, and_iff_eq_update_one],
+      ite_and, ← ite_sum_zero, Fintype.sum_ite_eq_update]
+    refine Fintype.sum_congr _ _ fun k => Fintype.sum_congr _ _ fun w =>
+      congrArg (P.coeff 2 · p.1 q.1) (funext fun t => ?_)
+    fin_cases t
+    · exact congrFun (congrFun ((Q.blockMatrix_apply_of_le c (Nat.zero_le _)).trans
+        (Q.coeff_congr (Nat.sub_zero _) fun l => congrArg c (Fin.ext (Nat.zero_add _)))) _) _
+    · exact congrFun (congrFun (Q.blockMatrix_apply_of_le c k.is_le) _) _
 
 /-- **Box tensor products of type `DA` bimodules with at most two algebra inputs.** If the
 operations of `P` and `Q` have at most two algebra inputs, then the operations of `P ⊠_I Q` are

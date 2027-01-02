@@ -109,9 +109,9 @@ private abbrev ps : Gen R := ⟨(p, s), by simp⟩
 private abbrev sq : Gen R := ⟨(s, q), by simp⟩
 
 private theorem gen_cases (y : Gen R) : y = pp R ∨ y = qq R ∨ y = ps R ∨ y = sq R := by
-  obtain ⟨⟨y, z⟩, h⟩ := y
-  rcases y <;> rcases z <;>
-    simp at h ⊢
+  simpa only [Subtype.ext_iff] using
+    eq_of_rightIdem_eq_leftIdem
+      (y.property.trans (congrFun (torusLongitudeTwistTypeDA_idem R) y.val.2))
 
 /-- The operation `δ¹₁` of the composite: `δ¹₁(p ⊗ s) = ι₀ ⊗ (s ⊗ q)` and
 `δ¹₁(q ⊗ q) = ρ₂ ⊗ (s ⊗ q)`. -/
@@ -215,26 +215,20 @@ private theorem coeff_composite : (torusLongitudeInverseTwistTwistTypeDA R).coef
 
 /-! ### The homotopy equivalence with the identity bimodule -/
 
-/-- The index of the generator of the identity bimodule at `ι₀`. -/
-private abbrev i₀ : Set.range genusOne.pair := Set.rangeFactorization genusOne.pair 0
-
-/-- The index of the generator of the identity bimodule at `ι₁`. -/
-private abbrev i₁ : Set.range genusOne.pair := Set.rangeFactorization genusOne.pair 1
-
 /-- The map to the identity bimodule, without algebra inputs. -/
 private def toId₀ : Matrix (Gen R) (Set.range genusOne.pair) (matchedSummand R genusOne.pair 1) :=
-  .single (pp R) i₀ (torusIdem R 0) + .single (qq R) i₁ (torusIdem R 1)
+  .single (pp R) (torusPair 0) (torusIdem R 0) + .single (qq R) (torusPair 1) (torusIdem R 1)
 
 /-- The map to the identity bimodule, with one algebra input. -/
 private def toId₁ : matchedSummand R genusOne.pair 1 →ₗ[R]
     Matrix (Gen R) (Set.range genusOne.pair) (matchedSummand R genusOne.pair 1) :=
-  (torusChordCoord R 1 2).smulRight (.single (sq R) i₀ (torusIdem R 0)) +
-    (torusChordCoord R 1 3).smulRight (.single (sq R) i₁ (torusChord R 2 3))
+  (torusChordCoord R 1 2).smulRight (.single (sq R) (torusPair 0) (torusIdem R 0)) +
+    (torusChordCoord R 1 3).smulRight (.single (sq R) (torusPair 1) (torusChord R 2 3))
 
 /-- The map from the identity bimodule. -/
 private def ofId₀ : Matrix (Set.range genusOne.pair) (Gen R) (matchedSummand R genusOne.pair 1) :=
-  .single i₀ (pp R) (torusIdem R 0) + .single i₁ (qq R) (torusIdem R 1) +
-    .single i₁ (ps R) (torusChord R 1 2)
+  .single (torusPair 0) (pp R) (torusIdem R 0) + .single (torusPair 1) (qq R) (torusIdem R 1) +
+    .single (torusPair 1) (ps R) (torusChord R 1 2)
 
 /-- The homotopy. -/
 private def htpy₀ : Matrix (Gen R) (Gen R) (matchedSummand R genusOne.pair 1) :=
@@ -250,28 +244,35 @@ private theorem toId_rel₀ : op₀ R * toId₀ R = 0 := by
   obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
   simp (disch := decide) [op₀, toId₀, Matrix.add_mul]
 
-private theorem toId_rel₁ :
-    op₀ R * toId₁ R a + toId₀ R * torusIdentityOp₁ R a + op₁ R a * toId₀ R = 0 := by
-  suffices h : op₀ R * toId₁ R a + toId₀ R * torusIdentityOp₁ R a + op₁ R a * toId₀ R =
-      (2 : R) • (toId₀ R * torusIdentityOp₁ R a + torusChordCoord R 1 2 (by decide) a •
-        .single (ps R) i₀ (torusIdem R 0) + torusChordCoord R 1 3 (by decide) a •
-        .single (ps R) i₁ (torusChord R 2 3)) by rw [h, CharTwo.two_eq_zero, zero_smul]
-  ext y s : 1
-  obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
-  obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
-  simp (disch := decide) [op₀, op₁, toId₀, toId₁, torusIdentityOp₁_apply, Matrix.add_mul] <;>
-  module
-
-private theorem toId_rel₂ : op₁ R a * toId₁ R b + toId₁ R a * torusIdentityOp₁ R b +
-    op₂ R a b * toId₀ R + toId₁ R (a * b) = 0 := by
-  suffices h : op₁ R a * toId₁ R b + toId₁ R a * torusIdentityOp₁ R b +
-      op₂ R a b * toId₀ R + toId₁ R (a * b) =
-      (2 : R) • (op₁ R a * toId₁ R b + toId₁ R a * torusIdentityOp₁ R b) by
+private theorem toId_rel₁ : op₀ R * toId₁ R a +
+    toId₀ R * blockLinear (R := R) (oneStrandIdem R genusOne.pair) a + op₁ R a * toId₀ R = 0 := by
+  suffices h : op₀ R * toId₁ R a +
+      toId₀ R * blockLinear (R := R) (oneStrandIdem R genusOne.pair) a + op₁ R a * toId₀ R =
+      (2 : R) • (toId₀ R * blockLinear (R := R) (oneStrandIdem R genusOne.pair) a +
+        torusChordCoord R 1 2 (by decide) a • .single (ps R) (torusPair 0) (torusIdem R 0) +
+        torusChordCoord R 1 3 (by decide) a • .single (ps R) (torusPair 1) (torusChord R 2 3)) by
     rw [h, CharTwo.two_eq_zero, zero_smul]
   ext y s : 1
   obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
   obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
-  simp (disch := decide) [op₁, op₂, toId₀, toId₁, torusIdentityOp₁_apply, Matrix.add_mul] <;>
+  simp (disch := decide) [op₀, op₁, toId₀, toId₁, blockLinear_oneStrandIdem_genusOne_apply,
+    Matrix.add_mul] <;>
+  module
+
+private theorem toId_rel₂ : op₁ R a * toId₁ R b +
+    toId₁ R a * blockLinear (R := R) (oneStrandIdem R genusOne.pair) b + op₂ R a b * toId₀ R +
+    toId₁ R (a * b) = 0 := by
+  suffices h : op₁ R a * toId₁ R b +
+      toId₁ R a * blockLinear (R := R) (oneStrandIdem R genusOne.pair) b + op₂ R a b * toId₀ R +
+      toId₁ R (a * b) =
+      (2 : R) • (op₁ R a * toId₁ R b +
+        toId₁ R a * blockLinear (R := R) (oneStrandIdem R genusOne.pair) b) by
+    rw [h, CharTwo.two_eq_zero, zero_smul]
+  ext y s : 1
+  obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
+  obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
+  simp (disch := decide) [op₁, op₂, toId₀, toId₁, blockLinear_oneStrandIdem_genusOne_apply,
+    Matrix.add_mul] <;>
   module
 
 private theorem toId_rel₃ : op₂ R a b * toId₁ R c = 0 := by
@@ -286,13 +287,15 @@ private theorem ofId_rel₀ : ofId₀ R * op₀ R = 0 := by
   obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
   simp (disch := decide) [op₀, ofId₀, Matrix.add_mul, add_self_eq_zero_of_charTwo R]
 
-private theorem ofId_rel₁ : ofId₀ R * op₁ R a + torusIdentityOp₁ R a * ofId₀ R = 0 := by
-  suffices h : ofId₀ R * op₁ R a + torusIdentityOp₁ R a * ofId₀ R =
+private theorem ofId_rel₁ :
+    ofId₀ R * op₁ R a + blockLinear (R := R) (oneStrandIdem R genusOne.pair) a * ofId₀ R = 0 := by
+  suffices h : ofId₀ R * op₁ R a +
+      blockLinear (R := R) (oneStrandIdem R genusOne.pair) a * ofId₀ R =
       (2 : R) • (ofId₀ R * op₁ R a) by rw [h, CharTwo.two_eq_zero, zero_smul]
   ext s y : 1
   obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
   obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
-  simp (disch := decide) [op₁, ofId₀, torusIdentityOp₁_apply, Matrix.add_mul] <;>
+  simp (disch := decide) [op₁, ofId₀, blockLinear_oneStrandIdem_genusOne_apply, Matrix.add_mul] <;>
   module
 
 private theorem ofId_rel₂ : ofId₀ R * op₂ R a b = 0 := by
@@ -365,12 +368,6 @@ private def ofId : TypeDAHom (torusIdentityTypeDA R) (torusLongitudeInverseTwist
       (fun a b ↦ by simpa [map_matchedSummandDifferential_of_le_one] using ofId_rel₂ R a b)
       (by simp) (by simp))
 
-private theorem toId_coeff : (toId R).coeff = lowArityFamily (toId₀ R) (toId₁ R) 0 := by
-  exact TypeDAHom.ofLowArity_coeff
-
-private theorem ofId_coeff : (ofId R).coeff = lowArityFamily (ofId₀ R) 0 0 := by
-  exact TypeDAHom.ofLowArity_coeff
-
 /-- The composite starting and ending at the identity bimodule is the identity. -/
 private theorem toId_comp_ofId :
     (toId R).comp (ofId R) (isUngradedDGAlgebra_matchedSummandDifferential 1) =
@@ -378,7 +375,8 @@ private theorem toId_comp_ofId :
         (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) := by
   refine TypeDAHom.ext ?_
   rw [TypeDAHom.id_coeff_eq_lowArityFamily]
-  refine TypeDAHom.comp_coeff_eq_lowArityFamily _ (ofId_coeff R) (toId_coeff R) ?_ (fun a ↦ ?_)
+  refine TypeDAHom.comp_coeff_eq_lowArityFamily _ TypeDAHom.ofLowArity_coeff
+    TypeDAHom.ofLowArity_coeff ?_ (fun a ↦ ?_)
     (by simp) (by simp) (by simp)
   · ext s t : 1
     obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
@@ -405,8 +403,10 @@ private def htpy :
       obtain rfl | rfl | rfl | rfl := gen_cases R y' <;> simp [htpy₀])
     (fun _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
     (fun n a ↦ by
-      rw [TypeDAHom.id_coeff_eq_lowArityFamily, TypeDAHom.comp_coeff_eq_lowArityFamily _
-        (toId_coeff R) (ofId_coeff R) (e₀ := toId₀ R * ofId₀ R)
+      have hf : (toId R).coeff = _ := TypeDAHom.ofLowArity_coeff
+      have hg : (ofId R).coeff = _ := TypeDAHom.ofLowArity_coeff
+      rw [TypeDAHom.id_coeff_eq_lowArityFamily, TypeDAHom.comp_coeff_eq_lowArityFamily _ hf hg
+        (e₀ := toId₀ R * ofId₀ R)
         (e₁ := mulRightLinearMap (Gen R) R (ofId₀ R) ∘ₗ toId₁ R) (e₂ := 0) rfl (by simp) (by simp)
         (by simp) (by simp), ← add_apply, ← lowArityFamily_add]
       refine TypeDAStructure.morphismDifferential_lowArityFamily (coeff_composite R)
@@ -414,9 +414,6 @@ private def htpy :
       · simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₀ R
       · simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₁ R a
       · simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₂ R a b)
-
-private theorem htpy_coeff : (htpy R).coeff = lowArityFamily (htpy₀ R) 0 0 := by
-  exact TypeDAHom.Homotopy.ofLowArity_coeff
 
 /-- **The inverse Dehn twist along the longitude is a left inverse of the Dehn twist, up to
 homotopy**: `τ_ℓ⁻¹ ⊠ τ_ℓ` is homotopy equivalent to the identity bimodule of the torus algebra.
@@ -441,22 +438,25 @@ theorem exists_homotopyEquiv_torusLongitudeInverseTwistTwistTypeDA :
       IsRightIdemCompatibleFamily H.coeff (oneStrandIdem R genusOne.pair)
         (fun y ↦ rightIdem y.val.2) (fun y ↦ rightIdem y.val.2) ∧
       ∀ n, 2 ≤ n → f.coeff n = 0 ∧ g.coeff n = 0 ∧ H.coeff n = 0 := by
+  have hf : (toId R).coeff = _ := TypeDAHom.ofLowArity_coeff
+  have hg : (ofId R).coeff = _ := TypeDAHom.ofLowArity_coeff
+  have hH : (htpy R).coeff = _ := TypeDAHom.Homotopy.ofLowArity_coeff
   refine ⟨toId R, ofId R, htpy R, toId_comp_ofId R, ?_, ?_, ?_, fun n hn ↦ ?_⟩
-  · rw [toId_coeff]
+  · rw [hf]
     refine isRightIdemCompatibleFamily_lowArityFamily (fun y s h ↦ ?_) (fun a y s ↦ ?_) (by simp)
     · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
       obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [toId₀] at h ⊢
     · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
       obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [toId₁]
-  · rw [ofId_coeff]
+  · rw [hg]
     refine isRightIdemCompatibleFamily_lowArityFamily (fun s y h ↦ ?_) (by simp) (by simp)
     obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
     obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [ofId₀] at h ⊢
-  · rw [htpy_coeff]
+  · rw [hH]
     refine isRightIdemCompatibleFamily_lowArityFamily (fun y y' h ↦ ?_) (by simp) (by simp)
     obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
     obtain rfl | rfl | rfl | rfl := gen_cases R y' <;> simp [htpy₀] at h ⊢
-  · rw [toId_coeff, ofId_coeff, htpy_coeff]
+  · rw [hf, hg, hH]
     simp [lowArityFamily_eq_zero_of_two_le _ _ hn]
 
 end StrandsAlgebra
