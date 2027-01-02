@@ -16,6 +16,7 @@ import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Sobolev.Local.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Finite bundle atlases over the closed upper half-plane
@@ -62,9 +63,12 @@ read as the function `A.halfCoord i s` on `ℂ`; for a `Cᵏ` section of a `Cᵏ
   of two atlases differ by the coordinate change of the bundle.
 * `TauCeti.FiniteBundleAtlas.halfTransition_mem_halfOverlap`,
   `TauCeti.FiniteBundleAtlas.differentiableOn_halfTransition`: chart transitions keep interior
-  points interior and are differentiable there.
+  points interior and are differentiable there;
+  `TauCeti.FiniteBundleAtlas.contDiffOn_halfTransition`: they are as smooth there as `M`.
 * `TauCeti.FiniteBundleAtlas.halfCoord_eq_coordChange`: coordinates in two charts differ by the
-  coordinate change of the bundle.
+  coordinate change of the bundle;
+  `TauCeti.FiniteBundleAtlas.contDiffOn_coordChangeL_halfOverlap`: the coordinate change is as
+  smooth as the bundle on the interiors of the overlaps.
 * `TauCeti.FiniteBundleAtlas.exists_continuous_halfCoord_eqOn`: functions continuous on the chart
   images and related by the coordinate changes on the interiors of the overlaps are the chart
   expressions of a continuous section.
@@ -75,8 +79,9 @@ read as the function `A.halfCoord i s` on `ℂ`; for a `Cᵏ` section of a `Cᵏ
 * `TauCeti.FiniteBundleAtlas.contDiffOn_halfCoord`: the chart coordinates of a `Cᵏ` section are
   `Cᵏ` up to the boundary.
 * `TauCeti.FiniteBundleAtlas.isCompact_closure_halfImage`,
-  `TauCeti.FiniteBundleAtlas.closure_halfImage_subset_extChartAt_target`: the interior of a chart
-  image has compact closure inside the target of the extended chart.
+  `TauCeti.FiniteBundleAtlas.closure_halfImage_subset_extChartAt_target`,
+  `TauCeti.FiniteBundleAtlas.closure_halfImage_subset_halfChartSet`: the interior of a chart
+  image has compact closure inside the target of the extended chart, over the bundle chart.
 * `TauCeti.FiniteBundleAtlas.continuousOn_halfCoord_closure_halfImage`: the chart expression of a
   continuous section is continuous on that closure.
 * `TauCeti.FiniteBundleAtlas.contDiffOn_comp_chart_symm_closedUpperHalfPlaneModel_symm`: the
@@ -400,6 +405,13 @@ theorem isCompact_closure_halfImage (i : Fin A.n) : IsCompact (closure (A.halfIm
     (A.closure_halfImage_subset_extChartAt_image_closure_dom i)
 
 /-- The closure of the interior of the image of chart `i` in `ℂ`, including its points on the real
+axis, lies in the set `A.halfChartSet i` on which chart readings of smooth objects are smooth. -/
+theorem closure_halfImage_subset_halfChartSet (i : Fin A.n) :
+    closure (A.halfImage i : Set ℂ) ⊆ A.halfChartSet i :=
+  (A.closure_halfImage_subset_extChartAt_image_closure_dom i).trans
+    (A.extChartAt_image_closure_dom_subset_halfChartSet i)
+
+/-- The closure of the interior of the image of chart `i` in `ℂ`, including its points on the real
 axis, lies in the target of the extended chart `i`, a relatively open subset of the closed upper
 half-plane. -/
 theorem closure_halfImage_subset_extChartAt_target (i : Fin A.n) :
@@ -544,6 +556,39 @@ theorem differentiableOn_halfTransition (i i' : Fin A.n) :
   exact (A.differentiableOn_coe_chart_chart_symm A i' i).mono (A.halfOverlap_subset i i')
 
 omit [IsManifold closedUpperHalfPlaneModel 1 M] in
+/-- The chart transition read in `ℂ` is the composition of the extended charts. -/
+theorem halfTransition_eq_extChartAt_comp (i i' : Fin A.n) :
+    A.halfTransition i i' =
+      extChartAt closedUpperHalfPlaneModel (A.center i) ∘
+        (extChartAt closedUpperHalfPlaneModel (A.center i')).symm := by
+  funext z
+  simp only [halfTransition_def, transition_eq_symm_trans, OpenPartialHomeomorph.coe_trans,
+    Function.comp_apply, extChartAt_coe, extChartAt_coe_symm, closedUpperHalfPlaneModel_apply]
+
+omit [IsManifold closedUpperHalfPlaneModel 1 M] in
+/-- The interior of the overlap of two charts lies in the source of the composition of their
+extended charts. -/
+theorem halfOverlap_subset_extChartAt_source (i i' : Fin A.n) :
+    A.halfOverlap i i' ⊆ ((extChartAt closedUpperHalfPlaneModel (A.center i')).symm.trans
+      (extChartAt closedUpperHalfPlaneModel (A.center i))).source := by
+  intro z hz
+  obtain ⟨hov, hz0⟩ := A.mem_halfOverlap.1 hz
+  have hzr : z ∈ range closedUpperHalfPlaneModel := by
+    rw [range_closedUpperHalfPlaneModel]; exact hz0.le
+  simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
+    extChartAt_target, extChartAt_source, extChartAt_coe_symm, Function.comp_apply]
+  exact ⟨⟨A.closure_image_subset_target i' (subset_closure (A.overlap_subset_image i i' hov)),
+    hzr⟩, A.dom_subset_chart_source i (A.symm_mem_dom_of_mem_overlap hov).1⟩
+
+omit [IsManifold closedUpperHalfPlaneModel 1 M] in
+/-- **Chart transitions are as smooth as the manifold** on the interiors of the overlaps. -/
+theorem contDiffOn_halfTransition {n : WithTop ℕ∞} [IsManifold closedUpperHalfPlaneModel n M]
+    (i i' : Fin A.n) : ContDiffOn ℝ n (A.halfTransition i i') (A.halfOverlap i i') := by
+  rw [halfTransition_eq_extChartAt_comp]
+  exact (contDiffOn_ext_coord_change (A.center i) (A.center i')).mono
+    (A.halfOverlap_subset_extChartAt_source i i')
+
+omit [IsManifold closedUpperHalfPlaneModel 1 M] in
 /-- The interior points of the image of chart `i` lying over an open set of `M` form an open set. -/
 private theorem isOpen_halfImage_inter_preimage (i : Fin A.n) {D : Set M} (hD : IsOpen D) :
     IsOpen ((A.halfImage i : Set ℂ) ∩
@@ -614,6 +659,22 @@ theorem contDiffOn_halfCoord {k : ℕ} [IsManifold closedUpperHalfPlaneModel k M
     ((contMDiffOn_extChartAt_symm (A.center i)).mono inter_subset_left) fun _ hy ↦ hy.2).congr
       fun y _ ↦ ?_
   rw [halfCoord, coord_def, Function.comp_apply, extChartAt_coe_symm, Function.comp_apply]
+
+/-- **Coordinate changes are as smooth as the bundle** at the interior points of the overlap of two
+charts, read in `ℂ`. -/
+theorem contDiffOn_coordChangeL_halfOverlap {n : WithTop ℕ∞}
+    [IsManifold closedUpperHalfPlaneModel n M]
+    [ContMDiffVectorBundle n F V closedUpperHalfPlaneModel]
+    (i i' : Fin A.n) :
+    ContDiffOn ℝ n (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i')
+      ((A.chart i').symm (closedUpperHalfPlaneModel.symm z)) : F →L[ℝ] F))
+      (A.halfOverlap i i') := by
+  refine ((A.triv i).contDiffOn_coordChangeL_comp_symm (A.triv i') (A.center i')
+    (fun z hz ↦ (A.halfOverlap_subset_extChartAt_source i i' hz).1) fun z hz ↦ ?_).congr
+      fun z _ ↦ by simp only [extChartAt_coe_symm, Function.comp_apply]
+  rw [extChartAt_coe_symm, Function.comp_apply]
+  obtain ⟨hdom, hdom'⟩ := A.symm_mem_dom_of_mem_overlap (A.mem_halfOverlap.1 hz).1
+  exact ⟨A.dom_subset_baseSet i hdom, A.dom_subset_baseSet i' hdom'⟩
 
 /-- On the closure of the interior of the image of chart `i` in `ℂ`, the chart expression of a
 section is the image of its value under the trivialization of chart `i`, a linear map. -/
