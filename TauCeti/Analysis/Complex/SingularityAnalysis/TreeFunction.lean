@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.Analysis.Analytic.LagrangeBurmann
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Analytic.OfScalars.Nonneg
 import TauCeti.Analysis.Analytic.TaylorSeries
@@ -62,8 +63,8 @@ The radius is not larger than `ρ`: by convexity of `φ` and the characteristic 
 line `u ↦ u / ρ` of `φ` at `τ` lies below `φ`, so `u ≤ ρ φ(u)` on `[0, R_φ)`, while a convergent
 series at some `r > ρ` would give `y(r) = r φ(y(r)) > ρ φ(y(r))`. For uniqueness, the Taylor
 series at `0` of a solution `w` of `w = z φ(w)` solves `w = X φ(w)` formally
-(`TauCeti.taylorSeries_comp`), so it is `PowerSeries.lagrangeSolution` by
-`PowerSeries.eq_lagrangeSolution`.
+(`TauCeti.taylorSeries_eq_X_mul_subst_of_eventually_eq_mul_comp`), so it is
+`PowerSeries.lagrangeSolution` by `PowerSeries.eq_lagrangeSolution`.
 
 ## References
 
@@ -381,19 +382,11 @@ private theorem eq_coeff_treeSeries_of_eventually_hasSum
     ext m
     rw [(hasFPowerSeriesOnBall_treeKernel hsum hR).hasFPowerSeriesAt.coeff_taylorSeries,
       FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
-  have hw0 : w 0 = 0 := hb.self_of_nhds.tsum_eq.trans (zero_mul _)
-  have hφ : AnalyticAt ℂ (treeKernel c) (w 0) := by
-    rw [hw0]
-    exact analyticOnNhd_treeKernel hsum 0 (Metric.mem_ball_self hR)
-  have heq : w =ᶠ[𝓝 0] (fun z ↦ z) * (treeKernel c ∘ w) :=
-    hb.mono fun z h ↦ by
-      rw [Pi.mul_apply, Function.comp_apply]
-      exact h.tsum_eq
   -- the Taylor series at `0` of both sides of `w = z φ(w)`
-  have hformal := taylorSeries_congr heq
-  rw [taylorSeries_mul (f := fun z : ℂ ↦ z) analyticAt_id (hφ.comp hw.analyticAt),
-    taylorSeries_id, taylorSeries_comp hφ hw.analyticAt, hw0, map_zero, sub_zero, hTw, hTφ]
-    at hformal
+  have hformal := taylorSeries_eq_X_mul_subst_of_eventually_eq_mul_comp
+    (analyticOnNhd_treeKernel hsum 0 (Metric.mem_ball_self hR)) hw.continuousAt
+    (hb.mono fun _ h ↦ h.tsum_eq)
+  rw [hTw, hTφ] at hformal
   have hmk : (PowerSeries.mk fun m ↦ (c m : ℂ)) =
       PowerSeries.map Complex.ofRealHom (PowerSeries.mk c) := by
     ext m

@@ -24,6 +24,8 @@ allowed; then `w` vanishes near `0`.
 
 * `TauCeti.analyticAt_of_eventually_eq_mul_comp`: a continuous solution of `w(t) = t Φ(w(t))` is
   analytic at `0`.
+* `TauCeti.taylorSeries_eq_X_mul_subst_of_eventually_eq_mul_comp`: the Taylor series at `0` of such
+  a solution solves the formal equation `w = X Φ(w)`.
 * `TauCeti.taylorSeries_comp_div_one_sub_mul_deriv`: the Taylor series of
   `F(w(t)) / (1 - t Φ'(w(t)))` at `0`.
 
@@ -57,6 +59,20 @@ theorem analyticAt_of_eventually_eq_mul_comp (hΦ : AnalyticAt 𝕜 Φ 0) (hw : 
   filter_upwards [hlim.eventually hiff, hwΦ] with t ht hwt
   exact ht.1 (sub_eq_zero.2 hwt)
 
+/-- Let `Φ` be analytic at `0`, and let `w` be continuous at `0` with `w(t) = t Φ(w(t))` for `t`
+near `0`. Then the Taylor series of `w` at `0` solves the formal equation `w = X Φ(w)`. -/
+theorem taylorSeries_eq_X_mul_subst_of_eventually_eq_mul_comp (hΦ : AnalyticAt 𝕜 Φ 0)
+    (hw : ContinuousAt w 0) (hwΦ : w =ᶠ[𝓝 0] fun t ↦ t * Φ (w t)) :
+    taylorSeries w 0 = PowerSeries.X * (taylorSeries Φ 0).subst (taylorSeries w 0) := by
+  have hw0 : w 0 = 0 := by simpa using hwΦ.self_of_nhds
+  have hwa : AnalyticAt 𝕜 w 0 := analyticAt_of_eventually_eq_mul_comp hΦ hw hwΦ
+  rw [← hw0] at hΦ
+  -- the right side of the implicit equation, as a product of functions
+  have hfun : (fun t ↦ t * Φ (w t)) = (fun t ↦ t) * (Φ ∘ w) := rfl
+  have h := taylorSeries_congr hwΦ
+  rwa [hfun, taylorSeries_mul (f := fun t : 𝕜 ↦ t) analyticAt_id (hΦ.comp hwa), taylorSeries_id,
+    taylorSeries_comp hΦ hwa, hw0, map_zero, sub_zero] at h
+
 /-- **The Lagrange–Bürmann formula.** Let `Φ` and `F` be analytic at `0`, and let `w` be
 continuous at `0` with `w(t) = t Φ(w(t))` for `t` near `0`. Then the `n`-th Taylor coefficient at
 `0` of `F(w(t)) / (1 - t Φ'(w(t)))` is the coefficient of `uⁿ` in `F(u) Φ(u)ⁿ`. -/
@@ -73,12 +89,6 @@ theorem taylorSeries_comp_div_one_sub_mul_deriv (hΦ : AnalyticAt 𝕜 Φ 0) (hF
   have hcompa {G : 𝕜 → 𝕜} (hG : AnalyticAt 𝕜 G 0) : AnalyticAt 𝕜 (G ∘ w) 0 :=
     hG.comp_of_eq hwa hw0
   have hid : AnalyticAt 𝕜 (fun t : 𝕜 ↦ t) 0 := analyticAt_id
-  -- the right side of the implicit equation, as a product of functions
-  have hTfun : (fun t ↦ t * Φ (w t)) = (fun t ↦ t) * (Φ ∘ w) := rfl
-  have hT : taylorSeries w 0 =
-      PowerSeries.X * (taylorSeries Φ 0).subst (taylorSeries w 0) := by
-    have h := taylorSeries_congr hwΦ
-    rwa [hTfun, taylorSeries_mul hid (hcompa hΦ), taylorSeries_id, hcomp hΦ] at h
   set D : 𝕜 → 𝕜 := fun t ↦ 1 - t * deriv Φ (w t)
   have hDm : AnalyticAt 𝕜 ((fun t ↦ t) * (deriv Φ ∘ w)) 0 := hid.mul (hcompa hΦ.deriv)
   have hDa : AnalyticAt 𝕜 D 0 := analyticAt_const.sub hDm
@@ -96,7 +106,8 @@ theorem taylorSeries_comp_div_one_sub_mul_deriv (hΦ : AnalyticAt 𝕜 Φ 0) (hF
   refine mul_right_cancel₀ hDT0 ?_
   rw [← taylorSeries_mul hQ hDa]
   conv_rhs => rw [hDT]
-  rw [PowerSeries.mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst hT, ← hcomp hF]
+  rw [PowerSeries.mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst
+    (taylorSeries_eq_X_mul_subst_of_eventually_eq_mul_comp hΦ hw hwΦ), ← hcomp hF]
   refine taylorSeries_congr ?_
   filter_upwards [hDa.continuousAt.eventually_ne hD0] with t ht
   exact div_mul_cancel₀ _ ht
