@@ -35,8 +35,9 @@ The name comes from the Steinberg representation `St`. For unitary `χ`, the fun
 unitary representations with the same central character. Jacquet and Langlands use it as a local
 test function when they compare the trace formulas of `GL₂` and of a quaternion algebra. As its
 constant term averaged over `GL₂(𝒪)` vanishes, so do its split orbital integrals, and with them the
-corresponding terms of the trace formula. This is background: the traces on infinite-dimensional
-representations and the orbital integrals are not treated in this file, which proves the following.
+corresponding terms of the trace formula. This is background: the traces are computed in
+`TauCeti.NumberTheory.LocalField.GL2.SteinbergProjector.Trace`, and the orbital integrals are not
+treated in this file, which proves the following.
 
 * Among the characters `η ∘ det` with `η² = χ²`, the function `ζ_χ` acts by `-1` on `χ ∘ det` and
   by `0` on the others. So `-ζ_χ` isolates `χ ∘ det` among the one-dimensional representations.

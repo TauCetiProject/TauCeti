@@ -72,8 +72,9 @@ those components.
 
 * `Representation.mem_charEigenspace_iff`: `v ∈ V^χ` iff `ρ g v = χ(g) v` for all `g`.
 * `Representation.charEigenspace_eq_invariants_charTwist`: `V^χ` is the space of invariants of the
-  twist of `ρ` by `χ⁻¹`; `Representation.charEigenspace_one`: the trivial character gives the
-  invariants.
+  twist of `ρ` by `χ⁻¹`, also for restrictions along a homomorphism
+  (`Representation.charEigenspace_comp_eq_invariants_charTwist`);
+  `Representation.charEigenspace_one`: the trivial character gives the invariants.
 * `Representation.mem_charEigenspace_dual_iff`: a linear form `ψ` is a `χ`-eigenvector of the
   contragredient iff `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)`.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
@@ -397,6 +398,13 @@ theorem charEigenspace_eq_invariants_charTwist :
   ext v
   simp only [mem_charEigenspace_iff_inv_smul, mem_invariants, charTwist_apply_apply,
     inv_apply]
+
+/-- For a homomorphism `f : H → G`, for instance the inclusion of a subgroup, the eigensubmodule of
+the restrictions of `ρ` and `χ` along `f` is the space of `H`-invariants of the twist of `ρ` by
+`χ⁻¹`. -/
+theorem charEigenspace_comp_eq_invariants_charTwist {H : Type*} [Group H] (f : H →* G) :
+    charEigenspace (ρ.comp f) (χ.comp f) = invariants ((charTwist χ⁻¹ ρ).comp f) := by
+  rw [charEigenspace_eq_invariants_charTwist, charTwist_comp, MonoidHom.inv_comp]
 
 /-- The eigensubmodule of the trivial character is the space of invariants. -/
 @[simp]
