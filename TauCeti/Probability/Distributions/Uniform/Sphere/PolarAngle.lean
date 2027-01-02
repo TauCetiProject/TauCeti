@@ -27,6 +27,9 @@ everywhere strongly measurable on `(-1, 1)`,
 
 `∫ f(⟪η, x⟫) dσ(x) = c_d ∫_{-1}^{1} (1 - t²)^{(d-3)/2} f(t) dt`.
 
+For an arbitrary vector `ξ : E`, the same identity holds with `⟪ξ, x⟫` on the left and `f(‖ξ‖ t)` on
+the right.
+
 This reduces every spherical integral of a function of `⟪η, x⟫` (a zonal function about `η`) to a
 weighted integral over `(-1, 1)`; it is the form in which the orthogonality of the zonal
 polynomials and the Funk–Hecke formula become one-variable statements. For `d = 3` the density is
@@ -48,6 +51,9 @@ rewritten as `1 / c_d`.
   `c_d (1 - t²)^{(d-3)/2} dt` on `(-1, 1)`.
 * `TauCeti.Probability.integral_comp_inner_uniformSphereMeasure`: the polar-angle formula
   `∫ f(⟪η, x⟫) dσ(x) = c_d ∫_{-1}^{1} (1 - t²)^{(d-3)/2} f(t) dt`.
+* `TauCeti.Probability.integral_comp_inner_uniformSphereMeasure_eq_intervalIntegral`:
+  the polar-angle formula for any `ξ : E`,
+  `∫ f(⟪ξ, x⟫) dσ(x) = c_d ∫_{-1}^{1} (1 - t²)^{(d-3)/2} f(‖ξ‖ t) dt`.
 * `TauCeti.Probability.integrable_comp_inner_uniformSphereMeasure_iff`: `f(⟪η, ·⟫)` is
   integrable on the sphere exactly when `(1 - t²)^{(d-3)/2} f(t)` is integrable on `(-1, 1)`.
 * `TauCeti.Probability.polarConstant_mul_integral_one_sub_sq_rpow`: the density has total mass
@@ -191,5 +197,32 @@ theorem integrable_comp_inner_uniformSphereMeasure_iff {F : Type*} [NormedAddCom
       (ae_restrict_Ioo_polarDensity_nonneg hd), IntegrableOn]
   simp only [← smul_smul]
   exact integrable_smul_iff (polarConstant_pos hd).ne' _
+
+/-- **The polar-angle formula for an arbitrary vector.** In dimension `d ≥ 2`, for every `ξ : E`,
+the uniform mean of `f(⟪ξ, x⟫)` over the unit sphere is
+`c_d ∫_{-1}^1 (1 - t²) ^ ((d - 3) / 2) f(|ξ| t) dt`. -/
+theorem integral_comp_inner_uniformSphereMeasure_eq_intervalIntegral
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hd : 2 ≤ finrank ℝ E) (ξ : E) {f : ℝ → F}
+    (hf : AEStronglyMeasurable (fun t ↦ f (‖ξ‖ * t)) (volume.restrict (Ioo (-1) 1))) :
+    ∫ x : sphere (0 : E) 1, f ⟪ξ, (x : E)⟫ ∂uniformSphereMeasure E =
+      polarConstant (finrank ℝ E) •
+        ∫ t in (-1 : ℝ)..1,
+          (1 - t ^ 2) ^ (((finrank ℝ E : ℝ) - 3) / 2) • f (‖ξ‖ * t) := by
+  have : Nontrivial E :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (M := E)
+      (lt_of_lt_of_le (by decide : 0 < 2) hd)
+  obtain ⟨η, hη, hinner⟩ :
+      ∃ η : E, ‖η‖ = 1 ∧ ∀ x : E, ⟪ξ, x⟫ = ‖ξ‖ * ⟪η, x⟫ := by
+    by_cases hξ : ξ = 0
+    · obtain ⟨η, hη⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
+      exact ⟨η, hη, by simp [hξ]⟩
+    · refine ⟨‖ξ‖⁻¹ • ξ, norm_smul_inv_norm hξ, fun x ↦ ?_⟩
+      rw [real_inner_smul_left]
+      field_simp
+  simp_rw [hinner]
+  rw [integral_comp_inner_uniformSphereMeasure (E := E) hd hη
+    (f := fun t : ℝ ↦ f (‖ξ‖ * t)) hf,
+    intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo]
 
 end TauCeti.Probability

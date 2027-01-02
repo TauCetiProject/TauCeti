@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Basic
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
