@@ -42,6 +42,8 @@ transcendental over a ring of characteristic zero.
 * `TauCeti.Macdonald.eigenvalue_one_add`: its dependence on the number `N` of variables, once `N` is
   at least the number of parts. By `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_iff`, for a unit `t`
   whether two of them differ by a unit does not depend on such an `N`.
+* `TauCeti.Macdonald.eigenvalue_one_q_zero`: at `q = 0`, the eigenvalue of `D_N^1` at a partition
+  with `ℓ ≤ N` parts is `1 + t + ⋯ + t^{N-ℓ-1}`.
 * `TauCeti.Macdonald.eigenvalue_one_injOn`: for algebraically independent `q` and `t`, the
   eigenvalues of `D_N^1` separate the partitions with at most `N` parts; in particular
   (`TauCeti.Macdonald.eigenvalue_one_injective`) those of `D_n^1` separate the partitions of `n`.
@@ -109,6 +111,19 @@ theorem eigenvalue_one_add {R : Type*} [CommSemiring R] (q t : R) {N : ℕ} (k :
   · refine sum_congr rfl fun i _ ↦ ?_
     rw [Fin.val_natAdd, hrow, pow_zero, one_mul,
       show N + k - 1 - (N + (i : ℕ)) = k - 1 - i by omega]
+
+/-- **The diagonal entries of the first operator at `q = 0`** only depend on the number of parts: if
+`μ` has `ℓ` parts, then `eigenvalue 0 t N 1 μ = 1 + t + ⋯ + t^{N-ℓ-1}`, which is `0` for `N ≤ ℓ`. -/
+theorem eigenvalue_one_q_zero {R : Type*} [CommSemiring R] (t : R) (N : ℕ) (μ : n.Partition) :
+    eigenvalue 0 t N 1 μ = ∑ i ∈ range (N - μ.parts.card), t ^ i := by
+  have hrow (i : ℕ) (hi : i < μ.parts.card) : (0 : R) ^ (ofPartition μ).rowLen i = 0 :=
+    zero_pow (rowLen_ofPartition_pos_iff.2 hi).ne'
+  rcases le_total μ.parts.card N with h | h
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [eigenvalue_one_add 0 t k le_rfl, eigenvalue_one, Nat.add_sub_cancel_left,
+      sum_eq_zero fun i _ ↦ by rw [hrow i i.isLt, zero_mul], mul_zero, zero_add]
+  · rw [eigenvalue_one, Nat.sub_eq_zero_of_le h, range_zero, sum_empty]
+    exact sum_eq_zero fun i _ ↦ by rw [hrow i (i.isLt.trans_le h), zero_mul]
 
 /-- For a unit `t`, whether the diagonal entries of the first operator at `μ` and `ν` differ by a
 unit does not depend on the number of variables, as long as it is at least the number of parts of
