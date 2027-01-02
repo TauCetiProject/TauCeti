@@ -139,6 +139,9 @@ bounded and `N` is bounded.
   `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_add_of_coeff_eq_zero`: for a bimodule whose operations
   vanish from arity three on, `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`.
+* `TauCeti.TypeDAStructure.boxCoeff_eq_add_add_sum_of_coeff_eq_zero`: for a bimodule whose
+  operations vanish from arity four on, the coefficients of `P ⊠ N` also have the terms
+  `δ¹₃(y, δ x w, δ w z)`.
 * `TauCeti.boxMatrix_eq_zero_of_isRightIdemCompatibleFamily` and
   `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: the box of a compatible
   family, in particular `δ¹` of `P ⊠ N`, does not lead from a generator with matching idempotents
@@ -629,20 +632,34 @@ theorem idem_mul_boxCoeff (p q : Y × X) : ιB (P.idem p.1) * P.boxCoeff N p q =
 theorem boxCoeff_mul_idem (p q : Y × X) : P.boxCoeff N p q * ιB (P.idem q.1) = P.boxCoeff N p q :=
   boxMatrix_mul_idem P.coeff N (ι' := fun y => ιB (P.idem y)) P.coeff_mul_idem p q
 
+/-- **The coefficients of `P ⊠ N` for a bimodule without operations of arity four or more.** If
+`δ¹_{k+1}` vanishes for `k ≥ 3`, the coefficient from `(y, x)` to `(y', z)` is the `(y, y')` entry
+of `δ¹₁` if `x = z`, plus that of `δ¹₂(·, δ x z)`, plus those of `δ¹₃(·, δ x w, δ w z)` over the
+intermediate generators `w` of `N`. -/
+theorem boxCoeff_eq_add_add_sum_of_coeff_eq_zero (hP : ∀ k, 3 ≤ k → P.coeff k = 0) (y y' : Y)
+    (x z : X) :
+    P.boxCoeff N (y, x) (y', z) =
+      (if x = z then P.coeff 0 ![] y y' else 0) + P.coeff 1 ![N.coeff x z] y y' +
+        ∑ w, P.coeff 2 ![N.coeff x w, N.coeff w z] y y' := by
+  have hK : ∀ k, 3 ≤ k → ∀ x x', PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k x x') = 0 :=
+    fun k hk _ _ => by rw [hP k hk, map_zero, LinearMap.zero_apply]
+  have hone (a : A) : (fun _ : Fin 1 => a) = ![a] :=
+    funext fun l => by rw [Fin.fin_one_eq_zero l, Matrix.cons_val_zero]
+  have htwo (a b : A) : (Fin.cons a ![b] : Fin 2 → A) = ![a, b] := rfl
+  rw [P.boxCoeff_eq_sum N hK]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, N.iteratedCoeff_zero,
+    N.iteratedCoeff_one, N.lift_iteratedCoeff_succ 1, PiTensorProduct.lift.tprod, hone, apply_ite,
+    Matrix.ite_apply, map_zero, Matrix.zero_apply, Subsingleton.elim Fin.elim0 ![],
+    MultilinearMap.curryLeft_apply, htwo, Matrix.sum_apply]
+
 /-- **The coefficients of `P ⊠ N` for a differential bimodule.** If `δ¹_{k+1}` vanishes for
 `k ≥ 2`, the coefficient from `(y, x)` to `(y', z)` is the `(y, y')` entry of `δ₀` if `x = z`, plus
 that of `δ₁(δ x z)`: `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`. -/
 theorem boxCoeff_eq_add_of_coeff_eq_zero (hP : ∀ k, 2 ≤ k → P.coeff k = 0) (y y' : Y) (x z : X) :
     P.boxCoeff N (y, x) (y', z) =
       (if x = z then P.coeff 0 ![] y y' else 0) + P.coeff 1 ![N.coeff x z] y y' := by
-  have hK : ∀ k, 2 ≤ k → ∀ x x', PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k x x') = 0 :=
-    fun k hk _ _ => by rw [hP k hk, map_zero, LinearMap.zero_apply]
-  have hvec : (fun _ : Fin 1 => N.coeff x z) = ![N.coeff x z] :=
-    funext fun l => by rw [Fin.fin_one_eq_zero l, Matrix.cons_val_zero]
-  rw [P.boxCoeff_eq_sum N hK]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, N.iteratedCoeff_zero,
-    N.iteratedCoeff_one, PiTensorProduct.lift.tprod, hvec, apply_ite, Matrix.ite_apply, map_zero,
-    Matrix.zero_apply, Subsingleton.elim Fin.elim0 ![]]
+  rw [P.boxCoeff_eq_add_add_sum_of_coeff_eq_zero N (fun k hk => hP k (by omega)), hP 2 le_rfl]
+  simp only [zero_apply, Matrix.zero_apply, Finset.sum_const_zero, add_zero]
 
 /-- **The coefficients of `P ⊠ N` increase a height.** Suppose that the coefficients of `N`
 strictly increase a height `h` on its generators and that those of `δ¹₁` of `P` strictly increase
