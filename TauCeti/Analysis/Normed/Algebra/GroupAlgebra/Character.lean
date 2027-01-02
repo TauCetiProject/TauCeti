@@ -49,7 +49,8 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] [MeasurableSpace G] [OpensM
 
 local notation "A" => L1GroupAlgebra ℂ μ
 
-/-- Integrating against a continuous unitary character, with a positive sign. -/
+/-- For a continuous unitary character `γ`, the continuous linear functional
+`f ↦ ∫ x, f x * γ x ∂μ` on `L¹(μ)`. -/
 def _root_.MeasureTheory.Measure.integratedCharacterCLM (μ : Measure G) (γ : PontryaginDual G) :
     L1GroupAlgebra ℂ μ →L[ℂ] ℂ :=
   (((ContinuousLinearMap.mul ℂ ℂ).lpPairing μ 1 ∞).flip
@@ -67,22 +68,17 @@ def _root_.MeasureTheory.Measure.integratedCharacterCLM (μ : Measure G) (γ : P
 nontrivial. -/
 theorem _root_.PontryaginDual.integratedCharacterCLM_ne_zero [Nontrivial (Lp ℂ 1 μ)]
     (γ : PontryaginDual G) : μ.integratedCharacterCLM γ ≠ 0 := by
-  obtain ⟨s, hs, hpos, hfin⟩ := ((nontrivial_Lp_iff ENNReal.one_ne_top).mp ‹_›).2
-  have hc : Continuous fun x ↦ (γ x : ℂ)⁻¹ := by
-    simp only [← Circle.coe_inv]
-    fun_prop
-  have hf : Integrable (s.indicator fun x ↦ (γ x : ℂ)⁻¹) μ :=
-    (integrable_indicator_iff hs).mpr <| Measure.integrableOn_of_bounded (M := 1) hfin
-      hc.measurable.aestronglyMeasurable (.of_forall fun x ↦ by simp)
-  have he : μ.integratedCharacterCLM γ (ofIntegrable hf) = (μ.real s : ℂ) := by
-    rw [γ.integratedCharacterCLM_apply, ← integral_indicator_one hs, ← integral_complex_ofReal]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_ofConv_ofIntegrable hf] with x hx
-    rw [hx]
-    by_cases hxs : x ∈ s <;> simp [hxs]
-  intro h
-  rw [h, zero_apply, eq_comm, Complex.ofReal_eq_zero, measureReal_eq_zero_iff hfin] at he
-  exact hpos he
+  obtain ⟨s, -, hpos, hfin⟩ := ((nontrivial_Lp_iff ENNReal.one_ne_top).mp ‹_›).2
+  have hc : Continuous fun x ↦ (γ x : ℂ) := by fun_prop
+  obtain ⟨f, hf, hne⟩ :=
+    hc.measurable.aestronglyMeasurable.exists_integrable_integral_mul_ne_zero hpos hfin one_pos
+      fun x _ ↦ (γ x).norm_coe.ge
+  refine fun h ↦ hne ?_
+  have he := γ.integratedCharacterCLM_apply (ofIntegrable hf)
+  rw [h, zero_apply] at he
+  refine (integral_congr_ae ?_).trans he.symm
+  filter_upwards [coeFn_ofConv_ofIntegrable hf] with x hx
+  rw [hx]
 
 end Functional
 
@@ -119,7 +115,8 @@ theorem _root_.PontryaginDual.integratedCharacterCLM_mul (γ : PontryaginDual G)
 variable [μ.IsOpenPosMeasure]
 
 variable (μ) in
-/-- A continuous unitary group character as a nonzero character of the convolution algebra. -/
+/-- For a continuous unitary character `γ` of the group, the character `f ↦ ∫ x, f x * γ x ∂μ` of
+the convolution algebra. -/
 def _root_.MeasureTheory.Measure.integratedCharacter (γ : PontryaginDual G) :
     characterSpace ℂ A :=
   ⟨StrongDual.toWeakDual (μ.integratedCharacterCLM γ),
@@ -141,7 +138,7 @@ the group character. -/
     μ.integratedCharacter γ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
   rw [← CharacterSpace.coe_toCLM, γ.toCLM_integratedCharacter, γ.integratedCharacterCLM_apply]
 
-/-- Covariance of the integrated character under left translation. -/
+/-- Left translation by `x` multiplies the value of the integrated character of `γ` by `γ x`. -/
 theorem _root_.PontryaginDual.integratedCharacter_leftTranslation (γ : PontryaginDual G) (x : G)
     (f : A) :
     μ.integratedCharacter γ (leftTranslation ℂ μ x f) = (γ x : ℂ) * μ.integratedCharacter γ f := by
@@ -181,10 +178,16 @@ private theorem character_leftTranslation (χ : characterSpace ℂ A) {f₀ : A}
     (x : G) (f : A) :
     χ (leftTranslation ℂ μ x f) = χ (leftTranslation ℂ μ x f₀) / χ f₀ * χ f := by
   let φ : Module.Dual ℂ A := (CharacterSpace.toCLM χ).toLinearMap
+  have hφ (g : A) : φ g = χ g := by simp [φ]
   have hker : φ.ker ≤ (φ.comp (leftTranslation ℂ μ x).toLinearEquiv.toLinearMap).ker :=
-    fun _ hg ↦ apply_leftTranslation_eq_zero_of_apply_eq_zero χ hg x
+    fun g hg ↦ by
+      simp only [LinearMap.mem_ker, hφ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+        LinearIsometryEquiv.coe_toLinearEquiv, Function.comp_apply] at hg ⊢
+      exact apply_leftTranslation_eq_zero_of_apply_eq_zero χ hg x
   rw [div_mul_eq_mul_div, eq_div_iff hf₀, mul_comm]
-  exact Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker hker f₀ f
+  simpa only [hφ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearIsometryEquiv.coe_toLinearEquiv, Function.comp_apply] using
+    Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker hker f₀ f
 
 private theorem norm_character_div (χ : characterSpace ℂ A) {f₀ : A} (hf₀ : χ f₀ ≠ 0)
     (x : G) : ‖χ (leftTranslation ℂ μ x f₀) / χ f₀‖ = 1 := by
@@ -265,6 +268,12 @@ def _root_.MeasureTheory.Measure.pontryaginDualEquivCharacterSpace :
     (γ : PontryaginDual G) :
     μ.pontryaginDualEquivCharacterSpace γ = μ.integratedCharacter γ := (rfl)
 
+/-- Two continuous unitary group characters are equal when they give the same character of the
+convolution algebra. -/
+@[simp] theorem _root_.PontryaginDual.integratedCharacter_inj {γ δ : PontryaginDual G} :
+    μ.integratedCharacter γ = μ.integratedCharacter δ ↔ γ = δ :=
+  μ.pontryaginDualEquivCharacterSpace.apply_eq_iff_eq
+
 @[simp] theorem _root_.PontryaginDual.pontryaginDualEquivCharacterSpace_symm_integratedCharacter
     (γ : PontryaginDual G) :
     μ.pontryaginDualEquivCharacterSpace.symm (μ.integratedCharacter γ) = γ :=
@@ -275,8 +284,8 @@ def _root_.MeasureTheory.Measure.pontryaginDualEquivCharacterSpace :
     μ.integratedCharacter (μ.pontryaginDualEquivCharacterSpace.symm χ) = χ :=
   μ.pontryaginDualEquivCharacterSpace.apply_symm_apply χ
 
-/-- The group character corresponding to `χ` gives the covariance of `χ` under left translation at
-every function. -/
+/-- For every `f` and `x`, `χ (L_x f) = γ x * χ f`, where `γ` is the group character corresponding
+to `χ`. -/
 theorem apply_leftTranslation (χ : characterSpace ℂ A) (x : G) (f : A) :
     χ (leftTranslation ℂ μ x f) =
       (μ.pontryaginDualEquivCharacterSpace.symm χ x : ℂ) * χ f := by
@@ -293,7 +302,8 @@ theorem pontryaginDualEquivCharacterSpace_symm_apply (χ : characterSpace ℂ A)
   rw [apply_leftTranslation χ x f, mul_div_cancel_right₀ _ hf]
 
 omit [μ.IsOpenPosMeasure] in
-/-- Pointwise integral characterization of the unique group character. -/
+/-- Every character `χ` of the algebra is integration against a unique continuous unitary character
+`γ`: `χ f = ∫ x, f x * γ x ∂μ` for all `f`. -/
 theorem existsUnique_eq_integral_mul (χ : characterSpace ℂ A) :
     ∃! γ : PontryaginDual G, ∀ f : A, χ f = ∫ x, f.ofConv x * (γ x : ℂ) ∂μ := by
   have : μ.IsOpenPosMeasure := isOpenPosMeasure_of_character χ

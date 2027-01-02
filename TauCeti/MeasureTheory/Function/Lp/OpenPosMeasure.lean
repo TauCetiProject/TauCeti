@@ -11,8 +11,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Basic
 /-!
 # Positivity of a left-invariant measure from a nontrivial Lᵖ space
 
-A nonzero vector in Lᵖ at finite exponent gives a set of finite positive measure.
-Inner regularity gives a compact witness to positivity on open sets.
+If `Lp E p μ` has a nonzero element for some `p ≠ ∞` and `μ` is a left-invariant measure on a
+topological group that is inner regular on sets of finite measure, then `μ` is positive on every
+nonempty open set.
 -/
 
 public section
