@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.Convolution
+import TauCeti.Analysis.Normed.Module.FiniteSum
 
 /-!
 # Sums of convolutions of Schwartz functions
@@ -47,15 +48,9 @@ theorem integral_norm_sum_convolution_sq_le {H : Type*} [NormedAddCommGroup H]
       ((𝓕 (h i)).memLp 2 two_ne_zero)
   -- The Cauchy–Schwarz inequality at a point of the Fourier side.
   have hle (ξ : E) : ‖∑ i ∈ s, 𝓕 (k i) ξ • 𝓕 (h i) ξ‖ ^ 2 ≤ C * ∑ i ∈ s, ‖𝓕 (h i) ξ‖ ^ 2 :=
-    calc ‖∑ i ∈ s, 𝓕 (k i) ξ • 𝓕 (h i) ξ‖ ^ 2
-      _ ≤ (∑ i ∈ s, ‖𝓕 (k i) ξ‖ * ‖𝓕 (h i) ξ‖) ^ 2 := by
-        gcongr
-        exact norm_sum_le_of_le s fun i _ ↦ (norm_smul _ _).le
-      _ ≤ (∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2) * ∑ i ∈ s, ‖𝓕 (h i) ξ‖ ^ 2 :=
-        Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-      _ ≤ C * ∑ i ∈ s, ‖𝓕 (h i) ξ‖ ^ 2 := by
-        gcongr
-        exact hk ξ
+    (TauCeti.norm_sum_smul_sq_le s (fun i ↦ 𝓕 (k i) ξ) fun i ↦ 𝓕 (h i) ξ).trans <| by
+      gcongr
+      exact hk ξ
   rw [← integral_norm_sq_fourier]
   simp only [hF]
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _)

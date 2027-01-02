@@ -11,6 +11,8 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Process.ContinuousAE
+import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Adapted weighted quadratic sums converge to time integrals
@@ -162,10 +164,8 @@ private theorem tendstoInMeasure_sum_mul_sq_sub_of_memLp (hB : IsFilteredPreBrow
     fun ε hε ↦ (h ε hε).mono_left hlim.le_comap
   have hlim : Tendsto δ (comap δ (𝓝 0)) (𝓝 0) := tendsto_comap
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b := by
-    constructor
-    · simpa [ha k] using ht k (Nat.zero_le _) hi (Nat.zero_le i)
-    · simpa [hb k] using ht k hi self_mem_Iic hi
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b :=
+    (ht k).mem_Icc_of_map_zero_of_map_last (ha k) (hb k) hi
   have hcenter := hB.tendstoInMeasure_sum_mul_sq_sub_sub ht
     (fun k i hi ↦ hH _ (hmem k i hi.le))
     (fun k i hi ↦ hHi _ (hmem k i hi.le))
@@ -224,14 +224,10 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
     exact tendsto_of_isEmpty
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b :=
-    ⟨by simpa [ha k] using ht k (Nat.zero_le _) hi (Nat.zero_le i),
-      by simpa [hb k] using ht k hi self_mem_Iic hi⟩
+    (ht k).mem_Icc_of_map_zero_of_map_last (ha k) (hb k) hi
   have hab : a ≤ b := (hmem k₀ 0 (Nat.zero_le _)).1.trans (hmem k₀ 0 (Nat.zero_le _)).2
   -- Freezing the weight outside `[a, b]` makes its paths continuous at all times.
-  let π (u : ℝ≥0) : ℝ≥0 := max a (min b u)
-  have hπ (u : ℝ≥0) : π u ∈ Icc a b := ⟨le_max_left _ _, max_le hab (min_le_left _ _)⟩
-  have hπ_eq {u : ℝ≥0} (hu : u ∈ Icc a b) : π u = u := by
-    simp only [π, min_eq_right hu.2, max_eq_right hu.1]
+  obtain ⟨π, hπc, hπ, hπ_eq⟩ := TauCeti.exists_continuous_retraction_Icc hab
   have hHm {u : ℝ≥0} (hu : u ∈ Icc a b) : Measurable (H u) := (hH u hu).mono (ℱ.le u) le_rfl
   -- On the events where the frozen weight is bounded by `R` up to `b`, it agrees with its
   -- truncation at level `R`, so bounded functions of the weight suffice.
@@ -240,8 +236,7 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
       g (H (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2)
     (f' := fun g ω ↦ ∫ u in (a : ℝ)..b, g (H u.toNNReal ω)) (g := fun x ↦ x)
     (fun u ↦ hHm (hπ u))
-    (hcont.mono fun ω hω ↦ hω.comp_continuous
-      (continuous_const.max (continuous_const.min continuous_id)) hπ) b
+    (hcont.mono fun ω hω ↦ hω.comp_continuous hπc hπ) b
     (fun g₁ g₂ ω hω ↦ ?_) (fun g hg ⟨C, hC⟩ ↦ ?_) continuous_id'
   · have hω' {u : ℝ≥0} (hu : u ∈ Icc a b) : g₁ (H u ω) = g₂ (H u ω) := by
       simpa only [hπ_eq hu] using hω u hu.2
