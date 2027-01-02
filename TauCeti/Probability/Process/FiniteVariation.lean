@@ -59,9 +59,8 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   finite variation (`TauCeti.HasFiniteVariation.variationProcess`). If the index also has a least
   element, so do the positive and negative variation processes of a real process of finite
   variation (`TauCeti.HasFiniteVariation.posVariationProcess`,
-  `TauCeti.HasFiniteVariation.negVariationProcess`). With a least element, the variation of a path
-  up to time `t` is right-continuous in `t`
-  (`TauCeti.HasFiniteVariation.isRightContinuous_eVariationOn_Iic`).
+  `TauCeti.HasFiniteVariation.negVariationProcess`). The variation of a path up to time `t` is
+  right-continuous in `t` (`TauCeti.HasFiniteVariation.isRightContinuous_eVariationOn_Iic`).
 
 ## References
 
@@ -307,6 +306,13 @@ theorem HasFiniteVariation.variationProcess [PseudoEMetricSpace E] {X : ι → �
     fun ω ↦ (hX.locallyBoundedVariationOn ω).isRightContinuous_variationProcess
       (hX.isRightContinuous ω) a
 
+/-- For a process of finite variation, the variation of a path up to time `t` is right-continuous
+in `t`. -/
+theorem HasFiniteVariation.isRightContinuous_eVariationOn_Iic [PseudoEMetricSpace E]
+    {X : ι → Ω → E} (hv : HasFiniteVariation X) (ω : Ω) :
+    IsRightContinuous fun t ↦ eVariationOn (X · ω) (Iic t) :=
+  (hv.locallyBoundedVariationOn ω).isRightContinuous_eVariationOn_Iic (hv.isRightContinuous ω)
+
 variable [OrderBot ι] {A : ι → Ω → ℝ}
 
 /-- The positive variation process of a real process of finite variation has finite variation. -/
@@ -324,18 +330,6 @@ theorem HasFiniteVariation.negVariationProcess (hA : HasFiniteVariation A) :
     (fun ω ↦ (hA.locallyBoundedVariationOn ω).monotone_negVariationProcess)
     fun ω ↦ (hA.locallyBoundedVariationOn ω).isRightContinuous_negVariationProcess
       (hA.isRightContinuous ω)
-
-/-- For a process of finite variation, the variation of a path up to time `t` is right-continuous
-in `t`. -/
-theorem HasFiniteVariation.isRightContinuous_eVariationOn_Iic [PseudoEMetricSpace E]
-    {X : ι → Ω → E} (hv : HasFiniteVariation X) (ω : Ω) :
-    IsRightContinuous fun t ↦ eVariationOn (X · ω) (Iic t) := by
-  have heq (t : ι) : eVariationOn (X · ω) (Iic t) =
-      ENNReal.ofReal (TauCeti.variationProcess X ⊥ t ω) := by
-    simpa [Icc_bot] using
-      (hv.locallyBoundedVariationOn ω).eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥ ⊥ t
-  simpa only [heq, Function.comp_def] using
-    ((hv.variationProcess ⊥).isRightContinuous ω).continuous_comp ENNReal.continuous_ofReal
 
 end VariationProcess
 

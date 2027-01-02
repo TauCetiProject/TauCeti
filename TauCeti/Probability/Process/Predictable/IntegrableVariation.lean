@@ -59,15 +59,9 @@ theorem isPredictableTime_leastGE_eVariationOn (hX : IsStronglyPredictable 𝓕 
   have hV : IsStronglyPredictable 𝓕 fun t ω ↦ eVariationOn (X · ω) (Iic t) := by
     simpa only [Icc_bot] using hX.eVariationOn_Icc (a := ⊥)
       fun ω ↦ (hv.isRightContinuous ω).isRightContinuousOn
-  have heq : {p : ι × Ω | leastGE (fun t ω ↦ eVariationOn (X · ω) (Iic t)) r p.2 ≤ p.1} =
-      {p | r ≤ eVariationOn (X · p.2) (Iic p.1)} := by
-    ext p
-    exact (Monotone.hittingAfter_le_iff
-      (fun _ _ hst ↦ eVariationOn.mono _ (Iic_subset_Iic.2 hst))
-      (hv.isRightContinuous_eVariationOn_Iic p.2) isClosed_Ici (IsUpperSet.Ici r)).trans
-        (and_iff_right bot_le)
-  rw [isPredictableTime_iff, heq]
-  exact measurableSet_le measurable_const hV.measurable
+  exact isPredictableTime_hittingAfter_of_monotone hV.measurable
+    (fun _ _ _ hst ↦ eVariationOn.mono _ (Iic_subset_Iic.2 hst))
+    hv.isRightContinuous_eVariationOn_Iic isClosed_Ici (IsUpperSet.Ici r)
 
 omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
 /-- The variation of a predictable process of finite variation is at most `n` up to a time which

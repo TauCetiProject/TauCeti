@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.Process.Stopping
+public import TauCeti.Probability.Process.Predictable.Time
 import TauCeti.Probability.Process.HittingTime
 
 /-!
@@ -23,7 +24,9 @@ filtration, with no countability of the time index and no right-continuity or co
 filtration (`MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_monotone`). The main instance is
 the first time at which a nondecreasing right-continuous `[0, ∞]`-valued process reaches a level
 `[c, ∞]`, as for the localizing times of a control process in Métivier's construction of the
-stochastic integral.
+stochastic integral. For a process which is predictable, jointly in time and `ω`, the hitting time
+from the least time `⊥` is a predictable time
+(`MeasureTheory.isPredictableTime_hittingAfter_of_monotone`).
 
 ## Main statements
 
@@ -31,6 +34,9 @@ stochastic integral.
   set `s`, `hittingAfter f s n ≤ t ↔ n ≤ t ∧ f t ∈ s`.
 * `MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_monotone`: the hitting time of a closed
   upper set by an adapted process with nondecreasing right-continuous paths is a stopping time.
+* `MeasureTheory.isPredictableTime_hittingAfter_of_monotone`: the hitting time from `⊥` of a closed
+  upper set by a predictable process with nondecreasing right-continuous paths is a predictable
+  time.
 
 ## References
 
@@ -90,3 +96,24 @@ theorem isStoppingTime_hittingAfter_of_monotone (hX : Adapted 𝓕 X)
   · simp only [hnt, false_and, ofPred_false, MeasurableSet.empty]
 
 end MeasureTheory.Adapted
+
+namespace MeasureTheory
+
+variable {ι β Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [Preorder β] [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
+  {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {X : ι → Ω → β} {s : Set β}
+
+/-- The first time at which a predictable process with nondecreasing right-continuous paths is in a
+closed upper set `s` is a predictable time. -/
+theorem isPredictableTime_hittingAfter_of_monotone
+    (hX : Measurable[𝓕.predictable] (Function.uncurry X)) (hX_mono : ∀ ω, Monotone (X · ω))
+    (hX_rc : ∀ ω, IsRightContinuous (X · ω)) (hs : IsClosed s) (hs_up : IsUpperSet s) :
+    IsPredictableTime 𝓕 fun ω ↦ Function.hittingAfter (X · ω) s ⊥ := by
+  have h_eq : {p : ι × Ω | Function.hittingAfter (X · p.2) s ⊥ ≤ p.1} =
+      Function.uncurry X ⁻¹' s := by
+    ext p
+    exact ((hX_mono p.2).hittingAfter_le_iff (hX_rc p.2) hs hs_up).trans (and_iff_right bot_le)
+  rw [isPredictableTime_iff, h_eq]
+  exact hX hs.measurableSet
+
+end MeasureTheory

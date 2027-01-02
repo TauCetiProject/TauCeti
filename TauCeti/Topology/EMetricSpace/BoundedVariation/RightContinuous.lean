@@ -32,7 +32,8 @@ A function of locally bounded variation with values in a complete space has left
 (`LocallyBoundedVariationOn.exists_tendsto_nhdsLT`), so it is càdlàg as soon as it is
 right-continuous (`LocallyBoundedVariationOn.isCadlag`), and its cumulative variation is
 right-continuous when the function is
-(`LocallyBoundedVariationOn.isRightContinuous_variationOnFromTo`).
+(`LocallyBoundedVariationOn.isRightContinuous_variationOnFromTo`), and so is the variation up to
+`t` as a function of `t` (`LocallyBoundedVariationOn.isRightContinuous_eVariationOn_Iic`).
 
 ## Provenance
 
@@ -182,5 +183,23 @@ theorem isRightContinuous_variationOnFromTo (hf : LocallyBoundedVariationOn f un
     rw [hf.variationOnFromTo_eq_add_toReal_eVariationOn_Icc (mem_univ a) (subset_univ _) hy,
       variationOnFromTo.eq_of_le _ _ hy, inter_eq_right.2 Icc_subset_Ici_self]
   exact (continuousWithinAt_const.add hx).congr heq (heq x self_mem_Ici)
+
+/-- The variation up to `t` of a right-continuous function of locally bounded variation is
+right-continuous in `t`. -/
+theorem isRightContinuous_eVariationOn_Iic (hf : LocallyBoundedVariationOn f univ)
+    (hc : IsRightContinuous f) : IsRightContinuous fun t ↦ eVariationOn f (Iic t) := by
+  refine isRightContinuous_iff_continuousWithinAt_Ici.2 fun x ↦ ?_
+  -- From `x` on, the variation up to `y` is that up to `x` plus the one between `x` and `y`.
+  have heq (y : α) (hy : y ∈ Ici x) : eVariationOn f (Iic y) =
+      eVariationOn f (Iic x) + ENNReal.ofReal (variationOnFromTo f univ x y) := by
+    have hfin : eVariationOn f (Icc x y) ≠ ∞ := by
+      simpa [BoundedVariationOn] using hf x y (mem_univ _) (mem_univ _)
+    rw [variationOnFromTo.eq_of_le _ _ hy, univ_inter, ENNReal.ofReal_toReal hfin,
+      ← eVariationOn.union f isGreatest_Iic (isLeast_Icc hy), Iic_union_Icc_eq_Iic hy]
+  have hx := isRightContinuous_iff_continuousWithinAt_Ici.1
+    (hf.isRightContinuous_variationOnFromTo hc x) x
+  exact (continuousWithinAt_const.add
+    (ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt hx)).congr heq
+      (heq x self_mem_Ici)
 
 end LocallyBoundedVariationOn
