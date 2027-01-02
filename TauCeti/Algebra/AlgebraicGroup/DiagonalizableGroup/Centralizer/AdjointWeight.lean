@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.InfinitesimalNeighborhood
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
 # The intersection of the kernels of the roots is central
