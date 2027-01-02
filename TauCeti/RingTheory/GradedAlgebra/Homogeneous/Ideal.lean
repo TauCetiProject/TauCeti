@@ -213,11 +213,9 @@ theorem mem_span_iff_of_isAddRightRegular {i : ι} (hi : IsAddRightRegular i) {P
   | mem y hy =>
     intro r
     -- In degree `i`, only the degree-zero component of `r` contributes.
-    have : (decompose 𝒜 (r * y) i : A) = decompose 𝒜 r 0 * y := by
-      rw [decompose_mul, decompose_of_mem 𝒜 (hP y hy)]
-      exact coe_mul_of_apply_aux _ _ _ fun j ↦
-        ⟨fun h ↦ hi (h.trans (zero_add i).symm), fun h ↦ h ▸ zero_add i⟩
-    exact this ▸ hmul _ (SetLike.coe_mem _) y hy
+    have h := coe_decompose_smul_add_of_isAddRightRegular 𝒜 𝒜 (a := r) (i := 0) hi (hP y hy)
+    rw [zero_add, smul_eq_mul] at h
+    exact h ▸ hmul _ (SetLike.coe_mem _) y hy
   | zero => simp
   | add y z _ _ hy hz => exact fun r ↦ by simpa [mul_add] using add_mem (hy r) (hz r)
   | smul s y _ hy => exact fun r ↦ by simpa [mul_assoc] using hy (r * s)

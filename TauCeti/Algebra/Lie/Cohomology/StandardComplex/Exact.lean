@@ -259,8 +259,8 @@ private theorem exists_d_sub_mem_filtration (k : ℕ) {p : ℤ}
     rw [map_zero, zero_sub, neg_mem_iff]
     have h0 : (pbwSymbol R L 0).rTensor _ w = 0 := by
       rw [← hdeg, ← ht,
-        (SymmetricAlgebra.ι R L).rTensor_proj_baseChangeKoszulDifferential_of_not_le
-          (SymmetricAlgebra.ι_mem_homogeneousSubmodule R L) (not_le.2 zero_lt_one)]
+        (SymmetricAlgebra.ι R L).rTensor_proj_baseChangeKoszulDifferential_eq_zero
+          (SymmetricAlgebra.ι_mem_homogeneousSubmodule R L) Nat.add_one_ne_zero]
     exact (rTensor_pbwSymbol_eq_zero_iff w).1 h0
   | succ m =>
     -- Lift the degree-`m` component of `t` to `v`; then `d v - y` has symbol zero.
@@ -273,7 +273,7 @@ private theorem exists_d_sub_mem_filtration (k : ℕ) {p : ℤ}
     · rw [← hv'd, ← map_sub]
       refine (rTensor_pbwSymbol_eq_zero_iff _).1 ?_
       rw [map_sub, hv'σ, hv, ← (SymmetricAlgebra.ι R L).rTensor_proj_baseChangeKoszulDifferential
-        (SymmetricAlgebra.ι_mem_homogeneousSubmodule R L), ht, hdeg, sub_self]
+        (SymmetricAlgebra.ι_mem_homogeneousSubmodule R L) (.all 1), ht, hdeg, sub_self]
 
 /-- **The differentials of the standard complex are exact.** For a Lie algebra `L` that is free
 over `R`, the differentials `U(L) ⊗ ⋀ᵏ⁺² L → U(L) ⊗ ⋀ᵏ⁺¹ L → U(L) ⊗ ⋀ᵏ L` are exact. -/

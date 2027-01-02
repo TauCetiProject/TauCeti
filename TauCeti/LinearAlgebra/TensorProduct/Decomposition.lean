@@ -23,6 +23,10 @@ this file records the symmetric two-factor consequence for internal decompositio
 
 ## Main results
 
+* `TauCeti.DirectSum.rTensor_homogeneousProj_rTensor_subtype` and
+  `TauCeti.DirectSum.rTensor_subtype_rTensor_homogeneousProj`: for a decomposition of the first
+  factor, the two composites of the projection `M ⊗ N → 𝒜 i ⊗ N` and the map `𝒜 i ⊗ N → M ⊗ N` are
+  the identity and the projection of `M` onto `𝒜 i` tensored with `N`.
 * `TauCeti.DirectSum.map_homogeneousProj_comp_mapIncl` and `TauCeti.DirectSum.mapIncl_injective`:
   for decompositions of both factors, the tensor product of the homogeneous projections is a left
   inverse of the inclusion of `𝒜 i ⊗ ℬ k`, which is therefore injective.
@@ -43,6 +47,25 @@ variable {ι κ R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [
   [Module R N] [DecidableEq ι] [DecidableEq κ]
   (𝒜 : ι → Submodule R M) [DirectSum.Decomposition 𝒜]
   (ℬ : κ → Submodule R N) [DirectSum.Decomposition ℬ]
+
+omit [DecidableEq κ] in
+/-- The projection `M ⊗[R] N → 𝒜 i ⊗[R] N` is a left inverse of the map induced by the inclusion of
+`𝒜 i`. -/
+@[simp]
+theorem rTensor_homogeneousProj_rTensor_subtype (i : ι) (x : 𝒜 i ⊗[R] N) :
+    (homogeneousProj 𝒜 i).rTensor N ((𝒜 i).subtype.rTensor N x) = x := by
+  rw [← LinearMap.rTensor_comp_apply, homogeneousProj_comp_subtype, LinearMap.rTensor_id,
+    LinearMap.id_apply]
+
+omit [DecidableEq κ] in
+/-- Let `p` be the projection of `M` onto `𝒜 i`, as an endomorphism of `M`, for example
+`TauCeti.homogeneousComponent` or `GradedAlgebra.proj`. Then `p` tensored with `N` is the projection
+`M ⊗[R] N → 𝒜 i ⊗[R] N` followed by the map induced by the inclusion of `𝒜 i`. -/
+theorem rTensor_subtype_rTensor_homogeneousProj {i : ι} {p : M →ₗ[R] M}
+    (hp : ∀ x, p x = _root_.DirectSum.decompose 𝒜 x i) (x : M ⊗[R] N) :
+    (𝒜 i).subtype.rTensor N ((homogeneousProj 𝒜 i).rTensor N x) = p.rTensor N x := by
+  have h : (𝒜 i).subtype ∘ₗ homogeneousProj 𝒜 i = p := LinearMap.ext fun x ↦ by simp [hp]
+  rw [← LinearMap.rTensor_comp_apply, h]
 
 /-- For decompositions of both factors, tensoring the homogeneous projections onto `𝒜 i` and
 `ℬ k` gives a left inverse of the inclusion `𝒜 i ⊗[R] ℬ k → M ⊗[R] N`. -/
