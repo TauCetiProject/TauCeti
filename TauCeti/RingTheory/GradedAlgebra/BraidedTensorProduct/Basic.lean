@@ -184,6 +184,12 @@ def ofLinearEquiv : A ⊗[R] B ≃ₗ[R] BraidedTensorProduct R 𝒜 ℬ χ wher
     (r • x).toTensorProduct = r • x.toTensorProduct :=
   toTensorProduct_of 𝒜 ℬ χ _
 
+/-- The underlying tensor of a finite sum is the sum of the underlying tensors. -/
+@[simp] theorem toTensorProduct_sum {ι : Type*} (s : Finset ι)
+    (f : ι → BraidedTensorProduct R 𝒜 ℬ χ) :
+    (∑ i ∈ s, f i).toTensorProduct = ∑ i ∈ s, (f i).toTensorProduct :=
+  map_sum (ofLinearEquiv 𝒜 ℬ χ).symm f s
+
 /-- Form the pure tensor `a ⊗ₜ b` inside `BraidedTensorProduct R 𝒜 ℬ χ`. -/
 def tmul (a : A) (b : B) : BraidedTensorProduct R 𝒜 ℬ χ := of 𝒜 ℬ χ (a ⊗ₜ[R] b)
 
@@ -223,6 +229,16 @@ theorem tmulBilinear_def :
 
 @[simp] theorem zero_tmul (b : B) : tmul 𝒜 ℬ χ 0 b = 0 := by
   simpa only [tmulBilinear_apply] using LinearMap.map_zero₂ (tmulBilinear 𝒜 ℬ χ) b
+
+/-- Pure tensors are additive over finite sums in the left factor. -/
+theorem sum_tmul {ι : Type*} (s : Finset ι) (f : ι → A) (b : B) :
+    tmul 𝒜 ℬ χ (∑ i ∈ s, f i) b = ∑ i ∈ s, tmul 𝒜 ℬ χ (f i) b := by
+  simpa only [tmulBilinear_apply] using LinearMap.map_sum₂ (tmulBilinear 𝒜 ℬ χ) s f b
+
+/-- Pure tensors are additive over finite sums in the right factor. -/
+theorem tmul_sum {ι : Type*} (s : Finset ι) (a : A) (f : ι → B) :
+    tmul 𝒜 ℬ χ a (∑ i ∈ s, f i) = ∑ i ∈ s, tmul 𝒜 ℬ χ a (f i) := by
+  simpa only [tmulBilinear_apply] using map_sum (tmulBilinear 𝒜 ℬ χ a) f s
 
 /-- Induction principle for `BraidedTensorProduct R 𝒜 ℬ χ` reducing to pure tensors
 `tmul 𝒜 ℬ χ a b` and sums, mirroring `TensorProduct.inductionOn`. -/
