@@ -32,9 +32,16 @@ sequence tends to `0` uniformly over compact sets of positions and nonzero frequ
 homogeneous symbol that is not injective, or not surjective, at a nonzero covector is almost a zero
 divisor, uniformly on the unit covectors.
 
+Two of these symbols already give interpolation at two covectors `ξ₀`, `ξ₁` at `x₀` on distinct
+rays: since `a₁ = q a₀` at `ξ₁` for some `q < 1`, the symbol `(1 - q)⁻¹ (a₁ - q a₀)` equals `L` at
+`ξ₀` and vanishes at `ξ₁`. Sums of such symbols take prescribed values at `ξ₀` and `ξ₁`
+(`TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_eq`).
+
 ## Main results
 
 * `TauCeti.exists_concentrating_mem_sectionHomogeneousCotangentSymbols`: the symbols `a_k`.
+* `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_eq`: a smooth
+  homogeneous symbol of any degree can take prescribed values at two covectors on distinct rays.
 * `TauCeti.exists_forall_apply_eq_smul_of_concentrating`: the images of the `a_k` under linear maps
   that annihilate `L` along the ray decay geometrically everywhere.
 * `TauCeti.eventually_forall_norm_chartFrameReading_lt_of_geometric`: a sequence of continuous
@@ -261,5 +268,46 @@ theorem exists_concentrating_mem_sectionHomogeneousCotangentSymbols (x₀ : M)
   · ext u
     rw [LinearMap.smul_apply, hσ k hx hξ, hσ 0 hx hξ, pow_zero, Complex.ofReal_one, one_smul,
       smul_comm]
+
+/-- **Interpolation at two covectors on distinct rays.** For covectors `ξ₀`, `ξ₁` at `x₀` that are
+not on the same ray, in particular nonzero, every real `m` and linear maps
+`L₀, L₁ : E_{x₀} → F_{x₀}` there is a smooth homogeneous symbol of degree `m` with value `L₀` at
+`ξ₀` and `L₁` at `ξ₁`. On a common ray homogeneity relates the two values. -/
+theorem exists_mem_sectionHomogeneousCotangentSymbols_apply_eq_and_apply_eq (m : ℝ) (x₀ : M)
+    {ξ₀ ξ₁ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x₀ →L[ℝ] ℝ} (h : ¬ SameRay ℝ ξ₀ ξ₁)
+    (L₀ L₁ : E x₀ →ₗ[ℂ] F x₀) :
+    ∃ s ∈ sectionHomogeneousCotangentSymbols n V E W F m, s x₀ ξ₀ = L₀ ∧ s x₀ ξ₁ = L₁ := by
+  have hξ₀ : ξ₀ ≠ 0 := fun h0 ↦ h (h0 ▸ SameRay.zero_left _)
+  have hξ₁ : ξ₁ ≠ 0 := fun h0 ↦ h (h0 ▸ SameRay.zero_right _)
+  -- In degree `0`, with value `0` at `η`: the combination `(1 - q)⁻¹ (a₁ - q a₀)` of two
+  -- concentrating symbols, where `a₁ = q a₀` at `η`.
+  have key {ξ η : TangentSpace 𝓘(ℝ, CoordinateSpace n) x₀ →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+      (hξη : ¬ SameRay ℝ ξ η) (L : E x₀ →ₗ[ℂ] F x₀) :
+      ∃ s ∈ sectionHomogeneousCotangentSymbols n V E W F 0, s x₀ ξ = L ∧ s x₀ η = 0 := by
+    obtain ⟨a, ha, haL, hdecay⟩ :=
+      exists_concentrating_mem_sectionHomogeneousCotangentSymbols (V := V) (W := W) x₀ hξ L
+    have haξ (k : ℕ) : a k x₀ ξ = L := by simpa using haL k 1 one_pos
+    obtain ⟨r, hr, hη⟩ | ⟨q, hq, hη⟩ := hdecay x₀ η
+    · -- `η` is not on the ray of `ξ`.
+      exact absurd (eq_of_heq (Sigma.mk.inj hη).2 ▸ SameRay.sameRay_pos_smul_right ξ hr) hξη
+    · have hq1 : (1 - q : ℂ) ≠ 0 := by
+        exact_mod_cast (sub_pos.2 hq.2).ne'
+      refine ⟨(1 - q : ℂ)⁻¹ • (a 1 - (q : ℂ) • a 0), Submodule.smul_mem _ _
+        (sub_mem (ha 1) (Submodule.smul_mem _ _ (ha 0))), ?_, ?_⟩
+      · simp only [Pi.smul_apply, Pi.sub_apply, haξ]
+        rw [show L - (q : ℂ) • L = (1 - q : ℂ) • L by module, inv_smul_smul₀ hq1]
+      · simp [hη 1]
+  -- Multiply by a scalar symbol of degree `m` that vanishes neither at `ξ₀` nor at `ξ₁`.
+  obtain ⟨A, -, hA⟩ :=
+    exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_ne_zero (n := n) m x₀
+  obtain ⟨s, hs, hs₀, hs₁⟩ := key hξ₀ h ((classicalPrincipalSymbol m A x₀ ξ₀)⁻¹ • L₀)
+  obtain ⟨s', hs', hs₁', hs₀'⟩ :=
+    key hξ₁ (mt SameRay.symm h) ((classicalPrincipalSymbol m A x₀ ξ₁)⁻¹ • L₁)
+  have hmem := smul_mem_sectionHomogeneousCotangentSymbols
+    (classicalPrincipalSymbol_mem_homogeneousCotangentSymbols (m := m) (P := A)) (add_mem hs hs')
+  rw [add_zero] at hmem
+  refine ⟨_, hmem, ?_, ?_⟩
+  · simp [hs₀, hs₀', smul_inv_smul₀ (hA ξ₀ hξ₀)]
+  · simp [hs₁, hs₁', smul_inv_smul₀ (hA ξ₁ hξ₁)]
 
 end TauCeti

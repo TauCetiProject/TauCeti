@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
@@ -45,7 +44,14 @@ distributional sections fixed by conjugation, and on them it is the action of `D
 of `D` extends `D` from smooth sections, compactly supported or not, is compatible with composition,
 and is the usual action when `D` is a differential operator. It does not enlarge wave front sets,
 since neither `D_ℂ` nor the passage between `v` and `1 ⊗ v` does, and microlocal elliptic
-regularity holds for it with the characteristic set of `D_ℂ`.
+regularity holds for it with the characteristic set of `D_ℂ`, which is symmetric under `ξ ↦ -ξ`
+(`TauCeti.mk_neg_mem_sectionClassicalCharacteristicSet_complexifyLinearMap_iff`).
+
+Real operators are also obtained from arbitrary operators between the complexified bundles by taking
+real or imaginary parts: for `P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)` the action of `s ↦ Re (P (1 ⊗ s))` on
+distributional sections is `v ↦ Re (P (1 ⊗ v))`, and similarly for imaginary parts
+(`TauCeti.BundleTest.extendBundleDistributionCLM_realPartLinearMap_comp`,
+`TauCeti.BundleTest.extendBundleDistributionCLM_imaginaryPartLinearMap_comp`).
 
 ## Main definitions
 
@@ -60,6 +66,9 @@ regularity holds for it with the characteristic set of `D_ℂ`.
   `TauCeti.BundleTest.realPartCLM_extendBundleDistributionCLM_complexifyLinearMap`,
   `TauCeti.BundleTest.imaginaryPartCLM_extendBundleDistributionCLM_complexifyLinearMap`:
   `D_ℂ (1 ⊗ v) = 1 ⊗ D v`, `Re (D_ℂ u) = D (Re u)` and `Im (D_ℂ u) = D (Im u)`.
+* `TauCeti.BundleTest.extendBundleDistributionCLM_realPartLinearMap_comp`,
+  `TauCeti.BundleTest.extendBundleDistributionCLM_imaginaryPartLinearMap_comp`: the actions of the
+  real and imaginary parts of an operator between complexified bundles.
 * `TauCeti.BundleTest.extendBundleDistributionCLM_realSectionPseudodifferentialCLM_ofSection`: the
   action of `D` on distributional sections extends `D`.
 * `waveFrontSet_extendBundleDistributionCLM_realSectionPseudodifferentialCLM_subset`,
@@ -70,7 +79,7 @@ regularity holds for it with the characteristic set of `D_ℂ`.
 * `waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_real_union`,
   `sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_real_union`, in the
   namespace `TauCeti.BundleTest`: **microlocal elliptic regularity**,
-  `WF(v) ⊆ WF(D v) ∪ Char(D_ℂ) ∪ -Char(D_ℂ)`, and its `H^s` form.
+  `WF(v) ⊆ WF(D v) ∪ Char(D_ℂ)`, and its `H^s` form.
 
 ## References
 
@@ -85,7 +94,7 @@ public section
 
 noncomputable section
 
-open Bundle ContMDiffSection
+open Bundle ContMDiffSection Set
 open scoped ContDiff Manifold TensorProduct CompactConvergenceCLM
 
 namespace TauCeti.BundleTest
@@ -416,6 +425,64 @@ theorem imaginaryPartCLM_extendBundleDistributionCLM_complexifyLinearMap
       ⟨_, isDensityTranspose_densityTranspose_realSectionPseudodifferentialCLM hD⟩
       ⟨_, isDensityTranspose_imaginaryPartCLM⟩ u
 
+/-- **The action of the real part of an operator.** For a classical pseudodifferential operator
+`P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)`, the real operator `s ↦ Re (P (1 ⊗ s))` acts on the distributional
+sections of `V` by `v ↦ Re (P (1 ⊗ v))`. -/
+theorem extendBundleDistributionCLM_realPartLinearMap_comp
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hD : complexifyLinearMap (realPartLinearMap 𝓘(ℝ, CoordinateSpace n) G ∞ W ∘ₗ
+        P.restrictScalars ℝ ∘ₗ oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V) ∈
+      sectionClassicalPseudodifferentialOperators m :=
+        complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
+          hP)
+    (v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V) :
+    (realSectionPseudodifferentialCLM _ hD).extendBundleDistributionCLM v =
+      BundleDistribution.realPartCLM
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+          (BundleDistribution.oneTmulCLM v)) := by
+  have hPt := isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+  have key : realSectionPseudodifferentialCLM _ hD =
+      realPartCLM ∘L sectionPseudodifferentialCLM P hP ∘L oneTmulCLM := by
+    ext s x
+    simp
+  rw [key, ContinuousLinearMap.extendBundleDistributionCLM_comp ⟨_, isDensityTranspose_realPartCLM⟩
+      ⟨_, hPt.comp isDensityTranspose_oneTmulCLM⟩,
+    ContinuousLinearMap.extendBundleDistributionCLM_comp ⟨_, hPt⟩
+      ⟨_, isDensityTranspose_oneTmulCLM⟩,
+    extendBundleDistributionCLM_realPartCLM, extendBundleDistributionCLM_oneTmulCLM]
+  rfl
+
+/-- **The action of the imaginary part of an operator.** For a classical pseudodifferential operator
+`P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)`, the real operator `s ↦ Im (P (1 ⊗ s))` acts on the distributional
+sections of `V` by `v ↦ Im (P (1 ⊗ v))`. -/
+theorem extendBundleDistributionCLM_imaginaryPartLinearMap_comp
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hD : complexifyLinearMap (imaginaryPartLinearMap 𝓘(ℝ, CoordinateSpace n) G ∞ W ∘ₗ
+        P.restrictScalars ℝ ∘ₗ oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V) ∈
+      sectionClassicalPseudodifferentialOperators m :=
+    complexifyLinearMap_imaginaryPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators
+      hP)
+    (v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V) :
+    (realSectionPseudodifferentialCLM _ hD).extendBundleDistributionCLM v =
+      BundleDistribution.imaginaryPartCLM
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+          (BundleDistribution.oneTmulCLM v)) := by
+  have hPt := isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+  have key : realSectionPseudodifferentialCLM _ hD =
+      imaginaryPartCLM ∘L sectionPseudodifferentialCLM P hP ∘L oneTmulCLM := by
+    ext s x
+    simp
+  rw [key, ContinuousLinearMap.extendBundleDistributionCLM_comp
+      ⟨_, isDensityTranspose_imaginaryPartCLM⟩ ⟨_, hPt.comp isDensityTranspose_oneTmulCLM⟩,
+    ContinuousLinearMap.extendBundleDistributionCLM_comp ⟨_, hPt⟩
+      ⟨_, isDensityTranspose_oneTmulCLM⟩,
+    extendBundleDistributionCLM_imaginaryPartCLM, extendBundleDistributionCLM_oneTmulCLM]
+  rfl
+
 /-- The action of a real operator on distributional sections extends the operator: it sends the
 distributional section of a smooth section `s` of `V`, compactly supported or not, to that of
 `D s`. -/
@@ -551,40 +618,39 @@ theorem singularSupport_extendBundleDistributionCLM_realSectionPseudodifferentia
 
 /-- **Microlocal elliptic regularity for real operators.** For a real operator `D : Γ(V) → Γ(W)`
 whose complexification `D_ℂ` is a classical pseudodifferential operator, and a distributional
-section `v` of `V`, `WF(v) ⊆ WF(D v) ∪ Char(D_ℂ) ∪ -Char(D_ℂ)`, where `-Char(D_ℂ)` consists of the
-covectors `ξ` with `-ξ ∈ Char(D_ℂ)`. -/
+section `v` of `V`, `WF(v) ⊆ WF(D v) ∪ Char(D_ℂ)`. -/
 theorem waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_real_union
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
     (v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V) :
     waveFrontSet 𝓘(ℝ, CoordinateSpace n) v ⊆
       waveFrontSet 𝓘(ℝ, CoordinateSpace n)
           ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) ∪
-        sectionClassicalCharacteristicSet m (complexifyLinearMap D) ∪
-          {p | TotalSpace.mk p.proj (-p.snd) ∈
-            sectionClassicalCharacteristicSet m (complexifyLinearMap D)} := by
+        sectionClassicalCharacteristicSet m (complexifyLinearMap D) := by
   rw [← waveFrontSet_oneTmulCLM v,
     ← waveFrontSet_oneTmulCLM
       ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v),
     ← extendBundleDistributionCLM_complexifyLinearMap_oneTmulCLM]
-  exact waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_union hD _
+  exact (waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_union hD _).trans
+    (union_subset subset_rfl fun _ hp ↦ .inr
+      (mk_neg_mem_sectionClassicalCharacteristicSet_complexifyLinearMap_iff.1 hp))
 
 /-- **Microlocal Sobolev elliptic regularity for real operators.** For a real operator
 `D : Γ(V) → Γ(W)` whose complexification `D_ℂ` is a classical pseudodifferential operator of order
 `m`, a distributional section `v` of `V` and every real `s`,
-`WF_{s + m}(v) ⊆ WF_s(D v) ∪ Char(D_ℂ) ∪ -Char(D_ℂ)`. -/
+`WF_{s + m}(v) ⊆ WF_s(D v) ∪ Char(D_ℂ)`. -/
 theorem sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_real_union
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m) (s : ℝ)
     (v : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V) :
     sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s + m) v ⊆
       sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
           ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) ∪
-        sectionClassicalCharacteristicSet m (complexifyLinearMap D) ∪
-          {p | TotalSpace.mk p.proj (-p.snd) ∈
-            sectionClassicalCharacteristicSet m (complexifyLinearMap D)} := by
+        sectionClassicalCharacteristicSet m (complexifyLinearMap D) := by
   rw [← sobolevWaveFrontSet_oneTmulCLM (s + m) v,
     ← sobolevWaveFrontSet_oneTmulCLM s
       ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v),
     ← extendBundleDistributionCLM_complexifyLinearMap_oneTmulCLM]
-  exact sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_union hD s _
+  exact (sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_union hD s
+    _).trans (union_subset subset_rfl fun _ hp ↦ .inr
+      (mk_neg_mem_sectionClassicalCharacteristicSet_complexifyLinearMap_iff.1 hp))
 
 end TauCeti.BundleTest
