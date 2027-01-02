@@ -235,14 +235,14 @@ variable {n p a : ℕ}
 occurs at least `p ≠ 0` times and `p = 0` in the coefficient ring, then the form on the Specht
 module `S^μ` vanishes, so its radical is all of `S^μ`. -/
 theorem spechtFormRadical_eq_top_of_le_count {μ : n.Partition} (hp : p ≠ 0)
-    (ha : p ≤ μ.parts.count a) (hR : (p : R) = 0) : spechtFormRadical (R := R) μ = ⊤ := by
+    (ha : p ≤ μ.parts.count a) (hR : (p : R) = 0) : μ.spechtFormRadical (R := R) = ⊤ := by
   have hrow (j : ℕ) (hj : j < p) :
       (ofPartition μ).rowLen ((ofPartition μ).colLen a + j) = a :=
     YoungDiagram.rowLen_ofPartition_colLen_add μ (by omega)
   have hpos : 0 < (ofPartition μ).rowLen ((ofPartition μ).colLen a + 0) := by
     rw [hrow 0 (Nat.pos_of_ne_zero hp)]
     exact μ.parts_pos (Multiset.count_pos.mp (by omega))
-  refine spechtFormRadical_eq_top_iff.mpr fun s t ↦ ?_
+  refine Nat.Partition.spechtFormRadical_eq_top_iff.mpr fun s t ↦ ?_
   obtain ⟨r, hr⟩ := natCast_dvd_tabloidForm_polytabloid (R := R) hp hpos
     (fun j hj ↦ (hrow j hj).trans (hrow 0 (Nat.pos_of_ne_zero hp)).symm) s t
   rw [hr, hR, zero_mul]

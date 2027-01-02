@@ -17,7 +17,7 @@ is then scalar.  Equivalently, the endomorphism algebra of `S^μ` is `k`.  The S
 may be reducible, for instance for `μ = (2, 1)` over a field of characteristic three.
 
 When `k` is a field and `S^μ` is moreover irreducible, this gives its absolute irreducibility.
-Over `k = ℚ`, where the form radical is zero (`TauCeti.spechtFormRadical_eq_bot`), it is the
+Over `k = ℚ`, where the form radical is zero (`Nat.Partition.spechtFormRadical_eq_bot`), it is the
 Schur-index-one statement needed to pass from the rational Specht classification to irreducible
 complex representations.
 
@@ -93,18 +93,18 @@ variable {n : ℕ} {μ : n.Partition}
 /-- **The equivariant endomorphisms of a Specht module are the scalars** over a commutative ring
 in which nonzero factors cancel, provided its form radical is proper. -/
 theorem algebraMap_intertwiningMap_spechtModule_bijective
-    (h : spechtFormRadical (R := k) μ ≠ ⊤) :
+    (h : μ.spechtFormRadical (R := k) ≠ ⊤) :
     Function.Bijective (algebraMap k (Representation.IntertwiningMap (spechtModule (R := k) μ).ρ
       (spechtModule (R := k) μ).ρ)) := by
   obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition μ)
   obtain ⟨a, ha⟩ := exists_asAlgebraHom_spechtModule_eq_smul (R := k) t
   exact (isInvariantForm_spechtModuleForm μ).algebraMap_intertwiningMap_bijective ha
     (cyclicSubrepresentation_spechtModule_polytabloid_eq_top t)
-    (spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero.not.mp h)
+    (Nat.Partition.spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero.not.mp h)
 
 /-- Over a commutative ring `k` in which nonzero factors cancel, the algebra of intertwining
 endomorphisms of a Specht module is isomorphic to `k` when its form radical is proper. -/
-noncomputable def spechtModuleIntertwiningEndAlgEquiv (h : spechtFormRadical (R := k) μ ≠ ⊤) :
+noncomputable def spechtModuleIntertwiningEndAlgEquiv (h : μ.spechtFormRadical (R := k) ≠ ⊤) :
     Representation.IntertwiningMap (spechtModule (R := k) μ).ρ (spechtModule (R := k) μ).ρ
       ≃ₐ[k] k :=
   (AlgEquiv.ofBijective (Algebra.ofId k _)
@@ -112,7 +112,7 @@ noncomputable def spechtModuleIntertwiningEndAlgEquiv (h : spechtFormRadical (R 
 
 /-- Over a commutative ring `k` in which nonzero factors cancel, the algebra of `k[S_n]`-linear
 endomorphisms of a Specht module is isomorphic to `k` when its form radical is proper. -/
-noncomputable def spechtModuleEndAlgEquiv (h : spechtFormRadical (R := k) μ ≠ ⊤) :
+noncomputable def spechtModuleEndAlgEquiv (h : μ.spechtFormRadical (R := k) ≠ ⊤) :
     Module.End (MonoidAlgebra k (Equiv.Perm (Fin n)))
       (_root_.Representation.asModule (spechtModule (R := k) μ).ρ) ≃ₐ[k] k :=
   (Representation.IntertwiningMap.equivAlgEnd (ρ := (spechtModule (R := k) μ).ρ)).symm.trans
