@@ -156,11 +156,9 @@ theorem productMap_mapValue_mul_torsorTwistedAction {M : Type*} [CommSemiring M]
   have key := lift_comp_translate τ
     (AlgHom.mapValue τ ((GaloisPoints.equiv k H L).symm (c σ)) * AlgHom.mapValue ψ x)
     σ.toAlgHom ((GaloisPoints.equiv k H L).symm (c σ)⁻¹)
-  rw [← mul_assoc, ← _root_.map_mul, ← _root_.map_mul, inv_mul_cancel, _root_.map_one,
-    _root_.map_one, one_mul, ← Algebra.TensorProduct.productMap_eq_lift,
-    ← Algebra.TensorProduct.productMap_eq_lift, ← h, AlgHom.mapValue_apply ψ x, ofConv_toConv,
-    ← Algebra.TensorProduct.comp_productMap] at key
-  rw [torsorTwistedAction_ρ_apply, AlgHom.mapValue_apply ψ x]
+  simp only [_root_.map_inv, inv_mul_cancel_left, ← Algebra.TensorProduct.productMap_eq_lift,
+    AlgHom.mapValue_apply ψ x, ofConv_toConv, ← h, ← Algebra.TensorProduct.comp_productMap] at key
+  rw [torsorTwistedAction_ρ_apply, _root_.map_inv, AlgHom.mapValue_apply ψ x]
   exact DFunLike.congr_fun key f
 
 /-- **The twisted action on points.** The function `ρ_σ f` has the value `σ (f x)` at the point
@@ -223,34 +221,10 @@ end NonabelianH1.Cocycle
 
 namespace GaloisH1
 
-variable {k B : Type*} [Field k] [CommSemiring B] [_root_.HopfAlgebra k B] (K : Type*) [Field K]
+variable {k B : Type*} [Field k] [Semiring B] [_root_.HopfAlgebra k B] (K : Type*) [Field K]
   [Algebra k K]
   (c : NonabelianH1.Cocycle (AbsoluteGaloisGroup k) (GaloisPoints k B (SeparableClosure k)))
   (τ : SeparableClosure k →ₐ[k] SeparableClosure K)
-
-/-- The class of `c` becomes trivial over `K` exactly when there is a point `y` of `G` over the
-separable closure of `K` with `τ(c_σ) g(y) = y` for every `g` in the Galois group of `K`, where `σ`
-is the restriction of `g` along `τ`. -/
-private theorem baseChange_mk_eq_one_iff_exists_mul_eq :
-    baseChange k B K (.mk c) = 1 ↔ ∃ y : WithConv (B →ₐ[k] SeparableClosure K),
-      ∀ g : AbsoluteGaloisGroup K,
-        AlgHom.mapValue τ ((GaloisPoints.equiv k B _).symm (c (absoluteGaloisGroupMap τ g))) *
-          AlgHom.mapValue (g.toAlgHom.restrictScalars k) y = y := by
-  let E : WithConv (B →ₐ[k] SeparableClosure K) ≃*
-      GaloisPoints K (K ⊗[k] B) (SeparableClosure K) :=
-    AlgHom.baseChangePointsMulEquiv.trans (GaloisPoints.equiv K (K ⊗[k] B) _)
-  have hE (g : AbsoluteGaloisGroup K) (y : WithConv (B →ₐ[k] SeparableClosure K)) :
-      E (AlgHom.mapValue (g.toAlgHom.restrictScalars k) y) = g • E y :=
-    GaloisPoints.ext_one_tmul K fun b ↦ by simp [E]
-  rw [baseChange_mk K τ, NonabelianH1.mk_eq_one_iff,
-    (E.toEquiv.trans (Equiv.inv _)).surjective.exists]
-  refine exists_congr fun y ↦ forall_congr' fun g ↦ ?_
-  rw [← E.injective.eq_iff, _root_.map_mul, hE, NonabelianH1.Cocycle.map_apply,
-    GaloisPoints.baseChange_apply]
-  simp only [Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, Equiv.inv_apply,
-    inv_inv, smul_inv', eq_mul_inv_iff_mul_eq]
-  -- `E` is the composite in `GaloisPoints.baseChange_apply`
-  exact Iff.rfl
 
 /-- A point of the torsor of `c` over `K` gives a point `y` of `G` over the separable closure of `K`
 at which the functions invariant under the twisted action take values in `K`. Evaluation at `y` is
@@ -261,6 +235,9 @@ private theorem exists_productMap_torsorTwistedAction_eq (p : c.torsorAlgebra �
         Algebra.TensorProduct.productMap τ y.ofConv
           (c.torsorTwistedAction.ρ (absoluteGaloisGroupMap τ g) f) =
             g (Algebra.TensorProduct.productMap τ y.ofConv f) := by
+  -- Instance search does not find this within its limit when `B` is only a semiring.
+  let : NonUnitalNonAssocSemiring c.torsorAlgebra :=
+    c.torsorAlgebra.toSemiring.toNonAssocSemiring.toNonUnitalNonAssocSemiring
   let Q : SeparableClosure k ⊗[k] B →ₐ[k] SeparableClosure K :=
     (Algebra.TensorProduct.productMap τ ((IsScalarTower.toAlgHom k K _).comp p)).comp
       (c.torsorTwistedAction.baseChangeEquiv.symm.toAlgHom.restrictScalars k)
@@ -296,7 +273,7 @@ theorem baseChange_mk_eq_one_iff :
   have key (g : AbsoluteGaloisGroup K) := c.productMap_mapValue_mul_torsorTwistedAction
     (τ := τ) (σ := absoluteGaloisGroupMap τ g) (ψ := g.toAlgHom.restrictScalars k)
     (AlgHom.ext fun x ↦ (absoluteGaloisGroupMap_commutes τ g x).symm)
-  rw [baseChange_mk_eq_one_iff_exists_mul_eq K c τ]
+  rw [baseChange_mk_eq_one_iff_exists_mul_eq K τ c]
   constructor
   · -- The values of invariant functions at `y` are fixed by the Galois group of `K`.
     rintro ⟨y, hy⟩

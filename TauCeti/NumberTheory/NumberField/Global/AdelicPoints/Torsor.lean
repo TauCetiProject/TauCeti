@@ -31,9 +31,10 @@ over `ℚ_p` for infinitely many `p` when `a` is not a square.
 
 ## Main results
 
-* `TauCeti.IntegralModel.SIntegerModel.finite_setOf_isEmpty_algHom_adicCompletion`: the statement
-  for a torsor under a group with a smooth model with connected fibres away from finitely many
-  places. Here `K` may have positive characteristic.
+* `TauCeti.IntegralModel.SIntegerModel.finite_setOf_isEmpty_algHom_adicCompletion` and
+  `TauCeti.IntegralModel.SIntegerModel.finite_setOf_baseChange_adicCompletion_ne_one`: the
+  statements for torsors and for classes in Galois cohomology, for a group with a smooth model with
+  connected fibres away from finitely many places. Here `K` may have positive characteristic.
 * `TauCeti.reductiveCommHopfAlgProperty.finite_setOf_isEmpty_algHom_adicCompletion`: torsors under
   a connected reductive group in characteristic zero.
 * `TauCeti.reductiveCommHopfAlgProperty.finite_setOf_baseChange_adicCompletion_ne_one`: classes in
@@ -93,6 +94,19 @@ theorem finite_setOf_isEmpty_algHom_adicCompletion (M : SIntegerModel R K H S) (
     rw [← map_mul, mul_inv_cancel₀ hf₀, map_one]
   exact .of_mul_eq_one ⟨algebraMap K _ (f : K)⁻¹, hmem _ (not_lt.1 hvS.2)⟩ (Subtype.ext hinv)
 
+/-- **Galois cohomology classes are trivial at almost all places.** Suppose that `G = Spec H` has an
+integral model away from a finite set `S` of places which is smooth with connected fibres. Then the
+restriction of a class in `H¹(K, G)` to `H¹(K_v, G)` is trivial for all but finitely many places
+`v`. -/
+theorem finite_setOf_baseChange_adicCompletion_ne_one (M : SIntegerModel R K H S) (hS : S.Finite)
+    [Algebra.Smooth (S.integer K) M.coord]
+    (hM : ∀ p : PrimeSpectrum (S.integer K),
+      ConnectedSpace (PrimeSpectrum (p.asIdeal.Fiber M.coord))) (x : GaloisH1 K H) :
+    {v : HeightOneSpectrum R | GaloisH1.baseChange K H (v.adicCompletion K) x ≠ 1}.Finite := by
+  induction x using NonabelianH1.induction_on with | _ c
+  simp only [ne_eq, GaloisH1.baseChange_mk_eq_one_iff, not_nonempty_iff]
+  exact M.finite_setOf_isEmpty_algHom_adicCompletion hS hM c.isTorsor_torsorAlgebra
+
 end IntegralModel.SIntegerModel
 
 namespace reductiveCommHopfAlgProperty
@@ -111,11 +125,9 @@ theorem finite_setOf_isEmpty_algHom_adicCompletion {A : Type u} [CommRing A] [Al
     {v : HeightOneSpectrum R | IsEmpty (A →ₐ[K] v.adicCompletion K)}.Finite := by
   obtain ⟨T, hT⟩ := IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
   obtain ⟨M, hM⟩ := hT T subset_rfl
-  obtain ⟨_, hM⟩ := M.isReductive_iff.1 hM
-  refine M.finite_setOf_isEmpty_algHom_adicCompletion T.finite_toSet (fun p ↦ ?_) hA
-  rw [← M.finiteTypeCoord_obj]
-  -- the fibre of the model at `p` is the spectrum of its scalar extension to the residue field
-  exact (hM p.asIdeal.ResidueField).geometricallyConnected.connectedSpace
+  have := (M.isReductive_iff.1 hM).1
+  exact M.finite_setOf_isEmpty_algHom_adicCompletion T.finite_toSet
+    hM.connectedSpace_primeSpectrum_fiber hA
 
 variable (R) in
 /-- **Galois cohomology classes of a connected reductive group are trivial at almost all places.**
@@ -125,9 +137,11 @@ restriction of a class in `H¹(K, G)` to `H¹(K_v, G)` is trivial for all but fi
 of `R`. -/
 theorem finite_setOf_baseChange_adicCompletion_ne_one (x : GaloisH1 K H) :
     {v : HeightOneSpectrum R | GaloisH1.baseChange K H (v.adicCompletion K) x ≠ 1}.Finite := by
-  induction x using NonabelianH1.induction_on with | _ c
-  simp only [ne_eq, GaloisH1.baseChange_mk_eq_one_iff, not_nonempty_iff]
-  exact finite_setOf_isEmpty_algHom_adicCompletion R hH c.isTorsor_torsorAlgebra
+  obtain ⟨T, hT⟩ := IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
+  obtain ⟨M, hM⟩ := hT T subset_rfl
+  have := (M.isReductive_iff.1 hM).1
+  exact M.finite_setOf_baseChange_adicCompletion_ne_one T.finite_toSet
+    hM.connectedSpace_primeSpectrum_fiber x
 
 end reductiveCommHopfAlgProperty
 

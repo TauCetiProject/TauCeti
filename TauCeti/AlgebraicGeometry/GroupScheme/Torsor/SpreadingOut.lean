@@ -14,13 +14,13 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 /-!
 # Points of generic torsors over henselian rings with finite residue field
 
-Let `G` be a smooth group scheme with connected fibres over a ring `R`, and let `X` be a torsor
-under `G` over a localization `K` of `R`, for instance over the field of fractions of a domain. The
-torsor is defined over `R[1/f]` for a single denominator `f`, as `Spec K` is the limit of the
-principal open subschemes `Spec R[1/f]`. Let `O` be a henselian local `R`-algebra with finite
-residue field in which `f` is invertible. By the theorem of Lang and Hensel's lemma
-(`TauCeti.GroupScheme.exists_comp_hom_eq_of_finite_residueField`) the torsor over `R[1/f]` has a
-point over `O`. Hence `X` has a point over every `K`-algebra `L` to which `O` maps.
+Let `G` be a smooth, quasi-compact and quasi-separated group scheme with connected fibres over a
+ring `R`, and let `X` be a torsor under `G` over a localization `K` of `R`, for instance over the
+field of fractions of a domain. The torsor is defined over `R[1/f]` for a single denominator `f`, as
+`Spec K` is the limit of the principal open subschemes `Spec R[1/f]`. Let `O` be a henselian local
+`R`-algebra with finite residue field in which `f` is invertible. By the theorem of Lang and
+Hensel's lemma (`TauCeti.GroupScheme.exists_comp_hom_eq_of_finite_residueField`) the torsor over
+`R[1/f]` has a point over `O`. Hence `X` has a point over every `K`-algebra `L` to which `O` maps.
 
 The denominator `f` depends on `X` and not on `O`. For the ring of integers `R` of a number field
 `K` this applies to the completions `O = 𝒪_v` and `L = K_v` at all but finitely many places `v`.
@@ -29,7 +29,7 @@ The denominator `f` depends on `X` and not on `O`. For the ring of integers `R` 
 
 * `CategoryTheory.Limits.IsLimit.exists_forall_exists_comp_hom_eq_of_isTorsor`: the statement for a
   torsor over the limit of a cofiltered diagram of schemes with affine transition morphisms.
-* `TauCeti.GroupScheme.exists_mem_forall_exists_comp_hom_eq`: the statement for a torsor over a
+* `Submonoid.exists_mem_forall_exists_comp_hom_eq_of_isTorsor`: the statement for a torsor over a
   localization of a ring.
 
 ## References
@@ -96,9 +96,10 @@ smooth, quasi-compact and quasi-separated group scheme `G` with connected fibres
 there is an `f` in `M` such that `X` has a point over `L` for every `K`-algebra `L` and every
 henselian local `R`-algebra `O` with finite residue field mapping to `L` in which `f` is
 invertible. -/
-theorem exists_mem_forall_exists_comp_hom_eq {R K : Type u} [CommRing R] [CommRing K] [Algebra R K]
-    (M : Submonoid R) [IsLocalization M K] {G : Grp (Over (Spec (.of R)))} [Smooth G.X.hom]
-    [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom] [∀ x, ConnectedSpace (G.X.hom.fiber x)]
+theorem _root_.Submonoid.exists_mem_forall_exists_comp_hom_eq_of_isTorsor {R K : Type u}
+    [CommRing R] [CommRing K] [Algebra R K] (M : Submonoid R) [IsLocalization M K]
+    {G : Grp (Over (Spec (.of R)))} [Smooth G.X.hom] [QuasiCompact G.X.hom]
+    [QuasiSeparated G.X.hom] [∀ x, ConnectedSpace (G.X.hom.fiber x)]
     {X : Over (Spec (.of K))} [ModObj ((Over.pullback (Spec.algebraMap R K)).mapGrp.obj G).X X]
     (hX : (Scheme.fppfTopology.over (Spec (.of K))).IsTorsor
       ((Over.pullback (Spec.algebraMap R K)).mapGrp.obj G) X) :
@@ -119,9 +120,7 @@ theorem exists_mem_forall_exists_comp_hom_eq {R K : Type u} [CommRing R] [CommRi
     let φ : M.localizationAwayDiagram.obj j.unop ⟶ .of R O :=
       eqToHom (M.localizationAwayDiagram_obj _) ≫ CommAlgCat.ofHom
         (IsLocalization.Away.liftAlgHom (∏ x ∈ j.unop, (x : R)) (f := Algebra.ofId R O) hO)
-    refine ⟨Spec.map (CommRingCat.ofHom φ.hom.toRingHom), ?_⟩
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) φ.hom.comp_algebraMap
+    exact ⟨_, (Spec.homEquivAlgHom.symm φ.hom).property⟩
   refine hj (.of O) (Spec.algebraMap O L) (Spec.algebraMap K L) a ?_
   rw [← cancel_mono (p j), Category.assoc, Category.assoc, ha,
     M.localizationAwaySpecCone_π_app_comp_algebraMap K j]

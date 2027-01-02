@@ -22,8 +22,8 @@ fibre `G = 𝓖_K`. This file shows that there is a denominator `f` such that th
 over every `K`-algebra `L` receiving a map from a henselian local `R`-algebra `O` with finite
 residue field in which `f` is invertible.
 
-This is the statement `TauCeti.GroupScheme.exists_mem_forall_exists_comp_hom_eq` for torsors of
-schemes, translated to coordinate algebras by `TauCeti.ComoduleAlgebra.isTorsor_specModObjOver_iff`.
+This is the statement `Submonoid.exists_mem_forall_exists_comp_hom_eq_of_isTorsor` for torsors of
+schemes, applied to the fppf torsor `TauCeti.ComoduleAlgebra.IsTorsor.isTorsor_specModObjOver`.
 
 ## Main results
 
@@ -79,13 +79,10 @@ theorem exists_mem_forall_nonempty_algHom {R K 𝓗 H A : Type u} [CommRing R] [
         (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (.of R 𝓗)).symm
   let _ := specModObjOver K H K A hA.algebraMap_mem
   obtain ⟨_, -, hX⟩ :=
-    ((isTorsor_specModObjOver_iff K H K A hA.algebraMap_mem).2 hA).exists_modObj_of_iso eG
-  obtain ⟨f, hf, h⟩ := GroupScheme.exists_mem_forall_exists_comp_hom_eq M (G := G) hX
+    hA.isTorsor_specModObjOver.exists_modObj_of_iso eG
+  obtain ⟨f, hf, h⟩ := M.exists_mem_forall_exists_comp_hom_eq_of_isTorsor (G := G) hX
   refine ⟨f, hf, fun O L _ _ _ _ _ _ _ _ _ _ hO ↦ ?_⟩
   obtain ⟨s, hs⟩ := h O L hO
-  have hs' : CommRingCat.ofHom (algebraMap K A) ≫ Spec.preimage s =
-      CommRingCat.ofHom (algebraMap K L) :=
-    Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage]; exact hs)
-  exact ⟨{ (Spec.preimage s).hom with commutes' := fun r ↦ congr($(hs').hom r) }⟩
+  exact ⟨Spec.homEquivAlgHom ⟨s, hs⟩⟩
 
 end TauCeti.ComoduleAlgebra.IsTorsor
