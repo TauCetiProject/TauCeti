@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 public import Mathlib.Topology.Algebra.Valued.WithVal
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.Valuation.Continuous.Valued
 
 /-!
 # The valued residue field of a point and its completion
@@ -176,17 +177,14 @@ theorem exists_valued_sub_div_le (v : Spv A) (z : (residueFieldValuation v).Comp
     ∃ a s : A, v.valuation s ≠ 0 ∧
       Valued.v (z - residueFieldCompletionMap v a / residueFieldCompletionMap v s) ≤
         Valued.v c := by
-  have hopen : IsOpen {k : (residueFieldValuation v).Completion | Valued.v ((z - k) / c) ≤ 1} :=
-    (Valued.isOpen_valuationSubring (residueFieldValuation v).Completion).preimage
-      (f := fun k ↦ (z - k) / c) (by fun_prop)
-  obtain ⟨k, hk, a, s, hs, hks⟩ :=
-    (dense_setOf_mul_residueFieldCompletionMap_eq v).inter_open_nonempty _ hopen ⟨z, by simp⟩
+  obtain ⟨k, ⟨a, s, hs, hks⟩, hk⟩ :=
+    (dense_setOf_mul_residueFieldCompletionMap_eq v).inter_nhds_nonempty
+      (Valued.isContinuous_v.sub_lt_mem_nhds z ((Valuation.ne_zero_iff _).mpr hc))
   refine ⟨a, s, ?_, ?_⟩
   · rw [← valued_residueFieldCompletionMap]
     exact (Valuation.ne_zero_iff _).mpr hs.ne_zero
-  · rw [← hks, mul_div_cancel_right₀ _ hs.ne_zero]
-    rwa [Set.mem_ofPred_eq, map_div₀,
-      div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hc))] at hk
+  · rw [← hks, mul_div_cancel_right₀ _ hs.ne_zero, Valuation.map_sub_swap]
+    exact hk.le
 
 /-- The canonical map to the completed residue field of a continuous point is continuous. -/
 theorem continuous_residueFieldCompletionMap [TopologicalSpace A] [IsSemitopologicalRing A]

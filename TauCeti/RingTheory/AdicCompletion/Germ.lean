@@ -94,6 +94,7 @@ theorem mk_dvd_mk_of_eventually {s t : ∀ i, A i} (h : ∀ᶠ i in l, s i ∣ t
 
 /-- The `n`-th power of the germ of `ϖ` divides the germ of `s` exactly when `ϖ i ^ n` divides `s i`
 eventually along `l`. -/
+@[simp]
 theorem mk_pow_dvd_mk_iff {s : ∀ i, A i} {n : ℕ} :
     Ideal.Quotient.mk (adicGermIdeal l ϖ) ϖ ^ n ∣ Ideal.Quotient.mk _ s ↔
       ∀ᶠ i in l, ϖ i ^ n ∣ s i := by

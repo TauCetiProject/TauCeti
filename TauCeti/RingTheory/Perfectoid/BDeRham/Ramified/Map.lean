@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Reduced
 import TauCeti.RingTheory.Perfectoid.Integral.Reduced
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
@@ -271,12 +272,9 @@ theorem map_bDeRhamPlusIdeal_le (g : R →ₐ[O] S) :
 the ideal of the untilt `S`. -/
 theorem bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow (g : R →ₐ[O] S) {n : ℕ}
     {x : BDeRhamPlus π R p f Q} (hx : x ∈ bDeRhamPlusIdeal π R p f Q ^ n) :
-    bDeRhamPlusMap π p f Q Q' g x ∈ bDeRhamPlusIdeal π S p f Q' ^ n := by
-  have h : bDeRhamPlusMap π p f Q Q' g x ∈
-      (bDeRhamPlusIdeal π R p f Q ^ n).map (bDeRhamPlusMap π p f Q Q' g) :=
-    Ideal.mem_map_of_mem _ hx
-  rw [Ideal.map_pow] at h
-  exact Ideal.pow_right_mono (map_bDeRhamPlusIdeal_le π p f Q Q' g) n h
+    bDeRhamPlusMap π p f Q Q' g x ∈ bDeRhamPlusIdeal π S p f Q' ^ n :=
+  Ideal.map_mem_pow_of_le_comap _
+    (Ideal.map_le_iff_le_comap.1 (map_bDeRhamPlusIdeal_le π p f Q Q' g)) hx
 
 /-- The map induced by the identity of `R` carries the ideal of the untilt onto itself. -/
 theorem map_bDeRhamPlusIdeal_id :
@@ -454,7 +452,7 @@ theorem mem_bDeRhamPlusIdeal_pow_iff_forall [IsIntegralPerfectoid p R] {ι : Typ
       mem_bDeRhamPlusIdeal_iff π (A i) p f Q' (Localization.Away (algebraMap O (A i) π)),
       fontaineThetaBDeRhamPlus_bDeRhamPlusMap π p f Q Q' (g i)
         (IsLocalization.Away.map (Localization.Away (algebraMap O R π)) _ (g i : R →+* A i)
-          (algebraMap O R π)) (IsLocalization.map_eq _)] at hb
+          (algebraMap O R π)) (IsLocalization.Away.map_eq _ _ _ _)] at hb
 
 /-- **Injective maps preserve the order of vanishing along the untilt.** For an injective
 `O`-algebra map `g : R → S` of integral perfectoid rings, an element of `B_dR⁺` of `R` lies in

@@ -15,6 +15,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Localization
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
@@ -62,6 +63,8 @@ the first of these. They apply for example to `R = O = ℤ_p`, where `B_dR⁺` i
 * `TauCeti.RamifiedWittVector.natCast_le_ord_bDeRhamPlus_iff_of_preValuationRing`,
   `TauCeti.RamifiedWittVector.ord_bDeRhamPlusMap_of_preValuationRing`: the last two statements for
   valuation rings, without a choice of the field `R[1/π]`.
+* `TauCeti.RamifiedWittVector.ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span_of_preValuationRing`: the
+  length is one for a local equation `x` of the untilt, if `R` is a valuation ring.
 
 ## References
 
@@ -222,27 +225,32 @@ theorem isFractionRing_bDeRham : IsFractionRing B⁺ (BDeRham π R p f Q) := by
   exact ht.isLocalizationAway_iff_isFractionRing.1 (isLocalization_away_bDeRham
     ((maximalIdeal_bDeRhamPlus π R p f Q C).symm.trans ht.maximalIdeal_eq))
 
+end Field
+
+section Ord
+
+variable (C : Type*) [Field C] [Algebra R C] [IsLocalization.Away (algebraMap O R π) C]
+  [IsIntegralPerfectoid p R]
+
+include C in
+/-- The structure of `B_dR⁺` if `R[1/π]` is a field `C`, without an `O`-algebra structure on `C`. -/
+private theorem exists_isDiscreteValuationRing_maximalIdeal_eq :
+    ∃ (_ : IsDomain B⁺) (_ : IsDiscreteValuationRing B⁺),
+      maximalIdeal B⁺ = bDeRhamPlusIdeal π R p f Q := by
+  let _ : Algebra O C := ((algebraMap R C).comp (algebraMap O R)).toAlgebra
+  have : IsScalarTower O R C := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have := isDomain_bDeRhamPlus π R p f Q C
+  have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
+  exact ⟨‹_›, ‹_›, maximalIdeal_bDeRhamPlus π R p f Q C⟩
+
 variable {π R p f Q} in
 include C in
 /-- If `R[1/π]` is a field, the length of `B_dR⁺ ⧸ (x)` is at least `n` if and only if `x` lies in
 the `n`-th power of the ideal of the untilt. -/
 theorem natCast_le_ord_bDeRhamPlus_iff {n : ℕ} {x : B⁺} :
     (n : ℕ∞) ≤ Ring.ord B⁺ x ↔ x ∈ bDeRhamPlusIdeal π R p f Q ^ n := by
-  have := isDomain_bDeRhamPlus π R p f Q C
-  have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
-  rw [Ring.ord_eq_addVal, ← TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal,
-    maximalIdeal_bDeRhamPlus π R p f Q C]
-
-variable {π R p f Q} in
-include C in
-/-- If `R[1/π]` is a field, the quotient of `B_dR⁺` by a local equation of the untilt has length
-one. -/
-theorem ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span {t : B⁺}
-    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) : Ring.ord B⁺ t = 1 := by
-  have := isDomain_bDeRhamPlus π R p f Q C
-  have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
-  rw [← maximalIdeal_bDeRhamPlus π R p f Q C] at ht
-  exact Ring.ord_of_irreducible ((IsDiscreteValuationRing.irreducible_iff_uniformizer t).2 ht)
+  obtain ⟨_, _, h⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π R p f Q C
+  rw [Ring.ord_eq_addVal, ← TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal, h]
 
 variable {R} {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
   [IsAdicComplete (Ideal.span {algebraMap O S π}) S] [IsIntegralPerfectoid p S]
@@ -254,19 +262,15 @@ include C D in
 such that `R[1/π]` and `S[1/π]` are fields. -/
 theorem ord_bDeRhamPlusMap (g : R →ₐ[O] S) (x : B⁺) :
     Ring.ord (BDeRhamPlus π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) = Ring.ord B⁺ x := by
-  let _ : Algebra O D := ((algebraMap S D).comp (algebraMap O S)).toAlgebra
-  have : IsScalarTower O S D := .of_algebraMap_eq' rfl
-  have := isDomain_bDeRhamPlus π R p f Q C
-  have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
-  have := isDomain_bDeRhamPlus π S p f Q' D
-  have := isDiscreteValuationRing_bDeRhamPlus π S p f Q' D
+  obtain ⟨_, _, hR⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π R p f Q C
+  obtain ⟨_, _, hS⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π S p f Q' D
   let _ := (bDeRhamPlusMap π p f Q Q' g : B⁺ →+* BDeRhamPlus π S p f Q').toAlgebra
   rw [Ring.ord_eq_addVal, Ring.ord_eq_addVal]
   refine TauCeti.IsDiscreteValuationRing.addVal_algebraMap_of_map_maximalIdeal_eq ?_ x
-  rw [maximalIdeal_bDeRhamPlus π R p f Q C, maximalIdeal_bDeRhamPlus π S p f Q' D]
+  rw [hR, hS]
   exact map_bDeRhamPlusIdeal π p f Q Q' g
 
-end Field
+end Ord
 
 section PreValuationRing
 
@@ -309,7 +313,7 @@ theorem ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span_of_preValuationRing {t : B�
     (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) : Ring.ord B⁺ t = 1 :=
   have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
     (NeZero.ne (algebraMap O R π))
-  ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span (FractionRing R) ht
+  (TauCeti.Ring.ord_eq_one_iff t).2 (ht ▸ isMaximal_bDeRhamPlusIdeal π R p f Q (FractionRing R))
 
 variable {R} {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
   [IsAdicComplete (Ideal.span {algebraMap O S π}) S] [IsIntegralPerfectoid p S] [PreValuationRing S]
@@ -317,7 +321,9 @@ variable {R} {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {al
   (Q' : O[X]) [Fact (Q'.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ Nat.card (ResidueField O))]
 
 /-- **The length of `B_dR⁺ ⧸ (x)` is invariant under maps** `g : R → S` of integral perfectoid
-valuation rings in which `π` is not zero. -/
+valuation rings in which `π` is not zero. As a `simp` lemma it has high priority, to apply before
+`Ring.ord_eq_addVal`, which replaces the length by the additive valuation. -/
+@[simp high]
 theorem ord_bDeRhamPlusMap_of_preValuationRing (g : R →ₐ[O] S) (x : B⁺) :
     Ring.ord (BDeRhamPlus π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) = Ring.ord B⁺ x :=
   have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p

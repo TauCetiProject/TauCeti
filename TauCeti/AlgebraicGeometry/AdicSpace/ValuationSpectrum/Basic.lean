@@ -421,6 +421,16 @@ lemma mem_basicOpen_iff_valuation (f s : A) (v : Spv A) :
     v ∈ basicOpen f s ↔ v.valuation f ≤ v.valuation s ∧ v.valuation s ≠ 0 := by
   rw [mem_basicOpen_iff, ← valuation_le_iff, ← valuation_le_iff, map_zero, nonpos_iff_eq_zero]
 
+/-- If `y i` converges to `x` along a filter `l`, an inequality `x(f) ≤ x(s)` with `x(s) ≠ 0` also
+holds at `y i` eventually along `l`. -/
+theorem eventually_valuation_le_of_tendsto {ι : Type*} {l : Filter ι} {y : ι → Spv A} {x : Spv A}
+    (hy : Filter.Tendsto y l (nhds x)) {f s : A} (hfs : x.valuation f ≤ x.valuation s)
+    (hs : x.valuation s ≠ 0) :
+    ∀ᶠ i in l, (y i).valuation f ≤ (y i).valuation s ∧ (y i).valuation s ≠ 0 :=
+  (hy.eventually ((isOpen_basicOpen f s).mem_nhds
+    ((mem_basicOpen_iff_valuation f s x).2 ⟨hfs, hs⟩))).mono fun i ↦
+      (mem_basicOpen_iff_valuation f s (y i)).1
+
 /-- Comparison with a unit defines a closed strict inequality on the valuation spectrum. -/
 theorem isClosed_setOfPred_valuation_lt {b : A} (hb : IsUnit b) (a : A) :
     IsClosed {v : Spv A | v.valuation a < v.valuation b} := by

@@ -77,7 +77,9 @@ private theorem exists_valued_div_sub_pow_le {a s : A} (hs : x.val.valuation s �
   obtain ⟨ha₁, -⟩ := ha' x.val x.property
   obtain ⟨hs₁, -⟩ := hs' x.val x.property
   rw [max_eq_left hcs] at hs₁
-  have ha₁ := ha₁.trans (mul_le_mul_right (max_le ha hcs) _)
+  replace ha₁ : x.val.valuation (a - uniformTilt.coeff p A 0 a') ≤
+      x.val.valuation p * x.val.valuation s :=
+    ha₁.trans (by gcongr; exact max_le ha hcs)
   have hs₂ : x.val.valuation (uniformTilt.coeff p A 0 s') = x.val.valuation s := by
     have := x.val.valuation.map_sub_eq_of_lt_left
       (hs₁.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.mpr hs) hp1))
@@ -93,10 +95,12 @@ private theorem exists_valued_div_sub_pow_le {a s : A} (hs : x.val.valuation s �
   rw [← hv, map_sub] at ha₁ hs₁
   refine (Valued.v.map_div_sub_div_le ha₁ hs₁
     (by rw [hv, hs₂]; exact mul_lt_of_lt_one_left hs0 hp1)).trans ?_
-  rw [hv, hv, hs₂, mul_div_cancel_right₀ _ hs, pow_two, mul_div_mul_right _ _ hs]
-  refine max_le ?_ le_rfl
-  rw [mul_div_left_comm]
-  exact mul_le_of_le_one_right' (div_le_one_of_le₀ ha zero_le)
+  rw [hv, hv, hs₂]
+  refine max_le ?_ (mul_div_cancel_right₀ _ hs).le
+  calc x.val.valuation a * (x.val.valuation p * x.val.valuation s / x.val.valuation s ^ 2)
+      ≤ x.val.valuation s * (x.val.valuation p * x.val.valuation s / x.val.valuation s ^ 2) := by
+        gcongr
+    _ = x.val.valuation p := by field_simp
 
 /-- **The completed residue fields of a perfectoid Tate ring are perfectoid**, at every point of its
 adic spectrum, whatever the rank. -/
@@ -110,9 +114,12 @@ instance isPerfectoidTateRing_residueFieldCompletion :
   let ϖ' := e (algebraMap P.plus _ ϖ)
   have hϖ' : IsPseudoUniformizer (ϖ' : (residueFieldValuation x.val).Completion) := by
     rw [ResidueFieldIntegers.coe_ringEquivPlus]
-    exact ResidueFieldIntegers.isPseudoUniformizer_algebraMap (O := P.plus) hϖ
+    exact ResidueFieldIntegers.isPseudoUniformizer_algebraMap (O := P.plus)
+      hϖ.isTopologicallyNilpotent (ResidueFieldIntegers.algebraMap_ne_zero hϖ.isUnit)
   have hint : v.Integers (residueFieldCompletionPair x.val).plus := by
     rw [residueFieldCompletionPair_plus]
+    -- the elements and the algebra structure of a valuation subring are by definition those of the
+    -- underlying subring
     exact Valuation.valuationSubring.integers _
   have hdvd : ϖ' ^ p ∣ (p : (residueFieldCompletionPair x.val).plus) := by
     simpa [ϖ'] using map_dvd (e.toRingHom.comp (algebraMap P.plus _)) (Dvd.intro c hc.symm)
