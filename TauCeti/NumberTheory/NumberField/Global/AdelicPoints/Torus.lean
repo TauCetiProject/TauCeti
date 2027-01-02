@@ -33,9 +33,9 @@ Suppose that `T` splits over a finite Galois extension `L` of `K`, and let `X_*(
 its cocharacters over `L`. At almost all places `v`, for every place `w` of `L` above `v` with
 Frobenius element `σ`, the normalized valuation of the values of the characters gives a surjective
 homomorphism from `T(K_v)` to the group `X_*(T)^σ` of cocharacters fixed by `σ`, with kernel
-`𝓣(𝒪_v)`. So `T(K_v) / 𝓣(𝒪_v)` is isomorphic to `X_*(T)^σ`, and the characters of `T(K_v)` which are
-trivial on `𝓣(𝒪_v)` are the characters of `X_*(T)^σ`. This describes the unramified characters of
-all the local groups by the one Galois module `X_*(T)`.
+`𝓣(𝒪_v)`. As a consequence, at these places `T(K_v) / 𝓣(𝒪_v)` is isomorphic to `X_*(T)^σ`, and the
+characters of `T(K_v)` which are trivial on `𝓣(𝒪_v)` correspond to the characters of `X_*(T)^σ`; see
+`TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv` for the local statement.
 
 For the finite adelic points, the product of the greatest compact subgroups of the groups `T(K_v)`
 is the greatest compact subgroup of `T(𝔸_{K,f})`, and it is open.
