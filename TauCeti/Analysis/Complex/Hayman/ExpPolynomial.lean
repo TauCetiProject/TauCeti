@@ -322,6 +322,31 @@ private theorem mul_sum_one_sub_cos_le (hP : ∀ n, 0 ≤ P.coeff n) {p r : ℝ}
   calc p * r ≤ P.coeff n * r := mul_le_mul_of_nonneg_right (hpP n hn) (by linarith)
     _ ≤ P.coeff n * r ^ n := mul_le_mul_of_nonneg_left (le_self_pow₀ hr hn0) (hP n)
 
+variable (P) in
+/-- On `θ₀(r) ≤ |θ| ≤ π/deg P`, where `b(r) ≥ 1`, the decay of `e^{P}` is Gaussian:
+`√b(r) exp(-∑ pₙ rⁿ (1 - cos nθ)) ≤ √b(r) exp(-(2/π²) b(r) ^ (1/6))`. -/
+private theorem sqrt_mul_exp_neg_le (hP : ∀ n, 0 ≤ P.coeff n) {r θ : ℝ} (hr : 0 ≤ r)
+    (hb1 : 1 ≤ haymanB (fun z ↦ exp (aeval z P)) r) (hθ : expPolynomialAngle P r ≤ |θ|)
+    (hθN : P.natDegree * |θ| ≤ π) :
+    √(haymanB (fun z ↦ exp (aeval z P)) r) *
+        Real.exp (-∑ n ∈ P.support, P.coeff n * r ^ n * (1 - Real.cos (n * θ))) ≤
+      √(haymanB (fun z ↦ exp (aeval z P)) r) *
+        Real.exp (-(2 / π ^ 2) * haymanB (fun z ↦ exp (aeval z P)) r ^ (1 / 6 : ℝ)) := by
+  set b := haymanB fun z ↦ exp (aeval z P)
+  have hb0 : 0 < b r := one_pos.trans_le hb1
+  have hθ₀ : expPolynomialAngle P r = b r ^ (-(5 / 12) : ℝ) :=
+    min_eq_left (Real.rpow_le_one_of_one_le_of_nonpos hb1 (by norm_num))
+  have hsq : b r ^ (1 / 6 : ℝ) ≤ θ ^ 2 * b r := by
+    calc b r ^ (1 / 6 : ℝ) = (b r ^ (-(5 / 12) : ℝ)) ^ 2 * b r := by
+          rw [← Real.rpow_mul_natCast hb0.le, ← Real.rpow_add_one hb0.ne']
+          norm_num
+      _ ≤ |θ| ^ 2 * b r := by gcongr; exact hθ₀ ▸ hθ
+      _ = θ ^ 2 * b r := by rw [sq_abs]
+  have hD := mul_sq_mul_haymanB_le P hP hr hθN
+  have := mul_le_mul_of_nonneg_left hsq (by positivity : (0 : ℝ) ≤ 2 / π ^ 2)
+  gcongr
+  linarith
+
 /-- Decay for `e^{P}` off the arc `|θ| ≤ θ₀(r)`. -/
 private theorem eventually_norm_exp_aeval_le (hP : ∀ n, 0 ≤ P.coeff n)
     (hgcd : ∀ d : ℕ, 2 ≤ d → ∃ n, P.coeff n ≠ 0 ∧ ¬d ∣ n) {ε : ℝ} (hε : 0 < ε) :
@@ -361,24 +386,12 @@ private theorem eventually_norm_exp_aeval_le (hP : ∀ n, 0 ≤ P.coeff n)
       le_div_iff₀ (Real.sqrt_pos.2 hb0)]
     nlinarith [Real.exp_pos (P.eval r)]
   rcases le_total |θ| (π / N) with hθN | hθN
-  · -- On `θ₀(r) ≤ |θ| ≤ π/N`, `D ≥ (2/π²) θ² b(r) ≥ (2/π²) b(r) ^ (1/6)`.
-    have hθ₀ : expPolynomialAngle P r = b r ^ (-(5 / 12) : ℝ) :=
-      min_eq_left (Real.rpow_le_one_of_one_le_of_nonpos hb1 (by norm_num))
-    have hsq : b r ^ (1 / 6 : ℝ) ≤ θ ^ 2 * b r := by
-      calc b r ^ (1 / 6 : ℝ) = (b r ^ (-(5 / 12) : ℝ)) ^ 2 * b r := by
-            rw [← Real.rpow_mul_natCast hb0.le, ← Real.rpow_add_one hb0.ne']
-            norm_num
-        _ ≤ |θ| ^ 2 * b r := by gcongr; exact hθ₀ ▸ hθ
-        _ = θ ^ 2 * b r := by rw [sq_abs]
-    have hD := mul_sq_mul_haymanB_le P hP (r := r) (by linarith) ((le_div_iff₀' hN').1 hθN)
+  · -- On `θ₀(r) ≤ |θ| ≤ π/N` the decay is Gaussian.
     have hsqrt : √(b r) = (b r ^ (1 / 6 : ℝ)) ^ (3 : ℝ) := by
       rw [← Real.rpow_mul hb0.le, Real.sqrt_eq_rpow]
       norm_num
-    calc √(b r) * Real.exp (-D) ≤ √(b r) * Real.exp (-(2 / π ^ 2) * b r ^ (1 / 6 : ℝ)) := by
-          have := mul_le_mul_of_nonneg_left hsq (by positivity : (0 : ℝ) ≤ 2 / π ^ 2)
-          gcongr
-          linarith
-      _ ≤ ε := hsqrt ▸ hr₁
+    rw [← hsqrt] at hr₁
+    exact (sqrt_mul_exp_neg_le P hP (by linarith) hb1 hθ ((le_div_iff₀' hN').1 hθN)).trans hr₁
   · -- On `π/N ≤ |θ| ≤ π`, `D ≥ m p r`, while `√b(r) ≤ b(r) ≤ C r^N`.
     have hD : m * P.coeff n₁ * r ≤ D := by
       have hpr : 0 ≤ P.coeff n₁ * r := (mul_pos hp (by linarith)).le
