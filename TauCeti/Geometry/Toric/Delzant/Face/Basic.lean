@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
 public import TauCeti.Analysis.Convex.Polyhedron.Boundary
 public import TauCeti.Analysis.Convex.Polyhedron.Direction
+import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
 import TauCeti.Analysis.Normed.Module.FiniteDimension
-import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # Faces of Delzant polytopes
@@ -215,31 +215,6 @@ theorem exists_facetFace_eq_of_isExtreme [Finite ι] {F : Set (StrongDual ℝ V)
 
 /-! ### Simplicity of Delzant polytopes -/
 
-/-- With finitely many facets, a point lies in the relative interior of a face `F_s` exactly when
-it lies on `F_s` and satisfies strictly every facet constraint that is strict somewhere on `F_s`. -/
-private theorem mem_intrinsicInterior_facetFace_iff_forall_lt [Finite ι] :
-    x ∈ intrinsicInterior ℝ (facetFace i u c s) ↔ x ∈ facetFace i u c s ∧
-      ∀ j, (∃ q ∈ facetFace i u c s, c j < q (i (u j))) → c j < x (i (u j)) := by
-  -- Present the face by the facet rows together with the negated rows of the facets in `s`.
-  set g : ι ⊕ s → (StrongDual ℝ V →ᴬ[ℝ] ℝ) :=
-    Sum.elim (facetRow i u c) fun j ↦ -facetRow i u c j
-  have hP : facetFace i u c s = {y | ∀ r, g r y ≤ 0} := by
-    rw [facetFace_eq_setOf_facetRow]
-    ext y
-    simp only [mem_ofPred_eq, Sum.forall, g, Sum.elim_inl, Sum.elim_inr,
-      ContinuousAffineMap.coe_neg, Pi.neg_apply, neg_nonpos, Subtype.forall]
-    exact and_congr_right fun h ↦ forall₂_congr fun j _ ↦ ⟨ge_of_eq, (h j).antisymm⟩
-  rw [mem_intrinsicInterior_iff_forall_lt g (eq_setOf_mem_affineSpan_and hP)]
-  refine and_congr_right fun _ ↦ ⟨fun h j ⟨q, hq, hlt⟩ ↦ ?_, fun h ↦ ?_⟩
-  · simpa [g, facetRow_apply] using h (.inl j) ⟨q, hq, by simpa [g, facetRow_apply] using hlt⟩
-  · rintro (j | ⟨j, hj⟩) ⟨q, hq, hlt⟩
-    · simp only [g, Sum.elim_inl, facetRow_apply, sub_neg] at hlt ⊢
-      exact h j ⟨q, hq, hlt⟩
-    -- The negated rows vanish on the whole face.
-    · simp only [g, Sum.elim_inr, ContinuousAffineMap.coe_neg, Pi.neg_apply, facetRow_apply,
-        neg_neg_iff_pos, sub_pos] at hlt
-      exact absurd ((mem_facetFace.1 hq).2 j hj) hlt.ne
-
 /-- With finitely many facets, the relative interior of the face cut out by the facets through a
 point `p` of the facet polyhedron consists of the points of the polyhedron lying on exactly those
 facets. -/
@@ -248,14 +223,26 @@ theorem mem_intrinsicInterior_facetFace_activeSet_iff [Finite ι] {p : StrongDua
     x ∈ intrinsicInterior ℝ (facetFace i u c (activeSet (facetPairing i u) c p)) ↔
       x ∈ facetPolyhedron i u c ∧
         activeSet (facetPairing i u) c x = activeSet (facetPairing i u) c p := by
-  rw [mem_intrinsicInterior_facetFace_iff_forall_lt]
-  refine ⟨fun ⟨hx, hlt⟩ ↦ ⟨hx.1, subset_antisymm (fun j hj ↦ ?_) hx.2⟩, fun ⟨hx, hxp⟩ ↦
-    ⟨hxp ▸ mem_facetFace_activeSet hx, fun j ⟨q, hq, hqj⟩ ↦ ?_⟩⟩
-  -- A facet through `x` but not through `p` would be strict at `p`, hence at `x`.
-  · by_contra hjp
-    exact (hlt j ⟨p, mem_facetFace_activeSet hp, lt_of_notMem_activeSet hp hjp⟩).ne'
-      (by simpa using mem_activeSet.1 hj)
-  · exact lt_of_notMem_activeSet hx fun hj ↦ hqj.ne' ((mem_facetFace.1 hq).2 j (hxp ▸ hj))
+  -- The face and the set on the right are the weak and strict sign cells of the signs at `p`.
+  have hface : facetFace i u c (activeSet (facetPairing i u) c p) =
+      Convex.weakSignCell (facetRow i u c) fun j ↦ SignType.sign (facetRow i u c j p) := by
+    ext y
+    rw [mem_facetFace, mem_facetPolyhedron, Convex.mem_weakSignCell, ← forall_and]
+    refine forall_congr' fun j ↦ ?_
+    rcases (mem_facetPolyhedron.1 hp j).eq_or_lt' with h | h
+    · simpa [facetRow_apply, h, sub_eq_zero] using
+        (⟨fun h ↦ h.2.symm, fun h ↦ ⟨h.le, h.symm⟩⟩ : c j ≤ y (i (u j)) ∧ _ = _ ↔ _ = _)
+    · simp [facetRow_apply, h.ne', sign_neg (sub_neg.2 h)]
+  rw [hface, (Convex.intrinsicInterior_weakSignCell_subset_signCell
+    ⟨p, Convex.mem_signCell_sign _ p⟩).antisymm
+      Convex.signCell_subset_intrinsicInterior_weakSignCell, Convex.mem_signCell,
+    mem_facetPolyhedron, Set.ext_iff, ← forall_and]
+  refine forall_congr' fun j ↦ ?_
+  rcases (mem_facetPolyhedron.1 hp j).eq_or_lt' with h | h
+  · simpa [facetRow_apply, h, sub_eq_zero] using
+      (⟨fun h ↦ ⟨h.le, h.symm⟩, fun h ↦ h.2.symm⟩ : _ = _ ↔ c j ≤ x (i (u j)) ∧ _ = _)
+  · simpa [facetRow_apply, h.ne', sign_neg (sub_neg.2 h), sign_eq_neg_one_iff] using
+      lt_iff_le_and_ne'
 
 /-- Each point of a facet polyhedron with finitely many facets lies in the relative interior of
 the face cut out by its active facets. -/
