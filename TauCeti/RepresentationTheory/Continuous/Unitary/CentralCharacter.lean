@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.Char.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -31,6 +32,8 @@ of `Z`.
 * `ContRepresentation.IsTopologicallyIrreducible.hasUnitaryCentralCharacter`: central subgroups act
   through unitary characters in topologically irreducible unitary representations on complex Hilbert
   spaces.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_norm_eq_one_forall_apply_eq_smul_of_equiv`:
+  the same for an algebraic representation equivalent to such a representation.
 * `ContRepresentation.HasUnitaryCentralCharacter.inner_mul_inner_mul_right`,
   `ContRepresentation.HasUnitaryCentralCharacter.norm_inner_mul_right`: invariance under `Z`.
 
@@ -139,5 +142,19 @@ theorem IsTopologicallyIrreducible.hasUnitaryCentralCharacter {G V : Type*} [Gro
   obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hu (T := π z) fun g ↦ by
     rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 (hZ hz) g]
   exact ⟨c, fun v ↦ by simp [hc]⟩
+
+/-- If a representation `ρ` without any topology is equivalent to a topologically irreducible
+unitary representation on a complex Hilbert space, then central elements act in `ρ` by scalars of
+absolute value one. -/
+theorem IsTopologicallyIrreducible.exists_norm_eq_one_forall_apply_eq_smul_of_equiv {G V W : Type*}
+    [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    {π : ContRepresentation ℂ G V} (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
+    [AddCommGroup W] [Module ℂ W] {ρ : Representation ℂ G W} (e : ρ.Equiv π.toRepresentation)
+    {z : G} (hz : z ∈ Subgroup.center G) : ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ w, ρ z w = c • w := by
+  obtain ⟨ψ, hψ⟩ := hirr.hasUnitaryCentralCharacter hu le_rfl
+  refine ⟨ψ ⟨z, hz⟩, CStarRing.norm_coe_unitary _, fun w ↦ e.injective ?_⟩
+  have h := e.toIntertwiningMap.isIntertwining _ _ z w
+  rw [toRepresentation_apply, hψ ⟨z, hz⟩] at h
+  simpa using h
 
 end ContRepresentation
