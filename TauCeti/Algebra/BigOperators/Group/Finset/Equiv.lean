@@ -82,8 +82,8 @@ theorem Function.Injective.prod_comp_mul_prod_subtype_notMem_range {ι κ M : Ty
   exact Fintype.prod_equiv (Equiv.ofInjective e he) _ _ fun _ ↦ rfl
 
 /-- **The product of the translates of a homomorphism under a finite group of automorphisms is
-invariant.** If `W` is a finite group of automorphisms of `M` and `ψ` is a homomorphism from `M` to a
-commutative monoid, then the product of the homomorphisms `ψ ∘ v`, for `v` in `W`, is fixed by
+invariant.** If `W` is a finite group of automorphisms of `M` and `ψ` is a homomorphism from `M` to
+a commutative monoid, then the product of the homomorphisms `ψ ∘ v`, for `v` in `W`, is fixed by
 `W`. -/
 theorem MonoidHom.prod_comp_toMonoidHom_comp_eq_self {M N : Type*} [MulOneClass M] [CommMonoid N]
     (ψ : M →* N) (W : Subgroup (MulAut M)) [Fintype W] {w : MulAut M} (hw : w ∈ W) :
