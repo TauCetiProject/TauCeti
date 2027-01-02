@@ -12,7 +12,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 /-!
 # Young's inequality for the integral of the square of a sum
 
-For `δ > 0`, `∫ ‖u + v‖² ≤ (1 + δ) ∫ ‖u‖² + (1 + δ⁻¹) ∫ ‖v‖²`
+For `u` a.e. strongly measurable, `v` in `L²` and `δ > 0`,
+`∫ ‖u + v‖² ≤ (1 + δ) ∫ ‖u‖² + (1 + δ⁻¹) ∫ ‖v‖²`
 (`MeasureTheory.MemLp.integral_norm_add_sq_le`). In this form a perturbation `v` of `u`
 changes the integral of the square by a factor close to `1`, up to a multiple of the integral for
 `v`.

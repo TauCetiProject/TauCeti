@@ -166,7 +166,15 @@ theorem normalFluxJump_eq_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b :
   rw [PiLp.neg_apply, C_neg]
   ring
 
+/-- The zero piecewise polynomial has zero flux jump. -/
+@[simp]
+theorem normalFluxJump_zero (i : Fin M.numCells) (a : Fin (d + 1)) :
+    M.normalFluxJump D 0 i a = 0 := by
+  rw [normalFluxJump_def]
+  cases M.neighbor i a <;> simp
+
 /-- The flux jump is additive in the piecewise polynomial. -/
+@[simp]
 theorem normalFluxJump_add (w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
     (a : Fin (d + 1)) :
     M.normalFluxJump D (q + w) i a = M.normalFluxJump D q i a + M.normalFluxJump D w i a := by
@@ -182,8 +190,7 @@ theorem normalFluxJump_add (w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i 
 @[simp]
 theorem normalFluxJump_neg (i : Fin M.numCells) (a : Fin (d + 1)) :
     M.normalFluxJump D (-q) i a = -M.normalFluxJump D q i a := by
-  rw [eq_neg_iff_add_eq_zero, ← normalFluxJump_add, neg_add_cancel, normalFluxJump_def]
-  cases M.neighbor i a <;> simp
+  rw [eq_neg_iff_add_eq_zero, ← normalFluxJump_add, neg_add_cancel, normalFluxJump_zero]
 
 /-- The flux jumps of a piecewise polynomial of degree at most `k + 1` have degree at most `k`. -/
 theorem totalDegree_normalFluxJump_le {k : ℕ} (hq : ∀ i, (q i).totalDegree ≤ k + 1)

@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
-import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 
 /-!
@@ -68,14 +68,12 @@ theorem exists_cellDiam_mul_setIntegral_normalComp_sq_le (k : ℕ) (σ : ℝ) :
   refine (htrace K hK _ hmem i).trans ?_
   rw [mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg C)
-  rw [← integral_const_mul]
-  refine integral_mono (((continuous_normalComp v n).pow 2).continuousOn.integrableOn_compact
-    K.isCompact_closedInterior) ((continuous_const.mul ((contDiff_toLp_polynomialEvalₗ (m := 0)
-      v).continuous.norm.pow 2)).continuousOn.integrableOn_compact K.isCompact_closedInterior)
-        fun x ↦ ?_
-  simp only
-  rw [normalComp_eq_inner, ← sq_abs, ← mul_pow, mul_comm ‖n‖]
-  exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) 2
+  have hc := (contDiff_toLp_polynomialEvalₗ (m := 0) v).continuous
+  have h := (InnerProductSpace.toDual ℝ _ n).integral_norm_apply_sq_le
+    (μ := volume.restrict K.closedInterior)
+    ((hc.norm.pow 2).continuousOn.integrableOn_compact K.isCompact_closedInterior)
+  simpa only [normalComp_eq_inner, InnerProductSpace.toDual_apply_apply, real_inner_comm n,
+    LinearIsometryEquiv.norm_map, Real.norm_eq_abs, sq_abs] using h
 
 /-- Uniform normal derivative trace bound for polynomials of degree at most `k`.
 For every facet `F` of a shape-regular cell `K`, the same constant `C` gives
@@ -90,10 +88,8 @@ theorem exists_normal_gradient_trace_bound (k : ℕ) (σ : ℝ) :
   obtain ⟨C, hC, ht⟩ := exists_cellDiam_mul_setIntegral_normalComp_sq_le (d := d) k σ
   refine ⟨C, hC, fun K hK i p hp ↦ ?_⟩
   have hgrad : polyGradient p ∈ polyFieldsTotalDegreeLE (Fin d) ℝ k :=
-    mem_polyFieldsTotalDegreeLE.2 fun l ↦ by
-      rw [polyGradient_apply]
-      exact (totalDegree_pderiv_le l p).trans
-        ((Nat.sub_le _ _).trans ((mem_restrictTotalDegree _ _ _).1 hp))
+    map_polyGradient_restrictTotalDegree k
+      ⟨p, restrictTotalDegree_mono _ _ (Nat.le_succ k) hp, rfl⟩
   have hdiam : (K.faceOpposite i).cellDiam ≤ K.cellDiam := by
     simp only [Simplex.cellDiam_def]
     exact Metric.diam_mono (K.closedInterior_faceOpposite_subset_closedInterior i)
