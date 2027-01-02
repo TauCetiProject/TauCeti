@@ -80,28 +80,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {e : M → V}
   {C : Compacts ((ℝ × ℝ) × V)}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- Perturbing smooth data by a smooth function on `(ℝ × ℝ) × V`, pulled back along a smooth map
-`e : M → V`, gives smooth data. -/
-private theorem contMDiffAt_add_perturbationOfComponents
-    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-    (he : ContMDiff I 𝓘(ℝ, V) (⊤ : ℕ∞) e) (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) (z : ℝ × ℝ)
-    (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
-    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-      (uncurry fun z x ↦ (K (equivRealProdCLM.symm z) x + perturbationOfComponents
-        (fun z x ↦ h (z, e x)) 0 (equivRealProdCLM.symm z) x) v) (z, x) := by
-  have hv : (fun z x ↦ (K (equivRealProdCLM.symm z) x + perturbationOfComponents
-      (fun z x ↦ h (z, e x)) 0 (equivRealProdCLM.symm z) x) v) =
-        fun z x ↦ K (equivRealProdCLM.symm z) x v + v.re * h (z, e x) := by
-    ext z x
-    simp
-  rw [hv]
-  exact (hK z hz x v).add (contMDiffAt_const.mul (h.contDiff.contMDiff.comp
-    (contMDiff_fst.prodMk_space (he.comp contMDiff_snd))).contMDiffAt)
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
   [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
 /-- The perturbations of the data by the functions supported in a compact set `C ⊆ S × V` agree
@@ -202,7 +180,8 @@ theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exist
     supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C
   set K₀ : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ K w x +
     perturbationOfComponents (fun z x ↦ f h₀ (z, e x)) 0 w x
-  have hK₀s := contMDiffAt_add_perturbationOfComponents hK he.contMDiff (f h₀)
+  have hK₀s := fun z hz x v ↦
+    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h₀) (hK z hz x v)
   obtain ⟨T₁, hT, hK₀H⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   obtain ⟨Φ, r, hΦ, hfred⟩ := hu.exists_isFloerChart (F := F) hσ hc hF hK₀s
     (hK₀H (f h₀)) hH hHs hJ hJc (fun q s t x hs ↦ hJe q s t x (hT.trans hs)) hx κ

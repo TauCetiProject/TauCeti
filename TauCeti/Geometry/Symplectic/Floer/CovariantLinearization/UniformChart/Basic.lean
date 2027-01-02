@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.FiberCoordinate
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
+import TauCeti.Topology.VectorBundle.DiscSphere
 
 /-!
 # Charts along a map with uniform coefficients for the Floer equation
@@ -28,13 +29,16 @@ this property and constructs them from exponential charts.
 ## Main definitions
 
 * `TauCeti.SmoothTwoForm.IsFloerChart`: a chart along `u`, on a ball of fixed radius in the fibre,
-  with a uniform domain, complex linear frame along `u`, and uniformly `C¹` coefficients.
+  with a uniform domain, frames with uniform bounds which are complex linear along `u`, and
+  uniformly `C¹` coefficients.
 
 ## Main results
 
 In the namespace `TauCeti.SmoothTwoForm.IsFloerChart`:
 
 * `congr`: only the values of `u` on `U` matter.
+* `exists_pos_forall_norm_fiberChartFrame_bounds`: the derivatives along the fibres are uniformly
+  bounded above and below for every continuous Riemannian metric.
 * `contDiffOn_of_apply_eq`: the coordinate of a `Cⁿ` map in the chart is `Cⁿ` for `1 ≤ n ≤ ∞`.
 * `fiberChartStructure_zero`: along `u` the structure in the chart is multiplication by `i`.
 * `floerOperator_eq_zero`: if `u` solves the Floer equation, then so does the zero section.
@@ -46,10 +50,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `exists_isFloerChart_of_forall_norm_iteratedFDeriv_le`: for smooth data `(K, J)`, nondegenerate
   `σ`, a smooth Riemannian metric on the compact manifold `M`, and a smooth complex linear frame `χ`
-  along `u` which is uniformly bounded below, the exponential chart `Φ z y = exp_{u z} (χ z y)` is
-  such a chart if in addition, on a ball `B(0, r)` whose radius does not depend on `z ∈ U`, the map
-  `Φ z` is defined and injective, with invertible derivatives, and the coefficients of the equation
-  are `C²` in the fibre, with fibre derivatives of order at most two bounded uniformly over `U`.
+  along `u` which is uniformly bounded above and below, the exponential chart
+  `Φ z y = exp_{u z} (χ z y)` is such a chart if in addition, on a ball `B(0, r)` whose radius does
+  not depend on `z ∈ U`, the map `Φ z` is defined and injective, with invertible derivatives, and
+  the coefficients of the equation are `C²` in the fibre, with fibre derivatives of order at most
+  two bounded uniformly over `U`.
 
 ## References
 
@@ -84,6 +89,8 @@ the ball `B(0, r)` for the Floer data `(K, J)` if
 * `Φ z 0 = u z`, and `Φ` is smooth on `U × B(0, r)`, injective with invertible derivatives on every
   fibre, and for every `ε > 0` the map `Φ z` reaches from `B(0, ε)` every `x` with `(u z, x) ∈ D`,
   for a neighbourhood `D` of the diagonal of `M` that does not depend on `z`;
+* the derivatives of the maps `Φ z` on `B(0, r)` and their inverses are bounded, uniformly over `U`:
+  they map the unit vectors of `F` into a compact set of nonzero tangent vectors of `M`;
 * the derivative of `Φ z` at `0` is complex linear from `F` to `(T_{u z} M, J z)`;
 * in the chart, the structure `J` (`TauCeti.Floer.fiberChartStructure`) and the zeroth-order term of
   the Floer equation (`TauCeti.SmoothTwoForm.fiberChartZerothOrder`), rescaled to the orthonormal
@@ -103,6 +110,13 @@ structure IsFloerChart (σ : SmoothTwoForm I M) (U : Set (ℝ × ℝ)) (ρ : ℝ
   contMDiffOn : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (⊤ : ℕ∞) (uncurry Φ) (U ×ˢ ball 0 r)
   /-- The derivatives of the chart along the fibres are isomorphisms. -/
   isInvertible : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible
+  /-- The derivatives of the chart along the fibres and their inverses are uniformly bounded: the
+  images of the unit vectors stay in a compact set of nonzero tangent vectors. For a Riemannian
+  metric on `M` this says that `c⁻¹ ‖v‖ ≤ ‖Φ z'(y) v‖ ≤ c ‖v‖` for a constant `c`, if `M` is
+  compact. -/
+  exists_isCompact : ∃ 𝒦 : Set (TangentBundle I M), IsCompact 𝒦 ∧ (∀ w ∈ 𝒦, w.snd ≠ 0) ∧
+    ∀ z ∈ U, ∀ y ∈ ball 0 r, ∀ v, ‖v‖ = 1 →
+      (⟨Φ z y, fiberChartFrame I Φ z y v⟩ : TangentBundle I M) ∈ 𝒦
   /-- The chart is injective on every fibre. -/
   injOn : ∀ z ∈ U, InjOn (Φ z) (ball 0 r)
   /-- Every ball around the origin of the fibre reaches all points in a neighbourhood of `u` which
@@ -171,6 +185,40 @@ theorem IsFloerChart.contDiffOn_of_apply_eq
     exact (hΦ.injOn w hw).mono fun y hy ↦ hy.2
   · filter_upwards [hU.mem_nhds hz] with w hw
     exact ⟨⟨hw, (hξ w hw).1⟩, (hξ w hw).2⟩
+
+omit [FiniteDimensional ℂ F] in
+/-- For a continuous Riemannian metric on `M`, the derivatives of a chart with uniform coefficients
+along the fibres are bounded above and below, uniformly over `U`. -/
+theorem IsFloerChart.exists_pos_forall_norm_fiberChartFrame_bounds
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (hΦ : IsFloerChart σ U ρ K J u Φ r) :
+    ∃ a > 0, ∃ b > 0, ∀ z ∈ U, ∀ y ∈ ball 0 r, ∀ v,
+      a * ‖v‖ ≤ ‖fiberChartFrame I Φ z y v‖ ∧ ‖fiberChartFrame I Φ z y v‖ ≤ b * ‖v‖ := by
+  obtain ⟨𝒦, h𝒦, h0, hΦ𝒦⟩ := hΦ.exists_isCompact
+  have hc : ContinuousOn (fun w : TangentBundle I M ↦ ‖w.snd‖) 𝒦 :=
+    (continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).continuousOn
+  obtain ⟨b, hb⟩ := h𝒦.exists_bound_of_continuousOn hc
+  obtain ⟨a, ha⟩ := h𝒦.exists_bound_of_continuousOn (f := fun w ↦ ‖w.snd‖⁻¹)
+    (hc.inv₀ fun w hw ↦ norm_ne_zero_iff.2 (h0 w hw))
+  refine ⟨(|a| + 1)⁻¹, by positivity, |b| + 1, by positivity, fun z hz y hy v ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
+  -- The bounds for the unit vector in the direction of `v` scale.
+  have hw := hΦ𝒦 z hz y hy (‖v‖⁻¹ • v) (by simp [norm_smul, hv'.ne'])
+  have hwn : ‖fiberChartFrame I Φ z y (‖v‖⁻¹ • v)‖ = ‖v‖⁻¹ * ‖fiberChartFrame I Φ z y v‖ := by
+    rw [map_smul, norm_smul, norm_inv, norm_norm]
+  have hpos : 0 < ‖fiberChartFrame I Φ z y v‖ :=
+    norm_pos_iff.2 fun h ↦ h0 _ hw (by rw [map_smul, h, smul_zero])
+  have h₁ := ha _ hw
+  have h₂ := hb _ hw
+  simp only [hwn, norm_inv, norm_mul, norm_norm, mul_inv, inv_inv] at h₁ h₂
+  constructor
+  · rw [inv_mul_le_iff₀ (by positivity), ← div_le_iff₀ hpos, div_eq_mul_inv]
+    exact h₁.trans ((le_abs_self a).trans (by linarith))
+  · rw [← div_le_iff₀ hv', div_eq_inv_mul]
+    exact h₂.trans ((le_abs_self b).trans (by linarith))
 
 /-- Along `u` the structure of the chart is multiplication by `i`. -/
 theorem IsFloerChart.fiberChartStructure_zero
@@ -341,10 +389,30 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {σ : SmoothTwoForm I M} {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {K : ℂ → M → ℂ →L[ℝ] ℝ}
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
 
+omit [FiniteDimensional ℂ F] [I.Boundaryless] [T2Space M] in
+/-- For a continuous Riemannian metric on a compact manifold, bounds above and below for the
+derivatives of a family of maps along the fibres confine the images of the unit vectors to a compact
+set of nonzero tangent vectors. -/
+private theorem exists_isCompact_of_norm_fiberChartFrame_bounds
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
+    {Φ : ℝ × ℝ → F → M} {r a b : ℝ} (ha : 0 < a)
+    (h : ∀ z ∈ U, ∀ y ∈ ball 0 r, ∀ v, ‖v‖ = 1 →
+      a ≤ ‖fiberChartFrame I Φ z y v‖ ∧ ‖fiberChartFrame I Φ z y v‖ ≤ b) :
+    ∃ 𝒦 : Set (TangentBundle I M), IsCompact 𝒦 ∧ (∀ w ∈ 𝒦, w.snd ≠ 0) ∧
+      ∀ z ∈ U, ∀ y ∈ ball 0 r, ∀ v, ‖v‖ = 1 →
+        (⟨Φ z y, fiberChartFrame I Φ z y v⟩ : TangentBundle I M) ∈ 𝒦 := by
+  refine ⟨_, (isCompact_setOf_norm_le_bundle (F := E) (V := fun x : M ↦ TangentSpace I x)
+      (r := fun _ ↦ b) continuous_const).inter_left
+    (isClosed_le (continuous_const (y := a)) (continuous_norm_bundle _ _)), fun w hw h0 ↦ ?_, h⟩
+  have h' := hw.1
+  rw [mem_ofPred_eq, h0, norm_zero] at h'
+  linarith
+
 /-- **Exponential charts have uniform coefficients.** Let `M` be a compact Hausdorff manifold
 without boundary, with a smooth Riemannian metric and a nondegenerate two-form `σ`. Let `ρ` be a
 weight on the open set `U`, and let `K` and `J` be smooth over `U`. Let `χ` be a smooth frame along
-`u : U → M` which carries `i` to `J` and is bounded below, uniformly over `U`. Let
+`u : U → M` which carries `i` to `J` and is bounded above and below, uniformly over `U`. Let
 `Φ z v = exp_{u z} (χ z v)` be the exponential chart, and suppose that there are a radius `r > 0`
 and a constant `C` such that for every `z ∈ U`
 
@@ -366,7 +434,7 @@ theorem exists_isFloerChart_of_forall_norm_iteratedFDeriv_le
     (hχs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M)) (U ×ˢ univ))
     (hχJ : ∀ z ∈ U, ∀ v, J z (u z) (χ z v) = χ z (Complex.I • v))
-    {a : ℝ} (ha : 0 < a) (hχa : ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖χ z v‖)
+    {a b : ℝ} (ha : 0 < a) (hχa : ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖χ z v‖ ∧ ‖χ z v‖ ≤ b * ‖v‖)
     (hb : let Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
       ∃ r > 0, ∃ C, ∀ z ∈ U, InjOn (Φ z) (ball 0 r) ∧
           ∀ v ∈ ball 0 r, χ z v ∈ expDomain I M (u z) ∧
@@ -391,7 +459,17 @@ theorem exists_isFloerChart_of_forall_norm_iteratedFDeriv_le
                     (fun w ↦ Φ w v) z)) v‖ ≤ C) :
     ∃ (Φ : ℝ × ℝ → F → M) (r : ℝ), IsFloerChart σ U ρ K J u Φ r ∧
       ∀ z v, (⟨Φ z 0, fiberChartFrame I Φ z 0 v⟩ : TangentBundle I M) = ⟨u z, χ z v⟩ := by
-  obtain ⟨r, hr, C, h⟩ := hb
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := I) (n := ((⊤ : ℕ∞) : WithTop ℕ∞))
+  obtain ⟨r₀, hr₀, C, hC⟩ := hb
+  -- On a smaller ball the derivatives of the exponential charts are bounded above and below.
+  obtain ⟨r₁, hr₁, _, _, _, hab⟩ :=
+    isCompact_univ.exists_pos_forall_injOn_riemannianExp_frame (I := I) (M := M) F ha b
+  set r := min r₀ r₁
+  have hrr : ball (0 : F) r ⊆ ball 0 r₀ := ball_subset_ball (min_le_left _ _)
+  have h := fun z hz ↦ (⟨(hC z hz).1.mono hrr, fun v hv ↦ (hC z hz).2 v (hrr hv)⟩ : _ ∧ _)
+  clear hC
   set Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
   have hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (⊤ : ℕ∞) (uncurry Φ) (U ×ˢ ball 0 r) := by
     -- The model of `(ℝ × ℝ) × F` is the product of the models of the factors.
@@ -406,14 +484,22 @@ theorem exists_isFloerChart_of_forall_norm_iteratedFDeriv_le
       (fiberChartFrame I Φ z y).IsInvertible := fun z hz y hy ↦ by
     rw [fiberChartFrame_def]
     exact ((h z hz).2 y hy).2.1
-  refine ⟨Φ, r, ⟨hr, fun z _ ↦ riemannianExpChart_zero z, hΦ, hi, fun z hz ↦ (h z hz).1,
+  refine ⟨Φ, r, ⟨lt_min hr₀ hr₁, fun z _ ↦ riemannianExpChart_zero z, hΦ, hi,
+    exists_isCompact_of_norm_fiberChartFrame_bounds (half_pos ha) (b := 2 * b)
+      fun z hz y hy v hv ↦ ?_, fun z hz ↦ (h z hz).1,
     fun ε hε ↦ ?_, fun z hz ↦ ?_,
     isUniformlyC1On_fiberChartStructure (C := C) hρ.isOpen hJ hΦ hi fun z hz y hy ↦ ?_,
     isUniformlyC1On_fiberChartZerothOrder (C := C) hρ hσ hK hJ hΦ hi fun z hz y hy ↦ ?_⟩, h0⟩
+  · have h := ((hab _ (mem_univ _) (χ z) (hχa z hz)).2.1 y
+      (ball_subset_closedBall (ball_subset_ball (min_le_right _ _) hy))).2.2 v
+    rw [hv, mul_one, mul_one] at h
+    have hΦz : Φ z = fun y ↦ riemannianExp I M (u z) (χ z y) := funext (riemannianExpChart_def z)
+    rw [fiberChartFrame_def, hΦz]
+    exact h
   · obtain ⟨D, hD, hdiag, hDε⟩ := isCompact_univ
       |>.exists_isOpen_forall_exists_mem_ball_riemannianExp_frame (I := I) (M := M) F ha hε
     exact ⟨D, hD, fun x ↦ hdiag x (mem_univ x), fun z hz x hx ↦
-      (hDε _ (mem_univ _) (χ z) (hχa z hz) x hx).imp fun y hy ↦
+      (hDε _ (mem_univ _) (χ z) (fun v ↦ (hχa z hz v).1) x hx).imp fun y hy ↦
         ⟨hy.1, (riemannianExpChart_def z y).trans hy.2⟩⟩
   · exact apply_eq_apply_I_smul_of_mk_eq (J := J z)
       (χ := (χ z : F →L[ℝ] TangentSpace I (u z))) (h0 z) (hχJ z hz)

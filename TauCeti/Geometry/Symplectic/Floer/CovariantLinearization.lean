@@ -275,6 +275,41 @@ theorem floerLinearization_congr_of_eventuallyEq (h : ∀ᶠ w in 𝓝 z, ξ w =
     alongCurve_congr cov (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2)) (hs.eventually h),
     alongCurve_congr cov (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t)) (ht.eventually h)]
 
+variable {u} in
+/-- The intrinsic linearization at `z` depends only on the germ at `z` of the direction, as a map
+into the tangent bundle: if the fields `ξ` along `u` and `ξ'` along `u'` agree near `z` in the
+tangent bundle, then so do the values of the linearizations at `z`. -/
+theorem totalSpaceMk_floerLinearization_congr {u' : ℝ × ℝ → M} {ξ : ∀ z, TangentSpace I (u z)}
+    {ξ' : ∀ z, TangentSpace I (u' z)} {z : ℝ × ℝ}
+    (h : ∀ᶠ w in 𝓝 z, (⟨u w, ξ w⟩ : TangentBundle I M) = ⟨u' w, ξ' w⟩) :
+    (⟨u z, ω.floerLinearization cov J Ks Kt u ξ z⟩ : TangentBundle I M) =
+      ⟨u' z, ω.floerLinearization cov J Ks Kt u' ξ' z⟩ := by
+  have hs : Filter.Tendsto (fun s : ℝ ↦ (s, z.2)) (𝓝 z.1) (𝓝 z) :=
+    (continuous_id.prodMk continuous_const).tendsto' _ _ rfl
+  have ht : Filter.Tendsto (fun t : ℝ ↦ (z.1, t)) (𝓝 z.2) (𝓝 z) :=
+    (continuous_const.prodMk continuous_id).tendsto' _ _ rfl
+  have hu : ∀ᶠ w in 𝓝 z, u w = u' w := h.mono fun w hw ↦ congrArg TotalSpace.proj hw
+  have hξ : ∀ᶠ w in 𝓝 z, HEq (ξ w) (ξ' w) := h.mono fun w hw ↦ (TotalSpace.mk.inj hw).2
+  have h₁ := alongCurve_congr_heq cov (fun s ↦ ξ (s, z.2)) (hs.eventually hu) (hs.eventually hξ)
+  have h₂ := alongCurve_congr_heq cov (fun t ↦ ξ (z.1, t)) (ht.eventually hu) (ht.eventually hξ)
+  have h₃ : HEq (curveVelocity I (fun t ↦ u (z.1, t)) z.2)
+      (curveVelocity I (fun t ↦ u' (z.1, t)) z.2) := by
+    have h : (fun t ↦ u (z.1, t)) =ᶠ[𝓝 z.2] fun t ↦ u' (z.1, t) := ht.eventually hu
+    exact heq_of_eq h.curveVelocity_eq
+  -- All terms are functions of the point `u z` and of vectors in the tangent space there.
+  have key {x x' : M} (hx : x = x') {a b c d : TangentSpace I x} {a' b' c' d' : TangentSpace I x'}
+      (ha : HEq a a') (hb : HEq b b') (hc : HEq c c') (hd : HEq d d') :
+      (⟨x, a - cov (ω.hamiltonianVectorField (Ks z)) x b +
+          cov.hom cov (J z) x b (c - ω.hamiltonianVectorField (Kt z) x) +
+          J z x (d - cov (ω.hamiltonianVectorField (Kt z)) x b)⟩ : TangentBundle I M) =
+        ⟨x', a' - cov (ω.hamiltonianVectorField (Ks z)) x' b' +
+          cov.hom cov (J z) x' b' (c' - ω.hamiltonianVectorField (Kt z) x') +
+          J z x' (d' - cov (ω.hamiltonianVectorField (Kt z)) x' b')⟩ := by
+    subst hx
+    rw [eq_of_heq ha, eq_of_heq hb, eq_of_heq hc, eq_of_heq hd]
+  simp only [floerLinearization_def]
+  exact key hu.self_of_nhds h₁ hξ.self_of_nhds h₃ h₂
+
 /-- The intrinsic linearization commutes with constant real scaling. -/
 @[simp]
 theorem floerLinearization_smul (c : ℝ) :

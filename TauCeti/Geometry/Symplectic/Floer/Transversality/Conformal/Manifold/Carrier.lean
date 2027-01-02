@@ -53,6 +53,8 @@ compact and boundaryless, there are `e` and `C` which serve all maps `u₀` at t
 * `contDiffOn_inverse_hamiltonianVectorField_supportedInCarrierMap`, in the same namespace: the
   Hamiltonian vector field of `h(z, e ·)`, read in the chart, is smooth in `h`, `z` and the fibre
   variable together.
+* `contMDiffAt_add_perturbationOfComponents_comp`, in the namespace `TauCeti.SmoothTwoForm`: smooth
+  data stay smooth when they are perturbed by `h(z, e x) ds`.
 
 **Proof.** Read in the chart, the perturbation is a superposition operator
 `N : W^{1,p}_0(U, F) × Λ → Lᵖ`, where `Λ` is the carrier. It is `C^m`
@@ -237,6 +239,25 @@ private theorem sup_range_comp_supportedInCarrierMap_eq_top [I.Boundaryless]
   rw [h₁, h₂, funext (hh z), map_neg, map_smul, (hΨi z hz).self_apply_inverse]
 
 end Variation
+
+omit [IsManifold I (⊤ : ℕ∞) M] in
+/-- Perturbing smooth data by a smooth function on `(ℝ × ℝ) × V`, pulled back along a smooth map
+`e : M → V`, gives smooth data. -/
+theorem contMDiffAt_add_perturbationOfComponents_comp {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    (he : ContMDiff I 𝓘(ℝ, V) (⊤ : ℕ∞) e) (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ} {x : M} {v : ℂ}
+    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (uncurry fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
+        (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) (z, x) := by
+  have hv : (fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
+      (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) =
+        fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v + v.re * h (z, e x) := by
+    ext z x
+    simp
+  rw [hv]
+  exact hK.add (contMDiffAt_const.mul (h.contDiff.contMDiff.comp
+    (contMDiff_fst.prodMk_space (he.comp contMDiff_snd))).contMDiffAt)
 
 section Transversality
 
