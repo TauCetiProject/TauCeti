@@ -114,7 +114,7 @@ end CommRing
 
 section Lift
 
-variable {R H M : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup M]
+variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup M]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] (I : HopfIdeal R H)
   [Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]

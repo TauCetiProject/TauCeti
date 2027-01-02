@@ -55,8 +55,8 @@ theorem map_dualCotangentMap_adjointWeightSpace (hf : IsIsogeny f)
     (π : K →ₐc[k] MonoidAlgebra k M) (α : M) :
     (adjointWeightSpace π α).map (dualCotangentMap f.hom) =
       adjointWeightSpace (π.comp f.hom) α :=
-  f.hom.map_dualCotangentMap_adjointWeightSpace_of_bijective
-    (hf.dualCotangentMap_bijective_of_etaleKernel hker) π α
+  f.hom.map_dualCotangentMap_adjointWeightSpace_of_surjective
+    (hf.dualCotangentMap_bijective_of_etaleKernel hker).surjective π α
 
 /-- The differential of an isogeny with étale kernel restricts to an equivalence of each
 adjoint weight space. -/

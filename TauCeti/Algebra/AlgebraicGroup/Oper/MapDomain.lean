@@ -166,6 +166,6 @@ theorem isOper_left_mapDomainFiber_iff {D : Derivation R B B}
       IsOper (mapNegSimpleFrame hφ e) ((GaugeGroupoid.objEquiv D).symm c) := by
   rw [← GaugeGroupoid.pointGauge_gauge a.hom, GaugeGroupoid.objEquiv_symm_mapDomain_obj,
     isOper_pointGauge_iff_of_mem_operGaugeGroup D (fun χ hχ ↦ ?_) ha, isOper_derivationComp_iff]
-  rw [← φ.map_dualCotangentMap_adjointWeightSpace_of_bijective hφ, hodd χ hχ, Submodule.map_bot]
+  rw [← φ.map_dualCotangentMap_adjointWeightSpace_of_surjective hφ.surjective, hodd χ hχ, Submodule.map_bot]
 
 end Derivation
