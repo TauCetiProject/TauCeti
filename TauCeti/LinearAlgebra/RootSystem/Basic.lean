@@ -38,6 +38,8 @@ theory.
   the values of an additive map on all coroots bounds their absolute values.
 * `RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`: if there are exactly two roots, they are
   opposite.
+* `RootPairing.reflection_coroot_root_two`: the reflection in a root is the module reflection in
+  this root with the coroot as its linear form.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
   pointwise.
 * `RootPairing.toLinearMap_coreflection_of_mem_corootKer`: every coreflection preserves the
@@ -118,6 +120,12 @@ theorem ne_of_pairing_eq_neg_one [NeZero (3 : R)] {P : RootPairing ι R M N} {i 
   rintro rfl
   rw [pairing_same] at h
   exact NeZero.ne (3 : R) (by linear_combination h)
+
+/-- The reflection of a root pairing in a root is the module reflection in this root with the coroot
+as its linear form. -/
+theorem reflection_coroot_root_two (P : RootPairing ι R M N) (i : ι) :
+    Module.reflection (P.coroot_root_two i) = P.reflection i :=
+  LinearEquiv.ext fun x ↦ by rw [Module.reflection_apply, reflection_apply]
 
 section AbsCoroot
 

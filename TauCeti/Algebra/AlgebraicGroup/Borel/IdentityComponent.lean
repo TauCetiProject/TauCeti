@@ -16,6 +16,11 @@ subgroups, in the sense of the predicate `IsBorelOverAlgClosed`. More generally,
 contained in a closed subgroup is Borel in that subgroup's identity component. These comparisons
 allow conjugacy arguments to pass to connected ambient groups.
 
+Geometric solvability also passes to closed subgroups: if `J` cuts out a smooth closed subgroup of a
+geometrically solvable closed subgroup, then its identity component is smooth, geometrically
+connected and geometrically solvable
+(`TauCeti.HopfIdeal.isBorelCandidate_identityComponent_of_le`).
+
 The base field is arbitrary. The predicate `IsBorelOverAlgClosed` includes the condition that the
 base field is algebraically closed, so the statements carry no separate hypothesis on the field.
 
@@ -73,5 +78,21 @@ theorem IsBorelOverAlgClosed.map_identityComponent_of_le {P I : HopfIdeal k H}
       (I.map (Bialgebra.Quotient.mkBialgHom P.identityComponent.toIdeal)) := by
   have hc := ((isBorelOverAlgClosed_iff k H I).mp hI).2.prop.geometricallyConnected
   exact hI.map_of_le (identityComponent_le_of_le hPI hc)
+
+/-- The identity component of a smooth closed subgroup of a geometrically solvable closed subgroup
+is smooth, geometrically connected and geometrically solvable. The larger subgroup need not be
+smooth or connected. In Hopf ideal order, `I ≤ J` says that the subgroup cut out by `I` contains the
+one cut out by `J`. -/
+theorem isBorelCandidate_identityComponent_of_le {I J : HopfIdeal k H}
+    (hI : geometricallySolvablePointsCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H I).obj)
+    (hIJ : I ≤ J)
+    [Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H J)] :
+    IsBorelCandidate k H J.identityComponent :=
+  .mk ((smoothCommHopfAlgProperty_iff _).mpr J.smooth_identityComponent)
+    J.geometricallyConnected_identityComponent
+    (geometricallySolvablePointsCommHopfAlgProperty_of_surjective k
+      (CommHopfAlgCat.quotientMapOfLe H.obj (hIJ.trans J.le_identityComponent))
+      (CommHopfAlgCat.quotientMapOfLe_surjective H.obj _) hI)
 
 end TauCeti.HopfIdeal

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+public import TauCeti.Algebra.Module.Equiv.IntLinear
 public import TauCeti.QuantumGroups.QuantumInteger.TwoColored
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -63,6 +64,17 @@ automorphisms contains at most one reflection in a given vector
 same conclusion from a finite spanning set stable under both reflections. The version here needs no
 spanning set: it determines the coroots of a root datum on the whole weight lattice, which its roots
 need not span.
+
+Likewise, if the module has no additive torsion, a finite group contains at most one reflection with
+a given linear form (`Module.eq_of_reflection_mem`). If a finite group contains the reflections in
+`x` and `y` with the linear forms `f` and `g`, and a reflection in the image of `y` under the first
+one, then this last reflection has the linear form `g - g x • f`
+(`Module.Dual.sub_smul_eq_of_reflection_mem`). These determine a root pairing from a finite group
+containing its reflections, in `RootPairing.ofFiniteReflectionGroup`.
+
+For a lattice `M`, the automorphism of the group `Multiplicative M` attached to a reflection is
+recognized by the formula for the reflection
+(`Module.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection_eq_iff`).
 
 ## References
 
@@ -505,7 +517,68 @@ theorem Dual.eq_of_reflection_mem (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hf 
   Dual.eq_of_isOfFinOrder_reflection_mul_reflection hf hg <|
     W.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨_, W.mul_mem hfW hgW⟩ : W))
 
+/-- **Conjugating a reflection by a reflection, in a finite group.** Let a finite group `W` contain
+the reflections in `x` and `y` with the linear forms `f` and `g`. If it also contains a reflection
+in the image `y - f y • x` of `y` under the first one, then the linear form of that reflection is
+`g - g x • f`. -/
+theorem Dual.sub_smul_eq_of_reflection_mem {y : M} {h : Dual R M} (W : Subgroup (M ≃ₗ[R] M))
+    [Finite W] (hf : f x = 2) (hg : g y = 2) (hh : h (reflection hf y) = 2)
+    (hfW : reflection hf ∈ W) (hgW : reflection hg ∈ W) (hhW : reflection hh ∈ W) :
+    g - g x • f = h := by
+  have h2 : (g - g x • f) (reflection hf y) = 2 := by
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, reflection_apply, map_sub, map_smul,
+      smul_eq_mul, hf, hg]
+    ring
+  refine Dual.eq_of_reflection_mem W h2 hh ?_ hhW
+  convert W.mul_mem (W.mul_mem hfW hgW) hfW using 1
+  -- This is Mathlib's formula for the conjugate of a pre-reflection by a pre-reflection.
+  ext z
+  simpa only [mul_apply_eq_comp, reflection_apply, preReflection_apply, LinearMap.comp_apply,
+    Dual.eval_apply] using LinearMap.congr_fun (preReflection_preReflection y g hf) z
+
 end SameVector
+
+section SameDual
+
+variable {x y : M} {f g : Dual R M} [IsAddTorsionFree M]
+
+/-- **Two reflections whose product has finite order are in the same vector**, if each linear form
+takes the value `2` at both vectors, for example if the two linear forms are equal. Compare
+`Module.Dual.eq_of_isOfFinOrder_reflection_mul_reflection`, for the linear forms of two reflections
+in the same vector. -/
+theorem eq_of_isOfFinOrder_reflection_mul_reflection (hf : f x = 2) (hg : g y = 2) (hgx : g x = 2)
+    (hfy : f y = 2) (h : IsOfFinOrder (reflection hf * reflection hg)) : x = y := by
+  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  have hfix : (reflection hf * reflection hg)^[n] y = y := by
+    rw [← FunLike.coe_pow_eq_iterate, hpow, FunLike.coe_one_eq_id, id_eq]
+  have h0 : n • (f y • x - (2 : R) • y) = 0 := left_eq_add.mp <|
+    hfix.symm.trans (reflection_reflection_iterate hf hg (by rw [hfy, hgx]; norm_num) n)
+  have h2 : (n * 2) • (x - y) = 0 := by
+    simpa only [hfy, ← smul_sub, ofNat_smul_eq_nsmul, mul_nsmul'] using h0
+  exact sub_eq_zero.mp ((nsmul_eq_zero_iff_right (by positivity)).mp h2)
+
+/-- **Two reflections in a finite group are in the same vector**, if each linear form takes the
+value `2` at both vectors, for example if the two linear forms are equal. So a finite group contains
+at most one reflection with a given linear form. -/
+theorem eq_of_reflection_mem (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hf : f x = 2) (hg : g y = 2)
+    (hgx : g x = 2) (hfy : f y = 2) (hfW : reflection hf ∈ W) (hgW : reflection hg ∈ W) : x = y :=
+  eq_of_isOfFinOrder_reflection_mul_reflection hf hg hgx hfy <|
+    W.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨_, W.mul_mem hfW hgW⟩ : W))
+
+end SameDual
+
+section Multiplicative
+
+/-- The automorphism of the group `Multiplicative M` attached to a reflection of `M` is the one
+given by the formula for the reflection. -/
+theorem mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection_eq_iff {M : Type*} [AddCommGroup M]
+    {x : M} {f : Dual ℤ M} (hf : f x = 2) {w : MulAut (Multiplicative M)} :
+    (TauCeti.mulAutMultiplicativeEquivIntLinearEquiv M).symm (reflection hf) = w ↔
+      ∀ y, (w (Multiplicative.ofAdd y)).toAdd = y - f y • x := by
+  rw [MulEquiv.symm_apply_eq, LinearEquiv.ext_iff]
+  simp only [TauCeti.mulAutMultiplicativeEquivIntLinearEquiv_apply_apply, reflection_apply, eq_comm]
+
+end Multiplicative
 
 section BilinForm
 
