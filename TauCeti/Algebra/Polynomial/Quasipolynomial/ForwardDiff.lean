@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.ForwardDiff.Basic
 public import TauCeti.Algebra.Polynomial.Quasipolynomial.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Group.ForwardDiff.Int
@@ -217,6 +218,32 @@ theorem mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring [Algebra ℚ R] {f 
   obtain ⟨c, -, hc⟩ := (exists_quasipolynomial_iff_fwdDiff f N m).2
     (fwdDiff_iter_eq_zero_of_le hm m.le_succ)
   exact mem_quasipolynomials_iff.2 ⟨c, hc⟩
+
+/-- Over a characteristic-zero domain, a quasipolynomial has quasiperiod `N` if an iterate
+of the step-`N` forward difference annihilates its restriction to the natural numbers. -/
+theorem IsQuasipolynomial.mem_quasipolynomials_of_fwdDiff_iter_eq_zero [IsDomain R] [CharZero R]
+    {g : ℤ → R} (hg : IsQuasipolynomial g) {m : ℕ} (h : Δ_[N]^[m] (fun n : ℕ ↦ g n) = 0) :
+    g ∈ quasipolynomials R N := by
+  obtain rfl | hN := eq_or_ne N 0
+  · simp [quasipolynomials_zero]
+  have : NeZero N := ⟨hN⟩
+  obtain ⟨M, hM, hgM⟩ := isQuasipolynomial_iff.1 hg
+  have hz := fwdDiff_iter_eq_zero_of_le h m.le_succ
+  -- Interpolate over the fraction field, then descend periodicity of the given constituents.
+  let φ := algebraMap R (FractionRing R)
+  obtain ⟨c, -, hc⟩ := (exists_quasipolynomial_natCast_iff_fwdDiff
+    (fun n : ℕ ↦ φ (g n)) N m).2 (by
+      funext n
+      simpa [fwdDiff_iter_eq_sum_shift] using congrArg φ (congrFun hz n))
+  have : NeZero M := ⟨hM⟩
+  obtain ⟨b, hb⟩ := mem_quasipolynomials_iff.1 hgM
+  have he := quasipolynomials.constituent_apply_eq_of_eventually
+    (c := fun a ↦ (b a).map φ) (d := c) (.of_forall fun n ↦ by
+      simpa [eval_natCast_map, hb] using hc n)
+  refine mem_quasipolynomials_iff_exists_periodic.2 ⟨fun n ↦ b n, fun n ↦ ?_, hb⟩
+  apply Polynomial.map_injective φ (IsFractionRing.injective R (FractionRing R))
+  rw [he, he]
+  simp
 
 end CommRing
 
