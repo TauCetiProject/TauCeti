@@ -16,9 +16,8 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
+import TauCeti.Analysis.PDE.Ellipticity.SobolevCoefficients
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
-import TauCeti.Analysis.Sobolev.W1p.Convex
-import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
@@ -77,16 +76,14 @@ scaled seminorms.
 The case `k = 0` is interior `H²` regularity for locally Lipschitz coefficients
 (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitzOn`). Since the
 energy form only sees `a` almost everywhere, the coefficient field is first replaced by the precise
-representatives of its entries, which are locally Lipschitz; it stays uniformly elliptic
+representatives of its entries, which are locally Lipschitz
+(`TauCeti.PDE.exists_locallyLipschitzOn_ae_eq_of_wkp_top`); it stays uniformly elliptic
 (`TauCeti.PDE.UniformlyEllipticOn.of_ae_eq_of_continuousOn`). In the step, the equation is first
 restricted to an open set between `V` and `Ω` with compact closure in `Ω`
 (`TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`).
 
 ## Main declarations
 
-* `TauCeti.PDE.exists_locallyLipschitzOn_ae_eq_of_wkp_top`: a coefficient field with entries in
-  `W^{m+1,∞}(Ω)` agrees almost everywhere on `Ω` with one whose entries are locally Lipschitz, and
-  Lipschitz on convex subsets of `Ω` with constant the essential supremum of the weak gradient.
 * `TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`: for
   principal coefficients in `W^{k+2,∞}(Ω)`, `u ∈ H^{k+2}(Ω)` and data in `W^{k+1,2}(Ω)`, each first
   derivative of a weak solution of the principal equation solves one with data in `W^{k,2}(Ω)`.
@@ -233,35 +230,6 @@ private theorem integral_smul_value_add_sum_sum {k : ℕ} (φ : 𝓓(Omega, ℝ)
     integrable_finsetSum _ fun _ _ => hloc _), integral_finsetSum _ fun _ _ =>
     integrable_finsetSum _ fun _ _ => hloc _]
   simp only [integral_finsetSum _ fun _ _ => hloc _]
-
-/-- **Locally Lipschitz representatives of coefficients in `W^{m+1,∞}`.** The precise
-representatives of the entries of a coefficient field in `W^{m+1,∞}(Ω)` form a coefficient field
-with locally Lipschitz entries, equal almost everywhere on `Ω` to the given one, whose entries are
-again the values of the same elements of `W^{m+1,∞}(Ω)`. On every convex subset of `Ω` each entry is
-Lipschitz with constant the essential supremum of its weak gradient; on `Ω` itself, which need not
-be convex, it need not be. -/
-theorem exists_locallyLipschitzOn_ae_eq_of_wkp_top {m : ℕ}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (A : ι → ι → Wkp mu Omega ∞ (m + 1))
-    (hA : ∀ i j, (Wkp.value (m + 1) (A i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => a x i j) :
-    ∃ a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
-      (∀ i j, LocallyLipschitzOn (Omega : Set (EuclideanSpace ℝ ι)) fun x => a' x i j) ∧
-        a' =ᵐ[mu.restrict Omega] a ∧
-        (∀ i j, (Wkp.value (m + 1) (A i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
-          fun x => a' x i j) ∧
-        ∀ i j ⦃s : Set (EuclideanSpace ℝ ι)⦄, Convex ℝ s → s ⊆ Omega →
-          LipschitzOnWith ‖W1p.gradient (Wkp.firstOrder m (A i j))‖₊ (fun x => a' x i j) s := by
-  set a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => Matrix.of fun i j =>
-    MeasureTheory.preciseRepresentative mu (W1p.value (Wkp.firstOrder m (A i j))) x
-  have ha'a : ∀ i j, (fun x => a' x i j) =ᵐ[mu.restrict Omega] fun x => a x i j := fun i j =>
-    (W1p.ae_eq_preciseRepresentative (Wkp.firstOrder m (A i j))).symm.trans
-      (by rw [Wkp.value_firstOrder]; exact hA i j)
-  refine ⟨a', fun i j => W1p.locallyLipschitzOn_preciseRepresentative _, ?_,
-    fun i j => (hA i j).trans (ha'a i j).symm,
-    fun i j _ hs hsΩ => W1p.lipschitzOnWith_preciseRepresentative_of_convex _ hs hsΩ⟩
-  filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 (ha'a i)] with x hx
-  ext i j
-  exact hx i j
 
 /-- The bound on the data of the differentiated equation: for `R i j ∈ W^{k+1,2}(Ω)` with value
 `(∂ⱼw) (∂ₑAⁱʲ)`, the seminorms of `∂ₑF + ∑ᵢⱼ ∂ᵢ R i j` are bounded by those of `F`, of the `Aⁱʲ`

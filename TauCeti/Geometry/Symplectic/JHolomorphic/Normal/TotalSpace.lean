@@ -12,8 +12,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Adjoint
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 
 /-!
 # The normal model structure on the total space of a line bundle
@@ -203,23 +201,9 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
   have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
       (M := TotalSpace ℂ V)
   have hz : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
-  have hsym : (A.chart i).symm (A.chart i x) = x :=
-    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
   rw [(A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).isPseudoholomorphicAt_graph_iff
     (A.differentiableAt_coord hs hx) ⟨hz, trivial⟩]
-  -- By the chart formula, the left side is the value at `1` of the reading of `D s`.
-  have hcf := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
-    (by rwa [hsym])
-  have h1 : conjWirtingerDeriv (A.coord i s) (A.chart i x) 1 + ν i (A.chart i x) *
-      A.coord i s (A.chart i x) + μ i (A.chart i x) * conj (A.coord i s (A.chart i x)) =
-      A.tangentHom.coord i (D s) (A.chart i x) 1 := by
-    rw [hcf, add_apply, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL, hZ i _ hz,
-      add_assoc]
-  rw [h1]
-  -- `D s x` is a `(0,1)`-form, so it vanishes exactly when its reading vanishes at `1`.
-  exact A.coord_tangentHom_apply_one_eq_zero_iff i (hD.isZeroOneForm s x)
-    (A.mem_tangentHom_triv_baseSet_iff.2
-      ⟨A.dom_subset_chart_source i hx, A.dom_subset_baseSet i hx⟩)
+  exact A.conjWirtingerDeriv_coord_add_add_eq_zero_iff hD hZ hs hx
 
 /-- **Holomorphic sections of the total space are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph

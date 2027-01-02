@@ -19,6 +19,7 @@ public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
 import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -241,6 +242,20 @@ lemma _root_.CategoryTheory.Iso.torsor_hom_inv_id_apply (e : P ≅ Q) {U : Cᵒ�
     (p : P.sheaf.obj.obj U) : e.inv.hom.hom.app U (e.hom.hom.hom.app U p) = p :=
   congrArg (fun f ↦ f.hom.hom.app U p) e.hom_inv_id
 
+variable (G) in
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
+reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
+torsor. -/
+@[expose, implicit_reducible, simps]
+def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
+  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
+  map φ := ⟨φ.hom, φ.map_smul⟩
+
+/-- The action on the sheaf of sets underlying a torsor is free. -/
+instance (P : Torsor G) (U : Cᵒᵖ) :
+    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
+  right_cancel' _ _ p h := P.smul_left_injective p h
+
 /-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor which is equivariant along
 `φ : G ⟶ H` is injective on the sections over `U` as soon as `φ` is. -/
 lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G ⟶ H)
@@ -248,12 +263,9 @@ lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G 
     (hf : ∀ (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = φ.hom.app U g • f.hom.app U p) :
     Function.Injective (f.hom.app U) := by
-  intro p p' h
-  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p p'
-  rw [hf] at h
-  have hg : φ.hom.app U g = 1 := Q.smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
-  obtain rfl : g = 1 := hφ (hg.trans (map_one _).symm)
-  exact (one_smul _ _).symm
+  have : IsCancelSMul (H.obj.obj U) (Q.sheaf.obj.obj U) :=
+    inferInstanceAs (IsCancelSMul (H.obj.obj U) (((toMulActionSheaf H).obj Q).sheaf.obj.obj U))
+  exact MulAction.injective_of_map_smul (φ.hom.app U) (f.hom.app U) hφ hf
 
 /-- A morphism of torsors is injective on sections. -/
 lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) :=
@@ -297,20 +309,6 @@ def toSheaf : Torsor G ⥤ Sheaf J (Type w) where
 determined by their underlying morphisms of sheaves. -/
 instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
-
-variable (G) in
-/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
-reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
-torsor. -/
-@[expose, implicit_reducible, simps]
-def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
-  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
-  map φ := ⟨φ.hom, φ.map_smul⟩
-
-/-- The action on the sheaf of sets underlying a torsor is free. -/
-instance (P : Torsor G) (U : Cᵒᵖ) :
-    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
-  right_cancel' _ _ p h := P.smul_left_injective p h
 
 variable (G) in
 /-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant
@@ -707,34 +705,34 @@ private lemma compatible_glueFamily {U : C} (x : P.sheaf.obj.obj (op U)) :
     glueValue_eq h _ (g₁ ≫ b₁) (g₂ ≫ b₂), ← Functor.map_comp_apply, ← Functor.map_comp_apply,
     ← op_comp, ← op_comp, hfg]
 
-variable (hY : J.CoversTop Y)
+variable {K : GrothendieckTopology C} (hQ : Presheaf.IsSheaf K Q.sheaf.obj) (hY : K.CoversTop Y)
 
 /-- The section of `Q` over `U` glued from the values `glueValue` of a section `x` of `P`. -/
 private noncomputable def glueApp {U : C} (x : P.sheaf.obj.obj (op U)) : Q.sheaf.obj.obj (op U) :=
-  ((isSheaf_iff_isSheaf_of_type J _).1 Q.sheaf.property _ (hY U)).amalgamate _
+  ((isSheaf_iff_isSheaf_of_type K _).1 hQ _ (hY U)).amalgamate _
     (compatible_glueFamily h x)
 
 include h in
 private lemma map_glueApp {U V : C} (x : P.sheaf.obj.obj (op U)) (g : V ⟶ U) {i : I}
     (b : V ⟶ Y i) :
-    Q.sheaf.obj.map g.op (glueApp h hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
+    Q.sheaf.obj.map g.op (glueApp h hQ hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
   (Presieve.IsSheafFor.valid_glue _ _ g ⟨i, ⟨b⟩⟩).trans (glueFamily_apply h x g b)
 
 private lemma map_glueApp_map {U U' : C} (f : U' ⟶ U) (x : P.sheaf.obj.obj (op U)) :
-    Q.sheaf.obj.map f.op (glueApp h hY x) = glueApp h hY (P.sheaf.obj.map f.op x) :=
-  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
-    rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hY x _ b, map_glueApp h hY _ g b,
+    Q.sheaf.obj.map f.op (glueApp h hQ hY x) = glueApp h hQ hY (P.sheaf.obj.map f.op x) :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ g _ b ↦ by
+    rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hQ hY x _ b, map_glueApp h hQ hY _ g b,
       ← Functor.map_comp_apply, ← op_comp]
 
 private lemma glueApp_smul {U : C} (g : G.obj.obj (op U)) (x : P.sheaf.obj.obj (op U)) :
-    glueApp h hY (g • x) = g • glueApp h hY x :=
-  hY.ext_of_sheaf Q.sheaf fun _ k _ b ↦ by
-    rw [map_glueApp h hY _ k b, Q.map_smul, map_glueApp h hY x k b, P.map_smul, glueValue,
+    glueApp h hQ hY (g • x) = g • glueApp h hQ hY x :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ k _ b ↦ by
+    rw [map_glueApp h hQ hY _ k b, Q.map_smul, map_glueApp h hQ hY x k b, P.map_smul, glueValue,
       glueValue, P.smul_sdiv_assoc, mul_smul]
 
-private lemma glueApp_apply (i : I) : glueApp h hY (p i) = q i :=
-  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
-    rw [map_glueApp h hY _ g b, glueValue, h g b, Q.sdiv_smul]
+private lemma glueApp_apply (i : I) : glueApp h hQ hY (p i) = q i :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ g _ b ↦ by
+    rw [map_glueApp h hQ hY _ g b, glueValue, h g b, Q.sdiv_smul]
 
 end Glue
 
@@ -742,20 +740,22 @@ end Glue
 sections over a covering family `Y i` of two `G`-torsors `P` and `Q` whose differences agree:
 `p i / p j = q i / q j` after restriction to every object `Z` mapping to `Y i` and `Y j`. Then
 there is a morphism of torsors `P ⟶ Q`, necessarily an isomorphism (`isIso_hom`), sending each
-`p i` to `q i`. -/
-theorem exists_hom_app_eq_of_sdiv_eq {I : Type*} {Y : I → C} (hY : J.CoversTop Y)
+`p i` to `q i`. The family `Y` may be a covering for any topology `K` for which `Q` is a sheaf;
+for `K = J` take `hQ` to be `Q.sheaf.property`. -/
+theorem exists_hom_app_eq_of_sdiv_eq {K : GrothendieckTopology C}
+    (hQ : Presheaf.IsSheaf K Q.sheaf.obj) {I : Type*} {Y : I → C} (hY : K.CoversTop Y)
     (p : ∀ i, P.sheaf.obj.obj (op (Y i))) (q : ∀ i, Q.sheaf.obj.obj (op (Y i)))
     (h : ∀ ⦃Z : C⦄ ⦃i j : I⦄ (a : Z ⟶ Y i) (b : Z ⟶ Y j),
       P.sdiv (P.sheaf.obj.map a.op (p i)) (P.sheaf.obj.map b.op (p j)) =
         Q.sdiv (Q.sheaf.obj.map a.op (q i)) (Q.sheaf.obj.map b.op (q j))) :
     ∃ f : P ⟶ Q, ∀ i, f.hom.hom.app (op (Y i)) (p i) = q i :=
   ⟨{ hom := ObjectProperty.homMk
-      { app U := ↾(glueApp h hY (U := U.unop))
+      { app U := ↾(glueApp h hQ hY (U := U.unop))
         naturality U U' f := by
           ext x
-          exact (map_glueApp_map h hY f.unop x).symm }
-     map_smul U g x := glueApp_smul h hY g x },
-    glueApp_apply h hY⟩
+          exact (map_glueApp_map h hQ hY f.unop x).symm }
+     map_smul U g x := glueApp_smul h hQ hY g x },
+    glueApp_apply h hQ hY⟩
 
 section prod
 

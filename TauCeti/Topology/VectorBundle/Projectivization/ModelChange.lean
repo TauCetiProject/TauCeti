@@ -273,15 +273,11 @@ theorem singularCohomologyMap_modelChangeHomeomorph_modTwoLineClass :
   -- Pulling the Thom class back along the isomorphism of tautological line bundles over the change
   -- of model space gives a Thom class of the tautological line bundle built on `V'`, whose Euler
   -- class is the pull-back of the Euler class.
-  have key := (ConcreteCategory.comp_apply _ _ _).symm.trans
-    ((ConcreteCategory.congr_hom (eulerClass_thomPairMapOfFiberwise
-      (R := ModuleCat.of (ZMod 2) (ZMod 2)) (k := ZMod 2) (M := ModuleCat.of (ZMod 2) (ZMod 2))
-      (g := (modelChangeHomeomorph V' V).toContinuousMap) hψ (finrank ℝ (Fin 1 → ℝ))) u).trans
-      (ConcreteCategory.comp_apply _ _ _))
   rw [singularCohomologyMap_modTwoLineClass _ hu,
     modTwoLineClass_eq
       (hu.thomPairMapOfFiberwise (g := (modelChangeHomeomorph V' V).toContinuousMap) hψ),
-    key]
+    eulerClass_thomPairMapOfFiberwise_apply
+      (g := (modelChangeHomeomorph V' V).toContinuousMap) hψ]
   -- Both sides are the same `finrank_fin_fun ▸` cast of the same class, elaborated separately in
   -- `singularCohomologyMap_modTwoLineClass` and in `modTwoLineClass_eq`.
   rfl

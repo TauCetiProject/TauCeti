@@ -16,6 +16,7 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Algebra.Group.Units.Conjugation
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -76,9 +77,13 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.inv_mul_mul_mem_of_mem_orthogonalNormalizer`: `k⁻¹ * H * k ∈ 𝔞` for `k ∈ N_K(𝔞)` and
   `H ∈ 𝔞`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
+* `Subgroup.orthogonalNormalizer_eq_inf_conjStabilizer`,
+  `Subgroup.orthogonalNormalizer_le_inf_conjStabilizer`: `N_K(𝔞)` is the orthogonal part of the
+  conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`;
   `Subgroup.ker_orthogonalNormalizerToLinearEquiv` is the same for the homomorphism to the linear
   automorphisms.
+* `Subgroup.semiconjBy_orthogonalNormalizerToLinearEquiv`: `k ∈ N_K(𝔞)` acts on `𝔞` by conjugation.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
 * `Subgroup.isClosed_orthogonalCentralizer`, `Subgroup.isClosed_orthogonalNormalizer`,
   `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
@@ -160,6 +165,20 @@ theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m 
 theorem orthogonalNormalizer_le (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     G.orthogonalNormalizer 𝔞 ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
   inf_le_left
+
+/-- `N_K(𝔞)` is the orthogonal part of the conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞`
+in `G`. -/
+theorem orthogonalNormalizer_eq_inf_conjStabilizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 = G ⊓ unitarySubgroup (GL m ℝ) ⊓ 𝔞.conjStabilizer := by
+  rw [Submodule.conjStabilizer_eq_comap]
+  rfl
+
+/-- `N_K(𝔞)` lies in the conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`. -/
+theorem orthogonalNormalizer_le_inf_conjStabilizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 ≤ G ⊓ 𝔞.conjStabilizer :=
+  (orthogonalNormalizer_eq_inf_conjStabilizer G 𝔞).trans_le (inf_le_inf_right _ inf_le_left)
 
 /-- `M = Z_K(𝔞)` lies in `N_K(𝔞)`. -/
 theorem orthogonalCentralizer_le_orthogonalNormalizer (G : Subgroup (GL m ℝ))
@@ -278,6 +297,15 @@ theorem coe_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) 
 theorem orthogonalNormalizerToLinearEquiv_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
     G.orthogonalNormalizerToLinearEquiv 𝔞 k H = G.orthogonalNormalizerRepresentation 𝔞 k H :=
   LinearMap.congr_fun (coe_orthogonalNormalizerToLinearEquiv k) H
+
+/-- The action of `k ∈ N_K(𝔞)` on `𝔞` is conjugation by `k`, stated without an inverse or a
+transpose: `k * H = H' * k` for the image `H'` of `H`. -/
+theorem semiconjBy_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    SemiconjBy ((k : GL m ℝ) : Matrix m m ℝ) H (G.orthogonalNormalizerToLinearEquiv 𝔞 k H) := by
+  rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply,
+    ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
+      (mem_orthogonalNormalizer.1 k.property).2.1]
+  exact Units.mk_semiconjBy _ _
 
 /-- The elements of `N_K(𝔞)` acting trivially on `𝔞` are those of `M = Z_K(𝔞)`. -/
 theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))

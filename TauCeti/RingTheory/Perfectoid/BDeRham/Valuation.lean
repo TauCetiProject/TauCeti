@@ -21,9 +21,9 @@ public import TauCeti.RingTheory.WittVector.PadicInt
 
 import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.Ideal.RegularPrincipal
+import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # The native de Rham valuation ring
@@ -42,7 +42,8 @@ injective (`algebraMap_bDeRhamPlus_injective`).
 
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
 Mathlib's `BDeRhamPlus` is a discrete valuation domain whose maximal ideal is the kernel of `θ`
-(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field (`bDeRham_isField`) of
+(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is its fraction field
+(`bDeRham_isFractionRing`), a field (`bDeRham_isField`, `instFieldBDeRham`) of
 characteristic zero (`bDeRham_charZero`). In particular,
 this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
 The residue
@@ -55,13 +56,15 @@ The plus carrier and its localization `B_dR` are `ℚ_p`-algebras, through `ℤ_
 (`bDeRhamPlusPadicAlgebra`, `bDeRhamPadicAlgebra`), and `bDeRhamPlusResidue` is `ℚ_p`-linear
 (`bDeRhamPlusResidue_comp_algebraMap_padic`). A nonzerodivisor `ξ` generating the kernel of
 `θ : W(R♭) → R` stays a nonzerodivisor in the plus carrier (`isRegular_toBDeRhamPlus`), and then
-`B_dR⁺ → B_dR` is injective (`algebraMap_bDeRhamPlus_injective_of_isRegular`). Over a nonzero
+`B_dR⁺ → B_dR` is injective (`algebraMap_bDeRhamPlus_injective_of_isRegular`). This holds in
+particular if `p, ξ` is a weakly regular pair
+(`algebraMap_bDeRhamPlus_injective_of_isWeaklyRegular`). Over a nonzero
 integral perfectoid ring every generator of the kernel of `θ` on the plus carrier is a
 nonzerodivisor, and `B_dR⁺ → B_dR` is injective
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span`,
 `TauCeti.Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective`); it becomes a unit in
 `B_dR`
-(`TauCeti.Perfectoid.IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span`).
+(`Perfectoid.IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span`).
 The plus carrier also has a rational-algebra structure and is complete for its extended
 Fontaine kernel when the localized kernel is finitely generated, in particular over a
 complete perfectoid field and over an integral perfectoid ring. When the kernel of `θ` is
@@ -451,13 +454,19 @@ theorem isAdicComplete_bDeRhamPlus_of_fg
   -- `BDeRhamPlus` is by definition this adic completion, with its induced ring structure.
   exact AdicCompletion.isAdicComplete_self (RingHom.ker (fontaineThetaInvertP R p)) hfg
 
+/-- If the kernel of `θ : W(R♭) → R` is principal, then `BDeRhamPlus R p` is complete for the kernel
+of `θ`. -/
+theorem isAdicComplete_bDeRhamPlus_of_isPrincipal
+    (h : (RingHom.ker (fontaineTheta R p)).IsPrincipal) :
+    IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) :=
+  isAdicComplete_bDeRhamPlus_of_fg R p (fg_ker_fontaineThetaInvertP R p h.fg)
+
 /-- Let `ξ` generate the kernel of `θ : W(R♭) → R`. Then `BDeRhamPlus R p` is separated for the
 kernel of `θ`. -/
 theorem isHausdorff_bDeRhamPlus {ξ : WittVector p (PreTilt R p)}
     (hker : RingHom.ker (fontaineTheta R p) = span {ξ}) :
     IsHausdorff (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) :=
-  (isAdicComplete_bDeRhamPlus_of_fg R p
-    (fg_ker_fontaineThetaInvertP R p (hker ▸ Submodule.fg_span_singleton _))).toIsHausdorff
+  (isAdicComplete_bDeRhamPlus_of_isPrincipal R p ⟨ξ, hker⟩).toIsHausdorff
 
 /-- Let `ξ` generate the kernel of `θ : W(R♭) → R`. Every nonzero `b ∈ BDeRhamPlus R p` is
 `ξ ^ m δ` for some `m` and some `δ` with `θ δ ≠ 0`. -/
@@ -510,6 +519,16 @@ theorem algebraMap_bDeRhamPlus_injective_of_isRegular {ξ : WittVector p (PreTil
   rw [toBDeRhamPlus_eq_of] at hreg
   have := isLocalization_away_bDeRham R p (ker_fontaineThetaInvertP_eq_span R p hker)
   exact (IsLocalization.Away.injective_iff_isRegular _).mpr hreg
+
+/-- Let `ξ` generate the kernel of `θ : W(R♭) → R`. If `p, ξ` is a weakly regular pair, the map
+`B_dR⁺ → B_dR` is injective. -/
+theorem algebraMap_bDeRhamPlus_injective_of_isWeaklyRegular {ξ : WittVector p (PreTilt R p)}
+    (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (h : RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt R p))
+      [(p : WittVector p (PreTilt R p)), ξ]) :
+    Function.Injective (algebraMap (BDeRhamPlus R p) (BDeRham R p)) :=
+  algebraMap_bDeRhamPlus_injective_of_isRegular R p hker <| isRegular_toBDeRhamPlus R p
+    (isLeftRegular_iff_isRegular.mp (isLeftRegular_iff.mpr h.isSMulRegular_right)) hker
 
 /-- Let `ξ` generate the kernel of `θ : W(R♭) → R`, and let `B_dR⁺` be a discrete valuation ring
 whose maximal ideal is the kernel of `θ`. Then the map `B_dR⁺ → B_dR` is injective. -/
@@ -699,22 +718,23 @@ theorem bDeRham_isFractionRing : IsFractionRing (BDeRhamPlus R p) (BDeRham R p) 
       (nonZeroDivisors.ne_zero ha) ht
     exact ⟨t ^ n, pow_mem htM n, hn.dvd⟩).mp inferInstance
 
+attribute [instance] bDeRham_isFractionRing
+
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
 with `p`-adically complete valuation ring is a field. Inverting the kernel generators inverts a
 uniformizer of the plus carrier. -/
-theorem bDeRham_isField : IsField (BDeRham R p) := by
-  have := bDeRham_isFractionRing p C R
-  exact (IsFractionRing.toField (BDeRhamPlus R p)).toIsField _
+theorem bDeRham_isField : IsField (BDeRham R p) :=
+  (IsFractionRing.toField (BDeRhamPlus R p)).toIsField _
 
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
-with `p`-adically complete valuation ring is a domain. -/
-theorem bDeRham_isDomain : IsDomain (BDeRham R p) :=
-  (bDeRham_isField p C R).isDomain
+with `p`-adically complete valuation ring is a field. Its ring structure is the one of
+`BDeRham R p` as a localization of `BDeRhamPlus R p`. -/
+noncomputable instance instFieldBDeRham : Field (BDeRham R p) :=
+  (bDeRham_isField p C R).toField
 
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
 with `p`-adically complete valuation ring has characteristic zero. -/
 theorem bDeRham_charZero : CharZero (BDeRham R p) :=
-  have := bDeRham_isDomain p C R
   charZero_of_injective_algebraMap (algebraMap ℚ_[p] (BDeRham R p)).injective
 
 /-- The native residue map onto the algebraically closed ambient field is surjective. -/

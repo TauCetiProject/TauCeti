@@ -49,6 +49,8 @@ the equalizer condition is vacuous.
 * `TauCeti.Comodule.induced`: the induced comodule `Ind_f M`, as a subcomodule of the cofree
   comodule `M ⊗[R] C`.
 * `TauCeti.Comodule.mem_induced_iff`: its defining cotensor equalizer.
+* `TauCeti.Comodule.rTensor_coact_rTensor_coact`: for a morphism `g` of `D`-comodules, the tensors
+  `∑ g n₀ ⊗ n₁` satisfy the equation of this equalizer. This does not need flatness of `C`.
 * `TauCeti.Comodule.inducedEval`: evaluation `Ind_f M → M` by the counit of `C`, a morphism of
   `D`-comodules after corestriction.
 * `TauCeti.Comodule.inducedLift`: the morphism `N → Ind_f M` attached to a morphism of
@@ -87,6 +89,24 @@ variable [AddCommMonoid M'] [Module R M']
 variable [AddCommMonoid N] [Module R N]
 
 attribute [local instance] cofree
+
+/-- For a morphism `g : N → M` of `D`-comodules out of a corestriction, the tensor `∑ g n₀ ⊗ n₁`
+satisfies the equation that defines the induced comodule `Ind_f M`. The coalgebra `C` need not be
+flat, so this makes sense also where `TauCeti.Comodule.induced` is not available. -/
+theorem rTensor_coact_rTensor_coact [Comodule R D M] [Comodule R C N]
+    (g : letI := Corestrict (M := N) f; Hom R D N M) (n : N) :
+    letI := Corestrict (M := N) f
+    (coact (R := R) (C := D) (M := M)).rTensor C (g.toLinearMap.rTensor C (coact n)) =
+      (TensorProduct.assoc R M D C).symm (((f : C →ₗ[R] D).rTensor C ∘ₗ
+        Coalgebra.comul).lTensor M (g.toLinearMap.rTensor C (coact n))) := by
+  let _ := Corestrict (M := N) f
+  have h : coact (R := R) (C := D) (M := M) ∘ₗ g.toLinearMap =
+      TensorProduct.map g.toLinearMap (f : C →ₗ[R] D) ∘ₗ coact (R := R) (C := C) := by
+    rw [← g.map_coact_eq, corestrict_coact, corestrictCoact_eq_lTensor, ← LinearMap.comp_assoc,
+      ← LinearMap.rTensor_def, LinearMap.rTensor_comp_lTensor, CoalgHom.toLinearMap_eq_ofClass]
+  rw [LinearEquiv.eq_symm_apply, LinearMap.rTensor_def C (f : C →ₗ[R] D),
+    lTensor_map_comp_comul_rTensor_coact, ← h, LinearMap.rTensor_comp_apply, LinearMap.lTensor_id,
+    LinearMap.id_apply]
 
 variable [Module.Flat R C] [Comodule R D M] [Comodule R D M'] [Comodule R C N]
 
@@ -190,14 +210,8 @@ private theorem cofreeLift_mem_induced :
     ∀ (g : Hom R D N M) (n : N), Hom.cofreeLift (C := C) g.toLinearMap n ∈ induced f M := by
   let _ := Corestrict (M := N) f
   intro g n
-  -- Both sides are cofree lifts, of `ρ ∘ g` and of `(id ⊗ f) ∘ (g ⊗ id) ∘ ρ_N`.
-  rw [mem_induced_iff_cofreeLift, ← Hom.cofreeMap_apply, ← Hom.comp_apply, ← Hom.comp_apply,
-    Hom.cofreeMap_comp_cofreeLift, Hom.cofreeLift_comp]
-  congr 2
-  -- `g` commutes with the corestricted coaction `(id ⊗ f) ∘ ρ_N`.
-  rw [← g.map_coact_eq, corestrict_coact, corestrictCoact_eq_lTensor]
-  simp only [Hom.cofreeLift_toLinearMap, ← rTensor_def, ← LinearMap.comp_assoc,
-    LinearMap.rTensor_comp_lTensor, LinearMap.lTensor_comp_rTensor, CoalgHom.toLinearMap_eq_ofClass]
+  rw [mem_induced_iff, Hom.cofreeLift_apply]
+  exact rTensor_coact_rTensor_coact f g n
 
 /-- The morphism into the induced comodule attached to a morphism of `D`-comodules
 `g : N → M`, namely `(g ⊗ id) ∘ ρ_N`. This is the inverse direction of Frobenius reciprocity. -/

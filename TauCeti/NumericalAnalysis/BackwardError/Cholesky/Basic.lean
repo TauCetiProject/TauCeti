@@ -38,11 +38,16 @@ quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θ
 ## Main results
 
 * `TauCeti.IsRoundedCholeskyUpTo.diag_pos`: computed diagonal entries are positive for `u < 1`.
+* `TauCeti.IsRoundedCholeskyUpTo.abs_residual_le`: for symmetric `A` and `(n + 1) u < 1`,
+  a partial run with triangular completed columns satisfies the entrywise bound on the
+  leading block through column `k`, except at the unfinished pivot.
 * `TauCeti.IsRoundedCholesky.abs_residual_le`: **backward error of Cholesky factorization**,
   for symmetric `A` and `(n + 1) u < 1`, `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|`.
 * `TauCeti.IsRoundedCholeskyUpTo.one_sub_roundingGamma_mul_sum_sq_le`: the diagonal of that
   bound, `(1 - γ_(n+1)) ∑ₚ r̂ₚⱼ² ≤ aⱼⱼ` for every column `j` already computed (also in a partial
   run), which controls the size of `R̂` by the diagonal of `A`.
+* `TauCeti.IsRoundedCholeskyUpTo.apply_self_pos`: for `n u < 1/2`, every computed pivot forces a
+  positive diagonal entry of `A`.
 
 ## References
 
@@ -195,6 +200,23 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
     rw [hRR, hdiag]
     linarith
 
+/-- For symmetric `A` and `(n + 1) u < 1`, the entrywise backward error bound holds
+on the leading block through column `k` except at the unfinished pivot `(k, k)`.
+Only completed columns must vanish below the diagonal. -/
+theorem abs_residual_le (h : IsRoundedCholeskyUpTo rnd u A R k) (hA : A.IsSymm)
+    (hT : ∀ q p : Fin n, q.val < k → q < p → R p q = 0)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
+    (i j : Fin n) (hi : min i.val j.val < k) (hj : max i.val j.val ≤ k) :
+    |(Rᵀ * R) i j - A i j| ≤ roundingGamma u (n + 1) * (Rᵀ.map abs * R.map abs) i j := by
+  rcases le_total i j with hij | hji
+  · exact h.abs_residual_le_of_le hn (fun _ hp ↦ hT i _ (by omega) hp) hij
+      (by omega) (by omega)
+  · have he := (isSymm_transpose_mul_self (R.map abs)).apply i j
+    rw [← Matrix.transpose_map] at he
+    rw [← (isSymm_transpose_mul_self R).apply i j, ← he, ← hA.apply i j]
+    exact h.abs_residual_le_of_le hn (fun _ hp ↦ hT j _ (by omega) hp) hji
+      (by omega) (by omega)
+
 /-- **The size of a computed Cholesky factor.** For `(n + 1) u < 1`, every column `j < k`
 already computed, and vanishing below the diagonal, satisfies `(1 - γ_(n+1)) ∑ₚ r̂ₚⱼ² ≤ aⱼⱼ`:
 this is the diagonal entry of `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|`, where both `R̂ᵀ R̂` and
@@ -208,6 +230,21 @@ theorem one_sub_roundingGamma_mul_sum_sq_le (h : IsRoundedCholeskyUpTo rnd u A R
   rw [sub_mul, one_mul]
   linarith
 
+/-- For `n u < 1/2`, every pivot `r̂ⱼⱼ` already computed forces a positive diagonal entry of `A`:
+its square-root argument `s > 0` satisfies `s (1 + θ₀) = aⱼⱼ - ∑_{p<j} r̂ₚⱼ² (1 + θₚ)` with all
+`|θ| ≤ γ_j < 1`. -/
+theorem apply_self_pos (h : IsRoundedCholeskyUpTo rnd u A R k) (hn : (n : ℝ) * u < 1 / 2)
+    {j : Fin n} (hj : (j : ℕ) < k) : 0 < A j j := by
+  obtain ⟨s, hs, hpos, herr⟩ := (isRoundedCholeskyUpTo_iff.mp h).2 j hj
+  have hjn : ((j : ℕ) : ℝ) * u ≤ n * u :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast j.isLt.le) herr.nonneg
+  obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := hs.exists_eq (hjn.trans_lt (by linarith))
+  have hγ := roundingGamma_lt_one (hjn.trans_lt hn)
+  have hsum : 0 ≤ ∑ p : Fin j, R (Fin.castLE j.isLt.le p) j * R (Fin.castLE j.isLt.le p) j *
+      (1 + θ p) :=
+    Finset.sum_nonneg fun p _ ↦ mul_nonneg (mul_self_nonneg _) (by linarith [(abs_le.1 (hθ p)).1])
+  nlinarith [mul_pos hpos (show 0 < 1 + θ₀ by linarith [(abs_le.1 hθ₀).1])]
+
 end IsRoundedCholeskyUpTo
 
 /-- **Backward error of Cholesky factorization.** For a symmetric `A` and `(n + 1) u < 1`, a
@@ -217,14 +254,7 @@ theorem IsRoundedCholesky.abs_residual_le (h : IsRoundedCholesky rnd u A R) (hA 
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1) :
     ∀ i j, |(Rᵀ * R) i j - A i j| ≤ roundingGamma u (n + 1) * (Rᵀ.map abs * R.map abs) i j := by
   obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
-  intro i j
-  rcases le_total i j with hij | hji
-  · exact hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hij i.isLt j.isLt.le
-  · -- below the diagonal, by symmetry of `A`, `R̂ᵀ R̂` and `|R̂ᵀ| |R̂|`
-    have h₁ := (isSymm_transpose_mul_self R).apply i j
-    have h₂ := (isSymm_transpose_mul_self (R.map abs)).apply i j
-    rw [← Matrix.transpose_map] at h₂
-    rw [← h₁, ← h₂, ← hA.apply i j]
-    exact hrun.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hji j.isLt i.isLt.le
+  exact fun i j ↦ hrun.abs_residual_le hA (fun _ _ _ hp ↦ hT hp) hn i j
+    (by omega) (by omega)
 
 end TauCeti

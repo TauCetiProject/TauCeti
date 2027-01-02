@@ -38,7 +38,8 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 * `TauCeti.pfisterForm_neg_one`: the weights of `<<-1, …, -1>>` are all `1`.
 * `TauCeti.exists_ne_pfisterForm_eq_neg_mul`: for every slot `i`, the weights at two distinct
   indices differ by the factor `-aᵢ`.
-* `TauCeti.represents_presentedForm_pfisterForm_one`: Pfister forms represent `1`.
+* `TauCeti.presentedForm_pfisterForm_single_zero`,
+  `TauCeti.represents_presentedForm_pfisterForm_one`: Pfister forms represent `1`, at `e₀`.
 * `Units.pi_pfisterForm_cons_smul_equivalent_prod`: splitting off the first slot of the tensor
   product of a bilinear Pfister form with a quadratic form.
 * `Units.pi_pfisterForm_cons_smul_apply`, `Units.presentedForm_pfisterForm_cons_apply`: the values
@@ -236,14 +237,18 @@ theorem pfisterPresentation_cons {n : ℕ} (a : Fin (n + 1) → Kˣ) :
   rw [hk]
   exact (RegularFormPresentation.tmul_apply p q ij.1 ij.2).symm
 
+/-- A Pfister form takes the value `1` at the first coordinate vector `e₀`. -/
+theorem presentedForm_pfisterForm_single_zero {n : ℕ} (a : Fin n → Kˣ) :
+    presentedForm ⟨2 ^ n, pfisterForm a⟩ (Pi.single 0 1) = 1 := by
+  rw [presentedForm_apply_single, mul_one, mul_one]
+  exact congrArg Units.val (pfisterForm_apply_zero a)
+
 /-- A Pfister form represents `1`. -/
 -- `M` is spelled out because `simp` reduces the first projection in the type of `presentedForm`.
 @[simp]
 theorem represents_presentedForm_pfisterForm_one {n : ℕ} (a : Fin n → Kˣ) :
     QuadraticMap.Represents (M := Fin (2 ^ n) → K) (presentedForm ⟨2 ^ n, pfisterForm a⟩) 1 :=
-  (QuadraticMap.represents_iff _ _).mpr ⟨Pi.single 0 1, by
-    rw [presentedForm_eq_weightedSumSquares_coe, QuadraticMap.weightedSumSquares_apply_single]
-    simp⟩
+  (QuadraticMap.represents_iff _ _).mpr ⟨Pi.single 0 1, presentedForm_pfisterForm_single_zero a⟩
 
 /-- The value of `⟨⟨b, a₁, …, aₙ⟩⟩` at `v` is `x - b y`, for the values `x` and `y` of
 `⟨⟨a₁, …, aₙ⟩⟩` at the coordinates of `v` with indices `2 k` and with indices `2 k + 1`. -/

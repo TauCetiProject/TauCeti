@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Sym.Sym2
 public import TauCeti.Algebra.Jordan.Peirce
 public import TauCeti.Algebra.Jordan.Quadratic
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Action.Basic

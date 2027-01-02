@@ -10,21 +10,46 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# Lebesgue integrals over shrinking sublevel sets
+# Sublevel sets and Lebesgue integrals
 
 The integral of a function `h : α → ℝ≥0∞` over the sublevel set `{u ≤ m}` of a function `u` with
 values in a densely ordered space is right-continuous in `m`: if some integral over `{u ≤ m}` with
 `m > c` is finite, it tends to the integral over `{u ≤ c}` as `m` decreases to `c`. In particular it
 tends to zero if `u > c` almost everywhere.
 
+If `u ≥ c` almost everywhere, the sublevel sets `{u < y}` with `y ≤ c` are null, so that an integral
+of their measures over all levels `y`, against any weight, is the integral over the levels `y > c`.
+
 ## Main statements
 
+* `MeasureTheory.Measure.setLIntegral_Ioi_mul_measure_lt`: if `c ≤ u` almost everywhere, only the
+  levels `y > c` contribute to `∫⁻ w y * μ {u < y}`.
 * `TauCeti.tendsto_setLIntegral_sublevel_nhdsGT`: `∫⁻_{u ≤ m} h → ∫⁻_{u ≤ c} h` as `m ↓ c`.
 * `TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_of_ae_lt`: the limit is zero if `c < u` almost
   everywhere.
 -/
 
 public section
+
+namespace MeasureTheory.Measure
+
+open Set
+open scoped ENNReal
+
+/-- If `c ≤ u` almost everywhere, the levels `y ≤ c` do not contribute to an integral of the
+measures `μ {u < y}` of the sublevel sets against a weight `w`. Neither `u` nor `w` need be
+measurable. -/
+theorem setLIntegral_Ioi_mul_measure_lt {α β : Type*} [MeasurableSpace α] [Preorder β]
+    [MeasurableSpace β] (μ : Measure α) {ν : Measure β} {u : α → β} {c : β}
+    (hu : ∀ᵐ x ∂μ, c ≤ u x) (w : β → ℝ≥0∞) :
+    ∫⁻ y in Ioi c, w y * μ {x | u x < y} ∂ν = ∫⁻ y, w y * μ {x | u x < y} ∂ν := by
+  refine setLIntegral_eq_of_support_subset fun y hy ↦ ?_
+  by_contra hyc
+  have hnull : μ {x | u x < y} = 0 := measure_eq_zero_iff_ae_notMem.2 <|
+    hu.mono fun _ hx hxy ↦ hyc (hx.trans_lt hxy)
+  simp [hnull] at hy
+
+end MeasureTheory.Measure
 
 namespace TauCeti
 

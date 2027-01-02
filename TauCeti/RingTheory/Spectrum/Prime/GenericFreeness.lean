@@ -151,9 +151,9 @@ private theorem freeLocus_mem_nhds_polynomial {R : Type uR} [CommRing R] [Algebr
       fun j _ ↦ mem_interior_iff_mem_nhds.mpr (hR ((Fin t → R) ⧸ K j) p hp)
   refine Filter.mem_of_superset hU (subset_trans ?_ (iInter_freeLocus_subquotient_subset_freeLocus
     N hNmono (by simp [N, hF0]) ?_))
-  · have hstab := TauCeti.iInf_mem_range_succ_eq_iInf (fun j ↦ freeLocus A ((Fin t → R) ⧸ K j))
-      j₀ fun j hj ↦ by rw [hj₀ j hj]
-    simp only [Set.iInf_eq_iInter] at hstab
+  · have hstab := TauCeti.biInf_le_eq_iInf_of_forall_gt_ge
+      (fun j ↦ freeLocus A ((Fin t → R) ⧸ K j)) j₀ fun j hj ↦ by rw [hj₀ j hj.le]
+    simp only [← Finset.mem_range_succ_iff, Set.iInf_eq_iInter] at hstab
     exact ((Set.iInter₂_mono fun _ _ ↦ interior_subset).trans hstab.subset).trans_eq
       (Set.iInter_congr hsub)
   · simp only [N, ← Submodule.restrictScalars_iSup, hFtop, Submodule.restrictScalars_top]

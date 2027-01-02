@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
+import TauCeti.Algebra.Module.Projective.BaseChange
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.RingTheory.Flat.Extensions

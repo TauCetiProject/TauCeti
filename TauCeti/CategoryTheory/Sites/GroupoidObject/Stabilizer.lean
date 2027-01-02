@@ -15,6 +15,7 @@ import Mathlib.Algebra.Group.MinimalAxioms
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Sites.GroupoidObject.Comp
 
 /-!
 # The stabilizer of a groupoid object
@@ -225,14 +226,6 @@ section GrpObj
 
 variable {G : GroupoidObject.{w} C} {U V : Cᵒᵖ}
 
-/-- The composite of `a` followed by `b`, for two morphisms to the presheaf of arrows. -/
-private def compArrows {T : Cᵒᵖ ⥤ Type w} (a b : T ⟶ G.R) (h : a ≫ G.t = b ≫ G.s) : T ⟶ G.R where
-  app U := ↾fun x ↦ G.c (a.app U x) (b.app U x) congr($(h).app U x)
-  naturality U V φ := by
-    ext x
-    exact (G.c_congr (NatTrans.naturality_apply a φ x) (NatTrans.naturality_apply b φ x) _).trans
-      (G.map_c φ _ _ _).symm
-
 variable {A : Over G.X}
 
 private lemma left_comp_s (a : A ⟶ G.stabilizer) : (a.left ≫ G.stabilizerι) ≫ G.s = A.hom :=
@@ -270,10 +263,10 @@ private def homOne : A ⟶ G.stabilizer :=
 /-- The product of two morphisms over `X` to the stabilizer. -/
 private def homMul (a b : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
   (G.stabilizerHomEquiv A.hom).symm
-    ⟨compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
+    ⟨G.compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
         ((left_comp_t b).trans (left_comp_s a).symm),
-      by ext U y; exact (G.s_c _ _ _).trans (s_left_app b y),
-      by ext U y; exact (G.t_c _ _ _).trans (t_left_app a y)⟩
+      (G.compArrows_comp_s _ _ _).trans (left_comp_s b),
+      (G.compArrows_comp_t _ _ _).trans (left_comp_t a)⟩
 
 /-- The inverse of a morphism over `X` to the stabilizer. -/
 private def homInv (a : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
@@ -282,21 +275,31 @@ private def homInv (a : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
     by ext U y; exact (G.t_i _).trans (s_left_app a y)⟩
 
 /-! The arrows defined by `homOne`, `homMul` and `homInv` on sections. The laws below use only these
-three equations, which hold by definition, and not the definitions themselves. -/
+three equations and not the definitions themselves. The arrow defined by a section of the stabilizer
+is its value under `G.stabilizerι`, by definition, so the equations are
+`stabilizerHomEquiv_symm_apply_left_comp` on sections. -/
 
 private lemma coe_homOne_app (y : A.left.obj U) :
-    Subtype.val ((homOne G A).left.app U y) = G.e.app U (A.hom.app U y) :=
-  rfl
+    Subtype.val ((homOne G A).left.app U y) = G.e.app U (A.hom.app U y) := by
+  have h : (homOne G A).left ≫ G.stabilizerι = A.hom ≫ G.e :=
+    G.stabilizerHomEquiv_symm_apply_left_comp A.hom _
+  exact congr($(h).app U y)
 
 private lemma coe_homMul_app (a b : A ⟶ G.stabilizer) (y : A.left.obj U) :
     Subtype.val ((homMul a b).left.app U y) =
       G.c (Subtype.val (b.left.app U y)) (Subtype.val (a.left.app U y))
-        ((t_left_app b y).trans (s_left_app a y).symm) :=
-  rfl
+        ((t_left_app b y).trans (s_left_app a y).symm) := by
+  have h : (homMul a b).left ≫ G.stabilizerι =
+      G.compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
+        ((left_comp_t b).trans (left_comp_s a).symm) :=
+    G.stabilizerHomEquiv_symm_apply_left_comp A.hom _
+  exact congr($(h).app U y).trans (G.compArrows_app_apply _ _ _ y)
 
 private lemma coe_homInv_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
-    Subtype.val ((homInv a).left.app U y) = G.i.app U (Subtype.val (a.left.app U y)) :=
-  rfl
+    Subtype.val ((homInv a).left.app U y) = G.i.app U (Subtype.val (a.left.app U y)) := by
+  have h : (homInv a).left ≫ G.stabilizerι = (a.left ≫ G.stabilizerι) ≫ G.i :=
+    G.stabilizerHomEquiv_symm_apply_left_comp A.hom _
+  exact congr($(h).app U y)
 
 /-- The arrow defined by the composite of a point of the stabilizer with a morphism over `X`. -/
 private lemma coe_comp_left_app {A' : Over G.X} (f : A' ⟶ A) (a : A ⟶ G.stabilizer)

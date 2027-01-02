@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.AlgebraicGeometry.AbelianScheme.UnramifiedTorsion
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
@@ -31,8 +30,8 @@ its residue field. Let `n` be an integer that is a unit in `R`. If `x` is an `M`
 
 By the valuative criterion `x` extends to a point `X` of `A` over `O`. The quotient `Y = σ X / X`
 is killed by `n`, since it is so over `M`, and it is trivial over the residue field of `O`, where
-`σ` acts trivially. Multiplication by `n` is étale on `A` and `Spec O` is connected, so `Y` is
-trivial (`TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_zpow_eq_one_of_comp_eq`).
+`σ` acts trivially. Since `n` is a unit in `R`, it follows that `Y` is trivial
+(`TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_specOverMap_comp_zpow_eq_one`).
 
 ## References
 
@@ -68,8 +67,8 @@ theorem specOverMap_comp_eq_self_of_zpow_eq_one {R : Type u} [CommRing R]
   -- `j : Spec M ⟶ Spec O` over `Spec R`; by the valuative criterion, restriction along `j` is
   -- bijective on points of `A`, so `x` extends to a point `X` over `O`
   let j := specOverMap (IsScalarTower.toAlgHom R O M)
-  obtain ⟨hinj, hsurj⟩ := A.toOver.specOverMap_comp_bijective (O := O) (M := M)
-  obtain ⟨X, hX⟩ : ∃ X, j ≫ X = x := hsurj x
+  obtain ⟨X, hX⟩ : ∃ X, j ≫ X = x :=
+    (A.toOver.specOverMap_comp_bijective (O := O) (M := M)).surjective x
   -- `σ` and `σO` are compatible with `j`
   have hσj : specOverMap σ ≫ j = j ≫ specOverMap σO := by
     rw [← specOverMap_comp, ← specOverMap_comp]
@@ -79,10 +78,6 @@ theorem specOverMap_comp_eq_self_of_zpow_eq_one {R : Type u} [CommRing R]
   obtain ⟨Y, hYX⟩ : ∃ Y, Y = (specOverMap σO ≫ X) / X := ⟨_, rfl⟩
   have hjY : j ≫ Y = (specOverMap σ ≫ x) / x := by
     rw [hYX, GrpObj.comp_div, ← Category.assoc, ← hσj, Category.assoc, hX]
-  -- `Y` is killed by `n`
-  have hYn : Y ^ n = 1 := hinj <| by
-    change j ≫ Y ^ n = j ≫ 1 -- beta reduction
-    rw [GrpObj.comp_zpow, hjY, hx, MonObj.comp_one]
   -- `Y` is trivial over the residue field of `O`
   let q := specOverMap (IsScalarTower.toAlgHom R O (IsLocalRing.ResidueField O))
   have hq : q ≫ specOverMap σO = q := by
@@ -94,17 +89,9 @@ theorem specOverMap_comp_eq_self_of_zpow_eq_one {R : Type u} [CommRing R]
     exact hres y
   have hqY : q ≫ Y = 1 := by
     rw [hYX, GrpObj.comp_div, ← Category.assoc, hq, div_self']
-  -- so `Y` is trivial, since `[n]` is étale and `Spec O` is connected
-  have hn' : IsUnit (n : Γ(Spec (.of R), ⊤)) :=
-    (CommRingCat.isUnit_intCast_ΓSpec_iff (.of R) n).2 hn
-  -- the underlying spaces are prime spectra, by definition
-  have : PreconnectedSpace (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O)))).left :=
-    inferInstanceAs (PreconnectedSpace (PrimeSpectrum O))
-  have : Nonempty (Over.mk (Spec.map (CommRingCat.ofHom
-      (algebraMap R (IsLocalRing.ResidueField O))))).left :=
-    inferInstanceAs (Nonempty (PrimeSpectrum (IsLocalRing.ResidueField O)))
-  have hY : Y = 1 := A.eq_of_zpow_eq_one_of_comp_eq hn' hYn (one_zpow n) q <| by
-    rw [hqY, MonObj.comp_one]
+  -- so `Y` is trivial, since it is killed by `n` over `M`
+  have hY : Y = 1 := A.eq_of_specOverMap_comp_zpow_eq_one hn M (hjY.symm ▸ hx)
+    (by rw [MonObj.comp_one, one_zpow]) (by rw [MonObj.comp_one]; exact hqY)
   have hσX : specOverMap σO ≫ X = X := div_eq_one.1 (hYX.symm.trans hY)
   rw [← hX, ← Category.assoc, hσj, Category.assoc, hσX]
 
