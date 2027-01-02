@@ -11,10 +11,10 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
+import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 
 /-!
 # Local consequences of shape regularity
@@ -285,22 +285,12 @@ theorem exists_cellDiam_pow_le_mul_volume (σ : ℝ) :
         ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
         (M.cell i).cellDiam ^ d ≤ B * volume.real (M.cell j).closedInterior := by
   obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
+  obtain ⟨C, hC, hsize⟩ := Simplex.exists_cellSize_le_and_cellDiam_le d σ
   have _hκ := zero_le_one.trans hκ
-  refine ⟨κ ^ d * ((2 * |σ|) ^ d / volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)),
-    by positivity, fun M hσ hM i j h hij ↦ ?_⟩
-  have hvol : 0 < volume.real (M.cell j).closedInterior :=
-    ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior volume
-      ((M.cell j).interior_closedInterior_nonempty finrank_euclideanSpace_fin)).ne'
-      (M.cell j).isCompact_closedInterior.measure_lt_top.ne
-  have hj := (M.cell j).cellDiam_pow_div_measureReal_closedInterior_le volume (hσ j)
-  rw [← abs_of_pos ((M.cell j).pos_of_cellDiam_le_mul_cellInball (hσ j)),
-    div_le_iff₀ hvol] at hj
-  calc (M.cell i).cellDiam ^ d
-      ≤ (κ * (M.cell j).cellDiam) ^ d :=
-        pow_le_pow_left₀ (M.cell i).cellDiam_nonneg (hcmp M hσ hM h hij) d
-    _ = κ ^ d * (M.cell j).cellDiam ^ d := mul_pow _ _ _
-    _ ≤ _ := by
-      rw [mul_assoc]
-      gcongr
+  refine ⟨(κ * C) ^ d, by positivity, fun M hσ hM i j h hij ↦ ?_⟩
+  rw [← (M.cell j).cellSize_pow, ← mul_pow, mul_assoc]
+  refine pow_le_pow_left₀ (M.cell i).cellDiam_nonneg ((hcmp M hσ hM h hij).trans ?_) d
+  gcongr
+  exact (hsize (M.cell j)).2 (hσ j)
 
 end TauCeti.SimplicialMesh

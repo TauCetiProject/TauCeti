@@ -13,7 +13,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Potential
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.InverseEstimate
 
 /-!
