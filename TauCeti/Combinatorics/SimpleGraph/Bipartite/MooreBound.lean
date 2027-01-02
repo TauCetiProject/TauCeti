@@ -30,10 +30,16 @@ has only one neighbour in the `i`-th set.
 
 ## Main results
 
+* `SimpleGraph.pow_le_card_dist_eq_and_dist_eq_add_one`: for an edge `xy` and `i < t`, at least
+  `(k - 1)^i` vertices are at distance `i` from `x` and `i + 1` from `y`.
 * `SimpleGraph.bipartiteMooreBound_le_card`: the bipartite Moore bound.
+* `SimpleGraph.card_dist_eq_and_dist_eq_add_one_eq_pow_of_card_le_bipartiteMooreBound`: if the
+  bound is attained, then there are exactly `(k - 1)^i` such vertices.
 * `SimpleGraph.dist_lt_and_dist_eq_add_one_or_of_card_le_bipartiteMooreBound`: if the bound is
   attained, then for every edge each vertex is at distance less than `t` from one end and one step
   further from the other.
+* `SimpleGraph.isRegularOfDegree_of_card_le_bipartiteMooreBound`: if the bound is attained
+  and `k ≥ 1`, then the graph is `k`-regular.
 -/
 
 public section
@@ -128,18 +134,18 @@ private lemma le_card_adj_layer {v : V} (hdeg : k ≤ G.degree v) {i : ℕ} (hxy
 
 variable [Fintype V]
 
-/-- Below half the girth, there are at least `(k - 1)^i` vertices at distance `i` from `x` and
-`i + 1` from the neighbour `y` of `x`. -/
-private lemma pow_le_card_layer (hdeg : ∀ v, k ≤ G.degree v) (hxy : G.Adj x y) :
-    ∀ i : ℕ, (2 * i + 2 : ℕ∞) ≤ G.egirth →
-      (k - 1) ^ i ≤ #({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V)
-  | 0, _ => by
+/-- If the extended girth is at least `2t`, then for `i < t` there are at least `(k - 1)^i` vertices
+at distance `i` from `x` and `i + 1` from the neighbour `y` of `x`. -/
+theorem pow_le_card_dist_eq_and_dist_eq_add_one {t i : ℕ} (hdeg : ∀ v, k ≤ G.degree v)
+    (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) (hxy : G.Adj x y) (hi : i < t) :
+    (k - 1) ^ i ≤ #({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V) := by
+  induction i with
+  | zero =>
     refine one_le_card.mpr ⟨x, ?_⟩
     simp [dist_comm (u := y), hxy]
-  | i + 1, hg => by
+  | succ i ih =>
     classical
-    have ih := pow_le_card_layer hdeg hxy i (le_trans (by norm_cast; omega) hg)
-    have hg' : (2 * i + 4 : ℕ∞) ≤ G.egirth := le_trans (by norm_cast) hg
+    have hg' : (2 * i + 4 : ℕ∞) ≤ G.egirth := le_trans (by norm_cast; omega) hg
     have key := card_mul_le_card_mul (r := G.Adj) (m := k - 1) (n := 1)
       (s := ({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V))
       (t := ({v | G.dist x v = i + 1 ∧ G.dist y v = i + 1 + 1} : Finset V))
@@ -156,7 +162,16 @@ private lemma pow_le_card_layer (hdeg : ∀ v, k ≤ G.degree v) (hxy : G.Adj x 
           (lt_of_lt_of_le (by rw [hw.1]; norm_cast; omega) hg))
     rw [mul_one] at key
     rw [pow_succ]
-    exact (Nat.mul_le_mul_right _ ih).trans key
+    exact (Nat.mul_le_mul_right _ (ih (by omega))).trans key
+
+/-- Below half the girth, at least `∑_(i < t) (k - 1)^i` vertices lie at distance less than `t` from
+the end `x` of a given edge `xy` and one step further from `y`. -/
+private lemma sum_pow_le_card_side {t : ℕ} (hdeg : ∀ v, k ≤ G.degree v)
+    (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) (hxy : G.Adj x y) :
+    ∑ i ∈ range t, (k - 1) ^ i ≤
+      #({v | G.dist x v < t ∧ G.dist y v = G.dist x v + 1} : Finset V) := by
+  rw [← sum_card_dist_eq_and_dist_eq_add_one]
+  exact sum_le_sum fun i hi ↦ pow_le_card_dist_eq_and_dist_eq_add_one hdeg hg hxy (mem_range.1 hi)
 
 /-- Below half the girth, at least `2 ∑_(i < t) (k - 1)^i` vertices lie at distance less than `t`
 from one end of a given edge `xy` and one step further from the other end. -/
@@ -164,20 +179,25 @@ private lemma bipartiteMooreBound_le_card_layers {t : ℕ} (hdeg : ∀ v, k ≤ 
     (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) (hxy : G.Adj x y) :
     bipartiteMooreBound k t ≤ #({v | G.dist x v < t ∧ G.dist y v = G.dist x v + 1 ∨
       G.dist y v < t ∧ G.dist x v = G.dist y v + 1} : Finset V) := by
-  classical
-  have hle (a b : V) (hab : G.Adj a b) : ∑ i ∈ range t, (k - 1) ^ i ≤
-      #({v | G.dist a v < t ∧ G.dist b v = G.dist a v + 1} : Finset V) := by
-    rw [card_eq_sum_card_fiberwise (f := G.dist a) (t := range t)
-      fun v hv ↦ by simpa using (mem_filter.1 hv).2.1]
-    refine sum_le_sum fun i hi ↦ ?_
-    rw [mem_range] at hi
-    refine (pow_le_card_layer hdeg hab i (le_trans (by norm_cast; omega) hg)).trans
-      (card_le_card fun v hv ↦ ?_)
-    simp only [mem_filter, mem_univ, true_and] at hv ⊢
-    omega
-  rw [filter_or, card_union_of_disjoint (disjoint_filter.mpr fun v _ hv hv' ↦ by omega),
-    bipartiteMooreBound_def, two_mul]
-  exact add_le_add (hle x y hxy) (hle y x hxy.symm)
+  rw [card_dist_lt_and_dist_eq_add_one_or_eq_add, bipartiteMooreBound_def, two_mul]
+  exact add_le_add (sum_pow_le_card_side hdeg hg hxy) (sum_pow_le_card_side hdeg hg hxy.symm)
+
+/-- If the bipartite Moore bound is attained, then exactly `(k - 1)^i` vertices lie at distance `i`
+from the end `x` of an edge `xy` and `i + 1` from `y`, for each `i < t`. -/
+theorem card_dist_eq_and_dist_eq_add_one_eq_pow_of_card_le_bipartiteMooreBound {t : ℕ}
+    (hdeg : ∀ v, k ≤ G.degree v) (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth)
+    (hcard : Fintype.card V ≤ bipartiteMooreBound k t) (hxy : G.Adj x y) {i : ℕ} (hi : i < t) :
+    #({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V) = (k - 1) ^ i := by
+  have hle (j : ℕ) (hj : j ∈ range t) : (k - 1) ^ j ≤
+      #({v | G.dist x v = j ∧ G.dist y v = j + 1} : Finset V) :=
+    pow_le_card_dist_eq_and_dist_eq_add_one hdeg hg hxy (mem_range.1 hj)
+  refine ((sum_eq_sum_iff_of_le hle).1 ((sum_le_sum hle).antisymm ?_) i (mem_range.2 hi)).symm
+  have hV := (card_dist_lt_and_dist_eq_add_one_or_eq_add (G := G) t x y).symm.trans_le
+    ((card_le_univ _).trans hcard)
+  have hy := sum_pow_le_card_side hdeg hg hxy.symm
+  rw [bipartiteMooreBound_def] at hV
+  rw [sum_card_dist_eq_and_dist_eq_add_one]
+  omega
 
 /-- **The bipartite Moore bound.** A nonempty graph with all degrees at least `k ≥ 1` and
 extended girth at least `2t` has at least `2 ∑_(i < t) (k - 1)^i` vertices. -/
@@ -200,5 +220,31 @@ theorem dist_lt_and_dist_eq_add_one_or_of_card_le_bipartiteMooreBound {t : ℕ}
   have h := eq_univ_of_card _ <| (card_le_univ _).antisymm <|
     hcard.trans (bipartiteMooreBound_le_card_layers hdeg hg hxy)
   exact filter_eq_self.1 h v (mem_univ v)
+
+/-- **Graphs attaining the bipartite Moore bound are regular.** If all degrees are at least `k ≥ 1`,
+the extended girth is at least `2t` and there are at most `2 ∑_(i < t) (k - 1)^i` vertices, then
+every vertex has degree `k`. For `k = 0` and `t = 1` the graph with two vertices and one edge is a
+counterexample. -/
+theorem isRegularOfDegree_of_card_le_bipartiteMooreBound {t : ℕ} (hk : 1 ≤ k)
+    (hdeg : ∀ v, k ≤ G.degree v) (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth)
+    (hcard : Fintype.card V ≤ bipartiteMooreBound k t) : G.IsRegularOfDegree k := by
+  intro x
+  refine (hdeg x).antisymm' ?_
+  have hlt : G.degree x < Fintype.card V := by
+    rw [← card_neighborFinset_eq_degree]
+    exact card_lt_univ_of_notMem (G.notMem_neighborFinset_self x)
+  obtain rfl | rfl | ht : t = 0 ∨ t = 1 ∨ 1 < t := by omega
+  · rw [bipartiteMooreBound_zero] at hcard
+    omega
+  · rw [bipartiteMooreBound_one] at hcard
+    omega
+  obtain ⟨y, hxy⟩ := G.degree_pos_iff_exists_adj x |>.mp (by have := hdeg x; omega)
+  -- At least `G.degree x - 1` vertices are at distance `1` from `x` and `2` from `y`.
+  have hle := (le_card_adj_layer (v := x) (i := 0) le_rfl hxy dist_self (by simpa using hxy.symm)
+    (le_trans (by norm_cast; omega) hg)).trans
+      (card_le_card (filter_subset_filter _ (subset_univ _)))
+  rw [card_dist_eq_and_dist_eq_add_one_eq_pow_of_card_le_bipartiteMooreBound hdeg hg hcard hxy ht,
+    pow_one] at hle
+  omega
 
 end SimpleGraph
