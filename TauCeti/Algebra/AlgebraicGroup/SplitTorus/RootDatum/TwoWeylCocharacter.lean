@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced

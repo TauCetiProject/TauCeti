@@ -111,7 +111,7 @@ theorem IsPinnedHom.rootPairingHom_eq {g : P.Hom P'} (hf : M.IsPinnedHom M' f φ
   have h := hf.hom_comp_coordinateMap.symm.trans hg.hom_comp_coordinateMap
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)
   obtain ⟨x, rfl⟩ := p.torus.surjective x
-  exact congr($(h).hom x)
+  simpa using congr($(h).hom x)
 
 /-- Pinned isomorphisms are pinned homomorphisms. -/
 theorem IsPinnedIso.isPinnedHom {p' : Pinning k H' r} {M' : p'.torus.RootModel p'.borel b'}

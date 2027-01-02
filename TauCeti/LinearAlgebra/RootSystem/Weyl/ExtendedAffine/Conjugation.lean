@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 public import TauCeti.LinearAlgebra.RootSystem.Neg
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Alcove
 
 /-!

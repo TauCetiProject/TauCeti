@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedHom
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Hom
 
 /-!
 # Morphisms of based root data of reductive groups
@@ -96,7 +96,7 @@ theorem indexEquiv_flip_basedHom_mem_support {i : ι'} (hi : i ∈ D'.base.flip.
   rw [Hom.flip_indexEquiv, Base.flip_support,
     ← Hom.mem_support_indexEquiv_iff _ fun _ ↦ D.indexEquiv_basedHom_mem_support D' f,
     _root_.Equiv.apply_symm_apply]
-  exact hi
+  rwa [Base.flip_support] at hi
 
 /-- The based morphism is `w ∘ f` for some element `w` of the Weyl group of the target. -/
 theorem exists_weylGroup_comp_eq_basedHom :
@@ -128,6 +128,23 @@ theorem basedHom_eq_self (hf : ∀ i ∈ D.base.support, f.indexEquiv i ∈ D'.b
   Hom.basedPart_eq_self hf
 
 variable (D D' f)
+
+/-- Taking the based morphism twice is the same as taking it once. -/
+@[simp]
+theorem basedHom_basedHom : D.basedHom D' (D.basedHom D' f) = D.basedHom D' f :=
+  basedHom_eq_self fun _ ↦ D.indexEquiv_basedHom_mem_support D' f
+
+/-- **The based morphism does not change on composing with the Weyl group of the target.** -/
+theorem basedHom_weylGroup_comp {w : D'.rootDatum.Aut} (hw : w ∈ D'.rootDatum.weylGroup) :
+    D.basedHom D' (w.toHom.comp f) = D.basedHom D' f :=
+  have := D'.finite_index
+  f.basedPart_weylGroup_comp _ _ hw
+
+/-- **The based morphism does not change on composing with the Weyl group of the source.** -/
+theorem basedHom_comp_weylGroup {w : D.rootDatum.Aut} (hw : w ∈ D.rootDatum.weylGroup) :
+    D.basedHom D' (f.comp w.toHom) = D.basedHom D' f :=
+  have := D'.finite_index
+  f.basedPart_comp_weylGroup _ _ hw
 
 /-- The based morphism of the identity is the identity. -/
 @[simp]
@@ -230,7 +247,7 @@ theorem isGaloisEquivariant_of_additiveCharacterMap
   have h := D'.characterEquiv_torusGaloisAction_smul σ (f.weightMap x)
   rw [hu, ← CommHopfAlgCat.additiveCharacterMap_smul, ← characterEquiv_torusGaloisAction_smul,
     ← hu] at h
-  exact h
+  simpa only [Hom.comp_weightMap, LinearMap.comp_apply, Equiv.weightMap_apply_eq_smul] using h
 
 variable (D) in
 /-- The identity is Galois equivariant. -/
@@ -250,8 +267,13 @@ Galois equivariant. -/
 theorem isGaloisEquivariant_weylGroup_comp_iff {w : D'.rootDatum.Aut}
     (hw : w ∈ D'.rootDatum.weylGroup) :
     D.IsGaloisEquivariant D' (w.toHom.comp f) ↔ D.IsGaloisEquivariant D' f := by
-  rw [isGaloisEquivariant_iff, isGaloisEquivariant_iff,
-    ← basedHom_eq_basedHom_iff.mpr ⟨w, hw, rfl⟩]
+  rw [isGaloisEquivariant_iff, isGaloisEquivariant_iff, basedHom_weylGroup_comp D D' f hw]
+
+/-- The based morphism of `f` is Galois equivariant exactly when `f` is. -/
+@[simp]
+theorem isGaloisEquivariant_basedHom_iff :
+    D.IsGaloisEquivariant D' (D.basedHom D' f) ↔ D.IsGaloisEquivariant D' f := by
+  rw [isGaloisEquivariant_iff, isGaloisEquivariant_iff, basedHom_basedHom]
 
 variable (D D') in
 /-- **The canonical equivalences are Galois equivariant.** Let `ψ` be an isomorphism of the two

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
@@ -38,6 +38,8 @@ cokernel. For the dual groups this cokernel is the character group of a kernel.
 
 ## Main results
 
+* `RootPairing.Hom.existsUnique_weylGroup_indexEquiv_mem_support`: exactly one element of the Weyl
+  group of the target moves the morphism to one which matches the bases.
 * `RootPairing.Hom.basedPart_eq_iff`: the characterization of the based part.
 * `RootPairing.Hom.basedPart_eq_basedPart_iff`: two morphisms have the same based part exactly when
   they agree up to the Weyl group.
@@ -66,9 +68,10 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R] [IsDoma
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
   [Finite ι₂] (f : P.Hom Q) (b : P.Base) (c : Q.Base)
 
-/-- Exactly one element of the Weyl group of the target moves a morphism of root pairings to one
-which maps the simple roots of `b` to simple roots of `c`. -/
-private theorem existsUnique_weylGroup_indexEquiv_mem_support :
+/-- **Simple transitivity for morphisms.** Exactly one element `w` of the Weyl group of the target
+gives a composite `w ∘ f` which maps the simple roots of `b` to simple roots of `c`. For the identity
+morphism this is `RootPairing.Base.existsUnique_map_eq`. -/
+theorem existsUnique_weylGroup_indexEquiv_mem_support :
     ∃! w : Q.weylGroup, ∀ i ∈ b.support,
       ((w : Q.Aut).toHom.comp f).indexEquiv i ∈ c.support := by
   classical

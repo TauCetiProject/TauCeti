@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Restriction
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Classification
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.TwoWeylCocharacter

@@ -21,8 +21,8 @@ homomorphism of L-groups `^L G → ^L G'` over `W`, for every group `W` over the
 of `k`. The identity of the absolute Galois group gives the Galois forms, and the homomorphism from
 the Weil group gives the Weil forms.
 
-The homomorphism of L-groups depends on `f` only up to the Weyl group. So it does not depend on the
-bases, and `f` need not match them.
+For fixed `D` and `D'`, the homomorphism of L-groups depends on `f` only up to the Weyl group of the
+target, and `f` need not match the bases.
 
 * If `f` is injective on weights, as for a surjective homomorphism `G' → G`, then the kernel of
   `^L G → ^L G'` is the group of homomorphisms `X_*(T) ⧸ X_*(T') → Aˣ`, for coefficients in `A`.
@@ -39,7 +39,8 @@ bases, and `f` need not match them.
 ## Main results
 
 * `TauCeti.AbsoluteRootData.lGroupHom_inl_torusPoints`: the homomorphism on the dual tori.
-* `TauCeti.AbsoluteRootData.lGroupHom_weylGroup_comp`: independence of the Weyl group.
+* `TauCeti.AbsoluteRootData.lGroupHom_eq_lGroupHom`: two morphisms of root data which agree up to the
+  Weyl group of the target give the same homomorphism.
 * `TauCeti.AbsoluteRootData.lGroupHom_id` and
   `TauCeti.AbsoluteRootData.lGroupHom_comp_lGroupHom`: functoriality.
 * `TauCeti.AbsoluteRootData.lGroupMap_lGroupHom` and
@@ -125,14 +126,20 @@ theorem lGroupHom_inl_torusPoints (t : Multiplicative Y →* Aˣ) :
     Langlands.LGroup.pinnedHom_inl_torusPoints, RootPairing.Hom.flip_weightMap]
 
 /-- **The homomorphism of L-groups depends on the morphism of root data only up to the Weyl
-group.** -/
+group** of the target. -/
+theorem lGroupHom_eq_lGroupHom {f' : D.rootDatum.Hom D'.rootDatum}
+    (hf' : D.IsGaloisEquivariant D' f') (h : ∃ w ∈ D'.rootDatum.weylGroup, w.toHom.comp f = f') :
+    lGroupHom N N' hf q A = lGroupHom N N' hf' q A :=
+  MonoidHom.ext fun x ↦ SemidirectProduct.ext
+    (by rw [lGroupHom_left, lGroupHom_left, dualGroupHom_eq_dualGroupHom_iff.mpr h])
+    (by rw [lGroupHom_right, lGroupHom_right])
+
+/-- The homomorphism of L-groups does not change on composing the morphism of root data with the Weyl
+group of the target. -/
 theorem lGroupHom_weylGroup_comp {w : D'.rootDatum.Aut} (hw : w ∈ D'.rootDatum.weylGroup) :
     lGroupHom N N' ((isGaloisEquivariant_weylGroup_comp_iff hw).mpr hf) q A =
       lGroupHom N N' hf q A :=
-  MonoidHom.ext fun x ↦ SemidirectProduct.ext
-    (by rw [lGroupHom_left, lGroupHom_left,
-      ← dualGroupHom_eq_dualGroupHom_iff.mpr ⟨w, hw, rfl⟩])
-    (by rw [lGroupHom_right, lGroupHom_right])
+  (lGroupHom_eq_lGroupHom N N' hf q A _ ⟨w, hw, rfl⟩).symm
 
 /-- The identity of root data gives the identity of the L-group. -/
 @[simp]
@@ -229,15 +236,11 @@ surjective. This holds for a surjective homomorphism `G' → G` whose kernel is 
 for a `z`-extension. -/
 theorem lGroupHom_injective (hf' : Function.Surjective f.coweightMap) :
     Function.Injective (lGroupHom N N' hf q A) := by
-  -- The map of weights is the transpose of the map of coweights, so it is injective.
-  have hw : Function.Injective f.weightMap := by
-    rw [f.weightMap_eq_comp_dualMap]
-    exact D'.rootDatum.toPerfPair.symm.injective.comp
-      ((LinearMap.dualMap_injective_of_surjective hf').comp D.rootDatum.toPerfPair.injective)
   have : Subsingleton (Y ⧸ f.coweightMap.range) :=
     Submodule.Quotient.subsingleton_iff.mpr (LinearMap.range_eq_top.mpr hf')
   have : Subsingleton (lGroupHom N N' hf q A).ker :=
-    (lGroupHomKerEquiv N N' hf q A hw).symm.subsingleton
+    (lGroupHomKerEquiv N N' hf q A
+      (f.weightMap_injective_of_surjective_coweightMap hf')).symm.subsingleton
   exact (MonoidHom.ker_eq_bot_iff _).mp (Subgroup.eq_bot_of_subsingleton _)
 
 end TauCeti.AbsoluteRootData

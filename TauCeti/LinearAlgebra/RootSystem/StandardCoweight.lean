@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FixedSubmodule
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Based.Aut
 import Mathlib.GroupTheory.CosetCover
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.LinearAlgebra.Dimension.FixedSubmodule

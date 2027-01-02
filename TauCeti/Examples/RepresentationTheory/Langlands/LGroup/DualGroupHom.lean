@@ -84,13 +84,11 @@ example (h₁ : D₁.IsGaloisEquivariant D₂ (D₁.comparison D₂ (.refl _)).t
     (h₂ : D₂.IsGaloisEquivariant D₁ (D₂.comparison D₁ (.refl _)).toHom)
     (x : D₁.LGroup N₁ (.id _) ℂ) :
     lGroupHom N₂ N₁ h₂ (.id _) ℂ (lGroupHom N₁ N₂ h₁ (.id _) ℂ x) = x := by
-  have hid {f : D₁.rootDatum.Hom D₁.rootDatum} (h : f = .id _) (hf : D₁.IsGaloisEquivariant D₁ f) :
-      lGroupHom N₁ N₁ hf (.id _) ℂ = .id _ := by
-    subst h
-    exact lGroupHom_id N₁ _ ℂ
-  rw [lGroupHom_lGroupHom, hid, MonoidHom.id_apply]
-  rw [← RootPairing.Equiv.toHom_comp, comp_comparison, Iso.refl_trans, comparison_self,
-    RootPairing.Equiv.toHom_id]
+  have h : (D₂.comparison D₁ (.refl _)).toHom.comp (D₁.comparison D₂ (.refl _)).toHom = .id _ := by
+    rw [← RootPairing.Equiv.toHom_comp, comp_comparison, Iso.refl_trans, comparison_self,
+      RootPairing.Equiv.toHom_id]
+  rw [lGroupHom_lGroupHom, lGroupHom_eq_lGroupHom _ _ _ _ _ D₁.isGaloisEquivariant_id
+    ⟨1, one_mem _, by simp [h, RootPairing.Equiv.one_eq_id]⟩, lGroupHom_id, MonoidHom.id_apply]
 
 end Comparison
 

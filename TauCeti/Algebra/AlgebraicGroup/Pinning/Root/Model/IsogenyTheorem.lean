@@ -63,11 +63,9 @@ homomorphism of groups is a central isogeny.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny`: it is a central isogeny if the
   simple roots correspond bijectively and the map of character lattices is injective with image of
   finite index.
-* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom` and
+* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedHom` and
   `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny_of_rootPairingHom`: the same results
   for a morphism of based root data. The second is the isogeny theorem.
-* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedHom`: the first result in terms of
-  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`.
 
 ## References
 
@@ -262,27 +260,15 @@ include hf in
 /-- **Every morphism of based root data is induced by a unique homomorphism of pinned groups.** Let
 `G` and `G'` be reductive groups over a field of characteristic zero with pinnings, and let `f` be a
 morphism from the root datum of `G` to that of `G'` which maps simple roots to simple roots. Then
-exactly one homomorphism `G' → G` induces `f` on the characters of the tori, maps the Borel subgroup
-into the Borel subgroup, and matches the simple root vectors along `f`. The condition on the Borel
-subgroups follows from the other two (`TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`). -/
-theorem existsUnique_hom_of_rootPairingHom :
-    ∃! φ : H ⟶ H', φ ≫ p'.torus.coordinateMap =
-        p.torus.coordinateMap ≫ M.torusHom M' f.weightMap ∧
-      (∀ x ∈ p.borel, φ.hom x ∈ p'.borel) ∧
-      ∀ (i : b.support) (j : b'.support), f.indexEquiv i = j →
-        Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
-  simp only [← M.forall_supportEquiv_iff M' f hf]
-  obtain ⟨φ, ⟨h, h'⟩, huniq⟩ := M.existsUnique_hom M' f.weightMap (f.supportEquiv hf).symm
-    (by simp [RootPairing.Hom.root_weightMap_apply]) (by simp [← f.coroot'_weightMap])
-  exact ⟨φ, ⟨h, fun _ ↦ hom_mem_borel h h', h'⟩, fun ψ hψ ↦ huniq ψ ⟨hψ.1, hψ.2.2⟩⟩
-
-include hf in
-/-- **Existence and uniqueness of pinned homomorphisms.** Over a field of characteristic zero,
-exactly one homomorphism of pinned groups is pinned over a given morphism of root data which maps
-simple roots to simple roots. -/
+exactly one homomorphism `G' → G` is pinned over `f`: it induces `f` on the characters of the tori,
+maps the Borel subgroup into the Borel subgroup, and matches the simple root vectors along `f`. The
+condition on the Borel subgroups follows from the other two
+(`TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`). -/
 theorem existsUnique_isPinnedHom : ∃! φ : H ⟶ H', M.IsPinnedHom M' f φ := by
-  obtain ⟨φ, ⟨h, h', h''⟩, -⟩ := M.existsUnique_hom_of_rootPairingHom M' f hf
-  have hφ : M.IsPinnedHom M' f φ := ⟨f.mem_support_indexEquiv_iff hf, h, h', h''⟩
+  obtain ⟨φ, ⟨h, h'⟩, -⟩ := M.existsUnique_hom M' f.weightMap (f.supportEquiv hf).symm
+    (by simp [RootPairing.Hom.root_weightMap_apply]) (by simp [← f.coroot'_weightMap])
+  have hφ : M.IsPinnedHom M' f φ := ⟨f.mem_support_indexEquiv_iff hf, h,
+    fun _ ↦ hom_mem_borel h h', (M.forall_supportEquiv_iff M' f hf).mp h'⟩
   exact ⟨φ, hφ, fun _ hψ ↦ hψ.eq hφ⟩
 
 include hf in
@@ -290,7 +276,7 @@ include hf in
 field of characteristic zero with pinnings, and let `f` be a morphism from the root datum of `G` to
 that of `G'` which maps simple roots to simple roots and is injective on weights and on coweights.
 Then the homomorphism `G' → G` of pinned groups which induces `f` is a central isogeny. It is unique
-by `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom`. -/
+by `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedHom`. -/
 theorem exists_isCentralIsogeny_of_rootPairingHom (hw : Function.Injective f.weightMap)
     (hc : Function.Injective f.coweightMap) :
     ∃ φ : H ⟶ H', CommHopfAlgCat.IsCentralIsogeny φ ∧

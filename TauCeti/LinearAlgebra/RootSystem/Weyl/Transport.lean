@@ -101,7 +101,8 @@ image. This is `RootPairing.Hom.weightMap_reflection` as an equality of morphism
 theorem _root_.RootPairing.Hom.reflection_toHom_comp (f : P.Hom Q) (i : ι) :
     (reflection Q (f.indexEquiv i)).toHom.comp f = f.comp (reflection P i).toHom :=
   RootPairing.Hom.weightMap_injective <|
-    LinearMap.ext fun x ↦ (f.weightMap_reflection i x).symm
+    LinearMap.ext fun x ↦ by
+      simpa [← RootPairing.Equiv.weightEquiv_apply] using (f.weightMap_reflection i x).symm
 
 /-- Conjugation carries the range of the reflections of `P` onto the range of the reflections
 of `Q`. -/
@@ -142,7 +143,9 @@ theorem _root_.RootPairing.Hom.exists_weylGroup_comp_eq (f : P.Hom Q) {w : Aut P
     exact ⟨v' * w', mul_mem hv' hw', by simpa [hw] using congr(($hv).comp w.toHom)⟩
   | inv w _ h =>
     obtain ⟨w', hw', h⟩ := h
-    exact ⟨w'⁻¹, inv_mem hw', (RootPairing.Equiv.comp_symm_toHom_of_toHom_comp h).symm⟩
+    refine ⟨w'⁻¹, inv_mem hw', ?_⟩
+    rw [RootPairing.Equiv.inv_eq_symm, RootPairing.Equiv.inv_eq_symm,
+      RootPairing.Equiv.comp_symm_toHom_of_toHom_comp h]
 
 /-- **Correspondence of automorphisms up to the Weyl group depends on the equivalence only up to the
 Weyl group**: for `w` in the Weyl group of `Q`, conjugation by `w ∘ e` and conjugation by `e` agree
