@@ -212,11 +212,12 @@ noncomputable def semiDirectSumDualNumberMap :
       Derivation R H (Bialgebra.CounitAlgebra R H B[ε]) ⋊⁅tangentLieHom R H B[ε]⁆
         Derivation R B[ε] B[ε] where
   toFun z := ⟨mapValue (inlAlgHom R B B) z.left, z.right.mapCoeffsToDualNumber⟩
-  map_add' z w := SemiDirectSum.ext (map_add _ _ _) (by ext <;> simp)
-  map_smul' r z := SemiDirectSum.ext ((mapValue _).map_smul _ _) (by ext <;> simp)
+  map_add' z w := SemiDirectSum.ext (map_add _ _ _) (mapCoeffsToDualNumber_add _ _)
+  map_smul' r z := SemiDirectSum.ext ((mapValue _).map_smul _ _)
+    (mapCoeffsToDualNumber_base_smul _ _)
   map_lie' {z w} := by
     simp only [lie_semiDirectSum_tangentLieHom]
-    refine SemiDirectSum.ext ?_ (by ext <;> simp [commutator_apply])
+    refine SemiDirectSum.ext ?_ (mapCoeffsToDualNumber_lie _ _)
     simp only [map_sub, map_add, mapValue_lie]
     rw [mapValue_tangentDeriv z.right (inlAlgHom R B B) z.right.mapCoeffsToDualNumber (by simp),
       mapValue_tangentDeriv w.right (inlAlgHom R B B) w.right.mapCoeffsToDualNumber (by simp)]
@@ -238,9 +239,9 @@ theorem firstOrderPair_eps_semiDirectSumDualNumberMap :
 /-- Different pairs over `B` have different constant extensions to `B[ε]`. -/
 theorem semiDirectSumDualNumberMap_injective :
     Function.Injective (semiDirectSumDualNumberMap R H B) := fun z w h ↦ by
-  simp only [semiDirectSumDualNumberMap_apply, SemiDirectSum.mk.injEq] at h
-  exact SemiDirectSum.ext (mapValue_injective inl_injective h.1)
-    (Derivation.ext fun b ↦ by simpa using congrArg fst (DFunLike.congr_fun h.2 (inl b)))
+  simp only [semiDirectSumDualNumberMap_apply, SemiDirectSum.mk.injEq,
+    mapCoeffsToDualNumber_inj] at h
+  exact SemiDirectSum.ext (mapValue_injective inl_injective h.1) h.2
 
 /-- A pair over `B` belongs to the isomonodromy algebroid of `D + A` exactly when its constant
 extension to `B[ε]` belongs to that of the constant extension of the connection. -/

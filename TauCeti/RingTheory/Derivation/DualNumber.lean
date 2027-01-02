@@ -36,7 +36,8 @@ with the subgroup `TauCeti.infinitesimalDualNumberAut`; its inverse reads off th
 A derivation `d` of a commutative algebra `A` also acts on `A[ε]` coefficientwise,
 `a + b ε ↦ d a + (d b) ε` (`Derivation.mapCoeffsToDualNumber`). This is the derivation used to
 differentiate along `d` with first-order infinitesimal coefficients, for instance to compute the
-infinitesimal gauge action of an affine group on connections.
+infinitesimal gauge action of an affine group on connections. The assignment
+`d ↦ d.mapCoeffsToDualNumber` is an injective map of Lie algebras over `R`.
 
 ## References
 
@@ -188,6 +189,12 @@ theorem dualNumberMap_comp_toDualNumberAut_eq_iff {B : Type*} [CommRing B] [Alge
   simpa [AlgEquiv.aut_one] using
     (toDualNumberAut_comp_iff d (0 : Derivation R B B) f)
 
+end Derivation
+
+namespace Derivation
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
 /-- A derivation `d` of `A` acting coefficientwise on the dual numbers `A[ε]`:
 `a + b ε ↦ d a + (d b) ε`. It is the derivation of the trivial first-order deformation of `A`
 that kills `ε`, and the inclusion `A → A[ε]` intertwines it with `d`. -/
@@ -241,6 +248,68 @@ theorem sndHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Mo
       (d : A →ₗ[R] A) ∘ₗ (sndHom A A).restrictScalars R ∘ₗ f := by
   ext a
   simp
+
+/-- The zero derivation induces the zero coefficientwise derivation on `A[ε]`. -/
+@[simp]
+theorem mapCoeffsToDualNumber_zero :
+    (0 : Derivation R A A).mapCoeffsToDualNumber = 0 := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves addition of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_add (d e : Derivation R A A) :
+    (d + e).mapCoeffsToDualNumber = d.mapCoeffsToDualNumber + e.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` is equivariant for scalar multiplication by `A` via `inl`. -/
+@[simp]
+theorem mapCoeffsToDualNumber_smul (a : A) (d : Derivation R A A) :
+    (a • d).mapCoeffsToDualNumber = (inl a : A[ε]) • d.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` is `R`-linear: it commutes with scalars from the base ring. -/
+@[simp]
+theorem mapCoeffsToDualNumber_base_smul (r : R) (d : Derivation R A A) :
+    (r • d).mapCoeffsToDualNumber = r • d.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` is injective. -/
+theorem mapCoeffsToDualNumber_injective :
+    Function.Injective (mapCoeffsToDualNumber (R := R) (A := A)) := by
+  intro d e h
+  ext a
+  have ha := congrArg (fun D : Derivation R A[ε] A[ε] ↦ (D (inl a)).fst) h
+  simpa using ha
+
+/-- Two derivations have the same coefficientwise action on `A[ε]` if and only if they are
+equal. -/
+@[simp]
+theorem mapCoeffsToDualNumber_inj {d e : Derivation R A A} :
+    d.mapCoeffsToDualNumber = e.mapCoeffsToDualNumber ↔ d = e :=
+  mapCoeffsToDualNumber_injective.eq_iff
+
+end Derivation
+
+namespace Derivation
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- `mapCoeffsToDualNumber` preserves negation of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_neg (d : Derivation R A A) :
+    (-d).mapCoeffsToDualNumber = -d.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves subtraction of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_sub (d e : Derivation R A A) :
+    (d - e).mapCoeffsToDualNumber = d.mapCoeffsToDualNumber - e.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves the Lie bracket of derivations. -/
+theorem mapCoeffsToDualNumber_lie (d e : Derivation R A A) :
+    ⁅d, e⁆.mapCoeffsToDualNumber = ⁅d.mapCoeffsToDualNumber, e.mapCoeffsToDualNumber⁆ := by
+  ext z <;> simp [commutator_apply]
 
 end Derivation
 
