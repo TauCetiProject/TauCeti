@@ -200,7 +200,8 @@ theorem ofNilpotent_submatrix (e : κ ≃ ι) {ν : Matrix ι ι A} (hν : IsNil
   simp [hu, Matrix.submatrix_sub, Matrix.submatrix_map]
 
 /-- The symbol of a block upper triangular matrix is the product of the symbols of its diagonal
-blocks. -/
+blocks. The block matrix is nilpotent when its diagonal blocks are, by
+`Matrix.fromBlocks_zero₂₁_pow_add_eq_zero`. -/
 theorem ofNilpotent_fromBlocks_zero₂₁ {ν : Matrix ι ι A} (Y : Matrix ι κ A) {μ : Matrix κ κ A}
     (hν : IsNilpotent ν) (hμ : IsNilpotent μ) (h : IsNilpotent (fromBlocks ν Y 0 μ)) :
     ofNilpotent (fromBlocks ν Y 0 μ) h = ofNilpotent ν hν * ofNilpotent μ hμ := by
