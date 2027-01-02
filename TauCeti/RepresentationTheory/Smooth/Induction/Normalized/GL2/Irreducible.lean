@@ -241,7 +241,7 @@ theorem isIrreducible_normalizedParabolicIndGL_gl2LeviChar_iff
   have hdual : ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj
       hχ.inv.smoothRep).obj.ρ.IsIrreducible :=
     (Rep.simple_iff_isIrreducible _).1 (Simple.of_iso ((SmoothRep.ι ℂ _).mapIso e.symm))
-  refine not_isIrreducible_of_div_eq_inv hr hχ₁.inv hχ₂.inv ?_ hχ.inv (gl2LeviChar_inv χ₁ χ₂) hdual
+  refine not_isIrreducible_of_div_eq_inv hr hχ₁.inv hχ₂.inv ?_ hχ.inv (inv_gl2LeviChar χ₁ χ₂) hdual
   rw [← h]
   ext1 x
   simp only [div_apply, inv_apply, inv_div_inv, inv_div]

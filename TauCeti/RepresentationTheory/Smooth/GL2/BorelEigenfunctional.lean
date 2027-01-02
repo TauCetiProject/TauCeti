@@ -36,8 +36,8 @@ scalar. Let `W` be a nonzero subrepresentation of `V`.
   `Submodule.mem_of_integral_eq_zero_of_affine_invariant` it contains all `v` in the kernel of `l`
   with `∫ φ_v = 0`.
 * So `(ρ(n(y)) - 1)² V ⊆ W` for all `y`, where `ρ` is the action on `V`. A smooth representation `σ`
-  in characteristic zero with `(σ(n(y)) - 1)² = 0` is trivial on `SL₂(F)`, so `SL₂(F)` acts trivially
-  on `V / W`.
+  in characteristic zero with `(σ(n(y)) - 1)² = 0` is trivial on `SL₂(F)`, so `SL₂(F)` acts
+  trivially on `V / W`.
 * The matrix `!![t, 0; 0, t⁻¹]` multiplies `∫ φ_v` by `η₂(t) η₁(t)⁻¹ |t|²`. If this is not `1` for
   some `t`, then `W` contains the kernel of `l`, and so `W = V`.
 

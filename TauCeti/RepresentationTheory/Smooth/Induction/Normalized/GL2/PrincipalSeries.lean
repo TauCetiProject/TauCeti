@@ -375,7 +375,7 @@ theorem isSmoothCharacter_gl2LeviChar {F : Type*} [CommRing F] [TopologicalSpace
 
 /-- The inverse of `χ₁ ⊗ χ₂` is `χ₁⁻¹ ⊗ χ₂⁻¹`. -/
 @[simp]
-theorem gl2LeviChar_inv {F : Type*} [CommRing F] (χ₁ χ₂ : Fˣ →* Aˣ) :
+theorem inv_gl2LeviChar {F : Type*} [CommRing F] (χ₁ χ₂ : Fˣ →* Aˣ) :
     (gl2LeviChar χ₁ χ₂)⁻¹ = gl2LeviChar χ₁⁻¹ χ₂⁻¹ := by
   ext1 t
   simp [gl2LeviChar, mul_comm]
