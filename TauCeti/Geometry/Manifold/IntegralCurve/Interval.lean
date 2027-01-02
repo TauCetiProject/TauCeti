@@ -25,8 +25,8 @@ On a Hausdorff manifold, integral curves on a preconnected real parameter set ag
 if they agree once and the vector field is locally Lipschitz along the first curve, including when
 the initial time is an endpoint (`IsMIntegralCurveOn.eqOn_of_isPreconnected_of_contMDiffHolderAt`).
 Local Lipschitz continuity of the field is that of the section `x ↦ (x, v x)` of the tangent
-bundle, `TauCeti.ContMDiffHolderAt` of order `0` and exponent `1`, which does not depend on the
-charts. A field that is C¹ along the curve is locally Lipschitz there
+bundle, `TauCeti.ContMDiffHolderAt` of order `0` and exponent `1`, tested in the preferred charts
+of the tangent bundle. A field that is C¹ along the curve is locally Lipschitz there
 (`IsMIntegralCurveOn.eqOn_of_isPreconnected`). The local comparison uses one-sided derivatives
 and Grönwall's inequality in a fixed chart. It does not require an extension of either curve
 beyond its parameter set, nor regularity of the vector field away from the first curve.
