@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Subalgebra
+public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Algebra
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.LogDeriv
 
 /-!
@@ -169,9 +170,9 @@ private theorem conj_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') �
     rw [dolbeaultAlgebra_conj_of]
   · rw [mapCoeff_conj_logNormSq]
     exact hx
-  · exact .inr (.inr rfl)
+  · exact mem_smoothLogFormsOf.2 (.inr (.inr rfl))
   · rw [mapCoeff_conj_mapCoeff_conj]
-    exact .inr (.inl rfl)
+    exact mem_smoothLogFormsOf.2 (.inr (.inl rfl))
 
 private theorem del_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u}
     {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
@@ -181,7 +182,7 @@ private theorem del_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') �
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl <;>
     rw [dolbeaultAlgebra_del_of]
   · rw [del_logNormSq hJ]
-    exact .inr (.inr (.inl rfl))
+    exact .inr (mem_smoothLogFormsOf.2 (.inr (.inl rfl)))
   · rw [del_mlogDeriv hJ, map_zero]
     exact .inl rfl
   · rw [del_mapCoeff_conj_mlogDeriv hJ, map_zero]
@@ -192,7 +193,7 @@ private theorem isHomogeneousElem_of_mem {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N 
     SetLike.IsHomogeneousElem (ofComplexManifold E' N).typePiece x := by
   rcases hx with ⟨i, y, hy, rfl⟩ | hx
   · have h := (mpullbackDolbeaultHomOfComplexManifold j hj).map_mem hy
-    rw [mpullbackDolbeaultHom_apply] at h
+    rw [mpullbackDolbeaultHomOfComplexManifold_apply] at h
     exact ⟨i, h⟩
   · simp only [logGenerators, Set.mem_iUnion] at hx
     obtain ⟨f, -, hf, h₀, hx⟩ := hx
@@ -213,7 +214,8 @@ theorem conj_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x
   rw [adjoin_pureGenerators]
   rcases hx with ⟨-, y, -, rfl⟩ | hx
   · have h := (mpullbackDolbeaultHomOfComplexManifold j hj).map_conj y
-    rw [mpullbackDolbeaultHom_apply, mpullbackDolbeaultHom_apply] at h
+    rw [mpullbackDolbeaultHomOfComplexManifold_apply,
+      mpullbackDolbeaultHomOfComplexManifold_apply] at h
     exact h ▸ mpullbackAlgHom_mem_logAdjoin _
   · simp only [logGenerators, Set.mem_iUnion] at hx
     obtain ⟨f, hf𝓕, hf, h₀, hx⟩ := hx
@@ -228,7 +230,8 @@ theorem del_mem_logAdjoin {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x 
   rw [adjoin_pureGenerators]
   rcases hx with ⟨-, y, -, rfl⟩ | hx
   · have h := (mpullbackDolbeaultHomOfComplexManifold j hj).map_del y
-    rw [mpullbackDolbeaultHom_apply, mpullbackDolbeaultHom_apply] at h
+    rw [mpullbackDolbeaultHomOfComplexManifold_apply,
+      mpullbackDolbeaultHomOfComplexManifold_apply] at h
     exact h ▸ mpullbackAlgHom_mem_logAdjoin _
   · simp only [logGenerators, Set.mem_iUnion] at hx
     obtain ⟨f, hf𝓕, hf, h₀, hx⟩ := hx
@@ -265,11 +268,11 @@ theorem mpullbackAlgHom_mem_smoothLogFormsOf (hg : MDifferentiable 𝓘(ℂ, E')
       smoothLogFormsOf (u ∘ g) (hu.comp hg) fun y ↦ hu₀ (g y) := by
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl <;> rw [mpullbackAlgHom_of]
   · rw [mpullback_logNormSq]
-    exact .inl rfl
+    exact mem_smoothLogFormsOf.2 (.inl rfl)
   · rw [SmoothForm.mpullback_mlogDeriv]
-    exact .inr (.inl rfl)
+    exact mem_smoothLogFormsOf.2 (.inr (.inl rfl))
   · rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mlogDeriv]
-    exact .inr (.inr rfl)
+    exact mem_smoothLogFormsOf.2 (.inr (.inr rfl))
 
 /-- **Pullback of logarithmic forms.** For a commutative square `j' ∘ g = h ∘ j` of holomorphic
 maps, pullback along `g` carries `logAdjoin 𝓖 j'` into `logAdjoin 𝓕 j` if `f ∘ h ∈ 𝓕` for every

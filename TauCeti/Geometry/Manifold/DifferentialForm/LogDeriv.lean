@@ -211,17 +211,17 @@ theorem mlogDeriv_inv (u : M → ℂ) : mlogDeriv I u⁻¹ = -mlogDeriv I u := b
   rw [Pi.neg_apply, _root_.neg_apply, mlogDeriv_apply, mlogDeriv_apply, Pi.inv_apply, inv_inv]
   by_cases hx : u x = 0
   · simp [hx]
-  have hinv {z : ℂ} (hz : z ≠ 0) := (hasFDerivAt_inv hz).restrictScalars ℝ
   by_cases hu : MDifferentiableAt I 𝓘(ℝ, ℂ) u x
-  · have h := mvfderiv_comp_apply_of_differentiableAt (hinv hx).differentiableAt hu (w 0)
-    rw [(hinv hx).fderiv, ContinuousLinearMap.coe_restrictScalars',
-      ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, Function.comp_def] at h
-    rw [Pi.inv_def, h]
+  · -- The inverse rule `d(u⁻¹) = -u⁻² du`, evaluated on the tangent vector.
+    have hd : mvfderiv I u⁻¹ x (w 0) = -(u x ^ 2)⁻¹ * mvfderiv I u x (w 0) := by
+      simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        (hu.hasMFDerivAt.inv hx).mfderiv]
+      -- As in `mlogDeriv_mul`, the evaluation lemmas do not fire on the tangent space of `ℂ`.
+      rfl
+    rw [hd]
     field_simp
-  · have hu' : ¬MDifferentiableAt I 𝓘(ℝ, ℂ) u⁻¹ x := fun h ↦ hu <| by
-      have hx' : u⁻¹ x ≠ 0 := inv_ne_zero hx
-      simpa only [Function.comp_def, Pi.inv_apply, inv_inv] using
-        (hinv hx').differentiableAt.comp_mdifferentiableAt h
+  · have hu' : ¬MDifferentiableAt I 𝓘(ℝ, ℂ) u⁻¹ x := fun h ↦
+      hu <| by simpa only [inv_inv] using h.inv (inv_ne_zero hx)
     simp [mvfderiv_zero_of_not_mdifferentiableAt hu, mvfderiv_zero_of_not_mdifferentiableAt hu']
 
 /-- The differential of `log |u|²` is the sum of `dlog u` and its conjugate, at every point where
@@ -240,22 +240,20 @@ theorem mextDeriv_ofFunction_log_norm_sq {u : M → ℂ} {x : M}
     by_cases hd : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ (Real.log (‖u y‖ ^ 2) : ℂ)) x
     swap
     · exact mvfderiv_zero_of_not_mdifferentiableAt hd
-    -- If `log |u|²` is continuous at the zero `x` of `u`, then `u = 0` near `x`.
-    have hlog : ∀ᶠ y in 𝓝 x, -1 < Real.log (‖u y‖ ^ 2) := by
-      have h : Tendsto (fun y ↦ Real.log (‖u y‖ ^ 2)) (𝓝 x) (𝓝 0) := by
-        simpa [Function.comp_def, hx] using
-          (continuous_re.continuousAt.comp hd.continuousAt).tendsto
-      exact h.eventually_const_lt (by norm_num)
-    have hsmall : ∀ᶠ y in 𝓝 x, ‖u y‖ ^ 2 < Real.exp (-1) := by
-      have h : Tendsto (fun y ↦ ‖u y‖ ^ 2) (𝓝 x) (𝓝 0) := by
-        simpa [hx] using hu.continuousAt.tendsto.norm.pow 2
-      exact h.eventually_lt_const (Real.exp_pos _)
+    -- Since `log` tends to `-∞` at `0`, continuity of `log |u|²` at the zero `x` of `u` forces
+    -- `u = 0` near `x`.
+    have hlog : Tendsto (fun y ↦ Real.log (‖u y‖ ^ 2)) (𝓝 x) (𝓝 0) := by
+      simpa [Function.comp_def, hx] using
+        (continuous_re.continuousAt.comp hd.continuousAt).tendsto
+    have hsq : Tendsto (fun y ↦ ‖u y‖ ^ 2) (𝓝 x) (𝓝 0) := by
+      simpa [hx] using hu.continuousAt.tendsto.norm.pow 2
     have h0 : (fun y ↦ (Real.log (‖u y‖ ^ 2) : ℂ)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
-      filter_upwards [hlog, hsmall] with y hy hy'
+      filter_upwards [hlog.eventually_const_lt neg_one_lt_zero, hsq.eventually <|
+        eventually_nhdsWithin_iff.1 (Real.tendsto_log_nhdsNE_zero.eventually_lt_atBot (-1))]
+        with y hy hy'
       by_contra hne
-      have hpos : 0 < ‖u y‖ ^ 2 := (sq_nonneg _).lt_of_ne fun h ↦ hne (by simp [← h])
-      exact hy.not_ge ((Real.log_lt_iff_lt_exp hpos).2 hy').le
-    rw [h0.mvfderiv_eq, mvfderiv_eq_zero_iff.2 (mfderiv_const ..)]
+      exact (hy' fun h ↦ hne (by simp [mem_singleton_iff.1 h])).not_gt hy
+    rw [h0.mvfderiv_eq, mvfderiv_const]
   have hL := hasFDerivAt_ofReal_log_norm_sq hx
   have h := mvfderiv_comp_apply_of_differentiableAt hL.differentiableAt hu (w 0)
   rw [hL.fderiv, _root_.add_apply, ContinuousLinearMap.comp_apply,

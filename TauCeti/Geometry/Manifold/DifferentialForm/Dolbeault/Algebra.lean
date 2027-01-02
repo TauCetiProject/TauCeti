@@ -405,18 +405,29 @@ theorem mpullbackDolbeaultHom_comp {g : M' → M''} (hg : ContMDiff I' I'' ∞ g
 
 end Pullback
 
+section HolomorphicPullback
+
+variable {E M E' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E']
+  [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M']
+
 /-- **Holomorphic pullback.** Pullback along a holomorphic map of complex manifolds, as a morphism
 of their Dolbeault complexes. This is the special case of
-`TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom` for multiplication by `i`, whose lemmas
-apply to it. -/
-abbrev mpullbackDolbeaultHomOfComplexManifold {E M E' M' : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M]
-    [IsManifold 𝓘(ℂ, E) ∞ M] [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E']
-    [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M'] (f : M → M')
-    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+`TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom` for multiplication by `i`. -/
+def mpullbackDolbeaultHomOfComplexManifold (f : M → M') (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     DolbeaultComplex.Hom (dolbeaultAlgebraOfComplexManifold E' M').toDolbeaultComplex
       (dolbeaultAlgebraOfComplexManifold E M).toDolbeaultComplex :=
   mpullbackDolbeaultHom _ _ f hf.contMDiff_real (isPseudoholomorphic_ofComplexManifold_iff.2 hf)
+
+/-- The morphism of Dolbeault complexes induced by a holomorphic map is pullback of forms. -/
+@[simp]
+theorem mpullbackDolbeaultHomOfComplexManifold_apply {f : M → M'}
+    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) (x : ⨁ k, SmoothForm 𝓘(ℝ, E') M' ℂ k) :
+    mpullbackDolbeaultHomOfComplexManifold f hf x = mpullbackAlgHom ℂ ℂ f hf.contMDiff_real x :=
+  mpullbackDolbeaultHom_apply _ _ _ _ x
+
+end HolomorphicPullback
 
 end SmoothAlmostComplexStructure
 

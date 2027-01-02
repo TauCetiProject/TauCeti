@@ -71,12 +71,13 @@ def restrict (S : Subalgebra ℂ A) (hconj : ∀ x ∈ S, X.conj.toEquiv x ∈ S
   conj_mul x y := Subtype.ext <| by
     have h (z : S) := X.toDolbeaultComplex.coe_restrict_conj (U := Subalgebra.toSubmodule S)
       hconj hdel z
-    exact (h (x * y)).trans <| (X.conj_mul x y).trans <| congrArg₂ _ (h x).symm (h y).symm
+    rw [Subalgebra.coe_mul, h, h, h, Subalgebra.coe_mul, X.conj_mul]
   del_mul {r s x} hx y := Subtype.ext <| by
     have h (z : S) := X.toDolbeaultComplex.coe_restrict_del (U := Subalgebra.toSubmodule S)
       hconj hdel z
-    exact (h (x * y)).trans <| (X.del_mul ((S.mem_grading_iff 𝒜).1 hx) y).trans <|
-      congrArg₂ (fun a b : A ↦ a * y + (r + s).negOnePow • (x * b)) (h x).symm (h y).symm
+    rw [Units.smul_def, Subalgebra.coe_add, AddSubgroupClass.coe_zsmul, Subalgebra.coe_mul,
+      Subalgebra.coe_mul, h, h, h, Subalgebra.coe_mul, X.del_mul ((S.mem_grading_iff 𝒜).1 hx),
+      Units.smul_def]
   mul_comm_of_mem hx hy := Subtype.ext <| by
     rw [Subalgebra.mem_grading_iff] at hx hy
     simp [X.mul_comm_of_mem hx hy, Units.smul_def]

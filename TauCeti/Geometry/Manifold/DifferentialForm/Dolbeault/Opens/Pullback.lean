@@ -80,7 +80,8 @@ def pairPullbackHom (g : N → M) (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, 
 @[simp]
 theorem pairPullbackHom_apply (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) g) (h : MapsTo g Y X)
     (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) : pairPullbackHom g hg h η = pairPullback g hg h η := by
-  rw [pairPullbackHom, mpullbackDolbeaultHom_apply, pairPullback_eq_mpullbackAlgHom]
+  rw [pairPullbackHom, mpullbackDolbeaultHomOfComplexManifold_apply,
+    pairPullback_eq_mpullbackAlgHom]
 
 /-- Pullback along a map of pairs acts on the component of each degree. -/
 @[simp]
