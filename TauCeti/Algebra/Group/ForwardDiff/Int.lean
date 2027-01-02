@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Binomial
 public import TauCeti.Algebra.Group.ForwardDiff.Basic
 import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Data.Nat.Factorial.NatCast
+import Mathlib.Order.Filter.AtTopBot.Basic
 
 /-!
 # Newton's expansion and polynomial functions on the integers
@@ -30,7 +31,9 @@ function on `ℤ`.
 
 * `TauCeti.fwdDiff_ringChoose`: `Δ (r choose (k + 1)) = (r choose k)` in every binomial ring.
 * `TauCeti.eq_of_fwdDiff_iter_eq_zero_of_forall_natCast`: functions on `ℤ` that are annihilated by
-  iterated differences with a common nonzero step are determined by their values on `ℕ`.
+  iterated differences with a common nonzero step are determined by their values on `ℕ`;
+  `TauCeti.eq_of_fwdDiff_iter_eq_zero_of_eventually_natCast`: the values at all large natural
+  numbers suffice.
 * `TauCeti.fwdDiff_eq_zero_iff_exists_const` and
   `TauCeti.fwdDiff_iter_succ_eq_zero_iff_exists_const`: `Δ f = 0` if and only if `f` is constant,
   and `Δ^(d + 1) f = 0` if and only if `Δ^d f` is constant.
@@ -55,7 +58,7 @@ function on `ℤ`.
 
 public section
 
-open Finset Function
+open Filter Finset Function
 open scoped fwdDiff
 
 namespace TauCeti
@@ -104,6 +107,21 @@ theorem eq_of_fwdDiff_iter_eq_zero_of_forall_natCast {f g : ℤ → G} {s : ℤ}
   simp only [fwdDiff_iter_add, fwdDiff_iter_const_smul, smul_zero, add_zero,
     fwdDiff_iter_eq_zero_of_le hf (le_max_left m n),
     fwdDiff_iter_eq_zero_of_le hg (le_max_right m n)]
+
+/-- Two functions on `ℤ` that are annihilated by iterated differences with the same nonzero step
+and agree at all large natural numbers are equal. -/
+theorem eq_of_fwdDiff_iter_eq_zero_of_eventually_natCast {f g : ℤ → G} {s : ℤ} {m n : ℕ}
+    (hs : s ≠ 0) (hf : Δ_[s]^[m] f = 0) (hg : Δ_[s]^[n] g = 0)
+    (h : ∀ᶠ k : ℕ in atTop, f k = g k) : f = g := by
+  obtain ⟨K, hK⟩ := eventually_atTop.1 h
+  -- the translates of `f` and `g` by `K` agree at every natural number
+  have hshift : (fun k : ℤ ↦ f (k + K)) = fun k ↦ g (k + K) :=
+    eq_of_fwdDiff_iter_eq_zero_of_forall_natCast hs
+      (funext fun k ↦ by rw [fwdDiff_iter_comp_add, hf, Pi.zero_apply, Pi.zero_apply])
+      (funext fun k ↦ by rw [fwdDiff_iter_comp_add, hg, Pi.zero_apply, Pi.zero_apply])
+      fun k ↦ mod_cast hK (k + K) (Nat.le_add_left K k)
+  ext k
+  simpa using congrFun hshift (k - K)
 
 /-- The difference with step `1` of a function on `ℤ` vanishes if and only if the function is
 constant. -/

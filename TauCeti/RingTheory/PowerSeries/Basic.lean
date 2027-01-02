@@ -84,6 +84,8 @@ coefficients `map f` acts on the constant coefficient.
   in degree `n + k` as `v (f.coeff n) * c ^ n * c ^ k` for any monoid-valued function `v`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
+* `PowerSeries.mk_sub_coeff_mul_coe`: if `(∑ f(n) Xⁿ) * Q = P` for polynomials `P` and `Q`, then
+  subtracting the coefficients of a polynomial `S` from `f` replaces `P` by `P - S * Q`.
 * `PowerSeries.not_finite`: over a nontrivial commutative ring `R`, `R⟦X⟧` is not a finite
   `R`-module.
 * `PowerSeries.algebraMap_polynomial_powerSeries`: `algebraMap R[X] R⟦X⟧` is the canonical
@@ -503,6 +505,17 @@ theorem coeff_neg_X_pow_mul (k n : ℕ) (f : R⟦X⟧) :
     coeff k ((-X : R⟦X⟧) ^ n * f) = (-1) ^ n * if n ≤ k then coeff (k - n) f else 0 := by
   rw [neg_eq_neg_one_mul, (Commute.one_left (X : R⟦X⟧)).neg_left.mul_pow, mul_assoc,
     ← map_one C, ← map_neg, ← map_pow, coeff_C_mul, coeff_X_pow_mul']
+
+/-- If `(∑ f(n) Xⁿ) * Q = P`, then subtracting from `f` the coefficients of a polynomial `S`
+replaces the numerator `P` by `P - S * Q`. -/
+theorem mk_sub_coeff_mul_coe {f : ℕ → R} {P Q : Polynomial R}
+    (hf : mk f * (Q : R⟦X⟧) = P) (S : Polynomial R) :
+    mk (fun n ↦ f n - S.coeff n) * (Q : R⟦X⟧) = (P - S * Q : Polynomial R) := by
+  have hmk : mk (fun n ↦ f n - S.coeff n) = mk f - (S : R⟦X⟧) := by
+    ext n
+    simp
+  rw [hmk, sub_mul, hf]
+  simp only [← Polynomial.coeToPowerSeries.ringHom_apply, map_sub, map_mul]
 
 end CoeffRing
 
