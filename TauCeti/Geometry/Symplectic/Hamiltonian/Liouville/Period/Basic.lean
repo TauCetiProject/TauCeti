@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
-import TauCeti.Geometry.Manifold.RegularValue.Section
 
 /-!
 # Smooth period functions near a regular Liouville component
@@ -20,10 +19,10 @@ complete Hamiltonian vector fields. Their flows generate an action `v • y` of 
 `y` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowStabilizer`) is the group of its
 **periods**: the `v` with `v • y = y`.
 
-Fix a regular point `x` of `F` and a smooth local section `s` of `F` through `x`, defined on an
-open set `t` of values: `F (s c) = c` for `c ∈ t` and `s (F x) = x`. This file shows that the
-periods of the points `s c` depend smoothly on `c`, by the inverse function theorem applied to the
-sweep `(v, c) ↦ v • s c`
+Fix a smooth local section `s` of `F` through a point `x`, defined on an open set `t` of values:
+`F (s c) = c` for `c ∈ t` and `s (F x) = x`. Then `x` is a regular point of `F`. This file shows
+that the periods of the points `s c` depend smoothly on `c`, by the inverse function theorem applied
+to the sweep `(v, c) ↦ v • s c`
 (`TauCeti.SmoothTwoForm.IsSymplectic.isLocalDiffeomorphAt_hamiltonianFlowAction_section`).
 
 * The stabilizers of the points `s c` are uniformly discrete near `x`: for `c` near `F x`, no
@@ -90,10 +89,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 include hσ hF hcomm hc
 
 /-- **The stabilizers along a section are uniformly discrete.** Let `s` be a smooth local section
-of `F` through a regular point `x`, defined on an open set `t`. For `(c, v)` near `(F x, 0)`, a
+of `F` through a point `x`, defined on an open set `t`. For `(c, v)` near `(F x, 0)`, a
 period `v` of `s c` is zero. -/
 theorem eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
-    (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
+    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c) :
     ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (F x, 0),
       q.2 ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s q.1) → q.2 = 0 := by
@@ -102,7 +101,7 @@ theorem eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
   have hmem : univ ×ˢ t ∈ 𝓝 ((0 : ι → ℝ), F x) := prod_mem_nhds univ_mem (ht.mem_nhds hxt)
   obtain ⟨W, hW, hinj⟩ := ContMDiffAt.exists_mem_nhds_injOn
     ((hσ.contMDiffOn_hamiltonianFlowAction_section hF hcomm hc hs).contMDiffAt hmem) (by simp)
-    (hσ.injective_mfderiv_hamiltonianFlowAction_section hF hcomm hc hx ht hxt hsx hs hFs)
+    (hσ.injective_mfderiv_hamiltonianFlowAction_section hF hcomm hc ht hxt hsx hs hFs)
   have h₁ : ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (F x, 0), (q.2, q.1) ∈ W :=
     continuous_swap.continuousAt.preimage_mem_nhds hW
   have h₂ : ∀ᶠ q : (ι → ℝ) × (ι → ℝ) in 𝓝 (F x, 0), ((0 : ι → ℝ), q.1) ∈ W :=
@@ -130,7 +129,6 @@ theorem ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section {U : TopologicalSpac
     -- The periods of the points `s c` near `s c₀` that are close to `0` are zero.
     have hFc₀ : F (s c₀) = c₀ := hFs c₀ c₀.property
     have h := hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc
-      (isRegularPoint_of_contMDiffOn_section (by simp) U.isOpen hs hFs c₀.property (hF (s c₀)))
       U.isOpen (hFc₀.symm ▸ c₀.property) (congrArg s hFc₀) hs hFs
     rw [hFc₀] at h
     filter_upwards [(continuous_subtypeVal.prodMk (hcont l)).tendsto' c₀ ((c₀ : ι → ℝ), 0)
@@ -145,11 +143,11 @@ theorem ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section {U : TopologicalSpac
   exact le_antisymm (hle c c') (hle c' c)
 
 /-- **Continuations of a period are locally unique.** Let `s` be a smooth local section of `F`
-through a regular point `x`, defined on an open set `t`. Two functions `p` and `p'`, continuous at
+through a point `x`, defined on an open set `t`. Two functions `p` and `p'`, continuous at
 `F x` and equal there, such that `p c` and `p' c` are periods of `s c` for `c` near `F x`, agree
 near `F x`. -/
 theorem eventuallyEq_of_mem_hamiltonianFlowStabilizer_section
-    (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
+    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c)
     {p p' : (ι → ℝ) → ι → ℝ} (hp : ContinuousAt p (F x)) (hp' : ContinuousAt p' (F x))
     (hpp' : p (F x) = p' (F x))
@@ -161,7 +159,7 @@ theorem eventuallyEq_of_mem_hamiltonianFlowStabilizer_section
     rw [hpp', sub_self] at h
     exact tendsto_id.prodMk_nhds h
   filter_upwards [hd.eventually (hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
-    hF hcomm hc hx ht hxt hsx hs hFs), hps, hps'] with c hc hpc hpc'
+    hF hcomm hc ht hxt hsx hs hFs), hps, hps'] with c hc hpc hpc'
   exact sub_eq_zero.1 (hc (sub_mem hpc hpc'))
 
 /-- The local step of the proof of `exists_hamiltonianFlowStabilizer_section_eq_closure`: let the
@@ -170,7 +168,7 @@ theorem eventuallyEq_of_mem_hamiltonianFlowStabilizer_section
 the uniform discreteness of the stabilizers; otherwise `∑ a₀ᵢ bᵢ` does not fix `x`, and so
 `∑ aᵢ λ⁽ⁱ⁾ c` does not fix `s c`. -/
 private theorem eventually_exists_intCast_of_sum_smul_mem
-    (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
+    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c)
     (b : Basis ι ℝ (ι → ℝ))
     (hb : hσ.hamiltonianFlowStabilizer hF hcomm hc x = AddSubgroup.closure (range b))
@@ -194,7 +192,7 @@ private theorem eventually_exists_intCast_of_sum_smul_mem
         (𝓝 (F x, fun i ↦ (n i : ℝ))) (𝓝 (F x, 0)) := by
       simpa using (continuousAt_fst.prodMk (hT fun i ↦ (n i : ℝ))).tendsto
     filter_upwards [hd.eventually (hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
-      hF hcomm hc hx ht hxt hsx hs hFs), continuousAt_fst.tendsto.eventually hp,
+      hF hcomm hc ht hxt hsx hs hFs), continuousAt_fst.tendsto.eventually hp,
       continuousAt_fst.tendsto.eventually hli] with z hz hpz hliz hmem
     have hsub : ∑ i, (z.2 i - n i) • p i z.1 ∈ Λ (s z.1) := by
       simp_rw [sub_smul, Finset.sum_sub_distrib]
@@ -232,16 +230,16 @@ variable [BoundarylessManifold I M] (hdim : 2 * Fintype.card ι = finrank ℝ E)
 include hdim
 
 /-- **Periods continue smoothly along a section.** Let `s` be a smooth local section of `F`
-through a regular point `x`, defined on an open set `t`. Every period `v₀` of `x` is the value at
+through a point `x`, defined on an open set `t`. Every period `v₀` of `x` is the value at
 `F x` of a function `λ`, smooth near `F x`, such that `λ c` is a period of `s c` for every `c`
 near `F x`. -/
 theorem exists_contDiffAt_mem_hamiltonianFlowStabilizer_section
-    (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
+    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c) {v₀ : ι → ℝ}
     (hv₀ : v₀ ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc x) :
     ∃ p : (ι → ℝ) → ι → ℝ, p (F x) = v₀ ∧ ∀ᶠ c in 𝓝 (F x),
       ContDiffAt ℝ ∞ p c ∧ p c ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) := by
-  have hL := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim hx ht hxt hsx
+  have hL := hσ.isLocalDiffeomorphAt_hamiltonianFlowAction_section hF hcomm hc hdim ht hxt hsx
     hs hFs
   set P : (ι → ℝ) × (ι → ℝ) → M :=
     fun p ↦ (hσ.hamiltonianFlowAction hF hcomm hc p.1).toMul (s p.2) with hP
@@ -296,12 +294,12 @@ theorem exists_contDiffAt_mem_hamiltonianFlowStabilizer_section
     exact (hσ.hamiltonianFlowAction_apply_eq_iff hF hcomm hc).1 h
 
 /-- **A basis of periods continues to a basis of the nearby period lattices.** Let `s` be a smooth
-local section of `F` through a regular point `x`, defined on an open set `t`, and let `b` be a basis
+local section of `F` through a point `x`, defined on an open set `t`, and let `b` be a basis
 of `ι → ℝ` whose integer span is the stabilizer of `x`. Then there are functions `λ⁽ⁱ⁾`, smooth near
 `F x`, with `λ⁽ⁱ⁾ (F x) = bᵢ`, such that for every `c` near `F x` the vectors `λ⁽ⁱ⁾ c` are linearly
 independent and generate the stabilizer of `s c`. -/
 theorem exists_hamiltonianFlowStabilizer_section_eq_closure
-    (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
+    (ht : IsOpen t) (hxt : F x ∈ t) (hsx : s (F x) = x)
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s t) (hFs : ∀ c ∈ t, F (s c) = c)
     (b : Basis ι ℝ (ι → ℝ))
     (hb : hσ.hamiltonianFlowStabilizer hF hcomm hc x = AddSubgroup.closure (range b)) :
@@ -313,7 +311,7 @@ theorem exists_hamiltonianFlowStabilizer_section_eq_closure
   set Λ := hσ.hamiltonianFlowStabilizer hF hcomm hc
   have hbΛ (i : ι) : b i ∈ Λ x := hb ▸ AddSubgroup.subset_closure (mem_range_self i)
   choose p hpx hp using fun i ↦ hσ.exists_contDiffAt_mem_hamiltonianFlowStabilizer_section hF
-    hcomm hc hdim hx ht hxt hsx hs hFs (hbΛ i)
+    hcomm hc hdim ht hxt hsx hs hFs (hbΛ i)
   refine ⟨p, hpx, ?_⟩
   have hpc (i : ι) : ContinuousAt (p i) (F x) := ((hp i).self_of_nhds.1).continuousAt
   have hp' : ∀ᶠ c in 𝓝 (F x), ∀ i, ContDiffAt ℝ ∞ (p i) c ∧ p i c ∈ Λ (s c) := eventually_all.2 hp
@@ -328,7 +326,7 @@ theorem exists_hamiltonianFlowStabilizer_section_eq_closure
   have hcube : ∀ᶠ c in 𝓝 (F x), ∀ a ∈ Icc (0 : ι → ℝ) 1, ∑ i, a i • p i c ∈ Λ (s c) →
       ∃ n : ι → ℤ, a = fun i ↦ (n i : ℝ) :=
     isCompact_Icc.eventually_forall_of_forall_eventually fun a _ ↦
-      hσ.eventually_exists_intCast_of_sum_smul_mem hF hcomm hc hx ht hxt hsx hs hFs b hb hpx
+      hσ.eventually_exists_intCast_of_sum_smul_mem hF hcomm hc ht hxt hsx hs hFs b hb hpx
         hpc (hp'.mono fun _ h i ↦ (h i).2) hli a
   filter_upwards [hp', hli, hcube] with c hpc' hlic hcubec
   have hcl : AddSubgroup.closure (range fun i ↦ p i c) ≤ Λ (s c) :=
@@ -377,8 +375,8 @@ theorem exists_hamiltonianFlowStabilizer_section_eq_closure_of_isCompact
   have hb : Λ = AddSubgroup.closure (range (bℤ.ofZLatticeBasis ℝ Λ.toIntSubmodule)) := by
     rw [← Submodule.span_int_eq_addSubgroupClosure, bℤ.ofZLatticeBasis_span ℝ,
       AddSubgroup.toIntSubmodule_toAddSubgroup]
-  obtain ⟨p, -, hp⟩ := hσ.exists_hamiltonianFlowStabilizer_section_eq_closure hF hcomm hc hdim hx
-    ht hxt hsx hs hFs _ hb
+  obtain ⟨p, -, hp⟩ := hσ.exists_hamiltonianFlowStabilizer_section_eq_closure hF hcomm hc hdim ht
+    hxt hsx hs hFs _ hb
   exact ⟨p, hp⟩
 
 end IsSymplectic
