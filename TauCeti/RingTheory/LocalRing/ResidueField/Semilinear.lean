@@ -97,3 +97,18 @@ theorem semiconj_mkQ_mapResidueField {φ : R →+* R} {τ : ResidueField R →+*
   fun x => (f.mapResidueField_mk hφ x).symm
 
 end LinearMap
+
+/-- A semilinear equivalence over an isomorphism of local semirings carries the multiples of the
+maximal ideal onto the multiples of the other maximal ideal. This gives the hypothesis of
+`Submodule.Quotient.equiv` for reduction. -/
+@[simp]
+theorem LinearEquiv.map_maximalIdeal_smul_top {R S M N : Type*}
+    [CommSemiring R] [IsLocalRing R] [CommSemiring S] [IsLocalRing S]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] {σ : R →+* S} {σ' : S →+* R}
+    [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    (e : M ≃ₛₗ[σ] N) :
+    (maximalIdeal R • ⊤ : Submodule R M).map e.toLinearMap =
+      (maximalIdeal S • ⊤ : Submodule S N) := by
+  have : IsLocalHom σ := isLocalHom_of_leftInverse σ' fun _ => RingHomInvPair.comp_apply_eq
+  rw [Submodule.map_ideal_smulₛₗ, Submodule.map_top, LinearEquiv.range,
+    ← maximalIdeal_comap σ, Ideal.map_comap_of_surjective σ RingHomSurjective.is_surjective]
