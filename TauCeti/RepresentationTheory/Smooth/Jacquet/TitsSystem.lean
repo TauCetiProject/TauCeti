@@ -22,13 +22,15 @@ invertible on `V^K` for every representation `V` of `G` over `A`
 
 Suppose moreover that `V` is smooth and that `K = K₁ φ(φ⁻¹(K))` for a homomorphism `φ : M → G` and a
 compact subgroup `K₁` of `K` of pro-order invertible in `A` that `φ(φ⁻¹(K))` normalizes. For an
-Iwahori subgroup this is its pro-`p` radical. Let `K₁` have an Iwahori factorization with respect to
-`N`, `φ` and `N'`, and let `a` be an element of `M` that is strictly positive for `K₁`, with
+Iwahori subgroup this is its pro-`p` radical. Let every element of `K₁` be a product `n φ(m) l` with
+`n ∈ K₁ ∩ N`, `m ∈ φ⁻¹(K₁)` and `l ∈ K₁ ∩ N'`, which holds if `K₁` has an Iwahori factorization with
+respect to `N`, `φ` and `N'`. Let `a` be an element of `M` that is strictly positive for `K₁`, with
 `φ a ∈ ψ(H)`, such that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)` into themselves. Let
 `pr : V → W` be a surjective `M`-equivariant map with kernel `V(N)`, so that `W` is a model of the
 Jacquet module `V_N`. Then `pr` maps `V^K` isomorphically onto the vectors of `W` fixed by `φ⁻¹(K)`.
 This is the theorem of Borel and Casselman. The representation need not be admissible, and the
-pro-order of `K` need not be invertible in `A`. If it is, then one can take `K₁ = K`.
+pro-order of `K` need not be invertible in `A`. If it is, and the elements of `K` factor in this
+way, then one can take `K₁ = K`.
 
 ## Main results
 
@@ -57,20 +59,23 @@ variable {M W : Type*} [Group M] [AddCommGroup W] [Module A W] {φ : M →* G} {
 
 /-- **Iwahori-fixed vectors and the Jacquet module** (Borel, Casselman). Let `ρ` be smooth, let
 `pr : V → W` be a surjective intertwining map with kernel `V(N)`, and let the compact subgroup `K`
-be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is compact, of pro-order invertible in `A`, has an
-Iwahori factorization and is normalized by `φ(φ⁻¹(K))`. Let `ψ : H → G` be a homomorphism whose
-image contains `K` and under which the preimage of `K` is the subgroup `B` of a Tits system in `H`,
-such that for every simple reflection `s` the number of left cosets of `K` in `K ψ(g) K` is a unit
-of `A`, for some `g` in the cell `B s B`. Suppose that some element `a` that is strictly positive
-for `K₁` has image `φ a` in `ψ(H)`, and that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)` into
-themselves. Then `pr` maps `V^K` isomorphically onto the vectors of `W` fixed by `φ⁻¹(K)`. -/
+be a product `K₁ φ(φ⁻¹(K))`, where `K₁ ≤ K` is compact, of pro-order invertible in `A`, and
+normalized by `φ(φ⁻¹(K))`. Let every element of `K₁` be a product `n φ(m) l` with `n ∈ K₁ ∩ N`,
+`m ∈ φ⁻¹(K₁)` and `l ∈ K₁ ∩ N'`, as in an Iwahori factorization of `K₁`. Let `ψ : H → G` be a
+homomorphism whose image contains `K` and under which the preimage of `K` is the subgroup `B` of a
+Tits system in `H`, such that for every simple reflection `s` the number of left cosets of `K` in
+`K ψ(g) K` is a unit of `A`, for some `g` in the cell `B s B`. Suppose that some element `a` that is
+strictly positive for `K₁` has image `φ a` in `ψ(H)`, and that conjugation by `a⁻¹` maps `φ⁻¹(K₁)`
+and `φ⁻¹(K)` into themselves. Then `pr` maps `V^K` isomorphically onto the vectors of `W` fixed by
+`φ⁻¹(K)`. -/
 theorem invariantsComap_bijective_of_titsSystem [IsSmooth ρ] [CompactSpace K] [CompactSpace K₁]
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
     (hK₁ : TauCeti.HasUnitProOrder A K₁) (hK₁K : K₁ ≤ K)
     (hKM : ∀ k ∈ K, ∃ c ∈ K₁, ∃ m ∈ K.comap φ, k = c * φ m)
     (hnorm : ∀ m ∈ K.comap φ, φ m ∈ Subgroup.normalizer (K₁ : Set G))
-    (hf : K₁.HasIwahoriFactorization N N' φ) (ha : K₁.IsStrictlyPositive N N' φ a)
+    (hdec : ∀ c ∈ K₁, ∃ n ∈ K₁ ⊓ N, ∃ m ∈ K₁.comap φ, ∃ l ∈ K₁ ⊓ N', c = n * φ m * l)
+    (ha : K₁.IsStrictlyPositive N N' φ a)
     (haK₁ : ∀ m ∈ K₁.comap φ, a⁻¹ * m * a ∈ K₁.comap φ)
     (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (T : TauCeti.TitsSystem H) {ψ : H →* G}
     (hψ : K ≤ ψ.range) (hB : K.comap ψ = T.subgroupB)
@@ -78,7 +83,7 @@ theorem invariantsComap_bijective_of_titsSystem [IsSmooth ρ] [CompactSpace K] [
       IsUnit ((ConjAct.toConjAct (ψ g) • K).relIndex K : A)) (haψ : φ a ∈ ψ.range) :
     Function.Bijective (pr.invariantsComap K) := by
   obtain ⟨h, hh⟩ := haψ
-  exact pr.invariantsComap_bijective_of_isUnit_of_le hsurj hker hK₁ hK₁K hKM hnorm hf ha haK₁ haK
+  exact pr.invariantsComap_bijective_of_isUnit_of_le hsurj hker hK₁ hK₁K hKM hnorm hdec ha haK₁ haK
     (hh ▸ T.isUnit_invariantsDoubleCosetOperator_of_comap_eq ρ hψ hB hq h)
 
 end Representation.IntertwiningMap

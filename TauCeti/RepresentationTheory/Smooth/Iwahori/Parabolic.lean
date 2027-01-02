@@ -98,7 +98,8 @@ theorem IntertwiningMap.invariantsComap_bijective_map_iwahori [IsSmooth ρ]
     (K₁ := (iwahoriOne ι 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) hsurj hker
     (HeckeRing.GLn.hasUnitProOrder_map_iwahoriOne_integer F ι hq)
     (Subgroup.map_mono iwahoriOne_le_iwahori) ?_ ?_
-    (hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup hJ) (ha 0 _ ?_ ?_)
+    (hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup hJ).exists_eq_mul
+    (ha 0 _ ?_ ?_)
     (haH _) (haH _) (glAffineTitsSystem F ι) (ψ := Subgroup.subtype _) ?_
     (glAffineTitsSystem_subgroupB F ι).symm
     (fun s _ ↦ exists_mem_bruhatCell_isUnit_relIndex_map_iwahori hq s) ?_

@@ -488,6 +488,11 @@ theorem doubleCosetOperator_def (g : G) :
     ρ.doubleCosetOperator K g = ρ.heckeOperator K ((DoubleCoset.doubleCoset g K K).indicator 1) :=
   (rfl)
 
+/-- The double coset operator `[K g K]` only depends on the double coset `K g K`. -/
+theorem doubleCosetOperator_eq_of_mem {g g' : G} (h : g' ∈ DoubleCoset.doubleCoset g K K) :
+    ρ.doubleCosetOperator K g' = ρ.doubleCosetOperator K g := by
+  rw [doubleCosetOperator_def, doubleCosetOperator_def, DoubleCoset.doubleCoset_eq_of_mem h]
+
 open Pointwise in
 /-- **A double coset of infinite degree.** If `K g K` contains infinitely many left cosets of `K`,
 that is `[K : K ∩ g K g⁻¹]` is infinite, the double coset operator `[K g K]` is `0`, the value of
@@ -646,7 +651,7 @@ theorem invariantsDoubleCosetOperator_eq_of_mem {A G W : Type*} [CommRing A] [Gr
     ρ.invariantsDoubleCosetOperator K g' = ρ.invariantsDoubleCosetOperator K g := by
   ext v
   rw [coe_invariantsDoubleCosetOperator_apply, coe_invariantsDoubleCosetOperator_apply,
-    doubleCosetOperator_def, doubleCosetOperator_def, DoubleCoset.doubleCoset_eq_of_mem h]
+    doubleCosetOperator_eq_of_mem h]
 
 /-- For `g ∈ K` the double coset operator `[K g K]` is the identity of `W^K`. -/
 @[simp]
