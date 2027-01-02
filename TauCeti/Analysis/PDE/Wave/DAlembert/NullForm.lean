@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.PDE.Wave.NullForm
-import Mathlib.Analysis.InnerProductSpace.Laplacian
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.NullCoordinates
@@ -104,14 +103,6 @@ private theorem continuous_leftProfile_rightProfile (hu : ContDiff ℝ 2 (uncurr
     (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   exact ⟨by unfold leftProfile; fun_prop, by unfold rightProfile; fun_prop⟩
 
-/-- A solution of `Pu = 0` in one space dimension solves `∂ₜ²u = ∂ₓ²u`, in the form used by
-d'Alembert's formula. -/
-private theorem deriv_deriv_eq_of_waveOp_eq_zero (hPu : ∀ t x, waveOp u t x = 0) (t x : ℝ) :
-    deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = deriv (deriv (u t)) x := by
-  have h := hPu t x
-  rwa [waveOp_def, InnerProductSpace.laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ,
-    iteratedDeriv_one, sub_eq_zero] at h
-
 /-- The common step of the estimates for `Q₀` and `Q₀₁`: a function `Q` of `(t, x)` with
 `|Q| = |2| |α_φ(x + t) β_ψ(x - t) + α_ψ(x + t) b(x - t)|`, where `|b| = |β_φ|`, satisfies
 `∫∫ |Q|² ≤ (1 / 2) E(φ) E(ψ)`. -/
@@ -135,7 +126,7 @@ private theorem lintegral_lintegral_sq_le_of_eNorm_eq (hφ : ContDiff ℝ 2 (unc
         2 * ((∫⁻ z, ‖leftProfile u z‖ₑ ^ 2) + ∫⁻ z, ‖rightProfile u z‖ₑ ^ 2) := by
     simp_rw [timeDeriv_def, mul_add]
     exact lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_two_mul hu
-      (deriv_deriv_eq_of_waveOp_eq_zero hPu) 0
+      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPu t x)) 0
   simp only [hb] at h
   simp_rw [hQ, h2, mul_pow, lintegral_const_mul' _ _ (by simp : (2 : ℝ≥0∞) ^ 2 ≠ ⊤)]
   rw [hE hφ hPφ, hE hψ hPψ]
@@ -157,9 +148,11 @@ theorem lintegral_lintegral_nullFormQ₀_sq_le (hφ : ContDiff ℝ 2 (uncurry φ
   refine lintegral_lintegral_sq_le_of_eNorm_eq hφ hψ hPφ hPψ
     (continuous_leftProfile_rightProfile hφ).2 (fun _ ↦ rfl) fun t x ↦ ?_
   obtain ⟨hφt, hφx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hφ (deriv_deriv_eq_of_waveOp_eq_zero hPφ) t x
+    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hφ
+      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPφ t x)) t x
   obtain ⟨hψt, hψx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hψ (deriv_deriv_eq_of_waveOp_eq_zero hPψ) t x
+    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hψ
+      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPψ t x)) t x
   rw [nullFormQ₀_eq_timeDeriv_mul_sub_deriv_mul, timeDeriv_def, timeDeriv_def, hφt, hφx, hψt, hψx,
     show ∀ p q r s : ℝ, (p - q) * (r - s) - (p + q) * (r + s) = -2 * (p * s + r * q) from
       fun _ _ _ _ ↦ by ring, eNorm_mul, eNorm_neg]
@@ -178,9 +171,11 @@ theorem lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_sq_le (hφ : ContDiff 
   refine lintegral_lintegral_sq_le_of_eNorm_eq hφ hψ hPφ hPψ
     (continuous_leftProfile_rightProfile hφ).2.neg (fun _ ↦ eNorm_neg _) fun t x ↦ ?_
   obtain ⟨hφt, hφx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hφ (deriv_deriv_eq_of_waveOp_eq_zero hPφ) t x
+    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hφ
+      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPφ t x)) t x
   obtain ⟨hψt, hψx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hψ (deriv_deriv_eq_of_waveOp_eq_zero hPψ) t x
+    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hψ
+      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPψ t x)) t x
   rw [nullFormQ_mk_one_zero_mk_zero ((hφ.differentiable two_ne_zero) _)
       ((hψ.differentiable two_ne_zero) _), fderiv_apply_one_eq_deriv, fderiv_apply_one_eq_deriv,
     timeDeriv_def, timeDeriv_def, hφt, hφx, hψt, hψx,
