@@ -107,6 +107,8 @@ conversely the resolvent set is open, and `P_A` vanishes on resolvent points. So
 * `IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff`,
   `IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_iff`: the spectral measure vanishes on a half-line
   exactly when the corresponding form bound holds.
+* `IsSelfAdjoint.range_spectralPVM_proj_le_range_Icc`: if `γ` is a lower bound of `A`, the spectral
+  subspace of a set of reals at most `c` is contained in that of `[γ, c]`.
 * `IsSelfAdjoint.isReducing_range_spectralPVM_proj`,
   `IsSelfAdjoint.isSelfAdjoint_restrict_range_spectralPVM_proj`: spectral subspaces reduce `A`, and
   the part of `A` in a spectral subspace is self-adjoint.
@@ -582,6 +584,17 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff (hA : IsSelfAdjoin
     ((A.spectralPVM hA).proj_iUnion_eq_zero _ _ hε)
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Iio.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Iic.mpr (by linarith)⟩
+
+/-- For an operator bounded below by `γ`, the spectral subspace of a set of reals at most `c` is
+contained in that of `[γ, c]`. -/
+theorem _root_.IsSelfAdjoint.range_spectralPVM_proj_le_range_Icc (hA : IsSelfAdjoint A) {γ c : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ) {B : Set ℝ} (hB : MeasurableSet B)
+    (hBc : B ⊆ Set.Iic c) :
+    ((A.spectralPVM hA).proj B hB).range ≤
+      ((A.spectralPVM hA).proj (Set.Icc γ c) measurableSet_Icc).range :=
+  (A.spectralPVM hA).range_proj_le_of_subset_union_of_proj_eq_zero hB measurableSet_Iio
+    measurableSet_Icc (fun s hs ↦ (lt_or_ge s γ).imp Set.mem_Iio.2 fun h ↦ ⟨h, hBc hs⟩)
+    ((hA.spectralPVM_proj_Iio_eq_zero_iff γ).2 hγ)
 
 /-- Spectral support above a real lower bound is equivalent to that lower bound on
 all original-domain diagonal forms. -/

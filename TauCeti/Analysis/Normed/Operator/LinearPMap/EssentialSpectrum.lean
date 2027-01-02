@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Perfect
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
@@ -38,6 +39,10 @@ a Hilbert space the essential spectrum is the set of `z` for which `z I - A` is 
 * `LinearPMap.isClosed_essentialSpectrum`: the essential spectrum is closed when the geometric
   series of every continuous endomorphism of `E` of norm less than one is summable, for instance
   when `E` is complete.
+* `LinearPMap.finite_inter_spectrum_of_isCompact`: a compact set disjoint from the essential
+  spectrum contains only finitely many points of the spectrum.
+* `LinearPMap.ofReal_notMem_essentialSpectrum_of_lt_iInf`: over `ℂ`, a real number less than the
+  infimum of the real points of the essential spectrum is not in the essential spectrum.
 * `LinearPMap.discreteSpectrum_conj` and `LinearPMap.essentialSpectrum_conj`: invariance under
   conjugation by a continuous linear equivalence, in particular by a unitary.
 
@@ -144,6 +149,38 @@ theorem isClosed_essentialSpectrum [HasSummableGeomSeries (E →L[𝕜] E)] (A :
   have hz' : AccPt z (𝓟 A.spectrum) := hz.mono (principal_mono.2 essentialSpectrum_subset_spectrum)
   exact mem_essentialSpectrum_of_accPt
     (isClosed_iff_accPt.1 A.isClosed_spectrum z hz') hz'
+
+/-- **Finitely many spectral points away from the essential spectrum.** A compact set disjoint from
+the essential spectrum contains only finitely many points of the spectrum. -/
+theorem finite_inter_spectrum_of_isCompact {K : Set 𝕜} (hK : IsCompact K)
+    (hKA : Disjoint K A.essentialSpectrum) : (K ∩ A.spectrum).Finite := by
+  by_contra hinf
+  obtain ⟨z, hzK, hz⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf hK inter_subset_left
+  by_cases hzA : z ∈ A.spectrum
+  · exact disjoint_left.1 hKA hzK
+      (mem_essentialSpectrum_of_accPt hzA (hz.mono (principal_mono.2 inter_subset_right)))
+  · -- Eigenvalues `w` near `z` give eigenvalues `(z - w)⁻¹` of the bounded resolvent at `z`.
+    have hzR : z ∈ A.continuousResolventSet := not_not.1 (mt (A.mem_spectrum_iff z).2 hzA)
+    obtain ⟨w, ⟨hwz, hwK, hwA⟩, hne⟩ := accPt_iff_nhds.1 hz _
+      (Metric.ball_mem_nhds z (inv_pos.2 (add_pos_of_nonneg_of_pos (norm_nonneg (A.resolvent z))
+        one_pos)))
+    have hw : w ∈ A.discreteSpectrum :=
+      by_contra fun h ↦ disjoint_left.1 hKA hwK (mem_essentialSpectrum_iff.2 ⟨hwA, h⟩)
+    obtain ⟨x, hx, hAx⟩ := mem_pointSpectrum_iff_exists.1 (discreteSpectrum_subset_pointSpectrum hw)
+    have hle := (A.resolvent z).le_opNorm x
+    rw [resolvent_apply_of_apply_eq_smul hzR x hAx, norm_smul, norm_inv] at hle
+    have hlt : ‖A.resolvent z‖ + 1 < ‖z - w‖⁻¹ :=
+      (lt_inv_comm₀ (norm_pos_iff.2 (sub_ne_zero.2 hne.symm)) (by positivity)).1
+        (mem_ball_iff_norm'.1 hwz)
+    linarith [le_of_mul_le_mul_right hle (norm_pos_iff.2 hx)]
+
+/-- A real number less than the infimum of the essential spectrum is not in it, and neither is any
+smaller one. -/
+theorem ofReal_notMem_essentialSpectrum_of_lt_iInf {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {A : E →ₗ.[ℂ] E} {c : ℝ}
+    (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) {s : ℝ}
+    (hs : s ≤ c) : (s : ℂ) ∉ A.essentialSpectrum := fun h ↦
+  (hc.trans_le (iInf₂_le s h)).not_ge (EReal.coe_le_coe_iff.2 hs)
 
 section Conj
 

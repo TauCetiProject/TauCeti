@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.MinMaxValue.Basic
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
+import TauCeti.Analysis.SpecificLimits.IntervalExhaustion
+import TauCeti.Data.Set.Card
+import TauCeti.LinearAlgebra.Dimension.Submodule
+
+/-!
+# Glazman's lemma and the min-max values of a self-adjoint operator
+
+Let `A` be a self-adjoint operator on a complex Hilbert space, with spectral measure `P_A`, and let
+`c` be real. **Glazman's lemma** compares the rank of `P_A((-∞, c))` with a natural number `m` by
+the quadratic form of `A`: the rank is at least `m` exactly when `re ⟪A x, x⟫ < c ‖x‖²` on the
+nonzero vectors of some `m`-dimensional subspace of the domain
+(`IsSelfAdjoint.natCast_le_rank_range_spectralPVM_proj_Iio_iff`).
+
+Combined with the variational count `LinearPMap.IsFormalAdjoint.minMaxValue_lt_iff` this gives, for
+the min-max values `μ_n(A)`,
+
+`μ_n(A) < c ↔ n < rank P_A((-∞, c))`,
+
+(`IsSelfAdjoint.minMaxValue_lt_iff`), so the number of `n` with `μ_n(A) < c` is the rank of
+`P_A((-∞, c))` as an element of `ℕ∞` (`IsSelfAdjoint.encard_setOf_minMaxValue_lt`). Every infinite
+rank is `⊤` there: the min-max values do not distinguish infinite cardinals. Neither statement
+assumes that `A` is bounded below or that the rank is finite.
+
+## References
+
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, Graduate Studies in Mathematics 99,
+  AMS (2009), §4.3, Theorem 4.10.
+* M. Reed and B. Simon, *Methods of Modern Mathematical Physics IV: Analysis of Operators*,
+  Academic Press (1978), §XIII.1.
+* I. M. Glazman, *Direct Methods of Qualitative Spectral Analysis of Singular Differential
+  Operators*, Israel Program for Scientific Translations (1965), Chapter I.
+-/
+
+public section
+
+open Complex Filter LinearPMap MeasureTheory Module Set TauCeti Topology
+open scoped InnerProductSpace
+
+namespace IsSelfAdjoint
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {A : H →ₗ.[ℂ] H}
+
+/-! ### Glazman's lemma -/
+
+/-- If the range of `P_A((-∞, c))` contains `m` linearly independent vectors, then for some `k` so
+does the intersection of the domain with the range of `P_A([c - (k + 1), c - 1 / (k + 1)])`. -/
+private theorem exists_linearIndependent_mem_range_proj_Icc (hA : IsSelfAdjoint A) {m : ℕ} {c : ℝ}
+    {v : Fin m → ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range}
+    (hv : LinearIndependent ℂ v) :
+    ∃ (k : ℕ) (u : Fin m → A.domain), LinearIndependent ℂ u ∧ ∀ i, (u i : H) ∈
+      ((A.spectralPVM hA).proj (Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)))
+        measurableSet_Icc).range := by
+  let P := A.spectralPVM hA
+  have hw : LinearIndependent ℂ fun i ↦ (v i : H) :=
+    hv.map' (P.proj (Iio c) measurableSet_Iio).range.subtype (Submodule.ker_subtype _)
+  have hlim (i : Fin m) : Tendsto (fun k : ℕ ↦
+      P.proj (Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1))) measurableSet_Icc (v i : H))
+      atTop (𝓝 (v i : H)) := by
+    have h := P.tendsto_proj_apply_of_eventually_mem_iff (l := atTop)
+      (B := fun k : ℕ ↦ Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)))
+      (fun _ ↦ measurableSet_Icc) measurableSet_Iio (v i : H)
+      (ae_of_all _ c.eventually_mem_Icc_sub_iff_mem_Iio)
+    rwa [(P.proj_apply_eq_self_iff measurableSet_Iio _).2
+      ((P.mem_range_proj_iff measurableSet_Iio _).1 (v i).property)] at h
+  -- Linear independence is an open condition.
+  obtain ⟨k, hk⟩ := ((tendsto_pi_nhds.2 hlim).eventually hw.eventually).exists
+  refine ⟨k, fun i ↦
+    ⟨P.proj (Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1))) measurableSet_Icc (v i : H),
+      hA.range_spectralPVM_proj_le_domain measurableSet_Icc (Metric.isBounded_Icc _ _) ⟨_, rfl⟩⟩,
+    LinearIndependent.of_comp A.domain.subtype hk, fun i ↦ ⟨_, rfl⟩⟩
+
+/-- **Glazman's lemma.** The spectral projection `P_A((-∞, c))` of a self-adjoint operator has rank
+at least `m` exactly when `re ⟪A x, x⟫ < c ‖x‖²` on the nonzero vectors of some `m`-dimensional
+subspace of the domain. -/
+theorem natCast_le_rank_range_spectralPVM_proj_Iio_iff (hA : IsSelfAdjoint A) {m : ℕ} {c : ℝ} :
+    (m : Cardinal) ≤ Module.rank ℂ ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range ↔
+      ∃ L : Submodule ℂ A.domain, finrank ℂ L = m ∧
+        ∀ x ∈ L, x ≠ 0 → re ⟪A x, (x : H)⟫_ℂ < c * ‖(x : H)‖ ^ 2 := by
+  constructor
+  · intro h
+    obtain ⟨v, hv⟩ := Module.le_rank_iff.1 h
+    obtain ⟨k, u, hu, hmem⟩ := hA.exists_linearIndependent_mem_range_proj_Icc hv
+    refine ⟨Submodule.span ℂ (Set.range u), by rw [finrank_span_eq_card hu, Fintype.card_fin],
+      fun x hx hx0 ↦ ?_⟩
+    have hxP : x ∈ (((A.spectralPVM hA).proj (Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)))
+        measurableSet_Icc).range).comap A.domain.subtype :=
+      Submodule.span_le.2 (by rintro _ ⟨i, rfl⟩; exact hmem i) hx
+    have hle := hA.re_inner_le_mul_norm_sq_of_mem_range_spectralPVM_proj measurableSet_Icc
+      (fun s hs ↦ hs.2) (x := x) hxP
+    have hpos : 0 < ‖(x : H)‖ ^ 2 :=
+      pow_pos (norm_pos_iff.2 fun h0 ↦ hx0 (Subtype.ext h0)) 2
+    have hk : 0 < 1 / ((k : ℝ) + 1) := by positivity
+    exact hle.trans_lt (mul_lt_mul_of_pos_right (by linarith) hpos)
+  · rintro ⟨L, rfl, hL⟩
+    -- The projection `P_A((-∞, c))` has no kernel in `L`.
+    have hker : Disjoint L (LinearMap.ker (((A.spectralPVM hA).proj (Iio c)
+        measurableSet_Iio).toLinearMap.comp A.domain.subtype)) := by
+      refine Submodule.disjoint_def.2 fun x hx hPx ↦ by_contra fun hx0 ↦ (hL x hx hx0).not_ge ?_
+      refine hA.mul_norm_sq_le_re_inner_of_mem_range_spectralPVM_proj measurableSet_Ici
+        subset_rfl ?_
+      rw [ProjValMeasure.mem_range_proj_iff, compl_Ici]
+      exact ((A.spectralPVM hA).diag_apply_eq_zero_iff measurableSet_Iio _).2 hPx
+    exact (Cardinal.natCast_toNat_le _).trans
+      ((Cardinal.lift_le.1 (Submodule.lift_rank_le_of_disjoint_ker hker)).trans
+        (LinearMap.rank_comp_le_left _ _))
+
+/-! ### The min-max values and the spectral measure -/
+
+/-- The `n`-th min-max value of a self-adjoint operator is less than `c` exactly when the spectral
+projection `P_A((-∞, c))` has rank more than `n`. -/
+theorem minMaxValue_lt_iff (hA : IsSelfAdjoint A) {n : ℕ} {c : ℝ} :
+    A.minMaxValue n < c ↔
+      (n : Cardinal) < Module.rank ℂ ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range := by
+  rw [← Cardinal.natCast_add_one_le_iff, ← Nat.cast_add_one]
+  exact hA.isFormalAdjoint.minMaxValue_lt_iff.trans
+    hA.natCast_le_rank_range_spectralPVM_proj_Iio_iff.symm
+
+/-- **The variational count.** For a self-adjoint operator `A` and a real `c`, the number of min-max
+values of `A` less than `c` is the rank of the spectral projection `P_A((-∞, c))` in `ℕ∞`, where
+every infinite rank is `⊤`. -/
+theorem encard_setOf_minMaxValue_lt (hA : IsSelfAdjoint A) (c : ℝ) :
+    {n : ℕ | A.minMaxValue n < c}.encard = Cardinal.toENat
+      (Module.rank ℂ ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range) := by
+  refine (congrArg Set.encard (Set.ext fun n ↦ ?_)).trans (Set.encard_setOf_natCast_lt _)
+  exact hA.minMaxValue_lt_iff.trans Cardinal.natCast_lt_toENat.symm
+
+end IsSelfAdjoint

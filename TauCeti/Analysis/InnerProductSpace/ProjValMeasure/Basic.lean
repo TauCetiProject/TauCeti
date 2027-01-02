@@ -20,6 +20,7 @@ public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Analysis.InnerProductSpace.Parallelogram
+import TauCeti.LinearAlgebra.End.Idempotent
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
@@ -42,7 +43,8 @@ from the structure's laws.
   multiplicativity law `proj_inter`.
 * `proj_idem`, `isSelfAdjoint_proj`, `isPositive_proj`, `proj_mul_eq_left_of_subset`,
   `range_proj_mono`, `proj_eq_zero_iff_range_eq_bot`, `proj_union`,
-  `range_proj_union`, `proj_compl`,
+  `range_proj_union`, `range_proj_le_of_subset_union_of_proj_eq_zero`,
+  `rank_range_proj_union`, `proj_compl`,
   `norm_proj_apply_le`:
   the classical PVM laws, recovered from the structure.
 * `instCompleteSpaceRangeProj`, `starProjection_range_proj`: the range of `P(B)` is complete, and
@@ -282,6 +284,27 @@ theorem range_proj_union (P : ProjValMeasure X H) {B C : Set X} (hB : Measurable
   rw [h]
   exact Submodule.add_mem_sup ⟨x, rfl⟩
     (P.range_proj_mono Set.sdiff_subset (hC.diff hB) hC ⟨x, rfl⟩)
+
+/-- **Null sets can be discarded when comparing ranges.** If `B ⊆ N ∪ C` and `P(N) = 0`, then the
+range of `P(B)` is contained in the range of `P(C)`. -/
+theorem range_proj_le_of_subset_union_of_proj_eq_zero (P : ProjValMeasure X H) {B N C : Set X}
+    (hB : MeasurableSet B) (hN : MeasurableSet N) (hC : MeasurableSet C) (h : B ⊆ N ∪ C)
+    (h0 : P.proj N hN = 0) : (P.proj B hB).range ≤ (P.proj C hC).range := by
+  have hle := P.range_proj_mono h hB (hN.union hC)
+  rwa [P.range_proj_union hN hC, (P.proj_eq_zero_iff_range_eq_bot hN).1 h0, bot_sup_eq] at hle
+
+/-- **Additivity of the rank.** For disjoint measurable sets, the rank of the projection of their
+union is the sum of the ranks of their projections, as cardinal numbers. -/
+theorem rank_range_proj_union (P : ProjValMeasure X H) {B C : Set X} (hB : MeasurableSet B)
+    (hC : MeasurableSet C) (hd : Disjoint B C) :
+    Module.rank ℂ (P.proj (B ∪ C) (hB.union hC)).range =
+      Module.rank ℂ (P.proj B hB).range + Module.rank ℂ (P.proj C hC).range := by
+  have hinf : (P.proj B hB).range ⊓ (P.proj C hC).range = ⊥ :=
+    (IsIdempotentElem.disjoint_range_of_mul_eq_zero
+      (IsIdempotentElem.map (P.proj_idem B hB) ContinuousLinearMap.toLinearMapRingHom)
+      (congrArg ContinuousLinearMap.toLinearMap (P.proj_mul_eq_zero_of_disjoint hB hC hd))).eq_bot
+  have h := Submodule.rank_sup_add_rank_inf_eq (P.proj B hB).range (P.proj C hC).range
+  rwa [hinf, rank_bot, add_zero, ← P.range_proj_union hB hC] at h
 
 /-- **Complementation**: the projection of a complement is the complementary
 projection. -/

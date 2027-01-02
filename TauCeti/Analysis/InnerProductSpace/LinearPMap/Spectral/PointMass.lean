@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectrumParts
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.PpSpectrum
-public import TauCeti.LinearAlgebra.LinearPMap.Shift
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
+public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Eigenbasis
 
 /-!
@@ -29,6 +28,10 @@ spectrum exactly when `P_A({t}) = 0` while `P_A` charges every neighbourhood of 
   the point and continuous spectra in terms of `P_A`.
 * `IsSelfAdjoint.ofReal_image_ppSpectrum_eq_closure_pointSpectrum`: the pure point spectrum of
   `P_A` is the closure of the set of eigenvalues.
+* `IsSelfAdjoint.range_spectralPVM_proj_eq_pointSpectralSubspace`: if `B` contains only finitely
+  many spectral points, `P_A(B)` projects onto the sum of the eigenspaces at the eigenvalues in `B`.
+* `IsSelfAdjoint.rank_range_spectralPVM_proj_Iic`: the rank of `P_A((-∞, t])` is that of
+  `P_A((-∞, t))` plus the multiplicity of `t`.
 * `TauCeti.ProjValMeasure.ofReal_mem_pointSpectrum_spectralIntegral_iff`,
   `TauCeti.ProjValMeasure.ofReal_mem_spectrum_spectralIntegral_iff`: the eigenvalues and the
   spectrum of `∫ f dP` for a real Borel function `f`.
@@ -125,6 +128,67 @@ theorem ofReal_image_ppSpectrum_eq_closure_pointSpectrum (hA : IsSelfAdjoint A) 
     ((↑) : ℝ → ℂ) '' (A.spectralPVM hA).ppSpectrum = closure A.pointSpectrum := by
   rw [ProjValMeasure.ppSpectrum_eq_closure, hA.pointSpectrum_eq_image]
   exact (Complex.isUniformEmbedding_ofReal.isClosedEmbedding.closure_image_eq _).symm
+
+/-! ### Spectral subspaces and eigenspaces -/
+
+/-- If `B` contains only finitely many points of the spectrum, then the spectral subspace of `B` is
+the sum of the eigenspaces of `A` at the eigenvalues in `B`. -/
+theorem range_spectralPVM_proj_eq_pointSpectralSubspace (hA : IsSelfAdjoint A) {B : Set ℝ}
+    (hB : MeasurableSet B) (hfin : {t ∈ B | (t : ℂ) ∈ A.spectrum}.Finite) :
+    ((A.spectralPVM hA).proj B hB).range = A.pointSpectralSubspace B := by
+  let P := A.spectralPVM hA
+  set F : Set ℝ := {t ∈ B | (t : ℂ) ∈ A.spectrum}
+  have hFB : F ⊆ B := fun _ ht ↦ ht.1
+  -- On finite sets the spectral subspace is a finite sum of eigenspaces.
+  have hle (s : Set ℝ) (hs : s.Finite) :
+      (P.proj s hs.measurableSet).range ≤ A.pointSpectralSubspace s := by
+    induction s, hs using Set.Finite.induction_on with
+    | empty =>
+      rw [(P.proj_eq_zero_iff_range_eq_bot MeasurableSet.empty).1 P.proj_empty]
+      exact bot_le
+    | @insert a s _ hs ih =>
+      refine (P.range_proj_mono (insert_eq a s).subset _
+        ((measurableSet_singleton a).union hs.measurableSet)).trans ?_
+      rw [P.range_proj_union (measurableSet_singleton a) hs.measurableSet]
+      exact sup_le (((hA.range_spectralPVM_proj_singleton a).le.trans
+        pointSpectralSubspace_singleton.ge).trans
+          (pointSpectralSubspace_mono (singleton_subset_iff.2 (mem_insert a s))))
+        (ih.trans (pointSpectralSubspace_mono (subset_insert a s)))
+  refine le_antisymm ?_ ?_
+  · have hzero : P.proj (B \ F) (hB.diff hfin.measurableSet) = 0 :=
+      hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _ fun s hs ↦
+        not_not.1 fun h ↦ hs.2 ⟨hs.1, (A.mem_spectrum_iff _).2 h⟩
+    rw [P.proj_eq_of_proj_sdiff_eq_zero hFB hfin.measurableSet hB hzero]
+    exact (hle F hfin).trans (pointSpectralSubspace_mono hFB)
+  · rw [pointSpectralSubspace_eq_iSup]
+    exact iSup₂_le fun t ht ↦ (hA.range_spectralPVM_proj_singleton t).ge.trans
+      (P.range_proj_mono (singleton_subset_iff.2 ht) _ hB)
+
+/-- The rank of `P_A((-∞, t])` is that of `P_A((-∞, t))` plus the multiplicity of `t` as an
+eigenvalue, as cardinal numbers. -/
+theorem rank_range_spectralPVM_proj_Iic (hA : IsSelfAdjoint A) (t : ℝ) :
+    Module.rank ℂ ((A.spectralPVM hA).proj (Iic t) measurableSet_Iic).range =
+      Module.rank ℂ ((A.spectralPVM hA).proj (Iio t) measurableSet_Iio).range +
+        Module.rank ℂ (A.subScalar (t : ℂ)).ker := by
+  let P := A.spectralPVM hA
+  have h := P.rank_range_proj_union measurableSet_Iio (measurableSet_singleton t)
+    (disjoint_singleton_right.2 (lt_irrefl t))
+  rw [P.proj_congr Iio_union_right _ measurableSet_Iic] at h
+  exact h.trans (congrArg (fun V : Submodule ℂ H ↦
+    Module.rank ℂ (P.proj (Iio t) measurableSet_Iio).range + Module.rank ℂ V)
+      (hA.range_spectralPVM_proj_singleton t))
+
+/-- If `P_A((-∞, t])` has finite rank, then its rank is that of `P_A((-∞, t))` plus the multiplicity
+of `t` as an eigenvalue. -/
+theorem finrank_range_spectralPVM_proj_Iic (hA : IsSelfAdjoint A) {t : ℝ}
+    (hfin : FiniteDimensional ℂ ((A.spectralPVM hA).proj (Iic t) measurableSet_Iic).range) :
+    Module.finrank ℂ ((A.spectralPVM hA).proj (Iic t) measurableSet_Iic).range =
+      Module.finrank ℂ ((A.spectralPVM hA).proj (Iio t) measurableSet_Iio).range +
+        Module.finrank ℂ (A.subScalar (t : ℂ)).ker := by
+  have h := hA.rank_range_spectralPVM_proj_Iic t
+  have hlt := Module.rank_lt_aleph0_iff.2 hfin
+  rw [h, Cardinal.add_lt_aleph0_iff] at hlt
+  rw [Module.finrank, h, Cardinal.toNat_add hlt.1 hlt.2, ← Module.finrank, ← Module.finrank]
 
 end IsSelfAdjoint
 

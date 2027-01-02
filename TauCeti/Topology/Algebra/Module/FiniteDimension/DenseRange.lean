@@ -25,6 +25,10 @@ with the values of a continuous linear map `T`. Then the values of `T` on the ra
 linear map with dense range are enough. In transversality arguments this replaces a space of smooth
 perturbations by a Banach space that is dense in it.
 
+Finally, for a linear map `T : V → X` with dense range, the vectors `T v` approximate the solutions
+of finitely many continuous linear conditions on `X`: every neighbourhood of a solution contains a
+solution of the form `T v`.
+
 ## Main results
 
 * `Submodule.finiteDimensional_quotient_of_ker_le_comap`: the codimension of `R` is finite.
@@ -33,6 +37,8 @@ perturbations by a Banach space that is dense in it.
   and its kernel is all of the preimage of `R`.
 * `Submodule.sup_range_comp_eq_top_of_denseRange`: if `S ⊔ range T` is the whole space, then so is
   `S ⊔ range (T ∘ f)` for `f` with dense range.
+* `DenseRange.exists_apply_mem_and_apply_eq_zero`: a zero of a continuous linear map `f` whose range
+  is finite-dimensional can be approximated by zeros of `f` of the form `T v`.
 -/
 
 public section
@@ -114,3 +120,19 @@ theorem sup_range_comp_eq_top_of_denseRange {Y Z F : Type*} [AddCommMonoid Y] [M
   rw [← sup_eq_top_of_dense hS hD, ← sup_assoc, sup_idem]
 
 end Submodule
+
+/-- **Approximation under finitely many linear conditions.** Let `T : V → X` be a linear map with
+dense range and `f` a continuous linear map on `X` whose range is finite-dimensional. Then every
+open set which contains a zero of `f` contains a zero of `f` of the form `T v`. -/
+theorem DenseRange.exists_apply_mem_and_apply_eq_zero {𝕜 V X E : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddCommGroup X] [Module 𝕜 X]
+    [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [T1Space E] {T : V →ₗ[𝕜] X} (hT : DenseRange T)
+    (f : X →L[𝕜] E) [FiniteDimensional 𝕜 f.range] {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U)
+    (hfx : f x = 0) : ∃ v, T v ∈ U ∧ f (T v) = 0 := by
+  have : FiniteDimensional 𝕜 (X ⧸ f.ker) := f.toLinearMap.quotKerEquivRange.symm.finiteDimensional
+  have hx' : x ∈ closure ((f.ker ⊓ LinearMap.range T : Submodule 𝕜 X) : Set X) := by
+    rw [Submodule.closure_inf_eq_of_dense f.isClosed_ker (by rw [LinearMap.coe_range]; exact hT)]
+    exact hfx
+  obtain ⟨_, hvU, hv, v, rfl⟩ := mem_closure_iff.1 hx' U hU hx
+  exact ⟨v, hvU, hv⟩
