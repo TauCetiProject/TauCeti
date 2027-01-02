@@ -241,7 +241,9 @@ private theorem hasDerivAt_upperIncompleteGammaLog_rotatedLog {s : ℝ} (hs : s 
     HasDerivAt (fun u ↦ -(cexp (a * (s * (π / 2 * I))) *
       upperIncompleteGammaLog a (rotatedLog s u))) (cexp (s * I * u) * u ^ (a - 1)) u := by
   have hu0 := slitPlane_ne_zero hu
-  have hlog : HasDerivAt (rotatedLog s) u⁻¹ u := (hasStrictDerivAt_log hu).hasDerivAt.sub_const _
+  have hlog : HasDerivAt (rotatedLog s) u⁻¹ u := by
+    unfold rotatedLog
+    exact (hasStrictDerivAt_log hu).hasDerivAt.sub_const _
   refine (((hasDerivAt_upperIncompleteGammaLog a _).comp u hlog).const_mul _).neg.congr_deriv ?_
   rw [exp_rotatedLog hs hu0, cpow_sub _ _ hu0, cpow_one, cpow_def_of_ne_zero hu0, sub_neg_eq_add]
   have h : cexp (a * (s * (π / 2 * I))) * cexp (a * rotatedLog s u + s * I * u) =
@@ -277,8 +279,9 @@ private theorem hasAsymptoticExpansion_rotatedLog {s : ℝ} (hs : s = 1 ∨ s = 
         dsimp only
         rw [← exp_sign_mul_pi_div_two_mul_I hs, ← Complex.exp_natCast_mul, ← Complex.exp_add]
         ring_nf
-  exact h.comp_log (T := {z | |arg z| ≤ π - δ}) fun z hz ↦ by
-    simpa only [mem_ofPred_eq, log_im] using hz
+  simpa only [rotatedLog, Function.comp_def, smul_eq_mul] using
+    h.comp_log (T := {z | |arg z| ≤ π - δ}) fun z hz ↦ by
+      simpa only [mem_ofPred_eq, log_im] using hz
 
 /-- For `Re a < 1`, `e^{sπia/2} Γ(a, u e^{−sπi/2}) → 0` along every horizontal ray
 `u = z + t`, `t → ∞`. -/
@@ -323,6 +326,12 @@ private theorem tendsto_upperIncompleteGammaLog_rotatedLog {s : ℝ} (hs : s = 1
   rw [hP]
   simp [norm_exp, abs_sign hs, mul_assoc]
 
+private theorem intervalIntegrable_exp_mul_add_cpow (s : ℝ) (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
+    {R : ℝ} (hR : 0 ≤ R) :
+    IntervalIntegrable (fun t : ℝ ↦ cexp (s * I * t) * (t + z) ^ (a - 1)) volume 0 R :=
+  intervalIntegrable_mul_cpow_of_ne_zero (by fun_prop) (by fun_prop)
+    (fun t ht ↦ slitPlane_ne_zero (ofReal_add_mem_slitPlane hz ((uIcc_of_le hR).le ht).1)) (a - 1)
+
 /-- `∫₀^∞ e^{sit} (t + z)^{a−1} dt = g(a, z) + s i f(a, z)` as an improper integral, for
 `z ∈ slitPlane` and `Re a < 1`. -/
 private theorem tendsto_integral_exp_mul_add_cpow {s : ℝ} (hs : s = 1 ∨ s = -1) {a z : ℂ}
@@ -364,11 +373,10 @@ theorem tendsto_integral_sin_mul_add_cpow_generalizedSinIntegralAuxF {a z : ℂ}
     rw [← intervalIntegral.integral_sub (intervalIntegrable_exp_mul_add_cpow 1 a hz hR)
       (intervalIntegrable_exp_mul_add_cpow (-1) a hz hR), ← intervalIntegral.integral_div]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [Complex.sin, ofReal_one, ofReal_neg]
+    rw [ofReal_neg, ofReal_one, neg_mul, one_mul, neg_mul, mul_comm I, ← neg_mul,
+      Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]
     field_simp
-    ring_nf
-    simp only [I_sq]
-    ring_nf
+    ring
 
 /-- **DLMF 8.21.23**: `g(a, z) = ∫₀^∞ cos t (t + z)^{a−1} dt` for `z ∈ slitPlane` and `Re a < 1`,
 as the limit of the integrals over `[0, R]`, with the principal power. -/

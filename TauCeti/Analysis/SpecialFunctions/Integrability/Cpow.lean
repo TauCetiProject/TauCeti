@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -145,15 +144,6 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_o
     (by simp only [sub_re, one_re]; linarith : -1 < (ε - 1).re) hpg).congr fun t _ ↦ ?_
   simp only [ofReal_one]
   ring
-
-/-- The integrand `e^{sit} (t + z)^{a−1}` is integrable on `[0, R]` for
-`0 ≤ R` and `z ∈ slitPlane`. -/
-theorem intervalIntegrable_exp_mul_add_cpow (s : ℝ) (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
-    {R : ℝ} (hR : 0 ≤ R) :
-    IntervalIntegrable (fun t : ℝ ↦ cexp (s * I * t) * (t + z) ^ (a - 1)) volume 0 R := by
-  refine ContinuousOn.intervalIntegrable fun t ht ↦ ContinuousAt.continuousWithinAt ?_
-  exact ContinuousAt.mul (by fun_prop) (ContinuousAt.cpow (by fun_prop) continuousAt_const
-    (ofReal_add_mem_slitPlane hz ((uIcc_of_le hR).le ht).1))
 
 open Filter Topology
 
