@@ -250,12 +250,15 @@ theorem adjSpectrum_top_sum_bot [NeZero m] :
 
 /-- Every adjacency eigenvalue of the clique `K_m` with `m` isolated vertices is `m - 1`, `-1` or
 `0`. -/
-private theorem eq_or_eq_or_eq_of_mem_adjSpectrum_top_sum_bot [NeZero m] {θ : ℝ}
+private theorem eq_or_eq_or_eq_of_mem_adjSpectrum_top_sum_bot {θ : ℝ}
     (h : θ ∈ ((⊤ : SimpleGraph (Fin m)) ⊕g (⊥ : SimpleGraph (Fin m))).adjSpectrum) :
     θ = m - 1 ∨ θ = -1 ∨ θ = 0 := by
-  rw [adjSpectrum_top_sum_bot] at h
-  simp only [Multiset.mem_add, Multiset.mem_cons, Multiset.mem_replicate] at h
-  tauto
+  cases m with
+  | zero => simp [adjSpectrum_def] at h
+  | succ m =>
+    rw [adjSpectrum_top_sum_bot] at h
+    simp only [Multiset.mem_add, Multiset.mem_cons, Multiset.mem_replicate] at h
+    tauto
 
 /-- The largest adjacency eigenvalue of the clique `K_m` with `m` isolated vertices is `m - 1`. -/
 theorem largestEigenvalue_top_sum_bot [NeZero m] :
