@@ -39,6 +39,8 @@ all `k` and is multiplied by a constant `C > 1` over some period is zero.
 * `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`: the geometric interpolation bound.
 * `TauCeti.le_mul_rpow_mul_rpow_of_pow_le`: the `k`-th root of such a bound, with the real exponents
   `1 - j / k` and `j / k`.
+* `TauCeti.le_mul_rpow_mul_rpow_of_sq_le_mul`: the real-power form of the geometric interpolation
+  bound, `a j ≤ c ^ (j (k - j) / 2) a 0 ^ (1 - j / k) a k ^ (j / k)`.
 * `TauCeti.eq_zero_of_le_rpow_mul_rpow_of_add_eq_mul`: the vanishing of quasi-periodic sequences
   with a weighted log-convexity condition.
 -/
@@ -152,6 +154,26 @@ theorem le_mul_rpow_mul_rpow_of_pow_le {j k : ℕ} (hk : k ≠ 0) (hjk : j ≤ k
   rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast hA, ← Real.rpow_mul_natCast hB,
     show (1 - (j : ℝ) / k) * k = ((k - j : ℕ) : ℝ) by rw [Nat.cast_sub hjk]; field_simp,
     show (j : ℝ) / k * k = (j : ℕ) by field_simp, Real.rpow_natCast, Real.rpow_natCast]
+
+/-- The real-power form of `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`: a sequence that is
+logarithmically convex up to the factor `c ≥ 0`, in the sense `a j ^ 2 ≤ c a (j - 1) a (j + 1)`
+for `0 < j < k`, and nonnegative at the end points `0` and `k`, satisfies
+`a j ≤ c ^ (j (k - j) / 2) a 0 ^ (1 - j / k) a k ^ (j / k)` for `j ≤ k`. -/
+theorem le_mul_rpow_mul_rpow_of_sq_le_mul {a : ℕ → ℝ} {c : ℝ} {k : ℕ} (hc : 0 ≤ c)
+    (ha₀ : 0 ≤ a 0) (haₖ : 0 ≤ a k)
+    (h : ∀ j, 0 < j → j < k → a j ^ 2 ≤ c * a (j - 1) * a (j + 1)) {j : ℕ} (hj : j ≤ k) :
+    a j ≤ c ^ (((j * (k - j) : ℕ) : ℝ) / 2) * a 0 ^ (1 - (j : ℝ) / k) * a k ^ ((j : ℝ) / k) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · obtain rfl : j = 0 := by omega
+    simp
+  refine le_mul_rpow_mul_rpow_of_pow_le hk hj ha₀ haₖ (by positivity)
+    ((pow_le_mul_pow_mul_pow_of_sq_le_mul hc ha₀ haₖ h hj).trans_eq ?_)
+  congr 2
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hc,
+    Nat.cast_div (two_dvd_mul_sub_mul j k) two_ne_zero]
+  push_cast
+  congr 1
+  ring
 
 /-- **Vanishing of quasi-periodic sequences with a weighted log-convexity condition.** Let `x` be a
 nonnegative sequence with `x (k + 1) ≤ x k ^ a * x (k + 2) ^ b` for all `k`, where `a + b = 1` and
