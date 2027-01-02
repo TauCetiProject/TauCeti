@@ -45,9 +45,9 @@ large permutation group from its images.
   `Nat.markCycles f p n m`, for a mask `m` closed under the walks and for the empty mask.
 * `Nat.isPeriodicPt_of_testBit_markCycles`: every number marked in `Nat.markCycles f p n 0` is a
   periodic point of `f` of period `p`.
-* `Nat.isPeriodicPt_of_markCycles_add_one_eq_two_pow`: if `Nat.markCycles f p n 0` is `2 ^ n - 1`,
+* `Nat.isPeriodicPt_of_markCycles_add_one_eq_two_pow`: if `Nat.markCycles f p m 0` is `2 ^ n - 1`,
   the mask of all the numbers below `n`, then every number below `n` is a periodic point of `f` of
-  period `p`.
+  period `p`. The walks start below `m`, which may be smaller than `n`.
 * `Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow`: the same for a function on
   `Fin n` that acts on the values as `f`.
 -/
@@ -160,23 +160,27 @@ theorem isPeriodicPt_of_testBit_markCycles {n z : ℕ} (h : (markCycles f p n 0)
   exact hx.apply_iterate i
 
 /-- **A certificate that the numbers below `n` are periodic points of period `p`.** If
-`Nat.markCycles f p n 0` is `2 ^ n - 1`, the mask of all the numbers below `n`, then each of them
-is a periodic point of `f` of period `p`. When `p` and `n` are numerals and the kernel reduces
-`f` to a numeral at every number the walks visit, the hypothesis is an equation between numerals
-that the kernel decides, evaluating `f` at `p` arguments for each walk. -/
-theorem isPeriodicPt_of_markCycles_add_one_eq_two_pow {n x : ℕ}
-    (h : markCycles f p n 0 + 1 = 2 ^ n) (hx : x < n) : Function.IsPeriodicPt f p x := by
-  refine isPeriodicPt_of_testBit_markCycles (n := n) ?_
+`Nat.markCycles f p m 0` is `2 ^ n - 1`, the mask of all the numbers below `n`, then each of them
+is a periodic point of `f` of period `p`. The walks start at numbers below `m`. If `p` is positive
+and `f` permutes the numbers below `n` in cycles of lengths dividing `p`, then every `m ≤ n` above
+the smallest number of each cycle will do, and a smaller `m` saves the kernel the tests of the
+numbers from `m` on. When `p`, `m` and `n` are numerals and the kernel reduces `f` to a numeral at
+every number the walks visit, the hypothesis is an equation between numerals that the kernel
+decides, evaluating `f` at `p` arguments for each walk. -/
+theorem isPeriodicPt_of_markCycles_add_one_eq_two_pow {m n x : ℕ}
+    (h : markCycles f p m 0 + 1 = 2 ^ n) (hx : x < n) : Function.IsPeriodicPt f p x := by
+  refine isPeriodicPt_of_testBit_markCycles (n := m) ?_
   rw [Nat.eq_sub_of_add_eq h, Nat.testBit_two_pow_sub_one, decide_eq_true hx]
 
 end Nat
 
 /-- **A certificate that the elements of `Fin n` are periodic points of period `p`.** Let `f` be a
-function on `Fin n` that acts on the values as `g : ℕ → ℕ`. If `Nat.markCycles g p n 0` is
-`2 ^ n - 1`, then every element of `Fin n` is a periodic point of `f` of period `p`. -/
+function on `Fin n` that acts on the values as `g : ℕ → ℕ`. If `Nat.markCycles g p m 0` is
+`2 ^ n - 1`, then every element of `Fin n` is a periodic point of `f` of period `p`. The walks start
+below `m`, as in `Nat.isPeriodicPt_of_markCycles_add_one_eq_two_pow`. -/
 theorem Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow
-    {p n : ℕ} {f : Fin n → Fin n} {g : ℕ → ℕ}
-    (hf : Function.Semiconj Fin.val f g) (h : Nat.markCycles g p n 0 + 1 = 2 ^ n) (x : Fin n) :
+    {p m n : ℕ} {f : Fin n → Fin n} {g : ℕ → ℕ}
+    (hf : Function.Semiconj Fin.val f g) (h : Nat.markCycles g p m 0 + 1 = 2 ^ n) (x : Fin n) :
     Function.IsPeriodicPt f p x :=
   Fin.ext <| ((hf.iterate_right p).eq x).trans
     (Nat.isPeriodicPt_of_markCycles_add_one_eq_two_pow h x.isLt).eq
