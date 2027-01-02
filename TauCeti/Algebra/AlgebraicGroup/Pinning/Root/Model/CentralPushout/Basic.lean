@@ -310,12 +310,17 @@ private theorem mem_range_mapDomain_pushoutTorusMap (K : Type u) [Field K] [Alge
   have hg : g ∈ (BialgHom.mapDomain (A := K) T.coordinateMap.hom).range := by
     refine (T.mem_range_mapDomain_coordinateMap_iff_forall_commute hH).mpr fun t ↦ ?_
     obtain ⟨t, rfl⟩ := (pointsMulEquiv (R := k)).symm.surjective t
-    have h := hq (pointsMulEquiv.symm ((t.comp (.fst _ _)).comp (N.pushoutCharacterHom μ)))
     have hz := CentralPushout.isCentralPoint_mk_one_mk hε (toMultiplicativeZMod_surjective 2) χ
-    rw [mapDomain_pushoutTorusMap, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
-      MonoidHom.fst_comp_inl, MonoidHom.fst_comp_inr, MonoidHom.comp_id, MonoidHom.comp_one,
-      CentralPushout.mk_eq_mk_mk_one_mul_mk_one_mk hε _ g χ, ← CentralPushout.mapDomain_inl,
-      ← CentralPushout.mapDomain_inl] at h
+    -- The point `t` of `T` maps to the class of `(t, 1)`.
+    have ht : BialgHom.mapDomain (N.pushoutTorusMap hμ hε)
+        (pointsMulEquiv.symm ((t.comp (.fst _ _)).comp (N.pushoutCharacterHom μ))) =
+          BialgHom.mapDomain (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))
+            (BialgHom.mapDomain T.coordinateMap.hom (pointsMulEquiv.symm t)) := by
+      rw [mapDomain_pushoutTorusMap, CentralPushout.mapDomain_inl]
+      simp only [MonoidHom.comp_assoc, MonoidHom.fst_comp_inl, MonoidHom.fst_comp_inr,
+        MonoidHom.comp_id, MonoidHom.comp_one]
+    have h := ht ▸ hq _
+    rw [CentralPushout.mk_eq_mk_mk_one_mul_mk_one_mk, ← CentralPushout.mapDomain_inl] at h
     have h' := h.mul_right (hz.commute _).symm.inv_right
     rw [mul_inv_cancel_right] at h'
     exact h'.of_map (BialgHom.mapDomain_injective_of_surjective _

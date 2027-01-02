@@ -252,9 +252,7 @@ theorem conjugatesBy_mapDomainBialgHom_comp_iff {X' : Type*} [CommGroup X'] {q :
   simp only [mapDomain_comp, MonoidHom.comp_apply, ← pointsMap_def, pointsMap_groupLikePoint,
     MonoidHom.id_comp, ← hq] at h'
   refine AlgHom.mapValue_injective hφ ?_
-  rw [map_mul, map_mul, hφn, ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply, hpt, hpt,
-    MonoidHom.comp_id]
-  exact h'
+  simpa only [map_mul, hφn, ← mapDomain_mapValue_apply, hpt, MonoidHom.comp_id] using h'
 
 section Comp
 

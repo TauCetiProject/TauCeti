@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
@@ -138,30 +139,31 @@ theorem mapDomainBialgHom_ofFiberProduct_ofWeight (y : Y) (h : weightSpace H ε.
       MonoidAlgebra.mapDomainBialgHom R (.inl M Y) (π h) * MonoidAlgebra.single (1, y) 1 := by
   rw [← BialgHom.comp_apply, mapDomainBialgHom_comp_ofFiberProduct, prodMap_ofWeight]
 
+private theorem mapDomainBialgHom_comp_ofFiberProduct_ofWeight {W : Type*} [CommGroup W]
+    (g : M × Y →* W) (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
+    MonoidAlgebra.mapDomainBialgHom R (g.comp l)
+        (ofFiberProduct hε hp π hq hl hlr (ofWeight hε hp y h)) =
+      MonoidAlgebra.mapDomainBialgHom R (g.comp (.inl M Y)) (π h) *
+        MonoidAlgebra.single (g (1, y)) 1 := by
+  simp
+
 /-- The composite `D(M) → D(L) → (G × D(Y)) / D(X)` is the composite of `π : D(M) → G` with the
 homomorphism from `G`. -/
 theorem fst_comp_ofFiberProduct :
     (MonoidAlgebra.mapDomainBialgHom R ((MonoidHom.fst M Y).comp l)).comp
       (ofFiberProduct hε hp π hq hl hlr) = π.comp (inl hε hp) :=
   bialgHom_ext hε hp fun y h ↦ by
-    rw [MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-      mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul,
-      MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom]
-    simp [MonoidAlgebra.mapDomainBialgHom_id, ← MonoidAlgebra.one_def]
+    rw [BialgHom.comp_apply, mapDomainBialgHom_comp_ofFiberProduct_ofWeight, MonoidHom.fst_comp_inl]
+    simp [← MonoidAlgebra.one_def]
 
 /-- The composite `D(Y) → D(L) → (G × D(Y)) / D(X)` is the homomorphism from `D(Y)`. -/
 theorem snd_comp_ofFiberProduct :
     (MonoidAlgebra.mapDomainBialgHom R ((MonoidHom.snd M Y).comp l)).comp
       (ofFiberProduct hε hp π hq hl hlr) = inr hε hp :=
   bialgHom_ext hε hp fun y h ↦ by
-    rw [MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-      mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul,
-      MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom, MonoidHom.snd_comp_inl, inr_ofWeight]
-    have h1 : (MonoidAlgebra.mapDomainBialgHom R (1 : M →* Y)) =
-        (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R _) := by
-      rw [← ofConv_toConv (MonoidAlgebra.mapDomainBialgHom R (1 : M →* Y)),
-        TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_one, BialgHom.convOne_def, ofConv_toConv]
-    simp [h1, Algebra.algebraMap_eq_smul_one]
+    rw [BialgHom.comp_apply, mapDomainBialgHom_comp_ofFiberProduct_ofWeight, MonoidHom.snd_comp_inl,
+      BialgHom.toConv_eq_one_iff.mp (TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_one R)]
+    simp [Algebra.algebraMap_eq_smul_one]
 
 /-- The composite of `D(L) → (G × D(Y)) / D(X)` with the homomorphism to `D(Z)` given by `j : Z → Y`
 is given by `z ↦ (1, j z)` on characters. -/
@@ -215,18 +217,11 @@ theorem ofFiberProduct_comp_map {H' M' L' : Type*} [CommRing H'] [HopfAlgebra R 
     MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hl' ?_
   have hh : π' (f h) = MonoidAlgebra.mapDomainBialgHom R m (π h) := by
     rw [← BialgHom.comp_apply, hm, BialgHom.comp_apply]
-  have hl (x) : MonoidAlgebra.mapDomainBialgHom R l' (MonoidAlgebra.mapDomainBialgHom R v x) =
-      MonoidAlgebra.mapDomainBialgHom R (m.prodMap (.id Y))
-        (MonoidAlgebra.mapDomainBialgHom R l x) := by
-    simp only [MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom, hv]
-  have hm' (x) : MonoidAlgebra.mapDomainBialgHom R (m.prodMap (.id Y))
-      (MonoidAlgebra.mapDomainBialgHom R (.inl M Y) x) =
-        MonoidAlgebra.mapDomainBialgHom R (.inl M' Y) (MonoidAlgebra.mapDomainBialgHom R m x) := by
-    simp only [MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom,
-      show (m.prodMap (.id Y)).comp (.inl M Y) = (MonoidHom.inl M' Y).comp m by ext <;> simp]
-  rw [BialgHom.comp_apply, map_ofWeight, mapDomainBialgHom_ofFiberProduct_ofWeight,
-    BialgHom.comp_apply, hl, mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul, hm', hh]
-  simp
+  have hm' : (m.prodMap (.id Y)).comp (.inl M Y) = (MonoidHom.inl M' Y).comp m := by ext <;> simp
+  have hr := mapDomainBialgHom_comp_ofFiberProduct_ofWeight hε hp π hq hl hlr
+    (m.prodMap (.id Y)) y h
+  rw [← hv, hm'] at hr
+  simpa [hh] using hr.symm
 
 /-- **The homomorphism `D(L) → (G × D(Y)) / D(X)` on points.** It sends the restriction to `L` of a
 character `χ` of `M × Y` to the class of `(π χ₁, χ₂)`, where `χ₁` and `χ₂` are the components of
@@ -265,13 +260,22 @@ theorem conjugatesBy_ofFiberProduct {B : Type*} [CommRing B] [Algebra R B]
   rw [← BialgHom.conjugatesBy_mapDomainBialgHom_comp_iff hl hv, BialgHom.conjugatesBy_iff]
   intro t
   obtain ⟨χ, rfl⟩ := (pointsMulEquiv (R := R)).symm.surjective t
-  have hχ : (χ.comp (w.prodMap (.id Y))).comp (.inr M Y) = χ.comp (.inr M Y) := by
+  have hχ₁ : (χ.comp (w.prodMap (.id Y))).comp (.inl M Y) = (χ.comp (.inl M Y)).comp w := by
+    ext; simp
+  have hχ₂ : (χ.comp (w.prodMap (.id Y))).comp (.inr M Y) = χ.comp (.inr M Y) := by
     ext; simp
   rw [pointsMap_pointsMulEquiv_symm_apply, mapDomain_comp_ofFiberProduct,
-    mapDomain_comp_ofFiberProduct, hχ, ← BialgHom.mapDomain_mapValue_apply,
-    ← mul_assoc, ← map_mul, hn.mapValue_mul_mapDomain, map_mul, mul_assoc, mul_assoc,
-    pointsMap_pointsMulEquiv_symm_apply]
-  exact congrArg _ ((isCentralPoint_mk_one_mk hε hp _).commute _).symm.eq
+    mapDomain_comp_ofFiberProduct, hχ₁, hχ₂, ← BialgHom.mapDomain_mapValue_apply]
+  -- The point `n` carries the component in `D(M)` to its image under `w`, and it commutes with the
+  -- component in `D(Y)`, which is central.
+  have h : SemiconjBy (AlgHom.mapValue (IsScalarTower.toAlgHom R B (MonoidAlgebra B (M × Y))) n)
+      (BialgHom.mapDomain π (pointsMulEquiv.symm (χ.comp (.inl M Y))))
+      (BialgHom.mapDomain π (pointsMulEquiv.symm ((χ.comp (.inl M Y)).comp w))) := by
+    have := hn.mapValue_mul_mapDomain (IsScalarTower.toAlgHom R B (MonoidAlgebra B (M × Y)))
+      (pointsMulEquiv.symm (χ.comp (.inl M Y)))
+    rwa [pointsMap_pointsMulEquiv_symm_apply] at this
+  exact (h.map (BialgHom.mapDomain (inl hε hp))).mul_right
+    ((isCentralPoint_mk_one_mk hε hp (χ.comp (.inr M Y))).commute _).symm
 
 section AdjointWeight
 
