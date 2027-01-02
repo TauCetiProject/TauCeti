@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
+public import TauCeti.Analysis.InnerProductSpace.RankOne.Series
 import TauCeti.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
@@ -109,10 +109,9 @@ namespace IsEigenExpansion
 
 variable {T : E →L[𝕜] E} {lam : ℕ → ℝ} {φ : ℕ → E}
 
-/-- Along any vector `y`, the coefficient of `T x` is `∑ⱼ λⱼ ⟪φⱼ, x⟫ ⟪y, φⱼ⟫`. -/
-theorem hasSum_inner_apply (he : IsEigenExpansion T lam φ) (y x : E) :
-    HasSum (fun j ↦ (lam j : 𝕜) * (⟪φ j, x⟫_𝕜 * ⟪y, φ j⟫_𝕜)) ⟪y, T x⟫_𝕜 := by
-  simpa only [innerSL_apply_apply, inner_smul_right] using (he.hasSum x).mapL (innerSL 𝕜 y)
+/-- An eigen-expansion gives a pointwise rank-one expansion. -/
+theorem hasRankOneExpansion (he : IsEigenExpansion T lam φ) : T.HasRankOneExpansion lam φ :=
+  hasRankOneExpansion_def.2 he.hasSum
 
 /-- A vector at a positive eigenvalue has norm one. -/
 theorem norm_eq_one (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
@@ -126,25 +125,14 @@ theorem inner_eq_zero (he : IsEigenExpansion T lam φ) {i j : ℕ}
 
 /-- `φ k` is an eigenvector with eigenvalue `λ k`, if `λ k` is positive. -/
 theorem apply_eq_smul (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
-    T (φ k) = (lam k : 𝕜) • φ k := by
-  refine (he.hasSum (φ k)).unique ?_
-  convert hasSum_single k fun j hj ↦ ?_ using 1
-  · rw [inner_self_eq_one_of_norm_eq_one (he.norm_eq_one hk), one_smul]
-  · rcases (he.nonneg j).eq_or_lt with h0 | h0
-    · simp [← h0]
-    · simp [he.inner_eq_zero h0 hk hj]
+    T (φ k) = (lam k : 𝕜) • φ k :=
+  he.hasRankOneExpansion.apply_eq_smul
+    (he.orthonormal.comp (Subtype.map id fun i hi ↦ (he.nonneg i).lt_of_ne' hi)
+      (Subtype.map_injective _ Function.injective_id)) hk.ne'
 
 /-- An operator with an eigen-expansion is positive. -/
-theorem isPositive (he : IsEigenExpansion T lam φ) : T.IsPositive := by
-  refine ⟨fun x y ↦ ?_, fun x ↦ ?_⟩
-  · have h := (RCLike.hasSum_conj' 𝕜).2 (he.hasSum_inner_apply y x)
-    simp only [map_mul, RCLike.conj_ofReal, inner_conj_symm] at h
-    refine h.unique ?_
-    simpa only [mul_comm ⟪x, φ _⟫_𝕜, coe_coe] using he.hasSum_inner_apply x y
-  · rw [reApplyInnerSelf_apply, inner_re_symm]
-    refine (RCLike.hasSum_re 𝕜 (he.hasSum_inner_apply x x)).nonneg fun j ↦ ?_
-    rw [RCLike.re_ofReal_mul, inner_mul_symm_re_eq_norm]
-    exact mul_nonneg (he.nonneg j) (norm_nonneg _)
+theorem isPositive (he : IsEigenExpansion T lam φ) : T.IsPositive :=
+  he.hasRankOneExpansion.isPositive he.nonneg
 
 /-- The diagonal entry of `T` at an eigenvector with positive eigenvalue is the eigenvalue. -/
 theorem inner_apply_self (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :

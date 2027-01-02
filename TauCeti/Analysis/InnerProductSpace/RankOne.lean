@@ -207,6 +207,34 @@ theorem rank_sum_rankOne_le {𝕜 E F ι : Type*} [RCLike 𝕜]
 
 end InnerProductSpace
 
+open scoped InnerProductSpace in
+/-- A weighted rank-one series evaluated at a unit vector reduces to its term at that vector
+if every other input vector with nonzero weight is orthogonal to it. -/
+theorem HasSum.eq_smul_of_inner_eq_zero {𝕜 E F ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [AddCommMonoid F] [MulActionWithZero 𝕜 F] [TopologicalSpace F] [T2Space F]
+    {e : ι → E} {f : ι → F} {c : ι → 𝕜} {k : ι} {y : F}
+    (hs : HasSum (fun i ↦ c i • ⟪e i, e k⟫_𝕜 • f i) y) (hk : ‖e k‖ = 1)
+    (h : ∀ i ≠ k, c i ≠ 0 → ⟪e i, e k⟫_𝕜 = 0) : y = c k • f k := by
+  refine hs.unique ?_
+  convert hasSum_single k fun i hi ↦ ?_ using 1
+  · simp [inner_self_eq_norm_sq_to_K, hk]
+  · by_cases hc : c i = 0
+    · simp [hc]
+    simp [h i hi hc]
+
+open InnerProductSpace in
+open scoped InnerProductSpace in
+/-- Evaluate a convergent series of weighted rank-one operators at a vector. -/
+theorem HasSum.apply_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {e : ι → E} {f : ι → F} {c : ι → 𝕜} {T : E →L[𝕜] F}
+    (hT : HasSum (fun i ↦ c i • rankOne 𝕜 (f i) (e i)) T) (x : E) :
+    HasSum (fun i ↦ c i • ⟪e i, x⟫_𝕜 • f i) (T x) := by
+  simpa only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply] using
+    hT.mapL (ContinuousLinearMap.apply 𝕜 F x)
+
 namespace Orthonormal
 
 open InnerProductSpace
@@ -251,13 +279,8 @@ theorem apply_eq_of_hasSum_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {e : ι → E} (he : Orthonormal 𝕜 e)
     {f : ι → F} {c : ι → 𝕜} {T : E →L[𝕜] F} (hT : HasSum (fun i ↦ c i • rankOne 𝕜 (f i) (e i)) T)
     (k : ι) : T (e k) = c k • f k := by
-  classical
-  refine (hT.mapL (ContinuousLinearMap.apply 𝕜 F (e k))).unique ?_
-  convert hasSum_ite_eq k (c k • f k) using 1
-  funext i
-  simp only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply,
-    orthonormal_iff_ite.1 he]
-  split_ifs with h <;> simp [h]
+  exact (hT.apply_smul_rankOne (e k)).eq_smul_of_inner_eq_zero (he.1 k)
+    fun _ hi _ ↦ he.2 hi
 
 end Orthonormal
 
