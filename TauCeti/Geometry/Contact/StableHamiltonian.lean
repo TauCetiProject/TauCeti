@@ -21,7 +21,8 @@ condition says that `ω` has rank `2 m - 2` and `α ∧ ω ^ (m - 1)` vanishes n
 equivalent linear formulation `Module.Dual.IsContact` of `α_x` for `ω_x`, which needs no dimension
 index. A finite-dimensional manifold carrying such a pair has odd dimension
 (`TauCeti.SmoothForm.IsStableHamiltonian.odd_finrank`). On an oriented manifold, positivity of
-`α ∧ ω ^ (m - 1)` is a compatibility of `(α, ω)` with the orientation, which is not imposed here.
+`α ∧ ω ^ (m - 1)` is a compatibility of `(α, ω)` with the orientation, which is not imposed here;
+see `TauCeti.Geometry.Contact.StableHamiltonian.Volume` for the orientation defined by `(α, ω)`.
 
 On a finite-dimensional manifold, the **characteristic vector field** `R` of `(α, ω)`
 (`TauCeti.SmoothForm.characteristicVectorField`) spans the kernel line of `ω`, the tangent line of
@@ -61,7 +62,12 @@ Two cases are basic.
   equations `α(R) = 1`, `ι_R ω = 0` and `ι_R dα = 0` on a finite-dimensional manifold. The first
   two, and the uniqueness and splitting statements, need only that `α_x` is contact for
   `ω_x`, not that `(α, ω)` is a stable Hamiltonian structure.
-* `TauCeti.SmoothForm.eq_characteristicVectorField_iff`: uniqueness.
+* `TauCeti.SmoothForm.eq_characteristicVectorField_iff`: uniqueness;
+  `TauCeti.SmoothForm.eq_characteristicVectorField` recognizes `R` without assuming finite
+  dimension.
+* `TauCeti.SmoothForm.isStableHamiltonian_smul_right_iff`,
+  `TauCeti.SmoothForm.characteristicVectorField_smul_right`: for a constant `c ≠ 0`, the pairs
+  `(α, ω)` and `(α, c ω)` are stable Hamiltonian structures together, with the same `R`.
 * `TauCeti.SmoothForm.isCompl_kerDistribution_span_characteristicVectorField`: the splitting
   `T_x M = ker α_x ⊕ ℝ R(x)`.
 * `TauCeti.SmoothForm.IsContactForm.isStableHamiltonian`,
@@ -158,6 +164,56 @@ theorem isStableHamiltonian_iff :
 theorem IsStableHamiltonian.apply_ne_zero (h : α.IsStableHamiltonian ω) (x : M) : α.val x ≠ 0 :=
   fun h0 ↦ (h.isContact x).ne_zero <| LinearMap.ext fun v ↦ by
     simp [degreeOneEquiv_coe_apply, h0]
+
+/-- **Recognizing the characteristic vector field, in every dimension.** If `α_x` is contact for
+`ω_x`, a tangent vector `v` with `α(v) = 1` and `ω(v, w) = 0` for every `w ∈ ker α_x` is the value
+`R(x)` of the characteristic vector field. In finite dimension such a vector exists, and
+`TauCeti.SmoothForm.eq_characteristicVectorField_iff` is the resulting characterization. -/
+theorem eq_characteristicVectorField {x : M}
+    (hc : Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt x)) {v : TangentSpace I x} (hv : α.val x ![v] = 1)
+    (hvω : ∀ w : TangentSpace I x, α.val x ![w] = 0 → ω.val x ![v, w] = 0) :
+    v = α.characteristicVectorField ω x :=
+  hc.eq_reebVector ((degreeOneEquiv_coe_apply α x v).trans hv) fun w hw ↦ by
+    rw [bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
+    exact hvω w ((degreeOneEquiv_coe_apply α x w).symm.trans hw)
+
+/-- Rescaling the two-form by a nonzero constant does not change the characteristic vector field. -/
+@[simp]
+theorem characteristicVectorField_smul_right {c : ℝ} (hc : c ≠ 0) :
+    α.characteristicVectorField (c • ω) = α.characteristicVectorField ω :=
+  funext fun x ↦ by
+    rw [characteristicVectorField_def, characteristicVectorField_def, bilinFormAt_smul,
+      Module.Dual.reebVector_smul_bilinForm hc]
+
+/-- Replacing `ω` by `-ω` does not change the characteristic vector field. -/
+@[simp]
+theorem characteristicVectorField_neg_right :
+    α.characteristicVectorField (-ω) = α.characteristicVectorField ω := by
+  rw [← neg_one_smul ℝ ω, characteristicVectorField_smul_right (neg_ne_zero.2 one_ne_zero)]
+
+/-- Rescaling the two-form of a stable Hamiltonian structure by a nonzero constant gives a stable
+Hamiltonian structure. -/
+theorem IsStableHamiltonian.smul_right (h : α.IsStableHamiltonian ω) {c : ℝ} (hc : c ≠ 0) :
+    α.IsStableHamiltonian (c • ω) := by
+  refine ⟨h.isClosed.smul c, fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [bilinFormAt_smul, Module.Dual.isContact_smul_bilinForm_iff hc]
+    exact h.isContact x
+  · rw [bilinFormAt_smul, LinearMap.ker_smul _ _ hc]
+    exact h.ker_le_ker x
+
+/-- For `c ≠ 0`, the pair `(α, c ω)` is a stable Hamiltonian structure exactly when `(α, ω)` is. -/
+@[simp]
+theorem isStableHamiltonian_smul_right_iff {c : ℝ} (hc : c ≠ 0) :
+    α.IsStableHamiltonian (c • ω) ↔ α.IsStableHamiltonian ω :=
+  ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ hc] using h.smul_right (inv_ne_zero hc),
+    fun h ↦ h.smul_right hc⟩
+
+/-- The pair `(α, -ω)` is a stable Hamiltonian structure exactly when `(α, ω)` is. -/
+@[simp]
+theorem isStableHamiltonian_neg_right_iff :
+    α.IsStableHamiltonian (-ω) ↔ α.IsStableHamiltonian ω := by
+  rw [← neg_one_smul ℝ ω, isStableHamiltonian_smul_right_iff (neg_ne_zero.2 one_ne_zero)]
 
 variable [FiniteDimensional ℝ E]
 

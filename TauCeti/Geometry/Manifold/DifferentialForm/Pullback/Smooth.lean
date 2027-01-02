@@ -49,6 +49,9 @@ A pullback `f^* φ` is invariant under every map `ψ` with `f ∘ ψ = f` near a
 Pullback commutes with wedge products and wedge powers
 (`TauCeti.SmoothForm.mpullback_wedge`, `TauCeti.SmoothForm.mpullback_wedgePow`); for wedge powers
 this holds pointwise along any map (`TauCeti.mpullback_wedgePow_apply`).
+The bilinear form on `T_x M` of the pullback of a real two-form along `f` is the bilinear form at
+`f x`, composed with the differential of `f` in both arguments
+(`TauCeti.SmoothForm.bilinFormAt_mpullback`).
 A product map `Prod.map f g` pulls a form pulled back from either factor back through the
 corresponding component (`TauCeti.SmoothForm.mpullback_prodMap_mpullback_fst`,
 `TauCeti.SmoothForm.mpullback_prodMap_mpullback_snd`), and so the wedge of two such forms
@@ -462,6 +465,16 @@ theorem eval₂_mpullback (f : M → M') (hf : ContMDiff I I' ∞ f)
   congr 1
   ext i
   fin_cases i <;> rfl
+
+/-- The bilinear form of the pullback `f^* φ` at `x` is that of `φ` at `f x`, composed with the
+differential `df_x` in both arguments. -/
+theorem bilinFormAt_mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) (φ : SmoothForm I' M' ℝ 2)
+    (x : M) :
+    (mpullback f hf φ).bilinFormAt x = (φ.bilinFormAt (f x)).compl₁₂
+      (mfderiv I I' f x).toLinearMap (mfderiv I I' f x).toLinearMap :=
+  LinearMap.ext₂ fun v w ↦ by
+    simp only [bilinFormAt_apply, eval₂_mpullback, LinearMap.compl₁₂_apply,
+      ContinuousLinearMap.coe_coe]
 
 /-- Evaluation of the pullback along the first projection of a product reads the first
 components of the tangent vectors. -/

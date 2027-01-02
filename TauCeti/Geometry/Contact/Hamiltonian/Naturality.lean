@@ -21,7 +21,8 @@ and Jacobi brackets are transported along `f` as follows.
   `df_x (X^(f^* α)_(H ∘ f)(x)) = X^α_H(f x)`
   (`TauCeti.SmoothForm.IsContactForm.mfderiv_contactHamiltonianVectorField_mpullback`), and
   Jacobi brackets are natural, `{g ∘ f, h ∘ f}_(f^* α) = {g, h}_α ∘ f`
-  (`TauCeti.SmoothForm.IsContactForm.jacobiBracket_mpullback`).
+  (`TauCeti.SmoothForm.IsContactForm.jacobiBracket_mpullback`). At a point `x` these only need
+  `df_x` to be bijective.
 * **Conformal case.** If `f^* α = u β` for a contact form `β` on `M` and a nowhere-zero `C¹`
   function `u`, as for a contactomorphism with multiplier `u`, the Hamiltonian is divided by the
   multiplier: `df_x (X^β_((H ∘ f) / u)(x)) = X^α_H(f x)`
@@ -83,46 +84,50 @@ private theorem mul_comp_div (hu₀ : ∀ x, u x ≠ 0) (H : N → ℝ) : u * ((
 namespace IsContactForm
 
 variable (hα : α.IsContactForm) (hf : ContMDiff I J ∞ f)
-  (hdf : ∀ x, Function.Bijective (mfderiv I J f x))
-include hα hdf
+include hα
 
 /-- **Contact Hamiltonian vector fields are natural.** Let `f` be a smooth map with bijective
-differentials and `α` a contact form on its target. The differential of `f` carries the contact
-Hamiltonian vector field of `H ∘ f` for the pulled-back form `f^* α` to the contact Hamiltonian
-vector field of `H` for `α`. -/
+differential at `x` and `α` a contact form on its target. The differential of `f` at `x` carries the
+contact Hamiltonian vector field of `H ∘ f` for the pulled-back form `f^* α` to the contact
+Hamiltonian vector field of `H` for `α`. -/
 theorem mfderiv_contactHamiltonianVectorField_mpullback {H : N → ℝ} {x : M}
-    (hH : MDifferentiableAt J 𝓘(ℝ) H (f x)) :
+    (hdf : Function.Bijective (mfderiv I J f x)) (hH : MDifferentiableAt J 𝓘(ℝ) H (f x)) :
     mfderiv I J f x ((SmoothForm.mpullback f hf α).contactHamiltonianVectorField (H ∘ f) x) =
       α.contactHamiltonianVectorField H (f x) := by
-  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap (hdf x).2
-  have hβ := hα.mpullback f hf hdf
-  obtain ⟨v, hv⟩ := (hdf x).2 (α.contactHamiltonianVectorField H (f x))
+  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap hdf.2
+  have hβ : IsContactFormAt (SmoothForm.mpullback f hf α).val x := by
+    rw [coe_mpullback, isContactFormAt_mpullback_iff ((hf x).of_le (by simp))
+      (α.contMDiff.of_le (by simp) _) hdf]
+    exact isContactForm_iff_forall_isContactFormAt.1 hα (f x)
+  obtain ⟨v, hv⟩ := hdf.2 (α.contactHamiltonianVectorField H (f x))
   rw [← hv]
   congr 1
   -- The lift `v` satisfies the defining equations of the contact Hamiltonian field of `H ∘ f`.
-  refine (hβ.isInvertible_contactFlat x).injective ?_
-  rw [hβ.contactFlat_contactHamiltonianVectorField, eq_comm,
-    contactFlat_apply_eq_smul_sub_mvfderiv_iff_of_isContactFormAt
-      (isContactForm_iff_forall_isContactFormAt.1 hβ x)]
+  refine (isInvertible_contactFlat_of_isContactFormAt hβ).injective ?_
+  rw [contactFlat_contactHamiltonianVectorField_of_isContactFormAt hβ, eq_comm,
+    contactFlat_apply_eq_smul_sub_mvfderiv_iff_of_isContactFormAt hβ]
   have hfx : MDifferentiableAt I J f x := (hf x).mdifferentiableAt (by simp)
   refine ⟨?_, fun w ↦ ?_⟩
   · rw [mpullback_apply_one, hv, hα.apply_contactHamiltonianVectorField, Function.comp_apply]
   · rw [mextDeriv_mpullback_apply_two, hv, hα.mextDeriv_contactHamiltonianVectorField_left,
       mvfderiv_comp_apply x hH hfx, mvfderiv_comp_apply x hH hfx,
-      hα.mfderiv_reebVectorField_mpullback f hf hdf x, mpullback_apply_one]
+      hα.mfderiv_reebVectorField_mpullback f hf hdf.2, mpullback_apply_one]
 
-/-- **Jacobi brackets are natural.** Let `f` be a smooth map with bijective differentials and `α`
-a contact form on its target. The Jacobi bracket of `g ∘ f` and `h ∘ f` for the pulled-back form
-`f^* α` is the Jacobi bracket of `g` and `h` for `α` at the image point. -/
-theorem jacobiBracket_mpullback {g h : N → ℝ} {x : M} (hg : MDifferentiableAt J 𝓘(ℝ) g (f x))
+/-- **Jacobi brackets are natural.** Let `f` be a smooth map with bijective differential at `x`
+and `α` a contact form on its target. The Jacobi bracket of `g ∘ f` and `h ∘ f` for the pulled-back
+form `f^* α` at `x` is the Jacobi bracket of `g` and `h` for `α` at the image point. -/
+theorem jacobiBracket_mpullback {g h : N → ℝ} {x : M}
+    (hdf : Function.Bijective (mfderiv I J f x)) (hg : MDifferentiableAt J 𝓘(ℝ) g (f x))
     (hh : MDifferentiableAt J 𝓘(ℝ) h (f x)) :
     (SmoothForm.mpullback f hf α).jacobiBracket (g ∘ f) (h ∘ f) x = α.jacobiBracket g h (f x) := by
-  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap (hdf x).2
   have hfx : MDifferentiableAt I J f x := (hf x).mdifferentiableAt (by simp)
-  rw [(hα.mpullback f hf hdf).jacobiBracket_eq_mvfderiv, hα.jacobiBracket_eq_mvfderiv,
-    mvfderiv_comp_apply x hh hfx, mvfderiv_comp_apply x hg hfx,
-    hα.mfderiv_contactHamiltonianVectorField_mpullback hf hdf hg,
-    hα.mfderiv_reebVectorField_mpullback f hf hdf x, Function.comp_apply]
+  simp only [jacobiBracket_def, mextDeriv_mpullback_apply_two, mvfderiv_comp_apply x hh hfx,
+    mvfderiv_comp_apply x hg hfx, hα.mfderiv_contactHamiltonianVectorField_mpullback hf hdf hg,
+    hα.mfderiv_contactHamiltonianVectorField_mpullback hf hdf hh,
+    hα.mfderiv_reebVectorField_mpullback f hf hdf.2, Function.comp_apply]
+
+variable (hdf : ∀ x, Function.Bijective (mfderiv I J f x))
+include hdf
 
 variable (hu : ContMDiff I 𝓘(ℝ) 1 u) (hu₀ : ∀ x, u x ≠ 0)
   (hfα : ∀ x, (SmoothForm.mpullback f hf α).val x = u x • β.val x)
@@ -141,7 +146,7 @@ theorem mfderiv_contactHamiltonianVectorField_comp_div {H : N → ℝ}
   rw [← hβ.contactHamiltonianVectorField_of_eq_smul hu hu₀ hfα
       ((hH.comp (hf.mdifferentiable (by simp))).div (hu.mdifferentiable one_ne_zero) hu₀),
     mul_comp_div hu₀]
-  exact hα.mfderiv_contactHamiltonianVectorField_mpullback hf hdf (hH (f x))
+  exact hα.mfderiv_contactHamiltonianVectorField_mpullback hf (hdf x) (hH (f x))
 
 /-- Let `f` be a smooth map with bijective differentials pulling a contact form `α` back to
 `u β`, for a nowhere-zero `C¹` function `u`. Then the differential of `f` carries the contact
@@ -165,7 +170,7 @@ theorem jacobiBracket_comp_div {g h : N → ℝ} (hg : MDifferentiable J 𝓘(�
   have h := hβ.jacobiBracket_of_eq_smul hu hu₀ hfα ((hg.comp hfd).div hu' hu₀)
     ((hh.comp hfd).div hu' hu₀) x
   rw [mul_comp_div hu₀, mul_comp_div hu₀,
-    hα.jacobiBracket_mpullback hf hdf (hg (f x)) (hh (f x))] at h
+    hα.jacobiBracket_mpullback hf (hdf x) (hg (f x)) (hh (f x))] at h
   rw [h, mul_div_cancel_left₀ _ (hu₀ x)]
 
 /-- **Contactomorphisms conjugate contact Hamiltonian flows.** Let `f` be a smooth map with
@@ -223,7 +228,7 @@ theorem IsStrictContactomorphism.mfderiv_contactHamiltonianVectorField
   rw [isStrictContactomorphism_def] at h
   subst h
   exact hβ.mfderiv_contactHamiltonianVectorField_mpullback e.contMDiff
-    (fun _ ↦ (e.isInvertible_mfderiv (by simp)).bijective) hH
+    (e.isInvertible_mfderiv (by simp)).bijective hH
 
 /-- **Strict contactomorphisms preserve Jacobi brackets.** For a strict contactomorphism `e` from
 `α` to `β`, `{g ∘ e, k ∘ e}_α = {g, k}_β ∘ e`. -/
@@ -234,7 +239,7 @@ theorem IsStrictContactomorphism.jacobiBracket_comp (h : e.IsStrictContactomorph
   rw [isStrictContactomorphism_def] at h
   subst h
   exact hβ.jacobiBracket_mpullback e.contMDiff
-    (fun _ ↦ (e.isInvertible_mfderiv (by simp)).bijective) hg hk
+    (e.isInvertible_mfderiv (by simp)).bijective hg hk
 
 end Diffeomorph
 

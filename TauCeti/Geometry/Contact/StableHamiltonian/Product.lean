@@ -109,14 +109,14 @@ theorem isStableHamiltonian_mpullback_fst_realLineCoordForm_iff {τ : SmoothForm
 `ℝ × M` where `τ` is nondegenerate, the characteristic vector field of the coordinate one-form
 `ds` and of the pullback of `τ` along the projection to `M` is the unit vector `∂ₛ` of the `ℝ`
 factor. -/
-theorem characteristicVectorField_mpullback_fst_realLineCoordForm [FiniteDimensional ℝ E]
+theorem characteristicVectorField_mpullback_fst_realLineCoordForm
     {τ : SmoothForm I M ℝ 2} {p : ℝ × M} (hτ : (τ.bilinFormAt p.2).Nondegenerate) :
     (mpullback Prod.fst contMDiff_fst realLineCoordForm :
         SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1).characteristicVectorField
         (mpullback Prod.snd contMDiff_snd τ) p =
       (Manifold.tangentSpaceProdEquiv p).symm ((NormedSpace.fromTangentSpace p.1).symm 1, 0) := by
-  refine ((eq_characteristicVectorField_iff
-    ((isContact_mpullback_fst_realLineCoordForm_iff τ p).2 hτ)).2 ⟨?_, fun w ↦ ?_⟩).symm
+  refine (eq_characteristicVectorField
+    ((isContact_mpullback_fst_realLineCoordForm_iff τ p).2 hτ) ?_ fun w _ ↦ ?_).symm
   · rw [mpullback_fst_realLineCoordForm_apply, ContinuousLinearEquiv.apply_symm_apply,
       ContinuousLinearEquiv.apply_symm_apply]
   · rw [mpullback_snd_apply]

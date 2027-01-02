@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 If the derivative of a smooth map is surjective, the kernel of a pulled-back two-form is the
 preimage of the original kernel under that derivative
-(`TauCeti.SmoothTwoForm.ker_bilinFormAt_mpullback`). This holds pointwise for any map whose
-derivative carries one form to the other at a point
+(`TauCeti.SmoothTwoForm.ker_bilinFormAt_mpullback`), on manifolds of class `C¹`. This holds
+pointwise for any map whose derivative carries one form to the other at a point
 (`TauCeti.SmoothTwoForm.ker_bilinFormAt_of_eval₂_mfderiv_eq`), such as a partial
 diffeomorphism matching two forms on its source. This identity supports the nondegeneracy
 criterion for descended symplectic forms. If the derivative is bijective, for instance for a
@@ -48,16 +48,20 @@ namespace TauCeti.SmoothTwoForm
 
 variable {E H Z E' H' Q : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace Z] [ChartedSpace H Z] [IsManifold I ∞ Z]
+  [TopologicalSpace Z] [ChartedSpace H Z]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
+  [TopologicalSpace Q] [ChartedSpace H' Q]
   {p : Z → Q}
+
+section Kernel
+
+variable [IsManifold I 1 Z] [IsManifold J 1 Q]
 
 /-- If the derivative of `p` at `z` is surjective and carries `η` to `θ` at `z`, as tensors on
 `T_z Z`, the null space of `θ` at `z` is the preimage under `dp_z` of the null space of `η` at
 `p z`. -/
-theorem ker_bilinFormAt_of_eval₂_mfderiv_eq {θ : SmoothTwoForm I Z} {η : SmoothTwoForm J Q} {z : Z}
-    (hdp : Surjective (mfderiv I J p z))
+theorem ker_bilinFormAt_of_eval₂_mfderiv_eq {θ : SmoothForm I Z ℝ 2} {η : SmoothForm J Q ℝ 2}
+    {z : Z} (hdp : Surjective (mfderiv I J p z))
     (h : ∀ v w : TangentSpace I z,
       η.eval₂ (p z) (mfderiv I J p z v) (mfderiv I J p z w) = θ.eval₂ z v w) :
     LinearMap.ker (θ.bilinFormAt z) =
@@ -75,11 +79,15 @@ theorem ker_bilinFormAt_of_eval₂_mfderiv_eq {θ : SmoothTwoForm I Z} {η : Smo
 
 /-- If the derivative of `p` at `z` is surjective, the null space of the pullback `p^* η` at `z`
 is the preimage under `dp_z` of the null space of `η` at `p z`. -/
-theorem ker_bilinFormAt_mpullback (hp : ContMDiff I J ∞ p) (η : SmoothTwoForm J Q) {z : Z}
+theorem ker_bilinFormAt_mpullback (hp : ContMDiff I J ∞ p) (η : SmoothForm J Q ℝ 2) {z : Z}
     (hdp : Surjective (mfderiv I J p z)) :
     LinearMap.ker ((SmoothForm.mpullback p hp η).bilinFormAt z) =
       (LinearMap.ker (η.bilinFormAt (p z))).comap (mfderiv I J p z).toLinearMap :=
   ker_bilinFormAt_of_eval₂_mfderiv_eq hdp fun _ _ ↦ (SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm
+
+end Kernel
+
+variable [IsManifold I ∞ Z] [IsManifold J ∞ Q]
 
 /-- If the derivative of `p` at `z` is bijective and carries `η` at `p z` to `θ` at `z`,
 `η (dp_z v) (dp_z w) = θ v w`, then `θ` is nondegenerate at `z` exactly when `η` is nondegenerate

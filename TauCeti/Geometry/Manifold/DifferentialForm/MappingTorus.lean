@@ -56,7 +56,9 @@ time.
   vector `(b, v)` of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`, the time form is `b`
   and the fiber form of a two-form `σ` evaluates as `σ` on the components `v`.
   `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_timeForm_apply` reads the same value of the
-  time form through its pullback to `ℝ × M`.
+  time form through its pullback to `ℝ × M`, and
+  `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_timeForm_eq_realLineCoordForm` identifies this
+  pullback with that of the coordinate form of the real line.
 * `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_fiberForm`: on `ℝ × M`, the fiber form is the
   pullback of `σ` along the second projection; `TauCeti.SmoothMappingTorus.eq_fiberForm_iff` says
   that it is the only form on `Y_φ` with this pullback.
@@ -176,6 +178,17 @@ theorem mpullback_uncurry_mk_timeForm_apply (p : ℝ × M) (w : TangentSpace (�
   rw [SmoothForm.coe_mpullback, mpullback_apply_one]
   exact (timeForm_apply_mfderiv_uncurry_mk φ p.1 p.2 w).trans
     (congrArg Prod.fst (Manifold.tangentSpaceProdEquiv_apply p w))
+
+/-- On `ℝ × M`, the time form is the pullback of the coordinate form of the real line along the
+first projection. -/
+@[simp]
+theorem mpullback_uncurry_mk_timeForm_eq_realLineCoordForm :
+    SmoothForm.mpullback (uncurry (mk φ)) (contMDiff_uncurry_mk φ) (timeForm φ) =
+      SmoothForm.mpullback Prod.fst contMDiff_fst SmoothForm.realLineCoordForm := by
+  refine Subtype.ext (funext fun p ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  have hv : v = ![v 0] := funext fun i ↦ by rw [Subsingleton.elim i 0, Matrix.cons_val_zero]
+  rw [hv, mpullback_uncurry_mk_timeForm_apply, SmoothForm.mpullback_fst_realLineCoordForm_apply,
+    NormedSpace.fromTangentSpace_apply, Manifold.tangentSpaceProdEquiv_apply]
 
 /-- The time form vanishes on each fiber `x ↦ [t, x]` of the mapping torus. -/
 theorem mpullback_mk_timeForm (t : ℝ) :

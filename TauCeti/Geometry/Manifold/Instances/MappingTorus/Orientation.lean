@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus
 public import TauCeti.Geometry.Manifold.Orientation.Prod
 public import TauCeti.Geometry.Manifold.Orientation.Quotient
+import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
 # The orientation of a mapping torus
@@ -42,6 +43,9 @@ such as the open Möbius band, is not orientable
   `ℝ × M → Y_φ` preserves orientation from the product orientation.
 * `TauCeti.SmoothMappingTorus.eq_orientation_iff`: the orientation of `Y_φ` is the only one from
   which the quotient map preserves orientation everywhere.
+* `TauCeti.SmoothMappingTorus.orientation_eq_orientationAt_orientation_iff`: a frame consisting of
+  `∂_t` and a basis of the tangent space of the fibre is positive exactly when that basis is;
+  `TauCeti.SmoothMappingTorus.exists_basis_mfderiv_mk` provides such frames.
 * `TauCeti.SmoothMappingTorus.orientable_iff_forall_isOrientationPreservingAt`: for preconnected
   `M`, `Y_φ` is orientable exactly when `φ` preserves `o` at every point.
 * `TauCeti.SmoothMappingTorus.not_orientable_of_isOrientationReversingAt`: for preconnected `M`,
@@ -142,6 +146,36 @@ theorem eq_orientation_iff {o' : Manifold.Orientation (𝓘(ℝ).prod I) (Smooth
   refine ⟨fun h ↦ h ▸ isOrientationPreservingAt_uncurry_mk φ o hφ, fun h ↦ ext fun y ↦ ?_⟩
   obtain ⟨p, rfl⟩ := uncurry_mk_surjective φ y
   exact (h p).orientationAt_eq (isOrientationPreservingAt_uncurry_mk φ o hφ p)
+
+/-- **Positive frames of a mapping torus.** Let `b` be a basis of the tangent space of the mapping
+torus at `[t, x]` consisting of the time direction `∂_t` followed by the images of a basis `c` of
+`T_x M` under the differential of the fibre inclusion `x ↦ [t, x]`. Then `b` is positive for the
+orientation of the mapping torus exactly when `c` is positive for `o`. -/
+theorem orientation_eq_orientationAt_orientation_iff {t : ℝ} {x : M}
+    (c : Basis (Fin m) ℝ (TangentSpace I x))
+    (b : Basis (Fin (1 + m)) ℝ (TangentSpace (𝓘(ℝ).prod I) (mk φ t x)))
+    (hb₀ : b (Fin.castAdd m 0) = mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0)))
+    (hb₁ : ∀ i, b (Fin.natAdd 1 i) = mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (c i)) :
+    b.orientation = (orientation φ o hφ).orientationAt (mk φ t x) ↔
+      c.orientation = o.orientationAt x := by
+  let B : Basis (Fin (1 + m)) ℝ (ℝ × TangentSpace I x) :=
+    ((Basis.singleton (Fin 1) ℝ).prod c).reindex finSumFinEquiv
+  have hB₀ : B (Fin.castAdd m 0) = ((1 : ℝ), 0) := by
+    simp only [B, Basis.prod_reindex_finSumFinEquiv_castAdd, Basis.singleton_apply]
+  have hB₁ (j) : B (Fin.natAdd 1 j) = ((0 : ℝ), c j) := by
+    simp only [B, Basis.coe_prod_reindex_finSumFinEquiv, Fin.append_right]
+  -- The differential of `(t, x) ↦ [t, x]` carries the product basis `B` to `b`.
+  have hB (i) : mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x) (B i) = b i := by
+    refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i
+    · rw [Subsingleton.elim j 0, hb₀, Manifold.tangentSpaceProdEquiv_symm_apply]
+      exact congrArg _ hB₀
+    · rw [hb₁, mfderiv_mk_apply φ (by simp), Manifold.tangentSpaceProdEquiv_symm_apply]
+      exact congrArg _ (hB₁ j)
+  refine ((isOrientationPreservingAt_iff_of_basis (f := uncurry (mk φ)) (x := (t, x)) B b hB).1
+    (isOrientationPreservingAt_uncurry_mk φ o hφ (t, x))).symm.trans ?_
+  exact (orientation_eq_orientationAt_prod_iff (x := (t, x)) _ o
+    (Basis.singleton (Fin 1) ℝ) c).trans (iff_true_left (orientationAt_real t).symm)
 
 omit hφ
 
