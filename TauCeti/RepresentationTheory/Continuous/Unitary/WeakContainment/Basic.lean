@@ -46,6 +46,9 @@ instead by the kernels of the integrated representations.
 ## Main declarations
 
 * `ContRepresentation.diagonalCoeffSums`: the finite sums of diagonal coefficients of a family.
+* `ContRepresentation.diagonalCoeffSums_congr` and
+  `ContRepresentation.UnitarilyEquivalent.exists_sum_inner_apply_eq`: invariance of these sums under
+  unitary equivalence.
 * `ContRepresentation.WeaklyContainedInFamily` and `ContRepresentation.WeaklyContainedIn`: weak
   containment in a family and in a representation, with
   `ContRepresentation.weaklyContainedInFamily_iff` and `ContRepresentation.weaklyContainedIn_iff`
@@ -168,6 +171,14 @@ theorem diagonalCoeffSums_congr {H' : ι → Type*} [∀ i, NormedAddCommGroup (
     exact funext hw' ▸ inner_apply_mem_diagonalCoeffSums π' i w'
   · obtain ⟨w', -, hw'⟩ := (h i).symm.exists_norm_eq_and_inner_eq w
     exact funext hw' ▸ inner_apply_mem_diagonalCoeffSums π i w'
+
+/-- Unitarily equivalent representations have the same finite sums of diagonal coefficients, written
+out: every such sum of `σ` is such a sum of `τ`, with the same index type. -/
+theorem UnitarilyEquivalent.exists_sum_inner_apply_eq [Fintype κ] {τ : ContRepresentation 𝕜 G W}
+    (h : σ.UnitarilyEquivalent τ) (v : κ → V) :
+    ∃ w : κ → W, ∀ g, ∑ j, ⟪w j, τ g (w j)⟫_𝕜 = ∑ j, ⟪v j, σ g (v j)⟫_𝕜 := by
+  choose f _ hf using h.exists_norm_eq_and_inner_eq
+  exact ⟨f ∘ v, fun g ↦ by simp only [Function.comp_apply, hf]⟩
 
 /-- The finite sums of diagonal coefficients of strongly continuous representations are
 continuous. -/
