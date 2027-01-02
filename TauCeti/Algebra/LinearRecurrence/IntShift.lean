@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Group.ForwardDiff.Basic
 public import TauCeti.LinearAlgebra.Pi.Iterate
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Reverse.Eval
 
 /-!
 # The shift on functions on `ℤ`
@@ -81,12 +82,10 @@ theorem Polynomial.aeval_funLeft_add_one_reflect_apply {R M : Type*} [CommSemiri
     [AddCommMonoid M] [Module R M] {p : R[X]} {d : ℕ} (hp : p.natDegree ≤ d) (g : ℤ → M) (n : ℤ) :
     aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) (p.reflect d) g n =
       ∑ i ∈ Finset.range (d + 1), p.coeff i • g (n + d - i) := by
-  have hd : (p.reflect d).natDegree < d + 1 :=
-    Nat.lt_succ_of_le (natDegree_reflect_le.trans (max_le le_rfl hp))
-  rw [aeval_eq_sum_range' hd, ← Finset.sum_range_reflect, LinearMap.sum_apply, Finset.sum_apply]
+  rw [aeval_reflect_eq_sum_range hp, LinearMap.sum_apply, Finset.sum_apply]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : i ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  simp [coeff_reflect, Nat.sub_sub_self hi, Nat.cast_sub hi, add_sub_assoc]
+  simp [Nat.cast_sub hi, add_sub_assoc]
 
 namespace TauCeti
 
