@@ -220,6 +220,17 @@ lemma LocalOrientation.coe_map {M N : Type w} [TopologicalSpace M] [TopologicalS
       (TopPair.singularHomologyMap e.hom (ModuleCat.of ℤ (ULift.{w} ℤ)) d).hom z.val :=
   (rfl)
 
+/-- Transport of local orientations along a pair isomorphism commutes with changing the degree
+by an equality. -/
+lemma LocalOrientation.map_cast {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]
+    {x : M} {y : N} {d d' : ℕ} (h : d = d') (z : LocalOrientation M x d)
+    (e : TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)) ≅
+      TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))) :
+    (cast (congrArg (LocalOrientation M x) h) z).map e =
+      cast (congrArg (LocalOrientation N y) h) (z.map e) := by
+  subst d'
+  rfl
+
 /-- Transport along an isomorphism of pairs commutes with reversal of local orientations. -/
 @[simp]
 lemma LocalOrientation.map_neg {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]

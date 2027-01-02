@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.StandardLinear
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
@@ -69,7 +70,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Module
+open CategoryTheory Limits Module Set Topology Filter
 
 universe w
 
@@ -122,6 +123,26 @@ theorem projective_singularHomology_complSingleton (n : ℕ) :
   · exact Projective.of_iso (singularHomologyComplSingletonFinrankIso R φ hx).symm inferInstance
   · exact (isZero_singularHomology_complSingleton_of_ne R φ hx rfl hn).projective
 
+include hx in
+/-- Local homology of a neighbourhood of a point with a finite-dimensional real chart is
+projective for projective coefficients. The neighbourhood need not be open. -/
+theorem _root_.ModuleCat.projective_singularHomology_complSingleton_subtype_of_mem_nhds
+    {U : Set M} (hU : U ∈ 𝓝 x) (n : ℕ) :
+    Projective ((TopPair.ofSubset
+      ({(⟨x, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set (TopCat.of U))).singularHomology R n) := by
+  let j : C(↥(interior U), U) := ⟨Set.inclusion interior_subset, continuous_inclusion _⟩
+  let i := ContinuousMap.subtypeVal U
+  let z : ↥(interior U) := ⟨x, mem_interior_iff_mem_nhds.mpr hU⟩
+  have hj : IsOpenEmbedding j :=
+    Topology.IsOpenEmbedding.inclusion interior_subset
+      (isOpen_interior.preimage continuous_subtypeVal)
+  have hij : IsOpenEmbedding (i ∘ j) := isOpen_interior.isOpenEmbedding_subtypeVal
+  have hi : i ⁻¹' {i (j z)} ⊆ {j z} := fun _ hy ↦ Subtype.ext hy
+  have : IsIso (localHomologyMap R i hi n) :=
+    isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp R (j := j) hj i hij z hi n
+  exact Projective.of_iso (asIso (localHomologyMap R i hi n)).symm
+    (projective_singularHomology_complSingleton R φ hx n)
+
 /-- **Local cohomology is the dual of local homology**: at a point with a chart to a
 finite-dimensional real normed space, the relative Kronecker map is a `k`-linear equivalence
 `Hⁿ(M, M ∖ {x}; R, N) ≃ₗ[k] (Hₙ(M, M ∖ {x}; R) ⟶ N)`, for projective coefficients `R`. -/
@@ -171,15 +192,20 @@ include hx in
 /-- **Local cohomology vanishes outside the dimension**: at a point with a chart to a real normed
 space of finite dimension `d`, the local cohomology `Hⁿ(M, M ∖ {x}; R, N)` vanishes for `n ≠ d`,
 for projective coefficients `R` and any coefficient module `N`. -/
-theorem isZero_singularCohomology_complSingleton_of_ne {d n : ℕ} (h : finrank ℝ E = d)
+theorem isZero_singularCohomology_complSingleton_of_ne [Linear k (ModuleCat.{w} k)]
+    {d n : ℕ} (h : finrank ℝ E = d)
     (hn : n ≠ d) :
     IsZero ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology R k N n) := by
   have hZ := isZero_singularHomology_complSingleton_of_ne R φ hx h hn
+  have := projective_singularHomology_complSingleton R φ hx
   have : Subsingleton
       ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomology R n ⟶ N) :=
     ⟨fun f g ↦ hZ.eq_of_src f g⟩
-  exact ModuleCat.isZero_of_subsingleton _ |>.of_iso
-    (singularCohomologyComplSingletonKroneckerEquiv R N φ hx n).toModuleIso
+  have : Subsingleton
+      ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology R k N n) :=
+    (TopPair.singularKronecker_bijective_of_projective_homology
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))) R N n).1.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
 
 /-- **Local cohomology in the top degree**: at a point with a chart to a real normed space of
 dimension `d`, the local cohomology `Hᵈ(M, M ∖ {x}; R, N)` is `Hom(R, N)`, for projective
