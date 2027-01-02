@@ -18,7 +18,7 @@ import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 /-!
 # The chain bound for the Rényi divergence
 
-Let `μ`, `ν` be finite measures on `X` and `κ`, `η` Markov kernels from `X` to `Y`. If the Rényi
+Let `μ`, `ν` be σ-finite measures on `X` and `κ`, `η` Markov kernels from `X` to `Y`. If the Rényi
 divergence of order `α > 0` of `κ x` from `η x` is at most `c` for `μ`-almost every `x`, then the
 divergence of the joint laws satisfies `D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`. This is the
 computation behind the adaptive composition of mechanisms in Rényi differential privacy.
@@ -40,14 +40,14 @@ At order `2` the bound cannot be improved in general to `D_2(μ ‖ ν)` plus th
 
 ## Main statements
 
-* `TauCeti.renyiDiv_compProd_le`: the chain bound, for finite measures and Markov kernels on
+* `TauCeti.renyiDiv_compProd_le`: the chain bound, for σ-finite measures and Markov kernels on
   arbitrary measurable spaces, and orders `α > 0`.
 
 ## References
 
 * Ilya Mironov, *Rényi differential privacy*, CSF 2017, arXiv:1702.07476, version 3: Proposition 1,
   p. 4, and the computation in its proof. The source treats `α > 1` and probability laws with
-  densities on the output spaces, with a bound for every `x`. Here every `α > 0`, finite measures
+  densities on the output spaces, with a bound for every `x`. Here every `α > 0`, σ-finite measures
   and a bound for `μ`-almost every `x` are allowed, and there is no hypothesis on the measurable
   spaces.
 -/
@@ -154,33 +154,36 @@ private theorem renyiDiv_compProd_le_of_isProbabilityMeasure {α : ℝ} (hα : 0
   exact (renyiDiv_map_le α _ _ hr.aemeasurable hr.aemeasurable).trans hx
 
 /-- **Chain bound** for the Rényi divergence of composition-products (Mironov, proof of
-Proposition 1): for finite measures `μ`, `ν` on `X`, Markov kernels `κ`, `η` from `X` to `Y`, an
+Proposition 1): for σ-finite measures `μ`, `ν` on `X`, Markov kernels `κ`, `η` from `X` to `Y`, an
 order `α > 0` and `c ∈ [0, ∞]`, if `D_α(κ x ‖ η x) ≤ c` for `μ`-almost every `x`, then
 `D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`. The measurable spaces `X` and `Y` are arbitrary.
 
 The kernels must have total mass `1`: the divergence compares normalized measures, and the
 normalization of `μ ⊗ₘ κ` is that of `μ` composed with `κ` only for such kernels. -/
-theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 < α) (μ ν : Measure X) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 < α) (μ ν : Measure X) [SigmaFinite μ]
+    [SigmaFinite ν] (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
     (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
     renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv α μ ν + c := by
-  have hnorm (ρ : Measure X) [IsFiniteMeasure ρ] (θ : Kernel X Y) [IsMarkovKernel θ] :
+  have hnorm (ρ : Measure X) [SFinite ρ] (θ : Kernel X Y) [IsMarkovKernel θ] :
       ((ρ ⊗ₘ θ) univ)⁻¹ • (ρ ⊗ₘ θ) = ((ρ univ)⁻¹ • ρ) ⊗ₘ θ := by
     rw [Measure.compProd_smul_left, Measure.compProd_apply_univ]
-  rcases eq_zero_or_neZero μ with rfl | hμ
+  -- At positive orders, only the normalized measures matter. They are probability measures or `0`.
+  rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα.ne' μ ν,
+    ← renyiDiv_inv_measure_univ_smul_of_ne_zero hα.ne' (μ ⊗ₘ κ), hnorm μ κ, hnorm ν η]
+  have hc' : ∀ᵐ x ∂((μ univ)⁻¹ • μ), renyiDiv α (κ x) (η x) ≤ c := Measure.ae_smul_measure hc _
+  rcases eq_zero_or_isProbabilityMeasure ((μ univ)⁻¹ • μ) with hμ | hμ
   · -- Both sides are `∞`, except at the order `1`, where both are the mass of the normalized `ν`.
-    rw [Measure.compProd_zero_left]
+    rw [hμ, Measure.compProd_zero_left]
     rcases eq_or_ne α 1 with rfl | hα₁
-    · rw [renyiDiv_one_def, renyiDiv_one_def, hnorm ν η]
-      simp [Measure.compProd_apply_univ]
-    · rw [renyiDiv_zero_measure_left hα₁ ν, top_add]
+    · simp only [renyiDiv_one_def, hnorm, smul_zero, klDiv_zero_left]
+      rw [Measure.compProd_apply_univ]
+      exact le_self_add
+    · rw [renyiDiv_zero_measure_left hα₁ ((ν univ)⁻¹ • ν), top_add]
       exact le_top
-  rcases eq_zero_or_neZero ν with rfl | hν
-  · rw [renyiDiv_zero_measure_right α μ, top_add]
+  rcases eq_zero_or_isProbabilityMeasure ((ν univ)⁻¹ • ν) with hν | hν
+  · rw [hν, renyiDiv_zero_measure_right α ((μ univ)⁻¹ • μ), top_add]
     exact le_top
-  rw [← renyiDiv_inv_measure_univ_smul α μ ν,
-    ← renyiDiv_inv_measure_univ_smul α (μ ⊗ₘ κ) (ν ⊗ₘ η), hnorm μ κ, hnorm ν η]
-  exact renyiDiv_compProd_le_of_isProbabilityMeasure hα _ _ κ η (Measure.ae_smul_measure hc _)
+  exact renyiDiv_compProd_le_of_isProbabilityMeasure hα _ _ κ η hc'
 
 /-! ### Examples -/
 

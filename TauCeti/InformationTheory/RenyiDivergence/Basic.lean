@@ -78,7 +78,7 @@ Negative orders are not used. For them the truncation by `ENNReal.ofReal` makes 
   of a pair of probability measures is the product of those of two pairs of probability measures,
   its divergence is the sum of theirs.
 * `isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`: if the divergence of order
-  `α ≠ 0, 1` of finite measures is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a
+  `α ≠ 1` of σ-finite measures is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a
   probability measure.
 
 ## References
@@ -214,6 +214,16 @@ theorem renyiDiv_inv_measure_univ_smul (α : ℝ) (P Q : Measure X) [IsFiniteMea
   obtain ⟨c, hc₀, hc, hP⟩ := exists_inv_measure_univ_smul_eq P
   obtain ⟨d, hd₀, hd, hQ⟩ := exists_inv_measure_univ_smul_eq Q
   rw [hP, hQ, renyiDiv_smul_smul α P Q hc₀ hc hd₀ hd]
+
+/-- At an order `α ≠ 0`, the Rényi divergence of arbitrary measures is that of the normalized
+measures. The order `0` is excluded because `renyiDiv 0 P Q` is read from the density `dP/dQ`. -/
+theorem renyiDiv_inv_measure_univ_smul_of_ne_zero {α : ℝ} (hα : α ≠ 0) (P Q : Measure X) :
+    renyiDiv α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q) = renyiDiv α P Q := by
+  have hidem (R : Measure X) : (((R univ)⁻¹ • R) univ)⁻¹ • (R univ)⁻¹ • R = (R univ)⁻¹ • R := by
+    rcases eq_zero_or_isProbabilityMeasure ((R univ)⁻¹ • R) with h | _
+    · rw [h, smul_zero]
+    · rw [inv_measure_univ_smul_eq_self]
+  simp only [renyiDiv, ite_eq_right hα, hidem]
 
 end Scaling
 
@@ -547,15 +557,30 @@ theorem renyiDiv_zero_eq_zero_iff [IsFiniteMeasure P] [IsFiniteMeasure Q] [NeZer
 
 end Zero
 
-/-- If the Rényi divergence of order `α ≠ 0, 1` of `P` from `Q` is finite, for finite measures, the
+/-- If the Rényi divergence of order `α ≠ 1` of `P` from `Q` is finite, for σ-finite measures, the
 geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it gives a
 probability measure. -/
 theorem isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity {α : ℝ} {P Q : Measure X}
-    [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] (hα₀ : α ≠ 0) (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
+    [SigmaFinite P] [SigmaFinite Q] (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
     IsProbabilityMeasure
       ((hellingerIntegral α P Q)⁻¹ • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) := by
-  obtain ⟨h0, htop⟩ := (renyiDiv_ne_top_iff hα₀ hα).mp hD
+  -- A finite divergence forces the Hellinger integral to be nonzero and finite.
+  obtain ⟨h0, htop⟩ : hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
+    have hQ : Q univ ≠ ∞ := fun h ↦ hD <| by
+      rcases eq_or_ne α 0 with rfl | hα₀
+      · simp [renyiDiv_zero_def, h]
+      rw [renyiDiv_def_of_ne hα₀ hα, h, ENNReal.inv_top, zero_smul]
+      exact ite_eq_left (hellingerIntegral_zero_right_eq_zero_or_eq_top hα _)
+    have : IsFiniteMeasure Q := ⟨hQ.lt_top⟩
+    rcases eq_or_ne α 0 with rfl | hα₀
+    · refine ⟨fun h ↦ hD ?_, by simp [hQ]⟩
+      rw [hellingerIntegral_zero, Measure.measure_univ_eq_zero] at h
+      simp [renyiDiv_zero_def, h]
+    have hP : P univ ≠ ∞ := fun h ↦ hD <| by
+      rw [renyiDiv_def_of_ne hα₀ hα, h, ENNReal.inv_top, zero_smul]
+      exact ite_eq_left (hellingerIntegral_zero_left_eq_zero_or_eq_top hα₀ _)
+    have : IsFiniteMeasure P := ⟨hP.lt_top⟩
+    exact (renyiDiv_ne_top_iff hα₀ hα).mp hD
   constructor
   rw [smul_apply, withDensity_apply _ .univ, Measure.restrict_univ, smul_eq_mul,
     ← hellingerIntegral_eq_lintegral_rnDeriv_rpow
