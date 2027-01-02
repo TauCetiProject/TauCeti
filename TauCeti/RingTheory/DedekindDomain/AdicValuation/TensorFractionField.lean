@@ -130,17 +130,6 @@ theorem adicCompletionIntegersTensorEquiv_mem_iff {y : v.adicCompletionIntegers 
     rw [AlgEquiv.commutes, ValuationSubring.algebraMap_apply]
     exact c.property
 
-/-- Under the isomorphism `𝒪_v ⊗[A] K ≃ K_v`, the completion of an `A`-submodule of `K` is the
-`𝒪_v`-submodule of `K_v` it generates. -/
-theorem map_adicCompletionIntegersTensorEquiv_baseChange (I : Submodule A K) :
-    (I.baseChange (v.adicCompletionIntegers K)).map
-        (adicCompletionIntegersTensorEquiv K v).toLinearMap =
-      Submodule.span (v.adicCompletionIntegers K) (algebraMap K (v.adicCompletion K) '' I) := by
-  rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe, ← Set.image_comp]
-  congr 2
-  ext x
-  simp
-
 variable (K v) in
 /-- **The completion `K_v` is the pushout of `𝒪_v` and `K` over `A`.** -/
 theorem isPushout_adicCompletionIntegers :
@@ -178,6 +167,26 @@ end BaseChange
 
 end IsDedekindDomain.HeightOneSpectrum
 
+namespace Submodule
+
+open IsDedekindDomain HeightOneSpectrum
+
+variable {A : Type*} [CommRing A] [IsDedekindDomain A] {K : Type*} [Field K] [Algebra A K]
+  [IsFractionRing A K] {v : HeightOneSpectrum A}
+
+/-- Under the isomorphism `𝒪_v ⊗[A] K ≃ K_v`, the completion of an `A`-submodule of `K` is the
+`𝒪_v`-submodule of `K_v` it generates. -/
+theorem map_adicCompletionIntegersTensorEquiv_baseChange (I : Submodule A K) :
+    (I.baseChange (v.adicCompletionIntegers K)).map
+        (adicCompletionIntegersTensorEquiv K v).toLinearMap =
+      span (v.adicCompletionIntegers K) (algebraMap K (v.adicCompletion K) '' I) := by
+  rw [baseChange_eq_span, map_span, map_coe, ← Set.image_comp]
+  congr 2
+  ext x
+  simp
+
+end Submodule
+
 namespace TauCeti
 
 open IsDedekindDomain HeightOneSpectrum
@@ -194,8 +203,8 @@ theorem eq_iff_forall_span_adicCompletionIntegers_eq (hA : ¬IsField A) {I J : S
         Submodule.span (v.adicCompletionIntegers K) (algebraMap K (v.adicCompletion K) '' J) := by
   rw [eq_iff_forall_baseChange_adicCompletionIntegers_eq K hA]
   refine forall_congr' fun v ↦ ?_
-  rw [← map_adicCompletionIntegersTensorEquiv_baseChange,
-    ← map_adicCompletionIntegersTensorEquiv_baseChange]
+  rw [← I.map_adicCompletionIntegersTensorEquiv_baseChange,
+    ← J.map_adicCompletionIntegersTensorEquiv_baseChange]
   exact (Submodule.map_injective_of_injective
     (adicCompletionIntegersTensorEquiv K v).injective).eq_iff.symm
 

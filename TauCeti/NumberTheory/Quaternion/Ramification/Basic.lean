@@ -77,9 +77,10 @@ number of ramified places is even.
   `TauCeti.QuaternionAlgebra.ramifiedPrimes_eq_empty_iff`: over `ℚ`, ramification at a prime `p`
   is ramification at the finite place above `p`, and `ramifiedPrimes` records the corresponding
   finite set of primes.
-* `TauCeti.QuaternionAlgebra.isDomain_adicCompletion_iff_isRamifiedAtPrime`: over `ℚ`, the
-  completion at a prime ideal of `ℤ`, or of any other ring of integers of `ℚ` such as `𝓞 ℚ`, is a
-  division algebra exactly when the algebra is ramified at the corresponding prime number.
+* `IsDedekindDomain.HeightOneSpectrum.isDomain_quaternionAlgebra_iff_isRamifiedAtPrime`:
+  over `ℚ`, the completion at a prime ideal of `ℤ`, or of any other ring of integers of `ℚ` such as
+  `𝓞 ℚ`, is a division algebra exactly when the algebra is ramified at the corresponding prime
+  number.
 
 ## References
 
@@ -403,10 +404,10 @@ theorem isRamifiedAtPrime_natGenerator_iff (v : HeightOneSpectrum (𝓞 ℚ)) :
 prime ideal of `R` is a division algebra exactly when `ℍ[ℚ,a,b]` is ramified at the corresponding
 prime number. The parameters are stated up to equality because the completion has two `ℚ`-algebra
 structures, which agree only propositionally. -/
-theorem isDomain_adicCompletion_iff_isRamifiedAtPrime {R : Type*} [CommRing R]
-    [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ] [IsIntegralClosure R ℤ ℚ]
-    (v : HeightOneSpectrum R) {x y : v.adicCompletion ℚ} (hx : x = ((a : ℚ) : v.adicCompletion ℚ))
-    (hy : y = ((b : ℚ) : v.adicCompletion ℚ)) :
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.isDomain_quaternionAlgebra_iff_isRamifiedAtPrime
+    {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+    [IsIntegralClosure R ℤ ℚ] (v : HeightOneSpectrum R) {x y : v.adicCompletion ℚ}
+    (hx : x = ((a : ℚ) : v.adicCompletion ℚ)) (hy : y = ((b : ℚ) : v.adicCompletion ℚ)) :
     IsDomain ℍ[v.adicCompletion ℚ,x,y] ↔
       IsRamifiedAtPrime a b (Rat.HeightOneSpectrum.natGenerator v) := by
   let : Invertible (2 : v.adicCompletion ℚ) := invertibleOfNonzero two_ne_zero

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Quaternion.Discriminant
 public import TauCeti.NumberTheory.Quaternion.Order.Basic
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The trace discriminant of a lattice in a quaternion algebra
@@ -250,16 +251,11 @@ theorem eq_of_le_of_latticeDiscr_eq (h : I ≤ J) (bI : Basis (Fin 4) R I) (bJ :
     simpa only [d, discr_eq_gramDet, Basis.det_apply, x, Function.comp_def, subtype_apply,
       coe_inclusion] using
       BilinForm.gramDet_comp_eq_det_toMatrix_sq_mul (reducedTraceForm c₁ c₂ c₃) J.subtype bJ x
-  rw [latticeDiscr_eq_span_singleton bI, hL] at heq
-  obtain ⟨r, hr⟩ := mem_span_singleton.1 (heq ▸ mem_span_singleton_self d)
-  have hunit : IsUnit (bJ.det x) := by
-    refine IsUnit.of_mul_eq_one (bJ.det x * r) (hinj ?_)
-    refine mul_right_cancel₀ hd ?_
-    rw [hdet, Algebra.smul_def] at hr
-    rw [map_mul, map_mul, map_one]
-    linear_combination hr
+  rw [latticeDiscr_eq_span_singleton bI, hL, hdet, ← map_pow, ← Algebra.smul_def,
+    span_singleton_smul_eq_iff_isUnit fun r hr => hinj (mul_right_cancel₀ hd (by
+      rw [← Algebra.smul_def, hr, map_one, one_mul])), isUnit_pow_iff two_ne_zero] at heq
   refine le_antisymm h fun y hy => ?_
-  have hspan := ((Basis.is_basis_iff_det bJ).2 hunit).2
+  have hspan := ((Basis.is_basis_iff_det bJ).2 heq).2
   have hy' : (⟨y, hy⟩ : J) ∈ span R (Set.range x) := hspan ▸ mem_top
   have hle : span R (Set.range x) ≤ I.comap J.subtype :=
     span_le.2 (Set.range_subset_iff.2 fun i => (bI i).property)

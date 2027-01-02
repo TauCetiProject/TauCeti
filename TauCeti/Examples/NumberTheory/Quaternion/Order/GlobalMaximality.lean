@@ -85,8 +85,8 @@ theorem latticeCubic_orderSix :
   norm_num [Matrix.det_fin_three]
 
 /-- The reduced discriminant of `O₆`, as a natural number, is `6`. -/
-theorem discrdNat_orderSix : discrdNat orderSix = 6 :=
-  (discrdNat_eq_iff isOrder_orderSix).2 (by exact_mod_cast latticeCubic_orderSix)
+theorem discrdNat_orderSix : orderSix.discrdNat = 6 :=
+  (Subalgebra.discrdNat_eq_iff isOrder_orderSix).2 (by exact_mod_cast latticeCubic_orderSix)
 
 /-- `O₆` is a maximal order of `ℍ[ℚ,3,-1]`: its reduced discriminant `6` is that of the algebra. -/
 theorem isMaximalOrder_orderSix : IsMaximalOrder ℚ orderSix :=
