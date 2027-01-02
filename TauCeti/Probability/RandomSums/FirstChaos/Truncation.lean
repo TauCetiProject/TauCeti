@@ -201,6 +201,12 @@ theorem enorm_truncation_apply_eq_eLpNorm (f : Lp E p μ) :
   exact enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i)
     fun i : ι ↦ ∫ ω, conj (b i ω) • f ω ∂μ
 
+/-- The truncation to no coordinates has norm zero. -/
+@[simp]
+theorem enorm_truncation_empty : ‖h.truncation E ∅‖ₑ = 0 :=
+  nonpos_iff_eq_zero.1 <| ContinuousLinearMap.opENorm_le_bound _ fun f ↦ by
+    simp [enorm_truncation_apply_eq_eLpNorm]
+
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
 theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
