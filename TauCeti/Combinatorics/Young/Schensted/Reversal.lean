@@ -9,6 +9,8 @@ public import TauCeti.Combinatorics.Young.DualRSK
 public import TauCeti.Combinatorics.Young.RSK
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 import TauCeti.Combinatorics.Young.Schensted.ColumnInsertion
+import TauCeti.Combinatorics.Young.Schensted.Symmetry
+import TauCeti.Data.List.OfFn
 
 /-!
 # The insertion tableau of a reversed word
@@ -25,8 +27,18 @@ For a list of pairs whose bottom word has no repeated letters, dual RSK is ordin
 (`List.Nodup.dualRSK_eq_robinsonSchenstedKnuth`). So reversing a word without repeated letters
 transposes its insertion tableau (`List.Nodup.robinsonSchensted_reverse_fst`) and its shape
 (`List.Nodup.wordShape_reverse`). This can fail for words with repeated letters: `0 0` is its own
-reversal, and its insertion tableau is a row of two cells. For a permutation `σ` of `Fin n`, the
-reversed word is that of `σ * Fin.revPerm` (`Equiv.Perm.map_val_toRows_rsk_mul_revPerm`).
+reversal, and its insertion tableau is a row of two cells. It follows that reversing words without
+repeated letters preserves and reflects Knuth equivalence (`List.Nodup.knuthEquiv_reverse_iff`).
+
+The recording word of the reversal is not determined as directly, but for words without repeated
+letters it depends only on the recording word of the original
+(`List.Nodup.robinsonSchensted_reverse_snd_eq_iff`). Two words have the same recording word exactly
+when the permutations that sort them are Knuth equivalent, and reversing the words replaces every
+letter `i` of these permutations by `n - 1 - i`, which preserves the Knuth equivalence of words
+without repeated letters (`List.KnuthEquiv.map_of_strictAnti`).
+
+For a permutation `σ` of `Fin n`, the reversed word is that of `σ * Fin.revPerm`
+(`Equiv.Perm.map_val_toRows_rsk_mul_revPerm`).
 
 ## References
 
@@ -44,7 +56,10 @@ reversed word is that of `σ * Fin.revPerm` (`Equiv.Perm.map_val_toRows_rsk_mul_
   `EnumerativeCombinatorics.rskShape_eq_transpose_rskShape_mul_revPerm` in
   `EnumerativeCombinatorics/YoungTableau/RowColumnInsertion.lean`. The proofs there compare row and
   column insertion of distinct letters; here they go through dual RSK, for which the comparison
-  holds without this restriction.
+  holds without this restriction. `List.Nodup.knuthEquiv_reverse_iff` corresponds to
+  `EnumerativeCombinatorics.KnuthEquiv.reverse` in the same file, which reverses each move of a
+  Knuth equivalence defined by moves of three distinct letters; here it follows from the insertion
+  tableaux.
 -/
 
 public section
@@ -88,6 +103,44 @@ theorem Nodup.wordShape_reverse {w : List β} (hw : w.Nodup) :
   YoungDiagram.rowLen_injective <| funext fun j => by
     rw [rowLen_wordShape, YoungDiagram.rowLen_transpose, colLen_wordShape,
       hw.robinsonSchensted_reverse_fst]
+
+/-- **A word without repeated letters is Knuth equivalent to another word exactly when the reversed
+words are Knuth equivalent.** This fails for words with repeated letters: `0 1 0 ≡ 1 0 0`, but
+`0 1 0` and `0 0 1` are not Knuth equivalent. -/
+theorem Nodup.knuthEquiv_reverse_iff {v w : List β} (hv : v.Nodup) :
+    KnuthEquiv v.reverse w.reverse ↔ KnuthEquiv v w := by
+  have key {v w : List β} (hv : v.Nodup) (h : KnuthEquiv v w) :
+      KnuthEquiv v.reverse w.reverse := by
+    have hw : w.Nodup := h.perm.nodup_iff.mp hv
+    rw [knuthEquiv_iff_robinsonSchensted_fst_eq] at h ⊢
+    rw [hv.robinsonSchensted_reverse_fst, hw.robinsonSchensted_reverse_fst, h]
+  exact ⟨fun h => by simpa using key (nodup_reverse.mpr hv) h, key hv⟩
+
+/-- **Two words without repeated letters have the same recording word exactly when the reversed
+words do.** The two words need not have letters in the same linear order. This fails for words with
+repeated letters: `0 0` and `0 1` have the same recording word, but `0 0` and `1 0` do not. -/
+theorem Nodup.robinsonSchensted_reverse_snd_eq_iff [LinearOrder α] {v : List α} {w : List β}
+    (hv : v.Nodup) (hw : w.Nodup) :
+    (robinsonSchensted v.reverse).2 = (robinsonSchensted w.reverse).2 ↔
+      (robinsonSchensted v).2 = (robinsonSchensted w).2 := by
+  have key {v : List α} {w : List β} (hv : v.Nodup) (hw : w.Nodup)
+      (h : (robinsonSchensted v).2 = (robinsonSchensted w).2) :
+      (robinsonSchensted v.reverse).2 = (robinsonSchensted w.reverse).2 := by
+    obtain ⟨n, v, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), ofFn f = v := ⟨_, v.get, ofFn_get v⟩
+    obtain ⟨m, w, rfl⟩ : ∃ (m : ℕ) (f : Fin m → β), ofFn f = w := ⟨_, w.get, ofFn_get w⟩
+    obtain rfl : n = m := by simpa using congrArg length h
+    rw [nodup_ofFn] at hv hw
+    have hrev : (Fin.rev : Fin n → Fin n) = ⇑(Fin.revPerm : Equiv.Perm (Fin n)) := by
+      ext; simp
+    -- Reversing a word composes the permutation that sorts it with `Fin.rev`.
+    have hsort (σ : Equiv.Perm (Fin n)) :
+        ofFn ((Fin.revPerm : Equiv.Perm (Fin n))⁻¹ * σ) = (ofFn σ).map Fin.rev := by
+      simp [map_ofFn, Function.comp_def]
+    rw [reverse_ofFn, reverse_ofFn, robinsonSchensted_ofFn_snd_eq_iff, hrev,
+      Tuple.sort_comp_perm hv, Tuple.sort_comp_perm hw, hsort, hsort]
+    exact (robinsonSchensted_ofFn_snd_eq_iff.mp h).map_of_strictAnti Fin.rev_strictAnti
+      (nodup_ofFn.mpr (Tuple.sort v).injective)
+  exact ⟨fun h => by simpa using key (nodup_reverse.mpr hv) (nodup_reverse.mpr hw) h, key hv hw⟩
 
 end List
 

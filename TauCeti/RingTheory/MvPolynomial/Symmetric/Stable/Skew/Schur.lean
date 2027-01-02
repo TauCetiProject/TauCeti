@@ -74,6 +74,9 @@ coefficients of the coproduct of a Schur function in the Schur basis:
 * `TauCeti.SymmetricFunction.skewSchur_eq_sum`,
   `TauCeti.SymmetricFunction.skewSchur_eq_sum_natCard_lrTableau`: for `n + |μ| = |λ|`,
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
+* `TauCeti.SymmetricFunction.hallInner_of_stableSchur_skewSchur`: `⟨s_ν, s_(λ/μ)⟩ = c^λ_(μν)`;
+  `TauCeti.SymmetricFunction.hallInner_skewSchur_skewSchur`: for `n + |μ| = |λ|`,
+  `⟨s_(λ/μ), s_(λ'/μ')⟩ = ∑_ν c^λ_(μν) c^λ'_(μ'ν)` over the partitions `ν` of `n`.
 * `TauCeti.SymmetricFunction.skewSchur_apply_eq_zero`: `s_(λ/μ)` is homogeneous of degree
   `|λ| - |μ|`.
 * `TauCeti.SymmetricFunction.of_skewSchur_apply`: `s_(λ/μ)` is its component in degree
@@ -210,6 +213,32 @@ theorem skewSchur_eq_sum_natCard_lrTableau {inner outer : YoungDiagram} {n : ℕ
     ← of_stableSchur_toPartition outer hd]
   simp_rw [← Nat.cast_smul_eq_nsmul R]
   rw [hallInner_of_stableSchur_sum_smul, ite_eq_left (Finset.mem_univ _), ofPartition_toPartition]
+
+/-- **Pairing a Schur function with a skew Schur function gives a Littlewood–Richardson
+coefficient**: `⟨s_ν, s_(λ/μ)⟩ = c^λ_(μν)`. This holds for diagrams `μ` and `λ` of any sizes: both
+sides vanish unless `|λ| = |μ| + |ν|`. -/
+theorem hallInner_of_stableSchur_skewSchur {n : ℕ} (ν : n.Partition) (inner outer : YoungDiagram) :
+    hallInner R (of _ n (stableSchur R ν)) (skewSchur R inner outer) =
+      Nat.card (LRTableau inner outer (ofPartition ν)) := by
+  by_cases h : n + inner.card = outer.card
+  · rw [skewSchur_eq_sum_natCard_lrTableau h]
+    simp_rw [← Nat.cast_smul_eq_nsmul R]
+    rw [hallInner_of_stableSchur_sum_smul, ite_eq_left (Finset.mem_univ _)]
+  · have : IsEmpty (LRTableau inner outer (ofPartition ν)) :=
+      isEmpty_lrTableau_of_card_ne (by rw [card_ofPartition]; omega)
+    rw [hallInner_of_left, skewSchur_apply_eq_zero h, map_zero, Nat.card_of_isEmpty, Nat.cast_zero]
+
+/-- **The Hall inner product of two skew Schur functions**: if `n + |μ| = |λ|`, then
+`⟨s_(λ/μ), s_(λ'/μ')⟩ = ∑_ν c^λ_(μν) c^λ'_(μ'ν)`, the sum running over the partitions `ν` of `n`.
+The diagrams `μ'` and `λ'` may have any sizes: both sides vanish unless `n + |μ'| = |λ'|`. -/
+theorem hallInner_skewSchur_skewSchur {inner outer : YoungDiagram} {n : ℕ}
+    (h : n + inner.card = outer.card) (inner' outer' : YoungDiagram) :
+    hallInner R (skewSchur R inner outer) (skewSchur R inner' outer') =
+      ∑ ν : n.Partition, (Nat.card (LRTableau inner outer (ofPartition ν)) : R) *
+        Nat.card (LRTableau inner' outer' (ofPartition ν)) := by
+  rw [skewSchur_eq_sum_natCard_lrTableau h, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun ν _ => ?_
+  rw [map_nsmul, LinearMap.smul_apply, hallInner_of_stableSchur_skewSchur, nsmul_eq_mul]
 
 /-- **A skew Schur function vanishes unless the inner diagram is contained in the outer one**:
 `s_(λ/μ) = 0` when `μ ≰ λ`, even when `|μ| ≤ |λ|`. -/

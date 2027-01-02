@@ -18,9 +18,10 @@ import TauCeti.Data.List.OfFn
 The row word of a standard Young tableau records the row containing each label, in increasing
 order of labels. It is a lattice word: every prefix contains at least as many entries in row `i`
 as in row `i + 1`. Conversely, a lattice word with `μ.rowLen i` occurrences of each letter `i`
-determines a unique standard tableau of shape `μ`. For `k < μ.card`, the number of letters `i`
-among the first `k` letters is the length of row `i` in the diagram of the cells labelled below `k`
-(`TauCeti.StandardYoungTableau.count_take_rowWord`).
+determines a unique standard tableau of shape `μ`, and the row word determines the shape as well
+(`TauCeti.StandardYoungTableau.sigma_rowWord_injective`). For `k < μ.card`, the number of letters
+`i` among the first `k` letters is the length of row `i` in the diagram of the cells labelled below
+`k` (`TauCeti.StandardYoungTableau.count_take_rowWord`).
 
 This identifies the recording words of Robinson–Schensted insertion with standard recording
 tableaux. The bijection uses the existing corner restriction and extension of standard tableaux:
@@ -115,6 +116,15 @@ theorem count_rowWord (T : StandardYoungTableau μ) (i : ℕ) : T.rowWord.count 
   simpa only [rowWord_def, ← Multiset.coe_count, ← Fin.univ_val_map, Multiset.count_map,
     ← Finset.filter_val, ← Finset.card_def, eq_comm] using
     card_filter_rowIndex_eq T.toTableau i
+
+/-- **The row word determines a standard tableau and its shape.** -/
+theorem sigma_rowWord_injective :
+    Function.Injective fun T : Σ μ : YoungDiagram, StandardYoungTableau μ => T.2.rowWord := by
+  rintro ⟨μ, T⟩ ⟨ν, U⟩ h
+  dsimp only at h
+  obtain rfl : μ = ν := YoungDiagram.rowLen_injective <| funext fun i => by
+    rw [← T.count_rowWord, ← U.count_rowWord, h]
+  rw [rowWord_injective h]
 
 /-- For `k < μ.card`, the number of occurrences of a row among the first `k` letters of the row word
 is its length in the diagram of the cells labelled below `k`. -/

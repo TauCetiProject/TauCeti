@@ -39,6 +39,8 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
 * `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
+* `List.KnuthEquiv.map_of_strictAnti`: for words without repeated letters, it is preserved by a
+  strictly decreasing relabelling of the letters.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
@@ -295,6 +297,28 @@ theorem KnuthEquiv.stdWord [LinearOrder α] {u v : List α} (h : KnuthEquiv u v)
     rw [h₁, h₂]
     simpa only [append_assoc, cons_append, nil_append] using
       (KnuthMove.yxz P Q (hXY.mpr hxy) (hYZ.mpr hyz)).knuthEquiv
+
+/-- **Knuth equivalence of words without repeated letters is preserved by a strictly decreasing
+relabelling** of the letters: for three distinct letters, each of the two Knuth relations becomes
+itself with its two sides exchanged. This fails for words with repeated letters: `0 1 0 ≡ 1 0 0`,
+but `1 0 1` and `0 1 1` are not Knuth equivalent. -/
+theorem KnuthEquiv.map_of_strictAnti [PartialOrder α] [Preorder β] {f : α → β}
+    (hf : StrictAnti f) {u v : List α} (hu : u.Nodup) (h : KnuthEquiv u v) :
+    KnuthEquiv (u.map f) (v.map f) := by
+  induction h with
+  | refl => rfl
+  | symm u v h ih => exact (ih ((KnuthEquiv.perm h).nodup_iff.mpr hu)).symm
+  | trans u v w h _ ih ih' => exact (ih hu).trans (ih' ((KnuthEquiv.perm h).nodup_iff.mp hu))
+  | rel u v h =>
+    cases h with
+    | @xzy u v x y z hxy hyz =>
+      have hne : x ≠ y := by rintro rfl; simp [nodup_append] at hu
+      simpa using (KnuthMove.xzy (u.map f) (v.map f) (hf hyz).le
+        (hf (hxy.lt_of_ne hne))).knuthEquiv.symm
+    | @yxz u v x y z hxy hyz =>
+      have hne : y ≠ z := by rintro rfl; simp [nodup_append] at hu
+      simpa using (KnuthMove.yxz (u.map f) (v.map f) (hf (hyz.lt_of_ne hne))
+        (hf hxy).le).knuthEquiv.symm
 
 end List
 

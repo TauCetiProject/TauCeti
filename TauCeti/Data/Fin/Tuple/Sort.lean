@@ -34,6 +34,8 @@ weakly increasing wherever the first ones agree lists the pairs in lexicographic
   increasing rearrangement of `b` is the number of entries below `b k`.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
   rearrangement.
+* `Tuple.sort_comp_perm`: permuting the positions of an injective tuple by `σ` composes the sorting
+  permutation with `σ⁻¹`.
 * `Tuple.sort_comp_swap`, `Tuple.sign_sort_comp_swap`: exchanging two adjacent entries with
   different values composes the sorting permutation with their transposition, so it changes the
   sign of the sorting permutation.
@@ -74,6 +76,14 @@ theorem strictMono_comp_perm_iff_sort_eq {b : Fin m → β} (hb : Function.Injec
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ strictMono_comp_sort hb⟩
   have heq := unique_monotone (monotone_sort b) h.monotone
   exact DFunLike.ext _ _ fun i ↦ hb (congrFun heq i)
+
+/-- **Permuting the positions of an injective tuple** by `σ` composes its sorting permutation with
+`σ⁻¹`. This fails for tuples with repeated entries: a constant tuple is sorted by the identity, for
+every order of the positions. -/
+theorem sort_comp_perm {b : Fin m → β} (hb : Function.Injective b) (σ : Equiv.Perm (Fin m)) :
+    sort (b ∘ σ) = σ⁻¹ * sort b := by
+  rw [← strictMono_comp_perm_iff_sort_eq (hb.comp σ.injective)]
+  simpa [Function.comp_def] using strictMono_comp_sort hb
 
 /-- Rearranging a tuple does not change its set of entries. -/
 theorem range_comp_sort (b : Fin m → β) : Set.range (b ∘ sort b) = Set.range b :=
