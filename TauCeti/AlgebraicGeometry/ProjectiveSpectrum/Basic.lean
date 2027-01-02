@@ -107,6 +107,9 @@ of the structure sheaf of `Spec` over basic opens
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
   arbitrarily large degree.
+* `AlgebraicGeometry.Proj.fromOfGlobalSections_preimage_basicOpen_of_mem`: under the morphism
+  `X ⟶ Proj A` with global coordinates `f`, the inverse image of `D₊(s)`, for `s` homogeneous of
+  any degree, is the locus where the global function `f s` is invertible.
 * `ProjectiveSpectrum.ext_of_mem_pos`: positive-degree homogeneous elements determine a
   projective point, allowing comparison through its positive-degree coordinate opens.
 * `ProjectiveSpectrum.mem_radical_of_zeroLocus_subset`: the homogeneous Nullstellensatz, for
@@ -991,3 +994,28 @@ theorem extendOfIsLocalization_comap (y : ProjectiveSpectrum ℬ) :
 end Localization
 
 end ProjectiveSpectrum
+
+namespace AlgebraicGeometry.Proj
+
+variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+  (𝒜 : ℕ → σ) [GradedRing 𝒜]
+
+/-- **Preimages of standard open sets under global coordinates.** For a homogeneous element `s` of
+any degree, the preimage of `D₊(s)` under the morphism `X ⟶ Proj A` with global coordinates `f` is
+the basic open subset of `X` defined by `f s`. Mathlib's
+`AlgebraicGeometry.Proj.fromOfGlobalSections_preimage_basicOpen` is the case of positive degree. -/
+theorem fromOfGlobalSections_preimage_basicOpen_of_mem {X : Scheme.{u}} (f : A →+* Γ(X, ⊤))
+    (hf : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map f = ⊤) {n : ℕ} {s : A} (hs : s ∈ 𝒜 n) :
+    fromOfGlobalSections 𝒜 f hf ⁻¹ᵁ basicOpen 𝒜 s = X.basicOpen (f s) := by
+  ext x
+  -- Multiply by a homogeneous `t` of positive degree that does not vanish at the image of `x`.
+  obtain ⟨d, hd, t, ht, hxt⟩ :=
+    ProjectiveSpectrum.exists_le_mem_notMem (fromOfGlobalSections 𝒜 f hf x) 1
+  have hxt' : x ∈ fromOfGlobalSections 𝒜 f hf ⁻¹ᵁ basicOpen 𝒜 t := hxt
+  have h := fromOfGlobalSections_preimage_basicOpen 𝒜 f hf (by omega : 0 < d + n)
+    (SetLike.mul_mem_graded ht hs)
+  rw [basicOpen_mul, Scheme.Hom.preimage_inf, map_mul, Scheme.basicOpen_mul,
+    ← fromOfGlobalSections_preimage_basicOpen 𝒜 f hf hd ht] at h
+  simpa [hxt'] using congrArg (x ∈ ·) h
+
+end AlgebraicGeometry.Proj

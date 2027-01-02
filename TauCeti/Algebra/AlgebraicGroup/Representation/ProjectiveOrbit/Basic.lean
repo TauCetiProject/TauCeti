@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Unimodular
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
 /-!
 # Projective orbit morphisms of Hopf comodules
@@ -142,14 +143,14 @@ theorem projectiveOrbitMap_def (m : M) (hm : Module.IsUnimodular R m) :
         ((Scheme.ΓSpecIso (.of H)).inv.hom.comp (orbitCoordinates (H := H) m).toRingHom)
         (by rw [← Ideal.map_map, map_irrelevant_orbitCoordinates hm, Ideal.map_top]) := (rfl)
 
-/-- The inverse image of a standard projective open is the principal open of its pulled-back
-homogeneous coordinate function. -/
+/-- The inverse image of the standard projective open of a homogeneous element, of any degree, is
+the principal open of its pulled-back homogeneous coordinate function. -/
 theorem projectiveOrbitMap_preimage_basicOpen (m : M) (hm : Module.IsUnimodular R m)
-    {s : SymmetricAlgebra R (Module.Dual R M)} {n : ℕ} (hn : 0 < n)
+    {s : SymmetricAlgebra R (Module.Dual R M)} {n : ℕ}
     (hs : s ∈ SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M) n) :
     projectiveOrbitMap (H := H) m hm ⁻¹ᵁ Proj.basicOpen _ s =
       (Spec (.of H)).basicOpen ((Scheme.ΓSpecIso (.of H)).inv (orbitCoordinates (H := H) m s)) := by
-  rw [projectiveOrbitMap_def, Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ hn hs]
+  rw [projectiveOrbitMap_def, Proj.fromOfGlobalSections_preimage_basicOpen_of_mem _ _ _ hs]
   rfl
 
 /-- The standard open of a linear coordinate pulls back to the principal open of the
@@ -162,7 +163,7 @@ theorem projectiveOrbitMap_preimage_basicOpen_ι (m : M) (hm : Module.IsUnimodul
       (Spec (.of H)).basicOpen ((Scheme.ΓSpecIso (.of H)).inv
         (matrixCoefficient (C := H) φ m)) := by
   simpa only [orbitCoordinates_ι] using projectiveOrbitMap_preimage_basicOpen m hm
-    (by decide : 0 < 1) (SymmetricAlgebra.ι_mem_homogeneousSubmodule R (Module.Dual R M) φ)
+    (SymmetricAlgebra.ι_mem_homogeneousSubmodule R (Module.Dual R M) φ)
 
 /-- On every standard chart, the orbit morphism is obtained by localizing its matrix
 coefficient coordinate map. -/
@@ -170,7 +171,7 @@ theorem projectiveOrbitMap_resLE (m : M) (hm : Module.IsUnimodular R m)
     {s : SymmetricAlgebra R (Module.Dual R M)} {n : ℕ} (hn : 0 < n)
     (hs : s ∈ SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M) n) :
     (projectiveOrbitMap (H := H) m hm).resLE _ _
-      (projectiveOrbitMap_preimage_basicOpen m hm hn hs).ge =
+      (projectiveOrbitMap_preimage_basicOpen m hm hs).ge =
       Proj.toBasicOpenOfGlobalSections _
         ((Scheme.ΓSpecIso (.of H)).inv.hom.comp (orbitCoordinates (H := H) m).toRingHom)
         rfl hn hs := by

@@ -11,17 +11,20 @@ public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.Algebra.Lie.AdjointAction.Regular
+public import TauCeti.RingTheory.CohenMacaulay.Ring
 import Mathlib.RingTheory.GradedAlgebra.Radical
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.Lie.AdjointAction.InvariantZeroLocus
 import TauCeti.Algebra.Lie.AdjointAction.PolynomialPath
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Sl2.Centralizer
+import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 import TauCeti.Algebra.Lie.Sl2.Principal
 import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Regular
 import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Dominant
 import TauCeti.Algebra.Lie.Weights.Rank
 import TauCeti.Data.Set.Card
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
@@ -29,9 +32,13 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Submersion
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.CohenMacaulay.Quotient
 import TauCeti.RingTheory.CohenMacaulay.Unmixed
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.RingTheory.RegularLocalRing.Maximal
 
 /-!
 # The nilpotent cone: dimension, complete intersection, irreducibility and reducedness
@@ -127,6 +134,8 @@ is the ideal of all polynomial functions vanishing on the `ad`-nilpotent element
   theorem** that the nilpotent cone is a complete intersection. Homogeneous generators of positive
   degree of its ideal, at most `rank L` of them, form a regular sequence, and `rank L` basic
   invariants are such generators.
+* `TauCeti.isCohenMacaulay_quotient_symmetricAlgebraHilbertIdeal_lieInvariants`: the coordinate
+  ring of the nilpotent cone is Cohen–Macaulay.
 * `TauCeti.radical_symmetricAlgebraHilbertIdeal_lieInvariants`: the radical of the ideal of the
   nilpotent cone is the ideal of the polynomial functions vanishing at every `ad`-nilpotent element.
 * `TauCeti.exists_polynomial_curve_of_isNilpotent_ad`: any two `ad`-nilpotent elements are joined
@@ -135,6 +144,10 @@ is the ideal of all polynomial functions vanishing on the `ad`-nilpotent element
   irreducible, that is, the radical of its ideal is prime.
 * `IsSl2Triple.isRegularLocalRing_quotient_map_symmetricAlgebraHilbertIdeal`: the nilpotent cone
   is smooth at a regular nilpotent element.
+* `TauCeti.isNilpotent_ad_of_comap_mk_le_ker`: the zeros in `L` of an ideal of the coordinate ring
+  of the nilpotent cone are `ad`-nilpotent.
+* `Ideal.isRegularLocalRing_localization_of_isCentralizerRegular`: the local ring of the nilpotent
+  cone at the generic point of a subvariety containing a regular nilpotent element is regular.
 * `TauCeti.isPrime_symmetricAlgebraHilbertIdeal_lieInvariants`: **Kostant's theorem** that the
   ideal of the nilpotent cone is prime, so the cone is reduced and irreducible.
 * `TauCeti.symmetricAlgebraHilbertIdeal_lieInvariants_eq_iInf_ker`: the ideal of the nilpotent cone
@@ -408,6 +421,20 @@ theorem exists_isRegular_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants :
     isRegular_of_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants (fun r hr ↦ (hrs r hr).2)
       hofList List.length_ofFn.le⟩
 
+omit [FiniteDimensional K L] in
+variable (K L) in
+/-- **The nilpotent cone is Cohen–Macaulay.** For a Lie algebra `L` with nondegenerate Killing form
+over an algebraically closed field of characteristic zero, the coordinate ring of the nilpotent
+cone is a Cohen–Macaulay ring, as a complete intersection. -/
+theorem isCohenMacaulay_quotient_symmetricAlgebraHilbertIdeal_lieInvariants :
+    Ring.IsCohenMacaulay (_root_.SymmetricAlgebra K (Dual K L) ⧸
+      (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal) := by
+  have : FiniteDimensional K L := finite_of_isKilling
+  obtain ⟨rs, -, -, hspan, hreg⟩ :=
+    exists_isRegular_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants K L
+  rw [← hspan]
+  exact hreg.toIsWeaklyRegular.isCohenMacaulay_quotient_ofList
+
 /-! ### Irreducibility of the nilpotent cone -/
 
 /-- **The ideal of the reduced nilpotent cone.** For a finite-dimensional Lie algebra `L` with
@@ -522,6 +549,65 @@ theorem _root_.IsSl2Triple.isRegularLocalRing_quotient_map_symmetricAlgebraHilbe
     mem_irrelevant_iff_algebraMapInv_eq_zero.1 (HomogeneousIdeal.mem_irrelevant_of_mem _
       (by have := (hg i).1; omega) (hg i).2.1)) hbij.2]
   exact SymmetricAlgebra.isRegularLocalRing_quotient_map_span_of_restrictAffine_eq_ι hg'
+
+section Zeros
+
+/-- The polynomial functions on `L`. -/
+local notation "S" => _root_.SymmetricAlgebra K (Dual K L)
+
+/-- The ideal of the nilpotent cone in the polynomial functions on `L`. -/
+local notation "I" => Subalgebra.symmetricAlgebraHilbertIdeal (lieInvariants K L (Dual K L))
+
+omit [IsAlgClosed K] [FiniteDimensional K L] in
+/-- A zero in `L` of an ideal of the coordinate ring of the nilpotent cone is `ad`-nilpotent. -/
+theorem isNilpotent_ad_of_comap_mk_le_ker
+    {P : Ideal (S ⧸ I)} {x : L}
+    (hP : P.comap (Ideal.Quotient.mk _) ≤
+      RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K)) :
+    IsNilpotent (ad K L x) :=
+  isNilpotent_ad_iff_forall_lift_eval_eq_zero.mpr fun _ hp hp₀ ↦
+    hP <| Ideal.le_of_liesOver_quotient (p := P.under S) P <|
+      Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem hp hp₀
+
+omit [IsAlgClosed K] [FiniteDimensional K L] in
+/-- **The nilpotent cone is regular at the generic point of every irreducible closed subvariety
+containing a regular nilpotent element.** If a prime `P` of the coordinate ring of the nilpotent
+cone has a regular element `x` of `L`, which is then `ad`-nilpotent, among its zeros, then the local
+ring at `P` is regular. -/
+theorem _root_.Ideal.isRegularLocalRing_localization_of_isCentralizerRegular
+    (P : Ideal (S ⧸ I)) [P.IsPrime] {x : L}
+    (hreg : IsCentralizerRegular K x)
+    (hP : P.comap (Ideal.Quotient.mk _) ≤
+      RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K)) :
+    IsRegularLocalRing (Localization.AtPrime P) := by
+  have : FiniteDimensional K L := finite_of_isKilling
+  by_cases hx0 : x = 0
+  · -- If `0` is regular, then `L = 0`, so the coordinate ring of the cone is a quotient of `K`.
+    rw [hx0, isCentralizerRegular_zero_iff,
+      IsKilling.isLieAbelian_iff_subsingleton (R := K)] at hreg
+    have : Nontrivial (S ⧸ I) := ⟨1, 0, fun h ↦ P.one_notMem (h ▸ P.zero_mem)⟩
+    have hK : Function.Bijective (algebraMap K (S ⧸ I)) :=
+      ⟨FaithfulSMul.algebraMap_injective _ _, Ideal.Quotient.mk_surjective.comp
+        (SymmetricAlgebra.algebraMap_bijective_of_subsingleton K (Dual K L)).surjective⟩
+    have hfield : IsField (S ⧸ I) :=
+      (RingEquiv.ofBijective _ hK).symm.toMulEquiv.isField (Field.toIsField K)
+    have := hfield.isDomain
+    have := hfield.isPrincipalIdealRing
+    infer_instance
+  · obtain ⟨h, f, t⟩ :=
+      exists_isSl2Triple_of_isNilpotent_ad (isNilpotent_ad_of_comap_mk_le_ker hP) hx0
+    set m := RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : S →+* K)
+    -- The point `x` of the cone is a prime of the coordinate ring containing `P`.
+    have hIm : I ≤ m := (Ideal.le_of_liesOver_quotient (p := P.under S) P).trans hP
+    have := Ideal.isPrime_map_quotientMk_of_isPrime hIm
+    have : (m.map (Ideal.Quotient.mk I)).LiesOver m := ⟨(Ideal.comap_map_mk hIm).symm⟩
+    have := t.isRegularLocalRing_quotient_map_symmetricAlgebraHilbertIdeal hreg
+    have : IsRegularLocalRing (Localization.AtPrime (m.map (Ideal.Quotient.mk I))) :=
+      .of_ringEquiv (Localization.AtPrime.quotientEquiv I m _).symm.toRingEquiv
+    exact isRegularLocalRing_localization_atPrime_of_le
+      (Ideal.le_map_of_comap_le_of_surjective _ Ideal.Quotient.mk_surjective hP)
+
+end Zeros
 
 omit [FiniteDimensional K L] in
 variable (K L) in

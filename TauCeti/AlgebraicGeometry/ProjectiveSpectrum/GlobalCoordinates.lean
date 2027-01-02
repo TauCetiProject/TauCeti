@@ -32,7 +32,7 @@ namespace TauCeti.ProjectiveSpectrum
 
 universe u
 
-variable {A σ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
 variable (𝒜 : ℕ → σ) [GradedRing 𝒜] {X : Scheme.{u}}
 
 /-- On a standard open, global homogeneous coordinates give the degree-zero localization
