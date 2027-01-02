@@ -105,12 +105,17 @@ private theorem neg_inv_mul_setIntegral_eq {a b : ℕ → ℤ → ℝ} {μ : ℝ
   have hφ0 : Integrable fun x ↦ φ (0, x) * a ⌊(0 : ℝ) / (μ * h)⌋₊ ⌊x / h⌋ :=
     ((hφ.comp (by fun_prop)).integrable_of_hasCompactSupport (hφs.comp_prodMk_right 0)).mul_bdd
       (hAm.comp measurable_prodMk_left).aestronglyMeasurable (.of_forall fun x ↦ ha _ _)
-  have hT := setIntegral_Ici_prod_univ_mul_comp_add_sub (ν := volume) hφi.integrableOn
-    (memLp_top_of_bound hAm.aestronglyMeasurable C (.of_forall fun z ↦ ha _ _)) hφ0 hτ.le
+  have hshift : Integrable (fun z : ℝ × ℝ ↦ φ (z.1 - μ * h, z.2)) :=
+    ((measurePreserving_sub_right volume (μ * h)).prod (.id volume)).integrable_comp_of_integrable
+      hφi
+  have hT := setIntegral_Ici_prod_univ_smul_comp_add_sub (ν := volume) (φ := φ)
+    (A := fun z ↦ a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋)
+    (hφi.mul_bdd hAm.aestronglyMeasurable (.of_forall fun z ↦ ha _ _)).integrableOn
+    (hshift.mul_bdd hAm.aestronglyMeasurable (.of_forall fun z ↦ ha _ _)).integrableOn hφ0 hτ.le
     fun t ht x ↦ by
       simp only [zero_div, Nat.floor_zero]
       rw [Nat.floor_eq_zero.2 ((div_lt_one hτ).2 ht.2)]
-  rw [← Measure.volume_eq_prod, smul_eq_mul] at hT
+  simp only [← Measure.volume_eq_prod, smul_eq_mul, mul_comm (_ - _) (a _ _)] at hT
   have hS : ∫ z in Ici 0 ×ˢ univ, φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
         b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋) =
       -∫ z in Ici 0 ×ˢ univ, b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ * (φ (z + (0, h)) - φ z) := by
