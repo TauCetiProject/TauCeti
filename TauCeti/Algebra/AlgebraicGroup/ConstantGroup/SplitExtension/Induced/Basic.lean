@@ -29,15 +29,16 @@ Since `N` is normal of finite index, `Ind` is also left adjoint to the restricti
 `M` embeds in `Ind M` as the functions which are `0` outside `1`, and every morphism from `M` to the
 restriction of a representation `V` of `L` extends uniquely to `Ind M → V`, as a trace over `Γ`. The
 adjunction is stated as the isomorphism `inducedDescEquiv` of modules of morphisms, which is natural
-in `M` and `V`.
+in `M` and `V`. For the functors see
+`TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced.Adjunction`.
 
 ## Main definitions
 
 The names are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`.
 
-* `extendByZero`: the extension by zero of functions from `N` to `L`.
 * `inducedSection`: the inclusion `M → Ind M`, a morphism of representations of `N`. It is the
-  section `TauCeti.Comodule.inducedSection` given by `extendByZero`.
+  section `TauCeti.Comodule.inducedSection` given by the extension by zero of functions from `N` to
+  `L` (`BialgHom.IsRightTransversal.extendByZero`).
 * `inducedDesc`: the morphism `Ind M → V` of representations of `L` given by a morphism `M → V` of
   representations of `N`.
 * `inducedDescEquiv`: the resulting isomorphism between the morphisms `M → V` of representations of
@@ -45,11 +46,14 @@ The names are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`.
 
 ## Main results
 
+* `lTensor_comp_comul_comp_extendByZero`: extension by zero commutes with the right translations by
+  `N`.
 * `rTensor_inducedEquivPi_corestrictCoact`: the restriction of `Ind M` to `N`.
 * `coact_induced_mem_range_lTensor_cosetSubmodule`: the matrix coefficients of `Ind M` restrict to
   matrix coefficients of `M` and their conjugates on the translates of `N`.
 * `inducedDesc_inducedSection`, `inducedDesc_surjective`: `inducedDesc q` extends `q`, and it is
   surjective if `q` is.
+* `inducedMap_inducedSection`: naturality of `inducedSection` in `M`.
 * `inducedDesc_comp`, `inducedDesc_comp_inducedMap`: naturality of `inducedDesc q` in `V` and `M`.
 * `exists_leftInverse_induced_tensor`: `Ind (M ⊗ M')` is a retract of `Ind M ⊗ Ind M'`.
 
@@ -67,80 +71,31 @@ attribute [local instance] TauCeti.Comodule.cofree
 
 namespace TauCeti.ConstantGroup.IsSplitExtension
 
-section ExtendByZero
-
-variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
-  [Bialgebra R D] [Group Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
-  {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
-
-/-- **Extension by zero.** A function `y` on `N` gives the function on `L` which is `y` on `N` and
-`0` on the other translates of `N`. -/
-noncomputable def extendByZero : D →ₗ[R] C :=
-  letI := Classical.decEq Γ
-  h.isRightTransversal.algEquiv.symm.toLinearMap ∘ₗ LinearMap.single R (fun _ : Γ ↦ D) 1
-
-/-- The restrictions of `extendByZero y` to the translates of `N`. -/
-@[simp]
-theorem restrictMulRight_extendByZero [DecidableEq Γ] (γ : Γ) (y : D) :
-    f.restrictMulRight (s γ) (h.extendByZero y) = if γ = 1 then y else 0 := by
-  refine (h.isRightTransversal.restrictMulRight_algEquiv_symm _ γ).trans ?_
-  rw [LinearMap.single_apply]
-  -- `extendByZero` uses the classical decidability of equality on `Γ`; `convert` identifies it with
-  -- the given one.
-  convert Pi.single_apply 1 y γ
-
-/-- The restrictions of `extendByZero y` to the translates of `N`, as linear maps in `y`. -/
-theorem restrictMulRight_comp_extendByZero [DecidableEq Γ] (γ : Γ) :
-    (f.restrictMulRight (s γ)).toLinearMap ∘ₗ h.extendByZero = if γ = 1 then .id else 0 := by
-  ext y
-  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, restrictMulRight_extendByZero]
-  split_ifs <;> simp
-
-/-- The function `extendByZero y` has the same value at the identity as `y`. -/
-theorem counit_comp_extendByZero :
-    Coalgebra.counit ∘ₗ h.extendByZero = Coalgebra.counit (R := R) (A := D) := by
-  classical
-  ext y
-  rw [LinearMap.comp_apply, ← CoalgHomClass.counit_comp_apply f]
-  simpa using congrArg (Coalgebra.counit (R := R)) (h.restrictMulRight_extendByZero 1 y)
-
-variable [Finite Γ]
-
-/-- Extension by zero commutes with the left translations by `N`. -/
-theorem rTensor_comp_comul_comp_extendByZero :
-    (f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ h.extendByZero =
-      h.extendByZero.lTensor D ∘ₗ Coalgebra.comul := by
-  classical
-  refine LinearMap.ext fun y ↦ h.isRightTransversal.tensor_ext fun γ ↦ ?_
-  have hγ := f.comul_restrictMulRight (s γ) (h.extendByZero y)
-  simp only [LinearMap.comp_apply]
-  rw [← LinearMap.lTensor_comp_apply, h.restrictMulRight_comp_extendByZero]
-  refine hγ.symm.trans ?_
-  rw [restrictMulRight_extendByZero]
-  split_ifs <;> simp
-
-/-- Extension by zero commutes with the right translations by `N`, since `N` is normal. -/
-theorem lTensor_comp_comul_comp_extendByZero :
-    (f.toCoalgHom : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ h.extendByZero =
-      h.extendByZero.rTensor D ∘ₗ Coalgebra.comul := by
+/-- Extension by zero from `N` to `L` commutes with the right translations by `N`, since `N` is
+normal. -/
+theorem lTensor_comp_comul_comp_extendByZero {R C D Γ : Type*} [CommSemiring R] [CommSemiring C]
+    [HopfAlgebra R C] [CommSemiring D] [Bialgebra R D] [Group Γ] [Finite Γ] {f : C →ₐc[R] D}
+    {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ) :
+    (f.toCoalgHom : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ
+        h.isRightTransversal.extendByZero 1 =
+      (h.isRightTransversal.extendByZero 1).rTensor D ∘ₗ Coalgebra.comul := by
   classical
   refine LinearMap.ext fun y ↦
     TensorProduct.ext_rTensor_proj h.isRightTransversal.algEquiv.toLinearEquiv fun γ ↦ ?_
   have hρ : ρ γ⁻¹ ∘ₗ ρ γ = LinearMap.id := LinearMap.ext (ρ.inv_self_apply γ)
   -- The restriction to `(N * s γ) × N` of `(l, n) ↦ x (l * n)` is a twist by `γ` of
   -- `(m, n) ↦ x (m * n * s γ)`.
-  have hγ := congrArg ((ρ γ⁻¹).lTensor D) (h.map_restrictMulRight_comul γ 1 (h.extendByZero y))
+  have hγ := congrArg ((ρ γ⁻¹).lTensor D)
+    (h.map_restrictMulRight_comul γ 1 (h.isRightTransversal.extendByZero 1 y))
   rw [LinearMap.lTensor_map, ← LinearMap.comp_assoc, hρ, LinearMap.id_comp, mul_one, map_one,
-    BialgHom.restrictMulRight_one, restrictMulRight_extendByZero] at hγ
+    restrictMulRight_one, IsRightTransversal.restrictMulRight_extendByZero] at hγ
   simp only [LinearMap.comp_apply]
   rw [AlgEquiv.toLinearEquiv_toLinearMap, h.isRightTransversal.proj_comp_toLinearMap_algEquiv,
-    ← LinearMap.rTensor_comp_apply, h.restrictMulRight_comp_extendByZero]
+    ← LinearMap.rTensor_comp_apply, h.isRightTransversal.restrictMulRight_comp_extendByZero]
   refine (LinearMap.congr_fun (LinearMap.rTensor_comp_lTensor ..) _).trans (hγ.trans ?_)
   split_ifs with hγ1
   · simp [hγ1, Module.End.one_eq_id]
   · simp
-
-end ExtendByZero
 
 variable {R C D Γ : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [Module.Flat R C]
   [CommSemiring D] [Bialgebra R D] [Group Γ] [Finite Γ] {f : C →ₐc[R] D}
@@ -192,8 +147,9 @@ normal, and a section of the evaluation `Ind M → M` at `1`. -/
 noncomputable def inducedSection :
     letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
     Hom R D M (induced f.toCoalgHom M) :=
-  Comodule.inducedSection h.rTensor_comp_comul_comp_extendByZero
-    h.lTensor_comp_comul_comp_extendByZero h.counit_comp_extendByZero
+  Comodule.inducedSection (h.isRightTransversal.rTensor_comp_comul_comp_extendByZero 1)
+    h.lTensor_comp_comul_comp_extendByZero
+    (h.isRightTransversal.counit_comp_extendByZero (map_one s))
 
 /-- The function `inducedSection M m` has the value `m` at `1` and the value `0` at the other
 elements of `Γ`. -/
@@ -202,8 +158,8 @@ theorem inducedSection_apply [DecidableEq Γ] (m : M) :
     h.inducedSection M m = (inducedEquivPi M h.isRightTransversal).symm (Pi.single 1 m) := by
   refine Subtype.ext <| h.isRightTransversal.tensor_ext fun γ ↦ ?_
   rw [inducedSection, Comodule.coe_inducedSection_apply, ← LinearMap.lTensor_comp_apply,
-    h.restrictMulRight_comp_extendByZero, lTensor_restrictMulRight_inducedEquivPi_symm,
-    Pi.single_apply]
+    h.isRightTransversal.restrictMulRight_comp_extendByZero,
+    lTensor_restrictMulRight_inducedEquivPi_symm, Pi.single_apply]
   split_ifs <;> simp
 
 /-- The values of `inducedSection M m` at the elements of `Γ`. -/
@@ -241,6 +197,15 @@ theorem inducedEval_comp_inducedSection :
     letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
     (inducedEval f.toCoalgHom).comp (h.inducedSection M) = .id R D M :=
   Comodule.inducedEval_comp_inducedSection _ _ _
+
+/-- The inclusion `M → Ind M` is natural in `M`. -/
+@[simp]
+theorem inducedMap_inducedSection {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
+    (u : Hom R D M M') (m : M) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    letI := Corestrict (M := induced f.toCoalgHom M') f.toCoalgHom
+    inducedMap f.toCoalgHom u (h.inducedSection M m) = h.inducedSection M' (u m) :=
+  Comodule.inducedMap_inducedSection _ _ _ u m
 
 section Trace
 

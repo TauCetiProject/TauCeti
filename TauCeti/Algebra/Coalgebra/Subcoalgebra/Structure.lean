@@ -178,6 +178,18 @@ theorem subtypeCoalgHomOfInjective_apply (x : D.toSubmodule) :
     D.subtypeCoalgHomOfInjective h₂ h₃ x = (x : C) :=
   (rfl)
 
+/-- The linear map underlying `subtypeCoalgHomOfInjective` is the inclusion of the submodule. -/
+@[simp]
+theorem subtypeCoalgHomOfInjective_toLinearMap :
+    letI := D.coalgebraOfInjective h₂ h₃
+    (D.subtypeCoalgHomOfInjective h₂ h₃).toLinearMap = D.toSubmodule.subtype :=
+  (rfl)
+
+/-- The coalgebra homomorphism `subtypeCoalgHomOfInjective` is injective. -/
+theorem subtypeCoalgHomOfInjective_injective :
+    Function.Injective (D.subtypeCoalgHomOfInjective h₂ h₃) :=
+  fun _ _ h ↦ Subtype.ext (by simpa only [subtypeCoalgHomOfInjective_apply] using h)
+
 end Injective
 
 variable [Module.Flat R C] [Module.Flat R D.toSubmodule]
@@ -237,6 +249,6 @@ theorem subtypeCoalgHom_apply (x : D.toSubmodule) :
 
 /-- The coalgebra map from a subcoalgebra to its ambient coalgebra is injective. -/
 theorem subtypeCoalgHom_injective : Function.Injective D.subtypeCoalgHom :=
-  fun _ _ h ↦ Subtype.ext (by simpa only [subtypeCoalgHom_apply] using h)
+  D.subtypeCoalgHomOfInjective_injective D.map_subtype_injective D.map_subtype_map_subtype_injective
 
 end TauCeti.Subcoalgebra

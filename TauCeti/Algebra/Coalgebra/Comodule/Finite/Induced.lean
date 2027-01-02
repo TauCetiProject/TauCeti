@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.FiniteIndex
+import TauCeti.CategoryTheory.Adjunction.Restrict
 
 /-!
 # Induction of finitely generated comodules from a subgroup of finite index
@@ -17,12 +18,13 @@ Let `H → G` be a homomorphism of affine group schemes over a commutative ring 
 `G` be a right transversal of `H` (`BialgHom.IsRightTransversal`). Then the representation of `G`
 induced from a finitely generated representation `M` of `H` is finitely generated, since as a module
 it is a finite sum of copies of `M`. So induction is a functor between the categories of finitely
-generated representations. This functor is exact, and it preserves the exact sequences which are
-split as sequences of modules.
+generated representations, and it is right adjoint to restriction. This functor is exact, and it
+preserves the exact sequences which are split as sequences of modules.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.inducedFunctor`: induction as a functor on finitely generated comodules.
+* `TauCeti.FGComoduleCat.inducedAdjunction`: it is right adjoint to corestriction.
 
 ## Main results
 
@@ -83,6 +85,31 @@ instance additive_inducedFunctor : (inducedFunctor.{u, v, w, x} hs).Additive whe
   map_add {_ _ φ ψ} := ObjectProperty.hom_ext _ <|
     (ComoduleCat.inducedFunctor f.toCoalgHom).map_add (f := φ.hom) (g := ψ.hom)
 
+/-- Corestriction of finitely generated comodules is left adjoint to induction from a subgroup of
+finite index. On underlying comodules this is `TauCeti.ComoduleCat.inducedAdjunction`. -/
+noncomputable def inducedAdjunction :
+    corestrict f.toCoalgHom ⊣ inducedFunctor.{u, v, w, max v x} hs :=
+  -- Both functors are by definition the lifts of the functors on all comodules.
+  (ComoduleCat.inducedAdjunction f.toCoalgHom).fullSubcategory _ _
+
+/-- The comodule morphism underlying the unit of `inducedAdjunction`. -/
+@[simp]
+theorem inducedAdjunction_unit_app_hom (M : FGComoduleCat.{u, v, max v x} R C) :
+    ((inducedAdjunction hs).unit.app M).hom =
+      (ComoduleCat.inducedAdjunction f.toCoalgHom).unit.app M.obj :=
+  Adjunction.fullSubcategory_unit_app_hom ..
+
+/-- The comodule morphism underlying the counit of `inducedAdjunction`. -/
+@[simp]
+theorem inducedAdjunction_counit_app_hom (M : FGComoduleCat.{u, w, max v x} R D) :
+    ((inducedAdjunction hs).counit.app M).hom =
+      (ComoduleCat.inducedAdjunction f.toCoalgHom).counit.app M.obj :=
+  Adjunction.fullSubcategory_counit_app_hom ..
+
+/-- Induction from a subgroup of finite index is a right adjoint, so it preserves limits. -/
+instance isRightAdjoint_inducedFunctor : (inducedFunctor.{u, v, w, max v x} hs).IsRightAdjoint :=
+  (inducedAdjunction hs).isRightAdjoint
+
 /-- In terms of values at the points `s i`, the functor `inducedFunctor` applies a morphism to each
 component. -/
 theorem inducedFunctor_map_toLinearMap {M N : FGComoduleCat.{u, w, x} R D} (φ : M ⟶ N) :
@@ -106,9 +133,14 @@ theorem isProjective_inducedFunctor_obj {M : FGComoduleCat.{u, w, x} R D}
 theorem exact_inducedFunctor_map {X Y Z : FGComoduleCat.{u, w, x} R D} {a : X ⟶ Y} {b : Y ⟶ Z}
     (h : Function.Exact a b) :
     Function.Exact ((inducedFunctor hs).map a) ((inducedFunctor hs).map b) := by
+  have h' := exact_toLinearMap_iff.mpr h
+  rw [Comodule.Hom.coe_toLinearMap, Comodule.Hom.coe_toLinearMap] at h'
+  have key := exact_inducedMap hs h'
+  rw [← Comodule.Hom.coe_toLinearMap, ← Comodule.Hom.coe_toLinearMap] at key
   rw [← exact_toLinearMap_iff, inducedFunctor_map_hom, inducedFunctor_map_hom,
     ComoduleCat.inducedFunctor_map, ComoduleCat.inducedFunctor_map]
-  exact exact_inducedMap hs h
+  -- The module underlying `(inducedFunctor hs).obj M` is by definition `induced f.toCoalgHom M`.
+  exact key
 
 /-- Induction from a subgroup of finite index preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.induced {X Y Z : FGComoduleCat.{u, w, x} R D} {a : X ⟶ Y} {b : Y ⟶ Z}

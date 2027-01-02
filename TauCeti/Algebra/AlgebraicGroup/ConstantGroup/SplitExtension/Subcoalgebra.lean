@@ -108,8 +108,7 @@ theorem exists_split_range_eq_cosetSubmodule {R D E Γ : Type*} {C : Type u}
     B.subtypeCoalgHomOfInjective h₂.injective h₃.injective, p, fun x ↦ ?_, ?_⟩
   · rw [B.subtypeCoalgHomOfInjective_apply]
     exact hp x
-  · exact (congrArg LinearMap.range (LinearMap.ext
-      (B.subtypeCoalgHomOfInjective_apply h₂.injective h₃.injective))).trans
-        B.toSubmodule.range_subtype
+  · rw [B.subtypeCoalgHomOfInjective_toLinearMap]
+    exact B.toSubmodule.range_subtype
 
 end TauCeti.ConstantGroup.IsSplitExtension

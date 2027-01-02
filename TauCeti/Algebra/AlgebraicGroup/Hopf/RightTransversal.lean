@@ -26,12 +26,16 @@ transversal of `N` in `N ⋊ Γ` (`TauCeti.ConstantGroup.IsSplitExtension.isRigh
 
 * `BialgHom.IsRightTransversal`: the condition above.
 * `BialgHom.IsRightTransversal.algEquiv`: the coordinate ring of `L` is `ι → D`.
+* `BialgHom.IsRightTransversal.extendByZero`: the extension by zero of a function on `N` from the
+  coset `N * s i` to `L`.
 * `BialgHom.IsRightTransversal.tensorEquiv`: the functions on `L` with values in a module `M` are
   the families of functions on `N` with values in `M`.
 
 ## Main results
 
 * `BialgHom.IsRightTransversal.tensor_ext`: functions on `L` are equal if they agree on each coset.
+* `BialgHom.IsRightTransversal.rTensor_comp_comul_comp_extendByZero`: extension by zero commutes
+  with the left translations by `N`.
 * `BialgHom.IsRightTransversal.bijective_map_comp_comul`: restriction to `N` and evaluation at the
   points `s i` give a product decomposition of the coordinate ring of `L`.
 * `BialgHom.IsRightTransversal.mul_injective`: over a nontrivial algebra, `n * s i` determines `n`
@@ -99,6 +103,46 @@ theorem restrictMulRight_algEquiv_symm (y : ι → D) (i : ι) :
     f.restrictMulRight (s i) (hs.algEquiv.symm y) = y i := by
   rw [← hs.algEquiv_apply, AlgEquiv.apply_symm_apply]
 
+section ExtendByZero
+
+/-- **Extension by zero.** A function `y` on `N` gives the function on `L` which is `n * s i ↦ y n`
+on the coset `N * s i` and `0` on the other cosets. -/
+noncomputable def extendByZero (i : ι) : D →ₗ[R] C :=
+  letI := Classical.decEq ι
+  hs.algEquiv.symm.toLinearMap ∘ₗ LinearMap.single R (fun _ : ι ↦ D) i
+
+/-- The restrictions of `extendByZero i y` to the cosets of `N`. -/
+@[simp]
+theorem restrictMulRight_extendByZero [DecidableEq ι] (i j : ι) (y : D) :
+    f.restrictMulRight (s j) (hs.extendByZero i y) = if j = i then y else 0 := by
+  rw [extendByZero, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    restrictMulRight_algEquiv_symm, LinearMap.single_apply]
+  -- `extendByZero` uses the classical decidability of equality on `ι`; `convert` identifies it with
+  -- the given one.
+  convert Pi.single_apply i y j
+
+/-- The restrictions of `extendByZero i y` to the cosets of `N`, as linear maps in `y`. -/
+theorem restrictMulRight_comp_extendByZero [DecidableEq ι] (i j : ι) :
+    (f.restrictMulRight (s j)).toLinearMap ∘ₗ hs.extendByZero i = if j = i then .id else 0 := by
+  ext y
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, restrictMulRight_extendByZero]
+  split_ifs <;> simp
+
+/-- If `s i` is the identity, then the coset `N * s i` is `N`, and `extendByZero i y` restricts to
+`y` on `N`. -/
+@[simp]
+theorem apply_extendByZero {i : ι} (hi : s i = 1) (y : D) : f (hs.extendByZero i y) = y := by
+  classical
+  simpa [hi] using hs.restrictMulRight_extendByZero i i y
+
+/-- If `s i` is the identity, then `extendByZero i y` has the same value at the identity as `y`. -/
+theorem counit_comp_extendByZero {i : ι} (hi : s i = 1) :
+    Coalgebra.counit ∘ₗ hs.extendByZero i = Coalgebra.counit (R := R) (A := D) := by
+  ext y
+  rw [LinearMap.comp_apply, ← CoalgHomClass.counit_comp_apply f, hs.apply_extendByZero hi]
+
+end ExtendByZero
+
 section Tensor
 
 variable [Finite ι] {M : Type*} [AddCommMonoid M] [Module R M]
@@ -132,6 +176,19 @@ theorem tensor_ext {t t' : M ⊗[R] C}
     (h : ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor M t =
       (f.restrictMulRight (s i)).toLinearMap.lTensor M t') : t = t' :=
   (hs.tensorEquiv M).injective <| funext fun i ↦ by simpa using h i
+
+/-- Extension by zero commutes with the left translations by `N`. -/
+theorem rTensor_comp_comul_comp_extendByZero (i : ι) :
+    (f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ hs.extendByZero i =
+      (hs.extendByZero i).lTensor D ∘ₗ Coalgebra.comul := by
+  classical
+  refine LinearMap.ext fun y ↦ hs.tensor_ext fun j ↦ ?_
+  have hj := f.comul_restrictMulRight (s j) (hs.extendByZero i y)
+  simp only [LinearMap.comp_apply]
+  rw [← LinearMap.lTensor_comp_apply, hs.restrictMulRight_comp_extendByZero]
+  refine hj.symm.trans ?_
+  rw [restrictMulRight_extendByZero]
+  split_ifs <;> simp
 
 include hs in
 /-- **The product decomposition given by a right transversal.** The map

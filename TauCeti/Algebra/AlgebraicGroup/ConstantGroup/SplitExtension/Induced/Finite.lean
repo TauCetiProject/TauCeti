@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Induced
-import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced.Adjunction
 
 /-!
 # Induction of finitely generated representations for a split extension
@@ -57,14 +57,15 @@ theorem exists_inducedFunctor_obj_surjective {R : Type u} [CommRing R] {C : Type
     {q : W ⟶ (corestrict f.toCoalgHom).obj V}
     (hq : Function.Surjective q) :
     ∃ p : (FGComoduleCat.inducedFunctor h.isRightTransversal).obj W ⟶ V,
-      Function.Surjective p :=
+      Function.Surjective p := by
   let := Fintype.ofFinite Γ
-  let := Corestrict (M := V) f.toCoalgHom
-  -- By definition `(corestrict f.toCoalgHom).obj V` is `V` with the coaction `Corestrict`, and the
-  -- module underlying `inducedFunctor` is `induced f.toCoalgHom W`.
-  let q' : Hom R D W V := q.hom
-  ⟨ObjectProperty.homMk (ComoduleCat.ofHom (R := R) (C := C) (h.inducedDesc q')),
-    h.inducedDesc_surjective (q := q') hq⟩
+  let adj := h.inducedCorestrictFGAdjunction
+  refine ⟨(adj.homEquiv W V).symm q, fun v ↦ ?_⟩
+  obtain ⟨w, rfl⟩ := hq v
+  refine ⟨adj.unit.app W w, ?_⟩
+  -- The morphism which corresponds to `q` restricts to `q` along the unit.
+  have hq' := (adj.homEquiv_unit ..).symm.trans ((adj.homEquiv W V).apply_symm_apply q)
+  exact congr($hq' w)
 
 variable {R : Type u} [CommRing R] {C D : Type u} [CommSemiring C] [HopfAlgebra R C]
   [Module.Flat R C] [CommSemiring D] [Bialgebra R D] {Γ : Type*} [Group Γ] [Finite Γ]

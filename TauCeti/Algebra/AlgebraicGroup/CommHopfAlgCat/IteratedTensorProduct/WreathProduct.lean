@@ -90,15 +90,16 @@ theorem map_wreathTensorPower_finprod_le {S : Submodule R H} (a : WreathProduct 
     (∏ᶠ k, S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap).map
         (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom.toLinearMap ≤
       ∏ᶠ k, S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap := by
-  let F := (Submodule.mapHom (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom).toMonoidHom
+  let F := Submodule.mapHom (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom
   have hF (k : κ) : F (S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap) ≤
       S.map (includeFactor R (fun _ : κ ↦ H) (a.right k)).hom.toAlgHom.toLinearMap := by
+    rw [Submodule.mapHom_apply]
     rintro - ⟨-, ⟨x, hx, rfl⟩, rfl⟩
     exact ⟨_, h (a.right k) ⟨x, hx, rfl⟩,
       congr(($(includeFactor_wreathTensorPower a k)).hom x).symm⟩
   let := Fintype.ofFinite κ
-  rw [finprod_eq_prod_of_fintype]
-  exact (map_prod F _ _).trans_le <| (Finset.prod_le_prod fun k _ ↦ hF k).trans_eq <|
+  rw [finprod_eq_prod_of_fintype, ← Submodule.mapHom_apply, map_prod]
+  exact (Finset.prod_le_prod fun k _ ↦ hF k).trans_eq <|
     Equiv.prod_comp a.right fun k ↦ S.map (includeFactor R (fun _ ↦ H) k).hom.toAlgHom.toLinearMap
 
 /-- **The wreath product acts faithfully on a power of a nontrivial affine group.** The group

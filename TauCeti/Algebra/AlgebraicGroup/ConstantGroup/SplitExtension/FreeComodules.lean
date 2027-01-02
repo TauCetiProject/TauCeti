@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Subcoalgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Induced
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.EnoughFree
-import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced.Finite
 
 /-!
@@ -119,6 +119,7 @@ theorem containsFreeComodulesOver_cosetSubmodule {S : Submodule R D}
     exact i.corestrictCoact_mem_range_lTensor (M := FGComoduleCat.free R E (Fin m → R))
       (Submodule.range_subtype _).ge x
   refine ⟨_, hInd _ (hE m), fun w ↦ ?_, h.exists_inducedFunctor_obj_surjective hq⟩
+  -- The module underlying `(inducedFunctor _).obj W` is by definition `induced f.toCoalgHom W`.
   have hw := h.coact_induced_mem_range_lTensor_cosetSubmodule hρ hW w
   rw [inducedFunctor_obj_coact, LinearMap.lTensor_def]
   rw [LinearMap.lTensor_def] at hw
