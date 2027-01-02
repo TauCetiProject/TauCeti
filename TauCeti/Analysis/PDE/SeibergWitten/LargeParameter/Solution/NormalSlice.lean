@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.SliceMeasure
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Embedding
-import TauCeti.Analysis.Calculus.Deriv.EventuallyConst
+import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.NormalSlice
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Decay
 

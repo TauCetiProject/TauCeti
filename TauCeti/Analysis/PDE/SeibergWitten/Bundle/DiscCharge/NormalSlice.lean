@@ -26,10 +26,10 @@ under `w ↦ Ψ(a w s)` one has `φ(v, j v) ≤ B |v|²` with `B ≥ 0` and `|�
 cutoff satisfies `0 ≤ χ ≤ 1` and `0 ≤ χ' ≤ K`. If the dilated normal disc maps the circle `|w| = r`
 into the region where `χ = 1` near `|α|²`, then the slice of `Θ` by it on the closed disc of radius
 `r` has integer mass `m`, negative mass at most `(B + 2 K D²) L² (a r)² / 2`, and `k`-th moment at
-most `(m + (B + 2 K D²) L² (a r)²) rᵏ`, where `L` bounds the derivatives of the normal discs. The
-constant `L` depends only on the tube and on an upper bound smaller than `R` for the radii `a r`: it
-is the same for all points `x`, all directions `s`, all scales `a` and all Hermitian lines and
-sections. The integer `m` may depend on the disc.
+most `(m + (B + 2 K D²) L² (a r)²) rᵏ`, where `L` bounds the derivatives `∂ₛ` (in the direction
+`1`) of the normal discs. The constant `L` depends only on the tube and on an upper bound smaller
+than `R` for the radii `a r`: it is the same for all points `x`, all directions `s`, all scales `a`
+and all Hermitian lines and sections. The integer `m` may depend on the disc.
 
 In Taubes's proof that Seiberg–Witten solutions concentrate on pseudoholomorphic curves, `φ` and `α`
 come from a solution at large parameter and `B` and `D` are bounds independent of the parameter; the

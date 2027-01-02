@@ -20,8 +20,8 @@ bundle. For a metric for which `J` is orthogonal along `f`, this file proves two
 discs `a ↦ Ψ(a s)`, for `s` a unit normal class:
 
 * each disc is `C^∞` on `|a| < R`, by elliptic regularity for pseudoholomorphic curves;
-* if `S` is compact and the metric is continuous, the first derivatives of all the discs are
-  bounded by one constant on every smaller closed disc `|a| ≤ R'`.
+* if `S` is compact and the metric is continuous, the derivatives `∂ₛ` (in the direction `1`) of
+  all the discs are bounded by one constant on every smaller closed disc `|a| ≤ R'`.
 
 The second statement follows from the joint continuity of `d/da Ψ(a s)` in `s` and `a`
 (`ContMDiffOn.continuousOn_mk_mfderiv_smul`) and the compactness of the set of unit normal classes
@@ -33,7 +33,7 @@ submanifold.
 
 * `TauCeti.SmoothEmbedding.IsNormalDiscTube.contMDiffOn_smul`: the normal discs are smooth.
 * `TauCeti.SmoothEmbedding.IsNormalDiscTube.exists_forall_norm_mfderiv_smul_le`: the uniform bound
-  for the derivatives of the normal discs.
+  for the derivatives `∂ₛ` (in the direction `1`) of the normal discs.
 
 ## References
 
