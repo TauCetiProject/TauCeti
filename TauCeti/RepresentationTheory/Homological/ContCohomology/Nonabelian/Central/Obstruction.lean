@@ -59,6 +59,9 @@ The sign is the positive one, matching `ContCohomology.d1`. The boundary used by
   the same obstruction exactly when their cocycles have continuous lifts with the same defect.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_mk_eq_neg`: Kim's sign convention gives
   `-δ`.
+* `TauCeti.NonabelianH1.IsGroupExtension.map_surjective_of_subsingleton_H2`: if `H²(G, M)`
+  vanishes and every continuous cocycle with values in `C` has a continuous lift to a cochain with
+  values in `B`, then `H¹(G, B) → H¹(G, C)` is surjective.
 * `TauCeti.NonabelianH1.IsGroupExtension.obstruction_map`: naturality of `δ`.
 
 ## References
@@ -266,6 +269,14 @@ theorem obstruction_mk_eq_obstruction_mk_iff {c c' : Cocycle G C} {b : G → B} 
 theorem obstruction_map_eq_zero (y : NonabelianH1 G B) :
     hE.obstruction hcent hlift (map (ContinuousMonoidHom.id G) p hE.compatible_right y) = 0 :=
   (hE.obstruction_eq_zero_iff hcent hlift).2 ⟨y, rfl⟩
+
+include hlift in
+/-- **Lifting classes through a central extension**: if `H²(G, M)` vanishes and every
+continuous cocycle with values in `C` has a continuous lift to a cochain with values in `B`, then
+every class of `H¹(G, C)` comes from `H¹(G, B)`. -/
+theorem map_surjective_of_subsingleton_H2 [Subsingleton (ContCohomology.H2 G M)] :
+    Function.Surjective (map (ContinuousMonoidHom.id G) p hE.compatible_right) :=
+  fun _ ↦ (hE.obstruction_eq_zero_iff hcent hlift).1 (Subsingleton.elim _ _)
 
 /-- **Naturality of the obstruction map**: let a compatible pair `ψ : G' →ₜ* G`, together with
 continuous maps `α : B → B'`, `β : C → C'` and `μ : M → M'`, form a morphism from the central

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Idempotents.Conjugate
 public import TauCeti.Algebra.Group.Idempotent
 
 import TauCeti.RingTheory.Idempotents.Product
+import TauCeti.RingTheory.Idempotents.Retraction
 
 /-!
 # Semiperfect rings and local idempotents
@@ -282,40 +283,26 @@ end Converse
 /-- **A decomposition of the ring into modules with local endomorphism rings makes it
 semiperfect.** If `A` is, as a left module over itself, isomorphic to a finite product of modules
 with local endomorphism rings, then `A` is semiperfect. -/
-theorem IsSemiperfectRing.of_linearEquiv_pi {n : ℕ} {P : Fin n → Type*}
-    [∀ i, AddCommGroup (P i)] [∀ i, Module A (P i)] [∀ i, IsLocalRing (Module.End A (P i))]
+theorem IsSemiperfectRing.of_linearEquiv_pi {ι : Type*} [Finite ι] {P : ι → Type*}
+    [∀ i, AddCommMonoid (P i)] [∀ i, Module A (P i)] [∀ i, IsLocalRing (Module.End A (P i))]
     (φ : A ≃ₗ[A] ∀ i, P i) : IsSemiperfectRing A := by
   classical
-  let e : Fin n → A := fun i ↦ φ.symm (Pi.single i (φ 1 i))
-  -- Right multiplication by `eᵢ` is the projection onto the `i`-th factor.
-  have hφ (x : A) (i : Fin n) : φ x i = x • φ 1 i := by
-    simpa using congrFun (φ.map_smul x 1) i
-  have hmul (x : A) (i : Fin n) : x * e i = φ.symm (Pi.single i (φ x i)) := by
-    rw [hφ x i, ← smul_eq_mul, ← map_smul, Pi.single_smul]
-  have hφe (i : Fin n) : φ (e i) = Pi.single i (φ 1 i) := φ.apply_symm_apply _
-  have he : CompleteOrthogonalIdempotents e := by
-    refine ⟨⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩, ?_⟩
-    · rw [IsIdempotentElem, hmul, hφe, Pi.single_eq_same]
-    · beta_reduce
-      rw [hmul, hφe, Pi.single_eq_of_ne' hij, Pi.single_zero, map_zero]
-    · rw [← map_sum, Finset.univ_sum_single, φ.symm_apply_apply]
-  refine IsSemiperfectRing.of_isLocalRing_corner he fun i ↦ ?_
-  -- The left ideal `Aeᵢ` is the `i`-th factor.
-  let ψ : P i →ₗ[A] A := φ.symm.toLinearMap ∘ₗ LinearMap.single A P i
-  have hψ : Function.Injective ψ := fun a b hab ↦ Pi.single_injective i (φ.symm.injective hab)
-  have hrange : LinearMap.range ψ = (Ideal.span {e i} : Ideal A) := by
+  let := Fintype.ofFinite ι
+  let p (i : ι) := LinearMap.proj i ∘ₗ φ.toLinearMap
+  let s (i : ι) := φ.symm.toLinearMap ∘ₗ LinearMap.single A P i
+  have hcomp (i j : ι) : p i ∘ₗ s j = LinearMap.proj i ∘ₗ LinearMap.single A P j := by
     ext x
-    rw [LinearMap.mem_range, Ideal.mem_span_singleton']
-    constructor
-    · rintro ⟨y, rfl⟩
-      refine ⟨ψ y, ?_⟩
-      simp only [hmul, ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, φ.apply_symm_apply,
-        LinearMap.coe_single, Pi.single_eq_same]
-    · rintro ⟨a, rfl⟩
-      exact ⟨φ a i, by rw [hmul]; rfl⟩
-  let iso : P i ≃ₗ[A] (Ideal.span {e i} : Ideal A) :=
-    (LinearEquiv.ofInjective ψ hψ).trans (LinearEquiv.ofEq _ _ hrange)
-  have : IsLocalRing (Module.End A (Ideal.span {e i} : Ideal A)) := iso.conjRingEquiv.isLocalRing
+    simp only [p, s, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, φ.apply_symm_apply]
+  obtain ⟨he, hP⟩ := orthogonalIdempotents_of_retractions p s
+    (fun i ↦ (hcomp i i).trans (LinearMap.proj_comp_single_same A P i))
+    (fun i j hij ↦ (hcomp i j).trans (LinearMap.proj_comp_single_ne A P i j hij))
+  have hcomplete : CompleteOrthogonalIdempotents (fun i ↦ s i (p i 1)) := by
+    refine ⟨he, ?_⟩
+    simp only [s, p, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_single,
+      LinearMap.proj_apply, ← map_sum, Finset.univ_sum_single, φ.symm_apply_apply]
+  refine IsSemiperfectRing.of_isLocalRing_corner hcomplete fun i ↦ ?_
+  have : IsLocalRing (Module.End A (Ideal.span {s i (p i 1)} : Ideal A)) :=
+    (hP i).some.conjRingEquiv.isLocalRing
   exact (he.idem i).isLocalRing_corner_of_isLocalRing_end
 
 /-- **Lam (23.6)**: a ring is semiperfect exactly when `1` is a sum of orthogonal idempotents with

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Relative.Inertia
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
@@ -29,10 +29,9 @@ under local Weil maps `W_{L_w/K_v} → W_{L/K}`, and the inverse images of these
   of `I v` in `W_{L/K}` is contained in the image of `I_{w/v}` for some `w`. Then the subgroups
   `I v` shrink to `1` in `W_K`.
 
-The file does not construct homomorphisms `W_{K_v} → W_K`, and it does not prove the condition on
-the subgroups `I v` in the last statement for any family. This condition is what the images of the
-inertia groups of the groups `W_{K_v}` under such homomorphisms are expected to satisfy, because
-these homomorphisms lie over the local Weil maps `W_{L_w/K_v} → W_{L/K}` up to conjugation by `C_L`.
+The images of the inertia groups of the local Weil groups `W_{K_v}` under the local Weil maps
+`W_{K_v} → W_K` are studied in
+`TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Inertia`.
 
 ## Main results
 
