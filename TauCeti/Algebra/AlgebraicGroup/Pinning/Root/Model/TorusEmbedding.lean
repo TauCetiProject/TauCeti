@@ -19,8 +19,9 @@ This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring, and distinct coweights
 give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
-An automorphism of the root datum that preserves the base fixes a cocharacter of the torus on which
-no root vanishes (`SplitMaximalTorus.RootModel.exists_cocharacter_comp_characterAut_eq`).
+The automorphisms of the root datum that preserve the base have a common fixed cocharacter of the
+torus on which no root vanishes
+(`SplitMaximalTorus.RootModel.exists_cocharacter_comp_characterAut_eq`).
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`TauCeti.SplitMaximalTorus.RootModel.map_torusPoints`).
 
@@ -458,12 +459,12 @@ theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
   rw [DiagonalizableGroup.pairing_def]
   simp [M.cocharacterEquiv_apply]
 
-/-- **A based automorphism fixes a regular cocharacter of the torus.** If an automorphism of the
-root datum preserves the base, then the torus has a cocharacter that it fixes and on which no root
-vanishes. -/
-theorem exists_cocharacter_comp_characterAut_eq {g : P.Aut} (hg : g ∈ b.basedAut) :
+/-- **The based automorphisms fix a regular cocharacter of the torus.** The torus has a cocharacter
+on which no root vanishes and which is fixed by all automorphisms of the root datum that preserve
+the base. -/
+theorem exists_cocharacter_comp_characterAut_eq :
     ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
-      ψ.comp (M.characterAut g).toMonoidHom = ψ ∧
+      (∀ g ∈ b.basedAut, ψ.comp (M.characterAut g).toMonoidHom = ψ) ∧
         ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
           DiagonalizableGroup.pairing α ψ ≠ 0 := by
   have := M.finite_index
@@ -472,7 +473,7 @@ theorem exists_cocharacter_comp_characterAut_eq {g : P.Aut} (hg : g ∈ b.basedA
   have hψ (x : X) : DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x)) ψ =
       DiagonalizableGroup.pairing (.ofAdd x) (P.twoWeylCocharacter b) := by
     rw [pairing_characterEquiv_cocharacterEquiv, P.pairing_ofAdd_twoWeylCocharacter]
-  refine ⟨ψ, MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_, fun α hα ↦ ?_⟩
+  refine ⟨ψ, fun g hg ↦ MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_, fun α hα ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
     obtain ⟨y, rfl⟩ := M.characterEquiv.surjective x
     have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y

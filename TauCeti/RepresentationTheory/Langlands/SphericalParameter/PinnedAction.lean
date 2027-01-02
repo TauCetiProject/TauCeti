@@ -85,8 +85,8 @@ theorem sphericalParameter_injective :
       (L.coordinateMap_comp_coordinate_inv q) hc) :=
   have ⟨_, hψq, hψ⟩ :=
     M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal
-      p.reductive.reductiveCommHopfAlgProperty (inv_mem (a q).property)
-  Langlands.sphericalParameter_injective _ _ hc hψq hψ
+      p.reductive.reductiveCommHopfAlgProperty
+  Langlands.sphericalParameter_injective _ _ hc (hψq _ (inv_mem (a q).property)) hψ
     fun _ hw h ↦ (L.mem_weylGroupOfFixedPoints_iff q).mpr ⟨hw, h⟩
 
 /-- **The classification by parameters for an action that preserves a pinning.** Let `d` be a
@@ -99,8 +99,9 @@ noncomputable def sphericalParameterEquiv : (c.monoidAlgebraInvariants →ₐ[k]
       (p.torus.coordinateMap.hom.mapDomain t) :=
   have h :=
     M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal
-      p.reductive.reductiveCommHopfAlgProperty (inv_mem (a q).property)
-  Langlands.sphericalParameterEquiv _ _ hc h.choose_spec.1 h.choose_spec.2
+      p.reductive.reductiveCommHopfAlgProperty
+  Langlands.sphericalParameterEquiv _ _ hc
+    (h.choose_spec.1 _ (inv_mem (a q).property)) h.choose_spec.2
     fun _ hw h ↦ (L.mem_weylGroupOfFixedPoints_iff q).mpr ⟨hw, h⟩
 
 /-- The class that `sphericalParameterEquiv` assigns to a character is its parameter. -/
@@ -147,8 +148,8 @@ theorem lGroup_sphericalParameter_injective {W : Type*} [Group W] {a : W →* b.
       (L.coordinateMap_comp_coordinate_inv w) hc) :=
   have ⟨_, hψw, hψ⟩ :=
     M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal
-      p.reductive.reductiveCommHopfAlgProperty (inv_mem (a w).property)
-  Langlands.LGroup.sphericalParameter_injective _ _ hc hψw hψ
+      p.reductive.reductiveCommHopfAlgProperty
+  Langlands.LGroup.sphericalParameter_injective _ _ hc (hψw _ (inv_mem (a w).property)) hψ
     fun _ hv h ↦ (L.mem_weylGroupOfFixedPoints_iff w).mpr ⟨hv, h⟩
 
 end PinnedAction

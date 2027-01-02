@@ -243,15 +243,17 @@ theorem characterAut_injective : Function.Injective M.characterAut := fun g g' h
   FaithfulSMul.eq_of_smul_eq_smul fun x : X ↦ by
     simpa using DFunLike.congr_fun h (.ofAdd (M.characterEquiv x))
 
-/-- Every element of the Weyl group of the torus is the action of an element of the Weyl group of
-the root datum. -/
-theorem exists_characterAut_eq_of_mem_weylGroup
-    {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
-    (hw : w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
-    ∃ v : P.weylGroup, M.characterAut v = w :=
-  (M.mem_weylGroup_iff.mp hw).imp fun v hv ↦ MulEquiv.ext fun χ ↦ by
-    obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
-    simpa [Subgroup.smul_def] using (hv x).symm
+/-- An element of the Weyl group of the torus is the action on the characters of the corresponding
+element of the Weyl group of the root datum. -/
+@[simp]
+theorem characterAut_weylGroupEquiv
+    (w : BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
+    M.characterAut (M.weylGroupEquiv w) = w := MulEquiv.ext fun χ ↦ by
+  obtain ⟨x, rfl⟩ := (Multiplicative.ofAdd.surjective.comp M.characterEquiv.surjective) χ
+  have h := M.weylGroupEquiv_symm_apply (M.weylGroupEquiv w) x
+  rw [MulEquiv.symm_apply_apply] at h
+  rw [Function.comp_apply, characterAut_apply, LinearEquiv.symm_apply_apply, ← Subgroup.smul_def]
+  exact h.symm
 
 section TorusHom
 

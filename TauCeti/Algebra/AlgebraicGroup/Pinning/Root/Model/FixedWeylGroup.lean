@@ -118,8 +118,9 @@ theorem IsPinnedIso.weylGroupOfFixedPoints_eq_map (h : M.IsPinnedIso M δ e) :
     weylGroupOfFixedPoints e.hom.hom p.torus.coordinateMap.hom =
       (P.fixedWeylGroup δ).map (M.characterAut.comp P.weylGroup.subtype) := by
   refine le_antisymm (fun w hw ↦ ?_) ?_
-  · obtain ⟨v, rfl⟩ := M.exists_characterAut_eq_of_mem_weylGroup
-      (weylGroupOfFixedPoints_le_weylGroup _ _ p.torus.surjective hw)
+  · obtain ⟨v, rfl⟩ : ∃ v : P.weylGroup, M.characterAut v = w :=
+      ⟨_, M.characterAut_weylGroupEquiv
+        ⟨w, weylGroupOfFixedPoints_le_weylGroup _ _ p.torus.surjective hw⟩⟩
     exact ⟨v, h.characterAut_mem_weylGroupOfFixedPoints_iff.mp hw, rfl⟩
   · rintro _ ⟨w, hw, rfl⟩
     exact h.characterAut_mem_weylGroupOfFixedPoints hw
@@ -137,7 +138,8 @@ theorem IsPinnedIso.mem_weylGroupOfFixedPoints_iff (h : M.IsPinnedIso M δ e)
   refine ⟨fun hw ↦ ⟨weylGroupOfFixedPoints_le_weylGroup _ _ p.torus.surjective hw,
     comp_comm_of_mem_weylGroupOfFixedPoints p.torus.surjective h.coordinateMap_comp_hom hw⟩,
     fun ⟨hw, hc⟩ ↦ ?_⟩
-  obtain ⟨v, rfl⟩ := M.exists_characterAut_eq_of_mem_weylGroup hw
+  obtain ⟨v, rfl⟩ : ∃ v : P.weylGroup, M.characterAut v = w :=
+    ⟨_, M.characterAut_weylGroupEquiv ⟨w, hw⟩⟩
   exact h.characterAut_mem_weylGroupOfFixedPoints (comp_characterAut_eq_iff.mp hc)
 
 end IsPinnedIso

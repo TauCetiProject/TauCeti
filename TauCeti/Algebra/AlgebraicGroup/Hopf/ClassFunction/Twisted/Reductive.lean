@@ -129,8 +129,8 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
       (MonoidAlgebra.mapDomainBialgHom k (M.characterAut g).toMonoidHom).comp
         T.coordinateMap.hom) :
     Function.Injective (twistedClassFunctionsRestrict T.coordinateMap.hom hσ) := by
-  obtain ⟨ψ, hψg, hψ⟩ := M.exists_cocharacter_comp_characterAut_eq hg
-  exact T.twistedClassFunctionsRestrict_injective hH hσ hψg hψ
+  obtain ⟨ψ, hψg, hψ⟩ := M.exists_cocharacter_comp_characterAut_eq
+  exact T.twistedClassFunctionsRestrict_injective hH hσ (hψg g hg) hψ
 
 /-- **Injectivity for an action that preserves a pinning.** Let a monoid `Q` act on a pinned
 reductive group over a field of characteristic zero, by a lift of an action on the based root datum.

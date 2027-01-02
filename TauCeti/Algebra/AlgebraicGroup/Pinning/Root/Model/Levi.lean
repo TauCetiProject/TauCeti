@@ -51,9 +51,9 @@ simple roots. An element `q` carries `M_J` to `M_{q J}`, so `M_J` is stable unde
   `TauCeti.SplitMaximalTorus.RootModel.standardLeviHopfIdeal_empty_eq_definingIdeal`: the set of
   all simple roots gives `G`, and the empty set gives `T` if `Lie T` is the zero weight
   space of `T`.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal`: an
-  automorphism of the based root datum fixes a cocharacter with centralizer `T`, for reductive `G`
-  in characteristic zero.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal`:
+  the automorphisms of the based root datum have a common fixed cocharacter with centralizer `T`,
+  for reductive `G` in characteristic zero.
 * `TauCeti.SplitMaximalTorus.RootModel.rootPoints_mem_quotientPointsSubgroup_standardLeviHopfIdeal_iff`:
   the root groups in `M_J`.
 * `TauCeti.SplitMaximalTorus.RootModel.quotientPointsSubgroup_standardLeviHopfIdeal_le_iff`:
@@ -259,18 +259,17 @@ theorem standardLeviHopfIdeal_empty_eq_definingIdeal
   exact T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem h₁ (M.pairing_ne_zero hy)
 
 omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
-/-- **A based automorphism fixes a cocharacter with centralizer the torus.** Let `T` be a split
-maximal torus of a reductive group over a field of characteristic zero. If an automorphism `g` of
-the root datum preserves the base, then `T` has a cocharacter that `g` fixes and whose centralizer
-is `T`. -/
+/-- **The based automorphisms fix a cocharacter with centralizer the torus.** Let `T` be a split
+maximal torus of a reductive group over a field of characteristic zero. Then `T` has a cocharacter
+whose centralizer is `T` and which is fixed by all automorphisms of the root datum that preserve the
+base. -/
 theorem exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal [CharZero k]
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) {g : P.Aut}
-    (hg : g ∈ b.basedAut) :
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
     ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
-      ψ.comp (M.characterAut g).toMonoidHom = ψ ∧
+      (∀ g ∈ b.basedAut, ψ.comp (M.characterAut g).toMonoidHom = ψ) ∧
         ∀ h, T.coordinateMap.hom h = 0 →
           h ∈ leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) := by
-  obtain ⟨ψ, hψg, hψ⟩ := M.exists_cocharacter_comp_characterAut_eq hg
+  obtain ⟨ψ, hψg, hψ⟩ := M.exists_cocharacter_comp_characterAut_eq
   refine ⟨ψ, hψg, fun h hh ↦ ?_⟩
   rw [leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH _ hψ]
   exact (T.mem_definingIdeal h).mpr hh
