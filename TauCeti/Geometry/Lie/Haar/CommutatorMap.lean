@@ -18,7 +18,7 @@ import TauCeti.Topology.Compactness.SigmaCompact
 
 Let `φ` be an endomorphism of a Lie group `G`, differentiable at `1` with differential `dφ`. The
 commutator map `g ↦ g / φ g` has differential `1 - dφ` at `1`
-(`MonoidHom.hasMFDerivAt_commutatorMap`).
+(`MonoidHom.hasMFDerivAt_commutatorMap_one`).
 
 Let `G` be a locally compact Lie group over a nonarchimedean local field `K` and suppose that the
 iterates of an automorphism commuting with `φ` contract every element of `G` to `1`. If `φ` is
@@ -68,7 +68,7 @@ private theorem exists_measure_image_commutatorMap_eq_mul [MeasurableSpace G] [B
   rw [Module.End.one_eq_id, ← ContinuousLinearMap.coe_id, ← ContinuousLinearMap.toLinearMap_sub]
     at hdet ⊢
   exact exists_isCompact_measure_image_eq_normalizedAbsoluteValue_det_mul μ hf (by simp)
-    (MonoidHom.hasMFDerivAt_commutatorMap (hφ.mdifferentiableAt (by simp))) hdet hW
+    (MonoidHom.hasMFDerivAt_commutatorMap_one (hφ.mdifferentiableAt (by simp))) hdet hW
 
 section
 

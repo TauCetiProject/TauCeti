@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Group.Contracting
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.PointTopology.Dynamic
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.CommutatorMap
@@ -62,7 +61,8 @@ know it near `1`, where its differential is `1 - Ad(m⁻¹)`; see
   integral formula.
 * `BialgHom.integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent`: given the integration
   formula of an Iwasawa decomposition, the orbital integral of `f` at `m` is a multiple of the
-  averaged constant term of `f` along `P(λ)` at `m`, without the factor `δ_P(m)^{1/2}`.
+  averaged constant term of `f` along `P(λ)` at `m`, without the factor `δ_P(m)^{1/2}`. Here
+  `(n, q) ↦ f(q⁻¹ m n q)` is integrable on `U(λ)(K) × Q`.
 
 ## References
 
@@ -254,10 +254,12 @@ end
 `det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`, let `C` be a subgroup of `G(K)` centralizing `m`, and let `Q` be
 a subgroup of `G(K)`. Let `η` be a measure on `G(K)` with `∫_Q ∫_C ∫_U f(x n q) dn dx dq = c ∫ f dη`
 for `U = U(λ)(K)` and a constant `0 < c < ∞`. In applications `η` is a Haar measure and this is the
-integration formula of an Iwasawa decomposition `G(K) = C U Q`. Then the orbital integral of `f` at
-`m`, for `η`, is `(c |det (1 - Ad(m⁻¹) | Lie U(λ))|)⁻¹` times `∫_Q ∫_U f(q⁻¹ m n q) dn dq`. This is
-the constant term of `f` along `P(λ)` at `m`, averaged over `Q` and without the factor
-`δ_P(m)^{1/2}`. -/
+integration formula of an Iwasawa decomposition `G(K) = C U Q`. Suppose that the action of `C` on
+`G(K)` has an orbit cutoff for the measure `dx`, that `f` is a.e. strongly measurable for the image
+of `dn dq` under `(n, q) ↦ q⁻¹ m n q`, and that `(n, q) ↦ f(q⁻¹ m n q)` is integrable on `U × Q`.
+Then the orbital integral of `f` at `m`, for `η`, is `(c |det (1 - Ad(m⁻¹) | Lie U(λ))|)⁻¹` times
+`∫_Q ∫_U f(q⁻¹ m n q) dn dq`. This is the constant term of `f` along `P(λ)` at `m`, averaged over
+`Q` and without the factor `δ_P(m)^{1/2}`. -/
 theorem integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace (WithConv (H →ₐ[K] K))]
     [BorelSpace (WithConv (H →ₐ[K] K))] [MeasurableMul₂ (WithConv (H →ₐ[K] K))]

@@ -357,7 +357,7 @@ theorem mulEquivHaarChar_eq_of_groupLieAlgebraMap_eq (φ : G ≃ₜ* G) (hφ : C
   let μ : Measure G := haar
   obtain ⟨V, -, hV, hVc, -, -, h⟩ :=
     exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul μ hφ (map_one φ) A
-      ((MonoidHom.hasMFDerivAt_groupLieAlgebraMap (φ := (φ : G →* G))
+      ((MonoidHom.hasMFDerivAt_one (φ := (φ : G →* G))
         (hφ.mdifferentiableAt (by simp))).congr_mfderiv
         (ContinuousLinearMap.ext fun v ↦ (hA v).symm)) univ_mem
   rw [measure_image_eq_mulEquivHaarChar_mul μ φ V] at h
@@ -373,7 +373,7 @@ theorem mulEquivHaarChar_mul_measure_closedBall_le (ν : Measure E) [ν.IsAddHaa
     mulEquivHaarChar φ * ν (closedBall 0 1) ≤ ν (D '' closedBall 0 1) := by
   obtain ⟨hfe, hstrict, C, hC0, hCtop, t₀, ht₀, -, hC⟩ :=
     hasStrictFDerivAt_and_exists_measure_image_eq_mul haar ν hφ (map_one φ)
-      ((MonoidHom.hasMFDerivAt_groupLieAlgebraMap (φ := (φ : G →* G))
+      ((MonoidHom.hasMFDerivAt_one (φ := (φ : G →* G))
         (hφ.mdifferentiableAt (by simp))).congr_mfderiv
         (ContinuousLinearMap.ext fun v ↦ (hD v).symm))
   set x := extChartAt I (1 : G) 1

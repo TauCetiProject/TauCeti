@@ -30,7 +30,7 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
 
 ## Main results
 
-* `MonoidHom.hasMFDerivAt_groupLieAlgebraMap`: the differential is the derivative at the identity as
+* `MonoidHom.hasMFDerivAt_one`: the differential is the derivative at the identity as
   a map of manifolds, for a homomorphism differentiable there.
 * `MonoidHom.groupLieAlgebraMap_id`: the differential of the identity is the identity.
 * `MonoidHom.groupLieAlgebraMap_comp`: the chain rule at the identity.
@@ -38,7 +38,7 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
   a map to a normed space, for instance a representation.
 * `MonoidHom.groupLieAlgebraMap_invMonoidHom`: inversion of a commutative Lie group has differential
   `-1`.
-* `MonoidHom.hasMFDerivAt_commutatorMap`: the map `g ↦ g / φ g` has differential `1 - dφ`.
+* `MonoidHom.hasMFDerivAt_commutatorMap_one`: the map `g ↦ g / φ g` has differential `1 - dφ`.
 * `MonoidHom.groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero`: if `ψ ∘ φ = 1`, then
   `dψ ∘ dφ = 0`.
 * `MonoidHom.groupLieAlgebraMap_fst`, `MonoidHom.groupLieAlgebraMap_snd`,
@@ -84,7 +84,7 @@ theorem groupLieAlgebraMap_apply (φ : K →* G) (J : ModelWithCorners 𝕜 F HK
 
 /-- A homomorphism that is differentiable at the identity has derivative `φ.groupLieAlgebraMap J I`
 there, as a map of manifolds. -/
-theorem hasMFDerivAt_groupLieAlgebraMap {J : ModelWithCorners 𝕜 F HK} {φ : K →* G}
+theorem hasMFDerivAt_one {J : ModelWithCorners 𝕜 F HK} {φ : K →* G}
     (hφ : MDifferentiableAt J I φ 1) : HasMFDerivAt J I φ 1 (φ.groupLieAlgebraMap J I) :=
   -- The tangent space of `G` at `φ 1` is the model space of `G` by definition, as is
   -- `GroupLieAlgebra I G`.
@@ -148,7 +148,8 @@ theorem groupLieAlgebraMap_invMonoidHom {G : Type*} [CommGroup G] [TopologicalSp
 
 /-- **The differential of the commutator map.** If the endomorphism `φ` of a Lie group is
 differentiable at `1`, then `g ↦ g / φ g` has differential `1 - dφ` at `1`. -/
-theorem hasMFDerivAt_commutatorMap [LieGroup I 1 G] {φ : G →* G} (hφ : MDifferentiableAt I I φ 1) :
+theorem hasMFDerivAt_commutatorMap_one [LieGroup I 1 G] {φ : G →* G}
+    (hφ : MDifferentiableAt I I φ 1) :
     HasMFDerivAt I I (commutatorMap φ) 1
       (ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) - φ.groupLieAlgebraMap I I) := by
   -- The tangent spaces of `G` at `1`, `φ 1` and `(φ 1)⁻¹` are the model space `E` by definition.
@@ -164,7 +165,7 @@ theorem hasMFDerivAt_commutatorMap [LieGroup I 1 G] {φ : G →* G} (hφ : MDiff
       (mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (1, 1) : E × E →L[𝕜] E) := by
     subst hp
     exact ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).hasMFDerivAt
-  have hφinv := (hinv (φ 1) (map_one φ)).comp 1 (hasMFDerivAt_groupLieAlgebraMap hφ)
+  have hφinv := (hinv (φ 1) (map_one φ)).comp 1 (hasMFDerivAt_one hφ)
   have h := (hmul (_root_.id 1, (φ 1)⁻¹) (by simp)).comp (f := fun g : G ↦ (_root_.id g, (φ g)⁻¹)) 1
     ((hasMFDerivAt_id (I := I) (1 : G)).prodMk hφinv)
   refine (h.congr_of_eventuallyEq (.of_forall fun g ↦ div_eq_mul_inv g (φ g))).congr_mfderiv
