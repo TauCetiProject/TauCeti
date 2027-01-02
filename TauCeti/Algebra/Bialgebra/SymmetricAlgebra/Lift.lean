@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
+public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.Bialgebra.ReducedComul
 public import TauCeti.Algebra.WordFiltration.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
