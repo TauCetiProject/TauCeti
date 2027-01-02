@@ -126,7 +126,7 @@ level `1`. -/
 theorem IsRefinable.mem_scalingSpace_one {s : Finset ℤ} {h : ℤ → ℝ} (hφ : IsRefinable s h φ) :
     φ ∈ scalingSpace φ 1 := by
   have hsum : ∑ n ∈ s, (h n / √2) • waveletAtom 1 n φ ∈ scalingSpace φ 1 :=
-    Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _ (waveletAtom_mem_scalingSpace φ 1 n)
+    Submodule.sum_smul_mem _ (fun n ↦ h n / √2) fun n _ ↦ waveletAtom_mem_scalingSpace φ 1 n
   rwa [← isRefinable_coeFn_iff.1 hφ] at hsum
 
 /-- A closed subspace contains the scaling space of level `j` if and only if it contains the atoms
@@ -407,7 +407,7 @@ theorem exists_isOrthonormalMRA_iff (hi : Integrable φ) :
   refine ⟨fun ⟨V, hV⟩ ↦ ⟨hV.orthonormal, _, hV.hasSum_refinementMask⟩, fun ⟨ho, h, hh⟩ ↦
     ⟨_, isOrthonormalMRA_scalingSpace ho hi ?_⟩⟩
   exact (isClosed_scalingSpace φ 1).mem_of_tendsto hh (.of_forall fun s ↦
-    Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _ (waveletAtom_mem_scalingSpace φ 1 n))
+    Submodule.sum_smul_mem _ (fun n ↦ h n / √2) fun n _ ↦ waveletAtom_mem_scalingSpace φ 1 n)
 
 /-- An integrable scaling function of an orthonormal multiresolution analysis has integral `1` or
 `-1`. -/

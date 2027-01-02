@@ -19,6 +19,7 @@ import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.Normed.Ring.DilationProduct
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.FourierChar
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
@@ -35,12 +36,12 @@ to `2`, then `m(0) = 1`, and iterating gives the product formula
 function. For the Haar mask `h₀ = h₁ = 1` this function is the indicator of `[0, 1)`, times the
 integral.
 
-If the symbol has a zero of order `N` at `1/2`, in the sense that `|m(ξ)| ≤ |cos (πξ)|ᴺ p(ξ)`, the
-first factor contributes the decay `|ξ|^{-N}` to the product, since
-`∏_{1 ≤ k ≤ J} |cos (πξ/2ᵏ)|` is at most `1 / |2ξ|` for `|2ξ| ≤ 2ᴶ`. A bound `Bʳ` for the products
-`p(ξ) p(2ξ) ⋯ p(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|^{log₂ B}`. Only the modulus of the
-symbol enters. For an orthonormal scaling function it is often known explicitly when the symbol
-itself is not: all Daubechies masks of the same order have the same `|m|`.
+If the modulus of the symbol has a majorant of the form `|m(ξ)| ≤ |cos (πξ)|ᴺ p(ξ)`, the first
+factor contributes the decay `|ξ|^{-N}` to the product, since `∏_{1 ≤ k ≤ J} |cos (πξ/2ᵏ)|` is at
+most `1 / |2ξ|` for `0 < |2ξ| ≤ 2ᴶ`. A bound `Bʳ` for the products `p(ξ) p(2ξ) ⋯ p(2ʳ⁻¹ξ)` limits
+the growth of the rest to `|ξ|^{log₂ B}` for `|2ξ| ≥ 1`. Only the modulus of the symbol enters. For
+an orthonormal scaling function it is often known explicitly when the symbol itself is not: all
+Daubechies masks of the same order have the same `|m|`.
 
 ## Main definitions
 

@@ -52,7 +52,7 @@ theorem isRefinable_coeFn_iff {s : Finset ℤ} {h : ℤ → ℝ} {φ : L2R} :
     refine hx.trans (Finset.sum_congr rfl fun n _ ↦ ?_)
     rw [zpow_one, id_eq, smul_eq_mul, ← mul_assoc, mul_div_cancel₀ _ h2]
   rw [isRefinable_iff, Lp.ext_iff]
-  exact ⟨fun hφ ↦ hφ.trans hsum.symm, fun hφ ↦ hφ.trans hsum⟩
+  exact hsum.symm.congr_right
 
 /-- **The Haar function.** A function `φ` of `L²(ℝ)` with integral `1` that satisfies the refinement
 equation `φ = φ(2 ·) + φ(2 · - 1)` of the Haar mask, the Daubechies mask of order `1`, is the
