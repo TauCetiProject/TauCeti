@@ -33,8 +33,10 @@ an orbifold chart of the moduli space of flat connections at the class of `Θ`. 
 * the map `y ↦ [Θ + η(y)]` from `U` to the moduli space, which is continuous and open and whose
   fibres are the orbits of `Γ`.
 
-If `Γ` acts trivially on `ℋ¹_Θ`, this map is an open embedding for such a small chart, and the
-moduli space is a symplectic manifold near the class of `Θ`. If `Σ` has genus `g`, the dimension of
+If `Γ` acts trivially on `ℋ¹_Θ`, this map is an open embedding for such a small chart, onto an open
+neighbourhood of the class of `Θ`. So the moduli space is locally Euclidean there, of dimension
+`dim H¹_Θ(Σ; ad P)`, and the chart carries the restricted Atiyah–Bott form on its domain; no
+symplectic form is put on the moduli space itself. If `Σ` has genus `g`, the dimension of
 the chart is `(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, for the bundle `𝔷_P` of centres of the fibres of
 `ad(P)`.
 
@@ -49,8 +51,8 @@ the chart is `(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, for the bundle `𝔷_
   `H⁰_Θ([𝔤, 𝔤], P) = 0`, the connections of a chart have the curvature of `Θ`.
 * `TauCeti.AssociatedBundle.exists_symplecticOrbifoldChart_flatModuli`: symplectic orbifold charts
   of the moduli space of flat connections.
-* `TauCeti.AssociatedBundle.exists_symplecticChart_flatModuli`: symplectic manifold charts, where
-  the residual group acts trivially.
+* `TauCeti.AssociatedBundle.exists_symplecticChart_flatModuli`: symplectic charts of the thickening
+  that embed openly into the moduli space, where the residual group acts trivially.
 * `finrank_sobolevHarmonicOneForms_add_two_mul_finrank_of_adDerivedCohomologyZero_eq_bot`:
   the dimension of the charts.
 
@@ -349,13 +351,14 @@ theorem exists_symplecticOrbifoldChart_flatModuli (hκs : ∀ u v, κ u v = κ v
   exact ⟨D, hD, h D hD hDN hDO⟩
 
 variable (B hκ o hs) in
-/-- **Symplectic manifold charts of the moduli space of flat connections.** In the setting of
+/-- **Manifold charts of the moduli space of flat connections.** In the setting of
 `TauCeti.AssociatedBundle.exists_symplecticOrbifoldChart_flatModuli`, suppose that the quotient of
 the stabilizer of `Θ` by the ineffective kernel acts trivially on the harmonic one-forms, for
 instance that the stabilizer of `Θ` is the ineffective kernel. Then there is a symplectic chart of
-Kuranishi's thickening whose map to the moduli space of flat connections is an open embedding. So
-the moduli space is near the class of `Θ` a manifold of dimension `dim H¹_Θ(Σ; ad P)`, with the
-symplectic form given by the Atiyah–Bott form. -/
+Kuranishi's thickening whose map to the moduli space of flat connections is an open embedding, onto
+an open neighbourhood of the class of `Θ`. So the moduli space is locally Euclidean near the class
+of `Θ`, of dimension `dim H¹_Θ(Σ; ad P)`, and the chart carries the restriction of the Atiyah–Bott
+form to its domain. This does not put a symplectic form on the moduli space itself. -/
 theorem exists_symplecticChart_flatModuli (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (htriv : ∀ q, residualHarmonicRepresentation hΘ B s q = .id ℝ _) :
