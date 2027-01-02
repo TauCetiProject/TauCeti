@@ -37,7 +37,11 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 ## Main statements
 
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
-* `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
+* `List.KnuthEquiv.map`: it is preserved by a monotone relabelling of the letters that is strictly
+  monotone on the inversions of the words, the pairs of a letter and a smaller letter after it. By
+  `List.KnuthEquiv.pairwise_gt_imp_map_gt_iff` two Knuth equivalent words satisfy this condition
+  together. Every strictly monotone relabelling satisfies it
+  (`List.KnuthEquiv.map_of_strictMono`).
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
@@ -192,28 +196,69 @@ theorem KnuthEquiv.filter_le [DecidableLE α] (k : α) (h : KnuthEquiv u v) :
     KnuthEquiv (u.filter (k ≤ ·)) (v.filter (k ≤ ·)) :=
   h.filter (by simpa only [decide_eq_true_eq, Set.Ici_def] using Set.ordConnected_Ici)
 
+end Preorder
+
+section Map
+
+variable [Preorder α] [Preorder β] {f : α → β} {u v : List α}
+
+/-- **Knuth equivalence preserves strict monotonicity on inversions**: let `f` be monotone. If `f`
+is strictly monotone on the inversions of a word, the pairs of a letter and a smaller letter after
+it, then it is so on the inversions of every Knuth equivalent word. For linear orders the condition
+says that letters with the same image under `f` occur in weakly increasing order
+(`List.pairwise_gt_imp_map_gt_iff_pairwise_map_eq_imp_le`). -/
+theorem KnuthEquiv.pairwise_gt_imp_map_gt_iff (hf : Monotone f) (h : KnuthEquiv u v) :
+    (u.Pairwise fun a b => b < a → f b < f a) ↔ v.Pairwise fun a b => b < a → f b < f a := by
+  refine Iff.of_eq (Relation.eqvGen_le (r' := InvImage Eq (Pairwise fun a b => b < a → f b < f a))
+    (fun u v h => propext ?_) _ _ h)
+  -- The letters `x < z` that are exchanged form an inversion in only one of the two words, but in
+  -- both words `f x < f z` follows from the inversion that one of them forms with `y`.
+  cases h with
+  | @xzy u v x y z hxy hyz =>
+    have hxz : f y < f z → f x < f z := (hf hxy).trans_lt
+    simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
+    grind
+  | @yxz u v x y z hxy hyz =>
+    have hxz : f x < f y → f x < f z := fun h => h.trans_le (hf hyz)
+    simp only [pairwise_append, pairwise_cons, mem_append, mem_cons]
+    grind
+
 /-- **Knuth equivalence preserves whether a word has inversions**: of two Knuth equivalent words,
 either both or neither contain a letter with a smaller letter somewhere to its right. -/
 theorem KnuthEquiv.pairwise_not_gt_iff (h : KnuthEquiv u v) :
     u.Pairwise (fun x y => ¬ y < x) ↔ v.Pairwise (fun x y => ¬ y < x) := by
-  refine Relation.eqvGen_le (r' := InvImage Iff fun w : List α => w.Pairwise fun x y => ¬ y < x)
-    (fun u v h => ?_) _ _ (knuthEquiv_iff_eqvGen.mp h)
-  -- Both sides of a Knuth relation have an inversion.
-  cases h with
-  | xzy u v hxy hyz => simp [InvImage, pairwise_append, hyz, hxy.trans_lt hyz]
-  | yxz u v hxy hyz => simp [InvImage, pairwise_append, hxy, hxy.trans_le hyz]
+  -- A constant map is strictly monotone on the inversions of a word only if there are none.
+  simpa using h.pairwise_gt_imp_map_gt_iff (f := fun _ => ()) monotone_const
 
-end Preorder
+/-- **Knuth equivalence is preserved by a monotone relabelling of the letters that is strictly
+monotone on the inversions** of the words. -/
+theorem KnuthEquiv.map (hf : Monotone f)
+    (hu : u.Pairwise fun a b => b < a → f b < f a) (h : KnuthEquiv u v) :
+    KnuthEquiv (u.map f) (v.map f) := by
+  induction h with
+  | refl => rfl
+  | symm u v h ih => exact (ih ((KnuthEquiv.pairwise_gt_imp_map_gt_iff hf h).mpr hu)).symm
+  | trans u v w h _ ih ih' =>
+    exact (ih hu).trans (ih' ((KnuthEquiv.pairwise_gt_imp_map_gt_iff hf h).mp hu))
+  | rel u v h =>
+    cases h with
+    | xzy u v hxy hyz =>
+      have hyz' := (pairwise_append.mp (pairwise_append.mp hu).1).2.1
+      simp only [pairwise_cons, mem_cons] at hyz'
+      simpa using (KnuthMove.xzy (u.map f) (v.map f) (hf hxy)
+        (hyz'.2.1 _ (.inl rfl) hyz)).knuthEquiv
+    | yxz u v hxy hyz =>
+      have hxy' := (pairwise_append.mp (pairwise_append.mp hu).1).2.1
+      simp only [pairwise_cons, mem_cons] at hxy'
+      simpa using (KnuthMove.yxz (u.map f) (v.map f) (hxy'.1 _ (.inl rfl) hxy)
+        (hf hyz)).knuthEquiv
+
+end Map
 
 /-- **Knuth equivalence is preserved by a strictly monotone relabelling** of the letters. -/
-theorem KnuthEquiv.map [PartialOrder α] [Preorder β] {f : α → β} (hf : StrictMono f)
-    {u v : List α} (h : KnuthEquiv u v) : KnuthEquiv (u.map f) (v.map f) := by
-  refine h.lift (List.map f) fun u v h => ?_
-  cases h with
-  | xzy u v hxy hyz =>
-    simpa using (KnuthMove.xzy (u.map f) (v.map f) (hf.monotone hxy) (hf hyz)).knuthEquiv
-  | yxz u v hxy hyz =>
-    simpa using (KnuthMove.yxz (u.map f) (v.map f) (hf hxy) (hf.monotone hyz)).knuthEquiv
+theorem KnuthEquiv.map_of_strictMono [PartialOrder α] [Preorder β] {f : α → β} (hf : StrictMono f)
+    {u v : List α} (h : KnuthEquiv u v) : KnuthEquiv (u.map f) (v.map f) :=
+  h.map hf.monotone (pairwise_of_forall fun _ _ h => hf h)
 
 /-- **Knuth equivalence preserves the inversions between neighbouring letters**: if there is no
 letter between `a < b`, then in Knuth equivalent words `b` occurs somewhere before `a` in both or in
