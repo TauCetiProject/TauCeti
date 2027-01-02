@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gibbs.Basic
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 public import TauCeti.Probability.LatticeFieldTheory.SingleSite
 
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Rademacher.Int
@@ -40,6 +41,8 @@ computed.
   measure for every coupling.
 * `ae_gibbsMeasure_rademacherMeasure_mem_range`: Ising configurations are almost surely spin
   configurations.
+* `integral_mul_self_gibbsMeasure_rademacherMeasure`: the square of an Ising spin has expectation
+  `1`.
 
 ## References
 
@@ -120,5 +123,14 @@ theorem ae_gibbsMeasure_rademacherMeasure_mem_range (J : Sym2 V → ℝ) :
   refine fun s _ ↦ Measure.ae_smul_measure ?_ _
   rw [ae_dirac_eq, Filter.eventually_pure]
   exact ⟨s, rfl⟩
+
+/-- The square of an Ising spin has expectation `1`. -/
+@[simp]
+theorem integral_mul_self_gibbsMeasure_rademacherMeasure (J : Sym2 V → ℝ) (x : V) :
+    ∫ σ, σ x * σ x ∂gibbsMeasure J rademacherMeasure = 1 := by
+  have h : ∀ᵐ σ ∂gibbsMeasure J rademacherMeasure, σ x * σ x = 1 := by
+    filter_upwards [ae_gibbsMeasure_rademacherMeasure_mem_range J] with σ ⟨s, hs⟩
+    rw [← hs, Int.cast_units_mul_self]
+  rw [integral_congr_ae h, integral_const, probReal_univ, one_smul]
 
 end TauCeti.LatticeFieldTheory

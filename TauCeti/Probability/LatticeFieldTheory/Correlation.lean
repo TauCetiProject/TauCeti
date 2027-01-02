@@ -36,6 +36,8 @@ transform under the symmetries of the coupling and under the spin flip.
   particular for every monomial (`IsAdmissible.integrable_prod_pow_mul_exp_neg_hamiltonian`).
 * `TauCeti.LatticeFieldTheory.norm_le_abs_mul_exp_of_le_mul_one_add_pow`: an observable of
   polynomial growth, `‖F φ‖ ≤ C (1 + ∑_x φ_x²)^k`, satisfies such a domination.
+* `TauCeti.LatticeFieldTheory.integral_gibbsMeasure_comp_equiv`: expectations after relabelling the
+  sites along a bijection `e : W ≃ V`.
 * `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
   sites with `J_{gx,gy} = J_{xy}` for `x ≠ y` preserves the Gibbs measure under `φ ↦ φ ∘ g`;
   `integral_comp_perm_gibbsMeasure` is the resulting invariance of expectations.
@@ -180,6 +182,15 @@ theorem integrable_mvPolynomial_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : S
 end IsAdmissible
 
 /-! ### Symmetries -/
+
+/-- **Relabelling.** For a bijection `e : W ≃ V`, the expectation of `F` under the Gibbs measure on
+`W` of the coupling `J ∘ Sym2.map e` is the expectation of `φ ↦ F (φ ∘ e)` under the Gibbs measure
+on `V` of `J`. No regularity of the observable is needed. -/
+theorem integral_gibbsMeasure_comp_equiv {W : Type*} [Fintype W] [DecidableEq W]
+    [NormedSpace ℝ E] (e : W ≃ V) (J : Sym2 V → ℝ) (F : (W → ℝ) → E) :
+    ∫ σ, F σ ∂gibbsMeasure (J ∘ Sym2.map e) ρ = ∫ φ, F (φ ∘ e) ∂gibbsMeasure J ρ := by
+  rw [← gibbsMeasure_map_comp_equiv]
+  exact (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) e).symm.measurableEmbedding.integral_map F
 
 /-- **Symmetries of the coupling.** A permutation `g` of the sites that preserves the coupling
 between distinct sites, `J_{gx,gy} = J_{xy}`, preserves the Gibbs measure under `φ ↦ φ ∘ g`. -/
