@@ -285,6 +285,11 @@ def toCoindBot (A : Rep k G) {X : Type u} [AddCommGroup X] [Module k X]
     (r : A.V →ₗ[k] X) : A ⟶ coindBot k G X :=
   coindBotUnit A ≫ (coindBotFunctor k G).map (ModuleCat.ofHom r)
 
+private theorem toCoindBot_eq (A : Rep k G) {X : Type u} [AddCommGroup X] [Module k X]
+    (r : A.V →ₗ[k] X) :
+    toCoindBot A r = coindBotUnit A ≫ (coindBotFunctor k G).map (ModuleCat.ofHom r) :=
+  (rfl)
+
 /-- The morphism attached to `r` sends `a` to the function `g ↦ r (g • a)`. -/
 @[simp]
 theorem toCoindBot_hom_apply_coe (A : Rep k G) {X : Type u} [AddCommGroup X] [Module k X]
@@ -311,9 +316,12 @@ theorem toCoindBot_eval_one {A : Rep k G} {X : Type u} [AddCommGroup X] [Module 
 `r ∘ f`. -/
 @[reassoc]
 theorem comp_toCoindBot {A B : Rep k G} (f : A ⟶ B) {X : Type u} [AddCommGroup X] [Module k X]
-    (r : B.V →ₗ[k] X) : f ≫ toCoindBot B r = toCoindBot A (r ∘ₗ f.hom.toLinearMap) :=
-  (coindBotUnit_naturality_assoc f _).trans
-    (congrArg (coindBotUnit A ≫ ·) ((coindBotFunctor k G).map_comp _ _).symm)
+    (r : B.V →ₗ[k] X) : f ≫ toCoindBot B r = toCoindBot A (r ∘ₗ f.hom.toLinearMap) := by
+  have h : (forget₂ (Rep k G) (ModuleCat k)).map f ≫ ModuleCat.ofHom r =
+      ModuleCat.ofHom (r ∘ₗ f.hom.toLinearMap) := by
+    rw [forget₂_moduleCat_map, ← ModuleCat.ofHom_comp]
+  rw [toCoindBot_eq, toCoindBot_eq, ← h, Functor.map_comp]
+  exact coindBotUnit_naturality_assoc f _
 
 /-- If `r` is a retraction of `f : A ⟶ B`, then `f` followed by `n ↦ (g ↦ r (g • n))` is the
 embedding of `A` into its coinduced representation. -/
@@ -622,8 +630,9 @@ theorem exists_coindBotUnit_comp_eq {M : Rep k G} {X : Type u} [AddCommGroup X] 
   let e : indBot k G X ≅ coindBot k G X := indBotIsoCoindBot X
   let l : M.V →ₗ[k] X :=
     LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap ∘ₗ (f ≫ e.hom).hom.toLinearMap
-  exact ⟨(coindBotFunctor k G).map (ModuleCat.ofHom l) ≫ e.inv,
-    (Category.assoc _ _ _).symm.trans ((Iso.comp_inv_eq e).2 (toCoindBot_eval_one (f ≫ e.hom)))⟩
+  refine ⟨(coindBotFunctor k G).map (ModuleCat.ofHom l) ≫ e.inv, ?_⟩
+  refine (Category.assoc _ _ _).symm.trans ((Iso.comp_inv_eq e).2 ?_)
+  exact (toCoindBot_eq M l).symm.trans (toCoindBot_eval_one (f ≫ e.hom))
 
 /-- For a finite group, the left regular representation `k[G]` is coinduced from the trivial
 subgroup. -/
