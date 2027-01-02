@@ -50,9 +50,9 @@ at `P`. Over a field, the ideals of distinct points, and their squares, are copr
   kernel `𝔪_P²`.
 * `TauCeti.mem_ker_eval_sq_iff`: a polynomial lies in `𝔪_P²` exactly when its value and its first
   partial derivatives vanish at `P`.
-* `TauCeti.map_mem_ker_eval_sq`, `TauCeti.C_mul_mem_ker_eval_sq_iff`: membership in `𝔪_P²` is
-  preserved by mapping the coefficients along a ring homomorphism, and neither gained nor lost by
-  multiplying by a constant that is not a zero divisor.
+* `TauCeti.map_mem_ker_eval_pow`, `TauCeti.C_mul_mem_ker_eval_sq_iff`: membership in `𝔪_P ^ n`
+  is preserved by mapping the coefficients along a ring homomorphism, and membership in `𝔪_P²` is
+  neither gained nor lost by multiplying by a constant that is not a zero divisor.
 * `TauCeti.sum_mul_X_sub_C_mem_ker_eval_sq_iff`: `∑ⱼ aⱼ (Xⱼ - Pⱼ) ∈ 𝔪_P²` exactly when every
   `aⱼ` vanishes at `P`; `TauCeti.det_mem_ker_eval_pow_card`: so a square matrix whose rows are
   such relations has its determinant in `𝔪_P ^ n`.
@@ -235,15 +235,15 @@ theorem mem_ker_eval_sq_iff [Finite σ] (P : σ → R) (f : MvPolynomial σ R) :
   rw [← ker_jetAlgebra, RingHom.mem_ker, RingHom.coe_coe, jetAlgebra_eq_zero_iff]
 
 omit [DecidableEq σ] in
-/-- Mapping the coefficients along a ring homomorphism `φ` carries the square of the ideal of `P`
-into the square of the ideal of the image point `φ ∘ P`. -/
-theorem map_mem_ker_eval_sq {S : Type*} [CommRing S] (φ : R →+* S) {P : σ → R}
-    {f : MvPolynomial σ R} (hf : f ∈ RingHom.ker (eval P) ^ 2) :
-    map φ f ∈ RingHom.ker (eval (φ ∘ P)) ^ 2 := by
+/-- Mapping the coefficients along a ring homomorphism `φ` carries the `n`-th power of the ideal
+of `P` into the `n`-th power of the ideal of the image point `φ ∘ P`. -/
+theorem map_mem_ker_eval_pow {S : Type*} [CommRing S] (φ : R →+* S) {P : σ → R} (n : ℕ)
+    {f : MvPolynomial σ R} (hf : f ∈ RingHom.ker (eval P) ^ n) :
+    map φ f ∈ RingHom.ker (eval (φ ∘ P)) ^ n := by
   have h : (RingHom.ker (eval P)).map (map φ) ≤ RingHom.ker (eval (φ ∘ P)) :=
     Ideal.map_le_iff_le_comap.2 fun p hp ↦ by
       rw [Ideal.mem_comap, RingHom.mem_ker, ← map_eval, RingHom.mem_ker.1 hp, map_zero]
-  exact Ideal.pow_right_mono h 2 (Ideal.map_pow (map φ) _ 2 ▸ Ideal.mem_map_of_mem _ hf)
+  exact Ideal.pow_right_mono h n (Ideal.map_pow (map φ) _ n ▸ Ideal.mem_map_of_mem _ hf)
 
 omit [DecidableEq σ] in
 /-- Multiplying by a constant that is not a zero divisor does not change whether a polynomial lies

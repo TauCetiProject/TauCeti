@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.LinearAlgebra.Matrix.Rank.Polynomial
 import TauCeti.RingTheory.MvPolynomial.FirstJet
@@ -101,19 +100,11 @@ private theorem evalRingHom_comp_add_single [DecidableEq σ] {a : σ} (x : σ �
     simp
   · simp [h]
 
-/-- Lifting the coefficients of a polynomial to constants in `t` and specializing back. -/
-private theorem map_evalRingHom_map_C (t : k) (g : MvPolynomial σ k) :
-    map (Polynomial.evalRingHom t) (map Polynomial.C g) = g := by
-  rw [map_map]
-  convert map_id g
-  ext
-  simp
-
 /-- Specializing the parameter to `0` keeps singularity at a constant point. -/
 private theorem map_mem_ker_eval_sq_of_C_comp {x : σ → k} {F : MvPolynomial σ (Polynomial k)}
     (h : F ∈ RingHom.ker (eval (Polynomial.C ∘ x)) ^ 2) :
     map (Polynomial.evalRingHom 0) F ∈ RingHom.ker (eval x) ^ 2 := by
-  have := map_mem_ker_eval_sq (Polynomial.evalRingHom 0) h
+  have := map_mem_ker_eval_pow (Polynomial.evalRingHom 0) 2 h
   rwa [evalRingHom_comp_C] at this
 
 /-- Specializing the parameter to `0` keeps vanishing at a constant point. -/
@@ -121,16 +112,6 @@ private theorem eval_map_eq_zero_of_C_comp {x : σ → k} {F : MvPolynomial σ (
     (h : eval (Polynomial.C ∘ x) F = 0) : eval x (map (Polynomial.evalRingHom 0) F) = 0 := by
   have := congrArg (Polynomial.evalRingHom (0 : k)) h
   rwa [map_eval, evalRingHom_comp_C, map_zero] at this
-
-/-- Every polynomial over `k[t]` is the constant lift of its specialization at `t = 0` plus `t`
-times a polynomial. -/
-private theorem exists_eq_map_C_add_C_X_mul (F : MvPolynomial σ (Polynomial k)) :
-    ∃ F', F = map Polynomial.C (map (Polynomial.evalRingHom 0) F) + C Polynomial.X * F' := by
-  obtain ⟨F', hF'⟩ : C Polynomial.X ∣ F - map Polynomial.C (map (Polynomial.evalRingHom 0) F) := by
-    rw [C_dvd_iff_dvd_coeff]
-    intro s
-    simpa [coeff_map] using Polynomial.X_sub_C_dvd_sub_C_eval (a := (0 : k)) (p := F.coeff s)
-  exact ⟨F', by rw [← hF']; ring⟩
 
 /-- In `F = F₀ + t F'`, with `F₀` constant in `t`, the term `F'` is singular at every constant point
 at which `F` is singular. -/
@@ -141,7 +122,7 @@ private theorem mem_ker_eval_sq_of_eq_map_C_add [Finite σ] {x : σ → k}
     F' ∈ RingHom.ker (eval (Polynomial.C ∘ x)) ^ 2 := by
   rw [← C_mul_mem_ker_eval_sq_iff (mem_nonZeroDivisors_of_ne_zero Polynomial.X_ne_zero),
     eq_sub_of_add_eq' hF'.symm]
-  exact sub_mem h (map_mem_ker_eval_sq Polynomial.C (map_mem_ker_eval_sq_of_C_comp h))
+  exact sub_mem h (map_mem_ker_eval_pow Polynomial.C 2 (map_mem_ker_eval_sq_of_C_comp h))
 
 /-- In `F = F₀ + t F'`, with `F₀` constant in `t`, the term `F'` vanishes at every constant point at
 which `F` vanishes. -/
@@ -155,13 +136,9 @@ private theorem eval_eq_zero_of_eq_map_C_add {x : σ → k} {F F' : MvPolynomial
 /-- Dividing a polynomial over `k[t]` by `t` does not raise its total degree. -/
 private theorem mem_restrictTotalDegree_of_C_X_mul {n : ℕ} {F F' : MvPolynomial σ (Polynomial k)}
     (h : C Polynomial.X * F' = F) (hF : F ∈ restrictTotalDegree σ (Polynomial k) n) :
-    F' ∈ restrictTotalDegree σ (Polynomial k) n := by
-  rcases eq_or_ne F 0 with rfl | hF0
-  · rw [mul_eq_zero, C_eq_zero] at h
-    rw [h.resolve_left Polynomial.X_ne_zero]
-    exact Submodule.zero_mem _
-  rw [mem_restrictTotalDegree] at hF ⊢
-  exact (totalDegree_le_of_dvd_of_isDomain (Dvd.intro_left _ h) hF0).trans hF
+    F' ∈ restrictTotalDegree σ (Polynomial k) n :=
+  mem_restrictTotalDegree_of_mul_mem (C_ne_zero.2 Polynomial.X_ne_zero)
+    (by rwa [totalDegree_C, zero_add, h])
 
 end Parameter
 
@@ -177,15 +154,6 @@ private theorem apply_eq_zero_of_notMem_range {f : τ → σ} (ha : Set.range f 
   intro b hb
   rw [ha, Set.notMem_compl_iff, Set.mem_singleton_iff] at hb
   rwa [hb]
-
-/-- If `X a * g` has total degree at most `d + 1`, then `g` has total degree at most `d`. -/
-private theorem mem_restrictTotalDegree_of_X_mul {d : ℕ} {g : MvPolynomial σ k}
-    (h : X a * g ∈ restrictTotalDegree σ k (d + 1)) : g ∈ restrictTotalDegree σ k d := by
-  rcases eq_or_ne g 0 with rfl | hg
-  · exact Submodule.zero_mem _
-  rw [mem_restrictTotalDegree] at h ⊢
-  rw [totalDegree_mul_of_isDomain (X_ne_zero a) hg, totalDegree_X] at h
-  omega
 
 /-- If `X a * g` is singular at a point of the hyperplane `X a = 0`, then `g` vanishes there. -/
 private theorem eval_eq_zero_of_X_mul_mem_ker_eval_sq {x : σ → k} (hx : x a = 0)
@@ -227,7 +195,7 @@ private theorem eval_add_eval_eq_zero_of_mem_ker_eval_sq [DecidableEq σ] [Finit
       eval x u + eval x (map (Polynomial.evalRingHom 0) w) = 0 := by
     have := congrArg (Polynomial.evalRingHom 0)
       ((mul_eq_zero.1 huw).resolve_left Polynomial.X_ne_zero)
-    rwa [map_add, hφ, hφ, map_evalRingHom_map_C, map_zero] at this
+    rwa [map_add, hφ, hφ, map_leftInverse (fun _ ↦ Polynomial.eval_C) u, map_zero] at this
   rw [mem_ker_eval_sq_iff] at h
   refine ⟨key g F' ?_, fun b hb ↦ ?_⟩
   · rw [← h.1]
@@ -296,7 +264,7 @@ private theorem map_evalRingHom_zero_eq_zero_of_movingKernel {F : MvPolynomial �
   have hF₀P (i) := map_mem_ker_eval_sq_of_C_comp (hFP i)
   have hF₀Q (j) := map_mem_ker_eval_sq_of_C_comp (hFQ j)
   have hF₀G (l) : map (Polynomial.evalRingHom 0) F ∈ RingHom.ker (eval (G l)) ^ 2 := by
-    have := map_mem_ker_eval_sq (Polynomial.evalRingHom 0) (hFG l)
+    have := map_mem_ker_eval_pow (Polynomial.evalRingHom 0) 2 (hFG l)
     rwa [evalRingHom_comp_add_single, Pi.single_zero, add_zero] at this
   obtain ⟨g, hg⟩ := X_dvd_of_trace hf ha hP hG hS hT hF₀ hF₀P
     (fun l ↦ ((mem_ker_eval_sq_iff _ _).1 (hF₀G l)).1) fun m ↦ eval_map_eq_zero_of_C_comp (hFS m)
@@ -320,7 +288,7 @@ private theorem map_evalRingHom_zero_eq_zero_of_movingKernel {F : MvPolynomial �
     eval_map_eq_zero_of_C_comp (eval_eq_zero_of_eq_map_C_add hF' (hFS m))
   obtain ⟨q, hq⟩ := X_dvd_of_trace hf ha hP hG hS hT hF'₀ hF'₀P hF'₀G hF'₀S
   -- Hence the derivatives of `g` along the hyperplane vanish at the `G l`, and `g = 0`.
-  rw [hg, hR g (mem_restrictTotalDegree_of_X_mul hF₀)
+  rw [hg, hR g (mem_restrictTotalDegree_of_mul_mem (X_ne_zero a) (by rwa [totalDegree_X, add_comm]))
     (fun i ↦ eval_eq_zero_of_X_mul_mem_ker_eval_sq (hP i) (hF₀P i))
     (fun j ↦ mem_ker_eval_sq_of_X_mul_mem (hQ j) (hF₀Q j)) fun l ↦ ?_, mul_zero]
   have hGl := apply_eq_zero_of_notMem_range ha (hG l)
@@ -367,54 +335,6 @@ private theorem eq_zero_of_movingKernel {F : MvPolynomial σ (Polynomial k)}
     ?_).trans (by simp)
   rw [Polynomial.natDegree_X_pow]
   omega
-
-/-- The matrix of the values and first partial derivatives at the points `D i` and of the values at
-the points `S m`, on the polynomials of total degree at most `n` in monomial coordinates. -/
-private noncomputable def jetValueMatrix {R : Type*} [CommRing R] (D : ι → σ → R) (S : μ → σ → R)
-    (n : ℕ) : Matrix ((ι × Option σ) ⊕ μ) {s : σ →₀ ℕ // s.degree ≤ n} R :=
-  Matrix.fromRows (firstJetMatrix D n) ((firstJetMatrix S n).submatrix (fun m ↦ (m, none)) id)
-
-omit [Finite σ] [DecidableEq σ] in
-private theorem jetValueMatrix_map {R R' : Type*} [CommRing R] [CommRing R'] (φ : R →+* R')
-    (D : ι → σ → R) (S : μ → σ → R) (n : ℕ) :
-    (jetValueMatrix D S n).map φ = jetValueMatrix (fun i ↦ φ ∘ D i) (fun m ↦ φ ∘ S m) n := by
-  rw [jetValueMatrix, jetValueMatrix, Matrix.fromRows_map, ← Matrix.submatrix_map,
-    firstJetMatrix_map, firstJetMatrix_map]
-  rfl
-
-omit [Finite σ] in
-/-- Multiplication by `jetValueMatrix D S n` is injective iff no nonzero polynomial of total degree
-at most `n` is singular at the points `D i` and vanishes at the points `S m`. -/
-private theorem mulVec_jetValueMatrix_injective_iff [Fintype σ] {R : Type*} [CommRing R]
-    (D : ι → σ → R) (S : μ → σ → R) (n : ℕ) :
-    Function.Injective (jetValueMatrix D S n).mulVec ↔
-      ∀ F ∈ restrictTotalDegree σ R n, (∀ i, F ∈ RingHom.ker (eval (D i)) ^ 2) →
-        (∀ m, eval (S m) F = 0) → F = 0 := by
-  set e := (basisRestrictTotalDegree σ R n).equivFun
-  have hmul (F : restrictTotalDegree σ R n) : jetValueMatrix D S n *ᵥ e F =
-      Sum.elim (Function.uncurry (firstJetMap D n F))
-        fun m ↦ eval (S m) (F : MvPolynomial σ R) := by
-    rw [jetValueMatrix, Matrix.fromRows_mulVec, firstJetMatrix_mulVec]
-    congr 1
-    funext m
-    exact (congrFun (firstJetMatrix_mulVec S n F) (m, none)).trans (firstJetMap_apply_none ..)
-  rw [← Matrix.coe_mulVecLin, ← LinearMap.ker_eq_bot, Matrix.ker_mulVecLin_eq_bot_iff]
-  refine ⟨fun h F hF hD hS ↦ ?_, fun h v hv ↦ ?_⟩
-  · have h0 : jetValueMatrix D S n *ᵥ e ⟨F, hF⟩ = 0 := by
-      rw [hmul]
-      funext z
-      rcases z with ⟨i, _ | j⟩ | m
-      · simpa using ((mem_ker_eval_sq_iff _ _).1 (hD i)).1
-      · simpa using ((mem_ker_eval_sq_iff _ _).1 (hD i)).2 j
-      · simpa using hS m
-    simpa using congrArg Subtype.val (e.map_eq_zero_iff.1 (h _ h0))
-  · rw [← e.apply_symm_apply v, hmul] at hv
-    have hF := h _ (e.symm v).property (fun i ↦ (mem_ker_eval_sq_iff _ _).2
-      ⟨by simpa using congrFun hv (.inl (i, none)),
-        fun j ↦ by simpa using congrFun hv (.inl (i, some j))⟩)
-      fun m ↦ by simpa using congrFun hv (.inr m)
-    have h0 : e.symm v = 0 := Subtype.ext hF
-    rw [← e.apply_symm_apply v, h0, map_zero]
 
 include hf ha hP hQ hG hS hT hR in
 /-- **The differential Horace lemma for double points.** Let `f` index the coordinates of the
