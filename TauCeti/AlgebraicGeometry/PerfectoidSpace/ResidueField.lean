@@ -11,8 +11,10 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 
 import TauCeti.AlgebraicGeometry.PerfectoidSpace.SpaTilt
 import TauCeti.RingTheory.Huber.ValuedField
+import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.RingTheory.Valuation.Precision
 
 /-!
 # Completed residue fields of perfectoid Tate rings
@@ -72,11 +74,10 @@ private theorem exists_valued_div_sub_pow_le {a s : A} (hs : x.val.valuation s �
     exists_forall_valuation_sub_coeff_zero_le (p := p) P a (hϖ.isUnit.pow n)
   obtain ⟨s', hs'⟩ :=
     exists_forall_valuation_sub_coeff_zero_le (p := p) P s (hϖ.isUnit.pow n)
-  obtain ⟨ha₁, ha₂⟩ := ha' x.val x.property
+  obtain ⟨ha₁, -⟩ := ha' x.val x.property
   obtain ⟨hs₁, -⟩ := hs' x.val x.property
   rw [max_eq_left hcs] at hs₁
   have ha₁ := ha₁.trans (mul_le_mul_right (max_le ha hcs) _)
-  have ha₂ := (le_max_left _ _).trans (ha₂.le.trans (max_le ha hcs))
   have hs₂ : x.val.valuation (uniformTilt.coeff p A 0 s') = x.val.valuation s := by
     have := x.val.valuation.map_sub_eq_of_lt_left
       (hs₁.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.mpr hs) hp1))
@@ -87,7 +88,15 @@ private theorem exists_valued_div_sub_pow_le {a s : A} (hs : x.val.valuation s �
     rw [← map_pow, uniformTilt.coeff_pow_p]
   refine ⟨φ (uniformTilt.coeff p A 1 a') / φ (uniformTilt.coeff p A 1 s'), ?_⟩
   rw [div_pow, hroot, hroot]
-  exact valued_div_sub_div_le x.val hs₂ ha₂ ha₁ hs₁
+  have hv (b : A) : Valued.v (φ b) = x.val.valuation b := valued_residueFieldCompletionMap _ _
+  have hs0 := pos_iff_ne_zero.mpr hs
+  rw [← hv, map_sub] at ha₁ hs₁
+  refine (Valued.v.map_div_sub_div_le ha₁ hs₁
+    (by rw [hv, hs₂]; exact mul_lt_of_lt_one_left hs0 hp1)).trans ?_
+  rw [hv, hv, hs₂, mul_div_cancel_right₀ _ hs, pow_two, mul_div_mul_right _ _ hs]
+  refine max_le ?_ le_rfl
+  rw [mul_div_left_comm]
+  exact mul_le_of_le_one_right' (div_le_one_of_le₀ ha zero_le)
 
 /-- **The completed residue fields of a perfectoid Tate ring are perfectoid**, at every point of its
 adic spectrum, whatever the rank. -/
@@ -96,27 +105,31 @@ instance isPerfectoidTateRing_residueFieldCompletion :
   obtain ⟨ϖ, hϖ, c, hc, -⟩ :=
     P.isRingOfIntegralElements.exists_pseudoUniformizer_natCast_eq_pow_mul (p := p)
   let v := Valued.v (R := (residueFieldValuation x.val).Completion)
-  have hV := isRingOfIntegralElements_valuationSubring (residueFieldValuation x.val).Completion
-  have hint := ResidueFieldIntegers.integers P x
-  let ϖ' := algebraMap P.plus (ResidueFieldIntegers P x) ϖ
-  have hϖ' : IsPseudoUniformizer (algebraMap _ (residueFieldValuation x.val).Completion ϖ') :=
-    ResidueFieldIntegers.isPseudoUniformizer_algebraMap (O := P.plus) hϖ
-  have hdvd : ϖ' ^ p ∣ (p : ResidueFieldIntegers P x) := by
-    simpa using map_dvd (algebraMap P.plus (ResidueFieldIntegers P x)) (Dvd.intro c hc.symm)
+  have hV := (residueFieldCompletionPair x.val).isRingOfIntegralElements
+  let e := ResidueFieldIntegers.ringEquivPlus P x
+  let ϖ' := e (algebraMap P.plus _ ϖ)
+  have hϖ' : IsPseudoUniformizer (ϖ' : (residueFieldValuation x.val).Completion) := by
+    rw [ResidueFieldIntegers.coe_ringEquivPlus]
+    exact ResidueFieldIntegers.isPseudoUniformizer_algebraMap (O := P.plus) hϖ
+  have hint : v.Integers (residueFieldCompletionPair x.val).plus := by
+    rw [residueFieldCompletionPair_plus]
+    exact Valuation.valuationSubring.integers _
+  have hdvd : ϖ' ^ p ∣ (p : (residueFieldCompletionPair x.val).plus) := by
+    simpa [ϖ'] using map_dvd (e.toRingHom.comp (algebraMap P.plus _)) (Dvd.intro c hc.symm)
   have hp : x.val.valuation p ≤ v (algebraMap _ _ (ϖ' ^ p)) := by
     have h := hint.le_iff_dvd.2 hdvd
     rwa [map_natCast, ← map_natCast (residueFieldCompletionMap x.val),
       valued_residueFieldCompletionMap] at h
-  have : IsIntegrallyClosedIn (ResidueFieldIntegers P x) (residueFieldValuation x.val).Completion :=
-    hV.isIntegrallyClosedIn
-  refine .of_bijective_frobeniusModPow hV.isOpen (isBounded_valuationSubring _) hϖ' hdvd
+  have := hV.isIntegrallyClosedIn
+  refine .of_bijective_frobeniusModPow hV.isOpen
+    (by rw [residueFieldCompletionPair_plus]; exact isBounded_valuationSubring _) hϖ' hdvd
     ⟨frobeniusModPow_injective (B := (residueFieldValuation x.val).Completion) hdvd hϖ'.isUnit,
       (frobeniusModPow_surjective_iff hdvd).mpr fun z ↦ ?_⟩
-  have hz : v (algebraMap (ResidueFieldIntegers P x) _ z) ≤ 1 := hint.map_le_one z
+  have hz : v (algebraMap _ (residueFieldValuation x.val).Completion z) ≤ 1 := hint.map_le_one z
   have hϖ1 := hint.map_le_one (ϖ' ^ p)
   -- approximate `z` by a fraction, and that fraction by a `p`-th power
   obtain ⟨a, s, hs, has⟩ := exists_valued_sub_div_le x.val
-    (algebraMap (ResidueFieldIntegers P x) _ z) (c := algebraMap _ _ (ϖ' ^ p))
+    (algebraMap _ _ z) (c := algebraMap _ _ (ϖ' ^ p))
     (by rw [map_pow]; exact (hϖ'.isUnit.pow p).ne_zero)
   have has1 : x.val.valuation a ≤ x.val.valuation s := by
     have := v.map_sub_le hz (has.trans hϖ1)
@@ -136,7 +149,7 @@ instance isPerfectoidTateRing_residueFieldCompletion :
 the adic spectrum of a perfectoid Tate ring. -/
 instance isIntegralPerfectoid_residueFieldIntegers :
     IsIntegralPerfectoid p (ResidueFieldIntegers P x) :=
-  (isRingOfIntegralElements_valuationSubring
-    (residueFieldValuation x.val).Completion).isIntegralPerfectoid
+  have := (residueFieldCompletionPair x.val).isRingOfIntegralElements.isIntegralPerfectoid (p := p)
+  .of_ringEquiv (ResidueFieldIntegers.ringEquivPlus P x).symm
 
 end TauCeti.PerfectoidSpace

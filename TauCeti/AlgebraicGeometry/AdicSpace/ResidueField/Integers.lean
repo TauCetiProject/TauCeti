@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Completion
 
+import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Principal
@@ -17,8 +18,8 @@ import TauCeti.RingTheory.Huber.ValuedField
 
 Let `(A, A⁺)` be a Huber pair and `x` a point of `Spa (A, A⁺)`. This file introduces the valuation
 ring `TauCeti.ValuationSpectrum.ResidueFieldIntegers` of the completed residue field of `x` as a
-type of its own, together with its structure of an algebra over `A⁺`. It is the plus ring of the
-completed residue pair `TauCeti.ValuationSpectrum.residueFieldCompletionPair`.
+type of its own, together with its structure of an algebra over `A⁺`. It is identified with the plus
+ring of the completed residue pair `TauCeti.ValuationSpectrum.residueFieldCompletionPair`.
 
 Divisibility in this ring is comparison of values. The ring is adically complete for every
 topologically nilpotent element of `A⁺`. If `A` is a Tate ring, fractions of elements of `A⁺` are
@@ -34,6 +35,8 @@ an algebra over `ℤ` has a canonical structure already.
 
 * `TauCeti.ValuationSpectrum.ResidueFieldIntegers`: the valuation ring of the completed residue
   field at a point of the adic spectrum.
+* `TauCeti.ValuationSpectrum.ResidueFieldIntegers.ringEquivPlus`: its identification with the plus
+  ring of the completed residue pair.
 
 ## Main results
 
@@ -57,12 +60,12 @@ section Huber
 variable [IsHuberRing A] (S : Pair A) (x : spa S.plus)
 
 /-- The valuation ring of the completed residue field at a point of `Spa (A, A⁺)`. -/
-@[expose] def ResidueFieldIntegers : Type _ :=
+def ResidueFieldIntegers : Type _ :=
   (Valued.v (R := (residueFieldValuation x.val).Completion)).valuationSubring
 
 namespace ResidueFieldIntegers
 
-noncomputable instance : CommRing (ResidueFieldIntegers S x) :=
+@[no_expose] noncomputable instance : CommRing (ResidueFieldIntegers S x) :=
   inferInstanceAs (CommRing (Valued.v.valuationSubring : ValuationSubring _))
 
 instance : IsDomain (ResidueFieldIntegers S x) :=
@@ -71,7 +74,7 @@ instance : IsDomain (ResidueFieldIntegers S x) :=
 instance : ValuationRing (ResidueFieldIntegers S x) :=
   inferInstanceAs (ValuationRing (Valued.v.valuationSubring : ValuationSubring _))
 
-noncomputable instance :
+@[no_expose] noncomputable instance :
     Algebra (ResidueFieldIntegers S x) (residueFieldValuation x.val).Completion :=
   inferInstanceAs (Algebra (Valued.v.valuationSubring : ValuationSubring _) _)
 
@@ -80,13 +83,45 @@ theorem integers : (Valued.v (R := (residueFieldValuation x.val).Completion)).In
     (ResidueFieldIntegers S x) :=
   Valuation.valuationSubring.integers _
 
+/-- The completed residue field is the fraction field of its valuation ring. -/
+instance : IsFractionRing (ResidueFieldIntegers S x) (residueFieldValuation x.val).Completion :=
+  (integers S x).isFractionRing
+
+/-- The valuation ring of the completed residue field is integrally closed in it. -/
+instance : IsIntegrallyClosedIn (ResidueFieldIntegers S x)
+    (residueFieldValuation x.val).Completion :=
+  (isIntegrallyClosed_iff_isIntegrallyClosedIn _).1 (integers S x).isIntegrallyClosed
+
+section Plus
+
+variable [IsHuberRing (residueFieldValuation x.val).Completion]
+
+/-- `ResidueFieldIntegers` is the plus ring of the completed residue pair. -/
+noncomputable def ringEquivPlus :
+    ResidueFieldIntegers S x ≃+* (residueFieldCompletionPair x.val).plus :=
+  RingEquiv.subringCongr (residueFieldCompletionPair_plus x.val).symm
+
+/-- `ringEquivPlus` is compatible with the maps to the completed residue field. -/
+@[simp]
+theorem coe_ringEquivPlus (z : ResidueFieldIntegers S x) :
+    (ringEquivPlus S x z : (residueFieldValuation x.val).Completion) = algebraMap _ _ z := (rfl)
+
+/-- The inverse of `ringEquivPlus` is compatible with the maps to the completed residue field. -/
+@[simp]
+theorem algebraMap_ringEquivPlus_symm (z : (residueFieldCompletionPair x.val).plus) :
+    algebraMap (ResidueFieldIntegers S x) (residueFieldValuation x.val).Completion
+      ((ringEquivPlus S x).symm z) = z := by
+  rw [← coe_ringEquivPlus, RingEquiv.apply_symm_apply]
+
+end Plus
+
 section Algebra
 
 variable {O : Type*} [CommSemiring O] [Algebra O S.plus]
 
 /-- The valuation ring of the completed residue field at a point of `Spa (A, A⁺)` is an algebra over
 every ring over which `A⁺` is one, in particular over `A⁺` itself. -/
-noncomputable scoped instance instAlgebra : Algebra O (ResidueFieldIntegers S x) :=
+@[no_expose] noncomputable scoped instance instAlgebra : Algebra O (ResidueFieldIntegers S x) :=
   ((((residueFieldCompletionMap x.val).comp S.plus.subtype).codRestrict
     (Valued.v.valuationSubring : ValuationSubring _) fun a ↦ by
       rw [Valuation.mem_valuationSubring_iff]

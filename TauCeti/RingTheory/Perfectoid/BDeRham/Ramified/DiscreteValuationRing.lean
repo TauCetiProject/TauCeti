@@ -16,6 +16,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfectoid.Integral.Localization
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
 # The completed local period ring at an untilt which is a field
@@ -259,22 +260,11 @@ theorem ord_bDeRhamPlusMap (g : R →ₐ[O] S) (x : B⁺) :
   have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
   have := isDomain_bDeRhamPlus π S p f Q' D
   have := isDiscreteValuationRing_bDeRhamPlus π S p f Q' D
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible B⁺
-  have hI := (maximalIdeal_bDeRhamPlus π R p f Q C).symm.trans ht.maximalIdeal_eq
-  -- `t` and its image are uniformizers
-  have h := ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span C hI
-  have h' := ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span D
-    (bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap (map_bDeRhamPlusIdeal π p f Q Q' g) hI)
-  rw [Ring.ord_eq_addVal] at h h' ⊢
-  rw [Ring.ord_eq_addVal]
-  obtain rfl | hx := eq_or_ne x 0
-  · simp
-  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx ht
-  have hu := IsDiscreteValuationRing.addVal_eq_zero_iff.2 u.isUnit
-  have hu' := IsDiscreteValuationRing.addVal_eq_zero_iff.2
-    (u.isUnit.map (bDeRhamPlusMap π p f Q Q' g))
-  simp only [map_mul, map_pow, IsDiscreteValuationRing.addVal_mul,
-    IsDiscreteValuationRing.addVal_pow, h, h', hu, hu']
+  let _ := (bDeRhamPlusMap π p f Q Q' g : B⁺ →+* BDeRhamPlus π S p f Q').toAlgebra
+  rw [Ring.ord_eq_addVal, Ring.ord_eq_addVal]
+  refine TauCeti.IsDiscreteValuationRing.addVal_algebraMap_of_map_maximalIdeal_eq ?_ x
+  rw [maximalIdeal_bDeRhamPlus π R p f Q C, maximalIdeal_bDeRhamPlus π S p f Q' D]
+  exact map_bDeRhamPlusIdeal π p f Q Q' g
 
 end Field
 
