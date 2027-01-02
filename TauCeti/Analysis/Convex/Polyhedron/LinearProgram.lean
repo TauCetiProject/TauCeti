@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Order.Filter.Extr
 import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
@@ -73,19 +74,23 @@ theorem exists_nonneg_vecMul_eq_of_isMaxOn [Fintype ι] {r : ι → 𝕜} {φ x 
     rw [← setOf_mulVec_le_eq_polyhedron]
     exact hx
   -- Minimizing `-φ` over the polyhedron gives the multipliers.
-  obtain ⟨y, hy, hyact, hyφ⟩ := TauCeti.exists_nonneg_sum_smul_eq_of_isMinOn hxP
-    (g := -dotProductBilin 𝕜 𝕜 φ) hmax.neg
+  have hmin : IsMinOn (-dotProductBilin 𝕜 𝕜 φ)
+      (TauCeti.polyhedron (fun i ↦ -(LinearMap.proj i ∘ₗ M.mulVecLin)) (-r)) x :=
+    isMinOn_iff.2 fun z hz ↦ by
+      rw [LinearMap.neg_apply, LinearMap.neg_apply, dotProductBilin_apply_apply,
+        dotProductBilin_apply_apply, neg_le_neg_iff]
+      exact isMaxOn_iff.1 hmax z hz
+  obtain ⟨y, hy, hyact, hyφ⟩ := TauCeti.exists_nonneg_sum_smul_eq_of_isMinOn hxP hmin
   refine ⟨y, hy, fun i hi ↦ ?_, ?_⟩
   · by_contra h
     exact hi (hyact i (by simpa using h))
-  · -- Evaluate both sides at the coordinate vector `Pi.single k 1`: the column `k` of `M`.
-    ext k
-    have h := LinearMap.congr_fun hyφ (Pi.single k 1)
+  · -- Test both sides against every `z`: `(y ᵥ* M) ⬝ᵥ z = y ⬝ᵥ (M *ᵥ z) = φ ⬝ᵥ z`.
+    refine dotProduct_eq _ _ fun z ↦ ?_
+    have h := LinearMap.congr_fun hyφ z
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.neg_apply,
-      LinearMap.comp_apply, mulVecLin_apply, mulVec_single_one, LinearMap.proj_apply,
-      dotProductBilin_apply_apply, dotProduct_single_one, smul_neg, Finset.sum_neg_distrib,
-      neg_inj] at h
-    simp only [vecMul_eq_sum, Finset.sum_apply, ← h, Pi.smul_apply, col_apply]
+      LinearMap.comp_apply, mulVecLin_apply, LinearMap.proj_apply, dotProductBilin_apply_apply,
+      smul_neg, smul_eq_mul, Finset.sum_neg_distrib, neg_inj] at h
+    rw [← dotProduct_mulVec, dotProduct, h]
 
 /-- One step towards a vertex. Let `v` be a common zero of the rows active at a point `z` of a
 fibre, along which some row increases. Moving from `z` along `v` up to the first row that becomes

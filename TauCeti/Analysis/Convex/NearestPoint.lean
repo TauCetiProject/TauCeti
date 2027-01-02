@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
@@ -56,7 +57,7 @@ theorem Convex.exists_norm_eq_one_isMinOn_and_apply_sub_eq_dist {E : Type*}
     refine pos_of_mul_pos_right (a := d) ?_ hd.le
     rw [← hnorm, map_sub]
     linarith
-  refine ⟨‖g‖⁻¹ • g, by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hg0.ne'],
+  refine ⟨‖g‖⁻¹ • g, (TauCeti.norm_inv_smul_eq_one_iff hg0).2 rfl,
     isMinOn_iff.2 fun y hy ↦ ?_, ?_⟩
   · simp only [smul_apply, smul_eq_mul]
     exact mul_le_mul_of_nonneg_left (hgu.trans (hsg y hy)) (inv_nonneg.2 hg0.le)

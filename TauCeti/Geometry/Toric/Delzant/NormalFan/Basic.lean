@@ -162,8 +162,13 @@ theorem mem_normalCone_iff [Finite ι] (hx : x ∈ facetPolyhedron i u c) :
   rw [facetPolyhedron_eq_polyhedron] at hx h
   -- Evaluation at `w` is a nonnegative combination of the evaluations at the normals of the facets
   -- through `x`, and `V*` separates the points of `V`.
-  obtain ⟨μ, hμ, hμx, hμw⟩ := exists_nonneg_sum_smul_eq_of_isMinOn hx
-    (g := (ContinuousLinearMap.apply ℝ ℝ w : StrongDual ℝ V →ₗ[ℝ] ℝ)) (isMinOn_iff.2 h)
+  have hmin : IsMinOn (ContinuousLinearMap.apply ℝ ℝ w : StrongDual ℝ V →ₗ[ℝ] ℝ)
+      (polyhedron (facetPairing i u) c) x :=
+    isMinOn_iff.2 fun z hz ↦ by
+      rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply,
+        ContinuousLinearMap.apply_apply]
+      exact h z hz
+  obtain ⟨μ, hμ, hμx, hμw⟩ := exists_nonneg_sum_smul_eq_of_isMinOn hx hmin
   have hw : ∑ j, μ j • i (u j) = w := by
     refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun e ↦ ?_
     simpa using LinearMap.congr_fun hμw e

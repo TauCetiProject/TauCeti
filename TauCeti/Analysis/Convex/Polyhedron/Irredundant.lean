@@ -42,8 +42,6 @@ The hypothesis that the functionals are nonzero cannot be dropped: the single co
 
 ## Main results
 
-* `TauCeti.exists_pos_add_smul_mem_polyhedron_iff`: the directions entering a polyhedron at a
-  point are those on which the active functionals are nonnegative.
 * `TauCeti.exists_pos_smul_eq_of_activeSet_eq_singleton`: at a point of a facet of an
   irredundant presentation, some constraint of any other presentation of the same polyhedron is
   a positive multiple of the facet constraint.
@@ -66,23 +64,6 @@ variable {𝕜 E ι κ : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrdered
   [AddCommGroup E] [Module 𝕜 E]
 
 variable {f : ι → Module.Dual 𝕜 E} {c : ι → 𝕜} {x w : E} {j : ι}
-
-/-- A direction `w` entering a polyhedron at `x` is nonnegative on every functional active at
-`x`. -/
-theorem nonneg_of_add_smul_mem_polyhedron (hj : j ∈ activeSet f c x) {t : 𝕜} (ht : 0 < t)
-    (hxw : x + t • w ∈ polyhedron f c) : 0 ≤ f j w := by
-  have h := mem_polyhedron.1 hxw j
-  rw [map_add, map_smul, smul_eq_mul, mem_activeSet.1 hj] at h
-  exact nonneg_of_mul_nonneg_right (by linarith) ht
-
-/-- **Directions entering a polyhedron.** At a point `x` of a polyhedron cut out by finitely many
-half-spaces, moving in direction `w` stays in the polyhedron for some positive time exactly when
-every functional active at `x` is nonnegative on `w`. -/
-theorem exists_pos_add_smul_mem_polyhedron_iff [Finite ι] (hx : x ∈ polyhedron f c) :
-    (∃ t : 𝕜, 0 < t ∧ x + t • w ∈ polyhedron f c) ↔ ∀ j ∈ activeSet f c x, 0 ≤ f j w := by
-  refine ⟨fun ⟨t, ht, hxw⟩ j hj ↦ nonneg_of_add_smul_mem_polyhedron hj ht hxw, fun hw ↦ ?_⟩
-  obtain ⟨t, ht, hslack⟩ := exists_pos_forall_add_smul_mem_polyhedron hx w
-  exact ⟨t, ht, hslack t (abs_of_pos ht).le fun j hj ↦ mul_nonneg ht.le (hw j hj)⟩
 
 variable {g : κ → Module.Dual 𝕜 E} {d : κ → 𝕜}
 

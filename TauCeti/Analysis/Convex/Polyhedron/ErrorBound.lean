@@ -106,9 +106,11 @@ private theorem exists_forall_norm_sub_le_of_infDist_eq_dist (a : ι → StrongD
   obtain ⟨M, hM0, hM⟩ := exists_forall_exists_nonneg_sum_smul_eq_neg_and_le a
   refine ⟨Fintype.card ι * M, by positivity, fun b x u hu hdu ↦ ?_⟩
   set r : ι → ℝ := fun i ↦ max (a i x - b i) 0
+  -- The polyhedron is the preimage of the interval `Iic b` under `y ↦ (a i y)ᵢ`.
   have hPc : Convex ℝ {y | ∀ i, a i y ≤ b i} := by
-    simp only [ofPred_forall]
-    exact convex_iInter fun i ↦ convex_halfSpace_le (a i).isLinear (b i)
+    convert (convex_Iic b).linear_preimage (ContinuousLinearMap.pi a).toLinearMap using 1
+    ext y
+    simp [Pi.le_def]
   obtain rfl | hxu := eq_or_ne x u
   · rw [sub_self, norm_zero]
     exact mul_nonneg (by positivity) (norm_nonneg _)
@@ -156,16 +158,23 @@ theorem exists_forall_exists_forall_apply_le_and_norm_sub_le (a : ι → StrongD
   set a' : ι → StrongDual ℝ T.range := fun i ↦ (ContinuousLinearMap.proj i).comp T.range.subtypeL
   obtain ⟨L, hL0, hL⟩ := exists_forall_norm_sub_le_of_infDist_eq_dist a'
   refine ⟨‖G‖ * L, by positivity, fun b ⟨y, hy⟩ x ↦ ?_⟩
+  -- The coordinate functionals pull back to the `a i` along `S`.
+  have hcomp (i : ι) : (a' i).comp S = a i := by
+    simp only [a', S, ContinuousLinearMap.rangeRestrict]
+    rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.subtypeL_comp_codRestrict,
+      ContinuousLinearMap.proj_pi]
   have ha' (i : ι) (w : E) : a' i (S w) = a i w := by
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.pi_apply]
+    rw [← ContinuousLinearMap.comp_apply, hcomp]
+  -- The polyhedron in the range is the preimage of `Iic b` under the inclusion.
   have hP : IsClosed {z : T.range | ∀ i, a' i z ≤ b i} := by
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_le (a' i).continuous continuous_const
+    convert (isClosed_Iic (a := b)).preimage T.range.subtypeL.continuous using 1
+    ext z
+    simp [a', Pi.le_def]
   obtain ⟨z', hz', hd⟩ := hP.exists_infDist_eq_dist ⟨S y, fun i ↦ (ha' i y).trans_le (hy i)⟩ (S x)
+  -- The lift `x - G (S x - z')` of `z'` is feasible, since `S` maps it to `z'`.
+  have hlift : S (x - G (S x - z')) = z' := by rw [map_sub, hSG, sub_sub_cancel]
   refine ⟨x - G (S x - z'), fun i ↦ ?_, ?_⟩
-  · rw [map_sub, ← ha' i, ← ha' i, hSG, map_sub, sub_sub_cancel]
+  · rw [← ha', hlift]
     exact hz' i
   · rw [sub_sub_cancel, mul_assoc]
     refine (G.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
