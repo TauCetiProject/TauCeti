@@ -399,7 +399,8 @@ private theorem isRegularCone_map_mkQ_span (hi : IsIntegralLattice i) {σ τ : P
   classical
   obtain ⟨n, b, r, hb⟩ := hσ.exists_basis
   have hσ_eq : PointedCone.hull ℝ (i '' (b '' Set.range r)) = σ := by
-    have heq : i '' (b '' Set.range r) = i '' Set.range (primitiveGenerator hi hσ.toIsToricCone) := by
+    have heq :
+        i '' (b '' Set.range r) = i '' Set.range (primitiveGenerator hi hσ.toIsToricCone) := by
       ext v
       simp only [Set.mem_image, Set.mem_range]
       constructor
