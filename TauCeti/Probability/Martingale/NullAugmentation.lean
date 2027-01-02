@@ -130,24 +130,26 @@ theorem martingale_nullAugment (hX : Locally (fun Y => Martingale Y ℱ P) ℱ X
   · exact P.ae_completion.symm ▸ hτ.tendsto_top
   · exact P.ae_completion.symm ▸ hτ.mono
 
-/-- A native local martingale remains one, with the same localizing sequence, when the null events
-which are measurable in the ambient space are adjoined to its filtration. Neither path regularity
-nor adaptedness of the process is assumed. -/
+/-- A native local martingale remains one when the null events which are measurable in the ambient
+space are adjoined to its filtration. Neither path regularity nor adaptedness of the process is
+assumed. -/
 theorem martingale_ambientNullAugmentation (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
     Locally (fun Y ↦ Martingale Y (Filtration.ambientNullAugmentation P ℱ) P)
       (Filtration.ambientNullAugmentation P ℱ) X P := by
+  -- the localizing sequence of the original filtration also localizes on the larger one
   obtain ⟨τ, hτ, hM⟩ := hX
   exact ⟨τ, hτ.mono_filtration ((Filtration.ambientNullAugmentation P).le_closure ℱ),
     fun n ↦ (hM n).ambientNullAugmentation⟩
 
 /-- A process indistinguishable from a native local martingale is a native local martingale for the
 filtration with the ambient-measurable null events adjoined. Neither process need be adapted or have
-regular paths: the localizing times are set to the initial time on a null event which contains all
-sample points where the two processes differ. -/
+regular paths. -/
 theorem martingale_ambientNullAugmentation_of_indist {Y : ι → Ω → E}
     (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P) (hXY : X ≡ᵐ[P] Y) :
     Locally (fun U ↦ Martingale U (Filtration.ambientNullAugmentation P ℱ) P)
       (Filtration.ambientNullAugmentation P ℱ) Y P := by
+  -- the localizing times are set to the initial time on a null event `N` which contains all sample
+  -- points where the two processes differ
   obtain ⟨τ, hτ, hM⟩ := locally_iff_stopIndicator.1 hX.martingale_ambientNullAugmentation
   obtain ⟨N, hN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hXY)
   have hNt (t : ι) : MeasurableSet[Filtration.ambientNullAugmentation P ℱ t] Nᶜ :=

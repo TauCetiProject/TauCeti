@@ -128,8 +128,7 @@ theorem isFilteredPreBrownianVector_stoppedValue_hittingAfter_Ioi {ι : Type*}
         (hL2 i) (hL2 j) (hnorm i) (hnorm j) hAc hA0 hfin hT
 
 /-- The theorem of Dambis, Dubins and Schwarz for vectors, for adapted processes all of whose paths
-are continuous and a right-continuous filtration. The Brownian motion is the time change by the
-inverse of the clock, whose values are stopping times. -/
+are continuous and a right-continuous filtration. -/
 private theorem exists_isBrownianVector_ae_forall_eq_toNNReal_of_isRightContinuous {ι : Type*}
     [𝓕.IsRightContinuous] {M : ι → ℝ≥0 → Ω → ℝ}
     (hM : ∀ i, Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (M i) P) (hMa : ∀ i, StronglyAdapted 𝓕 (M i))
@@ -141,6 +140,8 @@ private theorem exists_isBrownianVector_ae_forall_eq_toNNReal_of_isRightContinuo
     (hA0 : ∀ᵐ ω ∂P, A 0 ω = 0) (htop : ∀ᵐ ω ∂P, Tendsto (A · ω) atTop atTop) :
     ∃ B : ι → ℝ≥0 → Ω → ℝ, IsBrownianVector B P ∧
       ∀ i, ∀ᵐ ω ∂P, ∀ t, M i t ω = B i (A t ω).toNNReal ω := by
+  -- the Brownian motion is the time change by the inverse of the clock, whose values are stopping
+  -- times
   have hA' : ∀ᵐ ω ∂P, Monotone (A · ω) ∧ Continuous (A · ω) := hA.mono fun ω h ↦ ⟨h, hAc ω⟩
   have hT (s : ℝ≥0) : IsStoppingTime 𝓕 fun ω ↦ hittingAfter (A · ω) (Ioi (s : ℝ)) 0 :=
     hAa.adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
