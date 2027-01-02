@@ -87,23 +87,6 @@ walk stays there. -/
 abbrev pathStep (m : ℕ) : Kernel (Fin (m + 1)) (Fin (m + 1)) :=
   (SimpleGraph.pathGraph (m + 1)).unitNetwork.walk
 
-/-- The neighbours of a vertex `k` of the path are `k + 1`, unless `k` is the last vertex, and
-`k - 1`, unless `k = 0`. -/
-private theorem adj_pathGraph_iff {m : ℕ} {k y : Fin (m + 1)} :
-    (SimpleGraph.pathGraph (m + 1)).Adj k y ↔
-      (k ≠ Fin.last m ∧ k + 1 = y) ∨ (k ≠ 0 ∧ k - 1 = y) := by
-  rw [SimpleGraph.pathGraph_adj]
-  refine or_congr ?_ ?_
-  · rcases eq_or_ne k (Fin.last m) with h | h
-    · simp only [h, ne_eq, not_true, false_and, iff_false, Fin.val_last]
-      omega
-    · rw [and_iff_right h, Fin.ext_iff, Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 h)]
-  · rcases eq_or_ne k 0 with h | h
-    · simp [h]
-    · have := Fin.val_ne_zero_iff.2 h
-      rw [and_iff_right h, Fin.ext_iff, Fin.val_sub_one_of_ne_zero h]
-      omega
-
 /-- The weight of a vertex of the path is its number of neighbours. -/
 private theorem weight_pathGraph {m : ℕ} (k : Fin (m + 1)) :
     (SimpleGraph.pathGraph (m + 1)).unitNetwork.weight k =
@@ -133,7 +116,7 @@ theorem pathStep_apply {m : ℕ} (k : Fin (m + 1)) :
     (measure_ne_top _ _) (by split_ifs <;> exact measure_ne_top _ _)).1 ?_
   rw [measureReal_def, ElectricalNetwork.toReal_walk_apply_singleton _ hpos, weight_pathGraph,
     SimpleGraph.unitNetwork_cond]
-  simp only [adj_pathGraph_iff]
+  simp only [SimpleGraph.pathGraph_add_one_adj_iff]
   rcases eq_or_ne k 0 with rfl | h₀
   · simp [hne, measureReal_def, Set.indicator_apply, apply_ite ENNReal.toReal]
   rcases eq_or_ne k (Fin.last m) with rfl | h
