@@ -18,6 +18,7 @@ import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Process.DyadicGrid.Continuous
 import TauCeti.Probability.Process.HittingTime
@@ -47,10 +48,14 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
   `foldedNormalMeasure 0 √t` when `t ≠ 0`.
 * `ProbabilityTheory.IsBrownianReal.memLp_iSup_Iic`: the running maximum has finite moments of
   every finite order.
+* `ProbabilityTheory.IsBrownianReal.integral_iSup_Iic_sq`: the second moment of the running maximum
+  up to `t` is `t`.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iInf_Iic_map_neg_abs`: the running minimum
   `⨅ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (-|·|)` for all `t : ℝ≥0`.
 * `ProbabilityTheory.IsBrownianReal.memLp_iInf_Iic`: the running minimum has finite moments of
   every finite order.
+* `ProbabilityTheory.IsBrownianReal.integral_iInf_Iic_sq`: the second moment of the running minimum
+  up to `t` is `t`.
 * `ProbabilityTheory.IsBrownianReal.nullSingletonClass_map_iSup_Iic` and
   `nullSingletonClass_map_iInf_Iic`: for `t ≠ 0` these two laws give every point mass zero.
 
@@ -503,6 +508,14 @@ theorem memLp_iSup_Iic (hB : IsBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} 
   rw [memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
   exact (memLp_id_gaussianReal' p hp).abs
 
+/-- The running maximum `⨆ s : Set.Iic t, B s ω` of a real Brownian motion has second moment `t`,
+the same as `B t`. -/
+theorem integral_iSup_Iic_sq (hB : IsBrownianReal B P) (t : ℝ≥0) :
+    ∫ ω, (⨆ s : Iic t, B s ω) ^ 2 ∂P = t := by
+  rw [← Function.comp_def (· ^ 2), (hB.hasLaw_iSup_Iic_map_abs t).integral_comp (by fun_prop),
+    integral_map (by fun_prop) (by fun_prop)]
+  simp [integral_sq_gaussianReal]
+
 /-- For every time `t ≥ 0` (including `t = 0`), the running minimum `⨅ s : Set.Iic t, B s ω` of a
 real Brownian motion has the same law as `-|B t|`, namely `(gaussianReal 0 t).map (-|·|)`. -/
 theorem hasLaw_iInf_Iic_map_neg_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
@@ -520,6 +533,15 @@ theorem memLp_iInf_Iic (hB : IsBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} 
   refine (hB.hasLaw_iInf_Iic_map_neg_abs t).memLp ?_
   rw [memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
   exact (memLp_id_gaussianReal' p hp).abs.neg
+
+/-- The running minimum of a real Brownian motion has the same second moment as its maximum. -/
+theorem integral_iInf_Iic_sq (hB : IsBrownianReal B P) (t : ℝ≥0) :
+    ∫ ω, (⨅ s : Iic t, B s ω) ^ 2 ∂P = t := by
+  refine Eq.trans ?_ (hB.neg.integral_iSup_Iic_sq t)
+  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+  dsimp only
+  rw [← neg_sq (⨆ s : Iic t, (-B) s ω), ← Real.iInf_neg]
+  simp
 
 /-- At positive time `t ≠ 0`, the law of the running maximum `⨆ s : Set.Iic t, B s ω` gives every
 point mass zero. -/
