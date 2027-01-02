@@ -59,7 +59,7 @@ With `Φ = -κ` and `a = 1` these are the operator product expansion
 * `TauCeti.CurrentAlgebra.vacuumFormalVertexAxioms_field_ncoeff_currentField_apply`:
   `Y(xₙ b, z) = J^x(z)₍ₙ₎ Y(b, z)`.
 * `TauCeti.CurrentAlgebra.eq_vacuumFormalVertexAxioms`: any formal vertex algebra on the vacuum
-  module with vacuum `|0⟩`, translation `T` and `Y(x₋₁|0⟩, z) = J^x(z)` is the affine one.
+  module with vacuum `|0⟩` and `Y(x₋₁|0⟩, z) = J^x(z)` is the affine one.
 
 ## References
 
@@ -137,31 +137,29 @@ theorem vacuumFormalVertexAxioms_field_ncoeff_currentField_apply (x : L) (n : �
       nthProduct n (J x) ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field b) :=
   FormalVertexAxioms.ofGeneratingFields_field_ncoeff_apply ..
 
-variable {Φ hΦ hΦs a} in
-/-- **Uniqueness of the affine vertex algebra.** A formal vertex algebra on the vacuum module with
-vacuum `|0⟩`, translation `T = -d/dt` and `Y(x₋₁|0⟩, z) = J^x(z)` for every `x` is
-`vacuumFormalVertexAxioms`. -/
-theorem eq_vacuumFormalVertexAxioms {A : FormalVertexAxioms R (VacuumModule Φ hΦ hΦs a)}
-    (hvac : A.vacuum = vacuum Φ hΦ hΦs a) (htr : A.translation = vacuumTranslation Φ hΦ hΦs a)
-    (hJ : ∀ x : L, A.field (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) = J x) :
-    A = vacuumFormalVertexAxioms Φ hΦ hΦs a :=
-  FormalVertexAxioms.eq_ofGeneratingFields _ _ _ _ hvac htr hJ
-
 /-- The currents applied to the vacuum generate the affine vacuum vertex algebra, at every
 central value, including zero. -/
 theorem adjoin_current_vacuum_eq_top :
     adjoin (vacuumFormalVertexAxioms Φ hΦ hΦs a)
-      (Set.range fun x : L ↦ ((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) = ⊤ := by
-  let S := adjoin (vacuumFormalVertexAxioms Φ hΦ hΦs a)
-    (Set.range fun x : L ↦ ((J x)[[-1]]) (vacuum Φ hΦ hΦs a))
-  have hS : S.toSubmodule = ⊤ :=
-    eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
-      (by simpa using S.vacuum_mem)
-      (fun x n v hv ↦ by
-        rw [← vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum Φ hΦ hΦs a x]
-        exact S.ncoeff_field_apply_mem n (subset_adjoin _ ⟨x, rfl⟩) hv)
-  apply FormalVertexAxioms.VertexSubalgebra.toSubmodule_injective
-  simpa [S] using hS
+      (Set.range fun x : L ↦ ((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) = ⊤ :=
+  adjoin_eq_top_of_forall_submodule_eq_top fun S hvac hS ↦
+    eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem (by simpa using hvac)
+      fun x ↦ by
+        simpa only [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum] using
+          hS _ ⟨x, rfl⟩
+
+variable {Φ hΦ hΦs a} in
+/-- **Uniqueness of the affine vertex algebra.** A formal vertex algebra on the vacuum module with
+vacuum `|0⟩` and `Y(x₋₁|0⟩, z) = J^x(z)` for every `x` is `vacuumFormalVertexAxioms`. Its
+translation is then `-d/dt`. -/
+theorem eq_vacuumFormalVertexAxioms {A : FormalVertexAxioms R (VacuumModule Φ hΦ hΦs a)}
+    (hvac : A.vacuum = vacuum Φ hΦ hΦs a)
+    (hJ : ∀ x : L, A.field (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) = J x) :
+    A = vacuumFormalVertexAxioms Φ hΦ hΦs a :=
+  (FormalVertexAxioms.ext_of_adjoin_eq_top (adjoin_current_vacuum_eq_top Φ hΦ hΦs a)
+    (by rw [vacuumFormalVertexAxioms_vacuum, hvac]) <| by
+      rintro _ ⟨x, rfl⟩
+      rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum, hJ]).symm
 
 end Vacuum
 

@@ -68,6 +68,11 @@ operator.
 * `TauCeti.CurrentAlgebra.ncoeff_currentField_mul_sub_mul`: the commutator formula.
 * `TauCeti.CurrentAlgebra.isLocalOfOrder_currentField`: current fields are mutually local of
   order `2`.
+* `TauCeti.CurrentAlgebra.ncoeff_currentField_mul_sub_mul_of_operator` and
+  `TauCeti.CurrentAlgebra.isLocalOfOrder_currentField_of_operator`: the same when the central
+  element acts by an arbitrary operator, for instance on modules over `U(ĝ)`.
+* `TauCeti.CurrentAlgebra.apply_mem_of_forall_ncoeff_currentField_apply_mem`: a submodule stable
+  under all modes of the current fields is stable under all formal currents.
 * `TauCeti.CurrentAlgebra.smul_mem_of_forall_ncoeff_currentField_apply_mem`: a submodule stable
   under all modes of the current fields is stable under `U(ĝ) / (ι K - a)`.
 
@@ -155,14 +160,79 @@ theorem apply_eq_zero_of_forall_ncoeff_currentField_apply_eq_zero (v : M)
     (fun n hn x ↦ by simpa [ncoeff_currentField] using hv x n hn)
     (ofLoop_trunc_mem_orderSubmodule R L N hu)
 
+/-- **The modes generate the action of the currents.** For a smooth action, an `R`-submodule stable
+under every mode `J^x[[n]]` of every current field is stable under every formal current. -/
+theorem apply_mem_of_forall_ncoeff_currentField_apply_mem {W : Submodule R M}
+    (hW : ∀ (x : L) (n : ℤ), ∀ m ∈ W, ((currentField σ hσ x)[[n]]) m ∈ W)
+    (u : currentAlgebra R L) {m : M} (hm : m ∈ W) : σ u m ∈ W := by
+  obtain ⟨N, hN⟩ := isSmooth_iff.1 hσ m
+  -- Modulo currents of order at least `N`, which kill `m`, `u` is a polynomial current, that is
+  -- a finite sum of modes.
+  have h := hN _ (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
+  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at h
+  rw [h]
+  obtain ⟨v, hv⟩ := (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).symm.surjective (trunc R L N u)
+  rw [← hv]
+  clear hv
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add v w hv hw => simpa only [map_add, LinearMap.add_apply] using add_mem hv hw
+  | single n x => simpa [LaurentPolynomial.toLaurentSeries_single] using hW x n m hm
+
 end Field
 
 section Commutator
 
 variable (Φ : LinearMap.BilinForm R L) (a : R) {σ : currentAlgebra R L →ₗ[R] Module.End R M}
   (hσ : IsSmooth σ)
-  (hσc : ∀ u v, σ u * σ v - σ v * σ u =
+
+section Operator
+
+variable {κ : Module.End R M}
+  (hσκ : ∀ u v, σ u * σ v - σ v * σ u = σ ⁅u, v⁆ + residuePairing R L Φ u v • κ)
+
+include hσκ in
+/-- **The commutator formula with a central operator.** If `σ` satisfies the commutator relations
+of the residue central extension of `Φ`, whose central element acts by the operator `κ`, then
+`[J^x[[m]], J^y[[n]]] = J^{⁅x, y⁆}[[m + n]] + n δ_{m + n, 0} Φ(x, y) κ`. -/
+theorem ncoeff_currentField_mul_sub_mul_of_operator (x y : L) (m n : ℤ) :
+    (currentField σ hσ x)[[m]] * (currentField σ hσ y)[[n]] -
+        (currentField σ hσ y)[[n]] * (currentField σ hσ x)[[m]] =
+      (currentField σ hσ ⁅x, y⁆)[[m + n]] + (if m + n = 0 then n * Φ x y else 0) • κ := by
+  simp only [ncoeff_currentField, hσκ, LieAlgebra.ExtendScalars.bracket_tmul,
+    HahnSeries.single_mul_single, mul_one, residuePairing_tmul,
+    LaurentSeries.residuePairing_single]
+  split_ifs <;> simp
+
+include hσκ in
+/-- **Locality with a central operator.** If `σ` satisfies the commutator relations of a residue
+central extension, whose central element acts by an operator `κ`, then any two current fields are
+mutually local of order `2`: `(z - w)² [J^x(z), J^y(w)] = 0`. -/
+theorem isLocalOfOrder_currentField_of_operator (x y : L) :
+    (currentField σ hσ x).IsLocalOfOrder (currentField σ hσ y) 2 := by
+  refine VertexOperator.isLocalOfOrder_iff.2 fun m n ↦ ?_
+  -- All three index pairs `(m + i, n + j)` with `i + j = 2` have the same sum `m + n + 2`.
+  have hmn (i j : ℕ) (h : i + j = 2) : m + i + (n + j) = m + n + 2 := by lia
+  simp only [Nat.sum_antidiagonal_succ, Nat.antidiagonal_zero, sum_singleton,
+    ncoeff_currentField_mul_sub_mul_of_operator Φ hσ hσκ, hmn]
+  split_ifs <;>
+  · simp only [zero_smul, add_zero, zero_add, Nat.reduceAdd, Nat.cast_ofNat, Nat.cast_zero,
+      Nat.cast_one, Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self, Int.cast_add,
+      Int.cast_one, Int.cast_ofNat]
+    module
+
+end Operator
+
+variable (hσc : ∀ u v, σ u * σ v - σ v * σ u =
     σ ⁅u, v⁆ + algebraMap R (Module.End R M) (a * residuePairing R L Φ u v))
+
+include hσc in
+/-- The commutator relations at the central value `a` are those for the central operator `a • 1`. -/
+private theorem mul_sub_mul_eq_add_smul_algebraMap (u v : currentAlgebra R L) :
+    σ u * σ v - σ v * σ u =
+      σ ⁅u, v⁆ + residuePairing R L Φ u v • algebraMap R (Module.End R M) a := by
+  simp only [hσc, Algebra.algebraMap_eq_smul_one]
+  module
 
 include hσc in
 /-- **The commutator formula.** If `σ` satisfies the commutator relations of the residue central
@@ -173,29 +243,16 @@ theorem ncoeff_currentField_mul_sub_mul (x y : L) (m n : ℤ) :
         (currentField σ hσ y)[[n]] * (currentField σ hσ x)[[m]] =
       (currentField σ hσ ⁅x, y⁆)[[m + n]] +
         algebraMap R (Module.End R M) (if m + n = 0 then a * n * Φ x y else 0) := by
-  simp only [ncoeff_currentField, hσc, LieAlgebra.ExtendScalars.bracket_tmul,
-    HahnSeries.single_mul_single, mul_one, residuePairing_tmul,
-    LaurentSeries.residuePairing_single]
-  split_ifs <;> simp [mul_assoc]
+  rw [ncoeff_currentField_mul_sub_mul_of_operator Φ hσ (mul_sub_mul_eq_add_smul_algebraMap Φ a hσc)]
+  simp only [Algebra.algebraMap_eq_smul_one]
+  split_ifs <;> module
 
 include hσc in
 /-- **Locality.** If `σ` satisfies the commutator relations of a residue central extension, then
 any two current fields are mutually local of order `2`: `(z - w)² [J^x(z), J^y(w)] = 0`. -/
 theorem isLocalOfOrder_currentField (x y : L) :
-    (currentField σ hσ x).IsLocalOfOrder (currentField σ hσ y) 2 := by
-  refine VertexOperator.isLocalOfOrder_iff.2 fun m n ↦ ?_
-  -- All three index pairs `(m + i, n + j)` with `i + j = 2` have the same sum `m + n + 2`.
-  have hmn (i j : ℕ) (h : i + j = 2) : m + i + (n + j) = m + n + 2 := by lia
-  simp only [Nat.sum_antidiagonal_succ, Nat.antidiagonal_zero, sum_singleton,
-    ncoeff_currentField_mul_sub_mul Φ a hσ hσc, hmn]
-  -- The central terms are integer multiples of `a Φ(x, y)`.
-  have hc (k : ℤ) : algebraMap R (Module.End R M) (a * k * Φ x y) =
-      k • algebraMap R (Module.End R M) (a * Φ x y) := by
-    rw [mul_comm a, mul_assoc, ← zsmul_eq_mul, map_zsmul]
-  split_ifs <;>
-  · simp only [hc, map_zero, add_zero, zero_add, Nat.reduceAdd, Nat.cast_ofNat, Nat.cast_zero,
-      Nat.cast_one, Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self]
-    module
+    (currentField σ hσ x).IsLocalOfOrder (currentField σ hσ y) 2 :=
+  isLocalOfOrder_currentField_of_operator Φ hσ (mul_sub_mul_eq_add_smul_algebraMap Φ a hσc) x y
 
 end Commutator
 
@@ -251,19 +308,8 @@ theorem smul_mem_of_forall_ncoeff_currentField_apply_mem
   induction hu using Algebra.adjoin_induction generalizing m with
   | mem u hu =>
     obtain ⟨u, rfl⟩ := hu
-    obtain ⟨N, hN⟩ := isSmooth_iff.1 ((isSmooth_envelopingAction_iff Φ hΦ hΦs a).2 hM) m
-    -- Modulo currents of order at least `N`, which kill `m`, `u` is a polynomial current, that is
-    -- a finite sum of modes.
-    have h := hN _ (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
-    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, envelopingAction_apply] at h
-    rw [h, envelopingAction_apply]
-    obtain ⟨v, hv⟩ := (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).symm.surjective (trunc R L N u)
-    rw [← hv]
-    clear hv
-    induction v using Finsupp.induction_linear with
-    | zero => simp
-    | add v w hv hw => simpa only [map_add, add_smul] using add_mem hv hw
-    | single n x => simpa [LaurentPolynomial.toLaurentSeries_single] using hW x n m hm
+    simpa only [envelopingAction_apply] using
+      apply_mem_of_forall_ncoeff_currentField_apply_mem _ _ hW u hm
   | algebraMap r => simpa only [algebraMap_smul] using W.smul_mem r hm
   | add u v _ _ hu hv => simpa only [add_smul] using add_mem (hu hm) (hv hm)
   | mul u v _ _ hu hv => simpa only [mul_smul] using hu (hv hm)

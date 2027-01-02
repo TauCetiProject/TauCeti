@@ -29,6 +29,8 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
   induced from the character of `L[[t]] ⊕ R K`. The action of a central state `z` differs from an
   endomorphism `φ` by an element of this left ideal exactly when `φ|0⟩ = z`.
 * Vacuum values of completed-enveloping central elements are vertex-central.
+* Over a field, the state `y₋₁|0⟩` is central exactly when `⁅x, y⁆ = 0` and `a Φ(x, y) = 0` for
+  every `x` (`TauCeti.CurrentAlgebra.ncoeff_currentField_vacuum_mem_center_iff`).
 
 These results include arbitrary levels and invariant symmetric forms, without a conformal vector.
 The vacuum
@@ -295,5 +297,33 @@ theorem centerToEnd_smul (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center)
       u • (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z v := by
   rw [FormalVertexAxioms.centerToEnd_apply,
     ncoeff_vacuumFormalVertexAxioms_field_apply_smul_of_mem_center Φ hΦ hΦs a z.property]
+
+/-! ### Central states of weight one -/
+
+/-- **The central generating states.** Over a field, the state `y₋₁|0⟩` of `y` in `L` is central in
+the affine vertex algebra exactly when `⁅x, y⁆ = 0` and `a Φ(x, y) = 0` for every `x`. These give
+the products `x₀ y₋₁|0⟩` and `x₁ y₋₁|0⟩`, up to sign. -/
+theorem ncoeff_currentField_vacuum_mem_center_iff {K L : Type*} [Field K] [LieRing L]
+    [LieAlgebra K L] {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+    [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)] {y : L} :
+    ((currentField (envelopingAction (M := VacuumModule Φ hΦ hΦs a) Φ hΦ hΦs a)
+      ((isSmooth_envelopingAction_iff Φ hΦ hΦs a).2
+        (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0)) y)[[-1]]) (vacuum Φ hΦ hΦs a) ∈
+      (vacuumFormalVertexAxioms Φ hΦ hΦs a).center ↔ ∀ x : L, ⁅x, y⁆ = 0 ∧ a * Φ x y = 0 := by
+  rw [mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply_eq_zero]
+  refine forall_congr' fun x ↦ ⟨fun h ↦ ?_, fun ⟨hxy, hΦxy⟩ n hn ↦ ?_⟩
+  · have h₀ := h 0 le_rfl
+    have h₁ := h 1 zero_le_one
+    rw [ncoeff_zero_currentField_ncoeff_currentField_vacuum, ncoeff_currentField,
+      envelopingAction_apply] at h₀
+    rw [ncoeff_one_currentField_ncoeff_currentField_vacuum] at h₁
+    have hvac : vacuum Φ hΦ hΦs a ≠ 0 := fun h ↦ orderLeftIdeal_ne_top Φ hΦ hΦs a le_rfl <|
+      (Ideal.eq_top_iff_one _).2 (smul_vacuum_eq_zero_iff.1 (by rw [h, smul_zero]))
+    exact ⟨envelopingι_single_smul_vacuum_injective (neg_one_lt_zero (R := ℤ))
+      (h₀.trans (by simp)), neg_eq_zero.1 ((smul_eq_zero.1 h₁).resolve_right hvac)⟩
+  · obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by omega
+    · simp [ncoeff_zero_currentField_ncoeff_currentField_vacuum, hxy, -ncoeff_currentField]
+    · rw [ncoeff_one_currentField_ncoeff_currentField_vacuum, hΦxy, neg_zero, zero_smul]
+    · exact ncoeff_currentField_ncoeff_currentField_vacuum_eq_zero_of_two_le _ _ _ _ _ _ hn
 
 end TauCeti.CurrentAlgebra

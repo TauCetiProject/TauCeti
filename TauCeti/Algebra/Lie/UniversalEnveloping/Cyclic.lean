@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Derivation.Quotient
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.Algebra.Algebra.Tower
 
 /-!
@@ -39,6 +41,12 @@ the original quotient construction of the finite-type Verma module.
 * `TauCeti.UniversalEnvelopingAlgebra.cyclicMk J`: the canonical projection `U(L) → U(L) ⧸ J`, as
   a `U(L)`-linear map.
 * `TauCeti.UniversalEnvelopingAlgebra.cyclicGenerator J`: the class of `1`.
+* `TauCeti.UniversalEnvelopingAlgebra.cyclicLift`: the `U(L)`-linear map `U(L) ⧸ J → N` sending the
+  generator to a vector annihilated by `J`.
+* `TauCeti.UniversalEnvelopingAlgebra.cyclicModuleHomEquiv`: the universal property for
+  `U(L)`-linear maps, as an equivalence.
+* `TauCeti.UniversalEnvelopingAlgebra.cyclicDerivationEndHom`: the action on `U(L) ⧸ J` of the
+  derivations of `U(L)` preserving `J`.
 
 ## Main results
 
@@ -188,6 +196,97 @@ theorem lieSpan_cyclicGenerator_eq_top : LieSubmodule.lieSpan R L {cyclicGenerat
 
 /-! ### The universal property -/
 
+section Lift
+
+variable {J} {N : Type w} [AddCommGroup N] [Module (_root_.UniversalEnvelopingAlgebra R L) N]
+
+/-- The `U(L)`-linear map `U(L) ⧸ J → N` sending the canonical generator to a vector `v` annihilated
+by the left ideal `J`. -/
+noncomputable def cyclicLift (v : N) (hv : ∀ u ∈ J, u • v = 0) : CyclicModule J →ₗ[U] N :=
+  (Ideal.quotientLinearMapEquiv J N).symm ⟨v, hv⟩
+
+/-- The lift sends the class of `u` to `u • v`. -/
+@[simp]
+theorem cyclicLift_cyclicMk (v : N) (hv : ∀ u ∈ J, u • v = 0) (u : U) :
+    cyclicLift v hv (cyclicMk J u) = u • v :=
+  Ideal.quotientLinearMapEquiv_symm_apply_mk J N _ u
+
+/-- The lift sends the canonical generator to `v`. -/
+@[simp]
+theorem cyclicLift_cyclicGenerator (v : N) (hv : ∀ u ∈ J, u • v = 0) :
+    cyclicLift v hv (cyclicGenerator J) = v := by
+  rw [← cyclicMk_one, cyclicLift_cyclicMk, one_smul]
+
+/-- `U(L)`-linear maps out of the cyclic module are determined by their value on the canonical
+generator. -/
+@[ext high]
+theorem cyclicModule_hom_ext {f g : CyclicModule J →ₗ[U] N}
+    (h : f (cyclicGenerator J) = g (cyclicGenerator J)) : f = g :=
+  LinearMap.ext_on (span_cyclicGenerator_eq_top J) (Set.eqOn_singleton.2 h)
+
+/-- **The universal property of the cyclic module for `U(L)`-linear maps**: evaluation at the
+canonical generator identifies the `U(L)`-linear maps `U(L) ⧸ J → N` with the vectors of `N`
+annihilated by `J`. -/
+noncomputable def cyclicModuleHomEquiv :
+    (CyclicModule J →ₗ[U] N) ≃ {v : N // ∀ u ∈ J, u • v = 0} :=
+  Ideal.quotientLinearMapEquiv J N
+
+/-- The universal property evaluates at the canonical generator. -/
+@[simp]
+theorem cyclicModuleHomEquiv_apply_coe (f : CyclicModule J →ₗ[U] N) :
+    (cyclicModuleHomEquiv f : N) = f (cyclicGenerator J) :=
+  Ideal.coe_quotientLinearMapEquiv_apply J N f
+
+/-- The inverse of the universal property is `cyclicLift`. -/
+@[simp]
+theorem cyclicModuleHomEquiv_symm_apply (v : {v : N // ∀ u ∈ J, u • v = 0}) :
+    cyclicModuleHomEquiv.symm v = cyclicLift v.val v.property :=
+  (rfl)
+
+end Lift
+
+/-! ### The action of derivations -/
+
+section Derivation
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **Derivations of `U(L)` preserving `J` act on the cyclic module** `U(L) ⧸ J`, by sending the
+class of `u` to the class of `D u`. This is `TauCeti.derivationQuotientEndHom` for `U(L)`. -/
+noncomputable def cyclicDerivationEndHom :
+    stableDerivations R (J.restrictScalars R) →ₗ⁅R⁆ Module.End R (CyclicModule J) :=
+  derivationQuotientEndHom R J
+
+variable {J} (D : stableDerivations R (J.restrictScalars R))
+
+/-- A derivation preserving `J` acts on the class of `u` by applying the derivation to `u`. -/
+@[simp]
+theorem cyclicDerivationEndHom_cyclicMk (u : U) :
+    cyclicDerivationEndHom J D (cyclicMk J u) = cyclicMk J ((D : Module.End R U) u) :=
+  derivationQuotientEndHom_apply_mk R J D u
+
+/-- Derivations preserving `J` kill the canonical generator. -/
+@[simp]
+theorem cyclicDerivationEndHom_cyclicGenerator :
+    cyclicDerivationEndHom J D (cyclicGenerator J) = 0 :=
+  derivationQuotientEndHom_apply_mk_one R J D
+
+/-- The Leibniz rule for the action of a derivation preserving `J`. -/
+theorem cyclicDerivationEndHom_smul (u : U) (m : CyclicModule J) :
+    cyclicDerivationEndHom J D (u • m) =
+      (D : Module.End R U) u • m + u • cyclicDerivationEndHom J D m :=
+  derivationQuotientEndHom_apply_smul R J D u m
+
+variable {D} in
+/-- A map of the cyclic module which kills the canonical generator and satisfies the Leibniz rule
+along `D` is the action of `D`. -/
+theorem eq_cyclicDerivationEndHom {f : CyclicModule J → CyclicModule J}
+    (hf : ∀ (u : U) m, f (u • m) = (D : Module.End R U) u • m + u • f m)
+    (hf₀ : f (cyclicGenerator J) = 0) : f = cyclicDerivationEndHom J D :=
+  eq_derivationQuotientEndHom hf hf₀
+
+end Derivation
+
 section UniversalProperty
 
 variable {N : Type w} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
@@ -202,21 +301,12 @@ theorem existsUnique_lieModuleHom_apply_cyclicGenerator {v : N}
   have _ : IsScalarTower R U N := isScalarTower_asModule R L N
   have hN := asModule_ι_smul R L N
   have hM := cyclicModule_ι_smul J
-  -- The `U(L)`-linear map `u ↦ u • v` kills `J`, so it descends to the quotient.
-  have hker : J ≤ LinearMap.ker (LinearMap.toSpanSingleton U N v) := fun u hu => by
-    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, asModule_smul_def]
-    exact hv u hu
-  set g : CyclicModule J →ₗ[U] N := Submodule.liftQ J (LinearMap.toSpanSingleton U N v) hker
-  have hg : ∀ u : U, g (cyclicMk J u) = u • v := fun u =>
-    (Submodule.liftQ_apply _ _ _).trans (LinearMap.toSpanSingleton_apply _ _ _ u)
-  refine ⟨(lieModuleHomEquiv hM hN).symm g, ?_, fun ψ hψ => ?_⟩
+  have hv' : ∀ u ∈ J, u • v = 0 := fun u hu => by rw [asModule_smul_def, hv u hu]
+  refine ⟨(lieModuleHomEquiv hM hN).symm (cyclicLift v hv'), ?_, fun ψ hψ => ?_⟩
   · beta_reduce
-    rw [coe_lieModuleHomEquiv_symm, ← cyclicMk_one, hg, one_smul]
-  · refine (lieModuleHomEquiv hM hN).injective ?_
-    rw [LinearEquiv.apply_symm_apply]
-    refine LinearMap.ext_on (span_cyclicGenerator_eq_top J) ?_
-    rintro x rfl
-    rw [coe_lieModuleHomEquiv, hψ, ← cyclicMk_one, hg, one_smul]
+    rw [coe_lieModuleHomEquiv_symm, cyclicLift_cyclicGenerator]
+  · refine (lieModuleHomEquiv hM hN).injective (cyclicModule_hom_ext ?_)
+    rw [LinearEquiv.apply_symm_apply, coe_lieModuleHomEquiv, hψ, cyclicLift_cyclicGenerator]
 
 /-- **Every module generated by a vector annihilated by `J` is a quotient of `U(L) ⧸ J`**: if `J`
 acts by zero on `v` and `v` generates `N`, then a surjective homomorphism `U(L) ⧸ J → N` sends the
