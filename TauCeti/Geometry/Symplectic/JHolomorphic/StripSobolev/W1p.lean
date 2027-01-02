@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.W1p
 public import TauCeti.Geometry.Symplectic.JHolomorphic.StripSobolev
+import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.ODE.DysonSeries
 import TauCeti.Analysis.Sobolev.Strip.CylinderFold
+import TauCeti.Analysis.Sobolev.Strip.Frame
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.Geometry.Symplectic.Complex.UnitaryLog
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 import TauCeti.Geometry.Symplectic.Lagrangian.CompatibleMetric
+import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Dual
 
@@ -71,6 +74,9 @@ kernel of `∂s + J ∂t` is orthogonal to this range, hence vanishes.
   Lagrangian boundary conditions, `∂s + J ∂t` has dense range and is injective for `1 < p < ∞`.
 * `TauCeti.StripSobolev.isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL`: it is an
   isomorphism `W^{1,p} ≃ Lᵖ` for `2 ≤ p < ∞`.
+* `TauCeti.StripSobolev.isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL_of_compatible`:
+  the same for every almost complex structure compatible with `ω`, without the assumption that its
+  metric is the inner product of `V`.
 
 ## References
 
@@ -516,5 +522,66 @@ theorem isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL
   exact ⟨W x, by rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]; exact hWP x⟩
 
 end Isomorphism
+
+section Compatible
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {ω : SymplecticForm V}
+
+/-- **The Cauchy--Riemann operator of a compatible structure is an isomorphism `W^{1,p} ≃ Lᵖ`.**
+This is `TauCeti.StripSobolev.isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL` for an
+almost complex structure `J` compatible with `ω`, whose metric `ω(·, J ·)` need not be related to
+the norm of `V`. So it applies to two compatible structures on the same space. -/
+theorem isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL_of_compatible
+    (hJ : ω.Compatible J) (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁)
+    (hL : Disjoint L₀ L₁) (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    ((jetOperator p stripMeasure fun _ ↦ cauchyRiemannJetCoeff J).comp
+      (W1p L₀ L₁ p).subtypeL).IsInvertible := by
+  -- The metric of `J` is the pullback of the Euclidean inner product by a linear equivalence.
+  obtain ⟨e, he⟩ := exists_linearEquiv_inner_eq_of_posDef
+    (E := EuclideanSpace ℝ (Fin (Module.finrank ℝ V))) (by simp)
+    ((ω.tames_iff_associated_pos J).1 hJ.tames) hJ.associatedBilinForm_isSymm
+  have hinv := isInvertible_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL (ω := ω.transport e)
+    (J := J.transport e) (L₀ := L₀.map e.toLinearMap) (L₁ := L₁.map e.toLinearMap)
+    (fun v w ↦ by
+      rw [SymplecticForm.transport_apply, AlmostComplexStructure.transport_apply,
+        e.symm_apply_apply, ← SymplecticForm.associatedBilinForm_apply, ← he, e.apply_symm_apply,
+        e.apply_symm_apply])
+    hL₀.map_transport hL₁.map_transport
+    (Submodule.disjoint_map e.injective hL) hp hpt
+  let Φ : V →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) := e.toContinuousLinearEquiv
+  let Ψ : EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) →L[ℝ] V := e.toContinuousLinearEquiv.symm
+  have hΨΦ : Ψ.comp Φ = .id ℝ V := e.toContinuousLinearEquiv.coe_symm_comp_coe
+  have hΦΨ : Φ.comp Ψ = .id ℝ _ := e.toContinuousLinearEquiv.coe_comp_coe_symm
+  obtain ⟨f, f', h⟩ := exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (p := p)
+    (Φ := fun _ ↦ Φ) (Ψ := fun _ ↦ Ψ) (B := ‖Φ‖) (B' := 0) (D := ‖Ψ‖)
+    (A := fun _ ↦ LinearMap.toContinuousLinearMap (J.transport e).toLinearMap) (C := fun _ ↦ 0)
+    contDiff_const
+    (fun ξ hξ ↦ frame_mem_testSection_of_mapsTo (G₀ := L₀.map e.toLinearMap)
+      (G₁ := L₁.map e.toLinearMap) contDiff_const (fun _ v hv ↦ by simpa [Φ] using hv)
+      (fun _ v hv ↦ by simpa [Φ] using hv) hξ)
+    (fun _ ↦ le_rfl) (fun _ ↦ by
+      rw [fderiv_const_apply]
+      exact ContinuousLinearMap.opNorm_zero.le) contDiff_const
+    (fun η hη ↦ frame_mem_testSection_of_mapsTo contDiff_const
+      (by rintro _ _ ⟨v, hv, rfl⟩; simpa [Φ, Ψ] using hv)
+      (by rintro _ _ ⟨v, hv, rfl⟩; simpa [Φ, Ψ] using hv) hη)
+    (fun _ ↦ le_rfl) (fun _ ↦ hΨΦ) (fun _ ↦ hΦΨ)
+    (memLp_top_const (firstOrderJetCoeff _ _))
+  have hcoeff : (fun _ : ℝ × ℝ ↦ cauchyRiemannJetCoeff J) = fun z ↦ firstOrderJetCoeff
+      (Ψ.comp ((LinearMap.toContinuousLinearMap (J.transport e).toLinearMap).comp Φ))
+      (Ψ.comp ((0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) →L[ℝ] _).comp Φ +
+        fderiv ℝ (fun _ : ℝ × ℝ ↦ Φ) z (1, 0) +
+          (LinearMap.toContinuousLinearMap (J.transport e).toLinearMap).comp
+            (fderiv ℝ (fun _ : ℝ × ℝ ↦ Φ) z (0, 1)))) := by
+    refine funext fun z ↦ ContinuousLinearMap.ext fun v ↦ ?_
+    simp [Φ, Ψ]
+  rw [cauchyRiemannJetCoeff_def] at hinv
+  rw [hcoeff, h, ContinuousLinearMap.isInvertible_equiv_comp,
+    ContinuousLinearMap.isInvertible_comp_equiv]
+  exact hinv
+
+end Compatible
 
 end TauCeti.StripSobolev

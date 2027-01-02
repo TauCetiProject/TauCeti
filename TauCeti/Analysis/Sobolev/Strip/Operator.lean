@@ -26,8 +26,11 @@ for the strip measure. It serves every Sobolev space built from jets over the st
 Sobolev space of the strip with boundary conditions in `TauCeti.Analysis.Sobolev.Strip.Basic`
 and that of the cylinder `ℝ × S¹`, whose fundamental domain is the strip, in
 `TauCeti.Analysis.Sobolev.Cylinder`. This file proves the steps of Peetre's argument that hold
-for any space `S` of sections with square integrable jets (`TauCeti.StripSobolev.HasLpJets 2`);
-each geometry supplies its own semi-Fredholm estimate and its own Rellich theorem.
+for any space `S` of sections with square integrable jets (`TauCeti.StripSobolev.HasLpJets 2`).
+Each geometry supplies its own semi-Fredholm estimate. The compactness of the restriction to
+`[-T, T] × [0, 1]` holds for every space of `C¹` sections when `V` is finite-dimensional, by
+`TauCeti.StripSobolev.isCompactOperator_restrictValue_comp_subtypeL` in
+`TauCeti.Analysis.Sobolev.Strip.Rellich`.
 
 * The operator acts pointwise on `L²` jets (`TauCeti.coeFn_jetOperator`), and on the jet of a
   section `ξ` it is `z ↦ M z (ξ z, ∂s ξ z, ∂t ξ z)`

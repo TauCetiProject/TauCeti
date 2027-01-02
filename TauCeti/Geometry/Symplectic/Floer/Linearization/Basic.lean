@@ -880,6 +880,16 @@ theorem floerLinearizationCoeff_eq_zero_of_eq_base (ω : SymplecticForm V)
   ext v
   simp [floerLinearizationCoeff_apply, hJ, hKs, hKt, hamiltonianVectorField_const]
 
+/-- Without Hamiltonian perturbation, the zeroth-order part of the linearized Floer operator is
+`(dJ(u) ·) ∂t u`. -/
+theorem floerLinearizationCoeff_zero_zero (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ω.floerLinearizationCoeff J 0 0 u z =
+      (fderiv ℝ (J z) (u z)).flip (fderiv ℝ u z (0, 1)) := by
+  have h₀ : ω.hamiltonianVectorField 0 = 0 := ω.hamiltonianVectorField_const 0
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp [floerLinearizationCoeff_apply, h₀, stdComplexLineImag_eq]
+
 /-- **Changing the Hamiltonian `K_t` in the zeroth-order part.** For the same structures and the
 same `K_s`, the zeroth-order parts of the linearized Floer operators of `K_t` and `K'_t` at `z`
 differ by at most `‖dJ(u)‖ ‖X_{K_t}(u) - X_{K'_t}(u)‖ + ‖J(u)‖ ‖dX_{K_t}(u) - dX_{K'_t}(u)‖`, with

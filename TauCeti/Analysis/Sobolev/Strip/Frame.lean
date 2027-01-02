@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Strip.MovingBoundary
 import TauCeti.MeasureTheory.Function.Holder
@@ -39,7 +40,10 @@ proves the properties that let it act on Sobolev spaces of jets:
   bounded coefficient field when `∂s + A ∂t + C` has one, `Φ` is `C¹` with `Φ` and `dΦ` bounded
   and `Ψ` is essentially bounded (`TauCeti.StripSobolev.memLp_firstOrderJetCoeff_frame`). For
   `A = J` the new zeroth-order coefficient is the one that `TauCeti.frameCoeff` records for
-  Cauchy–Riemann operators on domains of `ℂ`.
+  Cauchy–Riemann operators on domains of `ℂ`;
+* the zeroth-order coefficients of two such operators read in the same frame differ by at most
+  `‖Ψ‖ (‖C₁ - C₂‖ ‖Φ‖ + ‖A₁ - A₂‖ ‖dΦ‖)`
+  (`TauCeti.StripSobolev.norm_frame_zerothOrder_sub_le`).
 
 Multiplication by a differentiable function `β(s)`, `TauCeti.StripSobolev.cutoffCoeff`, is the
 change of frame by the scalar frame `β(s) • id`
@@ -54,7 +58,9 @@ Composing a first-order operator with it composes the coefficient fields
 component of the jet (`TauCeti.StripSobolev.constFrameL`,
 `TauCeti.StripSobolev.coeFn_constFrameL`). If the pointwise inverse `Ψ` of
 `Φ` is `C²`, bounded together with its derivative, and carries `T` back to `S`, the two changes of
-frame are mutually inverse isomorphisms (`TauCeti.StripSobolev.frameEquiv`). On the strip with
+frame are mutually inverse isomorphisms (`TauCeti.StripSobolev.frameEquiv`), and the operator
+`∂s + A ∂t + C` read in the frame is `∂s + A ∂t + C` composed with isomorphisms on both sides
+(`TauCeti.StripSobolev.exists_jetOperator_firstOrderJetCoeff_frame_eq_comp`). On the strip with
 boundary conditions, a frame which carries `F₀` into `G₀` along the line `t = 0` and `F₁` into
 `G₁` along `t = 1` maps test sections with boundary values in `F₀` and `F₁` to test sections with
 boundary values in `G₀` and `G₁` (`TauCeti.StripSobolev.frame_mem_testSection_of_mapsTo`), and so
@@ -204,6 +210,35 @@ theorem comp_firstOrderJetCoeff_comp_frameJetCoeff {Φ : ℝ × ℝ → V →L[�
   simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply, firstOrderJetCoeff_apply,
     add_apply, map_add, h]
   abel
+
+/-- The zeroth-order terms `Ψ (C Φ + ∂s Φ + A ∂t Φ)` of two operators `∂s + A₁ ∂t + C₁` and
+`∂s + A₂ ∂t + C₂` read in the same frame differ by `Ψ ((C₁ - C₂) Φ + (A₁ - A₂) ∂t Φ)`: the
+derivative `∂s Φ` cancels. -/
+theorem frame_zerothOrder_sub_eq (Φ : ℝ × ℝ → V →L[ℝ] W) (Ψ : W →L[ℝ] V) (A₁ A₂ C₁ C₂ : W →L[ℝ] W)
+    (z : ℝ × ℝ) :
+    Ψ.comp (C₁.comp (Φ z) + fderiv ℝ Φ z (1, 0) + A₁.comp (fderiv ℝ Φ z (0, 1))) -
+        Ψ.comp (C₂.comp (Φ z) + fderiv ℝ Φ z (1, 0) + A₂.comp (fderiv ℝ Φ z (0, 1))) =
+      Ψ.comp ((C₁ - C₂).comp (Φ z) + (A₁ - A₂).comp (fderiv ℝ Φ z (0, 1))) := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, sub_apply, add_apply, map_add, map_sub]
+  abel
+
+/-- **Comparing two operators in a frame.** The zeroth-order terms of `∂s + A₁ ∂t + C₁` and
+`∂s + A₂ ∂t + C₂` read in the same frame differ by at most
+`‖Ψ‖ (‖C₁ - C₂‖ ‖Φ‖ + ‖A₁ - A₂‖ ‖dΦ‖)`. -/
+theorem norm_frame_zerothOrder_sub_le (Φ : ℝ × ℝ → V →L[ℝ] W) (Ψ : W →L[ℝ] V)
+    (A₁ A₂ C₁ C₂ : W →L[ℝ] W) (z : ℝ × ℝ) :
+    ‖Ψ.comp (C₁.comp (Φ z) + fderiv ℝ Φ z (1, 0) + A₁.comp (fderiv ℝ Φ z (0, 1))) -
+        Ψ.comp (C₂.comp (Φ z) + fderiv ℝ Φ z (1, 0) + A₂.comp (fderiv ℝ Φ z (0, 1)))‖ ≤
+      ‖Ψ‖ * (‖C₁ - C₂‖ * ‖Φ z‖ + ‖A₁ - A₂‖ * ‖fderiv ℝ Φ z‖) := by
+  have hd : ‖fderiv ℝ Φ z (0, 1)‖ ≤ ‖fderiv ℝ Φ z‖ :=
+    ((fderiv ℝ Φ z).le_opNorm _).trans_eq (by simp [Prod.norm_def])
+  rw [frame_zerothOrder_sub_eq]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
+    ((norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_comp_le _ _) ?_))
+    (norm_nonneg _))
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_left hd (norm_nonneg _))
 
 /-- **Bounded first-order operators in a frame.** If `∂s + A ∂t + C` has an essentially bounded
 coefficient field, `Φ` is `C¹` with `Φ` and `dΦ` bounded, and `Ψ` is an essentially bounded field
@@ -412,6 +447,71 @@ theorem coe_frameEquiv_symm_apply (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = Continuou
   (rfl)
 
 end SobolevInverse
+
+/-! ### Operators `∂s + A ∂t + C` in a frame -/
+
+section FirstOrder
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {S : Submodule ℝ (ℝ × ℝ → V)} {T : Submodule ℝ (ℝ × ℝ → W)}
+  [HasLpJets p S] [HasLpJets p T]
+  {Φ : ℝ × ℝ → V →L[ℝ] W} {Ψ : ℝ × ℝ → W →L[ℝ] V} {B B' D : ℝ}
+  (hΦ : ContDiff ℝ 2 Φ) (hST : ∀ ξ ∈ S, (fun w ↦ Φ w (ξ w)) ∈ T) (hΦB : ∀ z, ‖Φ z‖ ≤ B)
+  (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B')
+  (hΨ : ContDiff ℝ 2 Ψ) (hTS : ∀ η ∈ T, (fun w ↦ Ψ w (η w)) ∈ S) (hΨB : ∀ z, ‖Ψ z‖ ≤ D)
+  (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
+  (hΦΨ : ∀ z, (Φ z).comp (Ψ z) = ContinuousLinearMap.id ℝ W)
+  {A C : ℝ × ℝ → W →L[ℝ] W}
+  (hAC : MemLp (fun z ↦ firstOrderJetCoeff (A z) (C z)) ∞ stripMeasure)
+
+include hΨΦ hAC in
+/-- The operator `∂s + A ∂t + C` read in the frame `Φ`, with `Ψ` applied to its values, factors as
+multiplication by `Ψ` after `∂s + A ∂t + C` after the change of frame. -/
+private theorem jetOperator_firstOrderJetCoeff_frame_eq (hΨL : MemLp Ψ ∞ stripMeasure) :
+    (jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff ((Ψ z).comp ((A z).comp (Φ z)))
+        ((Ψ z).comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+          (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (jetClosure p S).subtypeL =
+      (Lp.operatorMultiplication p (hΨL.toLp Ψ)).comp
+        (((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
+          (jetClosure p T).subtypeL).comp (frameL hΦ hST hΦB hΦ'B)) := by
+  rw [jetOperator_comp_subtypeL_comp_frameL hΦ hST hΦB hΦ'B hAC,
+    ← ContinuousLinearMap.comp_assoc,
+    ← jetOperator_comp_eq_operatorMultiplication_comp hΨL
+      (hAC.clm_comp ∞ (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B))]
+  congr 2
+  funext z
+  rw [← comp_firstOrderJetCoeff_comp_frameJetCoeff (hΨΦ z)]
+  exact ContinuousLinearMap.comp_assoc _ _ _
+
+include hΦ hST hΦB hΦ'B hΨ hTS hΨB hΨΦ hΦΨ hAC in
+/-- **First-order operators in a frame, on Sobolev spaces.** Let `Φ` be a `C²` frame, bounded
+together with its derivative, with a bounded `C²` inverse frame `Ψ`, such that `Φ` carries the
+sections in `S` to sections in `T` and `Ψ` carries those in `T` back to `S`. The reading of the
+operator `∂s + A ∂t + C` on `jetClosure p T` in the frame, the operator
+`∂s + (Ψ A Φ) ∂t + Ψ (C Φ + ∂s Φ + A ∂t Φ)` on `jetClosure p S`, is `∂s + A ∂t + C` composed with
+isomorphisms on both sides. So the two operators share the properties invariant under such
+compositions, such as being Fredholm (`ContinuousLinearMap.isFredholm_equiv_comp`,
+`ContinuousLinearMap.isFredholm_comp_equiv`) or invertible. -/
+theorem exists_jetOperator_firstOrderJetCoeff_frame_eq_comp :
+    ∃ (e : Lp W p stripMeasure ≃L[ℝ] Lp V p stripMeasure)
+      (e' : jetClosure p S ≃L[ℝ] jetClosure p T),
+      (jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff ((Ψ z).comp ((A z).comp (Φ z)))
+          ((Ψ z).comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+            (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (jetClosure p S).subtypeL =
+        (e : Lp W p stripMeasure →L[ℝ] Lp V p stripMeasure).comp
+          (((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
+            (jetClosure p T).subtypeL).comp (e' : jetClosure p S →L[ℝ] jetClosure p T)) := by
+  have hΦL : MemLp Φ ∞ stripMeasure :=
+    memLp_top_of_bound hΦ.continuous.aestronglyMeasurable B (ae_of_all _ hΦB)
+  have hΨL : MemLp Ψ ∞ stripMeasure :=
+    memLp_top_of_bound hΨ.continuous.aestronglyMeasurable D (ae_of_all _ hΨB)
+  have hΨ'B z := norm_fderiv_le_of_comp_eq_id (hΦ.differentiable (by norm_num) z)
+    (hΨ.differentiable (by norm_num) z) (hΨB z) (hΦ'B z) hΨΦ hΦΨ
+  obtain ⟨e, he⟩ := Lp.isInvertible_operatorMultiplication_of_comp_eq_id (p := p) hΨL hΦL
+    (ae_of_all _ hΦΨ) (ae_of_all _ hΨΦ)
+  refine ⟨e, frameEquiv hΦ hST hΦB hΦ'B hΨ hTS hΨB hΨ'B hΨΦ hΦΨ, ?_⟩
+  rw [jetOperator_firstOrderJetCoeff_frame_eq hΦ hST hΦB hΦ'B hΨΦ hAC hΨL, he, coe_frameEquiv]
+
+end FirstOrder
 
 end StripSobolev
 
