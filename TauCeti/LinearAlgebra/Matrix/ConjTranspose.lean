@@ -36,6 +36,8 @@ a commutative star semiring keeps `F * F.map star` scalar.
 
 ## Main results
 
+* `Matrix.conjTranspose_mul_eq_of_eq_mul`: if `Qᴴ * Q = 1` and `T = Q * R`, then `Qᴴ * T = R`.
+* `Matrix.sum_star_mul_apply_eq_of_eq_mul`: the entrywise version of this identity.
 * `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
 * `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
 * `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
@@ -115,6 +117,26 @@ a commutative star semiring keeps `F * F.map star` scalar.
 public section
 
 namespace Matrix
+
+section
+
+variable {α ι : Type*} [Fintype ι] [DecidableEq ι] {n : ι}
+variable [Semiring α] [Star α] {ρ κ : Type*} [Fintype ρ]
+variable {T : Matrix ρ κ α} {Q : Matrix ρ ι α} {R : Matrix ι κ α}
+
+/-- Recover the right factor of a product `T = Q * R` when `Qᴴ * Q = 1` by multiplying by `Qᴴ`. -/
+theorem conjTranspose_mul_eq_of_eq_mul (hQ : Qᴴ * Q = 1)
+    (hQR : T = Q * R) : Qᴴ * T = R := by
+  rw [hQR, ← Matrix.mul_assoc, hQ, Matrix.one_mul]
+
+/-- Compute the right factor entrywise by summing products of entries of `Qᴴ` and `T`. -/
+theorem sum_star_mul_apply_eq_of_eq_mul (hQ : Qᴴ * Q = 1)
+    (hQR : T = Q * R) (j : κ) :
+    ∑ i, star (Q i n) * T i j = R n j := by
+  simpa only [Matrix.mul_apply, conjTranspose_apply] using
+    congr_fun₂ (conjTranspose_mul_eq_of_eq_mul hQ hQR) n j
+
+end
 
 /-- Conjugate transpose fixes the zero matrix under a multiplicative involution. -/
 @[simp]

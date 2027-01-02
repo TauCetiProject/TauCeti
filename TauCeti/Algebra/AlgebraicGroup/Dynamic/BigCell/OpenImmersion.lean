@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
@@ -31,6 +32,11 @@ is étale, and an étale monomorphism is an open immersion.
 
 * `BialgHom.isOpenImmersion_specMap_bigCellCoordinateMap`: multiplication `U_G(λ) × P_G(-λ) → G`
   is an open immersion for a smooth affine group over a commutative ring.
+* `BialgHom.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq`: the cell contains a principal
+  open neighbourhood of each of its points. A point of `G` with values in any algebra that lies in
+  this neighbourhood is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`.
+  `BialgHom.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem` is the version for a
+  point `u q` of the cell with values in a nontrivial ring.
 * `BialgHom.isOpenImmersion_specMap_parabolicBigCellCoordinateMap`: so is multiplication
   `P_G(-λ) × U_G(λ) → G`, whose coordinate morphism is defined in
   `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell`.
@@ -51,7 +57,7 @@ public section
 open scoped TensorProduct
 open AlgebraicGeometry CategoryTheory WithConv
 
-universe u v
+universe u v w
 
 namespace BialgHom
 
@@ -87,6 +93,48 @@ theorem isOpenImmersion_specMap_bigCellCoordinateMap [Algebra.Smooth R H] :
     HasRingHomProperty.Spec_iff.mpr l.etale_bigCellCoordinateMap
   have := l.mono_specMap_bigCellCoordinateMap
   exact .of_flat_of_mono _
+
+/-- **Principal open subsets of the big cell.** Let `P` be a prime of the coordinate ring of
+`U_G(λ) × P_G(-λ)`, for a smooth affine group `G`. There is a function `f` on `G` that does not
+vanish at the image of `P`, such that every point `x` of `G`, with values in any algebra, at which
+`f` is invertible is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`. -/
+theorem exists_forall_isUnit_exists_unipotent_mul_parabolic_eq [Algebra.Smooth R H]
+    (P : Ideal ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal))) [P.IsPrime] :
+    ∃ f : H, l.bigCellCoordinateMap f ∉ P ∧ ∀ {A : Type w} [CommRing A] [Algebra R A]
+      (x : WithConv (H →ₐ[R] A)), IsUnit (x.ofConv f) →
+        ∃ u ∈ unipotent A l, ∃ q ∈ parabolic A l.oppositeCocharacter, u * q = x := by
+  have := l.isOpenImmersion_specMap_bigCellCoordinateMap
+  obtain ⟨f, hf, ψ, hψ⟩ :=
+    l.bigCellCoordinateMap.toRingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion P
+  refine ⟨f, by simpa using hf, fun {A} _ _ x hx ↦ ?_⟩
+  -- The point factors through the localization at `f`, and so through the cell.
+  let c : Localization.Away f →+* A :=
+    IsLocalization.Away.lift f (g := x.ofConv.toRingHom) (by simpa using hx)
+  have hc (h : H) : c (ψ (l.bigCellCoordinateMap h)) = x.ofConv h := by
+    simpa [c] using congrArg c (DFunLike.congr_fun hψ h)
+  let e : _ →ₐ[R] A := { c.comp ψ with
+    commutes' r := by simpa using hc (algebraMap R H r) }
+  exact l.exists_comp_bigCellCoordinateMap_eq_iff.mp ⟨e, AlgHom.ext hc⟩
+
+/-- **Principal open neighbourhoods in the big cell.** Let `u ∈ U_G(λ)(B)` and `q ∈ P_G(-λ)(B)` for
+a smooth affine group `G` and a nontrivial algebra `B`. There is a function `f` on `G` with
+`f(u q) ≠ 0`, such that every point `x` of `G`, with values in any algebra, at which `f` is
+invertible is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`. -/
+theorem exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem [Algebra.Smooth R H]
+    {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B] {u q : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) (hq : q ∈ parabolic B l.oppositeCocharacter) :
+    ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ {A : Type w} [CommRing A] [Algebra R A]
+      (x : WithConv (H →ₐ[R] A)), IsUnit (x.ofConv f) →
+        ∃ u ∈ unipotent A l, ∃ q ∈ parabolic A l.oppositeCocharacter, u * q = x := by
+  obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
+    ⟨u, hu, q, hq, toConv_ofConv _⟩
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal B
+  obtain ⟨f, hf, hcell⟩ :=
+    l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq (m.comap d.toRingHom)
+  refine ⟨f, fun h0 ↦ hf ?_, hcell⟩
+  have h1 : d (l.bigCellCoordinateMap f) = 0 := by simpa [← hd] using h0
+  exact Ideal.mem_comap.mpr (h1 ▸ m.zero_mem)
 
 /-- **The dynamic big cell is open**, with the parabolic factor first: multiplication
 `P_G(-λ) × U_G(λ) → G` is an open immersion for a smooth affine group over a commutative ring. -/

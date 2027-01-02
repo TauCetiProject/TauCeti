@@ -52,6 +52,8 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_mem_weightSpace`, `e_smul_highestVector`,
   `f_pow_toNat_succ_smul_highestVector_eq_zero`, `f_pow_succ_smul_highestVector_eq_zero`: `u_λ`
   is a highest-weight vector of weight `λ` with `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1) u_λ = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finiteDimensional_linearMap_irreducibleIntegrable`:
+  `Hom_U(V(ν), M)` is finite-dimensional if the weight space `M_ν` is, for every module `M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_highestVector_eq_top`: `V(λ)` is
   spanned by the `F`-words on `u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_irreducibleIntegrable`: `V(λ)` is a
@@ -81,7 +83,7 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.zeroBasis`: the highest vector as a
   basis of `V(0)`, for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
-  `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
+  `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ) ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
   and generic `q`, the `Fᵢʲ u_λ`, `0 ≤ j ≤ ⟨λ, hᵢ⟩`, are linearly independent.
 * `linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter`, in the
@@ -275,6 +277,16 @@ theorem hom_ext {S N : Type*} [Semiring S] {σ : QuantizedEnvelopingAlgebra D q 
   rw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, h]
 
 end IrreducibleIntegrable
+
+variable (D q) in
+/-- If the weight space `M_ν` is finite-dimensional, then so is `Hom_U(V(ν), M)`, for every
+`q` and `ν`. This is the case of `V(ν)` in `finite_linearMap_of_span_singleton_eq_top`. -/
+theorem finiteDimensional_linearMap_irreducibleIntegrable (M : Type*) [AddCommGroup M] [Module K M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+    (nu : X) [FiniteDimensional K (weightSpace D q M nu)] :
+    FiniteDimensional K
+      (IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) :=
+  finite_linearMap_of_span_singleton_eq_top highestVector_mem_weightSpace span_highestVector
 
 /-! ### Spanning and weights -/
 
@@ -582,22 +594,14 @@ theorem smul_highestVector_zero_eq_counitAlgHom_smul (x : QuantizedEnvelopingAlg
 /-! ### Simple-root strings -/
 
 /-- `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ` for the divided powers in `qᵢ = q^(dᵢ)`, when
-`[j+1]_(qᵢ)! ≠ 0`: the case `r = 1` of `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`.
--/
+`[j+1]_(qᵢ) ≠ 0`: the case `m = u_λ` of `e_smul_quantumDividedPower_f_succ_smul`. -/
 theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (i : ι) {j : ℕ}
-    (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
+    (hj : quantumInteger (q ^ D.symmetrizer i) ((j : ℤ) + 1) ≠ 0) :
     e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • highestVector D q lam =
       quantumInteger (q ^ D.symmetrizer i) (D.coweight lam i - j) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • highestVector D q lam := by
-  have hqi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
-    sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj
-  have hq : q ≠ 0 := (pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp
-    (ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj)
-  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq)
-    (highestVector_mem_weightSpace (D := D) (lam := lam)) (e_smul_highestVector i) hj
-  rwa [quantumDividedPower_one hqi, signedLaurentQuantumBinomial_one_right,
-    laurentEval_laurentQuantumInteger (by simpa using hqi), Units.val_pow_eq_pow_val,
-    Units.val_mk0, ← D.coweight_def] at h
+  rw [e_smul_quantumDividedPower_f_succ_smul i highestVector_mem_weightSpace
+    (e_smul_highestVector i) hj, D.coweight_def]
 
 /-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
 linearly independent: they are nonzero, of the distinct weights `λ - jαᵢ`. -/
@@ -618,6 +622,16 @@ theorem linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQ
   exact (linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
     (highestVector_ne_zero hq.ne_zero hlam) (by rwa [← D.coweight_def])).units_smul
       fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) j))
+
+/-- The divided powers of `fᵢ` on the highest vector of `V(λ)` are nonzero precisely through
+degree `⟨λ, hᵢ⟩`. -/
+@[simp] theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
+    (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
+      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i :=
+  quantumDividedPower_normalizedF_smul_ne_zero_iff i (hq.pow (D.symmetrizer_pos i))
+    highestVector_mem_weightSpace (e_smul_highestVector i) (highestVector_ne_zero hq.ne_zero hlam)
+    ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩ n
 
 /-! ### Rank one -/
 

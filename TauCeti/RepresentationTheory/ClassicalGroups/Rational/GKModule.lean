@@ -119,10 +119,8 @@ def gkModule : GKModule (orthogonalAd (Fin n)) (hρ.GKSpace s) where
         Matrix (Fin n) (Fin n) ℂ) = (orthogonalComplexMatrix g : Matrix (Fin n) (Fin n) ℂ)ᵀ := by
       ext i j
       simp [← map_inv]
-    have htr : (orthogonalAd (Fin n) g X).trace = X.trace := by
-      rw [orthogonalAd_apply, ← hinv, ← Unitary.val_toUnits_apply, trace_units_conj]
     refine (hρ.gkSpaceEquiv s).injective ?_
-    simp only [MonoidHom.comp_apply, gkSpaceEquiv_lie, htr]
+    simp only [MonoidHom.comp_apply, gkSpaceEquiv_lie, trace_orthogonalAd]
     have h := hρ.apply_differential_apply (Unitary.toUnits (orthogonalComplexMatrix g)) X
       (hρ.gkSpaceEquiv s v)
     rw [hinv, Unitary.val_toUnits_apply, ← orthogonalAd_apply] at h

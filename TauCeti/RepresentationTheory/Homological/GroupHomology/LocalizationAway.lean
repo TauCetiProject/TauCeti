@@ -20,15 +20,17 @@ infinite cyclic subgroups `m⁻ʳ ℤ` (`TauCeti.iSup_zpowers_ofAdd_invSelf_pow`
 group, not just the trivial representation. For `m = 0` the localization is the zero ring,
 so the group is trivial and the same vanishing holds.
 
-In degree one, `H₁(ℤ[1/m], k) = ℤ[1/m] ⊗ k` for trivial coefficients `k`. This vanishes when
-`m = 0` in `k`, since `ℤ[1/m]` is `m`-divisible
-(`TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`).
+In degree one, `H₁(ℤ[1/m], A) ≅ ℤ[1/m] ⊗[ℤ] A` for a trivial representation `A`. Since
+`ℤ[1/m]` is `m`-divisible, this vanishes when `m` kills `A`
+(`TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`). The scalar ring need not be
+killed by `m`: for `m = 2`, take `A = ℤ/2` over `ℤ`.
 
 ## Main results
 
 * `TauCeti.isZero_groupHomology_localizationAway`: `Hₙ(ℤ[1/m], A) = 0` for `n ≥ 2` and every
   representation `A` over a commutative ring.
-* `TauCeti.isZero_groupHomology_one_localizationAway`: `H₁(ℤ[1/m], k) = 0` when `m = 0` in `k`.
+* `TauCeti.isZero_groupHomology_one_localizationAway`: `H₁(ℤ[1/m], A) = 0` for every trivial
+  representation `A` killed by `m`.
 
 ## References
 
@@ -60,17 +62,17 @@ theorem isZero_groupHomology_localizationAway {A : Rep k (Multiplicative L)} {n 
   exact isZero_groupHomology_of_directed_zpowers (A := A) (not_isOfFinOrder_ofAdd_invSelf_pow hm)
     monotone_zpowers_ofAdd_invSelf_pow.directed_le iSup_zpowers_ofAdd_invSelf_pow hn
 
-variable (k) {m} (L) in
-/-- **The first homology of `ℤ[1/m]`.** If `m = 0` in `k`, the first group homology of the
-additive group of a localization `L = ℤ[1/m]` with trivial coefficients `k` vanishes: it is
-`L ⊗ k`, and `L` is divisible by `m`. -/
-theorem isZero_groupHomology_one_localizationAway (hmk : (m : k) = 0) :
-    IsZero (groupHomology (Rep.trivial k (Multiplicative L) k) 1) :=
-  TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq _ m
+variable {m} in
+/-- **The first homology of `ℤ[1/m]`.** The additive group of a localization `L = ℤ[1/m]` has
+vanishing first homology with coefficients in any trivial representation `A` killed by `m`:
+the tensor product `L ⊗[ℤ] A` vanishes since `L` is `m`-divisible. -/
+theorem isZero_groupHomology_one_localizationAway {A : Rep k (Multiplicative L)} [A.IsTrivial]
+    (hA : ∀ a : A.V, m • a = 0) : IsZero (groupHomology A 1) :=
+  TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq A m
     (fun g ↦ ⟨Multiplicative.ofAdd (invSelf (S := L) m * g.toAdd),
       Multiplicative.toAdd.injective <| by
       rw [toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul, ← eq_intCast (algebraMap ℤ L)]
       linear_combination g.toAdd * mul_invSelf (S := L) m⟩)
-    fun c ↦ by rw [zsmul_eq_mul, hmk, zero_mul]
+    hA
 
 end TauCeti

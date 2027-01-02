@@ -51,10 +51,9 @@ theorem W1p.hyperplaneTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞)) (a :
     (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
     ∀ᵐ y ∂(volume : Measure E),
       W1p.hyperplaneTrace hp a
-          (W1p.contDiffSMul ψ hψ ((abs_nonneg _).trans (hψM 0))
+          (W1p.contDiffSMul ψ hψ
             (fun x _ => hψM x) (fun x _ => hgradM x) u) y =
         ψ (WithLp.toLp 2 (a, y)) * W1p.hyperplaneTrace hp a u y := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM 0)
   let b : E → ℝ := fun y => ψ (WithLp.toLp 2 (a, y))
   have hb : MemLp b ∞ (volume : Measure E) :=
     memLp_top_of_bound (by fun_prop) M (.of_forall fun y => hψM _)
@@ -68,21 +67,21 @@ theorem W1p.hyperplaneTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞)) (a :
     simpa only [T, ContinuousLinearMap.holderL_apply_apply, B, hby,
       ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hy
   have heq : W1p.hyperplaneTrace hp a
-      (W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgradM x) u) =
+      (W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgradM x) u) =
       T (W1p.hyperplaneTrace hp a u) := by
     refine (W1p.denseRange_ofTestFunctionₗ_top
       (mu := (volume : Measure (WithLp 2 (ℝ × E)))) hp).induction_on u
       (isClosed_eq ?_ ?_) ?_
     · simpa only [Function.comp_def, W1p.contDiffSMulL_apply] using
         (W1p.hyperplaneTrace hp a).continuous.comp
-          (W1p.contDiffSMulL ψ hψ hM (fun x _ => hψM x)
+          (W1p.contDiffSMulL ψ hψ (fun x _ => hψM x)
             (fun x _ => hgradM x)).continuous
     · exact T.continuous.comp (W1p.hyperplaneTrace hp a).continuous
     · intro φ
       let Φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ) :=
         ⟨ψ * (φ : WithLp 2 (ℝ × E) → ℝ), hψ.mul φ.contDiff,
           φ.hasCompactSupport.mul_left, by simp⟩
-      rw [W1p.contDiffSMul_ofTestFunctionₗ hψ hM
+      rw [W1p.contDiffSMul_ofTestFunctionₗ hψ
         (fun x _ => hψM x) (fun x _ => hgradM x) φ Φ rfl]
       apply Lp.ext
       filter_upwards [W1p.hyperplaneTrace_ofTestFunction_apply_ae hp a Φ,
@@ -101,14 +100,13 @@ theorem W1p.halfSpaceTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞)) (a : 
     (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) p) :
     ∀ᵐ y ∂(volume : Measure E),
       W1p.halfSpaceTrace hp a
-          (W1p.contDiffSMul ψ hψ ((abs_nonneg _).trans (hψM 0))
+          (W1p.contDiffSMul ψ hψ
             (fun x _ => hψM x) (fun x _ => hgradM x) u) y =
         ψ (WithLp.toLp 2 (a, y)) * W1p.halfSpaceTrace hp a u y := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM 0)
   let w := W1p.extendByReflectionL a u
   have heq : W1p.restrictL (le_top : normalHalfSpace (E := E) a ≤ ⊤)
-      (W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgradM x) w) =
-      W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgradM x) u := by
+      (W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgradM x) w) =
+      W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgradM x) u := by
     rw [W1p.restrictL_contDiffSMul, W1p.restrictL_extendByReflectionL]
   rw [← heq, W1p.halfSpaceTrace_restrictL hp, W1p.halfSpaceTrace_apply]
   exact W1p.hyperplaneTrace_contDiffSMul_ae hp a hψ hψM hgradM w
@@ -124,15 +122,14 @@ theorem W1p.halfSpaceTrace_ae_eq_on_of_value_ae_eq_on (hp : p ≠ (∞ : ℝ≥0
     ∀ᵐ y ∂(volume : Measure E), ψ (WithLp.toLp 2 (a, y)) ≠ 0 →
       W1p.halfSpaceTrace hp a u y =
         W1p.halfSpaceTrace hp a v y := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM 0)
-  have heq : W1p.contDiffSMul ψ hψ hM
+  have heq : W1p.contDiffSMul ψ hψ
       (fun x _ => hψM x) (fun x _ => hgradM x) u =
-      W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgradM x) v := by
+      W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgradM x) v := by
     apply W1p.ext_value
     apply Lp.ext
-    filter_upwards [huv, W1p.value_contDiffSMul_ae hψ hM
+    filter_upwards [huv, W1p.value_contDiffSMul_ae hψ
       (fun x _ => hψM x) (fun x _ => hgradM x) u,
-      W1p.value_contDiffSMul_ae hψ hM
+      W1p.value_contDiffSMul_ae hψ
         (fun x _ => hψM x) (fun x _ => hgradM x) v] with x hx hu hv
     rw [hu, hv]
     by_cases h : ψ x = 0

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Basic
 public import TauCeti.AlgebraicTopology.SimplicialObject.FaceDegeneracyData
+import TauCeti.AlgebraicGeometry.Chow.Cubical.Degeneracy
 import TauCeti.AlgebraicGeometry.Chow.FlatPullback
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
@@ -28,9 +29,10 @@ dimension grading `j`:
   `i` and `i + 1`.
 
 **Bloch's cycle complex** `Chow.simplicialCycleComplex k X j` is the associated chain complex, with
-differential `∑ᵢ (-1)ⁱ ∂_i`. By definition, its homology groups are the higher Chow groups of `X` in
-dimension grading `j`; on an equidimensional `X` of dimension `d` this is the grading by codimension
-`p = d - j`.
+differential `∑ᵢ (-1)ⁱ ∂_i`. Its homology groups are the higher Chow groups of `X` in dimension
+grading `j` and degrees `n ≥ 0` (`Chow.higherChowGroupIso`, in
+`TauCeti.AlgebraicGeometry.Chow.Simplicial.HigherChowGroup`); on an equidimensional `X` of dimension
+`d` this is the grading by codimension `p = d - j`.
 
 The simplicial identities hold for cycles, not only for cycle classes. For two faces this uses
 admissibility: the two equations have no common zero of codimension one on the components of an
@@ -44,6 +46,8 @@ one is the fibre at `1` minus the fibre at `0`.
 
 * `Chow.simplicialFace` and `Chow.simplicialCyclesDegen`: the faces and degeneracies of simplicial
   cycles;
+* `Chow.simplicialCyclesDegen_surjective_of_dim_le`: in the top dimension grading every cycle of
+  positive simplicial degree is degenerate;
 * `Chow.map_simplicialFace`: the pushforward of `∂_i α` to the larger simplex is `t_i · α`;
 * `Chow.simplicialFace_single_apply`: the coefficients of a face of an integral closed subscheme `W`
   are orders of vanishing of `t_i` on `W`;
@@ -112,6 +116,20 @@ theorem simplicialCyclesDegen_simplicialCyclesDegen {i l : Fin (n + 1)} (h : i �
   simp only [coe_simplicialCyclesDegen]
   simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp,
     cubeForget_castSucc_cubeForget_of_le h]
+
+/-- If the base has dimension at most `d`, every cycle on a simplex of positive dimension in the
+dimension grading `d` is degenerate, in every direction. -/
+theorem simplicialCyclesDegen_surjective_of_dim_le {d : ℕ} (hX : topologicalKrullDim X ≤ d)
+    (i : Fin (n + 1)) : Function.Surjective (simplicialCyclesDegen (X := X) d i) := by
+  have h (m : ℕ) : simplicialCycles X d m = cubicalCycles X d m := by
+    rw [simplicialCycles_eq_cyclesOfDimension_of_dim_le hX,
+      cubicalCycles_eq_cyclesOfDimension_of_dim_le hX]
+  have := LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
+  intro α
+  obtain ⟨β, hβ⟩ := cubicalCyclesDegen_surjective_of_dim_le hX i
+    ⟨α.val, (h (n + 1)).le α.property⟩
+  refine ⟨⟨β.val, (h n).ge β.property⟩, Subtype.ext ?_⟩
+  rw [coe_simplicialCyclesDegen, ← coe_cubicalCyclesDegen, hβ]
 
 /-! ### Faces -/
 

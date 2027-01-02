@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
@@ -30,15 +29,14 @@ complex of the union is the coproduct of the smooth singular chain complexes of 
 (`TauCeti.isColimitCofanSmoothSingularChainComplexOpens`), and when coproducts are exact in the
 coefficient category, as for modules over a ring, so is smooth singular homology in every degree
 (`TauCeti.isColimitCofanSmoothSingularHomologyOpens`). Ordinary singular chains and homology
-decompose in the same way (`TauCeti.isColimitCofanSingularChainComplexOpens`), compatibly with
-the inclusion of smooth chains into singular chains. So that inclusion is a quasi-isomorphism on
-the union as soon as it is one on every `s i`
-(`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_iSup`). This is the input for
-countable disjoint unions to a Mayer–Vietoris induction over open sets
-(`TauCeti.mayerVietoris_induction`) comparing smooth and singular homology.
+decompose in the same way (`TauCeti.isColimitCofanSingularChainComplexOpens`).
 
-The index type lives in the universe of `M`, as for the additivity of singular chains; for the
-induction it is `ℕ`, and `M` is a type in `Type`.
+If coproducts indexed by `ι` are exact in the coefficient category and the inclusion of smooth
+chains into singular chains is a quasi-isomorphism on every `s i`, then it is one on the union. This
+is a case of `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup`, which holds under the
+same condition for every subcomplex of the singular simplices of `M`.
+
+The index type lives in the universe of `M`, as for the additivity of singular chains.
 
 ## Main results
 
@@ -49,8 +47,6 @@ induction it is `ℕ`, and `M` is a type in `Type`.
 * `TauCeti.isColimitCofanSmoothSingularChainComplexOpens`,
   `TauCeti.isColimitCofanSmoothSingularHomologyOpens`: the same for smooth singular chains and,
   under exactness of coproducts, smooth singular homology.
-* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_iSup`: if smooth chains include
-  into singular chains by a quasi-isomorphism on every `s i`, they do so on `⨆ i, s i`.
 
 ## References
 
@@ -137,29 +133,6 @@ def isColimitCofanSmoothSingularHomologyOpens (hs : Pairwise (Disjoint on s)) :
       Cofan fun i ↦ (smoothSingularSubcomplex I (s i) : SSet).homology R k) :=
   isColimitCofanMkObjOfIsColimit (HomologicalComplex.homologyFunctor C _ k) _ _
     (isColimitCofanSmoothSingularChainComplexOpens I s C R hs)
-
-/-- **The disjoint-union step of the smoothing theorem.** If coproducts indexed by `ι` are exact
-in `C` and, for every member of a family of pairwise disjoint open sets `s i`, the inclusion of
-smooth singular chains into singular chains with coefficients in `R` is a quasi-isomorphism, then
-so is the inclusion for the union `⨆ i, s i`. -/
-theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_iSup (hs : Pairwise (Disjoint on s))
-    (h : ∀ i, QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I (s i)).ι R)) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥(⨆ i, s i)).ι R) := by
-  rw [quasiIso_iff]
-  intro k
-  rw [quasiIsoAt_iff_isIso_homologyMap]
-  have hc₁ := isColimitCofanSmoothSingularHomologyOpens I s C R k hs
-  have hc₂ := isColimitCofanSingularHomologyOpens s C R k hs
-  let e := hc₁.coconePointsIsoOfNatIso hc₂
-    (Discrete.natIso fun i ↦ asIso (SSet.homologyMap (smoothSingularSubcomplex I (s i.as)).ι R k))
-  have he : e.hom = SSet.homologyMap (smoothSingularSubcomplex I ↥(⨆ i, s i)).ι R k := by
-    refine hc₁.hom_ext fun ⟨i⟩ ↦ ?_
-    rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
-    simp only [Cofan.mk_ι_app, Discrete.natIso_hom_app, asIso_hom]
-    rw [← SSet.homologyMap_comp, ← SSet.homologyMap_comp, smoothSingularSubcomplexMap_ι]
-  have he' : IsIso e.hom := inferInstance
-  rw [he] at he'
-  exact he'
 
 end Homology
 

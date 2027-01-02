@@ -35,13 +35,15 @@ Restriction of scalars along an isomorphism in `RingCat` is an equivalence of mo
 The counit of restriction of scalars along a ring equivalence and its inverse act as the
 identity on the underlying elements.
 
-It also records three facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
+It also records four facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
 
 * Extension of scalars is additive.
 * Extension of scalars carries multiplication by a scalar to multiplication by its image
   (`ModuleCat.extendScalars_map_smul`). This transports the curvature equations of a
   matrix factorization when its components are extended along a ring map, so the resulting
   factorization has the image potential.
+* The linear map underlying the extension of scalars of `g` is the base change of `g`
+  (`ModuleCat.extendScalars_map_hom`).
 * Extension of scalars to a localization `T⁻¹R` is localization: for an `R`-module `M`,
   `T⁻¹R ⊗_R M` is isomorphic to the localized module `T⁻¹M` as a `T⁻¹R`-module, by
   `s ⊗ m ↦ s • m / 1` (`ModuleCat.extendScalarsLocalizationIso`). This identifies the
@@ -163,6 +165,25 @@ theorem restrictScalarsEquivalenceOfRingEquiv_counitIso_inv_app_apply (e : R ≃
     (restrictScalarsEquivalenceOfRingEquiv e).counitIso.inv.app M x = x := (rfl)
 
 end RestrictScalars
+
+section BaseChange
+
+/-- The linear map underlying the extension of scalars of `g` along `f : R →+* S` is the base change
+`S ⊗[R] g`, for the `R`-algebra structure on `S` given by `f`. -/
+theorem extendScalars_map_hom {R : Type u} {S : Type v} [CommRing R] [CommRing S] (f : R →+* S)
+    {M N : ModuleCat.{w} R} (g : M ⟶ N) :
+    letI := f.toAlgebra
+    ((extendScalars f).map g).hom = g.hom.baseChange S := by
+  let := f.toAlgebra
+  refine LinearMap.ext fun t ↦ ?_
+  induction t using TensorProduct.inductionOn with
+  | tmul s m =>
+    exact (ExtendScalars.map_tmul f g s m).trans
+      (LinearMap.baseChange_tmul (A := S) g.hom s m).symm
+  | add x y hx hy =>
+    exact (map_add _ x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add _ x y).symm)
+
+end BaseChange
 
 section Additive
 
@@ -349,6 +370,14 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
       (extendScalarsAlgebraMapIso M).hom ≫ ofHom (φ.hom.baseChange S) := by
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
+
+/-- Naturality of the scalar extension identification, evaluated on an element: the base change of
+`φ` corresponds to the extension of scalars of `φ`. -/
+theorem baseChange_extendScalarsAlgebraMapIso_hom_apply {M N : ModuleCat.{w} R} (φ : M ⟶ N)
+    (z : (extendScalars (algebraMap R S)).obj M) :
+    φ.hom.baseChange S ((extendScalarsAlgebraMapIso M).hom z) =
+      (extendScalarsAlgebraMapIso N).hom ((extendScalars (algebraMap R S)).map φ z) :=
+  (ConcreteCategory.congr_hom (extendScalarsAlgebraMapIso_hom_naturality φ) z).symm
 
 end AlgebraMap
 

@@ -52,6 +52,12 @@ is written multiplicatively.
   closed in `F` and `E / F` is normal.
 * `TauCeti.dense_weilSubgroup`: the Weil group is dense for the Krull topology if `F` has finitely
   many constants and `E / F` is normal.
+* `TauCeti.hasWeilDegree_iff_hasWeilDegree_pow`: an automorphism has Weil degree `n` over a finite
+  extension `k'` of `k` of degree `f` if and only if it has Weil degree `f n` over `k`.
+* `TauCeti.weilSubgroup_eq_weilSubgroup_of_isScalarTower`: the Weil group of `F` over a finite
+  extension of `k` contained in `F` is its Weil group over `k`.
+* `TauCeti.comap_restrictScalarsHom_weilSubgroup`: for an extension `M` of `F` inside `E`, the Weil
+  group of `M` is the preimage of that of `F` under restriction of scalars.
 
 The topology of the Weil group is defined in `TauCeti.FieldTheory.WeilGroup.Topology`, on a type
 synonym `TauCeti.WeilGroup` of the subgroup, if `E` has infinitely many constants. It differs from
@@ -299,5 +305,101 @@ theorem degree_surjective [Algebra k F] [IsScalarTower k F E] [Normal F E]
   ⟨⟨τ, hτ.mem_weilSubgroup⟩, degree_eq_iff.2 hτ⟩
 
 end weilSubgroup
+
+/-! ### Change of the finite field and of the base field -/
+
+section ChangeOfField
+
+variable {k' M : Type*} [Field k'] [Fintype k'] [Algebra k k'] [Algebra k' E]
+
+/-- **Change of the finite field in the Weil degree.** An automorphism has Weil degree `n` over `k'`
+if and only if it has Weil degree `f n` over `k`, for `f` the degree of `k'` over `k`. The two
+finite fields may be embedded in `E` independently of each other. -/
+theorem hasWeilDegree_iff_hasWeilDegree_pow :
+    HasWeilDegree k' τ n ↔ HasWeilDegree k τ (n ^ Module.finrank k k') := by
+  -- The constants over `k'` are the constants over `k`.
+  let f : algebraicClosure k' E →* algebraicClosure k E :=
+    (algebraMap (algebraicClosure k' E) E : algebraicClosure k' E →* E).codRestrict _ fun c ↦ by
+      simpa using map_mem_algebraicClosure_of_finite (RingHom.id E) c.property
+  have hf (c : algebraicClosure k' E) : (f c : E) = c := by
+    simp only [f, MonoidHom.codRestrict_apply, MonoidHom.coe_ofClass,
+      IntermediateField.algebraMap_apply]
+  have hf' : Function.Surjective f := fun c ↦
+    ⟨⟨c, by simpa using map_mem_algebraicClosure_of_finite (RingHom.id E) c.property⟩,
+      Subtype.ext (hf _)⟩
+  -- On the constants, the Frobenius of `k'` is the `f`-th power of the Frobenius of `k`.
+  have hψ (x : algebraicClosure k E) :
+      (FiniteField.frobeniusAlgEquivOfAlgebraic k (algebraicClosure k E) ^
+        Module.finrank k k') x = x ^ Fintype.card k' := by
+    rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate,
+      Module.card_eq_pow_finrank (K := k) (V := k')]
+  have key (c : algebraicClosure k' E) :
+      ((FiniteField.frobeniusAlgEquivOfAlgebraic k' (algebraicClosure k' E) ^ (-n.toAdd)) c : E) =
+        (FiniteField.frobeniusAlgEquivOfAlgebraic k (algebraicClosure k E) ^
+          (-(n ^ Module.finrank k k').toAdd)) (f c) := by
+    rw [← hf, FiniteField.map_zpow_apply_of_forall_apply_eq_pow
+      (FiniteField.frobeniusAlgEquivOfAlgebraic_apply k' (algebraicClosure k' E)) hψ f (-n.toAdd) c,
+      ← zpow_natCast, ← zpow_mul, toAdd_pow, nsmul_eq_mul, mul_neg]
+  simp only [hasWeilDegree_def]
+  refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
+  · obtain ⟨c, rfl⟩ := hf' c
+    rw [hf, h c, key]
+  · rw [key, ← h (f c), hf]
+
+omit [Fintype k'] in
+/-- **Weil degrees are divisible by the degree of a fixed finite subfield.** If an automorphism
+has Weil degree `n` over `k` and fixes the image of `k'`, then the degree of `k'` over `k` divides
+`n`. -/
+theorem HasWeilDegree.finrank_dvd [Finite k'] (h : HasWeilDegree k τ n)
+    (hτ : ∀ x : k', τ (algebraMap k' E x) = algebraMap k' E x) :
+    (Module.finrank k k' : ℤ) ∣ n.toAdd := by
+  let g : k' →* algebraicClosure k E :=
+    (algebraMap k' E : k' →* E).codRestrict _ fun x ↦ by
+      simpa using map_mem_algebraicClosure_of_finite (algebraMap k' E)
+        (mem_algebraicClosure_iff'.2 (Algebra.IsIntegral.isIntegral (R := k) x))
+  have hg (x : k') : (g x : E) = algebraMap k' E x := by
+    simp only [g, MonoidHom.codRestrict_apply, MonoidHom.coe_ofClass]
+  -- The Frobenius of `k'` over `k` has order `f`, and its `(-n)`-th power is trivial.
+  have h1 : FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ (-n.toAdd) = 1 :=
+    AlgEquiv.ext fun x ↦ (algebraMap k' E).injective <| by
+      rw [← hg, FiniteField.map_zpow_apply_of_forall_apply_eq_pow
+        (FiniteField.frobeniusAlgEquivOfAlgebraic_apply k k')
+        (FiniteField.frobeniusAlgEquivOfAlgebraic_apply k (algebraicClosure k E)) g (-n.toAdd) x,
+        ← hasWeilDegree_def.1 h, hg, hτ, AlgEquiv.one_apply]
+  rw [← orderOf_dvd_iff_zpow_eq_one, FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic] at h1
+  exact dvd_neg.1 h1
+
+variable (k k' F E) in
+/-- **The Weil group does not depend on the finite field**, among the finite fields contained in the
+base field: if `k'` is a finite extension of `k` contained in `F`, then the Weil groups of `F` over
+`k'` and over `k` are equal. -/
+theorem weilSubgroup_eq_weilSubgroup_of_isScalarTower [Algebra k' F] [IsScalarTower k' F E] :
+    weilSubgroup k' F E = weilSubgroup k F E := by
+  ext τ
+  simp only [mem_weilSubgroup_iff]
+  refine ⟨fun ⟨n, hn⟩ ↦ ⟨_, hasWeilDegree_iff_hasWeilDegree_pow.1 hn⟩, fun ⟨m, hm⟩ ↦ ?_⟩
+  obtain ⟨n, hn⟩ := HasWeilDegree.finrank_dvd (k := k) (k' := k') hm fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply k' F E, AlgEquiv.commutes]
+  have hm' : Multiplicative.ofAdd n ^ Module.finrank k k' = m :=
+    Multiplicative.toAdd.injective (by simp [hn, mul_comm])
+  exact ⟨.ofAdd n, (hasWeilDegree_iff_hasWeilDegree_pow (k := k)).2 (hm' ▸ hm)⟩
+
+variable [Field M] [Algebra F M] [Algebra M E] [IsScalarTower F M E]
+
+/-- Restriction of scalars does not change the Weil degree. -/
+@[simp]
+theorem hasWeilDegree_restrictScalars_iff {τ : E ≃ₐ[M] E} :
+    HasWeilDegree k (τ.restrictScalars F) n ↔ HasWeilDegree k τ n := by
+  simp [hasWeilDegree_def]
+
+variable (k F M E) in
+/-- The Weil group of `M` over `k` is the preimage of the Weil group of `F` under restriction of
+scalars. -/
+theorem comap_restrictScalarsHom_weilSubgroup :
+    (weilSubgroup k F E).comap (AlgEquiv.restrictScalarsHom F) = weilSubgroup k M E := by
+  ext τ
+  simp [mem_weilSubgroup_iff]
+
+end ChangeOfField
 
 end TauCeti

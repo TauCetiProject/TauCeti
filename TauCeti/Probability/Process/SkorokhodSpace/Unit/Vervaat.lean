@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.StepPath
 public import TauCeti.Topology.ContinuousMap.Vervaat
 
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.Extrema

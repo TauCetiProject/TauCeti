@@ -91,6 +91,15 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
 
 namespace IdealSheafData
 
+/-- The spectrum of the residue field at `p` factors through the closed subscheme of an ideal sheaf
+`I` exactly when `p` lies in that subscheme. -/
+@[simp]
+theorem le_ker_fromSpecResidueField_iff {I : X.IdealSheafData} {p : X} :
+    I ≤ (X.fromSpecResidueField p).ker ↔ p ∈ I.support := by
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal, ← le_support_iff_le_vanishingIdeal,
+    ← SetLike.coe_subset_coe, Closeds.coe_mk, I.support.isClosed.closure_subset_iff,
+    Set.singleton_subset_iff, SetLike.mem_coe]
+
 /-- An ideal sheaf is the unit ideal if its pullback to every residue field is the unit ideal. -/
 theorem eq_top_of_forall_comap_fromSpecResidueField_eq_top (I : X.IdealSheafData)
     (h : ∀ x : X, I.comap (X.fromSpecResidueField x) = ⊤) : I = ⊤ := by

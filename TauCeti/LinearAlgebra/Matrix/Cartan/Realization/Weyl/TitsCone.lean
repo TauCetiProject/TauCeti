@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # The fundamental domain of a Cartan realization
@@ -101,6 +102,18 @@ theorem smul_mem_titsCone_of_nonneg {lam : Dual K H} (hlam : lam ∈ R.titsCone 
   exact mul_nonneg hc (R.isDominant_iff.mp hw k)
 
 end Cone
+
+variable [LinearOrder K] [IsStrictOrderedRing K] in
+/-- For a finite Weyl group, every weight has a dominant translate. -/
+theorem titsCone_eq_univ_of_finite_weylGroup {B : Matrix I I K} (R : CartanRealization B H)
+    (hB : ∀ i, B i i = 2) [Finite (R.weylGroup hB)] : R.titsCone hB = Set.univ := by
+  obtain ⟨f, hf⟩ := R.root_linearIndependent.exists_linearMap_forall_apply_eq fun _ ↦ (1 : K)
+  refine Set.eq_univ_of_forall fun μ ↦ ?_
+  obtain ⟨w, hw⟩ := Finite.exists_max fun w : R.weylGroup hB ↦ f (w • μ)
+  refine (R.mem_titsCone_iff _).mpr ⟨w, R.isDominant_iff.mpr fun i ↦ ?_⟩
+  have hi := hw (R.weylSimple hB i * w)
+  rwa [mul_smul, weylSimple_smul, map_sub, map_smul f _ (R.root i), hf, smul_eq_mul, mul_one,
+    sub_le_self_iff] at hi
 
 variable {A : Matrix I I ℤ} (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
   (hdiag : ∀ i, A i i = 2) (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
