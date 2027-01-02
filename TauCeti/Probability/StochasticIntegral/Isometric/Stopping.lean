@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.SquareIntegrable.Stopping
 public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Probability.StochasticIntegral.Isometric.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Probability.Martingale.SquareIntegrable.Stopping
 import TauCeti.Probability.Process.SimpleProcess.Stopping
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
@@ -42,8 +42,8 @@ so that, for each time `t`, `t ∧ ρ n` tends to `t ∧ τ` from above.
   integral is multiplying the integrand by the indicator of `⟦⊥, τ⟧`.
 * `TauCeti.stochasticIntegralL2_predictableIndicatorCLM`: in `ℳ²(G)`, the integral of
   `1_{⟦⊥, τ⟧} V` is the class of the stopped integral of `V`.
-* `TauCeti.norm_stochasticIntegralL2_sub_stoppedProcess_le`: the distance in `ℳ²(G)` between the
-  integral and the stopped integral.
+* `TauCeti.norm_stochasticIntegralL2_sub_stopSquareIntegrable_le`: the distance in `ℳ²(G)` between
+  the integral and the stopped integral.
 
 ## References
 
@@ -124,18 +124,17 @@ theorem stoppedProcess_stochasticIntegralL2_indist_predictableIndicatorCLM (hτ 
 theorem stochasticIntegralL2_predictableIndicatorCLM (hτ : IsStoppingTime 𝓕 τ)
     (V : L2Predictable E 𝓕 ν) :
     stochasticIntegralL2 B hM ν (hτ.measurableSet_predictable_ge.predictableIndicatorCLM V) =
-      .mk (stoppedProcess (stochasticIntegralL2 B hM ν V) τ)
-        ((SquareIntegrable.isSquareIntegrable _).stoppedProcess hτ).isAESquareIntegrable :=
+      hτ.stopSquareIntegrable (stochasticIntegralL2 B hM ν V) :=
   SquareIntegrable.ext <|
     (stoppedProcess_stochasticIntegralL2_indist_predictableIndicatorCLM hM hν hτ V).symm.trans
-      (SquareIntegrable.coeFn_mk _ _).symm
+      (hτ.coeFn_stopSquareIntegrable _).symm
 
 /-- **The distance between the integral and the stopped integral**: in `ℳ²(G)`, it is at most
 `‖B‖ ‖1_{⟧τ, ∞⟦} V‖`, where the norm of the integrand is that of `L²(ν)`. -/
-theorem norm_stochasticIntegralL2_sub_stoppedProcess_le (hτ : IsStoppingTime 𝓕 τ)
+theorem norm_stochasticIntegralL2_sub_stopSquareIntegrable_le (hτ : IsStoppingTime 𝓕 τ)
     (V : L2Predictable E 𝓕 ν) :
-    ‖stochasticIntegralL2 B hM ν V - .mk (stoppedProcess (stochasticIntegralL2 B hM ν V) τ)
-        ((SquareIntegrable.isSquareIntegrable _).stoppedProcess hτ).isAESquareIntegrable‖ ≤
+    ‖stochasticIntegralL2 B hM ν V -
+        hτ.stopSquareIntegrable (stochasticIntegralL2 B hM ν V)‖ ≤
       ‖B‖ * ‖hτ.measurableSet_predictable_lt.predictableIndicatorCLM V‖ := by
   have h_add : hτ.measurableSet_predictable_lt.predictableIndicatorCLM V +
       hτ.measurableSet_predictable_ge.predictableIndicatorCLM V = V := by

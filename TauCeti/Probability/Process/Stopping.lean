@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.HasNoJumps
 public import TauCeti.Topology.Order.WithTop
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
@@ -68,8 +69,9 @@ of `σ` is conditioning on the past of `min σ τ`
 martingale at two stopping times `σ`, `τ` to sampling at each of the times `min σ τ` and `τ`.
 
 Stopping preserves path continuity, right continuity at each time or globally
-(`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
-property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
+(`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), the càdlàg
+property globally (`IsCadlag.stoppedProcess`), and the absence of jumps
+(`TauCeti.HasNoJumps.stoppedProcess`), including when the stopping time is infinite.
 A process stopped at a deterministic time `T` has the value of the process at `min t T` at time `t`
 (`MeasureTheory.stoppedProcess_const_coe`).
 Before a deterministic time `j`, stopping at `min j τ` is stopping at `τ`
@@ -460,6 +462,17 @@ theorem Continuous.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty �
     simpa only [MeasureTheory.stoppedProcess, hτ, ← WithTop.coe_min,
       WithTop.untopA, WithTop.untopD_coe, Function.comp_def, id_eq] using
       hX.comp (continuous_id.min continuous_const)
+
+/-- Stopping a path without jumps, at any random time, gives a path without jumps. -/
+theorem TauCeti.HasNoJumps.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : HasNoJumps (X · ω)) :
+    HasNoJumps (MeasureTheory.stoppedProcess X τ · ω) := by
+  cases hτ : τ ω with
+  | top => simpa [MeasureTheory.stoppedProcess, hτ] using hX
+  | coe u =>
+    simpa only [MeasureTheory.stoppedProcess, hτ, ← WithTop.coe_min, WithTop.untopA,
+      WithTop.untopD_coe] using hX.comp_min_const u
 
 /-- Stopping preserves right continuity of a path at a given time, without any measurability
 assumption on the random time. At an infinite stopping time the path is unchanged. -/
