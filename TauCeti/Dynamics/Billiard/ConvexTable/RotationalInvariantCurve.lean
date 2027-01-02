@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Annulus.RotationalInvariantCurve
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
+public import TauCeti.Dynamics.Billiard.ConvexTable.ClosedCylinder
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Dynamics.Annulus.GraphTheorem
 import TauCeti.Dynamics.Billiard.ConvexTable.MonotoneTwist
@@ -22,6 +23,8 @@ rotational invariant curve (`TauCeti.IsRotationalInvariantCurve`) of its billiar
 tangent lines of a convex caustic. Birkhoff's theorem says that `C` is the graph `{δ = ψ(s)}` of a
 continuous function `ψ` (`TauCeti.ConvexTable.exists_eq_graph_of_isRotationalInvariantCurve`), which
 is Lipschitz if `k ≥ 2` (`TauCeti.ConvexTable.exists_lipschitzWith_of_isRotationalInvariantCurve`).
+So any function whose graph is a rotational invariant curve is continuous
+(`TauCeti.ConvexTable.continuous_of_isRotationalInvariantCurve_graph`).
 In the coordinates `(s, cos δ)` the curve is then the graph of a Lipschitz function too
 (`TauCeti.ConvexTable.exists_lipschitzWith_image_cos_eq_graph_of_isRotationalInvariantCurve`).
 
@@ -51,19 +54,16 @@ namespace TauCeti.ConvexTable
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {C : Set (AddCircle ℓ × ℝ)}
 
 /-- A rotational invariant curve of the billiard ball map in the phase cylinder is a rotational
-invariant curve of its extension to the closed cylinder. -/
-private theorem isRotationalInvariantCurve_closedBilliardHomeomorph
+invariant curve of its extension to the closed cylinder
+(`TauCeti.ConvexTable.closedBilliardHomeomorph`). -/
+theorem isRotationalInvariantCurve_closedBilliardHomeomorph
     (hCA : C ⊆ univ ×ˢ Ioo 0 Real.pi) (hC : IsRotationalInvariantCurve T.billiardMap C) :
     IsRotationalInvariantCurve T.closedBilliardHomeomorph
       (Prod.map id ((↑) : Icc 0 Real.pi → ℝ) ⁻¹' C) := by
   have himg : Prod.map id ((↑) : Icc 0 Real.pi → ℝ) '' (Prod.map id (↑) ⁻¹' C) = C :=
     image_preimage_eq_of_subset fun z hz ↦ ⟨(z.1, ⟨z.2, Ioo_subset_Icc_self (hCA hz).2⟩), rfl⟩
   refine .of_image (.prodMap .id .subtypeVal) ?_ (himg.symm ▸ hC)
-  rintro ⟨θ, δ⟩ hz
-  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  have hδ : (δ : ℝ) ∈ Ioo 0 Real.pi := (hCA hz).2
-  exact prodMap_apply_coe_eq_of_lift (T.closedBilliardHomeomorph_coe s δ) (T.billiardMap_mk s hδ)
-    (T.closedBilliardLift_of_mem_Ioo s hδ)
+  exact fun z hz ↦ (T.billiardMap_eq_closedBilliardHomeomorph (hCA hz).2).symm
 
 omit [Fact (0 < ℓ)] in
 /-- A curve in the open cylinder is a graph if its trace in the closed cylinder is one. -/
@@ -86,6 +86,15 @@ theorem exists_eq_graph_of_isRotationalInvariantCurve (hCA : C ⊆ univ ×ˢ Ioo
     (.inl T.isTwistLift_closedBilliardLift) T.closedBilliardHomeomorph_coe
     fun z _ ↦ T.nonwanderingSet_closedBilliardHomeomorph ▸ mem_univ z
   exact ⟨ψ, eq_graph_of_preimage_eq_graph hCA hψ⟩
+
+/-- A function `ψ : AddCircle ℓ → (0, π)` whose graph is a rotational invariant curve of the
+billiard ball map is continuous. -/
+theorem continuous_of_isRotationalInvariantCurve_graph {ψ : AddCircle ℓ → Ioo 0 Real.pi}
+    (hC : IsRotationalInvariantCurve T.billiardMap {z | z.2 = (ψ z.1 : ℝ)}) : Continuous ψ := by
+  obtain ⟨ψ', h⟩ := T.exists_eq_graph_of_isRotationalInvariantCurve
+    (by rintro ⟨θ, δ⟩ (rfl : δ = ψ θ); exact ⟨mem_univ _, (ψ θ).property⟩) hC
+  have hψ : ψ = ψ' := funext fun θ ↦ Subtype.ext ((Set.ext_iff.1 h (θ, ψ θ)).1 rfl)
+  exact hψ ▸ ψ'.continuous
 
 /-- **Rotational invariant curves of billiards are Lipschitz graphs.** For a convex table of class
 `C^k`, `k ≥ 2`, every rotational invariant curve of the billiard ball map in the phase cylinder

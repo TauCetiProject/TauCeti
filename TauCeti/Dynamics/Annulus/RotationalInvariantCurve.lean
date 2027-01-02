@@ -9,6 +9,8 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import TauCeti.Topology.JordanCurve.Basic
 public import TauCeti.Topology.Order.Interval.Basic
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 
 /-!
 # Rotational invariant curves of annulus maps
@@ -28,10 +30,15 @@ invariant curves of twist maps, and of the rotational caustics of convex billiar
 The definition asks only `f '' C = C` of an arbitrary self-map `f`. We record:
 
 * the parametrization `TauCeti.jordanParam e` is not null-homotopic for *every* homeomorphism
-  `e : C ≃ₜ Circle` (`TauCeti.IsRotationalInvariantCurve.not_nullhomotopic`), and, when `Y` is
-  Hausdorff, the predicate holds exactly when `C` is the range of an injective continuous map
-  `c : C(Circle, AddCircle ℓ × Y)` that is not null-homotopic
+  `e : C ≃ₜ Circle` (`TauCeti.IsRotationalInvariantCurve.not_nullhomotopic`);
+* an invariant set that is the range of an embedding `c : C(Circle, AddCircle ℓ × Y)` that is not
+  null-homotopic is a rotational invariant curve
+  (`TauCeti.IsRotationalInvariantCurve.of_isEmbedding`); when `Y` is Hausdorff, it is enough that
+  `c` is injective, and every rotational invariant curve is of this form
   (`TauCeti.IsRotationalInvariantCurve.of_injective`, `TauCeti.isRotationalInvariantCurve_iff`);
+* the graph `{y = ψ(x)}` of a continuous function `ψ`, and in particular a horizontal circle
+  `{y = c}`, is a rotational invariant curve of every map that sends it onto itself
+  (`TauCeti.isRotationalInvariantCurve_graph`, `TauCeti.isRotationalInvariantCurve_horizontal`);
 * conjugating `f` by a homeomorphism `e` of the annulus carries rotational invariant curves of `f`
   to rotational invariant curves of `e ∘ f ∘ e⁻¹`
   (`TauCeti.IsRotationalInvariantCurve.image_homeomorph`, with the iff form
@@ -96,18 +103,24 @@ theorem not_nullhomotopic (hC : IsRotationalInvariantCurve f C) (e : C ≃ₜ Ci
   ext1 u
   simp
 
+/-- An invariant set `C` that is the range of an embedding `c : C(Circle, AddCircle ℓ × Y)` which
+is not null-homotopic is a rotational invariant curve. -/
+theorem of_isEmbedding (hf : f '' C = C) (c : C(Circle, AddCircle ℓ × Y))
+    (hc : IsEmbedding c) (hcr : range c = C) (hnc : ¬ c.Nullhomotopic) :
+    IsRotationalInvariantCurve f C := by
+  subst hcr
+  refine ⟨hf, hc.toHomeomorph.symm, ?_⟩
+  convert hnc using 2
+  ext1 u
+  simp
+
 /-- An invariant set `C` that is the range of an injective continuous map
 `c : C(Circle, AddCircle ℓ × Y)` which is not null-homotopic is a rotational invariant curve. The
 fibre `Y` is Hausdorff, so that `c` is a homeomorphism onto `C`. -/
 theorem of_injective [T2Space Y] (hf : f '' C = C) (c : C(Circle, AddCircle ℓ × Y))
     (hc : Function.Injective c) (hcr : range c = C) (hnc : ¬ c.Nullhomotopic) :
-    IsRotationalInvariantCurve f C := by
-  subst hcr
-  let e : range c ≃ₜ Circle := (c.continuous.isClosedEmbedding hc).isEmbedding.toHomeomorph.symm
-  refine ⟨hf, e, ?_⟩
-  convert hnc using 2
-  ext1 u
-  simp [e]
+    IsRotationalInvariantCurve f C :=
+  .of_isEmbedding hf c (c.continuous.isClosedEmbedding hc).isEmbedding hcr hnc
 
 /-- **Restricting a rotational invariant curve to a smaller annulus.** Let `φ` be an embedding of
 annuli that carries `C` to a rotational invariant curve of `g` and intertwines `f` with `g` on `C`.
@@ -191,6 +204,29 @@ theorem isRotationalInvariantCurve_iff [T2Space Y] :
   refine ⟨fun hC => ?_, fun ⟨hf, c, hc, hcr, hnc⟩ => .of_injective hf c hc hcr hnc⟩
   obtain ⟨e, he⟩ := hC.exists_not_nullhomotopic
   exact ⟨hC.image_eq, _, jordanParam_injective e, range_jordanParam e, he⟩
+
+/-- The graph of a continuous function that is mapped onto itself is a rotational invariant
+curve. -/
+theorem isRotationalInvariantCurve_graph {ψ : AddCircle ℓ → Y} (hℓ : ℓ ≠ 0)
+    (hψ : Continuous ψ) (hf : f '' {z | z.2 = ψ z.1} = {z | z.2 = ψ z.1}) :
+    IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = ψ z.1} := by
+  let e := (AddCircle.homeomorphCircle hℓ).symm
+  refine .of_isEmbedding hf ⟨fun u ↦ (e u, ψ (e u)), by fun_prop⟩
+    ((isEmbedding_graph hψ).comp e.isEmbedding) ?_ fun h ↦ ?_
+  · ext z
+    refine ⟨by rintro ⟨u, rfl⟩; rfl, fun hz ↦ ⟨e.symm z.1, Prod.ext (e.apply_symm_apply _) ?_⟩⟩
+    exact (congrArg ψ (e.apply_symm_apply _)).trans (Eq.symm hz)
+  · -- composing with the projection to the circle factor would make the circle contractible
+    refine Circle.not_contractibleSpace ((contractible_iff_id_nullhomotopic _).2 ?_)
+    convert h.comp_right (⟨fun z ↦ e.symm z.1, by fun_prop⟩ : C(AddCircle ℓ × Y, Circle)) using 1
+    ext1 u
+    exact (e.symm_apply_apply u).symm
+
+/-- A horizontal circle that is mapped onto itself is a rotational invariant curve. -/
+theorem isRotationalInvariantCurve_horizontal {c : Y} (hℓ : ℓ ≠ 0)
+    (hf : f '' {z | z.2 = c} = {z | z.2 = c}) :
+    IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = c} :=
+  isRotationalInvariantCurve_graph (ψ := fun _ ↦ c) hℓ continuous_const hf
 
 /-- For a homeomorphism `e` of the annulus, `e '' C` is a rotational invariant curve of
 `e ∘ f ∘ e⁻¹` if and only if `C` is a rotational invariant curve of `f`. -/

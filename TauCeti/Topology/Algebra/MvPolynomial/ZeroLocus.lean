@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.MvPolynomial
+public import Mathlib.Topology.Algebra.Projectivization
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
 public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
@@ -23,6 +25,10 @@ common zeros in `K^σ` of an ideal of `k[X_σ]` are a level-set zero locus
 topological closure of a set of points lies in its Zariski closure, the zero locus of its
 vanishing ideal: a polynomial identity holding on a set also holds on its closure.
 
+The projective zero locus `TauCeti.projectiveZeroLocus I` of an ideal of `K[X_σ]` is closed in the
+quotient topology of projective space, because a line belongs to it exactly when all multiples of a
+spanning vector belong to the closed set of common zeros of `I` in `K^σ`.
+
 ## Main results
 
 * `TauCeti.isClosed_affineZeroLocus`: the level-set zero locus is closed in `σ → R` when `{0}` is
@@ -30,6 +36,7 @@ vanishing ideal: a polynomial identity holding on a set also holds on its closur
 * `MvPolynomial.isClosed_zeroLocus`: zero loci are closed.
 * `MvPolynomial.closure_subset_zeroLocus_vanishingIdeal`: the closure of a set lies in the zero
   locus of its vanishing ideal.
+* `TauCeti.isClosed_projectiveZeroLocus`: projective zero loci are closed.
 -/
 
 public section
@@ -67,3 +74,23 @@ theorem closure_subset_zeroLocus_vanishingIdeal (V : Set (σ → K)) :
   closure_minimal (zeroLocus_vanishingIdeal_le V) (isClosed_zeroLocus _)
 
 end MvPolynomial
+
+namespace TauCeti
+
+/-- In a field with continuous ring operations and closed points, the projective zero locus of an
+ideal of polynomials is closed in projective space. The ideal need not be homogeneous. -/
+theorem isClosed_projectiveZeroLocus {K σ : Type*} [Field K] [TopologicalSpace K]
+    [IsTopologicalSemiring K] [T1Space K] (I : Ideal (MvPolynomial σ K)) :
+    IsClosed (projectiveZeroLocus I) := by
+  have h : Projectivization.mk' K ⁻¹' projectiveZeroLocus I =
+      ⋂ a : K, {v : {v : σ → K // v ≠ 0} | a • v.val ∈ zeroLocus K I} := by
+    ext v
+    simp only [Set.mem_preimage, mem_projectiveZeroLocus_iff, Projectivization.mk'_eq_mk,
+      Projectivization.submodule_mk, Submodule.mem_span_singleton, forall_exists_index,
+      forall_apply_eq_imp_iff, Set.mem_iInter, Set.mem_ofPred_eq, mem_zeroLocus_iff,
+      aeval_eq_eval]
+    exact ⟨fun h a f hf ↦ h f hf a, fun h f hf a ↦ h a f hf⟩
+  rw [← Projectivization.isQuotientMap_mk'.isClosed_preimage, h]
+  exact isClosed_iInter fun a ↦ (isClosed_zeroLocus I).preimage (continuous_subtypeVal.const_smul a)
+
+end TauCeti

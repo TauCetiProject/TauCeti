@@ -25,6 +25,8 @@ such as the sectors of a cylindrical stack, are connected.
   preconnected.
 * `TauCeti.isPreconnected_compl_prod`: the complement of a product `s ×ˢ t` of proper subsets of
   preconnected spaces is preconnected.
+* `IsPreconnected.mk_mem_connectedComponentIn`: two points of a vertical slice `{x} × M` with
+  preconnected `M` lie in one connected component of every set that contains the slice.
 -/
 
 public section
@@ -77,5 +79,15 @@ theorem isPreconnected_compl_prod [PreconnectedSpace X] [PreconnectedSpace Y] {s
   · have hy : y ∉ t := fun hy ↦ hxy ⟨hx, hy⟩
     exact ⟨_, (hcross hx₀ hy).1, by simp, by simp, (hcross hx₀ hy).2⟩
   · exact ⟨_, (hcross hx hy₀).1, by simp, by simp, (hcross hx hy₀).2⟩
+
+/-- If a subset `S` of `X × Y` contains the vertical slice `{x} × M` over a preconnected set `M`,
+then this slice lies in one connected component of `S`. -/
+theorem _root_.IsPreconnected.mk_mem_connectedComponentIn {S : Set (X × Y)} {M : Set Y}
+    (hM : IsPreconnected M) {x : X} {y y' : Y} (hy : y ∈ M) (hy' : y' ∈ M)
+    (h : ∀ t ∈ M, (x, t) ∈ S) : (x, y') ∈ connectedComponentIn S (x, y) := by
+  refine (isPreconnected_singleton.prod hM).subset_connectedComponentIn (mk_mem_prod rfl hy) ?_
+    (mk_mem_prod rfl hy')
+  rintro ⟨_, t⟩ ⟨rfl, ht⟩
+  exact h t ht
 
 end TauCeti
