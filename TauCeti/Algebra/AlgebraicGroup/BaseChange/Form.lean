@@ -53,6 +53,9 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
 * `TauCeti.CommHopfAlgCat.inv_hom_one_tmul_eq_smul`: the Galois action on the functions on this
   form which come from functions on `G` over `k`.
 
+* `TauCeti.HopfIdeal.twist`: the closed subgroup of a form over `k` which comes from a closed
+  subgroup of `G` that the cocycle preserves, characterized by `TauCeti.HopfIdeal.eq_twist_iff`.
+
 ## References
 
 * J.-P. Serre, *Galois Cohomology*, Springer, 1997, III.1.
@@ -332,4 +335,50 @@ theorem inv_hom_one_tmul_eq_smul [Algebra.IsIntegral k L] {H₁ H : CommHopfAlgC
   rw [h, baseChangeAction_asIso_hom, baseChangeMap_apply_tmul, ScalarAut.smul_tmul, map_one] at hc
   exact (congrArg e.inv.hom hc).trans (e.hom_inv_id_apply _)
 
+/-- Let the cocycle of a form of `G` at `σ` be the base change of the automorphism `ρ θ` of `G` over
+`k`. If `ρ θ` maps a closed subgroup of `G` into itself, then the cocycle at `σ` maps its base
+change to `L` into itself. -/
+theorem formCocycle_hom_mem_baseChangeHopfIdeal [Algebra.IsIntegral k L]
+    {H₁ H : CommHopfAlgCat.{v} k} {Θ : Type*} [Monoid Θ] {ρ : Θ →* Aut H}
+    {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H} {σ : Gal(L/k)} {θ : Θ}
+    (h : e.formCocycle σ = baseChangeAction L ρ θ) {I : HopfIdeal k H}
+    (hI : ∀ x ∈ I, (ρ θ).asIso.hom.hom x ∈ I) {x : L ⊗[k] H}
+    (hx : x ∈ baseChangeHopfIdeal (K := L) I) :
+    (e.formCocycle σ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := L) I := by
+  rw [h, baseChangeAction_asIso_hom]
+  exact baseChangeMap_hom_mem_baseChangeHopfIdeal hI hx
+
 end TauCeti.CommHopfAlgCat
+
+namespace TauCeti.HopfIdeal
+
+variable [IsGalois k L] {H₁ H : CommHopfAlgCat.{v} k} (I : HopfIdeal k H)
+  (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
+  (hI : ∀ (σ : Gal(L/k)), ∀ x ∈ baseChangeHopfIdeal (K := L) I,
+    (e.formCocycle σ).asIso.hom.hom x ∈ baseChangeHopfIdeal (K := L) I)
+
+/-- **The twist of a closed subgroup.** Let `I` cut out a closed subgroup of `G` over `k` whose base
+change to `L` is mapped into itself by the values of the cocycle of a form `G₁`. This is the closed
+subgroup of `G₁` over `k` which corresponds to it over `L`
+(`TauCeti.HopfIdeal.baseChangeHopfIdeal_twist`). -/
+noncomputable def twist : HopfIdeal k H₁ :=
+  (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose
+
+/-- Over `L`, the twist of a closed subgroup corresponds to it under the isomorphism of the form
+with `G`. -/
+theorem baseChangeHopfIdeal_twist :
+    baseChangeHopfIdeal (K := L) (I.twist e hI) =
+      (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
+        (ConcreteCategory.bijective_of_isIso e.hom).2 :=
+  (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose_spec.1
+
+/-- The twist of a closed subgroup is the only closed subgroup of the form over `k` which
+corresponds to it over `L`. -/
+theorem eq_twist_iff {J : HopfIdeal k H₁} :
+    J = I.twist e hI ↔ baseChangeHopfIdeal (K := L) J =
+      (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
+        (ConcreteCategory.bijective_of_isIso e.hom).2 :=
+  ⟨fun h ↦ h ▸ I.baseChangeHopfIdeal_twist e hI,
+    (e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective I hI).choose_spec.2 J⟩
+
+end TauCeti.HopfIdeal

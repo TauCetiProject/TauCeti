@@ -19,6 +19,7 @@ split in general: this file shows that the Galois group acts on its characters t
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.formCocycle_hom_mem_baseChangeHopfIdeal`: the cocycle preserves `T`.
 * `TauCeti.SplitMaximalTorus.smul_twistCharacterEquiv`: the Galois group acts on the characters of
   `T₁` through `φ`.
 
@@ -50,10 +51,22 @@ variable {k : Type u} [Field k] [PerfectField k] {H H₁ : FiniteTypeCommHopfAlg
   (hρ : ∀ σ, T.coordinateMap.hom.comp (ρ σ).asIso.hom.hom =
     (MonoidAlgebra.mapDomainBialgHom k (φ σ).toMultiplicative).comp T.coordinateMap.hom)
 
+omit [PerfectField k] in
+include he hρ in
+/-- If the automorphisms `ρ σ` restrict to endomorphisms of the torus, then the values of the
+cocycle map the torus over the algebraic closure into itself, so that its twist is defined. -/
+theorem formCocycle_hom_mem_baseChangeHopfIdeal (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
+    ∀ x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T.definingIdeal,
+      (e.formCocycle σ).asIso.hom.hom x ∈
+        CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T.definingIdeal := by
+  obtain ⟨σ, rfl⟩ := (Field.absoluteGaloisGroup.toAlgEquiv (k := k)).surjective σ
+  exact fun _ ↦ CommHopfAlgCat.formCocycle_hom_mem_baseChangeHopfIdeal (he σ)
+    fun _ ↦ T.map_mem_definingIdeal (hρ σ)
+
 /-- **The Galois group acts on the characters of the twist of a split maximal torus through `φ`**,
 the action on the characters of `T` of the automorphisms by which `G` is twisted. -/
 theorem smul_twistCharacterEquiv (σ : Field.absoluteGaloisGroup k) (x : ULift.{u} (Fin r) →₀ ℤ) :
-    let u := HopfIdeal.twistCharacterEquiv e ρ he (fun σ _ ↦ T.map_mem_definingIdeal (hρ σ))
+    let u := HopfIdeal.twistCharacterEquiv e (T.formCocycle_hom_mem_baseChangeHopfIdeal e ρ φ he hρ)
       (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
     σ • u (T.characterEquiv x).toMul = u (T.characterEquiv (φ σ x)).toMul := by
   intro u
@@ -65,8 +78,9 @@ theorem smul_twistCharacterEquiv (σ : Field.absoluteGaloisGroup k) (x : ULift.{
     rw [← BialgHom.comp_apply, hρ, BialgHom.comp_apply, hh]
     exact MonoidAlgebra.mapDomainBialgHom_single ..
   have hval (x h) (hh : T.coordinateMap.hom h = MonoidAlgebra.single (.ofAdd x) 1) :=
-    HopfIdeal.baseChangeMap_mkQuotient_eq_val_twistCharacterEquiv e ρ he
-      (fun σ _ ↦ T.map_mem_definingIdeal (hρ σ)) (T.isMaximalTorus_geometricFiber _) (χ := (T.characterEquiv x).toMul) (f := e.inv.hom (1 ⊗ₜ h)) <|
+    HopfIdeal.baseChangeMap_mkQuotient_eq_val_twistCharacterEquiv e
+      (T.formCocycle_hom_mem_baseChangeHopfIdeal e ρ φ he hρ) (T.isMaximalTorus_geometricFiber _)
+      (χ := (T.characterEquiv x).toMul) (f := e.inv.hom (1 ⊗ₜ h)) <|
       (congrArg _ (e.inv_hom_id_apply _)).trans
         (T.baseChangeMap_mkQuotient_one_tmul_eq_val_characterEquiv hh)
   -- On such functions the Galois group acts on the form through `ρ`.

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Opposition
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Action
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
@@ -138,15 +139,16 @@ theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
         ((diagonalRootBase.{u} n).oppositionAction u :
           (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom)).comp
         (splitMaximalTorus R (n + 1)).coordinateMap.hom := by
-  have h : ((rootModel R n).characterAut ((diagonalRootBase.{u} n).oppositionAction u :
-      (diagonalRootDatum (n + 1)).Aut)).toMonoidHom = AddMonoidHom.toMultiplicative
-        ((diagonalRootBase.{u} n).oppositionAction u :
-          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom := by
-    rw [(rootModel R n).characterAut_toMonoidHom, rootModel_characterEquiv, LinearEquiv.refl_symm,
-      LinearEquiv.refl_trans, LinearEquiv.trans_refl]
+  -- The weights of the root datum are the characters of the torus.
+  have h : ((diagonalRootBase.{u} n).oppositionAction u :
+      (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddEquiv =
+        (rootModel R n).characterCongr (rootModel R n)
+          ((diagonalRootBase.{u} n).oppositionAction u : (diagonalRootDatum (n + 1)).Aut) :=
+    ((rootModel R n).eq_characterCongr_iff _).mpr fun x ↦ by simp
   have hu := (unitaryPinnedAction R n (.id ℤˣ)).coordinateMap_comp_coordinate u
-  rwa [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, h,
+  rw [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, ← h,
     standardPinning_torus] at hu
+  exact hu
 
 /-- **The dual of the quasi-split unitary action.** The action of `Q` through a sign `ε` and the
 graph automorphism lifts the dual of the action through `ε` and the opposition automorphism, for
