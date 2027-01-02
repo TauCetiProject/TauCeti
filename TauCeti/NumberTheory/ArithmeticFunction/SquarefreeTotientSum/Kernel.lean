@@ -14,7 +14,7 @@ import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.SumPrimeReciprocals
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.EulerProduct.Summable
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt

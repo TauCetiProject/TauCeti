@@ -19,11 +19,11 @@ Checks of the small exact models of `TauCeti.SmallExactModel`.
   `TauCeti.SmallExactModel.ofEssentiallySmall`, and its K-groups vanish.
 * **Small exact categories.** The K-groups of a small exact category do not change when it is
   regarded as an essentially small one.
-* **Finite-dimensional vector spaces.** In every small model of the finite-dimensional
-  `k`-vector spaces, `K₀` is identified with `ℤ` through the model's exact equivalence, and the
-  image of a space has its dimension as class
-  (`TauCeti.SmallExactModelChecks.finrankEquiv_mapEquiv_symm_of`), so that the image of the line
-  `k` has class `1`. The same holds in `π₁ BQ` of the model, for the loop classes
+* **Finite-dimensional vector spaces.** Let `k` be a division ring. In every small model of the
+  finite-dimensional `k`-vector spaces, `K₀` is identified with `ℤ` through the model's exact
+  equivalence, and the image of a space has its dimension as class
+  (`TauCeti.SmallExactModelChecks.finrankEquiv_mapEquiv_symm_of`), so that the image of the line `k`
+  has class `1`. The same holds in `π₁ BQ` of the model, for the loop classes
   (`TauCeti.SmallExactModelChecks.kZeroEquivInt_loopClass`). The matrix skeleton
   `TauCeti.SmallExactModelChecks.matrixModel`, with one object `kⁿ` for each `n`, is such a model.
 * **Finitely generated projective modules.** For a ring `R`, `K₀` of the finitely generated
@@ -134,12 +134,16 @@ section MatrixSkeleton
 
 variable (k : Type u)
 
-/-- The matrix skeleton: one object `kⁿ` for each natural number `n`, with the linear maps
-`kⁿ → kᵐ`, that is matrices, as morphisms. -/
+/-- The matrix category of a ring `k`: one object `kⁿ` for each natural number `n`, with the linear
+maps `kⁿ → kᵐ`, that is matrices, as morphisms. Over a division ring it is a skeleton of the
+category of finite-dimensional `k`-vector spaces. Over a general ring the objects for different `n`
+can be isomorphic, as over the zero ring, and a finitely generated module need not be isomorphic to
+any `kⁿ`. -/
 abbrev MatrixSkeleton [Ring k] : Type u :=
   InducedCategory (FGModuleCat.{u} k) fun n : ULift.{u} ℕ ↦ FGModuleCat.of k (Fin n.down → k)
 
-/-- The inclusion of the matrix skeleton in the finitely generated `k`-modules. -/
+/-- The inclusion of the matrix category of a ring `k` in the finitely generated `k`-modules,
+sending the object `n` to `kⁿ`. -/
 abbrev matrixInclusion [Ring k] : MatrixSkeleton k ⥤ FGModuleCat.{u} k := inducedFunctor _
 
 variable [DivisionRing k]

@@ -8,7 +8,7 @@ module
 public import TauCeti.KnotTheory.BraidWord.PDCode
 public import TauCeti.KnotTheory.Burau.Basic
 public import TauCeti.KnotTheory.PDCode.Alexander.Basic
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The Alexander module of a closed braid
