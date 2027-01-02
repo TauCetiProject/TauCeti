@@ -235,6 +235,16 @@ theorem weakIntervalIntegral_undef (h : ¬∃ z, HasWeakIntervalIntegral 𝕜 γ
     weakIntervalIntegral 𝕜 γ a b = 0 :=
   dite_eq_right h
 
+/-- `weakIntervalIntegral` depends only on the values of the curve almost everywhere between the
+endpoints. The points of `E` need not be separated by the continuous linear functionals: the two
+curves have the same weak integrals, so the same one is chosen. -/
+theorem weakIntervalIntegral_congr_ae (hγ : ∀ᵐ t, t ∈ Ι a b → γ₁ t = γ₂ t) :
+    weakIntervalIntegral 𝕜 γ₁ a b = weakIntervalIntegral 𝕜 γ₂ a b := by
+  have h : HasWeakIntervalIntegral 𝕜 γ₁ a b = HasWeakIntervalIntegral 𝕜 γ₂ a b :=
+    funext fun _ ↦ propext
+      ⟨(·.congr_ae hγ), (·.congr_ae (hγ.mono fun _ ht ht' ↦ (ht ht').symm))⟩
+  simp only [weakIntervalIntegral, h]
+
 /-- If a continuous seminorm `p` is at most `C` on the values of `γ` between `a` and `b`, then
 `p (weakIntervalIntegral 𝕜 γ a b) ≤ C * |b - a|`, whether or not the weak integral exists. -/
 theorem seminorm_weakIntervalIntegral_le [IsTopologicalAddGroup E] {p : Seminorm 𝕜 E}
@@ -260,16 +270,6 @@ theorem HasWeakIntervalIntegral.weakIntervalIntegral_eq (h : HasWeakIntervalInte
 theorem weakIntervalIntegral_eq_iff (h : ∃ z, HasWeakIntervalIntegral 𝕜 γ a b z) :
     weakIntervalIntegral 𝕜 γ a b = z ↔ HasWeakIntervalIntegral 𝕜 γ a b z :=
   ⟨fun hz ↦ hz ▸ hasWeakIntervalIntegral_weakIntervalIntegral h, (·.weakIntervalIntegral_eq)⟩
-
-/-- `weakIntervalIntegral` depends only on the values of the curve almost everywhere between the
-endpoints. -/
-theorem weakIntervalIntegral_congr_ae (hγ : ∀ᵐ t, t ∈ Ι a b → γ₁ t = γ₂ t) :
-    weakIntervalIntegral 𝕜 γ₁ a b = weakIntervalIntegral 𝕜 γ₂ a b := by
-  by_cases h : ∃ z, HasWeakIntervalIntegral 𝕜 γ₁ a b z
-  · obtain ⟨z, hz⟩ := h
-    rw [hz.weakIntervalIntegral_eq, (hz.congr_ae hγ).weakIntervalIntegral_eq]
-  · rw [weakIntervalIntegral_undef h, weakIntervalIntegral_undef fun ⟨z, hz⟩ ↦
-      h ⟨z, hz.congr_ae (hγ.mono fun _ ht ht' ↦ (ht ht').symm)⟩]
 
 @[simp]
 theorem weakIntervalIntegral_const (v : E) (a b : ℝ) :
