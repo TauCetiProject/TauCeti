@@ -491,8 +491,7 @@ theorem not_surjective_gaugeFixedLinearizationSection_zero [IB.Boundaryless] [Co
     ¬ Function.Surjective (s.gaugeFixedLinearizationSection hs hA' (0 : Γ(W⁺))) := by
   intro h
   borelize B
-  let u : Cₛ^∞⟮IB; ℝ, Trivial B ℝ⟯ :=
-    ⟨fun _ ↦ 1, Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩⟩
+  let u := ContMDiffSection.trivialConst IB B ∞ (1 : ℝ)
   obtain ⟨σ, hσ⟩ := h (ContMDiffSection.inlLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
     (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1))
     (ContMDiffSection.inlLinearMap ℝ IB ℝ Λ⁺ ∞ (Trivial B ℝ) (s.selfDualTwoFormBundle o hQ b) u))
@@ -502,8 +501,7 @@ theorem not_surjective_gaugeFixedLinearizationSection_zero [IB.Boundaryless] [Co
     have h := congrArg (fun v : Γ(ℝ⊕Λ⁺⊕W⁻) ↦ (v x).1.1) hσ
     simp only [gaugeFixedLinearizationSection_apply, ContMDiffSection.inlLinearMap_apply,
       ContMDiffSection.coe_zero, Pi.zero_apply, smul_zero, inner_zero_left, Complex.zero_re,
-      add_zero, ← hθ] at h
-    change _ = (1 : ℝ) at h
+      add_zero, ← hθ, u, ContMDiffSection.trivialConst_apply] at h
     linarith
   have hint := TauCeti.Manifold.integral_divergence_eq_zero (I := IB)
     ((SmoothForm.contMDiff_metricDual θ[σ]).of_le (by simp)) (.of_compactSpace _)

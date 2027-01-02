@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Regular.Basic
+import TauCeti.Analysis.Normed.Module.FiniteDimension.ParameterFamily
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Linearization
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.TwoVector
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.GaugeVariation
@@ -13,6 +14,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Univ
 import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.Function
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Prod.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.Semilinear.Perturbation
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Prod
 
@@ -172,7 +174,7 @@ local notation "hLC" => isMetricCompatible_leviCivitaConnection (M := X) I₀
 variable (hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
 
-/-! ### Preliminaries on finite-dimensional families -/
+/-! ### Preliminaries -/
 
 private theorem map_sub_map_add_sum_smul {E E' E'' : Type*} [AddCommGroup E] [Module ℝ E]
     [AddCommGroup E'] [Module ℝ E'] [AddCommGroup E''] [Module ℝ E''] (P : E' →ₗ[ℝ] E'')
@@ -181,56 +183,6 @@ private theorem map_sub_map_add_sum_smul {E E' E'' : Type*} [AddCommGroup E] [Mo
     P (F - S (v₀ + ∑ i, a i • v i)) = P (F - S v₀) + ∑ i, a i • P (w i) := by
   simp only [map_add, map_sub, map_sum, map_smul, h, smul_neg, Finset.sum_neg_distrib,
     sub_neg_eq_add, ← sub_sub]
-
-/-- A linear map is continuous along finite-dimensional families. -/
-private theorem eventually_norm_apply_add_sum_smul_sub_lt {E N : Type*} [AddCommGroup E]
-    [Module ℝ E] [SeminormedAddCommGroup N] [NormedSpace ℝ N] (S : E →ₗ[ℝ] N) (v₀ : E) {k : ℕ}
-    (v : Fin k → E) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ a : Fin k → ℝ in 𝓝 0, ‖S (v₀ + ∑ i, a i • v i) - S v₀‖ < ε := by
-  have hcont : Continuous fun a : Fin k → ℝ ↦ ‖∑ i, a i • S (v i)‖ := by fun_prop
-  have h := hcont.tendsto 0
-  simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, norm_zero] at h
-  filter_upwards [h.eventually_lt_const hε] with a ha
-  simpa only [map_add, map_sum, map_smul, add_sub_cancel_left] using ha
-
-/-- An affine subspace which does not contain `v₀` avoids `v₀ + ∑ i, a i • v i` for small `a`. -/
-private theorem eventually_add_sum_smul_notMem {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (S : AffineSubspace ℝ E) {v₀ : E} (hv₀ : v₀ ∉ S) {k : ℕ} (v : Fin k → E) :
-    ∀ᶠ a : Fin k → ℝ in 𝓝 0, v₀ + ∑ i, a i • v i ∉ S := by
-  let φ : (Fin k → ℝ) →ᵃ[ℝ] E :=
-    AffineMap.const ℝ _ v₀ + (Fintype.linearCombination ℝ v).toAffineMap
-  have hφ (a) : φ a = v₀ + ∑ i, a i • v i := by simp [φ, Fintype.linearCombination_apply]
-  have h₀ : (0 : Fin k → ℝ) ∈ ((S.comap φ : Set (Fin k → ℝ)))ᶜ := by simpa [hφ] using hv₀
-  filter_upwards [(S.comap φ).isClosed_of_finiteDimensional.isOpen_compl.mem_nhds h₀] with a ha
-  rw [← hφ]
-  exact ha
-
-/-! ### The self-dual part of a two-form -/
-
-variable (o hQ b) in
-/-- The self-dual part of a smooth two-form, as a section of `Λ⁺_s`. -/
-private def selfDualPartMap : SmoothForm I₀ X ℝ 2 →ₗ[ℝ] Γ(Λ⁺) :=
-  s.selfDualPartSection o hQ b hs ∘ₗ
-    (SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial X ℝ) 2).toLinearMap
-
-omit [CompactSpace X] [T2Space X] [ContMDiffFiberBundle ∞ SpinC s.P I₀ IC] in
-private theorem selfDualPartMap_apply (η : SmoothForm I₀ X ℝ 2) :
-    selfDualPartMap o hQ b hs η =
-      s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η) := by
-  rw [selfDualPartMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  refine congrArg _ (ContMDiffSection.ext fun x ↦ ?_)
-  rw [SmoothForm.toContMDiffSectionEquiv_apply, SmoothForm.toContMDiffSection_apply,
-    SmoothBundleForm.toContMDiffSection_apply]
-
-omit [CompactSpace X] in
-/-- Every smooth section of `Λ⁺_s` is the self-dual part of a smooth two-form. -/
-private theorem surjective_selfDualPartMap {om : Manifold.Orientation I₀ X (Fin (2 + 2))}
-    (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
-      (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x) :
-    Function.Surjective (selfDualPartMap o hQ b hs) := fun w ↦ by
-  refine ⟨((s.selfDualFormsEquivSection o hQ b hs hom).symm w).val, ContMDiffSection.ext fun x ↦ ?_⟩
-  rw [selfDualPartMap_apply, selfDualPartSection_apply, SmoothBundleForm.toContMDiffSection_apply,
-    ← selfDualFormsEquivSection_apply hs hom, LinearEquiv.apply_symm_apply]
 
 /-! ### The equations in Coulomb gauge as an elliptic equation with a quadratic term -/
 
@@ -251,7 +203,9 @@ private theorem quadraticTerm_apply (x : X)
       ((0, (2⁻¹ : ℝ) • s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x v.2 w.2),
         -s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x v.1 w.2) := by
   rw [quadraticTerm, ContMDiffSection.prodBilin_apply, ContMDiffSection.inrBilin_apply,
-    bilinearSection_quadraticTwoFormSelfDualPolarL_apply]
+    bilinearSection_quadraticTwoFormSelfDualPolarL_apply, ContMDiffSection.coe_neg, Pi.neg_apply]
+  -- `neg_apply` for these bilinear maps of spinor bundle fibres times out in instance search for
+  -- `Neg`, so the negation is passed through the two applications definitionally.
   rfl
 
 /-- The configuration `(A₀ + i θ, ψ)` of a pair `σ = (θ, ψ)`, for a reference connection `A₀`. -/
@@ -259,6 +213,55 @@ private def translate (A₀ : s.DetConnection I₀) (σ : Γ(Λ¹⊕W⁺)) :
     s.MonopoleConfiguration o hQ b ρ hρ I₀ :=
   ⟨⟨_, mem_connectionForms_iff.2 (A₀.isConnectionForm.add_mpullback_proj
     (SmoothForm.mapCoeff realToCircleLieAlgebra θ[σ]))⟩, φₛ[σ]⟩
+
+omit [CompactSpace X] [T2Space X]
+  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))]
+  [ContMDiffFiberBundle ∞ SpinC s.P I₀ IC] in
+/-- The one-form of a variation `σ = (θ, φ)` is `θ`. -/
+private theorem val_ofContMDiffSection_fstLinearMap_apply (σ : Γ(Λ¹⊕W⁺)) (x : X) :
+    θ[σ].val x = (σ x).1 := by
+  rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply]
+
+omit [CompactSpace X] [T2Space X]
+  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+/-- The connection of the translate of `A₀` by `σ = (θ, ψ)` is `A₀ + i θ`. -/
+private theorem translate_connection_val (A₀ : s.DetConnection I₀) (σ : Γ(Λ¹⊕W⁺)) :
+    (translate A₀ σ).connection.val = A₀.val +
+      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra θ[σ]) :=
+  (rfl)
+
+omit [CompactSpace X] [T2Space X]
+  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+/-- The spinor of the translate of `A₀` by `σ = (θ, ψ)` is `ψ`. -/
+private theorem translate_spinor (A₀ : s.DetConnection I₀) (σ : Γ(Λ¹⊕W⁺)) :
+    (translate A₀ σ).spinor = φₛ[σ] :=
+  (rfl)
+
+omit [CompactSpace X] [T2Space X]
+  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+/-- The value of the spinor of the translate of `A₀` by `σ = (θ, ψ)` is the value of `ψ`. -/
+private theorem translate_spinor_apply (A₀ : s.DetConnection I₀) (σ : Γ(Λ¹⊕W⁺)) (x : X) :
+    (translate A₀ σ).spinor x = (σ x).2 := by
+  rw [translate_spinor, ContMDiffSection.sndLinearMap_apply]
+
+/-- The Dirac operator of the translate of `A₀` by `σ = (θ, ψ)` is that of `A₀` plus Clifford
+multiplication by `θ`. -/
+private theorem halfSpinorDiracSection_translate_apply (A₀ : s.DetConnection I₀)
+    (σ τ : Γ(Λ¹⊕W⁺)) (x : X) :
+    s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection I₀ X) (Eq.refl (-(1 : ℂ))) hLC
+        (translate A₀ σ).connection.isConnectionForm φₛ[τ] x =
+      s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection I₀ X) (Eq.refl (-(1 : ℂ))) hLC
+          A₀.isConnectionForm φₛ[τ] x +
+        s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1 (τ x).2 := by
+  have hD := s.halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply hs
+    (leviCivitaConnection I₀ X) (Eq.refl (-(1 : ℂ))) hLC A₀.isConnectionForm θ[σ]
+    (translate A₀ σ).connection.isConnectionForm φₛ[τ] x
+  rwa [val_ofContMDiffSection_fstLinearMap_apply, ContMDiffSection.sndLinearMap_apply] at hD
 
 private theorem inv_two_smul_add_sub {E : Type*} [AddCommGroup E] [Module ℝ E] (a c : E) :
     a - 0 - ((2⁻¹ : ℝ) • c + (2⁻¹ : ℝ) • c) = a - c - 0 := by
@@ -290,16 +293,12 @@ private theorem relativeLinearization_apply (A₀ : s.DetConnection I₀) (σ τ
     relativeLinearization hs A₀ σ τ x =
       s.gaugeFixedLinearizationSection hs (translate A₀ σ).connection.isConnectionForm
         (translate A₀ σ).spinor τ x - (((⟪Complex.I • (σ x).2, (τ x).2⟫_ℂ).re, 0), 0) := by
-  have hD := s.halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply hs
-    (leviCivitaConnection I₀ X) (Eq.refl (-(1 : ℂ))) hLC A₀.isConnectionForm θ[σ]
-    (translate A₀ σ).connection.isConnectionForm φₛ[τ] x
+  have hD := halfSpinorDiracSection_translate_apply hs A₀ σ τ x
   rw [relativeLinearization_apply_eq_sub, quadraticTerm_apply, quadraticTerm_apply,
-    gaugeFixedLinearizationSection_apply, gaugeFixedLinearizationSection_apply]
-  have hψ : (translate A₀ σ).spinor x = (σ x).2 := ContMDiffSection.sndLinearMap_apply ..
-  have hθ : θ[σ].val x = (σ x).1 := by
-    rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply]
-  rw [hθ, ContMDiffSection.sndLinearMap_apply] at hD
-  rw [hψ]
+    gaugeFixedLinearizationSection_apply, gaugeFixedLinearizationSection_apply,
+    translate_spinor_apply]
+  -- The terms linear in the spinor vanish at `0`. Stated by unification, since `simp` with
+  -- `map_zero` times out in instance search on these fibres.
   have h₁ : s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ((0 : Γ(W⁺)) x) (τ x).2 = 0 :=
     ContinuousLinearMap.map_zero₂ _ _
   have h₂ : s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (τ x).1 ((0 : Γ(W⁺)) x) = 0 :=
@@ -326,32 +325,28 @@ private theorem gaugeFixedLinearizationSection_eq_iff (A₀ : s.DetConnection I�
     (∀ x, s.gaugeFixedLinearizationSection hs A₀.isConnectionForm (0 : Γ(W⁺)) σ x =
         quadraticTerm o hQ b ρ hρ hs x (σ x) (σ x) + s.perturbationSection o hQ b ρ hρ
           (s.selfDualCurvatureSection o hQ b hs A₀.isConnectionForm -
-            selfDualPartMap o hQ b hs η) x) ↔
+            s.selfDualPartSmoothForm o hQ b hs η) x) ↔
       (∀ x, TauCeti.Manifold.divergence I₀ (RoughForm.metricDual fun y ↦ (σ y).1) x = 0) ∧
         (translate A₀ σ).IsSolution hs hLC η := by
-  have hψ (x : X) : (translate A₀ σ).spinor x = (σ x).2 := ContMDiffSection.sndLinearMap_apply ..
-  have hθ (x : X) : θ[σ].val x = (σ x).1 := by
-    rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply]
   rw [MonopoleConfiguration.isSolution_def, monopoleMap_eq_zero_iff, ← forall_and, ← forall_and]
   refine forall_congr' fun x ↦ ?_
-  have hD := s.halfSpinorDiracSection_add_mpullback_proj_mapCoeff_apply hs
-    (leviCivitaConnection I₀ X) (Eq.refl (-(1 : ℂ))) hLC A₀.isConnectionForm θ[σ]
-    (translate A₀ σ).connection.isConnectionForm φₛ[σ] x
+  have hD := halfSpinorDiracSection_translate_apply hs A₀ σ σ x
   have hF := DFunLike.congr_fun (s.selfDualCurvatureSection_add_mpullback_proj_mapCoeff
     (o := o) (hQ := hQ) (b := b) hs A₀.isConnectionForm θ[σ]
     (translate A₀ σ).connection.isConnectionForm) x
   rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection] at hF
-  rw [hθ, ContMDiffSection.sndLinearMap_apply] at hD
+  rw [gaugeFixedLinearizationSection_apply, quadraticTerm_apply, perturbationSection_apply,
+    quadraticTwoFormSelfDualPolar_self, inv_smul_smul₀ two_ne_zero]
+  -- The terms linear in the spinor vanish at `0`, as in `relativeLinearization_apply`.
   have h₀ : (⟪Complex.I • (0 : Γ(W⁺)) x, (σ x).2⟫_ℂ).re = 0 := by simp
   have h₁ : s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ((0 : Γ(W⁺)) x) (σ x).2 = 0 :=
     ContinuousLinearMap.map_zero₂ _ _
   have h₂ : s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1 ((0 : Γ(W⁺)) x) = 0 :=
     map_zero _
-  rw [gaugeFixedLinearizationSection_apply, quadraticTerm_apply, perturbationSection_apply,
-    quadraticTwoFormSelfDualPolar_self, inv_smul_smul₀ two_ne_zero, h₀, h₁, h₂,
+  rw [h₀, h₁, h₂,
     ← halfSpinorDiracSection_apply s hs _ rfl _ (translate A₀ σ).connection.isConnectionForm]
   refine (coulombRow_eq_iff _ _ _ _ _ _ _).trans (and_congr Iff.rfl (and_congr ?_ ?_))
-  · exact Eq.congr hF.symm (by rw [hψ, selfDualPartMap_apply])
+  · exact Eq.congr hF.symm (by rw [translate_spinor_apply, selfDualPartSmoothForm_apply])
   · exact Eq.congr hD.symm rfl
 
 /-! ### The gauge row -/
@@ -398,12 +393,11 @@ private theorem exists_finiteDimensional_forall_exists_laplaceBeltrami
       (harmonicProjectionZero om hl g')), rfl⟩, fun x ↦ ?_⟩
     have hx := SmoothForm.hodgeLaplacian_ofFunction_apply_zero om hl f x
     have hg : g'.val x 0 = 4⁻¹ * g x := congrFun (SmoothForm.ofFunction_apply_zero _) x
-    rw [← SmoothForm.eq_ofFunction u, hu] at hx
-    replace hx : g'.val x 0 - (harmonicProjectionZero om hl g' : SmoothForm I₀ X ℝ 0).val x 0 =
-      -TauCeti.Manifold.laplaceBeltrami I₀ f x := hx
+    rw [← SmoothForm.eq_ofFunction u, hu, Submodule.coe_sub, Pi.sub_apply,
+      sub_apply] at hx
     rw [gaugeRow_apply]
     refine Prod.ext (Prod.ext ?_ rfl) rfl
-    change 4 * (harmonicProjectionZero om hl g' : SmoothForm I₀ X ℝ 0).val x 0 = _
+    rw [Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
     linarith
 
 /-- **The linearization along the gauge action** at a solution `(A, ψ)`: the variation `d₀ f` is
@@ -462,18 +456,6 @@ private theorem surjective_gaugeFixedLinearizationSection_of_forall_exists [Prec
 
 /-! ### Regularity of a Coulomb representative -/
 
-omit [T2Space X] [CompactSpace X]
-  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))]
-  [ContMDiffFiberBundle ∞ SpinC s.P I₀ IC] in
-/-- The first component of a smooth section of `(ℝ ⊕ Λ⁺_s) ⊕ W⁻` is a smooth function. -/
-private theorem exists_contMDiffMap_eq_fst_fst (w : Γ(ℝ⊕Λ⁺⊕W⁻)) :
-    ∃ g : C^∞⟮I₀, X; ℝ⟯, ∀ x, g x = (w x).1.1 := by
-  let f := ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
-    (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ w)
-  refine ⟨⟨f, (Bundle.Trivial.contMDiff_mk_iff.1 f.contMDiff).2⟩, fun x ↦ ?_⟩
-  simp only [f, ContMDiffMap.coeFn_mk, ContMDiffSection.fstLinearMap_apply]
-
 /-- The linearization relative to `A₀` differs from `ℒ` by the smooth function `Re⟪i ψ, φ⟫` in the
 gauge row. -/
 private theorem exists_relativeLinearization_apply_eq (A₀ : s.DetConnection I₀)
@@ -482,15 +464,17 @@ private theorem exists_relativeLinearization_apply_eq (A₀ : s.DetConnection I�
         relativeLinearization hs A₀ σ τ x =
           s.gaugeFixedLinearizationSection hs (translate A₀ σ).connection.isConnectionForm
             (translate A₀ σ).spinor τ x - ((g x, 0), 0) := by
-  obtain ⟨g, hg⟩ := exists_contMDiffMap_eq_fst_fst
-    (s.gaugeFixedLinearizationSection hs (translate A₀ σ).connection.isConnectionForm
-        (translate A₀ σ).spinor τ -
-      relativeLinearization hs A₀ σ τ)
-  have hψ (x : X) : (translate A₀ σ).spinor x = (σ x).2 := ContMDiffSection.sndLinearMap_apply ..
-  have hg' (x : X) : g x = (⟪Complex.I • (translate A₀ σ).spinor x, (τ x).2⟫_ℂ).re := by
-    rw [hg, ContMDiffSection.coe_sub, Pi.sub_apply, relativeLinearization_apply, sub_sub_cancel,
-      hψ]
-  exact ⟨g, fun x ↦ ⟨hg' x, by rw [relativeLinearization_apply, hg', hψ]⟩⟩
+  -- The first component of the difference of the two operators, a smooth function.
+  let g : C^∞⟮I₀, X; ℝ⟯ := ContMDiffSection.trivialEquiv
+    (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
+      (s.gaugeFixedLinearizationSection hs (translate A₀ σ).connection.isConnectionForm
+          (translate A₀ σ).spinor τ -
+        relativeLinearization hs A₀ σ τ)))
+  have hg (x : X) : g x = (⟪Complex.I • (translate A₀ σ).spinor x, (τ x).2⟫_ℂ).re := by
+    rw [ContMDiffSection.trivialEquiv_apply, ContMDiffSection.fstLinearMap_apply,
+      ContMDiffSection.fstLinearMap_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+      relativeLinearization_apply, sub_sub_cancel, translate_spinor_apply]
+  exact ⟨g, fun x ↦ ⟨hg x, by rw [relativeLinearization_apply, hg, translate_spinor_apply]⟩⟩
 
 /-- **Regularity with varying perturbations** at a Coulomb representative, for the linearization
 relative to `A₀` and up to the space `T` of functions which are not values of `Δ`. -/
@@ -566,15 +550,11 @@ private theorem exists_eq_translate {om : Manifold.Orientation I₀ X (Fin (2 + 
     (ContMDiffSection.sndLinearMap_apply ..).trans (congrFun hσ' x)
   have hσ₁ : θ.val = fun y ↦ (σ y).1 := by
     rw [← hσ]
-    funext y
-    rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply]
-  have h₁ : (translate A₀ σ).connection.val = A₀.val +
-      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra θ[σ]) := rfl
-  have h₂ : (translate A₀ σ).spinor = φₛ[σ] := rfl
+    exact funext (val_ofContMDiffSection_fstLinearMap_apply σ)
+  have h₁ := translate_connection_val A₀ σ
   rw [hσ] at h₁
-  refine ⟨σ, MonopoleConfiguration.ext (Subtype.ext (hc.trans h₁.symm)) (hσ₂.symm.trans h₂.symm),
-    fun x ↦ ?_, ?_, hσ₂⟩
+  refine ⟨σ, MonopoleConfiguration.ext (Subtype.ext (hc.trans h₁.symm))
+    (hσ₂.symm.trans (translate_spinor A₀ σ).symm), fun x ↦ ?_, ?_, hσ₂⟩
   · have h := SmoothForm.codifferential_apply_eq_neg_divergence_metricDual om
       (show 0 + 1 + 3 = 2 + 2 from rfl) θ x
     rw [hθ, hσ₁] at h
@@ -629,17 +609,19 @@ private theorem exists_forall_isSolution_exists_smul_eq_translate [PathConnected
       fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle I₀ X x)
     {t : ℝ} (ht : 2 < t) (A₀ : s.DetConnection I₀) (K : ℝ) :
     ∃ C, ∀ (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) (η : SmoothForm I₀ X ℝ 2),
-      c.IsSolution hs hLC η → ‖B.ofContMDiffSection t (selfDualPartMap o hQ b hs η)‖ ≤ K →
-        ∃ (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯) (σ : Γ(Λ¹⊕W⁺)), u • c = translate A₀ σ ∧
-          (∀ x, TauCeti.Manifold.divergence I₀ (RoughForm.metricDual fun y ↦ (σ y).1) x = 0) ∧
-            ‖A.ofContMDiffSection (t + 1) σ‖ ≤ C := by
-  by_contra! h
-  choose c η hc hη hno using fun j : ℕ ↦ h j
-  simp only [selfDualPartMap_apply] at hη
-  obtain ⟨C, hC⟩ := exists_forall_exists_smul_eq_translate hs hom h₂ A B ht A₀ hc ⟨K, hη⟩
-  obtain ⟨j, hj⟩ := exists_nat_ge C
-  obtain ⟨u, σ, hu, hdiv, hσ⟩ := hC j
-  exact (hno j u σ hu hdiv).not_ge (hσ.trans hj)
+      c.IsSolution hs hLC η →
+        ‖B.ofContMDiffSection t (s.selfDualPartSmoothForm o hQ b hs η)‖ ≤ K →
+          ∃ (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯) (σ : Γ(Λ¹⊕W⁺)), u • c = translate A₀ σ ∧
+            (∀ x, TauCeti.Manifold.divergence I₀ (RoughForm.metricDual fun y ↦ (σ y).1) x = 0) ∧
+              ‖A.ofContMDiffSection (t + 1) σ‖ ≤ C := by
+  -- The family of all such solutions, indexed by themselves.
+  obtain ⟨C, hC⟩ := exists_forall_exists_smul_eq_translate hs hom h₂ A B ht A₀
+    (J := {p : s.MonopoleConfiguration o hQ b ρ hρ I₀ × SmoothForm I₀ X ℝ 2 //
+      p.1.IsSolution hs hLC p.2 ∧
+        ‖B.ofContMDiffSection t (s.selfDualPartSmoothForm o hQ b hs p.2)‖ ≤ K})
+    (c := fun j ↦ j.val.1) (η := fun j ↦ j.val.2) (fun j ↦ j.property.1)
+    ⟨K, fun j ↦ by simpa only [selfDualPartSmoothForm_apply] using j.property.2⟩
+  exact ⟨C, fun c η hc hη ↦ hC ⟨(c, η), hc, hη⟩⟩
 
 /-! ### Generic perturbations -/
 
@@ -698,7 +680,7 @@ private theorem exists_isNowhereDense_forall_translate_range_sup_eq_top [Preconn
         (s.surjective_universalLinearizationSection hs h₂ _ (h.spinor_ne_zero hom hη₀) hD) hT
   choose κ hκ using hp
   obtain rfl : (fun i ↦ s.perturbationSection o hQ b ρ hρ (κ i)) = p := funext hκ
-  choose β hβ using fun i ↦ surjective_selfDualPartMap hs hom (-κ i)
+  choose β hβ using fun i ↦ surjective_selfDualPartSmoothForm hs (-κ i)
   refine ⟨k, β, Z, hZ, hev.mono fun a ha haZ σ hdiv hσ hC ↦ ha haZ σ (fun x ↦ ?_) hC⟩
   -- The perturbation `η₀ + ∑ i, a i • β i` changes the equation by a section `∑ i, a i • p i`.
   have h := (gaugeFixedLinearizationSection_eq_iff hs A₀ σ _).2 ⟨hdiv, hσ⟩ x
@@ -728,13 +710,13 @@ private theorem exists_isNowhereDense_forall_exists_smul_eq_translate [PathConne
   obtain ⟨t, ht⟩ : ∃ t : ℝ, 2 < t := exists_gt 2
   -- The solutions for all perturbations `η` with `η⁺` close to `η₀⁺` are uniformly bounded.
   let N : SmoothForm I₀ X ℝ 2 →ₗ[ℝ] B.sobolevSpace t :=
-    B.ofContMDiffSection t ∘ₗ selfDualPartMap o hQ b hs
+    B.ofContMDiffSection t ∘ₗ s.selfDualPartSmoothForm o hQ b hs
   obtain ⟨C, hC⟩ := exists_forall_isSolution_exists_smul_eq_translate hs hom h₂ A B ht A₀
     (‖N η₀‖ + 1)
   obtain ⟨k, β, Z, hZ, hev⟩ :=
     exists_isNowhereDense_forall_translate_range_sup_eq_top hs hom h₂ hη₀ A₀ hT A ht C
   refine ⟨k, β, Z, hZ, ?_⟩
-  filter_upwards [hev, eventually_norm_apply_add_sum_smul_sub_lt N η₀ β one_pos] with a ha haN haZ
+  filter_upwards [hev, N.eventually_norm_apply_add_sum_smul_sub_lt η₀ β one_pos] with a ha haN haZ
     c hc
   have hN : ‖N (η₀ + ∑ i, a i • β i)‖ ≤ ‖N η₀‖ + 1 := by
     linarith [norm_le_norm_add_norm_sub' (N (η₀ + ∑ i, a i • β i)) (N η₀)]
@@ -764,7 +746,7 @@ theorem exists_isNowhereDense_forall_add_sum_smul_mem_regularPerturbations [Path
   obtain ⟨k, β, Z, hZ, hev⟩ :=
     exists_isNowhereDense_forall_exists_smul_eq_translate hs hom h₂ hη₀ A₀ hT'
   refine ⟨k, β, Z, hZ, ?_⟩
-  filter_upwards [hev, eventually_add_sum_smul_notMem _ hη₀ β] with a ha haw haZ
+  filter_upwards [hev, AffineSubspace.eventually_add_sum_smul_notMem _ hη₀ β] with a ha haw haZ
   refine mem_regularPerturbations.2 fun c hc ↦ ?_
   obtain ⟨u, σ, hu, hσT⟩ := ha haZ c hc
   have hσ : (translate A₀ σ).IsSolution hs hLC (η₀ + ∑ i, a i • β i) :=
