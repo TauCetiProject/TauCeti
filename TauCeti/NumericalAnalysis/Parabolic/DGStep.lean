@@ -578,6 +578,24 @@ theorem IsDGStep.integral_inner_dgPoly (hc : IsDGStep A k g U₀ c) (d : Fin q �
   simpa only [inner_add_left, real_inner_smul_left, mul_assoc,
     intervalIntegral.integral_const_mul] using heq l (d l)
 
+/-- The inner product of a DG polynomial with a fixed vector is the scalar polynomial
+whose coefficients are the corresponding inner products. -/
+theorem dgPoly_inner_eq_eval (c : Fin q → S) (ψ : S) (τ : ℝ) :
+    ⟪dgPoly c τ, ψ⟫_ℝ =
+      ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪c i, ψ⟫_ℝ) : ℝ[X]).eval τ := by
+  simpa only [innerSL_apply_apply, real_inner_comm _ ψ] using
+    (map_dgPoly (innerSL ℝ ψ) c τ).trans (eval_degreeLTEquiv_symm _ τ).symm
+
+/-- The derivative of the scalar polynomial obtained by taking inner products of DG
+coefficients evaluates to the inner product of the DG derivative with the fixed vector. -/
+theorem dgPolyDeriv_inner_eq_eval (c : Fin q → S) (ψ : S) (τ : ℝ) :
+    ⟪dgPolyDeriv c τ, ψ⟫_ℝ =
+      ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪c i, ψ⟫_ℝ) : ℝ[X]).derivative.eval τ := by
+  have hi := (innerSL ℝ ψ).hasFDerivAt.comp_hasDerivAt τ (hasDerivAt_dgPoly c τ)
+  simp only [Function.comp_def, innerSL_apply_apply, real_inner_comm _ ψ] at hi
+  rw [funext (dgPoly_inner_eq_eval c ψ)] at hi
+  exact hi.unique (Polynomial.hasDerivAt _ _)
+
 /-- A DG equation tested in a left eigenmode of the spatial operator gives the scalar
 upwind form, with arbitrary scalar polynomial tests of degree less than `q`. -/
 theorem IsDGStep.dgHeatForm_inner (hc : IsDGStep A k g U₀ c) {ψ : S} {lam : ℝ}
@@ -590,13 +608,9 @@ theorem IsDGStep.dgHeatForm_inner (hc : IsDGStep A k g U₀ c) {ψ : S} {lam : �
     simpa only [Fin.val_mk, pow_zero, mul_one, real_inner_comm ψ] using hg ⟨0, hq⟩ ψ
   let P : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
   have hEval (t : ℝ) : (P : ℝ[X]).eval t = ⟪ψ, dgPoly c t⟫_ℝ := by
-    simpa only [innerSL_apply_apply] using
-      (eval_degreeLTEquiv_symm _ t).trans (map_dgPoly (innerSL ℝ ψ) c t).symm
+    simpa only [real_inner_comm ψ] using (dgPoly_inner_eq_eval c ψ t).symm
   have hDeriv (t : ℝ) : (P : ℝ[X]).derivative.eval t = ⟪ψ, dgPolyDeriv c t⟫_ℝ := by
-    have hd := (P : ℝ[X]).hasDerivAt t
-    rw [funext hEval] at hd
-    simpa only [Function.comp_def, innerSL_apply_apply] using
-      hd.unique ((innerSL ℝ ψ).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_dgPoly c t))
+    simpa only [real_inner_comm ψ] using (dgPolyDeriv_inner_eq_eval c ψ t).symm
   let B : ℝ[X] →ₗ[ℝ] ℝ := dgHeatForm (k * lam) P -
     k • intervalIntegralMulEval hload - ⟪ψ, U₀⟫_ℝ • leval 0
   have hB := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff B).2 (fun i hi ↦ by
@@ -739,25 +753,6 @@ theorem isDGStep_one_iff [CompleteSpace S] {g : ℝ → S} {U₀ : S} {c : Fin 1
     intervalIntegral.integral_const, sub_zero, reduceIte]
   rw [← sub_eq_iff_eq_add]
   abel_nf
-
-/-- The inner product of a DG polynomial with a fixed vector is the scalar polynomial
-whose coefficients are the corresponding inner products. -/
-theorem dgPoly_inner_eq_eval (c : Fin q → S) (ψ : S) (τ : ℝ) :
-    ⟪dgPoly c τ, ψ⟫_ℝ =
-      ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪c i, ψ⟫_ℝ) : ℝ[X]).eval τ := by
-  rw [eval_eq_sum_degreeLTEquiv (Subtype.prop _), dgPoly_apply, sum_inner,
-    LinearEquiv.apply_symm_apply]
-  simp only [real_inner_smul_left, mul_comm]
-
-/-- The derivative of the scalar polynomial obtained by taking inner products of DG
-coefficients evaluates to the inner product of the DG derivative with the fixed vector. -/
-theorem dgPolyDeriv_inner_eq_eval (c : Fin q → S) (ψ : S) (τ : ℝ) :
-    ⟪dgPolyDeriv c τ, ψ⟫_ℝ =
-      ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪c i, ψ⟫_ℝ) : ℝ[X]).derivative.eval τ := by
-  have hi := (innerSL ℝ ψ).hasFDerivAt.comp_hasDerivAt τ (hasDerivAt_dgPoly c τ)
-  simp only [Function.comp_def, innerSL_apply_apply, real_inner_comm _ ψ] at hi
-  rw [funext (dgPoly_inner_eq_eval c ψ)] at hi
-  exact hi.unique (Polynomial.hasDerivAt _ _)
 
 /-- A homogeneous DG step from zero has zero component along every eigenvector of the
 symmetric operator whose eigenvalue multiplied by the step length is nonnegative. -/

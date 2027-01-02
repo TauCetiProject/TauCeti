@@ -209,15 +209,15 @@ theorem exists_norm_dgPoly_add_norm_le (q : ℕ) :
     simp [d, hd', map_dgPoly]
   obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 zero_le_one)
     (continuous_dgPoly c).norm.continuousOn (s := Icc (0 : ℝ) 1)
-  obtain ⟨t₁, ht₁, hmax'⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 zero_le_one)
-    (continuous_dgPoly d).norm.continuousOn (s := Icc (0 : ℝ) 1)
   have hs : ∀ t ∈ Icc (0 : ℝ) 1, ‖dgPoly c t‖ ≤ ‖dgPoly c t₀‖ := fun t ht ↦ hmax ht
-  have hζ : ∀ t ∈ Icc (0 : ℝ) 1, ‖dgPoly d t‖ ≤ ‖dgPoly d t₁‖ := fun t ht ↦ hmax' ht
-  have hres := hc.norm_residual_le hN hd (fun t ht ↦ (hinv S d t ht).1) ht₁
+  set ζ := K ^ 2 * (‖dgPoly c 0‖ + (‖x‖ + N)) with hζ_def
+  have hζ0 : 0 ≤ ζ := by positivity
+  have hζ : ∀ t ∈ Icc (0 : ℝ) 1, ‖dgPoly d t‖ ≤ ζ := fun t ht ↦
+    hc.norm_residual_le hN hd (fun t ht ↦ (hinv S d t ht).1) ht
   have hgrow := norm_sq_dgPoly_le hk hA hs (fun t ht ↦ (hd t).symm ▸ hζ t ht) ht₀
   have hinit := hc.norm_sq_dgPoly_zero_le hk hA hN hs
   have hsum := add_le_of_energy_bounds (norm_nonneg (dgPoly c 0)) (norm_nonneg (dgPoly c t₀))
-    (norm_nonneg _) (add_nonneg (norm_nonneg x) hN0) (sq_nonneg K) hres hgrow <| by
+    hζ0 (add_nonneg (norm_nonneg x) hN0) (sq_nonneg K) hζ_def.le hgrow <| by
       nlinarith [mul_nonneg hN0 (norm_nonneg (dgPoly c 0)),
         mul_nonneg (norm_nonneg x) (norm_nonneg (dgPoly c t₀))]
   have hint : ∫ t in (0 : ℝ)..1, ‖dgPoly c t‖ ≤ ‖dgPoly c t₀‖ := by
@@ -226,12 +226,12 @@ theorem exists_norm_dgPoly_add_norm_le (q : ℕ) :
       (intervalIntegrable_const (c := ‖dgPoly c t₀‖)) hs
     simpa using h
   have hderiv := ((hinv S c τ hτ).2).trans (mul_le_mul_of_nonneg_left hint hK)
-  have hAU : ‖k • A (dgPoly c τ)‖ ≤ ‖dgPoly d t₁‖ + K * ‖dgPoly c t₀‖ := by
+  have hAU : ‖k • A (dgPoly c τ)‖ ≤ ζ + K * ‖dgPoly c t₀‖ := by
     rw [← add_sub_cancel_left (dgPolyDeriv c τ) (k • A (dgPoly c τ)), ← hd]
     exact (norm_sub_le _ _).trans (add_le_add (hζ τ hτ) hderiv)
   calc ‖dgPoly c τ‖ + ‖k • A (dgPoly c τ)‖
-      ≤ (1 + K) * (‖dgPoly c t₀‖ + ‖dgPoly d t₁‖) := by
-        nlinarith [hs τ hτ, mul_nonneg hK (norm_nonneg (dgPoly d t₁))]
+      ≤ (1 + K) * (‖dgPoly c t₀‖ + ζ) := by
+        nlinarith [hs τ hτ, mul_nonneg hK hζ0]
     _ ≤ (1 + K) * ((4 + 8 * K ^ 2 + 3 * (K ^ 2 * (5 + 8 * K ^ 2))) * (‖x‖ + N)) := by gcongr
     _ = _ := by ring
 
