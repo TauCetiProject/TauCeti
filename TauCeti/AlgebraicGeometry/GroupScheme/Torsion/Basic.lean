@@ -326,6 +326,21 @@ theorem torsionPointsMulEquiv_symm_apply_torsionι
     (torsionPointsMulEquiv G n Z).symm x ≫ torsionι G n = x :=
   kernelPointsMulEquiv_symm_apply_ι _ Z _
 
+/-- A homomorphism of points killed by `n`, lifted to the points of `G[n]`.
+The parameter scheme and the source group are arbitrary. -/
+noncomputable def torsionSections {A : Type*} [Group A]
+    (φ : A →* (Z ⟶ G.X)) (hφ : ∀ a, φ a ^ n = 1) :
+    A →* (Z ⟶ (torsion G n).X) :=
+  (torsionPointsMulEquiv G n Z).symm.toMonoidHom.comp
+    (φ.codRestrict _ hφ)
+
+/-- The lifted homomorphism recovers the prescribed points after inclusion into `G`. -/
+@[reassoc (attr := simp)]
+theorem torsionSections_torsionι {A : Type*} [Group A]
+    (φ : A →* (Z ⟶ G.X)) (hφ : ∀ a, φ a ^ n = 1) (a : A) :
+    torsionSections G n Z φ hφ a ≫ torsionι G n = φ a := by
+  exact torsionPointsMulEquiv_symm_apply_torsionι G n Z _
+
 variable {G n} in
 /-- An isomorphism `G[n] ≅ H[m]` of group schemes over `S` identifies the `n`-torsion of the points
 of `G` with values in `Z` with the `m`-torsion of the points of `H` with values in `Z`. -/

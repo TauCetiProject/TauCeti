@@ -113,7 +113,7 @@ read through `toEllipticCurveGeomIso`. -/
 theorem toAdd_toEllipticCurveGeomPointsMulEquiv
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (toEllipticCurveGeom W).structureMap) :
     (W.toEllipticCurveGeomPointsMulEquiv x).toAdd =
-      W.projModelPointsEquiv ⟨x.left ≫ (toEllipticCurveGeomIso W).hom, by simpa using x.w⟩ := by
+      W.projModelPointsEquiv ⟨x.left ≫ (toEllipticCurveGeomIso W).hom, by simp⟩ := by
   -- `Hom.mulEquivCongrRight` is composition with `(toEllipticCurveGeomOverIso W).hom`; its `simps`
   -- lemma is stated on the carrier of a `MonCat` object, so it does not rewrite a morphism
   have h : Hom.mulEquivCongrRight (toEllipticCurveGeomOverIso W) _ x =

@@ -340,6 +340,15 @@ theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g :
   exact Sigma.hom_ext _ _ fun a ↦ by
     simpa only [Sigma.ι_comp_desc_assoc, Over.comp_left] using congrArg (·.left) (hfg a)
 
+/-- The sections splitting a monoid scheme take distinct values at every base point. -/
+theorem left_apply_injective (s : S) : Function.Injective fun a ↦ (φ a).left s := by
+  have := h.isIso
+  intro a b hab
+  have hab' : Sigma.ι (fun _ : A ↦ S) a s = Sigma.ι (fun _ : A ↦ S) b s := by
+    apply (Sigma.desc fun a ↦ (φ a).left).isOpenEmbedding.injective
+    simpa only [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc] using hab
+  exact congrArg Sigma.fst ((AlgebraicGeometry.sigmaι_eq_iff _ _ _ _ _).mp hab')
+
 /-- Every point of a monoid scheme split by `φ` lies on one of the sections `φ a`. -/
 theorem exists_left_apply_eq (z : G.left) : ∃ (a : A) (s : S), (φ a).left s = z := by
   have := h.isIso
@@ -393,6 +402,27 @@ theorem comp_desc (y : A → (𝟙_ (Over S) ⟶ H)) (a : A) : φ a ≫ h.desc y
 theorem eq_desc_iff {f : G ⟶ H} {y : A → (𝟙_ (Over S) ⟶ H)} :
     f = h.desc y ↔ ∀ a, φ a ≫ f = y a :=
   ⟨fun hf a ↦ by rw [hf, comp_desc], fun hf ↦ h.hom_ext fun a ↦ by rw [hf, comp_desc]⟩
+
+/-- A morphism defined by sections out of a split monoid scheme is an isomorphism exactly
+when its target is split by the prescribed sections. -/
+theorem isIso_desc_iff [MonObj H] (ψ : A →* (𝟙_ (Over S) ⟶ H)) :
+    IsIso (h.desc ψ) ↔ IsSplitBy ψ := by
+  have := h.isIso
+  have hd : (Sigma.desc fun a ↦ (φ a).left) ≫ (h.desc ψ).left =
+      Sigma.desc fun a ↦ (ψ a).left := by
+    apply Sigma.hom_ext
+    intro a
+    simpa only [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Over.comp_left] using
+      congrArg Over.Hom.left (h.comp_desc ψ a)
+  rw [isSplitBy_iff, ← hd]
+  constructor
+  · intro hdesc
+    infer_instance
+  · intro hcomp
+    have : IsIso (h.desc ψ).left := IsIso.of_isIso_comp_left
+      (Sigma.desc fun a ↦ (φ a).left) (h.desc ψ).left
+    have : IsIso ((Over.forget S).map (h.desc ψ)) := by rwa [Over.forget_map]
+    exact isIso_of_reflects_iso (h.desc ψ) (Over.forget S)
 
 /-- **Homomorphisms out of a split monoid scheme.** A morphism `f` from a monoid scheme split by `φ`
 to a monoid scheme is a homomorphism exactly when `a ↦ φ a ≫ f` is one. -/
