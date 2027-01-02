@@ -34,6 +34,8 @@ structure of that derivative.
 ## Main results
 
 * `TauCeti.softmax_const`: the softmax of a constant score vector is uniform.
+* `TauCeti.softmax_eq_one_of_subsingleton`: on an index type with at most one point the
+  softmax is `1`.
 * `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
 * `TauCeti.softmax_le_exp_sub`: `softmax z j ≤ exp (z j - z i)` for all indices `i` and `j`.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
@@ -113,6 +115,12 @@ theorem sum_softmax [Nonempty ι] (z : ι → ℝ) : ∑ i, softmax z i = 1 := b
   simp_rw [softmax_apply]
   rw [← Finset.sum_div]
   exact div_self (Finset.univ.sum_exp_pos Finset.univ_nonempty z).ne'
+
+/-- On an index type with at most one point the softmax is the constant `1`. -/
+theorem softmax_eq_one_of_subsingleton [Subsingleton ι] (z : ι → ℝ) : softmax z = 1 := by
+  funext i
+  have : Nonempty ι := ⟨i⟩
+  rw [Pi.one_apply, ← sum_softmax z, Fintype.sum_subsingleton _ i]
 
 /-- The softmax does not change when the same constant is added to every score. -/
 @[simp]
