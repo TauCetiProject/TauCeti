@@ -84,7 +84,7 @@ theorem differentiable_comp_update_const {f : (ι → ℂ) → E} (i : ι) (ζ :
     Differentiable ℂ fun z ↦ f (update z i ζ) :=
   differentiableOn_univ.1 <| hf.comp
     (fun z _ ↦ ((hasFDerivAt_const ζ z).update_self i).differentiableAt.differentiableWithinAt)
-    fun z _ ↦ update_self i ζ z
+    fun z _ ↦ Set.mem_ofPred.mpr (update_self i ζ z)
 
 /-- The partial derivative `∂ᵢ f (z)` is the derivative of `f` restricted to the line through `z`
 parallel to the `i`-th coordinate axis. -/
@@ -160,7 +160,7 @@ theorem partialDeriv_comp_update_of_ne {i j : ι} (hji : j ≠ i) (ζ : ℂ)
   ext z
   have hf' : DifferentiableOn ℂ f {w | w i = ζ} := fun w hw ↦ by
     have h := hf w
-    rw [← show w i = ζ from hw, update_eq_self] at h
+    rw [← Set.mem_ofPred.mp hw, update_eq_self] at h
     exact h.differentiableWithinAt
   rw [partialDeriv_eq_deriv_update (differentiable_comp_update_const i ζ hf' z),
     partialDeriv_eq_deriv_update (hf z), update_of_ne hji]
@@ -182,7 +182,8 @@ theorem partialDeriv_fun_smul_self {R : Type*} [NormedRing R] [NormedAlgebra ℂ
     congr($h (Pi.single i 1))
 
 /-- A factor depending only on the `i`-th variable is a constant for `∂ⱼ` with `j ≠ i`:
-`∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`, for `c` differentiable wherever it is nonzero. This needs no
+`∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`, for `c` with values in a normed division algebra over `ℂ` and
+differentiable wherever it is nonzero. This needs no
 differentiability of `f`, as `∂ⱼ` vanishes by convention where a function is not differentiable. -/
 theorem partialDeriv_fun_smul_of_ne {R : Type*} [NormedDivisionRing R] [NormedAlgebra ℂ R]
     [Module R E] [IsBoundedSMul R E] [IsScalarTower ℂ R E] {c : ℂ → R}
@@ -205,7 +206,8 @@ theorem partialDeriv_fun_smul_of_ne {R : Type*} [NormedDivisionRing R] [NormedAl
         fderiv_zero_of_not_differentiableAt hf]
 
 /-- A factor depending only on the `i`-th variable commutes with the iterated partial derivatives
-`∂ⱼ^m` in another variable `j ≠ i`, if it is differentiable wherever it is nonzero. -/
+`∂ⱼ^m` in another variable `j ≠ i`, if it takes values in a normed division algebra over `ℂ` and is
+differentiable wherever it is nonzero. -/
 theorem iterate_partialDeriv_fun_smul_of_ne {R : Type*} [NormedDivisionRing R]
     [NormedAlgebra ℂ R] [Module R E] [IsBoundedSMul R E] [IsScalarTower ℂ R E] {c : ℂ → R}
     (hc : ∀ s, c s ≠ 0 → DifferentiableAt ℂ c s)

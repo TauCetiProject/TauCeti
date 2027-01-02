@@ -21,9 +21,7 @@ sorted eigenvalue vector `λ(A)` lies in `Γ`, with gradient `∇F_f(A)`
 operator:
 
 * the domain `{A | λ(A) ∈ Γ}` is open (`Matrix.isOpen_setOf_eigenvalues₀_mem`, as `Γ` is open),
-  and `F_f` is `C¹` on it (Lewis's theorem,
-  `Matrix.contDiffOn_spectralFunction_iff`), applied to the symmetric extension of `f` by `0`
-  off `Γ`;
+  and `F_f` is `C¹` on it (Lewis's theorem, `Matrix.contDiffOn_spectralFunction_iff`);
 * `∇F_f(A)` is positive definite (ellipticity);
 * Euler's identity `Re tr(∇F_f(A) A) = F_f(A)`, and `∇ log F_f = ∇F_f / F_f`;
 * `F_f` is concave on its domain when the pair is concave;
@@ -64,14 +62,9 @@ namespace TauCeti.IsAdmissiblePair
 theorem contDiffOn_spectralFunction (h : IsAdmissiblePair Γ f) :
     ContDiffOn ℝ 1 (fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
       f B.property.isHermitian.eigenvalues₀)
-      {B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | B.property.isHermitian.eigenvalues₀ ∈ Γ} := by
-  have hgC : ContDiffOn ℝ 1 (Γ.indicator f) Γ :=
-    h.contDiffOn.congr fun μ hμ ↦ Set.indicator_of_mem hμ f
-  exact ((Matrix.contDiffOn_spectralFunction_iff h.indicator_apply_comp_perm
-    h.isAdmissibleCone.isOpen (fun σ _ hμ ↦ h.isAdmissibleCone.comp_perm_mem σ hμ)).2 hgC).congr
-    fun B hB ↦ by
-      have hμ : B.property.isHermitian.eigenvalues₀ ∈ Γ := hB
-      exact (Set.indicator_of_mem hμ f).symm
+      {B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | B.property.isHermitian.eigenvalues₀ ∈ Γ} :=
+  (Matrix.contDiffOn_spectralFunction_iff (fun σ _ hμ ↦ h.apply_comp_perm σ hμ)
+    h.isAdmissibleCone.isOpen fun σ _ hμ ↦ h.isAdmissibleCone.comp_perm_mem σ hμ).2 h.contDiffOn
 
 /-- **Ellipticity of the operator**: the gradient `∇F_f(A)` of the operator of an admissible pair
 is positive definite at every Hermitian `A` with `λ(A) ∈ Γ`. -/

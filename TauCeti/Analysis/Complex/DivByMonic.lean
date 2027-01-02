@@ -389,7 +389,9 @@ private theorem norm_listQuot_le [Fintype ι] [CompleteSpace E] {r R M : ℝ}
       (fun w hw ↦ norm_partialDslope_le
         (differentiable_comp_update w i hf.differentiableOn).differentiableOn
         (hl ζ List.mem_cons_self) hrR hM hw)
-    calc ‖listQuot i f (ζ :: l) z‖ ≤ (2 / (R - r)) ^ l.length * (2 * M / (R - r)) := this
+    rw [listQuot_cons]
+    calc ‖listQuot i (partialDslope i f ζ) l z‖ ≤
+          (2 / (R - r)) ^ l.length * (2 * M / (R - r)) := this
       _ = (2 / (R - r)) ^ (ζ :: l).length * M := by
         rw [List.length_cons, pow_succ]
         ring

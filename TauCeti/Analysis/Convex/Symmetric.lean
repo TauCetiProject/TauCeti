@@ -17,9 +17,9 @@ import TauCeti.LinearAlgebra.Pi.Swap
 Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates and let `f : ℝⁿ → ℝ` be concave
 and symmetric on `Γ`. Comparing `f(μ)` with `f` at the transposition of two coordinates of
 `μ ∈ Γ` through the tangent inequality shows that the partial derivatives of `f` are ordered
-opposite to the coordinates: `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)` whenever `μⱼ < μᵢ`. If `f` is symmetric on all of
-`ℝⁿ`, partial derivatives in tied coordinates agree as well, so at an antitone point `μ` the
-partial derivatives `k ↦ ∂ₖ f(μ)` are nondecreasing.
+opposite to the coordinates: `∂ᵢ f(μ) ≤ ∂ⱼ f(μ)` whenever `μⱼ < μᵢ`. If `f` is also
+symmetric near `μ`, partial derivatives in tied coordinates agree as well, so at an antitone point
+`μ` the partial derivatives `k ↦ ∂ₖ f(μ)` are nondecreasing.
 
 This is the step of Spruck's proof of the concavity of spectral functions that orders the
 gradient of `f` at a sorted eigenvalue vector.
@@ -38,7 +38,7 @@ gradient of `f` at a sorted eigenvalue vector.
 
 public section
 
-open TauCeti
+open TauCeti Topology
 
 variable {ι : Type*} [Finite ι] [DecidableEq ι] {Γ : Set (ι → ℝ)} {f : (ι → ℝ) → ℝ}
 
@@ -65,14 +65,15 @@ theorem ConcaveOn.fderiv_apply_single_le_of_lt (hf : ConcaveOn ℝ Γ f)
 
 /-- **The partial derivatives of a symmetric concave function at an antitone point are
 nondecreasing.** Let `Γ ⊆ ℝⁿ` be invariant under permutations of the coordinates, and let `f` be
-symmetric on all of `ℝⁿ` and concave on `Γ`. If `μ ∈ Γ` is antitone, then `k ↦ ∂ₖ f(μ)` is
-monotone. Symmetry off `Γ` is needed for the coordinates where `μ` is tied. -/
+symmetric and concave on `Γ`. If `μ ∈ Γ` is antitone and `f` is also symmetric near `μ`, then
+`k ↦ ∂ₖ f(μ)` is monotone. Symmetry near `μ` is used for the coordinates where `μ` is tied; it
+follows from symmetry on `Γ` if `Γ` is a neighbourhood of `μ`. -/
 theorem ConcaveOn.monotone_fderiv_apply_single [Preorder ι] (hf : ConcaveOn ℝ Γ f)
     (hΓσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, μ ∘ σ ∈ Γ)
-    (hfσ : ∀ σ : Equiv.Perm ι, ∀ μ, f (μ ∘ σ) = f μ) {μ : ι → ℝ} (hμ : μ ∈ Γ)
-    (hanti : Antitone μ) :
+    (hfσ : ∀ σ : Equiv.Perm ι, ∀ μ ∈ Γ, f (μ ∘ σ) = f μ) {μ : ι → ℝ}
+    (hfμ : ∀ σ : Equiv.Perm ι, (fun ν ↦ f (ν ∘ σ)) =ᶠ[𝓝 μ] f) (hμ : μ ∈ Γ) (hanti : Antitone μ) :
     Monotone fun k ↦ fderiv ℝ f μ (Pi.single k 1) := by
   intro i j hij
   rcases (hanti hij).lt_or_eq with hlt | heq
-  · exact hf.fderiv_apply_single_le_of_lt hΓσ (fun σ ν _ ↦ hfσ σ ν) hμ hlt
-  · exact (fderiv_apply_single_eq_of_comp_swap (.of_forall fun ν ↦ hfσ _ ν) heq.symm 1).le
+  · exact hf.fderiv_apply_single_le_of_lt hΓσ hfσ hμ hlt
+  · exact (fderiv_apply_single_eq_of_comp_swap (hfμ _) heq.symm 1).le

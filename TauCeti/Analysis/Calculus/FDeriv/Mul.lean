@@ -15,8 +15,8 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 `HasFDerivAt.smul_of_tvs` gives the product rule for a scalar function times a function into a
 normed space when the domain is a topological vector space, not necessarily normable, and
 `HasFDerivAt.mul_of_tvs` the one for functions into a commutative normed algebra. A scalar factor
-which is differentiable and nonzero at a point preserves and reflects differentiability there
-(`DifferentiableAt.fun_smul_iff_of_tvs`).
+with values in a normed division algebra which is differentiable and nonzero at a point preserves
+and reflects differentiability there (`DifferentiableAt.fun_smul_iff_of_tvs`).
 
 If a family `f` of elements of a normed algebra has locally constant square `f y * f y = c`, then
 differentiating the square shows that every derivative of `f` anticommutes with `f`:
@@ -52,18 +52,23 @@ theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedFiel
   -- Pair the remainders, since `HasFDerivAt.prodMk` needs a normed domain.
   have hp : HasFDerivAt (fun y ↦ (c y, f y)) (c'.prod f') x :=
     .of_isLittleOTVS (hc.isLittleOTVS.prodMk hf.isLittleOTVS)
-  refine ((isBoundedBilinearMap_smul.hasFDerivAt (𝕜 := 𝕜) (c x, f x)).comp x hp).congr_fderiv ?_
+  have h := (isBoundedBilinearMap_smul.hasFDerivAt (𝕜 := 𝕜) (c x, f x)).comp x hp
+  rw [Function.comp_def] at h
+  rw [Pi.smul_def']
+  refine h.congr_fderiv ?_
   ext v
   simp [IsBoundedBilinearMap.deriv_apply]
 
-/-- Multiplying by a scalar function which is differentiable and nonzero at `x` preserves and
-reflects differentiability at `x`, also on a topological vector space. -/
+/-- Multiplying by a scalar function with values in a normed division algebra over the base field,
+differentiable and nonzero at `x`, preserves and reflects differentiability at `x`, also on a
+topological vector space. -/
 theorem DifferentiableAt.fun_smul_iff_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedField 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedDivisionRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
     [Module 𝕜' F] [IsBoundedSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {a : E → 𝕜'} {f : E → F} {x : E}
     (ha : DifferentiableAt 𝕜 a x) (h₀ : a x ≠ 0) :
     DifferentiableAt 𝕜 (fun y ↦ a y • f y) x ↔ DifferentiableAt 𝕜 f x := by
+  simp_rw [← Pi.smul_apply']
   refine ⟨fun h ↦ ?_, fun hf ↦ (ha.hasFDerivAt.smul_of_tvs hf.hasFDerivAt).differentiableAt⟩
   have hinv : DifferentiableAt 𝕜 (fun y ↦ (a y)⁻¹) x :=
     DifferentiableAt.comp x (g := Inv.inv) (differentiableAt_inv h₀) ha
@@ -77,7 +82,9 @@ theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField �
     [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f g : E → 𝔸} {f' g' : E →L[𝕜] 𝔸} {x : E}
     (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) :
     HasFDerivAt (f * g) (f x • g' + g x • f') x := by
-  refine (hf.smul_of_tvs hg).congr_fderiv ?_
+  have h := hf.smul_of_tvs hg
+  simp only [smul_eq_mul] at h
+  refine h.congr_fderiv ?_
   ext
   simp [mul_comm]
 

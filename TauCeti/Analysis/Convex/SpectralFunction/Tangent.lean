@@ -61,8 +61,8 @@ Theorem 1.4). Let `Γ ⊆ ℝⁿ`, for `n` the size of the matrices, be invarian
 the coordinates, and let `f` be symmetric on all of `ℝⁿ` and concave on `Γ`. If `S` and `T` are
 Hermitian matrices with `λ(S), λ(T) ∈ Γ` and `f` is differentiable at `λ(S)`, then the spectral
 function `F_f(A) = f(λ(A))` satisfies `F_f(T) - F_f(S) ≤ DF_f(S)(T - S)`. Symmetry of `f` off `Γ`
-is needed: it is the hypothesis of Lewis's derivative formula, and without it `F_f` may fail to be
-differentiable at `S`. -/
+is used only near `λ(S)`, where it is the hypothesis of Lewis's derivative formula; without it `F_f`
+may fail to be differentiable at `S`. -/
 theorem sub_le_fderiv_spectralFunction {Γ : Set (Fin (Fintype.card ι) → ℝ)}
     (hΓσ : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ ∈ Γ, μ ∘ σ ∈ Γ)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
@@ -77,7 +77,7 @@ theorem sub_le_fderiv_spectralFunction {Γ : Set (Fin (Fintype.card ι) → ℝ)
   set hT : (T : Matrix ι ι 𝕜).IsHermitian := T.property.isHermitian
   set w : Fin (Fintype.card ι) → ℝ := fun k ↦ fderiv ℝ f hS.eigenvalues₀ (Pi.single k 1)
   obtain ⟨u, hu⟩ := hS.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  rw [fderiv_spectralFunction_selfAdjoint_apply hfσ S hd u hu]
+  rw [fderiv_spectralFunction_selfAdjoint_apply S (fun σ ↦ .of_forall (hfσ σ)) hd u hu]
   -- The diagonal entries of `T - S` in the eigenbasis of `S`.
   have hdiag (k : Fin (Fintype.card ι)) :
       RCLike.re (star ⇑(u k) ⬝ᵥ (((T - S : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
@@ -97,7 +97,8 @@ theorem sub_le_fderiv_spectralFunction {Γ : Set (Fin (Fintype.card ι) → ℝ)
   have hSH :=
     (isSymmetric_toEuclideanLin_iff.mpr hT).sum_mul_re_inner_apply_self_le_sum_mul_eigenvalues
       finrank_euclideanSpace u (c := -w)
-      (hf.monotone_fderiv_apply_single hΓσ hfσ hSΓ hS.eigenvalues₀_antitone).neg
+      (hf.monotone_fderiv_apply_single hΓσ (fun σ ν _ ↦ hfσ σ ν) (fun σ ↦ .of_forall (hfσ σ)) hSΓ
+        hS.eigenvalues₀_antitone).neg
   -- The tangent inequality for `f` at `λ(S)`, with the derivative written in coordinates.
   have htan := hf.neg.add_le_of_hasFDerivWithinAt hSΓ hTΓ hd.hasFDerivAt.neg.hasFDerivWithinAt
   have hlin (ν : Fin (Fintype.card ι) → ℝ) : fderiv ℝ f hS.eigenvalues₀ ν = ∑ k, w k * ν k := by

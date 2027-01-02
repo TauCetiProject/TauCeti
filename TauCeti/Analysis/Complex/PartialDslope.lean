@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Complex.PartialDeriv
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Calculus.DSlope.Analytic
-import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Calculus.DSlope.Integral
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IteratedDeriv
@@ -33,8 +32,9 @@ how an entire function is divided by `P(zᵢ)` with a remainder that is a polyno
 first step of Schwarz's lemma for Cartesian products in the transcendence method of Schneider,
 Lang and Baker.
 
-For entire `f` the quotient is again entire, being a coordinate divided difference of an analytic
-function (`TauCeti.analyticAt_dslope_update`). It also has the integral representation
+For entire `f` in finitely many variables with values in a complete space the quotient is again
+entire, being a coordinate divided difference of an analytic function
+(`TauCeti.analyticAt_dslope_update`). For complete `E` it also has the integral representation
 `g z = ∫₀¹ ∂ᵢ f (z with zᵢ replaced by ζ + t (zᵢ - ζ)) dt`. The quotient is moreover controlled in
 size and in degree:
 
@@ -57,8 +57,9 @@ size and in degree:
 * `TauCeti.eq_partialDslope`: a function with the property of `g` in
   `TauCeti.add_sub_smul_partialDslope`, continuous along the `i`-th coordinate on the hyperplane
   `zᵢ = ζ`, is `g`.
-* `TauCeti.partialDslope_eq_integral`: the integral representation of `g`.
-* `TauCeti.differentiable_partialDslope`: `g` is entire when `f` is.
+* `TauCeti.partialDslope_eq_integral`: the integral representation of `g`, for complete `E`.
+* `TauCeti.differentiable_partialDslope`: `g` is entire when `f` is, for finite `ι` and complete
+  `E`.
 * `TauCeti.norm_apply_update_le`, `TauCeti.norm_partialDslope_le`: the bounds `‖f₀‖ ≤ M` and
   `‖g‖ ≤ 2 M / (R - r)` on the polydisc of radius `R`.
 * `TauCeti.partialDeriv_partialDslope_of_ne`, `TauCeti.iterate_partialDeriv_partialDslope_of_ne`:
@@ -124,6 +125,7 @@ theorem partialDslope_of_ne (h : z i ≠ ζ) :
 
 /-- On the hyperplane `z i = ζ`, the divided difference of a function differentiable at `z` is
 its partial derivative in the `i`-th variable. -/
+@[simp]
 theorem partialDslope_of_eq (hf : DifferentiableAt ℂ f z) (h : z i = ζ) :
     partialDslope i f ζ z = partialDeriv i f z := by
   rw [partialDslope_apply, h, dslope_same, ← h, partialDeriv_eq_deriv_update hf]
@@ -150,9 +152,9 @@ theorem eq_partialDslope {g : (ι → ℂ) → E}
     (.of_forall hg)
     (.of_forall fun w ↦ sub_eq_of_eq_add' (hfg w).symm)).eq_of_nhds.symm
 
-/-- **Integral representation of the divided difference.** For `f` differentiable at the points
-`update z i s` with `s` in an open set `U` containing the segment from `ζ` to `z i`,
-`partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
+/-- **Integral representation of the divided difference.** For `f` with values in a complete space,
+differentiable at the points `update z i s` with `s` in an open set `U` containing the segment from
+`ζ` to `z i`, `partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
 theorem partialDslope_eq_integral [CompleteSpace E] (i : ι) (ζ : ℂ) (z : ι → ℂ)
     {U : Set ℂ} (hU : IsOpen U) (hzU : segment ℝ ζ (z i) ⊆ U)
     (hf : ∀ s ∈ U, DifferentiableAt ℂ f (update z i s)) :
@@ -169,12 +171,16 @@ theorem partialDslope_eq_integral [CompleteSpace E] (i : ι) (ζ : ℂ) (z : ι 
   simp only [Complex.real_smul]
   exact (hasDerivAt_comp_update (hf _ hs)).deriv
 
-/-- **The divided difference of an entire function is entire.** -/
+/-- **The divided difference of an entire function is entire**, for functions of finitely many
+variables with values in a complete space. -/
 theorem differentiable_partialDslope [Finite ι] [CompleteSpace E] (hf : Differentiable ℂ f)
     (i : ι) (ζ : ℂ) : Differentiable ℂ (partialDslope i f ζ) := by
   have := Fintype.ofFinite ι
   have ha (x : ι → ℂ) : AnalyticAt ℂ f x :=
     hf.differentiableOn.analyticAt_of_finiteDimensional Filter.univ_mem
+  have hg : partialDslope i f ζ = fun z ↦ dslope (fun s ↦ f (update z i s)) ζ (z i) :=
+    funext (partialDslope_apply i f ζ)
+  rw [hg]
   exact fun x ↦ (analyticAt_dslope_update i ζ (ha x) (ha _)).differentiableAt
 
 /-! ### Size on polydiscs -/
