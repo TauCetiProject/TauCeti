@@ -36,6 +36,8 @@ which `k` receives, such as those for the classical groups, determine the absolu
 
 * `TauCeti.SplitMaximalTorus.characterEquiv_mem_absoluteRoots_iff`: the absolute roots.
 * `TauCeti.SplitMaximalTorus.exists_mem_absoluteWeylGroup`: the absolute Weyl group.
+* `TauCeti.SplitMaximalTorus.toMul_characterEquiv_eq_groupLikeBaseChange_iff`: the restriction to
+  `T` of a character of `G` over `k`.
 
 ## References
 
@@ -79,6 +81,20 @@ theorem val_characterEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
   -- the inclusion functor and the bundling of the character group.
   rfl
 
+/-- **Restricting a character over the ground field to a split maximal torus**: the character of the
+torus obtained from a character `χ` of `G` is that of `x` exactly when the coordinate map of the
+torus sends `χ` to the monomial of `x`. -/
+theorem toMul_characterEquiv_eq_groupLikeBaseChange_iff {x : ULift.{u} (Fin r) →₀ ℤ}
+    {χ : GroupLike k H.obj} :
+    (T.characterEquiv x).toMul = groupLikeBaseChange
+        ((CommHopfAlgCat.mkQuotient H.obj T.definingIdeal).hom.mapGroupLike χ) ↔
+      T.coordinateMap.hom (χ : H.obj) = MonoidAlgebra.single (Multiplicative.ofAdd x) 1 := by
+  have hinj : Function.Injective T.coordinateIso.inv.hom.hom :=
+    (ConcreteCategory.bijective_of_isIso T.coordinateIso.inv).1
+  rw [← GroupLike.val_injective.eq_iff, val_characterEquiv, val_groupLikeBaseChange,
+    BialgHom.val_mapGroupLike, mkQuotient_apply_eq_coordinateIso_inv]
+  exact ((Module.FaithfullyFlat.tensorProduct_mk_injective _).comp hinj).eq_iff.trans eq_comm
+
 /-- The multiplicative form of `T.characterEquiv`, which relabels the characters. -/
 private noncomputable def characterMulEquiv : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃*
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T.definingIdeal) :=
@@ -121,13 +137,8 @@ private theorem characterRestriction_one_tmul
         exact T.val_characterEquiv m.toAdd
       rw [hm, TensorProduct.tmul_smul, ← hval]
       simp [Algebra.ofId_apply]
-  have hx := congrArg (fun f ↦ f.hom.hom x) <|
-    (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hx
-  -- After the rewriting, the two sides differ only in that `T.coordinateIso` presents the quotient
-  -- of `H.obj` bundled again from its underlying Hopf algebra, which is `H.obj` by definition.
-  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, ← hx]
+  rw [hev, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply,
+    mkQuotient_apply_eq_coordinateIso_inv]
 
 /-- **The absolute roots of a chosen split maximal torus are the nontrivial adjoint weights over the
 ground field.** -/

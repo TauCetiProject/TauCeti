@@ -12,6 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.Group.Equiv.Pow
+import TauCeti.Algebra.MonoidAlgebra.Finite
+import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 
 /-!
 # Detecting tori by geometric characters
@@ -19,9 +21,10 @@ import TauCeti.Algebra.Group.Equiv.Pow
 A group of multiplicative type is a torus exactly when its geometric character group is
 torsion-free. The criterion also applies to any chosen diagonalizable presentation over the
 algebraic closure, and to a closed diagonalizable subgroup given by a surjective coordinate map
-onto a group algebra. No perfectness assumption on the ground field is needed. A closed
-diagonalizable subgroup with torsion-free character group is a split torus, and every closed
-subgroup that is a split torus arises in this way from a free abelian group of finite rank.
+onto a group algebra. In the last case the character group of a torus is a free abelian group. No
+perfectness assumption on the ground field is needed. A closed diagonalizable subgroup with
+torsion-free character group is a split torus, and every closed subgroup that is a split torus
+arises in this way from a free abelian group of finite rank.
 
 ## References
 
@@ -81,6 +84,18 @@ theorem DiagonalizableGroup.torus_quotient_iff_isMulTorsionFree {J : HopfIdeal k
     torus_iff_isMulTorsionFree_of_baseChange_iso_coordinateRing G
       (DiagonalizableGroup.baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm,
     e.isMulTorsionFree_iff]
+
+/-- **The character group of a closed diagonalizable subgroup that is a torus is a free abelian
+group.** -/
+theorem DiagonalizableGroup.free_additive_of_torus_quotient {J : HopfIdeal k H} {X : Type*}
+    [CommGroup X] (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
+    (hJ : HopfIdeal.kerOfSurjective π hπ = J)
+    (h : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) :
+    Module.Free ℤ (Additive X) := by
+  have := (torus_quotient_iff_isMulTorsionFree π hπ hJ).mp h
+  have := Module.Finite.iff_addGroup_fg.mp
+    (MonoidAlgebra.finite_additive_of_surjective (f := π.toAlgHom) hπ)
+  exact Module.free_int_of_isAddTorsionFree _
 
 /-- **A closed diagonalizable subgroup is a split torus exactly when its character group is
 torsion-free.** In particular a closed diagonalizable subgroup that is a torus is a split torus. -/

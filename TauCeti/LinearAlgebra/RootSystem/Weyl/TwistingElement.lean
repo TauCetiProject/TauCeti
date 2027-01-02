@@ -38,6 +38,8 @@ transitively on the twisting elements, if there is one.
 
 * `RootPairing.Base.IsTwistingElement.coroot'_eq_height_flip`: a twisting element pairs with every
   coroot to the height of that coroot, as `ρ` does.
+* `RootPairing.Base.isTwistingElement_add_iff_of_mem`: translation by a weight which is fixed by the
+  action and killed by every coroot preserves the twisting elements.
 * `RootPairing.Base.IsTwistingElement.direction_twistingElements`: if there is a twisting element,
   then the twisting elements are a torsor under the weights which are fixed by the action and killed
   by every coroot. The torsor itself is Mathlib's `AffineSubspace.toAddTorsor`.
@@ -147,6 +149,14 @@ theorem IsTwistingElement.isTwistingElement_iff_sub_mem (h : b.IsTwistingElement
   refine ⟨fun σ ↦ ?_, fun i hi ↦ ?_⟩
   · rw [smul_add, h.smul_eq, ← weightRepresentation_apply, hfix σ]
   · rw [map_add, mem_corootKer.mp hker i, h.coroot'_eq_one i hi, zero_add]
+
+/-- **Translation by a weight which is fixed by the action and killed by every coroot** preserves
+the twisting elements. -/
+theorem isTwistingElement_add_iff_of_mem {x : M}
+    (hx : x ∈ (P.weightRepresentation ν).invariants ⊓ P.corootKer) :
+    b.IsTwistingElement ν (x + θ) ↔ b.IsTwistingElement ν θ :=
+  ⟨fun h ↦ h.isTwistingElement_iff_sub_mem.mpr (by simpa using neg_mem hx),
+    fun h ↦ h.isTwistingElement_iff_sub_mem.mpr (by simpa using hx)⟩
 
 variable (b ν) in
 /-- **The affine subspace of the twisting elements.** If there is a twisting element, its direction

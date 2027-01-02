@@ -54,6 +54,9 @@ for the inner forms of `G`.
   induced by conjugation through the identity of `G` are the Weyl group.
 * `TauCeti.AbsoluteRootData.exists_characterMulEquiv_weightEquiv_eq`: the isomorphisms of characters
   induced by conjugation come from equivalences of root data.
+* `TauCeti.AbsoluteRootData.mem_weylGroup_torusRestriction_iff`: the Weyl group of the torus over
+  the algebraic closure consists of the maps on characters given by the Weyl group of the root
+  datum.
 * `TauCeti.AbsoluteRootData.existsUnique_isConjugation_map_base_eq`: exactly one equivalence is
   induced by conjugation and matches the bases.
 * `TauCeti.AbsoluteRootData.comparison_self`, `TauCeti.AbsoluteRootData.comp_comparison` and
@@ -293,6 +296,23 @@ theorem exists_characterMulEquiv_weightEquiv_eq
       rw [characterMulAut_apply]
       exact D'.characterMulEquiv_reflection_mem_absoluteWeylGroup j) hroot
   exact ⟨f, by rw [hf, hg]⟩
+
+/-- **The Weyl group of the torus is the Weyl group of the root datum**: an automorphism of the
+characters of the torus lies in the Weyl group of the torus over the algebraic closure exactly when
+it is given by the weight map of an element of the Weyl group of the root datum. -/
+theorem mem_weylGroup_torusRestriction_iff
+    {w : MulAut (CommHopfAlgCat.geometricCharacterGroup
+      (CommHopfAlgCat.quotient H.obj D.torus))} :
+    w ∈ BialgHom.weylGroup D.torusRestriction D.torusRestriction_surjective ↔
+      ∃ f ∈ D.rootDatum.weylGroup, D.characterMulEquiv D f.weightEquiv = w := by
+  simp only [torusRestriction_def]
+  rw [← D.torus.absoluteWeylGroup_def D.isTorus]
+  refine ⟨fun hw ↦ ?_, ?_⟩
+  · obtain ⟨f, rfl⟩ := exists_characterMulEquiv_weightEquiv_eq
+      (HopfIdeal.isCharacterConjugation_self_iff.mpr hw)
+    exact ⟨f, D.characterMulEquiv_mem_absoluteWeylGroup_iff.mp hw, rfl⟩
+  · rintro ⟨f, hf, rfl⟩
+    exact D.characterMulEquiv_mem_absoluteWeylGroup_iff.mpr hf
 
 variable (D D' e) in
 /-- **Absolute root data of two groups which are isomorphic over the algebraic closure are

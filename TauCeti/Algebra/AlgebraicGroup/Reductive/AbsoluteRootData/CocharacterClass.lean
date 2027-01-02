@@ -152,12 +152,7 @@ theorem cocharacterClass_eq_iff {y y' : Y} :
       (H := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
       D.isMaximalTorus_kerOfSurjective_torusRestriction).mp h
     -- The element `w` of the Weyl group of the torus comes from the Weyl group of the root datum.
-    simp only [torusRestriction_def] at hw
-    rw [← D.torus.absoluteWeylGroup_def D.isTorus,
-      ← HopfIdeal.isCharacterConjugation_self_iff] at hw
-    obtain ⟨f, rfl⟩ := exists_characterMulEquiv_weightEquiv_eq hw
-    have hf := D.characterMulEquiv_mem_absoluteWeylGroup_iff.mp
-      (HopfIdeal.isCharacterConjugation_self_iff.mp hw)
+    obtain ⟨f, hf, rfl⟩ := D.mem_weylGroup_torusRestriction_iff.mp hw
     rw [cocharacterHom_comp_characterMulEquiv, D.cocharacterHom_bijective.1.eq_iff] at hwy
     refine mem_orbit_iff.mpr ⟨(weylGroupFlipEquiv D.rootDatum ⟨f, hf⟩)⁻¹, ?_⟩
     rw [inv_smul_eq_iff, ← hwy, weylGroupFlipEquiv_smul, LinearEquiv.symm_apply_apply]

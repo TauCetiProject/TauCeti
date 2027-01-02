@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Character
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TwistingElement
 
 /-!
@@ -15,13 +15,15 @@ Let `D` be an absolute root datum of a reductive group `G` over a field `k`, wit
 A twisting element of `G` is a weight `θ` which is fixed by the Galois action on the based root
 datum and pairs to `1` with every simple coroot, that is,
 `D.base.IsTwistingElement D.galoisAction θ`. This file describes these elements through the
-characters of `T`.
+characters of `T` and of `G`.
 
 The action in the definition is the based one, `TauCeti.AbsoluteRootData.galoisAction`, which
 differs from the action on the characters of `T` by elements of the Weyl group. On the weights
 killed by every coroot the two actions agree. So two twisting elements differ by a character of `T`
 which is defined over `k` and killed by every coroot, and every such character translates a twisting
-element to a twisting element.
+element to a twisting element. In characteristic zero these characters of `T` are the restrictions
+of the characters of `G` over `k`, so the twisting elements, if there are any, form a torsor under
+the group of characters of `G` over `k`.
 
 ## Main results
 
@@ -32,6 +34,10 @@ element to a twisting element.
   and killed by every coroot.
 * `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isTwistingElement`: the twisting elements are
   the translates of one of them by these characters.
+* `TauCeti.AbsoluteRootData.isTwistingElement_characterWeight_add_iff`: the characters of `G` over
+  `k` act on the twisting elements by translation.
+* `TauCeti.AbsoluteRootData.existsUnique_characterWeight_add_eq`: in characteristic zero this action
+  is simply transitive.
 * `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isEmpty`: if there are no roots, as for a
   torus, the twisting elements are the characters of the torus defined over `k`.
 
@@ -82,6 +88,36 @@ theorem isTwistingElement_iff_of_isTwistingElement
         groupLikeBaseChange g = (D.characterEquiv (θ' - θ)).toMul) ∧
       θ' - θ ∈ D.rootDatum.corootKer :=
   h.isTwistingElement_iff_sub_mem.trans D.mem_invariants_inf_corootKer_iff
+
+/-- **Translation by the weight of a character of the group over the ground field** preserves the
+twisting elements, in every characteristic. -/
+@[simp]
+theorem isTwistingElement_characterWeight_add_iff (χ : Additive (GroupLike k H.obj)) :
+    D.base.IsTwistingElement D.galoisAction (D.characterWeight χ + θ) ↔
+      D.base.IsTwistingElement D.galoisAction θ :=
+  RootPairing.Base.isTwistingElement_add_iff_of_mem
+    (D.characterWeight_mem_invariants_inf_corootKer χ)
+
+variable {D} in
+/-- **The twisting elements of a reductive group form a torsor under its characters over the ground
+field**, in characteristic zero: two twisting elements differ by the weight of exactly one
+character. That every character translates twisting elements to twisting elements is
+`TauCeti.AbsoluteRootData.isTwistingElement_characterWeight_add_iff`. -/
+theorem existsUnique_characterWeight_add_eq [CharZero k]
+    (h : D.base.IsTwistingElement D.galoisAction θ)
+    (h' : D.base.IsTwistingElement D.galoisAction θ') :
+    ∃! χ : Additive (GroupLike k H.obj), D.characterWeight χ + θ = θ' := by
+  obtain ⟨χ, hχ⟩ := D.range_characterWeight.ge (h.sub_mem h')
+  exact ⟨χ, by simp [hχ], fun ψ hψ ↦
+    D.characterWeight_injective (by rw [hχ, ← hψ, add_sub_cancel_right])⟩
+
+variable {D} in
+/-- **The direction of the affine subspace of twisting elements** consists of the weights of the
+characters of the group over the ground field, in characteristic zero, if there is a twisting
+element. -/
+theorem direction_twistingElements [CharZero k] (h : D.base.IsTwistingElement D.galoisAction θ) :
+    (D.base.twistingElements D.galoisAction).direction = LinearMap.range D.characterWeight := by
+  rw [h.direction_twistingElements, range_characterWeight]
 
 /-- **If there are no roots, the twisting elements are the characters of the torus defined over the
 ground field.** This is the case of a torus, with the datum `TauCeti.AbsoluteRootData.ofTorus`. -/

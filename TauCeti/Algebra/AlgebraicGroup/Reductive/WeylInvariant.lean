@@ -14,9 +14,12 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Closure
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
+import TauCeti.GroupTheory.GroupAction.Norm
 
 /-!
 # Weyl-invariant cocharacters of a reductive group are central
@@ -35,12 +38,17 @@ is therefore a normal smooth connected subgroup of `G`, and it is solvable since
 a reductive group such a subgroup is central. A central subgroup of `U(λ)` lies in
 `U(λ) ∩ Z(λ) = 1`, so `U(λ)` is trivial, and then `λ` is central.
 
+The sum of the Weyl orbit of any cocharacter of `T` is Weyl invariant, hence central, so it pairs to
+zero with every root. It follows that the Weyl orbit of every root sums to zero.
+
 ## Main declarations
 
 * `TauCeti.reductiveCommHopfAlgProperty.leviDefiningHopfIdeal_eq_bot_of_le_unipotentDefiningHopfIdeal`:
   if `U(λ)` and `U(-λ)` lie in one solvable subgroup of a reductive group, then `Z(λ) = G`.
 * `TauCeti.reductiveCommHopfAlgProperty.isCentralPoint_cocharacter_of_forall_comp_eq`:
   **Weyl-invariant cocharacters of a maximal torus are central.**
+* `TauCeti.reductiveCommHopfAlgProperty.prod_weylGroup_apply_eq_one`: **the Weyl orbit of a root
+  sums to zero.**
 
 ## References
 
@@ -149,6 +157,29 @@ theorem isCentralPoint_cocharacter_of_forall_comp_eq {X : Type w} [CommGroup X]
     ((isBorelOverAlgClosed_iff k H B).mp hB).2.prop.geometricallySolvable hBU ?_
   rw [← BialgHom.cocharacter_inv, ← hnU, ← hnC]
   exact conjugate_mono n hCU
+
+/-- **The Weyl orbit of a root sums to zero**, counted with multiplicity: for a maximal torus
+`D(X)` of a reductive group over an algebraically closed field of any characteristic, the product in
+`X` of the images of a root under the elements of the Weyl group is trivial. -/
+theorem prod_weylGroup_apply_eq_one (hH : reductiveCommHopfAlgProperty k H) {X : Type w}
+    [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
+    (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ))
+    [Fintype (BialgHom.weylGroup π hπ)] {α : X} (hα : α ∈ Derivation.nontrivialAdjointWeights π) :
+    ∏ w : BialgHom.weylGroup π hπ, w.val α = 1 := by
+  have := DiagonalizableGroup.free_additive_of_torus_quotient π hπ rfl hT.torus
+  -- It suffices that every cocharacter `ψ` kills the product.
+  suffices h : ∀ ψ : X →* Multiplicative ℤ, ψ (∏ w : BialgHom.weylGroup π hπ, w.val α) = 1 by
+    refine Additive.ofMul.injective ((Module.forall_dual_apply_eq_zero_iff ℤ _).mp fun φ ↦ ?_)
+    simpa using congrArg Multiplicative.toAdd
+      (h (AddMonoidHom.toMultiplicativeRight φ.toAddMonoidHom))
+  intro ψ
+  -- The sum of the Weyl orbit of `ψ` is Weyl invariant, so it is central and kills `α`.
+  have hc := hH.isCentralPoint_cocharacter_of_forall_comp_eq π hπ hT fun _ ↦
+    ψ.prod_comp_mulAut_comp_eq (BialgHom.weylGroup π hπ)
+  rw [← BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
+    BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff hH.geometricallyConnected] at hc
+  rw [map_prod]
+  simpa [DiagonalizableGroup.pairing_def, ← toAdd_prod] using hc α hα
 
 end reductiveCommHopfAlgProperty
 
