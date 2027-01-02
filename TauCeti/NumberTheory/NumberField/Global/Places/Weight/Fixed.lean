@@ -48,10 +48,9 @@ theorem globalWeightPullback_mem_fixedPoints (l : globalWeight K) :
 theorem mem_fixedPoints_of_integralWeight_eq
     {x : (degree : (Place L →₀ ℤ) →+ ℤ).ker} {l : globalWeight K}
     (h : integralWeight L x = globalWeightPullback K L l) :
-    x ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker := fun σ ↦
-  integralWeight_injective L <| by
-    rw [σ.integralWeight_smul, h]
-    exact globalWeightPullback_mem_fixedPoints l σ
+    x ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker := by
+  rw [← integralWeight_mem_fixedPoints_iff, h]
+  exact globalWeightPullback_mem_fixedPoints l
 
 variable [IsGalois K L]
 
@@ -77,11 +76,10 @@ private theorem coe_fixedFamily (y : globalWeight L) :
 private theorem fixedFamily_under {y : globalWeight L}
     (hy : y ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L)) (w : Place L) :
     fixedFamily y (under K w) = y.val w / localDegree K w := by
-  obtain ⟨σ, hσ⟩ := exists_smul_eq_of_under_eq (K := K)
-    (Function.surjInv_eq (under_surjective K L) (under K w)).symm
-  rw [coe_fixedFamily, fixedSlope, ← hσ, localDegree_smul,
-    (mem_fixedPoints_globalWeight y).mp hy σ w]
-  simp
+  rw [coe_fixedFamily]
+  exact (sum_div_localDegree_eq_of_under_eq (fun _ : Unit ↦ ⇑y.val) (fun _ ↦ 1)
+    (fun σ ↦ ⟨Equiv.refl _, fun _ ↦ rfl, fun _ ↦ (mem_fixedPoints_globalWeight y).mp hy σ⟩)
+    (Function.surjInv_eq (under_surjective K L) (under K w))).trans (by simp)
 
 private theorem fixedFamily_mem {y : globalWeight L}
     (hy : y ∈ FixedPoints.addSubgroup (L ≃ₐ[K] L) (globalWeight L)) :
@@ -98,8 +96,7 @@ private theorem fixedFamily_mem {y : globalWeight L}
     rw [← under_inr, fixedFamily_under hy, localDegree_inr, hn]
     rcases w.isUnramified_or_isRamified K with h | h
     · rw [InfinitePlace.inertiaDeg_eq_one (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
-      refine ⟨n, by simp, fun hc ↦ he (InfinitePlace.not_isReal_iff_isComplex.mp fun hr ↦ ?_)⟩
-      exact InfinitePlace.not_isReal_iff_isComplex.mpr hc (hr.comap _)
+      exact ⟨n, by simp, fun hc ↦ he (InfinitePlace.IsComplex.of_comap (algebraMap K L) hc)⟩
     · obtain ⟨k, rfl⟩ := he h.isComplex
       rw [InfinitePlace.inertiaDeg_eq_two (Set.mem_ofPred.mpr ⟨⟨rfl⟩, h⟩)]
       exact ⟨k, by push_cast; ring,
@@ -145,8 +142,8 @@ zero on the places of `L` that is fixed by `Gal(L/K)`. -/
 noncomputable def fixedToGlobalWeight :
     FixedPoints.addSubgroup (L ≃ₐ[K] L) (degree : (Place L →₀ ℤ) →+ ℤ).ker →+ globalWeight K :=
   (globalWeightEquivFixedPoints K L).symm.toAddMonoidHom.comp <|
-    ((integralWeight L).comp (AddSubgroup.subtype _)).codRestrict _ fun x σ ↦
-      (σ.integralWeight_smul x.val).symm.trans (congrArg (integralWeight L) (x.property σ))
+    ((integralWeight L).comp (AddSubgroup.subtype _)).codRestrict _ fun x ↦
+      integralWeight_mem_fixedPoints_iff.mpr x.property
 
 /-- Extending the weight of a fixed family to `L` recovers the family. -/
 @[simp] theorem globalWeightPullback_fixedToGlobalWeight

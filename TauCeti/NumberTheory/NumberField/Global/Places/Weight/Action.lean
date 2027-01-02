@@ -92,18 +92,6 @@ theorem mem_fixedPoints_globalWeight (x : globalWeight K) :
   · rw [AlgEquiv.smul_globalWeight_apply]
     exact (h σ (σ⁻¹ • v)).symm.trans (congrArg x.val (smul_inv_smul σ v))
 
-/-- An integral family of degree zero is fixed by all automorphisms exactly when its coefficient
-is constant on each orbit of places. -/
-theorem mem_fixedPoints_degreeZero (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
-    x ∈ FixedPoints.addSubgroup (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker ↔
-      ∀ (σ : K ≃ₐ[F] K) (v : Place K), x.val (σ • v) = x.val v := by
-  refine ⟨fun h σ v ↦ ?_, fun h σ ↦ Subtype.ext (Finsupp.ext fun v ↦ ?_)⟩
-  · have hv := DFunLike.congr_fun (congrArg Subtype.val (h σ)) (σ • v)
-    rw [AlgEquiv.smul_degreeZero_apply] at hv
-    exact ((congrArg x.val (inv_smul_smul σ v)).symm.trans hv).symm
-  · rw [AlgEquiv.smul_degreeZero_apply]
-    exact (h σ (σ⁻¹ • v)).symm.trans (congrArg x.val (smul_inv_smul σ v))
-
 /-- Inclusion of the integral families commutes with transport. -/
 @[simp] theorem _root_.AlgEquiv.integralWeight_smul (σ : K ≃ₐ[F] K)
     (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
@@ -111,6 +99,21 @@ theorem mem_fixedPoints_degreeZero (x : (degree : (Place K →₀ ℤ) →+ ℤ)
   apply Subtype.ext
   ext v
   simp only [integralWeight_apply, AlgEquiv.smul_degreeZero_apply, AlgEquiv.smul_globalWeight_apply]
+
+/-- The weight of an integral family is fixed by all automorphisms exactly when the family is. -/
+theorem integralWeight_mem_fixedPoints_iff {x : (degree : (Place K →₀ ℤ) →+ ℤ).ker} :
+    integralWeight K x ∈ FixedPoints.addSubgroup (K ≃ₐ[F] K) (globalWeight K) ↔
+      x ∈ FixedPoints.addSubgroup (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker := by
+  simp only [FixedPoints.mem_addSubgroup, ← AlgEquiv.integralWeight_smul,
+    (integralWeight_injective K).eq_iff]
+
+/-- An integral family of degree zero is fixed by all automorphisms exactly when its coefficient
+is constant on each orbit of places. -/
+theorem mem_fixedPoints_degreeZero (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
+    x ∈ FixedPoints.addSubgroup (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker ↔
+      ∀ (σ : K ≃ₐ[F] K) (v : Place K), x.val (σ • v) = x.val v := by
+  rw [← integralWeight_mem_fixedPoints_iff, mem_fixedPoints_globalWeight]
+  simp only [integralWeight_apply, Int.cast_inj]
 
 /-- Reduction modulo integers commutes with transport of places. -/
 @[simp] theorem _root_.AlgEquiv.weightResidue_smul (σ : K ≃ₐ[F] K)
