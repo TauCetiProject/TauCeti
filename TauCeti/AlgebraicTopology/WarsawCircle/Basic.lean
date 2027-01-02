@@ -329,6 +329,17 @@ namespace WarsawCircle
 instance instCompactSpace : CompactSpace WarsawCircle :=
   isCompact_iff_compactSpace.mp isCompact_warsawCircleSet
 
+/-- Every neighbourhood of a point of the limit segment contains points of the oscillating graph. -/
+theorem exists_mem_warsawCircleSineGraph_of_mem_nhds {p : WarsawCircle}
+    (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) {V : Set WarsawCircle} (hV : V ∈ 𝓝 p) :
+    ∃ q ∈ V, (q : ℝ × ℝ) ∈ warsawCircleSineGraph := by
+  obtain ⟨W, hW, hWV⟩ := mem_nhds_subtype _ _ _ |>.1 hV
+  have hcl : (p : ℝ × ℝ) ∈ closure warsawCircleSineGraph :=
+    closure_warsawCircleSineGraph ▸ warsawCircleLimitSegment_subset_warsawCircleSineCurve hp
+  obtain ⟨x, hxW, hx⟩ := mem_closure_iff_nhds.1 hcl W hW
+  exact ⟨⟨x, warsawCircleSineCurve_subset_warsawCircleSet
+    (warsawCircleSineGraph_subset_warsawCircleSineCurve hx)⟩, hWV hxW, hx⟩
+
 /-- The base point `(0, -1)` of the Warsaw circle, where the closing arc meets the vertical limit
 segment. -/
 def basepoint : WarsawCircle :=
@@ -505,6 +516,7 @@ private theorem ofHalfLine_region (t : Ici (0 : ℝ)) :
   · exact Or.inr (Or.inr (Or.inr ⟨h5, coe_ofHalfLine_of_five_le h5⟩))
 
 /-- `ofHalfLine t` lands in the vertical limit segment `{0} × [-1, 1]` if and only if `t ≤ 2`. -/
+@[simp high]
 theorem coe_ofHalfLine_mem_warsawCircleLimitSegment_iff {t : Ici (0 : ℝ)} :
     (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleLimitSegment ↔ (t : ℝ) ≤ 2 := by
   refine ⟨fun h ↦ ?_, coe_ofHalfLine_mem_warsawCircleLimitSegment_of_le_two⟩
@@ -561,6 +573,7 @@ theorem ofHalfLine_injective : Injective ofHalfLine := by
     linarith
 
 /-- `ofHalfLine t` lands in the oscillatory sine graph if and only if `5 ≤ t`. -/
+@[simp high]
 theorem coe_ofHalfLine_mem_warsawCircleSineGraph_iff {t : Ici (0 : ℝ)} :
     (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleSineGraph ↔ 5 ≤ (t : ℝ) := by
   refine ⟨fun h ↦ ?_, coe_ofHalfLine_mem_warsawCircleSineGraph_of_five_le⟩
@@ -574,6 +587,7 @@ theorem coe_ofHalfLine_mem_warsawCircleSineGraph_iff {t : Ici (0 : ℝ)} :
   · exact ht
 
 /-- `ofHalfLine t` lands in the closing arc if and only if `t ∈ [2, 5]`. -/
+@[simp high]
 theorem coe_ofHalfLine_mem_warsawCircleClosingArc_iff {t : Ici (0 : ℝ)} :
     (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleClosingArc ↔ (t : ℝ) ∈ Icc 2 5 := by
   refine ⟨fun h ↦ ?_, coe_ofHalfLine_mem_warsawCircleClosingArc_of_mem_Icc⟩

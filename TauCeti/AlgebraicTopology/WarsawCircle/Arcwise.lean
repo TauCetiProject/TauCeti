@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.WarsawCircle.Basic
+public import TauCeti.Topology.Arc.Basic
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Connected.Arcwise
+import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Path.Order
 import TauCeti.Topology.UnitInterval.PathConnected
 
@@ -15,7 +17,7 @@ import TauCeti.Topology.UnitInterval.PathConnected
 # Arcs in the Warsaw circle and in the closed topologist's sine curve
 
 A path-connected Hausdorff space is arcwise connected (`PathConnectedSpace.exists_injective_path`),
-and a locally path-connected one has arbitrarily small arcwise connected neighbourhoods
+and a locally path-connected one has arbitrarily small open arcwise connected neighbourhoods
 (`LocallyPathConnectedSpace.exists_isOpen_forall_exists_injective_path`). The Warsaw circle and the
 closed topologist's sine curve inside it show what these hypotheses exclude:
 
@@ -34,16 +36,16 @@ ends are.
 
 ## Main results
 
-* `TauCeti.WarsawCircle.existsUnique_path_map_ofHalfLine`: paths lift uniquely to `[0, ∞)`.
+* `Path.existsUnique_map_warsawCircleOfHalfLine`: paths lift uniquely to `[0, ∞)`.
 * `TauCeti.WarsawCircle.joinedIn_ofHalfLine_iff`: two points are joined in a set exactly when the
   set contains all points with parameters between theirs.
-* `TauCeti.WarsawCircle.existsUnique_arc`: exactly one arc joins two given distinct points.
+* `TauCeti.WarsawCircle.existsUnique_isArcBetween`: exactly one arc joins two given distinct points.
 * `TauCeti.WarsawCircle.preimage_warsawCircleClosingArc_subset_range`: a path from the limit segment
   to the graph contains the closing arc.
 * `TauCeti.not_joinedIn_warsawCircleSineCurve`: no path in the closed sine curve joins the limit
   segment to the graph.
 * `TauCeti.WarsawCircle.not_forall_exists_isOpen_forall_exists_injective_path`: no point of the
-  limit segment has arbitrarily small arcwise connected neighbourhoods.
+  limit segment has arbitrarily small open arcwise connected neighbourhoods.
 
 ## References
 
@@ -65,9 +67,10 @@ variable {s t : Ici (0 : ℝ)} {p q : WarsawCircle}
 
 /-! ### Paths and arcs -/
 
-/-- A path in the Warsaw circle lifts uniquely along `ofHalfLine` to a path in `[0, ∞)` between the
-parameters of its ends. -/
-theorem existsUnique_path_map_ofHalfLine (γ : Path (ofHalfLine s) (ofHalfLine t)) :
+/-- A path in the Warsaw circle lifts uniquely along `WarsawCircle.ofHalfLine` to a path in `[0, ∞)`
+between the parameters of its ends. -/
+theorem _root_.Path.existsUnique_map_warsawCircleOfHalfLine
+    (γ : Path (ofHalfLine s) (ofHalfLine t)) :
     ∃! δ : Path s t, δ.map ofHalfLine.continuous = γ := by
   have h (r : unitInterval) := ofHalfLine_liftOfHalfLine_apply γ.toContinuousMap r
   refine ⟨⟨liftOfHalfLine γ.toContinuousMap, ofHalfLine_injective ((h 0).trans γ.source),
@@ -77,9 +80,10 @@ theorem existsUnique_path_map_ofHalfLine (γ : Path (ofHalfLine s) (ofHalfLine t
 
 /-- A path in the Warsaw circle passes through every point whose parameter lies between those of its
 ends. -/
-theorem image_uIcc_subset_range (γ : Path (ofHalfLine s) (ofHalfLine t)) :
+theorem _root_.Path.image_warsawCircleOfHalfLine_uIcc_subset_range
+    (γ : Path (ofHalfLine s) (ofHalfLine t)) :
     ofHalfLine '' uIcc s t ⊆ range γ := by
-  obtain ⟨δ, rfl, -⟩ := existsUnique_path_map_ofHalfLine γ
+  obtain ⟨δ, rfl, -⟩ := γ.existsUnique_map_warsawCircleOfHalfLine
   rw [Path.map_coe, range_comp]
   exact image_mono δ.uIcc_subset_range
 
@@ -87,7 +91,7 @@ theorem image_uIcc_subset_range (γ : Path (ofHalfLine s) (ofHalfLine t)) :
 ends. -/
 theorem range_eq_image_uIcc_of_injective {γ : Path (ofHalfLine s) (ofHalfLine t)}
     (hγ : Injective γ) : range γ = ofHalfLine '' uIcc s t := by
-  obtain ⟨δ, rfl, -⟩ := existsUnique_path_map_ofHalfLine γ
+  obtain ⟨δ, rfl, -⟩ := γ.existsUnique_map_warsawCircleOfHalfLine
   rw [Path.map_coe] at hγ ⊢
   rw [range_comp, Path.range_eq_uIcc_of_injective hγ.of_comp]
 
@@ -95,21 +99,21 @@ theorem range_eq_image_uIcc_of_injective {γ : Path (ofHalfLine s) (ofHalfLine t
 every point whose parameter lies between theirs. -/
 theorem joinedIn_ofHalfLine_iff {F : Set WarsawCircle} :
     JoinedIn F (ofHalfLine s) (ofHalfLine t) ↔ ofHalfLine '' uIcc s t ⊆ F := by
-  refine ⟨fun ⟨γ, hγ⟩ ↦ (image_uIcc_subset_range γ).trans (range_subset_iff.2 hγ), fun h ↦ ?_⟩
+  refine ⟨fun ⟨γ, hγ⟩ ↦ γ.image_warsawCircleOfHalfLine_uIcc_subset_range.trans
+    (range_subset_iff.2 hγ), fun h ↦ ?_⟩
   have : PathConnectedSpace (Ici (0 : ℝ)) :=
     isPathConnected_iff_pathConnectedSpace.1 ((convex_Ici 0).isPathConnected nonempty_Ici)
-  exact ((joinedIn_iff_uIcc_subset.2 Subset.rfl).map
+  exact (((PathConnectedSpace.joined s t).joinedIn_iff_uIcc_subset.2 Subset.rfl).map
     ofHalfLine.continuous.continuousOn).mono h
 
-/-- **The Warsaw circle is uniquely arcwise connected**: exactly one subset is the range of an
-injective path between two given distinct points. -/
-theorem existsUnique_arc (hpq : p ≠ q) :
-    ∃! A : Set WarsawCircle, ∃ γ : Path p q, Injective γ ∧ range γ = A := by
+/-- **The Warsaw circle is uniquely arcwise connected**: exactly one subset is an arc between two
+given distinct points. -/
+theorem existsUnique_isArcBetween (hpq : p ≠ q) : ∃! A : Set WarsawCircle, IsArcBetween p q A := by
   obtain ⟨s, rfl⟩ := ofHalfLine_surjective p
   obtain ⟨t, rfl⟩ := ofHalfLine_surjective q
   obtain ⟨γ, hγ⟩ := PathConnectedSpace.exists_injective_path hpq
-  refine ⟨range γ, ⟨γ, hγ, rfl⟩, ?_⟩
-  rintro _ ⟨δ, hδ, rfl⟩
+  refine ⟨range γ, isArcBetween_range hγ, fun A hA ↦ ?_⟩
+  obtain ⟨δ, hδ, rfl⟩ := isArcBetween_iff.1 hA
   rw [range_eq_image_uIcc_of_injective hδ, range_eq_image_uIcc_of_injective hγ]
 
 /-! ### Failure of local arcwise connectedness -/
@@ -126,19 +130,8 @@ theorem preimage_warsawCircleClosingArc_subset_range (hp : (p : ℝ × ℝ) ∈ 
   have hs := coe_ofHalfLine_mem_warsawCircleLimitSegment_iff.1 hp
   have ht := coe_ofHalfLine_mem_warsawCircleSineGraph_iff.1 hq
   have hr := coe_ofHalfLine_mem_warsawCircleClosingArc_iff.1 hw
-  exact image_uIcc_subset_range γ
+  exact γ.image_warsawCircleOfHalfLine_uIcc_subset_range
     (mem_image_of_mem _ (Icc_subset_uIcc ⟨hs.trans hr.1, hr.2.trans ht⟩))
-
-/-- Every neighbourhood of a point of the limit segment contains points of the oscillating graph. -/
-theorem exists_mem_warsawCircleSineGraph_of_mem_nhds
-    (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) {V : Set WarsawCircle} (hV : V ∈ 𝓝 p) :
-    ∃ q ∈ V, (q : ℝ × ℝ) ∈ warsawCircleSineGraph := by
-  obtain ⟨W, hW, hWV⟩ := mem_nhds_subtype _ _ _ |>.1 hV
-  have hcl : (p : ℝ × ℝ) ∈ closure warsawCircleSineGraph :=
-    closure_warsawCircleSineGraph ▸ warsawCircleLimitSegment_subset_warsawCircleSineCurve hp
-  obtain ⟨x, hxW, hx⟩ := mem_closure_iff_nhds.1 hcl W hW
-  exact ⟨⟨x, warsawCircleSineCurve_subset_warsawCircleSet
-    (warsawCircleSineGraph_subset_warsawCircleSineCurve hx)⟩, hWV hxW, hx⟩
 
 /-- **The Warsaw circle is not locally arcwise connected** at any point of the limit segment: the
 conclusion of `LocallyPathConnectedSpace.exists_isOpen_forall_exists_injective_path` fails there,
@@ -171,14 +164,11 @@ theorem not_joinedIn_warsawCircleSineCurve {p q : ℝ × ℝ} (hp : p ∈ warsaw
   -- The same path in the Warsaw circle would pass through `(0, -2)`.
   let δ : Path (⟨p, hsub (warsawCircleLimitSegment_subset_warsawCircleSineCurve hp)⟩ : WarsawCircle)
       ⟨q, hsub (warsawCircleSineGraph_subset_warsawCircleSineCurve hq)⟩ :=
-    { toFun r := ⟨γ r, hsub (hγ r)⟩
-      continuous_toFun := by fun_prop
-      source' := Subtype.ext γ.source
-      target' := Subtype.ext γ.target }
+    γ.codRestrict fun r ↦ hsub (hγ r)
   have hc : ((0, -2) : ℝ × ℝ) ∈ warsawCircleClosingArc := by simp
   obtain ⟨r, hr⟩ := WarsawCircle.preimage_warsawCircleClosingArc_subset_range hp hq δ
     (a := ⟨_, warsawCircleClosingArc_subset_warsawCircleSet hc⟩) hc
-  have hr' : γ r = (0, -2) := congrArg Subtype.val hr
+  have hr' : γ r = (0, -2) := by simpa [δ] using congrArg Subtype.val hr
   have hs : ((0, -2) : ℝ × ℝ) ∈ warsawCircleSineCurve := hr' ▸ hγ r
   simpa using warsawCircleSineCurve_inter_warsawCircleClosingArc.subset ⟨hs, hc⟩
 
