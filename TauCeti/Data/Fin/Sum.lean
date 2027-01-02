@@ -73,6 +73,10 @@ than unfold them. Likewise `finSumUnitEquiv` applies `finOneEquiv` to the right 
   coordinate-injection evaluation lemmas and inverse `finSumFinSumFinComm_symm`. On each half it
   is read through `finSumFinEquiv` by `finSumFinEquiv_symm_finSumFinSumFinComm_castAdd` and
   `finSumFinEquiv_symm_finSumFinSumFinComm_natAdd`.
+* `TauCeti.finSumFinEquiv_comp_inl`, `TauCeti.finSumFinEquiv_comp_inr` and their inverses
+  `TauCeti.finSumFinEquiv_symm_comp_castAdd`, `TauCeti.finSumFinEquiv_symm_comp_natAdd`:
+  `finSumFinEquiv` restricted to a summand, as an equality of functions, for rewriting the
+  composites left by `Matrix.submatrix_submatrix`.
 
 ## Implementation notes
 
@@ -345,6 +349,26 @@ theorem finSumFinEquiv_symm_finSumFinSumFinComm_natAdd (a b c d : ℕ) (i : Fin 
     finSumFinEquiv.symm (finSumFinSumFinComm a b c d (Fin.natAdd (a + b) i)) =
       Sum.map (Fin.natAdd a) (Fin.natAdd b) (finSumFinEquiv.symm i) := by
   induction i using Fin.addCases <;> simp
+
+/-- `finSumFinEquiv` on the left summand is `Fin.castAdd`. -/
+theorem finSumFinEquiv_comp_inl (m n : ℕ) :
+    ⇑(finSumFinEquiv : Fin m ⊕ Fin n ≃ Fin (m + n)) ∘ Sum.inl = Fin.castAdd n :=
+  funext finSumFinEquiv_apply_left
+
+/-- `finSumFinEquiv` on the right summand is `Fin.natAdd`. -/
+theorem finSumFinEquiv_comp_inr (m n : ℕ) :
+    ⇑(finSumFinEquiv : Fin m ⊕ Fin n ≃ Fin (m + n)) ∘ Sum.inr = Fin.natAdd m :=
+  funext finSumFinEquiv_apply_right
+
+/-- The inverse of `finSumFinEquiv` sends the first `m` indices to the left summand. -/
+theorem finSumFinEquiv_symm_comp_castAdd (m n : ℕ) :
+    ⇑(finSumFinEquiv : Fin m ⊕ Fin n ≃ Fin (m + n)).symm ∘ Fin.castAdd n = Sum.inl :=
+  funext finSumFinEquiv_symm_apply_castAdd
+
+/-- The inverse of `finSumFinEquiv` sends the last `n` indices to the right summand. -/
+theorem finSumFinEquiv_symm_comp_natAdd (m n : ℕ) :
+    ⇑(finSumFinEquiv : Fin m ⊕ Fin n ≃ Fin (m + n)).symm ∘ Fin.natAdd m = Sum.inr :=
+  funext finSumFinEquiv_symm_apply_natAdd
 
 /-- The equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)`: `finSumFinEquiv` followed by the cast
 `Fin (n + n) ≃ Fin (2 * n)`. The left summand goes to the first `n` indices and the right summand

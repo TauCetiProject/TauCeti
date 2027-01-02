@@ -46,14 +46,14 @@ involution `a ↦ ε a*` in `TauCeti.Algebra.LTheory.QuadraticRel.FormParameter`
   symmetrization and the same quadratic refinement.
 * `TauCeti.quadraticRel_mul_mul_conjTranspose_iff`: an invertible change of basis can be moved to
   the other side of the relation as its inverse.
-* `Matrix.splitQuadraticRefinement_add`, `Matrix.splitQuadraticRefinement_smul`: the quadratic
-  refinement is a quadratic refinement of the symmetrization `λ = ψ + ε ψᴴ`,
+* `Matrix.splitQuadraticRefinement_add_right`, `Matrix.splitQuadraticRefinement_smul_right`: the
+  quadratic refinement is a quadratic refinement of the symmetrization `λ = ψ + ε ψᴴ`,
   `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` and `μ(r x) = [r (x ψ x*) r*]`.
 * `Matrix.splitQuadraticRefinement_zero_right`, `Matrix.splitQuadraticRefinement_neg_right`:
   `μ(0) = 0` and `μ(-x) = μ(x)`.
 * `Matrix.splitQuadraticRefinement_zero_left`, `Matrix.splitQuadraticRefinement_add_left`: the
   quadratic refinement of the zero matrix and of a sum of matrices.
-* `Matrix.splitQuadraticRefinement_neg`, `Matrix.splitQuadraticRefinement_submatrix_equiv`,
+* `Matrix.splitQuadraticRefinement_neg_left`, `Matrix.splitQuadraticRefinement_submatrix_equiv`,
   `Matrix.splitQuadraticRefinement_fromBlocks_zero`,
   `Matrix.splitQuadraticRefinement_fromBlocks_zero_one_zero_zero`: the quadratic refinement of
   `-ψ`, of a relabelling, of a block sum and of the hyperbolic matrix `(0 1; 0 0)`.
@@ -222,7 +222,7 @@ theorem splitQuadraticRefinement_mul_mul_conjTranspose [Fintype m] (ψ : Matrix 
 
 /-- **The quadratic refinement refines the symmetrization**:
 `μ(x + y) = μ(x) + μ(y) + [λ(x, y)]` for `λ = ψ + ε ψᴴ`. -/
-theorem splitQuadraticRefinement_add (ψ : Matrix n n R) (x y : n → R) :
+theorem splitQuadraticRefinement_add_right (ψ : Matrix n n R) (x y : n → R) :
     ψ.splitQuadraticRefinement ε (x + y) =
       ψ.splitQuadraticRefinement ε x + ψ.splitQuadraticRefinement ε y +
         QuotientAddGroup.mk (x ⬝ᵥ (ψ + (ε : ℤ) • ψᴴ) *ᵥ star y) := by
@@ -235,7 +235,7 @@ theorem splitQuadraticRefinement_add (ψ : Matrix n n R) (x y : n → R) :
 
 /-- The quadratic refinement is quadratic for the left scalar action on row vectors:
 `μ(r x) = [r (x ψ x*) r*]`. -/
-theorem splitQuadraticRefinement_smul (ψ : Matrix n n R) (r : R) (x : n → R) :
+theorem splitQuadraticRefinement_smul_right (ψ : Matrix n n R) (r : R) (x : n → R) :
     ψ.splitQuadraticRefinement ε (r • x) =
       QuotientAddGroup.mk (r * (x ⬝ᵥ ψ *ᵥ star x) * star r) := by
   rw [splitQuadraticRefinement_apply]
@@ -271,7 +271,7 @@ theorem splitQuadraticRefinement_add_left (ψ φ : Matrix n n R) (x : n → R) :
 
 /-- The quadratic refinement of `-ψ` is the negative of the quadratic refinement of `ψ`. -/
 @[simp]
-theorem splitQuadraticRefinement_neg (ψ : Matrix n n R) (x : n → R) :
+theorem splitQuadraticRefinement_neg_left (ψ : Matrix n n R) (x : n → R) :
     (-ψ).splitQuadraticRefinement ε x = -ψ.splitQuadraticRefinement ε x := by
   rw [splitQuadraticRefinement_apply, splitQuadraticRefinement_apply, neg_mulVec, dotProduct_neg,
     QuotientAddGroup.mk_neg]

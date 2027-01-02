@@ -99,6 +99,6 @@ theorem signature_hyperbolic (X : Decoration ℤ) (r : ℕ) :
       Matrix (Fin (r + r)) (Fin (r + r)) ℤ).map (Int.cast : ℤ → ℚ)) = 0 := by
   rw [coe_hyperbolic_symmetrization, ← submatrix_map, signature_submatrix_equiv_self,
     fromBlocks_map, Matrix.map_zero _ Int.cast_zero]
-  exact signature_fromBlocks_zero_diag _ _
+  exact signature_fromBlocks_zero₁₁_zero₂₂ _ _
 
 end TauCeti.SplitQuadraticForm

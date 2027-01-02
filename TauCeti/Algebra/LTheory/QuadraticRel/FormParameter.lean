@@ -50,32 +50,17 @@ open ModuleWithInvolution
 /-- The target `R ⧸ {a - ε a*}` of the quadratic refinement is the coinvariants of the involution
 `a ↦ ε a*`, the underlying group of the quadratic form parameter. -/
 def minFormParameterEquivCoinvariants :
-    (R ⧸ minFormParameter R ε) ≃+ (signStar R ε).Coinvariants where
-  toFun := QuotientAddGroup.lift _ (Coinvariants.mk (signStar R ε)) <| by
-    intro a ha
-    obtain ⟨b, rfl⟩ := mem_minFormParameter.1 ha
-    rw [AddMonoidHom.mem_ker, Coinvariants.mk_eq_zero_iff]
-    exact ⟨b, by rw [signStar_apply]⟩
-  invFun := Coinvariants.lift _ (QuotientAddGroup.mk' _) fun a => by
-    rw [QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_iff_sub_mem,
-      mem_minFormParameter]
-    exact ⟨-a, by rw [signStar_apply, star_neg, smul_neg, sub_neg_eq_add, neg_add_eq_sub]⟩
-  left_inv x := by
-    obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective x
-    rw [QuotientAddGroup.lift_mk, Coinvariants.lift_mk, QuotientAddGroup.mk'_apply]
-  right_inv y := by
-    obtain ⟨a, rfl⟩ := Coinvariants.mk_surjective _ y
-    rw [Coinvariants.lift_mk, QuotientAddGroup.mk'_apply, QuotientAddGroup.lift_mk]
-  map_add' := map_add _
+    (R ⧸ minFormParameter R ε) ≃+ (signStar R ε).Coinvariants :=
+  QuotientAddGroup.quotientAddEquivOfEq <| AddSubgroup.ext fun a ↦ by
+    simp [mem_minFormParameter, signStar_apply]
 
 variable {R ε}
 
 @[simp]
 theorem minFormParameterEquivCoinvariants_mk (a : R) :
     minFormParameterEquivCoinvariants R ε (QuotientAddGroup.mk a) =
-      Coinvariants.mk (signStar R ε) a := by
-  rw [minFormParameterEquivCoinvariants, AddEquiv.coe_mk, Equiv.coe_fn_mk,
-    QuotientAddGroup.lift_mk]
+      Coinvariants.mk (signStar R ε) a :=
+  (QuotientAddGroup.quotientAddEquivOfEq_mk _ a).trans (Coinvariants.mk_apply _ a).symm
 
 @[simp]
 theorem minFormParameterEquivCoinvariants_symm_mk (a : R) :
@@ -98,7 +83,7 @@ theorem minFormParameterEquivCoinvariants_splitQuadraticRefinement_smul (ψ : Ma
     minFormParameterEquivCoinvariants R ε (ψ.splitQuadraticRefinement ε (r • x)) =
       (quadratic (signStar R ε)).action r
         (minFormParameterEquivCoinvariants R ε (ψ.splitQuadraticRefinement ε x)) := by
-  rw [splitQuadraticRefinement_smul, splitQuadraticRefinement_apply,
+  rw [splitQuadraticRefinement_smul_right, splitQuadraticRefinement_apply,
     minFormParameterEquivCoinvariants_mk, minFormParameterEquivCoinvariants_mk, quadratic_action_mk,
     ModuleWithInvolution.diagonalAction_apply, secondAction_signStar_apply, smul_eq_mul, mul_assoc]
 

@@ -41,7 +41,7 @@ as the S-equivalence class of a Seifert matrix — offers.
   signature of its quadratic form.
 * `Matrix.signature_fromBlocks_zero`: additivity along a block diagonal.
 * `Matrix.signature_diagonal`: the signature of a diagonal matrix as a sum of signs.
-* `Matrix.signature_fromBlocks_zero_diag`: a block matrix `(0 B; C 0)` has signature zero.
+* `Matrix.signature_fromBlocks_zero₁₁_zero₂₂`: a block matrix `(0 B; C 0)` has signature zero.
 * `Matrix.signature_hyperbolicGram`: the hyperbolic plane has signature zero.
 * `Matrix.signature_eq_of_congr_diagonal`: the signature read off an explicit diagonalising
   congruence.
@@ -151,7 +151,7 @@ theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A 
 /-- A block matrix `(0 B; C 0)` with zero diagonal blocks has signature zero: the congruence by
 `(1 0; 0 -1)` negates it. -/
 @[simp]
-theorem signature_fromBlocks_zero_diag (B : Matrix ι κ 𝕜) (C : Matrix κ ι 𝕜) :
+theorem signature_fromBlocks_zero₁₁_zero₂₂ (B : Matrix ι κ 𝕜) (C : Matrix κ ι 𝕜) :
     signature (fromBlocks 0 B C 0) = 0 := by
   classical
   let P : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝕜 := fromBlocks 1 0 0 (-1)
@@ -162,7 +162,8 @@ theorem signature_fromBlocks_zero_diag (B : Matrix ι κ 𝕜) (C : Matrix κ ι
   omega
 
 /-- The Gram matrix of a hyperbolic plane has signature zero: relabelled along
-`Unit ⊕ Unit ≃ Fin 2`, it is the block matrix `(0 1; 1 0)` of `signature_fromBlocks_zero_diag`. -/
+`Unit ⊕ Unit ≃ Fin 2`, it is the block matrix `(0 1; 1 0)` of
+`signature_fromBlocks_zero₁₁_zero₂₂`. -/
 @[simp]
 theorem signature_hyperbolicGram :
     signature (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) = 0 := by
@@ -171,7 +172,7 @@ theorem signature_hyperbolicGram :
         !![0, 1; 1, 0] := by
     rw [eta_fin_two (Matrix.submatrix _ _ _)]
     simp
-  rw [← h, signature_submatrix_equiv_self, signature_fromBlocks_zero_diag]
+  rw [← h, signature_submatrix_equiv_self, signature_fromBlocks_zero₁₁_zero₂₂]
 
 section StrictOrdered
 

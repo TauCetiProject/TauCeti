@@ -9,6 +9,7 @@ public import TauCeti.Algebra.LTheory.QuadraticRel
 public import TauCeti.Algebra.LTheory.Simple.GL
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Permutation
 
@@ -130,9 +131,8 @@ protected theorem fromBlocks [Fintype μ] [DecidableEq μ] {χ : Matrix μ μ R}
   have hblocks : (Matrix.fromBlocks φ 0 0 χ').submatrix (e.sumCongr f) (e.sumCongr f) =
       Matrix.fromBlocks (φ.submatrix e e) 0 0 (χ'.submatrix f f) := by
     ext (i | i) (j | j) <;> simp
-  rw [hblocks, coe_fromBlocksGL, fromBlocks_conjTranspose, fromBlocks_multiply,
-    fromBlocks_multiply]
-  simpa using h.fromBlocks h'
+  rw [hblocks, coe_fromBlocksGL, fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks]
+  exact h.fromBlocks h'
 
 /-- Negation preserves simple isometry. -/
 protected theorem neg (h : IsSimplyIsometric X ε ψ φ) : IsSimplyIsometric X ε (-ψ) (-φ) := by
@@ -282,17 +282,11 @@ theorem exists_quadraticRel_hyperbolic {ψ : Matrix (κ ⊕ κ) (κ ⊕ κ) R}
   obtain ⟨χ, hχ⟩ := quadraticRel_def.1 h
   have h₀ : QuadraticRel ε ψ (fromBlocks 0 B 0 ψ.toBlocks₂₂) := by
     refine quadraticRel_def.2 ⟨fromBlocks χ 0 (-ψ.toBlocks₂₁) 0, ?_⟩
-    refine Matrix.ext fun i j => ?_
-    rw [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, conjTranspose_apply]
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp only [fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-        toBlocks₂₁, toBlocks₂₂, Matrix.of_apply, Matrix.zero_apply, Matrix.neg_apply, star_zero,
-        star_neg, smul_zero, smul_neg, add_zero, sub_zero, sub_neg_eq_add]
-    · simpa only [toBlocks₁₁, Matrix.of_apply, Matrix.zero_apply, Matrix.add_apply,
-        Matrix.sub_apply, Matrix.smul_apply, conjTranspose_apply] using congrFun₂ hχ i j
-    · simpa only [toBlocks₁₂, toBlocks₂₁, Matrix.of_apply, Matrix.add_apply, Matrix.smul_apply,
-        conjTranspose_apply] using congrFun₂ hψ i j
-    · exact (add_neg_cancel _).symm
+    conv_rhs => enter [1, 1]; rw [← fromBlocks_toBlocks ψ]
+    rw [fromBlocks_conjTranspose, fromBlocks_smul, fromBlocks_add, sub_eq_add_neg, fromBlocks_neg,
+      fromBlocks_add]
+    simp only [← sub_eq_add_neg, ← hχ, conjTranspose_neg, conjTranspose_zero, smul_neg, smul_zero,
+      neg_neg, neg_zero, add_zero, sub_self, ← hψ]
   set C₁ : GL (κ ⊕ κ) R := fromBlocksGL (1, star B⁻¹) with hC₁
   set N : Matrix κ κ R := (star B⁻¹ : GL κ R).val * ψ.toBlocks₂₂ * (star B⁻¹ : GL κ R).valᴴ
   set C₂ : GL (κ ⊕ κ) R := lowerBlockGL (-N)

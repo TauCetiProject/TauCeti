@@ -12,10 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
 
 -- Non-public: the factorization through the Weyl element is used to prove multiplicativity and the
 -- singularity criterion of the `2 × 2` determinant; invertible upper triangular matrices only for
--- the latter; relabelling indices preserves the class in `K₁` (`AlgebraicK1.mk_reindexGL`); the
--- signed Weyl word is elementary, which computes the determinant of a permutation matrix.
+-- the latter; relabelling indices preserves the class in `K₁` (`AlgebraicK1.mk_reindexGL`).
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.LinearAlgebra.Matrix.WeylElementFinTwo
 
@@ -627,18 +625,8 @@ permutation. -/
 theorem dieudonneDet_permutationGL (σ : Equiv.Perm n) :
     dieudonneDet n D (permutationGL σ) =
       Group.Abelianization.of (Units.map (Int.castRingHom D : ℤ →* D) (Equiv.Perm.sign σ)) := by
-  -- both sides are homomorphisms on `Equiv.Perm n`, so it suffices to compare them on swaps
-  suffices h : (dieudonneDet n D).comp permutationGL = Group.Abelianization.of.comp
-      ((Units.map (Int.castRingHom D : ℤ →* D)).comp Equiv.Perm.sign) from
-    DFunLike.congr_fun h σ
-  refine MonoidHom.eq_of_eqOn_denseM Equiv.Perm.mclosure_isSwap ?_
-  rintro _ ⟨i, j, hij, rfl⟩
-  -- the signed Weyl word `diag(1, …, -1, …, 1) · (i j)` is elementary
-  have hW := elementarySubgroup_le_ker_dieudonneDet
-    (transvectionWeylElement_mem_elementarySubgroup (A := D) hij)
-  rw [MonoidHom.mem_ker, transvectionWeylElement_eq_diagGL_mul_permutationGL, map_mul,
-    dieudonneDet_diagGL_mulSingle] at hW
-  simp [Equiv.Perm.sign_swap hij, eq_inv_of_mul_eq_one_right hW, ← map_inv]
+  rw [← AlgebraicK1.divisionRingEquiv_mkOfFintype, AlgebraicK1.mkOfFintype_permutationGL,
+    AlgebraicK1.divisionRingEquiv_ofUnits]
 
 end Uniqueness
 
