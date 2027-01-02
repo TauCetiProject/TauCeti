@@ -11,8 +11,6 @@ public import TauCeti.FieldTheory.IsCi.Basic
 public import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
-import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
-import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.FieldTheory.IsCi.Finite
 import TauCeti.FieldTheory.IsCi.PurelyInseparable
 import TauCeti.FieldTheory.IsCi.TsenLang

@@ -16,6 +16,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -23,7 +24,7 @@ import TauCeti.RingTheory.Perfect.Basic
 
 The fraction field of a perfect ring is perfect: `a / b = (a ^ (1 / p) / b ^ (1 / p)) ^ p`.
 The same holds for its residue fields at prime ideals, and for the relative algebraic closure
-of any subfield in a perfect field, since a `p`-th root of an algebraic element is algebraic.
+of any subfield in a perfect field, since it is integrally closed there.
 
 Over a perfect field irreducible polynomials are separable, so their roots in any domain over the
 field are simple.
@@ -82,15 +83,12 @@ instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R
     have : PerfectRing (R ⧸ 𝔭) p := (inferInstance : 𝔭.IsPrime).isRadical.perfectRing_quotient p
     exact IsFractionRing.perfectRing (R ⧸ 𝔭) p
 
-/-- The relative algebraic closure `algebraicClosure F E` of `F` in a perfect field `E` of
-exponential characteristic `p` is perfect. -/
+/-- The relative algebraic closure `algebraicClosure F E` of `F` in a field `E` that is perfect
+for `p` is perfect for `p`, being integrally closed in `E`. -/
 instance algebraicClosure.perfectRing (F E : Type*) [Field F] [Field E] [Algebra F E] (p : ℕ)
-    [ExpChar E p] [PerfectRing E p] : PerfectRing (algebraicClosure F E) p :=
-  .ofSurjective _ p fun x ↦ by
-    obtain ⟨y, hy⟩ := surjective_frobenius E p x.val
-    refine ⟨⟨y, mem_algebraicClosure_iff.2 (.of_pow (expChar_pos E p) ?_)⟩, Subtype.ext hy⟩
-    rw [← frobenius_def, hy]
-    exact mem_algebraicClosure_iff.1 x.property
+    [PerfectRing E p] : PerfectRing (algebraicClosure F E) p :=
+  have : IsIntegrallyClosedIn (algebraicClosure F E) E := .of_isIntegralClosure F
+  IsIntegrallyClosedIn.perfectRing (algebraicClosure F E) E p
 
 /-- The relative algebraic closure `algebraicClosure F E` of `F` in a perfect field `E` is
 perfect. -/
