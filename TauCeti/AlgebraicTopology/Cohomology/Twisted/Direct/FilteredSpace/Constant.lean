@@ -147,4 +147,21 @@ lemma cochainFiltrationSpectralSequenceConstantIso_hom_naturality (hX : Monotone
   rw [← extendMap_comp, ← extendMap_comp, cochainComplexPullbackMap_def, Category.assoc,
     cochainComplexConstantIso_hom_space_naturality]
 
+/-- The comparison with constant coefficients is natural in the fibre of the constant system. -/
+@[reassoc]
+lemma cochainFiltrationSpectralSequenceConstantIso_hom_coefficient_naturality
+    {M' : ModuleCat.{u} R} (φ : M ⟶ M') (hX : Monotone X) :
+    cochainFiltrationSpectralSequenceMap (𝟙 Y) (fun _ ↦ by simp [Set.mapsTo_id])
+        ((pullbackIdIso Y).hom.app ((constantFunctor Y).obj M) ≫ (constantFunctor Y).map φ) hX hX ≫
+        (cochainFiltrationSpectralSequenceConstantIso M' hX).hom =
+      (cochainFiltrationSpectralSequenceConstantIso M hX).hom ≫
+        filteredSpaceCohomologySpectralSequenceCoefficientMap (ModuleCat.of R R) R φ hX := by
+  rw [cochainFiltrationSpectralSequenceMap_def,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap_def,
+    cochainFiltrationSpectralSequenceConstantIso_hom,
+    cochainFiltrationSpectralSequenceConstantIso_hom]
+  refine CochainComplex.decreasingFiltrationSpectralSequenceMap_square _ _ _ _ ?_
+  rw [← extendMap_comp, ← extendMap_comp, cochainComplexPullbackMap_id_left,
+    cochainComplexConstantIso_hom_coefficient_naturality]
+
 end TauCeti.LocalCoefficientSystem

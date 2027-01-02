@@ -1153,13 +1153,8 @@ lemma factors_singularCochainFiltration_linearYonedaObjMap (q : ℤ) :
 
 variable (hX : Monotone X)
 
-/-- **The morphism of cohomology spectral sequences induced by a change of coefficients.** For an
-increasing family `X : ℤ → Set Y` of subsets of `Y`, postcomposition with `φ : M ⟶ M'` sends the
-cochains with values in `M` vanishing on `X (p - 1)` to cochains with values in `M'` vanishing on
-`X (p - 1)`, and so induces a morphism from the cohomology spectral sequence of the filtration
-with values in `M` to the one with values in `M'`. On the first page it is the change of
-coefficients of the relative singular cohomology of the steps
-(`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality`). -/
+/-- Postcomposition with `φ` changes coefficients on each page. For the first page see
+`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality`. -/
 def filteredSpaceCohomologySpectralSequenceCoefficientMap :
     filteredSpaceCohomologySpectralSequence R k M hX ⟶
       filteredSpaceCohomologySpectralSequence R k M' hX :=
@@ -1167,6 +1162,15 @@ def filteredSpaceCohomologySpectralSequenceCoefficientMap :
     (extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
       ComplexShape.embeddingUpNat)
     fun p ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1)
+
+/-- Change of coefficients on the spectral sequence is induced by postcomposition on cochains. -/
+lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_def :
+    filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX =
+      CochainComplex.decreasingFiltrationSpectralSequenceMap _ _
+        (extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+          ComplexShape.embeddingUpNat)
+        fun p ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1) :=
+  (rfl)
 
 /-- The identity of the coefficients induces the identity of the cohomology spectral sequence. -/
 @[simp]

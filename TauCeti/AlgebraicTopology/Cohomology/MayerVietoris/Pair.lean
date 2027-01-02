@@ -827,8 +827,10 @@ lemma singularCohomologyPairMayerVietorisδ_naturality_of_subset (n m : ℕ)
   have hnat := singularCohomologyPairMayerVietorisδ_naturality R k M hCA hDB hA hB hC hD
     hCA' hDB' hA' hB' hC'
     hD' (𝟙 X) hAA' hBB' hCC' hDD' n m h
-  -- Restricting 𝟙 X to nested subsets gives ContinuousMap.inclusion definitionally.
-  simp only [TopPair.ofInclusionRestrictMap_def] at hnat
+  rw [← TopPair.ofInclusionRestrictMap_id_eq_ofInclusionMap_inclusion _ _
+    (Set.union_subset_union hCC' hDD') (Set.union_subset_union hAA' hBB'),
+    ← TopPair.ofInclusionRestrictMap_id_eq_ofInclusionMap_inclusion _ _
+      (Set.inter_subset_inter hCC' hDD') (Set.inter_subset_inter hAA' hBB')]
   exact hnat
 
 /-! ### The connecting morphism of two pairs and the absolute one -/

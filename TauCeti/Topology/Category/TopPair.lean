@@ -331,6 +331,12 @@ lemma ofInclusionRestrictMap_fst_comp_ofSubset_map :
     Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) ≫ (ofSubset t').map =
       (ofSubset t).map ≫ g := (rfl)
 
+/-- Restricting the ambient identity to nested pairs gives the inclusion of pairs. -/
+lemma ofInclusionRestrictMap_id_eq_ofInclusionMap_inclusion {S T : Set X} (hST : S ⊆ T)
+    (hs : s ⊆ S) (ht : t ⊆ T) :
+    ofInclusionRestrictMap hst hST (𝟙 X) hs ht =
+      ofInclusionMap hst hST (ContinuousMap.inclusion ht) (fun _ hx ↦ hs hx) := (rfl)
+
 @[simp]
 lemma ofInclusionRestrictMap_id :
     ofInclusionRestrictMap hst hst (𝟙 X) (Set.mapsTo_id s) (Set.mapsTo_id t) = 𝟙 _ := by
