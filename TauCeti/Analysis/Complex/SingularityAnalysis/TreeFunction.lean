@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.Algebra.Polynomial.Eval.Monotone
+import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Analysis.Analytic.LagrangeBurmann
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Analytic.OfScalars.Nonneg
@@ -19,6 +21,7 @@ import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Tree functions
@@ -250,9 +253,7 @@ private theorem coeff_succ_treeSeries (c : ℕ → ℝ) {N m : ℕ} (hm : m ≤ 
 
 private theorem aeval_treeTrunc (c : ℕ → ℝ) (N : ℕ) (r : ℝ) :
     Polynomial.aeval r (treeTrunc c N) = ∑ n ∈ range (N + 1), coeff n (treeSeries c) * r ^ n := by
-  rw [Polynomial.aeval_eq_sum_range' (p := treeTrunc c N) (natDegree_trunc_lt _ _)]
-  refine sum_congr rfl fun n hn ↦ ?_
-  simp [coeff_treeTrunc, mem_range.1 hn]
+  simp only [treeTrunc, aeval_trunc, smul_eq_mul]
 
 /-- For `k ≤ N`, `S_N(r)ᵏ = ∑_{m < (N + 1)²} [Xᵐ] S_Nᵏ rᵐ`. -/
 private theorem aeval_treeTrunc_pow (c : ℕ → ℝ) {N k : ℕ} (hk : k ≤ N) (r : ℝ) :
@@ -292,14 +293,13 @@ variable {c : ℕ → ℝ} {Rφ : ℝ}
 
 private theorem aeval_treeTrunc_nonneg (hc : ∀ n, 0 ≤ c n) (N : ℕ) {r : ℝ} (hr : 0 ≤ r) :
     0 ≤ aeval r (treeTrunc c N) := by
-  rw [aeval_treeTrunc]
-  exact sum_nonneg fun n _ ↦ mul_nonneg (coeff_treeSeries_nonneg hc n) (pow_nonneg hr n)
+  rw [coe_aeval_eq_eval]
+  exact eval_nonneg_of_coeff_nonneg (coeff_treeTrunc_nonneg hc N) hr
 
 private theorem aeval_treeTrunc_mono (hc : ∀ n, 0 ≤ c n) (N : ℕ) {r s : ℝ} (hr : 0 ≤ r)
     (hrs : r ≤ s) : aeval r (treeTrunc c N) ≤ aeval s (treeTrunc c N) := by
-  rw [aeval_treeTrunc, aeval_treeTrunc]
-  exact sum_le_sum fun n _ ↦
-    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr hrs n) (coeff_treeSeries_nonneg hc n)
+  rw [coe_aeval_eq_eval, coe_aeval_eq_eval]
+  exact eval_le_eval_of_coeff_nonneg _ (fun i _ ↦ coeff_treeTrunc_nonneg hc N i) hr hrs
 
 /-- `S_{N+1}(r) ≤ r φ(S_N(r))` for `r ≥ 0` with `S_N(r) < R_φ`: the series `X φ(S_N)` has
 nonnegative coefficients, and those of degree at most `N + 1` are the coefficients of

@@ -72,17 +72,14 @@ theorem tangent_le_mul_tsum_mul_pow_of_nonneg (hc : ∀ n, 0 ≤ c n) {τ u : �
   -- termwise, `τ uⁿ ≥ τⁿ⁺¹ + n τⁿ (u - τ)`, which is Bernoulli's inequality for `u / τ`
   have hterm : ∀ n : ℕ, c n * τ ^ n * τ + (n : ℝ) * c n * τ ^ n * (u - τ) ≤ τ * (c n * u ^ n) := by
     intro n
-    have hB := one_add_mul_le_pow (a := u / τ - 1) (by linarith [div_nonneg hu hτ.le]) n
-    rw [add_sub_cancel, div_pow] at hB
-    have hτn : 0 < τ ^ n := pow_pos hτ n
-    have key : τ ^ n * τ + (n : ℝ) * τ ^ n * (u - τ) ≤ τ * u ^ n := by
-      have h := mul_le_mul_of_nonneg_left hB (mul_pos hτn hτ).le
-      have h₁ : τ ^ n * τ * (1 + n * (u / τ - 1)) = τ ^ n * τ + (n : ℝ) * τ ^ n * (u - τ) := by
-        field_simp
-      have h₂ : τ ^ n * τ * (u ^ n / τ ^ n) = τ * u ^ n := by
-        field_simp
-      linarith
-    nlinarith [hc n]
+    have hB := pow_add_mul_le_add_pow (b := u - τ) hτ.le (by linarith) n
+    rw [add_sub_cancel] at hB
+    have hn : (n : ℝ) * τ ^ (n - 1) * τ = n * τ ^ n := by
+      cases n with
+      | zero => simp
+      | succ n => rw [Nat.add_sub_cancel, pow_succ, mul_assoc]
+    linear_combination mul_le_mul_of_nonneg_left hB (mul_nonneg (hc n) hτ.le) -
+      c n * (u - τ) * hn
   have h := (((hφτ.mul_right τ).add (hψτ.mul_right (u - τ)))).tsum_le_tsum hterm
     (hφu.mul_left τ)
   rw [(hφτ.mul_right τ).tsum_add (hψτ.mul_right (u - τ)), tsum_mul_right, tsum_mul_right,
