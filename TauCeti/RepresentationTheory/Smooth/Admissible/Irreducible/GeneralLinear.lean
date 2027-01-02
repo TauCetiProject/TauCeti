@@ -389,24 +389,6 @@ private theorem exists_minimal_coinvariantsKer_ne_top [Nontrivial V] (hc : Monot
     (coinvariantsKer_eq_bot.trans_ne bot_ne_top)
   exact ⟨c', hc', fun i j h ↦ hcc' i j (Int.ofNat_lt.2 (strictRank_lt_strictRank_of_lt h)), h⟩
 
-omit [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- For subgroups `N ≤ K ≤ H`, the coinvariant kernel under `N` of a representation of `H` is that
-of its restriction to `K`, regarded as a subgroup of `H`. -/
-private theorem coinvariantsKer_comp_subtype_map_subgroupOf {G : Type*} [Group G]
-    {N K H : Subgroup G} (ρ : Representation k H V) (hNK : N ≤ K) (hKH : K ≤ H) :
-    Coinvariants.ker ((ρ.comp (K.subgroupOf H).subtype).comp
-        ((N.subgroupOf K).map (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom).subtype) =
-      Coinvariants.ker (ρ.comp (N.subgroupOf H).subtype) := by
-  have h : ((N.subgroupOf K).map (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom).map
-      (K.subgroupOf H).subtype = N.subgroupOf H := by
-    rw [Subgroup.map_equiv_eq_comap_symm', MulEquiv.symm_symm]
-    ext x
-    simp only [Subgroup.mem_map, Subgroup.mem_comap, Subgroup.mem_subgroupOf]
-    refine ⟨?_, fun hx ↦ ⟨⟨x, hNK hx⟩, by simpa using hx, rfl⟩⟩
-    rintro ⟨y, hy, rfl⟩
-    simpa using hy
-  rw [coinvariantsKer_comp_comp_subtype, h]
-
 /-- The case of a monotone ranking of a linearly ordered index type. -/
 private theorem isAdmissible_of_monotone [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible]
     [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
