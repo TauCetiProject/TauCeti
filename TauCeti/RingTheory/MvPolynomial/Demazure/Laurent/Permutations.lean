@@ -17,9 +17,7 @@ import TauCeti.GroupTheory.Perm.Coxeter
 
 If the image of a monoid homomorphism contains the adjacent Demazure–Lusztig operators,
 its Laurent span contains a regular Laurent multiple of every permutation operator.
-The finite and affine Hecke Laurent representations use this recovery step, which extracts
-the original proof of
-`TauCeti.TypeAHeckeAlgebra.exists_isRegular_smul_rename_mem_span_laurentRepresentation`.
+The finite and affine Hecke Laurent representations use this recovery step.
 
 ## References
 

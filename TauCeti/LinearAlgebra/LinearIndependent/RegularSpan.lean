@@ -15,9 +15,6 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
 Over a semiring with the Orzech property, a finite family is linearly independent if its span
 contains right-regular scalar multiples of an independent family with the same index type.
-
-The proof extracts the span comparison from the original proof of
-`TauCeti.TypeAHeckeAlgebra.linearIndependent_laurentRepresentation_Tw`.
 -/
 
 public section

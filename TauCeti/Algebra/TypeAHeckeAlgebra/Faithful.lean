@@ -68,8 +68,10 @@ theorem exists_isRegular_smul_rename_mem_span_laurentRepresentation (w : Equiv.P
 
 variable (q n)
 
-/-- The Hecke basis operators are linearly independent over the Laurent ring acting by
-multiplication on the output. The parameter can be any unit of any commutative ring. -/
+/-- For a unit parameter `q` over the commutative ring `R`, the images of the finite
+Hecke reduced-word elements indexed by the permutation Coxeter system on `Fin n` are linearly
+independent over the Laurent polynomial ring. Laurent scalars act by multiplication on the
+output of the operators. -/
 theorem linearIndependent_laurentRepresentation_Tw :
     LinearIndependent (LaurentRing R (Fin n))
       (laurentRepresentation R q n ∘ Tw q (permCoxeterSystem n)) := by
