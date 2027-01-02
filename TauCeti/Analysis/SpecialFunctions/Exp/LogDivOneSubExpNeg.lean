@@ -16,7 +16,10 @@ import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
-# The function `log (u / (1 - exp (-u)))`
+# The quotient `(1 - exp (-u)) / u` and the function `log (u / (1 - exp (-u)))`
+
+For `t > 0` the quotient `(1 - e^{-t}) / t`, the mean of `e^{-s}` over `0 ≤ s ≤ t`, is smaller than
+both `1` and `1 / t`.
 
 The function `q(u) = log (u / (1 - e^{-u}))`, with the value `q(0) = 0` that Lean's conventions give
 it, is differentiable on `ℝ`, with `q'(u) = 1/u - 1/(e^u - 1)` for `u ≠ 0` and `q'(0) = 1/2`. It is
@@ -27,6 +30,7 @@ Gamma function `P(a, x)`.
 
 ## Main results
 
+* `Real.one_sub_exp_neg_div_lt_min`: `(1 - e^{-t}) / t < min 1 (1 / t)` for `0 < t`;
 * `Real.hasDerivAt_log_div_one_sub_exp_neg`: `q'(u) = 1/u - 1/(e^u - 1)` for `u ≠ 0`, and
   `Real.hasDerivAt_log_div_one_sub_exp_neg_zero`: `q'(0) = 1/2`;
 * `Real.continuous_log_div_one_sub_exp_neg`: `q` is continuous on `ℝ`;
@@ -41,6 +45,12 @@ open Filter Set
 open scoped Topology
 
 namespace Real
+
+/-- `(1 - e^{-t}) / t` is strictly smaller than `min 1 (1 / t)` for `0 < t`. -/
+theorem one_sub_exp_neg_div_lt_min {t : ℝ} (ht : 0 < t) :
+    (1 - exp (-t)) / t < min 1 (1 / t) := by
+  rw [lt_min_iff, div_lt_one ht, div_lt_div_iff_of_pos_right ht]
+  exact ⟨by linarith [one_sub_lt_exp_neg ht.ne'], by linarith [exp_pos (-t)]⟩
 
 /-- The derivative of `log (u / (1 - e^{-u}))` at `u ≠ 0` is `1/u - 1/(e^u - 1)`. -/
 theorem hasDerivAt_log_div_one_sub_exp_neg {u : ℝ} (hu : u ≠ 0) :

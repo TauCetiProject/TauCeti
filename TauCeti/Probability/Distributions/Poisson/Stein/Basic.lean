@@ -44,8 +44,9 @@ consequences of the size-bias identity of the Poisson law,
 decomposition of `A` into singletons.
 
 For the size bound, `f_A(k + 1)` is `(Po(r)(A ∩ U) - Po(r)(A) Po(r)(U)) / (r Po(r){k})` with
-`U = {0, …, k}`, and the numerator is at most `Po(r)(U) Po(r)(Uᶜ)` in absolute value. The
-isoperimetric inequalities `TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_mul` and
+`U = {0, …, k}`, and the numerator is at most `Po(r)(U) Po(r)(Uᶜ)` in absolute value, with
+equality for `A = U`. The isoperimetric inequalities
+`TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_mul` and
 `TauCeti.Probability.poissonMeasure_real_Iic_mul_Ioi_le_sqrt_mul` bound this product by `r Po(r){k}`
 and by `√r Po(r){k}`.
 
@@ -63,11 +64,19 @@ and by `√r Po(r){k}`.
   if it vanishes at `0` and solves the Stein equation.
 * `TauCeti.Probability.abs_poissonSteinSolution_succ_sub_le`: the increment bound
   `|f_A(k + 1) - f_A(k)| ≤ (1 - e^(-r)) / r`.
-* `TauCeti.Probability.poissonSteinSolution_singleton_zero_one`: the bound is attained.
+* `TauCeti.Probability.isGreatest_abs_poissonSteinSolution_succ_sub`: `(1 - e^(-r)) / r` is the
+  largest increment, attained at `k = 0` by `A = {0}`.
+* `TauCeti.Probability.poissonSteinSolution_compl`: `f_{ℕ ∖ A} = -f_A`.
 * `TauCeti.Probability.abs_poissonSteinSolution_sub_le`: the Lipschitz bound
   `|f_A(m) - f_A(n)| ≤ (1 - e^(-r)) / r * |m - n|`.
+* `TauCeti.Probability.abs_poissonSteinSolution_le_Iio_self`: at each `k`, the set
+  `A = {0, …, k - 1}` has the largest `|f_A(k)|`, and
+  `TauCeti.Probability.poissonSteinSolution_Iio_self` and
+  `TauCeti.Probability.poissonSteinSolution_Iio_add_one_self` compute it.
 * `TauCeti.Probability.abs_poissonSteinSolution_le_inv_sub`: the decay
   `|f_A(k)| ≤ (k - r)⁻¹` for `k > r`.
+* `TauCeti.Probability.isGreatest_abs_poissonSteinSolution_of_forall_lt`: a finite check for the
+  largest `|f_A(k)|` over all `A` and `k`.
 * `TauCeti.Probability.exists_abs_poissonSteinSolution_le`: `f_A` is bounded.
 * `TauCeti.Probability.abs_poissonSteinSolution_le`: the size bound
   `|f_A(k)| ≤ min(1, r^(-1/2))`.
@@ -133,6 +142,18 @@ theorem poissonSteinSolution_eq_div (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
       poissonMeasure_real_singleton, poissonSteinSolution_def, Nat.add_sub_cancel]
     simp only [Real.exp_neg, div_eq_mul_inv, mul_inv, inv_inv]
     ring
+
+/-- The Poisson Stein solution of the complement is the negative: `f_{ℕ ∖ A} = -f_A`. -/
+@[simp]
+theorem poissonSteinSolution_compl (r : ℝ≥0) (A : Set ℕ) :
+    poissonSteinSolution r Aᶜ = -poissonSteinSolution r A := by
+  funext k
+  have h : Po(r).real (Aᶜ ∩ Iio k) = Po(r).real (Iio k) - Po(r).real (A ∩ Iio k) := by
+    rw [inter_comm, ← Set.sdiff_eq, inter_comm A, eq_sub_iff_add_eq',
+      measureReal_inter_add_sdiff .of_discrete]
+  rw [Pi.neg_apply, poissonSteinSolution_def, poissonSteinSolution_def, h,
+    probReal_compl_eq_one_sub .of_discrete]
+  ring
 
 /-- A finite measure on `ℕ` is additive over a disjoint decomposition given pointwise. -/
 private theorem measureReal_eq_add {μ : Measure ℕ} [IsFiniteMeasure μ] {s t u : Set ℕ}
@@ -310,6 +331,19 @@ theorem abs_poissonSteinSolution_succ_sub_le (r : ℝ≥0) (A : Set ℕ) (k : �
     (coe_mul_poissonMeasure_real_Iio_le r k) hku
     h₁ h₀ fun hk ↦ by simp [Nat.cast_eq_zero.1 hk]
 
+/-- The Stein factor `(1 - e^(-r)) / r` is the largest absolute increment `|f_A(k + 1) - f_A(k)|`
+at rate `r`, over all sets `A ⊆ ℕ` and all `k`, attained at `k = 0` by `A = {0}`. No smaller
+constant can replace it in `abs_poissonSteinSolution_succ_sub_le`. -/
+theorem isGreatest_abs_poissonSteinSolution_succ_sub (r : ℝ≥0) :
+    IsGreatest (range fun p : Set ℕ × ℕ ↦
+        |poissonSteinSolution r p.1 (p.2 + 1) - poissonSteinSolution r p.1 p.2|)
+      ((1 - Real.exp (-(r : ℝ))) / r) := by
+  refine ⟨⟨({0}, 0), ?_⟩, forall_mem_range.2 fun p ↦ abs_poissonSteinSolution_succ_sub_le r _ _⟩
+  have h : 0 ≤ (1 - Real.exp (-(r : ℝ))) / r :=
+    (abs_nonneg _).trans (abs_poissonSteinSolution_succ_sub_le r {0} 0)
+  simp only [zero_add, poissonSteinSolution_singleton_zero_one, poissonSteinSolution_zero_right,
+    sub_zero, abs_of_nonneg h]
+
 /-- The Poisson Stein solution is Lipschitz with the Stein factor as constant:
 `|f_A(m) - f_A(n)| ≤ (1 - e^(-r)) / r * |m - n|` for every rate `r`, every `A ⊆ ℕ` and all
 `m, n`. -/
@@ -326,6 +360,60 @@ theorem abs_poissonSteinSolution_sub_le (r : ℝ≥0) (A : Set ℕ) (m n : ℕ) 
   rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, dist_comm, Real.dist_eq] at key
   rwa [abs_of_nonneg (sub_nonneg.2 (Nat.cast_le.2 h)), mul_comm, ← Nat.cast_sub h]
 
+/-- The Poisson Stein solution of the initial segment `{0, …, k - 1}`, evaluated at `k`. By
+`abs_poissonSteinSolution_le_Iio_self`, this is the largest value of `|f_A(k)|` over the sets
+`A ⊆ ℕ`. -/
+theorem poissonSteinSolution_Iio_self (r : ℝ≥0) (k : ℕ) :
+    poissonSteinSolution r (Iio k) k =
+      Po(r).real (Iio k) * Po(r).real (Ici k) / (k * Po(r).real {k}) := by
+  rw [poissonSteinSolution_eq_div, inter_self, ← compl_Iio, probReal_compl_eq_one_sub .of_discrete]
+  ring
+
+/-- The value at `m + 1` of the Poisson Stein solution of `{0, …, m}`, through the partial sum
+`∑_{j ≤ m} r^j / j!` of the exponential series. -/
+theorem poissonSteinSolution_Iio_add_one_self (r : ℝ≥0) (m : ℕ) :
+    poissonSteinSolution r (Iio (m + 1)) (m + 1) =
+      (m ! : ℝ) / (r : ℝ) ^ (m + 1) * (∑ j ∈ Finset.range (m + 1), (r : ℝ) ^ j / (j ! : ℝ)) *
+        (1 - Real.exp (-(r : ℝ)) * ∑ j ∈ Finset.range (m + 1), (r : ℝ) ^ j / (j ! : ℝ)) := by
+  have h : Po(r).real (Iio (m + 1)) =
+      Real.exp (-(r : ℝ)) * ∑ j ∈ Finset.range (m + 1), (r : ℝ) ^ j / (j ! : ℝ) := by
+    rw [← Finset.coe_range, ← sum_measureReal_singleton, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [poissonMeasure_real_singleton, mul_div_assoc]
+  have he : Real.exp (r : ℝ) * Real.exp (-(r : ℝ)) = 1 := by rw [← Real.exp_add]; simp
+  rw [poissonSteinSolution_def, inter_self, h, Nat.add_sub_cancel]
+  linear_combination (m ! : ℝ) / (r : ℝ) ^ (m + 1) *
+    (∑ j ∈ Finset.range (m + 1), (r : ℝ) ^ j / (j ! : ℝ)) *
+    (1 - Real.exp (-(r : ℝ)) * ∑ j ∈ Finset.range (m + 1), (r : ℝ) ^ j / (j ! : ℝ)) * he
+
+/-- Among all sets `A ⊆ ℕ`, the initial segment `{0, …, k - 1}` has the Poisson Stein solution of
+largest absolute value at `k`. -/
+theorem abs_poissonSteinSolution_le_Iio_self (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
+    |poissonSteinSolution r A k| ≤ poissonSteinSolution r (Iio k) k := by
+  have hD : 0 ≤ (k : ℝ) * Po(r).real {k} := by positivity
+  rw [poissonSteinSolution_Iio_self, poissonSteinSolution_eq_div, abs_div, abs_of_nonneg hD]
+  refine div_le_div_of_nonneg_right ?_ hD
+  -- With `a` and `c` the masses of `A` below and from `k`, the numerator is `a U - c L`.
+  have hA : Po(r).real A = Po(r).real (A ∩ Iio k) + Po(r).real (A ∩ Ici k) := by
+    rw [← compl_Iio, ← Set.sdiff_eq, measureReal_inter_add_sdiff .of_discrete]
+  have htot : Po(r).real (Iio k) + Po(r).real (Ici k) = 1 := by
+    simpa only [compl_Iio] using probReal_add_probReal_compl (μ := Po(r)) (s := Iio k) .of_discrete
+  have ha : 0 ≤ Po(r).real (A ∩ Iio k) := measureReal_nonneg
+  have hc : 0 ≤ Po(r).real (A ∩ Ici k) := measureReal_nonneg
+  have hal : Po(r).real (A ∩ Iio k) ≤ Po(r).real (Iio k) := measureReal_mono inter_subset_right
+  have hcu : Po(r).real (A ∩ Ici k) ≤ Po(r).real (Ici k) := measureReal_mono inter_subset_right
+  rw [hA, abs_le]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left hal hc, mul_le_mul_of_nonneg_left hcu ha]
+
+/-- If the values `f_{0, …, k - 1}(k)` are largest at `k = n`, then `f_{0, …, n - 1}(n)` is the
+largest `|f_A(k)|` over all sets `A ⊆ ℕ` and all `k`. -/
+theorem isGreatest_abs_poissonSteinSolution {r : ℝ≥0} {n : ℕ}
+    (h : ∀ k, poissonSteinSolution r (Iio k) k ≤ poissonSteinSolution r (Iio n) n) :
+    IsGreatest (range fun p : Set ℕ × ℕ ↦ |poissonSteinSolution r p.1 p.2|)
+      (poissonSteinSolution r (Iio n) n) :=
+  ⟨⟨(Iio n, n), abs_of_nonneg
+      ((abs_nonneg _).trans (abs_poissonSteinSolution_le_Iio_self r (Iio n) n))⟩,
+    forall_mem_range.2 fun p ↦ (abs_poissonSteinSolution_le_Iio_self r p.1 p.2).trans (h p.2)⟩
+
 /-- Beyond the rate, the Poisson Stein solution is bounded by the inverse of the distance to the
 rate: `|f_A(k)| ≤ (k - r)⁻¹` for `r < k`. In particular `f_A(k)` tends to `0` as `k → ∞`. -/
 theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ} (hk : (r : ℝ) < k) :
@@ -335,41 +423,35 @@ theorem abs_poissonSteinSolution_le_inv_sub (r : ℝ≥0) (A : Set ℕ) {k : ℕ
   · simp
   have hk0 : (0 : ℝ) < k := r.coe_nonneg.trans_lt hk
   have hπ : 0 < Po(r).real {k} := poissonMeasure_real_singleton_pos k (pos_iff_ne_zero.2 hr)
-  -- Split `A` and `ℕ` at `k`, and the tail from `k` at `k`.
-  have hA : Po(r).real A = Po(r).real (A ∩ Iio k) + Po(r).real (A ∩ Ici k) := by
-    rw [← compl_Iio, ← Set.sdiff_eq, measureReal_inter_add_sdiff .of_discrete]
-  have htot : Po(r).real (Iio k) + Po(r).real (Ici k) = 1 := by
-    simpa only [compl_Iio] using probReal_add_probReal_compl (μ := Po(r)) (s := Iio k) .of_discrete
-  have hIci := Measure.measureReal_Ici_eq_singleton_add_Ioi Po(r) k
-  have hku := natCast_mul_poissonMeasure_real_Ioi_le r k
-  have h₀ := natCast_mul_poissonSteinSolution r A k
-  rw [hA, eq_div_iff hπ.ne'] at h₀
-  set F := poissonSteinSolution r A k
-  set a := Po(r).real (A ∩ Iio k)
-  set c := Po(r).real (A ∩ Ici k)
-  set L := Po(r).real (Iio k)
-  set U := Po(r).real (Ici k)
-  have ha : 0 ≤ a := measureReal_nonneg
-  have hc : 0 ≤ c := measureReal_nonneg
-  have hal : a ≤ L := measureReal_mono inter_subset_right
-  have hcu : c ≤ U := measureReal_mono inter_subset_right
-  have hL : 0 ≤ L := measureReal_nonneg
-  have hU : 0 ≤ U := measureReal_nonneg
-  -- `k π f_A(k) = a U - c L`, of absolute value at most `L U ≤ U`, and `U (k - r) ≤ k π`.
   have hkπ : 0 < (k : ℝ) * Po(r).real {k} := mul_pos hk0 hπ
-  have hF : F * ((k : ℝ) * Po(r).real {k}) = a * U - c * L := by
-    linear_combination h₀ - a * htot
-  rw [← one_div, le_div_iff₀ hkr]
-  refine le_of_mul_le_mul_right ?_ hkπ
-  calc |F| * ((k : ℝ) - r) * ((k : ℝ) * Po(r).real {k}) = |a * U - c * L| * ((k : ℝ) - r) := by
-        rw [← hF, abs_mul, abs_of_pos hkπ]
-        ring
-    _ ≤ U * ((k : ℝ) - r) := by
-        refine mul_le_mul_of_nonneg_right (abs_le.2 ⟨?_, ?_⟩) hkr.le <;>
-          nlinarith [mul_le_mul_of_nonneg_left hcu hL, mul_le_mul_of_nonneg_right hal hU]
-    _ ≤ 1 * ((k : ℝ) * Po(r).real {k}) := by
-        have : (k : ℝ) * U = k * Po(r).real {k} + k * Po(r).real (Ioi k) := by rw [hIci]; ring
+  refine (abs_poissonSteinSolution_le_Iio_self r A k).trans ?_
+  rw [poissonSteinSolution_Iio_self, ← one_div, div_le_div_iff₀ hkπ hkr, one_mul]
+  -- `Po(r)({0, …, k - 1}) ≤ 1`, and `Po(r)({k, …}) (k - r) ≤ k Po(r){k}`.
+  calc Po(r).real (Iio k) * Po(r).real (Ici k) * ((k : ℝ) - r) ≤
+        Po(r).real (Ici k) * ((k : ℝ) - r) :=
+        mul_le_mul_of_nonneg_right (mul_le_of_le_one_left measureReal_nonneg measureReal_le_one)
+          hkr.le
+    _ ≤ k * Po(r).real {k} := by
+        have hku := natCast_mul_poissonMeasure_real_Ioi_le r k
+        rw [Measure.measureReal_Ici_eq_singleton_add_Ioi Po(r) k] at hku ⊢
         linarith
+
+/-- A finite check for the largest `|f_A(k)|` over all sets `A ⊆ ℕ` and all `k`. It is
+`f_{0, …, n - 1}(n)` if, for some `N > r`, this value is at least `(N - r)⁻¹` and at least
+`f_{0, …, k - 1}(k)` for every `k < N`. -/
+theorem isGreatest_abs_poissonSteinSolution_of_forall_lt {r : ℝ≥0} {n N : ℕ} (hN : (r : ℝ) < N)
+    (hinv : ((N : ℝ) - r)⁻¹ ≤ poissonSteinSolution r (Iio n) n)
+    (h : ∀ k < N, poissonSteinSolution r (Iio k) k ≤ poissonSteinSolution r (Iio n) n) :
+    IsGreatest (range fun p : Set ℕ × ℕ ↦ |poissonSteinSolution r p.1 p.2|)
+      (poissonSteinSolution r (Iio n) n) := by
+  refine isGreatest_abs_poissonSteinSolution fun k ↦ ?_
+  rcases lt_or_ge k N with hk | hk
+  · exact h k hk
+  have hk' : (N : ℝ) ≤ k := Nat.cast_le.2 hk
+  calc poissonSteinSolution r (Iio k) k ≤ |poissonSteinSolution r (Iio k) k| := le_abs_self _
+    _ ≤ ((k : ℝ) - r)⁻¹ := abs_poissonSteinSolution_le_inv_sub r _ (hN.trans_le hk')
+    _ ≤ ((N : ℝ) - r)⁻¹ := inv_anti₀ (sub_pos.2 hN) (sub_le_sub_right hk' _)
+    _ ≤ poissonSteinSolution r (Iio n) n := hinv
 
 /-- The Poisson Stein solution is bounded, for every rate `r` and every `A ⊆ ℕ`. -/
 theorem exists_abs_poissonSteinSolution_le (r : ℝ≥0) (A : Set ℕ) :
@@ -383,26 +465,22 @@ theorem exists_abs_poissonSteinSolution_le (r : ℝ≥0) (A : Set ℕ) :
 
 /-- The size of the Poisson Stein solution against the isoperimetric product:
 `r |f_A(m + 1)| Po(r){m} ≤ Po(r)({0, …, m}) Po(r)({m + 1, …})`. -/
-private theorem coe_mul_abs_poissonSteinSolution_add_one_mul_le {r : ℝ≥0} (hr : r ≠ 0)
-    (A : Set ℕ) (m : ℕ) :
+private theorem coe_mul_abs_poissonSteinSolution_add_one_mul_le (r : ℝ≥0) (A : Set ℕ)
+    (m : ℕ) :
     r * |poissonSteinSolution r A (m + 1)| * Po(r).real {m} ≤
       Po(r).real (Iic m) * Po(r).real (Ioi m) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
   have hπ := poissonMeasure_real_singleton_pos m (pos_iff_ne_zero.2 hr)
-  have h := coe_mul_poissonSteinSolution_add_one hr A m
-  rw [show (Iio (m + 1) : Set ℕ) = Iic m by ext; simp] at h
-  have hA : Po(r).real A = Po(r).real (A ∩ Iic m) + Po(r).real (A \ Iic m) :=
-    (measureReal_inter_add_sdiff (s := A) measurableSet_Iic).symm
-  have h₁ : Po(r).real (A ∩ Iic m) ≤ Po(r).real (Iic m) := measureReal_mono inter_subset_right
-  have h₂ : Po(r).real (A \ Iic m) ≤ Po(r).real (Ioi m) :=
-    measureReal_mono fun n hn ↦ by simpa using hn.2
-  have htot : Po(r).real (Iic m) + Po(r).real (Ioi m) = 1 := by
-    rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic]
-    ring
-  have ha : 0 ≤ Po(r).real (A ∩ Iic m) := measureReal_nonneg
-  have hb : 0 ≤ Po(r).real (A \ Iic m) := measureReal_nonneg
-  rw [← abs_of_nonneg (NNReal.coe_nonneg r), ← abs_mul, h, abs_div, abs_of_pos hπ,
-    div_mul_cancel₀ _ hπ.ne', hA, abs_le]
-  constructor <;> nlinarith [mul_le_mul_of_nonneg_left h₁ hb, mul_le_mul_of_nonneg_left h₂ ha]
+  have hr' : (r : ℝ) ≠ 0 := by exact_mod_cast hr
+  have h := mul_le_mul_of_nonneg_left (abs_poissonSteinSolution_le_Iio_self r A (m + 1))
+    (mul_nonneg r.coe_nonneg hπ.le)
+  rw [poissonSteinSolution_Iio_self, Nat.cast_add_one,
+    add_one_mul_poissonMeasure_real_singleton_add_one,
+    mul_div_cancel₀ _ (mul_ne_zero hr' hπ.ne')] at h
+  rw [show (Iic m : Set ℕ) = Iio (m + 1) by ext; simp,
+    show (Ioi m : Set ℕ) = Ici (m + 1) by ext; simp]
+  linarith
 
 /-- The Poisson Stein solution is bounded by `1`: `|f_A(k)| ≤ 1` for every rate `r`, every
 `A ⊆ ℕ` and every `k`. -/
@@ -414,7 +492,7 @@ theorem abs_poissonSteinSolution_le_one (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
   · simp
   have hπ := poissonMeasure_real_singleton_pos m (pos_iff_ne_zero.2 hr)
   have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)
-  have h := (coe_mul_abs_poissonSteinSolution_add_one_mul_le hr A m).trans
+  have h := (coe_mul_abs_poissonSteinSolution_add_one_mul_le r A m).trans
     (poissonMeasure_real_Iic_mul_Ioi_le_mul r m)
   refine le_of_mul_le_mul_right ?_ (mul_pos hr' hπ)
   linarith
@@ -432,7 +510,7 @@ theorem abs_poissonSteinSolution_le (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
   have hπ := poissonMeasure_real_singleton_pos m (pos_iff_ne_zero.2 hr)
   have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)
   have hs : 0 < √(r : ℝ) := Real.sqrt_pos.2 hr'
-  have h := (coe_mul_abs_poissonSteinSolution_add_one_mul_le hr A m).trans
+  have h := (coe_mul_abs_poissonSteinSolution_add_one_mul_le r A m).trans
     (poissonMeasure_real_Iic_mul_Ioi_le_sqrt_mul r m)
   have h₁ : (r : ℝ) * |poissonSteinSolution r A (m + 1)| ≤ √(r : ℝ) :=
     le_of_mul_le_mul_right h hπ
