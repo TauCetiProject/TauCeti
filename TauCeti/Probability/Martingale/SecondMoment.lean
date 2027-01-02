@@ -60,10 +60,10 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.setIntegral_norm_sq_sub_norm_sq`: the integral of `‖X j‖² - ‖X i‖²` over
   an event known at time `i`, as a Lebesgue integral of `‖X j - X i‖²`.
 * `MeasureTheory.Martingale.integral_norm_sq_eq_add`: `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`.
-* `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add`: the squared norms of consecutive
-  increments add up, over an event known at the intermediate time, if the total increment is square
-  integrable; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq_eq_add` is the same identity for
-  Lebesgue integrals, without an integrability assumption.
+* `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq_eq_add`: the squared norms of consecutive
+  increments add up, over an event known at the intermediate time, for Lebesgue integrals and
+  without an integrability assumption; `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add` is
+  the same identity for Bochner integrals, if the total increment is square integrable on the event.
 * `MeasureTheory.Martingale.norm_toLp_sq_eq_add`: the same identity for the norm of `L²`.
 * `MeasureTheory.Martingale.cauchySeq_toLp`: the values of a Hilbert-valued martingale bounded in
   `L²` form a Cauchy net in `L²`.
@@ -298,27 +298,6 @@ theorem integral_norm_sq_eq_add (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj :
     (hX.memLp_of_le hij one_le_two hj).norm.integrable_sq] at h
   rw [h, add_sub_cancel]
 
-/-- **Pythagoras for consecutive martingale increments**, on an event known at the intermediate
-time. For a Hilbert-valued martingale, `i ≤ j ≤ k` such that the increment `X k - X i` is square
-integrable and `A` known at time `j`, `∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`.
-The initial value `X i` need not be square integrable. -/
-theorem setIntegral_norm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hij : i ≤ j) (hjk : j ≤ k)
-    (hk : MemLp (X k - X i) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
-    ∫ ω in A, ‖X k ω - X i ω‖ ^ 2 ∂μ =
-      ∫ ω in A, ‖X j ω - X i ω‖ ^ 2 ∂μ + ∫ ω in A, ‖X k ω - X j ω‖ ^ 2 ∂μ := by
-  -- From time `i` on, the martingale centered at `X i` is a martingale.
-  have hY : Martingale (fun l : Set.Ici i ↦ X l - X i)
-      (ℱ.comp (Subtype.val_monotone (p := (i ≤ ·)))) μ := by
-    refine ⟨fun l ↦ ?_, fun {l m} hlm ↦ ?_⟩ <;> rw [Filtration.comp_apply]
-    · exact (hX.stronglyMeasurable l).sub ((hX.stronglyMeasurable i).mono (ℱ.mono l.property))
-    · exact hX.condExp_sub_ae_eq l.property hlm
-  have hj : MemLp (X j - X i) 2 μ := hX.memLp_sub_of_le le_rfl hij hjk one_le_two hk
-  have h := hY.setIntegral_norm_sub_sq (i := ⟨j, hij⟩) (j := ⟨k, hij.trans hjk⟩) hjk hk
-    (A := A) (by rw [Filtration.comp_apply]; exact hA)
-  simp only [Pi.sub_apply, sub_sub_sub_cancel_right] at h
-  rw [h, integral_sub (f := fun ω ↦ ‖X k ω - X i ω‖ ^ 2) (g := fun ω ↦ ‖X j ω - X i ω‖ ^ 2)
-    hk.norm.integrable_sq.integrableOn hj.norm.integrable_sq.integrableOn, add_sub_cancel]
-
 /-- For a Hilbert-valued martingale that is square integrable at time `j`, `i ≤ j` and `A` known at
 time `i`, the Lebesgue integral of `‖X j - X i‖²` over `A` is the integral of `‖X j‖² - ‖X i‖²`. -/
 theorem setLIntegral_eNorm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj : MemLp (X j) 2 μ)
@@ -391,6 +370,24 @@ theorem setLIntegral_eNorm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hi
   simp only [h_sub] at h_add
   rw [h_eq i k hk, h_eq i j hj, h_eq j k hkj, h_add,
     ENNReal.ofReal_add (by positivity) (by positivity)]
+
+/-- **Pythagoras for consecutive martingale increments**, on an event known at the intermediate
+time. For a Hilbert-valued martingale, `i ≤ j ≤ k` and `A` known at time `j` such that the increment
+`X k - X i` is square integrable on `A`,
+`∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`.
+The initial value `X i` need not be square integrable. -/
+theorem setIntegral_norm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hij : i ≤ j) (hjk : j ≤ k)
+    {A : Set Ω} (hk : MemLp (X k - X i) 2 (μ.restrict A)) (hA : MeasurableSet[ℱ j] A) :
+    ∫ ω in A, ‖X k ω - X i ω‖ ^ 2 ∂μ =
+      ∫ ω in A, ‖X j ω - X i ω‖ ^ 2 ∂μ + ∫ ω in A, ‖X k ω - X j ω‖ ^ 2 ∂μ := by
+  have hm (a b : ι) : AEStronglyMeasurable (fun ω ↦ X b ω - X a ω) (μ.restrict A) :=
+    ((hX.integrable b).sub (hX.integrable a)).aestronglyMeasurable.restrict
+  have h := hX.setLIntegral_eNorm_sub_sq_eq_add hij hjk hA
+  have hfin := ((hm i k).memLp_two_iff_lintegral_enorm_sq_lt_top.1 hk).ne
+  rw [h, ENNReal.add_ne_top] at hfin
+  rw [integral_norm_sq_eq_toReal_lintegral_enorm (hm i k),
+    integral_norm_sq_eq_toReal_lintegral_enorm (hm i j),
+    integral_norm_sq_eq_toReal_lintegral_enorm (hm j k), h, ENNReal.toReal_add hfin.1 hfin.2]
 
 /-- **Pythagoras for a martingale increment, in `L²`.** For a Hilbert-valued martingale that is
 square integrable at times `i ≤ j`, `‖X j‖² = ‖X i‖² + ‖X j - X i‖²` for the norm of `L²`. -/
