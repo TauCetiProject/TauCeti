@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Linear
@@ -24,22 +26,30 @@ linear map. The Ext universe can differ from the universe of sections.
 `CategoryTheory.Sheaf.cohomologyZeroSectionsLinearEquiv` identifies degree zero with
 sections.
 
+For an `R`-algebra `S` and a sheaf of `S`-modules, the comparison
+`CategoryTheory.Sheaf.cohomologyRestrictScalarsLinearEquiv` identifies cohomology after
+restriction to `R` with restriction of scalars of the original cohomology. It is natural in
+the coefficient sheaf and compatible with the degree-zero identification with sections.
+This comparison is useful for the coefficient maps in Hodge filtrations.
+
 ## References
 
 * O. Gabber, L. Ramero, *Almost ring theory*, §3.3.
+* Formal Conjectures authors, [Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean), for the restriction comparison in the Hodge filtration.
 
 The scalar action follows `AlgebraicGeometry.Scheme.Modules.cohomologyModule` for schemes,
 using Mathlib's `Sheaf.cohomologyPresheafFunctor` evaluated at the given object.
 We use `AdditiveFunctor.valueModule` and
 `TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv` for the action and the degree-zero
 comparison.
+
 -/
 
 public section
 
 open CategoryTheory Opposite
 
-universe u v w w'
+universe u v w w' u₁ u₂
 
 namespace CategoryTheory.Sheaf
 
@@ -172,5 +182,102 @@ lemma cohomologyZeroSectionsLinearEquiv_symm_apply
   (rfl)
 
 end
+
+end CategoryTheory.Sheaf
+
+namespace CategoryTheory.Sheaf
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{v})]
+  {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S] [Algebra R S]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})]
+
+/-- Scalar multiplication on restricted cohomology agrees with multiplication by the image. -/
+private lemma cohomologyRestrictScalars_smul (F : Sheaf J (ModuleCat.{v} S))
+    (n : ℕ) (X : C) (r : R)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})).obj F).H'.{w'} n X) :
+    (letI : Module R
+        (((sheafCompose J (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})).obj F).H'.{w'} n X) :=
+        cohomologyModule
+          ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F) n X
+     r • x) = (algebraMap R S r) • x := by
+  -- The forgetful images of the scalar endomorphisms agree sectionwise. The two
+  -- `cohomology_smul` applications use the restricted and original module structures.
+  exact (cohomology_smul
+    ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F) n X r x).trans
+      (cohomology_smul F n X (algebraMap R S r) x).symm
+
+/-- Restricting the coefficient sheaf identifies evaluated cohomology with the restriction
+of scalars of its original cohomology. -/
+noncomputable def cohomologyRestrictScalarsLinearEquiv (F : Sheaf J (ModuleCat.{v} S))
+    (n : ℕ) (X : C) :
+    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj
+      ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F)).H'.{w'} n X ≃ₗ[R]
+      RestrictScalars R S
+        (((sheafCompose J (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})).obj F).H'.{w'} n X) where
+  -- The forgetful images of the two sheaves have identical underlying sections and maps.
+  -- `RestrictScalars` keeps the additive group of the original cohomology.
+  toFun x := (RestrictScalars.addEquiv R S _).symm x
+  invFun x := RestrictScalars.addEquiv R S _ x
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' r x := by
+    apply (RestrictScalars.addEquiv R S _).injective
+    rw [RestrictScalars.addEquiv_map_smul]
+    exact cohomologyRestrictScalars_smul F n X r x
+
+/-- The comparison keeps the underlying cohomology class. -/
+lemma cohomologyRestrictScalarsLinearEquiv_apply (F : Sheaf J (ModuleCat.{v} S))
+    (n : ℕ) (X : C)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj
+      ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F)).H'.{w'} n X) :
+    cohomologyRestrictScalarsLinearEquiv (R := R) F n X x =
+      (RestrictScalars.addEquiv R S _).symm x := by
+  rfl
+
+/-- The inverse comparison preserves the underlying cohomology class. -/
+lemma cohomologyRestrictScalarsLinearEquiv_symm_apply (F : Sheaf J (ModuleCat.{v} S))
+    (n : ℕ) (X : C)
+    (x : RestrictScalars R S
+      (((sheafCompose J (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})).obj F).H'.{w'} n X)) :
+    (cohomologyRestrictScalarsLinearEquiv (R := R) F n X).symm x =
+      RestrictScalars.addEquiv R S _ x := by
+  rfl
+
+/-- The comparison is natural in the coefficient sheaf. -/
+lemma cohomologyRestrictScalarsLinearEquiv_naturality
+    {F G : Sheaf J (ModuleCat.{v} S)} (f : F ⟶ G) (n : ℕ) (X : C)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj
+      ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F)).H'.{w'} n X) :
+    RestrictScalars.addEquiv R S _ (cohomologyRestrictScalarsLinearEquiv (R := R) G n X
+        (cohomologyMapLinear
+          ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).map f) n X x)) =
+      cohomologyMapLinear f n X
+        (RestrictScalars.addEquiv R S _
+          (cohomologyRestrictScalarsLinearEquiv (R := R) F n X x)) := by
+  -- Both forgetful images of `f` are the same map of additive sheaves. The comparison
+  -- on the underlying additive groups is the identity.
+  exact (cohomologyMapLinear_apply
+    ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).map f) n X x).trans
+      (cohomologyMapLinear_apply f n X x).symm
+
+/-- In degree zero the comparison commutes with the identifications with sections. -/
+lemma cohomologyZeroSectionsLinearEquiv_cohomologyRestrictScalarsLinearEquiv
+    (F : Sheaf J (ModuleCat.{v} S))
+    (X : C)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj
+      ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F)).H'.{w'} 0 X) :
+    cohomologyZeroSectionsLinearEquiv F X
+        (RestrictScalars.addEquiv R S _ (cohomologyRestrictScalarsLinearEquiv (R := R) F 0 X x)) =
+      cohomologyZeroSectionsLinearEquiv
+        ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F) X x := by
+  -- Restriction changes the scalar structure of sections, and preserves their
+  -- underlying additive groups and the degree-zero comparison.
+  exact (cohomologyZeroSectionsLinearEquiv_apply F X
+    (RestrictScalars.addEquiv R S _ (cohomologyRestrictScalarsLinearEquiv (R := R) F 0 X x))).trans
+      (cohomologyZeroSectionsLinearEquiv_apply
+        ((sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap R S))).obj F) X x).symm
 
 end CategoryTheory.Sheaf

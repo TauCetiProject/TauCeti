@@ -46,6 +46,18 @@ open Sheaf
 
 variable {C : Type w} [Category.{v} C] (J : GrothendieckTopology C)
 
+/-- Restriction of scalars preserves sheaves whenever the underlying additive presheaf
+is a sheaf. This applies on sites of arbitrary size. -/
+instance (priority := high) hasSheafCompose_restrictScalars {R : Type u₁} {S : Type u₂}
+    [Ring R] [Ring S] (f : R →+* S)
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v'} S) AddCommGrpCat.{v'})] :
+    J.HasSheafCompose (ModuleCat.restrictScalars.{v'} f) where
+  isSheaf P hP := by
+    apply Presheaf.isSheaf_of_isSheaf_comp J (P ⋙ ModuleCat.restrictScalars.{v'} f)
+      (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})
+    exact GrothendieckTopology.HasSheafCompose.isSheaf
+      (F := forget₂ (ModuleCat.{v'} S) AddCommGrpCat.{v'}) P hP
+
 /-- The sectionwise restriction and coextension of scalars on sheaves are adjoint,
 by restriction of the module-category adjunction. -/
 noncomputable def restrictCoextendScalarsAdj {R : Type u₁} {S : Type u₂}
@@ -161,7 +173,6 @@ lemma sheafComposeRestrictScalarsCompIso_inv_app_hom_app {R₁ : Type u₁} {R�
   (rfl)
 
 variable {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
-  [J.HasSheafCompose (ModuleCat.restrictScalars.{v'} f)]
   [J.HasSheafCompose (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})]
   [J.HasSheafCompose (forget₂ (ModuleCat.{v'} S) AddCommGrpCat.{v'})]
 
