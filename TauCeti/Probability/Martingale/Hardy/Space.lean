@@ -197,6 +197,16 @@ theorem eNorm_def (f : MartingaleHardySpace 𝕜 E p ℱ μ) :
     ‖f‖ₑ = eMartingaleHardyNorm ℱ (toLpₗ 𝕜 E p ℱ μ f) := by
   rw [← ofReal_norm, norm_def, ENNReal.ofReal_toReal (eMartingaleHardyNorm_lt_top f).ne]
 
+/-- The extended norm of an `Hᵖ` input is the `Lᵖ` norm of the maximal function of any family of its
+relative conditional expectations on the levels of the filtration. -/
+theorem eNorm_eq_eLpNorm_of_isRelativeCondExp {f : MartingaleHardySpace 𝕜 E p ℱ μ} {g : ι → Ω → E}
+    (hg : ∀ i, IsRelativeCondExp (ℱ.le i) μ f (g i)) :
+    ‖f‖ₑ = eLpNorm (fun ω ↦ ⨆ i, ‖g i ω‖ₑ) p μ := by
+  rw [eNorm_def]
+  exact eMartingaleHardyNorm_eq_eLpNorm_of_isRelativeCondExp fun i ↦ by
+    rw [coe_toLpₗ_apply]
+    exact hg i
+
 /-- The linear inclusion of `Hᵖ` into `Lᵖ` does not increase the norm. -/
 private theorem norm_toLpₗ_apply_le (f : MartingaleHardySpace 𝕜 E p ℱ μ) :
     ‖toLpₗ 𝕜 E p ℱ μ f‖ ≤ ‖f‖ := by
