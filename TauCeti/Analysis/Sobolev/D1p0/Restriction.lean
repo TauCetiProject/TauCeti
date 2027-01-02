@@ -136,9 +136,12 @@ theorem gradient_restrictW1pL_ae (u : D1p0 μ Ω p) :
 
 /-- Further restriction in `W^{1,p}` agrees with direct restriction to the smaller open set. -/
 @[simp]
-theorem restrictL_restrictW1pL (hVU : V ≤ U) (hU : U ≤ Ω) [IsFiniteMeasure (μ.restrict V)]
-    (u : D1p0 μ Ω p) :
+theorem restrictL_restrictW1pL (hVU : V ≤ U) (hU : U ≤ Ω) (u : D1p0 μ Ω p) :
+    letI : IsFiniteMeasure (μ.restrict V) :=
+      isFiniteMeasure_of_le _ (Measure.restrict_mono_set μ (SetLike.coe_subset_coe.mpr hVU))
     W1p.restrictL hVU (restrictW1pL hq hexp hU u) = restrictW1pL hq hexp (hVU.trans hU) u := by
+  let _ : IsFiniteMeasure (μ.restrict V) :=
+    isFiniteMeasure_of_le _ (Measure.restrict_mono_set μ (SetLike.coe_subset_coe.mpr hVU))
   apply W1p.restrictL_eq_of_value_ae_eq
   exact Filter.EventuallyEq.trans (
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVU)
