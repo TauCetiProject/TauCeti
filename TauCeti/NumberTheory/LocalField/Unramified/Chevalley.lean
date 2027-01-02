@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Comorphism
 public import TauCeti.NumberTheory.LocalField.Unramified.Points
 
 /-!

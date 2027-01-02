@@ -77,18 +77,10 @@ theorem mem_range_map_iff_forall_mulEquiv_symm {f : B →+* A} (hinj : Function.
     x ∈ (Q.map P f).range ↔
       ∀ h, ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm x).ofConv h ∈ f.range := by
   have hf : f.toIntAlgHom.toRingHom = f := RingHom.ext f.toIntAlgHom_apply
-  have hmap (q) : P.mulEquiv (A := CommAlgCat.of ℤ A) (AlgHom.mapValue f.toIntAlgHom q) =
-      Q.map P f (Q.mulEquiv (A := CommAlgCat.of ℤ B) q) := by
-    rw [AlgHom.mapValue_apply,
-      Q.mulEquiv_toConv_comp (A := CommAlgCat.of ℤ B) (B := CommAlgCat.of ℤ A) P, hf,
-      WithConv.toConv_ofConv]
-  have h : x ∈ (Q.map P f).range ↔
-      (P.mulEquiv (A := CommAlgCat.of ℤ A)).symm x ∈
-        MonoidHom.mrange (AlgHom.mapValue f.toIntAlgHom) := by
-    rw [MonoidHom.mem_range, MonoidHom.mem_mrange,
-      (Q.mulEquiv (A := CommAlgCat.of ℤ B)).surjective.exists]
-    simp only [← hmap, MulEquiv.eq_symm_apply]
-  rw [h, AlgHom.mem_mrange_mapValue_iff (φ := f.toIntAlgHom) hinj]
+  have h := Q.range_map P f.toIntAlgHom
+  rw [hf] at h
+  rw [h, Subgroup.mem_map_equiv, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    AlgHom.mem_mrange_mapValue_iff (φ := f.toIntAlgHom) hinj]
   simp only [AlgHom.mem_range, RingHom.mem_range, RingHom.toIntAlgHom_apply]
 
 /-- A presented point is fixed by the endomorphism induced by a ring endomorphism `τ` of the
