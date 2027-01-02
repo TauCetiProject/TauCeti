@@ -264,7 +264,7 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
     Breve (v.adicCompletion K))
   let q : G' ≃ₜ* Q := (t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K _
   have hq' : q.toMulEquiv = (t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ :=
-    (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
+    q.toMulEquiv_eq_coe.trans (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
   have hq := baseChangePointsMulEquiv_comp_eq_twistedFrobenius_comp ht v (c s).property
   rw [← hq'] at hq
   let r := ContinuousMulEquiv.fixedSubgroupCongr (G := G') (H := Q) q hq
@@ -273,7 +273,8 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
       y)).trans (q.apply_symm_apply y)
   have hU := map_trans_fixedSubgroupCongr_symm_eq (G := G') (G' := Q) q.toMulEquiv hq
     Φ.toMulEquiv hΦM
-  rw [← ContinuousMulEquiv.toMulEquiv_fixedSubgroupCongr (G := G') (H := Q)] at hU
+  rw [← ContinuousMulEquiv.toMulEquiv_fixedSubgroupCongr (G := G') (H := Q),
+    ← ContinuousMulEquiv.toMulEquiv_eq_coe] at hU
   have hι := map_fixedSubgroup_eq_inf_comap_brevePoints_chevalley ht (Set.notMem_empty v)
     (c s).property
   rw [← hq'] at hι

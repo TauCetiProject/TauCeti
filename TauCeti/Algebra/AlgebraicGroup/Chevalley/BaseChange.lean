@@ -172,7 +172,9 @@ theorem baseChangePointsContinuousMulEquiv_symm_apply
 /-- Forgetting the topology gives `baseChangePointsMulEquiv`. -/
 @[simp↓]
 theorem toMulEquiv_baseChangePointsContinuousMulEquiv :
-    (D.baseChangePointsContinuousMulEquiv K B).toMulEquiv = D.baseChangePointsMulEquiv K B :=
+    (D.baseChangePointsContinuousMulEquiv K B :
+      D.points B ≃* WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B)) =
+      D.baseChangePointsMulEquiv K B :=
   MulEquiv.ext D.baseChangePointsContinuousMulEquiv_apply
 
 end Topology

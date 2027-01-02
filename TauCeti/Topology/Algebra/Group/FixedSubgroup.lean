@@ -52,7 +52,8 @@ theorem coe_fixedSubgroupCongr_symm_apply (e : G ≃ₜ* H)
 @[simp]
 theorem toMulEquiv_fixedSubgroupCongr (e : G ≃ₜ* H)
     (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H)) :
-    (e.fixedSubgroupCongr he).toMulEquiv = TauCeti.fixedSubgroupCongr e.toMulEquiv he :=
+    (e.fixedSubgroupCongr he : fixedSubgroup F ≃* fixedSubgroup F') =
+      TauCeti.fixedSubgroupCongr e.toMulEquiv he :=
   MulEquiv.ext fun x ↦ Subtype.ext <|
     (e.coe_fixedSubgroupCongr_apply he x).trans
       (TauCeti.coe_fixedSubgroupCongr_apply e.toMulEquiv he x).symm
