@@ -15,7 +15,6 @@ public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.DeltaRing.QDividedPower
 import TauCeti.RingTheory.PowerSeries.Dvd
-import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -95,7 +94,8 @@ distinguished exactly when its constant coefficient is.
   `TauCeti.DeltaRing.constantCoeff_delta_powerSeriesOneAddX`: the same for
   `TauCeti.DeltaRing.powerSeriesOneAddX`, with `δ (1 + X) = 0`.
 * `TauCeti.DeltaRing.isDeltaMap_map_powerSeries`: applying a `δ`-map to the coefficients is a
-  `δ`-map, if `δ (1 + X) = 0` and `p` is a nonzerodivisor of the target coefficient ring.
+  `δ`-map, for `δ`-structures on the power series rings that extend those of the coefficients and
+  satisfy `δ (1 + X) = 0`.
 * `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
   `TauCeti.DeltaRing.isDistinguished_powerSeriesOneAddX_iff`,
   `TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`: distinguished power series.

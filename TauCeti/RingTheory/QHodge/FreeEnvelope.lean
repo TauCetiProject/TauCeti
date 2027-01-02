@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DeltaRing.QDividedPower.DenominatorSeries
 public import TauCeti.RingTheory.DeltaRing.QDividedPower.FreeEnvelope
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
-import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DeltaRing.Localization
