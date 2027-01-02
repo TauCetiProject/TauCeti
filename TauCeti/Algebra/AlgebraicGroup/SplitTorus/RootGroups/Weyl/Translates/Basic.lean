@@ -13,12 +13,9 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Chamber
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Parabolic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.Group.RankOne.Bruhat
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
-import TauCeti.RingTheory.GeometricPoints
-import TauCeti.RingTheory.Idempotents.Connected.Geometric
 
 /-!
 # The Weyl translates of the open cell cover the points over a local ring
@@ -43,7 +40,8 @@ closed field, and let `ψ` be positive on the positive roots of a base of `P`.
   element lies in `x_{-i}(E) P(ψ)` or in `n_i(1) P(ψ)`. This follows from the two Bruhat forms in
   rank one (`MonoidHom.mem_closure_rankOne_iff`) and holds over every field.
 * Among the roots, some cocharacter `ψ'` vanishes exactly on `±α_i`, and it is nonnegative on the
-  positive roots (`RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support`).
+  positive roots
+  (`RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff_and_forall_mem_posRoots_nonneg`).
   The centralizer of `ψ'` is the subgroup of the first step, and `P(-ψ) P(ψ) n_i(1)` lies in
   `U(-ψ') Z(ψ') U(ψ')`. So `P(-ψ) P(ψ) n_i(1)` lies in the union of `P(-ψ) P(ψ)` and
   `n_i(1) P(-ψ) P(ψ)`.
@@ -51,9 +49,8 @@ closed field, and let `ψ` be positive on the positive roots of a base of `P`.
   `P(ψ)` and by the `n_i(1)`, which generate `G(E)`.
 
 Any other cocharacter is nonnegative on the positive roots after composition with an element of the
-Weyl group (`RootPairing.Base.exists_forall_mem_posRoots_pairing_comp_nonneg`), so a conjugate of its
-cell contains the cell of `RootPairing.twoWeylCocharacter`. The points over an algebraically closed
-field in a larger universe come from algebraic closures of the residue fields of `H`.
+Weyl group (`RootPairing.Base.exists_forall_mem_posRoots_pairing_comp_nonneg`), so a conjugate of
+its cell contains the cell of `RootPairing.twoWeylCocharacter`.
 
 For a local ring `A`, take `E` to be an algebraic closure of the residue field. The open cell is an
 open subscheme, so a point over `A` whose image over `E` lies in a translate lies in it itself:
@@ -241,7 +238,7 @@ theorem closure_parabolic_union_range_weylElement_eq_top (E : Type*) [Field E]
 
 section IsAlgClosed
 
-variable (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E]
+variable (E : Type*) [Field E] [IsAlgClosed E] [Algebra R E]
   [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))]
 
 /-- **The two cells of the centralizer of a singular cocharacter.** Let `α_i` be a root with
@@ -280,7 +277,8 @@ private theorem exists_mul_weylElement_eq {i : ι} (hi : i ∈ b.support)
       ∃ q' ∈ parabolic E (T.coordinateMap.hom.cocharacter ψ),
         p * q * D.weylElement i 1 = p' * q' ∨
           p * q * D.weylElement i 1 = D.weylElement i 1 * (p' * q') := by
-  obtain ⟨ψ', h0, hdom⟩ := P.exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support hi
+  obtain ⟨ψ', h0, hdom⟩ :=
+    P.exists_forall_pairing_ofAdd_root_eq_zero_iff_and_forall_mem_posRoots_nonneg hi
   have hψs : ∀ j ∈ b.support, 0 < pairing (.ofAdd (P.root j)) ψ :=
     fun j hj ↦ hψ j (support_subset_posRoots P b hj)
   have hnonneg (j : ι) := P.pairing_ofAdd_root_nonneg_of_forall_mem_posRoots hψs hdom (j := j)
@@ -403,9 +401,13 @@ private theorem exists_mapValue_mul_mul_eq_of_forall_pos (g : WithConv (H →ₐ
       simp only [mul_assoc, mul_inv_cancel_left]
 
 omit [Finite ι] hψ in
-/-- The case of `exists_mapValue_mul_mul_eq_of_isAlgClosed` in which the algebraically closed field
-lies in the universe of the base ring. -/
-private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed_small [P.IsReduced]
+/-- **The Weyl translates of the open cell cover a geometric fibre.** Let `G` be of finite type over
+`R` with projective cotangent space, with root groups for a split maximal torus `T` and a reduced
+root datum, and let `E` be an algebraically closed field over `R`, in any universe, with `G_E`
+connected. For every `w` in the Weyl group of the root datum let `n_w ∈ G(R)` induce `w` on the
+characters of `T`, and let `ψ` be any cocharacter of `T`. Then `G(E)` is the union of the sets
+`n_w P(-ψ)(E) P(ψ)(E)`. -/
+theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (g : WithConv (H →ₐ[R] E)) :
     ∃ w, ∃ p ∈ parabolic E (T.coordinateMap.hom.cocharacter ψ⁻¹),
       ∃ q ∈ parabolic E (T.coordinateMap.hom.cocharacter ψ),
@@ -449,27 +451,6 @@ private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed_small [P.IsReduced]
     rw [eq_mul_inv_of_mul_eq h.symm]
     simp only [m, mul_assoc, inv_mul_cancel_left, mul_inv_cancel_left]⟩
 
-omit [Finite ι] hψ in
-/-- **The Weyl translates of the open cell cover a geometric fibre.** Let `G` be of finite type over
-`R` with projective cotangent space, with root groups for a split maximal torus `T` and a reduced
-root datum, and let `F` be an algebraically closed field over `R`, in any universe, with `G_F`
-connected. For every `w` in the Weyl group of the root datum let `n_w ∈ G(R)` induce `w` on the
-characters of `T`, and let `ψ` be any cocharacter of `T`. Then `G(F)` is the union of the sets
-`n_w P(-ψ)(F) P(ψ)(F)`. -/
-theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
-    (F : Type*) [Field F] [IsAlgClosed F] [Algebra R F] [ConnectedSpace (PrimeSpectrum (F ⊗[R] H))]
-    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (g : WithConv (H →ₐ[R] F)) :
-    ∃ w, ∃ p ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ⁻¹),
-      ∃ q ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ),
-        AlgHom.mapValue (Algebra.ofId R F) (rep w) * (p * q) = g := by
-  obtain ⟨E, _, _, _, x, θ, hx⟩ := g.ofConv.exists_isAlgClosed_comp_eq
-  have := θ.connectedSpace_primeSpectrum_tensorProduct (A := H)
-  obtain ⟨w, p, hp, q, hq, h⟩ :=
-    D.exists_mapValue_mul_mul_eq_of_isAlgClosed_small E hrep ψ (.toConv x)
-  refine ⟨w, _, parabolic_le_comap θ hp, _, parabolic_le_comap θ hq, ?_⟩
-  rw [← map_mul, ← AlgHom.mapValue_mapValue_ofId θ, ← map_mul, h, AlgHom.mapValue_apply,
-    WithConv.ofConv_toConv, hx, WithConv.toConv_ofConv]
-
 end IsAlgClosed
 
 end Cover
@@ -503,7 +484,7 @@ theorem exists_mapValue_mul_mul_mul_eq_of_isLocalRing [P.IsReduced]
           AlgHom.mapValue (Algebra.ofId R A) (rep w) * (v * z * u) = g := by
   let F := IsLocalRing.ResidueField A
   let E := AlgebraicClosure F
-  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mapValue_mul_mul_eq_of_isAlgClosed hrep E ψ
+  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mapValue_mul_mul_eq_of_isAlgClosed E hrep ψ
     (AlgHom.mapValue (IsScalarTower.toAlgHom R F E)
       (AlgHom.mapValue (IsScalarTower.toAlgHom R A F) g))
   rw [BialgHom.cocharacter_inv] at hp

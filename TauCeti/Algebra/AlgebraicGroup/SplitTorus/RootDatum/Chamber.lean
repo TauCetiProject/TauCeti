@@ -26,10 +26,11 @@ those of the wall.
 
 ## Main results
 
-* `RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support`: for a simple root `α_i`
-  there is a dominant cocharacter that vanishes, among the roots, exactly on `±α_i`.
-* `RootPairing.Base.exists_forall_mem_posRoots_pairing_comp_nonneg`: every cocharacter becomes dominant
-  after composition with an element of the Weyl group.
+* `RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff_and_forall_mem_posRoots_nonneg`:
+  for a simple root `α_i` there is a dominant cocharacter that vanishes, among the roots, exactly on
+  `±α_i`.
+* `RootPairing.Base.exists_forall_mem_posRoots_pairing_comp_nonneg`: every cocharacter becomes
+  dominant after composition with an element of the Weyl group.
 * `RootPairing.pairing_ofAdd_root_nonneg_of_forall_mem_posRoots` and
   `RootPairing.pairing_ofAdd_root_nonpos_of_forall_mem_posRoots`: if `ψ` is positive on the simple
   roots and `ψ'` is dominant, then `ψ'` is nonnegative where `ψ` is, and nonpositive where `ψ` is.
@@ -50,8 +51,8 @@ variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : Roo
 /-- **A dominant cocharacter singular exactly at a simple root.** For a simple root `α_i`, some
 cocharacter is nonnegative on the positive roots and vanishes, among the roots, exactly on
 `±α_i`. -/
-theorem exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support {b : P.Base} {i : ι}
-    (hi : i ∈ b.support) :
+theorem exists_forall_pairing_ofAdd_root_eq_zero_iff_and_forall_mem_posRoots_nonneg
+    {b : P.Base} {i : ι} (hi : i ∈ b.support) :
     ∃ ψ : Multiplicative M →* Multiplicative ℤ,
       (∀ j, DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ = 0 ↔
         j = i ∨ j = P.reflectionPerm i i) ∧

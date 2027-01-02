@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The dynamic big cell is open
@@ -221,12 +222,14 @@ theorem exists_comp_specMap_tripleBigCellCoordinateMap_leftTranslation_eq_iff
       rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom,
         AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe]
     · rintro ⟨q, hq⟩
-      obtain ⟨q, rfl⟩ := Spec.map_surjective q
-      rw [← Spec.map_comp] at hq
-      have h (a : H) : q.hom (l.tripleBigCellCoordinateMap a) = x a :=
-        ConcreteCategory.congr_hom (Spec.map_injective hq) a
-      exact ⟨{ q.hom with commutes' := fun r ↦ by simpa using h (algebraMap R H r) },
-        AlgHom.ext h⟩
+      -- The morphism `q` is over `Spec R`, because the other two are.
+      have hqR : q ≫ Spec.algebraMap R l.TripleBigCellRing = Spec.algebraMap R K := by
+        rw [← (Spec.homEquivAlgHom.symm l.tripleBigCellCoordinateMap).property,
+          ← (Spec.homEquivAlgHom.symm x).property, Spec.homEquivAlgHom_symm_apply_val,
+          Spec.homEquivAlgHom_symm_apply_val, ← Category.assoc, hq, AlgHom.toRingHom_eq_coe]
+      obtain ⟨f, rfl⟩ := exists_algHom_SpecMap_eq q hqR
+      rw [← Spec.map_comp, Spec.map_inj] at hq
+      exact ⟨f, AlgHom.ext (ConcreteCategory.congr_hom hq)⟩
   -- The scheme underlying `(Spec A).asOver (Spec R)` is `Spec A` by definition.
   refine (exists_comp_leftTranslation_hom_left_eq_iff _ _ (Spec.mapMulEquiv y)).trans ?_
   rw [hg, ← map_inv, ← map_mul, CommHopfAlgCat.mapMulEquiv_left, ← hx]

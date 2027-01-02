@@ -13,6 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Dynamic subgroups of cocharacters of a split torus, compared through the roots
@@ -124,14 +126,14 @@ section Field
 
 variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
-  (K : Type u) [Field K] [Algebra R K]
-  {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
   {ψ ψ' : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
 
 omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
 /-- A point of `G` lies in `P(ψ)` exactly when the corresponding point of `G_K` kills the ideal of
 the dynamic parabolic subgroup of `ψ` in `G_K`. -/
-private theorem mem_parabolic_cocharacter_iff_toIdeal_le_ker {g : WithConv (H →ₐ[R] A)} :
+private theorem mem_parabolic_cocharacter_iff_toIdeal_le_ker (K : Type u) [Field K] [Algebra R K]
+    {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
+    {g : WithConv (H →ₐ[R] A)} :
     g ∈ parabolic A (T.coordinateMap.hom.cocharacter ψ) ↔
       (parabolicDefiningHopfIdeal ((T.baseChange K).coordinateMap.hom.cocharacter ψ)).toIdeal ≤
         RingHom.ker (AlgHom.baseChangePointsMulEquiv (K := K) g).ofConv.toRingHom := by
@@ -142,21 +144,31 @@ private theorem mem_parabolic_cocharacter_iff_toIdeal_le_ker {g : WithConv (H �
 include D in
 /-- **Inclusion of dynamic parabolic subgroups over a field.** If `⟨α_i, ψ'⟩ ≥ 0` for every root
 `α_i` with `⟨α_i, ψ⟩ ≥ 0`, then the dynamic parabolic subgroup of `ψ` lies in that of `ψ'` on points
-over every commutative algebra over a field `K` over `R` with `G_K` connected. Here `G` is of finite
-type over `R` with projective cotangent space, so that `G_K` is smooth. -/
-theorem parabolic_cocharacter_le_parabolic_cocharacter
+over every commutative algebra over a field `K` over `R`, in any universe, with `G_K` connected.
+Here `G` is of finite type over `R` with projective cotangent space, so that `G_K` is smooth. -/
+theorem parabolic_cocharacter_le_parabolic_cocharacter (K : Type*) [Field K] [Algebra R K]
+    {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
     [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
     (h : ∀ i, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ →
       0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ') :
     parabolic A (T.coordinateMap.hom.cocharacter ψ) ≤
       parabolic A (T.coordinateMap.hom.cocharacter ψ') := by
-  have := D.algebraSmooth_baseChange K
+  -- Replace `K` by the residue field `k` of its point of `Spec R`, in the universe of `R`.
+  let p := RingHom.ker (algebraMap R K)
+  have : p.IsPrime := RingHom.ker_isPrime _
+  let k := p.ResidueField
+  obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := K) p rfl
+  have := (IsScalarTower.toAlgHom R k K).connectedSpace_primeSpectrum_tensorProduct (A := H)
+  let _ : Algebra k A := ((algebraMap K A).comp (algebraMap k K)).toAlgebra
+  have : IsScalarTower R k A := .of_algHom
+    ((IsScalarTower.toAlgHom R K A).comp (IsScalarTower.toAlgHom R k K))
+  have := D.algebraSmooth_baseChange k
   intro g hg
-  rw [mem_parabolic_cocharacter_iff_toIdeal_le_ker K] at hg ⊢
+  rw [mem_parabolic_cocharacter_iff_toIdeal_le_ker k] at hg ⊢
   refine (HopfIdeal.toIdeal_le_toIdeal.mpr ?_).trans hg
-  refine (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff (H := .of K (K ⊗[R] H))
-    (T.baseChange K).coordinateMap.hom ψ ψ').mpr fun χ hχ ↦ ?_
-  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root K hχ
+  refine (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff (H := .of k (k ⊗[R] H))
+    (T.baseChange k).coordinateMap.hom ψ ψ').mpr fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root k hχ
   exact h i
 
 end Field

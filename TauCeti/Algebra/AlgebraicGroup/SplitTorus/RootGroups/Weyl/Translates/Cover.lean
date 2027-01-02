@@ -39,7 +39,7 @@ closed fields, which is proved with dynamic subgroups.
 
 ## Main declarations
 
-* `TauCeti.SplitMaximalTorus.RootGroups.exists_mem_range_bigCell_leftTranslation`: every point
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_mem_range_tripleBigCell_leftTranslation`: every point
   of the scheme `G` lies in the image of a translate of the multiplication map. Here `G` need not be
   smooth, only of finite type with projective cotangent space.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylTranslatesOpenCover`: the open cover of `G`.
@@ -79,7 +79,7 @@ include D hconn hrep in
 and for every `w` in the Weyl group let `n_w` be a rational point that induces `w` on the characters
 of `T`. Every point of the scheme `G` lies in the image of the morphism `(v, z, u) ↦ n_w v z u` from
 `U(-ψ) × Z(ψ) × U(ψ)` for some `w`. This morphism is an open immersion if `G` is smooth. -/
-theorem exists_mem_range_bigCell_leftTranslation (x : Spec (.of H)) :
+theorem exists_mem_range_tripleBigCell_leftTranslation (x : Spec (.of H)) :
     ∃ w, x ∈ Set.range (Spec.map (CommRingCat.ofHom
         (S := (T.coordinateMap.hom.cocharacter ψ).TripleBigCellRing)
         (T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap.toRingHom) ≫
@@ -87,7 +87,7 @@ theorem exists_mem_range_bigCell_leftTranslation (x : Spec (.of H)) :
         (rep w).toGroupSection).hom.left) := by
   obtain ⟨E, _, _, _, y, hy⟩ := Spec.exists_forall_specMap_apply_eq R x
   have := hconn E
-  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mapValue_mul_mul_eq_of_isAlgClosed hrep E ψ (toConv y)
+  obtain ⟨w, p, hp, q, hq, h⟩ := D.exists_mapValue_mul_mul_eq_of_isAlgClosed E hrep ψ (toConv y)
   rw [BialgHom.cocharacter_inv] at hp
   obtain ⟨v, hv, z, hz, u, hu, hvzu⟩ :=
     exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic hp hq
@@ -112,6 +112,6 @@ noncomputable abbrev weylTranslatesOpenCover : (Spec (.of H)).OpenCover :=
   @leftTranslationOpenCover _ ((Spec (.of H)).asOver (Spec (.of R))) _ _ _ _
     (T.coordinateMap.hom.cocharacter ψ).isOpenImmersion_specMap_tripleBigCellCoordinateMap
     (fun w ↦ (rep w).toGroupSection)
-    (D.exists_mem_range_bigCell_leftTranslation hconn hrep ψ)
+    (D.exists_mem_range_tripleBigCell_leftTranslation hconn hrep ψ)
 
 end TauCeti.SplitMaximalTorus.RootGroups
