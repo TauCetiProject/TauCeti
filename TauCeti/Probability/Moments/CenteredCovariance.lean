@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
+import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.Probability.Moments.Covariance.Operator
@@ -95,11 +96,11 @@ theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X)
 the covariance of a random element is that of its law:
 `centeredCovariance (μ.map Y) id = centeredCovariance μ Y`. -/
 theorem centeredCovariance_map {Ω' : Type*} [MeasurableSpace Ω'] {Y : Ω → Ω'} {X : Ω' → H}
-    (hX : AEStronglyMeasurable X (μ.map Y)) (hY : AEMeasurable Y μ) :
+    (hX : AEMeasurable X (μ.map Y)) (hY : AEMeasurable Y μ) :
     centeredCovariance (μ.map Y) X = centeredCovariance μ (X ∘ Y) := by
-  rw [centeredCovariance_def, centeredCovariance_def, integral_map hY hX,
-    AEMeasurable.map_map_of_aemeasurable (hX.aemeasurable.sub_const _) hY, Function.comp_def]
-  simp only [Function.comp_apply]
+  have h : IdentDistrib X (X ∘ Y) (μ.map Y) μ :=
+    ⟨hX, hX.comp_aemeasurable hY, AEMeasurable.map_map_of_aemeasurable hX hY⟩
+  rw [centeredCovariance_def, centeredCovariance_def, h.integral_eq, (h.sub_const _).map_eq]
 
 variable [TopologicalSpace.SeparableSpace H]
 

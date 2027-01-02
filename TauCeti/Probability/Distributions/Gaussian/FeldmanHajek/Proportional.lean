@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Gaussian measures with proportional covariances: shifts and dilations
@@ -30,16 +31,17 @@ Two cases of this are classical.
 * **Shifts.** The translate of a Gaussian measure by `h` has the same covariance. It is equivalent
   to the measure exactly when `h` lies in the range of `C^{1/2}`, the Cameron–Martin space, and
   mutually singular to it otherwise.
-* **Dilations.** The image of a centred Gaussian measure under `x ↦ c x` has covariance `c² C`. If
-  the range of `C^{1/2}` is infinite-dimensional, the two measures are equivalent exactly when
-  `c = ±1`, and mutually singular otherwise.
+* **Dilations.** The image of a Gaussian measure under `x ↦ c x` has covariance `c² C`. If the range
+  of `C^{1/2}` is infinite-dimensional, the two measures are mutually singular unless `c = ±1`,
+  whatever the mean is, and for a centred measure they are equivalent when `c = ±1`.
 
 ## Main results
 
 * `ProbabilityTheory.IsGaussian.equivalent_iff_of_centeredCovariance_eq_smul`: the criterion for
   proportional covariances.
 * `ProbabilityTheory.IsGaussian.equivalent_map_add_iff`: shifts.
-* `ProbabilityTheory.IsGaussian.equivalent_map_smul_iff`: dilations.
+* `MeasureTheory.Measure.mutuallySingular_map_smul`: dilations by `c ≠ ±1`, without centring.
+* `ProbabilityTheory.IsGaussian.equivalent_map_smul_iff`: dilations of a centred measure.
 
 ## References
 
@@ -76,9 +78,6 @@ private theorem equivalent_iff_of_centeredCovariance_eq_smul_of_pos {μ ν : Mea
     rw [hsqrt, comp_smul, comp_starProjection_orthogonal_ker]
   have hSK (x : H) : (√r • P) x ∈ R.kerᗮ :=
     R.kerᗮ.smul_mem _ (R.kerᗮ.starProjection_apply_mem x)
-  have hrange : (centeredCovariance ν id).sqrtRange = C.sqrtRange := by
-    rw [sqrtRange_def, sqrtRange_def, hsqrt]
-    exact LinearMap.range_smul _ _ (Real.sqrt_ne_zero'.2 hr)
   -- The Hilbert–Schmidt operator of the criterion is `(r - 1) P`.
   have hPP : P ∘L P = P := by
     rw [← mul_def]
@@ -86,17 +85,12 @@ private theorem equivalent_iff_of_centeredCovariance_eq_smul_of_pos {μ ν : Mea
   have hT : (√r • P) ∘L adjoint (√r • P) - P = (r - 1) • P := by
     rw [map_smulₛₗ, (isSelfAdjoint_starProjection _).adjoint_eq, smul_comp, comp_smul, hPP]
     simp [smul_smul, Real.mul_self_sqrt hr.le, sub_smul]
-  have hfin : FiniteDimensional ℝ R.kerᗮ ↔ FiniteDimensional ℝ C.sqrtRange := by
-    refine ⟨fun _ ↦ Submodule.finiteDimensional_of_le C.sqrtRange_le_orthogonal_ker, fun _ ↦ ?_⟩
-    rw [← topologicalClosure_sqrtRange,
-      C.sqrtRange.isClosed_of_finiteDimensional.submodule_topologicalClosure_eq]
-    infer_instance
   have hHS : ((r - 1) • P).hilbertSchmidtEnergy b ≠ ∞ ↔
       r = 1 ∨ FiniteDimensional ℝ C.sqrtRange := by
-    rw [← hfin, ← hilbertSchmidtEnergy_starProjection_ne_top_iff _ b, hilbertSchmidtEnergy_smul,
-      ne_eq, ENNReal.mul_eq_top]
-    simp [sub_eq_zero, or_iff_not_imp_left, P]
-  rw [equivalent_iff_feldmanHajek μ ν b, hrange, eq_self, true_and]
+    rw [C.finiteDimensional_sqrtRange_iff, ← hilbertSchmidtEnergy_starProjection_ne_top_iff _ b,
+      hilbertSchmidtEnergy_smul, ne_eq, ENNReal.mul_eq_top]
+    simp [sub_eq_zero, or_iff_not_imp_left, P, R]
+  rw [equivalent_iff_feldmanHajek μ ν b, hC, C.sqrtRange_smul hr, ← hC, eq_self, true_and]
   refine and_congr_right fun _ ↦ ⟨fun ⟨S, hS, hSK', hS2⟩ ↦ ?_, fun h ↦ ⟨_, hfactor, hSK, ?_⟩⟩
   · obtain rfl := eq_of_comp_eq_comp_of_forall_mem_orthogonal_ker (hS.symm.trans hfactor) hSK' hSK
     rwa [hT, hHS] at hS2
@@ -137,7 +131,7 @@ theorem equivalent_map_add_iff (μ : Measure H) [IsGaussian μ] (h : H) :
       (h ∉ (centeredCovariance μ id).sqrtRange → μ.map (· + h) ⟂ₘ μ) := by
   have hmeas : Measurable (· + h : H → H) := measurable_add_const h
   have hC : centeredCovariance (μ.map (· + h)) id = centeredCovariance μ id := by
-    rw [centeredCovariance_map μ aestronglyMeasurable_id hmeas.aemeasurable]
+    rw [centeredCovariance_map μ aemeasurable_id hmeas.aemeasurable]
     exact centeredCovariance_add_const μ id h
   have hmean : ∫ x, x ∂(μ.map (· + h)) - ∫ x, x ∂μ = h := by
     rw [integral_map (f := fun x ↦ x) hmeas.aemeasurable aestronglyMeasurable_id,
@@ -151,35 +145,48 @@ theorem equivalent_map_add_iff (μ : Measure H) [IsGaussian μ] (h : H) :
     simp
   exact ⟨key, fun hh ↦ (equivalent_or_mutuallySingular _ μ).resolve_left fun he ↦ hh (key.1 he)⟩
 
+/-- If the range of `C^{1/2}` is infinite-dimensional, a Gaussian measure is equivalent to its image
+under `x ↦ c x` only when `c² = 1`. The measure need not be centred. -/
+private theorem sq_eq_one_of_equivalent_map_smul (μ : Measure H) [IsGaussian μ]
+    (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) {c : ℝ}
+    (h : μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) : c ^ 2 = 1 := by
+  have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
+  have hC : centeredCovariance (μ.map (c • ·)) id = c ^ 2 • centeredCovariance μ id := by
+    rw [centeredCovariance_map μ aemeasurable_id (measurable_const_smul c).aemeasurable]
+    exact centeredCovariance_const_smul μ aemeasurable_id c
+  rw [and_comm] at h
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- The image is a point mass, with covariance `0`, so the ranges of the square roots differ.
+    obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ H
+    rw [equivalent_iff_feldmanHajek μ _ b, hC, zero_pow two_ne_zero, zero_smul,
+      sqrtRange_zero] at h
+    exact (hdim (h.1 ▸ inferInstance)).elim
+  · rw [equivalent_iff_of_centeredCovariance_eq_smul (pow_ne_zero 2 hc) hC] at h
+    exact h.2.resolve_right hdim
+
+/-- **Dilations of a Gaussian measure.** A Gaussian measure on a separable real Hilbert space whose
+range of `C^{1/2}` is infinite-dimensional is mutually singular to its image under `x ↦ c x` for
+every `c ≠ ±1`. The measure need not be centred. -/
+theorem _root_.MeasureTheory.Measure.mutuallySingular_map_smul (μ : Measure H) [IsGaussian μ]
+    (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) {c : ℝ} (hc₁ : c ≠ 1)
+    (hc₂ : c ≠ -1) : μ.map (c • ·) ⟂ₘ μ :=
+  have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
+  (equivalent_or_mutuallySingular _ μ).resolve_left fun h ↦
+    (sq_eq_one_iff.1 (sq_eq_one_of_equivalent_map_smul μ hdim h)).elim hc₁ hc₂
+
 /-- **Dilations of a centred Gaussian measure.** Let `μ` be a centred Gaussian measure on a
 separable real Hilbert space whose range of `C^{1/2}` is infinite-dimensional. Its image under
 `x ↦ c x` is equivalent to `μ` exactly when `c = 1` or `c = -1`, and mutually singular to `μ`
-otherwise. -/
+otherwise. The singularity holds without centring,
+`MeasureTheory.Measure.mutuallySingular_map_smul`. -/
 theorem equivalent_map_smul_iff (μ : Measure H) [IsGaussian μ] (hμ : ∫ x, x ∂μ = 0)
     (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) (c : ℝ) :
     ((μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) ↔ c = 1 ∨ c = -1) ∧
       (c ≠ 1 → c ≠ -1 → μ.map (c • ·) ⟂ₘ μ) := by
-  have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
-  have hmeas : Measurable (c • · : H → H) := measurable_const_smul c
-  have hC : centeredCovariance (μ.map (c • ·)) id = c ^ 2 • centeredCovariance μ id := by
-    rw [centeredCovariance_map μ aestronglyMeasurable_id hmeas.aemeasurable]
-    exact centeredCovariance_const_smul μ aemeasurable_id c
-  have key : (μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) ↔ c = 1 ∨ c = -1 := by
-    rw [and_comm]
-    rcases eq_or_ne c 0 with rfl | hc
-    · -- The image is a point mass, with covariance `0`, so the ranges of the square roots differ.
-      obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ H
-      rw [equivalent_iff_feldmanHajek μ _ b, hC]
-      simp only [zero_pow two_ne_zero, zero_smul, sqrtRange_zero]
-      refine iff_of_false (fun h ↦ hdim ?_) (by norm_num)
-      rw [h.1]
-      infer_instance
-    · have hmean : ∫ x, x ∂μ - ∫ x, x ∂(μ.map (c • ·)) = 0 := by
-        rw [integral_map (f := fun x ↦ x) hmeas.aemeasurable aestronglyMeasurable_id,
-          integral_smul, hμ, smul_zero, sub_zero]
-      rw [equivalent_iff_of_centeredCovariance_eq_smul (pow_ne_zero 2 hc) hC, hmean]
-      simp [hdim]
-  exact ⟨key, fun h₁ h₂ ↦ (equivalent_or_mutuallySingular _ μ).resolve_left fun he ↦
-    (key.1 he).elim h₁ h₂⟩
+  refine ⟨⟨fun h ↦ sq_eq_one_iff.1 (sq_eq_one_of_equivalent_map_smul μ hdim h), ?_⟩,
+    μ.mutuallySingular_map_smul hdim⟩
+  rintro (rfl | rfl)
+  · simp [Measure.AbsolutelyContinuous.rfl]
+  · simp [map_neg_eq_self μ hμ, Measure.AbsolutelyContinuous.rfl]
 
 end ProbabilityTheory.IsGaussian
