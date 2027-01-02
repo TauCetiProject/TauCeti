@@ -65,8 +65,8 @@ The file also defines the space of measurable functions of moderate growth with 
   `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
   `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
 * `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le`,
-  `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le_of_hasCompactSupport`: an integral of right translates of a
-  function that is `O(H ^ N)` is again `O(H ^ N)`, with uniform constants.
+  `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le_of_hasCompactSupport`: an integral
+  of right translates of a function that is `O(H ^ N)` is again `O(H ^ N)`, with uniform constants.
 * `TauCeti.GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth`: a measurable function
   of moderate growth relative to `H'` is one relative to `H` if `H'` is polynomially dominated by
   `H`.

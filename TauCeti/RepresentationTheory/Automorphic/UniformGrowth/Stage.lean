@@ -35,6 +35,8 @@ Hausdorff.
 * `TauCeti.UniformGrowthStage.restrict`: the linear map between two stages given by an operator on
   smooth functions which maps the first to the second.
 * `TauCeti.UniformGrowthStage.seminorm u`: the seminorm `p_u`.
+* `TauCeti.UniformGrowthStage.evalCLM I H Γ J N x`: the value at `x`, as a continuous linear
+  functional.
 
 ## Main results
 
@@ -291,13 +293,24 @@ instance instT1Space : T1Space (UniformGrowthStage I H Γ J N) :=
       rw [seminormFamily_apply] at h
       simpa [h] using norm_representation_le 1 f x⟩
 
+variable (I H Γ J N) in
+/-- Evaluation at a point, as a continuous linear functional on the stage. -/
+def evalCLM (x : G × D) : UniformGrowthStage I H Γ J N →L[ℂ] ℂ where
+  toLinearMap := derivAt 1 x
+  cont := WithSeminorms.continuous_normedSpace_rng ℂ (withSeminorms I H Γ J N)
+    (derivAt 1 x) (Seminorm.IsBounded.of_real (q := fun _ : Unit ↦ normSeminorm ℂ ℂ)
+      (fun _ ↦ ⟨{1}, H x ^ N, fun f ↦ by
+        simpa [derivAt_apply, mul_comm] using norm_representation_le 1 f x⟩) ())
+
+@[simp]
+theorem evalCLM_apply (x : G × D) (f : UniformGrowthStage I H Γ J N) :
+    evalCLM I H Γ J N x f = (toSmooth I H Γ J N f).val x :=
+  (derivAt_apply 1 x f).trans (by simp)
+
 /-- Evaluation at a point is continuous. -/
 theorem continuous_toSmooth_apply (x : G × D) :
-    Continuous fun f : UniformGrowthStage I H Γ J N ↦ (toSmooth I H Γ J N f).val x := by
-  refine WithSeminorms.continuous_normedSpace_rng ℂ (withSeminorms I H Γ J N)
-    (derivAt 1 x) (Seminorm.IsBounded.of_real (q := fun _ : Unit ↦ normSeminorm ℂ ℂ)
-      (fun _ ↦ ⟨{1}, H x ^ N, fun f ↦ ?_⟩) ()) |>.congr fun f ↦ by simp [derivAt_apply]
-  simpa [derivAt_apply, mul_comm] using norm_representation_le 1 f x
+    Continuous fun f : UniformGrowthStage I H Γ J N ↦ (toSmooth I H Γ J N f).val x :=
+  (evalCLM I H Γ J N x).continuous.congr (evalCLM_apply x)
 
 /-- **The seminorms of a family spanning the enveloping algebra define the topology.** -/
 theorem withSeminorms_of_span_eq_top {κ : Type*}
