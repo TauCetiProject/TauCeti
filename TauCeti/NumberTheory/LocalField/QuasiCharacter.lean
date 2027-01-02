@@ -49,6 +49,8 @@ that Tate's local theory uses.
 
 * `TauCeti.coe_normalizedAbsCpowCharacter_apply`: `ω_s(x) = |x| ^ s`.
 * `TauCeti.coe_normalizedAbsCpowCharacter_apply_of_isUniformizer`: `ω_s(ϖ) = q ^ (-s)`.
+* `TauCeti.unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one`: if `r² = q`, then
+  `x ↦ r ^ (-v_K(x))` is a square root of `ω_1`.
 * `TauCeti.exists_eq_normalizedAbsCpowCharacter_iff`: a quasi-character is unramified exactly
   when it is some `ω_s`.
 * `TauCeti.normalizedAbsCpowCharacter_eq_iff`: `ω_s = ω_t` exactly when
@@ -185,6 +187,19 @@ theorem normalizedAbsCpowCharacter_eq_unramifiedCharacter (s : ℂ) :
     congr 1
     push_cast
     ring
+
+/-- If `r² = q`, then the unramified character `x ↦ r ^ (-v_K(x))` is a square root of the
+normalized absolute value `ω_1`. -/
+theorem unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one {r : ℂˣ}
+    (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[K]) :
+    (unramifiedCharacter K r⁻¹ : Kˣ →* ℂˣ) ^ 2 = normalizedAbsCpowCharacter K 1 := by
+  have h : normalizedAbsCpowCharacter K 1 = unramifiedCharacter K (r⁻¹ * r⁻¹) := by
+    rw [normalizedAbsCpowCharacter_eq_unramifiedCharacter]
+    congr 1
+    ext
+    simp [cpow_neg, ← hr, sq]
+  ext x
+  simp [h, sq]
 
 /-- `ω_s(x) = (q ^ (-s)) ^ v_K(x)`. -/
 theorem coe_normalizedAbsCpowCharacter_apply_eq_zpow (s : ℂ) (x : Kˣ) :
