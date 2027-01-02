@@ -81,7 +81,7 @@ theorem isLeast_klIntegral_smul_maxEVarUtility_log (P : Measure 𝓧) [IsFiniteM
     · rw [lintegral_smul_measure, smul_eq_mul]
       exact (by gcongr; exact hμ Y hY : _ ≤ (P univ)⁻¹ * P univ).trans (ENNReal.inv_mul_le_one _)
     · rcases eq_or_ne P 0 with rfl | hP
-      · simpa using hμ_eq
+      · simp
       · simpa only [smul_smul, ENNReal.mul_inv_cancel (measure_univ_ne_zero.2 hP)
           (measure_ne_top P univ), one_smul] using hμ_eq
   · rw [lintegral_smul_measure, smul_eq_mul]

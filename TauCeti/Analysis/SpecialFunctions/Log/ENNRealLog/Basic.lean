@@ -11,6 +11,7 @@ public import Mathlib.Data.EReal.Inv
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Data.EReal.Operations
+import TauCeti.Data.EReal.PosNegPart
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -38,6 +39,8 @@ bounds on its extended logarithm.
   the real part.
 * `ENNReal.toENNReal_log_le`: the positive part of the extended logarithm of `x` is at most `x`.
 * `ENNReal.log_div_le_iff`: for real `t > 0`, `log d / t ≤ a` exactly when `d ≤ exp (a * t)`.
+* `ENNReal.toENNReal_neg_log_le_add_div`: the negative part of `log b` is at most that of `log a`
+  plus the quotient `a / b`.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
   `exp (r / e)` into the summand `r`.
@@ -108,6 +111,20 @@ theorem _root_.ENNReal.log_div_le_iff {d : ℝ≥0∞} {a t : ℝ} (ht : 0 < t) 
     ENNReal.log d / (t : EReal) ≤ a ↔ d ≤ ENNReal.ofReal (Real.exp (a * t)) := by
   rw [EReal.div_le_iff_le_mul (EReal.coe_pos.2 ht) (EReal.coe_ne_top t), ← EReal.coe_mul,
     ← EReal.exp_le_exp_iff, ENNReal.exp_log, EReal.exp_coe, mul_comm t a]
+
+/-- The negative part of `log b` is at most the sum of that of `log a` and of the quotient
+`a / b`. -/
+theorem _root_.ENNReal.toENNReal_neg_log_le_add_div (a b : ℝ≥0∞) :
+    (-ENNReal.log b).toENNReal ≤ (-ENNReal.log a).toENNReal + a / b := by
+  rcases eq_or_ne b ∞ with rfl | hb
+  · simp
+  rcases eq_or_ne b 0 with rfl | hb0
+  · rcases eq_or_ne a 0 with rfl | ha0
+    · simp
+    · simp [ENNReal.div_zero ha0]
+  have h := EReal.toENNReal_neg_le_toENNReal_neg_add_add (ENNReal.log b) (ENNReal.log (a / b))
+  rw [← ENNReal.log_mul_add, ENNReal.mul_div_cancel hb0 hb] at h
+  exact h.trans (by gcongr; exact ENNReal.toENNReal_log_le _)
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :
