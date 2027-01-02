@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import TauCeti.RingTheory.Huber.TensorProduct.Pushout
+
+/-!
+# Pushouts in the category of complete Hausdorff Huber pairs
+
+The completed tensor product along two adic maps is a pushout in
+`TauCeti.CompleteSeparatedHuberPairCat`. This lets one paste such squares using
+`CategoryTheory.IsPushout` and compare them with other pushouts, including those
+constructed without a choice of algebra structures.
+
+The comparison with `TauCeti.Huber.IsCompletedPushout` uses the counit of
+`TauCeti.HuberPairCat.completionAdjunction`. It applies to arbitrary squares of complete
+Hausdorff pairs. By `TauCeti.Huber.IsCompletedPushout.plus_eq_plusClosure`, the plus ring
+of any such pushout is the least ring of integral elements containing both plus-ring images.
+For spans of adic maps, the coprojections are adic and their images generate a dense
+subring in every pushout.
+
+## References
+
+* R. Huber, *A generalization of formal schemes and rigid analytic varieties*,
+  §3, proofs of Proposition 3.7 and Lemma 3.9(i).
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe u
+
+namespace TauCeti
+
+open Huber HuberPairCat
+
+variable {A B C D : CompleteSeparatedHuberPairCat.{u}}
+  {f : A ⟶ B} {g : A ⟶ C} {i : B ⟶ D} {j : C ⟶ D}
+
+/-- A square of complete Hausdorff pairs is a pushout precisely when its underlying
+square of Huber pairs is a completed pushout. Neither direction requires adic maps. -/
+theorem CompleteSeparatedHuberPairCat.isPushout_iff_isCompletedPushout :
+    IsPushout f g i j ↔ IsCompletedPushout f.hom.hom g.hom.hom i.hom.hom j.hom.hom := by
+  let F := isCompleteSeparated.ι ⋙ completion.{u}
+  have : F.IsEquivalence :=
+    Functor.isEquivalence_of_iso (asIso completionAdjunction.counit).symm
+  rw [isCompletedPushout_iff]
+  simp only [ofHom_hom]
+  constructor
+  · intro h
+    exact ⟨isCompleteSeparated.ι.congr_map h.w, (h.map F).isColimit'⟩
+  · rintro ⟨w, hc⟩
+    have hw : f ≫ i = g ≫ j := isCompleteSeparated.ι.map_injective w
+    exact (IsPushout.map_iff F hw).mp ⟨F.map_commSq ⟨hw⟩, hc⟩
+
+/-- The completed tensor product, with the two canonical coprojections, is a pushout
+in the category of complete Hausdorff Huber pairs. The test maps can be non-adic. -/
+theorem Huber.Pair.completedTensor.isPushout [Algebra A.obj B.obj] [Algebra A.obj C.obj]
+    [IsAdicHom (algebraMap A.obj B.obj)] [IsAdicHom (algebraMap A.obj C.obj)]
+    (f : A ⟶ B) (g : A ⟶ C) (hf : f.hom.hom.toRingHom = algebraMap A.obj B.obj)
+    (hg : g.hom.hom.toRingHom = algebraMap A.obj C.obj) :
+    IsPushout f g
+      (ObjectProperty.homMk (Y := CompleteSeparatedHuberPairCat.of
+        (B.obj.pair.completedTensor A.obj C.obj.pair))
+        (ofHom (inl A.obj B.obj.pair C.obj.pair)))
+      (ObjectProperty.homMk (ofHom (inr A.obj B.obj.pair C.obj.pair))) := by
+  rw [CompleteSeparatedHuberPairCat.isPushout_iff_isCompletedPushout]
+  exact isCompletedPushout f.hom.hom g.hom.hom hf hg
+
+/-- Pushouts of spans of adic morphisms exist among complete Hausdorff Huber pairs. -/
+theorem CompleteSeparatedHuberPairCat.hasPushout_of_isAdicHom (f : A ⟶ B) (g : A ⟶ C)
+    [IsAdicHom f.hom.hom.toRingHom] [IsAdicHom g.hom.hom.toRingHom] :
+    HasPushout f g := by
+  let := f.hom.hom.toRingHom.toAlgebra
+  let := g.hom.hom.toRingHom.toAlgebra
+  exact (Pair.completedTensor.isPushout f g (RingHom.algebraMap_toAlgebra _)
+    (RingHom.algebraMap_toAlgebra _)).hasPushout
+
+open CompleteSeparatedHuberPairCat
+
+/-- The plus ring of a pushout is generated, as a ring of integral elements, by the
+two factor plus rings. This holds even when the span is not adic. -/
+theorem _root_.CategoryTheory.IsPushout.plus_eq_plusClosure (h : IsPushout f g i j) :
+    D.obj.pair.plus = plusClosure (i.hom.hom.toRingHom '' B.obj.pair.plus ∪
+      j.hom.hom.toRingHom '' C.obj.pair.plus) :=
+  (isPushout_iff_isCompletedPushout.mp h).plus_eq_plusClosure
+
+section Adic
+
+variable [IsAdicHom f.hom.hom.toRingHom] [IsAdicHom g.hom.hom.toRingHom]
+
+/-- The left coprojection of any pushout of two adic morphisms is adic.
+Apply this to the flipped square for the right coprojection. -/
+theorem _root_.CategoryTheory.IsPushout.isAdicHom_inl (h : IsPushout f g i j) :
+    IsAdicHom i.hom.hom.toRingHom :=
+  (isPushout_iff_isCompletedPushout.mp h).isAdicHom_left
+
+/-- The images of the two factors generate a dense subring in any pushout of an adic span. -/
+theorem _root_.CategoryTheory.IsPushout.dense_closure_range_union (h : IsPushout f g i j) :
+    Dense (Subring.closure (Set.range i.hom.hom.toRingHom ∪
+      Set.range j.hom.hom.toRingHom) : Set D.obj) :=
+  (isPushout_iff_isCompletedPushout.mp h).dense_closure_range_union
+
+end Adic
+
+end TauCeti
