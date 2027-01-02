@@ -210,6 +210,7 @@ theorem tendsto_limsup_measure_exists_lt_sum_range_sub_div (hξ : iIndepFun ξ P
     Tendsto (fun x : ℝ ↦ limsup (fun n : ℕ ↦ P {ω | ∃ j : ℕ, j ≤ x * n ∧
       u < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n}) atTop) (𝓝[>] 0) (𝓝 0) := by
   obtain ⟨Q, _, hQ, hQ1, -⟩ := hξ.exists_isLevyProcess_tendstoInDistribution_stepPath hident h
+  rw [coord_def] at hQ hQ1
   -- The first-passage times above some level `v ∈ (0, u)` converge in distribution.
   obtain ⟨v, hv, hv0, hvu⟩ := (Set.Countable.dense_compl ℝ
     (hξ.countable_setOf_not_tendstoInDistribution_firstPassage_levy hident h (Y := id)
