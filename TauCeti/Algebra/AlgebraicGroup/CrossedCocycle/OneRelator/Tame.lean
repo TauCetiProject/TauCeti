@@ -391,8 +391,9 @@ private theorem surjective_comp_mk :
 /-- **The scheme of singularities is a closed subscheme of the vector bundle of linear forms on
 `𝔤`**, over the scheme of crossed cocycles of the tame group. -/
 theorem toSingularityAlgebra_surjective :
-    Function.Surjective (e.toSingularityAlgebra hc hf hr hF hτ hd hA) :=
-  SymmetricAlgebra.map_surjective A _ (e.surjective_comp_mk hc hf hr hF hτ hd hA)
+    Function.Surjective (e.toSingularityAlgebra hc hf hr hF hτ hd hA) := by
+  rw [toSingularityAlgebra]
+  exact SymmetricAlgebra.map_surjective A _ (e.surjective_comp_mk hc hf hr hF hτ hd hA)
 
 /-- **The equations of the scheme of singularities** in the vector bundle of linear forms `ψ` on `𝔤`
 are `ψ (w • z) = χ w * ψ z`, for the elements `w` of the tame group and the elements `z` of
@@ -402,22 +403,19 @@ theorem ker_toSingularityAlgebra :
       Ideal.span (Set.range fun p : Γ × (A ⊗[k] 𝔤[k, H]) ↦
         SymmetricAlgebra.ι A _ (c.adjointRepresentation p.1 p.2) -
           algebraMap A _ (χ p.1) * SymmetricAlgebra.ι A _ p.2) := by
-  let g := (e.coinvariantsEquivH1DualCotangentComplex hc hf hr hF hτ hd hA).toLinearMap ∘ₗ
-    Coinvariants.mk _
-  have hg : LinearMap.ker g = Coinvariants.ker (charTwist χ⁻¹ c.adjointRepresentation) := by
-    rw [LinearEquiv.ker_comp]
-    exact Submodule.ext fun z ↦ Coinvariants.mk_eq_zero _
-  refine (SymmetricAlgebra.ker_map_of_surjective g
-    (e.surjective_comp_mk hc hf hr hF hτ hd hA)).trans ?_
-  rw [hg]
+  rw [toSingularityAlgebra, AlgHom.toRingHom_eq_coe, SymmetricAlgebra.ker_map_of_surjective _
+    (e.surjective_comp_mk hc hf hr hF hτ hd hA), LinearEquiv.ker_comp, Coinvariants.ker_mk]
   refine le_antisymm (Ideal.span_le.2 ?_) (Ideal.span_mono ?_)
   · let I := Ideal.span (Set.range fun p : Γ × (A ⊗[k] 𝔤[k, H]) ↦
       SymmetricAlgebra.ι A _ (c.adjointRepresentation p.1 p.2) -
         algebraMap A _ (χ p.1) * SymmetricAlgebra.ι A _ p.2)
-    refine Set.image_subset_iff.2 (coinvariantsKer_charTwist_inv_le_iff
-      (B := (I.restrictScalars A).comap (SymmetricAlgebra.ι A _)).2 fun w z ↦ ?_)
-    rw [Submodule.mem_comap, _root_.map_sub, _root_.map_smul, Algebra.smul_def]
-    exact Ideal.subset_span ⟨(w, z), rfl⟩
+    have hI := coinvariantsKer_charTwist_inv_le_iff
+      (B := (I.restrictScalars A).comap (SymmetricAlgebra.ι A _)).2 fun w z ↦ by
+        rw [Submodule.mem_comap, _root_.map_sub, _root_.map_smul, Algebra.smul_def,
+          Submodule.restrictScalars_mem]
+        exact Ideal.subset_span ⟨(w, z), rfl⟩
+    rintro _ ⟨z, hz, rfl⟩
+    exact Submodule.mem_comap.1 (hI hz)
   · rintro _ ⟨⟨w, z⟩, rfl⟩
     exact ⟨_, apply_sub_smul_mem_coinvariantsKer_charTwist_inv w z, by
       rw [_root_.map_sub, _root_.map_smul, Algebra.smul_def]⟩

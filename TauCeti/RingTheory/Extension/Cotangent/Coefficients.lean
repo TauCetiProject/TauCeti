@@ -611,8 +611,8 @@ theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extensio
   lia
 
 /-- **Fibres of conormal modules of two presentations.** Let `S'` be étale over `S`, for
-instance `S` itself or a localization. At a field-valued point of `S'`, the difference of the
-dimensions of the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` is the same for a formally smooth
+instance `S` itself or a localization `S[1/g]`. At a field-valued point of `S'`, the difference of
+the dimensions of the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` is the same for a formally smooth
 presentation `P₁` of `S` and a formally smooth presentation `P₂` of `S'`. It is sufficient that the
 fibre of the differentials for `P₁` and that of the conormal module for `P₂` are finite-dimensional:
 then all four fibres are. -/
