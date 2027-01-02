@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Decomposition
 import TauCeti.NumberTheory.LocalField.DenseSubfield
 
 /-!
@@ -37,6 +37,8 @@ conjugate by an element of `W_K` whose image in `Gal(Kᵃˡᵍ/K)` takes one emb
 
 * `AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap_restrictSeparableClosure`: the square
   commutes.
+* `AlgHom.localWeilToAbsoluteGaloisGroup_eq_decompositionMap`: the diagonal in terms of the
+  decomposition map at `v`.
 * `AlgHom.exists_forall_localWeilMap_restrictSeparableClosure_eq_conj`: the change of the embedding.
 * `AlgHom.localWeilToAbsoluteGaloisGroup_injective`: the diagonal is injective.
 
@@ -93,6 +95,16 @@ theorem _root_.AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap_restrictSepar
     ← j.absoluteGaloisGroupRestrictEquiv_restrictAbsoluteGaloisGroup]
   -- `toAlgEquiv` is the identity, between two definitionally equal types.
   exact (absoluteGaloisGroupRestrictEquiv K).symm_apply_apply _
+
+/-- The homomorphism `W_{K_v} → Gal(Kᵃˡᵍ/K)` of `j` is the decomposition map along the restriction
+of `j` to the separable closures. The right-hand side is the normal form that `simp` gives for the
+image of a local Weil map in `Gal(Kᵃˡᵍ/K)`. -/
+theorem _root_.AlgHom.localWeilToAbsoluteGaloisGroup_eq_decompositionMap
+    (g : WeilGroup (v.adicCompletion K)) :
+    j.localWeilToAbsoluteGaloisGroup g = v.decompositionMap j.restrictSeparableClosure
+      (absoluteGaloisGroupRestrictEquiv _ (weilToAbsolute _ g)) := by
+  rw [← j.globalWeilToAbsoluteGaloisGroup_localWeilMap_restrictSeparableClosure,
+    AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap]
 
 /-- The square of the local Weil map of `j`, as an equality of homomorphisms. -/
 theorem _root_.AlgHom.globalWeilToAbsoluteGaloisGroup_comp_localWeilMap_restrictSeparableClosure :

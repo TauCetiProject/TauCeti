@@ -27,7 +27,7 @@ that conjugation by `z` in the L-group over `W_F` takes the homomorphism for `j`
 for `j'`, if the dual groups are identified by the action of `z`.
 
 At a real place the Weil group `W_ℝ` acts through `Gal(ℂ/ℝ)`, by the action of the decomposition
-group of the place.
+group of the place. At a complex place the Weil group `W_ℂ = ℂˣ` acts trivially.
 
 ## Main definitions
 
@@ -37,15 +37,19 @@ All in the namespace `TauCeti.AbsoluteRootData`:
   over `W_F`.
 * `lGroupMapAtRealPlace N A hτ`: the homomorphism from the L-group at a real place to the L-group
   over `W_F`.
+* `lGroupMapAtComplexPlace N A τ`: the homomorphism from the L-group at a complex place to the
+  L-group over `W_F`.
 
 ## Main results
 
 In the same namespace:
 
-* `lGroupMapAtFinitePlace_injective` and `lGroupMapAtRealPlace_injective`: the homomorphisms from
-  the L-groups at the places are injective.
-* `exists_forall_lGroupMapAtFinitePlace_eq_conj` and `exists_forall_lGroupMapAtRealPlace_eq_conj`:
-  the dependence on the embedding of the algebraic closures or in `ℂ`.
+* `lGroupMapAtFinitePlace_injective`, `lGroupMapAtRealPlace_injective` and
+  `lGroupMapAtComplexPlace_injective`: the homomorphisms from the L-groups at the places are
+  injective.
+* `exists_forall_lGroupMapAtFinitePlace_eq_conj`, `exists_forall_lGroupMapAtRealPlace_eq_conj` and
+  `lGroupMapAtComplexPlace_pointsAction_eq_conj`: the dependence on the embedding of the algebraic
+  closures or in `ℂ`.
 
 ## References
 
@@ -127,7 +131,7 @@ on the dual group of `G` through its projection to `Gal(ℂ/ℝ)` and the decomp
 `Gal(ℂ/ℝ) → Gal(Fᵃˡᵍ/F)` of a real place. This is the homomorphism from the L-group for this action
 to the Weil form of the L-group of `G` that is given by the local Weil map `W_ℝ → W_F`. -/
 abbrev lGroupMapAtRealPlace :
-    D.LGroup N (hτ.decompositionMap.comp (WeilGroupReal.toGalois : WeilGroupReal →* _)) A →*
+    D.LGroup N (hτ.decompositionMap.comp WeilGroupReal.toGalois : WeilGroupReal →* _) A →*
       D.LGroup N (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _) A :=
   D.lGroupMap N A (globalRealWeilMap hτ : _ →* GlobalWeilGroup F) <| MonoidHom.ext fun x ↦
     globalWeilToAbsoluteGaloisGroup_globalRealWeilMap hτ x
@@ -154,6 +158,43 @@ theorem exists_forall_lGroupMapAtRealPlace_eq_conj {τ' : SeparableClosure F →
   exact ⟨z, hz, D.lGroupMap_pointsAction_eq_conj N A _ _ z h⟩
 
 end RealPlace
+
+/-! ### Complex places -/
+
+section ComplexPlace
+
+variable (τ : SeparableClosure F →+* ℂ)
+
+/-- **The homomorphism from the L-group at a complex place to the L-group over `W_F`.** The Weil
+group `W_ℂ = ℂˣ` acts trivially on the dual group of `G`. This is the homomorphism from the L-group
+for this action to the Weil form of the L-group of `G` that is given by the local Weil map
+`W_ℂ → W_F` of a complex embedding `τ`. It is defined for every `τ`, and belongs to the place of `τ`
+if this place is complex. -/
+abbrev lGroupMapAtComplexPlace :
+    D.LGroup N (1 : WeilGroupComplex →* Field.absoluteGaloisGroup F) A →*
+      D.LGroup N (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _) A :=
+  D.lGroupMap N A (globalComplexWeilMap τ : _ →* GlobalWeilGroup F) <| MonoidHom.ext fun z ↦
+    globalWeilToAbsoluteGaloisGroup_globalComplexWeilMap τ z
+
+/-- **The homomorphism from the L-group at a complex place to the L-group over `W_F` is
+injective.** -/
+theorem lGroupMapAtComplexPlace_injective : Function.Injective (D.lGroupMapAtComplexPlace N A τ) :=
+  D.lGroupMap_injective N _ A _ (globalComplexWeilMap_injective τ)
+
+/-- **The L-group at a complex place and the complex embedding.** Let `σ` be the image in
+`Gal(Fˢ/F)` of an element `y` of `W_F`. Then the homomorphism for `τ ∘ σ⁻¹` maps `(y(g), z)` to the
+conjugate by `y` of the image of `(g, z)` under the homomorphism for `τ`. -/
+theorem lGroupMapAtComplexPlace_pointsAction_eq_conj (y : GlobalWeilGroup F)
+    (g : WithConv (H →ₐ[K] A)) (z : WeilGroupComplex) :
+    D.lGroupMapAtComplexPlace N A (τ.comp ((globalWeilToAbsolute F y).symm :
+        SeparableClosure F →+* SeparableClosure F))
+      ⟨CommHopfAlgCat.pointsAction (D.dualGroupAction N
+        (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _)).coordinate A y g, z⟩ =
+      inr y * D.lGroupMapAtComplexPlace N A τ ⟨g, z⟩ * (inr y)⁻¹ :=
+  D.lGroupMap_pointsAction_eq_conj N A _ _ y
+    (fun z ↦ (mul_globalComplexWeilMap_mul_inv τ y z).symm) g z
+
+end ComplexPlace
 
 end LGroup
 

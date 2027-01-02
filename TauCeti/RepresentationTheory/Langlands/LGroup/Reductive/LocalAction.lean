@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.Absolute
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Decomposition
-import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Inertia
 
 /-!
@@ -62,12 +62,6 @@ variable {G : FiniteTypeCommHopfAlgCat.{0, 0} F} {ι X Y : Type*} [AddCommGroup 
   (L : N.PinnedAction (D.base.dualGaloisAction (D.basedGaloisAction.comp
     (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _))))
 
-/-- The global Weil group maps onto the Galois group of the splitting field. -/
-theorem restrictSplittingField_comp_globalWeilToAbsoluteGaloisGroup_surjective :
-    Function.Surjective (D.restrictSplittingField.comp
-      (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _)) :=
-  D.restrictSplittingField_surjective.comp (globalWeilToAbsoluteGaloisGroup_surjective F)
-
 section Unramified
 
 variable {v : HeightOneSpectrum (𝓞 F)}
@@ -101,9 +95,9 @@ theorem exists_isArithFrobAt_pinnedAction_coordinate_localWeilMap_eq_zpow
     ∃ P : Ideal (𝓞 D.splittingField), P.IsPrime ∧ P.under (𝓞 F) = v.asIdeal ∧
       ∃ Fr : Gal(D.splittingField/F), IsArithFrobAt (𝓞 F) Fr P ∧
         ∀ w : WeilGroup (v.adicCompletion F), L.coordinate (j.localWeilMap w) =
-          (D.descendSplittingField L
-            D.restrictSplittingField_comp_globalWeilToAbsoluteGaloisGroup_surjective).coordinate
-              Fr ^ (weilDegree _ w).toAdd := by
+          (D.descendSplittingField L (D.restrictSplittingField_comp_surjective
+            (globalWeilToAbsoluteGaloisGroup_surjective F).denseRange)).coordinate Fr ^
+              (weilDegree _ w).toAdd := by
   obtain ⟨P, hP, hPv, Fr, hFr, h⟩ :=
     D.exists_isArithFrobAt_restrictSplittingField_localWeilMap_eq_zpow j hv
   refine ⟨P, hP, hPv, Fr, hFr, fun w ↦ ?_⟩
@@ -126,6 +120,7 @@ end Unramified
 
 /-- **The Weil group `ℂˣ` of a complex embedding acts trivially on the dual group.** This
 is the action of the local Weil group at the place of the embedding if this place is complex. -/
+@[simp]
 theorem pinnedAction_coordinate_globalComplexWeilMap (τ : SeparableClosure F →+* ℂ)
     (z : WeilGroupComplex) : L.coordinate (globalComplexWeilMap τ z) = 1 := by
   rw [← MonoidHom.mem_ker, D.ker_pinnedAction_coordinate_eq_comap L]
