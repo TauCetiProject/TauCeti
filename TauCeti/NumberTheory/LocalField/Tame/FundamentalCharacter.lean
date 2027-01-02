@@ -245,6 +245,14 @@ residue embedding. -/
       Units.map j (fundamentalCharacter ι x) := by
   rw [fundamentalCharacterTeichmuller_apply, unitsMap_residue_teichmullerUnits]
 
+/-- The reduction of the Teichmüller character is the fundamental character read in the residue
+field along the coefficient residue embedding, as characters. -/
+@[simp] theorem unitsMap_residue_comp_fundamentalCharacterTeichmuller
+    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) :
+    (Units.map (residue R : R →* ResidueField R)).comp (fundamentalCharacterTeichmuller ι j) =
+      (Units.map (j : F →* ResidueField R)).comp (fundamentalCharacter ι) :=
+  MonoidHom.ext (unitsMap_residue_fundamentalCharacterTeichmuller ι j)
+
 /-- A local homomorphism of coefficient rings carries the Teichmüller character to the one
 for the induced coefficient residue embedding. -/
 @[simp] theorem unitsMap_fundamentalCharacterTeichmuller

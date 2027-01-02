@@ -116,6 +116,11 @@ def tameTypeCharacter (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → F
     inertiaSubgroup K →* Mˣ :=
   (χ.comp (QuotientGroup.mk' _)) ^ typeExponent p s μ 0 x
 
+theorem tameTypeCharacter_def (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
+    (x : Fin n) :
+    χ.tameTypeCharacter p s μ x = (χ.comp (QuotientGroup.mk' _)) ^ typeExponent p s μ 0 x :=
+  (rfl)
+
 theorem tameTypeCharacter_apply (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
     (x : Fin n) (σ : inertiaSubgroup K) :
     χ.tameTypeCharacter p s μ x σ = χ σ ^ typeExponent p s μ 0 x :=
@@ -174,6 +179,11 @@ it is the residual tame parameter `RingHom.residualTameType`. -/
 def tameType (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
     Representation k (inertiaSubgroup K) (Fin n → k) :=
   Representation.pi fun x => Representation.ofLinearCharacter (χ.tameTypeCharacter p s μ x)
+
+theorem tameType_def (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) :
+    χ.tameType p s μ =
+      Representation.pi fun x => Representation.ofLinearCharacter (χ.tameTypeCharacter p s μ x) :=
+  (rfl)
 
 @[simp]
 theorem tameType_apply (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
@@ -364,11 +374,8 @@ theorem residue_comp_tameType_apply (ι : F →+* 𝓀[Unramified K]) (j : F →
     (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ) (σ : inertiaSubgroup K)
     (v : Fin n → R) :
     residue R ∘ ι.tameType j p s μ σ v = ι.residualTameType j p s μ σ (residue R ∘ v) := by
-  have h : (Units.map (residue R : R →* ResidueField R)).comp
-      (ι.fundamentalCharacterTeichmuller j) = (Units.map (j : F →* ResidueField R)).comp
-        ι.fundamentalCharacter :=
-    MonoidHom.ext (ι.unitsMap_residue_fundamentalCharacterTeichmuller j)
-  rw [tameType, MonoidHom.comp_tameType_apply, h]
+  rw [tameType, MonoidHom.comp_tameType_apply,
+    unitsMap_residue_comp_fundamentalCharacterTeichmuller]
 
 end RingHom
 
