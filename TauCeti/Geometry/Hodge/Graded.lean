@@ -45,8 +45,8 @@ quotient, and the Hodge filtration is transported across that identification.
   zero to everything, the complexified graded piece is the whole complex model, compatibly with
   the conjugations and with the induced filtration.
 
-The conventions for opposed and induced filtrations follow Deligne, *Théorie de Hodge II*,
-§1.2.1; the graded-piece comparison is the one used throughout Peters–Steenbrink, *Mixed Hodge
+The conventions for induced and opposed filtrations follow Deligne, *Théorie de Hodge II*, 1.1.10
+and 1.2.3; the graded-piece comparison is the one used throughout Peters–Steenbrink, *Mixed Hodge
 Structures*, Ch. 3.
 -/
 

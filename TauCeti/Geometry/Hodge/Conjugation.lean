@@ -90,25 +90,25 @@ models.
 * `TauCeti.Hodge.dualLatticeMap` and `TauCeti.Hodge.isBaseChange_dualLatticeMap`: the dual of a
   base change of a finite free lattice, such as its rationalification or complexification, is a
   base change of the dual lattice.
-* `TauCeti.Hodge.latticeConjugation_dual`: for the complex dual, its lattice conjugation is the
-  twisted transpose of the lattice conjugation, and `TauCeti.Hodge.integralMapToComplex_dualMap`
-  says that complexifying the transpose of an integral map gives the transpose of its
-  complexification.
+* `TauCeti.Hodge.latticeConjugation_dual`: for the complex dual of a complexification of a finite
+  free lattice, its lattice conjugation is the twisted transpose of the lattice conjugation, and
+  `TauCeti.Hodge.integralMapToComplex_dualMap` says that complexifying the transpose of an integral
+  map into a finite free lattice gives the transpose of its complexification.
 * `TauCeti.Hodge.homLatticeMap` and `TauCeti.Hodge.isBaseChange_homLatticeMap`: the space of
   complex-linear maps between two complexifications, the source lattice being finite free, is a
   complexification of the space of integral linear maps between the lattices.
 * `TauCeti.Hodge.integralMapToComplex_dualTensorHom` and
   `TauCeti.Hodge.integralMapToComplex_dualTensorHomEquiv_symm`: contraction and its inverse
-  commute with complexification.
-* `TauCeti.Hodge.latticeConjugation_internalHom`: its lattice conjugation is the internal-hom
-  conjugation, and `TauCeti.Hodge.integralMapToComplex_lcomp_comp_llcomp` says that complexifying
-  pre- and post-composition by integral maps gives pre- and post-composition by their
-  complexifications.
+  commute with complexification, the source lattice being finite free.
+* `TauCeti.Hodge.latticeConjugation_internalHom`: again for a finite free source lattice, the
+  lattice conjugation of the space of complex-linear maps is the internal-hom conjugation, and
+  `TauCeti.Hodge.integralMapToComplex_lcomp_comp_llcomp` says that complexifying pre- and
+  post-composition by integral maps gives pre- and post-composition by their complexifications.
 
 The base-change design follows the discussion by Johan Commelin, Andrew Yang, Kevin Buzzard, and
 Joël Riou in the `#mathlib4` Zulip thread *Complexifications with a view towards Hodge theory*. The
 opposed-filtration formulation that consumes this conjugation is Deligne's, *Théorie de Hodge II*,
-§1.2.1.
+1.2.3 and 1.2.5.
 -/
 
 public section
@@ -1122,8 +1122,9 @@ theorem dual_latticeConjugation_toEquiv_dualLatticeMap (hℂ : IsBaseChange ℂ 
 
 variable [Module.Free ℤ V] [Module.Finite ℤ V]
 
-/-- Lattice conjugation on the complex dual of a complexification is the twisted transpose of the
-lattice conjugation: it conjugates the value of a functional at the conjugate vector. -/
+/-- Lattice conjugation on the complex dual of a complexification of a finite free lattice is the
+twisted transpose of the lattice conjugation: it conjugates the value of a functional at the
+conjugate vector. -/
 @[simp]
 theorem latticeConj_dualLatticeMap_apply (hℂ : IsBaseChange ℂ ιℂ) (φ : Module.Dual ℂ Vℂ)
     (x : Vℂ) :
@@ -1133,8 +1134,8 @@ theorem latticeConj_dualLatticeMap_apply (hℂ : IsBaseChange ℂ ιℂ) (φ : M
     (dual_latticeConjugation_toEquiv_dualLatticeMap hℂ)]
   simp
 
-/-- The lattice conjugation of the complex dual of a complexification is the twisted transpose of
-the lattice conjugation. -/
+/-- The lattice conjugation of the complex dual of a complexification of a finite free lattice is
+the twisted transpose of the lattice conjugation. -/
 theorem latticeConjugation_dual (hℂ : IsBaseChange ℂ ιℂ) :
     latticeConjugation (isBaseChange_dualLatticeMap hℂ) = (latticeConjugation hℂ).dual := by
   ext φ x
@@ -1143,8 +1144,8 @@ theorem latticeConjugation_dual (hℂ : IsBaseChange ℂ ιℂ) :
 variable {V' : Type*} {V'ℂ : Type*} [AddCommGroup V']
 variable [AddCommGroup V'ℂ] [Module ℂ V'ℂ] {ι'ℂ : V' →ₗ[ℤ] V'ℂ}
 
-/-- Complexifying the transpose of an integral linear map gives the transpose of its
-complexification. -/
+/-- Complexifying the transpose of an integral linear map into a finite free lattice gives the
+transpose of its complexification. -/
 @[simp]
 theorem integralMapToComplex_dualMap (h'ℂ : IsBaseChange ℂ ι'ℂ) (hℂ : IsBaseChange ℂ ιℂ)
     (f : V' →ₗ[ℤ] V) :
@@ -1176,7 +1177,7 @@ theorem isBaseChange_homLatticeMap (h₁ : IsBaseChange ℂ ι₁) (h₂ : IsBas
   h₁.linearMapLeftRight h₂
 
 /-- Complexifying the integral contraction `V* ⊗ W → Hom(V, W)` gives the complex
-contraction between the complexifications. -/
+contraction between the complexifications, when `V` is finite free. -/
 @[simp]
 theorem integralMapToComplex_dualTensorHom (h₁ : IsBaseChange ℂ ι₁)
     (h₂ : IsBaseChange ℂ ι₂) :
@@ -1194,7 +1195,8 @@ theorem integralMapToComplex_dualTensorHom (h₁ : IsBaseChange ℂ ι₁)
         dualLatticeMap_apply_ι, Int.cast_smul_eq_zsmul]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- Complexifying the inverse integral contraction gives the inverse complex contraction. -/
+/-- Complexifying the inverse integral contraction gives the inverse complex contraction, when the
+source lattice is finite free. -/
 @[simp]
 theorem integralMapToComplex_dualTensorHomEquiv_symm [Module.Finite ℂ W₁] (h₁ : IsBaseChange ℂ ι₁)
     (h₂ : IsBaseChange ℂ ι₂) :
@@ -1213,7 +1215,7 @@ theorem integralMapToComplex_dualTensorHomEquiv_symm [Module.Finite ℂ W₁] (h
     dualTensorHom_dualTensorHomEquiv_symm, LinearEquiv.coe_toLinearMap] using h.symm
 
 /-- Lattice conjugation on the space of complex-linear maps between two complexifications
-conjugates the input and the output of a map. -/
+conjugates the input and the output of a map, when the source lattice is finite free. -/
 theorem latticeConj_homLatticeMap_apply (h₁ : IsBaseChange ℂ ι₁) (h₂ : IsBaseChange ℂ ι₂)
     (φ : W₁ →ₗ[ℂ] W₂) (x : W₁) :
     latticeConj (isBaseChange_homLatticeMap h₁ h₂) φ x =
@@ -1227,7 +1229,8 @@ theorem latticeConj_homLatticeMap_apply (h₁ : IsBaseChange ℂ ι₁) (h₂ : 
     simp [integralMapToComplex_commutes_conj h₁ h₂]
 
 /-- The lattice conjugation of the space of complex-linear maps between two complexifications is
-the internal-hom conjugation of the two lattice conjugations. -/
+the internal-hom conjugation of the two lattice conjugations, when the source lattice is finite
+free. -/
 theorem latticeConjugation_internalHom (h₁ : IsBaseChange ℂ ι₁) (h₂ : IsBaseChange ℂ ι₂) :
     latticeConjugation (isBaseChange_homLatticeMap h₁ h₂) =
       (latticeConjugation h₁).internalHom (latticeConjugation h₂) := by
@@ -1240,7 +1243,8 @@ variable [AddCommGroup W₃] [Module ℂ W₃] [AddCommGroup W₄] [Module ℂ W
 variable {ι₃ : V₃ →ₗ[ℤ] W₃}
 
 /-- Complexifying the map `φ ↦ g ∘ φ ∘ f` of pre- and post-composition by integral linear maps
-gives pre- and post-composition by their complexifications. -/
+gives pre- and post-composition by their complexifications. The lattice on which the maps `φ` are
+defined is finite free. -/
 theorem integralMapToComplex_lcomp_comp_llcomp (h₁ : IsBaseChange ℂ ι₁)
     (h₂ : IsBaseChange ℂ ι₂) (h₃ : IsBaseChange ℂ ι₃) (ι₄ : V₄ →ₗ[ℤ] W₄)
     (f : V₃ →ₗ[ℤ] V₁) (g : V₂ →ₗ[ℤ] V₄) :
