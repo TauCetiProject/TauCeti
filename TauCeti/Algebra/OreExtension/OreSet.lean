@@ -134,6 +134,7 @@ noncomputable def oreLocalizationMap (hM : Set.MapsTo σ M M) :
     OreLocalization M R →ₐ[k] OreLocalization M R :=
   OreLocalization.mapAlgHom σ hM
 
+@[simp↓]
 theorem oreLocalizationMap_numeratorHom (hM : Set.MapsTo σ M M) (r : R) :
     oreLocalizationMap hM (numeratorHom r) = numeratorHom (σ r) :=
   mapAlgHom_numeratorHom σ hM r
@@ -162,19 +163,22 @@ private theorem mapsTo_CAlgHom :
   rw [CAlgHom_eq_C]
   exact mem_map_CRingHom a ha
 
+private noncomputable def mapToLocalizedCoeffs (hM : Set.MapsTo σ M M) :
+    OreExtension σ 0 →ₐ[k] OreExtension (oreLocalizationMap hM) 0 :=
+    mapAlgHom (numeratorAlgHom k (S := M))
+      (fun a ↦ by
+        rw [numeratorAlgHom_apply, numeratorAlgHom_apply, oreLocalizationMap_numeratorHom])
+      (by simp)
+
 private noncomputable def toOreExtensionMapC (hM : Set.MapsTo σ M M) :
     letI := oreSetMapC hM
     OreLocalization (M.map (CRingHom (σ := σ) (δ := 0))) (OreExtension σ 0) →ₐ[k]
       OreExtension (oreLocalizationMap hM) 0 :=
   letI := oreSetMapC hM
-  let fwd : OreExtension σ 0 →ₐ[k] OreExtension (oreLocalizationMap hM) 0 :=
-    mapAlgHom (numeratorAlgHom k (S := M))
-      (fun a ↦ by
-        rw [numeratorAlgHom_apply, numeratorAlgHom_apply, oreLocalizationMap_numeratorHom])
-      (by simp)
+  let fwd := mapToLocalizedCoeffs hM
   have hf : ∀ s : M.map (CRingHom (σ := σ) (δ := 0)), IsUnit (fwd s) := by
     rintro ⟨_, a, ha, rfl⟩
-    simpa [fwd, CRingHom_eq_C] using (numerator_isUnit (⟨a, ha⟩ : M)).map
+    simpa [fwd, mapToLocalizedCoeffs, CRingHom_eq_C] using (numerator_isUnit (⟨a, ha⟩ : M)).map
       (CRingHom (σ := oreLocalizationMap hM) (δ := 0))
   universalAlgHom fwd
     (IsUnit.liftRight ((fwd : _ →* _).comp (M.map (CRingHom (σ := σ) (δ := 0))).subtype) hf)
@@ -183,10 +187,7 @@ private noncomputable def toOreExtensionMapC (hM : Set.MapsTo σ M M) :
 private theorem toOreExtensionMapC_numeratorHom (hM : Set.MapsTo σ M M) (p : OreExtension σ 0) :
     letI := oreSetMapC hM
     toOreExtensionMapC hM (numeratorHom p) =
-      mapAlgHom (numeratorAlgHom k (S := M))
-        (fun a ↦ by
-          rw [numeratorAlgHom_apply, numeratorAlgHom_apply, oreLocalizationMap_numeratorHom])
-        (by simp) p := by
+      mapToLocalizedCoeffs hM p := by
   let := oreSetMapC hM
   unfold toOreExtensionMapC
   exact universalAlgHom_numeratorHom _ _ _ p
@@ -224,26 +225,21 @@ private noncomputable def fromOreExtensionMapC (hM : Set.MapsTo σ M M) :
       rw [X_mul_C, SigmaDerivation.coe_zero, Pi.zero_apply, map_zero, add_zero]
     let sC : MC := ⟨C (s : R), mem_map_CRingHom (s : R) s.property⟩
     let sσC : MC := ⟨C (σ (s : R)), mem_map_CRingHom (σ (s : R)) (hM s.property)⟩
-    have hmul : numeratorHom (S := MC) (sσC : OreExtension σ 0) *
-        (numeratorHom (S := MC) X * (C r /ₒ sC)) =
-        numeratorHom (S := MC) (sσC : OreExtension σ 0) *
-          ((C (σ r) /ₒ sσC) * numeratorHom (S := MC) X) := by
-      have hcancel (t : MC) (a : OreExtension σ 0) :
-          numeratorHom (S := MC) (t : OreExtension σ 0) * (a /ₒ t) = numeratorHom (S := MC) a := by
-        simp only [numeratorHom_apply, OreLocalization.mul_cancel]
-      calc numeratorHom (S := MC) (sσC : OreExtension σ 0) *
-            (numeratorHom (S := MC) X * (C r /ₒ sC))
-          = numeratorHom (S := MC) (C (σ (s : R)) * X) * (C r /ₒ sC) := by
-              rw [← mul_assoc, ← map_mul]
-        _ = numeratorHom (S := MC) X * (numeratorHom (S := MC) (sC : OreExtension σ 0) *
-              (C r /ₒ sC)) := by
-              rw [← hrel, map_mul, mul_assoc]
-        _ = numeratorHom (S := MC) (X * C r) := by rw [hcancel, ← map_mul]
-        _ = numeratorHom (S := MC) (C (σ r) * X) := by rw [hrel]
-        _ = numeratorHom (S := MC) (sσC : OreExtension σ 0) *
-              ((C (σ r) /ₒ sσC) * numeratorHom (S := MC) X) := by
-              rw [← mul_assoc, hcancel, ← map_mul]
-    exact (numerator_isUnit sσC).mul_left_cancel hmul
+    rw [numeratorHom_apply, OreLocalization.oreDiv_mul_char X (C r) 1 sC X sσC (hrel s).symm,
+      OreLocalization.mul_div_one, mul_one, hrel r]
+
+private theorem toOreExtensionMapC_numeratorHom_C (hM : Set.MapsTo σ M M) (a : R) :
+    letI := oreSetMapC hM
+    toOreExtensionMapC hM (numeratorHom (C a)) = C (numeratorHom a) := by
+  let := oreSetMapC hM
+  rw [toOreExtensionMapC_numeratorHom, mapToLocalizedCoeffs, mapAlgHom_C,
+    numeratorAlgHom_apply, numeratorHom_apply]
+
+private theorem toOreExtensionMapC_numeratorHom_X (hM : Set.MapsTo σ M M) :
+    letI := oreSetMapC hM
+    toOreExtensionMapC hM (numeratorHom X) = X := by
+  let := oreSetMapC hM
+  rw [toOreExtensionMapC_numeratorHom, mapToLocalizedCoeffs, mapAlgHom_X]
 
 /-- Localizing `R[X; σ]` at the constants `C(M)` (for `σ M ⊆ M`) yields the Ore extension
 `R[M⁻¹][X; oreLocalizationMap hM]`. -/
@@ -252,10 +248,6 @@ noncomputable def oreLocalizationMapCAlgEquiv (hM : Set.MapsTo σ M M) :
     OreLocalization (M.map (CRingHom (σ := σ) (δ := 0))) (OreExtension σ 0) ≃ₐ[k]
       OreExtension (oreLocalizationMap hM) 0 :=
   letI := oreSetMapC hM
-  have htoC (a : R) : toOreExtensionMapC hM (numeratorHom (C a)) = C (numeratorHom a) := by
-    rw [toOreExtensionMapC_numeratorHom, mapAlgHom_C, numeratorAlgHom_apply, numeratorHom_apply]
-  have htoX : toOreExtensionMapC hM (numeratorHom X) = X := by
-    rw [toOreExtensionMapC_numeratorHom, mapAlgHom_X]
   have hfromC (a : R) : fromOreExtensionMapC hM (C (numeratorHom a)) = numeratorHom (C a) := by
     rw [fromOreExtensionMapC, liftAlgHom_C, oreCoeffMap_numeratorHom]
   have hfromX : fromOreExtensionMapC hM X = numeratorHom X := by
@@ -266,33 +258,43 @@ noncomputable def oreLocalizationMapCAlgEquiv (hM : Set.MapsTo σ M M) :
         have hcomp : (toOreExtensionMapC hM).comp (oreCoeffMap hM) = CAlgHom :=
           OreLocalization.algHom_ext <| AlgHom.ext fun a ↦ by
             rw [AlgHom.comp_apply, AlgHom.comp_apply, numeratorAlgHom_apply,
-              oreCoeffMap_numeratorHom, htoC, AlgHom.comp_apply, numeratorAlgHom_apply,
-              CAlgHom_eq_C]
+              oreCoeffMap_numeratorHom, toOreExtensionMapC_numeratorHom_C, AlgHom.comp_apply,
+              numeratorAlgHom_apply, CAlgHom_eq_C]
         calc toOreExtensionMapC hM (fromOreExtensionMapC hM (C x))
             = toOreExtensionMapC hM (oreCoeffMap hM x) :=
                 congrArg (toOreExtensionMapC hM) (liftAlgHom_C _ _ _ x)
           _ = C x := (AlgHom.congr_fun hcomp x).trans (CAlgHom_eq_C x))
-      (by simp only [AlgHom.comp_apply, hfromX, htoX, AlgHom.id_apply]))
+      (by simp only [AlgHom.comp_apply, hfromX, toOreExtensionMapC_numeratorHom_X,
+        AlgHom.id_apply]))
     (OreLocalization.algHom_ext <| algHom_ext
       (fun a ↦ by
-        simp only [AlgHom.comp_apply, numeratorAlgHom_apply, htoC, hfromC, AlgHom.id_apply])
+        simp only [AlgHom.comp_apply, numeratorAlgHom_apply,
+          toOreExtensionMapC_numeratorHom_C, hfromC, AlgHom.id_apply])
       (by
-        simp only [AlgHom.comp_apply, numeratorAlgHom_apply, htoX, hfromX, AlgHom.id_apply]))
+        simp only [AlgHom.comp_apply, numeratorAlgHom_apply,
+          toOreExtensionMapC_numeratorHom_X, hfromX, AlgHom.id_apply]))
 
+private theorem coe_oreLocalizationMapCAlgEquiv (hM : Set.MapsTo σ M M) :
+    letI := oreSetMapC hM
+    ⇑(oreLocalizationMapCAlgEquiv hM) = toOreExtensionMapC hM := (rfl)
+
+@[simp↓]
 theorem oreLocalizationMapCAlgEquiv_numeratorHom_C (hM : Set.MapsTo σ M M) (a : R) :
     letI := oreSetMapC hM
     oreLocalizationMapCAlgEquiv hM (numeratorHom (C a)) = C (numeratorHom a) := by
   let := oreSetMapC hM
-  change toOreExtensionMapC hM (numeratorHom (C a)) = C (numeratorHom a)
-  rw [toOreExtensionMapC_numeratorHom, mapAlgHom_C, numeratorAlgHom_apply, numeratorHom_apply]
+  rw [coe_oreLocalizationMapCAlgEquiv]
+  exact toOreExtensionMapC_numeratorHom_C hM a
 
+@[simp↓]
 theorem oreLocalizationMapCAlgEquiv_numeratorHom_X (hM : Set.MapsTo σ M M) :
     letI := oreSetMapC hM
     oreLocalizationMapCAlgEquiv hM (numeratorHom X) = X := by
   let := oreSetMapC hM
-  change toOreExtensionMapC hM (numeratorHom X) = X
-  rw [toOreExtensionMapC_numeratorHom, mapAlgHom_X]
+  rw [coe_oreLocalizationMapCAlgEquiv]
+  exact toOreExtensionMapC_numeratorHom_X hM
 
+@[simp↓]
 theorem oreLocalizationMapCAlgEquiv_symm_C_numeratorHom (hM : Set.MapsTo σ M M) (a : R) :
     letI := oreSetMapC hM
     (oreLocalizationMapCAlgEquiv hM).symm (C (numeratorHom a)) = numeratorHom (C a) := by

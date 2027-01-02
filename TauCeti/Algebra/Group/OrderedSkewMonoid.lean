@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.BigOperators
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.SetTheory.Cardinal.Arithmetic
 
 import Mathlib.Data.List.Lex
+import TauCeti.Data.List.Sort
 
 /-!
 # Ordered skew monoids
 
-Let `(B, ≤)` be a linearly ordered set equipped with an operation `act : B → B → B` such that for
-each `a : B`:
+For each element `a` of a linear order `B`, consider a rewriting operation on the elements
+below `a`. Write `act a` for its extension by the identity. Assume the following laws.
 * `act a b < a` whenever `b < a`;
 * `act a` is strictly monotone on `{b | b < a}`;
 * `act a (act b c) = act (act a b) (act a c)` whenever `c < b < a`.
@@ -34,6 +36,7 @@ monoid for which left multiplication is strictly monotone. Hence the monoid has 
 * `TauCeti.SkewBasisAction`: the rewriting axioms on a linear order `B`.
 * `TauCeti.OrderedSkewMonoid`: the cancellative monoid of sorted lists over `B`.
 * `TauCeti.OrderedSkewMonoid.of`: the generator embedding `B → OrderedSkewMonoid α`.
+* `TauCeti.OrderedSkewMonoid.lift`: extend a family satisfying the relations to a homomorphism.
 * `TauCeti.OrderedSkewMonoid.submonoidOfClosed`, `submonoidLt`, `submonoidLe`: closed submonoids
   and initial-segment submonoids.
 * `TauCeti.OrderedSkewMonoid.shiftHom`: the injective endomorphism of `submonoidLt α b` induced by
@@ -55,61 +58,70 @@ open Cardinal
 
 /-- Rewriting data on a linear order `B` presenting a cancellative monoid with generators `B` and
 commutation relations `a * b = act a b * a` for `b < a`. -/
+@[ext]
 structure SkewBasisAction (B : Type*) [LinearOrder B] where
-  /-- The rewriting operation `act a b`, representing the unique `c < a` with `a * b = c * a`. -/
-  act : B → B → B
-  /-- Rewriting strictly decreases below the larger generator. -/
-  act_lt : ∀ {a b : B}, b < a → act a b < a
-  /-- For fixed `a`, `act a` is strictly monotone on `{b | b < a}`. -/
-  act_strictMono : ∀ {a b c : B}, b < c → c < a → act a b < act a c
-  /-- Compatibility of rewriting with associativity on triples `c < b < a`. -/
-  act_braid : ∀ {a b c : B}, c < b → b < a → act a (act b c) = act (act a b) (act a c)
+  /-- For b < a, the unique generator c < a with a * b = c * a in the associated monoid. -/
+  rewriteLt (a b : B) (h : b < a) : B
+  /-- Rewriting stays below the larger generator. -/
+  rewriteLt_lt : ∀ {a b : B} (h : b < a), rewriteLt a b h < a
+  /-- Rewriting preserves strict order below the larger generator. -/
+  rewriteLt_strict : ∀ {a b c : B} (h : b < c) (k : c < a),
+    rewriteLt a b (h.trans k) < rewriteLt a c k
+  /-- The rewrites of a decreasing triple agree. -/
+  braid : ∀ {a b c : B} (h : c < b) (k : b < a),
+    rewriteLt a (rewriteLt b c h) ((rewriteLt_lt h).trans k) =
+      rewriteLt (rewriteLt a b k) (rewriteLt a c (h.trans k)) (rewriteLt_strict h k)
 
 namespace SkewBasisAction
 
 variable {B : Type*} [LinearOrder B] (α : SkewBasisAction B)
 
+/-- Extend rewriting below a by the identity elsewhere, for mapping over lists. -/
+def act (a b : B) : B := if h : b < a then α.rewriteLt a b h else b
+
+theorem act_of_lt {a b : B} (h : b < a) : α.act a b = α.rewriteLt a b h :=
+  dite_eq_left h
+
+theorem act_lt {a b : B} (h : b < a) : α.act a b < a := by
+  rw [α.act_of_lt h]
+  exact α.rewriteLt_lt h
+
+theorem act_lt_act {a b c : B} (h : b < c) (k : c < a) : α.act a b < α.act a c := by
+  rw [α.act_of_lt (h.trans k), α.act_of_lt k]
+  exact α.rewriteLt_strict h k
+
+theorem act_braid {a b c : B} (h : c < b) (k : b < a) :
+    α.act a (α.act b c) = α.act (α.act a b) (α.act a c) := by
+  rw [α.act_of_lt ((α.act_lt h).trans k), α.act_of_lt (α.act_lt_act h k)]
+  simp only [act, dite_eq_left h, dite_eq_left k, dite_eq_left (h.trans k)]
+  exact α.braid h k
+
 /-- Monotonicity of `act a` on `{b | b < a}`. -/
 theorem act_mono {a b c : B} (hbc : b ≤ c) (hca : c < a) : α.act a b ≤ α.act a c := by
   obtain rfl | hlt := hbc.eq_or_lt
   · exact le_rfl
-  · exact (α.act_strictMono hlt hca).le
+  · exact (α.act_lt_act hlt hca).le
 
 /-- Injectivity of `act a` on `{b | b < a}`. -/
-theorem act_injOn {a b c : B} (hb : b < a) (hc : c < a) (h : α.act a b = α.act a c) :
+theorem eq_of_act_eq_act {a b c : B} (hb : b < a) (hc : c < a) (h : α.act a b = α.act a c) :
     b = c := by
   rcases lt_trichotomy b c with hlt | rfl | hgt
-  · exact ((α.act_strictMono hlt hc).ne h).elim
+  · exact ((α.act_lt_act hlt hc).ne h).elim
   · rfl
-  · exact ((α.act_strictMono hgt hb).ne h.symm).elim
+  · exact ((α.act_lt_act hgt hb).ne h.symm).elim
 
 /-- Restrict a `SkewBasisAction` to a subset closed under `act a b` for `b < a`. -/
 def restrict (S : Set B) (hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S) : SkewBasisAction S where
-  act a b := if h : b.val < a.val then ⟨α.act a.val b.val, hS a.val a.property b.val b.property h⟩
-    else b
-  act_lt {a b} h := by
-    have hlt : b.val < a.val := h
-    rw [Subtype.mk_lt_mk, show (if h' : b.val < a.val then
-      (⟨α.act a.val b.val, hS a.val a.property b.val b.property h'⟩ : S) else b).val =
-      α.act a.val b.val by rw [dite_eq_left hlt]]
-    exact α.act_lt hlt
-  act_strictMono {a b c} hbc hca := by
-    have hba : b.val < a.val := hbc.trans hca
-    have hca' : c.val < a.val := hca
-    change ((if h' : b.val < a.val then (⟨α.act a.val b.val, _⟩ : S) else b).val) <
-      ((if h' : c.val < a.val then (⟨α.act a.val c.val, _⟩ : S) else c).val)
-    rw [dite_eq_left hba, dite_eq_left hca']
-    exact α.act_strictMono hbc hca'
-  act_braid {a b c} hcb hba := by
-    have hcb' : c.val < b.val := hcb
-    have hba' : b.val < a.val := hba
-    have hca' : c.val < a.val := hcb'.trans hba'
-    have hacb : α.act b.val c.val < a.val := (α.act_lt hcb').trans hba'
-    have hab : α.act a.val c.val < α.act a.val b.val := α.act_strictMono hcb' hba'
-    apply Subtype.ext
-    simp only [dite_eq_left hcb', dite_eq_left hacb, dite_eq_left hba', dite_eq_left hca',
-      dite_eq_left hab]
-    exact α.act_braid hcb' hba'
+  rewriteLt a b h := ⟨α.act a b, hS a a.property b b.property h⟩
+  rewriteLt_lt h := α.act_lt h
+  rewriteLt_strict h k := α.act_lt_act h k
+  braid h k := Subtype.ext (α.act_braid h k)
+
+@[simp] theorem coe_restrict_act {S : Set B}
+    {hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S} {a b : S} (h : b < a) :
+    ((α.restrict S hS).act a b : B) = α.act a b := by
+  rw [act_of_lt _ h]
+  rfl
 
 end SkewBasisAction
 
@@ -158,17 +170,16 @@ theorem insertList_eq_map_append {a : B} {l : List B} (hl : ∀ b ∈ l, b < a) 
   | nil => rfl
   | cons b bs ih =>
     rw [insertList_cons_of_lt (hl b List.mem_cons_self),
-      ih fun c hc ↦ hl c (List.mem_cons_of_mem _ hc)]
-    rfl
+      ih fun c hc ↦ hl c (List.mem_cons_of_mem _ hc), List.map_cons, List.cons_append]
 
 @[simp]
-theorem insertList_length (a : B) (l : List B) :
+theorem length_insertList (a : B) (l : List B) :
     (insertList α a l).length = l.length + 1 := by
   induction l with
   | nil => rfl
   | cons b bs ih =>
     by_cases h : a ≤ b
-    · rw [insertList_cons_of_le h]; rfl
+    · rw [insertList_cons_of_le h, List.length_cons]
     · rw [insertList_cons_of_lt (not_le.mp h)]; simp [ih]
 
 private theorem mem_insertList_imp {a x : B} {l : List B} (hl : l.Pairwise (· ≤ ·)) :
@@ -194,7 +205,7 @@ private theorem mem_insertList_imp {a x : B} {l : List B} (hl : l.Pairwise (· �
         · exact Or.inl rfl
         · exact Or.inr ⟨c, List.mem_cons_of_mem _ hc, hcx⟩
 
-theorem insertList_pairwise {a : B} {l : List B} (hl : l.Pairwise (· ≤ ·)) :
+theorem pairwise_insertList {a : B} {l : List B} (hl : l.Pairwise (· ≤ ·)) :
     (insertList α a l).Pairwise (· ≤ ·) := by
   induction l with
   | nil => exact List.pairwise_singleton _ _
@@ -231,7 +242,7 @@ private theorem insertList_braid {a b : B} (hba : b < a) (l : List B) :
       have hca : c < a := hcb.trans hba
       rw [insertList_cons_of_lt hcb, insertList_cons_of_lt hca,
         insertList_cons_of_lt ((α.act_lt hcb).trans hba),
-        insertList_cons_of_lt (α.act_strictMono hcb hba), ih, α.act_braid hcb hba]
+        insertList_cons_of_lt (α.act_lt_act hcb hba), ih, α.act_braid hcb hba]
 
 private theorem insertList_foldr (a : B) (l₁ l₂ : List B) :
     insertList α a (l₁.foldr (insertList α) l₂) =
@@ -241,7 +252,7 @@ private theorem insertList_foldr (a : B) (l₁ l₂ : List B) :
   | cons b bs ih =>
     simp only [List.foldr_cons]
     by_cases h : a ≤ b
-    · rw [insertList_cons_of_le h]; rfl
+    · rw [insertList_cons_of_le h, List.foldr_cons, List.foldr_cons]
     · have hba : b < a := not_le.mp h
       rw [insertList_cons_of_lt hba, List.foldr_cons, ← ih, insertList_braid hba]
 
@@ -251,14 +262,14 @@ private theorem insertList_injective (a : B) : Function.Injective (insertList α
   | nil =>
     intro l₂ h
     have := congrArg List.length h
-    simp only [insertList_length, List.length_nil] at this
+    simp only [length_insertList, List.length_nil] at this
     exact (List.eq_nil_of_length_eq_zero (by omega)).symm
   | cons b₁ bs₁ ih =>
     intro l₂ h
     cases l₂ with
     | nil =>
       have := congrArg List.length h
-      simp only [insertList_length, List.length_cons, List.length_nil] at this
+      simp only [length_insertList, List.length_cons, List.length_nil] at this
       omega
     | cons b₂ bs₂ =>
       by_cases h₁ : a ≤ b₁ <;> by_cases h₂ : a ≤ b₂
@@ -274,19 +285,19 @@ private theorem insertList_injective (a : B) : Function.Injective (insertList α
         have hb₂ : b₂ < a := not_le.mp h₂
         rw [insertList_cons_of_lt hb₁, insertList_cons_of_lt hb₂] at h
         obtain ⟨hh, ht⟩ := List.cons.inj h
-        rw [α.act_injOn hb₁ hb₂ hh, ih ht]
+        rw [α.eq_of_act_eq_act hb₁ hb₂ hh, ih ht]
 
-private theorem foldr_insertList_pairwise (l₁ l₂ : List B) (h₂ : l₂.Pairwise (· ≤ ·)) :
+private theorem pairwise_foldr_insertList (l₁ l₂ : List B) (h₂ : l₂.Pairwise (· ≤ ·)) :
     (l₁.foldr (insertList α) l₂).Pairwise (· ≤ ·) := by
   induction l₁ with
   | nil => exact h₂
-  | cons a as ih => exact insertList_pairwise ih
+  | cons a as ih => exact pairwise_insertList ih
 
-private theorem foldr_insertList_length (l₁ l₂ : List B) :
+private theorem length_foldr_insertList (l₁ l₂ : List B) :
     (l₁.foldr (insertList α) l₂).length = l₁.length + l₂.length := by
   induction l₁ with
   | nil => simp
-  | cons a as ih => simp [List.foldr_cons, insertList_length, ih]; omega
+  | cons a as ih => simp [List.foldr_cons, length_insertList, ih]; omega
 
 private theorem insertList_append_singleton_of_le {x b : B} {xs : List B}
     (hx : x ≤ b) :
@@ -307,27 +318,37 @@ instance : One (OrderedSkewMonoid α) where
 
 instance : Mul (OrderedSkewMonoid α) where
   mul m₁ m₂ := ⟨m₁.val.foldr (insertList α) m₂.val, by
-    exact foldr_insertList_pairwise _ _ m₂.sorted⟩
+    exact pairwise_foldr_insertList _ _ m₂.sorted⟩
 
 @[simp] theorem val_one : (1 : OrderedSkewMonoid α).val = [] := (rfl)
 
 theorem val_mul (m₁ m₂ : OrderedSkewMonoid α) :
     (m₁ * m₂).val = m₁.val.foldr (insertList α) m₂.val := (rfl)
 
-@[simp] theorem val_mul_length (m₁ m₂ : OrderedSkewMonoid α) :
+@[simp] theorem length_val_mul (m₁ m₂ : OrderedSkewMonoid α) :
     (m₁ * m₂).val.length = m₁.val.length + m₂.val.length :=
-  foldr_insertList_length m₁.val m₂.val
+  length_foldr_insertList m₁.val m₂.val
+
+private theorem foldr_insertList_eq_append {l₁ l₂ : List B}
+    (h : (l₁ ++ l₂).Pairwise (· ≤ ·)) :
+    l₁.foldr (insertList α) l₂ = l₁ ++ l₂ := by
+  induction l₁ with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.cons_append, List.pairwise_cons] at h
+    rw [List.foldr_cons, ih h.2, insertList_eq_cons_of_forall_le h.1, List.cons_append]
+
+theorem val_mul_of_forall_le {m₁ m₂ : OrderedSkewMonoid α}
+    (h : ∀ a ∈ m₁.val, ∀ b ∈ m₂.val, a ≤ b) :
+    (m₁ * m₂).val = m₁.val ++ m₂.val :=
+  foldr_insertList_eq_append (List.pairwise_append.mpr ⟨m₁.sorted, m₂.sorted, h⟩)
 
 instance : Monoid (OrderedSkewMonoid α) where
   one_mul _ := OrderedSkewMonoid.ext rfl
-  mul_one := fun ⟨l, hl⟩ ↦ OrderedSkewMonoid.ext <| by
-    change l.foldr (insertList α) [] = l
-    induction l with
-    | nil => rfl
-    | cons a as ih =>
-      rw [List.pairwise_cons] at hl
-      rw [List.foldr_cons, ih hl.2, insertList_eq_cons_of_forall_le hl.1]
+  mul_one m := OrderedSkewMonoid.ext <| by
+    rw [val_mul_of_forall_le (by simp), val_one, List.append_nil]
   mul_assoc := fun ⟨l₁, hl₁⟩ ⟨l₂, _⟩ ⟨l₃, _⟩ ↦ OrderedSkewMonoid.ext <| by
+    -- Expand the two products to induct on the first list.
     change (l₁.foldr (insertList α) l₂).foldr (insertList α) l₃ =
       l₁.foldr (insertList α) (l₂.foldr (insertList α) l₃)
     induction l₁ with
@@ -357,20 +378,76 @@ theorem of_mul_of_of_lt {a b : B} (h : b < a) :
 
 theorem val_of_mul_of_of_le {a b : B} (h : a ≤ b) :
     (of α a * of α b).val = [a, b] := by
-  simp [val_of_mul, insertList_cons_of_le h]
+  rw [val_mul_of_forall_le (by simpa using h), val_of, val_of, List.singleton_append]
 
 theorem val_mul_of_of_forall_le {m : OrderedSkewMonoid α} {a : B} (hm : ∀ b ∈ m.val, b ≤ a) :
     (m * of α a).val = m.val ++ [a] := by
-  rcases m with ⟨l, hl⟩
-  change l.foldr (insertList α) [a] = l ++ [a]
+  rw [val_mul_of_forall_le, val_of]
+  simpa using hm
+
+@[simp] theorem prod_map_of (m : OrderedSkewMonoid α) : (m.val.map (of α)).prod = m := by
+  rcases m with ⟨l, h⟩
   induction l with
   | nil => rfl
-  | cons b bs ih =>
-    rw [List.pairwise_cons] at hl
-    rw [List.foldr_cons, ih hl.2 fun c hc ↦ hm c (List.mem_cons_of_mem _ hc)]
-    exact insertList_eq_cons_of_forall_le fun c hc ↦
-      (List.mem_append.mp hc).elim (hl.1 c) fun hc ↦
-        (List.mem_singleton.mp hc) ▸ hm b List.mem_cons_self
+  | cons a l ih =>
+    obtain ⟨ha, hl⟩ := List.pairwise_cons.mp h
+    -- Project the nonempty normal form to its list.
+    change ((a :: l).map (of α)).prod = _
+    rw [List.map_cons, List.prod_cons, ih hl]
+    exact OrderedSkewMonoid.ext (insertList_eq_cons_of_forall_le ha)
+
+theorem closure_range_of (α : SkewBasisAction B) :
+    Submonoid.closure (Set.range (of α)) = ⊤ := by
+  refine top_unique fun m _ ↦ ?_
+  rw [← prod_map_of m]
+  refine list_prod_mem fun x hx ↦ Submonoid.subset_closure ?_
+  obtain ⟨b, _, rfl⟩ := List.mem_map.mp hx
+  exact Set.mem_range_self _
+
+section Lift
+
+variable {N : Type*} [Monoid N]
+
+@[ext] theorem hom_ext {g g' : OrderedSkewMonoid α →* N}
+    (h : ∀ b, g (of α b) = g' (of α b)) : g = g' := by
+  ext m
+  rw [← prod_map_of m, map_list_prod, map_list_prod, List.map_map, List.map_map]
+  exact congrArg (fun f ↦ (m.val.map f).prod) (funext h : g ∘ of α = g' ∘ of α)
+
+variable (f : B → N) (hf : ∀ a b, b < a → f a * f b = f (α.act a b) * f a)
+
+include hf in
+private theorem prod_map_insertList (a : B) (l : List B) :
+    ((insertList α a l).map f).prod = f a * (l.map f).prod := by
+  induction l with
+  | nil => simp
+  | cons b l ih =>
+    rcases le_or_gt a b with h | h
+    · rw [insertList_cons_of_le h, List.map_cons, List.prod_cons]
+    · rw [insertList_cons_of_lt h, List.map_cons, List.prod_cons, ih, List.map_cons,
+        List.prod_cons, ← mul_assoc, ← hf a b h, mul_assoc]
+
+/-- The unique homomorphism extending a family satisfying the rewriting relations. -/
+def lift (hf : ∀ a b, b < a → f a * f b = f (α.act a b) * f a) : OrderedSkewMonoid α →* N where
+  toFun m := (m.val.map f).prod
+  map_one' := rfl
+  map_mul' m n := by
+    rw [val_mul]
+    induction m.val with
+    | nil => simp
+    | cons a l ih =>
+      rw [List.foldr_cons, prod_map_insertList f hf, ih, List.map_cons, List.prod_cons, mul_assoc]
+
+@[simp] theorem lift_of (b : B) : lift f hf (of α b) = f b := by
+  -- Evaluate the lift on the one-letter list.
+  change ([b].map f).prod = _
+  simp
+
+theorem lift_unique (g : OrderedSkewMonoid α →* N) (hg : ∀ b, g (of α b) = f b) :
+    g = lift f hf :=
+  hom_ext fun b ↦ (hg b).trans (lift_of f hf b).symm
+
+end Lift
 
 private theorem mul_of_snoc_of_lt (l : List B) (hl : l.Pairwise (· ≤ ·))
     {b a : B} (hbl : ∀ c ∈ l, c ≤ b) (hab : a < b) :
@@ -402,12 +479,13 @@ private theorem mul_of_le_ne_mul_of_lt {l₁ l₂ : List B} {b₁ b₂ a : B}
     (List.mem_append.mp hc).elim (fun h ↦ (hb₁ c h).trans h1)
       fun h ↦ (List.mem_singleton.mp h) ▸ h1
   have hL : (l₁ ++ [b₁]).foldr (insertList α) [a] = (l₁ ++ [b₁]) ++ [a] :=
-    val_mul_of_of_forall_le (m := ⟨l₁ ++ [b₁], List.pairwise_append.mpr
-      ⟨hl₁, List.pairwise_singleton _ _, fun c hc d hd ↦
-        (List.mem_singleton.mp hd) ▸ hb₁ c hc⟩⟩) hm₁
+    foldr_insertList_eq_append (List.pairwise_append.mpr
+      ⟨List.pairwise_append.mpr ⟨hl₁, List.pairwise_singleton _ _,
+        fun c hc d hd ↦ (List.mem_singleton.mp hd) ▸ hb₁ c hc⟩, List.pairwise_singleton _ _,
+        fun c hc d hd ↦ (List.mem_singleton.mp hd) ▸ hm₁ c hc⟩)
   rw [hL, mul_of_snoc_of_lt l₂ hl₂ hb₂ h2] at hval
   have hlast := List.append_inj_right hval (by
-    simp only [foldr_insertList_length, List.length_append, List.length_singleton]
+    simp only [length_foldr_insertList, List.length_append, List.length_singleton]
     omega)
   exact h2.ne (List.singleton_injective hlast)
 
@@ -417,7 +495,7 @@ private theorem mul_right_cancel_of : ∀ (n : ℕ) {m₁ m₂ : OrderedSkewMono
     have hval := congrArg OrderedSkewMonoid.val h
     have hlen : m₁.val.length = m₂.val.length := by
       have := congrArg List.length hval
-      simp only [val_mul_length, val_of, List.length_singleton] at this; omega
+      simp only [length_val_mul, val_of, List.length_singleton] at this; omega
     cases h₁ : m₁.val using List.reverseRecOn with
     | nil =>
       exact OrderedSkewMonoid.ext <| by
@@ -446,7 +524,7 @@ private theorem mul_right_cancel_of : ∀ (n : ℕ) {m₁ m₂ : OrderedSkewMono
         · rw [val_mul, val_mul, val_of, h₁, h₂, mul_of_snoc_of_lt l₁ hl₁ hb₁ (not_le.mp h1),
             mul_of_snoc_of_lt l₂ hl₂ hb₂ (not_le.mp h2)] at hval
           obtain ⟨hpref, hlast⟩ := List.append_inj hval (by
-            simp only [foldr_insertList_length, List.length_singleton, hllen])
+            simp only [length_foldr_insertList, List.length_singleton, hllen])
           have hb : b₁ = b₂ := List.singleton_injective hlast
           subst hb
           have heq := mul_right_cancel_of l₁.length (m₁ := ⟨l₁, hl₁⟩) (m₂ := ⟨l₂, hl₂⟩)
@@ -470,7 +548,9 @@ instance : IsCancelMul (OrderedSkewMonoid α) where
       induction xs with
       | nil =>
         intro hxs a₁ a₂ heq
-        simpa only [show (⟨[], hxs⟩ : OrderedSkewMonoid α) = 1 from rfl, mul_one] using heq
+        have hnil : (⟨[], hxs⟩ : OrderedSkewMonoid α) = 1 :=
+          OrderedSkewMonoid.ext (val_one (α := α)).symm
+        simpa only [hnil, mul_one] using heq
       | cons a as ih =>
         intro hxs a₁ a₂ heq
         have hl' := List.pairwise_cons.mp hxs
@@ -514,7 +594,7 @@ private theorem map_act_lex {a : B} {l l' : List B} (hl : ∀ c ∈ l', c < a)
     (h : List.Lex (· < ·) l l') : List.Lex (· < ·) (l.map (α.act a)) (l'.map (α.act a)) := by
   induction h with
   | nil => exact .nil
-  | rel h => exact .rel (α.act_strictMono h (hl _ List.mem_cons_self))
+  | rel h => exact .rel (α.act_lt_act h (hl _ List.mem_cons_self))
   | cons _ ih => exact .cons (ih fun c hc ↦ hl c (List.mem_cons_of_mem _ hc))
 
 private theorem insertDesc_lex (a : B) {l l' : List B} (hl' : l'.Pairwise (· ≥ ·))
@@ -560,14 +640,15 @@ instance : TwoUniqueProds (OrderedSkewMonoid α) :=
     LinearOrder.lift' (fun m ↦ m.val.reverse) fun _ _ h ↦
       OrderedSkewMonoid.ext (List.reverse_injective h)
   haveI : MulLeftStrictMono (OrderedSkewMonoid α) := ⟨fun m m₁ m₂ h ↦ by
+    -- Unfold the lifted lexicographic order on reversed lists and both products.
     change List.Lex (· < ·) (m.val.foldr (insertList α) m₁.val).reverse
       (m.val.foldr (insertList α) m₂.val).reverse
     induction m.val with
     | nil => exact h
     | cons a as ih =>
-      have h₂ := foldr_insertList_pairwise (α := α) as _ m₂.sorted
+      have h₂ := pairwise_foldr_insertList (α := α) as _ m₂.sorted
       rw [List.foldr_cons, List.foldr_cons, reverse_insertList a h₂,
-        reverse_insertList a (foldr_insertList_pairwise as _ m₁.sorted)]
+        reverse_insertList a (pairwise_foldr_insertList as _ m₁.sorted)]
       exact insertDesc_lex a (List.pairwise_reverse.mpr h₂) ih⟩
   inferInstance
 
@@ -593,13 +674,24 @@ def submonoidOfClosed (α : SkewBasisAction B) (S : Set B)
         intro hl₁ l₂ hs₂ hl₂ x hx
         rw [List.foldr_cons] at hx
         have htail_pw : (as.foldr (insertList α) l₂).Pairwise (· ≤ ·) :=
-          foldr_insertList_pairwise as l₂ hs₂
+          pairwise_foldr_insertList as l₂ hs₂
         have htail := ih (fun d hd ↦ hl₁ d (List.mem_cons_of_mem _ hd)) l₂ hs₂ hl₂
         rcases mem_insertList_imp (α := α) htail_pw hx with rfl | ⟨c, hc, ⟨_, rfl⟩ | ⟨hca, rfl⟩⟩
         · exact hl₁ _ List.mem_cons_self
         · exact htail x hc
         · exact hS _ (hl₁ _ List.mem_cons_self) _ (htail c hc) hca
     exact hfold m₁.val h₁ m₂.val m₂.sorted h₂
+
+theorem submonoidOfClosed_eq_closure (S : Set B)
+    (hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S) :
+    submonoidOfClosed α S hS = Submonoid.closure (of α '' S) := by
+  refine le_antisymm (fun m hm ↦ ?_) (Submonoid.closure_le.mpr ?_)
+  · rw [← prod_map_of m]
+    refine list_prod_mem fun x hx ↦ Submonoid.subset_closure ?_
+    obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hx
+    exact ⟨b, hm b hb, rfl⟩
+  · rintro _ ⟨b, hb, rfl⟩ c hc
+    exact (List.mem_singleton.mp hc).symm ▸ hb
 
 private theorem insertList_restrict_map (S : Set B)
     (hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S) (a : S) (l : List S) :
@@ -614,11 +706,7 @@ private theorem insertList_restrict_map (S : Set B)
     · have hba : b.val < a.val := not_le.mp h
       rw [List.map_cons, insertList_cons_of_lt (show b < a from hba),
         insertList_cons_of_lt hba, List.map_cons, ih]
-      congr 1
-      change (if h' : b.val < a.val then
-        (⟨α.act a.val b.val, hS a.val a.property b.val b.property h'⟩ : S) else b).val =
-        α.act a.val b.val
-      rw [dite_eq_left hba]
+      rw [α.coe_restrict_act (show b < a from hba)]
 
 /-- The monoid isomorphism identifying `OrderedSkewMonoid (α.restrict S hS)` with
 `submonoidOfClosed α S hS`. -/
@@ -642,6 +730,26 @@ def mulEquivSubmonoidOfClosed (α : SkewBasisAction B) (S : Set B)
         rw [List.foldr_cons, List.map_cons, List.foldr_cons, insertList_restrict_map, ih]
     exact hfold m₁.val
 
+@[simp] theorem mem_submonoidOfClosed {S : Set B}
+    {hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S} {m : OrderedSkewMonoid α} :
+    m ∈ submonoidOfClosed α S hS ↔ ∀ x ∈ m.val, x ∈ S := Iff.rfl
+
+section Restrict
+
+variable (S : Set B) (hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S)
+
+@[simp] theorem val_val_mulEquivSubmonoidOfClosed (m : OrderedSkewMonoid (α.restrict S hS)) :
+    (mulEquivSubmonoidOfClosed α S hS m).val.val = m.val.map Subtype.val := (rfl)
+
+@[simp] theorem mulEquivSubmonoidOfClosed_of (b : S) :
+    (mulEquivSubmonoidOfClosed α S hS (of _ b)).val = of α b := (rfl)
+
+@[simp] theorem val_mulEquivSubmonoidOfClosed_symm (m : submonoidOfClosed α S hS) :
+    ((mulEquivSubmonoidOfClosed α S hS).symm m).val =
+      m.val.val.attachWith (· ∈ S) (mem_submonoidOfClosed.mp m.property) := (rfl)
+
+end Restrict
+
 /-- The strict initial segment submonoid generated by `{c | c < b}`. -/
 def submonoidLt (α : SkewBasisAction B) (b : B) : Submonoid (OrderedSkewMonoid α) :=
   submonoidOfClosed α {c | c < b} fun _ ha _ _ hba ↦ (α.act_lt hba).trans ha
@@ -662,6 +770,7 @@ private theorem of_mul_eq_shiftFun_mul_of (b : B) (m : submonoidLt α b) :
     rw [val_of_mul, insertList_eq_map_append m.property,
       val_mul_of_of_forall_le fun x hx ↦ by
         obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hx; exact (α.act_lt (m.property c hc)).le]
+    -- The underlying list of shiftFun is the pointwise rewrite by definition.
     rfl
 
 /-- The injective endomorphism of `submonoidLt α b` induced by conjugation by `of α b`. -/
@@ -688,45 +797,28 @@ theorem shiftHom_injective (b : B) : Function.Injective (shiftHom α b) := fun m
   apply mul_left_cancel (a := of α b)
   rw [of_mul_eq_shiftHom_mul_of, of_mul_eq_shiftHom_mul_of, h]
 
+@[simp] theorem mem_submonoidLt {b : B} {m : OrderedSkewMonoid α} :
+    m ∈ submonoidLt α b ↔ ∀ x ∈ m.val, x < b := Iff.rfl
+
+@[simp] theorem val_val_shiftHom (b : B) (m : submonoidLt α b) :
+    (shiftHom α b m).val.val = m.val.val.map (α.act b) := (rfl)
+
+@[simp] theorem coe_shiftHom_of {b c : B} (h : c < b) :
+    (shiftHom α b ⟨of α c, mem_submonoidLt.mpr (by simpa using h)⟩).val =
+      of α (α.act b c) := (rfl)
+
 private theorem val_of_pow (b : B) (n : ℕ) : (of α b ^ n).val = List.replicate n b := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [pow_succ', val_of_mul, ih, insertList_eq_cons_of_forall_le (by simp)]
-    rfl
+    rw [pow_succ', val_of_mul, ih, insertList_eq_cons_of_forall_le (by simp), List.replicate_succ]
 
 private theorem val_submonoidLt_mul_of_pow {b : B} (u : submonoidLt α b) (n : ℕ) :
     (u.val * of α b ^ n).val = u.val.val ++ List.replicate n b := by
-  rcases u with ⟨⟨l, hl⟩, hu⟩
-  change l.foldr (insertList α) (of α b ^ n).val = l ++ List.replicate n b
-  rw [val_of_pow]
-  induction l with
-  | nil => rfl
-  | cons c cs ih =>
-    rw [List.pairwise_cons] at hl
-    rw [List.foldr_cons, ih hl.2 fun d hd ↦ hu d (List.mem_cons_of_mem _ hd)]
-    exact insertList_eq_cons_of_forall_le fun d hd ↦ by
-      rw [List.mem_append] at hd
-      exact hd.elim (hl.1 d) fun hd ↦ (List.mem_replicate.mp hd).2 ▸ (hu c List.mem_cons_self).le
-
-private theorem list_split_lt_eq {b : B} {l : List B} (hs : l.Pairwise (· ≤ ·))
-    (hm : ∀ c ∈ l, c ≤ b) :
-    l = l.filter (fun c ↦ decide (c < b)) ++ List.replicate (l.count b) b := by
-  induction l with
-  | nil => simp
-  | cons c cs ih =>
-    rw [List.pairwise_cons] at hs
-    have hcb : c ≤ b := hm c List.mem_cons_self
-    have hcs : ∀ d ∈ cs, d ≤ b := fun d hd ↦ hm d (List.mem_cons_of_mem _ hd)
-    obtain hlt | rfl := hcb.lt_or_eq
-    · rw [List.filter_cons_of_pos (by simp [hlt]), List.count_cons_of_ne hlt.ne,
-        List.cons_append, ← ih hs.2 hcs]
-    · have hall : ∀ d ∈ cs, d = c := fun d hd ↦ le_antisymm (hcs d hd) (hs.1 d hd)
-      have hfilt : cs.filter (fun d ↦ decide (d < c)) = [] :=
-        List.filter_eq_nil_iff.mpr fun d hd ↦ by simp [hall d hd]
-      have hrep : cs = List.replicate cs.length c := List.eq_replicate_iff.mpr ⟨rfl, hall⟩
-      rw [List.filter_cons_of_neg (by simp), hfilt, List.count_cons_self,
-        List.nil_append, hrep, List.count_replicate_self, List.replicate_succ]
+  rw [val_mul_of_forall_le, val_of_pow]
+  intro c hc d hd
+  rw [val_of_pow] at hd
+  exact (List.mem_replicate.mp hd).2 ▸ (u.property c hc).le
 
 /-- The bijection `submonoidLe α b ≃ submonoidLt α b × ℕ` decomposing each element as
 `u * (of α b)^n`. -/
@@ -741,12 +833,14 @@ def submonoidLeEquivProd (α : SkewBasisAction B) (b : B) :
       mul_mem (fun c hc ↦ (p.1.property c hc).le)
         (pow_mem (fun _ hx ↦ (List.mem_singleton.mp hx).le) _)⟩
   left_inv m := Subtype.ext <| OrderedSkewMonoid.ext <| by
+    -- Expand the split and recombination maps being defined.
     change ((⟨⟨m.val.val.filter (fun c ↦ decide (c < b)), _⟩, _⟩ : submonoidLt α b).val *
       of α b ^ m.val.val.count b).val = m.val.val
     rw [val_submonoidLt_mul_of_pow]
-    exact (list_split_lt_eq m.val.sorted m.property).symm
+    exact (List.eq_filter_lt_append_replicate_count m.val.sorted m.property).symm
   right_inv p := by
     refine Prod.ext (Subtype.ext (OrderedSkewMonoid.ext ?_)) ?_
+    -- Evaluate the two components of the split on the recombined product.
     · change (p.1.val * of α b ^ p.2).val.filter (fun c ↦ decide (c < b)) = p.1.val.val
       rw [val_submonoidLt_mul_of_pow, List.filter_append,
         List.filter_eq_self.mpr fun c hc ↦ decide_eq_true (show c < b from p.1.property c hc),
@@ -767,13 +861,6 @@ def submonoidLtToLe (α : SkewBasisAction B) (b : B) : submonoidLt α b →* sub
 /-- The generator `of α b` viewed in `submonoidLe α b`. -/
 def ofLe (α : SkewBasisAction B) (b : B) : submonoidLe α b :=
   ⟨of α b, fun _ hx ↦ (List.mem_singleton.mp hx).le⟩
-
-@[simp] theorem mem_submonoidOfClosed {S : Set B}
-    {hS : ∀ a ∈ S, ∀ b ∈ S, b < a → α.act a b ∈ S} {m : OrderedSkewMonoid α} :
-    m ∈ submonoidOfClosed α S hS ↔ ∀ x ∈ m.val, x ∈ S := Iff.rfl
-
-@[simp] theorem mem_submonoidLt {b : B} {m : OrderedSkewMonoid α} :
-    m ∈ submonoidLt α b ↔ ∀ x ∈ m.val, x < b := Iff.rfl
 
 @[simp] theorem mem_submonoidLe {b : B} {m : OrderedSkewMonoid α} :
     m ∈ submonoidLe α b ↔ ∀ x ∈ m.val, x ≤ b := Iff.rfl

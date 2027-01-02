@@ -180,6 +180,7 @@ theorem mapAlgHom_oreDiv (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) (r : R)
   rw [mapAlgHom, universalAlgHom_apply]
   simp only [MonoidHom.comp_apply, numeratorUnitHom_apply, coe_inv_numeratorUnit,
     AlgHom.comp_apply, numeratorAlgHom_apply, numeratorHom_apply, mul_div_one, one_mul]
+  -- The restricted composite on denominators has underlying value f s by definition.
   rfl
 
 @[simp]
@@ -193,11 +194,23 @@ theorem mapAlgHom_numeratorHom (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) (
   universalAlgHom_numeratorHom _ _ _ r
 
 /-- The maps induced on Ore localizations respect composition. -/
+@[simp]
 theorem mapAlgHom_comp_mapAlgHom (g : R' →ₐ[R₀] R'') (hg : Set.MapsTo g T U)
     (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) :
     (mapAlgHom g hg).comp (mapAlgHom f hf) = mapAlgHom (g.comp f) (by exact hg.comp hf) :=
   algHom_ext <| AlgHom.ext fun r ↦ by
     simp only [AlgHom.comp_apply, numeratorAlgHom_apply, mapAlgHom_numeratorHom]
+
+@[simp] theorem mapAlgHom_id :
+    mapAlgHom (AlgHom.id R₀ R) (Set.mapsTo_id (S : Set R)) =
+      AlgHom.id R₀ (OreLocalization S R) :=
+  algHom_ext <| AlgHom.ext fun r ↦ by
+    exact mapAlgHom_numeratorHom (AlgHom.id R₀ R) (S := S) (T := S) (Set.mapsTo_id _) r
+
+@[simp] theorem mapAlgHom_mapAlgHom (g : R' →ₐ[R₀] R'') (hg : Set.MapsTo g T U)
+    (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) (x : OreLocalization S R) :
+    mapAlgHom g hg (mapAlgHom f hf x) = mapAlgHom (g.comp f) (by exact hg.comp hf) x :=
+  AlgHom.congr_fun (mapAlgHom_comp_mapAlgHom g hg f hf) x
 
 /-- The map induced by an injective algebra map is injective when the target denominators are left
 non-zero-divisors. -/
