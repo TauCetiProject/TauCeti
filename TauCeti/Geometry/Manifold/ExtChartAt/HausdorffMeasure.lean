@@ -17,12 +17,17 @@ import TauCeti.MeasureTheory.Measure.Hausdorff.LocalInverse
 Hausdorff measure on a manifold without a metric is read in an extended chart. If it is finite there
 for a subset `Z` of the target of a partial homeomorphism `e : X → Y`, defined on a normed space and
 with `C¹` inverse, then `e⁻¹(Z)` has locally finite Hausdorff measure, since the inverse of `e` is
-locally Lipschitz in the chart.
+locally Lipschitz in the chart. In particular, on a `C¹` manifold, local finiteness of Hausdorff
+measure near a point does not depend on the chart in which it is read, since the changes of charts
+are locally Lipschitz.
 
 ## Main results
 
 * `OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`: the preimage of a
   set of finite Hausdorff measure has finite Hausdorff measure near each point of the source.
+* `TauCeti.exists_mem_nhds_hausdorffMeasure_extChartAt_image_inter_ne_top`: finiteness of
+  Hausdorff measure near a point, read in one chart containing it, implies it in every other chart
+  containing it.
 -/
 
 public section
@@ -64,3 +69,37 @@ theorem OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne
   refine ⟨U ∩ e.source, inter_mem hU (e.open_source.mem_nhds hp),
     ne_top_of_le_ne_top hZU (measure_mono fun q hq ↦ ⟨?_, hq.2.1⟩)⟩
   exact mem_image_of_mem _ ⟨hq.1, e.map_source hq.2.2⟩
+
+namespace TauCeti
+
+/-- **Local finiteness of Hausdorff measure does not depend on the chart.** On a `C¹` manifold, let
+the image of `Z ∩ U` in the extended chart at `y` have finite `d`-dimensional Hausdorff measure, and
+let `U` be a neighbourhood of a point `y'` in the domains of the charts at `y` and at `y''`. Then
+for some neighbourhood `U'` of `y'` the image of `Z ∩ U'` in the extended chart at `y''` has finite
+`d`-dimensional Hausdorff measure. -/
+theorem exists_mem_nhds_hausdorffMeasure_extChartAt_image_inter_ne_top {E H Y : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
+    [ChartedSpace H Y] [IsManifold I 1 Y] {Z U : Set Y} {y y' y'' : Y} (hU : U ∈ 𝓝 y')
+    (hy' : y' ∈ (chartAt H y).source) (hy'' : y' ∈ (chartAt H y'').source) {d : ℝ} (hd : 0 ≤ d)
+    (hZ : μH[d] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
+    ∃ U' ∈ 𝓝 y', μH[d] (extChartAt I y'' '' (Z ∩ U')) ≠ ⊤ := by
+  set φ := extChartAt I y
+  have hy's : y' ∈ φ.source := by rwa [extChartAt_source]
+  -- The change of charts is `C¹` on the range of the model, hence Lipschitz near `φ y'` there.
+  have hg : ContDiffWithinAt ℝ 1 (extChartAt I y'' ∘ φ.symm) (range I) (φ y') :=
+    contDiffWithinAt_ext_coord_change y'' y
+      (φ.mem_symm_trans_source hy's (by rwa [extChartAt_source]))
+  obtain ⟨K, t, ht, hK⟩ := hg.exists_lipschitzOnWith I.convex_range
+  have hf : Tendsto φ (𝓝 y') (𝓝[range I] (φ y')) :=
+    tendsto_nhdsWithin_iff.2 ⟨continuousAt_extChartAt' hy's, .of_forall fun q ↦ by simp [φ]⟩
+  refine ⟨U ∩ φ.source ∩ φ ⁻¹' t, inter_mem (inter_mem hU (extChartAt_source_mem_nhds' hy's))
+    (hf ht), ne_top_of_le_ne_top (ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hd (ENNReal.coe_ne_top (r := K))) hZ) ?_⟩
+  refine (measure_mono ?_).trans (((hK.mono inter_subset_right).hausdorffMeasure_image_le hd).trans
+    (mul_le_mul_right (measure_mono inter_subset_left) _))
+  rintro _ ⟨x, ⟨hxZ, ⟨hxU, hxs⟩, hxt⟩, rfl⟩
+  exact ⟨φ x, ⟨mem_image_of_mem _ ⟨hxZ, hxU⟩, hxt⟩,
+    by simp only [Function.comp_apply, φ.left_inv hxs]⟩
+
+end TauCeti

@@ -57,8 +57,9 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   (`TauCeti.IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem`). Conversely, when the
   target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
   chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
-  (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`). At a coordinate solution, the
-  linearization of the Cauchy–Riemann operator is natural under the coordinate expression of a
+  (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`; for a target with boundary,
+  `TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp_of_eventually_mem`). At a coordinate solution,
+  the linearization of the Cauchy–Riemann operator is natural under the coordinate expression of a
   `C²` map pseudoholomorphic near the chart centre
   (`TauCeti.cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`).
 * **Naturality.** Precomposing with a map pseudoholomorphic for the source structures, such as a
@@ -365,6 +366,44 @@ theorem eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero
       (hc.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I') (u x)))] with z hz hzu hzc
   exact hzu.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_of_mem hz hzc
 
+/-- **A coordinate solution of the Cauchy–Riemann equation is pseudoholomorphic**, for a target
+which may have a boundary. Let `v : ℂ → E'` be differentiable at `z`, with values near `z` in the
+target of the extended chart at `y`. If `v` solves the Cauchy–Riemann equation
+`∂ₛv + J_y(v) ∂ₜv = 0` at `z` for the structure `J_y` read in that chart, then the map
+`(extChartAt I' y).symm ∘ v` into `M'` is pseudoholomorphic at `z` for multiplication by `i` on
+`ℂ`. If `M'` has no boundary, it is enough that `v z` lies in the target
+(`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`). -/
+theorem isPseudoholomorphicAt_extChartAt_symm_comp_of_eventually_mem
+    (J : SmoothAlmostComplexStructure I' M') (y : M') {v : ℂ → E'} {z : ℂ}
+    (hv : DifferentiableAt ℝ v z) (hvt : ∀ᶠ w in 𝓝 z, v w ∈ (extChartAt I' y).target)
+    (hCR : fderiv ℝ v z 1 + J.inChart y (v z) (fderiv ℝ v z Complex.I) = 0) :
+    IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      ((extChartAt I' y).symm ∘ v) z := by
+  set φ := extChartAt I' y
+  have hz : v z ∈ φ.target := hvt.self_of_nhds
+  have hsymm := (mdifferentiableWithinAt_extChartAt_symm hz).hasMFDerivWithinAt
+  have hcomp := (hsymm.comp z (hasMFDerivAt_iff_hasFDerivAt.2 hv.hasFDerivAt).hasMFDerivWithinAt
+    (s := v ⁻¹' Set.range I') subset_rfl).hasMFDerivAt
+      (hvt.mono fun _ hw ↦ extChartAt_target_subset_range y hw)
+  -- In the chart, the derivative of `v` intertwines multiplication by `i` with `J_y`.
+  have hlin := ((fderiv ℝ v z : ℂ →ₗ[ℝ] E').forall_apply_I_mul_eq_iff
+    (A := (J.inChart y (v z) : E' →ₗ[ℝ] E')) (J.inChart_inChart y hz)).2 hCR
+  refine isPseudoholomorphicAt_of_hasMFDerivAt hcomp fun (w : ℂ) ↦ ?_
+  have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w = Complex.I * w := by
+    rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
+      smul_eq_mul]
+  have hw : fderiv ℝ v z (Complex.I * w) = J.inChart y (v z) (fderiv ℝ v z w) := hlin w
+  -- The goal is about the composite `D ∘L fderiv ℝ v z`, for `D` the derivative of `φ.symm`. Its
+  -- type mentions the tangent spaces of `ℂ` and `E'`, which are `ℂ` and `E'` only after unfolding
+  -- `TangentSpace`, so `rw` with `ContinuousLinearMap.comp_apply` fails. The `calc` block states
+  -- the goal with the composite applied, which is the same by definition.
+  calc mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z)
+        (fderiv ℝ v z ((AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w))
+    _ = mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z)
+        (J.inChart y (v z) (fderiv ℝ v z w)) := by rw [hstd, hw]
+    _ = J (φ.symm (v z)) (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z)
+        (fderiv ℝ v z w)) := J.mfderivWithin_extChartAt_symm_inChart_apply y hz _
+
 /-- **A coordinate solution of the Cauchy–Riemann equation is pseudoholomorphic.** Let
 `v : ℂ → E'` be differentiable at `z`, with `v z` in the target of the extended chart at `y`. If
 `v` solves the Cauchy–Riemann equation `∂ₛv + J_y(v) ∂ₜv = 0` at `z` for the structure `J_y`
@@ -378,21 +417,9 @@ theorem isPseudoholomorphicAt_extChartAt_symm_comp [I'.Boundaryless]
     (hv : DifferentiableAt ℝ v z) (hz : v z ∈ (extChartAt I' y).target)
     (hCR : fderiv ℝ v z 1 + J.inChart y (v z) (fderiv ℝ v z Complex.I) = 0) :
     IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
-      ((extChartAt I' y).symm ∘ v) z := by
-  set φ := extChartAt I' y
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E') I' φ.symm (v z) :=
-    (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt (by simp [I'.range_eq_univ])
-  -- In the chart, the derivative of `v` intertwines multiplication by `i` with `J_y`.
-  have hlin := ((fderiv ℝ v z : ℂ →ₗ[ℝ] E').forall_apply_I_mul_eq_iff
-    (A := (J.inChart y (v z) : E' →ₗ[ℝ] E')) (J.inChart_inChart y hz)).2 hCR
-  refine isPseudoholomorphicAt_of_hasMFDerivAt
-    (hsymm.hasMFDerivAt.comp z (hasMFDerivAt_iff_hasFDerivAt.2 hv.hasFDerivAt)) fun (w : ℂ) ↦ ?_
-  have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w = Complex.I * w := by
-    rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
-      smul_eq_mul]
-  exact (congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z) ∘L fderiv ℝ v z) hstd).trans
-    ((congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z)) (hlin w)).trans
-      (J.mfderiv_extChartAt_symm_inChart_apply y hz _))
+      ((extChartAt I' y).symm ∘ v) z :=
+  isPseudoholomorphicAt_extChartAt_symm_comp_of_eventually_mem J y hv
+    (hv.continuousAt.eventually_mem ((isOpen_extChartAt_target y).mem_nhds hz)) hCR
 
 /-- **Naturality of the linearization under a pseudoholomorphic map, in charts.** Let `u` be `C²`
 at `x` and pseudoholomorphic near `x`, with coordinate expression `Ψ` in the charts at `x` and

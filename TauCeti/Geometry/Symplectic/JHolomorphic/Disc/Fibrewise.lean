@@ -592,25 +592,9 @@ theorem exists_pos_forall_pseudoholomorphicDisc_eq_smul {J : F → F →L[ℝ] F
   obtain ⟨t₀, ht₀, hJt⟩ := exists_pos_forall_rescaledSmall_of_contDiffAt hJ hJ0 hJJ hη
   refine ⟨t₀, ht₀, fun t ht ξ hξ hline z ↦ ?_⟩
   have hJ' := hJt t ht
-  rw [pseudoholomorphicDisc, h _ hJ'.map_zero hJ'.differentiableAt hJ'.norm_fderiv_le
-    hJ'.lipschitz_fderiv ξ hξ fun w hw ↦ ?_]
-  · rw [smul_assoc, smul_smul, mul_inv_cancel₀ ht.1.ne', one_smul]
-  -- The Beltrami coefficient `(A + i)⁻¹ (i - A)` of `A = J(t w ξ)` kills `ξ`, as `A ξ = i ξ`.
-  have hwξ : w • ξ ∈ closedBall (0 : F) 4 := by
-    rw [mem_closedBall_zero_iff] at hw ⊢
-    rw [norm_smul]
-    nlinarith [norm_nonneg w, norm_nonneg ξ]
-  obtain ⟨hsq, hunit⟩ := hJ'.structure_apply _ hwξ
-  have hA : J (t • w • ξ) ξ = I • ξ := by
-    rw [← smul_assoc]
-    refine hline _ (mem_closedBall_zero_iff.2 ?_)
-    rw [norm_smul, Real.norm_of_nonneg ht.1.le]
-    exact mul_le_of_le_one_right ht.1.le (mem_closedBall_zero_iff.1 hw)
-  have hkey := add_apply_neg_cayleyCoord hsq hunit ξ
-  rw [hA, sub_self] at hkey
-  refine (ContinuousLinearMap.isUnit_iff_bijective.1 hunit).injective ?_
-  rw [map_zero, add_apply, ContinuousLinearMap.lsmul_apply, add_comm]
-  exact hkey
+  rw [pseudoholomorphicDisc]
+  exact rescaled_disc_eq_smul ht.1 hξ hline (fun x hx ↦ hJ'.structure_apply x hx)
+    (h _ hJ'.map_zero hJ'.differentiableAt hJ'.norm_fderiv_le hJ'.lipschitz_fderiv ξ hξ) z
 
 end FiniteDimensional
 

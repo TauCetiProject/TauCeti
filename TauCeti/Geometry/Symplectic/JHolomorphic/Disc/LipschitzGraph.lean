@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.CenteredFamily
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
@@ -92,26 +93,6 @@ private theorem IsCenteredDiscFamily.hasStrictFDerivAt_slice (h : IsCenteredDisc
       ContinuousLinearMap.coprod_apply]
   exact hDg ▸ hgC.hasStrictFDerivAt hgd.hasFDerivAt one_ne_zero
 
-/-- A vector `X` near `ι a + D b`, with `a` much smaller than `b`, lies in the cone about the image
-of `D`. -/
-private theorem norm_sub_apply_le_of_norm_lt {ι D : ℂ →L[ℝ] E} {c : ℝ} {X : E}
-    {a b : ℂ} (hX : ‖X - ι.coprod D (a, b)‖ ≤ c / 2 * ‖(a, b)‖)
-    (hab : ‖a‖ < min 1 (c / (2 * (‖ι‖ + 1))) * ‖b‖) : ‖X - D b‖ ≤ c * ‖b‖ := by
-  have hle : ‖a‖ ≤ ‖b‖ :=
-    hab.le.trans (mul_le_of_le_one_left (norm_nonneg _) (min_le_left _ _))
-  have hιa : ‖ι a‖ ≤ c / 2 * ‖b‖ := by
-    have h1 : ‖a‖ * (2 * (‖ι‖ + 1)) ≤ c * ‖b‖ := by
-      have := hab.le.trans (mul_le_mul_of_nonneg_right (min_le_right 1 _) (norm_nonneg b))
-      rwa [div_mul_eq_mul_div, le_div_iff₀ (by positivity)] at this
-    nlinarith [ι.le_opNorm a, norm_nonneg a]
-  have hsplit : X - D b = (X - ι.coprod D (a, b)) + ι a := by
-    simp only [ContinuousLinearMap.coprod_apply]
-    abel
-  rw [Prod.norm_mk, max_eq_right hle] at hX
-  rw [hsplit]
-  refine (norm_add_le _ _).trans ((add_le_add hX hιa).trans_eq ?_)
-  ring
-
 /-- Two points of `Z` in the foliated chart are separated in the base at least proportionally to
 their distance in the leaves. -/
 private theorem IsCenteredDiscFamily.exists_pos_eventually_mul_norm_sub_le
@@ -125,24 +106,20 @@ private theorem IsCenteredDiscFamily.exists_pos_eventually_mul_norm_sub_le
   obtain ⟨c, hc, hcov⟩ := h.exists_apply_eq q hq r hr
   set D := fderiv ℝ (V q) 0
   have hec : ContinuousAt e (0, 0) := he.hasFDerivAt.continuousAt
+  have h₀ : Tendsto (fun p : (ℂ × ℂ) × (ℂ × ℂ) ↦ (p.1, p.2.2 - p.1.2)) (𝓝 ((0, 0), (0, 0)))
+      (𝓝 ((0, 0), 0)) := Continuous.tendsto' (by fun_prop) _ _ (by simp)
   have ht : Tendsto (fun p : (ℂ × ℂ) × (ℂ × ℂ) ↦ (e p.1, p.2.2 - p.1.2)) (𝓝 ((0, 0), (0, 0)))
-      (𝓝 (q.1, 0)) := by
-    have h₁ : Tendsto (fun p : (ℂ × ℂ) × (ℂ × ℂ) ↦ e p.1) (𝓝 ((0, 0), (0, 0))) (𝓝 q.1) :=
-      he0 ▸ hec.tendsto.comp (continuous_fst.tendsto _)
-    have h₂ : Tendsto (fun p : (ℂ × ℂ) × (ℂ × ℂ) ↦ p.2.2 - p.1.2) (𝓝 ((0, 0), (0, 0))) (𝓝 0) :=
-      Continuous.tendsto' (by fun_prop) _ _ (by simp)
-    exact h₁.prodMk_nhds h₂
-  have hD : ∀ᶠ p : (ℂ × ℂ) × (ℂ × ℂ) in 𝓝 ((0, 0), (0, 0)),
-      ‖e p.2 - e p.1 - ι.coprod D (p.2 - p.1)‖ ≤ c / 2 * ‖p.2 - p.1‖ :=
-    (Continuous.tendsto' (f := Prod.swap) continuous_swap ((0, 0), (0, 0)) _ rfl).eventually
-      (he.isLittleO.def (half_pos hc))
+      (𝓝 (q.1, 0)) :=
+    (he0 ▸ hec.tendsto.comp (continuous_fst.tendsto _)).prodMk_nhds
+      ((continuous_snd.tendsto _).comp h₀)
+  -- Displacements close to the leaves are carried into the cone about the tangent plane.
+  obtain ⟨c', hc', hD⟩ := he.exists_pos_eventually_norm_sub_sub_le (.inr ℝ ℂ ℂ) univ_mem hc
   have hnear : ∀ᶠ p : (ℂ × ℂ) × (ℂ × ℂ) in 𝓝 ((0, 0), (0, 0)),
       e p.1 ∈ ball q.1 r ∧ p.2.2 - p.1.2 ∈ ball (0 : ℂ) R :=
     ht.eventually ((isOpen_ball.prod isOpen_ball).mem_nhds ⟨mem_ball_self hr, mem_ball_self hR⟩)
   obtain ⟨η, hη, hηball⟩ := Metric.eventually_nhds_iff_ball.1
-    ((ht.eventually hcov).and (hD.and hnear))
-  refine ⟨min 1 (c / (2 * (‖ι‖ + 1))), by positivity, η, hη,
-    fun w hw w' hw' z hz z' hz' hZ hZ' ↦ ?_⟩
+    ((ht.eventually hcov).and ((h₀.eventually hD).and hnear))
+  refine ⟨c', hc', η, hη, fun w hw w' hw' z hz z' hz' hZ hZ' ↦ ?_⟩
   by_contra! hlt
   obtain ⟨hcov', hD', hx, hzR⟩ := hηball ((w, z), (w', z')) (by
     rw [← ball_prod_same, ← ball_prod_same]
@@ -151,8 +128,8 @@ private theorem IsCenteredDiscFamily.exists_pos_eventually_mul_norm_sub_le
     rw [h0, norm_zero, mul_zero] at hlt
     exact hlt.not_ge (norm_nonneg _)
   -- The vector between the two points lies in the cone about the tangent plane of the disc.
-  rw [Prod.mk_sub_mk] at hD'
-  have hX := norm_sub_apply_le_of_norm_lt hD' hlt
+  have hX : ‖e (w', z') - e (w, z) - D (z' - z)‖ ≤ c * ‖z' - z‖ := by
+    simpa using (hD' (w' - w, z' - z) (by simpa using hlt.le)).2
   obtain ⟨ξ, hξ, hξV⟩ := hcov' hne _ hX
   have hmem : (e (w, z), ξ) ∈ ball q r := by
     rw [← Prod.mk.eta (p := q), ← ball_prod_same]

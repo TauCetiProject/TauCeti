@@ -79,6 +79,10 @@ inverse of `L` (`Function.RightInverse.preimage_id_add_comp_sub`,
 slices `h '' s ∩ L ⁻¹' {y}` onto the fibres `s ∩ f ⁻¹' {y}`
 (`ApproximatesLinearOn.exists_lipschitzOnWith_eq_image_inter_preimage`).
 
+A map with strict derivative `A` at `x₀` carries displacements `X` close to `D z`, from base points
+near `x₀`, to displacements close to `A (D z)`, with errors small relative to `‖z‖`
+(`HasStrictFDerivAt.exists_pos_eventually_norm_sub_sub_le`).
+
 A map `Φ` on a product `E × F` which vanishes on the zero section near `(a, 0)` and has, at
 `(a, 0)`, a strict derivative injective on the fibre directions `{0} × F`, with `F`
 finite-dimensional, grows linearly away from the zero section: near `(a, 0)`, `‖Φ z‖` is at least
@@ -633,3 +637,58 @@ theorem exists_ball_subset_toOpenPartialHomeomorph_target {𝕜 E F : Type*}
   linarith [dist_triangle_right y (g x₀) y₀]
 
 end TauCeti
+
+namespace HasStrictFDerivAt
+
+open Metric
+
+/-- **Displacements under a strictly differentiable map.** Let `g` have strict derivative `A` at
+`x₀`, let `D : G →L[𝕜] E`, and let `t` be a neighbourhood of `x₀`. For every `c > 0` there is
+`c' > 0` such that, for base points `x` near `x₀` and small `z`, every displacement `X` within
+`c' ‖z‖` of `D z` keeps `x + X` in `t`, and is carried by `g` to a displacement within `c ‖z‖` of
+`A (D z)`. -/
+theorem exists_pos_eventually_norm_sub_sub_le {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {g : E → F} {A : E →L[𝕜] F} {x₀ : E}
+    (hg : HasStrictFDerivAt g A x₀) (D : G →L[𝕜] E) {t : Set E} (ht : t ∈ 𝓝 x₀) {c : ℝ}
+    (hc : 0 < c) :
+    ∃ c' > 0, ∀ᶠ p : E × G in 𝓝 (x₀, 0), ∀ X : E, ‖X - D p.2‖ ≤ c' * ‖p.2‖ →
+      p.1 + X ∈ t ∧ ‖g (p.1 + X) - g p.1 - A (D p.2)‖ ≤ c * ‖p.2‖ := by
+  set M := ‖D‖ + 1
+  have hM : 0 < M := by positivity
+  have hcM : 0 < c / (2 * M) := by positivity
+  obtain ⟨s, hs, hA⟩ := hg.approximates_deriv_on_nhds (c := (c / (2 * M)).toNNReal)
+    (.inr (Real.toNNReal_pos.2 hcM))
+  obtain ⟨ρ, hρ, hρs⟩ := Metric.mem_nhds_iff.1 (inter_mem hs ht)
+  have hp₂ : Tendsto (fun p : E × G ↦ M * ‖p.2‖) (𝓝 (x₀, 0)) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  refine ⟨min 1 (c / (2 * (‖A‖ + 1))), by positivity, ?_⟩
+  filter_upwards [hp₂.eventually (gt_mem_nhds (half_pos hρ)),
+    continuousAt_fst.preimage_mem_nhds (ball_mem_nhds x₀ (half_pos hρ))] with p hpM hpx X hX
+  have hX₁ : ‖X‖ ≤ M * ‖p.2‖ := by
+    linarith [norm_le_norm_add_norm_sub' X (D p.2), D.le_opNorm p.2, add_mul ‖D‖ 1 ‖p.2‖,
+      hX.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _))]
+  have hpX : p.1 + X ∈ ball x₀ ρ := by
+    rw [mem_ball_iff_norm, add_sub_right_comm]
+    linarith [norm_add_le (p.1 - x₀) X, mem_ball_iff_norm.1 hpx]
+  have h₁ := hA _ (hρs hpX).1 _ (hρs (ball_subset_ball (half_le_self hρ.le) hpx)).1
+  rw [add_sub_cancel_left, Real.coe_toNNReal _ hcM.le] at h₁
+  refine ⟨(hρs hpX).2, ?_⟩
+  have h₃ : ‖A (X - D p.2)‖ ≤ c / 2 * ‖p.2‖ := by
+    refine (A.le_opNorm_of_le (hX.trans (mul_le_mul_of_nonneg_right (min_le_right _ _)
+      (norm_nonneg _)))).trans ?_
+    rw [← mul_assoc]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [norm_nonneg A]
+  have h₄ : ‖g (p.1 + X) - g p.1 - A X‖ ≤ c / 2 * ‖p.2‖ := by
+    refine h₁.trans ((mul_le_mul_of_nonneg_left hX₁ (by positivity)).trans_eq ?_)
+    field_simp
+  have hsplit : g (p.1 + X) - g p.1 - A (D p.2) =
+      (g (p.1 + X) - g p.1 - A X) + A (X - D p.2) := by
+    rw [map_sub]
+    abel
+  rw [hsplit]
+  linarith [norm_add_le (g (p.1 + X) - g p.1 - A X) (A (X - D p.2))]
+
+end HasStrictFDerivAt
