@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Tangent coordinates of a split torus
@@ -25,8 +26,8 @@ coordinate cocharacters, and they are linearly independent for every rank. In fi
 images span the image of the tangent space under a homomorphism. In infinite rank they span only
 the vectors with finitely many nonzero coordinates.
 
-If the differential of a homomorphism from a split torus of finite rank is injective, as for a closed
-immersion, then the image of the tangent space is free, and its rank is that of the torus.
+If the differential of a homomorphism from a split torus of finite rank is injective, as for a
+closed immersion, then the image of the tangent space is free, and its rank is that of the torus.
 
 ## Main declarations
 
@@ -48,8 +49,8 @@ immersion, then the image of the tangent space is free, and its rank is that of 
   in any rank.
 * `finrank_range_dualCotangentMap`: the image of the tangent space under an injective differential
   has the rank of the torus.
-* `free_range_dualCotangentMap` and `finite_range_dualCotangentMap`: in finite rank this image is
-  finite free.
+* `free_range_dualCotangentMap`: in finite rank this image is free.
+* `finite_range_dualCotangentMap`: in finite rank the image under any differential is finite.
 -/
 
 public section
@@ -299,47 +300,37 @@ theorem linearIndependent_derivationCompLieHom_cocharacter (π : H →ₐc[R] A)
 
 section Range
 
+/-- Coordinates on the tangent space of a split torus, as the dual of its cotangent space. -/
+private def dualCotangentSpaceEquiv :
+    (I → R) ≃ₗ[R] Module.Dual R (CotangentSpace R (MonoidAlgebra R (Multiplicative (I →₀ ℤ)))) :=
+  (tangentLinearEquiv (R := R) (B := R)).symm ≪≫ₗ
+    (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm
+
+/-- The image of the tangent space of a split torus of finite rank under the differential of a
+homomorphism is a finite module. -/
+theorem finite_range_dualCotangentMap [Finite I]
+    (π : H →ₐc[R] MonoidAlgebra R (Multiplicative (I →₀ ℤ))) :
+    Module.Finite R (Derivation.dualCotangentMap π).range :=
+  have := Module.Finite.equiv (dualCotangentSpaceEquiv (R := R) (I := I))
+  .range _
+
 variable {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (I →₀ ℤ))}
   (hπ : Function.Injective (Derivation.dualCotangentMap π))
 
-/-- Coordinates on the image of the tangent space of a split torus under an injective
-differential. -/
-private def rangeDualCotangentMapEquiv :
-    (I → R) ≃ₗ[R] (Derivation.dualCotangentMap π).range :=
-  (tangentLinearEquiv (R := R) (B := R)).symm ≪≫ₗ
-    (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm ≪≫ₗ LinearEquiv.ofInjective _ hπ
-
 include hπ
+
+/-- The image of the tangent space of a split torus of finite rank under an injective differential
+is a free module. -/
+theorem free_range_dualCotangentMap [Finite I] :
+    Module.Free R (Derivation.dualCotangentMap π).range :=
+  .of_equiv (dualCotangentSpaceEquiv ≪≫ₗ .ofInjective _ hπ)
 
 /-- **The image of the tangent space of a split torus under an injective differential has the rank
 of the torus.** In infinite rank both sides are zero, by the conventions for `Module.finrank` and
 `Nat.card`. -/
 theorem finrank_range_dualCotangentMap [Nontrivial R] :
     Module.finrank R (Derivation.dualCotangentMap π).range = Nat.card I := by
-  rw [← (rangeDualCotangentMapEquiv hπ).finrank_eq]
-  obtain _ | _ := finite_or_infinite I
-  · have := Fintype.ofFinite I
-    rw [Module.finrank_pi, Nat.card_eq_fintype_card]
-  · rw [Nat.card_eq_zero_of_infinite]
-    refine Cardinal.toNat_apply_of_aleph0_le ?_
-    have h := LinearMap.rank_le_of_injective (Finsupp.lcoeFun : (I →₀ R) →ₗ[R] I → R)
-      DFunLike.coe_injective
-    rw [rank_finsupp_self] at h
-    exact (Cardinal.aleph0_le_lift.mpr (Cardinal.aleph0_le_mk I)).trans h
-
-variable [Finite I]
-
-/-- The image of the tangent space of a split torus of finite rank under an injective differential
-is a free module. -/
-theorem free_range_dualCotangentMap :
-    Module.Free R (Derivation.dualCotangentMap π).range :=
-  .of_equiv (rangeDualCotangentMapEquiv hπ)
-
-/-- The image of the tangent space of a split torus of finite rank under an injective differential
-is a finite module. -/
-theorem finite_range_dualCotangentMap :
-    Module.Finite R (Derivation.dualCotangentMap π).range :=
-  .equiv (rangeDualCotangentMapEquiv hπ)
+  rw [← (dualCotangentSpaceEquiv ≪≫ₗ .ofInjective _ hπ).finrank_eq, Module.finrank_fun_eq_nat_card]
 
 end Range
 
