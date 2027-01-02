@@ -19,8 +19,9 @@ Let `M` be a Banach manifold, `Λ` a Banach space of parameters, and `s` a secti
 one of its zeros. Suppose that the linearization of `s` in the `M` direction is Fredholm and the
 total linearization is surjective at every zero, and that the universal zero set `{z | s z = 0}` is
 second countable. Then the regular parameters form a residual set, hence a dense set for Banach `Λ`.
-If the Fredholm index is a fixed number `d ≥ 0` at all zeros, then for such a parameter the zeros of
-`s (·, l)` form a `C^n` manifold of dimension `d`. This is the abstract transversality package used
+If moreover `M` and the vector bundle are `C^n` with `n ≠ 0`, and the Fredholm index is a fixed
+number `d ≥ 0` at all zeros, then for such a parameter the zeros of `s (·, l)` form a `C^n`
+manifold of dimension `d`. This is the abstract transversality package used
 to show that moduli spaces cut out by a generic perturbation are manifolds.
 
 If the slice linearizations have negative index at all zeros, regularity is equivalent to
@@ -29,9 +30,10 @@ a negative expected dimension means an empty moduli space. The index need not be
 sign is required only at actual zeros.
 
 Smoothness of the section is required only at zeros, and all hypotheses are stated for the
-intrinsic linearizations. The manifold structure on the zeros also uses a smooth bundle. The
-finite differentiability threshold is Smale's, `n > max (index, 0)` for the index of the
-linearization in the `M` direction. No norm on the individual bundle fibers is needed.
+intrinsic linearizations. The manifold structure on the zeros also needs `M` and the bundle to be
+`C^n`, with `n ≠ 0`. The finite differentiability threshold is Smale's, `n > max (index, 0)` for
+the index of the linearization in the `M` direction. No norm on the individual bundle fibers is
+needed.
 
 The proof reads the section in a source chart and a bundle trivialization at each zero, applies
 the local parametric theorem for Banach-space equations to that coordinate expression, and takes
@@ -44,9 +46,10 @@ intrinsic one, so non-regular section zeros give non-regular coordinate zeros.
 
 * `TauCeti.isMeagre_setOf_not_isRegularSectionParameter`: the non-regular parameters are meagre.
 * `TauCeti.dense_setOf_isRegularSectionParameter`: regular parameters are dense.
-* `TauCeti.eventually_residual_exists_isManifold_sectionZero`: if the index is a fixed `d ≥ 0` at
-  all zeros, then for a residual set of parameters the zeros form a `C^n` manifold of dimension `d`,
-  with a `C^n` immersion whose tangent spaces are the kernels.
+* `TauCeti.eventually_residual_exists_isManifold_sectionZero`: if `M` and the bundle are `C^n`
+  with `n ≠ 0`, and the index is a fixed `d ≥ 0` at all zeros, then for a residual set of parameters
+  the zeros form a `C^n` manifold of dimension `d`, with a `C^n` immersion whose tangent spaces are
+  the kernels.
 * `TauCeti.isRegularSectionParameter_iff_forall_ne_zero_of_index_neg`: with negative slice
   indices at zeros, regularity is equivalent to absence of zeros.
 * `TauCeti.mem_residual_setOf_forall_section_ne_zero_of_index_neg` and
@@ -352,8 +355,9 @@ theorem dense_setOf_isRegularSectionParameter :
 
 omit [IsManifold 𝓘(ℝ, X) 1 M] in
 /-- **Generic regular zeros.** Suppose, in addition to the hypotheses of
-`TauCeti.isMeagre_setOf_not_isRegularSectionParameter`, that the linearization in the `M` direction
-has the same index `d ≥ 0` at all zeros. Then for a residual set of parameters `l`, the zeros of
+`TauCeti.isMeagre_setOf_not_isRegularSectionParameter`, that `M` is a `C^n` manifold and `E` a
+`C^n` vector bundle with `n ≠ 0`, and that the linearization in the `M` direction has the same index
+`d ≥ 0` at all zeros. Then for a residual set of parameters `l`, the zeros of
 `s (·, l)` form a `C^n` manifold of dimension `d`, with a `C^n` immersion into `M` whose tangent
 spaces are the kernels of the linearizations in the `M` direction. -/
 theorem eventually_residual_exists_isManifold_sectionZero {d : ℕ}
