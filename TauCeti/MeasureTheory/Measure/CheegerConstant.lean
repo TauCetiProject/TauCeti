@@ -33,10 +33,13 @@ For a probability measure and a Lipschitz function `f`, **Cheeger's inequality**
 `h(μ)² Var_μ(f) ≤ 4 ∫ |Df|² dμ`,
 
 with `|Df|` the local Lipschitz constant of `f`. Neither a density nor the absence of atoms is
-assumed. The proof applies the coarea inequality to the squares of the positive and the negative
-part of `f - m`, for a median `m` of `f`: their strict superlevel sets at nonnegative levels have
-mass at most one half, so that `h(μ) ∫ (f - m)² dμ ≤ 2 ∫ |f - m| |Df| dμ`, and the Cauchy–Schwarz
-inequality concludes.
+assumed. Let `g` be the positive or the negative part of `f - m`, for a median `m` of `f`. The
+square of `g` need not be Lipschitz and need not be integrable, so the proof applies the coarea
+inequality to the square of the truncation `w = min (g, N)`, which is bounded and Lipschitz. The
+strict superlevel sets of `w²` at nonnegative levels have mass at most one half, so that
+`h(μ) ∫ w² dμ ≤ 2 ∫ w |Df| dμ`. By the Cauchy–Schwarz inequality, after division by the finite
+number `∫ w² dμ`, this gives `h(μ)² ∫ w² dμ ≤ 4 ∫_{g > 0} |Df|² dμ`. Letting `N` tend to infinity
+and adding the bounds for the two parts concludes.
 
 ## Main definitions
 
@@ -52,7 +55,8 @@ inequality concludes.
 * `MeasureTheory.Measure.le_cheegerConstant_iff`: for a finite measure, `c ≤ h(μ)` if and only if
   `c * min (μ A) (μ Aᶜ) ≤ μ⁺(A)` for every measurable set `A`.
 * `MeasureTheory.Measure.cheegerConstant_eq_iInf_liminf_sub`: the formula
-  `h(μ) = inf μ⁺(A) / min (μ(A), 1 - μ(A))` over `0 < μ(A) < 1`, for a probability measure.
+  `h(μ) = inf μ⁺(A) / min (μ(A), 1 - μ(A))` over `0 < μ(A) < 1`, for a probability measure or the
+  zero measure.
 * `LipschitzWith.cheegerConstant_mul_lintegral_ofReal_le`: the `L¹` form of Cheeger's inequality,
   for a function that is positive on at most half of the mass.
 * `LipschitzWith.cheegerConstant_sq_mul_lintegral_eNorm_sub_sq_le`: Cheeger's inequality around a
@@ -136,11 +140,14 @@ theorem le_cheegerConstant_iff [IsFiniteMeasure μ] {c : ℝ≥0∞} :
 
 /-- For a probability measure, the Cheeger constant is the infimum of
 `μ⁺(A) / min (μ(A), 1 - μ(A))` over the measurable sets `A` with `0 < μ(A) < 1`, where
-`μ⁺(A) = liminf_{r → 0⁺} (μ(A_r) - μ(A)) / r` and `A_r` is the open `r`-neighborhood of `A`. -/
-theorem cheegerConstant_eq_iInf_liminf_sub [IsProbabilityMeasure μ] :
+`μ⁺(A) = liminf_{r → 0⁺} (μ(A_r) - μ(A)) / r` and `A_r` is the open `r`-neighborhood of `A`. For
+the zero measure there is no such set and both sides are `∞`. -/
+theorem cheegerConstant_eq_iInf_liminf_sub [IsZeroOrProbabilityMeasure μ] :
     cheegerConstant μ = ⨅ (s : Set X) (_ : MeasurableSet s) (_ : 0 < μ s) (_ : μ s < 1),
       liminf (fun r : ℝ ↦ (μ (thickening r s) - μ s) / ENNReal.ofReal r) (𝓝[>] 0) /
         min (μ s) (1 - μ s) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp [cheegerConstant_def]
   rw [cheegerConstant_def]
   refine iInf_congr fun s ↦ iInf_congr fun hs ↦ ?_
   rw [hs.nullMeasurableSet.lowerOuterMinkowskiContent_eq_liminf_sub (measure_ne_top μ s),
@@ -307,9 +314,12 @@ theorem cheegerConstant_sq_mul_lintegral_eNorm_sub_sq_le [IsFiniteMeasure μ]
 
 /-- **Cheeger's inequality.** For a probability measure `μ` and a Lipschitz function `f`,
 `h(μ)² Var_μ(f) ≤ 4 ∫ |Df|² dμ`, where `h(μ)` is the Cheeger constant and `|Df|` the local Lipschitz
-constant. The function need not be square-integrable. -/
-theorem cheegerConstant_sq_mul_evariance_le [IsProbabilityMeasure μ] (hf : LipschitzWith K f) :
+constant. The function need not be square-integrable, and `μ` may also be the zero measure. -/
+theorem cheegerConstant_sq_mul_evariance_le [IsZeroOrProbabilityMeasure μ]
+    (hf : LipschitzWith K f) :
     cheegerConstant μ ^ 2 * evariance f μ ≤ 4 * ∫⁻ x, localLipschitzConstant f x ^ 2 ∂μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
   have hfm : Measurable f := hf.continuous.measurable
   obtain ⟨m, hgt, hlt⟩ := μ.exists_measureReal_lt_le_half hfm.aemeasurable
   have hhalf {s : Set X} (hs : MeasurableSet s) (h : μ.real s ≤ 2⁻¹) : μ s ≤ μ sᶜ := by

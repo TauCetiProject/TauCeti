@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # The local Lipschitz constant of a differentiable map
@@ -36,35 +38,19 @@ the derivative. -/
 theorem HasFDerivAt.localLipschitzConstant_eq {f' : E →L[𝕜] F} (hf : HasFDerivAt f f' x) :
     localLipschitzConstant f x = ‖f'‖ₑ := by
   refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
-    (ENNReal.le_of_forall_pos_le_add fun ε hε htop ↦ ?_)
-  · refine localLipschitzConstant_le_of_eventually_le (nhdsWithin_le_nhds ?_)
+    (ENNReal.le_of_forall_nnreal_gt fun c hlt ↦ ?_)
+  · refine localLipschitzConstant_le_of_eventually_le (C := ‖f'‖ₑ + ε) (nhdsWithin_le_nhds ?_)
     filter_upwards [hf.isLittleO.def (NNReal.coe_pos.2 hε)] with y hy
-    have h : ‖f y - f x‖ ≤ (‖f'‖ + ε) * ‖y - x‖ := by
-      have h1 := norm_le_norm_add_norm_sub' (f y - f x) (f' (y - x))
-      linarith [f'.le_opNorm (y - x)]
-    have h' : ‖f y - f x‖₊ ≤ (‖f'‖₊ + ε) * ‖y - x‖₊ := by
-      rw [← NNReal.coe_le_coe]
-      push_cast
-      exact h
-    simp only [eDist_eq_eNorm_sub, eNorm_eq_nnNorm]
-    exact_mod_cast h'
-  · obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, (c : ℝ≥0∞) = localLipschitzConstant f x + ε :=
-      ⟨(localLipschitzConstant f x).toNNReal + ε, by
-        rw [ENNReal.coe_add, ENNReal.coe_toNNReal htop.ne]⟩
-    have hlt : localLipschitzConstant f x < c :=
-      hc ▸ ENNReal.lt_add_right htop.ne (ENNReal.coe_pos.2 hε).ne'
-    rw [localLipschitzConstant_def] at hlt
-    have hle : ‖f'‖ ≤ c := by
-      refine hf.le_of_lip' c.coe_nonneg ?_
-      filter_upwards [eventually_nhdsWithin_iff.1 (eventually_lt_of_limsup_lt hlt)] with y hy
-      rcases eq_or_ne y x with rfl | hyx
-      · simp
-      have h := (ENNReal.div_le_iff (edist_pos.2 hyx).ne' (edist_ne_top _ _)).1 (hy hyx).le
-      simp only [eDist_eq_eNorm_sub, eNorm_eq_nnNorm] at h
-      rw [← coe_nnNorm, ← coe_nnNorm, ← NNReal.coe_mul, NNReal.coe_le_coe]
-      exact_mod_cast h
-    rw [← hc, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-    exact hle
+    simp only [eDist_eq_eNorm_sub]
+    refine (enorm_le_coe_mul_enorm_iff _ _ (‖f'‖₊ + ε)).2 ?_
+    have h := norm_le_norm_add_norm_sub' (f y - f x) (f' (y - x))
+    push_cast
+    linarith [f'.le_opNorm (y - x)]
+  · rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
+    refine hf.le_of_lip' c.coe_nonneg ?_
+    filter_upwards [eventually_edist_le_mul_of_localLipschitzConstant_lt hlt] with y hy
+    simp only [eDist_eq_eNorm_sub] at hy
+    exact (enorm_le_coe_mul_enorm_iff _ _ c).1 hy
 
 /-- The local Lipschitz constant of a map at a point of differentiability is the operator norm of
 its Fréchet derivative. -/

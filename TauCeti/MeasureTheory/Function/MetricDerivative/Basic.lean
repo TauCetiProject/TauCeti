@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 public import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
 
 /-!
 # The metric derivative of a curve
@@ -139,27 +140,16 @@ theorem metricDerivative_eq_of_tendsto {l : ℝ≥0∞}
 
 /-- A curve with finite metric derivative at `t` is continuous at `t`. -/
 theorem continuousAt_of_metricDerivative_ne_top (h : metricDerivative γ t ≠ ∞) :
-    ContinuousAt γ t := by
-  obtain ⟨C, hC, hCtop⟩ := exists_between (lt_top_iff_ne_top.2 h)
-  have hbound : ∀ᶠ s in 𝓝[≠] t, edist (γ s) (γ t) ≤ C * edist s t := by
-    filter_upwards [eventually_lt_of_limsup_lt hC, self_mem_nhdsWithin] with s hs hst
-    exact (ENNReal.div_le_iff (edist_pos.2 hst).ne' (edist_ne_top s t)).1 hs.le
-  have hlim : Tendsto (fun s ↦ C * edist s t) (𝓝[≠] t) (𝓝 0) := by
-    have := ENNReal.Tendsto.const_mul (tendsto_id.edist (tendsto_const_nhds (x := t)))
-      (Or.inr hCtop.ne) (f := 𝓝 t)
-    simpa using this.mono_left nhdsWithin_le_nhds
-  rw [← continuousWithinAt_compl_self, ContinuousWithinAt, tendsto_iff_edist_tendsto_0]
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
-    (Eventually.of_forall fun _ ↦ bot_le) hbound
+    ContinuousAt γ t :=
+  continuousAt_of_localLipschitzConstant_ne_top (f := γ) (x := t) <| by
+    rwa [localLipschitzConstant_def, ← metricDerivative_def]
 
 /-- The metric derivative at `t` of a curve that is `K`-Lipschitz on a neighbourhood of `t` is at
 most `K`. -/
 theorem _root_.LipschitzOnWith.metricDerivative_le {K : ℝ≥0} {s : Set ℝ}
     (hγ : LipschitzOnWith K γ s) (hs : s ∈ 𝓝 t) : metricDerivative γ t ≤ K := by
-  rw [metricDerivative_def]
-  refine limsup_le_of_le (h := ?_)
-  filter_upwards [nhdsWithin_le_nhds hs] with r hr
-  exact ENNReal.div_le_of_le_mul (hγ hr (mem_of_mem_nhds hs))
+  simpa only [metricDerivative_def, localLipschitzConstant_def] using
+    hγ.localLipschitzConstant_le hs
 
 /-- The metric derivative of a `K`-Lipschitz curve is at most `K` everywhere. -/
 theorem _root_.LipschitzWith.metricDerivative_le {K : ℝ≥0} (hγ : LipschitzWith K γ) (t : ℝ) :
@@ -171,11 +161,8 @@ theorem _root_.LipschitzWith.metricDerivative_le {K : ℝ≥0} (hγ : LipschitzW
 theorem _root_.LipschitzWith.metricDerivative_comp_le {f : X → Y} {K : ℝ≥0}
     (hf : LipschitzWith K f) (γ : ℝ → X) (t : ℝ) :
     metricDerivative (f ∘ γ) t ≤ K * metricDerivative γ t := by
-  rw [metricDerivative_def, metricDerivative_def,
-    ← ENNReal.limsup_const_mul_of_ne_top ENNReal.coe_ne_top]
-  refine limsup_le_limsup (Eventually.of_forall fun s ↦ ?_)
-  rw [← mul_div_assoc]
-  exact ENNReal.div_le_div_right (hf _ _) _
+  simpa only [metricDerivative_def, localLipschitzConstant_def] using
+    hf.localLipschitzConstant_comp_le γ t
 
 /-- Post-composing a curve with an isometry leaves its metric derivative unchanged. -/
 theorem _root_.Isometry.metricDerivative_comp {f : X → Y} (hf : Isometry f) (γ : ℝ → X)

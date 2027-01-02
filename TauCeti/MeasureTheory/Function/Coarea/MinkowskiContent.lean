@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 public import TauCeti.Topology.EMetricSpace.LocalLipschitzConstant
-import Mathlib.Analysis.Normed.Order.UpperLower
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
+import TauCeti.MeasureTheory.Measure.Thickening
 
 /-!
 # The coarea inequality for the lower outer Minkowski content
@@ -48,69 +48,25 @@ open scoped ENNReal NNReal
 
 variable {X : Type*} [PseudoEMetricSpace X] {f : X → ℝ}
 
-/-- The levels `t` for which `x` lies in the shell of radius `r` around `{f > t}` fill a set of
-length at most `r` times the largest difference quotient of `f` at `x` at distance less than `r`. -/
-private theorem volume_setOf_mem_thickening_sdiff_le (hf : Continuous f) (r : ℝ) (x : X) :
-    volume {t : ℝ | x ∈ thickening r {y | t < f y} \ {y | t < f y}} ≤
-      (⨆ (y : X) (_ : edist y x < ENNReal.ofReal r), edist (f y) (f x) / edist y x) *
-        ENNReal.ofReal r := by
-  set L := ⨆ (y : X) (_ : edist y x < ENNReal.ofReal r), edist (f y) (f x) / edist y x
-  have key {t t' : ℝ} (ht : x ∈ thickening r {y | t < f y} \ {y | t < f y})
-      (ht' : x ∈ thickening r {y | t' < f y} \ {y | t' < f y}) (htt' : t ≤ t') :
-      edist t t' ≤ L * ENNReal.ofReal r := by
-    obtain ⟨y, hy, hxy⟩ := (mem_thickening_iff_exists_edist_lt _ _).1 ht'.1
-    have hxt : f x ≤ t := not_lt.1 ht.2
-    have hty : t' < f y := hy
-    rw [edist_comm] at hxy
-    calc edist t t' ≤ edist (f y) (f x) := by
-          simp only [edist_comm (f y), edist_dist]
-          exact ENNReal.ofReal_le_ofReal (dist_le_dist_of_le hxt htt' hty.le)
-      _ ≤ edist (f y) (f x) / edist y x * edist y x := by
-          rw [ENNReal.div_mul_cancel' (fun h ↦ ((EMetric.inseparable_iff.2 h).map hf).edist_eq_zero)
-            fun h ↦ absurd h hxy.ne_top]
-      _ ≤ L * ENNReal.ofReal r :=
-          mul_le_mul' (le_iSup₂ (f := fun y (_ : edist y x < ENNReal.ofReal r) ↦
-            edist (f y) (f x) / edist y x) y hxy) hxy.le
-  refine (Real.volume_le_diam _).trans (ediam_le fun t ht t' ht' ↦ ?_)
-  rcases le_total t t' with h | h
-  · exact key ht ht' h
-  · rw [edist_comm]
-    exact key ht' ht h
-
 variable [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
-
-/-- The pairs `(x, t)` such that `x` lies in the shell of radius `r` around `{f > t}` form a
-measurable set. -/
-private theorem measurableSet_setOf_mem_thickening_sdiff (hf : Continuous f) (r : ℝ) :
-    MeasurableSet {p : X × ℝ | p.1 ∈ thickening r {y | p.2 < f y} \ {y | p.2 < f y}} := by
-  have h1 : IsOpen {p : X × ℝ | p.1 ∈ thickening r {y | p.2 < f y}} := by
-    have : {p : X × ℝ | p.1 ∈ thickening r {y | p.2 < f y}} =
-        ⋃ y, {p : X × ℝ | p.2 < f y ∧ edist p.1 y < ENNReal.ofReal r} := by
-      ext p
-      simp [mem_thickening_iff_exists_edist_lt]
-    rw [this]
-    exact isOpen_iUnion fun y ↦ (isOpen_lt continuous_snd continuous_const).inter
-      (isOpen_lt (continuous_fst.edist continuous_const) continuous_const)
-  exact h1.measurableSet.diff
-    (isOpen_lt continuous_snd (hf.comp continuous_fst)).measurableSet
 
 /-- **The coarea inequality at a fixed radius.** For a continuous function `f`, an s-finite measure
 `μ` and a radius `r`, the integral over the levels `t` of the mass of the shell of radius `r` around
-`{f > t}` is at most `r` times the integral of the largest difference quotient of `f` at distance
-less than `r`. -/
+`{f > t}` is at most `r` times the integral of the supremum of the difference quotients of `f` at
+distance less than `r`. -/
 -- The prefix `_root_` keeps `edist` from resolving to `Continuous.edist` in the statement.
 theorem _root_.Continuous.lintegral_measure_thickening_sdiff_le [SFinite μ] (hf : Continuous f)
     (r : ℝ) :
     ∫⁻ t : ℝ, μ (thickening r {x | t < f x} \ {x | t < f x}) ≤
       (∫⁻ x, ⨆ (y : X) (_ : edist y x < ENNReal.ofReal r), edist (f y) (f x) / edist y x ∂μ) *
         ENNReal.ofReal r := by
-  have hS := measurableSet_setOf_mem_thickening_sdiff hf r
+  have hS := hf.measurable.measurableSet_setOf_mem_thickening_sdiff r
   calc ∫⁻ t : ℝ, μ (thickening r {x | t < f x} \ {x | t < f x})
       = ∫⁻ x, volume {t : ℝ | x ∈ thickening r {y | t < f y} \ {y | t < f y}} ∂μ :=
         (Measure.prod_apply_symm (μ := μ) (ν := volume) hS).symm.trans (Measure.prod_apply hS)
     _ ≤ _ := by
         rw [← lintegral_mul_const _ (hf.lowerSemicontinuous_iSup_edist_div _).measurable]
-        exact lintegral_mono fun x ↦ volume_setOf_mem_thickening_sdiff_le hf r x
+        exact lintegral_mono fun x ↦ hf.volume_setOf_mem_thickening_sdiff_le r x
 
 /-- **The coarea inequality for the lower outer Minkowski content.** For a Lipschitz function `f`
 and a finite Borel measure `μ`, the integral over the levels `t` of the lower outer Minkowski
@@ -151,7 +107,7 @@ theorem LipschitzWith.lintegral_lowerOuterMinkowskiContent_le [IsFiniteMeasure �
     _ ≤ liminf (fun n ↦ ∫⁻ t : ℝ, μ (thickening (ρ n) {x | t < f x} \ {x | t < f x}) /
           ENNReal.ofReal (ρ n)) atTop :=
         lintegral_liminf_le fun n ↦ (measurable_measure_prodMk_right
-          (measurableSet_setOf_mem_thickening_sdiff hfc (ρ n))).div_const _
+          (hfc.measurable.measurableSet_setOf_mem_thickening_sdiff (ρ n))).div_const _
     _ ≤ liminf (fun n ↦ ∫⁻ x, L n x ∂μ) atTop := by
         refine liminf_le_liminf (.of_forall fun n ↦ ?_)
         simp only [div_eq_mul_inv]

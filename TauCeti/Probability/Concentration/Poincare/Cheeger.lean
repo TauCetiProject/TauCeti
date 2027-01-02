@@ -47,7 +47,7 @@ open scoped ContDiff ENNReal NNReal
 namespace MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsProbabilityMeasure μ]
+  [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsZeroOrProbabilityMeasure μ]
 
 omit [FiniteDimensional ℝ E] in
 /-- Cheeger's inequality for a smooth function with compact support. -/
@@ -66,8 +66,10 @@ private theorem cheegerConstant_sq_mul_ofReal_variance_le {f : E → ℝ} (hf : 
 
 /-- **The Maz'ya–Cheeger inequality.** The optimal Poincaré constant of a probability measure on a
 finite-dimensional real normed space is at most `4 / h(μ)²`, where `h(μ)` is the Cheeger constant.
--/
-theorem poincareConstant_le_four_div_cheegerConstant_sq (μ : Measure E) [IsProbabilityMeasure μ] :
+The zero measure, for which both sides are `0`, is allowed: `μ` can be a conditional measure
+`ProbabilityTheory.cond ν s` with `ν s = 0`. -/
+theorem poincareConstant_le_four_div_cheegerConstant_sq (μ : Measure E)
+    [IsZeroOrProbabilityMeasure μ] :
     poincareConstant μ ≤ 4 / cheegerConstant μ ^ 2 := by
   rcases eq_or_ne (cheegerConstant μ) 0 with h0 | h0
   · simp [h0, ENNReal.div_zero]
