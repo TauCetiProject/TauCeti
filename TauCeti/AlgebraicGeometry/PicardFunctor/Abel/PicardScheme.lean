@@ -124,7 +124,8 @@ theorem relativePicardFppfSheafBaseChangeIso_hom_app_abelMapToPicFppf {S' : Sche
     (g : S' ⟶ S) {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
     (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app (op T)
         ((abelMapToPicFppf (pullback.fst g f)).app (op T) ⟨x⟩) =
-      (abelMapToPicFppf f).app (op ((Over.map g).obj T)) ⟨baseChangePointToBase f g x⟩ := by
+      (abelMapToPicFppf f).app (op ((Over.map g).obj T))
+        ⟨Over.homEquivPullbackLeft g f T x⟩ := by
   rw [abelMapToPicFppf_app_apply, relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk,
     LineBundleClass.pullback_inv, pullback_graphDivisorIdealClass, abelMapToPicFppf_app_apply]
   -- The two sides differ only in `(Over.map g).op.obj (op T)` against `op ((Over.map g).obj T)`,

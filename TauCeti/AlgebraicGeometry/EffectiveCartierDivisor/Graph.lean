@@ -84,13 +84,13 @@ lemma ker_graphSection_comp [IsSeparated f] {T' T : Over S} (φ : T' ⟶ T) (x :
 
 /-- The ideal of the graph over the original base is the inverse image of the graph ideal
 over the new base along the iterated pullback isomorphism. -/
-theorem ker_graphSection_baseChangePointToBase {S' : Scheme.{u}} (g : S' ⟶ S)
+theorem ker_graphSection_homEquivPullbackLeft {S' : Scheme.{u}} (g : S' ⟶ S)
     {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
-    (graphSection (baseChangePointToBase f g x)).ker =
+    (graphSection (Over.homEquivPullbackLeft g f T x)).ker =
       (graphSection x).ker.comap (pullbackRightPullbackFstIso g f T.hom).inv := by
-  have h := (graphSection (baseChangePointToBase f g x)).comap_ker_comp_of_isClosedImmersion
+  have h := (graphSection (Over.homEquivPullbackLeft g f T x)).comap_ker_comp_of_isClosedImmersion
     (pullbackRightPullbackFstIso g f T.hom).inv
-  have heq : graphSection (baseChangePointToBase f g x) ≫
+  have heq : graphSection (Over.homEquivPullbackLeft g f T x) ≫
       (pullbackRightPullbackFstIso g f T.hom).inv = graphSection x := by
     rw [← graphSection_comp_pullbackRightPullbackFstIso_hom f g x, Category.assoc,
       Iso.hom_inv_id, Category.comp_id]
