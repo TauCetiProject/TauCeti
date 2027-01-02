@@ -85,6 +85,18 @@ section ExtendScalars
 variable {A : Type u} [CommRing A] (B : Type v) [CommRing B] [Algebra A B]
   {G : Type*} [Group G] [TopologicalSpace G]
 
+/-- The action of `z ∈ Z(G, A)` on smooth representations over `B`, read over `A`, commutes with the
+morphisms over `B`. -/
+private lemma app_restrictScalars_obj_apply (z : SmoothCenter.{w} A G) {W W' : SmoothRep.{w} B G}
+    (f : W ⟶ W') (x : W.obj) :
+    (z.app ((SmoothRep.restrictScalars A).obj W')).hom.hom (f.hom.hom x) =
+      f.hom.hom ((z.app ((SmoothRep.restrictScalars A).obj W)).hom.hom x) :=
+  -- Restriction of scalars keeps the underlying maps.
+  ((congrArg (z.app ((SmoothRep.restrictScalars A).obj W')).hom.hom
+    (Rep.restrictScalars_map_hom_apply (A := A) f.hom x)).symm.trans
+      (naturality_apply z ((SmoothRep.restrictScalars A).map f) x)).trans
+        (Rep.restrictScalars_map_hom_apply (A := A) f.hom _)
+
 /-- The action of `z ∈ Z(G, A)` on a smooth representation `W` over `B`, read over `A`, as an
 endomorphism of `W` over `B`. The underlying map of `(extendScalars B z).app W`. -/
 private def extendScalarsApp (z : SmoothCenter.{w} A G) (W : SmoothRep.{w} B G) : W ⟶ W :=
@@ -94,8 +106,12 @@ private def extendScalarsApp (z : SmoothCenter.{w} A G) (W : SmoothRep.{w} B G) 
           map_add' := map_add _
           -- Multiplication by `b : B` is an endomorphism of `W` read over `A`, so `z` commutes
           -- with it.
-          map_smul' b x := congr($(z.naturality ((SmoothRep.restrictScalars A).map
-            ((algebraMap B (SmoothCenter.{w} B G) b).app W))).hom.hom x) }
+          map_smul' b x :=
+            ((congrArg (z.app ((SmoothRep.restrictScalars A).obj W)).hom.hom
+              (algebraMap_app_hom_hom_apply b W x)).symm.trans
+                (app_restrictScalars_obj_apply B z
+                  ((algebraMap B (SmoothCenter.{w} B G) b).app W) x)).trans
+                    (algebraMap_app_hom_hom_apply b W _) }
       isIntertwining' g := LinearMap.ext fun x ↦
         -- Restriction of scalars keeps the operators.
         (congrArg (z.app ((SmoothRep.restrictScalars A).obj W)).hom.hom
@@ -111,7 +127,7 @@ private def extendScalarsFun (z : SmoothCenter.{w} A G) : SmoothCenter.{w} B G :
     { app := extendScalarsApp B z
       naturality W W' f := by
         ext x
-        exact congr($(z.naturality ((SmoothRep.restrictScalars A).map f)).hom.hom x) }
+        exact app_restrictScalars_obj_apply B z f x }
 
 private lemma extendScalarsFun_app_hom_hom_apply (z : SmoothCenter.{w} A G)
     (W : SmoothRep.{w} B G) (x : W.obj) :

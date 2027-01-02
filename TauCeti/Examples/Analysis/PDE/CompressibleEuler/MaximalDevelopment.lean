@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Common
 public import TauCeti.Examples.Analysis.PDE.CompressibleEuler.Development
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 import TauCeti.Analysis.PDE.CompressibleEuler.Development.OfSolution
+import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.InitialTime
 import TauCeti.Examples.Analysis.PDE.CompressibleEuler.DomainOfDependence
 
 /-!

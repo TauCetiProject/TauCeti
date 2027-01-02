@@ -188,8 +188,9 @@ variable [FinitePresentation R A]
 `T` is formally smooth over `K`, then `A[1/r]` is smooth over `R` for some `r ∈ M`. -/
 theorem _root_.Submonoid.exists_mem_smooth_localizationAway_algebraMap :
     ∃ r ∈ M, Smooth R (Localization.Away (algebraMap R A r)) := by
-  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := (algebraMapSubmonoid A M).exists_mem_basicOpen_subset
-    isOpen_smoothLocus (M.mem_smoothLocus_of_disjoint_algebraMapSubmonoid K T)
+  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := PrimeSpectrum.exists_mem_basicOpen_subset_of_isOpen
+    (algebraMapSubmonoid A M) isOpen_smoothLocus
+    (M.mem_smoothLocus_of_disjoint_algebraMapSubmonoid K T)
   exact ⟨r, hr, basicOpen_subset_smoothLocus_iff_smooth.mp h⟩
 
 /-- **Smooth surjections spread out from a localization of the base.** Let `A` be a finitely
@@ -204,7 +205,7 @@ theorem _root_.Submonoid.exists_mem_forall_smooth_and_faithfullyFlat_tensorProdu
   let A' := Localization.Away (algebraMap R A r)
   have : Module.Flat R A' := Smooth.flat R A'
   -- The image of `Spec A' → Spec R` is open, and it contains the points of `Spec K`.
-  obtain ⟨s, hs, h⟩ := M.exists_mem_basicOpen_subset
+  obtain ⟨s, hs, h⟩ := PrimeSpectrum.exists_mem_basicOpen_subset_of_isOpen M
     (PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation
       (R := R) (S := A')).isOpen_range fun p hp ↦ by
     obtain ⟨q, rfl⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap R K)) := by
@@ -231,17 +232,17 @@ end Submonoid
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- **Smoothness spreads out from the generic fibre.** Let `A` be an algebra of finite type over a
-domain `R` with fraction field `K`. If the generic fibre `K ⊗[R] A` is formally smooth over `K`,
+domain `R` with fraction ring `K`. If the generic fibre `K ⊗[R] A` is formally smooth over `K`,
 then `A[1/r]` is smooth over `R` for some nonzero `r : R`. -/
 theorem exists_ne_zero_smooth_localizationAway_algebraMap (R A K : Type*) [CommRing R]
-    [Field K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A] [FiniteType R A]
-    [FormallySmooth K (K ⊗[R] A)] :
+    [IsDomain R] [CommRing K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A]
+    [FiniteType R A] [FormallySmooth K (K ⊗[R] A)] :
     ∃ r : R, r ≠ 0 ∧ Smooth R (Localization.Away (algebraMap R A r)) := by
-  have : IsDomain R := (IsFractionRing.injective R K).isDomain
   obtain ⟨r, hr, _⟩ := exists_finitePresentation_away_of_finiteType (R := R) (S := A)
   let B := Localization.Away (algebraMap R A r)
   have : FormallySmooth K (K ⊗[R] B) := .of_equiv
-    (IsLocalization.Away.tensorProductEquivOfIsUnit K A (r := r) (by simpa using hr) B).symm
+    (IsLocalization.Away.tensorProductEquivOfIsUnit K A
+      (IsLocalization.map_units K (⟨r, mem_nonZeroDivisors_of_ne_zero hr⟩ : R⁰)) B).symm
   obtain ⟨s, hs, _⟩ := (nonZeroDivisors R).exists_mem_smooth_localizationAway_algebraMap (A := B)
     K (K ⊗[R] B)
   refine ⟨r * s, mul_ne_zero hr (nonZeroDivisors.ne_zero hs), ?_⟩
@@ -252,11 +253,11 @@ theorem exists_ne_zero_smooth_localizationAway_algebraMap (R A K : Type*) [CommR
     (Localization.Away (algebraMap R B s)) (Localization.Away _)).restrictScalars R)
 
 /-- **Smoothness spreads out from the generic fibre**, for base changes. Let `A` be an algebra of
-finite type over a domain `R` with fraction field `K` such that `K ⊗[R] A` is formally smooth over
+finite type over a domain `R` with fraction ring `K` such that `K ⊗[R] A` is formally smooth over
 `K`. For some nonzero `r : R`, the base change `B ⊗[R] A` is smooth over every `R`-algebra `B` in
 which `r` is a unit. -/
-theorem exists_ne_zero_forall_smooth_tensorProduct (R A K : Type*) [CommRing R] [Field K]
-    [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A] [FiniteType R A]
+theorem exists_ne_zero_forall_smooth_tensorProduct (R A K : Type*) [CommRing R] [IsDomain R]
+    [CommRing K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A] [FiniteType R A]
     [FormallySmooth K (K ⊗[R] A)] :
     ∃ r : R, r ≠ 0 ∧ ∀ (B : Type w) [CommRing B] [Algebra R B],
       IsUnit (algebraMap R B r) → Smooth B (B ⊗[R] A) := by

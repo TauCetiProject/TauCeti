@@ -46,6 +46,8 @@ families; the latter puts two commuting decompositions over a common refinement.
   containing the values of `g`.
 * `OrthogonalIdempotents.sum_mul_sum_eq_zero_iff`: `(∑ i ∈ s, e i) * (∑ j ∈ t, f j) = 0` exactly
   when `e i * f j = 0` for all `i ∈ s` and `j ∈ t`.
+* `OrthogonalIdempotents.sumElim`: two orthogonal families that annihilate each other on both sides
+  form together an orthogonal family.
 * `CompleteOrthogonalIdempotents.mul_of_commute`: the products `e i * f j` of two commuting
   complete orthogonal families form a complete orthogonal family.
 * `TauCeti.sum_smul_add_sum_smul_eq_sum_smul_mul`: if `∑ i, e i = 1` and `∑ j, f j = 1`, two
@@ -130,6 +132,19 @@ theorem sum_mul_sum_eq_zero_iff {f : κ → R} (he : OrthogonalIdempotents e)
       _ = 0 := by simp [h]
   · rw [Finset.sum_mul_sum]
     exact Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j hj ↦ h i hi j hj
+
+omit [Fintype ι] in
+/-- Two families of orthogonal idempotents that annihilate each other on both sides form together a
+family of orthogonal idempotents. -/
+theorem sumElim {f : κ → R} (he : OrthogonalIdempotents e)
+    (hf : OrthogonalIdempotents f) (hef : ∀ i j, e i * f j = 0) (hfe : ∀ j i, f j * e i = 0) :
+    OrthogonalIdempotents (Sum.elim e f) where
+  idem := Sum.rec he.idem hf.idem
+  ortho
+    | .inl _, .inl _, h => he.ortho fun h' ↦ h (congrArg _ h')
+    | .inl i, .inr j, _ => hef i j
+    | .inr j, .inl i, _ => hfe j i
+    | .inr _, .inr _, h => hf.ortho fun h' ↦ h (congrArg _ h')
 
 omit [Fintype ι] in
 /-- The pairwise products `e i * f j` of two families of orthogonal idempotents which commute with
