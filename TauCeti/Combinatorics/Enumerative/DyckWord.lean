@@ -48,6 +48,20 @@ theorem count_D_map_swap (l : List DyckStep) :
     (l.map (Equiv.swap DyckStep.U DyckStep.D)).count DyckStep.D = l.count DyckStep.U := by
   simpa using l.count_map_of_injective _ (Equiv.swap DyckStep.U DyckStep.D).injective .U
 
+/-- If a list of steps is reversed and `U` and `D` are exchanged, the steps `U` among the first `k`
+steps of the result are the steps `D` among the last `k` steps of the list. -/
+theorem count_U_take_reverse_map_swap (l : List DyckStep) (k : ℕ) :
+    ((l.map (Equiv.swap DyckStep.U DyckStep.D)).reverse.take k).count DyckStep.U =
+      (l.drop (l.length - k)).count DyckStep.D := by
+  rw [take_reverse, length_map, ← map_drop, count_reverse, count_U_map_swap]
+
+/-- If a list of steps is reversed and `U` and `D` are exchanged, the steps `D` among the first `k`
+steps of the result are the steps `U` among the last `k` steps of the list. -/
+theorem count_D_take_reverse_map_swap (l : List DyckStep) (k : ℕ) :
+    ((l.map (Equiv.swap DyckStep.U DyckStep.D)).reverse.take k).count DyckStep.D =
+      (l.drop (l.length - k)).count DyckStep.U := by
+  rw [take_reverse, length_map, ← map_drop, count_reverse, count_D_map_swap]
+
 end List
 
 namespace DyckWord
@@ -89,8 +103,7 @@ def reverse (p : DyckWord) : DyckWord where
     have h' := p.count_U_eq_count_D
     rw [← List.take_append_drop (p.toList.length - i) p.toList, List.count_append,
       List.count_append] at h'
-    rw [List.take_reverse, List.length_map, ← List.map_drop, List.count_reverse,
-      List.count_reverse, List.count_D_map_swap, List.count_U_map_swap]
+    rw [List.count_U_take_reverse_map_swap, List.count_D_take_reverse_map_swap]
     omega
 
 /-- The steps of the reversal of a Dyck word. -/

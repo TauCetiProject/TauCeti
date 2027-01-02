@@ -268,7 +268,7 @@ theorem mem_schubertLatticeSubfunctor_iff_majorizes
     Λ ∈ (schubertLatticeSubfunctor R n ν).obj (.of R k) ↔ Majorizes μ ν :=
   mem_schubertLatticeSubfunctor_iff_hasRelativePositionLE.trans <|
     (mem_schubertCellLatticeSubfunctor_iff_hasRelativePosition.mp
-      hΛ).hasRelativePositionLE_iff_majorizes PowerSeries.irreducible_X.not_isUnit
+      hΛ).hasRelativePositionLE_iff_majorizes PowerSeries.irreducible_X
 
 /-- Over a field, a point of the Schubert cell of `μ` lies in the cell of `ν` exactly when `μ` and
 `ν` are permutations of each other. -/
@@ -278,7 +278,7 @@ theorem mem_schubertCellLatticeSubfunctor_iff_exists_perm
       ∃ σ : Equiv.Perm (Fin n), μ = ν ∘ σ :=
   mem_schubertCellLatticeSubfunctor_iff_hasRelativePosition.trans <|
     (mem_schubertCellLatticeSubfunctor_iff_hasRelativePosition.mp
-      hΛ).hasRelativePosition_iff_exists_perm PowerSeries.irreducible_X.not_isUnit
+      hΛ).hasRelativePosition_iff_exists_perm PowerSeries.irreducible_X
 
 variable (Λ) in
 /-- Every lattice over a field lies in a Schubert cell. -/

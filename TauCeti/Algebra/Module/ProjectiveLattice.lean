@@ -660,6 +660,16 @@ theorem toSubmodule_scalar_smul {ξ : B} (m : ℕ) (hξ : IsUnit (algebraMap B K
   ext v i
   simp [Algebra.smul_def, diagonal_pow, mulVec_diagonal]
 
+open scoped Pointwise in
+/-- For a unit `u` of `K`, the submodule underlying the lattice `u Λ` is the pointwise multiple
+`u • Λ`. -/
+theorem toSubmodule_scalar_units_smul (u : Kˣ) (Λ : ProjectiveLattice B K (ι → K)) :
+    (GeneralLinearGroup.scalar ι u • Λ).toSubmodule = u • Λ.toSubmodule := by
+  rw [toSubmodule_GL_smul, Units.smul_def, Submodule.pointwise_smul_def]
+  congr 1
+  ext v i
+  simp [mulVec_diagonal]
+
 /-- Multiplying a lattice by `u ^ (m + m')` is multiplying it by `u ^ m'` and then by `u ^ m`. -/
 theorem scalar_zpow_add_smul (u : Kˣ) (m m' : ℤ) (Λ : ProjectiveLattice B K (ι → K)) :
     GeneralLinearGroup.scalar ι (u ^ (m + m')) • Λ =

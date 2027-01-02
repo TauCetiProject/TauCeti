@@ -163,6 +163,19 @@ theorem val_mem_wittMinusculeZeroFiber_iff
   rw [wittConvolutionMap_app_wittBasedBoundedChainsIso_hom, ← hx.1]
   exact mem_wittMinusculeZeroFiber.trans ⟨fun h ↦ h.2.2, fun h ↦ ⟨hx.1, hx.2, h⟩⟩
 
+/-- The map from the zero fibre to the convolution Grassmannian, restricted to algebras over `S`,
+removes the first lattice of each chain. -/
+private theorem whiskerLeft_homOfLe_comp_app_apply {T : PerfectFpAlgCat.{w} p S.obj}
+    (z : (perfectRestrictScalars (algebraMap k S.obj) ⋙
+      (wittMinusculeZeroFiber p k n).toFunctor).obj T) :
+    (Functor.whiskerLeft (perfectRestrictScalars (algebraMap k S.obj))
+        (Subfunctor.homOfLe wittMinusculeZeroFiber_le_wittMinusculeChains ≫
+          (wittBasedBoundedChainsIso p k _).hom)).app T z =
+      (wittBasedBoundedChainsIso p k _).hom.app _
+        ⟨z.val, wittMinusculeZeroFiber_le_wittMinusculeChains _ z.property⟩ := by
+  rw [Functor.whiskerLeft_app, NatTrans.comp_app_apply, Subfunctor.homOfLe_app,
+    TypeCat.ofHom_apply]
+
 variable (n S) in
 /-- **The zero fibre is a fibre of the convolution map.** Over a perfect `k`-algebra `S`, removing
 the first lattice identifies `TauCeti.AffineGrassmannian.wittMinusculeZeroFiber` with the fibre of
@@ -184,8 +197,10 @@ theorem isFiber_wittMinusculeZeroFiber :
     rw [perfectAlgebraWittLatticeFunctor_map_perfectStructureMap,
       awayNatCastBaseChange_scalar_smul _ _ _ (IsLocalization.Away.algebraMap_isUnit _),
       awayNatCastBaseChange_standard]
-    refine Iff.trans ⟨?_, fun h ↦ ⟨⟨x.val, h⟩, rfl⟩⟩ (val_mem_wittMinusculeZeroFiber_iff x)
+    refine Iff.trans ⟨?_, fun h ↦ ⟨⟨x.val, h⟩, whiskerLeft_homOfLe_comp_app_apply _⟩⟩
+      (val_mem_wittMinusculeZeroFiber_iff x)
     rintro ⟨z, hz⟩
+    rw [whiskerLeft_homOfLe_comp_app_apply] at hz
     rw [← (ConcreteCategory.bijective_of_isIso
       ((wittBasedBoundedChainsIso p k _).hom.app _)).1 hz]
     exact z.property
@@ -208,7 +223,9 @@ theorem wittMinusculeZeroFiberIso_hom_app_val {T : PerfectFpAlgCat.{w} p S.obj}
     ((wittMinusculeZeroFiberIso n S).hom.app T x).val.val = Fin.tail x.val := by
   have h := ConcreteCategory.congr_hom (congr_app
     ((isFiber_wittMinusculeZeroFiber n S).iso_hom_comp (isFiber_fiber_ι _ _)) T) x
-  exact (congrArg Subtype.val h).trans (wittBasedBoundedChainsIso_hom_app_val _)
+  rw [NatTrans.comp_app_apply, whiskerLeft_homOfLe_comp_app_apply, Subfunctor.ι_app,
+    TypeCat.ofHom_apply] at h
+  rw [wittMinusculeZeroFiberIso, h, wittBasedBoundedChainsIso_hom_app_val]
 
 /-- The inverse of `TauCeti.AffineGrassmannian.wittMinusculeZeroFiberIso` puts the standard lattice
 in front of a tuple. -/

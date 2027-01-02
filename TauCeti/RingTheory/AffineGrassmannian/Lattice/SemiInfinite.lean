@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
+import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
@@ -244,8 +245,16 @@ theorem HasSemiInfinitePosition.unique (ha : HasSemiInfinitePosition hξ a Λ)
 /-- **Semi-infinite and relative position.** If `ξ` is not a unit of `B`, the semi-infinite position
 of a lattice is majorized by its relative position to the standard lattice. -/
 theorem HasSemiInfinitePosition.majorizes (ha : HasSemiInfinitePosition hξ a Λ) {ν : ι → ℤ}
-    (hν : HasRelativePosition hξ ν (standard B K ι) Λ) (hξB : ¬ IsUnit ξ) : Majorizes a ν :=
-  hν.majorizes_of_zpow_sum_mem_minorSpan hξB ha.detSpan_eq ha.zpow_sum_mem_minorSpan
+    (hν : HasRelativePosition hξ ν (standard B K ι) Λ) (hξB : ¬ IsUnit ξ) : Majorizes a ν := by
+  have key (s : Finset ι) {m : ℤ} (hm : ∀ t : Finset ι, t.card = s.card → m ≤ ∑ i ∈ t, ν i) :
+      m ≤ ∑ i ∈ s, a i := by
+    refine (hξ.span_singleton_zpow_le_iff hξB).mp ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
+    exact hν.minorSpan_le_span_singleton_zpow (κ := s) (by simpa using hm) _
+      (ha.zpow_sum_mem_minorSpan s)
+  refine majorizes_iff_forall_exists_sum_le.mpr ⟨?_, fun s ↦ ?_⟩
+  · exact (hξ.span_singleton_zpow_inj hξB).mp (ha.detSpan_eq.symm.trans hν.detSpan_eq)
+  · obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le ν s
+    exact ⟨t, ht, key s hle⟩
 
 /-- Base change of lattices along `B → B'` preserves the semi-infinite position. -/
 theorem HasSemiInfinitePosition.baseChange (h : HasSemiInfinitePosition hξ a Λ) {B' K' : Type*}

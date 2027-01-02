@@ -7,20 +7,23 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.DyckWord.Height
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RankTwo.Neighbor
+import TauCeti.GroupTheory.BruhatTits.LatticeClass.ElementaryDivisors
+import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 
 /-!
 # Closed chains of neighbouring lattices and Dyck words
 
 Let `R` be a discrete valuation ring with uniformizer `ϖ` and fraction field `K`, and let
 `Λ₀, Λ₁, …, Λ_d` be lattices in `K²` such that `Λ_i` and `Λ_{i+1}` are in relative position
-`(1, 0)`. Up to homothety this is a walk in the Bruhat–Tits tree of `PGL₂`. Let `h i` be the
-distance of `Λ_i` from `Λ₀`. This function starts at `0` and has steps `1` and `-1`; if the walk is
-closed, that is, `Λ_d = ϖ^(d/2) Λ₀`, it is the height function of a Dyck word.
+`(1, 0)`. Up to homothety this is a walk in the Bruhat–Tits tree of `PGL₂`, which is
+`TauCeti.LatticeClass.graph` (`TauCeti.LatticeClass.graph_isTree`). Let `h i` be the distance of
+`Λ_i` from `Λ₀`. This function starts at `0` and has steps `1` and `-1`; if the walk is closed, that
+is, `Λ_d = ϖ^(d/2) Λ₀`, it is the height function of a Dyck word.
 
 A walk in a tree which leaves a vertex and comes back at the same distance without going below it
-returns to the same vertex. So every level chord `(i, j)` of `h` gives an equation
-`Λ_j = ϖ^((j - i)/2) Λ_i`; here `j - i` is even. The chains satisfying these equations for a given
-`h` are the *Dyck chains* of shape `h`. For functions `h` with other steps there can be level chords
+returns to the same vertex (`SimpleGraph.IsAcyclic.eq_of_isLevelChord_dist`). So every level chord
+`(i, j)` of `h` gives an equation `Λ_j = ϖ^((j - i)/2) Λ_i`; here `j - i` is even. The chains
+satisfying these equations for a given `h` are the *Dyck chains* of shape `h`. For functions `h` with other steps there can be level chords
 of odd length, and then `(j - i)/2` is the quotient in `ℕ`, rounded down. Every chain is a Dyck
 chain for its own distance function, so the closed chains of length `2n` are the union of the sets
 of Dyck chains for the Dyck words of semilength `n`.
@@ -295,50 +298,67 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Co
   [Algebra R K] [IsFractionRing R K] {ϖ : R} {hξ : IsUnit (algebraMap R K ϖ)}
   {d : ℕ}
 
+/-- If `Λ_i, …, Λ_j` are neighbours in turn and `Λ_j = ϖ^m Λ_i`, then `j - i = 2m`. -/
+private theorem two_mul_eq_sub_of_chain (hϖ : Irreducible ϖ)
+    {M : ℕ → ProjectiveLattice R K (Fin 2 → K)} {i j : ℕ} (hij : i ≤ j)
+    (hM : ∀ k ∈ Set.Ico i j, HasRelativePosition hξ (Pi.single 0 1) (M k) (M (k + 1))) {m : ℤ}
+    (hm : M j = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ m) • M i) : 2 * m = j - i := by
+  have hself {a : Fin 2 → ℤ} (ha : HasRelativePosition hξ a (M i) (M i)) : ∑ l, a l = 0 := by
+    have := ha.sum_eq_add hϖ.not_isUnit ha ha
+    omega
+  have key {a : Fin 2 → ℤ} (ha : HasRelativePosition hξ a (M i) (M j)) : ∑ l, a l = j - i := by
+    clear hm
+    induction j, hij using Nat.le_induction generalizing a with
+    | base => simpa using hself ha
+    | succ j hij ih =>
+      obtain ⟨c, hc⟩ := exists_hasRelativePosition hξ (M i) (M j) hϖ
+      rw [hc.sum_eq_add hϖ.not_isUnit (hM j ⟨hij, j.lt_succ_self⟩) ha,
+        ih (fun k hk ↦ hM k ⟨hk.1, hk.2.trans j.lt_succ_self⟩) hc]
+      simp
+      ring
+  obtain ⟨a, ha⟩ := exists_hasRelativePosition hξ (M i) (M i) hϖ
+  have h := key (hm ▸ (hasRelativePosition_scalar_smul_iff m).2 ha)
+  rw [Finset.sum_add_distrib, hself ha] at h
+  simpa using h
+
 /-- **Every chain of neighbours is a Dyck chain.** Let `Λ₀, …, Λ_d` be lattices such that `Λ_i` and
 `Λ_{i+1}` are in relative position `(1, 0)`. Then there is a function `h` with `h 0 = 0` and steps
 `1` and `-1` such that `Λ₀, …, Λ_d` is a Dyck chain of shape `h`. One can take for `h i` the
-distance of `Λ₀` and `Λ_i`, so that they are in relative position `(v + h i, v)` for
-`v = (i - h i)/2`. -/
+distance of the classes of `Λ₀` and `Λ_i` in the tree `TauCeti.LatticeClass.graph`, which is zero
+exactly when `Λ_i` is the multiple of `Λ₀` by a power of `ϖ`. -/
 theorem exists_isDyckChain (hϖ : Irreducible ϖ)
     {Λ : Fin (d + 1) → ProjectiveLattice R K (Fin 2 → K)}
     (hΛ : ∀ i : Fin d, HasRelativePosition hξ (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ)) :
-    ∃ h : ℕ → ℕ, IsDyckHeight h d ∧ IsDyckChain hξ h Λ ∧ ∀ i : Fin (d + 1), ∃ v : ℕ,
-      2 * v + h i = i ∧ HasRelativePosition hξ ![(v : ℤ) + h i, v] (Λ 0) (Λ i) := by
-  -- Index the chain by natural numbers, and choose the numbers `b` and `h`.
+    ∃ h : ℕ → ℕ, IsDyckHeight h d ∧ IsDyckChain hξ h Λ ∧ ∀ i : Fin (d + 1),
+      h i = 0 ↔ ∃ m : ℤ, Λ i = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ m) • Λ 0 := by
+  let := IsFractionRing.toField R (K := K)
+  -- Index the chain by natural numbers, and let `v k` be the class of its `k`-th lattice.
   let M (k : ℕ) := Λ (Fin.ofNat (d + 1) k)
   have hM (i : Fin (d + 1)) : M i = Λ i := congrArg Λ (Fin.ofNat_val_eq_self i)
   have hstep (k : ℕ) (hk : k < d) : HasRelativePosition hξ (Pi.single 0 1) (M k) (M (k + 1)) := by
     have h := hΛ ⟨k, hk⟩
     rwa [← hM, ← hM] at h
-  choose b h hpos using fun k ↦ exists_hasRelativePosition_fin_two hξ (M 0) (M k) hϖ
-  have hb (k : ℕ) (hk : k < d) : b (k + 1) = b k ∧ h (k + 1) = h k + 1 ∨
-      b (k + 1) = b k + 1 ∧ h k = h (k + 1) + 1 :=
-    (hpos k).fin_two_up_or_down hϖ.not_isUnit (hstep k hk) (hpos (k + 1))
-  have h0 : b 0 = 0 ∧ h 0 = 0 := (hpos 0).fin_two_unique hϖ.not_isUnit (by
-    rw [show ![(0 : ℤ) + (0 : ℕ), 0] = 0 from funext fun i ↦ by fin_cases i <;> simp]
-    exact (hasRelativePosition_zero_iff (nonZeroDivisors R)).2 rfl)
-  have hb' (k : ℕ) (hk : k ≤ d) : 2 * b k + h k = k ∧ 0 ≤ b k := by
-    induction k with
-    | zero => simp [h0]
-    | succ k ih => have := hb k hk; have := ih (by omega); omega
-  refine ⟨h, ⟨h0.2, fun k hk ↦ by have := hb k hk; omega⟩, ⟨hΛ, fun i j hij ↦ ?_⟩, fun i ↦ ?_⟩
+  let L (k : ℕ) : fullLattices R K (Fin 2 → K) :=
+    ⟨(M k).toSubmodule, mem_fullLattices.2 ((M k).isFullLattice (nonZeroDivisors R))⟩
+  let G := LatticeClass.graph R K (Fin 2 → K)
+  have hG : G.IsTree := LatticeClass.graph_isTree (by simp)
+  have hv (k : ℕ) (hk : k < d) : G.Adj (.mk (L k)) (.mk (L (k + 1))) := by
+    refine LatticeClass.graph_adj_mk_iff_latticeElementaryDivisors.2 ⟨0, ?_⟩
+    rw [(hstep k hk).latticeElementaryDivisors_eq hϖ]
+    simp
+  have hmk (i j : ℕ) : LatticeClass.mk (L i) = .mk (L j) ↔
+      ∃ m : ℤ, M j = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ m) • M i := by
+    rw [eq_comm, LatticeClass.mk_eq_mk_iff_exists_zpow hϖ hξ.unit_spec]
+    refine exists_congr fun m ↦ ?_
+    rw [← toSubmodule_injective.eq_iff, toSubmodule_scalar_units_smul]
+  refine ⟨fun k ↦ G.dist (.mk (L 0)) (.mk (L k)), hG.isAcyclic.isDyckHeight_dist hv,
+    ⟨hΛ, fun i j hij ↦ ?_⟩, fun i ↦ ?_⟩
   · have hj := j.is_le
-    have h₁ := toSubmodule_sup_scalar_smul_eq_of_chain hij.le (fun k _ ↦ hpos k)
-      (fun k hk ↦ hstep k (hk.2.trans_le hj)) hij.le_apply
-    have h₂ : GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (b j + h j)) • M 0 ≤ M j :=
-      (hpos j).scalar_smul_le fun l ↦ by fin_cases l <;> simp
-    rw [hij.eq, sup_eq_left.2 (toSubmodule_le_toSubmodule.2 h₂), hM, hM] at h₁
-    have := hb' i (by omega)
-    have := hb' j hj
-    have := hij.eq
+    obtain ⟨m, hm⟩ := (hmk i j).1 (hG.isAcyclic.eq_of_isLevelChord_dist hv hij hj)
+    have h₂ := two_mul_eq_sub_of_chain hϖ hij.le (fun k hk ↦ hstep k (hk.2.trans_le hj)) hm
     have := hij.le
-    rw [toSubmodule_injective h₁, show b j - b i = (((j - i : ℕ) / 2 : ℕ) : ℤ) by omega]
-  · obtain ⟨v, hv⟩ := Int.eq_ofNat_of_zero_le (hb' i i.is_le).2
-    have := hb' i i.is_le
-    have h := hpos i
-    rw [hv, hM] at h
-    exact ⟨v, by omega, h⟩
+    rw [← hM, ← hM, hm, show m = (((j - i : ℕ) / 2 : ℕ) : ℤ) by omega]
+  · rw [hG.connected.dist_eq_zero_iff, hmk, hM, show M 0 = Λ 0 from hM 0]
 
 /-- **Closed chains and Dyck words.** Let `Λ₀, …, Λ_{2n}` be lattices such that `Λ_i` and `Λ_{i+1}`
 are in relative position `(1, 0)`, and `Λ_{2n} = ϖ^n Λ₀`. Then it is a Dyck chain for the height
@@ -348,14 +368,8 @@ theorem exists_dyckWord_isDyckChain (hϖ : Irreducible ϖ) {n : ℕ}
     (hΛ : ∀ i : Fin (2 * n), HasRelativePosition hξ (Pi.single 0 1) (Λ i.castSucc) (Λ i.succ))
     (hl : Λ (Fin.last _) = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (n : ℤ)) • Λ 0) :
     ∃ w : DyckWord, w.semilength = n ∧ IsDyckChain hξ w.height Λ := by
-  obtain ⟨h, hh, hΛ', hpos⟩ := exists_isDyckChain hϖ hΛ
-  obtain ⟨v, -, hv⟩ := hpos (Fin.last _)
-  have h0 : HasRelativePosition hξ ![(n : ℤ) + (0 : ℕ), n] (Λ 0) (Λ (Fin.last _)) := by
-    rw [hl, show ![(n : ℤ) + (0 : ℕ), n] = fun _ ↦ (n : ℤ) from
-      funext fun i ↦ by fin_cases i <;> simp]
-    exact hv.self_scalar_smul n
-  obtain ⟨w, hw, hwh⟩ := DyckWord.exists_height_eq_iff.2
-    ⟨hh, (hv.fin_two_unique hϖ.not_isUnit h0).2⟩
+  obtain ⟨h, hh, hΛ', h0⟩ := exists_isDyckChain hϖ hΛ
+  obtain ⟨w, hw, hwh⟩ := DyckWord.exists_height_eq_iff.2 ⟨hh, (h0 (Fin.last _)).2 ⟨n, hl⟩⟩
   exact ⟨w, hw, hΛ'.congr fun k hk ↦ (hwh k hk).symm⟩
 
 end DiscreteValuationRing

@@ -177,7 +177,7 @@ private theorem latticeRootCurve_app_mem_schubertCellLatticeSubfunctor_iff_foral
   mem_schubertCellLatticeSubfunctor.trans <| forall₄_congr fun _ _ _ f ↦ by
     rw [latticeMap_latticeRootCurve_app]
     exact (hasRelativePosition_latticeRootCurve_app g hij hm
-      (f.hom a)).hasRelativePosition_iff_exists_perm PowerSeries.irreducible_X.not_isUnit
+      (f.hom a)).hasRelativePosition_iff_exists_perm PowerSeries.irreducible_X
 
 /-- **The root curve stays in a bounded piece.** If `λᵢ - λⱼ ≤ m` and `λ - m (eᵢ - eⱼ)` is majorized
 by `μ`, then all values of the root curve through `g diag(X^λ) R⟦X⟧ⁿ` lie in `Gr_{≤μ}`. -/

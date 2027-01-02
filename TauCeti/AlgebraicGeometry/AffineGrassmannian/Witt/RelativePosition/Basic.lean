@@ -424,7 +424,7 @@ theorem HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes
     HasWittRelativePositionLE b Λ Λ' ↔ Majorizes a b := by
   refine ⟨fun h ↦ ?_, ha.hasWittRelativePositionLE.mono⟩
   obtain ⟨K, _, _, _, ⟨φ⟩⟩ := exists_ringHom_perfectField hA
-  exact ((ha φ).hasRelativePositionLE_iff_majorizes (WittVector.irreducible p).not_isUnit).mp (h φ)
+  exact ((ha φ).hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).mp (h φ)
 
 /-- **Uniqueness of the relative position in families.** Over a nonzero ring with `p = 0`, the
 relative position of two lattices is unique up to permutation. -/
@@ -627,8 +627,7 @@ theorem exists_ideal_hasWittRelativePosition_iff (μ : ι → ℤ)
           (Λ.awayNatCastBaseChange (WittVector.map (φ.comp f)))
           (Λ'.awayNatCastBaseChange (WittVector.map (φ.comp f))) ∧
         ¬ (∏ ν ∈ hfin.toFinset, I ν).map f ≤ RingHom.ker φ := by
-    rw [hasRelativePosition_iff_forall_not_hasRelativePositionLE
-      (WittVector.irreducible p).not_isUnit, ← key,
+    rw [hasRelativePosition_iff_forall_not_hasRelativePositionLE (WittVector.irreducible p), ← key,
       Ideal.map_le_iff_le_comap, RingHom.comap_ker]
   rw [Ideal.eq_top_iff_forall_perfectField hA']
   exact ⟨fun h ↦ ⟨fun K _ _ _ φ ↦ ((hexact φ).mp (h φ)).1, fun K _ _ _ φ ↦

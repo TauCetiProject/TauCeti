@@ -273,11 +273,18 @@ noncomputable def wittBasedBoundedChains (μ : Fin d → Fin n → ℤ) :
       perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
   (wittBoundedConvolutionGrassmannian k μ).image (wittConsStandard p k n d)
 
+/-- The based bounded chains are the image of the bounded convolution Grassmannian. -/
+theorem wittBasedBoundedChains_eq_image (μ : Fin d → Fin n → ℤ) :
+    wittBasedBoundedChains.{w} (p := p) k μ =
+      (wittBoundedConvolutionGrassmannian k μ).image (wittConsStandard p k n d) :=
+  (rfl)
+
 /-- The based bounded chains are the bounded chains which begin with the standard lattice. -/
 theorem wittBasedBoundedChains_eq_range_inf (μ : Fin d → Fin n → ℤ) :
     wittBasedBoundedChains.{w} (p := p) k μ =
-      Subfunctor.range (wittConsStandard p k n d) ⊓ wittBoundedChains k μ :=
-  Subfunctor.image_preimage_eq_range_inf _ _
+      Subfunctor.range (wittConsStandard p k n d) ⊓ wittBoundedChains k μ := by
+  rw [wittBasedBoundedChains_eq_image, wittBoundedConvolutionGrassmannian,
+    Subfunctor.image_preimage_eq_range_inf]
 
 /-- Unfolds `TauCeti.AffineGrassmannian.wittBasedBoundedChains`. -/
 @[simp↓]
@@ -317,7 +324,7 @@ noncomputable def wittBasedBoundedChainsIso (μ : Fin d → Fin n → ℤ) :
     (wittBasedBoundedChains.{w} (p := p) k μ).toFunctor ≅
       (wittBoundedConvolutionGrassmannian k μ).toFunctor :=
   (Subfunctor.isoOfRangeEq ((wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d)
-    (by rw [Subfunctor.range_comp, Subfunctor.range_ι, wittBasedBoundedChains])).symm
+    (by rw [Subfunctor.range_comp, Subfunctor.range_ι, wittBasedBoundedChains_eq_image])).symm
 
 /-- The inverse of `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso` puts the standard lattice
 in front of a tuple. -/
@@ -326,9 +333,12 @@ theorem wittBasedBoundedChainsIso_inv_app_val
     (x : (wittBoundedConvolutionGrassmannian k μ).toFunctor.obj S) :
     ((wittBasedBoundedChainsIso p k μ).inv.app S x).val =
       (wittConsStandard p k n d).app S x.val := by
-  rw [wittBasedBoundedChainsIso, Iso.symm_inv]
-  exact ConcreteCategory.congr_hom (congr_app (Subfunctor.isoOfRangeEq_hom_ι
-    ((wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d) _) S) x
+  have h := ConcreteCategory.congr_hom (congr_app (Subfunctor.isoOfRangeEq_hom_ι
+    (G := wittBasedBoundedChains k μ)
+    ((wittBoundedConvolutionGrassmannian k μ).ι ≫ wittConsStandard p k n d)
+    (by rw [Subfunctor.range_comp, Subfunctor.range_ι, wittBasedBoundedChains_eq_image])) S) x
+  rwa [NatTrans.comp_app_apply, NatTrans.comp_app_apply, Subfunctor.ι_app, Subfunctor.ι_app,
+    TypeCat.ofHom_apply, TypeCat.ofHom_apply] at h
 
 /-- The isomorphism `TauCeti.AffineGrassmannian.wittBasedBoundedChainsIso` removes the first lattice
 of a chain. -/
