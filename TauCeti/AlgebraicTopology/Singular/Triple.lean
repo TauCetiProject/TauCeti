@@ -287,8 +287,8 @@ theorem isIso_singularHomologyδ_of_isZero (n m : ℕ)
   (T.shortExact_singularChainComplexShortComplex R).isIso_δ n m (by simpa) hn hm
 
 /-- **Serre classes pass from the inner and outer pairs to the total pair**: if `Hₙ(A, B)` and
-`Hₙ(X, A)` lie in a Serre class `Q`, so does `Hₙ(X, B)`, which is an extension of a quotient of
-the first by a subobject of the second. -/
+`Hₙ(X, A)` lie in a Serre class `Q`, so does `Hₙ(X, B)`: it has a subobject which is a quotient of
+the first, and the quotient by it is a subobject of the second. -/
 theorem prop_singularHomology_totalPair (Q : ObjectProperty A) [Q.IsSerreClass] (n : ℕ)
     (hinner : Q ((innerPair.obj T).singularHomology R n))
     (houter : Q ((outerPair.obj T).singularHomology R n)) :

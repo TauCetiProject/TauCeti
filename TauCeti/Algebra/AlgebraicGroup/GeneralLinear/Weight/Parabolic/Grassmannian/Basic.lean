@@ -14,7 +14,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.Ba
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.RingTheory.Grassmannian.CoordinateSubspace
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import TauCeti.LinearAlgebra.Pi.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis

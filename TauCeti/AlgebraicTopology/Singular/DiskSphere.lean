@@ -35,6 +35,8 @@ carries the generator of the pair to the standard generator of the sphere.
 * `TauCeti.isZero_singularHomology_diskBoundaryPair_zero`: `H₀(Dⁿ, Sⁿ⁻¹) = 0` for `n ≥ 1`.
 * `TauCeti.isZero_singularHomology_diskBoundaryPair_of_ne`: `Hₖ(Dⁿ, Sⁿ⁻¹) = 0` for `k ≠ n`.
 * `TauCeti.singularHomologyDiskBoundaryPairIso`: `Hₙ(Dⁿ, Sⁿ⁻¹) ≅ R`.
+* `TauCeti.isIso_singularHomologyδ_diskBoundaryPair`: the connecting morphism
+  `Hₙ(Dⁿ, Sⁿ⁻¹) ⟶ Hₙ₋₁(Sⁿ⁻¹)` is an isomorphism for `n ≥ 2`.
 * `TauCeti.singularHomologyCubeBoundaryPairIso` and
   `TauCeti.isZero_singularHomology_cubeBoundaryPair_of_ne`: the same for the cube pair
   `(Iⁿ, ∂Iⁿ)`, transported along `TauCeti.diskBoundaryPairIsoCube`.
@@ -177,6 +179,19 @@ lemma singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ (m : ℕ) 
   -- set of the boundary; `erw` identifies the two functor presentations.
   erw [← TopPair.reducedSingularHomologyδ_comp_ι, ← Category.assoc, h]
   rfl
+
+/-- The connecting morphism `Hₘ₊₂(Dᵐ⁺², Sᵐ⁺¹) ⟶ Hₘ₊₁(Sᵐ⁺¹)` of the disk pair is an isomorphism. In
+dimension one the corresponding morphism `H₁(D¹, S⁰) ⟶ H₀(S⁰)` is not onto. -/
+instance isIso_singularHomologyδ_diskBoundaryPair (m : ℕ) :
+    IsIso ((diskBoundaryPair.{w} (m + 2)).singularHomologyδ R (m + 2) (m + 1)) := by
+  have : IsIso ((reducedSingularHomologyι R (m + 1)).app (TopCat.diskBoundary.{w} (m + 2))) := by
+    rw [reducedSingularHomologyι_succ_app]
+    infer_instance
+  rw [← isIso_comp_left_iff (singularHomologyDiskBoundaryPairIso R (m + 2)).inv,
+    singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ]
+  -- The factors meet in the reduced homology of `TopCat.sphere (m + 1)` and of
+  -- `TopCat.diskBoundary (m + 2)`, equal only up to unfolding, so the instances are given by hand.
+  exact IsIso.comp_isIso' inferInstance this
 
 /-- In dimension zero, the identification `H₀(D⁰, ∅) ≅ R` is the inverse of the quotient map from
 the ordinary homology of the point followed by the augmentation. -/

@@ -16,7 +16,10 @@ Let `Ω ⊆ ℝⁿ` be open and let `L(t)` be the divergence-form operator
 
 `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u`
 
-with bounded, jointly measurable coefficients, uniformly elliptic for almost every `t`. The weak
+with jointly measurable coefficients such that, for almost every `t`, `a(t, ·)` is uniformly
+elliptic on `Ω` in the almost-everywhere inverse-coercive sense
+(`TauCeti.PDE.IsUniformlyEllipticAE`) and `b(t, ·)`, `c(t, ·)` are bounded almost everywhere on
+`Ω`. The weak
 solution `u ∈ L²(t₀, t₁; H¹₀(Ω))` of `∂ₜu + L(t) u = f`, `u = 0` on `(t₀, t₁) × ∂Ω`, exists by
 `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1` and is unique by
 `TauCeti.PDE.ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`; let `w` be its continuous
@@ -125,9 +128,10 @@ variable {a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
   {φ : s → W1p0 mu Omega 2} {K : ℕ → Finset s}
 
 /-- **Convergence of the Galerkin method for the parabolic Dirichlet problem.** Let the
-coefficients of `L(t)` be jointly a.e. strongly measurable on `(t₀, t₁) × Ω`, with `a(t, ·)`
-uniformly elliptic with constants `λ, Λ`, `‖b(t, ·)‖ ≤ β` and `‖c(t, ·)‖ ≤ γ` on `Ω` for almost
-every `t`. Let `φ i ∈ H¹₀(Ω)` be Dirichlet eigenfunctions of an operator `L₀` with symmetric
+coefficients of `L(t)` be jointly a.e. strongly measurable on `(t₀, t₁) × Ω`, and for almost every
+`t` let `a(t, ·)` be inverse-coercive on `Ω` with constants `λ, Λ`
+(`TauCeti.PDE.IsUniformlyEllipticAE`), and `‖b(t, ·)‖ ≤ β` and `|c(t, ·)| ≤ γ` almost everywhere on
+`Ω`. Let `φ i ∈ H¹₀(Ω)` be Dirichlet eigenfunctions of an operator `L₀` with symmetric
 coercive energy form, `a₀(φ i, v) = κ i ⟪φ i, v⟫_{L²(Ω)}`, whose values form a Hilbert basis `e`
 of `L²(Ω)`, and let the finite index sets `K m` tend to `atTop`.
 
@@ -146,11 +150,9 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
     (hc : AEStronglyMeasurable (Function.uncurry c)
       ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
     (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
-    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
     (hcoeff₀ : MemLp (fun x ↦ energyIntegrand (a₀ x) (b₀ x) (c₀ x)) ⊤ (mu.restrict Omega))
     (hcoercive₀ : IsCoercive (energyFormH1L0 hcoeff₀))
     (hsymm₀ : ∀ u v : W1p0 mu Omega 2,
@@ -192,7 +194,7 @@ theorem tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_energyFo
       TendstoUniformlyOn wW w atTop (Icc t₀ t₁) := by
   obtain ⟨A, hα, hβ, hA_apply, hmeas, hΛ, hG⟩ :=
     exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
-  have heqA := ae_add_apply_eq_of_energyFormH1 hA_apply heq
+  have heqA := (ae_add_apply_eq_iff_of_energyFormH1 hA_apply).2 heq
   refine
     HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin_eigenbasis
     (f := f) hcoercive₀ (energyFormH1L0_comm hcoeff₀ hsymm₀) W1p0.valueL_injective
@@ -212,8 +214,8 @@ weak time derivative `u_S' ∈ L²(t₀, t₁; S*)`, and
 `u_S'(t)(k) + a_t(u_S(t), k) = f(t)(k)` for every `k ∈ S`, for almost every `t`,
 
 where `a_t` is the energy form of `L(t)`. With `α = λ / 2` and `κ = λ / 2 + |γ| + β² / (2 λ)` the
-Gårding constants of `L(t)`, where `‖b‖ ≤ β` and `‖c‖ ≤ γ`, it satisfies for every `t ∈ [t₀, t₁]`
-the energy estimate
+Gårding constants of `L(t)`, where `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere, it satisfies for every
+`t ∈ [t₀, t₁]` the energy estimate
 
 `‖u_S(t)‖²_{L²(Ω)} + α ∫_{t₀}^t ‖u_S‖²_{H¹₀(Ω)}`
 `  ≤ exp (2 κ (t - t₀)) (‖x‖²_{L²(Ω)} + α⁻¹ ∫_{t₀}^t ‖f‖²_{H⁻¹(Ω)})`,
@@ -228,11 +230,9 @@ theorem exists_galerkinSolution_and_norm_sq_add_mul_integral_le_energyFormH1 [De
     (hc : AEStronglyMeasurable (Function.uncurry c)
       ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
     (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
-    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
     {f : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} (hf : MemLp f 2 (volume.restrict (Ioo t₀ t₁)))
     (S : Submodule ℝ (W1p0 mu Omega 2)) [FiniteDimensional ℝ S] (x : S) :
     ∃ (uS : ℝ → S) (uS' : ℝ → StrongDual ℝ S), ContinuousOn uS (Icc t₀ t₁) ∧ uS t₀ = x ∧
@@ -281,11 +281,9 @@ theorem exists_galerkinSolution_and_tendsto_integral_norm_sub_sq_and_tendstoUnif
     (hc : AEStronglyMeasurable (Function.uncurry c)
       ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
     (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
-    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
     (hcoeff₀ : MemLp (fun x ↦ energyIntegrand (a₀ x) (b₀ x) (c₀ x)) ⊤ (mu.restrict Omega))
     (hcoercive₀ : IsCoercive (energyFormH1L0 hcoeff₀))
     (hsymm₀ : ∀ u v : W1p0 mu Omega 2,

@@ -415,6 +415,17 @@ theorem bijOn_diagonalSimpleRootIndex_gspBase :
       obtain ⟨i, rfl⟩ := (mem_gspBase_support n p).mp hp
       exact ⟨i, trivial, rfl⟩⟩
 
+/-- **The positive roots of `GSp₂ₙ` are those of `Sp₂ₙ`**: the root of `GSp₂ₙ` with index `p` is
+positive for `TauCeti.gspBase` exactly when the root of `Sp₂ₙ` with index `p` is positive for
+`TauCeti.Symplectic.diagonalRootBase`. -/
+@[simp]
+theorem gspBase_isPos_iff (p : GLSymplecticFin.RootSubgroupIndex n) :
+    (gspBase.{u} n).IsPos p ↔ (Symplectic.diagonalRootBase.{u} n).IsPos p :=
+  (Symplectic.diagonalRootBase.{u} n).isPos_iff_of_reflectionPerm_eq (gspBase n)
+    (Finset.ext fun p ↦ (mem_gspBase_support n p).trans
+      (Symplectic.mem_diagonalRootBase_support p).symm)
+    (fun i j ↦ by rw [gspRootDatum_reflectionPerm]) p
+
 end Odd
 
 /-! ### The even general spin group and the general special orthogonal group -/

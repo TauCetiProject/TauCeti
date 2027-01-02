@@ -206,9 +206,9 @@ theorem affineMap_affineMap (μ : ProbabilityMeasure ℝ) (a b c d : ℝ) :
 is. -/
 theorem isDegenerate_affineMap_iff (μ : ProbabilityMeasure ℝ) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     IsDegenerate (affineMap μ a b : Measure ℝ) ↔ IsDegenerate (μ : Measure ℝ) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.map (f := fun x ↦ a * x + b) (by fun_prop)⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.map fun x ↦ a * x + b⟩
   -- The map `y ↦ a⁻¹ * y - a⁻¹ * b` undoes the affine map.
-  have := h.map (f := fun y ↦ a⁻¹ * y + -(a⁻¹ * b)) (by fun_prop)
+  have := h.map fun y ↦ a⁻¹ * y + -(a⁻¹ * b)
   rwa [← toMeasure_affineMap, affineMap_affineMap, inv_mul_cancel₀ ha, add_neg_cancel,
     affineMap_one_zero] at this
 

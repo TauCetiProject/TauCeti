@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.Lift
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
 

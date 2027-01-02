@@ -339,6 +339,15 @@ theorem mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd {S : Type*} [Comm
     Submodule.mem_smul_pointwise_iff_exists]
   simp [Algebra.smul_def, dvd_iff_exists_eq_mul_right, eq_comm]
 
+/-- An ideal `J` of an `R`-algebra `S` contains `(π)^n • ⊤` exactly when it contains the image of
+`π ^ n`. -/
+theorem span_singleton_pow_smul_top_le_restrictScalars_iff {S : Type*} [CommSemiring S]
+    [Algebra R S] {π : R} {n : ℕ} {J : Ideal S} :
+    span {π} ^ n • (⊤ : Submodule R S) ≤ J.restrictScalars R ↔ algebraMap R S π ^ n ∈ J := by
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd,
+    Submodule.restrictScalars_mem]
+  exact ⟨fun h ↦ h dvd_rfl, fun h _ hx ↦ J.mem_of_dvd hx h⟩
+
 /-- On an `R`-algebra `S`, membership in `(p)^n • ⊤` for a natural number `p` is divisibility by
 `p ^ n` in `S`. -/
 theorem mem_span_natCast_pow_smul_top_iff {S : Type*} [CommSemiring S] [Algebra R S] (p n : ℕ)

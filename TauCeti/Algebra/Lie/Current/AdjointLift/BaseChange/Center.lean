@@ -142,7 +142,6 @@ theorem baseChangeLoopCompletedEnvelopingAut_tmul_of_mem_center
     (s : S) {z : Û} (hz : z ∈ Subalgebra.center R Û) :
     baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g (s ⊗ₜ z) = s ⊗ₜ z :=
   baseChangeLoopCompletedEnvelopingAut_apply_eq_self_of_mem_center hΦ hΦs a hperfect hg
-    (Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
-      Algebra.TensorProduct.tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · s)) hz)
+    (Algebra.TensorProduct.tmul_mem_center_baseChange s hz)
 
 end TauCeti.CurrentAlgebra

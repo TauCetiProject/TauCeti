@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
+import TauCeti.Geometry.Manifold.Density.Positivity
+import TauCeti.Geometry.Manifold.Density.TopForm
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 
 /-!
@@ -22,7 +24,9 @@ the orientation it defines (`TauCeti.integralTopForm_ofTopForm_pos`).
 
 These statements need positive degree. A zero-dimensional tangent space has a unique basis, and its
 orientation may be the opposite of the given one; the hypothesis on positively oriented bases is
-then vacuous at that point, where the form contributes its value with a negative sign.
+then vacuous at that point, where the form contributes its value with a negative sign. For the
+orientation defined by a nowhere-vanishing continuous top form `φ` the signs agree, and `∫_M f·φ` is
+nonnegative for `f ≥ 0` in every dimension (`TauCeti.integralTopForm_ofTopForm_smul_nonneg`).
 
 ## Main results
 
@@ -34,6 +38,8 @@ then vacuous at that point, where the form contributes its value with a negative
 * `TauCeti.integralTopForm_smul_nonneg`, `TauCeti.integralTopForm_smul_mono_of_compactSpace`:
   against a top form that is nonnegative on positively oriented bases, `∫_M f·φ` is nonnegative
   for `f ≥ 0`, and on a compact manifold it is monotone in continuous `f` when `φ` is `C^n`.
+* `TauCeti.integralTopForm_ofTopForm_smul_nonneg`: in every dimension, including zero, `∫_M f·φ` is
+  nonnegative for `f ≥ 0` and the orientation defined by the nowhere-vanishing top form `φ`.
 
 ## Implementation notes
 
@@ -244,6 +250,19 @@ theorem integralTopForm_smul_nonneg [NeZero k] (o : Manifold.Orientation I M (Fi
   integralTopForm_nonneg o fun x c hc ↦ by
     rw [_root_.smul_apply, smul_eq_mul]
     exact mul_nonneg (hf x) (hφ x c hc)
+
+/-- **Nonnegativity against a nowhere-vanishing top form**, for the orientation it defines. In every
+dimension, including zero, if `φ` is a nowhere-vanishing continuous top form, then `∫_M f·φ ≥ 0`
+for every nonnegative function `f`. No regularity or support condition on `f` is needed, since the
+integral is zero for nonintegrable forms. -/
+theorem integralTopForm_ofTopForm_smul_nonneg (hk : Module.finrank ℝ E = k) {φ : RoughForm I M ℝ k}
+    (hφ : IsSmoothForm I 0 φ) (h0 : ∀ x, φ x ≠ 0) {f : M → ℝ} (hf : ∀ x, 0 ≤ f x) :
+    0 ≤ integralTopForm (Manifold.Orientation.ofTopForm hk φ hφ h0) (fun x ↦ f x • φ x) := by
+  -- The density of `φ` for the orientation it defines is `|φ|`.
+  rw [integralTopForm_eq_integralDensity, RoughForm.toDensity_fun_smul]
+  refine integralDensity_nonneg fun x c ↦ ?_
+  rw [Density.smul_apply, smul_eq_mul, RoughForm.toDensity_ofTopForm_apply hk hφ h0]
+  exact mul_nonneg (hf x) (abs_nonneg _)
 
 /-- **Monotonicity against a fixed top form.** On a compact oriented manifold of positive
 dimension, if a `C^n` top form `φ` is nonnegative on every positively oriented tangent basis,

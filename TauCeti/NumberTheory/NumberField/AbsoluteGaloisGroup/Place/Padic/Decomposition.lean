@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
+public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.FieldTheory.Galois.Profinite
@@ -16,11 +17,13 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Decomposition groups of places above `p` as subgroups of `Gal(ℚ_pᵃˡᵍ/ℚ_p)`
 
-Let `K` be a field, `Ω` an algebraic closure of `K`, `e : Ω →+* PadicAlgCl p` an embedding, and
+Let `K` be a field, `Ω` a solvably closed normal extension of `K`, for instance an algebraic closure
+of `K` or its maximal solvable extension, `e : Ω →+* PadicAlgCl p` an embedding, and
 `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induces. For a number field `K`, every place of `Ω`
 above a prime of `K` over `p` is of this form
 (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`). Write `D_A ≤ Gal(Ω/K)` for
@@ -31,7 +34,8 @@ of `K` at the prime induced by `e`.
 An element `g ∈ U` maps `e(Ω)` to itself, because `Ω/K` is normal, and so restricts along `e` to
 `TauCeti.PadicAlgCl.restrictFixingSubgroup K e g ∈ Gal(Ω/K)`; it lies in `D_A` because `g`
 preserves the norm of `ℚ_pᵃˡᵍ`. Restriction is injective because `e(Ω)` is dense in `ℚ_pᵃˡᵍ`, and
-it is onto `D_A`: an element of `D_A` fixes every point of `Ω` whose image lies in the closure of
+this uses only that `Ω` is solvably closed (`RingHom.denseRange_padicAlgCl`). It is onto `D_A`: an
+element of `D_A` fixes every point of `Ω` whose image lies in the closure of
 `e(K)`, and the fixed field of the image of `U` consists of such points. As `U` is compact,
 restriction is an isomorphism of topological groups, and its inverse
 `j = TauCeti.PadicAlgCl.decompositionSubgroupEquiv K e` satisfies `j(g)(e x) = e(g x)`. For a
@@ -53,8 +57,9 @@ completion, compatibly with `e`.
   decomposition group fixes every point whose image lies in the closure of `e(K)`.
 * `TauCeti.PadicAlgCl.range_restrictFixingSubgroup`: restriction is onto the decomposition group.
 * `TauCeti.PadicAlgCl.decompositionSubgroupEquiv_apply_apply`: `j(g)(e x) = e(g x)`.
-* `TauCeti.PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv`: for a number field `K`, `j` is
-  an open embedding into `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.
+* `TauCeti.PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv`: if `ℚ_p(e(K))` is finite over
+  `ℚ_p`, for instance for a number field `K`, then `j` is an open embedding into
+  `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.
 * `TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff` and
   `TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff_of_denseRange`: the image of `j` consists
   of the automorphisms fixing `e(K)` pointwise, equivalently the image of any continuous map from a
@@ -63,7 +68,7 @@ completion, compatibly with `e`.
 ## Provenance
 
 The statements are the counterparts, for Mathlib's decomposition subgroups
-`ValuationSubring.decompositionSubgroup` and for any algebraic closure of any field, of
+`ValuationSubring.decompositionSubgroup` and any solvably closed normal extension of any field, of
 `New.exists_inducesPlace`, `New.GaloisRep.InducesPlace` and
 `New.smul_eq_self_of_mem_decompGroup_of_mem_closure` in
 leanprover-community/riemann-hypothesis at commit bc0e48a9c6
@@ -168,9 +173,9 @@ theorem restrictFixingSubgroup_mem_decompositionSubgroup (e : Ω →+* PadicAlgC
     simp only [ValuationSubring.mem_comap, mem_integerValuationSubring,
       restrictFixingSubgroup_apply, AlgEquiv.norm_apply]
 
-/-- Restriction along an embedding of an algebraically closed field is injective, since the image
+/-- Restriction along an embedding of a solvably closed field is injective, since the image
 of the embedding is dense. -/
-theorem restrictFixingSubgroup_injective [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p) :
+theorem restrictFixingSubgroup_injective [IsSolvablyClosed Ω] (e : Ω →+* PadicAlgCl p) :
     Function.Injective (restrictFixingSubgroup K e) := fun g g' h ↦ by
   refine Subtype.ext (AlgEquiv.ext fun y ↦ congrFun ((RingHom.denseRange_padicAlgCl e).equalizer
     (AlgEquiv.continuous_padicAlgCl _)
@@ -222,26 +227,19 @@ theorem range_restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
     rintro ⟨g, hg⟩
     rw [Subgroup.smul_def, AlgEquiv.smul_def, ← restrictFixingSubgroup_apply K e ⟨g, hg⟩]
     exact congrArg e (hx ⟨_, ⟨g, hg⟩, rfl⟩)
-  -- `ℚ_p(e(K))` lies in the closure of `e(K)`, a subfield containing `ℚ_p`
+  -- `ℚ_p(e(K))` lies in the closure of `e(K)`
   let k := e.comp (algebraMap K Ω)
-  have hℚ (y : ℚ_[p]) : algebraMap ℚ_[p] (PadicAlgCl p) y ∈ k.fieldRange.topologicalClosure :=
-    map_mem_closure (by fun_prop) (Padic.denseRange_ratCast p y) <| by
-      rintro _ ⟨q, rfl⟩
-      rw [SetLike.mem_coe, map_ratCast]
-      exact SubfieldClass.ratCast_mem k.fieldRange q
-  have hT : M ≤ k.fieldRange.topologicalClosure.toIntermediateField hℚ :=
-    adjoin_le_iff.mpr fun _ hy ↦ subset_closure (by rwa [RingHom.coe_fieldRange])
-  -- the carrier of `Subfield.topologicalClosure` is the closure of the carrier
-  have h : e x ∈ closure (k.fieldRange : Set (PadicAlgCl p)) := hT hM
-  rwa [RingHom.coe_fieldRange] at h
+  have h := k.fieldRange.adjoin_padic_le_topologicalClosure (p := p)
+    (by rwa [IntermediateField.mem_toSubfield, RingHom.coe_fieldRange, RingHom.coe_comp])
+  rwa [← SetLike.mem_coe, Subfield.coe_topologicalClosure, RingHom.coe_fieldRange] at h
 
 section Decomposition
 
-variable [IsAlgClosed Ω]
+variable [IsSolvablyClosed Ω]
 
 /-- **The decomposition group at a place of `Ω` above `p` as a subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.**
-For an embedding `e : Ω →+* PadicAlgCl p` of an algebraic closure `Ω` of `K` (a normal,
-algebraically closed extension), the decomposition group of the place `e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` is
+For an embedding `e : Ω →+* PadicAlgCl p` of a solvably closed normal extension `Ω` of `K`,
+the decomposition group of the place `e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` is
 isomorphic, as a topological group, to the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)`; the
 isomorphism `j` satisfies `j(g)(e x) = e(g x)`
 (`TauCeti.PadicAlgCl.decompositionSubgroupEquiv_apply_apply`). It is the inverse of
@@ -288,9 +286,10 @@ instance finiteDimensional_adjoin_range [NumberField K] (e : Ω →+* PadicAlgCl
     FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))) :=
   (e.comp (algebraMap K Ω)).finiteDimensional_intermediateFieldAdjoin_range
 
-/-- For a number field `K`, the decomposition group of the place induced by `e` embeds in
-`Gal(ℚ_pᵃˡᵍ/ℚ_p)` as an open subgroup. -/
-theorem isOpenEmbedding_decompositionSubgroupEquiv [NumberField K] (e : Ω →+* PadicAlgCl p) :
+/-- If `ℚ_p(e(K))` is finite over `ℚ_p`, for instance if `K` is a number field, then the
+decomposition group of the place induced by `e` embeds in `Gal(ℚ_pᵃˡᵍ/ℚ_p)` as an open subgroup. -/
+theorem isOpenEmbedding_decompositionSubgroupEquiv (e : Ω →+* PadicAlgCl p)
+    [FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω)))] :
     IsOpenEmbedding fun g ↦
       (decompositionSubgroupEquiv K e g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
   (fixingSubgroup_isOpen _).isOpenEmbedding_subtypeVal.comp

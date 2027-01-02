@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
@@ -30,14 +31,16 @@ Two elements of `G(K)` that are conjugate over an extension of `K` need not be c
 For a strongly regular `g` the obstruction is a class in the Galois cohomology of the torus
 `T = Z_G(g)`. More precisely, the torus is smooth, so `g` and `g'` are conjugate by an element `x`
 of `G(L)` for some finite Galois extension `L` of `K`, and the obstruction is the class of the
-cocycle `γ ↦ x⁻¹ * γ(x)` with values in `T(L)`. If `K` is the fraction field of a complete discrete
-valuation ring with algebraically closed residue field, Steinberg's theorem says that this class is
-trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any characteristic, and
-`G` need not be reductive or connected.
+cocycle `γ ↦ x⁻¹ * γ(x)` with values in `T(L)`. If `K` is the fraction field of a henselian discrete
+valuation ring with algebraically closed residue field, this class is trivial by a theorem of
+Steinberg, for perfect `K`, and of Borel and Springer in general. Then `g` and `g'` are conjugate in
+`G(K)`. The field `K` may have any characteristic, and `G` need not be reductive or connected.
 
 ## Main definitions
 
 * `WithConv.IsStronglyRegular`: strongly regular elements.
+* `WithConv.IsStronglyRegular.centralizerTorus`: the centralizer of a strongly regular element, as
+  an object of the category of tori.
 
 ## Main results
 
@@ -47,16 +50,20 @@ trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any c
   over an algebraic closure.
 * `WithConv.IsStronglyRegular.pointsBaseChange`: strongly regular elements stay strongly regular
   over an extension of the base field.
-* `WithConv.IsStronglyRegular.isConj_of_isConj_mapValue`: over the fraction field of a complete
+* `WithConv.IsStronglyRegular.isConj_of_isConj_mapValue`: over the fraction field of a henselian
   discrete valuation ring with algebraically closed residue field, an element that becomes conjugate
   to a strongly regular one over some extension is conjugate to it.
 * `WithConv.IsStronglyRegular.isConj_mapValue_iff`: the same statement for a strongly regular
   element defined over a subfield.
+* `WithConv.IsStronglyRegular.isConj_mapValue_of_isConj_mapValue`: two elements over the subfield
+  that become conjugate over some extension of it are conjugate over the fraction field.
 
 ## References
 
 * R. Steinberg, *Regular elements of semisimple algebraic groups*, Publ. Math. IHÉS 25 (1965),
   49–80.
+* A. Borel and T. A. Springer, *Rationality properties of linear algebraic groups II*, Tôhoku
+  Math. J. 20 (1968), 443–497, §8.6.
 * R. Kottwitz, *Rational conjugacy classes in reductive groups*, Duke Math. J. 49 (1982), 785–806.
 * D. Hansen, T. Kaletha, J. Weinstein, *On the Kottwitz conjecture for local shtuka spaces*,
   Forum Math. Pi 10 (2022), Lemma 3.2.1.
@@ -134,6 +141,15 @@ variable (hg : IsStronglyRegular g)
 
 include hg
 
+/-- The centralizer of a strongly regular element, as an object of the category of tori. Its
+coordinate ring is by definition the quotient `CommHopfAlgCat.quotient` of `H` by the Hopf ideal
+`HopfIdeal.pointCentralizer {g}`. The definition is exposed so that statements about this quotient
+and statements about the torus can be combined. -/
+@[expose] noncomputable def centralizerTorus : TorusCommHopfAlgCat K :=
+  ⟨FiniteTypeCommHopfAlgCat.quotient
+    ⟨.of K H, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
+    (HopfIdeal.pointCentralizer {g}), isStronglyRegular_def.1 hg⟩
+
 /-- The centralizer of a strongly regular element is smooth. -/
 theorem smooth_quotient_pointCentralizer :
     Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {g}).toIdeal) :=
@@ -150,12 +166,12 @@ theorem isSemisimplePoint_mapValue :
     (AlgebraicClosure K)).ge (Subgroup.mem_centralizer_singleton_iff.2 rfl)
   exact ht ▸ ((geometricallySemisimplePointsCommHopfAlgProperty_iff K _).1 hss t).mapDomain _
 
-/-- **Conjugacy over an extension implies conjugacy.** Let `K` be the fraction field of a complete
+/-- **Conjugacy over an extension implies conjugacy.** Let `K` be the fraction field of a henselian
 discrete valuation ring `R` with algebraically closed residue field. If `g` is strongly regular and
 is conjugate to `g'` over some nonzero `K`-algebra `A`, for instance an algebraic closure of `K`,
 then `g` and `g'` are conjugate in `G(K)`. -/
 theorem isConj_of_isConj_mapValue (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R K]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
     [IsFractionRing R K] (A : Type v) [CommRing A] [Nontrivial A] [Algebra K A]
     (h : IsConj (mapValue (Algebra.ofId K A) g) (mapValue (Algebra.ofId K A) g')) :
     IsConj g g' := by
@@ -166,12 +182,12 @@ theorem isConj_of_isConj_mapValue (R : Type*) [CommRing R] [IsDomain R] [IsDiscr
     (hg.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField R) h
 
 /-- **Conjugacy over an extension, for an element defined over a subfield.** Let `L` be an extension
-of `K` that is the fraction field of a complete discrete valuation ring `R` with algebraically
+of `K` that is the fraction field of a henselian discrete valuation ring `R` with algebraically
 closed residue field, and let `A` be a nonzero `L`-algebra. If `g` in `G(K)` is strongly regular, an
 element `x` of `G(L)` is conjugate to `g` over `A` exactly when it is conjugate to `g` over `L`. -/
 theorem isConj_mapValue_iff {L : Type u} [Field L] [Algebra K L]
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R L]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R L]
     [IsFractionRing R L] (A : Type v) [CommRing A] [Nontrivial A] [Algebra K A] [Algebra L A]
     [IsScalarTower K L A] {x : WithConv (H →ₐ[K] L)} :
     IsConj (mapValue (Algebra.ofId K A) g) (mapValue (IsScalarTower.toAlgHom K L A) x) ↔
@@ -190,6 +206,21 @@ theorem isConj_mapValue_iff {L : Type u} [Field L] [Algebra K L]
   refine e.isConj_apply_iff.1 ((heg ▸ hg.pointsBaseChange L).isConj_of_isConj_mapValue R A ?_)
   rw [he, he, MulEquiv.isConj_apply_iff, hgA]
   exact h
+
+/-- **Two rational points that are conjugate over some extension are conjugate over `L`**, if `g` is
+strongly regular and `L` is an extension of `K` that is the fraction field of a henselian discrete
+valuation ring `R` with algebraically closed residue field. The extension is an arbitrary nonzero
+`K`-algebra `A`, which need not contain `L`. -/
+theorem isConj_mapValue_of_isConj_mapValue (L : Type u) [Field L] [Algebra K L]
+    (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R L]
+    [IsFractionRing R L] (A : Type v) [CommRing A] [Nontrivial A] [Algebra K A]
+    (h : IsConj (mapValue (Algebra.ofId K A) g) (mapValue (Algebra.ofId K A) g')) :
+    IsConj (mapValue (Algebra.ofId K L) g) (mapValue (Algebra.ofId K L) g') := by
+  have := hg.smooth_quotient_pointCentralizer
+  refine (hg.isConj_mapValue_iff R (AlgebraicClosure L)).1 ?_
+  rw [mapValue_mapValue_ofId]
+  exact HopfAlgebra.isConj_mapValue_of_isSepClosed A h (AlgebraicClosure L)
 
 end IsStronglyRegular
 

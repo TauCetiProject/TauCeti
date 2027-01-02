@@ -31,6 +31,8 @@ vectors.
 
 * `Representation.coindV_val_mul_of_le_stabilizer`: for a `K`-fixed vector `f` of
   `σ.coind H.subtype`, `f (h * k) = σ h (f 1)` for `h ∈ H` and `k ∈ K`.
+* `Representation.coindV_apply_val_of_le_stabilizer`: the value at `g` of a `K`-fixed vector of
+  `σ.coind H.subtype` is fixed by `H ∩ g K g⁻¹`.
 * `Representation.coindV_eq_of_val_one_eq`: under `H * K = G`, a `K`-fixed vector of
   `σ.coind H.subtype` is uniquely determined by its value at `1`.
 * `Representation.exists_coindV_le_stabilizer_val_eq`: for any `g : G`, every vector of `W` fixed by
@@ -78,6 +80,16 @@ theorem coindV_val_mul_of_le_stabilizer {f : σ.coindV H.subtype}
   have hk' : f.val k = f.val 1 := by
     simpa [coe_coind_apply] using congrArg (fun g : σ.coindV H.subtype ↦ g.val 1) (hf hk)
   simpa [hk'] using f.property h k
+
+/-- The value at `g` of a `K`-fixed vector of `σ.coind H.subtype` is fixed by `H ∩ g K g⁻¹`.
+Conversely, every vector fixed by `H ∩ g K g⁻¹` is such a value
+(`Representation.exists_coindV_le_stabilizer_val_eq`). -/
+theorem coindV_apply_val_of_le_stabilizer {f : σ.coindV H.subtype}
+    (hf : K ≤ (σ.coind H.subtype).stabilizer f) (g : G) {h : H} (hh : g⁻¹ * h * g ∈ K) :
+    σ h (f.val g) = f.val g := by
+  have hg := congrArg (fun f : σ.coindV H.subtype ↦ f.val g) (mem_stabilizer.1 (hf hh))
+  simp only [coe_coind_apply, mul_assoc, mul_inv_cancel_left] at hg
+  exact (f.property h g).symm.trans hg
 
 /-- **Uniqueness of `K`-fixed vectors in coinduction.** Under the Iwasawa decomposition
 `H * K = G`, two `K`-fixed vectors of `σ.coind H.subtype` with the same value at `1` are equal. -/

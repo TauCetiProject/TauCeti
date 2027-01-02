@@ -15,9 +15,11 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Graded objects with a cocycle-twisted associator
 
-Let `C` be an `R`-linear monoidal category and `I` an additive monoid. Mathlib makes
+Let `C` be an `R`-linear monoidal category and `I` an additive monoid. When the coproducts below
+exist, and the tensor product of `C` preserves them and the initial object, Mathlib makes
 `GradedObject I C` a monoidal category, with `(X ⊗ Y) n = ∐_{i + j = n} X i ⊗ Y j`, and the
-associator acting on the summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` by the associator of `C`.
+associator acting on the summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` by the associator of `C`. The precise
+conditions are hypotheses of the monoidal structures in this file.
 
 Given a normalized `3`-cocycle `ω : I → I → I → Rˣ`, that is a function satisfying
 `ω (i₁ + i₂) i₃ i₄ * ω i₁ i₂ (i₃ + i₄) = ω i₂ i₃ i₄ * ω i₁ (i₂ + i₃) i₄ * ω i₁ i₂ i₃` and
@@ -27,8 +29,10 @@ triangle axiom requires, so the result is again a monoidal category, with the sa
 and unitors. The intended example is `I = Additive G` and `C = ModuleCat R` for a commutative
 ring `R`: the category of `G`-graded `R`-modules with associator twisted by `ω`, where on the free
 objects of rank one `δ_g` concentrated in a single degree the associator is multiplication by
-`ω g h j`, and whose finitely supported objects with finite projective components form the
-pointed category `Vec^ω_G`.
+`ω g h j`. Its finitely supported objects with finite projective components form the category
+`TauCeti.VecTwisted`. When `R` is a field and `G` a group, this is the pointed tensor category
+`Vec^ω_G`. Over a general commutative ring it is an analogue: the endomorphism ring of its unit is
+`R`, and a tensor category over a field `k` is required to have `End 𝟙 = k`.
 
 ## Main definitions
 
@@ -51,7 +55,8 @@ pointed category `Vec^ω_G`.
 
 ## References
 
-* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §2.3
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §2.3 (Example
+  2.3.8), Definitions 4.1.1 and 5.11.1
 * `Mathlib/CategoryTheory/GradedObject/Monoidal.lean` (Joël Riou, Kim Morrison), whose
   construction of the associator and proof of the pentagon axiom are followed here, with scalars
   pulled out through `MonoidalLinear`.
@@ -474,7 +479,8 @@ open CategoryTheory.GradedObject CategoryTheory.GradedObject.Monoidal
 variable {I : Type*} [AddMonoid I] {R : Type*} [CommSemiring R]
 
 /-- The category of `I`-graded objects of `C`, with the monoidal structure whose associator is
-twisted by the normalized `3`-cocycle `c`. The intended example is `I = Additive G` and
+twisted by the normalized `3`-cocycle `c`, under the hypotheses of
+`TwistedGradedObject.instMonoidalCategory`. The intended example is `I = Additive G` and
 `C = ModuleCat R` for a commutative ring `R`, the category of `G`-graded `R`-modules with
 associator twisted by `c`. -/
 @[expose]

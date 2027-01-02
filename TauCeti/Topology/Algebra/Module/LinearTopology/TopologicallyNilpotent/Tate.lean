@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Basic
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.LaurentSeries
+import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Basic
 
 /-!
 # Topologically nilpotent endomorphisms of Tate modules
@@ -57,20 +58,8 @@ theorem Filter.HasBasis.isTopologicallyNilpotent_iff_isTateLattice {R M : Type*}
     T.IsTopologicallyNilpotent ↔ ∀ L L' : Submodule R M, L.IsTateLattice → L'.IsTateLattice →
       ∀ᶠ n : ℕ in atTop, L'.map ((T ^ n : M →L[R] M) : M →ₗ[R] M) ≤ L := by
   refine ⟨fun hT L L' hL hL' ↦ ?_, fun h ↦ isTopologicallyNilpotent_iff.mpr fun m ↦ ?_⟩
-  · -- `Tⁿ` maps some open `V` into `L`, and `L'` is finitely generated modulo `V`.
-    obtain ⟨V, hV, hVL⟩ := hb.mem_iff.mp
-      (hT.eventually_forall_pow_apply_mem (hL.isOpen.mem_nhds L.zero_mem))
-    obtain ⟨s, hs⟩ := hL'.fg_map_mkQ hV.isOpen
-    have hsL : ∀ᶠ n : ℕ in atTop,
-        ∀ q ∈ s, q ∈ (L.comap (T ^ n : M →L[R] M).toLinearMap).map V.mkQ := by
-      refine (Finset.eventually_all s).mpr fun q _ ↦ ?_
-      obtain ⟨m, rfl⟩ := V.mkQ_surjective q
-      filter_upwards [(hT.tendsto_pow_apply m).eventually (hL.isOpen.mem_nhds L.zero_mem)] with n hn
-      exact Submodule.mem_map_of_mem hn
-    filter_upwards [hsL] with n hn
-    have hle := hs ▸ Submodule.span_le.mpr hn
-    rw [LinearMap.map_le_map_iff, Submodule.ker_mkQ, sup_eq_left.mpr fun m hm ↦ hVL hm n] at hle
-    exact Submodule.map_le_iff_le_comap.mpr hle
+  · have := IsLinearTopology.mk_of_hasBasis R hb
+    exact hT.eventually_map_pow_le (fun V hV ↦ hL'.fg_map_mkQ hV) hL.isOpen
   · -- Some lattice `L'` contains `m`, and it is a neighbourhood of `m`.
     obtain ⟨L₀, hL₀, -⟩ := hb.mem_iff.mp univ_mem
     have hL' := hL₀.sup_of_fg (Submodule.fg_span_singleton m)

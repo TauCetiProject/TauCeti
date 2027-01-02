@@ -17,12 +17,14 @@ instance, for a module of `𝔽₂`-valued cochains regarded over `ℤ`; it is h
 cancel in sign-free constructions on tensor powers. Over a single index, the tensor product is its
 one factor: factorwise maps are their component there, and every element of a tensor power is a
 pure tensor. Reindexing a tensor over a sum `ι ⊕ ι₂` along a sum of two bijections reindexes the
-two blocks of `PiTensorProduct.tmulEquiv` separately.
+two blocks of `PiTensorProduct.tmulEquiv` separately. A nonzero tensor product contains a nonzero
+pure tensor.
 
 ## Main results
 
 * `PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero`: a scalar that annihilates one factor
   annihilates every element of the indexed tensor product.
+* `PiTensorProduct.exists_tprod_ne_zero`: a nonzero tensor product contains a nonzero pure tensor.
 * `PiTensorProduct.reindex_sumCongr_tmulEquiv`: reindexing along a sum of bijections acts block by
   block on `PiTensorProduct.tmulEquiv`.
 * `PiTensorProduct.subsingletonEquiv_map`: over a single index, a factorwise map is its component
@@ -57,6 +59,14 @@ theorem smul_eq_zero_of_forall_smul_eq_zero (x : ⨂[R] i, M i) (i : ι) {r : R}
     rw [update_eq_self, hr, MultilinearMap.map_update_zero, RingHom.id_apply] at h
     rw [smul_comm, ← h, smul_zero]
   | add x y hx hy => rw [smul_add, hx, hy, add_zero]
+
+variable (R M) in
+/-- A nonzero tensor product, over any index type, contains a nonzero pure tensor. -/
+theorem exists_tprod_ne_zero [Nontrivial (⨂[R] i, M i)] :
+    ∃ v : ∀ i, M i, tprod R v ≠ 0 := by
+  by_contra! h
+  exact top_ne_bot (span_tprod_eq_top.symm.trans
+    (Submodule.span_eq_bot.2 (by rintro _ ⟨v, rfl⟩; exact h v)))
 
 /-- Reindexing a tensor over `ι ⊕ ι₂` along a sum of two bijections reindexes the two blocks of
 `tmulEquiv` separately. -/

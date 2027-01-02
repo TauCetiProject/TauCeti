@@ -19,7 +19,9 @@ This file develops the coefficient projections of twisted singular chains: exten
 coefficients (`twistedChainComplex_ext_coeff`), finite support
 (`finite_support_twistedChainComplexCoeff`), finite-sum reconstruction
 (`sum_ιTwistedChainComplex_twistedChainComplexCoeff`,
-`finsum_ιTwistedChainComplex_twistedChainComplexCoeff`), preservation of support under the
+`finsum_ιTwistedChainComplex_twistedChainComplexCoeff`), the total coefficient of the single
+simplex chains of an arbitrary family of coefficients
+(`finsum_twistedChainComplexCoeff_ιTwistedChainComplex_support`), preservation of support under the
 boundary map (`range_simplexMap_subset_of_twistedChainComplexCoeff_d_ne_zero`), and compatibility
 with the chain map induced by an injective continuous map
 (`twistedChainComplexMap_f_comp_twistedChainComplexCoeff`).
@@ -179,6 +181,23 @@ lemma finsum_ιTwistedChainComplex_twistedChainComplexCoeff (y : (twistedChainCo
     finsum_eq_single _ ρ fun σ hσ ↦
       twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L hσ _,
     twistedChainComplexCoeff_ιTwistedChainComplex_apply]
+
+/-- For a family `c` of coefficients on the `k`-simplices, possibly nonzero on infinitely many of
+them, the chains supported on single simplices with the nonzero coefficients of `c` have total
+coefficient `c ρ` on each simplex `ρ`. -/
+lemma finsum_twistedChainComplexCoeff_ιTwistedChainComplex_support
+    (c : ∀ σ : (TopCat.toSSet.obj X) _⦋k⦌, L.obj (initialVertex σ))
+    (ρ : (TopCat.toSSet.obj X) _⦋k⦌) :
+    ∑ᶠ i : {σ // c σ ≠ 0}, (twistedChainComplexCoeff L ρ).hom
+      ((ιTwistedChainComplex L k i.val).hom (c i.val)) = c ρ := by
+  by_cases hρ : c ρ = 0
+  · rw [hρ, finsum_eq_zero_of_forall_eq_zero fun i ↦
+      twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L
+        (fun h ↦ i.property (h ▸ hρ)) _]
+  · rw [finsum_eq_single _ ⟨ρ, hρ⟩ fun i hi ↦
+      twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L
+        (fun h ↦ hi (Subtype.ext h)) _]
+    exact twistedChainComplexCoeff_ιTwistedChainComplex_apply L ρ (c ρ)
 
 /-- The coefficient on a `k`-simplex `ρ` of the boundary of a chain supported on a
 `(k + 1)`-simplex `σ` vanishes unless `ρ` is a face of `σ`. -/
