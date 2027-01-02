@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.Prod
 import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
@@ -77,6 +78,8 @@ Haar measure on any of them is right invariant.
   `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_unipotent`: the group
   `M(𝔸_K) ⊆ G(𝔸_K)` is unimodular for a closed subgroup `M` that is connected reductive or
   unipotent.
+* `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_mem_range_diagonal`: for
+  any closed subgroup `M`, the modular character of `M(𝔸_K) ⊆ G(𝔸_K)` is trivial on rational points.
 
 ## References
 
@@ -256,6 +259,29 @@ theorem modularCharacter_quotientPointsSubgroup_eq_one_of_unipotent
   ext1 x
   rw [modularCharacter_quotientPointsSubgroup_eq_adjointModulus,
     adjointModulus_eq_one_of_unipotent hJ, one_apply, one_apply, Units.val_one]
+
+/-- The modular character of the adelic points of a closed subgroup is trivial on rational
+points. -/
+theorem modularCharacter_quotientPointsSubgroup_eq_one_of_mem_range_diagonal
+    {x : quotientPointsSubgroup P J (.of K (AdeleRing (𝓞 K) K))}
+    (hx : (x : AdelicPoints (𝓞 K) K P) ∈ (diagonal (𝓞 K) K P).range) :
+    modularCharacter x = 1 := by
+  obtain ⟨γ, hγ⟩ := hx
+  have hγJ : γ ∈ quotientPointsSubgroup P J (.of K K) :=
+    (diagonal_mem_quotientPointsSubgroup_iff J γ).1 (hγ ▸ x.property)
+  -- `γ` is the image of a rational point `γ'` of the affine group `M`.
+  let γ' := liftQuotientPoint P J (.of K K) γ
+    ((mem_quotientPointsSubgroup_iff P J (.of K K) γ).1 hγJ)
+  have hγ' : BialgHom.mapDomain (CommHopfAlgCat.mkQuotient P J).hom γ' = γ :=
+    quotientPointsHom_liftQuotientPoint P J (.of K K) γ _
+  have hx' : (PointTopology.quotientPointsSubgroupContinuousMulEquiv (AdeleRing (𝓞 K) K) P J).symm
+      x = diagonal (𝓞 K) K (CommHopfAlgCat.quotient P J) γ' := by
+    rw [ContinuousMulEquiv.symm_apply_eq]
+    apply Subtype.ext
+    rw [PointTopology.coe_quotientPointsSubgroupContinuousMulEquiv_apply, coe_quotientPointsHom,
+      mapDomain_diagonal, hγ', hγ]
+  rw [modularCharacter_quotientPointsSubgroup_eq_adjointModulus, hx', adjointModulus_diagonal,
+    Units.val_one]
 
 end ClosedSubgroup
 

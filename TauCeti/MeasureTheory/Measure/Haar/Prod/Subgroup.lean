@@ -43,8 +43,8 @@ trivial on the compact subgroup `K`.
 * `Subgroup.exists_continuous_modularCharacter_smul_eq`: every continuous function on `K` invariant
   under `P ∩ K` extends to a continuous `δ_P`-equivariant function on `G`.
 * `Subgroup.integral_modularCharacter_smul_eq_modularCharacter_smul`: in terms of functions on
-  `(P ∩ K) \ K`, the measure of `K` is quasi-invariant under `G`, with cocycle `δ_P(p(k))` for
-  `k * g = p(k) κ(k)`.
+  `(P ∩ K) \ K`, the measure of `K` is quasi-invariant under `G`:
+  `∫_K δ_P(p(k)) F(κ(k)) dk = δ_G(g) ∫_K F(k) dk` for `k * g = p(k) κ(k)`.
 * `Subgroup.exists_integral_eq_smul_integral_of_modularCharacter_smul`: for two compact subgroups
   `K` and `K'` with `G = P K = P K'`, the integrals `∫_K φ dμK` and `∫_{K'} φ dμK'` are
   proportional on all continuous `δ_P`-equivariant functions `φ : G → E`.
@@ -264,8 +264,10 @@ theorem exists_continuous_modularCharacter_smul_eq {E : Type*} [NormedAddCommGro
   have hΨ_apply (x : ↥P × ↥K) : Ψ x = (modularCharacter x.1 : ℝ) • F x.2 := rfl
   -- `p * k = p' * k'` implies `k' = q * k` and `p = p' * q` with `q ∈ P ∩ K`, and `δ_P(q) = 1`.
   have hfac : Function.FactorsThrough Ψ π := fun ⟨p, k⟩ ⟨p', k'⟩ hxy ↦ by
+    rw [hπ_apply, hπ_apply] at hxy
     have hq : ((p'⁻¹ * p : ↥P) : G) = (k' * k⁻¹ : ↥K) := by
-      simpa [hπ_apply, mul_assoc, inv_mul_eq_iff_eq_mul, eq_mul_inv_iff_mul_eq] using hxy
+      push_cast
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← hxy, mul_inv_cancel_right]
     have hk : F k' = F k := by
       simpa using hFP (k' * k⁻¹) (hq ▸ (p'⁻¹ * p).property) k
     have hp : modularCharacter (p'⁻¹ * p) = 1 :=
@@ -295,7 +297,9 @@ theorem integral_modularCharacter_smul_eq_modularCharacter_smul {E : Type*} [Nor
     {g : G} {p : ↥K → ↥P} {κ : ↥K → ↥K} (hg : ∀ k : ↥K, (k : G) * g = p k * κ k) :
     ∫ k, (modularCharacter (p k) : ℝ) • F (κ k) ∂μK = (modularCharacter g : ℝ) • ∫ k, F k ∂μK := by
   obtain ⟨φ, hφ, hφP, hφK⟩ := P.exists_continuous_modularCharacter_smul_eq K hPK hF hFP
-  simpa [hg, hφP, hφK] using P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g
+  have h := P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g
+  simp_rw [hg, hφP, hφK] at h
+  exact h
 
 /-- **Proportionality of `K`- and `K'`-integrals on `δ_P`-equivariant functions**: for two compact
 subgroups `K` and `K'` with `G = P K = P K'` and Haar measures `μK`, `μK'`, there is `c > 0` such

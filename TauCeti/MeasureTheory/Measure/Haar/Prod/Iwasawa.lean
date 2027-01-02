@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.GroupTheory.Complement.Local
 public import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Complement
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
 
@@ -39,6 +41,9 @@ infinite on `K`.
 * `Subgroup.IsLocalComplement.exists_lintegral_eq_mul_lintegral_mul_mul`,
   `Subgroup.IsLocalComplement.exists_integral_eq_smul_integral_mul_mul`: the integration formula for
   nonnegative measurable functions and for integrable functions.
+* `Subgroup.IsLocalComplement.lintegral_mul_mul_mul_right_eq_modularCharacter_mul`,
+  `Subgroup.IsLocalComplement.integral_mul_mul_mul_right_eq_modularCharacter_smul`: right
+  translation by `g` multiplies the iterated integral by the modular character of `G` at `g`.
 
 ## References
 
@@ -64,9 +69,9 @@ theorem lintegral_map_mul_mul_withDensity (ν : Measure N) (μ : Measure M) (κ 
       ∫⁻ k, ∫⁻ m, w m * ∫⁻ n, f (n * m * k) ∂ν ∂μ ∂κ := by
   rw [lintegral_map hf (by fun_prop), lintegral_prod_symm _ (by fun_prop)]
   refine lintegral_congr fun k ↦ ?_
-  rw [lintegral_prod_symm _ (by fun_prop), lintegral_withDensity_eq_lintegral_mul _ hw]
-  · rfl
-  · fun_prop
+  rw [lintegral_prod_symm _ (by fun_prop), lintegral_withDensity_eq_lintegral_mul _ hw
+    (by fun_prop)]
+  simp_rw [Pi.mul_apply]
 
 /-- The integral of an integrable function against a measure `w(m) dn dm dk` in the coordinates
 `(n, m, k) ↦ n * m * k`, as an iterated integral. -/
@@ -106,7 +111,7 @@ private theorem map_mul_mul_eq (h : N.IsLocalComplement M P) (ν : Measure N) (�
   nth_rw 2 [← Measure.map_id (μ := κ)]
   rw [Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_map (by fun_prop)
     (by fun_prop)]
-  rfl
+  exact congrArg (Measure.map · _) <| funext fun x ↦ by simp
 
 /-- **Haar measure in Iwasawa coordinates**: let `G = P K` with `K` compact and `P = N ⋊ M` closed.
 Every left Haar measure of `G` is a positive multiple of `χ(m)⁻¹ dn dm dk` in the coordinates
@@ -172,5 +177,45 @@ theorem exists_integral_eq_smul_integral_mul_mul {E : Type*} [NormedAddCommGroup
     integral_map_mul_mul_withDensity ν μ κ
       (w := fun m ↦ (N.conjHaarChar (inclusion hMN m))⁻¹) (by fun_prop) hf']
   simp_rw [NNReal.coe_inv]
+
+/-- **Right translation in the Iwasawa integral** of nonnegative measurable functions: let `G = P K`
+with `K` compact and `P = N ⋊ M` closed. Right translation of `f` by `g` multiplies
+`∫_K ∫_M χ(m)⁻¹ ∫_N f(n m k) dn dm dk` by the modular character of `G` at `g`. In particular the
+iterated integral is right invariant if `G` is unimodular. -/
+theorem lintegral_mul_mul_mul_right_eq_modularCharacter_mul [LocallyCompactSpace G]
+    (h : N.IsLocalComplement M P) (hMN : M ≤ normalizer (N : Set G))
+    (hPK : (P : Set G) * (K : Set G) = univ) (ν : Measure N) (μ : Measure M) (κ : Measure K)
+    [ν.IsHaarMeasure] [μ.IsHaarMeasure] [κ.IsHaarMeasure] {f : G → ℝ≥0∞} (hf : Measurable f)
+    (g : G) :
+    ∫⁻ k, ∫⁻ m, (N.conjHaarChar (inclusion hMN m) : ℝ≥0∞)⁻¹ *
+        ∫⁻ n, f (n * m * k * g) ∂ν ∂μ ∂κ =
+      modularCharacter g * ∫⁻ k, ∫⁻ m, (N.conjHaarChar (inclusion hMN m) : ℝ≥0∞)⁻¹ *
+        ∫⁻ n, f (n * m * k) ∂ν ∂μ ∂κ := by
+  obtain ⟨c, hc, hμ⟩ := h.exists_lintegral_eq_mul_lintegral_mul_mul hMN hPK haar ν μ κ
+  rw [← ENNReal.mul_right_inj (ENNReal.coe_ne_zero.2 hc.ne') ENNReal.coe_ne_top, mul_left_comm,
+    ← hμ f hf, ← hμ (fun x ↦ f (x * g)) (by fun_prop),
+    TauCeti.lintegral_mul_right_eq_modularCharacter_mul_of_regular]
+
+/-- **Right translation in the Iwasawa integral** of integrable functions: let `G = P K` with `K`
+compact and `P = N ⋊ M` closed. Right translation of `f` by `g` multiplies
+`∫_K ∫_M χ(m)⁻¹ ∫_N f(n m k) dn dm dk` by the modular character of `G` at `g`. In particular the
+iterated integral is right invariant if `G` is unimodular. -/
+theorem integral_mul_mul_mul_right_eq_modularCharacter_smul [LocallyCompactSpace G] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (h : N.IsLocalComplement M P)
+    (hMN : M ≤ normalizer (N : Set G)) (hPK : (P : Set G) * (K : Set G) = univ) {μG : Measure G}
+    [μG.IsHaarMeasure] (ν : Measure N) (μ : Measure M) (κ : Measure K) [ν.IsHaarMeasure]
+    [μ.IsHaarMeasure] [κ.IsHaarMeasure] {f : G → E} (hf : Integrable f μG) (g : G) :
+    ∫ k, ∫ m, (N.conjHaarChar (inclusion hMN m) : ℝ)⁻¹ • ∫ n, f (n * m * k * g) ∂ν ∂μ ∂κ =
+      (modularCharacter g : ℝ) • ∫ k, ∫ m, (N.conjHaarChar (inclusion hMN m) : ℝ)⁻¹ •
+        ∫ n, f (n * m * k) ∂ν ∂μ ∂κ := by
+  obtain ⟨c, hc, hμ⟩ := h.exists_integral_eq_smul_integral_mul_mul (E := E) hMN hPK μG ν μ κ
+  have hfg : Integrable (fun x ↦ f (x * g)) μG := by
+    have hg : Integrable f (μG.map (· * g)) := by
+      rw [map_right_mul_eq_modularCharacter_smul_of_regular]
+      exact hf.smul_measure_nnreal
+    exact hg.comp_measurable (measurable_mul_const g)
+  have hI := TauCeti.integral_mul_right_eq_modularCharacter_smul_of_regular (μ := μG) f g
+  rw [hμ _ hfg, hμ f hf, smul_comm] at hI
+  exact smul_right_injective E hc.ne' hI
 
 end Subgroup.IsLocalComplement
