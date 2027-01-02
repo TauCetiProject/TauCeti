@@ -133,8 +133,8 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_connectedSp
   -- The fibre of `G` at `p` is connected, because its geometric fibre is.
   have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) := by
     have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
-    exact connectedSpace_primeSpectrum_tensorProduct_of_tensorProduct
-      (IsScalarTower.toAlgHom R p.asIdeal.ResidueField (AlgebraicClosure p.asIdeal.ResidueField))
+    exact (IsScalarTower.toAlgHom R p.asIdeal.ResidueField
+      (AlgebraicClosure p.asIdeal.ResidueField)).connectedSpace_primeSpectrum_tensorProduct
   have key := D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
     p.asIdeal.ResidueField hψ
   rw [definingIdeal_baseChange, hom_baseChange_coordinateMap,

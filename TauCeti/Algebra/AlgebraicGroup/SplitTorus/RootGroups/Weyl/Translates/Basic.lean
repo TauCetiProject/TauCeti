@@ -180,15 +180,11 @@ variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace
   {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
   (hψ : ∀ j ∈ posRoots P b, 0 < pairing (.ofAdd (P.root j)) ψ)
 
-section IsAlgClosed
-
-variable (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E]
-  [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))]
-
 /-- **A dynamic parabolic subgroup and the simple Weyl elements generate the group**, over an
-algebraically closed field `E` over `R` with `G_E` connected, for every cocharacter of the torus and
-every base of the root datum. -/
-theorem closure_parabolic_union_range_weylElement_eq_top (b : P.Base)
+algebraically closed field `E` over `R`, in any universe, with `G_E` connected, for every cocharacter
+of the torus and every base of the root datum. -/
+theorem closure_parabolic_union_range_weylElement_eq_top (E : Type*) [Field E]
+    [IsAlgClosed E] [Algebra R E] [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] (b : P.Base)
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) :
     Subgroup.closure ((parabolic E (T.coordinateMap.hom.cocharacter ψ) :
       Set (WithConv (H →ₐ[R] E))) ∪
@@ -232,6 +228,11 @@ theorem closure_parabolic_union_range_weylElement_eq_top (b : P.Base)
     simpa [pairing_def, ← Multiplicative.ofAdd_smul] using hj
   have h := mul_mem (mul_mem (inv_mem hm) (hK (unipotent_le_parabolic hx))) hm
   simpa [mul_assoc] using h
+
+section IsAlgClosed
+
+variable (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E]
+  [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))]
 
 /-- **The two cells of the centralizer of a singular cocharacter.** Let `α_i` be a root with
 `⟨α_i, ψ⟩ > 0` and let `ψ'` vanish only on the roots `±α_i`. Every point of the centralizer of `ψ'`
@@ -451,7 +452,7 @@ theorem exists_mapValue_mul_mul_eq_of_isAlgClosed [P.IsReduced]
       ∃ q ∈ parabolic F (T.coordinateMap.hom.cocharacter ψ),
         AlgHom.mapValue (Algebra.ofId R F) (rep w) * (p * q) = g := by
   obtain ⟨E, _, _, _, x, θ, hx⟩ := g.ofConv.exists_isAlgClosed_comp_eq
-  have := connectedSpace_primeSpectrum_tensorProduct_of_tensorProduct (A := H) θ
+  have := θ.connectedSpace_primeSpectrum_tensorProduct (A := H)
   obtain ⟨w, p, hp, q, hq, h⟩ :=
     D.exists_mapValue_mul_mul_eq_of_isAlgClosed_small E hrep ψ (.toConv x)
   refine ⟨w, _, parabolic_le_comap θ hp, _, parabolic_le_comap θ hq, ?_⟩

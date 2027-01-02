@@ -73,6 +73,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   and so does `Z(l)(A)` (`BialgHom.range_subtype_levi_le_normalizer_unipotent`).
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
+* `TauCeti.Cocharacter.comap_levi_of_injective`: the Levi subgroup can be tested after an injective
+  change of value algebra.
 
 * `BialgHom.conj_genericPoint_mem_levi_iff`: a point of `P(l)` conjugates the generic point
   `l(T)` into `Z(l)` exactly when it lies in `Z(l)`.
@@ -402,6 +404,16 @@ theorem parabolic_le_comap : parabolic A l ≤ (parabolic B l).comap (AlgHom.map
 theorem levi_le_comap : levi A l ≤ (levi B l).comap (AlgHom.mapValue φ) := fun g hg => by
   rw [Subgroup.mem_comap, mem_levi_iff, ← mapValue_conjugate_mapAlgHom, mem_levi_iff.mp hg,
     mapValue_constPoint]
+
+variable {φ} in
+/-- The Levi subgroup can be tested after an injective change of value algebra. -/
+theorem comap_levi_of_injective (hφ : Function.Injective φ) :
+    (levi B l).comap (AlgHom.mapValue φ) = levi A l := by
+  refine le_antisymm (fun g hg ↦ ?_) (levi_le_comap φ)
+  rw [Subgroup.mem_comap, mem_levi_iff, ← mapValue_conjugate_mapAlgHom, ← mapValue_constPoint] at hg
+  refine mem_levi_iff.mpr (AlgHom.mapValue_injective (fun a b hab ↦ ?_) hg)
+  refine LaurentPolynomial.ext fun n ↦ hφ ?_
+  simpa using congrArg (fun p : LaurentPolynomial B ↦ p.coeff n) hab
 
 /-- The extension over the origin is natural in the value algebra. -/
 theorem extend_mapValue (g : parabolic A l) :

@@ -61,6 +61,15 @@ variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P) (S : Type u) [CommRing S] [Algebra R S]
 
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- The base-changed torus acts on the base change of `x_i` through the root `α_i`. -/
+private theorem hasConjugationWeight_baseChange (i : ι) :
+    (CommHopfAlgCat.baseChangeMap (K := S) (D.rootHom i) ≫
+      (coordinateHopfAlgebraBaseChangeIso R S).hom).hom.HasConjugationWeight
+        (T.baseChange S).coordinateMap.hom (.ofAdd (P.root i)) := by
+  rw [hom_baseChange_coordinateMap, hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
+  exact (D.hasConjugationWeight i).baseChange S
+
 /-- **Base change of a system of root groups** along any map `R → S`: the root groups of `G_S` are
 the base changes of those of `G`, for the base-changed torus and the same root datum. -/
 noncomputable def baseChange : (T.baseChange S).RootGroups P where
@@ -68,10 +77,7 @@ noncomputable def baseChange : (T.baseChange S).RootGroups P where
     (coordinateHopfAlgebraBaseChangeIso R S).hom
   rootHom_surjective i := CommHopfAlgCat.comp_iso_hom_surjective
     (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _
-  hasConjugationWeight i := by
-    rw [hom_baseChange_coordinateMap,
-      hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
-    exact (D.hasConjugationWeight i).baseChange S
+  hasConjugationWeight := D.hasConjugationWeight_baseChange S
   range_sup_iSup_range_eq_top := by
     rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def]
     refine (congrArg₂ (· ⊔ ·) (BialgHom.range_dualCotangentMap_bialgEquiv_comp _ _)
@@ -136,19 +142,8 @@ theorem finite_index [Nontrivial R] : Finite ι := by
     (M := ULift.{u} (Fin r) →₀ ℤ) (P := P) (π := (T.baseChange (R ⧸ m)).coordinateMap.hom)
     (Derivation.range_subset_nontrivialAdjointWeights
       (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
-  let x := CommHopfAlgCat.baseChangeMap (K := R ⧸ m) (D.rootHom i) ≫
-    (coordinateHopfAlgebraBaseChangeIso R (R ⧸ m)).hom
-  have hx : x.hom.HasConjugationWeight (T.baseChange (R ⧸ m)).coordinateMap.hom
-      (.ofAdd (P.root i)) := by
-    rw [hom_baseChange_coordinateMap,
-      hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
-    exact (D.hasConjugationWeight i).baseChange (R ⧸ m)
-  have hinj := x.hom.dualCotangentMap_injective_of_surjective <|
-    CommHopfAlgCat.comp_iso_hom_surjective
-      (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _
-  have := ((gaTangentLinearEquiv (R := R ⧸ m) (B := R ⧸ m)).symm.toEquiv.trans
-    Derivation.cotangentLinearEquiv.symm.toEquiv).symm.nontrivial
-  have := (LinearEquiv.ofInjective _ hinj).symm.toEquiv.nontrivial
-  exact (Submodule.inclusion_injective hx.range_dualCotangentMap_le).nontrivial
+  exact (D.hasConjugationWeight_baseChange (R ⧸ m) i).nontrivial_adjointWeightSpace
+    (BialgHom.dualCotangentMap_injective_of_surjective _ <| CommHopfAlgCat.comp_iso_hom_surjective
+      (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _)
 
 end TauCeti.SplitMaximalTorus.RootGroups
