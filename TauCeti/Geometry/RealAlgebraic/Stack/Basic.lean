@@ -19,21 +19,24 @@ import TauCeti.Topology.Homeomorph.IsEmbedding
 /-!
 # Sections and sectors of a stack
 
-A finite family of functions `θ₀ < θ₁ < … < θₖ₋₁` on a base `X` cuts the cylinder `X × α` into a
-*stack*: the `k` *sections*, which are the graphs of the `θᵢ`, and the `k + 1` open *sectors*
-between consecutive graphs, the lowest and highest sectors being unbounded. These are the cells
-built over a base cell when a cylindrical algebraic decomposition is lifted by one dimension.
+A finite family of continuous real functions `θ₀ < θ₁ < … < θₖ₋₁` on a base `X` cuts the cylinder
+`X × ℝ` into a *stack*: the `k` *sections*, which are the graphs of the `θᵢ`, and the `k + 1` open
+*sectors* between consecutive graphs, the lowest and highest sectors being unbounded. These are the
+cells built over a base cell when a cylindrical algebraic decomposition is lifted by one dimension.
 
-This file develops the stack geometry for arbitrary functions, independently of the polynomials
-whose roots they will be. Sector `j` is defined as the set of points lying above exactly the first
-`j` sections. When the functions are ordered pointwise this is the region between section `j - 1`
-and section `j`, and the sections and sectors partition the cylinder. For continuous, strictly
-ordered functions on a connected base, each sector carries a continuous section, so every part
-projects onto the whole base, and every section and sector of a real stack is connected. Finally
-`TauCeti.cylinder` places the cylinder over a subset `S` of the coordinate space inside the
-coordinate space of one more dimension, with the distinguished coordinate first; it is a
-topological embedding, so connectedness of stack cells transfers to their ambient images, the
-cells `TauCeti.stackCells` of the stack in the ambient space.
+This file develops the stack geometry independently of the polynomials whose roots the functions
+will be. The definitions make sense for arbitrary functions with values in a linear order `α`:
+sector `j` is the set of points lying strictly above the first `j` sections and strictly below the
+others. When the functions are monotone in the index at every point, this is the region between
+section `j - 1` and section `j`, and the sections and sectors cover the cylinder; when they are
+strictly ordered at every point, the sections and sectors partition the cylinder. For continuous,
+strictly ordered functions with values in an ordered field whose operations are continuous, each
+sector contains the graph of a continuous function, so every part projects onto the whole base. Over
+a connected base, every section and sector of a continuous, strictly ordered real stack is
+connected. Finally `TauCeti.cylinder` places the cylinder over a subset `S` of the coordinate space
+inside the coordinate space of one more dimension, with the distinguished coordinate first; it is a
+topological embedding, so connectedness of stack cells transfers to their ambient images, the cells
+`TauCeti.stackCells` of the stack in the ambient space.
 
 ## Main declarations
 
@@ -41,8 +44,10 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
 * `TauCeti.mem_sectorSet_iff_of_monotone`: for ordered functions, a sector is cut out by the two
   adjacent sections.
 * `TauCeti.iUnion_sectionSet_union_iUnion_sectorSet`, `TauCeti.pairwise_disjoint_sectionSet`,
-  `TauCeti.pairwise_disjoint_sectorSet`, `TauCeti.disjoint_sectionSet_sectorSet`: the sections and
-  sectors partition the cylinder.
+  `TauCeti.pairwise_disjoint_sectorSet`, `TauCeti.disjoint_sectionSet_sectorSet`: for functions
+  strictly ordered at every point, the sections and sectors partition the cylinder. Monotone
+  functions suffice for the covering and pointwise distinct ones for the sections to be disjoint;
+  the sectors are always disjoint from each other and from the sections.
 * `TauCeti.sectionSet_nonempty`, `TauCeti.sectorSet_nonempty`: over a nonempty base, every section
   and every sector of a stack is nonempty. For the sectors the stack is strictly ordered, with
   values in a densely ordered type without endpoints.
@@ -51,14 +56,16 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   the lowest is nonempty when that type has no greatest element, and every sector but the highest
   when it has no least element.
 * `TauCeti.sectorSet_castSucc_succ_eq_image`, `TauCeti.sectorSet_zero_eq_image`,
-  `TauCeti.sectorSet_last_eq_image`: a bounded sector is the image of `X × (0, 1)`, and the lowest
-  and highest sectors are the images of `X × (-∞, 0)` and `X × (0, ∞)`, under explicit maps that
-  are continuous whenever the functions of the stack are, for a topological ring `α` (continuous
-  addition suffices for the two unbounded sectors).
+  `TauCeti.sectorSet_last_eq_image`: a bounded sector of a strictly ordered stack with values in an
+  ordered field is the image of `X × (0, 1)`, and the lowest and highest sectors of a monotone stack
+  with values in an ordered additive group are the images of `X × (-∞, 0)` and `X × (0, ∞)`, under
+  explicit maps. These maps are continuous whenever the functions of the stack are, for a
+  topological ring `α` (continuous addition suffices for the two unbounded sectors).
 * `TauCeti.exists_continuous_forall_mem_sectorSet`: every sector of a continuous strictly ordered
-  stack contains the graph of a continuous function.
+  stack with values in an ordered semitopological field contains the graph of a continuous function.
 * `TauCeti.isConnected_sectionSet`, `TauCeti.isConnected_sectorSet`: over a connected base, the
-  sections and sectors of a continuous strictly ordered real stack are connected.
+  section of a continuous function is connected, and so are the sectors of a continuous strictly
+  ordered real stack.
 * `TauCeti.cylinder`, `TauCeti.isEmbedding_cylinder`: the ambient cylinder embedding.
 * `TauCeti.stackCells`: the ambient sections and sectors of a stack over a subset of `α ^ n`.
 * `TauCeti.image_cylinder_sectionSet_comp`, `TauCeti.image_cylinder_sectorSet_comp`,
@@ -68,18 +75,20 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
 * `TauCeti.sUnion_stackCells`, `TauCeti.pairwiseDisjoint_stackCells`,
   `TauCeti.tail_mem_of_mem_stackCells`, `TauCeti.sUnion_biUnion_stackCells`,
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
-  ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
-  over their base, and over a connected base they are connected.
+  ambient cells of a strictly ordered stack (and of a family of such stacks over disjoint bases)
+  partition the cylinder over their base; monotone functions suffice for the covering and pointwise
+  distinct ones for disjointness. Over a connected base the cells of a continuous strictly ordered
+  real stack are connected.
 * `StrictMono.ncard_stackCells`, `StrictMono.ncard_stackCells_of_noMinOrder`: a stack of `k`
   functions that are strictly ordered at one point of the base, with values in a densely ordered
   type without a greatest element or without a least element, has `2 * k + 1` cells. So does every
   stack of `k` distinct functions with distinct sectors (`Function.Injective.ncard_stackCells`).
 * `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
-  a partition of `α ^ n` partition `α ^ (n + 1)`.
+  a partition of `α ^ n` partition `α ^ (n + 1)`, for a densely ordered type `α` without endpoints.
 * `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
-  continuous stack are locally closed.
+  continuous stack are locally closed, for values in a linear order with an order-closed topology.
 * `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
-  the base over a stack cell gives a preconnected set.
+  the base over a cell of a continuous strictly ordered real stack gives a preconnected set.
 * `TauCeti.ordConnected_setOf_cons_mem_of_mem_stackCells`: every ambient cell meets each line
   parallel to the distinguished axis in an order-connected set.
 
@@ -415,8 +424,8 @@ section Topology
 
 variable [TopologicalSpace X] {θ : Fin k → X → α}
 
-/-- A sector bounded by finitely many continuous functions is open in the cylinder.
-The functions need not be ordered. -/
+/-- A sector bounded by finitely many continuous functions with values in a linear order with an
+order-closed topology is open in the cylinder. The functions need not be ordered. -/
 theorem isOpen_sectorSet [TopologicalSpace α] [LinearOrder α] [OrderClosedTopology α]
     (hc : ∀ i, Continuous (θ i)) (j : Fin (k + 1)) : IsOpen (sectorSet θ j) := by
   simp only [sectorSet, ofPred_and, ofPred_forall]
@@ -425,7 +434,8 @@ theorem isOpen_sectorSet [TopologicalSpace α] [LinearOrder α] [OrderClosedTopo
   · exact isOpen_lt ((hc i).comp continuous_fst) continuous_snd
   · exact isOpen_lt continuous_snd ((hc i).comp continuous_fst)
 
-/-- The section of a continuous function is closed in the cylinder. -/
+/-- The section of a continuous function with values in a Hausdorff space is closed in the cylinder.
+-/
 theorem isClosed_sectionSet [TopologicalSpace α] [T2Space α] {i : Fin k}
     (hθ : Continuous (θ i)) : IsClosed (sectionSet θ i) :=
   hθ.isClosed_graph
@@ -932,7 +942,8 @@ theorem eq_stackCells_of_image_cylinder_preimage {𝒞 : Set (Set (Fin (n + 1) �
 
 end Order
 
-/-- For continuous `θ` over a locally closed base, every cell of the stack is locally closed. -/
+/-- For continuous `θ` over a locally closed base, with values in a linear order with an
+order-closed topology, every cell of the stack is locally closed. -/
 theorem _root_.IsLocallyClosed.of_mem_stackCells [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] {C : Set (Fin n → α)} {θ : Fin k → C → α} (hC : IsLocallyClosed C)
     (hc : ∀ i, Continuous (θ i)) {E : Set (Fin (n + 1) → α)} (hE : E ∈ stackCells C θ) :
