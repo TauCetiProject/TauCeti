@@ -14,10 +14,10 @@ import TauCeti.Algebra.Polynomial.XPow.SubC
 # Which families of partitions are orbit types of matrices
 
 Let `f` be a monic irreducible polynomial of degree `d` over a field. The family of partitions with
-the single part `m` at `f`, and no part at any other polynomial, is the orbit type of an `n × n`
-matrix exactly when `n = d * m`. For example, the family with the part `1` at `X² + 1` over `ℝ` is
-the orbit type of the quarter turn of the plane, and of no `1 × 1` matrix: the size of a partition
-is weighted by the degree of the polynomial.
+the single part `m` at `f`, and no part at any other polynomial, or with no part at all if `m = 0`,
+is the orbit type of an `n × n` matrix exactly when `n = d * m`. For example, the family with the
+part `1` at `X² + 1` over `ℝ` is the orbit type of the quarter turn of the plane, and of no `1 × 1`
+matrix: the size of a partition is weighted by the degree of the polynomial.
 -/
 
 public section
@@ -26,13 +26,14 @@ namespace TauCeti.Examples.OrbitType
 
 open Module.End _root_.Polynomial TauCeti.Polynomial
 
-/-- The family of partitions with the single part `m` at `f`, and no other part. -/
+/-- For `m > 0`, the family of partitions with the single part `m` at `f`, and no other part. For
+`m = 0`, the family with no parts. -/
 noncomputable def singlePart {K : Type*} [Field K] [DecidableEq (MonicIrreducible K)]
     (f : MonicIrreducible K) (m : ℕ) (g : MonicIrreducible K) : Σ k : ℕ, k.Partition :=
   if g = f then ⟨m, .indiscrete m⟩ else ⟨0, .indiscrete 0⟩
 
-/-- The family with the single part `m` at `f` is the orbit type of an `n × n` matrix exactly when
-`n` is `m` times the degree of `f`. -/
+/-- The family with the single part `m` at `f`, or with no parts if `m = 0`, is the orbit type of an
+`n × n` matrix exactly when `n` is `m` times the degree of `f`. -/
 theorem exists_orbitType_eq_singlePart_iff {K : Type*} [Field K]
     [DecidableEq (MonicIrreducible K)] (f : MonicIrreducible K) (m n : ℕ) :
     (∃ A : Matrix (Fin n) (Fin n) K, orbitType (Matrix.toLin' A) = singlePart f m) ↔
