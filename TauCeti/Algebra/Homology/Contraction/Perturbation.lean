@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.Algebra.Ring.Units
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.GeometricSeries
 
 /-!
 # The basic perturbation lemma
@@ -65,6 +67,13 @@ Crainic's `1 - δ h` and `+ h X i`.
   satisfies `p' (1 + δ h) = p`; with `TauCeti.LinearSpecialContraction.perturb_proj_comp_homotopy`
   and `TauCeti.LinearSpecialContraction.perturb_proj_comp_incl`, these are the identities making
   `p'` a coalgebra morphism in the tensor trick.
+* `TauCeti.LinearSpecialContraction.perturbedDifferential_apply_eq_sum`,
+  `TauCeti.LinearSpecialContraction.perturb_incl_apply_eq_sum`,
+  `TauCeti.LinearSpecialContraction.perturb_proj_apply_eq_sum` and
+  `TauCeti.LinearSpecialContraction.perturb_homotopy_apply_eq_sum`: if `1 + δ h` is invertible,
+  finite alternating sums for `dN + p X i` at `y` if `δ (h δ)ᵏ` kills `i y`, for `i'` at `y` if
+  `(h δ)ᵏ` kills `i y`, for `p'` at `x` if `(δ h)ᵏ` kills `x`, and for `h'` at `x` if `h (δ h)ᵏ`
+  kills `x`.
 * `TauCeti.LinearSpecialContraction.comp_perturbationSeries_eq_comp`,
   `TauCeti.LinearSpecialContraction.comp_perturb_incl_eq_comp` and
   `TauCeti.LinearSpecialContraction.comp_perturb_proj_eq_comp`: a map intertwining `δ` and `h`
@@ -74,6 +83,9 @@ Crainic's `1 - δ h` and `+ h X i`.
   `TauCeti.LinearSpecialContraction.comp_perturbationSeries_eq_map_comp` (with their `incl` and
   `proj` versions) say that the perturbation data are maps of right comodules, respectively odd
   maps of left comodules, whenever `δ`, `h`, `i` and `p` are.
+* `TauCeti.LinearSpecialContraction.isHomogeneous_proj_comp_comp_pow_comp_incl`: if `i` and `p` have
+  degree zero, `δ` has degree `q` and `h` has degree `e`, then `p δ (h δ)ˡ i` has degree
+  `l (q + e) + q`.
 * `TauCeti.LinearSpecialContraction.isHomogeneous_perturbationSeries`,
   `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_incl`,
   `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_proj` and
@@ -160,19 +172,9 @@ series `∑_{j < k} (-1)^j (δ h)^j δ`. -/
 theorem perturbationSeries_apply_eq_sum_of_pow_apply_eq_zero {z : M} {k : ℕ}
     (hz : ((δ * c.homotopy) ^ k) (δ z) = 0) :
     c.perturbationSeries δ z = ∑ j ∈ Finset.range k, ((-(δ * c.homotopy)) ^ j) (δ z) := by
-  set u := δ * c.homotopy
-  have hgeom : (1 + u) * ∑ j ∈ Finset.range k, (-u) ^ j = 1 - (-u) ^ k := by
-    simpa only [sub_neg_eq_add] using mul_neg_geom_sum (-u) k
-  have hk : ((-u) ^ k) (δ z) = 0 := by
-    rw [neg_pow, mul_apply_eq_comp, hz, map_zero]
-  have h1 : (1 + u) ((∑ j ∈ Finset.range k, (-u) ^ j) (δ z)) = δ z := by
-    rw [← mul_apply_eq_comp, hgeom, LinearMap.sub_apply, one_apply_eq_self, hk, sub_zero]
-  calc c.perturbationSeries δ z
-      = Ring.inverse (1 + u) ((1 + u) ((∑ j ∈ Finset.range k, (-u) ^ j) (δ z))) := by
-        rw [h1, perturbationSeries_def, mul_apply_eq_comp]
-    _ = (∑ j ∈ Finset.range k, (-u) ^ j) (δ z) := by
-        rw [← mul_apply_eq_comp, Ring.inverse_mul_cancel _ hU, one_apply_eq_self]
-    _ = ∑ j ∈ Finset.range k, ((-u) ^ j) (δ z) := LinearMap.sum_apply _ _ _
+  rw [perturbationSeries_def, mul_apply_eq_comp,
+    Module.End.ringInverse_one_add_apply_eq_sum_add hU _ k, hz, map_zero, smul_zero, add_zero]
+  simp only [Module.End.neg_pow_apply]
 
 omit hU in
 /-- **The perturbation operator preserves invariant subgroups.**  If `δ` and `h` preserve an
@@ -394,6 +396,54 @@ theorem perturb_incl_add_homotopy_comp :
   simp only [LinearMap.sub_comp, LinearMap.comp_assoc, h]
   abel
 
+omit hδ in
+/-- If `1 + δ h` is invertible and `δ (h δ)ᵏ` kills `i y`, the perturbed differential sends `y` to
+`dN y + ∑ₗ (-1)ˡ p δ (h δ)ˡ i y`, where `l < k`. -/
+theorem perturbedDifferential_apply_eq_sum {y : N} {k : ℕ}
+    (hy : δ (((c.homotopy * δ) ^ k) (c.incl y)) = 0) :
+    c.perturbedDifferential δ y = dN y +
+      ∑ l ∈ Finset.range k, (-1 : ℤ) ^ l • c.proj (δ (((c.homotopy * δ) ^ l) (c.incl y))) := by
+  have h : c.perturbationSeries δ ∘ₗ (1 + c.homotopy * δ) = δ := by
+    rw [← Module.End.mul_eq_comp, c.perturbationSeries_mul_one_add δ hU]
+  have hz : c.perturbationSeries δ (((c.homotopy * δ) ^ k) (c.incl y)) = 0 := by
+    rw [perturbationSeries_def, mul_apply_eq_comp, hy, map_zero]
+  rw [perturbedDifferential_def, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearMap.apply_eq_sum_neg_one_pow_smul_of_comp_one_add_eq h hz, map_sum]
+  simp only [map_zsmul]
+
+/-- If `1 + δ h` is invertible and `(h δ)ᵏ` kills `i y`, the perturbed inclusion sends `y` to
+`∑ₗ (-1)ˡ (h δ)ˡ i y`, where `l < k`. -/
+theorem perturb_incl_apply_eq_sum {y : N} {k : ℕ}
+    (hy : ((c.homotopy * δ) ^ k) (c.incl y) = 0) :
+    (c.perturb δ hδ hU).incl y =
+      ∑ l ∈ Finset.range k, (-1 : ℤ) ^ l • ((c.homotopy * δ) ^ l) (c.incl y) := by
+  have h : (1 - c.homotopy * c.perturbationSeries δ) ∘ₗ (1 + c.homotopy * δ) = 1 := by
+    rw [← Module.End.mul_eq_comp, sub_mul, one_mul, mul_assoc,
+      c.perturbationSeries_mul_one_add δ hU, add_sub_cancel_right]
+  have hs := LinearMap.apply_eq_sum_neg_one_pow_smul_of_comp_one_add_eq h
+    (z := c.incl y) (k := k) (by rw [hy, map_zero])
+  simpa only [perturb_incl, LinearMap.sub_apply, LinearMap.comp_apply, mul_apply_eq_comp,
+    one_apply_eq_self] using hs
+
+/-- If `1 + δ h` is invertible and `(δ h)ᵏ` kills `x`, the perturbed projection sends `x` to
+`∑ₗ (-1)ˡ p (δ h)ˡ x`, where `l < k`. -/
+theorem perturb_proj_apply_eq_sum {x : M} {k : ℕ} (hx : ((δ * c.homotopy) ^ k) x = 0) :
+    (c.perturb δ hδ hU).proj x =
+      ∑ l ∈ Finset.range k, (-1 : ℤ) ^ l • c.proj (((δ * c.homotopy) ^ l) x) :=
+  LinearMap.apply_eq_sum_neg_one_pow_smul_of_comp_one_add_eq
+    (c.perturb_proj_comp_one_add_mul δ hδ hU) (by rw [hx, map_zero])
+
+/-- If `1 + δ h` is invertible and `h (δ h)ᵏ` kills `x`, the perturbed homotopy sends `x` to
+`∑ₗ (-1)ˡ h (δ h)ˡ x`, where `l < k`. -/
+theorem perturb_homotopy_apply_eq_sum {x : M} {k : ℕ}
+    (hx : c.homotopy (((δ * c.homotopy) ^ k) x) = 0) :
+    (c.perturb δ hδ hU).homotopy x =
+      ∑ l ∈ Finset.range k, (-1 : ℤ) ^ l • c.homotopy (((δ * c.homotopy) ^ l) x) :=
+  LinearMap.apply_eq_sum_neg_one_pow_smul_of_comp_one_add_eq
+    (c.perturb_homotopy_comp_one_add_mul δ hδ hU) (by
+      rw [perturb_homotopy, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply, hx,
+        map_zero, map_zero, sub_zero])
+
 end Perturb
 
 /-! ### Maps intertwining the perturbation data -/
@@ -455,17 +505,35 @@ end LinearSpecialContraction
 
 namespace LinearSpecialContraction
 
+/-- If `i` and `p` have degree zero, `δ` has degree `q` and `h` has degree `e`, then the map
+`p δ (h δ)ˡ i` has degree `l (q + e) + q`. If `e = -q`, as for a homological degree, every term has
+degree `q`. The pieces of the two gradings can be any subobjects, such as submodules over a smaller
+ring of scalars. -/
+theorem isHomogeneous_proj_comp_comp_pow_comp_incl {R : Type uR} {M : Type uM} {N : Type uN}
+    [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {dM δ : Module.End R M} {dN : Module.End R N} (c : LinearSpecialContraction dM dN)
+    {ι σM σN : Type*} [AddMonoid ι] [SetLike σM M] [SetLike σN N] {𝒜 : ι → σM} {ℬ : ι → σN}
+    {q e : ι} (hi : LinearMap.IsHomogeneous c.incl ℬ 𝒜 0)
+    (hp : LinearMap.IsHomogeneous c.proj 𝒜 ℬ 0)
+    (hδ : LinearMap.IsHomogeneous δ 𝒜 𝒜 q) (hh : LinearMap.IsHomogeneous c.homotopy 𝒜 𝒜 e)
+    (l : ℕ) :
+    LinearMap.IsHomogeneous (c.proj ∘ₗ δ ∘ₗ ((c.homotopy * δ) ^ l) ∘ₗ c.incl) ℬ ℬ
+      (l • (q + e) + q) := by
+  have h := hp.comp (hδ.comp (((hh.comp hδ).pow l).comp hi))
+  simpa [Module.End.mul_eq_comp] using h
+
 section Graded
 
-variable {R : Type uR} {M : Type uM} {N : Type uN} [Ring R]
+variable {R : Type uR} {M : Type uM} {N : Type uN} [Semiring R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {dM : Module.End R M} {dN : Module.End R N} (c : LinearSpecialContraction dM dN)
-  {δ : Module.End R M} {ι : Type*} [AddCommGroup ι] {𝒜 : ι → Submodule R M}
-  {ℬ : ι → Submodule R N} {q : ι}
+  {δ : Module.End R M} {ι σM σN : Type*} [AddGroup ι] [SetLike σM M] [SetLike σN N]
+  {𝒜 : ι → σM} {ℬ : ι → σN} {q : ι}
 
 /-- If the perturbation `δ` has degree `q`, the homotopy has degree `-q` and `δ h` is locally
 nilpotent, the perturbation operator has degree `q`. -/
-theorem isHomogeneous_perturbationSeries (hδ : LinearMap.IsHomogeneous δ 𝒜 𝒜 q)
+theorem isHomogeneous_perturbationSeries [AddSubgroupClass σM M]
+    (hδ : LinearMap.IsHomogeneous δ 𝒜 𝒜 q)
     (hh : LinearMap.IsHomogeneous c.homotopy 𝒜 𝒜 (-q))
     (hnil : ∀ z, ∃ n, ((δ * c.homotopy) ^ n) z = 0) :
     LinearMap.IsHomogeneous (c.perturbationSeries δ) 𝒜 𝒜 q := by
@@ -484,7 +552,7 @@ variable (hincl : LinearMap.IsHomogeneous c.incl ℬ 𝒜 0)
 include hincl hh hX in
 /-- If the homotopy has degree `-q` and the perturbation operator has degree `q`, the perturbed
 inclusion has degree zero when the inclusion does. -/
-theorem isHomogeneous_perturb_incl :
+theorem isHomogeneous_perturb_incl [AddSubgroupClass σM M] :
     LinearMap.IsHomogeneous (c.perturb δ hsq hU).incl ℬ 𝒜 0 := by
   have hhXi := hh.comp (hX.comp hincl)
   rw [zero_add, add_neg_cancel] at hhXi
@@ -494,7 +562,7 @@ theorem isHomogeneous_perturb_incl :
 include hproj hh hX in
 /-- If the homotopy has degree `-q` and the perturbation operator has degree `q`, the perturbed
 projection has degree zero when the projection does. -/
-theorem isHomogeneous_perturb_proj :
+theorem isHomogeneous_perturb_proj [AddSubgroupClass σN N] :
     LinearMap.IsHomogeneous (c.perturb δ hsq hU).proj 𝒜 ℬ 0 := by
   have hpXh := hproj.comp (hX.comp hh)
   rw [add_zero, neg_add_cancel] at hpXh
@@ -504,7 +572,7 @@ theorem isHomogeneous_perturb_proj :
 include hh hX in
 /-- If the homotopy has degree `-q` and the perturbation operator has degree `q`, the perturbed
 homotopy has degree `-q`. -/
-theorem isHomogeneous_perturb_homotopy :
+theorem isHomogeneous_perturb_homotopy [AddSubgroupClass σM M] :
     LinearMap.IsHomogeneous (c.perturb δ hsq hU).homotopy 𝒜 𝒜 (-q) := by
   have hhXh := hh.comp (hX.comp hh)
   rw [neg_add_cancel, zero_add] at hhXh
@@ -514,7 +582,8 @@ theorem isHomogeneous_perturb_homotopy :
 include hincl hproj hX in
 /-- If the perturbation operator has degree `q`, the perturbed differential of the retract has
 degree `q` when the inclusion and projection have degree zero and `dN` has degree `q`. -/
-theorem isHomogeneous_perturbedDifferential (hdN : LinearMap.IsHomogeneous dN ℬ ℬ q) :
+theorem isHomogeneous_perturbedDifferential [AddMemClass σN N]
+    (hdN : LinearMap.IsHomogeneous dN ℬ ℬ q) :
     LinearMap.IsHomogeneous (c.perturbedDifferential δ) ℬ ℬ q := by
   have hpXi := hproj.comp (hX.comp hincl)
   rw [zero_add, add_zero] at hpXi

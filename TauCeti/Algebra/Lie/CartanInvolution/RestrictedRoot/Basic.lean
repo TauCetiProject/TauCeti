@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Module.Submodule.AddSubMem
+import TauCeti.LinearAlgebra.Graded.Nilpotent
 
 /-!
 # Restricted root spaces and maximal abelian subspaces of `𝔭`
@@ -216,18 +217,18 @@ theorem lie_mem_restrictedRootSpace (hx : x ∈ 𝔞.restrictedRootSpace μ)
   simp only [LinearMap.add_apply]
   exact TauCeti.lie_mem_iInf_eigenspace_toEnd_add (H := ((↑) : 𝔞 → L)) hx hy
 
+/-- For `x ∈ 𝔤_μ` the map `ad x` is homogeneous of degree `μ` for the restricted root spaces. -/
+private theorem isHomogeneous_ad_of_mem_restrictedRootSpace (hx : x ∈ 𝔞.restrictedRootSpace μ) :
+    LinearMap.IsHomogeneous (ad R L x) 𝔞.restrictedRootSpace 𝔞.restrictedRootSpace μ :=
+  LinearMap.isHomogeneous_def.mpr fun ν y hy ↦ by
+    simpa only [ad_apply, add_comm μ ν] using lie_mem_restrictedRootSpace hx hy
+
 /-- The powers of `ad x` for `x ∈ 𝔤_μ` carry `𝔤_ν` into `𝔤_{ν + kμ}`. Analogue of Mathlib's
 `LieAlgebra.toEnd_pow_apply_mem` for root spaces of a Cartan subalgebra. -/
 theorem pow_ad_apply_mem_restrictedRootSpace (hx : x ∈ 𝔞.restrictedRootSpace μ) (k : ℕ)
     (hy : y ∈ 𝔞.restrictedRootSpace ν) :
-    ((ad R L x) ^ k) y ∈ 𝔞.restrictedRootSpace (ν + k • μ) := by
-  induction k with
-  | zero => simpa using hy
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, ad_apply]
-    convert lie_mem_restrictedRootSpace hx ih using 2
-    rw [succ_nsmul]
-    abel
+    ((ad R L x) ^ k) y ∈ 𝔞.restrictedRootSpace (ν + k • μ) :=
+  ((isHomogeneous_ad_of_mem_restrictedRootSpace hx).pow k).map_mem hy
 
 /-- The Killing form pairs `𝔤_λ` and `𝔤_μ` trivially unless `λ + μ = 0`. -/
 theorem killingForm_eq_zero_of_mem_restrictedRootSpace [NoZeroDivisors R]
@@ -276,22 +277,15 @@ theorem isNilpotent_ad_of_mem_restrictedRootSpace [IsDomain R] [CharZero R] [IsT
   have hfin : {ν : Dual R 𝔞 | 𝔞.restrictedRootSpace ν ≠ ⊥}.Finite :=
     finite_ne_bot_of_iSupIndep iSupIndep_restrictedRootSpace
   obtain ⟨H, hH⟩ := not_forall.mp fun h ↦ hμ (LinearMap.ext h)
-  have hone (ν : Dual R 𝔞) {z : L} (hz : z ∈ 𝔞.restrictedRootSpace ν) :
-      ∃ k, ((ad R L x) ^ k) z = 0 := by
+  have hbot (ν : Dual R 𝔞) : ∃ k : ℕ, 𝔞.restrictedRootSpace (ν + k • μ) = ⊥ := by
     have hinj : Function.Injective fun k : ℕ ↦ ν + k • μ := fun k l hkl ↦ by
       have h := LinearMap.congr_fun (add_left_cancel hkl) H
       simp only [LinearMap.smul_apply, nsmul_eq_mul] at h
       exact_mod_cast mul_right_cancel₀ hH h
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, 𝔞.restrictedRootSpace (ν + k • μ) = ⊥ := by
-      by_contra! h
-      exact Set.infinite_of_injective_forall_mem hinj h hfin
-    exact ⟨k, (Submodule.eq_bot_iff _).mp hk _ (pow_ad_apply_mem_restrictedRootSpace hx k hz)⟩
-  refine End.isNilpotent_iff_of_finite.mpr fun y ↦ ?_
-  have hy : y ∈ ⨆ ν : Dual R 𝔞, 𝔞.restrictedRootSpace ν := hspan ▸ mem_top
-  refine iSup_induction _ (motive := fun y ↦ ∃ k, ((ad R L x) ^ k) y = 0) hy hone
-    ⟨0, map_zero _⟩ fun z w ⟨a, ha⟩ ⟨b, hb⟩ ↦ ⟨max a b, ?_⟩
-  rw [map_add, End.pow_map_zero_of_le (le_max_left a b) ha,
-    End.pow_map_zero_of_le (le_max_right a b) hb, add_zero]
+    by_contra! h
+    exact Set.infinite_of_injective_forall_mem hinj h hfin
+  exact End.isNilpotent_iff_of_finite.mpr
+    ((isHomogeneous_ad_of_mem_restrictedRootSpace hx).exists_pow_apply_eq_zero hspan hbot)
 
 /-- The zero subspace has the whole Lie algebra as its only restricted root space. -/
 @[simp]
