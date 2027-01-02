@@ -86,8 +86,8 @@ variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj 
 
 /-- **The absolute root datum of a form of a split group**, for a torus over `k` which corresponds
 to the split torus `T` over the algebraic closure and which splits over `E`, with the root datum and
-the base of the split group. For a twist by an action which preserves `T`, such a torus exists if `k`
-is perfect: it is `TauCeti.HopfIdeal.twist`. A field `E` exists by
+the base of the split group. For a twist by an action which preserves `T`, such a torus exists if
+`k` is perfect: it is `TauCeti.HopfIdeal.twist`. A field `E` exists by
 `TauCeti.SplitMaximalTorus.isMaximalTorus_baseChangeHopfIdeal_of_eq_comapOfSurjective` and
 `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
