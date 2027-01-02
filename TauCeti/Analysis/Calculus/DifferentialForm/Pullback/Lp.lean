@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.Rademacher
-import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.WeightedPrecomposition
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -40,14 +39,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {U : Opens E} {f : E → F} {k : ℕ} {K : ℝ≥0}
   {u : F → Covector F k}
 
-private theorem continuous_pullback_eval :
-    Continuous (fun p : Covector F k × (E →L[ℝ] F) ↦
-      Covector.toCovector (p.1.ofCovector.compContinuousLinearMap p.2)) := by
-  simpa only [Function.comp_def, Covector.ofCovectorL_apply, Covector.ofCovectorL_symm_apply]
-    using (Covector.ofCovectorL E k).symm.continuous.comp
-      (((Covector.ofCovectorL F k).continuous.comp continuous_fst).compContinuousLinearMap
-        continuous_snd)
-
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
 
 /-- Measurability of the pullback only requires measurability of the composed field. -/
@@ -55,7 +46,7 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.pullbackForm
     (hu : AEStronglyMeasurable (u ∘ f) μ) :
     AEStronglyMeasurable (pullbackForm f u) μ := by
   borelize (E →L[ℝ] F)
-  refine (continuous_pullback_eval.comp_aestronglyMeasurable
+  refine (Covector.continuous_toCovector_compContinuousLinearMap.comp_aestronglyMeasurable
     (hu.prodMk (measurable_fderiv ℝ f).aestronglyMeasurable)).congr ?_
   exact .of_forall fun x ↦ (pullbackForm_apply f u x).symm
 
@@ -84,7 +75,7 @@ theorem tendsto_eLpNorm_sub_pullbackForm {p : ℝ≥0∞} (hp : p ≠ ⊤) {g : 
   have hmem := hm.mono fun _ hn ↦ hn hxU
   have hxs := hs.isClosed.mem_of_tendsto hxg hmem
   simp only [pullbackForm_apply]
-  exact continuous_pullback_eval.continuousAt.tendsto.comp
+  exact Covector.continuous_toCovector_compContinuousLinearMap.continuousAt.tendsto.comp
     (((hu _ hxs).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
       hxg hmem)).prodMk_nhds hx)
 

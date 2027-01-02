@@ -132,11 +132,11 @@ private theorem tendsto_reducedBoundary_tangentWindow_div {ε : ℝ} (hε : 0 < 
     refine hl.trans_eq (liminf_congr ?_)
     filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
     have hw : W x r ≤ Ω := fun y hy ↦ hδΩ ((ball_subset_ball hr.2.le) hy.1)
-    rw [perimeter_blowup_tangentWindow hr.1 (by omega), restrict_reducedBoundary_apply
-      (W x r).isOpen.measurableSet, variationMeasure_preimage_coe hint hfin hw, perimeter_def]
+    rw [perimeter_blowup_tangentWindow hr.1 (by omega), restrict_reducedBoundary_apply,
+      variationMeasure_preimage_coe hint hfin hw, perimeter_def]
   · refine (limsup_le_limsup (Eventually.of_forall fun r ↦ ?_)).trans
         (tendsto_variationMeasure_closedBall_div hn hx).limsup_eq.le
-    rw [restrict_reducedBoundary_apply (W x r).isOpen.measurableSet]
+    rw [restrict_reducedBoundary_apply]
     exact ENNReal.div_le_div_right
       (measure_mono (preimage_mono tangentWindow_subset_closedBall)) _
 
@@ -154,7 +154,7 @@ private theorem tendsto_reducedBoundary_outside_tangentWindow_div {ε : ℝ} (h�
     have := perimeter_ball_setOf_inner_lt (norm_outerNormal hx) (0 : E) one_pos
     simpa [ω] using this.trans_ne (by simp [measure_ball_lt_top.ne])
   have htot : Tendsto (fun r ↦ μ (closedBall x r) / ENNReal.ofReal (r ^ k)) (𝓝[>] 0) (𝓝 ω) := by
-    simpa only [μ, k, restrict_reducedBoundary_apply isClosed_closedBall.measurableSet] using
+    simpa only [μ, k, restrict_reducedBoundary_apply] using
       tendsto_variationMeasure_closedBall_div hn hx
   have hgood : Tendsto (fun r ↦ μ (W r) / ENNReal.ofReal (r ^ k)) (𝓝[>] 0) (𝓝 ω) :=
     tendsto_reducedBoundary_tangentWindow_div hε hn hx
@@ -220,8 +220,7 @@ theorem isApproximateTangentPlane_reducedBoundary (hn : 2 ≤ finrank ℝ E)
   refine ⟨Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν, ?_,
     densityZeroOutsideCones_reducedBoundary hn hx⟩
   have hd := tendsto_variationMeasure_closedBall_div_volume_closedBall hn hx
-  have heq (r : ℝ) := restrict_reducedBoundary_apply (Ω := Ω) (s := s)
-    (isClosed_closedBall (x := x) (ε := r)).measurableSet
+  have heq (r : ℝ) := restrict_reducedBoundary_apply (Ω := Ω) (s := s) (A := closedBall x r)
   simp only [Measure.restrict_apply isClosed_closedBall.measurableSet] at heq
   -- Expand the density and right-neighborhood notation to use the perimeter density limit.
   change 0 < limsup (fun r ↦ μHE[finrank ℝ E - 1] (reducedBoundary volume Ω s ∩ closedBall x r) /
@@ -363,10 +362,6 @@ private theorem hasApproxTangentSpace_map_variationMeasure_of_finrank_eq_one
   have hν : outerNormal volume Ω s x ≠ 0 := norm_ne_zero_iff.mp
     ((norm_outerNormal hx).trans_ne one_ne_zero)
   -- The perimeter measure is `H⁰` on the reduced boundary, which meets `ball x ρ` only in `x`.
-  have hM : (variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E) =
-      μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s) := by
-    ext A hA
-    rw [Measure.map_apply measurable_subtypeVal hA, restrict_reducedBoundary_apply hA]
   have hRx : ball x ρ ∩ reducedBoundary volume Ω s = {x} :=
     Subset.antisymm (fun y hy ↦ hF ⟨reducedBoundary_subset_essentialBoundary_of_finrank_le_one
       hn.le hy.2, hy.1⟩) (singleton_subset_iff.2 ⟨mem_ball_self hρ, hx⟩)
@@ -385,8 +380,8 @@ private theorem hasApproxTangentSpace_map_variationMeasure_of_finrank_eq_one
     μHE[finrank ℝ (affineSpan ℝ {x}).direction].restrict (affineSpan ℝ {x} : Set E))]
   · exact AffineSubspace.hasApproxTangentSpace_smul_euclideanHausdorffMeasure_restrict
       (mem_affineSpan ℝ (mem_singleton x)) one_ne_zero
-  · rw [hM, one_smul, ← hT, hk, AffineSubspace.affineSpan_singleton, AffineSubspace.coe_singleton,
-      hball]
+  · rw [map_variationMeasure_eq_restrict_reducedBoundary, one_smul, ← hT, hk,
+      AffineSubspace.affineSpan_singleton, AffineSubspace.coe_singleton, hball]
 
 /-- **Weak convergence of the blow-ups of the perimeter measure.** Let `E` carry Lebesgue measure,
 and let `x` be a point of the reduced boundary of `s` in `Ω`, with outer normal `ν = ν_s x`. The

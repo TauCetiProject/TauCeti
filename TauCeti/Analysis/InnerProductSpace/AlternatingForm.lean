@@ -333,6 +333,15 @@ theorem wedgeCovector_alternatingFormEquiv (u : V) (k : ℕ) (x : ⋀[ℝ]^k V) 
       alternatingFormEquiv V (k + 1) (ExteriorAlgebra.wedgeLeft u k x) := by
   rw [wedgeCovector_apply, LinearEquiv.symm_apply_apply]
 
+/-- Wedging twice with the same covector gives zero. -/
+@[simp]
+theorem wedgeCovector_wedgeCovector (ν : V) {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    wedgeCovector ν (k + 1) (wedgeCovector ν k α) = 0 := by
+  obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
+  rw [wedgeCovector_alternatingFormEquiv, wedgeCovector_alternatingFormEquiv,
+    ← LinearMap.comp_apply, ExteriorAlgebra.wedgeLeft_comp_wedgeLeft, LinearMap.zero_apply,
+    map_zero]
+
 /-- **Exterior multiplication as a linear map of the covector**: the map `u ↦ ε_u`, where
 `ε_u = TauCeti.wedgeCovector u k` is exterior multiplication by `⟪u, ·⟫` on `k`-forms. -/
 def wedgeCovectorₗ (k : ℕ) :
@@ -556,6 +565,17 @@ theorem alternatingFormInner_alternatingFormEquiv {k : ℕ} (x y : ⋀[ℝ]^k V)
     alternatingFormInner V k (alternatingFormEquiv V k x) (alternatingFormEquiv V k y) =
       ⟪x, y⟫ := by
   simp [alternatingFormInner_apply]
+
+/-- Exterior multiplication and contraction are adjoint for the Gram inner product. -/
+theorem alternatingFormInner_wedgeCovector (ν : V) {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ)
+    (β : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    alternatingFormInner V (k + 1) (wedgeCovector ν k α) β =
+      alternatingFormInner V k α (β.curryLeft ν) := by
+  obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
+  obtain ⟨y, rfl⟩ := (alternatingFormEquiv V (k + 1)).surjective β
+  rw [wedgeCovector_alternatingFormEquiv, ← alternatingFormEquiv_koszulDifferential,
+    alternatingFormInner_alternatingFormEquiv, alternatingFormInner_alternatingFormEquiv,
+    inner_wedgeLeft_eq_inner_koszulDifferential]
 
 /-- The inner product of forms is symmetric. -/
 theorem alternatingFormInner_comm {k : ℕ} (α β : V [⋀^Fin k]→L[ℝ] ℝ) :

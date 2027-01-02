@@ -21,10 +21,9 @@ with Lebesgue measure, and let `s ⊆ E`. This file proves that the normalized
 `μHE[n - 1] (A) ≤ |Dχ_s| (A)`     for every `A ⊆ ∂*s`
 
 (`TauCeti.euclideanHausdorffMeasure_le_variationMeasure_preimage`), with the sharp constant one
-and with no measurability of `A`. In measure form, `μHE[n - 1]⌊∂*s ≤ |Dχ_s|`
-(`TauCeti.euclideanHausdorffMeasure_restrict_reducedBoundary_le_map_variationMeasure`). This is one
-of the two inequalities of the identity `|Dχ_s| = μHE[n - 1]⌊∂*s` in De Giorgi's structure theorem.
-The reverse inequality uses the rectifiability of the reduced boundary and is not proved here.
+and with no measurability of `A`. The full measure identity
+`|Dχ_s| = μHE[n - 1]⌊∂*s` is `TauCeti.map_variationMeasure_eq_restrict_reducedBoundary`
+in the De Giorgi module. Its reverse inequality uses rectifiability of the reduced boundary.
 
 The comparison rests on the lower density of `|Dχ_s|` at points of `∂*s`: for `n ≥ 2`,
 `|Dχ_s| (closedBall x r) / (ωₙ₋₁ rⁿ⁻¹) → 1` as `r → 0⁺`, where `ωₙ₋₁ rⁿ⁻¹` is the Lebesgue measure
@@ -100,18 +99,6 @@ theorem euclideanHausdorffMeasure_le_variationMeasure_preimage {A : Set E}
   refine ((hdens.eventually (lt_mem_nhds ht)).mono fun r hr => ?_).frequently
   rw [← Subtype.preimage_closedBall]
   exact ENNReal.mul_le_of_le_div hr.le
-
-/-- **Hausdorff measure on the reduced boundary is at most the perimeter measure**, measure form.
-Let `E` have dimension `n`, with Lebesgue measure. The restriction of `μHE[n - 1]` to the
-reduced boundary of `s` in `Ω` is at most the perimeter measure `|Dχ_s|`, viewed as a measure on
-the ambient space. -/
-theorem euclideanHausdorffMeasure_restrict_reducedBoundary_le_map_variationMeasure :
-    μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s) ≤
-      (variationMeasure volume Ω (s.indicator 1)).map ((↑) : Ω → E) := by
-  refine Measure.le_iff.2 fun N hN => ?_
-  rw [Measure.restrict_apply hN, Measure.map_apply measurable_subtypeVal hN]
-  exact (euclideanHausdorffMeasure_le_variationMeasure_preimage inter_subset_right).trans
-    (measure_mono (preimage_mono inter_subset_left))
 
 /-- **The measure of the reduced boundary is at most the perimeter**, localized. Let `E` have
 dimension `n`, with Lebesgue measure. For every open `U`, the part of the reduced boundary

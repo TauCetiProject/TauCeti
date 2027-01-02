@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge
 public import Mathlib.Analysis.Normed.Operator.Mul
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Covector
 
 /-!
 # Scalar and algebra-valued wedge products
@@ -41,6 +42,23 @@ theorem wedge_def (φ : E [⋀^Fin k]→L[ℝ] ℝ) (ψ : E [⋀^Fin l]→L[ℝ]
     wedge φ ψ =
       pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ φ ψ :=
   wedge.eq_def φ ψ
+
+/-- Wedging with a nonzero real one-form detects exactly the restriction to its kernel. -/
+theorem wedge_eq_iff_compContinuousLinearMap_subtypeL_eq {a : E [⋀^Fin 1]→L[ℝ] ℝ} (ha : a ≠ 0)
+    {N : Submodule ℝ E} (hN : ∀ u, u ∈ N ↔ a ![u] = 0) {α β : E [⋀^Fin k]→L[ℝ] ℝ} :
+    a.wedge α = a.wedge β ↔
+      α.compContinuousLinearMap N.subtypeL = β.compContinuousLinearMap N.subtypeL := by
+  rw [wedge_def, wedge_def]
+  refine ⟨fun h ↦ ?_, pairedWedge_congr_right_of_compContinuousLinearMap_subtypeL_eq a hN⟩
+  obtain ⟨r, hr⟩ := not_forall.mp (mt (eq_zero_iff_forall_apply_fin_one a).mpr ha)
+  ext w
+  rw [compContinuousLinearMap_apply, compContinuousLinearMap_apply]
+  have hw : ∀ i, a ![(N.subtypeL ∘ w) i] = 0 := fun i ↦ (hN _).mp (w i).property
+  have he := DFunLike.congr_fun h (Matrix.vecCons r (N.subtypeL ∘ w) ∘ Fin.cast (Nat.add_comm 1 k))
+  rw [pairedWedge_apply_vecCons_of_forall _ _ _ _ r _ hw,
+    pairedWedge_apply_vecCons_of_forall _ _ _ _ r _ hw, ContinuousLinearMap.mul_apply',
+    ContinuousLinearMap.mul_apply'] at he
+  exact mul_left_cancel₀ hr he
 
 /-- The wedge of two real one-forms evaluates as a determinant. -/
 @[simp]
