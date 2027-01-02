@@ -151,13 +151,11 @@ theorem exists_isBlockExponent_of_hasEigenvalue_invariantsUOperator
     refine Module.Finite.of_surjective (pr.invariantsComap K) ?_
     refine pr.invariantsComap_surjective_of_eq_smul (a := leviBlockScalar b a)
       (L := (K ⊓ unitriangularSubgroup (toDual ∘ b) F : Subgroup (GL m F))) hsurj hker.ge hK
-      (fun x hx ↦ ?_) hconj (fun l hl ↦ (hpos.2 l hl).1) ha.exists_inv_pow_mul_mul_mem
-      (one_smul k _).symm isUnit_one ?_
-    · obtain ⟨n, hn, h⟩ := hf.exists_eq_mul x hx
-      exact ⟨n, hn.2, h⟩
-    · obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
-        (ρ.invariantsUOperator K hK (leviBlockScalar b a)).iterateRange
-      exact ⟨n, (hn (n + 1) n.le_succ).symm⟩
+      (Subgroup.exists_mem_eq_mul hf.exists_eq_mul) hconj (fun l hl ↦ (hpos.2 l hl).1)
+      ha.exists_inv_pow_mul_mul_mem (one_smul k _).symm isUnit_one ?_
+    obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
+      (ρ.invariantsUOperator K hK (leviBlockScalar b a)).iterateRange
+    exact ⟨n, (hn (n + 1) n.le_succ).symm⟩
   have hwS : pr u ∈ S := pr.coe_invariantsComap_apply K u ▸ (pr.invariantsComap K u).property
   have hJw : J (leviBlockScalar b a) (pr u) = c • pr u := by
     have h1 := pr.map_uOperator_apply_of_mem_positiveSubmonoid hker.ge hK hf

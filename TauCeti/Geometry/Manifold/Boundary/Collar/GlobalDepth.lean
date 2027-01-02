@@ -21,11 +21,15 @@ function `TauCeti.SmoothCollar.globalDepth : M → ℝ`, the global depth: it eq
 part of the collar of depth at most `1 / 4`, it is the constant `1 / 2` outside the part of the
 collar of depth less than `1 / 2`, and in between it is `TauCeti.SmoothCollar.depthProfile`
 applied to the depth, a smooth function of the depth that is positive away from depth `0`.
-Regularity of the cut-off needs the part of the collar of depth at most `1 / 2` to be closed,
-which holds when the boundary is compact and `M` is Hausdorff; the global depth of a `C^k` collar
-is then `C^k` for `k ≤ ∞`. The global depth vanishes exactly on the boundary, and for a smooth
-collar it is a global boundary defining function
-(`TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth`).
+A sufficient condition for the global depth of a `C^k` collar to be `C^k`, for `k ≤ ∞`, is that the
+part of the collar of depth at most `1 / 2` be closed; for the depth cut-off it suffices that the
+part of depth at most `3 / 8` be closed. Both conditions hold when the boundary is compact and `M`
+is Hausdorff (`TauCeti.SmoothCollar.isClosed_image_depth_le`). On a Hausdorff σ-compact manifold
+every collar can be shrunk to one for which they hold
+(`TauCeti.SmoothCollar.exists_shrinkBy_isClosed_image_depth_le`). The global depth vanishes
+exactly on the boundary, and for a smooth collar whose part of depth at most `1 / 2` is closed it
+is a global boundary defining function
+(`TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth_of_isClosed`).
 
 Neat embeddings of a compact collared manifold use the global depth as their last coordinate.
 
@@ -42,12 +46,16 @@ Neat embeddings of a compact collared manifold use the global depth as their las
 
 * `TauCeti.SmoothCollar.globalDepth_apply_of_le`: the global depth of `c (y, t)` is `t` for
   `t ≤ 1 / 4`.
-* `TauCeti.SmoothCollar.contMDiff_globalDepth`: for `k ≤ ∞`, the global depth of a `C^k` collar
-  is `C^k` when the boundary is compact and `M` is Hausdorff.
-* `TauCeti.SmoothCollar.contMDiff_depthCutoff`: for `k ≤ ∞`, the cut-off of a `C^k` collar is
-  `C^k` when the boundary is compact and `M` is Hausdorff.
-* `TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth`: the global depth of a smooth
-  collar is a global boundary defining function.
+* `TauCeti.SmoothCollar.contMDiff_globalDepth_of_isClosed`: for `k ≤ ∞`, the global depth of a
+  `C^k` collar is `C^k` if the part of the collar of depth at most `1 / 2` is closed.
+* `TauCeti.SmoothCollar.contMDiff_depthCutoff_of_isClosed`: for `k ≤ ∞`, the cut-off of a `C^k`
+  collar is `C^k` if the part of the collar of depth at most `3 / 8` is closed.
+  `TauCeti.SmoothCollar.contMDiff_globalDepth` and `TauCeti.SmoothCollar.contMDiff_depthCutoff`
+  are the versions for a compact boundary of a Hausdorff manifold.
+* `TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth_of_isClosed`: if the part of the
+  collar of depth at most `1 / 2` is closed, the global depth of a smooth collar is a global
+  boundary defining function; `TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth` is
+  the compact version.
 
 ## References
 
@@ -228,26 +236,26 @@ theorem depthCutoff_eq_zero {x : M}
 
 section Smooth
 
-variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
-
-/-- **The global depth of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
-and `M` is Hausdorff. -/
-theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
-  ContMDiff.of_comp_subtypeVal_of_eqOn_compl (U := c.opensRange)
-    (c.isClosed_image_depth_le (t := 1 / 2) (by norm_num))
+/-- **The global depth of a `C^k` collar is `C^k`**, for `k ≤ ∞`, if the part of the collar of
+depth at most `1 / 2` is closed in `M`. -/
+theorem contMDiff_globalDepth_of_isClosed
+    (hc : IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 2})) (hk : k ≤ ∞) :
+    ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
+  ContMDiff.of_comp_subtypeVal_of_eqOn_compl (U := c.opensRange) hc
     (image_subset_iff.2 fun p _ ↦ c.apply_mem_opensRange p)
     (fun y ↦ ((contDiff_depthProfile.of_le hk).contMDiff.comp c.contMDiff_depth y)
       |>.congr_of_eventuallyEq
         (Eventually.of_forall fun y ↦ c.globalDepth_eq_depthProfile_of_mem y.property))
     fun _ hx ↦ c.globalDepth_eq_half fun ⟨p, hp, hpx⟩ ↦ hx ⟨p, le_of_lt (α := ℝ) hp, hpx⟩
 
-/-- **The global depth of a smooth collar is a global boundary defining function**, when the
-boundary is compact and `M` is Hausdorff: it is smooth, vanishes exactly on the boundary, and its
-differential does not vanish at any boundary point. -/
-theorem isBoundaryDefiningFunctionOn_globalDepth (c : SmoothCollar n ∞ M) :
+/-- **The global depth of a smooth collar is a global boundary defining function**, if the part of
+the collar of depth at most `1 / 2` is closed in `M`: it is smooth, vanishes exactly on the
+boundary, and its differential does not vanish at any boundary point. -/
+theorem isBoundaryDefiningFunctionOn_globalDepth_of_isClosed (c : SmoothCollar n ∞ M)
+    (hc : IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 2})) :
     IsBoundaryDefiningFunctionOn n c.globalDepth univ where
   isOpen := isOpen_univ
-  contMDiffOn := (c.contMDiff_globalDepth le_rfl).contMDiffOn
+  contMDiffOn := (c.contMDiff_globalDepth_of_isClosed hc le_rfl).contMDiffOn
   pos _ _ hx := c.globalDepth_pos_iff.2 fun hB ↦
     (ModelWithCorners.disjoint_interior_boundary (I := 𝓡∂ (n + 1))).ne_of_mem hx hB rfl
   eq_zero _ _ hx := c.globalDepth_eq_zero_iff.2 hx
@@ -276,15 +284,43 @@ theorem isBoundaryDefiningFunctionOn_globalDepth (c : SmoothCollar n ∞ M) :
         (by simp [t₀, TopologicalSpace.Opens.chartAt_eq])
     have h := hcomp.mvfderiv_ne_zero_of_comp (q := ⟨t₀, ht₀⟩) ht₀V
       ((hγ t₀).mdifferentiableAt (by simp))
-      ((c.contMDiff_globalDepth le_rfl _).mdifferentiableAt (by simp))
+      ((c.contMDiff_globalDepth_of_isClosed hc le_rfl _).mdifferentiableAt (by simp))
     rwa [hγ₀] at h
+
+/-- **The depth cut-off of a `C^k` collar is `C^k`**, for `k ≤ ∞`, if the part of the collar of
+depth at most `3 / 8` is closed in `M`. -/
+theorem contMDiff_depthCutoff_of_isClosed
+    (hc : IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 3 / 8})) (hk : k ≤ ∞) :
+    ContMDiff (𝓡∂ (n + 1)) (𝓡∂ 1) k c.depthCutoff :=
+  ContMDiff.of_comp_subtypeVal_of_eqOn_compl (U := c.opensRange) hc
+    (image_subset_iff.2 fun p _ ↦ c.apply_mem_opensRange p)
+    (fun y ↦ ((contMDiff_collaredSmoothTransitionUnit hk).comp
+      ((contDiff_const.sub (contDiff_const.mul contDiff_depthProfile) :
+        ContDiff ℝ ∞ fun t : ℝ ↦ 1 - 2 * depthProfile t).of_le hk).contMDiff
+      |>.comp c.contMDiff_depth) y
+      |>.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ by
+        simp only [Function.comp_apply, depthCutoff_def,
+          c.globalDepth_eq_depthProfile_of_mem y.property]))
+    fun _ hx ↦ c.depthCutoff_eq_zero fun ⟨p, hp, hpx⟩ ↦ hx ⟨p, le_of_lt (α := ℝ) hp, hpx⟩
+
+variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
+
+/-- **The global depth of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
+and `M` is Hausdorff. -/
+theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
+  c.contMDiff_globalDepth_of_isClosed (c.isClosed_image_depth_le (by norm_num)) hk
+
+/-- **The global depth of a smooth collar is a global boundary defining function**, when the
+boundary is compact and `M` is Hausdorff: it is smooth, vanishes exactly on the boundary, and its
+differential does not vanish at any boundary point. -/
+theorem isBoundaryDefiningFunctionOn_globalDepth (c : SmoothCollar n ∞ M) :
+    IsBoundaryDefiningFunctionOn n c.globalDepth univ :=
+  c.isBoundaryDefiningFunctionOn_globalDepth_of_isClosed (c.isClosed_image_depth_le (by norm_num))
 
 /-- **The depth cut-off of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
 and `M` is Hausdorff. -/
 theorem contMDiff_depthCutoff (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) (𝓡∂ 1) k c.depthCutoff :=
-  (contMDiff_collaredSmoothTransitionUnit hk).comp
-    ((contDiff_const.sub (contDiff_const.mul contDiff_id) :
-      ContDiff ℝ k fun t : ℝ ↦ 1 - 2 * t).contMDiff.comp (c.contMDiff_globalDepth hk))
+  c.contMDiff_depthCutoff_of_isClosed (c.isClosed_image_depth_le (by norm_num)) hk
 
 end Smooth
 

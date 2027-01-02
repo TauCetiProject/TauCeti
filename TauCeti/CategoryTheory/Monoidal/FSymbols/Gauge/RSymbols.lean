@@ -30,6 +30,7 @@ R-symbols for different F-symbols have different types, so the gauge group does 
 
 ## Main results
 
+* `TauCeti.PreRSymbols.changeGauge_R_mul`: the changed R-matrices, in a form without inverses.
 * `TauCeti.PreRSymbols.hexagonForwardAt_changeGauge_iff` and
   `TauCeti.PreRSymbols.hexagonReverseAt_changeGauge_iff`: a gauge change preserves and reflects each
   hexagon equation at fixed outer indices.
@@ -90,7 +91,9 @@ theorem changeGauge_mul_R : (X.changeGauge (g * h)).R = ((X.changeGauge h).chang
   simp only [changeGauge_R, Units.inv_eq_val_inv, Subgroup.coe_mul, Pi.mul_apply,
     _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
 
-private theorem changeGauge_R_mul (a b c : ι) :
+/-- The changed matrix `R'^{ab}_c` satisfies `R'^{ab}_c g^{ba}_c = g^{ab}_c R^{ab}_c`, a form of
+`TauCeti.PreRSymbols.changeGauge_R` without inverses. -/
+theorem changeGauge_R_mul (a b c : ι) :
     (X.changeGauge g).R a b c * (g.val b a c).val = (g.val a b c).val * X.R a b c := by
   rw [changeGauge_R, Matrix.mul_assoc, (g.val b a c).inv_val, Matrix.mul_one]
 
@@ -187,14 +190,6 @@ instance instSMulSigmaRSymbols : SMul (N.gaugeGroup R) (Σ P : FSymbols R N, RSy
 theorem smul_sigma_mk (g : N.gaugeGroup R) (P : FSymbols R N) (Q : RSymbols P) :
     g • (⟨P, Q⟩ : Σ P : FSymbols R N, RSymbols P) = ⟨g • P, Q.changeGauge g⟩ := (rfl)
 
-/-- Pairs of F-symbols and R-symbols are equal when their F-symbols and their R-matrices are. -/
-private theorem sigma_ext {x y : Σ P : FSymbols R N, RSymbols P} (h : x.1 = y.1)
-    (hR : x.2.R = y.2.R) : x = y := by
-  obtain ⟨P, Q⟩ := x
-  obtain ⟨P', Q'⟩ := y
-  obtain rfl : P = P' := h
-  rw [show Q = Q' from RSymbols.ext hR]
-
 /-- **The gauge action on braided fusion data.** Normalized gauges act on pairs of F-symbols and
 R-symbols for them, preserving the pentagon and both hexagons. -/
 instance instMulActionSigmaRSymbols :
@@ -202,12 +197,12 @@ instance instMulActionSigmaRSymbols :
   one_smul := by
     rintro ⟨P, Q⟩
     rw [smul_sigma_mk]
-    refine sigma_ext (one_smul _ P) ?_
+    refine RSymbols.sigma_ext (one_smul _ P) ?_
     rw [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_one_R]
   mul_smul g h := by
     rintro ⟨P, Q⟩
     rw [smul_sigma_mk, smul_sigma_mk, smul_sigma_mk]
-    refine sigma_ext (mul_smul g h P) ?_
+    refine RSymbols.sigma_ext (mul_smul g h P) ?_
     simp only [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_mul_R]
 
 end FusionRules.gaugeGroup

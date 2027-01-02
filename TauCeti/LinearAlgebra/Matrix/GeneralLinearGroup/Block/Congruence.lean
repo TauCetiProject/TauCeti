@@ -261,9 +261,8 @@ theorem normal_subgroupOf (hKJ : K ≤ J) :
 /-- If `J` lies in the Jacobson radical, the diagonal blocks modulo `J` are arbitrary: every
 element of the Levi factor over `R ⧸ J` is the diagonal blocks modulo `J` of some element of
 `P_lev(⊤, K)`. -/
-theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
+theorem diagBlocks_surjective (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
     Function.Surjective (diagBlocks lev hKJ) := by
-  have := Fintype.ofFinite α
   have := isLocalHom_of_le_jacobson hJ
   intro h
   choose l hl using fun a ↦
@@ -281,7 +280,7 @@ theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacob
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the diagonal blocks modulo `J` identify the
 quotient of `P_lev(⊤, K)` by `P_lev(J, K)` with the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`.
 The normality of `P_lev(J, K)` is `TauCeti.BlockCongruenceSubgroup.normal_subgroupOf`. -/
-noncomputable def quotientEquiv [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
+noncomputable def quotientEquiv (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
     [((blockCongruenceSubgroup lev J K).subgroupOf (blockCongruenceSubgroup lev ⊤ K)).Normal] :
     blockCongruenceSubgroup lev ⊤ K ⧸
         (blockCongruenceSubgroup lev J K).subgroupOf (blockCongruenceSubgroup lev ⊤ K) ≃*
@@ -292,7 +291,7 @@ noncomputable def quotientEquiv [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jac
 /-- The identification of the quotient sends a class to the diagonal blocks modulo `J` of a
 representative. -/
 @[simp]
-theorem quotientEquiv_mk [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
+theorem quotientEquiv_mk (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
     [((blockCongruenceSubgroup lev J K).subgroupOf (blockCongruenceSubgroup lev ⊤ K)).Normal]
     (g : blockCongruenceSubgroup lev ⊤ K) :
     quotientEquiv hKJ hJ (g : blockCongruenceSubgroup lev ⊤ K ⧸
@@ -305,7 +304,7 @@ end BlockCongruenceSubgroup
 open BlockCongruenceSubgroup in
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the index of `P_lev(J, K)` in `P_lev(⊤, K)` is
 the order of the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`. -/
-theorem relIndex_blockCongruenceSubgroup [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
+theorem relIndex_blockCongruenceSubgroup (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
     (blockCongruenceSubgroup lev J K).relIndex (blockCongruenceSubgroup lev ⊤ K) =
       Nat.card ((a : α) → GL {i // lev i = a} (R ⧸ J)) := by
   rw [Subgroup.relIndex, ← ker_diagBlocks hKJ, Subgroup.index_ker,

@@ -57,6 +57,9 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
   (`Subgroup.quotientVolume_univ_eq_index_mul_of_neg_one_mem`).
 * `Subgroup.instIsFiniteMeasureQuotientVolume`, `Subgroup.instNeZeroQuotientVolume`: the
   measure is finite for `Γ` of finite index and nonzero for every `Γ`.
+* `Subgroup.exists_Lp_ae_eq_of_ae_norm_le`: for `Γ` of finite index, an almost everywhere
+  strongly measurable, essentially bounded, `Γ`-invariant function on `ℍ` is the lift of a class in
+  `Lᵖ(Γ \ ℍ, μ_Γ)` for every `p`.
 * `Subgroup.quotientVolume_top_univ`, `CongruenceSubgroup.quotientVolume_Gamma_two_univ`: the
   areas `π / 3` of `SL(2, ℤ) \ ℍ` and `2π` of `Γ(2) \ ℍ`.
 * `CongruenceSubgroup.quotientVolume_Gamma0_univ`,
@@ -298,6 +301,21 @@ instance instIsFiniteMeasureQuotientVolume [Γ.FiniteIndex] : IsFiniteMeasure Γ
   ⟨by
     rw [Γ.quotientVolume_univ_eq_withCenter_index_mul]
     exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) ENNReal.ofReal_lt_top⟩
+
+/-- **Bounded invariant functions descend to `Lᵖ(Γ \ ℍ, μ_Γ)`.** For `Γ` of finite index, an
+almost everywhere strongly measurable, `Γ`-invariant function `g` on `ℍ` that is bounded almost
+everywhere is the lift of a class `u` in `Lᵖ(Γ \ ℍ, μ_Γ)`, for every `p`: `u` takes the value `g z`
+at the orbit of almost every `z ∈ ℍ`. -/
+theorem exists_Lp_ae_eq_of_ae_norm_le [Γ.FiniteIndex] {E : Type*} [NormedAddCommGroup E]
+    {p : ℝ≥0∞} {g : ℍ → E} (hg : AEStronglyMeasurable g)
+    (hinv : ∀ γ ∈ Γ, ∀ z : ℍ, g (γ • z) = g z) {C : ℝ} (hC : ∀ᵐ z : ℍ, ‖g z‖ ≤ C) :
+    ∃ u : Lp E p Γ.quotientVolume, ∀ᵐ z : ℍ, u (Quotient.mk (orbitRel Γ ℍ) z) = g z := by
+  let f : orbitRel.Quotient Γ ℍ → E := Quotient.lift g <| by
+    rintro _ z ⟨γ, rfl⟩
+    exact hinv γ γ.property z
+  have hf : MemLp f p Γ.quotientVolume :=
+    .of_bound (Γ.aestronglyMeasurable_of_comp_quotientMk hg) C (Γ.ae_quotientMk_iff.1 hC)
+  exact ⟨hf.toLp f, Γ.quasiMeasurePreserving_quotientMk.ae hf.coeFn_toLp⟩
 
 /-- The hyperbolic measure on `Γ \ ℍ` is nonzero: the quotient has positive area. -/
 instance instNeZeroQuotientVolume : NeZero Γ.quotientVolume :=
