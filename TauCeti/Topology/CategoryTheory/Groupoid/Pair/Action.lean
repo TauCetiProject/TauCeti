@@ -132,46 +132,33 @@ section Group
 
 variable [Group M] [MulAction M X] [ContinuousConstSMul M X]
 
-/-- A group element carries nondegenerate simplices to nondegenerate simplices. -/
-private theorem smul_mem_nonDegenerate (m : M) {n : ℕ}
-    {F : (topologicalNerve (Codiscrete X)) _⦋n⦌}
-    (hF : F ∈ SSet.nonDegenerate (topologicalNerve (Codiscrete X) ⋙ forget TopCat) n) :
-    ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F ∈
-      SSet.nonDegenerate (topologicalNerve (Codiscrete X) ⋙ forget TopCat) n := by
-  let φ := topologicalNerveMap (Codiscrete.functorOfFun (m • · : X → X))
-    (continuous_mapTotal_functorOfFun (continuous_const_smul m))
-  have hφ (n : ℕ) (F : ComposableArrows (Codiscrete X) n) : φ.app (op ⦋n⦌) F =
-      ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F :=
-    topologicalNerveMap_app_apply (Codiscrete.functorOfFun (m • ·)) _ (op ⦋n⦌) F
-  have hinj (n : ℕ) : Function.Injective (φ.app (op ⦋n⦌)) := fun F H h ↦ by
-    exact composableArrows_ext fun i ↦ smul_left_cancel m <|
-      congrArg (fun K : ComposableArrows (Codiscrete X) n ↦ (K.obj i).as)
-        ((hφ n F).symm.trans (h.trans (hφ n H)))
-  have : ∀ Δ, Mono ((Functor.whiskerRight φ (forget TopCat)).app Δ) :=
-    fun ⟨⟨n⟩⟩ ↦ (CategoryTheory.mono_iff_injective _).mpr (hinj n)
-  have : Mono (Functor.whiskerRight φ (forget TopCat)) := NatTrans.mono_of_mono_app _
-  exact Set.mem_of_eq_of_mem (hφ n F).symm <|
-    (SSet.nonDegenerate_iff_of_mono (Functor.whiskerRight φ (forget TopCat)) F).mpr hF
-
 /-- A free action of a group on `X` induces a free action on the thin classifying space of the
 pair groupoid of `X`. -/
 instance instIsCancelSMulThinClassifyingSpace [IsCancelSMul M X] :
     IsCancelSMul M (thinClassifyingSpace (Codiscrete X)) :=
   isCancelSMul_iff_eq_one_of_smul_eq.mpr fun m p hp ↦ by
-    let N := topologicalNerve (Codiscrete X)
-    obtain ⟨⟨n, ⟨F, hF⟩, ⟨t, ht⟩⟩, rfl⟩ := (NormalForm.realizationEquiv N).surjective p
-    rw [NormalForm.realizationEquiv_apply, NormalForm.toRealization_def] at hp
-    have hm := smul_mem_nonDegenerate m hF
-    have h : normalForm N (ι N n
-        (((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F, t)) =
-          normalForm N (ι N n (F, t)) :=
-      congrArg (normalForm N) ((smul_ι m n F t).symm.trans hp)
-    rw [normalForm_ι_of_nonDegenerate N hm ht, normalForm_ι_of_nonDegenerate N hF ht] at h
+    let φ := topologicalNerveMap (Codiscrete.functorOfFun (m • · : X → X))
+      (continuous_mapTotal_functorOfFun (continuous_const_smul m))
+    have hφ (n : ℕ) (F : ComposableArrows (Codiscrete X) n) : φ.app (op ⦋n⦌) F =
+        ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F :=
+      topologicalNerveMap_app_apply (Codiscrete.functorOfFun (m • ·)) _ (op ⦋n⦌) F
+    have hinj (n : ℕ) : Function.Injective (φ.app (op ⦋n⦌)) := fun F H h ↦
+      composableArrows_ext fun i ↦ smul_left_cancel m <|
+        congrArg (fun K : ComposableArrows (Codiscrete X) n ↦ (K.obj i).as)
+          ((hφ n F).symm.trans (h.trans (hφ n H)))
+    -- `m • p` is the image of `p` under the realization of `φ`, so its normal form is the image
+    -- of that of `p`; hence `φ` fixes the nondegenerate simplex carrying `p`.
+    have hp' : map φ p = p := by
+      rwa [smul_def, ContinuousMap.pairThinClassifyingSpaceMap_eq, thinClassifyingSpaceMap_eq] at hp
+    have h : NormalForm.map hinj (normalForm _ p) = normalForm _ p :=
+      (normalForm_map hinj p).symm.trans (congrArg (normalForm _) hp')
+    rcases hc : normalForm _ p with ⟨n, ⟨F, _⟩, _⟩
+    rw [hc] at h
     injection h with _ h _
-    have hF' : ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F = F :=
-      congrArg Subtype.val h
+    have hF : ((Codiscrete.functorOfFun (m • · : X → X)).mapComposableArrows n).obj F = F :=
+      (hφ n F).symm.trans (congrArg Subtype.val h)
     exact IsCancelSMul.eq_one_of_smul (x := (F.obj 0).as)
-      (congrArg (fun H : ComposableArrows (Codiscrete X) n ↦ (H.obj 0).as) hF')
+      (congrArg (fun H : ComposableArrows (Codiscrete X) n ↦ (H.obj 0).as) hF)
 
 end Group
 

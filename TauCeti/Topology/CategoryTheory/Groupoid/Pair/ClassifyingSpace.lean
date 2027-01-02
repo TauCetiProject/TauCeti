@@ -193,6 +193,10 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
   TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f)
     (TauCeti.PairGroupoid.continuous_mapTotal_functorOfFun f.continuous)
 
+theorem pairThinClassifyingSpaceMap_eq (f : C(M, N)) :
+    f.pairThinClassifyingSpaceMap = TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f)
+      (TauCeti.PairGroupoid.continuous_mapTotal_functorOfFun f.continuous) := (rfl)
+
 @[simp] theorem pairThinClassifyingSpaceMap_ι (f : C(M, N)) (n : ℕ)
     (F : ComposableArrows (Codiscrete M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
     f.pairThinClassifyingSpaceMap
