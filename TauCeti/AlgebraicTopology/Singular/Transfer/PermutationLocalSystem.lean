@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Covering
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Basic
+public import TauCeti.AlgebraicTopology.Singular.Transfer.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
@@ -55,7 +56,11 @@ local system (`IsCoveringMap.singularPairChainComplexPermutationIso`), compatibl
 maps from absolute chains, and the same holds for relative homology
 (`IsCoveringMap.singularPairHomologyPermutationIso`,
 `IsCoveringMap.singularHomologyπ_comp_singularPairHomologyPermutationIso_hom`,
-`IsCoveringMap.twistedHomologyπ_comp_singularPairHomologyPermutationIso_inv`).
+`IsCoveringMap.twistedHomologyπ_comp_singularPairHomologyPermutationIso_inv`). On relative
+chains `p_*` is again induced by the augmentation
+(`IsCoveringMap.singularPairChainComplexPermutationIso_inv_comp_singularChainComplexMap`), and for
+finite fibres the relative transfer by the transfer of the permutation local system
+(`IsCoveringMap.twistedChainComplexConstantIso_hom_comp_singularPairTransfer`).
 
 ## References
 
@@ -622,6 +627,56 @@ theorem twistedChainComplexπ_comp_singularPairChainComplexPermutationIso_inv :
       (hp.singularChainComplexPermutationIso R).inv ≫
         (TopPair.ofSubset (p ⁻¹' A)).singularChainComplexπ (ModuleCat.of R R) :=
   (TopPair.ofSubset A).twistedChainComplexπ_comp_twistedChainComplexDesc _ _ _
+
+/-- **The relative transfer as a coefficient map**: for a covering map with finite fibres, the
+comparison of relative twisted chains with relative singular chains carries the transfer of the
+permutation local system to the relative transfer. -/
+theorem twistedChainComplexConstantIso_hom_comp_singularPairTransfer
+    (hfin : ∀ b, Finite ↥(p ⁻¹' {b})) :
+    ((TopPair.ofSubset A).twistedChainComplexConstantIso (ModuleCat.of R R)).hom ≫
+        hp.singularPairTransfer hfin A (ModuleCat.of R R) =
+      (TopPair.ofSubset A).twistedChainComplexCoefficientMap
+          (hp.permutationLocalSystemTransfer R hfin) ≫
+        (hp.singularPairChainComplexPermutationIso R A).inv := by
+  have htr : (TauCeti.LocalCoefficientSystem.twistedChainComplexConstantIso B
+        (ModuleCat.of R R)).hom ≫ hp.singularTransfer hfin (ModuleCat.of R R) =
+      TauCeti.LocalCoefficientSystem.twistedChainComplexCoefficientMap
+          (hp.permutationLocalSystemTransfer R hfin) ≫
+        (hp.singularChainComplexPermutationIso R).inv :=
+    ((Iso.inv_comp_eq _).1
+      (hp.transfer_comp_singularChainComplexPermutationIso_inv R hfin)).symm
+  let P := TopPair.ofSubset A
+  exact cube_lemma_of_epi (f00x := P.twistedChainComplexπ _)
+    (h0xx := (P.twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom _).symm)
+    (h1xx := (hp.twistedChainComplexπ_comp_singularPairChainComplexPermutationIso_inv R A).symm)
+    (hx0x := (P.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap _).symm)
+    (hx1x := (singularChainComplexπ_comp_singularPairTransfer hp hfin A _).symm)
+    (hxx0 := htr)
+
+/-- **Relative projection as a coefficient map**: the comparison of relative twisted chains with
+relative singular chains carries the augmentation of the permutation local system to `p_*`. -/
+theorem singularPairChainComplexPermutationIso_inv_comp_singularChainComplexMap :
+    (hp.singularPairChainComplexPermutationIso R A).inv ≫
+        TopPair.singularChainComplexMap (TopPair.ofSubsetMap p (Set.mapsTo_preimage p A))
+          (ModuleCat.of R R) =
+      (TopPair.ofSubset A).twistedChainComplexCoefficientMap
+          (hp.permutationLocalSystemAugmentation R) ≫
+        ((TopPair.ofSubset A).twistedChainComplexConstantIso (ModuleCat.of R R)).hom := by
+  have haug : (hp.singularChainComplexPermutationIso R).inv ≫
+        SSet.chainComplexMap (TopCat.toSSet.map p) (ModuleCat.of R R) =
+      TauCeti.LocalCoefficientSystem.twistedChainComplexCoefficientMap
+          (hp.permutationLocalSystemAugmentation R) ≫
+        (TauCeti.LocalCoefficientSystem.twistedChainComplexConstantIso B
+          (ModuleCat.of R R)).hom :=
+    (Iso.inv_comp_eq _).2 (hp.singularChainComplexPermutationIso_hom_comp_augmentation R).symm
+  let P := TopPair.ofSubset A
+  exact cube_lemma_of_epi (f00x := P.twistedChainComplexπ _)
+    (h0xx := (hp.twistedChainComplexπ_comp_singularPairChainComplexPermutationIso_inv R A).symm)
+    (h1xx := (P.twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom _).symm)
+    (hx0x := (P.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap _).symm)
+    (hx1x := TopPair.singularChainComplexπ_ofSubsetMap_naturality p (Set.mapsTo_preimage p A)
+      (ModuleCat.of R R))
+    (hxx0 := haug)
 
 /-- **Relative singular homology of a covering space as relative twisted homology of its base**:
 for a covering map `p : E ⟶ B` and a subset `A ⊆ B`, the relative singular homology of

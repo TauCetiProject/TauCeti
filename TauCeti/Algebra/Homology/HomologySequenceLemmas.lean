@@ -70,6 +70,11 @@ variable, such as for the cup product in Tate cohomology.
 * `CategoryTheory.ShortComplex.ShortExact.quasiIsoAt_g`: the degreewise form, read off from the
   long exact homology sequence: the second map is a quasi-isomorphism in degree `i` as soon as the
   first term is exact in degree `i` and in the degree following `i`.
+* `CategoryTheory.ShortComplex.ShortExact.epi_homologyMap_g`: the second map is surjective on
+  homology in degree `i` when the first term is exact in the degrees following `i`.
+* `CategoryTheory.ShortComplex.ShortExact.exactAt_X₃_of_exactAt_X₂`: in a short exact sequence of
+  chain complexes with isomorphic outer terms, exactness of the middle term below degree `n` passes
+  to the outer terms.
 * `CategoryTheory.ShortComplex.ShortExact.acyclic_X₂_iff_forall_isIso_δ`: when every degree has a
   successor and a predecessor, the middle term is acyclic if and only if every connecting map is
   an isomorphism.
@@ -278,6 +283,16 @@ lemma quasiIso_f_iff : _root_.QuasiIso S.f ↔ S.X₃.Acyclic := by
       exact mono_homologyMap_of_mono_of_not_rel S.f j hj
   exact isIso_of_mono_of_epi _
 
+/-- In a short exact sequence of complexes, the second map is surjective on homology in degree `i`
+as soon as the first term is exact in every degree following `i`. -/
+lemma epi_homologyMap_g (i : ι) (h : ∀ j, c.Rel i j → S.X₁.ExactAt j) :
+    Epi (HomologicalComplex.homologyMap S.g i) := by
+  by_cases! hi : ∃ j, c.Rel i j
+  · obtain ⟨j, hij⟩ := hi
+    exact (hS.homology_exact₃ i j hij).epi_f ((h j hij).isZero_homology.eq_of_tgt _ _)
+  · have := hS.epi_g
+    exact epi_homologyMap_of_epi_of_not_rel S.g i hi
+
 /-- In a short exact sequence of complexes, the second map is a quasi-isomorphism in degree `i` as
 soon as the first term is exact in degree `i` and in the degree following `i`. -/
 lemma quasiIsoAt_g (i : ι) (h₁ : S.X₁.ExactAt i) (h₂ : ∀ j, c.Rel i j → S.X₁.ExactAt j) :
@@ -285,18 +300,32 @@ lemma quasiIsoAt_g (i : ι) (h₁ : S.X₁.ExactAt i) (h₂ : ∀ j, c.Rel i j �
   rw [quasiIsoAt_iff_isIso_homologyMap]
   have : Mono (HomologicalComplex.homologyMap S.g i) :=
     (hS.homology_exact₂ i).mono_g (h₁.isZero_homology.eq_of_src _ _)
-  have : Epi (HomologicalComplex.homologyMap S.g i) := by
-    by_cases! hi : ∃ j, c.Rel i j
-    · obtain ⟨j, hij⟩ := hi
-      exact (hS.homology_exact₃ i j hij).epi_f ((h₂ j hij).isZero_homology.eq_of_tgt _ _)
-    · have := hS.epi_g
-      exact epi_homologyMap_of_epi_of_not_rel S.g i hi
+  have := hS.epi_homologyMap_g i h₂
   exact isIso_of_mono_of_epi _
 
 /-- In a short exact sequence of complexes, the second map is a quasi-isomorphism if and only if
 the first term is acyclic. -/
 lemma quasiIso_g_iff : _root_.QuasiIso S.g ↔ S.X₁.Acyclic :=
   ⟨hS.acyclic_X₁, fun h ↦ (_root_.quasiIso_iff _).2 fun i ↦ hS.quasiIsoAt_g i (h i) fun j _ ↦ h j⟩
+
+end CategoryTheory.ShortComplex.ShortExact
+
+/-! ### Short exact sequences of chain complexes with isomorphic outer terms -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+variable {C : Type*} [Category* C] [Abelian C] {S : ShortComplex (ChainComplex C ℕ)}
+
+/-- In a short exact sequence `0 ⟶ D ⟶ E ⟶ D ⟶ 0` of chain complexes, if `E` is exact in every
+degree below `n`, then so is `D`. -/
+lemma exactAt_X₃_of_exactAt_X₂ (hS : S.ShortExact) (e : S.X₁ ≅ S.X₃) {n : ℕ}
+    (h : ∀ i < n, S.X₂.ExactAt i) {i : ℕ} (hi : i < n) : S.X₃.ExactAt i := by
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    refine hS.exactAt_X₃ i ((h i hi).isZero_homology.epi _) fun j hj ↦ ?_
+    have hj' : j + 1 = i := by simpa using hj
+    exact ((ih j (by omega) (by omega)).isZero_homology.of_iso
+      ((HomologicalComplex.homologyFunctor C _ j).mapIso e)).mono _
 
 end CategoryTheory.ShortComplex.ShortExact
 

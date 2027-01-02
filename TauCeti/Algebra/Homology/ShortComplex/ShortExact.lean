@@ -64,7 +64,9 @@ simultaneously.
   it exact.
 * `CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork`: the cokernel of a morphism
   of short exact sequences whose third component is a monomorphism is short exact; the source
-  only needs to be exact with an epimorphic second map.
+  only needs to be exact with an epimorphic second map, and
+  `CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork_of_components` checks the
+  cokernel on each term.
 * `CategoryTheory.ShortComplex.ShortExact.of_isLimit_kernelFork`: dually, the kernel of a morphism
   of short exact sequences whose first component is an epimorphism is short exact; the target only
   needs to be exact with a monomorphic first map.
@@ -435,6 +437,18 @@ lemma ShortExact.of_isColimit_cokernelCofork {L₁ L₂ L₃ : ShortComplex C} (
       mono_L₂_f := h₂.mono_f }
   have hδ : S.δ = 0 := (KernelFork.IsLimit.isZero_of_mono S.h₀τ₃).eq_of_src _ _
   exact ShortExact.mk' S.L₃_exact (S.L₂'_exact.mono_g hδ) S.epi_L₃_g
+
+/-- `CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork` with the vanishing of
+the composite and the cokernel property checked on each of the three terms. -/
+lemma ShortExact.of_isColimit_cokernelCofork_of_components {L₁ L₂ L₃ : ShortComplex C}
+    (h₂ : L₂.ShortExact) (h₁ : L₁.Exact) [Epi L₁.g] (v : L₁ ⟶ L₂) [Mono v.τ₃] (π : L₂ ⟶ L₃)
+    (w₁ : v.τ₁ ≫ π.τ₁ = 0) (w₂ : v.τ₂ ≫ π.τ₂ = 0) (w₃ : v.τ₃ ≫ π.τ₃ = 0)
+    (hπ₁ : IsColimit (CokernelCofork.ofπ π.τ₁ w₁)) (hπ₂ : IsColimit (CokernelCofork.ofπ π.τ₂ w₂))
+    (hπ₃ : IsColimit (CokernelCofork.ofπ π.τ₃ w₃)) : L₃.ShortExact := by
+  refine h₂.of_isColimit_cokernelCofork h₁ v π (ShortComplex.hom_ext _ _ w₁ w₂ w₃) ?_
+  apply ShortComplex.isColimitOfIsColimitπ <;>
+    apply (CokernelCofork.isColimitMapCoconeEquiv _ _).invFun <;>
+    assumption
 
 /-- **The kernel of a morphism from a short exact sequence.** Let `v : L₁ ⟶ L₂` be a morphism from a
 short exact sequence `L₁` to an exact sequence `L₂` whose first map is a monomorphism, and suppose
