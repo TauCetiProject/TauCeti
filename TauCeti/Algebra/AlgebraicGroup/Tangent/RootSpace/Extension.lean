@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import Mathlib.LinearAlgebra.LeftExact
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!

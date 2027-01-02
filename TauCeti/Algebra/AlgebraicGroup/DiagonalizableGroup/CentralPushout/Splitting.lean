@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Splittings of `(G × D(Y)) / D(X) → D(Z)`
@@ -87,20 +86,6 @@ variable {H : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
   (hp : Function.Surjective p) (hj : Function.Injective j) (hjp : p.ker ≤ j.range)
   (f : H →ₐc[R] MonoidAlgebra R Y) (hf : (MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp f = ε)
 
-include hjp hf in
-private theorem graph_ι_mem_range (q : centralPushout hε hp) :
-    (graph f).comp (ι hε hp) q ∈
-      (MonoidAlgebra.mapDomainBialgHom R j : MonoidAlgebra R Z →ₐ[R] MonoidAlgebra R Y).range := by
-  have hq : graph f (ι hε hp q) ∈ weightSpace (MonoidAlgebra R Y)
-      (MonoidAlgebra.mapDomainBialgHom R p⁻¹).toCoalgHom 1 :=
-    coalgHom_apply_mem_weightSpace (graph f).toCoalgHom
-      (by rw [← BialgHom.comp_toCoalgHom, mapDomainBialgHom_comp_graph, hf])
-      ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
-  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.mem_supported] at hq
-  obtain ⟨a, ha⟩ := (MonoidAlgebra.mem_range_mapDomain_iff (f := j) _).mpr fun y hy ↦
-    hjp (by simpa using hq hy)
-  exact ⟨a, (congrFun (MonoidAlgebra.coe_mapDomainBialgHom R j) a).trans ha⟩
-
 /-- **The splitting given by an extension of the inverse of `D(X) → G` to `D(Y)`.** If
 `f : D(Y) → G` restricts to the inverse of `D(X) → G`, this is the coordinate map of the
 homomorphism `D(Z) → (G × D(Y)) / D(X)` that sends the image of `t ∈ D(Y)` to the class of
@@ -108,7 +93,8 @@ homomorphism `D(Z) → (G × D(Y)) / D(X)` that sends the image of `t ∈ D(Y)` 
 noncomputable def splitting : centralPushout hε hp →ₐc[R] MonoidAlgebra R Z :=
   ((graph f).comp (ι hε hp)).codRestrictOfInjective (MonoidAlgebra.mapDomainBialgHom R j)
     (MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hj)
-    (graph_ι_mem_range hε hp hjp f hf)
+    (comp_ι_apply_mem_range_mapDomainBialgHom hε hp (r := p⁻¹)
+      (by rw [mapDomainBialgHom_comp_graph, hf]) fun y hy ↦ hjp (by simpa using hy))
 
 private theorem mapDomainBialgHom_splitting (q : centralPushout hε hp) :
     MonoidAlgebra.mapDomainBialgHom R j (splitting hε hp hj hjp f hf q) = graph f (ι hε hp q) := by

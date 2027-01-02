@@ -10,11 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
-import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
@@ -134,22 +134,12 @@ instance finiteType [Algebra.FiniteType k H] [IsMulFG p.ker] :
     Algebra.FiniteType k (centralPushout hε hp) := by
   have h := isShortExact_toDiagonalizable_inl hε hp p.ker.subtype_injective p.ker.range_subtype
   have hj : p.comp p.ker.subtype = 1 := (MonoidHom.range_le_ker_iff _ _).mp p.ker.range_subtype.le
-  let φ : _root_.CommHopfAlgCat.of k (MonoidAlgebra k p.ker) ⟶ centralPushout hε hp :=
-    _root_.CommHopfAlgCat.ofHom (toDiagonalizable hε hp hj)
-  have : Algebra.FiniteType k (centralPushout hε hp ⧸ (CommHopfAlgCat.kernelHopfIdeal φ).toIdeal) :=
-    .equiv ‹_› (HopfIdeal.kerLiftBialgEquivOfEq _ (inl_surjective hε hp)
-      (kerOfSurjective_inl hε hp hj p.ker.range_subtype.ge)).toAlgEquiv.symm
-  let := φ.hom.toAlgHom.toAlgebra
-  have : Module.FaithfullyFlat (MonoidAlgebra k p.ker) (centralPushout hε hp) := h.faithfullyFlat
-  -- Over the quotient itself, the homomorphism to `D(Z)` becomes a projection with fibre `G`.
-  have : Algebra.FiniteType (centralPushout hε hp)
-      (centralPushout hε hp ⊗[MonoidAlgebra k p.ker] centralPushout hε hp) :=
-    .equiv inferInstance (CommHopfAlgCat.kernelPairTensorEquiv φ).symm
-  have : Algebra.FiniteType (MonoidAlgebra k p.ker) (centralPushout hε hp) :=
-    .of_finiteType_tensorProduct_of_faithfullyFlat (centralPushout hε hp)
-  have : IsScalarTower k (MonoidAlgebra k p.ker) (centralPushout hε hp) :=
-    .of_algebraMap_eq fun a ↦ (φ.hom.toAlgHom.commutes a).symm
-  exact .trans (inferInstance : Algebra.FiniteType k (MonoidAlgebra k p.ker)) ‹_›
+  have hφ := (CommHopfAlgCat.finiteType_iff_finiteType_quotient_kernelHopfIdeal _
+    h.faithfullyFlat).mpr
+      (.equiv ‹Algebra.FiniteType k H› (_root_.CommHopfAlgCat.ofIso h.kernelIso).toAlgEquiv.symm)
+  apply RingHom.finiteType_algebraMap.mp
+  rw [← (toDiagonalizable hε hp hj).toAlgHom.comp_algebraMap]
+  exact RingHom.FiniteType.comp hφ (RingHom.finiteType_algebraMap.mpr inferInstance)
 
 end CommRing
 
