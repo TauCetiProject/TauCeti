@@ -12,7 +12,8 @@ import Mathlib.LinearAlgebra.TensorProduct.Submodule
 /-!
 # Multiplication strands of an internally graded algebra
 
-Multiplying the first letter of a word by its remaining letters gives a map from
+Multiplication of homogeneous pieces is balanced over degree zero and preserves the two
+outer actions. Multiplying the first letter of a word by its remaining letters gives a map from
 the degree-one bimodule tensored over degree zero with each homogeneous component.
 The image of strand `p` in the algebra is the product `G.piece 1 * G.piece p`. The quadratic
 cover uses this description in length two. The strand in suffix degree zero identifies with
@@ -33,10 +34,40 @@ universe u v
 
 variable {k : Type v} {A : Type u}
 
-attribute [local instance] pieceLeftModule pieceRightModule pieceRightTower
+attribute [local instance] pieceLeftModule pieceRightModule pieceLeftTower pieceRightTower
+  pieceActionsComm
+attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
 
 variable [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+
+/-- Multiplication of homogeneous pieces, balanced over degree zero. -/
+def pieceMulBalanced (p q : ℤ) :
+    BalancedTensorProduct k (G.piece 0) (G.piece p) (G.piece q) →ₗ[k] G.piece (p + q) :=
+  BalancedTensorProduct.lift (DirectSum.gMulLHom k (fun i => G.piece i) (i := p) (j := q))
+    (fun s x y => Subtype.ext (by simp [DirectSum.gMulLHom, mul_assoc]))
+
+/-- Balanced multiplication agrees with graded multiplication on pure tensors. -/
+@[simp] theorem pieceMulBalanced_tmul {p q : ℤ} (x : G.piece p) (y : G.piece q) :
+    G.pieceMulBalanced p q (BalancedTensorProduct.tmul k (G.piece 0) x y) =
+      DirectSum.gMulLHom k (fun i => G.piece i) (i := p) (j := q) x y := by
+  rw [pieceMulBalanced, BalancedTensorProduct.lift_tmul]
+
+/-- Multiplication is equivariant for the outer left action of degree zero. -/
+theorem pieceMulBalanced_smul_left (p q : ℤ) (s : G.piece 0)
+    (z : BalancedTensorProduct k (G.piece 0) (G.piece p) (G.piece q)) :
+    G.pieceMulBalanced p q (s • z) = s • G.pieceMulBalanced p q z := by
+  unfold pieceMulBalanced
+  exact BalancedTensorProduct.lift_smul_left (G.piece 0) _ _
+    (fun t x y => Subtype.ext (by simp [DirectSum.gMulLHom, mul_assoc])) s z
+
+/-- Multiplication is equivariant for the outer right action of degree zero. -/
+theorem pieceMulBalanced_smul_right (p q : ℤ) (s : G.piece 0)
+    (z : BalancedTensorProduct k (G.piece 0) (G.piece p) (G.piece q)) :
+    G.pieceMulBalanced p q (op s • z) = op s • G.pieceMulBalanced p q z := by
+  unfold pieceMulBalanced
+  exact BalancedTensorProduct.lift_smul_right (G.piece 0)ᵐᵒᵖ _ _
+    (MulOpposite.rec' fun t x y => Subtype.ext (by simp [DirectSum.gMulLHom, mul_assoc])) (op s) z
 
 /-- The source of the multiplication strand with first factor in degree one. -/
 abbrev firstLetterStrand (p : ℤ) :=
@@ -46,32 +77,16 @@ abbrev firstLetterStrand (p : ℤ) :=
 abbrev firstLetterTmul {p : ℤ} (x : G.piece 1) (y : G.piece p) : G.firstLetterStrand p :=
   BalancedTensorProduct.tmul k (G.piece 0) x y
 
-private def firstLetterMulAux (p : ℤ) : G.firstLetterStrand p →ₗ[k] A :=
-  BalancedTensorProduct.lift
-    ((LinearMap.mul k A).compl₁₂ (G.piece 1).subtype (G.piece p).subtype)
-    (fun s x y => mul_assoc x.val s.val y.val)
-
 /-- Multiplication from the balanced first-letter strand to the next degree. -/
 def firstLetterMul (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.piece (p + 1) :=
-  (G.firstLetterMulAux p).codRestrict _ fun z => by
-    induction z using BalancedTensorProduct.induction_on with
-    | ht x y =>
-      have he : G.firstLetterMulAux p (G.firstLetterTmul x y) = x.val * y.val :=
-        BalancedTensorProduct.lift_tmul _ _ x y
-      rw [he]
-      simpa only [add_comm 1 p] using SetLike.mul_mem_graded x.prop y.prop
-    | ha x y hx hy => simpa only [map_add] using (G.piece (p + 1)).add_mem hx hy
+  (LinearEquiv.ofEq _ _ (congrArg G.piece (add_comm 1 p))).toLinearMap.comp
+    (G.pieceMulBalanced 1 p)
 
 /-- The value of strand multiplication records the order of the two factors. -/
 @[simp] theorem firstLetterMul_tmul {p : ℤ} (x : G.piece 1) (y : G.piece p) :
     ((G.firstLetterMul p (G.firstLetterTmul x y) : G.piece (p + 1)) : A) = x.val * y.val := by
-  simp only [firstLetterMul, LinearMap.codRestrict_apply]
-  exact BalancedTensorProduct.lift_tmul ..
-
-section Left
-
-attribute [local instance] degreeZeroModule pieceLeftTower pieceActionsComm
-attribute [local instance 100] BalancedTensorProduct.leftModule
+  unfold firstLetterTmul
+  simp [firstLetterMul, DirectSum.gMulLHom]
 
 /-- Strand multiplication as a map of left modules over the degree-zero algebra. -/
 def firstLetterMulLeft (p : ℤ) : G.firstLetterStrand p →ₗ[G.piece 0] G.piece (p + 1) where
@@ -79,15 +94,12 @@ def firstLetterMulLeft (p : ℤ) : G.firstLetterStrand p →ₗ[G.piece 0] G.pie
   map_add' := map_add _
   map_smul' b z := by
     apply Subtype.ext
-    simp only [firstLetterMul, LinearMap.codRestrict_apply, firstLetterMulAux, RingHom.id_apply]
-    exact BalancedTensorProduct.lift_smul_left (G.piece 0) _ _
-      (fun s a c ↦ mul_assoc s.val a.val c.val) b z
+    simp [firstLetterMul, pieceMulBalanced_smul_left]
 
 /-- Forgetting degree-zero linearity recovers multiplication on the underlying strand. -/
 @[simp] theorem firstLetterMulLeft_apply (p : ℤ) (z : G.firstLetterStrand p) :
     G.firstLetterMulLeft p z = G.firstLetterMul p z := (rfl)
 
-end Left
 
 /-- The image in the algebra of multiplication on a balanced strand is the product
 of its two homogeneous components. -/
