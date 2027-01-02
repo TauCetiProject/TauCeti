@@ -20,12 +20,13 @@ space. Instead there is, for every solution `x₀`, an embedding `Ψ` of `X` int
 and a map `f : E → F` which is constant on `Ψ(X)`, such that `Ψ(X)` contains all the points of the
 level set near `Ψ x₀`. If the derivative of `f` at `Ψ x₀` is a surjective Fredholm operator of index
 `n`, then `X` has a chart with values in `𝕜ⁿ` at `x₀`
-(`TauCeti.exists_openPartialHomeomorph_of_isEmbedding_levelSet`), since the level set does.
+(`HasStrictFDerivAt.exists_openPartialHomeomorph_of_isEmbedding_levelSet`), since the level set
+does.
 
 If the equation depends on a parameter in a Banach space `G`, then `f` is defined on `E × G`, and
 there is a second statement. If the partial derivative of `f` in `E` is already surjective and
 Fredholm, of index `n`, then `X` has a chart with values in `𝕜ⁿ × G` at `x₀` whose second component
-is the parameter (`TauCeti.exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq`).
+is the parameter (`HasStrictFDerivAt.exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq`).
 
 ## References
 
@@ -35,7 +36,7 @@ is the parameter (`TauCeti.exists_openPartialHomeomorph_of_isEmbedding_levelSet_
 
 public section
 
-namespace TauCeti
+namespace HasStrictFDerivAt
 
 open Filter Function Module Set Topology
 
@@ -84,4 +85,4 @@ theorem exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq {G : Type*}
       (Homeomorph.refl G)), he, fun x hx ↦ ?_⟩
   simpa using congrArg Prod.snd (hev x hx)
 
-end TauCeti
+end HasStrictFDerivAt

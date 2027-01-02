@@ -250,7 +250,7 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsFamilySpace {q : ℝ≥0∞
     (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
     (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) hFred
-  obtain ⟨e, he⟩ := exists_openPartialHomeomorph_of_isEmbedding_levelSet hΦ hF
+  obtain ⟨e, he⟩ := hΦ.exists_openPartialHomeomorph_of_isEmbedding_levelSet hF
     hsurj (hi.trans hm) hΨ hΨ0 hΦΨ hr
   exact ⟨e.transHomeomorph (EuclideanSpace.equiv (Fin m) ℝ).symm.toHomeomorph, he⟩
 
@@ -316,7 +316,7 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsFamilySpace_snd_eq {q : ℝ
   obtain ⟨Ψ, Φ, hΨ, hΨ0, hΨp, hΦ, hΦΨ, hr⟩ := exists_isEmbedding_and_hasStrictFDerivAt hO hKH hH hB
     hJt hJeq hL hnd hKs hKt hJ hq hqt f₀ hf₀ hfw
   rw [floerConformalExtendedOperator_def] at hΦ
-  obtain ⟨e, he, hev⟩ := exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq hΦ hFred
+  obtain ⟨e, he, hev⟩ := hΦ.exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq hFred
     hsurj hn hΨ hΨ0 hΦΨ hr
   exact ⟨e.transHomeomorph ((EuclideanSpace.equiv (Fin n) ℝ).symm.toHomeomorph.prodCongr
     (Homeomorph.refl P)), he, fun f hf ↦ (hev f hf).trans (hΨp f)⟩
