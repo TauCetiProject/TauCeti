@@ -31,8 +31,9 @@ These vectors commute, and `tangentVector π c` acts on the adjoint weight space
 by the scalar `c x`. When `D(X)` is a closed subgroup, `c` is determined by its vector. If moreover
 the spectrum of `R` is connected, a rational point normalizing `D(X)` acts on the characters, and
 its adjoint action on the vectors `tangentVector π c` is given by this action. The statements about
-weight spaces and the adjoint action assume that the cotangent space of `G` at the identity is a
-finite projective `R`-module.
+adjoint weight spaces and the adjoint action assume that the cotangent space of `G` at the identity
+is a finite projective `R`-module. The description of the weight spaces of a torsion-free
+representation does not.
 
 Over a domain in which `2 ≠ 0`, suppose that such a point `g` acts on the characters as a reflection
 `x ↦ x - β x • α`, and that the weight spaces of `α` and `-α` are spanned by the vectors `x` and `y`

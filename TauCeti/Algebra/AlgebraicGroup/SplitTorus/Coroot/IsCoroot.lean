@@ -12,10 +12,10 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 /-!
 # Coroots of the characters of a split maximal torus
 
-Let `T` be a split maximal torus of an affine group `G` over a commutative ring, with character
-lattice `X`. An additive function `β : X → ℤ`, that is, a cocharacter of `T`, is a coroot of the
-character `α` if `⟨α, β⟩ = 2` and the reflection `χ ↦ χ - ⟨χ, β⟩ α` is the action on `X` of a
-rational point of `G` that normalizes `T`. This is the predicate `BialgHom.IsCoroot` for the
+Let `T` be a split maximal torus of an affine group `G` of finite type over a commutative ring, with
+character lattice `X`. An additive function `β : X → ℤ`, that is, a cocharacter of `T`, is a coroot
+of the character `α` if `⟨α, β⟩ = 2` and the reflection `χ ↦ χ - ⟨χ, β⟩ α` is the action on `X` of
+a rational point of `G` that normalizes `T`. This is the predicate `BialgHom.IsCoroot` for the
 inclusion `T → G`, and its properties, such as the uniqueness of the coroot
 (`BialgHom.IsCoroot.unique`), are proved there. This file adds the behaviour under the operations on
 split maximal tori.

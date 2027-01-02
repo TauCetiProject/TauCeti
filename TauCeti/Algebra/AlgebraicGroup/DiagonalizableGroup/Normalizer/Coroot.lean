@@ -22,9 +22,9 @@ ring, where `X` is the group of characters. An additive function `β : X → ℤ
 of `D(X)`, is a coroot of the character `α` if `⟨α, β⟩ = 2` and the reflection `χ ↦ χ - ⟨χ, β⟩ α` is
 the action on `X` of a rational point of `G` that normalizes `D(X)`.
 
-If `D(X)` is a closed subgroup, then over a nonzero ring a character has at most one coroot, because
-over a field the Weyl group of `D(X)` is finite, and a finite group contains at most one reflection
-in a given vector.
+If `G` is of finite type and `D(X)` is a closed subgroup, then over a nonzero ring a character has
+at most one coroot, because over a field the Weyl group of `D(X)` is finite, and a finite group
+contains at most one reflection in a given vector.
 
 For a split maximal torus see `TauCeti.SplitMaximalTorus.IsCoroot`. The definition does not ask the
 torus to be maximal, so it also applies to a maximal split torus of a group that is not split.
@@ -37,7 +37,8 @@ torus to be maximal, so it also applies to a maximal split torus of a group that
 
 * `BialgHom.isCoroot_iff_reflection_mem_weylGroup` and `BialgHom.isCoroot_coroot'_iff`: the
   predicate in terms of the Weyl group, for a character and for a root of a root datum.
-* `BialgHom.IsCoroot.unique`: a character has at most one coroot.
+* `BialgHom.IsCoroot.unique`: a character has at most one coroot, for a closed subgroup `D(X)` of a
+  group of finite type over a nonzero ring.
 * `BialgHom.IsCoroot.neg` and `BialgHom.IsCoroot.map_of_mem_weylGroup`: the coroot of the opposite
   character, and of a conjugate under the Weyl group.
 * `BialgHom.IsCoroot.comp`, `BialgHom.IsCoroot.mapDomainBialgHom_comp` and
