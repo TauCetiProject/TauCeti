@@ -52,27 +52,21 @@ theorem restrictScalarsHomologyMap_comp_map_singularKronecker (X : TopCat.{w}) {
       inferInstance α
   have hT := ConcreteCategory.congr_hom (X.map_homologyπ_restrictScalarsCohomologyMap f c n) φ
   refine Eq.trans ?_ (congrArg (X.singularKronecker R n) hT).symm
+  rw [restrictScalarsHomologyMap_eq_toSSet]
   refine (cancel_epi (((toSSet.obj X).chainComplex T).homologyπ n)).1 ?_
   have hk := X.singularKronecker_homologyπ k n φ
   have hR := X.singularKronecker_homologyπ R n
     (cyclesMap (X.restrictScalarsCochainMap f c) n
       ((((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).sc
         n).mapCyclesIso (ModuleCat.restrictScalars f)).inv φ))
-  have hc : ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc n).mapCyclesIso
-        (ModuleCat.restrictScalars f)).hom ≫ (ModuleCat.restrictScalars f).map
-        (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).iCycles n) =
-      (((ModuleCat.restrictScalars f).mapHomologicalComplex _).obj
-        ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))).iCycles n :=
-    ShortComplex.mapCyclesIso_hom_iCycles _ _
   -- The class maps land in `homology` of the chain complexes, while the Kronecker maps and the
   -- comparisons are stated on `singularHomologyFunctor`; the two agree only after unfolding, so
   -- `rw` cannot cross the composites and the squares are pasted as terms.
-  exact (X.homologyπ_restrictScalarsHomologyMap_assoc f c n _).trans <|
-    (congrArg (_ ≫ _ ≫ ·) (((ModuleCat.restrictScalars f).map_comp _ _).symm.trans <|
+  exact ((toSSet.obj X).homologyπ_restrictScalarsHomologyMap_assoc f c n _).trans <|
+    (congrArg (_ ≫ ·) (((ModuleCat.restrictScalars f).map_comp _ _).symm.trans <|
       (congrArg (ModuleCat.restrictScalars f).map hk).trans
         ((ModuleCat.restrictScalars f).map_comp _ _))).trans <|
-    (congrArg (_ ≫ ·) ((reassoc_of% hc) _)).trans <|
-    (cyclesMap_i_assoc _ n _).trans <|
+    ((toSSet.obj X).restrictScalarsCyclesMap_comp_map_iCycles_assoc f c n _).trans <|
     (congrArg (_ ≫ ·) (X.iCycles_cyclesMap_restrictScalarsCochainMap f c n φ).symm).trans hR.symm
 
 end TopCat

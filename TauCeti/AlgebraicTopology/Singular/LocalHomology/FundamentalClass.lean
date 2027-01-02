@@ -68,6 +68,8 @@ The fundamental class is what cohomology classes are evaluated on, through the K
 * `TauCeti.HomologicalOrientation.intFundamentalClass`: the integral fundamental class
   `[M]_ℤ ∈ Hₙ(M; ℤ)`, the fundamental class read with chain coefficients `ℤ` through
   `TauCeti.uliftIntIso`.
+* `HomologicalOrientation.fundamentalClassOver_eq_restrictScalarsHomologyMap_intFundamentalClass`:
+  the fundamental class over `k` is the image of the integral fundamental class under `ℤ → k`.
 * `TauCeti.HomologicalOrientation.intFundamentalClassEquiv`: for a compact connected oriented
   manifold, the isomorphism `ℤ ≃ₗ[ℤ] Hₙ(M; ℤ)` sending `1` to the integral fundamental class.
 
@@ -858,6 +860,18 @@ theorem intFundamentalClass_def :
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app
         (TopCat.of M)).hom (o.fundamentalClass hn) :=
   (rfl)
+
+/-- **The fundamental class over `k` is the image of the integral fundamental class** under the
+change of coefficients `ℤ → k`. -/
+theorem fundamentalClassOver_eq_restrictScalarsHomologyMap_intFundamentalClass (k : Type)
+    [CommRing k] :
+    o.fundamentalClassOver hn k =
+      (TopCat.of M).restrictScalarsHomologyMap (Int.castRingHom k)
+        (ModuleCat.unitToRestrictScalars _) n (o.intFundamentalClass hn) := by
+  rw [fundamentalClassOver_def, intFundamentalClass_def,
+    ← uliftIntIso_hom_comp_unitToRestrictScalars,
+    ← TopCat.singularHomologyFunctor_map_app_comp_restrictScalarsHomologyMap]
+  exact ConcreteCategory.comp_apply _ _ _ -- `ModuleCat.of ℤ ℤ` is `𝟙_ (ModuleCat ℤ)` by definition
 
 /-- **The image of the fundamental class, read with integer coefficients**, is the image of the
 integral fundamental class: for a continuous map `f : M → X`, changing the coefficients of
