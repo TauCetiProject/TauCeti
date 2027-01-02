@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.LinearAlgebra.Matrix.LU
 
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
@@ -139,10 +140,9 @@ private theorem exists_le_det_submatrix_succAbove_ne_zero {R : Type*} [CommRing 
     rw [adjugate_fin_succ_eq_det_submatrix, hzero i hi, mul_zero]
   have hsum (j : Fin (n + 1)) :
       ∑ i : Fin k, adjugate A k (i.castLE hk) * A (i.castLE hk) j = (adjugate A * A) k j := by
-    rw [Matrix.mul_apply]
-    refine Finset.sum_of_injOn (Fin.castLE hk) (Fin.castLE_injective hk).injOn (by simp)
-      (fun i _ hi ↦ ?_) fun _ _ ↦ rfl
-    rw [hadj i (not_lt.1 fun h ↦ hi ⟨⟨i, h⟩, by simp, rfl⟩), zero_mul]
+    have h := submatrix_mul_of_injective (adjugate A) A (fun _ : Unit ↦ k) (Fin.castLE hk) id
+      (Fin.castLE_injective hk) fun _ i hi ↦ ⟨⟨i, not_le.1 fun h ↦ hi (hadj i h)⟩, rfl⟩
+    simpa only [submatrix_apply, Matrix.mul_apply, id_eq] using (congrFun₂ h () j).symm
   let v : Fin k → R := fun i ↦ adjugate A k (i.castLE hk)
   let B := A.leadingBlock k hk
   have hv (j : Fin k) : ∑ i, Bᵀ j i • v i = 0 := by
