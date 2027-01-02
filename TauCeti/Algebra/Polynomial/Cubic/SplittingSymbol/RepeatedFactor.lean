@@ -18,6 +18,7 @@ that is the splitting symbol `(1²1)` or `(1³)`, exactly when some translate un
 of `GL₂(K)` has `a = b = 0` (`Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`): a repeated
 factor has degree one, since its square divides a form of degree three, so it vanishes at a point
 of `ℙ¹(K)`, and a matrix moving this point to `(1 : 0)` turns the factor into a multiple of `v`.
+For a nonzero form in these coordinates, the multiple zero is triple exactly when `c = 0`.
 The multiple zero is unique: when `a = b = 0` for a nonzero `f`, the translates by `g` with
 `a = b = 0` are exactly those with `g₀₁ = 0`, the matrices fixing `(1 : 0)`
 (`Cubic.smul_a_eq_zero_and_smul_b_eq_zero_iff`).
@@ -31,6 +32,8 @@ stabilizer of `(1 : 0)`.
 
 * `Cubic.splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero`: a nonzero form with `a = b = 0` has
   the splitting symbol `(1²1)` or `(1³)`.
+* `Cubic.splittingSymbol_eq_one_cube_iff_of_a_eq_zero_of_b_eq_zero` characterizes the symbol
+  `(1³)` by `c = 0` for a nonzero form with `a = b = 0`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol`: a form with the splitting
   symbol `(1²1)` or `(1³)` has a `GL₂(K)`-translate with `a = b = 0`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`: a nonzero form has the splitting symbol
@@ -45,6 +48,7 @@ stabilizer of `(1 : 0)`.
 public section
 
 open MvPolynomial Matrix
+open scoped MatrixGroups
 
 namespace Cubic
 
@@ -76,6 +80,28 @@ theorem splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero {P : Cubic K} (hP : P �
     omega
   · exact Or.inl h
   · exact Or.inr h
+
+/-- In the nonzero form `v² (c u + d v)` the multiple zero is triple exactly when `c = 0`. -/
+theorem splittingSymbol_eq_one_cube_iff_of_a_eq_zero_of_b_eq_zero {P : Cubic K}
+    (hP : P ≠ 0) (ha : P.a = 0) (hb : P.b = 0) :
+    P.splittingSymbol = {(1, 3)} ↔ P.c = 0 := by
+  by_cases hc : P.c = 0
+  · have hd : P.d ≠ 0 := fun h ↦ hP (by ext <;> assumption)
+    have he : GeneralLinearGroup.scalar (Fin 2) (Units.mk0 P.d hd) •
+        (⟨0, 0, 0, 1⟩ : Cubic K) = P := by
+      rw [scalar_smul]
+      ext <;> simp [ha, hb, hc]
+    exact iff_of_true (by rw [← he, splittingSymbol_smul, splittingSymbol_v_cube]) hc
+  · let s : SL(2, K) := ⟨!![0, 1; -1, P.d / P.c], by simp [det_fin_two]⟩
+    have he : GeneralLinearGroup.scalar (Fin 2) (Units.mk0 P.c hc) •
+        (SpecialLinearGroup.toGL s • (⟨0, 1, 0, 0⟩ : Cubic K)) = P := by
+      rw [scalar_smul]
+      ext <;> simp [s, SpecialLinearGroup.toGL, det_fin_two, ha, hb]
+      field_simp
+    have hsym : P.splittingSymbol = {(1, 2), (1, 1)} := by
+      rw [← he, splittingSymbol_smul, splittingSymbol_smul, splittingSymbol_u_sq_mul_v]
+    rw [hsym, iff_false_intro hc]
+    decide
 
 /-- **Moving a repeated factor to `(1 : 0)`.** A binary cubic form over a field with the
 splitting symbol `(1²1)` or `(1³)` has a repeated linear factor; moving its zero to `(1 : 0)`

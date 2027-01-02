@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.Basic
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Algebra.Polynomial.Cubic.Basic
-import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.RepeatedFactor
+import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.Discriminant
 import TauCeti.Algebra.Polynomial.Cubic.ZMod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
@@ -99,6 +99,19 @@ theorem mem_splittingSymbolSet_iff {σ : Multiset (ℕ × ℕ)} {P : Cubic ℤ} 
     P ∈ splittingSymbolSet p σ ↔ P.map (Int.castRingHom (ZMod p)) ≠ 0 ∧
       (P.map (Int.castRingHom (ZMod p))).splittingSymbol = σ :=
   Iff.rfl
+
+/-- The singular residue classes of binary cubics are the zero form and the two
+splitting symbols with a repeated linear factor. -/
+theorem dvd_discr_iff_map_eq_zero_or_mem_splittingSymbolSet {P : Cubic ℤ} :
+    (p : ℤ) ∣ P.discr ↔ P.map (Int.castRingHom (ZMod p)) = 0 ∨
+      P ∈ splittingSymbolSet p {(1, 2), (1, 1)} ∨ P ∈ splittingSymbolSet p {(1, 3)} := by
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← Int.coe_castRingHom, ← Cubic.discr_map]
+  by_cases h : P.map (Int.castRingHom (ZMod p)) = 0
+  · rw [h]
+    have hz : (0 : Cubic (ZMod p)) = ⟨0, 0, 0, 0⟩ := rfl
+    simp [hz, Cubic.discr]
+  simp only [Cubic.discr_eq_zero_iff_splittingSymbol h, mem_splittingSymbolSet_iff, h,
+    ne_eq, not_false_eq_true, true_and, false_or]
 
 /-- Membership in `V_p = U_p \ T_p(1³)`. -/
 theorem mem_maximalNotTotallyRamifiedSet_iff {P : Cubic ℤ} :
