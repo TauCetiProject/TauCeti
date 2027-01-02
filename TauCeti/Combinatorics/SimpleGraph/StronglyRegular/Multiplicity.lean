@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.RestrictedEigenv
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Imprimitive
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # Eigenvalue multiplicities of strongly regular graphs
@@ -22,7 +23,9 @@ Their integrality restricts the possible strongly regular parameters: for instan
 strongly regular graph with `ℓ = μ = 1` is complete. The second spectral moment gives the Frame
 quotient. Since the sorted adjacency spectrum is nonincreasing, the multiplicities determine it
 entry by entry (`SimpleGraph.IsSRGWith.adjEigenvalues_eq`); as a multiset the spectrum is
-`k¹ r^f s^g` (`SimpleGraph.IsSRGWith.adjSpectrum_eq`).
+`k¹ r^f s^g` (`SimpleGraph.IsSRGWith.adjSpectrum_eq`). For concrete parameters,
+`SimpleGraph.IsSRGWith.adjSpectrum_eq_of_add_eq_of_mul_eq` reads the spectrum off from candidate
+eigenvalues and multiplicities satisfying four numeric identities.
 
 Since for `0 < μ` and a noncomplete graph the multiplicities are given by the parameters, two
 strongly regular graphs with the same parameters are cospectral
@@ -94,6 +97,70 @@ theorem adjSpectrum_eq [DecidableEq V] :
   rw [G.adjEigenMultiplicity_eq_count_adjSpectrum, Multiset.count_eq_zero.2 hθ, eq_comm,
     Multiset.count_eq_zero]
   simp [Multiset.mem_replicate, hθk, hθr, hθs]
+
+/-- If `θ` and `τ` are the two roots of `x² - (ℓ - μ) x - (k - μ)`, then the adjacency spectrum
+of a strongly regular graph with a vertex consists of `k` and of copies of `θ` and `τ`. -/
+private theorem exists_adjSpectrum_eq [DecidableEq V] [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
+    {θ τ : ℝ} (hadd : θ + τ = (ℓ : ℝ) - μ) (hmul : θ * τ = (μ : ℝ) - k) :
+    ∃ a b : ℕ, G.adjSpectrum =
+      (k : ℝ) ::ₘ (Multiset.replicate a θ + Multiset.replicate b τ) := by
+  have hres : G.restrictedEigenvalues ⊆ {θ, τ} := by
+    refine h.regular.restrictedEigenvalues_subset_pair_iff.2 ⟨μ, ?_⟩
+    rw [sub_smul_one_mul_sub_smul_one, ← sq, (isSRGWith_iff_adjMatrix_sq_eq.1 h).2, hadd, hmul]
+    module
+  obtain ⟨M, hM⟩ := Multiset.exists_cons_of_mem
+    (G.mem_adjSpectrum_iff.2 (h.regular.mem_spectrum_adjMatrix (R := ℝ)))
+  have hmem : ∀ x ∈ M, x = θ ∨ x = τ := fun x hx ↦ by
+    have hx' := G.mem_adjSpectrum_iff.1 (hM ▸ Multiset.mem_cons_of_mem hx)
+    rw [h.regular.spectrum_adjMatrix_eq_insert] at hx'
+    refine hx'.elim (fun hxk ↦ ?_) fun hxr ↦ hres hxr
+    subst hxk
+    rcases Nat.eq_zero_or_pos μ with rfl | hμ
+    · -- For `μ = 0` the degree `k` is itself a root of the quadratic.
+      have hparam := h.param_eq_cast (R := ℝ) (h.card ▸ Fintype.card_pos)
+      rw [← sub_eq_zero, ← sub_eq_zero (b := τ), ← mul_eq_zero]
+      push_cast at hparam hadd hmul
+      linear_combination hparam - k * hadd + hmul
+    · -- For `0 < μ` the graph is connected, so `k` is a simple eigenvalue.
+      have hconn : G.Connected := by
+        by_cases htop : G = ⊤
+        · exact htop ▸ connected_top
+        · exact (h.connected_iff htop).2 hμ
+      have hone := h.regular.adjEigenMultiplicity_eq_card_connectedComponent
+      rw [G.card_connectedComponent_eq_one_iff.2 hconn, adjEigenMultiplicity_eq_count_adjSpectrum,
+        hM, Multiset.count_cons_self] at hone
+      exact absurd hx (Multiset.count_eq_zero.1 (by omega))
+  refine ⟨_, _, hM.trans (congrArg _ ((Multiset.filter_add_not (· = θ) M).symm.trans (congrArg₂ _
+    (Multiset.eq_replicate_card.2 fun x hx ↦ (Multiset.mem_filter.1 hx).2)
+    (Multiset.eq_replicate_card.2 fun x hx ↦ ?_))))⟩
+  exact (hmem x (Multiset.mem_filter.1 hx).1).resolve_left (Multiset.mem_filter.1 hx).2
+
+/-- **The adjacency spectrum of a strongly regular graph from numeric identities.** If `θ` and `τ`
+are the two roots of `x² - (ℓ - μ) x - (k - μ)`, and the natural numbers `a` and `b` satisfy the
+dimension identity `a + b + 1 = n` and the trace identity `a θ + b τ = -k`, then the adjacency
+spectrum is `k¹ θ^a τ^b`. Here the graph may be complete, `μ` may be zero, and the two roots may be
+given in either order. -/
+theorem adjSpectrum_eq_of_add_eq_of_mul_eq [DecidableEq V] (h : G.IsSRGWith n k ℓ μ)
+    {θ τ : ℝ} {a b : ℕ} (hadd : θ + τ = (ℓ : ℝ) - μ) (hmul : θ * τ = (μ : ℝ) - k)
+    (hdim : a + b + 1 = n) (htrace : a * θ + b * τ = -(k : ℝ)) :
+    G.adjSpectrum = (k : ℝ) ::ₘ (Multiset.replicate a θ + Multiset.replicate b τ) := by
+  have : Nonempty V := Fintype.card_pos_iff.1 (by rw [h.card]; omega)
+  obtain ⟨a', b', hM⟩ := h.exists_adjSpectrum_eq hadd hmul
+  have hcard : a' + b' + 1 = n := by simpa [hM, h.card] using G.card_adjSpectrum
+  have hsum : a' * θ + b' * τ = -(k : ℝ) := by
+    have h0 : G.adjSpectrum.sum = 0 := by rw [adjSpectrum_def]; exact G.sum_adjEigenvalues
+    rw [hM] at h0
+    simp only [Multiset.sum_cons, Multiset.sum_add, Multiset.sum_replicate, nsmul_eq_mul] at h0
+    linear_combination h0
+  rw [hM]
+  obtain rfl | hne := eq_or_ne θ τ
+  · rw [← Multiset.replicate_add, ← Multiset.replicate_add, show a' + b' = a + b by omega]
+  · have hab : (a' : ℝ) + b' = a + b := by exact_mod_cast (by omega : a' + b' = a + b)
+    obtain rfl : a' = a := by
+      exact_mod_cast mul_right_cancel₀ (sub_ne_zero.2 hne)
+        (by linear_combination hsum - htrace - τ * hab : (a' : ℝ) * (θ - τ) = a * (θ - τ))
+    obtain rfl : b' = b := by omega
+    rfl
 
 include h hμ htop in
 private theorem sum_adjEigenvalues_apply [DecidableEq V] (F : ℝ → ℝ) :
