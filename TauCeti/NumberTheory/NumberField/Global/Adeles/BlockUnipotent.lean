@@ -25,9 +25,9 @@ is its intersection with the image of `GLₙ(K)`.
   `[[1, X], [0, 1]]` lies in `N(K)` if and only if `X` is rational.
 * `TauCeti.GlobalNumberFields.compactSpace_quotient_unitriangularSubgroup`: the quotient of `N(𝔸)`
   by `N(K)` is compact.
-* `TauCeti.GlobalNumberFields.discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup`,
-  `TauCeti.GlobalNumberFields.compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup`:
-  the group `Z(𝔸) GLₙ(K)`, for the centre `Z` of `GLₙ`, also meets `N(𝔸)` in a discrete and
+* `TauCeti.GlobalNumberFields.discreteTopology_centerMulRange_subgroupOf_unitriangularSubgroup` and
+  `TauCeti.GlobalNumberFields.compactSpace_quotient_centerMulRange_subgroupOf_unitriangularSubgroup`
+  state that `Z(𝔸) GLₙ(K)`, for the centre `Z` of `GLₙ`, also meets `N(𝔸)` in a discrete and
   cocompact subgroup.
 * `TauCeti.GlobalNumberFields.isFundamentalDomain_preimage_blockUnipotentHomeomorph_symm`: the
   matrices with `X` in the fundamental domain of the rational matrices are a fundamental domain for
