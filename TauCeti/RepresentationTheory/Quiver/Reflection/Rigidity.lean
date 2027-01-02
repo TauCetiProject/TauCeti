@@ -60,7 +60,7 @@ theorem nonempty_splitting_of_indecomposable_of_titsForm_posDef
   apply nonempty_splitting_of_surjective_homDifferential hS
   have hf₃ (i : Q) : FiniteDimensional k (S.X₃.obj i) := isFinDim_iff.mp hfd i
   have hf₁ (i : Q) : FiniteDimensional k (S.X₁.obj i) :=
-    isFinDim_iff.mp (hfd.of_iso e.symm) i
+    isFinDim_iff.mp ((IsFinDim k Q).prop_of_iso e.symm hfd) i
   apply (homDifferential_surjective_iff S.X₃ S.X₁ hf₃ hf₁).mpr
   rw [dimVector_eq_of_iso e, (Linear.homCongr k (Iso.refl S.X₃) e).finrank_eq]
   exact (homDifferential_surjective_iff S.X₃ S.X₃ hf₃ hf₃).mp

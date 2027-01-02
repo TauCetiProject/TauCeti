@@ -66,7 +66,8 @@ theorem exists_retract_right_minimal {M N : QuiverRep.{u, v, w, t} k Q} (f : M �
     rw [hnat]
     simp only [← E.inverse.map_comp_assoc, hr]
     simp
-  refine ⟨E.inverse.obj P, hM.of_mono s.i, s, hs, IsRightMinimal.mk fun b hb ↦ ?_⟩
+  refine ⟨E.inverse.obj P, (IsFinDim k Q).prop_of_retract s hM, s, hs,
+    IsRightMinimal.mk fun b hb ↦ ?_⟩
   let c := E.inverse.preimage b
   have hg : s.i ≫ f = E.inverse.map (r.i ≫ E.functor.map f) ≫ E.unitIso.inv.app N := by
     rw [hi, Category.assoc, hnat, E.inverse.map_comp]

@@ -56,7 +56,7 @@ theorem isFiniteRepType_iff_isRepresentationFinite_pathAlgebra :
   have hfin (M : QuiverRep.{u, v, w, t} k Q) : P (E.functor.obj M) ↔ IsFinDim k Q M := by
     dsimp only [P]
     rw [← isFinDim_quiverRepFunctor_obj_iff, ← quiverRepEquivalence_inverse]
-    exact ⟨fun hF ↦ hF.of_iso (E.unitIso.app M).symm, fun hM ↦ hM.of_iso (E.unitIso.app M)⟩
+    exact (IsFinDim k Q).prop_iff_of_iso (E.unitIso.app M).symm
   rw [isFiniteRepType_iff, isRepresentationFinite_iff]
   exact (E.indecomposableEquivalence hfin).skeletonIsoCat.objEquiv.finite_iff
 
