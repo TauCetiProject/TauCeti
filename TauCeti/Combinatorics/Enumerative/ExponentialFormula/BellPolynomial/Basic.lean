@@ -63,6 +63,8 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
 * `PowerSeries.factorial_mul_coeff_pow`: if `g(0) = 0`, then `n! [tⁿ] gᵏ = k! B_{n,k}(g₁, g₂, …)`.
 * `PowerSeries.factorial_mul_coeff_subst`: the Faa di Bruno formula: if `g(0) = 0`, then
   `n! [tⁿ] f(g) = ∑ₖ k! [tᵏ] f · B_{n,k}(g₁, g₂, …)`.
+* `PowerSeries.eval_partialBell_add_C`: the value of `B_{n,k}` at the exponential coefficients of a
+  power series does not depend on the constant coefficient.
 
 ## References
 
@@ -418,5 +420,15 @@ theorem factorial_mul_coeff_subst {R : Type*} [CommRing R] (f : R⟦X⟧) {g : R
           (MvPolynomial.partialBell R n k) := by
   simp only [MvPolynomial.eval_partialBell]
   exact factorial_mul_coeff_subst_eq_sum_finpartition f hg n
+
+/-- The value of `B_{n,k}` at the exponential coefficients `m! [tᵐ] u` of a power series `u` does
+not depend on the constant coefficient of `u`. -/
+theorem eval_partialBell_add_C {R : Type*} [CommSemiring R] (u : R⟦X⟧) (c : R) (n k : ℕ) :
+    MvPolynomial.eval (fun m ↦ (m.factorial : R) * coeff m (u + C c))
+        (MvPolynomial.partialBell R n k) =
+      MvPolynomial.eval (fun m ↦ (m.factorial : R) * coeff m u)
+        (MvPolynomial.partialBell R n k) :=
+  MvPolynomial.eval_partialBell_congr R n k fun m hm ↦ by
+    rw [map_add, coeff_C_of_ne_zero (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hm).1), add_zero]
 
 end PowerSeries
