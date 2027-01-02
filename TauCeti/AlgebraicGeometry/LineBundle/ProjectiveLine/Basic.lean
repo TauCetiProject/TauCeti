@@ -84,6 +84,12 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
 @[simp] theorem twistingSheafClass_zero : twistingSheafClass R 0 = 1 := by
   rw [twistingSheafClass_eq_mk, lineBundleClass_twistingSheaf_eq_zpow, zpow_zero]
 
+/-- The class of `𝒪(-n)` is the inverse of the class of `𝒪(n)` in the Picard group. -/
+@[simp] theorem twistingSheafClass_neg (n : ℤ) :
+    twistingSheafClass R (-n) = (twistingSheafClass R n)⁻¹ := by
+  rw [twistingSheafClass_eq_mk, twistingSheafClass_eq_mk, lineBundleClass_twistingSheaf_eq_zpow,
+    zpow_neg, ← lineBundleClass_twistingSheaf_eq_zpow]
+
 end TwistingClass
 
 variable (k : Type u) [Field k]

@@ -72,7 +72,9 @@ closure of the inverse image of `Z ∖ V(I)` is in
   it is an open immersion, onto the preimage of the image of `g`
   (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`).
 * `AlgebraicGeometry.Scheme.IdealSheafData.blowupChartSpec`: the inclusion of the blowup
-  restricted to an affine open `f : Spec R ⟶ X`, expressed in the coordinates `R`.
+  restricted to an affine open `f : Spec R ⟶ X`, expressed in the coordinates `R`;
+  `AlgebraicGeometry.Scheme.IdealSheafData.opensRange_affineBlowupι_blowupChartSpec` gives the
+  images in the blowup of its affine charts.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupLift`: an open immersion `g`
   along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
   into `Bl_I X`, onto the preimage of the image of `g`
@@ -416,6 +418,19 @@ theorem opensRange_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J
   exact (Scheme.Hom.opensRange_comp_of_isIso (blowupChartSpecIso I f hJ).hom
     (I.blowupChart (isAffineOpen_opensRange f))).trans
       (I.opensRange_blowupChart (isAffineOpen_opensRange f))
+
+/-- **The image of an affine chart.** Over the affine open `f : Spec R ⟶ X`, let the centre be
+defined by the ideal `J`, and let `a ∈ J`. The image in the blowup of the affine chart
+`Spec R[J/a]` is the image of the standard open `D₊(a t)`. Here `D₊(a t)` is taken in the projective
+spectrum of the Rees algebra of a second presentation `K` of the ideal `J`. -/
+theorem opensRange_affineBlowupι_blowupChartSpec {J K : Ideal R}
+    (hJ : I.comap f = ofIdealSpec J) (hK : I.comap f = ofIdealSpec K) {a : R} (T : Type u)
+    [CommRing T] [Algebra R T] [IsLocalization.Away a T] (haJ : a ∈ J) (haK : a ∈ K) :
+    (affineBlowupι T haJ ≫ I.blowupChartSpec f hJ).opensRange =
+      I.blowupChartSpec f hK ''ᵁ
+        Proj.basicOpen (reesAlgebra.grade K) (reesAlgebra.monomialDegreeOne haK) := by
+  obtain rfl : J = K := ofIdealSpec_injective (hJ.symm.trans hK)
+  rw [Scheme.Hom.opensRange_comp, opensRange_affineBlowupι]
 
 end SpecChart
 
