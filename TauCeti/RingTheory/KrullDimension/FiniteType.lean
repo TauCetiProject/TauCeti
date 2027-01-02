@@ -65,7 +65,9 @@ contains a prime `P` of height one, minimal over a nonzero principal ideal. Over
 normalization `k[X₁, …, Xₛ] ⊆ A` the prime `P` contracts to a height-one prime of the factorial
 ring `k[X₁, …, Xₛ]`, which is principal, so `dim (A ⧸ P) = dim A - 1`; and the image of `p` in
 `A ⧸ P` has height at most `ht p - 1`. The general case follows by quotienting by the
-nilradical, which preserves dimension and prime heights. The dimension of `A ⧸ p` is the
+nilradical, which preserves dimension and prime heights. More generally, if `Spec A` is pure of
+dimension `d`, then `ht p + dim (A ⧸ p) = d`, because `ht p` is the height of the image of `p` in
+`A ⧸ Q` for some minimal prime `Q ≤ p`. The dimension of `A ⧸ p` is the
 transcendence degree of the residue field `κ(p)`. For a maximal ideal `m` the quotient `A ⧸ m` is
 a field, so `ht m = dim A`: geometrically, all closed points of an irreducible variety have local
 dimension the dimension of the variety.
@@ -117,6 +119,9 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
 * `TauCeti.height_eq_ringKrullDim_of_isMaximal`: every maximal ideal of a finitely generated
   algebra `A` with irreducible spectrum over `k` has height `dim A`.
 * `Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField`: `dim (A ⧸ p) = trdeg_k κ(p)`.
+* `TauCeti.IsPureDimensional.height_add_ringKrullDim_quotient` and
+  `TauCeti.IsPureDimensional.height_add_toNat_trdeg_residueField`: if `Spec A` is pure of dimension
+  `d`, then `ht p + dim (A ⧸ p) = ht p + trdeg_k κ(p) = d` for every prime `p`.
 * `TauCeti.ringKrullDim_eq_iSup_toENat_trdeg_residueField`: `dim A` is the supremum of the
   transcendence degrees `trdeg_k κ(p)`.
 * `PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient`,
@@ -611,6 +616,32 @@ theorem _root_.Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField {A : Type
     [Algebra k A] [Algebra.FiniteType k A] (p : Ideal A) [p.IsPrime] :
     ringKrullDim (A ⧸ p) = (Algebra.trdeg k p.ResidueField).toNat :=
   ringKrullDim_eq_toNat_trdeg_of_isFractionRing k (A ⧸ p) p.ResidueField
+
+/-- **The dimension formula in pure dimension.** Let `A` be a finitely generated algebra over a
+field whose spectrum is pure of dimension `d`, for instance a global complete intersection. Then
+every prime `p` of `A` satisfies `ht p + dim (A ⧸ p) = d`. -/
+theorem IsPureDimensional.height_add_ringKrullDim_quotient {A : Type*} [CommRing A] {d : ℕ}
+    (hA : IsPureDimensional d (PrimeSpectrum A)) (k : Type*) [Field k] [Algebra k A]
+    [Algebra.FiniteType k A] (p : Ideal A) [p.IsPrime] :
+    p.height + ringKrullDim (A ⧸ p) = d := by
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  -- Use the formula in the domain `A ⧸ Q`, for a minimal prime `Q ≤ p` with `ht (p / Q) = ht p`.
+  obtain ⟨Q, hQ, hQp, hht⟩ := p.exists_mem_minimalPrimes_height_map_quotientMk_eq
+  have := hQ.1.1
+  have : (p.map (Ideal.Quotient.mk Q)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hQp
+  rw [← hht, ← isPureDimensional_primeSpectrum_iff.1 hA Q hQ,
+    ← Ideal.height_add_ringKrullDim_quotient_of_finiteType k (p.map (Ideal.Quotient.mk Q)),
+    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hQp)]
+
+/-- Let `A` be a finitely generated algebra over a field `k` whose spectrum is pure of dimension
+`d`. Then every prime `p` of `A` satisfies `ht p + trdeg_k κ(p) = d`. -/
+theorem IsPureDimensional.height_add_toNat_trdeg_residueField {A : Type*} [CommRing A] {d : ℕ}
+    (hA : IsPureDimensional d (PrimeSpectrum A)) (k : Type*) [Field k] [Algebra k A]
+    [Algebra.FiniteType k A] (p : Ideal A) [p.IsPrime] :
+    p.height + (Algebra.trdeg k p.ResidueField).toNat = d := by
+  have h := hA.height_add_ringKrullDim_quotient k p
+  rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k] at h
+  exact_mod_cast h
 
 variable (k) in
 /-- **Dimension and residue fields.** The Krull dimension of a finitely generated algebra `A` over a

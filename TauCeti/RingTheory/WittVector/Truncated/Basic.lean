@@ -46,6 +46,9 @@ the zero ring, then still `p ^ n = 0` in `W_n(A)` (`TruncatedWittVector.natCast_
 for perfect `A` the elements of `W(A)` with zero truncation are those of `p ^ n W(A)`
 (`WittVector.truncate_eq_zero_iff_mem_pow_smul_top`).
 
+For a subring `S` of `A`, the Witt vectors over `A` whose first `n` coordinates lie in `S` form the
+subring `WittVector.coeffSubring p S n` of `W(A)`, the preimage of the image of `W_n(S)`.
+
 The truncation makes `W_n(A)` an algebra over `W(A)`, by the scoped instance
 `TruncatedWittVector.truncateAlgebra`.
 
@@ -268,7 +271,7 @@ theorem map_surjective (n : ℕ) (f : A →+* B) (hf : Function.Surjective f) :
   exact ⟨WittVector.truncate n x, map_wittVector_truncate n f x⟩
 
 /-- A truncated Witt vector comes from `A` along `f : A →+* B` exactly when its coordinates do. -/
-theorem mem_range_map_iff {n : ℕ} (f : A →+* B) {x : TruncatedWittVector p n B} :
+theorem mem_range_map_iff {n : ℕ} (x : TruncatedWittVector p n B) (f : A →+* B) :
     x ∈ (map n f).range ↔ ∀ i, x.coeff i ∈ f.range := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨y, rfl⟩ i
@@ -511,6 +514,31 @@ theorem mul_coeff_one {n : ℕ} (x y : TruncatedWittVector p (n + 2) A) :
 end TruncatedWittVector
 
 namespace WittVector
+
+section CoeffSubring
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+
+variable (p) in
+/-- The subring of the Witt vectors over `A` whose first `n` coordinates lie in the subring `S`
+of `A`. -/
+def coeffSubring (S : Subring A) (n : ℕ) : Subring (WittVector p A) :=
+  (TruncatedWittVector.map n S.subtype).range.comap (truncate n)
+
+/-- The subring `coeffSubring p S n` is the preimage under truncation of the image of `W_n(S)`. -/
+theorem coeffSubring_def (S : Subring A) (n : ℕ) : coeffSubring p S n =
+    (TruncatedWittVector.map n S.subtype).range.comap (truncate n) :=
+  (rfl)
+
+/-- A Witt vector lies in `coeffSubring p S n` exactly when its first `n` coordinates lie in
+`S`. -/
+@[simp]
+theorem mem_coeffSubring {S : Subring A} {n : ℕ} {x : WittVector p A} :
+    x ∈ coeffSubring p S n ↔ ∀ m < n, x.coeff m ∈ S := by
+  rw [coeffSubring, Subring.mem_comap, TruncatedWittVector.mem_range_map_iff, Fin.forall_iff]
+  simp
+
+end CoeffSubring
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [CharP A p] [PerfectRing A p]
 

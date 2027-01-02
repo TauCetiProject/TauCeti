@@ -25,22 +25,25 @@ truncated determinant locus is the space of `n × n` matrices over `W_h` whose d
 vanishing Witt coordinates below `N` and invertible `N`-th Witt coordinate. It is an affine scheme
 of finite type over `k`, with coordinate algebra
 `TauCeti.AffineGrassmannian.DetLocusModel p k ι hNh`. This file shows that it is a complete
-intersection of dimension `n² h - N`, hence Cohen–Macaulay, and that it is normal.
+intersection of relative dimension `n² h - N`, hence Cohen–Macaulay, and that it is normal. Its
+Krull dimension is `n² h - N` if it is nonempty, which holds for `n ≥ 1`; for `n = 0` and `N ≥ 1` it
+is empty.
 
 The coordinate algebra has `n² h` generators, one for each Witt coordinate of each entry, and the
 `N` relations `det₀ = ⋯ = det_{N-1} = 0`; inverting `det_N` takes one more of each. Since its
 dimension is at most `n² h - N` (`TauCeti.AffineGrassmannian.ringKrullDim_detLocusModel_le`), it is
-a complete intersection, so it satisfies Serre's condition `(S₂)`. At a prime where the reduction of
-the universal matrix has corank at most one, some entry of its adjugate is invertible, so the locus
-is smooth there, and its local ring is regular. The primes of corank `c ≥ 2` have codimension at
-least `c (c - 1) ≥ 2`. So `(R₁)` holds too, and the locus is normal by Serre's criterion.
+a complete intersection, so it satisfies Serre's condition `(S₂)`. For `n ≥ 1`, at a prime where the
+reduction of the universal matrix has corank at most one, some entry of its adjugate is invertible,
+so the locus is smooth there, and its local ring is regular. For `n = 0` the locus is empty or
+`N = 0`, and then it is smooth everywhere. The primes of corank `c ≥ 2` have codimension at least
+`c (c - 1) ≥ 2`. So `(R₁)` holds too, and the locus is normal by Serre's criterion.
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.nontrivial_detLocusModel`: the locus is nonempty for `n ≠ 0`.
-* `TauCeti.AffineGrassmannian.isStandardSyntomicOfRelativeDimension_detLocusModel`,
-  `TauCeti.AffineGrassmannian.ringKrullDim_detLocusModel`: the coordinate algebra is a global
-  complete intersection of dimension `n² h - N`.
+* `TauCeti.AffineGrassmannian.isStandardSyntomicOfRelativeDimension_detLocusModel`: the coordinate
+  algebra is a global complete intersection of relative dimension `n² h - N`.
+* `TauCeti.AffineGrassmannian.ringKrullDim_detLocusModel`: if it is nontrivial, its Krull dimension
+  is `n² h - N`.
 * `TauCeti.AffineGrassmannian.isCohenMacaulay_detLocusModel`: it is Cohen–Macaulay.
 * `TauCeti.AffineGrassmannian.isRegularLocalRing_localization_detLocusModel`: it is regular at the
   primes where the reduction of the universal matrix has corank at most one.
@@ -63,21 +66,6 @@ namespace TauCeti.AffineGrassmannian
 variable (p : ℕ) [Fact p.Prime] (k : Type*) {N h : ℕ} (ι : Type*) [Fintype ι] [DecidableEq ι]
   (hNh : N < h)
 
-/-- The truncated determinant locus over a nontrivial ring is nonempty for matrices of nonzero size:
-it contains a diagonal matrix with entries `V^N(1), 1, …, 1`. -/
-theorem nontrivial_detLocusModel [CommRing k] [Nontrivial k] [Nonempty ι] :
-    Nontrivial (DetLocusModel p k ι hNh) := by
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  let x : TruncatedWittVector p h k := WittVector.truncate h (WittVector.verschiebung^[N] 1)
-  have hx : (diagonal (Function.update 1 i x)).det = x := by
-    simp [det_diagonal, Finset.prod_update_of_mem]
-  let g := (detLocusModelAlgHomEquiv p k ι hNh k).symm ⟨diagonal (Function.update 1 i x), by
-    rw [hx]
-    refine ⟨fun m hm ↦ ?_, ?_⟩
-    · simpa [x] using WittVector.iterate_verschiebung_coeff_eq_zero _ hm
-    · simp [x, WittVector.iterate_verschiebung_coeff_self]⟩
-  exact (g : DetLocusModel p k ι hNh →+* k).domain_nontrivial
-
 /-- The presentation of the coordinate algebra of the truncated determinant locus by the Witt
 coordinates of the entries and the inverse of `det_N`, with the relations
 `det₀ = ⋯ = det_{N-1} = 0` and the one that defines the inverse. -/
@@ -89,21 +77,18 @@ private noncomputable def detLocusModelPresentation [CommRing k] :
         rw [detLocusIdeal_def]
         congr 1
         ext x
-        exact ⟨fun ⟨m, hm⟩ ↦ ⟨_, m.isLt, hm⟩, fun ⟨m, hm, hx⟩ ↦ ⟨⟨m, hm⟩, hx⟩⟩))
+        simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
+        exact ⟨fun ⟨m, hm⟩ ↦ ⟨m.castLE hNh.le, m.isLt, hm⟩,
+          fun ⟨m, hm, hx⟩ ↦ ⟨m.castLT hm, hx⟩⟩))
   (Algebra.Presentation.localizationAway (DetLocusModel p k ι hNh)
     (Ideal.Quotient.mk (detLocusIdeal p k ι N h)
       ((TruncatedWittVector.genericMatrix p h k ι ι id).det.coeff ⟨N, hNh⟩))).comp P
-
-private theorem dimension_detLocusModelPresentation [CommRing k] :
-    (detLocusModelPresentation p k ι hNh).dimension = Fintype.card ι ^ 2 * h - N := by
-  simp [Algebra.Presentation.dimension, sq]
-  omega
 
 variable [Field k] [CharP k p]
 
 /-- **The truncated determinant locus is a complete intersection.** Over a field of characteristic
 `p`, the coordinate algebra of the truncated determinant locus is a global complete intersection of
-dimension `n² h - N`. -/
+relative dimension `n² h - N`. It is the zero ring if `n = 0` and `N ≥ 1`. -/
 theorem isStandardSyntomicOfRelativeDimension_detLocusModel :
     Algebra.IsStandardSyntomicOfRelativeDimension (Fintype.card ι ^ 2 * h - N) k
       (DetLocusModel p k ι hNh) := by
@@ -160,12 +145,15 @@ theorem isRegularLocalRing_localization_detLocusModel (q : Ideal (DetLocusModel 
       φ.mapMatrix ((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h
         (algebraMap (DetLocusModel p k ι hNh) (Localization.AtPrime q)))) := by
     ext a b
-    simp only [φ, detLocusResidueMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
-      RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.map_coeff]
-    exact IsScalarTower.algebraMap_apply _ (Localization.AtPrime q) q.ResidueField _
-  rw [hmap, ← RingHom.map_adjugate] at hij
+    simp only [φ, ρ, detLocusResidueMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
+      RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.map_coeff,
+      Fin.mk_zero']
+    rw [IsScalarTower.algebraMap_apply _ (Localization.AtPrime q) q.ResidueField,
+      IsLocalRing.ResidueField.algebraMap_eq]
+  rw [hmap, ← RingHom.map_adjugate, RingHom.mapMatrix_apply, Matrix.map_apply] at hij
   refine isUnit_of_map_unit (TruncatedWittVector.map h ρ) _ ?_
-  rw [TruncatedWittVector.isUnit_iff_isUnit_coeff_zero, ← TruncatedWittVector.constantCoeff_apply]
+  rw [TruncatedWittVector.isUnit_iff_isUnit_coeff_zero, ← TruncatedWittVector.constantCoeff_apply,
+    ← RingHom.comp_apply]
   exact hij.isUnit
 
 /-- The primes of height at most one of the coordinate algebra of the truncated determinant locus
@@ -174,12 +162,13 @@ private theorem card_le_rank_add_one_of_height_le_one (q : Ideal (DetLocusModel 
     [q.IsPrime] (hq : q.height ≤ 1) :
     Fintype.card ι ≤ (detLocusResidueMatrix p k ι hNh q).rank + 1 := by
   by_contra! hr
-  have hdim := dimension_detLocusModelPresentation p k ι hNh
   have htrdeg := toNat_trdeg_residueField_add_le p k ι hNh q
-  have hheight := (detLocusModelPresentation p k ι hNh).height_add_toNat_trdeg_residueField
-    (by rw [hdim]; exact ringKrullDim_detLocusModel_le p k ι hNh) q
+  have := isStandardSyntomicOfRelativeDimension_detLocusModel p k ι hNh
+  have hheight := (Algebra.IsStandardSyntomicOfRelativeDimension.isPureDimensional_primeSpectrum
+    (Fintype.card ι ^ 2 * h - N) k
+      (DetLocusModel p k ι hNh)).height_add_toNat_trdeg_residueField k q
   obtain ⟨m, hm, hm1⟩ := ENat.le_natCast_iff.1 (by simpa using hq : q.height ≤ (1 : ℕ))
-  rw [hdim, hm] at hheight
+  rw [hm] at hheight
   have hsum : m + (Algebra.trdeg k q.ResidueField).toNat = Fintype.card ι ^ 2 * h - N := by
     exact_mod_cast hheight
   have hc : 2 * 1 ≤ (Fintype.card ι - (detLocusResidueMatrix p k ι hNh q).rank) *

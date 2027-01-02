@@ -33,8 +33,8 @@ nonzero vector in the kernel of `M` (`Matrix.exists_adjugate_col_mem_ker_ne_zero
 * `Matrix.mulVec_adjugate_col_eq_zero`, `Matrix.adjugate_row_vecMul_eq_zero`: the columns and the
   rows of the adjugate of a singular matrix lie in its right and its left kernel.
 * `Matrix.adjugate_ne_zero_of_finrank_ker_eq_one`: if `dim ker M = 1`, then `M.adjugate ≠ 0`.
-* `Matrix.adjugate_ne_zero_of_card_le_rank_add_one`: if the corank of `M` is at most one, then
-  `M.adjugate ≠ 0`.
+* `Matrix.adjugate_ne_zero_of_card_le_rank_add_one`: if `M` has positive size and corank at most
+  one, then `M.adjugate ≠ 0`.
 * `Matrix.exists_adjugate_col_mem_ker_ne_zero`: if `dim ker M = 1`, some column of `M.adjugate`
   is a nonzero vector in `ker M`.
 * `Matrix.exists_adjugate_eq_smul_vecMulVec`: if `M v = 0` and `wᵀ M = 0` with `v` and `w` nonzero,

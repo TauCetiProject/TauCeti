@@ -69,7 +69,7 @@ theorem rank_fromBlocks_eq_add_rank_sub (A : Matrix m p R) {B : Matrix m q R}
 `m` is invertible. Then along any ring homomorphism `f` from `S` to a commutative domain, the rank
 of the image of `M` is the rank of the image of its Schur complement plus `m`. -/
 theorem rank_map_eq_rank_map_schurCompl_add {S : Type*} [CommRing S] [Finite n] [DecidableEq m]
-    (f : S →+* R) {M : Matrix (m ⊕ n) (m ⊕ n) S} (hM : IsUnit M.toBlocks₁₁.det) :
+    (M : Matrix (m ⊕ n) (m ⊕ n) S) (hM : IsUnit M.toBlocks₁₁.det) (f : S →+* R) :
     (M.map f).rank = ((schurCompl M).map f).rank + Fintype.card m := by
   have h1 := congrArg (·.map f) (mul_nonsing_inv _ hM)
   have h2 := congrArg (·.map f) (nonsing_inv_mul _ hM)

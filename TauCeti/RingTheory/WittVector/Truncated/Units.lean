@@ -19,8 +19,9 @@ particular, an integer invertible in `R` is invertible in every `W_n(R)`, and co
 is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
 
 If a ring homomorphism `f : A →+* B` reflects units, then so does `W_n(f) : W_n(A) →+* W_n(B)`
-(`TruncatedWittVector.isLocalHom_map`). So if the first `h` coordinates of a unit `x` of `W(B)` come
-from `A`, then so do those of `x⁻¹` (`WittVector.coeff_mem_range_of_mul_eq_one`).
+(`TruncatedWittVector.isLocalHom_map`). So if the first `n` coordinates of a unit `x` of `W(A)` lie
+in a subring of `A` that is closed under inverses, then so do those of `x⁻¹`
+(`WittVector.mem_coeffSubring_of_mul_eq_one`).
 
 ## References
 
@@ -89,16 +90,16 @@ instance isLocalHom_map {A B : Type*} [CommRing A] [CommRing B] (n : ℕ) (f : A
 
 end TruncatedWittVector
 
-/-- Let `f : A →+* B` reflect units. If the first `h` Witt coordinates of a unit `x` of `W(B)` come
-from `A`, then so do the first `h` Witt coordinates of its inverse. -/
-theorem WittVector.coeff_mem_range_of_mul_eq_one {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A]
-    [CommRing B] (f : A →+* B) [IsLocalHom f] {h : ℕ} {x y : WittVector p B} (hxy : x * y = 1)
-    (hx : ∀ m < h, x.coeff m ∈ f.range) {m : ℕ} (hm : m < h) : y.coeff m ∈ f.range := by
-  obtain ⟨v, hv⟩ : truncate h x ∈ (TruncatedWittVector.map h f).range :=
-    (TruncatedWittVector.mem_range_map_iff _).2 fun i ↦ by simpa using hx i i.isLt
-  have hxy' : truncate h x * truncate h y = 1 := by rw [← map_mul, hxy, map_one]
+/-- Let `S` be a subring of `A` that contains the inverses in `A` of its elements, for instance a
+subfield of a field. If the first `n` Witt coordinates of a unit `x` of `W(A)` lie in `S`, then so
+do the first `n` Witt coordinates of its inverse. -/
+theorem WittVector.mem_coeffSubring_of_mul_eq_one {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+    {S : Subring A} [IsLocalHom S.subtype] {n : ℕ} {x y : WittVector p A} (hxy : x * y = 1)
+    (hx : x ∈ coeffSubring p S n) : y ∈ coeffSubring p S n := by
+  rw [coeffSubring_def, Subring.mem_comap] at hx ⊢
+  obtain ⟨v, hv⟩ := hx
+  have hxy' : truncate n x * truncate n y = 1 := by rw [← map_mul, hxy, map_one]
   have hxu := IsUnit.of_mul_eq_one _ hxy'
-  obtain ⟨w, hw⟩ := (isUnit_of_map_unit (TruncatedWittVector.map h f) v (hv ▸ hxu)).exists_right_inv
-  have hy : TruncatedWittVector.map h f w = truncate h y :=
-    hxu.mul_left_cancel (by rw [hxy', ← hv, ← map_mul, hw, map_one])
-  simpa using (TruncatedWittVector.mem_range_map_iff f).1 ⟨w, hy⟩ ⟨m, hm⟩
+  obtain ⟨w, hw⟩ :=
+    (isUnit_of_map_unit (TruncatedWittVector.map n S.subtype) v (hv ▸ hxu)).exists_right_inv
+  exact ⟨w, hxu.mul_left_cancel (by rw [hxy', ← hv, ← map_mul, hw, map_one])⟩

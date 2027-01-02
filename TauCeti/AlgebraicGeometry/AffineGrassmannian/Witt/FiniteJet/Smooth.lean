@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Model
 public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Units
@@ -53,11 +54,8 @@ theorem exists_map_eq_of_isUnit_adjugate {p : ℕ} [Fact p.Prime] {A B : Type*} 
     (hM : N = 0 ∨ ∃ i j, IsUnit (M.adjugate i j)) :
     ∃ M' : Matrix ι ι (TruncatedWittVector p h A), M'.map (TruncatedWittVector.map h f) = M ∧
       (∀ m : Fin h, (m : ℕ) < N → M'.det.coeff m = 0) ∧ IsUnit (M'.det.coeff ⟨N, hNh⟩) := by
-  choose lift hlift using TruncatedWittVector.map_surjective (p := p) h f hf
-  let L : Matrix ι ι (TruncatedWittVector p h A) := M.map lift
-  have hL : L.map (TruncatedWittVector.map h f) = M := by
-    ext1 i j
-    exact hlift _
+  obtain ⟨L, hL⟩ := Matrix.map_surjective (TruncatedWittVector.map_surjective (p := p) h f hf) M
+  dsimp only at hL
   have hdet (m : Fin h) : f (L.det.coeff m) = M.det.coeff m := by
     rw [← TruncatedWittVector.coeff_det_map, hL]
   rcases hM with rfl | ⟨i, j, hij⟩
@@ -101,7 +99,7 @@ theorem formallySmooth_of_isUnit_adjugate_detLocusMatrix (L : Type*) [CommRing L
   have hπ : Function.Surjective π := Ideal.Quotient.mkₐ_surjective k I
   have : IsLocalHom (π : C →+* C ⧸ I) :=
     _root_.RingHom.isLocalHom_of_surjective_of_isNilpotent_ker' _ hπ
-      ⟨2, by rw [show RingHom.ker (π : C →+* C ⧸ I) = I from Ideal.mk_ker, hI, Ideal.zero_eq_bot]⟩
+      ⟨2, by rw [Ideal.Quotient.mkₐ_ker k I, hI, Ideal.zero_eq_bot]⟩
   let g : DetLocusModel p k ι hNh →ₐ[k] C ⧸ I := f.comp (IsScalarTower.toAlgHom k _ L)
   let E := detLocusModelAlgHomEquiv p k ι hNh
   have hg : (E _ g).val = ((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h
@@ -122,11 +120,14 @@ theorem formallySmooth_of_isUnit_adjugate_detLocusMatrix (L : Type*) [CommRing L
   -- Then lift `f` along `C → C ⧸ I` as an algebra map over the coordinate algebra.
   let := (g' : DetLocusModel p k ι hNh →+* C).toAlgebra
   have : IsScalarTower k (DetLocusModel p k ι hNh) C :=
-    .of_algebraMap_eq fun x ↦ (g'.commutes x).symm
+    .of_algebraMap_eq fun x ↦ by simp [RingHom.algebraMap_toAlgebra]
   let f' : L →ₐ[DetLocusModel p k ι hNh] C ⧸ I :=
-    { (f : L →+* C ⧸ I) with commutes' := fun x ↦ (DFunLike.congr_fun hg' x).symm }
+    { (f : L →+* C ⧸ I) with
+      commutes' := fun x ↦ by
+        rw [← Ideal.Quotient.mk_algebraMap, RingHom.algebraMap_toAlgebra]
+        simpa [π, g] using (DFunLike.congr_fun hg' x).symm }
   obtain ⟨l, hl⟩ := Algebra.FormallySmooth.comp_surjective (DetLocusModel p k ι hNh) L I hI f'
-  exact ⟨l.restrictScalars k, AlgHom.ext fun x ↦ DFunLike.congr_fun hl x⟩
+  exact ⟨l.restrictScalars k, AlgHom.ext fun x ↦ by simpa [f'] using DFunLike.congr_fun hl x⟩
 
 /-- For `N = 0` the truncated determinant locus, the space of matrices over `W_h` whose determinant
 has invertible zeroth Witt coordinate, is smooth over any base ring. In characteristic `p` these are

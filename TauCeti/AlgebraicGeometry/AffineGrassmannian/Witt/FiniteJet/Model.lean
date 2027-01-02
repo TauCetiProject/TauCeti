@@ -54,6 +54,8 @@ perfect the models need not describe the locus of matrices with determinant `p ^
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.nontrivial_detLocusModel`: the truncated determinant locus over a
+  nontrivial ring is nonempty for matrices of nonzero size.
 * `TauCeti.AffineGrassmannian.coe_detLocusPerfectionEquiv_comp`,
   `TauCeti.AffineGrassmannian.coe_stabilizerPerfectionEquiv_comp`: these descriptions are natural in
   the perfect ring.
@@ -174,6 +176,45 @@ theorem detLocusMatrix_map (g : DetLocusModel p k ι hNh →ₐ[k] S) :
     (detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h (g : _ →+* S)) =
       (detLocusModelAlgHomEquiv p k ι hNh S g).val := by
   rw [detLocusMatrix, ← coe_detLocusModelAlgHomEquiv_comp, AlgHom.comp_id]
+
+/-- The Witt coordinates below `N` of the determinant of the universal matrix vanish. -/
+theorem coeff_det_detLocusMatrix_of_lt {m : Fin h} (hm : (m : ℕ) < N) :
+    (detLocusMatrix p k ι hNh).det.coeff m = 0 := by
+  rw [detLocusMatrix]
+  exact (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).property.1 m hm
+
+/-- The `N`-th Witt coordinate of the determinant of the universal matrix is invertible. -/
+theorem isUnit_coeff_det_detLocusMatrix :
+    IsUnit ((detLocusMatrix p k ι hNh).det.coeff ⟨N, hNh⟩) := by
+  rw [detLocusMatrix]
+  exact (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).property.2
+
+/-- The truncated determinant locus over a nontrivial ring is nonempty for matrices of nonzero size:
+it contains a diagonal matrix with entries `V^N(1), 1, …, 1`. -/
+theorem nontrivial_detLocusModel [Nontrivial k] [Nonempty ι] :
+    Nontrivial (DetLocusModel p k ι hNh) := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  let x : TruncatedWittVector p h k := WittVector.truncate h (WittVector.verschiebung^[N] 1)
+  have hx : (diagonal (Function.update 1 i x)).det = x := by
+    simp [det_diagonal, Finset.prod_update_of_mem]
+  let g := (detLocusModelAlgHomEquiv p k ι hNh k).symm ⟨diagonal (Function.update 1 i x), by
+    rw [hx]
+    refine ⟨fun m hm ↦ ?_, ?_⟩
+    · simpa [x] using WittVector.iterate_verschiebung_coeff_eq_zero _ hm
+    · simp [x, WittVector.iterate_verschiebung_coeff_self]⟩
+  exact (g : DetLocusModel p k ι hNh →+* k).domain_nontrivial
+
+/-- If the coordinate algebra of the truncated determinant locus is nontrivial, then there are at
+most as many equations as coordinates. -/
+theorem le_card_sq_mul_of_nontrivial_detLocusModel [Nontrivial (DetLocusModel p k ι hNh)] :
+    N ≤ Fintype.card ι ^ 2 * h := by
+  cases isEmpty_or_nonempty ι
+  · -- The determinant of the empty matrix is `1`, whose zeroth coordinate does not vanish.
+    obtain rfl | hN := N.eq_zero_or_pos
+    · exact Nat.zero_le _
+    obtain ⟨h, rfl⟩ := Nat.exists_eq_add_one.mpr (hN.trans hNh)
+    simpa using coeff_det_detLocusMatrix_of_lt p k ι hNh (m := 0) hN
+  · exact hNh.le.trans (Nat.le_mul_of_pos_left h (pow_pos Fintype.card_pos 2))
 
 end AlgHom
 

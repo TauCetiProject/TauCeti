@@ -76,10 +76,8 @@ theorem det_submatrix_id_symm_eq_sum [Fintype n] [DecidableEq n] (A : Matrix m n
 its determinant by a unit, namely the sign of the permutation `r ∘ c⁻¹`. -/
 theorem associated_det_submatrix_equiv_equiv [Fintype n] [DecidableEq n] (A : Matrix m m R)
     (r c : n ≃ m) : Associated (A.submatrix r c).det A.det := by
-  have h : A.submatrix r c = (A.submatrix (c.symm.trans r) id).submatrix c c := by
-    ext
-    simp
-  rw [h, det_submatrix_equiv_self, det_permute]
+  have h : A.submatrix r c = A.reindex r.symm c.symm := by simp
+  rw [h, det_reindex]
   exact associated_unit_mul_left _ _ ((Equiv.Perm.sign _).isUnit.map (Int.castRingHom R))
 
 /-- The determinants of a matrix squared along two bijections `e`, `e'` of its column index onto
