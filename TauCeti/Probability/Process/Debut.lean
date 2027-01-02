@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.PavingAnalytic.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
+public import TauCeti.Probability.Process.Predictable.Time
 public import TauCeti.Probability.Process.StochasticInterval
 public import Mathlib.Order.WellFoundedSet
 import TauCeti.MeasureTheory.Capacity.Measure
@@ -44,9 +45,10 @@ projection alone and does not select a point of the set or use an
 optional/predictable section theorem.
 
 When the debut is attained wherever it is finite, its graph consists of the points of the set
-which are not strictly after the debut. If moreover the set is predictable, time is standard Borel
-with measurable open sets and a second-countable order topology, and the filtration is
-right-continuous with complete trims of an s-finite measure, this graph is predictable.
+which are not strictly after the debut. A progressive set containing the graph of its debut has a
+stopping time as debut as soon as the trimmed measures are complete, without right continuity. If
+moreover the set is predictable and time is second countable for its order topology, the debut is a
+predictable time. This last statement needs no measurable structure on time.
 
 ## References
 
@@ -63,6 +65,10 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `debut_mem_of_isClosed` and `debut_eq_iff_of_nhdsGT_eq_bot`. That project considers the debut after
 a given time. The measurability proofs follow the same route, by projection of the strict sublevels,
 and the proofs for closed fibers and times isolated from the right are different.
+
+The predictability of the debut, `MeasurableSet.isPredictableTime_debut`, is adapted from the same
+commit, Copyright (c) 2026 Rémy Degenne: file `BrownianMotion/GeneralTheory/JumpTimes.lean` by Rémy
+Degenne, declaration `isPredictableTime_debut_bot`.
 -/
 
 public section
@@ -328,6 +334,30 @@ theorem measurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (P : Mea
     MeasurableSet[ℱ t] {ω | ∃ u < t, (u, ω) ∈ s} :=
   (hs.nullMeasurableSet_exists_lt (P := P) t).measurable_of_complete
 
+omit [OrderClosedTopology ι] in
+/-- For standard Borel time with measurable open sets and closed initial segments, the event that a
+progressive set has a point before or at time `t` is measurable at time `t` if the s-finite measure
+`P` trimmed to `ℱ t` is complete, in particular under `ℱ.IsComplete P`. -/
+theorem measurableSet_exists_le [ClosedIicTopology ι] (hs : MeasurableSet[ℱ.progressive] s)
+    (P : Measure Ω) [SFinite P] (t : ι) [(P.trim (ℱ.le t)).IsComplete] :
+    MeasurableSet[ℱ t] {ω | ∃ u ≤ t, (u, ω) ∈ s} := by
+  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
+  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
+    rw [trim_eq_map]
+    infer_instance
+  let : MeasurableSpace Ω := ℱ t
+  let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
+  have he : {ω | ∃ u ≤ t, (u, ω) ∈ s} =
+      Prod.snd '' ((fun p : Iic t × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' s) := by
+    ext ω
+    constructor
+    · rintro ⟨u, hut, hu⟩
+      exact ⟨(⟨u, hut⟩, ω), hu, rfl⟩
+    · rintro ⟨⟨⟨u, hut⟩, ω⟩, hu, rfl⟩
+      exact ⟨u, hut, hu⟩
+  rw [he]
+  exact hs'.image_snd_of_complete (P.trim (ℱ.le t))
+
 end Preorder
 
 variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
@@ -362,36 +392,41 @@ theorem isStoppingTime_debut [OrderTopology ι] [FirstCountableTopology ι]
     IsStoppingTime ℱ (debut s) := by
   refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous'
     (fun t ↦ hs.measurableSet_debut_lt P t) fun t ht ↦ ?_
-  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
-  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
-    rw [trim_eq_map]
-    infer_instance
-  let : MeasurableSpace Ω := ℱ t
-  let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
-  have he : {ω | debut s ω ≤ t} =
-      Prod.snd '' ((fun p : Iic t × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' s) := by
-    ext ω
-    rw [mem_ofPred_eq, debut_le_coe_iff_of_nhdsGT_eq_bot ht]
-    constructor
-    · rintro ⟨u, hut, hu⟩
-      exact ⟨(⟨u, hut⟩, ω), hu, rfl⟩
-    · rintro ⟨⟨⟨u, hut⟩, ω⟩, hu, rfl⟩
-      exact ⟨u, hut, hu⟩
-  have hle : MeasurableSet[ℱ t] {ω | debut s ω ≤ t} :=
-    he ▸ hs'.image_snd_of_complete (P.trim (ℱ.le t))
+  have he : {ω | debut s ω ≤ t} = {ω | ∃ u ≤ t, (u, ω) ∈ s} :=
+    Set.ext fun _ ↦ debut_le_coe_iff_of_nhdsGT_eq_bot ht
+  have hle : MeasurableSet[ℱ t] {ω | debut s ω ≤ t} := he ▸ hs.measurableSet_exists_le P t
   convert hle.diff (hs.measurableSet_debut_lt P t) using 1
   ext ω
   simp only [mem_ofPred_eq, mem_sdiff, not_lt, le_antisymm_iff]
 
+/-- If a progressive set contains the graph of its debut, that is if the debut is attained wherever
+it is finite, the debut is a stopping time, for a filtration with complete trims of an s-finite
+measure `P`, in particular under `ℱ.IsComplete P`. No right continuity is needed. -/
+theorem isStoppingTime_debut_of_stochGraph_subset [ClosedIicTopology ι]
+    (hs : MeasurableSet[ℱ.progressive] s) (hs_graph : stochGraph (debut s) ⊆ s) (P : Measure Ω)
+    [SFinite P] [∀ t, (P.trim (ℱ.le t)).IsComplete] :
+    IsStoppingTime ℱ (debut s) := by
+  intro t
+  convert hs.measurableSet_exists_le P t using 1
+  ext ω
+  refine ⟨fun h ↦ ?_, fun ⟨u, hut, hu⟩ ↦ (debut_le_of_mem hu).trans (WithTop.coe_le_coe.2 hut)⟩
+  obtain ⟨u, hu, hut⟩ := WithTop.le_coe_iff.1 h
+  exact ⟨u, hut, hs_graph (mem_stochGraph.2 hu.symm)⟩
+
+omit [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι] in
 /-- If a predictable set contains the graph of its debut, that is if the debut is attained wherever
-it is finite, this graph is predictable, for a right-continuous filtration with complete trims of an
-s-finite measure `P`, in particular under `ℱ.IsComplete P`. -/
-theorem measurableSet_predictable_stochGraph_debut [OrderTopology ι] [SecondCountableTopology ι]
+it is finite, the debut is a predictable time, for a filtration with complete trims of an s-finite
+measure `P`, in particular under `ℱ.IsComplete P`. No right continuity is needed. -/
+theorem isPredictableTime_debut [OrderTopology ι] [SecondCountableTopology ι]
     (hs : MeasurableSet[ℱ.predictable] s) (hs_graph : stochGraph (debut s) ⊆ s) (P : Measure Ω)
-    [SFinite P] [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete] :
-    MeasurableSet[ℱ.predictable] (stochGraph (debut s)) := by
-  rw [stochGraph_debut hs_graph, stochIoo_top_eq]
-  exact hs.diff
-    ((ℱ.predictable_le_progressive _ hs).isStoppingTime_debut P).measurableSet_predictable_lt
+    [SFinite P] [∀ t, (P.trim (ℱ.le t)).IsComplete] :
+    IsPredictableTime ℱ (debut s) := by
+  borelize ι
+  have := polishSpace_of_compactIccSpace ι
+  have hτ :=
+    (ℱ.predictable_le_progressive _ hs).isStoppingTime_debut_of_stochGraph_subset hs_graph P
+  rw [isPredictableTime_iff_measurableSet_stochGraph hτ, stochGraph_debut hs_graph,
+    stochIoo_top_eq]
+  exact hs.diff hτ.measurableSet_predictable_lt
 
 end MeasurableSet

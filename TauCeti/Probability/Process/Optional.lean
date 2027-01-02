@@ -38,6 +38,10 @@ measurable for the σ-algebra of `τ`
 arbitrary topological space with a zero. The filtration need be neither complete nor right
 continuous.
 
+Conversely, for a variable `ξ` which is strongly measurable for the σ-algebra of `τ`, the process
+equal to `ξ` on the graph of `τ` and to `0` elsewhere is optional
+(`MeasureTheory.IsStoppingTime.isStronglyOptional_indicator_stochGraph`).
+
 ## References
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential*, Chapter IV.
@@ -247,6 +251,31 @@ theorem IsStronglyPredictable.isStronglyOptional [TopologicalSpace E] {X : ι �
   hX.mono F.predictable_le_optional
 
 end Predictable
+
+/-- For a stopping time `τ` and a variable `ξ` which is strongly measurable for the σ-algebra of
+`τ`, the process equal to `ξ` on the graph of `τ` and to `0` elsewhere is optional. -/
+theorem IsStoppingTime.isStronglyOptional_indicator_stochGraph [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [TopologicalSpace E] [Zero E] {F : Filtration ι m}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime F τ) {ξ : Ω → E}
+    (hξ : StronglyMeasurable[hτ.measurableSpace] ξ) :
+    IsStronglyOptional F fun t ω ↦ (stochGraph τ).indicator (fun p ↦ ξ p.2) (t, ω) := by
+  let : MeasurableSpace (ι × Ω) := F.optional
+  have hG : MeasurableSet (stochGraph τ) := hτ.measurableSet_optional_stochGraph
+  -- on the graph, the projection on `Ω` is measurable for the σ-algebra of `τ`
+  have hsnd : Measurable[_, hτ.measurableSpace] fun p : stochGraph τ ↦ p.val.2 := fun A hA ↦ by
+    have h : MeasurableSet ((↑) ⁻¹' (stochGraph τ ∩ univ ×ˢ A) : Set (stochGraph τ)) :=
+      measurable_subtypeVal (hτ.measurableSet_optional_stochGraph_inter hA)
+    rwa [preimage_inter, Subtype.coe_preimage_self, univ_inter, univ_prod] at h
+  refine isStronglyOptional_iff.2
+    (stronglyMeasurable_of_restrict_of_restrict_compl hG ?_ ?_)
+  · convert hξ.comp_measurable hsnd using 1
+    exact funext fun p ↦ by
+      rw [domRestrict_apply]
+      exact indicator_of_mem p.property fun q : ι × Ω ↦ ξ q.2
+  · convert stronglyMeasurable_const (b := (0 : E)) using 1
+    exact funext fun p ↦ by
+      rw [domRestrict_apply]
+      exact indicator_of_notMem (notMem_of_mem_compl p.property) fun q : ι × Ω ↦ ξ q.2
 
 section StoppedValue
 
