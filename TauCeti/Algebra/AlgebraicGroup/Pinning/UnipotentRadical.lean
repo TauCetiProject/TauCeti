@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import Mathlib.Algebra.Lie.Killing
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
@@ -16,10 +18,12 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # The unipotent radical of the Borel subgroup of a pinning
@@ -51,6 +55,8 @@ ideals, and the trivial subgroup is cut out by the augmentation ideal.
   the split maximal torus has no pair of opposite positive roots.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_unipotentRadical`: `Lie N` is the sum of the positive
   root spaces, for connected solvable `B`.
+* `TauCeti.SplitMaximalTorus.killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical`: `Lie B` is
+  orthogonal to `Lie N` for the Killing form, for connected solvable `B`.
 * `TauCeti.Pinning.isIso_productMapOfNormal_unipotentRadical`: `B = N ⋊ T` for a pinning.
 * `TauCeti.Pinning.lieSubalgebra_borel` and `TauCeti.Pinning.lieSubalgebra_unipotentRadical_borel`:
   the Lie algebras of `B` and `N` for a pinning.
@@ -228,6 +234,51 @@ theorem lieSubalgebra_unipotentRadical
       (G := FiniteTypeCommHopfAlgCat.of k H) (HopfIdeal.IsMaximalTorus.map_of_le
         (H := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT) hBT,
       T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT, sup_comm]
+
+/-- **The Lie algebra of a connected solvable subgroup containing a maximal torus is orthogonal to
+that of its unipotent radical** for the Killing form of a reductive group. The subgroup cut out by
+`B` may be a Borel subgroup. -/
+theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal)
+    [ConnectedSpace (PrimeSpectrum
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B))]
+    [Group.IsSolvable (WithConv
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))]
+    {x y : Derivation k H (Bialgebra.CounitAlgebra k H k)} (hx : x ∈ B.lieSubalgebra (B := k))
+    (hy : y ∈ (HopfIdeal.unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B).lieSubalgebra
+      (B := k)) :
+    killingForm k (Derivation k H (Bialgebra.CounitAlgebra k H k)) x y = 0 := by
+  -- The weight spaces in `Lie B` have weight zero or a positive root, and no two of these weights,
+  -- one of them a root, are opposite.
+  have hκ (α) (hα : α = 0 ∨ T.IsPositiveRoot B α) (β) (hβ : T.IsPositiveRoot B β) :
+      ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
+        ∀ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β),
+          killingForm k (Dual k (Bialgebra.CotangentSpace k H)) x y = 0 := by
+    refine fun x hx y hy ↦
+      Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace (fun h ↦ ?_) hx hy
+    obtain rfl | hα := hα
+    · rw [zero_add] at h
+      exact ((Derivation.mem_nontrivialAdjointWeights ..).mp
+        ((T.isPositiveRoot_iff B β).mp hβ).1).1 (ofAdd_eq_one.mpr h)
+    · exact hα.not_neg hH hBT (eq_neg_of_add_eq_zero_right h ▸ hβ)
+  rw [← LieSubalgebra.mem_toSubmodule, T.lieSubalgebra_unipotentRadical hH hBT] at hy
+  obtain ⟨y, hy, rfl⟩ := hy
+  rw [← LieSubalgebra.mem_toSubmodule, T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT] at hx
+  obtain ⟨t, ht, _, ⟨x, hx', rfl⟩, rfl⟩ := Submodule.mem_sup.mp hx
+  obtain ⟨t, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective t
+  have hle : (⨆ α, ⨆ _ : T.IsPositiveRoot B α,
+      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α)) ≤
+      ⨆ α, ⨆ _ : α = 0 ∨ T.IsPositiveRoot B α,
+        Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) :=
+    iSup₂_le fun α hα ↦ le_iSup₂_of_le α (.inr hα) le_rfl
+  have hmem : t + x ∈ ⨆ α, ⨆ _ : α = 0 ∨ T.IsPositiveRoot B α,
+      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) :=
+    add_mem (Submodule.mem_iSup_of_mem 0 (Submodule.mem_iSup_of_mem (.inl rfl)
+      ((T.mem_adjointWeightSpace_one_iff hH).mpr ht))) (hle hx')
+  have h := LinearMap.BilinForm.apply_eq_zero_of_mem_biSup_of_forall _ hκ hmem hy
+  rwa [← LieAlgebra.killingForm_of_equiv_apply Derivation.cotangentDualLieEquiv,
+    Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_apply, map_add] at h
 
 end SplitMaximalTorus
 

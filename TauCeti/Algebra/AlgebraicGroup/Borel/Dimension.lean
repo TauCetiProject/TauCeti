@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
@@ -120,16 +120,8 @@ omit [IsAlgClosed k] in
 theorem IsBorelOverAlgClosed.finrank_lieSubalgebra_eq {B C : HopfIdeal k H}
     (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C) :
     Module.finrank k (B.lieSubalgebra (B := k)) = Module.finrank k (C.lieSubalgebra (B := k)) := by
-  obtain ⟨_, hB'⟩ := (isBorelOverAlgClosed_iff ..).mp hB
-  have hC' := ((isBorelOverAlgClosed_iff ..).mp hC).2
-  have := hB'.1.geometricallySolvable.isSolvable
-  have := hC'.1.geometricallySolvable.isSolvable
-  have : Algebra.Smooth k (H ⧸ B.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hB'.1.smooth
-  have : Algebra.Smooth k (H ⧸ C.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hC'.1.smooth
-  have h := (hC.ringKrullDim_quotient_le B).antisymm (hB.ringKrullDim_quotient_le C)
-  rw [ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth,
-    ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth] at h
-  exact_mod_cast h
+  obtain ⟨g, rfl⟩ := hB.exists_conjugate_eq hC
+  exact (B.finrank_lieSubalgebra_conjugate g).symm
 
 omit [IsAlgClosed k] in
 /-- **Borel subgroups are the Borel candidates of maximal dimension.** Over an algebraically closed

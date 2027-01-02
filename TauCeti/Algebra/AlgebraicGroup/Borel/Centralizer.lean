@@ -24,6 +24,7 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.StableLine
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Character
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 
@@ -231,8 +232,7 @@ theorem exists_le_parabolicDefiningHopfIdeal_cocharacter {B : HopfIdeal k H}
     (H := FiniteTypeCommHopfAlgCat.of k H) hC hB
     (hCZ.trans (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal φ)) hBT
   lift n to BialgHom.normalizerPoints T.coordinateMap.hom T.surjective using
-    (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ MulAction.mem_stabilizer_iff.mp hn) with g
+    T.mem_normalizerPoints_iff.mpr hn with g
   refine ⟨φ.comp (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹).toMonoidHom, ?_,
     (HopfIdeal.conjugate_mono _ hCP).trans
       (BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective g φ).le⟩

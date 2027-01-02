@@ -12,13 +12,14 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basi
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.Lie.Submodule.Finrank
 
 /-!
 # Conjugacy of maximal tori
@@ -79,8 +80,8 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.finrank_lieSubalgebra_eq`: the Lie algebras of any two maximal
   tori have the same dimension.
-* `TauCeti.HopfIdeal.IsMaximalTorus.of_finrank_lieSubalgebra_le`: in characteristic zero, a torus
-  whose dimension is at least that of a maximal torus is maximal.
+* `TauCeti.HopfIdeal.IsMaximalTorus.of_finrank_lieSubalgebra_le`: a torus whose dimension is at
+  least that of a maximal torus is maximal.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
   maximal torus permutes transitively the Borel subgroups containing it.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq`: the normalizer of a
@@ -192,28 +193,24 @@ theorem IsMaximalTorus.finrank_lieSubalgebra_eq (hI : IsMaximalTorus k H.obj I)
     (hJ : IsMaximalTorus k H.obj J) :
     Module.finrank k (I.lieSubalgebra (B := k)) = Module.finrank k (J.lieSubalgebra (B := k)) := by
   obtain ⟨g, rfl⟩ := hI.exists_conjugate_eq hJ
-  have : Algebra.Smooth k (H ⧸ I.toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp (hI.torus.smooth k _)
-  have : Algebra.Smooth k (H ⧸ (I.conjugate g).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp (hJ.torus.smooth k _)
-  have h := ringKrullDim_eq_of_ringEquiv
-    (I.quotientConjugationEquiv _ g rfl).toAlgEquiv.toRingEquiv
-  rw [ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth,
-    ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth] at h
-  exact_mod_cast h.symm
+  exact (I.finrank_lieSubalgebra_conjugate g).symm
 
-/-- In characteristic zero, a torus whose Lie algebra has at least the dimension of the Lie algebra
-of a maximal torus is itself a maximal torus. -/
-theorem IsMaximalTorus.of_finrank_lieSubalgebra_le [CharZero k] (hI : IsMaximalTorus k H.obj I)
+/-- A torus whose Lie algebra has at least the dimension of the Lie algebra of a maximal torus is
+itself a maximal torus. -/
+theorem IsMaximalTorus.of_finrank_lieSubalgebra_le (hI : IsMaximalTorus k H.obj I)
     (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
     (hle : Module.finrank k (I.lieSubalgebra (B := k)) ≤
       Module.finrank k (J.lieSubalgebra (B := k))) : IsMaximalTorus k H.obj J := by
   obtain ⟨S, hSJ, hS⟩ := exists_isMaximalTorus_le H hJ
+  have : Algebra.Smooth k (CommHopfAlgCat.quotient H.obj J) :=
+    (smoothCommHopfAlgProperty_iff _).mp (hJ.smooth k _)
+  rw [← hS.finrank_lieSubalgebra_eq hI, ← LieSubalgebra.finrank_toSubmodule,
+    ← LieSubalgebra.finrank_toSubmodule] at hle
   have hLie : J.lieSubalgebra (B := k) = S.lieSubalgebra (B := k) :=
     LieSubalgebra.toSubmodule_injective (Submodule.eq_of_le_of_finrank_le
-      (lieSubalgebra_antitone hSJ) ((hS.finrank_lieSubalgebra_eq hI).trans_le hle))
-  obtain rfl : S = J := hSJ.antisymm
-    (le_of_lieSubalgebra_le_of_geometricallyConnected (hS.torus.geometricallyConnected k _) hLie.ge)
+      ((LieSubalgebra.toSubmodule_le_toSubmodule _ _).mpr (lieSubalgebra_antitone hSJ)) hle)
+  obtain rfl : S = J := eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+    (hS.torus.geometricallyConnected k _) hSJ hLie.ge
   exact hS
 
 omit [IsAlgClosed k] in

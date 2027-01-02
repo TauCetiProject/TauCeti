@@ -12,12 +12,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
-import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
+import TauCeti.Data.Setoid.Basic
 
 /-!
 # The Bruhat decomposition
@@ -48,8 +47,6 @@ on Hopf ideals by conjugation, so the rational points of the normalizer of the s
   `b * n * c` with `b` and `c` in `B(k)` and `n` normalizing `T`.
 * `TauCeti.reductiveCommHopfAlgProperty.doubleCosetMk_eq_iff`: two points `n` and `n'` normalizing
   `T` have the same double coset exactly when `n⁻¹ * n' ∈ T(k)`.
-* `TauCeti.SplitMaximalTorus.normalizerCharacterHom_eq_one_iff`: a point normalizing `T` acts
-  trivially on the characters of `T` exactly when it lies in `T(k)`.
 * `TauCeti.SplitMaximalTorus.weylGroupEquivDoubleCoset`: the bijection `W ≃ B(k) \\ G(k) / B(k)`.
 * `TauCeti.reductiveCommHopfAlgProperty.finite_doubleCosetQuotient`: there are finitely many double
   cosets of `B(k)` in `G(k)`.
@@ -159,41 +156,8 @@ end reductiveCommHopfAlgProperty
 
 namespace SplitMaximalTorus
 
-variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] {r : ℕ}
-
-omit [IsAlgClosed k] [CharZero k] in
-/-- The rational points of the normalizer of `T` are the stabilizer of its defining ideal. -/
-private theorem mem_normalizerPoints_iff (T : SplitMaximalTorus k H r) {n : WithConv (H →ₐ[k] k)} :
-    n ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective ↔
-      n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) T.definingIdeal := by
-  rw [BialgHom.mem_normalizerPoints, MulAction.mem_stabilizer_iff, smul_eq_conjugate,
-    definingIdeal_eq_kerOfSurjective]
-
-/-- **A maximal torus of a reductive group is its own centralizer**, on rational points: a point of
-the normalizer of `T` acts trivially on the characters of `T` exactly when it lies in `T`. -/
-theorem normalizerCharacterHom_eq_one_iff
-    (hH : reductiveCommHopfAlgProperty k (of k H)) (T : SplitMaximalTorus k H r)
-    (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
-    BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n = 1 ↔
-      (n : WithConv (H →ₐ[k] k)) ∈
-        CommHopfAlgCat.quotientPointsSubgroup H T.definingIdeal (CommAlgCat.of k k) := by
-  refine ⟨fun hn ↦ ?_, fun hn ↦ ?_⟩
-  · -- A point acting trivially on characters normalizes the Borel subgroups `P(ψ)` containing `T`.
-    obtain ⟨B, hBT, hB⟩ := HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le (H := of k H)
-      T.isMaximalTorus_definingIdeal
-    refine T.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self hH hB hBT
-      (T.mem_normalizerPoints_iff.mp n.property) ?_
-    obtain ⟨ψ, -, rfl⟩ := hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hH T hBT
-    rw [BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective, map_inv, hn,
-      inv_one]
-    rfl
-  · rw [definingIdeal_eq_kerOfSurjective,
-      HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range] at hn
-    obtain ⟨t, ht⟩ := hn
-    obtain rfl : BialgHom.mapDomainToNormalizer _ T.surjective t = n :=
-      Subtype.ext ((BialgHom.coe_mapDomainToNormalizer ..).trans ht)
-    exact BialgHom.normalizerCharacterHom_mapDomainToNormalizer ..
+variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {r : ℕ}
 
 /-- Two points normalizing `T` have the same double coset exactly when they induce the same element
 of the Weyl group. -/
@@ -207,11 +171,25 @@ private theorem doubleCosetMk_eq_iff_normalizerCharacterHom_eq
         (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) n' ↔
       BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n =
         BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n' := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
   refine (hH.doubleCosetMk_eq_iff hB T.isMaximalTorus_definingIdeal hBT
     (T.mem_normalizerPoints_iff.mp n.property) (T.mem_normalizerPoints_iff.mp n'.property)).trans ?_
-  rw [← inv_mul_eq_one (a := BialgHom.normalizerCharacterHom _ T.surjective n), ← map_inv,
-    ← map_mul]
-  exact (T.normalizerCharacterHom_eq_one_iff hH (n⁻¹ * n')).symm
+  refine (T.normalizerCharacterHom_eq_one_iff hH (n⁻¹ * n')).symm.trans ?_
+  rw [map_mul, map_inv, inv_mul_eq_one]
+
+/-- Every double coset of `B(k)` contains a point normalizing `T`. -/
+private theorem surjective_doubleCosetMk_normalizerPoints
+    (hH : reductiveCommHopfAlgProperty k (of k H)) (T : SplitMaximalTorus k H r) {B : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k (of k H) B) (hBT : B ≤ T.definingIdeal) :
+    Function.Surjective fun n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective ↦
+      DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
+        (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
+          (n : WithConv (H →ₐ[k] k)) := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
+  refine fun q ↦ Quotient.inductionOn q fun g ↦ ?_
+  obtain ⟨n, hn, b, hb, c, hc, rfl⟩ :=
+    hH.exists_mem_stabilizer_eq_mul_mul hB T.isMaximalTorus_definingIdeal hBT g
+  exact ⟨⟨n, T.mem_normalizerPoints_iff.mpr hn⟩, (DoubleCoset.eq ..).mpr ⟨b, hb, c, hc, rfl⟩⟩
 
 /-- **The Bruhat decomposition**: the bijection `W ≃ B(k) \ G(k) / B(k)` between the Weyl group of a
 maximal torus `T` of a reductive group `G` and the double cosets of a Borel subgroup `B` containing
@@ -225,23 +203,11 @@ noncomputable def weylGroupEquivDoubleCoset (T : SplitMaximalTorus k H r)
       DoubleCoset.Quotient
         (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k) : Set (WithConv (H →ₐ[k] k)))
         (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) :=
-  .ofBijective (fun w ↦ DoubleCoset.mk _ _
-      (((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mp
-        w.property).choose : WithConv (H →ₐ[k] k))) <| by
-    have hspec (w : BialgHom.weylGroup T.coordinateMap.hom T.surjective) :=
-      ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mp w.property).choose_spec
-    refine ⟨fun w w' h ↦ Subtype.ext ?_, fun q ↦ ?_⟩
-    · rw [← hspec w, ← hspec w']
-      exact (T.doubleCosetMk_eq_iff_normalizerCharacterHom_eq hH hB hBT _ _).mp h
-    · obtain ⟨g, rfl⟩ := Quotient.exists_rep q
-      obtain ⟨n, hn, b, hb, c, hc, rfl⟩ :=
-        hH.exists_mem_stabilizer_eq_mul_mul hB T.isMaximalTorus_definingIdeal hBT g
-      let m : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
-        ⟨n, T.mem_normalizerPoints_iff.mpr hn⟩
-      refine ⟨⟨_, (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨m, rfl⟩⟩,
-        ((T.doubleCosetMk_eq_iff_normalizerCharacterHom_eq hH hB hBT _ m).mpr
-          (hspec _)).trans ?_⟩
-      exact (DoubleCoset.eq ..).mpr ⟨b, hb, c, hc, rfl⟩
+  (BialgHom.normalizerQuotientCentralizerEquiv _ T.surjective).symm.toEquiv.trans <|
+    Setoid.surjectiveKerEqEquiv _ ⟨fun n ↦ DoubleCoset.mk _ _ (n : WithConv (H →ₐ[k] k)),
+      T.surjective_doubleCosetMk_normalizerPoints hH hB hBT, Setoid.ext fun n n' ↦ by
+        rw [Setoid.ker_def, T.doubleCosetMk_eq_iff_normalizerCharacterHom_eq hH hB hBT, eq_comm,
+          MonoidHom.eq_iff, BialgHom.ker_normalizerCharacterHom, QuotientGroup.leftRel_apply]⟩
 
 /-- The bijection of the Bruhat decomposition sends the class of a point `n` of the normalizer of
 `T` to the double coset `B(k) n B(k)`. -/
@@ -254,9 +220,13 @@ theorem weylGroupEquivDoubleCoset_normalizerCharacterHom (T : SplitMaximalTorus 
       BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
     T.weylGroupEquivDoubleCoset hH hB hBT ⟨_, hn⟩ =
       DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
-        (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) n :=
-  (T.doubleCosetMk_eq_iff_normalizerCharacterHom_eq hH hB hBT _ n).mpr
-    ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mp hn).choose_spec
+        (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) n := by
+  have h : (BialgHom.normalizerQuotientCentralizerEquiv _ T.surjective).symm.toEquiv ⟨_, hn⟩ =
+      QuotientGroup.mk n :=
+    (MulEquiv.symm_apply_eq _).mpr (Subtype.ext
+      (BialgHom.coe_normalizerQuotientCentralizerEquiv_mk _ T.surjective n).symm)
+  rw [weylGroupEquivDoubleCoset, Equiv.trans_apply, h]
+  exact Setoid.surjectiveKerEqEquiv_apply_mk ..
 
 end SplitMaximalTorus
 

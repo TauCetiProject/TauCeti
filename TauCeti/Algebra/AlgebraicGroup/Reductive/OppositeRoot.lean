@@ -33,8 +33,6 @@ as `α + β` is a weight.
 
 ## Main declarations
 
-* `TauCeti.SplitMaximalTorus.killingForm_eq_zero_of_mem_adjointWeightSpace`: weight spaces of
-  weights that are not opposite are orthogonal for the Killing form.
 * `TauCeti.SplitMaximalTorus.exists_mem_adjointWeightSpace_neg_lie_ne_zero`: a nonzero root vector
   of the root `α` has a nonzero bracket with some vector of the root space of `-α`.
 * `TauCeti.SplitMaximalTorus.ofAdd_neg_mem_nontrivialAdjointWeights_iff`: the negative of a root
@@ -63,31 +61,6 @@ universe u
 
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
-
-/-- **Adjoint weight spaces are orthogonal for the Killing form** unless their weights are
-opposite: over a field of characteristic zero, the Killing form of `Lie G` pairs the weight spaces
-of the characters `α` and `β` of a split maximal torus to zero when `α + β ≠ 0`. The group `G` need
-not be reductive. -/
-theorem killingForm_eq_zero_of_mem_adjointWeightSpace (T : SplitMaximalTorus k H r)
-    {α β : ULift.{u} (Fin r) →₀ ℤ} (hαβ : α + β ≠ 0)
-    {x y : Dual k (Bialgebra.CotangentSpace k H)}
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
-    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β)) :
-    killingForm k (Dual k (Bialgebra.CotangentSpace k H)) x y = 0 := by
-  obtain ⟨j, hj⟩ := DFunLike.ne_iff.mp hαβ
-  -- Some vector `t` of `Lie G` acts on the weight space of `χ` by the `j`-th exponent of `χ`.
-  obtain ⟨t, ht⟩ := Derivation.exists_forall_lie_eq_apply_smul T.coordinateMap.hom
-    ((Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) j))
-  let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
-  -- Invariance under the torus gives `(α j + β j) κ(x, y) = 0`.
-  have h : κ ⁅x, t⁆ y = κ x ⁅t, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ x t y
-  rw [← lie_skew, ht α x hx, ht β y hy] at h
-  simp only [AddMonoidHom.comp_apply, FunLike.evalAddMonoidHom_apply, Int.coe_castAddHom, map_neg,
-    map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at h
-  have hmul : ((α j + β j : ℤ) : k) * κ x y = 0 := by
-    push_cast
-    linear_combination -h
-  exact (mul_eq_zero.mp hmul).resolve_left (Int.cast_ne_zero.mpr hj)
 
 /-- In a reductive group over a field of characteristic zero, a nonzero vector of the weight
 space of a nonzero character of a split maximal torus has a nonzero bracket with some vector of
@@ -129,7 +102,7 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
       (⨆ β, Derivation.adjointWeightSpace T.coordinateMap.hom β) ≤ LinearMap.ker (κ.flip x)) hz
   -- The Killing form pairs the two weight spaces nontrivially, so the weights are opposite.
   obtain rfl : β = -α := eq_neg_of_add_eq_zero_left <| by_contra fun h ↦
-    hyx (T.killingForm_eq_zero_of_mem_adjointWeightSpace h hy hx)
+    hyx (Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace h hy hx)
   refine ⟨y, hy, fun h ↦ smul_ne_zero hi' hyx ?_⟩
   have h' : κ ⁅t, x⁆ y = κ t ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ t x y
   rwa [ht hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'

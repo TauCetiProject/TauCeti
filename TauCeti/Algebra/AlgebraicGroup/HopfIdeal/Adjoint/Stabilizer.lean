@@ -43,6 +43,7 @@ conjugation scales Haar measure on the points of `N`; see
 
 * `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra`: `Ad(g)` maps `Lie N`
   into the Lie algebra of any closed subgroup containing `gNg⁻¹`.
+* `TauCeti.HopfIdeal.finrank_lieSubalgebra_conjugate`: `Lie (gNg⁻¹)` has the dimension of `Lie N`.
 * `TauCeti.HopfIdeal.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential
   of conjugation from `N` to `gNg⁻¹` is the adjoint action of `g`.
 * `TauCeti.HopfIdeal.quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential of
@@ -83,6 +84,16 @@ theorem adjointRepresentation_apply_mem_lieSubalgebra {J : HopfIdeal R H} {g : W
   rw [d.adjointRepresentation_mapValue_ofId_apply]
   refine lieSubalgebra_antitone hg ?_
   rwa [conjugate_eq_comapOfSurjective, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff]
+
+/-- **Conjugate closed subgroups have Lie algebras of the same dimension**, with values in any
+algebra. -/
+@[simp]
+theorem finrank_lieSubalgebra_conjugate (g : WithConv (H →ₐ[R] R)) :
+    Module.finrank B ((I.conjugate g).lieSubalgebra (B := B)) =
+      Module.finrank B (I.lieSubalgebra (B := B)) := by
+  rw [conjugate_eq_comapOfSurjective, lieSubalgebra_comapOfSurjective]
+  exact (LieSubalgebra.equivMapOfInjective _ _ (derivationCompLieHom_injective_of_surjective _
+    (HopfAlgebra.pointConjugationBialgEquiv_surjective g))).toLinearEquiv.finrank_eq.symm
 
 /-- The adjoint action of the rational points normalizing a closed subgroup on its Lie algebra, with
 values in any algebra `B`. -/

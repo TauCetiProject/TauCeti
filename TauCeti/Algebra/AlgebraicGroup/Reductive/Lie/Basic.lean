@@ -7,12 +7,18 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.LieContainment
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Solvable.Basic
@@ -44,6 +50,9 @@ local instance to apply `TauCeti.isCompl_center_derivedSeries` and
 * `TauCeti.reductiveCommHopfAlgProperty.hasCentralRadical_lieAlgebra`,
   `TauCeti.reductiveCommHopfAlgProperty.hasCentralRadical_dual_cotangentSpace`: the Lie algebra of
   a reductive group is reductive, for its two models.
+* `TauCeti.reductiveCommHopfAlgProperty.disjoint_lieSubalgebra_unipotentRadical_center`: over an
+  algebraically closed field, the Lie algebra of the unipotent radical of a closed subgroup meets
+  the center of `Lie(G)` trivially.
 
 ## References
 
@@ -124,5 +133,22 @@ theorem hasCentralRadical_dual_cotangentSpace (hH : reductiveCommHopfAlgProperty
     LieAlgebra.HasCentralRadical k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
   have := hH.hasCentralRadical_lieAlgebra
   LieAlgebra.hasCentralRadical_of_equiv Derivation.cotangentDualLieEquiv.symm
+
+/-- In a reductive group `G` over an algebraically closed field of characteristic zero, the Lie
+algebra of the unipotent radical of a closed subgroup meets the center of `Lie(G)` trivially: the
+center is the Lie algebra of the solvable radical of `G`, which is a torus. -/
+theorem disjoint_lieSubalgebra_unipotentRadical_center [IsAlgClosed k]
+    (hH : reductiveCommHopfAlgProperty k H) (B : HopfIdeal k H) :
+    Disjoint (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule
+      (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toSubmodule := by
+  have := hH.hasCentralRadical_lieAlgebra
+  have := hH.geometricallyConnected.connectedSpace
+  have hJ : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient H
+      (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H)) :=
+    (torusCommHopfAlgProperty.split k _ hH.torus_solvableRadical).groupLikeSpanned k _
+  rw [← LieAlgebra.radical_eq_center,
+    ← FiniteTypeCommHopfAlgCat.lieIdeal_solvableRadicalDefiningIdeal_eq_radical H,
+    ← LieIdeal.toLieSubalgebra_toSubmodule, HopfIdeal.IsNormal.lieIdeal_toLieSubalgebra]
+  exact HopfIdeal.disjoint_lieSubalgebra_unipotentRadical B hJ
 
 end TauCeti.reductiveCommHopfAlgProperty
