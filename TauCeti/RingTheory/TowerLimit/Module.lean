@@ -36,7 +36,7 @@ def moduleTower : ModuleTower.{v} R :=
 
 /-- The transitions of `moduleTower` are the transitions of the tower of rings. -/
 @[simp]
-theorem moduleTower_transition (n : ℕ) (x : A (n + 1)) :
+theorem moduleTower_transition_apply (n : ℕ) (x : A (n + 1)) :
     h.moduleTower.transition n x = (τ n x : A n) := by
   rw [ModuleTower.transition_def]
   delta moduleTower
@@ -46,13 +46,13 @@ theorem moduleTower_transition (n : ℕ) (x : A (n + 1)) :
 /-- The limit ring is the limit of `moduleTower`. -/
 noncomputable def limEquiv : R ≃ₗ[R] h.moduleTower.lim :=
   let f := h.moduleTower.limLift (fun n ↦ Algebra.linearMap R (A n)) fun n ↦
-    LinearMap.ext fun r ↦ (h.moduleTower_transition n _).trans (h.τ_π n r)
+    LinearMap.ext fun r ↦ (h.moduleTower_transition_apply n _).trans (h.τ_π n r)
   have hf (r : R) (n : ℕ) : (f r).val n = algebraMap R (A n) r :=
     ModuleTower.coe_limLift_apply _ _ _ r n
   .ofBijective f <| by
     refine ⟨fun r s hrs ↦ h.ext fun n ↦ (hf r n).symm.trans (hrs ▸ hf s n), fun x ↦ ?_⟩
     have hx (n : ℕ) : τ n (x.val (n + 1)) = x.val n :=
-      (h.moduleTower_transition n _).symm.trans (h.moduleTower.transition_coe_lim_succ x n)
+      (h.moduleTower_transition_apply n _).symm.trans (h.moduleTower.transition_coe_lim_succ x n)
     exact ⟨h.lift x.val hx, Subtype.ext <| funext fun n ↦ (hf _ n).trans (h.π_lift x.val hx n)⟩
 
 /-- The coordinates of `limEquiv` are the projections of the limit ring. -/
@@ -62,5 +62,12 @@ theorem coe_limEquiv_apply (r : R) (n : ℕ) :
   rw [limEquiv]
   exact (congr_fun (congr_arg Subtype.val (LinearEquiv.ofBijective_apply ..)) n).trans
     (ModuleTower.coe_limLift_apply _ _ _ r n)
+
+/-- The projections of the element of the limit ring given by a point of the module limit are the
+coordinates of that point. -/
+@[simp]
+theorem algebraMap_limEquiv_symm_apply (x : h.moduleTower.lim) (n : ℕ) :
+    algebraMap R (A n) (h.limEquiv.symm x) = (x : h.moduleTower.Product) n := by
+  rw [← h.coe_limEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end TauCeti.IsRingTowerLimit

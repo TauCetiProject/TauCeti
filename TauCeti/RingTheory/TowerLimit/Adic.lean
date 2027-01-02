@@ -75,13 +75,13 @@ private theorem map_le_map_of_one {K : Ideal R}
 private theorem isAdicSystem_moduleTower {K : Ideal R}
     (hK : ∀ n, K.map (algebraMap R (A n)) = J.map (algebraMap R (A n))) :
     h.moduleTower.IsAdicSystem K where
-  transition_surjective n y := (hτ n y).imp fun z hz ↦ (h.moduleTower_transition n z).trans hz
+  transition_surjective n y := (hτ n y).imp fun z hz ↦ (h.moduleTower_transition_apply n z).trans hz
   ker_transition n := by
     have hx (x : A (n + 1)) : x ∈ (K ^ (n + 1) • ⊤ : Submodule R (A (n + 1))) ↔ τ n x = 0 := by
       rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_pow, hK, ← hker,
         RingHom.mem_ker]
     exact Submodule.ext fun x ↦ LinearMap.mem_ker.trans <|
-      (h.moduleTower_transition n x).congr_left.trans (hx x).symm
+      (h.moduleTower_transition_apply n x).congr_left.trans (hx x).symm
 
 /-- The limit is complete for a finitely generated ideal whose powers are the kernels. -/
 private theorem exists_fg_ker_eq_pow (hfg : (J.map (algebraMap R (A 1))).FG)
