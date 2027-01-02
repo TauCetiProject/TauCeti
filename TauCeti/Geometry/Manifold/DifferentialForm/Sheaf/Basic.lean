@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
-public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Diffeomorph
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
@@ -36,8 +36,11 @@ and `F` is complete, it is a resolution of the constant sheaf `F`; this is prove
 
 * `TauCeti.smoothFormPresheaf`, `TauCeti.smoothFormSheaf`: the sheaf of smooth `F`-valued
   `k`-forms.
+* `TauCeti.smoothFormSheaf.globalSectionsEquiv`: its global sections are the smooth forms on `M`.
 * `TauCeti.smoothFormSheaf.d`: the exterior derivative as a morphism of sheaves.
 * `TauCeti.smoothDeRhamSheafComplex`: the de Rham complex of sheaves.
+* `TauCeti.smoothDeRhamSheafComplex.globalSectionsEquiv`: its global sections are the smooth forms
+  on `M`, with the exterior derivative as differential.
 * `TauCeti.smoothFormSheafZeroIso`: `0`-forms are functions.
 
 ## Main results
@@ -162,6 +165,34 @@ theorem smoothFormPresheaf_isSheaf : (smoothFormPresheaf I M F k).IsSheaf := by
 theorem smoothFormSheaf_obj : (smoothFormSheaf I M F k).obj = smoothFormPresheaf I M F k :=
   (rfl)
 
+namespace smoothFormSheaf
+
+/-- **The global sections of `Ω^k(-; F)` are the smooth forms on `M`**, by pullback along the
+inclusion of the open subset `⊤`. -/
+def globalSectionsEquiv : (smoothFormSheaf I M F k).obj.obj (op ⊤) ≃+ SmoothForm I M F k :=
+  (SmoothForm.mpullbackEquiv ℝ
+    (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl)).symm.toAddEquiv
+
+/-- The smooth form of a global section is its pullback along the identification of `M` with the
+open subset `⊤`. -/
+@[simp]
+theorem globalSectionsEquiv_apply (s : SmoothForm I (⊤ : Opens M) F k) :
+    globalSectionsEquiv I M F k s =
+      SmoothForm.mpullback (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm
+        (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm.contMDiff s :=
+  SmoothForm.mpullbackEquiv_symm_apply ℝ _ s
+
+/-- The global section of a smooth form is its pullback along the inclusion of the open subset
+`⊤`. -/
+@[simp]
+theorem globalSectionsEquiv_symm_apply (φ : SmoothForm I M F k) :
+    (globalSectionsEquiv I M F k).symm φ =
+      SmoothForm.mpullback (Subtype.val : (⊤ : Opens M) → M) contMDiff_subtypeVal φ := by
+  refine (SmoothForm.mpullbackEquiv_apply ℝ _ φ).trans ?_
+  exact SmoothForm.mpullback_congr _ contMDiff_subtypeVal Diffeomorph.coe_ofTop φ
+
+end smoothFormSheaf
+
 end Sheaf
 
 /-! ### The exterior derivative and the de Rham complex -/
@@ -214,6 +245,52 @@ theorem smoothDeRhamSheafComplex_X (k : ℕ) :
 theorem smoothDeRhamSheafComplex_d (k : ℕ) :
     (smoothDeRhamSheafComplex I M F).d k (k + 1) = smoothFormSheaf.d I M F k :=
   CochainComplex.of_d _ _ _
+
+namespace smoothDeRhamSheafComplex
+
+/-- **The global sections of the de Rham complex of sheaves in degree `k` are the smooth `k`-forms
+on `M`**: `TauCeti.smoothFormSheaf.globalSectionsEquiv`, for the degree-`k` term of the complex. -/
+def globalSectionsEquiv (k : ℕ) :
+    ((smoothDeRhamSheafComplex I M F).X k).obj.obj (op ⊤) ≃+ SmoothForm I M F k :=
+  smoothFormSheaf.globalSectionsEquiv I M F k
+
+/-- The global sections of the degree-`k` term of the de Rham complex of sheaves are identified with
+the smooth forms as those of the sheaf of `k`-forms. This is stated for the equivalences and not for
+their values, since `simp` does not recognize the values: it rewrites the space of the sheaf in
+their types. -/
+@[simp]
+theorem globalSectionsEquiv_eq (k : ℕ) :
+    globalSectionsEquiv I M F k = smoothFormSheaf.globalSectionsEquiv I M F k :=
+  (rfl)
+
+/-- The global section of a smooth form in the de Rham complex of sheaves is its global section in
+the sheaf of smooth forms. This is `TauCeti.smoothDeRhamSheafComplex.globalSectionsEquiv_eq` on
+values, with the right-hand side a section of the sheaf of forms, for use with `rw`. -/
+theorem globalSectionsEquiv_symm_eq (k : ℕ) (φ : SmoothForm I M F k) :
+    (globalSectionsEquiv I M F k).symm φ = (smoothFormSheaf.globalSectionsEquiv I M F k).symm φ :=
+  (rfl)
+
+/-- On global sections, the differential of the de Rham complex of sheaves is the exterior
+derivative of smooth forms on `M`. Not `@[simp]`: `TauCeti.smoothDeRhamSheafComplex_d` rewrites the
+differential first. -/
+theorem d_hom_app_globalSectionsEquiv_symm (k : ℕ) (φ : SmoothForm I M F k) :
+    ((smoothDeRhamSheafComplex I M F).d k (k + 1)).hom.app (op ⊤)
+        ((globalSectionsEquiv I M F k).symm φ) =
+      (globalSectionsEquiv I M F (k + 1)).symm (mextDerivₗ I k φ) := by
+  rw [smoothDeRhamSheafComplex_d, globalSectionsEquiv_symm_eq, globalSectionsEquiv_symm_eq,
+    smoothFormSheaf.globalSectionsEquiv_symm_apply, smoothFormSheaf.globalSectionsEquiv_symm_apply]
+  exact (smoothFormSheaf.d_hom_app_apply I M F k (op ⊤) _).trans
+    (SmoothForm.mextDerivₗ_mpullback _ _ k φ)
+
+/-- The global section of a smooth form is killed by the differential of the de Rham complex of
+sheaves exactly when the form is closed. Not `@[simp]`: `TauCeti.smoothDeRhamSheafComplex_d`
+rewrites the differential first. -/
+theorem d_hom_app_globalSectionsEquiv_symm_eq_zero_iff {k : ℕ} {φ : SmoothForm I M F k} :
+    ((smoothDeRhamSheafComplex I M F).d k (k + 1)).hom.app (op ⊤)
+        ((globalSectionsEquiv I M F k).symm φ) = 0 ↔ mextDerivₗ I k φ = 0 := by
+  rw [d_hom_app_globalSectionsEquiv_symm, EmbeddingLike.map_eq_zero_iff]
+
+end smoothDeRhamSheafComplex
 
 end Complex
 
