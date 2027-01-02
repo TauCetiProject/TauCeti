@@ -29,8 +29,8 @@ For a pseudometric space `α` the matching distance is the distance of a pseudom
 (`Sym.instPseudoMetricSpace`, `Sym.dist_eq_qDist`), pulled back from the orbit space along the
 homeomorphism `Sym.orbitRelQuotientHomeomorph`, so its topology is the quotient topology that
 `Sym α n` already carries. Lipschitz maps into unordered tuples are therefore those of Mathlib's
-`LipschitzOnWith`. The lemmas at the end of the file treat concatenations, `n` copies of one map, and
-one-point tuples.
+`LipschitzOnWith`. The lemmas at the end of the file treat concatenations, `n` copies of one map,
+and one-point tuples.
 -/
 
 public section
