@@ -16,16 +16,20 @@ import TauCeti.Topology.Homotopy.Homotopic.MappingSpace
 # DG Floer homology with coefficients in a fibration, for small autonomous Hamiltonians
 
 Let `q : W → 𝓛M` be a Hurewicz fibration over the free loop space of a closed weakly exact
-symplectic manifold `(M, ω)` of dimension `2n`, with fibre `F` over a base point. The chains of `F`
+symplectic manifold `(M, ω)` of dimension `2m`, with fibre `F` over a base point. The chains of `F`
 are a DG local system on `𝓛M`, and the DG Floer homology of `M` with these coefficients is the
 homology of the total space of the restriction of `q` to the constant loops,
 
-`FH_j(M; C_*(F)) ≅ H_{j + n}(W|_M)`
+`FH_j(M; C_*(F)) ≅ H_{j + m}(W|_M)`
 
 (Barraud, Damian, Humilière and Oancea, Theorem J). This file proves it for an autonomous
 Hamiltonian `H` whose Floer trajectories for `J₀` are time-independent, with `J₀ X_H = ε X` for a
 pseudo-gradient `X` adapted to the Morse function `-H`. This is the case to which the general one is
 reduced by continuation.
+
+In the statements the orbits are graded by the Morse index plus a constant `d`, DG Floer homology is
+taken in cohomological degree `k` and the homology of the total space in homological degree `n`,
+with `d + k = -n`. For the grading `d = -m` of Floer theory and `k = -j`, this is `n = j + m`.
 
 The isomorphism is a composite of three. The DG Floer complex is the shifted DG Morse complex with
 coefficients in the restriction of the local system to the constant loops
@@ -190,6 +194,12 @@ theorem dgFloerFibrationHomologyIso_hom_naturality (q : C(W, Y)) (hq : IsHurewic
       (homologyFunctor (ModuleCat R) _ (-(n : ℤ)))
   have h₃ := CommSq.mk (hX.homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom hf
     hdense hθ₀ hc hN t.hom ht n)
+  -- The three squares are pasted as terms, and the pasting closes the goal only by unfolding:
+  -- `dgFloerFibrationHomologyIso` composes isomorphisms between the homology of the objects of
+  -- `dgMorseComplexFunctor` and of the DG Morse complexes, which agree only by definition, so
+  -- `Iso.trans_hom` does not split it; `(homologyFunctor _ _ _).map` is `homologyMap` by
+  -- definition; and the composites are regrouped by the definitional associativity of composition
+  -- in `ModuleCat`.
   exact ((h₁.vert_comp (CommSq.vert_inv
     (g := isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map
       (fibrationLocalSystemPullbackSndMap R r ψ hψ)) (-(n : ℤ)))
@@ -235,7 +245,8 @@ and a chain system `S` representing the fundamental classes of the trajectory sp
 every Hurewicz fibration `q : W → 𝓛M` the DG Floer homology of `H` with coefficients in the chains
 of the fibre of `q` over the constant loop at `m₀` is the homology of the restriction of `W` to the
 constant loops. The isomorphisms are natural in `q`. For the grading of the orbits by the Morse
-index minus `n`, where `2n` is the dimension of `M`, this is `FH_j(M; C_*(F)) ≅ H_{j + n}(W|_M)`. -/
+index minus `m`, where `2m` is the dimension of `M` (that is, `d = -m`), and for `k = -j`, the
+degree `n` of the statement is `j + m`, and this is `FH_j(M; C_*(F)) ≅ H_{j + m}(W|_M)`. -/
 theorem exists_dgFloerFibrationHomologyIso [ConnectedSpace M]
     (hti : ω.HasTimeIndependentFloerTrajectories H J₀) (hJ : ω.Tames J₀)
     (hωe : IsWeaklyExact ω.val)

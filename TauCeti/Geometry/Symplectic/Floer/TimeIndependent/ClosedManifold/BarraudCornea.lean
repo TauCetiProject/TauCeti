@@ -321,9 +321,8 @@ theorem autonomousBarraudCorneaCocycle_floerChainSystem_m_eq_loopChainMap
         hnd
         (hti.Ioo_contractibleLoopAction_subset hJ.isNondegenerate (isMorse_neg_iff.1 hf).contMDiff
           hωe hdense)
-        (hti.apply_orbitCircleLoop_eq hJ.isNondegenerate (isMorse_neg_iff.1 hf).contMDiff
-          (θ := θ) fun p ↦
-          (DFunLike.congr_fun hcomp (p : M)).trans ((congrArg ψ (hθ₀ p)).trans hψ))
+        (hti.apply_orbitCircleLoop_eq_of_comp_const' hJ.isNondegenerate
+          (isMorse_neg_iff.1 hf).contMDiff hθ₀ hψ hcomp)
         (hti.floerChainSystem hJ hωe (isMorse_neg_iff.1 hf).contMDiff hε hXH hX hc hind S)).m x y =
       loopChainMap R ψ hψ ((hX.barraudCorneaCocycle hf hdense hθ₀ hc S).m
         (hti.orbitEquivCriticalPoints hJ.isNondegenerate (isMorse_neg_iff.1 hf).contMDiff x)

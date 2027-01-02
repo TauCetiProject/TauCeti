@@ -168,6 +168,18 @@ theorem apply_orbitCircleLoop_eq {Y : Type*} {θ : C(AddCircle (1 : ℝ), M) →
   rw [hti.orbitCircleLoop_eq_const hω hH]
   exact hθ _
 
+include hω hH in
+/-- If `θ` is `ψ ∘ θ₀` on the constant loops, `θ₀` sends the critical points of `-H` to `z₀` and
+`ψ z₀ = y₀`, then `θ` sends the loops of all contractible orbits to `y₀`. -/
+theorem apply_orbitCircleLoop_eq_of_comp_const' {Y Z : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Z] {θ : C(C(AddCircle (1 : ℝ), M), Y)} {y₀ : Y} {θ₀ : C(M, Z)} {z₀ : Z}
+    {ψ : C(Z, Y)} (hθ₀ : ∀ p : criticalPoints I (-H), θ₀ p = z₀) (hψ : ψ z₀ = y₀)
+    (hcomp : θ.comp ContinuousMap.const' = ψ.comp θ₀)
+    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
+    θ (orbitCircleLoop x) = y₀ :=
+  hti.apply_orbitCircleLoop_eq hω hH (θ := θ)
+    (fun p ↦ (DFunLike.congr_fun hcomp (p : M)).trans ((congrArg ψ (hθ₀ p)).trans hψ)) x
+
 end HasTimeIndependentFloerTrajectories
 
 end TauCeti.SmoothTwoForm

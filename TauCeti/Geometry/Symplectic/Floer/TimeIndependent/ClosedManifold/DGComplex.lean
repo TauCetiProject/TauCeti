@@ -85,17 +85,6 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
   {θ : C(C(AddCircle (1 : ℝ), M), Y)} {y₀ : Y} {θ₀ : C(M, Z)} {z₀ : Z} {ψ : C(Z, Y)}
 
-/-- If `θ` is `ψ ∘ θ₀` on the constant loops, `θ₀` sends the critical points of `-H` to `z₀` and
-`ψ z₀ = y₀`, then `θ` sends the loops of all contractible orbits to `y₀`. -/
-theorem apply_orbitCircleLoop_eq_of_comp_const' (hti : ω.HasTimeIndependentFloerTrajectories H J₀)
-    (hω : ω.IsNondegenerate) (hH : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) (⊤ : ℕ∞) H)
-    (hθ₀ : ∀ p : criticalPoints 𝓘(ℝ, E) (-H), θ₀ p = z₀) (hψ : ψ z₀ = y₀)
-    (hcomp : θ.comp ContinuousMap.const' = ψ.comp θ₀)
-    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
-    θ (orbitCircleLoop x) = y₀ :=
-  hti.apply_orbitCircleLoop_eq hω hH (θ := θ)
-    (fun p ↦ (DFunLike.congr_fun hcomp (p : M)).trans ((congrArg ψ (hθ₀ p)).trans hψ)) x
-
 variable [CompactSpace M] {ι : Type*} {c : ι → ℝ}
   (hti : ω.HasTimeIndependentFloerTrajectories H J₀) (hJ : ω.Tames J₀)
   (hωe : IsWeaklyExact ω.val)
@@ -171,8 +160,12 @@ theorem twistedCochainComplexXEquiv_dgFloerComplexFunctorOfMorseIso_hom_app_f
       (d * k).negOnePow • (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k a).val
         ((hti.orbitEquivCriticalPoints hJ.isNondegenerate
           (isMorse_neg_iff.1 hf).contMDiff).symm p) := by
-  -- The comparison is the reindexing isomorphism followed by the inverse of the identification of
-  -- the pulled-back DG Morse complex.
+  -- The comparison is the reindexing isomorphism followed by the shifted inverse of the
+  -- identification of the pulled-back DG Morse complex. The component is computed as a term: the
+  -- isomorphism is stated between the functors `dgFloerComplexFunctorOfMorse` and
+  -- `hX.dgMorseComplexFunctor`, its factors between their objects, the twisted cochain complexes,
+  -- and these agree only by definition, so `Iso.trans_hom` and `Functor.whiskerRight_app` do not
+  -- rewrite it.
   have h : (hti.dgFloerComplexFunctorOfMorseIso hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp
       S).hom.app 𝓕 = (TwistingCocycle.twistedCochainComplexReindexIso _ d hind _ 𝓕).hom ≫
         (hX.dgMorseComplexPullbackIso hf hdense hθ₀ ψ hψ hc S 𝓕).inv⟦d⟧' :=
@@ -180,7 +173,11 @@ theorem twistedCochainComplexXEquiv_dgFloerComplexFunctorOfMorseIso_hom_app_f
       (TwistingCocycle.twistedCochainComplexFunctorReindexIso_app _ d hind _ 𝓕)) _).trans
       (whisker_eq _ (congrArg (shiftFunctor (CochainComplex (ModuleCat R) ℤ) d).map
         (congrArg Iso.inv (hX.dgMorseComplexFunctorPullbackIso_app hf hdense hθ₀ ψ hψ hc S 𝓕))))
-  rw [h]
+  rw [h, HomologicalComplex.comp_f]
+  -- The composite in degree `k` passes through `(CM⟦d⟧)^k`, which is `CM^(k + d)` only by
+  -- definition, so `ModuleCat.hom_comp` and `CochainComplex.shiftFunctor_map_f'` do not rewrite
+  -- it either: the two element formulas are chained as terms, applying the second map to the
+  -- value of the first.
   refine (congrArg (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R ψ hψ) 𝓕) (congrFun
     (hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_inv_f hf hdense hθ₀ ψ hψ hc S 𝓕
       (k + d) _) p)).trans ((LinearEquiv.apply_symm_apply _ _).trans ?_)
