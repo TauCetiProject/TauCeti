@@ -96,7 +96,7 @@ private theorem prodMap_mem_range (z : centralPushout hε hp) :
   rintro y _ ⟨⟨h, hh⟩, rfl⟩
   -- The restriction of `h` to `D(M)` is a combination of characters `m` with `q m = p y`.
   have hπh : π h ∈ ⨆ m ∈ q ⁻¹' {p y}, weightSpace (MonoidAlgebra R M) (.id R _) m := by
-    rw [← weightSpace_mapDomainBialgHom_comp]
+    rw [← weightSpace_mapDomainBialgHom_comp, ← BialgHom.toCoalgHom_apply]
     exact coalgHom_apply_mem_weightSpace π.toCoalgHom
       (by rw [← hq, BialgHom.comp_toCoalgHom, CoalgHom.comp_id]) hh
   rw [Submodule.mem_comap]

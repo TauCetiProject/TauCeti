@@ -238,7 +238,8 @@ theorem conjugatesBy_mapDomainBialgHom_comp_iff {X' : Type*} [CommGroup X'] {q :
   refine ⟨fun h ↦ conjugatesBy_iff_groupLikePoint.mpr ?_, fun h ↦ h.mapDomainBialgHom_comp q hq⟩
   -- Compare the universal point of `D(X)` with that of `D(X')` in `B[X'] ⊇ B[X]`.
   let φ := (MonoidAlgebra.mapDomainAlgHom B B q).restrictScalars R
-  have hφ : Function.Injective φ := MonoidAlgebra.mapDomain_injective hinj
+  have hφ : Function.Injective φ := fun a b hab ↦ MonoidAlgebra.mapDomain_injective hinj <| by
+    simpa only [φ, AlgHom.restrictScalars_apply, MonoidAlgebra.mapDomainAlgHom_apply] using hab
   have hpt (f : X →* X) :
       AlgHom.mapValue φ (groupLikePoint R B f) = groupLikePoint R B (q.comp f) :=
     WithConv.ofConv_injective (by ext; simp [φ])

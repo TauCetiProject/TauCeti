@@ -93,6 +93,16 @@ theorem pinningOfSimpleRootVector_borel :
     (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).borel = B :=
   T.pinningOfRootVector_borel ..
 
+/-- The root vectors of the pinning, in terms of the extension of `x` by zero to all characters. -/
+private theorem pinningOfSimpleRootVector_rootVector
+    (α : {α // (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).torus.IsSimpleRoot
+      (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).borel α}) :
+    (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).rootVector α =
+      Function.extend (fun i : b.support ↦ M.characterEquiv (P.root i)) x 0 α :=
+  -- By definition the pinning is `pinningOfRootVector` of this extension. It cannot be rewritten,
+  -- because the type of `α` depends on it.
+  T.pinningOfRootVector_rootVector ..
+
 /-- A root model, as a root model of the pinning given by simple root vectors. -/
 def pinningOfSimpleRootVectorRootModel :
     (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).torus.RootModel
@@ -110,8 +120,7 @@ theorem pinningOfSimpleRootVectorRootModel_characterEquiv :
 @[simp]
 theorem simpleRootVector_pinningOfSimpleRootVectorRootModel (i : b.support) :
     (M.pinningOfSimpleRootVectorRootModel hH hB hBT x hx hx₀).simpleRootVector i = x i := by
-  rw [simpleRootVector_eq_rootVector]
-  refine (T.pinningOfRootVector_rootVector hH hB hBT _ _ _ _).trans ?_
+  rw [simpleRootVector_eq_rootVector, pinningOfSimpleRootVector_rootVector]
   simp only [pinningOfSimpleRootVectorRootModel_characterEquiv]
   exact M.injective_characterEquiv_root.extend_apply _ _ _
 

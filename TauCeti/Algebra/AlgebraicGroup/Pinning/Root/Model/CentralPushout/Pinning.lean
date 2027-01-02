@@ -107,7 +107,8 @@ def pushoutPinning : Pinning k (centralPushout hε (toMultiplicativeZMod_surject
       (N.isBorel_pushoutBorel hμ hε p.reductive.reductiveCommHopfAlgProperty))
     (N.pushoutBorel_le_definingIdeal hμ hε _) (N.pushoutSimpleRootVector hε hd)
     (fun i ↦ by
-      rw [pushoutTorus_coordinateMap, pushoutRootModel_characterEquiv]
+      rw [pushoutTorus_coordinateMap, _root_.CommHopfAlgCat.hom_ofHom,
+        pushoutRootModel_characterEquiv]
       exact N.pushoutSimpleRootVector_mem hμ hε hd i)
     (N.pushoutSimpleRootVector_ne_zero hε hd)
 

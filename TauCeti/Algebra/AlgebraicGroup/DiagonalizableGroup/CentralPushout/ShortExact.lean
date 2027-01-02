@@ -109,10 +109,7 @@ characteristic. -/
 theorem smooth_of_range_eq_ker [Algebra.Smooth k H] [Algebra.Smooth k (MonoidAlgebra k Z)]
     (hj : Function.Injective j) (hjp : j.range = p.ker) :
     Algebra.Smooth k (centralPushout hε hp) :=
-  have h := isShortExact_toDiagonalizable_inl hε hp hj hjp
-  CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal _ h.faithfullyFlat
-    ((_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal _
-      h.faithfullyFlat).mp (h.smooth_iff_algebraSmooth.mpr ‹_›))
+  (isShortExact_toDiagonalizable_inl hε hp hj hjp).algebraSmooth
 
 /-- In characteristic zero, `(G × D(Y)) / D(X)` is smooth if `G` is of finite type and `Y` is
 finitely generated. -/
