@@ -106,6 +106,53 @@ theorem equivCrossedProduct_basis (g : G) :
     equivCrossedProduct c q hq (basis c g) = CrossedProduct.basis _ (q g) := by
   simp only [equivCrossedProduct, AlgEquiv.ofBijective_apply, toCrossedProduct, lift_basis]
 
+/-- The comparison is linear over the coefficients. -/
+@[simp]
+theorem equivCrossedProduct_smul (d : L) (a : Algebra c) :
+    equivCrossedProduct c q hq (d • a) = d • equivCrossedProduct c q hq a := by
+  rw [smul_def, map_mul, equivCrossedProduct_inc, CrossedProduct.smul_def]
+
+/-- The comparison reindexes the coordinates along `q`. -/
+@[simp]
+theorem repr_equivCrossedProduct (a : Algebra c) (σ : L ≃ₐ[k] L) :
+    (CrossedProduct.basis _).repr (equivCrossedProduct c q hq a) σ =
+      (basis c).repr a (q.symm σ) := by
+  obtain ⟨g, rfl⟩ := q.surjective σ
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp [ha, hb]
+  | smul_basis h d => simp [Finsupp.single_apply_left q.injective]
+
+/-- The inverse comparison restricts to the inclusion of the coefficients. -/
+@[simp]
+theorem equivCrossedProduct_symm_inc (d : L) :
+    (equivCrossedProduct c q hq).symm (CrossedProduct.inc _ d) = inc c d :=
+  (equivCrossedProduct c q hq).symm_apply_eq.mpr (equivCrossedProduct_inc c q hq d).symm
+
+/-- The inverse comparison sends the basis element of `σ` to the basis element of `q.symm σ`. -/
+@[simp]
+theorem equivCrossedProduct_symm_basis (σ : L ≃ₐ[k] L) :
+    (equivCrossedProduct c q hq).symm (CrossedProduct.basis _ σ) = basis c (q.symm σ) := by
+  rw [AlgEquiv.symm_apply_eq, equivCrossedProduct_basis, q.apply_symm_apply]
+
+/-- The inverse comparison is linear over the coefficients. -/
+@[simp]
+theorem equivCrossedProduct_symm_smul (d : L)
+    (a : CrossedProduct (c.toTwoCocycle (q.symm : (L ≃ₐ[k] L) →* G)
+      fun σ ↦ (hq _).trans (q.apply_symm_apply σ))) :
+    (equivCrossedProduct c q hq).symm (d • a) = d • (equivCrossedProduct c q hq).symm a := by
+  rw [AlgEquiv.symm_apply_eq, equivCrossedProduct_smul, AlgEquiv.apply_symm_apply]
+
+/-- The inverse comparison reindexes the coordinates along `q.symm`. -/
+@[simp]
+theorem repr_equivCrossedProduct_symm
+    (a : CrossedProduct (c.toTwoCocycle (q.symm : (L ≃ₐ[k] L) →* G)
+      fun σ ↦ (hq _).trans (q.apply_symm_apply σ))) (g : G) :
+    (basis c).repr ((equivCrossedProduct c q hq).symm a) g =
+      (CrossedProduct.basis _).repr a (q g) := by
+  rw [← q.symm_apply_apply g, ← repr_equivCrossedProduct c q hq, AlgEquiv.apply_symm_apply,
+    q.symm_apply_apply]
+
 end Algebra
 
 end TauCeti.CrossedSystem
