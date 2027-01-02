@@ -62,8 +62,9 @@ character `χ` gives `c χ = β χ`.
 * `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
   determines the semisimple element of an `sl₂`-triple in the weight spaces of `α` and `-α`, over a
   domain in which `2 ≠ 0`.
-* `BialgHom.derivationComp_cocharacter_tangentLinearEquiv_symm_one`: the differential of a
-  cocharacter of `D(X)`.
+* `BialgHom.derivationComp_cocharacter_tangentLinearEquiv_symm_one`: the differential of the
+  composite `𝔾ₘ → D(X) → G` of a cocharacter `ψ` of `D(X)` with `π`, at the unit tangent vector of
+  `𝔾ₘ`, is `tangentVector π ψ`.
 
 ## References
 
@@ -314,8 +315,10 @@ end Bracket
 
 section Cocharacter
 
-/-- **The differential of a cocharacter of `D(X)`** at the unit tangent vector of `𝔾ₘ` is the
-tangent vector given by the cocharacter itself, as an additive map on the characters. -/
+/-- **The differential of a cocharacter that factors through `D(X)`.** The cocharacter
+`𝔾ₘ → D(X) → G` of `G` given by `ψ : X → ℤ` sends the unit tangent vector of `𝔾ₘ` to
+`tangentVector π ψ`. This is the image in the Lie algebra of `G` of the tangent vector of `D(X)`
+that differentiates each character `x` to `ψ x`. -/
 theorem derivationComp_cocharacter_tangentLinearEquiv_symm_one {R H X : Type*}
     [CommRing R] [CommRing H] [Bialgebra R H] [AddCommGroup X]
     (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)) (ψ : X →ₗ[ℤ] ℤ) :
