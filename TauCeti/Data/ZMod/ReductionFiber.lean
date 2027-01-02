@@ -19,7 +19,8 @@ Passing from `ℤ/(nk)` to `ℤ/n` gives exactly `k` unit lifts of each unit pro
 and `k` introduces no new prime factors. The fibers are cosets of the kernel, whose cardinality
 is the ratio of the two totients, so every fiber has that many elements. When the prime support
 is unchanged, `Nat.totient_mul_of_primeFactors_subset` identifies the totient ratio with the
-modulus ratio.
+modulus ratio, both for the kernel (`ZMod.card_ker_unitsMap_of_primeFactors_subset`) and for every
+fiber (`ZMod.card_unitsMap_fiber_of_primeFactors_subset`).
 
 Conversely, statements about finite samples of naturals descend from the unit lifts of a class to
 the class itself: nonemptiness from a single lift, and a bound for the proportion of samples with a
@@ -40,11 +41,10 @@ theorem card_ker_unitsMap_mul_totient {m n : ℕ} [NeZero m] (h : n ∣ m) :
   rwa [Nat.card_eq_fintype_card (α := (ZMod n)ˣ), Nat.card_eq_fintype_card (α := (ZMod m)ˣ),
     card_units_eq_totient, card_units_eq_totient] at hcard
 
-/-- If `m ≠ 0`, `n ∣ m`, and `m` and `n` have the same prime factors, each unit modulo `n`
-has exactly `m / n` unit lifts modulo `m`. -/
-theorem card_unitsMap_fiber_of_primeFactors_subset {m n : ℕ} [NeZero m] (hmn : n ∣ m)
-    (hs : m.primeFactors ⊆ n.primeFactors) (u : (ZMod n)ˣ) :
-    Nat.card {v : (ZMod m)ˣ // unitsMap hmn v = u} = m / n := by
+/-- If `m ≠ 0`, `n ∣ m`, and every prime factor of `m` divides `n`, the kernel of the reduction
+`(ZMod m)ˣ → (ZMod n)ˣ` has `m / n` elements. -/
+theorem card_ker_unitsMap_of_primeFactors_subset {m n : ℕ} [NeZero m] (hmn : n ∣ m)
+    (hs : m.primeFactors ⊆ n.primeFactors) : Nat.card (unitsMap hmn).ker = m / n := by
   obtain ⟨k, rfl⟩ := hmn
   have hmn : n ∣ n * k := dvd_mul_right n k
   have hn : 0 < n := Nat.pos_of_dvd_of_pos hmn (NeZero.pos (n * k))
@@ -53,10 +53,15 @@ theorem card_unitsMap_fiber_of_primeFactors_subset {m n : ℕ} [NeZero m] (hmn :
   have h := card_ker_unitsMap_mul_totient hmn
   rw [Nat.totient_mul_of_primeFactors_subset hk] at h
   rw [Nat.mul_div_cancel_left _ hn]
-  calc
-    _ = Nat.card (unitsMap hmn).ker :=
-      Nat.card_congr (MonoidHom.fiberEquivKerOfSurjective (unitsMap_surjective hmn) u)
-    _ = k := Nat.eq_of_mul_eq_mul_right (Nat.totient_pos.mpr hn) h
+  exact Nat.eq_of_mul_eq_mul_right (Nat.totient_pos.mpr hn) h
+
+/-- If `m ≠ 0`, `n ∣ m`, and `m` and `n` have the same prime factors, each unit modulo `n`
+has exactly `m / n` unit lifts modulo `m`. -/
+theorem card_unitsMap_fiber_of_primeFactors_subset {m n : ℕ} [NeZero m] (hmn : n ∣ m)
+    (hs : m.primeFactors ⊆ n.primeFactors) (u : (ZMod n)ˣ) :
+    Nat.card {v : (ZMod m)ˣ // unitsMap hmn v = u} = m / n :=
+  (Nat.card_congr (MonoidHom.fiberEquivKerOfSurjective (unitsMap_surjective hmn) u)).trans
+    (card_ker_unitsMap_of_primeFactors_subset hmn hs)
 
 /-- Every fiber of the reduction `(ZMod m)ˣ → (ZMod n)ˣ` along `n ∣ m`, for `m ≠ 0`, has
 `φ m / φ n` elements, stated without division. -/

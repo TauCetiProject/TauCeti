@@ -7,21 +7,20 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.Data.Nat.Squarefree
-import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.Data.Nat.Prime.Finset
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # The odd part of a primitive quadratic conductor is squarefree
 
-If an odd prime `p` divides `N` at least twice, then every unit modulo `N` that is `1` modulo
-`N / p` is a square. Write `p ^ k` for the exact power of `p` in `N`, so `k ≥ 2`. Such a unit
-is `1` modulo the prime-to-`p` part of `N`, and modulo `p ^ k` it is `1` modulo `p ^ (k - 1)`,
-hence modulo `p`, so it is a square modulo `p ^ k` (`ZMod.isSquare_of_unitsMap_eq_one`). The
-Chinese remainder theorem glues the two square roots (`ZMod.isSquare_of_unitsMap_div_eq_one`).
+If `p` is odd and `p ^ 2` divides `N`, then `N / p` has the same prime factors as `N`
+(`Nat.primeFactors_div_of_sq_dvd`) and, for `N ≠ 0`, the quotient of `N` by `N / p` is the odd
+number `p`. So a character whose square is trivial factors through `N / p`, by
+`DirichletCharacter.factorsThrough_of_pow_eq_one_of_primeFactors_subset`.
 
-A character whose square is trivial is therefore trivial on the kernel of reduction to `N / p`,
-so it factors through `N / p`. For a primitive such character, no odd prime divides the level
-twice: the odd part `N / 2 ^ v₂(N)` of a nonzero level is squarefree. With the dyadic bound
+For a primitive such character, the exponent of every odd prime in `Nat.factorization` of the level
+is at most one. At a nonzero level this says that no odd prime divides the level twice: the odd part
+`N / 2 ^ v₂(N)` is squarefree. With the dyadic bound
 `DirichletCharacter.IsPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one`, this
 gives the shape of a primitive quadratic conductor.
 
@@ -31,9 +30,9 @@ monoid with zero, and specialised to quadratic characters with values in a commu
 ## Main results
 
 * `DirichletCharacter.factorsThrough_div_of_sq_eq_one`: a character of order dividing two at a
-  level divisible by `p ^ 2`, for an odd prime `p`, factors through `N / p`.
-* `DirichletCharacter.IsPrimitive.factorization_le_one_of_sq_eq_one`: an odd prime divides the
-  level of a primitive character of order dividing two at most once.
+  level divisible by `p ^ 2`, for odd `p`, factors through `N / p`.
+* `DirichletCharacter.IsPrimitive.factorization_le_one_of_sq_eq_one`: for a primitive character of
+  order dividing two at any level `N`, `N.factorization p ≤ 1` for every `p ≠ 2`.
 * `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one`,
   `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two`: the odd part of the nonzero level of
   a primitive character of order dividing two, in particular of a primitive quadratic character,
@@ -52,24 +51,29 @@ namespace DirichletCharacter
 
 variable {R : Type*} [CommMonoidWithZero R] {N : ℕ}
 
-/-- A character of order dividing two at a nonzero level divisible by `p ^ 2`, for an odd prime
-`p`, factors through `N / p`. -/
-theorem factorsThrough_div_of_sq_eq_one [NeZero N] (χ : DirichletCharacter R N)
-    (hχ : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hN : p ^ 2 ∣ N) :
+/-- A character of order dividing two at a level `N` divisible by `p ^ 2`, for odd `p`, factors
+through `N / p`. -/
+theorem factorsThrough_div_of_sq_eq_one (χ : DirichletCharacter R N)
+    (hχ : χ ^ 2 = 1) {p : ℕ} (hp : _root_.Odd p) (hN : p ^ 2 ∣ N) :
     χ.FactorsThrough (N / p) := by
-  have hd : N / p ∣ N := Nat.div_dvd_of_dvd ((dvd_pow_self p two_ne_zero).trans hN)
-  refine (factorsThrough_iff_ker_unitsMap hd).mpr fun u hu ↦ ?_
-  obtain ⟨y, rfl⟩ := ZMod.isSquare_of_unitsMap_div_eq_one hp hp2 hN hu
-  apply Units.ext
-  rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_mul, map_mul, ← sq]
-  simpa only [MulChar.pow_apply' χ two_ne_zero, MulChar.one_apply y.isUnit] using
-    congrArg (fun ψ : DirichletCharacter R N ↦ ψ y) hχ
+  rcases eq_or_ne N 0 with rfl | hN0
+  · rw [Nat.zero_div]
+    exact FactorsThrough.same_level χ
+  have hpN : p ∣ N := (dvd_pow_self p two_ne_zero).trans hN
+  refine factorsThrough_of_pow_eq_one_of_primeFactors_subset (Nat.div_dvd_of_dvd hpN)
+    (Nat.primeFactors_div_of_sq_dvd hN).symm.subset ?_ hχ
+  rw [Nat.div_div_self hpN hN0]
+  exact Nat.coprime_two_left.2 hp
 
-/-- **An odd prime divides the level of a primitive character of order dividing two at most
-once.** At level zero this uses the zero convention for `Nat.factorization`. -/
+/-- **The exponent of an odd prime in the level of a primitive character of order dividing two is at
+most one.** For a prime `p ≠ 2` and a nonzero level `N` this says that `p ^ 2` does not divide `N`.
+At level zero, and for `p` not prime, the bound holds because `Nat.factorization` is zero there. -/
 theorem IsPrimitive.factorization_le_one_of_sq_eq_one {χ : DirichletCharacter R N}
-    (hχ : χ.IsPrimitive) (hsq : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
+    (hχ : χ.IsPrimitive) (hsq : χ ^ 2 = 1) {p : ℕ} (hp2 : p ≠ 2) :
     N.factorization p ≤ 1 := by
+  by_cases hp : p.Prime
+  swap
+  · simp [Nat.factorization_eq_zero_of_not_prime N hp]
   by_cases hN : N = 0
   · simp [hN]
   let : NeZero N := ⟨hN⟩
@@ -77,7 +81,7 @@ theorem IsPrimitive.factorization_le_one_of_sq_eq_one {χ : DirichletCharacter R
   have hp2N : p ^ 2 ∣ N := (hp.pow_dvd_iff_le_factorization hN).mpr (by omega)
   have hlt := (factorsThrough_div_iff_factorization_conductor_lt hp
     ((dvd_pow_self p two_ne_zero).trans hp2N) χ).mp
-    (χ.factorsThrough_div_of_sq_eq_one hsq hp hp2 hp2N)
+    (χ.factorsThrough_div_of_sq_eq_one hsq (hp.odd_of_ne_two hp2) hp2N)
   rw [(isPrimitive_def χ).mp hχ] at hlt
   exact lt_irrefl _ hlt
 
@@ -93,9 +97,7 @@ theorem IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one [NeZero N]
   by_cases hp2 : p = 2
   · simp [hp2]
   rw [Finsupp.erase_ne hp2]
-  by_cases hp : p.Prime
-  · exact hχ.factorization_le_one_of_sq_eq_one hsq hp hp2
-  · simp [Nat.factorization_eq_zero_of_not_prime N hp]
+  exact hχ.factorization_le_one_of_sq_eq_one hsq hp2
 
 /-- **The odd part of a primitive quadratic conductor is squarefree.** For a primitive quadratic
 character `χ` of nonzero level `N` with values in a commutative ring, the odd part

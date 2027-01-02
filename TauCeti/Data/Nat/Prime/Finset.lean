@@ -19,8 +19,8 @@ into two primes, namely `(p, q)` and `(q, p)`, and at most one with a prime `p` 
 Also, the smallest prime factor of any `1 < n ≤ N`
 is a prime in `[1, N]`. The prime factors of the least common multiple of two nonzero natural
 numbers are exactly those of its two inputs, so for any predicate at most the two filtered counts
-add up. The elements of a divisibility chain of proper divisors of `m > 1` all divide `m / l` for
-one prime factor `l` of `m`.
+add up. If `p ^ 2 ∣ N`, then `N / p` has the same prime factors as `N`. The elements of a
+divisibility chain of proper divisors of `m > 1` all divide `m / l` for one prime factor `l` of `m`.
 
 ## Main results
 
@@ -30,6 +30,8 @@ one prime factor `l` of `m`.
   and `0 < q ≤ p`.
 * `Nat.minFac_mem_filter_prime_Icc`: for `1 < n ≤ N`, `n.minFac` is a prime in `Finset.Icc 1 N`.
 * `Nat.primeFactors_lcm`: the prime factors of `m.lcm n` are those of `m` or `n`.
+* `Nat.primeFactors_div_of_sq_dvd`: if `p ^ 2 ∣ N`, then `N / p` and `N` have the same prime
+  factors.
 * `Nat.exists_mem_primeFactors_forall_dvd_div`: a divisibility chain of proper divisors of `m > 1`
   lies in the divisors of `m / l` for some prime factor `l` of `m`.
 -/
@@ -101,6 +103,22 @@ theorem card_filter_primeFactors_lcm_le (m n : ℕ) (P : ℕ → Prop) [Decidabl
   · simp
   rw [primeFactors_lcm hm hn, Finset.filter_union]
   exact Finset.card_union_le _ _
+
+/-- If `p ^ 2 ∣ N`, then `N / p` has the same prime factors as `N`: `p` divides `N / p`, so `N`
+divides `(N / p) ^ 2`. For `N = 0` both sets are empty. -/
+theorem primeFactors_div_of_sq_dvd {N p : ℕ} (hN : p ^ 2 ∣ N) :
+    (N / p).primeFactors = N.primeFactors := by
+  rcases eq_or_ne N 0 with rfl | hN0
+  · rw [Nat.zero_div]
+  have hpN : p ∣ N := (dvd_pow_self p two_ne_zero).trans hN
+  have hpNp : p ∣ N / p := (Nat.dvd_div_iff_mul_dvd hpN).mpr (by rwa [← sq])
+  have hdvd : N ∣ (N / p) ^ 2 := by
+    rw [sq]
+    nth_rw 1 [← Nat.mul_div_cancel' hpN]
+    exact mul_dvd_mul_right hpNp _
+  have hNp : N / p ≠ 0 := fun h0 ↦ hN0 (Nat.eq_zero_of_zero_dvd (h0 ▸ Nat.div_dvd_of_dvd hpN))
+  exact (primeFactors_mono (Nat.div_dvd_of_dvd hpN) hN0).antisymm <|
+    (primeFactors_mono hdvd (pow_ne_zero 2 hNp)).trans (primeFactors_pow _ two_ne_zero).subset
 
 /-- If a set `S` of proper divisors of `m > 1` is a chain for divisibility, its elements all divide
 `m / l` for some prime divisor `l` of `m`. -/

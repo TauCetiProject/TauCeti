@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.PrincipalUnits
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -36,6 +37,11 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   level at least `3`.
 * `DirichletCharacter.exists_alt_unit_in_coset_with_char_separation`: character separation within
   a fibre of the reduction map.
+* `DirichletCharacter.factorsThrough_of_pow_eq_one_of_forall_exists_pow_eq`: a character modulo
+  `N ≠ 0` of order dividing `n` factors through `d ∣ N` if every unit that is `1` modulo `d` is an
+  `n`-th power, and `DirichletCharacter.factorsThrough_of_pow_eq_one_of_primeFactors_subset`: for
+  every `N`, zero included, a character modulo `N` of order dividing `n` factors through `d ∣ N` if
+  `N.primeFactors ⊆ d.primeFactors` and `n` is coprime to `N / d`.
 * `DirichletCharacter.sum_mul_apply_sub_eq_zero_of_isPrimitive`: if `χ ψ` is primitive, then the
   convolution `∑_x χ(x) ψ(t - x)` vanishes at every nonunit `t`.
 * `DirichletCharacter.factorsThrough_gcd_of_changeLevel_factorsThrough`: a factorisation of the
@@ -299,6 +305,35 @@ theorem exists_alt_unit_in_coset_with_char_separation {R : Type*} [CommMonoidWit
   have hv_chi' : χ.toUnitHom v ≠ 1 := hv_chi ∘ MonoidHom.mem_ker.mpr
   exact ⟨u * v, by rw [map_mul, hv_ker', mul_one],
     by rw [map_mul, Ne, mul_eq_left]; exact hv_chi'⟩
+
+/-- **Descent along a reduction whose kernel consists of `n`-th powers.** Let `d ∣ N` with `N ≠ 0`,
+and let every unit modulo `N` that is `1` modulo `d` be the `n`-th power of a unit. Then every
+character modulo `N` with trivial `n`-th power factors through `d`. -/
+theorem factorsThrough_of_pow_eq_one_of_forall_exists_pow_eq {R : Type*} [CommMonoidWithZero R]
+    {N d n : ℕ} [NeZero N] (hd : d ∣ N) {χ : DirichletCharacter R N} (hχ : χ ^ n = 1)
+    (h : ∀ u : (ZMod N)ˣ, ZMod.unitsMap hd u = 1 → ∃ v : (ZMod N)ˣ, v ^ n = u) :
+    χ.FactorsThrough d := by
+  refine (factorsThrough_iff_ker_unitsMap hd).mpr fun u hu ↦ ?_
+  obtain ⟨v, rfl⟩ := h u (MonoidHom.mem_ker.mp hu)
+  refine MonoidHom.mem_ker.mpr (Units.ext ?_)
+  rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_pow_eq_pow_val]
+  exact MulChar.apply_pow_eq_one_of_pow_eq_one hχ v.isUnit
+
+/-- **Descent of a character of order prime to `N / d`.** Let `d ∣ N` with
+`N.primeFactors ⊆ d.primeFactors`, and let `n` be coprime to `N / d`. Then every character modulo
+`N` with trivial `n`-th power factors through `d`: the units that are `1` modulo `d` are `n`-th
+powers. For `N = 0` the inclusion is automatic, `n = 1`, and the character is trivial. -/
+theorem factorsThrough_of_pow_eq_one_of_primeFactors_subset {R : Type*} [CommMonoidWithZero R]
+    {N d n : ℕ} (hd : d ∣ N) (hs : N.primeFactors ⊆ d.primeFactors) (hn : n.Coprime (N / d))
+    {χ : DirichletCharacter R N} (hχ : χ ^ n = 1) : χ.FactorsThrough d := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · obtain rfl := (Nat.coprime_zero_right n).1 (by rwa [Nat.zero_div] at hn)
+    rw [pow_one] at hχ
+    exact ⟨hd, 1, by rw [hχ, changeLevel_one]⟩
+  have : NeZero N := ⟨hN⟩
+  exact factorsThrough_of_pow_eq_one_of_forall_exists_pow_eq hd hχ fun u hu ↦
+    (ZMod.existsUnique_pow_eq_of_unitsMap_eq_one_of_primeFactors_subset hs hn hu).exists.imp
+      fun _ hv ↦ hv.2
 
 /-- If `χ ψ` is primitive, then the convolution `∑_x χ(x) ψ(t - x)` vanishes at every nonunit
 `t`. The values lie in any commutative semiring in which nonzero factors cancel. -/

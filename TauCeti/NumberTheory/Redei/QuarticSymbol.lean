@@ -258,30 +258,28 @@ private theorem pos (h : IsRedeiAdmissible a a c) : 0 < a := by
   exact_mod_cast (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₁₂).elim id id
 
 /-- For an admissible triple `(a, a, c)`, the integer `c` is the square of a unit modulo every
-`N ≠ 0` whose prime factors divide `a`. -/
-private theorem exists_unit_sq_eq (h : IsRedeiAdmissible a a c) {N : ℕ} (hN0 : N ≠ 0)
+`N` such that every prime `p` with `p ∣ N` divides `a`. -/
+private theorem exists_unit_sq_eq (h : IsRedeiAdmissible a a c) {N : ℕ}
     (hN : ∀ p : ℕ, p.Prime → p ∣ N → (p : ℤ) ∣ a) :
     ∃ t : (ZMod N)ˣ, (c : ZMod N) = (t : ZMod N) ^ 2 := by
   have hpc {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) :=
     Multiquadratic.not_dvd_of_isCoprime_fundamentalDiscriminant h.isCoprime.symm
       (Nat.prime_iff_prime_int.mp hp).not_isUnit (hN p hp hpN)
-  have hcu : IsUnit (c : ZMod N) := by
-    rw [ZMod.isUnit_intCast_iff_isCoprime, Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
-    exact Nat.coprime_of_dvd fun p hp hpN hpc' ↦ hpc hp hpN (Int.natCast_dvd.mpr hpc')
-  obtain ⟨t, ht⟩ : IsSquare (c : ZMod N) := by
-    refine ZMod.isSquare_intCast_of_forall_prime hN0 (fun p hp hp2 hpN ↦ ?_) fun h2 ↦ ?_
+  obtain ⟨t, ht⟩ : ∃ t : (ZMod N)ˣ, (t : ZMod N) ^ 2 = c := by
+    refine ZMod.exists_unit_sq_eq_intCast_of_forall_prime (fun p hp hp2 hpN ↦ ?_) fun h2 ↦ ?_
     · have : Fact p.Prime := ⟨hp⟩
       have hc0 : (c : ZMod p) ≠ 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd c p).not.mpr (hpc hp hpN)
       exact ⟨hc0, (legendreSym.eq_one_iff p hc0).mp (legendreSym_eq_one_of_conicSymbol_eq_one hp2
         (hN p hp hpN) (Int.squarefree_iff_prime_sq_not_dvd.mp h.squarefree₁ p hp) (hpc hp hpN)
         h.conicSymbol_eq_one₁₃)⟩
     · have h2a := hN 2 Nat.prime_two h2
-      exact emod_eight_eq_one_of_conicSymbol_eq_one
+      have hc : c % 8 = 1 := emod_eight_eq_one_of_conicSymbol_eq_one
         (Int.emod_four_eq_two_of_squarefree h.squarefree₁ h2a)
         (Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant h.isCoprime.symm h2a)
         h.conicSymbol_eq_one₁₃
-  obtain ⟨u, rfl⟩ := isUnit_of_mul_isUnit_left (ht ▸ hcu)
-  exact ⟨u, by rw [ht, sq]⟩
+      have hc8 : c ≡ 1 [ZMOD 8] := by simp [Int.ModEq, hc]
+      exact hc8.of_dvd (Int.natCast_dvd_natCast.2 (Nat.gcd_dvd_right N 8))
+  exact ⟨t, ht.symm⟩
 
 end IsRedeiAdmissible
 
@@ -328,7 +326,7 @@ private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a
     mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one h.conicSymbol_eq_one₁₂ hp hp2
       ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree h.squarefree₁).mpr hpa)
   -- `c` is the square of a unit modulo `N`, hence of an odd prime `ℓ ∤ a`.
-  obtain ⟨t, ht⟩ := h.exists_unit_sq_eq (NeZero.ne N) hN
+  obtain ⟨t, ht⟩ := h.exists_unit_sq_eq hN
   obtain ⟨ℓ, hℓgt, hℓp, hℓt⟩ := Nat.forall_exists_prime_gt_and_eq_mod t.isUnit
     (2 * a.natAbs)
   have : Fact ℓ.Prime := ⟨hℓp⟩
