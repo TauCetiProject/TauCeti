@@ -449,8 +449,8 @@ theorem isBigO_primeSummatory_log_absNorm_div_sub_log :
   have hRO : R =O[atTop] fun _ ↦ (1 : ℝ) := by
     refine IsBigO.of_bound B ?_
     filter_upwards [eventually_ge_atTop 1] with x hx
-    rw [norm_one, mul_one, Real.norm_of_nonneg (primePowerSummatory_nonneg K _ (fun A ↦
-      div_nonneg (higherPrimePowerWeight_nonneg A) (Nat.cast_nonneg _)) x)]
+    rw [norm_one, mul_one, Real.norm_of_nonneg (primePowerSummatory_nonneg K _ fun A _ ↦
+      div_nonneg (higherPrimePowerWeight_nonneg A) (Nat.cast_nonneg _))]
     exact hB x hx
   refine ((isBigO_primePowerSummatory_div_sub_log K).sub hRO).congr_left fun x ↦ ?_
   rw [hsplit]
@@ -473,7 +473,8 @@ private theorem exists_abs_primeSummatory_log_absNorm_div_sub_log_le :
   set S := primeSummatory K
     (fun v ↦ Real.log (Ideal.absNorm v.asIdeal) / Ideal.absNorm v.asIdeal)
   have hmono : Monotone S := summatory_mono _ (log_absNorm_div_absNorm_nonneg K)
-  have hS0 (t : ℝ) : 0 ≤ S t := summatory_nonneg _ (log_absNorm_div_absNorm_nonneg K) t
+  have hS0 (t : ℝ) : 0 ≤ S t := summatory_nonneg _ fun v _ ↦
+    log_absNorm_div_absNorm_nonneg K v
   have hO := (isBigO_primeSummatory_log_absNorm_div_sub_log K).isBigO_principal_Ici (a := 2)
     (fun _ ↦ ⟨1, one_pos, fun _ _ ↦ by simp⟩)
     fun Y ↦ ⟨S Y + Real.log Y, fun t ht ↦ by
@@ -618,7 +619,7 @@ private theorem integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm {s : ℝ} (
   · refine (ae_restrict_mem measurableSet_Ioi).mono fun t (ht : 1 < t) ↦ ?_
     have ht0 : (0 : ℝ) < t := zero_lt_one.trans ht
     rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht0.le _)
-      (summatory_nonneg _ (fun _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _)) t)), Real.rpow_add ht0]
+      (summatory_nonneg _ fun _ _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _))), Real.rpow_add ht0]
     calc t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t
         ≤ t ^ (-s) * (t ^ (σ - 1) * Z) := mul_le_mul_of_nonneg_left
           (primeSummatory_inv_absNorm_le K hσ ht0.le) (Real.rpow_nonneg ht0.le _)
@@ -673,15 +674,14 @@ private theorem primeIdealZetaSum_univ_eq_mul_integral {s : ℝ} (hs : 1 < s) :
   have hlhs : Tendsto (primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s))) atTop
       (𝓝 ((Set.univ : Set (HeightOneSpectrum (𝓞 K))).primeIdealZetaSum s)) := by
     rw [Set.primeIdealZetaSum_univ]
-    exact ((summable_absNorm_rpow_primes_of_one_lt hs).hasSum.comp
-      (tendsto_normLE_atTop _)).congr fun x ↦ (primeSummatory_apply K _ x).symm
+    exact (summable_absNorm_rpow_primes_of_one_lt hs).hasSum.tendsto_summatory _
   have hboundary : Tendsto (fun x : ℝ ↦ x ^ (1 - s) * P x) atTop (𝓝 0) := by
     have hdecay : Tendsto (fun x : ℝ ↦ Z * x ^ (-((s - 1) / 2))) atTop (𝓝 0) := by
       simpa using (tendsto_rpow_neg_atTop (by linarith : 0 < (s - 1) / 2)).const_mul Z
     refine squeeze_zero' ?_ ?_ hdecay
     · filter_upwards [eventually_gt_atTop 0] with x hx
       exact mul_nonneg (Real.rpow_nonneg hx.le _)
-        (summatory_nonneg _ (fun _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _)) x)
+        (summatory_nonneg _ fun _ _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _))
     · filter_upwards [eventually_ge_atTop 1] with x hx
       have hx0 : (0 : ℝ) < x := zero_lt_one.trans_le hx
       calc x ^ (1 - s) * P x ≤ x ^ (1 - s) * (x ^ (σ - 1) * Z) :=
@@ -826,8 +826,8 @@ theorem isBigO_tsum_sub_primeSummatory_neg_log_one_sub_sub_inv_absNorm :
   refine IsBigO.of_bound (∑' v : HeightOneSpectrum (𝓞 K),
       (Ideal.absNorm v.asIdeal : ℝ) ^ (-(3 / 2 : ℝ))) ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx0
-  have htail := hasSum_ite_le_zero_tsum_sub_summatory
-    (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal) hr x
+  have htail := (hasSum_iff_ite_le_zero_sub_summatory
+    (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal) x).mp hr.hasSum
   have hnonneg : 0 ≤ (∑' v, r v) - primeSummatory K r x := htail.nonneg fun v ↦ by
     split_ifs
     · exact le_rfl

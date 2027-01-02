@@ -44,6 +44,8 @@ Lie-group exponential.
   `G × G'` is componentwise.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap`: `lieMap` is the
   differential at the identity, read through the canonical equivalences.
+* `ContMDiffMonoidMorphism.range_groupLieAlgebraMap`: the range of the differential at the identity
+  is the image of the range of `lieMap` under the canonical equivalence.
 * `ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap`: a homomorphism with surjective
   Lie map has surjective differential at every point.
 * `ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap`: conversely, a
@@ -241,6 +243,27 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
       lieMap φ D := by
   rw [LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap,
     MonoidHom.groupLieAlgebraMap_apply, ContMDiffMonoidMorphism.coe_toMonoidHom]
+
+/-- The range of the differential at the identity of a smooth homomorphism is the range of its Lie
+map, read through the canonical equivalence between left-invariant derivations and the tangent space
+at the identity. -/
+theorem ContMDiffMonoidMorphism.range_groupLieAlgebraMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] (φ : ContMDiffMonoidMorphism I I' ∞ G G') :
+    (φ.toMonoidHom.groupLieAlgebraMap I I').range =
+      ((lieMap φ).range.map (leftInvariantDerivationLieEquivGroupLieAlgebra
+        (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).toLieHom).toSubmodule
+    := by
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))
+  have h (D) : φ.toMonoidHom.groupLieAlgebraMap I I' (e D) = e' (lieMap φ D) := by
+    rw [← LieEquiv.symm_apply_eq]
+    exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap φ D
+  ext ξ
+  simp only [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map, LieHom.mem_range,
+    exists_exists_eq_and, LinearMap.mem_range, e.surjective.exists, ContinuousLinearMap.coe_coe, h,
+    LieEquiv.coe_toLieHom, e']
 
 /-- **A smooth homomorphism with surjective differential at the identity has surjective Lie map.**
 The Lie map is that differential, read on left-invariant derivations. -/

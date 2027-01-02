@@ -12,14 +12,16 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 /-!
 # Examples of Gauss maps
 
-* The Nash blowup of a scheme immersed in affine space is the closure of the graph of the Gauss map
+* The Nash blowup of a scheme locally of finite presentation over `Spec R` and immersed in affine
+  space over `Spec R` is the closure of the graph of the Gauss map
   of the coordinates.
 * For affine `n`-space itself, the Grassmannian of rank-`n` quotients of the free sheaf of rank `n`
   is the base, so the Gauss map is the structure morphism, and the closure of its graph is affine
   space.
 * For the line `y = 2x` in the affine plane, the Gauss map is constant with value the quotient
-  `(1, 2) : R² ⟶ R`, that is, the point `[1 : 2]`. Recording a tangent line by its kernel or by
-  the conormal direction would give another point.
+  `(1, 2) : R² ⟶ R`, that is, the point `[1 : 2]`. The kernel of this quotient, spanned by
+  `(-2, 1)`, gives the conormal direction `[-2 : 1]`. Over a field this is another point, except in
+  characteristic `5`, where `(-2, 1) = -2 • (1, 2)`.
 -/
 
 public section
@@ -34,7 +36,8 @@ namespace TauCeti.Examples.GaussMap
 
 variable (R : Type u) [CommRing R]
 
-/-- The Nash blowup of a scheme immersed in affine space is the closure of the graph of the Gauss
+/-- The Nash blowup of a scheme locally of finite presentation over `Spec R` and immersed in affine
+space over `Spec R` is the closure of the graph of the Gauss
 map of the coordinates. -/
 example {X : Scheme.{u}} [X.Over (Spec (.of R))]
     [LocallyOfFinitePresentation (X ↘ Spec (.of R))] {ι : Type u} [Finite ι]

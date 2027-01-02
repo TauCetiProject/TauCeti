@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.Algebra.Algebra.Prod
 
@@ -50,6 +51,9 @@ the product of its base changes to `A` and to `B`.
   exactly when `(f.prod g).lTensor N` is injective.
 * `TensorProduct.rTensor_inl_fst_add_inr_snd`: an element of `(M₂ × M₃) ⊗[R] M₁` is the sum of its
   two components.
+* `Submodule.baseChange_prodEquivOfIsCompl_comp_prodRight_symm`: for complementary submodules
+  `P` and `Q` of `M`, the scalar extension of `P × Q ≃ M` is the sum of the scalar extensions of
+  the inclusions of `P` and `Q`.
 -/
 
 public section
@@ -315,3 +319,30 @@ theorem baseChange_prodCongr (e : M ≃ₗ[R] N) (f : M' ≃ₗ[R] N') :
   | add x y hx hy => simp [hx, hy]
 
 end LinearEquiv
+
+namespace Submodule
+
+variable {R S M : Type*} [CommRing R] [Ring S] [Algebra R S] [AddCommGroup M] [Module R M]
+
+/-- For complementary submodules `P` and `Q` of `M`, the scalar extension of the splitting
+`P × Q ≃ M`, precomposed with `S ⊗ P × S ⊗ Q ≃ S ⊗ (P × Q)`, is the sum of the scalar extensions
+of the inclusions of `P` and `Q`. -/
+theorem baseChange_prodEquivOfIsCompl_comp_prodRight_symm {P Q : Submodule R M}
+    (h : IsCompl P Q) :
+    ((prodEquivOfIsCompl P Q h).baseChange R S _ _).toLinearMap ∘ₗ
+        (TensorProduct.prodRight R S S P Q).symm.toLinearMap =
+      (P.subtype.baseChange S).coprod (Q.subtype.baseChange S) := by
+  refine LinearMap.prod_ext (TensorProduct.AlgebraTensorModule.ext fun r x => ?_)
+    (TensorProduct.AlgebraTensorModule.ext fun r x => ?_)
+  · simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.coprod_apply,
+      LinearEquiv.coe_toLinearMap, map_zero, add_zero]
+    rw [show (TensorProduct.prodRight R S S P Q).symm (r ⊗ₜ x, 0) = r ⊗ₜ (x, 0) by
+      rw [LinearEquiv.symm_apply_eq, TensorProduct.prodRight_tmul, TensorProduct.tmul_zero]]
+    simp
+  · simp only [LinearMap.comp_apply, LinearMap.inr_apply, LinearMap.coprod_apply,
+      LinearEquiv.coe_toLinearMap, map_zero, zero_add]
+    rw [show (TensorProduct.prodRight R S S P Q).symm (0, r ⊗ₜ x) = r ⊗ₜ (0, x) by
+      rw [LinearEquiv.symm_apply_eq, TensorProduct.prodRight_tmul, TensorProduct.tmul_zero]]
+    simp
+
+end Submodule

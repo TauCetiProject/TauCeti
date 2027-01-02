@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
@@ -64,6 +65,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.exists_eq_sum_four_mul_nonneg`: an a.e. strongly measurable
+  complex function `f` is a combination, with coefficients of absolute value `1`, of four
+  nonnegative a.e. strongly measurable functions bounded by `‖f‖`.
 - `MeasureTheory.AEStronglyMeasurable.comap_self`: an a.e. strongly measurable function is a.e.
   strongly measurable for the σ-algebra it generates.
 - `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
@@ -379,6 +383,39 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
       exact hx.trans (le_max_left _ _)
     · rw [Set.indicator_of_notMem hx g, norm_zero]
       exact le_max_right _ _
+
+/-- An a.e. strongly measurable complex function `f` is a combination, with coefficients of absolute
+value `1`, of four nonnegative a.e. strongly measurable functions bounded by `‖f‖`: the positive and
+negative parts of its real and imaginary parts. -/
+theorem AEStronglyMeasurable.exists_eq_sum_four_mul_nonneg {X : Type*} {m m₀ : MeasurableSpace X}
+    {ν : Measure[m₀] X} {f : X → ℂ} (hf : AEStronglyMeasurable[m] f ν) :
+    ∃ (c : Fin 4 → ℂ) (h : Fin 4 → X → ℝ), (∀ j, ‖c j‖ = 1) ∧
+      (∀ j, AEStronglyMeasurable[m] (h j) ν) ∧ (∀ j x, 0 ≤ h j x) ∧ (∀ j x, h j x ≤ ‖f x‖) ∧
+      ∀ x, f x = ∑ j, c j * h j x := by
+  have hre := Complex.continuous_re.comp_aestronglyMeasurable hf
+  have him := Complex.continuous_im.comp_aestronglyMeasurable hf
+  have hle {a b : ℝ} (h : |a| ≤ b) : a⁺ ≤ b ∧ a⁻ ≤ b := by
+    rw [posPart_def, negPart_def]
+    have := abs_le.1 h
+    constructor <;> refine sup_le ?_ ?_ <;> linarith
+  refine ⟨![1, -1, Complex.I, -Complex.I], ![fun x ↦ (f x).re⁺, fun x ↦ (f x).re⁻,
+    fun x ↦ (f x).im⁺, fun x ↦ (f x).im⁻], ?_, ?_, ?_, ?_, fun x ↦ ?_⟩
+  · simp [Fin.forall_fin_succ]
+  · simp only [Fin.forall_fin_succ]
+    exact ⟨continuous_posPart.comp_aestronglyMeasurable hre,
+      continuous_negPart.comp_aestronglyMeasurable hre,
+      continuous_posPart.comp_aestronglyMeasurable him,
+      continuous_negPart.comp_aestronglyMeasurable him, fun j ↦ j.elim0⟩
+  · simp [Fin.forall_fin_succ, posPart_nonneg, negPart_nonneg]
+  · simp only [Fin.forall_fin_succ]
+    exact ⟨fun x ↦ (hle (Complex.abs_re_le_norm (f x))).1,
+      fun x ↦ (hle (Complex.abs_re_le_norm (f x))).2,
+      fun x ↦ (hle (Complex.abs_im_le_norm (f x))).1,
+      fun x ↦ (hle (Complex.abs_im_le_norm (f x))).2, fun j ↦ j.elim0⟩
+  · have h1 := posPart_sub_negPart (f x).re
+    have h2 := posPart_sub_negPart (f x).im
+    simp only [Fin.sum_univ_four, Matrix.cons_val]
+    apply Complex.ext <;> simp <;> linarith
 
 /-- An almost everywhere strongly measurable function is almost everywhere strongly measurable for
 the σ-algebra it generates. -/

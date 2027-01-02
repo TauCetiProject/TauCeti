@@ -28,13 +28,14 @@ This file computes norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
 * `TauCeti.norm_bochnerDualMap_of_ne_top` and `TauCeti.norm_bochnerDualMap`: the map is an
   isometry when `q < ∞`, on an arbitrary measure space, and for all conjugate exponents on a
   σ-finite measure space. In particular its range is closed.
-* `TauCeti.norm_bochnerDualMap_of_ne_one_or_sigmaFinite` and
-  `TauCeti.isometry_bochnerDualMap_of_ne_one_or_sigmaFinite`: both cases at once, under the
-  hypothesis `p ≠ 1 ∨ SigmaFinite μ`.
 * `TauCeti.norm_bochnerDualMap_one`, `TauCeti.isometry_bochnerDualMap_one` and
   `TauCeti.isClosed_range_bochnerDualMap_one`: at `p = 1`, `q = ∞`, the map is isometric, with
   closed range, on the whole native space `L∞(μ; X⋆)` when `μ` is semifinite: every measurable
   set of nonzero measure contains a measurable subset of finite nonzero measure.
+* `TauCeti.norm_bochnerDualMap_of_ne_one_or_semifinite` and
+  `TauCeti.isometry_bochnerDualMap_of_ne_one_or_semifinite`: the map is isometric if `p ≠ 1` or `μ`
+  is semifinite. `TauCeti.norm_bochnerDualMap_of_ne_one_or_sigmaFinite` is the special case of the
+  hypothesis `p ≠ 1 ∨ SigmaFinite μ`.
 * `TauCeti.norm_bochnerDualMap_linftySigma`,
   `TauCeti.isometry_bochnerDualMap_comp_subtypeL_linftySigma` and
   `TauCeti.isClosed_range_bochnerDualMap_comp_subtypeL_linftySigma`: at `p = 1`, `q = ∞`, the map
@@ -168,15 +169,6 @@ theorem norm_bochnerDualMap [SigmaFinite μ] (g : Lp (StrongDual 𝕜 X) q μ) :
   norm_bochnerDualMap_of_scalarNorming g fun _ hh _ _ htest ↦
     hh.eLpNorm_le_of_forall_enorm_integral_mul_le htest
 
-/-- **The Bochner integral pairing is an isometry if `p ≠ 1` or `μ` is σ-finite.** This combines
-`TauCeti.norm_bochnerDualMap_of_ne_top` (for `p ≠ 1`, that is, `q < ∞`) and
-`TauCeti.norm_bochnerDualMap`. -/
-theorem norm_bochnerDualMap_of_ne_one_or_sigmaFinite (hμ : p ≠ 1 ∨ SigmaFinite μ)
-    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ := by
-  rcases hμ with hp1 | _
-  · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) g
-  · exact norm_bochnerDualMap g
-
 /-- **The integral pairing on the support-restricted infinity space.** On an arbitrary measure
 space, the functional `f ↦ ∫ g s (f s) dμ` on `L¹(μ; X)` has norm `‖g‖_∞` for every `g` in the
 support-restricted space `L∞_σ(μ; X⋆) = TauCeti.linftySigma 𝕜 X⋆ μ`. For the whole native space
@@ -211,6 +203,27 @@ theorem norm_bochnerDualMap_one
   norm_bochnerDualMap_of_scalarNorming g fun _ hh _ _ htest ↦
     hh.aestronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_semifinite hμ htest
 
+/-- **The Bochner integral pairing is an isometry if `p ≠ 1` or `μ` is semifinite.** This combines
+`TauCeti.norm_bochnerDualMap_of_ne_top` (for `p ≠ 1`, that is, `q < ∞`) and
+`TauCeti.norm_bochnerDualMap_one`. Semifinite means that every measurable set of nonzero measure
+contains a measurable subset of finite nonzero measure. -/
+theorem norm_bochnerDualMap_of_ne_one_or_semifinite
+    (hμ : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
+    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ := by
+  rcases eq_or_ne p 1 with rfl | hp
+  · obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
+    exact norm_bochnerDualMap_one (hμ.resolve_left (not_not.2 rfl)) g
+  · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp) g
+
+/-- **The Bochner integral pairing is an isometry if `p ≠ 1` or `μ` is σ-finite.** This is the
+special case of `TauCeti.norm_bochnerDualMap_of_ne_one_or_semifinite` for σ-finite measures. -/
+theorem norm_bochnerDualMap_of_ne_one_or_sigmaFinite (hμ : p ≠ 1 ∨ SigmaFinite μ)
+    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ :=
+  norm_bochnerDualMap_of_ne_one_or_semifinite (hμ.imp_right fun (_ : SigmaFinite μ) _ hs hs₀ ↦
+    have ⟨t, ht, hts, ht₀, ht_top⟩ :=
+      Measure.exists_subset_measure_lt_top hs (pos_iff_ne_zero.2 hs₀)
+    ⟨t, hts, ht, ht₀.ne', ht_top⟩) g
+
 /-- On an arbitrary measure space, the integral pairing is an isometry for `q < ∞`. -/
 theorem isometry_bochnerDualMap_of_ne_top (hq : q ≠ ∞) :
     Isometry (bochnerDualMap 𝕜 X μ p q) :=
@@ -220,10 +233,12 @@ theorem isometry_bochnerDualMap_of_ne_top (hq : q ≠ ∞) :
 theorem isometry_bochnerDualMap [SigmaFinite μ] : Isometry (bochnerDualMap 𝕜 X μ p q) :=
   AddMonoidHomClass.isometry_of_norm _ norm_bochnerDualMap
 
-/-- If `p ≠ 1` or `μ` is σ-finite, the integral pairing is an isometry. -/
-theorem isometry_bochnerDualMap_of_ne_one_or_sigmaFinite (hμ : p ≠ 1 ∨ SigmaFinite μ) :
+/-- If `p ≠ 1` or `μ` is semifinite, the integral pairing is an isometry. Semifinite means that
+every measurable set of nonzero measure contains a measurable subset of finite nonzero measure. -/
+theorem isometry_bochnerDualMap_of_ne_one_or_semifinite
+    (hμ : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞) :
     Isometry (bochnerDualMap 𝕜 X μ p q) :=
-  AddMonoidHomClass.isometry_of_norm _ (norm_bochnerDualMap_of_ne_one_or_sigmaFinite hμ)
+  AddMonoidHomClass.isometry_of_norm _ (norm_bochnerDualMap_of_ne_one_or_semifinite hμ)
 
 /-- On a semifinite measure space, the integral pairing `L∞(μ; X⋆) → (L¹(μ; X))⋆` is an
 isometry. -/

@@ -23,13 +23,18 @@ trivial on an open subgroup of inertia, and a `Λ`-point `N` of the nilpotent co
 
   `Ad (c w) (w • N) = q ^ (-deg w) • N`
 
-for the geometric degree `deg`, which is the negative of the arithmetic degree
-`TauCeti.ClassFieldTheory.weilDegree`. The file `TauCeti.RepresentationTheory.WeilDeligne.Crossed`
-defines such pairs for an arbitrary representation, cone and character. Here these data are the
-actual ones: the adjoint representation of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic
-nilpotent cone and the Tate character `w ↦ q ^ (-deg w)` of `W_K`, which is
-`TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses of the general constructions hold. If
-`Q` is discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
+for the geometric degree `deg`, which is `TauCeti.ClassFieldTheory.weilGeometricDegree`. The file
+`TauCeti.RepresentationTheory.WeilDeligne.Crossed` defines such pairs for an arbitrary
+representation, cone and character. Here these data are the actual ones: the adjoint representation
+of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic nilpotent cone and the Tate character
+`w ↦ q ^ (-deg w)` of `W_K`. So the hypotheses of the general constructions hold. If `Q` is
+discrete, then `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
+
+The order `q` is a unit of every `k`-algebra, so the Tate character is written here as the
+unramified homomorphism `TauCeti.GaloisRep.weilUnramifiedHom` of the unit
+`TauCeti.residueCardUnit`, with no hypothesis on `q`. By
+`TauCeti.ClassFieldTheory.weilTateCharacter_eq_weilUnramifiedHom_residueCardUnit` it is equal to
+`TauCeti.ClassFieldTheory.weilTateCharacter`.
 
 ## The cone condition is automatic
 
@@ -134,14 +139,13 @@ theorem exists_openSubgroup_inertia (D : LocalCrossedWeilDeligneParameter K ρ �
   (exists_openSubgroup_forall_iff_inertia K).mp D.exists_openSubgroup
 
 /-- The equation of a Weil–Deligne parameter, with its action written out:
-`Ad (c w) (w • N) = q ^ (-deg w) • N` for the geometric degree. The exponent is the arithmetic
-degree `TauCeti.ClassFieldTheory.weilDegree`, which is the negative of the geometric degree. -/
+`Ad (c w) (w • N) = q ^ (-deg w) • N` for the geometric degree. -/
 theorem endOfPoint_monodromy (D : LocalCrossedWeilDeligneParameter K ρ η Λ) (w : WeilGroup K) :
     letI := Derivation.adjointComodule (R := k) (H := H)
     Comodule.endOfPoint 𝔤 (D.cocycle w).ofConv
         ((tangentAction ρ (η w)).baseChange Λ D.monodromy) =
-      ((residueCardUnit K k Λ ^ (weilDegree K w).toAdd : Λˣ) : Λ) • D.monodromy := by
-  simp only [← weilUnramifiedHom_apply, ← D.apply_monodromy w, semidirectAdjoint_apply,
+      ((residueCardUnit K k Λ ^ (-(weilGeometricDegree K w).toAdd) : Λˣ) : Λ) • D.monodromy := by
+  simp only [← weilUnramifiedHom_apply_eq_zpow_neg, ← D.apply_monodromy w, semidirectAdjoint_apply,
     CrossedCocycle.left_toSemidirectHom, CrossedCocycle.right_toSemidirectHom,
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 

@@ -103,7 +103,8 @@ theorem negSeries_quasipolynomial {N d : ℕ} {c : ZMod N → R[X]} (hc : ∀ a,
       (1 - X ^ N : R⟦X⟧) ^ (d + 1) * negSeries q =
         (-1) ^ d * (P.reflect (N * (d + 1)) : R⟦X⟧) := by
   have hΔ : Δ_[(N : ℤ)]^[d + 1] q = 0 := funext hq ▸
-    fwdDiff_iter_eval_constituent_eq_zero fun a ↦ Nat.lt_succ_iff.2 (hc a)
+    fwdDiff_iter_eval_constituent_eq_zero fun a ↦
+      (Polynomial.natDegree_le_iff_degree_le.1 (hc a)).trans_lt (Nat.cast_lt.2 d.lt_succ_self)
   obtain ⟨P, hP, hPq⟩ := (exists_one_sub_X_pow_pow_mul_mk_eq_iff (fun n : ℕ ↦ q n) N (d + 1)).2
     fun n ↦ by rw [fwdDiff_iter_comp_natCast, hΔ, Pi.zero_apply]
   refine ⟨P, hP, hPq, ?_⟩

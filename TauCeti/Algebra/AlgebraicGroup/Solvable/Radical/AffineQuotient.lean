@@ -64,15 +64,10 @@ theorem map {J : HopfIdeal k Q} (hJ : IsSolvableRadicalCandidate Q J)
   · exact CommHopfAlgCat.prop_quotient_map_of_kernel (geometricallyConnectedCommHopfAlgProperty k)
       (fun r hr hA hker ↦ hA.of_kernel r hr hker) p hp hJ.geometricallyConnected
       hN.geometricallyConnected
-  · refine (smoothCommHopfAlgProperty_iff _).mp <|
-      CommHopfAlgCat.prop_quotient_map_of_kernel (smoothCommHopfAlgProperty k)
-        (fun r hr hA hker ↦ ?_) p hp
+  · exact (smoothCommHopfAlgProperty_iff _).mp <|
+      smoothCommHopfAlgProperty.quotient_map p hp
         ((smoothCommHopfAlgProperty_iff _).mpr hJ.smooth)
         ((smoothCommHopfAlgProperty_iff _).mpr hN.smooth)
-    let _ := (smoothCommHopfAlgProperty_iff _).mp hA
-    exact (smoothCommHopfAlgProperty_iff _).mpr
-      (algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal r hr
-        ((smoothCommHopfAlgProperty_iff _).mp hker))
   · exact CommHopfAlgCat.prop_quotient_map_of_kernel
       (geometricallySolvablePointsCommHopfAlgProperty k)
       (fun r _ hA hker ↦ geometricallySolvablePointsCommHopfAlgProperty_of_kernel k r hA hker)

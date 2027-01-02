@@ -26,6 +26,8 @@ as smoothly as the metric depends on a parameter.
   satisfies `g (v, ·) = -df`.
 * `Bundle.ContMDiffRiemannianMetric.neg_mgradient_eq_of_inner_eq_neg_mvfderiv`: if
   `g (v, ·) = -df_y`, then `v = -grad_g f y`.
+* `Bundle.ContMDiffRiemannianMetric.mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv`: if
+  `g (v, ·) = -df_y` and `df_y ≠ 0`, then `df_y (v) < 0`.
 * `Bundle.ContMDiffRiemannianMetric.inverse_inner_mvfderiv_eq_mgradient`: `g⁻¹ (df) = grad_g f`.
 * `Bundle.ContMDiffRiemannianMetric.contMDiff_mgradient_family`: the gradients of a `C^(n+1)`
   function for a jointly `C^n` family of metrics form a jointly `C^n` family of vector fields.
@@ -53,6 +55,16 @@ theorem neg_mgradient_eq_of_inner_eq_neg_mvfderiv
   rw [neg_eq_iff_eq_neg]
   refine ((TauCeti.Manifold.eq_mgradient_iff (I := I) (f := f) (x := y)).2 fun w ↦ ?_).symm
   rw [inner_neg_left, g.inner_eq y v w, hg, neg_neg]
+
+/-- For a Riemannian metric `g` and a tangent vector `v` at `y` with `g (v, ·) = -df_y`, the
+function `f` strictly decreases in the direction `v` where `df_y ≠ 0`: `df_y (v) < 0`. -/
+theorem mvfderiv_lt_zero_of_inner_eq_neg_mvfderiv
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) {f : M → ℝ} {y : M}
+    {v : TangentSpace I y} (hg : ∀ w, g.inner y v w = -mvfderiv I f y w)
+    (hy : mvfderiv I f y ≠ 0) : mvfderiv I f y v < 0 := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  rw [← g.neg_mgradient_eq_of_inner_eq_neg_mvfderiv hg, map_neg, neg_lt_zero]
+  exact TauCeti.Manifold.mvfderiv_apply_mgradient_pos_iff.2 hy
 
 /-- For a Riemannian metric `g`, the negative gradient `v` of `f` at `y` satisfies
 `g (v, ·) = -df_y`. -/

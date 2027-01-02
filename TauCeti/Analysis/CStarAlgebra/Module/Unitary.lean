@@ -31,6 +31,8 @@ is its adjoint if and only if it is surjective and preserves the `A`-valued inne
 
 ## Main definitions
 
+* `TauCeti.AdjointableMap.corner`: the corner embedding `S ↦ i S i*` of `L_A(F)` into `L_A(G)`
+  for an adjointable isometry `i`, injective and isometric (`corner_injective`, `norm_corner`).
 * `TauCeti.CStarModuleUnitary A E F`: bundled Hilbert C⋆-module unitaries between `E` and `F`, i.e.
   complex-linear isometric equivalences `E ≃ₗᵢ[ℂ] F` preserving the `A`-valued inner product.
 * `TauCeti.CStarModuleUnitary.toAdjointableMap`: views a module unitary `U` as an adjointable
@@ -122,6 +124,14 @@ def toLinearIsometryOfAdjointCompSelfEqId {V : AdjointableMap A E F}
     (hV : V.adjoint.comp V = .id A E) (x : E) :
     toLinearIsometryOfAdjointCompSelfEqId hV x = V x := (rfl)
 
+/-- Composing on the left with an adjointable isometry preserves the operator norm. -/
+theorem norm_comp_of_adjoint_comp_self_eq_id {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    [SMul A X] [CStarModule A X] (i : AdjointableMap A E F)
+    (hi : i.adjoint.comp i = .id A E) (T : AdjointableMap A X E) : ‖i.comp T‖ = ‖T‖ := by
+  rw [norm_def, norm_def, toContinuousLinearMap_comp]
+  exact (toLinearIsometryOfAdjointCompSelfEqId hi).norm_toContinuousLinearMap_comp
+    (g := T.toContinuousLinearMap)
+
 /-- If `V* ∘ V = id_E`, then `V ∘ V*` is an adjointable star projection on `F` (whose range is
 `Set.range V`; see `range_self_comp_adjoint_of_adjoint_comp_self_eq_id`). -/
 theorem isStarProjection_self_comp_adjoint_of_adjoint_comp_self_eq_id {V : AdjointableMap A E F}
@@ -182,6 +192,57 @@ theorem mem_unitary_iff {U : AdjointableMap A E E} :
   exact adjoint_comp_self_and_self_comp_adjoint_iff
 
 end Isometries
+
+section Corner
+
+variable {A F G : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+
+/-- An adjointable inclusion `i` with `i* i = 1` embeds `L_A(F)` into `L_A(G)` by
+`S ↦ i S i*`. -/
+noncomputable def corner (i : AdjointableMap A F G)
+    (hi : i.adjoint.comp i = .id A F) :
+    AdjointableMap A F F →⋆ₙₐ[ℂ] AdjointableMap A G G where
+  toFun S := i.comp (S.comp i.adjoint)
+  map_smul' c S := by rw [smul_comp, comp_smul, MonoidHom.id_apply]
+  map_zero' := by rw [zero_comp, comp_zero]
+  map_add' S T := by rw [add_comp, comp_add]
+  map_mul' S T := by
+    rw [mul_def, mul_def]
+    simp only [comp_assoc]
+    rw [← comp_assoc i.adjoint i, hi, id_comp]
+  map_star' S := by simp only [star_eq_adjoint, adjoint_comp, adjoint_adjoint, comp_assoc]
+
+theorem corner_apply (i : AdjointableMap A F G) (hi : i.adjoint.comp i = .id A F)
+    (S : AdjointableMap A F F) : corner i hi S = i.comp (S.comp i.adjoint) :=
+  (rfl)
+
+theorem corner_injective (i : AdjointableMap A F G)
+    (hi : i.adjoint.comp i = .id A F) : Function.Injective (corner i hi) := by
+  refine (injective_iff_map_eq_zero (corner i hi)).mpr fun S hS => AdjointableMap.ext fun x => ?_
+  have h (y : F) : i.adjoint (i y) = y := by rw [← comp_apply, hi, id_apply]
+  have h' := congrArg i.adjoint (DFunLike.congr_fun hS (i x))
+  rw [corner_apply, comp_apply, comp_apply, zero_apply, map_zero, h, h] at h'
+  rwa [zero_apply]
+
+end Corner
+
+section CornerNorm
+
+variable {A F G : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+
+/-- Embedding operators as a corner preserves the operator norm. -/
+@[simp] theorem norm_corner (i : AdjointableMap A F G) (hi : i.adjoint.comp i = .id A F)
+    (S : AdjointableMap A F F) : ‖corner i hi S‖ = ‖S‖ := by
+  rw [corner_apply, norm_comp_of_adjoint_comp_self_eq_id i hi,
+    ← norm_adjoint (S.comp i.adjoint), adjoint_comp, adjoint_adjoint,
+    norm_comp_of_adjoint_comp_self_eq_id i hi, norm_adjoint]
+
+end CornerNorm
 
 end AdjointableMap
 

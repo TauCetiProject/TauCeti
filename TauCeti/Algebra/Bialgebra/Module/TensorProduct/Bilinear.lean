@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 
 /-!
@@ -22,6 +23,11 @@ to `O`, and `Submodule.map₂` applies to `O`-submodules of `M` and `N`.
 * `TauCeti.BialgebraModule.Tensor.mk`: the `R`-bilinear map `(m, n) ↦ m ⊗ n`.
 * `TauCeti.BialgebraModule.Tensor.RestrictScalars.module`: the `O`-module structure on `M ⊗ N` along
   `O → R`.
+
+## Main results
+
+* `TauCeti.BialgebraModule.Tensor.isTensorProduct_mk`: the `H`-module `M ⊗ N` with the map
+  `(m, n) ↦ m ⊗ n` is a tensor product over `R`.
 -/
 
 public section
@@ -40,6 +46,11 @@ noncomputable def mk : M →ₗ[R] N →ₗ[R] Tensor R H M N :=
 @[simp]
 theorem mk_apply (m : M) (n : N) : mk R H M N m n = tmul R H m n := by
   simp [mk]
+
+/-- The pure tensors make the `H`-module `M ⊗ N` a tensor product of the `R`-modules `M` and
+`N`. -/
+theorem isTensorProduct_mk : IsTensorProduct (mk R H M N) :=
+  .of_equiv (tensorEquiv R H M N).symm fun m n => by simp
 
 namespace RestrictScalars
 

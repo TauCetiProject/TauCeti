@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Lie.Weights.Span
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Perfect
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.ToEndPow
@@ -114,6 +115,9 @@ of their eigenvalues is a regular element.
   in particular that of the centralizer of `x` is `⁅x, L⁆`;
   `LinearMap.BilinForm.lieInvariant.mem_baseChange_range_ad_iff` is the same criterion after
   extension of scalars, for a family which spans the centralizer.
+* `LinearMap.BilinForm.lieInvariant.baseChange_apply_eq_zero_of_mem_ker_ad_of_mem_range_ad`: the
+  centralizer of `x` is orthogonal to the range of `ad x`, after extension of scalars and for every
+  invariant form.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -434,6 +438,22 @@ theorem mem_baseChange_range_ad_iff {K L A ν : Type*} [Field K] [LieRing L] [Li
     z ∈ (LieAlgebra.ad K L x).range.baseChange A ↔
       ∀ j, κ.baseChange A z (1 ⊗ₜ p j) = 0 := by
   rw [← hκ.orthogonal_flip_ker_ad hκb, κ.mem_baseChange_orthogonal_flip_iff hp]
+
+open scoped TensorProduct in
+/-- **Centralizers are orthogonal to ranges of the adjoint action after extension of scalars**: for
+an invariant form `κ` on a Lie algebra `L` over a commutative ring, `A ⊗ ker (ad x)` is orthogonal
+to `A ⊗ ⁅x, L⁆` for the extension of `κ` to `A ⊗ L`. The form need not be symmetric or
+nondegenerate. -/
+theorem baseChange_apply_eq_zero_of_mem_ker_ad_of_mem_range_ad {R L A : Type*} [CommRing R]
+    [LieRing L] [LieAlgebra R L] [CommRing A] [Algebra R A] {κ : LinearMap.BilinForm R L}
+    (hκ : κ.lieInvariant L) {x : L} {y z : A ⊗[R] L}
+    (hy : y ∈ (LieAlgebra.ad R L x).ker.baseChange A)
+    (hz : z ∈ (LieAlgebra.ad R L x).range.baseChange A) : κ.baseChange A y z = 0 := by
+  rw [Submodule.baseChange_eq_span] at hy hz
+  refine apply_eq_zero_of_mem_span ?_ hy hz
+  rintro _ ⟨u, hu, rfl⟩ _ ⟨_, ⟨v, rfl⟩, rfl⟩
+  rw [SetLike.mem_coe, LinearMap.mem_ker, LieAlgebra.ad_apply] at hu
+  simp [baseChange_tmul, ← neg_eq_iff_eq_neg.2 (hκ x u v), hu]
 
 end LinearMap.BilinForm.lieInvariant
 

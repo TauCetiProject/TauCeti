@@ -170,7 +170,7 @@ theorem mem_holonomyPseudogroup_iff_transitionChain (hc : F.IsGoodFoliationCover
 variable [CompleteSpace Q]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
-  [ChartedSpace HN N] [IsManifold J m N]
+  [ChartedSpace HN N]
 
 /-- A member of the holonomy pseudogroup of a transversal is a local diffeomorphism at every
 interior point of its source that it sends to an interior point. -/

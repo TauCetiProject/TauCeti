@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
+public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
@@ -28,7 +29,7 @@ particular the norm of `PadicAlgCl p` induces on `L` the order of its valuation,
 intermediate field, viewed as a nonarchimedean local field, norm bounds are valuation bounds.
 
 The intermediate fields finite over `ℚ_[p]` are countably many, and all intermediate fields are
-closed.
+closed. Hence the image of a solvably closed field, being dense, generates `PadicAlgCl p`.
 
 ## Main results
 
@@ -43,6 +44,13 @@ closed.
 * `TauCeti.PadicAlgCl.countable_setOf_finiteDimensional_of_isScalarTower`: the same over any
   extension of `ℚ_[p]` inside `PadicAlgCl p`.
 * `IntermediateField.isClosed_padicAlgCl`: every intermediate field is closed.
+* `RingHom.adjoin_range_padicAlgCl_eq_top`: the image of a solvably closed field generates
+  `PadicAlgCl p` over `ℚ_[p]`.
+
+## References
+
+* J. Neukirch, *Kennzeichnung der endlich-algebraischen Zahlkörper durch die Galoisgruppe der
+  maximal auflösbaren Erweiterungen*, J. reine angew. Math. 238 (1969), 135–147, Lemma 5.
 -/
 
 public section
@@ -145,3 +153,12 @@ theorem IntermediateField.isClosed_padicAlgCl {p : ℕ} [Fact p.Prime] {K : Type
     IsClosed (E : Set (PadicAlgCl p)) := by
   rw [← IntermediateField.coe_restrictScalars ℚ_[p] (E := E)]
   exact isClosed_of_forall_continuous AlgEquiv.continuous_padicAlgCl _
+
+/-- **The image of a solvably closed field generates `PadicAlgCl p` over `ℚ_[p]`**: for an embedding
+`e : Ω →+* PadicAlgCl p` of a solvably closed field `Ω`, the compositum of `e(Ω)` and `ℚ_[p]` is
+the whole algebraic closure. -/
+theorem RingHom.adjoin_range_padicAlgCl_eq_top {p : ℕ} [Fact p.Prime] {Ω : Type*} [Field Ω]
+    [TauCeti.IsSolvablyClosed Ω] (e : Ω →+* PadicAlgCl p) :
+    IntermediateField.adjoin ℚ_[p] (Set.range e) = ⊤ :=
+  top_unique fun x _ ↦ closure_minimal (IntermediateField.subset_adjoin ℚ_[p] (Set.range e))
+    (IntermediateField.isClosed_padicAlgCl _) (e.denseRange_padicAlgCl x)

@@ -79,9 +79,9 @@ theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p
   by_cases hf₀ : f = 0
   · simp [hf₀, ← Pi.zero_def]
   -- Since `f ≠ 0` has finite random norm, the scalar moments are finite.
-  have hν' : MemLp id q ν := (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2
-    (hA.eLpNorm_id_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-      (lt_top_iff_ne_top.2 fun h ↦ hf (lawNorm_eq_top h hf₀))))
+  have hν' : MemLp id q ν := hA.memLp_id
+    (memLp_iff_eLpNorm_of_isFiniteMeasure.2 (lt_top_iff_ne_top.2 fun h ↦ hf (lawNorm_eq_top h hf₀)))
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
   calc lawNorm ν q (fun i ↦ T i (f i))
       = eLpNorm (fun t ↦ lawNorm ν q fun i ↦ T i (f i) t) q μ' :=
         lawNorm_Lp_eq_eLpNorm_lawNorm hq _

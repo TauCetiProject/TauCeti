@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -35,6 +36,9 @@ vector to the last one and the `(k + 1)`-st to minus the `k`-th. It is elementar
 placed on the last `m + 1` coordinates. Conjugation by it moves the upper left `m × m` block of a
 matrix to the lower right.
 
+All permutation matrices together conjugate the root subgroups `{1 + a Eᵢⱼ}` to each other, so a
+normal subgroup of `GLₙ` that contains one of them contains the elementary subgroup.
+
 ## Main definitions
 
 * `TauCeti.signedCycleGL m`: the signed cyclic permutation matrix of size `m + 1`.
@@ -48,6 +52,8 @@ matrix to the lower right.
   permutation matrix is elementary.
 * `TauCeti.permutationGL_mem_elementarySubgroup_iff`: over a commutative ring in which
   `-1 ≠ 1`, a permutation matrix is elementary exactly when the permutation is even.
+* `TauCeti.elementarySubgroup_le_of_normal_of_transvectionUnit_mem`: a normal subgroup containing
+  one root subgroup contains the elementary matrices.
 * `TauCeti.coe_signedCycleGL_apply`, `TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`:
   the entries of the signed cyclic permutation matrix and of its conjugates.
 * `TauCeti.signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL`: conjugation by the signed
@@ -113,6 +119,20 @@ theorem permutationGL_mem_elementarySubgroup_of_neg_one_eq_one (h : (-1 : A) = 1
   rw [hu, Pi.mulSingle_one, map_one, one_mul] at hw
   rw [SetLike.mem_coe, Subgroup.mem_comap, ← hw]
   exact transvectionWeylElement_mem_elementarySubgroup hij
+
+/-- A normal subgroup of `GLₙ` over a ring that contains the elementary matrices `1 + a Eᵢⱼ` for one
+pair of indices `i ≠ j` contains the elementary subgroup. -/
+theorem elementarySubgroup_le_of_normal_of_transvectionUnit_mem {N : Subgroup (GL n A)}
+    [N.Normal] {i j : n} (hij : i ≠ j) (hN : ∀ a : A, transvectionUnit hij a ∈ N) :
+    elementarySubgroup n A ≤ N := by
+  refine elementarySubgroup_le_iff.2 fun k l hkl a ↦ ?_
+  -- The permutation matrices permute the pairs of distinct indices transitively.
+  obtain ⟨σ, hi, hj⟩ := MulAction.is_two_pretransitive_iff.1
+    (Equiv.Perm.isMultiplyPretransitive n 2) hkl hij
+  obtain rfl : σ.symm i = k := by simp [← hi]
+  obtain rfl : σ.symm j = l := by simp [← hj]
+  rw [← permutationGL_inv_mul_transvectionUnit_mul_permutationGL σ hij]
+  simpa using ‹N.Normal›.conj_mem _ (hN a) (permutationGL σ)⁻¹
 
 end Ring
 

@@ -62,6 +62,8 @@ orthogonality relations and the specification `TauCeti.IsCharacterTableSpec` —
 * `TauCeti.spechtChar_one_eq_finrank`: this ordinary degree is the rank of `S^μ` over any
   nontrivial commutative ring.
 * `TauCeti.spechtChar_one_pos`: that degree is positive.
+* `Representation.finiteDimensional_of_character_one_eq_spechtChar_one`: in characteristic zero,
+  agreement with a Specht character at the identity forces finite dimension.
 * `TauCeti.spechtChar_shapePartition`: the character of the Specht module of a Young diagram `D`
   is `χ^μ` for the shape partition `μ` of `D`.
 * `TauCeti.spechtChar_eq_value`: the character is read off the character table.
@@ -190,6 +192,16 @@ theorem spechtChar_one_eq_finrank (R : Type*) [CommRing R] [Nontrivial R] (μ : 
 theorem spechtChar_one_pos (μ : n.Partition) : 0 < spechtChar μ 1 := by
   rw [spechtChar_one]
   exact_mod_cast finrank_spechtModule_pos μ
+
+/-- A representation in characteristic zero whose character agrees with `χ^μ` at `1` is
+finite-dimensional: the Specht degree is positive, whereas the trace vanishes in infinite
+dimension. -/
+theorem _root_.Representation.finiteDimensional_of_character_one_eq_spechtChar_one
+    {k V : Type*} [Field k] [CharZero k] [AddCommGroup V] [Module k V]
+    (ρ : Representation k (Equiv.Perm (Fin n)) V) {μ : n.Partition}
+    (h : ρ.character 1 = spechtChar μ 1) : FiniteDimensional k V :=
+  ρ.finiteDimensional_of_character_ne_zero
+    (h.trans_ne (Int.cast_ne_zero.mpr (spechtChar_one_pos μ).ne'))
 
 -- As above, match the character before simplification of the underlying submodule.
 /-- **The character of the Specht module of a diagram.** The action on

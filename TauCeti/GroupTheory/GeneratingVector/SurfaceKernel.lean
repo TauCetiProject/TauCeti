@@ -279,6 +279,12 @@ example (φ : SurfaceKernelHom G σ) (hr : 0 < σ.r) : φ.val ≠ 1 := fun h => 
   have := σ.two_le ⟨0, hr⟩
   omega
 
+/-- The preimage of a subgroup of a finite group under a surface-kernel epimorphism has finite
+index in the signature group. For a hyperbolic signature this preimage is the Fuchsian group
+uniformizing the intermediate quotient. -/
+example [Finite G] (φ : SurfaceKernelHom G σ) (N : Subgroup G) : (N.comap φ.val).FiniteIndex :=
+  inferInstance
+
 end GenVector
 
 end TauCeti

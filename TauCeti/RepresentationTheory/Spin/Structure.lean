@@ -71,12 +71,17 @@ decomposition. The idempotent half of that splitting is proved in
 `TauCeti/LinearAlgebra/CliffordAlgebra/OddSplitting.lean`: `CliffordAlgebra.equivEvenProd` splits
 the Clifford algebra of a central odd square root of one as two copies of its even subalgebra, and
 `CliffordAlgebra.nonempty_algEquiv_even_prod_of_isSepClosed` supplies that square root over a
-separably closed field. What is still separate work is identifying `even Q` for an odd-dimensional
-form with a matrix algebra, which is what would turn that product into the product of two matrix
-algebras.
+separably closed field. For the split odd form over any commutative ring,
+`TauCeti.evenSplitOddFormEquivEnd`, in `TauCeti/LinearAlgebra/CliffordAlgebra/Even/Split/Odd.lean`,
+identifies the even subalgebra with the endomorphism algebra of the Fock module `⋀ Rⁿ`. What is
+still separate work is combining the two into an isomorphism from the Clifford algebra of an
+odd-dimensional form to a product of two matrix algebras.
 
 ## Main definitions
 
+* `TauCeti.SpinPolarizationData.cliffordEquivEndOfLineEqBot`: the Fock action as an algebra
+  isomorphism onto `Module.End K (⋀·W)` over a commutative ring, for a polarization with no
+  remainder and finite free `W`.
 * `TauCeti.SpinPolarizationData.cliffordEquivEnd`: the structure theorem in operator form, the
   Fock action promoted to an algebra isomorphism onto `Module.End K (⋀·W)`.
 * `TauCeti.SpinPolarizationData.cliffordEquivMatrix`: the same isomorphism read in a basis of the
@@ -158,6 +163,23 @@ theorem center_cliffordAlgebra_eq_bot_of_line_eq_bot [Module.Free K P.W] [Module
   exact Algebra.mem_bot.2
     ⟨a, spinAction_injective_of_line_eq_bot P hline (by rw [AlgHom.commutes, ha])⟩
 
+/-- **The structure theorem in operator form over a commutative ring**: when the polarization has no
+remainder and its first isotropic summand `W` is finite free, the Fock action is an isomorphism from
+`CliffordAlgebra Q` onto the endomorphism algebra of the spinor module `S = ⋀·W`. -/
+noncomputable def SpinPolarizationData.cliffordEquivEndOfLineEqBot [Module.Free K P.W]
+    [Module.Finite K P.W] (hline : P.line = ⊥) :
+    CliffordAlgebra Q ≃ₐ[K] Module.End K (ExteriorAlgebra K P.W) :=
+  AlgEquiv.ofBijective (spinAction Q P)
+    ⟨spinAction_injective_of_line_eq_bot P hline, spinAction_surjective P⟩
+
+/-- The operator form of the structure theorem over a commutative ring is the Fock action itself. -/
+@[simp]
+theorem SpinPolarizationData.cliffordEquivEndOfLineEqBot_apply [Module.Free K P.W]
+    [Module.Finite K P.W] (hline : P.line = ⊥) (x : CliffordAlgebra Q) :
+    P.cliffordEquivEndOfLineEqBot hline x = spinAction Q P x := by
+  rw [cliffordEquivEndOfLineEqBot]
+  exact congrFun (AlgEquiv.coe_ofBijective _ _) x
+
 end CommRing
 
 namespace SpinPolarizationData
@@ -215,17 +237,17 @@ variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
 
 /-- **The structure theorem in operator form**: for an even-dimensional polarized quadratic space,
 the Fock action is an isomorphism of `K`-algebras from `CliffordAlgebra Q` onto the endomorphism
-algebra of the spinor module `S = ⋀·W`. -/
+algebra of the spinor module `S = ⋀·W`. This is the field case of
+`TauCeti.SpinPolarizationData.cliffordEquivEndOfLineEqBot`. -/
 noncomputable def cliffordEquivEnd (h : Even (finrank K V)) :
     CliffordAlgebra Q ≃ₐ[K] Module.End K (ExteriorAlgebra K P.W) :=
-  AlgEquiv.ofBijective (spinAction Q P) (spinAction_bijective P h)
+  P.cliffordEquivEndOfLineEqBot (P.line_eq_bot_of_even_finrank h)
 
 /-- The operator form of the structure theorem is the Fock action itself. -/
 @[simp]
 theorem cliffordEquivEnd_apply (h : Even (finrank K V)) (x : CliffordAlgebra Q) :
     P.cliffordEquivEnd h x = spinAction Q P x := by
-  rw [cliffordEquivEnd]
-  exact congrFun (AlgEquiv.coe_ofBijective _ _) x
+  rw [cliffordEquivEnd, cliffordEquivEndOfLineEqBot_apply]
 
 /-- **The structure theorem**: the Clifford algebra of a polarized quadratic space of dimension
 `2 * l` is the matrix algebra `M_{2^l}(K)`, read in a basis of the spinor module `⋀·W`, which has

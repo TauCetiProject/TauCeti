@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
 
 /-!
 # Points of the Picard components over a field with a rational point
@@ -43,9 +44,14 @@ need not be the class of a line bundle on `X_k`; for the pointless real conic, `
 
 * `TauCeti.AlgebraicGeometry.picardComponentEquivOfSection`: the `k`-points of `Picᵈ_{X/S}` are
   the line-bundle classes of degree `d` on `X_k`;
+* `TauCeti.AlgebraicGeometry.picardComponentIdEquivOfSection`: the `k`-points of `Picᵈ_{X/k}`, for
+  an integral scheme `X` over `k` with a rational point, are the line-bundle classes of degree `d`
+  on `X` itself;
 * `TauCeti.AlgebraicGeometry.picardComponentZeroToLineBundleClassOfSection`: the injective group
   homomorphism from the `k`-points of `Pic⁰_{X/S}` to `Pic(X_k)`, whose range is the degree-zero
   classes (`TauCeti.AlgebraicGeometry.mem_range_picardComponentZeroToLineBundleClassOfSection_iff`);
+* `TauCeti.AlgebraicGeometry.picardComponentZeroIdAddEquiv`: the group of `k`-points of
+  `Pic⁰_{X/k}`, for an integral curve `X` over `k` with a rational point, is `Pic⁰ X`;
 * `TauCeti.AlgebraicGeometry.coe_picardComponentEquivOfSection_smul`: the comparison carries the
   action of `Pic⁰_{X/S}` on `Picᵈ_{X/S}` to tensor product of line-bundle classes.
 
@@ -167,6 +173,70 @@ lemma picardComponentRepresentableBy_homEquiv_picardComponentEquivOfSection_symm
 
 end Degree
 
+/-! ### The points of `Picᵈ` of a pointed scheme over a field -/
+
+section IdentityDegree
+
+variable [X.Over (Spec (.of k))] {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of k)) = 𝟙 _)
+  [UniversallyClosed (X ↘ Spec (.of k))] [QuasiSeparated (X ↘ Spec (.of k))] [IsIntegral X]
+  (d : ℤ) [HasPicardComponent (X ↘ Spec (.of k)) d]
+
+/-- **The rational points of `Picᵈ` of a pointed integral scheme over `k`.** If `X` is an integral
+scheme over `k` with a rational point `x₀`, the `k`-points of its degree-`d` Picard component are
+the line-bundle classes of degree `d` on `X` itself. -/
+def picardComponentIdEquivOfSection :
+    (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) ≃
+      {a : LineBundleClass X // a.eulerDegree k = d} :=
+  let E := Equiv.ofBijective _
+    (picardSheafPoints.ofLineBundleClass_bijective_of_section (X ↘ Spec (.of k)) x₀ hx₀)
+  { toFun := fun φ ↦
+      ⟨(E.symm
+        ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv φ).val).toMul, by
+        rw [← picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff,
+          ofMul_toMul]
+        exact (E.apply_symm_apply _).symm ▸
+          ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv φ).prop⟩
+    invFun := fun a ↦
+      (picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.symm
+        ⟨picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val),
+          (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff
+            a.val).2 a.prop⟩
+    left_inv := fun φ ↦ by
+      refine (picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.injective ?_
+      rw [Equiv.apply_symm_apply]
+      exact Subtype.ext (E.apply_symm_apply _)
+    right_inv := fun a ↦ by
+      refine Subtype.ext ?_
+      simp only [Equiv.apply_symm_apply]
+      exact congrArg Additive.toMul (E.symm_apply_apply (.ofMul a.val)) }
+
+/-- The line-bundle class `picardComponentIdEquivOfSection hx₀ d φ` gives the section of the
+relative Picard sheaf represented by `φ`. -/
+@[simp]
+theorem ofLineBundleClass_picardComponentIdEquivOfSection
+    (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
+    picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+        (.ofMul (picardComponentIdEquivOfSection hx₀ d φ).val) =
+      ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv φ).val :=
+  let E := Equiv.ofBijective _
+    (picardSheafPoints.ofLineBundleClass_bijective_of_section (X ↘ Spec (.of k)) x₀ hx₀)
+  E.apply_symm_apply _
+
+/-- The point associated to a degree-`d` line-bundle class represents that class in the relative
+Picard sheaf. -/
+theorem picardComponentRepresentableBy_homEquiv_picardComponentIdEquivOfSection_symm_val
+    (a : {a : LineBundleClass X // a.eulerDegree k = d}) :
+    ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv
+        ((picardComponentIdEquivOfSection hx₀ d).symm a)).val =
+      picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val) := by
+  exact congrArg Subtype.val
+    ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.apply_symm_apply
+      ⟨picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val),
+        (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff
+          a.val).2 a.prop⟩)
+
+end IdentityDegree
+
 /-! ### The group of points of `Pic⁰` and its action on the points of `Picᵈ` -/
 
 section Group
@@ -231,6 +301,57 @@ theorem coe_picardComponentEquivOfSection_smul (m : Over.mk g ⟶ picardComponen
     coe_picardComponentEquivOfSection_apply, picardComponentRepresentableBy_homEquiv_smul_val,
     ofAdd_add]
   exact map_mul _ _ _
+
+section IdentityGroup
+
+variable [X.Over (Spec (.of k))] {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of k)) = 𝟙 _)
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+  [GeometricallyConnected (X ↘ Spec (.of k))] [HasPicardComponent (X ↘ Spec (.of k)) 0]
+  [IsIntegral X] [Fact (∀ y : X, Order.coheight y ≤ 1)]
+
+/-- **The rational points of `Pic⁰` of a pointed curve form the group `Pic⁰ X`.** Let `X` be a
+smooth proper geometrically connected integral curve over `k` with a rational point `x₀`, whose
+degree-zero Picard component is represented by `picardComponent (X ↘ Spec k) 0`. Sending a
+`k`-point of this component to its line-bundle class on `X`
+(`picardComponentIdEquivOfSection`) is an isomorphism of groups onto `Pic⁰ X`. -/
+def picardComponentZeroIdAddEquiv :
+    Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0) ≃+
+      LineBundleClass.picZero k X where
+  toFun φ := ⟨Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val,
+    (LineBundleClass.mem_picZero_iff k).2 (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).property⟩
+  invFun a := Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0).symm
+    ⟨a.val.toMul, (LineBundleClass.mem_picZero_iff k).1 a.property⟩)
+  left_inv φ := by simp
+  right_inv a := by
+    apply Subtype.ext
+    simp
+  map_add' φ ψ := by
+    apply Subtype.ext
+    apply picardSheafPoints.ofLineBundleClass_injective (X ↘ Spec (.of k))
+    -- Addition in `Additive` is the product of the underlying monoids.
+    change picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+        (.ofMul (picardComponentIdEquivOfSection hx₀ 0 (φ.toMul * ψ.toMul)).val) =
+      picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+        (.ofMul (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val +
+          .ofMul (picardComponentIdEquivOfSection hx₀ 0 ψ.toMul).val)
+    rw [map_add, ofLineBundleClass_picardComponentIdEquivOfSection,
+      ofLineBundleClass_picardComponentIdEquivOfSection,
+      ofLineBundleClass_picardComponentIdEquivOfSection,
+      picardComponentRepresentableBy_homEquiv_mul_val]
+    -- Addition in `picardSheafPoints` at the identity point is definitionally
+    -- the section addition used by `picardComponentRepresentableBy_homEquiv_mul_val`.
+    rfl
+
+/-- `picardComponentZeroIdAddEquiv` sends a rational point to the line-bundle class given by
+`picardComponentIdEquivOfSection`. -/
+@[simp]
+theorem coe_picardComponentZeroIdAddEquiv
+    (φ : Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0)) :
+    (picardComponentZeroIdAddEquiv hx₀ φ : Additive (LineBundleClass X)).toMul =
+      (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val :=
+  (rfl)
+
+end IdentityGroup
 
 end Group
 

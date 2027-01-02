@@ -33,7 +33,10 @@ semistandard skew tableau is the standardization `List.stdWord` of its Knuth rea
 that equal entries of the tableau are read in the order in which standardization numbers them, from
 left to right. The Littlewood--Richardson reading word meets them in the opposite order, so it does
 not have this property: that of the one-row tableau `0 0` is `0 0`, with standardization `0 1`, and
-that of its standardization is `1 0`.
+that of its standardization is `1 0`. Conversely, the Knuth reading word of the destandardization
+of a standard skew tableau along a monotone relabelling of its labels is obtained by relabelling
+the letters of its word
+(`TauCeti.SkewStandardYoungTableau.knuthReadingWord_destandardize`).
 
 ## References
 
@@ -144,6 +147,17 @@ theorem knuthReadingWord_toSemistandard_eq_map_rowsKnuthReadingWord_toRows
     T.toSemistandard.knuthReadingWord =
       (botEquiv outer T).toRows.rowsKnuthReadingWord.map Fin.val := by
   rw [← knuthReadingWord_toSemistandard_botEquiv_symm, Equiv.symm_apply_apply]
+
+/-- The Knuth reading word of the destandardization of `T` along `f` is the image under `f` of the
+Knuth reading word of `T`. -/
+@[simp]
+theorem knuthReadingWord_destandardize (T : SkewStandardYoungTableau inner outer) {f : ℕ → ℕ}
+    (hf : Monotone f) (hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2) :
+    (T.destandardize f hf hT).knuthReadingWord = T.toSemistandard.knuthReadingWord.map f :=
+  SkewSemistandardYoungTableau.knuthReadingWord_eq_map_of_forall fun i j h₁ h₂ => by
+    have hc : (i, j) ∈ outer.cells \ inner.cells := by simpa using And.intro h₂ h₁
+    exact (destandardize_apply ⟨(i, j), hc⟩).trans
+      (congrArg f (toSemistandard_apply T ⟨(i, j), hc⟩).symm)
 
 end SkewStandardYoungTableau
 

@@ -44,6 +44,8 @@ schemes, such as formal schemes.
   killed by the annihilator of `M`, and extensions by the product of the annihilators;
 * `SheafOfModules.annihilator_unit` and `SheafOfModules.annihilator_cokernel_ι`: the annihilators of
   `R` and `R ⧸ N` are `⊥` and `N`;
+* `SheafOfModules.le_annihilator_toSheafOfModules_iff`: an ideal sheaf `N` kills an ideal sheaf `N'`
+  exactly when `N * N' = ⊥`;
 * `SheafOfModules.ofSections_singleton_le_annihilator_kernel` and
   `SheafOfModules.ofSections_singleton_le_annihilator_cokernel`: a global section `a` kills the
   kernel and the cokernel of multiplication by `a` on `R`, which is the endomorphism
@@ -263,6 +265,19 @@ lemma annihilator_unit : (unit (ringCatSheaf R)).annihilator = ⊥ :=
     rw [Submodule.bot_sections, Ideal.mem_bot]
     have h : s * 1 = 0 := smul_eq_zero_of_mem_annihilator hs (1 : R.obj.obj U)
     rwa [mul_one] at h
+
+/-- An ideal sheaf `N` kills the sheaf of modules of an ideal sheaf `N'` exactly when `N * N'` is
+zero. -/
+@[simp]
+lemma le_annihilator_toSheafOfModules_iff {N N' : (unit (ringCatSheaf R)).Submodule} :
+    N ≤ N'.toSheafOfModules.annihilator ↔ N * N' = ⊥ := by
+  rw [← le_bot_iff, Submodule.mul_le_iff_sections, le_annihilator_iff]
+  simp only [Ideal.mul_le, Submodule.bot_sections, Ideal.mem_bot]
+  exact forall₃_congr fun U s _ ↦
+    ⟨fun h m hm ↦ (N'.val_toSheafOfModules_smul s ⟨m, Submodule.mem_sections.mp hm⟩).symm.trans
+      (congrArg _ (h ⟨m, _⟩)),
+      fun h m ↦ Subtype.ext <| (N'.val_toSheafOfModules_smul s m).trans
+        (h m.val (Submodule.mem_sections.mpr m.property))⟩
 
 section Exact
 

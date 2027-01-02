@@ -295,4 +295,21 @@ theorem norm_zpow_le_max_of_norm_le {K : Type*} [NormedDivisionRing K] {z₀ z z
     have hle : ‖z₀‖ ^ (-m) ≤ ‖z‖ ^ (-m) := zpow_le_zpow_left₀ (by omega) hr.le hzr
     simpa [zpow_neg] using inv_anti₀ (zpow_pos hr (-m)) hle
 
+open Filter
+open scoped Topology
+
+/-- Division by a unit-norm scalar moves the distance to that scalar to the distance to one. -/
+theorem norm_one_sub_div_eq {K : Type*} [NormedDivisionRing K] {ζ : K} (hζ : ‖ζ‖ = 1)
+    (z : K) : ‖1 - z / ζ‖ = ‖z - ζ‖ := by
+  have h0 : ζ ≠ 0 := norm_ne_zero_iff.1 (by rw [hζ]; exact one_ne_zero)
+  rw [one_sub_div h0, norm_div, hζ, div_one, norm_sub_rev]
+
+/-- As `z → ζ` with `z ≠ ζ`, `1 / |1 - z/ζ|` tends to `∞`. -/
+theorem tendsto_inv_norm_one_sub_div_atTop {K : Type*} [NormedDivisionRing K] {ζ : K}
+    (hζ : ζ ≠ 0) :
+    Tendsto (fun z : K ↦ ‖1 - z / ζ‖⁻¹) (𝓝[≠] ζ) atTop := by
+  simp only [one_sub_div hζ, norm_div, inv_div, norm_sub_rev ζ, div_eq_mul_inv ‖ζ‖]
+  exact (tendsto_inv_nhdsGT_zero.comp (tendsto_norm_sub_self_nhdsNE ζ)).const_mul_atTop
+    (norm_pos_iff.mpr hζ)
+
 end TauCeti

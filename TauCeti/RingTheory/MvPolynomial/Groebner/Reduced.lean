@@ -157,15 +157,28 @@ theorem isReducedGroebnerBasis_singleton_one_iff [Nontrivial R] (m : MonomialOrd
   ⟨fun h ↦ (Ideal.eq_top_iff_one I).mpr (h.isGroebnerBasis.subset rfl),
     fun h ↦ h ▸ isReducedGroebnerBasis_singleton_one m⟩
 
+/-- The leading exponents of a reduced basis form an antichain for divisibility. -/
+theorem IsReducedGroebnerBasis.isAntichain_image_degree (hG : m.IsReducedGroebnerBasis G I) :
+    IsAntichain (· ≤ ·) (m.degree '' G) := by
+  rintro _ ⟨g, hg, rfl⟩ _ ⟨h, hh, rfl⟩ hne hle
+  exact hne (congrArg m.degree (hG.eq_of_degree_le hh hg hle))
+
+/-- The leading exponents of a reduced basis are exactly the minimal nonstandard monomials. -/
+theorem IsReducedGroebnerBasis.image_degree_eq_minimal (hG : m.IsReducedGroebnerBasis G I) :
+    m.degree '' G = {e | Minimal (· ∉ m.standardMonomials I) e} := by
+  have he := hG.isGroebnerBasis.upperClosure_image_degree hG.ne_zero
+  ext e
+  rw [← hG.isAntichain_image_degree.minimal_mem_upperClosure_iff_mem]
+  simp only [Set.mem_ofPred_eq, ← Set.mem_compl_iff (s := m.standardMonomials I), ← he,
+    SetLike.mem_coe]
+
 /-- **Finiteness of reduced Gröbner bases.** In finitely many variables a reduced monic
 Gröbner basis is finite. -/
 theorem IsReducedGroebnerBasis.finite [Finite σ] (hG : m.IsReducedGroebnerBasis G I) :
     G.Finite := by
   have hinj : Set.InjOn m.degree G := fun _ hg _ hh hgh ↦ hG.eq_of_degree_le hh hg hgh.le
   refine Set.Finite.of_finite_image ?_ hinj
-  refine WellQuasiOrderedLE.finite_of_isAntichain ?_
-  rintro _ ⟨g, hg, rfl⟩ _ ⟨h, hh, rfl⟩ hne hle
-  exact hne (congrArg m.degree (hG.eq_of_degree_le hh hg hle))
+  exact WellQuasiOrderedLE.finite_of_isAntichain hG.isAntichain_image_degree
 
 end CommSemiring
 

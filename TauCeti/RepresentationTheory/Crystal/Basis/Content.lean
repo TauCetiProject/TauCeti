@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RepresentationTheory.Crystal.Basis.WordLattice
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import Mathlib.RingTheory.Nakayama
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
@@ -36,6 +37,8 @@ grading of `V` is assumed. The sum of the spans over all contents is the `A`-spa
 * `TauCeti.IsOperatorWord`: the words in a family of operators, with their content.
 * `TauCeti.contentWordLattice`: the span of the words of given content.
 * `TauCeti.contentWordClasses`: the vectors congruent to a word of given content.
+* `TauCeti.ContentWordClassIndex`, `TauCeti.contentWordClassRep`: the classes of the words of given
+  content modulo the maximal ideal, and a word chosen in every class, for all contents.
 
 ## Main results
 
@@ -45,6 +48,8 @@ grading of `V` is assumed. The sum of the spans over all contents is the `A`-spa
   all words.
 * `TauCeti.apply_mem_contentWordLattice`, `TauCeti.apply_mem_contentWordClasses`: the operators map
   the lattices and the classes into those of the next content.
+* `TauCeti.span_range_contentWordClassRep`: for a commutative local ring, the chosen words span
+  `TauCeti.wordLattice`.
 
 ## References
 
@@ -252,5 +257,85 @@ theorem apply_mem_contentWordClasses [LinearMap.CompatibleSMul V V A K] {β : I 
     ⟨_, hw.cons i, by simpa using apply_mem_smul_contentWordLattice i h⟩
 
 end Classes
+
+/-! ### Words chosen in the classes -/
+
+section ClassRep
+
+variable [Semiring K] [AddCommGroup V] [Module K V] {F : I → Module.End K V} {u : V}
+  {A : Type*} [CommRing A] [IsLocalRing A] [Module A V]
+
+/-- Congruence of the words of content `β` modulo the maximal ideal. -/
+private def contentWordSetoid (A : Type*) [CommRing A] [IsLocalRing A] [Module A V]
+    (F : I → Module.End K V) (u : V) (β : I →₀ ℕ) : Setoid {x // IsOperatorWord F u β x} :=
+  (Submodule.quotientRel (maximalIdeal A • contentWordLattice A F u β)).comap Subtype.val
+
+/-- The classes of the words of content `β` modulo the maximal ideal of the commutative local ring
+`A`. -/
+def ContentWordClassIndex (A : Type*) [CommRing A] [IsLocalRing A] [Module A V]
+    (F : I → Module.End K V) (u : V) (β : I →₀ ℕ) : Type _ := Quotient (contentWordSetoid A F u β)
+
+/-- There are finitely many classes of words of given content. -/
+instance (β : I →₀ ℕ) : Finite (ContentWordClassIndex A F u β) :=
+  have : Finite {x // IsOperatorWord F u β x} := finite_setOf_isOperatorWord β
+  Quotient.finite _
+
+/-- A word chosen in every class, for the classes of all contents. -/
+def contentWordClassRep (A : Type*) [CommRing A] [IsLocalRing A] [Module A V]
+    (F : I → Module.End K V) (u : V) (n : Σ β, ContentWordClassIndex A F u β) : V :=
+  (Quotient.out n.2).val
+
+/-- The chosen words are words. -/
+@[simp]
+theorem isOperatorWord_contentWordClassRep (n : Σ β, ContentWordClassIndex A F u β) :
+    IsOperatorWord F u n.1 (contentWordClassRep A F u n) :=
+  (Quotient.out n.2).property
+
+/-- The chosen words are members of the classes. -/
+theorem contentWordClassRep_mem_contentWordClasses (n : Σ β, ContentWordClassIndex A F u β) :
+    contentWordClassRep A F u n ∈ contentWordClasses A F u n.1 :=
+  (isOperatorWord_contentWordClassRep n).mem_contentWordClasses
+
+/-- Two chosen words of the same content that are congruent modulo the maximal ideal are the
+same. -/
+theorem eq_of_contentWordClassRep_sub_mem {β : I →₀ ℕ} {b c : ContentWordClassIndex A F u β}
+    (h : contentWordClassRep A F u ⟨β, b⟩ - contentWordClassRep A F u ⟨β, c⟩ ∈
+      maximalIdeal A • contentWordLattice A F u β) : b = c := by
+  rw [← Quotient.out_eq b, ← Quotient.out_eq c]
+  exact Quotient.sound ((Submodule.quotientRel_def _).2 h)
+
+/-- Every member of the classes of content `β` is congruent to a chosen word of content `β`. -/
+theorem exists_sub_contentWordClassRep_mem {β : I →₀ ℕ} {x : V}
+    (hx : x ∈ contentWordClasses A F u β) : ∃ b : ContentWordClassIndex A F u β,
+      x - contentWordClassRep A F u ⟨β, b⟩ ∈ maximalIdeal A • contentWordLattice A F u β := by
+  obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 hx
+  let b : ContentWordClassIndex A F u β := Quotient.mk (contentWordSetoid A F u β) ⟨w, hw⟩
+  have h1 : w - contentWordClassRep A F u ⟨β, b⟩ ∈ maximalIdeal A • contentWordLattice A F u β :=
+    (Submodule.quotientRel_def _).1
+      (Quotient.exact (s := contentWordSetoid A F u β) (Quotient.out_eq b).symm)
+  exact ⟨b, by simpa using add_mem h h1⟩
+
+/-- The chosen words of content `β` span the lattice of content `β`. -/
+theorem span_range_contentWordClassRep_mk (β : I →₀ ℕ) :
+    Submodule.span A (Set.range fun b : ContentWordClassIndex A F u β =>
+      contentWordClassRep A F u ⟨β, b⟩) = contentWordLattice A F u β := by
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨b, rfl⟩
+    exact (isOperatorWord_contentWordClassRep ⟨β, b⟩).mem_contentWordLattice
+  · refine Submodule.le_of_le_smul_of_le_jacobson (fg_contentWordLattice β)
+      (ringJacobson_eq_maximalIdeal A).ge (contentWordLattice_le_iff.2 fun w hw => ?_)
+    obtain ⟨b, hb⟩ := exists_sub_contentWordClassRep_mem (hw.mem_contentWordClasses (A := A))
+    have h1 : contentWordClassRep A F u ⟨β, b⟩ ∈ Submodule.span A (Set.range
+        fun b : ContentWordClassIndex A F u β => contentWordClassRep A F u ⟨β, b⟩) :=
+      Submodule.subset_span ⟨b, rfl⟩
+    simpa using add_mem (Submodule.mem_sup_right hb) (Submodule.mem_sup_left h1)
+
+/-- The chosen words of all contents span the lattice of all words. -/
+theorem span_range_contentWordClassRep :
+    Submodule.span A (Set.range (contentWordClassRep A F u)) = wordLattice A F u := by
+  simp only [Set.range_sigma_eq_iUnion_range, Submodule.span_iUnion,
+    span_range_contentWordClassRep_mk, iSup_contentWordLattice]
+
+end ClassRep
 
 end TauCeti

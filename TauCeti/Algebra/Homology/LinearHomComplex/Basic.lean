@@ -62,6 +62,8 @@ complexes.
 * `CochainComplex.HomComplex.Cochain.smul_linearHomComplex_v` and
   `CochainComplex.HomComplex.Cochain.zsmul_linearHomComplex_v`: the components of a scalar multiple
   of an element of the `R`-linear Hom complex.
+* `TauCeti.isUnit_algebraMap_linearHomComplex_X`: a scalar acting invertibly on every term of the
+  target acts invertibly on the cochains of every degree.
 * `CochainComplex.HomComplex.Cochain.ext_linearHomComplex`: a cochain from a complex of modules
   to the Hom complex of two complexes of modules is determined by its values on pairs of elements.
 * `TauCeti.linearHomComplex_hom_ext`: likewise, a morphism of complexes into the Hom complex of
@@ -487,6 +489,27 @@ theorem ext_linearHomComplex {R : Type v} [CommRing R]
 end CochainComplex.HomComplex.Cochain
 
 namespace TauCeti
+
+/-- If multiplication by `s` is invertible on every term of `K`, then it is invertible on the
+cochains from `P` to `K` of every degree. -/
+theorem isUnit_algebraMap_linearHomComplex_X {R : Type w} [CommRing R] {C : Type u}
+    [Category.{v} C] [Preadditive C] [Linear R C] {P K : CochainComplex C ℤ} (s : R)
+    (hs : ∀ q, IsIso (s • 𝟙 (K.X q))) (m : ℤ) :
+    IsUnit (algebraMap R (Module.End R ((linearHomComplex R P K).X m)) s) := by
+  refine (Module.End.isUnit_iff _).2 ⟨fun z z' hzz' ↦ ?_, fun z ↦ ?_⟩
+  · -- Injectivity, degreewise: `s • -` is postcomposition with the isomorphism `s • 𝟙`.
+    rw [Module.algebraMap_end_apply, Module.algebraMap_end_apply] at hzz'
+    refine Cochain.ext _ _ fun p q hpq ↦ (cancel_mono (s • 𝟙 (K.X q))).1 ?_
+    have := Cochain.congr_v hzz' p q hpq
+    rw [Cochain.smul_linearHomComplex_v, Cochain.smul_linearHomComplex_v] at this
+    simpa only [Linear.comp_smul, Category.comp_id] using this
+  · -- Surjectivity: postcompose with the inverse of `s • 𝟙` in every degree.
+    refine ⟨Cochain.mk fun p q hpq ↦ z.v p q hpq ≫ inv (s • 𝟙 (K.X q)), ?_⟩
+    rw [Module.algebraMap_end_apply]
+    refine Cochain.ext _ _ fun p q hpq ↦ ?_
+    rw [Cochain.smul_linearHomComplex_v, Cochain.mk_v, ← Linear.comp_smul,
+      ← Category.comp_id (inv (s • 𝟙 (K.X q))), ← Linear.comp_smul, IsIso.inv_hom_id,
+      Category.comp_id]
 
 /-- Two morphisms from a complex of modules to the `R`-linear Hom complex of two complexes of
 modules agree as soon as their values agree on all pairs of elements. -/

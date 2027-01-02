@@ -11,18 +11,20 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Analysis.Calculus.ContDiff.Shear
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.TangentCone.Chart
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Embedded submanifolds of a normed space near a point
 
-For a subset `A` of a normed space `E`, this file gives a necessary and two sufficient conditions
+For a subset `A` of a normed space `E`, this file gives a necessary and three sufficient conditions
 for `A` to be a `C^r` embedded `k`-submanifold near `x` (`TauCeti.IsEmbeddedSubmanifoldAt`).
 
 * **Tangent space.** If `A` is a `C^r` embedded `k`-submanifold near `x ∈ A`, with `1 ≤ r` and
@@ -39,6 +41,10 @@ for `A` to be a `C^r` embedded `k`-submanifold near `x` (`TauCeti.IsEmbeddedSubm
 * **Graphs** `{(y, f y)} ⊆ F × G` of functions `f : F → G` of class `C^r` near `y` are `C^r`
   submanifolds near each point over `y` (`ContDiffOn.isEmbeddedSubmanifoldAt_graph`,
   `ContDiff.isEmbeddedSubmanifoldAt_graph`).
+* **Regular zero sets.** If `A` is near `x` the zero set of a `C^r` map `f`, `r ≠ 0`, between
+  Banach spaces over `ℝ` or `ℂ` whose derivative at `x` is onto with a finite-dimensional kernel,
+  then `A` is a `C^r` submanifold near `x` of dimension `dim ker f'(x)`
+  (`HasFDerivAt.isEmbeddedSubmanifoldAt_of_eventually`).
 
 The condition is invariant under continuous linear equivalences between different normed spaces
 (`ContinuousLinearEquiv.isEmbeddedSubmanifoldAt_preimage_iff`), for example between `F × G` and
@@ -211,5 +217,26 @@ theorem _root_.ContDiff.isEmbeddedSubmanifoldAt_graph {f : F → G} (hf : ContDi
   hf.contDiffOn.isEmbeddedSubmanifoldAt_graph isOpen_univ hF (mem_univ _)
 
 end Linear
+
+section ZeroSet
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **A regular zero set is a submanifold.** Let `f : E → F` be `C^r`, `r ≠ 0`, near `x`, with
+derivative `f'` at `x` onto and with a finite-dimensional kernel. If near `x` the zeros of `f` are
+the points of `A`, then `A` is near `x` a `C^r` embedded submanifold of `E` of dimension
+`dim ker f'`. -/
+theorem _root_.HasFDerivAt.isEmbeddedSubmanifoldAt_of_eventually {r : ℕ∞ω} (hr : r ≠ 0)
+    {f : E → F} {f' : E →L[𝕜] F} {x : E} (hf : HasFDerivAt f f' x)
+    (hC : ∀ᶠ y in 𝓝 x, ContDiffAt 𝕜 r f y) (hf' : f'.range = ⊤) [FiniteDimensional 𝕜 f'.ker]
+    {A : Set E} (hA : ∀ᶠ y in 𝓝 x, f y = 0 ↔ y ∈ A) :
+    IsEmbeddedSubmanifoldAt 𝓘(𝕜, E) r (Module.finrank 𝕜 f'.ker) A x := by
+  obtain ⟨e, hxe, -, hes, het, he⟩ := hf.exists_isSliceChart_ker_of_eventually hr hC hf'
+    (.of_finiteDimensional _) (Q := fun _ ↦ True) (.of_forall fun _ ↦ trivial) hA
+  exact isEmbeddedSubmanifoldAt_iff.2 ⟨f'.ker, e, (Module.finrank_eq_rank 𝕜 _).symm, hxe, he,
+    contMDiffOn_iff_contDiffOn.2 hes, contMDiffOn_iff_contDiffOn.2 het⟩
+
+end ZeroSet
 
 end TauCeti

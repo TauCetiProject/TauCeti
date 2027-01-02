@@ -117,21 +117,23 @@ private theorem integralForm_pair (i j : Fin 2) :
   have hwv : L.integralForm w v = 1 := by rw [L.isSymm_integralForm.eq w v]; exact hvw
   fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]
 
-omit hv hvw in
-private theorem isUnit_det_pair : IsUnit !![(0 : ℤ), 1; 1, L.integralForm w w].det := by
-  simp [Matrix.det_fin_two_of]
+/-- An isotropic vector and a partner pairing to `1` with it are linearly independent, and the
+integral form is perfect on their span. -/
+private theorem linearIndependent_and_isPerfPair_pair :
+    LinearIndependent ℤ ![v, w] ∧
+      (L.integralForm.restrict (span ℤ (Set.range ![v, w]))).IsPerfPair :=
+  LinearMap.BilinForm.linearIndependent_and_isPerfPair_restrict_span_pair hv
+    (by rw [hvw]; exact isUnit_one) (by rw [L.isSymm_integralForm.eq w v, hvw]; exact isUnit_one)
 
 /-- An isotropic vector and a partner pairing to `1` with it are linearly independent. -/
 private theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
-  LinearMap.BilinForm.linearIndependent_of_isUnit_det (one_mem _) (L.integralForm_pair hv hvw)
-    L.isUnit_det_pair
+  (L.linearIndependent_and_isPerfPair_pair hv hvw).1
 
 /-- The integral form restricted to the plane spanned by an isotropic vector and a partner is
 bijective onto the dual, since its Gram matrix is invertible over `ℤ`. -/
 theorem bijective_restrict_span_pair :
     Function.Bijective (L.integralForm.restrict (span ℤ (Set.range ![v, w]))) :=
-  (LinearMap.BilinForm.isModular_one_iff.mp (LinearMap.BilinForm.isModular_restrict_span_range
-    (one_mem _) (L.integralForm_pair hv hvw) L.isUnit_det_pair)).bijective_left
+  (L.linearIndependent_and_isPerfPair_pair hv hvw).2.bijective_left
 
 end IsotropicPair
 

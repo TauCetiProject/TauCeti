@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
 # Rational points of a group with a split maximal torus and root groups
@@ -216,8 +217,7 @@ theorem algebraSmooth_baseChange : Algebra.Smooth k (k ⊗[R] H) := by
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k E
       (CommHopfAlgCat.baseChange (K := k) H)).mp (.of_connectedSpace k _)
   have : ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv e).surjective.connectedSpace
-      (PrimeSpectrum.homeomorphOfRingEquiv e).continuous
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mp hconn
   have : IsReduced (E ⊗[R] H) := by
     have h := isRadical_vanishingIdeal (⊤ : Subgroup (WithConv (E ⊗[R] H →ₐ[E] E)))
     rwa [D.vanishingIdeal_top_baseChange E, HopfIdeal.bot_toIdeal, Ideal.isRadical_bot_iff] at h

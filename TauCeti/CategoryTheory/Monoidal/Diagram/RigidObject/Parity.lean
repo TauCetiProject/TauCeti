@@ -436,7 +436,7 @@ theorem evalParityIso_hom_naturality {f g : α → C} (e : ∀ a, f a ≅ g a) (
   simp only [evalParityIso_eq_listTensorMapIsoReindex, ParityWord.evalIso_hom, evalIso_hom,
     toParity]
   apply listTensorMapIsoReindex_hom_naturality
-  intro p
+  intro p _
   have h := iteratedDualParityIso_hom_naturality p.2 (e p.1)
   rw [iteratedDualMapIso_natCast] at h
   exact h

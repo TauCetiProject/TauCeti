@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
 # Integrals of negative powers of the distance against growth-bounded weights
@@ -47,8 +48,13 @@ case `g = 1`. For `s < 0` the dyadic bound on an annulus fails and the unweighte
 degenerate: if `A < ∞` the growth bound forces `μ = 0`, and if `A = ∞` the right-hand side is
 `∞`.
 
+As a function of the pole, the integral of a power of the extended distance against any measure is
+lower semicontinuous (`TauCeti.lowerSemicontinuous_lintegral_edist_rpow_neg`).
+
 ## Main declarations
 
+* `TauCeti.lowerSemicontinuous_lintegral_edist_rpow_neg`: the potential
+  `x ↦ ∫⁻ y, edist x y ^ (-s) ∂μ` of any measure is lower semicontinuous.
 * `TauCeti.setLIntegral_ofReal_dist_rpow_neg_le`: the tail bound for `dist x y ^ (-s)`.
 * `TauCeti.setLIntegral_ofReal_dist_rpow_neg_mul_le`,
   `TauCeti.setLIntegral_ball_ofReal_dist_rpow_neg_mul_le`: the bounds against a weight, away from
@@ -75,6 +81,13 @@ namespace TauCeti
 
 open MeasureTheory Metric Set
 open scoped ENNReal NNReal
+
+/-- The `s`-potential `x ↦ ∫⁻ y, edist x y ^ (-s) ∂μ` of any measure is lower semicontinuous. -/
+theorem lowerSemicontinuous_lintegral_edist_rpow_neg {X : Type*} [PseudoEMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {s : ℝ} :
+    LowerSemicontinuous fun x => ∫⁻ y, edist x y ^ (-s) ∂μ := fun _ =>
+  lowerSemicontinuousAt_lintegral (fun _ => by fun_prop) (.of_forall fun y =>
+    (by fun_prop : Continuous fun x => edist x y ^ (-s)).continuousAt.lowerSemicontinuousAt)
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 

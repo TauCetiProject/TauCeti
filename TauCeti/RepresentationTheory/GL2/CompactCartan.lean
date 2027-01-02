@@ -350,6 +350,12 @@ theorem gl2Casimir_apply (v : V) :
   rw [gl2Casimir, LinearMap.smul_apply, sl2Casimir_apply]
   module
 
+/-- The Casimir operator of the compact `sl₂` triple is twice the Casimir operator `Ω` of
+`𝔤𝔩₂(ℂ)`. -/
+theorem sl2Casimir_compactCartan_apply (v : V) :
+    sl2Casimir ℂ compactCartanH compactCartanX compactCartanY V v = (2 : ℂ) • gl2Casimir V v := by
+  rw [gl2Casimir, LinearMap.smul_apply, smul_inv_smul₀ two_ne_zero]
+
 /-- **The Casimir operator in the split basis**: `Ω v = (A² v + 2 E₁₂ E₂₁ v + 2 E₂₁ E₁₂ v) / 4`,
 with `A = diag(1, -1)`. -/
 theorem gl2Casimir_apply_split (v : V) :
