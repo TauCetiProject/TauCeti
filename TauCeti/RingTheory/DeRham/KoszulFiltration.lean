@@ -67,9 +67,13 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.d_mem_koszulFiltration_iff_lTensor_eq_zero` tests a representative for
   relative closedness. `TauCeti.DeRham.mem_koszulFiltration_and_d_mem_iff` detects cycles
   using a single closed representative when the comparison in the next degree is injective.
+* `TauCeti.DeRham.koszul_exists_boundary_iff_exists_lift_closed_mod_filtration`: the class of `dω`
+  modulo `Kʳ⁺¹` is the graded image of a signed relative boundary precisely when
+  `d(ω - η) ∈ Kʳ⁺¹` for some `η ∈ Kʳ`, with no condition on the kernel of the graded map.
 * `TauCeti.DeRham.koszul_exact_iff_exists_lift_closed_mod_filtration`: a tensor representing
-  the class of `dω` modulo `Kʳ⁺¹` is exact precisely when a corrected lift is closed modulo the
-  next filtration step, provided the kernel of the graded map consists of boundaries.
+  the class of `dω` modulo `Kʳ⁺¹` is a signed relative boundary precisely when
+  `d(ω - η) ∈ Kʳ⁺¹` for some `η ∈ Kʳ`, provided the kernel of the graded map consists of relative
+  boundaries.
 * `TauCeti.DeRham.koszulGradedMap_sub_boundary` identifies the signed relative boundary
   that makes the Katz–Oda boundary class independent of the chosen lift.
 
@@ -385,8 +389,8 @@ theorem mem_koszulFiltration_and_d_mem_iff {r j : ℕ} (ω : Forms R S (r + j))
       (d_mem_koszulFiltration_iff_lTensor_eq_zero R A S ω hi ht).2 hdt⟩
 
 /-- A correction in `Kʳ` making `ω` closed modulo `Kʳ⁺¹` exists precisely when the class of
-`dω` is the graded image of a signed relative boundary. This uses
-`koszulQuotientD_koszulGradedMap` and `range_koszulGradedMap` without any kernel condition. -/
+`dω` is the graded image of a signed relative boundary. No condition on the kernel of the graded
+map is needed. -/
 theorem koszul_exists_boundary_iff_exists_lift_closed_mod_filtration {r j : ℕ}
     (ω : Forms R S (r + j)) :
     (∃ v, Submodule.Quotient.mk (d R S (r + j) ω) = koszulGradedMap R A S r (j + 1)
@@ -418,8 +422,8 @@ theorem koszul_exists_boundary_iff_exists_lift_closed_mod_filtration {r j : ℕ}
 
 /-- If the graded image of `t` is the class of `dω` modulo `Kʳ⁺¹`, then `t` lies in the
 image of the signed relative differential exactly when a correction in `Kʳ` makes `ω`
-closed modulo `Kʳ⁺¹`. By `koszulQuotientD_koszulGradedMap` and `range_koszulGradedMap`,
-only the reverse implication needs the kernel to consist of boundaries. -/
+closed modulo `Kʳ⁺¹`. Only the reverse implication needs the hypothesis that the kernel of the
+graded map consists of relative boundaries. -/
 theorem koszul_exact_iff_exists_lift_closed_mod_filtration {r j : ℕ}
     (ω : Forms R S (r + j)) (t : Forms R A r ⊗[A] Forms A S (j + 1))
     (ht : koszulGradedMap R A S r (j + 1) t = Submodule.Quotient.mk (d R S (r + j) ω))
