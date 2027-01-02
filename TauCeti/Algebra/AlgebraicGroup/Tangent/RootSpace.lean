@@ -393,8 +393,8 @@ theorem mulSupport_pow_finrank_adjointWeightSpace_subset [Nontrivial R] {N : Typ
   rw [funext (adjointWeightSpace_eq_weightSpace π)]
   exact DiagonalizableGroup.mulSupport_pow_finrank_weightSpace_subset _ π.toCoalgHom f
 
-/-- **Evaluation of a product of adjoint weights with multiplicities.** A homomorphism `φ` out of the
-character group, for instance the evaluation at a point of `D(M)` followed by an absolute value,
+/-- **Evaluation of a product of adjoint weights with multiplicities.** A homomorphism `φ` out of
+the character group, for instance the evaluation at a point of `D(M)` followed by an absolute value,
 sends the product of the characters `α ^ rank 𝔤_α` over any set to the product of the
 `φ α ^ rank 𝔤_α`. -/
 theorem map_finprod_mem_pow_finrank_adjointWeightSpace [Nontrivial R] {N : Type*} [CommMonoid N]
