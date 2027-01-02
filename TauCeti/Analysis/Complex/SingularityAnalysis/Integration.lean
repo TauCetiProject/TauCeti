@@ -343,20 +343,11 @@ theorem integral_sub_integral_isBigO_of_isBigO (hφ : 0 ≤ φ)
   by_cases hE : CompleteSpace E
   swap
   · simpa [intervalIntegral, integral_of_not_completeSpace hE] using isBigO_zero _ _
-  -- For `π ≤ φ` the domain is empty, and for `R < 1` it stays away from `1`.
-  by_cases hφR : φ < π ∧ 1 ≤ R
-  swap
-  · refine IsBigO.of_bound 0 ?_
-    rcases not_and_or.1 hφR with hφπ | hR
-    · rw [deltaDomain_eq_empty (not_lt.1 hφπ), nhdsWithin_empty]
-      exact eventually_bot
-    filter_upwards [self_mem_nhdsWithin,
-      nhdsWithin_le_nhds (ball_mem_nhds (1 : ℂ) (sub_pos.2 (not_le.1 hR)))] with z hz hzb
-    rw [mem_ball, dist_eq_norm, norm_sub_rev] at hzb
-    have := norm_sub_norm_le (1 : ℂ) z
-    rw [norm_one] at this
-    linarith [(mem_deltaDomain.1 hz).1]
-  obtain ⟨hφπ, hR⟩ := hφR
+  rcases (𝓝[deltaDomain φ R] (1 : ℂ)).eq_or_neBot with hbot | hne
+  · rw [hbot]
+    exact .of_bound 0 eventually_bot
+  obtain ⟨hφπ, hR⟩ := one_mem_closure_deltaDomain_iff.mp
+    (mem_closure_iff_nhdsWithin_neBot.2 hne)
   obtain ⟨G, hG0, hG⟩ := (isExactOn_deltaDomain hφ hg).with_val_at 0 0
   obtain ⟨C, -, hOC⟩ := hO.exists_pos
   obtain ⟨ε, hε, hbd⟩ := Metric.mem_nhdsWithin_iff.1 hOC.bound
