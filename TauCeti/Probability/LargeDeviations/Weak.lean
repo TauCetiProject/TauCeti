@@ -57,6 +57,8 @@ measures and extreme eigenvalues of Gaussian ensembles are proved.
   rate function to be good.
 * `TauCeti.Probability.HasWeakLDP.hasLDP`: at an inverse speed tending to `0`, an exponentially
   tight family satisfying a weak principle satisfies the full principle.
+* `TauCeti.Probability.HasWeakLDP.hasLDP_of_compactSpace`: on a compact space a weak principle is a
+  full one.
 * `TauCeti.Probability.exists_finset_limsup_coe_mul_log_measure_le_iSup`: at an eventually
   positive inverse speed tending to `0`, the rate of a compact set is at most the largest rate of
   finitely many of given neighbourhoods of its points.
@@ -256,6 +258,11 @@ theorem hasLDP (h : HasWeakLDP l ε μ I) (ht : IsExponentiallyTight l ε μ)
     (hε : Tendsto ε l (𝓝 0)) : HasLDP l ε μ I :=
   ⟨h.lowerSemicontinuous, h.lower_bound,
     fun _ hF => ht.limsup_coe_mul_log_le_of_isClosed hε h.upper_bound hF⟩
+
+/-- On a compact space, a weak large deviation principle is a full one, since closed sets are
+compact. -/
+theorem hasLDP_of_compactSpace [CompactSpace X] (h : HasWeakLDP l ε μ I) : HasLDP l ε μ I :=
+  ⟨h.lowerSemicontinuous, h.lower_bound, fun F hF => h.upper_bound F hF.isCompact⟩
 
 /-- The rate function of a weak large deviation principle for an exponentially tight family in an
 `R₁` space, along a nontrivial filter, is good. -/

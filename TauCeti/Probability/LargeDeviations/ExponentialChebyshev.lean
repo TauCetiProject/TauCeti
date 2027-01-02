@@ -25,8 +25,8 @@ for `μ i` and a real `a`, Markov's inequality for `exp (f / ε)` gives
 
 `limsup ε log μ {a ≤ f} ≤ -a + limsup ε log ∫⁻ exp (f / ε) dμ`.
 
-Suppose moreover that open sets of `X` are measurable (`OpensMeasurableSpace X`). Applied to a
-family of lower semicontinuous functions `F j` with exponential-moment bounds
+Applied to a family of measurable lower semicontinuous functions `F j` on a topological space (all
+lower semicontinuous functions are measurable if open sets are) with exponential-moment bounds
 `limsup ε log ∫⁻ exp (F j / ε) dμ ≤ Λ j`, and combined with a finite cover and the principle of
 the largest term, this gives the upper bound of a large deviation principle on compact sets:
 
@@ -40,8 +40,10 @@ theorem and Sanov's theorem, where `F j` runs over the continuous linear functio
 * `TauCeti.Probability.limsup_coe_mul_log_measure_le_of_lintegral_exp`: the one-set bound.
 * `TauCeti.Probability.exists_isOpen_limsup_coe_mul_log_measure_le`: the local bound on an open
   neighbourhood of a point, for a lower semicontinuous test function.
-* `TauCeti.Probability.limsup_coe_mul_log_measure_le_of_isCompact`: the bound on compact sets at
-  an inverse speed `ε` along `l`.
+* `TauCeti.Probability.limsup_coe_mul_log_measure_le_of_isCompact_of_aemeasurable`: the bound on
+  compact sets at an inverse speed `ε` along `l`, for measurable `F j`.
+* `TauCeti.Probability.limsup_coe_mul_log_measure_le_of_isCompact`: the same in a space whose open
+  sets are measurable.
 * `TauCeti.Probability.limsup_log_measure_le_of_lintegral_exp`: the same at a speed `a n → ∞`.
 
 ## References
@@ -97,13 +99,13 @@ theorem limsup_coe_mul_log_measure_le_of_lintegral_exp (hpos : ∀ᶠ i in l, 0 
           ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hε.le, ← Real.exp_mul,
           div_mul_cancel₀ _ hε.ne']
 
-variable [TopologicalSpace X] [OpensMeasurableSpace X]
+variable [TopologicalSpace X]
 
-/-- The local step of the exponential Chebyshev bound, in a space whose open sets are measurable:
-if `c < F x - Λ` for a lower semicontinuous `F` whose exponential moments have rate at most `Λ`,
-then some open neighbourhood `U` of `x` has `limsup ε log μ(U) ≤ -c`. -/
+/-- The local step of the exponential Chebyshev bound: if `c < F x - Λ` for a lower semicontinuous
+`F` that is eventually almost everywhere measurable and whose exponential moments have rate at most
+`Λ`, then some open neighbourhood `U` of `x` has `limsup ε log μ(U) ≤ -c`. -/
 theorem exists_isOpen_limsup_coe_mul_log_measure_le (hpos : ∀ᶠ i in l, 0 < ε i) {F : X → ℝ}
-    (hF : LowerSemicontinuous F) {Λ : EReal}
+    (hF : LowerSemicontinuous F) (hFm : ∀ᶠ i in l, AEMeasurable F (μ i)) {Λ : EReal}
     (hΛ : limsup (fun i ↦ ((ε i : ℝ) : EReal) *
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F x / ε i)) ∂μ i)) l ≤ Λ)
     {x : X} {c : ℝ} (hc : (c : EReal) < F x - Λ) :
@@ -124,19 +126,19 @@ theorem exists_isOpen_limsup_coe_mul_log_measure_le (hpos : ∀ᶠ i in l, 0 < �
           (.of_forall fun i ↦ measure_mono (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt))
     _ ≤ ((-(b + c) : ℝ) : EReal) + limsup (fun i ↦ ((ε i : ℝ) : EReal) *
         ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F x / ε i)) ∂μ i)) l :=
-        limsup_coe_mul_log_measure_le_of_lintegral_exp hpos
-          (.of_forall fun _ ↦ hF.measurable.aemeasurable) _
+        limsup_coe_mul_log_measure_le_of_lintegral_exp hpos hFm _
     _ ≤ ((-(b + c) : ℝ) : EReal) + b := add_le_add le_rfl (hΛ.trans hΛb.le)
     _ = ((-c : ℝ) : EReal) := by rw [← EReal.coe_add]; ring_nf
 
-/-- **The exponential Chebyshev upper bound on compact sets**: in a space whose open sets are
-measurable, at an inverse speed `ε` tending to `0` and eventually positive, let `F j`, `j ∈ J`, be
-lower semicontinuous real functions with exponential moments of rate
-`limsup ε log ∫⁻ exp (F j / ε) dμ ≤ Λ j`. Then every compact `K` satisfies
-`limsup ε log μ(K) ≤ -inf_{x ∈ K} sup_j (F j x - Λ j)`. -/
-theorem limsup_coe_mul_log_measure_le_of_isCompact (hε : Tendsto ε l (𝓝 0))
+/-- **The exponential Chebyshev upper bound on compact sets**, for measurable test functions: at an
+inverse speed `ε` tending to `0` and eventually positive, let `F j`, `j ∈ J`, be lower
+semicontinuous real functions that are eventually almost everywhere measurable, with exponential
+moments of rate `limsup ε log ∫⁻ exp (F j / ε) dμ ≤ Λ j`. Then every compact `K` satisfies
+`limsup ε log μ(K) ≤ -inf_{x ∈ K} sup_j (F j x - Λ j)`. The open sets of the space need not be
+measurable. -/
+theorem limsup_coe_mul_log_measure_le_of_isCompact_of_aemeasurable (hε : Tendsto ε l (𝓝 0))
     (hpos : ∀ᶠ i in l, 0 < ε i) {J : Type*} (F : J → X → ℝ) (hF : ∀ j, LowerSemicontinuous (F j))
-    (Λ : J → EReal)
+    (hFm : ∀ j, ∀ᶠ i in l, AEMeasurable (F j) (μ i)) (Λ : J → EReal)
     (hΛ : ∀ j, limsup (fun i ↦ ((ε i : ℝ) : EReal) *
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F j x / ε i)) ∂μ i)) l ≤ Λ j)
     {K : Set X} (hK : IsCompact K) :
@@ -156,11 +158,29 @@ theorem limsup_coe_mul_log_measure_le_of_isCompact (hε : Tendsto ε l (𝓝 0))
       limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l ≤ ((-c : ℝ) : EReal) := by
     intro x hxK
     obtain ⟨j, hj⟩ := lt_iSup_iff.1 (hc.trans_le (biInf_le _ hxK))
-    exact exists_isOpen_limsup_coe_mul_log_measure_le hpos (hF j) (hΛ j) hj
+    exact exists_isOpen_limsup_coe_mul_log_measure_le hpos (hF j) (hFm j) (hΛ j) hj
   choose! U hUo hxU hU using hx
   obtain ⟨t, htK, hKt⟩ := exists_finset_limsup_coe_mul_log_measure_le_iSup hε hpos hK
     fun x hx ↦ (hUo x hx).mem_nhds (hxU x hx)
   exact hKt.trans (iSup₂_le fun x hx ↦ hU x (htK x hx))
+
+variable [OpensMeasurableSpace X]
+
+/-- **The exponential Chebyshev upper bound on compact sets**: in a space whose open sets are
+measurable, at an inverse speed `ε` tending to `0` and eventually positive, let `F j`, `j ∈ J`, be
+lower semicontinuous real functions with exponential moments of rate
+`limsup ε log ∫⁻ exp (F j / ε) dμ ≤ Λ j`. Then every compact `K` satisfies
+`limsup ε log μ(K) ≤ -inf_{x ∈ K} sup_j (F j x - Λ j)`. -/
+theorem limsup_coe_mul_log_measure_le_of_isCompact (hε : Tendsto ε l (𝓝 0))
+    (hpos : ∀ᶠ i in l, 0 < ε i) {J : Type*} (F : J → X → ℝ) (hF : ∀ j, LowerSemicontinuous (F j))
+    (Λ : J → EReal)
+    (hΛ : ∀ j, limsup (fun i ↦ ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F j x / ε i)) ∂μ i)) l ≤ Λ j)
+    {K : Set X} (hK : IsCompact K) :
+    limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l ≤
+      -(⨅ x ∈ K, ⨆ j, ((F j x : EReal) - Λ j)) :=
+  limsup_coe_mul_log_measure_le_of_isCompact_of_aemeasurable hε hpos F hF
+    (fun j ↦ .of_forall fun _ ↦ (hF j).measurable.aemeasurable) Λ hΛ hK
 
 /-- **The exponential Chebyshev upper bound on compact sets**, at a speed `a n → ∞`, in a space
 whose open sets are measurable: if continuous `F j` have exponential moments with
