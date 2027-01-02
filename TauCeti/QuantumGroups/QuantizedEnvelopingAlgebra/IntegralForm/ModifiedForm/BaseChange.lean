@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Generators
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.BaseChange
 import Mathlib.LinearAlgebra.DirectSum.TensorProduct
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Module
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Generic
 
 /-!
@@ -113,6 +114,13 @@ private theorem mapLinear_mem_grading {ν : X} {x : ModifiedForm D R}
   exact Submodule.mem_map_of_mem
     (Submodule.tmul_mem_baseChange_of_mem 1 (mem_grading_piece.1 hx μ))
 
+/-- The map `u 1_μ ↦ u 1_μ`, as a map which is semilinear over `U_R → U_S`. -/
+private noncomputable def mapSemilinear : ModifiedForm D R
+    →ₛₗ[(specializedMap D R S : IntegralFormBaseChange D R →+* IntegralFormBaseChange D S)]
+      ModifiedForm D S where
+  __ := (mapLinear (D := D) (R := R) (S := S)).toAddMonoidHom
+  map_smul' := mapLinear_smul
+
 /-! ### The homomorphism -/
 
 variable (D R S) in
@@ -124,17 +132,10 @@ noncomputable def map : ModifiedForm D R →ₙₐ[R] ModifiedForm D S where
   map_mul' x y := by
     -- The coercion of the structure being defined is `mapLinear`.
     change mapLinear (x * y) = mapLinear x * mapLinear y
-    induction x using induction_on with
-    | smul_idem μ u =>
-      rw [smul_mul_assoc, mapLinear_smul, mapLinear_smul, smul_mul_assoc, idem_mul]
-      congr 1
-      have h : mapLinear (S := S) (idem D R μ) = idem D S μ := by
-        simpa using mapLinear_smul_idem (S := S) (1 : IntegralFormBaseChange D R) μ
-      rw [h, idem_mul]
-      exact DirectSum.map_decompose_shift (grading D R).piece (grading D S).piece
-        (mapLinear (D := D) (R := R) (S := S)).toAddMonoidHom id Function.injective_id
-        (fun _ _ hx => mapLinear_mem_grading hx) μ y
-    | add x x' hx hx' => rw [add_mul, map_add, map_add, hx, hx', add_mul]
+    rw [mul_def, mul_def]
+    exact (isWeightGrading_grading D R).map_act_semilinear (isWeightGrading_grading D S)
+      (σ := id) (mapSemilinear (S := S)) (fun _ _ hx => mapLinear_mem_grading hx)
+      (Φ := (mapLinear (D := D) (R := R) (S := S)).toAddMonoidHom) mapLinear_smul_idem y x
 
 variable (S) in
 /-- `map` is semilinear over `U_R → U_S`. -/
