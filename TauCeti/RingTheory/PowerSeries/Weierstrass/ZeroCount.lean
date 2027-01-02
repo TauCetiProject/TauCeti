@@ -46,10 +46,10 @@ norm is positive. There are at most `d` zeros in the closed disc if `d` exists, 
 the open disc `‖x‖ < r` if `l` exists; both exist when `r > 0`. These bounds on the zero multiset
 hold at every radius `r`, and so do the multiplicities and the membership criterion for `f` nonzero
 and restricted at `r`. If `r ≥ 0` and `P` splits over `L`, in particular if `L` is algebraically
-closed, the bounds are equalities, and there are exactly `d - l` zeros on the sphere `‖x‖ = r`. If moreover `r ≥ 0` and `P` has degree at most `d`, all its roots
-lie in the closed disc. The zero `x = 0` is counted with its multiplicity whenever it lies in the
-region counted. For `ℂ_p` these are the exact zero counts of `p`-adic analytic functions on closed
-and open discs.
+closed, the bounds are equalities, and there are exactly `d - l` zeros on the sphere `‖x‖ = r`. If
+`r ≥ 0` and `P` has degree at most `d`, all its roots lie in the closed disc. The zero `x = 0` is
+counted with its multiplicity whenever it lies in the region counted. For `ℂ_p` these are the exact
+zero counts of `p`-adic analytic functions on closed and open discs.
 
 These statements concern zeros of `f` when `f` is nonzero and restricted at `r` and `L` is
 complete. In general the zero multiset is a totalized object: it is empty when no multiset has the
@@ -217,8 +217,8 @@ disc, the order of the Taylor translate of `f` at `x` is the multiplicity of `x`
 No restrictedness of `f` is assumed; see
 `PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset` for a criterion which gives the same
 without nonemptiness. -/
-theorem _root_.PowerSeries.order_taylor_eq_count_zeroMultiset_of_zeroMultiset_ne_zero [DecidableEq L]
-    (h : f.zeroMultiset r L ≠ 0) {x : L} (hx : ‖x‖ ≤ r) :
+theorem _root_.PowerSeries.order_taylor_eq_count_zeroMultiset_of_zeroMultiset_ne_zero
+    [DecidableEq L] (h : f.zeroMultiset r L ≠ 0) {x : L} (hx : ‖x‖ ≤ r) :
     (_root_.PowerSeries.taylor x (_root_.PowerSeries.map (algebraMap K L) f)).order =
       (f.zeroMultiset r L).count x := by
   unfold _root_.PowerSeries.zeroMultiset at h ⊢
@@ -744,10 +744,10 @@ theorem IsDistinguished.norm_lt_of_mem_zeroMultiset (hd : IsDistinguished r d f)
   exact hinf ((f.zeroMultiset r L).finite_toSet.subset fun x hx ↦
     hmem x (mem_sphere_zero_iff_norm.mp hx))
 
-/-- **At most `d` recorded points in the closed disc.** Let `f` be a power series over an ultrametric
-normed field, distinguished of degree `d` at `r`. In any complete normed field extension, the zero
-multiset of `f` on the closed disc of radius `r` has at most `d` elements. The series need not be
-restricted at `r` itself. -/
+/-- **At most `d` recorded points in the closed disc.** Let `f` be a power series over an
+ultrametric normed field, distinguished of degree `d` at `r`. In any complete normed field
+extension, the zero multiset of `f` on the closed disc of radius `r` has at most `d` elements. The
+series need not be restricted at `r` itself. -/
 theorem IsDistinguished.card_zeroMultiset_le (hd : IsDistinguished r d f) :
     (f.zeroMultiset r L).card ≤ d := by
   by_cases hfr : f.IsRestricted r
