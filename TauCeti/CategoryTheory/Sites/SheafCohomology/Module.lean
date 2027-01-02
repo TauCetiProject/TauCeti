@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Pullback
+public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.Algebra.Homology.Ext.Relative
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Sites.Linear

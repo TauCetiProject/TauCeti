@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.CategoryTheory.Linear.Yoneda
 
 /-!
 # `Ext` groups as a shifted coyoneda functor
@@ -48,5 +50,27 @@ lemma extFunctorObjIsoPreadditiveCoyoneda_inv_app_apply (Z : C) (n : ℕ) {X : C
     (x : (singleFunctor C 0).obj Z ⟶ ((singleFunctor C 0).obj X)⟦(n : ℤ)⟧) :
     (extFunctorObjIsoPreadditiveCoyoneda Z n).inv.app X x = Ext.homAddEquiv.symm x := by
   rfl
+
+section Linear
+
+variable (R : Type*) [CommRing R] [Linear R C]
+
+/-- The linear Ext functor is shifted linear coyoneda from the degree-zero source. -/
+noncomputable def linearExtFunctorObjIsoShiftLinearCoyoneda (Z : C) (n : ℕ) :
+    linearExtFunctorObj R Z n ≅ singleFunctor C 0 ⋙ shiftFunctor _ (n : ℤ) ⋙
+      (linearCoyoneda R _).obj (Opposite.op ((singleFunctor C 0).obj Z)) :=
+  NatIso.ofComponents
+    (fun F ↦ (Ext.homLinearEquiv (R := R) (X := Z) (Y := F) (n := n)).toModuleIso)
+    (by
+      intro F G f
+      ext x
+      exact (Ext.hom_comp_singleFunctor_map_shift x f).symm)
+
+/-- The linear comparison sends an Ext class to its shifted morphism. -/
+lemma linearExtFunctorObjIsoShiftLinearCoyoneda_hom_app_apply (Z : C) (n : ℕ) {F : C}
+    (x : Ext Z F n) :
+    (linearExtFunctorObjIsoShiftLinearCoyoneda R Z n).hom.app F x = x.hom := (rfl)
+
+end Linear
 
 end CategoryTheory.Abelian
