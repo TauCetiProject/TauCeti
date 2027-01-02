@@ -54,7 +54,8 @@ If `π : R ^ n → M` and `σ : M → R ^ n` split `M` off a free module, then
   (`LinearMap.projectiveCharpolyRev_smul`), so the coefficient in degree `i` is multiplied by
   `c ^ i` (`LinearMap.coeff_projectiveCharpolyRev_smul`), and the polynomials for `c f` and `f`
   agree modulo `c - 1` (`LinearMap.C_sub_one_dvd_projectiveCharpolyRev_smul_sub`);
-* it is multiplicative on products of endomorphisms (`LinearMap.projectiveCharpolyRev_prodMap`);
+* it is multiplicative on direct sums: the polynomial of `f.prodMap g` on `M × N` is the product of
+  those of `f` and `g` (`LinearMap.projectiveCharpolyRev_prodMap`);
 * its degree is at most any bound for the ranks of `M` at the points of `Spec R`
   (`LinearMap.natDegree_projectiveCharpolyRev_le`); on a free module its coefficient in degree
   `finrank R M` is `(-1) ^ finrank R M * det f`, so the degree is the rank exactly when
@@ -258,8 +259,8 @@ theorem C_sub_one_dvd_projectiveCharpolyRev_smul_sub (c : R) (f : Module.End R M
   rw [projectiveCharpolyRev_smul, ← C_sub_one_mul_X_mul_qDerivative, mul_assoc]
   exact dvd_mul_right _ _
 
-/-- The reversed characteristic polynomial of a product `f × g` of endomorphisms is the product of
-those of `f` and `g`. -/
+/-- The reversed characteristic polynomial of the direct sum `f.prodMap g` on `M × N` is the product
+of those of `f` on `M` and `g` on `N`. -/
 @[simp]
 theorem projectiveCharpolyRev_prodMap {N : Type*} [AddCommGroup N] [Module R N] [Module.Finite R N]
     [Module.Projective R N] (f : Module.End R M) (g : Module.End R N) :

@@ -29,6 +29,8 @@ representation characterize weak lifts: `P` is a weak lift of `π` exactly if `L
 * `TauCeti.Langlands.LHom.eulerPolynomial_mapConjClass` and
   `TauCeti.Langlands.LHom.eulerFactor_mapConjClass`: Euler factors and the map on conjugacy classes
   induced by an L-homomorphism.
+* `TauCeti.Langlands.LHom.IsLocalTransfer.eulerPolynomial_eq`: the local factors of a transfer of
+  spherical classes at a place.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_eulerPolynomial_eq`: the local factors of a weak
   lift.
 * `TauCeti.Langlands.LHom.isWeakLift_iff_eulerFactor_eq`: weak lifts are characterized by the Euler
