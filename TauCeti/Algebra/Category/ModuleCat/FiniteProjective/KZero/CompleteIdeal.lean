@@ -100,8 +100,8 @@ theorem map_bijective_of_isCompleteFiltration {F : AlgFiltration R}
     (hF : IsCompleteFiltration F.ideal) {m : ℕ} (hm : m ≠ 0) (hf : Function.Surjective f)
     (hker : RingHom.ker f = F.ideal m) : Function.Bijective (map f) :=
   ⟨map_injective_of_ker_le_jacobson hf (hker.trans_le (AlgFiltration.ideal_le_jacobson hF hm)),
-    map_surjective_of_idempotentMonoid_map_surjective
-      (IdempotentMonoid.map_bijective_of_isCompleteFiltration hF hm hf hker).surjective⟩
+    (map_surjective_iff f).2 (Algebra.GrothendieckAddGroup.map_surjective
+      (IdempotentMonoid.map_bijective_of_isCompleteFiltration hF hm hf hker).surjective)⟩
 
 /-- **Nilpotent invariance of `K₀`.** If `f : R →+* S` is surjective with nilpotent kernel, then
 `K₀(R) → K₀(S)` is bijective. -/

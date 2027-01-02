@@ -32,6 +32,7 @@ by their values on `M`.
   some `a b : M`.
 * `Algebra.GrothendieckGroup.map_of`, `Algebra.GrothendieckGroup.map_id`,
   `Algebra.GrothendieckGroup.map_comp`: `f^gp` extends `f`, functorially.
+* `Algebra.GrothendieckGroup.map_surjective`: `f^gp` is surjective when `f` is.
 * `Algebra.GrothendieckGroup.submonoid_hom_ext`: monoid homomorphisms to a cancellative monoid
   out of a submonoid of `M^gp` containing `M` agree once they agree on `M`.
 -/
@@ -105,6 +106,14 @@ theorem map_comp (g : N →* P) (f : M →* N) : map (g.comp f) = (map g).comp (
 theorem map_map (g : N →* P) (f : M →* N) (x : GrothendieckGroup M) :
     map g (map f x) = map (g.comp f) x :=
   (Localization.monoidOf ⊤).map_map _ _ _ x
+
+/-- A surjective homomorphism of commutative monoids induces a surjective homomorphism of
+Grothendieck groups. -/
+@[to_additive
+/-- A surjective homomorphism of additive commutative monoids induces a surjective homomorphism of
+Grothendieck groups. -/]
+theorem map_surjective {f : M →* N} (hf : Function.Surjective f) : Function.Surjective (map f) :=
+  (Localization.monoidOf ⊤).map_surjective_of_surjOn _ (by simpa [Set.surjOn_univ] using hf) hf
 
 end Map
 
