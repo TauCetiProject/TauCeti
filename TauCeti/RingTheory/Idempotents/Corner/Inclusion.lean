@@ -8,14 +8,16 @@ module
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 /-!
-# The inclusion of a corner in a larger one
+# The inclusion of a corner in the algebra or in a larger corner
 
-Let `e` and `f` be idempotents of a nonunital algebra `A` with `e f = e = f e`. Then the corner
-`eAe` is contained in `fAf`. The inclusion is a homomorphism of nonunital algebras. It is not
-unital: it sends the unit of `eAe` to `e`, which is an idempotent of `fAf`.
+Let `e` be an idempotent of a nonunital algebra `A`. The inclusion of the corner `eAe` in `A` is a
+homomorphism of nonunital algebras. If `f` is an idempotent with `e f = e = f e`, then `eAe` is
+contained in `fAf`, and this inclusion is one too. They are not unital in general: the unit of `eAe`
+goes to `e`.
 
 ## Main definitions
 
+* `IsIdempotentElem.cornerSubtype`: the homomorphism `eAe → A`.
 * `IsIdempotentElem.cornerInclusion`: the homomorphism `eAe → fAf`.
 -/
 
@@ -26,6 +28,20 @@ namespace IsIdempotentElem
 variable (R : Type*) {A : Type*} [CommSemiring R] [NonUnitalSemiring A] [Module R A]
   [IsScalarTower R A A] [SMulCommClass R A A] {e f g : A} (he : IsIdempotentElem e)
   (hf : IsIdempotentElem f) (hg : IsIdempotentElem g)
+
+/-- **The inclusion `eAe → A`** of the corner of an idempotent, as a homomorphism of nonunital
+algebras. As a linear map it is `IsIdempotentElem.cornerValLinearMap`. -/
+def cornerSubtype : he.Corner →ₙₐ[R] A where
+  __ := he.cornerValLinearMap (R := R)
+  map_zero' := map_zero (he.cornerValLinearMap (R := R))
+  map_mul' x y := by simp
+
+@[simp]
+theorem cornerSubtype_apply (x : he.Corner) : he.cornerSubtype R x = x.val :=
+  he.cornerValLinearMap_apply x
+
+theorem cornerSubtype_injective : Function.Injective (he.cornerSubtype R) := fun x y h ↦
+  Subtype.ext <| by simpa using h
 
 /-- **The inclusion `eAe → fAf`** for idempotents with `e f = e = f e`, as a homomorphism of
 nonunital algebras. -/
@@ -42,6 +58,11 @@ def cornerInclusion (hef : e * f = e) (hfe : f * e = e) : he.Corner →ₙₐ[R]
 theorem val_cornerInclusion_apply (hef : e * f = e) (hfe : f * e = e) (x : he.Corner) :
     (he.cornerInclusion R hf hef hfe x).val = x.val :=
   (rfl)
+
+@[simp]
+theorem cornerSubtype_comp_cornerInclusion (hef : e * f = e) (hfe : f * e = e) :
+    (hf.cornerSubtype R).comp (he.cornerInclusion R hf hef hfe) = he.cornerSubtype R :=
+  NonUnitalAlgHom.ext fun x ↦ by simp
 
 theorem cornerInclusion_injective (hef : e * f = e) (hfe : f * e = e) :
     Function.Injective (he.cornerInclusion R hf hef hfe) := fun x y h ↦

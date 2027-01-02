@@ -53,6 +53,8 @@ precyclic modules have terms in the same category.
 
 * `TauCeti.precyclicBarMap_single_comp_precyclicBarMatrixTrace`: the corner embedding followed by
   the trace is the identity.
+* `TauCeti.precyclicBarMap_compAlgEquiv_comp_precyclicBarMatrixTrace`: the trace of a matrix of
+  matrices, regarded as one matrix, is the trace of the trace.
 * `TauCeti.quasiIso_mixedConeMap_precyclicBarMatrixTrace`,
   `TauCeti.quasiIso_mixedConeMap_precyclicBarMap_single`: the trace and the corner embedding induce
   quasi-isomorphisms of mixed cones.
@@ -148,6 +150,42 @@ lemma precyclicBarMap_mapMatrix_comp_precyclicBarMatrixTrace {B : Type v} [NonUn
       precyclicBarMatrixTrace R A ι ≫ precyclicBarMap f :=
   PrecyclicObject.hom_ext fun n ↦ precyclicBar.hom_ext fun a ↦ by
     simp [Function.comp_def]
+
+/-- **Iterated generalized traces.** Regard a matrix of matrices as one matrix indexed by pairs.
+Its generalized trace is the trace with matrix entries followed by the trace of the entries. -/
+@[reassoc]
+lemma precyclicBarMap_compAlgEquiv_comp_precyclicBarMatrixTrace (κ : Type) [Fintype κ] :
+    precyclicBarMap (Matrix.compAlgEquiv ι κ A R).toNonUnitalAlgHom ≫
+        precyclicBarMatrixTrace R A (ι × κ) =
+      precyclicBarMatrixTrace R (Matrix κ κ A) ι ≫ precyclicBarMatrixTrace R A κ :=
+  PrecyclicObject.hom_ext fun n ↦ precyclicBar.hom_ext fun a ↦ by
+    simp only [PrecyclicObject.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+      precyclicBarMap_app_tprod, precyclicBarMatrixTrace.app_tprod, map_sum]
+    rw [← Fintype.sum_prod_type', ← (Equiv.arrowProdEquivProdArrow _ _ _).sum_comp]
+    simp [Equiv.arrowProdEquivProdArrow]
+
+variable {R A ι} in
+/-- Let `f'` be a homomorphism to matrices indexed by `κ` which is `f` on a set of indices, given by
+an injection `ε : ι → κ`, and whose rows at the other indices vanish. Then `f` and `f'` have the
+same generalized trace. -/
+lemma precyclicBarMap_comp_precyclicBarMatrixTrace_eq_of_injective {κ : Type} [Fintype κ]
+    {B : Type v} [NonUnitalRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+    (f : A →ₙₐ[R] Matrix ι ι B) (f' : A →ₙₐ[R] Matrix κ κ B) {ε : ι → κ}
+    (hε : Function.Injective ε) (h : ∀ a i j, f' a (ε i) (ε j) = f a i j)
+    (h₀ : ∀ a, ∀ p ∉ Set.range ε, ∀ q, f' a p q = 0) :
+    precyclicBarMap f' ≫ precyclicBarMatrixTrace R B κ =
+      precyclicBarMap f ≫ precyclicBarMatrixTrace R B ι :=
+  PrecyclicObject.hom_ext fun n ↦ precyclicBar.hom_ext fun a ↦ by
+    simp only [PrecyclicObject.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+      precyclicBarMap_app_tprod, precyclicBarMatrixTrace.app_tprod, Function.comp_apply]
+    refine (Fintype.sum_of_injective (ε ∘ ·) hε.comp_left _ _ (fun p hp ↦ ?_) fun p ↦ ?_).symm
+    · -- A path of indices leaving the range of `ε` meets a vanishing row.
+      obtain ⟨j, hj⟩ : ∃ j, p j ∉ Set.range ε := by
+        by_contra! hp'
+        choose q hq using hp'
+        exact hp ⟨q, funext hq⟩
+      exact (tprod R).map_coord_zero j (h₀ _ _ hj _)
+    · simp only [Function.comp_apply, h]
 
 /-- On Hochschild homology in degree zero, the generalized trace is the map
 `M_ι(A) / [M_ι(A), M_ι(A)] → A / [A, A]` induced by the trace of matrices. If `A` is unital and
