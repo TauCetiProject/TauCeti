@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Switching
 
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
+import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.GaussianInequality
 import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.SimonLieb
 
 /-!
@@ -30,6 +31,8 @@ not both zero, with probability `tanh J ^ 2`.
 For `Λ = {o}` and `y ≠ o` the Simon–Lieb inequality bounds `⟨σ_o σ_y⟩` by
 `∑_{v ≠ o} J_{ov} ⟨σ_v σ_y⟩`. On two sites this is `tanh J ≤ J` for `J ≥ 0`, which is false
 for `J < 0`: the coupling has to be ferromagnetic.
+
+The Lebowitz inequality for the sites `0, 0, 1, 1` is `1 ≤ 1 + 2 tanh J ^ 2`.
 -/
 
 public section
@@ -168,5 +171,20 @@ example (J : Sym2 (Fin 2) → ℝ) (hJ : 0 ≤ J s(0, 1)) : Real.tanh (J s(0, 1)
   rw [IsingBlock.integral_mul_gibbsMeasure_fin_two] at h
   simpa [hc, integral_mul_gibbsMeasure_rademacherMeasure,
     (sourcePartitionFunction_empty_pos _).ne'] using h
+
+/-- The Lebowitz inequality for the sites `0, 0, 1, 1` is `1 ≤ 1 + 2 tanh J ^ 2`. -/
+example (J : Sym2 (Fin 2) → ℝ) (hJ : 0 ≤ J s(0, 1)) :
+    1 ≤ 1 + 2 * Real.tanh (J s(0, 1)) ^ 2 := by
+  have hJ' (e : Edge (Fin 2)) : 0 ≤ J e := by rwa [Unique.eq_default e, default_edge_val]
+  have h := integral_mul_mul_mul_gibbsMeasure_rademacherMeasure_le hJ' 0 0 1 1
+  have hself (x : Fin 2) : ∫ σ, σ x * σ x ∂gibbsMeasure J rademacherMeasure = 1 := by
+    simp [integral_mul_gibbsMeasure_rademacherMeasure, (sourcePartitionFunction_empty_pos J).ne']
+  have hone : ∫ σ, σ 0 * σ 0 * σ 1 * σ 1 ∂gibbsMeasure J rademacherMeasure = 1 := by
+    rw [← hself 0]
+    refine integral_congr_ae ((ae_gibbsMeasure_rademacherMeasure_sq_eq_one J).mono fun σ hσ ↦ ?_)
+    dsimp only
+    rw [mul_assoc, ← sq (σ 1), hσ, mul_one]
+  rw [hone, hself, hself, IsingBlock.integral_mul_gibbsMeasure_fin_two] at h
+  linarith
 
 end TauCeti.Examples.RandomCurrent

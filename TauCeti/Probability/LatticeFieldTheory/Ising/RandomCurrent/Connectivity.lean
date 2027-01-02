@@ -31,6 +31,9 @@ currents with sources `D` is positive, that is, when the correlation `⟨σ_D⟩
   current with sources `{x} ∆ {y}` joins `x` to `y` (`reachable_of_sources_eq`), and a current
   admits a subcurrent with these sources exactly when it joins `x` to `y`
   (`mem_subcurrentEvent_symmDiff_iff`).
+* `measure_univ_le_sum_measure_subcurrentEvent`: if a random current almost surely has the sources
+  `A` and lies below a random current `n`, then for `x ∈ A` the probabilities that `n` joins `x` to
+  `y`, for the other points `y` of `A`, add up to at least `1`.
 * `exists_boundary_edge_of_reachable`: a path in a current from a site of `Λ` to a site off `Λ`
   leaves `Λ` through a pair `{u, v}` after a path inside `Λ`.
 * `sourcePartitionFunction_pos_iff`: `0 < Z_D` exactly when `D` has an even number of points in
@@ -46,7 +49,7 @@ public section
 
 noncomputable section
 
-open Finset
+open MeasureTheory Finset
 open scoped symmDiff
 
 namespace TauCeti.LatticeFieldTheory
@@ -186,6 +189,19 @@ theorem mem_subcurrentEvent_symmDiff_iff {n : Current V} {x y : V} :
     ext z
     simp only [mem_sources, Nat.odd_iff]
     rw [← sum_nat_mod]
+
+/-- Let `m` and `n` be random currents with `m ≤ n` almost surely, such that `m` almost surely has
+the sources `A`, and let `x ∈ A`. As `m` joins `x` to another source, the measures of the events
+that `n` joins `x` to `y`, for `y ∈ A` other than `x`, add up to at least the total mass. -/
+theorem measure_univ_le_sum_measure_subcurrentEvent {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {m n : Ω → Current V} {A : Finset V} (hm : ∀ᵐ ω ∂μ, sources (m ω) = A)
+    (hmn : ∀ᵐ ω ∂μ, m ω ≤ n ω) {x : V} (hx : x ∈ A) :
+    μ Set.univ ≤ ∑ y ∈ A.erase x, μ {ω | n ω ∈ subcurrentEvent ({x} ∆ {y})} := by
+  refine le_trans (measure_mono_ae ?_) (measure_biUnion_finset_le _ _)
+  filter_upwards [hm, hmn] with ω hω hle _
+  obtain ⟨y, hy, hyx, hr⟩ := exists_mem_sources_reachable (hω ▸ hx)
+  exact Set.mem_biUnion (mem_coe.2 (mem_erase.2 ⟨hyx, hω ▸ hy⟩))
+    (mem_subcurrentEvent_symmDiff_iff.2 (hr.mono (currentGraph_monotone hle)))
 
 /-- A set with an even number of points in every connected component of a graph is the set of
 sources of a current carried by the edges of the graph. -/

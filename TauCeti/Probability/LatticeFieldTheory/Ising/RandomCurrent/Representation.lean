@@ -182,9 +182,7 @@ theorem integral_mul_gibbsMeasure_rademacherMeasure (J : Sym2 V → ℝ) (x y : 
       sourcePartitionFunction J ({x} ∆ {y}) / sourcePartitionFunction J ∅ := by
   rw [← integral_prod_gibbsMeasure_rademacherMeasure]
   refine integral_congr_ae ?_
-  filter_upwards [ae_gibbsMeasure_rademacherMeasure_mem_range J] with σ ⟨s, hs⟩
-  have hsq (z : V) : σ z ^ 2 = 1 := by
-    rcases Int.units_eq_one_or (s z) with h | h <;> simp [← hs, h]
+  filter_upwards [ae_gibbsMeasure_rademacherMeasure_sq_eq_one J] with σ hsq
   rw [prod_symmDiff _ fun z _ ↦ hsq z, prod_singleton, prod_singleton]
 
 /-! ### Ferromagnetic couplings -/

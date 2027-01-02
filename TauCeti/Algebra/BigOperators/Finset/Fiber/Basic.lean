@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Ring.Parity
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Data.Fintype.BigOperators
@@ -45,6 +46,8 @@ for the fibre sums over the range holds for the fibre sum over every value of th
 * `TauCeti.prod_pow_card_filter_eq_prod_comp`, `TauCeti.sum_card_filter_nsmul_eq_sum_comp`: for
   `g` mapping `s` into `t`, `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the
   size of the fibre of `g` over `j`.
+* `TauCeti.prod_comp_eq_prod_filter_odd`: `∏ i ∈ s, f (g i)` is the product of `f k` over the `k`
+  that `g` takes an odd number of times on `s`, when `f (g i) ^ 2 = 1` on `s`.
 * `TauCeti.sum_smul_eq_sum_smul_sum_filter`: a linear combination `∑ i ∈ s, c i • v i` is the
   sum, over the coefficients `a` in any `t` containing them, of `a` times the sum of the `v i` with
   coefficient `a`.
@@ -137,6 +140,20 @@ theorem prod_pow_card_filter_eq_prod_comp {ι κ M : Type*} [DecidableEq κ] [Co
     ∏ j ∈ t, f j ^ #{i ∈ s | g i = j} = ∏ i ∈ s, f (g i) := by
   simp_rw [← prod_const]
   exact prod_fiberwise_of_maps_to' h f
+
+/-- A product of involutions along a family `g` of indices is the product over the indices that
+occur an odd number of times in the family, because equal factors cancel in pairs. -/
+theorem prod_comp_eq_prod_filter_odd {ι κ M : Type*} [DecidableEq κ] [CommMonoid M]
+    {s : Finset ι} {g : ι → κ} {f : κ → M} (hsq : ∀ i ∈ s, f (g i) ^ 2 = 1) :
+    ∏ i ∈ s, f (g i) = ∏ k ∈ s.image g with Odd (#{i ∈ s | g i = k}), f k := by
+  rw [prod_comp, prod_filter]
+  refine prod_congr rfl fun k hk ↦ ?_
+  obtain ⟨i, hi, rfl⟩ := mem_image.1 hk
+  split_ifs with h
+  · obtain ⟨m, hm⟩ := h
+    simp [hm, pow_succ, pow_mul, hsq i hi]
+  · obtain ⟨m, hm⟩ := (Nat.not_odd_iff_even.1 h).two_dvd
+    rw [hm, pow_mul, hsq i hi, one_pow]
 
 /-- **Grouping a linear combination by its coefficients.** If `c` maps `s` into `t`, then
 `∑ i ∈ s, c i • v i` is the sum over `a ∈ t` of `a` times the sum of the `v i` with coefficient

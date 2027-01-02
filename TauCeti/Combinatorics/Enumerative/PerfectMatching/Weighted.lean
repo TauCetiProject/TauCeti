@@ -22,6 +22,9 @@ which groups matchings by the partner and the matching on the remaining vertices
 This recurrence is the combinatorial step in Wick's formula: an edge carries the covariance
 of its two positions, and contracting one position removes it together with its partner.
 `Sym2.lift` turns a symmetric covariance function into the unordered-pair weights used here.
+If a correlation is only bounded by the sum of its contractions, and the weights of the pairs of
+distinct vertices are nonnegative, it is bounded by the sum over matchings
+(`le_sum_prod_edgeFinset`); this gives the Gaussian inequality for Ising spins.
 -/
 
 public section
@@ -248,5 +251,40 @@ theorem sum_prod_edgeFinset_eq_sum_mul_sum [CommSemiring R] (w : Sym2 α → R) 
   apply sum_congr rfl
   intro E _
   simp only [partnerEquiv_symm_apply, prod_edgeFinset_extend]
+
+/-- **Comparison with a sum over matchings.** Let `w` be an edge weight that is nonnegative on the
+pairs of distinct vertices, and let `G` be a function of finite sets of vertices with `G ∅ ≤ 1`.
+If every nonempty set `s` has a vertex `a` with
+`G s ≤ ∑_{b ∈ s, b ≠ a} w s(a, b) * G (s \ {a, b})`, then `G` of the set of all vertices is at most
+the sum of the weights of the perfect matchings. This is the inequality form of the recurrence
+`sum_prod_edgeFinset_eq_sum_mul_sum`. -/
+theorem le_sum_prod_edgeFinset [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    {w : Sym2 α → R} (hw : ∀ e, ¬ e.IsDiag → 0 ≤ w e) (G : Finset α → R) (h₀ : G ∅ ≤ 1)
+    (h : ∀ s : Finset α, s.Nonempty →
+      ∃ a ∈ s, G s ≤ ∑ b ∈ s.erase a, w s(a, b) * G ((s.erase a).erase b)) :
+    G univ ≤ ∑ D : PerfectMatching α, ∏ e ∈ D.edgeFinset, w e := by
+  induction hn : Fintype.card α using Nat.strong_induction_on generalizing α with
+  | _ n ih =>
+    rcases isEmpty_or_nonempty α with hα | hα
+    · simpa [univ_eq_empty, edgeFinset_def] using h₀
+    obtain ⟨a, -, ha⟩ := h univ univ_nonempty
+    rw [sum_prod_edgeFinset_eq_sum_mul_sum w a]
+    refine ha.trans ?_
+    rw [sum_subtype (p := (· ≠ a)) (univ.erase a) (by simp)]
+    refine sum_le_sum fun b _ ↦ mul_le_mul_of_nonneg_left ?_ (hw _ (by simpa using b.property.symm))
+    let i : {x : α // x ≠ a ∧ x ≠ b.val} ↪ α := .subtype _
+    have hi : (univ.erase a).erase b.val = univ.map i := by
+      ext x
+      simp [i, and_comm]
+    rw [hi]
+    refine ih _ (hn ▸ Fintype.card_subtype_lt (x := a) (by simp))
+      (w := fun e ↦ w (e.map Subtype.val))
+      (fun e he ↦ hw _ (by rwa [Sym2.isDiag_map Subtype.val_injective]))
+      (fun s ↦ G (s.map i)) (by simpa using h₀) (fun s hs ↦ ?_) rfl
+    obtain ⟨_, hmem, hle⟩ := h (s.map i) hs.map
+    obtain ⟨c, hc, rfl⟩ := mem_map.1 hmem
+    refine ⟨c, hc, hle.trans_eq ?_⟩
+    simp only [← map_erase, sum_map]
+    simp only [i, Sym2.map_mk, Function.Embedding.subtype_apply]
 
 end TauCeti.PerfectMatching
