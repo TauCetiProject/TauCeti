@@ -61,7 +61,8 @@ avoiding the chosen classes, so this is Delsarte's linear-programming bound on t
   some generalizations*, J. Combin. Inform. System Sci. 3 (1978), 134–152, for the identification
   of `ϑ′` with Delsarte's bound.
 * C. Bachoc, D. C. Gijswijt, A. Schrijver and F. Vallentin, *Invariant semidefinite programs*,
-  arXiv:1007.2905, §4.1, for the Hamming scheme.
+  arXiv:1007.2905, §4.1, for the symmetry reduction of `ϑ′` to Delsarte's linear program
+  for binary codes; the Bose–Mesner construction here does this for every symmetric scheme.
 -/
 
 public section
