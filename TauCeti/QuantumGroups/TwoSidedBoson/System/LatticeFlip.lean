@@ -46,6 +46,8 @@ In all of them the parameters are images of elements of `𝔪`.
 * `TauCeti.BosonSystem.E_mem_smul_lattice_or`, `TauCeti.BosonSystem.flipE_mem_smul_lattice_or`: the
   raising operators on the classes.
 * `TauCeti.BosonSystem.exists_sub_stringVec_mem`: the classes as members of strings.
+* `TauCeti.BosonSystem.E_mem_wordLattice`, `TauCeti.BosonSystem.flipE_mem_wordLattice`: the sum of
+  the lattices of all degrees is stable under the raising operators.
 
 ## References
 
@@ -662,6 +664,38 @@ theorem F_flipF_sub_mem_or (hx : x ∈ S.classes A β) :
         maximalIdeal A • S.lattice A (β + single i 1 + single i 1) := by
   simpa only [lattice_flip hpA, sup_idem] using
     F_flipF_classes hpA (fun γ _ => isCrystalAt hpA γ) rfl rfl hx
+
+/-! ### The lattice of all words -/
+
+/-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`, which
+acts on `V` through `K`. Then the words in the operators `Fᵢ` of all degrees and the words in the
+operators `Fᵢ'` of all degrees span the same lattice. -/
+theorem wordLattice_flip : wordLattice A S.flip.F S.flip.u = wordLattice A S.F S.u := by
+  simp only [← iSup_contentWordLattice, lattice_flip hpA]
+
+/-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`, which
+acts on `V` through `K`. Then the lattice of all words is stable under the raising operators
+`Eᵢ`. -/
+theorem E_mem_wordLattice (hx : x ∈ wordLattice A S.F S.u) : S.E i x ∈ wordLattice A S.F S.u := by
+  have h : wordLattice A S.F S.u ≤ (wordLattice A S.F S.u).comap ((S.E i).restrictScalars A) := by
+    rw [← iSup_contentWordLattice]
+    refine iSup_le fun β y hy => ?_
+    rw [iSup_contentWordLattice, Submodule.mem_comap, LinearMap.restrictScalars_apply]
+    by_cases hi : β i = 0
+    · rw [E_eq_zero_of_apply_eq_zero hi (mem_piece_of_mem_lattice hy)]
+      exact zero_mem _
+    · rw [← Finsupp.sub_add_single_one_cancel hi] at hy
+      exact contentWordLattice_le_wordLattice _ (E_mem_lattice hpA i hy)
+  simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using h hx
+
+/-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`, which
+acts on `V` through `K`. Then the lattice of all words is stable under the raising operators
+`Eᵢ'`. -/
+theorem flipE_mem_wordLattice (hx : x ∈ wordLattice A S.F S.u) :
+    S.flipE i x ∈ wordLattice A S.F S.u := by
+  rw [← wordLattice_flip hpA] at hx ⊢
+  rw [← flip_E]
+  exact E_mem_wordLattice (param_flip_mem hpA) i hx
 
 end BosonSystem
 
