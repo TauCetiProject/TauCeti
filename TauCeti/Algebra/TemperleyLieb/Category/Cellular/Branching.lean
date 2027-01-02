@@ -8,12 +8,13 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 import TauCeti.Algebra.TemperleyLieb.Category.Augmentation
+import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Restrict
 import TauCeti.Algebra.TemperleyLieb.Category.CornerDrag
 import TauCeti.Algebra.TemperleyLieb.Category.EpiMono
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
+import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
 import TauCeti.Algebra.TemperleyLieb.Category.Rigid
 import TauCeti.CategoryTheory.Monoidal.Epi
-import TauCeti.Combinatorics.PlanarMatching.CornerDrag
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 
 /-!
@@ -71,105 +72,122 @@ namespace HalfDiagram
 
 variable {n k : ℕ}
 
-/-- A string-surjective diagram without circles is glued from its bottom half and the identity. -/
-private theorem exists_mk_glue_id_eq {D : TLDiagram n k} (h : D.through = k)
-    (hc : D.circles = 0) : ∃ t : HalfDiagram n k, ⟨t.glue (HalfDiagram.id k), 0⟩ = D := by
-  refine ⟨⟨D.bottomHalf.val, D.bottomHalf.property.1, D.bottomHalf.property.2.trans h⟩,
-    TLDiagram.ext_halves ?_ ?_ hc.symm⟩
-  · rw [HalfDiagram.bottomHalf_glue_val]
-  · rw [HalfDiagram.topHalf_glue_val, HalfDiagram.id_val, HalfDiagram.val_eq_one_iff.mpr h]
+/-- The matchings of `n + k` points with `k` through strands, by their bottom halves: the top half
+is the identity. -/
+private def throughIdEquiv (n k : ℕ) :
+    {x : PlanarMatching (n + k) // (TLDiagram.mk x 0).through = k} ≃ HalfDiagram n k :=
+  (PlanarMatching.throughEquivHalfDiagrams n k k).trans (Equiv.prodUnique _ _)
 
-private theorem mk_glue_id_injective :
-    Function.Injective fun t : HalfDiagram n k ↦
-      (⟨t.glue (HalfDiagram.id k), 0⟩ : TLDiagram n k) := fun s t h ↦ by
-  have := TLDiagram.bottomHalf_val_eq_of_matching_eq (congrArg TLDiagram.matching h)
-  rw [HalfDiagram.bottomHalf_glue_val, HalfDiagram.bottomHalf_glue_val] at this
-  exact Subtype.ext this
+private theorem throughIdEquiv_symm_apply_val (t : HalfDiagram n k) :
+    ((throughIdEquiv n k).symm t).val = t.glue (HalfDiagram.id k) :=
+  (PlanarMatching.throughEquivHalfDiagrams_symm_apply_val _).trans
+    (congrArg t.glue (Subsingleton.elim _ _))
 
-/-- A diagram gives an epimorphism over `ℤ` only if all its top points lie on through strands. -/
-private theorem through_eq_of_epi {D : TLDiagram n k}
-    (h : Epi ((TLCat.linearize ℤ 1).map (TLDiagCat.Hom.mk D : TLDiagCat.of n ⟶ .of k))) :
-    D.through = k :=
-  (TLCat.epi_linearize_map_iff.1 h).1
+private theorem throughIdEquiv_glue_id
+    (x : {x : PlanarMatching (n + k) // (TLDiagram.mk x 0).through = k}) :
+    (throughIdEquiv n k x).glue (HalfDiagram.id k) = x.val := by
+  rw [← throughIdEquiv_symm_apply_val, Equiv.symm_apply_apply]
 
-private theorem epi_linearize_map_half (t : HalfDiagram n k) :
-    Epi ((TLCat.linearize ℤ 1).map
-      (TLDiagCat.Hom.mk ⟨t.glue (HalfDiagram.id k), 0⟩ : TLDiagCat.of n ⟶ .of k)) :=
-  TLCat.epi_linearize_map_iff.2 ⟨t.through_glue _, by simp⟩
-
-private theorem through_tensor_id_one (t : HalfDiagram n k) :
-    (TLDiagram.tensor ⟨t.glue (HalfDiagram.id k), 0⟩ (TLDiagram.id 1)).through = k + 1 := by
-  have := epi_linearize_map_half t
-  refine through_eq_of_epi ?_
-  have h := TLCat.linearize_map_whiskerRight (R := ℤ) (δ := 1)
-    (TLDiagCat.Hom.mk ⟨t.glue (HalfDiagram.id k), 0⟩ : TLDiagCat.of n ⟶ .of k) (.of 1)
-  exact h ▸ inferInstanceAs (Epi ((TLCat.linearize ℤ 1).map _ ▷ TLCat.of 1))
-
+-- A basis diagram over `ℤ` is an epimorphism exactly when all its top points lie on through
+-- strands. So dragging the last of them to the bottom leaves as many through strands as top points.
 private theorem through_dragRight_symm (t : HalfDiagram n (k + 1)) :
-    ((TLDiagram.dragRight n k).symm ⟨t.glue (HalfDiagram.id (k + 1)), 0⟩).through = k := by
-  have := epi_linearize_map_half t
-  refine through_eq_of_epi ?_
-  have h := TLCat.dragRight_symm_linearize_map (R := ℤ) (δ := 1) n k
-    (TLDiagCat.Hom.mk ⟨t.glue (HalfDiagram.id (k + 1)), 0⟩ : TLDiagCat.of n ⟶ .of (k + 1))
+    (TLDiagram.mk ((TLDiagram.dragRight n k).symm
+      ⟨t.glue (HalfDiagram.id (k + 1)), 0⟩).matching 0).through = k := by
+  have : Epi (TLCat.diagBasis (.of n : TLCat ℤ 1) (.of (k + 1))
+      (t.glue (HalfDiagram.id (k + 1)))) :=
+    TLCat.epi_diagBasis_of_through_eq (t.through_glue _)
+  refine (TLCat.epi_diagBasis_iff (R := ℤ) (δ := 1) (X := .of (n + 1)) (Y := .of k)).1 ?_
+  have h := TLCat.dragRight_symm_diagBasis (R := ℤ) (δ := 1) n k (t.glue (HalfDiagram.id (k + 1)))
   rw [TLCat.dragRight_symm_apply] at h
+  rw [TLDiagram.matching_dragRight_symm]
   exact h ▸ inferInstance
 
-/- The bijections `lastDefectEquiv` and `lastArcEquiv` describe a half-diagram by the partners of
-its points. Below, the new half-diagrams are needed as string-surjective diagrams, a tensor product
-with a strand and a dragged corner, which are morphisms in `TLCat`. So they are defined by these
-diagrams, and no partner is computed. -/
+/-- A half-diagram with a new last defect is the old one with a straight strand on the right. -/
+private theorem lastDefectEquiv_symm_glue_id (t : HalfDiagram n k) :
+    ((lastDefectEquiv n k).symm t).val.glue (HalfDiagram.id (k + 1)) =
+      (TLDiagram.tensor ⟨t.glue (HalfDiagram.id k), 0⟩ (TLDiagram.id 1)).matching := by
+  rw [← TLDiagram.mk_glue_lastDefectEquiv_symm]
+  exact congrArg _ (Subsingleton.elim _ _)
 
-/-- The half-diagram `t` with a new last point that is a defect. -/
-private noncomputable def addDefect (t : HalfDiagram n k) : HalfDiagram (n + 1) (k + 1) :=
-  (exists_mk_glue_id_eq (through_tensor_id_one t) (by simp)).choose
-
-private theorem mk_addDefect_glue_id (t : HalfDiagram n k) :
-    (⟨t.addDefect.glue (HalfDiagram.id (k + 1)), 0⟩ : TLDiagram (n + 1) (k + 1)) =
-      TLDiagram.tensor ⟨t.glue (HalfDiagram.id k), 0⟩ (TLDiagram.id 1) :=
-  (exists_mk_glue_id_eq (through_tensor_id_one t) (by simp)).choose_spec
-
-/-- The half-diagram `t` with a new last point, joined to its last defect. -/
-private noncomputable def addArc (t : HalfDiagram n (k + 1)) : HalfDiagram (n + 1) k :=
-  (exists_mk_glue_id_eq (through_dragRight_symm t) (by simp)).choose
-
-private theorem mk_addArc_glue_id (t : HalfDiagram n (k + 1)) :
-    (⟨t.addArc.glue (HalfDiagram.id k), 0⟩ : TLDiagram (n + 1) k) =
-      (TLDiagram.dragRight n k).symm ⟨t.glue (HalfDiagram.id (k + 1)), 0⟩ :=
-  (exists_mk_glue_id_eq (through_dragRight_symm t) (by simp)).choose_spec
-
-private theorem addDefect_injective : Function.Injective (addDefect (n := n) (k := k)) :=
-  fun s t h ↦ mk_glue_id_injective <| (TLDiagram.tensor_left_inj (TLDiagram.id 1)).1 <| by
-    rw [← mk_addDefect_glue_id, ← mk_addDefect_glue_id, h]
-
-private theorem addArc_injective : Function.Injective (addArc (n := n) (k := k)) :=
-  fun s t h ↦ mk_glue_id_injective <| (TLDiagram.dragRight n k).symm.injective <| by
-    rw [← mk_addArc_glue_id, ← mk_addArc_glue_id, h]
-
-private theorem addDefect_ne_addArc (s : HalfDiagram n k) (t : HalfDiagram n (k + 2)) :
-    s.addDefect ≠ t.addArc := fun h ↦ by
-  -- Otherwise `t` factors through `k` points.
-  have h₁ : (⟨t.glue (HalfDiagram.id (k + 2)), 0⟩ : TLDiagram n (k + 2)) =
-      TLDiagram.comp ⟨s.glue (HalfDiagram.id k), 0⟩ ((TLDiagram.id k).tensor TLDiagram.cup) := by
-    apply (TLDiagram.dragRight n (k + 1)).symm.injective
-    rw [TLDiagram.dragRight_symm_comp, ← TLDiagram.dragRight_id, Equiv.symm_apply_apply,
-      TLDiagram.comp_id, ← mk_addArc_glue_id, ← h, mk_addDefect_glue_id]
-  have h₂ := congrArg TLDiagram.through h₁
-  rw [HalfDiagram.through_glue] at h₂
-  have h₃ := h₂.trans_le ((TLDiagram.through_comp_le_left _ _).trans (TLDiagram.through_le_top _))
-  omega
+/-- A half-diagram whose last defect is joined to a new last point is the old one with its last top
+point dragged to the bottom. -/
+private theorem lastArcEquiv_symm_glue_id (t : HalfDiagram n (k + 1)) :
+    ((lastArcEquiv n k).symm t).val.glue (HalfDiagram.id k) =
+      ((TLDiagram.dragRight n k).symm ⟨t.glue (HalfDiagram.id (k + 1)), 0⟩).matching := by
+  let G : PlanarMatching (n + (k + 1)) := t.glue (HalfDiagram.id (k + 1))
+  let D : HalfDiagram (n + 1) k := throughIdEquiv (n + 1) k ⟨_, through_dragRight_symm t⟩
+  have hG : D.glue (HalfDiagram.id k) = PlanarMatching.cast (Nat.add_right_comm n 1 k).symm G :=
+    (throughIdEquiv_glue_id _).trans (TLDiagram.matching_dragRight_symm _)
+  -- The partners in `t` and in `D` are those in `G`, cut after `n` and after `n + 1` points.
+  have ht (i : Fin n) : (t.val i : ℕ) = if (G.val.val (i.castAdd (k + 1)) : ℕ) < n then
+      (G.val.val (i.castAdd (k + 1)) : ℕ) else i := by
+    rw [← t.bottomHalf_glue_val (HalfDiagram.id (k + 1)) (c := 0), TLDiagram.bottomHalf_apply,
+      apply_dite Fin.val, dite_eq_ite]
+  have hD (i : Fin (n + 1)) : (D.val i : ℕ) = if (G.val.val ⟨i, by omega⟩ : ℕ) < n + 1 then
+      (G.val.val ⟨i, by omega⟩ : ℕ) else i := by
+    have h := congrArg Fin.val
+      (TLDiagram.bottomHalf_apply ⟨D.glue (HalfDiagram.id k), 0⟩ i)
+    rw [bottomHalf_glue_val, apply_dite Fin.val, dite_eq_ite, hG] at h
+    dsimp only at h
+    have e : ((PlanarMatching.cast (Nat.add_right_comm n 1 k).symm G).val.val (i.castAdd k) : ℕ) =
+        G.val.val ⟨i, by omega⟩ := PlanarMatching.coe_cast_val_apply_mk _ _ _ _
+    rw [e] at h
+    exact h.trans (congrArg (fun m : ℕ ↦ if (G.val.val ⟨i, by omega⟩ : ℕ) < n + 1 then m else i) e)
+  have hn : (G.val.val ⟨n, by omega⟩ : ℕ) < n := by
+    have h := glue_apply_top t (HalfDiagram.id (k + 1)) (Fin.last k)
+    rw [dite_eq_left (HalfDiagram.id_apply _ _)] at h
+    have e : (⟨n, by omega⟩ : Fin (n + (k + 1))) =
+        ⟨n + (k + 1) - 1 - Fin.last k, by omega⟩ := Fin.ext (by simp)
+    rw [e, h, Fin.val_castAdd]
+    exact Fin.isLt _
+  have h : D.val (Fin.last n) ≠ Fin.last n := fun h ↦ by
+    have h₁ := hD (Fin.last n)
+    rw [h] at h₁
+    simp only [Fin.val_last] at h₁
+    split_ifs at h₁ <;> omega
+  have hDt : lastArcEquiv n k ⟨D, h⟩ = t := by
+    ext i
+    have h₁ := hD i.castSucc
+    have h₂ := ht i
+    have h₃ : (G.val.val ⟨i.castSucc, by omega⟩ : ℕ) = G.val.val (i.castAdd (k + 1)) := rfl
+    rw [h₃, Fin.val_castSucc] at h₁
+    by_cases hi : D.val i.castSucc = Fin.last n
+    · have hi' : (D.val (Fin.last n)).castPred h = i := Fin.castSucc_injective _ <| by
+        rw [Fin.castSucc_castPred, ← hi, (Equiv.Perm.isHalfDiagram_iff.1 D.property.1).1]
+      have h₄ := lastArcEquiv_apply_castPred ⟨D, h⟩
+      rw [hi'] at h₄
+      rw [h₄, h₂]
+      rw [hi, Fin.val_last] at h₁
+      split_ifs at h₁ ⊢ <;> omega
+    · have h₄ := congrArg Fin.val (lastArcEquiv_apply_castSucc ⟨D, h⟩ hi)
+      rw [Fin.val_castSucc] at h₄
+      have h₅ : (D.val i.castSucc : ℕ) ≠ n := fun h ↦ hi (Fin.ext h)
+      rw [h₄, h₂]
+      split_ifs at h₁ ⊢ <;> omega
+  rw [(Equiv.symm_apply_eq _).2 hDt.symm]
+  exact throughIdEquiv_glue_id _
 
 /-- Half-diagrams without defects on `n + 1` points, by the partner of the last point. -/
-private noncomputable def branchZero (n : ℕ) : HalfDiagram n 1 ≃ HalfDiagram (n + 1) 0 :=
-  Equiv.ofBijective addArc <| (Fintype.bijective_iff_injective_and_card _).2
-    ⟨addArc_injective, by rw [card_halfDiagram, card_halfDiagram, halfCount_succ_zero]⟩
+private def branchZero (n : ℕ) : HalfDiagram n 1 ≃ HalfDiagram (n + 1) 0 :=
+  (lastArcEquiv n 0).symm.trans <| Equiv.subtypeUnivEquiv fun D ↦
+    Finset.filter_eq_empty_iff.mp (Finset.card_eq_zero.mp D.property.2) (Finset.mem_univ _)
+
+private theorem branchZero_apply (t : HalfDiagram n 1) :
+    branchZero n t = ((lastArcEquiv n 0).symm t).val :=
+  (rfl)
 
 /-- Half-diagrams with `k + 1` defects on `n + 1` points, by the last point. -/
-private noncomputable def branchSucc (n k : ℕ) :
+private def branchSucc (n k : ℕ) :
     HalfDiagram n k ⊕ HalfDiagram n (k + 2) ≃ HalfDiagram (n + 1) (k + 1) :=
-  Equiv.ofBijective (Sum.elim addDefect addArc) <| (Fintype.bijective_iff_injective_and_card _).2
-    ⟨addDefect_injective.sumElim addArc_injective addDefect_ne_addArc, by
-      rw [Fintype.card_sum, card_halfDiagram, card_halfDiagram, card_halfDiagram,
-        halfCount_succ_succ]⟩
+  ((lastDefectEquiv n k).symm.sumCongr (lastArcEquiv n (k + 1)).symm).trans (Equiv.sumCompl _)
+
+private theorem branchSucc_inl (t : HalfDiagram n k) :
+    branchSucc n k (.inl t) = ((lastDefectEquiv n k).symm t).val :=
+  (rfl)
+
+private theorem branchSucc_inr (t : HalfDiagram n (k + 2)) :
+    branchSucc n k (.inr t) = ((lastArcEquiv n (k + 1)).symm t).val :=
+  (rfl)
 
 end HalfDiagram
 
@@ -206,160 +224,87 @@ theorem map_halfGram {S : Type*} [CommRing S] (φ : R →+* S) (n k : ℕ) :
   ext t u
   rw [Matrix.map_apply, halfGram_apply, halfGram_apply, apply_ite φ, map_pow, map_zero]
 
+/-- The Gram matrix of the cell with `k` through strands is the matrix of the cell form on
+half-diagrams. -/
+theorem _root_.TauCeti.TLAlg.gramMatrix_cellularBasis_eq_halfGram (k : Fin (n + 1)) :
+    (TLAlg.cellularBasis R δ n).gramMatrix k = halfGram δ n k := by
+  ext t u
+  rw [TLAlg.gramMatrix_cellularBasis, halfGram_apply]
+
+/-- A new last defect of both half-diagrams does not change their entry. -/
+private theorem halfGram_lastDefectEquiv_symm (t u : HalfDiagram n k) :
+    halfGram δ (n + 1) (k + 1) ((HalfDiagram.lastDefectEquiv n k).symm t).val
+        ((HalfDiagram.lastDefectEquiv n k).symm u).val = halfGram δ n k t u := by
+  have h := TLAlg.gramMatrix_cellularBasis_lastDefectEquiv_symm (R := R) (δ := δ)
+    ⟨k, Nat.lt_succ_of_le t.defects_le⟩ t u
+  rw [TLAlg.gramMatrix_cellularBasis_eq_halfGram, TLAlg.gramMatrix_cellularBasis_eq_halfGram] at h
+  exact h
+
 variable (δ) in
 /-- A half-diagram, read as a string-surjective diagram. -/
 private noncomputable def halfHom (t : HalfDiagram n k) : (of n : TLCat R δ) ⟶ of k :=
   diagBasis (of n) (of k) (t.glue (HalfDiagram.id k))
 
-/-- The coefficient of the identity diagram. -/
-private def idCoeff (g : (of k : TLCat R δ) ⟶ of k) : R := g.coeff (PlanarMatching.nested k)
-
-private theorem idCoeff_smul (r : R) (g : (of k : TLCat R δ) ⟶ of k) :
-    idCoeff (r • g) = r * idCoeff g := by
-  simp [idCoeff]
-
-private theorem idCoeff_comp (f g : (of k : TLCat R δ) ⟶ of k) :
-    idCoeff (f ≫ g) = idCoeff f * idCoeff g :=
-  coeff_comp_nested f g
-
-/-- The coefficient of the identity in an endomorphism diagram: a power of `δ` if all strands go
-through, and zero otherwise. -/
-private theorem idCoeff_linearize_map (D : TLDiagram k k) :
-    idCoeff ((linearize R δ).map (TLDiagCat.Hom.mk D : TLDiagCat.of k ⟶ .of k)) =
-      if D.through = k then δ ^ D.circles else 0 := by
-  classical
-  rw [idCoeff, linearize_map, coeff_smul, smul_apply, smul_eq_mul]
-  refine (congrArg (δ ^ D.circles * ·) ((DFunLike.congr_fun (coeff_diagBasis (R := R) (δ := δ)
-    (X := of k) (Y := of k) D.matching) _).trans (Finsupp.single_apply))).trans ?_
-  by_cases h : D.through = k
-  · exact (congrArg (δ ^ D.circles * ·)
-      (ite_eq_left (TLDiagram.matching_eq_nested_of_through_eq h).symm)).trans
-        ((mul_one _).trans (ite_eq_left h).symm)
-  · exact (congrArg (δ ^ D.circles * ·) (ite_eq_right fun e ↦
-      h (TLDiagram.matching_eq_nested_iff_through_eq.1 e.symm))).trans
-        ((mul_zero _).trans (ite_eq_right h).symm)
-
-private theorem idCoeff_jonesWenzlHom (k : ℕ) : idCoeff (jonesWenzlHom δ k) = 1 := by
-  rw [idCoeff, ← asHom_toTLAlg_jonesWenzl, ← TLAlg.aug_apply, TLAlg.aug_toTLAlg,
-    TemperleyLieb.aug_jonesWenzl]
-
-private theorem idCoeff_dagger (g : (of k : TLCat R δ) ⟶ of k) :
-    idCoeff (dagger g) = idCoeff g := by
-  induction g using hom_induction with
-  | zero => rw [← zero_smul R (𝟙 (of k)), dagger_smul_eq_smul_dagger, idCoeff_smul, idCoeff_smul,
-      zero_mul, zero_mul]
-  | add f g hf hg =>
-    rw [DaggerPreadditive.dagger_add]
-    simpa [idCoeff] using congrArg₂ (· + ·) hf hg
-  | smul r f hf => rw [dagger_smul_eq_smul_dagger, idCoeff_smul, idCoeff_smul, hf]
-  | basis x =>
-    rw [diagBasis_eq_linearize_map, dagger_eq_verticalReflectHom, verticalReflectHom_linearize_map]
-    refine (idCoeff_linearize_map _).trans ((idCoeff_linearize_map _).trans ?_).symm
-    simp only [TLDiagram.through_verticalReflect, TLDiagram.circles_verticalReflect]
-
-private theorem jonesWenzlHom_comp_eq_idCoeff (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
+/-- The Jones–Wenzl projection absorbs an endomorphism after it, up to the coefficient of the
+identity diagram. -/
+private theorem jonesWenzlHom_comp_eq_coeff_smul (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
     (g : (of k : TLCat R δ) ⟶ of k) :
-    jonesWenzlHom δ k ≫ g = idCoeff g • jonesWenzlHom δ k := by
-  have h₁ := jonesWenzlHom_comp h g
-  have h₂ := congrArg idCoeff h₁
-  rw [idCoeff_comp, idCoeff_smul, idCoeff_jonesWenzlHom, one_mul, mul_one] at h₂
-  rw [h₁, h₂]
-
-private theorem comp_jonesWenzlHom_eq_idCoeff (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
-    (g : (of k : TLCat R δ) ⟶ of k) :
-    g ≫ jonesWenzlHom δ k = idCoeff g • jonesWenzlHom δ k := by
-  have h₁ := comp_jonesWenzlHom h g
-  have h₂ := congrArg idCoeff h₁
-  rw [idCoeff_comp, idCoeff_smul, idCoeff_jonesWenzlHom, mul_one, mul_one] at h₂
-  rw [h₁, h₂]
-
-/-- The Jones–Wenzl projection is fixed by the vertical reflection. -/
-private theorem dagger_jonesWenzlHom (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j)) :
-    dagger (jonesWenzlHom δ k) = jonesWenzlHom δ k := by
-  have h₁ := jonesWenzlHom_comp_eq_idCoeff h (dagger (jonesWenzlHom δ k))
-  rw [idCoeff_dagger, idCoeff_jonesWenzlHom, one_smul] at h₁
-  have h₂ := congrArg dagger h₁
-  rw [dagger_comp, dagger_dagger] at h₂
-  exact h₂.symm.trans h₁
-
-private theorem dagger_cap : dagger (cap : (of 2 : TLCat R δ) ⟶ of 0) = cup := by
-  rw [← linearize_map_cap, ← linearize_map_cup]
-  exact (verticalReflectHom_linearize_map 2 0 TLDiagCat.cap).trans
-    (congrArg (linearize R δ).map (TLDiagCat.hom_ext (by simp)))
-
-private theorem dagger_fusionCap (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsUnit (qInt R δ j)) :
-    dagger (fusionCap δ k) = fusionCup δ k := by
-  rw [fusionCap_def, fusionCup_def, dagger_comp, DaggerMonoidalCategory.dagger_whiskerRight,
-    dagger_jonesWenzlHom h]
-  exact congrArg (· ≫ jonesWenzlHom δ (k + 1) ▷ of 1)
-    ((DaggerMonoidalCategory.dagger_whiskerLeft _ cap).trans
-      (congrArg (of k ◁ ·) dagger_cap))
+    jonesWenzlHom δ k ≫ g = g.coeff (PlanarMatching.nested k) • jonesWenzlHom δ k := by
+  rw [jonesWenzlHom_comp h, TemperleyLieb.aug_presentedTLEquiv_symm]
 
 variable (R δ n k) in
 /-- The cell form on all morphisms from `n` to `k` points: the coefficient of the identity in the
 closure `dagger y ≫ x`. -/
 private noncomputable def closureForm : LinearMap.BilinForm R ((of n : TLCat R δ) ⟶ of k) :=
-  LinearMap.mk₂ R (fun x y ↦ idCoeff (dagger y ≫ x))
-    (fun x x' y ↦ by simp [idCoeff]) (fun r x y ↦ by simp [idCoeff])
-    (fun x y y' ↦ by simp [idCoeff, DaggerPreadditive.dagger_add])
-    (fun r x y ↦ by simp [idCoeff])
+  LinearMap.mk₂ R (fun x y ↦ (dagger y ≫ x).coeff (PlanarMatching.nested k))
+    (fun x x' y ↦ by simp) (fun r x y ↦ by simp)
+    (fun x y y' ↦ by simp [DaggerPreadditive.dagger_add])
+    (fun r x y ↦ by simp)
 
 private theorem closureForm_apply (x y : (of n : TLCat R δ) ⟶ of k) :
-    closureForm R δ n k x y = idCoeff (dagger y ≫ x) :=
+    closureForm R δ n k x y = (dagger y ≫ x).coeff (PlanarMatching.nested k) :=
   LinearMap.mk₂_apply _ _ _ _
 
 private theorem halfGram_eq_closureForm (t u : HalfDiagram n k) :
     halfGram δ n k t u = closureForm R δ n k (halfHom δ t) (halfHom δ u) := by
   rw [closureForm_apply, halfHom, halfHom, dagger_diagBasis_glue, diagBasis_eq_linearize_map,
     diagBasis_eq_linearize_map]
-  exact (halfGram_apply t u).trans (((congrArg idCoeff
-    ((linearize R δ).map_comp (TLDiagCat.Hom.mk ⟨(HalfDiagram.id k).glue u, 0⟩ :
-      TLDiagCat.of k ⟶ .of n) (TLDiagCat.Hom.mk ⟨t.glue (HalfDiagram.id k), 0⟩)).symm).trans
-    (idCoeff_linearize_map _)).symm)
+  have h := coeff_linearize_map_nested (R := R) (δ := δ)
+    ((TLDiagCat.Hom.mk ⟨(HalfDiagram.id k).glue u, 0⟩ : TLDiagCat.of k ⟶ .of n) ≫
+      TLDiagCat.Hom.mk ⟨t.glue (HalfDiagram.id k), 0⟩)
+  rw [Functor.map_comp, TLDiagCat.diagram_comp] at h
+  exact (halfGram_apply t u).trans h.symm
 
 /-- The cell form does not change when both morphisms are followed by the Jones–Wenzl projection. -/
-private theorem closureForm_comp_jonesWenzlHom (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
-    (x y : (of n : TLCat R δ) ⟶ of k) :
+private theorem closureForm_comp_jonesWenzlHom (x y : (of n : TLCat R δ) ⟶ of k) :
     closureForm R δ n k (x ≫ jonesWenzlHom δ k) (y ≫ jonesWenzlHom δ k) =
       closureForm R δ n k x y := by
-  rw [closureForm_apply, closureForm_apply, dagger_comp, dagger_jonesWenzlHom h, Category.assoc,
-    idCoeff_comp, ← Category.assoc, idCoeff_comp, idCoeff_jonesWenzlHom, one_mul, mul_one]
+  have hc {X : TLCat R δ} (f g : X ⟶ X) := coeff_comp_nested f g
+  rw [closureForm_apply, closureForm_apply, dagger_comp,
+    dagger_eq_verticalReflectHom (jonesWenzlHom δ k), verticalReflectHom_jonesWenzlHom,
+    Category.assoc, hc, ← Category.assoc, hc, coeff_jonesWenzlHom_nested, one_mul, mul_one]
 
 /-! ### The two kinds of half-diagrams as morphisms -/
 
-private theorem halfHom_addDefect (t : HalfDiagram n k) :
-    halfHom δ t.addDefect = halfHom δ t ▷ of 1 := by
+private theorem halfHom_lastDefectEquiv_symm (t : HalfDiagram n k) :
+    halfHom δ ((HalfDiagram.lastDefectEquiv n k).symm t).val = halfHom δ t ▷ of 1 := by
   rw [halfHom, halfHom, diagBasis_whiskerRight]
   exact congrArg (diagBasis (of (n + 1) : TLCat R δ) (of (k + 1)))
-    (congrArg TLDiagram.matching t.mk_addDefect_glue_id)
+    t.lastDefectEquiv_symm_glue_id
 
-private theorem halfHom_addArc (t : HalfDiagram n (k + 1)) :
-    halfHom δ t.addArc =
+private theorem halfHom_lastArcEquiv_symm (t : HalfDiagram n (k + 1)) :
+    halfHom δ ((HalfDiagram.lastArcEquiv n k).symm t).val =
       halfHom δ t ▷ of 1 ≫ (of k ◁ cap : (of (k + 2) : TLCat R δ) ⟶ of k) := by
-  have h₁ : halfHom δ t.addArc = (dragRight n k).symm (halfHom δ t) := by
+  have h₁ : halfHom δ ((HalfDiagram.lastArcEquiv n k).symm t).val =
+      (dragRight n k).symm (halfHom δ t) := by
     rw [halfHom, halfHom, dragRight_symm_diagBasis]
     exact congrArg (diagBasis (of (n + 1) : TLCat R δ) (of k))
-      ((congrArg TLDiagram.matching t.mk_addArc_glue_id).trans
-        (TLDiagram.matching_dragRight_symm _))
+      (t.lastArcEquiv_symm_glue_id.trans (TLDiagram.matching_dragRight_symm _))
   rw [h₁, dragRight_symm_apply, rightUnitor_hom, eqToHom_refl]
   -- The identity passes through `of k ⊗ of 0`, which is `of k` by definition.
   exact congrArg (halfHom δ t ▷ of 1 ≫ ·) (Category.comp_id _)
 
 /-! ### The change of basis -/
-
-/-- A diagram that does not have `k` through strands factors through fewer than `k` points, of the
-same parity. -/
-private theorem exists_comp_eq_diagBasis {x : PlanarMatching (m + k)}
-    (hx : (⟨x, 0⟩ : TLDiagram m k).through ≠ k) :
-    ∃ (j : ℕ) (a : (of m : TLCat R δ) ⟶ of j) (b : (of j : TLCat R δ) ⟶ of k),
-      j < k ∧ Even (k - j) ∧ a ≫ b = diagBasis (of m) (of k) x := by
-  set D : TLDiagram m k := ⟨x, 0⟩
-  refine ⟨D.through, (linearize R δ).map (TLDiagCat.Hom.mk D.surjFactor : TLDiagCat.of m ⟶ .of _),
-    (linearize R δ).map (TLDiagCat.Hom.mk D.injFactor : TLDiagCat.of _ ⟶ .of k),
-    lt_of_le_of_ne D.through_le_top hx, D.even_top_sub_through, ?_⟩
-  refine ((linearize R δ).map_comp _ _).symm.trans ?_
-  exact (congrArg (fun E ↦ (linearize R δ).map (TLDiagCat.Hom.mk E : TLDiagCat.of m ⟶ .of k))
-    D.surjFactor_comp_injFactor).trans (diagBasis_eq_linearize_map (X := of m) (Y := of k) x).symm
 
 variable (R δ n k) in
 /-- The span of the half-diagrams ending in a defect, followed by the Jones–Wenzl projection. -/
@@ -381,15 +326,47 @@ private theorem whiskerRight_comp_mem_defectSpan
     exact Submodule.smul_mem _ r hf
   | basis x =>
     by_cases hx : (⟨x, 0⟩ : TLDiagram n k).through = k
-    · obtain ⟨t, ht⟩ := HalfDiagram.exists_mk_glue_id_eq hx rfl
-      refine Submodule.subset_span ⟨t, ?_⟩
+    · refine Submodule.subset_span ⟨HalfDiagram.throughIdEquiv n k ⟨x, hx⟩, ?_⟩
       exact congrArg (fun y ↦ (diagBasis (of n : TLCat R δ) (of k) y) ▷ of 1 ≫
-        jonesWenzlHom δ (k + 1)) (congrArg TLDiagram.matching ht)
-    · obtain ⟨j, a, b, hj, -, hab⟩ := exists_comp_eq_diagBasis (R := R) (δ := δ) hx
-      have h₀ : (b ▷ of 1 : (of (j + 1) : TLCat R δ) ⟶ of (k + 1)) ≫ jonesWenzlHom δ (k + 1) = 0 :=
-        comp_jonesWenzlHom_eq_zero h (Nat.add_lt_add_right hj 1) _
+        jonesWenzlHom δ (k + 1)) (HalfDiagram.throughIdEquiv_glue_id ⟨x, hx⟩)
+    · -- The diagram factors through its through strands, of which there are fewer than `k`.
+      let D : TLDiagram n k := ⟨x, 0⟩
+      let b : (of D.through : TLCat R δ) ⟶ of k :=
+        diagBasis _ _ ((HalfDiagram.id D.through).glue D.topHalf)
+      have hab : diagBasis (of n) (of D.through) (D.bottomHalf.glue (HalfDiagram.id D.through)) ≫
+          b = diagBasis (of n) (of k) x := by
+        rw [diagBasis_glue_id_comp_diagBasis_id_glue, TLDiagram.glue_bottomHalf_topHalf]
+      have h₀ : (b ▷ of 1 : (of (D.through + 1) : TLCat R δ) ⟶ of (k + 1)) ≫
+          jonesWenzlHom δ (k + 1) = 0 :=
+        comp_jonesWenzlHom_eq_zero h
+          (Nat.add_lt_add_right (lt_of_le_of_ne D.through_le_top hx) 1) _
       rw [← hab, comp_whiskerRight, Category.assoc]
-      exact (congrArg (a ▷ of 1 ≫ ·) h₀).trans Limits.comp_zero ▸ Submodule.zero_mem _
+      exact (congrArg (_ ▷ of 1 ≫ ·) h₀).trans Limits.comp_zero ▸ Submodule.zero_mem _
+
+/-- A morphism that factors through fewer than `k + 2` points, followed by the last cap and by the
+Jones–Wenzl projection, is a combination of half-diagrams ending in a defect. -/
+private theorem comp_whiskerRight_comp_cap_mem
+    (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsUnit (qInt R δ j)) {j : ℕ} (hj : j < k + 2)
+    (y : (of n : TLCat R δ) ⟶ of j) (b : (of j : TLCat R δ) ⟶ of (k + 2)) :
+    ((y ≫ b) ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
+      jonesWenzlHom δ (k + 1) : (of (n + 1) : TLCat R δ) ⟶ _) ∈ defectSpan R δ n k := by
+  let c : (of (j + 1) : TLCat R δ) ⟶ of (k + 1) :=
+    b ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1))
+  have e : ((y ≫ b) ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
+      jonesWenzlHom δ (k + 1) : (of (n + 1) : TLCat R δ) ⟶ _) =
+        y ▷ of 1 ≫ c ≫ jonesWenzlHom δ (k + 1) := by
+    rw [comp_whiskerRight]
+    exact (Category.assoc _ _ _).trans (congrArg (y ▷ of 1 ≫ ·) (Category.assoc _ _ _).symm)
+  rw [e]
+  obtain hlt | rfl | rfl : j < k ∨ j = k ∨ j = k + 1 := by omega
+  · exact (congrArg (y ▷ of 1 ≫ ·) (comp_jonesWenzlHom_eq_zero h (by omega) c)).trans
+      Limits.comp_zero ▸ Submodule.zero_mem _
+  · refine ((congrArg (y ▷ of 1 ≫ ·) ((comp_jonesWenzlHom h c).trans (congrArg (· • _)
+      (TemperleyLieb.aug_presentedTLEquiv_symm _)))).trans (Linear.comp_smul _ _ _ _ _ _)) ▸ ?_
+    exact Submodule.smul_mem _ _ (whiskerRight_comp_mem_defectSpan h y)
+  · -- There is no nonzero morphism from `k + 1` to `k + 2` points.
+    have hb : b = 0 := hom_eq_zero_of_not_even (by simp only [Nat.even_iff]; omega) b
+    simp [c, hb]
 
 /-- Up to half-diagrams ending in a defect, an endomorphism inserted before the last cap acts by its
 coefficient at the identity. -/
@@ -398,51 +375,32 @@ private theorem comp_whiskerRight_comp_cap_sub_mem
     (g : (of (k + 2) : TLCat R δ) ⟶ of (k + 2)) :
     ((x ≫ g) ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
         jonesWenzlHom δ (k + 1) -
-      idCoeff g • (x ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
-        jonesWenzlHom δ (k + 1)) : (of (n + 1) : TLCat R δ) ⟶ _) ∈ defectSpan R δ n k := by
-  induction g using hom_induction with
-  | zero => simp [idCoeff]
-  | add f g hf hg =>
-    convert add_mem hf hg using 1
-    simp only [idCoeff, coeff_add, add_apply, add_smul, Preadditive.comp_add,
-      MonoidalPreadditive.add_whiskerRight, Preadditive.add_comp]
-    abel
-  | smul r f hf =>
-    convert Submodule.smul_mem _ r hf using 1
-    simp only [idCoeff_smul, mul_smul, Linear.comp_smul, MonoidalLinear.smul_whiskerRight,
-      Linear.smul_comp, smul_sub]
-  | basis y =>
-    by_cases hy : (⟨y, 0⟩ : TLDiagram (k + 2) (k + 2)).through = k + 2
-    · obtain rfl : y = PlanarMatching.nested (k + 2) :=
-        TLDiagram.matching_eq_nested_of_through_eq (D := ⟨y, 0⟩) hy
-      have hid : idCoeff (𝟙 (of (k + 2) : TLCat R δ)) = 1 := by simp [idCoeff]
-      rw [← id_eq_diagBasis (of (k + 2)), hid, one_smul, Category.comp_id, sub_self]
-      exact Submodule.zero_mem _
-    · obtain ⟨j, a, b, hj, hjk, hab⟩ := exists_comp_eq_diagBasis (R := R) (δ := δ) hy
-      have h₀ : idCoeff (diagBasis (of (k + 2) : TLCat R δ) (of (k + 2)) y) = 0 := by
-        rw [diagBasis_eq_linearize_map]
-        exact (idCoeff_linearize_map _).trans (ite_eq_right hy)
-      rw [h₀, zero_smul, sub_zero, ← hab]
-      have e : ((x ≫ a ≫ b) ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
-          jonesWenzlHom δ (k + 1) : (of (n + 1) : TLCat R δ) ⟶ _) = (x ≫ a) ▷ of 1 ≫
-            b ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
-              jonesWenzlHom δ (k + 1) := by
-        rw [← Category.assoc x, comp_whiskerRight]
-        exact Category.assoc _ _ _
-      let c : (of (j + 1) : TLCat R δ) ⟶ of (k + 1) :=
-        b ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1))
-      have hc : (b ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
-          jonesWenzlHom δ (k + 1) : (of (j + 1) : TLCat R δ) ⟶ _) =
-          c ≫ jonesWenzlHom δ (k + 1) := (Category.assoc _ _ _).symm
-      obtain hlt | rfl : j < k ∨ j = k := by grind
-      · have h₁ := hc.trans (comp_jonesWenzlHom_eq_zero h (by omega) c)
-        refine (congrArg (· ∈ defectSpan R δ n k) (e.trans
-          ((congrArg ((x ≫ a) ▷ of 1 ≫ ·) h₁).trans Limits.comp_zero))).mpr ?_
-        exact Submodule.zero_mem _
-      · have h₁ := hc.trans (comp_jonesWenzlHom_eq_idCoeff h c)
-        refine (congrArg (· ∈ defectSpan R δ n j) (e.trans
-          ((congrArg ((x ≫ a) ▷ of 1 ≫ ·) h₁).trans (Linear.comp_smul _ _ _ _ _ _)))).mpr ?_
-        exact Submodule.smul_mem _ _ (whiskerRight_comp_mem_defectSpan h (x ≫ a))
+      g.coeff (PlanarMatching.nested (k + 2)) •
+        (x ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
+          jonesWenzlHom δ (k + 1)) : (of (n + 1) : TLCat R δ) ⟶ _) ∈ defectSpan R δ n k := by
+  let L : ((of (k + 2) : TLCat R δ) ⟶ of (k + 2)) →+ ((of (n + 1) : TLCat R δ) ⟶ of (k + 1)) :=
+    AddMonoidHom.mk' (fun g ↦ (x ≫ g) ▷ of 1 ≫
+      (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫ jonesWenzlHom δ (k + 1))
+      fun f g ↦ by
+        rw [Preadditive.comp_add, MonoidalPreadditive.add_whiskerRight]
+        exact Preadditive.add_comp _ _ _ _ _ _
+  have hle := (ObjectProperty.factorIdeal_hom_le_iff (P := fun Z : TLCat R δ ↦ Z.as < k + 2)
+    (S := (defectSpan R δ n k).toAddSubgroup.comap L)).2 fun {Z} hZ i p ↦ by
+      have := comp_whiskerRight_comp_cap_mem h hZ (x ≫ i) p
+      rw [Category.assoc] at this
+      exact this
+  have hmem : L (g - g.coeff (PlanarMatching.nested (k + 2)) • 𝟙 _) ∈ defectSpan R δ n k :=
+    hle (sub_coeff_nested_smul_id_mem_factorIdeal g)
+  have he : L (g.coeff (PlanarMatching.nested (k + 2)) • 𝟙 _) =
+      g.coeff (PlanarMatching.nested (k + 2)) • (x ▷ of 1 ≫
+        (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫ jonesWenzlHom δ (k + 1)) := by
+    refine (congrArg (fun y : (of n : TLCat R δ) ⟶ of (k + 2) ↦ y ▷ of 1 ≫
+      (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫ jonesWenzlHom δ (k + 1))
+      ((Linear.comp_smul _ _ _ _ _ _).trans (congrArg (_ • ·) (Category.comp_id x)))).trans ?_
+    rw [MonoidalLinear.smul_whiskerRight]
+    exact Linear.smul_comp _ _ _ _ _ _
+  rw [map_sub, he] at hmem
+  exact hmem
 
 /-- The half-diagrams on `n + 1` points, with the Jones–Wenzl projection inserted before the last
 cap of those whose last point is not a defect. -/
@@ -459,13 +417,13 @@ private theorem exists_newVector_eq_sum (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsU
       ∑ s, c s • (halfHom δ s ▷ of 1 ≫ jonesWenzlHom δ (k + 1) :
         (of (n + 1) : TLCat R δ) ⟶ of (k + 1)) =
       halfHom δ t ▷ of 1 ≫ fusionCap δ (k + 1) -
-        halfHom δ t.addArc ≫ jonesWenzlHom δ (k + 1) := by
+        halfHom δ (HalfDiagram.branchSucc n k (.inr t)) ≫ jonesWenzlHom δ (k + 1) := by
     refine (Submodule.mem_span_range_iff_exists_fun R).1 ?_
     have hmem := comp_whiskerRight_comp_cap_sub_mem h (halfHom δ t) (jonesWenzlHom δ (k + 2))
-    rw [idCoeff_jonesWenzlHom, one_smul] at hmem
+    rw [coeff_jonesWenzlHom_nested, one_smul] at hmem
     have e₁ : fusionCap δ (k + 1) = jonesWenzlHom δ (k + 2) ▷ of 1 ≫
         (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫ jonesWenzlHom δ (k + 1) := by
-      rw [← fusionCap_comp_jonesWenzlHom h, fusionCap_def]
+      rw [← fusionCap_comp_jonesWenzlHom (isUnit_qInt_of_le (Nat.sub_le _ _) h), fusionCap_def]
       exact Category.assoc _ _ _
     have e₂ : halfHom δ t ▷ of 1 ≫ fusionCap δ (k + 1) =
         (halfHom δ t ≫ jonesWenzlHom δ (k + 2)) ▷ of 1 ≫
@@ -473,9 +431,10 @@ private theorem exists_newVector_eq_sum (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsU
             jonesWenzlHom δ (k + 1) := by
       rw [e₁, comp_whiskerRight]
       exact (Category.assoc _ _ _).symm
-    have e₃ : halfHom δ t.addArc ≫ jonesWenzlHom δ (k + 1) = halfHom δ t ▷ of 1 ≫
-        (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫ jonesWenzlHom δ (k + 1) := by
-      rw [halfHom_addArc]
+    have e₃ : halfHom δ (HalfDiagram.branchSucc n k (.inr t)) ≫ jonesWenzlHom δ (k + 1) =
+        halfHom δ t ▷ of 1 ≫ (of (k + 1) ◁ cap : (of (k + 3) : TLCat R δ) ⟶ of (k + 1)) ≫
+          jonesWenzlHom δ (k + 1) := by
+      rw [HalfDiagram.branchSucc_inr, halfHom_lastArcEquiv_symm]
       exact Category.assoc _ _ _
     rw [e₂, e₃]
     exact hmem
@@ -483,12 +442,11 @@ private theorem exists_newVector_eq_sum (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsU
   refine ⟨Matrix.of fun s t ↦ C t s, fun i ↦ ?_⟩
   rw [Fintype.sum_sum_type]
   obtain s | t := i
-  · simp [newVector, HalfDiagram.branchSucc, Matrix.one_apply, halfHom_addDefect]
+  · simp [newVector, HalfDiagram.branchSucc_inl, Matrix.one_apply, halfHom_lastDefectEquiv_symm]
   · have := hC t
-    simp only [newVector, HalfDiagram.branchSucc, Sum.elim_inr, Sum.elim_inl,
-      Equiv.ofBijective_apply, Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂,
-      Matrix.of_apply, Matrix.one_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true, halfHom_addDefect]
+    simp only [newVector, HalfDiagram.branchSucc_inl, Sum.elim_inr, Matrix.fromBlocks_apply₁₂,
+      Matrix.fromBlocks_apply₂₂, Matrix.of_apply, Matrix.one_apply, ite_smul, one_smul, zero_smul,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true, halfHom_lastDefectEquiv_symm]
     rw [this, sub_add_cancel]
 
 /-! ### The Gram matrix of the new vectors -/
@@ -497,34 +455,18 @@ private theorem exists_newVector_eq_sum (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsU
 the coefficient at the identity. -/
 private theorem fusionCup_comp_whiskerRight (h : ∀ j ∈ Finset.Icc 1 (k + 1), IsUnit (qInt R δ j))
     (g : (of (k + 1) : TLCat R δ) ⟶ of (k + 1)) :
-    fusionCup δ k ≫ g ▷ of 1 = idCoeff g • fusionCup δ k := by
-  rw [fusionCup_def, Category.assoc, ← comp_whiskerRight, jonesWenzlHom_comp_eq_idCoeff h,
+    fusionCup δ k ≫ g ▷ of 1 = g.coeff (PlanarMatching.nested (k + 1)) • fusionCup δ k := by
+  rw [fusionCup_def, Category.assoc, ← comp_whiskerRight, jonesWenzlHom_comp_eq_coeff_smul h,
     MonoidalLinear.smul_whiskerRight, Linear.comp_smul]
-
-private theorem idCoeff_whiskerRight (h : ∀ j ∈ Finset.Icc 1 k, IsUnit (qInt R δ j))
-    (g : (of k : TLCat R δ) ⟶ of k) :
-    idCoeff (g ▷ of 1 : (of (k + 1) : TLCat R δ) ⟶ of (k + 1)) = idCoeff g := by
-  have hf := jonesWenzlHom_comp_jonesWenzlHom_whiskerRight h
-  have h₁ : jonesWenzlHom δ (k + 1) ≫ (g ▷ of 1 : (of (k + 1) : TLCat R δ) ⟶ of (k + 1)) =
-      idCoeff g • jonesWenzlHom δ (k + 1) := by
-    conv_lhs => rw [← hf]
-    conv_rhs => rw [← hf]
-    rw [Category.assoc]
-    refine (congrArg (jonesWenzlHom δ (k + 1) ≫ ·) ((comp_whiskerRight _ _ (of 1)).symm.trans
-      ((congrArg (· ▷ of 1) (jonesWenzlHom_comp_eq_idCoeff h g)).trans
-        (MonoidalLinear.smul_whiskerRight _ _ _)))).trans ?_
-    exact Linear.comp_smul _ _ _ _ _ _
-  have h₂ := congrArg idCoeff h₁
-  rwa [idCoeff_comp, idCoeff_smul, idCoeff_jonesWenzlHom, one_mul, mul_one] at h₂
 
 /-- The form of two morphisms with a straight strand on the right, followed by `p` and `q`. -/
 private theorem closureForm_whiskerRight_comp {j l : ℕ} (x : (of n : TLCat R δ) ⟶ of j)
     (y : (of n : TLCat R δ) ⟶ of l) (p : (of j ⊗ of 1 : TLCat R δ) ⟶ of k)
     (q : (of l ⊗ of 1 : TLCat R δ) ⟶ of k) :
     closureForm R δ (n + 1) k (x ▷ of 1 ≫ p) (y ▷ of 1 ≫ q) =
-      idCoeff (dagger q ≫ (dagger y ≫ x) ▷ of 1 ≫ p) := by
+      (dagger q ≫ (dagger y ≫ x) ▷ of 1 ≫ p).coeff (PlanarMatching.nested k) := by
   rw [closureForm_apply]
-  refine congrArg idCoeff ?_
+  refine congrArg (fun g : (of k : TLCat R δ) ⟶ of k ↦ g.coeff (PlanarMatching.nested k)) ?_
   rw [comp_whiskerRight, ← DaggerMonoidalCategory.dagger_whiskerRight, Category.assoc]
   exact (congrArg (· ≫ x ▷ of 1 ≫ p) (dagger_comp (y ▷ of 1) q)).trans (Category.assoc _ _ _)
 
@@ -532,22 +474,19 @@ private theorem closureForm_newVector (h : ∀ j ∈ Finset.Icc 1 (k + 2), IsUni
     Matrix.of (fun i j ↦ closureForm R δ (n + 1) (k + 1) (newVector i) (newVector j)) =
       Matrix.fromBlocks (halfGram δ n k) 0 0
         ((qInt R δ (k + 3) * Ring.inverse (qInt R δ (k + 2))) • halfGram δ n (k + 2)) := by
-  have hk₁ : ∀ j ∈ Finset.Icc 1 (k + 1), IsUnit (qInt R δ j) := isUnit_qInt_of_le (by omega) h
   ext (s | t) (s' | t')
   · -- Two half-diagrams ending in a defect.
-    refine (closureForm_comp_jonesWenzlHom hk₁ _ _).trans ?_
-    rw [Matrix.fromBlocks_apply₁₁, halfGram_eq_closureForm, closureForm_apply, closureForm_apply]
-    refine Eq.trans ?_ (idCoeff_whiskerRight (isUnit_qInt_of_le (by omega) h) _)
-    exact congrArg idCoeff ((congrArg (· ≫ halfHom δ s ▷ of 1)
-      (DaggerMonoidalCategory.dagger_whiskerRight _ _)).trans (comp_whiskerRight _ _ _).symm)
+    refine (closureForm_comp_jonesWenzlHom _ _).trans ?_
+    rw [← halfHom_lastDefectEquiv_symm, ← halfHom_lastDefectEquiv_symm, ← halfGram_eq_closureForm,
+      halfGram_lastDefectEquiv_symm, Matrix.fromBlocks_apply₁₁]
   · -- A half-diagram ending in a defect and one with the projection inserted.
     refine (closureForm_whiskerRight_comp _ _ _ _).trans ?_
     have h₀ : fusionCup δ (k + 1) ≫ (dagger (halfHom δ t') ≫ halfHom δ s) ▷ of 1 = 0 := by
       rw [fusionCup_def, Category.assoc, ← comp_whiskerRight,
         jonesWenzlHom_comp_eq_zero h (by omega), MonoidalPreadditive.zero_whiskerRight,
         Limits.comp_zero]
-    rw [dagger_fusionCap h, ← Category.assoc, h₀, Limits.zero_comp]
-    simp [idCoeff]
+    rw [dagger_fusionCap, ← Category.assoc, h₀, Limits.zero_comp]
+    simp
   · -- The same two in the other order.
     refine (closureForm_whiskerRight_comp _ _ _ _).trans ?_
     have h₀ : (dagger (halfHom δ s') ≫ halfHom δ t) ▷ of 1 ≫ fusionCap δ (k + 1) = 0 := by
@@ -555,13 +494,15 @@ private theorem closureForm_newVector (h : ∀ j ∈ Finset.Icc 1 (k + 2), IsUni
         comp_jonesWenzlHom_eq_zero h (by omega), MonoidalPreadditive.zero_whiskerRight,
         Limits.zero_comp]
     rw [h₀, Limits.comp_zero]
-    simp [idCoeff]
+    simp
   · -- Two half-diagrams with the projection inserted.
     refine (closureForm_whiskerRight_comp _ _ _ _).trans ?_
-    rw [dagger_fusionCap h, ← Category.assoc, fusionCup_comp_whiskerRight h, Linear.smul_comp,
-      fusionCup_comp_fusionCap h, idCoeff_smul, idCoeff_smul, idCoeff_jonesWenzlHom,
-      Matrix.fromBlocks_apply₂₂, Matrix.smul_apply, halfGram_eq_closureForm, closureForm_apply,
-      smul_eq_mul, mul_one, mul_comm]
+    rw [dagger_fusionCap, ← Category.assoc, fusionCup_comp_whiskerRight h, Linear.smul_comp,
+      fusionCup_comp_fusionCap h, coeff_smul, smul_apply, coeff_smul, smul_apply,
+      coeff_jonesWenzlHom_nested, Matrix.fromBlocks_apply₂₂, Matrix.smul_apply,
+      halfGram_eq_closureForm, closureForm_apply]
+    simp only [smul_eq_mul, mul_one]
+    exact mul_comm _ _
 
 /-! ### The recursion -/
 
@@ -575,20 +516,23 @@ theorem det_halfGram_succ_zero (n : ℕ) :
   congr 1
   ext t u
   rw [Matrix.submatrix_apply, Matrix.smul_apply, smul_eq_mul, halfGram_eq_closureForm,
-    halfGram_eq_closureForm, HalfDiagram.branchZero, Equiv.ofBijective_apply,
-    Equiv.ofBijective_apply, halfHom_addArc, halfHom_addArc]
+    halfGram_eq_closureForm, HalfDiagram.branchZero_apply, HalfDiagram.branchZero_apply,
+    halfHom_lastArcEquiv_symm, halfHom_lastArcEquiv_symm]
   refine (closureForm_whiskerRight_comp _ _ _ _).trans ?_
   rw [closureForm_apply, end_one_eq_smul_id (dagger (halfHom δ u) ≫ halfHom δ t)]
   have hd : dagger (of 0 ◁ cap : (of 2 : TLCat R δ) ⟶ of 0) = of 0 ◁ cup :=
-    (DaggerMonoidalCategory.dagger_whiskerLeft _ cap).trans (congrArg (of 0 ◁ ·) dagger_cap)
-  have hc : idCoeff ((of 0 ◁ cup : (of 0 : TLCat R δ) ⟶ of 2) ≫ of 0 ◁ cap) = δ := by
-    rw [whiskerLeft_cup_comp_whiskerLeft_cap, idCoeff_smul]
-    simp [idCoeff]
+    (DaggerMonoidalCategory.dagger_whiskerLeft _ cap).trans (congrArg (of 0 ◁ ·)
+      ((dagger_eq_verticalReflectHom _).trans verticalReflectHom_cap))
+  have hc : ((of 0 ◁ cup : (of 0 : TLCat R δ) ⟶ of 2) ≫ of 0 ◁ cap).coeff
+      (PlanarMatching.nested 0) = δ := by
+    rw [whiskerLeft_cup_comp_whiskerLeft_cap]
+    simp
   rw [MonoidalLinear.smul_whiskerRight, id_whiskerRight, Linear.smul_comp, hd, Linear.comp_smul,
-    idCoeff_smul]
-  refine (congrArg (_ * idCoeff ·) (congrArg (of 0 ◁ cup ≫ ·) (Category.id_comp _))).trans ?_
+    coeff_smul, smul_apply, smul_eq_mul]
+  refine (congrArg (fun g : (of 0 : TLCat R δ) ⟶ of 0 ↦
+    _ * g.coeff (PlanarMatching.nested 0))
+    (congrArg (of 0 ◁ cup ≫ ·) (Category.id_comp _))).trans ?_
   rw [hc, mul_comm, ← end_one_eq_smul_id]
-  rfl
 
 /-- The recursion for the Gram determinants with defects, when `[1], …, [k + 2]` are units, so that
 the Jones–Wenzl projection on `k + 2` strands exists. In `TauCeti.TLCat.det_halfGram_succ_succ` only
@@ -607,7 +551,7 @@ theorem det_halfGram_succ_succ_of_forall_isUnit (n : ℕ)
       ← Matrix.det_submatrix_equiv_self (HalfDiagram.branchSucc n k) (halfGram δ (n + 1) (k + 1))]
     congr 1
     ext i j
-    rw [Matrix.of_apply, closureForm_comp_jonesWenzlHom hk₁, Matrix.submatrix_apply,
+    rw [Matrix.of_apply, closureForm_comp_jonesWenzlHom, Matrix.submatrix_apply,
       halfGram_eq_closureForm]
   -- The change of basis is unitriangular.
   have hW : (closureForm R δ (n + 1) (k + 1)).gramDet newVector =
@@ -618,18 +562,5 @@ theorem det_halfGram_succ_succ_of_forall_isUnit (n : ℕ)
     Matrix.det_smul, card_halfDiagram]
 
 end TLCat
-
-namespace TLAlg
-
-variable {R : Type u} [CommRing R] {δ : R} {n : ℕ}
-
-/-- The Gram matrix of the cell with `k` through strands is the matrix of the cell form on
-half-diagrams. -/
-theorem gramMatrix_cellularBasis_eq_halfGram (k : Fin (n + 1)) :
-    (cellularBasis R δ n).gramMatrix k = TLCat.halfGram δ n k := by
-  ext t u
-  rw [gramMatrix_cellularBasis, TLCat.halfGram_apply]
-
-end TLAlg
 
 end TauCeti

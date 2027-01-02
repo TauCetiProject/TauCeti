@@ -54,6 +54,8 @@ passes through both forms, lemmas are therefore applied as terms.
   `[1], …, [n + 1]` are units.
 * `TauCeti.TLCat.jonesWenzlHom_whiskerRight_eq_add`:
   `f_(n+1) ⊗ 1 = ([n + 1] / [n + 2]) p ≫ i + f_(n+2)`.
+* `TauCeti.TLCat.dagger_fusionCap`, `TauCeti.TLCat.dagger_fusionCup`: vertical reflection exchanges
+  `p` and `i`.
 * `TauCeti.TLCat.clebschGordanIsBilimit`: the bicone is a bilimit.
 
 ## References
@@ -98,6 +100,19 @@ theorem fusionCup_def (n : ℕ) :
     fusionCup δ n =
       (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ jonesWenzlHom δ (n + 1) ▷ of 1 :=
   (rfl)
+
+/-- The vertical reflection of `p` is `i`, at every loop value. -/
+theorem dagger_fusionCap (n : ℕ) : dagger (fusionCap δ n) = fusionCup δ n := by
+  have hcap : dagger (cap : (of 2 : TLCat R δ) ⟶ of 0) = cup :=
+    (dagger_eq_verticalReflectHom _).trans verticalReflectHom_cap
+  rw [fusionCap_def, fusionCup_def, dagger_comp, DaggerMonoidalCategory.dagger_whiskerRight,
+    dagger_eq_verticalReflectHom (jonesWenzlHom δ (n + 1)), verticalReflectHom_jonesWenzlHom]
+  exact congrArg (· ≫ jonesWenzlHom δ (n + 1) ▷ of 1)
+    ((DaggerMonoidalCategory.dagger_whiskerLeft _ cap).trans (congrArg (of n ◁ ·) hcap))
+
+/-- The vertical reflection of `i` is `p`, the companion of `dagger_fusionCap`. -/
+theorem dagger_fusionCup (n : ℕ) : dagger (fusionCup δ n) = fusionCap δ n := by
+  rw [← dagger_fusionCap, dagger_dagger]
 
 /-- **Wenzl's recursion as a splitting**: `f_(n+1) ⊗ 1 = ([n + 1] / [n + 2]) p ≫ i + f_(n+2)`,
 over every commutative ring. -/

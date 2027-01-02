@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Branching
 public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Gram
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.QuantumGroups.QuantumInteger.Indeterminate
 import Mathlib.RingTheory.Localization.FractionRing
 
@@ -63,16 +65,13 @@ private theorem qInt_pow_mul_det_halfGram_X (n k : ℕ) :
   have hu {j : ℕ} (hj : j ≠ 0) : IsUnit (qInt (FractionRing ℤ[X]) (φ X) j) := by
     rw [← RingHom.map_qInt, isUnit_iff_ne_zero]
     exact (map_ne_zero_iff φ hφ).mpr (qInt_X_ne_zero ℤ hj)
+  have h := det_halfGram_succ_succ_of_forall_isUnit (δ := φ X) n (k := k) fun j hj ↦
+    hu (by have := (Finset.mem_Icc.mp hj).1; omega)
   refine hφ ?_
   simp only [map_mul, map_pow, RingHom.map_qInt, RingHom.map_det, RingHom.mapMatrix_apply,
     map_halfGram]
-  rw [det_halfGram_succ_succ_of_forall_isUnit n fun j hj ↦
-    hu (by have := (Finset.mem_Icc.mp hj).1; omega), mul_pow]
-  have hc : qInt (FractionRing ℤ[X]) (φ X) (k + 2) ^ halfCount n (k + 2) *
-      Ring.inverse (qInt (FractionRing ℤ[X]) (φ X) (k + 2)) ^ halfCount n (k + 2) = 1 := by
-    rw [← mul_pow, Ring.mul_inverse_cancel _ (hu (by omega)), one_pow]
-  linear_combination (qInt (FractionRing ℤ[X]) (φ X) (k + 3) ^ halfCount n (k + 2) *
-    ((halfGram (φ X) n k).det * (halfGram (φ X) n (k + 2)).det)) * hc
+  refine ((Ring.inverse_pow_mul_eq_iff_eq_mul _ _ (hu (by omega))).1 (Eq.trans ?_ h.symm)).symm
+  ring
 
 /-- **The branching recursion for the Gram determinants**, with its denominator cleared, at every
 loop value. -/
@@ -90,29 +89,26 @@ theorem det_halfGram_succ_succ {R : Type*} [CommRing R] {δ : R} (n : ℕ) {k : 
     (halfGram δ (n + 1) (k + 1)).det = (halfGram δ n k).det *
       ((qInt R δ (k + 3) * Ring.inverse (qInt R δ (k + 2))) ^ halfCount n (k + 2) *
         (halfGram δ n (k + 2)).det) := by
-  have hc : qInt R δ (k + 2) ^ halfCount n (k + 2) *
-      Ring.inverse (qInt R δ (k + 2)) ^ halfCount n (k + 2) = 1 := by
-    rw [← mul_pow, Ring.mul_inverse_cancel _ h, one_pow]
-  rw [mul_pow]
-  linear_combination Ring.inverse (qInt R δ (k + 2)) ^ halfCount n (k + 2) *
-    qInt_pow_mul_det_halfGram_succ_succ δ n k - (halfGram δ (n + 1) (k + 1)).det * hc
+  rw [← (Ring.inverse_pow_mul_eq_iff_eq_mul _ _ h).2
+    (qInt_pow_mul_det_halfGram_succ_succ δ n k).symm]
+  ring
 
 /-- A product of powers of consecutive quantum integers, with its first factor split off. -/
 private theorem qInt_pow_mul_prod_halfCount (a b n N : ℕ) (h : n < b + 2 * N) :
     qInt ℤ[X] X a ^ halfCount n b *
-        ∏ j ∈ Finset.range N, qInt ℤ[X] X (a + 1 + j) ^ halfCount n (b + 2 + 2 * j) =
-      ∏ j ∈ Finset.range N, qInt ℤ[X] X (a + j) ^ halfCount n (b + 2 * j) := by
-  have hs := Finset.prod_range_succ' (fun j ↦ qInt ℤ[X] X (a + j) ^ halfCount n (b + 2 * j)) N
-  rw [Finset.prod_range_succ, halfCount_eq_zero_of_lt h, pow_zero, mul_one] at hs
-  refine (mul_comm _ _).trans (Eq.trans (congrArg (· * _) (Finset.prod_congr rfl fun j _ ↦ ?_))
-    hs.symm)
-  rw [show a + 1 + j = a + (j + 1) by omega, show b + 2 + 2 * j = b + 2 * (j + 1) by omega]
+        ∏ j ∈ Finset.range N, qInt ℤ[X] X (j + (a + 1)) ^ halfCount n (b + 2 + 2 * j) =
+      ∏ j ∈ Finset.range N, qInt ℤ[X] X (j + a) ^ halfCount n (b + 2 * j) := by
+  rw [Finset.prod_range_eq_mul_prod_range_succ
+    (fun j ↦ qInt ℤ[X] X (j + a) ^ halfCount n (b + 2 * j))
+    (by rw [halfCount_eq_zero_of_lt h, pow_zero])]
+  simp only [zero_add, mul_zero, add_zero, show ∀ j, j + 1 + a = j + (a + 1) by intro j; omega,
+    show ∀ j, b + 2 * (j + 1) = b + 2 + 2 * j by intro j; omega]
 
 /-- The product formula for `n` points and `k` defects with `N` factors on each side. -/
 private def HasProductFormula (n k N : ℕ) : Prop :=
   (halfGram (X : ℤ[X]) n k).det *
-      ∏ j ∈ Finset.range N, qInt ℤ[X] X (1 + j) ^ halfCount n (k + 2 + 2 * j) =
-    ∏ j ∈ Finset.range N, qInt ℤ[X] X (k + 2 + j) ^ halfCount n (k + 2 + 2 * j)
+      ∏ j ∈ Finset.range N, qInt ℤ[X] X (j + 1) ^ halfCount n (k + 2 + 2 * j) =
+    ∏ j ∈ Finset.range N, qInt ℤ[X] X (j + (k + 2)) ^ halfCount n (k + 2 + 2 * j)
 
 private theorem hasProductFormula_zero (k N : ℕ) : HasProductFormula 0 k N := by
   have hdet : (halfGram (X : ℤ[X]) 0 k).det = 1 := by
@@ -183,14 +179,13 @@ and both sides are `1`. -/
 theorem gramPoly_mul_prod_qInt (n : ℕ) (k : Fin (n + 1)) :
     gramPoly n k * ∏ j ∈ Finset.Icc 1 ((n - k) / 2), qInt ℤ[X] X j ^ halfCount n (k + 2 * j) =
       ∏ j ∈ Finset.Icc 1 ((n - k) / 2), qInt ℤ[X] X (k + j + 1) ^ halfCount n (k + 2 * j) := by
-  have hi (f : ℕ → ℤ[X]) (N : ℕ) :
-      ∏ j ∈ Finset.Icc 1 N, f j = ∏ j ∈ Finset.range N, f (1 + j) :=
-    (Finset.prod_congr (Finset.ext fun j ↦ by rw [Finset.mem_Icc, Finset.mem_Ico]; omega)
-      fun _ _ ↦ rfl).trans (Finset.prod_Ico_eq_prod_range f 1 (N + 1))
-  rw [gramPoly_def, gramMatrix_cellularBasis_eq_halfGram, hi, hi]
-  simp only [show ∀ j, (k : ℕ) + 2 * (1 + j) = k + 2 + 2 * j by intro j; omega,
-    show ∀ j, (k : ℕ) + (1 + j) + 1 = k + 2 + j by intro j; omega]
-  exact TLCat.hasProductFormula n (by omega)
+  rw [gramPoly_def, gramMatrix_cellularBasis_eq_halfGram, Finset.prod_Icc_one_eq_prod_range,
+    Finset.prod_Icc_one_eq_prod_range]
+  refine Eq.trans (congrArg (_ * ·) (Finset.prod_congr rfl fun j _ ↦ ?_))
+    (Eq.trans (TLCat.hasProductFormula n (by omega)) (Finset.prod_congr rfl fun j _ ↦ ?_))
+  · rw [show (k : ℕ) + 2 * (j + 1) = k + 2 + 2 * j by omega]
+  · rw [show (k : ℕ) + 2 * (j + 1) = k + 2 + 2 * j by omega,
+      show (k : ℕ) + (j + 1) + 1 = j + (k + 2) by omega]
 
 /-- The Gram determinant formula determines the Gram polynomial. -/
 theorem eq_gramPoly_iff {n : ℕ} {k : Fin (n + 1)} {p : ℤ[X]} :

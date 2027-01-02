@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Presentation
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
+public import TauCeti.Combinatorics.PlanarMatching.Through
 import TauCeti.Combinatorics.PlanarMatching.Factorization
 
 /-!
@@ -35,9 +36,12 @@ the comparison map `TauCeti.TemperleyLieb.toTLAlg` carries one to the other
 * `TauCeti.TLCat.sub_coeff_nested_smul_id_mem_factorIdeal`: an endomorphism minus its
   coefficient of the identity diagram times the identity is in the ideal of the morphisms through
   fewer points.
+* `TauCeti.TLCat.coeff_linearize_map_nested`: the coefficient of the identity diagram in a diagram.
 * `TauCeti.TLAlg.aug_toTLAlg`: the comparison with the augmentation of the presented algebra.
 * `TauCeti.TemperleyLieb.basisPlanarMatching_repr_nested`: the augmentation of the presented
   algebra is the coordinate at the identity diagram.
+* `TauCeti.TemperleyLieb.aug_presentedTLEquiv_symm`: the augmentation of the element of the
+  presented algebra that corresponds to a diagram.
 -/
 
 public section
@@ -162,7 +166,30 @@ theorem aug_toTLAlg {n : ℕ} (x : TemperleyLieb R δ n) :
 
 end TLAlg
 
+namespace TLCat
+
+/-- The coefficient of the identity diagram in the image of a diagram is `δ` to the number of its
+closed circles if all strands go through, and zero otherwise. -/
+theorem coeff_linearize_map_nested {n : ℕ} (f : TLDiagCat.of n ⟶ .of n) :
+    ((linearize R δ).map f).coeff (PlanarMatching.nested n) =
+      if f.diagram.through = n then δ ^ f.diagram.circles else 0 := by
+  classical
+  have h := TLAlg.aug_diagBasis (R := R) (δ := δ) f.diagram.matching
+  rw [TLAlg.aug_apply] at h
+  rw [linearize_map, coeff_smul, smul_apply, smul_eq_mul]
+  refine (congrArg (δ ^ f.diagram.circles * ·) h).trans ?_
+  simp only [TLDiagram.matching_eq_nested_iff_through_eq, mul_ite, mul_one, mul_zero]
+
+end TLCat
+
 namespace TemperleyLieb
+
+/-- The augmentation of the element of the presented algebra that corresponds to an element of the
+diagram algebra is the coefficient of the identity diagram. -/
+@[simp]
+theorem aug_presentedTLEquiv_symm {n : ℕ} (x : TLAlg R δ n) :
+    aug ((presentedTLEquiv R δ n).symm x) = x.asHom.coeff (PlanarMatching.nested n) := by
+  rw [← TLAlg.aug_toTLAlg, ← presentedTLEquiv_apply, AlgEquiv.apply_symm_apply, TLAlg.aug_apply]
 
 /-- The augmentation of a planar-matching basis element is `1` for the identity diagram and `0`
 otherwise. -/
