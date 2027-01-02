@@ -13,8 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 The function `TauCeti.Semilinear.powerNonlinearity μ p`, given by `μ |z|^{p-1} z`, is shared by
 semilinear wave equations and nonlinear Schrödinger equations. This module defines it and
-records its norm, vanishing values, scalar-multiplication form and linear endpoint, without
-importing either equation's solution theory.
+records its norm, vanishing values, scalar-multiplication form, homogeneity under positive real
+scalings and linear endpoint, without importing either equation's solution theory.
 -/
 
 public section
@@ -55,6 +55,16 @@ theorem norm_powerNonlinearity (μ : ℝ) {p : ℝ} (hp : p ≠ 0) (z : ℂ) :
 theorem powerNonlinearity_eq_smul (μ p : ℝ) (z : ℂ) :
     powerNonlinearity μ p z = μ • (‖z‖ ^ (p - 1) • z) := by
   simp [powerNonlinearity_def, Complex.real_smul, mul_assoc]
+
+/-- The power nonlinearity is positively homogeneous of degree `p`: `N(cz) = c^p N(z)` for every
+real `c > 0`. For `p ≠ 1`, this is what makes the semilinear wave and Schrödinger equations
+invariant under scaling; the identity itself holds for every real `p`. -/
+theorem powerNonlinearity_ofReal_mul (μ p : ℝ) {c : ℝ} (hc : 0 < c) (z : ℂ) :
+    powerNonlinearity μ p ((c : ℂ) * z) = ((c ^ p : ℝ) : ℂ) * powerNonlinearity μ p z := by
+  simp only [powerNonlinearity_def, norm_mul, Complex.norm_real, Real.norm_of_nonneg hc.le,
+    Real.mul_rpow hc.le (norm_nonneg z), Real.rpow_sub_one hc.ne']
+  push_cast
+  field_simp
 
 /-- At the linear endpoint the power nonlinearity is scalar multiplication. -/
 @[simp]

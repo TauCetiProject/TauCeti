@@ -52,6 +52,9 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_inv`: for `λ > 0` and every real `b`, the
+  rescaled function `λ ^ b f (λ ·)` is `λ ^ (b - n / p)` times the normalized dilation of `f` by
+  `λ⁻¹`.
 * `MeasureTheory.Measure.translateLp_dilateLp`: translating a dilate by `h` is dilating the
   translate by `r⁻¹ • h`.
 * `ContinuousLinearMap.compLp_dilateLp`: the normalized dilation commutes with postcomposition by
@@ -329,6 +332,18 @@ theorem coeFn_dilateLp_of_ae_eq (hr : 0 < r) {f : Lp F p μ} {g : E → F} (hf :
     (quasiMeasurePreserving_smul μ (inv_ne_zero hr.ne')).ae_eq_comp hf] with x hx hy
   simp only [Function.comp_apply] at hy
   rw [hx, hy]
+
+/-- **The rescaled function `λ ^ b f (λ ·)` as a multiple of a normalized dilation.** For `λ > 0`
+and every real amplitude `b`, `λ ^ (b - n / p)` times the normalized dilation of `f ∈ Lᵖ` by
+`λ⁻¹` is almost everywhere `x ↦ λ ^ b • f (λ • x)`, where `n` is the dimension of `E`. -/
+theorem coeFn_rpow_smul_dilateLp_inv (b : ℝ) {l : ℝ} (hl : 0 < l) (f : Lp F p μ) :
+    ⇑(l ^ (b - (finrank ℝ E : ℝ) / p.toReal) • dilateLp μ 𝕜 p l⁻¹ (inv_pos.2 hl) f) =ᵐ[μ]
+      fun x ↦ l ^ b • f (l • x) := by
+  filter_upwards [Lp.coeFn_smul (l ^ (b - (finrank ℝ E : ℝ) / p.toReal))
+      (dilateLp μ 𝕜 p l⁻¹ (inv_pos.2 hl) f),
+    coeFn_dilateLp (𝕜 := 𝕜) (inv_pos.2 hl) f] with x h₁ h₂
+  rw [h₁, Pi.smul_apply, h₂, inv_inv, smul_smul, Real.inv_rpow hl.le, Real.rpow_neg hl.le, inv_inv,
+    ← Real.rpow_add hl, sub_add_cancel]
 
 /-- At `p = ∞` the normalized dilation carries no weight: it is almost everywhere the plain
 precomposition `f (r⁻¹ • ·)`. -/

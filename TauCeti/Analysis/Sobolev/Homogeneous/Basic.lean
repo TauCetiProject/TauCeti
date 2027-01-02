@@ -70,10 +70,13 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   identifies its squared norm with the gradient energy.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_dilateLp`: the normalized dilation of `L²` by `r > 0`
   multiplies `|f|_{\dot H^s}` by `r ^ (-s)`, for every real `s`.
-* `TauCeti.eHomogeneousSobolevNorm_rpow_smul_dilateLp`: for a real field `u₀` on a space of
-  dimension `d`, `|λ u₀(λ ·)|_{\dot H^s} = λ ^ (s + 1 - d/2) |u₀|_{\dot H^s}`, where
-  `λ u₀(λ ·)` is written as a multiple of a normalized dilation
-  (`TauCeti.ae_eq_rpow_smul_dilateLp`). This is the scaling of Navier–Stokes initial data.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp`: on a space of dimension
+  `d`, `|λ ^ b f(λ ·)|_{\dot H^s} = λ ^ (s + b - d/2) |f|_{\dot H^s}` for every real amplitude `b`,
+  where `λ ^ b f(λ ·)` is written as a multiple of a normalized dilation
+  (`MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_inv`).
+* `TauCeti.eHomogeneousSobolevNorm_rpow_smul_dilateLp`: its case `b = 1` for a real field `u₀`,
+  `|λ u₀(λ ·)|_{\dot H^s} = λ ^ (s + 1 - d/2) |u₀|_{\dot H^s}`, with the seminorms of the
+  complexifications. This is the scaling of Navier–Stokes initial data.
 * `MeasureTheory.Lp.enorm_translateLp_sub_le`: `‖f (· + h) - f‖_{L²} ≤ ‖h‖ |f|_{\dot H^1}`.
 * `TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`: for a
   function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
@@ -388,6 +391,22 @@ theorem eHomogeneousSobolevNorm_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp F 2 (vol
     eHomogeneousSobolevNorm_def]
   simp [g, Real.inv_rpow hr.le, Real.rpow_neg hr.le]
 
+/-- **Scaling of the homogeneous seminorms.** For `λ > 0` and every real amplitude `b`, write the
+rescaled function `λ ^ b f (λ ·)` as `λ ^ (b - n / 2)` times the normalized dilation of
+`f ∈ L²` by `λ⁻¹` (`MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_inv`), where `n` is the
+dimension of `E`. Then `|λ ^ b f (λ ·)|_{\dot H^s} = λ ^ (s + b - n / 2) |f|_{\dot H^s}` for every
+real `s`. -/
+theorem eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp (b : ℝ) {l : ℝ} (hl : 0 < l)
+    (f : Lp F 2 (volume : Measure E)) (s : ℝ) :
+    eHomogeneousSobolevNorm (((l ^ (b - (Module.finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) •
+        Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f) s =
+      ENNReal.ofReal (l ^ (s + b - (Module.finrank ℝ E : ℝ) / 2)) *
+        eHomogeneousSobolevNorm f s := by
+  rw [eHomogeneousSobolevNorm_smul, eHomogeneousSobolevNorm_dilateLp, ← mul_assoc, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (norm_nonneg _), Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    Real.inv_rpow hl.le, Real.rpow_neg hl.le, inv_inv, ← Real.rpow_add hl]
+  ring_nf
+
 /-- **Translation differences are controlled by the gradient.** For `f ∈ L²`,
 `‖f (· + h) - f‖₂ ≤ ‖h‖ |f|_{\dot H^1}`. -/
 theorem enorm_translateLp_sub_le (h : E) (f : Lp F 2 (volume : Measure E)) :
@@ -538,21 +557,11 @@ theorem ofReal_sum_norm_apply_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis
 
 variable {l : ℝ}
 
-omit [CompleteSpace F] in
-/-- `λ ^ (1 - d/2)` times the normalized dilation of `u₀ ∈ L²` by `λ⁻¹`, where `d` is the dimension
-of `E`, is the field `λ u₀(λ ·)`. -/
-theorem ae_eq_rpow_smul_dilateLp (hl : 0 < l) (u₀ : Lp F 2 (volume : Measure E)) :
-    ⇑(l ^ (1 - (Module.finrank ℝ E : ℝ) / 2) •
-        Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) u₀) =ᵐ[volume] fun x ↦ l • u₀ (l • x) := by
-  filter_upwards [Lp.coeFn_smul (l ^ (1 - (Module.finrank ℝ E : ℝ) / 2))
-      (Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) u₀),
-    Measure.coeFn_dilateLp (𝕜 := ℝ) (inv_pos.2 hl) u₀] with x h₁ h₂
-  simp [h₁, h₂, smul_smul, Real.inv_rpow hl.le, Real.rpow_neg hl.le, ← Real.rpow_add hl]
-
 /-- **Scaling of the homogeneous seminorms of a datum.** For a real field `u₀ ∈ L²` on a space `E`
 of dimension `d`, `|λ u₀(λ ·)|_{\dot H^s} = λ ^ (s + 1 - d/2) |u₀|_{\dot H^s}` for every real `s`.
 Here `λ u₀(λ ·)` is `λ ^ (1 - d/2)` times the normalized dilation of `u₀` by `λ⁻¹`
-(`TauCeti.ae_eq_rpow_smul_dilateLp`), and the seminorms are those of the complexifications. -/
+(`MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_inv`), and the seminorms are those of the
+complexifications. -/
 theorem eHomogeneousSobolevNorm_rpow_smul_dilateLp (hl : 0 < l) (u₀ : Lp F 2 (volume : Measure E))
     (s : ℝ) :
     Lp.eHomogeneousSobolevNorm ((WithLp.complexificationOfRealₗᵢ F).compLpₗᵢ 2 volume
@@ -571,11 +580,6 @@ theorem eHomogeneousSobolevNorm_rpow_smul_dilateLp (hl : 0 < l) (u₀ : Lp F 2 (
     -- complexified fields: `map_smul` produces the real structure and `Complex.coe_smul` the
     -- restriction of the complex one. They agree by definition.
     rfl
-  rw [h, Lp.eHomogeneousSobolevNorm_smul, Lp.eHomogeneousSobolevNorm_dilateLp, ← mul_assoc,
-    ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-  congr 2
-  simp [Real.abs_rpow_of_nonneg hl.le, abs_of_pos hl, Real.inv_rpow hl.le, Real.rpow_neg hl.le,
-    ← Real.rpow_add hl]
-  ring_nf
+  rw [h, Lp.eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp 1 hl]
 
 end TauCeti
