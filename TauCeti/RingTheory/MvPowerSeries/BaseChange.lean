@@ -57,7 +57,8 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 
 ## Main results
 
-* `MvPowerSeries.mapLinearMap_zero`, `MvPowerSeries.mapLinearMap_add`,
+* `MvPowerSeries.mapLinearMap_apply`, `MvPowerSeries.mapLinearMap_id`,
+  `MvPowerSeries.mapLinearMap_zero`, `MvPowerSeries.mapLinearMap_add`,
   `MvPowerSeries.mapLinearMap_smul`, `MvPowerSeries.mapLinearMap_comp`: `mapLinearMap σ g` is linear
   and functorial in `g`.
 * `PowerSeries.coeff_mapLinearMap`: the coefficients of `mapLinearMap Unit g F` for a power series
@@ -142,6 +143,19 @@ section MapLinearMap
 
 variable {A B D : Type*} [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B]
   [AddCommMonoid D] [Module R D]
+
+/-- The coefficient of `mapLinearMap σ g F` at `n` is the image under `g` of that of `F`. This
+form applies to series with coefficients in a module, where `MvPowerSeries.coeff` is not
+available. -/
+@[simp]
+theorem mapLinearMap_apply (g : A →ₗ[R] B) (F : MvPowerSeries σ A) (n : σ →₀ ℕ) :
+    mapLinearMap σ g F n = g (F n) :=
+  (rfl)
+
+/-- Applying the identity to every coefficient changes nothing. -/
+@[simp]
+theorem mapLinearMap_id : mapLinearMap σ (LinearMap.id : A →ₗ[R] A) = LinearMap.id :=
+  (rfl)
 
 /-- Applying the zero map to every coefficient gives the zero series. -/
 @[simp]
