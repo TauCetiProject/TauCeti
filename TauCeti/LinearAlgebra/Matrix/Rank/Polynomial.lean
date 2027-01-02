@@ -19,6 +19,11 @@ open. Over an infinite field, every nonempty such locus is dense, and the rank a
 extension field is at most the rank at some point over the coefficient field
 (`Matrix.exists_rank_map_aeval_le`).
 
+For a matrix of univariate polynomials over a domain, injectivity of multiplication by the matrix
+passes to its values at all but finitely many parameters
+(`Matrix.eventually_cofinite_mulVec_injective_map_evalRingHom`): a nonzero maximal minor vanishes
+only at its finitely many roots.
+
 For finitely many polynomial matrix families, all their individually attained rank maxima
 are attained simultaneously on an open dense set. Moreover, one nonzero polynomial has its
 entire nonvanishing locus inside this set. Row and column types may depend on the family,
@@ -178,5 +183,27 @@ theorem exists_forall_forall_rank_map_eval_le
   exact (dense_polynomialTopology_forall_forall_rank_map_eval_le P).nonempty
 
 end FiniteFamily
+
+section Univariate
+
+/-- **Injectivity specializes generically.** If multiplication by a matrix `M` of univariate
+polynomials over a domain is injective, then so is multiplication by its value
+`M.map (Polynomial.evalRingHom t)` at all but finitely many parameters `t`. -/
+theorem eventually_cofinite_mulVec_injective_map_evalRingHom {R l o : Type*} [CommRing R]
+    [IsDomain R] [Fintype o] {M : Matrix l o (Polynomial R)} (hM : Function.Injective M.mulVec) :
+    ∀ᶠ t in Filter.cofinite, Function.Injective (M.map (Polynomial.evalRingHom t)).mulVec := by
+  classical
+  -- A nonzero maximal minor of `M` stays nonzero away from its finitely many roots.
+  obtain ⟨e, he⟩ := (mulVec_injective_iff.mp hM).exists_det_submatrix_ne_zero_of_col
+  refine Filter.eventually_cofinite.2 ((Polynomial.finite_setOfPred_isRoot he).subset fun t ht ↦ ?_)
+  by_contra hroot
+  refine ht fun v w hvw ↦ ?_
+  have hdet : ((M.map (Polynomial.evalRingHom t)).submatrix e id).det ≠ 0 := by
+    rwa [← RingHom.map_det_submatrix]
+  refine mulVec_injective_iff.mpr (linearIndependent_cols_of_det_ne_zero hdet) ?_
+  funext i
+  exact congrFun hvw (e i)
+
+end Univariate
 
 end Matrix
