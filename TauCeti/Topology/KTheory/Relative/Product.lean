@@ -36,13 +36,13 @@ alone does not determine the relative product. Together with naturality for maps
 instance by a block matrix formed from representing bundle morphisms, gives the same classes.
 
 The construction goes through the universal case. Let `(A, a₀)` and `(B, b₀)` be based compact
-Hausdorff spaces. Both axes of `A × B` are retracts, so the difference map embeds
-`K(A × B, {a₀} × B ∪ A × {b₀})` in `K⁰(A × B)`, with image the classes that vanish on both axes. The
-external product of two reduced classes is such a class. In general `K(X, Y)` is the reduced group
-of `X / Y` and `K(X, Z)` that of `X / Z`, and the relative product is the pullback of the product
-over `(X / Y) × (X / Z)` along the two collapse maps. The algebraic laws of the product hold in
-`K⁰`, and for the same reason they hold for relative classes: it is enough to check them over a
-product of based spaces.
+Hausdorff spaces. Both parts of the wedge `A ∨ B = {a₀} × B ∪ A × {b₀}` are retracts of `A × B`, so
+the difference map embeds `K(A × B, A ∨ B)` in `K⁰(A × B)`, with image the classes that vanish on
+both parts. The external product of two reduced classes is such a class. In general `K(X, Y)` is the
+reduced group of `X / Y` and `K(X, Z)` that of `X / Z`, and the relative product is the pullback of
+the product over `(X / Y) × (X / Z)` along the two collapse maps. The algebraic laws of the product
+hold in `K⁰`, and for the same reason they hold for relative classes: it is enough to check them
+over a product of based spaces.
 
 The product is bilinear, natural, commutative and associative, and the class `1` of
 `K(X, ∅) = K⁰(X)` is its unit. The groups `K(X, Y ∪ Z)` and `K(X, Z ∪ Y)` belong to subsets that are
@@ -57,7 +57,7 @@ equal but not by definition, so the laws are stated through
 
 ## Main results
 
-* `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_axes_injective`: for based spaces `(A, a₀)`
+* `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_wedge_injective`: for based spaces `(A, a₀)`
   and `(B, b₀)`, the difference map `K(A × B, {a₀} × B ∪ A × {b₀}) → K⁰(A × B)` is injective.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_product`,
   `TauCeti.RelativeTopologicalKZero.pullback_product`: compatibility with the product of `K⁰(X)` and
@@ -94,12 +94,12 @@ variable {𝕜 : Type v} [RCLike 𝕜]
 
 /-! ### The product of classes of based spaces -/
 
-section Axes
+section Wedge
 
 variable {A : Type w} [TopologicalSpace A] {B : Type w'} [TopologicalSpace B]
 
-/-- The union `{a₀} × B ∪ A × {b₀}` of the axes of `A × B`. -/
-private abbrev axes (a₀ : A) (b₀ : B) : Set (A × B) := Prod.fst ⁻¹' {a₀} ∪ Prod.snd ⁻¹' {b₀}
+/-- The wedge `A ∨ B = {a₀} × B ∪ A × {b₀}` in `A × B`. -/
+private abbrev wedge (a₀ : A) (b₀ : B) : Set (A × B) := Prod.fst ⁻¹' {a₀} ∪ Prod.snd ⁻¹' {b₀}
 
 variable (𝕜) in
 /-- The product `fst^* α * snd^* β` in `K⁰(A × B)` of the difference classes of `α` and `β`. -/
@@ -119,8 +119,8 @@ private theorem absoluteProduct_apply {Y : Set A} {Z : Set B}
 variable [CompactSpace A] [T2Space A] [CompactSpace B] [T2Space B]
 
 /-- For based compact Hausdorff spaces `(A, a₀)` and `(B, b₀)`, a class of `A × B` relative to the
-union `{a₀} × B ∪ A × {b₀}` of the axes is determined by its difference class in `K⁰(A × B)`. -/
-theorem toTopologicalKZero_axes_injective (a₀ : A) (b₀ : B) :
+wedge `A ∨ B = {a₀} × B ∪ A × {b₀}` is determined by its difference class in `K⁰(A × B)`. -/
+theorem toTopologicalKZero_wedge_injective (a₀ : A) (b₀ : B) :
     Function.Injective
       (toTopologicalKZero 𝕜 (A × B) (Prod.fst ⁻¹' {a₀} ∪ Prod.snd ⁻¹' {b₀})) :=
   toTopologicalKZero_union_injective_of_retraction (isClosed_singleton.preimage continuous_fst)
@@ -130,10 +130,11 @@ theorem toTopologicalKZero_axes_injective (a₀ : A) (b₀ : B) :
 
 private theorem absoluteProduct_mem_range (a₀ : A) (b₀ : B)
     (α : RelativeTopologicalKZero 𝕜 A {a₀}) (β : RelativeTopologicalKZero 𝕜 B {b₀}) :
-    absoluteProduct 𝕜 {a₀} {b₀} α β ∈ (toTopologicalKZero 𝕜 (A × B) (axes a₀ b₀)).range := by
+    absoluteProduct 𝕜 {a₀} {b₀} α β ∈ (toTopologicalKZero 𝕜 (A × B) (wedge a₀ b₀)).range := by
   rw [absoluteProduct_apply]
   refine exists_toTopologicalKZero_union_eq_of_retraction
-    (isClosed_singleton.preimage continuous_snd) ⟨fun p ↦ ⟨(a₀, p.2), rfl⟩, by fun_prop⟩
+    (isClosed_singleton.preimage continuous_fst).isCompact
+    (isClosed_singleton.preimage continuous_snd).isCompact ⟨fun p ↦ ⟨(a₀, p.2), rfl⟩, by fun_prop⟩
     (by ext ⟨p, rfl⟩ <;> simp) (fun _ h ↦ h) ?_ ?_ <;> rw [TopologicalKZero.pullback_mul]
   · rw [← toTopologicalKZero_pullback .fst
         (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.fst ⁻¹' {a₀}))),
@@ -147,8 +148,8 @@ variable (𝕜) in
 spaces: the unique lift of the product of the difference classes. -/
 private noncomputable def smashProduct (a₀ : A) (b₀ : B) :
     RelativeTopologicalKZero 𝕜 A {a₀} →+ RelativeTopologicalKZero 𝕜 B {b₀} →+
-      RelativeTopologicalKZero 𝕜 (A × B) (axes a₀ b₀) :=
-  let e := AddMonoidHom.ofInjective (toTopologicalKZero_axes_injective (𝕜 := 𝕜) a₀ b₀)
+      RelativeTopologicalKZero 𝕜 (A × B) (wedge a₀ b₀) :=
+  let e := AddMonoidHom.ofInjective (toTopologicalKZero_wedge_injective (𝕜 := 𝕜) a₀ b₀)
   .mk' (fun α ↦ e.symm.toAddMonoidHom.comp
       ((absoluteProduct 𝕜 {a₀} {b₀} α).codRestrict _ (absoluteProduct_mem_range a₀ b₀ α)))
     fun α α' ↦ AddMonoidHom.ext fun β ↦ e.injective <| Subtype.ext <| by simp
@@ -158,8 +159,10 @@ private theorem toTopologicalKZero_smashProduct (a₀ : A) (b₀ : B)
     toTopologicalKZero 𝕜 _ _ (smashProduct 𝕜 a₀ b₀ α β) =
       TopologicalKZero.pullback 𝕜 .fst (toTopologicalKZero 𝕜 _ _ α) *
         TopologicalKZero.pullback 𝕜 .snd (toTopologicalKZero 𝕜 _ _ β) :=
-  AddMonoidHom.apply_ofInjective_symm (toTopologicalKZero_axes_injective (𝕜 := 𝕜) a₀ b₀)
-    ⟨_, absoluteProduct_mem_range a₀ b₀ α β⟩
+  -- By definition, `smashProduct` is the inverse of the injective difference map, applied to
+  -- `absoluteProduct`.
+  (AddMonoidHom.apply_ofInjective_symm (toTopologicalKZero_wedge_injective (𝕜 := 𝕜) a₀ b₀)
+    ⟨_, absoluteProduct_mem_range a₀ b₀ α β⟩).trans (absoluteProduct_apply α β)
 
 private theorem smashProduct_pullback {A' : Type u} [TopologicalSpace A'] [CompactSpace A']
     [T2Space A'] {B' : Type u'} [TopologicalSpace B'] [CompactSpace B'] [T2Space B'] {a₀ : A}
@@ -169,13 +172,13 @@ private theorem smashProduct_pullback {A' : Type u} [TopologicalSpace A'] [Compa
     smashProduct 𝕜 a₀ b₀ (pullback 𝕜 f hf α) (pullback 𝕜 g hg β) =
       pullback 𝕜 (f.prodMap g) (Set.MapsTo.union_union (fun _ h ↦ hf h) fun _ h ↦ hg h)
         (smashProduct 𝕜 a₀' b₀' α β) := by
-  apply toTopologicalKZero_axes_injective
+  apply toTopologicalKZero_wedge_injective
   simp only [toTopologicalKZero_smashProduct, toTopologicalKZero_pullback,
     TopologicalKZero.pullback_mul, TopologicalKZero.pullback_pullback]
   -- The projections of `A' × B'` after `f × g` are literally `f` and `g` after those of `A × B`.
   rfl
 
-end Axes
+end Wedge
 
 /-! ### The collapse of a pair -/
 
@@ -192,7 +195,7 @@ private noncomputable abbrev basepoint (Y : Set X) : Collapse Y :=
   (ofSubset (X := .of X) Y).ordinaryPairQuotientBasepoint
 
 /-- The collapse map `X → X / Y`. -/
-private noncomputable def collapse (Y : Set X) : C(X, Collapse Y) :=
+private noncomputable abbrev collapse (Y : Set X) : C(X, Collapse Y) :=
   (ofSubset (X := .of X) Y).ordinaryPairQuotientπ.hom
 
 private theorem mapsTo_collapse (Y : Set X) : Set.MapsTo (collapse Y) Y {basepoint Y} :=
@@ -204,8 +207,8 @@ private theorem bijOn_collapse (Y : Set X) : Set.BijOn (collapse Y) Yᶜ {basepo
 private theorem exists_comp_collapse_eq {Y : Set X} {A : Type w} [TopologicalSpace A] {a₀ : A}
     (f : C(X, A)) (hf : Set.MapsTo f Y {a₀}) :
     ∃ g : C(Collapse Y, A), g.comp (collapse Y) = f ∧ Set.MapsTo g {basepoint Y} {a₀} :=
-  let ⟨g, hg, hg₀⟩ := (ofSubset (X := .of X) Y).exists_continuousMap_comp_ordinaryPairQuotientπ f a₀
-    fun b ↦ hf b.property
+  let ⟨g, hg, hg₀⟩ := ((ofSubset (X := .of X)
+    Y).existsUnique_continuousMap_comp_ordinaryPairQuotientπ f a₀ fun b ↦ hf b.property).exists
   ⟨g, hg, Set.mapsTo_singleton.2 hg₀⟩
 
 end Collapse
@@ -216,9 +219,9 @@ section Product
 
 variable {X : Type u} [TopologicalSpace X] {Y Z W : Set X}
 
-private theorem mapsTo_prodMk_axes {A : Type w} {B : Type w'} [TopologicalSpace A]
+private theorem mapsTo_prodMk_wedge {A : Type w} {B : Type w'} [TopologicalSpace A]
     [TopologicalSpace B] {a₀ : A} {b₀ : B} {f : C(X, A)} (hf : Set.MapsTo f Y {a₀}) {g : C(X, B)}
-    (hg : Set.MapsTo g Z {b₀}) : Set.MapsTo (f.prodMk g) (Y ∪ Z) (axes a₀ b₀) :=
+    (hg : Set.MapsTo g Z {b₀}) : Set.MapsTo (f.prodMk g) (Y ∪ Z) (wedge a₀ b₀) :=
   Set.MapsTo.union_union (fun _ h ↦ hf h) fun _ h ↦ hg h
 
 variable [CompactSpace X] [T2Space X]
@@ -237,7 +240,7 @@ noncomputable def product (hY : IsClosed Y) (hZ : IsClosed Z) :
     (bijOn_collapse Z)
   (((smashProduct 𝕜 (basepoint Y) (basepoint Z)).comp e.symm.toAddMonoidHom).compl₂
     e'.symm.toAddMonoidHom).compr₂ (pullback 𝕜 ((collapse Y).prodMk (collapse Z))
-      (mapsTo_prodMk_axes (mapsTo_collapse Y) (mapsTo_collapse Z)))
+      (mapsTo_prodMk_wedge (mapsTo_collapse Y) (mapsTo_collapse Z)))
 
 /-- The product of classes pulled back from based spaces `A` and `B` is pulled back from
 `A × B`. -/
@@ -247,7 +250,7 @@ private theorem product_pullback_pullback (hY : IsClosed Y) (hZ : IsClosed Z) {A
     (g : C(X, B)) (hg : Set.MapsTo g Z {b₀}) (α : RelativeTopologicalKZero 𝕜 A {a₀})
     (β : RelativeTopologicalKZero 𝕜 B {b₀}) :
     product 𝕜 hY hZ (pullback 𝕜 f hf α) (pullback 𝕜 g hg β) =
-      pullback 𝕜 (f.prodMk g) (mapsTo_prodMk_axes hf hg) (smashProduct 𝕜 a₀ b₀ α β) := by
+      pullback 𝕜 (f.prodMk g) (mapsTo_prodMk_wedge hf hg) (smashProduct 𝕜 a₀ b₀ α β) := by
   have := hY.t2Space_ordinaryPairQuotient
   have := hZ.t2Space_ordinaryPairQuotient
   obtain ⟨f, rfl, hf'⟩ := exists_comp_collapse_eq f hf
@@ -329,12 +332,13 @@ theorem eq_product
   have hB : IsClosed (Prod.snd ⁻¹' {b₀} : Set (A × B)) := isClosed_singleton.preimage continuous_snd
   have hfA : Set.MapsTo (f.prodMk g) Y (Prod.fst ⁻¹' {a₀}) := hf
   have hgB : Set.MapsTo (f.prodMk g) Z (Prod.snd ⁻¹' {b₀}) := hg
+  -- The projections of `A × B` after `(f, g)` are literally `f` and `g`.
   have hα : pullback 𝕜 f hf α = pullback 𝕜 (f.prodMk g) hfA α' :=
     (pullback_pullback .fst _ (f.prodMk g) hfA α).symm
   have hβ : pullback 𝕜 g hg β = pullback 𝕜 (f.prodMk g) hgB β' :=
     (pullback_pullback .snd _ (f.prodMk g) hgB β).symm
   -- Both products are pulled back from `A × B`, where difference classes determine classes.
-  have h : μ hA hB α' β' = product 𝕜 hA hB α' β' := toTopologicalKZero_axes_injective a₀ b₀ <|
+  have h : μ hA hB α' β' = product 𝕜 hA hB α' β' := toTopologicalKZero_wedge_injective a₀ b₀ <|
     (hμ' hA hB α' β').trans (toTopologicalKZero_product hA hB α' β').symm
   rw [hα, hβ, ← hμ hY hZ hA hB, h, pullback_product hY hZ hA hB]
 
@@ -349,9 +353,9 @@ theorem product_comm (hY : IsClosed Y) (hZ : IsClosed Z) (a : RelativeTopologica
   · intro X _ _ _ Y Z hY hZ a b
     rw [toTopologicalKZero_mapOfSubset, toTopologicalKZero_product, mul_comm]
 
-/-- Over a product of three based spaces, a class relative to the three coordinate hyperplanes is
-determined by its difference class. -/
-private theorem toTopologicalKZero_axes₃_injective {A : Type u} {B : Type u'} {C : Type u''}
+/-- Over a product of three based spaces, a class relative to the fat wedge (the points with some
+coordinate equal to the basepoint) is determined by its difference class. -/
+private theorem toTopologicalKZero_fatWedge₃_injective {A : Type u} {B : Type u'} {C : Type u''}
     [TopologicalSpace A] [CompactSpace A] [T2Space A] [TopologicalSpace B] [CompactSpace B]
     [T2Space B] [TopologicalSpace C] [CompactSpace C] [T2Space C] (a₀ : A) (b₀ : B) (c₀ : C) :
     Function.Injective (toTopologicalKZero 𝕜 (A × B × C)
@@ -394,6 +398,7 @@ theorem product_assoc (hY : IsClosed Y) (hZ : IsClosed Z) (hW : IsClosed W)
   have hPA : Set.MapsTo P Y ((fun p ↦ p.1) ⁻¹' {a₀}) := hf
   have hPB : Set.MapsTo P Z ((fun p ↦ p.2.1) ⁻¹' {b₀}) := hg
   have hPC : Set.MapsTo P W ((fun p ↦ p.2.2) ⁻¹' {c₀}) := hh
+  -- The three projections of `A × B × C` after `P` are literally `f`, `g` and `h`.
   have hα : pullback 𝕜 f hf α = pullback 𝕜 P hPA α' := (pullback_pullback .fst _ P hPA α).symm
   have hβ : pullback 𝕜 g hg β = pullback 𝕜 P hPB β' :=
     (pullback_pullback (.comp .fst .snd) _ P hPB β).symm
@@ -403,7 +408,7 @@ theorem product_assoc (hY : IsClosed Y) (hZ : IsClosed Z) (hW : IsClosed W)
   have key : mapOfSubset 𝕜 (Set.union_assoc _ _ _).superset
       (product 𝕜 (hA.union hB) hC (product 𝕜 hA hB α' β') γ') =
         product 𝕜 hA (hB.union hC) α' (product 𝕜 hB hC β' γ') := by
-    apply toTopologicalKZero_axes₃_injective
+    apply toTopologicalKZero_fatWedge₃_injective
     simp only [toTopologicalKZero_mapOfSubset, toTopologicalKZero_product, mul_assoc]
   rw [hα, hβ, hγ, ← pullback_product hY hZ hA hB, ← pullback_product hZ hW hB hC,
     ← pullback_product (hY.union hZ) hW (hA.union hB) hC,
@@ -521,6 +526,7 @@ theorem product_eq_pullback_externalProduct {Z : Set X} (hY : IsClosed Y) (hZ : 
   have hb : pullback 𝕜 Δ hΔZ (pullback 𝕜 .snd
       (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.snd ⁻¹' Z))) b) = b :=
     (pullback_pullback .snd _ Δ hΔZ b).trans (DFunLike.congr_fun (pullback_id 𝕜 X Z) b)
+  rw [externalProduct_apply]
   refine .trans ?_ (pullback_product hY hZ (hY.preimage continuous_fst) (hZ.preimage continuous_snd)
     Δ hΔY hΔZ _ _).symm
   rw [ha, hb]
@@ -542,6 +548,7 @@ theorem externalProduct_comm (hY : IsClosed Y) (hY' : IsClosed Y')
     (pullback 𝕜 .fst (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.fst ⁻¹' Y'))) b)
     (pullback 𝕜 .snd (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.snd ⁻¹' Y))) a)
   rw [pullback_pullback, pullback_pullback] at key
+  -- In `key`, a projection after the exchange of the factors is literally the other projection.
   refine .trans ?_ (congrArg (mapOfSubset 𝕜 (Set.union_comm _ _).subset) key)
   rw [mapOfSubset_pullback, externalProduct_apply]
 
@@ -617,6 +624,7 @@ theorem externalProduct_assoc (hY : IsClosed Y) (hY' : IsClosed Y') (hY'' : IsCl
     have hQ' : Set.MapsTo (ContinuousMap.snd.comp Q) S' (Prod.fst ⁻¹' Y') := fun _ h ↦ h
     have hQ'' : Set.MapsTo (ContinuousMap.snd.comp Q) S'' (Prod.snd ⁻¹' Y'') := fun _ h ↦ h
     rw [externalProduct_apply, externalProduct_apply]
+    -- The three projections of `X × X' × X''` after `Q` are literally those of `(X × X') × X''`.
     refine (pullback_product hS (hS'.union hS'') _ _ Q (fun _ h ↦ h) (fun _ h ↦ h) _ _).trans <|
       congrArg₂ (fun z w ↦ product 𝕜 hS (hS'.union hS'') z w) (pullback_pullback .fst _ Q _ a) <|
         (pullback_pullback .snd _ Q _ _).trans <|

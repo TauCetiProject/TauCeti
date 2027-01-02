@@ -46,9 +46,11 @@ inclusion `(Y, Z) → (X, Z)` this extension is an isomorphism over `Y`, that is
 * `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_of_bijOn`: the same sequence with
   `(Y, Z)` replaced by a compact R₁ pair that maps to it by a relative bijection, for `Y` compact
   Hausdorff.
-* `TauCeti.RelativeTopologicalKZero.exists_toTopologicalKZero_union_eq_of_retraction`: a class of
-  `K⁰(X)` that vanishes on `Y` and on the closed subspace `Z` comes from `K(X, Y ∪ Z)`, if `Y` is a
-  retract of `X` by a retraction that preserves `Z`.
+* `TauCeti.RelativeTopologicalKZero.exists_toTopologicalKZero_union_eq`: a class of `K⁰(X)` that
+  vanishes on the compact subspaces `Y` and `Z` comes from `K(X, Y ∪ Z)`, if
+  `K(Z, Y ∩ Z) → K⁰(Z)` is injective.
+* `TauCeti.RelativeTopologicalKZero.exists_toTopologicalKZero_union_eq_of_retraction`: the same if
+  `Y` is a retract of `X` by a retraction that preserves `Z`.
 
 ## References
 
@@ -144,38 +146,48 @@ theorem exact_mapOfSubset_pullback_of_bijOn {W : Type u'} [TopologicalSpace W] [
     ((pullback_pullback (.subtypeVal Y) (Set.mapsTo_preimage _ Z) k' hk' z).trans
       (DFunLike.congr_fun (pullback_congr hc _ hk) z)).symm
 
-/-- Let `X` be a compact Hausdorff space, `Z` a closed subspace of `X`, and `s : X → Y` a retraction
-onto a subspace with `s(Z) ⊆ Z`. Then a class of `K⁰(X)` that restricts to zero on `Y` and on `Z` is
-the difference class of an element of `K(X, Y ∪ Z)`. -/
-theorem exists_toTopologicalKZero_union_eq_of_retraction [CompactSpace X] [T2Space X] {Y Z : Set X}
-    (hZ : IsClosed Z) (s : C(X, Y)) (hs : s.comp (.subtypeVal Y) = .id Y)
-    (hsZ : ∀ z ∈ Z, (s z : X) ∈ Z) {a : TopologicalKZero 𝕜 X}
+/-- Let `Y` and `Z` be compact subspaces of a Hausdorff space `X` such that classes of
+`K(Z, Y ∩ Z)` are determined by their difference class in `K⁰(Z)`. Then a class of `K⁰(X)` that
+restricts to zero on `Y` and on `Z` is the difference class of an element of `K(X, Y ∪ Z)`. -/
+theorem exists_toTopologicalKZero_union_eq [T2Space X] {Y Z : Set X} (hY : IsCompact Y)
+    (hZ : IsCompact Z)
+    (h : Function.Injective (toTopologicalKZero 𝕜 Z (Subtype.val ⁻¹' Y))) {a : TopologicalKZero 𝕜 X}
     (haY : TopologicalKZero.pullback 𝕜 (.subtypeVal Y) a = 0)
     (haZ : TopologicalKZero.pullback 𝕜 (.subtypeVal Z) a = 0) :
     ∃ z, toTopologicalKZero 𝕜 X (Y ∪ Z) z = a := by
-  have hY : IsClosed Y := Subtype.range_val (s := Y) ▸
-    Function.LeftInverse.isClosed_range (DFunLike.congr_fun hs) s.continuous continuous_subtypeVal
-  have := isCompact_iff_compactSpace.1 hY.isCompact
-  have := isCompact_iff_compactSpace.1 hZ.isCompact
-  have := isCompact_iff_compactSpace.1 (hY.union hZ).isCompact
+  have := isCompact_iff_compactSpace.1 hY
+  have := isCompact_iff_compactSpace.1 hZ
+  have := isCompact_iff_compactSpace.1 (hY.union hZ)
   obtain ⟨b, rfl⟩ := (exact_toTopologicalKZero_topologicalKZeroPullback a).1 haY
   have hk : Set.MapsTo (ContinuousMap.subtypeVal Z) (Subtype.val ⁻¹' Y) Y := Set.mapsTo_preimage _ Y
-  -- As `Y ∩ Z` is a retract of `Z`, the restriction of `b` to `(Z, Y ∩ Z)` vanishes.
   have hb : pullback 𝕜 (.subtypeVal Z) hk b = 0 := by
-    let t : C(Z, (Subtype.val ⁻¹' Y : Set Z)) :=
-      ⟨fun z ↦ ⟨⟨s z, hsZ z z.property⟩, (s z).property⟩, by fun_prop⟩
-    have ht : t.comp (.subtypeVal _) = .id _ := by
-      have hsY (y : Y) : s y = y := DFunLike.congr_fun hs y
-      ext z
-      simp only [t, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.subtypeVal_apply,
-        ContinuousMap.id_apply]
-      rw [hsY ⟨z, z.property⟩]
-    refine (injective_iff_map_eq_zero _).1 (toTopologicalKZero_injective_of_retraction t ht) _ ?_
+    refine (injective_iff_map_eq_zero _).1 h _ ?_
     rw [toTopologicalKZero_pullback, haZ]
-  obtain ⟨z, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn hY
+  obtain ⟨z, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn hY.isClosed
     (Set.subset_union_left : Y ⊆ Y ∪ Z) (.subtypeVal Z) hk
     ⟨fun z hz ↦ ⟨.inr z.property, hz⟩, Subtype.val_injective.injOn,
       fun x hx ↦ ⟨⟨x, hx.1.resolve_left hx.2⟩, hx.2, rfl⟩⟩ b).1 hb
   exact ⟨z, (toTopologicalKZero_mapOfSubset _ z).symm⟩
+
+/-- Let `Y` and `Z` be compact subspaces of a Hausdorff space `X`, and `s : X → Y` a retraction with
+`s(Z) ⊆ Z`. Then a class of `K⁰(X)` that restricts to zero on `Y` and on `Z` is the difference class
+of an element of `K(X, Y ∪ Z)`. -/
+theorem exists_toTopologicalKZero_union_eq_of_retraction [T2Space X] {Y Z : Set X}
+    (hY : IsCompact Y) (hZ : IsCompact Z) (s : C(X, Y)) (hs : s.comp (.subtypeVal Y) = .id Y)
+    (hsZ : ∀ z ∈ Z, (s z : X) ∈ Z) {a : TopologicalKZero 𝕜 X}
+    (haY : TopologicalKZero.pullback 𝕜 (.subtypeVal Y) a = 0)
+    (haZ : TopologicalKZero.pullback 𝕜 (.subtypeVal Z) a = 0) :
+    ∃ z, toTopologicalKZero 𝕜 X (Y ∪ Z) z = a := by
+  -- The retraction `s` restricts to a retraction of `Z` onto `Y ∩ Z`.
+  let t : C(Z, (Subtype.val ⁻¹' Y : Set Z)) :=
+    ⟨fun z ↦ ⟨⟨s z, hsZ z z.property⟩, (s z).property⟩, by fun_prop⟩
+  have ht : t.comp (.subtypeVal _) = .id _ := by
+    have hsY (y : Y) : s y = y := DFunLike.congr_fun hs y
+    ext z
+    simp only [t, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.subtypeVal_apply,
+      ContinuousMap.id_apply]
+    rw [hsY ⟨z, z.property⟩]
+  exact exists_toTopologicalKZero_union_eq hY hZ (toTopologicalKZero_injective_of_retraction t ht)
+    haY haZ
 
 end TauCeti.RelativeTopologicalKZero
