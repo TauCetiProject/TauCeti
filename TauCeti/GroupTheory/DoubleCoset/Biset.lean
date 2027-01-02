@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.GroupTheory.GroupAction.Quotient.LeftAction
 public import TauCeti.GroupTheory.GroupAction.Quotient.RightAction
-import Mathlib.Tactic.Group
 
 /-!
 # Double cosets as bisets
@@ -112,31 +111,16 @@ section BisetProduct
 
 variable (H K : Subgroup G)
 
-/-- The double coset `H g g' K` of the product of representatives of `H g` and `g' K`. -/
-private def cosetMulMk (x : _root_.Quotient (rightRel H)) (y : G ⧸ K) :
-    DoubleCoset.Quotient (H : Set G) K :=
-  Quotient.liftOn₂' x y (fun g g' ↦ mk H K (g * g')) fun a b a' b' ha hb ↦ DoubleCoset.eq.mpr
-    ⟨_, rightRel_apply.mp ha, _, leftRel_apply.mp hb, by group⟩
-
-private theorem cosetMulMk_mk (g g' : G) :
-    cosetMulMk H K (Quotient.mk'' g) (g' : G ⧸ K) = mk H K (g * g') :=
-  (rfl)
-
-private theorem cosetMulMk_op_smul (g : G) (x : _root_.Quotient (rightRel H)) (y : G ⧸ K) :
-    cosetMulMk H K (op g • x) y = cosetMulMk H K x (g • y) := by
-  induction x using Quotient.inductionOn with
-  | h a =>
-    induction y using QuotientGroup.induction_on with
-    | H b =>
-      rw [← Quotient.mk''_eq_mk, Subgroup.op_smul_quotientRightRel_mk,
-        MulAction.Quotient.smul_mk, cosetMulMk_mk, cosetMulMk_mk, smul_eq_mul, mul_assoc]
-
 /-- **Double cosets are the balanced product of right and left cosets**: the bijection
-`(H \ G) ×_G (G ⧸ K) ≃ H \ G / K`, `(H g, g' K) ↦ H g g' K`. -/
+`(H \ G) ×_G (G ⧸ K) ≃ H \ G / K`, `(H g, g' K) ↦ H g g' K`. The double coset `H g g' K` is the
+relative position `DoubleCoset.relPosition` of `g⁻¹ H` and `g' K`. -/
 def bisetProductEquiv :
     TauCeti.BisetProduct G (_root_.Quotient (rightRel H)) (G ⧸ K) ≃
       DoubleCoset.Quotient (H : Set G) K where
-  toFun := TauCeti.BisetProduct.lift (cosetMulMk H K) (cosetMulMk_op_smul H K)
+  toFun := TauCeti.BisetProduct.lift
+    (fun x y ↦ relPosition (quotientRightRelEquivQuotientLeftRel H x) y) fun g x y ↦ by
+      rw [Subgroup.op_smul_eq_rightCosetPerm,
+        Subgroup.quotientRightRelEquivQuotientLeftRel_rightCosetPerm, relPosition_smul, inv_inv]
   invFun := Quotient.lift
     (fun g ↦ TauCeti.BisetProduct.mk G (Quotient.mk'' 1) (g : G ⧸ K)) fun a b hab ↦ by
       obtain ⟨h, hh, c, hc, rfl⟩ := rel_iff.mp hab
@@ -151,12 +135,14 @@ def bisetProductEquiv :
       | h a =>
         induction y using QuotientGroup.induction_on with
         | H b =>
-          rw [← Quotient.mk''_eq_mk, TauCeti.BisetProduct.lift_mk]
+          rw [← Quotient.mk''_eq_mk, TauCeti.BisetProduct.lift_mk,
+            quotientRightRelEquivQuotientLeftRel_mk, relPosition_mk_mk, inv_inv]
           refine TauCeti.BisetProduct.mk_eq_mk_iff.mpr ⟨a⁻¹, ?_, ?_⟩
           · rw [Subgroup.op_smul_quotientRightRel_mk, mul_inv_cancel]
           · rw [MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel_left]
-  right_inv x := Quotient.inductionOn x fun g ↦
-    (TauCeti.BisetProduct.lift_mk _ _ _ _).trans (congrArg (mk H K) (one_mul g))
+  right_inv x := Quotient.inductionOn x fun g ↦ by
+    rw [Quotient.lift_mk, TauCeti.BisetProduct.lift_mk, quotientRightRelEquivQuotientLeftRel_mk,
+      relPosition_mk_mk, inv_inv, one_mul]
 
 variable {H K}
 
@@ -166,7 +152,8 @@ variable {H K}
 theorem bisetProductEquiv_mk (g g' : G) :
     bisetProductEquiv H K (TauCeti.BisetProduct.mk G (Quotient.mk'' g) (g' : G ⧸ K)) =
       mk H K (g * g') :=
-  TauCeti.BisetProduct.lift_mk _ _ _ _
+  (TauCeti.BisetProduct.lift_mk _ _ _ _).trans <| by
+    rw [quotientRightRelEquivQuotientLeftRel_mk, relPosition_mk_mk, inv_inv]
 
 /-- The inverse of `DoubleCoset.bisetProductEquiv` sends the double coset `H g K` to the class of
 the pair `(H, g K)`. -/

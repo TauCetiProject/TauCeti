@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAction.Quotient.LeftAction
 public import TauCeti.RepresentationTheory.HarishChandra.Basic
 public import TauCeti.RepresentationTheory.OfMulAction.Biset.Tensor
+import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -143,7 +144,8 @@ private theorem mk_single_one_tmul_kerAverage
     rw [← coinvariants_mk_single_op_smul_tmul, Subgroup.op_smul_quotientRightRel_mk, one_mul, ← h,
       π.mem_ker.mp u.property, one_smul]
   rw [coe_kerAverage_hom_apply, Representation.averageMap_apply]
-  simp [TensorProduct.tmul_sum, hu, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul]
+  simp only [TensorProduct.tmul_smul, TensorProduct.tmul_sum, map_smul, map_sum,
+    MonoidHom.comp_apply, Subgroup.subtype_apply, hu, Fintype.invOf_card_smul_sum_const]
 
 /-- The map `k[U \ G] ⊗_{k[G]} N → N^{ker π}` is equivariant for `L` on the generators
 `[U g] ⊗ n`. -/
