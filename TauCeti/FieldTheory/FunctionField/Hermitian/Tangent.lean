@@ -131,9 +131,9 @@ theorem ord_sub_sub_mul_sub_le (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0) {
     Divisor.coeff_le_degree h.isFunctionField hD Q
 
 /-- **A line with a zero of order `q + 1` has no other zero away from infinity**: if a line
-function vanishes to order `q + 1` at `Q₁ ≠ P_∞`, then `Q₁` is its only zero other than `P_∞`,
-since its effective zero divisor has degree `q + 1`. No rationality assumption on the two places
-is needed. -/
+function vanishes to order `q + 1` at `Q₁ ≠ P_∞`, then `Q₁` is its only zero (at `P_∞` it has a
+pole), since its effective zero divisor has degree `q + 1`. No rationality assumption on the two
+places is needed. -/
 theorem eq_of_ord_sub_sub_mul_sub_eq (hq : 1 < q) {P : Place K F} (hP : P.ord x < 0)
     {Q₁ Q₂ : Place K F} (hQ₁ : Q₁ ≠ P) (hQ₂ : Q₂ ≠ P) {a b c : K}
     (h₁ : Q₁.ord (y - algebraMap K F b - algebraMap K F c * (x - algebraMap K F a)) =

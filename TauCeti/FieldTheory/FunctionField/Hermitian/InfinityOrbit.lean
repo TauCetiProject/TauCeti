@@ -217,10 +217,7 @@ private theorem exists_of_mem_orbit (hq : 3 ≤ p ^ n) {P : Place K F} (hP : P.o
 
 /-- **The orbit of the place at infinity is small**: if `q = p ^ n ≥ 3`, where `p` is the
 exponential characteristic of `K`, the orbit of the pole `P_∞` of `x` under the `K`-automorphisms
-of the Hermitian function field `y ^ q + y = x ^ (q + 1)` has at most `q ^ 3 + 1` elements. The
-proof uses `pow_pow_sq_eq_self_of_mem_orbit`, and `ord_sub_sub_mul_sub_eq_of_mem_orbit` together
-with `eq_of_ord_sub_sub_mul_sub_eq`, to map the other places of the orbit injectively to points
-`(a, b)` of the affine curve with `a ^ (q ^ 2) = a`. -/
+of the Hermitian function field `y ^ q + y = x ^ (q + 1)` has at most `q ^ 3 + 1` elements. -/
 theorem encard_orbit_le (hq : 3 ≤ p ^ n) {P : Place K F} (hP : P.ord x < 0) :
     (MulAction.orbit (F ≃ₐ[K] F) P).encard ≤ ((p ^ n) ^ 3 + 1 : ℕ) := by
   choose! φ hφS hφa hφb using fun Q (hQ : Q ∈ MulAction.orbit (F ≃ₐ[K] F) P \ {P}) ↦
