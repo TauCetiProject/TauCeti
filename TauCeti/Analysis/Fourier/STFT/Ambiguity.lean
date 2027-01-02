@@ -75,6 +75,17 @@ theorem adjoint_centeredShift (z : E × E) :
     (centeredShift z : H →L[ℂ] H) ∈ unitary (H →L[ℂ] H) :=
   (Unitary.linearIsometryEquiv.symm (centeredShift z)).property
 
+/-- Shifting both arguments of the STFT gives modulation by the symplectic character. -/
+theorem stft_shift_shift (g f : H) (z w : E × E) :
+    stft (shift z g) (shift z f) w = (Real.fourierChar (sigma z w) : ℂ) * stft g f w := by
+  have h : shift w (shift z g) = (Real.fourierChar (-sigma z w) : ℂ) •
+      shift z (shift w g) := by
+    rw [shift_shift, shift_shift, add_comm w, smul_smul, ← Circle.coe_mul,
+      ← AddChar.map_add_eq_mul, sigma_apply, real_inner_comm z.2 w.1]
+    ring_nf
+  rw [stft_apply, h, inner_smul_left, LinearIsometry.inner_map_map, stft_apply,
+    AddChar.map_neg_eq_inv, ← Circle.coe_inv_eq_conj, inv_inv]
+
 /-- Cross-ambiguity with signal first and window second. -/
 def ambiguity (f g : H) (z : E × E) : ℂ := ⟪centeredShift z g, f⟫_ℂ
 
@@ -141,6 +152,13 @@ theorem ambiguity_eq_fourier (f g : H) (x ω : E) :
 @[simp] theorem norm_ambiguity (f g : H) (z : E × E) : ‖ambiguity f g z‖ = ‖stft g f z‖ := by
   simp [ambiguity_eq_stft]
 
+/-- The phases relating centered and uncentered coefficients cancel in a mixed product. -/
+theorem ambiguity_mul_conj_ambiguity (f h g k : H) (z : E × E) :
+    ambiguity f h z * conj (ambiguity g k z) = stft h f z * conj (stft k g z) := by
+  rw [← RCLike.inner_apply, ← RCLike.inner_apply, ambiguity_eq_stft, ambiguity_eq_stft,
+    ← smul_eq_mul, ← smul_eq_mul]
+  exact inner_smul_smul_of_norm_eq_one (Circle.norm_coe _) _ _
+
 /-- Exchanging the window and the signal reflects the modulus of the coefficient:
 `|V_g f(-z)| = |V_f g(z)|`. -/
 theorem norm_stft_neg (g f : H) (z : E × E) : ‖stft g f (-z)‖ = ‖stft f g z‖ := by
@@ -177,8 +195,7 @@ theorem inner_ambiguityL2 (k h f g : H) :
   rw [L2.inner_def, ← integral_inner_stft]
   apply integral_congr_ae
   filter_upwards [coeFn_ambiguityL2 k h, coeFn_ambiguityL2 f g] with z hk hf
-  rw [hk, hf, ambiguity_eq_stft, ambiguity_eq_stft, ← smul_eq_mul, ← smul_eq_mul]
-  exact inner_smul_smul_of_norm_eq_one (Circle.norm_coe _) _ _
+  rw [hk, hf, RCLike.inner_apply, ambiguity_mul_conj_ambiguity, ← RCLike.inner_apply]
 
 @[simp] theorem norm_ambiguityL2 (f g : H) : ‖ambiguityL2 f g‖ = ‖g‖ * ‖f‖ := by
   rw [← norm_analysis]
