@@ -24,7 +24,10 @@ costing its length times `log₂` of the size of its alphabet.
   the `q × q` identity matrix; for `a = b` it is a vector with all coordinates `1`. The cost of the
   wire (`TauCeti.Wire.cost`) is `d(a, b) · log₂ q`.
 * A *wire system* on `S` (`TauCeti.WireSystem`) is a finite list of wires. Its tensor is the
-  Kronecker product of the tensors of its wires, and its cost the sum of their costs.
+  Kronecker product of the tensors of its wires, and its cost the sum of their costs. Its
+  tensor has a coordinate `1` (`TauCeti.WireSystem.exists_coeff_tensor_eq_one`), so over a
+  nontrivial semiring the Kronecker powers of its tensor are not zero
+  (`TauCeti.WireSystem.coeff_npowRec_tensor_ne_zero`).
 * `T` has an *exact supply* of cost `p` (`TauCeti.HasExactSupply`) if, on some finite `S' ⊇ S`,
   the padding of `T` is a restriction of the tensor of a wire system on `S'` of cost at most `p`.
 * `T` has a *short supply* of cost `p` with `r` bits (`TauCeti.HasShortSupply`) if it is an
@@ -63,7 +66,10 @@ The first rules of the upper price follow.
   (`TauCeti.CoordTensor.restrictLE.pad`).
 * *Subadditivity.* The upper price of a Kronecker product is at most the sum of the upper
   prices (`TauCeti.upperPrice_mul_le`): the wire systems are appended and the sums are multiplied
-  out. Hence `upperPrice (npowRec n T) ≤ n · upperPrice T` (`TauCeti.upperPrice_npowRec_le`).
+  out. Hence `upperPrice (npowRec n T) ≤ n · upperPrice T` (`TauCeti.upperPrice_npowRec_le`), and
+  more generally a Kronecker product of `n` tensors of the format of `T`, in the format of
+  `npowRec n T`, has upper price at most the sum of theirs
+  (`TauCeti.upperPrice_prod_npowRecIndex_le`).
 * *Padding.* Supplies and the upper price do not change when `T` is padded with sites of
   dimension `1` (`TauCeti.hasExactSupply_pad_iff`, `TauCeti.hasShortSupply_pad_iff`,
   `TauCeti.hasAsymptoticSupply_pad_iff`, `TauCeti.upperPrice_pad`), so the upper price of a placed
@@ -98,8 +104,9 @@ asymptotic supply (over `ℚ`, the scalar `2` has none), and its upper price is 
 * `TauCeti.upperPrice_eq_zero_of_restrictLE_one`: restrictions of the unit tensor `1` have upper
   price `0`.
 * `TauCeti.upperPrice_le_of_restrictLE`: the upper price is monotone under restriction.
-* `TauCeti.upperPrice_mul_le`, `TauCeti.upperPrice_npowRec_le`: the upper price is subadditive under
-  the Kronecker product, and its consequence for powers.
+* `TauCeti.upperPrice_mul_le`, `TauCeti.upperPrice_npowRec_le`,
+  `TauCeti.upperPrice_prod_npowRecIndex_le`: the upper price is subadditive under the Kronecker
+  product, and its consequences for powers and for products of tensors of one format.
 * `TauCeti.upperPrice_pad`: padding does not change the upper price.
 * `TauCeti.isWidth_sum_dist`, `TauCeti.isWidth_pair`: widths of finite sets and of pairs.
 
@@ -184,6 +191,15 @@ theorem coeff_tensor [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S)
     · rfl
     · obtain rfl := Finset.mem_singleton.1 hv
       simpa using h.symm
+
+/-- The tensor of a wire has a coordinate `1`. -/
+theorem exists_coeff_tensor_eq_one [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S) :
+    ∃ x, (w.tensor K).coeff x = 1 := by
+  have hpos (u : S) : 0 < (w.tensor K).dim u := by
+    rw [dim_tensor]
+    split_ifs
+    exacts [w.one_le_size, one_pos]
+  exact ⟨fun u => ⟨0, hpos u⟩, by simp⟩
 
 /-- The cost of a wire: the distance of its endpoints times `log₂` of the size of its alphabet. -/
 noncomputable def cost [PseudoMetricSpace X] (w : Wire S) : ℝ :=
@@ -305,6 +321,30 @@ theorem tensor_mk_cons [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S)
 theorem cost_mk_cons [PseudoMetricSpace X] (w : Wire S) (ws : List (Wire S)) :
     (⟨w :: ws⟩ : WireSystem S).cost = w.cost + (⟨ws⟩ : WireSystem S).cost := by
   rw [cost_def, cost_def, List.map_cons, List.sum_cons]
+
+/-- The tensor of a wire system has a coordinate `1`. -/
+theorem exists_coeff_tensor_eq_one [DecidableEq X] (K : Type*) [CommSemiring K]
+    (𝒲 : WireSystem S) : ∃ x, (𝒲.tensor K).coeff x = 1 := by
+  obtain ⟨ws⟩ := 𝒲
+  induction ws with
+  | nil =>
+    rw [tensor_mk_nil]
+    exact ⟨fun _ => ⟨0, Nat.one_pos⟩, coeff_one _⟩
+  | cons w ws ih =>
+    obtain ⟨x, hx⟩ := w.exists_coeff_tensor_eq_one K
+    obtain ⟨y, hy⟩ := ih
+    rw [tensor_mk_cons]
+    exact ⟨fun u => finProdFinEquiv (x u, y u), by
+      simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hx, hy,
+        mul_one]⟩
+
+/-- Over a nontrivial semiring, the Kronecker powers of the tensor of a wire system are not
+zero. -/
+theorem coeff_npowRec_tensor_ne_zero [DecidableEq X] (K : Type*) [CommSemiring K] [Nontrivial K]
+    (𝒲 : WireSystem S) (n : ℕ) : (npowRec n (𝒲.tensor K)).coeff ≠ 0 := by
+  obtain ⟨x, hx⟩ := 𝒲.exists_coeff_tensor_eq_one K
+  obtain ⟨y, hy⟩ := exists_coeff_npowRec_eq_pow (𝒲.tensor K) n x
+  exact Function.ne_iff.2 ⟨y, by rw [hy, hx, one_pow]; exact one_ne_zero⟩
 
 /-- The wire system with the wires of two wire systems. -/
 instance : Append (WireSystem S) :=
@@ -888,15 +928,43 @@ theorem upperPrice_mul_le (T U : CoordTensor K S) :
     simp [upperPrice_eq_zero_of_isEmpty]
   · exact ((hasAsymptoticSupply_upperPrice T).mul (hasAsymptoticSupply_upperPrice U)).upperPrice_le
 
+/-- **Subadditivity for words.** The Kronecker product of `n` tensors `⟨T.dim, z l⟩` of the format
+of `T`, in the format of `npowRec n T` with the coordinates of `TauCeti.CoordTensor.npowRecIndex`,
+has upper price at most the sum of their upper prices. -/
+theorem upperPrice_prod_npowRecIndex_le (T : CoordTensor K S) {n : ℕ}
+    (z : Fin n → (∀ s, Fin (T.dim s)) → K) :
+    upperPrice (⟨(npowRec n T).dim, fun x => ∏ l, z l (T.npowRecIndex n x l)⟩ : CoordTensor K S) ≤
+      ∑ l, upperPrice (⟨T.dim, z l⟩ : CoordTensor K S) := by
+  -- In both cases the two sides have the same format by definition of `npowRec`, the unit tensor
+  -- and the Kronecker product, so only the coordinates are compared.
+  induction n with
+  | zero =>
+    have h1 : (⟨(npowRec 0 T).dim, fun x => ∏ l, z l (T.npowRecIndex 0 x l)⟩ : CoordTensor K S) =
+        1 :=
+      congrArg (CoordTensor.mk _) (funext fun _ => Fin.prod_univ_zero _)
+    rw [h1, upperPrice_one, Fin.sum_univ_zero]
+  | succ n ih =>
+    -- The word of length `n + 1` is the word of its first `n` letters times its last letter.
+    have hmul : (⟨(npowRec (n + 1) T).dim, fun x => ∏ l, z l (T.npowRecIndex (n + 1) x l)⟩ :
+        CoordTensor K S) =
+          ⟨(npowRec n T).dim, fun x => ∏ l : Fin n, z l.castSucc (T.npowRecIndex n x l)⟩ *
+            ⟨T.dim, z (Fin.last n)⟩ := by
+      refine congrArg (CoordTensor.mk _) (funext fun x => ?_)
+      rw [Fin.prod_univ_castSucc, npowRecIndex_succ_last]
+      simp only [npowRecIndex_succ_castSucc]
+    rw [hmul, Fin.sum_univ_castSucc]
+    exact (upperPrice_mul_le _ _).trans (add_le_add_left (ih fun l => z l.castSucc) _)
+
 /-- The upper price of a Kronecker power is at most the power times the upper price. -/
 theorem upperPrice_npowRec_le (T : CoordTensor K S) (n : ℕ) :
     upperPrice (npowRec n T) ≤ n * upperPrice T := by
-  induction n with
-  | zero =>
-    rw [npowRec, upperPrice_one, Nat.cast_zero, zero_mul]
-  | succ n ih =>
-    rw [npowRec, Nat.cast_succ, add_one_mul]
-    exact (upperPrice_mul_le _ _).trans (add_le_add_left ih _)
+  -- `npowRec n T` is the tensor with its own format and the coordinates of
+  -- `coeff_npowRec_eq_prod`, a word in `n` copies of `T`.
+  have h : npowRec n T = ⟨(npowRec n T).dim, fun x => ∏ l, T.coeff (T.npowRecIndex n x l)⟩ :=
+    congrArg (CoordTensor.mk _) (funext (coeff_npowRec_eq_prod T n))
+  rw [h]
+  refine (upperPrice_prod_npowRecIndex_le T fun _ => T.coeff).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
 /-! ### Widths -/
 

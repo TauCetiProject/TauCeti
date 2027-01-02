@@ -68,6 +68,9 @@ character `ψ`.
   matrices for the vector `ρ (u * diag(s) * k) v`, with `u` upper unitriangular.
 * `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
   determined by `W_v`.
+* `Representation.finrank_whittakerModel_inf_weightSpace`: for `ρ` irreducible and `ℓ ≠ 0`, the
+  functions in the Whittaker model on which a subgroup acts through a character form a space with
+  the same `Module.finrank` as the vectors of `ρ` with this property.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
   dimension at most one, all nonzero functionals have the same Whittaker model.
 * `Representation.whittakerFunctionals_apply_eq_zero`: a Whittaker functional vanishes on the
@@ -80,6 +83,9 @@ character `ψ`.
   support of a Whittaker function of a smooth representation on the diagonal torus.
 * `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
   can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
+* `Representation.IsWhittakerGeneric.not_moduleFinite`: for `n ≥ 1` and `ψ ≠ 1`, a smooth generic
+  representation over a nondiscrete topological division ring, with coefficients in a commutative
+  ring without zero divisors, is not finitely generated as a module.
 
 ## References
 
@@ -616,6 +622,23 @@ theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivi
   filter_upwards [hU] with y hy
   simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
 
+/-- **A smooth generic representation is not finitely generated.** Let `D` be a nondiscrete
+topological division ring, `k` a commutative ring without zero divisors, `n ≥ 1` and `ψ ≠ 1`. A
+smooth representation of `GLₙ₊₁(D)` over `k` that is generic for `ψ` is not finitely generated as a
+`k`-module. In particular, it is infinite-dimensional if `k` is a field. -/
+theorem IsWhittakerGeneric.not_moduleFinite {D : Type*} [DivisionRing D] [TopologicalSpace D]
+    [ContinuousNeg D] [(𝓝[≠] (0 : D)).NeBot] [NoZeroDivisors k] [NeZero n]
+    {ρ : Representation k (GL (Fin (n + 1)) D) V} [IsSmooth ρ] {ψ : AddChar D kˣ}
+    (h : ρ.IsWhittakerGeneric ψ) (hψ : ψ ≠ 1) : ¬ Module.Finite k V := fun _ ↦ by
+  -- Otherwise the kernel is open, so elementary matrices act trivially and kill the functional.
+  have hE := elementarySubgroup_le_of_normal_of_isOpen (IsSmooth.isOpen_ker (ρ := ρ))
+  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 hψ
+  obtain ⟨ℓ, hℓ, hne⟩ := isWhittakerGeneric_iff_exists.1 h
+  refine hne (LinearMap.ext fun v ↦ ?_)
+  have hv : ρ (transvectionUnit (0 : Fin n).castSucc_lt_succ.ne x) v = v := by
+    rw [MonoidHom.mem_ker.1 (hE (transvectionUnit_mem_elementarySubgroup _ x)), one_apply_eq_self]
+  simpa using whittakerMap_apply_diagonal_eq_zero ⟨ℓ, hℓ⟩ (t := 1) hv (by simpa using hx)
+
 variable [IsTopologicalRing R]
 
 /-- The Whittaker functions of a smooth representation are locally constant. -/
@@ -679,6 +702,22 @@ theorem isIrreducible_whittakerModel [hρ : ρ.IsIrreducible] {ℓ : ρ.whittake
     (hℓ : ℓ ≠ 0) : IsIrreducible (V := (whittakerModel ℓ).toSubmodule)
       (whittakerModel ℓ).toRepresentation :=
   (whittakerModelEquiv ℓ hℓ).isIrreducible hρ
+
+/-- Let `ρ` be irreducible and `ℓ ≠ 0`. The functions in the Whittaker model on which a subgroup `H`
+acts through a character `χ` by right translation form a space with the same `Module.finrank` as the
+vectors of `ρ` on which `H` acts through `χ`. -/
+theorem finrank_whittakerModel_inf_weightSpace [ρ.IsIrreducible] {ℓ : ρ.whittakerFunctionals ψ}
+    (hℓ : ℓ ≠ 0) (H : Subgroup (GL (Fin (n + 1)) R)) (χ : H →* k) :
+    finrank k ↥((whittakerModel ℓ).toSubmodule ⊓
+        weightSpace (((ofLinearCharacter (adjacentChar ψ 1)).coind
+          (upperUnitriangularGroup (Fin (n + 1)) R).subtype).comp H.subtype) χ) =
+      finrank k (weightSpace (ρ.comp H.subtype) χ) := by
+  have hinj := whittakerMap_injective hℓ
+  have h := ((whittakerMap ℓ).res H.subtype).map_weightSpace
+    (by rwa [IntertwiningMap.coe_res]) χ
+  rw [IntertwiningMap.toLinearMap_res] at h
+  rw [whittakerModel_eq_range, IntertwiningMap.range_toSubmodule, ← h]
+  exact (Submodule.equivMapOfInjective _ hinj _).finrank_eq.symm
 
 /-- **The Whittaker model under multiplicity one.** If the Whittaker functionals of `ρ` form a space
 of dimension at most one, all nonzero functionals have the same Whittaker model. -/

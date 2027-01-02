@@ -9,7 +9,7 @@ public import Mathlib.Data.Finset.Sort
 public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Order.Bounds.Defs
 import Mathlib.Data.Set.Monotone
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.Data.Set.Function
 import TauCeti.GroupTheory.Perm.Cycle.Sorted
 import TauCeti.Order.Monotone.Union

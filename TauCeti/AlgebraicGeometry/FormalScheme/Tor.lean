@@ -27,7 +27,9 @@ coherent, then all `Tor_n(F, G)` are coherent, so they define bifunctors on `Coh
 
 If `F` is formally supported on `Y = V(𝒥)` and `G` on `Z = V(𝒦)`, then `Tor_n(F, G)` is formally
 supported on `Y ∩ Z = V(𝒥 ⊔ 𝒦)`: tensor products `F ⊗ M` are formally supported on `Y`, formal
-support passes to subquotients, and `Tor_n(F, G)` is a subquotient of such a tensor product.
+support passes to subquotients, and `Tor_n(F, G)` is a subquotient of such a tensor product. If `X`
+is the union of `Y` and `Z`, then `Tor_n(F, 𝒪_X ⧸ 𝒥)` is formally supported on `Y ∩ Z` for every `F`
+and `n > 0`.
 
 The stalk of `Tor_n(F, G)` at a point `x` is `Tor_n(F_x, G_x)` over the local ring `𝒪_{X,x}`. Since
 the global dimension of a regular local ring is its Krull dimension, `Tor_n(F, G)` vanishes for
@@ -52,6 +54,9 @@ modules is in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor`.
   regular formal scheme of dimension at most `d`.
 * `TauCeti.FormalScheme.IdealSheafData.cohSupported_sup_derivedTor`: the Tor sheaves of coherent
   modules formally supported on `Y` and `Z` are coherent and formally supported on `Y ∩ Z`.
+* `TauCeti.FormalScheme.IdealSheafData.formallySupported_sup_derivedTor_succ_cokernel_ι`: the higher
+  Tor sheaves with `𝒪_X ⧸ 𝒥` are formally supported on `Y ∩ Z` if `𝒥` is formally supported on `Z`,
+  for instance if `X = Y ∪ Z` (`formallySupported_sup_derivedTor_succ_cokernel_ι_of_mul_eq_bot`).
 * `TauCeti.FormalScheme.IdealSheafData.bounded_inf_homologyIn_derivedTensor`: on a regular formal
   scheme of finite dimension with coherent structure sheaf, `⊗ᴸ` preserves bounded objects with
   coherent homology, and if the homology of the factors is formally supported on `Y` and `Z`, that
@@ -291,6 +296,34 @@ theorem formallySupported_sup_derivedTor (hF : 𝒥.formallySupported F)
     (𝒥 ⊔ 𝒦).formallySupported (((derivedTor X.Modules n).obj F).obj G) := by
   rw [formallySupported_sup]
   exact ⟨formallySupported_derivedTor_left hF G n, formallySupported_derivedTor_right F hG n⟩
+
+/-- If the ideal sheaf `𝒥` of `Y = V(𝒥)` is formally supported on `Z = V(𝒦)`, then the higher Tor
+sheaves of the structure sheaf `𝒪_X ⧸ 𝒥` of `Y` with any module are formally supported on
+`Y ∩ Z = V(𝒥 ⊔ 𝒦)`. This fails for `Tor₀(F, 𝒪_X ⧸ 𝒥) = F ⧸ 𝒥 F`. -/
+theorem formallySupported_sup_derivedTor_succ_cokernel_ι
+    (h : 𝒦.formallySupported 𝒥.toSheafOfModules) (F : X.Modules) (n : ℕ) :
+    (𝒥 ⊔ 𝒦).formallySupported (((derivedTor X.Modules (n + 1)).obj F).obj (cokernel 𝒥.ι)) := by
+  have h𝒥 := formallySupported_cokernel_pow_ι 𝒥 1
+  rw [pow_one] at h𝒥
+  have hS : (ShortComplex.mk 𝒥.ι (cokernel.π 𝒥.ι) (cokernel.condition _)).ShortExact :=
+    ⟨ShortComplex.exact_cokernel 𝒥.ι⟩
+  -- `Tor_{n+1}(F, 𝒪_X ⧸ 𝒥)` embeds into `Tor_n(F, 𝒥)`, because `𝒪_X` is flat
+  have := SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _
+    X.isFiniteLocallyFree_unit
+  have : Mono (hS.derivedTorδ₂ F n) := hS.mono_derivedTorδ₂ F n
+  rw [formallySupported_sup]
+  exact ⟨formallySupported_derivedTor_right F h𝒥 _, 𝒦.formallySupported.prop_of_mono
+    (hS.derivedTorδ₂ F n) (formallySupported_derivedTor_right F h n)⟩
+
+/-- If `𝒦 * 𝒥 = 0`, for instance if `X` is the union of its closed formal subschemes `Y = V(𝒥)` and
+`Z = V(𝒦)`, then the higher Tor sheaves of the structure sheaf `𝒪_X ⧸ 𝒥` of `Y` with any module are
+formally supported on `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. -/
+theorem formallySupported_sup_derivedTor_succ_cokernel_ι_of_mul_eq_bot (h : 𝒦 * 𝒥 = ⊥)
+    (F : X.Modules) (n : ℕ) :
+    (𝒥 ⊔ 𝒦).formallySupported (((derivedTor X.Modules (n + 1)).obj F).obj (cokernel 𝒥.ι)) :=
+  formallySupported_sup_derivedTor_succ_cokernel_ι (formallySupported_of_pow_le_annihilator (n := 1)
+    ((pow_one 𝒦).trans_le
+      ((SheafOfModules.le_annihilator_toSheafOfModules_iff (R := X.sheaf)).mpr h))) F n
 
 /-- On a formal scheme with coherent structure sheaf, `Tor_n` sends a coherent module formally
 supported on `Y = V(𝒥)` and one formally supported on `Z = V(𝒦)` to a coherent module formally

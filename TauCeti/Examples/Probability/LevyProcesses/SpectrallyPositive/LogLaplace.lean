@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.LevyProcesses.SpectrallyPositive.Triplet
-public import TauCeti.Probability.BrownianMotion.LevyTriplet
-public import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.Probability.BrownianMotion.LogLaplace
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
-public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
+import TauCeti.Probability.BrownianMotion.LevyTriplet
+import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 
 /-!
 # Examples: Laplace exponents of spectrally positive Lévy processes
@@ -19,7 +19,7 @@ The Laplace exponent `ψ(s) = log E e^{-s X_1}` for `s ≥ 0`, and its right inv
 measurable coordinates.
 
 * For `B t + μ t`, the exponent at time `t` is `t (s² / 2 - μ s)`.
-* For `√2 B`, `ψ(s) = s²` and `Φ(q) = √q`.
+* For `√2 B`, `ψ(s) = s²` and `Φ(q) = √q` for all real `s` and `q`.
 * For the drift `-c t` with `c > 0`, `ψ(s) = c s` and `Φ(q) = q / c`.
 * For `N t - c t`, where `N` is a Poisson process of rate `r` with almost surely càdlàg paths and
   `c > 0`, `ψ(s) = c s + r (e^{-s} - 1)`, and `Φ(0) > 0` if and only if `c < r`. In that case `0`
@@ -40,34 +40,24 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) (μ : ℝ)
     (t : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
     logLaplace (P.map fun ω ↦ B t ω + μ * t) s = t * (s ^ 2 / 2 - μ * s) := by
-  have hL : IsLevyProcess (fun t ω ↦ B t ω + μ * t) P := by
-    simpa [add_comm] using (IsLevyProcess.of_isBrownianReal hB hm).affine μ 1
   have hT : HasLevyTriplet (P.map fun ω ↦ B 1 ω + μ * (1 : ℝ≥0)) (.gaussian μ 1) := by
     simpa [add_comm] using hB.hasLevyTriplet_map_const_add_const_mul μ 1
-  have hX := (isSpectrallyPositive_iff hL hT).2 (by simp)
+  have hX : IsSpectrallyPositive (fun t ω ↦ B t ω + μ * t) P := by
+    simpa [add_comm] using hB.isSpectrallyPositive_affine hm μ one_ne_zero
   have hψ : tripletLogLaplace (.gaussian μ 1) s = s ^ 2 / 2 - μ * s := by
     simp [tripletLogLaplace_def, neg_add_eq_sub]
   rw [(hX.logLaplace_map_eq hT t hs).2, hψ]
 
-/-- **Brownian motion with variance `2 t`.** For `√2 B`, `ψ(s) = s²` for `s ≥ 0` and `Φ(q) = √q`
-for `q ≥ 0`. -/
-example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) :
-    (∀ s, 0 ≤ s → logLaplace (P.map fun ω ↦ √2 * B 1 ω) s = s ^ 2) ∧
-      ∀ q, 0 ≤ q → logLaplaceRightInv (P.map fun ω ↦ √2 * B 1 ω) q = √q := by
-  have hL : IsLevyProcess (fun t ω ↦ √2 * B t ω) P := by
-    simpa using (IsLevyProcess.of_isBrownianReal hB hm).affine 0 √2
-  have hT : HasLevyTriplet (P.map fun ω ↦ √2 * B 1 ω)
-      (.gaussian 0 (.mk (√2 ^ 2) (sq_nonneg _))) := by
-    simpa using hB.hasLevyTriplet_map_const_add_const_mul 0 √2
-  have hX := (isSpectrallyPositive_iff hL hT).2 (by simp [← NNReal.coe_eq_zero])
-  have hψ (s : ℝ) (hs : 0 ≤ s) : logLaplace (P.map fun ω ↦ √2 * B 1 ω) s = s ^ 2 := by
-    rw [(hX.logLaplace_map_eq hT 1 hs).2, tripletLogLaplace_def]
-    simp
-  refine ⟨hψ, fun q hq ↦ ?_⟩
-  obtain ⟨hΦ, -⟩ := hX.logLaplaceRightInv_spec
-  have h := hΦ q hq
-  rw [hψ _ (logLaplaceRightInv_nonneg _ q)] at h
-  exact ((Real.sqrt_eq_iff_eq_sq hq (logLaplaceRightInv_nonneg _ q)).2 h.symm).symm
+/-- **Brownian motion with variance `2 t`.** For `√2 B` with pre-Brownian `B`, `ψ(s) = s²` and
+`Φ(q) = √q` for all real `s` and `q`. -/
+example {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) :
+    (∀ s, logLaplace (P.map fun ω ↦ √2 * B 1 ω) s = s ^ 2) ∧
+      ∀ q, logLaplaceRightInv (P.map fun ω ↦ √2 * B 1 ω) q = √q := by
+  constructor
+  · intro s
+    simpa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] using hB.logLaplace_map_const_mul √2 s
+  · intro q
+    simpa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] using hB.logLaplaceRightInv_map_const_mul √2 q
 
 /-- **A negative drift.** For `X t = -c t` with `c > 0`, `ψ(s) = c s` for `s ≥ 0` and `Φ(q) = q / c`
 for `q ≥ 0`. -/

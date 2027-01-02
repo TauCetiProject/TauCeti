@@ -40,6 +40,8 @@ Intersections and normal cores behave as for strict levels once `-I` is present:
 * `Subgroup.natCast_signedWidth_eq_widthInfty`: the signed width is Mathlib's width at `∞` of
   the conjugate `g⁻¹ Γ g`.
 * `Subgroup.signedWidth_inf_of_neg_one_mem`: signed widths of an intersection.
+* `TauCeti.signedWidth_Gamma0`, `TauCeti.signedWidth_Gamma1`: signed widths for Γ₀(N) and Γ₁(N),
+  including the exceptional level four.
 * `Subgroup.geometricLevel`: the geometric level.
 * `Subgroup.geometricLevel_dvd_iff`: `L(Γ) ∣ N` exactly when every conjugate of `Tᴺ` lies in
   `±Γ`.
@@ -409,6 +411,48 @@ theorem IsCongruenceSubgroup.Gamma_two_mul_geometricLevel_le {Γ : Subgroup SL(2
   h.Gamma_le_iff_strictLevel_dvd.mpr Γ.strictLevel_dvd_two_mul_geometricLevel
 
 end CongruenceSubgroup
+
+namespace TauCeti
+
+open _root_.Subgroup
+
+variable (N : ℕ) [NeZero N] (γ : SL(2, ℤ))
+
+/-- Adjoining the central sign to Γ₀(N) leaves its arithmetic cusp width unchanged. -/
+@[simp]
+theorem signedWidth_Gamma0 :
+    (Gamma0 N).signedWidth γ = cuspWidthGamma0 N γ := by
+  refine Nat.dvd_right_iff_eq.mp fun m ↦ ?_
+  rw [signedWidth_dvd_iff, adjoinNegOne_eq_self_iff.mpr neg_one_mem_Gamma0, ← zpow_natCast,
+    conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd, Int.natCast_dvd_natCast]
+
+/-- The projective width for Γ₁(N). At level four the effective group equals the image of
+Γ₀(4), so the denominator enters the gcd squared. -/
+@[simp]
+theorem signedWidth_Gamma1 :
+    (Gamma1 N).signedWidth γ =
+      if N = 4 then cuspWidthGamma0 N γ else N / Int.gcd (γ 1 0) N := by
+  split
+  · subst N
+    rw [← signedWidth_adjoinNegOne, adjoinNegOne_Gamma1_eq_Gamma0 (by decide),
+      signedWidth_Gamma0]
+  next hN =>
+    refine Nat.dvd_right_iff_eq.mp fun m ↦ ?_
+    rw [signedWidth_dvd_iff, ← conj_T_pow_mem_Gamma1_iff]
+    by_cases h : N ∣ 2
+    · rw [adjoinNegOne_eq_self_iff.mpr (neg_one_mem_Gamma1_iff.mpr h)]
+    rw [mem_adjoinNegOne_iff]
+    refine or_iff_left ?_
+    intro hm
+    rw [← neg_mul, ← mul_neg, ← zpow_natCast] at hm
+    have hd := dvd_two_sub_trace_of_conj_mem_Gamma1 hm
+    rw [SpecialLinearGroup.coe_neg, ModularGroup.coe_T_zpow] at hd
+    norm_num [Matrix.trace_fin_two] at hd
+    have h4 : N ∣ 4 := by exact_mod_cast hd
+    have hle := Nat.le_of_dvd (by decide : 0 < 4) h4
+    interval_cases N <;> contradiction
+
+end TauCeti
 
 /-! ### Sanov's subgroup
 

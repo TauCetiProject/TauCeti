@@ -13,7 +13,12 @@ import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
-# Detecting a local integral algebra on the reduced closed fibre
+# Residue fields of integral algebras over local rings
+
+If a local ring `B` is integral over a local ring `R` along a local homomorphism, then its residue
+field is integral over that of `R` (`TauCeti.isIntegral_residueField`).
+
+The rest of this file detects locality of an integral algebra on the reduced closed fibre.
 
 Let `B` be integral over a local ring `R` with maximal ideal `m`. Every maximal ideal of `B`
 contains `mB`, so `B` is local exactly when the radical of `mB` is maximal. In that case the
@@ -35,6 +40,14 @@ public section
 open IsLocalRing
 
 namespace TauCeti
+
+/-- If a local ring `B` is integral over a local ring `A` along a local homomorphism, then the
+residue field of `B` is integral over that of `A`. -/
+theorem isIntegral_residueField (A B : Type*) [CommRing A] [IsLocalRing A] [CommRing B]
+    [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)] [Algebra.IsIntegral A B] :
+    Algebra.IsIntegral (ResidueField A) (ResidueField B) :=
+  have : Algebra.IsIntegral A (ResidueField B) := .trans B
+  .tower_top A
 
 variable {R B : Type*} [CommRing R] [IsLocalRing R] [CommRing B] [Algebra R B]
   [Algebra.IsIntegral R B]

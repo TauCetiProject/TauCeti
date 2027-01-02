@@ -65,8 +65,9 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 
 section ZeroAnchor
 
-open TauCeti.LieRinehartAlgebra.EnvelopingAlgebra (filtration symbol symbol_congr symbol_smul
-  symbol_eq_zero_iff universalEnvelopingAlgebraEquiv prod_map_ιLie_mem_filtration)
+open TauCeti.IsAlmostCommutative (symbol_congr symbol_eq_zero_iff symbol_smul)
+open TauCeti.LieRinehartAlgebra.EnvelopingAlgebra (filtration symbol universalEnvelopingAlgebraEquiv
+  prod_map_ιLie_mem_filtration)
 
 -- With the zero action on `R`, a Lie algebra over `R` is a Lie–Rinehart algebra over `R`.
 attribute [local instance] LieRingModule.trivial
