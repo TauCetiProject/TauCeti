@@ -24,8 +24,8 @@ as a subset only. It needs no finiteness of `X` or of `X ∖ Z`, and no quasi-co
 
 The objects supported on `Z` form a triangulated subcategory of `D(𝒪_X)` stable under direct
 summands. Intersecting it with the perfect objects gives the category `Perf_Z(X)` of
-`TauCeti.AlgebraicGeometry.Modules.Perfect.Support`, the triangulated category underlying the
-construction of K-theory with supports in `Z`.
+`TauCeti.AlgebraicGeometry.Modules.Perfect.Support`. For quasi-compact `X`, this is the triangulated
+category underlying the K-theory of `X` with supports in `Z`.
 
 ## Main results
 

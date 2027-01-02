@@ -22,10 +22,14 @@ of objects, `AlgebraicGeometry.Scheme.Modules.isPerfectSupportedOn Z`. It is the
 structure. No finiteness of `X` or of the complement of `Z` is assumed.
 
 The categories `Perf_Z(X)` are triangulated, closed under direct summands and idempotent complete.
-These properties are found by instance inference. `Perf_Z(X)` is the triangulated category
-underlying the K-theory of `X` with supports in `Z`. The spectrum itself is formed from a model of
-it; Thomason and Trobaugh use the complicial Waldhausen category of perfect complexes of globally
-finite Tor-amplitude that are acyclic on `X ∖ Z`. This file does not construct such a model.
+These properties are found by instance inference.
+
+For quasi-compact `X`, `Perf_Z(X)` is the triangulated category underlying the K-theory of `X` with
+supports in `Z`. Thomason and Trobaugh define the spectrum by the complicial Waldhausen category of
+perfect complexes of globally finite Tor-amplitude that are acyclic on `X ∖ Z`. Perfectness is a
+local condition, and bounds the Tor-amplitude locally on `X`. If `X` is quasi-compact, the bound is
+therefore global, but in general it need not be. This file does not construct the Waldhausen
+category or the spectrum.
 
 ## Main results
 
