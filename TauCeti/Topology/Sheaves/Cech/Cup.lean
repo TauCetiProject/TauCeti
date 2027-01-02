@@ -224,7 +224,10 @@ end TopCat.Hom
 namespace TauCeti.Topology
 
 variable {X : TopCat.{u}} {R : Type u'} [CommRing R] {Q : X.Presheaf (AlgCat.{u} R)}
-  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
+
+section Cover
+
+variable [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
 
 /-- **The cup product on the cohomology of a cover.** For a small open cover `U` of `X`, the map
 `TauCeti.Topology.toCechCohomology` from the Čech cohomology of `U` to the Čech cohomology of `X`
@@ -254,6 +257,31 @@ theorem toCechCohomology_app_cechOneHomology {ι : Type u}
   rw [TauCeti.Topology.toCechCohomology_def]
   exact TauCeti.CategoryTheory.toCechCohomology_app_cechOneHomology _ (fun _ _ h ↦ h) Q
     (FormalCoproduct.mk ι U) _
+
+end Cover
+
+section Zero
+
+variable (Q) (hQ : TopCat.Presheaf.IsSheaf (X := X)
+  (Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))
+
+/-- The unit section represents the Čech unit class in degree zero. -/
+theorem cechCohomologyZeroIso_hom_one :
+    (cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom (1 : Q.obj (Opposite.op ⊤)) =
+      cechCohomologyOne PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) Q := by
+  rw [cechCohomologyZeroIso_hom_eq]
+  exact TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_one _ _ Q isTerminalTop _
+
+/-- Multiplication of global sections corresponds to the degree-zero cup product. -/
+theorem cechCohomologyZeroIso_hom_mul (s t : Q.obj (Opposite.op ⊤)) :
+    (cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom (s * t) =
+      cechCohomologyCup PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) Q 0 0 0 rfl
+        ((cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom s)
+        ((cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom t) := by
+  rw [cechCohomologyZeroIso_hom_eq]
+  exact TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_mul _ _ Q isTerminalTop _ s t
+
+end Zero
 
 /-- **Graded commutativity with constant coefficients.** For every topological space `X` and
 commutative ring `R`, the cup product on the Čech cohomology `H^*(X; R)` of the sheaf `R_X` of
