@@ -232,6 +232,21 @@ theorem eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis {c : ℝ}
       eqOn_zero_im_preimage_Icc_of_zero_on_real_axis hc (by simpa [uIcc_of_le hc.le] using hcont)
         (by simpa [uIoo_of_le hc.le] using hholo) hzero
 
+/-- Two continuous functions on the strip from the real axis to height `c`, holomorphic
+inside, agree throughout the strip if they agree on the real axis and continuous complex
+linear functionals separate points of the target. -/
+theorem eqOn_im_preimage_uIcc_of_eq_on_real_axis {E : Type*} [AddCommGroup E]
+    [TopologicalSpace E] [Module ℂ E] [SeparatingDual ℂ E] {f g : ℂ → E} {c : ℝ}
+    (hf : ContinuousOn f (im ⁻¹' uIcc 0 c)) (hf' : DifferentiableOn ℂ f (im ⁻¹' uIoo 0 c))
+    (hg : ContinuousOn g (im ⁻¹' uIcc 0 c)) (hg' : DifferentiableOn ℂ g (im ⁻¹' uIoo 0 c))
+    (he : ∀ t : ℝ, f t = g t) : EqOn f g (im ⁻¹' uIcc 0 c) := by
+  intro z hz
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).mpr fun L => sub_eq_zero.mp ?_
+  exact eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis
+    ((L.continuous.comp_continuousOn hf).sub (L.continuous.comp_continuousOn hg))
+    ((L.comp_differentiableOn hf').sub (L.comp_differentiableOn hg'))
+    (fun t => by simp [he]) hz
+
 /-- **Conjugation symmetry of a holomorphic function real on the axis.** On a preconnected
 conjugation-symmetric open set `Ω` meeting the real axis, a holomorphic function that is real on
 `Ω ∩ ℝ` satisfies `f (conj z) = conj (f z)` throughout `Ω`. -/

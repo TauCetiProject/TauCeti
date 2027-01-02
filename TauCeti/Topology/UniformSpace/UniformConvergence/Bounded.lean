@@ -19,6 +19,9 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 /-!
 # Boundedness on a strip from uniform convergence at both ends
 
+A uniform limit of maps that are frequently bounded on a set is bounded there
+(`TendstoUniformlyOn.isBounded_image`). The bounds need not be uniform in the index.
+
 A map `f` continuous on a strip `ℝ × T`, with `T` compact, that converges uniformly in the second
 variable as the first tends to `-∞` and to `+∞` is bounded on the strip
 (`TauCeti.exists_forall_norm_le_of_tendstoUniformlyOn`). No continuity of the limits is needed: far
@@ -63,6 +66,20 @@ converge uniformly at both ends, such as Floer trajectories.
 public section
 
 open Filter Set Topology Function
+
+/-- A family converging uniformly on a set has bounded limit there if its members
+are frequently bounded on that set. No common bound on the family is required. -/
+theorem TendstoUniformlyOn.isBounded_image {ι X Y : Type*} [PseudoMetricSpace Y]
+    {F : ι → X → Y} {f : X → Y} {l : Filter ι} {s : Set X}
+    (h : TendstoUniformlyOn F f l s) (hF : ∃ᶠ i in l, Bornology.IsBounded (F i '' s)) :
+    Bornology.IsBounded (f '' s) := by
+  obtain ⟨i, hi, hd⟩ := (hF.and_eventually (Metric.tendstoUniformlyOn_iff.mp h 1 one_pos)).exists
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff.mp hi
+  refine Metric.isBounded_iff.mpr ⟨1 + 1 + C, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+  exact (dist_triangle4_right _ _ (F i x) (F i y)).trans
+    (add_le_add (add_le_add (hd x hx).le (hd y hy).le)
+      (hC (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)))
 
 namespace TauCeti
 
