@@ -183,12 +183,13 @@ theorem HasChainPosition.diagonal_le_apply_and_apply_le_diagonal
 /-- Let `(a, b)` be the position of a simple affine root. The difference of the indicators of
 `a < k` and `a < l` is at most the one for some index `i ≠ a` in place of `a`, unless
 `(l, k) = (a, b)`. -/
-private theorem exists_ne_ite_lt_sub_ite_lt_le (hn : n ≠ 0) {k l : Fin (n + 1)}
+private theorem exists_ne_ite_lt_sub_ite_lt_le {k l : Fin (n + 1)}
     (h : ¬(l = (affineSimpleRootIndex n t).1 ∧ k = (affineSimpleRootIndex n t).2)) :
     ∃ i ≠ (affineSimpleRootIndex n t).1,
       (if (affineSimpleRootIndex n t).1 < k then 1 else 0 : ℤ) -
           (if (affineSimpleRootIndex n t).1 < l then 1 else 0) ≤
         (if i < k then 1 else 0) - if i < l then 1 else 0 := by
+  have hn : n ≠ 0 := by rintro rfl; exact h ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
   have hab := affineSimpleRootIndex_fst_ne_snd hn t
   refine ⟨if l = (affineSimpleRootIndex n t).1 then (affineSimpleRootIndex n t).2 else l,
     by split_ifs with h; exacts [hab.symm, h], ?_⟩
@@ -252,7 +253,7 @@ theorem HasChainPosition.eq_of_forall_ne
     · refine (pow_dvd_pow ξ (n := 0) ?_).trans (by simp)
       split_ifs at hw' ⊢ <;> omega
   · -- Every other entry is constrained at least as much by another member.
-    obtain ⟨i, hi, h⟩ := exists_ne_ite_lt_sub_ite_lt_le hn hkl
+    obtain ⟨i, hi, h⟩ := exists_ne_ite_lt_sub_ite_lt_le hkl
     exact (pow_dvd_pow ξ (by omega)).trans ((key i).1 (hΛ i hi) k l)
 
 /-- **The chain closest to `Φ`.** If `Φ` and `Λ` are in relative position `w`, and the simple
@@ -507,7 +508,7 @@ private theorem exists_apply_eq_of_forall_ne_smul_standardChain_eq (hn : n ≠ 0
     refine (pow_dvd_pow ξ (n := 1) ?_).trans ((pow_one ξ).symm ▸ hz)
     split_ifs <;> omega
   · -- Every other entry is constrained at least as much by another member.
-    obtain ⟨i, hi, h'⟩ := exists_ne_ite_lt_sub_ite_lt_le hn hkl
+    obtain ⟨i, hi, h'⟩ := exists_ne_ite_lt_sub_ite_lt_le hkl
     exact (pow_dvd_pow ξ (by omega)).trans ((key i).1 (h i hi) k l)
 
 omit [FaithfulSMul B K] in

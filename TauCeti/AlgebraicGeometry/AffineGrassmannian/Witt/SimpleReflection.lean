@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Panel
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Minors
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -155,13 +156,21 @@ private theorem exists_smul_standardChain_le_of_forall_perfectField (hS : (p : S
     (le_iff_forall_perfectField hS).2 fun K _ _ _ φ ↦ by
       rw [awayNatCastBaseChange_diagonal _ _ hp (hpK K)]
       exact (h φ).diagonal_le_apply_and_apply_le_diagonal.2
-  obtain ⟨v, hv, hvb⟩ := exists_apply_eq_zpow_of_forall_perfectField_not_le hS
-    (b := (affineSimpleRootIndex n t).2) hup fun K _ _ _ φ ↦ by
-      have := (h φ).not_apply_le (WittVector.irreducible p).not_isUnit hn
-      rw [standardChain_def] at this
-      convert this using 3
-      ext k
-      simp [Pi.single_apply]
+  obtain ⟨v, hv, hvb⟩ := exists_mem_apply_eq_zpow_of_forall_perfectField hS
+    (b := (affineSimpleRootIndex n t).2)
+    (fun v hv ↦ by
+      obtain ⟨y, hy⟩ := mem_diagonal.1 (hup hv) (affineSimpleRootIndex n t).2
+      exact Submodule.mem_span_singleton.2 ⟨y, by rw [hy, Algebra.smul_def, mul_comm]⟩)
+    fun K _ _ _ φ ↦ by
+      -- Otherwise the base change of `Λ a` is contained in the standard lattice `L a`.
+      by_contra! hK
+      refine (h φ).not_apply_le (WittVector.irreducible p).not_isUnit hn fun v hv ↦ ?_
+      rw [standardChain_def, mem_diagonal]
+      intro i
+      obtain rfl | hi := eq_or_ne i (affineSimpleRootIndex n t).2
+      · obtain ⟨y, hy⟩ := Submodule.mem_span_singleton.1 (hK v hv)
+        exact ⟨y, by rw [← hy, Algebra.smul_def, mul_comm]; simp⟩
+      · simpa [hi] using mem_diagonal.1 ((h φ).diagonal_le_apply_and_apply_le_diagonal.2 hv) i
   obtain ⟨z, hz⟩ := mem_diagonal.1 (hup hv) (affineSimpleRootIndex n t).1
   refine ⟨z.coeff 0, affineSimpleTransvection_mul_smul_standardChain_le hlow hv (hup hv)
     (c := z) (by simpa using hvb) (by simpa [hab] using hz)
