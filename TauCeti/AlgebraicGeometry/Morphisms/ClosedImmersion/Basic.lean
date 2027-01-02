@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+import Mathlib.AlgebraicGeometry.OpenImmersion
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sets.Opens
 
@@ -35,7 +36,10 @@ closed (an instance when closedness is recorded by `Fact`), so every member of a
 pairwise-disjoint open cover has a closed-immersion inclusion.
 These inclusions support clopen decompositions.
 An immersion which is both open and closed has a bundled clopen range
-(`AlgebraicGeometry.Scheme.Hom.clopensRange`).
+(`AlgebraicGeometry.Scheme.Hom.clopensRange`), and every closed immersion `i : Z ⟶ X` has a
+canonical open complement `X \ Z` (`AlgebraicGeometry.Scheme.Hom.closedComplOpens`) through which
+any morphism with image disjoint from `Z` factors
+(`AlgebraicGeometry.Scheme.Hom.closedComplOpensLift`).
 
 ## Provenance
 
@@ -128,6 +132,70 @@ theorem coe_clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
 theorem mem_clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
     [IsClosedImmersion s] {x : X} : x ∈ s.clopensRange ↔ x ∈ Set.range s := by
   rw [← SetLike.mem_coe, coe_clopensRange]
+
+/-- The canonical open complement `X \ Z` of a closed immersion `i : Z ⟶ X`. -/
+def closedComplOpens {X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] : X.Opens :=
+  ⟨(Set.range i)ᶜ, i.isClosedEmbedding.isClosed_range.isOpen_compl⟩
+
+@[simp]
+theorem coe_closedComplOpens {X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] :
+    (i.closedComplOpens : Set X) = (Set.range i)ᶜ := (rfl)
+
+@[simp]
+theorem mem_closedComplOpens {X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] {x : X} :
+    x ∈ i.closedComplOpens ↔ x ∉ Set.range i := Iff.rfl
+
+/-- The image of a closed immersion and the image of the inclusion of its canonical open complement
+are complementary subsets of the ambient scheme. -/
+theorem isCompl_range_closedComplOpens {X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] :
+    IsCompl (Set.range i) (Set.range i.closedComplOpens.ι) := by
+  rw [Scheme.Opens.range_ι, coe_closedComplOpens]
+  exact isCompl_compl
+
+/-- A morphism `j : U ⟶ X` whose image is disjoint from a closed immersion `i : Z ⟶ X` lifts
+canonically to the open complement `X \ Z`. -/
+noncomputable def closedComplOpensLift {U X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i]
+    (j : U ⟶ X) (hij : Disjoint (Set.range i) (Set.range j)) :
+    U ⟶ i.closedComplOpens.toScheme :=
+  IsOpenImmersion.lift i.closedComplOpens.ι j <| by
+    rw [Scheme.Opens.range_ι, coe_closedComplOpens]
+    exact hij.symm.subset_compl_right
+
+/-- The lift to the open complement `X \ Z` followed by the inclusion `X \ Z ⟶ X` recovers `j`. -/
+@[reassoc (attr := simp)]
+theorem closedComplOpensLift_comp_ι {U X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i]
+    (j : U ⟶ X) (hij : Disjoint (Set.range i) (Set.range j)) :
+    i.closedComplOpensLift j hij ≫ i.closedComplOpens.ι = j :=
+  IsOpenImmersion.lift_fac _ _ _
+
+/-- Restricting a morphism `u : V ⟶ X` along open complements of closed immersions `i : Z ⟶ X`
+and `i' : Z' ⟶ V` with `u ⁻¹' Set.range i = Set.range i'`. -/
+noncomputable def closedComplOpensRestrict {V X Z Z' : Scheme.{u}} (i : Z ⟶ X)
+    [IsClosedImmersion i] (u : V ⟶ X) (i' : Z' ⟶ V) [IsClosedImmersion i']
+    (hpre : u ⁻¹' Set.range i = Set.range i') :
+    i'.closedComplOpens.toScheme ⟶ i.closedComplOpens.toScheme :=
+  i.closedComplOpensLift (i'.closedComplOpens.ι ≫ u) <| by
+    rw [Set.disjoint_left]
+    rintro _ ⟨z, rfl⟩ ⟨v, hv⟩
+    have hmem : i'.closedComplOpens.ι v ∈ u ⁻¹' Set.range i := by
+      rw [Set.mem_preimage, ← Scheme.Hom.comp_apply, hv]
+      exact Set.mem_range_self z
+    rw [hpre] at hmem
+    exact i'.isCompl_range_closedComplOpens.disjoint.le_bot ⟨hmem, Set.mem_range_self v⟩
+
+/-- The restriction `V \ Z' ⟶ X \ Z` forms a pullback square with `u : V ⟶ X` and the open
+complement inclusions. -/
+theorem isPullback_closedComplOpensRestrict {V X Z Z' : Scheme.{u}} (i : Z ⟶ X)
+    [IsClosedImmersion i] (u : V ⟶ X) (i' : Z' ⟶ V) [IsClosedImmersion i']
+    (hpre : u ⁻¹' Set.range i = Set.range i') :
+    IsPullback i'.closedComplOpens.ι (i.closedComplOpensRestrict u i' hpre) u
+      i.closedComplOpens.ι :=
+  (IsOpenImmersion.isPullback (i.closedComplOpensRestrict u i' hpre) i'.closedComplOpens.ι
+    i.closedComplOpens.ι u (i.closedComplOpensLift_comp_ι _ _).symm <| by
+      ext v
+      simp only [Scheme.Opens.opensRange_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage,
+        mem_closedComplOpens]
+      exact not_congr (Set.ext_iff.1 hpre v)).flip
 
 /-- A closed immersion preserves the height of points for the specialization order, that is, the
 dimension of the closure of a point, since its underlying map is a closed embedding. -/

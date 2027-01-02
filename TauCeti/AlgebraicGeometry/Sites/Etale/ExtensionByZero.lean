@@ -38,6 +38,8 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZero`: extension by zero `j_!`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroAdjunction`: `j_! ⊣ j^*`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroComp`: `(j₁ ≫ j₂)_! ≅ j₂! ∘ j₁!` for
+  composable étale morphisms.
 * `AlgebraicGeometry.Scheme.Hom.preservesFiniteLimits_smallEtaleExtensionByZero`: `j_!` is exact
   for an étale monomorphism `j`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCompSheafFiberIso`,
@@ -87,6 +89,48 @@ noncomputable def smallEtaleExtensionByZeroAdjunction :
     (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm
 
 end Definition
+
+section Composition
+
+variable {U V X : Scheme.{u}} (j₁ : U ⟶ V) (j₂ : V ⟶ X) [Etale j₁] [Etale j₂]
+  (A : Type*) [Category* A]
+  [(j₁.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+    (smallEtaleTopology V)).IsRightAdjoint]
+  [(j₂.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology V)
+    (smallEtaleTopology X)).IsRightAdjoint]
+  [((j₁ ≫ j₂).smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology U)
+    (smallEtaleTopology X)).IsRightAdjoint]
+
+/-- **Composition of extension by zero**: for composable étale morphisms `j₁ : U ⟶ V` and
+`j₂ : V ⟶ X`, `(j₁ ≫ j₂)_! ≅ j₂! ∘ j₁!`. -/
+noncomputable def smallEtaleExtensionByZeroComp :
+    (j₁ ≫ j₂).smallEtaleExtensionByZero A ≅
+      j₁.smallEtaleExtensionByZero A ⋙ j₂.smallEtaleExtensionByZero A :=
+  ((j₁ ≫ j₂).smallEtaleExtensionByZeroAdjunction A).leftAdjointUniq
+    (((j₁.smallEtaleExtensionByZeroAdjunction A).comp
+      (j₂.smallEtaleExtensionByZeroAdjunction A)).ofNatIsoRight
+      (j₁.smallEtalePullbackComp j₂ A).symm)
+
+/-- The composition isomorphism `(j₁ ≫ j₂)_! ≅ j₂! ∘ j₁!` is compatible with the counits of
+`j_! ⊣ j^*` and the inverse-image composition isomorphism. -/
+@[reassoc]
+lemma smallEtaleExtensionByZeroComp_hom_app_comp_counit_app (F : Sheaf (smallEtaleTopology X) A) :
+    (j₁.smallEtaleExtensionByZeroComp j₂ A).hom.app (((j₁ ≫ j₂).smallEtalePullback A).obj F) ≫
+        (j₂.smallEtaleExtensionByZero A).map
+          ((j₁.smallEtaleExtensionByZero A).map
+            ((j₁.smallEtalePullbackComp j₂ A).hom.app F) ≫
+            (j₁.smallEtaleExtensionByZeroAdjunction A).counit.app
+              ((j₂.smallEtalePullback A).obj F)) ≫
+        (j₂.smallEtaleExtensionByZeroAdjunction A).counit.app F =
+      ((j₁ ≫ j₂).smallEtaleExtensionByZeroAdjunction A).counit.app F := by
+  have h := Adjunction.leftAdjointUniq_hom_app_counit
+    ((j₁ ≫ j₂).smallEtaleExtensionByZeroAdjunction A)
+    (((j₁.smallEtaleExtensionByZeroAdjunction A).comp
+      (j₂.smallEtaleExtensionByZeroAdjunction A)).ofNatIsoRight
+      (j₁.smallEtalePullbackComp j₂ A).symm) F
+  simpa [smallEtaleExtensionByZeroComp, Category.assoc] using h
+
+end Composition
 
 section Mono
 

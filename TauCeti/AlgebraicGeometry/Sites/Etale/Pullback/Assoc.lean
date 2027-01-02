@@ -24,6 +24,8 @@ to the square comparison of the pasted square.
 
 * `AlgebraicGeometry.Scheme.Hom.sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app`: the
   associativity law, on components.
+* `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_assoc_hom_app`: associativity for
+  `smallEtalePullbackComp` and `smallEtalePullbackCongr`, on components.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackSquareIso_eq_sheafPullbackComp'`: the square
   comparison through the diagonal of the square.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackSquareIso_hom_app_comp`: the square comparison
@@ -64,6 +66,44 @@ theorem sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app {W X Y Z : Scheme.
     (smallEtaleBaseChangeComp_associativity f g k fg gk fgk hfg hgk hfgk hfgk')
   have := congrArg (fun e ↦ e.hom.app F) hc
   simpa using this
+
+/-- **Associativity of `smallEtalePullbackComp`**, on components, for arbitrary factorizations
+`fg = f ≫ g`, `gk = g ≫ k`, and `fgk = fg ≫ k = f ≫ gk`. -/
+@[reassoc]
+theorem smallEtalePullbackComp_assoc_hom_app {W X Y Z : Scheme.{u}}
+    (f : W ⟶ X) (g : X ⟶ Y) (k : Y ⟶ Z) (fg : W ⟶ Y) (gk : X ⟶ Z) (fgk : W ⟶ Z)
+    (hfg : fg = f ≫ g) (hgk : gk = g ≫ k) (hfgk : fgk = fg ≫ k) (hfgk' : fgk = f ≫ gk)
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(g.smallEtalePushforward A).IsRightAdjoint]
+    [(k.smallEtalePushforward A).IsRightAdjoint] [(fg.smallEtalePushforward A).IsRightAdjoint]
+    [(gk.smallEtalePushforward A).IsRightAdjoint] [(fgk.smallEtalePushforward A).IsRightAdjoint]
+    [((f ≫ g).smallEtalePushforward A).IsRightAdjoint]
+    [((g ≫ k).smallEtalePushforward A).IsRightAdjoint]
+    [((fg ≫ k).smallEtalePushforward A).IsRightAdjoint]
+    [((f ≫ gk).smallEtalePushforward A).IsRightAdjoint]
+    (F : Sheaf (smallEtaleTopology Z) A) :
+    (smallEtalePullbackCongr hfgk' A ≪≫ f.smallEtalePullbackComp gk A).hom.app F ≫
+        (f.smallEtalePullback A).map
+          ((smallEtalePullbackCongr hgk A ≪≫ g.smallEtalePullbackComp k A).hom.app F) =
+      (smallEtalePullbackCongr hfgk A ≪≫ fg.smallEtalePullbackComp k A).hom.app F ≫
+        (smallEtalePullbackCongr hfg A ≪≫ f.smallEtalePullbackComp g A).hom.app
+          ((k.smallEtalePullback A).obj F) := by
+  have ha := sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app A f g k fg gk fgk
+    hfg hgk hfgk hfgk' F
+  have hinv {A₁ A₂ A₃ : Scheme.{u}} (x : A₁ ⟶ A₂) (y : A₂ ⟶ A₃) (xy : A₁ ⟶ A₃)
+      (hxy : xy = x ≫ y) [(x.smallEtalePushforward A).IsRightAdjoint]
+      [(y.smallEtalePushforward A).IsRightAdjoint] [(xy.smallEtalePushforward A).IsRightAdjoint]
+      [((x ≫ y).smallEtalePushforward A).IsRightAdjoint] :
+      (sheafPullbackComp' (x.smallEtaleBaseChangeComp y xy hxy).symm A _ _ _).symm =
+        smallEtalePullbackCongr hxy A ≪≫ x.smallEtalePullbackComp y A := by
+    rw [sheafPullbackComp'_smallEtaleBaseChangeComp]
+    simp
+  rw [← hinv f gk fgk hfgk', ← hinv g k gk hgk, ← hinv fg k fgk hfgk, ← hinv f g fg hfg,
+    ← cancel_mono ((sheafPullbackComp' (f.smallEtaleBaseChangeComp g fg hfg).symm A _ _ _).hom.app
+      ((k.smallEtalePullback A).obj F) ≫
+      (sheafPullbackComp' (fg.smallEtaleBaseChangeComp k fgk hfgk).symm A _ _ _).hom.app F)]
+  simp only [Iso.symm_hom, Category.assoc, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app]
+  rw [ha, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id,
+    Category.id_comp, Iso.inv_hom_id_app]
 
 /-- The square comparison `g⁻¹ ⋙ f'⁻¹ ≅ f⁻¹ ⋙ g'⁻¹` of a commutative square `f' ≫ g = g' ≫ f`
 is the composite of the composition comparisons along `f' ≫ g` and along `g' ≫ f`, both onto the
