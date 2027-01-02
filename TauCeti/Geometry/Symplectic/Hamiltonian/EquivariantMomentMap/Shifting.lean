@@ -81,7 +81,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The shifting map `(x, n) ↦ μ(x) - ι(n)`, read in a basis of `𝔤`, is smooth when the components
 of `ι` are. -/
 theorem contMDiff_sub (h : σ.IsMomentMap a μ) (b : Basis κ ℝ 𝔤) {ι : N → Module.Dual ℝ 𝔤}
-    (hι : ContMDiff J 𝓘(ℝ, κ → ℝ) ∞ (fun m i ↦ ι m (b i))) :
+    (hι : ContMDiff J 𝓘(ℝ, κ → ℝ) ∞ (b.momentumMap ι)) :
     ContMDiff (I.prod J) 𝓘(ℝ, κ → ℝ) ∞ (fun p : M × N ↦ fun i ↦ μ p.1 (b i) - ι p.2 (b i)) :=
   ((h.contMDiff_components b).comp contMDiff_fst).sub
     (hι.comp contMDiff_snd)
@@ -90,19 +90,20 @@ theorem contMDiff_sub (h : σ.IsMomentMap a μ) (b : Basis κ ℝ 𝔤) {ι : N 
 difference of the derivatives of its two terms. -/
 theorem mfderiv_sub_apply (h : σ.IsMomentMap a μ) (b : Basis κ ℝ 𝔤)
     {ι : N → Module.Dual ℝ 𝔤} {x : M} {n : N}
-    (hι : MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n)
+    (hι : MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n)
     (v : TangentSpace I x) (w : TangentSpace J n) (i : κ) :
     mfderiv (I.prod J) 𝓘(ℝ, κ → ℝ) (fun p : M × N ↦ fun i ↦ μ p.1 (b i) - ι p.2 (b i)) (x, n)
         (v, w) i =
-      mfderiv I 𝓘(ℝ, κ → ℝ) (fun y i ↦ μ y (b i)) x v i -
-        mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n w i := by
-  have hΨ := ((h.mdifferentiableAt_components b x).hasMFDerivAt.comp (x, n)
+      mfderiv I 𝓘(ℝ, κ → ℝ) (b.momentumMap μ) x v i -
+        mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n w i := by
+  have hμ : MDifferentiableAt I 𝓘(ℝ, κ → ℝ) (b.momentumMap μ) x :=
+    h.mdifferentiableAt_components b x
+  have hΨ := (hμ.hasMFDerivAt.comp (x, n)
     (hasMFDerivAt_fst (x, n))).sub (hι.hasMFDerivAt.comp (x, n) (hasMFDerivAt_snd (x, n)))
   -- The shifting map is by definition the difference of the two composites, the form in which
   -- `HasMFDerivAt.sub` states its derivative; that derivative is then evaluated pointwise.
   rw [show (fun p : M × N ↦ fun i ↦ μ p.1 (b i) - ι p.2 (b i)) =
-      (fun y i ↦ μ y (b i)) ∘ Prod.fst - (fun m i ↦ ι m (b i)) ∘ Prod.snd from rfl,
-    hΨ.mfderiv]
+      b.momentumMap μ ∘ Prod.fst - b.momentumMap ι ∘ Prod.snd from rfl, hΨ.mfderiv]
   -- `HasMFDerivAt.sub` types this derivative on `T_x M × T_n N` with values in the tangent space
   -- of `κ → ℝ`, type synonyms of `TangentSpace (I.prod J) (x, n)` and `κ → ℝ`. So `sub_apply`,
   -- `ContinuousLinearMap.fst` and `Pi.sub_apply` do not match syntactically (`rw` finds no
@@ -115,7 +116,7 @@ differentiable components at `n`. Where `dμ_x` is surjective, the shifting map
 already sends `(v, 0)` to `dμ_x(v)`. -/
 theorem isRegularPoint_sub_of_surjective (h : σ.IsMomentMap a μ) (b : Basis κ ℝ 𝔤)
     {ι : N → Module.Dual ℝ 𝔤} {x : M} {n : N}
-    (hι : MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n)
+    (hι : MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n)
     (hx : Function.Surjective (h.differential x)) :
     IsRegularPoint (I.prod J) 𝓘(ℝ, κ → ℝ)
       (fun p : M × N ↦ fun i ↦ μ p.1 (b i) - ι p.2 (b i)) (x, n) := by
@@ -125,8 +126,8 @@ theorem isRegularPoint_sub_of_surjective (h : σ.IsMomentMap a μ) (b : Basis κ
   obtain ⟨v, hv⟩ := hx (b.dualBasis.equivFun.symm y)
   refine ⟨(v, 0), funext fun i ↦ (h.mfderiv_sub_apply b hι v 0 i).trans ?_⟩
   -- The `ι`-term vanishes on the zero vector of `T_n N`, read as the zero of `κ → ℝ`.
-  rw [sub_eq_self.2 (by rw [map_zero]; exact Pi.zero_apply i), h.mfderiv_components_apply, hv,
-    ← Basis.dualBasis_equivFun]
+  rw [sub_eq_self.2 (by rw [map_zero]; exact Pi.zero_apply i), Basis.momentumMap_def,
+    h.mfderiv_components_apply, hv, ← Basis.dualBasis_equivFun]
   exact congrFun (b.dualBasis.equivFun.apply_symm_apply _) i
 
 /-- The image under the first projection of the kernel of the derivative of the shifting map. At
@@ -136,8 +137,8 @@ vectors of the derivative of the shifting map are the vectors that `dμ_x` sends
 `𝔤 · μ(x)`. -/
 private theorem exists_mem_ker_mfderiv_sub_iff (h : σ.IsMomentMap a μ) (b : Basis κ ℝ 𝔤)
     {ι : N → Module.Dual ℝ 𝔤} {x : M} {n : N}
-    (hι : MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n) (hxn : μ x = ι n)
-    (hιT : Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n) =
+    (hι : MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) (hxn : μ x = ι n)
+    (hιT : Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) =
       Set.range fun Z : 𝔤 ↦ fun i ↦ (⁅Z, ι n⁆ : Module.Dual ℝ 𝔤) (b i))
     (v : TangentSpace I x) :
     (∃ w : TangentSpace J n, ∀ i, mfderiv (I.prod J) 𝓘(ℝ, κ → ℝ)
@@ -176,7 +177,7 @@ map `(x, n) ↦ μ(x) - ι(n)`, read in a basis of `𝔤`. -/
 theorem isRegularValue_sub (h : σ.IsEquivariantMomentMap μ)
     (hreg : ∀ y, μ y = c → Function.Surjective (h.toIsMomentMap.differential y))
     (b : Basis κ ℝ (GroupLieAlgebra I G))
-    (hι : ∀ n, MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n)
+    (hι : ∀ n, MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n)
     (hιc : ∀ n, ∃ g : G, ι n = Lie.coadjointRepresentation ℝ I G g c) :
     IsRegularValue (I'.prod J) 𝓘(ℝ, κ → ℝ)
       (fun p : M × N ↦ fun i ↦ μ p.1 (b i) - ι p.2 (b i)) 0 := by
@@ -199,9 +200,9 @@ projection `(x, n) ↦ x` of this zero level to `M` has tangent image `dμ_x⁻�
 theorem range_mfderiv_fst_sub (h : σ.IsEquivariantMomentMap μ)
     (hreg : ∀ y, μ y = c → Function.Surjective (h.toIsMomentMap.differential y))
     (b : Basis κ ℝ (GroupLieAlgebra I G))
-    (hιs : ContMDiff J 𝓘(ℝ, κ → ℝ) ∞ (fun m i ↦ ι m (b i)))
+    (hιs : ContMDiff J 𝓘(ℝ, κ → ℝ) ∞ (b.momentumMap ι))
     (hιc : ∀ n, ∃ g : G, ι n = Lie.coadjointRepresentation ℝ I G g c)
-    (hιT : ∀ n, Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n) =
+    (hιT : ∀ n, Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) =
       Set.range fun Z : GroupLieAlgebra I G ↦ fun i ↦ (⁅Z, ι n⁆ : Module.Dual ℝ _) (b i)) :
     letI := regularFiberChartedSpace (by simp) (h.toIsMomentMap.contMDiff_sub b hιs)
       BoundarylessManifold.isInteriorPoint
@@ -213,7 +214,7 @@ theorem range_mfderiv_fst_sub (h : σ.IsEquivariantMomentMap μ)
         (LinearMap.range (μ z.val.1).coadjointTangentMap).comap
           (h.toIsMomentMap.differential z.val.1) := by
   have hΨ := h.toIsMomentMap.contMDiff_sub b hιs
-  have hι : ∀ n, MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n :=
+  have hι : ∀ n, MDifferentiableAt J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n :=
     fun n ↦ (hιs n).mdifferentiableAt (by simp)
   have hregΨ := h.isRegularValue_sub hreg b hι hιc
   let := regularFiberChartedSpace (by simp) hΨ BoundarylessManifold.isInteriorPoint hregΨ
@@ -262,9 +263,9 @@ level to `M`, whose image is the preimage `μ⁻¹(ι(N))`, is a coisotropic map
 theorem isCoisotropicMap_fst_sub (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsNondegenerate)
     (hreg : ∀ y, μ y = c → Function.Surjective (h.toIsMomentMap.differential y))
     (b : Basis κ ℝ (GroupLieAlgebra I G))
-    (hιs : ContMDiff J 𝓘(ℝ, κ → ℝ) ∞ (fun m i ↦ ι m (b i)))
+    (hιs : ContMDiff J 𝓘(ℝ, κ → ℝ) ∞ (b.momentumMap ι))
     (hιc : ∀ n, ∃ g : G, ι n = Lie.coadjointRepresentation ℝ I G g c)
-    (hιT : ∀ n, Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n) =
+    (hιT : ∀ n, Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) =
       Set.range fun Z : GroupLieAlgebra I G ↦ fun i ↦ (⁅Z, ι n⁆ : Module.Dual ℝ _) (b i)) :
     letI := regularFiberChartedSpace (by simp) (h.toIsMomentMap.contMDiff_sub b hιs)
       BoundarylessManifold.isInteriorPoint

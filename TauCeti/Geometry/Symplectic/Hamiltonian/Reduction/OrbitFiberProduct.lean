@@ -203,6 +203,7 @@ theorem range_mfderiv_components_sup_eq_top (h : σ.IsEquivariantMomentMap μ)
     exact (components_eq_orbitMap_iff_apply_eq b).1 hp
   have hs := isRegularPoint_iff.1 ((h.toIsMomentMap.isRegularPoint_components_iff b).2
     (h.differential_surjective_of_apply_eq hreg hx))
+  rw [Basis.momentumMap_def] at hs
   rw [LinearMap.range_eq_top.2 hs, top_sup_eq]
 
 variable [I'.Boundaryless]
@@ -313,7 +314,7 @@ theorem range_mfderiv_fst_orbitFiberProduct (h : σ.IsEquivariantMomentMap μ)
     ((components_eq_orbitMap_iff_apply_eq b).1 p.property)
     (c.range_mfderiv_orbitMap_coadjointRepresentation_components b p.val.2) v]
   simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, Submodule.mem_comap,
-    ContinuousLinearMap.coe_comp, comp_apply] at hr ⊢
+    ContinuousLinearMap.coe_comp, comp_apply, Basis.momentumMap_def] at hr ⊢
   exact hr.trans (exists_congr fun _ ↦ eq_comm)
 
 /-! ### The diffeomorphism with the balanced product -/

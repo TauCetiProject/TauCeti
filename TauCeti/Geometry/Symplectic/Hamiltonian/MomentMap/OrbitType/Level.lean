@@ -218,8 +218,11 @@ private theorem ker_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (z : N
           F →L[ℝ] Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ).toLinearMap =
       (LinearMap.ker (h.toIsMomentMap.differential (ι z))).comap
         (mfderiv J I' ι z).toLinearMap := by
+  have hker := h.toIsMomentMap.ker_mfderiv_components_eq_ker_differential
+    (Module.finBasis ℝ (GroupLieAlgebra I G)) (ι z)
+  rw [Module.Basis.momentumMap_def] at hker
   rw [h.mfderiv_components_comp hι z, ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp,
-    h.toIsMomentMap.ker_mfderiv_components_eq_ker_differential]
+    hker]
 
 include h in
 /-- Along a map whose values all have stabilizer `K` and whose tangent images are the `K`-fixed

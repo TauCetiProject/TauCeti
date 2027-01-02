@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Basis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
@@ -203,29 +204,30 @@ coadjoint orbit, then `dμ_x(v)` lies in the tangent image of `ι` at `n`, both 
 `𝔤`, exactly when `dμ_x(v)` lies in `𝔤 · μ(x)`. -/
 theorem exists_mfderiv_components_eq_iff {κ : Type*} [Fintype κ] (b : Basis κ ℝ 𝔤)
     {ι : N → Module.Dual ℝ 𝔤} {n : N} (hxn : μ x = ι n)
-    (hιT : Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n) =
+    (hιT : Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) =
       Set.range fun Z : 𝔤 ↦ fun i ↦ (⁅Z, ι n⁆ : Module.Dual ℝ 𝔤) (b i))
     (v : TangentSpace I x) :
-    (∃ w : TangentSpace J n, mfderiv I 𝓘(ℝ, κ → ℝ) (fun y i ↦ μ y (b i)) x v =
-        mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n w) ↔
+    (∃ w : TangentSpace J n, mfderiv I 𝓘(ℝ, κ → ℝ) (b.momentumMap μ) x v =
+        mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n w) ↔
       v ∈ (LinearMap.range (μ x).coadjointTangentMap).comap (h.differential x) := by
   simp only [Submodule.mem_comap, LinearMap.mem_range]
   constructor
   · rintro ⟨w, hw⟩
-    obtain ⟨Z, hZ⟩ : mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n w ∈
+    obtain ⟨Z, hZ⟩ : mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n w ∈
         Set.range fun Z : 𝔤 ↦ fun i ↦ (⁅Z, ι n⁆ : Module.Dual ℝ 𝔤) (b i) :=
       hιT ▸ Set.mem_range_self w
     refine ⟨Submodule.Quotient.mk Z, b.ext fun i ↦ ?_⟩
     have hi := (congrFun hw i).trans (congrFun hZ i).symm
-    rw [h.mfderiv_components_apply] at hi
+    rw [Basis.momentumMap_def, h.mfderiv_components_apply] at hi
     rw [Module.Dual.coadjointTangentMap_mk, hxn, hi]
   · rintro ⟨u, hu⟩
     obtain ⟨Z, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     obtain ⟨w, hw⟩ : (fun i ↦ (⁅Z, ι n⁆ : Module.Dual ℝ 𝔤) (b i)) ∈
-        Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (fun m i ↦ ι m (b i)) n) :=
+        Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) :=
       hιT ▸ Set.mem_range_self Z
     refine ⟨w, funext fun i ↦ ?_⟩
-    rw [h.mfderiv_components_apply, ← hu, Module.Dual.coadjointTangentMap_mk, hxn, hw]
+    rw [b.momentumMap_def μ, h.mfderiv_components_apply, ← hu,
+      Module.Dual.coadjointTangentMap_mk, hxn, hw]
 
 end IsMomentMap
 

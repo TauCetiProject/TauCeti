@@ -161,7 +161,9 @@ components `Fᵢ` pairwise Poisson-commute. This is the momentum map of the theo
 systems: the map `F` of a completely integrable system, whose components are the integrals of the
 system, is one (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isMomentumMap`). No action is given. For
 a map valued in the dual of a Lie algebra `𝔤`, for a given infinitesimal action of `𝔤`, use
-`TauCeti.SmoothTwoForm.IsMomentMap` instead. -/
+`TauCeti.SmoothTwoForm.IsMomentMap` instead. For abelian `𝔤` and vanishing cocycle, the components
+of such a map in a finite basis are a momentum map in the present sense
+(`TauCeti.SmoothTwoForm.IsMomentMap.isMomentumMap_momentumMap`). -/
 structure IsMomentumMap (σ : SmoothTwoForm I M) (F : M → ι → ℝ) : Prop where
   /-- A momentum map is smooth. -/
   contMDiff : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F

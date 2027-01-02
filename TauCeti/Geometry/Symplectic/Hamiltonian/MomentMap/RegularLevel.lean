@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Basis
 
 /-!
 # Regular levels of moment maps
@@ -15,9 +16,9 @@ Let `μ : M → 𝔤*` be a moment map of an infinitesimal action `Z ↦ Z_M` of
 a manifold with a two-form `σ`, so that `⟨dμ_x(v), Z⟩ = σ(Z_M x, v)`. Read in a basis `b` of `𝔤`,
 the components `μ_{b_i}` of `μ` form a family of functions. At points where the form is
 nondegenerate, the regular points of this family are exactly the points where the action is locally
-free (`TauCeti.SmoothTwoForm.IsMomentMap.isRegularPoint_iff_isotropy_eq_bot`). For a nondegenerate
-form they pairwise Poisson-commute wherever the cocycle of `μ` vanishes and `μ(x)` is
-coadjoint-fixed (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero`, in
+free (`TauCeti.SmoothTwoForm.IsMomentMap.isRegularPoint_iff_isotropy_eq_bot`). The components
+pairwise Poisson-commute wherever the cocycle of `μ` vanishes and `μ(x)` is coadjoint-fixed
+(`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero`, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap`).
 
 So the results on common levels of Poisson-commuting functions apply: for a nondegenerate form, a
@@ -113,7 +114,7 @@ theorem ker_mfderiv_components_eq_ker_dualMap_comp (h : σ.IsMomentMap a μ) (f 
 /-- The components of a moment map in a basis `b` of `𝔤` have a regular point at `x` exactly when
 the differential `dμ_x` is surjective: their derivative is `dμ_x` read in the dual basis. -/
 theorem isRegularPoint_components_iff (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) {x : M} :
-    IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x ↔
+    IsRegularPoint I 𝓘(ℝ, ι → ℝ) (b.momentumMap μ) x ↔
       Function.Surjective (h.differential x) :=
   (h.isRegularPoint_components_iff_surjective_dualMap_comp LinearMap.id b).trans <| by
     rw [LinearMap.dualMap_id, LinearMap.id_comp]
@@ -122,7 +123,7 @@ theorem isRegularPoint_components_iff (h : σ.IsMomentMap a μ) (b : Basis ι �
 differential `dμ_x`. -/
 theorem ker_mfderiv_components_eq_ker_differential (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤)
     (x : M) :
-    LinearMap.ker (mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x).toLinearMap =
+    LinearMap.ker (mfderiv I 𝓘(ℝ, ι → ℝ) (b.momentumMap μ) x).toLinearMap =
       LinearMap.ker (h.differential x) :=
   (h.ker_mfderiv_components_eq_ker_dualMap_comp LinearMap.id b x).trans <| by
     rw [LinearMap.dualMap_id, LinearMap.id_comp]
@@ -134,7 +135,7 @@ variable [FiniteDimensional ℝ E]
 locally free. -/
 theorem isRegularPoint_iff_isotropy_eq_bot (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) {x : M}
     (hσx : (σ.bilinFormAt x).Nondegenerate) :
-    IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x ↔ a.isotropy x = ⊥ :=
+    IsRegularPoint I 𝓘(ℝ, ι → ℝ) (b.momentumMap μ) x ↔ a.isotropy x = ⊥ :=
   (h.isRegularPoint_components_iff b).trans (h.differential_surjective_iff hσx)
 
 variable (hσ : σ.IsNondegenerate)
@@ -157,10 +158,11 @@ theorem isCoisotropicMap_of_forall_eq (h : σ.IsMomentMap a μ)
   · exact hσ.isCoisotropicMap_iff.2 fun p ↦ isEmptyElim p
   have := a.finiteDimensional_of_isotropy_eq_bot _ (hfree p₀)
   let b := Module.finBasis ℝ 𝔤
-  refine hσ.isCoisotropicMap_of_forall_eq (F := fun y i ↦ μ y (b i)) (c := fun i ↦ c (b i))
-    (fun p ↦ by simp only [hg]) (fun p ↦ (h.isRegularPoint_iff_isotropy_eq_bot b
+  refine hσ.isCoisotropicMap_of_forall_eq (F := b.momentumMap μ) (c := fun i ↦ c (b i))
+    (fun p ↦ funext fun i ↦ by rw [Basis.momentumMap_apply, hg])
+    (fun p ↦ (h.isRegularPoint_iff_isotropy_eq_bot b
       (hσ.nondegenerate_bilinFormAt _)).2 (hfree p))
-    (fun p i j ↦ h.poissonBracket_eq_zero hσ (hc p) (by rwa [hg]) (b i) (b j))
+    (fun p i j ↦ h.poissonBracket_eq_zero (hc p) (by rwa [hg]) (b i) (b j))
     hinj ?_
   rwa [Fintype.card_fin]
 
@@ -177,10 +179,11 @@ theorem isLagrangianMap_of_forall_eq (h : σ.IsMomentMap a μ)
   · exact hσ.isLagrangianMap_iff_forall.2 fun p ↦ isEmptyElim p
   have := a.finiteDimensional_of_isotropy_eq_bot _ (hfree p₀)
   let b := Module.finBasis ℝ 𝔤
-  refine hσ.isLagrangianMap_of_forall_eq (F := fun y i ↦ μ y (b i)) (c := fun i ↦ c (b i))
-    (fun p ↦ by simp only [hg]) (fun p ↦ (h.isRegularPoint_iff_isotropy_eq_bot b
+  refine hσ.isLagrangianMap_of_forall_eq (F := b.momentumMap μ) (c := fun i ↦ c (b i))
+    (fun p ↦ funext fun i ↦ by rw [Basis.momentumMap_apply, hg])
+    (fun p ↦ (h.isRegularPoint_iff_isotropy_eq_bot b
       (hσ.nondegenerate_bilinFormAt _)).2 (hfree p))
-    (fun p i j ↦ h.poissonBracket_eq_zero hσ (hc p) (by rwa [hg]) (b i) (b j))
+    (fun p i j ↦ h.poissonBracket_eq_zero (hc p) (by rwa [hg]) (b i) (b j))
     hinj ?_ ?_
   · rwa [Fintype.card_fin]
   · rwa [Fintype.card_fin]
