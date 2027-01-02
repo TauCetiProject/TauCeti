@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
-import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
@@ -435,19 +434,18 @@ theorem OrderConditions.defect_pow_succ {p : ℕ} (hord : m.OrderConditions p) (
       h ^ (p + 1) * (∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ (p + 1) -
         ((p + 1 : ℕ) : ℝ) * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ p) := by
   refine Eq.trans ?_ (m.defect_pow (p + 1) h)
-  -- `(t + x h)^(p+1) - (x h)^(p+1)` is a polynomial in `x` of degree at most `p`
-  set P : ℝ[X] := (C t + X * C h) ^ (p + 1) - (X * C h) ^ (p + 1) with hP
-  have hdeg : P.natDegree ≤ p := by
-    rw [hP, ← (Commute.all (C t + X * C h) (X * C h)).geom_sum₂_mul, add_sub_cancel_right]
-    have hle : (X * C h).natDegree ≤ (C t + X * C h).natDegree := natDegree_C_add.ge
-    have hlin : (C t + X * C h).natDegree ≤ 1 := by compute_degree
-    refine (natDegree_mul_C_le _ _).trans ((natDegree_geom_sum₂_le hle _).trans ?_)
-    simpa using Nat.mul_le_mul_left p hlin
+  -- `(t + x h)^(p+1) - (x h)^(p+1)` is a polynomial in `x` of degree at most `p`, as a forward
+  -- difference of `X ^ (p + 1)` composed with `X * C h`
+  set P : ℝ[X] := (taylor t (X ^ (p + 1)) - X ^ (p + 1)).comp (X * C h) with hP
+  have hdeg : P.natDegree ≤ p := natDegree_comp_le.trans <|
+    (Nat.mul_le_mul (natDegree_taylor_sub_le (natDegree_X_pow_le _) t)
+      ((natDegree_mul_C_le _ _).trans natDegree_X_le)).trans_eq (mul_one p)
   have hval (x : ℝ) : P.eval x = (t + x * h) ^ (p + 1) - (x * h) ^ (p + 1) := by
-    simp only [hP, eval_sub, eval_pow, eval_add, eval_mul, eval_C, eval_X]
+    simp [hP]
+    ring
   have hder (x : ℝ) : (derivative P).eval x =
       h * (((p + 1 : ℕ) : ℝ) * (t + x * h) ^ p) - h * (((p + 1 : ℕ) : ℝ) * (x * h) ^ p) := by
-    simp [hP, derivative_pow]
+    simp [hP, derivative_pow, add_comm t]
     ring
   have hex := m.orderConditions_iff_forall_natDegree_le.1 hord P hdeg
   simp only [hval, hder, mul_sub, mul_left_comm _ h, Finset.sum_sub_distrib,

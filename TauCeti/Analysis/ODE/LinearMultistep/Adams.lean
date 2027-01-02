@@ -331,19 +331,13 @@ converges with order `q` on a nontrivial real normed space if and only if `q ≤
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
     (adamsBashforth k).IsConvergentOfOrder E q ↔ q ≤ k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · -- for `k = 0` the method generates the sequence `0`, whose error is bounded
+  · -- for `k = 0` the method satisfies the root condition, but `ρ(1) = 1`
     refine ⟨fun hc ↦ ?_, fun hq ↦ ?_⟩
     · by_contra! hq
       have hρ := ((LinearMultistepMethod.isConvergentOfOrder_iff hq).1 hc).2.2.rho_eval_one
       simp at hρ
     · obtain rfl := Nat.le_zero.1 hq
-      refine (LinearMultistepMethod.isConvergentOfOrder_def _).2 fun f L _ y a b hy _ ↦ ?_
-      obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hy.continuousOn
-      refine ⟨1, one_pos, M, fun h hh _ N hN Y hY n hn ↦ ?_⟩
-      have hYn : Y n = 0 := by simpa using hY n hn
-      have hmem : a + n * h ∈ Set.Icc a b :=
-        ⟨le_add_of_nonneg_right (by positivity), le_trans (by gcongr) hN⟩
-      simpa [hYn] using hM _ hmem
+      exact (adamsBashforth_rootCondition 0).isConvergentOfOrder_zero (by simp)
   · exact LinearMultistepMethod.isConvergentOfOrder_iff_le (by simp)
       (adamsBashforth_rootCondition k) (adamsBashforth_orderConditions hk).1
       (adamsBashforth_orderConditions hk).2
