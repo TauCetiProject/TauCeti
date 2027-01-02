@@ -98,7 +98,8 @@ theorem integrable_stft_toLp (g f : 𝓢(E, ℂ)) :
 window is that of the Schwartz function `stftSchwartz g f` on the Hilbert product. -/
 theorem integral_norm_stft_toLp (g f : 𝓢(E, ℂ)) :
     ∫ z, ‖stft (g.toLp 2 volume) (f.toLp 2 volume) z‖ = ∫ w, ‖stftSchwartz g f w‖ := by
-  rw [(LinearIsometryEquiv.refl ℝ Z).integral_eq_integral_prod, ← Measure.volume_eq_prod]
+  rw [← (WithLp.volume_preserving_toLp E E).integral_comp
+    (MeasurableEquiv.toLp 2 (E × E)).measurableEmbedding]
   exact integral_congr_ae (.of_forall fun z ↦ congrArg norm (stftSchwartz_apply g f z.1 z.2).symm)
 
 /-- The Schwartz short-time Fourier transform `f ↦ stftSchwartz g f` with a fixed window `g`, the

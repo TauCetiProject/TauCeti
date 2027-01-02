@@ -44,7 +44,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped SchwartzMap
+open scoped SchwartzMap InnerProductSpace
 
 namespace TauCeti.TimeFrequencyAnalysis
 
@@ -113,10 +113,19 @@ theorem ofSchwartz_unitGaussian :
     ofSchwartz (TimeFrequencyAnalysis.unitGaussian E) = unitGaussian E :=
   FeichtingerAlgebra.ext (by rw [toL2_ofSchwartz, toL2_unitGaussian])
 
+-- The witness is a point of the Heisenberg group of `innerₗ E`, the central extension with trivial
+-- action, as in `TauCeti.TimeFrequencyAnalysis.shift_toLp`.
+attribute [local instance] TauCeti.trivialMulDistribMulAction in
 /-- Every time-frequency shift of a Schwartz function is the image of a Schwartz function. -/
 theorem shift_ofSchwartz_mem_range (z : E × E) (f : 𝓢(E, ℂ)) :
     shift z (ofSchwartz f) ∈ Set.range (ofSchwartz (E := E)) :=
-  ⟨_, FeichtingerAlgebra.ext (by rw [toL2_ofSchwartz, toL2_shift, toL2_ofSchwartz, shift_toLp])⟩
+  ⟨(Real.fourierChar (⟪z.1, z.2⟫_ℝ / 2) : ℂ) •
+      (innerₗ E).schroedingerSchwartz (Circle.coeHom.compAddChar Real.fourierChar) ℂ
+        (continuous_subtypeVal.comp Real.continuous_fourierChar)
+        (fun s ↦ Circle.norm_coe (Real.fourierChar s))
+        (fun _ ↦ continuous_id.inner continuous_const)
+        ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f,
+    FeichtingerAlgebra.ext (by rw [toL2_ofSchwartz, toL2_shift, toL2_ofSchwartz, shift_toLp])⟩
 
 /-- **Density of Schwartz functions in Feichtinger's algebra.** The inclusion `𝓢(E) → S₀(E)` has
 dense range: its range is a subspace containing the time-frequency shifts of the unit Gaussian,
@@ -129,7 +138,8 @@ theorem denseRange_ofSchwartz : DenseRange (ofSchwartz (E := E)) := by
     rintro _ ⟨z, rfl⟩
     rw [← ofSchwartz_unitGaussian]
     exact shift_ofSchwartz_mem_range z _
-  exact hspan
+  simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using
+    SetLike.coe_subset_coe.2 hspan
 
 end FeichtingerAlgebra
 
