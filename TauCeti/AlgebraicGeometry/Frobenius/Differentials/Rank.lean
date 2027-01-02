@@ -23,17 +23,24 @@ holds for the `n`-th iterated relative Frobenius `F_{X/S}^n`, with rank `d.choos
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.rank_pushforward_relativeFrobenius_exteriorPower_apply`:
+The names below are in the namespace `AlgebraicGeometry.Scheme.Hom`.
+
+* `rank_pushforward_relativeFrobenius_exteriorPower_relativeDifferentialsBundle_apply`:
   rank `d.choose q * p ^ d` for `F_{X/S,*} (⋀^q Ω_{X/S})`.
-* `AlgebraicGeometry.Scheme.Hom.rank_pushforward_relativeFrobenius_differentials_apply`:
+* `rank_pushforward_relativeFrobenius_relativeDifferentialsBundle_apply`:
   rank `d * p ^ d` for `F_{X/S,*} Ω_{X/S}`.
-* `AlgebraicGeometry.Scheme.Hom.rank_pushforward_iterateRelativeFrobenius_exteriorPower_apply`:
+* `rank_pushforward_iterateRelativeFrobenius_exteriorPower_relativeDifferentialsBundle_apply`:
   rank `d.choose q * p ^ (d * n)` for `F_{X/S,*}^n (⋀^q Ω_{X/S})`.
+
+## References
+
+* [Kat72] N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1–118, (2.0.2).
 -/
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -43,7 +50,7 @@ variable {X S : Scheme.{u}} (π : X ⟶ S) (p : ℕ) [Fact p.Prime] (hS : (p : �
 
 /-- For `π : X ⟶ S` smooth of relative dimension `d` over an `𝔽_p`-scheme `S`, the pushforward of
 `⋀^q Ω_{X/S}` along the relative Frobenius has rank `d.choose q * p ^ d` at every point. -/
-theorem rank_pushforward_relativeFrobenius_exteriorPower_apply
+theorem rank_pushforward_relativeFrobenius_exteriorPower_relativeDifferentialsBundle_apply
     (d q : ℕ) [SmoothOfRelativeDimension d π] (y : (pullback π (S.frobenius p hS) : Scheme.{u})) :
     have := SmoothOfRelativeDimension.smooth d π
     ((FiniteLocallyFreeSheaf.pushforward (π.relativeFrobenius p hS)).obj
@@ -57,7 +64,7 @@ theorem rank_pushforward_relativeFrobenius_exteriorPower_apply
 
 /-- For `π : X ⟶ S` smooth of relative dimension `d` over an `𝔽_p`-scheme `S`, the pushforward of
 `Ω_{X/S}` along the relative Frobenius has rank `d * p ^ d` at every point. -/
-theorem rank_pushforward_relativeFrobenius_differentials_apply
+theorem rank_pushforward_relativeFrobenius_relativeDifferentialsBundle_apply
     (d : ℕ) [SmoothOfRelativeDimension d π] (y : (pullback π (S.frobenius p hS) : Scheme.{u})) :
     have := SmoothOfRelativeDimension.smooth d π
     ((FiniteLocallyFreeSheaf.pushforward (π.relativeFrobenius p hS)).obj
@@ -70,7 +77,7 @@ theorem rank_pushforward_relativeFrobenius_differentials_apply
 
 /-- For `π : X ⟶ S` smooth of relative dimension `d` over an `𝔽_p`-scheme `S`, the pushforward of
 `⋀^q Ω_{X/S}` along the `n`-th iterated relative Frobenius has rank `d.choose q * p ^ (d * n)`. -/
-theorem rank_pushforward_iterateRelativeFrobenius_exteriorPower_apply
+theorem rank_pushforward_iterateRelativeFrobenius_exteriorPower_relativeDifferentialsBundle_apply
     (n d q : ℕ) [SmoothOfRelativeDimension d π]
     (y : (pullback π (S.iterateFrobenius p hS n) : Scheme.{u})) :
     have := SmoothOfRelativeDimension.smooth d π
