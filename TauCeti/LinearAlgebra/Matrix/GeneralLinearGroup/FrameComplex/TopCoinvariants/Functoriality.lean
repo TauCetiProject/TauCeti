@@ -106,6 +106,8 @@ theorem topFrameHomologyMap_comp_topFrameHomologyι [Nontrivial R] [Nontrivial S
     simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
     rw [ColumnSystem.inclusionHom_hom_single, MulActionHom.coe_toRepRes_hom,
       MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single, MonoidAlgebra.mapDomain_single]
+    -- `Rep.resMap_hom_apply` is applied as a term since the carrier of a restricted representation
+    -- is the original one only by definition, so that `rw` does not find its left-hand side
     refine (Rep.resMap_hom_apply ..).trans <| (ColumnSystem.inclusionHom_hom_single ..).trans <|
       congrArg (MonoidAlgebra.single · 1) ?_
     exact Subtype.ext (by simp)
@@ -124,6 +126,7 @@ theorem topFrameHomologyι_topFrameHomologyMap [Nontrivial R] [Nontrivial S]
   have h := congr(($(topFrameHomologyMap_comp_topFrameHomologyι k f n)).hom x)
   rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
     Representation.IntertwiningMap.comp_apply] at h
+  -- the restriction of `topFrameHomologyι k S n` is the same map on the same module by definition
   exact (Rep.resMap_hom_apply ..).symm.trans h
 
 /-- The map on the top homology sends the class of a tuple in general position to that of the tuple

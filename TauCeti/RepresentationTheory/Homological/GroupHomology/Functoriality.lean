@@ -132,6 +132,8 @@ theorem functor_map_comp_map {A₁ A₂ : Rep R G} {B : Rep R H} (a : A₁ ⟶ A
     (b : A₂ ⟶ Rep.res f B) (n : ℕ) :
     (_root_.groupHomology.functor R G n).map a ≫ _root_.groupHomology.map f b n =
       _root_.groupHomology.map f (a ≫ b) n :=
+  -- by definition the functor is `map` along the identity of `G`, and composing with the identity of
+  -- `G` or restricting along it changes nothing
   (_root_.groupHomology.map_comp (MonoidHom.id G) f a b n).symm
 
 /-- A change-of-group map followed by a map of coefficients is the change-of-group map of the
@@ -141,6 +143,8 @@ theorem map_comp_functor_map {A : Rep R G} {B₁ B₂ : Rep R H} (a : A ⟶ Rep.
     (b : B₁ ⟶ B₂) (n : ℕ) :
     _root_.groupHomology.map f a n ≫ (_root_.groupHomology.functor R H n).map b =
       _root_.groupHomology.map f (a ≫ (Rep.resFunctor f).map b) n :=
+  -- by definition the functor is `map` along the identity of `H`, and composing with it changes
+  -- nothing
   (_root_.groupHomology.map_comp f (MonoidHom.id H) a b n).symm
 
 end ChangeOfCoefficients

@@ -401,7 +401,21 @@ structure MapsTo (F : ColumnSystem φ) (F' : ColumnSystem ψ) (f : R →+* S) (g
   /-- Applying `f` to the entries sends the matrix by which `x` acts to that by which `g x` acts. -/
   coe_apply_eq_map (x : G) : (ψ (g x) : Matrix m m S) = (φ x : Matrix m m R).map f
 
+/-- The identity sends the members of a column system to themselves. -/
+protected theorem MapsTo.id (F : ColumnSystem φ) :
+    MapsTo F F (RingHom.id R) (MonoidHom.id G) where
+  map_mem _ _ hA := by simpa using hA
+  coe_apply_eq_map _ := by simp
+
 variable {F} {F' : ColumnSystem ψ} {f : R →+* S} {g : G →* H} (h : MapsTo F F' f g)
+
+/-- Compatible homomorphisms compose. -/
+protected theorem MapsTo.comp {T : Type*} [Ring T] {K : Type*} [Monoid K] {χ : K →* GL m T}
+    {F'' : ColumnSystem χ} {f' : S →+* T} {g' : H →* K} (h' : MapsTo F' F'' f' g')
+    (h : MapsTo F F' f g) : MapsTo F F'' (f'.comp f) (g'.comp g) where
+  map_mem _ _ hA := by simpa [Matrix.map_map] using h'.map_mem (h.map_mem hA)
+  coe_apply_eq_map x := by
+    simp [h'.coe_apply_eq_map, h.coe_apply_eq_map, Matrix.map_map]
 
 /-- The equivariant map on the members with `p` columns which applies `f` to the entries. -/
 def MapsTo.map (p : ℕ) : F.carrier p →ₑ[g] F'.carrier p where
@@ -449,8 +463,12 @@ theorem MapsTo.toRepRes_map_comp_d (p : ℕ) :
         (F'.d k p).hom (MonoidAlgebra.single (h.map (p + 1) A) 1) :=
     (Rep.resMap_hom_apply ..).trans <| congrArg _ <| by
       rw [MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single]
+  rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+    Representation.IntertwiningMap.comp_apply]
+  -- `h1` is not used by `rw`, since its two sides lie in the restricted representation and in the
+  -- original one, whose carriers agree by definition
   refine h1.trans ?_
-  rw [d_hom_single, Rep.hom_comp, Representation.IntertwiningMap.comp_apply, d_hom_single, map_sum]
+  rw [d_hom_single, d_hom_single, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_zsmul, MulActionHom.coe_toRepRes_hom, MonoidAlgebra.mapDomain_single, h.face_map]
 
@@ -484,6 +502,8 @@ theorem MapsTo.chainComplexMap_f_hom_single {p : ℕ} (A : F.carrier p) (r : k) 
   have h1 : (F.chainComplexXIso k p).inv ≫ (h.chainComplexMap k).f p =
       (h.map p).toRepRes ≫ (Rep.resFunctor g).map (F'.chainComplexXIso k p).inv := by
     rw [chainComplexMap_f, Iso.inv_hom_id_assoc]
+  -- the value of the chain map lies in the restriction of `(F'.chainComplex k).X p`, whose carrier is
+  -- the original one by definition; the statement and the last step use this
   refine (congr(($h1).hom (MonoidAlgebra.single A r))).trans ?_
   rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, MulActionHom.coe_toRepRes_hom,
     MonoidAlgebra.mapDomain_single]

@@ -10,19 +10,20 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.TopCo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomologicalCommutator
-public import TauCeti.RingTheory.Jacobson.Semilocal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
+public import TauCeti.RingTheory.StableRange.Semilocal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.StableRange
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # The connecting homomorphism from the homology of `GL_n` to the top homology of frames
 
-Let `R` be a semilocal ring. The augmented complex of unimodular frames of `Rⁿ` is exact in degrees
-`< n` and its term in degree `0` is the trivial representation, so that the `n` successive
+Let `R` be a ring of Bass stable range at most `1`, for instance a semilocal ring
+(`TauCeti.hasStableRangeLE_one_of_isSemilocalRing`). The augmented complex of unimodular frames of
+`Rⁿ` is exact in degrees `< n` and its term in degree `0` is the trivial representation, so that the `n` successive
 connecting homomorphisms (`TauCeti.groupHomology.iteratedδ`) map `Hₙ(GL_n(R), k)` to the
 coinvariants `Sₙ(R)` of its homology in degree `n`. This file defines the resulting homomorphism
-`TauCeti.topFrameδ k R n`, Suslin's `Hₙ(GL_n(R)) → Sₙ(R)`. It vanishes on the image of
+`TauCeti.topFrameδ k hR n`, Suslin's `Hₙ(GL_n(R)) → Sₙ(R)`. It vanishes on the image of
 `Hₙ(GL_m(R))` for `m < n`, because `GL_m(R)` fixes a vector of the standard basis. For commutative
 `R` it is natural in the ring, its values for `n ≤ 1` are computed, and `δ₂` is computed on the
 class of `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]` for units `a` and `b`.
@@ -40,7 +41,7 @@ the symbol `{a, b}`, without a sign.
 
 ## Main definitions
 
-* `TauCeti.topFrameδ k R n`: the homomorphism `δₙ : Hₙ(GL_n(R), k) → Sₙ(R)`.
+* `TauCeti.topFrameδ k hR n`: the homomorphism `δₙ : Hₙ(GL_n(R), k) → Sₙ(R)`.
 
 ## Main results
 
@@ -48,8 +49,8 @@ the symbol `{a, b}`, without a sign.
   acts on `Rⁿ` with a fixed unimodular vector.
 * `TauCeti.topFrameδ_map_stabilizeGL_eq_zero`: `δₙ` vanishes on the image of `Hₙ(GL_m(R), k)` for
   `m < n`.
-* `TauCeti.topFrameCoinvariantsMap_topFrameδ`: `δₙ` is natural in the commutative
-  semilocal ring.
+* `TauCeti.topFrameCoinvariantsMap_topFrameδ`: `δₙ` is natural in the commutative ring of
+  stable range at most `1`.
 * `TauCeti.topFrameδ_zero_H0π`, `TauCeti.topFrameδ_one_H1π`: `δ₀` and `δ₁` send the classes of
   `r ∈ k` and of `r [g]` to `r ⟨⟩` and to `r ⟨det g⟩`.
 * `TauCeti.topFrameδ_two_homologicalCommutator`: the value of `δ₂` on the class of
@@ -99,28 +100,29 @@ end Chains
 
 section Definition
 
-variable (k R : Type u) [CommRing k] [Ring R] [IsSemilocalRing R] (n : ℕ)
+variable (k : Type u) {R : Type u} [CommRing k] [Ring R] (hR : HasStableRangeLE R 1) (n : ℕ)
 
+include hR in
 /-- The complex of frames of `Rⁿ` is exact in degrees `< n`. -/
 private theorem exactAt_of_lt : ∀ q < n, ((frameSystem R (Fin n)).chainComplex k).ExactAt q :=
-  fun _ hq ↦ frameSystem_chainComplex_exactAt_of_lt k (by simpa using hq)
+  fun _ hq ↦ hR.frameSystem_chainComplex_exactAt k (by simpa using hq)
 
-/-- **The connecting homomorphism** `δₙ : Hₙ(GL_n(R), k) → Sₙ(R)` of a semilocal ring `R` (Suslin):
-the composite of the `n` successive connecting homomorphisms of the augmented complex of unimodular
-frames of `Rⁿ`, multiplied by `(-1) ^ (n (n + 1) / 2)`. The sign is chosen so that `δ₁` sends the
-class of a unit `a` to `⟨a⟩`. -/
+/-- **The connecting homomorphism** `δₙ : Hₙ(GL_n(R), k) → Sₙ(R)` of a ring `R` of Bass stable range
+at most `1`, for instance a semilocal ring (Suslin): the composite of the `n` successive connecting
+homomorphisms of the augmented complex of unimodular frames of `Rⁿ`, multiplied by
+`(-1) ^ (n (n + 1) / 2)`. The sign is chosen so that `δ₁` sends the class of a unit `a` to `⟨a⟩`. -/
 def topFrameδ : groupHomology (Rep.trivial k (GL (Fin n) R) k) n →ₗ[k] topFrameCoinvariants k R n :=
   (-1 : ℤ) ^ (n * (n + 1) / 2) • ((functor k _ n).map
     ((frameSystem R (Fin n)).chainComplexXZeroIso k
       (zero_mem_frameSystem_carrier_zero R (Fin n))).inv ≫
-      groupHomology.iteratedδ _ n (Nat.zero_add n) (exactAt_of_lt k R n) ≫ (H0Iso _).hom).hom
+      groupHomology.iteratedδ _ n (Nat.zero_add n) (exactAt_of_lt k hR n) ≫ (H0Iso _).hom).hom
 
-variable {R n} in
+variable {n} in
 /-- The definition of `δₙ`, applied to a homology class. -/
 theorem topFrameδ_apply (h0 : 0 ∈ (frameSystem R (Fin n)).carrier 0)
     (hC : ∀ q < n, ((frameSystem R (Fin n)).chainComplex k).ExactAt q)
     (x : groupHomology (Rep.trivial k (GL (Fin n) R) k) n) :
-    topFrameδ k R n x = (-1 : ℤ) ^ (n * (n + 1) / 2) •
+    topFrameδ k hR n x = (-1 : ℤ) ^ (n * (n + 1) / 2) •
       (H0Iso (topFrameHomology k R n)).hom (groupHomology.iteratedδ _ n (Nat.zero_add n) hC
         ((functor k _ n).map ((frameSystem R (Fin n)).chainComplexXZeroIso k h0).inv x)) :=
   (rfl)
@@ -129,7 +131,7 @@ end Definition
 
 section Vanishing
 
-variable (k : Type u) {R : Type u} [CommRing k] [Ring R] [IsSemilocalRing R] {n : ℕ}
+variable (k : Type u) {R : Type u} [CommRing k] [Ring R] (hR : HasStableRangeLE R 1) {n : ℕ}
 
 /-- If a group `H` acts on `Rⁿ` through `f : H →* GL_n(R)` with a fixed unimodular vector, then `δₙ`
 vanishes on the image of `Hₙ(H, k)`. -/
@@ -137,7 +139,7 @@ theorem topFrameδ_map_eq_zero {H : Type u} [Group H] (f : H →* GL (Fin n) R)
     (A : (frameSystem R (Fin n)).carrier 1) (hA : ∀ h, f h • A = A)
     (φ : Rep.trivial k H k ⟶ Rep.res f (Rep.trivial k (GL (Fin n) R) k))
     (x : groupHomology (Rep.trivial k H k) n) :
-    topFrameδ k R n (map f φ n x) = 0 := by
+    topFrameδ k hR n (map f φ n x) = 0 := by
   obtain _ | p := n
   · -- a unimodular vector of `R⁰` exists only over the zero ring
     obtain ⟨B, hB⟩ : (A : Matrix (Fin 0) (Fin 1) R) ∈ unimodularFrames R (Fin 0) (Fin 1) := by
@@ -164,16 +166,17 @@ theorem topFrameδ_map_eq_zero {H : Type u} [Group H] (f : H →* GL (Fin n) R)
       rw [F.chainComplex_d_one_zero_hom_apply_single k h0, F.chainComplexXZeroIso_inv_hom_apply]
     simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Rep.resMap_hom_apply, h1]
     rw [map_smul, h2, ← map_smul, smul_eq_mul, mul_one]
+    -- the restriction of a morphism to `H` is the same map on the same module by definition
     exact (Rep.resMap_hom_apply ..).symm
   have h1 := (map_comp_functor_map f φ (F.chainComplexXZeroIso k h0).inv (p + 1)).trans
     ((congrArg (groupHomology.map f · (p + 1)) hε.symm).trans
       (map_comp_functor_map f ε ((F.chainComplex k).d 1 0) (p + 1)).symm)
   have h2 := congr($h1 x)
-  have h3 := congr($(map_d_comp_iteratedδ (Nat.zero_add (p + 1)) (exactAt_of_lt k R (p + 1)))
+  have h3 := congr($(map_d_comp_iteratedδ (Nat.zero_add (p + 1)) (exactAt_of_lt k hR (p + 1)))
     (map f ε (p + 1) x))
   rw [ModuleCat.comp_apply] at h3
   rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at h2
-  rw [topFrameδ_apply k h0 (exactAt_of_lt k R (p + 1)), h2, h3]
+  rw [topFrameδ_apply k hR h0 (exactAt_of_lt k hR (p + 1)), h2, h3]
   simp
 
 /-- **The connecting homomorphism `δₙ` vanishes on the image of `Hₙ(GL_m(R), k)`** for `m < n`,
@@ -183,8 +186,8 @@ theorem topFrameδ_map_stabilizeGL_eq_zero {m : ℕ} (h : m < n)
     (φ : Rep.trivial k (GL (Fin m) R) k ⟶
       Rep.res (stabilizeGL R h.le) (Rep.trivial k (GL (Fin n) R) k))
     (x : groupHomology (Rep.trivial k (GL (Fin m) R) k) n) :
-    topFrameδ k R n (map (stabilizeGL R h.le) φ n x) = 0 := by
-  refine topFrameδ_map_eq_zero k _ ⟨(1 : Matrix (Fin n) (Fin n) R).submatrix id fun _ ↦ ⟨m, h⟩, ?_⟩
+    topFrameδ k hR n (map (stabilizeGL R h.le) φ n x) = 0 := by
+  refine topFrameδ_map_eq_zero k hR _ ⟨(1 : Matrix (Fin n) (Fin n) R).submatrix id fun _ ↦ ⟨m, h⟩, ?_⟩
     (fun g ↦ Subtype.ext ?_) φ x
   · rw [frameSystem_carrier]
     exact submatrix_one_mem_unimodularFrames (Function.injective_of_subsingleton _)
@@ -195,14 +198,15 @@ end Vanishing
 
 section Naturality
 
-variable (k : Type u) {R S : Type u} [CommRing k] [CommRing R] [CommRing S] [IsSemilocalRing R]
-  [IsSemilocalRing S] (f : R →+* S) (n : ℕ)
+variable (k : Type u) {R S : Type u} [CommRing k] [CommRing R] [CommRing S]
+  (hR : HasStableRangeLE R 1) (hS : HasStableRangeLE S 1) (f : R →+* S) (n : ℕ)
 
-/-- **The connecting homomorphism `δₙ` is natural** in the commutative semilocal ring `R`. -/
+/-- **The connecting homomorphism `δₙ` is natural** in the commutative ring `R` of stable range at most
+`1`. -/
 theorem topFrameCoinvariantsMap_topFrameδ
     (x : groupHomology (Rep.trivial k (GL (Fin n) R) k) n) :
-    topFrameCoinvariantsMap k f n (topFrameδ k R n x) =
-      topFrameδ k S n
+    topFrameCoinvariantsMap k f n (topFrameδ k hR n x) =
+      topFrameδ k hS n
         (map (GeneralLinearGroup.map f) (𝟙 (Rep.trivial k (GL (Fin n) R) k)) n x) := by
   let Φ := (f.mapsTo_frameSystem (m := Fin n)).chainComplexMap k
   have h0 : ((frameSystem R (Fin n)).chainComplexXZeroIso k
@@ -223,13 +227,13 @@ theorem topFrameCoinvariantsMap_topFrameδ
     exact congrArg (fun A ↦ ((frameSystem S (Fin n)).chainComplexXIso k 0).inv.hom
       (MonoidAlgebra.single A 1)) (Subtype.ext (Subsingleton.elim _ _))
   have h1 := iteratedδ_naturality (GeneralLinearGroup.map f) Φ (Nat.zero_add n)
-    (exactAt_of_lt k R n) (exactAt_of_lt k S n)
+    (exactAt_of_lt k hR n) (exactAt_of_lt k hS n)
   rw [← topFrameHomologyMap_def] at h1
   have h2 := (functor_map_comp_map (GeneralLinearGroup.map f) _ (Φ.f 0) n).trans
     ((congrArg (groupHomology.map (GeneralLinearGroup.map f) · n) h0).trans
       (map_comp_functor_map (GeneralLinearGroup.map f) _ _ n).symm)
-  rw [topFrameδ_apply k (zero_mem_frameSystem_carrier_zero R (Fin n)) (exactAt_of_lt k R n),
-    topFrameδ_apply k (zero_mem_frameSystem_carrier_zero S (Fin n)) (exactAt_of_lt k S n),
+  rw [topFrameδ_apply k hR (zero_mem_frameSystem_carrier_zero R (Fin n)) (exactAt_of_lt k hR n),
+    topFrameδ_apply k hS (zero_mem_frameSystem_carrier_zero S (Fin n)) (exactAt_of_lt k hS n),
     map_zsmul, topFrameCoinvariantsMap_H0Iso_hom]
   refine congrArg (_ • (H0Iso _).hom ·) ?_
   have h3 := congr($h1 ((functor k _ n).map ((frameSystem R (Fin n)).chainComplexXZeroIso k
@@ -246,8 +250,8 @@ variable (k : Type u) {R : Type u} [CommRing k] [CommRing R]
 
 /-- `δ₀ : H₀(GL₀(R), k) → S₀(R)` sends the class of `r` to `r ⟨⟩`. -/
 @[simp]
-theorem topFrameδ_zero_H0π [IsSemilocalRing R] (r : k) :
-    topFrameδ k R 0 (H0π (Rep.trivial k (GL (Fin 0) R) k) r) = r • topFrameClass k ![] := by
+theorem topFrameδ_zero_H0π (hR : HasStableRangeLE R 1) (r : k) :
+    topFrameδ k hR 0 (H0π (Rep.trivial k (GL (Fin 0) R) k) r) = r • topFrameClass k ![] := by
   cases subsingleton_or_nontrivial R
   · exact Subsingleton.elim _ _
   obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq_of_topFrameHomologyι_eq k
@@ -257,8 +261,8 @@ theorem topFrameδ_zero_H0π [IsSemilocalRing R] (r : k) :
       simp [Subsingleton.elim (ColumnSystem.face _ 0 _) (Set.inclusion
         (frameSystem_carrier_subset_generalPositionSystem_carrier 0)
           ⟨0, zero_mem_frameSystem_carrier_zero R (Fin 0)⟩)])
-  rw [topFrameδ_apply k (zero_mem_frameSystem_carrier_zero R (Fin 0)) (exactAt_of_lt k R 0),
-    functor_map, H0π_comp_map_apply, iteratedδ_H0π (exactAt_of_lt k R 0) _ x
+  rw [topFrameδ_apply k hR (zero_mem_frameSystem_carrier_zero R (Fin 0)) (exactAt_of_lt k hR 0),
+    functor_map, H0π_comp_map_apply, iteratedδ_H0π (exactAt_of_lt k hR 0) _ x
     (hx.trans (ColumnSystem.chainComplexXZeroIso_inv_hom_apply ..).symm), H0π_comp_H0Iso_hom_apply,
     hxt]
   simp
@@ -266,8 +270,8 @@ theorem topFrameδ_zero_H0π [IsSemilocalRing R] (r : k) :
 /-- **The normalization of the connecting homomorphism**: `δ₁ : H₁(GL₁(R), k) → S₁(R)` sends the
 class of the cycle `r [g]` to `r ⟨det g⟩`. -/
 @[simp]
-theorem topFrameδ_one_H1π [IsSemilocalRing R] (g : GL (Fin 1) R) (r : k) :
-    topFrameδ k R 1 (H1π _ ((cycles₁IsoOfIsTrivial _).inv (single g r))) =
+theorem topFrameδ_one_H1π (hR : HasStableRangeLE R 1) (g : GL (Fin 1) R) (r : k) :
+    topFrameδ k hR 1 (H1π _ ((cycles₁IsoOfIsTrivial _).inv (single g r))) =
       r • topFrameClass k ![GeneralLinearGroup.det g] := by
   cases subsingleton_or_nontrivial R
   · exact Subsingleton.elim _ _
@@ -287,8 +291,8 @@ theorem topFrameδ_one_H1π [IsSemilocalRing R] (g : GL (Fin 1) R) (r : k) :
     (MonoidAlgebra.single (g⁻¹ • e) r - MonoidAlgebra.single e r) (by
       rw [map_neg, topFrameHomologyι_topFrameBoundary_single, map_sub]
       simp [Fin.sum_univ_two, hP0, hP1, sub_eq_add_neg, add_comm])
-  rw [topFrameδ_apply k (zero_mem_frameSystem_carrier_zero R (Fin 1)) (exactAt_of_lt k R 1),
-    functor_map, H1π_comp_map_apply, iteratedδ_H1π (exactAt_of_lt k R 1) _
+  rw [topFrameδ_apply k hR (zero_mem_frameSystem_carrier_zero R (Fin 1)) (exactAt_of_lt k hR 1),
+    functor_map, H1π_comp_map_apply, iteratedδ_H1π (exactAt_of_lt k hR 1) _
     (single g (((frameSystem R (Fin 1)).chainComplexXIso k 1).inv.hom (MonoidAlgebra.single e r)))
       ?_ x ?_, H0π_comp_H0Iso_hom_apply, hxt]
   · simp [P]
@@ -387,9 +391,9 @@ private theorem mapRange_d_standardUnimodularFrame (a b : Rˣ) {g g' : GL (Fin 2
 `H₂(GL₂(R), k)` of `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]`, the product of the
 classes of `a` and `b`, is sent to `⟨a, b⟩ - ⟨1, b⟩ - ⟨a, 1⟩ + ⟨1, 1⟩`. -/
 @[simp]
-theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
+theorem topFrameδ_two_homologicalCommutator (hR : HasStableRangeLE R 1) (a b : Rˣ)
     (h : Commute (GeneralLinearGroup.diagonal ![a, 1]) (GeneralLinearGroup.diagonal ![1, b])) :
-    topFrameδ k R 2 (homologicalCommutator k h) =
+    topFrameδ k hR 2 (homologicalCommutator k h) =
       topFrameClass k ![a, b] - topFrameClass k ![1, b] - topFrameClass k ![a, 1] +
         topFrameClass k ![1, 1] := by
   cases subsingleton_or_nontrivial R
@@ -418,8 +422,8 @@ theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
   simp only [← hg, ← hg'] at h
   rw [← homologicalCommutator_congr h _ hg hg',
     ← H2π_eq_homologicalCommutator h ⟨_, single_sub_single_mem_cycles₂ h 1⟩ rfl,
-    topFrameδ_apply k (zero_mem_frameSystem_carrier_zero R (Fin 2)) (exactAt_of_lt k R 2),
-    functor_map, H2π_comp_map_apply, iteratedδ_H2π (exactAt_of_lt k R 2) _ _ ?_ _
+    topFrameδ_apply k hR (zero_mem_frameSystem_carrier_zero R (Fin 2)) (exactAt_of_lt k hR 2),
+    functor_map, H2π_comp_map_apply, iteratedδ_H2π (exactAt_of_lt k hR 2) _ _ ?_ _
       (mapRange_d_standardUnimodularFrame k a b hg hg') x ?_, H0π_comp_H0Iso_hom_apply, hxt]
   · simp only [B, conePosition, map_add, map_sub, mk_topFrameBoundary_hom_single, one_smul,
       generalPositionCoord_smul, generalPositionCoord_standardGeneralPosition]
@@ -437,10 +441,10 @@ section MilnorK
 
 /-- Under the identification of `S₁(R)` with the units of `R`, the homomorphism
 `δ₁ : H₁(GL₁(R), ℤ) → S₁(R)` sends the class of `r [g]` to `det g ^ r`, written additively. -/
-theorem topFrameCoinvariantsOneEquiv_topFrameδ_H1π {R : Type} [CommRing R] [IsSemilocalRing R]
-    (g : GL (Fin 1) R) (r : ℤ) :
+theorem topFrameCoinvariantsOneEquiv_topFrameδ_H1π {R : Type} [CommRing R]
+    (hR : HasStableRangeLE R 1) (g : GL (Fin 1) R) (r : ℤ) :
     topFrameCoinvariantsOneEquiv R
-        (topFrameδ ℤ R 1 (H1π _ ((cycles₁IsoOfIsTrivial _).inv (Finsupp.single g r)))) =
+        (topFrameδ ℤ hR 1 (H1π _ ((cycles₁IsoOfIsTrivial _).inv (Finsupp.single g r)))) =
       r • Additive.ofMul (GeneralLinearGroup.det g) := by
   rw [topFrameδ_one_H1π]
   -- the `ℤ`-module structure of the coinvariants is that of the underlying additive group
@@ -455,7 +459,8 @@ infinite field. Under the homomorphism `S₂(F) → K₂ᴹ(F)`, the value of `�
 theorem coe_topFrameCoinvariantsToMilnorK_topFrameδ_homologicalCommutator {F : Type} [Field F]
     [HasGeneralPositionVector F (Fin 2)] (a b : Fˣ)
     (h : Commute (GeneralLinearGroup.diagonal ![a, 1]) (GeneralLinearGroup.diagonal ![1, b])) :
-    (topFrameCoinvariantsToMilnorK F 2 (topFrameδ ℤ F 2 (homologicalCommutator ℤ h)) : MilnorK F) =
+    (topFrameCoinvariantsToMilnorK F 2 (topFrameδ ℤ (hasStableRangeLE_one_of_isSemilocalRing F) 2
+      (homologicalCommutator ℤ h)) : MilnorK F) =
       MilnorK.symbol [a, b] := by
   rw [topFrameδ_two_homologicalCommutator]
   simp

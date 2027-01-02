@@ -305,7 +305,8 @@ theorem face_last_standardGeneralPosition (a : Fin n → Rˣ) :
   ext i j
   simp [Matrix.one_apply]
 
-/-- The last face of a translate of `(e₁, …, eₙ, ∑ aᵢ eᵢ)` is that of the standard frame. -/
+/-- The last face of the translate `g • (e₁, …, eₙ, ∑ aᵢ eᵢ)` is the translate `g • (e₁, …, eₙ)` of
+the standard frame. -/
 theorem face_last_smul_standardGeneralPosition (g : GL (Fin n) R) (a : Fin n → Rˣ) :
     ColumnSystem.face _ (Fin.last n) (g • standardGeneralPosition a) =
       Set.inclusion (frameSystem_carrier_subset_generalPositionSystem_carrier n)
