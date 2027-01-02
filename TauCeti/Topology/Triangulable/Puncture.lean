@@ -60,7 +60,7 @@ theorem exists_triangulation_vertex_image {S : Set X} (hS : S.Finite)
   have := e.symm.compactSpace
   have : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
   obtain ⟨κ, hκ, L, f, hS', -, -⟩ := K.exists_homeomorph_subset_range_vertex e hS
-  refine ⟨κ, L, f, (f ∘ L.vertex) ⁻¹' S, hκ, ?_⟩
+  refine ⟨κ, L, f, (f ∘ L.vertex) ⁻¹' S, hκ inferInstance, ?_⟩
   rw [image_image, ← Function.comp_def, image_preimage_eq_of_subset hS']
 
 /-- Deleting finitely many points from a compact triangulable space leaves a space of finite CW

@@ -15,13 +15,12 @@ import Mathlib.Tactic.TypeStar
 /-!
 # Making finitely many points of a polyhedron vertices
 
-Every finite set `S` of points of the weak realization `|K|` of an abstract simplicial complex
-on a finite vertex type is a set of vertices of another triangulation of `|K|`: there are a
-complex `L` on a finite vertex type and a homeomorphism `e : |L| ≃ₜ |K|` such that `S` lies in
-the image under `e` of the vertices of `L`
-(`AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex`, which is stated for any space
-`X` given with a homeomorphism `|K| ≃ₜ X`). The old vertices stay vertices, and when `K` is a
-combinatorial `n`-manifold so is `L`.
+Every finite set `S` of points in the weak realization `|K|` of an abstract simplicial complex
+lies among the vertices of a new triangulation of `|K|`.
+The theorem `AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex` applies to any
+space `X` equipped with a homeomorphism from `|K|`. The new triangulation retains the images
+of the old vertices, has a finite vertex type whenever `K` does, and is a combinatorial
+`n`-manifold whenever `K` is one.
 
 One point `x` is made a vertex as follows. If `x` is not already a vertex, its support `σ` has at
 least two elements. Relabel the vertices of `K` along `Option.some` and star the face `σ` at the
@@ -40,9 +39,9 @@ removed from a compact triangulated space when computing the homotopy type of th
 
 ## Main results
 
-* `AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex`: every point of a finite set
-  of points of a finite polyhedron is a vertex of some triangulation of it, which keeps the old
-  vertices and is a combinatorial manifold whenever the original complex is one.
+* `AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex` places every point of a finite
+  set at a vertex of a new triangulation of the space. It retains the old vertex images and
+  preserves finiteness of the vertex type and the combinatorial manifold property.
 * `AbstractSimplicialComplex.exists_homeomorph_vertex_eq_and_singleton_mem_manifoldBoundary_iff`
   places a point of a combinatorial manifold at a vertex of a homeomorphic combinatorial manifold
   of the same dimension. The new vertex type is finite whenever the original one is finite. The
@@ -217,24 +216,25 @@ theorem exists_homeomorph_vertex_eq_and_singleton_mem_manifoldBoundary_iff [Deci
   obtain ⟨hL, hboundary⟩ := hmanifold n hK
   exact ⟨κ, hκ, L, v, e, hL, hv, hboundary⟩
 
-/-- **Finitely many points of a polyhedron are vertices of a triangulation.** For a complex `K`
-on a finite vertex type, a homeomorphism `e : |K| ≃ₜ X` and a finite set `S` of points of `X`,
-there are a complex `L` on a finite vertex type and a homeomorphism `f : |L| ≃ₜ X` under which
-every point of `S` is the image of a vertex of `L`. The images under `e` of the vertices of `K` are
-images under `f` of vertices of `L`, and `L` is a combinatorial `n`-manifold whenever `K` is one.
+/-- **Finitely many points of a polyhedron are vertices of a triangulation.** Given a complex `K`,
+a homeomorphism `e : |K| ≃ₜ X` and a finite set `S` of points of `X`, there are a complex `L` and a
+homeomorphism `f : |L| ≃ₜ X` under which every point of `S` and every image under `e` of a vertex of
+`K` is the image of a vertex of `L`. The vertex type of `L` is finite whenever the vertex type of
+`K` is finite. If `K` is a combinatorial `n`-manifold, then so is `L`.
 Taking `e` to be the identity of `|K|` gives the statement for points of `|K|` itself. -/
-theorem exists_homeomorph_subset_range_vertex [Finite ι] {X : Type*} [TopologicalSpace X]
+theorem exists_homeomorph_subset_range_vertex {X : Type*} [TopologicalSpace X]
     (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
-    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (f : Realization L ≃ₜ X),
+    ∃ (κ : Type u) (_ : Finite ι → Finite κ) (L : AbstractSimplicialComplex κ)
+      (f : Realization L ≃ₜ X),
       S ⊆ range (f ∘ L.vertex) ∧ range (e ∘ K.vertex) ⊆ range (f ∘ L.vertex) ∧
       ∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
         L.toPreAbstractSimplicialComplex.IsCombinatorialManifold n := by
   induction S, hS using Set.Finite.induction_on with
-  | empty => exact ⟨ι, inferInstance, K, e, empty_subset _, subset_rfl, fun _ hn => hn⟩
+  | empty => exact ⟨ι, id, K, e, empty_subset _, subset_rfl, fun _ hn => hn⟩
   | @insert a S _ _ ih =>
-    obtain ⟨κ, _, L, f, hS, hK, hmfd⟩ := ih
+    obtain ⟨κ, hκ, L, f, hS, hK, hmfd⟩ := ih
     obtain ⟨κ', hκ', L', v, g, ha, hL, hmfd'⟩ := exists_homeomorph_vertex_eq L f a
-    exact ⟨κ', hκ' inferInstance, L', g, insert_subset ⟨v, ha⟩ (hS.trans hL), hK.trans hL,
+    exact ⟨κ', hκ' ∘ hκ, L', g, insert_subset ⟨v, ha⟩ (hS.trans hL), hK.trans hL,
       fun n hn => (hmfd' n (hmfd n hn)).1⟩
 
 end AbstractSimplicialComplex
