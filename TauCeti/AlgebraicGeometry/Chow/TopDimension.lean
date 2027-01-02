@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.AlgebraicGeometry.Chow.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Scheme.PureDimensional
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Irreducible
@@ -26,6 +28,10 @@ points of the integral closed subschemes of dimension `k`:
   `x` of dimension `k`;
 * `Chow.mem_of_forall_single_mem`: a subgroup of `Z_k(X)` containing `[x]` for every point `x` of
   the support of a cycle contains the cycle.
+
+On a quasi-compact scheme pure of dimension `n` and locally of finite type over a field, the
+point basis also gives the rational extension of component classes in codimension `p`
+(`Chow.componentClassLinear`). Its image is their span (`Chow.range_componentClassLinear`).
 
 Now let `X` be a locally Noetherian scheme of dimension at most `n`. It has no integral closed
 subschemes of dimension `n + 1`, so no nonzero `n`-cycle is rationally equivalent to zero and the
@@ -51,7 +57,7 @@ public section
 
 open AlgebraicGeometry Order TopologicalSpace
 
-universe u
+universe u v
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
@@ -151,6 +157,114 @@ lemma mem_of_forall_single_mem [DecidableEq X] (T : AddSubgroup (cyclesOfDimensi
   exact coe_cyclesOfDimensionBasis _ _ x
 
 end Compact
+
+/-! ### Rational classes of components
+
+The singleton-span description follows HodgeConjecture,
+Definitions/AlgebraicGeometry/Cycle/FundamentalClass.lean, by the Formal Conjectures authors.
+-/
+
+section ComponentClasses
+
+open scoped TensorProduct
+
+variable (κ : Type u) [Field κ] {X : Scheme.{u}} [X.Over (Spec (.of κ))]
+  [LocallyOfFiniteType (X ↘ Spec (.of κ))]
+  {n p : ℕ}
+
+include κ
+
+/-- On a scheme pure of dimension `n` and locally of finite type over a field, codimension `p`
+is equivalent to closure dimension `n-p`. Subtracting in `ℤ` also covers `p > n`. -/
+lemma mem_pointsOfDimension_sub_iff_coheight (hn : IsPureDimensional n X) (x : X) :
+    x ∈ pointsOfDimension X ((n : ℤ) - p) ↔ coheight x = p := by
+  let d := (Algebra.trdeg κ (X.residueField x)).toNat
+  have hd : height x = d := height_eq_toNat_trdeg_residueField κ x
+  have hdim : coheight x + d = n := coheight_add_trdeg_eq_of_isPureDimensional κ hn x
+  have hc : coheight x ≠ ⊤ := fun h ↦ by simp [h] at hdim
+  lift coheight x to ℕ using hc with c hc
+  have hcd : c + d = n := by exact_mod_cast hdim
+  constructor
+  · intro hx
+    obtain ⟨d', hd', hd'n⟩ := mem_pointsOfDimension.mp hx
+    have hdd' : d = d' := by exact_mod_cast hd.symm.trans hd'
+    have hcp : c = p := by omega
+    exact_mod_cast hcp
+  · intro hx
+    have hcp : c = p := by exact_mod_cast hx
+    refine mem_pointsOfDimension.mpr ⟨d, hd, ?_⟩
+    omega
+
+variable [CompactSpace X] {V : Type v} [AddCommGroup V]
+
+/-- The integral cycle class with prescribed values on the codimension-`p` point basis. -/
+noncomputable def componentClassIntegral (hn : IsPureDimensional n X)
+    (f : (x : X) → coheight x = p → V) :
+    cyclesOfDimension X ((n : ℤ) - p) →ₗ[ℤ] V :=
+  (cyclesOfDimensionBasis X _).constr ℤ fun x ↦
+    f x ((mem_pointsOfDimension_sub_iff_coheight κ hn x).mp x.property)
+
+/-- The integral point cycle has the prescribed component class. -/
+@[simp]
+lemma componentClassIntegral_basis (hn : IsPureDimensional n X)
+    (f : (x : X) → coheight x = p → V) (x : pointsOfDimension X ((n : ℤ) - p)) :
+    componentClassIntegral κ hn f (cyclesOfDimensionBasis X _ x) =
+      f x ((mem_pointsOfDimension_sub_iff_coheight κ hn x).mp x.property) :=
+  (cyclesOfDimensionBasis X _).constr_basis ℤ _ x
+
+variable [Module ℚ V]
+
+/-- Extend the component assignment to the rationalization of the integral cycle group. -/
+noncomputable def componentClassLinear (hn : IsPureDimensional n X)
+    (f : (x : X) → coheight x = p → V) :
+    (ℚ ⊗[ℤ] cyclesOfDimension X ((n : ℤ) - p)) →ₗ[ℚ] V :=
+  (componentClassIntegral κ hn f).liftBaseChange ℚ
+
+/-- The rational class of a pure tensor scales the integral class by its coefficient. -/
+@[simp]
+lemma componentClassLinear_tmul (hn : IsPureDimensional n X)
+    (f : (x : X) → coheight x = p → V) (q : ℚ) (α : cyclesOfDimension X ((n : ℤ) - p)) :
+    componentClassLinear κ hn f (q ⊗ₜ[ℤ] α) = q • componentClassIntegral κ hn f α :=
+  LinearMap.liftBaseChange_tmul _ _ _ _
+
+/-- The rational extension is determined by its values on integral cycles. -/
+lemma componentClassLinear_unique (hn : IsPureDimensional n X)
+    (f : (x : X) → coheight x = p → V)
+    (g : (ℚ ⊗[ℤ] cyclesOfDimension X ((n : ℤ) - p)) →ₗ[ℚ] V)
+    (hg : ∀ α, g (1 ⊗ₜ[ℤ] α) = componentClassIntegral κ hn f α) :
+    g = componentClassLinear κ hn f := by
+  apply (LinearMap.liftBaseChangeEquiv ℚ).symm.injective
+  rw [componentClassLinear, LinearMap.liftBaseChange, LinearEquiv.symm_apply_apply]
+  exact LinearMap.ext hg
+
+/-- Applying a linear comparison to the component classes commutes with extension to cycles. -/
+lemma componentClassLinear_comp {W : Type*} [AddCommGroup W] [Module ℚ W]
+    (hn : IsPureDimensional n X) (f : (x : X) → coheight x = p → V) (g : V →ₗ[ℚ] W) :
+    g.comp (componentClassLinear κ hn f) = componentClassLinear κ hn (fun x hx ↦ g (f x hx)) := by
+  rw [componentClassLinear, LinearMap.comp_liftBaseChange, componentClassLinear]
+  congr 1
+  apply (cyclesOfDimensionBasis X _).ext
+  intro x
+  simp
+
+/-- The image of the rational extension is the span of the classes assigned to the
+codimension-`p` points, in the singleton-span formulation. -/
+lemma range_componentClassLinear (hn : IsPureDimensional n X)
+    (f : (x : X) → coheight x = p → V) :
+    LinearMap.range (componentClassLinear κ hn f) =
+      sSup {Submodule.span ℚ {f x hx} | (x : X) (hx : coheight x = p)} := by
+  rw [componentClassLinear, LinearMap.range_liftBaseChange, componentClassIntegral,
+    Module.Basis.constr_range, Submodule.span_span_of_tower, Submodule.span_range_eq_iSup,
+    ← sSup_range]
+  congr 1
+  ext L
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, _, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, (mem_pointsOfDimension_sub_iff_coheight κ hn x).mpr hx⟩, rfl⟩
+
+end ComponentClasses
 
 /-! ### The top dimension -/
 
