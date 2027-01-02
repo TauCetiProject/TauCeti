@@ -37,7 +37,8 @@ and has finitely many alternations between any two rational numbers: it has a li
 each side of every time before `t` (`TauCeti.isRegularityFamily_regularitySet`). If the mean gains
 are bounded between any two times, then almost every path along any countable set of times has a
 limit on each side of all times simultaneously. These limits, along a countable dense set of times,
-are what the construction of modifications with càdlàg paths starts from.
+are what the construction of modifications with càdlàg paths starts from. The one-sided limits of
+a submartingale do not need a finite measure, only a σ-finite filtration.
 
 If the mean gains are bounded between any two times, for a second countable time set, `X` is
 continuous in probability outside a countable set of times. The limits from the right along a
@@ -511,21 +512,66 @@ theorem _root_.MeasureTheory.StronglyAdapted.ae_forall_exists_tendsto_nhdsLT
   (hX.ae_forall_mem_regularitySet hint hC hT).mono
     fun _ ↦ exists_tendsto_nhdsLT_of_forall_mem_regularitySet
 
-/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-right at all times simultaneously. -/
-theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
-    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) :=
-  (hX.ae_forall_mem_regularitySet hT).mono
-    fun _ ↦ exists_tendsto_nhdsGT_of_forall_mem_regularitySet
+omit [IsFiniteMeasure P] in
+/-- Along any countable set of times, almost every path of a real submartingale has one-sided limits
+at all times, for a filtration which is σ-finite: on an event of finite measure known at time `r`,
+the submartingale from time `r` on lives on a finite measure space. -/
+private theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto
+    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, (∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y)) ∧
+      ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) := by
+  have h (r : ι) : ∀ᵐ ω ∂P, ∀ x,
+      (∃ y, Tendsto (fun s ↦ X (max r s) ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y)) ∧
+        ∃ y, Tendsto (fun s ↦ X (max r s) ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) := by
+    rw [← Measure.restrict_univ (μ := P), ← iUnion_spanningSets (P.trim (𝓕.le r)),
+      ae_restrict_iUnion_iff]
+    intro n
+    set A := spanningSets (P.trim (𝓕.le r)) n
+    have hA : MeasurableSet[𝓕 r] A := measurableSet_spanningSets _ n
+    have : IsFiniteMeasure (P.restrict A) := isFiniteMeasure_restrict.2
+      ((trim_measurableSet_eq (𝓕.le r) hA).symm.trans_lt (measure_spanningSets_lt_top _ n)).ne
+    have hmax : Monotone (max r) := fun _ _ h ↦ max_le_max le_rfl h
+    have hY : Submartingale (fun s ↦ X (max r s)) (𝓕.comp hmax) (P.restrict A) := by
+      refine submartingale_of_setIntegral_le (hX.stronglyAdapted.comp hmax)
+        (fun s ↦ (hX.integrable _).restrict) fun i j hij B hB ↦ ?_
+      rw [Measure.restrict_restrict ((𝓕.comp hmax).le i B hB)]
+      rw [Filtration.measurableSet_comp_iff] at hB
+      exact hX.setIntegral_le (hmax hij) (hB.inter (𝓕.mono (le_max_left r i) _ hA))
+    filter_upwards [hY.ae_forall_mem_regularitySet hT] with ω hω x using
+      ⟨exists_tendsto_nhdsGT_of_forall_mem_regularitySet hω x,
+        exists_tendsto_nhdsLT_of_forall_mem_regularitySet hω x⟩
+  -- countably many starting times `r` are enough
+  obtain ⟨L, hL, hTL⟩ := hT.exists_countable_forall_inter_Ici_subset_Ici
+  filter_upwards [(ae_ball_iff hL).2 fun r _ ↦ h r] with ω hω x
+  constructor
+  · obtain ⟨r, hr, hxr⟩ := hTL x
+    obtain ⟨y, hy⟩ := (hω r hr x).1
+    refine ⟨y, hy.congr' (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)⟩
+    rw [max_eq_right (Set.mem_Ici.1 (hxr ⟨hs.1, (Set.mem_Ioi.1 hs.2).le⟩))]
+  · obtain hTx | ⟨u, -, hux⟩ := (T ∩ Set.Iio x).eq_empty_or_nonempty
+    · exact ⟨0, by simp [hTx]⟩
+    obtain ⟨r, hr, hur⟩ := hTL u
+    obtain ⟨y, hy⟩ := (hω r hr x).2
+    refine ⟨y, hy.congr' ?_⟩
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hux)]
+      with s hs hus
+    rw [max_eq_right (Set.mem_Ici.1 (hur ⟨hs.1, (Set.mem_Ioi.1 hus).le⟩))]
 
+omit [IsFiniteMeasure P] in
 /-- Along any countable set of times, almost every path of a real submartingale has a limit from the
-left at all times simultaneously. -/
+right at all times simultaneously. The filtration only has to be σ-finite. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
+    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) :=
+  (hX.ae_forall_exists_tendsto hT).mono fun _ h x ↦ (h x).1
+
+omit [IsFiniteMeasure P] in
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+left at all times simultaneously. The filtration only has to be σ-finite. -/
 theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
-    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    [SigmaFiniteFiltration P 𝓕] (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) :=
-  (hX.ae_forall_mem_regularitySet hT).mono
-    fun _ ↦ exists_tendsto_nhdsLT_of_forall_mem_regularitySet
+  (hX.ae_forall_exists_tendsto hT).mono fun _ h x ↦ (h x).2
 
 end OneSidedLimits
 
