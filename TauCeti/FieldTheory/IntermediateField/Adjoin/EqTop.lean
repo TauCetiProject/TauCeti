@@ -108,6 +108,8 @@ a ring `A`, then `L` is the fraction field of the `A`-algebra they generate.
   `TauCeti.IntermediateField.exists_multiple_mem_adjoin_of_adjoin_simple_eq_top`: if algebraic
   elements of an `A`-algebra `S` generate `E` over the fraction field of `A`, every element of `S`
   lands in the `A`-subalgebra they generate after multiplication by a nonzero element of `A`.
+* `TauCeti.IntermediateField.finrank_le_natDegree_of_adjoin_simple_eq_top`: if `β` generates `L`
+  over `E` and is a root of a nonzero polynomial `p`, then `[L : E] ≤ deg p`.
 * `TauCeti.IntermediateField.finrank_le_of_adjoin_simple_eq_top_of_pow_mem`: if `β` generates `L`
   over `E` and `β ^ n` lies in `E` for some `n ≠ 0`, then `[L : E] ≤ n`.
 * `TauCeti.IntermediateField.finrank_eq_one_of_adjoin_eq_top_of_mem_bot`: if `L = K(y)` with `y`
@@ -561,6 +563,15 @@ single-generator case of `TauCeti.IntermediateField.adjoin_image_eq_top_of_algeb
 theorem adjoin_eq_top_of_algebra_adjoin_eq_top {β : S} (h : Algebra.adjoin R {β} = ⊤) :
     IntermediateField.adjoin K {algebraMap S L β} = ⊤ := by
   simpa using adjoin_image_eq_top_of_algebra_adjoin_eq_top (K := K) (L := L) h
+
+/-- If `β` generates `L` over `E` and is a root of a nonzero polynomial `p`, then
+`[L : E] ≤ deg p`. This is `TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree` when
+`E(β)` is all of `L`. -/
+theorem finrank_le_natDegree_of_adjoin_simple_eq_top {E L : Type*} [Field E] [Field L]
+    [Algebra E L] {β : L} (hβ : IntermediateField.adjoin E {β} = ⊤) {p : Polynomial E}
+    (hp : p ≠ 0) (hroot : Polynomial.aeval β p = 0) : Module.finrank E L ≤ p.natDegree := by
+  rw [← IntermediateField.finrank_top', ← hβ]
+  exact finrank_adjoin_simple_le_natDegree hp hroot
 
 /-- If `β` generates `L` over `E` and `β ^ n` lies in `E`, for some `n ≠ 0`, then `[L : E] ≤ n`.
 This is `TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq` when `E(β)` is all of

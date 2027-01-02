@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Divisor
-import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic
+import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 
 /-!
 # The Weierstrass gaps of the Klein quartic at the vertices of the coordinate triangle
@@ -15,7 +15,7 @@ import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic
 Let `x, y` be coordinates on the Klein quartic `x³ y + y³ + x = 0` over a field `k` with
 `7 ≠ 0`, so that `F = k(x, y)` has genus `3`. At each vertex of the coordinate triangle the
 tangent line meets the quartic with multiplicity three: these vertices are flexes. This file shows
-that they are ordinary Weierstrass points, with gaps `1, 2, 4` and Weierstrass weight `1`.
+that they have gaps `1, 2, 4` and Weierstrass weight `1`.
 
 At the zero `P₀` of `x`, the divisors `div x = 3 P₀ - 2 P₁ - P₂` and `div y = P₀ - 3 P₁ + 2 P₂`
 (`TauCeti.IsKleinQuarticCoordinates.exists_principal_eq`) show that `x⁻¹` and `y / x²` have poles
@@ -23,7 +23,11 @@ of orders `3` and `5` at `P₀` and no other poles. So `3` and `5` are pole numb
 three gaps of the rational place `P₀` in `1, …, 5` (the Weierstrass gap theorem,
 `TauCeti.Place.card_weierstrassGaps`) are `1, 2, 4`. The cyclic symmetry of the quartic
 (`TauCeti.IsKleinQuarticCoordinates.cycle`) carries this over to the pole `P₁` of `y` and to the
-place `P₂` where `ord x < ord y`. No assumption on the characteristic beyond `7 ≠ 0` is needed.
+place `P₂` where `ord x < ord y`.
+
+The gaps and weights hold whenever `7 ≠ 0`, but the vertices are Weierstrass points, that is, their
+gaps differ from those of a general place, only when also `3 ≠ 0`. In characteristic `3` the Klein
+quartic is nonclassical: a general place already has gaps `1, 2, 4`.
 
 ## Main results
 
@@ -42,8 +46,8 @@ place `P₂` where `ord x < ord y`. No assumption on the characteristic beyond `
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Theorem 1.6.8.
 * N. D. Elkies, *The Klein quartic in number theory*, in *The Eightfold Way*, MSRI Publications
-  35, Cambridge University Press, 1999, 51–101, for the flexes of the Klein quartic, which are its
-  Weierstrass points.
+  35, Cambridge University Press, 1999, 51–101, for the flexes of the Klein quartic, which in
+  characteristic zero are its Weierstrass points.
 -/
 
 public section
@@ -109,8 +113,8 @@ theorem weierstrassGaps_eq_of_ord_x_pos (h7 : (7 : k) ≠ 0) {P : Place k F} (hP
   · rw [P.card_weierstrassGaps h.isFunctionField (h.degree_eq_one_of_ord_x_pos hP), hg]
     rfl
 
-/-- **The zero of `x` is a Weierstrass point of weight `1`** on the Klein quartic over a field
-with `7 ≠ 0`: its gaps `1, 2, 4` have weight `(1 - 1) + (2 - 2) + (4 - 3) = 1`. -/
+/-- **The zero of `x` has Weierstrass weight `1`** on the Klein quartic over a field with
+`7 ≠ 0`: its gaps `1, 2, 4` have weight `(1 - 1) + (2 - 2) + (4 - 3) = 1`. -/
 theorem weierstrassWeight_eq_one_of_ord_x_pos (h7 : (7 : k) ≠ 0) {P : Place k F}
     (hP : 0 < P.ord x) : P.weierstrassWeight = 1 := by
   have hsum := P.weierstrassWeight_add_card_add_one_choose_two
@@ -125,8 +129,8 @@ theorem weierstrassGaps_eq_of_ord_y_neg (h7 : (7 : k) ≠ 0) {P : Place k F} (hP
     P.weierstrassGaps = {1, 2, 4} :=
   h.cycle_cycle.weierstrassGaps_eq_of_ord_x_pos h7 (by rwa [P.ord_inv, neg_pos])
 
-/-- **The pole of `y` is a Weierstrass point of weight `1`** on the Klein quartic over a field
-with `7 ≠ 0`. -/
+/-- **The pole of `y` has Weierstrass weight `1`** on the Klein quartic over a field with
+`7 ≠ 0`. -/
 theorem weierstrassWeight_eq_one_of_ord_y_neg (h7 : (7 : k) ≠ 0) {P : Place k F}
     (hP : P.ord y < 0) : P.weierstrassWeight = 1 :=
   h.cycle_cycle.weierstrassWeight_eq_one_of_ord_x_pos h7 (by rwa [P.ord_inv, neg_pos])
@@ -138,8 +142,8 @@ theorem weierstrassGaps_eq_of_ord_x_lt_ord_y (h7 : (7 : k) ≠ 0) {P : Place k F
   h.cycle.weierstrassGaps_eq_of_ord_x_pos h7
     (by rwa [P.ord_div h.y_ne_zero h.x_ne_zero, sub_pos])
 
-/-- **The place where `ord x < ord y` is a Weierstrass point of weight `1`** on the Klein quartic
-over a field with `7 ≠ 0`. -/
+/-- **The place where `ord x < ord y` has Weierstrass weight `1`** on the Klein quartic over a
+field with `7 ≠ 0`. -/
 theorem weierstrassWeight_eq_one_of_ord_x_lt_ord_y (h7 : (7 : k) ≠ 0) {P : Place k F}
     (hP : P.ord x < P.ord y) : P.weierstrassWeight = 1 :=
   h.cycle.weierstrassWeight_eq_one_of_ord_x_pos h7

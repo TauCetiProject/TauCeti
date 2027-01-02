@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
-import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.FunctionField.Place.Existence
+import TauCeti.FieldTheory.FunctionField.Place.Zeros
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # The divisors of the coordinates of the Klein quartic
@@ -29,12 +31,16 @@ place where `ord x < ord y`.
 
 The proof compares orders in the equation. At each place two of the three terms `x³ y`, `y³`
 and `x` have equal order, at most that of the third. So the orders `(ord x, ord y)` are a
-multiple of `(3, 1)` at a zero of `x`. As `y` is a root of a monic cubic over `k(x)`, the zero
-divisor of `x`, of degree `[F : k(x)]` (Stichtenoth, Theorem 1.4.11), has degree a positive
-multiple of three and at most three. Hence `x` has a single zero, which is rational and at which
-`ord x = 3` and `ord y = 1`. The cyclic symmetry `(X₀ : X₁ : X₂) ↦ (X₁ : X₂ : X₀)` of the quartic
-turns `x, y` into the coordinates `y / x, x⁻¹`, and once more into `y⁻¹, x / y`; the zeros of
-their first coordinates are the places `P₂` and `P₁`.
+multiple of `(3, 1)` at a zero of `x`. The zeros of `x`, counted with multiplicity and weighted by
+their degrees, number at most `[F : k(x)]` (Stichtenoth, Proposition 1.3.3), and `[F : k(x)] ≤ 3`
+because `y` is a root of a monic cubic over `k(x)`. As `x` has a zero, `[F : k(x)] = 3` and `x` has
+a single zero, which is rational and at which `ord x = 3` and `ord y = 1`. The cyclic symmetry
+`(X₀ : X₁ : X₂) ↦ (X₁ : X₂ : X₀)` of the quartic turns `x, y` into the coordinates `y / x, x⁻¹`,
+and once more into `y⁻¹, x / y`; the zeros of their first coordinates are the places `P₂` and `P₁`.
+
+The coordinate structure and the computation of `[F : k(x)]` are modelled on
+`TauCeti.IsHermitianCoordinates` and `TauCeti.IsHermitianCoordinates.finrank_adjoin_x` in
+`TauCeti.FieldTheory.FunctionField.Hermitian.Basic`.
 
 ## Main definitions
 
@@ -46,19 +52,22 @@ their first coordinates are the places `P₂` and `P₁`.
 * `TauCeti.IsKleinQuarticCoordinates.cycle` and `TauCeti.IsKleinQuarticCoordinates.cycle_cycle`:
   `y / x, x⁻¹` and `y⁻¹, x / y` are again coordinates on the Klein quartic.
 * `TauCeti.IsKleinQuarticCoordinates.finrank_adjoin_x`: `[F : k(x)] = 3`.
-* `TauCeti.IsKleinQuarticCoordinates.existsUnique_ord_x_pos`: `x` has a single zero, rational,
-  at which `ord x = 3` and `ord y = 1`.
-* `TauCeti.IsKleinQuarticCoordinates.existsUnique_ord_y_neg`: `y` has a single pole, rational,
-  at which `ord x = -2` and `ord y = -3`.
-* `TauCeti.IsKleinQuarticCoordinates.existsUnique_ord_x_lt_ord_y`: there is a single place with
-  `ord x < ord y`, rational, at which `ord x = -1` and `ord y = 2`.
+* `TauCeti.IsKleinQuarticCoordinates.existsUnique_ord_x_pos`: `x` has exactly one zero. It is
+  rational (`degree_eq_one_of_ord_x_pos`), with `ord x = 3` (`ord_x_eq_three_of_ord_x_pos`) and
+  `ord y = 1` (`ord_y_eq_one_of_ord_x_pos`).
+* `TauCeti.IsKleinQuarticCoordinates.existsUnique_ord_y_neg`: `y` has exactly one pole. It is
+  rational (`degree_eq_one_of_ord_y_neg`), with `ord x = -2` (`ord_x_eq_neg_two_of_ord_y_neg`) and
+  `ord y = -3` (`ord_y_eq_neg_three_of_ord_y_neg`).
+* `TauCeti.IsKleinQuarticCoordinates.existsUnique_ord_x_lt_ord_y`: there is exactly one place with
+  `ord x < ord y`. It is rational (`degree_eq_one_of_ord_x_lt_ord_y`), with `ord x = -1`
+  (`ord_x_eq_neg_one_of_ord_x_lt_ord_y`) and `ord y = 2` (`ord_y_eq_two_of_ord_x_lt_ord_y`).
 * `TauCeti.IsKleinQuarticCoordinates.exists_principal_eq`: **the divisors of the coordinates**,
   `div x = 3 P₀ - 2 P₁ - P₂` and `div y = P₀ - 3 P₁ + 2 P₂`.
 
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Theorem 1.4.11.
+  Proposition 1.3.3.
 * W. Fulton, *Algebraic Curves*, Sections 5.1 and 8.1, for intersection numbers of a plane curve
   with lines and divisors of rational functions on a smooth plane curve.
 -/
@@ -100,20 +109,10 @@ theorem y_ne_zero : y ≠ 0 := by
 
 /-! ### The degree of `x` -/
 
-omit h in
-private theorem monic_cubic (a b : k⟮x⟯) : (X ^ 3 + (C a * X + C b)).Monic :=
-  monic_X_pow_add (degree_linear_le.trans_lt (by norm_num))
-
-omit h in
-private theorem natDegree_cubic (a b : k⟮x⟯) : (X ^ 3 + (C a * X + C b)).natDegree = 3 := by
-  rw [natDegree_add_eq_left_of_degree_lt, natDegree_X_pow]
-  rw [degree_X_pow]
-  exact degree_linear_le.trans_lt (by norm_num)
-
 /-- `y` is a root of `T³ + x³ T + x` over `k(x)`. -/
 private theorem aeval_cubic :
-    aeval y (X ^ 3 + (C (IntermediateField.AdjoinSimple.gen k x ^ 3) * X +
-      C (IntermediateField.AdjoinSimple.gen k x))) = 0 := by
+    aeval y (X ^ 3 + C (IntermediateField.AdjoinSimple.gen k x ^ 3) * X +
+      C (IntermediateField.AdjoinSimple.gen k x)) = 0 := by
   simp only [map_add, map_mul, map_pow, aeval_X, aeval_C,
     IntermediateField.AdjoinSimple.algebraMap_gen]
   linear_combination h.equation
@@ -124,12 +123,11 @@ private theorem adjoin_adjoin_eq_top : k⟮x⟯⟮y⟯ = ⊤ :=
     exact h.adjoin_eq_top
 
 private theorem isIntegral_adjoin_x : IsIntegral k⟮x⟯ y :=
-  ⟨_, monic_cubic _ _, by rw [← aeval_def]; exact h.aeval_cubic⟩
+  ⟨_, by simpa only [pow_one] using
+    monic_X_pow_add_C_mul_X_pow_add_C (n := 3) (k := 1) (by norm_num) _ _, h.aeval_cubic⟩
 
-private theorem finiteDimensional_adjoin_x : FiniteDimensional k⟮x⟯ F := by
-  have := IntermediateField.adjoin.finiteDimensional h.isIntegral_adjoin_x
-  rw [h.adjoin_adjoin_eq_top] at this
-  exact .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
+private theorem finiteDimensional_adjoin_x : FiniteDimensional k⟮x⟯ F :=
+  (PowerBasis.ofAdjoinSimpleEqTop h.isIntegral_adjoin_x h.adjoin_adjoin_eq_top).finite
 
 /-- A field with coordinates on the Klein quartic is an algebraic function field. -/
 theorem isFunctionField : IsFunctionField k F :=
@@ -178,71 +176,46 @@ private theorem ord_x_eq_three_mul_ord_y_of_ord_x_pos {P : Place k F} (hP : 0 < 
 
 /-- **The degree of `x`**: `[F : k(x)] = 3`, over every field `k`. -/
 theorem finrank_adjoin_x : Module.finrank k⟮x⟯ F = 3 := by
-  classical
-  have hF := h.isFunctionField
   have := h.finiteDimensional_adjoin_x
-  -- The zero divisor of `x` has degree `[F : k(x)]`, and every coefficient is divisible by `3`.
-  have hdeg := Divisor.degree_zeros hF (Units.mk0 x h.x_ne_zero) h.transcendental_x
-  rw [Units.val_mk0] at hdeg
-  have hdvd : (3 : ℤ) ∣ Module.finrank k⟮x⟯ F := by
-    rw [← hdeg, Divisor.degree_apply]
-    refine Finset.dvd_sum fun P _ ↦ Dvd.dvd.mul_right ?_ _
-    rw [← WeilDivisor.coeff, Divisor.coeff_zeros, Units.val_mk0]
-    by_cases hP : 0 < P.ord x
-    · rw [max_eq_left hP.le, h.ord_x_eq_three_mul_ord_y_of_ord_x_pos hP]
-      exact dvd_mul_right _ _
-    · rw [max_eq_right (not_lt.mp hP)]
-      exact dvd_zero _
-  have hge : 3 ≤ Module.finrank k⟮x⟯ F :=
-    Nat.le_of_dvd Module.finrank_pos (by exact_mod_cast hdvd)
   -- `y` generates `F` over `k(x)` and is a root of a monic cubic.
-  have hle : Module.finrank k⟮x⟯ F ≤ 3 := by
-    rw [← IntermediateField.finrank_top', ← h.adjoin_adjoin_eq_top,
-      IntermediateField.adjoin.finrank h.isIntegral_adjoin_x,
-      ← natDegree_cubic (IntermediateField.AdjoinSimple.gen k x ^ 3)
-        (IntermediateField.AdjoinSimple.gen k x)]
-    exact natDegree_le_of_dvd (minpoly.dvd _ _ h.aeval_cubic) (monic_cubic _ _).ne_zero
+  have hcubic := natDegree_X_pow_add_C_mul_X_add_C (IntermediateField.AdjoinSimple.gen k x ^ 3)
+    (IntermediateField.AdjoinSimple.gen k x) (n := 3) (by norm_num)
+  have hle := IntermediateField.finrank_le_natDegree_of_adjoin_simple_eq_top h.adjoin_adjoin_eq_top
+    (ne_zero_of_natDegree_gt (n := 0) (by omega)) h.aeval_cubic
+  -- A zero of `x` has order `3 ord y ≥ 3`, and it counts at most `[F : k(x)]` times.
+  obtain ⟨P, hP⟩ := Place.exists_ord_pos h.isFunctionField h.transcendental_x
+  have hge := Place.sum_ord_mul_degree_le_finrank (x := x) (S := {P}) (by simpa using hP)
+  rw [Finset.sum_singleton] at hge
+  have hxy := h.ord_x_eq_three_mul_ord_y_of_ord_x_pos hP
+  have hdeg : (1 : ℤ) ≤ P.degree := mod_cast P.one_le_degree_of_isFunctionField h.isFunctionField
+  have : P.ord x ≤ P.ord x * P.degree := le_mul_of_one_le_right hP.le hdeg
   omega
 
 /-- At a zero `P` of `x`: `P` is rational, `ord_P x = 3`, `ord_P y = 1`, and `P` is the only zero
-of `x`. The zero divisor of `x` has degree `3` and contains `ord_P x • P` with
-`ord_P x = 3 ord_P y ≥ 3`, so it equals `3 • P`. -/
+of `x`. The zeros of `x`, weighted by order and degree, count at most `[F : k(x)] = 3`, and each
+has order `3 ord y ≥ 3`. -/
 private theorem degree_eq_one_and_ord_eq_and_unique {P : Place k F} (hP : 0 < P.ord x) :
     P.degree = 1 ∧ P.ord x = 3 ∧ P.ord y = 1 ∧ ∀ Q : Place k F, 0 < Q.ord x → Q = P := by
-  have hF := h.isFunctionField
-  set z := Units.mk0 x h.x_ne_zero
-  have hdeg : (Divisor.zeros hF z).degree = 3 := by
-    rw [Divisor.degree_zeros hF z h.transcendental_x, Units.val_mk0, h.finrank_adjoin_x]
-    rfl
-  have hcoeff (Q : Place k F) : (Divisor.zeros hF z).coeff Q = Q.ord x ⊔ 0 := by
-    rw [Divisor.coeff_zeros, Units.val_mk0]
-  have hxy := h.ord_x_eq_three_mul_ord_y_of_ord_x_pos hP
-  have hle := Divisor.coeff_le_degree hF (Divisor.zeros_nonneg hF z) P
-  rw [hcoeff, hdeg, max_eq_left hP.le] at hle
-  have hx3 : P.ord x = 3 := by omega
-  -- `3 • P ≤ (x)₀`, and both have degree `3` once `P` is rational.
-  have hsub : (3 : ℤ) • WeilDivisor.ofPoint P ≤ Divisor.zeros hF z := by
-    refine WeilDivisor.le_iff.mpr fun Q ↦ ?_
-    rw [WeilDivisor.coeff_zsmul, hcoeff]
-    by_cases hQ : Q = P
-    · subst hQ
-      rw [WeilDivisor.coeff_ofPoint_self, hx3]
-      simp
-    · rw [WeilDivisor.coeff_ofPoint_of_ne hQ]
-      simp
-  have hdegP : P.degree = 1 := by
-    have h₁ := Divisor.degree_le_of_le hsub
-    rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, hdeg] at h₁
-    have h₂ : (1 : ℤ) ≤ P.degree := mod_cast P.one_le_degree_of_isFunctionField hF
+  classical
+  have := h.finiteDimensional_adjoin_x
+  have hthree {Q : Place k F} (hQ : 0 < Q.ord x) : 3 ≤ Q.ord x := by
+    have := h.ord_x_eq_three_mul_ord_y_of_ord_x_pos hQ
     omega
-  have heq := Divisor.eq_of_le_of_degree_eq hF hsub (by
-    rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, hdeg, hdegP]
-    rfl)
-  refine ⟨hdegP, hx3, by omega, fun Q hQ ↦ by_contra fun hne ↦ ?_⟩
-  have := congrArg (fun D : Divisor k F ↦ D.coeff Q) heq
-  simp only [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero,
-    hcoeff] at this
-  omega
+  have hdeg (Q : Place k F) : (1 : ℤ) ≤ Q.degree :=
+    mod_cast Q.one_le_degree_of_isFunctionField h.isFunctionField
+  have hxy := h.ord_x_eq_three_mul_ord_y_of_ord_x_pos hP
+  have hsum := Place.sum_ord_mul_degree_le_finrank (x := x) (S := {P}) (by simpa using hP)
+  rw [Finset.sum_singleton, h.finrank_adjoin_x] at hsum
+  push_cast at hsum
+  have hP₁ : (P.degree : ℤ) = 1 := by nlinarith [hthree hP, hdeg P]
+  rw [hP₁, mul_one] at hsum
+  have hP₃ := hthree hP
+  refine ⟨mod_cast hP₁, by omega, by omega, fun Q hQ ↦ by_contra fun hne ↦ ?_⟩
+  -- A second zero would contribute at least `3` more.
+  have hsum₂ := Place.sum_ord_mul_degree_le_finrank (x := x) (S := {Q, P}) (by simp [hQ, hP])
+  rw [Finset.sum_pair hne, h.finrank_adjoin_x, hP₁] at hsum₂
+  push_cast at hsum₂
+  nlinarith [hthree hQ, hdeg Q]
 
 /-- **The zero of `x`**: coordinates on the Klein quartic have exactly one place at which `x`
 has a zero. -/
