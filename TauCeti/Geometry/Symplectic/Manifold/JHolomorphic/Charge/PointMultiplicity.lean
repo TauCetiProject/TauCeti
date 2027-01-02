@@ -241,8 +241,8 @@ theorem _root_.TauCeti.IsIsolatingDisc.hasCharge_iff_localCharge_eq (h : IsIsola
 theorem pointMultiplicity_le (h : IsIsolatingDisc J Z y u R) {k : ℤ} (hk : A.HasCharge u R k) :
     (A.pointMultiplicity y : ℤ) ≤ k := by
   lift k to ℕ using hk.nonneg h.pos h.isPseudoholomorphicOn
-  exact_mod_cast Nat.sInf_le (s := {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ),
-    IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n}) (mem_ofPred.2 ⟨u, R, h, hk⟩)
+  rw [pointMultiplicity_def, Nat.cast_le]
+  exact Nat.sInf_le (mem_ofPred.2 ⟨u, R, h, hk⟩)
 
 variable (A) in
 /-- **The multiplicity is attained**, as soon as there is an isolating disc for `y`: it is then the
@@ -253,14 +253,15 @@ theorem _root_.TauCeti.IsIsolatingDisc.exists_isIsolatingDisc_hasCharge_pointMul
       A.HasCharge u' R' (A.pointMultiplicity y) := by
   obtain ⟨k, hk⟩ := h.exists_hasCharge A
   lift k to ℕ using hk.nonneg h.pos h.isPseudoholomorphicOn
-  exact mem_ofPred.1 (Nat.sInf_mem (s := {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ),
-    IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n}) ⟨k, mem_ofPred.2 ⟨u, R, h, hk⟩⟩)
+  have hmem := mem_of_eq_of_mem (A.pointMultiplicity_def y) (Nat.sInf_mem ⟨k, u, R, h, hk⟩)
+  exact mem_ofPred.1 hmem
 
 variable (A)
 
 /-- The multiplicity vanishes off `Z`. -/
 @[simp]
 theorem pointMultiplicity_eq_zero_of_notMem (hy : y ∉ Z) : A.pointMultiplicity y = 0 := by
+  rw [pointMultiplicity_def]
   refine Nat.sInf_eq_zero.2 (or_iff_not_imp_right.2 fun hne ↦ ?_)
   obtain ⟨n, hn⟩ := ne_empty_iff_nonempty.1 hne
   obtain ⟨u, R, h, hk⟩ := mem_ofPred.1 hn
@@ -273,7 +274,8 @@ theorem pointMultiplicity_pos_iff_mem_and_exists_isIsolatingDisc :
     0 < A.pointMultiplicity y ↔ y ∈ Z ∧ ∃ (u : ℂ → Y) (R : ℝ), IsIsolatingDisc J Z y u R := by
   refine ⟨fun h ↦ ⟨not_not.1 fun hy ↦ h.ne' (A.pointMultiplicity_eq_zero_of_notMem hy), ?_⟩,
     fun ⟨hy, u, R, h⟩ ↦ ?_⟩
-  · obtain ⟨n, hn⟩ := Nat.nonempty_of_pos_sInf h
+  · rw [pointMultiplicity_def] at h
+    obtain ⟨n, hn⟩ := Nat.nonempty_of_pos_sInf h
     obtain ⟨u, R, h, -⟩ := mem_ofPred.1 hn
     exact ⟨u, R, h⟩
   · obtain ⟨u', R', h', hk⟩ := h.exists_isIsolatingDisc_hasCharge_pointMultiplicity A

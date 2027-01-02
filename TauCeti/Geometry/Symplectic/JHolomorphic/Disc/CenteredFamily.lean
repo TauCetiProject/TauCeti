@@ -400,8 +400,8 @@ theorem exists_isCenteredDiscFamily_and_countable {E : Type*} [NormedAddCommGrou
   have hd (x) : HasFDerivAt (fun x ↦ p + Φ x) (Φ : EuclideanSpace ℂ (Fin n) →L[ℝ] E) x :=
     Φ.hasFDerivAt.const_add p
   let e := (Φ.toHomeomorph.trans (Homeomorph.addLeft p)).toOpenPartialHomeomorph
-  have he : ⇑e = fun x ↦ p + Φ x := rfl
-  have he' : ⇑e.symm = fun y ↦ Φ.symm (-p + y) := rfl
+  have he : ⇑e = fun x ↦ p + Φ x := by funext; simp [e]
+  have he' : ⇑e.symm = fun y ↦ Φ.symm (-p + y) := by funext; simp [e, Homeomorph.addLeft_symm]
   refine ⟨_, _, ε, Φ ξ, hV.transport (e := e) ?_ ?_ (fun x _ v ↦ ?_) (fun _ _ _ _ ↦ mem_univ _) Φ,
     ⟨⟨mem_univ _, mem_univ _⟩, by simpa [he'] using h0⟩, by simpa [he, he'] using hcount⟩
   · rw [he]
