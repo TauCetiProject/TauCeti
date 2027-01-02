@@ -32,8 +32,12 @@ The affine case `Φ (r, v) = r + T v`, where the formula gives the resolvent `(1
 * The contraction hypothesis cannot be dropped: the slices of `Φ (l, w) = w + l` are isometries,
   have no fixed point for `l ≠ 0`, and `1 - ∂₂Φ = 0` is not invertible.
 
-The formula checked here is Lemma 2.2 of Grazzi, Franceschi, Pontil and Salzo,
+The formula checked here is equation (4), proved as Theorem A.1, (24), of Grazzi, Franceschi,
+Pontil and Salzo,
 [On the Iteration Complexity of Hypergradient Computation](https://arxiv.org/abs/2006.16218).
+There the weight is the first variable of `Φ` and the parameter the second, so `∂₁` and `∂₂` are
+exchanged. Lemma 2.2 of the paper is the invertibility of `1 - ∂₂Φ` and the bound `1 / (1 - q)` on
+the norm of its inverse.
 -/
 
 public section

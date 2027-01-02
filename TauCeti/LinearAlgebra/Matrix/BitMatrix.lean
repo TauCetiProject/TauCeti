@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Data.Nat.Bitwise
 
@@ -85,19 +85,13 @@ theorem toNat_ofNat (n M : ℕ) : (ofNat n M).toNat = M % 2 ^ (n * n) :=
 theorem ofNat_toNat (A : BitMatrix n) : ofNat n A.toNat = A :=
   BitMatrix.ext (Nat.mod_eq_of_lt A.toNat_lt)
 
-/-- The natural number with the bits `n * i` for `i < n`: the packed matrix whose column `0` is
-full and whose other columns are empty. Masking with it isolates one column of a packed matrix,
-which is how the product reads the columns of its left factor. -/
-@[expose] def columnMask (n : ℕ) : ℕ :=
-  (List.range n).foldl (fun acc i ↦ acc ||| 2 ^ (n * i)) 0
-
 /-- The product of packed matrices. For each `j`, column `j` of `A` with its entries at the bits
-`n * i` is multiplied as a natural number by row `j` of `B`, which gives the packed matrix with
-entry `(i, k)` the product of the entries `(i, j)` of `A` and `(j, k)` of `B`; these are added up
-by exclusive-or. -/
+`n * i` (`Nat.bitFieldStripe`) is multiplied as a natural number by row `j` of `B`, which gives the
+packed matrix with entry `(i, k)` the product of the entries `(i, j)` of `A` and `(j, k)` of `B`;
+these are added up by exclusive-or. -/
 instance : Mul (BitMatrix n) where
   mul A B := ofNat n <| (List.range n).foldl
-    (fun acc j ↦ acc ^^^ (A.toNat >>> j &&& columnMask n) * (B.toNat >>> (n * j) % 2 ^ n)) 0
+    (fun acc j ↦ acc ^^^ Nat.bitFieldStripe 1 n j n A.toNat * (B.toNat >>> (n * j) % 2 ^ n)) 0
 
 /-- The packed identity matrix, with the bits `n * i + i` for `i < n`. -/
 instance : One (BitMatrix n) where
@@ -106,8 +100,8 @@ instance : One (BitMatrix n) where
 /-- The product unfolded: the exclusive-or over `j` of the natural-number products of column `j`
 of the left factor and row `j` of the right factor. -/
 protected theorem mul_def (A B : BitMatrix n) :
-    A * B = ofNat n ((List.range n).foldl
-      (fun acc j ↦ acc ^^^ (A.toNat >>> j &&& columnMask n) * (B.toNat >>> (n * j) % 2 ^ n)) 0) :=
+    A * B = ofNat n ((List.range n).foldl (fun acc j ↦
+      acc ^^^ Nat.bitFieldStripe 1 n j n A.toNat * (B.toNat >>> (n * j) % 2 ^ n)) 0) :=
   (rfl)
 
 /-- The unit unfolded: the bits `n * i + i` for `i < n`. -/
@@ -131,60 +125,32 @@ theorem toMatrix_ofNat_apply [Zero R] [One R] (M : ℕ) (i j : Fin n) :
     toMatrix R (ofNat n M) i j = if M.testBit (n * i + j) then 1 else 0 := by
   simp [Nat.testBit_mod_two_pow, Nat.mul_add_lt_mul_of_lt_of_lt i.isLt j.isLt]
 
-/-! ### Bits of the masks and of the product -/
-
-/-- The bits of the column mask: at an entry position, the bit is set exactly in column `0`. -/
-theorem testBit_columnMask {i k : ℕ} (hk : k < n) :
-    (columnMask n).testBit (n * i + k) = decide (k = 0 ∧ i < n) := by
-  simp only [columnMask, Nat.testBit_foldl_or, Nat.zero_testBit, Bool.false_or, List.any_eq,
-    List.mem_range, Nat.testBit_two_pow, decide_eq_true_eq]
-  refine decide_eq_decide.mpr ⟨?_, ?_⟩
-  · rintro ⟨i', hi', h⟩
-    -- Division of the position `n * i' = n * i + k` by `n` gives `i' = i` and `k = 0`.
-    have hn : 0 < n := by omega
-    have h1 := (Nat.div_mod_unique hn).mpr ⟨(Nat.add_comm k (n * i)).trans h.symm, hk⟩
-    rw [Nat.mul_div_cancel_left i' hn, Nat.mul_mod_right] at h1
-    exact ⟨h1.2.symm, h1.1 ▸ hi'⟩
-  · rintro ⟨rfl, hi⟩
-    exact ⟨i, hi, rfl⟩
-
-/-- Column `j` of a packed matrix, isolated by the column mask, as an array of fields of width
-`n`: field `i` is the entry `(i, j)`. -/
-private theorem bitField_shiftRight_and_columnMask (M j i : ℕ) :
-    Nat.bitField n (M >>> j &&& columnMask n) i =
-      if i < n ∧ M.testBit (n * i + j) then 1 else 0 := by
-  refine Nat.eq_of_testBit_eq fun k ↦ ?_
-  rw [Nat.testBit_bitField]
-  by_cases hk : k < n
-  · rw [Nat.testBit_and, Nat.testBit_shiftRight, testBit_columnMask hk]
-    rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · by_cases hi : i < n <;> by_cases hb : M.testBit (n * i + j) <;>
-        simp [hi, hb, hk, Nat.add_comm j]
-    · have hk' : k ≠ 0 := by omega
-      split_ifs <;> simp [hk', Nat.testBit_lt_two_pow (Nat.one_lt_two_pow hk')]
-  · have h1 : (if i < n ∧ M.testBit (n * i + j) then 1 else 0 : ℕ) < 2 ^ k := by
-      split_ifs with h
-      · exact Nat.one_lt_two_pow (by omega)
-      · exact Nat.two_pow_pos k
-    simp [hk, Nat.testBit_lt_two_pow h1]
+/-! ### Bits of the product -/
 
 /-- One term of the packed product: at the position of the entry `(i, k)`, the natural-number
 product of column `j` of `M` and row `j` of `N` has the product of the entries `(i, j)` and
 `(j, k)`. -/
 private theorem testBit_column_mul_row (M N j : ℕ) {i k : ℕ} (hk : k < n) :
-    ((M >>> j &&& columnMask n) * (N >>> (n * j) % 2 ^ n)).testBit (n * i + k) =
+    (Nat.bitFieldStripe 1 n j n M * (N >>> (n * j) % 2 ^ n)).testBit (n * i + k) =
       (decide (i < n) && M.testBit (n * i + j) && N.testBit (n * j + k)) := by
   have hr : N >>> (n * j) % 2 ^ n < 2 ^ n := Nat.mod_lt _ (Nat.two_pow_pos n)
+  -- Field `l` of width `n` of the stripe is the entry `(l, j)`.
+  have hcol (l : ℕ) : Nat.bitField n (Nat.bitFieldStripe 1 n j n M) l =
+      if l < n then Nat.bitField 1 M (n * l + j) else 0 := by
+    simpa only [one_mul] using Nat.bitField_bitFieldStripe 1 (Nat.ne_zero_of_lt hk) j n M l
+  have hentry (l : ℕ) : Nat.bitField 1 M (n * l + j) = (M.testBit (n * l + j)).toNat := by
+    rw [Nat.bitField, pow_one, Nat.toNat_testBit, Nat.shiftRight_eq_div_pow, one_mul]
   have hfield := Nat.bitField_mul_of_forall_bitField_mul_lt
-    (w := n) (M := M >>> j &&& columnMask n) (r := N >>> (n * j) % 2 ^ n) (i := i) (fun l _ ↦ by
-      rw [bitField_shiftRight_and_columnMask]
-      split_ifs <;> omega)
-  have hbit := Nat.testBit_bitField n ((M >>> j &&& columnMask n) * (N >>> (n * j) % 2 ^ n)) i k
-  rw [hfield, bitField_shiftRight_and_columnMask] at hbit
+    (w := n) (M := Nat.bitFieldStripe 1 n j n M) (r := N >>> (n * j) % 2 ^ n) (i := i)
+    (fun l _ ↦ by
+      rw [hcol, hentry]
+      split_ifs <;> cases M.testBit (n * l + j) <;> simp [hr])
+  have hbit := Nat.testBit_bitField n (Nat.bitFieldStripe 1 n j n M * (N >>> (n * j) % 2 ^ n)) i k
+  rw [hfield, hcol, hentry] at hbit
   simp only [hk, decide_true, Bool.true_and] at hbit
   rw [← hbit]
-  by_cases hi : i < n <;> by_cases hb : M.testBit (n * i + j) <;>
-    simp [hi, hb, hk, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
+  by_cases hi : i < n <;> cases M.testBit (n * i + j) <;>
+    simp [hi, hk, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
 
 /-! ### The matrix of a product and of the unit -/
 

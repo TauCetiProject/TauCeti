@@ -151,16 +151,12 @@ theorem map_includeRight_transporterIdeal {K : Type w} [CommRing K] [Algebra R K
     (transporterIdeal g g').map
         (Algebra.TensorProduct.includeRightRingHom : H →+* K ⊗[R] H) =
       transporterIdeal (AlgHom.pointsBaseChange K g) (AlgHom.pointsBaseChange K g') := by
-  have h := AlgHom.span_range_sub_eq_of_adjoin_eq_top
-    (rightTranslationAlgHom (AlgHom.pointsBaseChange K g))
-    (leftTranslationAlgEquiv (AlgHom.pointsBaseChange K g')).toAlgHom
-    (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := K) Set.univ
-      (Algebra.adjoin_univ R H))
-  rw [transporterIdeal, transporterIdeal, Ideal.map_span, ← Set.range_comp]
-  refine Eq.trans ?_ h.symm
-  rw [Set.image_univ, ← Set.range_comp]
-  refine congrArg (fun f ↦ Ideal.span (Set.range f)) (funext fun x ↦ ?_)
-  simp [TensorProduct.tmul_sub]
+  rw [transporterIdeal, transporterIdeal]
+  exact AlgHom.map_includeRight_span_range_sub (f := rightTranslationAlgHom g)
+    (g := (leftTranslationAlgEquiv g').toAlgHom)
+    (F := rightTranslationAlgHom (AlgHom.pointsBaseChange K g))
+    (G := (leftTranslationAlgEquiv (AlgHom.pointsBaseChange K g')).toAlgHom)
+    (by simp) (by simp)
 
 /-- If `y` conjugates `g` to `g'`, left translation by `y` is an isomorphism from the centralizer of
 `g` to the transporter from `g` to `g'`. This is the isomorphism of coordinate rings. -/

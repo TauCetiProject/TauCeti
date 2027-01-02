@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Algebra.InfiniteSum.Module
+import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Infinite-sum representations of polynomial evaluation
@@ -21,6 +22,8 @@ on the target semiring, without requiring continuity of addition or multiplicati
 * `Polynomial.hasSum_eval`: `fun n ↦ P.coeff n * x ^ n` sums to `P.eval x`.
 * `Polynomial.hasSum_eval_sub_coeff_zero`: over a ring, the positive-degree monomial terms
   `fun k ↦ P.coeff (k + 1) * x ^ (k + 1)` sum to `P.eval x - P.coeff 0`.
+* `Polynomial.exists_hasSum_pow_smul_eval_smul`: multiplying a convergent power series by a
+  polynomial gives a power series on the same set.
 -/
 
 public section
@@ -57,5 +60,29 @@ theorem hasSum_eval_sub_coeff_zero {R : Type*} [Ring R] [TopologicalSpace R]
     · simp
     · exact absurd ⟨n, rfl⟩ hn
   simpa [Function.comp_def] using ((add_left_injective 1).hasSum_iff h0).2 h
+
+/-- Multiplication by a polynomial preserves the existence of a power series expansion. -/
+theorem exists_hasSum_pow_smul_eval_smul {K E : Type*} [CommSemiring K]
+    [AddCommMonoid E] [Module K E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousConstSMul K E] {a : ℕ → E} {f : K → E}
+    (p : K[X]) {s : Set K}
+    (ha : ∀ z ∈ s, HasSum (fun n ↦ z ^ n • a n) (f z)) :
+    ∃ b : ℕ → E, ∀ z ∈ s, HasSum (fun n ↦ z ^ n • b n) (p.eval z • f z) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    obtain ⟨b, hb⟩ := hp
+    obtain ⟨c, hc⟩ := hq
+    exact ⟨b + c, fun z hz ↦ by
+      simpa only [eval_add, add_smul, Pi.add_apply, smul_add] using (hb z hz).add (hc z hz)⟩
+  | monomial k c =>
+    let b (n : ℕ) := if k ≤ n then c • a (n - k) else 0
+    refine ⟨b, fun z hz ↦ ?_⟩
+    have h : HasSum (fun n : ℕ ↦ z ^ (n + k) • b (n + k)) ((c * z ^ k) • f z) := by
+      convert (ha z hz).const_smul (c * z ^ k) using 2 with n
+      simp only [b, Nat.le_add_left k n, ite_true, Nat.add_sub_cancel, smul_smul, pow_add]
+      simp only [mul_assoc, mul_comm]
+    have h' := h.sum_range_add (f := fun n ↦ z ^ n • b n) (k := k)
+    rw [Finset.sum_eq_zero fun i hi ↦ by simp [b, not_le.2 (Finset.mem_range.1 hi)], zero_add] at h'
+    rwa [eval_monomial]
 
 end Polynomial

@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Descent
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Orbit
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The centralizer of a crossed cocycle as a closed subgroup scheme
@@ -25,13 +22,11 @@ the stabilizer is the fixed subgroup of the original action.
 
 ## Main results
 
-* `range_mapDomain_mkFixedPoints_cocycleTwist`: the fixed points of the twisted action
-  represent the stabilizer of the cocycle.
-* `range_crossedCocycleOrbitHom_eq_coinvariants`: the orbit ring of any cocycle is the
-  coinvariant algebra of its stabilizer under the effectiveness hypothesis above.
-* `faithfullyFlat_coinvariants_fixedPointsHopfIdeal`: for a smooth affine group over a field
-  and a finite group action of invertible order, the coordinate ring is faithfully flat
-  over the coinvariants of the fixed subgroup.
+* `TauCeti.CommHopfAlgCat.range_mapDomain_mkFixedPoints_cocycleTwist`: the fixed points of
+  the twisted action represent the stabilizer of the cocycle.
+* `CategoryTheory.Functor.CorepresentableBy.range_crossedCocycleOrbitHom_eq_coinvariants`: the
+  orbit ring of any cocycle is the coinvariant algebra of its stabilizer under the effectiveness
+  hypothesis above.
 
 ## References
 
@@ -66,13 +61,20 @@ theorem range_mapDomain_mkFixedPoints_cocycleTwist (ρ : Θ →* Aut H)
   rw [MulEquiv.symm_apply_eq, eq_comm, pointsAction_cocycleTwist, CrossedCocycle.twistAction_apply,
     CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
 
-open CategoryTheory.Functor.CorepresentableBy
+end TauCeti.CommHopfAlgCat
 
-variable {ρ : Θ →* Aut H} {A : CommAlgCat.{u} R}
+namespace CategoryTheory.Functor.CorepresentableBy
+
+open TauCeti TauCeti.CommHopfAlgCat
+
+universe u w
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} {Θ : Type w} [Monoid Θ]
+  {ρ : Θ →* Aut H} {A : CommAlgCat.{u} R}
 
 /-- Two points send a cocycle to the same point precisely when their ratio belongs to
 the fixed subgroup of its twisted action. -/
-private theorem orbit_fibre_iff (e : (cocycleFunctor ρ).CorepresentableBy A)
+private theorem orbit_fiber_iff (e : (cocycleFunctor ρ).CorepresentableBy A)
     (c : CrossedCocycle (pointsAction ρ R)) (S : CommAlgCat.{u} R)
     (g h : WithConv (H →ₐ[R] S)) :
     g.ofConv.comp (crossedCocycleOrbitHom e c) = h.ofConv.comp (crossedCocycleOrbitHom e c) ↔
@@ -81,11 +83,11 @@ private theorem orbit_fibre_iff (e : (cocycleFunctor ρ).CorepresentableBy A)
   have hs := range_mapDomain_mkFixedPoints_cocycleTwist ρ c S
   rw [mkFixedPoints] at hs
   rw [quotientPointsSubgroup, quotientPointsHom_hom, hs,
-    MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff,
+    ← TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer,
     comp_crossedCocycleOrbitHom e, comp_crossedCocycleOrbitHom e]
   exact ⟨fun hgh ↦ ((e.homEquiv (Y := .of R S)).symm.injective
-    (CommAlgCat.hom_ext hgh)).symm, fun hgh ↦
-    congrArg (fun c ↦ ((e.homEquiv (Y := .of R S)).symm c).hom) hgh.symm⟩
+    (CommAlgCat.hom_ext hgh)), fun hgh ↦
+    congrArg (fun c ↦ ((e.homEquiv (Y := .of R S)).symm c).hom) hgh⟩
 
 -- Not a simp rule: the inclusion of the orbit ring must be effective.
 /-- If the inclusion of the orbit ring of a crossed cocycle is effective, the orbit ring
@@ -100,39 +102,6 @@ theorem range_crossedCocycleOrbitHom_eq_coinvariants
   symm
   apply HopfIdeal.coinvariants_eq_range_of_isEffective f.range.val hf
   intro S g h
-  rw [AlgHom.comp_val_range_eq_iff, orbit_fibre_iff e c S g h]
+  rw [AlgHom.comp_val_range_eq_iff, orbit_fiber_iff e c S g h]
 
-variable {k : Type u} [Field k] {G : _root_.CommHopfAlgCat.{u} k}
-  {Γ : Type w} [Group Γ] [Algebra.Smooth k G]
-
-/-- Over an algebraically closed field, the coordinate ring of a smooth affine group is
-faithfully flat over the coinvariants of the fixed subgroup of a finite group action
-of invertible order. -/
-private theorem faithfullyFlat_coinvariants_fixedPointsHopfIdeal_of_isAlgClosed [IsAlgClosed k]
-    (ρ : Γ →* Aut G) (hΓ : IsUnit (Nat.card Γ : k)) :
-    (fixedPointsHopfIdeal fun γ ↦ (ρ γ).asIso.hom).coinvariants.val.toRingHom.FaithfullyFlat := by
-  have : _root_.Finite Γ := Nat.finite_of_card_ne_zero fun h ↦ hΓ.ne_zero (by rw [h, Nat.cast_zero])
-  let e := (cocycleFunctor.{u, u, w, u} ρ).corepresentableBy
-  have hf := e.faithfullyFlat_range_crossedCocycleOrbitHom hΓ 1
-  have : Module.FaithfullyFlat (crossedCocycleOrbitHom e 1).range G :=
-    RingHom.faithfullyFlat_algebraMap_iff.mp hf
-  have he := Algebra.IsEffective.of_faithfullyFlat (crossedCocycleOrbitHom e 1).range G
-  rwa [range_crossedCocycleOrbitHom_eq_coinvariants e 1 he, cocycleTwist_one] at hf
-
-/-- Let a finite group of invertible order act on a smooth affine group over a field.
-The coordinate ring is faithfully flat over the coinvariants of the fixed subgroup. -/
-theorem faithfullyFlat_coinvariants_fixedPointsHopfIdeal
-    (ρ : Γ →* Aut G) (hΓ : IsUnit (Nat.card Γ : k)) :
-    (fixedPointsHopfIdeal fun γ ↦ (ρ γ).asIso.hom).coinvariants.val.toRingHom.FaithfullyFlat := by
-  let K := AlgebraicClosure k
-  have hK : IsUnit (Nat.card Γ : K) := by
-    simpa only [map_natCast] using hΓ.map (algebraMap k K)
-  have hI : baseChangeHopfIdeal (K := K) (fixedPointsHopfIdeal fun γ ↦ (ρ γ).asIso.hom) =
-      fixedPointsHopfIdeal fun γ ↦ (baseChangeAction K ρ γ).asIso.hom := by
-    simp only [baseChangeHopfIdeal_fixedPointsHopfIdeal, baseChangeAction_asIso_hom]
-  apply (faithfullyFlat_coinvariants_baseChange_iff (S := K) _).mp
-  rw [hI]
-  have : Algebra.Smooth K (baseChange (K := K) G) := Algebra.Smooth.baseChange k G K
-  exact faithfullyFlat_coinvariants_fixedPointsHopfIdeal_of_isAlgClosed (baseChangeAction K ρ) hK
-
-end TauCeti.CommHopfAlgCat
+end CategoryTheory.Functor.CorepresentableBy

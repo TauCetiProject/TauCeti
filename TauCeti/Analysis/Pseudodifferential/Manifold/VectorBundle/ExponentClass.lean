@@ -120,6 +120,30 @@ theorem
     fun h ↦ ⟨⟨h.1, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ (h.2 t ψ hψ v t' χ hχ ℓ).1⟩,
       ⟨h.1, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ (h.2 t ψ hψ v t' χ hχ ℓ).2⟩⟩⟩
 
+variable {l r : ℝ}
+  {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+/-- For operators between bundles of different exponent classes, a sum belongs to a
+prescribed classical order if and only if both summands belong to that order. -/
+theorem add_mem_sectionClassicalPseudodifferentialOperators_iff_of_fract_ne
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators l) (hl : Int.fract m ≠ Int.fract l) :
+    P + Q ∈ sectionClassicalPseudodifferentialOperators r ↔
+      P ∈ sectionClassicalPseudodifferentialOperators r ∧
+      Q ∈ sectionClassicalPseudodifferentialOperators r := by
+  refine ⟨fun h ↦ ?_, fun ⟨hp, hq⟩ ↦ add_mem hp hq⟩
+  obtain ⟨hp, hm⟩ := mem_sectionClassicalPseudodifferentialOperators_iff.mp hP
+  have hq := (mem_sectionClassicalPseudodifferentialOperators_iff.mp hQ).2
+  have hs := (mem_sectionClassicalPseudodifferentialOperators_iff.mp h).2
+  have hp' : P ∈ sectionClassicalPseudodifferentialOperators r := by
+    refine mem_sectionClassicalPseudodifferentialOperators_iff.mpr
+      ⟨hp, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
+    have he := hs t ψ hψ v t' χ hχ ℓ
+    rw [map_add, add_mem_classicalPseudodifferentialOperators_iff_of_fract_ne
+      (hm t ψ hψ v t' χ hχ ℓ) (hq t ψ hψ v t' χ hχ ℓ) hl] at he
+    exact he.1
+  exact ⟨hp', by simpa using sub_mem h hp'⟩
+
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
 /-- **An operator with a nonzero principal symbol only has the orders above its own.** If a
