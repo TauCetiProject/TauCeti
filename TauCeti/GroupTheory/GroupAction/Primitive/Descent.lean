@@ -135,7 +135,8 @@ theorem isPreprimitive_of_descentCheck {w r m r' m' : ℕ} {H : Subgroup (Perm (
 /-- The criterion `Equiv.Perm.isPreprimitive_of_descentCheck` with the points counted label by
 label: there are `c i` points other than `a` with the label `i`, and for every finite set `u` of
 labels, one more than the sum of the `c i` over `u` divides `n` only when no point other than `a`,
-or every point other than `a`, has its label in `u`. -/
+or every point other than `a`, has its label in `u`. The counting label by label follows
+`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`. -/
 theorem isPreprimitive_of_descentCheck_of_ncard_eq {w r m r' m' : ℕ} {H : Subgroup (Perm (Fin n))}
     [IsPretransitive H (Fin n)] (s t : H)
     [HasTable w r m (s : Perm (Fin n))] [HasTable w r' m' (t : Perm (Fin n))]
