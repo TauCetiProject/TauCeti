@@ -40,7 +40,10 @@ morphisms vanishes on all opens inside `V`, its induced map on stalks vanishes a
 (`TopCat.Presheaf.stalkFunctor_map_eq_zero_of_app_eq_zero`). A sheaf valued in a concrete
 category with zero morphisms, whose forgetful functor preserves limits and filtered colimits,
 vanishes exactly when all its stalks do (`TopCat.Sheaf.isZero_iff_forall_isZero_stalk`); no zero
-on the underlying types is needed. Sheafification does not change stalks
+on the underlying types is needed. For such a forgetful functor, sections of a sheaf are determined
+by their germs (`TopCat.Sheaf.eq_of_forall_germ_eq`) and morphisms of sheaves by their maps on
+stalks (`TopCat.Sheaf.hom_ext_of_stalkFunctor_map_eq`).
+Sheafification does not change stalks
 (`TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify`, needing only weak sheafification), so the
 sheafification of a presheaf valued in a concrete category with zero morphisms whose objects carry
 a zero preserved by the morphisms vanishes exactly when every section is locally zero
@@ -173,6 +176,23 @@ theorem isZero_stalk_iff [∀ A, Zero (CC A)] [∀ A B, ZeroHomClass (FC A B) (C
     obtain ⟨V, hVU, hxV, hs⟩ := h U s hx
     rw [← P.germ_res_apply (homOfLE hVU) x hxV, hs, map_zero]
 
+/-- Two sections of a sheaf valued in a concrete category, whose forgetful functor preserves limits
+and filtered colimits, are equal if they have the same germ at every point. Unlike Mathlib's
+`TopCat.Presheaf.section_ext`, this needs neither `HasLimits C` nor that the forgetful functor
+reflects isomorphisms. -/
+theorem _root_.TopCat.Sheaf.eq_of_forall_germ_eq [PreservesLimits (forget C)]
+    (Q : TopCat.Sheaf C X) {U : Opens X} (s t : ToType (Q.presheaf.obj (op U)))
+    (h : ∀ (x : X) (hx : x ∈ U), Q.presheaf.germ U x hx s = Q.presheaf.germ U x hx t) :
+    s = t := by
+  -- the underlying presheaf of types is a sheaf: equal germs give local, hence global, equality
+  let Qt : TopCat.Sheaf (Type u) X :=
+    ⟨Q.obj ⋙ forget C, Presheaf.isSheaf_comp_of_isSheaf _ _ (forget C) Q.property⟩
+  choose V hxV iU iV hst using fun x : U ↦
+    Q.presheaf.germ_eq x x.property x.property s t (h x x.property)
+  exact Qt.eq_of_locally_eq' V U iU (fun x hx ↦ Opens.mem_iSup.2 ⟨⟨x, hx⟩, hxV _⟩) s t
+    fun x ↦ (hst x).trans
+      (congrArg (fun i : V x ⟶ U ↦ Q.presheaf.map i.op t) (Subsingleton.elim _ _))
+
 /-- A sheaf valued in a concrete category with zero morphisms, whose forgetful functor preserves
 limits and filtered colimits, vanishes if and only if all its stalks vanish. Unlike Mathlib's
 `TopCat.Sheaf.isZero_iff_stalkFunctor_obj_isZero`, this needs neither `Abelian C` nor
@@ -190,18 +210,21 @@ theorem _root_.TopCat.Sheaf.isZero_iff_forall_isZero_stalk [HasZeroMorphisms C]
         (fun W _ ↦ by simpa using NatTrans.congr_app h0 (op W)) (Set.mem_univ x)
   refine IsZero.of_full_of_faithful_of_isZero (sheafToPresheaf _ C) Q
     (Functor.isZero _ fun U ↦ (ConcreteCategory.isZero_iff_subsingleton _).2 ⟨fun s t ↦ ?_⟩)
-  -- the underlying presheaf of types is a sheaf: equal germs give local, hence global, equality
-  let Qt : TopCat.Sheaf (Type u) X :=
-    ⟨Q.obj ⋙ forget C, Presheaf.isSheaf_comp_of_isSheaf _ _ (forget C) Q.property⟩
-  have hgerm (x : U.unop) :
-      Q.presheaf.germ _ x x.property s = Q.presheaf.germ _ x x.property t :=
+  exact Q.eq_of_forall_germ_eq s t fun x _ ↦
     have := (ConcreteCategory.isZero_iff_subsingleton _).1 (h x)
     Subsingleton.elim _ _
-  choose V hxV iU iV hst using fun x : U.unop ↦
-    Q.presheaf.germ_eq x x.property x.property s t (hgerm x)
-  exact Qt.eq_of_locally_eq' V U.unop iU (fun x hx ↦ Opens.mem_iSup.2 ⟨⟨x, hx⟩, hxV _⟩) s t
-    fun x ↦ (hst x).trans
-      (congrArg (fun i : V x ⟶ U.unop ↦ Q.presheaf.map i.op t) (Subsingleton.elim _ _))
+
+/-- Two morphisms of sheaves valued in a concrete category, whose forgetful functor preserves limits
+and filtered colimits, are equal if they induce the same maps on all stalks. -/
+theorem _root_.TopCat.Sheaf.hom_ext_of_stalkFunctor_map_eq
+    [PreservesLimits (forget C)] {F G : TopCat.Sheaf C X}
+    {f g : F ⟶ G} (h : ∀ x : X, (stalkFunctor C x).map f.hom = (stalkFunctor C x).map g.hom) :
+    f = g := by
+  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun U ↦ ConcreteCategory.hom_ext _ _
+    fun s ↦ G.eq_of_forall_germ_eq _ _ fun x hx ↦ ?_))
+  -- The germs of the images of `s` are the images of the germ of `s` under the stalk maps.
+  have := ConcreteCategory.congr_hom (h x) (F.presheaf.germ U.unop x hx s)
+  rwa [stalkFunctor_map_germ_apply, stalkFunctor_map_germ_apply] at this
 
 /-- The sheafification of a presheaf valued in a concrete category with zero morphisms whose
 objects carry a zero preserved by the morphisms vanishes if and only if every section of the

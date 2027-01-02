@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.RamificationInertia.Inertia
+public import Mathlib.RingTheory.RamificationInertia.Ramification
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
+import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
+import TauCeti.NumberTheory.NumberField.IntegralSqrt
+import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.FinitePlace
+
+/-!
+# The decomposition of `2` in a quadratic field
+
+Let `L = ℚ(√a)` for a squarefree integer `a`, and let `v` be a place of `L` above `2`. The prime `2`
+splits in `L` if `a ≡ 1 mod 8`, is inert if `a ≡ 5 mod 8`, and ramifies if `a ≢ 1 mod 4`. This file
+states this in terms of `v`: its ramification index, its residue degree, and whether it is stable
+under the conjugation of `L`.
+
+## Main results
+
+* `IsDedekindDomain.HeightOneSpectrum.ramificationIdx_eq_ite_emod_four_eq_one`: `e(v)` is `1` if
+  `a ≡ 1 mod 4`, and `2` otherwise.
+* `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_ite_emod_eight_eq_five`: `f(v)` is `2` if
+  `a ≡ 5 mod 8`, and `1` otherwise.
+* `IsDedekindDomain.HeightOneSpectrum.smul_eq_self_iff_emod_eight_ne_one`: the conjugation fixes `v`
+  exactly when `a ≢ 1 mod 8`.
+-/
+
+public section
+
+open IntermediateField NumberField TauCeti
+open scoped Pointwise
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {L : Type*} [Field L] [NumberField L] (v : HeightOneSpectrum (𝓞 L))
+  [v.asIdeal.LiesOver (Ideal.span {(2 : ℤ)})] {a : ℤ} {α : L}
+
+/-- Let `L = ℚ(√a)` for a squarefree integer `a`. A place above `2` is unramified over `ℚ` if
+`a ≡ 1 mod 4`, and has ramification index `2` otherwise. -/
+theorem ramificationIdx_eq_ite_emod_four_eq_one (ha : Squarefree a) (hα : α ^ 2 = a)
+    (htop : adjoin ℚ {α} = ⊤) : v.asIdeal.ramificationIdx ℤ = if a % 4 = 1 then 1 else 2 := by
+  have h := Multiquadratic.ramificationIdx_eq_ite_dvd_fundamentalDiscriminant (𝔭 := v.asIdeal) ha
+    (by simpa using hα)
+    (Algebra.adjoin_eq_top_of_intermediateField (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x) htop)
+    Nat.prime_two
+  rw [h, Nat.cast_ofNat, ← ite_not]
+  simp only [Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one]
+
+/-- Let `L = ℚ(√a)` for a squarefree integer `a`. A place above `2` has residue degree `2` over `ℚ`
+if `a ≡ 5 mod 8`, and `1` otherwise. -/
+theorem inertiaDeg_eq_ite_emod_eight_eq_five (ha : Squarefree a) (hα : α ^ 2 = a)
+    (htop : adjoin ℚ {α} = ⊤) : v.asIdeal.inertiaDeg ℤ = if a % 8 = 5 then 2 else 1 := by
+  -- Apply the criteria for multiquadratic fields to the one-element family `√a`.
+  have hr : ∀ _ : Unit, α ^ 2 = algebraMap ℤ L a := fun _ ↦ by simpa using hα
+  have htop' : adjoin ℚ (Set.range fun _ : Unit ↦ α) = ⊤ := by simpa using htop
+  have ha4 := TauCeti.Int.not_four_dvd_of_squarefree ha
+  have hprod (T : Finset Unit) : ∏ _i ∈ T, a = 1 ∨ ∏ _i ∈ T, a = a := by
+    rcases T.eq_empty_or_nonempty with rfl | hT
+    · exact .inl Finset.prod_empty
+    · exact .inr (by simp [Finset.card_eq_one.mpr ⟨(), hT.eq_univ⟩])
+  have hd (T : Finset Unit) : ¬(4 : ℤ) ∣ ∏ _i ∈ T, a := by
+    rcases hprod T with h | h <;> rw [h]
+    exacts [by decide, ha4]
+  split_ifs with ha8
+  · exact (Multiquadratic.inertiaDeg_eq_two_iff_exists_prod_mod_eight_eq_five_of_not_four_dvd_prod
+      hr htop' v.asIdeal hd).mpr ⟨Finset.univ, by simpa using ha8⟩
+  · refine (Multiquadratic.inertiaDeg_eq_one_iff_forall_prod_mod_eight_ne_five_of_not_four_dvd_prod
+      hr htop' v.asIdeal hd).mpr fun T ↦ ?_
+    rcases hprod T with h | h <;> rw [h]
+    exacts [by decide, ha8]
+
+/-- Let `L = ℚ(√a)` for a squarefree integer `a`, with conjugation `τ`. A place above `2` is stable
+under `τ` exactly when `a ≢ 1 mod 8`, that is, when `2` does not split in `L`. -/
+theorem smul_eq_self_iff_emod_eight_ne_one {τ : L ≃ₐ[ℚ] L} (hτ : τ ≠ 1) (ha : Squarefree a)
+    (hα : α ^ 2 = a) (htop : adjoin ℚ {α} = ⊤) : τ • v = v ↔ a % 8 ≠ 1 := by
+  have ha1 : a ≠ 1 := by
+    rintro rfl
+    refine hτ (TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_)
+    rintro _ rfl
+    rcases sq_eq_one_iff.mp (hα.trans Int.cast_one) with rfl | rfl <;> simp
+  have : Algebra.IsQuadraticExtension ℚ L := ⟨NumberField.finrank_rat_eq_two_of_sq
+    (by simpa using hα) (ha.isSquare_intCast_rat_iff_eq_one.not.mpr ha1)
+    (Algebra.adjoin_eq_top_of_intermediateField (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x) htop)⟩
+  have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite ℤ hτ
+  rw [v.ramificationIdx_eq_ite_emod_four_eq_one ha hα htop,
+    v.inertiaDeg_eq_ite_emod_eight_eq_five ha hα htop] at hef
+  by_cases hv : τ • v = v
+  · simp only [hv, ite_true, true_iff] at hef ⊢
+    split_ifs at hef <;> omega
+  · simp only [hv, ite_false, false_iff] at hef ⊢
+    split_ifs at hef <;> omega
+
+end IsDedekindDomain.HeightOneSpectrum

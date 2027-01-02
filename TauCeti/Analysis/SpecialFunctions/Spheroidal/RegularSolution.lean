@@ -380,6 +380,18 @@ theorem _root_.AnalyticAt.eventuallyEq_mul_factorRegular {g : ℂ → ℂ} (hg :
   rw [hcoeff, h0, mul_assoc]
 
 variable {m lam c2} in
+/-- **Reflection.** The factor equation is invariant under `z ↦ -z`: if `g` solves it at `-z`,
+then `w ↦ g (-w)` solves it at `z`. -/
+theorem spheroidal_factor_equation_comp_neg {g : ℂ → ℂ} {z : ℂ}
+    (h : (1 - (-z) ^ 2) * deriv (deriv g) (-z) - 2 * (m + 1) * (-z) * deriv g (-z) +
+      (lam - m * (m + 1) + c2 * (1 - (-z) ^ 2)) * g (-z) = 0) :
+    (1 - z ^ 2) * deriv (deriv fun w ↦ g (-w)) z - 2 * (m + 1) * z * deriv (fun w ↦ g (-w)) z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g (-z) = 0 := by
+  rw [show deriv (fun w ↦ g (-w)) = -(fun w ↦ deriv g (-w)) from funext (deriv_comp_neg g),
+    deriv.neg, deriv_comp_neg, Pi.neg_apply]
+  linear_combination h
+
+variable {m lam c2} in
 /-- A function analytic at `-1` that solves the factor equation on a punctured neighbourhood
 of `-1` agrees near `-1` with its value there times the reflected regular solution. -/
 theorem _root_.AnalyticAt.eventuallyEq_mul_factorRegular_neg {g : ℂ → ℂ}
@@ -393,9 +405,7 @@ theorem _root_.AnalyticAt.eventuallyEq_mul_factorRegular_neg {g : ℂ → ℂ}
       continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hz ↦
         fun he ↦ hz (neg_injective he)
     filter_upwards [hn.eventually h] with z hz
-    rw [show deriv (fun w ↦ g (-w)) = -(fun w ↦ deriv g (-w)) from
-      funext (deriv_comp_neg g), deriv.neg, deriv_comp_neg]
-    simpa [sub_eq_add_neg] using hz)
+    exact spheroidal_factor_equation_comp_neg hz)
   have ht : Tendsto Neg.neg (𝓝 (-1 : ℂ)) (𝓝 1) := by
     simpa using continuous_neg.tendsto (-1 : ℂ)
   filter_upwards [ht.eventually he] with z hz

@@ -29,7 +29,9 @@ assumption on `R → S`: if `X' ⟶ P'` is the base change of `X ⟶ P`, and is 
 immersion of codimension `c`, then the pullback of `ω_{X/R}` along `X' ⟶ X` is `ω_{X'/S}`.
 That the base change is regular of the same codimension `c` is a hypothesis because it can fail: the
 closed subscheme `t = 0` of `Spec k[t]`, of codimension 1, regarded over `Spec k[t]`, pulls back
-along `k[t] → k`, `t ↦ 0`, to an isomorphism, which is regular of codimension 0.
+along `k[t] → k`, `t ↦ 0`, to an isomorphism, which is regular of codimension 0. If `X` is flat over
+`R`, the hypothesis holds for every `R → S`, by
+`AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.of_isPullback`.
 
 The determinant of the conormal sheaf is compared through
 `Scheme.Hom.IsRegularImmersion.pullbackDeterminantConormalIso`, and the determinant of the

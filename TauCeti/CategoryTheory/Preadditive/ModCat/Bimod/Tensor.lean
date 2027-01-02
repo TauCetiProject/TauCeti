@@ -187,7 +187,7 @@ def tensorLeftMapIso {M M' : Bimod.{w} D C} (e : M ≅ M') : tensorLeft M ≅ te
   hom_inv_id := by rw [← tensorLeftMap_comp, e.hom_inv_id, tensorLeftMap_id]
   inv_hom_id := by rw [← tensorLeftMap_comp, e.inv_hom_id, tensorLeftMap_id]
 
-/-- Tensoring with a bimodule, functorial in the bimodule. -/
+/-- Tensoring with a bimodule is additive and preserves small colimits in the bimodule. -/
 -- Expose the construction so that its value at `M` is `tensorLeft M` on the nose, which the
 -- statement of `tensoringLeft_map` needs.
 @[expose]
@@ -204,6 +204,18 @@ theorem tensoringLeft_obj (M : Bimod.{w} D C) : tensoringLeft.obj M = tensorLeft
 theorem tensoringLeft_map {M M' : Bimod.{w} D C} (m : M ⟶ M') :
     tensoringLeft.map m = tensorLeftMap m :=
   (rfl)
+
+instance : PreservesColimitsOfSize.{w, w} (tensoringLeft.{w} (D := D) (C := C)) :=
+  Limits.preservesColimits_of_evaluation _ fun F ↦
+    ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
+      preservesColimits_of_natIso
+        (F := LinearBimod.sliceRightFunctor (R := ℤ) d ⋙ ModCat.tensor.flip.obj F)
+        (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun m ↦
+          (liftLeftMap_app_hom_app ModCat.tensor m F (op d)).symm)
+
+instance : (tensoringLeft.{w} (D := D) (C := C)).Additive :=
+  preservesFiniteColimits_le_additiveFunctor _ _ _
+    (PreservesColimitsOfSize.preservesFiniteColimits.{w, w} _)
 
 /-- Tensor a `(D, C)`-bimodule with a `(C, E)`-bimodule over `C`. At `(d, e)` this uses the
 right `C`-module at `d` and the left `C`-module at `e`. -/

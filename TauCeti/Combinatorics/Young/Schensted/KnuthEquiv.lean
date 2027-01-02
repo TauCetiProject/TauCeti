@@ -53,6 +53,10 @@ related by a Knuth relation. Hence:
   inserting the other entries of the first row into the lower rows
   (`TauCeti.robinsonSchensted_filter_gt_fst`).
 
+Knuth equivalence of words of natural numbers also preserves the ballot condition of the
+Littlewood--Richardson rule, which is imposed on the word read backwards
+(`List.KnuthEquiv.isLatticeWord_reverse_iff`).
+
 ## Main definitions
 
 * `List.rowsKnuthReadingWord`: the Knuth reading word of a list of rows.
@@ -167,6 +171,30 @@ theorem rowsKnuthReadingWord_map_filter (p : α → Bool) (rows : List (List α)
 theorem rowsKnuthReadingWord_filter_not_isEmpty (rows : List (List α)) :
     rowsKnuthReadingWord (rows.filter (!·.isEmpty)) = rows.rowsKnuthReadingWord := by
   simp [rowsKnuthReadingWord_def, ← filter_reverse, flatten_filter_not_isEmpty]
+
+/-- **The ballot condition read from the right is invariant under Knuth equivalence**: if two words
+of natural numbers are Knuth equivalent and one of them read backwards is a lattice word, then so is
+the other read backwards. -/
+theorem KnuthEquiv.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthEquiv u v) :
+    u.reverse.IsLatticeWord ↔ v.reverse.IsLatticeWord := by
+  refine Relation.eqvGen_le (r' := InvImage (· ↔ ·) fun w : List ℕ => w.reverse.IsLatticeWord)
+    (fun u v h => ?_) _ _ (knuthEquiv_iff_eqvGen.mp h)
+  -- Read backwards, only the prefixes that end in one of the three exchanged letters matter.
+  cases h with
+  | @xzy u v x y z hxy hyz =>
+    simp only [InvImage, reverse_append, reverse_cons, reverse_nil, nil_append, ← append_assoc]
+    refine Perm.isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
+    simp only [isLatticeWord_append_singleton, and_assoc, count_append, count_singleton, beq_iff_eq]
+    refine and_congr_right fun hv => and_congr_right fun hy => ?_
+    have hc := hv.count_succ_le
+    obtain - | x := x <;> obtain - | y := y <;> obtain - | z := z <;> grind
+  | @yxz u v x y z hxy hyz =>
+    simp only [InvImage, reverse_append, reverse_cons, reverse_nil, nil_append, ← append_assoc]
+    refine Perm.isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
+    simp only [isLatticeWord_append_singleton, and_assoc, count_append, count_singleton, beq_iff_eq]
+    refine and_congr_right fun hv => ?_
+    have hc := hv.count_succ_le
+    obtain - | x := x <;> obtain - | y := y <;> obtain - | z := z <;> grind
 
 end List
 
@@ -542,6 +570,30 @@ theorem _root_.List.KnuthEquiv.robinsonSchensted_fst_eq {u v : List α} (h : Knu
 theorem knuthEquiv_iff_robinsonSchensted_fst_eq {u v : List α} :
     KnuthEquiv u v ↔ (robinsonSchensted u).1 = (robinsonSchensted v).1 :=
   ⟨KnuthEquiv.robinsonSchensted_fst_eq, knuthEquiv_of_robinsonSchensted_fst_eq⟩
+
+/-- **Knuth equivalence is preserved by a monotone relabelling** `f` of the letters, as long as the
+letters of each fibre of `f` occur in weakly increasing order in one of the two words, and hence in
+both (`List.KnuthEquiv.pairwise_iff`). Without that condition it fails: `0 2 1` and `2 0 1` are
+Knuth equivalent, while `0 1 1` and `1 0 1` are not. -/
+theorem _root_.List.KnuthEquiv.map_of_pairwise {β : Type*} [PartialOrder β] {f : α → β}
+    (hf : Monotone f) {u v : List α} (hv : v.Pairwise fun a b => f a = f b → a ≤ b)
+    (h : KnuthEquiv u v) : KnuthEquiv (u.map f) (v.map f) := by
+  classical
+  -- The image of `f` is a chain, to which the comparison of insertion tableaux applies.
+  let : LinearOrder (Set.range f) := IsChain.linearOrder fun _ ⟨a, ha⟩ _ ⟨b, hb⟩ hne => by
+    subst ha hb
+    exact (le_total a b).imp (hf · |>.lt_of_ne hne) (hf · |>.lt_of_ne hne.symm)
+  let g : α → Set.range f := fun a => ⟨f a, a, rfl⟩
+  have hg : Monotone g := fun _ _ hab => hf hab
+  have hgv : v.Pairwise fun a b => g a = g b → a ≤ b :=
+    hv.imp fun hab he => hab (congrArg Subtype.val he)
+  have key : KnuthEquiv (u.map g) (v.map g) := by
+    rw [knuthEquiv_iff_robinsonSchensted_fst_eq,
+      robinsonSchensted_map hg ((h.pairwise_iff hg).mpr hgv), robinsonSchensted_map hg hgv,
+      h.robinsonSchensted_fst_eq]
+  have := key.map (f := Subtype.val) fun _ _ hab => hab
+  rw [map_map, map_map] at this
+  exact this
 
 /-- **The Knuth class of a tableau**: a word is Knuth equivalent to the reading word of a tableau
 exactly when that tableau is its insertion tableau. -/

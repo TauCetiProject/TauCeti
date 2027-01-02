@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Algebra.Group.Hom.Lift
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Int.Cast.Basic
@@ -125,13 +126,31 @@ theorem Finset.sum_pi_single_one_eq_card_filter {J : Type*} [DecidableEq ι]
     (s : Finset J) (x : J → ι) :
     ∑ j ∈ s, Pi.single (x j) (1 : ℕ) = fun i => (s.filter fun j => x j = i).card := by
   ext i
-  simp [Finset.sum_apply, Pi.single_apply, eq_comm, Finset.card_filter]
+  simp [Finset.sum_apply, Pi.single_apply, eq_comm]
 
 /-- The monomial with exponent vector `Pi.single i a` is the power `f i ^ a`. -/
 theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [CommMonoid M]
     (f : ι → M) (i : ι) (a : ℕ) : ∏ j, f j ^ Pi.single (M := fun _ ↦ ℕ) i a j = f i ^ a := by
   rw [prod_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
   simp
+
+/-- If `∑_j ∏_{i ≠ j} R i = ∏_i R i`, then `∏_i R i ^ a i`, for positive exponents, is the sum over
+`j` of the same product with `a j` lowered by one. -/
+theorem Finset.prod_pow_eq_sum_sub_single [DecidableEq ι] {K : Type*}
+    [CommSemiring K] {s : Finset ι} {R : ι → K}
+    (hR : ∑ j ∈ s, ∏ i ∈ s.erase j, R i = ∏ i ∈ s, R i) {a : ι → ℕ} (ha : ∀ i ∈ s, a i ≠ 0) :
+    ∏ i ∈ s, R i ^ a i = ∑ j ∈ s, ∏ i ∈ s, R i ^ (a - Pi.single j 1 : ι → ℕ) i := by
+  have h (j : ι) (hj : j ∈ s) : ∏ i ∈ s, R i ^ (a - Pi.single j 1 : ι → ℕ) i =
+      (∏ i ∈ s, R i ^ (a i - 1)) * ∏ i ∈ s.erase j, R i := by
+    rw [← mul_prod_erase _ _ hj, ← mul_prod_erase _ (fun i ↦ R i ^ (a i - 1))
+      hj, Pi.sub_apply, Pi.single_eq_same, mul_assoc, ← prod_mul_distrib]
+    congr 1
+    refine prod_congr rfl fun i hi ↦ ?_
+    rw [Pi.sub_apply, Pi.single_eq_of_ne (ne_of_mem_erase hi), tsub_zero,
+      pow_sub_one_mul (ha i (mem_of_mem_erase hi))]
+  rw [sum_congr rfl h]
+  rw [← mul_sum, hR, ← prod_mul_distrib]
+  exact prod_congr rfl fun i hi ↦ (pow_sub_one_mul (ha i hi) _).symm
 
 /-- Lowering the integer weight `χ i` by `c` lowers the weighted sum `∑ j, χ j g j` by `c g i`. -/
 theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R]

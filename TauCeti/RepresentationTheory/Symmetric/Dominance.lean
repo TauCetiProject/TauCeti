@@ -29,18 +29,18 @@ share a column of `t` and a row of `q`.  Swapping two such labels fixes `q`, and
 multiplication by the swap pairs the terms of `b_t · q` with opposite signs.  The pairs cancel
 even in characteristic two (`TauCeti.asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two`).
 
-Over `ℚ`, composing a Specht isomorphism `S^{lam} ≅ S^μ` with the inclusion `S^μ ↪ M^μ` gives
-an injective intertwining map `f : S^{lam} → M^μ` (`Specht/Distinctness.lean`).  Projection
-along an invariant complement extends `f` to `M^{lam}`.  In fact, `Specht/Dominance.lean` only
-needs the projection `e` of the tabloid `{t}` onto `S^{lam}`: it satisfies `b_t · e = e_t`,
-the polytabloid of `t`.  Thus `b_t · f e = f e_t ≠ 0`, so `lam` dominates `μ`.  Applying the
-same argument to the inverse isomorphism gives equality of the shapes.
+`Specht/Dominance.lean` applies the transposition criterion directly to the image of a
+polytabloid under an intertwiner `S^{lam} → M^μ`. If dominance fails, each tabloid is fixed by
+some column transposition, so each coefficient of this image equals its negative. Thus twice
+the intertwiner vanishes, even when the Specht module has no invariant complement.
 
 ## Main results
 
 * `TauCeti.dominates_of_youngBlock_colIndex_injective`: dominance from the row/column condition.
 * `TauCeti.dominates_of_forall_swap_smul_ne`: dominance from the absence of a column
   transposition fixing the tabloid.
+* `TauCeti.YoungTableau.coeff_eq_neg_of_swap_smul_eq_self`: a column-sign vector has
+  self-negating coefficient at a tabloid fixed by a column transposition.
 * `TauCeti.asAlgebraHom_columnAntisymmetrizer_single_eq_zero` and
   `TauCeti.dominates_of_asAlgebraHom_columnAntisymmetrizer_single_ne_zero`: sign cancellation
   and James's dominance lemma for a tabloid.
@@ -104,11 +104,26 @@ theorem dominates_of_forall_swap_smul_ne {lam : YoungDiagram} (t : YoungTableau 
     exact swap_mem_fiberSubgroup hr
   exact MulAction.mem_stabilizer_iff.mp hmem
 
+variable {R : Type*} [CommRing R]
+
+/-- If the column group of `t` acts on `v` by sign, the coefficient of any tabloid fixed by a
+column transposition equals its negative. The tabloid need not have the shape of `t`. -/
+theorem YoungTableau.coeff_eq_neg_of_swap_smul_eq_self {lam : YoungDiagram} (t : YoungTableau lam)
+    {μ : lam.card.Partition} {v : (permutationModule (R := R) μ).V}
+    (hv : ∀ q ∈ colSubgroup t, (permutationModule (R := R) μ).ρ q v =
+      ((Equiv.Perm.sign q : ℤ) : R) • v)
+    {x y : Fin lam.card} (hxy : x ≠ y) (hc : colIndex t x = colIndex t y)
+    {T : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ} (hfix : Equiv.swap x y • T = T) :
+    v.coeff T = -v.coeff T := by
+  have h : v.coeff ((Equiv.swap x y)⁻¹ • T) =
+      ((Equiv.Perm.sign (Equiv.swap x y) : ℤ) : R) * v.coeff T := by
+    rw [← Representation.coeff_ofMulAction, hv _ (swap_mem_colSubgroup hc),
+      MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+  simpa [Equiv.Perm.sign_swap hxy, hfix] using h
+
 /-! ## The column antisymmetrizer acting on a tabloid -/
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
-
-variable {R : Type*} [CommRing R]
 
 /-- Over every commutative ring, the column antisymmetrizer kills a tabloid fixed by any
 nonidentity column permutation, in particular by any odd column permutation. -/

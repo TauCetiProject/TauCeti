@@ -74,7 +74,8 @@ family of units is `C^n` and computes the iterated derivatives of the inverse of
 * `DifferentiableAt.of_clm_apply_of_isInvertible`: recover a differentiable vector curve from its
   image under a differentiable family of operators invertible at the evaluation point.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
-  is `C^n`; `ContinuousAt.ringInverse` is the continuous version, on any topological domain.
+  is `C^n`; `ContinuousAt.ringInverse` in `TauCeti.Topology.Algebra.IsOpenUnits` is the
+  continuous version, on any topological domain.
 * `TauCeti.iteratedDeriv_ringInverse_add_smul`: all derivatives of the ring inverse of an
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
@@ -508,13 +509,6 @@ theorem ContDiffAt.inverse {f : X → R} {x : X} (hf : ContDiffAt 𝕜 n f x)
   have hi := contDiffAt_ringInverse (n := n) 𝕜 u
   rw [hu] at hi
   exact hi.comp x hf
-
-/-- The ring inverse of a family continuous at a point where it takes a unit value is continuous
-there. -/
-theorem ContinuousAt.ringInverse {Y : Type*} [TopologicalSpace Y] {f : Y → R} {y : Y}
-    (hf : ContinuousAt f y) (hfy : IsUnit (f y)) :
-    ContinuousAt (fun y' => Ring.inverse (f y')) y :=
-  (NormedRing.inverse_continuousAt hfy.unit).comp_of_eq hf hfy.unit_spec.symm
 
 /-- The ring inverse of a `C^n` family of units is `C^n`. -/
 theorem ContDiff.inverse {f : X → R} (hf : ContDiff 𝕜 n f) (hfu : ∀ x, IsUnit (f x)) :

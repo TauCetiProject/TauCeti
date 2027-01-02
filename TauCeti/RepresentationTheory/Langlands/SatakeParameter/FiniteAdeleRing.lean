@@ -98,6 +98,13 @@ theorem congr_isConj (h : π.HasSatakeParameterAt v t) (ht : IsConj t t') :
     π.HasSatakeParameterAt v t' :=
   hasSatakeParameterAt_iff.2 ((hasSatakeParameterAt_iff.1 h).congr_isConj ht)
 
+/-- A semisimple matrix with the characteristic polynomial of a Satake parameter at a place is a
+Satake parameter there. -/
+theorem congr_charpoly (h : π.HasSatakeParameterAt v t)
+    (ht' : Module.End.IsSemisimple t'.val.mulVecLin) (ht : t.val.charpoly = t'.val.charpoly) :
+    π.HasSatakeParameterAt v t' :=
+  hasSatakeParameterAt_iff.2 ((hasSatakeParameterAt_iff.1 h).congr_charpoly ht' ht)
+
 /-- **The Satake parameter at a place and the central character.** If scalar matrices act on `π`
 through a character `ω` of the finite ideles and `π` has the Satake parameter `t` at `v`, then `ω`
 is trivial on the units at `v`, and `det t = ω(ϖ)` for every uniformizer `ϖ` at `v`. -/
@@ -123,6 +130,20 @@ theorem Equiv.hasSatakeParameterAt_iff
   rw [Representation.hasSatakeParameterAt_iff, Representation.hasSatakeParameterAt_iff,
     (e.res (FiniteAdeleRing.ofAdicCompletionGL F v)).hasSatakeParameter_iff]
 
+/-- A character `χ` of the finite ideles, as a representation of `GL₁(𝔸ᶠ)`, has the same Satake
+parameters at `v` as its restriction to `F_vˣ`, as a representation of `GL₁(F_v)`. -/
+theorem hasSatakeParameterAt_ofLinearCharacter_comp_det_iff
+    {χ : (FiniteAdeleRing O F)ˣ →* ℂˣ} {t : GL (Fin 1) ℂ} :
+    (ofLinearCharacter (χ.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameterAt v t ↔
+      (ofLinearCharacter ((χ.comp (FiniteAdeleRing.unitsOfAdicCompletion F v)).comp
+        (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameter
+          (v.adicCompletionIntegers F) t := by
+  have h : (χ.comp (GeneralLinearGroup.det (n := Fin 1))).comp
+      (FiniteAdeleRing.ofAdicCompletionGL F v) =
+        (χ.comp (FiniteAdeleRing.unitsOfAdicCompletion F v)).comp GeneralLinearGroup.det := by
+    ext; simp
+  rw [hasSatakeParameterAt_iff, ofLinearCharacter_comp, h]
+
 /-- **Satake parameters of a character at a place.** A character `χ` of the finite ideles, as a
 representation of `GL₁(𝔸ᶠ)`, has the Satake parameter `t` at `v` exactly if it is trivial on the
 units at `v` and `t = χ(ϖ)`, for any uniformizer `ϖ` at `v`. -/
@@ -135,12 +156,22 @@ theorem hasSatakeParameterAt_ofLinearCharacter_det_iff
         (Units.map (algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F) :
           v.adicCompletionIntegers F →* v.adicCompletion F) u)) = 1) ∧
         GeneralLinearGroup.det t = χ (FiniteAdeleRing.unitsOfAdicCompletion F v π) := by
-  have h : (χ.comp (GeneralLinearGroup.det (n := Fin 1))).comp
-      (FiniteAdeleRing.ofAdicCompletionGL F v) =
-        (χ.comp (FiniteAdeleRing.unitsOfAdicCompletion F v)).comp GeneralLinearGroup.det := by
-    ext; simp
-  rw [hasSatakeParameterAt_iff, ofLinearCharacter_comp, h,
+  rw [hasSatakeParameterAt_ofLinearCharacter_comp_det_iff,
     hasSatakeParameter_ofLinearCharacter_det_iff hϖ hπ]
   simp only [MonoidHom.comp_apply]
+
+/-- **Powers of a character that is unramified at a place**: if `χ` has the Satake parameter `s` at
+`v` as a representation of `GL₁(𝔸ᶠ)`, then `χ ^ k` has the Satake parameter `s ^ k` at `v`. -/
+theorem HasSatakeParameterAt.ofLinearCharacter_zpow
+    {χ : (FiniteAdeleRing O F)ˣ →* ℂˣ} {s : GL (Fin 1) ℂ}
+    (h : (ofLinearCharacter
+      (χ.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameterAt v s) (k : ℤ) :
+    (ofLinearCharacter
+      ((χ ^ k).comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameterAt v (s ^ k) := by
+  rw [hasSatakeParameterAt_ofLinearCharacter_comp_det_iff] at h ⊢
+  have h' : (χ ^ k).comp (FiniteAdeleRing.unitsOfAdicCompletion F v) =
+      χ.comp (FiniteAdeleRing.unitsOfAdicCompletion F v) ^ k := by
+    ext; simp
+  exact h' ▸ h.ofLinearCharacter_zpow k
 
 end Representation

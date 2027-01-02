@@ -18,7 +18,9 @@ Pythagoras bounds the norm of a finite sum of operators with pairwise orthogonal
 by the square root of the sum of their squared operator norms. In particular, a sum of
 `N` such operators of norm at most `C` has norm at most `√N * C`. Dually, an operator that
 preserves each subspace of an orthogonal family with dense algebraic sum is bounded by any
-nonnegative common bound on its blocks (`ContinuousLinearMap.opNorm_le_of_orthogonalFamily`).
+nonnegative common bound on its blocks (`ContinuousLinearMap.opNorm_le_of_orthogonalFamily`),
+and its operator norm is the supremum of the norms of its blocks
+(`ContinuousLinearMap.opNorm_eq_iSup_restrict_of_orthogonalFamily`).
 
 These estimates apply to the orthogonal-range pieces in projection averaging arguments.
 Neither the source nor the target needs to be complete.
@@ -113,6 +115,25 @@ theorem opNorm_le_of_orthogonalFamily {W : ι → Submodule 𝕜 H}
     exact Finset.sum_le_sum fun i _ ↦ by
       simpa [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) (hbound i _ (μ i).property) 2
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+
+/-- **The norm of a block-diagonal operator.** If an operator `T` maps each subspace `U i` of an
+orthogonal family with dense algebraic sum in `H` into itself, then its operator norm is the
+supremum of the operator norms of its restrictions to the blocks. The family may be infinite; over
+an empty family `H = 0`, and both sides vanish. -/
+theorem opNorm_eq_iSup_restrict_of_orthogonalFamily (T : H →L[𝕜] H) {U : ι → Submodule 𝕜 H}
+    (hU : OrthogonalFamily 𝕜 (fun i ↦ U i) fun i ↦ (U i).subtypeₗᵢ)
+    (hdense : (⨆ i, U i).topologicalClosure = ⊤) (hT : ∀ i, ∀ v ∈ U i, T v ∈ U i) :
+    ‖T‖ = ⨆ i, ‖T.restrict (hT i)‖ := by
+  have hres (i : ι) : ‖T.restrict (hT i)‖ ≤ ‖T‖ :=
+    opNorm_le_bound _ (norm_nonneg T) fun v ↦ by simpa using T.le_opNorm v
+  refine le_antisymm (opNorm_le_of_orthogonalFamily hU hdense hT
+    (Real.iSup_nonneg fun _ ↦ norm_nonneg _) fun i v hv ↦ ?_) (Real.iSup_le hres (norm_nonneg T))
+  calc ‖T v‖ = ‖T.restrict (hT i) ⟨v, hv⟩‖ := by
+        rw [← Submodule.norm_coe, ContinuousLinearMap.coe_restrict_apply]
+    _ ≤ ‖T.restrict (hT i)‖ * ‖v‖ := le_opNorm _ _
+    _ ≤ (⨆ i, ‖T.restrict (hT i)‖) * ‖v‖ := by
+      gcongr
+      exact le_ciSup (f := fun i ↦ ‖T.restrict (hT i)‖) ⟨‖T‖, Set.forall_mem_range.2 hres⟩ i
 
 end InvariantDecomposition
 

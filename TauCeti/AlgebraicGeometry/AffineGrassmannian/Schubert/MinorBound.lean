@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
-import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Lattices with bounded minors in the lattice functor of `GL_n`
@@ -136,25 +135,11 @@ theorem map_smul_mem_minorBoundedLatticeSubfunctor_iff (g : GL (Fin n) A⟦X⟧)
       (hΛ : Λ ∈ (minorBoundedLatticeSubfunctor R n μ).obj A) :
       GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ ∈
         (minorBoundedLatticeSubfunctor R n μ).obj A := by
-    refine ⟨fun r m hm f v hv ↦ ?_, mem_detSpan_GL_smul.mpr ?_⟩
-    · -- The columns of the minor are `A⟦X⟧`-combinations of columns of vectors of `Λ`.
-      let w a := ((GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g)⁻¹ : GL (Fin n) A⸨X⸩).val *ᵥ v a
-      have hw a : v a = (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g).val *ᵥ w a := by
-        rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-      rw [← det_transpose, LaurentSeries.mem_lattice_iff_mem_span_singleton]
-      refine det_mem_of_mem_span (S := A⟦X⟧) (s := Set.range fun j a ↦ w a j)
-        (fun a ↦ LinearMap.proj a) (v := fun b a ↦ v a (f b)) (fun b ↦ ?_) fun u hu ↦ ?_
-      · have : (fun a ↦ v a (f b)) = ∑ j, g.val (f b) j • fun a ↦ w a j := by
-          ext1 a
-          simp [hw a, mulVec, dotProduct, Algebra.smul_def]
-        rw [this]
-        exact sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-      · choose f' hf' using hu
-        obtain rfl : u = _ := (funext hf').symm
-        rw [← LaurentSeries.mem_lattice_iff_mem_span_singleton, ← det_transpose]
-        exact hΛ.1 r m hm f' w fun a ↦ mem_GL_smul.mp (hv a)
-    · rw [← map_inv, GeneralLinearGroup.map_det]
-      exact Submodule.smul_mem _ _ hΛ.2
+    refine ⟨fun r m hm f v hv ↦ ?_, by rw [detSpan_map_smul]; exact hΛ.2⟩
+    rw [LaurentSeries.mem_lattice_iff_mem_span_singleton]
+    refine minorSpan_map_smul_le (fun f ↦ minorSpan_le.mpr fun w hw ↦ ?_) g f
+      (det_mem_minorSpan hv f)
+    exact LaurentSeries.mem_lattice_iff_mem_span_singleton.mp (hΛ.1 r m hm f w hw)
   refine ⟨fun h ↦ ?_, key g⟩
   simpa using key g⁻¹ h
 
@@ -164,29 +149,13 @@ theorem diagonal_mem_minorBoundedLatticeSubfunctor (h : Majorizes ν μ) :
     diagonal ν (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧)) ∈
       (minorBoundedLatticeSubfunctor R n μ).obj A := by
   refine minorBoundedLatticeSubfunctor_mono h _ ⟨fun r m hm f v hv ↦ ?_, ?_⟩
-  · by_cases hf : Function.Injective f
-    · simp only [mem_diagonal] at hv
-      choose p hp using hv
-      have hM : (of fun a b ↦ v a (f b)) =
-          (algebraMap A⟦X⟧ A⸨X⸩).mapMatrix (of fun a b ↦ p a (f b)) *
-            Matrix.diagonal fun b ↦ HahnSeries.single (ν (f b)) (1 : A) := by
-        ext1 a b
-        simp [hp, mul_comm]
-      rw [hM, det_mul, det_diagonal, ← RingHom.map_det, HahnSeries.prod_single,
-        prod_const_one, ← zero_add m]
-      exact LaurentSeries.mul_mem_lattice (LaurentSeries.coe_powerSeries_mem_lattice_zero _)
-        (LaurentSeries.single_mem_lattice ((hm (univ.map ⟨f, hf⟩) (by simp)).trans_eq
-          (sum_map _ _ _)) 1)
-    · obtain ⟨b, b', hb, hne⟩ := Function.not_injective_iff.mp hf
-      rw [det_zero_of_column_eq hne fun a ↦ by simp [hb]]
-      exact zero_mem _
-  · have hM : of (fun a ↦ Pi.single a (HahnSeries.single (ν a) (1 : A))) =
-        Matrix.diagonal fun a ↦ HahnSeries.single (ν a) 1 := by
-      ext1 a b
-      simp [Matrix.diagonal_apply, Pi.single_apply, eq_comm]
-    rw [← prod_const_one (M := A) (s := (univ : Finset (Fin n))), ← HahnSeries.prod_single,
-      ← det_diagonal, ← hM]
-    exact det_mem_detSpan fun a ↦ single_mem_diagonal_X ν a
+  · rw [LaurentSeries.mem_lattice_iff_mem_span_singleton, ← LaurentSeries.val_unitX_zpow,
+      ← LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX]
+    exact (hasRelativePosition_standard_diagonal _ _).minorSpan_le_span_singleton_zpow
+      (by simpa using hm) f (det_mem_minorSpan hv f)
+  · rw [detSpan_diagonal, LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX,
+      LaurentSeries.val_unitX_zpow]
+    exact Submodule.mem_span_singleton_self _
 
 section Field
 
@@ -206,26 +175,25 @@ private theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunc
   have key (s : Finset (Fin n)) (m : ℤ)
       (hm : ∀ t : Finset (Fin n), #t = #s → m ≤ ∑ i ∈ t, μ i) : m ≤ ∑ i ∈ s, ν i := by
     let e := s.equivFin.symm
-    have h := h.1 #s m hm (fun b ↦ e b)
-      (fun a ↦ Pi.single (e a : Fin n) (HahnSeries.single (ν (e a)) 1)) fun a ↦
-        single_mem_diagonal_X ν (e a)
-    have hM : (of fun a b ↦ (Pi.single (e a : Fin n) (HahnSeries.single (ν (e a)) (1 : k)) :
-        Fin n → k⸨X⸩) (e b)) = Matrix.diagonal fun a ↦ HahnSeries.single (ν (e a)) 1 := by
-      ext1 a b
-      simp [Matrix.diagonal_apply, Pi.single_apply, eq_comm]
-    rw [hM, det_diagonal, HahnSeries.prod_single, prod_const_one,
-      LaurentSeries.single_mem_lattice_iff,
-      Equiv.sum_comp e fun i ↦ ν i, sum_coe_sort s ν] at h
-    exact h.resolve_left one_ne_zero
+    have he : Function.Injective fun b ↦ (e b : Fin n) := Subtype.val_injective.comp e.injective
+    have h : minorSpan (diagonal (K := k⸨X⸩) ν
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : k⟦X⟧))) (fun b ↦ (e b : Fin n)) ≤
+          Submodule.span k⟦X⟧ {HahnSeries.single m 1} :=
+      minorSpan_le.mpr fun v hv ↦
+        LaurentSeries.mem_lattice_iff_mem_span_singleton.mp (h.1 #s m hm _ v hv)
+    rw [minorSpan_diagonal _ _ he, Submodule.span_singleton_le_iff_mem,
+      LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX, LaurentSeries.val_unitX_zpow,
+      ← LaurentSeries.mem_lattice_iff_mem_span_singleton] at h
+    have hsum : ∑ b, ν (e b) = ∑ i ∈ s, ν i := (e.sum_comp fun i ↦ ν i).trans (sum_coe_sort s ν)
+    exact hsum ▸ (LaurentSeries.single_mem_lattice_iff.mp h).resolve_left one_ne_zero
   have hdet := LaurentSeries.mem_lattice_iff_mem_span_singleton.mpr <|
     (detSpan_of_mem_minorBoundedLatticeSubfunctor (R := R) (A := .of R k)
       (diagonal_mem_minorBoundedLatticeSubfunctor (.refl ν))).le h.2
   refine majorizes_iff_forall_exists_sum_le.mpr ⟨le_antisymm ?_ ?_, fun s ↦ ?_⟩
   · simpa [LaurentSeries.single_mem_lattice_iff] using hdet
   · exact key univ _ fun t ht ↦ by rw [(card_eq_iff_eq_univ t).mp (by simpa using ht)]
-  · obtain ⟨t, ht, hle⟩ := exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, μ i)
-      ⟨s, by simp⟩
-    exact ⟨t, by simpa using ht, key s _ fun t' ht' ↦ hle t' (by simpa using ht')⟩
+  · obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le μ s
+    exact ⟨t, ht, key s _ hle⟩
 
 end Field
 

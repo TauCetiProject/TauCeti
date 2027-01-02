@@ -267,9 +267,9 @@ private theorem associated_root_sub_cyclotomicTransition_root_pow_totient_int (h
   have hprim : IsPrimitiveRoot (α ^ (p - 1)) (p ^ (m.factorization p + 1)) :=
     hα.pow_of_coprime _
       (((Nat.coprime_self_sub_left hp.one_le).mpr (Nat.coprime_one_left p)).pow_right _)
-  rw [hc, mul_pow, ← neg_sub]
+  rw [hc, mul_pow]
   exact (associated_unit_mul_left _ _ ((isUnit_root_adjoinRoot_cyclotomic ℤ (p * m)).pow _)).trans
-    ((Associated.refl _).neg_left.pow_pow.trans hprim.associated_sub_one_pow_totient_prime_pow)
+    hprim.associated_one_sub_pow_totient_prime_pow
 
 variable (B)
 

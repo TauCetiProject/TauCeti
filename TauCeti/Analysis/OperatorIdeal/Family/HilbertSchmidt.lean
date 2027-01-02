@@ -39,6 +39,8 @@ in particular its normed carriers are complete.
   Hilbert–Schmidt norm vanishes only at `0`.
 * `TauCeti.OperatorIdealFamily.hasSum_sigma_mul_sq_norm_apply`: a series `∑ᵢ cᵢ ‖Tᵢ‖²` of squared
   Hilbert–Schmidt norms as a series over the columns of all `Tᵢ`.
+* `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_of_finiteDimensional`: operators
+  with a finite-dimensional source are Hilbert–Schmidt.
 * `TauCeti.OperatorIdealFamily.rankOne_mem_hilbertSchmidt`: rank-one operators are
   Hilbert–Schmidt.
 * `TauCeti.OperatorIdealFamily.adjoint_mem_hilbertSchmidt`: the adjoint of a Hilbert–Schmidt
@@ -144,6 +146,13 @@ theorem hasSum_sigma_mul_sq_norm_apply {ι : Type*} {κ : ι → Type*} {E : ι 
   have hs : Summable fun p : Σ i, κ i ↦ c p.1 * (‖T p.1 (b p.1 p.2)‖ : 𝕜) ^ 2 :=
     .of_norm (by simpa using hsum)
   exact h.sigma_of_hasSum (hcol c fun _ ↦ id) hs
+
+/-- An operator with a finite-dimensional source is Hilbert–Schmidt. -/
+theorem mem_finiteSubmodule_hilbertSchmidt_of_finiteDimensional [FiniteDimensional 𝕜 E]
+    (T : E →L[𝕜] F) :
+    T ∈ ((hilbertSchmidt.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  exact (mem_finiteSubmodule_hilbertSchmidt_iff T b).2 (T.hilbertSchmidtEnergy_ne_top b)
 
 /-- Rank-one operators are Hilbert–Schmidt. -/
 theorem rankOne_mem_hilbertSchmidt (x : F) (y : E) :

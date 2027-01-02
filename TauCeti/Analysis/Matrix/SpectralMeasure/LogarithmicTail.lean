@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
-import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.Analysis.Real.Sum.InvSqrt
 
 /-!
 # Logarithmic tails of singular-value measures

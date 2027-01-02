@@ -132,6 +132,15 @@ theorem puncturedDiscToInterval_puncturedDiscRestrict (h : r' ≤ r) (hs : 0 < s
       puncturedDiscToInterval hs hst (htr.trans h) x := by
   simp [puncturedDiscRestrict]
 
+/-- Restricting a vector of functions to a smaller punctured disc and then to an annulus restricts
+it to the annulus. -/
+@[simp]
+theorem puncturedDiscToInterval_comp_puncturedDiscRestrict_comp {κ : Type*} (h : r' ≤ r)
+    (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r') (y : κ → D r) :
+    puncturedDiscToInterval hs hst htr ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
+      puncturedDiscToInterval hs hst (htr.trans h) ∘ y :=
+  funext fun k ↦ puncturedDiscToInterval_puncturedDiscRestrict h hs hst htr (y k)
+
 @[fun_prop]
 theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
     Continuous (puncturedDiscRestrict hpow hπ hc h) :=
@@ -241,6 +250,19 @@ theorem puncturedDiscToInterval_puncturedDiscFrobenius (hs : 0 < s) (hst : s ≤
   rw [← intervalRingRestrict_puncturedDiscToInterval hs (hst.trans htr) le_rfl le_rfl hst htr,
     puncturedDiscToInterval_puncturedDiscFrobenius_aux,
     intervalRingRestrict_intervalRingFrobenius, intervalRingRestrict_puncturedDiscToInterval]
+
+/-- **The Frobenius preserves the norms of vectors of functions on annuli**: the maximum norm of
+`φ(y)` on the annulus with exponents in `[s, t]` is that of `y` on the one with exponents in
+`[q s, q t]`. -/
+@[simp]
+theorem norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp {κ : Type*} [Fintype κ]
+    (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) (y : κ → D (q * r)) :
+    ‖puncturedDiscToInterval hs hst htr ∘ puncturedDiscFrobenius hpow hπ hc r ∘ y‖ =
+      ‖puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
+        (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _))
+        (mul_le_mul_of_nonneg_left htr (Nat.cast_nonneg _)) ∘ y‖ := by
+  simp only [Pi.norm_def, Function.comp_apply, puncturedDiscToInterval_puncturedDiscFrobenius]
+  exact congrArg _ (Finset.sup_congr rfl fun k _ ↦ NNReal.eq (norm_intervalRingFrobenius _))
 
 @[fun_prop]
 theorem continuous_puncturedDiscFrobenius :

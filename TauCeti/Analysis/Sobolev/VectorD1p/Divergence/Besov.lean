@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.VectorD1p.Divergence.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.ChangeOfBump
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
 import TauCeti.MeasureTheory.Function.Lp.Basic
 

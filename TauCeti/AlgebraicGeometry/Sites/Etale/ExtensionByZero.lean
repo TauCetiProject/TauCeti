@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Point.Comap
+import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
+import TauCeti.CategoryTheory.Adjunction.IsZero
 
 /-!
 # Extension by zero on the small étale site
@@ -53,7 +55,7 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé IV, §11.3.
-* The Stacks Project, Section 59.70, Extension by zero (tag 03S3).
+* The Stacks Project, Section 59.70, Extension by zero (tag 03S2).
 -/
 
 public section
@@ -163,17 +165,17 @@ noncomputable def smallEtaleExtensionByZeroCompSmallEtalePullbackIso :
   Functor.sheafPullbackComp' j.smallEtaleMapCompSmallEtaleBaseChangeIso A _ _ _ ≪≫
     Functor.sheafPullbackId' (Iso.refl _) A _
 
-/-- The unit `F ⟶ j^* j_! F` of `j_! ⊣ j^*` is an isomorphism for an étale monomorphism `j`. -/
-instance isIso_smallEtaleExtensionByZeroAdjunction_unit :
-    IsIso (j.smallEtaleExtensionByZeroAdjunction A).unit :=
-  (j.smallEtaleExtensionByZeroAdjunction A).isIso_unit_of_iso
-    (j.smallEtaleExtensionByZeroCompSmallEtalePullbackIso A)
-
 /-- **Extension by zero is fully faithful** along an étale monomorphism `j`. -/
 noncomputable def fullyFaithfulSmallEtaleExtensionByZero :
     (j.smallEtaleExtensionByZero A).FullyFaithful :=
   (j.smallEtaleExtensionByZeroAdjunction A).fullyFaithfulLOfCompIsoId
     (j.smallEtaleExtensionByZeroCompSmallEtalePullbackIso A)
+
+instance full_smallEtaleExtensionByZero : (j.smallEtaleExtensionByZero A).Full :=
+  (j.fullyFaithfulSmallEtaleExtensionByZero A).full
+
+instance faithful_smallEtaleExtensionByZero : (j.smallEtaleExtensionByZero A).Faithful :=
+  (j.fullyFaithfulSmallEtaleExtensionByZero A).faithful
 
 end Restriction
 
@@ -187,27 +189,16 @@ theorem shortExact_map_smallEtaleExtensionByZero {Λ : Type u} [Ring Λ]
 
 end Mono
 
-/-- **Extension by zero vanishes off the image.** For an étale `j : X ⟶ Y` and a morphism
-`g : Z ⟶ Y` whose image is disjoint from the image of `j`, the pullback along `g` of the extension
-by zero `j_! F` of an étale sheaf of `Λ`-modules is zero: all its stalks vanish. -/
-theorem isZero_smallEtalePullback_smallEtaleExtensionByZero_obj {Z : Scheme.{u}} (g : Z ⟶ Y)
-    (hg : Disjoint (Set.range g) (Set.range j)) {Λ : Type u} [Ring Λ]
-    [(j.smallEtaleMap.sheafPushforwardContinuous (ModuleCat.{u} Λ) (smallEtaleTopology X)
+/-- **Extension by zero vanishes off the image.** If the images of `i` and of the étale morphism `j`
+are disjoint, then `i^* j_! = 0`, for coefficients in any category with zero morphisms. -/
+theorem isZero_smallEtalePullback_smallEtaleExtensionByZero_obj {Z : Scheme.{u}} (i : Z ⟶ Y)
+    (hij : Disjoint (Set.range i) (Set.range j)) {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [(i.smallEtalePushforward A).IsRightAdjoint]
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
       (smallEtaleTopology Y)).IsRightAdjoint]
-    (F : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :
-    IsZero ((g.smallEtalePullback (ModuleCat.{u} Λ)).obj
-      ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).obj F)) := by
-  set G := (g.smallEtalePullback (ModuleCat.{u} Λ)).obj
-    ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).obj F)
-  have hG (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ Z) :
-      IsZero ((TauCeti.AlgebraicGeometry.Scheme.etaleStalk Λ s).obj G) :=
-    IsZero.of_iso (j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range _
-        (fun hs ↦ Set.disjoint_left.mp hg ⟨s default, rfl⟩
-          ((Scheme.Hom.comp_apply s g default).symm ▸ hs)) F)
-      ((g.smallEtalePullbackCompEtaleStalkIso Λ s).app _)
-  have : IsIso (0 : G ⟶ G) :=
-    TauCeti.AlgebraicGeometry.Scheme.isIso_of_forall_isIso_etaleStalk _ fun Ω _ _ s ↦
-      (hG Ω s).isIso (hG Ω s) _
-  exact ((isIsoZero_iff_source_target_isZero G G).mp this).1
+    (F : Sheaf (smallEtaleTopology X) A) :
+    IsZero ((i.smallEtalePullback A).obj ((j.smallEtaleExtensionByZero A).obj F)) :=
+  (j.smallEtaleExtensionByZeroAdjunction A).isZero_comp_left_obj (i.smallEtaleAdjunction A)
+    (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij) F
 
 end AlgebraicGeometry.Scheme.Hom

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 
 /-!
 # Smooth maps are dense in the `C^N` maps
@@ -141,9 +142,9 @@ private theorem smul_mem_closure_setOf_contMDiff_of_subset_chart [SigmaCompactSp
   -- A `C^N` map `h₀ : E → F` which is `f` read in the chart near the image of the support of `ψ`.
   have hsrc : tsupport ψ ⊆ (extChartAt I x).source := by rwa [extChartAt_source]
   have hL : IsCompact (extChartAt I x '' tsupport ψ) :=
-    hψc.isCompact.image_of_continuousOn ((continuousOn_extChartAt x).mono hsrc)
+    (chartAt H x).isCompact_extend_image hψc.isCompact hψx
   have hLT : extChartAt I x '' tsupport ψ ⊆ (extChartAt I x).target :=
-    image_subset_iff.2 fun y hy ↦ (extChartAt I x).map_source (hsrc hy)
+    (chartAt H x).extend_image_subset_target hψx
   have hfT : ContDiffOn ℝ N (f ∘ (extChartAt I x).symm) (extChartAt I x).target :=
     (f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn
   obtain ⟨h₀, hh₀, -, -, -, hh₀eq⟩ :=

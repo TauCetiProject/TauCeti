@@ -28,9 +28,8 @@ The fixed space at that level may itself be infinite-dimensional.
 The stable submodules are closed under sums and intersections of arbitrary families, and the
 additional action passes to the quotient by a stable submodule.
 
-The occurrence condition is invariant under a bijective joint intertwiner of the
-candidate. A joint subquotient of a smooth ambient representation is smooth,
-even when the ambient representation fails the compact multiplicity test.
+A joint subquotient of a smooth ambient representation is smooth, even when the ambient
+representation fails the compact multiplicity test.
 
 Every monoid acts trivially on a trivial `(𝔤, K)`-module
 (`TauCeti.GKModule.CommutingAction.trivial`).
@@ -517,13 +516,6 @@ theorem isIntertwiningMap_inverse (q : N.Hom P)
   exact Function.Semiconj.inverse_left (hq.isIntertwining_gkModuleHom g)
     (q.inverse_apply_apply hb) (q.apply_inverse_apply hb)
 
-/-- Changing the candidate by a bijective joint intertwiner preserves occurrence. -/
-theorem isSubquotientOf_iff_of_bijective (q : N.Hom P)
-    (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
-    (hb : Function.Bijective q) : B.IsSubquotientOf A ↔ C.IsSubquotientOf A := by
-  exact ⟨fun h ↦ h.of_surjective q hq hb.2, fun h ↦
-    h.of_surjective (q.inverse hb) (isIntertwiningMap_inverse q hq hb) (q.inverse_bijective hb).2⟩
-
 /-- A joint embedding exhibits its source as a subquotient of its target. -/
 theorem isSubquotientOf_of_injective (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
@@ -911,26 +903,6 @@ theorem IsAdmissible.of_injective (hC : C.IsAdmissible) (q : N.Hom P)
     (invariantsMap q hq J.toSubgroup).toIntertwiningMap
   rw [Hom.coe_toIntertwiningMap]
   exact invariantsMap_injective q hq _ hi
-
-/-- Being an irreducible admissible subquotient depends only on the joint
-isomorphism class of the candidate. -/
-theorem isIrreducibleAdmissibleSubquotientOf_iff_of_bijective (q : N.Hom P)
-    (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
-    (hb : Function.Bijective q) :
-    B.IsIrreducibleAdmissibleSubquotientOf A ↔ C.IsIrreducibleAdmissibleSubquotientOf A := by
-  have ht := isIntertwiningMap_inverse q hq hb
-  have ht' := q.inverse_bijective hb
-  constructor
-  · rintro ⟨hi, ha, ho⟩
-    have : Nontrivial W := hi.nontrivial
-    have : Nontrivial D := hb.1.nontrivial
-    exact ⟨hi.of_surjective q hq hb.2, ha.of_injective (q.inverse hb) ht ht'.1,
-      ho.of_surjective q hq hb.2⟩
-  · rintro ⟨hi, ha, ho⟩
-    have : Nontrivial D := hi.nontrivial
-    have : Nontrivial W := ht'.1.nontrivial
-    exact ⟨hi.of_surjective (q.inverse hb) ht ht'.2, ha.of_injective q hq hb.1,
-      ho.of_surjective (q.inverse hb) ht ht'.2⟩
 
 end Group
 

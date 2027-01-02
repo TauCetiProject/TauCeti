@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.ULift
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+
 /-!
 # Tensor products over a noncommutative algebra
 
@@ -24,7 +26,8 @@ construction for tensoring bimodules and differential graded modules. It is not 
 derived tensor product.
 
 When both ground actions come from `A`, `BalancedTensorProduct.liftAddHom` also
-descends balanced biadditive maps to targets without a ground action.
+descends balanced biadditive maps to targets without a ground action. Its inverse is
+`BalancedTensorProduct.curryAddHom`.
 
 The maps `mapAlong` and equivalences `congrAlong` allow the balancing ring to change.
 The two factor maps intertwine their actions along a common function on scalars,
@@ -197,6 +200,13 @@ theorem induction_on {P : BalancedTensorProduct k A M N → Prop}
 
 variable {k A}
 
+/-- Every element of a balanced tensor product is a finite sum of pure tensors. -/
+theorem exists_sum_tmul_eq (z : BalancedTensorProduct k A M N) :
+    ∃ (n : ℕ) (x : Fin n → M) (y : Fin n → N), z = ∑ j, tmul k A (x j) (y j) := by
+  obtain ⟨z, rfl⟩ := mkQ_surjective k A z
+  obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq z
+  exact ⟨n, x, y, by simp only [map_sum, mkQ_tmul]⟩
+
 /-- Linear maps out of a balanced tensor product agree if they agree on pure tensors. -/
 @[ext high]
 theorem hom_ext {P : Type*} [AddCommMonoid P] [Module k P]
@@ -212,6 +222,16 @@ theorem addHom_ext {P : Type*} [AddMonoid P] {f g : BalancedTensorProduct k A M 
   AddMonoidHom.ext fun x ↦ induction_on k A x h fun u v hu hv ↦ by rw [map_add, map_add, hu, hv]
 
 section Additive
+
+/-- An additive map out of `M ⊗_A N` as a biadditive map on `M × N`. -/
+def curryAddHom {P : Type*} [AddCommMonoid P] (χ : BalancedTensorProduct k A M N →+ P) :
+    M →+ N →+ P :=
+  (LinearMap.toAddMonoidHom'.comp (mk k A).toAddMonoidHom).compr₂ χ
+
+@[simp]
+theorem curryAddHom_apply {P : Type*} [AddCommMonoid P] (χ : BalancedTensorProduct k A M N →+ P)
+    (m : M) (n : N) : curryAddHom χ m n = χ (tmul k A m n) :=
+  congrArg χ (mk_apply k A m n)
 
 variable {P : Type*} [AddCommMonoid P] [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k A N]
 
@@ -238,6 +258,18 @@ def liftAddHom (f : M →+ N →+ P) (hf : ∀ (a : A) m n, f (op a • m) n = f
 theorem liftAddHom_tmul (f : M →+ N →+ P)
     (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) (m : M) (n : N) :
     liftAddHom f hf (tmul k A m n) = f m n := (rfl)
+
+@[simp]
+theorem liftAddHom_curryAddHom (χ : BalancedTensorProduct k A M N →+ P)
+    (h : ∀ (a : A) m n, curryAddHom χ (op a • m) n = curryAddHom χ m (a • n)) :
+    liftAddHom (curryAddHom χ) h = χ :=
+  addHom_ext fun m n ↦ by rw [liftAddHom_tmul, curryAddHom_apply]
+
+@[simp]
+theorem curryAddHom_liftAddHom (f : M →+ N →+ P)
+    (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) :
+    curryAddHom (liftAddHom (k := k) f hf) = f :=
+  AddMonoidHom.ext fun m ↦ AddMonoidHom.ext fun n ↦ by rw [curryAddHom_apply, liftAddHom_tmul]
 
 end Additive
 

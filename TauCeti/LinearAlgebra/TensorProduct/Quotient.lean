@@ -104,6 +104,8 @@ relations, for instance the rationalisation of a module over an integral group r
 * `TensorProduct.surjective_piRight_comp_mkSemilinear` and
   `TensorProduct.exact_smul_piRight_comp_mkSemilinear`: the reduction `x ↦ (1 ⊗ x_i)_i` of a finite
   product `Π i, M i` modulo an ideal is onto, and modulo `(r)` its kernel is `r` times the product.
+* `TensorProduct.ker_smul_top_le_ker_mk_one`: for an `R`-algebra `S` and `I` the kernel of
+  `R → S`, the map `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` kills `I • M`.
 * `TensorProduct.ker_mk_one_of_surjective`: if `R → S` is surjective with kernel `I`, then
   `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` has kernel `I M`.
 * `TensorProduct.mk_one_bijective_of_ker_le_annihilator`: if `R → S` is surjective and its
@@ -346,6 +348,15 @@ theorem quotientComapEquivOfSupEqTop_map_mkQ (z : M ⊗[R] N) :
   | add x y hx hy => simp [hx, hy]
 
 end ComapQuotient
+
+/-- For an `R`-algebra `S` and `I` the kernel of `R → S`, the kernel of `x ↦ 1 ⊗ x` from `M` to
+`S ⊗[R] M` contains `I • M`. If `R → S` is surjective, the two are equal
+(`TensorProduct.ker_mk_one_of_surjective`). -/
+theorem ker_smul_top_le_ker_mk_one {S : Type*} [Semiring S] [Algebra R S] :
+    RingHom.ker (algebraMap R S) • (⊤ : Submodule R M) ≤ LinearMap.ker (mk R S M 1) :=
+  Submodule.smul_le.2 fun i hi m _ ↦ by
+    rw [LinearMap.mem_ker, mk_apply, ← smul_tmul, ← Algebra.algebraMap_eq_smul_one,
+      RingHom.mem_ker.1 hi, zero_tmul]
 
 /-- **Base change along a surjective ring map.** If `R → S` is surjective with kernel `I`, then
 `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` has kernel `I M`: writing `S = R ⧸ I`, the tensor product is

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Entropy
 public import TauCeti.LinearAlgebra.Matrix.Trace.RankOne
+import TauCeti.Analysis.Matrix.Entropy.MutualInformation
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -121,7 +122,8 @@ private theorem PosSemidef.vonNeumannEntropy_partialTraceRight_le {ρ : Matrix (
   have hsub := PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft
     (ρ := (reindex e e P).partialTraceLeft)
     (hP ▸ (posSemidef_vecMulVec_self_star _).partialTraceLeft)
-    (by rw [trace_partialTraceLeft, trace_reindex_self, ← trace_partialTraceRight, hu, htr])
+    (by rw [trace_partialTraceLeft, trace_reindex_self, ← trace_partialTraceRight, hu, htr,
+      RCLike.one_re])
   -- The complementary reductions of `u uᴴ` to `ι` and `κ × μ`, and to `ι × κ` and `μ`, have equal
   -- entropies.
   rwa [partialTraceRight_partialTraceLeft_reindex_prodAssoc,

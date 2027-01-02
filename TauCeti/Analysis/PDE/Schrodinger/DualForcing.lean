@@ -709,6 +709,24 @@ theorem eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL_of_forall_inner
     simp only [u]
     ring
 
+/-- **The retarded integral vanishes at the initial time.** Under the hypotheses of
+`TauCeti.inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL`, for a measurable set of
+nonnegative times `I ⊆ [0, ∞)` and every `Φ ∈ L^{p₁}(I; L^{r₁'})`,
+`schrodingerRetardedL p₁ r₁' I Φ 0 = 0`. So `t ↦ S(t) f - i schrodingerRetardedL p₁ r₁' I Φ t`
+takes the initial value `f` at `t = 0`. -/
+theorem schrodingerRetardedL_apply_zero (hE : 0 < Module.finrank ℝ E) (hq₁ : 2 ≤ q₁)
+    (hn₁ : q₁ = 2 → 2 < Module.finrank ℝ E)
+    (hqr₁ : 2 * (q₁⁻¹).toReal + Module.finrank ℝ E * (r₁⁻¹).toReal = Module.finrank ℝ E / 2)
+    (hI : MeasurableSet I) (hI0 : I ⊆ Ici 0)
+    (Φ : Lp (Lp ℂ r₁' (volume : Measure E)) p₁ (volume.restrict I)) :
+    schrodingerRetardedL p₁ r₁' I Φ 0 = 0 := by
+  -- The zero curve solves the weak formulation at the single time `0`, so it agrees there with
+  -- the solution from the initial value `0`.
+  have h := eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL_of_forall_inner_toLp_eq
+    hE hq₁ hn₁ hqr₁ hI hI0 (T₀ := 0) 0 Φ (v := fun _ ↦ 0) continuousOn_const
+    (fun φ t ht ↦ by simp [le_antisymm ht.2 ht.1]) ⟨le_rfl, le_rfl⟩
+  simpa using h
+
 end Estimates
 
 

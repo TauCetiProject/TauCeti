@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Defs
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsRealClosed.Basic
-public import TauCeti.FieldTheory.IsCi.Basic
+public import Mathlib.RingTheory.Localization.Defs
+public import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.QuadraticAlgebra.BaseChange
 import Mathlib.RingTheory.DedekindDomain.Instances
 import TauCeti.Algebra.Algebra.Hom
@@ -22,12 +24,14 @@ import TauCeti.RingTheory.MvPolynomial.CommonZero
 import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 
 /-!
-# Rational function fields over an algebraically closed field are `C_n`
+# Systems of polynomials over rational function fields over an algebraically closed field
 
 Let `K` be an algebraically closed field and `F = K(x₁, …, xₙ)`. A finite system of polynomials
 `p_j` over `F` without constant term, in more than `∑ (deg p_j) ^ n` variables, has a nonzero
-common zero over `F`. For one homogeneous polynomial this says that `F` is a `C_n` field, the case
-of the Tsen–Lang theorem for purely transcendental extensions of algebraically closed fields.
+common zero over `F`. For one homogeneous polynomial this says that `F` is a `C_n` field, which is
+also the case `i = 0` of the Tsen–Lang theorem `TauCeti.IsCi.of_isFractionRing` in
+`TauCeti.FieldTheory.IsCi.TsenLang`. Here the polynomials may have different degrees and need not
+be homogeneous.
 
 The proof counts coefficients. Clear denominators, so that the coefficients of the `p_j` are
 polynomials in `x₁, …, xₙ`, of degree at most `c` in each variable. Look for a zero whose `N`
@@ -51,7 +55,6 @@ in real and imaginary parts, which are elements of `F`.
   common zero.
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_isLocalization`: the statement on systems over a
   localization of `K[x₁, …, xₙ]` at a submonoid of non-zero-divisors.
-* `TauCeti.isCi_natCard_of_isFractionRing`: the field `K(x₁, …, xₙ)` is `C_n`.
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra`: the statement on systems over
   `F ⊕ iF`, for `R` real closed and `F` a localization of `R[x₁, …, xₙ]` at a submonoid of
   non-zero-divisors.
@@ -195,21 +198,6 @@ theorem exists_ne_zero_forall_eval_eq_zero_of_isLocalization {F : Type*} [CommRi
   have hwj := map_eval (algebraMap _ F) w (q j)
   simp only [hw0 j hj, hq j hj, map_zero, map_mul, eval_C] at hwj
   exact (IsLocalization.map_units F ⟨a, ha⟩).mul_right_eq_zero.mp hwj.symm
-
-variable (σ) (F : Type*) [Field F] [Algebra (MvPolynomial σ K) F]
-  [IsFractionRing (MvPolynomial σ K) F] in
-include K in
-/-- **The Tsen–Lang theorem for rational function fields over an algebraically closed field**: let
-`K` be algebraically closed and `σ` a finite type with `n` elements. Then the field of fractions of
-`K[X_σ]` is `C_n`. -/
-theorem isCi_natCard_of_isFractionRing : IsCi (Nat.card σ) F := by
-  refine isCi_iff.mpr fun N d f hd hf hN ↦ ?_
-  obtain ⟨x, hx, h⟩ := exists_ne_zero_forall_eval_eq_zero_of_isLocalization K
-    (le_refl (nonZeroDivisors (MvPolynomial σ K))) (S := {()}) (p := fun _ ↦ f)
-    (fun _ _ ↦ hf.constantCoeff_eq_zero hd.ne') (by
-      rw [Finset.sum_singleton, Nat.card_fin]
-      exact (Nat.pow_le_pow_left hf.totalDegree_le _).trans_lt hN)
-  exact ⟨x, hx, h () (Finset.mem_singleton_self _)⟩
 
 end Localization
 

@@ -29,9 +29,9 @@ identity and `ι_* η ∈ ℂ` is the image of an element `η` of the Lie algebr
 derivative of the inclusion `ι : Circle → ℂ`, read as a real number by
 `TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
 `J₀ = i` and the *real weight* `L(ξ) = Im (ι_* (dχ ξ))` of `χ`
-(`ContinuousMonoidHom.groupLieAlgebraWeight`, defined in
-`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`), which is therefore invariant under the
-adjoint action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are
+(`ContinuousMonoidHom.groupLieAlgebraWeight`), which is invariant under the adjoint action
+(`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`, with the weight in
+`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`). These are
 the hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian
 connection on the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the
 connection under `L`. The formula holds on every complex normed space on which `G` acts through `χ`
@@ -52,8 +52,6 @@ connection under `L`. The formula holds on every complex normed space on which `
   circle is `ξ ↦ Im (ι_* ξ)`.
 * `ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator`: the weight of the identity
   character of the circle is one at the generator of `Circle.exp`.
-* `ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`: the real weight
-  `ξ ↦ Im (ι_* (dχ ξ))` of a character is invariant under the adjoint action.
 
 ## References
 
@@ -191,27 +189,3 @@ theorem fundamentalLinearMap_characterLine_apply [FiniteDimensional ℝ EG] [Lie
   χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul CharacterLine.smul_eq_circle_smul ξ w
 
 end TauCeti
-
-namespace ContinuousMonoidHom
-
-open TauCeti
-
-/-- **The real weight of a character is invariant under the adjoint action**: for a continuous
-character `χ : G → U(1)` of a finite-dimensional Lie group, `ξ ↦ Im (ι_* (dχ ξ))` is unchanged by
-`Ad_g`. This weight is `ContinuousMonoidHom.lieWeight χ` read on `T₁G`
-(`ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`), so this is the counterpart on
-`T₁G` of `ContinuousMonoidHom.lieWeight_Ad`; it is proved here from the infinitesimal action on the
-line of `χ`. -/
-@[simp]
-theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ EG]
-    [LieGroup IG ∞ G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
-    χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
-      χ.groupLieAlgebraWeight IG ξ :=
-  -- The line of `χ` is acted on infinitesimally by multiples of `i`, which commutes with `G`.
-  haveI : Nontrivial (CharacterLine χ) := (CharacterLine.toComplex χ).toEquiv.nontrivial
-  apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul (I := IG)
-    (V := CharacterLine χ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-    (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [smul_smul])
-    (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) g ξ
-
-end ContinuousMonoidHom

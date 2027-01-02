@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Periodic
 
@@ -20,6 +21,13 @@ that crossing and the initial and final potentials survive. For cofactors the fi
 potentials sum to the negative of the deleted row's potential. This explains the opposite sign
 of the defect at the odd letters. The offset `ℓ` both normalises the weights by `P ^ ℓ` and
 sets the comparison letter `i + ℓ` for the defect weight when `i` is the distinguished copy.
+
+The single steps (`TauCeti.FrobeniusCycle.pow_mul_copyEntryWeight_eq`), the size of the entry
+weights (`TauCeti.FrobeniusCycle.abs_copyEntryWeight_le`) and of the coefficient `L = H / q` of
+the potentials (`TauCeti.FrobeniusCycle.pow_div_pow_div_q_mem_Icc`) also serve the
+Gauss-filtration bounds for the whole substitution operator. Those use the weights
+`TauCeti.FrobeniusCycle.copyWeight` on the variables `X (j, b, c)` of the generic matrices, with
+the charges `ρ = e_{a'} - e_a` of a root `(a, a')`.
 
 The weights are those of `New.FrobeniusCycle.copyWeight` in
 [grh-lean], file `New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean`, whose
@@ -55,9 +63,50 @@ theorem copyEntryWeight_of_ne (ρ : ι → ℝ) {i j : ZMod N} (hji : j ≠ i) (
       ((T.P : ℝ) ^ (j - i).val / T.q * (ρ a - ρ b)) / (T.P : ℝ) ^ ℓ := by
   simp [copyEntryWeight, hji]
 
+/-- If all charges have absolute value at most one, every entry weight has absolute value at
+most `2 / P ^ ℓ`. -/
+theorem abs_copyEntryWeight_le (ρ : ι → ℝ) (hρ : ∀ a, |ρ a| ≤ 1) (i : ZMod N) (ℓ : ℕ)
+    (j : ZMod N) (a b : ι) : |T.copyEntryWeight ρ i ℓ j a b| ≤ 2 / (T.P : ℝ) ^ ℓ := by
+  have := T.neZero
+  rw [copyEntryWeight, abs_div, abs_of_pos (a := (T.P : ℝ) ^ ℓ) (pow_pos T.cast_P_pos ℓ)]
+  gcongr
+  obtain ⟨ha₁, ha₂⟩ := abs_le.1 (hρ a)
+  obtain ⟨hb₁, hb₂⟩ := abs_le.1 (hρ b)
+  split_ifs
+  · exact (hρ a).trans one_le_two
+  · have hscale : 0 ≤ (T.P : ℝ) ^ (j - i).val / T.q := by positivity
+    have hle : (T.P : ℝ) ^ (j - i).val / T.q ≤ 1 := by
+      rw [div_le_one T.cast_q_pos, T.natCast_q]
+      exact pow_le_pow_right₀ (Nat.one_le_cast.mpr T.P_pos) (j - i).val_lt.le
+    rw [abs_mul, abs_of_nonneg hscale]
+    exact (mul_le_mul hle (abs_le.2 ⟨by linarith, by linarith⟩) (abs_nonneg _)
+      zero_le_one).trans_eq (one_mul 2)
+
+/-- The weight at the copy `i` of the entry `X (j, b, c)` of the generic matrices, for the root
+`(a, a')` and the normalisation `P ^ ℓ`: `T.copyEntryWeight` with the charges `ρ = e_{a'} - e_a`.
+It is `ρ b / P ^ ℓ` if `j = i` and `P ^ ((j - i) mod N) / q * (ρ b - ρ c) / P ^ ℓ` otherwise. -/
+def copyWeight {k : ℕ} (a a' : Fin k) (i : ZMod N) (ℓ : ℕ) (v : ZMod N × Fin k × Fin k) : ℝ :=
+  T.copyEntryWeight (Pi.single a' 1 - Pi.single a 1) i ℓ v.1 v.2.1 v.2.2
+
+/-- Unfolding `copyWeight` at a variable. -/
+@[simp]
+theorem copyWeight_apply {k : ℕ} (a a' : Fin k) (i : ZMod N) (ℓ : ℕ) (j : ZMod N) (b c : Fin k) :
+    T.copyWeight a a' i ℓ (j, b, c) =
+      T.copyEntryWeight (Pi.single a' 1 - Pi.single a 1) i ℓ j b c :=
+  (rfl)
+
+/-- Every copy weight has absolute value at most `2 / P ^ ℓ`. -/
+theorem abs_copyWeight_le {k : ℕ} (a a' : Fin k) (i : ZMod N) (ℓ : ℕ)
+    (v : ZMod N × Fin k × Fin k) : |T.copyWeight a a' i ℓ v| ≤ 2 / (T.P : ℝ) ^ ℓ := by
+  obtain ⟨j, b, c⟩ := v
+  rw [copyWeight_apply]
+  exact T.abs_copyEntryWeight_le _ (Pi.abs_single_sub_single_apply_le_one a a') i ℓ j b c
+
 /-- One step contributes the change of a potential, with one correction when it is at the
-reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. -/
-private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ)
+reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. The potential of
+an index `a` after `d` steps is `ρ a` times `H = P ^ t / P ^ ℓ` once `d` exceeds `t = (s - i).val`,
+and times `L = H / q` before. -/
+theorem pow_mul_copyEntryWeight_eq (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ)
     {d : ℕ} (hd : d < N) (a b : ι) :
     let t := (s - i).val
     let L := (T.P : ℝ) ^ t / (T.P : ℝ) ^ ℓ / T.q
@@ -99,6 +148,19 @@ private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ
         field_simp [hP]
         ring
 
+/-- The coefficient `L = P ^ t / P ^ ℓ / q`, `t = (s - i).val`, of the potentials before the
+distinguished copy is reached lies in `[0, 1 / (5 P ^ ℓ)]`. -/
+theorem pow_div_pow_div_q_mem_Icc (i s : ZMod N) (ℓ : ℕ) :
+    (T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q ∈ Set.Icc 0 (1 / (5 * (T.P : ℝ) ^ ℓ)) := by
+  have := T.neZero
+  have hP : (0 : ℝ) < T.P := T.cast_P_pos
+  have hq : (0 : ℝ) < T.q := T.cast_q_pos
+  refine ⟨by positivity, ?_⟩
+  have hb : (5 : ℝ) * (T.P : ℝ) ^ (s - i).val ≤ T.q := by
+    exact_mod_cast T.five_mul_P_pow_le_q (s - i)
+  rw [div_div, div_le_div_iff₀ (mul_pos (pow_pos hP _) hq) (by positivity)]
+  nlinarith [pow_pos hP ℓ]
+
 /-- The weight of a path of length `m` through the product at letter `s`. The vertices `u d`
 are numbered from the input column to the output row; step `d` is in copy `s - d` and its
 matrix entry is raised to `P ^ d`. The offset `ℓ` is passed to `copyEntryWeight` for the
@@ -139,7 +201,7 @@ theorem copyPathWeight_eq (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ) {m : ℕ}
   calc
     _ = ∑ d ∈ range m, ((F (d + 1) - F d) + if d = t then L * ρ (u d) else 0) := by
       refine sum_congr rfl fun d hd ↦ ?_
-      exact T.copyEntryWeight_step ρ i s ℓ ((mem_range.mp hd).trans_le hm) _ _
+      exact T.pow_mul_copyEntryWeight_eq ρ i s ℓ ((mem_range.mp hd).trans_le hm) _ _
     _ = _ := by
       classical
       rw [sum_add_distrib, sum_range_sub, sum_ite_eq']
@@ -159,15 +221,8 @@ theorem abs_copyPathWeight_sub_le (ρ : ι → ℝ) (hρ : ∀ a, |ρ a| ≤ 1)
   dsimp only
   rw [T.copyPathWeight_eq ρ i s ℓ hm]
   let L := (T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q
-  have hL : 0 ≤ L := by dsimp [L]; positivity
-  have hP : (0 : ℝ) < T.P := T.cast_P_pos
-  have hq : (0 : ℝ) < T.q := T.cast_q_pos
-  have hsmall : L ≤ 1 / (5 * (T.P : ℝ) ^ ℓ) := by
-    have hb : (5 : ℝ) * (T.P : ℝ) ^ (s - i).val ≤ T.q := by
-      exact_mod_cast T.five_mul_P_pow_le_q (s - i)
-    dsimp [L]
-    rw [div_div, div_le_div_iff₀ (mul_pos (pow_pos hP _) hq) (by positivity)]
-    convert mul_le_mul_of_nonneg_left hb (pow_nonneg hP.le ℓ) using 1 <;> ring
+  have hL : 0 ≤ L := (T.pow_div_pow_div_q_mem_Icc i s ℓ).1
+  have hsmall : L ≤ 1 / (5 * (T.P : ℝ) ^ ℓ) := (T.pow_div_pow_div_q_mem_Icc i s ℓ).2
   have hone (a : ι) : |L * ρ a| ≤ L := by
     rw [abs_mul, abs_of_nonneg hL]
     exact mul_le_of_le_one_right hL (hρ a)
@@ -265,12 +320,7 @@ private theorem abs_copyPathWeight_sub_ite_mul_le {k : ℕ} (a a' b : Fin k) (i 
       2 / (5 * (T.P : ℝ) ^ ℓ) := by
   intro ρ m
   have hm : m ≤ N := (Nat.add_le_add_left (ite_le_one le_rfl zero_le_one) ℓ).trans hℓ
-  have hρ (j : Fin k) : |ρ j| ≤ 1 := by
-    have h (c : Fin k) : (Pi.single c 1 : Fin k → ℝ) j ∈ Set.Icc 0 1 := by
-      rw [Pi.single_apply]
-      split_ifs <;> simp
-    exact abs_sub_le_of_nonneg_of_le (h a').1 (h a').2 (h a).1 (h a).2
-  exact T.abs_copyPathWeight_sub_le ρ hρ i s ℓ hm u
+  exact T.abs_copyPathWeight_sub_le ρ (Pi.abs_single_sub_single_apply_le_one a a') i s ℓ hm u
 
 /-- At an even letter, a path ending in row `b` of length `ℓ` (`ℓ + 1` if `b` is deep at `s`)
 has weight within `2 / (5 P ^ ℓ)` of the scaled defect weight of that variable at `i + ℓ`. -/

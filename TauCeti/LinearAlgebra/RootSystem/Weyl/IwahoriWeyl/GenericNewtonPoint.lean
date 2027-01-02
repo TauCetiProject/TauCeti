@@ -26,7 +26,9 @@ itself. This is deduced from the corresponding statement
 `RootPairing.Base.genericNewtonVector_eq_of_isTwistedTerminal` for the extended affine Weyl groups
 of the irreducible components. In general, `w` reduces without change of length to an element `w'`
 with `ℓ(s w' s) < ℓ(w')` for a simple reflection `s`. Every `v ≤ w` then reduces to an element
-`v' ≤ s w'`, and one continues with the shorter element `s w'`.
+`v' ≤ s w'`, and one continues with the shorter element `s w'`. So the greatest element is the
+dominant Newton point of the end of every reduction path to a terminal element in which no step
+lowers the length by two.
 
 The Frobenius acts trivially on the Iwahori–Weyl group throughout.
 
@@ -34,6 +36,9 @@ The Frobenius acts trivially on the Iwahori–Weyl group throughout.
 
 * `RootPairing.Base.IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal`: the
   dominant Newton point of a terminal `w` is the greatest one among the `v ≤ w`.
+* `RootPairing.Base.IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_hasReductionPath`: the
+  same for the end `x` of a reduction path from `w` to a terminal element in which no step lowers
+  the length by two.
 * `RootPairing.Base.exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint`: every `w` has a
   reduction path to a terminal element whose dominant Newton point is above those of all `v ≤ w`.
 * `RootPairing.Base.exists_iwahoriWeylBruhatLE_forall_rootConeLE_dominantNewtonPoint`: **the
@@ -134,10 +139,43 @@ theorem IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal
   convert this using 1
   abel
 
+/-- **Reduction paths to the generic Newton point.** Suppose that there is a reduction path from `w`
+to a terminal element `x` whose number `n` of steps `f ↦ s f` is `ℓ(w) - ℓ(x)`, so that no step
+lowers the length by two. Then the dominant Newton point of `x` is above those of all `v ≤ w`. -/
+theorem IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_hasReductionPath
+    {v w x : P.extendedAffineWeylGroup} {n : ℕ} (h : b.IwahoriWeylBruhatLE v w)
+    (hwx : (MonoidHom.id _).HasReductionPath b.iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) n w x)
+    (hx : (MonoidHom.id _).IsTwistedTerminal b.iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) x)
+    (hn : b.iwahoriWeylLength x + n = b.iwahoriWeylLength w) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint (.id _) v)
+        (b.dominantNewtonPoint (.id _) x) := by
+  induction hwx generalizing v with
+  | refl => exact h.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal hx
+  | conj s hs _ ih =>
+    obtain ⟨v', hvv', hv'⟩ := h.exists_twistedReduces_of_twistedReduces (fun s ↦ ⟨s, rfl⟩)
+      ((MonoidHom.TwistedReduces.refl _).conj s hs.le) hs.ge
+    rw [← b.dominantNewtonPoint_eq_of_twistedReduces
+      (fun _ ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 _)) hvv']
+    exact ih hv' hx (hn.trans hs.symm)
+  | mul s hs hs' _ ih =>
+    obtain ⟨v', hvv', hv'⟩ := h.exists_twistedReduces_of_length_lt (σ := .id _)
+      (fun s ↦ ⟨s, rfl⟩) (s := s) (by omega)
+    rw [← b.dominantNewtonPoint_eq_of_twistedReduces
+      (fun _ ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 _)) hvv']
+    exact ih hv' hx (by omega)
+  | conj_of_lt s hs hs' hpath _ =>
+    -- Such a step lowers the length by two, and the other steps by at least `n`.
+    obtain ⟨j, hj⟩ := hpath.exists_length_add_eq
+    omega
+
 variable (b) in
 /-- **Reduction to the generic Newton point.** Every `w` has a reduction path to an element `x`
 such that no reduction of `x` is shorter than `x`, and such that the dominant Newton point of `x`
-is above those of all `v ≤ w`. -/
+is above those of all `v ≤ w`. The number of steps `f ↦ s f` of the path is `ℓ(w) - ℓ(x)`. -/
 theorem exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint
     (w : P.extendedAffineWeylGroup) :
     ∃ n x, (MonoidHom.id _).HasReductionPath b.iwahoriWeylLength
@@ -146,32 +184,16 @@ theorem exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint
       (MonoidHom.id _).IsTwistedTerminal b.iwahoriWeylLength
         (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
           (b.componentAffineWeylCoxeterSystem.simple s)) x ∧
+      b.iwahoriWeylLength x + n = b.iwahoriWeylLength w ∧
       ∀ v, b.IwahoriWeylBruhatLE v w →
         (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint (.id _) v)
           (b.dominantNewtonPoint (.id _) x) := by
-  induction hn : b.iwahoriWeylLength w using Nat.strong_induction_on generalizing w with
-  | _ n ih =>
-    by_cases hw : (MonoidHom.id _).IsTwistedTerminal b.iwahoriWeylLength
-      (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple s)) w
-    · exact ⟨0, w, .refl w, hw, fun v hv ↦
-        hv.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal hw⟩
-    obtain ⟨g, s, hwg, hg, h₁, h₂, hpath, -⟩ :=
-      MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal
-        b.iwahoriWeylLength_inclusion_simple_mul
-        (fun s f ↦ by simpa using b.iwahoriWeylLength_mul_inclusion_simple f s) hw
-    obtain ⟨m, x, hx, hxt, hle⟩ := ih _ (by omega)
-      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple s) * g) rfl
-    refine ⟨_, x, hpath.trans hx, hxt, fun v hv ↦ ?_⟩
-    obtain ⟨v', hvv', hv'⟩ :=
-      hv.exists_twistedReduces_of_twistedReduces (fun s ↦ ⟨s, rfl⟩) hwg hg.ge
-    obtain ⟨v'', hv'', h⟩ :=
-      hv'.exists_twistedReduces_of_length_lt (σ := .id _) (fun s ↦ ⟨s, rfl⟩) (s := s) (by omega)
-    rw [← b.dominantNewtonPoint_eq_of_twistedReduces
-      (fun _ ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 _))
-      (hvv'.trans hv'')]
-    exact hle v'' h
+  obtain ⟨n, x, hwx, hx, hn⟩ :=
+    MonoidHom.exists_hasReductionPath_isTwistedTerminal_length_add_eq (τ := .id _)
+      b.iwahoriWeylLength_inclusion_simple_mul
+      (fun s f ↦ by simpa using b.iwahoriWeylLength_mul_inclusion_simple f s) w
+  exact ⟨n, x, hwx, hx, hn, fun v hv ↦
+    hv.rootConeLE_dominantNewtonPoint_of_hasReductionPath hwx hx hn⟩
 
 variable (b) in
 /-- **The generic Newton point exists**: among the dominant Newton points of the elements `v ≤ w`
@@ -181,7 +203,7 @@ theorem exists_iwahoriWeylBruhatLE_forall_rootConeLE_dominantNewtonPoint
     ∃ x, b.IwahoriWeylBruhatLE x w ∧ ∀ v, b.IwahoriWeylBruhatLE v w →
       (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint (.id _) v)
         (b.dominantNewtonPoint (.id _) x) := by
-  obtain ⟨n, x, hwx, -, hx⟩ := b.exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint w
+  obtain ⟨n, x, hwx, -, -, hx⟩ := b.exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint w
   obtain ⟨x', hxx', hx'⟩ := exists_twistedReduces_iwahoriWeylBruhatLE_of_hasReductionPath
     (fun s ↦ ⟨s, rfl⟩) hwx
   refine ⟨x', hx', ?_⟩

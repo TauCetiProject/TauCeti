@@ -13,6 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Multiplicity
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPowerSeries.GaussNorm
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.Finsupp.Weight.RealPow
@@ -56,6 +57,9 @@ is `ρ ^ t`.
   `w`-adic Gauss filtration if all variables occurring in it have weight at least `b`.
 * `AlgHom.mem_of_mem_gaussFiltration`: a substitution preserving the variable weights and
   coefficient levels preserves Gauss-filtration membership without target antitonicity.
+* `TauCeti.coeff_polynomialAction_monomial_mem`: if every entry in row `i` of a square matrix `M`
+  lies at level `x i` of a multiplicative filtration, then the coefficient of `X ^ α` in the image
+  of a monomial under `polynomialAction M` lies at level `x · α`.
 * `TauCeti.algHom_sub_mem_of_mem_gaussFiltration`: substitutions respect weights. If `χ` sends
   each variable `X i` to level `c i` of a multiplicative filtration `G` of an algebra, and
   `ψ X i - χ X i` lies higher, at level `c i + ε` for some `ε ≥ 0`, then `ψ` sends level `t` of
@@ -70,6 +74,9 @@ The original filtration definitions and substitution result are adapted from
 in the file
 `New/UpperBound/ElementaryDivisors/RootLemma.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`TauCeti.coeff_polynomialAction_monomial_mem` adapts `New.symPowMatrix_mem` in the file
+`New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean` of grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207.
 -/
 
 public section
@@ -323,6 +330,28 @@ theorem _root_.AlgHom.mem_of_mem_gaussFiltration {σ R A : Type*} [CommRing R] [
   conv in χ f => rw [f.as_sum, map_sum]
   exact sum_mem fun α _ ↦ by
     simpa only [sub_add_cancel] using hmono α (mem_gaussFiltration_iff.mp hf α)
+
+/-- Let `G` be a multiplicative filtration of `S` indexed by `ℝ`, and let every entry in row `i` of
+the square matrix `M` lie in `G (x i)`. Then the coefficient of `X ^ α` in the image of a monomial
+under `polynomialAction M` lies in `G (weight x α)`: the image of `X j` is `∑ i, M i j • X i`, so
+each variable `X i` of a monomial in the image carries the level `x i`. -/
+theorem coeff_polynomialAction_monomial_mem {σ S : Type*} [Fintype σ] [CommRing S]
+    (G : ℝ → AddSubgroup S) [SetLike.GradedMonoid G] {M : Matrix σ σ S} {x : σ → ℝ}
+    (hM : ∀ i j, M i j ∈ G (x i)) (α β : σ →₀ ℕ) :
+    (polynomialAction M (monomial β 1)).coeff α ∈ G (weight x α) := by
+  -- With the weights `-x` of the variables, the image of each variable, hence of each monomial,
+  -- lies at level `0` of the Gauss filtration over `G`.
+  have hX (j : σ) : polynomialAction M (X j) ∈ gaussFiltration G (-x) 0 := by
+    rw [polynomialAction_X]
+    refine sum_mem fun i _ ↦ ?_
+    rw [C_mul_X_eq_monomial]
+    exact monomial_mem_gaussFiltration (by simpa [weight_single] using hM i j)
+  have hmono : monomial β (1 : S) ∈ gaussFiltration G 0 0 :=
+    monomial_mem_gaussFiltration (by simpa [weight_apply] using SetLike.one_mem_graded G)
+  have h := (polynomialAction M).mem_of_mem_gaussFiltration
+    (gaussFiltration G (-x)) hmono (fun j ↦ by simpa using hX j)
+    fun hs ↦ by rw [MvPolynomial.algebraMap_eq]; exact C_mem_gaussFiltration hs
+  simpa using (mem_gaussFiltration_iff.mp h) α
 
 end TauCeti
 

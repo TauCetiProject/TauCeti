@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 
 /-!
 # The modulus character on the block-scalar torus of a parabolic subgroup of `GL_n`

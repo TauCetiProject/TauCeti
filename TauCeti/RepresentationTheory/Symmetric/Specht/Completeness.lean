@@ -17,7 +17,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Distinctness
 
 The Specht modules `S^μ` are irreducible over `ℚ`
 (`TauCeti.isIrreducible_spechtModule`) and pairwise non-isomorphic
-(`TauCeti.spechtModule_iso_iff`). This file proves that there are no others: `μ ↦ S^μ` is a
+(`Nat.Partition.spechtModule_iso_iff`). This file proves that there are no others: `μ ↦ S^μ` is a
 **bijection** from the partitions of `n` to the isomorphism classes of simple
 `ℚ[Sₙ]`-modules, so every irreducible rational representation of the symmetric group is a Specht
 module.
@@ -95,27 +95,12 @@ theorem spechtModuleClass_def (μ : n.Partition) :
       simpleModuleClass _ (_root_.Representation.asModule (spechtModule (R := ℚ) μ).ρ) :=
   (rfl)
 
-/-- **Specht modules with distinct shapes carry non-isomorphic modules.** This is
-`TauCeti.spechtModule_iso_iff` read through the dictionary between isomorphism of representations
-and isomorphism of the `ℚ[Sₙ]`-modules they carry.
-
-This is deliberately not a `simp` lemma: `(spechtModule μ).ρ` is not a simp normal form, because the
-`simp` lemma `FDRep.of_ρ'` unfolds it to the composite that `spechtModule` is built from, so `simp`
-would never see this left-hand side. The parallel `TauCeti.spechtModule_iso_iff` can carry the tag
-because its left-hand side mentions only the `FDRep` object. -/
-theorem nonempty_linearEquiv_spechtModule_asModule_iff (μ ν : n.Partition) :
-    Nonempty (_root_.Representation.asModule (spechtModule (R := ℚ) μ).ρ ≃ₗ[ℚ[Equiv.Perm (Fin n)]]
-      _root_.Representation.asModule (spechtModule (R := ℚ) ν).ρ) ↔ μ = ν := by
-  refine ⟨fun ⟨f⟩ ↦ (spechtModule_iso_iff μ ν).mp ⟨fdRepIsoOfAsModuleLinearEquiv f⟩, ?_⟩
-  rintro rfl
-  exact ⟨LinearEquiv.refl _ _⟩
-
 /-- Distinct partitions give distinct isomorphism classes: the irredundancy half of the
 classification. -/
 theorem spechtModuleClass_injective : Function.Injective (spechtModuleClass (n := n)) := by
   intro μ ν h
   rw [spechtModuleClass_def, spechtModuleClass_def, simpleModuleClass_eq_iff] at h
-  exact (nonempty_linearEquiv_spechtModule_asModule_iff μ ν).mp h
+  exact (μ.nonempty_linearEquiv_spechtModule_asModule_iff (R := ℚ) ν (fun _ ↦ two_ne_zero)).mp h
 
 /-- **The Specht modules exhaust the simple `ℚ[Sₙ]`-modules.** They are as many as the conjugacy
 classes of `Sₙ` and pairwise non-isomorphic, and no field admits more isomorphism classes of simple
@@ -158,7 +143,8 @@ theorem existsUnique_nonempty_linearEquiv_spechtModule (M : Type*) [AddCommGroup
       _root_.Representation.asModule (spechtModule (R := ℚ) μ).ρ) := by
   obtain ⟨μ, hμ⟩ := exists_nonempty_linearEquiv_spechtModule (n := n) M
   exact ⟨μ, hμ, fun ν ⟨f⟩ ↦
-    (nonempty_linearEquiv_spechtModule_asModule_iff ν μ).mp ⟨f.symm.trans hμ.some⟩⟩
+    (ν.nonempty_linearEquiv_spechtModule_asModule_iff (R := ℚ) μ (fun _ ↦ two_ne_zero)).mp
+      ⟨f.symm.trans hμ.some⟩⟩
 
 /-- **Every irreducible rational representation of `Sₙ` is a Specht module for exactly one
 partition.** -/
@@ -167,7 +153,7 @@ theorem existsUnique_nonempty_equiv_spechtModule {V : Type*} [AddCommGroup V] [M
     ∃! μ : n.Partition, Nonempty (ρ.Equiv (spechtModule (R := ℚ) μ).ρ) := by
   obtain ⟨μ, hμ⟩ := exists_nonempty_equiv_spechtModule ρ
   refine ⟨μ, hμ, fun ν ⟨φ⟩ ↦ ?_⟩
-  exact (nonempty_linearEquiv_spechtModule_asModule_iff ν μ).mp
+  exact (ν.nonempty_linearEquiv_spechtModule_asModule_iff (R := ℚ) μ (fun _ ↦ two_ne_zero)).mp
     (Representation.nonempty_equiv_iff.mp ⟨φ.symm.trans hμ.some⟩)
 
 section Categorical
@@ -194,7 +180,7 @@ theorem spechtModuleFDRepClass_bijective :
   · intro μ ν h
     rw [spechtModuleFDRepClass_def, spechtModuleFDRepClass_def,
       SimpleFDRepClasses.mk_eq_mk_iff] at h
-    exact (spechtModule_iso_iff μ ν).mp h
+    exact (μ.spechtModule_iso_iff (R := ℚ) ν (fun _ ↦ two_ne_zero)).mp h
   · refine SimpleFDRepClasses.ind (fun X hX ↦ ?_)
     let _ := hX
     have : _root_.Representation.IsIrreducible X.ρ :=

@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Ideal.Extended
 public import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.RingTheory.AdicCompletion.LocalRing
@@ -90,6 +91,9 @@ exponential characteristic of `R`.
   extended ideals `I · AdicCompletion I S` and `I' · AdicCompletion I' S'`.
 * `AdicCompletion.expChar`: the `I`-adic completion of an `I`-adically Hausdorff ring has the
   exponential characteristic of the ring.
+* `AdicCompletion.isLocalHom_evalOneₐ`, `AdicCompletion.isUnit_algebraMap_iff`: for any ideal `I`,
+  units of `R̂` are detected modulo `I`. For a principal ideal `(a)`, the image of `x ∈ R` is a unit
+  exactly when `(a, x) = R` (`AdicCompletion.isUnit_algebraMap_span_singleton_iff`).
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
   homomorphism whenever `I ≤ Ring.jacobson R`.
 * `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
@@ -667,6 +671,36 @@ ring, since the ring embeds into it. -/
 instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
     ExpChar (AdicCompletion I R) p :=
   expChar_of_injective_algebraMap (of_injective I R) p
+
+/-- The projection `R̂ → R ⧸ I` from the completion of a commutative ring along any ideal `I` is a
+local homomorphism. -/
+instance isLocalHom_evalOneₐ (I : Ideal R) : IsLocalHom (evalOneₐ I) where
+  map_nonunit x hx := by
+    -- `x` is invertible modulo every `I ^ n`, and the inverses are compatible.
+    have hu (n : ℕ) : IsUnit (x.val n) := by
+      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+      rw [evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le (Nat.le_add_left 1 n) hr.symm),
+        Ideal.Quotient.isUnit_mk_iff] at hx
+      rw [← eval_apply, ← factor_evalₐ_eq_eval I x (by simp),
+        evalₐ_eq_mk_of_le n.le_succ hr.symm]
+      exact (Ideal.Quotient.isUnit_mk_iff.mpr (Ideal.sup_pow_eq_top hx)).map _
+    refine IsUnit.of_mul_eq_one ⟨fun n ↦ Ring.inverse (x.val n), fun {m n} h ↦ ?_⟩
+      (ext fun n ↦ Ring.mul_inverse_cancel _ (hu n))
+    -- `transitionMapₐ` is `transitionMap` with its algebra structure, so they agree by definition.
+    have hₐ (y : R ⧸ (I ^ n • ⊤ : Ideal R)) : transitionMapₐ I h y = transitionMap I R h y := rfl
+    rw [← hₐ, (hu n).map_ringInverse (transitionMapₐ I h), hₐ, transitionMap_comp_eval_apply]
+
+/-- **Units of a completion are detected modulo the ideal**: an element of `R` becomes a unit in the
+`I`-adic completion exactly when it is a unit modulo `I`. -/
+theorem isUnit_algebraMap_iff {x : R} :
+    IsUnit (algebraMap R (AdicCompletion I R) x) ↔ IsUnit (Ideal.Quotient.mk I x) := by
+  rw [← isUnit_map_iff (evalOneₐ I), AlgHom.commutes, Ideal.Quotient.algebraMap_eq]
+
+/-- An element `x` of `R` becomes a unit in the completion along a principal ideal `(a)` exactly
+when `a` and `x` generate the unit ideal of `R`. -/
+theorem isUnit_algebraMap_span_singleton_iff {a x : R} :
+    IsUnit (algebraMap R (AdicCompletion (Ideal.span {a}) R) x) ↔ Ideal.span {a, x} = ⊤ := by
+  rw [isUnit_algebraMap_iff, Ideal.Quotient.isUnit_mk_iff, Ideal.span_insert, sup_comm]
 
 /-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
 homomorphism. -/

@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Exponential.IsExpOf
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
+import TauCeti.Analysis.ODE.FiniteCodimension
 import TauCeti.Geometry.Lie.Exponential.Generation
-import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
 # Finite-dimensional spaces of adelic functions
@@ -28,8 +27,19 @@ projection to `D` has finite index modulo every open subgroup, as for the princi
 number field, by the finiteness of the class group. Then every function in `S` that is left
 invariant under `Γ` is finite under translation by `D`.
 
+The linear system is solved by one general statement: for an endomorphism `u` of a vector space `M`
+and linear maps `Φ` from `M` to the smooth functions that intertwine `u` with differentiation along
+`X` and vanish on a fixed subspace of finite codimension, translation of `Φ m` by `exp X` is `Φ z`,
+with `z` independent of `Φ`.
+
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.exists_forall_rightTranslate_mulInvariantExp_eq`: the general
+  statement on translation by `exp X`.
+* `TauCeti.adelicSmoothFunctions.rightTranslate_mulInvariantExp_eq_sum`: a finite family of
+  functions on which `X` acts through a matrix `Q` is translated by `exp X` through `exp Q`.
+* `TauCeti.adelicSmoothFunctions.isExpOf_rightTranslate_mulInvariantExp`: right translation by
+  `exp X` acts as the exponential of right differentiation along `X`.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mem_of_derivedAction_mem`: a finite-dimensional
   space of functions stable under `𝔤` and `K` is stable under `G`.
 * `TauCeti.adelicSmoothFunctions.isGFinite_finiteRightTranslate_of_mem_leftInvariant`: for
@@ -54,10 +64,66 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
-  [LieGroup I ∞ G] {S : Submodule ℂ (adelicSmoothFunctions I G D)} [FiniteDimensional ℂ S]
+  [LieGroup I ∞ G] {S : Submodule ℂ (adelicSmoothFunctions I G D)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] instLieGroupOne ContMDiffMul.boundarylessManifold
+
+/-- **Integration of right differentiation along `X`.** Let `u` be an endomorphism of a vector space
+`M`, let `N` be a subspace of finite codimension, and let `m : M`. Then there is `z : M` such that
+`R(exp X) (Φ m) = Φ z` for every linear map `Φ` from `M` to the smooth functions that vanishes on
+`N` and intertwines `u` with right differentiation along `X`. The same `z` serves for all `Φ`. -/
+theorem exists_forall_rightTranslate_mulInvariantExp_eq [CompleteSpace E] (X : GroupLieAlgebra I G)
+    {M : Type*} [AddCommGroup M] [Module ℂ M] {N : Submodule ℂ M} (hN : N.CoFG)
+    (u : Module.End ℂ M) (m : M) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    ∃ z : M, ∀ Φ : M →ₗ[ℂ] adelicSmoothFunctions I G D, (∀ a ∈ N, Φ a = 0) →
+      (∀ a, derivedAction I G D (1 ⊗ₜ[ℝ] X) (Φ a) = Φ (u a)) →
+        rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (Φ m) = Φ z := by
+  intro _
+  obtain ⟨z, hz⟩ := hN.exists_forall_apply_eq_of_hasDerivWithinAt u zero_le_one m
+  refine ⟨z, fun Φ hΦ hu ↦ Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)⟩
+  -- The value of `Φ a` at `x exp(s X)`, as a linear functional of `a`.
+  let φ (s : ℝ) : M →ₗ[ℂ] ℂ :=
+    LinearMap.proj (x * mulInvariantExp (I := I) (G := G) (s • X), t) ∘ₗ
+      (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ Φ
+  have hφ (s : ℝ) (a : M) : φ s a = (Φ a).val
+      (x * mulInvariantExp (I := I) (G := G) (s • X), t) := by simp [φ]
+  have h := hz φ (fun s _ a ha ↦ by simp [hφ, hΦ a ha]) fun s _ a ↦ by
+    simpa only [hφ, hu] using
+      (hasDerivAt_apply_mul_mulInvariantExp_smul X (Φ a) x t s).hasDerivWithinAt
+  simpa [hφ, mulInvariantExp_zero] using h
+
+/-- **Integration of a linear system of functions.** If right differentiation along `X` acts on a
+finite family of functions through a matrix `Q`, then right translation by `exp X` acts on it
+through the matrix `exp Q`. -/
+theorem rightTranslate_mulInvariantExp_eq_sum [CompleteSpace E] {X : GroupLieAlgebra I G}
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {b : ι → adelicSmoothFunctions I G D}
+    {Q : Matrix ι ι ℂ} (hQ : ∀ i, derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • b k)
+    (i : ι) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i) =
+      ∑ k, NormedSpace.exp Q i k • b k := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  -- The values along `x exp(s X)` solve the linear system with matrix `Q`. The uniqueness theorem
+  -- is stated for square matrices, so every column of `P` is the vector of these values, and any
+  -- column of the solution gives them back.
+  have h := Matrix.eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q)
+    (P := fun s ↦ .of fun i _ ↦
+      (b i).val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
+    (fun s _ i _ ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i) x t s).congr_deriv
+      (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
+  simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
+
+/-- Right translation by `exp X` acts as the exponential of right differentiation along `X`. -/
+theorem isExpOf_rightTranslate_mulInvariantExp [CompleteSpace E] (X : GroupLieAlgebra I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    Module.End.IsExpOf (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1))
+      (derivedAction I G D (1 ⊗ₜ[ℝ] X)) :=
+  Module.End.isExpOf_iff.2 fun _ _ _ hb i ↦ rightTranslate_mulInvariantExp_eq_sum hb i
+
+variable [FiniteDimensional ℂ S]
 
 /-- **Integration of a finite-dimensional space of functions.** If `S` is finite-dimensional and
 stable under right differentiation along `X`, then it is stable under right translation by
@@ -66,33 +132,8 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
     (hS : ∀ f ∈ S, derivedAction I G D (1 ⊗ₜ[ℝ] X) f ∈ S) {f : adelicSmoothFunctions I G D}
     (hf : f ∈ S) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S := by
-  classical
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : Module.Free ℂ S := Module.Free.of_divisionRing ℂ S
-  let b := Module.finBasis ℂ S
-  let T := (derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS
-  -- The matrix of right differentiation in the basis `b`, with the basis elements as rows.
-  let Q := (b.toMatrix fun i ↦ T (b i)).transpose
-  have hQ (i) : derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • (b k).val := by
-    simpa [Q, T] using (b.sum_toMatrix_smul_map S.subtype (fun i ↦ T (b i)) i).symm
-  have hexp (i) : rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i).val =
-      ∑ k, NormedSpace.exp Q i k • (b k).val := by
-    refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    -- The values along `x exp(s X)` solve the linear system with matrix `Q`. The uniqueness theorem
-    -- is stated for square matrices, so every column of `P` is the vector of these values, and any
-    -- column of the solution gives them back.
-    have h := Matrix.eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q)
-      (P := fun s ↦ .of fun i _ ↦
-        (b i).val.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
-      (fun s _ i _ ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i).val x t s).congr_deriv
-        (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
-    simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
-  suffices S ≤ S.comap (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1)) from this hf
-  conv_lhs => rw [← b.span_range_coe]
-  refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
-  rw [SetLike.mem_coe, Submodule.mem_comap, hexp]
-  exact Submodule.sum_mem _ fun k _ ↦ S.smul_mem _ (b k).property
+    rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S :=
+  (isExpOf_rightTranslate_mulInvariantExp X).apply_mem hS hf
 
 /-- **A finite-dimensional space of functions stable under `𝔤` and `K` is stable under `G`**, if
 `K` meets every connected component of `G`. -/

@@ -30,7 +30,8 @@ cometric (`TauCeti.IsCometric`) for the same order: the Krein parameters `q^k_1j
 ## Main results
 
 * `TauCeti.isQPolynomial_iff`: unfolds the definition.
-* `TauCeti.IsAssocScheme.exists_qPolynomial_of_isCometric` gives witnesses with `z_i = Q_i1`.
+* `TauCeti.IsAssocScheme.exists_qPolynomial_of_isCometric`: for a cometric scheme, polynomials
+  `q_k` as above exist with `z_i = Q_i1`.
 * `TauCeti.IsAssocScheme.isCometric_iff_isQPolynomial`: a scheme is cometric for the order of its
   primitive idempotents exactly when it is `Q`-polynomial for that order.
 
@@ -51,7 +52,9 @@ The Krein identity gives the value `|X| q^k_1j` on this product, yielding both c
 * A. E. Brouwer, A. M. Cohen and A. Neumaier, *Distance-Regular Graphs*, Springer, 1989,
   Proposition 2.7.1, pp. 58–59.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer, 2012, Theorem 11.6.1, p. 173.
-* C. Godsil, *Association Schemes*, lecture notes, University of Waterloo, 2010, §12.3.
+* C. D. Godsil, *Algebraic Combinatorics*, Chapman and Hall, 1993, §12.3, pp. 229–230. There a
+  scheme is `Q`-polynomial when, for a suitable order, each `E_j` is a polynomial of degree `j` in
+  `E_1` for the entrywise product.
 -/
 
 public section

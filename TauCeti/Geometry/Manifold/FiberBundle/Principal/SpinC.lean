@@ -188,7 +188,6 @@ theorem contMDiff_fiberwiseMap_inl_spinCDetCircleBundle :
       (fiberwiseMap (F := G) (F' := Circle) fun b (r : R b) ↦
         Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
           (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun r) := by
-  rw [ManifoldTotalSpace.fiberwiseMap_eq]
   exact Extend.contMDiff_inl _ ((contMDiff_detContinuousMonoidHom n hQ).of_le ENat.LEInfty.out)
 
 /-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. The

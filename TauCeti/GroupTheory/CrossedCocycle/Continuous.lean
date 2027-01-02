@@ -9,12 +9,16 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+import Mathlib.Topology.Algebra.Module.TransferInstance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
@@ -27,7 +31,16 @@ Restriction along a continuous homomorphism, continuous equivariant change of co
 twists by continuous crossed cocycles, central or not, preserve this subtype. When every action
 orbit map on the coefficient group is continuous, the subtype is stable under gauge and inherits the
 gauge action. If the action factors through a discrete group, gauge also preserves the crossed
-cocycles that are trivial on an open subgroup.
+cocycles that are trivial on an open subgroup. If the action factors through a homomorphism with
+open kernel, a crossed cocycle is continuous exactly when its restriction to this kernel is
+(`TauCeti.CrossedCocycle.continuous_kerHom_iff`).
+
+Let `c` be a continuous crossed cocycle on a group. If multiplication and inversion of the
+coefficient group are continuous, the isomorphism `(x, γ) ↦ (x * (c γ)⁻¹, γ)` from the semidirect
+product to the semidirect product for the action twisted by `c` is a homeomorphism
+(`TauCeti.CrossedCocycle.semidirectProductTwistContinuousMulEquiv`). One of the two semidirect
+products is a topological group exactly when the other is
+(`TauCeti.CrossedCocycle.isTopologicalGroup_semidirectProduct_iff_of_twistAction`).
 
 Without a topology on the coefficient group, a crossed cocycle on a topological group is locally
 constant if and only if its kernel is open
@@ -139,6 +152,74 @@ theorem mem_continuousSubMulAction (hα : ∀ h : H, Continuous fun γ ↦ α γ
 
 end Gauge
 
+section SemidirectProduct
+
+open scoped SemidirectProduct
+
+variable {Γ H : Type*} [Group Γ] [TopologicalSpace Γ] [Group H] [TopologicalSpace H]
+  {α ψ : Γ →* MulAut H} (c : CrossedCocycle α) (hψ : ∀ γ, ψ γ = c.twistAction γ)
+  (hc : Continuous c)
+
+section Equiv
+
+variable [ContinuousMul H] [ContinuousInv H]
+
+/-- **The semidirect product of a twisted action, with its topology.** For a continuous crossed
+cocycle `c` and an action `ψ` equal to the action twisted by `c`, the isomorphism
+`(x, γ) ↦ (x * (c γ)⁻¹, γ)` from `H ⋊[α] Γ` to `H ⋊[ψ] Γ` is a homeomorphism. The underlying group
+isomorphism is `TauCeti.CrossedCocycle.semidirectProductTwistEquiv`. -/
+noncomputable def semidirectProductTwistContinuousMulEquiv : H ⋊[α] Γ ≃ₜ* H ⋊[ψ] Γ where
+  toMulEquiv := c.semidirectProductTwistEquiv hψ
+  continuous_toFun := SemidirectProduct.continuous_iff.mpr
+    ⟨(SemidirectProduct.continuous_left.mul (hc.comp SemidirectProduct.continuous_right).inv).congr
+      fun x ↦ (c.semidirectProductTwistEquiv_left hψ x).symm,
+    SemidirectProduct.continuous_right.congr fun x ↦
+      (c.semidirectProductTwistEquiv_right hψ x).symm⟩
+  continuous_invFun := SemidirectProduct.continuous_iff.mpr
+    ⟨(SemidirectProduct.continuous_left.mul (hc.comp SemidirectProduct.continuous_right)).congr
+      fun x ↦ (c.semidirectProductTwistEquiv_symm_left hψ x).symm,
+    SemidirectProduct.continuous_right.congr fun x ↦
+      (c.semidirectProductTwistEquiv_symm_right hψ x).symm⟩
+
+/-- The underlying group isomorphism is `semidirectProductTwistEquiv`. -/
+@[simp]
+theorem coe_semidirectProductTwistContinuousMulEquiv :
+    (c.semidirectProductTwistContinuousMulEquiv hψ hc : H ⋊[α] Γ ≃* H ⋊[ψ] Γ) =
+      c.semidirectProductTwistEquiv hψ :=
+  (rfl)
+
+/-- The forward map is `semidirectProductTwistEquiv`. -/
+@[simp]
+theorem semidirectProductTwistContinuousMulEquiv_apply (x : H ⋊[α] Γ) :
+    c.semidirectProductTwistContinuousMulEquiv hψ hc x = c.semidirectProductTwistEquiv hψ x :=
+  (rfl)
+
+/-- The inverse map is the inverse of `semidirectProductTwistEquiv`. -/
+@[simp]
+theorem semidirectProductTwistContinuousMulEquiv_symm_apply (x : H ⋊[ψ] Γ) :
+    (c.semidirectProductTwistContinuousMulEquiv hψ hc).symm x =
+      (c.semidirectProductTwistEquiv hψ).symm x :=
+  (rfl)
+
+end Equiv
+
+include hψ hc in
+/-- The semidirect product for the action twisted by a continuous crossed cocycle is a topological
+group exactly when the semidirect product for the original action is. -/
+theorem isTopologicalGroup_semidirectProduct_iff_of_twistAction :
+    IsTopologicalGroup (H ⋊[ψ] Γ) ↔ IsTopologicalGroup (H ⋊[α] Γ) :=
+  -- The coefficient group is a subgroup of both semidirect products, so it is a topological group.
+  ⟨fun _ ↦
+    have := SemidirectProduct.isEmbedding_inl.isInducing.isTopologicalGroup
+      (SemidirectProduct.inl : H →* H ⋊[ψ] Γ)
+    (c.semidirectProductTwistContinuousMulEquiv hψ hc).isTopologicalGroup,
+  fun _ ↦
+    have := SemidirectProduct.isEmbedding_inl.isInducing.isTopologicalGroup
+      (SemidirectProduct.inl : H →* H ⋊[α] Γ)
+    (c.semidirectProductTwistContinuousMulEquiv hψ hc).symm.isTopologicalGroup⟩
+
+end SemidirectProduct
+
 section OpenSubgroup
 
 variable {W K Q : Type*} [Group W] [TopologicalSpace W] [Group K] [Monoid Q] [TopologicalSpace Q]
@@ -155,6 +236,24 @@ theorem exists_openSubgroup_smul {η : W →ₜ* Q} (h : K) {c : CrossedCocycle 
   simp [hU w hw.1, hV w hw.2]
 
 end OpenSubgroup
+
+section KerHom
+
+variable {Γ Q H : Type*} [Group Γ] [MulOneClass Q] [Group H] {β : Q →* MulAut H} {η : Γ →* Q}
+
+/-- If the kernel of `η` is open, a crossed cocycle is continuous exactly when its restriction to
+the kernel is continuous. -/
+theorem continuous_kerHom_iff [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] (hη : IsOpen (η.ker : Set Γ))
+    {c : CrossedCocycle (β.comp η)} : Continuous c.kerHom ↔ Continuous c := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦
+    (hc.comp continuous_subtypeVal).congr fun n ↦ (c.kerHom_apply n).symm⟩
+  rw [η.ker.continuous_iff_forall_continuous_mul_of_isOpen hη]
+  intro x
+  refine (hc.mul_const (c x)).congr fun n ↦ ?_
+  simp [c.apply_mul, MonoidHom.mem_ker.mp n.property]
+
+end KerHom
 
 section LocallyConstant
 

@@ -52,6 +52,9 @@ Gröbner basis of the generic fibre spreads out to `(A ⧸ p)[1/s₀]` for some 
 
 ## Main statements
 
+* `TauCeti.BasicCondition.isGroebnerBasis_fiberIdeal_of_map_eq_C_mul`: polynomials that lie in the
+  ideal on the chart, and include multiples of the elements of a Gröbner basis with unit leading
+  coefficients by elements invertible at a prime, specialize to a Gröbner basis of the fibre there.
 * `TauCeti.BasicCondition.IsChartNumerators.isGroebnerBasis_fiberIdeal`,
   `TauCeti.BasicCondition.IsChartNumerators.standardMonomials_fiberIdeal` and
   `TauCeti.BasicCondition.IsChartNumerators.degree_map_residueField`: numerators of a reduced
@@ -107,13 +110,13 @@ theorem isChartNumerators_iff :
         map c.coefficientMap '' G = (fun h ↦ C (c.coefficientMap c.inequation) * h) '' H :=
   (Iff.rfl)
 
-/-- If `g` maps to `s * h` on the chart, then it specializes to `s(p) * h(p)` at a prime `p` of
+/-- If `g` maps to `a * h` on the chart, then it specializes to `a(p) * h(p)` at a prime `p` of
 the condition. -/
-private theorem map_residueField_eq_C_mul (hp : p ∈ c.carrier) {g : MvPolynomial σ A}
+private theorem map_residueField_eq_C_mul (hp : p ∈ c.carrier) {g : MvPolynomial σ A} {a : A}
     {h : MvPolynomial σ c.coordinateRing}
-    (hgh : map c.coefficientMap g = C (c.coefficientMap c.inequation) * h) :
+    (hgh : map c.coefficientMap g = C (c.coefficientMap a) * h) :
     map (algebraMap A p.asIdeal.ResidueField) g =
-      C (algebraMap A p.asIdeal.ResidueField c.inequation) * map (c.toResidueField p hp) h := by
+      C (algebraMap A p.asIdeal.ResidueField a) * map (c.toResidueField p hp) h := by
   rw [← map_toResidueField_map_coefficientMap hp, hgh, map_mul, map_C,
     toResidueField_coefficientMap]
 
@@ -144,6 +147,37 @@ theorem IsChartNumerators.standardMonomials_fiberIdeal (hG : c.IsChartNumerators
   exact hH.isGroebnerBasis.standardMonomials_map _
     fun h hh _ ↦ (hH.monic h hh).isUnit_leadingCoeff
 
+/-- **Gröbner bases from multiples of a basis on the chart.** Let `H` be a Gröbner basis of the
+extension of `I` to the coordinate ring of `c` whose nonzero members have unit leading coefficients,
+and let `p` be a prime of `c`. Suppose that each `g ∈ G` maps into the extension of `I`, and that
+for each `h ∈ H` some `g ∈ G` maps to `a h` with `a ∉ p`. Then the image of `G` in `κ(p)[σ]` is a
+Gröbner basis of the fibre ideal of `I` at `p`. -/
+theorem isGroebnerBasis_fiberIdeal_of_map_eq_C_mul {H : Set (MvPolynomial σ c.coordinateRing)}
+    (hH : m.IsGroebnerBasis H (I.map (map c.coefficientMap)))
+    (hunit : ∀ h ∈ H, h ≠ 0 → IsUnit (m.leadingCoeff h)) (hp : p ∈ c.carrier)
+    (hGI : ∀ g ∈ G, map c.coefficientMap g ∈ I.map (map c.coefficientMap))
+    (hHG : ∀ h ∈ H, ∃ g ∈ G, ∃ a ∉ p.asIdeal,
+      map c.coefficientMap g = C (c.coefficientMap a) * h) :
+    m.IsGroebnerBasis (map (algebraMap A p.asIdeal.ResidueField) '' G) (I.fiberIdeal p) := by
+  have hHp := hH.map (c.toResidueField p hp) hunit
+  rw [← fiberIdeal_eq_map_toResidueField hp] at hHp
+  have hu {a : A} (ha : a ∉ p.asIdeal) : IsUnit (algebraMap A p.asIdeal.ResidueField a) :=
+    isUnit_iff_ne_zero.2 (mt Ideal.algebraMap_residueField_eq_zero.1 ha)
+  rw [MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree fun _ _ ↦
+    m.isUnit_leadingCoeff.2]
+  refine ⟨Set.image_subset_iff.2 fun g hg ↦ ?_, fun f hf hf0 ↦ ?_⟩
+  · -- The specialization of `g ∈ G` factors through the chart, where `g` lies in the extension.
+    rw [Set.mem_preimage, SetLike.mem_coe, ← map_toResidueField_map_coefficientMap hp,
+      fiberIdeal_eq_map_toResidueField hp]
+    exact Ideal.mem_map_of_mem _ (hGI g hg)
+  obtain ⟨_, ⟨h, hh, rfl⟩, hh0, hle⟩ := hHp.exists_degree_le_degree hf hf0
+  -- The basis element `h` of the chart comes from some `g ∈ G`, whose specialization is a unit
+  -- multiple of the specialization of `h`.
+  obtain ⟨g, hg, a, ha, hgh⟩ := hHG h hh
+  refine ⟨_, Set.mem_image_of_mem _ hg, ?_, ?_⟩ <;> rw [map_residueField_eq_C_mul hp hgh]
+  · exact mul_ne_zero (C_ne_zero.2 (hu ha).ne_zero) hh0
+  · rwa [← smul_eq_C_mul, m.degree_smul_of_isRegular (hu ha).isRegular]
+
 /-- **Gröbner bases on a branch.** If `G` consists of numerators of a reduced basis on the chart
 of `c`, then its image in `κ(p)[σ]` is a Gröbner basis of the fibre ideal of `I` at every prime
 `p` of `c`. -/
@@ -151,24 +185,14 @@ theorem IsChartNumerators.isGroebnerBasis_fiberIdeal (hG : c.IsChartNumerators m
     (hp : p ∈ c.carrier) :
     m.IsGroebnerBasis (map (algebraMap A p.asIdeal.ResidueField) '' G) (I.fiberIdeal p) := by
   obtain ⟨H, hH, hGH⟩ := hG
-  have hHp := (hH.map (c.toResidueField p hp)).isGroebnerBasis
-  rw [← fiberIdeal_eq_map_toResidueField hp] at hHp
-  have hu := c.isUnit_algebraMap_inequation p hp
-  rw [MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree fun _ _ ↦
-    m.isUnit_leadingCoeff.2]
-  refine ⟨Set.image_subset_iff.2 fun g hg ↦ ?_, fun f hf hf0 ↦ ?_⟩
-  · -- Each `g ∈ G` specializes to a multiple of the specialization of an element of `H`.
-    obtain ⟨h, hh, hgh⟩ : map c.coefficientMap g ∈ _ '' H := hGH ▸ Set.mem_image_of_mem _ hg
-    rw [Set.mem_preimage, map_residueField_eq_C_mul hp hgh.symm]
-    exact Ideal.mul_mem_left _ _ (hHp.subset (Set.mem_image_of_mem _ hh))
-  obtain ⟨_, ⟨h, hh, rfl⟩, -, hle⟩ := hHp.exists_degree_le_degree hf hf0
-  -- The basis element `h` of the chart comes from some `g ∈ G`, whose specialization is a unit
-  -- multiple of the specialization of `h`.
-  obtain ⟨g, hg, hgh⟩ : C (c.coefficientMap c.inequation) * h ∈ map c.coefficientMap '' G :=
-    hGH ▸ Set.mem_image_of_mem _ hh
-  refine ⟨_, Set.mem_image_of_mem _ hg, ?_, ?_⟩ <;> rw [map_residueField_eq_C_mul hp hgh]
-  · exact mul_ne_zero (C_ne_zero.2 hu.ne_zero) ((hH.monic h hh).map _).ne_zero
-  · rwa [← smul_eq_C_mul, m.degree_smul_of_isRegular hu.isRegular]
+  have hs : c.inequation ∉ p.asIdeal := (mem_carrier.1 hp).2
+  refine isGroebnerBasis_fiberIdeal_of_map_eq_C_mul hH.isGroebnerBasis
+    (fun h hh _ ↦ (hH.monic h hh).isUnit_leadingCoeff) hp (fun g hg ↦ ?_) (fun h hh ↦ ?_)
+  · obtain ⟨h, hh, hgh⟩ : map c.coefficientMap g ∈ _ '' H := hGH ▸ Set.mem_image_of_mem _ hg
+    exact hgh ▸ Ideal.mul_mem_left _ _ (hH.isGroebnerBasis.subset hh)
+  · obtain ⟨g, hg, hgh⟩ : C (c.coefficientMap c.inequation) * h ∈ map c.coefficientMap '' G :=
+      hGH ▸ Set.mem_image_of_mem _ hh
+    exact ⟨g, hg, _, hs, hgh⟩
 
 /-- A power of the inequation of `c` multiplies finitely many elements of the extension of `I` to
 the coordinate ring of `c` into the image of `I`. -/

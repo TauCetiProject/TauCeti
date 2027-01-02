@@ -11,7 +11,7 @@ import TauCeti.Combinatorics.Young.Determinant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.JacobiTrudi
 
 /-!
-# Aitken's determinant for the number of standard skew tableaux
+# The number of standard skew tableaux
 
 For Young diagrams `μ ≤ λ` with `N = |λ| - |μ|`, let `f^(λ/μ)` be the number of standard tableaux
 of skew shape `λ/μ`, the cardinality of `TauCeti.SkewStandardYoungTableau μ λ`. **Aitken's
@@ -30,19 +30,32 @@ degree `n` is the pairing with `h_1ⁿ` for the Hall inner product
 (`TauCeti.SymmetricFunction.hallInner_of_stableHsymm_one_pow_right`), and the pairing of
 `s_(λ/μ)` with `h_1ᴺ` counts the standard tableaux of shape `λ/μ`.
 
+The same pairing applied to the Littlewood–Richardson expansion `s_(λ/μ) = ∑_ν c^λ_(μν) s_ν`
+counts the standard tableaux of shape `λ/μ` by Littlewood–Richardson coefficients,
+
+`f^(λ/μ) = ∑_ν c^λ_(μν) f^ν`,
+
+the sum running over the partitions `ν` of `N`
+(`TauCeti.SkewStandardYoungTableau.card_eq_sum_natCard_lrTableau_mul_standardCount`). For example,
+`(2, 1) / (1)` has two standard tableaux, and `c^((2,1))_((1),(2)) = c^((2,1))_((1),(1,1)) = 1`,
+with `f^((2)) = f^((1,1)) = 1`.
+
 ## Main results
 
 * `YoungDiagram.squarefreeCoeff_skewSchur`: `sf_N(s_(λ/μ)) = f^(λ/μ)`.
 * `YoungDiagram.exponentialSpecialization_skewSchur`:
   `ex(s_(λ/μ)) = f^(λ/μ) tᴺ / N!`.
 * `TauCeti.SkewStandardYoungTableau.card_eq_factorial_mul_det`: **Aitken's formula**.
+* `TauCeti.SkewStandardYoungTableau.card_eq_sum_natCard_lrTableau_mul_standardCount`:
+  `f^(λ/μ) = ∑_ν c^λ_(μν) f^ν`.
 
 ## References
 
 * A. C. Aitken, *The monomial expansion of determinantal symmetric functions*, Proceedings of the
   Royal Society of Edinburgh, Section A, 61 (1943), 300--310.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
-  Proposition 7.8.4 for the exponential specialization and Corollary 7.16.3 for the determinant.
+  Proposition 7.8.4 for the exponential specialization, Corollary 7.16.3 for the determinant, and
+  Appendix 1 (by S. Fomin), §A1.3, for the count by Littlewood–Richardson coefficients.
 * C. Defant, `AxiomMath/EnumerativeCombinatorics`, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
   `EnumerativeCombinatorics/SymmetricFunction/JacobiTrudi/SkewSYTCount.lean`: the Lean theorems
@@ -129,5 +142,30 @@ theorem SkewStandardYoungTableau.card_eq_factorial_mul_det {inner outer : YoungD
   simp only [YoungDiagram.exponentialSpecialization_skewSchur, PowerSeries.coeff_smul,
     PowerSeries.coeff_mul_C, PowerSeries.coeff_X_pow_self, smul_eq_mul, mul_one, one_mul] at h
   rw [← h, mul_div_cancel₀ _ (by positivity)]
+
+/-- **Standard skew tableaux counted by Littlewood–Richardson coefficients**: the number of standard
+tableaux of shape `λ/μ` is `∑_ν c^λ_(μν) f^ν`, the sum running over the partitions `ν` of
+`|λ| - |μ|`, where `c^λ_(μν) = Nat.card (LRTableau μ λ ν)` is the Littlewood–Richardson coefficient
+and `f^ν` the number of standard Young tableaux of shape `ν`. Both sides vanish unless `μ ≤ λ`. -/
+theorem SkewStandardYoungTableau.card_eq_sum_natCard_lrTableau_mul_standardCount
+    (inner outer : YoungDiagram) :
+    Fintype.card (SkewStandardYoungTableau inner outer) =
+      ∑ ν : (outer.card - inner.card).Partition,
+        Nat.card (LRTableau inner outer (YoungDiagram.ofPartition ν)) *
+          standardCount (YoungDiagram.ofPartition ν) := by
+  -- Take the squarefree coefficient of `s_(λ/μ) = ∑_ν c^λ_(μν) s_ν`.
+  have h := YoungDiagram.squarefreeCoeff_skewSchur (R := ℤ) inner outer
+  obtain hlt | hle := lt_or_ge outer.card inner.card
+  · rw [skewSchur_eq_zero_of_card_lt hlt, map_zero] at h
+    rw [Nat.cast_eq_zero.mp h.symm, eq_comm]
+    refine Finset.sum_eq_zero fun ν _ => ?_
+    have := isEmpty_lrTableau_of_card_ne (inner := inner) (outer := outer)
+      (μ := YoungDiagram.ofPartition ν) (by rw [YoungDiagram.card_ofPartition]; omega)
+    rw [Nat.card_of_isEmpty, zero_mul]
+  rw [skewSchur_eq_sum_natCard_lrTableau (Nat.sub_add_cancel hle), map_sum] at h
+  simp only [map_nsmul, squarefreeCoeff_of_stableSchur] at h
+  rw [← Nat.cast_inj (R := ℤ), ← h]
+  push_cast
+  simp only [nsmul_eq_mul]
 
 end TauCeti

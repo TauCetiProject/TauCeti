@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Basic
+public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.Coset.Card
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Inverting a double coset
@@ -34,6 +39,9 @@ indexed by right cosets is matched with one indexed by left cosets.
 * `DoubleCoset.indicator_doubleCoset_inv_map`: precomposing the indicator of `Γ₁ g Γ₂` with
   inversion and postcomposing with a zero- and one-preserving map yields the indicator of
   `Γ₂ g⁻¹ Γ₁`. The star specialization is `DoubleCoset.indicator_doubleCoset_star_inv`.
+* `Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`: `K g⁻¹ K` and `K g K` contain
+  equally many left cosets of `K` if an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all
+  `g`.
 -/
 
 public section
@@ -134,3 +142,21 @@ theorem quotientInvEquiv_mk (Γ₁ Γ₂ : Subgroup G) (g : G) :
   (rfl)
 
 end DoubleCoset
+
+/-- If an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's trick, then
+`K g⁻¹ K` and `K g K` contain equally many left cosets of `K`:
+`[K : K ∩ g⁻¹ K g] = [K : K ∩ g K g⁻¹]`. -/
+theorem Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset {G : Type*} [Group G]
+    {K : Subgroup G} (τ : G ≃* G) (hτ : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
+    (ConjAct.toConjAct g⁻¹ • K).relIndex K = (ConjAct.toConjAct g • K).relIndex K := by
+  have hK : K.map (τ : G →* G) = K := K.map_eq_self_of_inv_mem_doubleCoset τ τ.surjective hτ
+  have hself {k : G} (hk : k ∈ K) : ConjAct.toConjAct k • K = K :=
+    conjAct_pointwise_smul_eq_self (le_normalizer hk)
+  obtain ⟨a, ha, b, hb, h⟩ := hτ g
+  have hmap : (ConjAct.toConjAct g⁻¹ • K).map (τ : G →* G) =
+      ConjAct.toConjAct (τ g⁻¹) • K.map (τ : G →* G) := by
+    rw [conjAct_smul_eq_map, map_map_conj, ← conjAct_smul_eq_map, MonoidHom.coe_ofClass]
+  rw [← relIndex_map_map_of_injective (f := (τ : G →* G)) _ _ τ.injective, hmap, hK, h,
+    map_mul, map_mul, mul_smul, mul_smul, hself hb]
+  nth_rw 2 [← hself ha]
+  exact relIndex_pointwise_smul _ _ _

@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
@@ -212,9 +213,8 @@ noncomputable def liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →�
   commutes' a := ext_mk_coeff fun n ↦ by
     have := FiniteField.charP_of_natCard_eq_prime_pow (Fact.out : Nat.card (ResidueField O) = p ^ f)
     -- The scalars of `A` come from the residue field, which has trivial `q ^ n`-th roots.
-    have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) := by
-      rw [(Fact.out : maximalIdeal O = Ideal.span {π}), Ideal.span_singleton_le_iff_mem]
-      exact hπ
+    have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
+      Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ
     have hroot := (residueFieldLift (algebraMap O A) hker).map_iterateFrobeniusEquiv_symm (p := p)
       (n * f) (residue O a)
     rw [FiniteField.iterateFrobeniusEquiv_symm_mul_apply Fact.out, residueFieldLift_residue]

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.ThetaFunctional
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.Move
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The flip of a line
@@ -16,16 +16,15 @@ Let `E` be a CM field with Weil data `(j, α, υ)`, `ν` a unit of `Ô` with `co
 `L_r` the line of sign `r` attached to `ν` (`TauCeti.FramedHermitianSpace.signed`). The flip of the
 pair `(L_r, S)` for the unit `c = conj ν` (if `r = 1`) or `c = -ν` (if `r = -1`)
 (`TauCeti.WeilData.lineFlipUnit`) has the line `L_{-r}`, moved by the scalar `conj α / α`
-(`TauCeti.WeilData.lineFlipMove`), as flipped space. The scalar does not depend on `r`.
+(`TauCeti.WeilData.flipMove` in rank one), as flipped space. The scalar does not depend on `r`.
 
 ## Main definitions
 
 * `TauCeti.WeilData.lineFlipUnit`: the unit `c` used to flip the line of sign `r`.
-* `TauCeti.WeilData.lineFlipMove`: the scalar `conj α / α` of `G_f` of rank one.
 
 ## Main results
 
-* `TauCeti.WeilData.op_lineFlipMove_smul_signed`: the line `L_{-r}` moved by `conj α / α` is the
+* `TauCeti.WeilData.op_flipMove_smul_signed`: the line `L_{-r}` moved by `conj α / α` is the
   flipped space of `L_r`.
 
 ## Attribution
@@ -71,34 +70,13 @@ theorem star_lineFlipUnit_mul_self (r : Unit → ℤˣ) :
     star (lineFlipUnit ν r) * lineFlipUnit ν r = -1 := by
   rcases Int.units_eq_one_or (r ()) with h | h
   · rw [lineFlipUnit_of_eq_one ν h, star_star, mul_comm, hν]
-  · rw [lineFlipUnit_of_eq_neg_one ν h]
-    refine Units.ext ?_
-    have h := congrArg Units.val hν
-    simp only [Units.val_mul, Units.coe_star, Units.val_neg, Units.val_one, star_neg, neg_mul,
-      mul_neg, neg_neg] at h ⊢
-    exact h
-
-/-- The scalar `conj α / α` moving the line of sign `-r` to the flipped space of the line of sign
-`r`. -/
-def lineFlipMove : finiteAdelicUnitaryGroup E Unit :=
-  haveI : IsStarNormal (star W.α) := ⟨Commute.all _ _⟩
-  finiteAdelicUnitaryGroup.scalar E Unit
-    (unitarySubgroupUnitsEquiv ⟨star W.α * W.α⁻¹, by
-      have h := Unitary.mul_star_inv_mem (star W.α)
-      rwa [star_star] at h⟩)
-
-/-- The scalar matrix of the move of a line is `conj α / α`. -/
-@[simp]
-theorem coe_lineFlipMove :
-    (W.lineFlipMove : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit (star W.α * W.α⁻¹) := by
-  rw [lineFlipMove, finiteAdelicUnitaryGroup.coe_scalar, ← coe_unitarySubgroupUnitsEquiv_symm_apply,
-    MulEquiv.symm_apply_apply]
+  · rw [lineFlipUnit_of_eq_neg_one ν h, Units.star_neg_mul_neg, hν]
 
 include hν in
 /-- **The flipped line, moved.** For `c = lineFlipUnit ν r`, the line of sign `-r` moved by the
 scalar `conj α / α` is the flipped space of the line of sign `r`. -/
-theorem op_lineFlipMove_smul_signed (r : Unit → ℤˣ) :
-    op (adelicUnitaryGroup.ofFinite E (-r) W.lineFlipMove) •
+theorem op_flipMove_smul_signed (r : Unit → ℤˣ) :
+    op (adelicUnitaryGroup.ofFinite E (-r) (W.flipMove Unit)) •
         FramedHermitianSpace.signed E ((ν : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E])
           (coe_star_mul_self_eq_neg_one hν) (-r) =
       W.pairFlipSpace (star_lineFlipUnit_mul_self hν r)
@@ -112,23 +90,20 @@ theorem op_lineFlipMove_smul_signed (r : Unit → ℤˣ) :
     rw [Pi.neg_apply, Units.val_neg, Int.cast_neg]
   · rw [FramedHermitianSpace.frame_smul_ofFinite_fst, FramedHermitianSpace.frame_fst_signed,
       frame_fst_pairFlipSpace, FramedHermitianSpace.frame_fst_signed]
-  · rw [FramedHermitianSpace.frame_smul_ofFinite_snd, Units.val_mul,
-      FramedHermitianSpace.val_frame_snd_signed, coe_lineFlipMove, GeneralLinearGroup.coe_scalar,
-      scalar_apply, val_frame_snd_pairFlipSpace, FramedHermitianSpace.val_frame_snd_signed,
-      diagonal_mul_diagonal, ← diagonal_smul]
+  · rw [FramedHermitianSpace.frame_smul_ofFinite_snd, coe_flipMove,
+      GeneralLinearGroup.coe_mul_scalar, FramedHermitianSpace.val_frame_snd_signed,
+      val_frame_snd_pairFlipSpace, FramedHermitianSpace.val_frame_snd_signed,
+      ← diagonal_smul, ← diagonal_smul]
     congr 1
     funext i
-    have hν' := coe_star_mul_self_eq_neg_one hν
-    rw [Pi.smul_apply, smul_eq_mul, pairFlipScalar_def, Pi.neg_apply]
+    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, Pi.neg_apply,
+      Subsingleton.elim i ()]
     rcases Int.units_eq_one_or (r ()) with h | h
-    · rw [Subsingleton.elim i (), h, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), ite_eq_left rfl,
-        lineFlipUnit_of_eq_one ν h]
+    · rw [h, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), ite_eq_left rfl,
+        lineFlipUnit_of_eq_one ν h, mul_one, pairFlipScalar_def]
       simp only [Units.val_mul, Units.coe_star, star_mul', star_star, coe_star_integralAdeles]
       ring
-    · rw [Subsingleton.elim i (), h, neg_neg, ite_eq_left rfl,
-        ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), lineFlipUnit_of_eq_neg_one ν h]
-      simp only [Units.val_mul, Units.coe_star, Units.val_neg, star_mul', star_star, star_neg,
-        NegMemClass.coe_neg]
-      linear_combination (star (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hν'
+    · rw [h, neg_neg, ite_eq_left rfl, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1),
+        lineFlipUnit_of_eq_neg_one ν h, mul_one, W.star_pairFlipScalar_neg_mul hν]
 
 end TauCeti.WeilData

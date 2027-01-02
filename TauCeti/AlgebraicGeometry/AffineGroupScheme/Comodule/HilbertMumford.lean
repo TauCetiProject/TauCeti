@@ -18,13 +18,14 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 # Closed orbits and limits along cocharacters
 
 Let an affine group scheme `G` act on an affine scheme `Spec A`, both of finite type over an
-algebraically closed field, and let `D(X) → G` have a Cartan decomposition, where `X` is finitely
-generated, for example a torus of `G`. This file proves that the orbit of a rational point `x` of
-`Spec A` is closed if and only if each limit of `x` along a cocharacter of `G` is in the orbit of
-`x`.
+algebraically closed field, and let `D(X) → G` have a Cartan decomposition, for example a torus of
+`G`. This file proves that the orbit of a rational point `x` of `Spec A` is closed if and only if
+each limit of `x` along a cocharacter of `G` is in the orbit of `x`.
 
 If the orbit is not closed, then its closure contains a closed orbit, and the Hilbert–Mumford
-criterion gives a cocharacter that moves `x` into this closed orbit.
+criterion gives a cocharacter that moves `x` into this closed orbit. The criterion needs a finitely
+generated character group, so it is applied to the diagonalizable group from
+`BialgHom.HasCartanDecomposition.exists_subgroup_fg`.
 
 ## Main results
 
@@ -81,19 +82,19 @@ theorem _root_.BialgHom.IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit
   exact hr.ker_orbitAlgHom_le
 
 variable [Algebra.FiniteType k A]
-  {X : Type v} [CommGroup X] [Group.FG X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {X : Type v} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
 
 /-- **Closed orbits and limits along cocharacters.** Let `G = Spec H` act on `Spec A`, both of
-finite type over an algebraically closed field, and let `D(X) → G` have a Cartan decomposition,
-where the character group `X` is finitely generated, for example the diagonal torus of `GLₙ`. The
-orbit of a rational point is closed if and only if it contains each limit of the point along a
-cocharacter of `G`. -/
+finite type over an algebraically closed field, and let `D(X) → G` have a Cartan decomposition, for
+example the diagonal torus of `GLₙ`. The orbit of a rational point is closed if and only if it
+contains each limit of the point along a cocharacter of `G`. -/
 theorem isClosed_orbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecomposition)
     (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op) :
     IsClosed (SchemeAction.orbit 𝐆[k, H] x) ↔
       ∀ (l : H →ₐc[k] LaurentPolynomial k) (r : A →ₐ[k] k), l.IsCocharacterLimit q r →
         ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
   refine ⟨fun hx l r hr ↦ hr.exists_pointAct_eq_of_isClosed_orbit hq hx, fun h ↦ ?_⟩
+  obtain ⟨Y, π, hY, -, hπ⟩ := hπ.exists_subgroup_fg
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left :=
     (toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k)
   have : LocallyOfFiniteType 𝐆[k, H].hom :=

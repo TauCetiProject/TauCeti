@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Basic
-import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The presentation of the second Conway group holds in its permutation model
@@ -608,15 +607,7 @@ the table `imageBInvTable`. -/
     right_inv := by decide +kernel }
 
 /- The kernel evaluates words in these permutations through their tables, written in `50` rows of
-`46` points. -/
-private noncomputable instance : Equiv.Perm.HasTable 12 46 50 a := .ofPerm a (by decide)
-
-private noncomputable instance : Equiv.Perm.HasTable 12 46 50 b := .ofPerm b (by decide)
-
-private noncomputable instance : Equiv.Perm.HasTable 12 46 50 a⁻¹ := .ofPerm _ (by decide)
-
-private noncomputable instance : Equiv.Perm.HasTable 12 46 50 b⁻¹ := .ofPerm _ (by decide)
-
+`46` points, as are those of the generators of the model. -/
 private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageA := .ofPerm imageA (by decide)
 
 private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageB := .ofPerm imageB (by decide)

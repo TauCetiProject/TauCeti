@@ -89,10 +89,8 @@ theorem planeBreakingFilter_mk (y : {y : ω.periodicOrbitsIn H B // y ≠ x})
     planeBreakingFilter (⟨y, Quotient.mk _ g, u⟩ : ω.BrokenPlaneSpace K J Je x) =
       comap Subtype.val (𝓝 u.val) ⊓ comap (fun w ↦ w.val.comp negative.realEndLift)
         ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atBot g.val) := by
-  obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1
-    (Quotient.out_eq (Quotient.mk _ g : ω.ConnectingModuliSpace H Je B x y.val))
-  rw [planeBreakingFilter, ← hc,
-    Flow.passingFilter_apply fun e ↦ tendsto_atBot_add_const_left _ e tendsto_id]
+  rw [planeBreakingFilter, ConnectingModuliSpace.passingFilter_out_eq
+    (fun e ↦ tendsto_atBot_add_const_left _ e tendsto_id) rfl]
 
 /-- **The planes close to breaking.** A set of Floer planes with output `x` belongs to the filter of
 the once-broken plane with trajectory `g` and plane `u` if and only if, for some neighbourhoods `U`
@@ -342,14 +340,9 @@ theorem compactSpace_compactifiedPlaneSpace {x : ω.periodicOrbitsIn H B}
     (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) :
     CompactSpace (ω.CompactifiedPlaneSpace K J Je x) := by
   have := finite_brokenPlaneSpace hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregEnd hx
-  refine AdjoinPoints.compactSpace fun U hUo hU ↦ IsSeqCompact.isCompact fun w hw ↦ ?_
-  -- A sequence outside a member of each breaking filter cannot break.
-  obtain ⟨φ, hφ, ⟨v, hv⟩ | ⟨b, hb⟩⟩ := exists_subseq_tendsto_nhds_or_planeBreakingFilter hω hKH hH
-    hB hJeq hL hnd hKs hKt hJ hJc hreg hregEnd hx w
-  · exact ⟨v, (isOpen_iUnion hUo).isClosed_compl.mem_of_tendsto hv (.of_forall fun n ↦ hw (φ n)),
-      φ, hφ, hv⟩
-  · obtain ⟨n, hn⟩ := (hb.eventually (hU b)).exists
-    exact (hw (φ n) (mem_iUnion.2 ⟨b, hn⟩)).elim
+  exact AdjoinPoints.compactSpace_of_forall_exists_subseq
+    (exists_subseq_tendsto_nhds_or_planeBreakingFilter hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
+      hregEnd hx)
 
 end Compactness
 

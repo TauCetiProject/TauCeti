@@ -32,6 +32,8 @@ duality theory of Strassen preorders then shows that the Shannon capacity is the
 ## Main results
 
 * `TauCeti.abstractRank_cohomLE`: the rank of `G` is the chromatic number of `Gᶜ`.
+* `TauCeti.abstractRank_cohomLE_npowRec`: the rank of `Gⁿ` is the clique cover number of
+  `G^⊠n`.
 * `TauCeti.abstractSubrank_cohomLE`: the subrank of `G` is the independence number of `G`.
 * `TauCeti.shannonCapacity_eq_asympSubrank`: the Shannon capacity of `G` is its asymptotic
   subrank.
@@ -88,6 +90,13 @@ power `G^⊠k`. -/
 theorem abstractSubrank_cohomLE_npowRec (G : FinGraph) (k : ℕ) :
     abstractSubrank cohomLE (npowRec k G) = (G.G.strongPow k).indepNum := by
   rw [abstractSubrank_cohomLE, indepNum_congr (G.npowRecIso k)]
+
+/-- For every natural number `k`, the rank of `npowRec k G`, the `k`-th power of the finite graph
+`G` in `FinGraph`, for the cohomomorphism preorder `cohomLE` is the clique cover number of the
+strong power `G^⊠k`. This is the rank counterpart of `TauCeti.abstractSubrank_cohomLE_npowRec`. -/
+theorem abstractRank_cohomLE_npowRec (G : FinGraph) (k : ℕ) :
+    (abstractRank cohomLE (npowRec k G) : ℕ∞) = (G.G.strongPow k)ᶜ.chromaticNumber := by
+  rw [abstractRank_cohomLE, chromaticNumber_congr (G.npowRecIso k).compl]
 
 /-- **Zuiddam.** The Shannon capacity of `G` is its asymptotic subrank for `cohomLE`. -/
 theorem shannonCapacity_eq_asympSubrank (G : FinGraph) :

@@ -68,6 +68,8 @@ constant term without any measurability, since `f` takes on `N g` only the value
   continuous, and has moderate growth if `f` does.
 * `TauCeti.GroupHeight.exists_forall_norm_constantTerm_le`: if `f` is bounded by a multiple of a
   real power of a height, so is its constant term, with the same exponent.
+* `Subgroup.norm_constantTerm_sub_le`: a bound for `f(n g) - v` for all `n ∈ N` bounds the distance
+  of the constant term at `g` to `v`.
 
 ## References
 
@@ -413,6 +415,18 @@ theorem constantTerm_const [CompleteSpace V] (c : V) :
     Γ.constantTerm N (fun _ ↦ c) = fun _ ↦ c := by
   borelize ↥N
   exact funext fun _ ↦ by rw [constantTerm_eq_average Γ N haar, average_const]
+
+variable {Γ N} in
+/-- **The oscillation along `N` bounds the distance to the constant term.** If the values of `f` on
+the coset `N g` are within `c` of `v`, so is the constant term at `g`. -/
+theorem norm_constantTerm_sub_le [CompleteSpace V] {f : 𝒢 → V} (hf : Continuous f)
+    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) {g : 𝒢} {v : V} {c : ℝ}
+    (h : ∀ n ∈ N, ‖f (n * g) - v‖ ≤ c) : ‖Γ.constantTerm N f g - v‖ ≤ c := by
+  have hsub := congrFun (constantTerm_sub Γ N hf hinv (continuous_const (y := v))
+    fun _ _ _ ↦ rfl) g
+  rw [Pi.sub_apply, constantTerm_const] at hsub
+  rw [← hsub]
+  exact norm_constantTerm_le h
 
 variable {Γ N} in
 /-- A left `N`-invariant function is its own constant term along `N`. -/

@@ -61,9 +61,13 @@ estimates live in `TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Reso
 * `TauCeti.BesovSpace.isVanishingOn_fourier_lowPass_smul_block` and
   `TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_lowPass`: the terms of the two paraproducts
   have spectra in dyadic annuli.
-* `TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_sum_block`: the terms of the resonant part
+* `TauCeti.BesovSpace.isVanishingOn_fourier_smul_sum` and
+  `TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_sum_block`: the terms of the resonant part
   have spectra in dyadic balls.
-* `TauCeti.BesovSpace.lowPass_smul_lowPass`: Bony's decomposition of `S_M u · S_M v`.
+* `TauCeti.BesovSpace.sum_range_smul_sum_range`: Bony's decomposition of a product of two partial
+  sums, and `TauCeti.BesovSpace.lowPass_smul_lowPass`: the case `S_M u · S_M v`.
+* `TauCeti.BesovSpace.tendsto_sum_range_smul_sum_range_of_hasSum`: the decomposition in the limit
+  `M → ∞`, in the tempered distributions.
 * `TauCeti.BesovSpace.lowPass_smul_block_eq_zero` and
   `TauCeti.BesovSpace.block_smul_lowPass_eq_zero`: termwise vanishing of paraproduct terms under
   separated frequency support.
@@ -81,7 +85,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set Distribution FourierTransform TemperedDistribution
+open MeasureTheory Metric Set Filter Topology Distribution FourierTransform TemperedDistribution
 open scoped ENNReal SchwartzMap Pointwise
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -157,6 +161,28 @@ theorem isVanishingOn_fourier_block_smul_lowPass (N j : ℕ) (u : BesovSpace ℂ
   exact h.mono (compl_subset_compl.2
     ((add_comm _ _).subset.trans (closedBall_add_annulus_subset φ N m)))
 
+/-- **The spectrum of a resonant product.** Let `x` have its spectrum in the ball of radius `2^j b`
+and let `yₖ` have its spectrum in the ball of radius `2^k b`. If every index in `t` is at most
+`j + N`, then the Fourier transform of `x · ∑_{k ∈ t} yₖ` vanishes outside the closed ball of radius
+`2^j (1 + 2^N) b`. -/
+theorem isVanishingOn_fourier_smul_sum (N j : ℕ) {t : Finset ℕ} (ht : ∀ k ∈ t, k ≤ j + N) {b : ℝ}
+    (hb : 0 ≤ b) {x : Lp ℂ p₁ (volume : Measure E)} {y : ℕ → Lp F p₂ (volume : Measure E)}
+    (hx : IsVanishingOn (𝓕 (x : 𝓢'(E, ℂ)) : 𝓢'(E, ℂ)) (closedBall 0 (2 ^ j * b))ᶜ)
+    (hy : ∀ k ∈ t, IsVanishingOn (𝓕 (y k : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ k * b))ᶜ) :
+    IsVanishingOn (𝓕 ((x • ∑ k ∈ t, y k : Lp F r (volume : Measure E)) : 𝓢'(E, F)) : 𝓢'(E, F))
+      (closedBall 0 (2 ^ j * ((1 + 2 ^ N) * b)))ᶜ := by
+  have hsum : IsVanishingOn (𝓕 ((∑ k ∈ t, y k : Lp F p₂ (volume : Measure E)) : 𝓢'(E, F)) :
+      𝓢'(E, F)) (closedBall 0 (2 ^ (j + N) * b))ᶜ := by
+    intro g hg
+    rw [Lp.toTemperedDistribution_sum, FourierTransform.fourier_sum, _root_.sum_apply]
+    refine Finset.sum_eq_zero fun k hk ↦ hy k hk g (hg.trans (compl_subset_compl.2 ?_))
+    exact closedBall_subset_closedBall
+      (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (ht k hk)) hb)
+  have h := Lp.isVanishingOn_fourier_smul_closedBall (r := r) (by positivity) (by positivity)
+    hx hsum
+  rwa [zero_add, pow_add, show (2 : ℝ) ^ j * b + 2 ^ j * 2 ^ N * b =
+    2 ^ j * ((1 + 2 ^ N) * b) by ring] at h
+
 /-- **The spectrum of a term of the resonant part.** If every index in `t` is at most `j + N`,
 then the Fourier transform of `Δⱼ u · ∑_{k ∈ t} Δₖ v` vanishes outside the closed ball of radius
 `2^j (1 + 2^N) φ.rOut`. The resonant part `R(u, v)` with gap `N` has the terms with
@@ -166,21 +192,55 @@ theorem isVanishingOn_fourier_block_smul_sum_block (N j : ℕ) {t : Finset ℕ}
     IsVanishingOn (𝓕 ((u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E)) :
         𝓢'(E, F)) : 𝓢'(E, F))
       (closedBall 0 (2 ^ j * ((1 + 2 ^ N) * φ.rOut)))ᶜ := by
-  have hu := u.coe_block j ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j u.toDistr
-  have hv : IsVanishingOn (𝓕 ((∑ k ∈ t, v.block k : Lp F p₂ (volume : Measure E)) : 𝓢'(E, F)) :
-      𝓢'(E, F)) (closedBall 0 (2 ^ (j + N) * φ.rOut))ᶜ := by
-    simpa only [Lp.toTemperedDistribution_sum, coe_block] using
-      isVanishingOn_fourier_sum_littlewoodPaleyBlock φ ht v.toDistr
-  have h := Lp.isVanishingOn_fourier_smul_closedBall (r := r)
-    (mul_pos (pow_pos two_pos _) φ.rOut_pos).le (mul_pos (pow_pos two_pos _) φ.rOut_pos).le hu hv
-  rwa [zero_add, pow_add, show (2 : ℝ) ^ j * φ.rOut + 2 ^ j * 2 ^ N * φ.rOut =
-    2 ^ j * ((1 + 2 ^ N) * φ.rOut) by ring] at h
+  exact isVanishingOn_fourier_smul_sum N j ht φ.rOut_pos.le
+    (u.coe_block j ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j u.toDistr) fun k _ ↦
+      v.coe_block k ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ k v.toDistr
 
 end Spectrum
 
 section Decomposition
 
 variable {s' : ℝ} {q' p₁ p₂ r : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [p₁.HolderTriple p₂ r]
+
+omit [CompleteSpace F] [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] in
+/-- **Bony's decomposition of a product of two sums.** For every gap `N`, the product of the partial
+sums `∑_{k < M} xₖ` and `∑_{l < M} yₗ` splits into the pairs with `k + N < l`, the pairs with
+`l + N < k`, and the pairs with `|k - l| ≤ N`. -/
+theorem sum_range_smul_sum_range (N M : ℕ) (x : ℕ → Lp ℂ p₁ (volume : Measure E))
+    (y : ℕ → Lp F p₂ (volume : Measure E)) :
+    ((∑ k ∈ Finset.range M, x k) • ∑ l ∈ Finset.range M, y l : Lp F r (volume : Measure E)) =
+      ∑ j ∈ Finset.range M, ((∑ k ∈ Finset.range (j - N), x k) • y j :
+        Lp F r (volume : Measure E)) +
+      ∑ j ∈ Finset.range M, (x j • ∑ k ∈ Finset.range (j - N), y k :
+        Lp F r (volume : Measure E)) +
+      ∑ j ∈ Finset.range M, (x j •
+        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), y k :
+          Lp F r (volume : Measure E)) := by
+  rw [Lp.sum_smul, Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _,
+    Finset.sum_range_sum_range_split_gap N]
+  simp only [Lp.sum_smul, Lp.smul_sum]
+
+omit [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] in
+/-- **Bony's decomposition in the limit.** Let `N` be a gap. If the paraproduct series
+`∑ⱼ (∑_{k < j - N} xₖ) · yⱼ` and `∑ⱼ xⱼ · ∑_{k < j - N} yₖ` have sums `T₁` and `T₂` in the tempered
+distributions, and the truncated resonant sums `∑_{j < M} xⱼ · ∑_{k < M, |k - j| ≤ N} yₖ` converge
+to `T₃`, then the products `(∑_{k < M} xₖ) · ∑_{k < M} yₖ` converge to `T₁ + T₂ + T₃`. -/
+theorem tendsto_sum_range_smul_sum_range_of_hasSum [Fact (1 ≤ r)] {N : ℕ}
+    {x : ℕ → Lp ℂ p₁ (volume : Measure E)} {y : ℕ → Lp F p₂ (volume : Measure E)}
+    {T₁ T₂ T₃ : 𝓢'(E, F)}
+    (h₁ : HasSum (fun j ↦ (((∑ k ∈ Finset.range (j - N), x k) • y j :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₁)
+    (h₂ : HasSum (fun j ↦ ((x j • ∑ k ∈ Finset.range (j - N), y k :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) T₂)
+    (h₃ : Tendsto (fun M ↦ ((∑ j ∈ Finset.range M, (x j •
+        ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), y k :
+          Lp F r (volume : Measure E)) : Lp F r (volume : Measure E)) : 𝓢'(E, F)))
+      atTop (𝓝 T₃)) :
+    Tendsto (fun M ↦ (((∑ k ∈ Finset.range M, x k) • ∑ k ∈ Finset.range M, y k :
+      Lp F r (volume : Measure E)) : 𝓢'(E, F))) atTop (𝓝 (T₁ + T₂ + T₃)) := by
+  refine ((h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat).add h₃).congr fun M ↦ ?_
+  simp_rw [← Lp.toTemperedDistributionCLM_apply]
+  rw [← map_sum, ← map_sum, ← map_add, ← map_add, sum_range_smul_sum_range N M]
 
 /-- **Bony's decomposition.** For every gap `N`, the product of the low-frequency cut-offs
 `S_M u · S_M v = ∑_{k, l < M} Δₖ u · Δₗ v` splits into the truncated paraproducts
@@ -193,9 +253,7 @@ theorem lowPass_smul_lowPass (N M : ℕ) (u : BesovSpace ℂ φ s p₁ q) (v : B
         ∑ j ∈ Finset.range M, (u.block j •
           ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), v.block k :
             Lp F r (volume : Measure E)) := by
-  rw [lowPass_eq_sum, lowPass_eq_sum, Lp.sum_smul,
-    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, Finset.sum_range_sum_range_split_gap N]
-  simp only [lowPass_eq_sum, Lp.sum_smul, Lp.smul_sum]
+  simpa only [lowPass_eq_sum] using sum_range_smul_sum_range N M u.block v.block
 
 /-- **Termwise vanishing of `T_u v` under separated frequency support.** If every `k` with
 `k + N < j` has either `Δₖ u = 0` or `Δⱼ v = 0`, then `S_{j-N} u · Δⱼ v = 0`. -/

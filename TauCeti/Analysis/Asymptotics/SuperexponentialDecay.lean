@@ -36,6 +36,7 @@ multiplication by the coordinate, and the integrability it gives on half-lines `
   integrable on `(s, ∞)`.
 * `TauCeti.SuperexponentialDecay.integral_Ioi`: the tail integral `t ↦ ∫ₜ^∞ f` of a
   superexponentially decaying function decays superexponentially.
+* `TauCeti.SuperexponentialDecay.integral_Ioi_of_hasDerivAt`: `∫ₜ^∞ f' = -f(t)`.
 -/
 
 public section
@@ -180,6 +181,14 @@ theorem integrableOn_Ioi (hf : SuperexponentialDecay f) (s : ℝ) : IntegrableOn
 theorem hasDerivAt_integral_Ioi [NormedSpace ℝ E] [CompleteSpace E] (hf : SuperexponentialDecay f)
     (t : ℝ) : HasDerivAt (fun t ↦ ∫ x in Ioi t, f x) (-f t) t :=
   (hf.integrableOn_Ioi (t - 1)).hasDerivAt_integral_Ioi hf.continuous.continuousAt (sub_one_lt t)
+
+/-- If `f` and its derivative `f'` decay superexponentially, then `∫ₜ^∞ f' = -f(t)`. -/
+theorem integral_Ioi_of_hasDerivAt [NormedSpace ℝ E] [CompleteSpace E]
+    (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g)
+    (h : ∀ x, HasDerivAt f (g x) x) (t : ℝ) :
+    ∫ x in Ioi t, g x = -f t := by
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun x _ ↦ h x) (hg.integrableOn_Ioi t)
+    hf.tendsto_zero, zero_sub]
 
 /-- The tail integral of a superexponentially decaying function decays superexponentially. -/
 theorem integral_Ioi [NormedSpace ℝ E] (hf : SuperexponentialDecay f) :

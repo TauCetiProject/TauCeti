@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 
 /-!
@@ -52,6 +53,8 @@ every closed subgroup containing the torus.
   reparametrization of the other.
 * `TauCeti.SplitMaximalTorus.comapOfIso_refl` and `comapOfIso_comapOfIso`: transport of tori is
   contravariantly functorial.
+* `TauCeti.SplitMaximalTorus.comapOfIso_trans_eq_reindex` and `comapOfIso_symm_eq_reindex`:
+  isomorphisms which match tori up to reparametrization compose and have inverses.
 * `TauCeti.SplitMaximalTorus.reindex_refl`, `reindex_reindex` and `comapOfIso_reindex`:
   reparametrization is trivial along the identity, composes, and commutes with transport along
   isomorphisms.
@@ -63,6 +66,8 @@ every closed subgroup containing the torus.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`, so its coordinate map is
   the base change of the original one (`TauCeti.SplitMaximalTorus.hom_baseChange_coordinateMap`).
+* `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_smul`: the coordinate map of the
+  base-changed torus commutes with the automorphisms of `S` over `R`.
 * `TauCeti.SplitMaximalTorus.definingIdeal_baseChange`: the base-changed torus is cut out by the
   base change of the defining ideal.
 * `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange`,
@@ -80,6 +85,7 @@ every closed subgroup containing the torus.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -341,7 +347,27 @@ theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
     (T.reindex φ).comapOfIso e = (T.comapOfIso e).reindex φ :=
   ext (by simp only [comapOfIso_coordinateMap, reindex_coordinateMap, Category.assoc])
 
+/-- If `σ` transports `T` to the reparametrization of `U` by `φ`, and `τ` transports `U` to that of
+`V` by `ψ`, then the composite `τ ≪≫ σ` transports `T` to the reparametrization of `V` by
+`ψ.trans φ`. -/
+theorem comapOfIso_trans_eq_reindex {K L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    [Algebra.FiniteType R L] {T : SplitMaximalTorus R L r} {U : SplitMaximalTorus R H r}
+    {V : SplitMaximalTorus R K r} {φ ψ} {σ : H ≅ L} {τ : K ≅ H}
+    (hσ : T.comapOfIso σ = U.reindex φ) (hτ : U.comapOfIso τ = V.reindex ψ) :
+    T.comapOfIso (τ ≪≫ σ) = V.reindex (ψ.trans φ) := by
+  rw [← comapOfIso_comapOfIso, hσ, comapOfIso_reindex, hτ, reindex_reindex]
+
+/-- If `σ` transports `T` to the reparametrization of `U` by `φ`, then its inverse transports `U` to
+the reparametrization of `T` by `φ.symm`. -/
+theorem comapOfIso_symm_eq_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    {T : SplitMaximalTorus R L r} {U : SplitMaximalTorus R H r} {φ} {σ : H ≅ L}
+    (hσ : T.comapOfIso σ = U.reindex φ) : U.comapOfIso σ.symm = T.reindex φ.symm := by
+  have h := congrArg (fun V : SplitMaximalTorus R H r ↦ (V.comapOfIso σ.symm).reindex φ.symm) hσ
+  simpa only [comapOfIso_comapOfIso, comapOfIso_reindex, reindex_reindex, Iso.symm_self_id,
+    comapOfIso_refl, AddEquiv.self_trans_symm, reindex_refl] using h.symm
+
 end Reindex
+
 section PointConjugation
 
 variable (T : SplitMaximalTorus R H r)
@@ -443,6 +469,23 @@ theorem hom_baseChange_coordinateMap (T : SplitMaximalTorus R H r) :
     (T.baseChange S).coordinateMap.hom = T.coordinateMap.hom.monoidAlgebraBaseChange S :=
   BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <| AlgHom.ext fun h ↦
     (T.baseChange_coordinateMap_hom_one_tmul S h).trans (by simp)
+
+/-- The coordinate map of the base-changed torus commutes with the automorphisms of `S` over `R`,
+which act on the monoid algebra over `S` through the coefficients. -/
+theorem baseChange_coordinateMap_hom_smul (T : SplitMaximalTorus R H r) (σ : S ≃ₐ[R] S)
+    (z : S ⊗[R] H) : (T.baseChange S).coordinateMap.hom (σ • z) =
+      MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S) ((T.baseChange S).coordinateMap.hom z) := by
+  let g : MonoidAlgebra S (SplitTorus.characterGroup (ULift.{u} (Fin r))) →ₛₗ[σ.toRingHom]
+      MonoidAlgebra S (SplitTorus.characterGroup (ULift.{u} (Fin r))) :=
+    { toFun := MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S)
+      map_add' := map_add _
+      map_smul' := fun c x ↦ by ext; simp }
+  have hg (x) : g x = MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S) x := rfl
+  refine ScalarAut.map_smul_eq_of_forall_one_tmul σ
+    (T.baseChange S).coordinateMap.hom.toAlgHom.toLinearMap g (fun a ↦ ?_) z
+  rw [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, baseChange_coordinateMap_hom_one_tmul, hg]
+  ext
+  simp
 
 /-- The defining ideal of the base-changed torus is the base change of the defining ideal. -/
 @[simp]

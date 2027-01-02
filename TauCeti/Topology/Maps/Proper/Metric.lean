@@ -13,7 +13,7 @@ public import TauCeti.Topology.Order.Sublevel
 
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.Uniform
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 
 /-!
 # Bounded perturbations of proper maps
@@ -21,8 +21,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 A continuous map at uniformly bounded distance from a proper map into a proper metric space
 is proper. For example, a uniformly small smooth perturbation of a proper real-valued
 exhaustion function remains proper. The source needs no metric or separation assumptions.
-Likewise a continuous self-map `f` of a proper normed group with `f x - x = o(‖x‖)` at infinity is
-proper (`TauCeti.isProperMap_of_isLittleO_sub_id`).
+Likewise a continuous map `f` into a proper normed group with `f x - g x = o(‖g x‖)` at infinity,
+for a proper map `g`, is proper (`IsProperMap.of_isLittleO_sub`).
 Conversely, a proper map into a proper metric space has bounded range exactly when its source is
 compact (`IsProperMap.isBounded_range_iff_compactSpace`), so on a noncompact space a bounded
 function is never an exhaustion.
@@ -66,14 +66,18 @@ theorem _root_.IsProperMap.of_dist_le {X Y : Type*} [TopologicalSpace X] [Metric
   intro x hx
   exact Metric.mem_cthickening_of_dist_le (f x) (g x) C K hx (hfg x)
 
-/-- A continuous self-map of a proper normed group whose distance to the identity is of smaller
-order than the norm at infinity is proper. -/
-theorem isProperMap_of_isLittleO_sub_id {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
-    {f : E → E} (hf : Continuous f)
-    (ho : (fun x ↦ f x - x) =o[Filter.cocompact E] fun x ↦ x) : IsProperMap f := by
-  rw [isProperMap_iff_tendsto_cocompact, ← Metric.cobounded_eq_cocompact]
-  rw [← Metric.cobounded_eq_cocompact] at ho
-  exact ⟨hf, tendsto_cobounded_of_isLittleO_sub ho.norm_right⟩
+/-- A continuous map `f` into a proper normed group whose distance to a proper map `g` is of
+smaller order than `‖g x‖` at infinity is proper. -/
+theorem _root_.IsProperMap.of_isLittleO_sub {X E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E] [ProperSpace E] {f g : X → E} (hg : IsProperMap g) (hf : Continuous f)
+    (ho : (fun x ↦ f x - g x) =o[Filter.cocompact X] g) : IsProperMap f := by
+  have hgt := (isProperMap_iff_tendsto_cocompact.1 hg).2
+  rw [isProperMap_iff_tendsto_cocompact, ← Metric.cobounded_eq_cocompact,
+    ← tendsto_norm_atTop_iff_cobounded]
+  have hO : g =O[Filter.cocompact X] f := by simpa using ho.right_isBigO_add
+  refine ⟨hf, ?_⟩
+  simpa only [norm_norm] using hO.norm_norm.trans_tendsto_norm_atTop
+    (by simpa only [norm_norm, Function.comp_def] using tendsto_norm_cocompact_atTop.comp hgt)
 
 /-- A proper map into a proper pseudometric space has bounded range exactly when its source is
 compact: a bounded range has compact closure, whose inverse image is the whole source, and the

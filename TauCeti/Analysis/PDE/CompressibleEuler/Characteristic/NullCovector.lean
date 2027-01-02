@@ -34,6 +34,9 @@ the null generator.
   covectors that are null for the inverse acoustical form and positive on `(1, v)`.
 * `TauCeti.CompressibleEuler.IsFutureNullCovector.apply_nullGenerator_eq_zero`:
   `ζ (1, v - c N) = 0`.
+* `TauCeti.CompressibleEuler.apply_sub_smul_waveNormal_le`: among the velocities `w` of the cone,
+  `|w - v| ≤ c`, the velocity `v - c N` minimises `ζ (1, w)`, and
+  `TauCeti.CompressibleEuler.eq_sub_smul_waveNormal_of_apply_le`: it is the only minimiser.
 
 ## References
 
@@ -126,5 +129,56 @@ theorem IsFutureNullCovector.apply_nullGenerator_eq_zero [CompleteSpace E]
     ← norm_mul_inner_waveNormal ζ (waveNormal ζ),
     inner_self_eq_one_of_norm_eq_one (norm_waveNormal h.comp_inr_ne_zero), smul_eq_mul]
   ring
+
+section Cone
+
+variable [CompleteSpace E] {w : E}
+
+/-- Let `N` be the wave normal of a covector `ζ` with spatial part `ζ' ≠ 0`. Then
+`ζ (1, w) - ζ (1, v - c N) = |ζ'| (⟪N, w - v⟫ + c)`. -/
+private theorem apply_sub_apply_sub_smul_waveNormal
+    (h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    ζ (1, w) - ζ (1, κ.2 - κ.1 • waveNormal ζ) =
+      ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ * (⟪waveNormal ζ, w - κ.2⟫ + κ.1) := by
+  have hinner : ⟪waveNormal ζ, w - (κ.2 - κ.1 • waveNormal ζ)⟫ =
+      ⟪waveNormal ζ, w - κ.2⟫ + κ.1 := by
+    rw [← sub_add, inner_add_right, real_inner_smul_right,
+      inner_self_eq_one_of_norm_eq_one (norm_waveNormal h), mul_one]
+  rw [← map_sub, Prod.mk_sub_mk, sub_self, ← norm_mul_inner_waveNormal, hinner]
+
+/-- **The null velocity minimises the covector on the cone.** Let `N` be the wave normal of a
+covector `ζ`. For all velocities `w` with `|w - v| ≤ c` one has `ζ (1, v - c N) ≤ ζ (1, w)`. For a
+future null covector the left side is `0`. -/
+theorem apply_sub_smul_waveNormal_le (ζ : (ℝ × E) →L[ℝ] ℝ) (hw : ‖w - κ.2‖ ≤ κ.1) :
+    ζ (1, κ.2 - κ.1 • waveNormal ζ) ≤ ζ (1, w) := by
+  by_cases h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) = 0
+  · rw [← sub_nonneg, ← map_sub, Prod.mk_sub_mk, sub_self, ← norm_mul_inner_waveNormal, h,
+      norm_zero, zero_mul]
+  · rw [← sub_nonneg, apply_sub_apply_sub_smul_waveNormal h]
+    have hCS := (abs_le.1 (abs_real_inner_le_norm (waveNormal ζ) (w - κ.2))).1
+    rw [norm_waveNormal h, one_mul] at hCS
+    exact mul_nonneg (norm_nonneg _) (by linarith)
+
+/-- **The null velocity is the only minimiser.** Let the covector `ζ` have nonzero spatial part and
+the wave normal `N`. If `|w - v| ≤ c` and `ζ (1, w) ≤ ζ (1, v - c N)`, then `w = v - c N`. -/
+theorem eq_sub_smul_waveNormal_of_apply_le (h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0)
+    (hw : ‖w - κ.2‖ ≤ κ.1) (hle : ζ (1, w) ≤ ζ (1, κ.2 - κ.1 • waveNormal ζ)) :
+    w = κ.2 - κ.1 • waveNormal ζ := by
+  have hc : 0 ≤ κ.1 := (norm_nonneg _).trans hw
+  have hN : ⟪waveNormal ζ, w - κ.2⟫ + κ.1 ≤ 0 := by
+    rw [← sub_nonpos, apply_sub_apply_sub_smul_waveNormal h] at hle
+    exact nonpos_of_mul_nonpos_right hle (norm_pos_iff.2 h)
+  have hCS := (abs_le.1 (abs_real_inner_le_norm (waveNormal ζ) (w - κ.2))).1
+  rw [norm_waveNormal h, one_mul] at hCS
+  have hnorm : ‖-(κ.1 • waveNormal ζ)‖ = κ.1 := by
+    rw [norm_neg, norm_smul, norm_waveNormal h, mul_one, Real.norm_of_nonneg hc]
+  have heq : w - κ.2 = -(κ.1 • waveNormal ζ) := by
+    refine eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℝ) (hw.trans_eq hnorm.symm) ?_
+    have hinner : ⟪waveNormal ζ, w - κ.2⟫ = -κ.1 := by linarith
+    rw [hnorm, RCLike.re_to_real, inner_neg_right, real_inner_smul_right, real_inner_comm, hinner]
+    ring
+  rw [sub_eq_add_neg, ← heq, add_sub_cancel]
+
+end Cone
 
 end TauCeti.CompressibleEuler

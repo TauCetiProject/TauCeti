@@ -42,6 +42,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
   By `CommHopfAlgCat.innerAut_eq_one_iff` the central points are those that act trivially, and
   by `TauCeti.CommHopfAlgCat.normal_range_innerAut` its range is normal in the automorphism group.
+* `CategoryTheory.Iso.conjAut_mem_range_innerAut_iff`: transport along an isomorphism of affine
+  groups preserves these inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
 * `TauCeti.CommHopfAlgCat.trans_innerConjugationIso` and `TauCeti.CommHopfAlgCat.conjAut_innerAut`:
@@ -332,6 +334,15 @@ theorem pointsAction_innerAut (A : Type w') [CommRing A] [Algebra R A] (g : With
       AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
   rw [pointsAction_apply, ← map_inv H.innerAut, innerAut_asIso, inv_inv,
     mapDomain_innerConjugationIso_hom]
+
+/-- Transport along an isomorphism of affine groups preserves the inner automorphisms given by
+rational points. -/
+theorem _root_.CategoryTheory.Iso.conjAut_mem_range_innerAut_iff {H' : _root_.CommHopfAlgCat.{u} R}
+    (e : H ≅ H') {a : Aut H} : e.conjAut a ∈ H'.innerAut.range ↔ a ∈ H.innerAut.range := by
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ hg ▸ ⟨_, (conjAut_innerAut e g).symm⟩⟩
+  rintro ⟨g, hg⟩
+  exact ⟨_, (conjAut_innerAut e.symm g).symm.trans <| by
+    rw [hg, ← Iso.conjAut_symm_apply, MulEquiv.symm_apply_apply]⟩
 
 /-- The inner automorphism of the point `θ g` is the conjugate with `θ` of the inner automorphism
 of `g`. -/

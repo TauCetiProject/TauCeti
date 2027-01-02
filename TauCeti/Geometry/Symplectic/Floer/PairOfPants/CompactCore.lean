@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
@@ -38,7 +39,10 @@ symplectic vector space target is its specialization to the constant form
   at most `1` on the support.
 * `Floer.exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm`: adding `h ds`, for a
   function `h` that vanishes off a compact subset of `S × X`, to any datum that is `H_q(t) dt` far
-  out on the ends leaves it so, beyond a height that depends only on the compact set.
+  out on the ends leaves it so, beyond a height that does not depend on `h`.
+* `Floer.exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm_and_contDiffOn`: the
+  same for a smooth family of data `K_p` and the perturbations `χ(p) h ds`, for smooth `h` supported
+  in a compact set, which also keep the family smooth.
 * `Floer.exists_eq_pairOfPantsPerturbation_add`: the perturbed datum `K + δ` as a one-form on `ℂ`,
   equal to `H_q(t) dt` beyond the height `2` on such an end.
 * `Floer.exists_forall_eq_pairOfPantsPerturbation_add`: the same for a family of core
@@ -69,8 +73,8 @@ symplectic vector space target is its specialization to the constant form
 
 public section
 
-open Function MeasureTheory Set
-open scoped Manifold
+open Function MeasureTheory Set TopologicalSpace
+open scoped Manifold Distributions
 open TauCeti.ThricePuncturedSphere
 
 namespace TauCeti.Floer
@@ -114,6 +118,49 @@ theorem exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm {X : T
     linarith [le_sup_right.trans hw]
   rw [hKH q w x (le_sup_left.trans hw), perturbationOfComponents_eq (L := 0) (by simpa using h0)
     (by simp), add_zero]
+
+/-- **Compactly supported perturbations of a family of data keep its ends.** For `p ∈ O` let `K_p`
+be a perturbation on the pair of pants which is `H_q(t) dt` beyond the height `T₀` on every end `q`,
+smooth in all variables on `O × S × V`, let `C ⊆ S × V` be compact and let `χ` be a smooth function
+on `O`. Then there is a height `T₁ ≥ T₀` such that for every smooth function `h` supported in `C`
+the perturbations `K_p + χ(p) h ds` are again smooth on `O × S × V`, and `H_q(t) dt` beyond `T₁`. -/
+theorem exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm_and_contDiffOn
+    {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {O : Set P} {K : P → ℂ → V → ℂ →L[ℝ] ℝ}
+    {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+    {χ : P → ℝ} (hχ : ContDiffOn ℝ (⊤ : ℕ∞) χ O) {C : Compacts ((ℝ × ℝ) × V)}
+    (hCS : (C : Set ((ℝ × ℝ) × V)) ⊆ thricePuncturedSphereReal ×ˢ univ) :
+    ∃ T₁, T₀ ≤ T₁ ∧ ∀ (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) (K' : P → ℂ → V → ℂ →L[ℝ] ℝ),
+      (∀ p w x, K' p w x =
+        K p w x + perturbationOfComponents (fun z x ↦ χ p * h (z, x)) 0 w x) →
+      (∀ p ∈ O, ∀ q w x, T₁ ≤ q.endSign * (q.endCoord w).re →
+        K' p w x = H q (q.endCoord w).im x • q.endAngularForm w) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞)
+        (uncurry (uncurry fun p z x ↦ K' p (Complex.equivRealProdCLM.symm z) x 1))
+        ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞)
+        (uncurry (uncurry fun p z x ↦ K' p (Complex.equivRealProdCLM.symm z) x Complex.I))
+        ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) := by
+  -- The height depends only on `T₀` and `C`: it is the one for the perturbation `0`.
+  obtain ⟨T₁, hT, hT₁⟩ := exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm
+    (X := V) (K := 0) (H := 0) (T₀ := T₀) (by simp) C.isCompact hCS
+  refine ⟨T₁, hT, fun h K' hK' ↦ ⟨fun p hp q w x hw ↦ ?_, ?_, ?_⟩⟩
+  · have h0 := hT₁ (fun y ↦ χ p * h y) (fun y hy ↦ by simp [h.zero_on_compl hy]) q w x hw
+    simp only [Pi.zero_apply, zero_add, zero_smul] at h0
+    rw [hK', h0, add_zero, hKH p hp q w x (hT.trans hw)]
+  · refine (hKs.add ((hχ.comp contDiff_fst.fst.contDiffOn
+      (fun r (hr : r ∈ (O ×ˢ thricePuncturedSphereReal) ×ˢ (univ : Set V)) ↦ hr.1.1)).mul
+      (h.contDiff.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffOn)).congr fun r _ ↦ ?_
+    simp [uncurry, hK']
+  · exact hKt.congr fun r _ ↦ by simp [uncurry, hK']
 
 /-- **A core-perturbed datum as a one-form.** If `δ = δ_s ds + δ_t dt` vanishes off a set `D` on
 which the signed longitudinal coordinate of the end `q` is at most `1`, then `K + δ` is a one-form

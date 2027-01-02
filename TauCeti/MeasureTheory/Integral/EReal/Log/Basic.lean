@@ -8,15 +8,19 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Concave
+import TauCeti.MeasureTheory.Integral.EReal.Linear
 
 /-!
 # Extended-real integrals of logarithms
 
 The extended logarithm `ENNReal.log` of a function `X` with values in `[0, ∞]` has an extended-real
 integral `MeasureTheory.erealIntegral`. Since `log x⁻¹ ≤ x⁻¹`, this integral is not `-∞` when `X⁻¹`
-has finite integral.
+has finite integral. The tangent inequality of the logarithm bounds from below the increase of the
+integral when a function `Y` is added to `X`.
 
 On a nontrivial finite-dimensional real normed space with an additive Haar measure, the kernel
 `z ↦ log ‖z - a‖`, written `z ↦ ENNReal.log ‖z - a‖ₑ` so that it takes the value `-∞` at its pole
@@ -28,6 +32,8 @@ equal to the Bochner integral of `log ‖z - a‖`: the value `-∞` is taken on
 
 * `MeasureTheory.erealIntegral_log_ne_bot`: the integral of `log X` is not `⊥` if `X⁻¹` has finite
   integral.
+* `MeasureTheory.erealIntegral_log_add_lintegral_div_le`: the integral of `log (X + Y)` is at least
+  the one of `log X` plus the integral of `Y / (X + Y)`.
 * `TauCeti.erealIntegral_restrict_log_enorm_sub`: the integral of the kernel over a compact set is
   the Bochner integral of `log ‖z - a‖`.
 -/
@@ -45,6 +51,25 @@ theorem MeasureTheory.erealIntegral_log_ne_bot {α : Type*} [MeasurableSpace α]
   refine erealIntegral_eq_bot_iff.not.2 (ne_top_of_le_ne_top hX (lintegral_mono fun x ↦ ?_))
   rw [← ENNReal.log_inv]
   exact ENNReal.toENNReal_log_le _
+
+/-- **The integrated tangent inequality of the logarithm.** For functions `X` and `Y` with values in
+`[0, ∞]`, the integral of `log (X + Y)` is at least the integral of `log X` plus the integral of
+`Y / (X + Y)`. The function `X` is almost everywhere measurable, `Y` is arbitrary, and no
+integrability is assumed. -/
+theorem MeasureTheory.erealIntegral_log_add_lintegral_div_le {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {X : α → ℝ≥0∞} (hX : AEMeasurable X μ) (Y : α → ℝ≥0∞) :
+    erealIntegral μ (fun x ↦ ENNReal.log (X x)) + (∫⁻ x, Y x / (X x + Y x) ∂μ : ℝ≥0∞) ≤
+      erealIntegral μ fun x ↦ ENNReal.log (X x + Y x) := by
+  by_cases hbot : erealIntegral μ (fun x ↦ ENNReal.log (X x)) = ⊥
+  · simp [hbot]
+  -- replace the ratio by a measurable minorant with the same integral
+  obtain ⟨g, hg, hg_le, hg_eq⟩ := exists_measurable_le_lintegral_eq μ fun x ↦ Y x / (X x + Y x)
+  rw [hg_eq, ← erealIntegral_coe_ennreal, ← erealIntegral_add_of_ne_bot
+    (f := fun x ↦ ENNReal.log (X x)) (g := fun x ↦ (g x : EReal))
+    (ENNReal.measurable_log.comp_aemeasurable hX) hg.coe_ereal_ennreal.aemeasurable hbot (by simp)]
+  refine erealIntegral_mono fun x ↦ (add_le_add_right ?_ _).trans
+    (ENNReal.log_add_div_add_le_log_add (X x) (Y x))
+  exact EReal.coe_ennreal_le_coe_ennreal_iff.2 (hg_le x)
 
 namespace TauCeti
 

@@ -30,6 +30,8 @@ set, and it is a Harish-Chandra module exactly when it is admissible.
   `(𝔤, K)`-module lies in a `(𝔤, K)`-submodule which is finitely generated over `𝔤`.
 * `TauCeti.GKModule.isIrreducible_of_finrank_eq_one`: a one-dimensional `(𝔤, K)`-module is
   irreducible.
+* `TauCeti.GKModule.IsIrreducible.lieSpan_eq_top`: a nonzero `K`-stable subspace of an irreducible
+  `(𝔤, K)`-module generates it over `𝔤`.
 * `TauCeti.GKModule.IsIrreducible.exists_lieSpan_eq_top`: an irreducible `(𝔤, K)`-module is
   generated over `𝔤` by a finite set.
 * `TauCeti.GKModule.IsIrreducible.isHarishChandraModule_iff`: an irreducible `(𝔤, K)`-module is a
@@ -152,6 +154,17 @@ theorem IsIrreducible.nontrivial (hM : M.IsIrreducible) : Nontrivial V := by
   refine (nontrivial_iff_exists_ne (0 : V)).2 ?_
   by_contra! h
   exact (bot_ne_top (α := GKSubmodule M)) (GKSubmodule.ext fun v ↦ by simp [h v])
+
+/-- A nonzero `K`-stable subspace of an irreducible `(𝔤, K)`-module generates it over `𝔤`. -/
+theorem IsIrreducible.lieSpan_eq_top (hM : M.IsIrreducible) {E : Subrepresentation M.ρ}
+    (hE : E.toSubmodule ≠ ⊥) : LieSubmodule.lieSpan k 𝔤 (E.toSubmodule : Set V) = ⊤ := by
+  have hs (g : K) (v) (hv : v ∈ (E.toSubmodule : Set V)) :
+      M.ρ g v ∈ LieSubmodule.lieSpan k 𝔤 (E.toSubmodule : Set V) :=
+    LieSubmodule.subset_lieSpan (E.apply_mem_toSubmodule g hv)
+  obtain ⟨e, he, he0⟩ := E.toSubmodule.ne_bot_iff.1 hE
+  have h : GKSubmodule.lieSpan M _ hs = ⊤ := (hM.eq_bot_or_eq_top _).resolve_left fun h ↦
+    he0 (GKSubmodule.mem_bot.1 (h ▸ GKSubmodule.subset_lieSpan M he))
+  rw [← GKSubmodule.toLieSubmodule_lieSpan M _ hs, h, GKSubmodule.toLieSubmodule_top]
 
 /-- **An irreducible `(𝔤, K)`-module is finitely generated over `𝔤`**: it is generated as a
 `𝔤`-module by a finite set. -/

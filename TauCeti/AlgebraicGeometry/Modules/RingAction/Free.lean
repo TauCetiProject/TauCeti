@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.AlgebraicGeometry.Modules.RingAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.RingAction.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.LinearAlgebra.Basis.BaseChange.Algebra
+import TauCeti.RingTheory.TensorProduct.BaseChange.OfId
 
 /-!
 # Sheaves that are locally free over `𝒪_S ⊗ R`
@@ -75,15 +77,7 @@ theorem isTensorFreeAt_iff_of_iso {N : S.Modules} {act : R →+* End M} {actN : 
   refine exists_congr fun U ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
   let := sectionsTensorModule act U
   let := sectionsTensorModule actN U
-  let E : Γ(M, U) ≃ₗ[Γ(S, U) ⊗[ℤ] R] Γ(N, U) :=
-    { toFun := e.hom.app U
-      map_add' := map_add _
-      map_smul' t m := by
-        rw [RingHom.id_apply, sectionsTensorModule_smul, sectionsTensorModule_smul]
-        exact app_sectionsTensorAction_of_comm he U t m
-      invFun := e.inv.app U
-      left_inv := e.modules_hom_inv_id_app_apply U
-      right_inv := e.modules_inv_hom_id_app_apply U }
+  let E := sectionsTensorLinearEquiv e he U
   exact ⟨fun ⟨b⟩ ↦ ⟨b.map E⟩, fun ⟨b⟩ ↦ ⟨b.map E.symm⟩⟩
 
 /-- **Base change of local freeness**: if the quasi-coherent sheaf `M` is free of rank `r` over
@@ -101,21 +95,10 @@ theorem IsTensorFreeAt.pullbackAction [M.IsQuasicoherent] {act : R →+* End M} 
   let := sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
   have := isScalarTower_sectionsTensorModule act U
   have := isScalarTower_sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
-  let φ : Γ(S, U) ⊗[ℤ] R →ₐ[Γ(S, U)] Γ(T, V) ⊗[ℤ] R :=
-    Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) Γ(T, V)) (.id ℤ R)
-  have hφ_apply (a : Γ(S, U) ⊗[ℤ] R) :
-      φ a = Algebra.TensorProduct.map (f.appLE U V hVU).hom.toIntAlgHom (.id ℤ R) a := by
-    induction a using TensorProduct.inductionOn with
-    | tmul s r =>
-      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, Algebra.ofId_apply,
-        RingHom.algebraMap_toAlgebra, RingHom.toIntAlgHom_apply]
-    | add a b ha hb => rw [map_add, map_add, ha, hb]
-  have hφ : IsBaseChange Γ(T, V) φ.toLinearMap :=
-    isBaseChange_tensorProduct_map (R := ℤ) (P := R) _ (IsBaseChange.linearMap Γ(S, U) Γ(T, V))
-  refine ⟨hφ.basisOfAlgHom (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU) (fun a m ↦ ?_) b⟩
-  rw [LinearMap.coe_toLinearMapOfCompHom, sectionsTensorModule_smul, sectionsTensorModule_smul,
-    hφ_apply]
-  exact pullbackSectionsLE_sectionsTensorAction act f hVU a m
+  exact ⟨(Algebra.TensorProduct.isBaseChange_map_ofId ℤ Γ(S, U) Γ(T, V) R).basisOfAlgHom
+    (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU)
+    (fun a m ↦ by simpa only [LinearMap.coe_toLinearMapOfCompHom] using
+      pullbackSectionsLE_sectionsTensorModule_smul act f hVU (fun _ ↦ rfl) a m) b⟩
 
 /-- A basis of `Γ(M, U)` over `Γ(S, U) ⊗[ℤ] R` and a basis of `R` over `ℤ` give a basis of
 `Γ(M, U)` over `Γ(S, U)`, indexed by the pairs. -/

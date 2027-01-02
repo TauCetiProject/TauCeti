@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -13,6 +14,7 @@ import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.UniformSpace.Equicontinuity.Comp
 
 /-!
 # Ranges of strong transposes
@@ -24,6 +26,9 @@ by open mapping and Hahn–Banach. This gives the forward direction of closed-ra
 A dense range gives injectivity of the transpose, and a right inverse `j` of `T` separates the
 range of the transpose from every span of functionals vanishing on the image of `j`.
 
+The transpose takes polars of images to preimages of polars, `(T '' s)° = (T′)⁻¹' s°`, and maps
+equicontinuous families of functionals to equicontinuous families.
+
 ## Main declarations
 
 * `ContinuousLinearMap.coe_range_precomp`
@@ -31,6 +36,8 @@ range of the transpose from every span of functionals vanishing on the image of 
 * `ContinuousLinearMap.range_precomp_le_ker_precomp`
 * `ContinuousLinearMap.injective_precomp_of_denseRange`
 * `ContinuousLinearMap.disjoint_range_precomp_span`
+* `ContinuousLinearMap.polar_image`
+* `ContinuousLinearMap.equicontinuous_precomp_comp`
 * `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`
 -/
 
@@ -94,6 +101,21 @@ theorem disjoint_range_precomp_span {T : E →L[𝕜] F} {j : F → E} (hj : ∀
   have hb0 : b = 0 := ContinuousLinearMap.ext fun y ↦ by
     simpa [hj] using hv y _ hb
   simp [hb0]
+
+/-- The polar of the image of a set under a continuous linear map `T` is the preimage of the polar
+of the set under the transpose of `T`: `(T '' s)° = (T′)⁻¹' s°`. -/
+theorem polar_image (T : E →L[𝕜] F) (s : Set E) :
+    StrongDual.polar 𝕜 (T '' s) =
+      (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) ⁻¹' StrongDual.polar 𝕜 s := by
+  ext f
+  simp [StrongDual.polar, LinearMap.polar_mem_iff]
+
+/-- The transpose of a continuous linear map `T` maps equicontinuous families of continuous linear
+functionals to equicontinuous families. -/
+theorem equicontinuous_precomp_comp {ι : Type*} (T : E →L[𝕜] F) {f : ι → StrongDual 𝕜 F}
+    (hf : Equicontinuous ((↑) ∘ f)) :
+    Equicontinuous ((↑) ∘ (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) ∘ f) :=
+  by simpa [Function.comp_def, coe_comp] using hf.comp_continuous T.continuous
 
 end Algebraic
 

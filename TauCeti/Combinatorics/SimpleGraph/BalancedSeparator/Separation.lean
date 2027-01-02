@@ -74,10 +74,9 @@ private theorem exists_closed_finsum_le (hw : 0 ≤ w)
     positivity
   simp only [mem_compl_iff, mem_union, not_or] at hv
   -- A flap outside `T` can be added to `T` unless `T` is heavy already.
-  obtain ⟨C, hCX, hvC⟩ := exists_isFlap_superset (G := G) (S := {v}) .of_subsingleton
-    (disjoint_singleton_right.mpr hv.1)
+  obtain ⟨C, hCX, hvC⟩ := exists_isFlap_mem (G := G) hv.1
   refine hcompl (not_lt.mp fun hlt ↦ hv.2 (hT.le_of_ge (y := T ∪ C)
-    ⟨disjoint_union_right.mpr ⟨hXT, hCX.disjoint⟩, ?_, ?_⟩ subset_union_left (.inr (hvC rfl))))
+    ⟨disjoint_union_right.mpr ⟨hXT, hCX.disjoint⟩, ?_, ?_⟩ subset_union_left (.inr hvC)))
   · rintro u (hu | hu) x hx hux
     exacts [.inl (hadj u hu x hx hux), .inr (hCX.mem_of_adj hu hux hx)]
   · linarith [finsum_mem_union_le (s := T) (t := C) (toFinite _) (toFinite _) fun v _ ↦ hw v,

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Reducible.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.Topology
+public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.OneForm
 public import Mathlib.Topology.Maps.OpenQuotient
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
@@ -41,9 +43,13 @@ Whether the space of gauge orbits is Hausdorff is not discussed here.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates`: the
+  action of a gauge transformation on the `H^r` coordinates of a configuration.
 * `TauCeti.SpinCStructure.isOpenQuotientMap_gaugeOrbit`: the orbit map is an open quotient map for
   the `H^r` topology.
 * `TauCeti.SpinCStructure.tendsto_gaugeOrbit`: a criterion for the convergence of gauge orbits.
+* `TauCeti.SpinCStructure.isOpen_image_gaugeOrbit`: the orbits of an open set of configurations
+  form an open set.
 * `TauCeti.SpinCStructure.isClosed_reducibleOrbits`,
   `TauCeti.SpinCStructure.isClosed_spinorValueOrbits`: the first two subsets are closed.
 * `TauCeti.SpinCStructure.disjoint_solutionOrbits_reducibleOrbits`: off the wall there are no
@@ -86,6 +92,57 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {X : Type*} [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℝ, E) ∞ X]
+
+/-! ### The gauge action in Sobolev coordinates -/
+
+section Coordinates
+
+variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X] [T2Space X] [CompactSpace X]
+  {F : Type*} {N : X → Type*} [TopologicalSpace (TotalSpace F N)]
+  [∀ x, NormedAddCommGroup (N x)] [∀ x, InnerProductSpace ℝ (N x)]
+  {s : SpinCStructure F N 4} [ContMDiffFiberBundle ∞ SpinC s.P 𝓘(ℝ, CoordinateSpace n) IC]
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/-- The real inner product on the model of the positive half-spinors is the real part of the complex
+one. -/
+local instance instInnerProductSpaceRealHalfSpinModelGaugeOrbit :
+    InnerProductSpace ℝ (o.HalfSpinModel hQ b ρ hρ 1) :=
+  InnerProductSpace.complexToReal
+
+/-- A gauge transformation acts on the `H^r` coordinates, with one-forms as sections of the
+cotangent bundle, by the formula `(a, ψ) ↦ (a - 2 λ_u, u ψ)`. -/
+theorem MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates
+    {κ₁ κ₂ κ : Type*} [Fintype κ₁] [Fintype κ₂] [Fintype κ]
+    (P₁ : SquareChartPartition κ₁ I₀ ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
+      fun x : X ↦ (TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
+    (P₂ : SquareChartPartition κ₂ I₀ (o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
+      fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle I₀ X x)
+    (B : SquareChartPartition κ I₀ ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
+      fun x : X ↦ (TangentSpace I₀ x →L[ℝ] Trivial X ℝ x) →L[ℝ] DensityBundle I₀ X x)
+    (r : ℝ) (A₀ : s.DetConnection I₀) (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯)
+    (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
+    SeibergWitten.sobolevCircleTransform (F := o.HalfSpinModel hQ b ρ hρ 1)
+        (W := fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x) B P₂ r u
+        (P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ c).1,
+          (sobolevCoordinates P₁ P₂ r A₀ c).2) =
+      ((P₁.sobolevOneFormEquiv B r (sobolevCoordinates P₁ P₂ r A₀ (u • c)).1,
+        (sobolevCoordinates P₁ P₂ r A₀ (u • c)).2) : B.sobolevSpace r × P₂.sobolevSpace r) := by
+  have hψ : (u • c).spinor = u.circleSMulSectionEquiv c.spinor := ContMDiffSection.ext fun x ↦ by
+    rw [spinor_smul_apply, ContMDiffMap.circleSMulSectionEquiv_apply]
+  rw [SeibergWitten.sobolevCircleTransform_apply]
+  refine Prod.ext ?_ ?_
+  · have h : SmoothForm.degreeOneEquiv ((-2 : ℝ) • u.circleLogDeriv) =
+        (-2 : ℝ) • SmoothForm.degreeOneEquiv u.circleLogDeriv :=
+      ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp
+    simp only [sobolevCoordinates_fst, SquareChartPartition.sobolevOneFormEquiv_ofContMDiffSection,
+      relativeOneForm_connection_smul, SeibergWitten.sobolevCircleLogDeriv_def, map_add, h]
+    rw [_root_.map_smul, neg_smul, sub_eq_add_neg]
+  · simp only [sobolevCoordinates_snd, hψ,
+      SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection]
+
+end Coordinates
 
 /-! ### The space of gauge orbits -/
 
@@ -212,6 +269,14 @@ theorem isClosed_image_gaugeOrbit {S : Set (s.MonopoleConfiguration o hQ b ρ h�
   convert hcl using 1
   ext c
   exact gaugeOrbit_mem_image_iff P₁ P₂ r hS
+
+/-- The orbits of a set of configurations which is open in the `H^r` topology form an open set. The
+set need not be gauge invariant. -/
+theorem isOpen_image_gaugeOrbit {S : Set (s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E))}
+    (hS : IsOpen ((withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹' S)) :
+    IsOpen (gaugeOrbit P₁ P₂ r '' S) := by
+  have h := (isOpenQuotientMap_gaugeOrbit P₁ P₂ r).isOpenMap _ hS
+  rwa [Set.image_comp, Equiv.image_preimage] at h
 
 /-- The reducible orbits form a closed set, so the irreducible ones form an open set. -/
 theorem isClosed_reducibleOrbits : IsClosed (reducibleOrbits P₁ P₂ r) := by

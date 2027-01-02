@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.UnitAction
 public import TauCeti.NumberTheory.LFunctions.Theta.UnitFundamentalDomain
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.Topology.DiscreteSubset
 
 /-!
@@ -248,6 +249,28 @@ theorem latticeTheta_eq_one_add (L : Submodule ℤ (mixedSpace K)) [DiscreteTopo
   let e : {x : L // x ∉ ({0} : Finset L)} ≃ {x : L // x ≠ 0} :=
     Equiv.subtypeEquivRight fun x ↦ by simp
   exact e.tsum_eq (fun x ↦ archGaussian y (x : L))
+
+/-- At a positive parameter, the norm of the centered theta series is the sum of the
+Gaussian norms over the nonzero lattice points. -/
+theorem norm_latticeTheta_sub_one_eq_tsum (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L]
+    (y : realSpace K) (hy : ∀ w, 0 < y w) :
+    ‖latticeTheta L y - 1‖ = ∑' x : {x : L // x ≠ 0}, ‖archGaussian y (x : L)‖ := by
+  rw [latticeTheta_eq_one_add L y hy, add_sub_cancel_left]
+  simp only [archGaussian_apply, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp,
+    ← Complex.ofReal_tsum]
+  exact abs_of_nonneg (tsum_nonneg fun _ ↦ Real.exp_nonneg _)
+
+/-- At a positive parameter, the Gaussian norms over the nonzero elements of a fractional
+ideal sum to the norm of the centered theta series of its mixed ideal lattice. -/
+theorem hasSum_norm_archGaussian_nonzeroIdealPoint (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (y : realSpace K) (hy : ∀ w, 0 < y w) :
+    HasSum (fun x : {x : (J : Submodule (𝓞 K) K) // (x : K) ≠ 0} ↦
+      ‖archGaussian y (mixedEmbedding K (x.val : K))‖) ‖latticeTheta (idealLattice K J) y - 1‖ := by
+  rw [norm_latticeTheta_sub_one_eq_tsum _ _ hy]
+  simpa only [Function.comp_def, coe_nonzeroIdealPointEquiv] using
+    (nonzeroIdealPointEquiv J).hasSum_iff.mpr
+      (((summable_norm_archGaussian (idealLattice K J) y hy).subtype
+        (fun z : idealLattice K J ↦ z ≠ 0)).hasSum)
 
 /-- The theta series is dominated by its value at any smaller positive parameter; for a discrete
 lattice that value is a positive real number, and for a non-discrete one both sides are `0`. -/

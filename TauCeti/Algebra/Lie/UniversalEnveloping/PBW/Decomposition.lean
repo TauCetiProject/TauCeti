@@ -18,12 +18,17 @@ public import TauCeti.Data.Multiset.Sort
 /-!
 # PBW decomposition relative to a Lie subalgebra
 
-An ordered basis of a complement of a Lie subalgebra, followed by an ordered basis of the
-subalgebra, gives a PBW basis whose monomials factor in that order. If the complement is itself
-a Lie subalgebra, multiplication identifies the tensor product of the two enveloping algebras
-with the enveloping algebra of the ambient Lie algebra as modules. The subalgebras need not
-commute, so this is a linear equivalence. This is the algebraic input to triangular decomposition
-and to induced highest weight modules.
+An ordered monomial in a family indexed by an ordered sum `ιA ⊕ₗ ιB` is the product of an ordered
+monomial in the first half of the family and one in the second half
+(`TauCeti.UniversalEnvelopingAlgebra.pbwMonomial_sort_toMultiset_sumLex`). So these products span
+the enveloping algebra if the family spans the Lie algebra, over every commutative ring
+(`TauCeti.UniversalEnvelopingAlgebra.span_range_pbwMonomial_mul_pbwMonomial_eq_top`). An ordered
+basis of a complement of a Lie subalgebra, followed by an ordered basis of the subalgebra, gives a
+PBW basis whose monomials factor in that order. If the complement is itself a Lie subalgebra,
+multiplication identifies the tensor product of the two enveloping algebras with the enveloping
+algebra of the ambient Lie algebra as modules. The subalgebras need not commute, so this is a linear
+equivalence. This is the algebraic input to triangular decomposition and to induced highest weight
+modules.
 
 ## References
 
@@ -39,6 +44,64 @@ open LieAlgebra Module
 universe u v w₁ w₂
 
 variable {R : Type u} {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+section SumLex
+
+variable {ιA : Type w₁} {ιB : Type w₂} [LinearOrder ιA] [LinearOrder ιB]
+
+/-- The ordered monomial of an exponent vector on an ordered sum `ιA ⊕ₗ ιB` is the ordered monomial
+of its first half times that of its second half. -/
+theorem pbwMonomial_sort_toMultiset_sumLex (e : ιA ⊕ₗ ιB → L) (α : ιA →₀ ℕ) (β : ιB →₀ ℕ) :
+    pbwMonomial R L e
+        ((Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset.sort (· ≤ ·)) =
+      pbwMonomial R L (fun i ↦ e (Sum.inlₗ i)) (α.toMultiset.sort (· ≤ ·)) *
+        pbwMonomial R L (fun j ↦ e (Sum.inrₗ j)) (β.toMultiset.sort (· ≤ ·)) := by
+  -- The exponent vector of `(α, β)` is the sum of the two halves, pushed into `ιA ⊕ₗ ιB`.
+  have hexp : (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset =
+      α.toMultiset.map Sum.inlₗ + β.toMultiset.map Sum.inrₗ := by
+    simp only [Finsupp.sumLexFinsuppEquivProdFinsupp_symm_apply, Finsupp.toMultiset_add,
+      Finsupp.toMultiset_map, Function.comp_def]
+  -- Every index of `ιA` precedes every index of `ιB`, so the sorted list splits in two.
+  have hle : ∀ a ∈ α.toMultiset.map Sum.inlₗ, ∀ b ∈ β.toMultiset.map (Sum.inrₗ (α := ιA)),
+      a ≤ b := by
+    simp only [Multiset.mem_map]
+    rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩
+    exact Sum.Lex.inl_le_inr i j
+  have hsort : (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset.sort (· ≤ ·) =
+      (α.toMultiset.sort (· ≤ ·)).map Sum.inlₗ ++ (β.toMultiset.sort (· ≤ ·)).map Sum.inrₗ := by
+    rw [hexp, Multiset.sort_add _ hle,
+      Multiset.map_sort Sum.inlₗ α.toMultiset (fun a b : ιA ↦ a ≤ b)
+        (fun a b : ιA ⊕ₗ ιB ↦ a ≤ b) (fun _ _ _ _ ↦ Sum.Lex.inl_le_inl_iff.symm),
+      Multiset.map_sort Sum.inrₗ β.toMultiset (fun a b : ιB ↦ a ≤ b)
+        (fun a b : ιA ⊕ₗ ιB ↦ a ≤ b) (fun _ _ _ _ ↦ Sum.Lex.inr_le_inr_iff.symm)]
+  -- The monomial of the concatenation is the product of the two monomials.
+  rw [hsort, pbwMonomial_append]
+  simp only [pbwMonomial_def, List.map_map, Function.comp_def]
+
+/-- **Products of ordered monomials span the enveloping algebra**: if two families `a` and `b`
+together span `L`, then the products of an ordered monomial in `a` and an ordered monomial in `b`
+span `U(L)`. -/
+theorem span_range_pbwMonomial_mul_pbwMonomial_eq_top {a : ιA → L} {b : ιB → L}
+    (h : Submodule.span R (Set.range a) ⊔ Submodule.span R (Set.range b) = ⊤) :
+    Submodule.span R (Set.range fun p : (ιA →₀ ℕ) × (ιB →₀ ℕ) ↦
+      pbwMonomial R L a (p.1.toMultiset.sort (· ≤ ·)) *
+        pbwMonomial R L b (p.2.toMultiset.sort (· ≤ ·))) = ⊤ := by
+  let e : ιA ⊕ₗ ιB → L := fun x ↦ Sum.elim a b (ofLex x)
+  have he : Submodule.span R (Set.range e) = ⊤ := by
+    rw [← h, ← Submodule.span_union, ← Set.Sum.elim_range]
+    exact congrArg _ (ofLex.surjective.range_comp (Sum.elim a b))
+  rw [eq_top_iff, ← span_iUnion_orderedPBWMonomials_eq_top R L e he]
+  refine Submodule.span_mono (Set.iUnion_subset fun k x hx ↦ ?_)
+  obtain ⟨word, hword, -, rfl⟩ := (mem_orderedPBWMonomials_iff R L e).1 hx
+  obtain ⟨p, hp⟩ := Finsupp.sumLexFinsuppEquivProdFinsupp.symm.surjective
+    (Multiset.toFinsupp (word : Multiset (ιA ⊕ₗ ιB)))
+  refine ⟨p, ?_⟩
+  have hsort : word = (Finsupp.sumLexFinsuppEquivProdFinsupp.symm p).toMultiset.sort (· ≤ ·) := by
+    rw [hp, Multiset.toFinsupp_toMultiset, Multiset.coe_sort, List.mergeSort_eq_self _ hword]
+  rw [hsort, pbwMonomial_sort_toMultiset_sumLex]
+  simp [e]
+
+end SumLex
 
 section Adapted
 
@@ -96,29 +159,9 @@ theorem relativePBWBasis_apply
     relativePBWBasis B hA bA bB (α, β) =
       pbwMonomial R L (fun i ↦ (bA i : L)) (α.toMultiset.sort (· ≤ ·)) *
         UniversalEnvelopingAlgebra.map R B.incl (bB.pbwBasis β) := by
-  -- The exponent vector of `(α, β)` is the sum of the two halves, pushed into `ιA ⊕ₗ ιB`.
-  have hexp : (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset =
-      α.toMultiset.map Sum.inlₗ + β.toMultiset.map Sum.inrₗ := by
-    simp only [Finsupp.sumLexFinsuppEquivProdFinsupp_symm_apply, Finsupp.toMultiset_add,
-      Finsupp.toMultiset_map, Function.comp_def]
-  -- Every complement index precedes every index of `B`, so the sorted list splits in two.
-  have hle : ∀ a ∈ α.toMultiset.map Sum.inlₗ, ∀ b ∈ β.toMultiset.map (Sum.inrₗ (α := ιA)),
-      a ≤ b := by
-    simp only [Multiset.mem_map]
-    rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩
-    exact Sum.Lex.inl_le_inr i j
-  have hsort : (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset.sort (· ≤ ·) =
-      (α.toMultiset.sort (· ≤ ·)).map Sum.inlₗ ++ (β.toMultiset.sort (· ≤ ·)).map Sum.inrₗ := by
-    rw [hexp, Multiset.sort_add _ hle,
-      Multiset.map_sort Sum.inlₗ α.toMultiset (fun a b : ιA ↦ a ≤ b)
-        (fun a b : ιA ⊕ₗ ιB ↦ a ≤ b) (fun _ _ _ _ ↦ Sum.Lex.inl_le_inl_iff.symm),
-      Multiset.map_sort Sum.inrₗ β.toMultiset (fun a b : ιB ↦ a ≤ b)
-        (fun a b : ιA ⊕ₗ ιB ↦ a ≤ b) (fun _ _ _ _ ↦ Sum.Lex.inr_le_inr_iff.symm)]
-  -- The monomial of the concatenation is the product of the two monomials.
-  rw [relativePBWBasis, Basis.reindex_apply, Basis.pbwBasis_apply,
-    Basis.pbwBasis_apply, map_pbwMonomial, hsort, pbwMonomial_append]
-  simp only [pbwMonomial_def, List.map_map, Function.comp_def, adaptedBasis_inl, adaptedBasis_inr,
-    LieSubalgebra.coe_incl]
+  rw [relativePBWBasis, Basis.reindex_apply, Basis.pbwBasis_apply, Basis.pbwBasis_apply,
+    map_pbwMonomial, pbwMonomial_sort_toMultiset_sumLex]
+  simp only [adaptedBasis_inl, adaptedBasis_inr, LieSubalgebra.coe_incl]
 
 /-- **The relative PBW basis is adapted to the PBW filtration.** An element has filtration degree
 at most `k` exactly when its relative PBW coordinates are supported on pairs of exponent vectors
@@ -199,6 +242,19 @@ theorem mulEquiv_symm_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
         (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b) =
       a ⊗ₜ b := by
   rw [← mulEquiv_tmul A B h, LinearEquiv.symm_apply_apply]
+
+/-- Linear maps out of the ambient enveloping algebra are determined by their values on products of
+elements of the two factors of the relative PBW decomposition, for free Lie subalgebras `A` and `B`
+which complement each other as modules. -/
+theorem linearMap_ext_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] {P : Type*} [AddCommMonoid P] [Module R P] {f g : U →ₗ[R] P}
+    (hfg : ∀ (a : UniversalEnvelopingAlgebra R A) (b : UniversalEnvelopingAlgebra R B),
+      f (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b) =
+        g (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b)) :
+    f = g := by
+  have key : f ∘ₗ (mulEquiv A B h).toLinearMap = g ∘ₗ (mulEquiv A B h).toLinearMap :=
+    TensorProduct.ext' fun a b ↦ by simpa using hfg a b
+  exact (LinearMap.cancel_right (mulEquiv A B h).surjective).mp key
 
 /-- The relative PBW decomposition in terms of Mathlib's `IsTensorProduct`: when two free Lie
 subalgebras complement each other as modules, the ambient enveloping algebra is the tensor product

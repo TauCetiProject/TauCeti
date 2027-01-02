@@ -28,6 +28,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   `fderiv` applied to it.
 * `TauCeti.mvfderiv_apply_one_eq_deriv`: on the scalar field, `mvfderiv` applied to `1` is
   `deriv`.
+* `TauCeti.injective_mfderiv_iff_injective_fderiv`, `TauCeti.range_mfderiv_eq_range_fderiv`: on
+  normed spaces, `mfderiv` and `fderiv` are injective at the same points and have the same range.
 * `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
   derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
@@ -69,6 +71,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   of a component of a map into a product of normed spaces is that component of the derivative.
 * `TauCeti.mvfderiv_apply`: the derivative of a component of a function into a finite product is
   the component of its derivative, and `TauCeti.mvfderiv_apply_apply` is its evaluated form.
+* `TauCeti.mvfderiv_of_notMem_tsupport`: the derivative of a function vanishes off its topological
+  support.
 * `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
   `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
@@ -92,7 +96,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   the derivative of `k • ·` is `k • ·`.
 * `TauCeti.mvfderiv_add_const`: adding a constant does not change `mvfderiv`, without a
   differentiability hypothesis, and neither does adding one on the left
-  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`).
+  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`); subtracting
+  from a constant changes its sign (`TauCeti.mvfderiv_const_sub`).
 * `TauCeti.mvfderiv_fun_sum`: `mvfderiv` of a finite sum of differentiable functions is the sum of
   their `mvfderiv`s.
 * `Filter.EventuallyEq.mvfderiv_eq`: `mvfderiv` depends only on the germ of the function.
@@ -140,6 +145,17 @@ Use this equation explicitly: automatic simplification can change an equality's 
 from the tangent fibre to the model, whose normed-space instances are distinct. -/
 theorem _root_.NormedSpace.fromTangentSpace_apply (x : E) (v : TangentSpace 𝓘(𝕜, E) x) :
     NormedSpace.fromTangentSpace (𝕜 := 𝕜) x v = v := rfl
+
+/-- On normed spaces, `mfderiv` is injective exactly when `fderiv` is. The tangent spaces are the
+spaces themselves, but not reducibly, so that `mfderiv_eq_fderiv` does not rewrite this. -/
+theorem injective_mfderiv_iff_injective_fderiv {f : E → F} {x : E} :
+    Function.Injective (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x) ↔ Function.Injective (fderiv 𝕜 f x) :=
+  (congrArg (fun A : E →L[𝕜] F ↦ Function.Injective A) mfderiv_eq_fderiv).to_iff
+
+/-- On normed spaces, `mfderiv` and `fderiv` have the same range, as subspaces of the target. -/
+theorem range_mfderiv_eq_range_fderiv (f : E → F) (x : E) :
+    ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x).range : Submodule 𝕜 F) = (fderiv 𝕜 f x).range :=
+  congrArg (fun A : E →L[𝕜] F ↦ A.range) mfderiv_eq_fderiv
 
 /-- The inverse model-space tangent identification preserves the underlying vector.
 As with `fromTangentSpace_apply`, this equation is for explicit tangent/model conversions. -/
@@ -225,14 +241,19 @@ theorem _root_.Filter.EventuallyEq.mvfderiv_eq {f₁ f : M → F} {x : M} (hf : 
   -- `tangentSpaceCast` identifies two tangent spaces of `F`, both of which are `F` itself.
   rfl
 
+/-- The derivative of a vector-valued function vanishes off its topological support: the manifold
+version of `fderiv_of_notMem_tsupport`. -/
+theorem mvfderiv_of_notMem_tsupport {f : M → F} {x : M} (hx : x ∉ tsupport f) :
+    mvfderiv I f x = 0 :=
+  (notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans mvfderiv_zero
+
 /-- The support of the derivative of a vector-valued function along a vector field lies in the
 support of the function: the manifold version of `tsupport_fderiv_apply_subset`. -/
 theorem tsupport_mvfderiv_apply_subset (f : M → F) (V : ∀ x, TangentSpace I x) :
     tsupport (fun x ↦ mvfderiv I f x (V x)) ⊆ tsupport f := by
   refine closure_minimal (fun x hx ↦ ?_) (isClosed_tsupport _)
   by_contra h
-  have hf : f =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
-  rw [Function.mem_support, hf.mvfderiv_eq, mvfderiv_const, zero_apply] at hx
+  rw [Function.mem_support, mvfderiv_of_notMem_tsupport h, zero_apply] at hx
   exact hx rfl
 
 /-- A map into the model space with the germ of the extended chart at `x` has the identity as
@@ -720,6 +741,15 @@ theorem mvfderiv_sub_const (g : M → F) (c : F) (x : M) :
     mvfderiv I (fun y ↦ g y - c) x = mvfderiv I g x := by
   simp_rw [sub_eq_add_neg]
   exact mvfderiv_add_const g (-c) x
+
+/-- Subtracting a vector-valued function from a constant changes the sign of its derivative, read
+in the target space, without a differentiability hypothesis. This is the manifold version of
+`fderiv_const_sub`. -/
+@[simp]
+theorem mvfderiv_const_sub (c : F) (g : M → F) (x : M) :
+    mvfderiv I (fun y ↦ c - g y) x = -mvfderiv I g x := by
+  simp_rw [sub_eq_add_neg]
+  rw [mvfderiv_const_add, mvfderiv_fun_neg]
 
 /-- The derivative of a finite sum of vector-valued functions, read in the target space, is the
 sum of their derivatives at a point where each summand is differentiable. This is the manifold

@@ -96,6 +96,12 @@ variable {A B C : AbelianVariety K} {L M N : Type u} [CommRing L] [Algebra K L]
 theorem ext {P Q : A.Points L} (h : P.toMul.left = Q.toMul.left) : P = Q :=
   Additive.toMul.injective (Over.OverMorphism.ext h)
 
+/-- The morphism of schemes underlying a point `P ∈ A(K)` is a section of the structure
+morphism. -/
+theorem toMul_left_comp_hom (P : A.Points K) :
+    P.toMul.left ≫ A.toOver.hom = 𝟙 (Spec (.of K)) :=
+  (Over.w P.toMul).trans (Spec.map_algebraMap_self K)
+
 /-! ### Points of the underlying scheme -/
 
 variable (A L) in

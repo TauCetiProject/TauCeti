@@ -19,6 +19,8 @@ It is also enough that `s` be approximated by totally bounded sets: for every en
 totally bounded set has a point `V`-close to each point of `s`
 (`TauCeti.totallyBounded_of_forall_exists_totallyBounded`).
 
+The product of two totally bounded sets is totally bounded (`TotallyBounded.prod`).
+
 A function on a nonempty directed preorder is Cauchy at infinity as soon as it is Cauchy along every
 monotone sequence (`TauCeti.cauchySeq_of_forall_monotone_seq`). The filter `atTop` need not be
 countably generated, and the sequences need not tend to infinity.
@@ -28,6 +30,14 @@ public section
 
 open Filter Set
 open scoped Uniformity
+
+/-- The product of two totally bounded sets is totally bounded. -/
+theorem TotallyBounded.prod {α β : Type*} [UniformSpace α] [UniformSpace β] {s : Set α} {t : Set β}
+    (hs : TotallyBounded s) (ht : TotallyBounded t) : TotallyBounded (s ×ˢ t) := by
+  rw [totallyBounded_iff_ultrafilter] at *
+  intro f hf
+  rw [← prod_principal_principal, le_prod] at hf
+  exact cauchy_prod_iff.2 ⟨hs (f.map Prod.fst) hf.1, ht (f.map Prod.snd) hf.2⟩
 
 namespace TauCeti
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RepresentationTheory.BaseChange.Along
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Group.Hom.Lift
@@ -32,10 +33,17 @@ a character `ω` with `|ι (ω z)| = 1` for all `z`. For `E = ℂ` and `ι = Rin
 
 * `Representation.hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul`: if `Z` acts on a
   nonzero representation through `ω`, the condition says that `|ι (ω z)| = 1` for all `z`.
+* `Representation.HasIotaUnitaryCentralCharacter.of_surjective`,
+  `Representation.HasIotaUnitaryCentralCharacter.of_injective`: the condition passes to quotients
+  and to subrepresentations.
 * `Representation.Equiv.hasIotaUnitaryCentralCharacter_iff`: invariance under equivalences.
+* `Representation.HasIotaUnitaryCentralCharacter.charTwist`: twists by characters which are
+  unitary at `ι` on `Z`.
+* `Representation.HasIotaUnitaryCentralCharacter.dual`: the dual representation.
 * `Representation.hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff`: the condition for a
   character of `G`.
-* `Representation.hasIotaUnitaryCentralCharacter_baseChangeAlong_iff`: the condition after an
+* `Representation.hasIotaUnitaryCentralCharacter_baseChange_iff`,
+  `Representation.hasIotaUnitaryCentralCharacter_baseChangeAlong_iff`: the condition after an
   extension of scalars. In particular the central character of `ℂ ⊗[E, ι] ρ` is unitary exactly when
   that of `ρ` is `ι`-unitary.
 -/
@@ -79,14 +87,46 @@ theorem hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul [Nontrivial V
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   rw [smul_left_injective E hv ((hω z v).symm.trans (hω' z v)), h]
 
+/-- An `ι`-unitary central character passes to quotients. -/
+theorem HasIotaUnitaryCentralCharacter.of_surjective (h : HasIotaUnitaryCentralCharacter ι ρ ζ)
+    {σ : Representation E G W} (f : ρ.IntertwiningMap σ) (hf : Function.Surjective f) :
+    HasIotaUnitaryCentralCharacter ι σ ζ := by
+  obtain ⟨ω, hω, hω1⟩ := h
+  refine ⟨ω, fun z w ↦ ?_, hω1⟩
+  obtain ⟨v, rfl⟩ := hf w
+  rw [← f.isIntertwining, hω, map_smul]
+
+/-- An `ι`-unitary central character passes to subrepresentations. -/
+theorem HasIotaUnitaryCentralCharacter.of_injective {σ : Representation E G W}
+    (h : HasIotaUnitaryCentralCharacter ι σ ζ) (f : ρ.IntertwiningMap σ)
+    (hf : Function.Injective f) : HasIotaUnitaryCentralCharacter ι ρ ζ := by
+  obtain ⟨ω, hω, hω1⟩ := h
+  exact ⟨ω, fun z v ↦ hf (by rw [f.isIntertwining, hω, map_smul]), hω1⟩
+
 /-- Equivalent representations have `ι`-unitary central characters together. -/
 theorem Equiv.hasIotaUnitaryCentralCharacter_iff {σ : Representation E G W} (e : ρ.Equiv σ) :
-    HasIotaUnitaryCentralCharacter ι ρ ζ ↔ HasIotaUnitaryCentralCharacter ι σ ζ := by
-  refine exists_congr fun ω ↦ and_congr_left' (forall_congr' fun z ↦ ?_)
-  refine (e.toLinearEquiv.surjective.forall.trans (forall_congr' fun v ↦ ?_)).symm
-  have h : e.toLinearEquiv (ρ (ζ z) v) = σ (ζ z) (e.toLinearEquiv v) :=
-    IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap _ v
-  rw [← map_smul, ← h, e.toLinearEquiv.injective.eq_iff]
+    HasIotaUnitaryCentralCharacter ι ρ ζ ↔ HasIotaUnitaryCentralCharacter ι σ ζ :=
+  ⟨fun h ↦ h.of_surjective e.toIntertwiningMap e.surjective,
+    fun h ↦ h.of_injective e.toIntertwiningMap e.injective⟩
+
+/-- Twisting by a character of `G` whose values on `Z` have absolute value `1` at `ι` preserves
+`ι`-unitarity of the central character. -/
+theorem HasIotaUnitaryCentralCharacter.charTwist (h : HasIotaUnitaryCentralCharacter ι ρ ζ)
+    {χ : G →* Eˣ} (hχ : ∀ z, ‖ι (χ (ζ z))‖ = 1) :
+    HasIotaUnitaryCentralCharacter ι (Representation.charTwist χ ρ) ζ := by
+  obtain ⟨ω, hω, hω1⟩ := h
+  exact ⟨χ.comp ζ * ω, fun z v ↦ by simp [hω, smul_smul], fun z ↦ by simp [hχ, hω1]⟩
+
+/-- The central character of the dual representation is the inverse of that of `ρ`, so it is
+`ι`-unitary if that of `ρ` is. -/
+theorem HasIotaUnitaryCentralCharacter.dual {G : Type*} [Group G] {ρ : Representation E G V}
+    {ζ : Z →* G} (h : HasIotaUnitaryCentralCharacter ι ρ ζ) :
+    HasIotaUnitaryCentralCharacter ι ρ.dual ζ := by
+  obtain ⟨ω, hω, hω1⟩ := h
+  refine ⟨ω⁻¹, fun z l ↦ LinearMap.ext fun v ↦ ?_, fun z ↦ by simp [hω1]⟩
+  have hv : ρ (ζ z)⁻¹ v = (ω z : E)⁻¹ • v := by
+    rw [eq_inv_smul_iff₀ (ω z).ne_zero, ← hω, self_inv_apply]
+  simp [dual_apply, Module.Dual.transpose_apply, hv]
 
 /-- The line of a character `χ` of `G` has an `ι`-unitary central character exactly when the values
 of `χ ∘ ζ` have absolute value `1` at `ι`. -/
@@ -95,20 +135,15 @@ theorem hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff {χ : G →* Eˣ} :
     HasIotaUnitaryCentralCharacter ι (ofLinearCharacter χ) ζ ↔ ∀ z, ‖ι (χ (ζ z))‖ = 1 :=
   hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul (ω := χ.comp ζ) (by simp)
 
-/-- **The central character after an extension of scalars.** The central character after an
-extension along `φ : E →+* E'` is unitary at `ι` exactly when the original one is unitary at
-`ι ∘ φ`. In particular the central character of `ℂ ⊗[E, ι] ρ` is unitary exactly when that of `ρ`
-is `ι`-unitary. -/
+/-- **The central character after an extension of scalars.** For an extension of fields `E'` of `E`,
+the central character of `E' ⊗[E] ρ` is unitary at `ι` exactly when that of `ρ` is unitary at the
+restriction of `ι` to `E`. The form for a homomorphism of fields is
+`Representation.hasIotaUnitaryCentralCharacter_baseChangeAlong_iff`. -/
 @[simp]
-theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E' : Type*} [Field E'] {φ : E →+* E'}
+theorem hasIotaUnitaryCentralCharacter_baseChange_iff {E' : Type*} [Field E'] [Algebra E E']
     {ι : E' →+* ℂ} :
-    HasIotaUnitaryCentralCharacter ι (ρ.baseChangeAlong φ) ζ ↔
-      HasIotaUnitaryCentralCharacter (ι.comp φ) ρ ζ := by
-  -- The structure homomorphism of the `E`-algebra `E'` is `φ` by definition.
-  let := φ.toAlgebra
-  have hφ : algebraMap E E' = φ := RingHom.algebraMap_toAlgebra φ
-  refine (ρ.baseChangeEquivBaseChangeAlongAlgebraMap
-    (B := E')).hasIotaUnitaryCentralCharacter_iff.symm.trans ?_
+    HasIotaUnitaryCentralCharacter ι (ρ.baseChange E') ζ ↔
+      HasIotaUnitaryCentralCharacter (ι.comp (algebraMap E E')) ρ ζ := by
   constructor
   · rintro ⟨ω, hω, hω1⟩
     cases subsingleton_or_nontrivial V with
@@ -126,17 +161,32 @@ theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E' : Type*} [Field E
               (map_ne_zero_iff (TensorProduct.mk E E' V 1) hinj).2 hv₀⟩
         obtain ⟨c, hc, -⟩ := Module.End.hasEigenvector_baseChange_one_tmul_iff.1 hz
         exact (mem_range_iff_exists_units_map_eq (algebraMap E E') (ω z)).1 ⟨c, hc⟩
-      refine ⟨ω₀, fun z v ↦ hinj ?_, by simpa [hφ] using hω1⟩
+      refine ⟨ω₀, fun z v ↦ hinj ?_, by simpa using hω1⟩
       simpa only [baseChange_apply, LinearMap.baseChange_tmul, MonoidHom.comp_apply, Units.coe_map,
         MonoidHom.coe_ofClass, algebraMap_smul, ← TensorProduct.tmul_smul,
         TensorProduct.mk_apply] using hω z (1 ⊗ₜ v)
   · rintro ⟨ω, hω, hω1⟩
-    refine ⟨(Units.map (φ : E →* E')).comp ω, fun z v ↦ ?_, by simpa using hω1⟩
+    refine ⟨(Units.map (algebraMap E E' : E →* E')).comp ω, fun z v ↦ ?_, by simpa using hω1⟩
     induction v using TensorProduct.inductionOn with
     | tmul c v =>
       rw [baseChange_apply, LinearMap.baseChange_tmul, hω, TensorProduct.tmul_smul,
-        ← algebraMap_smul E' (ω z : E), hφ]
+        ← algebraMap_smul E' (ω z : E)]
       simp
     | add x y hx hy => rw [map_add, hx, hy, smul_add]
+
+/-- **The central character after an extension of scalars along a homomorphism.** The central
+character after an extension along `φ : E →+* E'` is unitary at `ι` exactly when the original one is
+unitary at `ι ∘ φ`. In particular the central character of `ℂ ⊗[E, ι] ρ` is unitary exactly when
+that of `ρ` is `ι`-unitary. -/
+@[simp]
+theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E' : Type*} [Field E'] {φ : E →+* E'}
+    {ι : E' →+* ℂ} :
+    HasIotaUnitaryCentralCharacter ι (ρ.baseChangeAlong φ) ζ ↔
+      HasIotaUnitaryCentralCharacter (ι.comp φ) ρ ζ :=
+  -- The structure homomorphism of the `E`-algebra `E'` is `φ` by definition.
+  letI := φ.toAlgebra
+  (ρ.baseChangeEquivBaseChangeAlongAlgebraMap
+    (B := E')).hasIotaUnitaryCentralCharacter_iff.symm.trans
+      hasIotaUnitaryCentralCharacter_baseChange_iff
 
 end Representation

@@ -167,7 +167,7 @@ private theorem mapFun_apply (hq : ∀ y : P × D', φ y.1 ∈ Set.range κ → 
 
 omit [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] in
 /-- The restrictions of the translates of a function by `K` span a finite-dimensional space. -/
-private theorem finiteDimensional_span_restr [FiniteDimensional ℝ E] [CompleteSpace E]
+private theorem finiteDimensional_span_restr [FiniteDimensional ℝ E]
     (hf : f ∈ kFiniteFunctions I D κ) (t : D) :
     FiniteDimensional ℂ (Submodule.span ℂ (Set.range fun k ↦ restr κ φ ψ k t f)) := by
   have h : (fun k ↦ restr κ φ ψ k t f) =
@@ -181,7 +181,7 @@ omit [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] in
 /-- If the restrictions of the translates of a `K`-finite function lie in a sum of spaces `U i`,
 then finitely many of the `U i` suffice for the translates by `K` and by a compact set of finite
 adelic points. -/
-private theorem exists_finset_forall_restr_mem [FiniteDimensional ℝ E] [CompleteSpace E]
+private theorem exists_finset_forall_restr_mem [FiniteDimensional ℝ E]
     [ContinuousConstSMul D D] {ι : Type*} {U : ι → Submodule ℂ (adelicSmoothFunctions I' P D')}
     {C : Set D} (hC : IsCompact C) (hf : f ∈ kFiniteFunctions I D κ)
     (hfU : ∀ k t, restr κ φ ψ k t f ∈ ⨆ i, U i) :
@@ -211,7 +211,7 @@ private theorem exists_finset_forall_restr_mem [FiniteDimensional ℝ E] [Comple
     exact hS (Submodule.subset_span ⟨k, rfl⟩)
 
 /-- The values of `mapFun` depend smoothly on the archimedean variable. -/
-private theorem contMDiff_mapFun [FiniteDimensional ℝ E] [CompleteSpace E]
+private theorem contMDiff_mapFun [FiniteDimensional ℝ E]
     (hq : ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W,
       q (rightTranslate I' P D' y w) = rightTranslate I' P D' y (q w))
     (hs : ∀ g, φ (s g).1 * κ (s g).2 = g)
@@ -248,7 +248,7 @@ private theorem contMDiff_mapFun [FiniteDimensional ℝ E] [CompleteSpace E]
   · have h := mapFun_apply hq hs hfW (p g, 1) (k g) t
     rwa [hg, map_one, one_mul, ← hev, ← LinearMap.comp_apply] at h
 
-variable [FiniteDimensional ℝ E] [CompleteSpace E]
+variable [FiniteDimensional ℝ E]
 
 /-- `mapFun` gives smooth functions, of the same level as the original function. -/
 private theorem mapFun_mem (hq : ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W,
@@ -342,7 +342,7 @@ end Map
 section DirectSum
 
 variable [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] [FiniteDimensional ℝ E]
-  [CompleteSpace E] [CompleteSpace E'] [T2Space G]
+  [CompleteSpace E'] [T2Space G]
   {ι : Type*}
   {W : ι → LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I' P) (adelicSmoothFunctions I' P D')}
 
@@ -473,7 +473,7 @@ section Constituent
 open GKModule GKModule.CommutingAction
 
 variable [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] [FiniteDimensional ℝ E]
-  [CompleteSpace E] [CompleteSpace E'] [T2Space G]
+  [CompleteSpace E'] [T2Space G]
   {ι : Type*}
   {W : ι → LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I' P) (adelicSmoothFunctions I' P D')}
   {V V' : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]

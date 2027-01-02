@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
@@ -30,6 +31,7 @@ of the space of automorphic forms.
 
 ## Main results
 
+* `GroupLike.finitePart_heckeCharacterComp`: its finite part, in terms of the finite part of `η`.
 * `TauCeti.AdelicPoints.AutomorphicData.characterUnit_heckeCharacterComp_mem_automorphicForms`:
   `η ∘ χ` is an automorphic form.
 * `TauCeti.AdelicPoints.AutomorphicData.map_mulCharacter_heckeCharacterComp_automorphicForms`:
@@ -81,6 +83,24 @@ theorem _root_.GroupLike.heckeCharacterComp_apply (χ : GroupLike K H) (η : Hec
       η (χ.characterValue (AdeleRing (𝓞 K) K)
         ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p) : IdeleGroup (𝓞 K) K) :=
   (rfl)
+
+/-- The finite part of `η ∘ χ` is the composition of the finite part of `η` with `χ`. -/
+theorem _root_.GroupLike.finitePart_heckeCharacterComp (χ : GroupLike K H) (η : HeckeCharacter K)
+    (t : FiniteAdelicPoints (𝓞 K) K H) :
+    adelicSmoothFunctions.finitePart (χ.heckeCharacterComp η) t =
+      η.finitePart (χ.characterValue (FiniteAdeleRing (𝓞 K) K) t) := by
+  have h : χ.characterValue (AdeleRing (𝓞 K) K)
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (1, t)) =
+        IdeleGroup.ofFiniteIdele (𝓞 K) K (χ.characterValue (FiniteAdeleRing (𝓞 K) K) t) := by
+    have ht : (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (1, t) =
+        finiteEmbed (𝓞 K) K H t := by
+      rw [ContinuousMulEquiv.symm_apply_eq]
+      exact Prod.ext (funext fun w ↦ by simp) (by simp)
+    refine Units.ext ?_
+    rw [ht, GroupLike.val_characterValue, IdeleGroup.coe_ofFiniteIdele]
+    exact (finiteEmbed_apply_apply t _).trans (by simp)
+  rw [adelicSmoothFunctions.finitePart_apply, GroupLike.heckeCharacterComp_apply, h,
+    HeckeCharacter.finitePart_apply]
 
 /-- The character `η ∘ χ` is trivial on the rational points. -/
 theorem _root_.GroupLike.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp

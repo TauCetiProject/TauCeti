@@ -59,7 +59,7 @@ transform of the kernel this reads `ψ(z) + γ = log z − L(1) + L(z)`. The ker
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, §5.9(i), <https://dlmf.nist.gov/5.9>.
+* NIST *Digital Library of Mathematical Functions*, §5.9(ii), <https://dlmf.nist.gov/5.9.ii>.
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   Theorem 1.6.1.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical

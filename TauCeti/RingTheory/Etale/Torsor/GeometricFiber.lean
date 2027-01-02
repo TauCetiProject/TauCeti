@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 import TauCeti.RingTheory.Etale.Torsor.Descent
 import TauCeti.RingTheory.Etale.Torsor.GaloisMap
 import TauCeti.RingTheory.TotallySplit
@@ -22,9 +22,11 @@ transitive. The action on points is precomposition with the action on the algebr
 * `AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor` identifies the fibre of a torsor with
   the group using any point with values in a domain. It uses the Galois isomorphism,
   `AlgHom.sigmaEquivPi`, and `AlgHom.exists_eq_comp_piEvalAlgHom`.
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.nonempty_algHom`: a torsor has a point with values in every
+  ring without nonsplit finite étale covers, by `TauCeti.IsFiniteEtaleSplit.nonempty_algHom`.
 * `TauCeti.Algebra.isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom` recognizes a torsor
-  from this orbit map. It uses `TauCeti.IsFiniteEtaleSplit.nonempty_algHom` to obtain a point,
-  `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi` to split the algebra, and
+  from this orbit map. It uses `TauCeti.Algebra.IsFiniteEtaleTorsor.nonempty_algHom` to obtain a
+  point, `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi` to split the algebra, and
   `TauCeti.Algebra.IsFiniteEtaleTorsor.of_baseChange_algEquiv_pi` to descend the torsor.
 
 The fibre criterion is the geometric description of Galois algebras in Merkurjev–Scavia,
@@ -84,6 +86,17 @@ end AlgHom
 
 namespace TauCeti.Algebra
 
+/-- **A finite étale torsor has points in every ring without nonsplit finite étale covers**, for
+instance in every separably closed field over the base. -/
+theorem IsFiniteEtaleTorsor.nonempty_algHom (G : Type*) {R A : Type*} [Group G] [_root_.Finite G]
+    [CommRing R] [CommRing A] [Algebra R A] [MulSemiringAction G A] [SMulCommClass G R A]
+    [IsFiniteEtaleTorsor G R A] (S : Type*) [CommRing S] [Algebra R S] [IsFiniteEtaleSplit S] :
+    Nonempty (A →ₐ[R] S) :=
+  have := (inferInstance : IsFiniteEtaleTorsor G R A).etale
+  have := (inferInstance : IsFiniteEtaleTorsor G R A).finite
+  have := (inferInstance : IsFiniteEtaleTorsor G R A).faithfullyFlat
+  IsFiniteEtaleSplit.nonempty_algHom S A
+
 variable {G K A : Type*}
 variable [Group G] [_root_.Finite G] [Field K] [CommRing A] [Algebra K A]
   [MulSemiringAction G A] [SMulCommClass G K A]
@@ -100,9 +113,7 @@ theorem isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom (Ω : Type*) [Fie
         Function.Bijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom K A g)) := by
   constructor
   · intro h
-    have := h.faithfullyFlat
-    have := h.finite
-    obtain ⟨x⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := K) Ω A
+    obtain ⟨x⟩ := IsFiniteEtaleTorsor.nonempty_algHom G (R := K) (A := A) Ω
     exact ⟨x, AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor x⟩
   · rintro ⟨x, hx⟩
     let p := Equiv.ofBijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom K A g)) hx

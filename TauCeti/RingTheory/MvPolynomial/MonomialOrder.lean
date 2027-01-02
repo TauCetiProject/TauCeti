@@ -84,6 +84,9 @@ the images of the generators of the Lazard ring in a polynomial ring.
   `MonomialOrder.leadingTerm_map_of_injective`, `MonomialOrder.sPolynomial_map_of_injective`: an
   injective coefficient map `φ` preserves leading monomials and commutes with leading
   coefficients, leading terms and S-polynomials.
+* `MonomialOrder.map_monomial_mul_sub_monomial_mul_eq_sPolynomial`: the S-polynomial of two images
+  that are monic with known leading exponents is the image of the difference of monomial multiples
+  formed with those exponents.
 * `MonomialOrder.leadingTerm_weightedHomogeneousComponent_weight_degree`: the weighted
   homogeneous component of `f` containing its leading monomial has the leading term of `f`.
 * `MonomialOrder.weightedHomogeneousComponent_monomial_sub_monomial_sub`,
@@ -195,6 +198,14 @@ theorem degree_eq_of_support_subset {S : Type*} [CommSemiring R] [CommSemiring S
     (hf : m.degree f ∈ g.support) : m.degree g = m.degree f :=
   m.toSyn.injective
     (le_antisymm (m.degree_le_iff.2 fun _ he ↦ m.le_degree (h he)) (m.le_degree hf))
+
+/-- If `f` has a nonzero coefficient at `α` and every coefficient of `f` strictly above `α`
+vanishes, then `α` is the leading exponent of `f`. -/
+theorem degree_eq_of_coeff_ne_zero [CommSemiring R] {f : MvPolynomial σ R} {α : σ →₀ ℕ}
+    (hα : f.coeff α ≠ 0) (habove : ∀ β, α ≺[m] β → f.coeff β = 0) : m.degree f = α :=
+  m.toSyn.injective <| le_antisymm
+    (m.degree_le_iff.2 fun _ hc ↦ not_lt.1 fun hlt ↦ mem_support_iff.1 hc (habove _ hlt))
+    (m.le_degree (mem_support_iff.2 hα))
 
 /-- Orders agreeing on the leading exponent of a polynomial agree on its leading coefficient. -/
 theorem leadingCoeff_eq_of_degree_eq [CommSemiring R] (n : MonomialOrder σ)
@@ -499,6 +510,17 @@ theorem sPolynomial_map_of_injective [CommRing R] [CommRing S] {φ : R →+* S}
     m.sPolynomial (map φ f) (map φ g) = map φ (m.sPolynomial f g) := by
   simp only [sPolynomial, map_sub, map_mul, map_monomial, m.degree_map_of_injective hφ,
     m.leadingCoeff_map_of_injective hφ]
+
+variable {m} in
+/-- If the images of `f` and `g` along `φ` are monic with leading exponents `e₁` and `e₂`, then
+the image of `x^(e₂ - e₁) f - x^(e₁ - e₂) g` is the S-polynomial of the images. -/
+theorem map_monomial_mul_sub_monomial_mul_eq_sPolynomial [CommRing R] [CommRing S] (φ : R →+* S)
+    {f g : MvPolynomial σ R} {e₁ e₂ : σ →₀ ℕ} (hf : m.Monic (map φ f)) (hg : m.Monic (map φ g))
+    (hf' : m.degree (map φ f) = e₁) (hg' : m.degree (map φ g) = e₂) :
+    map φ (monomial (e₂ - e₁) 1 * f - monomial (e₁ - e₂) 1 * g) =
+      m.sPolynomial (map φ f) (map φ g) := by
+  rw [sPolynomial, hf.leadingCoeff_eq_one, hg.leadingCoeff_eq_one, hf', hg', map_sub, map_mul,
+    map_mul, map_monomial, map_monomial, map_one]
 
 end Map
 

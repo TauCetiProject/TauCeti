@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Eigenspaces of the Frobenius on relative period annuli
@@ -33,6 +34,11 @@ For `a = π` the eigenspace is determined in
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.mem_frobeniusEigenspace_iff_boundaryFrobenius_eq`: the equation of
+  the eigenspace on the fundamental annulus with exponents in `[r, q r]`, in terms of the two
+  boundary maps.
+* `RamifiedWittVector.norm_intervalRingFrobenius_sub_algebraMap_mul_intervalRingRestrict_le`: an
+  element close to an eigenvector almost satisfies the equation of the eigenspace.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_mem_frobeniusEigenspace`,
   `TauCeti.RamifiedWittVector.intervalRingMap_mem_frobeniusEigenspace`: restriction and maps of
   coefficient algebras preserve eigenvectors.
@@ -106,6 +112,42 @@ theorem mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]} :
   simp only [LinearMap.comp_apply, LinearMap.smul_apply, AlgHom.toLinearMap_apply,
     AlgHom.restrictScalars_apply, Algebra.smul_def]
 
+/-- On the fundamental annulus with exponents in `[r, q r]`, the eigenspace is defined by the
+equation `φ(b) = a ρ(b)` between the two maps `TauCeti.RamifiedWittVector.boundaryFrobenius` and
+`TauCeti.RamifiedWittVector.boundaryRestrict` to the functions on the boundary circle. -/
+theorem mem_frobeniusEigenspace_iff_boundaryFrobenius_eq {a : O} {b : B[hr, q*hr]} :
+    b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a ↔
+      boundaryFrobenius hpow hπ hc hr b = algebraMap O _ a * boundaryRestrict hpow hπ hc hr b := by
+  rw [mem_frobeniusEigenspace, boundaryFrobenius_apply, boundaryRestrict_apply]
+
+/-- **An element close to an eigenvector is almost an eigenvector**: if `φ(b) = a b` on the annulus
+with exponents in `[r, s]`, then the norm of `φ(g) - a g` on this annulus is at most the distance of
+`g` and `b`. -/
+theorem norm_intervalRingFrobenius_sub_algebraMap_mul_intervalRingRestrict_le {a : O}
+    {b : B[hr, q*(hr.trans_le hrs)]} (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a)
+    (g : B[hr, q*(hr.trans_le hrs)]) :
+    ‖intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)
+        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl g) -
+      algebraMap O _ a *
+        intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) g‖ ≤ ‖g - b‖ := by
+  rw [← sub_sub_sub_cancel_right _ _ (algebraMap O _ a *
+    intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b), ← mul_sub, ← map_sub]
+  nth_rw 1 [← mem_frobeniusEigenspace.1 hb]
+  rw [← map_sub, ← map_sub]
+  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
+  · exact (norm_intervalRingFrobenius _).trans_le (norm_intervalRingRestrict_le ..)
+  · exact (norm_mul_le_of_le (norm_algebraMap_intervalRing_le_one a)
+      (norm_intervalRingRestrict_le ..)).trans_eq (one_mul _)
+
+/-- An element close to an eigenvector is almost an eigenvector, on the fundamental annulus: if
+`φ(b) = a ρ(b)`, then the norm of `φ(g) - a ρ(g)` is at most the distance of `g` and `b`. -/
+theorem norm_boundaryFrobenius_sub_algebraMap_mul_boundaryRestrict_le {a : O} {b : B[hr, q*hr]}
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a) (g : B[hr, q*hr]) :
+    ‖boundaryFrobenius hpow hπ hc hr g - algebraMap O _ a * boundaryRestrict hpow hπ hc hr g‖ ≤
+      ‖g - b‖ := by
+  simpa only [boundaryFrobenius_apply, boundaryRestrict_apply] using
+    norm_intervalRingFrobenius_sub_algebraMap_mul_intervalRingRestrict_le hb g
+
 /-- The function `1` is an eigenvector of the Frobenius for the eigenvalue `1`. -/
 @[simp]
 theorem one_mem_frobeniusEigenspace_one : 1 ∈ frobeniusEigenspace hpow hπ hc hr hrs 1 := by
@@ -153,7 +195,7 @@ private theorem norm_boundaryRestrict_of_mem_frobeniusEigenspace {a : O} {b : B[
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a) :
     ‖boundaryRestrict hpow hπ hc hr b‖ = ‖b‖ := by
   rw [norm_eq_max_norm_boundaryRestrict_norm_boundaryFrobenius b, eq_comm, max_eq_left]
-  rw [boundaryFrobenius_apply, mem_frobeniusEigenspace.1 hb, ← boundaryRestrict_apply]
+  rw [mem_frobeniusEigenspace_iff_boundaryFrobenius_eq.1 hb]
   exact (norm_mul_le _ _).trans
     (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
 

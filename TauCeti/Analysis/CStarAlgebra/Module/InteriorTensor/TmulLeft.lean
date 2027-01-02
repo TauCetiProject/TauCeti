@@ -65,6 +65,7 @@ private theorem inner_contract (x : E) (y : F) (t : E ⊗[ℂ] F) :
   | add t₁ t₂ h₁ h₂ => rw [map_add, map_add, CStarModule.inner_add_right, h₁, h₂]
   | tmul x' y' => rw [TensorProduct.lift.tmul, contract_apply, innerForm_tmul_tmul]
 
+omit [CompleteSpace F] in
 private theorem norm_lift_contract_le (x : E) (t : E ⊗[ℂ] F) :
     ‖TensorProduct.lift (contract φ x) t‖ ≤ ‖x‖ * ‖ofTensor E φ t‖ := by
   set w := TensorProduct.lift (contract φ x) t with hw

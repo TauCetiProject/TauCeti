@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
-# Compact groups with continuous multiplication are topological groups
+# Compact groups and compact subsets of topological groups
 
 In a compact `T₁` group whose multiplication is jointly continuous, inversion is continuous, so the
 group is a topological group. The graph of inversion is the preimage of `1` under multiplication,
@@ -24,6 +25,8 @@ continuous: a totally disconnected space is `T₁` (`TotallyDisconnectedSpace.t1
 
 * `IsTopologicalGroup.of_compactSpace` / `IsTopologicalAddGroup.of_compactSpace`: a compact `T₁`
   group with continuous multiplication is a topological group.
+* `Subgroup.exists_subset_of_isCompact` / `AddSubgroup.exists_subset_of_isCompact`: a compact subset
+  of a directed union of relatively open subgroups is contained in one of them.
 -/
 
 public section
@@ -44,3 +47,21 @@ theorem IsTopologicalGroup.of_compactSpace (G : Type*) [Group G] [TopologicalSpa
         inv_eq_iff_mul_eq_one]
     rw [h]
     exact isClosed_singleton.preimage continuous_mul
+
+/-- If the subgroup `N` is the directed union of subgroups `K i` that are open in `N`, then every
+compact subset of `N` is contained in some `K i`. -/
+@[to_additive /-- If the additive subgroup `N` is the directed union of additive subgroups `K i`
+that are open in `N`, then every compact subset of `N` is contained in some `K i`. -/]
+theorem Subgroup.exists_subset_of_isCompact {G κ : Type*} [Group G] [TopologicalSpace G]
+    [Nonempty κ] {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) {N : Subgroup G}
+    (hN : N = ⨆ i, K i) (hKo : ∀ i, IsOpen ((K i).subgroupOf N : Set N)) {S : Set G}
+    (hS : IsCompact S) (hSN : S ⊆ N) : ∃ i, S ⊆ K i := by
+  have hS' : IsCompact ((↑) ⁻¹' S : Set N) :=
+    Topology.IsInducing.subtypeVal.isCompact_preimage' hS (by simpa using hSN)
+  obtain ⟨i, hi⟩ := hS'.elim_directed_cover (fun i ↦ ((K i).subgroupOf N : Set N)) hKo
+    (fun n _ ↦ by
+      simpa [Subgroup.mem_subgroupOf] using
+        (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ n.property))
+    (hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ (H.subgroupOf N : Set N))
+      fun _ _ hij _ hn ↦ Subgroup.mem_subgroupOf.2 (hij (Subgroup.mem_subgroupOf.1 hn)))
+  exact ⟨i, fun n hn ↦ Subgroup.mem_subgroupOf.1 (hi (a := ⟨n, hSN hn⟩) hn)⟩

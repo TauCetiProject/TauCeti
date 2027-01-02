@@ -30,6 +30,7 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
 
 * `TauCeti.QuaternionAlgebra.rationalUnitsSubgroupOfNormOne`: the group `Dˣ` as a subgroup of
   `D(𝔸)¹`.
+* `TauCeti.QuaternionAlgebra.rationalUnitsMulIdeles`: the subgroup `Dˣ 𝔸ˣ` of `D(𝔸)ˣ`.
 
 ## Main results
 
@@ -40,7 +41,7 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
 * `TauCeti.QuaternionAlgebra.discreteTopology_range_adelicUnitEmbedding`: `Dˣ` is discrete in
   `D(𝔸)ˣ`, for every `D`.
 * `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOfNormOne`,
-  `compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap`:
+  `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsMulIdeles`:
   `Dˣ \ D(𝔸)¹` and `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact if `D` is a division algebra.
 
 ## References
@@ -94,6 +95,17 @@ noncomputable abbrev rationalUnitsSubgroupOfNormOne :
     Subgroup (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :=
   (adelicUnitEmbedding a b).range.subgroupOf _
 
+/-- The subgroup `Dˣ 𝔸ˣ` of the units of `ℍ[𝔸_F,a,b]`, for `D = ℍ[F,a,b]`. Here `Dˣ` is the image
+of the coefficientwise map, as for a general base change, so that the results on base changes apply.
+It is also the range of `TauCeti.QuaternionAlgebra.adelicUnitEmbedding`, by
+`TauCeti.QuaternionAlgebra.unitsMap_mapAlgHom`. -/
+noncomputable abbrev rationalUnitsMulIdeles :
+    Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ :=
+  (Units.map (mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl :
+    ℍ[F,(a : F),(b : F)] →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])).range ⊔
+      (Units.map (algebraMap 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] :
+        𝔸[F] →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])).range
+
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
 
@@ -117,14 +129,11 @@ instance compactSpace_orbitRelQuotient_rationalUnitsSubgroupOfNormOne :
   rwa [unitsMap_mapAlgHom] at h
 
 /-- **`Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact** for a quaternion division algebra `D = ℍ[F,a,b]`. -/
-instance compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap :
-    CompactSpace (orbitRel.Quotient ((adelicUnitEmbedding a b).range ⊔ (Units.map
-      (algebraMap 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] : 𝔸[F] →*
-        ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])).range : Subgroup _)
-      ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) := by
-  have h := compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap
+instance compactSpace_orbitRelQuotient_rationalUnitsMulIdeles :
+    CompactSpace (orbitRel.Quotient (rationalUnitsMulIdeles a b)
+      ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :=
+  compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
-  rwa [unitsMap_mapAlgHom] at h
 
 end Division
 

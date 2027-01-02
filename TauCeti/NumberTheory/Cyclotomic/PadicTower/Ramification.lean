@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
+import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Cyclotomic
 
 /-!

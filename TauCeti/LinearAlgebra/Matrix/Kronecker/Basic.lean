@@ -33,6 +33,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 ## Main results
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
+* `Matrix.kronecker_sum`: `A ⊗ₖ ∑ j ∈ s, B j = ∑ j ∈ s, A ⊗ₖ B j`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
 * `Matrix.kronecker_pow`: `(A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k)` over a commutative semiring.
 * `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
@@ -128,6 +129,12 @@ theorem add_kroneckerTMul' {R α β l m n p : Type*} [CommSemiring R] [AddCommMo
     [AddCommMonoid β] [Module R α] [Module R β] (A₁ A₂ : Matrix l m α) (B : Matrix n p β) :
     (A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B :=
   kroneckerMap_add_left _ TensorProduct.add_tmul _ _ _
+
+/-- The Kronecker product distributes over finite sums in the right factor. -/
+theorem kronecker_sum {R l m n p J : Type*} [NonUnitalNonAssocSemiring R] (A : Matrix l m R)
+    (s : Finset J) (B : J → Matrix n p R) : A ⊗ₖ ∑ j ∈ s, B j = ∑ j ∈ s, A ⊗ₖ B j := by
+  ext
+  simp [Matrix.sum_apply, Finset.mul_sum]
 
 /-- Entrywise application of a multiplicative map commutes with a Kronecker product. -/
 @[simp]

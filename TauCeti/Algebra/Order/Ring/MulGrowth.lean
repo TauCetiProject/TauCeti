@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Data.Fintype.Lattice
+import Mathlib.Order.Atoms.Finite
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.Fin.Basic
@@ -26,6 +31,11 @@ A finite sequence `f` indexed by `Fin n` with `f i ≤ r * f j` for successive `
 (`TauCeti.le_pow_sub_mul_of_forall_covBy`). If instead the successive ratios `a i / a j` are at
 least `t > 0`, then the ratios `a j / a i` for `i ≤ j` are at most `max t⁻¹ 1 ^ n`
 (`TauCeti.inv_mul_le_max_inv_pow_of_forall_covBy`).
+
+Positive numbers with product `1` are bounded above and below as soon as their ratios are bounded
+(`TauCeti.le_and_inv_le_of_prod_eq_one`). So if they are indexed by `Fin n` and the ratios
+`a j / a i` for `i ≤ j` are bounded, they are bounded in terms of the largest ratio `a i / a j` of
+successive ones (`TauCeti.exists_covBy_forall_le_and_inv_le`).
 
 A finite sequence `w 0, …, w m` with `C w (i + 1) ≤ w i` for some `C ≥ 0` decreases geometrically:
 `C ^ (m - i) w m ≤ w i` (`TauCeti.pow_sub_mul_le_of_mul_succ_le`).
@@ -92,6 +102,53 @@ theorem inv_mul_le_max_inv_pow_of_forall_covBy {K : Type*} [Field K] [LinearOrde
       _ ≤ max t⁻¹ 1 * |a j|⁻¹ := by
           gcongr
           exact le_max_left _ _
+
+/-- Positive numbers with product `1` whose ratios are all at most `C` lie between `C⁻¹` and `C`. -/
+theorem le_and_inv_le_of_prod_eq_one {ι K : Type*} [Fintype ι] [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a : ι → K} {C : K} (ha : ∀ i, 0 < a i) (hprod : ∏ i, a i = 1)
+    (hC : ∀ i j, a i / a j ≤ C) (i : ι) : a i ≤ C ∧ (a i)⁻¹ ≤ C := by
+  have hne : (Finset.univ : Finset ι).Nonempty := ⟨i, Finset.mem_univ i⟩
+  -- one of the numbers is at most `1`, and one is at least `1`
+  obtain ⟨j, hj⟩ : ∃ j, a j ≤ 1 := by
+    by_contra! h
+    simpa [hprod] using Finset.prod_lt_prod_of_nonempty₀ (f := 1) (fun _ _ ↦ zero_lt_one)
+      (fun j _ ↦ h j) hne
+  obtain ⟨k, hk⟩ : ∃ k, 1 ≤ a k := by
+    by_contra! h
+    simpa [hprod] using Finset.prod_lt_prod_of_nonempty₀ (g := 1) (fun j _ ↦ ha j)
+      (fun j _ ↦ h j) hne
+  refine ⟨(le_div_self (ha i).le (ha j) hj).trans (hC i j), le_trans ?_ (hC k i)⟩
+  rw [inv_eq_one_div]
+  exact div_le_div_of_nonneg_right hk (ha i).le
+
+/-- Let `a i`, for `i : Fin n`, be positive numbers with product `1` such that `a j / a i ≤ M` for
+`i ≤ j`. Then all of them are bounded above and below in terms of the largest ratio `a i / a j` of
+successive ones. -/
+theorem exists_covBy_forall_le_and_inv_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {n : ℕ} [Nontrivial (Fin n)] {a : Fin n → K} {M : K}
+    (ha : ∀ i, 0 < a i) (hprod : ∏ i, a i = 1) (hM : ∀ i j, i ≤ j → a j / a i ≤ M) :
+    ∃ i j, i ⋖ j ∧ ∀ l, a l ≤ M * (M * (a i / a j)) ^ n ∧ (a l)⁻¹ ≤ M * (M * (a i / a j)) ^ n := by
+  obtain ⟨x, y, hxy⟩ := exists_pair_lt (Fin n)
+  obtain ⟨z, hxz, -⟩ := exists_covBy_le_of_lt hxy
+  have : Nonempty {p : Fin n × Fin n // p.1 ⋖ p.2} := ⟨⟨(x, z), hxz⟩⟩
+  obtain ⟨⟨⟨i, j⟩, hij⟩, hmax⟩ :=
+    Finite.exists_max fun p : {p : Fin n × Fin n // p.1 ⋖ p.2} ↦ a p.val.1 / a p.val.2
+  have hM1 : 1 ≤ M := (div_self (ha x).ne').ge.trans (hM x x le_rfl)
+  refine ⟨i, j, hij, le_and_inv_le_of_prod_eq_one ha hprod fun l m ↦ ?_⟩
+  set Q := M * (a i / a j) with hQ
+  have hQ1 : 1 ≤ Q := by
+    have h := hM i j hij.le
+    rw [div_le_iff₀ (ha i)] at h
+    rwa [hQ, ← mul_div_assoc, one_le_div (ha j)]
+  rcases le_total l m with h | h
+  · have h1 := inv_mul_le_max_inv_pow_of_forall_covBy (t := Q⁻¹) (a := fun i ↦ (a i)⁻¹)
+      (by positivity) (fun i' j' hij' ↦ ?_) h
+    · rw [inv_inv, inv_inv, max_eq_left hQ1, ← div_eq_mul_inv] at h1
+      exact h1.trans (le_mul_of_one_le_left (by positivity) hM1)
+    · rw [inv_div_inv, inv_le_comm₀ (by positivity) (div_pos (ha _) (ha _)), inv_div]
+      exact (hmax ⟨(i', j'), hij'⟩).trans
+        (le_mul_of_one_le_left (div_pos (ha i) (ha j)).le hM1)
+  · exact (hM m l h).trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hQ1))
 
 /-- If `C * w (i + 1) ≤ w i` for `i < m`, with `C ≥ 0`, then `C ^ (m - i) * w m ≤ w i` for
 `i ≤ m`. -/

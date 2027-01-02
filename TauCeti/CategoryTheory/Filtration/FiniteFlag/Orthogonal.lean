@@ -79,6 +79,13 @@ lemma hasFiniteFlag.hom_eq_zero_of_subobjects {I : Type*} {P W : I → C} {s : S
   obtain ⟨i, hi⟩ := hi j hj hz
   exact (comp_eq_zero_iff_of_mono (e.hom ≫ i)).mp (h j hj hz _)
 
+/-- A nonzero morphism to an object with a finite flag yields a nonzero morphism to some allowed
+factor. -/
+lemma hasFiniteFlag.exists_hom_ne_zero_of_tgt (hY : E.hasFiniteFlag P Y) {f : X ⟶ Y}
+    (hf : f ≠ 0) : ∃ Z, P Z ∧ ∃ g : X ⟶ Z, g ≠ 0 := by
+  by_contra! h
+  exact hf (hY.hom_eq_zero_of_tgt h f)
+
 /-- Restrict a flag to `P` if its object is left orthogonal to the other factors `Q`
 and maps to `Q` extend across each inflation with quotient in `P`. -/
 lemma hasFiniteFlag.of_leftOrthogonal (hX : E.hasFiniteFlag (P ⊔ Q) X)

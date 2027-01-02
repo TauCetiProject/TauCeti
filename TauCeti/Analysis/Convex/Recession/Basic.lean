@@ -253,6 +253,33 @@ theorem isClosed_recessionCone {P : Set V} (hP : IsClosed P) :
 
 end Topology
 
+section VonNBounded
+
+open Filter Topology
+
+/-- The recession cone of a nonempty von Neumann bounded set in a real Hausdorff module with
+continuous translations is zero. -/
+theorem _root_.Bornology.IsVonNBounded.recessionCone_eq_bot {V : Type*}
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousConstVAdd V V] [T2Space V]
+    {P : Set V} (hb : Bornology.IsVonNBounded ℝ P) (hne : P.Nonempty) :
+    recessionCone ℝ P = ⊥ := by
+  obtain ⟨x, hx⟩ := hne
+  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
+  -- Boundedness makes both scaled points tend to zero. Translating the scaled base point
+  -- by v gives a second limit for the scaled ray.
+  have h0 : Tendsto (fun t : ℝ ↦ t⁻¹ • (x + t • v)) atTop (𝓝 0) :=
+    hb.smul_tendsto_zero ((eventually_ge_atTop 0).mono (mem_recessionCone.1 hv x hx))
+      tendsto_inv_atTop_zero
+  have hx0 : Tendsto (fun t : ℝ ↦ t⁻¹ • x) atTop (𝓝 0) :=
+    hb.smul_tendsto_zero (.of_forall fun _ ↦ hx) tendsto_inv_atTop_zero
+  have h1 : Tendsto (fun t : ℝ ↦ v +ᵥ t⁻¹ • x) atTop (𝓝 v) := by
+    simpa only [vadd_eq_add, add_zero] using hx0.const_vadd v
+  refine tendsto_nhds_unique (h1.congr' ?_) h0
+  filter_upwards [eventually_ne_atTop 0] with t ht
+  rw [smul_add, inv_smul_smul₀ ht, vadd_eq_add, add_comm]
+
+end VonNBounded
+
 section Asymptotic
 
 open Filter Topology
@@ -331,22 +358,6 @@ theorem _root_.Convex.salient_recessionCone_iff {P : Set V} (hconvex : Convex �
     rcases le_total 0 t with ht | ht
     · exact mem_recessionCone.1 hv x hx t ht
     · simpa using mem_recessionCone.1 hnv x hx (-t) (neg_nonneg.2 ht)
-
-/-- The recession cone of a nonempty von Neumann bounded set in a Hausdorff real topological vector
-space is zero. -/
-theorem _root_.Bornology.IsVonNBounded.recessionCone_eq_bot [T2Space V] {P : Set V}
-    (hb : Bornology.IsVonNBounded ℝ P) (hne : P.Nonempty) : recessionCone ℝ P = ⊥ := by
-  obtain ⟨x, hx⟩ := hne
-  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
-  -- `t⁻¹ • (x + t • v)` tends to `0`, since `P` is bounded, and to `v`
-  have h0 : Tendsto (fun t : ℝ ↦ t⁻¹ • (x + t • v)) atTop (𝓝 0) :=
-    hb.smul_tendsto_zero ((eventually_ge_atTop 0).mono (mem_recessionCone.1 hv x hx))
-      tendsto_inv_atTop_zero
-  have h1 : Tendsto (fun t : ℝ ↦ t⁻¹ • x + v) atTop (𝓝 v) := by
-    simpa using ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const x).add_const v
-  refine tendsto_nhds_unique (h1.congr' ?_) h0
-  filter_upwards [eventually_ne_atTop 0] with t ht
-  rw [smul_add, inv_smul_smul₀ ht]
 
 /-- **The part of an open convex set in the convex hull of its frontier is open**: if `s` is an open
 convex set in a real topological vector space, then `s ∩ convexHull ℝ (frontier s)` is open. -/

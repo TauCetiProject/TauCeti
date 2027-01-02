@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Local
 
 /-!
@@ -34,6 +36,11 @@ real bundle `E`, the real and imaginary parts of `(u + i v) • σ` are `u Re σ
 `(u + i v) • (1 ⊗ s) = 1 ⊗ (u • s) + i ⊗ (v • s)`
 (`ContMDiffSection.smul_function_oneTmulLinearMap_of_normedAlgebra`). The identification of
 `ℂ ⊗[ℝ] Γ(E)` with the sections of `ℂ ⊗[ℝ] E` intertwines the real function actions.
+
+For a real fibre metric `g` on a complex bundle and sections `s`, `w`, the pairing
+`g(s, z • w)` with the multiples of `w` by complex functions `z` is `Re ⟪z, m⟫` for the function
+`m = g(s, w) + i g(s, i w)`
+(`Bundle.ContMDiffRiemannianMetric.exists_forall_inner_smul_eq_re`).
 
 A complex differential operator between sections of complex bundles, of finite order in
 Grothendieck's sense for commutators with multiplication by elements of `A_ℂ`, is local: `P s`
@@ -64,7 +71,7 @@ public section
 noncomputable section
 
 open Bundle TopologicalSpace
-open scoped Manifold ContDiff TensorProduct
+open scoped Manifold ContDiff TensorProduct InnerProductSpace
 
 namespace ContMDiffSection
 
@@ -202,6 +209,42 @@ theorem complexificationEquiv_tmul_smul_function (z : ℂ) (f : C^n⟮IB, B; ℝ
 end Complexification
 
 end ContMDiffSection
+
+/-! ### Real fibre metrics on complex sections -/
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  {n : ℕ∞ω} {V : M → Type*} [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
+  [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [∀ x, IsScalarTower ℝ ℂ (V x)]
+
+/-- For a real `C^n` fibre metric `g` on a complex bundle and `C^n` sections `s`, `w`, the pairing
+of `s` with the multiples `z • w` by complex `C^n` functions `z` is `Re ⟪z, m⟫` for the `C^n`
+function `m = g(s, w) + i g(s, i w)`. -/
+theorem exists_forall_inner_smul_eq_re (g : ContMDiffRiemannianMetric I n F V)
+    (s w : Cₛ^n⟮I; F, V⟯) :
+    ∃ m : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∀ (z : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M),
+        g.inner x (s x) ((z • w) x) = (⟪z x, m x⟫_ℂ).re := by
+  have hg (u : Cₛ^n⟮I; F, V⟯) : ContMDiff I 𝓘(ℝ, ℝ) n fun x ↦ g.inner x (s x) (u x) :=
+    g.contMDiff_inner s.contMDiff u.contMDiff
+  refine ⟨⟨fun x ↦ Complex.equivRealProdCLM.symm (g.inner x (s x) (w x),
+    g.inner x (s x) ((Complex.I • w) x)), Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp
+      ((hg w).prodMk_space (hg (Complex.I • w)))⟩, fun z x ↦ ?_⟩
+  have h : (z • w) x = (z x).re • w x + (z x).im • (Complex.I • w) x := by
+    rw [ContMDiffSection.smul_eq_re_smul_add_im_smul_I_smul]
+    simp [ContMDiffMap.re_apply, ContMDiffMap.im_apply]
+  rw [h, map_add, map_smul, map_smul]
+  simp only [smul_eq_mul, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+    ContMDiffMap.coeFn_mk, RCLike.inner_apply, Complex.mul_re,
+    Complex.equivRealProdCLM_symm_apply_re, Complex.conj_re,
+    Complex.equivRealProdCLM_symm_apply_im, Complex.conj_im, mul_neg, sub_neg_eq_add]
+  ring
+
+end Bundle.ContMDiffRiemannianMetric
 
 /-! ### Operators linear over complex-valued functions are local -/
 

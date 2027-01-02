@@ -33,6 +33,23 @@ public section
 open MeasureTheory
 open scoped ENNReal NNReal
 
+/-- The numerical factors in the Khintchine–Maurey inequality at the moment `2q`, for `q ≥ 1`. The
+factor `q ^ (1 / q) * lorentzEmbeddingConstant q (2 * q)`, which multiplies the cotype `q` constant
+in the `2q`-concavity bound of a Banach lattice, times the moment multiplier of real signs from `2`
+to `2q` is at most `5 √q`. The cotype constant itself is not included. -/
+theorem TauCeti.rpow_mul_lorentzEmbeddingConstant_mul_bestSignConstant_le {q : ℝ} (hq : 1 ≤ q) :
+    q ^ (1 / q) * lorentzEmbeddingConstant q (2 * q) * bestSignConstant (2 * q) 2 ≤ 5 * √q := by
+  have hk : (bestSignConstant (2 * q) 2 : ℝ) ≤ √(2 * q) := by
+    refine (bestSignConstant_le_sqrt one_lt_two (by linarith : 2 ≤ 2 * q)).trans ?_
+    apply Real.sqrt_le_sqrt
+    norm_num
+  have hnum : 3 * √(2 * q) ≤ 5 * √q := by
+    rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), ← mul_assoc]
+    gcongr
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+  exact (mul_le_mul (rpow_mul_lorentzEmbeddingConstant_le_three hq le_rfl) hk
+    (by positivity) (by norm_num)).trans hnum
+
 namespace TauCeti.LatticeComplexification
 
 variable {E Z ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E]
@@ -77,19 +94,10 @@ theorem rademacherMoment_le_five_mul_sqrt_mul_of_cot_le
     (hC : TypeCotype.cot Z ν (.ofReal q) (.ofReal q) ≤ C) :
     rademacherMoment p x ≤ 5 * Real.sqrt q * C * ‖y‖ := by
   have hq₀ := zero_lt_one.trans_le hq
-  have hk : (bestSignConstant (2 * q) 2 : ℝ) ≤ Real.sqrt (2 * q) := by
-    refine (bestSignConstant_le_sqrt one_lt_two (by linarith : 2 ≤ 2 * q)).trans ?_
-    apply Real.sqrt_le_sqrt
-    norm_num
-  have hnum : 3 * Real.sqrt (2 * q) ≤ 5 * Real.sqrt q := by
-    rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), ← mul_assoc]
-    gcongr
-    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   refine (rademacherMoment_mono_exponent hp hpq x).trans
     ((L.rademacherMoment_le_mul_of_cot_le hy hν hq (lt_two_mul_self hq₀) hC).trans ?_)
   rw [mul_right_comm _ (C : ℝ), mul_right_comm _ (C : ℝ)]
   gcongr ?_ * (C : ℝ) * ‖y‖
-  exact (mul_le_mul (rpow_mul_lorentzEmbeddingConstant_le_three hq le_rfl) hk
-    (by positivity) (by norm_num)).trans hnum
+  exact rpow_mul_lorentzEmbeddingConstant_mul_bestSignConstant_le hq
 
 end TauCeti.LatticeComplexification

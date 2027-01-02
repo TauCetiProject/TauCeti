@@ -13,11 +13,9 @@ public import TauCeti.NumberTheory.LFunctions.Theta.UnitCone
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Meromorphic.Order
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Unfolding
 import TauCeti.NumberTheory.LFunctions.Theta.GammaIntegral
 import TauCeti.RingTheory.ClassGroup.Basic
-import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -182,35 +180,6 @@ private theorem integrableOn_unitCone_archNorm_cpow_mul_archGaussian (D : Set (r
     (integrable_archGaussian_mul_archNorm_cpow hx hs).integrableOn
 
 open scoped Classical in
-/-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
-`|d_K|`. -/
-private theorem covolume_sq_idealLattice_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
-    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
-      ((FractionalIdeal.absNorm I.val : ℝ) : ℂ) ^ s *
-        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
-        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
-  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
-  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
-  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
-  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
-  have hV_pos : 0 < ZLattice.covolume (idealLattice K I) := ZLattice.covolume_pos (idealLattice K I)
-  have h1 : (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
-      (ZLattice.covolume (idealLattice K I) : ℂ) ^ s := by
-    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
-      mul_div_cancel₀ _ two_ne_zero]
-  have hcov : ZLattice.covolume (idealLattice K I) = N_I * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
-    rw [covolume_idealLattice]
-    simp [N_I, D_K]
-  rw [h1, hcov, ofReal_mul,
-    Complex.ofReal_mul_cpow (mul_nonneg hNI_pos.le (by positivity)),
-    ofReal_mul, Complex.ofReal_mul_cpow hNI_pos.le, ofReal_pow,
-    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, cpow_nat_mul,
-    Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg hDK_pos.le, ofReal_intCast |discr K|]
-  congr 2
-  push_cast
-  ring
-
-open scoped Classical in
 /-- Covolume-rescaled normalization algebra converting the unfolded Gaussian sum into the
 archimedean factor times the ideal sum. -/
 private theorem covolume_gamma_mul_eq (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
@@ -223,30 +192,18 @@ private theorem covolume_gamma_mul_eq (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s
         Gammaℂ s ^ nrComplexPlaces K := by
   set r₁ := nrRealPlaces K
   set r₂ := nrComplexPlaces K
-  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
-  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
   have hw : (Units.torsionOrder K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Units.torsionOrder_ne_zero K)
   have h2gamma : (2 : ℂ) ^ r₂ * Gammaℝ (2 * s) ^ r₂ = ((2 : ℂ) ^ s) ^ r₂ * Gammaℂ s ^ r₂ := by
     rw [← mul_pow, two_mul_Gammaℝ_two_mul, mul_pow]
-  have h2cancel : (((2⁻¹ : ℝ) : ℂ) ^ s) ^ r₂ * ((2 : ℂ) ^ s) ^ r₂ = 1 := by
-    rw [← ofReal_ofNat, ← mul_pow, ← Complex.ofReal_mul_cpow (by positivity)]
-    norm_num
-  have hNI_cancel : (N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) = 1 := by
-    rw [← ofReal_ratCast, ← cpow_add _ _ (ofReal_ne_zero.mpr hNI_pos.ne'), add_neg_cancel,
-      cpow_zero]
-  rw [covolume_sq_idealLattice_cpow]
-  calc (2 : ℂ) ^ r₂ / (Units.torsionOrder K : ℂ) *
-          ((N_I : ℂ) ^ s * (((2⁻¹ : ℝ) : ℂ) ^ s) ^ r₂ * ((|discr K| : ℤ) : ℂ) ^ (s / 2)) *
-          ((Units.torsionOrder K : ℂ) * (Gammaℝ s ^ r₁ * Gammaℝ (2 * s) ^ r₂) *
-            ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s))
-      = (((Units.torsionOrder K : ℂ) / (Units.torsionOrder K : ℂ)) *
-          ((N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s)) *
-          ((((2⁻¹ : ℝ) : ℂ) ^ s) ^ r₂ * ((2 : ℂ) ^ r₂ * Gammaℝ (2 * s) ^ r₂)) *
-          (((|discr K| : ℤ) : ℂ) ^ (s / 2) * Gammaℝ s ^ r₁)) := by ring
-    _ = ((|discr K| : ℤ) : ℂ) ^ (s / 2) * Gammaℝ s ^ r₁ * Gammaℂ s ^ r₂ := by
-        rw [div_self hw, hNI_cancel, h2gamma]
-        linear_combination
-          (((|discr K| : ℤ) : ℂ) ^ (s / 2) * Gammaℝ s ^ r₁ * Gammaℂ s ^ r₂) * h2cancel
+  calc
+    _ = ((ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) *
+          ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s)) *
+        ((2 : ℂ) ^ r₂ * Gammaℝ (2 * s) ^ r₂) * Gammaℝ s ^ r₁ := by
+      field_simp
+    _ = _ := by
+      rw [h2gamma, ← mul_assoc _ _ (Gammaℂ s ^ r₂),
+        covolume_sq_idealLattice_cpow_mul_absNorm_cpow]
+      ring
 
 open scoped Classical in
 /-- **Evaluation of Hecke's cone integral on `Re s > 1`.** Over any unit fundamental domain `D`,

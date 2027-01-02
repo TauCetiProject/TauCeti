@@ -174,10 +174,8 @@ theorem isAutomorphicForm_constantTerm (P : HopfIdeal K G)
       (Subgroup.pi Set.univ d.compactSubgroup) d.height
       (adelicSmoothFunctions.constantTerm I Γ (unipotentRadicalPointsOfInfinitePlacesFinite P)
         f) := by
-  refine (hf.constantTerm (fun x ↦ zero_le_one.trans (d.one_le_height x)) fun C _ hC ↦ ?_).of_le
-    (sup_le_sup_left (le_inf ?_ ?_) _)
-  · obtain ⟨c, -, hc⟩ := d.groupHeight.exists_forall_mem_mul_le hC
-    exact ⟨c, 1, zero_le_one, fun k hk x ↦ by simpa using (hc k hk x).1.1⟩
+  rw [← coe_groupHeight] at hf ⊢
+  refine hf.constantTerm_groupHeight.of_le (sup_le_sup_left (le_inf ?_ ?_) _)
   · rw [rationalSubgroupOfInfinitePlacesFinite_def]
     exact Subgroup.map_mono (Subgroup.map_le_range _ _)
   · rw [unipotentRadicalPointsOfInfinitePlacesFinite_def]
@@ -194,9 +192,8 @@ theorem map_rightTranslate_cuspForms
     (h : ∀ w, d'.compactSubgroup w = MulAut.conj (y.1 w) • d.compactSubgroup w) :
     d.cuspForms.map (adelicSmoothFunctions.rightTranslate I (∀ w, InfiniteLocalPoints K G w)
       (FiniteAdelicPoints (𝓞 K) K G) y) = d'.cuspForms := by
-  have h₀ x := zero_le_one.trans (d.one_le_height x)
-  have hy (y) : HasModerateGrowth d.height fun x ↦ d.height (x * y) :=
-    (HasModerateGrowth.height h₀).comp_mul_right h₀ d.height_mul_le y
+  have hy (y) : HasModerateGrowth d.height fun x ↦ d.height (x * y) := by
+    simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right y
   rw [cuspForms_def, cuspForms_def, adelicSmoothFunctions.map_rightTranslate_cuspForms (hy y)
     (hy y⁻¹), Subgroup.conj_smul_pi, funext h]
   exact adelicSmoothFunctions.cuspForms_height_change (d'.hasModerateGrowth_height d)
@@ -222,8 +219,7 @@ def cuspFormsSubrepresentation :
   adelicSmoothFunctions.cuspFormsSubrepresentation I Γ _
     (fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
       unipotentRadicalPointsOfInfinitePlacesFinite P.val) d.one_le_height fun _ ↦
-    have h₀ x := zero_le_one.trans (d.one_le_height x)
-    (HasModerateGrowth.height h₀).comp_mul_right h₀ d.height_mul_le _
+    by simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right _
 
 @[simp]
 theorem cuspFormsSubrepresentation_toSubmodule :

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.IsKerConj
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
@@ -37,7 +38,7 @@ fundamental classes of a class formation satisfy, and transfer homomorphisms are
 ## Main results
 
 * `GroupExtension.exists_isTransferHom`: existence.
-* `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.exists_eq_conj`: uniqueness up
+* `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.isKerConj`: uniqueness up
   to conjugation by the kernel.
 * `GroupExtension.IsTransferHom.ker_eq`: the kernel is that of the transfer.
 * `GroupExtension.IsTransferHom.apply_eq_inl_iff_of_comp_inl_eq`: the values on an extension
@@ -177,14 +178,14 @@ theorem conj (h : S.IsTransferHom T q i φ) (a : A) :
 /-- **Uniqueness of transfer homomorphisms.** If `i` is injective, `q` is surjective and every
 `1`-cocycle of `Q` with values in `A` is a coboundary, then two transfer homomorphisms differ by the
 conjugation by an element of `A`. -/
-theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
+theorem isKerConj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
     (h' : S.IsTransferHom T q i φ') (hi : Function.Injective i) (hq : Function.Surjective q)
     (hT : T.InducesAction) (hA : ∀ u : Q → A, IsMulCocycle₁ u → IsMulCoboundary₁ u) :
-    ∃ a : A, ∀ e, φ' e = T.inl a * φ e * (T.inl a)⁻¹ := by
+    T.IsKerConj φ' φ := by
   have hsurj : Function.Surjective (q.comp S.rightHom) := hq.comp S.rightHom_surjective
   -- Both homomorphisms are the transfer on the kernel of `E → Q`, and `E` is an extension of `Q` by
   -- this kernel.
-  refine hT.exists_eq_conj_of_comp_inl_eq (S := ofSurjective hsurj) (MonoidHom.id Q)
+  refine hT.isKerConj_of_comp_inl_eq (S := ofSurjective hsurj) (MonoidHom.id Q)
     (fun _ _ ↦ rfl) hA φ φ' ?_ (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
     (h'.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
   rw [ofSurjective_inl]

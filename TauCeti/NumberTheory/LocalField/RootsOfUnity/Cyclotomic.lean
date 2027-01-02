@@ -45,17 +45,15 @@ theorem finrank_cyclotomic_prime_pow_ratPadic :
 /-- There are no additional `p`-power roots of unity in `ℚ_p(μ_{p^(n+1)})`. -/
 theorem pPowerRootsOfUnity_eq_rootsOfUnity_cyclotomic_prime_pow_ratPadic :
     pPowerRootsOfUnity p K = rootsOfUnity (p ^ (n + 1)) K := by
-  have : Module.Finite ℚ_[p] K := IsCyclotomicExtension.finiteDimensional {p ^ (n + 1)} ℚ_[p] K
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have hp : p.Prime := Fact.out
-  refine pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp fun ζ hζ ↦ ?_
-  -- A primitive `p ^ (n + 2)`-th root of unity has degree `p ^ (n + 1) * (p - 1)`.
-  have hdeg : (p ^ (n + 2)).totient ≤ Module.finrank ℚ_[p] K := by
-    simpa only [Nat.lcm_self] using hζ.lcm_totient_le_finrank hζ
-      (by simpa only [Nat.lcm_self] using irreducible_cyclotomic_prime_pow_ratPadic p (n + 2))
-  rw [finrank_cyclotomic_prime_pow_ratPadic p K n, Nat.totient_prime_pow_succ hp] at hdeg
-  exact (Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_succ hp.one_lt)
-    (Nat.sub_pos_of_lt hp.one_lt)).not_ge hdeg
+  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  refine pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp <|
+    IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (F := ℚ_[p])
+      (m := p ^ (n + 1))
+      (irreducible_cyclotomic_prime_pow_ratPadic p (n + 2)) ?_ K
+  rw [Module.finrank_self, one_mul, Nat.totient_prime_pow_succ hp, Nat.totient_prime_pow_succ hp]
+  exact Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_succ hp.one_lt) (Nat.sub_pos_of_lt hp.one_lt)
 
 /-- The root-of-unity invariant of `ℚ_p(μ_{p^(n+1)})` is `p^(n+1)`. The formula holds for any
 finiteness witness. -/

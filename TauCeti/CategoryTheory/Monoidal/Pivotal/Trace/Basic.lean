@@ -61,6 +61,8 @@ for `ψ` of `f ≫ φ_X ≫ ψ_X⁻¹`.
   `TauCeti.leftDim_unit`, `TauCeti.rightDim_unit`;
 * `TauCeti.leftTrace_add`, `TauCeti.leftTrace_smul` and their right-handed versions: additivity
   in a preadditive monoidal category, and `R`-linearity in an `R`-linear one;
+* `TauCeti.leftTraceLinearMap` and `TauCeti.rightTraceLinearMap`: the two traces as
+  `R`-linear maps;
 * `TauCeti.leftDim_eq_zero_of_isZero`, `TauCeti.nontrivial_end_of_leftDim_ne_zero` and their
   right-handed versions: dimensions of zero objects;
 * `TauCeti.leftTrace_eq_leftTrace_comp` and `TauCeti.rightTrace_eq_rightTrace_comp`: changing
@@ -366,6 +368,30 @@ theorem leftTrace_smul {X : C} (r : R) (f : X ⟶ X) : leftTrace (r • f) = r �
 @[simp]
 theorem rightTrace_smul {X : C} (r : R) (f : X ⟶ X) : rightTrace (r • f) = r • rightTrace f := by
   simp [rightTrace_def]
+
+variable (R)
+
+/-- The left trace as an `R`-linear map from the endomorphisms of `X` to those of the tensor
+unit. -/
+noncomputable def leftTraceLinearMap (X : C) : (X ⟶ X) →ₗ[R] (𝟙_ C ⟶ 𝟙_ C) where
+  toFun := leftTrace
+  map_add' := leftTrace_add
+  map_smul' := leftTrace_smul
+
+@[simp]
+theorem leftTraceLinearMap_apply {X : C} (f : X ⟶ X) :
+    leftTraceLinearMap R X f = leftTrace f := (rfl)
+
+/-- The right trace as an `R`-linear map from the endomorphisms of `X` to those of the tensor
+unit. -/
+noncomputable def rightTraceLinearMap (X : C) : (X ⟶ X) →ₗ[R] (𝟙_ C ⟶ 𝟙_ C) where
+  toFun := rightTrace
+  map_add' := rightTrace_add
+  map_smul' := rightTrace_smul
+
+@[simp]
+theorem rightTraceLinearMap_apply {X : C} (f : X ⟶ X) :
+    rightTraceLinearMap R X f = rightTrace f := (rfl)
 
 end Linear
 

@@ -43,8 +43,15 @@ connection.
   linear, the coefficient of the Cauchy–Riemann operator is the projection onto the `(0,1)`-forms.
 * `TauCeti.SobolevSection.contDiffOn_cauchyRiemannZeroOneMapChart`: the section with values in the
   `(0,1)`-forms is smooth.
+* `TauCeti.SobolevSection.contDiffAt_cauchyRiemannZeroOneMapChart_freezeSmooth`: for a smooth family
+  of almost complex structures on `N` it is smooth in the section and the parameter, jointly.
 * `TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff`: near `0` it has the
-  same zeros as the unprojected section.
+  same zeros as the unprojected section. More generally, let `(ξ q, K q)` be a family of sections
+  and almost complex structures with value `(0, J)` at `q₀`, whose coefficient operators are
+  continuous at `q₀` and such that `ξ q` takes values in the source of `Φ` for `q` near `q₀`. If
+  the fibre derivative of `Φ` along the zero section is complex linear for
+  `J`, then the two sections of `K q` vanish at `ξ q` simultaneously for `q` near `q₀`
+  (`TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_of_continuousAt`).
 * `TauCeti.SobolevSection.eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic`:
   for `p > 2`, its zeros near `0` are the sections `ξ` for which `f_ξ` is a smooth pseudoholomorphic
   curve.
@@ -141,6 +148,19 @@ theorem cauchyRiemannZeroOneMapChart_def
         (cauchyRiemannMapChart (ofComplexManifold ℂ M) J cov hp Φ ξ) :=
   (rfl)
 
+/-- The Cauchy–Riemann section with values in the `(0,1)`-forms, for the structures of a smooth
+family with parameters in a Banach space, is smooth in the section and the parameter, jointly. -/
+theorem contDiffAt_cauchyRiemannZeroOneMapChart_freezeSmooth
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
+    (J : ContMDiffAlmostComplexStructureFamily I' N 𝓘(ℝ, P) P ⊤)
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {ξ₀ : SobolevSection A μ p 1}
+    (hξ₀ : ∀ x, TotalSpace.mk' F x (toSection ξ₀ x) ∈ Φ.source) (a₀ : P) :
+    ContDiffAt ℝ ∞ (fun q : SobolevSection A μ p 1 × P ↦
+      cauchyRiemannZeroOneMapChart (J.freezeSmooth q.2) cov hp Φ q.1) (ξ₀, a₀) := by
+  simp only [cauchyRiemannZeroOneMapChart_def]
+  exact (zeroOnePartSobolevL A μ p 0).contDiff.contDiffAt.comp (ξ₀, a₀)
+    (contDiffAt_cauchyRiemannMapChart_freezeSmooth _ cov hp J hproj hξ₀ a₀)
+
 /-- The Cauchy–Riemann section with values in the `(0,1)`-forms is smooth on the sections with
 values in the source of the chart. -/
 theorem contDiffOn_cauchyRiemannZeroOneMapChart (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) :
@@ -186,6 +206,34 @@ theorem cauchyRiemannMapChartCoeffL_zero
   exact SobolevSection.eq_of_ae_eq_coord h₁ fun i ↦
     chartValueL_zeroOnePartSobolevL_ae_coord (A := A) (i := i) (η.represents_representative i)
 
+/-- **The projection creates no new zeros, along a family.** Let `q ↦ (ξ q, K q)` be a family of
+sections and almost complex structures on `N`, parametrized by a topological space, with
+`(ξ q₀, K q₀) = (0, J)`, whose coefficient operators are continuous at `q₀` and such that `ξ q`
+takes values in the source of `Φ` for `q` near `q₀`. If the fibre derivative of `Φ` along the zero
+section is complex linear for `J`, then for `q` near `q₀` the projected section of `K q` vanishes
+at `ξ q` exactly when the Cauchy–Riemann section in the chart `Φ` does. -/
+theorem eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_of_continuousAt
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
+    (h0 : ∀ x, TotalSpace.mk' F x (0 : V x) ∈ Φ.source)
+    (hL : ∀ x, ∀ v : V x, fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' F x 0) (Complex.I • v) =
+      J.toEndomorphism (Φ (TotalSpace.mk' F x 0)).2
+        (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' F x 0) v))
+    {X : Type*} [TopologicalSpace X] {ξ : X → SobolevSection A μ p 1}
+    {K : X → SmoothAlmostComplexStructure I' N} {q₀ : X} (hξ₀ : ξ q₀ = 0) (hK₀ : K q₀ = J)
+    (hC : ContinuousAt (fun q ↦
+      cauchyRiemannMapChartCoeffL (ofComplexManifold ℂ M) (K q) cov hp Φ (ξ q)) q₀)
+    (hO : ∀ᶠ q in 𝓝 q₀, ∀ x, TotalSpace.mk' F x (toSection (ξ q) x) ∈ Φ.source) :
+    ∀ᶠ q in 𝓝 q₀,
+      cauchyRiemannZeroOneMapChart (K q) cov hp Φ (ξ q) = 0 ↔
+        cauchyRiemannMapChart (ofComplexManifold ℂ M) (K q) cov hp Φ (ξ q) = 0 := by
+  filter_upwards [hC.eventually_eq_zero_of_apply_eq_self
+    (G := fun q ↦ cauchyRiemannMapChart (ofComplexManifold ℂ M) (K q) cov hp Φ (ξ q))
+    (hO.mono fun q hq ↦ cauchyRiemannMapChartCoeffL_cauchyRiemannMapChart _ _ cov hp hproj hq)]
+    with q hq
+  rw [cauchyRiemannZeroOneMapChart_def]
+  refine ⟨fun hz ↦ hq ?_, fun hz ↦ by rw [hz, map_zero]⟩
+  rw [hξ₀, hK₀, cauchyRiemannMapChartCoeffL_zero J cov hp hproj h0 hL, hz, ZeroMemClass.coe_zero]
+
 /-- **The projection creates no new zeros.** If the fibre derivative of `Φ` along the zero section
 is complex linear, then near `0 ∈ W^{1,p}(V)` the projected section has the same zeros as the
 Cauchy–Riemann section in the chart `Φ`. -/
@@ -200,15 +248,10 @@ theorem eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff
         cauchyRiemannMapChart (ofComplexManifold ℂ M) J cov hp Φ ξ = 0 := by
   have hO := setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := μ)
     (.of_finrank_lt hp) Φ.open_source h0
-  have hC := ((contDiffOn_cauchyRiemannMapChartCoeffL (A := A) (μ := μ) (ofComplexManifold ℂ M) J
-    cov hp hproj).contDiffAt hO).continuousAt
-  filter_upwards [hC.eventually_eq_zero_of_apply_eq_self
-    (G := cauchyRiemannMapChart (ofComplexManifold ℂ M) J cov hp Φ)
-    (mem_of_superset hO fun ξ hξ ↦
-      cauchyRiemannMapChartCoeffL_cauchyRiemannMapChart _ J cov hp hproj hξ)] with ξ hξ
-  rw [cauchyRiemannZeroOneMapChart_def]
-  refine ⟨fun hz ↦ hξ ?_, fun hz ↦ by rw [hz, map_zero]⟩
-  rw [cauchyRiemannMapChartCoeffL_zero J cov hp hproj h0 hL, hz, ZeroMemClass.coe_zero]
+  exact eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_of_continuousAt J cov hp hproj h0 hL
+    (ξ := id) (K := fun _ ↦ J) rfl rfl
+    ((contDiffOn_cauchyRiemannMapChartCoeffL (A := A) (μ := μ) (ofComplexManifold ℂ M) J
+      cov hp hproj).contDiffAt hO).continuousAt hO
 
 /-- **The zeros near `0` are pseudoholomorphic curves.** Let `p > 2` and let the fibre derivative of
 `Φ` along the zero section be complex linear. For `ξ` near `0 ∈ W^{1,p}(V)`, the Cauchy–Riemann

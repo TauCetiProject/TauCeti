@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 import Mathlib.Analysis.Normed.Module.Complemented
-import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Elliptic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
@@ -75,12 +76,13 @@ splitting is stated first under these hypotheses
 
 The realizations of a real elliptic operator on another scale of real Sobolev spaces, the fixed
 points of conjugation in complex ones, are studied in
-`TauCeti/Analysis/Pseudodifferential/Manifold/VectorBundle/Elliptic/RealRealization.lean`.
+`TauCeti/Analysis/Pseudodifferential/Manifold/VectorBundle/Elliptic/Real/Realization.lean`.
 
 ## Main results
 
 * `TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`,
   `TauCeti.IsSectionElliptic.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq`,
+  `TauCeti.IsSectionElliptic.exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection`,
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
@@ -90,6 +92,8 @@ points of conjugation in complex ones, are studied in
   `TauCeti.IsSectionElliptic.surjective_sobolevDifferentialOperatorCLM_iff`,
   `TauCeti.IsSectionElliptic.bijective_sobolevDifferentialOperatorCLM_iff`: an elliptic operator is
   injective, surjective or bijective on Sobolev spaces exactly when it is on smooth sections.
+* `TauCeti.IsSectionElliptic.exists_antilipschitzWith_sobolevDifferentialOperatorCLM`: an elliptic
+  operator which is injective on smooth sections is bounded below on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.sobolevDifferentialOperatorCLM_mem_range_of_range_le`: an inclusion
   of ranges on smooth sections, into the range of an elliptic operator, persists on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM_map`: a complement of
@@ -167,23 +171,50 @@ theorem memSobolev_of_differentialOperatorCLM (hDe : IsSectionElliptic ⟨D, hD�
   exact fun x ↦ (isSectionElliptic_iff.1 hDe.densityTranspose
     x).isLocallySobolevAt_of_localOperatorDualCLM _ (hT x)
 
+/-- **Smoothness of distributional solutions.** If `D` is an elliptic differential operator and the
+image `D T` of a distributional section `T` is a smooth section `f`, then `T` is a smooth section
+`v`, and `D v = f`: `D T` is `H^q` near every point for every `q`, hence so is `T`. -/
+theorem exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection
+    (hDe : IsSectionElliptic ⟨D, hD⟩) {T : BundleDistribution I₀ M F V} {f : Cₛ^∞⟮I₀; G, W⟯}
+    (hT : BundleDistribution.differentialOperatorCLM hD T = BundleDistribution.ofSection I₀ G f) :
+    ∃ v : Cₛ^∞⟮I₀; F, V⟯, T = BundleDistribution.ofSection I₀ F v ∧ D v = f := by
+  have hf (y : M) (q : ℝ) :
+      BundleTest.IsLocallySobolevAt q (BundleDistribution.differentialOperatorCLM hD T) y := by
+    have hy : y ∉ BundleTest.singularSupport I₀ (BundleDistribution.ofSection I₀ G f) := by
+      simp [BundleDistribution.singularSupport_ofSection_eq_empty f.contMDiff]
+    exact (BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.1
+      (hT ▸ hy)).self_of_nhds q
+  obtain ⟨v, rfl⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
+    eq_empty_iff_forall_notMem.2 fun x ↦
+      BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 <|
+        .of_forall fun y q ↦ by
+          have := (isSectionElliptic_iff.1 hDe.densityTranspose
+            y).isLocallySobolevAt_of_localOperatorDualCLM _
+              (BundleDistribution.differentialOperatorCLM_def hD ▸ hf y (q - m))
+          rwa [sub_add_cancel] at this
+  refine ⟨v, rfl, ContMDiffSection.ext fun x ↦ congrFun
+    (BundleDistribution.ofSection_injective_of_continuous (I := I₀) (D v).contMDiff.continuous
+      f.contMDiff.continuous ?_) x⟩
+  rw [← BundleDistribution.differentialOperatorCLM_ofSection hD, hT]
+
 /-- **Smoothness of solutions.** An element `u` of a Sobolev space for which `D u` is a smooth
 section `f`, with `D` elliptic, is a smooth section, and it solves `D v = f`. -/
 theorem exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m ≤ s)
     {u : A.sobolevSpace s} {f : Cₛ^∞⟮I₀; G, W⟯}
     (hu : A.sobolevDifferentialOperatorCLM B hD h u = B.ofContMDiffSection t f) :
     ∃ v, A.ofContMDiffSection s v = u ∧ D v = f := by
-  have hT : BundleDistribution.differentialOperatorCLM hD (A.toDistribution s u) =
-      BundleDistribution.ofSection I₀ G f := by
-    simpa using congrArg (B.toDistribution t) hu
-  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
-    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
-      have := hDe.memSobolev_of_differentialOperatorCLM A B (t := q - m)
-        (hT ▸ B.memSobolev_ofSection (q - m) f)
-      rwa [sub_add_cancel] at this
-  have huv : A.ofContMDiffSection s v = u := A.toDistribution_injective s (by simp [hv])
-  refine ⟨v, huv, B.ofContMDiffSection_injective t ?_⟩
-  rw [← hu, ← huv, SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection]
+  obtain ⟨v, hv, hDv⟩ := hDe.exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection
+    (by simpa using congrArg (B.toDistribution t) hu)
+  exact ⟨v, A.toDistribution_injective s (by simp [hv]), hDv⟩
+
+/-- Smoothness of solutions in the form of the regularity hypothesis of the comparison lemmas in
+`TauCeti/Analysis/Fredholm/Regularity.lean`: an element of `H^s` sent by `D` to a smooth section is
+a smooth section. -/
+private theorem forall_exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m ≤ s) :
+    ∀ u f, A.sobolevDifferentialOperatorCLM B hD h u = B.ofContMDiffSection t f →
+      ∃ v, A.ofContMDiffSection s v = u :=
+  fun _ _ hu ↦ (hDe.exists_ofContMDiffSection_eq A B h hu).imp fun _ ↦ And.left
 
 /-- **Elliptic regularity on Sobolev spaces.** Let `D` be elliptic of order at most `m`. If
 `f ∈ H^r` and `D f` is the element `g` of `H^t`, then `f` is the element of `H^k`, for
@@ -320,49 +351,15 @@ theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic �
   exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
     (Submodule.map_bot _)
 
-/-- If a finite-dimensional space `K` of smooth sections spans `Γ(W)` together with the range of
-`D`, then its image spans `H^t(W)` together with the range of `D : H^(t + m)(V) → H^t(W)`: the sum
-is closed, since the range is, and contains the smooth sections, which are dense. -/
-private theorem codisjoint_range_sobolevDifferentialOperatorCLM_map
-    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {K : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
-    [FiniteDimensional ℝ K] (hK : Codisjoint (LinearMap.range D) K) :
-    Codisjoint (A.sobolevDifferentialOperatorCLM B hD h.le).range
-      (K.map (B.ofContMDiffSection t)) := by
-  set R := (A.sobolevDifferentialOperatorCLM B hD h.le).range
-  have hclosed : IsClosed (↑(R ⊔ K.map (B.ofContMDiffSection t)) : Set (B.sobolevSpace t)) :=
-    R.isClosed_sup_finiteDimensional _ (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
-  rw [codisjoint_iff, ← hclosed.submodule_topologicalClosure_eq,
-    ← Submodule.dense_iff_topologicalClosure_eq_top]
-  refine (B.denseRange_ofContMDiffSection t).mono ?_
-  rintro _ ⟨f, rfl⟩
-  obtain ⟨_, ⟨v, rfl⟩, k, hk, rfl⟩ := Submodule.mem_sup.1
-    (codisjoint_iff.1 hK ▸ Submodule.mem_top (x := f))
-  rw [map_add]
-  exact Submodule.add_mem_sup ⟨A.ofContMDiffSection s v, by simp⟩ ⟨k, hk, rfl⟩
-
-/-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
-`m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
-sections. -/
-theorem surjective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
-    (h : t + m = s) :
-    Function.Surjective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Surjective D := by
-  refine ⟨fun hs f ↦ ?_, fun hs ↦ ?_⟩
-  · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
-    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
-    exact ⟨v, hv⟩
-  · have hc := codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h (K := ⊥)
-      (by rwa [codisjoint_bot, LinearMap.range_eq_top])
-    rw [Submodule.map_bot, codisjoint_bot] at hc
-    exact LinearMap.range_eq_top.1 hc
-
-/-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
-most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
-sections. -/
-theorem bijective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
-    (h : t + m = s) :
-    Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Bijective D :=
-  and_congr (hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le)
-    (hDe.surjective_sobolevDifferentialOperatorCLM_iff A B h)
+/-- **Injective elliptic operators are bounded below.** An elliptic operator `D` of order at most
+`m` which is injective on smooth sections is bounded below as an operator `H^(t + m) → H^t`: it is
+injective on Sobolev spaces, and its range is closed. -/
+theorem exists_antilipschitzWith_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m = s) (hinj : Function.Injective D) :
+    ∃ K, AntilipschitzWith K (A.sobolevDifferentialOperatorCLM B hD h.le) :=
+  ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _
+    ((hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le).2 hinj)
+    (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
 
 /-- **Ranges contained in an elliptic range.** Let `D` be elliptic of order at most `m` and let `R`
 be a differential operator of order at most `k` into the same bundle. If the range of `R` on smooth
@@ -427,13 +424,38 @@ theorem isCompl_range_sobolevDifferentialOperatorCLM_map
     IsCompl (A.sobolevDifferentialOperatorCLM B hD h.le).range
       (K.map (B.ofContMDiffSection t)) := by
   have := finiteDimensional_coker hD hDe
-  have : FiniteDimensional ℝ K := (Submodule.quotientEquivOfIsCompl _ _ hK).finiteDimensional
-  refine ⟨?_, codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hK.codisjoint⟩
-  -- By regularity, an element of the range that is smooth is `D v` with `v` smooth.
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨u, rfl⟩ ⟨f, hf, hfu⟩
-  obtain ⟨v, -, rfl⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hfu.symm
-  rw [← hfu, Submodule.disjoint_def.1 hK.disjoint (D v) ⟨v, rfl⟩ hf, map_zero]
+  exact ContinuousLinearMap.isCompl_range_map_of_regularity (T' := D) (i := A.ofContMDiffSection s)
+    (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h) (fun u ↦ by simp)
+    (B.ofContMDiffSection_injective t) (B.denseRange_ofContMDiffSection t)
+    (forall_exists_ofContMDiffSection_eq A B hDe h.le) hK
+
+omit [CompactSpace M] in
+/-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
+`m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
+sections. -/
+theorem surjective_sobolevDifferentialOperatorCLM_iff [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    Function.Surjective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Surjective D := by
+  refine ⟨fun hs f ↦ ?_, fun hs ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
+    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
+    exact ⟨v, hv⟩
+  · -- `M` is compact, being covered by the compact supports of the finitely many cutoffs of `A`.
+    have := A.compactSpace
+    have hc := hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h (K := ⊥)
+      (LinearMap.range_eq_top.2 hs ▸ isCompl_top_bot)
+    rw [Submodule.map_bot] at hc
+    exact LinearMap.range_eq_top.1 (eq_top_of_isCompl_bot hc)
+
+omit [CompactSpace M] in
+/-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
+most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
+sections. -/
+theorem bijective_sobolevDifferentialOperatorCLM_iff [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Bijective D :=
+  and_congr (hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le)
+    (hDe.surjective_sobolevDifferentialOperatorCLM_iff A B h)
 
 /-- The kernel of an elliptic operator on Sobolev spaces has the dimension of its kernel on smooth
 sections. -/
@@ -466,16 +488,11 @@ theorem isFredholm_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D,
     (A.sobolevDifferentialOperatorCLM B hD h.le).IsFredholm := by
   have := finiteDimensional_ker hD hDe
   have := finiteDimensional_coker hD hDe
-  obtain ⟨K, hK⟩ := (LinearMap.range D).exists_isCompl
-  have : FiniteDimensional ℝ K := (Submodule.quotientEquivOfIsCompl _ _ hK).finiteDimensional
-  refine .of_finite_ker_coker _ (hDe.ker_sobolevDifferentialOperatorCLM A B h.le ▸ inferInstance) ?_
-  -- The image of `K` maps onto the cokernel.
-  refine Module.Finite.of_surjective
-    ((Submodule.mkQ _).comp (K.map (B.ofContMDiffSection t)).subtype) ?_
-  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
-    Submodule.map_mkQ_eq_top]
-  exact codisjoint_iff.1
-    (codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hK.codisjoint)
+  exact .of_regularity_of_isClosed_range (T' := D) (i := A.ofContMDiffSection s)
+    (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h) (fun u ↦ by simp)
+    (B.ofContMDiffSection_injective t)
+    (B.denseRange_ofContMDiffSection t)
+    (forall_exists_ofContMDiffSection_eq A B hDe h.le)
 
 /-- **Lower-order perturbations do not change the index.** If `D` is elliptic of order at most `m`
 and `D'` differs from `D` by an operator of order `k < m`, then `D'` and `D` have the same index as

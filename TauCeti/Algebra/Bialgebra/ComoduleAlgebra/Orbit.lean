@@ -29,7 +29,13 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_apply`: the orbit map is a matrix coefficient.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
+* `TauCeti.ComoduleAlgebra.ker_orbitAlgHom_le_ker`: a function that vanishes on the orbit vanishes
+  at the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom_apply_of_mem_coinvariants`: the orbit map is constant on
+  coinvariants.
+* `TauCeti.ComoduleAlgebra.apply_eq_of_ker_orbitAlgHom_le`: a coinvariant takes the same value at a
+  point `p` and at every point at which the kernel of the orbit map of `p` vanishes.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
   universal point takes the orbit map back to the given point.
 * `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
@@ -85,6 +91,14 @@ theorem counitAlgHom_comp_orbitAlgHom (q : A →ₐ[R] R) :
   rw [AlgHom.comp_apply, orbitAlgHom_apply, Bialgebra.counitAlgHom_apply,
     Comodule.counit_matrixCoefficient, AlgHom.toLinearMap_apply]
 
+/-- A function on `Spec A` that vanishes on the orbit of `q` vanishes at `q`. -/
+theorem ker_orbitAlgHom_le_ker (q : A →ₐ[R] R) :
+    RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (q : A →+* R) := fun a ha ↦ by
+  have ha' : orbitAlgHom H q a = 0 := RingHom.mem_ker.mp ha
+  have h := DFunLike.congr_fun (counitAlgHom_comp_orbitAlgHom (H := H) q) a
+  rw [AlgHom.comp_apply, ha', map_zero] at h
+  exact RingHom.mem_ker.mpr h.symm
+
 /-- **The orbit map is equivariant** for right translation on `H`. -/
 theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
     coact (R := R) (C := H) (orbitAlgHom H q a) =
@@ -92,6 +106,25 @@ theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
   AlgHom.coact_apply_of_toLinearMap_eq _ (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
     (LinearMap.ext fun b ↦
       (Comodule.matrixCoefficientHom_apply _ b).trans (orbitAlgHom_apply q b).symm) a
+
+/-- The orbit map of `q` sends a coinvariant `a` to the constant `q a`. -/
+theorem orbitAlgHom_apply_of_mem_coinvariants (q : A →ₐ[R] R) {a : A}
+    (ha : a ∈ coinvariants R H A) : orbitAlgHom H q a = algebraMap R H (q a) := by
+  rw [orbitAlgHom_apply, Comodule.matrixCoefficient_def, mem_coinvariants.1 ha]
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- If every function in the kernel of the orbit map of `p` vanishes at `q`, then every coinvariant
+takes the same value at `p` and at `q`. Over a field the hypothesis says that `q` lies in the
+closure of the orbit of `p`. If `R` is not reduced, it is stronger. -/
+theorem apply_eq_of_ker_orbitAlgHom_le {R A H : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+    [Ring A] [Algebra R A] [ComoduleAlgebra R H A] {p q : A →ₐ[R] R}
+    (h : RingHom.ker (orbitAlgHom H p : A →+* H) ≤ RingHom.ker (q : A →+* R)) {a : A}
+    (ha : a ∈ coinvariants R H A) : p a = q a := by
+  have hm : a - algebraMap R A (p a) ∈ RingHom.ker (orbitAlgHom H p : A →+* H) := by
+    simp [RingHom.mem_ker, orbitAlgHom_apply_of_mem_coinvariants p ha]
+  have hq := h hm
+  rwa [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply,
+    sub_eq_zero, eq_comm] at hq
 
 /-- A point `g` of `G` with values in `S` fixes the scalar extension of the linear form of `q` if
 and only if it fixes the point of `Spec A` with values in `S` that `q` gives. -/

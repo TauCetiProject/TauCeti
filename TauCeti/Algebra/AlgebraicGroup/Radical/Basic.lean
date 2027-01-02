@@ -195,12 +195,10 @@ theorem geometricallyConnected (hH : geometricNormalSubgroupFreeCommHopfAlgPrope
 theorem of_algEquiv_base (e : H ≃ₐ[k] k) :
     geometricNormalSubgroupFreeCommHopfAlgProperty k P H := by
   rw [geometricNormalSubgroupFreeCommHopfAlgProperty_iff]
-  refine ⟨?_, (geometricallyConnectedCommHopfAlgProperty_iff k H.obj).2 fun K _ _ ↦ ?_,
+  refine ⟨?_, geometricallyConnectedCommHopfAlgProperty.of_algEquiv_base e,
     fun I _ _ _ ↦ HopfIdeal.ext fun x ↦ ?_⟩
   · let _ : Algebra.Smooth k k := ⟨inferInstance, inferInstance⟩
     exact Algebra.Smooth.of_equiv e.symm
-  · let eK := (Algebra.TensorProduct.congr e AlgEquiv.refl).trans (Algebra.TensorProduct.lid k K)
-    exact (PrimeSpectrum.homeomorphOfRingEquiv eK.toRingEquiv).connectedSpace_iff.mpr inferInstance
   · rw [HopfIdeal.mem_augmentation]
     refine ⟨fun hx ↦ I.counit_eq_zero hx, fun hx ↦ ?_⟩
     let eK := (Algebra.TensorProduct.congr (AlgEquiv.refl (R := AlgebraicClosure k)

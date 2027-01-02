@@ -26,6 +26,8 @@ with the quotient map is `(N.mkQ ⊗ id) ∘ ρ`.
   and the subcomodules of `M` containing `N`, for a flat coalgebra.
 * `TauCeti.Subcomodule.isSimpleOrder_quotient_iff_isCoatom`: `M ⧸ N` is simple exactly when `N` is
   a maximal proper subcomodule.
+* `Submodule.quotientComodule`: the comodule structure on the quotient by a stable submodule over an
+  `R`-algebra `A` that acts on the comodule.
 
 ## References
 
@@ -264,3 +266,37 @@ theorem isSimpleOrder_quotient_iff_isCoatom :
 end Subcomodule
 
 end TauCeti
+
+namespace Submodule
+
+open TauCeti
+open TauCeti.Comodule (coact)
+
+variable {R H A N : Type*} [CommRing R] [AddCommMonoid H] [Module R H] [Coalgebra R H]
+  [Ring A] [Algebra R A]
+  [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
+  (P : Submodule A N)
+  (hP : ∀ n ∈ P, coact (R := R) (C := H) n ∈
+    LinearMap.range ((P.restrictScalars R).subtype.rTensor H))
+
+/-- The coaction on the quotient of a comodule `N` with an action of `A` by a stable `A`-submodule
+`P`. It is not an instance, since the stability `hP` is data to be given. -/
+@[implicit_reducible]
+noncomputable def quotientComodule : Comodule R H (N ⧸ P) :=
+  -- By definition `N ⧸ P` is the quotient by `P` as a submodule over `R`, with the same `R`-module
+  -- structure.
+  inferInstanceAs <| Comodule R H
+    (N ⧸ (Subcomodule.ofSubmodule (P.restrictScalars R) hP).toSubmodule)
+
+/-- The coaction of a class in `N ⧸ P`: the quotient map commutes with the coactions. -/
+@[simp]
+theorem Quotient.coact_mk (n : N) :
+    letI := P.quotientComodule hP
+    coact (R := R) (C := H) (Submodule.Quotient.mk n : N ⧸ P) =
+      (P.mkQ.restrictScalars R).rTensor H (coact n) := by
+  rw [LinearMap.rTensor_def]
+  -- By definition `P.quotientComodule hP` is the coaction on the quotient by this subcomodule.
+  exact (LinearMap.congr_fun (Subcomodule.quotient_coact _) _).trans
+    (Subcomodule.quotientCoact_mk (Subcomodule.ofSubmodule (P.restrictScalars R) hP) n)
+
+end Submodule

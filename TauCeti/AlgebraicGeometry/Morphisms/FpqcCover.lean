@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.Sites.Over
 import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Cover.Sigma
@@ -41,6 +42,8 @@ families of flat quasi-compact morphisms are examples.
   morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
 * `TauCeti.AlgebraicGeometry.isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology`: fpqc
   covers are the flat morphisms which generate a covering sieve of the fpqc topology.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.generate_singleton_mem_fpqcTopology_over`: an fpqc cover
+  over `S` generates a covering sieve of the big fpqc site of `S`.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.sigmaDesc_of_mem_fpqcTopology`: the coproduct map of a
   small flat family generating an fpqc covering sieve is an fpqc cover.
 * `CategoryTheory.MorphismProperty.iff_of_isPullback_of_mem_fpqcTopology`: a property
@@ -211,6 +214,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.generate_singleton_mem_fpqcTopology_
       ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).1 hg).2
     rw [Sieve.generate_le_iff, Presieve.singleton_le_iff, Sieve.generateSingleton_eq]
     exact ⟨g, rfl⟩
+
+/-- A morphism of schemes over `S` that is an fpqc cover generates a covering sieve of the big fpqc
+site of `S`. -/
+theorem generate_singleton_mem_fpqcTopology_over {S : Scheme.{u}} {U V : Over S} (d : U ⟶ V)
+    [IsFpqcCover d.left] :
+    Sieve.generate (Presieve.singleton d) ∈ Scheme.fpqcTopology.over S V :=
+  (Scheme.fpqcTopology.generate_singleton_mem_over_iff d).2
+    ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology d.left).1 ‹_›).2
 
 /-- Fpqc covers are effective epimorphisms. -/
 instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f :=

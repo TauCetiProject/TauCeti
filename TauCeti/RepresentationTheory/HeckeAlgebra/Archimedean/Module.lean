@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Action
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Hom
@@ -45,7 +46,9 @@ restriction to `K` of a function `g ↦ (δ_g * T) F`, which is smooth on `G`.
 
 * `TauCeti.archimedeanHeckeAlgebra.gkModule_ρ_apply_smul`,
   `TauCeti.archimedeanHeckeAlgebra.representation_smul`: the formulas for the two actions.
-* `TauCeti.archimedeanHeckeAlgebra.isCompatible_gkModule`: the `(𝔤, K)`-module is compatible.
+* `TauCeti.archimedeanHeckeAlgebra.isCompatible_gkModule`: the `(𝔤, K)`-module is compatible;
+  `TauCeti.archimedeanHeckeAlgebra.isCompatible_gkModule_complexLieSubtype` is the case of an
+  arbitrary Lie group structure on `K`.
 * `TauCeti.archimedeanHeckeAlgebra.heckeAction_gkModule`: the Hecke algebra of `K` acts through
   `H(𝔤, K)`.
 * `TauCeti.archimedeanHeckeAlgebra.isSimpleModule_of_isIrreducible_gkModule`: a nondegenerate module
@@ -406,6 +409,16 @@ theorem isCompatible_gkModule {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpa
     refine (mvfderiv_comp_apply_of_eq 1 hF'
       (hK.mdifferentiable (by simp) 1) (map_one K.subtype) X).trans ?_
     simpa [Y, MonoidHom.groupLieAlgebraMap_apply] using hS.symm
+
+/-- The `(𝔤, K)`-module of a nondegenerate module is compatible with the homomorphism `𝔨 → 𝔤_ℂ`, for
+every Lie group structure on `K`. -/
+theorem isCompatible_gkModule_complexLieSubtype {E' H' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] (J : ModelWithCorners ℝ E' H')
+    [ChartedSpace H' K] [LieGroup J ∞ K] :
+    (gkModule hM).IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _) := by
+  rw [coe_complexLieSubtype]
+  exact isCompatible_gkModule hM
+    (Lie.contMDiff_of_continuous_monoidHom K.subtype continuous_subtypeVal)
 
 /-! ### The action of the Hecke algebra of `K` -/
 

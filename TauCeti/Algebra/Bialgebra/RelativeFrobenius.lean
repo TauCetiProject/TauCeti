@@ -25,14 +25,21 @@ Contravariantly, this is the relative Frobenius homomorphism `G ⟶ G^(p)` of th
 ## Main definitions
 
 * `TauCeti.relativeFrobeniusBialgHom hk H`: the relative Frobenius of a commutative bialgebra.
+* `TauCeti.iterateRelativeFrobeniusBialgHom hk H n`: the `n`-fold relative Frobenius
+  `H^(p^n) →ₐc[k] H`, `c ⊗ h ↦ c • h ^ p ^ n`.
 
 ## Main results
 
+* `TauCeti.toConv_relativeFrobeniusBialgHom_eq_one_iff`: the relative Frobenius of `H` is trivial if
+  and only if `x ^ p` is the constant `ε(x) ^ p` for every `x` in `H`, where `ε` is the counit.
 * `TauCeti.one_tmul_relativeFrobeniusBialgHom`: followed by `h ↦ 1 ⊗ h`, the relative Frobenius is
   the absolute Frobenius of the twist.
 * `TauCeti.relativeFrobeniusBialgHom_naturality`: every homomorphism of bialgebras commutes with the
   relative Frobenius.
 * `TauCeti.relativeFrobeniusBialgHom_baseChange`: the relative Frobenius commutes with base change.
+* `TauCeti.iterateRelativeFrobeniusBialgHom_naturality`,
+  `TauCeti.iterateRelativeFrobeniusBialgHom_baseChange`: the same for the `n`-fold relative
+  Frobenius.
 
 ## References
 
@@ -48,7 +55,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open TensorAlong
+open TensorAlong WithConv
 
 variable {k : Type*} [CommSemiring k] {p : ℕ} [Fact p.Prime] (hk : (p : k) = 0)
 
@@ -87,6 +94,18 @@ theorem relativeFrobeniusBialgHom_tmul (c : k) (h : H) :
     relativeFrobeniusBialgHom hk H (tmul c h) = c • h ^ p :=
   relativeFrobeniusAlgHom_tmul hk c h
 
+/-- The relative Frobenius of a commutative bialgebra `H` is trivial if and only if `x ^ p` is the
+constant `ε(x) ^ p` for every `x` in `H`, where `ε` is the counit. -/
+theorem toConv_relativeFrobeniusBialgHom_eq_one_iff :
+    toConv (relativeFrobeniusBialgHom hk H) = 1 ↔
+      ∀ x : H, x ^ p = algebraMap k H (Coalgebra.counit x ^ p) := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ofConv_injective ?_⟩
+  · simpa using DFunLike.congr_fun (congrArg ofConv h) (TensorAlong.tmul 1 x)
+  · ext x
+    refine (relativeFrobeniusBialgHom_tmul hk 1 x).trans ?_
+    rw [one_smul, h]
+    simp
+
 /-- The relative Frobenius of a bialgebra followed by the tautological map `h ↦ 1 ⊗ h` is the
 absolute Frobenius of the twist. -/
 theorem one_tmul_relativeFrobeniusBialgHom (x : TensorAlong (powRingHom k p hk) H) :
@@ -113,5 +132,84 @@ theorem relativeFrobeniusBialgHom_baseChange {B : Type*} [CommSemiring B] (hB : 
   induction x using TensorAlong.inductionOn with
   | tmul b h => simp
   | add x y hx hy => rw [tmul_add, map_add, map_add, hx, hy]
+
+section Iterate
+
+variable (H) in
+/-- The **`n`-fold relative Frobenius** `H^(p^n) →ₐc[k] H`, `c ⊗ h ↦ c • h ^ p ^ n`, of a
+commutative bialgebra `H` over a semiring `k` in which the prime `p` vanishes. Here `H^(p^n)` is the
+base change of `H` along the `n`-th power of the Frobenius of `k`. The `(n + 1)`-fold relative
+Frobenius is the `n`-fold one after the base change `(H^(p))^(p^n) → H^(p^n)` of the relative
+Frobenius. -/
+def iterateRelativeFrobeniusBialgHom : ∀ n : ℕ, TensorAlong (powRingHom k p hk ^ n) H →ₐc[k] H
+  | 0 => ((powRingHom k p hk).tensorAlongPowZeroBialgEquiv H).toBialgHom
+  | n + 1 => (iterateRelativeFrobeniusBialgHom n).comp <|
+      ((powRingHom k p hk ^ n).tensorAlongMapBialgHom (relativeFrobeniusBialgHom hk H)).comp
+        ((powRingHom k p hk).tensorAlongPowSuccBialgEquiv n H).symm.toBialgHom
+
+variable (H) in
+@[simp]
+theorem iterateRelativeFrobeniusBialgHom_zero :
+    iterateRelativeFrobeniusBialgHom hk H 0 =
+      ((powRingHom k p hk).tensorAlongPowZeroBialgEquiv H).toBialgHom :=
+  (rfl)
+
+variable (H) in
+theorem iterateRelativeFrobeniusBialgHom_succ (n : ℕ) :
+    iterateRelativeFrobeniusBialgHom hk H (n + 1) =
+      (iterateRelativeFrobeniusBialgHom hk H n).comp
+        (((powRingHom k p hk ^ n).tensorAlongMapBialgHom (relativeFrobeniusBialgHom hk H)).comp
+          ((powRingHom k p hk).tensorAlongPowSuccBialgEquiv n H).symm.toBialgHom) :=
+  (rfl)
+
+@[simp, grind =]
+theorem iterateRelativeFrobeniusBialgHom_tmul (n : ℕ) (c : k) (h : H) :
+    iterateRelativeFrobeniusBialgHom hk H n (tmul c h) = c • h ^ p ^ n := by
+  induction n generalizing h with
+  | zero => simp
+  | succ n ih => simp [iterateRelativeFrobeniusBialgHom_succ, ih, pow_succ', pow_mul]
+
+/-- Every homomorphism of commutative bialgebras commutes with the `n`-fold relative Frobenius. -/
+theorem iterateRelativeFrobeniusBialgHom_naturality {K : Type*} [CommSemiring K] [Bialgebra k K]
+    (g : H →ₐc[k] K) (n : ℕ) :
+    (iterateRelativeFrobeniusBialgHom hk K n).comp
+        ((powRingHom k p hk ^ n).tensorAlongMapBialgHom g) =
+      g.comp (iterateRelativeFrobeniusBialgHom hk H n) := by
+  ext; simp
+
+variable (H) in
+/-- The onefold relative Frobenius is the relative Frobenius, once `H^(p^1)` is identified with
+`H^(p)`. -/
+theorem iterateRelativeFrobeniusBialgHom_one :
+    iterateRelativeFrobeniusBialgHom hk H 1 =
+      (relativeFrobeniusBialgHom hk H).comp
+        (congrBialgEquiv H (pow_one (powRingHom k p hk))).toBialgHom := by
+  ext; simp
+
+/-- The `n`-fold relative Frobenius followed by the tautological map `h ↦ 1 ⊗ h` is the `n`-fold
+absolute Frobenius of the twist. -/
+theorem one_tmul_iterateRelativeFrobeniusBialgHom (n : ℕ)
+    (x : TensorAlong (powRingHom k p hk ^ n) H) :
+    (tmul 1 (iterateRelativeFrobeniusBialgHom hk H n x) :
+      TensorAlong (powRingHom k p hk ^ n) H) = x ^ p ^ n := by
+  rw [← iterate_powRingHom (natCast_eq_zero_of_algebra hk _), ← RingHom.coe_pow]
+  induction x using TensorAlong.inductionOn with
+  | tmul c h => simp [tmul_smul]
+  | add x y hx hy => rw [map_add, tmul_add, hx, hy, map_add]
+
+variable (H) in
+/-- **The `n`-fold relative Frobenius commutes with base change**, once the twist of the base change
+is identified with the base change of the twist. -/
+theorem iterateRelativeFrobeniusBialgHom_baseChange {B : Type*} [CommSemiring B]
+    (hB : (p : B) = 0) (f : k →+* B) (n : ℕ) :
+    iterateRelativeFrobeniusBialgHom hB (TensorAlong f H) n =
+      (f.tensorAlongMapBialgHom (iterateRelativeFrobeniusBialgHom hk H n)).comp
+        (squareBialgEquiv H (f.powRingHom_pow_comm hk hB n).symm).toBialgHom := by
+  refine BialgHom.coe_toAlgHom_injective <| algHom_ext fun x ↦ ?_
+  induction x using TensorAlong.inductionOn with
+  | tmul b h => simp
+  | add x y hx hy => rw [tmul_add, map_add, map_add, hx, hy]
+
+end Iterate
 
 end TauCeti

@@ -46,9 +46,13 @@ permutations of products and powers of automorphisms is recorded.
   underlying the weight- and coweight-space equivalences are the weight and coweight maps.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
+* `RootPairing.Equiv.comp_symm_toHom_of_toHom_comp`: the inverses of two equivalences intertwine the
+  same morphisms as the equivalences.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
+* `RootPairing.Equiv.weightEquiv_id` and `RootPairing.Equiv.coweightEquiv_id`: the weight- and
+  coweight-space equivalences of the identity.
 * `RootPairing.Equiv.weightEquiv_comp`, `RootPairing.Equiv.coweightEquiv_comp`,
   `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
   coweight-space equivalences of a composite and of an inverse.
@@ -58,6 +62,8 @@ permutations of products and powers of automorphisms is recorded.
   the index permutation of a conjugated automorphism are the conjugates of the originals.
 * `RootPairing.Equiv.smul_index_eq_indexEquiv`: an automorphism acts on root indices through its
   index permutation.
+* `RootPairing.Equiv.autCongr_toHom_comp`: an equivalence intertwines an automorphism with its
+  conjugate.
 * `RootPairing.Equiv.autCongr_smul` and `RootPairing.Equiv.autCongr_smul_index`: conjugation
   transports the actions on weight vectors and on root indices.
 * `RootPairing.Equiv.autCongr_eq_mul_mul_inv`: conjugation by an automorphism, as an equivalence, is
@@ -100,6 +106,11 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
 
+/-- The morphism underlying the identity equivalence is the identity. -/
+@[simp]
+theorem toHom_id : (RootPairing.Equiv.id P).toHom = .id P :=
+  (rfl)
+
 /-- The inverse of the weight-space equivalence sends the root with the image index to the original
 root. -/
 @[simp]
@@ -132,6 +143,32 @@ source. -/
 theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
+
+/-- If two equivalences intertwine the morphisms `f` and `g`, then so do their inverses. -/
+theorem comp_symm_toHom_of_toHom_comp {ι₄ M₄ N₄ : Type*} [AddCommGroup M₄] [Module R M₄]
+    [AddCommGroup N₄] [Module R N₄] {S' : RootPairing ι₄ R M₄ N₄} {e : P.Equiv Q}
+    {e' : S.Equiv S'} {f : P.Hom S} {g : Q.Hom S'} (h : e'.toHom.comp f = g.comp e.toHom) :
+    f.comp (RootPairing.Equiv.symm P Q e).toHom =
+      (RootPairing.Equiv.symm S S' e').toHom.comp g := by
+  have hs : e.toHom.comp (RootPairing.Equiv.symm P Q e).toHom = .id Q := by simp [← toHom_comp]
+  have hs' : (RootPairing.Equiv.symm S S' e').toHom.comp e'.toHom = .id S := by
+    simp [← toHom_comp]
+  calc f.comp (RootPairing.Equiv.symm P Q e).toHom
+    _ = (((RootPairing.Equiv.symm S S' e').toHom.comp e'.toHom).comp f).comp
+          (RootPairing.Equiv.symm P Q e).toHom := by simp [hs']
+    _ = ((RootPairing.Equiv.symm S S' e').toHom.comp (g.comp e.toHom)).comp
+          (RootPairing.Equiv.symm P Q e).toHom := by rw [Hom.comp_assoc _ _ f, h]
+    _ = (RootPairing.Equiv.symm S S' e').toHom.comp g := by simp [hs]
+
+/-- The weight-space equivalence of the identity is the identity. -/
+@[simp]
+theorem weightEquiv_id : (RootPairing.Equiv.id P).weightEquiv = .refl R M :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+/-- The coweight-space equivalence of the identity is the identity. -/
+@[simp]
+theorem coweightEquiv_id : RootPairing.Equiv.coweightEquiv (RootPairing.Equiv.id P) = .refl R N :=
+  LinearEquiv.ext fun _ ↦ rfl
 
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/
@@ -208,6 +245,11 @@ theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
 /-- The inverse in the automorphism group is the inverse equivalence. -/
 theorem inv_eq_symm (g : Aut P) : g⁻¹ = RootPairing.Equiv.symm P P g :=
   (rfl)
+
+/-- An equivalence intertwines an automorphism with its conjugate. -/
+theorem autCongr_toHom_comp (e : P.Equiv Q) (g : Aut P) :
+    (e.autCongr g).toHom.comp e.toHom = e.toHom.comp g.toHom := by
+  rw [autCongr_apply, ← toHom_comp, ← toHom_comp, comp_assoc, comp_assoc, symm_comp_self, id_comp]
 
 /-- For an automorphism `f` of `Q`, conjugation by `f` as an equivalence is conjugation in the
 automorphism group. -/

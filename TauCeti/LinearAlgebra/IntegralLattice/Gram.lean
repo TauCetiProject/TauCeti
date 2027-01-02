@@ -179,10 +179,8 @@ form of the vectors of the carrier basis. -/
 theorem intCast_gramDet_eq_form_gramDet {ι : Type v} [Fintype ι] [DecidableEq ι]
     (e : Basis ι ℤ L) :
     (L.gramDet e : ℚ) = L.form.gramDet fun i ↦ (e i : V) := by
-  rw [gramDet_def, Int.cast_det, LinearMap.BilinForm.gramDet_def]
-  congr 1
-  ext i j
-  simpa only [Matrix.map_apply, Matrix.of_apply] using L.intCast_gramMatrix_apply e i j
+  rw [gramDet_eq_integralForm_gramDet, ← Int.coe_castRingHom]
+  exact (Int.castRingHom ℚ).map_gramDet fun i j ↦ L.integralForm_cast (e i) (e j)
 
 /-- Reindexing a carrier basis simultaneously reindexes the rows and columns of its Gram matrix. -/
 theorem gramMatrix_reindex {ι : Type v} {κ : Type w}

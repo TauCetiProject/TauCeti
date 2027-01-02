@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
@@ -73,7 +74,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
 * `TauCeti.fromTangentSpaceₗᵢ x`: the identification of a tangent space of a real inner product
   space with the space itself, as a linear isometry for the standard Riemannian metric. It
   evaluates as `NormedSpace.fromTangentSpace x` (`TauCeti.fromTangentSpaceₗᵢ_apply`), and its
-  underlying linear equivalence is the identity (`TauCeti.fromTangentSpaceₗᵢ_toLinearEquiv`).
+  underlying linear equivalence is the identity (`TauCeti.fromTangentSpaceₗᵢ_toLinearEquiv`), so
+  conjugation by it is the identity (`TauCeti.conjStarAlgEquiv_fromTangentSpaceₗᵢ`).
 * `TauCeti.inner_tangentSpace_congr` and `TauCeti.norm_tangentSpace_congr`: inner products and
   norms of vectors in the tangent spaces at two equal points agree.
 * `TauCeti.mfderiv_mem_ball_of_apply_eq_self`: if `f` fixes `p` and its differential at `p`
@@ -468,6 +470,15 @@ rewrites the left side by `LinearIsometryEquiv.toLinearEquiv_symm`. -/
 theorem fromTangentSpaceₗᵢ_symm_toLinearEquiv {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (x : F) :
     (fromTangentSpaceₗᵢ x).symm.toLinearEquiv = LinearEquiv.refl ℝ F :=
+  (rfl)
+
+/-- Conjugation by `TauCeti.fromTangentSpaceₗᵢ x` does not change an endomorphism of the tangent
+space, since `TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. -/
+@[simp]
+theorem conjStarAlgEquiv_fromTangentSpaceₗᵢ {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] (x : F)
+    (A : TangentSpace 𝓘(ℝ, F) x →L[ℝ] TangentSpace 𝓘(ℝ, F) x) :
+    (fromTangentSpaceₗᵢ x).conjStarAlgEquiv A = (A : F →L[ℝ] F) :=
   (rfl)
 
 end TauCeti

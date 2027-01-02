@@ -11,11 +11,11 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Data.Multiset.Filter
 import TauCeti.LinearAlgebra.FixedSubmodule.FiniteOrder
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 
 /-!
@@ -71,11 +71,7 @@ theorem eq_one_of_det_eq_one_of_pow_eq_one (f : V →ₗ[K] V) (W : Submodule K 
   have hsq : (f - 1) ^ 2 = 0 := by
     ext x
     simpa [sq, mul_apply_eq_comp, sub_eq_zero] using hfix ((f - 1) x) (hdiff x)
-  have hunit : IsUnit (n : Module.End K V) := by
-    rw [← map_natCast (algebraMap K (Module.End K V))]
-    exact hn.isUnit.map _
-  exact sub_eq_zero.1 (TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hsq hunit
-    (by simpa using hpow))
+  exact Module.End.eq_one_of_pow_eq_one_of_sub_one_sq_eq_zero f hn hpow hsq
 
 open Module Polynomial
 

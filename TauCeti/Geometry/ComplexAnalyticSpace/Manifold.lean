@@ -77,7 +77,7 @@ open subspace on `W` (`TauCeti.ComplexAnalyticSpace.isIso_restrictLift`).
 
 For a closed analytic subspace `V(J)` of `X`, the inverse chart restricts to an open immersion
 from the local model cut out on the chart target by the pullback of `J`
-(`TauCeti.closedAnalyticSubspace.isOpenImmersion_map`), and the pullback of a finitely generated
+(`TauCeti.closedAnalyticSubspace.isOpenImmersion_mapOver`), and the pullback of a finitely generated
 ideal is finitely generated. Nilpotents are kept: the structure sheaf is the quotient by `J`
 itself.
 
@@ -391,15 +391,8 @@ theorem isComplexAnalyticSpace_toOver (hJ : J.FG) : IsComplexAnalyticSpace (toOv
   have := isOpenImmersion_locallyRingedSpaceHom_chartInv I z.val
   -- The inverse chart restricts to an open immersion of closed analytic subspaces, whose image
   -- contains `z` because the image of the inverse chart contains `z`.
-  have : LocallyRingedSpace.IsOpenImmersion (map (J := J) hf le_rfl) := isOpenImmersion_map rfl
-  obtain ⟨w, hw⟩ := (range_map_base (J := J) (hf := hf) rfl).ge (mem_range_chartInv I z.val)
-  refine ⟨_, chartTargetOpens I z.val, _, hJ.map _, mapOver hf le_rfl, ?_, ULift.up w, ?_⟩
-  · rw [mapOver_left]
-    -- The local models are only definitionally the universe lifts of the closed subspaces.
-    exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-      (LocallyRingedSpace.uliftMap.{u} (map (J := J) hf le_rfl)))
-  · rw [mapOver_left]
-    exact (LocallyRingedSpace.uliftMap_base_apply _ w).trans (congrArg ULift.up hw)
+  exact ⟨_, chartTargetOpens I z.val, _, hJ.map _, mapOver hf le_rfl, isOpenImmersion_mapOver rfl,
+    (range_mapOver_base (J := J) rfl).ge (mem_range_chartInv I z.val)⟩
 
 end TauCeti.closedAnalyticSubspace
 

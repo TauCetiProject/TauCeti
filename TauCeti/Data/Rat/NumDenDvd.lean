@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Rat.Lemmas
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Algebra.Order.Ring.Nat
-import Mathlib.Data.Int.Cast.Lemmas
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Numerator and denominator of a rational multiplier between integers
@@ -45,6 +44,7 @@ a `Finset` (`Finset.forall_exists_int_card_mul_eq_iff_forall_den_dvd`).
 * `Rat.natCast_div_den_mul_den`: `(n / (m / n).den) * (m / n).den = n`.
 * `Rat.dvd_den_div_of_coprime`: if `d ∣ b ≠ 0` and `a` is coprime to `d`, then
   `d ∣ ((a : ℚ) / b).den`.
+* `Rat.den_natCast_mul_dvd_choose`: if `q.den ∣ n`, then `(k * q).den ∣ n.choose k`.
 * `Rat.add_eq_div_lcm`: `a + b` as a fraction over `lcm(a.den, b.den)`.
 * `Rat.den_mul_den_div_den_add`: `a.den * b.den / (a + b).den` is `gcd(a.den, b.den)` times
   `lcm(a.den, b.den) / (a + b).den`.
@@ -152,6 +152,23 @@ theorem dvd_den_div_of_coprime {a b : ℤ} {d : ℕ} (hb : b ≠ 0) (hd : (d : �
   exact hcop'.dvd_of_dvd_mul_left hd'
 
 /-! ### Sums and denominators -/
+
+/-- If the denominator of `q` divides `n`, then the denominator of `k * q` divides the binomial
+coefficient `n.choose k`. Indeed `k * n.choose k = n * (n - 1).choose (k - 1)`, and `n * q` is an
+integer. -/
+theorem den_natCast_mul_dvd_choose {q : ℚ} {n : ℕ} (hq : q.den ∣ n) (k : ℕ) :
+    (k * q).den ∣ n.choose k := by
+  obtain _ | k := k
+  · simp
+  obtain _ | n := n
+  · simp
+  obtain ⟨z, hz⟩ := (den_dvd_iff_exists_mul_intCast_eq q _).1 (Int.natCast_dvd_natCast.2 hq)
+  refine Int.natCast_dvd_natCast.1 ((den_dvd_iff_exists_mul_intCast_eq _ _).2
+    ⟨z * n.choose k, ?_⟩)
+  have hc : ((n + 1 : ℕ) : ℚ) * n.choose k = (n + 1).choose (k + 1) * (k + 1 : ℕ) := by
+    exact_mod_cast Nat.add_one_mul_choose_eq n k
+  push_cast at hz hc ⊢
+  linear_combination (n.choose k : ℚ) * hz - q * hc
 
 /-- The sum of two rationals as a fraction over the least common multiple of their denominators,
 with numerator `a.num * (lcm / a.den) + b.num * (lcm / b.den)`. -/

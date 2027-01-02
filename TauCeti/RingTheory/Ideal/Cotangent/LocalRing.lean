@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.LocalRing.RingHom.AlgHom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
 import TauCeti.RingTheory.LocalRing.Retraction
 import TauCeti.RingTheory.Ideal.Cotangent.Span
@@ -240,23 +239,11 @@ theorem exists_algHom_dualNumber_eq_inr {k A : Type*} [Field k] [CommRing A] [Is
   obtain ⟨ρ, hρ⟩ := exists_algHom_ker_eq_maximalIdeal hk
   let e : (RingHom.ker (ρ : A →+* k)).Cotangent →ₗ[k] CotangentSpace A :=
     Ideal.mapCotangent _ _ (AlgHom.id k A) hρ.le
-  -- `v` as a functional on `ker ρ`, semilinear because `A` acts on cotangent vectors through `ρ`.
-  let l : RingHom.ker (ρ : A →+* k) →ₛₗ[(ρ : A →+* k)] k :=
-    { toFun a := v (e (Ideal.toCotangent _ a))
-      map_add' a b := by simp only [map_add]
-      map_smul' a b := by
-        rw [map_smul, ρ.smul_cotangent_ker, map_smul, map_smul, RingHom.coe_coe] }
-  have ho : (Algebra.ofId k k).comp ρ = ρ := by rw [Algebra.ofId_self, AlgHom.id_comp]
-  refine ⟨TauCeti.tangentDualLift ho l, fun a ↦ ?_⟩
-  have ha : (a : A) ∈ RingHom.ker (ρ : A →+* k) := hρ.ge a.property
-  have hl : l ⟨a, ha⟩ = v ((maximalIdeal A).toCotangent a) := by
-    simp only [l, LinearMap.coe_mk, AddHom.coe_mk]
-    exact congrArg v ((Ideal.mapCotangent_toCotangent _ _ (AlgHom.id k A) hρ.le ⟨a, ha⟩).trans
-      (congrArg _ (Subtype.ext (AlgHom.id_apply (R := k) (a : A)))))
-  ext
-  · rw [TauCeti.tangentDualLift_fst, TrivSqZeroExt.fst_inr]
-    exact RingHom.mem_ker.mp ha
-  · rw [TauCeti.tangentDualLift_snd_of_mem_ker ho l ha, hl, TrivSqZeroExt.snd_inr]
+  obtain ⟨φ, -, hφ⟩ := ρ.exists_dualNumber_eq_inr (v ∘ₗ e)
+  refine ⟨φ, fun a ↦ (hφ ⟨a, hρ.ge a.property⟩).trans ?_⟩
+  refine congrArg (fun w ↦ TrivSqZeroExt.inr (v w)) ?_
+  exact (Ideal.mapCotangent_toCotangent _ _ (AlgHom.id k A) hρ.le _).trans
+    (congrArg _ (Subtype.ext (AlgHom.id_apply (R := k) (a : A))))
 
 /-- A ring isomorphism between local rings induces a semilinear equivalence between their
 cotangent spaces over `ResidueField.mapEquiv σ`. -/

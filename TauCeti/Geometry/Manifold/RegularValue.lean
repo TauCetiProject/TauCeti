@@ -87,6 +87,9 @@ critical points transfer to manifolds, including manifolds with boundary or corn
   regular points.
 * `TauCeti.range_mfderiv_le_ker_mfderiv_of_eventually_eq`: a map into a level set `f ⁻¹' {y}`
   near a point has tangent images there in the kernel of the derivative of `f`.
+* `TauCeti.IsRegularPoint.surjective_mfderiv_comp_mfderiv` and
+  `TauCeti.IsRegularPoint.comp_of_sup_range_mfderiv_eq_top`: the derivative of `f` maps the tangent
+  image of a map transverse to a regular level onto the target.
 * `TauCeti.IsRegularPoint.finrank_ker_mfderiv_add_finrank` and
   `TauCeti.IsRegularPoint.range_mfderiv_eq_ker_mfderiv`: at a regular point the kernel of the
   derivative has codimension the dimension of the target, and it is the tangent image of every
@@ -436,6 +439,48 @@ theorem range_mfderiv_le_ker_mfderiv_of_eventually_eq {p : P} (hg : ∀ᶠ q in 
       exact this.symm
     · simp [mfderiv_zero_of_not_mdifferentiableAt hfp]
   · simp [mfderiv_zero_of_not_mdifferentiableAt hgp]
+
+section Transverse
+
+variable {E₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace 𝕜 E₃]
+  {H₃ : Type*} [TopologicalSpace H₃] {L : ModelWithCorners 𝕜 E₃ H₃}
+  {Q : Type*} [TopologicalSpace Q] [ChartedSpace H₃ Q] {h : Q → M} {p : P} {q : Q}
+
+/-- **A map transverse to a regular level.** Let `g : P → M` map into the level `f ⁻¹' {y}` near
+`p`, with `g p` a regular point of `f`, and let `h : Q → M` pass through `h q = g p`. If the
+tangent images of `h` and `g` there span the tangent space of `M`, then the derivative of `f` maps
+the tangent image of `h` onto the tangent space of `N`. No differentiability is needed. -/
+theorem IsRegularPoint.surjective_mfderiv_comp_mfderiv (hg : ∀ᶠ p' in 𝓝 p, f (g p') = y)
+    (hf : IsRegularPoint I J f (g p)) (hhg : h q = g p)
+    (hsup : ((mfderiv L I h q).range : Submodule 𝕜 E) ⊔ (mfderiv K I g p).range = ⊤) :
+    Surjective ((mfderiv I J f (h q)).comp (mfderiv L I h q)) := by
+  -- The derivatives of `f` at `h q` and at `g p` are the same map `E → E'`.
+  have hfe : (mfderiv I J f (h q) : E → E') = mfderiv I J f (g p) := by
+    rw [hhg]
+  intro c
+  obtain ⟨b, hb⟩ := isRegularPoint_iff.1 hf c
+  obtain ⟨_, ⟨a, rfl⟩, _, ⟨a', rfl⟩, hab⟩ :=
+    Submodule.mem_sup.1 (hsup.ge (Submodule.mem_top (x := (b : E))))
+  refine ⟨a, ?_⟩
+  have h0 := LinearMap.mem_ker.1
+    (range_mfderiv_le_ker_mfderiv_of_eventually_eq (I := I) (J := J) hg ⟨a', rfl⟩)
+  rw [ContinuousLinearMap.comp_apply, ← hb, ← hab]
+  exact (congrFun hfe _).trans
+    (((map_add (mfderiv I J f (g p)) _ _).trans (congrArg (_ + ·) h0)).trans (add_zero _)).symm
+
+/-- **A map transverse to a regular level is regular for the level function.** Let `g : P → M` map
+into the level `f ⁻¹' {y}` near `p`, with `g p` a regular point of `f`, and let `h : Q → M` pass
+through `h q = g p`, with `f` and `h` differentiable there. If the tangent images of `h` and `g`
+span the tangent space of `M`, then `q` is a regular point of `f ∘ h`. -/
+theorem IsRegularPoint.comp_of_sup_range_mfderiv_eq_top (hg : ∀ᶠ p' in 𝓝 p, f (g p') = y)
+    (hf : IsRegularPoint I J f (g p)) (hhg : h q = g p)
+    (hsup : ((mfderiv L I h q).range : Submodule 𝕜 E) ⊔ (mfderiv K I g p).range = ⊤)
+    (hfd : MDifferentiableAt I J f (h q)) (hhd : MDifferentiableAt L I h q) :
+    IsRegularPoint L J (f ∘ h) q := by
+  rw [isRegularPoint_iff, mfderiv_comp q hfd hhd]
+  exact hf.surjective_mfderiv_comp_mfderiv hg hhg hsup
+
+end Transverse
 
 variable [FiniteDimensional 𝕜 E]
 

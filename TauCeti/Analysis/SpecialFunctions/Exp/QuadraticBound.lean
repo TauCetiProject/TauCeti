@@ -33,7 +33,10 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
 * `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
+* `Real.abs_add_sq_add_one_le_mul_exp`: for `0 < δ` and `s ≤ t`,
+  `|t| + t ^ 2 + 1 ≤ (1 + δ⁻¹ + 2 * δ⁻¹ ^ 2) * exp (2 * δ * |s|) * exp (δ * t)`.
 * `Real.monotoneOn_exp_sub_sub_one_div_sq`: monotonicity of `(exp x - x - 1) / x ^ 2` on `{0}ᶜ`.
+* `Real.tendsto_exp_sub_sub_one_div_sq`: this ratio tends to `1 / 2` at `0`.
 * `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
 * `Real.hasSum_pow_add_div_factorial`, `Real.hasSum_pow_add_two_div_factorial`, and
@@ -346,6 +349,20 @@ theorem monotoneOn_exp_sub_sub_one_div_sq :
     exact hasSum_le (fun n ↦ div_le_div_of_nonneg_right (pow_le_pow_left₀ hxpos.le hxy n)
       (by positivity)) (hdiv x hx) (hdiv y hy)
 
+/-- The ratio `(exp x - x - 1) / x ^ 2` tends to `1 / 2` at `0`. -/
+theorem tendsto_exp_sub_sub_one_div_sq :
+    Filter.Tendsto (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) (nhdsWithin 0 {0}ᶜ) (nhds (1 / 2)) := by
+  have h := ((exp_sub_sum_range_succ_isLittleO_pow 2).tendsto_div_nhds_zero.mono_left
+    (nhdsWithin_le_nhds (s := {0}ᶜ))).add_const (1 / 2)
+  rw [zero_add] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  have hx' : x ≠ 0 := hx
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, Nat.factorial_zero, pow_one,
+    Nat.factorial_one, Nat.factorial_two, Nat.cast_one, Nat.cast_ofNat]
+  field_simp
+  ring
+
 /-- Scalar exponential comparison for Bennett's inequality: for all `x ≤ b` with `b ≠ 0`,
 `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`. -/
 theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0) :
@@ -409,6 +426,27 @@ theorem exp_neg_le_of_one_le_mul_quadratic {x x₀ q : ℝ} (hx₀ : 0 ≤ x₀)
     rw [← exp_add, exp_le_one_iff]
     linarith
   nlinarith [exp_pos (-x), exp_pos x₀]
+
+/-- **A quadratic is dominated on half-lines by an exponential of any rate `0 < δ`**: for `s ≤ t`,
+`|t| + t ^ 2 + 1` is at most `C * exp (δ * t)` with `C = (1 + δ⁻¹ + 2 δ⁻²) * exp (2 δ |s|)`. -/
+theorem abs_add_sq_add_one_le_mul_exp {δ s t : ℝ} (hδ : 0 < δ) (hst : s ≤ t) :
+    |t| + t ^ 2 + 1 ≤ (1 + δ⁻¹ + 2 * δ⁻¹ ^ 2) * exp (2 * δ * |s|) * exp (δ * t) := by
+  have hu : 0 ≤ δ * |t| := by positivity
+  have hq := quadratic_le_exp_of_nonneg hu
+  have h₀ : 1 ≤ exp (δ * |t|) := one_le_exp hu
+  have h₁ : |t| ≤ δ⁻¹ * exp (δ * |t|) := by
+    rw [← div_eq_inv_mul, le_div_iff₀' hδ]
+    nlinarith
+  have h₂ : t ^ 2 ≤ 2 * δ⁻¹ ^ 2 * exp (δ * |t|) := by
+    rw [← sq_abs, inv_pow, mul_right_comm, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    nlinarith
+  have h₃ : |t| ≤ t + 2 * |s| := by
+    rcases abs_cases t with h | h <;> linarith [neg_abs_le s, abs_nonneg s]
+  calc |t| + t ^ 2 + 1 ≤ (1 + δ⁻¹ + 2 * δ⁻¹ ^ 2) * exp (δ * |t|) := by linarith
+    _ ≤ (1 + δ⁻¹ + 2 * δ⁻¹ ^ 2) * exp (2 * δ * |s| + δ * t) := by
+        gcongr
+        nlinarith
+    _ = _ := by rw [exp_add, ← mul_assoc]
 
 end Real
 

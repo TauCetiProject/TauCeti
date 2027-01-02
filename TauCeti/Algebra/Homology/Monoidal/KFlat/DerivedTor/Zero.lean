@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Basic
-public import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Single
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 public import TauCeti.CategoryTheory.ObjectProperty.Homology
 import TauCeti.Algebra.Homology.Single.Cokernel
@@ -230,43 +230,20 @@ namespace TauCeti
 -- the definition of `Tor₀`.
 private def homologyZeroToTensor (X Y : C) : (homologyFunctor C 0).obj
     (((derivedTensor C).obj ((singleFunctor C 0).obj X)).obj ((singleFunctor C 0).obj Y)) ⟶ X ⊗ Y :=
-  (homologyFunctor C 0).map (((derivedTensorCounit C).app
-      ((HomologicalComplex.single C (.up ℤ) 0).obj X)).app
-        ((HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫ (tensorSingleIso X Y 0 0).hom) ≫
+  (homologyFunctor C 0).map (derivedTensorSingle X Y) ≫
     (singleFunctorCompHomologyFunctorIso C 0).hom.app (X ⊗ Y)
 
 private lemma homologyZeroToTensor_naturality {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
     (homologyFunctor C 0).map (((derivedTensor C).map ((singleFunctor C 0).map f)).app _ ≫
       ((derivedTensor C).obj _).map ((singleFunctor C 0).map g)) ≫ homologyZeroToTensor X' Y' =
       homologyZeroToTensor X Y ≫ (f ⊗ₘ g) := by
-  -- `singleFunctor C 0` is by definition the composite of `single C (.up ℤ) 0` and `Q`; the two
-  -- naturality statements are given here in terms of `singleFunctor`
-  have h₁ : ((derivedTensor C).map ((singleFunctor C 0).map f)).app ((singleFunctor C 0).obj Y) ≫
-      ((derivedTensor C).obj ((singleFunctor C 0).obj X')).map ((singleFunctor C 0).map g) ≫
-        ((derivedTensorCounit C).app ((HomologicalComplex.single C (.up ℤ) 0).obj X')).app
-          ((HomologicalComplex.single C (.up ℤ) 0).obj Y') = _ :=
-    derivedTensorCounit_naturality ((HomologicalComplex.single C (.up ℤ) 0).map f)
-      ((HomologicalComplex.single C (.up ℤ) 0).map g)
-  have h₂ : Q.map ((HomologicalComplex.single C (.up ℤ) 0).map f ⊗ₘ
-      (HomologicalComplex.single C (.up ℤ) 0).map g) ≫ (tensorSingleIso X' Y' 0 0).hom =
-        (tensorSingleIso X Y 0 0).hom ≫ (singleFunctor C 0).map (f ⊗ₘ g) :=
-    tensorSingleIso_hom_naturality 0 0 f g
-  have h₃ := (singleFunctorCompHomologyFunctorIso C 0).hom.naturality (f ⊗ₘ g)
-  have h₄ : (((derivedTensor C).map ((singleFunctor C 0).map f)).app _ ≫
-      ((derivedTensor C).obj _).map ((singleFunctor C 0).map g)) ≫
-        ((derivedTensorCounit C).app ((HomologicalComplex.single C (.up ℤ) 0).obj X')).app
-          ((HomologicalComplex.single C (.up ℤ) 0).obj Y') ≫ (tensorSingleIso X' Y' 0 0).hom =
-      (((derivedTensorCounit C).app ((HomologicalComplex.single C (.up ℤ) 0).obj X)).app
-          ((HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫ (tensorSingleIso X Y 0 0).hom) ≫
-        (singleFunctor C 0).map (f ⊗ₘ g) := by
-    simp only [Category.assoc, reassoc_of% h₁, h₂]
-  rw [homologyZeroToTensor, homologyZeroToTensor, Category.assoc, ← Functor.map_comp_assoc, h₄,
-    Functor.map_comp_assoc]
-  exact congrArg _ h₃
+  rw [homologyZeroToTensor, homologyZeroToTensor, Category.assoc, ← Functor.map_comp_assoc,
+    Category.assoc, derivedTensorSingle_naturality, Functor.map_comp_assoc]
+  exact congrArg _ ((singleFunctorCompHomologyFunctorIso C 0).hom.naturality (f ⊗ₘ g))
 
 variable (C) in
 /-- The canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y`, natural in `X` and `Y`. It is induced by the
-morphism from the derived tensor product to the tensor product. -/
+morphism `TauCeti.derivedTensorSingle` from the derived tensor product to the tensor product. -/
 def derivedTorZeroHom : derivedTor C 0 ⟶ MonoidalCategory.curriedTensor C where
   app X :=
     { app Y := homologyZeroToTensor X Y
@@ -281,9 +258,7 @@ def derivedTorZeroHom : derivedTor C 0 ⟶ MonoidalCategory.curriedTensor C wher
 
 lemma derivedTorZeroHom_app_app (X Y : C) :
     ((derivedTorZeroHom C).app X).app Y =
-      (homologyFunctor C 0).map (((derivedTensorCounit C).app
-          ((HomologicalComplex.single C (.up ℤ) 0).obj X)).app
-            ((HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫ (tensorSingleIso X Y 0 0).hom) ≫
+      (homologyFunctor C 0).map (derivedTensorSingle X Y) ≫
         (singleFunctorCompHomologyFunctorIso C 0).hom.app (X ⊗ Y) :=
   (rfl)
 
@@ -293,7 +268,6 @@ instance isIso_derivedTorZeroHom_app_app_of_flat_left (X Y : C)
     [PreservesFiniteLimits (MonoidalCategory.tensorLeft X)]
     [PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
     IsIso (((derivedTorZeroHom C).app X).app Y) := by
-  have := CochainComplex.isKFlat_single_of_flat X 0
   -- the degree `-((0 : ℕ) : ℤ)` in the definition of `Tor₀` reduces to `0`
   have h : IsIso (homologyZeroToTensor X Y) := by
     rw [homologyZeroToTensor]
@@ -306,24 +280,15 @@ product. -/
 lemma derivedTorBraiding_hom_comp_derivedTorZeroHom (X Y : C) :
     ((derivedTorBraiding C 0).hom.app X).app Y ≫ ((derivedTorZeroHom C).app Y).app X =
       ((derivedTorZeroHom C).app X).app Y ≫ (β_ X Y).hom := by
-  have h : ((derivedTensorBraiding C).hom.app ((singleFunctor C 0).obj X)).app
-      ((singleFunctor C 0).obj Y) ≫ ((derivedTensorCounit C).app
-        ((HomologicalComplex.single C (.up ℤ) 0).obj Y)).app
-          ((HomologicalComplex.single C (.up ℤ) 0).obj X) ≫ (tensorSingleIso Y X 0 0).hom =
-      (((derivedTensorCounit C).app ((HomologicalComplex.single C (.up ℤ) 0).obj X)).app
-        ((HomologicalComplex.single C (.up ℤ) 0).obj Y) ≫ (tensorSingleIso X Y 0 0).hom) ≫
-          (singleFunctor C 0).map (β_ X Y).hom :=
-    (CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit_assoc _ _ _).trans
-      ((_ ≫= Q_map_braiding_hom_comp_tensorSingleIso_hom X Y).trans (Category.assoc _ _ _).symm)
   -- the degree `-((0 : ℕ) : ℤ)` in the definition of `Tor₀` reduces to `0`
-  have h' : (homologyFunctor C 0).map (((derivedTensorBraiding C).hom.app
+  have h : (homologyFunctor C 0).map (((derivedTensorBraiding C).hom.app
       ((singleFunctor C 0).obj X)).app ((singleFunctor C 0).obj Y)) ≫ homologyZeroToTensor Y X =
         homologyZeroToTensor X Y ≫ (β_ X Y).hom := by
-    rw [homologyZeroToTensor, homologyZeroToTensor, ← Functor.map_comp_assoc, h,
-      Functor.map_comp_assoc, Category.assoc]
+    rw [homologyZeroToTensor, homologyZeroToTensor, ← Functor.map_comp_assoc,
+      derivedTensorBraiding_hom_comp_derivedTensorSingle, Functor.map_comp_assoc, Category.assoc]
     exact _ ≫= (singleFunctorCompHomologyFunctorIso C 0).hom.naturality (β_ X Y).hom
   rw [derivedTorBraiding_hom_app_app]
-  exact h'
+  exact h
 
 variable [HasFlatResolutions C]
 

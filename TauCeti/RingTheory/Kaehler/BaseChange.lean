@@ -70,6 +70,8 @@ family of killed differentials to vanishing of the target module, yielding
 * `KaehlerDifferential.tensorKaehlerEquiv_symm_map`: its inverse sends `map R S A B ω` to `1 ⊗ ω`.
 * `KaehlerDifferential.isBaseChange_map`: for `B = S ⊗[R] A`, the map `Ω[A⁄R] → Ω[B⁄S]` is a base
   change along `A → B`.
+* `KaehlerDifferential.isBaseChange_map_iff_bijective_mapBaseChange`: base change of differentials
+  as an `IsBaseChange` statement and as bijectivity of `mapBaseChange`.
 * `KaehlerDifferential.exists_retraction_mapBaseChange`: when `B` is formally smooth over `A`,
   the base-change map `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` admits a `B`-linear retraction.
 * `TauCeti.finrank_kaehlerDifferential_le_of_formallyUnramified_mvPolynomial`: a field formally
@@ -247,6 +249,17 @@ theorem isBaseChange_map : IsBaseChange B (map R S A B) :=
   .of_equiv (tensorKaehlerEquiv R S A B) fun ω => by rw [tensorKaehlerEquiv_tmul, one_smul]
 
 end Pushout
+
+/-- The map `Ω[A⁄k] → Ω[B⁄k]` exhibits `Ω[B⁄k]` as the base change of `Ω[A⁄k]` along `A → B` exactly
+when `B ⊗[A] Ω[A⁄k] → Ω[B⁄k]` is bijective. -/
+theorem isBaseChange_map_iff_bijective_mapBaseChange {k A B : Type*} [CommRing k] [CommRing A]
+    [CommRing B] [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B] :
+    IsBaseChange B (map k k A B) ↔ Function.Bijective (mapBaseChange k A B) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ .of_equiv (.ofBijective _ h) (by simp)⟩
+  have e : h.equiv.toLinearMap = mapBaseChange k A B :=
+    TauCeti.kaehlerBaseChange_linearMap_ext fun a ↦ by simp [IsBaseChange.equiv_tmul]
+  rw [← e]
+  exact h.equiv.bijective
 
 open TensorProduct in
 /-- In a tower `k → R → S` with `S` formally smooth over `R`, the base-change map

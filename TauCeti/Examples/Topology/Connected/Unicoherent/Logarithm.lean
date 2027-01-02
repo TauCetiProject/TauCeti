@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors, Paulo Duarte
 -/
 module
 
+import Mathlib.Analysis.Complex.Circle
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Topology.Circle.Degree
 import TauCeti.Topology.Connected.Unicoherent.Examples
 import TauCeti.Topology.Connected.Unicoherent.Logarithm

@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
@@ -53,6 +53,9 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_powCocharacter`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_oppositeCocharacter`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_convMul`: powers, the opposite and products.
+* `TauCeti.MultiplicativeType.cocharacterOfBialgHom_cocharacter`: if `L` is a domain, `L ⊗[k] H` is
+  torsion-free over `L` and the group splits over `L`, then `Spec (L ⊗[k] H)` is diagonalizable, and
+  a homomorphism `X → ℤ` is attached to the cocharacter that it defines on this group.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_injective`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_surjective`: injectivity and surjectivity for
   groups which split over `L`; surjectivity also needs that `L` has no zero divisors and that
@@ -207,17 +210,40 @@ theorem cocharacterOfBialgHom_injective (hsplit : SplitsOver k L H) :
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simpa [F] using DFunLike.congr_fun hext (1 ⊗ₜ x)
 
+/-- Let `L` be a domain such that `L ⊗[k] H` is torsion-free over `L` and `Spec H` splits over `L`,
+so that `Spec (L ⊗[k] H)` is the diagonalizable group of the characters over `L`. A homomorphism `ψ`
+from the characters over `L` to `ℤ` is attached to the cocharacter that `ψ` defines on this
+group. -/
+@[simp]
+theorem cocharacterOfBialgHom_cocharacter {L : Type*} [CommRing L] [IsDomain L] [Algebra k L]
+    [Module.IsTorsionFree L (L ⊗[k] H)] (hsplit : SplitsOver k L H)
+    (ψ : CharacterGroup k L H →* Multiplicative ℤ) :
+    cocharacterOfBialgHom L
+        ((GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom.cocharacter ψ) =
+      (MonoidHom.intDualMulEquiv ψ).toAdd := by
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
+  rw [cocharacterOfBialgHom_apply_eq_iff, GroupLike.groupLikeScalarTowerHom_self,
+    ← BialgHom.cocharacter_id_comp]
+  simp only [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
+    GroupLike.evaluationBialgEquiv_symm_val, BialgHom.cocharacter_id_single,
+    MonoidHom.toAdd_intDualMulEquiv_apply_ofMul]
+  -- `T n` is by definition `AddMonoidAlgebra.single n 1`
+  rfl
+
 /-- If `L` has no zero divisors, `L ⊗[k] H` is torsion-free and `Spec H` splits over `L`, every
 homomorphism from the characters over `L` to `ℤ` comes from a morphism `𝔾ₘ → Spec H` over `K`. -/
 theorem cocharacterOfBialgHom_surjective {L : Type*} [CommRing L] [NoZeroDivisors L] [Algebra k L]
     [Algebra L K] [IsScalarTower k L K] [Module.IsTorsionFree L (L ⊗[k] H)]
     (hsplit : SplitsOver k L H) :
     Function.Surjective (cocharacterOfBialgHom (k := k) (K := K) (H := H) L) := fun c ↦ by
+  have : Nontrivial K := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have : Nontrivial L := (algebraMap L K).domain_nontrivial
+  have : IsDomain L := {}
   -- Over `L`, identify `L ⊗[k] H` with the group algebra of the characters and apply `c`.
   let l₀ : L ⊗[k] H →ₐc[L] L[T;T⁻¹] :=
-    ((BialgHom.id L (MonoidAlgebra L (CharacterGroup k L H))).cocharacter
-      (MonoidHom.intDualMulEquiv.symm (.ofAdd c))).comp
-        (GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom
+    (GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom.cocharacter
+      (MonoidHom.intDualMulEquiv.symm (.ofAdd c))
   let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H K
   refine ⟨(l₀.baseChangeCocharacter K).comp e.symm.toBialgHom, LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
@@ -225,11 +251,9 @@ theorem cocharacterOfBialgHom_surjective {L : Type*} [CommRing L] [NoZeroDivisor
     rw [val_groupLikeScalarTowerHom, ← TensorProduct.baseChangeTowerBialgEquiv_one_tmul k L H K]
     exact e.symm_apply_apply _
   have hl₀ : l₀ χ.val = T (c (.ofMul χ)) := by
-    simp only [l₀, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
-      GroupLike.evaluationBialgEquiv_symm_val, BialgHom.cocharacter_id_single,
-      MonoidHom.intDualMulEquiv_symm_apply_apply, toAdd_ofAdd]
-    -- `T n` is by definition `AddMonoidAlgebra.single n 1`
-    rfl
+    have h := apply_groupLikeScalarTowerHom L l₀ χ
+    rwa [GroupLike.groupLikeScalarTowerHom_self, cocharacterOfBialgHom_cocharacter,
+      MulEquiv.apply_symm_apply, toAdd_ofAdd] at h
   rw [cocharacterOfBialgHom_apply_eq_iff]
   simp only [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass, he,
     BialgHom.baseChangeCocharacter_tmul, hl₀]

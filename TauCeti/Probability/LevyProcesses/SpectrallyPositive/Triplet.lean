@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.Topology
+import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Jump.Poisson
 import TauCeti.Probability.LevyProcesses.Subordinator
 
@@ -29,6 +31,8 @@ positivity of `X` off the triplet.
   `b - ∫_{(0, 1]} x dν ≥ 0` fails.
 * `TauCeti.IsSpectrallyPositive.ae_nonneg_levyMeasure`: the Lévy measure of a spectrally positive
   Lévy process is carried by `[0, ∞)`.
+* `Measurable.isSpectrallyPositive_map_cadlag_iff`: a measurable random càdlàg path is a spectrally
+  positive Lévy process if and only if the coordinate process is one under its law.
 
 ## References
 
@@ -79,5 +83,21 @@ carried by `[0, ∞)`. -/
 theorem IsSpectrallyPositive.ae_nonneg_levyMeasure (hX : IsSpectrallyPositive X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x := by
   simpa [ae_iff, Iio_def] using (hX.isLevyProcess.ae_forall_leftLim_le_iff hT).1 hX.ae_leftLim_le
+
+/-- **The law of a spectrally positive Lévy process on the Skorokhod space.** A measurable random
+càdlàg path `Y` is a spectrally positive Lévy process if and only if the coordinate process is one
+under the law of `Y`. -/
+theorem _root_.Measurable.isSpectrallyPositive_map_cadlag_iff {Y : Ω → Cadlag ℝ}
+    (hY : Measurable Y) :
+    IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) (P.map Y) ↔
+      IsSpectrallyPositive (fun t ω ↦ Y ω t) P := by
+  have hlevy := hY.isLevyProcess_map_cadlag_iff (P := P)
+  by_cases hL : IsLevyProcess (fun t ω ↦ Y ω t) P
+  · have h1 : (P.map Y).map (fun x : Cadlag ℝ ↦ x 1) = P.map (fun ω ↦ Y ω 1) :=
+      Measure.map_map (Cadlag.measurable_eval 1) hY
+    obtain ⟨T, hT⟩ := hL.exists_hasLevyTriplet
+    have hT' : HasLevyTriplet ((P.map Y).map fun x : Cadlag ℝ ↦ x 1) T := h1.symm ▸ hT
+    exact (isSpectrallyPositive_iff (hlevy.mpr hL) hT').trans (isSpectrallyPositive_iff hL hT).symm
+  · exact iff_of_false (fun h ↦ hL (hlevy.mp h.isLevyProcess)) (fun h ↦ hL h.isLevyProcess)
 
 end TauCeti

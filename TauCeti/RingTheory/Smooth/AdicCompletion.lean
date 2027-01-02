@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Smooth.AdicCompletion
 public import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Lifting maps from formally smooth algebras and their adic completions
@@ -28,6 +31,10 @@ Let `I` be an ideal of `R` and `Â` the completion of `A` at `I A`. For an `R`-a
 and separated for `I S`, every `R`-algebra map `A → S ⧸ I S` lifts to an `R`-algebra map `Â → S`
 (`Algebra.FormallySmooth.exists_adicCompletion_lift`).
 
+If `R → A` is formally smooth and faithfully flat, a power series point `R → S⟦X⟧` of `Spec R` lifts
+to `Spec A` after a faithfully flat extension of `S`
+(`Algebra.FormallySmooth.exists_faithfullyFlat_powerSeries_lift`).
+
 ## Main results
 
 * `Algebra.FormallySmooth.exists_ringHom_lift_of_isAdicComplete`,
@@ -39,9 +46,16 @@ and separated for `I S`, every `R`-algebra map `A → S ⧸ I S` lifts to an `R`
   restriction to the base.
 * `Algebra.FormallySmooth.exists_adicCompletion_lift`: maps from a formally smooth algebra into the
   reduction of a complete algebra lift to its completion.
+* `Algebra.FormallySmooth.exists_faithfullyFlat_powerSeries_lift`: points with values in power
+  series lift along a faithfully flat, formally smooth map after a faithfully flat extension of the
+  coefficients.
 -/
 
 public section
+
+open scoped PowerSeries
+
+universe u v
 
 namespace Algebra.FormallySmooth
 
@@ -115,5 +129,32 @@ theorem exists_adicCompletion_lift [Algebra R S] (I : Ideal R)
       rw [Ideal.map_le_iff_le_comap, RingHom.comap_ker, g.comp_algebraMap]
       exact fun r hr ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ hr)
   exact ⟨{ h with commutes' := fun r ↦ congr($hR r) }, AlgHom.ext hg⟩
+
+/-- **Power series points lift along faithfully flat, formally smooth maps.** Let `R → A` be a
+faithfully flat and formally smooth map of `k`-algebras. For every `k`-algebra map `y : R → S⟦X⟧`
+there is a faithfully flat map of `k`-algebras `f : S → S'` such that `y`, with the coefficients
+extended along `f`, is the restriction to `R` of a `k`-algebra map `A → S'⟦X⟧`. -/
+theorem exists_faithfullyFlat_powerSeries_lift {k R : Type*} {S : Type u} {A : Type v}
+    [CommSemiring k] [CommRing R] [CommRing A] [CommRing S] [Algebra k R] [Algebra k A]
+    [Algebra k S] [Algebra R A] [IsScalarTower k R A] [FormallySmooth R A]
+    [Module.FaithfullyFlat R A]
+    (y : R →ₐ[k] S⟦X⟧) :
+    ∃ (S' : Type (max u v)) (_ : CommRing S') (_ : Algebra k S') (f : S →ₐ[k] S'),
+      f.toRingHom.FaithfullyFlat ∧ ∃ ψ : A →ₐ[k] S'⟦X⟧,
+        ψ.comp (IsScalarTower.toAlgHom k R A) = (PowerSeries.mapAlgHom f).comp y := by
+  -- Extend the constant coefficient of `y` to `A`, and lift the extension to power series.
+  obtain ⟨S', _, _, f, l, hf, hl⟩ :=
+    Module.FaithfullyFlat.exists_faithfullyFlat_comp_toAlgHom_eq_comp (B := A)
+      ((PowerSeries.constantCoeffAlgHom k).comp y)
+  let π := PowerSeries.constantCoeffAlgHom k (S := S')
+  have : IsAdicComplete (RingHom.ker (π : S'⟦X⟧ →+* S')) S'⟦X⟧ := by
+    rw [PowerSeries.ker_constantCoeffAlgHom]
+    infer_instance
+  obtain ⟨ψ, hψ, -⟩ := exists_algHom_lift_of_isAdicComplete (π := π)
+    (fun b ↦ ⟨PowerSeries.C b, by simp [π]⟩) (φ := (PowerSeries.mapAlgHom f).comp y) (g := l) <| by
+      rw [hl]
+      ext r
+      simp [π, PowerSeries.mapAlgHom_apply]
+  exact ⟨S', _, _, f, hf, ψ, hψ⟩
 
 end Algebra.FormallySmooth

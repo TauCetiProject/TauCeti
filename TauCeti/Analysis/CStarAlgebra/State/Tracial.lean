@@ -36,7 +36,9 @@ it with the set of β-KMS states of the trivial dynamics for every `β`.
   tracial exactly when it is invariant under every inner automorphism `a ↦ u * a * star u`,
   because a unital C⋆-algebra is spanned by its unitaries
   (`TauCeti.mem_tracialStates_iff_map_unitary_conj` on `T(A)`). The underlying linear-algebra fact,
-  for any complex linear map, is `LinearMap.forall_map_mul_comm_iff_forall_map_unitary_conj`.
+  for any complex linear map, is `LinearMap.forall_map_mul_comm_iff_forall_map_unitary_conj`, the
+  case of the identity of `LinearMap.forall_map_hom_mul_comm_iff_forall_map_hom_unitary_conj`,
+  which tests commutation with the image of a unital star homomorphism.
 * `PositiveContinuousLinearMap.IsTracialState.comp`,
   `PositiveContinuousLinearMap.IsTracialState.domRestrict`: tracial states pull back to tracial
   states along unital star homomorphisms of unital algebras and restrict to closed unital star
@@ -83,21 +85,36 @@ namespace LinearMap
 
 variable {A M : Type*} [CStarAlgebra A] [AddCommGroup M] [Module ℂ M]
 
-/-- **Unitary criterion for traciality.** A complex linear map `f` on a unital C⋆-algebra
-satisfies `f (a * b) = f (b * a)` for all `a, b` exactly when it is invariant under every inner
-automorphism `a ↦ u * a * star u`. The converse direction uses that a unital C⋆-algebra is
-spanned by its unitaries. -/
-theorem forall_map_mul_comm_iff_forall_map_unitary_conj (f : A →ₗ[ℂ] M) :
-    (∀ a b, f (a * b) = f (b * a)) ↔ ∀ u ∈ unitary A, ∀ a, f (u * a * star u) = f a := by
-  refine ⟨fun h u hu a => ?_, fun h a b => ?_⟩
-  · rw [h, ← mul_assoc, Unitary.star_mul_self_of_mem hu, one_mul]
-  -- `a ↦ f (a * b)` and `a ↦ f (b * a)` are linear and agree on the unitaries, which span `A`
-  have key : f ∘ₗ LinearMap.mulRight ℂ b = f ∘ₗ LinearMap.mulLeft ℂ b := by
+/-- **Relative unitary criterion.** For a unital star homomorphism `π : A → B` out of a unital
+C⋆-algebra and a complex linear map `f` on `B`, the identities `f (π a * T) = f (T * π a)` for all
+`a : A` and `T : B` hold exactly when `f` is invariant under the inner automorphisms
+`T ↦ π u * T * star (π u)` of `B` implemented by the unitaries `u` of `A`. The converse direction
+uses that a unital C⋆-algebra is spanned by its unitaries. -/
+theorem forall_map_hom_mul_comm_iff_forall_map_hom_unitary_conj {B : Type*} [Semiring B]
+    [Algebra ℂ B] [Star B] (f : B →ₗ[ℂ] M) (π : A →⋆ₐ[ℂ] B) :
+    (∀ a T, f (π a * T) = f (T * π a)) ↔
+      ∀ u ∈ unitary A, ∀ T, f (π u * T * star (π u)) = f T := by
+  have hu1 : ∀ u ∈ unitary A, π (star u) * π u = 1 ∧ π u * π (star u) = 1 := fun u hu => by
+    simp only [← map_mul, Unitary.star_mul_self_of_mem hu, Unitary.mul_star_self_of_mem hu,
+      map_one, and_self]
+  refine ⟨fun h u hu T => ?_, fun h a T => ?_⟩
+  · rw [← map_star, mul_assoc, h, mul_assoc, (hu1 u hu).1, mul_one]
+  -- `a ↦ f (π a * T)` and `a ↦ f (T * π a)` are linear and agree on the unitaries, which span `A`
+  have key : f ∘ₗ LinearMap.mulRight ℂ T ∘ₗ π.toLinearMap =
+      f ∘ₗ LinearMap.mulLeft ℂ T ∘ₗ π.toLinearMap := by
     refine LinearMap.ext_on (CStarAlgebra.span_unitary A) fun u hu => ?_
-    have := h u hu (b * u)
-    rw [mul_assoc, mul_assoc, Unitary.mul_star_self_of_mem hu, mul_one] at this
+    have := h u hu (T * π u)
+    rw [← map_star, mul_assoc, mul_assoc, (hu1 u hu).2, mul_one] at this
     simpa using this
   simpa using LinearMap.congr_fun key a
+
+/-- **Unitary criterion for traciality.** A complex linear map `f` on a unital C⋆-algebra
+satisfies `f (a * b) = f (b * a)` for all `a, b` exactly when it is invariant under every inner
+automorphism `a ↦ u * a * star u`. -/
+theorem forall_map_mul_comm_iff_forall_map_unitary_conj (f : A →ₗ[ℂ] M) :
+    (∀ a b, f (a * b) = f (b * a)) ↔ ∀ u ∈ unitary A, ∀ a, f (u * a * star u) = f a := by
+  simpa only [StarAlgHom.coe_id, id_eq] using
+    forall_map_hom_mul_comm_iff_forall_map_hom_unitary_conj f (StarAlgHom.id ℂ A)
 
 end LinearMap
 

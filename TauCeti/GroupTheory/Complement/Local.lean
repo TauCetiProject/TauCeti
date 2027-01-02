@@ -38,6 +38,8 @@ by a surjective homomorphism whose kernel lies in `N` or in `K`
 These constructions reuse Mathlib's `Subgroup.IsComplement.equiv` for global complements.
 Restriction of a complement to an intermediate subgroup uses Dedekind's modular law, and local
 complements pull back along injective homomorphisms (`Subgroup.exists_isLocalComplement_map_iff`).
+For subgroups of the range of an injective homomorphism, the preimages are complements exactly when
+products are unique in the range (`Subgroup.isComplement'_comap_iff_existsUnique`).
 -/
 
 public section
@@ -229,6 +231,32 @@ theorem IsComplement'.of_map {f : G →* G'} {D : Subgroup G'}
       rw [map_mul, map_inv, he, ← hd, inv_mul_cancel_left]
     refine ⟨n, hn, n⁻¹ * x, ?_, by simp⟩
     exact mem_comap.mpr (hfd.symm ▸ d.property)
+
+/-- Let `f` be an injective homomorphism and let `N` and `K` be subgroups of its range. Their
+preimages are complements if and only if every element of the range is uniquely a product of an
+element of `N` and an element of `K`. -/
+theorem isComplement'_comap_iff_existsUnique {f : G →* G'} (hf : Function.Injective f)
+    {N K : Subgroup G'} (hN : N ≤ f.range) (hK : K ≤ f.range) :
+    (N.comap f).IsComplement' (K.comap f) ↔
+      ∀ p ∈ f.range, ∃! x : G' × G', x.1 ∈ N ∧ x.2 ∈ K ∧ x.1 * x.2 = p := by
+  rw [isComplement'_def, isComplement_iff_existsUnique]
+  constructor
+  · rintro h _ ⟨g, rfl⟩
+    obtain ⟨⟨⟨n, hn⟩, k, hk⟩, hnk : n * k = g, huniq⟩ := h g
+    refine ⟨(f n, f k), ⟨hn, hk, by rw [← map_mul, hnk]⟩, ?_⟩
+    rintro ⟨n', k'⟩ ⟨hn', hk', h'⟩
+    obtain ⟨n', rfl⟩ := hN hn'
+    obtain ⟨k', rfl⟩ := hK hk'
+    have heq := huniq (⟨n', hn'⟩, ⟨k', hk'⟩) (hf (by rwa [map_mul]))
+    exact Prod.ext congr(f $(heq).1) congr(f $(heq).2)
+  · intro h g
+    obtain ⟨⟨n, k⟩, ⟨hn, hk, hnk⟩, huniq⟩ := h (f g) ⟨g, rfl⟩
+    obtain ⟨n, rfl⟩ := hN hn
+    obtain ⟨k, rfl⟩ := hK hk
+    refine ⟨(⟨n, hn⟩, ⟨k, hk⟩), hf (by rwa [map_mul]), ?_⟩
+    rintro ⟨⟨n', hn'⟩, k', hk'⟩ h'
+    have heq := huniq (f n', f k') ⟨hn', hk', by rw [← map_mul]; exact congrArg f h'⟩
+    exact Prod.ext (Subtype.ext (hf congr($(heq).1))) (Subtype.ext (hf congr($(heq).2)))
 
 /-- A surjective homomorphism whose kernel lies in `N` carries complements of `N` to complements
 of the image of `N`. -/

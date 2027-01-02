@@ -32,6 +32,8 @@ The linear Hom-space forms are `FDRep.indResFDRepHomEquiv` and `FDRep.resIndFDRe
 with the dimension identities `FDRep.finrank_hom_indFDRep` and `FDRep.finrank_hom_resFDRep` as
 corollaries. These use the ordinary induced and restricted objects, with application lemmas
 expressing both directions in terms of the categorical adjunctions.
+`FDRep.indResFDRepHomEquiv_apply_apply` computes the adjoint of a map out of an induced object
+by evaluating it on the identity-coset generator.
 
 Import this file to infer `PreservesFiniteLimits` and `PreservesFiniteColimits` for
 `indFDRepFunctor`. With the short-exact-sequence API imported, apply
@@ -184,6 +186,39 @@ theorem indResFDRepHomEquiv_apply [S.FiniteIndex] (A : FDRep k S) (B : FDRep k G
     indResFDRepHomEquiv A B f =
       indResFDRepAdjunction.homEquiv A B (eqToHom (indFDRepFunctor_obj A) ≫ f) := by
   simp [indResFDRepHomEquiv, Linear.homCongr_apply]
+
+/-- The adjoint of `f` sends `a` to the value of `f` on the generator `⟦1 ⊗ a⟧` transported
+to the small carrier of `indFDRep A`. -/
+@[simp↓]
+theorem indResFDRepHomEquiv_apply_apply [S.FiniteIndex] (A : FDRep k S) (B : FDRep k G)
+    (f : indFDRep A ⟶ B) (a : A) :
+    indResFDRepHomEquiv A B f a = f ((indFDRepForgetEquiv A).symm
+      (Representation.IndV.mk S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A).ρ 1 a)) := by
+  let A' := (fdRepInclusion k S).obj A
+  let i := (indFDRepInclusionNatIso (k := k) (S := S)).hom.app A
+  have hu : (fdRepInclusion k S).map (indResFDRepAdjunction.unit.app A) =
+      (Rep.indResAdjunction.{0} k S.subtype).unit.app A' ≫ (Rep.resFunctor S.subtype).map i := by
+    unfold indResFDRepAdjunction
+    refine ((Rep.indResAdjunction.{0} k S.subtype).map_restrictFullyFaithful_unit_app
+      _ _ (indFDRepInclusionNatIso (k := k) (S := S)) _ A).trans ?_
+    -- Restriction commutes with the lifted inclusion by the identity comparison.
+    exact congrArg ((Rep.indResAdjunction.{0} k S.subtype).unit.app A' ≫ ·)
+      (Category.comp_id ((Rep.resFunctor S.subtype).map i))
+  let x := (indFDRepForgetEquiv A).symm
+    (Representation.IndV.mk S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A).ρ 1 a)
+  -- The inclusion acts by `ULift.up`, and `i` lowers the coefficient of each generator,
+  -- transports it back to the small carrier and compares the functor object.
+  have ha : indResFDRepAdjunction.unit.app A a = eqToHom (indFDRepFunctor_obj A).symm x := by
+    refine (congrArg ULift.down.{v} (ConcreteCategory.congr_hom hu (ULift.up.{v} a))).trans ?_
+    exact congrArg (fun y ↦ ULift.down.{v} (i.hom y))
+      (TauCeti.Rep.indResAdjunction_unit_app_hom_apply.{u, v, v, 0} S.subtype A' (ULift.up.{v} a))
+  have hcomp : eqToHom (indFDRepFunctor_obj A).symm ≫ eqToHom (indFDRepFunctor_obj A) ≫ f = f := by
+    simp
+  -- Restriction retains the underlying function of the composite, but its target is
+  -- presented as `S.resFDRep B` rather than `B` in the pointwise equation.
+  erw [indResFDRepHomEquiv_apply, Adjunction.homEquiv_apply]
+  exact (ConcreteCategory.congr_arg (eqToHom (indFDRepFunctor_obj A) ≫ f) ha).trans
+    (ConcreteCategory.congr_hom hcomp x)
 
 /-- The inverse reciprocity map is the inverse categorical adjunction with the induced objects
 compared. -/

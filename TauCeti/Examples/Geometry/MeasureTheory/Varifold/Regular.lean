@@ -8,13 +8,20 @@ module
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.HalfLine
 public import TauCeti.Geometry.MeasureTheory.Varifold.Current.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
+public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
 public import TauCeti.Geometry.MeasureTheory.Varifold.Regular
+public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import Mathlib.LinearAlgebra.Ray
 import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace
+import TauCeti.Geometry.MeasureTheory.Rectifiable.EmbeddedSubmanifold
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
+import TauCeti.Geometry.MeasureTheory.Varifold.Constancy
+import TauCeti.Geometry.MeasureTheory.Varifold.StationaryExamples
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Checks for the regular and the singular set of a varifold
@@ -33,10 +40,22 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Graph
   (`TauCeti.Examples.VarifoldRegular.regularSet_one_powGraphVarifold`). If `0 ∈ W`, for instance for
   `W = ℝ²` or `W = (-1, 1) × ℝ`, then `0` is not `C^2`-regular
   (`TauCeti.Examples.VarifoldRegular.zero_mem_singularSet_two_powGraphVarifold`).
+* **Crossing lines with multiplicities one and two.** The varifold `V = v(ℝa, 1) + v(ℝb, 2)`, for
+  linearly independent unit vectors `a` and `b`, is stationary
+  (`TauCeti.Examples.VarifoldRegular.isStationary_weightedCross`), and its support meets every
+  convex open `U ∋ 0`, for instance a ball about a point `x ∈ ℝa`, `x ≠ 0`, that contains `0`, in a
+  connected set (`TauCeti.Examples.VarifoldRegular.isConnected_support_weightedCross_inter`). But on
+  such a `U` the multiplicity is not constant
+  (`TauCeti.Examples.VarifoldRegular.restrictOpens_weightedCross_ne`), although `x` is a regular
+  point of `V` (`TauCeti.Examples.VarifoldRegular.mem_regularSet_weightedCross`). So connectedness
+  of `spt ‖V‖ ∩ U` does not suffice in the theorem on constant multiplicity
+  `Euclidean.IsStationary.exists_restrictOpens_eq_rectifiableVarifold`. On a convex open `U` that
+  misses `ℝb` the theorem applies and gives the constant `1`
+  (`TauCeti.Examples.VarifoldRegular.restrictOpens_weightedCross_eq`).
 -/
 
 open Euclidean Filter MeasureTheory Set Topology TopologicalSpace
-open scoped ContDiff ENNReal Manifold
+open scoped ContDiff ENNReal Manifold NNReal
 
 public noncomputable section
 
@@ -114,6 +133,165 @@ theorem singularSet_tripleJunction (hr : 1 ≤ r) (hab : LinearIndependent ℝ !
   congr 1
   ext x
   simp [Fin.exists_fin_succ, or_assoc]
+
+/-! ### Crossing lines with multiplicities one and two -/
+
+/-- The varifold `v(ℝa, 1) + v(ℝb, 2)` of two lines through `0`, for unit vectors `a` and `b`. -/
+def weightedCross (ha : a ≠ 0) (hb : b ≠ 0) : Measure ((⊤ : Opens E) × grassmannian ℝ E 1) :=
+  lineVarifold 0 a (grassmannian.spanLine ℝ a ha) +
+    (2 : ℝ≥0) • lineVarifold 0 b (grassmannian.spanLine ℝ b hb)
+
+omit [BorelSpace E] in
+/-- The defining formula of `weightedCross`. -/
+theorem weightedCross_def (ha : a ≠ 0) (hb : b ≠ 0) :
+    weightedCross ha hb = lineVarifold 0 a (grassmannian.spanLine ℝ a ha) +
+      (2 : ℝ≥0) • lineVarifold 0 b (grassmannian.spanLine ℝ b hb) :=
+  (rfl)
+
+variable {x : E} {ha : a ≠ 0} {hb : b ≠ 0} {U : Opens E}
+
+instance instIsFiniteMeasureOnCompactsWeightedCross :
+    IsFiniteMeasureOnCompacts (weightedCross ha hb) := by
+  have := isFiniteMeasureOnCompacts_lineVarifold (a := 0) ha (grassmannian.spanLine ℝ a ha)
+  have := isFiniteMeasureOnCompacts_lineVarifold (a := 0) hb (grassmannian.spanLine ℝ b hb)
+  rw [weightedCross]
+  infer_instance
+
+/-- The two crossing lines form a stationary varifold. -/
+theorem isStationary_weightedCross : IsStationary (weightedCross ha hb) := by
+  rw [weightedCross]
+  exact (isStationary_lineVarifold 0 ha).add ((isStationary_lineVarifold 0 hb).smul 2)
+
+/-- The support of the weight is the union of the two lines. -/
+theorem support_weight_weightedCross :
+    (weight (weightedCross ha hb)).support = (ℝ ∙ a : Set E) ∪ (ℝ ∙ b : Set E) := by
+  simp only [weightedCross, ENNReal.smul_def, weight_add, weight_smul, Measure.support_add,
+    Measure.support_smul_measure _ _ (ENNReal.coe_ne_zero.2 (two_ne_zero (α := ℝ≥0))),
+    support_weight_lineVarifold_zero]
+
+/-- The crossing lines are regular away from `0`, for every class `r`. -/
+theorem mem_regularSet_weightedCross (hx : x ∈ (ℝ ∙ a : Set E) ∪ (ℝ ∙ b : Set E)) (hx0 : x ≠ 0) :
+    x ∈ regularSet r (weightedCross ha hb) := by
+  rw [mem_regularSet, support_weight_weightedCross]
+  refine ⟨hx, mem_univ x, hx.elim (fun h ↦ ?_) fun h ↦ ?_⟩
+  · exact isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton h hx0
+  · rw [union_comm]
+    exact isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton h hx0
+
+/-- Near a point of the line `ℝu` off the line `ℝw`, the sum `c μ + d ν` of multiples of the weights
+of these lines has density `c`. -/
+private theorem hasDensity_smul_weight_add {u w : E} (hu : ‖u‖ = 1) (P Q : grassmannian ℝ E 1)
+    (c d : ℝ≥0∞) (hxu : x ∈ ℝ ∙ u) (hxw : x ∉ ℝ ∙ w) :
+    (c • weight (lineVarifold 0 u P) + d • weight (lineVarifold 0 w Q)).HasDensity 1 x c := by
+  have hu0 : u ≠ 0 := norm_ne_zero_iff.1 (hu ▸ one_ne_zero)
+  have h1 : (weight (lineVarifold 0 u P)).HasDensity 1 x 1 := by
+    rw [weight_lineVarifold_eq_restrict hu]
+    simpa only [zero_add, Submodule.span_singleton_eq_range] using
+      (isEmbeddedSubmanifoldAt_span_singleton hu0 1 hxu
+        ).hasDensity_euclideanHausdorffMeasure_restrict one_ne_zero hxu
+  have h2 : (d • weight (lineVarifold 0 w Q)).HasDensity 1 x 0 := by
+    obtain ⟨N, hN, h0⟩ := Measure.notMem_support_iff_exists.1
+      (show x ∉ (weight (lineVarifold 0 w Q)).support by
+        rwa [support_weight_lineVarifold_zero, SetLike.mem_coe])
+    rw [← Measure.hasDensity_restrict_iff hN, Measure.restrict_eq_zero.2 (by
+      rw [smul_apply, h0, smul_zero])]
+    exact Measure.hasDensity_zero 1 x
+  simpa using (h1.smul_measure (c := c) (.inl one_ne_zero)).add_measure h2
+
+/-- The density is `1` on the line `ℝa` off `ℝb`. -/
+theorem hasDensity_weightedCross_left (ha1 : ‖a‖ = 1) (hxa : x ∈ ℝ ∙ a) (hxb : x ∉ ℝ ∙ b) :
+    (weight (weightedCross ha hb)).HasDensity 1 x 1 := by
+  simpa [weightedCross, ENNReal.smul_def, weight_add, weight_smul] using
+    hasDensity_smul_weight_add ha1 (grassmannian.spanLine ℝ a ha) (grassmannian.spanLine ℝ b hb) 1 2
+      hxa hxb
+
+/-- The density is `2` on the line `ℝb` off `ℝa`. -/
+theorem hasDensity_weightedCross_right (hb1 : ‖b‖ = 1) (hxb : x ∈ ℝ ∙ b) (hxa : x ∉ ℝ ∙ a) :
+    (weight (weightedCross ha hb)).HasDensity 1 x 2 := by
+  simpa [weightedCross, ENNReal.smul_def, weight_add, weight_smul, add_comm] using
+    hasDensity_smul_weight_add hb1 (grassmannian.spanLine ℝ b hb) (grassmannian.spanLine ℝ a ha) 2 1
+      hxb hxa
+
+/-- The support meets a convex open `U ∋ 0` in a connected set. -/
+theorem isConnected_support_weightedCross_inter (hU : Convex ℝ (U : Set E)) (h0 : 0 ∈ U) :
+    IsConnected ((weight (weightedCross ha hb)).support ∩ U) := by
+  rw [support_weight_weightedCross, union_inter_distrib_right]
+  exact IsConnected.union ⟨0, ⟨zero_mem _, h0⟩, zero_mem _, h0⟩
+    ⟨⟨0, zero_mem _, h0⟩, ((ℝ ∙ a).convex.inter hU).isPreconnected⟩
+    ⟨⟨0, zero_mem _, h0⟩, ((ℝ ∙ b).convex.inter hU).isPreconnected⟩
+
+/-- If the crossing lines are, on an open `U`, the varifold of their support with a constant
+multiplicity `c`, then their density is `c` at every point of `U` on the lines other than `0`. -/
+private theorem hasDensity_weightedCross_of_restrictOpens_eq {c : ℝ≥0∞}
+    (h : restrictOpens (weightedCross ha hb) (le_top : U ≤ ⊤) =
+      rectifiableVarifold 1 U ((weight (weightedCross ha hb)).support ∩ U) fun _ ↦ c)
+    (hx : x ∈ (ℝ ∙ a : Set E) ∪ (ℝ ∙ b : Set E)) (hxU : x ∈ U) (hx0 : x ≠ 0) :
+    (weight (weightedCross ha hb)).HasDensity 1 x c := by
+  have hrect (u : E) (hu : u ≠ 0) : CountablyRectifiable 1 (ℝ ∙ u : Set E) := by
+    simpa [finrank_span_singleton hu] using (ℝ ∙ u).countablyRectifiable
+  have hS : CountablyRectifiable 1 ((weight (weightedCross ha hb)).support ∩ U) :=
+    ((hrect a ha).union (hrect b hb)).mono
+      (inter_subset_left.trans support_weight_weightedCross.subset)
+  have hxS := regularSet_restrictOpens (V := weightedCross ha hb) (r := 1) (le_top : U ≤ ⊤)
+    |>.superset ⟨mem_regularSet_weightedCross hx hx0, hxU⟩
+  rw [regularSet_def, support_weight_restrictOpens_inter] at hxS
+  rw [← Measure.hasDensity_restrict_iff (U.isOpen.mem_nhds hxU),
+    ← weight_restrictOpens (le_top : U ≤ ⊤), h]
+  exact hasDensity_weight_rectifiableVarifold_const hS
+    (Measure.isClosed_support.measurableSet.inter U.isOpen.measurableSet).nullMeasurableSet
+    (mem_regularLocus.1 hxS).2 one_ne_zero (mem_regularLocus.1 hxS).1 hxU c
+
+/-- **The multiplicity is not constant near the crossing point**: on an open `U ∋ 0` the crossing
+lines with multiplicities `1` and `2` are not the varifold of their support with a constant
+multiplicity. -/
+theorem restrictOpens_weightedCross_ne (ha1 : ‖a‖ = 1) (hb1 : ‖b‖ = 1)
+    (hab : LinearIndependent ℝ ![a, b]) (h0 : 0 ∈ U) (c : ℝ≥0∞) :
+    restrictOpens (weightedCross ha hb) (le_top : U ≤ ⊤) ≠
+      rectifiableVarifold 1 U ((weight (weightedCross ha hb)).support ∩ U) fun _ ↦ c := by
+  intro h
+  -- Small multiples of `a` and `b` lie in `U`. The density is `1` at the first and `2` at the
+  -- second.
+  have hsmall (u : E) : ∀ᶠ t : ℝ in 𝓝[>] 0, t • u ∈ U :=
+    nhdsWithin_le_nhds (((continuous_id.smul continuous_const).tendsto' (0 : ℝ) (0 : E)
+      (zero_smul ℝ u)).eventually_mem (U.isOpen.mem_nhds h0))
+  obtain ⟨t, htb, hta, ht⟩ := ((hsmall b).and ((hsmall a).and self_mem_nhdsWithin)).exists
+  have ht0 : t ≠ 0 := (mem_Ioi.1 ht).ne'
+  have hind := LinearIndependent.pair_iff.1 hab
+  have hnota : t • a ∉ ℝ ∙ b := fun hm ↦ by
+    obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1 hm
+    exact ht0 (hind t (-s) (by rw [neg_smul, hs, add_neg_cancel])).1
+  have hnotb : t • b ∉ ℝ ∙ a := fun hm ↦ by
+    obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1 hm
+    exact ht0 (hind (-s) t (by rw [neg_smul, hs, neg_add_cancel])).2
+  have hma : t • a ∈ ℝ ∙ a := Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self a)
+  have hmb : t • b ∈ ℝ ∙ b := Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self b)
+  have h1 := (hasDensity_weightedCross_of_restrictOpens_eq h (.inl hma) hta
+    (smul_ne_zero ht0 ha)).unique (hasDensity_weightedCross_left ha1 hma hnota)
+  have h2 := (hasDensity_weightedCross_of_restrictOpens_eq h (.inr hmb) htb
+    (smul_ne_zero ht0 hb)).unique (hasDensity_weightedCross_right hb1 hmb hnotb)
+  exact absurd (h1.symm.trans h2) (by norm_num)
+
+/-- **The multiplicity is constant away from the crossing point**: on a convex open `U` that misses
+`ℝb`, for instance a small ball about a point of `ℝa` other than `0`, the crossing lines with
+multiplicities `1` and `2` are the varifold of their support with multiplicity `1`. -/
+theorem restrictOpens_weightedCross_eq (ha1 : ‖a‖ = 1) (hU : Convex ℝ (U : Set E))
+    (hUb : Disjoint (ℝ ∙ b : Set E) U) :
+    restrictOpens (weightedCross ha hb) (le_top : U ≤ ⊤) =
+      rectifiableVarifold 1 U ((weight (weightedCross ha hb)).support ∩ U) fun _ ↦ 1 := by
+  have hS : (weight (weightedCross ha hb)).support ∩ U = (ℝ ∙ a : Set E) ∩ U := by
+    rw [support_weight_weightedCross, union_inter_distrib_right, hUb.inter_eq, union_empty]
+  have hreg : (weight (weightedCross ha hb)).support ∩ U ⊆ regularSet 2 (weightedCross ha hb) :=
+    fun y hy ↦ mem_regularSet_weightedCross
+      (support_weight_weightedCross.subset hy.1) fun hy0 ↦
+        hUb.notMem_of_mem_right hy.2 (hy0 ▸ zero_mem (ℝ ∙ b))
+  obtain ⟨-, c, -, hc, hd⟩ := isStationary_weightedCross.exists_restrictOpens_eq_rectifiableVarifold
+    (le_top : U ≤ ⊤) (hS ▸ ((ℝ ∙ a).convex.inter hU).isPreconnected) hreg
+  rcases ((ℝ ∙ a : Set E) ∩ U).eq_empty_or_nonempty with h0 | ⟨y, hya, hyU⟩
+  · rw [hc, hS, h0, rectifiableVarifold_eq_zero_of_null measure_empty,
+      rectifiableVarifold_eq_zero_of_null measure_empty]
+  have hc1 : (c : ℝ≥0∞) = 1 := (hd y (hS.superset ⟨hya, hyU⟩)).unique
+    (hasDensity_weightedCross_left ha1 hya (hUb.notMem_of_mem_right hyU))
+  rw [hc, hc1]
 
 end LineVarifolds
 

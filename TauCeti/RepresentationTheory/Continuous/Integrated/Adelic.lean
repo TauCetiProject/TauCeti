@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
 import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.FixedSupport
 import TauCeti.RepresentationTheory.Continuous.Invariants
+import TauCeti.RepresentationTheory.Continuous.Restriction
 
 /-!
 # Adelic test functions acting on a Banach representation
@@ -139,12 +140,10 @@ private theorem comp_lieIntegratedOperator_restrict_inl (h : Gf) (a : LieTestFun
         (continuous_restrict_apply hπ (.prodMk_left 1)) μ a =
       lieIntegratedOperator (π.restrict (.inl G Gf))
         (continuous_restrict_apply hπ (.prodMk_left 1)) μ a ∘L π (1, h) := by
-  let T : π.restrict (.inl G Gf) →ⁱL π.restrict (.inl G Gf) :=
-    ⟨π (1, h), fun g ↦ ContinuousLinearMap.ext fun v ↦ by
-      simp only [ContinuousLinearMap.comp_apply, restrict_apply, MonoidHom.inl_apply,
-        ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]⟩
-  simpa only [lieIntegratedOperator_eq_integratedOperatorCc] using
-    T.comp_integratedOperatorCc μ _ _ (LieTestFunction.toCompactlySupportedContinuousMap I G a)
+  simpa only [lieIntegratedOperator_eq_integratedOperatorCc,
+    toContinuousLinearMap_inrIntertwiner] using
+    (π.inrIntertwiner h).comp_integratedOperatorCc μ _ _
+      (LieTestFunction.toCompactlySupportedContinuousMap I G a)
 
 section SFinite
 

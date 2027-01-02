@@ -22,6 +22,7 @@ and `F` a Banach space. A weak differential `Du` of `u : M → F`
 shows that the defining property holds in every chart `e` of the `C¹` maximal atlas, and proves
 that every member of `W^{1,p}_loc(M; F)` (`TauCeti.MemW1pLocM I p u`) has a weak differential.
 
+* `TauCeti.chartWeakMFDeriv_comp_fderiv_transition`: the transition law for chart expressions.
 * `TauCeti.HasWeakMFDerivFun.hasWeakFDerivOn_extend`: in every chart `e` of the maximal atlas, the
   chart expression `y ↦ Du (e⁻¹ y) ∘ de⁻¹_y` is a weak derivative of `u ∘ e⁻¹` on the chart target.
   Chart changes are `C¹` maps with invertible derivative, along which weak derivatives transform by
@@ -114,6 +115,20 @@ theorem chartWeakMFDeriv_comp_mvfderiv_extend (he : e ∈ IsManifold.maximalAtla
       hy (mem_univ _))
   exact (hid _ _).symm
 
+omit [MeasureSpace E] in
+/-- **Transition law for chart expressions.** On the overlap of two charts, the chart expression in
+`e'` is that in `e` read through the chart change `Φ = e ∘ e'⁻¹` and composed with its
+derivative. -/
+theorem chartWeakMFDeriv_comp_fderiv_transition (he : e ∈ IsManifold.maximalAtlas I 1 M)
+    (he' : e' ∈ IsManifold.maximalAtlas I 1 M) {y : E}
+    (hy : y ∈ (e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) :
+    (chartWeakMFDeriv I e Du ((e.extend I ∘ (e'.extend I).symm) y)).comp
+      (fderiv ℝ (e.extend I ∘ (e'.extend I).symm) y) = chartWeakMFDeriv I e' Du y := by
+  have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
+  rw [chartWeakMFDeriv_eq_chartTangentHom fun _ ↦ (0 : F),
+    chartWeakMFDeriv_eq_chartTangentHom fun _ ↦ (0 : F)]
+  exact chartTangentHom_comp_fderiv_transition he he' _ Du (hΩ.interior_eq.symm ▸ hy)
+
 /-- On a manifold without boundary, `Du` is a weak differential of `u` exactly when, in each
 preferred chart, its chart expression is a weak derivative of the chart representative on the
 chart target. -/
@@ -156,10 +171,7 @@ theorem hasWeakFDerivOn_extend_target_inter_of_mem_maximalAtlas
   refine (hcomp.congr_ae ((ae_restrict_iff' hΩ.measurableSet).2 (.of_forall fun y hy ↦ ?_))
     ).congr_ae_deriv ((ae_restrict_iff' hΩ.measurableSet).2 (.of_forall fun y hy ↦ ?_))
   · exact congrArg u (hleft y hy)
-  -- The source-chart transition law for coordinate expressions.
-  dsimp only
-  rw [chartWeakMFDeriv_eq_chartTangentHom u, chartWeakMFDeriv_eq_chartTangentHom u]
-  exact chartTangentHom_comp_fderiv_transition he he' _ Du (hΩ.interior_eq.symm ▸ hy)
+  exact chartWeakMFDeriv_comp_fderiv_transition he he' hy
 
 /-- **Locality in charts.** If every point of the source of a chart `e'` of the `C¹` maximal atlas
 lies in the source of a chart `e` of the maximal atlas in which the chart expression of `Du` is a

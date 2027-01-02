@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
@@ -56,6 +57,9 @@ action of `G`.
 * `TauCeti.HaarMeasureWithValues.apply_op_smul`: `μ(K g) = χ_G(g) μ(K)` for every compact open `K`.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem`: `χ_G` is trivial on every
   compact open subgroup, also when its pro-order is not invertible.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem_commutator`,
+  `TauCeti.HaarMeasureWithValues.rightTranslation_apply_of_mem_commutator`: `χ_G` is trivial on the
+  commutator subgroup, whose elements therefore preserve every Haar measure.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_eq_zpow`: if conjugation by `g`
@@ -300,6 +304,25 @@ theorem coe_rightTranslationCharacter_apply_eq_relIndex (g : G) :
     simp [ConjAct.smul_def, mul_assoc]
   rw [coe_rightTranslationCharacter_apply, hcoset, apply_smul,
     normalized_apply_toCompactOpens]
+
+/-- The character of right translation is trivial on the commutator subgroup, also when `A` is not
+commutative. -/
+theorem rightTranslationCharacter_apply_of_mem_commutator {g : G} (hg : g ∈ commutator G) :
+    rightTranslationCharacter A hU₀ h g = 1 := by
+  refine MonoidHom.mem_ker.1 (Subgroup.commutator_le.2 (fun x _ y _ ↦ ?_) hg)
+  rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_commute,
+    ← Commute.units_val_iff]
+  -- By the index formula the values are quotients of natural numbers, hence central.
+  rw [coe_rightTranslationCharacter_apply_eq_relIndex]
+  exact (Nat.cast_commute _ _).mul_left (Nat.commute_cast _ _).ringInverse_right.symm
+
+include hU₀ h in
+/-- **Products of commutators preserve the Haar measures** under right translation: `μ(K g) = μ(K)`
+for `g` in the commutator subgroup. -/
+theorem rightTranslation_apply_of_mem_commutator {g : G} (hg : g ∈ commutator G)
+    (μ : HaarMeasureWithValues A G) : rightTranslation A A G g μ = μ := by
+  rw [rightTranslation_apply_eq_smul hU₀ h,
+    rightTranslationCharacter_apply_of_mem_commutator hU₀ h hg, Units.val_one, one_smul]
 
 end Character
 

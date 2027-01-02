@@ -29,8 +29,10 @@ and, for `z ≠ 0`, is ergodic, since its powers move every finite set of edges 
 Let `ι` be countable. Then the passage times are measurable functions of the weights, and the
 sequence `n ↦ T(0, n z)` is a subadditive process over the translation by `z`. If
 `E T(0, z) < ∞`, Kingman's subadditive ergodic theorem gives the almost sure convergence of
-`T(0, n z) / n` to the constant `inf_{n ≥ 1} E T(0, n z) / n`; on `ℤ^d` and for `z = e₀` this is
-the time constant.
+`T(0, n z) / n` to the constant `μ(z) = inf_{n ≥ 1} E T(0, n z) / n`, also in `L¹`; on `ℤ^d` and
+for `z = e₀` this is the time constant. As a function of the direction, `μ` is homogeneous and
+invariant under the symmetries of the lattice; for finite `ι` it is also subadditive and satisfies
+`μ(x) ≤ ‖x‖₁ E τ`.
 
 ## Main definitions
 
@@ -51,21 +53,30 @@ the time constant.
   `T(0, n z)` is integrable.
 * `TauCeti.FirstPassage.tendsto_passageTime_nsmul_div`: for countable `ι`, if `E T(0, z) < ∞`, then
   `T(0, n z) / n` converges almost surely to the finite constant `inf_{n ≥ 1} E T(0, n z) / n`.
+* `TauCeti.FirstPassage.tendsto_eLpNorm_passageTime_nsmul_div_sub`: under the same hypotheses
+  the convergence also holds in `L¹`.
 * `TauCeti.FirstPassage.timeConstantAt_le_div` and `TauCeti.FirstPassage.le_timeConstantAt_iff`:
   the directional constant is the greatest lower bound of `E T(0, n x) / n` over `n ≥ 1`.
 * `TauCeti.FirstPassage.tendsto_passageTime_div`: if `E T(0, e₀) < ∞`, the time constant is finite
   and `T(0, n e₀) / n` converges to it almost surely.
 * `TauCeti.FirstPassage.tendsto_passageTime_div_of_lintegral_lt_top`: the same when the weights
   have finite mean, since `T(0, e₀)` is at most the weight of the edge from `0` to `e₀`.
+* `TauCeti.FirstPassage.tendsto_eLpNorm_passageTime_div_sub`: if `E T(0, e₀) < ∞`, then
+  `T(0, n e₀) / n` also converges to the time constant in `L¹`.
 * `TauCeti.FirstPassage.meanPassageTime_lt_top`: on a lattice with countably many axes,
   finite mean passage time along one axis gives finite means in all directions.
 * `TauCeti.FirstPassage.tendsto_meanPassageTime_nsmul_div`: for countable `ι`, the normalized
   means along a direction of finite mean converge to its time constant.
 * `TauCeti.FirstPassage.timeConstantAt_add_le`: subadditivity for finite `ι`. For countable `ι`,
   `timeConstantAt_add_le_of_exists_pathEnd` requires a reachable first displacement.
-* `TauCeti.FirstPassage.timeConstantAt_nsmul`: natural-number homogeneity for countable `ι`.
-* `TauCeti.FirstPassage.timeConstantAt_neg` and `timeConstantAt_comp_equiv`: symmetry under
-  negation and coordinate equivalences for arbitrary `ι`.
+* `TauCeti.FirstPassage.timeConstantAt_nsmul` and `timeConstantAt_zsmul`: homogeneity
+  `μ(k x) = |k| μ(x)` for countable `ι`.
+* `TauCeti.FirstPassage.timeConstantAt_neg`, `timeConstantAt_comp_equiv` and
+  `timeConstantAt_smul`: symmetry under negation, coordinate equivalences and sign changes of
+  the coordinates, for arbitrary `ι`.
+* `TauCeti.FirstPassage.timeConstantAt_le_sum_natAbs_mul_lintegral`: the bound
+  `μ(x) ≤ ‖x‖₁ E τ` on a finite-dimensional lattice; on `ℤ^d`,
+  `timeConstantAt_le_sum_natAbs_mul_timeConstant` gives `μ(x) ≤ ‖x‖₁ μ(e₀)`.
 * `TauCeti.FirstPassage.timeConstantAt_single`: agreement with the axial constant on every axis
   of `ℤ^d`. These lattice laws require no moment assumption.
 * `TauCeti.FirstPassage.timeConstant_dirac`: for constant weights `c` the time constant is `c`.
@@ -73,7 +84,7 @@ the time constant.
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, 5th edition, Cambridge University Press, 2019,
-  Example 6.5.4, p. 302.
+  Theorem 6.4.1 (Kingman's theorem, with its `L¹` convergence) and Example 6.5.4, p. 302.
 -/
 
 public section
@@ -206,10 +217,15 @@ theorem timeConstantAt_def (x : ι → ℤ) :
   (rfl)
 
 /-- The mean passage time across an edge is at most the mean weight `E τ`. -/
-theorem meanPassageTime_single_le (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
-    (i : ι) :
+theorem meanPassageTime_single_le (ν : Measure ℝ≥0) (i : ι) :
     meanPassageTime ν (Pi.single i 1) ≤ ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
   rw [meanPassageTime_def]
+  -- Unless `ν` is a probability measure, the law of the weights is `0`.
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      fun h ↦ hν (h (i, 0)), lintegral_zero_measure]
+    exact zero_le
   calc _ ≤ ∫⁻ τ, (τ (i, 0) : ℝ≥0∞) ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν) :=
         lintegral_mono fun τ ↦ ENNReal.coe_le_coe.2 (by
           simpa using passageTime_le_apply τ 0 i)
@@ -436,6 +452,37 @@ theorem timeConstantAt_nsmul [Countable ι] (k : ℕ) (x : ι → ℤ) :
       (.inl (ENNReal.natCast_ne_top _))]
     exact le_trans (le_of_eq (by ac_rfl)) h
 
+/-- For countable `ι`, the directional time constant is homogeneous under integer scaling:
+`μ(k x) = |k| μ(x)`. -/
+@[simp↓]
+theorem timeConstantAt_zsmul [Countable ι] (k : ℤ) (x : ι → ℤ) :
+    timeConstantAt ν (k • x) = k.natAbs * timeConstantAt ν x := by
+  rcases Int.natAbs_eq k with h | h <;> rw [h]
+  · rw [natCast_zsmul, timeConstantAt_nsmul, Int.natAbs_natCast]
+  · rw [neg_smul, timeConstantAt_neg, natCast_zsmul, timeConstantAt_nsmul, Int.natAbs_neg,
+      Int.natAbs_natCast]
+
+/-- On a finite-dimensional lattice, the directional time constant is at most the combination of
+the axial constants with the absolute values of the coordinates as coefficients:
+`μ(x) ≤ ∑ᵢ |xᵢ| μ(eᵢ)`. -/
+theorem timeConstantAt_le_sum_natAbs_mul [Fintype ι] (x : ι → ℤ) :
+    timeConstantAt ν x ≤ ∑ i, (x i).natAbs * timeConstantAt ν (Pi.single i 1) := by
+  conv_lhs => rw [← Finset.univ_sum_single x]
+  refine (Finset.le_sum_of_subadditive _ (timeConstantAt_zero ν).le (timeConstantAt_add_le ν) _
+    _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hi : (Pi.single i (x i) : ι → ℤ) = x i • Pi.single i 1 := by
+    rw [← Pi.single_smul', smul_eq_mul, mul_one]
+  rw [hi, timeConstantAt_zsmul]
+
+/-- **The `ℓ¹` bound on the directional time constant.** On a finite-dimensional lattice,
+`μ(x) ≤ ‖x‖₁ E τ`, where `‖x‖₁ = ∑ᵢ |xᵢ|`. -/
+theorem timeConstantAt_le_sum_natAbs_mul_lintegral [Fintype ι] (x : ι → ℤ) :
+    timeConstantAt ν x ≤ (∑ i, (x i).natAbs : ℕ) * ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
+  refine (timeConstantAt_le_sum_natAbs_mul ν x).trans ?_
+  rw [Nat.cast_sum, Finset.sum_mul]
+  gcongr with i
+  exact (timeConstantAt_le_meanPassageTime ν _).trans (meanPassageTime_single_le ν i)
+
 /-- Equivalences of axis types preserve mean passage times. -/
 @[simp]
 theorem meanPassageTime_comp_equiv {κ : Type*} [DecidableEq κ] (σ : κ ≃ ι) (x : ι → ℤ) :
@@ -478,6 +525,51 @@ theorem timeConstantAt_comp_equiv {κ : Type*} [DecidableEq κ] (σ : κ ≃ ι)
     timeConstantAt ν (x ∘ σ) = timeConstantAt ν x := by
   simp only [timeConstantAt_def, ← Pi.smul_comp, meanPassageTime_comp_equiv]
 
+/-- Sign changes of the coordinates preserve mean passage times: they reflect the edges, which
+preserves the law of i.i.d. weights. -/
+@[simp]
+theorem meanPassageTime_smul (s : ι → ℤˣ) (x : ι → ℤ) :
+    meanPassageTime ν (s • x) = meanPassageTime ν x := by
+  rw [meanPassageTime_def, meanPassageTime_def,
+    ← lintegral_infinitePi_comp_equiv (fun _ ↦ ν) ((reflectEdge_involutive s).toPerm _)
+      (fun τ ↦ (passageTime τ 0 x : ℝ≥0∞))]
+  refine lintegral_congr fun τ ↦ ?_
+  rw [Function.Involutive.coe_toPerm, ← passageTime_smul, smul_zero]
+
+/-- The directional constant is invariant under sign changes of the coordinates. -/
+@[simp]
+theorem timeConstantAt_smul (s : ι → ℤˣ) (x : ι → ℤ) :
+    timeConstantAt ν (s • x) = timeConstantAt ν x := by
+  simp only [timeConstantAt_def, smul_comm _ s, meanPassageTime_smul]
+
+/-- **Convergence of the passage times along a direction in `L¹`.** For i.i.d. edge weights of law
+`ν` on a lattice with countably many directions, if `E T(0, z) < ∞` then `T(0, n z) / n` converges
+in `L¹` to the finite constant `inf_{n ≥ 1} E T(0, n z) / n`. -/
+theorem tendsto_eLpNorm_passageTime_nsmul_div_sub [Countable ι] (ν : Measure ℝ≥0) {z : ι → ℤ}
+    (hz : meanPassageTime ν z < ∞) :
+    Tendsto (fun n : ℕ ↦ eLpNorm (fun τ ↦ (passageTime τ 0 (n • z) : ℝ) / n -
+      (timeConstantAt ν z).toReal) 1 (Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν)) atTop
+      (𝓝 0) := by
+  rcases eq_or_ne z 0 with rfl | hz0
+  · simp [timeConstantAt_zero]
+  -- Unless `ν` is a probability measure, the law of the weights is `0`.
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · obtain ⟨i, -⟩ := Function.ne_iff.1 hz0
+    rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ι × (ι → ℤ) ↦ ν) fun h ↦ hν (h (i, 0))]
+    simp
+  set μ := Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν
+  have hint (n : ℕ) (_ : 0 < n) := integrable_passageTime_nsmul ν hz n
+  have hnn : 0 ≤ subadditiveRate μ fun n τ ↦ (passageTime τ 0 (n • z) : ℝ) :=
+    subadditiveRate_nonneg fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _
+  -- The time constant is the rate of the subadditive process `n ↦ T(0, n z)`.
+  simp only [timeConstantAt_def, meanPassageTime_def]
+  rw [iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate hint,
+    ENNReal.toReal_ofReal (EReal.toReal_nonneg hnn)]
+  exact (isSubadditiveProcess_passageTime μ z).tendsto_eLpNorm_sub_subadditiveRate_of_ergodic
+    (ergodic_translateWeights_infinitePi ν hz0) hint (EReal.bot_lt_zero.trans_le hnn)
+
 /-! ### The time constant -/
 
 section TimeConstant
@@ -501,6 +593,13 @@ theorem timeConstantAt_single (ν : Measure ℝ≥0) (i : Fin d) :
   have h := timeConstantAt_comp_equiv ν (Equiv.swap 0 i) (Pi.single 0 1)
   rw [Pi.single_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left] at h
   exact h
+
+/-- On `ℤ^d`, the directional time constant is at most `‖x‖₁` times the time constant:
+`μ(x) ≤ ‖x‖₁ μ(e₀)`. -/
+theorem timeConstantAt_le_sum_natAbs_mul_timeConstant (ν : Measure ℝ≥0) (x : Fin d → ℤ) :
+    timeConstantAt ν x ≤ (∑ i, (x i).natAbs : ℕ) * timeConstant (d := d) ν := by
+  simpa only [timeConstantAt_single, ← Finset.sum_mul, Nat.cast_sum] using
+    timeConstantAt_le_sum_natAbs_mul ν x
 
 /-- For constant weights `c`, the time constant is `c`. -/
 @[simp]
@@ -537,6 +636,15 @@ theorem tendsto_passageTime_div (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
       Tendsto (fun n : ℕ ↦ (passageTime τ 0 (n • Pi.single 0 1) : ℝ≥0∞) / n) atTop
         (𝓝 (timeConstant (d := d) ν)) := by
   simpa only [timeConstantAt_single] using tendsto_passageTime_nsmul_div ν hν
+
+/-- **Convergence of the passage times to the time constant in `L¹`.** For i.i.d. edge weights of
+law `ν` on `ℤ^d` with `E T(0, e₀) < ∞`, `T(0, n e₀) / n` converges in `L¹` to the time constant. -/
+theorem tendsto_eLpNorm_passageTime_div_sub (ν : Measure ℝ≥0)
+    (hν : meanPassageTime ν (Pi.single (0 : Fin d) 1) < ∞) :
+    Tendsto (fun n : ℕ ↦ eLpNorm (fun τ ↦ (passageTime τ 0 (n • Pi.single 0 1) : ℝ) / n -
+      (timeConstant (d := d) ν).toReal) 1
+      (Measure.infinitePi fun _ : Fin d × (Fin d → ℤ) ↦ ν)) atTop (𝓝 0) := by
+  simpa only [timeConstantAt_single] using tendsto_eLpNorm_passageTime_nsmul_div_sub ν hν
 
 /-- **The time constant under a first moment.** If the edge weights have finite mean, the time
 constant is finite and `T(0, n e₀) / n` converges to it almost surely. -/

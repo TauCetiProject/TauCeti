@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguou
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Origin
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -65,7 +66,10 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
   `t > 0`, `W_{κ,μ}(t²) = t e^{−t²/2} Γ(½ + μ − κ)⁻¹ ∫₀^∞ x^{μ−κ−½} (x + t)^{μ+κ−½} e^{−tx} dx`;
 * `Complex.whittakerW_sub_half`, `Complex.whittakerW_half_sub` and their logarithmic-plane forms:
   the elementary cases DLMF 13.18.2, `W_{κ,κ−½}(z) = W_{κ,½−κ}(z) = e^{−z/2} z^κ`, the first for
-  every `z` and the second for `z ≠ 0`.
+  every `z` and the second for `z ≠ 0`;
+* `Complex.whittakerWLog_half_add_add_natCast`, `Complex.whittakerW_half_add_add_natCast`: the
+  polynomial case `W_{½+μ+m,μ}` for natural `m` and every complex `μ`, containing DLMF 13.14.9, on
+  the logarithmic plane and for `z ≠ 0`.
 
 ## References
 
@@ -410,5 +414,25 @@ theorem whittakerW_half_sub (κ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     whittakerW κ (1 / 2 - κ) z = cexp (-z / 2) * z ^ κ := by
   rw [← whittakerWLog_log _ _ hz, whittakerWLog_half_sub, exp_log hz, cpow_def_of_ne_zero hz,
     mul_comm (log z)]
+
+/-- On the logarithmic plane, for every natural `m` and all complex `μ` and `w`,
+`W_{½+μ+m,μ}(e^w) = (-1)ᵐ e^{-e^w/2} e^{(½+μ)w} ∑_{k ≤ m} C(m, k) (1 + 2μ + k)ₘ₋ₖ (-e^w)ᵏ`. -/
+theorem whittakerWLog_half_add_add_natCast (m : ℕ) (μ w : ℂ) :
+    whittakerWLog (1 / 2 + μ + m) μ w = (-1) ^ m * cexp (-cexp w / 2) * cexp ((1 / 2 + μ) * w) *
+      ∑ k ∈ Finset.range (m + 1),
+        (m.choose k : ℂ) * (ascPochhammer ℂ (m - k)).eval (1 + 2 * μ + k) * (-cexp w) ^ k := by
+  rw [whittakerWLog_def, show 1 / 2 + μ - (1 / 2 + μ + m) = -(m : ℂ) by ring,
+    kummerULog_neg_natCast_left]
+  ring
+
+/-- **The polynomial case of Whittaker's `W`**: for every natural `m`, every complex `μ` and
+`z ≠ 0`, `W_{½+μ+m,μ}(z) = (-1)ᵐ e^{-z/2} z^{½+μ} ∑_{k ≤ m} C(m, k) (1 + 2μ + k)ₘ₋ₖ (-z)ᵏ`.
+DLMF 13.14.9 is the case `μ = n / 2`, and `μ = -n / 2` through `Complex.whittakerW_neg`. -/
+theorem whittakerW_half_add_add_natCast (m : ℕ) (μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    whittakerW (1 / 2 + μ + m) μ z = (-1) ^ m * cexp (-z / 2) * z ^ (1 / 2 + μ) *
+      ∑ k ∈ Finset.range (m + 1),
+        (m.choose k : ℂ) * (ascPochhammer ℂ (m - k)).eval (1 + 2 * μ + k) * (-z) ^ k := by
+  rw [← whittakerWLog_log _ _ hz, whittakerWLog_half_add_add_natCast, exp_log hz,
+    cpow_def_of_ne_zero hz, mul_comm (log z)]
 
 end Complex

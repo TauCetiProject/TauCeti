@@ -50,6 +50,8 @@ the base change of Kähler differentials `B' ⊗[B] Ω[B⁄A] ≃ Ω[B'⁄A']`
 * `TauCeti.DeRham.zeroEquiv_baseChangeEquiv`, `TauCeti.DeRham.oneEquiv_baseChangeEquiv`: in degree
   zero it is the pushout identification `A' ⊗[A] B ≃ B'`, and in degree one it is Mathlib's
   `KaehlerDifferential.tensorKaehlerEquivBase`.
+* `TauCeti.DeRham.baseChangeEquiv_tmul_dlogForm`: base change sends `a' ⊗ dlogForm A B u` to
+  `a' • dlogForm A' B' (Units.map _ u)`.
 
 Under flat base change, closed forms are spanned by pullbacks of closed forms
 (`TauCeti.DeRham.ker_d_eq_span_of_flat`).
@@ -212,6 +214,19 @@ theorem oneEquiv_baseChangeEquiv (x : A' ⊗[A] Forms A B 1) :
       ⟨oneEquiv B Ω[B⁄A] ω, (oneEquiv B Ω[B⁄A]).injective <| by simp⟩
     rw [baseChangeEquiv_tmul_ιMulti, ← algebraMap_smul B' a', map_smul, algebraMap_smul]
     simp [Function.comp_def]
+
+/-- Base change carries the logarithmic `1`-form `dlogForm A B u` to `dlogForm A' B'` of the
+image unit in `B'ˣ`. -/
+@[simp]
+theorem baseChangeEquiv_tmul_dlogForm (a' : A') (u : Bˣ) :
+    baseChangeEquiv A A' B B' 1 (a' ⊗ₜ dlogForm A B u) =
+      a' • dlogForm A' B' (Units.map (algebraMap B B' : B →* B') u) := by
+  simp only [dlogForm_def, baseChangeEquiv_tmul_smul, baseChangeEquiv_tmul_ιMulti,
+    Units.coe_map_inv, MonoidHom.coe_ofClass, ← algebraMap_smul B' a']
+  rw [smul_comm]
+  congr 3
+  ext i
+  simp
 
 variable (A A' B B') in
 /-- After flat base change, closed forms are generated over the new base by

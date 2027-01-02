@@ -56,9 +56,7 @@ theorem IsPosDef.successiveMinimum_eq_successiveMin_realModel_sq (hM : M.IsPosDe
     (M.successiveMinimum i : ℝ) = ZLattice.successiveMin (M.realModel hM)
       (ConvexBody.closedUnitBall _) (Fin.cast RealModelSpace.finrank_eq.symm i) ^ 2 := by
   set E := M.RealModelSpace hM
-  have hK : ((ConvexBody.closedUnitBall E : ConvexBody E) : Set E) = Metric.closedBall 0 1 :=
-    ConvexBody.coe_closedUnitBall
-  have hK0 := ConvexBody.zero_mem_interior_of_coe_eq_closedBall hK
+  have hK0 := ConvexBody.zero_mem_interior_closedUnitBall (E := E)
   -- The squared norm of `1 ⊗ x` is the integral norm of `x`.
   have hnorm (x : M) : ‖M.realModelMap hM x‖ ^ 2 = (M.integralNorm x : ℝ) := by
     rw [norm_sq_realModelMap, ← M.integralNorm_cast, Rat.cast_intCast]
@@ -76,7 +74,7 @@ theorem IsPosDef.successiveMinimum_eq_successiveMin_realModel_sq (hM : M.IsPosDe
     have hN := M.successiveMinimum_le_of_linearIndependent i (c := ⌊lam ^ 2⌋₊) hxi fun k ↦ by
       rw [Int.natCast_floor_eq_floor (sq_nonneg _), Int.le_floor, ← hnorm, Subtype.coe_mk, hxv,
         sq_le_sq₀ (norm_nonneg _) hlam]
-      exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK hlam).1 (hvLK k).2
+      exact (ConvexBody.mem_smul_closedUnitBall hlam).1 (hvLK k).2
     exact (Nat.cast_le.2 hN).trans (Nat.floor_le (sq_nonneg _))
   · -- Independent vectors of `M` of integral norm at most `N` map into the ball of radius `√N`.
     obtain ⟨x, hx, hxN⟩ := M.exists_linearIndependent_integralNorm_le_successiveMinimum i
@@ -84,7 +82,7 @@ theorem IsPosDef.successiveMinimum_eq_successiveMin_realModel_sq (hM : M.IsPosDe
       ZLattice.successiveMin_le (Real.sqrt_nonneg _)
         ((M.linearIndependent_realModelMap_iff hM).2 hx)
         (fun k ↦ (M.realModelMap_mem_realModel_iff hM).2 (x k).property) fun k ↦ by
-          rw [ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK (Real.sqrt_nonneg _),
+          rw [ConvexBody.mem_smul_closedUnitBall (Real.sqrt_nonneg _),
             Real.le_sqrt (norm_nonneg _) (Nat.cast_nonneg _), hnorm]
           exact_mod_cast hxN k
     exact (Real.le_sqrt hlam (Nat.cast_nonneg _)).1 hle

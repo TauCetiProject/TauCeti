@@ -61,7 +61,12 @@ when `(D_w, ℓ)` is invertible, with `ℓ ξ = 0`, makes `w + ξ` a weak soluti
 (`TauCeti.SymplecticForm.`
 `exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq`,
 `TauCeti.SymplecticForm.`
-`exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq`). Weak
+`exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq`). When `D_w` is
+close to a fixed isomorphism `X → Lᵖ(μ)`, exactly one `ξ` in a ball of `X` makes `w + ξ` a weak
+solution, and the ball and the allowed size of the defect depend only on bounds on the data, so a
+solution with invertible linearization persists under small perturbations of `(J, K_s, K_t)`
+(`TauCeti.SymplecticForm.`
+`exists_pos_forall_exists_forall_ae_floer_add_iff_eq_of_isInvertible_jetOperator`). Weak
 solutions near `w` are weak solutions near `w'` when `w - w'` is represented in `X`
 (`TauCeti.SymplecticForm.ae_floer_add_of_ae_eq_jet_sub_of_fst_ae_eq`). The weak
 Floer equation written with `G` is equivalent to the one with the Hamiltonian vector fields inside
@@ -424,6 +429,91 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLineariz
   simpa only [hmem] using
     exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq he hJc hGc hJ'c
       hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD hQ hQn hF hFc h₁ h₃
+
+variable (ω) in
+/-- **A rigid Floer solution persists under small perturbations of the data, as exactly one
+solution, on any space of jets.** Let `e` give continuous representatives of the values of the
+elements of a complete space `X` of `Lᵖ(μ)` jets, and let `M₀` be a measurable coefficient field on
+jets whose first-order operator `X → Lᵖ(μ)` is an isomorphism. Given bounds `B`, `K`, `M`, `N`,
+there are `A`, `δ`, `r > 0` such that the following holds for all Floer data `(J, K_s, K_t)` and all
+measurable maps `w`. Let `J` be `C¹` and bounded and `K_s`, `K_t` be `C²`, let the derivatives in
+the target point of `J` and of the zeroth-order term `G = -X_{K_s} - J X_{K_t}` be bounded, the
+first by `K`, and `M`- and `N`-Lipschitz, and let `∂t w` be bounded by `B`. If the coefficient field
+of the linearized Floer operator along `w` is within `δ` of `M₀` almost everywhere, and the defect
+`F(w)` is in `Lᵖ(μ)` of norm at most `δ`, then some `ξ ∈ X` with `‖ξ‖ ≤ A ‖F(w)‖` and `‖ξ‖ ≤ r`
+makes `w + ξ` a weak solution of the Floer equation, and it is the only `η ∈ X` with `‖η‖ ≤ r` that
+does. -/
+theorem exists_pos_forall_exists_forall_ae_floer_add_iff_eq_of_isInvertible_jetOperator
+    [CompleteSpace X] (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {M₀ : ℝ × ℝ → V × V × V →L[ℝ] V} (hM₀m : AEStronglyMeasurable M₀ μ)
+    (hM₀ : ((jetOperator p μ M₀).comp X.subtypeL).IsInvertible) (B : ℝ) (K M N : ℝ≥0) :
+    ∃ A > 0, ∃ δ > 0, ∃ r > 0, ∀ {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+      {w : ℝ × ℝ → V} {C : ℝ} {L : ℝ≥0}, ContDiff ℝ 1 (Function.uncurry J) →
+      ContDiff ℝ 2 (Function.uncurry Ks) → ContDiff ℝ 2 (Function.uncurry Kt) →
+      AEStronglyMeasurable w μ → (∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) →
+      (∀ z y, ‖J z y‖ ≤ C) → (∀ z y, ‖fderiv ℝ (J z) y‖ ≤ K) →
+      (∀ z, LipschitzWith M (fderiv ℝ (J z))) →
+      (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y‖ ≤ L) →
+      (∀ z, LipschitzWith N (fderiv ℝ (ω.floerZerothOrder J Ks Kt z))) →
+      (∀ᵐ z ∂μ, ‖ω.floerJetCoeff J Ks Kt w z - M₀ z‖ ≤ δ) →
+      MemLp (ω.floerOperator J Ks Kt w) p μ →
+      (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ≤ δ →
+      ∃ ξ : X, ‖ξ‖ ≤ A * (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ∧
+        ‖ξ‖ ≤ r ∧ ∀ η : X, ‖η‖ ≤ r →
+          ((∀ᵐ z ∂μ,
+            fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p μ) z).2.1 -
+                ω.hamiltonianVectorField (Ks z) (w z + e η z) +
+              J z (w z + e η z)
+                (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p μ) z).2.2 -
+                  ω.hamiltonianVectorField (Kt z) (w z + e η z)) = 0) ↔ η = ξ) := by
+  -- `a` bounds the inverses of the linearized operators, and `Λ` is the constant of the iteration.
+  set D₀ := (jetOperator p μ M₀).comp X.subtypeL
+  obtain ⟨a, ha⟩ : ∃ a, a = 2 * ‖D₀.inverse‖ + 1 := ⟨_, rfl⟩
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = ‖e‖ * (2 * K + M * |B| + N) := ⟨_, rfl⟩
+  have hinv : 0 ≤ ‖D₀.inverse‖ := ContinuousLinearMap.opNorm_nonneg _
+  have ha0 : 0 < a := by linarith
+  have hΛ0 : 0 ≤ Λ := hΛ ▸ mul_nonneg (ContinuousLinearMap.opNorm_nonneg _) (by positivity)
+  obtain ⟨r, hr⟩ : ∃ r, r = 1 / (a * Λ + 1) := ⟨_, rfl⟩
+  have hr0 : 0 < r := hr ▸ by positivity
+  have hr1 : a * Λ * r < 1 := by
+    rw [hr, mul_one_div, div_lt_one (by positivity)]
+    linarith
+  refine ⟨2 * a, by positivity, min (1 / (2 * a)) (r / (2 * a)), by positivity, r, hr0, ?_⟩
+  intro J Ks Kt w C L hJ hKs hKt hw hwB hJC hJ'K hJ'M hG'L hG'N hδ hF hFδ
+  have hB : |B| = B := abs_of_nonneg ((norm_nonneg _).trans (hwB 0))
+  rw [hB] at hΛ
+  -- The linearized operator along `w` is a small perturbation of `D₀`, hence invertible.
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
+  have hM := ω.memLp_top_floerJetCoeff (μ := μ) hJc hJ'c hG'c hw hJC hJ'K hG'L
+    (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2) (.of_forall hwB)
+  have hP : MemLp (ω.floerJetCoeff J Ks Kt w - M₀) ∞ μ :=
+    memLp_top_of_bound (hM.aestronglyMeasurable.sub hM₀m) _ hδ
+  obtain ⟨hDw, hQa⟩ := isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le
+    (by simpa only [sub_sub_cancel] using hM.sub hP) hP hM₀ (ε := 1 / (2 * a)) (by positivity)
+    (hδ.mono fun z hz ↦ hz.trans (min_le_left _ _)) (by
+      rw [mul_one_div, div_le_iff₀ (by positivity)]
+      linarith)
+  rw [add_sub_cancel] at hDw hQa
+  replace hQa := hQa.trans (show 2 * ‖D₀.inverse‖ ≤ a by linarith)
+  -- The defect is small enough for the Newton iteration, whose range condition is vacuous.
+  have hc : 2 * a * (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ≤ r := by
+    have h := hFδ.trans (min_le_right _ _)
+    rwa [le_div_iff₀' (by positivity)] at h
+  obtain ⟨ξ, -, hξ, hξη⟩ :=
+    exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq he hJc hGc hJ'c
+      hG'c hw hwB hJC hJd hJ'K hJ'M hGd hG'L hG'N
+      (quasilinearLinearization_zero_eq_jetOperator_floerJetCoeff he hJc hJ'c hG'c hw hwB hJC hJ'K
+        hG'L (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2))
+      hDw.self_comp_inverse hQa hF le_rfl
+      (by
+        rw [← hΛ]
+        calc 2 * a ^ 2 * Λ * (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal
+            = a * Λ * (2 * a * (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal) := by ring
+          _ ≤ a * Λ * r := by gcongr
+          _ < 1 := hr1) (r := r) (by rwa [← hΛ])
+  refine ⟨ξ, hξ, hξ.trans hc, fun η hη ↦ ?_⟩
+  rw [← ae_floer_add_iff]
+  exact hξη η ⟨_, DFunLike.congr_fun hDw.inverse_comp_self η⟩ hη
 
 /-- **Moving the base map of a weak solution, on any space of jets.** Let `e` give continuous
 representatives of the values of the elements of a space `X` of `Lᵖ(μ)` jets. If `δ ∈ X` represents

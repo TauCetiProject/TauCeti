@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Degree
 
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.NumberTheory.HeckeRing.LinearExtension
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 /-!
@@ -143,16 +144,9 @@ theorem mapHomLinearEquiv_structureConstants (D₁ D₂ : HeckeCoset Δ H H) :
 /-- `mapHomLinearEquiv` preserves the Hecke product. -/
 theorem mapHomLinearEquiv_mul (f g : 𝕋 Δ H R) :
     mapHomLinearEquiv R hφ (f * g) = mapHomLinearEquiv R hφ f * mapHomLinearEquiv R hφ g := by
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => simp only [MulZeroClass.zero_mul, map_zero]
-  | hadd _ _ ih₁ ih₂ => simp only [_root_.add_mul, map_add, ih₁, ih₂]
-  | hsingle D₁ a =>
-    induction g using HeckeCosetModule.induction_linear with
-    | h0 => simp only [MulZeroClass.mul_zero, map_zero]
-    | hadd _ _ ih₁ ih₂ => simp only [_root_.mul_add, map_add, ih₁, ih₂]
-    | hsingle D₂ b =>
-      rw [single_mul_single, map_smul, map_smul, mapHomLinearEquiv_structureConstants,
-        mapHomLinearEquiv_single, mapHomLinearEquiv_single, single_mul_single]
+  let L := (mapHomLinearEquiv (Δ := Δ) (H₁ := H) (H₂ := H) R hφ).toLinearMap
+  exact map_mul_of_structureConstants R L L L (mapHomLinearEquiv_single R hφ)
+    (mapHomLinearEquiv_single R hφ) (mapHomLinearEquiv_structureConstants R hφ) f g
 
 /-- **Hecke rings along an injective homomorphism**: for injective `φ : G →* K`, pushing
 coefficients forward along `HeckeCoset.mapHom φ` is a ring isomorphism
@@ -166,6 +160,12 @@ noncomputable def mapHomRingEquiv : 𝕋 Δ H R ≃+* 𝕋 (Δ.map φ) (H.map φ
 theorem mapHomRingEquiv_single (D : HeckeCoset Δ H H) (b : R) :
     mapHomRingEquiv R hφ (single R D b) = single R (HeckeCoset.mapHom φ D) b :=
   mapHomLinearEquiv_single R hφ D b
+
+/-- Evaluating `mapHomRingEquiv` at a mapped coset recovers the source coefficient. -/
+@[simp]
+theorem mapHomRingEquiv_apply_mapHom (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
+    mapHomRingEquiv R hφ f (HeckeCoset.mapHom φ D) = f D :=
+  mapHomLinearEquiv_apply_mapHom R hφ f D
 
 /-- **`mapHomRingEquiv` preserves the degree homomorphism.** -/
 @[simp]

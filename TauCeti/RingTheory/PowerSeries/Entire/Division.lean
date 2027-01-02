@@ -18,7 +18,7 @@ import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Inverse.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!

@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Affine.Isometry
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Frontier
 
 /-!
 # The pointwise outer unit normal of a set
@@ -49,6 +51,7 @@ charts. The outer unit normal of a ball at a point of its sphere is the radial u
   `Set.outerUnitNormal Ω x = 0` off it (`Set.outerUnitNormal_eq_zero_of_notMem_frontier`).
 * `Set.IsOuterUnitNormalAt.inner_eq_zero_of_tendsto`: an outer unit normal is orthogonal to the
   tangent vectors of the frontier.
+* `Set.IsOuterUnitNormalAt.inner_sub_nonpos`: an outer unit normal supports a convex set.
 * `Set.IsOuterUnitNormalAt.eq_one_of_smul`: an outer unit normal is the only outer unit normal in
   its own direction.
 * `AffineIsometryEquiv.isOuterUnitNormalAt_preimage_iff`: transport by affine isometries.
@@ -198,6 +201,47 @@ theorem inner_eq_zero_of_tendsto (hn : Ω.IsOuterUnitNormalAt x n) {c : ℝ → 
       mul_div_mul_left _ _ (inv_ne_zero hs.ne')]
   have := tendsto_nhds_unique hlim hlim'
   rwa [div_eq_zero_iff, or_iff_left (norm_ne_zero_iff.2 hd0)] at this
+
+/-- The closure of a convex set lies in the closed half-space determined by any
+outer unit normal, on the side opposite to the normal. -/
+theorem inner_sub_nonpos {y : F} (hn : Ω.IsOuterUnitNormalAt x n) (hc : Convex ℝ Ω)
+    (hy : y ∈ closure Ω) : ⟪n, y - x⟫ ≤ 0 := by
+  by_contra! hpos
+  -- All directions between the chord and the normal point strictly outwards.
+  let K := segment ℝ (y - x) n
+  have hK : K ⊆ {v | 0 < ⟪n, v⟫} := by
+    refine (convex_halfSpace_gt (innerₗ F n).isLinear 0).segment_subset hpos ?_
+    simp [hn.norm_eq_one]
+  -- By compactness, short positive steps in these directions uniformly miss the frontier.
+  have havoid : ∀ᶠ t : ℝ in 𝓝 0, ∀ v ∈ K, 0 < t → x + t • v ∉ frontier Ω := by
+    refine (TauCeti.isCompact_segment ℝ (y - x) n).eventually_forall_of_forall_eventually ?_
+    intro v hv
+    have hvpos : 0 < ⟪n, v⟫ := hK hv
+    have hv₀ : v ≠ 0 := by rintro rfl; simp at hvpos
+    obtain ⟨ε, hε, hlt⟩ := exists_between (div_pos hvpos (norm_pos_iff.mpr hv₀))
+    have hs := continuous_snd.tendsto ((0 : ℝ), v)
+    have hd : Tendsto (fun p : ℝ × F ↦ ⟪n, p.2⟫ / ‖p.2‖) (𝓝 (0, v)) (𝓝 (⟪n, v⟫ / ‖v‖)) :=
+      (tendsto_const_nhds.inner hs).div hs.norm (norm_ne_zero_iff.mpr hv₀)
+    have hx : Tendsto (fun p : ℝ × F ↦ x + p.1 • p.2) (𝓝 (0, v)) (𝓝 x) :=
+      Continuous.tendsto' (by fun_prop) _ _ (by simp)
+    have hsmall := eventually_nhdsWithin_iff.mp (hn.tendsto_inner_div_norm.eventually_lt_const hε)
+    filter_upwards [hx.eventually hsmall, hd.eventually_const_lt hlt,
+      hs.eventually_ne hv₀] with p hp hp' hp₀ ht hf
+    have h := hp ⟨hf, by simpa using smul_ne_zero ht.ne' hp₀⟩
+    rw [add_sub_cancel_left, real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht.le,
+      mul_div_mul_left _ _ ht.ne'] at h
+    exact h.not_ge hp'.le
+  -- But the scaled segment connects a point of the closure to a point outside it.
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, t ∈ Ioo 0 1 := Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨t, ht, hout, hmiss⟩ := (hsmall.and (hn.eventually_add_smul_notMem_closure.and
+    (havoid.filter_mono nhdsWithin_le_nhds))).exists
+  have hin := hc.closure.add_smul_sub_mem (frontier_subset_closure hn.mem_frontier) hy
+    (Ioo_subset_Icc_self ht)
+  have hconn := (convex_segment (𝕜 := ℝ) (y - x) n).isPreconnected.image
+    (fun v ↦ x + t • v) (by fun_prop)
+  obtain ⟨_, ⟨v, hv, rfl⟩, hf⟩ := hconn.inter_frontier_nonempty
+    ⟨_, ⟨_, left_mem_segment ℝ _ _, rfl⟩, hin⟩ ⟨_, ⟨_, right_mem_segment ℝ _ _, rfl⟩, hout⟩
+  exact hmiss v hv ht.1 (frontier_closure_subset hf)
 
 end IsOuterUnitNormalAt
 

@@ -62,6 +62,8 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
   `StrongComputableReducible.computableReducible`,
   `ComputableReducible.omegaModelReducible`, and the corresponding implications on equivalences:
   the hierarchy implications.
+* `strongWeihrauchReducible_of_subset`, `Problem.of_strongWeihrauchReducible_of_subset`:
+  identity-program strong Weihrauch reductions from restricting instances and enlarging solutions.
 * `admitsComputableSolutions_iff_computableReducible_id`,
   `id_computableReducible_iff`,
   `weihrauchReducible_id_iff`,
@@ -551,6 +553,23 @@ theorem Problem.AdmitsConeAvoidance.not_tj_computableReducible
   fun h => hP.not_tj_omegaModelReducible h.omegaModelReducible
 
 /-! ### Universal characterizations and separation of `Problem.id` and `Problem.tj` -/
+
+/-- Restricting a problem's instances and enlarging its solution sets yields a strong Weihrauch
+reduction via the identity programs. -/
+theorem strongWeihrauchReducible_of_subset {P Q : Problem}
+    (hI : P.instances ⊆ Q.instances) (hS : ∀ X ∈ P.instances, Q.solutions X ⊆ P.solutions X) :
+    P ≤_sW Q :=
+  ⟨.oracle, .oracle, fun X hX =>
+    ⟨X, hI hX, computesCharFun_oracle X, fun Y hY =>
+      ⟨Y, hS X hX hY, computesCharFun_oracle Y⟩⟩⟩
+
+/-- Restricting the instance set of `Problem.of I s` yields a strong Weihrauch reduction. -/
+theorem Problem.of_strongWeihrauchReducible_of_subset {I J : Set (Set ℕ)}
+    {s : Set ℕ → Set (Set ℕ)} (hIJ : I ⊆ J) : Problem.of I s ≤_sW Problem.of J s :=
+  strongWeihrauchReducible_of_subset
+    (by simpa [Problem.instances_of] using hIJ)
+    fun _ hX _ hY => Problem.mem_solutions_of.2
+      ⟨by simpa [Problem.instances_of] using hX, (Problem.mem_solutions_of.1 hY).2⟩
 
 /-- A problem admits computable solutions exactly when it computably reduces to `Problem.id`. -/
 theorem admitsComputableSolutions_iff_computableReducible_id {P : Problem} :

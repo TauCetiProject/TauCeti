@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.LinearAlgebra.RootSystem.Pi
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Homomorphism
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Product
 
 /-!
 # Products of split maximal tori
@@ -26,9 +28,8 @@ lattice is the standard lattice. The product of the character lattices of the `T
 as this lattice by an isomorphism `φ`, which is an argument of the construction.
 `SplitTorus.piLatticeEquiv` gives such an isomorphism for a bijection of the coordinates.
 
-Maximality on a geometric fibre follows from `HopfIdeal.isMaximalTorus_of_comap_le_of_le_iSup_map`
-for the projections to the factors: the image in `G k` of a torus containing the product torus is a
-torus containing `T k`, so it is `T k`.
+Maximality on a geometric fibre is `HopfIdeal.isMaximalTorus_kerOfSurjective_of_forall_factor`: a
+product of maximal tori over a field is a maximal torus.
 
 ## Main definitions
 
@@ -42,6 +43,7 @@ torus containing `T k`, so it is `T k`.
 * `TauCeti.SplitMaximalTorus.iteratedTensorProductPointsMulEquiv_pointsHom_cocharacter_pi` and
   `TauCeti.SplitMaximalTorus.corootPoints_pi`: the cocharacters and coroots of the product torus for
   the orthogonal sum of root data.
+* `TauCeti.SplitMaximalTorus.corootVector_pi`: the coroot vectors of the product torus.
 
 ## References
 
@@ -136,33 +138,12 @@ private theorem piCoordinateMap_surjective : Function.Surjective (piCoordinateMa
 
 private theorem kerOfSurjective_piCoordinateMap :
     HopfIdeal.kerOfSurjective (piCoordinateMap T φ).hom (piCoordinateMap_surjective T φ) =
-      ⨆ k, (T k).definingIdeal.map (CommHopfAlgCat.includeFactor.{u, u} R H k).hom := by
+      HopfIdeal.pi.{u, u} fun k ↦ (T k).definingIdeal := by
   have hs := CommHopfAlgCat.iteratedTensorProductMap_surjective.{u, u} R
     (fun k ↦ (T k).coordinateMap) fun k ↦ (T k).surjective
-  refine (CommHopfAlgCat.kerOfSurjective_comp_iso_hom hs _
-    (piCoordinateMap_surjective T φ)).trans ?_
-  refine HopfIdeal.ext fun x ↦ ?_
-  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, HopfIdeal.iSup_toIdeal,
-    HopfIdeal.kerOfSurjective_toIdeal]
-  simp only [HopfIdeal.map_toIdeal, definingIdeal_eq_kerOfSurjective,
-    HopfIdeal.kerOfSurjective_toIdeal]
-  exact Ideal.ext_iff.1 (CommHopfAlgCat.ker_iteratedTensorProductMap.{u, u} R
-    (fun k ↦ (T k).coordinateMap) fun k ↦ (T k).surjective) x
-
-/-- The restriction of the ideal of the product torus to a factor is contained in the ideal of the
-torus of that factor. -/
-private theorem map_projectFactor_le (k : κ) :
-    (HopfIdeal.kerOfSurjective (piCoordinateMap T φ).hom (piCoordinateMap_surjective T φ)).map
-      (CommHopfAlgCat.projectFactor.{u, u} R H k).hom ≤ (T k).definingIdeal :=
-  HopfIdeal.map_le_iff.2 fun x hx ↦ by
-    rw [HopfIdeal.mem_kerOfSurjective] at hx
-    rw [mem_definingIdeal]
-    have h := congr($(projectFactor_comp_coordinateMap T φ k).hom x)
-    rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-      BialgHom.comp_apply] at h
-    refine h.trans ?_
-    exact (congrArg (DiagonalizableGroup.coordinateMap R (SplitTorus.piProjection φ k)).hom.hom
-      hx).trans (map_zero _)
+  simp only [definingIdeal_eq_kerOfSurjective]
+  exact (CommHopfAlgCat.kerOfSurjective_comp_iso_hom hs _ (piCoordinateMap_surjective T φ)).trans
+    (HopfIdeal.kerOfSurjective_iteratedTensorProductMap.{u, u} _ fun k ↦ (T k).surjective)
 
 private theorem isMaximalTorus_piCoordinateMap (F : Type u) [Field F] [Algebra R F]
     [IsAlgClosed F] :
@@ -171,32 +152,36 @@ private theorem isMaximalTorus_piCoordinateMap (F : Type u) [Field F] [Algebra R
       (CommHopfAlgCat.baseChangeHopfIdeal (K := F)
         (HopfIdeal.kerOfSurjective (piCoordinateMap T φ).hom
           (piCoordinateMap_surjective T φ))) := by
-  set I := HopfIdeal.kerOfSurjective (piCoordinateMap T φ).hom (piCoordinateMap_surjective T φ)
-    with hI
-  refine HopfIdeal.isMaximalTorus_of_comap_le_of_le_iSup_map
-    (fun k ↦ CommHopfAlgCat.baseChangeMap (K := F) (CommHopfAlgCat.includeFactor.{u, u} R H k))
-    (fun k ↦ (T k).isMaximalTorus_geometricFiber F) ?_ (fun k x hx ↦ ?_) ?_
-  · have hsplit : splitTorusCommHopfAlgProperty R (FiniteTypeCommHopfAlgCat.quotient
-        (FiniteTypeCommHopfAlgCat.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H)) I) :=
-      (splitTorusCommHopfAlgProperty_iff _ _).2 ⟨n, ⟨(ObjectProperty.isoMk _
-        (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (piCoordinateMap T φ)
-          (piCoordinateMap_surjective T φ))).symm⟩⟩
-    exact splitTorusCommHopfAlgProperty.torus _ _ <|
-      (splitTorusCommHopfAlgProperty F).prop_of_iso
-        (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := F) I).symm)
-        (hsplit.baseChange F)
-  · have hle := CommHopfAlgCat.baseChangeHopfIdeal_mono (K := F) (map_projectFactor_le T φ k)
-    rw [CommHopfAlgCat.baseChangeHopfIdeal_map] at hle
-    have hid := CommHopfAlgCat.baseChangeMap_comp (K := F)
-      (CommHopfAlgCat.includeFactor.{u, u} R H k) (CommHopfAlgCat.projectFactor.{u, u} R H k)
-    rw [CommHopfAlgCat.includeFactor_projectFactor_self, CommHopfAlgCat.baseChangeMap_id] at hid
-    have := HopfIdeal.map_le_iff.1 hle (HopfIdeal.mem_comap.1 hx)
-    rwa [← CommHopfAlgCat.comp_apply, ← hid, CommHopfAlgCat.id_apply] at this
-  · rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.iSup_toIdeal,
-      CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, hI, kerOfSurjective_piCoordinateMap,
-      HopfIdeal.iSup_toIdeal, Ideal.map_iSup]
-    refine iSup_mono fun k ↦ ?_
-    rw [← CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, CommHopfAlgCat.baseChangeHopfIdeal_map]
+  have hp : Function.Surjective (CommHopfAlgCat.iteratedTensorProductDesc F _ fun k ↦
+      CommHopfAlgCat.baseChangeMap (K := F) (CommHopfAlgCat.includeFactor.{u, u} R H k)).hom := by
+    rw [← CommHopfAlgCat.baseChangeIteratedTensorProductIso_inv]
+    exact (ConcreteCategory.bijective_of_isIso _).2
+  have hq : Function.Injective (CommHopfAlgCat.iteratedTensorProductDesc F _ fun k ↦
+      CommHopfAlgCat.baseChangeMap (K := F)
+        (DiagonalizableGroup.coordinateMap R (SplitTorus.piInclusion φ k)).hom).hom := by
+    have h : (CommHopfAlgCat.iteratedTensorProductDesc F _ fun k ↦
+        CommHopfAlgCat.baseChangeMap (K := F)
+          (DiagonalizableGroup.coordinateMap R (SplitTorus.piInclusion φ k)).hom) =
+        (CommHopfAlgCat.baseChangeIteratedTensorProductIso F _).inv ≫
+          ((CommHopfAlgCat.baseChangeFunctor (K := F)).mapIso
+            (DiagonalizableGroup.piCoordinateRingIso R (characterEquiv φ))).hom :=
+      CommHopfAlgCat.iteratedTensorProduct_hom_ext F _ fun k ↦ by
+        rw [CommHopfAlgCat.includeFactor_iteratedTensorProductDesc,
+          CommHopfAlgCat.includeFactor_comp_baseChangeIteratedTensorProductIso_inv_assoc,
+          Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
+          ← CommHopfAlgCat.baseChangeMap_comp,
+          DiagonalizableGroup.includeFactor_piCoordinateRingIso_hom, piInclusion_eq_ofHom]
+    rw [h]
+    exact (ConcreteCategory.bijective_of_isIso _).1
+  simp only [CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective]
+  exact HopfIdeal.isMaximalTorus_kerOfSurjective_of_forall_factor hp hq
+    (fun k ↦ CommHopfAlgCat.baseChangeMap_surjective _ (T k).surjective)
+    (CommHopfAlgCat.baseChangeMap_surjective _ (piCoordinateMap_surjective T φ))
+    (fun k ↦ by rw [← CommHopfAlgCat.baseChangeMap_comp, includeFactor_comp_piCoordinateMap,
+      CommHopfAlgCat.baseChangeMap_comp])
+    fun k ↦ by simpa only [definingIdeal_eq_kerOfSurjective,
+      CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective, CommHopfAlgCat.hom_baseChangeMap] using
+        (T k).isMaximalTorus_geometricFiber F
 
 /-- **The product of split maximal tori.** Let `T k` be a split maximal torus of rank `r k` of the
 affine group `G k`, for `k` in a finite type. The product of the tori is a split maximal torus of
@@ -225,10 +210,10 @@ theorem projectFactor_coordinateMap (k : κ) :
         (DiagonalizableGroup.coordinateMap R (SplitTorus.piProjection φ k)).hom :=
   projectFactor_comp_coordinateMap T φ k
 
-/-- The ideal of the product torus is generated by the ideals of the factors. -/
+/-- The product torus is the product of the tori, as a closed subgroup of the product. -/
+@[simp]
 theorem definingIdeal_pi :
-    (pi T φ).definingIdeal =
-      ⨆ k, (T k).definingIdeal.map (CommHopfAlgCat.includeFactor.{u, u} R H k).hom :=
+    (pi T φ).definingIdeal = HopfIdeal.pi.{u, u} fun k ↦ (T k).definingIdeal :=
   (definingIdeal_eq_kerOfSurjective _).trans (kerOfSurjective_piCoordinateMap T φ)
 
 /-- The product torus is the only split maximal torus whose projections to the factors are the
@@ -329,6 +314,16 @@ theorem corootPoints_pi (k : κ) (i : ι k) (c : Aˣ) :
   obtain rfl | h := eq_or_ne j k
   · rw [Pi.single_eq_same, Pi.mulSingle_eq_same, corootPoints_def]
   · rw [Pi.single_eq_of_ne h, Pi.mulSingle_eq_of_ne h, pointsHom_cocharacter_zero]
+
+/-- **Coroot vectors of the product torus.** The coroot vector of a root of the factor `k` is the
+coroot vector of that factor, embedded in the Lie algebra of the product. -/
+theorem corootVector_pi (k : κ) (i : ι k) :
+    (pi T e.weightEquiv.toAddEquiv).corootVector Q (e.indexEquiv ⟨k, i⟩) =
+      derivationComp (CommHopfAlgCat.projectFactor.{u, u} R H k).hom
+        ((T k).corootVector (P k) i) := by
+  refine Derivation.dualNumberPoint_injective ?_
+  rw [dualNumberPoint_corootVector, corootPoints_pi, ← dualNumberPoint_corootVector,
+    Derivation.mapDomain_dualNumberPoint]
 
 end Cocharacter
 

@@ -24,6 +24,8 @@ proves open-immersion Picard excision for `LineBundleClass.pullback j : Pic(X) �
 `TauCeti.AlgebraicGeometry.CartierDivisor.Factorial`:
 
 * `LineBundleClass.primeDivisorClass`: `[𝒪_X(closure {η})] = [ℐ_{closure {η}}]⁻¹`.
+* `LineBundleClass.weightedDegree_primeDivisorClass`: the degree of a prime-divisor class
+  is its weight when principal divisors have degree zero.
 * `LineBundleClass.closure_range_primeDivisorClass`: the classes `primeDivisorClass η` generate
   `Pic(X)`.
 * `LineBundleClass.pullback_weilToLineBundleClassHom`: `Pic(X) → Pic(U)` sends the class of a
@@ -154,6 +156,15 @@ theorem weilToLineBundleClassHom_ofPoint (η : CodimensionOnePoint X) :
       Additive.ofMul (primeDivisorClass η) := by
   rw [← one_zsmul (WeilDivisor.ofPoint η), ← WeilDivisor.single_eq_zsmul_ofPoint,
     Scheme.CartierDivisor.weilToLineBundleClassHom_single, one_smul, primeDivisorClass_def]
+
+/-- The weighted degree of a prime-divisor class is the weight of its point. -/
+@[simp]
+theorem weightedDegree_primeDivisorClass (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (η : CodimensionOnePoint X) :
+    weightedDegree w hw (Additive.ofMul (primeDivisorClass η)) = w η := by
+  rw [← weilToLineBundleClassHom_ofPoint, weightedDegree_weilToLineBundleClassHom,
+    WeilDivisor.weightedDegree_ofPoint]
 
 /-- The class of a Weil divisor is the sum of its prime-divisor classes weighted by their
 multiplicities. -/

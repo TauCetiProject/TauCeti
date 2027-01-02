@@ -12,9 +12,11 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Primitive
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.AlgebraicIndependent.FiniteType
 
 /-!
 # Bialgebra maps out of a symmetric algebra
@@ -43,6 +45,8 @@ the statement is false: `x ^ p` is primitive in `SymmetricAlgebra k k`.
   induced by a linear map `M → N`, functorial in it.
 * `SymmetricAlgebra.liftBialgHom_injective`: over a field of characteristic zero it is injective
   when the linear map is.
+* `Bialgebra.finite_skewPrimitive_one_one`: over a field of characteristic zero, the primitive
+  elements of a commutative bialgebra of finite type form a finite-dimensional space.
 
 ## References
 
@@ -341,3 +345,26 @@ theorem liftBialgHom_injective [CharZero k] {f : M →ₗ[k] A}
 end Injective
 
 end SymmetricAlgebra
+
+/-- **The space of primitive elements is finite-dimensional** for a commutative bialgebra of finite
+type over a field of characteristic zero: linearly independent primitive elements are algebraically
+independent. In positive characteristic this fails for `SymmetricAlgebra k k`. -/
+instance Bialgebra.finite_skewPrimitive_one_one {k A : Type*} [Field k] [CharZero k] [CommRing A]
+    [Bialgebra k A] [Algebra.FiniteType k A] :
+    Module.Finite k (Coalgebra.skewPrimitive k (1 : A) 1) := by
+  let b := Module.Basis.ofVectorSpace k (Coalgebra.skewPrimitive k (1 : A) 1)
+  let f := SymmetricAlgebra.liftBialgHom (Coalgebra.skewPrimitive k (1 : A) 1).subtype
+    fun p ↦ p.property
+  have hf : Function.Injective f :=
+    SymmetricAlgebra.liftBialgHom_injective _ Subtype.val_injective
+  have hfι (p) : f (SymmetricAlgebra.ι k _ p) = p := SymmetricAlgebra.liftBialgHom_ι _ _ p
+  -- Evaluation at the basis elements is `f` read through `k[Xᵢ] ≃ SymmetricAlgebra k P`.
+  have haeval : MvPolynomial.aeval (fun i ↦ (b i : A)) =
+      f.toAlgHom.comp (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom := by
+    ext i
+    simp [hfι]
+  have hb : AlgebraicIndependent k fun i ↦ (b i : A) := by
+    rw [algebraicIndependent_iff_injective_aeval, haeval]
+    exact hf.comp (SymmetricAlgebra.equivMvPolynomial b).symm.injective
+  have := hb.finite_of_finiteType
+  exact .of_basis b

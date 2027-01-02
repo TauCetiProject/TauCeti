@@ -14,6 +14,7 @@ import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Order.Bounds.Basic
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Order.Directed
 
 /-!
 # Extrema, injectivity and weights on finite chains, and counts of chains and maximal chains
@@ -111,15 +112,13 @@ end IsChain
 
 /-- In a well-founded order every nonempty chain has a least element. -/
 theorem IsChain.exists_isLeast_of_wellFoundedLT {α : Type*} [Preorder α] [WellFoundedLT α]
-    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsLeast C a := by
-  obtain ⟨a, ha⟩ := exists_minimal_of_wellFoundedLT (· ∈ C) hne
-  exact ⟨a, ha.prop, fun x hx => (hC.total ha.prop hx).elim id (ha.le_of_le hx)⟩
+    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsLeast C a :=
+  (IsChain.directedOn (r := (· ≥ ·)) hC.symm).exists_isLeast_of_wellFoundedLT hne
 
 /-- In an order with well-founded `>` every nonempty chain has a greatest element. -/
 theorem IsChain.exists_isGreatest_of_wellFoundedGT {α : Type*} [Preorder α] [WellFoundedGT α]
-    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsGreatest C a := by
-  obtain ⟨a, ha⟩ := exists_maximal_of_wellFoundedGT (· ∈ C) hne
-  exact ⟨a, ha.prop, fun x hx => (hC.total hx ha.prop).elim id (ha.le_of_ge hx)⟩
+    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsGreatest C a :=
+  hC.directedOn.exists_isGreatest_of_wellFoundedGT hne
 
 /-- The supremum of a finite chain is bottom or belongs to the chain. -/
 theorem IsChain.sSup_eq_bot_or_mem {α : Type*} [PartialOrder α] [OrderBot α] [OrderSupSet α]

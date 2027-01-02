@@ -172,7 +172,8 @@ theorem IsIntegralManifold.secondCountableTopology
   let _ : IsManifold I (m : ℕ∞ω) M := .of_le (le_self_add.trans hmr)
   choose Φ W hΦopen hxΦ _ hΦsmooth hflat hΦinj using fun x : M ↦
     hinv.exists_flatChart_extend hm hmr hD (BoundarylessManifold.isInteriorPoint (I := I) (x := x))
-  exact secondCountableTopology_of_preimage_isOpen_cover f (fun x ↦ (Φ x).source) hΦopen
+  exact secondCountableTopology_of_preimage_isOpen_cover f
+    (HereditarilyLindelofSpace.isLindelof (range f)) (fun x ↦ (Φ x).source) hΦopen
     (range_subset_iff.mpr fun y ↦ mem_iUnion.mpr ⟨f y, hxΦ (f y)⟩)
     (fun x ↦ plaqueSet f (Φ x) (W x))
     (fun x ↦ isOpen_plaqueSet hf hm (Φ x) (hΦopen x) (hΦsmooth x) (W x) (hflat x))

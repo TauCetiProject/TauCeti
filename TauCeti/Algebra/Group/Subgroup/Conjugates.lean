@@ -35,6 +35,7 @@ that multiplicity.
 * `TauCeti.mem_orbit_conjAct_iff`: orbit membership is subgroup conjugation.
 * `Subgroup.toConjAct_smul_eq_mulAut_conj_smul`: the two ways to write a conjugate of a subgroup,
   through `ConjAct` and through `MulAut.conj`, agree.
+* `Subgroup.map_conj_one`: the conjugate of a subgroup by `1` is the subgroup.
 * `Subgroup.map_conj_smul`: a group homomorphism sends conjugates to conjugates.
 * `Subgroup.smul_conj_smul`: an action by endomorphisms carries the conjugate of `H` by `g` to the
   conjugate of `a • H` by `a • g`.
@@ -88,6 +89,11 @@ theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Su
     ConjAct.toConjAct g • H = MulAut.conj g • H := by
   ext x
   simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
+
+/-- The conjugate of a subgroup by `1` is the subgroup. -/
+theorem map_conj_one {G : Type*} [Group G] (H : Subgroup G) :
+    H.map (MulAut.conj (1 : G)).toMonoidHom = H := by
+  simp [MulAut.one_def]
 
 /-- The image of the conjugate of `H` by `g` is the conjugate of the image of `H` by `f g`. -/
 @[simp]

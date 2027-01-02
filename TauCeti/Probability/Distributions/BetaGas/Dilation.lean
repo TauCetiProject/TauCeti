@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -45,14 +45,8 @@ each of the `n (n - 1) / 2` pairwise interactions by `|a| ^ β` and turns the po
 theorem betaGasWeight_smul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (a : ℝ) (u : Fin n → ℝ) :
     betaGasWeight n β V (a • u) =
       |a| ^ (β * n.choose 2) * betaGasWeight n β (fun s ↦ V (a * s)) u := by
-  have hpairs : ∑ i : Fin n, (Finset.Ioi i).card = n.choose 2 := by
-    simp only [Fin.card_Ioi, Fin.sum_univ_eq_sum_range fun i ↦ n - 1 - i]
-    rw [Finset.sum_range_reflect (fun i ↦ i) n, Finset.sum_range_id, Nat.choose_two_right]
-  simp only [betaGasWeight_def, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul,
-    mul_rpow (abs_nonneg _) (abs_nonneg _), Finset.prod_mul_distrib, Finset.prod_const,
-    Finset.prod_pow_eq_pow_sum, hpairs]
-  rw [rpow_mul (abs_nonneg _), rpow_natCast]
-  ring
+  rw [betaGasWeight_eq_oneBodyBetaWeight, oneBodyBetaWeight_smul, Nat.cast_choose_two,
+    betaGasWeight_eq_oneBodyBetaWeight]
 
 /-- **The partition function of a dilated potential.** For `a ≠ 0`, the change of variables
 `x = a u` shows that the partition function of `s ↦ V (a s)` is that of `V` divided by the
@@ -60,12 +54,11 @@ Jacobian `|a|ⁿ` and by the factor `|a| ^ (β n (n - 1) / 2)` of the pairwise i
 theorem betaGasPartitionFunction_comp_mul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {a : ℝ} (ha : a ≠ 0) :
     betaGasPartitionFunction n β (fun s ↦ V (a * s)) =
       (|a| ^ n * |a| ^ (β * n.choose 2))⁻¹ * betaGasPartitionFunction n β V := by
-  have h := Measure.integral_comp_smul (volume : Measure (Fin n → ℝ)) (betaGasWeight n β V) a
-  simp only [betaGasWeight_smul, integral_const_mul, Module.finrank_fin_fun, smul_eq_mul,
-    abs_inv, abs_pow] at h
-  have hβ : |a| ^ (β * n.choose 2) ≠ 0 := (rpow_pos_of_pos (abs_pos.2 ha) _).ne'
-  rw [betaGasPartitionFunction_def, betaGasPartitionFunction_def, mul_inv, mul_comm (_ ^ n)⁻¹,
-    mul_assoc, ← h, inv_mul_cancel_left₀ hβ]
+  have ha' : 0 < |a| := abs_pos.2 ha
+  rw [betaGasPartitionFunction_eq_oneBodyBetaPartition n β V,
+    oneBodyBetaPartition_eq_rpow_mul_comp_const_mul β _ ha, Nat.cast_choose_two, rpow_add ha',
+    rpow_natCast, inv_mul_cancel_left₀ (by positivity),
+    betaGasPartitionFunction_eq_oneBodyBetaPartition]
 
 /-- The beta-gas density of the dilated potential `s ↦ V (a s)` is the density of the gas with
 potential `V`, evaluated at the dilated configuration, times the Jacobian `|a|ⁿ`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Smoothness of the dual action
@@ -22,6 +23,9 @@ is the general fact that trivial representations are smooth.
 
 * `RootPairing.isSmooth_dualGaloisRepresentation_of_isOpen_ker`: an action with open kernel is
   smooth on coweights.
+* `RootPairing.isOpen_ker_of_isSmooth`: conversely, if the coweight space is finitely generated, an
+  action which is smooth on coweights has open kernel. If `Γ` is moreover compact, it acts by
+  automorphisms of finite order (`RootPairing.isOfFinOrder_of_isSmooth`).
 * `RootPairing.isSmooth_dualGaloisRepresentation_comp_subtype`: smoothness passes to subgroups.
 * `RootPairing.isSmooth_fundamentalGroupRepresentation`: the action on the algebraic fundamental
   group is smooth when that on cocharacters is.
@@ -46,6 +50,24 @@ theorem isSmooth_dualGaloisRepresentation_of_isOpen_ker [SeparatelyContinuousMul
   isSmooth_of_isOpen_of_forall_apply_eq h fun σ hσ x ↦ by
     rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, MonoidHom.mem_ker.mp hσ, map_one,
       one_smul]
+
+/-- An action which is smooth on a finitely generated coweight space has open kernel. -/
+theorem isOpen_ker_of_isSmooth [Module.Finite R N] [IsSmooth (P.dualGaloisRepresentation μ)] :
+    IsOpen (μ.ker : Set Γ) := by
+  have hinj : Function.Injective (Representation.ofDistribMulAction R P.flip.Aut N) := fun _ _ h ↦
+    FaithfulSMul.eq_of_smul_eq_smul (LinearMap.congr_fun h)
+  have h : P.dualGaloisRepresentation μ =
+      (Representation.ofDistribMulAction R P.flip.Aut N).comp (dualGaloisAction μ) :=
+    MonoidHom.ext fun γ ↦ LinearMap.ext (P.dualGaloisRepresentation_apply μ γ)
+  rw [← ker_dualGaloisAction, ← MonoidHom.ker_comp_of_injective_of_monoid _ _ hinj, ← h]
+  exact IsSmooth.isOpen_ker
+
+/-- A compact group whose action is smooth on a finitely generated coweight space acts by
+automorphisms of finite order. -/
+theorem isOfFinOrder_of_isSmooth [SeparatelyContinuousMul Γ] [CompactSpace Γ] [Module.Finite R N]
+    [IsSmooth (P.dualGaloisRepresentation μ)] (γ : Γ) : IsOfFinOrder (μ γ) := by
+  have := μ.ker.quotient_finite_of_isOpen (P.isOpen_ker_of_isSmooth μ)
+  simpa using (QuotientGroup.kerLift μ).isOfFinOrder (isOfFinOrder_of_finite (γ : Γ ⧸ μ.ker))
 
 /-- The restriction to a subgroup of an action smooth on coweights is smooth on coweights. -/
 instance isSmooth_dualGaloisRepresentation_comp_subtype [IsSmooth (P.dualGaloisRepresentation μ)]

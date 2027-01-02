@@ -43,6 +43,9 @@ curve in a four-manifold with normal Chern number `d`, the complex is exact in t
   vanishes on infinitesimal reparametrizations.
 * `TauCeti.exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_eulerChar_eq_two`: on a sphere,
   if `ev_y` is onto, then already the solutions of `D_f ξ = 0` take every value at `y`.
+* `TauCeti.exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_apply_add_of_eulerChar_eq_two`:
+  on a sphere, a solution of `D_f ξ = 0` can be changed at a point by any vector tangent to the
+  curve, keeping its value at another point.
 
 ## References
 
@@ -184,5 +187,33 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_eulerChar_eq_t
       add_zero]
   exact ⟨q.1, q.1.property, by
     rw [← hq, markedEvaluationLinearization_apply, hq2, map_zero, add_zero]⟩
+
+/-- **On a sphere, solutions can be moved along the curve at one point and kept fixed at another.**
+Let `f` be a pseudoholomorphic curve whose domain `S` is a compact connected Riemann surface with
+`χ(S) = 2`, let `ξ` be a smooth solution of `D_f ξ = 0`, let `y ≠ z` be points of `S` and let `v` be
+a tangent vector at `z`. Then there is a smooth solution with the same value as `ξ` at `y` and the
+value `ξ z + df_z v` at `z`: add the infinitesimal reparametrization by a holomorphic vector field
+that vanishes at `y` and has the value `v` at `z`. -/
+theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_apply_add_of_eulerChar_eq_two
+    {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S]
+    [CompactSpace S] [ConnectedSpace S] {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hχ : eulerChar S = 2)
+    {ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (J.pullbackComplexStructure f).Fiber⟯}
+    (hξ : ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf)) {y z : S} (hyz : y ≠ z)
+    (v : TangentSpace 𝓘(ℂ, ℂ) z) :
+    ∃ ζ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf),
+      ζ y = ξ y ∧ ζ z = ξ z + differentialSection G f J z v := by
+  obtain ⟨a, ha, hav⟩ :=
+    exists_dbarSmoothL_tangentSpace_eq_zero_forall_apply_eq_of_eulerChar_eq_two hχ
+      (x := fun i : Bool ↦ cond i z y) (by simpa using hyz)
+      (by simp) fun i ↦ i.rec 0 v
+  refine ⟨ξ + (differentialSection G f J).clmApplyLinearMap a, add_mem hξ
+    (differentialSection_clmApplyLinearMap_mem_ker_linearizedCauchyRiemannSmoothL G hf ha), ?_, ?_⟩
+  · have h : a y = 0 := hav false
+    rw [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.clmApplyLinearMap_apply,
+      ContMDiffSection.clmApply_apply, h, map_zero, add_zero]
+  · have h : a z = v := hav true
+    rw [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.clmApplyLinearMap_apply,
+      ContMDiffSection.clmApply_apply, h]
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Involution.Poincare.LGroup
 public import TauCeti.Algebra.Homology.Involution.QuadraticStructure
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+import TauCeti.GroupTheory.Congruence.Quotient
 import TauCeti.GroupTheory.Congruence.Submonoid
 
 /-!
@@ -468,6 +469,12 @@ theorem mk_eq_mk_of_quasiIso (hX : X.IsEven) (φ : X.complex ⟶ Y.complex) [Qua
     (hX.of_homologyMap_eq φ hφ) φ hφ
   exact mk_eq_mk_of_boundary_eq hX _ hP h
 
+/-- Isometric even Poincaré complexes have the same class in the short even L-group. -/
+theorem mk_eq_mk_of_isIsometric (hX : X.IsEven) (h : IsIsometric X Y) :
+    mk X hX = mk Y (h.isEven_iff.1 hX) := by
+  obtain ⟨e, he⟩ := isIsometric_iff.1 h
+  exact mk_eq_mk_of_quasiIso hX e.hom he
+
 end
 
 /-! ### The universal property -/
@@ -495,23 +502,6 @@ private lemma eq_of_isIsometric (f : ∀ X : J.SymmetricPoincareComplex n, X.IsE
     exact hP'.symm
   exact left_neg_eq_right_neg (key hX h) (by rw [add_comm, key hY (.refl Y)])
 
-/-- The value of an invariant of even Poincaré complexes at a chosen representative of an isometry
-class. -/
-private def liftFun (f : ∀ X : J.SymmetricPoincareComplex n, X.IsEven → A)
-    (x : IsometryClass.evenComplexes J n) : A :=
-  f (IsometryClass.mem_evenComplexes_iff.1 x.property).choose
-    (IsometryClass.mem_evenComplexes_iff.1 x.property).choose_spec.1
-
-/-- `liftFun f` takes the isometry class of `X` to `f X`. -/
-private lemma liftFun_eq (f : ∀ X : J.SymmetricPoincareComplex n, X.IsEven → A)
-    (hf : ∀ X Y hX hY, f (X.orthogonalSum Y) (isEven_orthogonalSum_iff.2 ⟨hX, hY⟩) =
-      f X hX + f Y hY)
-    (hf₀ : ∀ (P : J.SymmetricPoincarePair n) (hP : P.IsEven), f P.boundary hP.boundary = 0)
-    {x : IsometryClass.evenComplexes J n} {X : J.SymmetricPoincareComplex n} (hX : X.IsEven)
-    (h : ⟦X⟧ = x.val) : liftFun f x = f X hX :=
-  eq_of_isIsometric f hf hf₀ (IsometryClass.mk_eq_mk_iff.1
-    ((IsometryClass.mem_evenComplexes_iff.1 x.property).choose_spec.2.trans h.symm)) _ _
-
 /-- **The universal property of the short even L-group.** An invariant of even symmetric Poincaré
 complexes with values in a commutative monoid that is additive under orthogonal sums and vanishes on
 boundaries of even Poincaré pairs factors through the short even L-group. -/
@@ -520,18 +510,14 @@ def lift (f : ∀ X : J.SymmetricPoincareComplex n, X.IsEven → A)
       f X hX + f Y hY)
     (hf₀ : ∀ (P : J.SymmetricPoincarePair n) (hP : P.IsEven), f P.boundary hP.boundary = 0) :
     J.EvenShortSymmetricLGroup n →+ A :=
-  let φ : IsometryClass.evenComplexes J n →+ A :=
-    { toFun := liftFun f
-      map_zero' := (liftFun_eq f hf hf₀ isEven_zero IsometryClass.mk_zero).trans
-        (hf₀ 0 SymmetricPoincarePair.isEven_zero)
-      map_add' x y := by
-        obtain ⟨X, hX, h⟩ := IsometryClass.mem_evenComplexes_iff.1 x.property
-        obtain ⟨Y, hY, h'⟩ := IsometryClass.mem_evenComplexes_iff.1 y.property
-        rw [liftFun_eq f hf hf₀ hX h, liftFun_eq f hf hf₀ hY h', ← hf]
-        exact liftFun_eq f hf hf₀ _
-          (by rw [IsometryClass.mk_orthogonalSum, h, h', AddSubmonoid.coe_add]) }
-  AddCon.lift _ φ <| AddSubmonoid.quotientAddCon_le_ker_iff.2 fun _ ⟨P, hP, h⟩ ↦
-    (liftFun_eq f hf hf₀ hP.boundary h).trans (hf₀ P hP)
+  AddCon.lift _
+    (Quotient.liftAddSubmonoidHom IsometryClass.mk_zero IsometryClass.mk_orthogonalSum
+      (fun X h ↦ f X (IsometryClass.mk_mem_evenComplexes_iff.1 h))
+      (fun _ _ _ _ h ↦ eq_of_isIsometric f hf hf₀ h _ _)
+      (fun _ ↦ hf₀ 0 SymmetricPoincarePair.isEven_zero) fun X Y _ _ _ ↦ hf X Y _ _) <|
+    AddSubmonoid.quotientAddCon_le_ker_iff.2 fun ⟨_, _⟩ ⟨P, hP, h⟩ ↦ by
+      subst h
+      rw [AddMonoidHom.mem_mker, Quotient.liftAddSubmonoidHom_mk, hf₀ P hP]
 
 /-- The homomorphism induced by an additive invariant `f` takes the class of `X` to `f X`. -/
 @[simp]
@@ -540,8 +526,8 @@ theorem lift_mk (f : ∀ X : J.SymmetricPoincareComplex n, X.IsEven → A)
       f X hX + f Y hY)
     (hf₀ : ∀ (P : J.SymmetricPoincarePair n) (hP : P.IsEven), f P.boundary hP.boundary = 0)
     (X : J.SymmetricPoincareComplex n) (hX : X.IsEven) : lift f hf hf₀ (mk X hX) = f X hX :=
-  -- By definition, `lift` takes the image of an isometry class `x` to `liftFun f x`.
-  liftFun_eq f hf hf₀ hX rfl
+  -- By definition, `mk X hX` is the image of the isometry class of `X` in the quotient.
+  (AddCon.lift_mk' _ _).trans (Quotient.liftAddSubmonoidHom_mk ..)
 
 /-- Homomorphisms out of the short even L-group agree if they agree on classes of even Poincaré
 complexes. -/

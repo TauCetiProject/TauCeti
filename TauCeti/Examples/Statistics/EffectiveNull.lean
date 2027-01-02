@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.EffectiveNull
 public import TauCeti.Topology.UnitInterval.Quarter
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Injective
 
 /-!
 # Checks of the effective null
@@ -49,10 +50,9 @@ theorem bernoulliMeasure_half_mem_effectiveSet :
 theorem bernoulliMeasure_half_notMem :
     Ber(true, false, half) ∉ ({Ber(true, false, quarter), Ber(true, false, σ quarter)} :
       Set (Measure Bool)) := by
-  have key {p : I} (h : Ber(true, false, half) = Ber(true, false, p)) : (half : ℝ) = p := by
-    have h' := congrArg (fun μ : Measure Bool ↦ μ.real {true}) h
-    simpa only [bernoulliMeasure_real_apply_singleton_left _ (by simp : true ≠ false)] using h'
-  rintro (h | h) <;> · have := key h; norm_num at this
+  rintro (h | h) <;>
+  · have := congrArg Subtype.val ((Probability.bernoulliMeasure_inj (by simp)).1 h)
+    norm_num at this
 
 /-- The fair Bernoulli law is not in the effective null of the Bernoulli law with parameter
 `1/4`. -/

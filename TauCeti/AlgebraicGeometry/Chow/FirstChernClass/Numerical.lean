@@ -218,10 +218,6 @@ private theorem comparison_zero : Comparison κ 0 := by
   have hS : genericPoint (Spec (.of κ)) ∈ pointsOfDimension (Spec (.of κ)) 0 :=
     genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq
       (by rw [hdim, topologicalKrullDim_Spec]; exact ringKrullDim_eq_zero_of_field κ) hX
-  have hid : Spec (.of κ) ↘ Spec (.of κ) = 𝟙 (Spec (.of κ)) := by
-    rw [specOverSpec_over, Algebra.algebraMap_self]
-    exact Spec.map_id _
-  have : IsProper (Spec (.of κ) ↘ Spec (.of κ)) := hid ▸ inferInstance
   have : IsDominant f :=
     ⟨Function.Surjective.denseRange fun y ↦ ⟨genericPoint X, Subsingleton.elim _ _⟩⟩
   -- Compare both sides with their values on `Spec κ`, which are `1`.
@@ -229,7 +225,7 @@ private theorem comparison_zero : Comparison κ 0 := by
     classical
     rw [fundamentalClass_def]
     convert ChowGroup.degree_cycleClass_single_of_section κ (X := Spec (.of κ)) (s := 𝟙 _)
-      (by rw [hid, Category.comp_id]) 1 using 4
+      (by rw [specOverSpec_over, Spec.map_algebraMap_self, Category.comp_id]) 1 using 4
     exact congrArg (Function.locallyFinsuppWithin.single · 1) (Subsingleton.elim _ _)
   have h₂ : eulerIntersectionNumber κ (fun i : Fin 0 ↦ i.elim0 : Fin 0 → LineBundleClass
       (Spec (.of κ))) = 1 := by

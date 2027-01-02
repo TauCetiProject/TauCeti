@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Data.Nat.Factorial.PFree.ModEq
+
+/-!
+# Products of consecutive odd integers modulo a power of two
+
+Gauss's generalization of Wilson's theorem says that the product of the units of `ℤ / N` is `-1`
+when `N` is `4`, an odd prime power or twice one, and `1` otherwise. For `N = 2 ^ (s + 1)` the
+units are the odd residues, and their product is `-1` exactly when `s = 1`; for `s = 0` both signs
+agree modulo `2`. Any `2 ^ s` consecutive odd integers represent every odd residue modulo
+`2 ^ (s + 1)` once, so their product has the same residue. This file proves the resulting
+congruence for `m 2 ^ s` consecutive odd integers:
+
+  `∏_{k < m 2^s} (2 (n + k) + 1) ≡ ε_s ^ m (mod 2 ^ (s + 1))`, with `ε_1 = -1` and `ε_s = 1`
+  otherwise.
+
+At `s = 1` this is the elementary fact that `(2n + 1)(2n + 3) ≡ -1 (mod 4)`. These congruences
+govern ratios of factorials `2`-adically: the odd parts of `(2n)!` and of `n!` differ by the
+product `(2n - 1)‼` of the first `n` odd numbers, and shifting `n` by `m 2 ^ s` multiplies it by a
+product of the shape above.
+
+## Main statements
+
+* `Int.prod_range_two_mul_add_one_modEq`: the product of `m 2 ^ s` consecutive odd integers is
+  `ε_s ^ m` modulo `2 ^ (s + 1)`.
+
+## Implementation notes
+
+Modulo `2 ^ (s + 1)` the odd numbers `2k + 1` are periodic in `k` with period `2 ^ s`, so by
+`Finset.prod_range_mul_eq_pow_of_periodic` the product of `m 2 ^ s` consecutive ones is the `m`-th
+power of the product `f_s` of the first `2 ^ s` odd numbers, wherever it starts. This `f_s` is the
+`2`-free factorial `Nat.pFreeFactorial 2 (2 ^ (s + 1))`, so for `s ≥ 1` the Luo–Zhu congruence
+`Nat.pFreeFactorial_pow_mul_modEq` gives `f_{s+1} ≡ f_s ^ 2` modulo `2 ^ (s + 2)`, and the
+square of a number congruent to `±1` modulo `2 ^ (s + 1)` is `1` modulo `2 ^ (s + 2)`.
+
+## References
+
+* C. F. Gauss, *Disquisitiones Arithmeticae*, art. 78.
+-/
+
+public section
+
+open Finset
+
+namespace Int
+
+/-- The product of the first `2 ^ s` odd numbers is `-1` modulo `4` for `s = 1` and `1` modulo
+`2 ^ (s + 1)` otherwise. -/
+private lemma prod_range_two_mul_add_one_modEq_one (s : ℕ) :
+    ∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1) ≡ if s = 1 then -1 else 1 [ZMOD 2 ^ (s + 1)] := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    rcases Nat.eq_zero_or_pos s with rfl | hs
+    · decide
+    -- The product `f_{s+1}` of the first `2 ^ (s + 1)` odd numbers is a `2`-free factorial, so the
+    -- Luo–Zhu congruence gives `f_{s+1} ≡ f_s ^ 2` modulo `2 ^ (s + 2)`.
+    have h : ∏ k ∈ range (2 ^ (s + 1)), (2 * (k : ℤ) + 1) ≡
+        (∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1)) ^ 2 [ZMOD 2 ^ (s + 1 + 1)] := by
+      have h := (Nat.pFreeFactorial_pow_mul_modEq (p := 2) (α := s + 1)
+        (.inr (.inr (by omega))) 2).of_dvd (pow_dvd_pow 2 (by omega : s + 1 + 1 ≤ 2 * (s + 1)))
+      rw [mul_comm, Nat.pFreeFactorial_two_two_mul, pow_succ' 2 s,
+        Nat.pFreeFactorial_two_two_mul, ← pow_succ'] at h
+      exact_mod_cast Int.natCast_modEq_iff.2 h
+    refine h.trans ?_
+    -- A square of a number congruent to `±1` modulo `2 ^ (s + 1)` is `1` modulo `2 ^ (s + 2)`.
+    obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp ih.symm
+    have hε : (if s = 1 then (-1 : ℤ) else 1) ^ 2 = 1 := by split_ifs <;> norm_num
+    have hP : ∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1) =
+        (if s = 1 then -1 else 1) + 2 ^ (s + 1) * t := by linear_combination ht
+    rw [ite_eq_right (by omega : ¬s + 1 = 1)]
+    refine Int.modEq_iff_dvd.mpr ⟨-((if s = 1 then -1 else 1) * t + 2 ^ s * t ^ 2), ?_⟩
+    rw [hP]
+    linear_combination (-1 : ℤ) * hε
+
+/-- **Products of consecutive odd integers modulo a power of two.** The product of the
+`m 2 ^ s` consecutive odd integers starting at `2n + 1` is congruent to `(-1) ^ m` modulo `4`
+when `s = 1`, and to `1` modulo `2 ^ (s + 1)` otherwise. This is Gauss's generalization of
+Wilson's theorem for the modulus `2 ^ (s + 1)`, whose units are the odd residues. -/
+theorem prod_range_two_mul_add_one_modEq (n : ℤ) (m s : ℕ) :
+    ∏ k ∈ range (m * 2 ^ s), (2 * (n + k) + 1) ≡ (if s = 1 then -1 else 1) ^ m
+      [ZMOD 2 ^ (s + 1)] := by
+  -- Modulo `2 ^ (s + 1)` the odd numbers `2k + 1` are periodic in `k`, with period `2 ^ s`.
+  have hf : Function.Periodic (fun k : ℕ ↦ (2 * k + 1 : ZMod (2 ^ (s + 1)))) (2 ^ s) := fun k ↦ by
+    have h : (2 : ZMod (2 ^ (s + 1))) * 2 ^ s = 0 := by
+      rw [← pow_succ']
+      exact_mod_cast ZMod.natCast_self (2 ^ (s + 1))
+    push_cast
+    linear_combination h
+  obtain ⟨j, hj⟩ := ZMod.natCast_zmod_surjective (n := 2 ^ (s + 1)) (n : ZMod (2 ^ (s + 1)))
+  have key := prod_range_mul_eq_pow_of_periodic hf j m
+  have h := (prod_range_two_mul_add_one_modEq_one s).pow m
+  have hcast : ((2 ^ (s + 1) : ℕ) : ℤ) = 2 ^ (s + 1) := by simp
+  rw [← hcast, ← ZMod.intCast_eq_intCast_iff] at h ⊢
+  rw [← h, mul_comm m]
+  push_cast at key ⊢
+  rw [← key, hj]
+
+end Int

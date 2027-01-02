@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.SelfAdjoint
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenpolynomial
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stable
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
@@ -210,8 +209,8 @@ it exists (`TauCeti.Macdonald.eq_stableMacdonaldP`). For special parameters
 for which no such eigenvector exists, it is `0`. When such eigenvectors exist but are not unique,
 as at `q = 1` where `E = 0`, it is an unspecified choice among them
 (`TauCeti.Macdonald.stableMacdonaldP_spec`, `TauCeti.Macdonald.stableMacdonaldP_eq_zero`).
-Agreement with the classical `P_λ(q, t)` is guaranteed under the separation hypothesis and can
-fail without it. -/
+Agreement with the classical `P_λ(q, t)` is guaranteed when the eigenvalues separate `λ` by units
+and can fail otherwise. -/
 noncomputable def stableMacdonaldP (q : R) (t : Rˣ) (lam : n.Partition) :
     stableSymmetricSubmodule R n :=
   (stableMsymmBasis R n).equivFun.symm (triangularEigenvector (differenceMatrix q t n) lam)

@@ -8,13 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Closed
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.PureKSheaf
 public import TauCeti.Topology.Compactification.OnePoint.Compacts
-public import TauCeti.Topology.Sheaves.Cech.Supports
-public import TauCeti.Topology.Sheaves.KSheaf.OpenCoverCech.Basic
-public import TauCeti.Topology.Sheaves.KSheaf.Pullback
+public import TauCeti.Topology.Sheaves.KSheaf.OpenCoverCech.OnePoint
 public import TauCeti.Topology.Sheaves.KSheaf.Pure.Cech
-import TauCeti.Topology.Compactness.Paracompact
-import TauCeti.Topology.Sheaves.Cech.Supports.OpenEmbedding
-import TauCeti.Topology.Sheaves.KSheaf.Equivalence
 
 /-!
 # Local homology along a closed set as Čech cohomology
@@ -65,6 +60,8 @@ closed-subset duality
 (`TauCeti.localHomologyIsoCompactSupportCechCohomology`, Pardon's Lemma A.6.4 in the case without
 a boundary submanifold of `∂M`), where `𝓗ₙ|_Z` is the sheaf on `Z` of the pullback to `Z` of the
 local homology K-presheaf `𝓗ₙ`. Here homology and `𝓗ₙ` have coefficients in a module `N`.
+The version relative to a submanifold of `∂M` is in
+`TauCeti.AlgebraicTopology.Singular.LocalHomology.Duality.Cone`.
 
 ## Main definitions
 
@@ -113,21 +110,11 @@ compactification `Z⁺`. Then the relative singular chains
 theorem isHomotopyKSheaf_localChainKPresheaf_onePointPreimage [T2Space M]
     [WeaklyLocallyCompactSpace Z] (hZ : IsClosed Z) (p : ℤ) :
     (localChainKPresheaf R (X := TopCat.of (OnePoint Z)) (onePointPreimage Z)
-      p).IsHomotopyKSheaf := by
-  refine isHomotopyKSheaf_localChainKPresheaf R _ p onePointPreimage_bot
+      p).IsHomotopyKSheaf :=
+  isHomotopyKSheaf_localChainKPresheaf R _ p onePointPreimage_bot
     (fun K L ↦ (onePointPreimage_sup K L).subset) (fun K L ↦ (onePointPreimage_inf K L).superset)
-    (isClosed_onePointPreimage hZ) fun K T hT hTK ↦ ?_
-  -- The points of `Z⁺` coming from `T ∩ Z` form a compact set disjoint from `K`, so some compact
-  -- neighbourhood of `K` misses it.
-  have hT' : IsCompact (((↑) : Z → OnePoint Z) '' (Subtype.val ⁻¹' T)) :=
-    (hZ.isClosedEmbedding_subtypeVal.isCompact_preimage hT).image OnePoint.continuous_coe
-  obtain ⟨L, hL, hLT⟩ := K.exists_mem_compactNhds_disjoint hT'.isClosed <| by
-    rw [Set.disjoint_left]
-    rintro _ hzK ⟨z, hzT, rfl⟩
-    exact Set.disjoint_left.1 hTK hzT (coe_mem_onePointPreimage.2 hzK)
-  refine ⟨L, hL, Set.disjoint_left.2 fun x hxT hxL ↦ ?_⟩
-  obtain ⟨hxZ, hxL⟩ := mem_onePointPreimage.1 hxL
-  exact Set.disjoint_left.1 hLT hxL ⟨⟨x, hxZ⟩, hxT, rfl⟩
+    (isClosed_onePointPreimage hZ) fun K _ hT hTK ↦
+      exists_mem_compactNhds_disjoint_onePointPreimage hZ K hT hTK
 
 end HomotopyKSheaf
 
@@ -234,16 +221,7 @@ end Duality
 
 section CompactSupport
 
-variable (Z)
-
-/-- The inclusion `Z → Z⁺` of a space into its one-point compactification. -/
-private def onePointCoe : TopCat.of Z ⟶ TopCat.of (OnePoint Z) :=
-  TopCat.ofHom ⟨(↑), OnePoint.continuous_coe⟩
-
-private theorem isOpenEmbedding_onePointCoe : IsOpenEmbedding (onePointCoe Z) :=
-  OnePoint.isOpenEmbedding_coe
-
-variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
+variable (Z) {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
 
 /-- Local chains along the traces in `M` of the images of the compact subsets of `Z` in `Z⁺` are
 local chains along their images in `M`: both traces are the image of the compact set in `M`. -/
@@ -259,8 +237,7 @@ private theorem comp_localChainKPresheaf_onePointPreimage (p : ℤ) :
       ⟨Compacts.map _ continuous_subtypeVal, Compacts.map_mono _ _⟩) p
   congr 1
   ext K : 2
-  rw [OrderHom.comp_coe, Function.comp_apply, onePointPreimage_eq_image]
-  exact congrArg (Subtype.val '' ·) (OnePoint.coe_injective.preimage_image (K : Set Z))
+  exact onePointPreimage_map_coe K
 
 /-- The pullback to `Z` of the K-presheaf `K ↦ Hₙ(M, M ∖ (K ∩ Z))` on `Z⁺` is the pullback to
 `Z` of the local homology K-presheaf `K ↦ Hₙ(M, M ∖ K)` of `M`. -/
@@ -303,34 +280,13 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
         ((TopCat.KPresheaf.pullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
           TopCat.of Z ⟶ TopCat.of M)).obj (localHomologyKPresheaf N M n)).toPresheaf := by
   have := hZ.weaklyLocallyCompactSpace
-  let G : TopCat.KPresheaf _ (TopCat.of (OnePoint Z)) :=
-    localChainKPresheaf N (onePointPreimage Z) n ⋙ homologyFunctor _ _ 0
-  have hG : G.IsKSheaf :=
-    (isPure_localChainKPresheaf_onePointPreimage_of_isZero N hZ hx hK).isKSheaf_homology_zero
-  have := hG.isIso_toPresheafCounit
-  have hGs : G.toPresheaf.IsSheaf := hG.isSheaf_toPresheaf
-  -- the stalk at `∞` of the sheaf of `G` vanishes, as `G` vanishes at the point `∞`
-  have hstalk (x : OnePoint Z) (hx : x ∉ range (onePointCoe Z)) :
-      IsZero (G.toPresheaf.stalk x) := by
-    induction x using OnePoint.rec with
-    | infty =>
-      refine G.toPresheaf.isZero_stalk_of_isZero_toKPresheaf_obj
-        (IsZero.of_iso ?_ (asIso (G.toPresheafCounit.app (op {OnePoint.infty}))))
-      exact (homologyFunctor _ _ 0).map_isZero
-        (((ComplexShape.embeddingUpIntLE n).extendFunctor _).map_isZero
-          (onePointPreimage_singleton_infty (Z := Z) ▸ isZero_localChainComplex_empty N))
-    | coe z => exact (hx ⟨z, rfl⟩).elim
-  have := Topology.isIso_compactSupportCechCohomologyToCech_app_sheaf q ⟨G.toPresheaf, hGs⟩
   exact localHomologyIsoCompactCoverCechCohomology N hZ hx hK h ≪≫
-    (Topology.compactCoverCechCohomology _ _ q).mapIso (asIso G.toPresheafCounit).symm ≪≫
-    G.toPresheaf.compactCoverCechCohomologyIso q ≪≫
-    (asIso ((Topology.compactSupportCechCohomologyToCech _ _ q).app G.toPresheaf)).symm ≪≫
-    ((isOpenEmbedding_onePointCoe Z).compactSupportCechCohomologyIso
-      Compacts.exists_paracompactSpace_superset_of_paracompactSpace q ⟨G.toPresheaf, hGs⟩
-      hstalk).symm ≪≫
-    (Topology.compactSupportCechCohomology _ _ q).mapIso
-      (TopCat.KPresheaf.toPresheafPullbackIso (onePointCoe Z) G
-        (isOpenEmbedding_onePointCoe Z)) ≪≫
+    (isPure_localChainKPresheaf_onePointPreimage_of_isZero N hZ hx hK
+      ).isKSheaf_homology_zero.compactCoverCechCohomologyIsoCompactSupport
+        -- the local chains vanish at the point `∞`, whose trace in `M` is empty
+        ((homologyFunctor _ _ 0).map_isZero
+          (((ComplexShape.embeddingUpIntLE n).extendFunctor _).map_isZero
+            (onePointPreimage_singleton_infty (Z := Z) ▸ isZero_localChainComplex_empty N))) q ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
       (TopCat.KPresheaf.toPresheafFunctor.mapIso (pullbackOnePointCoeHomologyIso Z N n))
 

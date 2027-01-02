@@ -55,6 +55,8 @@ lives on the type `Points`, on which the point topology and the analytic familie
   of a point, as morphisms of schemes.
 * `TauCeti.SchemePointTopology.homEquivAlgHom_symm_ofId_comp_counitAlgHom`: the unit point of the
   spectrum of a bialgebra is the point of the counit.
+* `TauCeti.SchemePointTopology.point_tensorObj_eq_one_iff`: a point of a product of monoid schemes
+  is trivial exactly when its two projections are.
 * `TauCeti.SchemePointTopology.inv_eq_map_inv`: the inverse of a point is its image under the
   inversion of `A` (`TauCeti.SchemePointTopology.map`).
 * `TauCeti.SchemePointTopology.mapMonoidHom_comp`,
@@ -236,6 +238,18 @@ theorem mapMonoidHom_comp {C : Over (Spec (.of k))} [MonObj C] (g : A ⟶ B) (h 
     [IsMonHom g] [IsMonHom h] :
     mapMonoidHom (R := R) (g ≫ h) = (mapMonoidHom h).comp (mapMonoidHom g) :=
   MonoidHom.ext fun x ↦ Subtype.ext (by simp)
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- A point of a product of monoid schemes is trivial exactly when its two projections are. -/
+theorem point_tensorObj_eq_one_iff (x : Points (R := R) (A ⊗ B).hom) :
+    x = 1 ↔ mapMonoidHom (fst A B) x = 1 ∧ mapMonoidHom (snd A B) x = 1 := by
+  refine ⟨fun h ↦ by rw [h, map_one, map_one]; exact ⟨rfl, rfl⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  obtain ⟨φ, rfl⟩ := (overHomMulEquiv R (A ⊗ B)).surjective x
+  rw [mapMonoidHom_apply, coe_overHomMulEquiv, ← overHomEquiv_comp, ← coe_overHomMulEquiv,
+    EmbeddingLike.map_eq_one_iff] at h₁ h₂
+  rw [EmbeddingLike.map_eq_one_iff]
+  exact CartesianMonoidalCategory.hom_ext _ _ (by rw [h₁, MonObj.one_comp])
+    (by rw [h₂, MonObj.one_comp])
 
 /-- **Functoriality in the coefficients.** A homomorphism `ψ : R →ₐ[k] R'` of `k`-algebras induces
 a homomorphism from the monoid of `R`-points of a monoid scheme to its monoid of `R'`-points. -/

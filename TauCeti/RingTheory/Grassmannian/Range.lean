@@ -45,6 +45,7 @@ need not be reduced, so this is not a statement about ranks at points.
 
 * `Module.Grassmannian.map_le_range_baseChange`, `Module.Grassmannian.ker_baseChange_le_map`: the
   two kinds of points are stable under base change.
+* `Module.Grassmannian.range_baseChange_le_map`: so are the points containing the range of a map.
 * `Module.Grassmannian.map_mapOfKerLe`, `Module.Grassmannian.map_comapOfLeRange`: images and
   inverse images commute with base change.
 * `Module.Grassmannian.exteriorPower_map_mapQ_eq_zero_iff`: for a stable point, being contained in
@@ -164,6 +165,16 @@ open TensorProduct
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
   (f : M →ₗ[R] P)
+
+/-- If a point over `A` contains the range of `g`, then so does its base change along `A → B`, for a
+linear map `g` over `R`. -/
+theorem range_baseChange_le_map {P : Type*} [AddCommMonoid P] [Module R P] (g : P →ₗ[R] M)
+    {N : G(n, A ⊗[R] M; A)}
+    (h : range (g.baseChange A) ≤ N.toSubmodule) :
+    range (g.baseChange B) ≤ (map φ N).toSubmodule := by
+  rw [range_baseChange, Submodule.baseChange_eq_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨d, rfl⟩, rfl⟩
+  simpa using rTensor_mem_map φ (h ⟨1 ⊗ₜ d, baseChange_tmul ..⟩)
 
 /-- If a point over `A` is contained in the range of `f`, then so is its base change along `A → B`,
 for a linear map `f` over `R`. -/

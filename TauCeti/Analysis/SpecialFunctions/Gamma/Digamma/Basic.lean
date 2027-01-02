@@ -25,6 +25,7 @@ in particular on the right half-plane.
 * `Complex.exists_norm_digamma_add_natCast_le`: away from the poles, `ψ(a + k)` grows at most
   linearly in `k : ℕ`, which bounds the coefficients of series such as the logarithmic solutions
   of the hypergeometric equation.
+* `Complex.hasDerivAt_inv_Gamma`: `(1 / Γ)' = -ψ / Γ` away from the nonpositive integers.
 * `Complex.mul_deriv_inv_Gamma`: the derivative of reciprocal Gamma multiplied by its argument,
   expressed through digamma.
 -/
@@ -70,6 +71,15 @@ theorem exists_norm_digamma_add_natCast_le {a : ℂ} (ha : ∀ m : ℕ, a ≠ -(
         gcongr
         simpa [mul_comm] using Finset.sum_le_card_nsmul (Finset.range k) _ M fun j _ ↦ hM ⟨j, rfl⟩
 
+/-- Away from the nonpositive integers, `1 / Γ` has derivative `-ψ / Γ`. For the derivative at a
+nonpositive integer see `Complex.hasDerivAt_inv_Gamma_neg_nat`. -/
+theorem hasDerivAt_inv_Gamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) :
+    HasDerivAt (fun w : ℂ => (Gamma w)⁻¹) (-digamma s * (Gamma s)⁻¹) s := by
+  have hG := Gamma_ne_zero hs
+  convert (differentiableAt_Gamma s hs).hasDerivAt.fun_inv hG using 1
+  rw [digamma_def, logDeriv_apply]
+  field_simp
+
 /-- The derivative of the reciprocal Gamma function multiplied by `z`: if `z` is not a negative
 integer, then `z (1 / Γ)'(z) = (1 - z ψ(1 + z)) / Γ(z)`. At `z = 0` both sides
 vanish.
@@ -86,8 +96,7 @@ theorem mul_deriv_inv_Gamma {z : ℂ} (hz : ∀ m : ℕ, z ≠ -((m : ℂ) + 1))
     · rw [Nat.cast_succ]
       exact hz m
   have hG : Gamma z ≠ 0 := Gamma_ne_zero hs
-  rw [deriv_fun_inv'' (differentiableAt_Gamma z hs) hG, add_comm 1 z,
-    digamma_apply_add_one z hs, digamma_def, logDeriv_apply]
+  rw [(hasDerivAt_inv_Gamma hs).deriv, add_comm 1 z, digamma_apply_add_one z hs]
   field_simp
   ring
 

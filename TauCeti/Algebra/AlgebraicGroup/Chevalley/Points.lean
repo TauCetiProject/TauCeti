@@ -289,15 +289,11 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq (A : Type*) [CommRi
       longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht) := by
     simp only [m, n, weylSubgroupMap_list_prod_simpleWeylLift]
     rw [D.map_list_prod_simpleWeylLift _ _ (D.weylProjection_simpleWeylLift _), hl]
-  have hconj := D.map_positivePoints_conj_eq_negativePoints L m (by
-    rw [hm, inversions_longestElement])
   obtain ⟨b, hb, k, hk, h⟩ := D.exists_mem_borelSubgroup_mul_map_eq A ((m : D.points L)⁻¹ * g)
-  obtain ⟨u, hu, s, rfl⟩ := (D.mem_borelSubgroup_iff L).mp hb
-  obtain ⟨s', hs'⟩ := (Subgroup.mem_normalizer_iff.mp
-    (D.weylSubgroup_le_normalizer_range_torusPoints L m.property) _).mp ⟨s, rfl⟩
-  refine ⟨_, hconj.le ⟨u, hu, rfl⟩, s', n * k, mul_mem hnA hk, ?_⟩
-  rw [hs', map_mul, ← coe_weylSubgroupMap, ← mul_inv_cancel_left (m : D.points L) g, ← h]
-  simp [m, mul_assoc]
+  obtain ⟨v, hv, s, hvs⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_eq_mul L m
+    (by rw [hm, inversions_longestElement]) hb
+  refine ⟨v, hv, s, n * k, mul_mem hnA hk, ?_⟩
+  rw [map_mul, ← coe_weylSubgroupMap, ← mul_assoc, hvs, mul_assoc, h, mul_inv_cancel_left]
 
 end Field
 

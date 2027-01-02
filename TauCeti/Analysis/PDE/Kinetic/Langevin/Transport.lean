@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth.Prod
 import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
+import TauCeti.Analysis.PDE.Kinetic.Langevin.MicroscopicCoercivity
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
@@ -37,6 +38,10 @@ velocity. Antisymmetry is therefore proved for functions whose derivative grows 
 velocity, one of class `C¹` that vanishes for positions outside a compact set `K`, and the other of
 class `C¹` at the points over `K`.
 
+It follows that the measure `μ_{Φ,β}` is infinitesimally invariant under the whole dynamics,
+`∫ L f dμ_{Φ,β} = 0`, and that only the symmetric part dissipates,
+`∫ (L f) f dμ_{Φ,β} = ∫ (S f) f dμ_{Φ,β}`, for `f` of class `C²` with compact support.
+
 ## Main results
 
 * `DifferentiableAt.langevinAnti_eq_fderiv_apply`: `A f` as the derivative of `f` along the vector
@@ -45,13 +50,18 @@ class `C¹` at the points over `K`.
   are differentiable.
 * `TauCeti.langevinAnti_clm_apply`: `A` on functions `L x ω` that are linear in the velocity, at the
   points `(x, ω)` such that `L` is differentiable at `x`.
-* `ContDiff.langevinAnti`: `A f` is of class `Cⁿ` for `Φ` and `f` of class `C^{n+1}`.
+* `ContDiff.langevinAnti`, `ContDiff.langevinOp`: `A f` is of class `Cⁿ` for `Φ` and `f` of class
+  `C^{n+1}`, and `L f` is of class `Cⁿ` for `Φ` of class `C^{n+1}` and `f` of class `C^{n+2}`.
+* `TauCeti.langevinSym_langevinAnti_comp_fst`: `S (A g) = -α A g` for a function `g` of the
+  position.
 * `TauCeti.integral_langevinAnti_eq_zero`,
   `TauCeti.integral_langevinAnti_eq_zero_of_hasCompactSupport`: `∫ A f dμ_{Φ,β} = 0` for `Φ` of
   class `C¹` and `β ≥ 0`, so the measure `μ_{Φ,β}` is infinitesimally invariant under the transport.
 * `TauCeti.integral_mul_langevinAnti`,
   `TauCeti.integral_mul_langevinAnti_of_hasCompactSupport`: `A` is antisymmetric for `Φ` of class
   `C¹` and `β ≥ 0`.
+* `TauCeti.integral_langevinOp_eq_zero`, `TauCeti.integral_langevinOp_mul_self`:
+  `∫ L f dμ_{Φ,β} = 0` and `∫ (L f) f dμ_{Φ,β} = ∫ (S f) f dμ_{Φ,β}`.
 
 ## References
 
@@ -142,6 +152,19 @@ section PhaseSpace
 
 variable {ι : Type*} [Fintype ι] {Φ : EuclideanSpace ℝ ι → ℝ} {β : ℝ}
   {f g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ}
+
+/-- `L f` is of class `Cⁿ` for `Φ` of class `C^{n+1}` and `f` of class `C^{n+2}`. -/
+theorem _root_.ContDiff.langevinOp {n : WithTop ℕ∞} (α β : ℝ) (hΦ : ContDiff ℝ (n + 1) Φ)
+    (hf : ContDiff ℝ (n + 2) f) : ContDiff ℝ n (langevinOp Φ α β f) := by
+  rw [funext (langevinOp_def Φ α β f)]
+  exact (hf.langevinSym α β).sub (hΦ.langevinAnti β (hf.of_le (add_le_add_right (by norm_num) n)))
+
+/-- On the image under `A` of a function of the position, `S` acts as multiplication by `-α`. -/
+theorem langevinSym_langevinAnti_comp_fst (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ)
+    (g : EuclideanSpace ℝ ι → ℝ) :
+    langevinSym α β (langevinAnti Φ β fun z ↦ g z.1) = -α • langevinAnti Φ β fun z ↦ g z.1 := by
+  rw [langevinAnti_comp_fst]
+  exact langevinSym_clm_apply α β fun x ↦ -fderiv ℝ g x
 
 variable [DecidableEq ι]
 
@@ -326,6 +349,42 @@ theorem integral_mul_langevinAnti_of_hasCompactSupport (hβ : 0 ≤ β) (hΦ : C
     (fun z hz ↦ image_eq_zero_of_notMem_tsupport fun hz' ↦ hz ⟨z, hz', rfl⟩) (C₁ := C₁) (m₁ := 0)
     (fun z _ ↦ by simpa using hC₁ z) (fun _ _ ↦ hg'.contDiffAt) (C₂ := C₂) (m₂ := 0)
     (fun z _ ↦ by simpa using hC₂ z)
+
+/-- The transport does not contribute to the dissipation: `∫ A f · f dμ_{Φ,β} = 0` for `β ≥ 0`, `Φ`
+of class `C¹` and `f` of class `C¹` with compact support. -/
+theorem integral_langevinAnti_mul_self (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ) (hf : ContDiff ℝ 1 f)
+    (hfc : HasCompactSupport f) : ∫ z, langevinAnti Φ β f z * f z ∂langevinMeasure Φ β = 0 := by
+  have h := integral_mul_langevinAnti_of_hasCompactSupport hβ hΦ hf hfc fun _ _ ↦ hf.contDiffAt
+  simp_rw [mul_comm (f _)] at h
+  linarith
+
+/-- **The invariant measure is infinitesimally invariant** under the Langevin dynamics: for `β ≥ 0`,
+`Φ` of class `C¹` and `f` of class `C²` with compact support, `∫ L f dμ_{Φ,β} = 0`. -/
+theorem integral_langevinOp_eq_zero (α : ℝ) (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
+    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    ∫ z, langevinOp Φ α β f z ∂langevinMeasure Φ β = 0 := by
+  have hA := (hf.of_le one_le_two).continuous_langevinAnti β (hΦ.continuous_gradient one_ne_zero)
+  simp_rw [langevinOp_def]
+  rw [integral_sub
+    ((hf.continuous_langevinSym α β).integrable_of_hasCompactSupport (hfc.langevinSym α β))
+    (hA.integrable_of_hasCompactSupport (hfc.langevinAnti Φ β)),
+    integral_langevinSym_eq_zero α hβ Φ hf hfc,
+    integral_langevinAnti_eq_zero_of_hasCompactSupport hβ hΦ (hf.of_le one_le_two) hfc, sub_zero]
+
+/-- Only the symmetric part of the Langevin generator dissipates: `∫ L f · f dμ_{Φ,β} =
+∫ S f · f dμ_{Φ,β}` for `β ≥ 0`, `Φ` of class `C¹` and `f` of class `C²` with compact support. -/
+theorem integral_langevinOp_mul_self (α : ℝ) (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
+    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    ∫ z, langevinOp Φ α β f z * f z ∂langevinMeasure Φ β =
+      ∫ z, langevinSym α β f z * f z ∂langevinMeasure Φ β := by
+  have hA := (hf.of_le one_le_two).continuous_langevinAnti β (hΦ.continuous_gradient one_ne_zero)
+  simp_rw [langevinOp_def, sub_mul]
+  rw [integral_sub (f := fun z ↦ langevinSym α β f z * f z)
+    (g := fun z ↦ langevinAnti Φ β f z * f z)
+    (((hf.continuous_langevinSym α β).mul hf.continuous).integrable_of_hasCompactSupport
+      hfc.mul_left)
+    ((hA.mul hf.continuous).integrable_of_hasCompactSupport hfc.mul_left),
+    integral_langevinAnti_mul_self hβ hΦ (hf.of_le one_le_two) hfc, sub_zero]
 
 end PhaseSpace
 

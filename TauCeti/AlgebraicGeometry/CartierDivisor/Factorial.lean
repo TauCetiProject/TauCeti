@@ -28,6 +28,9 @@ divisor `Finsupp.single η 1`, giving canonical equivalences
 `CartierDivisor.weilClassGroupAddEquivLineBundleClass : Cl(X) ≃+ Additive (LineBundleClass X)`
 via `CartierDivisor.weilToLineBundleClassHom` in arbitrary dimension. Open-immersion Picard
 excision built on this equivalence is in `TauCeti.AlgebraicGeometry.CartierDivisor.Excision`.
+A weight that gives principal divisors degree zero induces `LineBundleClass.weightedDegree`
+on the Picard group. On the class of a Cartier divisor this is the weighted degree of its
+associated Weil divisor.
 Since the Picard group of a unique factorization domain is trivial, so is the divisor class group
 of its spectrum (`SchemeWeilDivisor.subsingleton_classGroup_of_uniqueFactorizationMonoid`).
 
@@ -326,6 +329,74 @@ namespace TauCeti.AlgebraicGeometry
 universe u
 
 noncomputable section
+
+namespace LineBundleClass
+
+open Scheme.CartierDivisor
+
+variable {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
+
+/-- On an integral Noetherian scheme, a weight giving degree zero to every principal divisor
+defines an integer degree on the Picard group, computed on Cartier representatives. -/
+def weightedDegree (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) :
+    Additive (LineBundleClass X) →+ ℤ :=
+  (ClassGroup.lift ((WeilDivisor.weightedDegree w).comp toWeilDivisorHom) fun f ↦ by
+    have h : (Scheme.principalCartierDivisor X f).toWeilDivisor =
+        (WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul f) :=
+      toWeilDivisor_principalCartierDivisor (X := X) (Additive.ofMul f)
+    rw [AddMonoidHom.comp_apply, toWeilDivisorHom_apply, h]
+    exact hw _).comp (classGroupAddEquivLineBundleClass X).symm.toAddMonoidHom
+
+/-- The degree of the line-bundle class of a Cartier divisor is the weighted degree of
+its associated Weil divisor. -/
+@[simp]
+theorem weightedDegree_toLineBundleClass (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (D : Scheme.CartierDivisor X) :
+    weightedDegree w hw (Additive.ofMul D.toLineBundleClass) =
+      WeilDivisor.weightedDegree w D.toWeilDivisor := by
+  rw [← classGroupAddEquivLineBundleClass_divisorClass, weightedDegree, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply, ClassGroup.lift_divisorClass]
+  exact congrArg _ (toWeilDivisorHom_apply D)
+
+/-- The weighted degree of the dual of the invertible ideal sheaf of an effective Cartier
+divisor is the weighted degree of its associated Weil divisor. -/
+@[simp]
+theorem weightedDegree_mk_dual_toInvertibleSheaf (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+    weightedDegree w hw
+        (Additive.ofMul (LineBundleClass.mk (InvertibleSheaf.dual hI.toInvertibleSheaf))) =
+      WeilDivisor.weightedDegree w (Scheme.CartierDivisor.ofEffectiveCartier hI).toWeilDivisor := by
+  rw [← weightedDegree_toLineBundleClass w hw,
+    Scheme.CartierDivisor.toLineBundleClass_ofEffectiveCartier, LineBundleClass.inv_mk]
+
+variable [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+
+/-- Weighted degree on the Picard group evaluates the degree of the associated divisor class. -/
+theorem weightedDegree_apply (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (L : Additive (LineBundleClass X)) :
+    weightedDegree w hw L = WeilDivisor.OrderSystem.weightedDegreeClass w hw
+      ((weilClassGroupAddEquivLineBundleClass X).symm L) := by
+  obtain ⟨D, hD⟩ := toLineBundleClass_surjective L.toMul
+  obtain rfl : Additive.ofMul D.toLineBundleClass = L := by rw [hD, ofMul_toMul]
+  rw [weightedDegree_toLineBundleClass,
+    weilClassGroupAddEquivLineBundleClass_symm_toLineBundleClass,
+    WeilDivisor.OrderSystem.weightedDegreeClass_divisorClass]
+
+/-- The class of a Weil divisor has its weighted degree when principal divisors have degree
+zero for the given weight. -/
+@[simp]
+theorem weightedDegree_weilToLineBundleClassHom (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (A : SchemeWeilDivisor X) :
+    weightedDegree w hw (weilToLineBundleClassHom X A) = WeilDivisor.weightedDegree w A := by
+  rw [weightedDegree_apply, weilClassGroupAddEquivLineBundleClass_symm_weilToLineBundleClassHom,
+    WeilDivisor.OrderSystem.weightedDegreeClass_divisorClass]
+
+end LineBundleClass
 
 section LocallyFactorial
 

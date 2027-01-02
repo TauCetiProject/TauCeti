@@ -27,6 +27,12 @@ The projection to the factor `X` is `CategoryTheory.Over.fiberProductSnd`. It is
 (`CategoryTheory.Over.fiberProduct_map_app_comp_fiberProductSnd`). For pseudofunctors on the locally
 discrete bicategory of `Cᵒᵖ`, the second fact is the commutative square
 `CategoryTheory.Over.commSq_toLoc_op_fiberProductSnd`.
+
+A morphism `y : Y.left ⟶ X` to a second object `X` of `C` makes `T ×_S Y` an object over `X`,
+naturally in `T`. This is the functor `CategoryTheory.Over.fiberProductOver Y y`. It preserves
+pullbacks too, because composition with `y` does (`CategoryTheory.Over.preservesLimitsOfShape_map`).
+Natural transformations between such functors are given by
+`CategoryTheory.Over.fiberProductOverHom` and `CategoryTheory.Over.fiberProductOverMap`.
 -/
 
 public section
@@ -122,5 +128,52 @@ lemma commSq_toLoc_op_fiberProductSnd {X Y : Over S} (f : X ⟶ Y) (T : Over S) 
     CommSq (fiberProductSnd Y T).op.toLoc f.left.op.toLoc (((fiberProduct S).map f).app T).op.toLoc
       (fiberProductSnd X T).op.toLoc :=
   (CommSq.mk (fiberProduct_map_app_comp_fiberProductSnd f T)).op.flip.toLoc
+
+/-! ### The fibre product over a second object
+
+A morphism `y : Y.left ⟶ X` makes the fibre products `T ×_S Y` objects over `X`. -/
+
+section FiberProductOver
+
+variable (Y : Over S) {X : C} (y : Y.left ⟶ X)
+
+/-- The functor sending `T` over `S` to the fibre product `T ×_S Y`, viewed over an object `X`
+through a morphism `y : Y ⟶ X`, which need not be compatible with any map from `X` to `S`. It is
+base change along `Y ⟶ S` followed by composition with `y`. -/
+noncomputable abbrev fiberProductOver : Over S ⥤ Over X :=
+  Over.pullback Y.hom ⋙ Over.map y
+
+/-- The structure morphism of `T ×_S Y` over `X` is the projection to `Y` followed by `y`. -/
+lemma fiberProductOver_obj_hom (T : Over S) :
+    ((fiberProductOver Y y).obj T).hom = fiberProductSnd Y T ≫ y :=
+  (rfl)
+
+variable {Y y} {Y' : Over S} {y' : Y'.left ⟶ X}
+
+/-- A natural transformation `T ×_S Y' ⟶ T ×_S Y` that is compatible with the morphisms to `X`, as
+a natural transformation of functors to `Over X`. -/
+noncomputable def fiberProductOverHom (α : (fiberProduct S).obj Y' ⟶ (fiberProduct S).obj Y)
+    (h : ∀ T, α.app T ≫ fiberProductSnd Y T ≫ y = fiberProductSnd Y' T ≫ y') :
+    fiberProductOver Y' y' ⟶ fiberProductOver Y y where
+  app T := Over.homMk (α.app T) (h T)
+  -- The morphisms underlying those of `fiberProductOver Y y` are those of `fiberProduct S`.
+  naturality _ _ g := Over.OverMorphism.ext (α.naturality g)
+
+/-- The morphism of `C` underlying the component of `fiberProductOverHom α h` at `T` is `α_T`. -/
+@[simp]
+lemma fiberProductOverHom_app_left (α : (fiberProduct S).obj Y' ⟶ (fiberProduct S).obj Y)
+    (h : ∀ T, α.app T ≫ fiberProductSnd Y T ≫ y = fiberProductSnd Y' T ≫ y') (T : Over S) :
+    ((fiberProductOverHom α h).app T).left = α.app T :=
+  (rfl)
+
+variable (y) in
+/-- A morphism `g : Y' ⟶ Y` over `S` induces morphisms `T ×_S Y' ⟶ T ×_S Y` of objects over `X`,
+natural in `T`, where `Y'` lies over `X` through `g` and `y`. -/
+noncomputable abbrev fiberProductOverMap (g : Y' ⟶ Y) :
+    fiberProductOver Y' (g.left ≫ y) ⟶ fiberProductOver Y y :=
+  fiberProductOverHom ((fiberProduct S).map g)
+    (fiberProduct_map_app_comp_fiberProductSnd_assoc g · y)
+
+end FiberProductOver
 
 end CategoryTheory.Over

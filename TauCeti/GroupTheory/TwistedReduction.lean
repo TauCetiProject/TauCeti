@@ -64,6 +64,9 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
 * `MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal`: if the length changes by one under
   multiplication by `s k` on the left and by `(τ (s k))⁻¹` on the right, then an element `f` that is
   not terminal has reduction paths to elements that are shorter by one and by two.
+* `MonoidHom.exists_hasReductionPath_isTwistedTerminal_length_add_eq`: under the same assumption
+  every element has a reduction path to a terminal element in which no step lowers the length by
+  two.
 * `MonoidHom.HasReductionPath.exists_of_mul_right`: reduction paths descend along
   `x ↦ ι x * c`, for a homomorphism `ι` and an element `c` with `ι (τ' x) = c * τ (ι x) * c⁻¹`.
 
@@ -394,5 +397,22 @@ theorem exists_hasReductionPath_of_not_isTwistedTerminal
   have hpath := hfg.hasReductionPath hg.ge
   exact ⟨g, k, hfg, hg, by omega, by omega, hpath.trans (.mul k h₁ h₂ (.refl _)),
     hpath.trans (.conj_of_lt k h₁ h₂ (.refl _))⟩
+
+/-- **Reduction paths of the greatest length.** Suppose that multiplication by `s k` on the left and
+by `(τ (s k))⁻¹` on the right changes the length by one. Then every `f` has a reduction path to a
+terminal element `g` whose number `n` of steps `x ↦ s k * x` is `ℓ f - ℓ g`. In general the number
+of these steps is at most `ℓ f - ℓ g`, see `MonoidHom.HasReductionPath.exists_length_add_eq`. -/
+theorem exists_hasReductionPath_isTwistedTerminal_length_add_eq
+    (hl : ∀ k x, ℓ (s k * x) = ℓ x + 1 ∨ ℓ (s k * x) + 1 = ℓ x)
+    (hr : ∀ k x, ℓ (x * (τ (s k))⁻¹) = ℓ x + 1 ∨ ℓ (x * (τ (s k))⁻¹) + 1 = ℓ x) (f : G) :
+    ∃ n g, τ.HasReductionPath ℓ s n f g ∧ τ.IsTwistedTerminal ℓ s g ∧ ℓ g + n = ℓ f := by
+  induction hm : ℓ f using Nat.strong_induction_on generalizing f with
+  | _ m ih =>
+    by_cases hf : τ.IsTwistedTerminal ℓ s f
+    · exact ⟨0, f, .refl f, hf, hm⟩
+    · obtain ⟨g, k, -, -, hk, -, hpath, -⟩ :=
+        exists_hasReductionPath_of_not_isTwistedTerminal hl hr hf
+      obtain ⟨n, x, hx, hxt, hn⟩ := ih _ (by omega) (s k * g) rfl
+      exact ⟨1 + n, x, hpath.trans hx, hxt, by omega⟩
 
 end MonoidHom

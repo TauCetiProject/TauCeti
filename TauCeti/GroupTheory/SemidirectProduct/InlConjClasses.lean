@@ -41,6 +41,8 @@ parameters of unramified representations.
 ## Main results
 
 * `SemidirectProduct.InlConjClasses.mk_eq_mk_iff`: the characterization of equality of classes.
+* `SemidirectProduct.InlConjClasses.mk_eq_mk_iff_isConj`: over an element that acts trivially, the
+  classes are conjugacy classes of the normal factor.
 * `SemidirectProduct.InlConjClasses.map_eq_map_of_forall_conj`: homomorphisms that are conjugate
   under the normal factor induce the same map.
 -/
@@ -80,6 +82,13 @@ theorem mk_eq_mk_iff {x y : N ⋊[φ] Q} : mk x = mk y ↔ ∃ n : N, inl n * y 
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists,
     ← range_inl_eq_ker_rightHom]
   simp [Subgroup.smul_def]
+
+/-- If `q` acts trivially on `N`, then the classes of `(a, q)` and `(b, q)` agree exactly when `a`
+and `b` are conjugate in `N`. -/
+theorem mk_eq_mk_iff_isConj {a b : N} {q : Q} (hq : φ q = 1) :
+    (mk ⟨a, q⟩ : InlConjClasses φ) = mk ⟨b, q⟩ ↔ IsConj a b := by
+  rw [mk_eq_mk_iff, isConj_comm, isConj_iff]
+  simp [SemidirectProduct.ext_iff, hq]
 
 /-- Conjugation by an element of the normal factor does not change the class. -/
 @[simp]

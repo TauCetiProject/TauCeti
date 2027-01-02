@@ -57,7 +57,8 @@ The estimates come from `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solut
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CurvatureCurrent`. The density bounds
 hold for solutions at the scales above a multiple of `r^(-1/2)`, which tends to zero, so they pass
 to the limit at every scale. It is not proved here that `T` is positive or of type `(1, 1)`, or that
-`T` and `ν` are supported in `Z₀`.
+`T` and `ν` are supported in `Z₀`. For the support of `T`, see
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.ZeroChargeLimit`.
 
 ## Main results
 

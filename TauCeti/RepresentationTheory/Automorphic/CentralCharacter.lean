@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LevelForms.Basic
+public import TauCeti.RepresentationTheory.MatrixCoefficients
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.Coinduced.Level
 
@@ -43,6 +44,8 @@ character of a nonzero left `Γ`-invariant function.
 
 * `TauCeti.HasCentralCharacter.map`: applying a monoid homomorphism `φ` to the values of a function
   with central character `χ` gives one with central character `φ ∘ χ`.
+* `TauCeti.hasCentralCharacter_matrixCoefficient`: the matrix coefficients of a representation at a
+  vector on which `Z` acts through `χ` have central character `χ`.
 * `TauCeti.hasCentralCharacter_one_iff`: a function has trivial central character exactly when it
   is right `Z`-invariant.
 * `TauCeti.HasCentralCharacter.character_unique_of_nonzero`: a nonzero function has at most one
@@ -163,6 +166,13 @@ end HasCentralCharacter
 theorem hasCentralCharacter_val (Z : Subgroup G) (ψ : G →* kˣ) :
     HasCentralCharacter Z (ψ.comp Z.subtype) fun g ↦ (ψ g : k) := fun z g ↦ by
   simp [mul_comm]
+
+/-- If `Z` acts on a vector `v` of a representation through `χ`, then the matrix coefficients at `v`
+have central character `χ`. -/
+theorem hasCentralCharacter_matrixCoefficient {V : Type*} [AddCommMonoid V] [Module k V]
+    {ρ : Representation k G V} {v : V} (hv : ∀ z : Z, ρ z v = (χ z : k) • v) (l : Module.Dual k V) :
+    HasCentralCharacter Z χ (ρ.matrixCoefficient l v) := fun z g ↦ by
+  simp [Representation.matrixCoefficient_apply, hv]
 
 /-- A function has trivial central character exactly when it is right `Z`-invariant. -/
 theorem hasCentralCharacter_one_iff :

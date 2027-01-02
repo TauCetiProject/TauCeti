@@ -6,16 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.GroupTheory.TwistedReduction
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.DeligneLusztigRecurrence
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.PanelLine
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Affine
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Fiber
-import TauCeti.Data.Fin.Basic
-import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.LengthAdditive
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.LengthAdditive
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.SimpleReflection
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
-import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
 # The dimension recurrence for affine Deligne–Lusztig loci of `GL_n`
@@ -79,6 +77,9 @@ conjugate to such a transposition by an element of length zero.
   `TauCeti.ADLV.natCast_add_one_le_dimension_wittIwahoriLocus_of_lt`.
 * `TauCeti.ADLV.exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces`: if `w` reduces to
   `y` by conjugations, then `dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`.
+* `TauCeti.ADLV.isDeligneLusztigRecurrence_dimension_wittIwahoriLocus`: the recurrence and the
+  invariance under conjugation in terms of the predicate
+  `RootPairing.Base.IsDeligneLusztigRecurrence` for functions on the Iwahori–Weyl group.
 
 ## References
 
@@ -109,83 +110,6 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
 
-/-! ### Chains over a perfect field -/
-
-section Field
-
-variable {n : ℕ} [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
-  {K : Type*} [Field K] [CharP K p] [PerfectRing K p] {r : ℕ}
-  {b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p K))}
-  {v z : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
-
-/-- The transposition of the indices `k` and `k + 1`, in the Iwahori–Weyl group. -/
-local notation "s" => (inr (swap k.castSucc k.succ) :
-  PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
-
-/-- **The fibre over a flag `Φ = g L` in `X_z(b)`**, for `z = v` or `z = v s` with `ℓ(v s) < ℓ(v)`.
-Among the flags `g (1 + [t] E) s L` in relative position `s` to `Φ`, over extensions `T` of `K`, all
-but finitely many `Λ` satisfy that `Φ` and `bσ(Λ)` are in relative position `v`. The exceptions are
-defined over `K`. -/
-private theorem exists_finset_forall_hasChainPosition_panelChain
-    {g : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 K))}
-    (hz : z = v ∨ z = v * s)
-    (hv : (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (v * s)) <
-      (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) v))
-    (hg : HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) z
-      (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) i)
-      fun i ↦ wittFrobeniusTwist r b
-        (g • standardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) i)) :
-    ∃ E : Finset K, ∀ (T : Type w) [Field T] [CharP T p] [PerfectRing T p] [Algebra K T] (t : T),
-      HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T)) v
-        (fun i ↦ wittMapGL T g • standardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T)) i)
-        (fun i ↦ wittFrobeniusTwist r (wittMapGL T b)
-          (panelChain k.castSucc_lt_succ.ne (wittMapGL T g) t i)) ↔
-      ∀ c ∈ E, t ≠ algebraMap K T c := by
-  have hss : v * s * s = v := by rw [mul_assoc, ← map_mul, Equiv.swap_mul_self, map_one, mul_one]
-  -- The flags `Φ = g L` and `bσ(Φ)`, and `Φ` and `Λ`, over `T`.
-  have hΦ (T : Type w) [Field T] [CharP T p] [PerfectRing T p] [Algebra K T] :=
-    hg.awayNatCastBaseChange (WittVector.map (algebraMap K T))
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T))
-  simp only [awayNatCastBaseChange_wittFrobeniusTwist, awayNatCastBaseChange_GL_smul,
-    ← wittMapGL_def, awayNatCastBaseChange_standardChain _ _
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 _))] at hΦ
-  have hΛ (T : Type w) [Field T] [CharP T p] [PerfectRing T p] [Algebra K T] (t : T) :=
-    ((hasChainPosition_swap_iff_exists_panelChain (Fin.castSucc_covBy_succ k)).2
-      ⟨t, rfl⟩ : HasChainPosition _ s (fun i ↦ wittMapGL T g • standardChain
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T)) i) _)
-  obtain rfl | rfl := hz
-  · have hlen := iwahoriWeylLength_mul_affineSimpleReflection_of_lt.{v} (t := some k) (w := z * s)
-      (by rwa [affineSimpleReflection_some, hss])
-    rw [affineSimpleReflection_some] at hlen
-    obtain ⟨Λ₀, ⟨hs₀, hM⟩, -⟩ := (hss.symm ▸ hg).existsUnique_wittFrobeniusTwist hlen
-    rw [hasChainPosition_swap_comm] at hs₀
-    obtain ⟨c, rfl⟩ :=
-      (hasChainPosition_swap_iff_exists_panelChain (Fin.castSucc_covBy_succ k)).1 hs₀
-    refine ⟨{c}, fun T _ _ _ _ t ↦ ?_⟩
-    have hc := hM.awayNatCastBaseChange (WittVector.map (algebraMap K T))
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T))
-    simp only [awayNatCastBaseChange_wittFrobeniusTwist, awayNatCastBaseChange_panelChain,
-      awayNatCastBaseChange_GL_smul, ← wittMapGL_def, awayNatCastBaseChange_standardChain _ _
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T))] at hc
-    simp only [Finset.mem_singleton, forall_eq]
-    constructor
-    · rintro h rfl
-      have := h.unique hc (WittVector.irreducible p)
-      rw [← this] at hv
-      exact lt_irrefl _ hv
-    · have hmax := PrincipalIdealRing.isMaximal_of_irreducible (WittVector.irreducible (k := T) p)
-      exact fun ht ↦ ((hΦ T).or_mul_swap hmax ((hΛ T t).wittFrobeniusTwist r _)).resolve_right
-        fun h ↦ ht (panelChain_injective k.castSucc_lt_succ (wittMapGL T g)
-          (((hss.symm ▸ hΦ T).existsUnique_wittFrobeniusTwist hlen).unique
-            ⟨hasChainPosition_swap_comm.1 (hΛ T t), h⟩ ⟨hasChainPosition_swap_comm.1 (hΛ T _), hc⟩))
-  · refine ⟨∅, fun T _ _ _ _ t ↦ iff_of_true ?_ (by simp)⟩
-    simpa only [hss] using
-      (hΦ T).mul_swap_of_lt ((hΛ T t).wittFrobeniusTwist r _) (by rwa [hss])
-
-end Field
-
 /-! ### The correspondence -/
 
 section Correspondence
@@ -205,15 +129,12 @@ noncomputable def wittIwahoriCorrespondence :
     Subfunctor (FunctorToTypes.prod
       (FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k)
       (FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k)) :=
-  wittChainPositionLocus x FunctorToTypes.prod.fst FunctorToTypes.prod.snd ⊓
-    wittChainPositionLocus y FunctorToTypes.prod.snd
-      (FunctorToTypes.prod.fst ≫ FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b)
+  wittIwahoriConvolution x y (𝟙 _) (FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b)
 
-/-- The correspondence as the intersection of two loci of a relative position. -/
+/-- The correspondence as the convolution correspondence for the identity and the Frobenius twist
+`Λ ↦ bσ(Λ)`. -/
 theorem wittIwahoriCorrespondence_def : wittIwahoriCorrespondence.{w} r b x y =
-    wittChainPositionLocus x FunctorToTypes.prod.fst FunctorToTypes.prod.snd ⊓
-      wittChainPositionLocus y FunctorToTypes.prod.snd
-        (FunctorToTypes.prod.fst ≫ FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b) :=
+    wittIwahoriConvolution x y (𝟙 _) (FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b) :=
   (rfl)
 
 /-- A pair `(Λ, Λ')` is a point of the correspondence exactly when, at every perfect field point,
@@ -232,11 +153,8 @@ theorem mem_wittIwahoriCorrespondence
           (fun i ↦ (q.2 i).awayNatCastBaseChange (WittVector.map φ))
           fun i ↦ (wittFrobeniusTwist r (wittMapGL S.obj b) (q.1 i)).awayNatCastBaseChange
             (WittVector.map φ) := by
-  rw [wittIwahoriCorrespondence, Subfunctor.min_obj, Set.mem_inter_iff, mem_wittChainPositionLocus,
-    mem_wittChainPositionLocus, NatTrans.comp_app_apply, piMap_wittFrobeniusTwistHom_app_apply,
-    FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.snd_app_apply]
-  exact ⟨fun h K _ _ _ φ ↦ ⟨h.1 φ, h.2 φ⟩,
-    fun h ↦ ⟨fun K _ _ _ φ ↦ (h φ).1, fun K _ _ _ φ ↦ (h φ).2⟩⟩
+  rw [wittIwahoriCorrespondence, mem_wittIwahoriConvolution, NatTrans.id_app,
+    ConcreteCategory.id_apply, piMap_wittFrobeniusTwistHom_app_apply]
 
 /-- Over a perfect field, `(Λ, Λ')` is a point of the correspondence exactly when `Λ` and `Λ'` are
 in relative position `x`, and `Λ'` and `bσ(Λ)` are in relative position `y`. -/
@@ -250,16 +168,41 @@ theorem mem_wittIwahoriCorrespondence_iff_of_isField (hS : IsField S.obj)
         HasChainPosition (B := 𝕎 S.obj) (K := Localization.Away (p : 𝕎 S.obj))
           (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S.obj)) y q.2
             fun i ↦ wittFrobeniusTwist r (wittMapGL S.obj b) (q.1 i) := by
-  rw [wittIwahoriCorrespondence, Subfunctor.min_obj, Set.mem_inter_iff,
-    mem_wittChainPositionLocus_iff_of_isField hS, mem_wittChainPositionLocus_iff_of_isField hS,
-    NatTrans.comp_app_apply, piMap_wittFrobeniusTwistHom_app_apply,
-    FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.snd_app_apply]
+  rw [wittIwahoriCorrespondence, mem_wittIwahoriConvolution_iff_of_isField hS, NatTrans.id_app,
+    ConcreteCategory.id_apply, piMap_wittFrobeniusTwistHom_app_apply]
+
+/-- The map `(Λ, Λ') ↦ (Λ', bσ(Λ))` is a bijection between the points of the correspondence of `x`
+and `y` and those of the correspondence of `y` and `x`. -/
+private theorem bijOn_wittIwahoriCorrespondence_flip :
+    Set.BijOn ((FunctorToTypes.prod.lift FunctorToTypes.prod.snd (FunctorToTypes.prod.fst ≫
+        FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b)).app S)
+      ((wittIwahoriCorrespondence.{w} r b x y).obj S)
+      ((wittIwahoriCorrespondence.{w} r b y x).obj S) := by
+  let Fl := FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k
+  let f := FunctorToTypes.prod.lift (FunctorToTypes.prod.snd (F := Fl) (G := Fl))
+    (FunctorToTypes.prod.fst ≫ FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b)
+  have hf (q) : f.app S q = (q.2, fun i ↦ wittFrobeniusTwist r (wittMapGL S.obj b) (q.1 i)) := by
+    rw [FunctorToTypes.prod.lift_app_apply, NatTrans.comp_app_apply,
+      FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.snd_app_apply]
+    exact congrArg (Prod.mk q.2) (piMap_wittFrobeniusTwistHom_app_apply q.1)
+  have hbij := wittFrobeniusTwist_bijective (ι := Fin n) S.property.natCast_eq_zero r
+    (wittMapGL S.obj b)
+  have hmem (q) : f.app S q ∈ (wittIwahoriCorrespondence.{w} r b y x).obj S ↔
+      q ∈ (wittIwahoriCorrespondence.{w} r b x y).obj S := by
+    rw [mem_wittIwahoriCorrespondence, mem_wittIwahoriCorrespondence, hf]
+    refine forall_congr' fun K ↦ forall₄_congr fun _ _ _ φ ↦ and_comm.trans (and_congr_left' ?_)
+    simp only [awayNatCastBaseChange_wittFrobeniusTwist, hasChainPosition_wittFrobeniusTwist_iff]
+  refine ⟨fun q hq ↦ (hmem q).2 hq, fun q _ q' _ h ↦ ?_, fun q hq ↦ ?_⟩
+  · have h := (hf q).symm.trans (h.trans (hf q'))
+    exact Prod.ext (hbij.injective.comp_left (Prod.ext_iff.1 h).2) (Prod.ext_iff.1 h).1
+  · obtain ⟨Λ, hΛ⟩ := hbij.surjective.comp_left q.2
+    have h : f.app S (Λ, q.1) = q := (hf _).trans (congrArg (Prod.mk q.1) hΛ)
+    exact ⟨(Λ, q.1), (hmem _).1 (h.symm ▸ hq), h⟩
 
 /-- Membership in the correspondence can be tested after an extension of perfect fields. -/
 theorem isFieldwiseEmbedding_wittIwahoriCorrespondence_ι :
     IsFieldwiseEmbedding (wittIwahoriCorrespondence.{w} r b x y).ι :=
-  (isFieldwiseEmbedding_wittChainPositionLocus_ι _ _ _).inf
-    (isFieldwiseEmbedding_wittChainPositionLocus_ι _ _ _)
+  isFieldwiseEmbedding_wittIwahoriConvolution_ι _ _ _ _
 
 end Correspondence
 
@@ -287,9 +230,9 @@ theorem fst_mem_wittIwahoriLocus_of_mem_wittIwahoriCorrespondence
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y))
     (hq : q ∈ (wittIwahoriCorrespondence.{w} r b x y).obj S) :
     q.1 ∈ (wittIwahoriLocus.{w} r b (x * y)).obj S := by
-  refine mem_wittIwahoriLocus_iff_forall_hasChainPosition.2 fun K _ _ _ φ ↦ ?_
-  obtain ⟨h, h'⟩ := mem_wittIwahoriCorrespondence.1 hq φ
-  exact h.mul_of_length_mul_eq h' hxy
+  rw [wittIwahoriCorrespondence_def] at hq
+  rw [wittIwahoriLocus_def]
+  exact fst_mem_wittChainPositionLocus_of_mem_wittIwahoriConvolution hxy hq
 
 /-- If `ℓ(y x) = ℓ(y) + ℓ(x)`, and `(Λ, Λ')` is a point of the correspondence of `x` and `y`, then
 `Λ'` is a point of `X_{y x}(b)`. -/
@@ -308,124 +251,6 @@ theorem snd_mem_wittIwahoriLocus_of_mem_wittIwahoriCorrespondence
   exact h'.mul_of_length_mul_eq (h.wittFrobeniusTwist r _) hyx
 
 end LengthAdditive
-
-/-! ### The correspondence for an adjacent transposition -/
-
-section SimpleReflection
-
-variable {n : ℕ} {k : Type u} [CommRing k] {r : ℕ}
-  {b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))}
-  {y z : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
-  {j : Fin n}
-
-/-- The transposition of the indices `j` and `j + 1`, in the Iwahori–Weyl group. -/
-local notation "s" => (inr (swap j.castSucc j.succ) :
-  PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
-
-variable (p n k) in
-/-- The functor of tuples of `n + 1` lattices, which contains the affine flag variety. -/
-private noncomputable abbrev tuples : PerfectFpAlgCat.{w} p k ⥤ Type w :=
-  FunctorToTypes.pi fun _ : Fin (n + 1) ↦ perfectAlgebraWittLatticeFunctor.{u, w} p (n + 1) k
-
-section PanelPair
-
-variable {K : Type w} [CommRing K] [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)}
-
-variable (j) in
-/-- The pairs `(Λ, Φ)`, for `Λ` in the affine line of flags in relative position `s` to a fixed flag
-`Φ = g L` over a perfect `k`-algebra `K`. -/
-private noncomputable def panelPair (g : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 K)))
-    (Φ : (tuples p n k).obj ⟨.of k K, hK⟩) : PerfectFpAlgCat.affineSpace.{w} p K Unit ⟶
-      perfectRestrictScalars (algebraMap k K) ⋙
-        FunctorToTypes.prod (tuples p n k) (tuples p n k) where
-  app T := ↾fun t ↦ ((panelLine j.castSucc_lt_succ.ne g).app T t,
-    (tuples p n k).map (perfectStructureMap (S := ⟨.of k K, hK⟩) T) Φ)
-  naturality T T' f := by
-    refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
-    have h := NatTrans.naturality_apply (panelLine j.castSucc_lt_succ.ne g) f t
-    -- Maps act on pairs componentwise, and the functor of lattices over `K` is by definition the
-    -- restriction of the one over `k`. So the first components agree by naturality of `panelLine`.
-    refine Prod.ext h ?_
-    exact (congrArg (fun φ ↦ (tuples p n k).map φ Φ) (perfectStructureMap_comp_map
-      (S := ⟨.of k K, hK⟩) f).symm).trans (Functor.map_comp_apply _ _ _ _)
-
-/-- The value of `panelPair` at a point `t` of the affine line. -/
-private theorem panelPair_app_apply (g : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 K)))
-    (Φ : (tuples p n k).obj ⟨.of k K, hK⟩) {T : PerfectFpAlgCat.{w} p K} (t : Unit → T.obj) :
-    (panelPair j g Φ).app T t = (panelChain j.castSucc_lt_succ.ne (wittMapGL T.obj g) (t ()),
-      (tuples p n k).map (perfectStructureMap (S := ⟨.of k K, hK⟩) T) Φ) :=
-  congrArg (Prod.mk · _) (panelLine_app_apply _ g t)
-
-/-- The pair `(Λ, Φ)` determines the parameter of `Λ`. -/
-private theorem panelPair_app_injective (g : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 K)))
-    (Φ : (tuples p n k).obj ⟨.of k K, hK⟩) (T : PerfectFpAlgCat.{w} p K) :
-    Function.Injective ((panelPair j g Φ).app T) := by
-  intro t t' h
-  have h := (panelPair_app_apply g Φ t).symm.trans (h.trans (panelPair_app_apply g Φ t'))
-  refine panelLine_app_injective j.castSucc_lt_succ g T ?_
-  exact (panelLine_app_apply _ g t).trans
-    ((Prod.ext_iff.1 h).1.trans (panelLine_app_apply _ g t').symm)
-
-end PanelPair
-
-/-- Let `Φ = g L` be a point of `X_z(b)` over `K`, and `T` a perfect extension field of `K`. The
-points `(Λ, Λ')` over `T` of the stratum of the correspondence with `Λ' = Φ` are the pairs
-`(Λ, Φ)` with `Λ` in the affine line of flags in relative position `s` to `Φ`, such that `Φ` and
-`bσ(Λ)` are in relative position `y`. -/
-private theorem mem_inf_preimage_iff_exists_panelPair
-    {K : Type w} [Field K] [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)}
-    {g : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 K))} {Φ : (tuples p n k).obj ⟨.of k K, hK⟩}
-    (hg : ∀ i, g • standardChain (IsLocalization.Away.algebraMap_isUnit
-      (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)) i = Φ i)
-    (hΦ : Φ ∈ (wittIwahoriLocus.{w} r b z).obj ⟨.of k K, hK⟩) {T : PerfectFpAlgCat.{w} p K}
-    (hT : IsField T.obj)
-    {x : (FunctorToTypes.prod (tuples p n k) (tuples p n k)).obj
-      ((perfectRestrictScalars (algebraMap k K)).obj T)} :
-    x ∈ (wittIwahoriCorrespondence.{w} r b s y ⊓ (wittIwahoriLocus.{w} r b z).preimage
-        FunctorToTypes.prod.snd).obj ((perfectRestrictScalars (algebraMap k K)).obj T) ∧
-      x.2 = (tuples p n k).map (perfectStructureMap (S := ⟨.of k K, hK⟩) T) Φ ↔
-    ∃ t : Unit → T.obj, (panelPair j g Φ).app T t = x ∧
-      HasChainPosition (B := 𝕎 T.obj) (K := Localization.Away (p : 𝕎 T.obj))
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T.obj)) y
-        (fun i ↦ wittMapGL T.obj g • standardChain
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T.obj)) i)
-        (fun i ↦ wittFrobeniusTwist r (wittMapGL T.obj (wittMapGL K b))
-          (panelChain j.castSucc_lt_succ.ne (wittMapGL T.obj g) (t ()) i)) := by
-  obtain ⟨T, _, _, _, _, hT', rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hT
-  -- By definition, the restriction of `T` to `k` is the ring `T` with this `k`-algebra structure.
-  -- So `hT` also says that the restriction is a field (`hT₀`), and the relative positions in the
-  -- description of its points are relative positions of chains over `𝕎 T`.
-  let : Algebra k T := Algebra.compHom T (algebraMap k K)
-  have : IsScalarTower k K T := .of_algebraMap_eq' rfl
-  have hΦT := (congrArg ((tuples p n k).map _) (funext hg).symm).trans
-    (pi_map_perfectStructureMap_smul_standardChain (S := ⟨.of k K, hK⟩) ⟨.of K T, hT'⟩ g)
-  have hbT : wittMapGL T (wittMapGL K b) = wittMapGL T b := by
-    rw [wittMapGL_def T (k := K)]
-    exact map_wittMapGL (IsScalarTower.toAlgHom k K T) b
-  have hT₀ : IsField ((perfectRestrictScalars (algebraMap k K)).obj ⟨.of K T, hT'⟩).obj := hT
-  have hsnd (h : x.2 = (tuples p n k).map (perfectStructureMap (S := ⟨.of k K, hK⟩) _) Φ) :
-      x ∈ ((wittIwahoriLocus.{w} r b z).preimage FunctorToTypes.prod.snd).obj _ := by
-    rw [Subfunctor.preimage_obj, Set.mem_preimage, FunctorToTypes.prod.snd_app_apply, h]
-    exact (wittIwahoriLocus.{w} r b z).map _ hΦ
-  obtain ⟨Λ, Λ'⟩ := x
-  refine ⟨?_, ?_⟩
-  · rintro ⟨⟨h, -⟩, hΛ'⟩
-    obtain rfl := hΛ'.trans hΦT
-    obtain ⟨h₁, h₂⟩ := (mem_wittIwahoriCorrespondence_iff_of_isField hT₀).1 h
-    obtain ⟨t, rfl⟩ := (hasChainPosition_swap_iff_exists_panelChain (S := T)
-      (Fin.castSucc_covBy_succ j)).1 (hasChainPosition_swap_comm.1 h₁)
-    refine ⟨fun _ ↦ t, (panelPair_app_apply g Φ _).trans (congrArg (Prod.mk _) hΦT), ?_⟩
-    rw [hbT]
-    exact h₂
-  · rintro ⟨t, ht, h⟩
-    rw [panelPair_app_apply, hΦT] at ht
-    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 ht
-    rw [hbT] at h
-    refine ⟨⟨(mem_wittIwahoriCorrespondence_iff_of_isField hT₀).2 ⟨hasChainPosition_swap_comm.1
-      ((hasChainPosition_swap_iff_exists_panelChain (S := T) (Fin.castSucc_covBy_succ j)).2
-        ⟨_, rfl⟩), h⟩, hsnd hΦT.symm⟩, hΦT.symm⟩
-
-end SimpleReflection
 
 /-! ### Dimensions -/
 
@@ -453,27 +278,8 @@ theorem dimension_wittIwahoriCorrespondence_eq_dimension_wittIwahoriLocus_mul
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y)) :
     dimension (wittIwahoriCorrespondence.{w} r b x y).toFunctor =
       dimension (wittIwahoriLocus.{w} r b (x * y)).toFunctor := by
-  refine dimension_toFunctor_eq_of_bijOn FunctorToTypes.prod.fst fun T hT ↦ ⟨?_, ?_, ?_⟩
-  · intro q hq
-    rw [FunctorToTypes.prod.fst_app_apply]
-    exact fst_mem_wittIwahoriLocus_of_mem_wittIwahoriCorrespondence hxy hq
-  · intro q hq q' hq' h
-    have hΛ := fst_mem_wittIwahoriLocus_of_mem_wittIwahoriCorrespondence hxy hq
-    obtain ⟨T, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hT
-    rw [mem_wittIwahoriLocus_iff_of_isField hT] at hΛ
-    rw [mem_wittIwahoriCorrespondence_iff_of_isField hT] at hq hq'
-    rw [FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.fst_app_apply] at h
-    obtain ⟨Λ, Λ'⟩ := q
-    obtain ⟨M, M'⟩ := q'
-    obtain rfl : Λ = M := h
-    exact congrArg (Prod.mk Λ)
-      ((hΛ.existsUnique_of_length_mul_eq hxy).unique hq hq')
-  · intro Λ hΛ
-    obtain ⟨T, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hT
-    rw [mem_wittIwahoriLocus_iff_of_isField hT] at hΛ
-    obtain ⟨Λ', h⟩ := hΛ.exists_of_mul
-    exact ⟨(Λ, Λ'), (mem_wittIwahoriCorrespondence_iff_of_isField hT).2 h,
-      FunctorToTypes.prod.fst_app_apply _⟩
+  rw [wittIwahoriCorrespondence_def, wittIwahoriLocus_def]
+  exact dimension_wittIwahoriConvolution_eq_dimension_wittChainPositionLocus_mul hxy
 
 /-- If `ℓ(y x) = ℓ(y) + ℓ(x)`, the correspondence of `x` and `y` has the same dimension as
 `X_{y x}(b)`. -/
@@ -486,27 +292,8 @@ theorem dimension_wittIwahoriCorrespondence_eq_dimension_wittIwahoriLocus_mul_fl
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x)) :
     dimension (wittIwahoriCorrespondence.{w} r b x y).toFunctor =
       dimension (wittIwahoriLocus.{w} r b (y * x)).toFunctor := by
-  refine dimension_toFunctor_eq_of_bijOn FunctorToTypes.prod.snd fun T hT ↦ ⟨?_, ?_, ?_⟩
-  · intro q hq
-    rw [FunctorToTypes.prod.snd_app_apply]
-    exact snd_mem_wittIwahoriLocus_of_mem_wittIwahoriCorrespondence hyx hq
-  · intro q hq q' hq' h
-    have hΛ := snd_mem_wittIwahoriLocus_of_mem_wittIwahoriCorrespondence hyx hq
-    obtain ⟨T, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hT
-    rw [mem_wittIwahoriLocus_iff_of_isField hT] at hΛ
-    rw [mem_wittIwahoriCorrespondence_iff_of_isField hT] at hq hq'
-    rw [FunctorToTypes.prod.snd_app_apply, FunctorToTypes.prod.snd_app_apply] at h
-    obtain ⟨Λ, Λ'⟩ := q
-    obtain ⟨M, M'⟩ := q'
-    obtain rfl : Λ' = M' := h
-    exact congrArg (Prod.mk · Λ')
-      ((HasChainPosition.existsUnique_wittFrobeniusTwist (A := T) hΛ hyx).unique hq hq')
-  · intro Λ' hΛ'
-    obtain ⟨T, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hT
-    rw [mem_wittIwahoriLocus_iff_of_isField hT] at hΛ'
-    obtain ⟨Λ, h, -⟩ := HasChainPosition.existsUnique_wittFrobeniusTwist (A := T) hΛ' hyx
-    exact ⟨(Λ, Λ'), (mem_wittIwahoriCorrespondence_iff_of_isField hT).2 h,
-      FunctorToTypes.prod.snd_app_apply _⟩
+  rw [← dimension_wittIwahoriCorrespondence_eq_dimension_wittIwahoriLocus_mul hyx]
+  exact dimension_toFunctor_eq_of_bijOn _ fun _ _ ↦ bijOn_wittIwahoriCorrespondence_flip
 
 /-- **Cyclic shifts preserve the dimension if the lengths add up.** If `ℓ(x y) = ℓ(x) + ℓ(y)` and
 `ℓ(y x) = ℓ(y) + ℓ(x)`, then `X_{x y}(b)` and `X_{y x}(b)` have the same dimension. In particular
@@ -557,55 +344,21 @@ private theorem dimension_wittIwahoriCorrespondence_inf_preimage (hz : z = y ∨
     dimension (wittIwahoriCorrespondence.{w} r b s y ⊓
         (wittIwahoriLocus.{w} r b z).preimage FunctorToTypes.prod.snd).toFunctor =
       dimension (wittIwahoriLocus.{w} r b z).toFunctor + 1 := by
-  let C := wittIwahoriCorrespondence.{w} r b s y ⊓
-    (wittIwahoriLocus.{w} r b z).preimage FunctorToTypes.prod.snd
-  let π : C.toFunctor ⟶ (wittIwahoriLocus.{w} r b z).toFunctor :=
-    Subfunctor.homOfLe inf_le_right ≫
-      (wittIwahoriLocus.{w} r b z).fromPreimage FunctorToTypes.prod.snd
-  refine dimension_eq_dimension_add_of_bijOn (π := π)
-    (preservesFieldIntersections_wittIwahoriLocus r b z) fun K _ _ _ hK Φ ↦ ?_
-  have := hK.perfectRing
-  have : CharP K p := hK.charP_of_nontrivial
-  have hΦ := (mem_wittIwahoriLocus_iff_of_isField (Field.toIsField K)).1 Φ.property
-  obtain ⟨g, hg⟩ := isStandardChain_iff.1 hΦ.isStandardChain_left
-  obtain ⟨E, hE⟩ := exists_finset_forall_hasChainPosition_panelChain.{v, w} (g := g) hz hy
-    (b := wittMapGL K b) (r := r) (by simpa only [hg] using hΦ)
-  -- The fibre is parametrised by the points of the affine line which are not in `E`.
-  let R := perfectRestrictScalars (p := p) (algebraMap k K)
-  let q := panelPair j g Φ.val
-  let U := (C.whiskerLeft R).preimage q
-  let q' : U.toFunctor ⟶ R ⋙ C.toFunctor :=
-    (C.whiskerLeft R).fromPreimage q ≫ (C.whiskerLeftToFunctorIso R).inv
-  have hU {T} {t} : t ∈ U.obj T ↔ q.app T t ∈ C.obj (R.obj T) := C.mem_whiskerLeft_obj_iff R _
-  have hπ {T} (x : C.toFunctor.obj T) : (π.app T x).val = x.val.2 := by
-    rw [NatTrans.comp_app_apply, Subfunctor.coe_fromPreimage_app_apply,
+  rw [← dimension_wittIwahoriConvolution_swap_inf_preimage
+    (preservesFieldIntersections_wittIwahoriLocus r b z) (wittIwahoriLocus_def (r := r)).le hz hy,
+    ← wittIwahoriCorrespondence_def]
+  let Fl := FunctorToTypes.pi fun _ : Fin (n + 1) ↦
+    perfectAlgebraWittLatticeFunctor.{u, w} p (n + 1) k
+  let f := FunctorToTypes.prod.lift (FunctorToTypes.prod.snd (F := Fl) (G := Fl))
+    (FunctorToTypes.prod.fst ≫ FunctorToTypes.piMap fun _ ↦ wittFrobeniusTwistHom r b)
+  have hf {T} (q) :
+      f.app T q ∈ ((wittIwahoriLocus.{w} r b z).preimage FunctorToTypes.prod.fst).obj T ↔
+        q ∈ ((wittIwahoriLocus.{w} r b z).preimage FunctorToTypes.prod.snd).obj T := by
+    rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj, Set.mem_preimage, Set.mem_preimage,
+      FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.lift_app_apply,
       FunctorToTypes.prod.snd_app_apply]
-    -- The inclusion `Subfunctor.homOfLe` does not change the underlying element.
-    rfl
-  have hq' {T} (t : U.toFunctor.obj T) : (q'.app T t).val = q.app T t.val :=
-    (C.whiskerLeftToFunctorIso_inv_app_val R T _).trans
-      (Subfunctor.coe_fromPreimage_app_apply _ _ t)
-  have hq {T : PerfectFpAlgCat.{w} p K} (t : Unit → T.obj) :
-      (q.app T t).2 = (tuples p n k).map (perfectStructureMap (S := ⟨.of k K, hK⟩) T) Φ.val :=
-    congrArg Prod.snd (panelPair_app_apply g Φ.val t)
-  refine ⟨U.toFunctor, q', fun T hT ↦ ?_, dimension_toFunctor_eq_one_of_forall_mem_iff E ?_⟩
-  · refine ⟨fun t _ ↦ mem_fiber.2 (Subtype.ext
-      ((hπ _).trans ((congrArg Prod.snd (hq' t)).trans (hq t.val)))),
-      fun t _ t' _ h ↦ ?_, fun x hx ↦ ?_⟩
-    · exact Subtype.ext (panelPair_app_injective g Φ.val T
-        ((hq' t).symm.trans ((congrArg Subtype.val h).trans (hq' t'))))
-    · obtain ⟨t, ht, -⟩ := (mem_inf_preimage_iff_exists_panelPair hg Φ.property hT).1
-        ⟨x.property, (hπ x).symm.trans (congrArg Subtype.val (mem_fiber.1 hx))⟩
-      let t : U.toFunctor.obj T := ⟨t, hU.2 (ht ▸ x.property)⟩
-      exact ⟨t, trivial, Subtype.ext ((hq' t).trans ht)⟩
-  · intro T hT t
-    have hmem := mem_inf_preimage_iff_exists_panelPair (j := j) (y := y) (x := q.app T t) hg
-      Φ.property hT
-    obtain ⟨T, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hT
-    rw [← hE T (t ())]
-    refine ⟨fun h ↦ ?_, fun h ↦ hU.2 (hmem.2 ⟨t, rfl, h⟩).1⟩
-    obtain ⟨t', ht', h⟩ := hmem.1 ⟨hU.1 h, hq t⟩
-    exact panelPair_app_injective g Φ.val _ ht' ▸ h
+  exact dimension_toFunctor_eq_of_bijOn f fun _ _ ↦
+    bijOn_wittIwahoriCorrespondence_flip.inter_mapsTo (fun q ↦ (hf q).2) fun q hq ↦ (hf q).1 hq.2
 
 /-- **The dimension of the correspondence of `s` and `y` if `ℓ(y s) < ℓ(y)`**, for the transposition
 `s` of two adjacent indices: it is the maximum of the dimensions of `X_y(b)` and `X_{y s}(b)`, plus
@@ -787,6 +540,29 @@ theorem exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces
       have h₂ := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{v} hn t
         (affineSimpleReflection n t * w)
       exact ⟨d' + 1, natCast_add_one_le_dimension_wittIwahoriLocus_of_lt hlt (.inr hd'), by omega⟩
+
+variable (r b) in
+/-- **The dimensions satisfy the recurrence of Deligne and Lusztig.** For fixed `b` the function
+`w ↦ dim X_w(b)`, on the Iwahori–Weyl group of the diagonal root datum, satisfies the recurrence for
+the trivial action on the Iwahori–Weyl group. -/
+theorem isDeligneLusztigRecurrence_dimension_wittIwahoriLocus :
+    (diagonalRootBase.{v} n).IsDeligneLusztigRecurrence 1 fun f ↦ dimension (wittIwahoriLocus.{w}
+      r b ((diagonalExtendedAffineWeylGroupMulEquiv (n + 1)).symm f)).toFunctor := by
+  let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)
+  refine ⟨fun i f hf ↦ ?_, fun i f hf ↦ ?_, fun f g hf ↦ ?_⟩
+  · obtain ⟨g, rfl⟩ := e.surjective f
+    obtain ⟨t, ht⟩ := exists_affineSimpleReflection_eq_inclusion_simple i
+    simp only [e, ← ht, OneMemClass.coe_one, map_one, MulAut.one_apply, ← map_mul,
+      MulEquiv.symm_apply_apply] at hf ⊢
+    exact dimension_wittIwahoriLocus_eq_max_add_one_of_lt hf
+  · obtain ⟨g, rfl⟩ := e.surjective f
+    obtain ⟨t, ht⟩ := exists_affineSimpleReflection_eq_inclusion_simple i
+    simp only [e, ← ht, OneMemClass.coe_one, map_one, MulAut.one_apply, ← map_mul,
+      MulEquiv.symm_apply_apply] at hf ⊢
+    exact dimension_wittIwahoriLocus_eq_of_eq hf
+  · obtain ⟨u, rfl⟩ := e.surjective f
+    obtain ⟨g, rfl⟩ := e.surjective g
+    simpa [e] using dimension_wittIwahoriLocus_mul_mul_inv_of_length_eq_zero (r := r) (b := b) hf g
 
 end Dimension
 

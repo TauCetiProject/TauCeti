@@ -514,6 +514,16 @@ theorem extendGL_refl : (Function.Embedding.refl n).extendGL A = MonoidHom.id (G
   rw [← Equiv.refl_toEmbedding, extendGL_toEmbedding, Equiv.reindexGL_refl]
   exact MulEquiv.toMonoidHom_refl
 
+omit [DecidableEq p] [Fintype p] in
+/-- For an empty type `p`, extension by the identity along the left inclusion `m ↪ m ⊕ p` followed
+by the canonical equivalence `m ⊕ p ≃ m` is the identity. -/
+@[simp]
+theorem extendGL_inl_trans_sumEmpty [IsEmpty p] :
+    ((inl : m ↪ m ⊕ p).trans (Equiv.sumEmpty m p).toEmbedding).extendGL A =
+      MonoidHom.id (GL m A) := by
+  rw [show (inl : m ↪ m ⊕ p).trans (Equiv.sumEmpty m p).toEmbedding = .refl m from
+    Function.Embedding.ext fun _ ↦ rfl, extendGL_refl]
+
 /-- Successive extensions by the identity compose according to the embeddings. -/
 @[simp]
 theorem extendGL_extendGL (e' : m ↪ p) (u : GL n A) :

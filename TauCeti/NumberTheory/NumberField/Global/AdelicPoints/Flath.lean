@@ -78,6 +78,10 @@ model is usually given; there `M.level v` is the whole group `G(K_v)` for `v ∈
   `TauCeti.AdelicPoints.eventually_finrank_invariants_localFactor_eq_one`: almost all local factors
   are unramified.
 * `TauCeti.AdelicPoints.nonempty_equiv_localFactor`: uniqueness of the local factors.
+* `TauCeti.AdelicPoints.nonempty_equiv_localFactor_of_ne_zero`: the local factor at `v` is the only
+  irreducible representation of `G(K_v)` with a nonzero equivariant map to `τ`.
+* `TauCeti.AdelicPoints.nonempty_equiv_localFactor_of_equiv`: equivalent irreducible representations
+  have equivalent local factors.
 * `TauCeti.AdelicPoints.nonempty_equiv_iff_forall_nonempty_equiv_localFactor`: the local factors
   determine the representation.
 * `TauCeti.AdelicPoints.invariants_localFactor_eq_bot_iff`: vectors fixed by a subgroup of
@@ -278,6 +282,38 @@ theorem coe_localFactor_apply {v : HeightOneSpectrum R} {x : FiniteAdelicPoints 
   (Subrepresentation.coe_toRepresentation_apply _ _ u).trans (by
     rw [MonoidHom.comp_apply, RestrictedProduct.mulSingleMonoidHom_apply,
       toProduct_mulSingle τ rfl hx])
+
+variable {τ} in
+/-- **The local factor is the only irreducible constituent.** Let `τ` be an irreducible
+representation of the finite adelic points for which `TauCeti.AdelicPoints.factorizableVector τ` is
+nonzero, as it is for `τ` admissible over a field of characteristic zero if the `𝒪_v` are compact
+(`TauCeti.AdelicPoints.factorizableVector_ne_zero`). An irreducible representation `σ` of `G(K_v)`
+with a nonzero `G(K_v)`-equivariant map to `τ` is equivalent to the local factor of `τ` at `v`. Here
+an element of `G(K_v)` is seen as a finite adelic point with trivial components away from `v`. -/
+theorem nonempty_equiv_localFactor_of_ne_zero [τ.IsIrreducible] (h0 : factorizableVector τ ≠ 0)
+    {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k (LocalPoints R K H v) W}
+    [σ.IsIrreducible] (f : W →ₗ[k] U) (hf : f ≠ 0)
+    (h : ∀ x : FiniteAdelicPoints R K H, (∀ w ≠ v, finiteLocalProjection R K H w x = 1) →
+      ∀ y, f (σ (finiteLocalProjection R K H v x) y) = τ x (f y)) :
+    Nonempty (σ.Equiv (localFactor τ v)) :=
+  Representation.nonempty_equiv_localFactor_of_ne_zero (τ := toProduct τ)
+    (not_not.1 fun h' ↦ h0 (Representation.factorizableVector_eq_zero h')) v
+    (f.intertwiningMap_of_isIntertwiningMap _ _ fun g y ↦ by
+      obtain ⟨hx, hx'⟩ := ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
+        Set.finite_empty (g := g)).1 rfl
+      rw [MonoidHom.comp_apply, RestrictedProduct.mulSingleMonoidHom_apply,
+        toProduct_mulSingle τ hx hx', ← h _ hx', hx])
+    fun h' ↦ hf (LinearMap.ext fun y ↦ by simpa using DFunLike.congr_fun h' y)
+
+variable {τ} in
+/-- **Equivalent irreducible representations have equivalent local factors.** For the converse see
+`TauCeti.AdelicPoints.nonempty_equiv_iff_forall_nonempty_equiv_localFactor`. -/
+theorem nonempty_equiv_localFactor_of_equiv [τ.IsIrreducible] {U' : Type*} [AddCommGroup U']
+    [Module k U'] {τ' : Representation k (FiniteAdelicPoints R K H) U'} (e : τ.Equiv τ') :
+    Nonempty ((localFactor τ v).Equiv (localFactor τ' v)) :=
+  -- `toProduct τ` is by definition the restriction of `τ` along the inverse of `comparison`.
+  Representation.nonempty_equiv_localFactor_of_equiv (τ := toProduct τ) (τ' := toProduct τ')
+    (e.res _) v
 
 /-- For almost all `v` the reference vector of the local factor at `v` is fixed by the integral
 points at `v` of an integral model. -/

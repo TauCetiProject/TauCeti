@@ -34,7 +34,8 @@ structures tamed by `ω`. This file studies the space of all Floer cylinders wit
 * Convergence in it is convergence in `C¹` on compact subsets of the cylinder
   (`tendstoLocallyUniformlyOn_fderiv_of_tendsto_floerCylinderSpace`, in the same namespace), so
   the action of the loop at any height `s` depends continuously on the cylinder
-  (`continuousOn_exactLoopAction_floerCylinderSpace`, in the same namespace).
+  (`continuousOn_exactLoopAction_floerCylinderSpace` and, for the loop at `s = 0` on the subspace,
+  `continuous_exactLoopAction_floerCylinderSpace`, in the same namespace).
 * The translates of a cylinder converge to the stationary cylinder over the limit of its loops
   along `s → ±∞` (`exists_tendsto_translationFlow_floerCylinderSpace`, in the same namespace).
 
@@ -194,6 +195,14 @@ theorem continuousOn_exactLoopAction_floerCylinderSpace (s : ℝ) :
     ((continuous_subtypeVal.tendsto v).comp huv) fun t _ ↦
       hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto_floerCylinderSpace hα hQ hH hJ hJt huv
         (hv.2 (s, t))).neg
+
+/-- **The action is continuous on the space of Floer cylinders** with values in the compact set `Q`:
+the action of the loop at `s = 0` depends continuously on the Floer cylinder. This is
+`TauCeti.SmoothTwoForm.IsNondegenerate.continuousOn_exactLoopAction_floerCylinderSpace`, read on
+the subspace. -/
+theorem continuous_exactLoopAction_floerCylinderSpace :
+    Continuous fun u : floerCylinderSpace ω H J Q ↦ exactLoopAction α.val H fun t ↦ u.val (0, t) :=
+  (hω.continuousOn_exactLoopAction_floerCylinderSpace hα hQ hH hJ hJt 0).domRestrict
 
 end IsNondegenerate
 

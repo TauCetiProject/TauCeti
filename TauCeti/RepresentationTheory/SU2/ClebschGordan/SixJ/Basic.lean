@@ -47,6 +47,9 @@ symbol `TauCeti.SU2.sixJ a b c d e f` has the doubled spins
   `TauCeti.SU2.racahSummand_cycle_lower`, which move lower bounds only.
 * `TauCeti.SU2.sum_sixJTerm_eq_sum_racahSummand`: Racah's sum for the 6-j symbol as a sum of
   `TauCeti.SU2.racahSummand`.
+* `TauCeti.SU2.sixJ_eq_mul_sum_racahSummand`: the 6-j symbol as the product of its four triangle
+  coefficients and a sum of `TauCeti.SU2.racahSummand`, without admissibility hypotheses, and
+  `TauCeti.SU2.isTriad_of_racahSummand_ne_zero`: a nonzero summand forces admissibility.
 
 ## Implementation notes
 
@@ -263,6 +266,44 @@ theorem sum_sixJTerm_eq_sum_racahSummand (a b c d e f : ℕ) :
   rw [← sum_subset (range_subset_range.2 (by omega : (a + b + d + e) / 2 + 1 ≤
     a + b + c + d + e + f + 1)) fun z _ hz ↦ ite_eq_right (by simpa [Nat.lt_succ_iff] using hz)]
   exact sum_congr rfl fun z hz ↦ (ite_eq_left (Nat.lt_succ_iff.1 (mem_range.1 hz))).symm
+
+/-- When the bounds are the four triangle sums `α_r` and the three sums `β_s` of four entries of a
+6-j symbol, all of them integers, a nonzero `racahSummand` forces the four triples of the symbol
+to be admissible. -/
+theorem isTriad_of_racahSummand_ne_zero {a b c d e f α₁ α₂ α₃ α₄ β₁ β₂ β₃ z : ℕ}
+    (hα₁ : a + b + c = 2 * α₁) (hα₂ : a + e + f = 2 * α₂) (hα₃ : d + b + f = 2 * α₃)
+    (hα₄ : d + e + c = 2 * α₄) (hβ₁ : a + b + d + e = 2 * β₁) (hβ₂ : b + c + e + f = 2 * β₂)
+    (hβ₃ : c + a + f + d = 2 * β₃) (hz : racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z ≠ 0) :
+    IsTriad a b c ∧ IsTriad a e f ∧ IsTriad d b f ∧ IsTriad d e c := by
+  rw [racahSummand_def, ite_ne_right_iff] at hz
+  obtain ⟨⟨_, _, _, _, _, _, _⟩, _⟩ := hz
+  simp only [isTriad_iff_mod_two]
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> omega
+
+/-- **Racah's formula in terms of the triangle sums** [Edmonds, (6.3.7)]: when the four triangle
+sums `α_r` and the three sums `β_s` of four entries are integers, the 6-j symbol is the product of
+its four triangle coefficients and the sum of `racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃`, over any range
+that contains the indices `z ≤ β₁`. No admissibility is assumed: if one of the four triples is
+inadmissible, every summand vanishes. -/
+theorem sixJ_eq_mul_sum_racahSummand {a b c d e f α₁ α₂ α₃ α₄ β₁ β₂ β₃ N : ℕ}
+    (hα₁ : a + b + c = 2 * α₁) (hα₂ : a + e + f = 2 * α₂) (hα₃ : d + b + f = 2 * α₃)
+    (hα₄ : d + e + c = 2 * α₄) (hβ₁ : a + b + d + e = 2 * β₁) (hβ₂ : b + c + e + f = 2 * β₂)
+    (hβ₃ : c + a + f + d = 2 * β₃) (hN : β₁ < N) :
+    sixJ a b c d e f =
+      triangleCoefficient a b c * triangleCoefficient a e f * triangleCoefficient d b f *
+        triangleCoefficient d e c * ∑ z ∈ range N, racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
+  by_cases h : IsTriad a b c ∧ IsTriad a e f ∧ IsTriad d b f ∧ IsTriad d e c
+  · rw [sixJ_def, ite_eq_left h]
+    congr 1
+    have hz (z : ℕ) : (if z ≤ β₁ then sixJTerm a b c d e f z else 0) =
+        racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
+      have := ite_sixJTerm_eq_racahSummand a b c d e f z
+      simpa only [hα₁, hα₂, hα₃, hα₄, hβ₁, hβ₂, hβ₃, Nat.mul_div_cancel_left _ two_pos] using this
+    rw [hβ₁, Nat.mul_div_cancel_left _ two_pos, ← sum_congr rfl fun z _ ↦ hz z, ← sum_filter]
+    exact sum_congr (by ext z; simp only [mem_filter, mem_range]; omega) fun _ _ ↦ rfl
+  · rw [sixJ_eq_zero_of_not_isTriad h, sum_eq_zero, mul_zero]
+    exact fun z _ ↦ by_contra fun hz ↦
+      h (isTriad_of_racahSummand_ne_zero hα₁ hα₂ hα₃ hα₄ hβ₁ hβ₂ hβ₃ hz)
 
 /-! ### Symmetries -/
 

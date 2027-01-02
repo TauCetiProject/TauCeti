@@ -50,6 +50,7 @@ for a slab of larger degree also controls the cone with bound `h`.
   complete flag index times the volume of the defect cone in a degree slab is the volume of the
   slab.
 * `TauCeti.FrobeniusCycle.convex_defectCone`: the defect cone is convex.
+* `TauCeti.FrobeniusCycle.isClosed_defectCone`: the defect cone is closed.
 * `TauCeti.FrobeniusCycle.exists_mem_defectCone_sum_le` and
   `TauCeti.FrobeniusCycle.smul_add_mem_defectCone_inter_degreeSlab`: existence of an integral
   nonnegative shift vector in `T.defectCone a (-1)` of degree at most `P ^ (2 * (a + 1)) - 1`
@@ -220,6 +221,21 @@ theorem convex_defectCone (a : Fin k) (h : ℝ) : Convex ℝ (T.defectCone a h) 
   intro i b b' hb
   rw [dotProduct_add, dotProduct_smul, dotProduct_smul]
   exact convex_Iic (if b = a then h else 0) (hx i b b' hb) (hy i b b' hb) hs ht hst
+
+/-- The defect cone `T.defectCone a h` is closed in `Fin k × ZMod N → ℝ`, being a finite
+intersection of closed half-spaces. -/
+theorem isClosed_defectCone (a : Fin k) (h : ℝ) : IsClosed (T.defectCone a h) := by
+  let := T.neZero
+  have heq : T.defectCone a h =
+      ⋂ (i : ZMod N) (b : Fin k) (b' : Fin k) (_ : b.val + 1 = b'.val),
+        {β | T.defectWeight b b' i ⬝ᵥ β ≤ if b = a then h else 0} := by
+    ext β
+    simp [T.mem_defectCone]
+  rw [heq]
+  refine isClosed_iInter fun i ↦ isClosed_iInter fun b ↦ isClosed_iInter fun b' ↦
+    isClosed_iInter fun _ ↦ isClosed_le ?_ continuous_const
+  unfold dotProduct
+  fun_prop
 
 /-- The weight `(P ^ 2) ^ (a - b)` at `b ≤ a`, and `0` at `b > a`. Applying the step map to it
 (with an extra factor `P` at the odd letters) gives the vector of

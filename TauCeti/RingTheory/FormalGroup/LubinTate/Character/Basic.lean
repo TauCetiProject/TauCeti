@@ -94,7 +94,9 @@ private theorem exists_forall_apply_eq_aevalRoot (ψ : L →ₐ[O] L) :
       ψ s = (hf.isDistinguishedAt_iterate m).aevalRoot hs
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
   -- Choose a root `t m` of exact level `m + 1` and a scalar `a m` by which `ψ` acts on it.
-  choose t ht ht' using fun m ↦ exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
+  choose t ht ht' using fun m ↦
+    exists_aeval_iterate_succ_eq_zero_and_ne_zero
+      (by simpa using hπ.ne_zero) hπ.not_isUnit hf (hL (m + 1))
   choose a ha using fun m ↦ exists_aevalRoot_formalModule_act_eq hπ hf (ht m) (ht' m)
     (s := ψ (t m)) (by rw [aeval_algHom_apply, ht, map_zero])
   -- Then `ψ` acts as `[a m]_f` on all roots of level at most `m + 1`.
@@ -222,7 +224,8 @@ theorem character_mem_unitFiltration_iff {σ : Gal(L/K)} {m : ℕ} :
       FormalGroupHom.id_toPowerSeries, Polynomial.IsDistinguishedAt.aevalRoot_X]
   · obtain _ | m := m
     · simp
-    obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
+    obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero
+      (by simpa using hπ.ne_zero) hπ.not_isUnit hf (hL (m + 1))
     exact (character_mem_unitFiltration_iff_apply_eq_self hπ hf hL σ ht ht').mpr (h t ht)
 
 /-- Two automorphisms have the same Lubin–Tate character value exactly when they act equally on
@@ -319,7 +322,8 @@ theorem isOpen_comap_character_unitFiltration (m : ℕ) :
       Subgroup Gal(L/K)) : Set Gal(L/K)) := by
   obtain _ | m := m
   · simp
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero
+    (by simpa using hπ.ne_zero) hπ.not_isUnit hf (hL (m + 1))
   -- It is the stabilizer of `t`, which is integral over `K` as a root of a monic polynomial.
   have hint : IsIntegral K t := .tower_top (R := O)
     ⟨_, (hf.isMonicOfDegree_iterate _).monic, by rwa [← aeval_def]⟩
