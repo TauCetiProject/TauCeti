@@ -94,6 +94,18 @@ degree-`n` component of the `n`th syzygy. -/
 /-- The augmentation is the initial induced cover. -/
 @[simp] theorem resolution_π : (resolution G h).π = ((T 0).cover G).hom := (rfl)
 
+/-- As a graded module, the term in degree `n` is induced from the syzygy generators. -/
+@[simp] theorem resolution_termObj (n : ℕ) :
+    (resolution G h).termObj n = (T n).induced G := (rfl)
+
+/-- The graded differential is the next cover followed by the kernel inclusion. -/
+@[simp] theorem resolution_differential (n : ℕ) :
+    (resolution G h).differential n = differential G h n := (rfl)
+
+/-- The graded augmentation is the initial cover of the right augmentation module. -/
+@[simp] theorem resolution_augmentation :
+    (resolution G h).augmentation = (T 0).cover G := (rfl)
+
 /-- Each term is generated in its homological weight. -/
 theorem resolution_isLinear : (resolution G h).IsLinear :=
   GradedProjectiveResolution.isLinear_iff.2 fun n =>
