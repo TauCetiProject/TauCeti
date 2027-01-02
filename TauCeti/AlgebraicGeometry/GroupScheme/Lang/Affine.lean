@@ -120,19 +120,17 @@ private theorem IsLangSolution.comp_inclusion {y : WithConv (H →ₐ[k] K)} {A 
     IsLangSolution y hA (toConv (x.ofConv.comp (Subalgebra.inclusion hAB))) := by
   let := hA.hopfAlgebra
   let := hB.hopfAlgebra
-  have hmem (a : A) : hA.valBialgHom a ∈ B := by
-    rw [hA.valBialgHom_apply]
-    exact hAB a.property
-  let i : A →ₐc[k] B := hB.codRestrict hA.valBialgHom hmem
+  let i : A →ₐc[k] B := hA.inclusion hB hAB
   have hi : BialgHom.mapDomain i x = toConv (x.ofConv.comp (Subalgebra.inclusion hAB)) := by
     ext a
     have ha : i a = Subalgebra.inclusion hAB a := Subtype.ext <| by
-      rw [hB.coe_codRestrict_apply, hA.valBialgHom_apply, Subalgebra.coe_inclusion]
+      rw [hA.coe_inclusion_apply hB hAB, Subalgebra.coe_inclusion]
     rw [BialgHom.mapDomain_apply_apply, ha, ofConv_toConv, AlgHom.comp_apply]
   have hiB : BialgHom.mapDomain i (BialgHom.mapDomain hB.valBialgHom y) =
       BialgHom.mapDomain hA.valBialgHom y := by
     ext a
-    simp only [BialgHom.mapDomain_apply_apply, hB.valBialgHom_apply, i, hB.coe_codRestrict_apply]
+    simp only [BialgHom.mapDomain_apply_apply, hB.valBialgHom_apply, hA.valBialgHom_apply, i,
+      hA.coe_inclusion_apply hB hAB]
   rw [isLangSolution_iff] at hx ⊢
   rw [← hi, ← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, hx, hiB]
 
