@@ -216,30 +216,6 @@ section Inverse
 
 variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
   [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
-variable {T : X →L[𝕜] X} {lambda : 𝕜}
-
-/-- **The resolvent of the inverse.** If `U` is a two-sided inverse of `1 - lambda • T`, then
-`-T U` inverts `lambda • I - A` for the inverse `A` of `T`. -/
-theorem isResolventAt_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
-    {U : X →L[𝕜] X} (hU₁ : (1 - lambda • T) * U = 1) (hU₂ : U * (1 - lambda • T) = 1) :
-    LinearPMap.IsResolventAt ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse lambda (-(T * U)) := by
-  have hmem (y : X) : (-(T * U)) y ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain := by
-    rw [neg_apply, mul_apply_eq_comp, ← map_neg]
-    exact apply_mem_domain_inverse_toPMap_top T _
-  refine ⟨hmem, fun y => ?_, fun x => ?_⟩
-  · have hA : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨(-(T * U)) y, hmem y⟩ = -U y := by
-      simp_rw [neg_apply, mul_apply_eq_comp, ← map_neg]
-      exact inverse_toPMap_top_apply T hT _
-    have hy := congr($hU₁ y)
-    simp only [mul_apply_eq_comp, sub_apply, one_apply_eq_self, smul_apply] at hy
-    rw [hA, neg_apply, mul_apply_eq_comp, smul_neg, sub_neg_eq_add, neg_add_eq_sub, hy]
-  · obtain ⟨_, hx⟩ := x
-    obtain ⟨z, rfl⟩ := (mem_domain_inverse_toPMap_top_iff T).1 hx
-    have hz := congr($hU₂ z)
-    simp only [mul_apply_eq_comp, sub_apply, one_apply_eq_self, smul_apply] at hz
-    rw [inverse_toPMap_top_apply T hT, neg_apply, mul_apply_eq_comp, ← neg_sub, map_neg, map_neg,
-      neg_neg]
-    exact congr(T $hz)
 
 /-- **The resolvent set of the inverse.** `lambda` lies in the resolvent set of the inverse of an
 injective `T` exactly when `1 - lambda • T` is invertible. This is the change of parameter from the

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 
 /-!

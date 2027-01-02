@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Inverse
@@ -272,7 +273,8 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     A.negPow hA h s u = ((lam ^ (-(s : ℝ)) : ℝ) : ℂ) • (u : H) := by
   obtain hu0 | hu0 := eq_or_ne (u : H) 0
   · simp [hu0]
-  have hlam := nonneg_of_apply_eq_smul hpos hu0 hu
+  have hlam := nonneg_of_apply_eq_smul (lam := lam) hpos hu0
+    (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hu)
   have hG := greenOperator_nonneg hA h hpos
   have hGu : A.greenOperator hA h u = ((lam⁻¹ : ℝ) : ℂ) • (u : H) := by
     rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
@@ -655,7 +657,8 @@ theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
   have hneg : A.negPow hA h s (((lam ^ (s : ℝ) : ℝ) : ℂ) • (u : H)) = u := by
     obtain hu0 | hu0 := eq_or_ne (u : H) 0
     · simp [hu0]
-    have hlam := pos_of_apply_eq_smul hpos hker hu0 hu
+    have hlam := pos_of_apply_eq_smul (lam := lam) hpos hker hu0
+      (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hu)
     rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hu]
     simp [smul_smul, ← Real.rpow_add hlam]
   exact posPow_apply_of_negPow_apply_eq hpos hker hneg
