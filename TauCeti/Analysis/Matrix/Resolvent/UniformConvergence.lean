@@ -60,15 +60,6 @@ section Eigenvalues
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {M : Matrix n n 𝕜}
 
-/-- If a parameter `x` is at distance at least `δ` from the eigenvalues of a Hermitian matrix, a
-parameter within `η` of `x` is at distance at least `δ - η`. -/
-private theorem sub_le_norm_eigenvalues_sub (hM : M.IsHermitian) {x y : 𝕜} {η : ℝ}
-    (hx : ∀ j, δ ≤ ‖(hM.eigenvalues j : 𝕜) - x‖) (hxy : ‖y - x‖ ≤ η) (j : n) :
-    δ - η ≤ ‖(hM.eigenvalues j : 𝕜) - y‖ := by
-  have h := norm_add_le ((hM.eigenvalues j : 𝕜) - y) (y - x)
-  rw [sub_add_sub_cancel] at h
-  linarith [hx j]
-
 /-- The resolvent of a Hermitian matrix varies by at most `ε / 4` on a small enough neighbourhood of
 a parameter at distance at least `δ` from the eigenvalues. -/
 private theorem norm_inv_sub_smul_one_sub_le_div_four (hM : M.IsHermitian) {x y z : 𝕜} {ε : ℝ}
@@ -78,7 +69,7 @@ private theorem norm_inv_sub_smul_one_sub_le_div_four (hM : M.IsHermitian) {x y 
     ‖(M - y • 1)⁻¹ - (M - z • 1)⁻¹‖ ≤ ε / 4 := by
   rw [lt_min_iff] at hyx hzx
   have hz (j) : δ / 2 ≤ ‖(hM.eigenvalues j : 𝕜) - z‖ :=
-    (sub_half δ).symm.trans_le (sub_le_norm_eigenvalues_sub hM hx hzx.1.le j)
+    (sub_half δ).symm.trans_le (hM.sub_le_norm_eigenvalues_sub hx hzx.1.le j)
   refine (hM.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div hδ (half_pos hδ) hy hz).trans ?_
   have h := norm_sub_le_norm_sub_add_norm_sub y x z
   rw [norm_sub_rev x] at h
@@ -119,13 +110,13 @@ theorem eventually_forall_le_norm_eigenvalues_sub (hA : ∀ i, (A i).IsHermitian
         sub_pos.2 (inv_strictAnti₀ (by linarith) (by linarith))
       filter_upwards [hsep, hne z hzS, hop z hzS _ hgap] with i hsi hnei hoi j
       have hR := (hA i).l2_opNorm_inv_sub_smul_one_le_inv (by linarith : 0 < δ - η)
-        (sub_le_norm_eigenvalues_sub (hA i) (hsi x hx) ((mem_ball_iff_norm.1 hz).le.trans hrη))
+        ((hA i).sub_le_norm_eigenvalues_sub (hsi x hx) ((mem_ball_iff_norm.1 hz).le.trans hrη))
       refine (inv_le_inv₀ (norm_pos_iff.2 (sub_ne_zero.2 (hnei j))) (by linarith)).1 ?_
       linarith [hoi j]
     filter_upwards [prod_mem_prod hn (Metric.ball_mem_nhds x hr)] with p hp j
     have h := norm_sub_le_norm_sub_add_norm_sub (φ p.2) (φ x) (φ z)
     rw [norm_sub_rev (φ x)] at h
-    linarith [sub_le_norm_eigenvalues_sub (hB p.1) hp.1 h j, hrφ p.2 hp.2, hrφ z hz]
+    linarith [(hB p.1).sub_le_norm_eigenvalues_sub hp.1 h j, hrφ p.2 hp.2, hrφ z hz]
   exact hprod.curry.mono fun i hi z hz ↦ hi.self_of_nhdsSet z hz
 
 /-- **Uniform convergence of resolvents on compact sets.** Let `A i` and `B i` be Hermitian matrices

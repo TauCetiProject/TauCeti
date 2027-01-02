@@ -419,4 +419,34 @@ theorem isGevreyAsymp_zero_iff {s α β ρ : ℝ} (hs : 0 < s) {f : ℂ → E} :
     exact hK.trans ((mul_le_mul_of_nonneg_left (exp_neg_mul_le_factorial_rpow_mul hs hA N ζ.re)
       hK0).trans_eq (by ring))
 
+open scoped Real
+
+variable {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E}
+
+/-- **Rotation of the sector.** If `f` is Gevrey asymptotic to `∑ aₙ xⁿ`, `x = exp ζ`, then
+`f(e^{ic} x)` is Gevrey asymptotic of the same order to `∑ e^{inc} aₙ xⁿ` on the rotated sector. -/
+theorem IsGevreyAsymp.comp_add_ofReal_mul_I (h : IsGevreyAsymp s a f α β ρ) (c : ℝ) :
+    IsGevreyAsymp s (fun n ↦ cexp (n * (c * I)) • a n) (fun ζ ↦ f (ζ + c * I)) (α - c) (β - c)
+      ρ := by
+  have him (ζ : ℂ) : (ζ + c * I).im = ζ.im + c := by simp
+  have hre (ζ : ℂ) : (ζ + c * I).re = ζ.re := by simp
+  refine isGevreyAsymp_iff.2 ⟨h.differentiableOn.comp (by fun_prop) fun ζ hζ ↦ ?_,
+    fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  · obtain ⟨h1, h2, h3⟩ := mem_logSector.1 hζ
+    exact mem_logSector.2 ⟨by rwa [hre], by rw [him]; linarith, by rw [him]; linarith⟩
+  · obtain ⟨C, A, hCA⟩ := h.exists_bound (α' := α' + c) (β' := β' + c) (by linarith)
+      (by linarith) hρ' hρ
+    refine ⟨C, A, fun N ζ h1 h2 ↦ ?_⟩
+    have hb := hCA N (ζ + c * I) (by rwa [hre])
+      ⟨by rw [him]; linarith [h2.1], by rw [him]; linarith [h2.2]⟩
+    simpa only [mul_add, exp_add, mul_smul, hre] using hb
+
+/-- A turn about `x = 0`, `x = exp ζ`, moves the sector of a Gevrey asymptotic function but does not
+change the series. -/
+theorem IsGevreyAsymp.comp_sub_two_pi_mul_I (h : IsGevreyAsymp s a f α β ρ) :
+    IsGevreyAsymp s a (fun ζ ↦ f (ζ - 2 * π * I)) (α + 2 * π) (β + 2 * π) ρ := by
+  have hexp (n : ℕ) : cexp (-(n * (2 * π * I))) = 1 := by
+    rw [exp_neg, exp_nat_mul_two_pi_mul_I, inv_one]
+  simpa [hexp, sub_eq_add_neg] using h.comp_add_ofReal_mul_I (-(2 * π))
+
 end TauCeti

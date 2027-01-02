@@ -21,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -65,6 +66,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   under any ring homomorphism `f` is `B(J.comap f)`.
 * `TauCeti.map_upperTriangularCongruenceSubgroup_comap`: a surjective local homomorphism `f` maps
   `B(J.comap f)` onto `B(J)`.
+* `TauCeti.det_sub_one_mem_of_mem_upperUnitriangularCongruenceSubgroup`: the elements of `U(I)` have
+  determinant congruent to `1` modulo `I`.
 * `TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`: if `R ⧸ I` has prime
   characteristic `p`, the reduction of `U(I)` modulo `I` is a `p`-group.
 * `TauCeti.map_mem_upperUnitriangularCongruenceSubgroup`: a ring homomorphism `f` with
@@ -91,6 +94,10 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   the kernel of `GL_m(R) → GL_m(R ⧸ I)`.
 * `TauCeti.exists_eq_blockUnitriangular_mul_blockTriangular`: the factorization of the elements of
   `B(I)` along a labelling of the indices.
+* `TauCeti.exists_mem_leviSubgroup_val_eq_blockDiagonalPart`: the block diagonal part of an element
+  of `B(I)` lies in `B(I)`, for `I` in the Jacobson radical.
+* `TauCeti.exists_mem_leviSubgroup_mul_mul_inv_eq`: block diagonal matrices which are twisted
+  conjugate under `B(I)` are twisted conjugate under its block diagonal part.
 * `TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup`,
   `TauCeti.isUnit_diag_of_mem_upperTriangularCongruenceSubgroup`,
   `TauCeti.inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff`: every diagonal matrix of
@@ -191,6 +198,15 @@ theorem mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R} :
 theorem upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup :
     upperUnitriangularCongruenceSubgroup m I ≤ upperTriangularCongruenceSubgroup m I :=
   Subgroup.comap_mono UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
+
+/-- The determinant of a matrix which is upper unitriangular modulo `I` is congruent to `1`
+modulo `I`. -/
+theorem det_sub_one_mem_of_mem_upperUnitriangularCongruenceSubgroup {g : GL m R}
+    (hg : g ∈ upperUnitriangularCongruenceSubgroup m I) : (g : Matrix m m R).det - 1 ∈ I := by
+  have h := UpperUnitriangularGroup.mem_iff.mp (map_mem_upperUnitriangularGroup_iff.mpr hg)
+  rw [← Ideal.Quotient.mk_eq_one_iff_sub_mem, ← GeneralLinearGroup.val_det_apply,
+    ← GeneralLinearGroup.val_det_map, GeneralLinearGroup.val_det_apply]
+  exact h.det_eq_one
 
 /-- If `R ⧸ I` has prime characteristic `p`, the reduction modulo `I` of the upper-unitriangular
 congruence subgroup `U(I) ≤ GL_m(R)` is a `p`-group. -/
@@ -476,6 +492,62 @@ theorem isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.ja
     rw [← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨g, hg⟩]
     exact Units.isUnit _
 
+/-- If `I` lies in the Jacobson radical, then the block diagonal part of an element of the
+upper-triangular congruence subgroup modulo `I`, for any labelling `ν` of the indices, is again an
+element of this subgroup. -/
+theorem exists_mem_leviSubgroup_val_eq_blockDiagonalPart {α : Type*} [DecidableEq α]
+    (hI : I ≤ Ring.jacobson R) {g : GL m R} (hg : g ∈ upperTriangularCongruenceSubgroup m I)
+    (ν : m → α) :
+    ∃ d ∈ leviSubgroup ν R ⊓ upperTriangularCongruenceSubgroup m I,
+      d.val = g.val.blockDiagonalPart ν := by
+  obtain ⟨d, hdI, hd⟩ := exists_mem_upperTriangularCongruenceSubgroup_coe_eq hI
+    (M := g.val.blockDiagonalPart ν)
+    (fun i j hij ↦ by
+      rw [blockDiagonalPart_apply]
+      split_ifs
+      exacts [mem_upperTriangularCongruenceSubgroup_iff.1 hg hij, zero_mem I])
+    fun i ↦ by
+      rw [blockDiagonalPart_apply, ite_eq_left rfl]
+      exact isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hI hg i
+  exact ⟨d, ⟨(mem_leviSubgroup ν).2 fun i j hij ↦ by
+    rw [hd, blockDiagonalPart_apply, ite_eq_right hij], hdI⟩, hd⟩
+
+/-- **Conjugacy under the Levi part.** Let `I` be an ideal of `R` in the Jacobson radical, and let
+`B` be the image in `GL_m(S)` of the invertible matrices over `R` which are upper triangular modulo
+`I`. If two elements `a` and `a'` of a block diagonal Levi subgroup `M` are `σ`-conjugate by an
+element of `B`, then they are `σ`-conjugate by an element of `M ∩ B`. The labelling which defines
+`M` is arbitrary. -/
+theorem exists_mem_leviSubgroup_mul_mul_inv_eq {α S : Type*} [CommRing S] [Algebra R S]
+    {σ : S →+* S} {ν : m → α} (hI : I ≤ Ring.jacobson R) {g a a' : GL m S}
+    (hg : g ∈ (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map (algebraMap R S)))
+    (ha : a ∈ leviSubgroup ν S) (ha' : a' ∈ leviSubgroup ν S)
+    (h : g * a * (GeneralLinearGroup.map σ g)⁻¹ = a') :
+    ∃ d ∈ leviSubgroup ν S ⊓
+        (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map (algebraMap R S)),
+      d * a * (GeneralLinearGroup.map σ d)⁻¹ = a' := by
+  classical
+  obtain ⟨g, hg, rfl⟩ := hg
+  -- the element `d` is the block diagonal part of `g`
+  obtain ⟨d, ⟨hdν, hdI⟩, hd⟩ := exists_mem_leviSubgroup_val_eq_blockDiagonalPart hI hg ν
+  refine ⟨GeneralLinearGroup.map (algebraMap R S) d,
+    ⟨map_mem_leviSubgroup _ hdν, Subgroup.mem_map_of_mem _ hdI⟩, ?_⟩
+  rw [mul_inv_eq_iff_eq_mul] at h ⊢
+  have hdS : (GeneralLinearGroup.map (algebraMap R S) d).val =
+      (GeneralLinearGroup.map (algebraMap R S) g).val.blockDiagonalPart ν := by
+    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply, hd,
+      blockDiagonalPart_map _ _ (map_zero _)]
+  have hσd : (GeneralLinearGroup.map σ (GeneralLinearGroup.map (algebraMap R S) d)).val =
+      (GeneralLinearGroup.map σ (GeneralLinearGroup.map (algebraMap R S) g)).val.blockDiagonalPart
+        ν := by
+    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply σ, hdS,
+      blockDiagonalPart_map _ _ (map_zero _)]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, hdS, hσd,
+    ← blockDiagonalPart_mul_of_blockDiagonalPart_eq_right
+      (blockDiagonalPart_eq_of_mem_leviSubgroup ν ha),
+    ← blockDiagonalPart_mul_of_blockDiagonalPart_eq_left
+      (blockDiagonalPart_eq_of_mem_leviSubgroup ν ha'), ← Units.val_mul, h, Units.val_mul]
+
 open OrderDual in
 /-- **The Iwahori factorization along a labelling of the indices.** Let `I` lie in the Jacobson
 radical, let `g` be an element of the upper-triangular congruence subgroup modulo `I`, and let `ν`
@@ -576,6 +648,14 @@ theorem scalar_mem_upperTriangularCongruenceSubgroup (u : Rˣ) :
     GeneralLinearGroup.scalar m u ∈ upperTriangularCongruenceSubgroup m I := by
   rw [← diagGL_const]
   exact diagGL_mem_upperTriangularCongruenceSubgroup _
+
+variable (m I) in
+/-- The upper-triangular congruence subgroup contains the centre of `GL_m(R)`. -/
+theorem center_le_upperTriangularCongruenceSubgroup :
+    Subgroup.center (GL m R) ≤ upperTriangularCongruenceSubgroup m I := by
+  rw [GeneralLinearGroup.center_eq_range_scalar]
+  rintro _ ⟨u, rfl⟩
+  exact scalar_mem_upperTriangularCongruenceSubgroup u
 
 /-- The diagonal of a scalar matrix modulo `I` is constant at the reduced unit. -/
 @[simp]

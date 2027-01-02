@@ -35,6 +35,8 @@ For the standard lattice `Bᶥ ⊆ Kᶥ` and an ideal `I` of `B`, the reduction 
   quotient of the base changes of `Λ'` and `Λ`.
 * `TauCeti.ProjectiveLattice.relQuotientAwayNatCastBaseChangeEquiv`: the same for lattices in
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
+* `TauCeti.ProjectiveLattice.lTensor_mkQ_eq_zero_iff`: the kernel of `B' ⊗ Λ' → B' ⊗ (Λ' ⧸ Λ)`
+  corresponds to the base change of `Λ`.
 * `TauCeti.ProjectiveLattice.standardQuotientEquiv`: the reduction of the standard lattice modulo an
   ideal `I` is `(B ⧸ I)ᶥ`.
 * `TauCeti.ProjectiveLattice.toPiRelQuotient`: the diagonal map `F → ∏ i, L ⧸ Λ i` for `F ≤ L`,
@@ -391,6 +393,39 @@ theorem relQuotientAwayNatCastBaseChangeEquiv_tmul_mk
     relQuotientBaseChangeEquiv_tmul_mk, relQuotientEquivOfEq_mk]
   refine congrArg _ (Subtype.ext (congrArg (b • ·) (funext fun i ↦ ?_)))
   simp [RingHom.algebraMap_toAlgebra]
+
+/-- The comparison sends the class of `z ∈ B' ⊗ Λ'` to the class of its image in `B'[1/n]^ι`. -/
+@[simp]
+theorem relQuotientAwayNatCastBaseChangeEquiv_lTensor_mkQ
+    {Λ Λ' : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (h : Λ ≤ Λ') :
+    letI := f.toAlgebra
+    ∀ z : B' ⊗[B] Λ'.toSubmodule,
+      relQuotientAwayNatCastBaseChangeEquiv f h ((Submodule.mkQ _).lTensor B' z) =
+        Submodule.Quotient.mk (Λ'.awayNatCastBaseChangeEquiv f z) := by
+  let := f.toAlgebra
+  intro z
+  induction z with
+  | add z w hz hw => simp only [map_add, hz, hw, Submodule.Quotient.mk_add]
+  | tmul b x =>
+    rw [LinearMap.lTensor_tmul, Submodule.mkQ_apply, relQuotientAwayNatCastBaseChangeEquiv_tmul_mk]
+    exact congrArg _ (Subtype.ext (Λ'.awayNatCastBaseChangeEquiv_tmul f b x).symm)
+
+/-- For `Λ ≤ Λ'`, an element of `B' ⊗ Λ'` has class zero in `B' ⊗ (Λ' ⧸ Λ)` exactly when its image
+in `B'[1/n]^ι` lies in the base change of `Λ`. -/
+theorem lTensor_mkQ_eq_zero_iff
+    {Λ Λ' : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (h : Λ ≤ Λ') :
+    letI := f.toAlgebra
+    ∀ {z : B' ⊗[B] Λ'.toSubmodule},
+      (Submodule.mkQ (Λ.toSubmodule.comap Λ'.toSubmodule.subtype)).lTensor B' z = 0 ↔
+        (Λ'.awayNatCastBaseChangeEquiv f z : ι → Localization.Away (n : B')) ∈
+          (Λ.awayNatCastBaseChange f).toSubmodule := by
+  let := f.toAlgebra
+  intro z
+  rw [← (relQuotientAwayNatCastBaseChangeEquiv f h).map_eq_zero_iff,
+    relQuotientAwayNatCastBaseChangeEquiv_lTensor_mkQ, Submodule.Quotient.mk_eq_zero,
+    Submodule.mem_comap, Submodule.subtype_apply]
 
 /-- For a lattice `F ≤ L` and finitely many lattices `Λ i ≤ L` in `B[1/n]^ι`, the cokernel of the
 diagonal map `F → ∏ i, L ⧸ Λ i` commutes with base change along a ring map `f : B →+* B'`. This is

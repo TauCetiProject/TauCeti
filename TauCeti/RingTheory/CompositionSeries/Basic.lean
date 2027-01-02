@@ -27,9 +27,9 @@ of subquotients `LinearMap.mapSubquotientEquivOfInjective`, respectively
 
 Taking `f` to be a linear equivalence, this is what makes an invariant read off a composition
 series an invariant of the isomorphism class of the ambient module; the Jordan-Hölder
-multiplicities of `TauCeti.RingTheory.CompositionSeries.Multiplicity` are the consumer this was
-written for, and `TauCeti.RingTheory.CompositionSeries.Additivity` is the consumer that needs the
-two one-sided forms, for the inclusion of a submodule and the projection onto a quotient.
+multiplicities of `TauCeti.RingTheory.CompositionSeries.Multiplicity.Basic` are the consumer this
+was written for, and `TauCeti.RingTheory.CompositionSeries.Additivity` is the consumer that needs
+the two one-sided forms, for the inclusion of a submodule and the projection onto a quotient.
 
 ## Main definitions
 
