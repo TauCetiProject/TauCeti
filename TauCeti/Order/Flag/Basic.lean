@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Order.Interval.Set.OrderIso
 import Mathlib.Order.LatticeIntervals
+import TauCeti.Order.Hom.Set
 
 /-!
 # Flags through a given element
@@ -29,6 +30,7 @@ pairs of a flag of `[a, u]` and a flag of `[u, b]`.
 * `Flag.natCard_subtype_mem_Icc`: the number of flags of `[a, b]` through `u` is the product of the
   numbers of flags of `[a, u]` and of `[u, b]`.
 * `WCovBy.natCard_flag_Icc`: if `a ⩿ b`, then `[a, b]` has exactly one flag.
+* `OrderIso.natCard_flag_Icc`: an order isomorphism preserves the number of flags of an interval.
 
 ## References
 
@@ -202,3 +204,11 @@ theorem WCovBy.natCard_flag_Icc {α : Type*} [Preorder α] {a b : α} (h : a ⩿
       exact h.2 (x.property.1.lt_of_not_ge hxa) (x.property.2.lt_of_not_ge hbx)
   have : Subsingleton (Flag (Icc a b)) := ⟨fun F G ↦ SetLike.ext fun x ↦ by simp [key]⟩
   exact Nat.card_unique
+
+/-- An order isomorphism preserves the number of flags of a closed interval. -/
+theorem OrderIso.natCard_flag_Icc {P Q : Type*} [Preorder P] [Preorder Q] (e : P ≃o Q)
+    (a b : P) :
+    Nat.card (Flag (Set.Icc (e a) (e b))) = Nat.card (Flag (Set.Icc a b)) := by
+  let eI : Set.Icc a b ≃o Set.Icc (e a) (e b) :=
+    e.subtypeEquiv fun x => by simp only [Set.mem_Icc, e.le_iff_le]
+  rw [← Nat.card_congr (Flag.map eI)]

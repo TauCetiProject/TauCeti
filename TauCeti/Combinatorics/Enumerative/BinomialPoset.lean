@@ -58,6 +58,7 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
   `ℕ`-graded posets.
 * `TauCeti.isBinomialPoset_prod_finset`: the product of the finite subsets of two types whose
   disjoint sum is infinite is a binomial poset with factorial function `n ↦ n!`.
+* `Finset.natCard_flag_Icc`: an interval `[s, t]` of finite subsets has `(#t - #s)!` flags.
 * `Finset.natCard_flag_Icc_eq_two`: a length-two interval of finite subsets has two flags.
 
 ## References
@@ -280,22 +281,62 @@ theorem isBinomialPoset_nat : IsBinomialPoset ℕ fun _ ↦ 1 where
   infinite_chain := ⟨RelEmbedding.refl _⟩
   card_flag _ _ _ := Nat.card_unique
 
+end TauCeti
+
+namespace Finset
+
+/-- Every interval `[s, t]` of finite subsets of a type has `(#t - #s)!` flags. -/
+theorem natCard_flag_Icc {α : Type*} {s t : Finset α} (hst : s ≤ t) :
+    Nat.card (Flag (Set.Icc s t)) = (#t - #s).factorial := by
+  classical
+  suffices ∀ n (s t : Finset α), #t - #s = n → s ≤ t →
+      Nat.card (Flag (Set.Icc s t)) = n.factorial by
+    exact this _ s t rfl hst
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro s t hn hst
+    obtain rfl | hlt := hst.eq_or_lt
+    · have hn0 : n = 0 := by simpa using hn.symm
+      subst n
+      rw [(WCovBy.refl s).natCard_flag_Icc, Nat.sub_self, Nat.factorial_zero]
+    · have hcard_lt : #s < #t := Finset.card_lt_card hlt
+      have hpos : 0 < n := by rw [← hn]; exact Nat.sub_pos_of_lt hcard_lt
+      have hgrade_lt : grade ℕ s < grade ℕ t := by
+        simpa only [Finset.grade_eq] using hcard_lt
+      rw [hst.natCard_flag_Icc_eq_sum_covBy hgrade_lt]
+      have hcard : #{u ∈ Finset.Icc s t | s ⋖ u} = n := by
+        have hisfilter : {u ∈ Finset.Icc s t | s ⋖ u} =
+            {u ∈ Finset.Icc s t | #u = #s + 1} := by
+          refine Finset.filter_congr fun u hu => ?_
+          rw [(Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one, Finset.grade_eq, Finset.grade_eq]
+        rw [hisfilter, Finset.card_filter_Icc_card_eq hst (n := #s + 1) (Nat.le_succ _),
+          Nat.add_sub_cancel_left, Nat.choose_one_right, ← hn]
+      have hterm : ∀ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
+          Nat.card (Flag (Set.Icc u t)) = (n - 1).factorial := by
+        intro u hu
+        obtain ⟨huIcc, hsu⟩ := Finset.mem_filter.1 hu
+        have hut := (Finset.mem_Icc.1 huIcc).2
+        have hucard : #u = #s + 1 := by
+          have := hsu.grade_eq_add_one
+          simpa only [Finset.grade_eq] using this
+        have hsub : #t - #u = n - 1 := by omega
+        rw [ih (#t - #u) (by omega) u t rfl hut, hsub]
+      rw [Finset.sum_const_nat hterm, hcard, Nat.mul_factorial_pred hpos.ne']
+
+end Finset
+
+namespace TauCeti
+
 /-- The finite subsets of an infinite type form a binomial poset, in which an interval of length `n`
 has `n!` maximal chains. -/
 theorem isBinomialPoset_finset (α : Type*) [DecidableEq α] [Infinite α] :
-    IsBinomialPoset (Finset α) Nat.factorial := by
-  classical
-  refine isBinomialPoset_iff_card_atoms_mul.2 ⟨⟨(OrderEmbedding.ofStrictMono range
-    strictMono_range).trans (mapEmbedding (Infinite.natEmbedding α))⟩, Nat.factorial_zero,
-    fun s t hst ↦ ?_⟩
-  -- The elements of `[s, t]` covering `s` are those of grade `#s + 1`.
-  have hfilter : {u ∈ Icc s t | s ⋖ u} = {u ∈ Icc s t | #u = #s + 1} := by
-    refine filter_congr fun u hu ↦ ?_
-    rw [(mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one, Finset.grade_eq, Finset.grade_eq]
-  rw [hfilter, Finset.card_filter_Icc_card_eq hst.le (Nat.le_add_right _ 1),
-    Nat.add_sub_cancel_left, Nat.choose_one_right]
-  simp only [Finset.grade_eq]
-  exact Nat.mul_factorial_pred (Nat.sub_pos_of_lt (card_lt_card hst)).ne'
+    IsBinomialPoset (Finset α) Nat.factorial where
+  infinite_chain := ⟨(OrderEmbedding.ofStrictMono range
+    strictMono_range).trans (mapEmbedding (Infinite.natEmbedding α))⟩
+  card_flag s t hst := by
+    rw [Finset.natCard_flag_Icc hst]
+    simp only [Finset.grade_eq]
 
 /-- For `k ≠ 0`, the Veronese subposet `P^(k)` of a binomial poset with factorial function `B` is a
 binomial poset with factorial function `n ↦ B (k * n) / B k ^ n`. -/
@@ -345,12 +386,9 @@ theorem isBinomialPoset {P Q : Type*} [PartialOrder P] [PartialOrder Q] [OrderBo
     obtain ⟨f⟩ := h.infinite_chain
     exact ⟨f.trans e.toOrderEmbedding⟩
   card_flag s t hst := by
-    classical
-    let eI : Set.Icc (e.symm s) (e.symm t) ≃o Set.Icc s t :=
-      e.subtypeEquiv fun x => by
-        simp only [Set.mem_Icc, e.symm_apply_le, e.le_symm_apply]
     have hst' : e.symm s ≤ e.symm t := e.symm.monotone hst
-    rw [← Nat.card_congr (Flag.map eI), h.card_flag (e.symm s) (e.symm t) hst']
+    rw [← OrderIso.natCard_flag_Icc e.symm s t,
+      h.card_flag (e.symm s) (e.symm t) hst']
     congr 1
     rw [e.symm.grade_apply, e.symm.grade_apply]
 
@@ -375,15 +413,9 @@ chains through the two sets of size `#s + 1` in the interval. -/
 theorem natCard_flag_Icc_eq_two {α : Type*} {s t : Finset α}
     (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
     Nat.card (Flag (Set.Icc s t)) = 2 := by
-  classical
-  rw [hst.natCard_flag_Icc_eq_card_filter_grade hgrade]
+  rw [Finset.natCard_flag_Icc hst]
   have ht : #t = #s + 2 := by simpa only [Finset.grade_eq] using hgrade
-  have hfilter : {u ∈ Finset.Icc s t | grade ℕ u = grade ℕ s + 1} =
-      {u ∈ Finset.Icc s t | #u = #s + 1} := by
-    refine Finset.filter_congr fun u _ ↦ ?_
-    simp only [Finset.grade_eq]
-  rw [hfilter, Finset.card_filter_Icc_card_eq hst (n := #s + 1) (Nat.le_succ _),
-    ht, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
+  rw [ht, Nat.add_sub_cancel_left]
   decide
 
 end Finset

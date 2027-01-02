@@ -41,16 +41,13 @@ theorem IsBinomialPoset.segreProduct {P Q : Type*} [PartialOrder P] [PartialOrde
     [OrderBot Q] [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [GradeMinOrder ℕ P]
     [GradeMinOrder ℕ Q] [LocallyFiniteOrder (SegreProduct P Q)] {B C : ℕ → ℕ}
     (hP : IsBinomialPoset P B) (hQ : IsBinomialPoset Q C) :
-    IsBinomialPoset (SegreProduct P Q) fun n ↦ B n * C n := by
-  classical
-  refine isBinomialPoset_iff_card_atoms_mul.2
-    ⟨SegreProduct.nonempty_nat_orderEmbedding hP.infinite_chain hQ.infinite_chain,
-      by simp [hP.factorial_zero, hQ.factorial_zero], fun s t hst ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := SegreProduct.lt_iff.1 hst
-  have hB := hP.card_atoms_mul h₁
-  have hC := hQ.card_atoms_mul h₂
-  simp only [← SegreProduct.grade_eq_fst, ← SegreProduct.grade_eq_snd] at hB hC
-  rw [SegreProduct.card_filter_covBy_Icc, mul_mul_mul_comm, hB, hC]
+    IsBinomialPoset (SegreProduct P Q) fun n ↦ B n * C n where
+  infinite_chain := SegreProduct.nonempty_nat_orderEmbedding hP.infinite_chain hQ.infinite_chain
+  card_flag s t hst := by
+    rw [SegreProduct.natCard_flag_Icc_eq_mul hst,
+      hP.card_flag (s : P × Q).1 (t : P × Q).1 (SegreProduct.le_iff.1 hst).1,
+      hQ.card_flag (s : P × Q).2 (t : P × Q).2 (SegreProduct.le_iff.1 hst).2]
+    simp only [← SegreProduct.grade_eq_fst, ← SegreProduct.grade_eq_snd]
 
 /-- The pairs `(S, T)` of finite subsets of two infinite types with `#S = #T` form a binomial poset,
 in which an interval of length `n` has `(n!)²` maximal chains. -/

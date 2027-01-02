@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Grade
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Order.Flag.Grade
 
 /-!
@@ -31,8 +32,8 @@ is again binomial, whereas their product `P × Q`, graded by the sum of the grad
   each of `x ≤ y`, `x < y` and `x ⋖ y` holds in `P ∗ Q` exactly when it holds in both components.
 * `TauCeti.SegreProduct.card_filter_covBy_Icc`: the elements of an interval covering its bottom are
   the pairs of elements of the component intervals covering the corresponding components.
-* `TauCeti.SegreProduct.natCard_flag_Icc_eq_mul`: an interval of length two in `P ∗ Q` has as many
-  flags as the product of the numbers of flags of its two component intervals.
+* `TauCeti.SegreProduct.natCard_flag_Icc_eq_mul`: an interval in `P ∗ Q` has as many flags as the
+  product of the numbers of flags of its two component intervals.
 * `TauCeti.SegreProduct.nonempty_nat_orderEmbedding`: if `P` and `Q` contain infinite ascending
   chains, then so does `P ∗ Q`.
 * `TauCeti.segreProductNatOrderIso`: for a `ℕ`-graded partial order `P`, the Segre product `P ∗ ℕ`
@@ -116,11 +117,13 @@ theorem covBy_iff {x y : SegreProduct P Q} :
   rw [← grade_eq_snd, ← grade_eq_snd] at h₂
   rw [h₀, h₁, h₂, lt_iff, and_and_and_comm, and_self]
 
-open scoped Classical in
 /-- In the Segre product `P ∗ Q`, the elements of an interval `[s, t]` covering `s` are the pairs of
 elements of the component intervals covering the corresponding components of `s`. -/
 theorem card_filter_covBy_Icc [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
-    [LocallyFiniteOrder (SegreProduct P Q)] (s t : SegreProduct P Q) :
+    [LocallyFiniteOrder (SegreProduct P Q)] (s t : SegreProduct P Q)
+    [DecidablePred (s ⋖ ·)]
+    [DecidablePred ((s : P × Q).1 ⋖ ·)]
+    [DecidablePred ((s : P × Q).2 ⋖ ·)] :
     #{u ∈ Finset.Icc s t | s ⋖ u} =
       #{u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 | (s : P × Q).1 ⋖ u} *
         #{v ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 | (s : P × Q).2 ⋖ v} := by
@@ -137,43 +140,103 @@ theorem card_filter_covBy_Icc [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
   simp only [Finset.mem_product, Finset.mem_filter] at hu
   rw [hu.1.2.grade_eq_add_one, hu.2.2.grade_eq_add_one, s.property]
 
-open scoped Classical in
-/-- A length-two interval `[s, t]` of the Segre product `P ∗ Q` has as many flags as the product of
-the numbers of flags of the two component intervals. -/
+private theorem sum_filter_covBy_Icc_mul [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
+    [LocallyFiniteOrder (SegreProduct P Q)]
+    (s t : SegreProduct P Q) (f : P → ℕ) (g : Q → ℕ)
+    [DecidablePred (s ⋖ ·)]
+    [DecidablePred ((s : P × Q).1 ⋖ ·)]
+    [DecidablePred ((s : P × Q).2 ⋖ ·)] :
+    (∑ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
+        f ((u : P × Q).1) * g ((u : P × Q).2)) =
+      (∑ u ∈ (Finset.Icc (s : P × Q).1 (t : P × Q).1).filter
+          (fun u => (s : P × Q).1 ⋖ u), f u) *
+        (∑ v ∈ (Finset.Icc (s : P × Q).2 (t : P × Q).2).filter
+          (fun v => (s : P × Q).2 ⋖ v), g v) := by
+  classical
+  have h : (∑ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
+        f ((u : P × Q).1) * g ((u : P × Q).2)) =
+      ∑ p ∈ (Finset.Icc (s : P × Q).1 (t : P × Q).1).filter
+          (fun u => (s : P × Q).1 ⋖ u) ×ˢ
+        (Finset.Icc (s : P × Q).2 (t : P × Q).2).filter
+          (fun v => (s : P × Q).2 ⋖ v), f p.1 * g p.2 := by
+    refine Finset.sum_bij (fun (u : SegreProduct P Q) _ => ((u : P × Q).1, (u : P × Q).2))
+      ?_ ?_ ?_ ?_
+    · intro u hu
+      obtain ⟨huIcc, hcov⟩ := Finset.mem_filter.1 hu
+      obtain ⟨hsu, hut⟩ := Finset.mem_Icc.1 huIcc
+      have hsu₁ := (SegreProduct.le_iff.1 hsu).1
+      have hsu₂ := (SegreProduct.le_iff.1 hsu).2
+      have hut₁ := (SegreProduct.le_iff.1 hut).1
+      have hut₂ := (SegreProduct.le_iff.1 hut).2
+      have hcov₁ := (SegreProduct.covBy_iff.1 hcov).1
+      have hcov₂ := (SegreProduct.covBy_iff.1 hcov).2
+      exact Finset.mem_product.2
+        ⟨Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hsu₁, hut₁⟩, hcov₁⟩,
+          Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hsu₂, hut₂⟩, hcov₂⟩⟩
+    · intro u _ v _ huv
+      exact Subtype.ext (Prod.ext (congrArg Prod.fst huv) (congrArg Prod.snd huv))
+    · intro p hp
+      obtain ⟨hp1, hp2⟩ := Finset.mem_product.1 hp
+      obtain ⟨hp1Icc, hp1cov⟩ := Finset.mem_filter.1 hp1
+      obtain ⟨hp2Icc, hp2cov⟩ := Finset.mem_filter.1 hp2
+      have hgrade_eq : grade ℕ p.1 = grade ℕ p.2 := by
+        rw [hp1cov.grade_eq_add_one, hp2cov.grade_eq_add_one, s.property]
+      have hp1le := Finset.mem_Icc.1 hp1Icc
+      have hp2le := Finset.mem_Icc.1 hp2Icc
+      refine ⟨⟨p, hgrade_eq⟩,
+        Finset.mem_filter.2 ⟨Finset.mem_Icc.2
+          ⟨SegreProduct.le_iff.2 ⟨hp1le.1, hp2le.1⟩,
+            SegreProduct.le_iff.2 ⟨hp1le.2, hp2le.2⟩⟩,
+          SegreProduct.covBy_iff.2 ⟨hp1cov, hp2cov⟩⟩, rfl⟩
+    · intro u _
+      rfl
+  rw [h, Finset.sum_product, Finset.sum_mul_sum]
+
+/-- An interval `[s, t]` of the Segre product `P ∗ Q` has as many flags as the product of the
+numbers of flags of the two component intervals. -/
 theorem natCard_flag_Icc_eq_mul [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
-    {s t : SegreProduct P Q}
-    (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
+    {s t : SegreProduct P Q} (hst : s ≤ t) :
     Nat.card (Flag (Set.Icc s t)) =
       Nat.card (Flag (Set.Icc (s : P × Q).1 (t : P × Q).1)) *
         Nat.card (Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) := by
   classical
-  have hst₁ : (s : P × Q).1 ≤ (t : P × Q).1 := (SegreProduct.le_iff.1 hst).1
-  have hst₂ : (s : P × Q).2 ≤ (t : P × Q).2 := (SegreProduct.le_iff.1 hst).2
-  have hgr₁ : grade ℕ (t : P × Q).1 = grade ℕ (s : P × Q).1 + 2 := by
-    simpa only [SegreProduct.grade_eq_fst] using hgrade
-  have hgr₂ : grade ℕ (t : P × Q).2 = grade ℕ (s : P × Q).2 + 2 := by
-    simpa only [SegreProduct.grade_eq_snd] using hgrade
-  have hcover : #{u ∈ Finset.Icc s t | grade ℕ u = grade ℕ s + 1} =
-      #{u ∈ Finset.Icc s t | s ⋖ u} := by
-    congr 1
-    exact Finset.filter_congr fun u hu =>
-      ((Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one).symm
-  have hcover₁ : #{u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 |
-        grade ℕ u = grade ℕ (s : P × Q).1 + 1} =
-      #{u ∈ Finset.Icc (s : P × Q).1 (t : P × Q).1 | (s : P × Q).1 ⋖ u} := by
-    congr 1
-    exact Finset.filter_congr fun u hu =>
-      ((Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one).symm
-  have hcover₂ : #{u ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 |
-        grade ℕ u = grade ℕ (s : P × Q).2 + 1} =
-      #{u ∈ Finset.Icc (s : P × Q).2 (t : P × Q).2 | (s : P × Q).2 ⋖ u} := by
-    congr 1
-    exact Finset.filter_congr fun u hu =>
-      ((Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one).symm
-  rw [hst.natCard_flag_Icc_eq_card_filter_grade hgrade,
-    hst₁.natCard_flag_Icc_eq_card_filter_grade hgr₁,
-    hst₂.natCard_flag_Icc_eq_card_filter_grade hgr₂,
-    hcover, card_filter_covBy_Icc, hcover₁, hcover₂]
+  suffices ∀ n (s t : SegreProduct P Q), grade ℕ t - grade ℕ s = n → s ≤ t →
+      Nat.card (Flag (Set.Icc s t)) =
+        Nat.card (Flag (Set.Icc (s : P × Q).1 (t : P × Q).1)) *
+          Nat.card (Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) by
+    exact this _ s t rfl hst
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro s t hn hst
+    obtain rfl | hlt := hst.eq_or_lt
+    · rw [(WCovBy.refl s).natCard_flag_Icc,
+        (WCovBy.refl ((s : P × Q).1)).natCard_flag_Icc,
+        (WCovBy.refl ((s : P × Q).2)).natCard_flag_Icc, mul_one]
+    · have hgrade_lt : grade ℕ s < grade ℕ t := grade_strictMono hlt
+      have hst₁ : (s : P × Q).1 ≤ (t : P × Q).1 := (SegreProduct.le_iff.1 hst).1
+      have hst₂ : (s : P × Q).2 ≤ (t : P × Q).2 := (SegreProduct.le_iff.1 hst).2
+      have hgrade_lt₁ : grade ℕ (s : P × Q).1 < grade ℕ (t : P × Q).1 := by
+        simpa only [SegreProduct.grade_eq_fst] using hgrade_lt
+      have hgrade_lt₂ : grade ℕ (s : P × Q).2 < grade ℕ (t : P × Q).2 := by
+        simpa only [SegreProduct.grade_eq_snd] using hgrade_lt
+      rw [hst.natCard_flag_Icc_eq_sum_covBy hgrade_lt,
+        hst₁.natCard_flag_Icc_eq_sum_covBy hgrade_lt₁,
+        hst₂.natCard_flag_Icc_eq_sum_covBy hgrade_lt₂]
+      have hterm : ∀ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
+          Nat.card (Flag (Set.Icc u t)) =
+          Nat.card (Flag (Set.Icc ((u : P × Q).1) (t : P × Q).1)) *
+            Nat.card (Flag (Set.Icc ((u : P × Q).2) (t : P × Q).2)) := by
+        intro u hu
+        obtain ⟨huIcc, hsu⟩ := Finset.mem_filter.1 hu
+        have hut := (Finset.mem_Icc.1 huIcc).2
+        have hgu : grade ℕ u = grade ℕ s + 1 := hsu.grade_eq_add_one
+        have hsub : grade ℕ t - grade ℕ u < n := by omega
+        exact ih (grade ℕ t - grade ℕ u) hsub u t rfl hut
+      rw [Finset.sum_congr rfl hterm]
+      exact sum_filter_covBy_Icc_mul s t
+        (fun u => Nat.card (Flag (Set.Icc u (t : P × Q).1)))
+        (fun v => Nat.card (Flag (Set.Icc v (t : P × Q).2)))
 
 /-- If `P` and `Q` contain infinite ascending chains, then so does their Segre product. -/
 theorem nonempty_nat_orderEmbedding (hP : Nonempty (ℕ ↪o P)) (hQ : Nonempty (ℕ ↪o Q)) :
@@ -213,9 +276,6 @@ end SegreProduct
 
 /-- For a `ℕ`-graded partial order `P`, the order isomorphism from the Segre product `P ∗ ℕ` to `P`
 sending `(p, n)` to `p`, with inverse `p ↦ (p, grade ℕ p)`. -/
--- `@[expose]` is forced by the exported `rfl`-unfold evaluation lemmas below: public theorems
--- proved by unfolding the body require the body to be exposed.
-@[expose]
 def segreProductNatOrderIso (P : Type*) [PartialOrder P] [GradeOrder ℕ P] :
     SegreProduct P ℕ ≃o P :=
   { toFun := fun x => x.val.1
@@ -243,12 +303,12 @@ def segreProductNatOrderIso (P : Type*) [PartialOrder P] [GradeOrder ℕ P] :
 theorem segreProductNatOrderIso_apply {P : Type*} [PartialOrder P] [GradeOrder ℕ P]
     (x : SegreProduct P ℕ) :
     segreProductNatOrderIso P x = x.val.1 :=
-  rfl
+  (rfl)
 
 /-- The inverse of the order isomorphism `P ∗ ℕ ≃o P` sends `p` to `(p, grade ℕ p)`. -/
 @[simp]
 theorem segreProductNatOrderIso_symm_apply {P : Type*} [PartialOrder P] [GradeOrder ℕ P] (p : P) :
     (segreProductNatOrderIso P).symm p = ⟨(p, grade ℕ p), by simp⟩ :=
-  rfl
+  (rfl)
 
 end TauCeti

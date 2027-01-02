@@ -24,8 +24,10 @@ products and the failures of the binomial hypotheses that motivate them.
   on the second.
 * The product order on `Finset α × Finset β` is not binomial with factorial function
   `n ↦ (n!) ^ 2`, whereas `isBinomialPoset_prod_finset` gives it factorial function `n ↦ n!`: an
-  interval of length `2` has `2` maximal chains, whereas every `2`-interval of
-  `Finset α ∗ Finset β` has `4`.
+  interval of length `n` has `n!` maximal chains (`natCard_flag_Icc_prod_finset`), whereas every
+  interval of length `n` of `Finset α ∗ Finset β` has `(n!) ^ 2`
+  (`natCard_flag_Icc_segreProduct_finset`); in particular the length-two intervals have `2` and
+  `4` maximal chains.
 * `TauCeti.DisjointChainsPoset`, with a least element below disjoint finite chains of every length,
   has elements of every grade and only chain intervals, but no infinite chain. It therefore shows
   that having elements of every grade cannot replace the infinite-chain condition in the definition
@@ -274,22 +276,50 @@ theorem not_isBinomialPoset_prod_finset_factorial_sq (α β : Type*) [DecidableE
     obtain ⟨f⟩ := hs.infinite_chain
     exact not_injective_infinite_finite f f.injective
 
+/-- In the product order on `Finset α × Finset β`, every interval `[s, t]` has
+`(grade ℕ t - grade ℕ s)!` maximal chains. -/
+theorem natCard_flag_Icc_prod_finset (α β : Type*)
+    {s t : Finset α × Finset β} (hst : s ≤ t) :
+    Nat.card (Flag (Set.Icc s t)) = (grade ℕ t - grade ℕ s).factorial := by
+  classical
+  let e := Finset.sumEquiv (α := α) (β := β)
+  rw [← OrderIso.natCard_flag_Icc e.symm s t,
+    Finset.natCard_flag_Icc (e.symm.monotone hst)]
+  congr 1
+  have ht : #(e.symm t) = grade ℕ t := by
+    rw [← Finset.grade_eq, ← e.grade_apply (e.symm t), e.apply_symm_apply]
+  have hs : #(e.symm s) = grade ℕ s := by
+    rw [← Finset.grade_eq, ← e.grade_apply (e.symm s), e.apply_symm_apply]
+  rw [ht, hs]
+
 /-- In the product order on `Finset α × Finset β`, every interval of length two has two maximal
 chains: one in which the first component grows first, and one in which the second component does. -/
 theorem natCard_flag_Icc_prod_finset_length_two (α β : Type*)
     {s t : Finset α × Finset β} (hst : s ≤ t)
     (hgrade : grade ℕ t = grade ℕ s + 2) :
     Nat.card (Flag (Set.Icc s t)) = 2 := by
+  rw [natCard_flag_Icc_prod_finset α β hst, hgrade, Nat.add_sub_cancel_left]
+  decide
+
+/-- Every interval `[s, t]` in the Segre product `Finset α ∗ Finset β` of two types has
+`(grade ℕ t - grade ℕ s)! ^ 2` maximal chains. -/
+theorem natCard_flag_Icc_segreProduct_finset (α β : Type*)
+    {s t : SegreProduct (Finset α) (Finset β)} (hst : s ≤ t) :
+    Nat.card (Flag (Set.Icc s t)) = (grade ℕ t - grade ℕ s).factorial ^ 2 := by
   classical
-  let e := Finset.sumEquiv (α := α) (β := β)
-  let eI : Set.Icc (e.symm s) (e.symm t) ≃o Set.Icc s t :=
-    e.subtypeEquiv fun x => by
-      simp only [Set.mem_Icc, e.symm_apply_le, e.le_symm_apply]
-  rw [← Nat.card_congr (Flag.map eI)]
-  have hst' : e.symm s ≤ e.symm t := e.symm.monotone hst
-  have hgrade' : grade ℕ (e.symm t) = grade ℕ (e.symm s) + 2 := by
-    rw [OrderIso.grade_apply, OrderIso.grade_apply, hgrade]
-  exact Finset.natCard_flag_Icc_eq_two hst' hgrade'
+  rw [SegreProduct.natCard_flag_Icc_eq_mul hst]
+  have hst₁ : (s : Finset α × Finset β).1 ≤ (t : Finset α × Finset β).1 :=
+    (SegreProduct.le_iff.1 hst).1
+  have hst₂ : (s : Finset α × Finset β).2 ≤ (t : Finset α × Finset β).2 :=
+    (SegreProduct.le_iff.1 hst).2
+  rw [Finset.natCard_flag_Icc hst₁, Finset.natCard_flag_Icc hst₂]
+  have hgr₁ : grade ℕ t - grade ℕ s =
+      #((t : Finset α × Finset β).1) - #((s : Finset α × Finset β).1) := by
+    simp only [Finset.grade_eq, SegreProduct.grade_eq_fst]
+  have hgr₂ : grade ℕ t - grade ℕ s =
+      #((t : Finset α × Finset β).2) - #((s : Finset α × Finset β).2) := by
+    simp only [Finset.grade_eq, SegreProduct.grade_eq_snd]
+  rw [← hgr₁, ← hgr₂, sq]
 
 /-- Every interval of length two in the Segre product `Finset α ∗ Finset β` of two types has four
 maximal chains, one for each pair of a middle element in each component. -/
@@ -297,19 +327,7 @@ theorem natCard_flag_Icc_segreProduct_finset_length_two (α β : Type*)
     {s t : SegreProduct (Finset α) (Finset β)}
     (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
     Nat.card (Flag (Set.Icc s t)) = 4 := by
-  classical
-  rw [SegreProduct.natCard_flag_Icc_eq_mul hst hgrade]
-  have hst₁ : (s : Finset α × Finset β).1 ≤ (t : Finset α × Finset β).1 :=
-    (SegreProduct.le_iff.1 hst).1
-  have hst₂ : (s : Finset α × Finset β).2 ≤ (t : Finset α × Finset β).2 :=
-    (SegreProduct.le_iff.1 hst).2
-  have hgr₁ : grade ℕ (t : Finset α × Finset β).1 =
-      grade ℕ (s : Finset α × Finset β).1 + 2 := by
-    simpa only [SegreProduct.grade_eq_fst] using hgrade
-  have hgr₂ : grade ℕ (t : Finset α × Finset β).2 =
-      grade ℕ (s : Finset α × Finset β).2 + 2 := by
-    simpa only [SegreProduct.grade_eq_snd] using hgrade
-  rw [Finset.natCard_flag_Icc_eq_two hst₁ hgr₁,
-    Finset.natCard_flag_Icc_eq_two hst₂ hgr₂]
+  rw [natCard_flag_Icc_segreProduct_finset α β hst, hgrade, Nat.add_sub_cancel_left]
+  decide
 
 end TauCeti

@@ -30,8 +30,12 @@ flag containing it gives such a chain in which the grade increases by one at eac
   grades are `m, m + 1, m + 2, …`, for every `m` from the grade of the first element on.
 * `LE.le.natCard_flag_Icc_eq_sum`: the number of flags of `[a, b]` is the sum, over the elements `u`
   of a given intermediate grade, of the number of flags of `[a, u]` times that of `[u, b]`.
+* `LE.le.natCard_flag_Icc_eq_sum_covBy`: the number of flags of `[a, b]` is the sum, over the
+  elements `u` covering `a`, of the number of flags of `[u, b]`.
 * `LE.le.natCard_flag_Icc_eq_card_filter_grade`: for an interval of length two, the flags are
   counted by their element of the middle grade.
+* `LE.le.natCard_flag_Icc_eq_card_filter_covBy`: for an interval of length two, the flags are
+  counted by their element covering the bottom.
 
 ## References
 
@@ -130,6 +134,25 @@ theorem LE.le.natCard_flag_Icc_eq_sum [LocallyFiniteOrder α] [GradeOrder ℕ α
       rw [← Flag.natCard_subtype_mem_Icc ⟨u, hu'⟩, Nat.card_eq_fintype_card, Fintype.card_subtype]
       simp [Finset.bipartiteAbove, r, hu']
 
+/-- For `a < b` in a locally finite order graded by `ℕ`, the number of flags of `[a, b]` is the
+sum, over the elements `u` covering `a`, of the number of flags of `[u, b]`. -/
+theorem LE.le.natCard_flag_Icc_eq_sum_covBy {α : Type*} [PartialOrder α]
+    [LocallyFiniteOrder α] [GradeOrder ℕ α] {a b : α} (hab : a ≤ b)
+    [DecidablePred (a ⋖ ·)] (h : grade ℕ a < grade ℕ b) :
+    Nat.card (Flag (Icc a b)) =
+      ∑ u ∈ Finset.Icc a b with a ⋖ u, Nat.card (Flag (Icc u b)) := by
+  rw [hab.natCard_flag_Icc_eq_sum (k := grade ℕ a + 1) (Nat.le_succ _) (by omega)]
+  have hfilter : (Finset.Icc a b).filter (fun u => grade ℕ u = grade ℕ a + 1) =
+      (Finset.Icc a b).filter (fun u => a ⋖ u) := by
+    ext u
+    simp only [Finset.mem_filter]
+    exact and_congr_right fun hu =>
+      (LE.le.covBy_iff_grade_eq_add_one (Finset.mem_Icc.1 hu).1).symm
+  rw [hfilter]
+  refine Finset.sum_congr rfl fun u hu => ?_
+  obtain ⟨_, hcov⟩ := Finset.mem_filter.1 hu
+  rw [hcov.wcovBy.natCard_flag_Icc, one_mul]
+
 /-- For an interval `[a, b]` of length two in an order graded by `ℕ`, the flags are determined by
 their unique element of the middle grade, so there are as many flags as elements of that grade. -/
 theorem LE.le.natCard_flag_Icc_eq_card_filter_grade {α : Type*} [PartialOrder α]
@@ -145,3 +168,20 @@ theorem LE.le.natCard_flag_Icc_eq_card_filter_grade {α : Type*} [PartialOrder �
     rw [((LE.le.covBy_iff_grade_eq_add_one hau).2 hgu).wcovBy.natCard_flag_Icc,
       ((LE.le.covBy_iff_grade_eq_add_one hub).2 hgb).wcovBy.natCard_flag_Icc, mul_one]
   · rfl
+
+/-- For an interval `[a, b]` of length two in an order graded by `ℕ`, the flags are determined by
+the unique element covering `a`, so there are as many flags as elements of `[a, b]` covering `a`. -/
+theorem LE.le.natCard_flag_Icc_eq_card_filter_covBy {α : Type*} [PartialOrder α]
+    [LocallyFiniteOrder α] [GradeOrder ℕ α] {a b : α} (hab : a ≤ b)
+    [DecidablePred (a ⋖ ·)] (h : grade ℕ b = grade ℕ a + 2) :
+    Nat.card (Flag (Icc a b)) = #{u ∈ Finset.Icc a b | a ⋖ u} := by
+  rw [hab.natCard_flag_Icc_eq_sum_covBy (by omega)]
+  have h1 : ∀ u ∈ (Finset.Icc a b).filter (fun u => a ⋖ u),
+      Nat.card (Flag (Icc u b)) = 1 := by
+    intro u hu
+    obtain ⟨huIcc, hcov⟩ := Finset.mem_filter.1 hu
+    have hub := (Finset.mem_Icc.1 huIcc).2
+    have hgu := hcov.grade_eq_add_one
+    exact ((LE.le.covBy_iff_grade_eq_add_one hub).2 (by omega)).wcovBy.natCard_flag_Icc
+  rw [Finset.sum_congr rfl h1, Finset.sum_const]
+  simp
