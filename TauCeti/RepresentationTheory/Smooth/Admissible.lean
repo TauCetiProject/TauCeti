@@ -32,8 +32,9 @@ meant for locally profinite groups: a group with no compact open subgroup impose
 * `Representation.IsAdmissible.of_hasBasis`, `Representation.isAdmissible_iff_of_hasBasis`: over a
   noetherian ring, it suffices to check finite generation of `V^U` for the members `U` of a basis
   of neighbourhoods of `1` made of subgroups.
-* `Representation.IsAdmissible.prod`, `Representation.IsAdmissible.directSum`: a direct sum of
-  finitely many admissible representations is admissible.
+* `Representation.IsAdmissible.prod`, `Representation.IsAdmissible.directSum`,
+  `Representation.IsAdmissible.pi`: a direct sum of finitely many admissible representations is
+  admissible.
 * `Representation.IsAdmissible.comp`: the restriction of an admissible representation along a
   continuous open homomorphism, in particular to an open subgroup
   (`Representation.IsAdmissible.comp_openSubgroup`), is admissible.
@@ -314,6 +315,22 @@ instance IsAdmissible.directSum {ι : Type*} [Finite ι] {V : ι → Type*}
   rw [Module.Finite.iff_fg, directSum_comp, invariants_directSum,
     Submodule.comap_equiv_eq_map_symm]
   exact (Submodule.fg_pi fun i ↦ Module.Finite.iff_fg.1 (this i)).map _
+
+/-- A finite product `Representation.pi ρ` of admissible representations is admissible: its
+invariants are the product of the invariants. -/
+instance IsAdmissible.pi {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+    [∀ i, Module A (V i)] (ρ : ∀ i, Representation A G (V i)) [∀ i, IsAdmissible (ρ i)] :
+    IsAdmissible (Representation.pi ρ) := by
+  refine ⟨fun U hU ↦ ?_⟩
+  have := fun i ↦ IsAdmissible.finite_invariants (ρ := ρ i) U hU
+  have h : invariants ((Representation.pi ρ).comp (U : Subgroup G).subtype) =
+      Submodule.pi Set.univ fun i ↦ invariants ((ρ i).comp (U : Subgroup G).subtype) := by
+    ext x
+    simp only [Submodule.mem_pi, Set.mem_univ, true_implies, mem_invariants, MonoidHom.comp_apply,
+      Representation.pi_apply, funext_iff]
+    exact forall_comm
+  rw [Module.Finite.iff_fg, h]
+  exact Submodule.fg_pi fun i ↦ Module.Finite.iff_fg.1 (this i)
 
 /-- A representation on a module with at most one vector, such as the zero representation, is
 admissible. -/

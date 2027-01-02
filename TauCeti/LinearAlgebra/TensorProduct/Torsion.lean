@@ -31,6 +31,11 @@ scalars of an `S`-torsion module to an algebra gives a module that is torsion fo
 No flatness or finite generation is required. These facts supply the tensor closure properties
 used in Hurewicz theorems modulo a class of abelian groups.
 
+If an ideal `J` kills `y`, then `x ⊗ y = 0` for every `x ∈ J • M`
+(`TauCeti.tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet`), and the tensor product of any module
+with an `I`-power torsion module is `I`-power torsion
+(`TauCeti.primaryComponent_tensorProduct_eq_top_right`).
+
 If an ideal `I` kills one factor and the other factor `X` satisfies `I • X = X`, the tensor
 product vanishes. This is how modules killed by an idempotent ideal `m` are seen to be killed by
 `m ⊗ -` in almost mathematics.
@@ -118,6 +123,16 @@ theorem isTorsionBy_tensorProduct_right {S : Type*} [Semiring S] [Module S M]
   induction t using TensorProduct.inductionOn with
   | tmul x y => rw [← TensorProduct.tmul_smul, h (x := y), TensorProduct.tmul_zero]
   | add x y hx hy => simp [smul_add, hx, hy]
+
+/-- If an ideal `J` kills `y`, then `x ⊗ y` vanishes for every `x` in `J • M`. -/
+theorem tmul_eq_zero_of_mem_smul_top_of_mem_torsionBySet {J : Ideal R} {x : M}
+    (hx : x ∈ J • (⊤ : Submodule R M)) {y : N} (hy : y ∈ Submodule.torsionBySet R N J) :
+    x ⊗ₜ[R] y = 0 :=
+  Submodule.smul_induction_on (p := fun x ↦ x ⊗ₜ[R] y = 0) hx
+    (fun a ha x _ ↦ by
+      rw [TensorProduct.smul_tmul, (Submodule.mem_torsionBySet_iff _ _).1 hy ⟨a, ha⟩,
+        TensorProduct.tmul_zero])
+    fun x x' hx hx' ↦ by rw [TensorProduct.add_tmul, hx, hx', add_zero]
 
 end TauCeti
 
@@ -228,6 +243,15 @@ theorem primaryComponent_map_tensorProduct_eq_top (hM : I.primaryComponent M = �
   refine eq_top_iff.mpr fun x _ ↦ x.inductionOn (fun s m ↦ ?_) fun _ _ ↦ add_mem
   rw [← mul_one s, ← smul_eq_mul, ← smul_tmul']
   exact smul_mem _ s (one_tmul_mem_primaryComponent_map (hM ▸ mem_top))
+
+/-- The tensor product of any module with an `I`-power torsion module is `I`-power torsion. -/
+theorem primaryComponent_tensorProduct_eq_top_right (M : Type*) {N : Type*} [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] (hN : I.primaryComponent N = ⊤) :
+    I.primaryComponent (M ⊗[R] N) = ⊤ := by
+  refine eq_top_iff.mpr fun x _ ↦ x.inductionOn (fun m y ↦ ?_) fun _ _ ↦ add_mem
+  obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hN ▸ mem_top : y ∈ I.primaryComponent N)
+  refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (mem_torsionBySet_iff _ _).mpr fun a ↦ ?_⟩
+  rw [← tmul_smul, (mem_torsionBySet_iff _ _).mp hn a, tmul_zero]
 
 /-- If `N` is the base change to `S` of an `I`-power torsion `R`-module `M`, then `N` is `IS`-power
 torsion. -/
