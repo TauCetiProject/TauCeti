@@ -250,6 +250,12 @@ theorem eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount :
     M.eulerChar = (M.vertexCount : ℤ) - M.edgeCount + M.faceCount :=
   M.eulerChar_toPermutationTriple_eq _
 
+/-- The map without darts has Euler characteristic `0`. -/
+@[simp]
+theorem eulerChar_of_isEmpty [IsEmpty D] : M.eulerChar = 0 := by
+  simp [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, vertexCount_def, edgeCount_def,
+    faceCount_def, orbitCount_def]
+
 /-- On a finite map of Euler characteristic two with triangular faces away from the face of
 `r`, the edge count plus the degree of the face of `r` plus three equals three times the
 vertex count. -/
@@ -350,6 +356,16 @@ theorem isPlanar_iff_genus_eq_zero : M.IsPlanar ↔ M.IsConnected ∧ M.genus = 
   refine and_congr_right fun hM ↦ ?_
   have h := hM.two_sub_two_mul_genus
   omega
+
+/-- A finite connected map with at most one edge is planar. -/
+theorem IsConnected.isPlanar_of_edgeCount_le_one (hM : M.IsConnected) (h : M.edgeCount ≤ 1) :
+    M.IsPlanar := by
+  have := hM.nonempty
+  have hg := hM.two_sub_two_mul_genus
+  have hV : 0 < M.vertexCount := M.vertexCount_def ▸ Perm.orbitCount_pos _
+  have hF : 0 < M.faceCount := M.faceCount_def ▸ Perm.orbitCount_pos _
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hg
+  exact M.isPlanar_iff_genus_eq_zero.2 ⟨hM, by omega⟩
 
 /-- A planar map has genus `0`. -/
 theorem IsPlanar.genus_eq_zero (hM : M.IsPlanar) : M.genus = 0 :=

@@ -396,7 +396,7 @@ theorem eq_handleSlideDomain_of_alphaArcBoundary
       (σ := H.alphaNext.subtypePerm fun p => by simp)
       (Equiv.Perm.sameCycle_subtypePerm.2
         ((H.alphaNext_isCycleOn (H.alpha c)).2 q.property rfl))
-      (fun q hq => ?_)
+      ((Equiv.injective _).mem_periodicPts _) (fun q hq => ?_)
     replace hq : q.val ≠ c := fun e => hq (Subtype.ext e)
     have := hα q
     rw [alphaArcBoundary_apply, handleSlide_alphaNext, H.handleSlideAlphaNext_symm_inr_of_ne hq,

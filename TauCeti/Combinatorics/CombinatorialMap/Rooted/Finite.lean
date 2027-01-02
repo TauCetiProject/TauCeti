@@ -37,6 +37,8 @@ the class are the images of `c.rep` under the relabellings that fix the root `0`
   number `n` and a class in `RootedClassOf n`.
 * `TauCeti.RootedMap.IsPlanar`, `TauCeti.RootedMap.vertexCount`: planarity and the number of
   vertices, computed on any representative. The vertex map is planar with one vertex.
+* `TauCeti.RootedMap.edgeCount`, `TauCeti.RootedMap.rootFaceDegree`: the number of edges and the
+  degree of the root face. Both are `0` for the vertex map.
 
 ## Main statements
 
@@ -212,6 +214,41 @@ theorem vertexCount_pos (b : RootedMap) : 0 < b.vertexCount := by
   | ofClass c =>
     rw [vertexCount_ofClass, CombinatorialMap.vertexCount_def]
     exact c.rep.σ.orbitCount_pos
+
+/-! ### The number of edges and the degree of the root face -/
+
+/-- The number of edges of a finite rooted map. The vertex map has none. -/
+def edgeCount : RootedMap → ℕ
+  | vertexMap => 0
+  | ofClass (n := n) _ => n + 1
+
+/-- The vertex map has no edge. -/
+@[simp]
+theorem edgeCount_vertexMap : vertexMap.edgeCount = 0 := (rfl)
+
+/-- A rooted class of maps on `Fin (2 * (n + 1))` has `n + 1` edges. -/
+@[simp]
+theorem edgeCount_ofClass (c : RootedClassOf n) : (ofClass c).edgeCount = n + 1 := (rfl)
+
+/-- The vertex map is the only finite rooted map without edges. -/
+@[simp]
+theorem edgeCount_eq_zero_iff {b : RootedMap} : b.edgeCount = 0 ↔ b = vertexMap := by
+  cases b <;> simp
+
+/-- The degree of the root face of a finite rooted map. The vertex map has no dart, and its only
+face has degree `0`. -/
+noncomputable def rootFaceDegree : RootedMap → ℕ
+  | vertexMap => 0
+  | ofClass c => CombinatorialMap.RootedClass.rootFaceDegree c
+
+/-- The face of the vertex map has degree `0`. -/
+@[simp]
+theorem rootFaceDegree_vertexMap : vertexMap.rootFaceDegree = 0 := (rfl)
+
+/-- The degree of the root face of a rooted class. -/
+@[simp]
+theorem rootFaceDegree_ofClass (c : RootedClassOf n) :
+    (ofClass c).rootFaceDegree = CombinatorialMap.RootedClass.rootFaceDegree c := (rfl)
 
 end RootedMap
 

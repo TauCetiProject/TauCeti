@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 
 /-!
 # Functions invariant along part of a cycle
 
 A function `f` with `f (σ z) = f z` for every `z` is constant on the orbits of the permutation
-`σ` (`Equiv.Perm.SameCycle.apply_eq_of_apply_eq`). On a finite type one exception is harmless:
+`σ` (`Equiv.Perm.SameCycle.apply_eq_of_apply_eq`). On a finite orbit one exception is harmless:
 if `f (σ z) = f z` for every `z ≠ y`, then `f` is constant on the orbit of `y`, since the orbit
 from any of its points reaches `y` before it crosses the exceptional step from `y` to `σ y`. This
 is how the coefficient of a `1`-chain without corners along a closed curve, read along the
@@ -29,12 +31,13 @@ namespace Equiv.Perm.SameCycle
 
 variable {α : Type*} {β : Sort*} {σ : Equiv.Perm α} {x y : α} {f : α → β}
 
-/-- A function invariant under one application of a finite permutation at every point other than
-`y` takes the value it has at `y` everywhere on the orbit of `y`. -/
-theorem apply_eq_of_forall_ne_apply_eq [Finite α] (hσ : σ.SameCycle x y)
+/-- A function invariant under one application of a permutation at every point other than `y` takes
+the same value at `y` and at every periodic point `x` in the orbit of `y`. On a finite type every
+point is periodic, by `Function.Injective.mem_periodicPts`. -/
+theorem apply_eq_of_forall_ne_apply_eq (hσ : σ.SameCycle x y) (hx : x ∈ Function.periodicPts σ)
     (hf : ∀ z, z ≠ y → f (σ z) = f z) : f x = f y := by
-  obtain ⟨k, hk⟩ := hσ.exists_nat_pow_eq
-  clear hσ
+  obtain ⟨k, -, hk⟩ := hσ.exists_pos_pow_eq_of_mem_periodicPts hx
+  clear hσ hx
   induction k generalizing x with
   | zero => rw [← hk, pow_zero, Equiv.Perm.one_apply]
   | succ k ih =>

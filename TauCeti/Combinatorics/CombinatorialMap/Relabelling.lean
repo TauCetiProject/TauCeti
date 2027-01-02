@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.CombinatorialMap.Component
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -301,6 +301,13 @@ theorem cartographicGroup_transport :
 theorem isConnected_transport_iff : (M.transport e).IsConnected ↔ M.IsConnected := by
   rw [isConnected_iff, isConnected_iff, cartographicGroup_transport,
     isPretransitive_map_permCongrHom_iff, e.nonempty_congr]
+
+/-- Transport along `e` carries a map that is connected at `a` to a map that is connected at the
+image of `a`. -/
+@[simp]
+theorem isConnectedAt_transport_iff {a : Option D} :
+    (M.transport e).IsConnectedAt (a.map e) ↔ M.IsConnectedAt a := by
+  cases a <;> simp [e.isEmpty_congr]
 
 /-- The triple of the transported map for a numbering `f` of the new darts is the triple of the
 map for the numbering `e.trans f`. -/

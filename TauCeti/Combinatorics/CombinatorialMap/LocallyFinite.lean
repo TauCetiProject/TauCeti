@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Component
 public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 public import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
-import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.Logic.Equiv.Set
 
@@ -196,13 +194,10 @@ theorem edgeOf_eq_iff (h : M.IsSubmapOn S N e) {x y : E} :
 
 /-- Darts in the same component of a submap lie in the same component of the original map. -/
 theorem componentOf_eq (h : M.IsSubmapOn S N e) {x y : E}
-    (hxy : N.componentOf x = N.componentOf y) : M.componentOf (e x) = M.componentOf (e y) := by
-  obtain ⟨⟨g, hg⟩, rfl⟩ := N.componentOf_eq_componentOf_iff.mp hxy
-  rw [← closure_pair_eq_cartographicGroup] at hg
-  refine apply_eq_of_mem_closure (f := fun z ↦ M.componentOf (e z)) ?_ hg y
-  rintro _ (rfl | rfl) z
-  · exact M.componentOf_eq_of_vertexOf_eq (h.vertexOf_eq_iff.mp (N.vertexOf_σ z))
-  · simp only [Perm.smul_def, h.apply_α, componentOf_α]
+    (hxy : N.componentOf x = N.componentOf y) : M.componentOf (e x) = M.componentOf (e y) :=
+  apply_eq_of_componentOf_eq (f := fun z ↦ M.componentOf (e z))
+    (fun z ↦ M.componentOf_eq_of_vertexOf_eq (h.vertexOf_eq_iff.mp (N.vertexOf_σ z)))
+    (fun z ↦ by simp only [h.apply_α, componentOf_α]) hxy
 
 /-- If `S` contains a dart of every vertex of the map, then a submap on `S` has as many vertices as
 the map. When the map has infinitely many vertices, both numbers are `0`. -/

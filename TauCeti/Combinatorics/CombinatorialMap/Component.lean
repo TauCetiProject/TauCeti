@@ -27,6 +27,8 @@ all its components are planar.
 
 * `TauCeti.CombinatorialMap.componentOf`: the connected component that contains a dart.
 * `TauCeti.CombinatorialMap.component`: the map on the darts of a connected component.
+* `TauCeti.CombinatorialMap.IsConnectedAt`: every dart lies in the component of a given dart, or
+  there is no dart.
 
 ## Main statements
 
@@ -34,6 +36,9 @@ all its components are planar.
   component genera, including the empty sum for a map without darts.
 * `TauCeti.CombinatorialMap.totalGenus_eq_zero_iff`: it vanishes iff every component is planar.
 * `TauCeti.CombinatorialMap.isConnected_component`: a component is a connected map.
+* `TauCeti.CombinatorialMap.IsConnectedAt.eulerChar_add_le_two`,
+  `TauCeti.CombinatorialMap.IsConnectedAt.eulerChar_add_eq_two_iff`: the bound on the Euler
+  characteristic and the criterion for planarity for a map with an optional root.
 * `TauCeti.CombinatorialMap.vertexOf_component_eq_iff`,
   `TauCeti.CombinatorialMap.edgeOf_component_eq_iff`,
   `TauCeti.CombinatorialMap.faceOf_component_eq_iff`: two darts of a component lie in the same cell
@@ -109,6 +114,16 @@ theorem componentOf_eq_of_edgeOf_eq {d d' : D} (h : M.edgeOf d = M.edgeOf d') :
   · rfl
   · simp
 
+variable {M} in
+/-- A function on the darts that is constant along the rotation and along the edge involution is
+constant on the connected components. -/
+theorem apply_eq_of_componentOf_eq {β : Sort*} {f : D → β} (hσ : ∀ d, f (M.σ d) = f d)
+    (hα : ∀ d, f (M.α d) = f d) {d d' : D} (h : M.componentOf d = M.componentOf d') :
+    f d = f d' := by
+  obtain ⟨⟨g, hg⟩, rfl⟩ := M.componentOf_eq_componentOf_iff.1 h
+  rw [← closure_pair_eq_cartographicGroup] at hg
+  exact apply_eq_of_mem_closure (f := f) (by rintro _ (rfl | rfl) z; exacts [hσ z, hα z]) hg d'
+
 /-- A map is connected iff it has a dart and all its darts lie in the same component. -/
 theorem isConnected_iff_componentOf_eq :
     M.IsConnected ↔ Nonempty D ∧ ∀ d d', M.componentOf d = M.componentOf d' := by
@@ -121,6 +136,52 @@ variable {M} in
 theorem IsConnected.componentOf_eq (hM : M.IsConnected) (d d' : D) :
     M.componentOf d = M.componentOf d' :=
   (M.isConnected_iff_componentOf_eq.1 hM).2 d d'
+
+/-- The map is *connected at* `a`, where `a` is a dart or `none`, if every dart lies in the
+component of a dart in `a`. For a dart `r`, the map is connected at `some r` iff it is connected; it
+is connected at `none` iff it has no dart. In this way the map without darts, which stands for a
+single vertex, can be treated as a connected map without a root. -/
+def IsConnectedAt (a : Option D) : Prop := ∀ d, ∃ r ∈ a, M.componentOf d = M.componentOf r
+
+variable {M} in
+/-- Unfolding formula for `TauCeti.CombinatorialMap.IsConnectedAt`. -/
+theorem isConnectedAt_iff {a : Option D} :
+    M.IsConnectedAt a ↔ ∀ d, ∃ r ∈ a, M.componentOf d = M.componentOf r := Iff.rfl
+
+variable {M} in
+/-- A map is connected at `none` iff it has no dart. -/
+@[simp]
+theorem isConnectedAt_none_iff : M.IsConnectedAt none ↔ IsEmpty D := by
+  simp [isConnectedAt_iff, isEmpty_iff]
+
+variable {M} in
+/-- A map is connected at a dart iff it is connected. -/
+@[simp]
+theorem isConnectedAt_some_iff {r : D} : M.IsConnectedAt (some r) ↔ M.IsConnected := by
+  simp only [isConnectedAt_iff, Option.mem_some_iff, exists_eq_left',
+    isConnected_iff_componentOf_eq]
+  exact ⟨fun h ↦ ⟨⟨r⟩, fun d d' ↦ (h d).trans (h d').symm⟩, fun h d ↦ h.2 d r⟩
+
+/-- On finitely many darts, the Euler characteristic of a map that is connected at `a` is at most
+`2`. If `a = none`, then the map has no dart, and the value `2` of a single vertex on the sphere is
+used instead of `0`. -/
+theorem IsConnectedAt.eulerChar_add_le_two [Finite D] {M : CombinatorialMap D} {a : Option D}
+    (hM : M.IsConnectedAt a) : (M.eulerChar + if a.isNone then 2 else 0) ≤ 2 := by
+  rcases a with _ | r
+  · have := isConnectedAt_none_iff.1 hM
+    simp
+  · simpa using (isConnectedAt_some_iff.1 hM).eulerChar_le_two
+
+/-- On finitely many darts, a map that is connected at `a` has the largest possible Euler
+characteristic `2` iff it is planar or `a = none`. If `a = none`, then the map has no dart, and the
+value `2` of a single vertex on the sphere is used instead of `0`. -/
+theorem IsConnectedAt.eulerChar_add_eq_two_iff [Finite D] {M : CombinatorialMap D} {a : Option D}
+    (hM : M.IsConnectedAt a) :
+    (M.eulerChar + if a.isNone then 2 else 0) = 2 ↔ ∀ r ∈ a, M.IsPlanar := by
+  rcases a with _ | r
+  · have := isConnectedAt_none_iff.1 hM
+    simp
+  · simp [isPlanar_iff, isConnectedAt_some_iff.1 hM]
 
 /-! ### The map on a component -/
 
@@ -208,12 +269,7 @@ variable (M c)
 theorem isConnected_component : (M.component c).IsConnected := by
   obtain ⟨d₀, rfl⟩ := M.componentOf_surjective c
   refine (isConnected_iff_forall_invariant _).2 ⟨⟨d₀, rfl⟩, fun p hσ hα ⟨d, hd⟩ ⟨d', hd'⟩ hp ↦ ?_⟩
-  obtain ⟨⟨g, hg⟩, rfl⟩ := M.componentOf_eq_componentOf_iff.1 (hd'.trans hd.symm)
-  rw [← closure_pair_eq_cartographicGroup] at hg
   -- Extended by `False` to the darts of the map, the property `p` is still invariant.
-  have key := apply_eq_of_mem_closure
-    (f := fun x ↦ ∃ h : M.componentOf x = M.componentOf d₀, p ⟨x, h⟩) ?_ hg d
-  · exact (key.mpr ⟨hd, hp⟩).elim fun _ h ↦ h
   have hinv {τ : Perm D} {τ' : Perm {d // M.componentOf d = M.componentOf d₀}}
       (hτ : ∀ d, (τ' d : D) = τ d) (hc : ∀ x, M.componentOf (τ x) = M.componentOf x)
       (hp : ∀ d, p (τ' d) ↔ p d) (x : D) : (∃ h, p ⟨τ x, h⟩) = ∃ h, p ⟨x, h⟩ := by
@@ -221,9 +277,11 @@ theorem isConnected_component : (M.component c).IsConnected := by
       rw [← hp ⟨x, h⟩, (Subtype.ext (hτ ⟨x, h⟩) : τ' ⟨x, h⟩ = ⟨τ x, (hc x).trans h⟩)]
     exact propext ⟨fun ⟨h, hpx⟩ ↦ ⟨(hc x).symm.trans h, (hx _).1 hpx⟩,
       fun ⟨h, hpx⟩ ↦ ⟨_, (hx h).2 hpx⟩⟩
-  rintro _ (rfl | rfl)
-  · exact hinv coe_component_σ_apply M.componentOf_σ hσ
-  · exact hinv coe_component_α_apply M.componentOf_α hα
+  have key := apply_eq_of_componentOf_eq
+    (f := fun x ↦ ∃ h : M.componentOf x = M.componentOf d₀, p ⟨x, h⟩)
+    (hinv coe_component_σ_apply M.componentOf_σ hσ)
+    (hinv coe_component_α_apply M.componentOf_α hα) (hd.trans hd'.symm)
+  exact (key.mp ⟨hd, hp⟩).elim fun _ h ↦ h
 
 end Component
 
