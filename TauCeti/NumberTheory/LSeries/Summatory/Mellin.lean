@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.SummatoryIntegral
 
@@ -99,16 +100,15 @@ theorem lintegral_eNorm_summatory_mul_cpow_of_nonneg {c : ℕ → ℝ} (hc : 0 �
       ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (c n : ℂ)) * (x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ) =
       ∑' n, ENNReal.ofReal (‖_root_.LSeries.term (fun n ↦ (c n : ℂ)) σ n‖ / σ) := by
   have hσ' : 0 < (σ : ℂ).re := by simpa using hσ
-  have hnorm {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.ofReal r := by
-    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hr]
   have hsum (x : ℝ) : ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (c n : ℂ)) * (x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ =
       ‖(x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ *
         summatory (fun n : ℕ ↦ n) (fun n ↦ ‖if n = 0 then 0 else (c n : ℂ)‖ₑ) x := by
     rw [summatory_id_eq_sum_Icc (by simp), eNorm_mul, mul_comm, ← ofReal_sum,
-      hnorm (Finset.sum_nonneg fun n _ ↦ hc n), ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hc n]
+      eNorm_of_nonneg (Finset.sum_nonneg fun n _ ↦ hc n),
+      ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hc n]
     congr 1
     refine Finset.sum_congr rfl fun n hn ↦ ?_
-    rw [ite_eq_right (Nat.ne_of_gt (Finset.mem_Icc.mp hn).1), hnorm (hc n)]
+    rw [ite_eq_right (Nat.ne_of_gt (Finset.mem_Icc.mp hn).1), eNorm_of_nonneg (hc n)]
   simp_rw [hsum]
   rw [lintegral_mul_summatory _ fun n ↦
     (integrableOn_Ioi_max_one_cpow hσ' n).aestronglyMeasurable.eNorm]

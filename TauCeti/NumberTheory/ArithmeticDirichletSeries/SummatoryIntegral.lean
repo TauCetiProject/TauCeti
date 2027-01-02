@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
 public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.Order.Northcott.Countable
 
@@ -58,6 +59,21 @@ namespace TauCeti
 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N] {μ : Measure ℝ} [NullSingletonClass μ] {a : ℝ}
 
+omit [Northcott N] in
+/-- The contribution of the index `i` to `k t • summatory N w t`: it lives on the ray
+`[N i, ∞)`. -/
+private noncomputable def summatoryRay {R E : Type*} [Zero E] [SMul R E] (k : ℝ → R) (w : ι → E)
+    (i : ι) : ℝ → E :=
+  (Ici (N i : ℝ)).indicator fun t ↦ k t • w i
+
+private theorem hasSum_summatoryRay {R E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+    [DistribSMul R E] (k : ℝ → R) (w : ι → E) (t : ℝ) :
+    HasSum (fun i ↦ summatoryRay N k w i t) (k t • summatory N w t) := by
+  rw [summatory_apply, Finset.smul_sum, ← Finset.sum_congr rfl fun i hi ↦
+    indicator_of_mem (mem_Ici.mpr ((mem_normLE N).mp hi)) fun t : ℝ ↦ k t • w i]
+  exact hasSum_sum_of_ne_finset_zero fun i hi ↦
+    indicator_of_notMem (fun h ↦ hi ((mem_normLE N).mpr h)) _
+
 /-- **Tonelli for summatory functions.** For a kernel `k` and a weight `w` with values in `ℝ≥0∞`,
 the integral of `k t * summatory N w t` over `(a, ∞)` is the sum over the indices `i` of the
 integral of `k` over `(max a (N i), ∞)`, times `w i`. -/
@@ -66,13 +82,9 @@ theorem lintegral_mul_summatory {k : ℝ → ℝ≥0∞}
     ∫⁻ t in Ioi a, k t * summatory N w t ∂μ =
       ∑' i, (∫⁻ t in Ioi (max a (N i)), k t ∂μ) * w i := by
   have := Northcott.countable N
-  have hsum (t : ℝ) : k t * summatory N w t =
-      ∑' i, (Ici (N i : ℝ)).indicator (fun t ↦ k t * w i) t := by
-    rw [summatory_apply, Finset.mul_sum, tsum_eq_sum (s := normLE N t) fun i hi ↦
-      indicator_of_notMem (fun h ↦ hi ((mem_normLE N).mpr h)) _]
-    exact Finset.sum_congr rfl fun i hi ↦
-      (indicator_of_mem (mem_Ici.mpr ((mem_normLE N).mp hi)) fun t ↦ k t * w i).symm
-  simp_rw [hsum]
+  have hsum (t : ℝ) : k t * summatory N w t = ∑' i, summatoryRay N k w i t :=
+    (hasSum_summatoryRay N k w t).tsum_eq.symm
+  simp_rw [hsum, summatoryRay, smul_eq_mul]
   rw [lintegral_tsum fun i ↦ (aemeasurable_indicator_iff measurableSet_Ici).mpr
     (Measure.restrict_Ioi_restrict_Ici μ a (N i) ▸ (hk i).mul_const (w i))]
   exact tsum_congr fun i ↦ by
@@ -84,37 +96,16 @@ theorem lintegral_mul_summatory {k : ℝ → ℝ≥0∞}
 section Integrable
 
 variable {R E : Type*} [SeminormedAddCommGroup R] [SeminormedAddCommGroup E] [DistribSMul R E]
-  {k : ℝ → R} {w : ι → E}
+  [IsBoundedSMul R E] {k : ℝ → R} {w : ι → E}
 
 omit [Northcott N] in
-/-- The contribution of the index `i` to `k t • summatory N w t`: it lives on the ray
-`[N i, ∞)`. -/
-private noncomputable def summatoryRay (k : ℝ → R) (w : ι → E) (i : ι) : ℝ → E :=
-  (Ici (N i : ℝ)).indicator fun t ↦ k t • w i
-
-omit [SeminormedAddCommGroup R] in
-private theorem hasSum_summatoryRay (k : ℝ → R) (w : ι → E) (t : ℝ) :
-    HasSum (fun i ↦ summatoryRay N k w i t) (k t • summatory N w t) := by
-  rw [summatory_apply, Finset.smul_sum, ← Finset.sum_congr rfl fun i hi ↦
-    indicator_of_mem (mem_Ici.mpr ((mem_normLE N).mp hi)) fun t : ℝ ↦ k t • w i]
-  exact hasSum_sum_of_ne_finset_zero fun i hi ↦
-    indicator_of_notMem (fun h ↦ hi ((mem_normLE N).mpr h)) _
-
-/-- Mathlib states `MeasureTheory.Integrable.norm` for normed groups only. -/
-private theorem integrable_norm {ν : Measure ℝ} (hk : Integrable k ν) :
-    Integrable (fun t ↦ ‖k t‖) ν :=
-  ⟨hk.aestronglyMeasurable.norm, by
-    simpa only [hasFiniteIntegral_iff_eNorm, eNorm_norm] using hk.hasFiniteIntegral⟩
-
-variable [IsBoundedSMul R E]
-
-omit [Northcott N] in
-private theorem aestronglyMeasurable_summatoryRay {i : ι}
-    (hk : IntegrableOn k (Ioi (max a (N i))) μ) (w : ι → E) :
-    AEStronglyMeasurable (summatoryRay N k w i) (μ.restrict (Ioi a)) := by
-  rw [summatoryRay, aestronglyMeasurable_indicator_iff measurableSet_Ici,
-    Measure.restrict_Ioi_restrict_Ici]
-  exact hk.aestronglyMeasurable.smul_const _
+private theorem integrableOn_summatoryRay {i : ι} (hk : IntegrableOn k (Ioi (max a (N i))) μ)
+    (w : ι → E) : IntegrableOn (summatoryRay N k w i) (Ioi a) μ := by
+  have hm := hk.aestronglyMeasurable.smul_const (w i)
+  rw [IntegrableOn, summatoryRay, integrable_indicator_iff measurableSet_Ici, IntegrableOn,
+    Measure.restrict_Ioi_restrict_Ici, ← hm.integrable_norm_iff]
+  exact ((hk.aestronglyMeasurable.integrable_norm_iff.mpr hk).mul_const ‖w i‖).mono' hm.norm
+    (.of_forall fun _ ↦ (norm_norm _).trans_le (norm_smul_le _ _))
 
 /-- If `k` is integrable on each ray `(max a (N i), ∞)` and the integrals of `‖k‖` over these rays,
 weighted by `‖w i‖`, are summable, then `t ↦ k t • summatory N w t` is integrable on `(a, ∞)`. -/
@@ -124,7 +115,7 @@ theorem integrableOn_smul_summatory (hk : ∀ i, IntegrableOn k (Ioi (max a (N i
   have := Northcott.countable N
   refine ⟨aestronglyMeasurable_of_tendsto_ae Filter.atTop
     (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦
-      aestronglyMeasurable_summatoryRay N (hk i) w)
+      (integrableOn_summatoryRay N (hk i) w).aestronglyMeasurable)
     (.of_forall (hasSum_summatoryRay N k w)), hasFiniteIntegral_iff_eNorm.2 ?_⟩
   calc ∫⁻ t in Ioi a, ‖k t • summatory N w t‖ₑ ∂μ
       ≤ ∫⁻ t in Ioi a, ‖k t‖ₑ * summatory N (fun i ↦ ‖w i‖ₑ) t ∂μ := by
@@ -138,7 +129,7 @@ theorem integrableOn_smul_summatory (hk : ∀ i, IntegrableOn k (Ioi (max a (N i
         tsum_congr fun i ↦ by
           rw [ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _), ofReal_norm,
             ofReal_integral_eq_lintegral_ofReal
-              (integrable_norm (hk i))
+              ((hk i).aestronglyMeasurable.integrable_norm_iff.mpr (hk i))
               (.of_forall fun _ ↦ norm_nonneg _)]
           simp_rw [ofReal_norm]
     _ < ∞ := h.tsum_ofReal_lt_top
@@ -157,10 +148,6 @@ theorem hasSum_integral_Ioi_smul {R E : Type*} [NormedRing R] [NormedSpace ℝ R
     HasSum (fun i ↦ (∫ t in Ioi (max a (N i)), k t ∂μ) • w i)
       (∫ t in Ioi a, k t • summatory N w t ∂μ) := by
   have := Northcott.countable N
-  have hint (i : ι) : IntegrableOn (summatoryRay N k w i) (Ioi a) μ := by
-    rw [IntegrableOn, summatoryRay, integrable_indicator_iff measurableSet_Ici, IntegrableOn,
-      Measure.restrict_Ioi_restrict_Ici]
-    exact (hk i).smul_const _
   have hnorm : Summable fun i ↦ ∫ t in Ioi a, ‖summatoryRay N k w i t‖ ∂μ := by
     refine h.of_nonneg_of_le (fun i ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun i ↦ ?_
     simp_rw [summatoryRay, norm_indicator_eq_indicator_norm]
@@ -168,7 +155,8 @@ theorem hasSum_integral_Ioi_smul {R E : Type*} [NormedRing R] [NormedSpace ℝ R
       ← integral_mul_const]
     exact integral_mono ((hk i).smul_const _).norm ((hk i).norm.mul_const _)
       fun t ↦ norm_smul_le _ _
-  have key := hasSum_integral_of_summable_integral_norm hint hnorm
+  have key := hasSum_integral_of_summable_integral_norm
+    (fun i ↦ integrableOn_summatoryRay N (hk i) w) hnorm
   simp_rw [(hasSum_summatoryRay N k w _).tsum_eq] at key
   refine key.congr_fun fun i ↦ ?_
   rw [summatoryRay, integral_indicator measurableSet_Ici, Measure.restrict_Ioi_restrict_Ici]
@@ -186,7 +174,7 @@ theorem integral_norm_smul_summatory_le {R E : Type*} [SeminormedAddCommGroup R]
     ∫ t in Ioi a, ‖k t • summatory N w t‖ ∂μ ≤
       ∑' i, (∫ t in Ioi (max a (N i)), ‖k t‖ ∂μ) * ‖w i‖ := by
   have hk' (i : ι) : IntegrableOn (fun t ↦ ‖k t‖) (Ioi (max a (N i))) μ :=
-    (integrable_norm (hk i))
+    (hk i).aestronglyMeasurable.integrable_norm_iff.mpr (hk i)
   have h' : Summable fun i ↦ (∫ t in Ioi (max a (N i)), ‖‖k t‖‖ ∂μ) * ‖‖w i‖‖ := by
     simpa only [norm_norm] using h
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
