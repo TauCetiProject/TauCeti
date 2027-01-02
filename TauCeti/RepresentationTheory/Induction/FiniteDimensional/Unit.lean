@@ -23,6 +23,7 @@ lying over a constituent.
 ## Main definitions
 
 * `FDRep.indFDRepUnit`: the canonical map `A ⟶ Res_S (Ind_S^G A)`.
+* `FDRep.indFDRepUnitLinearMap`: its underlying linear map `A →ₗ[k] Ind_S^G A`.
 
 ## Main statements
 
@@ -31,6 +32,9 @@ lying over a constituent.
   is the unit followed by the restriction of that map.
 * `FDRep.indFDRepUnit_naturality`: the unit commutes with induction of intertwiners.
 * `FDRep.indFDRepUnit_injective`: the unit map is injective.
+* `FDRep.indFDRep_hom_ext`: maps out of an induced representation that agree after the unit are
+  equal.
+* `FDRep.indFDRep_ρ_indFDRepUnitLinearMap`: the unit is equivariant, on vectors.
 * `FDRep.forget₂_map_indFDRepUnit`: when the field and group share a universe, forgetting
   finite-dimensionality gives Mathlib's adjunction unit followed by the small-carrier comparison.
 -/
@@ -87,6 +91,41 @@ theorem indFDRepUnit_naturality {A B : FDRep k S} (f : A ⟶ B) :
     ← hmap, Functor.map_comp]
   exact indResFDRepAdjunction.unit_naturality_assoc f _
 
+/-- The linear map underlying the unit, with values in the induced representation instead of its
+restriction. The two have the same underlying space. -/
+noncomputable def indFDRepUnitLinearMap (A : FDRep k S) : A →ₗ[k] indFDRep A :=
+  (indFDRepUnit A).hom.hom.hom
+
+theorem indFDRepUnitLinearMap_apply (A : FDRep k S) (v : A) :
+    indFDRepUnitLinearMap A v = indFDRepUnit A v := (rfl)
+
+/-- On Mathlib's induced carrier, `indFDRepUnitLinearMap` is the generator map `v ↦ ⟦1 ⊗ v⟧`. -/
+theorem indFDRepForgetEquiv_indFDRepUnitLinearMap (A : FDRep k S) (v : A) :
+    indFDRepForgetEquiv A (indFDRepUnitLinearMap A v) = Representation.IndV.mk S.subtype A.ρ 1 v :=
+  (congrArg (indFDRepForgetEquiv A) (indFDRepUnitLinearMap_apply A v)).trans
+    (indFDRepUnit_apply A v)
+
+/-- Naturality of the unit, on vectors. -/
+theorem indFDRepMap_indFDRepUnitLinearMap {A B : FDRep k S} (f : A ⟶ B) (v : A) :
+    (indFDRepMap f).hom.hom.hom (indFDRepUnitLinearMap A v) =
+      indFDRepUnitLinearMap B (f.hom.hom.hom v) :=
+  congrArg (fun h ↦ h.hom.hom.hom v) (indFDRepUnit_naturality f)
+
+/-- The unit is equivariant for the subgroup, on vectors. -/
+theorem indFDRep_ρ_indFDRepUnitLinearMap (A : FDRep k S) (g : S) (v : A) :
+    (indFDRep A).ρ g (indFDRepUnitLinearMap A v) =
+      indFDRepUnitLinearMap A (A.ρ g v) :=
+  (LinearMap.congr_fun (hom_hom_hom_comm (indFDRepUnit A) g) v).symm
+
+/-- Maps out of an induced representation are equal if they agree on the image of the unit. -/
+theorem indFDRep_hom_ext {A : FDRep k S} {B : FDRep k G} {f f' : indFDRep A ⟶ B}
+    (h : ∀ v, f.hom.hom.hom (indFDRepUnitLinearMap A v) =
+      f'.hom.hom.hom (indFDRepUnitLinearMap A v)) : f = f' := by
+  apply (indResFDRepHomEquiv A B).injective
+  rw [indResFDRepHomEquiv_eq_indFDRepUnit_comp, indResFDRepHomEquiv_eq_indFDRepUnit_comp]
+  ext v
+  exact h v
+
 /-- The unit map from a representation to the restriction of its induction is injective. -/
 theorem indFDRepUnit_injective (A : FDRep k S) : Function.Injective (indFDRepUnit A) := by
   intro a b hab
@@ -94,6 +133,12 @@ theorem indFDRepUnit_injective (A : FDRep k S) : Function.Injective (indFDRepUni
   rw [indFDRepUnit_apply, indFDRepUnit_apply] at h
   exact Representation.IndV.mk_injective S.subtype_injective
     ((forget₂ (FDRep k S) (Rep k S)).obj A).ρ 1 h
+
+/-- The linear map underlying the unit is injective. -/
+theorem indFDRepUnitLinearMap_injective (A : FDRep k S) :
+    Function.Injective (indFDRepUnitLinearMap A) := fun v w h ↦
+  indFDRepUnit_injective A <| by
+    rwa [indFDRepUnitLinearMap_apply, indFDRepUnitLinearMap_apply] at h
 
 end
 
