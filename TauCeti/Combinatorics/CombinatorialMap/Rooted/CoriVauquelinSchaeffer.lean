@@ -257,11 +257,9 @@ private theorem cvsClass_eq_mk {Q : CombinatorialMap (Fin (4 * n))}
   rw [Perm.one_apply]
   refine hQ.1.isConnected.graph_connected.dist_eq_zero_iff.1 ?_
   have hpv : Q.distLabel v p = 0 := by simp [distLabel_apply, hp]
-  have hpO : p ∈ openingDarts Q (Q.distLabel v) := by
-    rw [mem_openingDarts_iff]
-    have h₁ := (abs_eq (zero_le_one' ℤ)).1 (hα p)
-    have h₂ : 0 ≤ Q.distLabel v (Q.α p) := by simp [distLabel_apply]
-    omega
+  have hpO : p ∈ openingDarts Q (Q.distLabel v) :=
+    ((hQ.1.isBipartite_of_isQuadrangulation hQ.2).isLocalMinVertex_distLabel_iff.2
+      rfl).mem_openingDarts hp
   obtain ⟨d, rfl⟩ := e.surjective d₀
   have hmin := hd₀ (e ⟨p, hpO⟩)
   have hd := (mem_openingDarts_iff Q _ _).1 d.property

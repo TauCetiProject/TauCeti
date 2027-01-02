@@ -274,50 +274,21 @@ private theorem facePerm_cvsOpening_cases (x : {x // x ∈ openingDarts Q ℓ}) 
       nextVisit Q.σ (openingDarts Q ℓ)ᶜ x =
         some (Q.α ((Q.cvsOpening ℓ hQ hσ hα).facePerm x))) := by
   set T := Q.cvsOpening ℓ hQ hσ hα
-  have hx := (mem_openingDarts_iff Q ℓ _).1 x.property
-  -- The label of the next dart along a face is that of the opposite dart.
-  have hφ (d : D) : ℓ (Q.α d) = ℓ (Q.facePerm d) := (label_facePerm Q ℓ hσ d).symm
-  have hdown {d : D} := label_eq_label_facePerm_add_one Q ℓ hσ hα (x := d)
-  have h4 := hQ.facePerm_facePerm_iterate_three (x : D)
   have hnext := nextVisit_σ_α_eq_some_cvsOpening_σ Q ℓ hQ hσ hα (T.α x)
-  have hα' (d : D) : Q.σ (Q.α d) = Q.facePerm d := (Q.facePerm_apply d).symm
-  obtain ⟨k, ⟨hk, hk4, hkO⟩, huniq⟩ :=
-    existsUnique_facePerm_iterate_mem_openingDarts Q ℓ hQ hσ hα x.property
-  have hTα := coe_cvsOpening_α_apply_of_facePerm_iterate_mem Q ℓ hQ hσ hα x hk hk4 hkO
-  have hno (i : ℕ) (hi : 0 < i) (hi4 : i < 4) (hik : i ≠ k) :
-      Q.facePerm^[i] x ∉ openingDarts Q ℓ := fun h ↦ hik (huniq i ⟨hi, hi4, h⟩)
-  have hT : T.facePerm x = T.σ (T.α x) := T.facePerm_apply x
-  simp only [cvsOpeningLabel_apply]
-  rw [hTα] at hnext ⊢
-  rw [← hT] at hnext
-  have h1 := hno 1 one_pos (by decide)
-  have h2 := hno 2 two_pos (by decide)
-  have h3 := hno 3 three_pos (by decide)
-  rw [iterate_one] at h1
-  interval_cases k
-  · have hkO' := (mem_openingDarts_iff Q ℓ _).1 hkO
-    rw [iterate_one] at hnext hkO' ⊢
-    refine .inl ⟨by rw [hkO', hφ x], rfl, ?_, h2 (by decide), h3 (by decide)⟩
-    have h2' : Q.facePerm (Q.facePerm x) ∉ openingDarts Q ℓ := h2 (by decide)
-    rw [nextVisit_σ_α_of_facePerm_notMem Q ℓ h2'] at hnext
-    exact (Option.some.inj hnext).symm
-  · refine .inr (.inl ⟨?_, h1 (by decide), ?_⟩)
-    · have := hdown (h1 (by decide))
-      have := (mem_openingDarts_iff Q ℓ _).1 hkO
-      simp only [iterate_succ_apply', iterate_zero_apply, hφ] at *
-      omega
-    · have h3' : Q.facePerm (Q.facePerm^[2] x) ∉ openingDarts Q ℓ := by
-        rw [← iterate_succ_apply' Q.facePerm]
-        exact h3 (by decide)
-      rw [nextVisit_σ_α_of_facePerm_notMem Q ℓ h3', ← iterate_succ_apply' Q.facePerm] at hnext
-      exact (Option.some.inj hnext).symm
-  · refine .inr (.inr ⟨?_, h1 (by decide), hkO, ?_⟩)
-    · rw [hφ, h4]
-      omega
-    · have hσx : Q.σ (Q.α (Q.facePerm^[3] x)) = x := by rw [hα', h4]
-      have := nextVisit_apply_of_apply_notMem (T := Q.σ) (A := (openingDarts Q ℓ)ᶜ)
-        (x := Q.α (Q.facePerm^[3] x)) (notMem_compl_iff.2 (hσx.symm ▸ x.property))
-      rw [← hnext, ← this, hσx]
+  rw [← T.facePerm_apply] at hnext
+  rcases cvsOpening_α_apply_cases Q ℓ hQ hσ hα x with ⟨hTα, h2, h3, hm⟩ | ⟨hTα, h1, h3, hm⟩ |
+    ⟨hTα, h1, -, hm⟩
+  · rw [hTα, nextVisit_σ_α_of_facePerm_notMem Q ℓ (x := Q.facePerm x) h2] at hnext
+    exact .inl ⟨hm, hTα, (Option.some.inj hnext).symm, h2, h3⟩
+  · rw [hTα, nextVisit_σ_α_of_facePerm_notMem Q ℓ (x := Q.facePerm^[2] x) h3] at hnext
+    exact .inr (.inl ⟨hm, h1, (Option.some.inj hnext).symm⟩)
+  · refine .inr (.inr ⟨hm, h1, hTα ▸ (T.α x).property, ?_⟩)
+    have hσx : Q.σ (Q.α (T.α x)) = x := by
+      rw [← facePerm_apply, hTα]
+      exact hQ.facePerm_iterate_four x
+    have := nextVisit_apply_of_apply_notMem (T := Q.σ) (A := (openingDarts Q ℓ)ᶜ)
+      (x := Q.α (T.α x)) (notMem_compl_iff.2 (hσx.symm ▸ x.property))
+    rw [← hnext, ← this, hσx]
 
 /-- The successor in the opening, when there is one, is read at one vertex of `Q`: if `j` is the
 successor of `x` in the opening, then the first descending dart after `x` around its vertex in `Q`
@@ -339,7 +310,8 @@ private theorem nextVisit_eq_of_closureSucc_eq_some {x j : {x // x ∈ openingDa
   have hback {w : {x // x ∈ openingDarts Q ℓ}} (hw : Q.α w = Q.facePerm^[3] x) :
       nextVisit Q.σ (openingDarts Q ℓ)ᶜ x = nextVisit Q.σ (openingDarts Q ℓ)ᶜ w := by
     have hσw : Q.σ w = x := by
-      rw [← hQ.facePerm_facePerm_iterate_three x, ← hw, facePerm_apply, Q.α_α]
+      rw [← Q.α_α w, ← facePerm_apply, hw]
+      exact hQ.facePerm_iterate_four x
     rw [← hσw]
     exact nextVisit_apply_of_apply_notMem (notMem_compl_iff.2 (hσw ▸ x.property))
   obtain ⟨hup, -, hz, -, h3⟩ | ⟨heq, -, hw⟩ | ⟨hdown, -, -, hx⟩ :=
@@ -399,7 +371,7 @@ private theorem facePerm_closureMap_cvsOpening_true_of_mem {x : {x // x ∈ open
   -- The dart `α x` is the last dart of the face of `d = σ x`.
   obtain ⟨d, hd⟩ : ∃ d : {x // x ∈ openingDarts Q ℓ}, (d : D) = Q.σ x := ⟨⟨_, hx⟩, rfl⟩
   have hdx : Q.facePerm^[3] d = Q.α x :=
-    Q.facePerm.injective (by rw [hQ.facePerm_facePerm_iterate_three, hφσ, hd])
+    Q.facePerm.injective ((hQ.facePerm_iterate_four d).trans (by rw [hφσ, hd]))
   rw [← hd]
   obtain ⟨hup, -, hz, -, h3⟩ | ⟨heq, -, hz⟩ | ⟨-, -, h3, -⟩ :=
     facePerm_cvsOpening_cases hQ hσ hα d

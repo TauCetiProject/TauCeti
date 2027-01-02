@@ -143,16 +143,15 @@ omit h in
 closure rotation from the departing end `(d, true)`, the next departing end is `(σ d, true)`. -/
 theorem nextVisit_closureRotation_true_of_mem {d : A} (hσ : T.σ d ∈ A) :
     nextVisit (T.closureRotation ℓ A) {p | p.2 = true} (d, true) = some (⟨T.σ d, hσ⟩, true) := by
-  have hrot := closureRotation_true_of_mem T ℓ A hσ
-  by_cases hd : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d)) (T.σ d) = T.σ d
-  · rw [closureTarget_of_eq T ℓ A hσ _ hd] at hrot
+  have h := T.closureCorner_closureRotation_true_of_mem ℓ A hσ
+  rcases hrot : T.closureRotation ℓ A (d, true) with ⟨i, _ | _⟩ <;> rw [hrot] at h
+  · rw [closureCorner_false] at h
+    rw [← nextVisit_closureRotation_false_of_closureSucc_eq_some h, ← hrot]
+    exact (nextVisit_apply_of_apply_notMem (by simp [hrot])).symm
+  · rw [closureCorner_true] at h
+    obtain rfl : i = ⟨T.σ d, hσ⟩ := Subtype.ext (Option.some.inj h)
     rw [← hrot]
     exact nextVisit_of_apply_mem (by simp [hrot])
-  · rw [closureTarget_of_ne T ℓ A hσ _ hd] at hrot
-    have hd' := (T.mem_closureArrivals_iff ℓ A).1 (inducedMap_mem_closureArrivals_of_ne T ℓ A
-      (x := ⟨T.σ d, T.self_mem_closureCornerSet ℓ A _⟩) hd)
-    rw [← nextVisit_closureRotation_false_of_closureSucc_eq_some (i := ⟨_, hd'.1⟩) hd'.2, ← hrot]
-    exact (nextVisit_apply_of_apply_notMem (by simp [hrot])).symm
 
 omit [Finite D] in
 /-- If the closure rotation leads from a dart `p` to a dart `q`, then they start at the same vertex

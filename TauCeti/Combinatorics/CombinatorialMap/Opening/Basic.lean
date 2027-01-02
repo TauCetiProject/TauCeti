@@ -52,6 +52,8 @@ of the opening are constant around its vertices and change by at most `1` along 
   opening.
 * `TauCeti.CombinatorialMap.coe_cvsOpening_α_apply_of_facePerm_iterate_mem`: the edge
   involution of the opening sends a dart to the other ascending dart of its face.
+* `TauCeti.CombinatorialMap.cvsOpening_α_apply_cases`: the place of this other dart in the face,
+  according to the change of the label of the opening.
 * `TauCeti.CombinatorialMap.cvsOpening_α_apply_eq_iff`: the two darts of an edge of the opening are
   the two ascending darts of a face.
 * `TauCeti.CombinatorialMap.nextVisit_σ_α_eq_some_cvsOpening_σ`: the rotation of the opening in
@@ -159,25 +161,12 @@ private lemma mem_facePerm_iterate_iff (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : 
   rw [mem_openingDarts_iff_step Q ℓ hσ (Q.facePerm^[k] x)]
   rw [Function.iterate_succ_apply']
 
-private lemma face_step_eq_neg_one_of_notMem (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
-    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {x : D} (hx : x ∉ openingDarts Q ℓ) :
-    ℓ (Q.facePerm x) - ℓ x = -1 := by
-  have := label_eq_label_facePerm_add_one Q ℓ hσ hα hx
-  omega
-
 private lemma face_step_iterate_pm_one (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : D) (k : ℕ) :
     ℓ (Q.facePerm^[k + 1] x) - ℓ (Q.facePerm^[k] x) = 1 ∨
       ℓ (Q.facePerm^[k + 1] x) - ℓ (Q.facePerm^[k] x) = -1 := by
   rw [Function.iterate_succ_apply']
   exact openingDarts_step_pm_one Q ℓ hσ hα (Q.facePerm^[k] x)
-
-private lemma face_step_iterate_eq_neg_one_of_notMem (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
-    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : D) (k : ℕ)
-    (hx : Q.facePerm^[k] x ∉ openingDarts Q ℓ) :
-    ℓ (Q.facePerm^[k + 1] x) - ℓ (Q.facePerm^[k] x) = -1 := by
-  rw [Function.iterate_succ_apply']
-  exact face_step_eq_neg_one_of_notMem Q ℓ hσ hα hx
 
 private lemma face_step_sum (hQ : Q.IsQuadrangulation) (x : D) :
     (ℓ (Q.facePerm x) - ℓ x) + (ℓ (Q.facePerm^[2] x) - ℓ (Q.facePerm x)) +
@@ -223,10 +212,13 @@ private lemma opening_face_cases (hQ : Q.IsQuadrangulation)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1)
     (x : D) (hx : x ∈ openingDarts Q ℓ) :
     (Q.facePerm x ∈ openingDarts Q ℓ ∧
+      Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧
+      Q.facePerm^[3] x ∉ openingDarts Q ℓ ∧
       inducedMap Q.facePerm (openingDarts Q ℓ) x = Q.facePerm x ∧
       inducedMap Q.facePerm (openingDarts Q ℓ) (Q.facePerm x) = x) ∨
     (Q.facePerm x ∉ openingDarts Q ℓ ∧
       Q.facePerm^[2] x ∈ openingDarts Q ℓ ∧
+      Q.facePerm^[3] x ∉ openingDarts Q ℓ ∧
       inducedMap Q.facePerm (openingDarts Q ℓ) x = Q.facePerm^[2] x ∧
       inducedMap Q.facePerm (openingDarts Q ℓ) (Q.facePerm^[2] x) = x) ∨
     (Q.facePerm x ∉ openingDarts Q ℓ ∧
@@ -242,11 +234,12 @@ private lemma opening_face_cases (hQ : Q.IsQuadrangulation)
     (hQ.facePerm_iterate_four x) hx (by decide) h hno
   have hno1 := hno 1 (by decide) (by decide)
   have hno2 := hno 2 (by decide) (by decide)
+  have hno3 := hno 3 (by decide) (by decide)
   rw [Function.iterate_one] at hno1
   interval_cases k
   · rw [Function.iterate_one] at h hr
-    exact Or.inl ⟨h, hr⟩
-  · exact Or.inr (Or.inl ⟨hno1 (by decide), h, hr⟩)
+    exact Or.inl ⟨h, hno2 (by decide), hno3 (by decide), hr⟩
+  · exact Or.inr (Or.inl ⟨hno1 (by decide), h, hno3 (by decide), hr⟩)
   · exact Or.inr (Or.inr ⟨hno1 (by decide), hno2 (by decide), h, hr⟩)
 
 /-! ### The edge involution of the opening -/
@@ -267,8 +260,8 @@ private lemma openingAlphaFun_involutive (hQ : Q.IsQuadrangulation)
   intro x
   apply Subtype.ext
   rw [coe_openingAlphaFun_apply, coe_openingAlphaFun_apply]
-  rcases opening_face_cases Q ℓ hQ hσ hα x.val x.property with ⟨-, hi, hback⟩ | ⟨-, -, hi, hback⟩ |
-    ⟨-, -, -, hi, hback⟩ <;> rw [hi, hback]
+  rcases opening_face_cases Q ℓ hQ hσ hα x.val x.property with ⟨-, -, -, hi, hback⟩ |
+    ⟨-, -, -, hi, hback⟩ | ⟨-, -, -, hi, hback⟩ <;> rw [hi, hback]
 
 private lemma openingAlphaFun_ne (hQ : Q.IsQuadrangulation)
     (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
@@ -278,8 +271,8 @@ private lemma openingAlphaFun_ne (hQ : Q.IsQuadrangulation)
   intro h
   have hv := congrArg Subtype.val h
   rw [coe_openingAlphaFun_apply] at hv
-  rcases opening_face_cases Q ℓ hQ hσ hα x.val x.property with ⟨-, hi, -⟩ | ⟨-, -, hi, -⟩ |
-    ⟨-, -, -, hi, -⟩
+  rcases opening_face_cases Q ℓ hQ hσ hα x.val x.property with ⟨-, -, -, hi, -⟩ |
+    ⟨-, -, -, hi, -⟩ | ⟨-, -, -, hi, -⟩
   · rw [hi] at hv
     exact hQ.facePerm_iterate_ne_self x.val (k := 1) (by decide) (by decide)
       (by simpa only [Function.iterate_one] using hv)
@@ -444,21 +437,11 @@ in the same face of the quadrangulation. -/
 theorem cvsOpening_α_apply_eq_iff (hQ : Q.IsQuadrangulation) (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {x y : {x // x ∈ openingDarts Q ℓ}} :
     (Q.cvsOpening ℓ hQ hσ hα).α x = y ↔ y ≠ x ∧ Q.faceOf y = Q.faceOf x := by
-  constructor
-  · rintro rfl
-    refine ⟨CombinatorialMap.α_free _ x, ?_⟩
-    rw [coe_cvsOpening_α_apply]
-    exact apply_inducedMap_of_comp_eq Q.faceOf_facePerm _ _
-  · rintro ⟨hne, hf⟩
-    obtain ⟨n, -, hn⟩ :=
-      (Q.faceOf_eq_faceOf_iff_exists_iterate (Q.facePerm.injective.mem_periodicPts _)).1 hf
-    rw [← iterate_mod_minimalPeriod_eq, ← faceDegree_def, hQ.faceDegree_eq] at hn
-    have hpos : 0 < n % 4 := Nat.pos_of_ne_zero fun h0 ↦ by
-      rw [h0, iterate_zero_apply] at hn
-      exact hne (Subtype.ext hn).symm
-    apply Subtype.ext
-    rw [coe_cvsOpening_α_apply_of_facePerm_iterate_mem Q ℓ hQ hσ hα x hpos
-      (Nat.mod_lt _ (by decide)) (hn ▸ y.property), hn]
+  rw [Q.faceOf_eq_faceOf_iff,
+    ← Perm.sameCycle_inducedMap_iff _ (coe_cvsOpening_α_apply Q ℓ hQ hσ hα),
+    (Q.cvsOpening ℓ hQ hσ hα).α_involutive.sameCycle_iff]
+  have := (Q.cvsOpening ℓ hQ hσ hα).α_free x
+  grind
 
 /-- The first descending dart after `Q.α x` around the upper end of the ascending dart `x` is
 opposite to the image of `x` under the rotation of the opening. -/
@@ -518,6 +501,37 @@ theorem cvsOpeningLabel_σ (hQ : Q.IsQuadrangulation)
     coe_cvsOpening_σ_apply Q ℓ hQ hσ hα x, Q.α_α]
   exact apply_inducedMap_of_comp_eq hσ _ _
 
+/-- The three cases for the edge of an ascending dart `x` in the opening. The other dart of this
+edge is the first, second or third dart after `x` in its face of `Q`, and the two remaining darts
+of the face are not ascending. The label of the opening goes up by `1` along this edge in the first
+case, stays the same in the second one, and goes down by `1` in the third one. -/
+theorem cvsOpening_α_apply_cases (hQ : Q.IsQuadrangulation)
+    (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1)
+    (x : {x // x ∈ openingDarts Q ℓ}) :
+    (((Q.cvsOpening ℓ hQ hσ hα).α x : D) = Q.facePerm x ∧
+      Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧ Q.facePerm^[3] x ∉ openingDarts Q ℓ ∧
+      cvsOpeningLabel Q ℓ ((Q.cvsOpening ℓ hQ hσ hα).α x) = cvsOpeningLabel Q ℓ x + 1) ∨
+    (((Q.cvsOpening ℓ hQ hσ hα).α x : D) = Q.facePerm^[2] x ∧
+      Q.facePerm x ∉ openingDarts Q ℓ ∧ Q.facePerm^[3] x ∉ openingDarts Q ℓ ∧
+      cvsOpeningLabel Q ℓ ((Q.cvsOpening ℓ hQ hσ hα).α x) = cvsOpeningLabel Q ℓ x) ∨
+    (((Q.cvsOpening ℓ hQ hσ hα).α x : D) = Q.facePerm^[3] x ∧
+      Q.facePerm x ∉ openingDarts Q ℓ ∧ Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧
+      cvsOpeningLabel Q ℓ ((Q.cvsOpening ℓ hQ hσ hα).α x) = cvsOpeningLabel Q ℓ x - 1) := by
+  simp only [cvsOpeningLabel_apply, coe_cvsOpening_α_apply]
+  have hx := label_facePerm Q ℓ hσ x
+  have hdown {d : D} := label_eq_label_facePerm_add_one Q ℓ hσ hα (x := d)
+  rcases opening_face_cases Q ℓ hQ hσ hα x x.property with ⟨h1, h2, h3, hi, -⟩ |
+    ⟨h1, h2, h3, hi, -⟩ | ⟨h1, h2, h3, hi, -⟩ <;> rw [hi]
+  · refine .inl ⟨rfl, h2, h3, ?_⟩
+    rw [(mem_openingDarts_iff Q ℓ _).1 h1, hx]
+  · refine .inr (.inl ⟨rfl, h1, h3, ?_⟩)
+    rw [(mem_openingDarts_iff Q ℓ _).1 h2, ← hx, hdown h1]
+    rfl
+  · refine .inr (.inr ⟨rfl, h1, h2, ?_⟩)
+    rw [(mem_openingDarts_iff Q ℓ _).1 h3, ← hx, hdown h1, eq_sub_iff_add_eq]
+    exact congrArg (· + 1) (hdown h2).symm
+
 /-- The labels of the opening at the two ends of an edge differ by at most `1`. -/
 theorem abs_cvsOpeningLabel_α_sub_le_one (hQ : Q.IsQuadrangulation)
     (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
@@ -525,34 +539,8 @@ theorem abs_cvsOpeningLabel_α_sub_le_one (hQ : Q.IsQuadrangulation)
     (x : {x // x ∈ openingDarts Q ℓ}) :
     |cvsOpeningLabel Q ℓ ((Q.cvsOpening ℓ hQ hσ hα).α x) -
       cvsOpeningLabel Q ℓ x| ≤ 1 := by
-  rw [cvsOpeningLabel_apply, cvsOpeningLabel_apply, coe_cvsOpening_α_apply]
-  have hxU : ℓ (Q.α x.val) = ℓ x.val + 1 := (mem_openingDarts_iff Q ℓ x.val).1 x.property
-  have hxlabel : ℓ (Q.facePerm x.val) = ℓ x.val + 1 := by
-    rw [label_facePerm Q ℓ hσ x.val, hxU]
-  rcases opening_face_cases Q ℓ hQ hσ hα x.val x.property with ⟨h1, hi, -⟩ |
-    ⟨hnot1, h2, hi, -⟩ | ⟨hnot1, hnot2, h3, hi, -⟩
-  · rw [hi, abs_le]
-    have h1U : ℓ (Q.α (Q.facePerm x.val)) = ℓ (Q.facePerm x.val) + 1 :=
-      (mem_openingDarts_iff Q ℓ (Q.facePerm x.val)).1 h1
-    omega
-  · rw [hi, abs_le]
-    have hstep1 : ℓ (Q.facePerm^[2] x.val) - ℓ (Q.facePerm x.val) = -1 := by
-      simpa only [Function.iterate_one] using
-        face_step_iterate_eq_neg_one_of_notMem Q ℓ hσ hα x.val 1
-          (by simpa only [Function.iterate_one] using hnot1)
-    have h2U : ℓ (Q.α (Q.facePerm^[2] x.val)) = ℓ (Q.facePerm^[2] x.val) + 1 :=
-      (mem_openingDarts_iff Q ℓ (Q.facePerm^[2] x.val)).1 h2
-    omega
-  · rw [hi, abs_le]
-    have hstep1 : ℓ (Q.facePerm^[2] x.val) - ℓ (Q.facePerm x.val) = -1 := by
-      simpa only [Function.iterate_one] using
-        face_step_iterate_eq_neg_one_of_notMem Q ℓ hσ hα x.val 1
-          (by simpa only [Function.iterate_one] using hnot1)
-    have hstep2 : ℓ (Q.facePerm^[3] x.val) - ℓ (Q.facePerm^[2] x.val) = -1 :=
-      face_step_iterate_eq_neg_one_of_notMem Q ℓ hσ hα x.val 2 hnot2
-    have h3U : ℓ (Q.α (Q.facePerm^[3] x.val)) = ℓ (Q.facePerm^[3] x.val) + 1 :=
-      (mem_openingDarts_iff Q ℓ (Q.facePerm^[3] x.val)).1 h3
-    omega
+  rcases cvsOpening_α_apply_cases Q ℓ hQ hσ hα x with ⟨-, -, -, h⟩ | ⟨-, -, -, h⟩ |
+    ⟨-, -, -, h⟩ <;> simp [h]
 
 end Finite
 
