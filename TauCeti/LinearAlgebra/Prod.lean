@@ -718,6 +718,28 @@ theorem prod_le_prod_iff {p p' : Submodule R M₁} {q q' : Submodule R M₂} :
   ⟨fun h ↦ ⟨fun x hx ↦ (h (x := (x, 0)) ⟨hx, zero_mem q⟩).1,
     fun y hy ↦ (h (x := (0, y)) ⟨zero_mem p, hy⟩).2⟩, fun h ↦ prod_mono h.1 h.2⟩
 
+/-- Exchanging the factors exchanges the factors of a product submodule. -/
+@[simp]
+theorem map_prodComm_prod {R M N : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N]
+    (p : Submodule R M) (q : Submodule R N) :
+    (p.prod q).map (LinearEquiv.prodComm R M N).toLinearMap = q.prod p := by
+  ext x
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨hy.2, hy.1⟩
+  · exact fun h ↦ ⟨(x.2, x.1), ⟨h.2, h.1⟩, rfl⟩
+
+/-- Reassociating a triple product reassociates the factors of a product submodule. -/
+@[simp]
+theorem map_prodAssoc_prod {R M N P : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    (p : Submodule R M) (q : Submodule R N) (s : Submodule R P) :
+    ((p.prod q).prod s).map (LinearEquiv.prodAssoc R M N P).toLinearMap = p.prod (q.prod s) := by
+  ext ⟨a, b, c⟩
+  rw [map_equiv_eq_comap_symm]
+  exact and_assoc
+
 end Submodule
 
 namespace Module.Basis
