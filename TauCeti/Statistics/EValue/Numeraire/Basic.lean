@@ -71,8 +71,11 @@ of measures of mass at most `1`, this is the numeraire e-variable of Larsson, Ra
 * `TauCeti.isNumeraireFor_one_of_mem_effectiveSet`: `1` is a numeraire of the e-variables for `S`,
   for every utility, if the alternative is a probability measure or zero, is in the effective null
   of `S`, and the measures of `S` have mass at most `1`.
-* `MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv`: for one law `Q` and a
-  probability measure or zero measure `P ≪ Q`, the likelihood ratio `dP/dQ` is a numeraire.
+* `MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv_of_mem_effectiveSet`: for a
+  probability measure or zero measure `P ≪ Q` with a Lebesgue decomposition with respect to `Q`, the
+  likelihood ratio `dP/dQ` is a numeraire e-variable for `S` if it is an e-variable for `S` and `Q`
+  is in the effective null of `S`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv`: the case of one law, `S = {Q}`.
 
 ## References
 
@@ -93,7 +96,7 @@ file `Statlib/EValues/Numeraire.lean` by Rémy Degenne, declarations `IsNumerair
 `isNumeraireFor_one_iff_isEVar`, `isLogNumeraireFor_iff`, `IsNumeraire`, `isNumeraire_iff`,
 `isNumeraire_one` (here as `isNumeraireFor_one_of_mem_effectiveSet`) and
 `IsNumeraire.eintegral_log_div_nonpos`. The integrability of `U'(X) X`, the
-characterization `isNumeraireFor_iff_of_one_mem` and the numeraire of a single law are new.
+characterization `isNumeraireFor_iff_of_one_mem` and the likelihood ratio as a numeraire are new.
 -/
 
 public section
@@ -494,16 +497,16 @@ theorem isNumeraireFor_one_of_mem_effectiveSet [IsZeroOrProbabilityMeasure P] (U
   (isEVarClass_isEVar S hS).isNumeraireFor_one_iff.2 <|
     .inr fun Y hY ↦ isEVar_singleton_iff.2 ⟨hY.measurable, mem_effectiveSet_iff.1 hP Y hY⟩
 
-/-- **The numeraire for one law**: if `P`, a probability measure or zero, is absolutely continuous
-with respect to `Q` and has a Lebesgue decomposition with respect to it, for example if `Q` is
-σ-finite, the likelihood ratio `dP/dQ` is a numeraire e-variable for `{Q}`. -/
-theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv
-    [IsZeroOrProbabilityMeasure P] [P.HaveLebesgueDecomposition Q] (hPQ : P ≪ Q) :
-    IsNumeraire (P.rnDeriv Q) {Q} P := by
+/-- **The likelihood ratio as a numeraire**: let `P`, a probability measure or zero, be absolutely
+continuous with respect to `Q` and have a Lebesgue decomposition with respect to it, for example if
+`Q` is σ-finite. If `dP/dQ` is an e-variable for `S` and `Q` is in the effective null of `S`, then
+`dP/dQ` is a numeraire e-variable for `S`. -/
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv_of_mem_effectiveSet
+    [IsZeroOrProbabilityMeasure P] [P.HaveLebesgueDecomposition Q] (hPQ : P ≪ Q)
+    (hX : IsEVar (P.rnDeriv Q) S) (hQ : Q ∈ effectiveSet S) :
+    IsNumeraire (P.rnDeriv Q) S P := by
   have hmeas := Measure.measurable_rnDeriv P Q
-  refine isNumeraire_iff.2 ⟨isEVar_singleton_iff.2 ⟨hmeas, ?_⟩, fun Y hY ↦ ?_⟩
-  · rw [Measure.lintegral_rnDeriv hPQ]
-    exact prob_le_one
+  refine isNumeraire_iff.2 ⟨hX, fun Y hY ↦ ?_⟩
   obtain rfl | _ := eq_zero_or_isProbabilityMeasure P
   · simp
   have h_one : P {ω | P.rnDeriv Q ω ≠ 0 ∧ P.rnDeriv Q ω ≠ ∞} = 1 := by
@@ -514,6 +517,18 @@ theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv
       = ∫⁻ ω, P.rnDeriv Q ω * (Y ω / P.rnDeriv Q ω) ∂Q :=
         (lintegral_rnDeriv_mul hPQ (hY.measurable.div hmeas).aemeasurable).symm
     _ ≤ ∫⁻ ω, Y ω ∂Q := lintegral_mono fun _ ↦ ENNReal.mul_div_le
-    _ ≤ P {ω | P.rnDeriv Q ω ≠ 0 ∧ P.rnDeriv Q ω ≠ ∞} := h_one ▸ hY.lintegral_le_one rfl
+    _ ≤ P {ω | P.rnDeriv Q ω ≠ 0 ∧ P.rnDeriv Q ω ≠ ∞} :=
+        h_one ▸ mem_effectiveSet_iff.1 hQ Y hY
+
+/-- **The numeraire for one law**: if `P`, a probability measure or zero, is absolutely continuous
+with respect to `Q` and has a Lebesgue decomposition with respect to it, for example if `Q` is
+σ-finite, the likelihood ratio `dP/dQ` is a numeraire e-variable for `{Q}`. -/
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv
+    [IsZeroOrProbabilityMeasure P] [P.HaveLebesgueDecomposition Q] (hPQ : P ≪ Q) :
+    IsNumeraire (P.rnDeriv Q) {Q} P :=
+  hPQ.isNumeraire_rnDeriv_of_mem_effectiveSet
+    (isEVar_singleton_iff.2 ⟨Measure.measurable_rnDeriv P Q,
+      (Measure.lintegral_rnDeriv hPQ).trans_le prob_le_one⟩)
+    (subset_effectiveSet rfl)
 
 end TauCeti
