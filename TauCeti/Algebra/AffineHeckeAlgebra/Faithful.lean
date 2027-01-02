@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AffineHeckeAlgebra.Laurent
+public import TauCeti.GroupTheory.Perm.Coxeter
 
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Pi
@@ -14,7 +15,6 @@ import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
 import TauCeti.LinearAlgebra.LinearIndependent.RegularSpan
 import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Permutations
 import TauCeti.GroupTheory.Coxeter.Matsumoto
-import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
 # Faithfulness of the affine Hecke Laurent representation
@@ -122,18 +122,36 @@ private theorem existsUnique_reducedWordLift_T (q : kˣ) (n : ℕ) :
     (prod_map_braidWord_coxeterMatrixA (T (q := q))
       (fun h ↦ (commute_T h).eq) T_braid)
 
-private noncomputable def Tw (q : kˣ) (n : ℕ) :
+/-- Over a commutative ring `k` with unit parameter `q`, the reduced-word element of the
+rank-`n` affine Hecke algebra attached to a permutation of `Fin n`. -/
+noncomputable def Tw (q : kˣ) (n : ℕ) :
     Equiv.Perm (Fin n) → AffineHeckeAlgebra k q n :=
   (existsUnique_reducedWordLift_T q n).exists.choose
 
-private theorem Tw_wordProd {ω : List (Fin (n - 1))} (hω : (permCoxeterSystem n).IsReduced ω) :
+/-- For a reduced word in rank `n`, the associated element of the affine Hecke algebra over
+the commutative ring `k` at unit parameter `q` is the corresponding product of generators. -/
+theorem Tw_wordProd {ω : List (Fin (n - 1))} (hω : (permCoxeterSystem n).IsReduced ω) :
     Tw q n ((permCoxeterSystem n).wordProd ω) = (ω.map (T (q := q))).prod :=
   (existsUnique_reducedWordLift_T q n).exists.choose_spec ω hω
 
-private theorem Tw_one : Tw q n 1 = 1 := by
+/-- For unit parameter `q` over the commutative ring `k`, the identity permutation gives the
+unit of the rank-`n` affine Hecke algebra. -/
+@[simp] theorem Tw_one : Tw q n 1 = 1 := by
   simpa using Tw_wordProd (q := q) (ω := []) (by simp [CoxeterSystem.IsReduced])
 
-private theorem T_mul_Tw_of_not_isLeftDescent {w : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
+/-- In the rank-`n` affine Hecke algebra over the commutative ring `k` at unit parameter `q`,
+the element attached to a simple transposition is the corresponding generator. -/
+@[simp↓] theorem Tw_simple (i : Fin (n - 1)) :
+    Tw q n ((permCoxeterSystem n).simple i) = T i := by
+  simpa using Tw_wordProd (q := q) (ω := [i]) (by
+    rw [CoxeterSystem.IsReduced, wordProd_cons, wordProd_nil, mul_one,
+      (permCoxeterSystem n).length_simple]
+    simp)
+
+/-- In the rank-`n` affine Hecke algebra over the commutative ring `k` at unit parameter `q`,
+left multiplication by a generator that is not a left descent gives the element attached
+to the left product. -/
+theorem T_mul_Tw_of_not_isLeftDescent {w : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
     (h : ¬(permCoxeterSystem n).IsLeftDescent w i) :
     T i * Tw q n w = Tw q n ((permCoxeterSystem n).simple i * w) := by
   obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
@@ -141,29 +159,38 @@ private theorem T_mul_Tw_of_not_isLeftDescent {w : Equiv.Perm (Fin n)} {i : Fin 
     (Tw_wordProd (q := q)
       ((permCoxeterSystem n).isReduced_cons_of_not_isLeftDescent h hω rfl)).symm
 
+/-- In the rank-`n` affine Hecke algebra over the commutative ring `k` at unit parameter `q`,
+left multiplication at a left descent gives the quadratic-relation combination of the
+original element and the element attached to the shorter permutation. -/
+theorem T_mul_Tw_of_isLeftDescent {w : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
+    (h : (permCoxeterSystem n).IsLeftDescent w i) :
+    T i * Tw q n w =
+      ((q : k) - 1) • Tw q n w + (q : k) • Tw q n ((permCoxeterSystem n).simple i * w) := by
+  have hw : T i * Tw q n ((permCoxeterSystem n).simple i * w) = Tw q n w := by
+    rw [T_mul_Tw_of_not_isLeftDescent
+      ((permCoxeterSystem n).isLeftDescent_iff_not_isLeftDescent_mul.mp h),
+      (permCoxeterSystem n).simple_mul_simple_cancel_left]
+  calc
+    _ = T i * (T i * Tw q n ((permCoxeterSystem n).simple i * w)) :=
+      congrArg (T i * ·) hw.symm
+    _ = _ := by
+      rw [← mul_assoc, T_mul_self, add_mul, smul_mul_assoc, hw, ← Algebra.smul_def]
+
 local notation "H" => Submodule.span k (Set.range (Tw q n))
 
 private theorem T_mul_Tw_mem_span_range_Tw (i : Fin (n - 1)) (w : Equiv.Perm (Fin n)) :
     T i * Tw q n w ∈ H := by
   by_cases hd : (permCoxeterSystem n).IsLeftDescent w i
-  · have hd' := (permCoxeterSystem n).isLeftDescent_iff_not_isLeftDescent_mul.mp hd
-    have hw : T i * Tw q n ((permCoxeterSystem n).simple i * w) = Tw q n w := by
-      rw [T_mul_Tw_of_not_isLeftDescent hd',
-        (permCoxeterSystem n).simple_mul_simple_cancel_left]
-    have hmul : T i * Tw q n w =
-        ((q : k) - 1) • Tw q n w + (q : k) • Tw q n ((permCoxeterSystem n).simple i * w) :=
-      calc
-        _ = T i * (T i * Tw q n ((permCoxeterSystem n).simple i * w)) :=
-          congrArg (T i * ·) hw.symm
-        _ = _ := by
-          rw [← mul_assoc, T_mul_self, add_mul, smul_mul_assoc, hw, ← Algebra.smul_def]
-    rw [hmul]
+  · rw [T_mul_Tw_of_isLeftDescent hd]
     exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self w)))
       (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _)))
   · rw [T_mul_Tw_of_not_isLeftDescent hd]
     exact Submodule.subset_span (Set.mem_range_self _)
 
-private theorem range_laurentMap_mul_span_range_Tw_eq_top : N * H = ⊤ := by
+/-- Over the commutative ring `k` with unit parameter `q`, left Laurent multiples of the
+reduced-word elements span the rank-`n` affine Hecke algebra. -/
+theorem range_laurentMap_mul_span_range_Tw_eq_top :
+    (laurentMap k q n).range.toSubmodule * Submodule.span k (Set.range (Tw q n)) = ⊤ := by
   have hOne : (1 : A) ∈ H := by
     rw [← Tw_one (q := q) (n := n)]
     exact Submodule.subset_span (Set.mem_range_self 1)
@@ -251,8 +278,11 @@ private theorem laurentRepresentation_comp_sumLaurentMulTw :
   simp only [Function.comp_apply, sumLaurentMulTw_apply, map_sum,
     laurentRepresentation_laurentMap_mul, Fintype.linearCombination_apply]
 
-private theorem linearIndependent_laurentRepresentation_Tw :
-    LinearIndependent L (ρ ∘ Tw q n) := by
+/-- For unit parameter `q` over the commutative ring `k`, the images of the rank-`n` reduced-word
+elements under the Laurent representation are independent over the Laurent polynomial ring.
+The Laurent scalars act by multiplication on the output of the operators. -/
+theorem linearIndependent_laurentRepresentation_Tw :
+    LinearIndependent (LaurentRing k (Fin n)) (laurentRepresentation k q n ∘ Tw q n) := by
   refine LinearIndependent.of_exists_isRightRegular_smul_mem_span_range
     ((LaurentRing.linearIndependent_rename_toLinearMap k (Fin n) (Fin n)).comp
       (fun w : Equiv.Perm (Fin n) ↦ (w : Fin n → Fin n)) Equiv.coe_fn_injective) ?_

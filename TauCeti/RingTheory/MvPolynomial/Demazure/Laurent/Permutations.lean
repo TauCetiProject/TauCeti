@@ -17,7 +17,9 @@ import TauCeti.GroupTheory.Perm.Coxeter
 
 If the image of a monoid homomorphism contains the adjacent Demazure–Lusztig operators,
 its Laurent span contains a regular Laurent multiple of every permutation operator.
-This recovery step is used by the finite and affine Hecke Laurent representations.
+The finite and affine Hecke Laurent representations use this recovery step, which extracts
+the original proof of
+`TauCeti.TypeAHeckeAlgebra.exists_isRegular_smul_rename_mem_span_laurentRepresentation`.
 
 ## References
 
@@ -33,11 +35,11 @@ open BraidGroup
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- Over a commutative ring `R`, suppose the image of the monoid homomorphism `f` from `A`
-contains the adjacent Demazure–Lusztig operators at parameter `a` in rank `n`.
-Its Laurent span then contains a regular Laurent multiple of the renaming operator
-for each permutation `w` of `Fin n`. -/
-theorem exists_isRegular_and_smul_rename_mem_span_range {A : Type*} [Monoid A]
+/-- Over a commutative ring `R`, suppose the source `A` has a multiplication and unit satisfying
+`MulOneClass`. If the image of the homomorphism `f` contains the adjacent Demazure–Lusztig
+operators at parameter `a` in rank `n`, its Laurent span contains a regular Laurent multiple
+of the renaming operator for each permutation `w` of `Fin n`. -/
+theorem exists_isRegular_and_smul_rename_mem_span_range {A : Type*} [MulOneClass A]
     (a : R) (f : A →* Module.End R (LaurentRing R (Fin n)))
     (hT : ∀ i : Fin (n - 1), demazureLusztig a (strand_ne_strandSucc i) ∈ Set.range f)
     (w : Equiv.Perm (Fin n)) :

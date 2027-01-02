@@ -23,9 +23,10 @@ family corresponding to the Bernstein basis for the affine Hecke algebra of GL�
 It also follows that the finite Hecke action is faithful on ordinary polynomials, since
 one can clear Laurent denominators by a symmetric monomial.
 
-At parameter `q²`, `TauCeti.LaurentRing.exists_isRegular_and_smul_rename_mem_span_range`
-puts a regular Laurent multiple of each permutation operator in the Laurent span of
-the Hecke action. Dedekind independence of renamings and
+With recovery parameter `q²`,
+`TauCeti.LaurentRing.exists_isRegular_and_smul_rename_mem_span_range` puts a regular Laurent
+multiple of each permutation operator in the Laurent span of the finite Hecke action at `q`.
+Dedekind independence of renamings and
 `LinearIndependent.of_exists_isRightRegular_smul_mem_span_range` give the required
 lower bound on the rank of the Laurent span of the Hecke basis operators.
 Combining this with the Laurent monomial basis gives independence of the monomial multiples
@@ -48,8 +49,8 @@ variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
 
 variable (q) in
 /-- Over a commutative ring with unit parameter `q`, a regular Laurent multiple of each
-permutation operator belongs to the Laurent span of the finite Hecke action. Thus one
-recovers all permutation operators after extending the Laurent coefficients of the
+permutation operator belongs to the Laurent span of the rank-`n` finite Hecke action.
+This recovers all permutation operators after extending the Laurent coefficients of the
 operators to the total quotient ring. -/
 theorem exists_isRegular_smul_rename_mem_span_laurentRepresentation (w : Equiv.Perm (Fin n)) :
     ∃ d : LaurentRing R (Fin n), IsRegular d ∧
