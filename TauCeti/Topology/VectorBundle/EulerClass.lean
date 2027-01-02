@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
 public import TauCeti.Topology.FiberBundle.ModelFiber
+public import TauCeti.Topology.FiberBundle.Pullback
 public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 import TauCeti.Topology.VectorBundle.Smul
@@ -734,9 +735,7 @@ variable {B : Type w} [TopologicalSpace B] (F : Type*) (E : B → Type w)
   [TopologicalSpace (TotalSpace F E)] [∀ b, Zero (E b)] {B' : Type w}
   [TopologicalSpace B'] (f : C(B', B))
 
-/-- The zero of a fibre of the pullback `f*E` is the zero of the corresponding fibre of `E`. -/
-local instance pullbackFiberZero (b' : B') : Zero (((⇑f) *ᵖ E) b') :=
-  inferInstanceAs (Zero (E (f b')))
+attribute [local instance] pullbackFiberZero
 
 /-- The map `(f*E, (f*E)₀) ⟶ (E, E₀)` of Thom pairs covering a continuous map `f : B' → B`. -/
 def pullbackThomPairMap : thomPair F ((⇑f) *ᵖ E) ⟶ thomPair F E :=

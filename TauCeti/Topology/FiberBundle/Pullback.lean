@@ -18,7 +18,8 @@ Seven facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is 
 
 * The fibres of `f *ᵖ E` carry the scalar operations and monoid actions on the fibres of `E`
   (`Bundle.Pullback.instSMul`, `Bundle.Pullback.instMulAction`), as Mathlib already does for
-  module structures. This is what
+  module structures. Pointed fibres also supply `TauCeti.pullbackFiberZero`, which consumers
+  register locally when they need the zero of the corresponding original fibre. This is what
   makes the pullback of a principal bundle again carry a right action on its fibres.
 * The coordinate change between the pullbacks `e.pullback f` and `e'.pullback f` of two
   trivializations, over a point `x` with `f x` in the base set of `e`, is the coordinate change
@@ -54,6 +55,11 @@ Seven facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is 
 public section
 
 open Bundle Set Topology
+
+/-- The zero of a fibre of a pullback is the zero of the corresponding original fibre. -/
+local instance TauCeti.pullbackFiberZero {B : Type*} {B' : Type*} {E : B → Type*}
+    [∀ b, Zero (E b)] (f : B' → B) (b' : B') : Zero ((f *ᵖ E) b') :=
+  inferInstanceAs (Zero (E (f b')))
 
 variable {B B' : Type*}
 
