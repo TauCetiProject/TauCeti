@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Ordinary derivative coefficients of Serre iterates
@@ -239,5 +240,17 @@ theorem covariantJetEquiv_apply_ordinaryJet (k : ℂ) (s : ℕ) (f : ℍ → ℂ
   rw [Fin.sum_univ_eq_sum_range (fun m ↦
     serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ)) s]
   exact (serreIter_eq_sum_range_ordinary k j s f τ j.isLt hf).symm
+
+/-- For an analytic complex germ at a point with positive imaginary part, the coordinate
+equivalence records the covariant jets at that point. -/
+theorem covariantJetEquiv_apply_ofComplex (k : ℂ) (s : ℕ) (y : ℂ → ℂ)
+    {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
+    covariantJetEquiv k s (ofComplex z) (fun m ↦ iteratedDeriv m y z) =
+      fun (j : Fin s) ↦ serreIter k j (fun τ ↦ y τ) (ofComplex z) := by
+  have hf := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos y hz hy
+  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
+    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
+  simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using
+    covariantJetEquiv_apply_ordinaryJet k s (fun τ ↦ y τ) (ofComplex z) hf
 
 end TauCeti

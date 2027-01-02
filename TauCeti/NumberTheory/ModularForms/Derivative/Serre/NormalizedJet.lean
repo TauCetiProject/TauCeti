@@ -80,6 +80,19 @@ def normalizedCovariantJetEquiv (k : ℂ) (s : ℕ) (τ : ℍ) :
   rw [normalizedCovariantJetEquiv, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
     Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
+/-- The normalized covariant-jet matrix cancels the inverse powers of `2πi` in a rescaled
+ordinary jet, leaving the ordinary-to-covariant coordinate equivalence. -/
+theorem normalizedCovariantJetMatrix_mulVec_rescale (k : ℂ) (s : ℕ) (τ : ℍ)
+    (v : Fin s → ℂ) :
+    (normalizedCovariantJetMatrix k s τ).mulVec
+        (fun j ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ ^ (j : ℕ) * v j) =
+      covariantJetEquiv k s τ v := by
+  rw [normalizedCovariantJetMatrix, ← Matrix.mulVec_mulVec, ← covariantJetEquiv_apply]
+  congr 1
+  ext j
+  simp only [Matrix.mulVec_diagonal, inv_pow]
+  rw [← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ Complex.two_pi_I_ne_zero), one_mul]
+
 /-- For an analytic function, the unit triangular coordinate change takes normalized
 derivative initial data to the changing-weight Serre initial data. -/
 theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℂ) (s : ℕ)
@@ -87,15 +100,11 @@ theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℂ) (s : ℕ)
     normalizedCovariantJetEquiv k s τ
       (fun j ↦ (Derivative.normalizedDerivOfComplex^[(j : ℕ)] f) τ) =
         fun (j : Fin s) ↦ serreIter k j f τ := by
-  rw [normalizedCovariantJetEquiv_apply, normalizedCovariantJetMatrix, ← Matrix.mulVec_mulVec]
-  have hv : (Matrix.diagonal (fun j : Fin s ↦ (2 * Real.pi * Complex.I : ℂ) ^ (j : ℕ))).mulVec
-      (fun j ↦ (Derivative.normalizedDerivOfComplex^[(j : ℕ)] f) τ) =
-        fun j : Fin s ↦ iteratedDeriv j (f ∘ ofComplex) (τ : ℂ) := by
-    ext j
-    simp only [Matrix.mulVec_diagonal, iterate_normalizedDerivOfComplex_apply, inv_pow]
-    rw [← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ Complex.two_pi_I_ne_zero), one_mul]
-  rw [hv, ← covariantJetEquiv_apply]
-  exact covariantJetEquiv_apply_ordinaryJet k s f τ hf
+  rw [normalizedCovariantJetEquiv_apply]
+  simpa only [iterate_normalizedDerivOfComplex_apply] using
+    (normalizedCovariantJetMatrix_mulVec_rescale k s τ
+      (fun j ↦ iteratedDeriv j (f ∘ ofComplex) (τ : ℂ))).trans
+        (covariantJetEquiv_apply_ordinaryJet k s f τ hf)
 
 /-- The modular Wronskian equals the determinant of the normalized derivative jets.
 Only analyticity of each function at the evaluation point is required. -/

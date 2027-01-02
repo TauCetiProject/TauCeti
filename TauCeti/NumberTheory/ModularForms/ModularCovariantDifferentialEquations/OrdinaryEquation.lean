@@ -168,18 +168,6 @@ theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ
   rw [serreIter_monic_sum_ofComplex_eq_sum k s b y (hU hz) (hy z hz)]
   rfl
 
-/-- For an analytic complex germ at a point with positive imaginary part, the coordinate
- equivalence records the covariant jets at that point. -/
-theorem covariantJetEquiv_apply_ofComplex (k : ℂ) (s : ℕ) (y : ℂ → ℂ)
-    {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
-    covariantJetEquiv k s (ofComplex z) (fun m ↦ iteratedDeriv m y z) =
-      fun (j : Fin s) ↦ serreIter k j (fun τ ↦ y τ) (ofComplex z) := by
-  have hf := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos y hz hy
-  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
-    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
-  simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using
-    covariantJetEquiv_apply_ordinaryJet k s (fun τ ↦ y τ) (ofComplex z) hf
-
 /-- Initial covariant jets parametrize the solutions of the monic Serre equation on a simply
 connected open subset `U` of the upper half-plane, at any point `a ∈ U`. This is the ordinary
 initial-jet equivalence at `a` followed by the triangular Serre change of coordinates. -/
