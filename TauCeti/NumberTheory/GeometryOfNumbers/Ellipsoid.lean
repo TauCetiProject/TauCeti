@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 import TauCeti.LinearAlgebra.QuadraticForm.IntegerPoints
 
@@ -36,6 +37,17 @@ the pivots are moreover nonnegative, `x` lies in the set exactly when every `T�
 nonnegative. The condition `Tₖ ≥ 0` involves only the coordinates `xₖ, …, xₙ₋₁`, which lets the
 set be searched coordinate by coordinate, from the last to the first.
 
+The ellipsoid describes the lattice vectors close to a target. Let `B` be a matrix, possibly
+rectangular, and `Γ` the lattice of the vectors `B x` with `x` an integer vector. If `B t = y`,
+then `(x - t)ᵀ Bᵀ B (x - t)` is the squared Euclidean distance `‖B x - y‖²`, so the vectors of
+`Γ` within squared distance `R` of `y` are the `B x` with `x` an integer point of the ellipsoid of
+`Bᵀ B` with centre `t` and bound `R`. There are finitely many when `x ↦ B x` is injective. Every
+other vector of `Γ` has squared distance greater than `R` from `y`. So if the set is empty, every
+vector of `Γ` is farther than `R` from `y`; if `t = 0`, `y = 0` and the set is `{0}`, every nonzero
+vector of `Γ` has squared length greater than `R`; and in general every vector of `Γ` has squared
+distance from `y` at least the least of `R` and the values of the quadratic form at the integer
+points of the ellipsoid.
+
 ## Main definitions
 
 * `Matrix.ellipsoidPoints G t R`: the integer vectors `x` with `(x - t)ᵀ G (x - t) ≤ R`.
@@ -55,13 +67,20 @@ set be searched coordinate by coordinate, from the last to the first.
   centre `t` onto the set with centre `-t`.
 * `Matrix.mem_ellipsoidPoints_iff_forall_sub_sum_nonneg`: the level-set description of Fincke and
   Pohst, by the tail remainders of the completed squares.
+* `Matrix.mem_ellipsoidPoints_transpose_mul_self`,
+  `Matrix.image_mulVec_ellipsoidPoints_transpose_mul_self`: the integer points of the ellipsoid of
+  `Bᵀ B` give the lattice vectors `B x` within squared distance `R` of the target `y = B t`.
+* `Matrix.le_dotProduct_of_forall_mem_ellipsoidPoints_transpose_mul_self`: the squared distance
+  from the lattice to `y` is bounded below by the values at the integer points of the ellipsoid.
+* `Matrix.finite_ellipsoidPoints_transpose_mul_self`: there are finitely many when `x ↦ B x` is
+  injective.
 
 ## References
 
 * U. Fincke and M. Pohst, *Improved methods for calculating vectors of short length in a lattice,
-  including a complexity analysis*, Math. Comp. 44 (1985), 463–471, §2, (2.8).
+  including a complexity analysis*, Math. Comp. 44 (1985), 463–471, §2, (2.6)–(2.8).
 * B. M. M. de Weger, *Algorithms for Diophantine Equations*, CWI Tract 65, Centrum voor Wiskunde
-  en Informatica, Amsterdam, 1989, §3.6.
+  en Informatica, Amsterdam, 1989, §3.6, printed pp. 51–53.
 -/
 
 public section
@@ -184,5 +203,68 @@ theorem mem_ellipsoidPoints_iff_forall_sub_sum_nonneg {n : ℕ} {G : Matrix (Fin
   · simpa only [zero_le, Finset.filter_true, sub_nonneg] using h 0 n.zero_le
 
 end Field
+
+section Lattice
+
+/-! ### Lattice vectors close to a target -/
+
+variable {m : Type*} [Fintype m]
+
+section CommRing
+
+variable [CommRing K] {B : Matrix m ι K} {t : ι → K} {y : m → K}
+
+/-- **Lattice vectors close to a target.** Let `B` be a matrix, rectangular or square, whose
+columns span the lattice of the vectors `B x` with `x` an integer vector, and let `B t = y`. An
+integer vector `x` is an integer point of the ellipsoid of `Bᵀ B` with centre `t` and bound `R`
+exactly when the squared Euclidean distance `(B x - y) ⬝ᵥ (B x - y)` from the lattice vector `B x`
+to the target `y` is at most `R`. -/
+theorem mem_ellipsoidPoints_transpose_mul_self [LE K] (h : B *ᵥ t = y) {R : K} {x : ι → ℤ} :
+    x ∈ (Bᵀ * B).ellipsoidPoints t R ↔
+      (B *ᵥ (Int.cast ∘ x) - y) ⬝ᵥ (B *ᵥ (Int.cast ∘ x) - y) ≤ R := by
+  rw [mem_ellipsoidPoints, ← mulVec_mulVec, dotProduct_transpose_mulVec, mulVec_sub, h]
+
+/-- **The lattice vectors close to a target.** If `B t = y`, the vectors of the lattice spanned by
+the columns of `B` at squared Euclidean distance at most `R` from `y` are the images `B x` of the
+integer points `x` of the ellipsoid of `Bᵀ B` with centre `t` and bound `R`. -/
+theorem image_mulVec_ellipsoidPoints_transpose_mul_self [LE K] (h : B *ᵥ t = y) (R : K) :
+    (fun x ↦ B *ᵥ (Int.cast ∘ x)) '' (Bᵀ * B).ellipsoidPoints t R =
+      {v | v ∈ Set.range (fun x : ι → ℤ ↦ B *ᵥ (Int.cast ∘ x)) ∧ (v - y) ⬝ᵥ (v - y) ≤ R} := by
+  ext v
+  simp only [Set.mem_image, Set.mem_range, Set.mem_ofPred_eq,
+    mem_ellipsoidPoints_transpose_mul_self h]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, rfl⟩, hx⟩
+  · rintro ⟨⟨x, rfl⟩, hx⟩
+    exact ⟨x, hx, rfl⟩
+
+/-- **Distance from a lattice to a target.** Let `B t = y` and `L ≤ R`. If every lattice vector
+`B x` with `x` an integer point of the ellipsoid of `Bᵀ B` with centre `t` and bound `R` has
+squared distance at least `L` from `y`, then every vector of the lattice spanned by the columns of
+`B` does. Taking for `L` the least of `R` and of the values at the integer points of the
+ellipsoid, this bounds the squared distance from the lattice to `y` by a finite computation. -/
+theorem le_dotProduct_of_forall_mem_ellipsoidPoints_transpose_mul_self [LinearOrder K]
+    (h : B *ᵥ t = y) {L R : K} (hLR : L ≤ R)
+    (hE : ∀ x ∈ (Bᵀ * B).ellipsoidPoints t R,
+      L ≤ (B *ᵥ (Int.cast ∘ x) - y) ⬝ᵥ (B *ᵥ (Int.cast ∘ x) - y))
+    (x : ι → ℤ) : L ≤ (B *ᵥ (Int.cast ∘ x) - y) ⬝ᵥ (B *ᵥ (Int.cast ∘ x) - y) := by
+  by_cases hx : x ∈ (Bᵀ * B).ellipsoidPoints t R
+  · exact hE x hx
+  · exact hLR.trans (not_le.mp ((mem_ellipsoidPoints_transpose_mul_self h).not.mp hx)).le
+
+end CommRing
+
+/-- **Finitely many lattice vectors lie close to a target.** If `x ↦ B x` is injective, as for a
+nonsingular square matrix `B`, over an Archimedean linearly ordered field, then the ellipsoid of
+`Bᵀ B` has finitely many integer points, whatever the centre `t` and the bound `R`. -/
+theorem finite_ellipsoidPoints_transpose_mul_self [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Archimedean K] {B : Matrix m ι K} (hB : Function.Injective B.mulVec)
+    (t : ι → K) (R : K) : ((Bᵀ * B).ellipsoidPoints t R).Finite := by
+  refine finite_ellipsoidPoints (fun v hv ↦ ?_) t R
+  rw [← mulVec_mulVec, dotProduct_transpose_mulVec, dotProduct_self_pos_iff]
+  exact fun h ↦ hv (hB (h.trans (mulVec_zero B).symm))
+
+end Lattice
 
 end Matrix

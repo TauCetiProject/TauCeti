@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Enumeration
 public import TauCeti.NumberTheory.DiophantineApproximation.ApproximationLattice.Reduction
 public import TauCeti.NumberTheory.Enclosure.Archimedean
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -28,11 +29,16 @@ import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
   coefficients and a target rounded with errors at most `1` after scaling by `10 ^ 12`: if the
   absolute value of the inhomogeneous form is less than `63877.1 * exp (-3.303 * ‖x‖)`, then a lower
   bound `780` for the distance from the lattice reduces the bound `72` for the unknowns to `10`.
+* For the linear form `x₀ + x₁ √2`, scaled by `100` and rounded to `φ = (100, 141)`, with the
+  weight `1`, the bounds `X = (3, 3)` and `K = 6`: the lattice vectors of squared length at most
+  `9 + 36 = 45` come only from `x = 0`, as a shortest nonzero lattice vector is
+  `A (-7, 5) = (-7, 5)`, of squared length `74`. So every nonzero integer vector with
+  `|x₀|, |x₁| ≤ 3` satisfies `100 |x₀ + x₁ √2| > 6 - |x₀| - |x₁| ≥ 0`.
 
 ## References
 
-* B. M. M. de Weger, *Algorithms for Diophantine equations*, CWI Tract 65, 1989, §3.7, Lemma 3.7,
-  and §3.8, Lemma 3.10.
+* B. M. M. de Weger, *Algorithms for Diophantine equations*, CWI Tract 65, 1989, §3.7, Lemmas 3.7
+  and 3.8, and §3.8, Lemma 3.10.
 * N. Tzanakis, B. M. M. de Weger, *On the practical solution of the Thue equation*, J. Number
   Theory 31 (1989), 99–132, §III.2.
 -/
@@ -203,5 +209,66 @@ example {φ : Fin 3 → ℤ} {θ : Fin 3 → ℝ} {β ψ : ℝ} {x : Fin 3 → �
   have : (|x i| : ℝ) < 11 := by
     simpa [Int.norm_eq_abs] using (norm_le_pi_norm x i).trans_lt h₁₁
   exact Int.lt_add_one_iff.mp (by exact_mod_cast this)
+
+/-! ### Enumeration of the short vectors for `x₀ + x₁ √2` -/
+
+/-- For the weight `1` and `φ = (100, 141)`, the only integer vector `x` with
+`x₀² + (100 x₀ + 141 x₁)² ≤ 45` is `0`. -/
+theorem ellipsoidPoints_approximationMatrix_sqrt_two :
+    (((approximationMatrix (fun _ : Fin 1 ↦ 1) ![100, 141]).map (Int.cast : ℤ → ℝ))ᵀ *
+      (approximationMatrix (fun _ : Fin 1 ↦ 1) ![100, 141]).map (Int.cast : ℤ → ℝ)).ellipsoidPoints
+        0 45 = {0} := by
+  ext x
+  rw [mem_ellipsoidPoints_approximationMatrix (ψ := 0) (by simp), Set.mem_singleton_iff]
+  constructor
+  · intro h
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero] at h
+    have h' : x 0 ^ 2 + (x 0 * 100 + x 1 * 141) ^ 2 ≤ 45 := by
+      have : ((x 0 ^ 2 + (x 0 * 100 + x 1 * 141) ^ 2 : ℤ) : ℝ) ≤ (45 : ℤ) := by
+        push_cast
+        simpa using h
+      exact_mod_cast this
+    have h₀ : x 0 ≤ 6 ∧ -6 ≤ x 0 := by constructor <;> nlinarith [sq_nonneg (x 0 * 100 + x 1 * 141)]
+    have h₁ : x 0 * 100 + x 1 * 141 ≤ 6 ∧ -6 ≤ x 0 * 100 + x 1 * 141 := by
+      constructor <;> nlinarith [sq_nonneg (x 0)]
+    have hx : x 0 = 0 ∧ x 1 = 0 := by
+      obtain ⟨a, ha⟩ : ∃ a, x 0 = a := ⟨_, rfl⟩
+      rw [ha] at h₀ h₁ ⊢
+      obtain ⟨h₀, h₀'⟩ := h₀
+      interval_cases a <;> omega
+    ext i
+    fin_cases i <;> simp [hx]
+  · rintro rfl
+    norm_num
+
+/-- As the only integer point is `0`, every nonzero lattice vector has squared length greater
+than `45`. -/
+example {x : Fin 2 → ℤ} (hx : x ≠ 0) :
+    45 < ‖toLp 2 (fun i ↦
+      ((approximationMatrix (fun _ : Fin 1 ↦ 1) ![100, 141] *ᵥ x) i : ℝ))‖ ^ 2 := by
+  have h := (mem_ellipsoidPoints_approximationMatrix (W := fun _ : Fin 1 ↦ 1) (φ := ![100, 141])
+    (ψ := 0) (t := 0) (x := x) (R := 45) (by simp)).not.mp
+    (by rw [ellipsoidPoints_approximationMatrix_sqrt_two]; exact hx)
+  rw [norm_sq_approximationMatrix_mulVec]
+  simpa using h
+
+/-- Every nonzero integer vector with `|x₀|, |x₁| ≤ 3` satisfies
+`0 ≤ 6 - |x₀| - |x₁| < 100 |x₀ + x₁ √2|`. -/
+example {x : Fin 2 → ℤ} (hx₀ : x ≠ 0) (hx : ∀ i, |(x i : ℝ)| ≤ 3) :
+    0 ≤ 6 - ∑ i, |(x i : ℝ)| ∧ 6 - ∑ i, |(x i : ℝ)| < 100 * |x 0 + x 1 * √2| := by
+  have hsqrt : |(141 : ℝ) - 100 * √2| ≤ 1 := by
+    have := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+    have := Real.sqrt_nonneg 2
+    rw [abs_le]
+    constructor <;> nlinarith
+  have h := mem_ellipsoidPoints_or_sub_sum_abs_lt_mul_abs_add_sum (W := fun _ : Fin 1 ↦ 1)
+    (φ := ![100, 141]) (θ := ![1, √2]) (X := fun _ ↦ 3) (K := 6) (β := 0) (ψ := 0) (ε := 0)
+    (t := 0) (C := 100) (x := x) (by norm_num) (Fin.forall_fin_two.mpr ⟨by norm_num, hsqrt⟩)
+    (by simp) (by simp) (fun i ↦ hx _)
+  have hR : ∑ _ : Fin 1, ((1 : ℤ) : ℝ) ^ 2 * 3 ^ 2 + (6 : ℝ) ^ 2 = 45 := by norm_num
+  rw [hR, ellipsoidPoints_approximationMatrix_sqrt_two] at h
+  simp only [Fin.sum_univ_two] at h ⊢
+  refine ⟨by linarith [hx 0, hx 1], ?_⟩
+  simpa [hx₀] using h
 
 end TauCeti.Examples.NumberTheory.DiophantineApproximation
