@@ -20,8 +20,8 @@ A string `c₀ ⟶ ⋯ ⟶ cₙ` of `C` is a string of objects over its last obj
 chain complex of `M` is the colimit over `t : C` of the category chain complexes of the
 restrictions `Over.forget t ⋙ M` of `M` to the slices `Over t`
 (`CategoryTheory.Functor.isColimitCategoryChainComplexOverCocone`). This is the chain-level form
-of `CategoryTheory.nerve.isColimitOverCocone`, which presents the nerve of `C` as the colimit of
-the nerves of its slices.
+of `CategoryTheory.Functor.isColimitNerveCostructuredArrowCocone` for the identity functor,
+which presents the nerve of `C` as the colimit of the nerves of its slices.
 
 Each slice `Over t` has a terminal object, so its higher category homology vanishes. Hence, when `A`
 has homology (`CategoryTheory.CategoryWithHomology`) and colimits of shape `C` are exact in `A`

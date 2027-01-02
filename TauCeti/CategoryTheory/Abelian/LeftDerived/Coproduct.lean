@@ -22,7 +22,7 @@ let `F : C ⥤ D` be an additive functor preserving them. Then every left derive
 The proof computes on resolutions. The coproduct of projective resolutions `Pⱼ` of objects `Xⱼ`
 is a projective resolution of `∐ Xⱼ` (`CategoryTheory.ProjectiveResolution.sigma`). Then
 `Lₙ F (∐ Xⱼ)` is the `n`-th homology of `F (∐ Pⱼ) ≅ ∐ F Pⱼ`, and homology commutes with exact
-coproducts (`TauCeti.homologicalComplexHomologyFunctor_preservesColimitsOfShape`).
+coproducts (`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`).
 
 ## References
 

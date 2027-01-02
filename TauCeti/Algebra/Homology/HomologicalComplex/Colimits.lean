@@ -9,11 +9,12 @@ public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 import Mathlib.Algebra.Homology.ShortComplex.HomologyCofork
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.ExactColimits
+import Mathlib.Order.SuccPred.Nat
 import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
@@ -71,6 +72,9 @@ instance preservesColimitsOfShape_homologyFunctor {A : Type*} [Category* A] [Pre
     PreservesColimitsOfShape J (homologyFunctor A c i) := by
   have := Preadditive.hasEqualizers_of_hasKernels (C := A)
   have := Preadditive.hasCoequalizers_of_hasCokernels (C := A)
+  -- Adapted from Joël Riou's instances for the cycles and homology functors in
+  -- Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible.
+  -- Here we only need a preadditive category with homology.
   -- Functors preserving colimits of shape `J` are closed under kernels, since these colimits are
   -- exact, and under cokernels. Cycles are a kernel, and homology is a cokernel.
   have : PreservesColimitsOfShape J (ShortComplex.cyclesFunctor A) :=
