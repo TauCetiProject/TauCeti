@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.SSetPair
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # Homotopies of simplicial sets and of pairs of simplicial sets
@@ -277,7 +278,7 @@ lemma verticalEdge_snd {X : SSet.{w}} (v : X _⦋0⦌) :
 lemma yonedaEquiv_lift_const_id {X : SSet.{w}} (v : X _⦋0⦌) :
     yonedaEquiv (lift (const v) (𝟙 Δ[1])) = verticalEdge v :=
   Prod.ext (σ_zero_eq_yonedaEquiv_const v).symm
-    (stdSimplex.ext _ _ fun i ↦ by fin_cases i <;> rfl)
+    stdSimplex.edge_zero_one_eq_yonedaEquiv_id.symm
 
 /-- A map of cylinders sends a vertical edge to the vertical edge of the image vertex. -/
 lemma whiskerRight_app_verticalEdge {X Y : SSet.{w}} (f : X ⟶ Y) (v : X _⦋0⦌) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.UnionProd
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # The pairing for the prism on a horn
@@ -76,7 +77,7 @@ lemma exists_dim_eq_add_one {m n : ℕ} (s : Type₁.{u} (0 : Fin (m + 1)) n)
       (Subsingleton.elim (α := Fin 1) _ _)
     -- The edge `0 ⟶ 1` of `Δ[1]` is its identity simplex.
     rw [show stdSimplex.edge (0 + 1) 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 _) from
-      (stdSimplex.objEquiv.symm_apply_eq.2 (by ext i; fin_cases i <;> rfl)),
+      stdSimplex.edge_zero_one_eq_yonedaEquiv_id,
       yonedaEquiv_symm_app_id] at h
     exact h ▸ hmem
   · exact ⟨d, rfl⟩

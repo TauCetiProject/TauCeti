@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
 
 import TauCeti.AlgebraicTopology.SimplicialSet.Horn
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # Marked anodyne extensions
@@ -297,12 +298,6 @@ lemma mem_marked_of_compStruct (hX : markedAnodyneExtensions.rlp (toUnit X))
   simpa [← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm] using
     key (ofEdgesHom _ ha) (fun _ ↦ mem_tensorUnit_marked _) (SSet.yonedaEquiv (SSet.stdSimplex.δ 1))
 
-private lemma stdSimplex_edge_last_one_eq :
-    SSet.stdSimplex.edge.{u} (0 + 1) (Fin.last 0).castSucc (Fin.last (0 + 1)) (Fin.le_last _) =
-      SSet.yonedaEquiv (𝟙 Δ[1]) := by
-  ext i
-  fin_cases i <;> rfl
-
 private lemma stdSimplex_edge_last_two_eq :
     SSet.stdSimplex.edge.{u} (1 + 1) (Fin.last 1).castSucc (Fin.last (1 + 1)) (Fin.le_last _) =
       SSet.yonedaEquiv (SSet.stdSimplex.δ (0 : Fin 3)) := by
@@ -359,7 +354,9 @@ private lemma exists_compStruct_id_of_mem_marked (hX : markedAnodyneExtensions.r
     fin_cases j <;> fin_cases k <;> simp at hj hk hjk ⊢
     simp [f, SSet.stdSimplex.δ_comp_yonedaEquiv_symm, -SSet.Edge.id_edge]
   obtain ⟨s, hs⟩ := exists_δ_eq_of_isCompatible hX hf (by
-    rw [stdSimplex_edge_last_one_eq]
+    rw [show SSet.stdSimplex.edge.{u} (0 + 1) (Fin.last 0).castSucc (Fin.last (0 + 1))
+      (Fin.le_last _) = SSet.yonedaEquiv (𝟙 Δ[1]) from
+        SSet.stdSimplex.edge_zero_one_eq_yonedaEquiv_id]
     simpa [f] using he)
   have hs₀ : X.toSSet.δ 0 s = e.edge := by simpa [f] using hs 0 (by decide)
   have hs₁ : X.toSSet.δ 1 s = (SSet.Edge.id x₁).edge := by

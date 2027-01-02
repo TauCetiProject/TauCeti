@@ -271,6 +271,12 @@ lemma edge_apply_zero (n : ℕ) (a b : Fin (n + 1)) (hab : a ≤ b) : edge n a b
 lemma edge_apply_one (n : ℕ) (a b : Fin (n + 1)) (hab : a ≤ b) : edge n a b hab 1 = b :=
   (rfl)
 
+/-- The edge from zero to one is the identity simplex of the standard one-simplex. -/
+lemma edge_zero_one_eq_yonedaEquiv_id :
+    edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 (Δ[1] : SSet.{u})) := by
+  ext i
+  fin_cases i <;> rfl
+
 /-- A map `g` from a subcomplex `S` of `Δ[d]` to `Δ[n]` acts on vertices: the `t`-th vertex of the
 image of a simplex `x` of `S` is the image of the `t`-th vertex of `x`. -/
 lemma subcomplex_hom_app_apply {d n a : ℕ} {S : (Δ[d] : SSet.{u}).Subcomplex}

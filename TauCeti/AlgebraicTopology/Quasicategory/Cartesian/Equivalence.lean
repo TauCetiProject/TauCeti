@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
+import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
 
 /-!
 # Cartesian and coCartesian lifts of equivalences
@@ -70,6 +71,22 @@ lemma IsEquivalence.isCartesian [Quasicategory S] (hf : f.IsEquivalence)
   ((isEquivalence_iff_isCartesian_and_isEquivalence_map f p).1 hf).1
 
 end Edge
+
+section Pullback
+
+variable {X S X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S} {b : S' ⟶ S}
+  [Quasicategory S] [Quasicategory S']
+
+/-- In a pullback along an inner fibration of quasicategories, an edge is an equivalence
+if its images under both projections are equivalences. -/
+theorem Edge.isEquivalence_of_isPullback (sq : IsPullback t p' p b) [InnerFibration p]
+    {x y : X' _⦋0⦌} (e : Edge x y) (ht : (e.map t).IsEquivalence)
+    (hp : (e.map p').IsEquivalence) : e.IsEquivalence := by
+  have := InnerFibration.of_isPullback sq
+  exact (Edge.isEquivalence_iff_isCoCartesian_and_isEquivalence_map e p').2
+    ⟨Edge.IsCoCartesian.of_isPullback sq (ht.isCoCartesian p), hp⟩
+
+end Pullback
 
 section
 

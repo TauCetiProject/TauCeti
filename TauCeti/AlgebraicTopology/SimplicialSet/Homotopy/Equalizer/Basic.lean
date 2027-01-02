@@ -20,6 +20,10 @@ from their image under `f` to their image under `g`. A map from a simplicial set
 composites. This construction records compatibility up to homotopy in diagrams
 where the two maps themselves depend on the parameter.
 
+For Kan complexes the paths are invertible up to homotopy. For general quasicategories
+the interval `Δ[1]` represents arbitrary arrows, so the same simplicial construction
+gives a lax equalizer.
+
 * `homotopyEqualizer` pulls back the endpoint map of the path object of `X`.
 * `homotopyEqualizer.homEquiv` identifies maps into it with families of homotopies.
 * `homotopyEqualizer.homEquiv_comp` and `homotopyEqualizer.homEquiv_map` express naturality
@@ -55,6 +59,18 @@ lemma pathEndpoints_face (i : Fin 2) :
     boundary.ι_descOne]
   fin_cases i <;> simp [const_ihomObj₀Equiv_symm]
 
+/-- On a vertex the endpoint diagram selects its images under the two functors, in order. -/
+lemma pathEndpoints_app_obj₀ (a : A _⦋0⦌) :
+    (pathEndpoints f g).app _ a =
+      (ihomObj₀Equiv _ X).symm (boundary.descOne (f.app _ a) (g.app _ a)) := by
+  apply yonedaEquiv.symm.injective
+  rw [← yonedaEquiv_symm_comp, yonedaEquiv_symm_zero, yonedaEquiv_symm_ihomObj₀Equiv_symm,
+    eq_curry_iff, uncurry_natural_left]
+  apply boundary.hom_ext_whiskerRight
+  intro i
+  rw [← whisker_exchange_assoc, pathEndpoints_face, whiskerRight_fst_assoc, boundary.ι_descOne]
+  fin_cases i <;> simp
+
 /-- Points with a path from their first image to their second image. -/
 noncomputable def homotopyEqualizer : SSet.{u} :=
   pullback (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)
@@ -81,6 +97,12 @@ instance kanComplex [KanComplex A] [KanComplex X] : KanComplex (homotopyEqualize
 lemma condition :
     parameter f g ≫ pathEndpoints f g = path f g ≫ (pre ∂Δ[1].ι).app X :=
   pullback.condition
+
+/-- The path and parameter exhibit the homotopy equalizer as the pullback of restriction
+to the two endpoints. -/
+theorem isPullback : IsPullback (path f g) (parameter f g) ((pre ∂Δ[1].ι).app X)
+    (pathEndpoints f g) :=
+  (IsPullback.of_hasPullback (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)).flip
 
 /-- The pullback condition expresses the two endpoint equations. -/
 lemma condition_iff (a : P ⟶ A) (h : P ⟶ (ihom Δ[1]).obj X) :
