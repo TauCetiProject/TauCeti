@@ -8,9 +8,12 @@ module
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Stopping
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Debut
+import TauCeti.Probability.Process.HittingTime.Sampled
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.WithTop
 
@@ -74,6 +77,15 @@ Without completeness of the filtration:
 * `MeasureTheory.isProgressive_biSup_lt_of_measurable_biSup_le`: if the supremum up to every fixed
   time `q` is `𝓕 q`-measurable, then the supremum strictly before `t` is progressive.
 
+From bounds on the values at stopping times, for any measure and any filtration:
+
+* `MeasureTheory.StronglyAdapted.mul_measure_exists_le_eNorm_le`: a weak maximal inequality on
+  finitely many times.
+* `MeasureTheory.StronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le`: if the values
+  at the stopping times with finite range bounded by each time are bounded in `L¹`, then the running
+  suprema of a process with almost surely right-continuous paths are almost surely finite, for a
+  second-countable linear order with its order topology.
+
 For right-continuous paths, also without completeness of the filtration:
 
 * `MeasureTheory.Adapted.isProgressive_biSup_le_of_isRightContinuous`: the supremum up to `t` of an
@@ -103,6 +115,7 @@ fixed times and at stopping times, are not in that file.
 public section
 
 open Set
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -300,5 +313,81 @@ theorem StronglyAdapted.stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightCont
       (hc ω t)).measurable.stronglyMeasurable
 
 end RightContinuous
+
+section StoppedValueBound
+
+variable {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {𝓕 : Filtration ι mΩ} [TopologicalSpace E] [ContinuousENorm E] {X : ι → Ω → E}
+
+/-- **A weak maximal inequality on finitely many times.** If the values of a strongly adapted
+process at the stopping times with finite range bounded by `T` have `L¹` norm at most `C`, then
+`l P(∃ s ∈ F, l ≤ ‖X s‖) ≤ C` for every finite set `F` of times before `T`. -/
+theorem StronglyAdapted.mul_measure_exists_le_eNorm_le (hX : StronglyAdapted 𝓕 X) {F : Finset ι}
+    {T : ι} (hF : ∀ s ∈ F, s ≤ T) (l : ℝ≥0∞) {C : ℝ≥0∞}
+    (hC : ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) → (range τ).Finite →
+      ∫⁻ ω, ‖stoppedValue X τ ω‖ₑ ∂P ≤ C) :
+    l * P {ω | ∃ s ∈ F, l ≤ ‖X s ω‖ₑ} ≤ C := by
+  have hY : Adapted 𝓕 fun t ω ↦ ‖X t ω‖ₑ := fun s ↦ (hX s).eNorm
+  -- Stop at the first time in `F` at which the norm is at least `l`, and at `T` otherwise.
+  set σ : Ω → WithTop ι := TauCeti.sampledHit (fun t ω ↦ ‖X t ω‖ₑ) (Ici l) F
+  set τ : Ω → WithTop ι := fun ω ↦ min (σ ω) T
+  have hτ : IsStoppingTime 𝓕 τ :=
+    (hY.isStoppingTime_sampledHit measurableSet_Ici F).min_const T
+  have hτfin : (range τ).Finite :=
+    ((TauCeti.finite_range_sampledHit _ _ F).image (min · (T : WithTop ι))).subset
+      (range_comp (min · (T : WithTop ι)) σ).subset
+  have hE : MeasurableSet {ω | ∃ s ∈ F, l ≤ ‖X s ω‖ₑ} := by
+    simp only [← exists_prop, ofPred_exists]
+    exact F.measurableSet_biUnion fun s _ ↦ 𝓕.le s _ (hY s measurableSet_Ici)
+  refine le_trans ?_ (hC τ hτ (fun _ ↦ min_le_right _ _) hτfin)
+  rw [← setLIntegral_const]
+  refine (setLIntegral_mono' hE fun ω ⟨s, hs, hls⟩ ↦ ?_).trans (setLIntegral_le_lintegral _ _)
+  have hσs : σ ω ≤ s := TauCeti.sampledHit_le_iff.2 ⟨s, hs, le_rfl, hls⟩
+  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hσs)
+  have hτm : τ ω = m :=
+    (min_eq_left (hσs.trans (WithTop.coe_le_coe.2 (hF s hs)))).trans hm.symm
+  rw [stoppedValue_of_eq hτm]
+  exact (TauCeti.sampledHit_eq_coe_iff.1 hm.symm).2.1
+
+variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+
+/-- Let `X` be strongly adapted with almost surely right-continuous paths and suppose that, for
+every time `T`, the values of `X` at the stopping times with finite range bounded by `T` are bounded
+in `L¹`. Then almost every path of the norm of `X` has a finite running supremum at every time.
+Neither left limits of the paths nor any condition on the filtration or the measure is needed. -/
+theorem StronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le
+    (hX : StronglyAdapted 𝓕 X) (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    (hbound : ∀ T : ι, ∃ C : ℝ≥0, ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
+      (range τ).Finite → ∫⁻ ω, ‖stoppedValue X τ ω‖ₑ ∂P ≤ C) :
+    ∀ᵐ ω ∂P, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ∞ := by
+  -- It is enough to treat a sequence of times which exhausts the time set.
+  obtain ⟨u, -, hu⟩ := Filter.exists_seq_monotone_tendsto_atTop_atTop ι
+  suffices h : ∀ T, ∀ᵐ ω ∂P, ⨆ s ≤ T, ‖X s ω‖ₑ < ∞ by
+    filter_upwards [ae_all_iff.2 fun n ↦ h (u n)] with ω hω t
+    obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
+    exact (biSup_mono fun s hs ↦ hs.trans hn).trans_lt (hω n)
+  intro T
+  obtain ⟨C, hC⟩ := hbound T
+  obtain ⟨S, hSc, hST, hS⟩ := TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := ℝ≥0∞) T
+  have hsup : ∀ᵐ ω ∂P, ⨆ s ∈ S, ‖X s ω‖ₑ = ⨆ s ≤ T, ‖X s ω‖ₑ := hc.mono fun ω hω ↦
+    hS fun s _ ↦ ContinuousENorm.continuous_eNorm.continuousAt.comp_continuousWithinAt (hω s)
+  have hle (l : ℝ≥0) : (l : ℝ≥0∞) * P {ω | ⨆ s ≤ T, ‖X s ω‖ₑ = ∞} ≤ C := by
+    refine le_trans ?_ (TauCeti.mul_measure_exists_mem_le_of_forall_finset hSc fun F hF ↦
+      hX.mul_measure_exists_le_eNorm_le (fun s hs ↦ hST (hF hs)) ((l + 1 : ℝ≥0) : ℝ≥0∞) hC)
+    refine mul_le_mul' (by exact_mod_cast le_self_add) (measure_mono_ae ?_)
+    filter_upwards [hsup] with ω hsupω hω
+    have h : ((l + 1 : ℝ≥0) : ℝ≥0∞) < ⨆ s ∈ S, ‖X s ω‖ₑ := by
+      rw [hsupω, mem_ofPred.mp hω]
+      exact ENNReal.coe_lt_top
+    obtain ⟨s, hs⟩ := lt_iSup_iff.1 h
+    obtain ⟨hsS, hs⟩ := lt_iSup_iff.1 hs
+    exact ⟨s, hsS, hs.le⟩
+  have hzero : P {ω | ⨆ s ≤ T, ‖X s ω‖ₑ = ∞} = 0 := by
+    by_contra h0
+    obtain ⟨l, hl⟩ := ENNReal.exists_nat_mul_gt h0 (ENNReal.coe_ne_top (r := C))
+    exact hl.not_ge (by simpa using hle l)
+  exact (measure_eq_zero_iff_ae_notMem.1 hzero).mono fun ω hω ↦ lt_top_iff_ne_top.2 hω
+
+end StoppedValueBound
 
 end MeasureTheory
