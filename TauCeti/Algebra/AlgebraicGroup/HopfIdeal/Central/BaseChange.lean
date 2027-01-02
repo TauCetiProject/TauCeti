@@ -65,8 +65,7 @@ theorem isCentral_mapScalarsHopfIdeal
     (f : K₁ →ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsCentral) :
     (mapScalarsHopfIdeal f I).IsCentral := by
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  let _ : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  let _ : IsScalarTower k K₁ K₂ := .of_algHom f
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply]
   exact (isCentral_baseChangeHopfIdeal hI).comapOfSurjective_of_bijective _
     (EquivLike.injective
@@ -131,7 +130,7 @@ theorem isCentral_mapScalarsHopfIdeal_iff
     (mapScalarsHopfIdeal f I).IsCentral ↔ I.IsCentral := by
   refine ⟨fun h ↦ ?_, isCentral_mapScalarsHopfIdeal f⟩
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k K₁ K₂ := .of_algHom f
   rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
   refine isCentral_of_baseChangeHopfIdeal_of_isPure hf ?_
   rw [← comapOfSurjective_mapScalarsHopfIdeal f f.algebraMap_toAlgebra_apply]

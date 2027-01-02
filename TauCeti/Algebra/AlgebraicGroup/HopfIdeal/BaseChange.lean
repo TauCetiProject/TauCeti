@@ -372,8 +372,9 @@ theorem map_comul_mem_map_includeRight {I : HopfIdeal K (K ⊗[k] H)} {I₀ : Id
     -- `map (AlgHom.id k K) _` and `map (AlgHom.id K K) _` have the same underlying function
     exact t.apply_symm_apply _
   rw [← hcomul]
-  exact Ideal.mem_comap.mp (sup_le ((Ideal.leftTensorIdeal_le_iff _ _).2 hleft)
-    ((Ideal.rightTensorIdeal_le_iff _ _).2 hright) (I.comul_mem hy))
+  have h : Coalgebra.comul (R := K) y ∈ D' := sup_le ((Ideal.leftTensorIdeal_le_iff _ _).2 hleft)
+    ((Ideal.rightTensorIdeal_le_iff _ _).2 hright) (I.comul_mem hy)
+  simpa only [D', D, ι, Ideal.mem_comap, RingHom.coe_coe] using h
 
 /-- If `k → K` is pure, for instance faithfully flat or split, then an element `x` lies in a Hopf
 ideal `J` if and only if `1 ⊗ x` lies in its base change. -/

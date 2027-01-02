@@ -76,7 +76,7 @@ theorem isBorel_mapScalarsHopfIdeal_iff {K L : Type u} [Field K] [Field L] [Alge
     IsBorel L (CommHopfAlgCat.baseChange (K := L) H) (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
       IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B := by
   let _ : Algebra K L := f.toRingHom.toAlgebra
-  have : IsScalarTower k K L := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k K L := .of_algHom f
   have h : IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H)
       (CommHopfAlgCat.mapScalarsHopfIdeal f B) ↔
         IsBorelOver L (CommHopfAlgCat.baseChange (K := L) (CommHopfAlgCat.baseChange (K := K) H))

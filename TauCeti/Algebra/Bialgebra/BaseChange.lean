@@ -362,7 +362,7 @@ theorem comap_baseChangeTowerBialgEquiv_map_tensorProductMap (𝔞 : Ideal (L �
   have hcomp : t.comp
       (Algebra.TensorProduct.includeRight : L ⊗[k] H →ₐ[L] K ⊗[L] (L ⊗[k] H)).toRingHom =
         (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L K) (AlgHom.id k H)).toRingHom :=
-    RingHom.ext (_root_.TensorProduct.baseChangeTowerBialgEquiv_one_tmul k L H K)
+    RingHom.ext fun x ↦ by simp [t]
   refine Eq.trans (congrArg (Ideal.comap _) ?_) (Ideal.comap_map_of_bijective _ ht)
   exact ((Ideal.map_map _ _).trans (congrArg (Ideal.map · 𝔞) hcomp)).symm
 

@@ -102,13 +102,16 @@ theorem exists_baseChangeHopfIdeal_eq_iff_exists_map_eq {k : Type u} {K : Type w
   have hI₀ : I₀.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) = I.toIdeal :=
     le_antisymm Ideal.map_comap_le
       (h𝔞.ge.trans (Ideal.map_mono (Ideal.map_le_iff_le_comap.mp h𝔞.le)))
-  have hmem {x : H} : x ∈ I₀ ↔ 1 ⊗ₜ[k] x ∈ I := Ideal.mem_comap.trans HopfIdeal.mem_toIdeal
+  have hmem {x : H} : x ∈ I₀ ↔ 1 ⊗ₜ[k] x ∈ I := by
+    simp only [I₀, Ideal.mem_comap, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply,
+      HopfIdeal.mem_toIdeal]
   have hcomul (x : H) (hx : x ∈ I₀) : Coalgebra.comul (R := k) x ∈
       Ideal.leftTensorIdeal (R := k) (B := H) I₀ ⊔ Ideal.rightTensorIdeal (R := k) (A := H) I₀ := by
     have h := map_comul_mem_map_includeRight hI₀.ge (hmem.mp hx)
     rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Bialgebra.comulAlgHom_apply] at h
-    rw [← (hK.includeRight_tensorProduct (H ⊗[k] H)).comap_map_eq_self (_ ⊔ _)]
-    exact Ideal.mem_comap.mpr h
+    rw [← (hK.includeRight_tensorProduct (H ⊗[k] H)).comap_map_eq_self (_ ⊔ _),
+      Ideal.mem_comap, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
+    exact h
   have hcounit (x : H) (hx : x ∈ I₀) : Coalgebra.counit (R := k) x = 0 := by
     have h := I.counit_eq_zero (hmem.mp hx)
     rw [TensorProduct.counit_tmul, CommSemiring.counit_apply] at h
@@ -134,7 +137,7 @@ theorem exists_mapScalarsHopfIdeal_eq_iff_exists_map_eq {k : Type u} [CommRing k
         𝔞.map (Algebra.TensorProduct.map f (AlgHom.id k H)) = I.toIdeal := by
   refine ⟨fun ⟨J, hJ⟩ ↦ ⟨J.toIdeal, by rw [← hJ, mapScalarsHopfIdeal_toIdeal]⟩, fun ⟨𝔞, h𝔞⟩ ↦ ?_⟩
   let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k S S' := .of_algHom f
   have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
   have hf' : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
   rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf

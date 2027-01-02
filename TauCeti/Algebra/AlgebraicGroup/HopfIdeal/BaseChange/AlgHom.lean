@@ -85,7 +85,7 @@ an endomorphism of `S` produces no `Algebra S S` instance diamond. -/
 noncomputable def mapScalarsHopfIdeal (f : S →ₐ[k] S') (I : HopfIdeal S (S ⊗[k] H)) :
     HopfIdeal S' (S' ⊗[k] H) :=
   letI : Algebra S S' := f.toRingHom.toAlgebra
-  letI : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  letI : IsScalarTower k S S' := .of_algHom f
   (baseChangeHopfIdeal (K := S') (H := baseChange (K := S) H) I).comapOfSurjective
     (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').symm.toBialgHom
     (by
@@ -163,7 +163,7 @@ theorem mapScalarsHopfIdeal_toIdeal (f : S →ₐ[k] S') (I : HopfIdeal S (S ⊗
     (mapScalarsHopfIdeal f I).toIdeal =
       I.toIdeal.map (Algebra.TensorProduct.map f (AlgHom.id k H) : S ⊗[k] H →ₐ[k] S' ⊗[k] H) := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k S S' := .of_algHom f
   have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
   refine Ideal.comap_injective_of_surjective
     ((TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').toBialgHom :
@@ -276,7 +276,7 @@ theorem mapScalarsHopfIdeal_comapOfSurjective {L : _root_.CommHopfAlgCat.{v} k} 
         (Algebra.TensorProduct.map_surjective (.id k S') φ.toAlgHom
           (fun a ↦ ⟨a, AlgHom.id_apply a⟩) hφ) := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k S S' := .of_algHom f
   let ψ : H ⟶ L := _root_.CommHopfAlgCat.ofHom φ
   have h (y : S' ⊗[k] H) : (baseChangeMap (K := S') (baseChangeMap (K := S) ψ)).hom
       ((TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S H S').symm y) =
@@ -318,7 +318,7 @@ theorem map_mem_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'} (hf : f.toRingHom.I
     {I : HopfIdeal S (S ⊗[k] H)} {x : S ⊗[k] H} :
     Algebra.TensorProduct.map f (AlgHom.id k H) x ∈ mapScalarsHopfIdeal f I ↔ x ∈ I := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k S S' := .of_algHom f
   have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
   have hf' : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
   rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
@@ -352,7 +352,7 @@ theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (S �
       (mapScalarsHopfIdeal f I).conjugate
         (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k S S' := .of_algHom f
   have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
   have hf : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f hs,

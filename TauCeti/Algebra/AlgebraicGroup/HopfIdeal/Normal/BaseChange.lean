@@ -89,8 +89,7 @@ theorem isNormal_mapScalarsHopfIdeal
     (f : K₁ →ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsNormal) :
     (mapScalarsHopfIdeal f I).IsNormal := by
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  let _ : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  let _ : IsScalarTower k K₁ K₂ := .of_algHom f
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply]
   exact (isNormal_baseChangeHopfIdeal hI).comapOfSurjective_of_bijective _
     (EquivLike.injective

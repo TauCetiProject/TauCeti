@@ -103,7 +103,7 @@ theorem isNormal_mapScalarsHopfIdeal_iff
     (mapScalarsHopfIdeal f I).IsNormal ↔ I.IsNormal := by
   refine ⟨fun h ↦ ?_, isNormal_mapScalarsHopfIdeal f⟩
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k K₁ K₂ := .of_algHom f
   rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
   refine isNormal_of_baseChangeHopfIdeal_of_isPure hf ?_
   rw [← comapOfSurjective_mapScalarsHopfIdeal f f.algebraMap_toAlgebra_apply]

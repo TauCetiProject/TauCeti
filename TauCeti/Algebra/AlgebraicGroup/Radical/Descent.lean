@@ -136,8 +136,7 @@ theorem mapScalarsHopfIdeal_algEquiv_eq (hR : IsRadicalFamily R) (e : K ≃ₐ[k
     CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E) (R K (baseChange (K := K) H)) =
       R E (baseChange (K := E) H) := by
   let _ : Algebra K E := (e : K →ₐ[k] E).toRingHom.toAlgebra
-  have _ : IsScalarTower k K E :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
+  have _ : IsScalarTower k K E := .of_algHom (e : K →ₐ[k] E)
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso (e : K →ₐ[k] E)
       (e : K →ₐ[k] E).algebraMap_toAlgebra_apply,
     hR.baseChangeHopfIdeal_eq_of_surjective _ e.surjective]

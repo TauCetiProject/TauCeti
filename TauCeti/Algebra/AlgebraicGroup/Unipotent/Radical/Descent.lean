@@ -145,7 +145,7 @@ theorem mapScalarsHopfIdeal_iff {k : Type u} [CommRing k] {H : FiniteTypeCommHop
         (CommHopfAlgCat.mapScalarsHopfIdeal f I) ↔
       IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.baseChange (K := K₁) H) I := by
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower k K₁ K₂ := .of_algHom f
   rw [FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f
     f.algebraMap_toAlgebra_apply]
   exact (comapOfIso_iff (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K₁) k K₂ H).symm).trans

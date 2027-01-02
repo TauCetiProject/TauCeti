@@ -78,7 +78,7 @@ private theorem exists_algebra_mapScalarsHopfIdeal_eq (f : K₁ →ₐ[R] K₂)
       (l.baseChangeCocharacter K₂).comp
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.toBialgHom = l' := by
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
-  have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  have : IsScalarTower R K₁ K₂ := .of_algHom f
   refine ⟨_, this, fun I ↦ ?_, l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ ?_⟩
   · exact CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective
       (H := .of R H) f f.algebraMap_toAlgebra_apply I
