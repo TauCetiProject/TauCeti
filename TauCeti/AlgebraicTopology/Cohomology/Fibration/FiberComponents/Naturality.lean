@@ -225,7 +225,7 @@ theorem serreFiberEvaluationFirstPageXIso_inv_naturality (sq : CommSq f p p' g)
   rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
     serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
     Category.assoc] at naturality
-  exact _ ≫= eqToHom_comp_inv_comp_eq _ _ _ _ naturality
+  exact _ ≫= Iso.eqToHom_comp_inv_comp_eq _ _ _ _ naturality
 
 /-- **The row `t = 0` of the second page is natural in maps of fibrations.** Let `f` be a map from a
 Serre fibration `p` to a Serre fibration `p'` over `g : B ⟶ B'`, where `g` restricts to a cellular
@@ -369,7 +369,7 @@ theorem serreFiberEvaluationFirstPageXIso_inv_coefficient_naturality (ψ : M ⟶
   rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
     serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
     Category.assoc] at naturality
-  exact _ ≫= eqToHom_comp_inv_comp_eq _ _ _ _ naturality
+  exact _ ≫= Iso.eqToHom_comp_inv_comp_eq _ _ _ _ naturality
 
 /-- **The row `t = 0` of the second page is natural in the coefficients.** For a Serre fibration
 `p`, a relative CW complex `C ⊆ B` and a linear map `ψ : M ⟶ M'`, the identifications of `E₂^{n,0}`

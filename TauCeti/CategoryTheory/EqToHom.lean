@@ -247,6 +247,10 @@ theorem whiskerLeft_app_eqToHom {C D E : Type*}
   obtain ⟨h₁, hα⟩ := hα
   exact ⟨h₁, by simp [hα]⟩
 
+end TauCeti
+
+namespace CategoryTheory.Iso
+
 /-- A square `Φ ≫ α.hom = α'.hom ≫ φ`, in which the targets of the isomorphisms `α` and `α'` are
 replaced by equal objects, read through the inverses of `α` and `α'`. -/
 lemma eqToHom_comp_inv_comp_eq {𝒞 : Type*} [Category 𝒞] {X X' A A' B B' : 𝒞} (α : X ≅ A)
@@ -257,7 +261,7 @@ lemma eqToHom_comp_inv_comp_eq {𝒞 : Type*} [Category 𝒞] {X X' A A' B B' : 
   simp only [eqToHom_refl, Category.comp_id, Category.id_comp] at H ⊢
   rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, H]
 
-end TauCeti
+end CategoryTheory.Iso
 
 namespace CategoryTheory.Functor
 

@@ -230,7 +230,8 @@ lemma preimageSkeletonPairMap_id (h : 𝟙 E ≫ p = p ≫ 𝟙 B)
 
 /-- Pasting two cellular squares composes the maps on their skeletal pairs. -/
 @[reassoc (attr := simp)]
-lemma preimageSkeletonPairMap_comp {E'' B'' : _root_.TopCat.{u}} [T2Space B'']
+lemma preimageSkeletonPairMap_comp_preimageSkeletonPairMap
+    {E'' B'' : _root_.TopCat.{u}} [T2Space B'']
     {C'' D'' : Set B''} [RelCWComplex C'' D''] {p'' : E'' ⟶ B''}
     {f' : E' ⟶ E''} {g' : B' ⟶ B''} (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ i : ℕ, MapsTo g (skeletonLT C i) (skeletonLT C' i))
