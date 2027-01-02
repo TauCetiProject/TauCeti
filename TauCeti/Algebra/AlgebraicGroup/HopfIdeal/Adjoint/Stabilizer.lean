@@ -47,6 +47,8 @@ conjugation scales Haar measure on the points of `N`; see
   of conjugation from `N` to `gNg⁻¹` is the adjoint action of `g`.
 * `TauCeti.HopfIdeal.quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential of
   conjugation on `N` corresponds to the adjoint action on `Lie N`.
+* `TauCeti.HopfIdeal.quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap`: the same for the
+  differential as an endomorphism of the dual of the cotangent space.
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
   the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.val_stabilizerAdjointDet_of_eq_comapOfSurjective`: for a normal subgroup `N` of
@@ -151,6 +153,19 @@ theorem quotientLieEquiv_derivationComp_quotientConjugationEquiv
   Subtype.ext <| (I.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv I g _ d).trans
     (I.coe_stabilizerAdjointRepresentation_apply g _).symm
 
+/-- The differential of conjugation by `g` on the closed subgroup `N`, as an endomorphism of the
+dual of its cotangent space, corresponds to `Ad(g)` on `Lie N`. -/
+theorem quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap
+    (g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))) :
+    I.quotientLieEquiv (B := R) (Derivation.cotangentLinearEquiv (Derivation.dualCotangentMap
+        (I.quotientConjugationEquiv I g
+          (mem_stabilizer_iff_conjugate_eq_self.mp g.property).symm).toBialgHom x)) =
+      I.stabilizerAdjointRepresentation g
+        (I.quotientLieEquiv (Derivation.cotangentLinearEquiv x)) := by
+  rw [Derivation.cotangentLinearEquiv_dualCotangentMap,
+    quotientLieEquiv_derivationComp_quotientConjugationEquiv]
+
 /-- **The differential of conjugation on a closed subgroup has the determinant of the adjoint
 action.** For a rational point `g` normalizing the closed subgroup `N` cut out by `I`, conjugation
 by `g` is an automorphism of the coordinate ring `H ⧸ I`, and its differential on the dual of the
@@ -169,8 +184,7 @@ theorem projectiveDet_dualCotangentMap_quotientConjugationEquiv
     ((Derivation.cotangentLinearEquiv (R := R) (A := H ⧸ I.toIdeal) (B := R)).trans
       (I.quotientLieEquiv (B := R)).toLinearEquiv) _ _ fun x ↦ ?_).symm
   simp only [LinearEquiv.trans_apply, LieEquiv.coe_toLinearEquiv,
-    Derivation.cotangentLinearEquiv_dualCotangentMap,
-    quotientLieEquiv_derivationComp_quotientConjugationEquiv]
+    quotientLieEquiv_cotangentLinearEquiv_dualCotangentMap]
 
 /-- **The adjoint determinant does not depend on the ambient group.** Let `P → G` be a closed
 immersion of affine groups, given by the surjective coordinate map `f`, and let `N` be a normal

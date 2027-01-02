@@ -25,6 +25,7 @@ value is the factor by which conjugation scales Haar measure on the points of `U
 
 ## Main definitions
 
+* `BialgHom.unipotentAdjointRepresentation`: the adjoint action of `P(λ)(R)` on `Lie U(λ)`.
 * `BialgHom.unipotentAdjointDet`: the character `p ↦ det(Ad(p) | Lie U(λ))`.
 
 ## Main results
@@ -50,6 +51,32 @@ section CommRing
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   (l : H →ₐc[R] LaurentPolynomial R)
 
+/-- The adjoint action of the rational points of the dynamic parabolic `P(λ)` on the Lie algebra of
+the dynamic unipotent subgroup `U(λ)`. -/
+noncomputable def unipotentAdjointRepresentation :
+    Representation R (parabolic R l) (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)) :=
+  l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation.comp
+    (Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal)
+
+/-- `unipotentAdjointRepresentation` is the representation
+`TauCeti.HopfIdeal.stabilizerAdjointRepresentation` of the closed subgroup `U(λ)`, at the rational
+points of `P(λ)`. -/
+theorem unipotentAdjointRepresentation_apply (p : parabolic R l) :
+    l.unipotentAdjointRepresentation p =
+      l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation
+        ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
+  (rfl)
+
+/-- On derivations of the coordinate ring of the ambient group, `unipotentAdjointRepresentation` is
+the adjoint representation of that group. -/
+@[simp]
+theorem coe_unipotentAdjointRepresentation_apply (p : parabolic R l)
+    (d : l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)) :
+    (l.unipotentAdjointRepresentation p d : Derivation R H (Bialgebra.CounitAlgebra R H R)) =
+      Derivation.adjointRepresentation R H R (p : WithConv (H →ₐ[R] R)) d := by
+  rw [unipotentAdjointRepresentation_apply, HopfIdeal.coe_stabilizerAdjointRepresentation_apply,
+    Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+
 variable [Module.Finite R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
   [Module.Projective R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
 
@@ -66,6 +93,14 @@ theorem unipotentAdjointDet_apply (p : parabolic R l) :
     l.unipotentAdjointDet p = l.unipotentDefiningHopfIdeal.stabilizerAdjointDet
       ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
   (rfl)
+
+/-- `unipotentAdjointDet` is the determinant of `unipotentAdjointRepresentation`. -/
+@[simp]
+theorem val_unipotentAdjointDet_apply (p : parabolic R l) :
+    (l.unipotentAdjointDet p : R) =
+      LinearMap.projectiveDet (l.unipotentAdjointRepresentation p) := by
+  rw [unipotentAdjointDet_apply, unipotentAdjointRepresentation_apply,
+    HopfIdeal.val_stabilizerAdjointDet_apply]
 
 end CommRing
 
