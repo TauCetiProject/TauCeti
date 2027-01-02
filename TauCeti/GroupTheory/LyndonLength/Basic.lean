@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Hom.GroupNorm
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.DivisibleHull
 import Mathlib.Algebra.Order.Group.PiLex
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Lyndon length functions
@@ -451,7 +451,7 @@ theorem isFree_absLength : (absLength Λ).IsFree where
   exists_coe_eq_gromovProduct a b := by
     refine ⟨|max 0 (min a.toAdd b.toAdd) + min 0 (max a.toAdd b.toAdd)|, ?_⟩
     rw [coe_eq_gromovProduct_iff]
-    simpa [neg_add_eq_sub] using two_nsmul_abs_max_zero_min_add_min_zero_max a.toAdd b.toAdd
+    simpa [neg_add_eq_sub] using two_nsmul_abs_zero_sup_inf_add_zero_inf_sup a.toAdd b.toAdd
   lt_map_sq a ha := by
     have ha' : a.toAdd ≠ 0 := by simpa using ha
     simp only [absLength_apply, toAdd_pow, two_nsmul]
@@ -466,9 +466,9 @@ theorem isFree_absLength : (absLength Λ).IsFree where
 are nonpositive, and `0` otherwise. -/
 theorem isRegular_absLength : (absLength Λ).IsRegular := by
   intro a b
-  have ha := abs_max_zero_min_add_min_zero_max_add_abs_sub a.toAdd b.toAdd
-  have hb := abs_max_zero_min_add_min_zero_max_add_abs_sub b.toAdd a.toAdd
-  have hu := two_nsmul_abs_max_zero_min_add_min_zero_max a.toAdd b.toAdd
+  have ha := abs_zero_sup_inf_add_zero_inf_sup_add_abs_sub a.toAdd b.toAdd
+  have hb := abs_zero_sup_inf_add_zero_inf_sup_add_abs_sub b.toAdd a.toAdd
+  have hu := two_nsmul_abs_zero_sup_inf_add_zero_inf_sup a.toAdd b.toAdd
   rw [min_comm b.toAdd, max_comm b.toAdd] at hb
   set u := max 0 (min a.toAdd b.toAdd) + min 0 (max a.toAdd b.toAdd)
   refine ⟨.ofAdd u, .ofAdd (-u + a.toAdd), .ofAdd (-u + b.toAdd), ?_, ?_, ?_, ?_, ?_⟩

@@ -505,7 +505,7 @@ theorem _root_.ContinuousLinearMap.ae_dist_le_opNorm_top {alpha 𝕜 E F : Type*
   (Lp.ae_dist_le_dist_top (T a) (T b)).mono fun _ h => h.trans (T.dist_le_opNorm a b)
 
 /-- A representative `g` of a real `L∞` class `f` agrees almost everywhere with its truncation to
-`[-‖f‖, ‖f‖]`. The truncation is bounded everywhere by `‖f‖` (`TauCeti.abs_max_min_le`). -/
+`[-‖f‖, ‖f‖]`. The truncation is bounded everywhere by `‖f‖` (`TauCeti.abs_neg_sup_inf_le`). -/
 theorem Lp.ae_eq_max_min_norm_top {alpha : Type*} [MeasurableSpace alpha] {m : Measure alpha}
     {f : Lp ℝ ∞ m} {g : alpha → ℝ} (hg : f =ᵐ[m] g) :
     g =ᵐ[m] fun x => max (-‖f‖) (min ‖f‖ (g x)) := by

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.MetricSpace.DilationEquiv
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Monoid.Unbundled.MinMax
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
@@ -520,7 +520,7 @@ theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
     (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
     energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
       energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
-  energyFormH1_congr_ae (huM.mono fun x hx => by rw [max_neg_min_eq_self_of_abs_le hx]) .rfl .rfl
+  energyFormH1_congr_ae (huM.mono fun x hx => by rw [neg_sup_inf_eq_self_of_abs_le hx]) .rfl .rfl
     u v
 
 end TauCeti.PDE

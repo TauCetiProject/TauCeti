@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Data.Real.Truncation
 
 /-!
 # The Wasserstein distance under convolution and translation
@@ -185,10 +186,9 @@ theorem enorm_le_lintegral_edist_of_isCoupling_map_add_right [MeasurableAdd E] {
       (fun n ↦ ((hFm n).comp ha).sub (hFm n) |>.aestronglyMeasurable)
       (integrable_const _) (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
     · simpa [Real.norm_eq_abs] using hFl n (x + a) x
-    · have hev (y : E) : ∀ᶠ n : ℕ in atTop, F n y = ℓ y := by
-        filter_upwards [eventually_ge_atTop ⌈|ℓ y|⌉₊] with n hn
-        have hy : |ℓ y| ≤ n := (Nat.le_ceil _).trans (by exact_mod_cast hn)
-        simp only [hF, Set.projIcc_of_mem (hIcc n) (abs_le.1 hy)]
+    · have hev (y : E) : ∀ᶠ n : ℕ in atTop, F n y = ℓ y :=
+        (Real.eventually_max_neg_min_eq (ℓ y)).mono fun n hn ↦ by
+          simpa only [hF, Set.coe_projIcc, min_comm] using hn
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [hev (x + a), hev x] with n h₁ h₂
       simp [h₁, h₂]

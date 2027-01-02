@@ -12,7 +12,7 @@ import Mathlib.Analysis.BoundedVariation
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Data.Real.Truncation
@@ -749,7 +749,7 @@ private theorem integral_mul_le_integral_mul_deriv (hx : x₀ < x₁)
       ∫ y in Ioo x₀ x₁, integratingFactor x₀ q y * (a y * W1p.gradient u y +
         b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) * deriv φ y := by
   set Q : ℕ → ℝ → ℝ := fun n y ↦ max (-(n : ℝ)) (min (n : ℝ) (q y))
-  have hQ_abs (n : ℕ) (y : ℝ) : |Q n y| ≤ |q y| := abs_max_min_le_abs n.cast_nonneg _
+  have hQ_abs (n : ℕ) (y : ℝ) : |Q n y| ≤ |q y| := abs_neg_sup_inf_le_abs n.cast_nonneg _
   have hQ_lim (y : ℝ) : Tendsto (Q · y) atTop (𝓝 (q y)) := tendsto_const_nhds.congr'
     ((Real.eventually_max_neg_min_eq (q y)).mono fun n h ↦ by simp only [Q, min_comm, h])
   have hQm (n : ℕ) : AEStronglyMeasurable (Q n) volume :=
@@ -760,7 +760,8 @@ private theorem integral_mul_le_integral_mul_deriv (hx : x₀ < x₁)
   have hm_lim := tendsto_integratingFactor (x₀ := x₀) hq hQm hQ_abs hQ_lim
   have hstep (n : ℕ) := integrable_and_integral_mul_le_integral_mul_deriv hx hsuper (hQi n)
     (MemLp.of_bound (hQm n).restrict n
-      (.of_forall fun _ ↦ (abs_max_min_le _ _).trans_eq (Nat.abs_cast n))) hF hφ hdφ hφ₀ hφ₁ hφnn
+      (.of_forall fun _ ↦ (abs_neg_sup_inf_le _ _).trans_eq (Nat.abs_cast n)))
+      hF hφ hdφ hφ₀ hφ₁ hφnn
   have hcgφ := hsuper.integrable_mul_gradient_mul hx hF hd hφ hdφ hφ₀ hφ₁ hφnn
   have hvφ := memLp_top_intervalRepresentativeL_mul hx u hφ
   set v : ℝ → ℝ := fun y ↦ W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)

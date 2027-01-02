@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Quantile
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.LayerCake
@@ -115,7 +115,7 @@ theorem IncreasingConvexOrderLE.integral_max_sub_zero_le [IsFiniteMeasure ν]
     (h : IncreasingConvexOrderLE μ ν) (t : ℝ) :
     ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν := by
   by_cases hμt : Integrable (fun x ↦ max (x - t) 0) μ
-  · exact h.integral_le (monotone_max_sub_zero t) (convexOn_max_sub_zero t) hμt
+  · exact h.integral_le (monotone_tsub_sup_zero t) (convexOn_max_sub_zero t) hμt
       (h.integrable_right.max_sub_zero (measure_ne_top _ _))
   · rw [integral_undef hμt]
     exact integral_nonneg fun _ ↦ le_max_right _ _
@@ -227,7 +227,7 @@ private theorem IncreasingConvexOrderLE.integral_max_sub_zero_conv_le [IsProbabi
   have hmono : Monotone fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ :=
     monotoneOn_univ.1 <| integral_monotoneOn_of_integrand_ae (f := fun y x ↦ max (x + y - t) 0)
       (ae_of_all _ fun y ↦ by
-        simpa only [sub_sub_eq_add_sub] using (monotone_max_sub_zero (t - y)).monotoneOn univ)
+        simpa only [sub_sub_eq_add_sub] using (monotone_tsub_sup_zero (t - y)).monotoneOn univ)
       fun x _ ↦ hint x
   have hconv : ConvexOn ℝ univ fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ :=
     integral_convexOn_of_integrand_ae (f := fun y x ↦ max (x + y - t) 0) convex_univ

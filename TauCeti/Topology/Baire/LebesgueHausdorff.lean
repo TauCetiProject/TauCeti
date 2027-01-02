@@ -15,7 +15,7 @@ import Mathlib.Basic.Denumerable
 import Mathlib.Topology.GDelta.MetrizableSpace
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.Separation.PerfectlyNormal
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Topology.GDelta.Basic
 
 /-!
@@ -169,7 +169,7 @@ private theorem isBaireOne_of_tendsto_of_abs_sub_le {u : ℕ → X → ℝ} {f :
     rw [indicator_of_mem (Finset.mem_coe.2 (Finset.mem_range.2 hm)), Function.comp_apply]
   have hT := tendsto_tsum_of_dominated_convergence hb.abs hterm (Eventually.of_forall fun m k ↦ by
     by_cases hk : k ∈ (↑(Finset.range m) : Set ℕ)
-    · simpa only [indicator_of_mem hk, Real.norm_eq_abs] using abs_max_min_le (b k) _
+    · simpa only [indicator_of_mem hk, Real.norm_eq_abs] using abs_neg_sup_inf_le (b k) _
     · simpa only [indicator_of_notMem hk, norm_zero] using abs_nonneg (b k))
   simp_rw [← sum_eq_tsum_indicator, htel x] at hT
   simpa only [add_sub_cancel] using (hφlim 0 x).add hT

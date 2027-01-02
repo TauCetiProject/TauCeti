@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.Algebra.Indicator
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Truncating real numbers
@@ -39,22 +40,16 @@ public section
 /-- Truncating two reals to `[-r, r]` does not increase the positive part of their sum. -/
 theorem ENNReal.ofReal_max_neg_min_add_max_neg_min_le {r : ℝ} (hr : 0 ≤ r) (a b : ℝ) :
     ENNReal.ofReal (max (-r) (min a r) + max (-r) (min b r)) ≤ ENNReal.ofReal (a + b) := by
-  rw [ENNReal.ofReal_le_ofReal_iff']
-  rcases le_total 0 (a + b) with h | h
-  · left
-    simp only [max_def, min_def]
-    split_ifs <;> linarith
-  · right
-    simp only [max_def, min_def]
-    split_ifs <;> linarith
+  simpa only [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le] using
+    ENNReal.ofReal_le_ofReal (TauCeti.neg_sup_inf_add_neg_sup_inf_le hr a b)
 
 /-- A real number is eventually unchanged by truncation to `[-n, n]`. -/
 theorem Real.eventually_max_neg_min_eq (a : ℝ) :
     ∀ᶠ n : ℕ in Filter.atTop, max (-(n : ℝ)) (min a n) = a := by
   obtain ⟨N, hN⟩ := exists_nat_ge |a|
   filter_upwards [Filter.eventually_ge_atTop N] with n hn
-  have hle : |a| ≤ n := hN.trans (Nat.cast_le.2 hn)
-  simp only [min_eq_left (abs_le.1 hle).2, max_eq_right (abs_le.1 hle).1]
+  rw [min_comm]
+  exact TauCeti.neg_sup_inf_eq_self_of_abs_le (hN.trans (Nat.cast_le.2 hn))
 
 /-- A real number is eventually unchanged by truncation from below at `-n`. -/
 theorem Real.eventually_max_neg_eq (a : ℝ) :
