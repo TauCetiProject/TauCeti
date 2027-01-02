@@ -17,12 +17,15 @@ factorisation
 `lambda • I - (B + A) = (I - B R(lambda, A)) (lambda • I - A)`,
 
 whose first factor is invertible by the geometric series as soon as `‖B‖ ‖R(lambda, A)‖ < 1`.
-This file turns that observation into the three facts a perturbation theorem needs: the resolvent
-point survives, the perturbed resolvent is `R(lambda, A) (I - B R(lambda, A))⁻¹`, and it obeys
-the bound `r / (1 - ‖B‖ r)`.
+This file turns that observation into two facts a perturbation theorem needs: the resolvent point
+survives, and the perturbed resolvent obeys the bound `r / (1 - ‖B‖ r)`. The formula
+`R(lambda, A) (I - B R(lambda, A))⁻¹` for the perturbed resolvent needs no smallness and is
+`ContinuousLinearMap.resolvent_vadd`.
 
-The scalar field may be any nontrivially normed field. The continuous endomorphism algebra
-is assumed to have summable geometric series, as it does on Banach spaces.
+The scalar field may be any nontrivially normed field. For the existence of the perturbed resolvent
+the continuous endomorphism algebra is assumed to have summable geometric series, as it does on
+Banach spaces. The norm bound needs no such assumption and holds on every seminormed space: off the
+resolvent set of the perturbed operator its resolvent is `0`.
 
 All the statements take an upper bound `r` for `‖R(lambda, A)‖` rather than that norm itself,
 because that is the form in which callers have their information: a semigroup growth bound
@@ -34,7 +37,6 @@ because that is the form in which callers have their information: a semigroup gr
 * `ContinuousLinearMap.isResolventAt_vadd`: the perturbed inverse, as an `IsResolventAt` witness.
 * `ContinuousLinearMap.mem_continuousResolventSet_vadd`: a resolvent point survives a bounded
   perturbation small against the resolvent.
-* `ContinuousLinearMap.resolvent_vadd`: the perturbed resolvent in closed form.
 * `ContinuousLinearMap.norm_resolvent_vadd_le`: the norm bound for the perturbed resolvent.
 
 ## References
@@ -48,11 +50,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti.LinearPMap
+namespace LinearPMap
 
-open _root_.LinearPMap (
-  IsResolventAt resolvent_eq_of_isResolventAt resolvent_mem_domain resolvent_smul_sub_apply
-  smul_sub_apply_resolvent)
+section Existence
 
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] [HasSummableGeomSeries (X →L[𝕜] X)]
@@ -79,36 +79,31 @@ theorem _root_.ContinuousLinearMap.mem_continuousResolventSet_vadd
     lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet :=
   (B.isResolventAt_vadd h hr hB).mem_continuousResolventSet
 
-/-- **The perturbed resolvent in closed form.** Under the hypotheses of
-`ContinuousLinearMap.mem_continuousResolventSet_vadd`, the resolvent of `B +ᵥ A` is
-`R(lambda, A) (I - B R(lambda, A))⁻¹`. -/
-theorem _root_.ContinuousLinearMap.resolvent_vadd
-    (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
-    (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
-    ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda =
-      A.resolvent lambda * Ring.inverse (1 - B * A.resolvent lambda) :=
-  resolvent_eq_of_isResolventAt (B.isResolventAt_vadd h hr hB)
+end Existence
 
-/-- **The perturbed resolvent bound.** Under the hypotheses of
-`ContinuousLinearMap.mem_continuousResolventSet_vadd`, the resolvent of `B +ᵥ A` is bounded by
-`r / (1 - ‖B‖ r)`. -/
+section NormBound
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {A : X →ₗ.[𝕜] X} {lambda : 𝕜} {r : ℝ}
+
+/-- **The perturbed resolvent bound.** If `lambda` lies in the resolvent set of `A` and the bounded
+operator `B` satisfies `‖B‖ * r < 1` for some bound `r` on `‖R(lambda, A)‖`, then the resolvent of
+`B +ᵥ A` at `lambda` is bounded by `r / (1 - ‖B‖ r)`. No summability of geometric series is assumed;
+if `lambda` is not in the resolvent set of `B +ᵥ A`, the resolvent is `0`. -/
 theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
     (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
     (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
     ‖((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda‖ ≤ r / (1 - ‖B‖ * r) := by
   have hrnonneg : 0 ≤ r := (norm_nonneg _).trans hr
   have hden : 0 < 1 - ‖B‖ * r := by linarith
-  have hp := B.mem_continuousResolventSet_vadd h hr hB
+  by_cases hp : lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet
+  swap
+  · rw [resolvent_of_notMem_continuousResolventSet hp, norm_zero]
+    exact div_nonneg hrnonneg hden.le
   refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg hrnonneg hden.le) fun y => ?_
   set x : X := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y
-  have hmem : x ∈ A.domain := resolvent_mem_domain hp y
-  have hy : lambda • x - (B x + A ⟨x, hmem⟩) = y := by
-    have := smul_sub_apply_resolvent hp y
-    rwa [LinearPMap.vadd_apply] at this
-  have hsplit : lambda • x - A ⟨x, hmem⟩ = y + B x := by
-    rw [← hy]; abel
-  have hx : x = A.resolvent lambda (y + B x) := by
-    rw [← hsplit, resolvent_smul_sub_apply h ⟨x, hmem⟩]
+  have hx : x = A.resolvent lambda (y + B x) :=
+    (B : X →ₗ[𝕜] X).resolvent_vadd_apply_eq h hp y
   have hbound : ‖x‖ ≤ r * (‖y‖ + ‖B‖ * ‖x‖) := by
     calc ‖x‖ = ‖A.resolvent lambda (y + B x)‖ := by rw [← hx]
       _ ≤ ‖A.resolvent lambda‖ * ‖y + B x‖ :=
@@ -120,7 +115,9 @@ theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
   rw [div_mul_eq_mul_div, le_div_iff₀ hden]
   nlinarith [norm_nonneg x, norm_nonneg y]
 
-end TauCeti.LinearPMap
+end NormBound
+
+end LinearPMap
 
 end
 

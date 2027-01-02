@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 
@@ -12,13 +13,20 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 # Intertwining partial operators through their resolvents
 
 A domain-aware intertwiner of two partial operators intertwines their continuous
-resolvents at every common resolvent point. Conversely, intertwining at just one common
+resolvents at every common resolvent point; if the two operators agree, it commutes with the
+resolvent at every scalar. In particular, the resolvents of one operator commute with each other
+(`LinearPMap.resolvent_comm`). Conversely, intertwining at just one common
 resolvent point recovers both domain transport and the operator identity. Thus bounded
 resolvents characterize an intertwining relation between possibly unbounded operators.
 
 The forward direction also holds for a map `X` that is semilinear over a ring homomorphism `σ`
 and carries the graph of `A` into that of `B`: it carries the resolvent of `A` at `z` to that of
-`B` at `σ z`.
+`B` at `σ z`. If `X` is a homeomorphism and `A` and `B` correspond under it, then it also carries
+inverses of `z • I - A` to inverses of `σ z • I - B`
+(`LinearPMap.IsResolventAt.map_continuousLinearEquiv`). So `σ z` is a resolvent point of `B` exactly
+when `z` is one of `A` (`LinearPMap.map_mem_continuousResolventSet_iff`), and `X` carries the
+resolvent of `A` at `z` to that of `B` at `σ z` for every scalar `z`
+(`LinearPMap.resolvent_map_continuousLinearEquiv_apply`).
 
 The statements first use arbitrary inverse witnesses `LinearPMap.IsResolventAt` and
 then specialize to the chosen resolvents. They apply between different topological
@@ -61,6 +69,43 @@ theorem resolvent_map_apply_of_forall_mem_graph (X : 𝓕)
     (hz' : σ z ∈ B.continuousResolventSet) (x : E) :
     B.resolvent (σ z) (X x) = X (A.resolvent z x) :=
   (isResolventAt_resolvent hz).apply_map_eq (isResolventAt_resolvent hz') X hX x
+
+/-- Let `e` be a `σ`-semilinear homeomorphism under which the graphs of `A` and `B` correspond. If
+`R` inverts `z • I - A`, then `e R e⁻¹` inverts `σ z • I - B`. -/
+theorem IsResolventAt.map_continuousLinearEquiv {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] {R : E →L[𝕜] E} (hR : A.IsResolventAt z R) (e : E ≃SL[σ] F)
+    (he : ∀ p, (e p.1, e p.2) ∈ B.graph ↔ p ∈ A.graph) :
+    B.IsResolventAt (σ z)
+      ((e : E →SL[σ] F).comp (R.comp (e.symm : F →SL[σ'] E))) := by
+  rw [isResolventAt_iff_forall_mem_graph] at hR ⊢
+  refine ⟨fun y ↦ ?_, fun p hp ↦ ?_⟩
+  · simpa using (he _).2 (hR.1 (e.symm y))
+  · simpa using congrArg e (hR.2 (e.symm p.1, e.symm p.2) ((he _).1 (by simpa using hp)))
+
+/-- Let `e` be a `σ`-semilinear homeomorphism under which the graphs of `A` and `B` correspond.
+Then `σ z` is a resolvent point of `B` exactly when `z` is a resolvent point of `A`. -/
+theorem map_mem_continuousResolventSet_iff {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] (e : E ≃SL[σ] F) (he : ∀ p, (e p.1, e p.2) ∈ B.graph ↔ p ∈ A.graph) :
+    σ z ∈ B.continuousResolventSet ↔ z ∈ A.continuousResolventSet := by
+  refine ⟨fun hz ↦ ?_, fun hz ↦
+    ((isResolventAt_resolvent hz).map_continuousLinearEquiv e he).mem_continuousResolventSet⟩
+  have h := (isResolventAt_resolvent hz).map_continuousLinearEquiv e.symm (B := A) fun p ↦ by
+    simp [← he]
+  rw [RingHomInvPair.comp_apply_eq] at h
+  exact h.mem_continuousResolventSet
+
+/-- Let `e` be a `σ`-semilinear homeomorphism under which the graphs of `A` and `B` correspond.
+Then `e` carries the resolvent of `A` at `z` to the resolvent of `B` at `σ z`. This holds at every
+scalar: off the resolvent set both sides are `0`. -/
+theorem resolvent_map_continuousLinearEquiv_apply {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] (e : E ≃SL[σ] F) (he : ∀ p, (e p.1, e p.2) ∈ B.graph ↔ p ∈ A.graph)
+    (z : 𝕜) (x : E) : B.resolvent (σ z) (e x) = e (A.resolvent z x) := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact resolvent_map_apply_of_forall_mem_graph e (fun p ↦ (he p).2) hz
+      ((map_mem_continuousResolventSet_iff e he).2 hz) x
+  · rw [resolvent_of_notMem_continuousResolventSet hz, resolvent_of_notMem_continuousResolventSet
+      (mt (map_mem_continuousResolventSet_iff e he).1 hz), _root_.zero_apply, _root_.zero_apply,
+      _root_.map_zero]
 
 end Semilinear
 
@@ -106,11 +151,30 @@ theorem intertwines_iff_comp_resolvent_eq
     LinearPMap.intertwines_of_comp_eq_of_isResolventAt
       (LinearPMap.isResolventAt_resolvent hA) (LinearPMap.isResolventAt_resolvent hB)⟩
 
+/-- A continuous endomorphism intertwining a partial operator with itself commutes with its
+resolvent at every scalar: off the resolvent set the resolvent is `0`. -/
+theorem Intertwines.commute_resolvent {X : E →L[𝕜] E} (h : A.Intertwines A X) (z : 𝕜) :
+    Commute X (A.resolvent z) := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
+      h.comp_eq_of_isResolventAt (isResolventAt_resolvent hz) (isResolventAt_resolvent hz)
+  · rw [resolvent_of_notMem_continuousResolventSet hz]
+    exact Commute.zero_right X
+
+/-- Resolvents at any two scalars commute: the resolvent at one scalar intertwines the operator with
+itself. -/
+theorem resolvent_comm (A : E →ₗ.[𝕜] E) (lambda mu : 𝕜) :
+    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
+  have h : A.Intertwines A (A.resolvent lambda) :=
+    ⟨fun x ↦ A.resolvent_mem_domain lambda x, A.resolvent_apply_comm lambda⟩
+  simpa only [ContinuousLinearMap.mul_def] using (h.commute_resolvent mu).eq
+
 /-- At one actual resolvent point, a continuous endomorphism intertwines a partial
 operator with itself exactly when it commutes with that resolvent. -/
 theorem intertwines_self_iff_commute_resolvent {X : E →L[𝕜] E}
-    (hz : z ∈ A.continuousResolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) := by
-  simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
-    (intertwines_iff_comp_resolvent_eq (X := X) hz hz)
+    (hz : z ∈ A.continuousResolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) :=
+  ⟨fun h => h.commute_resolvent z, fun h =>
+    intertwines_of_comp_eq_of_isResolventAt (isResolventAt_resolvent hz)
+      (isResolventAt_resolvent hz) (by simpa only [ContinuousLinearMap.mul_def] using h.eq)⟩
 
 end LinearPMap

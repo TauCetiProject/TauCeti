@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # Resolvents of a partial linear map conjugated by a continuous linear equivalence
@@ -43,25 +44,17 @@ variable {A : E →ₗ.[R] E} (e : E ≃L[R] F)
 theorem IsResolventAt.conj {z : R} {T : E →L[R] E} (h : A.IsResolventAt z T) :
     (A.conj (e : E ≃ₗ[R] F)).IsResolventAt z
       ((e : E →L[R] F) ∘L T ∘L (e.symm : F →L[R] E)) := by
-  rw [isResolventAt_iff_forall_mem_graph] at h ⊢
-  refine ⟨fun y ↦ ?_, fun p hp ↦ ?_⟩
-  · rw [mem_graph_conj_iff]
-    simpa using h.1 (e.symm y)
-  · have := h.2 _ (mem_graph_conj_iff.1 hp)
-    simpa using congrArg e this
+  simpa only [RingHom.id_apply] using
+    h.map_continuousLinearEquiv (B := A.conj (e : E ≃ₗ[R] F)) e fun _ ↦ by simp
 
 /-- Conjugation by a continuous linear equivalence preserves the resolvent set. -/
 @[simp]
 theorem continuousResolventSet_conj (A : E →ₗ.[R] E) :
     (A.conj (e : E ≃ₗ[R] F)).continuousResolventSet = A.continuousResolventSet := by
   ext z
-  refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · obtain ⟨T, hT⟩ := mem_continuousResolventSet_iff.1 hz
-    have := hT.conj e.symm
-    rw [ContinuousLinearEquiv.toLinearEquiv_symm, conj_conj_symm] at this
-    exact this.mem_continuousResolventSet
-  · obtain ⟨T, hT⟩ := mem_continuousResolventSet_iff.1 hz
-    exact (hT.conj e).mem_continuousResolventSet
+  simpa only [RingHom.id_apply] using
+    map_mem_continuousResolventSet_iff (A := A) (B := A.conj (e : E ≃ₗ[R] F)) (z := z) e
+      fun _ ↦ by simp
 
 /-- Conjugation by a continuous linear equivalence preserves the spectrum. -/
 @[simp]
@@ -69,11 +62,15 @@ theorem spectrum_conj (A : E →ₗ.[R] E) : (A.conj (e : E ≃ₗ[R] F)).spectr
   ext z
   rw [mem_spectrum_iff, mem_spectrum_iff, continuousResolventSet_conj]
 
-/-- The resolvent of `e A e⁻¹` is `e R(z, A) e⁻¹`. -/
-theorem resolvent_conj {z : R} (hz : z ∈ A.continuousResolventSet) :
+/-- The resolvent of `e A e⁻¹` is `e R(z, A) e⁻¹`. This holds at every scalar: off the resolvent set
+both sides are `0`. -/
+@[simp]
+theorem resolvent_conj (A : E →ₗ.[R] E) (z : R) :
     (A.conj (e : E ≃ₗ[R] F)).resolvent z =
-      (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) :=
-  resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).conj e)
+      (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) := by
+  ext y
+  simpa using resolvent_map_continuousLinearEquiv_apply e (A := A)
+    (B := A.conj (e : E ≃ₗ[R] F)) (fun _ ↦ by simp) z (e.symm y)
 
 /-- Conjugation by a linear equivalence preserves the point spectrum. -/
 @[simp]

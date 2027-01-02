@@ -99,13 +99,13 @@ theorem resolvent_le_resolvent_friedrichsExtension (hS : S.IsSymmetricBoundedBel
   have hFt := hF.ofReal_mem_continuousResolventSet_of_lt
     (mul_norm_sq_le_re_inner_friedrichsExtension hS hdense) ht
   rw [ContinuousLinearMap.le_def, ContinuousLinearMap.isPositive_def']
-  refine ⟨(hF.isSelfAdjoint_resolvent hFt (RCLike.ofReal_im t)).sub
-    (hT.isSelfAdjoint_resolvent hTt (RCLike.ofReal_im t)), fun h => ?_⟩
+  refine ⟨(hF.isFormalAdjoint.isSelfAdjoint_resolvent (RCLike.ofReal_im t)).sub
+    (hT.isFormalAdjoint.isSelfAdjoint_resolvent (RCLike.ofReal_im t)), fun h => ?_⟩
   rw [ContinuousLinearMap.reApplyInnerSelf_apply, _root_.sub_apply, inner_sub_left,
     _root_.map_sub, sub_nonneg]
   -- The solutions `y_T`, `y_F` of `(T - t) y = -h` and `(S_F - t) y = -h`.
-  set yT : T.domain := ⟨T.resolvent t h, resolvent_mem_domain hTt h⟩
-  set yF : F.domain := ⟨F.resolvent t h, resolvent_mem_domain hFt h⟩
+  set yT : T.domain := ⟨T.resolvent t h, T.resolvent_mem_domain t h⟩
+  set yF : F.domain := ⟨F.resolvent t h, F.resolvent_mem_domain t h⟩
   have hyT : T yT - (t : 𝕜) • (yT : E) = -h := by
     rw [apply_resolvent hTt]
     abel

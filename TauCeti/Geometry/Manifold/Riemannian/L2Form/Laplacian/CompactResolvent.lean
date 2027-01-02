@@ -110,18 +110,18 @@ variable {T : L2Form 𝓘(ℝ, CoordinateSpace n) M k →ₗ.[ℝ] L2Form 𝓘(�
 
 /-- The resolvent `(λ - T)⁻¹` of an operator on `L²` forms whose domain lies in `H²_loc`, read as
 a map into `H²`, is continuous: by the closed graph theorem, since both sides are tested against
-test forms. -/
+test forms. This holds at every real `λ`; off the resolvent set of `T` the map is `0`. -/
 private theorem exists_toDistribution_eq_testPairing_resolvent
     (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    {lambda : ℝ} (hT : lambda ∈ T.continuousResolventSet)
+    (lambda : ℝ)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     ∃ Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M k →L[ℝ] A.sobolevSpace 2,
       ∀ y, A.toDistribution 2 (Ψ y) = testPairing (T.resolvent lambda y) := by
   set R := T.resolvent lambda
   have hR (y : L2Form 𝓘(ℝ, CoordinateSpace n) M k) : A.MemSobolev 2 (testPairing (R y)) :=
-    A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 ⟨R y, LinearPMap.resolvent_mem_domain hT y⟩)
+    A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 ⟨R y, T.resolvent_mem_domain lambda y⟩)
   let Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M k →ₗ[ℝ] A.sobolevSpace 2 :=
     { toFun y := A.ofMemSobolev 2 (hR y)
       map_add' y z := A.toDistribution_injective 2 (by simp [testPairing_add])
@@ -149,7 +149,7 @@ theorem exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two
     ∃ C : ℝ, ∀ u : T.domain,
       ‖A.ofMemSobolev 2 (A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 u))‖ ≤
         C * (‖(u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖ + ‖T u‖) := by
-  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A hT h2
+  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A lambda h2
   refine ⟨‖Ψ‖ * (|lambda| + 1), fun u ↦ ?_⟩
   -- `u` is the resolvent of `λ u - T u`.
   have hu : A.ofMemSobolev 2 (A.memSobolev_iff_forall_isLocallySobolevAt.2 (h2 u)) =
@@ -175,16 +175,19 @@ theorem hasCompactResolvent_of_isLocallySobolevAt_two [CompactSpace M]
   obtain ⟨N, ⟨A⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n))
     (F := CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
-  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A hT h2
+  obtain ⟨Ψ, hΨ⟩ := exists_toDistribution_eq_testPairing_resolvent A lambda h2
   obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_ofMemSobolev_zero A
   -- Followed by the compact inclusion `H² ⊆ H⁰`, the resolvent into `H²` is compact, and by the
   -- comparison of the `L²` and `H⁰` norms it dominates the resolvent in `L²`.
-  have hK : IsCompactOperator ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ) :=
-    (A.isCompactOperator_inclusion (by norm_num : (0 : ℝ) < 2)).comp_clm Ψ
+  have hK : IsCompactOperator ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ) := by
+    rw [ContinuousLinearMap.coe_comp]
+    exact (A.isCompactOperator_inclusion (by norm_num : (0 : ℝ) < 2)).comp_clm Ψ
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent hT ?_
-  refine IsCompactOperator.of_norm_le_mul_norm
-    (T := (T.resolvent lambda).toLinearMap) (C := C)
-    (T₀ := ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ).toLinearMap) hK fun y ↦ ?_
+  rw [← ContinuousLinearMap.coe_coe]
+  refine IsCompactOperator.of_norm_le_mul_norm (C := C)
+    (T₀ := ((A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ).toLinearMap)
+    (by rwa [ContinuousLinearMap.coe_coe]) fun y ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
   have hy : (A.inclusion (by norm_num : (0 : ℝ) ≤ 2)).comp Ψ y =
       A.ofMemSobolev 0 (memSobolev_zero_testPairing A (T.resolvent lambda y)) :=
     A.toDistribution_injective 0 (by

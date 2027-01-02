@@ -283,7 +283,7 @@ private theorem exists_tendsto_gnsHamiltonian (ξ : (α.gnsHamiltonian hf).domai
   -- Solve `b n - δ(b n) = a n` with the resolvent of `δ` at `1`.
   have hres := α.mem_continuousResolventSet_generator (z := 1) (by simp)
   let b : ℕ → α.generator.domain := fun n =>
-    ⟨LinearPMap.resolvent α.generator 1 (a n), LinearPMap.resolvent_mem_domain hres (a n)⟩
+    ⟨LinearPMap.resolvent α.generator 1 (a n), α.generator.resolvent_mem_domain 1 (a n)⟩
   have hb : ∀ n, ((b n : A) - α.generator (b n)) = a n := fun n => by
     simpa using LinearPMap.smul_sub_apply_resolvent hres (a n)
   -- The differences `x n = ξ - [b n]` satisfy `-i x n - H (x n) → 0`.

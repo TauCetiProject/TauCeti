@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Fourier.RiemannLebesgue
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -44,8 +45,8 @@ potential spaces, `TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodEqu
 place of the Fourier transform.
 
 `A` has a Hilbert basis `bₖ` of eigenvectors, `A bₖ = λₖ bₖ` with `λₖ > 0`
-(`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`), on which
-`A^{-s}` acts by `λₖ ^ (-s)`.
+(`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`), on
+which `A^{-s}` acts by `λₖ ^ (-s)`.
 
 * `dom A^θ ⊆ [H, dom A]_θ`. For a finite combination `y = ∑ cₖ bₖ`, the function
   `z ↦ ∑ cₖ λₖ ^ (-z) bₖ` is entire. On the line `re z = 0` its values have norm `‖y‖`, since
@@ -484,10 +485,12 @@ private theorem exists_linearIsometryEquiv (hθ : θ ≤ 1) :
     ∃ e : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ ≃ₗᵢ[ℂ] H,
       ∀ u, A.negPow hA h θ (e u) =
         (A.domainCouple hA h hpos hker).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
-  obtain ⟨κ, b, lam, hbA⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hbA⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   have hlam : ∀ k, 0 < lam k := fun k ↦ by
     obtain ⟨hk, hAk⟩ := hbA k
     exact pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) (b.orthonormal.ne_zero k) hAk
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hbA
   have hb : ∀ (k : κ) (s : ℝ≥0),
       A.negPow hA h s (b k) = ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b k := fun k s ↦ by
     obtain ⟨hk, hAk⟩ := hbA k

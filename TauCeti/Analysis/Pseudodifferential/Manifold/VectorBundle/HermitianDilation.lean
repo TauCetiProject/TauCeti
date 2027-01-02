@@ -63,7 +63,7 @@ operator `[[0, Q], [P, 0]]` of the two elliptic operators, on the domain `H^m(M;
   `TauCeti.IsSectionClassicalElliptic`), since its domain `H^m(M; E) × H^m(M; F)` embeds
   compactly in `L²(E, μ) ⊕ L²(F, μ)` by Rellich's theorem. So `L²(E, μ) ⊕ L²(F, μ)` has a
   Hilbert basis of eigenvectors of `D_P` with real eigenvalues
-  (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`).
+  (`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`).
 * **Eigenvectors are smooth.** For `m > 0`, an eigenvector of `D_P` with eigenvalue `z` is a pair
   of classes of smooth sections `u` of `E` and `v` of `F` with `Q v = z u` and `P u = z v`
   (`exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul`, in the namespace
@@ -504,10 +504,11 @@ theorem exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toL
         Northcott fun k ↦ |lam k| := by
   have hK := hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b
     hψ hρψ he' φ t' χ hχ b' hφ hχφ hE hP hPe hQ hQe hPQ hm
+  have hA := hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ
+    hρψ he' φ t' χ hχ b' hφ hχφ hm.le hP
   obtain ⟨κ, B, lam, hB⟩ :=
-    (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he'
-      φ t' χ hχ b' hφ hχφ hm.le hP).exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent
-      hK
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hB
   choose hBk hBD using hB
   choose u v hQv hPu huv using fun k ↦
     exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul hμ he ψ t ρ hρ b hψ

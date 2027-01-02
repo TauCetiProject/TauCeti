@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Inverse
@@ -272,7 +273,8 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     A.negPow hA h s u = ((lam ^ (-(s : ℝ)) : ℝ) : ℂ) • (u : H) := by
   obtain hu0 | hu0 := eq_or_ne (u : H) 0
   · simp [hu0]
-  have hlam := nonneg_of_apply_eq_smul hpos hu0 hu
+  have hlam := nonneg_of_apply_eq_smul (lam := lam) hpos hu0
+    (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hu)
   have hG := greenOperator_nonneg hA h hpos
   have hGu : A.greenOperator hA h u = ((lam⁻¹ : ℝ) : ℂ) • (u : H) := by
     rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
@@ -655,7 +657,8 @@ theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
   have hneg : A.negPow hA h s (((lam ^ (s : ℝ) : ℝ) : ℂ) • (u : H)) = u := by
     obtain hu0 | hu0 := eq_or_ne (u : H) 0
     · simp [hu0]
-    have hlam := pos_of_apply_eq_smul hpos hker hu0 hu
+    have hlam := pos_of_apply_eq_smul (lam := lam) hpos hker hu0
+      (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hu)
     rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hu]
     simp [smul_smul, ← Real.rpow_add hlam]
   exact posPow_apply_of_negPow_apply_eq hpos hker hneg
@@ -721,9 +724,7 @@ theorem neg_ofReal_mem_continuousResolventSet {t : ℝ} (ht : 0 ≤ t) :
 theorem resolvent_neg_eq_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
     A.resolvent (-(t : ℂ)) = -cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h) := by
   have hG := greenOperator_nonneg hA h hpos
-  rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
-      ((mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
-        (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht)),
+  rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker,
     TauCeti.cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hG ht)
       (IsSelfAdjoint.of_nonneg hG),
     _root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
@@ -802,7 +803,7 @@ theorem posPow_apply_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 :
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   -- `-(-t - A)⁻¹ A u = -A (-t - A)⁻¹ u = u + t (-t - A)⁻¹ u`.
   have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
-  rw [_root_.smul_apply, _root_.neg_apply, resolvent_apply_comm hmem, apply_resolvent hmem,
+  rw [_root_.smul_apply, _root_.neg_apply, A.resolvent_apply_comm (-(t : ℂ)), apply_resolvent hmem,
     neg_sub]
   congr 1
   module
@@ -835,12 +836,14 @@ private theorem neg_resolvent_neg_eq_sub_mul {t : ℝ} (ht : 0 ≤ t) {B R : H �
   simp only [_root_.sub_apply, _root_.neg_apply, mul_apply_eq_comp, hB, Submodule.coe_neg]
   abel
 
-/-- The negative powers `A^{-s}` commute with the resolvents `(A + t)⁻¹` on the negative
-half-line, both being functions of the Green operator. -/
-theorem commute_negPow_neg_resolvent (s : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
-    Commute (A.negPow hA h s) (-A.resolvent (-(t : ℂ))) := by
-  rw [resolvent_neg_eq_neg_cfc hpos hker ht, neg_neg, negPow_def, CFC.rpow_def]
-  exact ((Commute.refl _).cfc_real _).symm.cfc_nnreal _
+omit hpos hker in
+/-- The negative powers `A^{-s}` commute with the resolvent at every scalar. This needs no
+positivity and allows a nontrivial kernel. -/
+theorem commute_negPow_resolvent (s : ℝ≥0) (z : ℂ) :
+    Commute (A.negPow hA h s) (A.resolvent z) := by
+  rw [negPow_def, CFC.rpow_def]
+  exact (commute_greenOperator hA h (fun u _ ↦ A.resolvent_mem_domain z u)
+    fun u ↦ (A.resolvent_apply_comm z u).symm).cfc_nnreal _
 
 variable (hA h) in
 include hA h in
@@ -921,8 +924,9 @@ theorem integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul (s : ℝ≥0) {σ : 
     (integrableOn_rpow_neg_smul_neg_resolvent_mul hA h hpos hker hσ hσ1 hRm hRC)
   simp only [ContinuousLinearMap.mul_apply'] at hcomm
   rw [← hcomm]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, (commute_negPow_neg_resolvent hpos hker s ht.le).eq]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  have hc := (commute_negPow_resolvent (hA := hA) (h := h) s (-(t : ℂ))).neg_right
+  rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, hc.eq]
 
 /-- **Negative powers from approximate resolvents with smoothing remainders.** In the setting of
 `LinearPMap.negPow_eq_integral_sub_integral`, if the remainders gain `s` orders,
@@ -1091,9 +1095,9 @@ private theorem apply_add_smul_eq_of_forall_gt (s : ℝ≥0) {T : ℝ} {B R : �
   · simpa only [htT, ↓reduceIte, indicator_of_mem (show t ∈ Ioi T from htT)] using hBR t htT f
   have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
   simp only [htT, ↓reduceIte, _root_.neg_apply]
-  refine ⟨A.domain.neg_mem (resolvent_mem_domain hmem f), ?_⟩
-  have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (resolvent_mem_domain hmem f)⟩ =
-      -A ⟨A.resolvent (-(t : ℂ)) f, resolvent_mem_domain hmem f⟩ := by
+  refine ⟨A.domain.neg_mem (A.resolvent_mem_domain (-(t : ℂ)) f), ?_⟩
+  have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (A.resolvent_mem_domain (-(t : ℂ)) f)⟩ =
+      -A ⟨A.resolvent (-(t : ℂ)) f, A.resolvent_mem_domain (-(t : ℂ)) f⟩ := by
     rw [← A.map_neg]
     congr 1
   rw [hA', apply_resolvent hmem, indicator_of_notMem (show t ∉ Ioi T from htT), _root_.zero_apply,

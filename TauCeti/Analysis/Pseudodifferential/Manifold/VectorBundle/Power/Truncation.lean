@@ -45,7 +45,7 @@ for a Laplacian shifted down by a constant.
 
 For the two norm estimates suppose `A` is self-adjoint and strictly positive. They apply to any
 Hilbert eigenbasis, including the one given by
-`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`.
+`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`.
 For a basis represented by smooth eigensections,
 `TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` gives the eigenvector
 equations for `A`. A typical example is `L = 1 + ∇*∇` for a metric connection `∇`, with `m = 2`.
