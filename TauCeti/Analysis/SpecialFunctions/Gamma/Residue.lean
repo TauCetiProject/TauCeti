@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.SpecialFunctions.Gamma.LeadingCoefficient
 
 /-!
 # Residues of the complex Gamma and digamma functions
@@ -20,7 +21,9 @@ The complex Gamma function has simple poles at the nonpositive integers `-n` wit
 formula `TauCeti.Contour.residue_eq_of_tendsto_sub_mul`. Multiplying by a weight `w` analytic at
 `-n` scales the residue by `w (-n)`. The numerator `(z + n) Γ(z)`, extended by the residue at
 `-n`, is analytic there, and the affine change of variable `s = A - 2t` gives the residue
-`(-1)^(n+1) / (2 n!)` of `Γ(A - 2t)` at its pole `t = (A + n) / 2`.
+`(-1)^(n+1) / (2 n!)` of `Γ(A - 2t)` at its pole `t = (A + n) / 2`. The archimedean factor
+`Γ_ℝ(s) = π^(-s/2) Γ(s/2)` has simple poles at the nonpositive even integers `-2m`, with residues
+`2 π^m (-1)^m / m!`.
 
 The digamma function `ψ = Γ′/Γ` (`Complex.digamma`) also has simple poles at the nonpositive
 integers, but with residue `-1` at every one of them, independent of `n`: the residue of a
@@ -35,6 +38,7 @@ Equivalently `(z + n) ψ(z) → -1` as `z → -n`.
 * `Complex.residue_Gamma_mul_zero`: `residue (fun s ↦ Γ(s) w(s)) 0 = w(0)` for `w` analytic at `0`.
 * `Complex.residue_Gamma_neg_nat`: `residue Γ (-n) = (-1)^n / n!`.
 * `Complex.residue_Gamma_zero`: `residue Γ 0 = 1`.
+* `Complex.residue_Gammaℝ_neg_two_mul_nat`: `residue Γ_ℝ (-2m) = 2 π^m (-1)^m / m!`.
 * `Complex.analyticAt_update_add_natCast_mul_Gamma`: `(z + n) Γ(z)`, extended by `(-1)^n / n!` at
   `-n`, is analytic at `-n`.
 * `Complex.tendsto_sub_mul_Gamma_sub_two_mul`: `(t - (A + n) / 2) Γ(A - 2t) → (-1)^(n+1) / (2 n!)`
@@ -86,6 +90,17 @@ theorem residue_Gamma_mul_zero {w : ℂ → ℂ} (hw : AnalyticAt ℂ w 0) :
 @[simp]
 theorem residue_Gamma_zero : TauCeti.Contour.residue Gamma 0 = 1 := by
   simpa using residue_Gamma_neg_nat 0
+
+/-- The residue of `Complex.Gammaℝ` at the nonpositive even integer `-2m` is
+`2 π ^ m (-1) ^ m / m!`. -/
+-- Deliberately not `@[simp]`: `simp` proves it through
+-- `residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one`.
+theorem residue_Gammaℝ_neg_two_mul_nat (m : ℕ) :
+    TauCeti.Contour.residue Gammaℝ (-(2 * m : ℂ)) =
+      2 * Real.pi ^ m * (-1) ^ m / (m.factorial : ℂ) := by
+  rw [TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one
+    ((meromorphicOrderAt_Gammaℝ_eq_neg_one_iff _).mpr ⟨m, rfl⟩),
+    meromorphicTrailingCoeffAt_Gammaℝ_neg_two_mul_nat]
 
 /-- The numerator `(z + n) Γ(z)` of the pole of `Γ` at `-n`, extended by its limit `(-1)^n / n!` at
 `-n`, is analytic there. Near `-n` this writes `Γ(z) = φ(z) / (z + n)` with `φ` analytic. -/

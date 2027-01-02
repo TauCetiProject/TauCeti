@@ -31,6 +31,7 @@ iterated directional derivatives are those of the Schwartz function.
 * `TemperedDistribution.iteratedLineDerivOp_delta_apply`:
   `(∂^m δ_x) f = (-1) ^ n D^n f(x) (m ∘ rev)`.
 * `TemperedDistribution.lineDerivOp_comm`: `∂_v ∂_w f = ∂_w ∂_v f`.
+* `TemperedDistribution.iterate_laplacian_apply_apply`: `(Δᵏ f) u = f (Δᵏ u)`.
 * `TemperedDistribution.laplacian_eq_lineDerivOp_one_I`: `Δ f = ∂₁² f + ∂₂² f` on `ℂ`.
 * `TemperedDistribution.laplacian_eq_sum_lineDerivOp_sub_of_sum_lineDerivOp_eq_zero`:
   `Δ Tⱼ = ∑ₖ ∂ₖ (∂ₖ Tⱼ - ∂ⱼ Tₖ)` for the components of a divergence-free field.
@@ -97,6 +98,16 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 theorem lineDerivOp_comm (f : 𝓢'(E, F)) (v w : E) : ∂_{v} (∂_{w} f) = ∂_{w} (∂_{v} f) := by
   ext u
   simp [SchwartzMap.lineDerivOp_comm u]
+
+/-- The powers of the Laplacian of a tempered distribution are the transposes of the powers of the
+Laplacian of Schwartz functions: `(Δᵏ f) u = f (Δᵏ u)`. -/
+theorem iterate_laplacian_apply_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] (k : ℕ) (f : 𝓢'(E, F)) (u : 𝓢(E, ℂ)) :
+    (Δ^[k] f) u = f (Δ^[k] u) := by
+  induction k generalizing u with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', laplacian_apply_apply, ih, ← Function.iterate_succ_apply]
 
 /-- **The Laplacian on the plane in coordinates**: `Δ f = ∂₁² f + ∂₂² f` for a tempered
 distribution `f` on `ℂ`, where `∂₁` and `∂₂` differentiate along `1` and `I`. -/
