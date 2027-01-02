@@ -22,18 +22,17 @@ that is positive on a ray `x` gives the open hemisphere `Module.Ray.openHemisphe
 `x`, which is disjoint from its antipodal image. So the space of rays is Hausdorff, as a covering
 space of the Hausdorff space `ℙ K V`.
 
-The projection restricts to a homeomorphism from this hemisphere onto the affine chart
-`Projectivization.linearProjectionDomain f`, whose inverse sends a line to the ray of its
+The projection restricts to a homeomorphism from the open hemisphere of `f` onto the affine
+chart `Projectivization.linearProjectionDomain f`, whose inverse sends a line to the ray of its
 representative on which `f` is one.
 
 ## Main definitions
 
-* `Module.Ray.openHemisphereHomeomorph`: an open hemisphere is homeomorphic to the affine chart.
+* `LinearMap.openHemisphereHomeomorph`: an open hemisphere is homeomorphic to the affine chart.
 
 ## Main results
 
 * `Module.Ray.isOpenQuotientMap_toProjectivization`: the projection is an open quotient map.
-* `Module.Ray.isOpen_openHemisphere`: open hemispheres of continuous linear forms are open.
 * `Module.Ray.isQuotientCoveringMap_toProjectivization`: the projection is the quotient covering of
   the antipodal action, and in particular a covering map
   (`Module.Ray.isCoveringMap_toProjectivization`).
@@ -52,7 +51,9 @@ open scoped LinearAlgebra.Projectivization
 
 namespace Module.Ray
 
-variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+section PartialOrder
+
+variable {K V : Type*} [Field K] [PartialOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
   [Module K V] [TopologicalSpace V]
 
 /-- The line of a ray depends continuously on the ray. -/
@@ -76,32 +77,17 @@ theorem isOpenQuotientMap_toProjectivization [ContinuousConstSMul Kˣ V] :
   rw [h]
   exact Projectivization.isOpenMap_mk'
 
-section Topology
+end PartialOrder
 
-variable [TopologicalSpace K]
+section LinearOrder
 
-/-- The open hemisphere of a continuous linear form is open. -/
-theorem isOpen_openHemisphere [ClosedIicTopology K] {f : V →ₗ[K] K} (hf : Continuous f) :
-    IsOpen (openHemisphere f) := by
-  rw [← isQuotientMap_rayOfNeZero.isOpen_preimage]
-  convert (isOpen_Ioi (a := (0 : K))).preimage (hf.comp continuous_subtypeVal) using 1
-  ext v
-  simp
-
-/-- When continuous linear forms separate points, every ray lies in the open hemisphere of a
-continuous linear form. -/
-theorem exists_mem_openHemisphere [ContinuousNeg V] [SeparatingDual K V] (x : Module.Ray K V) :
-    ∃ f : V →ₗ[K] K, Continuous f ∧ x ∈ openHemisphere f := by
-  induction x using Module.Ray.ind with | h v hv =>
-  obtain ⟨f, hf⟩ := SeparatingDual.exists_ne_zero (R := K) hv
-  rcases lt_or_gt_of_ne hf with h | h
-  · exact ⟨-f, (f.continuous.comp continuous_neg).congr (map_neg f), by simpa using h⟩
-  · exact ⟨f, f.continuous, by simpa using h⟩
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [TopologicalSpace K]
+  [AddCommGroup V] [Module K V] [TopologicalSpace V]
 
 /-- **An open hemisphere is an affine chart**: the projection to projective space restricts to a
 homeomorphism from the hemisphere of a continuous linear form `f` onto the affine chart where `f`
 does not vanish. The inverse sends a line to the ray of its representative on which `f` is one. -/
-noncomputable def openHemisphereHomeomorph [ContinuousInv₀ K] [ContinuousSMul K V]
+noncomputable def _root_.LinearMap.openHemisphereHomeomorph [ContinuousInv₀ K] [ContinuousSMul K V]
     (f : V →ₗ[K] K) (hf : Continuous f) :
     openHemisphere f ≃ₜ Projectivization.linearProjectionDomain f where
   toFun x := ⟨toProjectivization x, (bijOn_toProjectivization_openHemisphere f).mapsTo x.property⟩
@@ -116,15 +102,15 @@ noncomputable def openHemisphereHomeomorph [ContinuousInv₀ K] [ContinuousSMul 
     (Projectivization.continuousOn_normalizedRep hf)) _).subtype_mk _
 
 @[simp]
-theorem coe_openHemisphereHomeomorph_apply [ContinuousInv₀ K] [ContinuousSMul K V]
+theorem _root_.LinearMap.coe_openHemisphereHomeomorph_apply [ContinuousInv₀ K] [ContinuousSMul K V]
     (f : V →ₗ[K] K) (hf : Continuous f) (x : openHemisphere f) :
-    (openHemisphereHomeomorph f hf x : ℙ K V) = toProjectivization x :=
+    (f.openHemisphereHomeomorph hf x : ℙ K V) = toProjectivization x :=
   (rfl)
 
 @[simp]
-theorem coe_openHemisphereHomeomorph_symm_apply [ContinuousInv₀ K] [ContinuousSMul K V]
-    (f : V →ₗ[K] K) (hf : Continuous f) (y : Projectivization.linearProjectionDomain f) :
-    ((openHemisphereHomeomorph f hf).symm y : Module.Ray K V) =
+theorem _root_.LinearMap.coe_openHemisphereHomeomorph_symm_apply [ContinuousInv₀ K]
+    [ContinuousSMul K V] (f : V →ₗ[K] K) (hf : Continuous f) (y : Projectivization.linearProjectionDomain f) :
+    ((f.openHemisphereHomeomorph hf).symm y : Module.Ray K V) =
       rayOfNeZero K (Projectivization.normalizedRep f y)
         (Projectivization.normalizedRep_ne_zero y.property) :=
   (rfl)
@@ -132,47 +118,46 @@ theorem coe_openHemisphereHomeomorph_symm_apply [ContinuousInv₀ K] [Continuous
 /-- **The sphere of rays double covers projective space**: the projection is the quotient covering
 of the antipodal action of `ℤˣ`, when continuous linear forms separate the points of `V`. -/
 theorem isQuotientCoveringMap_toProjectivization [ClosedIicTopology K]
-    [ContinuousConstSMul K V] [SeparatingDual K V] :
+    [ContinuousConstSMul Kˣ V] [SeparatingDual K V] :
     IsQuotientCoveringMap (toProjectivization : Module.Ray K V → ℙ K V) ℤˣ := by
-  have : ContinuousNeg V := .of_continuousConstSMul K V
-  have hneg (y : Module.Ray K V) : (-1 : ℤˣ) • y = -y := by
-    induction y using Module.Ray.ind with | h v hv => simp [Units.smul_def]
+  have : ContinuousNeg V :=
+    ⟨by simpa using continuous_const_smul (T := V) (-1 : Kˣ)⟩
   exact {
     __ := isOpenQuotientMap_toProjectivization.isQuotientMap
     continuous_const_smul u := by
       rcases Int.units_eq_one_or u with rfl | rfl
       · simpa only [one_smul] using continuous_id'
-      · simpa only [hneg] using continuous_neg
+      · simpa only [neg_one_intUnits_smul] using continuous_neg
     apply_eq_iff_mem_orbit {x y} := by
       rw [toProjectivization_eq_iff, MulAction.mem_orbit_iff]
       refine ⟨?_, ?_⟩
       · rintro (rfl | rfl)
-        exacts [⟨1, one_smul _ _⟩, ⟨-1, hneg _⟩]
+        exacts [⟨1, one_smul _ _⟩, ⟨-1, neg_one_intUnits_smul _⟩]
       · rintro ⟨u, rfl⟩
         rcases Int.units_eq_one_or u with rfl | rfl
-        exacts [.inl (one_smul _ _), .inr (hneg _)]
+        exacts [.inl (one_smul _ _), .inr (neg_one_intUnits_smul _)]
     disjoint x := by
       obtain ⟨f, hf, hx⟩ := exists_mem_openHemisphere x
       refine ⟨_, (isOpen_openHemisphere hf).mem_nhds hx, fun u ↦ ?_⟩
       rintro ⟨_, ⟨y, hy, rfl⟩, hy'⟩
       refine (Int.units_eq_one_or u).resolve_right ?_
       rintro rfl
-      simp only [hneg, neg_mem_openHemisphere_iff] at hy'
+      simp only [neg_one_intUnits_smul, neg_mem_openHemisphere_iff] at hy'
       exact (disjoint_openHemisphere_neg _).notMem_of_mem_left hy hy' }
 
 /-- The projection from the sphere of rays to projective space is a covering map, when continuous
 linear forms separate the points of `V`. -/
 theorem isCoveringMap_toProjectivization [ClosedIicTopology K]
-    [ContinuousConstSMul K V] [SeparatingDual K V] :
+    [ContinuousConstSMul Kˣ V] [SeparatingDual K V] :
     IsCoveringMap (toProjectivization : Module.Ray K V → ℙ K V) :=
   isQuotientCoveringMap_toProjectivization.isCoveringMap
 
 /-- **The space of rays is Hausdorff** when continuous linear forms separate the points of `V`,
 being a covering space of projective space. -/
-instance instT2Space [OrderClosedTopology K] [ContinuousMul K] [ContinuousConstSMul K V]
+instance instT2Space [OrderClosedTopology K] [ContinuousMul K] [ContinuousConstSMul Kˣ V]
     [SeparatingDual K V] : T2Space (Module.Ray K V) :=
   isCoveringMap_toProjectivization.t2Space
 
-end Topology
+end LinearOrder
 
 end Module.Ray

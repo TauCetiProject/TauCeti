@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Analysis.Normed.Module.Normalize
-public import TauCeti.LinearAlgebra.Ray
+public import TauCeti.LinearAlgebra.Ray.Hemisphere
 import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -44,6 +45,9 @@ a finite-dimensional real normed space is compact.
 * `Module.Ray.instContinuousNeg`: the antipodal map is continuous.
 * `Module.Ray.instContinuousConstSMul`, `Module.Ray.instContinuousSMul`: continuity of linear group
   actions on rays.
+* `Module.Ray.isOpen_openHemisphere`: open hemispheres of continuous linear forms are open.
+* `Module.Ray.exists_mem_openHemisphere`: they cover the space of rays when continuous linear forms
+  separate points.
 * `Module.Ray.instCompactSpace`: the space of rays of a finite-dimensional real normed space is
   compact.
 
@@ -157,30 +161,71 @@ instance instSecondCountableTopology [SecondCountableTopology V] :
 
 end Field
 
+section Hemisphere
+
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [TopologicalSpace K]
+  [AddCommGroup V] [Module K V] [TopologicalSpace V]
+
+/-- The open hemisphere of a continuous linear form is open. -/
+theorem isOpen_openHemisphere [ClosedIicTopology K] {f : V →ₗ[K] K} (hf : Continuous f) :
+    IsOpen (openHemisphere f) := by
+  rw [← isQuotientMap_rayOfNeZero.isOpen_preimage]
+  convert (isOpen_Ioi (a := (0 : K))).preimage (hf.comp continuous_subtypeVal) using 1
+  ext v
+  simp
+
+/-- When continuous linear forms separate points, every ray lies in the open hemisphere of a
+continuous linear form. -/
+theorem exists_mem_openHemisphere [ContinuousNeg V] [SeparatingDual K V] (x : Module.Ray K V) :
+    ∃ f : V →ₗ[K] K, Continuous f ∧ x ∈ openHemisphere f := by
+  induction x using Module.Ray.ind with | h v hv =>
+  obtain ⟨f, hf⟩ := SeparatingDual.exists_ne_zero (R := K) hv
+  rcases lt_or_gt_of_ne hf with h | h
+  · exact ⟨-f, (f.continuous.comp continuous_neg).congr (map_neg f), by simpa using h⟩
+  · exact ⟨f, f.continuous, by simpa using h⟩
+
+end Hemisphere
+
 section Normed
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- Nonzero vectors on the same ray have the same normalization. -/
+private theorem factorsThrough_normalizeToSphere :
+    Function.FactorsThrough
+      (TauCeti.normalizeToSphere (Subtype.val : {v : V // v ≠ 0} → V) continuous_subtypeVal
+        Subtype.property)
+      fun v : {v : V // v ≠ 0} ↦ rayOfNeZero ℝ (v : V) v.property := fun v w h ↦
+  Subtype.ext <| by
+    simpa only [TauCeti.coe_normalizeToSphere_apply] using
+      (NormedSpace.sameRay_iff_normalize_eq_of_ne v.property w.property).1
+        ((ray_eq_iff v.property w.property).1 h)
+
+/-- The unit vector on a ray, as a continuous map: normalization descends to the rays. -/
+private noncomputable def unitVector : C(Module.Ray ℝ V, Metric.sphere (0 : V) 1) :=
+  IsQuotientMap.lift (f := ⟨_, isQuotientMap_rayOfNeZero.continuous⟩) isQuotientMap_rayOfNeZero _
+    factorsThrough_normalizeToSphere
+
+private theorem coe_unitVector_rayOfNeZero {v : V} (hv : v ≠ 0) :
+    (unitVector (rayOfNeZero ℝ v hv) : V) = NormedSpace.normalize v :=
+  (congrArg Subtype.val <| DFunLike.congr_fun
+    (IsQuotientMap.lift_comp (f := ⟨_, isQuotientMap_rayOfNeZero.continuous⟩)
+      isQuotientMap_rayOfNeZero _ factorsThrough_normalizeToSphere)
+    (⟨v, hv⟩ : {v : V // v ≠ 0})).trans (TauCeti.coe_normalizeToSphere_apply _ _ _ _)
 
 /-- **The sphere of rays is a sphere**: the unit sphere of a real normed space is homeomorphic to
 the space of rays, by sending a unit vector to its ray. -/
 noncomputable def sphereHomeomorph : Metric.sphere (0 : V) 1 ≃ₜ Module.Ray ℝ V where
   toFun v := rayOfNeZero ℝ (v : V) (ne_zero_of_mem_unit_sphere v)
-  invFun := Quotient.lift
-    (TauCeti.normalizeToSphere (Subtype.val : {v : V // v ≠ 0} → V) continuous_subtypeVal
-      Subtype.property ∘ RayVector.equiv ℝ V)
-    fun v w h ↦ Subtype.ext <| by
-      simpa only [Function.comp_apply, TauCeti.coe_normalizeToSphere_apply] using
-        (NormedSpace.sameRay_iff_normalize_eq_of_ne (RayVector.equiv ℝ V v).property
-          (RayVector.equiv ℝ V w).property).1 (equiv_iff_sameRay.1 h)
-  left_inv v := Subtype.ext <| (TauCeti.coe_normalizeToSphere_apply _ _ _ _).trans
-    (NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere v))
+  invFun := unitVector
+  left_inv v := Subtype.ext <| by
+    rw [coe_unitVector_rayOfNeZero,
+      NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere v)]
   right_inv x := by
     induction x using Module.Ray.ind with | h v hv =>
-    have h : SameRay ℝ (TauCeti.normalizeToSphere (Subtype.val : {v : V // v ≠ 0} → V)
-        continuous_subtypeVal Subtype.property ⟨v, hv⟩ : V) v := by simp [SameRay.refl]
-    exact (ray_eq_iff _ _).2 h
+    rw [ray_eq_iff, coe_unitVector_rayOfNeZero, NormedSpace.sameRay_normalize_left_iff]
   continuous_toFun := continuous_rayOfNeZero continuous_subtypeVal _
-  continuous_invFun := continuous_iff.2 (TauCeti.normalizeToSphere _ _ _).continuous
+  continuous_invFun := unitVector.continuous
 
 /-- The homeomorphism from the unit sphere sends a unit vector to its ray. -/
 @[simp]
@@ -192,7 +237,7 @@ theorem sphereHomeomorph_apply (v : Metric.sphere (0 : V) 1) :
 @[simp]
 theorem coe_sphereHomeomorph_symm_rayOfNeZero {v : V} (hv : v ≠ 0) :
     (sphereHomeomorph.symm (rayOfNeZero ℝ v hv) : V) = NormedSpace.normalize v :=
-  TauCeti.coe_normalizeToSphere_apply _ _ _ (⟨v, hv⟩ : {v : V // v ≠ 0})
+  coe_unitVector_rayOfNeZero hv
 
 /-- The space of rays of a finite-dimensional real normed space is compact. -/
 instance instCompactSpace [FiniteDimensional ℝ V] : CompactSpace (Module.Ray ℝ V) :=

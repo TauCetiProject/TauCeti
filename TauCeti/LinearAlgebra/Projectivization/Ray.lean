@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import TauCeti.LinearAlgebra.Projectivization.Basic
-public import TauCeti.LinearAlgebra.Ray
+public import TauCeti.LinearAlgebra.Ray.Hemisphere
 
 /-!
 # Rays and lines
@@ -17,18 +17,15 @@ Over an ordered field `K`, a ray of a vector space `V` spans a line. This gives 
 space. Over a linearly ordered field it is two-to-one: its fibres are the pairs `{x, -x}` of
 opposite rays. It commutes with every linear group action and with linear equivalences.
 
-A linear form `f` on `V` has a sign on each ray. The rays on which `f` is positive form the open
-hemisphere `Module.Ray.openHemisphere f`. The hemispheres of `f` and `-f` are disjoint and
-exchanged by negation, and together they are the preimage of the affine chart
-`Projectivization.linearProjectionDomain f` of the lines on which `f` does not vanish. Each of the
-two is mapped bijectively onto that chart. So a subset of an affine chart has two lifts to the
-sphere of rays, one in each hemisphere; this is how convex subsets of projective space are compared
-with convex cones.
+The preimage of the affine chart `Projectivization.linearProjectionDomain f`, the lines on which a
+linear form `f` does not vanish, is the union of the disjoint open hemispheres
+`Module.Ray.openHemisphere f` and `Module.Ray.openHemisphere (-f)`. Each of the two is mapped
+bijectively onto that chart. So a subset of an affine chart has two lifts to the sphere of rays, one
+in each hemisphere; this is how convex subsets of projective space are compared with convex cones.
 
 ## Main definitions
 
 * `Module.Ray.toProjectivization`: the line spanned by a ray.
-* `Module.Ray.openHemisphere`: the rays on which a linear form is positive.
 
 ## Main results
 
@@ -39,7 +36,6 @@ with convex cones.
   is the union of two opposite hemispheres.
 * `Module.Ray.bijOn_toProjectivization_openHemisphere`: a hemisphere is mapped bijectively onto the
   affine chart.
-* `Module.Ray.smul_openHemisphere`: a linear group action carries hemispheres to hemispheres.
 
 ## References
 
@@ -50,81 +46,9 @@ with convex cones.
 public section
 
 open Set
-open scoped LinearAlgebra.Projectivization Pointwise
+open scoped LinearAlgebra.Projectivization
 
 namespace Module.Ray
-
-section Hemisphere
-
-variable {R M : Type*} [CommSemiring R] [LinearOrder R] [IsStrictOrderedRing R]
-
-section Semiring
-
-variable [AddCommMonoid M] [Module R M]
-
-/-- The open hemisphere of a linear form `f`: the rays on which `f` is positive. -/
-def openHemisphere (f : M →ₗ[R] R) : Set (Module.Ray R M) :=
-  {x | 0 < f x.someVector}
-
-/-- The ray of `v` lies in the open hemisphere of `f` exactly when `f v` is positive. -/
-@[simp]
-theorem rayOfNeZero_mem_openHemisphere_iff {f : M →ₗ[R] R} {v : M} (hv : v ≠ 0) :
-    rayOfNeZero R v hv ∈ openHemisphere f ↔ 0 < f v := by
-  have h : SameRay R (rayOfNeZero R v hv).someVector v :=
-    (ray_eq_iff (someVector_ne_zero _) hv).1 (someVector_ray _)
-  obtain ⟨r, s, hr, hs, h⟩ := h.exists_pos (someVector_ne_zero _) hv
-  have h' : r * f (rayOfNeZero R v hv).someVector = s * f v := by
-    simpa only [map_smul, smul_eq_mul] using congr(f $h)
-  rw [openHemisphere, mem_ofPred_eq, ← mul_pos_iff_of_pos_left hr, h', mul_pos_iff_of_pos_left hs]
-
-/-- The zero form is positive on no ray. -/
-@[simp]
-theorem openHemisphere_zero : openHemisphere (0 : M →ₗ[R] R) = ∅ := by
-  ext x
-  simp [openHemisphere]
-
-/-- A linear group action moves a ray into the hemisphere of `f` exactly when the ray lies in the
-hemisphere of the pulled back form. -/
-theorem smul_mem_openHemisphere_iff {G : Type*} [Group G] [DistribMulAction G M]
-    [SMulCommClass G R M] [SMulCommClass R G M] {f : M →ₗ[R] R} {g : G} {x : Module.Ray R M} :
-    g • x ∈ openHemisphere f ↔ x ∈ openHemisphere (f ∘ₗ DistribSMul.toLinearMap R M g) := by
-  induction x using Module.Ray.ind with | h v hv => simp
-
-/-- A linear group action carries the hemisphere of `f` to the hemisphere of `f ∘ g⁻¹`. -/
-theorem smul_openHemisphere {G : Type*} [Group G] [DistribMulAction G M]
-    [SMulCommClass G R M] [SMulCommClass R G M] (f : M →ₗ[R] R) (g : G) :
-    g • openHemisphere f = openHemisphere (f ∘ₗ DistribSMul.toLinearMap R M g⁻¹) := by
-  ext x
-  rw [mem_smul_set_iff_inv_smul_mem, smul_mem_openHemisphere_iff]
-
-end Semiring
-
-end Hemisphere
-
-section Ring
-
-variable {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
-  [Module R M] {f : M →ₗ[R] R} {x : Module.Ray R M}
-
-/-- The opposite of a ray lies in the hemisphere of `f` exactly when the ray lies in the hemisphere
-of `-f`. -/
-@[simp]
-theorem neg_mem_openHemisphere_iff : -x ∈ openHemisphere f ↔ x ∈ openHemisphere (-f) := by
-  induction x using Module.Ray.ind with | h v hv => simp
-
-/-- The hemisphere of `-f` consists of the opposites of the rays in the hemisphere of `f`. -/
-theorem openHemisphere_neg (f : M →ₗ[R] R) : openHemisphere (-f) = -openHemisphere f := by
-  ext x
-  rw [Set.mem_neg, neg_mem_openHemisphere_iff]
-
-/-- Opposite hemispheres are disjoint. -/
-theorem disjoint_openHemisphere_neg (f : M →ₗ[R] R) :
-    Disjoint (openHemisphere f) (openHemisphere (-f)) := by
-  rw [Set.disjoint_left]
-  intro x
-  induction x using Module.Ray.ind with | h v hv => simpa using le_of_lt
-
-end Ring
 
 section Field
 
@@ -146,6 +70,11 @@ def toProjectivization : Module.Ray K V → ℙ K V :=
 theorem toProjectivization_rayOfNeZero {v : V} (hv : v ≠ 0) :
     toProjectivization (rayOfNeZero K v hv) = .mk K v hv :=
   (rfl)
+
+/-- The line of a ray is the line of its chosen vector. -/
+theorem toProjectivization_eq_mk_someVector (x : Module.Ray K V) :
+    toProjectivization x = .mk K x.someVector x.someVector_ne_zero := by
+  rw [← toProjectivization_rayOfNeZero, someVector_ray]
 
 /-- Every line is spanned by a ray. -/
 theorem toProjectivization_surjective :

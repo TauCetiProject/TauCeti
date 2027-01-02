@@ -33,9 +33,8 @@ compact exactly when its operators form a compact subset of `E →L[𝕜] E`.
 
 * `LinearEquiv.isEmbedding_toContinuousLinearMapMonoidHom`: this map is a topological embedding
   of the linear automorphisms, with their forward-and-inverse topology, into `E →L[𝕜] E`.
-* The `ContinuousSMul` instances: the linear automorphisms, and the invertible endomorphisms
-  `LinearMap.GeneralLinearGroup 𝕜 E`, act continuously on `E`, and hence so does every subgroup of
-  them.
+* The `ContinuousSMul` instances: the linear automorphisms and the endomorphisms act continuously on
+  `E`, and hence so do `LinearMap.GeneralLinearGroup 𝕜 E` and every subgroup of these groups.
 -/
 
 public section
@@ -99,11 +98,12 @@ instance : ContinuousSMul (E ≃ₗ[𝕜] E) E :=
   ⟨((continuous_toContinuousLinearMapMonoidHom.comp continuous_fst).clm_apply
     continuous_snd).congr fun _ => by simp [LinearEquiv.smul_def]⟩
 
-/-- The general linear group of a finite-dimensional normed space, as the group of invertible
-endomorphisms with the unit topology, acts continuously on the space. -/
-instance : ContinuousSMul (LinearMap.GeneralLinearGroup 𝕜 E) E :=
-  ⟨((TauCeti.generalLinearContinuousMulEquiv.continuous.comp continuous_fst).smul
-    continuous_snd).congr fun _ => by
-      simp [LinearEquiv.smul_def, ← LinearEquiv.coe_toLinearMap, Units.smul_def]⟩
+/-- The endomorphisms of a finite-dimensional normed space, with the module topology, act
+continuously on the space, and hence so does `LinearMap.GeneralLinearGroup 𝕜 E`, with the unit
+topology. This is `TauCeti.instContinuousSMulModuleEnd` for the norm topology, which is the module
+topology. -/
+instance : ContinuousSMul (Module.End 𝕜 E) E :=
+  have : IsModuleTopology 𝕜 E := isModuleTopologyOfFiniteDimensional
+  inferInstance
 
 end LinearEquiv
