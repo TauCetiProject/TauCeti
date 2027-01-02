@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.RCLike.Basic
 public import Mathlib.Analysis.Normed.Module.RCLike.Real
 public import Mathlib.Topology.Order.IntermediateValue
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Basic
 public import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -27,7 +28,7 @@ be surjective, unlike in `OrderIso.radialHomeomorph`.
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
 * Ported from `Novikov/Microbundle/Kister.lean` of
   <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
-  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
+  and generalised to arbitrary real normed spaces.
 -/
 
 public section
@@ -41,22 +42,36 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ρ ρ' : ℝ → ℝ}
 
 /-- The radial map with profile `ρ`: it sends `x` to `(ρ ‖x‖ / ‖x‖) • x`, the point on the ray of
-`x` of norm `ρ ‖x‖` when `ρ 0 = 0` and `ρ ‖x‖ ≥ 0` (`norm_radialMap`). -/
-def radialMap (ρ : ℝ → ℝ) (x : E) : E := (ρ ‖x‖ / ‖x‖) • x
+`x` of norm `ρ ‖x‖` when `ρ 0 = 0` and `ρ ‖x‖ ≥ 0` (`norm_radialMap`). It is the radial rescaling
+with profile `r ↦ ρ r / r`. -/
+def radialMap (ρ : ℝ → ℝ) (x : E) : E := radialRescale (fun r => ρ r / r) x
 
-theorem radialMap_def (ρ : ℝ → ℝ) (x : E) : radialMap ρ x = (ρ ‖x‖ / ‖x‖) • x := (rfl)
+theorem radialMap_def (ρ : ℝ → ℝ) (x : E) : radialMap ρ x = (ρ ‖x‖ / ‖x‖) • x := by
+  rw [radialMap, radialRescale_apply]
 
 /-- Every radial map fixes the origin. -/
 @[simp, grind =]
-theorem radialMap_zero (ρ : ℝ → ℝ) : radialMap ρ (0 : E) = 0 := by
-  rw [radialMap_def, smul_zero]
+theorem radialMap_zero (ρ : ℝ → ℝ) : radialMap ρ (0 : E) = 0 :=
+  radialRescale_zero _
 
 /-- The radial map gives `x` the norm `ρ ‖x‖`, if that is nonnegative and `ρ 0 = 0`. -/
 theorem norm_radialMap (h0 : ρ 0 = 0) {x : E} (hx : 0 ≤ ρ ‖x‖) : ‖radialMap ρ x‖ = ρ ‖x‖ := by
   rcases eq_or_ne x 0 with rfl | hx0
   · rw [radialMap_zero, norm_zero, h0]
-  rw [radialMap_def, div_eq_mul_inv]
-  exact norm_smul_inv_norm' (𝕜 := ℝ) hx hx0
+  rw [radialMap, norm_radialRescale, abs_of_nonneg (div_nonneg hx (norm_nonneg x)),
+    div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hx0)]
+
+/-- The radial map sends the point of norm `r > 0` on the ray of `x ≠ 0` to the point of norm
+parameter `ρ r` on that ray. -/
+theorem radialMap_smul_div (ρ : ℝ → ℝ) {x : E} (hx : x ≠ 0) {r : ℝ} (hr : 0 < r) :
+    radialMap ρ ((r / ‖x‖) • x) = (ρ r / ‖x‖) • x := by
+  have hn : ‖(r / ‖x‖) • x‖ = r := by
+    rw [div_eq_mul_inv]
+    exact norm_smul_inv_norm' (𝕜 := ℝ) hr.le hx
+  rw [radialMap_def, hn, smul_smul]
+  congr 1
+  have := norm_ne_zero_iff.mpr hx
+  field_simp
 
 /-- Radial maps compose through their profiles: if `ρ'` is positive on positive reals and `ρ` is
 a left inverse of `ρ'` there, then `radialMap ρ` is a left inverse of `radialMap ρ'`. -/
@@ -65,20 +80,13 @@ theorem radialMap_radialMap (hρ : ∀ s, 0 < s → 0 < ρ' s) (hinv : ∀ s, 0 
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  have h : ‖radialMap ρ' x‖ = ρ' ‖x‖ := by
-    rw [radialMap_def, div_eq_mul_inv]
-    exact norm_smul_inv_norm' (𝕜 := ℝ) (hρ _ hn).le hx
-  rw [radialMap_def, h, hinv _ hn, radialMap_def, smul_smul]
-  have : ‖x‖ / ρ' ‖x‖ * (ρ' ‖x‖ / ‖x‖) = 1 := by
-    have := (hρ _ hn).ne'
-    field_simp
-  rw [this, one_smul]
+  rw [radialMap_def ρ' x, radialMap_smul_div ρ hx (hρ _ hn), hinv _ hn, div_self hn.ne', one_smul]
 
 /-- A radial map fixes every point whose norm the profile fixes. -/
-theorem radialMap_of_eq {x : E} (h : ρ ‖x‖ = ‖x‖) : radialMap ρ x = x := by
+theorem radialMap_eq_self {x : E} (h : ρ ‖x‖ = ‖x‖) : radialMap ρ x = x := by
   rcases eq_or_ne x 0 with rfl | hx
   · exact radialMap_zero ρ
-  rw [radialMap_def, h, div_self (norm_ne_zero_iff.mpr hx), one_smul]
+  exact radialRescale_of_eq_one (by rw [h, div_self (norm_ne_zero_iff.mpr hx)])
 
 /-- A radial map whose profile vanishes at `0` and increases strictly on the nonnegative reals is
 injective. -/
@@ -115,15 +123,7 @@ theorem radialMap_surjective (h0 : ρ 0 = 0) (hρc : ContinuousOn ρ (Ici 0))
     rw [← h, h0] at hry
     exact absurd hry hy'.ne
   refine ⟨(r / ‖y‖) • y, ?_⟩
-  have hn : ‖(r / ‖y‖) • y‖ = r := by
-    rw [div_eq_mul_inv]
-    exact norm_smul_inv_norm' (𝕜 := ℝ) hr0.le hy
-  rw [radialMap_def, hn, hry, smul_smul]
-  have : ‖y‖ / r * (r / ‖y‖) = 1 := by
-    have := hy'.ne'
-    have := hr0.ne'
-    field_simp
-  rw [this, one_smul]
+  rw [radialMap_smul_div ρ hy hr0, hry, div_self hy'.ne', one_smul]
 
 end TauCeti
 

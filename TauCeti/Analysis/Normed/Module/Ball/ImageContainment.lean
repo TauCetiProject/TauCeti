@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Convex
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Balls contained in the image of a ball
@@ -17,8 +16,9 @@ of the open ball. This gives stability of the image of a ball under small pertur
 
 ## Main results
 
-* `TauCeti.ball_subset_image_ball`: a ball avoiding the image of the sphere and meeting the image
-  of the open ball is contained in it.
+* `IsPreconnected.subset_image_ball`: a preconnected set avoiding the image of the sphere and
+  meeting the image of the open ball is contained in the latter.
+* `TauCeti.ball_subset_image_ball`: the case of a ball in a real normed space.
 * `TauCeti.ball_subset_image_of_dist_lt`: a map close to one covering a ball covers a smaller ball.
 
 ## References
@@ -26,25 +26,22 @@ of the open ball. This gives stability of the image of a ball under small pertur
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
 * Ported from `Novikov/Microbundle/Germ.lean` of
   <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
-  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
+  and generalised to a pseudometric source and an arbitrary target.
 -/
 
 public section
 
 open Set Metric
 
-namespace TauCeti
-
-variable {E F : Type*} [PseudoMetricSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
 /-- Suppose `k` maps the open ball `ball x r` to an open set and the closed ball to a closed set.
-If the ball `ball y δ` meets the image of the open ball and misses the image of the sphere, then
-it lies in the image of the open ball. -/
-theorem ball_subset_image_ball {k : E → F} {x : E} {r δ : ℝ} {y : F}
+If a preconnected set meets the image of the open ball and misses the image of the sphere, then it
+lies in the image of the open ball. -/
+theorem IsPreconnected.subset_image_ball {E F : Type*} [PseudoMetricSpace E] [TopologicalSpace F]
+    {s : Set F} (hs : IsPreconnected s) {k : E → F} {x : E} {r : ℝ}
     (hopen : IsOpen (k '' ball x r)) (hclosed : IsClosed (k '' closedBall x r))
-    (hmeet : (ball y δ ∩ k '' ball x r).Nonempty)
-    (hsphere : ∀ z ∈ sphere x r, k z ∉ ball y δ) : ball y δ ⊆ k '' ball x r := by
-  refine (convex_ball _ _).isPreconnected.subset_left_of_subset_union hopen hclosed.isOpen_compl
+    (hmeet : (s ∩ k '' ball x r).Nonempty) (hsphere : ∀ z ∈ sphere x r, k z ∉ s) :
+    s ⊆ k '' ball x r := by
+  refine hs.subset_left_of_subset_union hopen hclosed.isOpen_compl
     (disjoint_compl_right.mono_left (image_mono ball_subset_closedBall)) (fun v hv => ?_) hmeet
   by_cases h : v ∈ k '' closedBall x r
   · obtain ⟨z, hz, rfl⟩ := h
@@ -52,6 +49,18 @@ theorem ball_subset_image_ball {k : E → F} {x : E} {r δ : ℝ} {y : F}
     · exact Or.inl ⟨z, hlt, rfl⟩
     · exact absurd hv (hsphere z heq)
   · exact Or.inr h
+
+namespace TauCeti
+
+variable {E F : Type*} [PseudoMetricSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A ball avoiding the image of the sphere and meeting the image of the open ball lies in the
+latter, if `k` maps the open ball to an open set and the closed ball to a closed set. -/
+theorem ball_subset_image_ball {k : E → F} {x : E} {r δ : ℝ} {y : F}
+    (hopen : IsOpen (k '' ball x r)) (hclosed : IsClosed (k '' closedBall x r))
+    (hmeet : (ball y δ ∩ k '' ball x r).Nonempty)
+    (hsphere : ∀ z ∈ sphere x r, k z ∉ ball y δ) : ball y δ ⊆ k '' ball x r :=
+  (convex_ball _ _).isPreconnected.subset_image_ball hopen hclosed hmeet hsphere
 
 /-- Let `g` be injective on a closed ball and let the image of the open ball under `g` contain the
 closed ball of radius `δ` about `g y₀`. If `k` is continuous on the closed ball, maps the open

@@ -23,7 +23,7 @@ is nontrivial, continuously in `g` and `t`.
 
 * `TauCeti.Kister.ZeroEmbedding`: the continuous injections fixing `0`.
 * `TauCeti.Kister.stretch`, `TauCeti.Kister.shrink`: the profile and its isotopy to the identity.
-* `TauCeti.Kister.initial`: the continuous family of radial maps with profile `stretch g`.
+* `TauCeti.Kister.stretchFamily`: the continuous family of radial maps with profile `stretch g`.
 
 ## References
 
@@ -81,9 +81,10 @@ theorem radiusAt_def (g : ZeroEmbedding E) (i : ℕ) : radiusAt g i = innerRadiu
 
 @[simp]
 theorem radiusAt_zero (g : ZeroEmbedding E) : radiusAt g 0 = 0 := by
-  refine le_antisymm ?_ (innerRadius_nonneg _ _)
-  simpa [radiusAt_def, g.property.2] using
-    innerRadius_le (k := g.val) (a := ((0 : ℕ) : ℝ)) (x := (0 : E)) (by simp)
+  rw [radiusAt_def, Nat.cast_zero, innerRadius_zero g.property.2]
+
+theorem radiusAt_nonneg (g : ZeroEmbedding E) (i : ℕ) : 0 ≤ radiusAt g i :=
+  radiusAt_def g i ▸ innerRadius_nonneg _ _
 
 /-- The piecewise linear function sending each `m : ℕ` to `radiusAt g m`, and vanishing on the
 negative reals. -/
@@ -100,9 +101,14 @@ theorem stretch_natCast (g : ZeroEmbedding E) (m : ℕ) : stretch g m = radiusAt
 theorem stretch_zero (g : ZeroEmbedding E) : stretch g 0 = 0 := by
   simpa using stretch_natCast g 0
 
+@[simp]
+theorem stretch_of_nonpos (g : ZeroEmbedding E) {s : ℝ} (hs : s ≤ 0) : stretch g s = 0 := by
+  rw [stretch_def, max_eq_right hs]
+  simpa using linearInterpolate_natCast (radiusAt g) 0
+
 theorem stretch_nonneg (g : ZeroEmbedding E) (s : ℝ) : 0 ≤ stretch g s := by
   have h := linearInterpolate_mono (f := fun n : ℕ => (0 : ℝ) + 0 * n) (g := radiusAt g)
-    (fun n => by simpa [radiusAt_def] using innerRadius_nonneg g.val n) (le_max_right s 0)
+    (fun n => by simpa using radiusAt_nonneg g n) (le_max_right s 0)
   rwa [linearInterpolate_affine, zero_mul, add_zero] at h
 
 variable [FiniteDimensional ℝ E]
@@ -111,21 +117,20 @@ theorem continuous_radiusAt (i : ℕ) : Continuous fun g : ZeroEmbedding E => ra
   continuous_const.innerRadius (fun _ => Nat.cast_nonneg i)
     (ZeroEmbedding.toFamily E).continuous_uncurry.continuousOn
 
-theorem radiusAt_lt [Nontrivial E] (g : ZeroEmbedding E) (i : ℕ) :
+theorem radiusAt_lt_radiusAt_succ [Nontrivial E] (g : ZeroEmbedding E) (i : ℕ) :
     radiusAt g i < radiusAt g (i + 1) :=
-  innerRadius_lt_of_lt (Nat.cast_nonneg i) (by exact_mod_cast i.lt_succ_self)
+  innerRadius_lt_of_lt rfl (Nat.cast_nonneg i) (by exact_mod_cast i.lt_succ_self)
     g.val.continuous.continuousOn g.property.1.injOn g.property.2
 
 theorem monotone_radiusAt (g : ZeroEmbedding E) : Monotone (radiusAt g) := by
   cases subsingleton_or_nontrivial E
   · intro i j _
-    simp only [radiusAt_def, innerRadius_def,
-      sphere_eq_empty_of_subsingleton (x := (0 : E)) one_ne_zero, image_empty, le_refl]
-  exact monotone_nat_of_le_succ fun i => (radiusAt_lt g i).le
+    simp only [radiusAt_def, innerRadius_of_subsingleton, le_refl]
+  exact monotone_nat_of_le_succ fun i => (radiusAt_lt_radiusAt_succ g i).le
 
 theorem closedBall_radiusAt_subset (g : ZeroEmbedding E) (i : ℕ) :
     closedBall 0 (radiusAt g i) ⊆ g.val '' closedBall 0 i :=
-  closedBall_innerRadius_subset (Nat.cast_nonneg i) g.val.continuous.continuousOn
+  closedBall_innerRadius_subset rfl (Nat.cast_nonneg i) g.val.continuous.continuousOn
     g.property.1.injOn g.property.2
 
 theorem continuous_stretch : Continuous fun w : ZeroEmbedding E × ℝ => stretch w.1 w.2 := by
@@ -138,19 +143,11 @@ theorem continuous_stretch : Continuous fun w : ZeroEmbedding E × ℝ => stretc
 theorem stretch_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) {s s' : ℝ} (hs : 0 ≤ s)
     (h : s < s') : stretch g s < stretch g s' := by
   rw [stretch_def, stretch_def, max_eq_left hs, max_eq_left (hs.trans h.le)]
-  exact (strictMono_nat_of_lt_succ (radiusAt_lt g)).linearInterpolate h
+  exact (strictMono_nat_of_lt_succ (radiusAt_lt_radiusAt_succ g)).linearInterpolate h
 
-theorem monotone_stretch (g : ZeroEmbedding E) : Monotone (stretch g) := by
-  intro s s' h
-  cases subsingleton_or_nontrivial E
-  · have h0 : radiusAt g = fun _ => 0 := funext fun i => by
-      simp only [radiusAt_def, innerRadius_def,
-        sphere_eq_empty_of_subsingleton (x := (0 : E)) one_ne_zero, image_empty, Real.sInf_empty]
-    have h1 (x : ℝ) : linearInterpolate (fun _ : ℕ => (0 : ℝ)) x = 0 := by
-      simp [linearInterpolate_def]
-    rw [stretch_def, stretch_def, h0, h1, h1]
-  exact (strictMono_nat_of_lt_succ (radiusAt_lt g)).linearInterpolate.monotone
-    (max_le_max h le_rfl)
+theorem monotone_stretch (g : ZeroEmbedding E) : Monotone (stretch g) := fun s s' h => by
+  rw [stretch_def, stretch_def]
+  exact (monotone_radiusAt g).linearInterpolate (max_le_max h le_rfl)
 
 /-- The profile after `m` steps: the identity up to `m`, then `stretch g` shifted to match. -/
 private def stage (g : ZeroEmbedding E) (m : ℕ) (s : ℝ) : ℝ :=
@@ -271,6 +268,11 @@ private theorem interpolate_spec [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) 
       have := ih.2
       linarith
 
+omit [FiniteDimensional ℝ E] in
+@[simp]
+theorem shrink_of_nonpos (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} (hs : s ≤ 0) : shrink g t s = 0 := by
+  rw [shrink, Nat.ceil_eq_zero.mpr hs, interpolate_zero, stretch_of_nonpos g hs]
+
 /-- The profiles `shrink g t` increase strictly on the nonnegative reals. -/
 theorem shrink_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : ℝ} (hs : 0 ≤ s)
     (h : s < s') : shrink g t s < shrink g t s' := by
@@ -302,10 +304,7 @@ theorem shrink_one_left (g : ZeroEmbedding E) {s : ℝ} (hs : 0 ≤ s) : shrink 
     induction M with
     | zero => rw [interpolate_zero, stage_zero g hs]
     | succ M ih =>
-      have h1 : dyadicRamp M 1 = 1 := dyadicRamp_eq_one (by
-        have : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (M + 1) := by positivity
-        linarith)
-      rw [interpolate_succ, ih, h1, one_mul, add_sub_cancel]
+      rw [interpolate_succ, ih, dyadicRamp_one, one_mul, add_sub_cancel]
   rw [shrink, h, stage_of_le g (Nat.le_ceil s)]
 
 private theorem stretch_sub_le_interpolate (g : ZeroEmbedding E) (t : ℝ) {M : ℕ} {s : ℝ}
@@ -315,10 +314,7 @@ private theorem stretch_sub_le_interpolate (g : ZeroEmbedding E) (t : ℝ) {M : 
       (1 - dyadicRamp k t) * L + dyadicRamp k t * stage g k s ≤ interpolate g t k s := by
     induction k with
     | zero =>
-      have h0 : L ≤ stretch g s := by
-        have := innerRadius_nonneg g.val M
-        rw [← radiusAt_def] at this
-        linarith
+      have h0 : L ≤ stretch g s := sub_le_self _ (radiusAt_nonneg g M)
       refine ⟨by rwa [interpolate_zero], ?_⟩
       rw [interpolate_zero, stage_zero g hs]
       have := mul_le_mul_of_nonneg_left h0 (sub_nonneg.mpr (dyadicRamp_le_one 0 t))
@@ -344,11 +340,8 @@ theorem stretch_sub_radiusAt_le_shrink (g : ZeroEmbedding E) {t : ℝ} {M : ℕ}
     (ht : t ≤ 1 - (2 : ℝ)⁻¹ ^ M) (s : ℝ) : stretch g s - radiusAt g M ≤ shrink g t s := by
   rcases le_or_gt s 0 with hs0 | hs0
   · -- on the nonpositive reals both profiles vanish
-    have h0 : stretch g s = 0 := by
-      rw [stretch_def, max_eq_right hs0]
-      simpa using linearInterpolate_natCast (radiusAt g) 0
-    rw [shrink, Nat.ceil_eq_zero.mpr hs0, interpolate_zero, h0, zero_sub, neg_nonpos]
-    exact radiusAt_def g M ▸ innerRadius_nonneg _ _
+    rw [stretch_of_nonpos g hs0, shrink_of_nonpos g t hs0, zero_sub, neg_nonpos]
+    exact radiusAt_nonneg g M
   have hs : 0 ≤ s := hs0.le
   have hstab : interpolate g t (max M ⌈s⌉₊) s = interpolate g t M s :=
     eq_of_dyadicRamp_eq_zero (u := fun k => interpolate g t k s)
@@ -364,8 +357,8 @@ private theorem radialMap_stretch_injective (g : ZeroEmbedding E) :
   exact radialMap_injective (stretch_zero g) fun s hs _ _ h => stretch_lt_of_lt g hs h
 
 variable (E) in
-/-- The first family of the construction: `x` is sent radially to norm `stretch g ‖x‖`. -/
-def initial : EmbeddingFamily E (ZeroEmbedding E) where
+/-- The radial maps with profile `stretch g`: `x` is sent radially to norm `stretch g ‖x‖`. -/
+def stretchFamily : EmbeddingFamily E (ZeroEmbedding E) where
   toFun g := radialMap (stretch g)
   continuous_uncurry := continuous_snd.radialMap
     (continuous_stretch.comp (continuous_fst.prodMk continuous_snd.norm))
@@ -374,16 +367,17 @@ def initial : EmbeddingFamily E (ZeroEmbedding E) where
   map_zero _ := radialMap_zero _
 
 @[simp]
-theorem initial_apply (g : ZeroEmbedding E) (x : E) : initial E g x = radialMap (stretch g) x :=
+theorem stretchFamily_apply (g : ZeroEmbedding E) (x : E) :
+    stretchFamily E g x = radialMap (stretch g) x :=
   (rfl)
 
-/-- The first family maps the ball of integer radius `k` into `g` of that ball. -/
-theorem initial_image_subset (g : ZeroEmbedding E) (k : ℕ) :
-    initial E g '' closedBall 0 k ⊆ g.val '' closedBall 0 k := by
+/-- The radial family maps the ball of integer radius `k` into `g` of that ball. -/
+theorem image_stretchFamily_closedBall_subset (g : ZeroEmbedding E) (k : ℕ) :
+    stretchFamily E g '' closedBall 0 k ⊆ g.val '' closedBall 0 k := by
   refine Subset.trans ?_ (closedBall_radiusAt_subset g k)
   rintro _ ⟨x, hx, rfl⟩
   rw [mem_closedBall_zero_iff] at hx ⊢
-  rw [initial_apply, norm_radialMap (stretch_zero g) (stretch_nonneg g _), ← stretch_natCast]
+  rw [stretchFamily_apply, norm_radialMap (stretch_zero g) (stretch_nonneg g _), ← stretch_natCast]
   exact monotone_stretch g hx
 
 /-- The profile of a surjective embedding is unbounded. -/
@@ -400,16 +394,16 @@ theorem exists_le_stretch [Nontrivial E] (g : ZeroEmbedding E) (hg : Surjective 
       image_mono (ball_subset_ball (by exact_mod_cast hab)))
   refine ⟨m, Nat.cast_nonneg m, (le_max_left R 0).trans ?_⟩
   rw [stretch_natCast, radiusAt_def]
-  exact (closedBall_subset_image_iff (Nat.cast_nonneg m)
+  exact (closedBall_subset_image_iff_le_innerRadius rfl (Nat.cast_nonneg m)
     g.val.continuous.continuousOn g.property.1.injOn g.property.2).mp
     (hm.trans (image_mono ball_subset_closedBall))
 
-/-- The first family of a surjective embedding is surjective. -/
-theorem surjective_initial (g : ZeroEmbedding E) (hg : Surjective g.val) :
-    Surjective (initial E g) := by
+/-- The radial family of a surjective embedding is surjective. -/
+theorem stretchFamily_surjective (g : ZeroEmbedding E) (hg : Surjective g.val) :
+    Surjective (stretchFamily E g) := by
   cases subsingleton_or_nontrivial E
   · exact fun y => ⟨y, Subsingleton.elim _ _⟩
-  rw [funext (initial_apply g)]
+  rw [funext (stretchFamily_apply g)]
   exact radialMap_surjective (stretch_zero g)
     (continuous_stretch.comp (Continuous.prodMk_right g)).continuousOn (exists_le_stretch g hg)
 

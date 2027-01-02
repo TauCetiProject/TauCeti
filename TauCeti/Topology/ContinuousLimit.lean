@@ -23,8 +23,7 @@ continuous. Here the index from which on it agrees is bounded by a continuous re
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
 * Ported from `Novikov/Microbundle/Kister.lean` of
-  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
-  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu.
 -/
 
 public section

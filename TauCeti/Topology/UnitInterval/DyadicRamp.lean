@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Tactic.LinearCombination
+public import TauCeti.Analysis.SpecialFunctions.Ramp
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -28,44 +28,33 @@ infinitely many of them in the time interval `[0, 1]`.
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
 * Ported from `Novikov/Microbundle/Kister.lean` of
-  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
-  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The ramp which is `0` up to time `1 - 2⁻ᵐ` and `1` from time `1 - 2⁻⁽ᵐ⁺¹⁾` on. -/
+/-- The ramp which is `0` up to time `1 - 2⁻ᵐ` and `1` from time `1 - 2⁻⁽ᵐ⁺¹⁾` on: the
+`TauCeti.ramp` starting at `1 - 2⁻ᵐ` of width `2⁻⁽ᵐ⁺¹⁾`. -/
 noncomputable def dyadicRamp (m : ℕ) (t : ℝ) : ℝ :=
-  max 0 (min 1 ((t - (1 - (2 : ℝ)⁻¹ ^ m)) * 2 ^ (m + 1)))
+  ramp (1 - (2 : ℝ)⁻¹ ^ m) ((2 : ℝ)⁻¹ ^ (m + 1)) t
 
 theorem dyadicRamp_def (m : ℕ) (t : ℝ) :
-    dyadicRamp m t = max 0 (min 1 ((t - (1 - (2 : ℝ)⁻¹ ^ m)) * 2 ^ (m + 1))) := (rfl)
+    dyadicRamp m t = ramp (1 - (2 : ℝ)⁻¹ ^ m) ((2 : ℝ)⁻¹ ^ (m + 1)) t := (rfl)
 
-theorem dyadicRamp_nonneg (m : ℕ) (t : ℝ) : 0 ≤ dyadicRamp m t := le_max_left _ _
+theorem dyadicRamp_nonneg (m : ℕ) (t : ℝ) : 0 ≤ dyadicRamp m t := ramp_nonneg _ _ _
 
-theorem dyadicRamp_le_one (m : ℕ) (t : ℝ) : dyadicRamp m t ≤ 1 :=
-  max_le zero_le_one (min_le_left _ _)
+theorem dyadicRamp_le_one (m : ℕ) (t : ℝ) : dyadicRamp m t ≤ 1 := ramp_le_one _ _ _
 
-theorem dyadicRamp_eq_zero {m : ℕ} {t : ℝ} (h : t ≤ 1 - (2 : ℝ)⁻¹ ^ m) : dyadicRamp m t = 0 := by
-  refine max_eq_left ((min_le_right _ _).trans ?_)
-  exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
+theorem dyadicRamp_eq_zero {m : ℕ} {t : ℝ} (h : t ≤ 1 - (2 : ℝ)⁻¹ ^ m) : dyadicRamp m t = 0 :=
+  ramp_eq_zero (by positivity) h
 
 theorem dyadicRamp_eq_one {m : ℕ} {t : ℝ} (h : 1 - (2 : ℝ)⁻¹ ^ (m + 1) ≤ t) :
     dyadicRamp m t = 1 := by
-  have e : ((1 - (2 : ℝ)⁻¹ ^ (m + 1)) - (1 - (2 : ℝ)⁻¹ ^ m)) * 2 ^ (m + 1) = 1 := by
-    have h2 : (2 : ℝ)⁻¹ ^ (m + 1) * 2 ^ (m + 1) = 1 := by
-      rw [← mul_pow, inv_mul_cancel₀ two_ne_zero, one_pow]
-    have h3 : (2 : ℝ)⁻¹ ^ m = 2 * (2 : ℝ)⁻¹ ^ (m + 1) := by
-      rw [pow_succ]
-      ring
-    rw [h3]
-    linear_combination h2
-  have h1 : 1 ≤ (t - (1 - (2 : ℝ)⁻¹ ^ m)) * 2 ^ (m + 1) := by
-    rw [← e]
-    exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-  rw [dyadicRamp_def, min_eq_left h1, max_eq_right zero_le_one]
+  refine ramp_eq_one (by positivity) (le_of_eq_of_le ?_ h)
+  rw [pow_succ]
+  ring
 
 /-- At time `0` every ramp vanishes. -/
 @[simp]
@@ -74,10 +63,15 @@ theorem dyadicRamp_zero (m : ℕ) : dyadicRamp m 0 = 0 :=
     have : (2 : ℝ)⁻¹ ^ m ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
     linarith)
 
-theorem continuous_dyadicRamp (m : ℕ) : Continuous (dyadicRamp m) := by
-  simp only [funext (dyadicRamp_def m)]
-  exact continuous_const.max (continuous_const.min
-    ((continuous_id.sub continuous_const).mul continuous_const))
+/-- At time `1` every ramp is complete. -/
+@[simp]
+theorem dyadicRamp_one (m : ℕ) : dyadicRamp m 1 = 1 :=
+  dyadicRamp_eq_one (by
+    have : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (m + 1) := by positivity
+    linarith)
+
+theorem continuous_dyadicRamp (m : ℕ) : Continuous (dyadicRamp m) :=
+  (continuous_ramp _ _).congr fun t => (dyadicRamp_def m t).symm
 
 /-- Later ramps are pointwise smaller. -/
 theorem dyadicRamp_succ_le (m : ℕ) (t : ℝ) : dyadicRamp (m + 1) t ≤ dyadicRamp m t := by

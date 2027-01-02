@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Extension.CWComplex
+import TauCeti.Topology.UnitInterval.DyadicRamp
 
 /-!
 # Homotoping maps out of a relative CW complex skeleton by skeleton
@@ -142,22 +143,16 @@ private lemma stageTime_le_one (m : ℕ) : stageTime m ≤ 1 := by
 /-- The time reparametrisation running the `m`-th homotopy during
 `[stageTime m, stageTime (m + 1)]`. -/
 private def stageParam (m : ℕ) : C(I, I) :=
-  ⟨fun t ↦ projIcc 0 1 zero_le_one (2 ^ (m + 1) * ((t : ℝ) - stageTime m)),
-    continuous_projIcc.comp (by fun_prop)⟩
+  ⟨fun t ↦ ⟨TauCeti.dyadicRamp m t, TauCeti.dyadicRamp_nonneg m t, TauCeti.dyadicRamp_le_one m t⟩,
+    ((TauCeti.continuous_dyadicRamp m).comp continuous_subtypeVal).subtype_mk _⟩
 
 private lemma stageParam_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ stageTime m) :
     stageParam m t = 0 :=
-  projIcc_of_le_left zero_le_one (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 ht))
+  Subtype.ext (TauCeti.dyadicRamp_eq_zero ht)
 
 private lemma stageParam_of_ge {m : ℕ} {t : I} (ht : stageTime (m + 1) ≤ t) :
-    stageParam m t = 1 := by
-  refine projIcc_of_right_le zero_le_one ?_
-  have h : (2 : ℝ) ^ (m + 1) * (stageTime (m + 1) - stageTime m) = 1 := by
-    rw [show stageTime (m + 1) - stageTime m = 2⁻¹ ^ (m + 1) by
-      simp only [stageTime, pow_succ]; ring, ← mul_pow]
-    norm_num
-  rw [← h]
-  gcongr
+    stageParam m t = 1 :=
+  Subtype.ext (TauCeti.dyadicRamp_eq_one ht)
 
 /-- The concatenation of the first `m` homotopies between successive improvements of `f`, the
 `k`-th one run during `[stageTime k, stageTime (k + 1)]`, followed by the constant homotopy at

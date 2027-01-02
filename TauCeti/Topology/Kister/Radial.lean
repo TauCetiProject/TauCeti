@@ -62,7 +62,7 @@ theorem conj_of_notMem_image_closedBall {p : P} {f : ℝ → ℝ} {B : ℝ} (hB 
     have hx : B ≤ ‖x‖ := by
       by_contra! hx
       exact hy ⟨x, mem_closedBall_zero_iff.mpr hx.le, rfl⟩
-    rw [e.conj_apply, radialMap_of_eq (hB _ hx)]
+    rw [e.conj_apply, radialMap_eq_self (hB _ hx)]
   · exact e.conj_of_notMem f h
 
 theorem conj_conj {p : P} {f f' : ℝ → ℝ} (hf' : ∀ s, 0 < s → 0 < f' s)
@@ -104,7 +104,7 @@ theorem continuous_conj {Q : Type*} [TopologicalSpace Q] {g : Q → P} (hg : Con
     (continuous_fst.comp continuous_snd).prodMk
       ((continuous_snd.comp continuous_snd).radialMap hρn fun z _ => h0 _)⟩
   have hG (z : Unit) (w : Q × E) (hw : j w ∈ V) : G (z, w) = w := by
-    refine Prod.ext rfl (radialMap_of_eq (hid _ _ ?_))
+    refine Prod.ext rfl (radialMap_eq_self (hid _ _ ?_))
     by_contra! h
     exact hw ⟨w.2, mem_closedBall_zero_iff.mpr h.le, rfl⟩
   obtain ⟨Φ, hΦ, hfix⟩ := hj.exists_continuousMap_extend_id hV hjV G hG
@@ -182,7 +182,7 @@ theorem profileHomeomorph_apply_of_notMem {y : E} (hy : y ∉ e p '' closedBall 
 theorem profileHomeomorph_apply_of_mem {y : E} (hy : y ∈ e p '' closedBall 0 a) :
     e.profileHomeomorph p ha hab hbd hac hcd y = y := by
   obtain ⟨x, hx, rfl⟩ := hy
-  rw [profileHomeomorph_apply, e.conj_apply, radialMap_of_eq]
+  rw [profileHomeomorph_apply, e.conj_apply, radialMap_eq_self]
   exact radialProfile_of_le hab.le (mem_closedBall_zero_iff.mp hx)
 
 theorem mapsTo_profileHomeomorph :
@@ -215,7 +215,7 @@ theorem profileHomeomorph_self (h : c = b) :
   rw [profileHomeomorph_apply, Homeomorph.refl_apply, id_eq]
   by_cases hy : y ∈ range (e p)
   · obtain ⟨x, rfl⟩ := hy
-    rw [e.conj_apply, radialMap_of_eq (radialProfile_self _ _ _ _)]
+    rw [e.conj_apply, radialMap_eq_self (radialProfile_self _ _ _ _)]
   · exact e.conj_of_notMem _ hy
 
 end TauCeti.Kister.EmbeddingFamily

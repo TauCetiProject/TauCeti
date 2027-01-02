@@ -34,8 +34,8 @@ same heights, and `isConvexSeq_of_convexOn` accepts any such extension.
 ## Main results
 
 * `linearInterpolate_natCast`: the interpolation recovers the sequence at integers.
-* `StrictMono.linearInterpolate`: a strictly increasing sequence has a strictly increasing
-  interpolation.
+* `Monotone.linearInterpolate`, `StrictMono.linearInterpolate`: a (strictly) increasing sequence
+  has a (strictly) increasing interpolation.
 * `Continuous.linearInterpolate`: the interpolation depends continuously on a sequence depending
   continuously on a parameter, and on the argument.
 * `lipschitzWith_linearInterpolate_iff`: the interpolation is `K`-Lipschitz exactly when
@@ -392,6 +392,22 @@ theorem isConvexSeq_iff_convexOn_Ici {l : ℕ} (hdom : ∀ n, h n ≠ ⊤ ↔ l 
   rw [isConvexSeq_iff_convexOn_linearInterpolate, interpolationDomain_eq_Ici hdom]
 
 end TauCeti
+
+/-- The interpolation of a monotone sequence is monotone. -/
+theorem Monotone.linearInterpolate {f : ℕ → ℝ} (hf : Monotone f) :
+    Monotone (TauCeti.linearInterpolate f) := by
+  intro x y hxy
+  rw [TauCeti.linearInterpolate_def, TauCeti.linearInterpolate_def]
+  have hd (n : ℕ) : 0 ≤ f (n + 1) - f n := sub_nonneg.2 (hf n.le_succ)
+  rcases (Nat.floor_mono hxy).eq_or_lt with h | h
+  · rw [← h]
+    gcongr
+    exact hd _
+  have hy : 0 ≤ y := (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt h)).le
+  have h₁ : x - ⌊x⌋₊ ≤ 1 := by linarith [Nat.lt_floor_add_one x]
+  have h₂ : 0 ≤ y - ⌊y⌋₊ := sub_nonneg.2 (Nat.floor_le hy)
+  have h₃ : f (⌊x⌋₊ + 1) ≤ f ⌊y⌋₊ := hf h
+  nlinarith [hd ⌊x⌋₊, hd ⌊y⌋₊]
 
 /-- The interpolation of a strictly increasing sequence is strictly increasing. -/
 theorem StrictMono.linearInterpolate {f : ℕ → ℝ} (hf : StrictMono f) :

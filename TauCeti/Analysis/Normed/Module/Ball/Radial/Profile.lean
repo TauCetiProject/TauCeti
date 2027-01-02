@@ -18,8 +18,9 @@ import Mathlib.Tactic.Ring
 
 For `a < b < d` and any `c`, the function `radialProfile a b c d` is the identity outside
 `[a, d]`, sends `b` to `c`, and is affine on `[a, b]` and on `[b, d]`. When also `a < c < d`, it is
-inverted by `radialProfile a c b d`. Used as the profile of `TauCeti.radialMap`, it pushes the ball
-of radius `b` onto the ball of radius `c` without moving points outside the ball of radius `d`.
+inverted by `radialProfile a c b d`. When moreover `0 ≤ a`, using it as the profile of
+`TauCeti.radialMap` pushes the ball of radius `b` onto the ball of radius `c` without moving points
+outside the ball of radius `d`.
 
 ## Main definitions
 
@@ -29,8 +30,7 @@ of radius `b` onto the ball of radius `c` without moving points outside the ball
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
 * Ported from `Novikov/Microbundle/Kister.lean` of
-  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
-  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu.
 -/
 
 public section

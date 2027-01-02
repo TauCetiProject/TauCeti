@@ -13,21 +13,22 @@ public import Mathlib.Topology.Order.Compact
 # The inner radius of a map on a sphere
 
 For a map `k` and `a : ℝ`, `innerRadius k a` is the infimum of `‖k (a • u)‖` over the unit vectors
-`u`, that is, the distance from the origin to the image of the sphere of radius `a ≥ 0`. When `k`
-is injective and continuous on the closed ball of radius `a`, fixes `0` and maps between spaces of
-the same finite dimension, it is the radius of the largest centred closed ball inside the image of
-that ball (`TauCeti.Kister.closedBall_subset_image_iff`).
+`u`. For a nontrivial source and `a ≥ 0` this is the distance from the origin to the image of the
+sphere of radius `a`. When `k` is a map between spaces of the same finite dimension, the source
+nontrivial, injective and continuous on the closed ball of radius `a ≥ 0`, and fixes `0`, it is the
+radius of the largest centred closed ball inside the image of that ball
+(`TauCeti.closedBall_subset_image_iff_le_innerRadius`).
 
 ## Main definitions
 
-* `TauCeti.innerRadius`: the infimum of `‖k x‖` over the sphere of radius `a`.
+* `TauCeti.innerRadius`: the infimum of `‖k (a • u)‖` over the unit vectors `u`.
 
 ## References
 
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
 * Ported from `Novikov/Microbundle/Kister.lean` of
   <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
-  and generalised from `ℝⁿ` with the supremum norm to finite dimensional real normed spaces.
+  and generalised to maps between real normed spaces.
 -/
 
 public section
@@ -42,13 +43,18 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   {k : E → F} {a : ℝ}
 
-/-- The infimum of `‖k (a • u)‖` over the unit sphere. For `a ≥ 0` this is the infimum of `‖k x‖`
-over `‖x‖ = a`; it is `0` when there is no such `x`. -/
+/-- The infimum of `‖k (a • u)‖` over the unit sphere. For nontrivial `E` and `a ≥ 0` this is the
+infimum of `‖k x‖` over `‖x‖ = a`; for `E = 0` it is `0`. -/
 def innerRadius (k : E → F) (a : ℝ) : ℝ :=
   sInf ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1)
 
 theorem innerRadius_def (k : E → F) (a : ℝ) :
     innerRadius k a = sInf ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1) := (rfl)
+
+/-- On a trivial space every inner radius is `0`. -/
+@[simp]
+theorem innerRadius_of_subsingleton [Subsingleton E] (k : E → F) (a : ℝ) : innerRadius k a = 0 := by
+  rw [innerRadius_def, sphere_eq_empty_of_subsingleton one_ne_zero, image_empty, Real.sInf_empty]
 
 /-- The inner radius is nonnegative. -/
 theorem innerRadius_nonneg (k : E → F) (a : ℝ) : 0 ≤ innerRadius k a :=
@@ -58,7 +64,7 @@ theorem innerRadius_nonneg (k : E → F) (a : ℝ) : 0 ≤ innerRadius k a :=
 theorem innerRadius_le {x : E} (hx : ‖x‖ = a) : innerRadius k a ≤ ‖k x‖ := by
   have ha : 0 ≤ a := hx ▸ norm_nonneg x
   cases subsingleton_or_nontrivial E
-  · rw [innerRadius_def, sphere_eq_empty_of_subsingleton one_ne_zero, image_empty, Real.sInf_empty]
+  · rw [innerRadius_of_subsingleton]
     exact norm_nonneg _
   have hbdd : BddBelow ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1) :=
     ⟨0, by rintro _ ⟨u, -, rfl⟩; exact norm_nonneg _⟩
@@ -68,10 +74,27 @@ theorem innerRadius_le {x : E} (hx : ‖x‖ = a) : innerRadius k a ≤ ‖k x�
   obtain ⟨u, hu, rfl⟩ := mem_smul_set.mp h
   exact csInf_le hbdd ⟨u, hu, rfl⟩
 
+/-- The inner radius at radius `0` of a map fixing `0` is `0`. -/
+@[simp]
+theorem innerRadius_zero (h0 : k 0 = 0) : innerRadius k 0 = 0 := by
+  cases subsingleton_or_nontrivial E
+  · exact innerRadius_of_subsingleton k 0
+  refine le_antisymm ?_ (innerRadius_nonneg _ _)
+  simpa [h0] using innerRadius_le (k := k) (x := (0 : E)) norm_zero
+
 private theorem mapsTo_smul_sphere (ha : 0 ≤ a) :
     MapsTo (fun u : E => a • u) (sphere 0 1) (sphere 0 a) := fun u hu => by
   rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg ha,
     mem_sphere_zero_iff_norm.mp hu, mul_one]
+
+/-- The inner radius is the greatest lower bound of the norms of the values on the sphere. -/
+theorem le_innerRadius_iff [Nontrivial E] (ha : 0 ≤ a) {r : ℝ} :
+    r ≤ innerRadius k a ↔ ∀ x : E, ‖x‖ = a → r ≤ ‖k x‖ := by
+  refine ⟨fun h x hx => h.trans (innerRadius_le hx), fun h => ?_⟩
+  rw [innerRadius_def]
+  refine le_csInf ((NormedSpace.sphere_nonempty.mpr zero_le_one).image _) ?_
+  rintro _ ⟨u, hu, rfl⟩
+  exact h _ (mem_sphere_zero_iff_norm.mp (mapsTo_smul_sphere ha hu))
 
 /-- A map continuous on the sphere of radius `a ≥ 0` attains its inner radius there. -/
 theorem exists_innerRadius_eq [Nontrivial E] [ProperSpace E] (ha : 0 ≤ a)
@@ -90,6 +113,17 @@ theorem innerRadius_pos [Nontrivial E] [ProperSpace E] (ha : 0 < a)
   obtain ⟨x, hx, h⟩ := exists_innerRadius_eq ha.le hk
   rw [← h, norm_pos_iff]
   exact h0 x (mem_sphere_zero_iff_norm.mpr hx)
+
+/-- A continuous injection of the closed ball of positive radius `a` fixing `0` has positive inner
+radius. -/
+theorem innerRadius_pos_of_injOn [Nontrivial E] [ProperSpace E] (ha : 0 < a)
+    (hk : ContinuousOn k (closedBall 0 a)) (hi : InjOn k (closedBall 0 a)) (h0 : k 0 = 0) :
+    0 < innerRadius k a := by
+  refine innerRadius_pos ha (hk.mono sphere_subset_closedBall) fun x hx hkx => ?_
+  have : x = 0 :=
+    hi (sphere_subset_closedBall hx) (mem_closedBall_self ha.le) (hkx.trans h0.symm)
+  rw [this, mem_sphere_zero_iff_norm, norm_zero] at hx
+  exact ha.ne hx
 
 end TauCeti
 

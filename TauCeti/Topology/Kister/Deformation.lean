@@ -14,11 +14,11 @@ import TauCeti.Topology.Kister.Isotopy
 # Kister's theorem on self-embeddings of Euclidean space
 
 The self-embeddings of a finite dimensional real normed space `E` which fix `0`, with the
-compact-open topology, deform into the homeomorphisms fixing `0`, keeping homeomorphisms
-surjective throughout. Starting from the radial family `initial E g`, which maps the ball of each
-integer radius `m` into `g` of that ball, the isotopy lemma is applied inductively to enlarge the
-image until it agrees with that of `g`; the isotopies stabilise on every bounded set. This is the
-main ingredient of Kister's theorem that a topological microbundle contains a fibre bundle.
+compact-open topology, deform into the homeomorphisms fixing `0`, keeping homeomorphisms surjective
+throughout. Starting from the radial family `stretchFamily E g`, which maps the ball of each integer
+radius `m` into `g` of that ball, the isotopy lemma is applied inductively to enlarge the image
+until it agrees with that of `g`; the isotopies stabilise on every bounded set. This is the main
+ingredient of Kister's theorem that a topological microbundle contains a fibre bundle.
 
 ## Main results
 
@@ -127,22 +127,22 @@ private theorem Stage.next_family_apply {m : ℕ} (S : Stage E m) (g : ZeroEmbed
     S.next.family g x = S.isotopy g 1 (S.family g x) := (rfl)
 
 variable (E) in
-/-- The sequence of families of the construction, starting from `initial E`. -/
+/-- The sequence of families of the construction, starting from `stretchFamily E`. -/
 private def stages : (m : ℕ) → Stage E m
-  | 0 => ⟨initial E, fun g k _ => initial_image_subset g k⟩
+  | 0 => ⟨stretchFamily E, fun g k _ => image_stretchFamily_closedBall_subset g k⟩
   | m + 1 => (stages m).next
 
-private theorem stages_zero_family : (stages E 0).family = initial E := (rfl)
+private theorem stages_zero_family : (stages E 0).family = stretchFamily E := (rfl)
 
 private theorem stages_succ (m : ℕ) : stages E (m + 1) = (stages E m).next := (rfl)
 
 /-- The family at time `t` after `M` steps, each isotopy run along its ramp. -/
 private def moving (g : ZeroEmbedding E) (t : ℝ) : ℕ → E → E
-  | 0, x => initial E g x
+  | 0, x => stretchFamily E g x
   | M + 1, x => (stages E M).isotopy g (dyadicRamp M t) (moving g t M x)
 
 private theorem moving_zero (g : ZeroEmbedding E) (t : ℝ) (x : E) :
-    moving g t 0 x = initial E g x := (rfl)
+    moving g t 0 x = stretchFamily E g x := (rfl)
 
 private theorem moving_succ (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) (x : E) :
     moving g t (M + 1) x = (stages E M).isotopy g (dyadicRamp M t) (moving g t M x) := (rfl)
@@ -169,7 +169,7 @@ private theorem moving_stable (g : ZeroEmbedding E) (t : ℝ) {x : E} {M M' : �
     · rw [moving_succ, ← ih, moving_of_le g ht,
         (stages E k).isotopy_of_mem g _ ⟨x, mem_closedBall_zero_iff.mpr hk', rfl⟩]
 
-/-- The limit of the construction: an isotopy from `initial E g` to an embedding with the same
+/-- The limit of the construction: an isotopy from `stretchFamily E g` to an embedding with the same
 image as `g`. -/
 private def alpha (g : ZeroEmbedding E) (t : ℝ) (x : E) : E := moving g t ⌈‖x‖⌉₊ x
 
@@ -182,7 +182,7 @@ private theorem continuous_moving (M : ℕ) :
   induction M with
   | zero =>
     simp only [moving_zero]
-    exact (initial E).continuous_uncurry.comp
+    exact (stretchFamily E).continuous_uncurry.comp
       (continuous_fst.prodMk (continuous_snd.comp continuous_snd))
   | succ M ih =>
     simp only [moving_succ]
@@ -199,7 +199,7 @@ private theorem moving_injective (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) :
   induction M with
   | zero =>
     rw [funext (moving_zero g t)]
-    exact (initial E).injective g
+    exact (stretchFamily E).injective g
   | succ M ih =>
     rw [funext (moving_succ g t M)]
     exact ((stages E M).isotopy g _).injective.comp ih
@@ -212,10 +212,11 @@ private theorem injective_alpha (g : ZeroEmbedding E) (t : ℝ) : Injective (alp
 
 private theorem alpha_zero_right (g : ZeroEmbedding E) (t : ℝ) : alpha g t 0 = 0 := by
   rw [alpha_eq g t (M := 0) (by simp), moving_zero]
-  exact (initial E).map_zero g
+  exact (stretchFamily E).map_zero g
 
-private theorem alpha_zero_left (g : ZeroEmbedding E) (x : E) : alpha g 0 x = initial E g x := by
-  have h (M : ℕ) : moving g 0 M x = initial E g x := by
+private theorem alpha_zero_left (g : ZeroEmbedding E) (x : E) :
+    alpha g 0 x = stretchFamily E g x := by
+  have h (M : ℕ) : moving g 0 M x = stretchFamily E g x := by
     induction M with
     | zero => exact moving_zero g 0 x
     | succ M ih => rw [moving_succ, ih, dyadicRamp_zero, (stages E M).isotopy_zero_apply]
@@ -252,7 +253,7 @@ private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {
     induction M with
     | zero =>
       rw [funext (moving_zero g t)]
-      exact surjective_initial g hg
+      exact stretchFamily_surjective g hg
     | succ M ih =>
       rw [funext (moving_succ g t M)]
       exact ((stages E M).isotopy g _).surjective.comp ih
@@ -265,7 +266,7 @@ private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {
   exact eq_of_dyadicRamp_eq_zero (u := fun k => moving g t k x)
     (fun k h0 => by rw [moving_succ, h0, (stages E k).isotopy_zero_apply]) hM (le_max_left _ _)
 
-/-- The radial isotopy from `initial E g` to the identity. -/
+/-- The radial isotopy from `stretchFamily E g` to the identity. -/
 private def beta (g : ZeroEmbedding E) (t : ℝ) (x : E) : E := radialMap (shrink g t) x
 
 private theorem continuous_beta :
@@ -280,12 +281,13 @@ private theorem injective_beta (g : ZeroEmbedding E) (t : ℝ) : Injective (beta
   · exact injective_of_subsingleton _
   exact radialMap_injective (shrink_zero_right g t) fun _ hs _ _ h => shrink_lt_of_lt g t hs h
 
-private theorem beta_zero_left (g : ZeroEmbedding E) (x : E) : beta g 0 x = initial E g x := by
-  rw [beta, shrink_zero_left, initial_apply]
+private theorem beta_zero_left (g : ZeroEmbedding E) (x : E) :
+    beta g 0 x = stretchFamily E g x := by
+  rw [beta, shrink_zero_left, stretchFamily_apply]
 
 omit [FiniteDimensional ℝ E] in
 private theorem beta_one_left (g : ZeroEmbedding E) (x : E) : beta g 1 x = x :=
-  radialMap_of_eq (shrink_one_left g (norm_nonneg x))
+  radialMap_eq_self (shrink_one_left g (norm_nonneg x))
 
 private theorem surjective_beta (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
     (ht : t ≤ 1) : Surjective (beta g t) := by
@@ -324,7 +326,7 @@ private theorem continuous_reparam :
   have hg : Continuous fun w : ZeroEmbedding E × E => w.1.val w.2 :=
     continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
   exact final.continuousOn_inv.comp_continuous (continuous_fst.prodMk hg) fun w =>
-    final.mem_graph_iff.2 (mem_range_final w.1 w.2)
+    final.mem_totalRange_iff.2 (mem_range_final w.1 w.2)
 
 private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 := by
   rw [reparam, g.property.2, final.inv_zero]
@@ -347,6 +349,9 @@ private def alphaMap (s : ℝ) : C(ZeroEmbedding E × E, E) :=
   ⟨fun w => alpha w.1 s (reparam w.1 w.2), continuous_alpha.comp
     (continuous_fst.prodMk (continuous_const.prodMk continuous_reparam))⟩
 
+private theorem alphaMap_apply (s : ℝ) (w : ZeroEmbedding E × E) :
+    alphaMap s w = alpha w.1 s (reparam w.1 w.2) := (rfl)
+
 /-- The homotopy running `alpha`. -/
 private def alphaHomotopy :
     ContinuousMap.HomotopyWith (alphaMap (E := E) 0) (alphaMap 1) Slice where
@@ -366,6 +371,9 @@ private def alphaHomotopy :
 /-- `reparam` as a map of pairs, the end of the deformation. -/
 private def reparamMap : C(ZeroEmbedding E × E, E) :=
   ⟨fun w => reparam w.1 w.2, continuous_reparam⟩
+
+private theorem reparamMap_apply (w : ZeroEmbedding E × E) :
+    reparamMap w = reparam w.1 w.2 := (rfl)
 
 /-- The homotopy running `beta`, from the same map as `alphaHomotopy`. -/
 private def betaHomotopy :
@@ -403,11 +411,16 @@ theorem exists_deformation :
     ⟨fun w => ⟨⟨fun x => H (w.2, (w.1, x)), hH.comp (Continuous.prodMk_right w)⟩,
         (H.prop w.2 w.1).1, (H.prop w.2 w.1).2.1⟩,
       (ContinuousMap.curry ⟨_, hH⟩).continuous.subtype_mk _⟩
-  refine ⟨F, fun g => Subtype.ext (ContinuousMap.ext fun x => ?_), fun g => ?_,
-    fun g t hg => (H.prop t g).2.2 hg⟩
-  · exact (H.apply_zero (g, x)).trans (alpha_reparam g x)
-  · have h : (F (g, 1)).val.toFun = reparam g := funext fun x => H.apply_one (g, x)
-    exact fun y => ((bijective_reparam g).2 y).imp fun x hx => (congrFun h x).trans hx
+  -- the value of `F` is by construction that of the concatenated homotopy `H`
+  have hF (g : ZeroEmbedding E) (t : unitInterval) (x : E) : (F (g, t)).val x = H (t, (g, x)) :=
+    (rfl)
+  refine ⟨F, fun g => Subtype.ext (ContinuousMap.ext fun x => ?_), fun g y => ?_,
+    fun g t hg y => ?_⟩
+  · rw [hF, H.apply_zero, alphaMap_apply, alpha_reparam]
+  · obtain ⟨x, hx⟩ := (bijective_reparam g).2 y
+    exact ⟨x, by rw [hF, H.apply_one, reparamMap_apply, hx]⟩
+  · obtain ⟨x, hx⟩ := (H.prop t g).2.2 hg y
+    exact ⟨x, (hF g t x).trans hx⟩
 
 variable (E) in
 /-- **Kister's extension theorem.** Every self-embedding `g` of a finite dimensional real normed
@@ -423,7 +436,7 @@ theorem exists_extension :
       fun g => ⟨g.property.1, fun y => ⟨y, Subsingleton.elim _ _⟩⟩, fun g => g.property.2,
       fun g => Eventually.of_forall fun _ => rfl⟩
   have hr (g : ZeroEmbedding E) : radiusAt g 1 ≠ 0 := by
-    have h := radiusAt_lt g 0
+    have h := radiusAt_lt_radiusAt_succ g 0
     rw [radiusAt_zero] at h
     exact h.ne'
   let S := stages E 0
@@ -441,9 +454,9 @@ theorem exists_extension :
       (by dsimp only; rw [reparam_zero, norm_zero]; exact zero_lt_one)
   filter_upwards [h] with w hw
   have h1 : alpha w.1 1 (reparam w.1 w.2) =
-      S.isotopy w.1 1 (initial E w.1 (reparam w.1 w.2)) := by
+      S.isotopy w.1 1 (stretchFamily E w.1 (reparam w.1 w.2)) := by
     rw [alpha_one_eq w.1 (M := 1) (by rw [Nat.cast_one]; exact hw.le), stages_succ,
       Stage.next_family_apply, stages_zero_family]
-  rw [← radialMap_stretch_eq_smul w.1 hw.le, ← initial_apply, ← h1, alpha_reparam]
+  rw [← radialMap_stretch_eq_smul w.1 hw.le, ← stretchFamily_apply, ← h1, alpha_reparam]
 
 end TauCeti.Kister

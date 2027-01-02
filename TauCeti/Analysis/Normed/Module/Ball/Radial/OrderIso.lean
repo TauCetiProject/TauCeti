@@ -87,7 +87,7 @@ theorem radialHomeomorph_symm (hφ : φ 0 = 0) :
 /-- The radial homeomorphism fixes every vector whose norm `φ` fixes. -/
 theorem radialHomeomorph_eq_self (hφ : φ 0 = 0) {x : E} (hx : φ ‖x‖ = ‖x‖) :
     radialHomeomorph φ hφ x = x :=
-  TauCeti.radialMap_of_eq hx
+  TauCeti.radialMap_eq_self hx
 
 end OrderIso
 

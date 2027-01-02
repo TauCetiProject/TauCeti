@@ -6,20 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.Parametrized
-public import TauCeti.Analysis.Normed.Module.Ball.ImageContainment
-public import TauCeti.Analysis.Normed.Module.Ball.InnerRadius
+public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.InnerRadius
 public import TauCeti.Topology.Constructions.ClippedProjection
-public import TauCeti.Topology.Homeomorph.CompactQuotient
 
 /-!
 # Families of self-embeddings of a normed space
 
 The first half of Kister's theorem on embeddings of Euclidean space works with continuous families
 `e p : E → E` of injective maps fixing `0`. When `E` is a finite dimensional real normed space,
-invariance of domain shows that every member is an open embedding, that the graph of the ranges is
-open and that the inverses depend continuously on the parameter. The inner radius of such a map on
-the ball of radius `a ≥ 0` is then the radius of the largest centred closed ball inside its image,
-for nontrivial `E`.
+invariance of domain shows that every member is an open embedding, that the total range of the
+family is open and that the inverses depend continuously on the parameter.
 
 ## Main definitions
 
@@ -92,15 +88,16 @@ theorem inv_zero (p : P) : e.inv p 0 = 0 := by
   conv_lhs => rw [← e.map_zero p]
   exact e.inv_apply p 0
 
-/-- The set of pairs `(p, y)` with `y` in the range of the member `e p`. -/
-def graph : Set (P × E) := {w | w.2 ∈ range (e w.1)}
+/-- The set of pairs `(p, y)` with `y` in the range of the member `e p`: the range of the map
+`(p, x) ↦ (p, e p x)`. -/
+def totalRange : Set (P × E) := {w | w.2 ∈ range (e w.1)}
 
 @[simp, grind =]
-theorem mem_graph_iff {w : P × E} : w ∈ e.graph ↔ w.2 ∈ range (e w.1) := Iff.rfl
+theorem mem_totalRange_iff {w : P × E} : w ∈ e.totalRange ↔ w.2 ∈ range (e w.1) := Iff.rfl
 
-theorem graph_eq_range : e.graph = range fun w : P × E => (w.1, e w.1 w.2) := by
+theorem totalRange_eq_range : e.totalRange = range fun w : P × E => (w.1, e w.1 w.2) := by
   ext ⟨p, y⟩
-  rw [mem_graph_iff]
+  rw [mem_totalRange_iff]
   constructor
   · rintro ⟨x, hx⟩
     exact ⟨(p, x), Prod.ext rfl hx⟩
@@ -122,6 +119,7 @@ theorem pull_zero (p : P) : e.pull h p 0 = 0 := by
 
 variable {h}
 
+@[simp]
 theorem apply_pull {p : P} {x : E} (hx : h p x ∈ range (e p)) : e p (e.pull h p x) = h p x := by
   rw [pull_def, e.apply_inv hx]
 
@@ -167,14 +165,14 @@ theorem isOpenMap (p : P) : IsOpenMap (e p) :=
   ((e.continuous_apply p).isOpenEmbedding_of_injective (E := E) (F := E)
     (e.injective p) rfl).isOpenMap
 
-theorem isOpen_graph : IsOpen e.graph := by
-  rw [graph_eq_range, ← image_univ]
+theorem isOpen_totalRange : IsOpen e.totalRange := by
+  rw [totalRange_eq_range, ← image_univ]
   exact e.isOpen_image_fst_prodMk_uncurry isOpen_univ
 
 /-- The inverses of the members of a family depend continuously on the parameter and the point, on
 the open set of pairs `(p, y)` with `y` in the range of `e p`. -/
-theorem continuousOn_inv : ContinuousOn (fun w : P × E => e.inv w.1 w.2) e.graph := by
-  rw [graph_eq_range]
+theorem continuousOn_inv : ContinuousOn (fun w : P × E => e.inv w.1 w.2) e.totalRange := by
+  rw [totalRange_eq_range]
   exact continuous_snd.comp_continuousOn
     (IsOpenMap.continuousOn_range_of_leftInverse
       (f := fun w : P × E => (w.1, e w.1 w.2)) (finv := fun w => (w.1, e.inv w.1 w.2))
@@ -187,80 +185,5 @@ theorem continuousOn_pull :
     fun _ hw => hw
 
 end EmbeddingFamily
-
-section InnerRadius
-
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {k : E → E}
-
-/-- A continuous injection of the closed ball of radius `a ≥ 0` fixing `0` covers the closed ball
-whose radius is its inner radius. -/
-theorem closedBall_innerRadius_subset {a : ℝ} (ha : 0 ≤ a) (hk : ContinuousOn k (closedBall 0 a))
-    (hi : InjOn k (closedBall 0 a)) (h0 : k 0 = 0) :
-    closedBall 0 (innerRadius k a) ⊆ k '' closedBall 0 a := by
-  cases subsingleton_or_nontrivial E
-  · exact fun y _ => ⟨0, mem_closedBall_self ha, h0.trans (Subsingleton.elim _ _)⟩
-  rcases ha.lt_or_eq with ha' | rfl
-  swap
-  · have h : innerRadius k 0 = 0 := le_antisymm
-      (by simpa [h0] using innerRadius_le (k := k) (x := (0 : E)) norm_zero)
-      (innerRadius_nonneg _ _)
-    rw [h, closedBall_zero, image_singleton, h0]
-  have hm : 0 < innerRadius k a := by
-    refine innerRadius_pos ha' (hk.mono sphere_subset_closedBall) fun x hx hkx => ?_
-    have : x = 0 := hi (sphere_subset_closedBall hx) (mem_closedBall_self ha) (hkx.trans h0.symm)
-    rw [this, mem_sphere_zero_iff_norm, norm_zero] at hx
-    exact ha'.ne hx
-  have hcl : IsClosed (k '' closedBall 0 a) :=
-    ((isCompact_closedBall _ _).image_of_continuousOn hk).isClosed
-  have hball : ball 0 (innerRadius k a) ⊆ k '' ball 0 a :=
-    ball_subset_image_ball
-      (isOpen_ball.image_of_continuousOn_of_injOn (E := E) (F := E)
-        (hk.mono ball_subset_closedBall) (hi.mono ball_subset_closedBall) rfl) hcl
-      ⟨0, mem_ball_self hm, 0, mem_ball_self ha', h0⟩ fun z hz hkz =>
-        (mem_ball_zero_iff.mp hkz).not_ge (innerRadius_le (mem_sphere_zero_iff_norm.mp hz))
-  rw [← closure_ball _ hm.ne']
-  exact closure_minimal (hball.trans (image_mono ball_subset_closedBall)) hcl
-
-/-- For a continuous injection of the closed ball of radius `a ≥ 0` fixing `0`, on a nontrivial
-space, the inner radius is the radius of the largest centred closed ball inside the image. -/
-theorem closedBall_subset_image_iff [Nontrivial E] {a r : ℝ} (ha : 0 ≤ a)
-    (hk : ContinuousOn k (closedBall 0 a)) (hi : InjOn k (closedBall 0 a)) (h0 : k 0 = 0) :
-    closedBall 0 r ⊆ k '' closedBall 0 a ↔ r ≤ innerRadius k a := by
-  rcases lt_or_ge r 0 with hr | _
-  · exact ⟨fun _ => hr.le.trans (innerRadius_nonneg _ _),
-      fun _ => by rw [closedBall_eq_empty.mpr hr]; exact empty_subset _⟩
-  refine ⟨fun h => ?_, fun h => (closedBall_subset_closedBall h).trans
-    (closedBall_innerRadius_subset ha hk hi h0)⟩
-  by_contra! hlt
-  obtain ⟨x, hx, hkx⟩ := exists_innerRadius_eq ha (hk.mono sphere_subset_closedBall)
-  have hxa : x ∈ closedBall (0 : E) a := mem_closedBall_zero_iff.mpr hx.le
-  let e := (isCompact_closedBall (0 : E) a).imageHomeomorph hk hi
-  have hint : (e ⟨x, hxa⟩ : E) ∈ interior (k '' closedBall 0 a) := by
-    rw [IsCompact.imageHomeomorph_apply]
-    exact interior_maximal (ball_subset_closedBall.trans h) isOpen_ball
-      (mem_ball_zero_iff.mpr (hkx.trans_lt hlt))
-  rw [e.coe_apply_mem_interior_iff (E := E) (F := E) rfl, interior_closedBall',
-    mem_ball_zero_iff] at hint
-  exact hint.ne hx
-
-/-- The inner radius of an injective map fixing `0` increases strictly with the radius. -/
-theorem innerRadius_lt_of_lt [Nontrivial E] {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
-    (hk : ContinuousOn k (closedBall 0 b)) (hi : InjOn k (closedBall 0 b)) (h0 : k 0 = 0) :
-    innerRadius k a < innerRadius k b := by
-  have hsa : closedBall (0 : E) a ⊆ closedBall 0 b := closedBall_subset_closedBall hab.le
-  have hsub : closedBall 0 (innerRadius k a) ⊆ k '' ball 0 b :=
-    (closedBall_innerRadius_subset ha (hk.mono hsa) (hi.mono hsa) h0).trans
-      (image_mono (closedBall_subset_ball hab))
-  have hopen : IsOpen (k '' ball 0 b) :=
-    isOpen_ball.image_of_continuousOn_of_injOn (E := E) (F := E)
-      (hk.mono ball_subset_closedBall) (hi.mono ball_subset_closedBall) rfl
-  obtain ⟨δ, hδ, h⟩ :=
-    (isCompact_closedBall (0 : E) (innerRadius k a)).exists_cthickening_subset_open hopen hsub
-  rw [cthickening_closedBall hδ.le (innerRadius_nonneg _ _)] at h
-  have := (closedBall_subset_image_iff (ha.trans hab.le) hk hi h0).mp
-    (h.trans (image_mono ball_subset_closedBall))
-  linarith
-
-end InnerRadius
 
 end TauCeti.Kister
