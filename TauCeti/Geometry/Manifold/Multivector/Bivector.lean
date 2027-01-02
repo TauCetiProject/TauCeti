@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Multivector.Multiderivation
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -37,7 +38,9 @@ On a finite-dimensional model,
   `TauCeti.MultivectorField.apply_sharp_apply`), and `{f, ·}` is the derivative along the vector
   field `π♯df` (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`),
   which vanishes at the critical points of `f`
-  (`TauCeti.MultivectorField.sharp_mvfderivDerivation_apply_eq_zero`);
+  (`TauCeti.MultivectorField.sharp_mvfderivDerivation_apply_eq_zero`). A single covector `α` at a
+  point also has a vector `v` with `β v = π(α, β)` for every covector `β`
+  (`TauCeti.MultivectorField.exists_forall_apply_eq`);
 * on a Hausdorff base the bracket determines the bivector field: any two covectors at a point are
   the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
@@ -49,6 +52,10 @@ On a finite-dimensional model,
 * on a Hausdorff, boundaryless base every alternating biderivation of `C^∞(M)` is the bracket of a
   bivector field (`TauCeti.MultivectorField.poissonBracket_toMultivectorField`), as in
   Crainic–Fernandes–Marcut, Theorem 2.8.
+
+A bivector field is *nondegenerate* (`TauCeti.MultivectorField.IsNondegenerate`) when at every point
+only the zero covector pairs to zero with every covector. In finite dimension, `π♯α` then vanishes
+exactly where `α` does (`TauCeti.MultivectorField.IsNondegenerate.sharp_apply_eq_zero_iff`).
 
 No Jacobi identity is assumed here: Poisson bivector fields, whose bracket satisfies it, are
 `TauCeti.MultivectorField.IsPoisson`.
@@ -301,7 +308,49 @@ theorem poissonBracketDerivation_eq_vectorFieldDerivation :
   rw [poissonBracketDerivation_apply, ContMDiffSection.vectorFieldDerivation_apply_apply,
     poissonBracket_apply_eq_mvfderiv_sharp]
 
+/-- At every point, each covector `α` has a vector `v` with `β v = π(α, β)` for every covector `β`.
+For the value of a smooth covector field this is `π♯α`
+(`TauCeti.MultivectorField.apply_sharp_apply`). -/
+theorem exists_forall_apply_eq (x : M) (α : TangentSpace I x →L[ℝ] ℝ) :
+    ∃ v : TangentSpace I x, ∀ β, β v = π x ![α, β] :=
+  -- `v` represents the functional `π(α, ·)` in the double dual. The cotangent space is the dual of
+  -- the model space, over which `flatL` is typed.
+  ⟨(bundleDoubleDualEquiv (𝕜 := ℝ) (F := E) (TangentSpace I : M → Type _) x).symm
+    (ContinuousAlternatingMap.flatL ℝ (E →L[ℝ] ℝ) ℝ (π x) α), fun β ↦
+      (apply_bundleDoubleDualEquiv_symm ..).trans
+        (ContinuousAlternatingMap.flatL_apply_apply (E := E →L[ℝ] ℝ) (π x) α β)⟩
+
 end Sharp
+
+/-! ### Nondegenerate bivector fields -/
+
+section Nondegenerate
+
+omit [IsManifold I ∞ M] in
+/-- A bivector field `π` is *nondegenerate* when at every point `x` the only covector `α` with
+`π x (α, β) = 0` for every covector `β` is zero. -/
+def IsNondegenerate [IsManifold I 1 M] (π : MultivectorField I M 2) : Prop :=
+  ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ), (∀ β, π x ![α, β] = 0) → α = 0
+
+omit [IsManifold I ∞ M] in
+/-- The defining condition of a nondegenerate bivector field. -/
+theorem isNondegenerate_iff [IsManifold I 1 M] {π : MultivectorField I M 2} :
+    π.IsNondegenerate ↔
+      ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ), (∀ β, π x ![α, β] = 0) → α = 0 :=
+  Iff.rfl
+
+/-- For a nondegenerate bivector field `π`, the vector field `π♯α` vanishes exactly where the
+covector field `α` does. -/
+theorem IsNondegenerate.sharp_apply_eq_zero_iff [FiniteDimensional ℝ E]
+    {π : MultivectorField I M 2} (h : π.IsNondegenerate) {α : Ω¹} {x : M} :
+    π.sharp α x = 0 ↔ α x = 0 := by
+  refine ⟨fun hα ↦ h x _ fun β ↦ by rw [← apply_sharp_apply, hα, map_zero], fun hα ↦ ?_⟩
+  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
+  refine (SeparatingDual.eq_zero_iff_forall_dual_eq_zero (R := ℝ) _).2 fun β ↦ ?_
+  rw [apply_sharp_apply]
+  exact (π x).map_coord_zero 0 hα
+
+end Nondegenerate
 
 /-! ### Recovery of the bivector field from its bracket -/
 

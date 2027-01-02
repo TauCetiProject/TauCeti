@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -175,33 +176,10 @@ theorem contMDiffAt_sectionAlong_flatL {EN HN N : Type*} [NormedAddCommGroup EN]
     ContMDiffAt J (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun m ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (b m)
-        (ContinuousAlternatingMap.flatL ℝ E ℝ (σ m))) m₀ := by
-  rw [contMDiffAt_hom_bundle]
-  have hσ' := (contMDiffAt_continuousAlternatingMap_bundle _).1 hσ
-  refine ⟨hσ'.1, ?_⟩
-  -- In coordinates, the flat map is `flatL` applied to the coordinate expression of the form.
-  refine ((ContinuousAlternatingMap.flatL ℝ E ℝ).contDiff.comp_contMDiffAt
-    hσ'.2).congr_of_eventuallyEq ?_
-  filter_upwards [hσ'.1.continuousAt.preimage_mem_nhds
-    ((trivializationAt E (TangentSpace I) (b m₀)).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt E (TangentSpace I) (b m₀)))] with m
-    (hm : b m ∈ (trivializationAt E (TangentSpace I) (b m₀)).baseSet)
-  ext v w
-  -- `flatL ℝ E ℝ (σ m)` is typed over the model space `E`, while the bundle lemmas apply maps of
-  -- tangent fibres `TangentSpace I (b m)`. These are definitionally `E`, so the map is passed
-  -- explicitly to `inCoordinates_apply_eq₂`, and its evaluation `flatL_apply_apply` on fibre
-  -- vectors is applied by unification.
-  rw [inCoordinates_apply_eq₂ (E₃ := Trivial M ℝ)
-    (ϕ := ContinuousAlternatingMap.flatL ℝ E ℝ (σ m)) hm hm (Set.mem_univ _),
-    Function.comp_apply, ContinuousAlternatingMap.flatL_apply_apply]
-  simp only [Trivial.fiberBundle_trivializationAt',
-    Trivial.linearMapAt_trivialization, Trivial.continuousLinearMapAt_trivialization,
-    ContinuousAlternatingMap.inCoordinates, ContinuousLinearMap.id_compContinuousAlternatingMap,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply, LinearMap.id_coe, id_eq]
-  refine (ContinuousAlternatingMap.flatL_apply_apply (E := E) (F := ℝ) (σ m) _ _).trans ?_
-  congr 1
-  ext i
-  fin_cases i <;> exact (Trivialization.symmL_apply _ hm _).symm
+        (ContinuousAlternatingMap.flatL ℝ E ℝ (σ m))) m₀ :=
+  -- The tangent space is the model space `E`, over which `flatL` is typed.
+  hσ.bilinear_of_continuousAlternatingMap_bundle (E₁ := (TangentSpace I : M → Type _))
+    (E₂ := Trivial M ℝ) fun m ↦ ContinuousAlternatingMap.flatL_apply_apply (E := E) (σ m)
 
 /-- **Flat maps of a smooth family of smooth two-forms.** Let `σ m` be smooth two-forms on `M`
 depending on a parameter `m ∈ N`, and let `b : N → M`. If the values `(σ m)_(b m)` depend `C^n` on

@@ -10,6 +10,8 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Analysis.Normed.Module.Alternating.Curry
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Topology.VectorBundle.Hom
@@ -34,7 +36,10 @@ section of the alternating-map bundle
 A family of alternating maps of two vectors whose values are given by a `C^n` section of the
 bundle of bilinear maps is itself a `C^n` section of the alternating-map bundle
 (`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`). This lets a two-form be
-built from a smooth bilinear tensor field without repeating a coordinate computation.
+built from a smooth bilinear tensor field without repeating a coordinate computation. Conversely,
+the bilinear maps given by a `C^n` family of alternating maps of two vectors are a `C^n` family
+(`ContMDiffAt.bilinear_of_continuousAlternatingMap_bundle`). For the tangent bundle these
+are the flat maps of a two-form.
 
 Given a `C^n` fibrewise bilinear pairing of target bundles, the fibrewise paired wedge of two `C^n`
 alternating-bundle sections on an arbitrary source vector bundle is again `C^n`
@@ -200,6 +205,43 @@ theorem contMDiffAt_continuousAlternatingMap_bundle_ofSubsingleton_iff [Subsingl
 end DegreeOne
 
 section Bilinear
+
+/-- A family of bilinear maps along a map `b : N → B` whose values are given by a `C^n` family of
+alternating maps of two vectors is a `C^n` family of bilinear maps. This is the converse of
+`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`, along a map. -/
+theorem _root_.ContMDiffAt.bilinear_of_continuousAlternatingMap_bundle
+    [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
+    {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN]
+    {J : ModelWithCorners 𝕜 EN HN} [TopologicalSpace N] [ChartedSpace HN N] {b : N → B}
+    {α : ∀ m, E₁ (b m) [⋀^Fin 2]→L[𝕜] E₂ (b m)}
+    {β : ∀ m, E₁ (b m) →L[𝕜] E₁ (b m) →L[𝕜] E₂ (b m)} {m₀ : N}
+    (hα : ContMDiffAt J (IB.prod 𝓘(𝕜, F₁ [⋀^Fin 2]→L[𝕜] F₂)) n
+      (fun m ↦ TotalSpace.mk' (F₁ [⋀^Fin 2]→L[𝕜] F₂)
+        (E := fun x ↦ E₁ x [⋀^Fin 2]→L[𝕜] E₂ x) (b m) (α m)) m₀)
+    (hβ : ∀ m v w, β m v w = α m ![v, w]) :
+    ContMDiffAt J (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₁ →L[𝕜] F₂)) n
+      (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₁ →L[𝕜] F₂)
+        (E := fun x ↦ E₁ x →L[𝕜] E₁ x →L[𝕜] E₂ x) (b m) (β m)) m₀ := by
+  have hα' := (contMDiffAt_continuousAlternatingMap_bundle _).1 hα
+  rw [contMDiffAt_hom_bundle]
+  refine ⟨hα'.1, ?_⟩
+  -- In coordinates, the bilinear map is `flatL` applied to the alternating map.
+  refine ((ContinuousAlternatingMap.flatL 𝕜 F₁ F₂).contDiff.comp_contMDiffAt
+    hα'.2).congr_of_eventuallyEq ?_
+  let e := FiberBundle.trivializationAt F₁ E₁ (b m₀)
+  let e' := FiberBundle.trivializationAt F₂ E₂ (b m₀)
+  filter_upwards [hα'.1.continuousAt.preimage_mem_nhds
+      (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F₁ E₁ (b m₀))),
+    hα'.1.continuousAt.preimage_mem_nhds
+      (e'.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F₂ E₂ (b m₀)))]
+    with m (hm : b m ∈ e.baseSet) (hm' : b m ∈ e'.baseSet)
+  ext v w
+  have hv : (fun i ↦ e.symmL 𝕜 (b m) (![v, w] i)) = ![e.symm (b m) v, e.symm (b m) w] := by
+    rw [← e.symmL_apply (R := 𝕜) hm v, ← e.symmL_apply (R := 𝕜) hm w]
+    exact Matrix.comp_vec2 (e.symmL 𝕜 (b m)) v w
+  rw [inCoordinates_apply_eq₂ hm hm hm', hβ, Function.comp_apply,
+    ContinuousAlternatingMap.flatL_apply_apply, ← hv]
+  simp [ContinuousAlternatingMap.inCoordinates, Function.comp_def, e]
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁]
   [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
