@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Associator
 public import TauCeti.Analysis.CStarAlgebra.Representation.HilbertSum
-public import TauCeti.Analysis.CStarAlgebra.Representation.Intertwiner
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
 import TauCeti.Topology.Algebra.Module.Span
@@ -138,7 +138,7 @@ noncomputable abbrev hilbertSpaceSMul : SMul ℂ (InteriorTensorProduct E φ) :=
 /-- The coefficient action `c • z` of `ℂ` on `E ⊗_B K`, given by the action of `ℂ` on `K`, is the
 scalar multiplication `hilbertSpaceSMul` of the Hilbert space `E ⊗_B K`. -/
 theorem smul_eq_hilbertSpaceSMul (c : ℂ) (z : InteriorTensorProduct E φ) :
-    c • z = hilbertSpaceSMul.smul c z := by
+    c • z = @HSMul.hSMul _ _ _ (@instHSMul _ _ hilbertSpaceSMul) c z := by
   -- Both actions are `ℂ`-linear in the second variable of the inner product.
   refine sub_eq_zero.1 <| (CStarModule.inner_self (A := ℂ)).1 ?_
   rw [CStarModule.inner_sub_right, sub_eq_zero]
@@ -212,12 +212,7 @@ variable {B E H H' H'' : Type*}
   {π : B →⋆ₙₐ[ℂ] (H →L[ℂ] H)} {π' : B →⋆ₙₐ[ℂ] (H' →L[ℂ] H')}
   {π'' : B →⋆ₙₐ[ℂ] (H'' →L[ℂ] H'')}
 
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem comp_toAdjointableAction {S : H →L[ℂ] H'}
-    (hS : ∀ b, S.comp (π b) = (π' b).comp S) (b : B) :
-    (AdjointableMap.equivContinuousLinearMapComplex.symm S).comp (π.toAdjointableAction b) =
-      (π'.toAdjointableAction b).comp (AdjointableMap.equivContinuousLinearMapComplex.symm S) :=
-  AdjointableMap.ext fun x ↦ by simpa using congr($(hS b) x)
+open NonUnitalStarAlgHom (equivContinuousLinearMapComplex_symm_comp_toAdjointableAction)
 
 variable (E) in
 /-- **The operator `1 ⊗ S`** of a bounded intertwiner `S` of representations of `B`, between the
@@ -225,7 +220,14 @@ induced Hilbert spaces. -/
 noncomputable def inducedIntertwiner (S : H →L[ℂ] H') (hS : ∀ b, S.comp (π b) = (π' b).comp S) :
     InteriorTensorProduct E π.toAdjointableAction →L[ℂ]
       InteriorTensorProduct E π'.toAdjointableAction :=
-  (lTensor E (comp_toAdjointableAction hS)).toContinuousLinearMap
+  (lTensor E
+    (equivContinuousLinearMapComplex_symm_comp_toAdjointableAction hS)).toContinuousLinearMap
+
+/-- `1 ⊗ S` is the operator `lTensor` of the intertwiner `S` of the left actions. -/
+theorem inducedIntertwiner_eq (S : H →L[ℂ] H') (hS : ∀ b, S.comp (π b) = (π' b).comp S) :
+    inducedIntertwiner E S hS = (lTensor E
+      (equivContinuousLinearMapComplex_symm_comp_toAdjointableAction hS)).toContinuousLinearMap :=
+  (rfl)
 
 @[simp] theorem inducedIntertwiner_tmul (S : H →L[ℂ] H')
     (hS : ∀ b, S.comp (π b) = (π' b).comp S) (x : E) (y : H) :
@@ -235,7 +237,7 @@ noncomputable def inducedIntertwiner (S : H →L[ℂ] H') (hS : ∀ b, S.comp (�
 /-- `‖1 ⊗ S‖ ≤ ‖S‖`. -/
 theorem norm_inducedIntertwiner_le (S : H →L[ℂ] H') (hS : ∀ b, S.comp (π b) = (π' b).comp S) :
     ‖inducedIntertwiner E S hS‖ ≤ ‖S‖ :=
-  (norm_lTensor_le (comp_toAdjointableAction hS)).trans_eq
+  (norm_lTensor_le (equivContinuousLinearMapComplex_symm_comp_toAdjointableAction hS)).trans_eq
     (AdjointableMap.equivContinuousLinearMapComplex.symm.norm_map S)
 
 /-- `(1 ⊗ S)† = 1 ⊗ S†`. -/
@@ -244,7 +246,7 @@ theorem norm_inducedIntertwiner_le (S : H →L[ℂ] H') (hS : ∀ b, S.comp (π 
     ContinuousLinearMap.adjoint (inducedIntertwiner E S hS) =
       inducedIntertwiner E (ContinuousLinearMap.adjoint S)
         (ContinuousLinearMap.adjoint_comp_eq_comp_adjoint hS) := by
-  rw [inducedIntertwiner, inducedIntertwiner, adjoint_toContinuousLinearMap]
+  rw [inducedIntertwiner_eq, inducedIntertwiner_eq, adjoint_toContinuousLinearMap]
   simp only [adjoint_lTensor, AdjointableMap.adjoint_equivContinuousLinearMapComplex_symm]
 
 @[simp] theorem inducedIntertwiner_id :

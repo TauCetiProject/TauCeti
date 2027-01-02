@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Module.Defs
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 public import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # Localization of a Hilbert C⋆-module at a positive functional
@@ -23,6 +24,8 @@ product `ω ⟨x, y⟩`. It is a Hilbert space, and the localization map `x ↦ 
 * `TauCeti.StateLocalization.mk ω`: the localization map `E →L[ℂ] StateLocalization ω E`, with
   `inner_mk_mk`, `norm_sq_mk`, `norm_mk_le`, `mk_eq_zero_iff`, `denseRange_mk` and the
   extensionality lemma `StateLocalization.ext`.
+* `TauCeti.StateLocalization.lift ω f`: the map `[x] ↦ f x` on the localization for a linear map
+  `f` with `‖f x‖ ≤ C ‖[x]‖`, with `lift_mk` and `norm_lift_le`.
 
 ## References
 
@@ -136,6 +139,27 @@ theorem ext {R G : Type*} [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [
     (h : f.comp (mk ω) = g.comp (mk ω)) : f = g :=
   ContinuousLinearMap.ext fun z ↦ (denseRange_mk ω).induction_on z
     (isClosed_eq f.continuous g.continuous) fun x ↦ congr($h x)
+
+section Lift
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
+
+/-- **The universal property of the localization**: the continuous linear map `[x] ↦ f x` on the
+localization, for a linear map `f` on `E` with `‖f x‖ ≤ C ‖[x]‖` for some `C` (`lift_mk`). -/
+noncomputable def lift (f : E →ₗ[ℂ] G) : StateLocalization ω E →L[ℂ] G :=
+  f.extendOfNorm (mk ω).toLinearMap
+
+/-- `lift ω f [x] = f x`. -/
+@[simp] theorem lift_mk {f : E →ₗ[ℂ] G} (hf : ∃ C, ∀ x, ‖f x‖ ≤ C * ‖mk ω x‖) (x : E) :
+    lift ω f (mk ω x) = f x :=
+  LinearMap.extendOfNorm_eq (denseRange_mk ω) hf x
+
+/-- `‖lift ω f‖ ≤ C` when `‖f x‖ ≤ C ‖[x]‖`. -/
+theorem norm_lift_le {f : E →ₗ[ℂ] G} {C : ℝ} (hC : 0 ≤ C) (hf : ∀ x, ‖f x‖ ≤ C * ‖mk ω x‖) :
+    ‖lift ω f‖ ≤ C :=
+  LinearMap.opNorm_extendOfNorm_le (denseRange_mk ω) hC hf
+
+end Lift
 
 end StateLocalization
 
