@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 
 /-!
@@ -40,8 +41,9 @@ Let `k` and `K` be fields.
 * `TauCeti.Langlands.LGroup.isSemisimple_baseChangeMulEquiv_iff`: semisimplicity of an element with
   coefficients in a perfect extension field of `K` does not depend on whether it is considered in
   the L-group of `G` or of `G_K`.
-* `TauCeti.Langlands.LGroup.IsSemisimple.baseChange` and
-  `TauCeti.Langlands.LGroup.isSemisimple_baseChange_iff`: base change preserves and detects
+* `TauCeti.Langlands.LGroup.IsSemisimple.baseChange`: base change preserves semisimple elements, if
+  `k` is perfect.
+* `TauCeti.Langlands.LGroup.isSemisimple_baseChange_iff`: base change preserves and detects
   semisimple elements, if `k` and `K` are perfect.
 -/
 
@@ -332,18 +334,19 @@ theorem isSemisimple_baseChangeMulEquiv_iff {F : Type u} [Field F] [PerfectField
     (τ' := (pointsAction (baseChangeAction K σ) F x.right).toMonoidHom)
     (fun g ↦ algHomBaseChangePointsMulEquiv_pointsAction (K := K) σ x.right g) _ _).symm
 
-variable [PerfectField K]
-
-/-- **Base change preserves semisimple elements** of the L-group, if the fields `k` and `K` are
-perfect. -/
+/-- **Base change preserves semisimple elements** of the L-group, if the field `k` is perfect. -/
 theorem IsSemisimple.baseChange [PerfectField k] {x : LGroup σ k} (hx : IsSemisimple x) :
-    IsSemisimple (LGroup.baseChange σ K x) :=
-  isSemisimple_baseChangeMulEquiv_iff.mpr (hx.mapValue (Algebra.ofId k K))
+    IsSemisimple (LGroup.baseChange σ K x) := by
+  -- Semisimplicity can be tested over the algebraic closure of `K`, which is perfect.
+  refine .of_mapValue (Algebra.ofId K (AlgebraicClosure K)) ?_
+  rw [baseChange_apply, ← baseChangeMulEquiv_mapValue, isSemisimple_baseChangeMulEquiv_iff,
+    ← MonoidHom.comp_apply, ← mapValue_comp]
+  exact hx.mapValue _
 
 /-- **Base change preserves and detects semisimple elements** of the L-group, if the fields
 `k` and `K` are perfect. -/
 @[simp]
-theorem isSemisimple_baseChange_iff [PerfectField k] {x : LGroup σ k} :
+theorem isSemisimple_baseChange_iff [PerfectField k] [PerfectField K] {x : LGroup σ k} :
     IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
   rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff, isSemisimple_mapValue_iff]
 
