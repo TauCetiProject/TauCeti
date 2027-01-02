@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
+public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Inflation
+import TauCeti.RepresentationTheory.FiniteIndex
 import TauCeti.RepresentationTheory.Induction.Transitivity
 
 /-!
@@ -52,6 +54,9 @@ the second adjunction and the exactness of restriction apply whenever `p` is inv
 
 ## Main statements
 
+* `Rep.harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply`: a morphism
+  `f : N ⟶ R^G_{L⊂P}(M)` corresponds, under `*R^G_{L⊂P} ⊣ R^G_{L⊂P}`, to the restriction of `f` to
+  `N^{ker π}` followed by the projection onto the summand of the trivial coset.
 * `Rep.isLeftAdjoint_harishChandraRes`, `Rep.isRightAdjoint_harishChandraInd`: for `P` of finite
   index and `ker π` finite of order a unit in `k`, Harish-Chandra restriction is a left adjoint
   and Harish-Chandra induction is a right adjoint.
@@ -238,6 +243,21 @@ theorem harishChandraResIndAdjunction_homEquiv_symm_apply {N : Rep.{max w u v} k
         (((resIndAdjunction.{w} k P).homEquiv N (res π M)).symm f) := by
   rw [harishChandraResIndAdjunction_homEquiv, kerInvariantsResAdjunction_homEquiv]
   exact Equiv.symm_trans_apply _ _ f
+
+/-- Under `Rep.harishChandraResIndAdjunction`, a morphism `f : N ⟶ R^G_{L⊂P}(M)` corresponds to the
+restriction to `N^{ker π}` of its composite with the retraction `Representation.IndV.retract` onto
+the summand of the trivial coset. Tagged `@[simp↓]` rather than `@[simp]`, so that it applies before
+`simp` rewrites its left-hand side by `Rep.harishChandraResIndAdjunction_homEquiv_symm_apply`. -/
+@[simp↓]
+theorem harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply {N : Rep.{max w u v} k G}
+    {M : Rep.{max w u v} k L} (f : N ⟶ (harishChandraInd k P π).obj M)
+    (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
+    (((harishChandraResIndAdjunction k P π hπ).homEquiv N M).symm f).hom v =
+      Representation.IndV.retract P.subtype_injective (res π M).ρ (f.hom (v : N)) := by
+  rw [harishChandraResIndAdjunction_homEquiv_symm_apply]
+  exact (kerInvariantsResHomEquiv_symm_apply_hom_apply π hπ
+    (((resIndAdjunction.{w} k P).homEquiv N (res π M)).symm f) v).trans
+      (resIndAdjunction_homEquiv_symm_apply_hom_apply.{u, v, w} (A := res π M) f (v : N))
 
 /-- The unit of `Rep.harishChandraResIndAdjunction` is the unit of `Rep.resIndAdjunction`, followed
 by the induction of the averaging projection `Rep.kerAverage`. -/
