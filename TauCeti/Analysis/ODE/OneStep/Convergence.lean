@@ -27,8 +27,8 @@ through the defect alone. For `p ≥ 1` and `y₀ = y t₀` the bound therefore 
 
 * `TauCeti.norm_sub_oneStepSeq_le`: the convergence theorem on meshes with variable steps.
 * `TauCeti.norm_sub_oneStepSeq_eq_gronwallBound`: this bound, with `L = 0` and `C = ‖v‖`, is an
-  equality on uniform meshes with step `η ≥ 0` and exact initial value `y₀ = y t₀`, if the increment
-  function does not depend on the state and the defect is `s ^ (p + 1) • v` at every time.
+  equality on uniform meshes with step `η ≥ 0` and exact initial value `y₀ = y t₀`, if at the nodes
+  the increment function does not depend on the state and the defect is `η ^ (p + 1) • v`.
 * `TauCeti.norm_sub_le_gronwallBound_of_perturbed_oneStep_of_defect_le`: the same bound for a
   numerical solution perturbed by at most `ε` in each step, with `n ε` added to the initial
   error.
@@ -111,17 +111,18 @@ theorem norm_sub_oneStepSeq_le {Φ : ℝ → E → ℝ → E} {y : ℝ → E} {t
   simpa using norm_sub_le_gronwallBound_of_perturbed_oneStep_of_defect_le (ε := 0)
     (Y := oneStepSeq Φ t₀ h y₀) (r := 0) hh hb hΦ hdef (fun n _ ↦ by simp) (fun n _ ↦ by simp) hn
 
-/-- **The bound of the convergence theorem is attained.** If the increment function does not depend
-on the state and the defect of `y` is `s ^ (p + 1) • v` at every time, then on the uniform mesh with
-step `η ≥ 0` the error of the numerical solution started at `y t₀` equals the bound of
-`TauCeti.norm_sub_oneStepSeq_le` with `L = 0` and `C = ‖v‖`. -/
-theorem norm_sub_oneStepSeq_eq_gronwallBound {Φ : ℝ → E → ℝ → E} {y : ℝ → E} {p : ℕ} {v : E}
-    (hΦ : ∀ t u w s, Φ t u s = Φ t w s) (hdef : ∀ t s, oneStepDefect Φ y t s = s ^ (p + 1) • v)
-    (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
+/-- **The bound of the convergence theorem is attained.** If at the first `n` nodes of the uniform
+mesh with step `η ≥ 0` the increment function does not depend on the state and the defect of `y` is
+`η ^ (p + 1) • v`, then the error at the `n`-th node of the numerical solution started at `y t₀`
+equals the bound of `TauCeti.norm_sub_oneStepSeq_le` with `L = 0` and `C = ‖v‖`. -/
+theorem norm_sub_oneStepSeq_eq_gronwallBound {Φ : ℝ → E → ℝ → E} {y : ℝ → E} {t₀ η : ℝ}
+    {p n : ℕ} {v : E} (hη : 0 ≤ η)
+    (hΦ : ∀ k < n, ∀ u w, Φ (meshNode t₀ (fun _ ↦ η) k) u η = Φ (meshNode t₀ (fun _ ↦ η) k) w η)
+    (hdef : ∀ k < n, oneStepDefect Φ y (meshNode t₀ (fun _ ↦ η) k) η = η ^ (p + 1) • v) :
     ‖y (meshNode t₀ (fun _ ↦ η) n) - oneStepSeq Φ t₀ (fun _ ↦ η) (y t₀) n‖ =
       gronwallBound 0 0 (‖v‖ * η ^ p) (meshNode t₀ (fun _ ↦ η) n - t₀) := by
-  rw [sub_oneStepSeq_eq_add_sum_oneStepDefect hΦ]
-  simp only [hdef, sub_self, zero_add, sum_const, card_range, gronwallBound_K0, meshNode_const,
+  rw [sub_oneStepSeq_eq_add_sum_oneStepDefect hΦ, sum_congr rfl fun k hk ↦ hdef k (mem_range.1 hk)]
+  simp only [sub_self, zero_add, sum_const, card_range, gronwallBound_K0, meshNode_const,
     add_sub_cancel_left]
   rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, norm_smul, Real.norm_of_nonneg (by positivity)]
   ring

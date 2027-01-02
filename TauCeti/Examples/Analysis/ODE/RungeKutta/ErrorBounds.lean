@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
 public import TauCeti.Examples.Analysis.ODE.RungeKutta.SecondOrder
 import TauCeti.Analysis.Calculus.Taylor.LinearInterpolation
+import TauCeti.Analysis.Complex.Circle.Rotation
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -67,7 +68,8 @@ private theorem sub_oneStepSeq_increment_eq_sum {s : ℕ} {T : ButcherTableau s}
     {y d : ℝ → ℝ} (hf : ∀ r u v, f r u = f r v)
     (hdef : ∀ t r, oneStepDefect (T.increment f) y t r = d r) (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
     y (meshNode t₀ h n) - oneStepSeq (T.increment f) t₀ h (y t₀) n = ∑ k ∈ range n, d (h k) := by
-  rw [sub_oneStepSeq_eq_add_sum_oneStepDefect (increment_eq_increment_of_forall_eq hf)]
+  rw [sub_oneStepSeq_eq_add_sum_oneStepDefect fun _ _ u v ↦
+    increment_eq_increment_of_forall_eq hf _ u v _]
   simp only [hdef, sub_self, zero_add]
 
 /-- The equality of `TauCeti.norm_sub_oneStepSeq_eq_gronwallBound` for a Runge–Kutta method and a
@@ -81,9 +83,9 @@ private theorem norm_sub_increment_eq_gronwallBound {s : ℕ} {T : ButcherTablea
       gronwallBound ‖y t₀ - y t₀‖ K ε (meshNode t₀ (fun _ ↦ η) n - t₀) := by
   subst hK hε
   rw [sub_self, norm_zero]
-  exact norm_sub_oneStepSeq_eq_gronwallBound (v := c)
-    (increment_eq_increment_of_forall_eq hf)
-    (fun t r ↦ by rw [hdef, smul_eq_mul, mul_comm]) t₀ hη n
+  exact norm_sub_oneStepSeq_eq_gronwallBound (v := c) hη
+    (fun _ _ u w ↦ increment_eq_increment_of_forall_eq hf _ u w _)
+    fun _ _ ↦ by rw [hdef, smul_eq_mul, mul_comm]
 
 /-! ### The equation `y' = t` -/
 
@@ -104,9 +106,10 @@ theorem lipschitzWith_timeField (r : ℝ) : LipschitzWith 0 (timeField r) :=
   LipschitzWith.const' _
 
 /-- Along `t ↦ t² / 2` the velocity `r ↦ r` is `1`-Lipschitz. -/
-theorem lipschitzOnWith_timeField (s : Set ℝ) :
-    LipschitzOnWith 1 (fun r ↦ timeField r (r ^ 2 / 2)) s :=
-  LipschitzWith.id.lipschitzOnWith
+theorem lipschitzOnWith_timeField_sq_div_two (s : Set ℝ) :
+    LipschitzOnWith 1 (fun r ↦ timeField r (r ^ 2 / 2)) s := by
+  simp only [timeField_apply]
+  exact LipschitzWith.id.lipschitzOnWith
 
 /-- The defect of the explicit Euler method for `y' = t` is `h² / 2` at every time. -/
 theorem explicitEuler_defect_timeField (t h : ℝ) :
@@ -127,7 +130,8 @@ example {t h : ℝ} (hh : 0 ≤ h) :
     ‖oneStepDefect (implicitEuler.increment timeField) (fun r ↦ r ^ 2 / 2) t h‖ =
       (1 : ℝ≥0) * h ^ 2 / (2 * (1 - h * (0 : ℝ≥0))) := by
   refine (implicitEuler_defect_le (isIntegralCurveOn_sq_div_two (Icc t (t + h)))
-    lipschitzWith_timeField (lipschitzOnWith_timeField _) le_rfl hh le_rfl (by simp)).antisymm ?_
+    lipschitzWith_timeField (lipschitzOnWith_timeField_sq_div_two _) le_rfl hh le_rfl
+    (by simp)).antisymm ?_
   rw [implicitEuler_defect_timeField, norm_neg, Real.norm_of_nonneg (by positivity)]
   simp
 
@@ -138,8 +142,8 @@ example {t h : ℝ} (hh : 0 ≤ h) :
     ‖(t + h / 2) ^ 2 / 2 - (1 / 2 : ℝ) • (t ^ 2 / 2 + (t + h) ^ 2 / 2)‖ =
       (1 : ℝ≥0) * h ^ 2 / 8 := by
   refine (norm_sub_half_smul_add_le_of_lipschitzOnWith (w := fun r ↦ r ^ 2 / 2)
-    (isIntegralCurveOn_sq_div_two (Icc t (t + h))) (lipschitzOnWith_timeField _) le_rfl hh
-    le_rfl).antisymm ?_
+    (isIntegralCurveOn_sq_div_two (Icc t (t + h))) (lipschitzOnWith_timeField_sq_div_two _) le_rfl
+    hh le_rfl).antisymm ?_
   rw [show (t + h / 2) ^ 2 / 2 - (1 / 2 : ℝ) • (t ^ 2 / 2 + (t + h) ^ 2 / 2) = -(h ^ 2 / 8) by
     rw [smul_eq_mul]; ring, norm_neg, Real.norm_of_nonneg (by positivity)]
   simp
@@ -160,7 +164,7 @@ example (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
         oneStepSeq (explicitEuler.increment timeField) t₀ (fun _ ↦ η) (t₀ ^ 2 / 2) n‖ =
       gronwallBound ‖t₀ ^ 2 / 2 - t₀ ^ 2 / 2‖ (0 : ℝ≥0) ((1 : ℝ≥0) * η / 2)
         (meshNode t₀ (fun _ ↦ η) n - t₀) :=
-  (explicitEuler_error_le (isIntegralCurveOn_sq_div_two _) (lipschitzOnWith_timeField _)
+  (explicitEuler_error_le (isIntegralCurveOn_sq_div_two _) (lipschitzOnWith_timeField_sq_div_two _)
     (fun t _ ↦ lipschitzWith_timeField t) _ (fun _ _ ↦ ⟨hη, le_rfl⟩) le_rfl le_rfl).antisymm
   (norm_sub_increment_eq_gronwallBound (y := fun r ↦ r ^ 2 / 2) (c := 1 / 2) (p := 1)
     (fun _ _ _ ↦ rfl) (fun t r ↦ by rw [explicitEuler_defect_timeField]; ring) rfl
@@ -184,7 +188,8 @@ example (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
       gronwallBound ‖t₀ ^ 2 / 2 - t₀ ^ 2 / 2‖ ((0 : ℝ≥0) / (1 - η * (0 : ℝ≥0)))
         ((1 : ℝ≥0) * η / (2 * (1 - η * (0 : ℝ≥0)))) (meshNode t₀ (fun _ ↦ η) n - t₀) :=
   (implicitEuler_error_le (isIntegralCurveOn_sq_div_two _) lipschitzWith_timeField
-    (lipschitzOnWith_timeField _) _ (by simp) (fun _ _ ↦ ⟨hη, le_rfl⟩) le_rfl le_rfl).antisymm
+    (lipschitzOnWith_timeField_sq_div_two _) _ (by simp) (fun _ _ ↦ ⟨hη, le_rfl⟩) le_rfl
+    le_rfl).antisymm
   (norm_sub_increment_eq_gronwallBound (y := fun r ↦ r ^ 2 / 2) (c := -(1 / 2)) (p := 1)
     (fun _ _ _ ↦ rfl) (fun t r ↦ by rw [implicitEuler_defect_timeField]; ring) (by simp)
     (by norm_num [abs_of_neg]; ring) t₀ hη n).ge
@@ -346,10 +351,10 @@ def rotationField (_ : ℝ) (u : ℂ) : ℂ := I * u
 theorem rotationField_apply (r : ℝ) (u : ℂ) : rotationField r u = I * u := (rfl)
 
 /-- The solution `t ↦ exp (i t) u` of the rotation field through `u` at the time `0`. -/
-noncomputable def rotationCurve (u : ℂ) (t : ℝ) : ℂ := exp (t * I) * u
+noncomputable def rotationCurve (u : ℂ) (t : ℝ) : ℂ := exp (I * t) * u
 
 /-- The value of `rotationCurve u` at the time `t` is `exp (i t) u`. -/
-theorem rotationCurve_apply (u : ℂ) (t : ℝ) : rotationCurve u t = exp (t * I) * u := (rfl)
+theorem rotationCurve_apply (u : ℂ) (t : ℝ) : rotationCurve u t = exp (I * t) * u := (rfl)
 
 /-- The curve `rotationCurve u` starts at `u`. -/
 @[simp]
@@ -363,19 +368,19 @@ theorem lipschitzWith_rotationField (r : ℝ) : LipschitzWith 1 (rotationField r
 /-- The curve `t ↦ exp (i t) u` solves the rotation field on every set. -/
 theorem isIntegralCurveOn_rotationCurve (u : ℂ) (s : Set ℝ) :
     IsIntegralCurveOn (rotationCurve u) rotationField s := fun r _ ↦ by
-  have h := ((hasDerivAt_mul_const (x := (r : ℂ)) I).cexp.comp_ofReal.mul_const u).hasDerivWithinAt
-    (s := s)
-  rwa [mul_right_comm, mul_comm] at h
+  rw [rotationField_apply, funext (rotationCurve_apply u)]
+  exact (hasDerivAt_exp_I_mul_mul u r).hasDerivWithinAt
 
 /-- The velocity of a solution of the rotation field is the solution through `I u`. -/
 theorem rotationField_rotationCurve (u : ℂ) (r : ℝ) :
-    rotationField r (rotationCurve u r) = rotationCurve (I * u) r :=
-  mul_left_comm _ _ _
+    rotationField r (rotationCurve u r) = rotationCurve (I * u) r := by
+  simp only [rotationField_apply, rotationCurve_apply]
+  ring
 
 /-- A solution of the rotation field has constant norm. -/
 @[simp]
 theorem norm_rotationCurve (u : ℂ) (r : ℝ) : ‖rotationCurve u r‖ = ‖u‖ := by
-  rw [rotationCurve, norm_mul, norm_exp_ofReal_mul_I, one_mul]
+  rw [rotationCurve_apply, norm_exp_I_mul_mul]
 
 /-- The solution of the rotation field through `u` is `‖u‖`-Lipschitz. -/
 theorem lipschitzWith_rotationCurve (u : ℂ) : LipschitzWith ‖u‖₊ (rotationCurve u) := by
