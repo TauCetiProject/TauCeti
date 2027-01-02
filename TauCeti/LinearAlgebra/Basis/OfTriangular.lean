@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Basis.SMul
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Order.UpperLower.Basic
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -23,8 +22,6 @@ founded, then `v` spans `E`, so `v` is a basis, and every submodule that contain
 
 ## Main results
 
-* `Module.Basis.sub_smul_mem_span_image_apply_lt_iff`: a vector has leading term `c • b i` exactly
-  when its coordinates at the indices that are not below `i` are those of `c • b i`.
 * `Module.Basis.repr_apply_of_sub_smul_mem_span_image_apply_lt`: the coordinates of `v i` at the
   indices that are not below `i`.
 * `Module.Basis.linearIndependent_of_sub_smul_mem_span_image_apply_lt`: the family `v` is linearly
@@ -55,21 +52,16 @@ namespace Module.Basis
 
 variable {ι R E : Type*} [Ring R] [AddCommGroup E] [Module R E] (b : Basis ι R E)
 
-/-- The vector `x - c • b i` is a combination of the `b j` with `f j < f i` exactly when the
-coordinates of `x` at the indices `j` with `¬ f j < f i` are those of `c • b i`. -/
-theorem sub_smul_mem_span_image_apply_lt_iff {α : Type*} [LT α] (f : ι → α) {i : ι} {c : R}
-    {x : E} : x - c • b i ∈ span R (b '' {j | f j < f i}) ↔
-      ∀ j, ¬ f j < f i → b.repr x j = Finsupp.single i c j := by
-  rw [b.mem_span_image_iff_repr_eq_zero]
-  simp [sub_eq_zero]
-
 /-- If `x - c • b i` is a combination of the `b j` with `f j < f i`, then the coordinates of `x` at
 the indices `j` with `¬ f j < f i` are those of `c • b i`. -/
 theorem repr_apply_of_sub_smul_mem_span_image_apply_lt {α : Type*} [LT α] (f : ι → α) {i j : ι}
     {c : R} {x : E} (hij : ¬ f j < f i) (hx : x - c • b i ∈ span R (b '' {j | f j < f i})) :
     b.repr x j = c * Finsupp.single i 1 j := by
-  rw [(b.sub_smul_mem_span_image_apply_lt_iff f).1 hx j hij, ← smul_eq_mul, ← smul_apply,
-    Finsupp.smul_single, smul_eq_mul, mul_one]
+  have h0 : b.repr (x - c • b i) j = 0 := by
+    by_contra h
+    exact hij (b.mem_span_image.1 hx (Finsupp.mem_support_iff.2 h))
+  rw [map_sub, sub_apply, sub_eq_zero] at h0
+  rw [h0, map_smul, repr_self, smul_apply, smul_eq_mul]
 
 section Ranking
 

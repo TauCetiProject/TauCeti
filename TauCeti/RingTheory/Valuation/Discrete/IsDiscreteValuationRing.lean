@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
-import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
@@ -42,8 +41,6 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
   from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
   cyclic, the valuation ring is a discrete valuation ring.
-* `ValuationSubring.exists_surjective_valuationSubring_eq`: conversely, every discrete valuation
-  ring of a field is the valuation ring of a valuation onto `ℤᵐ⁰`.
 * `ValuationSubring.ne_top_of_isDiscreteValuationRing_comap`: a valuation subring whose pullback
   along a ring homomorphism of fields is a discrete valuation ring is proper.
 * `Valuation.irreducible_iff_isUniformizer`: for a rank-one discrete valuation on a field, the
@@ -170,15 +167,6 @@ theorem irreducible_iff_ord_eq_one (v : Valuation K ℤᵐ⁰) (hv : Function.Su
 end Valuation
 
 namespace ValuationSubring
-
-open scoped WithZero in
-/-- **Every discrete valuation ring of a field is the valuation ring of a valuation onto `ℤᵐ⁰`.**
-This is the converse of `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`. -/
-theorem exists_surjective_valuationSubring_eq {K : Type*} [Field K] (A : ValuationSubring K)
-    [IsDiscreteValuationRing A] :
-    ∃ v : Valuation K ℤᵐ⁰, Function.Surjective v ∧ v.valuationSubring = A :=
-  ⟨A.valuation.discreteNormalization, A.valuation.discreteNormalization_surjective, by
-    rw [Valuation.valuationSubring_discreteNormalization, A.valuationSubring_valuation]⟩
 
 /-- A discrete valuation subring is proper because it is not a field. -/
 theorem ne_top_of_isDiscreteValuationRing {K : Type*} [Field K] {V : ValuationSubring K}
