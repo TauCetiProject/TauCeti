@@ -37,6 +37,8 @@ zero sets of the continuous evaluations at the elements of `I`.
 * `coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
   under these identifications, the coordinate isomorphism between a closed subgroup and its
   conjugate by a rational point is conjugation on the points with values in any algebra.
+* `TauCeti.PointTopology.isClosedEmbedding_quotientPointsHom`: over a T1 ring, the map on
+  points induced by a quotient is a closed embedding.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
   subgroup are closed.
 * `TauCeti.PointTopology.locallyCompactSpace_quotientPointsSubgroup`: the points of a closed
@@ -87,6 +89,16 @@ theorem coe_quotientPointsSubgroupContinuousMulEquiv_apply
       (quotientPointsSubgroupContinuousMulEquiv A H I) x : WithConv (H →ₐ[R] A)) =
       quotientPointsHom H I (CommAlgCat.of R A) x :=
   congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+
+/-- A point of the subgroup, viewed as a quotient point and then included in the
+ambient group, recovers its underlying point. -/
+@[simp]
+theorem quotientPointsHom_quotientPointsSubgroupContinuousMulEquiv_symm
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) :
+    quotientPointsHom H I (CommAlgCat.of R A)
+      ((quotientPointsSubgroupContinuousMulEquiv A H I).symm g) = g.val := by
+  rw [← coe_quotientPointsSubgroupContinuousMulEquiv_apply]
+  exact congrArg Subtype.val ((quotientPointsSubgroupContinuousMulEquiv A H I).apply_symm_apply g)
 
 -- Index the coercion by the continuous equivalence, as for the evaluation rule above.
 /-- Forgetting the topology recovers the component of the algebraic isomorphism. -/
@@ -203,16 +215,20 @@ instance locallyCompactSpace_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{
 
 variable [T1Space A]
 
+open Topology in
+/-- For T1 coefficients, precomposition with the quotient by a Hopf ideal gives a closed
+embedding for the evaluation topologies. -/
+theorem isClosedEmbedding_quotientPointsHom (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
+    IsClosedEmbedding (quotientPointsHom H I (CommAlgCat.of R A)) := by
+  rw [coe_quotientPointsHom]
+  exact BialgHom.isClosedEmbedding_mapDomain_of_surjective
+    (CommHopfAlgCat.mkQuotient_surjective H I)
+
 /-- Over a T1 topological algebra `A`, the `A`-points of the closed subgroup scheme cut out by a
 Hopf ideal `I` form a closed subgroup of the `A`-points of `Spec H`. -/
 theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
-    IsClosed (quotientPointsSubgroup H I (CommAlgCat.of R A) : Set (WithConv (H →ₐ[R] A))) := by
-  convert isClosed_biInter (fun h (_ : h ∈ I) ↦
-    (isClosed_singleton (x := (0 : A))).preimage (continuous_eval_ofConv (k := R) (R := A) h))
-    using 1
-  ext x
-  simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
-  exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
+    IsClosed (quotientPointsSubgroup H I (CommAlgCat.of R A) : Set (WithConv (H →ₐ[R] A))) :=
+  (isClosedEmbedding_quotientPointsHom A H I).isClosed_range
 
 variable {A}
 
