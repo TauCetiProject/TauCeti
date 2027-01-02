@@ -48,6 +48,8 @@ of `Tt`.
   morphism `TauCeti.AbsoluteRootData.descendHom` to that of `Gt`.
 * `TauCeti.AbsoluteRootData.torusExtensionHom`: the morphism of root data given by `Tt → T`.
   Its map `RootPairing.Hom.fundamentalGroupMap` is the map `π₁(Gt) → π₁(G)`.
+  For the descended root datum it is `descendHom`, by
+  `TauCeti.AbsoluteRootData.torusExtensionHom_descend`.
 * `TauCeti.AbsoluteRootData.extensionKernelToFundamentalGroup`: the map `X_*(Z) → π₁(Gt)`.
 
 ## Main results
@@ -366,6 +368,17 @@ theorem characterEquiv_torusExtensionHom_weightMap (x : X') :
       CommHopfAlgCat.additiveCharacterMap (CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h.le)
         (D'.characterEquiv x) :=
   (D.exists_hom_of_torus_map_eq hf hker D' h).choose_spec x
+
+/-- For the descended absolute root datum, `torusExtensionHom` is the morphism `descendHom`. In
+particular its index bijection is the identity. -/
+@[simp]
+theorem torusExtensionHom_descend :
+    D.torusExtensionHom hf hker (D.descend hf hker hJ) ((D.torus_descend hf hker hJ).symm ▸ hJ) =
+      D.descendHom hf hker hJ :=
+  Hom.weightMap_injective <| LinearMap.ext fun χ ↦ D.characterEquiv.injective <| by
+    rw [descendHom_weightMap, characterEquiv_characterPullback]
+    -- The character `χ` of `J` is its own image under `(D.descend hf hker hJ).characterEquiv`.
+    exact D.characterEquiv_torusExtensionHom_weightMap hf hker (D.descend hf hker hJ) _ χ
 
 /-- **On coweights, the morphism of root data is the map `X_*(Tt) → X_*(T)`** given by `Tt → T`. -/
 @[simp]
