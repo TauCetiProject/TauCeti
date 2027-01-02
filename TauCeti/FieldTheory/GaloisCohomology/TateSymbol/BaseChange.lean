@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Basic
-public import TauCeti.RingTheory.MilnorK.Transfer.Splits
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.GaloisCohomology.EmbeddingIndependence
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
-import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The adic Tate symbol under change of field
@@ -28,19 +24,14 @@ which does not depend on `τ`. For `L/K` separable algebraic it is restriction t
 This file constructs it, `TauCeti.tateTwistTwoBaseChange`, and proves that it commutes with the adic
 Tate symbols of `K` and `L`.
 
-If `L/K` is finite and separable, composition with corestriction is multiplication by `[L : K]`. So
-a class that dies in `L` is killed by `[L : K]`, and if `ℓ` does not divide `[L : K]`, then change
-of field is injective, because `[L : K]` is a unit of `ℤ_ℓ`.
-
-Finally, let `a` be algebraic over `K` with minimal polynomial split over `L`, and let `N` be the
-simple transfer `K₂(K⟮a⟯) → K₂(K)`. The image of `N x` in `K₂(L)` is `[K⟮a⟯ : K]_i Σ_σ σ_* x`, the
-sum over the `K`-embeddings `σ : K⟮a⟯ → L`. If the Tate symbol of `x` is the image of a class `y` of
-`H²(G_K, ℤ_ℓ(2))`, every term has Tate symbol the image of `y`, so `h_K (N x)` and `[K⟮a⟯ : K] y`
-have the same image in `H²(G_L, ℤ_ℓ(2))`.
+For any extension `L/K` the map `ℤ_ℓ(2) → ℤ_ℓ(2)` along `τ` is an isomorphism, because `Kˢ`
+contains all roots of unity of `Lˢ`. This is used to define corestriction for finite extensions
+which need not be separable, in `TauCeti/FieldTheory/GaloisCohomology/TateSymbol/Transfer.lean`.
 
 ## Main definitions
 
 * `TauCeti.tateTwistTwoBaseChange ℓ K L`: the map `H²(G_K, ℤ_ℓ(2)) → H²(G_L, ℤ_ℓ(2))`.
+* `TauCeti.tateTwistTwoCoeffEquiv ℓ τ`: the isomorphism of coefficients along `τ : Kˢ → Lˢ`.
 
 ## Main results
 
@@ -49,16 +40,14 @@ have the same image in `H²(G_L, ℤ_ℓ(2))`.
   functoriality.
 * `TauCeti.tateTwistTwoBaseChange_adicTateSymbol`: change of field commutes with the adic Tate
   symbol.
-* `TauCeti.finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero`,
-  `TauCeti.tateTwistTwoBaseChange_injective`: the kernel for a finite separable extension.
-* `TauCeti.tateTwistTwoBaseChange_adicTateSymbol_simpleTransfer`: the Tate symbol of a simple
-  transfer, after change of field.
+* `TauCeti.tateTwistTwoBaseChange_eq_zero_iff`: for `L/K` embedded in `Kˢ`, a class dies in `L`
+  exactly when its restriction to the corresponding subgroup of `G_K` vanishes.
 
 ## References
 
 * J. Tate, *Relations between `K₂` and Galois cohomology*, Invent. Math. 36 (1976), 257–274, §3.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §5, for
-  the maps of compatible pairs and `cor ∘ res`.
+  the maps of compatible pairs.
 -/
 
 public section
@@ -131,12 +120,8 @@ theorem tateTwistTwoCoeffBaseChange_comp (h : AbsoluteGaloisGroup K)
       tateTwistTwoCoeffBaseChange ℓ τ (h • z) := by
   induction z using PadicTateTwistTwo.induction_on with
   | tmul x y =>
-    have hu (x : PadicTateTwist ℓ (SeparableClosure K)) :
-        TateModule.map (unitsCoeffBaseChange
-          (τ.comp (h : SeparableClosure K →ₐ[K] SeparableClosure K))) x =
-          TateModule.map (unitsCoeffBaseChange τ) (h • x) :=
-      TateModule.ext fun n ↦ Subtype.ext <| by simp [unitsCoeffBaseChange_comp]
-    simp only [tateTwistTwoCoeffBaseChange_tmul, PadicTateTwistTwo.galois_smul_tmul, hu]
+    simp only [tateTwistTwoCoeffBaseChange_tmul, PadicTateTwistTwo.galois_smul_tmul,
+      tateModuleMap_unitsCoeffBaseChange_comp]
   | add z w hz hw => simp only [smul_add, map_add, hz, hw]
 
 /-- In a tower `K → L → M`, the coefficient map along the composite embedding `Kˢ → Lˢ → Mˢ` is the
@@ -149,6 +134,46 @@ theorem tateTwistTwoCoeffBaseChange_compSeparableClosure {M : Type*} [Field M] [
   simp only [tateTwistTwoCoeffBaseChange_apply, PadicTateTwistTwo.map_map]
   exact congrArg (PadicTateTwistTwo.map · z)
     (MonoidHom.ext fun x ↦ compSeparableClosure_apply τ τ' x)
+
+/-- The coefficient map along `τ` is bijective: `Kˢ` contains the roots of unity of `Lˢ`. -/
+theorem tateTwistTwoCoeffBaseChange_bijective :
+    Function.Bijective (tateTwistTwoCoeffBaseChange ℓ τ) := by
+  rw [funext (tateTwistTwoCoeffBaseChange_apply ℓ τ)]
+  exact PadicTateTwistTwo.map_bijective_of_isSepClosed
+    (τ : SeparableClosure K →+* SeparableClosure L)
+
+/-- The isomorphism `ℤ_ℓ(2) ≃ ℤ_ℓ(2)` of topological groups along an embedding `τ : Kˢ → Lˢ` of
+separable closures over `K`, for any extension `L / K`. -/
+def tateTwistTwoCoeffEquiv :
+    PadicTateTwistTwo ℓ (SeparableClosure K) ≃ₜ+ PadicTateTwistTwo ℓ (SeparableClosure L) :=
+  .ofBijectiveOfCompact (tateTwistTwoCoeffBaseChange ℓ τ)
+    (continuous_tateTwistTwoCoeffBaseChange ℓ τ) (tateTwistTwoCoeffBaseChange_bijective ℓ τ)
+
+@[simp]
+theorem tateTwistTwoCoeffEquiv_apply (z : PadicTateTwistTwo ℓ (SeparableClosure K)) :
+    tateTwistTwoCoeffEquiv ℓ τ z = tateTwistTwoCoeffBaseChange ℓ τ z :=
+  congrFun (ContinuousAddEquiv.coe_ofBijectiveOfCompact _ _ _) z
+
+@[simp]
+theorem tateTwistTwoCoeffEquiv_symm_tateTwistTwoCoeffBaseChange
+    (z : PadicTateTwistTwo ℓ (SeparableClosure K)) :
+    (tateTwistTwoCoeffEquiv ℓ τ).symm (tateTwistTwoCoeffBaseChange ℓ τ z) = z := by
+  rw [← tateTwistTwoCoeffEquiv_apply, ContinuousAddEquiv.symm_apply_apply]
+
+@[simp]
+theorem tateTwistTwoCoeffBaseChange_tateTwistTwoCoeffEquiv_symm
+    (z : PadicTateTwistTwo ℓ (SeparableClosure L)) :
+    tateTwistTwoCoeffBaseChange ℓ τ ((tateTwistTwoCoeffEquiv ℓ τ).symm z) = z := by
+  rw [← tateTwistTwoCoeffEquiv_apply, ContinuousAddEquiv.apply_symm_apply]
+
+/-- The inverse of the coefficient map along `τ` is equivariant along
+`absoluteGaloisGroupMap τ : G_L → G_K`. -/
+theorem tateTwistTwoCoeffEquiv_symm_smul (g : AbsoluteGaloisGroup L)
+    (z : PadicTateTwistTwo ℓ (SeparableClosure L)) :
+    (tateTwistTwoCoeffEquiv ℓ τ).symm (g • z) =
+      absoluteGaloisGroupMap τ g • (tateTwistTwoCoeffEquiv ℓ τ).symm z := by
+  rw [ContinuousAddEquiv.symm_apply_eq, tateTwistTwoCoeffEquiv_apply,
+    tateTwistTwoCoeffBaseChange_smul, tateTwistTwoCoeffBaseChange_tateTwistTwoCoeffEquiv_symm]
 
 end Coefficients
 
@@ -226,9 +251,7 @@ theorem tateTwistTwoBaseChange_adicTateSymbol (hℓ : IsUnit (ℓ : K)) (x : Sym
   | symbol a b => simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-! ### Finite separable extensions -/
-
-section Finite
+/-! ### The kernel of the change of field -/
 
 /-- **Change of field vanishes exactly where restriction does**: for an algebraic extension `L/K`
 embedded in `Kˢ` by `σ`, a class of `H²(G_K, ℤ_ℓ(2))` dies in `H²(G_L, ℤ_ℓ(2))` exactly when its
@@ -261,75 +284,6 @@ theorem tateTwistTwoBaseChange_eq_zero_iff (σ : L →ₐ[K] SeparableClosure K)
   exact explicitMap2_eq_zero_iff_explicitRes2_eq_zero
     (absoluteGaloisGroupEquivFixingSubgroup K L σ)
     (absoluteGaloisGroupMap_separableClosureAlgEquiv K L σ) f hcont hcont' hsmul
-
-variable [Algebra.IsSeparable K L]
-
-/-- **A class that dies in a finite separable extension `L/K` is killed by `[L : K]`.** For an
-infinite extension the statement is empty, as `Module.finrank K L = 0`. -/
-theorem finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero
-    {x : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))}
-    (hx : tateTwistTwoBaseChange ℓ K L x = 0) : Module.finrank K L • x = 0 := by
-  by_cases hfin : FiniteDimensional K L
-  swap; · rw [Module.finrank_of_not_finite hfin, zero_nsmul]
-  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup,
-    ← explicitCor2_comp_res2 _ _ _ (isOpen_fixingSubgroup_fieldRange K L σ),
-    (tateTwistTwoBaseChange_eq_zero_iff σ).1 hx, map_zero]
-
-/-- **Change of field is injective on `H²(G_K, ℤ_ℓ(2))`** for a finite separable extension of degree
-prime to `ℓ`. Finiteness is part of the hypothesis on `Module.finrank K L`, which is `0` for an
-infinite extension. -/
-theorem tateTwistTwoBaseChange_injective (h : ¬ ℓ ∣ Module.finrank K L) :
-    Function.Injective (tateTwistTwoBaseChange ℓ K L) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  have hu : IsUnit (Module.finrank K L : ℤ_[ℓ]) := PadicInt.isUnit_natCast_iff.2 h
-  refine hu.smul_left_cancel.1 ?_
-  rw [Nat.cast_smul_eq_nsmul, smul_zero, finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero hx]
-
-end Finite
-
-/-! ### The simple transfer -/
-
-section Transfer
-
-variable {E : Type*} [Field E] [Algebra K E] {a : E}
-
-/-- **The Tate symbol of a simple transfer.** Let `a` be integral over `K` with minimal polynomial
-split over `L`, and let `x ∈ K₂(K⟮a⟯)` have Tate symbol the image of `y ∈ H²(G_K, ℤ_ℓ(2))`. Then the
-Tate symbol of the transfer of `x` to `K` and `[K⟮a⟯ : K] y` have the same image in
-`H²(G_L, ℤ_ℓ(2))`. -/
-theorem tateTwistTwoBaseChange_adicTateSymbol_simpleTransfer (h : IsIntegral K a)
-    (ha : ((minpoly K a).map (algebraMap K L)).Splits) (hℓ : IsUnit (ℓ : K))
-    {x : MilnorK.degree K⟮a⟯ 2}
-    {y : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))}
-    (hxy : adicTateSymbol ℓ K⟮a⟯ (by simpa using hℓ.map (algebraMap K K⟮a⟯))
-      (MilnorK.degreeTwoEquiv K⟮a⟯ x) = tateTwistTwoBaseChange ℓ K K⟮a⟯ y) :
-    tateTwistTwoBaseChange ℓ K L
-        (adicTateSymbol ℓ K hℓ (MilnorK.degreeTwoEquiv K (MilnorK.simpleTransfer h 2 x))) =
-      Module.finrank K K⟮a⟯ • tateTwistTwoBaseChange ℓ K L y := by
-  have hL : IsUnit (ℓ : L) := by simpa using hℓ.map (algebraMap K L)
-  have := IntermediateField.adjoin.finiteDimensional h
-  -- every embedding `σ : K⟮a⟯ → L` contributes the image of `y`
-  have hσ (σ : K⟮a⟯ →ₐ[K] L) : adicTateSymbol ℓ L hL
-      (MilnorK.degreeTwoEquiv L (MilnorK.degreeMap (σ : K⟮a⟯ →+* L) 2 x)) =
-        tateTwistTwoBaseChange ℓ K L y := by
-    let := (σ : K⟮a⟯ →+* L).toAlgebra
-    have : IsScalarTower K K⟮a⟯ L := .of_algebraMap_eq fun c ↦ (σ.commutes c).symm
-    rw [MilnorK.degreeTwoEquiv_map, ← tateTwistTwoBaseChange_tateTwistTwoBaseChange (L := K⟮a⟯),
-      ← hxy, tateTwistTwoBaseChange_adicTateSymbol, RingHom.algebraMap_toAlgebra]
-  have hcard : Field.finSepDegree K K⟮a⟯ = Nat.card (K⟮a⟯ →ₐ[K] L) :=
-    Field.finSepDegree_eq_of_adjoin_splits K K⟮a⟯ L
-      (IntermediateField.adjoin_adjoinSimple_gen_eq_top a) fun _ hs ↦ by
-        rw [Set.mem_singleton_iff.1 hs, IntermediateField.minpoly_gen]
-        exact ⟨(IntermediateField.AdjoinSimple.isIntegral_gen K a).2 h, ha⟩
-  rw [tateTwistTwoBaseChange_adicTateSymbol hℓ, ← MilnorK.degreeTwoEquiv_map,
-    MilnorK.degreeMap_algebraMap_simpleTransfer_of_splits h ha]
-  simp only [map_nsmul, finsum_eq_sum_of_fintype, map_sum, hσ, Finset.sum_const, Finset.card_univ,
-    smul_smul]
-  rw [← Nat.card_eq_fintype_card, ← hcard, mul_comm (Field.finInsepDegree K K⟮a⟯),
-    Field.finSepDegree_mul_finInsepDegree]
-
-end Transfer
 
 end TauCeti
 

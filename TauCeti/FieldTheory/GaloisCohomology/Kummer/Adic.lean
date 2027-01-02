@@ -35,6 +35,8 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
 ## Main definitions
 
 * `TauCeti.padicTateTwistKummerMap`: the adic Kummer map `Kˣ →* Multiplicative (H¹(G_K, ℤ_ℓ(1)))`.
+* `TauCeti.tateTwistCoeffEquiv ℓ τ`: the isomorphism `ℤ_ℓ(1) ≃ ℤ_ℓ(1)` along an embedding
+  `τ : Kˢ → Lˢ` of separable closures.
 * `TauCeti.tateTwistProj`: the `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`.
 
 ## Main results
@@ -268,6 +270,67 @@ theorem explicitMap1_padicTateTwistKummerMap {L : Type*} [Field L] [Algebra K L]
   refine (explicitMap1_tateKummerMap _ _ _ _
     (unitsCoeffBaseChange_smul τ) _).trans (congrArg _ (Subtype.ext ?_))
   simp
+
+section ChangeOfField
+
+variable {L : Type*} [Field L] [Algebra K L] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+
+/-- Precomposing `τ` with an automorphism `h` of `Kˢ` over `K` precomposes the map
+`ℤ_ℓ(1) → ℤ_ℓ(1)` along `τ` with the action of `h`. -/
+theorem tateModuleMap_unitsCoeffBaseChange_comp (h : AbsoluteGaloisGroup K)
+    (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    TateModule.map (unitsCoeffBaseChange
+        (τ.comp (h : SeparableClosure K →ₐ[K] SeparableClosure K))) x =
+      TateModule.map (unitsCoeffBaseChange τ) (h • x) :=
+  TateModule.ext fun n ↦ Subtype.ext <| by simp [unitsCoeffBaseChange_comp]
+
+/-- In a tower `K → L → M`, the map `ℤ_ℓ(1) → ℤ_ℓ(1)` along the composite embedding
+`Kˢ → Lˢ → Mˢ` is the composite of the maps along the two embeddings. -/
+theorem tateModuleMap_unitsCoeffBaseChange_compSeparableClosure {M : Type*} [Field M]
+    [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    (τ' : SeparableClosure L →ₐ[L] SeparableClosure M)
+    (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    TateModule.map (unitsCoeffBaseChange (compSeparableClosure τ τ')) x =
+      TateModule.map (unitsCoeffBaseChange τ') (TateModule.map (unitsCoeffBaseChange τ) x) :=
+  TateModule.ext fun n ↦ Subtype.ext <| by simp [unitsCoeffBaseChange_compSeparableClosure]
+
+variable (ℓ) in
+/-- The isomorphism `ℤ_ℓ(1) ≃ ℤ_ℓ(1)` of topological groups along an embedding `τ : Kˢ → Lˢ` of
+separable closures over `K`, for any extension `L / K`: `Kˢ` contains the roots of unity of `Lˢ`. -/
+def tateTwistCoeffEquiv :
+    PadicTateTwist ℓ (SeparableClosure K) ≃ₜ+ PadicTateTwist ℓ (SeparableClosure L) :=
+  .ofBijectiveOfCompact (TateModule.map (unitsCoeffBaseChange τ))
+    (TateModule.continuous_map _) <| by
+      rw [unitsCoeffBaseChange_def]
+      exact PadicTateTwist.map_bijective_of_isSepClosed
+        (τ : SeparableClosure K →+* SeparableClosure L)
+
+@[simp]
+theorem tateTwistCoeffEquiv_apply (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    tateTwistCoeffEquiv ℓ τ x = TateModule.map (unitsCoeffBaseChange τ) x :=
+  congrFun (ContinuousAddEquiv.coe_ofBijectiveOfCompact _ _ _) x
+
+@[simp]
+theorem tateTwistCoeffEquiv_symm_map (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    (tateTwistCoeffEquiv ℓ τ).symm (TateModule.map (unitsCoeffBaseChange τ) x) = x := by
+  rw [← tateTwistCoeffEquiv_apply, ContinuousAddEquiv.symm_apply_apply]
+
+@[simp]
+theorem map_tateTwistCoeffEquiv_symm (x : PadicTateTwist ℓ (SeparableClosure L)) :
+    TateModule.map (unitsCoeffBaseChange τ) ((tateTwistCoeffEquiv ℓ τ).symm x) = x := by
+  rw [← tateTwistCoeffEquiv_apply, ContinuousAddEquiv.apply_symm_apply]
+
+/-- The inverse of `tateTwistCoeffEquiv ℓ τ` is equivariant along
+`absoluteGaloisGroupMap τ : G_L → G_K`. -/
+theorem tateTwistCoeffEquiv_symm_smul (g : AbsoluteGaloisGroup L)
+    (x : PadicTateTwist ℓ (SeparableClosure L)) :
+    (tateTwistCoeffEquiv ℓ τ).symm (g • x) =
+      absoluteGaloisGroupMap τ g • (tateTwistCoeffEquiv ℓ τ).symm x := by
+  rw [ContinuousAddEquiv.symm_apply_eq, tateTwistCoeffEquiv_apply,
+    TateModule.map_smul_of_equivariant (unitsCoeffBaseChange_smul τ g),
+    map_tateTwistCoeffEquiv_symm]
+
+end ChangeOfField
 
 /-- **The Kummer homomorphism to `ℤ_ℓ`.** Let `ℓ` be a prime and `K` a field containing primitive
 `ℓ ^ n`-th roots of unity for all `n`; in particular `ℓ` is invertible in `K`. For `a ∈ Kˣ` there

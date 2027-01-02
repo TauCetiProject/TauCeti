@@ -28,8 +28,8 @@ to `G`, and conversely a corestriction from `V` may be recognised as one from an
 ## Main declarations
 
 * `explicitCor0Le`, `explicitCor1Le`, `explicitCor2Le`: corestriction along a subgroup inclusion
-  `V ≤ U`, evaluated by `coe_explicitCor0Le`, `explicitCor1Le_mk`, `explicitCor2Le_apply` and
-  `explicitCor2Le_mk`.
+  `V ≤ U`, evaluated by `coe_explicitCor0Le`, `explicitCor1Le_apply`, `explicitCor1Le_mk`,
+  `explicitCor2Le_apply` and `explicitCor2Le_mk`.
 * `explicitCor2Le_explicitMap2_subgroupInclusion`: relative corestriction after restriction is
   multiplication by the relative index `[U : V]` in degree two.
 * `explicitCor0Le_trans`: transitivity of relative degree-zero corestriction in a subgroup tower.
@@ -183,6 +183,21 @@ noncomputable def explicitCor1Le [(V.subgroupOf U).FiniteIndex]
           MonoidHom.coe_ofClass] using
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU))
 
+/-- Relative degree-one corestriction is corestriction from `V.subgroupOf U` to `U` after transport
+along the identification of `V.subgroupOf U` with `V`. -/
+theorem explicitCor1Le_apply [(V.subgroupOf U).FiniteIndex]
+    (hV : IsOpen ((V.subgroupOf U : Subgroup U) : Set U)) (x : H1 V M) :
+    explicitCor1Le G M U V hVU hV x =
+      explicitCor1 U M (V.subgroupOf U) hV
+        (explicitMap1 V M (V.subgroupOf U) M
+          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
+          (AddMonoidHom.id M) continuous_id
+          (by
+            simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+              MonoidHom.coe_ofClass] using
+              Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU) x) :=
+  (rfl)
+
 /-- Relative degree-one corestriction sends the class of a continuous `1`-cocycle on `V` to the
 class of the degree-one corestriction cochain of its transport to `V.subgroupOf U`, taken over the
 canonical transversal. -/
@@ -198,7 +213,7 @@ theorem explicitCor1Le_mk [(V.subgroupOf U).FiniteIndex]
             simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
               MonoidHom.coe_ofClass] using
               Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU) f) : H1 U M) := by
-  rw [explicitCor1Le, AddMonoidHom.comp_apply, explicitMap1_mk, explicitCor1_mk]
+  rw [explicitCor1Le_apply, explicitMap1_mk, explicitCor1_mk]
 
 end DegreeOne
 

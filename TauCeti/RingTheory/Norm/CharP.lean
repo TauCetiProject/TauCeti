@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.CharP.Reduced
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.NormTrace.BaseChange
+import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
-# Norms of `p`-th roots in characteristic `p`
+# Norms of `p`-power roots in characteristic `p`
 
 Let `R` be a reduced ring of exponential characteristic `p` and `S` a free `R`-algebra of rank
 `p`. If `x ^ p = c` lies in `R`, then `Norm(x) ^ p = Norm(c) = c ^ p`, and since the Frobenius of
@@ -39,10 +41,15 @@ commutative `k`-algebra `T`, reduced or not. Consequently every `y ∈ T ⊗[k] 
 `y ^ p = Norm(y)`: the `p`-th power map of `T ⊗[k] B` is its norm, followed by the inclusion of
 `T`.
 
+For every purely inseparable extension of fields `L / K`, each element of `L` is its own only
+conjugate, so its norm is its power with exponent `[L : K]`.
+
 ## Main results
 
 * `TauCeti.Algebra.norm_eq_of_pow_eq_algebraMap`: in a free algebra of rank `p` over a reduced ring
   of exponential characteristic `p`, the norm of a `p`-th root of `c` is `c`.
+* `TauCeti.Algebra.algebraMap_norm_of_isPurelyInseparable`: the norm of a finite purely inseparable
+  extension `L / K` is `x ↦ x ^ [L : K]`.
 * `PowerBasis.sum_tmul_gen_pow_pow_char`: `(∑ᵢ xᵢ ⊗ αⁱ) ^ p = ∑ᵢ aⁱ xᵢ ^ p`.
 * `PowerBasis.norm_sum_X_tmul_gen_pow`: the norm form of `B` in the power basis is
   `∑ᵢ aⁱ Xᵢ ^ p`.
@@ -69,6 +76,26 @@ theorem Algebra.norm_eq_of_pow_eq_algebraMap {R S : Type*} [CommRing R] [Ring S]
     {x : S} {c : R} (h : x ^ p = algebraMap R S c) : Algebra.norm R x = c :=
   frobenius_inj R p <| by
     rw [frobenius_def, frobenius_def, ← map_pow, h, Algebra.norm_algebraMap, hrank]
+
+open Polynomial Module IntermediateField in
+/-- **The norm of a finite purely inseparable extension** `L / K` is the power map
+`x ↦ x ^ [L : K]`: all the conjugates of `x` are equal to `x`. If `L / K` is infinite, both sides
+are `1`, by the conventions for the norm and for `finrank`. -/
+theorem Algebra.algebraMap_norm_of_isPurelyInseparable (K : Type*) {L : Type*} [Field K] [Field L]
+    [Algebra K L] [IsPurelyInseparable K L] (x : L) :
+    algebraMap K L (Algebra.norm K x) = x ^ finrank K L := by
+  by_cases hfin : FiniteDimensional K L
+  swap
+  · rw [Algebra.norm_eq_one_of_not_module_finite hfin, finrank_of_not_finite hfin, pow_zero,
+      map_one]
+  obtain ⟨n, hn⟩ := IsPurelyInseparable.minpoly_eq_X_sub_C_pow K (ringExpChar K) x
+  have hx : IsIntegral K x := .of_finite K x
+  have hdeg : finrank K K⟮x⟯ = ringExpChar K ^ n := by
+    rw [adjoin.finrank hx, ← natDegree_map (algebraMap K L), hn, natDegree_pow, natDegree_X_sub_C,
+      mul_one]
+  rw [_root_.Algebra.norm_eq_prod_roots L (by rw [hn]; exact (Splits.X_sub_C x).pow _),
+    ← finrank_mul_finrank K K⟮x⟯ L, hdeg]
+  simp [aroots_def, hn, pow_mul, Multiset.prod_nsmul]
 
 end TauCeti
 
