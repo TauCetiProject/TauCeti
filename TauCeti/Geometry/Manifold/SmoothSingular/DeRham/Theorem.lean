@@ -127,7 +127,7 @@ theorem bijective_deRhamHom_zero : Function.Bijective (deRhamHom I M 0) := by
 empty manifold vanish, so the de Rham homomorphism is bijective in every degree. -/
 theorem bijective_deRhamHom_of_isEmpty [IsEmpty M] (k : ℕ) :
     Function.Bijective (deRhamHom I M k) := by
-  have := (deRhamCohomology.mk_surjective I (M := M) k).subsingleton
+  have := I.subsingleton_deRhamCohomology_of_isEmpty M k
   have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
     (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℝ) (TopCat.of M) k)
   exact Function.bijective_of_subsingleton' _
