@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecoratedGraph.Rado
+import TauCeti.Data.ZMod.Cast
 
 /-!
 # Weakly Rado decorated graphs are Rado up to scaling
@@ -19,6 +20,12 @@ request over any larger finite set, so in a weakly Rado graph each request is re
 many vertices; in particular each level `n ≥ 1` is taken infinitely often. And there are only
 countably many requests over a given finite set.
 
+Weakly Rado graphs also tell their two infinite vertices apart. The labels into a realizing vertex
+are prescribed exactly, so every admissible label from `v_ℓ(2)` occurs at every level. In particular
+the label from `v_ℓ(2)` vanishes somewhere at every level at which the label from `v_ℓ(1)` is
+prescribed by the logarithm, whereas the logarithmic label never vanishes. So no bijection of the
+vertices preserving levels and labels can exchange `v_ℓ(1)` and `v_ℓ(2)`.
+
 ## Main results
 
 * `TauCeti.DecoratedGraph.IsWeaklyRado.infinite_setOf_isRealizedBy`,
@@ -29,13 +36,23 @@ countably many requests over a given finite set.
   infinitely many vertices.
 * `TauCeti.DecoratedGraph.isRadoUpToScaling_iff_isWeaklyRado`: on a countable vertex set, Rado up
   to scaling and weakly Rado are the same condition.
+* `TauCeti.DecoratedGraph.IsWeaklyRado.exists_cast_labelTwo_eq`: every admissible label from
+  `v_ℓ(2)` occurs at every level `n ≥ 1`.
+* `TauCeti.DecoratedGraph.IsWeaklyRado.exists_labelTwo_eq_zero`: the label from `v_ℓ(2)` vanishes
+  at a vertex of every level at which the label from `v_ℓ(1)` is prescribed by the logarithm.
+* `TauCeti.DecoratedGraph.IsWeaklyRado.exists_labelTwo_ne_labelOne`,
+  `TauCeti.DecoratedGraph.IsRado.exists_labelTwo_ne_labelOne`: the labels out of the two infinite
+  vertices differ at some vertex of each level `n ≥ 1`.
+* `TauCeti.DecoratedGraph.IsWeaklyRado.exists_val_labelOne_apply_ne_val_labelTwo`: no
+  level-preserving map carries the labels out of `v_ℓ(2)` to the labels out of `v_ℓ(1)` of another
+  decorated graph, so the two infinite vertices cannot be exchanged.
 
 ## References
 
 * P. Koymans and C. Pagano, *Two-step nilpotent extensions are not anabelian*, Math. Z. **306**
-  (2024), art. 31, Propositions 2.5 and 3.7. The inductive choice of realizers there scales only
-  the labels out of the new vertex. Here the requested labels into it are corrected by the units
-  already chosen, since scaling multiplies those labels too.
+  (2024), art. 31, Propositions 2.5 and 3.7, and Remark 2.7. The inductive choice of realizers in
+  Propositions 2.5 and 3.7 scales only the labels out of the new vertex. Here the requested labels
+  into it are corrected by the units already chosen, since scaling multiplies those labels too.
 -/
 
 public section
@@ -91,6 +108,86 @@ theorem IsWeaklyRado.infinite_setOf_level_eq (hΦ : Φ.IsWeaklyRado) {n : ℕ} (
 theorem IsRado.infinite_setOf_level_eq (hΦ : Φ.IsRado) {n : ℕ} (hn : 1 ≤ n) :
     {v | level v = n}.Infinite :=
   hΦ.isWeaklyRado.infinite_setOf_level_eq hn
+
+/-! ### The two infinite vertices are distinguished -/
+
+/-- In a weakly Rado graph **every admissible label from `v_ℓ(2)` occurs at every level
+`n ≥ 1`**. A label `b ∈ ℤ/ℓ^n` is admissible if, at `ℓ = 2`, it is odd exactly when `n = 1`. -/
+theorem IsWeaklyRado.exists_cast_labelTwo_eq (hΦ : Φ.IsWeaklyRado) {n : ℕ} (hn : 1 ≤ n)
+    (b : ZMod (ℓ ^ n)) (hb : ℓ = 2 → ((b.cast : ZMod 2) = 1 ↔ n = 1)) :
+    ∃ w, level w = n ∧ ((Φ.labelTwo w).cast : ZMod (ℓ ^ n)) = b := by
+  obtain ⟨r, rfl⟩ := Request.exists_n_eq Φ hn
+  obtain ⟨w, _, hw⟩ := ((isWeaklyRado_def Φ).1 hΦ).2 ∅
+    { r with
+      fromTwo := b
+      cast_fromTwo_eq_one_iff := hb
+      reciprocity := fun _ s ↦ absurd s.property (Finset.notMem_empty _) }
+  exact ⟨w, hw.level_eq, hw.cast_labelTwo_eq⟩
+
+/-- In a weakly Rado graph **the label from `v_ℓ(2)` vanishes at a vertex of every level `n`** at
+which the label from `v_ℓ(1)` is prescribed by the logarithm, that is every `n ≥ 1` for odd `ℓ` and
+every `n ≥ 2` for `ℓ = 2`. -/
+theorem IsWeaklyRado.exists_labelTwo_eq_zero (hΦ : Φ.IsWeaklyRado) {n : ℕ}
+    (hn : padicUnitsDepth ℓ ≤ n) : ∃ w, level w = n ∧ Φ.labelTwo w = 0 := by
+  have h2 (h : ℓ = 2) : n ≠ 1 := by
+    subst h
+    rw [padicUnitsDepth_two] at hn
+    omega
+  obtain ⟨w, hw, h0⟩ :=
+    hΦ.exists_cast_labelTwo_eq ((padicUnitsDepth_pos ℓ).trans_le hn) 0 fun h ↦ by simp [h2 h]
+  exact ⟨w, hw,
+    (ZMod.val_eq_zero _).1 ((ZMod.val_eq_val_of_cast_eq (by rw [hw]) h0).trans ZMod.val_zero)⟩
+
+/-- In a weakly Rado graph **the labels out of `v_ℓ(2)` differ from those out of `v_ℓ(1)`** at a
+vertex of every level `n ≥ 1`. Koymans–Pagano, Remark 2.7, covers the levels where the label from
+`v_ℓ(1)` is prescribed by the logarithm, that is every `n ≥ 1` for odd `ℓ` and every `n ≥ 2` for
+`ℓ = 2`. The case `ℓ = 2`, `n = 1` is added here. -/
+theorem IsWeaklyRado.exists_labelTwo_ne_labelOne (hΦ : Φ.IsWeaklyRado) {n : ℕ} (hn : 1 ≤ n) :
+    ∃ w, level w = n ∧ Φ.labelTwo w ≠ Φ.labelOne w := by
+  by_cases hd : padicUnitsDepth ℓ ≤ n
+  · obtain ⟨w, hw, h0⟩ := hΦ.exists_labelTwo_eq_zero hd
+    exact ⟨w, hw, h0 ▸ (Φ.labelOne_ne_zero w (hw ▸ hd)).symm⟩
+  -- Otherwise `ℓ = 2` and `n = 1`: the label from `v₂(2)` is `1`, and the free label from `v₂(1)`
+  -- can be requested to be `0`.
+  have h2 : ℓ = 2 := by
+    by_contra h
+    rw [padicUnitsDepth_of_ne_two h] at hd
+    omega
+  obtain ⟨r, rfl⟩ := Request.exists_n_eq Φ hn
+  obtain ⟨w, _, hw⟩ := ((isWeaklyRado_def Φ).1 hΦ).2 ∅
+    { r with
+      fromOne := 0
+      fromOne_eq := fun h ↦ absurd h hd }
+  refine ⟨w, hw.level_eq, fun h ↦ ?_⟩
+  have h1 : level w = 1 := by
+    have hl : level w = r.n := hw.level_eq
+    have hd2 : padicUnitsDepth ℓ = 2 := h2 ▸ padicUnitsDepth_two
+    omega
+  have h0 : (Φ.labelOne w).val = 0 :=
+    (ZMod.val_eq_val_of_cast_eq (by rw [hw.level_eq]) hw.cast_labelOne_eq).trans ZMod.val_zero
+  have hodd := (Φ.labelTwo_odd_iff h2 w).2 h1
+  rw [h, h0] at hodd
+  exact absurd hodd (by decide)
+
+/-- In a Rado graph **the labels out of `v_ℓ(2)` differ from those out of `v_ℓ(1)`** at a vertex of
+every level `n ≥ 1`. Koymans–Pagano, Remark 2.7, covers every `n ≥ 1` for odd `ℓ` and every `n ≥ 2`
+for `ℓ = 2`. The case `ℓ = 2`, `n = 1` is added here. -/
+theorem IsRado.exists_labelTwo_ne_labelOne (hΦ : Φ.IsRado) {n : ℕ} (hn : 1 ≤ n) :
+    ∃ w, level w = n ∧ Φ.labelTwo w ≠ Φ.labelOne w :=
+  hΦ.isWeaklyRado.exists_labelTwo_ne_labelOne hn
+
+/-- **The infinite vertices of a weakly Rado graph cannot be exchanged.** No level-preserving map
+`e` from the finite vertices of a weakly Rado graph `Φ` to those of any decorated graph `Ψ` carries
+the labels out of `v_ℓ(2)` in `Φ` to the labels out of `v_ℓ(1)` in `Ψ`. So a bijection of the
+full vertex sets, infinite vertices included, that preserves levels and all labels fixes
+`v_ℓ(1)` and `v_ℓ(2)`, the only vertices of infinite level: exchanging them would require this. -/
+theorem IsWeaklyRado.exists_val_labelOne_apply_ne_val_labelTwo (hΦ : Φ.IsWeaklyRado)
+    {W : Type*} {level' : W → ℕ} (Ψ : DecoratedGraph ℓ L W level') (e : V → W)
+    (hl : ∀ v, level' (e v) = level v) :
+    ∃ v, (Ψ.labelOne (e v)).val ≠ (Φ.labelTwo v).val := by
+  obtain ⟨w, hw, h0⟩ := hΦ.exists_labelTwo_eq_zero le_rfl
+  refine ⟨w, fun h ↦ Ψ.labelOne_ne_zero (e w) ((hl w).trans hw).ge ?_⟩
+  rw [← ZMod.val_eq_zero, h, h0, ZMod.val_zero]
 
 /-! ### Weakly Rado graphs are Rado up to scaling -/
 
