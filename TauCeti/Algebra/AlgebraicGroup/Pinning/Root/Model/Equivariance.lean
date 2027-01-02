@@ -93,8 +93,9 @@ theorem PinnedAction.isPinnedIso_coordinate (L : M.PinnedAction a) (q : Q) :
 /-- The automorphism by which `q` acts on points in a lift of a based action is pinned over the
 inverse of the automorphism of `q`. -/
 theorem PinnedAction.isPinnedIso_coordinate_inv (L : M.PinnedAction a) (q : Q) :
-    M.IsPinnedIso M (a q : P.Aut)⁻¹ ((L.coordinate q)⁻¹).asIso :=
-  (L.isPinnedIso_coordinate q).symm
+    M.IsPinnedIso M (a q : P.Aut)⁻¹ ((L.coordinate q)⁻¹).asIso := by
+  rw [RootPairing.Equiv.inv_eq_symm, CategoryTheory.Aut.inv_asIso]
+  exact (L.isPinnedIso_coordinate q).symm
 
 /-- **The automorphism by which `q` acts restricts to the torus as the based action.** The action on
 points is composition with the inverse of the coordinate automorphism of `q`, and this acts on the
