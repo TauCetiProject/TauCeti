@@ -37,9 +37,11 @@ For a ring `A` small in a universe `v`, the equivalence `TauCeti.moduleCatEquivM
 between left `A`-modules in `v` and modules over the small model of `SingleObj Aᵐᵒᵖ` identifies the
 finitely generated projective modules on both sides
 (`ModuleCat.proj_moduleCatEquivModCatSmallModel_functor_obj_iff`). Since the representable modules
-over the small model are finitely generated projective, they are Noetherian objects when `A` is
-left Noetherian; this is what makes the results on modules over preadditive categories whose
-representables are Noetherian apply to left modules over a left Noetherian ring.
+over the small model are finitely generated projective, they correspond to finitely generated left
+`A`-modules (`ModuleCat.finite_moduleCatEquivModCatSmallModel_inverse_obj_yoneda`), so they are
+Noetherian objects when `A` is left Noetherian; this is what makes the results on modules over
+preadditive categories whose representables are Noetherian apply to left modules over a left
+Noetherian ring.
 -/
 
 public section
@@ -103,6 +105,15 @@ theorem proj_moduleCatEquivModCatSmallModel_functor_obj_iff [Small.{v} A] (M : M
     fun ⟨_, _⟩ ↦ ⟨M.projective_of_categoryTheory_projective,
       Module.finitePresentation_of_projective A M⟩⟩
 
+/-- The left `A`-module corresponding to a representable module over the small model of
+`SingleObj Aᵐᵒᵖ` is finitely generated. -/
+theorem finite_moduleCatEquivModCatSmallModel_inverse_obj_yoneda [Small.{v} A]
+    (X : SmallModel.{v} (SingleObj Aᵐᵒᵖ)) :
+    Module.Finite A ((moduleCatEquivModCatSmallModel A).inverse.obj ((ModCat.yoneda _).obj X)) :=
+  ((proj_moduleCatEquivModCatSmallModel_functor_obj_iff _).1 <| (ModCat.proj _).prop_of_iso
+    ((moduleCatEquivModCatSmallModel A).counitIso.app _).symm
+    (ModCat.proj_of_isFiniteFree (ModCat.isFiniteFree_yoneda_obj X))).2
+
 end ModuleCat
 
 namespace TauCeti.ModCat
@@ -116,12 +127,8 @@ variable {A : Type u} [Ring A] [Small.{v} A] [IsNoetherianRing A]
 instance (X : SmallModel.{v} (SingleObj Aᵐᵒᵖ)) :
     IsNoetherianObject ((yoneda (SmallModel.{v} (SingleObj Aᵐᵒᵖ))).obj X) := by
   let E := moduleCatEquivModCatSmallModel.{v} A
-  let N : ModuleCat.{v} A := E.inverse.obj ((yoneda _).obj X)
-  have hN : proj _ (E.functor.obj N) :=
-    (proj _).prop_of_iso (E.counitIso.app _).symm (proj_of_isFiniteFree (isFiniteFree_yoneda_obj X))
-  have : Module.Finite A N :=
-    ((ModuleCat.proj_moduleCatEquivModCatSmallModel_functor_obj_iff N).1 hN).2
+  have := ModuleCat.finite_moduleCatEquivModCatSmallModel_inverse_obj_yoneda (A := A) X
   exact (E.symm.isNoetherianObject_functor_obj_iff _).1
-    ((ModuleCat.isNoetherianObject_iff N).2 inferInstance)
+    ((ModuleCat.isNoetherianObject_iff (E.inverse.obj _)).2 inferInstance)
 
 end TauCeti.ModCat
