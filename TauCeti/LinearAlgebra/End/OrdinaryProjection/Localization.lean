@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Away
-public import Mathlib.Algebra.Polynomial.Module.AEval
+public import TauCeti.Algebra.Polynomial.Module.AEval
 public import TauCeti.LinearAlgebra.End.OrdinaryProjection.Basic
 
 /-!
@@ -40,21 +40,16 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Finite M
 part by the restriction of `U`. -/
 noncomputable def ordinaryProjectionAEval :
     AEval' U →ₗ[R[X]] AEval' U.ordinaryEquiv.toLinearMap :=
-  LinearMap.ofAEval U
-    ((AEval'.of U.ordinaryEquiv.toLinearMap).toLinearMap ∘ₗ U.ordinaryProjection.rangeRestrict)
-    fun x ↦ by
-      simp only [Module.End.smul_def, LinearMap.comp_apply,
-        LinearEquiv.coe_toLinearMap, AEval'.X_smul_of]
-      apply congrArg (AEval'.of U.ordinaryEquiv.toLinearMap)
-      apply Subtype.ext
-      simp only [coe_ordinaryEquiv_apply, LinearMap.codRestrict_apply]
-      rw [← mul_apply_eq_comp, U.commute_ordinaryProjection.symm.eq, mul_apply_eq_comp]
+  AEval'.map U.ordinaryProjection.rangeRestrict fun x ↦ by
+    apply Subtype.ext
+    simp only [LinearEquiv.coe_toLinearMap, coe_ordinaryEquiv_apply, LinearMap.codRestrict_apply]
+    rw [← mul_apply_eq_comp, U.commute_ordinaryProjection.symm.eq, mul_apply_eq_comp]
 
 @[simp]
 theorem ordinaryProjectionAEval_apply_of (x : M) :
     U.ordinaryProjectionAEval (AEval'.of U x) =
       AEval'.of U.ordinaryEquiv.toLinearMap (U.ordinaryProjection.rangeRestrict x) :=
-  (rfl)
+  AEval'.map_of _ _ _
 
 /-- The ordinary projection exhibits the ordinary part as the localization at `X`. -/
 instance isLocalizedModule_ordinaryProjectionAEval :

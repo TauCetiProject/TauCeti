@@ -67,23 +67,16 @@ private theorem eq_weylCharacter_of_coeff_eq_finrank_weightSpace (hD : D.IsFinit
   -- Both alternating sums run over the Weyl group of the datum.
   refine RootPairing.eq_weylCharacter_of_coeff_eq_sum
     (p := fun ξ => (vermaMultiplicity D q ξ : ℤ)) (fun ξ => ?_) fun mu => ?_
-  · rw [← finsum_weylGroup_vermaMultiplicity (D := D) hq ξ, finsum_eq_sum_of_fintype,
-      ← hD.weylGroupEquiv.toEquiv.sum_comp]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    have h := hD.latticeDotAction_weylGroupEquiv w 0
-    rw [RootPairing.latticeDotAction_def, smul_zero, zero_sub] at h
-    rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, hD.weylSign_weylGroupEquiv, ← h,
-      neg_add_eq_sub]
-    push_cast
-    rfl
-  · rw [hf, finrank_weightSpace_irreducibleIntegrable_eq_finsum_weylGroup hq hlam,
-      finsum_eq_sum_of_fintype, ← hD.weylGroupEquiv.toEquiv.sum_comp]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, hD.weylSign_weylGroupEquiv,
-      ← RootPairing.latticeDotAction_def, hD.latticeDotAction_weylGroupEquiv,
-      VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq.ne_zero]
-    push_cast
-    rfl
+  · have h := hD.finsum_neg_one_pow_length_smul_dotAction
+      (fun η => (vermaMultiplicity D q (η + ξ) : ℤ)) 0
+    simp only [smul_eq_mul, RootPairing.latticeDotAction_def, smul_zero, zero_sub,
+      neg_add_eq_sub] at h
+    exact h.symm.trans (finsum_weylGroup_vermaMultiplicity hq ξ)
+  · have h := hD.finsum_neg_one_pow_length_smul_dotAction
+      (fun η => (vermaMultiplicity D q (η - mu) : ℤ)) lam
+    simp only [smul_eq_mul, RootPairing.latticeDotAction_def] at h
+    rw [hf, finrank_weightSpace_irreducibleIntegrable_eq_finsum_weylGroup hq hlam, ← h]
+    simp only [VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq.ne_zero]
 
 /-- **The character of `V(λ)` is the Weyl character**: for a datum of finite type, `q` generic and
 `λ` dominant, `dim V(λ)_μ` is the coefficient of `χ(λ)` at `μ`, for every weight `μ`. -/

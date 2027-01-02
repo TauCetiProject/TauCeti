@@ -156,10 +156,8 @@ variable
 
 /-- **Central elements of `Û` act on smooth modules by `U`-linear maps.** -/
 theorem limSmul_smul_of_mem_center {z : Û} (hz : z ∈ Subalgebra.center R Û) (b : UK) (m : M) :
-    ModuleTower.limSmul hM z (b • m) = b • ModuleTower.limSmul hM z m := by
-  -- `b` acts as its image in `Û`, which commutes with `z`.
-  rw [← limSmul_toCompletedEnveloping hM, ← limSmul_toCompletedEnveloping hM, ← mul_limSmul,
-    ← mul_limSmul, Subalgebra.mem_center_iff.1 hz]
+    ModuleTower.limSmul hM z (b • m) = b • ModuleTower.limSmul hM z m :=
+  ModuleTower.limSmul_smul_of_mem_center _ hM hz b m
 
 /-- **The action of the completed center on a smooth module.** A central element of `Û` acts on a
 module over `U` which is smooth for the left ideals `I_n` by an endomorphism of `U`-modules. -/

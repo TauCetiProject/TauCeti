@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 
 /-!
@@ -29,6 +31,8 @@ generates `N` after multiplication by an element of `R` that is invertible in `S
   `m ⊗ n₀` when `n₀` spans `N`.
 * `TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left`: every element of `M ⊗[R] N` is
   `m₀ ⊗ n` when `m₀` spans `M`.
+* `TensorProduct.bijective_smul_tmul`: if `M` and `N` are free of rank one on `m₀` and `n₀`, then
+  `M ⊗[R] N` is free of rank one on `m₀ ⊗ n₀`.
 * `TensorProduct.exists_linearEquiv_tmul_eq_one_of_smul_mem_span_singleton`: `S ⊗[R] M` is free on
   `1 ⊗ v` if `v` generates `M` up to a denominator invertible in `S` and the annihilator of `M`
   vanishes in `S`.
@@ -60,6 +64,19 @@ theorem exists_eq_tmul_of_span_singleton_eq_top_left {m₀ : M} (h : Submodule.s
     (x : M ⊗[R] N) : ∃ n : N, x = m₀ ⊗ₜ n :=
   (exists_eq_tmul_of_span_singleton_eq_top h (TensorProduct.comm R M N x)).imp fun _ hn ↦
     (TensorProduct.comm R M N).injective (by rw [hn, comm_tmul])
+
+/-- If every element of `M` is a unique multiple of `m₀` and every element of `N` is a unique
+multiple of `n₀`, then every element of `M ⊗[R] N` is a unique multiple of `m₀ ⊗ n₀`. -/
+theorem bijective_smul_tmul {m₀ : M} {n₀ : N} (hm : Function.Bijective fun r : R ↦ r • m₀)
+    (hn : Function.Bijective fun r : R ↦ r • n₀) :
+    Function.Bijective fun r : R ↦ r • (m₀ ⊗ₜ[R] n₀) := by
+  -- `LinearMap.toSpanSingleton R M m₀` is the map `r ↦ r • m₀`, by definition
+  let eM := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R M m₀) hm
+  let eN := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R N n₀) hn
+  have hM : eM.symm m₀ = 1 := eM.symm_apply_eq.2 (one_smul R m₀).symm
+  have hN : eN.symm n₀ = 1 := eN.symm_apply_eq.2 (one_smul R n₀).symm
+  exact ((TensorProduct.congr eM.symm eN.symm).trans
+    (TensorProduct.lid R R)).bijective_smul_of_isUnit_apply (by simp [hM, hN])
 
 /-- **Freeness of a base change of a cyclic module.** Let `v : M` generate `M` after multiplication
 by an element `r : R` that is invertible in an `R`-algebra `S`. If the annihilator of `M` vanishes

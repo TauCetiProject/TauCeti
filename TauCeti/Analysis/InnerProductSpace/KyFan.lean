@@ -15,6 +15,7 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Ky Fan sums of singular values
@@ -81,6 +82,12 @@ of singular values give at most the sum of its first `k` terms
 * `LinearMap.IsSymmetric.prefixSum_eigenvalues_smul_add_smul_le`,
   `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_le`: the sum of the `k` largest eigenvalues is
   a convex and subadditive function of a symmetric operator.
+* `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_smul_id`: the effect of a scalar shift.
+* `LinearMap.IsSymmetric.abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm`: Weyl's bound
+  gives a Lipschitz constant of `min k n` for this sum in dimension `n`.
+* `LinearMap.IsSymmetric.lipschitzWith_prefixSum_eigenvalues`,
+  `LinearMap.IsSymmetric.lipschitzWith_prefixSum_eigenvalues_iff`: the Lipschitz estimate
+  in operator norm and its optimality.
 
 ## Provenance
 
@@ -724,6 +731,62 @@ theorem prefixSum_eigenvalues_add_le {S : E →ₗ[𝕜] E} (hS : S.IsSymmetric)
   have h := hS.prefixSum_eigenvalues_smul_add_smul_le hT hn zero_le_one zero_le_one k
   rwa [eigenvalues_congr (S₁ := ((1 : ℝ) : 𝕜) • S + ((1 : ℝ) : 𝕜) • T) (by simp) _ (hS.add hT),
     one_mul, one_mul] at h
+
+section Lipschitz
+
+open TauCeti
+open scoped NNReal
+
+/-- Translating a symmetric operator by a scalar shifts its Ky Fan sum by that scalar
+times the number of summands. -/
+theorem prefixSum_eigenvalues_add_smul_id (hT : T.IsSymmetric) (hn : finrank 𝕜 E = n)
+    (t : ℝ) (k : ℕ) :
+    prefixSum k ((hT.add (IsSymmetric.id.smul (RCLike.conj_ofReal t))).eigenvalues hn) =
+      prefixSum k (hT.eigenvalues hn) + (min k n : ℕ) * t := by
+  rw [hT.eigenvalues_add_smul_id hn t, prefixSum_add]
+  congr 1
+  rw [← prefixSum_min, prefixSum_eq_sum_castLE (min_le_right _ _)]
+  simp
+
+/-- Summing Weyl's bound gives a perturbation estimate for the largest `k` eigenvalues
+of a symmetric operator, counting the entire spectrum when `k ≥ n`. -/
+theorem abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm {S : E →ₗ[𝕜] E}
+    (hT : T.IsSymmetric) (hS : S.IsSymmetric) (hn : finrank 𝕜 E = n) (k : ℕ) :
+    |prefixSum k (hT.eigenvalues hn) - prefixSum k (hS.eigenvalues hn)| ≤
+      (min k n : ℕ) * ‖LinearMap.toContinuousLinearMap (T - S)‖ := by
+  rw [← prefixSum_sub, ← prefixSum_min, prefixSum_eq_sum_castLE (min_le_right _ _)]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simpa only [Pi.sub_apply, Finset.sum_const, Finset.card_fin, nsmul_eq_mul] using
+    Finset.sum_le_sum (s := Finset.univ) fun i _ ↦
+      hT.abs_eigenvalues_sub_le_opNorm hS hn (Fin.castLE (min_le_right k n) i)
+
+/-- The Ky Fan sum of eigenvalues is Lipschitz in operator norm on symmetric operators. -/
+theorem lipschitzWith_prefixSum_eigenvalues (hn : finrank 𝕜 E = n) (k : ℕ) :
+    LipschitzWith (min k n : ℕ) (fun T : {T : E →L[𝕜] E // T.toLinearMap.IsSymmetric} ↦
+      prefixSum k (T.property.eigenvalues hn)) := by
+  refine LipschitzWith.of_dist_le_mul fun T S ↦ ?_
+  rw [Real.dist_eq, Subtype.dist_eq, dist_eq_norm, NNReal.coe_natCast]
+  simpa only [map_sub, LinearMap.toContinuousLinearMap_coe] using
+    T.property.abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm S.property hn k
+
+/-- The optimal Lipschitz constant of the Ky Fan sum is the number of summands,
+including on the zero space. -/
+theorem lipschitzWith_prefixSum_eigenvalues_iff (hn : finrank 𝕜 E = n) (k : ℕ) {K : ℝ≥0} :
+    LipschitzWith K (fun T : {T : E →L[𝕜] E // T.toLinearMap.IsSymmetric} ↦
+      prefixSum k (T.property.eigenvalues hn)) ↔ (min k n : ℕ) ≤ K := by
+  refine ⟨fun h ↦ ?_, (lipschitzWith_prefixSum_eigenvalues hn k).weaken⟩
+  have h₀ : (0 : E →ₗ[𝕜] E).IsSymmetric := IsSymmetric.zero
+  have shift := h₀.prefixSum_eigenvalues_add_smul_id hn 1 k
+  rw [eigenvalues_congr (S₁ := 0 + ((1 : ℝ) : 𝕜) • LinearMap.id) (by simp) _ IsSymmetric.id,
+    mul_one] at shift
+  have bound : dist (prefixSum k (IsSymmetric.id.eigenvalues hn))
+      (prefixSum k (h₀.eigenvalues hn)) ≤ K * dist (ContinuousLinearMap.id 𝕜 E) 0 :=
+    h.dist_le_mul ⟨ContinuousLinearMap.id 𝕜 E, IsSymmetric.id⟩ ⟨0, h₀⟩
+  rw [Real.dist_eq, dist_zero_right, shift, add_sub_cancel_left, Nat.abs_cast] at bound
+  rw [← NNReal.coe_le_coe, NNReal.coe_natCast]
+  exact bound.trans (mul_le_of_le_one_right K.coe_nonneg ContinuousLinearMap.norm_id_le)
+
+end Lipschitz
 
 /-- The eigenvalues of a sum add up: `∑ᵢ λᵢ(T + S) = ∑ᵢ λᵢ(T) + ∑ᵢ λᵢ(S)`. -/
 theorem sum_eigenvalues_add {S : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (hS : S.IsSymmetric)

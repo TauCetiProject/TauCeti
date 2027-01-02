@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Scalar
 import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.ScalarPoint
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # Closed stabilizers of spaces of polynomial equations
@@ -94,12 +95,8 @@ theorem basePointsRepresentation_polynomialComodule
     Comodule.basePointsRepresentation (MvPolynomial (Fin n) k) g f =
       MvPolynomial.linearSubst ((pointsMulEquiv n g)⁻¹).val f := by
   have h := algebraTensorAlgEquiv_endOfPoint_polynomialComodule n g f
-  have he (t : k ⊗[k] MvPolynomial (Fin n) k) :
-      MvPolynomial.algebraTensorAlgEquiv k k t = TensorProduct.lid k _ t := by
-    induction t with
-    | tmul a p => simp [MvPolynomial.map_id]
-    | add t s ht hs => simp only [map_add, ht, hs]
-  rw [he, ← Comodule.basePointsRepresentation_apply] at h
+  rw [MvPolynomial.algebraTensorAlgEquiv_self_apply,
+    ← Comodule.basePointsRepresentation_apply] at h
   rw [h, MvPolynomial.linearSubst_eq_aeval]
 
 /-- A scalar point acts on a homogeneous polynomial after extension of scalars by the

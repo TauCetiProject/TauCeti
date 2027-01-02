@@ -12,7 +12,7 @@ import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
 
 /-!
-# The Lie algebra of the dynamic unipotent subgroup
+# The Lie algebras of the dynamic unipotent and Levi subgroups
 
 Let `G` be a subgroup of `GL m ℝ` with Lie algebra `𝔤`, and `X` a real matrix. The dynamic unipotent
 subgroup `N = G.dynamicUnipotent X` consists of the `u ∈ G` with `exp (-t X) * u * exp (t X) → 1`
@@ -31,6 +31,15 @@ The logarithm series commutes with conjugation. So for `u ∈ N` the logarithm o
   of `ad X` in `𝔤` lies in the Lie algebra of `N` exactly when its eigenvalue is positive.
 * `Subgroup.expUnit_smul_mem_dynamicUnipotent`: the eigenvectors of `ad X` in `𝔤` with positive
   eigenvalue exponentiate into `N`.
+* `Subgroup.mem_linearLieAlgebra_dynamicLevi_iff`: the Lie algebra of the dynamic Levi subgroup of
+  `X`, the group of the elements of `G` commuting with `X`, is the centralizer of `X` in `𝔤`.
+* `Subgroup.expUnit_smul_mem_dynamicLevi_of_commute`: the elements of `𝔤` commuting with `X`
+  exponentiate into the dynamic Levi subgroup of `X`.
+* `Subgroup.commute_of_dynamicParabolic_le`: for symmetric `X` and `Y`, an inclusion of dynamic
+  parabolic subgroups gives an inclusion of the centralizers of `X` and `Y` in `𝔤`.
+* `Subgroup.mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul`: a nonzero eigenvector
+  of `ad X` in `𝔤` lies in the Lie algebra of the dynamic parabolic subgroup of `X` exactly when its
+  eigenvalue is non-negative.
 * `Subgroup.mem_dynamicUnipotent_iff_exists_expUnit`: `N` is the image under `exp` of its Lie
   algebra, for closed `G` normalized by every `exp (t X)`.
 
@@ -136,6 +145,62 @@ theorem expUnit_smul_mem_dynamicUnipotent (hZ : Z ∈ G.linearLieAlgebra) {c : �
   · simp only [smul_zero, TauCeti.expUnit_zero, one_mem]
   · exact mem_linearLieAlgebra_iff.1
       ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZ hZ0 h).2 hc) t
+
+/-- **The Lie algebra of the dynamic Levi subgroup** of `X` in `G`, the group of the elements of `G`
+commuting with `X`, is the centralizer of `X` in the Lie algebra of `G`. -/
+@[simp]
+theorem mem_linearLieAlgebra_dynamicLevi_iff :
+    Z ∈ (G.dynamicLevi X).linearLieAlgebra ↔ Z ∈ G.linearLieAlgebra ∧ Commute Z X := by
+  simp only [mem_linearLieAlgebra_iff, mem_dynamicLevi, forall_and, TauCeti.expUnit_coe]
+  exact and_congr_right fun _ ↦
+    ⟨fun h ↦ (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ (h t).symm).symm,
+      fun h t ↦ (h.smul_left t).exp_left⟩
+
+/-- An element `Z` of the Lie algebra of `G` commuting with `X` exponentiates into the dynamic Levi
+subgroup of `X`. -/
+theorem expUnit_smul_mem_dynamicLevi_of_commute (hZ : Z ∈ G.linearLieAlgebra) (h : Commute Z X)
+    (t : ℝ) : TauCeti.expUnit (t • Z) ∈ G.dynamicLevi X :=
+  mem_linearLieAlgebra_iff.1 (mem_linearLieAlgebra_dynamicLevi_iff.2 ⟨hZ, h⟩) t
+
+/-- For symmetric `X` and `Y` and `G` stable under the inverse transpose, if the dynamic parabolic
+subgroup of `X` lies in that of `Y`, then every element of the Lie algebra of `G` commuting with `X`
+commutes with `Y`. The converse fails in general, for instance for `G = O(1, 1)`. -/
+theorem commute_of_dynamicParabolic_le {Y : Matrix m m ℝ}
+    (hG : ∀ g ∈ G, GeneralLinearGroup.inverseTranspose g ∈ G) (hX : X.IsSymm) (hY : Y.IsSymm)
+    (h : G.dynamicParabolic X ≤ G.dynamicParabolic Y) (hZ : Z ∈ G.linearLieAlgebra)
+    (hZX : Commute Z X) : Commute Z Y := by
+  refine (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_).symm
+  rw [← TauCeti.expUnit_coe]
+  exact (mem_dynamicLevi.1 (dynamicLevi_le_of_dynamicParabolic_le hG hX hY h
+    (expUnit_smul_mem_dynamicLevi_of_commute hZ hZX t))).2.symm
+
+/-- **Eigenvectors of `ad X` in the Lie algebra of the dynamic parabolic subgroup**: a nonzero `Z`
+in the Lie algebra of `G` with `X * Z - Z * X = c • Z` lies in the Lie algebra of
+`G.dynamicParabolic X` if and only if `c ≥ 0`. -/
+theorem mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul
+    (hZ : Z ∈ G.linearLieAlgebra) (hZ0 : Z ≠ 0) {c : ℝ} (h : X * Z - Z * X = c • Z) :
+    Z ∈ (G.dynamicParabolic X).linearLieAlgebra ↔ 0 ≤ c := by
+  constructor
+  · intro hZQ
+    by_contra! hc
+    -- For `c < 0`, every `exp (t Z)` lies in the intersection `1` with the group `N` of `-X`.
+    have h1 : (-X) * Z - Z * (-X) = (-c) • Z := by rw [neg_smul, ← h, neg_mul, mul_neg]; abel
+    have h2 (t : ℝ) : TauCeti.expUnit (t • Z) = 1 := by
+      rw [← mem_bot, ← dynamicParabolic_inf_dynamicUnipotent_neg G X]
+      exact mem_inf.2 ⟨mem_linearLieAlgebra_iff.1 hZQ t,
+        expUnit_smul_mem_dynamicUnipotent hZ (neg_pos.2 hc) h1 t⟩
+    have h3 : Commute X Z := TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ by
+      rw [← TauCeti.expUnit_coe, h2, Units.val_one]
+      exact Commute.one_right X
+    rw [h3.eq, sub_self, eq_comm, smul_eq_zero] at h
+    exact h.elim hc.ne hZ0
+  · intro hc
+    refine mem_linearLieAlgebra_iff.2 fun t ↦ ?_
+    rcases hc.eq_or_lt with rfl | hc
+    · rw [zero_smul, sub_eq_zero] at h
+      exact dynamicLevi_le_dynamicParabolic G X
+        (expUnit_smul_mem_dynamicLevi_of_commute hZ ((commute_iff_eq _ _).2 h.symm) t)
+    · exact dynamicUnipotent_le_dynamicParabolic G X (expUnit_smul_mem_dynamicUnipotent hZ hc h t)
 
 /-- **The dynamic unipotent subgroup is the exponential of its Lie algebra.** Let `G` be a closed
 subgroup of `GL m ℝ` normalized by `exp (t X)` for every real `t`, for instance one containing

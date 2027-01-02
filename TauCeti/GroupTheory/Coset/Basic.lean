@@ -85,6 +85,8 @@ isomorphism of groups, and under translation:
 * `QuotientGroup.map'_rightRel_bijective`: a homomorphism `f : G' →* G` with `f⁻¹(H) ≤ H'`,
   carrying `H'` into `H` and inducing a surjection `G' → G ⧸ H`, induces a bijection of the right
   cosets of `H'` onto those of `H`.
+* `QuotientGroup.out_cast_rightRel`: transporting a right coset along an equality of subgroups
+  preserves its chosen representative.
 * `QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk` and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk`: the right-to-left-coset
   equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back;
@@ -664,6 +666,15 @@ end Subgroup
 namespace QuotientGroup
 
 variable {G : Type*} [Group G] {H : Subgroup G}
+
+/-- Transporting a right coset of `H` back along `K = H` preserves its chosen representative. -/
+@[to_additive /-- Transporting a right coset of `H` back along `K = H` preserves its chosen
+representative. -/]
+theorem out_cast_rightRel {K : Subgroup G} (h : K = H) (q : Quotient (rightRel H)) :
+    ((Equiv.cast (congrArg (fun L : Subgroup G ↦ Quotient (rightRel L)) h)).symm q).out =
+      q.out := by
+  subst K
+  rfl
 
 /-- The right-to-left-coset equivalence sends the right coset of `x` to the left coset of
 `x⁻¹`. -/
