@@ -72,9 +72,10 @@ the signed denominator map combines `σ g` with multiplication by `denom g τ`.
 * `UpperHalfPlane.σ_apply_of_det_pos`, `UpperHalfPlane.σ_apply_of_det_neg`: the automorphism
   `UpperHalfPlane.σ g` is the identity or complex conjugation according to the sign of `det g`.
 * `Matrix.GeneralLinearGroup.denomLinear`: the signed denominator map sends `1` and `g • τ` to
-  `denom g τ` and `num g τ`. The laws `Matrix.GeneralLinearGroup.denomLinear_mul` and
-  `UpperHalfPlane.one_denomLinear` describe reverse-order composition along the action and
-  evaluation at the identity matrix.
+  `denom g τ` and `num g τ` by `Matrix.GeneralLinearGroup.denomLinear_apply_one` and
+  `Matrix.GeneralLinearGroup.denomLinear_apply_smul`, respectively. The laws
+  `Matrix.GeneralLinearGroup.denomLinear_mul` and `UpperHalfPlane.denomLinear_one` describe
+  reverse-order composition along the action and evaluation at the identity matrix.
 * `Matrix.SpecialLinearGroup.denom_mapGL_mul`: the automorphy factor is a cocycle for the
   `SL(2, R)`-action.
 * `ModularGroup.denom_mapGL`: the automorphy factor of `(a b; c d) ∈ SL(2, ℤ)` is `c z + d`.
@@ -410,7 +411,8 @@ theorem denomLinear_apply (g : GL (Fin 2) ℝ) (τ : ℍ) (z : ℂ) :
 
 /-- The signed denominator map sends `1` to the denominator. -/
 @[simp]
-theorem denomLinear_one (g : GL (Fin 2) ℝ) (τ : ℍ) : g.denomLinear τ 1 = denom g τ := by
+theorem denomLinear_apply_one (g : GL (Fin 2) ℝ) (τ : ℍ) :
+    g.denomLinear τ 1 = denom g τ := by
   rw [denomLinear_apply, map_one, mul_one]
 
 /-- The signed denominator map sends the transformed period `g • τ` to the numerator. -/
@@ -430,7 +432,7 @@ end Matrix.GeneralLinearGroup
 
 /-- The signed denominator map for the identity matrix is the identity linear map. -/
 @[simp]
-theorem UpperHalfPlane.one_denomLinear (τ : ℍ) :
+theorem UpperHalfPlane.denomLinear_one (τ : ℍ) :
     (1 : GL (Fin 2) ℝ).denomLinear τ = LinearMap.id := by
   ext1 z
   simpa only [Matrix.GeneralLinearGroup.denomLinear_apply, denom_one, one_mul,

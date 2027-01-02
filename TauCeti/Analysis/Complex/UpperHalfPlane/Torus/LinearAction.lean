@@ -76,7 +76,8 @@ theorem denom_mul_σ_periodChange_torusLinearLift (τ ρ : ℍ) (A : GL (Fin 2) 
     simp [num, hConj, sub_eq_add_neg]
   have hF₁ : F 1 = denom g ρ := by
     simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_one, GeneralLinearGroup.denomLinear_one]
+      ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_one,
+      GeneralLinearGroup.denomLinear_apply_one]
   have hFτ : F τ = num g ρ := by
     simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_toLinearEquiv, periodChange_coe,

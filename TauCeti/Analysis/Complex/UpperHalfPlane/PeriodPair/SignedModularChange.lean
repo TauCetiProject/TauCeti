@@ -63,7 +63,7 @@ theorem periodChange_denom_mul_σ (g : GL (Fin 2) ℝ) (τ ρ : ℍ) (z : ℂ) :
     constructor
     · simpa only [PeriodPair.basis_zero, periodPair_ω₁, denomLinear_apply_smul, num] using
         transport (g 0 0) (g 0 1)
-    · simpa only [PeriodPair.basis_one, periodPair_ω₂, denomLinear_one, denom] using
+    · simpa only [PeriodPair.basis_one, periodPair_ω₂, denomLinear_apply_one, denom] using
         transport (g 1 0) (g 1 1)
   simpa only [F, P, G, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, denomLinear_apply] using LinearMap.congr_fun hFG z
