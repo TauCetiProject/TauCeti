@@ -9,8 +9,11 @@ public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Distributions.Gaussian.NullSets
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+public import TauCeti.Probability.Quantile
 
 import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Quantile
 import TauCeti.Statistics.Testing.NeymanPearson
 
 /-!
@@ -39,6 +42,10 @@ density `r z = exp (⟪z, δ⟫ - ‖δ‖² / 2)` of the translate of `γ`: wit
 upper bound is the lower bound for `1 - g` when `g` is almost everywhere strongly measurable;
 otherwise the translated integral is `0`, because translations preserve Gaussian null sets.
 
+On the line, applied to the tail function `z ↦ μ {ω | z ≤ a ω}` of a random variable `a` on a
+probability space, the upper form says that adding a constant `δ ≥ 0` to `a` raises
+`Φ⁻¹ (∫ Φ (a ω) dμ)` by at most `δ`.
+
 ## Main results
 
 * `TauCeti.Probability.cdf_gaussianReal_sub_norm_le_integral_comp_add_right`: the lower form.
@@ -48,6 +55,9 @@ otherwise the translated integral is `0`, because translations preserve Gaussian
 * `TauCeti.Probability.integral_indicator_setOf_inner_le_and_comp_add_right` and
   `TauCeti.Probability.integral_indicator_setOf_le_inner_and_comp_add_right`: the means and the
   translated means of the extremal half-space indicators.
+* `TauCeti.Probability.integral_cdf_gaussianReal_add_le` and
+  `TauCeti.Probability.quantile_integral_cdf_gaussianReal_le_add`: the shift inequality for
+  averages `∫ Φ (a ω) dμ` of the normal distribution function.
 
 ## References
 
@@ -60,7 +70,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
-open scoped RealInnerProductSpace
+open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -205,5 +215,72 @@ theorem integral_comp_add_right_le_cdf_gaussianReal_add_norm {g : E → ℝ}
   rw [hcompl (fun z => g (z + δ)) (hg.comp_quasiMeasurePreserving (hqmp δ)) ((hqmp δ).ae hg1),
     ← neg_add', cdf_gaussianReal_zero_one_neg] at hlow
   linarith
+
+/-! ### Averages of the normal distribution function -/
+
+section Averages
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {a : Ω → ℝ}
+
+/-- Against a probability measure, the average of a nondegenerate Gaussian distribution function
+along an almost everywhere measurable function lies strictly between `0` and `1`. -/
+theorem integral_cdf_gaussianReal_mem_Ioo (ha : AEMeasurable a μ) (m : ℝ) {v : ℝ≥0}
+    (hv : v ≠ 0) : ∫ ω, cdf (gaussianReal m v) (a ω) ∂μ ∈ Ioo 0 1 := by
+  have hint : Integrable (fun ω ↦ cdf (gaussianReal m v) (a ω)) μ :=
+    memLp_one_iff_integrable.1 (Measure.memLp_cdf_comp _ ha 1)
+  obtain ⟨ω₁, h₁⟩ := exists_le_integral hint
+  obtain ⟨ω₂, h₂⟩ := exists_integral_le hint
+  exact ⟨(cdf_gaussianReal_pos m hv _).trans_le h₁, h₂.trans_lt (cdf_gaussianReal_lt_one m hv _)⟩
+
+/-- **The shift inequality for averages of the normal distribution function.** For an almost
+everywhere measurable function `a` on a probability space and `δ ≥ 0`, if `∫ Φ (a ω) dμ ≤ Φ t`,
+then `∫ Φ (a ω + δ) dμ ≤ Φ (t + δ)`. -/
+theorem integral_cdf_gaussianReal_add_le (ha : AEMeasurable a μ) {t δ : ℝ} (hδ : 0 ≤ δ)
+    (ht : ∫ ω, cdf (gaussianReal 0 1) (a ω) ∂μ ≤ cdf (gaussianReal 0 1) t) :
+    ∫ ω, cdf (gaussianReal 0 1) (a ω + δ) ∂μ ≤ cdf (gaussianReal 0 1) (t + δ) := by
+  -- By Fubini, the average of `Φ (a + c)` is the Gaussian mean of a translated tail of `a`.
+  have key (c : ℝ) : ∫ ω, cdf (gaussianReal 0 1) (a ω + c) ∂μ =
+      ∫ z, (μ.map a).real (Ici (z + -c)) ∂stdGaussian ℝ := by
+    calc ∫ ω, cdf (gaussianReal 0 1) (a ω + c) ∂μ
+        = ∫ x, cdf (gaussianReal 0 1) x ∂(μ.map fun ω ↦ a ω + c) :=
+          (integral_map (ha.add_const c)
+            (monotone_cdf _).measurable.aestronglyMeasurable).symm
+      _ = ∫ z, (μ.map fun ω ↦ a ω + c).real (Ici z) ∂stdGaussian ℝ := by
+          rw [stdGaussian_real, Measure.integral_measureReal_Ici]
+          simp only [cdf_eq_real]
+      _ = _ := by
+          refine integral_congr_ae (.of_forall fun z ↦ ?_)
+          simp only [measureReal_def]
+          rw [Measure.map_apply_of_aemeasurable (ha.add_const c) measurableSet_Ici,
+            Measure.map_apply_of_aemeasurable ha measurableSet_Ici]
+          congr 2
+          ext ω
+          simp [← sub_eq_add_neg]
+  have h₀ : ∫ z, (μ.map a).real (Ici z) ∂stdGaussian ℝ ≤ cdf (gaussianReal 0 1) t := by
+    simpa only [add_zero, neg_zero] using (key 0).symm.trans_le (by simpa only [add_zero] using ht)
+  have h := integral_comp_add_right_le_cdf_gaussianReal_add_norm
+    (.of_forall fun _ ↦ measureReal_nonneg) (.of_forall fun _ ↦ measureReal_le_one) h₀ (-δ)
+  rwa [norm_neg, Real.norm_of_nonneg hδ, ← key δ] at h
+
+/-- The shift inequality for averages on the probit scale: if `b ≤ a + δ` almost everywhere, with
+`δ ≥ 0` and `a`, `b` almost everywhere measurable on a probability space, then
+`Φ⁻¹ (∫ Φ (b ω) dμ) ≤ Φ⁻¹ (∫ Φ (a ω) dμ) + δ`. So the map `a ↦ Φ⁻¹ (∫ Φ (a ω) dμ)` is monotone and
+`1`-Lipschitz for the uniform distance. -/
+theorem quantile_integral_cdf_gaussianReal_le_add {b : Ω → ℝ} (ha : AEMeasurable a μ)
+    (hb : AEMeasurable b μ) {δ : ℝ} (hδ : 0 ≤ δ) (hab : ∀ᵐ ω ∂μ, b ω ≤ a ω + δ) :
+    (gaussianReal 0 1).quantile (∫ ω, cdf (gaussianReal 0 1) (b ω) ∂μ) ≤
+      (gaussianReal 0 1).quantile (∫ ω, cdf (gaussianReal 0 1) (a ω) ∂μ) + δ := by
+  have hIa := integral_cdf_gaussianReal_mem_Ioo ha 0 one_ne_zero
+  have hIb := integral_cdf_gaussianReal_mem_Ioo hb 0 one_ne_zero
+  rw [Measure.quantile_le_iff _ hIb.1 hIb.2]
+  calc ∫ ω, cdf (gaussianReal 0 1) (b ω) ∂μ
+      ≤ ∫ ω, cdf (gaussianReal 0 1) (a ω + δ) ∂μ :=
+        integral_mono_ae (memLp_one_iff_integrable.1 (Measure.memLp_cdf_comp _ hb 1))
+          (memLp_one_iff_integrable.1 (Measure.memLp_cdf_comp _ (ha.add_const δ) 1))
+          (hab.mono fun _ h ↦ monotone_cdf _ h)
+    _ ≤ _ := integral_cdf_gaussianReal_add_le ha hδ
+        (cdf_quantile_gaussianReal 0 one_ne_zero hIa).ge
+
+end Averages
 
 end TauCeti.Probability
