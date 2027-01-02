@@ -90,7 +90,7 @@ theorem exists_forall_pow_ne_algebraMap {K : Type} [Field K] [NumberField K] {�
   have hℓK : (ℓ : v.adicCompletion K) ≠ 0 := Nat.cast_ne_zero.2 hℓ.ne_zero
   have hnK : ((ℓ ^ (j + 1) : ℕ) : v.adicCompletion K) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne _)
   rw [← v.natCastValuation_completion_eq_ramificationIdx ℓ hℓK] at hh
-  obtain ⟨a, ha, u, hu, hau⟩ := exists_normResidueSymbol_prime_pow_ne_one hℓ hℓK hh
+  obtain ⟨a, ha, u, hu, hau⟩ := exists_normResidueSymbol_ne_one_of_prime_pow hℓ hℓK hh
   -- All units close to `a` differ from `a` by an `ℓ ^ (j + 1)`-th power.
   have hN := unitFiltration_le_range_powMonoidHom hnK fun p hp hpK hpn ↦
     natCastValuation_lt_sub_one_mul_of_lt_of_dvd hnK (Nat.lt_succ_self _) hp hpK hpn
@@ -108,7 +108,8 @@ theorem exists_forall_pow_ne_algebraMap {K : Type} [Field K] [NumberField K] {�
     (unitFiltration_antitone h𝔪 hu) (e := Units.mk0 _ he0) (x := (x : rayClassField 𝔪))
     (by rw [Units.val_mk0, ← map_pow, hx, ← IsScalarTower.algebraMap_apply,
       ← IsScalarTower.algebraMap_apply])
-  rw [normResidueSymbol_eq_one_comm, ← div_mul_cancel a (Units.map _ (Units.mk0 _ he0)),
+  rw [normResidueSymbol_eq_one_comm, ← div_mul_cancel a
+      (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) (Units.mk0 _ he0)),
     normResidueSymbol_mul_right, hE, mul_one]
   exact normResidueSymbol_eq_one_of_mem_powerSubgroup_right u (hN (hrN e _ rfl he))
 

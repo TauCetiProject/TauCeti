@@ -41,7 +41,8 @@ Over a commutative ring, for a prime `p` and `v (y - 1) ≤ 1`, the binomial coe
 `y ^ p = (1 + (y - 1)) ^ p` give `v (y ^ p - 1 - (y - 1) ^ p) ≤ v p * v (y - 1)`
 (`Valuation.map_pow_sub_one_sub_pow_le`). So, for every `y`, `v (y ^ p - 1)` is at most the larger
 of `v p * v (y - 1)` and `v (y - 1) ^ p` (`Valuation.map_pow_sub_one_le_max_of_prime`), and it is
-equal to the second if `v p < v (y - 1) ^ (p - 1)` (`Valuation.map_pow_sub_one_of_prime_of_lt`).
+equal to the second if `v p < v (y - 1) ^ (p - 1)`
+(`Valuation.map_pow_sub_one_eq_pow_of_prime_of_lt`).
 
 Over a commutative ring, for a prime `p` with `v p < 1`, `w < p`, `v y ^ p ≤ v p ^ w`,
 `v d ≤ D`, `D ≠ 0` and `D ^ (p - 1) < v p ^ w`, `Valuation.map_add_pow_sub_pow_lt` gives the
@@ -229,7 +230,7 @@ variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀] {
 
 /-- **The distance from one of a `p`-th power, far from one.** For a prime `p`, if
 `v p < v (y - 1) ^ (p - 1)`, then `v (y ^ p - 1) = v (y - 1) ^ p`. -/
-theorem map_pow_sub_one_of_prime_of_lt (v : Valuation R Γ₀) (hp : p.Prime) {y : R}
+theorem map_pow_sub_one_eq_pow_of_prime_of_lt (v : Valuation R Γ₀) (hp : p.Prime) {y : R}
     (h : v (p : R) < v (y - 1) ^ (p - 1)) : v (y ^ p - 1) = v (y - 1) ^ p := by
   rcases le_or_gt (v (y - 1)) 1 with hy | hy
   · have hy0 : v (y - 1) ≠ 0 := fun h0 ↦ by

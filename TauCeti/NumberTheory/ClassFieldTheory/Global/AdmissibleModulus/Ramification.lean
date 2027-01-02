@@ -379,13 +379,14 @@ theorem normResidueSymbol_eq_one (h : IsAdmissibleModulus K L 𝔪) {n : ℕ} [N
     (hu : u ∈ unitFiltration (v.adicCompletion K) (𝔪.exponent v)) {e : Kˣ} {x : L}
     (hx : x ^ n = algebraMap K L e) :
     normResidueSymbol (v.adicCompletion K) n u
-      (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom e) = 1 := by
+      (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) e) = 1 := by
   obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v
   have : w.asIdeal.LiesOver v.asIdeal := hw ▸ inferInstance
   have hβ : algebraMap L (w.adicCompletion L) x ^ n = algebraMap (v.adicCompletion K)
-      (w.adicCompletion L) (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom e) := by
-    rw [← map_pow, hx, ← IsScalarTower.algebraMap_apply]
-    exact IsScalarTower.algebraMap_apply K (v.adicCompletion K) (w.adicCompletion L) e
+      (w.adicCompletion L)
+      (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) e) := by
+    rw [← map_pow, hx, Units.coe_map, MonoidHom.coe_ofClass, ← IsScalarTower.algebraMap_apply,
+      ← IsScalarTower.algebraMap_apply]
   exact (normResidueSymbol_eq_one_iff_mem_normGroup_adjoin _ _ hβ).2 <|
     (IntermediateField.val _).normGroup_le_normGroup <|
       (conductorExponent_le_iff _ _).1 (h.conductorExponent_le_exponent v w) hu

@@ -273,14 +273,6 @@ end Symbol
 
 variable {I J : Ideal (𝓞 K)}
 
-omit [IsTotallyComplex K] in
-/-- The largest power of `ℓ` dividing `r(I)` divides `r(q)` for every `q ≠ 0` in `I`. -/
-private theorem pow_localDepthExponent_dvd {q : 𝓞 K} (hqI : q ∈ I) (hq0 : q ≠ 0) (ℓ : ℕ) :
-    ℓ ^ localDepthExponent K I ℓ ∣ localDepthOrder K (span {q}) := by
-  rw [← factorization_localDepthOrder]
-  exact (Nat.ordProj_dvd _ _).trans (localDepthOrder_dvd_of_le (by simpa using hq0)
-    ((span_singleton_le_iff_mem _).2 hqI))
-
 /-- Let `ℓ ^ j` be the largest power of the prime number `ℓ` dividing `r(I)`, and suppose that `K`
 contains more roots of unity of `ℓ`-power order. For some `q ≠ 0` in `I`, every symbol `[b/a]` of
 level `(q)` with `(b / a)_{ℓ ^ j} = 1` is an `ℓ ^ k`-th power for all `k`. -/
@@ -310,7 +302,8 @@ private theorem exists_forall_exists_mennickeGroupOf_eq_pow_of_localDepthExponen
   have hqv' : (ℓ - 1) * multiplicity v.asIdeal (span {q}) <
       v.asIdeal.ramificationIdx ℤ * ((localDepthExponent K I ℓ + 1) * (ℓ - 1) + 1) := by
     rwa [hqv, ← Ideal.count_normalizedFactors_eq_multiplicity]
-  have hdvd := pow_localDepthExponent_dvd hqI hq0 ℓ
+  have hdvd := pow_localDepthExponent_dvd_localDepthOrder_of_le
+    (by simpa using hq0) ((span_singleton_le_iff_mem _).2 hqI) ℓ
   have key := exists_mennickeGroupOf_eq_pow_of_mul_lt hℓ hdvd hPℓ hqv'
   -- Without changing the symbol, `b / q` can be assumed not to lie in `v`.
   obtain ⟨b, hb⟩ := mem_span_singleton.1 p.snd_mem
@@ -347,7 +340,8 @@ private theorem exists_eq_pow_ordProj_of_powerResidueSymbol_eq_one {x : Mennicke
     · obtain ⟨q, hqI, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
       rw [← h]
       exact ⟨q, hqI, hq0, exists_mennickeGroupOf_eq_pow_of_dvd
-        (pow_localDepthExponent_dvd hqI hq0 ℓ)⟩
+        (pow_localDepthExponent_dvd_localDepthOrder_of_le (by simpa using hq0)
+          ((span_singleton_le_iff_mem _).2 hqI) ℓ)⟩
     · have := hroots (Nat.succ_le_of_lt hlt)
       obtain ⟨q, hqI, hq0, h⟩ :=
         exists_forall_exists_mennickeGroupOf_eq_pow_of_localDepthExponent_lt hI hℓ hlt
@@ -356,10 +350,8 @@ private theorem exists_eq_pow_ordProj_of_powerResidueSymbol_eq_one {x : Mennicke
   have hJ : span {q} ≠ ⊥ := by simpa using hq0
   obtain ⟨y, rfl⟩ := ofLE_surjective hle hJ x
   obtain ⟨p, -, rfl⟩ := exists_snd_ne_zero hJ y
-  have hjI : ℓ ^ localDepthExponent K I ℓ ∣ localDepthOrder K I := by
-    rw [← factorization_localDepthOrder]
-    exact Nat.ordProj_dvd _ _
-  have hjJ := pow_localDepthExponent_dvd hqI hq0 ℓ
+  have hjI := pow_localDepthExponent_dvd_localDepthOrder I ℓ
+  have hjJ := pow_localDepthExponent_dvd_localDepthOrder_of_le hJ hle ℓ
   obtain ⟨p', hp'⟩ := h p <| by
     rw [← powerResidueSymbol_of hjJ, ← powerResidueSymbol_ofLE hle hjI hjJ,
       ← rootsOfUnityPowOfDvd_powerResidueSymbol hjI dvd_rfl, hx, map_one]
@@ -495,7 +487,6 @@ theorem specialIdealAlgebraicK1.rootsOfUnityPowOfDvd_rootsOfUnityEquiv (hJI : J 
 
 variable (I) in
 /-- The order of `SK₁(𝓞 K, I)` is the local-depth order `r(I)`. -/
-@[simp]
 theorem specialIdealAlgebraicK1.natCard_eq_localDepthOrder :
     Nat.card (specialIdealAlgebraicK1 I.toTwoSided) = localDepthOrder K I := by
   rw [← Nat.card_congr (mennickeGroupEquiv I).toEquiv, MennickeGroup.natCard_eq_localDepthOrder]

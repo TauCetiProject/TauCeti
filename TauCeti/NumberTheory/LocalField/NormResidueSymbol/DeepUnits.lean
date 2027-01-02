@@ -63,8 +63,8 @@ For `n = p ^ (j + 1)` a power of a prime `p`, the bound on the depth is sharp: i
 * `TauCeti.normResidueSymbol_eq_of_valuation_sub_le`: `(a, b) = (a', b)` for units `a ≡ a'`
   modulo `b`, when `v_K(b) ≥ h`.
 * `TauCeti.exists_normResidueSymbol_ne_one_of_prime` and
-  `TauCeti.exists_normResidueSymbol_prime_pow_ne_one`: in prime-power degree, some unit of any depth
-  below the critical one pairs nontrivially with a unit.
+  `TauCeti.exists_normResidueSymbol_ne_one_of_prime_pow`: in prime-power degree, some unit of
+  any depth below the critical one pairs nontrivially with a unit.
 
 ## References
 
@@ -314,7 +314,7 @@ private theorem exists_le_mul_and_le_add_and_mul_lt {p : ℕ} (hp : p.Prime) {e 
 trivially with the units of depth `h` if `(p - 1) h ≥ v_K(p) ((j + 1) (p - 1) + 1)`. Conversely, if
 `(p - 1) h < v_K(p) ((j + 1) (p - 1) + 1)`, some unit of depth `h` pairs nontrivially with a unit.
 -/
-theorem exists_normResidueSymbol_prime_pow_ne_one {p : ℕ} (hp : p.Prime) (hpK : (p : K) ≠ 0)
+theorem exists_normResidueSymbol_ne_one_of_prime_pow {p : ℕ} (hp : p.Prime) (hpK : (p : K) ≠ 0)
     {j h : ℕ} [NeZero (p ^ (j + 1))] [HasEnoughRootsOfUnity K (p ^ (j + 1))]
     (hh : (p - 1) * h < natCastValuation K p hpK * ((j + 1) * (p - 1) + 1)) :
     ∃ a ∈ unitFiltration K 0, ∃ u ∈ unitFiltration K h,
@@ -336,6 +336,6 @@ theorem exists_normResidueSymbol_prime_pow_ne_one {p : ℕ} (hp : p.Prime) (hpK 
     rw [normResidueSymbol_pow_right] at H
     rw [coe_rootsOfUnityPowOfDvd_apply, (Nat.div_eq_iff_eq_mul_left hp.pos
       (dvd_pow_self p j.succ_ne_zero)).2 (pow_succ p j)]
-    exact congrArg Subtype.val H
+    simpa using congrArg Subtype.val H
 
 end TauCeti

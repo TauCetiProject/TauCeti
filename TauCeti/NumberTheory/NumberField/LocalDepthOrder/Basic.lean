@@ -53,6 +53,7 @@ the shallowest prime above `p`.
   prime above `p` does not divide `I`.
 * `TauCeti.NumberField.factorization_localDepthOrder`: `j(I, p)` is the `p`-adic valuation of
   `r(I)`.
+* `TauCeti.NumberField.pow_localDepthExponent_dvd_localDepthOrder`: `p ^ j(I, p) ∣ r(I)`.
 * `TauCeti.NumberField.localDepthOrder_dvd_torsionOrder`: `r(I) ∣ m`.
 * `TauCeti.NumberField.localDepthOrder_top`: `r(𝓞 F) = 1`.
 * `TauCeti.NumberField.le_span_localDepthOrder`: `I ≤ (r(I))`.
@@ -272,6 +273,12 @@ theorem factorization_localDepthOrder (I : Ideal (𝓞 F)) (p : ℕ) :
     rw [(Nat.prime_of_mem_primeFactors hq).factorization_pow,
       Finsupp.single_eq_of_ne (ne_of_mem_of_not_mem hq hp).symm]
 
+/-- The `p`-part `p ^ j(I, p)` of the local-depth order divides `r(I)`. -/
+theorem pow_localDepthExponent_dvd_localDepthOrder (I : Ideal (𝓞 F)) (p : ℕ) :
+    p ^ localDepthExponent F I p ∣ localDepthOrder F I := by
+  rw [← factorization_localDepthOrder]
+  exact Nat.ordProj_dvd _ _
+
 /-- The local-depth order `r(I)` divides the number `m` of roots of unity of `F`. -/
 theorem localDepthOrder_dvd_torsionOrder (I : Ideal (𝓞 F)) :
     localDepthOrder F I ∣ torsionOrder F :=
@@ -335,6 +342,11 @@ theorem le_span_localDepthOrder (I : Ideal (𝓞 F)) : I ≤ span {(localDepthOr
 theorem localDepthOrder_dvd_of_le (hJ : J ≠ ⊥) (hJI : J ≤ I) :
     localDepthOrder F I ∣ localDepthOrder F J :=
   Finset.prod_dvd_prod_of_dvd _ _ fun p _ ↦ pow_dvd_pow p (localDepthExponent_le_of_le hJ hJI p)
+
+/-- For a nonzero ideal `J ≤ I`, the `p`-part `p ^ j(I, p)` of `r(I)` divides `r(J)`. -/
+theorem pow_localDepthExponent_dvd_localDepthOrder_of_le (hJ : J ≠ ⊥) (hJI : J ≤ I) (p : ℕ) :
+    p ^ localDepthExponent F I p ∣ localDepthOrder F J :=
+  (pow_localDepthExponent_dvd_localDepthOrder I p).trans (localDepthOrder_dvd_of_le hJ hJI)
 
 /-- **The full-depth criterion.** If `ord_P(I) ≥ e(P | p) (ord_p m + 1 / (p - 1))` for every prime
 `p` dividing the number `m` of roots of unity of `F` and every prime `P` above `p`, then the

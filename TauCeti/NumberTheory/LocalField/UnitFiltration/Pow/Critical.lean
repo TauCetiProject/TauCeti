@@ -30,7 +30,7 @@ For `x ∈ 𝓂[K] ^ i` the second-order expansion `(1 + x) ^ p = 1 + p x + x ^ 
 * if `(p - 1) i ≤ e`, then `U(K,i) ^ p ⊆ U(K, p i)`
   (`TauCeti.map_powMonoidHom_unitFiltration_le_mul`), and conversely `z ^ p ∈ U(K, p i)` forces
   `z ∈ U(K,i)` (`TauCeti.comap_powMonoidHom_unitFiltration_mul_of_prime`, which uses the binomial
-  estimate `Valuation.map_pow_sub_one_of_prime_of_lt`);
+  estimate `Valuation.map_pow_sub_one_eq_pow_of_prime_of_lt`);
 * at the critical depth, `p x = θ x π ^ e` and `x ^ p` both lie in `𝓂[K] ^ (p i)` while
   `p x ^ 2 w` lies one step deeper. So if `p = θ π ^ e` for a uniformizer `π` and
   `x = a π ^ i`, the class of `(1 + x) ^ p` in `U(K, p i) / U(K, p i + 1)` has residue coordinate
@@ -128,21 +128,30 @@ theorem pow_mem_unitFiltration_of_natCast_mem (hp : p.Prime) {k i m : ℕ}
     rw [← pow_mul, mul_comm]
     exact pow_le_pow_right_of_le_one hγ hm'
 
+/-- Membership of a `p`-th power in a step of the unit filtration, in terms of a uniformizer. -/
+private theorem pow_mem_unitFiltration_iff_valuation_le (hp : p.Prime) {π : 𝒪[K]}
+    (hπ : Irreducible π) {n : ℕ} {z : Kˣ} :
+    z ^ p ∈ unitFiltration K n ↔ valuation K (z : K) = 1 ∧
+      valuation K ((z : K) ^ p - 1) ≤ valuation K (π : K) ^ n := by
+  simp [mem_unitFiltration_iff_valuation_le hπ, hp.ne_zero]
+
+/-- The depth `p i` is at most the sum of `(p - 1) i` and `i`. -/
+private theorem mul_le_sub_one_mul_add (hp : p.Prime) (i : ℕ) : p * i ≤ (p - 1) * i + i := by
+  rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
+
 /-- If `p ∈ 𝓂[K] ^ ((p - 1) * i)`, a `p`th power belongs to `U(K, p i)` precisely when
 its base belongs to `U(K,i)`. In characteristic `p` this holds at every depth. -/
 theorem comap_powMonoidHom_unitFiltration_mul_of_prime_of_mem (hp : p.Prime) {i : ℕ}
     (hi : (p : 𝒪[K]) ∈ 𝓂[K] ^ ((p - 1) * i)) :
     (unitFiltration K (p * i)).comap (powMonoidHom p) = unitFiltration K i := by
-  have hpi : p * i = (p - 1) * i + i := by rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
   refine le_antisymm (fun z hzp ↦ ?_) fun z hz ↦
-    pow_mem_unitFiltration_of_natCast_mem hp hi hpi.le le_rfl hz
+    pow_mem_unitFiltration_of_natCast_mem hp hi (mul_le_sub_one_mul_add hp i) le_rfl hz
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast, mul_comm, pow_mul] at hi
-  rw [Subgroup.mem_comap, powMonoidHom_apply, mem_unitFiltration_iff_valuation_le hπ,
-    Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff, or_iff_left hp.ne_zero, mul_comm,
-    pow_mul] at hzp
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast, pow_mul'] at hi
+  rw [Subgroup.mem_comap, powMonoidHom_apply, pow_mem_unitFiltration_iff_valuation_le hp hπ,
+    pow_mul'] at hzp
   refine (mem_unitFiltration_iff_valuation_le hπ).2 ⟨hzp.1, not_lt.1 fun hgt ↦ hzp.2.not_gt ?_⟩
-  rw [(valuation K).map_pow_sub_one_of_prime_of_lt hp
+  rw [(valuation K).map_pow_sub_one_eq_pow_of_prime_of_lt hp
     (hi.trans_lt (pow_lt_pow_left₀ hgt zero_le (Nat.sub_ne_zero_of_lt hp.one_lt)))]
   exact pow_lt_pow_left₀ hgt zero_le hp.ne_zero
 
@@ -190,20 +199,19 @@ precisely when its base belongs to `U(K, i + 1)`: the `p`-th power map multiplie
 theorem comap_powMonoidHom_unitFiltration_mul_add_one_of_prime_of_mem (hp : p.Prime) {i : ℕ}
     (hi : (p : 𝒪[K]) ∈ 𝓂[K] ^ ((p - 1) * i + 1)) :
     (unitFiltration K (p * i + 1)).comap (powMonoidHom p) = unitFiltration K (i + 1) := by
-  have hpi : p * i = (p - 1) * i + i := by rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
   refine le_antisymm (fun z hzp ↦ ?_) fun z hz ↦
-    pow_mem_unitFiltration_of_natCast_mem hp hi (by lia) (by nlinarith [hp.one_lt]) hz
+    pow_mem_unitFiltration_of_natCast_mem hp hi
+      (by have := mul_le_sub_one_mul_add hp i; lia) (by nlinarith [hp.one_lt]) hz
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   have hlt {x : K} {n : ℕ} : valuation K x ≤ valuation K (π : K) ^ (n + 1) ↔
       valuation K x < valuation K (π : K) ^ n :=
     (Valuation.integer.integers (valuation K)).valuation_le_pow_succ_iff_lt hπ
-  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast, hlt, mul_comm, pow_mul] at hi
-  rw [Subgroup.mem_comap, powMonoidHom_apply, mem_unitFiltration_iff_valuation_le hπ,
-    Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff, or_iff_left hp.ne_zero, hlt, mul_comm,
-    pow_mul] at hzp
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast, hlt, pow_mul'] at hi
+  rw [Subgroup.mem_comap, powMonoidHom_apply, pow_mem_unitFiltration_iff_valuation_le hp hπ, hlt,
+    pow_mul'] at hzp
   refine (mem_unitFiltration_iff_valuation_le hπ).2 ⟨hzp.1, hlt.2 <| not_le.1 fun hge ↦
     hzp.2.not_ge ?_⟩
-  rw [(valuation K).map_pow_sub_one_of_prime_of_lt hp
+  rw [(valuation K).map_pow_sub_one_eq_pow_of_prime_of_lt hp
     (hi.trans_le (pow_le_pow_left₀ zero_le hge _))]
   exact pow_le_pow_left₀ zero_le hge p
 
