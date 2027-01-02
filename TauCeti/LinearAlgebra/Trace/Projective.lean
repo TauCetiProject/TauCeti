@@ -318,6 +318,17 @@ theorem isNilpotent_projectiveTrace_of_isNilpotent {f : M →ₗ[R] M} (hf : IsN
   rw [← comp_id f, ← hs, ← comp_assoc, projectiveTrace_cyclic, projectiveTrace_eq_trace]
   exact isNilpotent_trace_of_isNilpotent hf'
 
+/-- Over a domain, the trace of the identity of a finite projective module is its `finrank`. -/
+@[simp]
+theorem projectiveTrace_id_eq_finrank [IsDomain R] :
+    projectiveTrace R M LinearMap.id = finrank R M := by
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  apply FaithfulSMul.algebraMap_injective R (FractionRing R)
+  rw [← projectiveTrace_baseChange, baseChange_id, projectiveTrace_eq_trace, trace_id, map_natCast,
+    IsFractionRing.finrank_right_eq R,
+    IsLocalizedModule.finrank_eq (nonZeroDivisors R) (TensorProduct.mk R (FractionRing R) M 1)
+      le_rfl]
+
 end CommRingAddCommMonoid
 
 section CommRing
@@ -334,14 +345,6 @@ theorem algebraMap_projectiveTrace_id (p : PrimeSpectrum R) :
     free_of_flat_of_isLocalRing
   rw [← projectiveTrace_baseChange, baseChange_id, projectiveTrace_eq_trace, trace_id,
     rankAtStalk_eq_finrank_tensorProduct]
-
-/-- Over a domain, the trace of the identity of a finite projective module is its `finrank`. -/
-theorem projectiveTrace_id_eq_finrank [IsDomain R] :
-    projectiveTrace R M LinearMap.id = finrank R M := by
-  apply FaithfulSMul.algebraMap_injective R (FractionRing R)
-  rw [← projectiveTrace_baseChange, baseChange_id, projectiveTrace_eq_trace, trace_id, map_natCast,
-    IsFractionRing.finrank_right_eq R,
-    IsLocalizedModule.finrank_eq (nonZeroDivisors R) (TensorProduct.mk R (FractionRing R) M 1) le_rfl]
 
 end CommRing
 

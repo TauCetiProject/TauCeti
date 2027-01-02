@@ -97,10 +97,10 @@ section Eigenspace
 variable {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
   {ρ : Representation k (GL (Fin 2) F) V} {η : GL (Fin 2) F →* kˣ}
 
-/-- Let `ε` be a character of `GL₂(F)` which is trivial on the Iwahori subgroup `I`, and let `w_ϖ` be
-the Atkin–Lehner element of a uniformizer. Then, for every character `η` of `GL₂(F)`, the vectors on
-which the extended Iwahori subgroup acts through `ε η` are the vectors of the twist `ρ ⊗ η⁻¹` which
-are fixed by `I` and on which `w_ϖ` acts by `ε(w_ϖ)`. -/
+/-- Let `ε` be a character of `GL₂(F)` which is trivial on the Iwahori subgroup `I`, and let `w_ϖ`
+be the Atkin–Lehner element of a uniformizer. Then, for every character `η` of `GL₂(F)`, the vectors
+on which the extended Iwahori subgroup acts through `ε η` are the vectors of the twist `ρ ⊗ η⁻¹`
+which are fixed by `I` and on which `w_ϖ` acts by `ε(w_ϖ)`. -/
 theorem charEigenspace_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
     {ε : GL (Fin 2) F →* kˣ} (hε : 𝓘 ≤ ε.ker) :
     charEigenspace (ρ.comp (extendedIwahori F).subtype) ((ε * η).domRestrict (extendedIwahori F)) =

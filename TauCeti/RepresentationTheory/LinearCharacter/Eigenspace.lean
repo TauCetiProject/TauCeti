@@ -405,7 +405,8 @@ theorem charEigenspace_eq_invariants_charTwist :
 /-- For a homomorphism `f : H → G`, for instance the inclusion of a subgroup, the eigensubmodule of
 the restrictions of `ρ` and `χ` along `f` is the space of `H`-invariants of the twist of `ρ` by
 `χ⁻¹`. -/
-theorem charEigenspace_comp_eq_invariants_charTwist {H : Type*} [Group H] (f : H →* G) :
+theorem charEigenspace_comp_eq_invariants_charTwist {G H : Type*} [Monoid G] [Group H]
+    (ρ : Representation k G V) (χ : G →* kˣ) (f : H →* G) :
     charEigenspace (ρ.comp f) (χ.comp f) = invariants ((charTwist χ⁻¹ ρ).comp f) := by
   rw [charEigenspace_eq_invariants_charTwist, charTwist_comp, MonoidHom.inv_comp]
 
