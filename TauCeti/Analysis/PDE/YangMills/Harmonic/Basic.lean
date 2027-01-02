@@ -271,7 +271,7 @@ theorem isHarmonicYangMills_iff_forall_sum_setIntegral (hd : 3 ≤ finrank ℝ E
   · -- Test the equation with the one-form `η ⊗ e k`.
     rintro ⟨-, h⟩ k η
     classical
-    obtain ⟨φ, hφ, hdφ⟩ := TestFunction.exists_orthonormalBasis_component le_top e k η
+    obtain ⟨φ, hφ, hdφ⟩ := TestFunction.exists_apply_orthonormalBasis_eq_ite le_top e k η
     have h0 := h φ
     rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum e,
       Finset.sum_eq_single k] at h0

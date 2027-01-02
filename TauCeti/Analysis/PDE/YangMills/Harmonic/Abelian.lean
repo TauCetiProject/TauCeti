@@ -94,7 +94,7 @@ private theorem sum_integral_fderiv_smul_eq_zero (h : S.IsHarmonicYangMills Ω A
   simp only [Pi.sub_apply] at hint
   refine ext_inner_left ℝ fun X => ?_
   -- Test the equation with the one-form `η ⟪e k, ·⟫ X`.
-  obtain ⟨φ, -, hφ⟩ := TestFunction.exists_orthonormalBasis_component le_top e k
+  obtain ⟨φ, -, hφ⟩ := TestFunction.exists_apply_orthonormalBasis_eq_ite le_top e k
     (TestFunction.postcompCLM (𝕜 := ℝ) (ContinuousLinearMap.toSpanSingleton ℝ X) η)
   simp only [TestFunction.fderiv_postcompCLM_apply le_top,
     ContinuousLinearMap.toSpanSingleton_apply] at hφ

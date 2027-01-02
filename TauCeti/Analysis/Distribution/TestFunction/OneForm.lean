@@ -19,8 +19,8 @@ components.
 
 ## Main results
 
-* `TestFunction.exists_orthonormalBasis_component`: the test one-form `η ⊗ e k`, with the components
-  of its values and of its derivative.
+* `TestFunction.exists_apply_orthonormalBasis_eq_ite`: the test one-form `η ⊗ e k`, with the
+  components of its values and of its derivative.
 -/
 
 public section
@@ -35,7 +35,7 @@ variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Norm
 
 /-- **Test one-forms with a single component.** For an orthonormal basis `e` and a test function `η`
 there is a test one-form, `η ⊗ e k`, whose only component in the basis `e` is the `k`-th, `η`. -/
-theorem exists_orthonormalBasis_component (hn : 1 ≤ n) (e : OrthonormalBasis ι ℝ E) (k : ι)
+theorem exists_apply_orthonormalBasis_eq_ite (hn : 1 ≤ n) (e : OrthonormalBasis ι ℝ E) (k : ι)
     (η : 𝓓^{n}(Ω, F)) :
     ∃ φ : 𝓓^{n}(Ω, E →L[ℝ] F), (∀ x j, φ x (e j) = if k = j then η x else 0) ∧
       ∀ x v j, fderiv ℝ (φ : E → E →L[ℝ] F) x v (e j) =

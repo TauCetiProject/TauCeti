@@ -9,10 +9,10 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.PDE.Ellipticity.RadialCoefficient
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
+import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -125,7 +125,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set TopologicalSpace LineDeriv
+open MeasureTheory Metric Set TopologicalSpace
 open scoped NNReal ENNReal Topology InnerProductSpace Distributions Matrix Gradient
 
 namespace TauCeti
@@ -517,16 +517,9 @@ private theorem integral_lineDeriv_smul_radialCoordGradient_comm (hμ0 : 0 < μ)
       ∫ x, lineDeriv ℝ (φ : EuclideanSpace ℝ (Fin (n + 2)) → ℝ) x
         (EuclideanSpace.single i (1 : ℝ)) • radialCoordGradient μ i x 0 := by
   have hψ := hasWeakFDerivOn_radialCoord hμ0 i Ω
-  have h1 := HasWeakLineDerivOn.integral_lineDeriv_smul_eq_neg_integral_smul
-    (hψ.hasWeakLineDerivOn (EuclideanSpace.single i (1 : ℝ)))
-    (∂_{EuclideanSpace.single (0 : Fin (n + 2)) (1 : ℝ)} φ)
-  have h0 := HasWeakLineDerivOn.integral_lineDeriv_smul_eq_neg_integral_smul
-    (hψ.hasWeakLineDerivOn (EuclideanSpace.single (0 : Fin (n + 2)) (1 : ℝ)))
-    (∂_{EuclideanSpace.single i (1 : ℝ)} φ)
-  simp only [TestFunction.lineDeriv_lineDerivOp_comm φ
-    (EuclideanSpace.single (0 : Fin (n + 2)) (1 : ℝ)) (EuclideanSpace.single i (1 : ℝ))] at h1
-  rw [h0] at h1
-  simpa [TestFunction.lineDerivOp_apply, EuclideanSpace.inner_single_right] using h1.symm
+  simpa [EuclideanSpace.inner_single_right] using
+    (hψ.hasWeakLineDerivOn (EuclideanSpace.single i (1 : ℝ))).integral_lineDeriv_smul_comm
+      (hψ.hasWeakLineDerivOn (EuclideanSpace.single 0 (1 : ℝ))) φ
 
 /-- The weak equation for Meyers' solution against a test function: by the pointwise identity
 `a ∇R₀ = μ / (n + 1) div W` for an antisymmetric `W`, the energy form is
