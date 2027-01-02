@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Geometry.Manifold.Boundary.Invariance
+import TauCeti.Topology.Homotopy.Homotopic.Path
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -438,10 +439,8 @@ theorem exists_homotopic_map_subtypeVal_interior {x y : I.interior M} (γ : Path
   have hδ : ∀ t, δ t ∈ I.interior M := fun t ↦ hf (mem_range_self t)
   refine ⟨δ.codRestrict hδ, ?_⟩
   rw [Path.map_codRestrict]
-  refine (Path.homotopic_of_continuous_square (fun q ↦ F (q.1, γ q.2)) (by fun_prop)
-    (fun s ↦ by simp) (fun s ↦ by simp [δ]) (fun t ↦ ?_) (fun t ↦ ?_)).symm
-  · simpa using F.eq_fst t (x := (x : M)) (by simp)
-  · simpa using F.eq_fst t (x := (y : M)) (by simp)
+  simpa only [ContinuousMap.coe_id, Path.map_id] using
+    (γ.homotopic_map_of_homotopicRel ⟨F⟩ (by simp) (by simp)).symm
 
 /-- **Paths in the interior are homotopic in the interior exactly when they are homotopic in `M`.**
 In a Hausdorff charted space modelled with corners on a finite-dimensional real space, two paths
