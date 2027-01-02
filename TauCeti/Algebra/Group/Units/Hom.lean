@@ -33,8 +33,8 @@ unit.
 * `TauCeti.val_inv_notMem_range_of_forall_isUnit`, `Function.Injective.val_inv_notMem_range`: if
   only units are sent to `1`, in particular if the homomorphism is injective, and a nonunit has a
   unit `v` as its image, then `v⁻¹` is not in the range.
-* `TauCeti.le_of_val_zpow_mul_map_eq`: the comparison of exponents, for a unit `v` in the range whose
-  inverse is not in the range.
+* `TauCeti.le_of_val_zpow_mul_map_eq`: the comparison of exponents, for a unit `v` in the range
+  whose inverse is not in the range.
 * `Function.Injective.eq_zero_of_map_eq_val_zpow`: a power `v ^ n` of the image `v` of a nonunit is
   the image of a unit only for `n = 0`, if the homomorphism is injective.
 -/

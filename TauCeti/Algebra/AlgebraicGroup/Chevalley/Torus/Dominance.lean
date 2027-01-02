@@ -177,7 +177,7 @@ theorem exists_nsmul_eq_sum_zsmul_coordinateWeight {χ : Fin t.rank → ℤ}
   let P := D.rootDatum
   let ω (j : Fin D.dim) : D.weightLattice := ⟨D.weight j, D.weight_mem_weightLattice j⟩
   have hω : AddSubgroup.closure (Set.range ω) = ⊤ := by
-    rw [← Submodule.span_int_eq_addSubgroupClosure, D.span_range_weight_eq_top,
+    rw [← Submodule.span_int_eq_addSubgroupClosure, D.span_range_mk_weight_eq_top,
       Submodule.top_toAddSubgroup]
   have hx : ∀ i ∈ Set.range (t.simpleIndex ht),
       0 ≤ P.coroot' i (D.weightLatticeBasis.equivFun.symm χ) := by

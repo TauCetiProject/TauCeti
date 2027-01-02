@@ -207,7 +207,7 @@ theorem coordinateWeight_eq_of_coe_weightLatticeBasis
   exact D.weightLatticeBasis_repr_of_coe_weightLatticeBasis hb _ i
 
 /-- The weights, as elements of the weight lattice, span it. -/
-theorem span_range_weight_eq_top : Submodule.span ℤ (Set.range fun j ↦
+theorem span_range_mk_weight_eq_top : Submodule.span ℤ (Set.range fun j ↦
     (⟨D.weight j, D.weight_mem_weightLattice j⟩ : D.weightLattice)) = ⊤ := by
   convert Submodule.span_span_coe_preimage (R := ℤ) (s := Set.range D.weight)
   ext μ
@@ -220,7 +220,7 @@ theorem span_range_coordinateWeight_eq_top :
   have h : D.coordinateWeight = D.weightLatticeBasis.equivFun ∘ fun j ↦
       (⟨D.weight j, D.weight_mem_weightLattice j⟩ : D.weightLattice) :=
     funext fun _ ↦ (D.weightLatticeBasis.equivFun_apply _).symm
-  rw [h, Set.range_comp, Submodule.span_image_linearEquiv, span_range_weight_eq_top,
+  rw [h, Set.range_comp, Submodule.span_image_linearEquiv, span_range_mk_weight_eq_top,
     Submodule.map_top, LinearEquiv.range]
 
 /-! ## The roots in the weight lattice -/
