@@ -12,16 +12,18 @@ public import Mathlib.MeasureTheory.VectorMeasure.Operations
 
 The evaluation lemma for `MeasureTheory.VectorMeasure.mapRangeL`, the vector measure obtained by
 applying a continuous linear map to the values of a vector measure, together with same-set
-idempotence of `MeasureTheory.VectorMeasure.restrict` and the fact that a restriction to a
-set is pushed forward from the subtype. A vector measure all of whose values lie in
-a submodule is also a vector measure with values in that submodule
-(`MeasureTheory.VectorMeasure.codRestrict`); this is how a vector measure with separable range is
-regarded as a measure in a separable space.
+idempotence of `MeasureTheory.VectorMeasure.restrict`, its commutation with maps applied to the
+values, and the fact that a restriction to a set is pushed forward from the subtype. A vector
+measure all of whose values lie in a submodule is also a vector measure with values in that
+submodule (`MeasureTheory.VectorMeasure.codRestrict`); this is how a vector measure with separable
+range is regarded as a measure in a separable space.
 
 ## Main declarations
 
 * `MeasureTheory.VectorMeasure.mapRangeL_apply`: `mapRangeL f v s = f (v s)`.
 * `MeasureTheory.VectorMeasure.restrict_idem`: `(v.restrict s).restrict s = v.restrict s`.
+* `MeasureTheory.VectorMeasure.restrict_mapRange`: restricting commutes with applying a continuous
+  additive map to the values.
 * `MeasureTheory.VectorMeasure.exists_map_subtypeVal_eq_restrict`: the restriction
   `v.restrict s` is the push-forward of a vector measure on the subtype `s`.
 * `MeasureTheory.VectorMeasure.apply_eq_apply_image_of_map_eq_restrict`: if `ν.map e` is the
@@ -101,6 +103,17 @@ theorem mapRangeL_apply (f : M →L[R] N) (v : VectorMeasure α M) (s : Set α) 
   rfl
 
 end
+
+/-- Applying a continuous additive map to the values of a vector measure commutes with restricting
+it. -/
+theorem restrict_mapRange {α M N : Type*} [MeasurableSpace α] [AddCommMonoid M]
+    [TopologicalSpace M] [AddCommMonoid N] [TopologicalSpace N] (v : VectorMeasure α M) (f : M →+ N)
+    (hf : Continuous f) (s : Set α) :
+    (v.mapRange f hf).restrict s = (v.restrict s).mapRange f hf := by
+  by_cases hs : MeasurableSet s
+  · ext t ht
+    simp [restrict_apply _ hs ht]
+  · simp [restrict_not_measurable _ hs]
 
 section CodRestrict
 
