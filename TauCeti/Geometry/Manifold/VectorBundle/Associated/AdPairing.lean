@@ -29,7 +29,7 @@ operation, so it also acts on sections which are not smooth.
 * `TauCeti.AssociatedBundle.adPairing_val_apply`: `κ(a ∧ b)` is the pointwise wedge of the sections
   of `a` and `b`.
 * `TauCeti.AssociatedBundle.mapCoeffSection_adPairingSection_apply`: for a symmetric `κ`, the
-  pairing `κ(c, ξ)` of a two-form and a zero-form is the fibrewise pairing of their sections.
+  pairing `κ(c, ξ)` of a `k`-form and a zero-form is the fibrewise pairing of their sections.
 
 ## References
 
@@ -99,21 +99,21 @@ theorem _root_.TauCeti.AssociatedBundle.adPairing_val_apply [FiniteDimensional �
   rw [hu, SmoothBundleForm.wedgeOneSection_apply_apply]
   exact adPairing_apply_one_one hκ a b x (u 0) (u 1)
 
-/-- The pairing `κ(c, ξ)` of a tensorial two-form `c` and a tensorial zero-form `ξ`, for a
-symmetric `κ`, is the fibrewise pairing of the corresponding sections of `Λ² T*B ⊗ ad(P)` and
+/-- The pairing `κ(c, ξ)` of a tensorial `k`-form `c` and a tensorial zero-form `ξ`, for a
+symmetric `κ`, is the fibrewise pairing of the corresponding sections of `Λᵏ T*B ⊗ ad(P)` and
 `ad(P)`. -/
 theorem _root_.TauCeti.AssociatedBundle.mapCoeffSection_adPairingSection_apply
     [FiniteDimensional ℝ EB] [T2Space B]
     [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
-    (hκs : ∀ u v, κ u v = κ v u) (c : adTensorialForms G P IB IG 2)
+    (hκs : ∀ u v, κ u v = κ v u) {k : ℕ} (c : adTensorialForms G P IB IG k)
     (ξ : adTensorialForms G P IB IG 0) (x : B) :
-    SmoothBundleForm.mapCoeffSection 2 (adPairingSection P IB κ hκ) x
+    SmoothBundleForm.mapCoeffSection k (adPairingSection P IB κ hκ) x
         (adTensorialZeroFormsEquivSection ξ x)
-        ((adTensorialFormsEquivAdjointBundleForms G P IB IG 2 c).toContMDiffSection x) =
+        ((adTensorialFormsEquivAdjointBundleForms G P IB IG k c).toContMDiffSection x) =
       (adPairing κ hκ c ξ).val x := by
   refine ContinuousAlternatingMap.ext fun w ↦ ?_
   obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
-  obtain ⟨v, hv⟩ : ∃ v : Fin 2 → TangentSpace (IB.prod IG)
+  obtain ⟨v, hv⟩ : ∃ v : Fin k → TangentSpace (IB.prod IG)
       (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩),
       (fun i ↦ mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) _ (v i)) = w := by
     choose v hv using fun i ↦

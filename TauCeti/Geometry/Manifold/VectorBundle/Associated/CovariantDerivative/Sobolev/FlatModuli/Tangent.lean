@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.FlatModuli.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Exterior
-import TauCeti.Geometry.Lie.Subgroup.Conjugate
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient
@@ -96,35 +94,6 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 section GaugeFixing
 
-omit [IsIsometricSMul G (AdjointModule IG G)] [IG.Boundaryless] [CompactSpace M] [T2Space M]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P)
-    𝓘(ℝ, CoordinateSpace n)] in
-/-- If the stabilizer of `Θ` is contained in the stabilizer of `Θ'` and their values at a point are
-conjugate in the compact group `G`, then they are equal. -/
-private theorem gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj
-    [CompactSpace G] [PreconnectedSpace M]
-    {Θ Θ' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hΘ' : IsConnectionForm Θ') (h : gaugeStabilizer Θ ≤ gaugeStabilizer Θ')
-    {y₀ : ManifoldTotalSpace G P} {g : G}
-    (hg : (evalGaugeStabilizer Θ y₀).range =
-      (evalGaugeStabilizer Θ' y₀).range.map (MulAut.conj g).toMonoidHom) :
-    gaugeStabilizer Θ = gaugeStabilizer Θ' := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have hle : (evalGaugeStabilizer Θ y₀).range ≤ (evalGaugeStabilizer Θ' y₀).range := by
-    rintro _ ⟨u, rfl⟩
-    exact ⟨⟨u, h u.property⟩, by simp⟩
-  have hK : IsCompact ((evalGaugeStabilizer Θ' y₀).range : Set G) := by
-    rw [hΘ'.range_evalGaugeStabilizer]
-    exact (Set.isClosed_centralizer _).isCompact
-  have heq := Lie.eq_of_le_of_map_conj_eq_map_conj (I := IG) hK hle (g := 1) (g' := g)
-    (by simpa [MulAut.one_def] using hg)
-  refine le_antisymm h fun u hu ↦ ?_
-  obtain ⟨v, hv⟩ := heq.ge ⟨⟨u, hu⟩, rfl⟩
-  have huv : (v : gaugeGroup G P I₀ IG) = u :=
-    hΘ'.eq_of_mem_gaugeStabilizer_of_apply_eq (h v.property) hu (x₀ := y₀) (by simpa using hv)
-  exact huv ▸ v.property
-
 variable
   {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
   (hΘ : IsConnectionForm Θ)
@@ -161,7 +130,7 @@ private theorem exists_mem_nhds_forall_eq_of_mem_orbit [CompactSpace G] [Preconn
     exists_mem_nhds_forall_gaugeStabilizer_add_eq_and_mem_orbit_iff (P := P) hΘ B hs
   refine ⟨U, hU, fun η η' hη hη₀ hη' hη₀' ⟨g, hg⟩ horb ↦ ?_⟩
   obtain ⟨hstab, h'⟩ := h η hη hη₀
-  have heq := gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj hΘ
+  have heq := hΘ.gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj
     (hstab.trans_le inf_le_left) hg
   obtain ⟨u, hu⟩ := ((h' η' hη' hη₀').1).1 horb
   have hu' : u.val ∈ gaugeStabilizer η.val :=

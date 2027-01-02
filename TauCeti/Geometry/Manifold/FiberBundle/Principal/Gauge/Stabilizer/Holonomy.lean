@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Evaluation
+import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
@@ -45,6 +46,9 @@ Lie algebra, is in
   `A` based at `x₀`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`: evaluation at `x₀`
   is an isomorphism of the stabilizer of `A` onto that centralizer.
+* `gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj`, in the namespace
+  `TauCeti.PrincipalBundle.IsConnectionForm`: for compact `G`, a stabilizer which is contained in
+  the stabilizer of a connection form and has conjugate values at `x₀` is equal to it.
 
 ## References
 
@@ -140,6 +144,36 @@ theorem gaugeStabilizerEquivCentralizer_symm_apply_apply (hA : IsConnectionForm 
     (((hA.gaugeStabilizerEquivCentralizer x₀).symm g : gaugeGroup G P IB IG) :
       ManifoldTotalSpace G P → G) x₀ = g := by
   rw [← gaugeStabilizerEquivCentralizer_apply hA, MulEquiv.apply_symm_apply]
+
+omit [CompleteSpace EG] in
+/-- **The stabilizer of a connection is not conjugate to a smaller stabilizer.** Let `G` be compact,
+let `A'` be a connection form, and let `A` be a one-form whose stabilizer is contained in the
+stabilizer of `A'`. If the values at `x₀` of the two stabilizers are conjugate in `G`, then the
+stabilizers are equal, because a compact subgroup of `G` is not conjugate to a proper subgroup of
+itself. -/
+theorem gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj [CompactSpace G]
+    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA' : IsConnectionForm A')
+    (h : gaugeStabilizer A ≤ gaugeStabilizer A') {x₀ : ManifoldTotalSpace G P} {g : G}
+    (hg : (evalGaugeStabilizer A x₀).range =
+      (evalGaugeStabilizer A' x₀).range.map (MulAut.conj g).toMonoidHom) :
+    gaugeStabilizer A = gaugeStabilizer A' := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ EG := .of_locallyCompact_manifold (M := G) IG
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have hle : (evalGaugeStabilizer A x₀).range ≤ (evalGaugeStabilizer A' x₀).range := by
+    rintro _ ⟨u, rfl⟩
+    exact ⟨⟨u, h u.property⟩, by simp⟩
+  have hK : IsCompact ((evalGaugeStabilizer A' x₀).range : Set G) := by
+    rw [hA'.range_evalGaugeStabilizer]
+    exact (Set.isClosed_centralizer _).isCompact
+  have heq := Lie.eq_of_le_of_map_conj_eq_map_conj (I := IG) hK hle (g := 1) (g' := g)
+    (by simpa [MulAut.one_def] using hg)
+  refine le_antisymm h fun u hu ↦ ?_
+  obtain ⟨v, hv⟩ := heq.ge ⟨⟨u, hu⟩, rfl⟩
+  have huv : (v : gaugeGroup G P IB IG) = u :=
+    hA'.eq_of_mem_gaugeStabilizer_of_apply_eq (h v.property) hu (x₀ := x₀) (by simpa using hv)
+  exact huv ▸ v.property
 
 end IsConnectionForm
 

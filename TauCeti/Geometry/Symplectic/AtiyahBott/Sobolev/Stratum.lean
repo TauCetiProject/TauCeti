@@ -145,8 +145,10 @@ private theorem exists_hasMFDerivAt_smul (g : sobolevGaugeTransformationGroup h�
   obtain ⟨Lg, hLg, hΩ⟩ := exists_forall_apply_eq_add_and_sobolevAtiyahBottForm_eq hκ o hΘ A B hs
     g.property
   -- `g` is the affine map `a ↦ Lg a + g 0`.
-  exact ⟨Lg ∘L L, ((Lg.hasFDerivAt.add_const _).congr_of_eventuallyEq
-    (.of_forall hLg)).hasMFDerivAt.comp x₀ hL, fun v w ↦ hΩ _ _⟩
+  have hg : (fun x ↦ (g • a x).val) = fun x ↦ Lg (a x).val + g.val 0 :=
+    funext fun x ↦ by rw [coe_smul_weaklyFlatConnections, hLg]
+  rw [hg]
+  exact ⟨Lg ∘L L, (Lg.hasFDerivAt.add_const _).hasMFDerivAt.comp x₀ hL, fun v w ↦ hΩ _ _⟩
 
 /-- Two weakly flat connections in the same class are moved to one smooth connection by gauge
 transformations. -/

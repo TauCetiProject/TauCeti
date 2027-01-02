@@ -240,9 +240,7 @@ theorem exists_forall_apply_eq_add_and_sobolevAtiyahBottForm_eq
     · intro a b
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hLΩ, hLΩ']
     intro a
-    rw [ContinuousLinearMap.comp_apply]
-    have h₁ : g (h a) = L (L' a) + (L (h 0) + g 0) := by
-      rw [hL (h a), hL' a, ContinuousLinearMap.map_add, add_assoc]
-    exact h₁.trans (congrArg (L (L' a) + ·) (hL (h 0)).symm)
+    rw [Homeomorph.mul_apply, Homeomorph.mul_apply, ContinuousLinearMap.comp_apply, hL (h a),
+      hL' a, ContinuousLinearMap.map_add, add_assoc, ← hL (h 0)]
 
 end TauCeti.AssociatedBundle
