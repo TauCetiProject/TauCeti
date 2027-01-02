@@ -441,7 +441,9 @@ theorem conjNormalMap_naturality {B : Rep k G} (f : A ⟶ B) (g : G) (n : ℕ) :
     conjNormalMap N A g n ≫ map (MonoidHom.id N) ((resFunctor N.subtype).map f) n =
       map (MonoidHom.id N) ((resFunctor N.subtype).map f) n ≫ conjNormalMap N B g n := by
   rw [conjNormalMap_def, conjNormalMap_def, ← map_comp, ← map_comp]
-  exact map_congr rfl (congrArg (·.hom.toLinearMap) (conjNormalCoeff_naturality (N := N) f g)) n
+  refine map_congr rfl ?_ n
+  have h := congrArg (·.hom.toLinearMap) (conjNormalCoeff_naturality (N := N) f g)
+  simpa only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap] using h
 
 /-- The coefficient morphisms of conjugation by `g`, as a morphism from the restriction of a short
 complex to `N` to its pullback along `n ↦ g n g⁻¹`. -/
@@ -510,8 +512,8 @@ noncomputable def quotientConjNormalFunctor (n : ℕ) : Rep k G ⥤ Rep k (G ⧸
     ⟨(map (MonoidHom.id N) ((resFunctor N.subtype).map f) n).hom, fun q ↦ by
       induction q using QuotientGroup.induction_on with | H g => ?_
       rw [quotientConjNormalRepresentation_mk, quotientConjNormalRepresentation_mk,
-        conjNormalRepresentation_apply, conjNormalRepresentation_apply]
-      exact congrArg ModuleCat.Hom.hom (conjNormalMap_naturality N f g n)⟩
+        conjNormalRepresentation_apply, conjNormalRepresentation_apply, ← ModuleCat.hom_comp,
+        ← ModuleCat.hom_comp, conjNormalMap_naturality]⟩
   map_id A := by
     have h : map (MonoidHom.id N) ((resFunctor N.subtype).map (𝟙 A)) n = 𝟙 _ := by
       rw [CategoryTheory.Functor.map_id, groupHomology.map_id]

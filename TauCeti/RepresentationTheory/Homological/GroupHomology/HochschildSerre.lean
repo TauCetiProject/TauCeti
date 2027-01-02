@@ -140,12 +140,13 @@ lemma hochschildSerreComplex_map_f {A B : Rep.{u} k G} (f : A ⟶ B) (p : ℕ) :
       (quotientToCoinvariantsFunctor k N).map (f ▷ P.X p) :=
   (rfl)
 
-/-- If the terms of `P` are projective, then those of the Hochschild–Serre complex `(A ⊗ P)_N` are
+/-- If the term `P_p` is projective, then the term `(A ⊗ P_p)_N` of the Hochschild–Serre complex is
 acyclic for the homology of `G ⧸ N`. -/
-theorem isZero_groupHomology_succ_hochschildSerreComplex_obj_X [∀ p, Projective (P.X p)]
-    (A : Rep.{u} k G) (p q : ℕ) :
-    IsZero (groupHomology (((hochschildSerreComplex N P).obj A).X p) (q + 1)) :=
-  isZero_quotientToCoinvariants_tensor_succ N A (P.X p) q
+theorem isZero_groupHomology_succ_hochschildSerreComplex_obj_X (A : Rep.{u} k G) (p : ℕ)
+    [Projective (P.X p)] (q : ℕ) :
+    IsZero (groupHomology (((hochschildSerreComplex N P).obj A).X p) (q + 1)) := by
+  rw [hochschildSerreComplex_obj_X]
+  exact isZero_quotientToCoinvariants_tensor_succ N A (P.X p) q
 
 /-- The coinvariants of `G ⧸ N` on the Hochschild–Serre complex `(A ⊗ P)_N` are the coinvariants
 `(A ⊗ P)_G`. -/
@@ -200,7 +201,7 @@ def groupHyperhomologyHochschildSerreComplexIso (n : ℕ) :
     ((hochschildSerreComplex N P.complex).obj A).groupHyperhomology n ≅ groupHomology A n :=
   have := P.projective
   have := isIso_groupHyperhomologyToCoinvariants_of_isZero _
-    (isZero_groupHomology_succ_hochschildSerreComplex_obj_X N P.complex A) n
+    (fun p q ↦ isZero_groupHomology_succ_hochschildSerreComplex_obj_X N P.complex A p q) n
   asIso (((hochschildSerreComplex N P.complex).obj A).groupHyperhomologyToCoinvariants n) ≪≫
     homologyMapIso (coinvariantsHochschildSerreComplexIso N P.complex A) n ≪≫
       (groupHomologyIso A n P).symm
@@ -236,6 +237,9 @@ section Homology
 
 variable (P : ProjectiveResolution (Rep.trivial k G k)) (A : Rep.{u} k G)
 
+-- The terms and differentials of the restricted resolution are by definition the restrictions of
+-- `P.complex.X p` and `P.complex.d p p'`, to which `conjNormalCoeff` and its naturality apply. The
+-- evaluation lemma below uses this too.
 /-- Translation by `g` on a resolution `P` of the trivial representation of `G`, as a chain map from
 the restriction of `P` to `N` to its restriction along conjugation by `g`. -/
 private def conjNormalCoeffChainMap (g : G) :

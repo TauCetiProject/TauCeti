@@ -80,6 +80,7 @@ theorem isIso_coinfNatTrans_app_zero (S : Subgroup G) [S.Normal] (A : Rep k G) :
   have hL : (toCoinvariantsMkQ A S).toModuleCatHom ≫
       (coinvariantsMk k (G ⧸ S)).app (A.quotientToCoinvariants S) ≫ ModuleCat.ofHom L =
       (coinvariantsMk k G).app A :=
+    -- On `a` the two sides are by definition the image of `⟦⟦a⟧⟧` under `L` and `⟦a⟧`.
     ModuleCat.hom_ext (LinearMap.ext (Coinvariants.quotientToCoinvariantsEquiv_mk_mk A.ρ S))
   have h : H0π A ≫ (coinfNatTrans k S 0).app A =
       (Rep.toCoinvariantsMkQ A S).toModuleCatHom ≫ H0π (A.quotientToCoinvariants S) :=
