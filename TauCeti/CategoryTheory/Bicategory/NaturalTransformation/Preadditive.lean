@@ -114,13 +114,14 @@ instance additive_evaluation {a : B} (x : F.obj a) : (evaluation G x).Additive w
 /-- Precomposition with a strong transformation is additive. -/
 instance additive_precomp (θ : E ⟶ F) : (precomp G θ).Additive where
   map_add {_ _ m n} := by
-    ext a x
-    have h₁ := (congrArg (fun t ↦ t.app ((θ.app a).toFunctor.obj x))
-      (add_as_app_toNatTrans m n a)).trans (NatTrans.app_add _ _ _)
-    have h₂ := (congrArg (fun t ↦ t.app x)
-      (add_as_app_toNatTrans (θ ◁ m) (θ ◁ n) a)).trans (NatTrans.app_add _ _ _)
-    -- The components of `θ ◁ m` are those of `m` at the images under `θ` by definition.
-    exact h₁.trans h₂.symm
+    have h : θ ◁ (m + n) = θ ◁ m + θ ◁ n := by
+      ext a x
+      rw [add_as_app_toNatTrans, NatTrans.app_add]
+      simp only [whiskerLeft_as_app, Cat.whiskerLeft_app, add_as_app_toNatTrans, NatTrans.app_add]
+      -- defeq: the two sums are formed between `(θ ≫ η)_x` and `η_{θ x}`, which agree.
+      rfl
+    rw [precomp_map, precomp_map, precomp_map]
+    exact h
 
 variable {η θ : F ⟶ G}
 

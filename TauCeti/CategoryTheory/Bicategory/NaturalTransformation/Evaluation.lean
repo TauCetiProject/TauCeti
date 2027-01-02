@@ -29,6 +29,7 @@ In the namespace `CategoryTheory.Pseudofunctor.StrongTrans`:
 * `evaluationCongr` and `evaluationMapIso`: evaluation at isomorphic objects, and at the image of an
   object under a `1`-morphism of `B`.
 * `jointlyFaithful_evaluation`: a modification is determined by its values.
+* `epi_of_forall_epi_app`: a modification is an epimorphism if its values are.
 * `precomp_comp_evaluation`: evaluation after precomposition with a strong transformation.
 -/
 
@@ -112,6 +113,15 @@ lemma jointlyFaithful_evaluation :
     ext a x
     simp only [evaluation_map] at h
     exact h ⟨a, x⟩
+
+variable {G} in
+/-- A modification between strong transformations into `Cat` is an epimorphism if its values are. -/
+theorem epi_of_forall_epi_app {η θ : F ⟶ G} (m : η ⟶ θ)
+    (h : ∀ (a : B) (x : F.obj a), Epi ((m.as.app a).toNatTrans.app x)) : Epi m :=
+  have (i : Σ a, F.obj a) : Epi ((evaluation G i.2).map m) := by
+    rw [evaluation_map]
+    exact h i.1 i.2
+  (jointlyFaithful_evaluation F G).jointlyReflectEpimorphisms.epi m
 
 /-- Evaluations at isomorphic objects of `F(a)` are isomorphic: the component at `η` is the image of
 the isomorphism under `η`. -/

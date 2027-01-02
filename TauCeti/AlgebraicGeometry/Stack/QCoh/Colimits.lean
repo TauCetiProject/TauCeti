@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
+public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Colimits
 public import TauCeti.AlgebraicGeometry.Stack.QCoh.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Colimits
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Preadditive
@@ -62,24 +62,6 @@ universe w w' u
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
-
-namespace Descent
-
-variable {J : Type w} [Category.{w'} J] [EssentiallySmall.{u} J]
-
-/-- The fibres of the pseudofunctor of quasi-coherent modules have small colimits. -/
-instance hasColimitsOfShape_qcohPseudofunctor_obj (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    HasColimitsOfShape J (qcohPseudofunctor.obj T) :=
-  inferInstanceAs (HasColimitsOfShape J (QuasicoherentSheaf T.as.unop))
-
-/-- The transition functors of the pseudofunctor of quasi-coherent modules preserve small
-colimits. -/
-instance preservesColimitsOfShape_qcohPseudofunctor_map {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ}
-    (f : T ⟶ T') : PreservesColimitsOfShape J (qcohPseudofunctor.map f).toFunctor := by
-  rw [qcohPseudofunctor_map_toFunctor]
-  exact QuasicoherentSheaf.preservesColimitsOfShape_pullback _
-
-end Descent
 
 namespace Stacks.QCoh
 

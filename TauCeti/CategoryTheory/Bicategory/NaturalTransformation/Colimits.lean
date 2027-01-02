@@ -328,9 +328,9 @@ theorem epi_iff_forall_epi_app [∀ a, HasPushouts (G.obj a)]
     [∀ {a b : B} (f : a ⟶ b), PreservesColimitsOfShape WalkingSpan (G.map f).toFunctor]
     {η θ : F ⟶ G} (m : η ⟶ θ) :
     Epi m ↔ ∀ (a : B) (x : F.obj a), Epi ((m.as.app a).toNatTrans.app x) := by
-  rw [(jointlyFaithful_evaluation F G).jointlyReflectEpimorphisms.epi_iff m, Sigma.forall]
-  -- defeq: `(evaluation G x).map m` is the component of `m` at `x`, as in `evaluation_map`.
-  rfl
+  refine ⟨fun _ a x ↦ ?_, epi_of_forall_epi_app m⟩
+  have h := (evaluation G x).map_epi m
+  rwa [evaluation_map] at h
 
 end Shape
 
