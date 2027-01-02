@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Basic
-public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Family.Map
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
-public import TauCeti.RingTheory.NovikovModule.Grading
-public import TauCeti.RingTheory.NovikovModule.KernelMap
-public import TauCeti.RingTheory.NovikovModule.Topology
-import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 
 /-!
@@ -43,6 +38,11 @@ cap of `p₀` is obtained by following that of `p₁` along `u`. The numbers are
 * **Constant data.** If the data do not depend on `s` and are regular, in the sense that Floer
   trajectories of index `0` are stationary, then `Φ` is the identity.
 
+One choice of data is a family over a point, and the continuation map is defined as the operator
+`TauCeti.SmoothTwoForm.floerContinuationFamilyMap` of the constant family over a point, whose
+coefficients are those above (`TauCeti.SmoothTwoForm.floerContinuationFamilyKernel_singleton`). The
+properties below are deduced from those of the operators of families.
+
 The conventions are those of the differential and of the pair-of-pants product
 `TauCeti.SmoothTwoForm.pairOfPantsProduct`: inputs are at the ends `s → ∞` and the output is at the
 end `s → -∞`.
@@ -64,6 +64,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `floerContinuationFamilyKernel_singleton` and `floerContinuationFamilyMap_singleton`: the operator
+  of a family over a point is the continuation map of the data at this point.
 * `floerContinuationKernel_vadd_vadd`: the recapping law of the coefficients.
 * `floerContinuationKernel_mem_novikovModule`: the image of a capped orbit is a completed
   combination.
@@ -129,6 +131,26 @@ theorem floerContinuationKernel_def
       continuationCylinderCount hσ hc hH₀ hH₁ H J p₀.2 p₁.2 0 :=
   (rfl)
 
+omit H J in
+/-- **The coefficients of a family over a point** are the coefficients of the continuation map of
+the data at this point. -/
+theorem floerContinuationFamilyKernel_singleton {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] (H : P → ℝ × ℝ → M → ℝ)
+    (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    (hP : Module.finrank ℝ P = 0) (p : P) :
+    floerContinuationFamilyKernel (a := a) hσ hc hH₀ hH₁ H J {p} =
+      floerContinuationKernel hσ hc hH₀ hH₁ (H p) (J p) := by
+  ext p₁ p₀
+  rw [floerContinuationFamilyKernel_def, continuationCylinderFamilyCount_singleton _ _ _ _ _ _ _ _
+    _ hP, floerContinuationKernel_def]
+
+/-- The coefficients of the continuation map are those of the constant family over a point. -/
+private theorem floerContinuationKernel_eq_floerContinuationFamilyKernel :
+    floerContinuationKernel (a := a) hσ hc hH₀ hH₁ H J =
+      floerContinuationFamilyKernel hσ hc hH₀ hH₁ (fun _ : Unit ↦ H) (fun _ ↦ J) {0} :=
+  (floerContinuationFamilyKernel_singleton hσ hc hH₀ hH₁ (fun _ : Unit ↦ H) (fun _ ↦ J)
+    Module.finrank_zero_of_subsingleton 0).symm
+
 variable {hσ hc hH₀ hH₁ H J}
 
 /-- If a coefficient of the continuation map is nonzero, there is a continuation cylinder of index
@@ -168,11 +190,9 @@ theorem hamiltonianAction_le_of_floerContinuationKernel_ne_zero {C : ℝ}
     (h : floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ p₀ ≠ 0) :
     CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_left p₀ ≤
       CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_right p₁ + C := by
-  obtain ⟨u, hu⟩ := nonempty_rigidContinuationCylinderSpace_of_floerContinuationKernel_ne_zero h
-  obtain ⟨hu, -, huA⟩ := mem_rigidContinuationCylinderSpace.1 hu
-  have := hu.hamiltonianAction_le_add_area_cylinderClass_add hσ ha hD p₀.2 p₁.2
-    (hC u hu.contMDiff_one.continuous)
-  rwa [huA, map_zero, add_zero] at this
+  rw [floerContinuationKernel_eq_floerContinuationFamilyKernel] at h
+  exact hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero ha
+    (hD.isContinuationDataFamily ({0} : Set Unit)) (fun _ _ ↦ hC) p₁ p₀ h
 
 include ha in
 /-- The coefficients of the continuation map satisfy the action bound of
@@ -183,9 +203,9 @@ theorem exists_hamiltonianAction_le_of_floerContinuationKernel_ne_zero :
       floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ p₀ ≠ 0 →
         CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_left p₀ ≤
           CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_right p₁ + C := by
-  obtain ⟨C, hC⟩ := hD.exists_forall_abs_setIntegral_hamiltonianCurvature_le
-  exact ⟨C, hamiltonianAction_le_of_floerContinuationKernel_ne_zero ha hD
-    fun u hu ↦ (abs_le.1 (hC u hu).2).1⟩
+  rw [floerContinuationKernel_eq_floerContinuationFamilyKernel]
+  exact exists_hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero ha
+    (hD.isContinuationDataFamily ({0} : Set Unit)) isCompact_singleton
 
 end Action
 
@@ -205,7 +225,8 @@ change the coefficients of the continuation map. -/
 theorem floerContinuationKernel_vadd_vadd (B : SphericalPeriodGroup a c) :
     floerContinuationKernel hσ hc hH₀ hH₁ H J ⟨x₁, B +ᵥ κ₁⟩ ⟨x₀, B +ᵥ κ₀⟩ =
       floerContinuationKernel hσ hc hH₀ hH₁ H J ⟨x₁, κ₁⟩ ⟨x₀, κ₀⟩ := by
-  simp [floerContinuationKernel_def]
+  rw [floerContinuationKernel_eq_floerContinuationFamilyKernel]
+  exact floerContinuationFamilyKernel_vadd_vadd hσ hc hH₀ hH₁ _ _ _ x₁ κ₁ x₀ κ₀ B
 
 /-- **The coefficients at a recapped output.** Relative to reference caps `κ₁` and `κ₀`, the
 coefficient of the output recapped by `B` is the count of rigid continuation cylinders in the class
@@ -213,8 +234,9 @@ coefficient of the output recapped by `B` is the count of rigid continuation cyl
 theorem floerContinuationKernel_vadd_right (B : SphericalPeriodGroup a c) :
     floerContinuationKernel hσ hc hH₀ hH₁ H J ⟨x₁, κ₁⟩ ⟨x₀, B +ᵥ κ₀⟩ =
       continuationCylinderCount hσ hc hH₀ hH₁ H J κ₀ κ₁ (-B) := by
-  simpa [floerContinuationKernel_def] using congrArg (Nat.cast (R := ZMod 2))
-    (continuationCylinderCount_vadd_vadd hσ hc hH₀ hH₁ H J κ₀ κ₁ 0 B 0)
+  rw [floerContinuationKernel_eq_floerContinuationFamilyKernel,
+    floerContinuationFamilyKernel_vadd_right, continuationCylinderFamilyCount_singleton _ _ _ _ _ _
+      _ _ _ Module.finrank_zero_of_subsingleton]
 
 end Recapping
 
@@ -307,13 +329,10 @@ theorem floerContinuationKernel_mem_novikovModule
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₁ t)) :
     floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ ∈
       NovikovModule (ZMod 2)
-        (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) :=
-  -- The output with its cap changed by `-A` has the count in the class `A` as its coefficient.
-  (CappedOrbit.mem_novikovModule_hamiltonianAction_iff hσ ha hD.contMDiff_left
-    (fun γ hγ ↦ hnd₀ γ (contractiblePeriodicSolutions_subset hγ)) (fun _ ↦ Classical.arbitrary _)
-      _).2 fun _ L ↦ (finite_setOf_continuationCylinderCount_ne_zero_and_area_lt hnd₀ hnd₁ hσ ha hc
-        hD _ p₁.2 L).subset fun A ⟨hne, hL⟩ ↦ ⟨fun h₀ ↦ hne (by
-          rw [← Sigma.eta p₁, floerContinuationKernel_vadd_right, neg_neg, h₀, Nat.cast_zero]), hL⟩
+        (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) := by
+  rw [floerContinuationKernel_eq_floerContinuationFamilyKernel]
+  exact floerContinuationFamilyKernel_mem_novikovModule hσ ha hc _ _
+    (hD.isContinuationDataFamily ({0} : Set Unit)) isCompact_singleton hnd₀ hnd₁ p₁
 
 variable [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1)]
   [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1)]
@@ -323,9 +342,10 @@ symplectic manifold, from the chains of `H₁` to those of `H₀`, as a linear m
 Novikov ring. The coefficient of the capped orbit `p₀` in `Φ f` is the finite sum of `f(p₁)` times
 the number of continuation cylinders of index `0` along which the cap of `p₀` is obtained from that
 of `p₁` (`TauCeti.SmoothTwoForm.floerContinuationMap_apply_val`), read as `0` if there are
-infinitely many (`TauCeti.SmoothTwoForm.floerContinuationKernel`). There are finitely many
-contractible orbits since they are nondegenerate; this is an instance argument, since the module
-structures over the Novikov ring depend on it. -/
+infinitely many (`TauCeti.SmoothTwoForm.floerContinuationKernel`). It is defined as the operator
+`TauCeti.SmoothTwoForm.floerContinuationFamilyMap` of the constant family over a point. There are
+finitely many contractible orbits since they are nondegenerate; this is an instance argument, since
+the module structures over the Novikov ring depend on it. -/
 def floerContinuationMap :
     letI := module (R := ZMod 2)
       (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha hD.contMDiff_right)
@@ -336,12 +356,8 @@ def floerContinuationMap :
         NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
           (c.comp (sphericalClasses M 1).subtype)]
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) :=
-  novikovKernelMap (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hD.contMDiff_right)
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hD.contMDiff_left)
-    (exists_hamiltonianAction_le_of_floerContinuationKernel_ne_zero ha hD).choose_spec
-    (floerContinuationKernel_mem_novikovModule hσ ha hc hD hnd₀ hnd₁)
-    fun B x₁ κ₁ x₀ κ₀ ↦ floerContinuationKernel_vadd_vadd hσ hc hD.contMDiff_left
-      hD.contMDiff_right H J x₁ κ₁ x₀ κ₀ B
+  floerContinuationFamilyMap hσ ha hc hD.contMDiff_left hD.contMDiff_right
+    (hD.isContinuationDataFamily ({0} : Set Unit)) isCompact_singleton hnd₀ hnd₁
 
 /-- The continuation map is the kernel map (`TauCeti.NovikovModule.kernelMap`) of its coefficients,
 for any constant `C` in the action bound. -/
@@ -355,7 +371,8 @@ theorem floerContinuationMap_eq_kernelMap {C : ℝ}
     floerContinuationMap hσ ha hc hD hnd₀ hnd₁ f =
       kernelMap hm (floerContinuationKernel_mem_novikovModule hσ ha hc hD hnd₀ hnd₁) f := by
   ext p
-  rw [floerContinuationMap, novikovKernelMap_apply, kernelMap_apply_val, kernelMap_apply_val]
+  rw [floerContinuationMap, floerContinuationFamilyMap_apply_val, kernelMap_apply_val,
+    floerContinuationKernel_eq_floerContinuationFamilyKernel]
 
 /-- The coefficient of the capped orbit `p₀` in the image of a chain under the continuation map. The
 sum has finitely many nonzero terms. -/
@@ -365,7 +382,8 @@ theorem floerContinuationMap_apply_val
     (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₀ t)) :
     (floerContinuationMap hσ ha hc hD hnd₀ hnd₁ f).val p₀ = ∑ᶠ p₁, f.val p₁ *
       floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ p₀ := by
-  rw [floerContinuationMap, novikovKernelMap_apply, kernelMap_apply_val]
+  rw [floerContinuationMap, floerContinuationFamilyMap_apply_val,
+    floerContinuationKernel_eq_floerContinuationFamilyKernel]
 
 /-- **The image of a capped orbit.** The image of the capped orbit `p₁` under the continuation map,
 as a chain, has the coefficients `TauCeti.SmoothTwoForm.floerContinuationKernel` of `p₁`. -/
@@ -376,7 +394,8 @@ theorem floerContinuationMap_ofFinsupp_single_val
       (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_right)
         (Finsupp.single p₁ 1))).val =
       floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ := by
-  rw [floerContinuationMap, novikovKernelMap_apply, kernelMap_ofFinsupp_single_val]
+  rw [floerContinuationMap, floerContinuationFamilyMap_ofFinsupp_single_val,
+    floerContinuationKernel_eq_floerContinuationFamilyKernel]
 
 /-- **The matrix of the continuation map.** Let `κ₁ y` and `κ₀ y` be reference caps of the orbits
 `y` of `H₁` and of `H₀`. In the image of the reference capped orbit `(y₁, κ₁ y₁)`, the coordinate at
@@ -399,11 +418,8 @@ theorem coeff_coordinates_floerContinuationMap_basis
           y₀).coeff B =
       continuationCylinderCount hσ hc hD.contMDiff_left hD.contMDiff_right H J (κ₀ y₀) (κ₁ y₁)
         (-B) := by
-  rw [floerContinuationMap, novikovKernelMap_apply, coordinates_kernelMap_basis _ _ _ _
-    fun B x₁ κ₁ x₀ κ₀ ↦ floerContinuationKernel_vadd_vadd hσ hc hD.contMDiff_left
-      hD.contMDiff_right H J x₁ κ₁ x₀ κ₀ B, coordinates_coeff]
-  exact floerContinuationKernel_vadd_right hσ hc hD.contMDiff_left hD.contMDiff_right H J y₁ (κ₁ y₁)
-    y₀ (κ₀ y₀) B
+  rw [floerContinuationMap, coeff_coordinates_floerContinuationFamilyMap_basis,
+    continuationCylinderFamilyCount_singleton _ _ _ _ _ _ _ _ _ Module.finrank_zero_of_subsingleton]
 
 /-- **The shift of the action filtration.** Suppose that the integrated curvature `∫ ∂ₛH(u)` of the
 data along every continuous map `u` is at least `-C`. The continuation map sends chains supported on
@@ -416,10 +432,8 @@ theorem floerContinuationMap_mem_potentialFiltration {C T : ℝ}
     (hf : f ∈ potentialFiltration (ZMod 2)
       (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_right) T) :
     floerContinuationMap hσ ha hc hD hnd₀ hnd₁ f ∈ potentialFiltration (ZMod 2)
-      (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) (T + C) := by
-  rw [floerContinuationMap_eq_kernelMap hσ ha hc hD hnd₀ hnd₁
-    (hamiltonianAction_le_of_floerContinuationKernel_ne_zero ha hD hC)]
-  exact kernelMap_mem_potentialFiltration _ _ hf
+      (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) (T + C) :=
+  floerContinuationFamilyMap_mem_potentialFiltration hσ ha hc _ _ _ _ hnd₀ hnd₁ (fun _ _ ↦ hC) hf
 
 /-- **The continuation map preserves the cochain degree.** Let the capped orbits of `H₁` and of `H₀`
 be graded by the cochain degree `n - μ`, where `2n` is the dimension of the manifold. The image of a
@@ -433,16 +447,14 @@ theorem floerContinuationMap_mem_gradeBy {i : ℤ}
       gradeBy (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left)
         (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) -
           CappedOrbit.hamiltonianGrading hσ hc hD.contMDiff_left p) i := by
-  rw [floerContinuationMap, novikovKernelMap_apply, ← add_zero i]
-  refine kernelMap_mem_gradeBy _ _ (fun p₁ p₀ h ↦ ?_) hf
-  rw [hamiltonianGrading_eq_of_floerContinuationKernel_ne_zero h, add_zero]
+  have := floerContinuationFamilyMap_mem_gradeBy hσ ha hc hD.contMDiff_left hD.contMDiff_right
+    (hD.isContinuationDataFamily ({0} : Set Unit)) isCompact_singleton hnd₀ hnd₁ hf
+  rwa [Module.finrank_zero_of_subsingleton (R := ℝ) (M := Unit), Nat.cast_zero, sub_zero] at this
 
 /-- The continuation map is continuous for the topologies given by the action filtrations. -/
 theorem continuous_floerContinuationMap :
-    Continuous (floerContinuationMap hσ ha hc hD hnd₀ hnd₁) := by
-  rw [floerContinuationMap]
-  refine Continuous.congr ?_ fun f ↦ (novikovKernelMap_apply _ _ _ _ _ f).symm
-  exact continuous_kernelMap _ _
+    Continuous (floerContinuationMap hσ ha hc hD hnd₀ hnd₁) :=
+  continuous_floerContinuationFamilyMap hσ ha hc _ _ _ _ hnd₀ hnd₁
 
 omit hnd₀ [Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1)] in
@@ -469,5 +481,47 @@ theorem floerContinuationMap_comp_snd
   simp
 
 end Map
+
+section Family
+
+-- De Rham's theorem is available for model spaces in `Type`.
+variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] [PathConnectedSpace M] {σ : SmoothTwoForm I M}
+  {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {H₀ H₁ : ℝ → M → ℝ} {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  {H : P → ℝ × ℝ → M → ℝ} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  (hσ : σ.IsSymplectic)
+  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+  (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
+  (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H₀))
+  (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H₁))
+  (hnd₀ : ∀ x ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1,
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 0 1) (x 0))
+  (hnd₁ : ∀ x ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1,
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 0 1) (x 0))
+  [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1)]
+  [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1)]
+
+/-- **Over a point the operator of a family is the continuation map** of the data at this point
+(`TauCeti.SmoothTwoForm.floerContinuationMap`). -/
+theorem floerContinuationFamilyMap_singleton (hP : Module.finrank ℝ P = 0) {p : P}
+    (hD : IsContinuationDataFamily hσ.isNondegenerate H₀ H₁ J₀ J₁ {p} H J)
+    (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH₁)) :
+    floerContinuationFamilyMap hσ ha hc hH₀ hH₁ hD isCompact_singleton hnd₀ hnd₁ f =
+      floerContinuationMap hσ ha hc (hD.isContinuationData (mem_singleton p)) hnd₀ hnd₁ f := by
+  ext p₀
+  rw [floerContinuationFamilyMap_apply_val, floerContinuationMap_apply_val,
+    floerContinuationFamilyKernel_singleton hσ hc hH₀ hH₁ H J hP]
+
+end Family
 
 end TauCeti.SmoothTwoForm

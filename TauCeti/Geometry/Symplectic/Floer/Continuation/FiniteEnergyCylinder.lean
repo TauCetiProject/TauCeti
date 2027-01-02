@@ -161,6 +161,49 @@ theorem isContinuationData_continuationHomotopy (hω : ω.IsNondegenerate)
   eventually_atTop := (eventually_ge_atTop 1).mono fun _ hs t ↦
     ⟨funext (continuationHomotopy_of_one_le (z := (_, t)) hs), rfl⟩
 
+omit [FiniteDimensional ℝ E] in
+/-- **The integrated curvature from a bound near the middle of the cylinder.** Let `H` be a `C¹`
+family of Hamiltonians, and `ω` any two-form. Suppose that `H` is `H₀` for `s ≤ -r` and `H₁` for
+`s ≥ r`, and that the curvature `∂ₛH` is bounded by `B` over the part `|s| ≤ r` of the cylinder.
+Along every continuous map `u` the curvature is integrable, with integral at most `B` times the area
+of this part. -/
+theorem integrableOn_and_abs_setIntegral_hamiltonianCurvature_le_of_forall_abs_le
+    (ω : SmoothTwoForm I M) (hH : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {r B : ℝ}
+    (hr₀ : ∀ z : ℝ × ℝ, z.1 ≤ -r → H z = H₀ z.2) (hr₁ : ∀ z : ℝ × ℝ, r ≤ z.1 → H z = H₁ z.2)
+    (hB : ∀ z ∈ Icc (-r) r ×ˢ Icc (0 : ℝ) 1, ∀ x,
+      |ω.hamiltonianCurvature (fun _ _ ↦ 0) H z x| ≤ B) {u : ℝ × ℝ → M} (hu : Continuous u) :
+    IntegrableOn (fun z ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)) (univ ×ˢ Icc 0 1) ∧
+      |∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)| ≤
+        B * volume.real (Icc (-r) r ×ˢ Icc (0 : ℝ) 1) := by
+  -- With no `ds`-component the curvature is continuous since `H` is `C¹`. Regard `H` as a family
+  -- which does not depend on a parameter in `ℝ`.
+  have hcont : Continuous fun q : (ℝ × ℝ) × M ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H q.1 q.2 :=
+    continuous_iff_continuousAt.2 fun q ↦
+      (continuousAt_hamiltonianCurvature_zero_left_family (J := 𝓘(ℝ, ℝ)) (Kt := fun _ : ℝ ↦ H)
+        (hH.comp (contMDiff_fst.snd.prodMk contMDiff_snd) (((0 : ℝ), q.1), q.2))).comp
+          (f := fun q : (ℝ × ℝ) × M ↦ (((0 : ℝ), q.1), q.2)) (by fun_prop)
+  set D : Set (ℝ × ℝ) := Icc (-r) r ×ˢ Icc 0 1
+  have hDc : IsCompact D := isCompact_Icc.prod isCompact_Icc
+  have hDsub : D ⊆ univ ×ˢ Icc 0 1 := prod_mono_left (subset_univ _)
+  -- Outside `D` the data are those of an end, which do not depend on `s`.
+  have hzero (z : ℝ × ℝ) (hz : z ∈ (univ ×ˢ Icc 0 1) \ D) :
+      ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z) = 0 := by
+    have hz' : z.1 < -r ∨ r < z.1 := by
+      by_contra! h
+      exact hz.2 ⟨h, hz.1.2⟩
+    obtain h | h := hz'
+    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
+        (eventually_of_mem (Iio_mem_nhds h) fun s (hs : s < -r) t ↦
+          (hr₀ (s, t) hs.le).trans (hr₀ (z.1, t) h.le).symm) z.2 (u z)
+    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
+        (eventually_of_mem (Ioi_mem_nhds h) fun s (hs : r < s) t ↦
+          (hr₁ (s, t) hs.le).trans (hr₁ (z.1, t) h.le).symm) z.2 (u z)
+  refine ⟨((hcont.comp (continuous_id.prodMk hu)).continuousOn.integrableOn_compact hDc
+    ).of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) hzero, ?_⟩
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
+    hDsub hzero, ← Real.norm_eq_abs]
+  exact norm_setIntegral_le_of_norm_le_const hDc.measure_lt_top fun z hz ↦ hB z hz (u z)
+
 namespace IsContinuationData
 
 /-- Continuation data are those of the ends outside a bounded range `|s| < r`. -/
@@ -260,43 +303,22 @@ theorem tames_left (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J) (t : �
   obtain ⟨r, -, hr, -⟩ := hD.exists_forall_eq
   exact (hr (-r, t) le_rfl).2 ▸ hD.tames (-r, t) x
 
-variable [CompactSpace M]
-
 /-- **The integrated curvature of continuation data is bounded.** The curvature `∂ₛH` vanishes near
 the ends, so along every continuous map `u` to a closed manifold it is integrable over the cylinder,
 with an integral bounded independently of `u`. -/
-theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le
+theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le [CompactSpace M]
     (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J) :
     ∃ C : ℝ, ∀ u : ℝ × ℝ → M, Continuous u →
       IntegrableOn (fun z ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)) (univ ×ˢ Icc 0 1) ∧
         |∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)| ≤ C := by
   obtain ⟨r, -, hr₀, hr₁⟩ := hD.exists_forall_eq
-  have hcont := hω.continuous_hamiltonianCurvature (Ks := fun _ _ ↦ 0) contMDiff_const
-    (hD.contMDiff.of_le (by simp))
-  let D : Set (ℝ × ℝ) := Icc (-r) r ×ˢ Icc 0 1
-  have hDc : IsCompact D := isCompact_Icc.prod isCompact_Icc
-  have hDsub : D ⊆ univ ×ˢ Icc 0 1 := prod_mono_left (subset_univ _)
-  obtain ⟨B, hB⟩ := (hDc.prod isCompact_univ).exists_bound_of_continuousOn hcont.continuousOn
-  -- Outside `D` the data are those of an end, which do not depend on `s`.
-  have hzero (u : ℝ × ℝ → M) (z : ℝ × ℝ) (hz : z ∈ (univ ×ˢ Icc 0 1) \ D) :
-      ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z) = 0 := by
-    have hz' : z.1 < -r ∨ r < z.1 := by
-      by_contra! h
-      exact hz.2 ⟨h, hz.1.2⟩
-    obtain h | h := hz'
-    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
-        (eventually_of_mem (Iio_mem_nhds h) fun s (hs : s < -r) t ↦
-          (hr₀ (s, t) hs.le).1.trans (hr₀ (z.1, t) h.le).1.symm) z.2 (u z)
-    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
-        (eventually_of_mem (Ioi_mem_nhds h) fun s (hs : r < s) t ↦
-          (hr₁ (s, t) hs.le).1.trans (hr₁ (z.1, t) h.le).1.symm) z.2 (u z)
-  refine ⟨B * volume.real D, fun u hu ↦ ⟨?_, ?_⟩⟩
-  · exact ((hcont.comp (continuous_id.prodMk hu)).continuousOn.integrableOn_compact hDc
-      ).of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) (hzero u)
-  · rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
-      hDsub (hzero u)]
-    exact norm_setIntegral_le_of_norm_le_const hDc.measure_lt_top
-      fun z hz ↦ hB (z, u z) ⟨hz, mem_univ _⟩
+  obtain ⟨B, hB⟩ := ((isCompact_Icc.prod isCompact_Icc : IsCompact (Icc (-r) r ×ˢ Icc (0 : ℝ) 1)
+    ).prod isCompact_univ).exists_bound_of_continuousOn
+      (hω.continuous_hamiltonianCurvature (Ks := fun _ _ ↦ 0) contMDiff_const
+        (hD.contMDiff.of_le (by simp))).continuousOn
+  exact ⟨_, fun u hu ↦ ω.integrableOn_and_abs_setIntegral_hamiltonianCurvature_le_of_forall_abs_le
+    (hD.contMDiff.of_le (by simp)) (fun z hz ↦ (hr₀ z hz).1) (fun z hz ↦ (hr₁ z hz).1)
+    (fun z hz x ↦ hB (z, x) ⟨hz, mem_univ _⟩) hu⟩
 
 end IsContinuationData
 

@@ -41,6 +41,9 @@ constant form `TauCeti.SymplecticForm.constSmooth`.
 * `SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_family`: the curvature of a
   family which is `C¹` over an open set of pairs of a parameter and a point of the domain is
   continuous there.
+* `SmoothTwoForm.continuousAt_hamiltonianCurvature_zero_left_family`: for a family without `ds`
+  component, the curvature is continuous wherever the family is `C¹`, for any two-form and any
+  parameter manifold.
 * `SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_comp`: for a one-form which is
   `C¹` over an open set `U` of the domain, the curvature along a map continuous on `U` is
   continuous on `U`.
@@ -170,6 +173,27 @@ theorem IsNondegenerate.continuousOn_hamiltonianCurvature_family (hω : ω.IsNon
         χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hw))
   exact congrFun (ω.hamiltonianCurvature_congr_of_eventuallyEq
     (hone.mono fun w hw ↦ by simp [hw]) (hone.mono fun w hw ↦ by simp [hw])) q.2
+
+omit [FiniteDimensional ℝ E] in
+/-- For a family of perturbations `K = K_t dt` without `ds` component, the curvature `∂ₛK_t` is
+continuous at every point at which the family is `C¹` jointly in the parameter, the domain point and
+the target point. Unlike the general case, this needs neither a nondegenerate two-form nor finite
+dimensions. -/
+theorem continuousAt_hamiltonianCurvature_zero_left_family {Kt : N → ℝ × ℝ → M → ℝ}
+    {q : (N × (ℝ × ℝ)) × M}
+    (hKt : ContMDiffAt ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun r : (N × (ℝ × ℝ)) × M ↦ Kt r.1.1 r.1.2 r.2) q) :
+    ContinuousAt (fun r : (N × (ℝ × ℝ)) × M ↦
+      ω.hamiltonianCurvature (fun _ _ ↦ 0) (Kt r.1.1) r.1.2 r.2) q := by
+  simp only [hamiltonianCurvature_zero_left]
+  -- Differentiate along the domain, with the parameter and the target point as parameters.
+  have he : ContMDiff ((J.prod I).prod 𝓘(ℝ, ℝ × ℝ)) ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 1
+      fun r : (N × M) × (ℝ × ℝ) ↦ ((r.1.1, r.2), r.1.2) :=
+    (contMDiff_fst.fst.prodMk contMDiff_snd).prodMk contMDiff_fst.snd
+  have hd := (hKt.comp ((q.1.1, q.2), q.1.2) (he _)).fderiv_right
+    (g := fun (y : N × M) (w : ℝ × ℝ) ↦ Kt y.1 w y.2) (n := 0) (by simp)
+  exact (hd.continuousAt.clm_apply continuousAt_const).comp
+    (f := fun r : (N × (ℝ × ℝ)) × M ↦ ((r.1.1, r.2), r.1.2)) (by fun_prop)
 
 /-- For a nondegenerate two-form on a finite-dimensional manifold and a Hamiltonian one-form which
 is jointly `C¹` at every point of `U × M`, for an open set `U` of the domain, the curvature
