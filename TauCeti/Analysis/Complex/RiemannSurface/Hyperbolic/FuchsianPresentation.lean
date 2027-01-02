@@ -96,7 +96,6 @@ downstairs is the orbit distance upstairs. -/
 private theorem dist_eq_iInf_orbit {X : Type*} [MetricSpace X] [ChartedSpace ℂ X]
     [IsManifold 𝓘(ℝ, ℂ) ∞ X]
     [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-    [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
     [IsRiemannianManifold 𝓘(ℝ, ℂ) X]
     (q : ℍ → X) (Δ : Subgroup PGL(2, ℝ))
     (hq : IsQuotientCoveringMap q Δ)
@@ -139,7 +138,7 @@ private theorem dist_eq_iInf_orbit {X : Type*} [MetricSpace X] [ChartedSpace ℂ
 /-! ### The presentation theorem -/
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-  [T3Space X] [CompactSpace X] [PreconnectedSpace X]
+  [T3Space X] [PreconnectedSpace X]
 
 local instance instIsManifoldReal : IsManifold 𝓘(ℝ, ℂ) ∞ X :=
   IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero
@@ -175,29 +174,19 @@ local instance instContinuousSMulPGL : ContinuousSMul PGL(2, ℝ) ℍ where
     rw [hfun]
     exact continuous_smul
 
-/-- Core construction: the quotient presentation by a torsion-free subgroup of `PGL(2, ℝ)`,
-together with the quotient map. -/
-private theorem fuchsianPresentation_core
-    (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X)) (x₀ : X) :
-    ∃ (Δ : Subgroup PGL(2, ℝ)) (q : ℍ → X),
-      IsQuotientCoveringMap q Δ ∧ IsMulTorsionFree Δ ∧
-      Nonempty (let _ : MetricSpace (WithMetric G.metric) :=
-          TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) (WithMetric G.metric);
-        WithMetric G.metric ≃ᵢ MulAction.orbitRel.Quotient Δ ℍ) := by
-  classical
-  let _ : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨G.metric.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-    Bundle.instIsContMDiffRiemannianBundle G.metric
-  let _ : IsContinuousRiemannianBundle ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞) (F := ℂ)
-      (V := fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)
-  let _ : MetricSpace X := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) X
-  let _ : LocallyPathConnectedSpace X := (𝓘(ℝ, ℂ)).locallyPathConnectedSpace_of_chartedSpace X
-  let _ : TauCeti.SemilocallySimplyConnectedSpace X :=
-    (𝓘(ℝ, ℂ)).semilocallySimplyConnectedSpace X
-  let _ : Nonempty X := ⟨x₀⟩
-  let _ : ConnectedSpace X := { toPreconnectedSpace := inferInstance, toNonempty := ⟨x₀⟩ }
-  have hpath : PathConnectedSpace X := PathConnectedSpace.of_locallyPathConnectedSpace
+local instance instLocallyPathConnectedSpace : LocallyPathConnectedSpace X :=
+  (𝓘(ℝ, ℂ)).locallyPathConnectedSpace_of_chartedSpace X
+
+local instance instSemilocallySimplyConnectedSpace : TauCeti.SemilocallySimplyConnectedSpace X :=
+  (𝓘(ℝ, ℂ)).semilocallySimplyConnectedSpace X
+
+private lemma deck_isLocalRiemannianIsometry
+    (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X)) (x₀ : X)
+    (δ : deck (TauCeti.UniversalCover.proj (x₀ := x₀))) :
+    let _ : RiemannianBundle (fun z : TauCeti.UniversalCover x₀ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+      ⟨(G.metric.universalCover x₀).toRiemannianMetric⟩
+    IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ)
+      (δ.val : TauCeti.UniversalCover x₀ → TauCeti.UniversalCover x₀) := by
   let U := TauCeti.UniversalCover x₀
   let proj : U → X := TauCeti.UniversalCover.proj
   let _ : RiemannianBundle (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
@@ -209,72 +198,16 @@ private theorem fuchsianPresentation_core
       (V := fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z)
   let _ : LocallyCompactSpace U := Manifold.locallyCompact_of_finiteDimensional 𝓘(ℝ, ℂ)
   let _ : MetricSpace U := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) U
-  have hproj_cover : IsCoveringMap proj := TauCeti.UniversalCover.isCoveringMap x₀
   have hproj_cont : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (proj : U → X) :=
     TauCeti.UniversalCover.contMDiff_proj (n := ∞) x₀
-  have hproj_loc : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj :=
-    Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_universalCoverProj
-      (I := 𝓘(ℝ, ℂ)) G.metric x₀
-  have hproj_reg : TauCeti.Deck.IsRegular proj := TauCeti.UniversalCover.isRegular_proj x₀
-  have hX_geod : TauCeti.Manifold.IsGeodesicallyCompleteAt 𝓘(ℝ, ℂ) X x₀ :=
-    isGeodesicallyCompleteAt_of_completeSpace (I := 𝓘(ℝ, ℂ)) (M := X) x₀
-  have hcompleteU : @CompleteSpace U (MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) U).toUniformSpace :=
-    Bundle.ContMDiffRiemannianMetric.completeSpace_universalCover G.metric x₀ (by
-      simpa using hX_geod)
-  have hK_U : (leviCivitaConnection 𝓘(ℝ, ℂ) U).HasConstantSectionalCurvature
-      (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, ℂ)) (-1) := by
-    rw [CovariantDerivative.hasConstantSectionalCurvature_iff]
-    intro z
-    rw [CovariantDerivative.hasSectionalCurvatureAt_iff]
-    intro u w huw
-    have hinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z) :=
-      (TauCeti.UniversalCover.isInvertible_mfderiv_proj z).injective
-    have hpair : LinearIndependent ℝ
-        ![mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z u, mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z w] := by
-      have h := huw.map' (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z).toLinearMap ?_
-      · convert h using 1
-        ext i
-        fin_cases i <;> rfl
-      rw [LinearMap.ker_eq_bot]
-      exact hinj
-    rw [← hproj_loc.sectionalCurvature_mfderiv z u w]
-    exact (G.hasConstantSectionalCurvature.hasSectionalCurvatureAt (proj z)).sectionalCurvature_eq
-      _ _ hpair
-  have hU_nonpos : ∀ z (u w : TangentSpace 𝓘(ℝ, ℂ) z), LinearIndependent ℝ ![u, w] →
-      (leviCivitaConnection 𝓘(ℝ, ℂ) U).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, ℂ)) z u w ≤ 0 := by
-    intro z u w huw
-    rw [(hK_U.hasSectionalCurvatureAt z).sectionalCurvature_eq u w huw]
-    norm_num
-  let Φ : TauCeti.RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) U ℍ :=
-    Classical.choice (exists_riemannianIsometry_upperHalfPlane (M := U) hK_U
-      (TauCeti.UniversalCover.basepointLift x₀))
-  let _ : IsRiemannianManifold 𝓘(ℝ, ℂ) U := by infer_instance
-  let eU : U ≃ᵢ ℍ := Φ
-  let q : ℍ → X := fun y => proj (eU.symm y)
-  have hq_cover : IsCoveringMap q :=
-    hproj_cover.comp_homeomorph eU.symm.toHomeomorph
-  have hq_loc : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) q := by
-    have hfun : (eU.symm : ℍ → U) = (Φ.symm : ℍ → U) :=
-      TauCeti.RiemannianIsometry.coe_toIsometryEquiv_symm Φ
-    have hsym : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (eU.symm : ℍ → U) := by
-      rw [hfun]
-      exact TauCeti.RiemannianIsometry.isLocalRiemannianIsometry Φ.symm
-    exact hproj_loc.comp hsym
-  have hreg_q : TauCeti.Deck.IsRegular q := by
-    refine hproj_reg.conj eU.toHomeomorph ?_
-    intro u
-    change proj (eU.symm (eU u)) = proj u
-    rw [eU.symm_apply_apply]
-  -- The deck group of the universal covering
-  let D := deck proj
-  have hdeck_cont (δ : D) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (δ.val : U → U) := by
+  have hdeck_cont (δ : deck proj) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (δ.val : U → U) := by
     rw [TauCeti.UniversalCover.contMDiff_iff]
     refine ⟨δ.val.continuous, ?_⟩
     have hcomp : proj ∘ (δ.val : U → U) = proj := deck.comp_eq δ
     rw [hcomp]
     exact hproj_cont
-  have hdeck_loc (δ : D) : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (δ.val : U → U) := by
+  have hdeck_loc (δ : deck proj) :
+      IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (δ.val : U → U) := by
     have hchain (z : U) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
         mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj (δ.val z)
             (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (δ.val : U → U) z v) =
@@ -324,6 +257,238 @@ private theorem fuchsianPresentation_core
         exact hstep.trans
           (Bundle.ContMDiffRiemannianMetric.universalCover_inner G.metric z v w)
       exact h_left.trans h_right.symm
+  exact hdeck_loc δ
+
+private lemma hasConstantSectionalCurvature_and_nonpos_universalCover
+    (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X)) (x₀ : X) :
+    let U := TauCeti.UniversalCover x₀
+    let _ : RiemannianBundle (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+      ⟨(G.metric.universalCover x₀).toRiemannianMetric⟩
+    (leviCivitaConnection 𝓘(ℝ, ℂ) U).HasConstantSectionalCurvature
+        (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, ℂ)) (-1) ∧
+      ∀ z (u w : TangentSpace 𝓘(ℝ, ℂ) z), LinearIndependent ℝ ![u, w] →
+        (leviCivitaConnection 𝓘(ℝ, ℂ) U).sectionalCurvature
+          (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, ℂ)) z u w ≤ 0 := by
+  let U := TauCeti.UniversalCover x₀
+  let proj : U → X := TauCeti.UniversalCover.proj
+  let _ : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨G.metric.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    Bundle.instIsContMDiffRiemannianBundle G.metric
+  let _ : IsContinuousRiemannianBundle ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞) (F := ℂ)
+      (V := fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)
+  let _ : RiemannianBundle (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    ⟨(G.metric.universalCover x₀).toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    Bundle.instIsContMDiffRiemannianBundle (G.metric.universalCover x₀)
+  let _ : IsContinuousRiemannianBundle ℂ (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞) (F := ℂ)
+      (V := fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+  let _ : LocallyCompactSpace U := Manifold.locallyCompact_of_finiteDimensional 𝓘(ℝ, ℂ)
+  let _ : MetricSpace U := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) U
+  have hproj_loc : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj :=
+    Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_universalCoverProj
+      (I := 𝓘(ℝ, ℂ)) G.metric x₀
+  have hK_U : (leviCivitaConnection 𝓘(ℝ, ℂ) U).HasConstantSectionalCurvature
+      (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, ℂ)) (-1) := by
+    rw [CovariantDerivative.hasConstantSectionalCurvature_iff]
+    intro z
+    rw [CovariantDerivative.hasSectionalCurvatureAt_iff]
+    intro u w huw
+    have hinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z) :=
+      (TauCeti.UniversalCover.isInvertible_mfderiv_proj z).injective
+    have hpair : LinearIndependent ℝ
+        ![mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z u, mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z w] := by
+      have h := huw.map' (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj z).toLinearMap ?_
+      · convert h using 1
+        ext i
+        fin_cases i <;> rfl
+      rw [LinearMap.ker_eq_bot]
+      exact hinj
+    rw [← hproj_loc.sectionalCurvature_mfderiv z u w]
+    exact (G.hasConstantSectionalCurvature.hasSectionalCurvatureAt (proj z)).sectionalCurvature_eq
+      _ _ hpair
+  have hU_nonpos : ∀ z (u w : TangentSpace 𝓘(ℝ, ℂ) z), LinearIndependent ℝ ![u, w] →
+      (leviCivitaConnection 𝓘(ℝ, ℂ) U).sectionalCurvature
+        (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, ℂ)) z u w ≤ 0 := by
+    intro z u w huw
+    rw [(hK_U.hasSectionalCurvatureAt z).sectionalCurvature_eq u w huw]
+    norm_num
+  dsimp only
+  exact ⟨hK_U, hU_nonpos⟩
+
+private lemma exists_isometryEquiv_orbitQuotient
+    (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X))
+    (Δ : Subgroup PGL(2, ℝ)) (q : ℍ → X)
+    (hquot_q : IsQuotientCoveringMap q Δ)
+    (hq_loc : let _ : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+        ⟨G.metric.toRiemannianMetric⟩
+      IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) q)
+    (hq_surj : Function.Surjective q)
+    (hfib : ∀ {y₁ y₂ : ℍ}, q y₁ = q y₂ ↔ y₁ ∈ MulAction.orbit Δ y₂) :
+    Nonempty (let _ : MetricSpace (WithMetric G.metric) :=
+        TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) (WithMetric G.metric);
+      WithMetric G.metric ≃ᵢ MulAction.orbitRel.Quotient Δ ℍ) := by
+  let _ : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    ⟨G.metric.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    Bundle.instIsContMDiffRiemannianBundle G.metric
+  let _ : IsContinuousRiemannianBundle ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞) (F := ℂ)
+      (V := fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)
+  let _ : MetricSpace X := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) X
+  let eXfun : MulAction.orbitRel.Quotient Δ ℍ → X :=
+    Quotient.lift q (fun y₁ y₂ h => hfib.mpr (MulAction.orbitRel_apply.mp h))
+  have heXfun_inj : Function.Injective eXfun := by
+    intro a b
+    induction a, b using Quotient.inductionOn₂ with
+    | h y₁ y₂ =>
+      intro h
+      apply Quotient.sound
+      exact MulAction.orbitRel_apply.mpr (hfib.mp h)
+  have heXfun_surj : Function.Surjective eXfun := by
+    intro x
+    obtain ⟨y, rfl⟩ := hq_surj x
+    exact ⟨Quotient.mk'' y, rfl⟩
+  let eXequiv : MulAction.orbitRel.Quotient Δ ℍ ≃ X :=
+    Equiv.ofBijective eXfun ⟨heXfun_inj, heXfun_surj⟩
+  have heX_isometry : Isometry eXequiv := by
+    refine Isometry.of_dist_eq fun a b => ?_
+    induction a, b using Quotient.inductionOn₂ with
+    | h y₁ y₂ =>
+      have h1 : eXequiv (Quotient.mk'' y₁) = q y₁ := rfl
+      have h2 : eXequiv (Quotient.mk'' y₂) = q y₂ := rfl
+      rw [h1, h2, dist_eq_iInf_orbit q Δ hquot_q hq_loc y₁ y₂,
+        MulAction.orbitRel.Quotient.dist_mk_mk]
+  let eX : MulAction.orbitRel.Quotient Δ ℍ ≃ᵢ X := ⟨eXequiv, heX_isometry⟩
+  -- The tautological Riemannian isometry between `WithMetric G.metric` and `X`
+  let _ : MetricSpace (WithMetric G.metric) :=
+    TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) (WithMetric G.metric)
+  let eWithR : TauCeti.RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WithMetric G.metric) X :=
+    { toDiffeomorph := WithMetric.diffeomorph G.metric ∞
+      inner_mfderiv' := by
+        intro x v w
+        rw [show ⇑(WithMetric.diffeomorph G.metric ∞) = WithMetric.ofWithMetric from
+          WithMetric.coe_diffeomorph (g := G.metric) ∞]
+        refine (Bundle.ContMDiffRiemannianMetric.inner_riemannianBundle G.metric
+          (WithMetric.ofWithMetric x)
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WithMetric.ofWithMetric : WithMetric G.metric → X) x v)
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WithMetric.ofWithMetric : WithMetric G.metric → X) x w)).trans
+          ?_
+        exact (WithMetric.inner_def (g := G.metric) x v w).symm }
+  let eWith : WithMetric G.metric ≃ᵢ X := IsometryClass.toIsometryEquiv eWithR
+  dsimp only
+  exact ⟨eWith.trans eX.symm⟩
+
+private lemma exists_fixed_point_of_isOfFinOrder {D U : Type*} [Group D] [MetricSpace U]
+    [MulAction D U] [IsIsometricSMul D U] [IsCATZeroSpace U] [CompleteSpace U] (u₀ : U) {δ : D}
+    (hfin : IsOfFinOrder δ) : ∃ c : U, δ • c = c := by
+  let L : Subgroup D := Subgroup.zpowers δ
+  let _ : Fintype L := Fintype.ofEquiv (Fin (orderOf δ)) (finEquivZPowers hfin)
+  let _ : MulAction L U := MulAction.compHom U L.subtype
+  let _ : IsIsometricSMul L U :=
+    ⟨fun l => Isometry.of_dist_eq fun x y => by
+      change dist ((l : D) • x) ((l : D) • y) = dist x y
+      exact (isometry_smul U (l : D)).dist_eq x y⟩
+  have horbit : (MulAction.orbit L u₀).Finite := by
+    have h := (Set.toFinite (Set.univ : Set L)).image (fun l : L => l • u₀)
+    simpa [MulAction.orbit, Set.image_univ] using h
+  obtain ⟨c, hc⟩ := exists_forall_smul_eq_of_isBounded_orbit (G := L) (x₀ := u₀)
+    horbit.isCompact.isBounded
+  exact ⟨c, hc ⟨δ, by simp [L]⟩⟩
+
+private lemma isMulTorsionFree_map_of_injective {D H : Type*} [Group D] [Group H]
+    (f : D →* H) (hf : Function.Injective f) (hD : IsMulTorsionFree D) :
+    IsMulTorsionFree ((⊤ : Subgroup D).map f) := by
+  rw [isMulTorsionFree_iff_not_isOfFinOrder]
+  intro c hcne hfin
+  rcases Subgroup.mem_map.mp c.property with ⟨δ, -, hδc⟩
+  have hfin_coe : IsOfFinOrder (c : H) := Submonoid.isOfFinOrder_coe.2 hfin
+  have hfin' : IsOfFinOrder (f δ) := by simpa [hδc] using hfin_coe
+  have hfinδ : IsOfFinOrder δ :=
+    (Function.Injective.isOfFinOrder_iff (f := f) hf).1 hfin'
+  have hδ1 : δ = 1 := by
+    by_contra h
+    rw [isMulTorsionFree_iff_not_isOfFinOrder] at hD
+    exact (hD h) hfinδ
+  have hc1 : c = 1 := by
+    apply Subtype.ext
+    change (c : H) = 1
+    rw [← hδc, hδ1, map_one]
+  exact hcne hc1
+
+/-- Core construction: the quotient presentation by a torsion-free subgroup of `PGL(2, ℝ)`,
+together with the quotient map. -/
+private theorem fuchsianPresentation_core
+    [CompactSpace X]
+    (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X)) (x₀ : X) :
+    ∃ (Δ : Subgroup PGL(2, ℝ)) (q : ℍ → X),
+      IsQuotientCoveringMap q Δ ∧ IsMulTorsionFree Δ ∧
+      Nonempty (let _ : MetricSpace (WithMetric G.metric) :=
+          TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) (WithMetric G.metric);
+        WithMetric G.metric ≃ᵢ MulAction.orbitRel.Quotient Δ ℍ) := by
+  classical
+  let _ : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨G.metric.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    Bundle.instIsContMDiffRiemannianBundle G.metric
+  let _ : IsContinuousRiemannianBundle ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞) (F := ℂ)
+      (V := fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)
+  let _ : MetricSpace X := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) X
+  let _ : LocallyPathConnectedSpace X := (𝓘(ℝ, ℂ)).locallyPathConnectedSpace_of_chartedSpace X
+  let _ : TauCeti.SemilocallySimplyConnectedSpace X :=
+    (𝓘(ℝ, ℂ)).semilocallySimplyConnectedSpace X
+  let _ : Nonempty X := ⟨x₀⟩
+  let _ : ConnectedSpace X := { toPreconnectedSpace := inferInstance, toNonempty := ⟨x₀⟩ }
+  have hpath : PathConnectedSpace X := PathConnectedSpace.of_locallyPathConnectedSpace
+  let U := TauCeti.UniversalCover x₀
+  let proj : U → X := TauCeti.UniversalCover.proj
+  let _ : RiemannianBundle (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    ⟨(G.metric.universalCover x₀).toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    Bundle.instIsContMDiffRiemannianBundle (G.metric.universalCover x₀)
+  let _ : IsContinuousRiemannianBundle ℂ (fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞) (F := ℂ)
+      (V := fun z : U ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+  let _ : LocallyCompactSpace U := Manifold.locallyCompact_of_finiteDimensional 𝓘(ℝ, ℂ)
+  let _ : MetricSpace U := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) U
+  have hproj_cover : IsCoveringMap proj := TauCeti.UniversalCover.isCoveringMap x₀
+  have hproj_loc : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) proj :=
+    Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_universalCoverProj
+      (I := 𝓘(ℝ, ℂ)) G.metric x₀
+  have hproj_reg : TauCeti.Deck.IsRegular proj := TauCeti.UniversalCover.isRegular_proj x₀
+  have hX_geod : TauCeti.Manifold.IsGeodesicallyCompleteAt 𝓘(ℝ, ℂ) X x₀ :=
+    isGeodesicallyCompleteAt_of_completeSpace (I := 𝓘(ℝ, ℂ)) (M := X) x₀
+  have hcompleteU : @CompleteSpace U (MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) U).toUniformSpace :=
+    Bundle.ContMDiffRiemannianMetric.completeSpace_universalCover G.metric x₀ (by
+      simpa using hX_geod)
+  have hcurv := hasConstantSectionalCurvature_and_nonpos_universalCover G x₀
+  dsimp only at hcurv
+  obtain ⟨hK_U, hU_nonpos⟩ := hcurv
+  let Φ : TauCeti.RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) U ℍ :=
+    Classical.choice (exists_riemannianIsometry_upperHalfPlane (M := U) hK_U
+      (TauCeti.UniversalCover.basepointLift x₀))
+  let _ : IsRiemannianManifold 𝓘(ℝ, ℂ) U := by infer_instance
+  let eU : U ≃ᵢ ℍ := Φ
+  let q : ℍ → X := fun y => proj (eU.symm y)
+  have hq_cover : IsCoveringMap q :=
+    hproj_cover.comp_homeomorph eU.symm.toHomeomorph
+  have hq_loc : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) q := by
+    have hfun : (eU.symm : ℍ → U) = (Φ.symm : ℍ → U) :=
+      TauCeti.RiemannianIsometry.coe_toIsometryEquiv_symm Φ
+    have hsym : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (eU.symm : ℍ → U) := by
+      rw [hfun]
+      exact TauCeti.RiemannianIsometry.isLocalRiemannianIsometry Φ.symm
+    exact hproj_loc.comp hsym
+  have hreg_q : TauCeti.Deck.IsRegular q := by
+    refine hproj_reg.conj eU.toHomeomorph ?_
+    intro u
+    change proj (eU.symm (eU u)) = proj u
+    rw [eU.symm_apply_apply]
+  -- The deck group of the universal covering
+  let D := deck proj
+  have hdeck_loc (δ : D) : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (δ.val : U → U) :=
+    deck_isLocalRiemannianIsometry G x₀ δ
   have hdeck_dist (δ : D) (x y : U) :
       dist (δ.val x) (δ.val y) = dist x y := by
     apply le_antisymm
@@ -432,48 +597,6 @@ private theorem fuchsianPresentation_core
   have hquot_q : IsQuotientCoveringMap q Δ :=
     (isQuotientCoveringMap_iff_isCoveringMap_and q Δ).mpr
       ⟨hq_cover, hq_surj, hcontΔ, hfreeΔ, by intro y₁ y₂; exact hfib⟩
-  -- The quotient map is an isometry onto `X`
-  let eXfun : MulAction.orbitRel.Quotient Δ ℍ → X :=
-    Quotient.lift q (fun y₁ y₂ h => hfib.mpr (MulAction.orbitRel_apply.mp h))
-  have heXfun_mk (y : ℍ) : eXfun (Quotient.mk'' y) = q y := rfl
-  have heXfun_inj : Function.Injective eXfun := by
-    intro a b
-    induction a, b using Quotient.inductionOn₂ with
-    | h y₁ y₂ =>
-      intro h
-      apply Quotient.sound
-      exact MulAction.orbitRel_apply.mpr (hfib.mp h)
-  have heXfun_surj : Function.Surjective eXfun := by
-    intro x
-    obtain ⟨y, rfl⟩ := hq_surj x
-    exact ⟨Quotient.mk'' y, rfl⟩
-  let eXequiv : MulAction.orbitRel.Quotient Δ ℍ ≃ X :=
-    Equiv.ofBijective eXfun ⟨heXfun_inj, heXfun_surj⟩
-  have heX_isometry : Isometry eXequiv := by
-    refine Isometry.of_dist_eq fun a b => ?_
-    induction a, b using Quotient.inductionOn₂ with
-    | h y₁ y₂ =>
-      have h1 : eXequiv (Quotient.mk'' y₁) = q y₁ := rfl
-      have h2 : eXequiv (Quotient.mk'' y₂) = q y₂ := rfl
-      rw [h1, h2, dist_eq_iInf_orbit q Δ hquot_q hq_loc y₁ y₂,
-        MulAction.orbitRel.Quotient.dist_mk_mk]
-  let eX : MulAction.orbitRel.Quotient Δ ℍ ≃ᵢ X := ⟨eXequiv, heX_isometry⟩
-  -- The tautological Riemannian isometry between `WithMetric G.metric` and `X`
-  let _ : MetricSpace (WithMetric G.metric) :=
-    TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) (WithMetric G.metric)
-  let eWithR : TauCeti.RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WithMetric G.metric) X :=
-    { toDiffeomorph := WithMetric.diffeomorph G.metric ∞
-      inner_mfderiv' := by
-        intro x v w
-        rw [show ⇑(WithMetric.diffeomorph G.metric ∞) = WithMetric.ofWithMetric from
-          WithMetric.coe_diffeomorph (g := G.metric) ∞]
-        refine (Bundle.ContMDiffRiemannianMetric.inner_riemannianBundle G.metric
-          (WithMetric.ofWithMetric x)
-          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WithMetric.ofWithMetric : WithMetric G.metric → X) x v)
-          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WithMetric.ofWithMetric : WithMetric G.metric → X) x w)).trans
-          ?_
-        exact (WithMetric.inner_def (g := G.metric) x v w).symm }
-  let eWith : WithMetric G.metric ≃ᵢ X := IsometryClass.toIsometryEquiv eWithR
   -- Torsion-freeness: the deck group is torsion-free by Cartan's fixed point theorem.
   let _ : IsCATZeroSpace (TauCeti.UniversalCover x₀) :=
     cartanHadamard_isCATZeroSpace hU_nonpos
@@ -482,48 +605,21 @@ private theorem fuchsianPresentation_core
   have hD_tf : IsMulTorsionFree D := by
     rw [isMulTorsionFree_iff_not_isOfFinOrder]
     intro δ hδne hfin
-    let L : Subgroup D := Subgroup.zpowers δ
-    let _ : Fintype L := Fintype.ofEquiv (Fin (orderOf δ)) (finEquivZPowers hfin)
-    let _ : MulAction L U := MulAction.compHom U L.subtype
-    let _ : IsIsometricSMul L U :=
-      ⟨fun l => Isometry.of_dist_eq fun x y => by
-        change dist ((l : D).val x) ((l : D).val y) = dist x y
-        exact hdeck_dist (l : D) x y⟩
-    have horbit : (MulAction.orbit L u₀).Finite := by
-      have h := (Set.toFinite (Set.univ : Set L)).image
-        (fun l : L => l • u₀)
-      simpa [MulAction.orbit, Set.image_univ] using h
-    obtain ⟨c, hc⟩ := exists_forall_smul_eq_of_isBounded_orbit (G := L)
-      (x₀ := u₀) horbit.isCompact.isBounded
-    have hδc : δ • c = c := hc ⟨δ, by simp [L]⟩
+    obtain ⟨c, hc⟩ := exists_fixed_point_of_isOfFinOrder (D := D) (U := U) u₀ hfin
     have hδ1 : δ = 1 := by
       rw [isCancelSMul_iff_eq_one_of_smul_eq] at hD_free
-      exact hD_free δ c hδc
+      exact hD_free δ c hc
     exact hδne hδ1
   have hΔ_tf : IsMulTorsionFree Δ := by
-    rw [isMulTorsionFree_iff_not_isOfFinOrder]
-    intro c hcne hfin
-    rcases Subgroup.mem_map.mp c.property with ⟨δ, -, hδc⟩
-    have hfin_coe : IsOfFinOrder (c : PGL(2, ℝ)) := Submonoid.isOfFinOrder_coe.2 hfin
-    have hfin' : IsOfFinOrder (f δ) := by simpa [hδc] using hfin_coe
-    have hfinδ : IsOfFinOrder δ :=
-      (Function.Injective.isOfFinOrder_iff (f := f) hf_inj).1 hfin'
-    have hδ1 : δ = 1 := by
-      by_contra h
-      rw [isMulTorsionFree_iff_not_isOfFinOrder] at hD_tf
-      exact (hD_tf h) hfinδ
-    have hc1 : c = 1 := by
-      apply Subtype.ext
-      change (c : PGL(2, ℝ)) = 1
-      rw [← hδc, hδ1, map_one]
-    exact hcne hc1
+    simpa [Δ] using isMulTorsionFree_map_of_injective f hf_inj hD_tf
   refine ⟨Δ, q, hquot_q, hΔ_tf, ?_⟩
-  exact ⟨eWith.trans eX.symm⟩
+  exact exists_isometryEquiv_orbitQuotient G Δ q hquot_q hq_loc hq_surj hfib
 
 /-- **Fuchsian presentation, projective form.** A compact connected Riemann surface `X` with a
 hyperbolic metric `G` is isometric to the quotient of `ℍ` by a torsion-free subgroup of
 `PGL(2, ℝ)`, and the quotient map is a covering map. -/
 theorem exists_fuchsianPresentation_pgl
+    [CompactSpace X]
     (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X)) (x₀ : X) :
     ∃ (Δ : Subgroup PGL(2, ℝ)) (q : ℍ → X),
       IsQuotientCoveringMap q Δ ∧ IsMulTorsionFree Δ ∧
@@ -537,6 +633,7 @@ known to be proper, then the subgroup produced by `exists_fuchsianPresentation_p
 The properness of the `PGL(2, ℝ)` action is the one remaining input for the unconditional
 discreteness statement. -/
 theorem exists_fuchsianPresentation_pgl_discrete
+    [CompactSpace X]
     (hproper : ProperSMul PGL(2, ℝ) ℍ)
     (G : HyperbolicMetric (I := 𝓘(ℝ, ℂ)) (M := X)) (x₀ : X) :
     ∃ (Δ : Subgroup PGL(2, ℝ)) (q : ℍ → X),
