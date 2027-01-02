@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.UnipotentInertia.Tangent
 import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.NumberTheory.GaloisRepresentation.AdZeroDual
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.RepresentationTheory.OfGL.SpecialLinear
 
@@ -203,10 +204,7 @@ private theorem natCard_H0_eq_of_apply_eq_upperRightHom [DecidableEq k]
     (hρτ : ρ τ = upperRightHom 1) :
     Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup K) M) =
       if (Nat.card 𝓀[K] : k) = 1 then Nat.card k else 1 := by
-  have hmem (m : M) : m ∈ ContCohomology.H0 (AbsoluteGaloisGroup K) M ↔
-      ∀ σ, adZeroRepresentation ρ σ (ψ m) = ψ m := by
-    rw [FixedPoints.mem_addSubgroup, (absoluteGaloisGroupRestrictEquiv K).surjective.forall]
-    exact forall_congr' fun σ ↦ by rw [← hψ, ψ.injective.eq_iff]
+  have hmem := mem_H0_iff_forall_adZeroRepresentation_apply_eq_self hψ
   have hinv := h.forall_adZeroRepresentation_apply_eq_self_iff hc hp h2 hτ hρτ
   have htr (b : k) : !![0, b; 0, 0] ∈ LinearMap.ker (traceLinearMap (Fin 2) k k) := by
     simp [Matrix.trace_fin_two]

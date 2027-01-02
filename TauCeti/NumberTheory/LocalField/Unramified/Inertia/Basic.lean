@@ -604,9 +604,17 @@ theorem apply_eq_self_of_forall_mem_inertiaSubgroup {R V : Type*} [Semiring R] [
     [Module R V] {r : Field.absoluteGaloisGroup K →* Module.End R V} {v : V}
     (hσ : IsArithFrobeniusLift K σ) (hv : IsClosed {g | r g v = v})
     (hI : ∀ g ∈ inertiaSubgroup K, r g v = v) (hσv : r σ v = v) (g : Field.absoluteGaloisGroup K) :
-    r g v = v :=
+    r g v = v := by
   let := MulAction.compHom V r
-  hσ.smul_eq_self_of_forall_mem_inertiaSubgroup (x := v) hv hI hσv g
+  have hs (g : Field.absoluteGaloisGroup K) : g • v = r g v := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def]
+  have hv' : IsClosed (MulAction.stabilizer (Field.absoluteGaloisGroup K) v :
+      Set (Field.absoluteGaloisGroup K)) := by
+    convert hv using 1
+    ext g
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, hs, Set.mem_ofPred_eq]
+  simp only [← hs] at hI hσv ⊢
+  exact hσ.smul_eq_self_of_forall_mem_inertiaSubgroup hv' hI hσv g
 
 end IsArithFrobeniusLift
 

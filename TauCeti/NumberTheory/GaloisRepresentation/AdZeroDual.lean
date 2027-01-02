@@ -35,7 +35,8 @@ the identification `M(1) ≅ M` under which the cohomology of `ad⁰ ρ` is self
 Over a nonarchimedean local field `K`, with `M` discrete, local duality and this self-duality give
 `#H²(K, M) = #H⁰(K, Hom(M, μ_p)) = #H⁰(K, M)`, and when moreover `K` is a finite extension of `ℚ_ℓ`
 with `ℓ ≠ p`, Tate's local Euler characteristic formula gives `#H¹(K, M) = #H⁰(K, M) ^ 2`. Only the
-computation of `H⁰` then depends on `ρ`.
+computation of `H⁰` then depends on `ρ`. Over any field `K` and any commutative ring `k`, `H⁰(K, M)`
+consists of the `m` for which `ψ m` is invariant under `ad⁰ ρ`.
 
 ## Main definitions
 
@@ -48,13 +49,21 @@ computation of `H⁰` then depends on `ρ`.
   scalar.
 * `TauCeti.adZeroKummerDual_bijective`: it is bijective when `k` is finite and `n` is nonzero in
   `k`.
-* `TauCeti.natCard_H2_eq_natCard_H0_of_adZeroRepresentation` and
-  `TauCeti.natCard_H1_eq_natCard_H0_sq_of_adZeroRepresentation`: over a local field,
-  `#H²(K, M) = #H⁰(K, M)` and `#H¹(K, M) = #H⁰(K, M) ^ 2`.
+* `TauCeti.mem_H0_iff_forall_adZeroRepresentation_apply_eq_self`: `m` lies in `H⁰(K, M)` exactly
+  when `ad⁰ ρ` fixes `ψ m`.
+* `TauCeti.isClosed_setOf_adZeroRepresentation_apply_eq_self`: when `G_K` acts
+  continuously on `M`, for instance discrete, the elements of `G_K` fixing a given trace-zero matrix
+  form a closed set.
+* `TauCeti.natCard_H2_eq_natCard_H0_of_adZeroRepresentation`: `#H²(K, M) = #H⁰(K, M)` when `K` is a
+  nonarchimedean local field containing the `p`-th roots of unity, `k` is finite of characteristic
+  `p` and `n` is nonzero in `k`.
+* `TauCeti.natCard_H1_eq_natCard_H0_sq_of_adZeroRepresentation`: `#H¹(K, M) = #H⁰(K, M) ^ 2` when
+  moreover `K` is a finite extension of `ℚ_ℓ` with `ℓ ≠ p`.
 
 ## References
 
-* J. S. Milne, *Arithmetic Duality Theorems*, second edition, Theorems I.2.6 and I.2.8.
+* J. S. Milne, *Arithmetic Duality Theorems*, second edition, Corollary I.2.3 and
+  Theorem I.2.8.
 -/
 
 public section
@@ -67,6 +76,36 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] {p : ℕ} [NeZero p] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+
+section Invariants
+
+variable {k : Type*} [CommRing k] {ρ : Field.absoluteGaloisGroup K →* GL n k}
+  {ψ : M ≃+ LinearMap.ker (traceLinearMap n k k)}
+  (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+    ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
+
+include hψ
+
+/-- **`H⁰` of `ad⁰ ρ`.** For a `G_K`-module `M` identified with `ad⁰ ρ` by `ψ`, an element `m` lies
+in `H⁰(K, M)` exactly when the trace-zero matrix `ψ m` is invariant under `ad⁰ ρ`. -/
+theorem mem_H0_iff_forall_adZeroRepresentation_apply_eq_self (m : M) :
+    m ∈ ContCohomology.H0 (AbsoluteGaloisGroup K) M ↔
+      ∀ σ, adZeroRepresentation ρ σ (ψ m) = ψ m := by
+  rw [FixedPoints.mem_addSubgroup, (absoluteGaloisGroupRestrictEquiv K).surjective.forall]
+  exact forall_congr' fun σ ↦ by rw [← hψ, ψ.injective.eq_iff]
+
+/-- For a `G_K`-module `M ≅ ad⁰ ρ` with continuous action on a `T₁` topology, for instance a
+discrete one, the elements of `G_K` fixing a trace-zero matrix form a closed set, the preimage of
+the stabilizer of a point of `M`. -/
+theorem isClosed_setOf_adZeroRepresentation_apply_eq_self [TopologicalSpace M] [T1Space M]
+    [ContinuousSMul (AbsoluteGaloisGroup K) M] (X : LinearMap.ker (traceLinearMap n k k)) :
+    IsClosed {σ | adZeroRepresentation ρ σ X = X} := by
+  obtain ⟨m, rfl⟩ := ψ.surjective X
+  simp_rw [← hψ, ψ.injective.eq_iff]
+  exact isClosed_singleton.preimage
+    ((absoluteGaloisGroupRestrictEquiv K).continuous.smul (continuous_const (y := m)))
+
+end Invariants
 
 section CommRing
 

@@ -54,11 +54,9 @@ direction: its quotient by the unramified line has `#k` elements.
 The computation follows the one at protected places. The invariants are computed as in
 `MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff`
 (`TauCeti/NumberTheory/GaloisRepresentation/Protected/Tangent.lean`), from inertia and a Frobenius
-lift, and `H⁰` is counted as in `MonoidHom.IsProtectedAt.natCard_H0_eq` there. The counts of `H²`
-and `H¹` from `H⁰` were first proved at protected places
-(`TauCeti/NumberTheory/GaloisRepresentation/Protected/Duality.lean`) and are now shared through
-`TauCeti.natCard_H2_eq_natCard_H0_of_adZeroRepresentation` and
-`TauCeti.natCard_H1_eq_natCard_H0_sq_of_adZeroRepresentation`.
+lift, and `H⁰` is counted as in `MonoidHom.IsProtectedAt.natCard_H0_eq` there. The same two lemmas
+as above give the counts of `H²` and `H¹` from `H⁰` at protected places
+(`TauCeti/NumberTheory/GaloisRepresentation/Protected/Duality.lean`).
 
 ## Main results
 
@@ -77,7 +75,8 @@ and `H¹` from `H⁰` were first proved at protected places
 * R. Taylor and A. Wiles, *Ring-theoretic properties of certain Hecke algebras*, Ann. of Math.
   141 (1995), 553–572.
 * T. Gee, *Modularity lifting theorems*, Essent. Number Theory 1 (2022), §3.32 and §5.
-* J. S. Milne, *Arithmetic Duality Theorems*, second edition, Theorems I.2.6 and I.2.8.
+* J. S. Milne, *Arithmetic Duality Theorems*, second edition, Corollary I.2.3 and
+  Theorem I.2.8.
 -/
 
 public section
@@ -86,31 +85,6 @@ open Matrix TauCeti.ContCohomology
 open scoped ValuativeRel
 
 namespace TauCeti
-
-section Continuity
-
-variable {K : Type*} [Field K] {k : Type*} [CommRing k] {n : Type*} [Fintype n] [DecidableEq n]
-  {ρ : Field.absoluteGaloisGroup K →* GL n k}
-  {M : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-  [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
-  {ψ : M ≃+ LinearMap.ker (traceLinearMap n k k)}
-
-/-- For a discrete `G_K`-module `M ≅ ad⁰ ρ` with continuous action, the elements of `G_K` fixing a
-trace-zero matrix form a closed set, the preimage of the stabilizer of a point of `M`. -/
-private theorem isClosed_setOf_adZeroRepresentation_apply_eq_self
-    (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
-      ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
-    (X : LinearMap.ker (traceLinearMap n k k)) :
-    IsClosed {σ | adZeroRepresentation ρ σ X = X} := by
-  obtain ⟨m, rfl⟩ := ψ.surjective X
-  have h : {σ | adZeroRepresentation ρ σ (ψ m) = ψ m} =
-      {σ | absoluteGaloisGroupRestrictEquiv K σ • m = m} :=
-    Set.ext fun σ ↦ by rw [Set.mem_ofPred_eq, ← hψ, ψ.injective.eq_iff, Set.mem_ofPred_eq]
-  rw [h]
-  exact isClosed_eq ((absoluteGaloisGroupRestrictEquiv K).continuous.smul continuous_const)
-    continuous_const
-
-end Continuity
 
 section Invariants
 
@@ -151,15 +125,13 @@ include hψ
 `TauCeti.forall_adZeroRepresentation_apply_eq_self_iff_exists_eq_smul` such that every trace-zero
 matrix has closed stabilizer, for instance because `ρ` is locally constant, and a `G_K`-module
 `M ≅ ad⁰ ρ`, the group `H⁰(K, M)` has as many elements as `k`: it is the line spanned by
-`2 ρ(φ) - tr ρ(φ)`. -/
+`2 ρ(φ) - tr ρ(φ)`. When `M` is discrete with continuous action, the stabilizers are closed by
+`TauCeti.isClosed_setOf_adZeroRepresentation_apply_eq_self`. -/
 theorem natCard_H0_eq_natCard_of_isUnit_discr
     (hcl : ∀ X : LinearMap.ker (traceLinearMap (Fin 2) k k),
       IsClosed {σ | adZeroRepresentation ρ σ X = X}) :
     Nat.card (H0 (AbsoluteGaloisGroup K) M) = Nat.card k := by
-  have hmem (m : M) : m ∈ H0 (AbsoluteGaloisGroup K) M ↔
-      ∀ σ, adZeroRepresentation ρ σ (ψ m) = ψ m := by
-    rw [FixedPoints.mem_addSubgroup, (absoluteGaloisGroupRestrictEquiv K).surjective.forall]
-    exact forall_congr' fun σ ↦ by rw [← hψ, ψ.injective.eq_iff]
+  have hmem := mem_H0_iff_forall_adZeroRepresentation_apply_eq_self hψ
   have hinv (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :=
     forall_adZeroRepresentation_apply_eq_self_iff_exists_eq_smul hI hφ hd X (hcl X)
   set X₀ : Matrix (Fin 2) (Fin 2) k := (2 : k) • (ρ φ : Matrix (Fin 2) (Fin 2) k) -

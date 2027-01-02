@@ -232,7 +232,7 @@ characteristic roots of `M` are distinct; then the commutant of `M` is the plane
 meets the trace-zero matrices in a line even in characteristic `2`, where `2 • M - tr M` is the
 nonzero scalar `tr M`.
 
-The hypothesis is necessary: for `M = 1` the discriminant is `0` and every trace-zero matrix
+The hypothesis cannot be dropped: for `M = 1` the discriminant is `0` and every trace-zero matrix
 commutes with `M`, while `2 • M - tr M = 0`. -/
 theorem commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero (hM : IsUnit M.discr)
     (hN : N.trace = 0) :
