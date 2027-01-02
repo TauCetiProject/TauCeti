@@ -84,8 +84,8 @@ theorem conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter
   have hl := l.conjModulus_unipotent ⟨m, hm⟩
   rw [unipotentAdjointDet_apply] at hl
   -- `Lie G` is the direct sum of the Lie algebras of `U(λ)` and `P(-λ)`.
-  rw [NNRat.cast_mul, LocalIntegration.adjointModulus_apply,
-    HopfIdeal.det_adjointRepresentation_eq_mul_of_isCompl _
+  rw [NNRat.cast_mul, LocalIntegration.adjointModulus_apply, ← LinearMap.projectiveDet_eq_det,
+    HopfIdeal.projectiveDet_adjointRepresentation_eq_mul_of_isCompl _
       l.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter
       (l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal hm) hst, map_mul, NNRat.cast_mul]
   exact congrArg₂ _ (congrArg _ hl) (h.symm.trans (congrArg _ hP))
@@ -94,8 +94,8 @@ theorem conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter
 Let `λ` be a cocharacter of a smooth affine group `G` of finite type over a nonarchimedean local
 field `F` of any characteristic, such that the identity components of `G` and of `Z(λ)` are
 reductive. Then the restrictions to `Z(λ)(F)` of the modulus characters of `P(λ)(F)` and `P(-λ)(F)`
-are inverse to each other, with coefficients in any monoid and for any unit `u`. For a square root
-`u` of the order of the residue field this says `δ_{P(-λ)}^{1/2} = δ_{P(λ)}^{-1/2}` on
+are inverse to each other, with coefficients in any commutative monoid and for any unit `u`. For a
+square root `u` of the order of the residue field this says `δ_{P(-λ)}^{1/2} = δ_{P(λ)}^{-1/2}` on
 `Z(λ)(F)`. -/
 theorem parabolicModulusChar_oppositeCocharacter_comp_inclusion
     (hG : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent G))

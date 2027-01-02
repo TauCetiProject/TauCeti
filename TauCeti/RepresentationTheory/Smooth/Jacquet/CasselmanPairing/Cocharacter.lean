@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.ContractingLevel
-public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic
+public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Contraction
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.RepresentationTheory.Intertwining.Restriction

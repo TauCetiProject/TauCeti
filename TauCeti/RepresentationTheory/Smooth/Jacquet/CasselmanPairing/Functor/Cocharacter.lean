@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.ContractingLevel
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.Opposite
-public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Functor.Basic
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.ContractingLevel
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
+public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.Cocharacter
+public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Contraction
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Cocharacter
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
@@ -37,8 +37,6 @@ reductive, then the modulus characters of `P(λ)(E)` and `P(-λ)(E)` are inverse
 
 ## Main definitions
 
-* `BialgHom.jacquetFunctor`, `BialgHom.normalizedJacquetFunctor`: the Jacquet functor of `P(λ)` and
-  its normalized version, on smooth representations of `G(E)`.
 * `BialgHom.jacquetSmoothDualIso`: the isomorphism `(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨`.
 * `BialgHom.normalizedJacquetSmoothDualIso`: the isomorphism `r_{P(-λ)}(V^∨) ≅ (r_{P(λ)} V)^∨`.
 
@@ -48,6 +46,11 @@ reductive, then the modulus characters of `P(λ)(E)` and `P(-λ)(E)` are inverse
   `BialgHom.exists_forall_normalizedJacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk`: the
   image of the class of `f` takes the value `f (λ(t) v)` at the class of `λ(t) v`, for all small
   `t`. For the first isomorphism this determines it, by `Representation.jacquet_pairing_ext`.
+* `BialgHom.jacquetSmoothDualIso_eq`: the first isomorphism is given by Casselman's map for `λ(ϖ)`,
+  for every `ϖ ≠ 0` in the maximal ideal.
+* `BialgHom.normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val`,
+  `BialgHom.normalizedJacquetSmoothDualIso_inv_hom_hom_apply`: the two isomorphisms, and their
+  inverses, are given by the same linear forms.
 * `BialgHom.jacquetSmoothDualIso_hom_naturality`,
   `BialgHom.normalizedJacquetSmoothDualIso_hom_naturality`: naturality in `V`.
 
@@ -69,47 +72,60 @@ namespace BialgHom
 
 section Unnormalized
 
-/-- **The Jacquet functor of a dynamic parabolic subgroup** `V ↦ V_{U(λ)}`, from smooth
-representations of `G(E)` to smooth representations of a subgroup `M` of `P(λ)(E)`, for instance of
-`Z(λ)(E)`, which is also contained in `P(-λ)(E)`. -/
-noncomputable abbrev jacquetFunctor {E H R : Type*} [CommRing E] [TopologicalSpace E]
-    [IsTopologicalRing E] [CommRing R] [Algebra R E] [CommRing H] [HopfAlgebra R H]
-    (A : Type u) [CommRing A] (l : H →ₐc[R] LaurentPolynomial R)
-    {M : Subgroup (WithConv (H →ₐ[R] E))} (hM : M ≤ parabolic E l) :
-    SmoothRep.{w} A (WithConv (H →ₐ[R] E)) ⥤ SmoothRep.{w} A M :=
-  resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
-      parabolic E l →ₜ* WithConv (H →ₐ[R] E)) ⋙
-    SmoothRep.jacquetFunctor A ((unipotent E l).subgroupOf (parabolic E l)) (subgroupInclusion hM)
-
 variable {E H : Type v} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {R : Type*} [CommRing R] [Algebra R E] [CommRing H]
   [HopfAlgebra R H] [Algebra.FiniteType R H] {A : Type u} [CommRing A] [IsArtinianRing A]
   (hA : HasCofinalUnitProOrder A (WithConv (H →ₐ[R] E))) (l : H →ₐc[R] LaurentPolynomial R)
   (V : SmoothRep.{max u w} A (WithConv (H →ₐ[R] E))) [IsAdmissible V.obj.ρ]
 
-section Uniformizer
-
-variable {ϖ : 𝒪[E]} {t : Eˣ} (hϖ : ϖ ∈ 𝓂[E]) (ht : (ϖ : E) = t)
-
-/-- The isomorphism `BialgHom.jacquetSmoothDualIso` constructed from the element `λ(ϖ)`. -/
-private noncomputable def jacquetSmoothDualIsoAux :
+/-- **The Jacquet module of the smooth dual along `U(-λ)` is the smooth dual of the Jacquet module
+along `U(λ)`.** Let `λ` be a cocharacter of an affine group `G` of finite type over a commutative
+ring of which the nonarchimedean local field `E` is an algebra, and let `V` be an admissible
+representation of `G(E)` over a commutative artinian ring `A` such that the compact open subgroups
+of `G(E)` of pro-order invertible in `A` are arbitrarily small. This is the isomorphism
+`(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` of smooth representations of `Z(λ)(E)` given by Casselman's pairing.
+The construction uses `λ(ϖ)` for a uniformizer `ϖ`, but the isomorphism does not depend on `ϖ`, by
+`BialgHom.jacquetSmoothDualIso_eq`. -/
+noncomputable def jacquetSmoothDualIso :
     (l.oppositeCocharacter.jacquetFunctor A ((levi_oppositeCocharacter l).ge.trans
       levi_le_parabolic)).obj (smoothDualObj.{w} V) ≅
         smoothDualObj.{w} ((l.jacquetFunctor A levi_le_parabolic).obj V) :=
+  have h := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
+  have hϖ := (IsLocalRing.mem_maximalIdeal _).2 h.choose_spec.choose_spec.1.not_isUnit
+  have ht := h.choose_spec.choose_spec.2
   SmoothRep.jacquetSmoothDualIso.{w} (N := unipotent E l) (N' := unipotent E l.oppositeCocharacter)
     (ι := subgroupInclusion levi_le_parabolic)
     (ι' := subgroupInclusion ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic))
-    (a := (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l))
+    (a := (⟨pointsHom E l h.choose_spec.choose, pointsHom_mem_levi _⟩ : levi E l))
     unipotent_le_parabolic unipotent_le_parabolic l.isClosed_levi.isClosedEmbedding_subtypeVal
-    (fun _ ↦ rfl) (l.pointsHom_mem_center_levi t)
+    (fun _ ↦ rfl) (l.pointsHom_mem_center_levi _)
     (hasCofinalContractingLevels_unipotent (l := l) hA hϖ ht)
     (fun _ ↦ tendsto_inv_pow_conj_nhds_one hϖ ht) V
 
-/-- Casselman's formula for `BialgHom.jacquetSmoothDualIsoAux`. -/
-private theorem exists_forall_jacquetSmoothDualIsoAux_apply
+/-- **The isomorphism `(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` is given by Casselman's map for `λ(ϖ)`**, for
+every element `ϖ ≠ 0` of the maximal ideal. In particular it does not depend on the uniformizer used
+in its construction. -/
+theorem jacquetSmoothDualIso_eq {ϖ : 𝒪[E]} {t : Eˣ} (hϖ : ϖ ∈ 𝓂[E]) (ht : (ϖ : E) = t) :
+    l.jacquetSmoothDualIso.{w} hA V =
+      SmoothRep.jacquetSmoothDualIso.{w} (N := unipotent E l)
+        (N' := unipotent E l.oppositeCocharacter) (ι := subgroupInclusion levi_le_parabolic)
+        (ι' := subgroupInclusion ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic))
+        (a := (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l))
+        unipotent_le_parabolic unipotent_le_parabolic l.isClosed_levi.isClosedEmbedding_subtypeVal
+        (fun _ ↦ rfl) (l.pointsHom_mem_center_levi t)
+        (hasCofinalContractingLevels_unipotent (l := l) hA hϖ ht)
+        (fun _ ↦ tendsto_inv_pow_conj_nhds_one hϖ ht) V := by
+  rw [jacquetSmoothDualIso]
+  exact SmoothRep.jacquetSmoothDualIso_eq_jacquetSmoothDualIso.{w} _ _ _ _ _ _ _ V _ _ _
+
+/-- **Casselman's formula for the smooth dual of a Jacquet module.** Let `f` be a smooth linear form
+on `V` and `v ∈ V`. The linear form on `V_{U(λ)}` that `(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` assigns to the
+class of `f` takes the value `f (λ(t) v)` at the class of `λ(t) v`, for every `t ≠ 0` in a power of
+the maximal ideal depending on `v` and `f`. -/
+theorem exists_forall_jacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk
     (f : (smoothDualObj.{w} V).obj) (v : V.obj) :
-    ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ s : Eˣ, (x : E) = s →
-      ((l.jacquetSmoothDualIsoAux.{w} hA V hϖ ht).hom.hom.hom
+    ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
+      ((l.jacquetSmoothDualIso.{w} hA V).hom.hom.hom
         (Coinvariants.mk (((resFunctor A (⟨(parabolic E l.oppositeCocharacter).subtype,
           continuous_subtypeVal⟩ : parabolic E l.oppositeCocharacter →ₜ* WithConv (H →ₐ[R] E))).obj
             (smoothDualObj.{w} V)).obj.ρ.comp ((unipotent E l.oppositeCocharacter).subgroupOf
@@ -117,8 +133,11 @@ private theorem exists_forall_jacquetSmoothDualIsoAux_apply
         (Coinvariants.mk (((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
           parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj V).obj.ρ.comp
             ((unipotent E l).subgroupOf (parabolic E l)).subtype)
-          (V.obj.ρ (pointsHom E l s) v)) =
-        f.val (V.obj.ρ (pointsHom E l s) v) := by
+          (V.obj.ρ (pointsHom E l t) v)) =
+        f.val (V.obj.ρ (pointsHom E l t) v) := by
+  obtain ⟨ϖ, t, hirr, (ht : (ϖ : E) = t)⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
+  have hϖ : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hirr.not_isUnit
   let ρ := V.obj.ρ
   let φ : levi E l →* parabolic E l := Subgroup.inclusion levi_le_parabolic
   let φ' : levi E l →* parabolic E l.oppositeCocharacter :=
@@ -140,54 +159,16 @@ private theorem exists_forall_jacquetSmoothDualIsoAux_apply
       unipotent_le_parabolic) hA hϖ ht v f
   refine ⟨c, fun x hx s hxs ↦ ?_⟩
   -- The isomorphism and the pairing are both given by Casselman's map.
-  rw [jacquetSmoothDualIsoAux]
+  rw [l.jacquetSmoothDualIso_eq hA V hϖ ht]
   exact ((LinearMap.congr_fun (SmoothRep.jacquetSmoothDualIso_hom_hom_hom_apply_mk_val.{w}
     _ _ _ _ _ _ _ V f) _).trans
     (congrArg _ (hpr ⟨pointsHom E l s, pointsHom_mem_levi s⟩).symm)).trans
       ((IntertwiningMap.casselmanPairing_apply_apply (φ := (levi E l).subtype) pr hsurj hker _ _ _ _
         _ _ _ _ f).symm.trans (hc x hx s hxs))
 
-end Uniformizer
-
-/-- **The Jacquet module of the smooth dual along `U(-λ)` is the smooth dual of the Jacquet module
-along `U(λ)`.** Let `λ` be a cocharacter of an affine group `G` of finite type over a commutative
-ring of which the nonarchimedean local field `E` is an algebra, and let `V` be an admissible
-representation of `G(E)` over a commutative artinian ring `A` such that the compact open subgroups
-of `G(E)` of pro-order invertible in `A` are arbitrarily small. This is the isomorphism
-`(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` of smooth representations of `Z(λ)(E)` given by Casselman's pairing.
-The construction uses `λ(ϖ)` for a uniformizer `ϖ`, but the isomorphism does not depend on `ϖ`, by
-`BialgHom.exists_forall_jacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk`. -/
-noncomputable def jacquetSmoothDualIso :
-    (l.oppositeCocharacter.jacquetFunctor A ((levi_oppositeCocharacter l).ge.trans
-      levi_le_parabolic)).obj (smoothDualObj.{w} V) ≅
-        smoothDualObj.{w} ((l.jacquetFunctor A levi_le_parabolic).obj V) :=
-  have h := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
-  jacquetSmoothDualIsoAux.{w} hA l V
-    ((IsLocalRing.mem_maximalIdeal _).2 h.choose_spec.choose_spec.1.not_isUnit)
-    h.choose_spec.choose_spec.2
-
-/-- **Casselman's formula for the smooth dual of a Jacquet module.** Let `f` be a smooth linear form
-on `V` and `v ∈ V`. The linear form on `V_{U(λ)}` that `(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` assigns to the
-class of `f` takes the value `f (λ(t) v)` at the class of `λ(t) v`, for every `t ≠ 0` in a power of
-the maximal ideal depending on `v` and `f`. -/
-theorem exists_forall_jacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk
-    (f : (smoothDualObj.{w} V).obj) (v : V.obj) :
-    ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
-      ((l.jacquetSmoothDualIso.{w} hA V).hom.hom.hom
-        (Coinvariants.mk (((resFunctor A (⟨(parabolic E l.oppositeCocharacter).subtype,
-          continuous_subtypeVal⟩ : parabolic E l.oppositeCocharacter →ₜ* WithConv (H →ₐ[R] E))).obj
-            (smoothDualObj.{w} V)).obj.ρ.comp ((unipotent E l.oppositeCocharacter).subgroupOf
-              (parabolic E l.oppositeCocharacter)).subtype) f)).val
-        (Coinvariants.mk (((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
-          parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj V).obj.ρ.comp
-            ((unipotent E l).subgroupOf (parabolic E l)).subtype)
-          (V.obj.ρ (pointsHom E l t) v)) =
-        f.val (V.obj.ρ (pointsHom E l t) v) := by
-  rw [jacquetSmoothDualIso]
-  exact exists_forall_jacquetSmoothDualIsoAux_apply.{w} hA l V _ _ f v
-
 /-- The isomorphism `(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` is natural in the admissible representation
 `V`. -/
+@[reassoc]
 theorem jacquetSmoothDualIso_hom_naturality
     {V W : SmoothRep.{max u w} A (WithConv (H →ₐ[R] E))} [IsAdmissible V.obj.ρ]
     [IsAdmissible W.obj.ρ] (g : V ⟶ W) :
@@ -209,21 +190,6 @@ variable {F : Type v} [Field F] [ValuativeRel F] [TopologicalSpace F]
   (hG : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent G))
   (hZ : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent
     (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)))) (r : Aˣ)
-
-variable (A) in
-/-- **The normalized Jacquet functor of a dynamic parabolic subgroup** `V ↦ δ^{-1/2} ⊗ V_{U(λ)}`,
-from smooth representations of `G(F)` to smooth representations of a subgroup `M` of `P(λ)(F)`, for
-instance of `Z(λ)(F)`, which is also contained in `P(-λ)(F)`. Here `δ^{1/2}` is the square root
-`BialgHom.parabolicModulusChar` of the modulus character of `P(λ)(F)` given by the unit `r`, which
-for the usual normalization is a square root of the order of the residue field. -/
-noncomputable abbrev normalizedJacquetFunctor {M : Subgroup (WithConv (G →ₐ[F] F))}
-    (hM : M ≤ parabolic F l) :
-    SmoothRep.{w} A (WithConv (G →ₐ[F] F)) ⥤ SmoothRep.{w} A M :=
-  resFunctor A (⟨(parabolic F l).subtype, continuous_subtypeVal⟩ :
-      parabolic F l →ₜ* WithConv (G →ₐ[F] F)) ⋙
-    SmoothRep.normalizedJacquetFunctor A (subgroupInclusion hM)
-      parabolic_le_normalizer_unipotent (one_lt_natCard_residueField (K := F) (R := ℕ))
-      (fun p ↦ ⟨_, conjModulus_unipotent_eq_zpow l p⟩) r
 
 /-- **The normalized Jacquet module of the smooth dual along `P(-λ)` is the smooth dual of the
 normalized Jacquet module along `P(λ)`.** Let `λ` be a cocharacter of a smooth affine group `G` of
@@ -261,8 +227,24 @@ theorem normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val
     ((l.normalizedJacquetSmoothDualIso.{w} hA hG hZ r V).hom.hom.hom x).val =
       ((l.jacquetSmoothDualIso.{w} hA V).hom.hom.hom x).val := by
   rw [normalizedJacquetSmoothDualIso, jacquetSmoothDualIso]
+  -- Both isomorphisms are constructed from the same uniformizer.
   exact SmoothRep.normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val.{w} _ _ _ _ _ _ _ _ _ _ _ _
     _ V x
+
+/-- The inverse of `r_{P(-λ)}(V^∨) ≅ (r_{P(λ)} V)^∨` is that of `(V^∨)_{U(-λ)} ≅ (V_{U(λ)})^∨` on
+the same linear forms. The hypothesis `hμ` says that `μ` and `μ'` are the same linear form, as
+smooth linear forms on `r_{P(λ)} V` and on `V_{U(λ)}`. -/
+theorem normalizedJacquetSmoothDualIso_inv_hom_hom_apply
+    (V : SmoothRep.{max u w} A (WithConv (G →ₐ[F] F))) [IsAdmissible V.obj.ρ]
+    {μ : (smoothDualObj.{w} ((l.normalizedJacquetFunctor A r levi_le_parabolic).obj V)).obj}
+    {μ' : (smoothDualObj.{w} ((l.jacquetFunctor A levi_le_parabolic).obj V)).obj}
+    (hμ : μ.val = μ'.val) :
+    (l.normalizedJacquetSmoothDualIso.{w} hA hG hZ r V).inv.hom.hom μ =
+      (l.jacquetSmoothDualIso.{w} hA V).inv.hom.hom μ' := by
+  rw [normalizedJacquetSmoothDualIso, jacquetSmoothDualIso]
+  -- Both isomorphisms are constructed from the same uniformizer.
+  exact SmoothRep.normalizedJacquetSmoothDualIso_inv_hom_hom_apply.{w} _ _ _ _ _ _ _ _ _ _ _ _ _ V
+    hμ
 
 /-- **Casselman's formula for the smooth dual of a normalized Jacquet module.** Let `f` be a smooth
 linear form on `V` and `v ∈ V`. The linear form that `r_{P(-λ)}(V^∨) ≅ (r_{P(λ)} V)^∨` assigns to
@@ -291,6 +273,7 @@ theorem exists_forall_normalizedJacquetSmoothDualIso_hom_hom_hom_apply_mk_val_ap
 
 /-- The isomorphism `r_{P(-λ)}(V^∨) ≅ (r_{P(λ)} V)^∨` is natural in the admissible representation
 `V`. -/
+@[reassoc]
 theorem normalizedJacquetSmoothDualIso_hom_naturality
     {V W : SmoothRep.{max u w} A (WithConv (G →ₐ[F] F))} [IsAdmissible V.obj.ρ]
     [IsAdmissible W.obj.ρ] (g : V ⟶ W) :
