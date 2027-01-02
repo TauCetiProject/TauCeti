@@ -264,8 +264,8 @@ private theorem algebraMap_self_pow_mul_sum_teichmullerMonomial (d : ℤ → A) 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp [algebraMap_self_pow_mul_teichmullerMonomial, teichmullerMonomial_natCast, sub_eq_neg_add]
 
-/-- After multiplication by a power `π ^ N`, a finite sum of monomials `πʲ [dⱼ]` is a bounded vector,
-and the term of index `i = k - N` gives its `k`-th coordinate. -/
+/-- After multiplication by a power `π ^ N`, a finite sum of monomials `πʲ [dⱼ]` is a bounded
+vector, and the term of index `i = k - N` gives its `k`-th coordinate. -/
 private theorem exists_algebraMap_self_pow_mul_sum_eq {S : Finset ℤ} (d : ℤ → A) {i : ℤ}
     (hi : i ∈ S) : ∃ (N k : ℕ) (w : Wᵇ), i = k - N ∧ (w : W A).coeff k = d i ^ q ^ k ∧
       algebraMap O B π ^ N * ∑ j ∈ S, t j (d j) = algebraMap Wᵇ B w := by

@@ -223,7 +223,7 @@ theorem isDistinguishedAt_distinguishedElement_iff (hpow : IsPowMul f)
   have hρ : f ((ε .X : A) ^ (q - 1)) ^ ρ = f (ε .X : A) ^ ((q - 1 : ℕ) * ρ) := by
     rw [hfp, Real.rpow_natCast_mul (apply_nonneg f _)]
   refine ⟨fun h ↦ ⟨(isUnit_pow_iff hq).1 (h₀ ▸ h.isUnit_coeff_zero),
-    hpow.map_mul_of_forall_map_pow_mul hq fun a ↦ h₀ ▸ h.map_coeff_zero_mul a, ?_⟩,
+    fun a ↦ hpow.map_mul_of_map_pow_mul hq (h₀ ▸ h.map_coeff_zero_mul a), ?_⟩,
     fun ⟨h₁, h₂, h₃⟩ ↦ ⟨hg.isDistinguished_distinguishedElement ε, ?_, fun a ↦ ?_, ?_⟩⟩
   · rw [← hρ, ← h₀, h.map_coeff_zero_rpow]
   · exact h₀ ▸ h₁.pow _

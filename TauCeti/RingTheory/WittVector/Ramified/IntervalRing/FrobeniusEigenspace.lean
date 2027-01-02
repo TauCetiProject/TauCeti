@@ -176,22 +176,28 @@ theorem mul_mem_frobeniusEigenspace {a a' : O} {b b' : B[hr, q*(hr.trans_le hrs)
   simp only [map_mul, mem_frobeniusEigenspace.1 hb, mem_frobeniusEigenspace.1 hb']
   exact mul_mul_mul_comm ..
 
-/-- If the restriction to `[r, s]` of an eigenvector of the Frobenius is a nonzerodivisor, then the
-eigenvalue is invertible there. -/
+/-- The eigenvalue of a nonzero eigenvector of the Frobenius is invertible on the annulus with
+exponents in `[r, s]`. -/
 theorem isUnit_algebraMap_of_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a)
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a) (hb₀ : b ≠ 0) :
+    IsUnit (algebraMap O B[hr, hr.trans_le hrs] a) := by
+  refine (algebraMap_intervalRing_eq_zero_or_isUnit a).resolve_left fun ha ↦ hb₀ ?_
+  -- For the eigenvalue zero, `b` vanishes on `[q r, q s]` and hence everywhere.
+  rw [mem_frobeniusEigenspace, ha, zero_mul] at hb
+  exact intervalRingRestrict_injective (≤q*hr) (mono hrs) le_rfl <|
+    (intervalRingFrobeniusEquiv hpow hπ hc hr (hr.trans_le hrs)).injective <| by
+      rw [intervalRingFrobeniusEquiv_apply, hb, map_zero, map_zero]
+
+/-- The eigenvalue of an eigenvector of the Frobenius is invertible if the restriction of the
+eigenvector to `[r, s]` is a nonzerodivisor. This includes the zero ring. -/
+private theorem isUnit_algebraMap_of_restrict_mem_nonZeroDivisors {a : O}
+    {b : B[hr, q*(hr.trans_le hrs)]} (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a)
     (hreg : intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b ∈
       nonZeroDivisors B[hr, hr.trans_le hrs]) :
     IsUnit (algebraMap O B[hr, hr.trans_le hrs] a) := by
-  refine (algebraMap_intervalRing_eq_zero_or_isUnit a).elim (fun ha ↦ ?_) id
-  -- For the eigenvalue zero, `b` vanishes on `[q r, q s]` and hence everywhere.
-  rw [mem_frobeniusEigenspace, ha, zero_mul] at hb
-  have hb₀ : b = 0 := intervalRingRestrict_injective (≤q*hr) (mono hrs) le_rfl <|
-    (intervalRingFrobeniusEquiv hpow hπ hc hr (hr.trans_le hrs)).injective <| by
-      rw [intervalRingFrobeniusEquiv_apply, hb, map_zero, map_zero]
-  rw [hb₀, map_zero] at hreg
   nontriviality B[hr, hr.trans_le hrs]
-  exact (zero_notMem_nonZeroDivisors hreg).elim
+  exact isUnit_algebraMap_of_mem_frobeniusEigenspace hb fun h ↦
+    nonZeroDivisors.ne_zero hreg (by rw [h, map_zero])
 
 /-- **Division by an eigenvector.** Let `b'` be an eigenvector of the Frobenius for the eigenvalue
 `a'`, whose restriction to `[r, s]` is a nonzerodivisor. Then `b' b` is an eigenvector for the
@@ -203,7 +209,7 @@ theorem mul_mem_frobeniusEigenspace_iff {a a' : O} {b b' : B[hr, q*(hr.trans_le 
     b' * b ∈ frobeniusEigenspace hpow hπ hc hr hrs (a' * a) ↔
       b ∈ frobeniusEigenspace hpow hπ hc hr hrs a := by
   refine ⟨fun h ↦ ?_, mul_mem_frobeniusEigenspace hb'⟩
-  have ha' := isUnit_algebraMap_of_mem_frobeniusEigenspace hb' hreg
+  have ha' := isUnit_algebraMap_of_restrict_mem_nonZeroDivisors hb' hreg
   rw [mem_frobeniusEigenspace] at hb' h ⊢
   refine (mul_cancel_left_mem_nonZeroDivisors (mul_mem ha'.mem_nonZeroDivisors hreg)).1 ?_
   simp only [map_mul, hb'] at h
@@ -283,7 +289,7 @@ theorem frobeniusEigenspaceMk_surjective {ϑ : B[hr, q*(hr.trans_le hrs)]} {a a'
     Function.Surjective (frobeniusEigenspaceMk hpow hπ hc hr hrs (Ideal.span {ϑ}) (a' * a)) := by
   intro z
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
-  have ha' := isUnit_algebraMap_of_mem_frobeniusEigenspace hϑ hunit.mem_nonZeroDivisors
+  have ha' := isUnit_algebraMap_of_restrict_mem_nonZeroDivisors hϑ hunit.mem_nonZeroDivisors
   rw [mem_frobeniusEigenspace] at hϑ
   -- Correct `b` by a multiple `ϑ d`, where `φ(d) - a d` is prescribed.
   obtain ⟨d, hd⟩ := (ha'.mul hunit).dvd (a := algebraMap O _ (a' * a) *

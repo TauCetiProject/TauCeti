@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
 import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Robba.Basic
@@ -429,37 +430,6 @@ theorem teichmullerSeries_mem_nonZeroDivisors {y : A} (hmul : ∀ a, f (y * a) =
 
 section DominantTerm
 
-/-- If the term of index `0` of the family `i ↦ cⁱ x ^ (Q⁻ⁱ)` is at least as large as the terms of
-index `1` and `-1`, then all terms of nonzero index are bounded by these two. -/
-private theorem zpow_mul_rpow_zpow_neg_le {c x Q : ℝ} (hc : c ∈ Set.Ioo 0 1) (hx : 0 ≤ x)
-    (hQ : 1 ≤ Q) (h₁ : c * x ^ Q⁻¹ ≤ x) (h₂ : c⁻¹ * x ^ Q ≤ x) {i : ℤ} (hi : i ≠ 0) :
-    c ^ i * x ^ Q ^ (-i) ≤ max (c * x ^ Q⁻¹) (c⁻¹ * x ^ Q) := by
-  have hQ₀ := one_pos.trans_le hQ
-  have hc₀ := hc.1
-  -- Raise the bound for the index `±n` to the power `Q⁻¹` or `Q`.
-  have step {d e : ℝ} (hd : 0 < d) (he : 0 < e) (n : ℕ) (hde : d ^ n ≤ (d ^ n) ^ e)
-      (h : d ^ n * x ^ e ^ n ≤ x) : d ^ (n + 1) * x ^ e ^ (n + 1) ≤ d * x ^ e := by
-    have h := Real.rpow_le_rpow (by positivity) h he.le
-    rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hx, ← pow_succ] at h
-    rw [pow_succ', mul_assoc]
-    gcongr
-    exact (mul_le_mul_of_nonneg_right hde (by positivity)).trans h
-  have key {d e : ℝ} (hd : 0 < d) (he : 0 < e) (hde : ∀ n : ℕ, d ^ n ≤ (d ^ n) ^ e)
-      (h : d * x ^ e ≤ x) (n : ℕ) : d ^ (n + 1) * x ^ e ^ (n + 1) ≤ d * x ^ e := by
-    induction n with
-    | zero => simp
-    | succ n ih => exact step hd he _ (hde _) (ih.trans h)
-  obtain ⟨n, rfl | rfl⟩ : ∃ n : ℕ, i = (n + 1 : ℕ) ∨ i = -(n + 1 : ℕ) :=
-    ⟨i.natAbs - 1, by omega⟩
-  · refine le_max_of_le_left ?_
-    rw [zpow_neg, zpow_natCast, zpow_natCast, ← inv_pow]
-    exact key hc₀ (inv_pos.2 hQ₀) (fun n ↦ Real.self_le_rpow_of_le_one (by positivity)
-      (pow_le_one₀ hc₀.le hc.2.le) (inv_le_one_of_one_le₀ hQ)) h₁ n
-  · refine le_max_of_le_right ?_
-    rw [neg_neg, zpow_neg, zpow_natCast, zpow_natCast, ← inv_pow]
-    exact key (inv_pos.2 hc₀) hQ₀ (fun n ↦ Real.self_le_rpow_of_one_le
-      (one_le_pow₀ ((one_le_inv₀ hc₀).2 hc.2.le)) hQ) h₂ n
-
 /-- A bound for the product of `[b]` and the sum of the terms of nonzero index of `Θ(z)`. -/
 private theorem norm_teichmullerMonomial_mul_teichmullerSeries_sub_le (b : A) {z : A} (hz : f z < 1)
     {C : ℝ} (hC : 0 ≤ C)
@@ -514,7 +484,7 @@ private theorem exists_zpow_mul_rpow_le (hr : 0 < r) (hpow : IsPowMul f)
     (div_lt_one hpos).2 (max_lt h₁ h₂)⟩, fun i hi ↦ ?_⟩
   rw [div_mul_cancel₀ _ hpos.ne', hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f),
     ← Real.rpow_mul (apply_nonneg f _), mul_comm _ r, Real.rpow_mul (apply_nonneg f _)]
-  exact zpow_mul_rpow_zpow_neg_le hc hpos.le hq.le h₁.le h₂.le hi
+  exact Real.zpow_mul_rpow_zpow_neg_le_max hc.1.le hpos.le hq.le h₁.le h₂.le hi
 
 /-- **The series `Θ(y)` has no zeros for exponents strictly between `ρ / q` and `ρ`**, if `y` is a
 unit at which `f` is multiplicative and `f(y) ^ ((q - 1) ρ)` is the value `c` of `π`. For these
