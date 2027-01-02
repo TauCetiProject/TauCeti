@@ -20,31 +20,37 @@ For an exact constant field `k` in `F`, extending constants by a separable algeb
 containing `k`, with `E` replaced by its compositum `E · k'`. The ambient field `F'` is the
 compositum of `F` and `k'`, expressed by `constantCompositum F k' F' = ⊤`. The constant extension
 may be infinite; in particular this applies to an algebraic closure over a perfect constant
-field. No function-field hypothesis is needed. Without separability or exactness the degree
+field. No function-field hypothesis is needed. Without separability or exactness a finite degree
 `[F : k(x)]` can only drop. For a purely inseparable extension of constants, the degree
 `[F : E]` is preserved whenever `F / E` is separable algebraic, without exactness of the constants.
 This uses Mathlib's linear disjointness of separable and purely inseparable extensions.
 
 ## Main results
 
-* `TauCeti.finrank_over_adjoin_simple_eq_of_constantCompositum_eq_top`:
-  `[F' : k'(x)] = [F : k(x)]` for every `x ∈ F`.
+In this list, *the standard hypotheses* means that `k` is exact in `F` and `k' / k` is
+separable algebraic.
+
+* `TauCeti.finrank_over_adjoin_simple_eq_of_constantCompositum_eq_top`: under the standard
+  hypotheses, `[F' : k'(x)] = [F : k(x)]` for every `x ∈ F`.
 * `TauCeti.finrank_over_adjoin_simple_le_of_constantCompositum_eq_top`:
   `[F' : k'(x)] ≤ [F : k(x)]` for any constant extension, when `F / k(x)` is finite.
 * `TauCeti.finiteDimensional_adjoin_simple_of_constantCompositum_eq_top`: `F' / k'(x)` is finite
   when `F / k(x)` is, for any constant extension.
 * `TauCeti.finiteDimensional_ratFunc_of_constantCompositum_eq_top` and
   `TauCeti.finrank_ratFunc_eq_of_constantCompositum_eq_top`: the same statements for `F` and `F'`
-  given as algebras over `k(t)` and `k'(t)`, with `t` acting compatibly: `F'` is finite over
-  `k'(t)` when `F` is finite over `k(t)`, and then `[F' : k'(t)] = [F : k(t)]`.
-* `TauCeti.finrank_over_constantCompositum_eq_finrank_of_constantCompositum_eq_top`:
-  `[F' : E · k'] = [F : E]` for every subfield `E` of `F` containing `k`.
+  given as algebras over `k(t)` and `k'(t)`, with `t` acting compatibly. For any constant extension,
+  `F'` is finite over `k'(t)` when `F` is finite over `k(t)`. Under the standard hypotheses,
+  `[F' : k'(t)] = [F : k(t)]`.
+* `TauCeti.finrank_over_constantCompositum_eq_finrank_of_constantCompositum_eq_top`: under the
+  standard hypotheses, `[F' : E · k'] = [F : E]` for every subfield `E` of `F`
+  containing `k`.
 * `TauCeti.finrank_over_constantCompositum_eq_finrank_of_isPurelyInseparable`:
   `[F' : E · k'] = [F : E]` for purely inseparable constants and separable algebraic `F / E`.
 * `TauCeti.adjoin_simple_eq_top_of_constantCompositum_eq_top` and
   `TauCeti.minpoly_algebraMap_eq_map_of_constantCompositum_eq_top`: a primitive element `y` of
-  `F / E` stays primitive over `E · k'`; when `F / E` is finite, its minimal polynomial
-  is unchanged. Neither result requires the constant extension to be finite.
+  `F / E` stays primitive over `E · k'` for any constant extension. Under the standard hypotheses,
+  if `E` contains `k` and `F / E` is finite, its minimal polynomial is unchanged. Neither result
+  requires the constant extension to be finite.
 
 ## Reference
 
@@ -177,7 +183,8 @@ section Subfield
 variable {E : Type*} [Field E] [Algebra E F] [Algebra E F'] [IsScalarTower E F F']
 
 /-- **A primitive element stays primitive after extending constants**: if `y` generates `F` over a
-subfield `E`, its image generates the compositum `F · k'` over `E · k'`. -/
+subfield `E`, its image generates the compositum `F · k'` over `E · k'`. Neither separability nor
+exactness of the constant field is assumed. -/
 theorem adjoin_simple_eq_top_of_constantCompositum_eq_top (h : constantCompositum F k' F' = ⊤)
     {y : F} (hy : E⟮y⟯ = ⊤) : (constantCompositum E k' F')⟮algebraMap F F' y⟯ = ⊤ := by
   set L := (constantCompositum E k' F')⟮algebraMap F F' y⟯
@@ -195,9 +202,11 @@ theorem adjoin_simple_eq_top_of_constantCompositum_eq_top (h : constantCompositu
   rw [h] at hle
   exact top_le_iff.mp fun x _ ↦ hle IntermediateField.mem_top
 
-/-- **Extending constants keeps the minimal polynomial of a primitive element**: if `y` generates
-`F` over a subfield `E` containing `k`, over which `F` is finite, the minimal polynomial of its
-image over `E · k'` is that of `y` over `E`. -/
+/-- **Extending constants keeps the minimal polynomial of a primitive element**: let `k` be exact in
+`F` and `k' / k` separable algebraic. If `y` generates `F` over a subfield `E` containing `k`, over
+which `F` is finite, the minimal polynomial over `E · k'` of the image of `y` in `F · k'` is that of
+`y` over `E`. Exactness cannot be dropped: for `k = E = ℝ` and `F = k' = F' = ℂ` the degree drops
+from two to one. -/
 theorem minpoly_algebraMap_eq_map_of_constantCompositum_eq_top [Algebra k E] [IsScalarTower k E F]
     [FiniteDimensional E F] [Algebra.IsSeparable k k']
     (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤) {y : F} (hy : E⟮y⟯ = ⊤) :
