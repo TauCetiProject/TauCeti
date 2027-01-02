@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.MeasurableSpace.PavingAnalytic.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Predictable.Time
-public import TauCeti.Probability.Process.StochasticInterval
 public import Mathlib.Order.WellFoundedSet
 import TauCeti.MeasureTheory.Capacity.Measure
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -25,6 +24,9 @@ the fiber, but it does when the fiber is well-founded and nonempty. Its strict s
 events are projections of the set restricted to an initial time interval.
 The event that a set has a point strictly before a given time is such a projection on any
 preordered time, where the infimum need not exist; its measurability is stated in that generality.
+More precisely, for standard Borel time and a progressive set, the event that the set has a point at
+a time in a measurable set `J` of times before or at `t` is null-measurable at time `t`. This needs
+no topology on time, and covers the points strictly before `t` as well as those before or at `t`.
 
 If time is second countable for its order topology, with its Borel σ-algebra, the debut of a subset
 of time × sample space which is analytic for the paving of measurable sets, for instance a
@@ -45,8 +47,9 @@ projection alone and does not select a point of the set or use an
 optional/predictable section theorem.
 
 When the debut is attained wherever it is finite, its graph consists of the points of the set
-which are not strictly after the debut. A progressive set containing the graph of its debut has a
-stopping time as debut as soon as the trimmed measures are complete, without right continuity. If
+which are not strictly after the debut. For standard Borel time with measurable closed initial
+segments, a progressive set containing the graph of its debut has a stopping time as debut as soon
+as the trimmed measures are complete, without right continuity. If
 moreover the set is predictable and time is second countable for its order topology, the debut is a
 predictable time. This last statement needs no measurable structure on time.
 
@@ -292,39 +295,59 @@ open TauCeti
 
 section Preorder
 
-variable {ι Ω : Type*} [Preorder ι] [TopologicalSpace ι] [OrderClosedTopology ι]
-  [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
+variable {ι Ω : Type*} [Preorder ι] [MeasurableSpace ι] [StandardBorelSpace ι]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω} [SFinite P] {s : Set (ι × Ω)}
+
+/-- For standard Borel time, the event that a progressive set has a point at a time in a measurable
+set `J` of times before or at `t` is null-measurable for the s-finite measure `P` trimmed to the
+sigma algebra at time `t`. No topology on time and no usual conditions are needed. -/
+theorem nullMeasurableSet_exists_mem (hs : MeasurableSet[ℱ.progressive] s) {J : Set ι}
+    (hJ : MeasurableSet J) {t : ι} (hJt : J ⊆ Iic t) :
+    @NullMeasurableSet Ω (ℱ t) {ω | ∃ u ∈ J, (u, ω) ∈ s} (P.trim (ℱ.le t)) := by
+  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
+  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
+    rw [trim_eq_map]
+    infer_instance
+  let : MeasurableSpace Ω := ℱ t
+  let : StandardBorelSpace J := hJ.standardBorel
+  have he : {ω | ∃ u ∈ J, (u, ω) ∈ s} =
+      Prod.snd '' ((fun p : J × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' s) := by
+    ext ω
+    simp
+  rw [he]
+  exact (hs'.preimage
+    ((measurable_inclusion hJt).prodMap measurable_id)).nullMeasurableSet_image_snd
+
+/-- For standard Borel time, the event that a progressive set has a point before or at a time `t`
+whose closed initial segment is measurable is null-measurable for the s-finite measure `P` trimmed
+to the current sigma algebra. No usual conditions are needed. -/
+theorem nullMeasurableSet_exists_le (hs : MeasurableSet[ℱ.progressive] s) {t : ι}
+    (ht : MeasurableSet (Iic t)) :
+    @NullMeasurableSet Ω (ℱ t) {ω | ∃ u ≤ t, (u, ω) ∈ s} (P.trim (ℱ.le t)) :=
+  hs.nullMeasurableSet_exists_mem ht Subset.rfl
+
+/-- For standard Borel time, the event that a progressive set has a point before or at a time `t`
+whose closed initial segment is measurable is measurable at time `t` if the s-finite measure `P`
+trimmed to `ℱ t` is complete, in particular under `ℱ.IsComplete P`. -/
+theorem measurableSet_exists_le (hs : MeasurableSet[ℱ.progressive] s) (P : Measure Ω)
+    [SFinite P] (t : ι) [(P.trim (ℱ.le t)).IsComplete] (ht : MeasurableSet (Iic t)) :
+    MeasurableSet[ℱ t] {ω | ∃ u ≤ t, (u, ω) ∈ s} :=
+  (hs.nullMeasurableSet_exists_le (P := P) ht).measurable_of_complete
+
+variable [TopologicalSpace ι] [OrderClosedTopology ι] [OpensMeasurableSpace ι]
 
 /-- For standard Borel time with measurable open sets and a closed order, the event that a
 progressive set has a point strictly before time `t` is null-measurable for the s-finite measure
 `P` trimmed to the current sigma algebra. No usual conditions are needed. -/
 theorem nullMeasurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (t : ι) :
     @NullMeasurableSet Ω (ℱ t) {ω | ∃ u < t, (u, ω) ∈ s} (P.trim (ℱ.le t)) := by
-  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
-  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
-    rw [trim_eq_map]
-    infer_instance
-  let : MeasurableSpace Ω := ℱ t
-  let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
-  let A : Set (Iic t × Ω) := {p | (p.1 : ι) < t ∧ ((p.1 : ι), p.2) ∈ s}
   have hIio : MeasurableSet (Iio t) := by
     have h : Iio t = Iic t \ Ici t := by
       ext u
       simp [lt_iff_le_not_ge]
     exact h ▸ measurableSet_Iic.diff measurableSet_Ici
-  have hA : MeasurableSet A :=
-    (hIio.preimage (measurable_subtypeVal.comp measurable_fst)).inter hs'
-  have he : {ω | ∃ u < t, (u, ω) ∈ s} = Prod.snd '' A := by
-    ext ω
-    constructor
-    · rintro ⟨u, hut, hu⟩
-      exact ⟨(⟨u, hut.le⟩, ω), ⟨hut, hu⟩, rfl⟩
-    · rintro ⟨⟨⟨u, _⟩, ω⟩, ⟨hut, hu⟩, rfl⟩
-      exact ⟨u, hut, hu⟩
-  rw [he]
-  exact hA.nullMeasurableSet_image_snd
+  exact hs.nullMeasurableSet_exists_mem hIio Iio_subset_Iic_self
 
 /-- For standard Borel time with measurable open sets and a closed order, the event that a
 progressive set has a point strictly before time `t` is measurable at time `t` if the s-finite
@@ -333,30 +356,6 @@ theorem measurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (P : Mea
     [SFinite P] (t : ι) [(P.trim (ℱ.le t)).IsComplete] :
     MeasurableSet[ℱ t] {ω | ∃ u < t, (u, ω) ∈ s} :=
   (hs.nullMeasurableSet_exists_lt (P := P) t).measurable_of_complete
-
-omit [OrderClosedTopology ι] in
-/-- For standard Borel time with measurable open sets and closed initial segments, the event that a
-progressive set has a point before or at time `t` is measurable at time `t` if the s-finite measure
-`P` trimmed to `ℱ t` is complete, in particular under `ℱ.IsComplete P`. -/
-theorem measurableSet_exists_le [ClosedIicTopology ι] (hs : MeasurableSet[ℱ.progressive] s)
-    (P : Measure Ω) [SFinite P] (t : ι) [(P.trim (ℱ.le t)).IsComplete] :
-    MeasurableSet[ℱ t] {ω | ∃ u ≤ t, (u, ω) ∈ s} := by
-  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
-  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
-    rw [trim_eq_map]
-    infer_instance
-  let : MeasurableSpace Ω := ℱ t
-  let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
-  have he : {ω | ∃ u ≤ t, (u, ω) ∈ s} =
-      Prod.snd '' ((fun p : Iic t × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' s) := by
-    ext ω
-    constructor
-    · rintro ⟨u, hut, hu⟩
-      exact ⟨(⟨u, hut⟩, ω), hu, rfl⟩
-    · rintro ⟨⟨⟨u, hut⟩, ω⟩, hu, rfl⟩
-      exact ⟨u, hut, hu⟩
-  rw [he]
-  exact hs'.image_snd_of_complete (P.trim (ℱ.le t))
 
 end Preorder
 
@@ -394,20 +393,24 @@ theorem isStoppingTime_debut [OrderTopology ι] [FirstCountableTopology ι]
     (fun t ↦ hs.measurableSet_debut_lt P t) fun t ht ↦ ?_
   have he : {ω | debut s ω ≤ t} = {ω | ∃ u ≤ t, (u, ω) ∈ s} :=
     Set.ext fun _ ↦ debut_le_coe_iff_of_nhdsGT_eq_bot ht
-  have hle : MeasurableSet[ℱ t] {ω | debut s ω ≤ t} := he ▸ hs.measurableSet_exists_le P t
+  have hle : MeasurableSet[ℱ t] {ω | debut s ω ≤ t} :=
+    he ▸ hs.measurableSet_exists_le P t measurableSet_Iic
   convert hle.diff (hs.measurableSet_debut_lt P t) using 1
   ext ω
   simp only [mem_ofPred_eq, mem_sdiff, not_lt, le_antisymm_iff]
 
+omit [TopologicalSpace ι] [OpensMeasurableSpace ι] in
 /-- If a progressive set contains the graph of its debut, that is if the debut is attained wherever
-it is finite, the debut is a stopping time, for a filtration with complete trims of an s-finite
-measure `P`, in particular under `ℱ.IsComplete P`. No right continuity is needed. -/
-theorem isStoppingTime_debut_of_stochGraph_subset [ClosedIicTopology ι]
-    (hs : MeasurableSet[ℱ.progressive] s) (hs_graph : stochGraph (debut s) ⊆ s) (P : Measure Ω)
+it is finite, the debut is a stopping time, for standard Borel time with measurable closed initial
+segments and a filtration with complete trims of an s-finite measure `P`, in particular under
+`ℱ.IsComplete P`. No topology on time and no right continuity are needed. -/
+theorem isStoppingTime_debut_of_stochGraph_subset
+    (hs : MeasurableSet[ℱ.progressive] s) (hs_graph : stochGraph (debut s) ⊆ s)
+    (hIic : ∀ t : ι, MeasurableSet (Iic t)) (P : Measure Ω)
     [SFinite P] [∀ t, (P.trim (ℱ.le t)).IsComplete] :
     IsStoppingTime ℱ (debut s) := by
   intro t
-  convert hs.measurableSet_exists_le P t using 1
+  convert hs.measurableSet_exists_le P t (hIic t) using 1
   ext ω
   refine ⟨fun h ↦ ?_, fun ⟨u, hut, hu⟩ ↦ (debut_le_of_mem hu).trans (WithTop.coe_le_coe.2 hut)⟩
   obtain ⟨u, hu, hut⟩ := WithTop.le_coe_iff.1 h
@@ -424,7 +427,8 @@ theorem isPredictableTime_debut [OrderTopology ι] [SecondCountableTopology ι]
   borelize ι
   have := polishSpace_of_compactIccSpace ι
   have hτ :=
-    (ℱ.predictable_le_progressive _ hs).isStoppingTime_debut_of_stochGraph_subset hs_graph P
+    (ℱ.predictable_le_progressive _ hs).isStoppingTime_debut_of_stochGraph_subset
+      hs_graph (fun _ ↦ measurableSet_Iic) P
   rw [isPredictableTime_iff_measurableSet_stochGraph hτ, stochGraph_debut hs_graph,
     stochIoo_top_eq]
   exact hs.diff hτ.measurableSet_predictable_lt
