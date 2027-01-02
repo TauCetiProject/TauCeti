@@ -256,6 +256,14 @@ theorem pinningPi_characterEquiv : (pinningPi M φ).characterEquiv =
     (LinearEquiv.piCongrRight fun k ↦ (M k).characterEquiv).trans φ.toIntLinearEquiv := by
   rw [pinningPi, copy_characterEquiv, pi_characterEquiv]
 
+/-- The character of a weight of the factor `k` in the root model of a product of pinned groups, as
+in `TauCeti.SplitMaximalTorus.RootModel.pi_characterEquiv_single`. -/
+@[simp↓]
+theorem pinningPi_characterEquiv_single (k : κ) (x : X k) :
+    (pinningPi M φ).characterEquiv (Pi.single k x) =
+      φ (Pi.single k ((M k).characterEquiv x)) := by
+  rw [pinningPi, copy_characterEquiv, pi_characterEquiv_single]
+
 /-- **The simple root vectors of a product** are those of the factors: if the node `j` of the
 orthogonal sum is the node `i` of the factor `k`, then its root vector is the image of that of `i`
 under the embedding of this factor. -/
@@ -267,8 +275,8 @@ theorem pinningPi_simpleRootVector (k : κ) (i : (b k).support)
   obtain rfl : j = ⟨k, i⟩ := hj
   rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector]
   refine Pinning.pi_rootVector_of_single_eq p φ _ ⟨k, _⟩ ?_
-  exact (piCharacterEquiv_single M φ k _).symm.trans
-    (DFunLike.congr (pinningPi_characterEquiv M φ) (RootPairing.root_pi P ⟨k, i⟩)).symm
+  exact ((congrArg _ (RootPairing.root_pi P ⟨k, i⟩)).trans
+    (pinningPi_characterEquiv_single M φ k _)).symm
 
 /-- The torus embedding of a product of pinned groups, as in
 `TauCeti.SplitMaximalTorus.RootModel.iteratedTensorProductPointsMulEquiv_torusPoints_pi`. -/
