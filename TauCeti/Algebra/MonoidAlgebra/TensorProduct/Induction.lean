@@ -39,9 +39,9 @@ relation moves each coefficient to `m`. -/
 theorem span_singleton_tmul_induction {R G M : Type*} [CommSemiring R] [Monoid G]
     [AddCommMonoid M] [Module R M] (a : MonoidAlgebra R G)
     {motive : (Ideal.span {a} : Ideal (MonoidAlgebra R G)) ⊗[R] M → Prop}
-    (t : (Ideal.span {a} : Ideal (MonoidAlgebra R G)) ⊗[R] M)
     (tmul : ∀ (g : G) (m : M), motive ((of R G g • spanSingletonGenerator a) ⊗ₜ[R] m))
-    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive t := by
+    (add : ∀ x y, motive x → motive y → motive (x + y))
+    (t : (Ideal.span {a} : Ideal (MonoidAlgebra R G)) ⊗[R] M) : motive t := by
   induction t using TensorProduct.inductionOn with
   | add _ _ hx hy => exact add _ _ hx hy
   | tmul b m =>
