@@ -10,9 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Automorphism.LargeCharacteristic
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.CharThreeGenusDrop
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.GenusTwo
 
-import TauCeti.FieldTheory.FunctionField.Different.Radical
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Finite
-import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
@@ -172,96 +170,18 @@ private instance : Algebra.IsSeparable (RatFunc (ZMod 3))⟮genX⟯ CurveField :
   isSeparable_adjoin_algebraMap_X_iff.mpr inferInstance
 
 open _root_.Polynomial in
-/-- The three rational branch places `∞`, `x = 1` and `x = -1` of `k(x)`. -/
-private noncomputable def rationalBranchSet :
-    Finset (Place (RatFunc (ZMod 3)) (RatFunc (RatFunc (ZMod 3)))) :=
-  open scoped Classical in
-  {Place.infty _, Place.adicOfIrreducible (irreducible_X_sub_C 1),
-    Place.adicOfIrreducible (irreducible_X_sub_C (-1))}
-
-open _root_.Polynomial in
-private theorem card_rationalBranchSet : rationalBranchSet.card = 3 := by
-  classical
-  have hne : Place.adicOfIrreducible (irreducible_X_sub_C (1 : RatFunc (ZMod 3))) ≠
-      Place.adicOfIrreducible (irreducible_X_sub_C (-1)) :=
-    Place.adicOfIrreducible_X_sub_C_injective.ne (Ring.neg_one_ne_one_of_char_ne_two
-      (by rw [ringChar.eq (RatFunc (ZMod 3)) 3]; decide)).symm
-  rw [rationalBranchSet, Finset.card_insert_of_notMem
-    (by simp [(Place.adicOfIrreducible_ne_infty _).symm]), Finset.card_pair hne]
-
-/-- A place of `F` ramifies over `k⟮x⟯` exactly when it ramifies over `k(x)`. -/
-private theorem mem_support_different_iff (Q : Place (RatFunc (ZMod 3)) CurveField) :
-    Q ∈ (Divisor.different (RatFunc (ZMod 3)) CurveField
-        transcendental_genX.isFunctionField_adjoin).support ↔
-      1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q := by
-  rw [mem_support_different_adjoin_iff finrank_adjoin_genX transcendental_genX,
-    Place.ramificationIdx_adjoin_algebraMap_X]
-
-/-- A ramified place of `F` is totally ramified over `k(x)`. -/
-private theorem isTotallyRamified_of_one_lt_ramificationIdx
-    {Q : Place (RatFunc (ZMod 3)) CurveField}
-    (hQ : 1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q) :
-    Place.IsTotallyRamified (RatFunc (RatFunc (ZMod 3))) Q :=
-  Place.isTotallyRamified_of_one_lt_ramificationIdx_of_pow_eq_of_prime (RatFunc (ZMod 3))
-    (RatFunc (RatFunc (ZMod 3))) Nat.prime_two adjoin_genY_eq_top genY_sq
-    (by exact_mod_cast (two_ne_zero : (2 : RatFunc (ZMod 3)) ≠ 0)) hQ
-
-/-- A rational ramified place of `F` lies over `∞` or over a root `±1` of `f`. -/
-private theorem restrict_mem_rationalBranchSet {Q : Place (RatFunc (ZMod 3)) CurveField}
-    (hQ : Q.degree = 1) (he : 1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q) :
-    Q.restrict (RatFunc (ZMod 3)) (RatFunc (RatFunc (ZMod 3))) ∈ rationalBranchSet := by
-  classical
-  rcases (Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one
-    two_ne_zero squarefree_quintic adjoin_genY_eq_top genY_sq hQ).mp he with
-    ⟨h, -⟩ | ⟨a, ha, h⟩
-  · simp [rationalBranchSet, h]
-  · rcases eq_one_or_eq_neg_one_of_isRoot_quintic ha with rfl | rfl <;>
-      simp [rationalBranchSet, h]
-
-open _root_.Polynomial in
-/-- Every place of `F` over `∞`, `x = 1` or `x = -1` is ramified, of degree one. -/
-private theorem one_lt_ramificationIdx_and_degree_eq_one_of_restrict_mem
-    {Q : Place (RatFunc (ZMod 3)) CurveField}
-    (hQ : Q.restrict (RatFunc (ZMod 3)) (RatFunc (RatFunc (ZMod 3))) ∈ rationalBranchSet) :
-    1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q ∧ Q.degree = 1 := by
-  classical
-  have he : 1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q := by
-    rw [Place.one_lt_ramificationIdx_iff_of_sq_eq two_ne_zero squarefree_quintic
-      adjoin_genY_eq_top genY_sq]
-    simp only [rationalBranchSet, Finset.mem_insert, Finset.mem_singleton] at hQ
-    rcases hQ with h | h | h <;> rw [h]
-    · exact Or.inl ⟨rfl, by rw [natDegree_quintic]; decide⟩
-    · exact Or.inr ⟨_, irreducible_X_sub_C 1,
-        dvd_iff_isRoot.mpr (isRoot_quintic_of_sq_eq_one (one_pow 2)), rfl⟩
-    · exact Or.inr ⟨_, irreducible_X_sub_C (-1),
-        dvd_iff_isRoot.mpr (isRoot_quintic_of_sq_eq_one (by rw [neg_one_sq])), rfl⟩
-  refine ⟨he, ?_⟩
-  rw [Place.degree_eq_degree_restrict_of_isTotallyRamified _ _
-    (isTotallyRamified_of_one_lt_ramificationIdx he)]
-  simp only [rationalBranchSet, Finset.mem_insert, Finset.mem_singleton] at hQ
-  rcases hQ with h | h | h <;> rw [h]
-  exacts [Place.degree_infty _, Place.degree_adicOfIrreducible_X_sub_C _,
-    Place.degree_adicOfIrreducible_X_sub_C _]
-
-/-- **Three rational places of `y² = (x³ - t)(x² - 1)` ramify over `k(x)`**: restriction to `k(x)`
-maps them bijectively onto `∞`, `x = 1` and `x = -1`, each place being the only one over its
-restriction. -/
-private theorem card_filter_support_different_eq_three :
-    ((Divisor.different (RatFunc (ZMod 3)) CurveField
-        transcendental_genX.isFunctionField_adjoin).support.filter
-      fun Q ↦ Q.degree = 1).card = 3 := by
-  refine (Finset.card_bij (fun Q _ ↦ Q.restrict (RatFunc (ZMod 3)) (RatFunc (RatFunc (ZMod 3))))
-    (fun Q hQ ↦ ?_) (fun Q hQ Q' _ h ↦ ?_) (fun P hP ↦ ?_)).trans card_rationalBranchSet
-  · rw [Finset.mem_filter, mem_support_different_iff] at hQ
-    exact restrict_mem_rationalBranchSet hQ.2 hQ.1
-  · rw [Finset.mem_filter, mem_support_different_iff] at hQ
-    exact (Place.eq_of_isTotallyRamified _ _ (isTotallyRamified_of_one_lt_ramificationIdx hQ.1)
-      h.symm).symm
-  · obtain ⟨Q, hQP⟩ := Place.restrict_surjective_of_finiteDimensional
-      (IsFunctionField.ratFunc _) isFunctionField_curveField P
-    replace hQP : Q.restrict (RatFunc (ZMod 3)) (RatFunc (RatFunc (ZMod 3))) = P := hQP
-    obtain ⟨he, hQ1⟩ := one_lt_ramificationIdx_and_degree_eq_one_of_restrict_mem (hQP ▸ hP)
-    exact ⟨Q, Finset.mem_filter.mpr ⟨(mem_support_different_iff Q).mpr he, hQ1⟩, hQP⟩
+open scoped Classical in
+/-- The roots of `f = (X ^ 3 - t) (X ^ 2 - 1)` in `𝔽₃(t)` are exactly `1` and `-1`. -/
+private theorem card_roots_toFinset_quintic : quintic.roots.toFinset.card = 2 := by
+  have hroots : quintic.roots.toFinset = {1, -1} := by
+    ext a
+    rw [Multiset.mem_toFinset, mem_roots squarefree_quintic.ne_zero, Finset.mem_insert,
+      Finset.mem_singleton]
+    refine ⟨eq_one_or_eq_neg_one_of_isRoot_quintic, fun h ↦ isRoot_quintic_of_sq_eq_one ?_⟩
+    rcases h with rfl | rfl
+    exacts [one_pow 2, neg_one_sq]
+  rw [hroots, Finset.card_pair (Ring.neg_one_ne_one_of_char_ne_two
+    (by rw [ringChar.eq (RatFunc (ZMod 3)) 3]; decide)).symm]
 
 /-- **`y² = (x³ - t)(x² - 1)` has at most twelve automorphisms over `𝔽₃(t)`**. Every automorphism
 preserves the rational subfield `k(x)` of index two and permutes its three rational branch places
@@ -270,11 +190,12 @@ so the automorphism group is an extension of a subgroup of the symmetric group o
 the hyperelliptic involution, of order at most `2 · 3! = 12`. -/
 theorem card_algEquiv_curveField_le_twelve :
     Nat.card (CurveField ≃ₐ[RatFunc (ZMod 3)] CurveField) ≤ 12 := by
+  classical
   have h3 : (rationalBranchPlaces transcendental_genX).card = 3 := by
-    rw [card_rationalBranchPlaces transcendental_genX finrank_adjoin_genX]
-    exact card_filter_support_different_eq_three
-  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces isIntegrallyClosedIn_curveField
-    genus_curveField.ge transcendental_genX finrank_adjoin_genX h3.ge
+    rw [card_rationalBranchPlaces_of_sq_eq squarefree_quintic (by rw [natDegree_quintic]; decide)
+      adjoin_genY_eq_top genY_sq, card_roots_toFinset_quintic, natDegree_quintic]
+  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces genus_curveField.ge
+    transcendental_genX finrank_adjoin_genX h3.ge
   rwa [h3] at h
 
 end CharThreeGenusDrop
