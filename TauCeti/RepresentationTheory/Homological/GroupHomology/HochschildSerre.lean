@@ -237,59 +237,47 @@ theorem groupHyperhomologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} 
 
 end Resolution
 
-section Homology
+section Restriction
 
-variable (P : ProjectiveResolution (Rep.trivial k G k)) (A : Rep.{u} k G)
+variable (P : ChainComplex (Rep.{u} k G) ℕ) (A : Rep.{u} k G)
 
--- The terms and differentials of the restricted resolution are by definition the restrictions of
--- `P.complex.X p` and `P.complex.d p p'`, to which `conjNormalCoeff` and its naturality apply. The
--- evaluation lemma below uses this too.
-/-- Translation by `g` on a resolution `P` of the trivial representation of `G`, as a chain map from
-the restriction of `P` to `N` to its restriction along conjugation by `g`. -/
+-- The terms and differentials of the restricted complex are by definition the restrictions of
+-- `P.X p` and `P.d p p'`, to which `conjNormalCoeff` and its naturality apply. The evaluation lemma
+-- below uses this too.
+/-- Translation by `g` on a complex `P` of representations of `G`, as a chain map from the
+restriction of `P` to `N` to its restriction along conjugation by `g`. -/
 private def conjNormalCoeffChainMap (g : G) :
-    ((resFunctor N.subtype).mapProjectiveResolution P).complex ⟶
+    ((resFunctor N.subtype).mapHomologicalComplex _).obj P ⟶
       ((resFunctor (MulAut.conjNormal g).toMonoidHom).mapHomologicalComplex _).obj
-        ((resFunctor N.subtype).mapProjectiveResolution P).complex where
-  f p := conjNormalCoeff N (P.complex.X p) g
-  comm' p p' _ := conjNormalCoeff_naturality (P.complex.d p p') g
+        (((resFunctor N.subtype).mapHomologicalComplex _).obj P) where
+  f p := conjNormalCoeff N (P.X p) g
+  comm' p p' _ := conjNormalCoeff_naturality (P.d p p') g
 
 private lemma conjNormalCoeffChainMap_f_hom_apply (g : G) (p : ℕ)
-    (x : ((resFunctor N.subtype).mapProjectiveResolution P).complex.X p) :
-    ((conjNormalCoeffChainMap N P g).f p).hom x = (P.complex.X p).ρ g x :=
-  conjNormalCoeff_hom_apply N (P.complex.X p) g x
+    (x : (((resFunctor N.subtype).mapHomologicalComplex _).obj P).X p) :
+    ((conjNormalCoeffChainMap N P g).f p).hom x = (P.X p).ρ g x :=
+  conjNormalCoeff_hom_apply N (P.X p) g x
 
-/-- Translation by `g` commutes with the augmentation, as `G` acts trivially on `k`. -/
-private lemma conjNormalCoeffChainMap_f_zero_comp_π (g : G) :
-    (conjNormalCoeffChainMap N P g).f 0 ≫ (resFunctor (MulAut.conjNormal g).toMonoidHom).map
-        (((resFunctor N.subtype).mapProjectiveResolution P).π.f 0) =
-      ((resFunctor N.subtype).mapProjectiveResolution P).π.f 0 := by
-  rw [Functor.mapProjectiveResolution_π_f_zero]
-  ext x
-  -- The target of `P.π.f 0` is the degree `0` of a single complex, which is the trivial
-  -- representation `k` by definition; so `g` acts on it as the identity.
-  exact (congrArg (P.π.f 0).hom (conjNormalCoeffChainMap_f_hom_apply N P g 0 x)).trans
-    (hom_comm_apply (P.π.f 0) g x)
-
-/-- The complex of modules underlying `(A ⊗ P)_N` is the complex computing the homology of `N` with
-coefficients in `A` from the restriction of `P` to `N`. -/
+/-- The complex of modules underlying `(A ⊗ P)_N` is the complex of coinvariants of `N` on `A ⊗ P`,
+formed from the restrictions of `A` and `P` to `N`. -/
 def forgetHochschildSerreComplexIso :
     ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplex _).obj
-        ((hochschildSerreComplex N P.complex).obj A) ≅
-      ((resFunctor N.subtype).mapProjectiveResolution P).complex.coinvariantsTensorObj
+        ((hochschildSerreComplex N P).obj A) ≅
+      (((resFunctor N.subtype).mapHomologicalComplex _).obj P).coinvariantsTensorObj
         (res N.subtype A) :=
   -- The terms and the differentials of the two complexes agree by definition.
   Hom.isoOfComponents (fun _ ↦ Iso.refl _) fun _ _ _ ↦
     (Category.id_comp _).trans (Category.comp_id _).symm
 
-/-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex computing
-the homology of `N` is the identity in each degree. -/
+/-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex of
+coinvariants of `N` is the identity in each degree. -/
 @[simp]
 lemma forgetHochschildSerreComplexIso_hom_f (p : ℕ) :
     (forgetHochschildSerreComplexIso N P A).hom.f p = 𝟙 _ :=
   (rfl)
 
 /-- The inverse of the identification of the complex of modules underlying `(A ⊗ P)_N` with the
-complex computing the homology of `N` is the identity in each degree. -/
+complex of coinvariants of `N` is the identity in each degree. -/
 @[simp]
 lemma forgetHochschildSerreComplexIso_inv_f (p : ℕ) :
     (forgetHochschildSerreComplexIso N P A).inv.f p = 𝟙 _ :=
@@ -297,7 +285,7 @@ lemma forgetHochschildSerreComplexIso_inv_f (p : ℕ) :
 
 /-- The action of the class of `g` on `(A ⊗ P)_N` is `[a ⊗ x] ↦ [g a ⊗ g x]`. -/
 private lemma repTranslation_comp_forgetHochschildSerreComplexIso_hom (g : G) :
-    ((hochschildSerreComplex N P.complex).obj A).repTranslation (g : G ⧸ N) ≫
+    ((hochschildSerreComplex N P).obj A).repTranslation (g : G ⧸ N) ≫
         (forgetHochschildSerreComplexIso N P A).hom =
       (forgetHochschildSerreComplexIso N P A).hom ≫
         (MulAut.conjNormal g).toMonoidHom.coinvariantsTensorChainMap (conjNormalCoeff N A g)
@@ -308,12 +296,45 @@ private lemma repTranslation_comp_forgetHochschildSerreComplexIso_hom (g : G) :
   have h := (MulAut.conjNormal g).toMonoidHom.coinvariantsTensorChainMap_f_mk
     (conjNormalCoeff N A g) (conjNormalCoeffChainMap N P g) p a x
   have ha : (conjNormalCoeff N A g).hom a = A.ρ g a := conjNormalCoeff_hom_apply N A g a
-  have hx : ((conjNormalCoeffChainMap N P g).f p).hom x = (P.complex.X p).ρ g x :=
+  have hx : ((conjNormalCoeffChainMap N P g).f p).hom x = (P.X p).ρ g x :=
     conjNormalCoeffChainMap_f_hom_apply N P g p x
   rw [ha, hx] at h
   -- Both composites send `[a ⊗ x]` to `[g a ⊗ g x]`. The identities in degree `p` are discharged by
   -- unfolding, since their source and target are two presentations of the module `(A ⊗ P_p)_N`.
-  exact (hochschildSerreComplex_obj_X_ρ_mk N P.complex A p g a x).trans h.symm
+  exact (hochschildSerreComplex_obj_X_ρ_mk N P A p g a x).trans h.symm
+
+variable {A} in
+/-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex of
+coinvariants of `N` is natural in the representation. -/
+@[reassoc]
+lemma forgetHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : A ⟶ B) :
+    ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+        ((hochschildSerreComplex N P).map f) ≫
+        (forgetHochschildSerreComplexIso N P B).hom =
+      (forgetHochschildSerreComplexIso N P A).hom ≫
+        (NatTrans.mapHomologicalComplex ((coinvariantsTensor k N).map
+          ((resFunctor N.subtype).map f)) _).app
+            (((resFunctor N.subtype).mapHomologicalComplex _).obj P) :=
+  -- In each degree both composites are the map `[a ⊗ x] ↦ [f a ⊗ x]` by definition.
+  hom_ext _ _ fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+end Restriction
+
+section Homology
+
+variable (P : ProjectiveResolution (Rep.trivial k G k)) (A : Rep.{u} k G)
+
+/-- Translation by `g` commutes with the augmentation, as `G` acts trivially on `k`. -/
+private lemma conjNormalCoeffChainMap_f_zero_comp_π (g : G) :
+    (conjNormalCoeffChainMap N P.complex g).f 0 ≫ (resFunctor (MulAut.conjNormal g).toMonoidHom).map
+        (((resFunctor N.subtype).mapProjectiveResolution P).π.f 0) =
+      ((resFunctor N.subtype).mapProjectiveResolution P).π.f 0 := by
+  rw [Functor.mapProjectiveResolution_π_f_zero]
+  ext x
+  -- The target of `P.π.f 0` is the degree `0` of a single complex, which is the trivial
+  -- representation `k` by definition; so `g` acts on it as the identity.
+  exact (congrArg (P.π.f 0).hom (conjNormalCoeffChainMap_f_hom_apply N P.complex g 0 x)).trans
+    (hom_comm_apply (P.π.f 0) g x)
 
 /-- The module underlying the homology of `(A ⊗ P)_N` is the homology of `N`. -/
 private def forgetHomologyHochschildSerreComplexIso (q : ℕ) :
@@ -322,7 +343,7 @@ private def forgetHomologyHochschildSerreComplexIso (q : ℕ) :
       groupHomology (res N.subtype A) q :=
   (((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplexCompHomologyFunctorIso
       (ComplexShape.down ℕ) q).app ((hochschildSerreComplex N P.complex).obj A)).symm ≪≫
-    homologyMapIso (forgetHochschildSerreComplexIso N P A) q ≪≫
+    homologyMapIso (forgetHochschildSerreComplexIso N P.complex A) q ≪≫
       (groupHomologyIso (res N.subtype A) q
         ((resFunctor N.subtype).mapProjectiveResolution P)).symm
 
@@ -334,13 +355,20 @@ private lemma ρ_comp_forgetHomologyHochschildSerreComplexIso_hom (q : ℕ) (g :
     ((hochschildSerreComplex N P.complex).obj A) (g : G ⧸ N) q
   rw [← Iso.app_hom, ← Iso.inv_comp_eq] at h₁
   have h₂ := congrArg (homologyMap · q)
-    (repTranslation_comp_forgetHochschildSerreComplexIso_hom N P A g)
+    (repTranslation_comp_forgetHochschildSerreComplexIso_hom N P.complex A g)
   simp only [homologyMap_comp] at h₂
   have h₃ := (MulAut.conjNormal g).toMonoidHom.groupHomologyIso_inv_naturality
-    (conjNormalCoeff N A g) _ _ _ (conjNormalCoeffChainMap_f_zero_comp_π N P g) q
+    (conjNormalCoeff N A g) ((resFunctor N.subtype).mapProjectiveResolution P)
+    ((resFunctor N.subtype).mapProjectiveResolution P) (conjNormalCoeffChainMap N P.complex g)
+    (conjNormalCoeffChainMap_f_zero_comp_π N P g) q
   simp only [forgetHomologyHochschildSerreComplexIso, Iso.trans_hom, Iso.symm_hom,
-    homologyMapIso_hom, Category.assoc, conjNormalMap_def]
-  rw [← h₃, ← reassoc_of% h₂, ← h₁, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc]
+    Category.assoc, conjNormalMap_def]
+  rw [← h₁, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc]
+  -- `h₂` is about the restriction of `P.complex` to `N`, and `h₃` is about the complex of the
+  -- restricted resolution. These agree by definition (`Functor.mapProjectiveResolution_complex`),
+  -- but not syntactically, so that the last two isomorphisms in the goal are composed only by
+  -- unfolding.
+  exact congrArg (_ ≫ ·) (((reassoc_of% h₂) _).trans (congrArg (_ ≫ ·) h₃))
 
 /-- **The homology of the Hochschild–Serre complex is the homology of `N`**: for a projective
 resolution `P` of the trivial representation of `G`, the homology in degree `q` of `(A ⊗ P)_N` is
@@ -363,27 +391,12 @@ lemma forget₂_map_homologyHochschildSerreComplexIso_hom (q : ℕ) :
           (quotientConjNormalFunctorCompForget₂Iso k N q).hom.app A =
       ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplexCompHomologyFunctorIso
           (ComplexShape.down ℕ) q).inv.app ((hochschildSerreComplex N P.complex).obj A) ≫
-        homologyMap (forgetHochschildSerreComplexIso N P A).hom q ≫
+        homologyMap (forgetHochschildSerreComplexIso N P.complex A).hom q ≫
           (groupHomologyIso (res N.subtype A) q
             ((resFunctor N.subtype).mapProjectiveResolution P)).inv :=
   -- The second map on the left is the identity, and the first is the right-hand side by definition.
   (congrArg (_ ≫ ·) (quotientConjNormalFunctorCompForget₂Iso_hom_app N A q)).trans
     (Category.comp_id _)
-
-variable {A} in
-/-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex computing
-the homology of `N` is natural in the representation. -/
-@[reassoc]
-lemma forgetHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : A ⟶ B) :
-    ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplex _).map
-        ((hochschildSerreComplex N P.complex).map f) ≫
-        (forgetHochschildSerreComplexIso N P B).hom =
-      (forgetHochschildSerreComplexIso N P A).hom ≫
-        (NatTrans.mapHomologicalComplex ((coinvariantsTensor k N).map
-          ((resFunctor N.subtype).map f)) _).app
-            ((resFunctor N.subtype).mapProjectiveResolution P).complex :=
-  -- In each degree both composites are the map `[a ⊗ x] ↦ [f a ⊗ x]` by definition.
-  hom_ext _ _ fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
 variable {A} in
 /-- The identification of the homology of the Hochschild–Serre complex with the homology of `N` is
@@ -396,8 +409,9 @@ theorem homologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : 
         (quotientConjNormalFunctor k N q).map f := by
   have h₁ := (forget₂ (Rep.{u} k (G ⧸ N))
     (ModuleCat.{u} k)).map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
-      _ _ (forgetHochschildSerreComplexIso N P A) (forgetHochschildSerreComplexIso N P B)
-      (forgetHochschildSerreComplexIso_hom_naturality N P f) q
+      _ _ (forgetHochschildSerreComplexIso N P.complex A)
+      (forgetHochschildSerreComplexIso N P.complex B)
+      (forgetHochschildSerreComplexIso_hom_naturality N P.complex f) q
   have h₂ := groupHomologyIso_inv_naturality ((resFunctor N.subtype).map f) q
     ((resFunctor N.subtype).mapProjectiveResolution P)
   have h₃ := (quotientConjNormalFunctorCompForget₂Iso k N q).hom.naturality f
@@ -406,7 +420,11 @@ theorem homologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : 
   rw [← cancel_mono ((quotientConjNormalFunctorCompForget₂Iso k N q).hom.app B), Functor.map_comp,
     Functor.map_comp, Category.assoc, Category.assoc, h₃,
     forget₂_map_homologyHochschildSerreComplexIso_hom,
-    reassoc_of% forget₂_map_homologyHochschildSerreComplexIso_hom N P A q, reassoc_of% h₁, h₂]
+    reassoc_of% forget₂_map_homologyHochschildSerreComplexIso_hom N P A q]
+  -- `h₁` is about the restriction of `P.complex` to `N`, and `h₂` is about the complex of the
+  -- restricted resolution. These agree by definition (`Functor.mapProjectiveResolution_complex`).
+  exact ((reassoc_of% h₁) _).trans
+    (congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) h₂).trans (Category.assoc _ _ _).symm))
 
 end Homology
 
