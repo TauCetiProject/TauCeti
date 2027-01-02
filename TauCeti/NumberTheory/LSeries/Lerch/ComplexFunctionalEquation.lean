@@ -83,9 +83,12 @@ private theorem analyticAt_lerchSym (k : ℕ) {s a c : ℂ} (ha : a.re ∈ Ioo 0
     AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => lerchSym k p.1 p.2.1 p.2.2) (s, a, c) := by
   have h₁ := analyticAt_lerchZetaPrincipal (s := s) (Or.inr (ne_intCast_of_mem_Ioo_zero_one ha))
     (mem_slitPlane_iff.mpr (Or.inl hc.1))
+  have ha' : (1 - a).re ∈ Ioo 0 1 :=
+    mem_verticalStrip_iff.mp (one_sub_mem_verticalStrip_iff.mpr (mem_verticalStrip_iff.mpr ha))
+  have hc' : (1 - c).re ∈ Ioo 0 1 :=
+    mem_verticalStrip_iff.mp (one_sub_mem_verticalStrip_iff.mpr (mem_verticalStrip_iff.mpr hc))
   have h₂ := analyticAt_lerchZetaPrincipal (s := s)
-    (Or.inr (ne_intCast_of_mem_Ioo_zero_one (one_sub_mem_verticalStrip_iff.mpr ha)))
-    (mem_slitPlane_iff.mpr (Or.inl (one_sub_mem_verticalStrip_iff.mpr hc).1))
+    (Or.inr (ne_intCast_of_mem_Ioo_zero_one ha')) (mem_slitPlane_iff.mpr (Or.inl hc'.1))
   have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (p.1, 1 - p.2.1, 1 - p.2.2)) (s, a, c) := by
     fun_prop
   exact h₁.add ((analyticAt_const.mul (by fun_prop)).mul (h₂.comp_of_eq hφ rfl))
@@ -165,9 +168,11 @@ private theorem fe_of_realData {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (h�
       (by fun_prop : AnalyticAt ℂ (fun q : ℂ × ℂ => (s, q.1, q.2)) (a, c)) rfl)
   have hR {a c : ℂ} (ha : a.re ∈ Ioo 0 1) (hc : c.re ∈ Ioo 0 1) :
       AnalyticAt ℂ (fun q : ℂ × ℂ => I ^ k * cexp (-2 * π * I * q.1 * q.2) *
-        (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - q.2) q.1)) (a, c) :=
-    (analyticAt_const.mul (by fun_prop)).mul (analyticAt_const.mul
-      ((analyticAt_lerchSym k (one_sub_mem_verticalStrip_iff.mpr hc) ha).comp_of_eq
+        (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - q.2) q.1)) (a, c) := by
+    have h1c : (1 - c).re ∈ Ioo 0 1 :=
+      mem_verticalStrip_iff.mp (one_sub_mem_verticalStrip_iff.mpr (mem_verticalStrip_iff.mpr hc))
+    exact (analyticAt_const.mul (by fun_prop)).mul (analyticAt_const.mul
+      ((analyticAt_lerchSym k h1c ha).comp_of_eq
         (by fun_prop : AnalyticAt ℂ (fun q : ℂ × ℂ => (1 - s, 1 - q.2, q.1)) (a, c)) rfl))
   -- first complex `a` at real `c`, by the identity theorem in `a`
   have step₁ {c : ℝ} (hc : c ∈ Ioo 0 1) {a : ℂ} (ha : a.re ∈ Ioo 0 1) :
@@ -176,15 +181,19 @@ private theorem fe_of_realData {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (h�
     have hc' : (c : ℂ).re ∈ Ioo 0 1 := by simpa using hc
     have hφ (a : ℂ) : AnalyticAt ℂ (fun a : ℂ => (a, (c : ℂ))) a := by fun_prop
     exact DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq
-      (fun a ha => ((hL ha hc').comp_of_eq (hφ a) rfl).differentiableAt.differentiableWithinAt)
-      (fun a ha => ((hR ha hc').comp_of_eq (hφ a) rfl).differentiableAt.differentiableWithinAt)
-      (fun t ht => fe_ofReal hΛ ht hc hs hs') ha
+      (fun a ha => ((hL (mem_verticalStrip_iff.mp ha) hc').comp_of_eq
+        (hφ a) rfl).differentiableAt.differentiableWithinAt)
+      (fun a ha => ((hR (mem_verticalStrip_iff.mp ha) hc').comp_of_eq
+        (hφ a) rfl).differentiableAt.differentiableWithinAt)
+      (fun t ht => fe_ofReal hΛ ht hc hs hs') (mem_verticalStrip_iff.mpr ha)
   -- then complex `c`, by the identity theorem in `c`
   have hφ (c : ℂ) : AnalyticAt ℂ (fun c : ℂ => (a, c)) c := by fun_prop
   exact DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq
-    (fun c hc => ((hL ha hc).comp_of_eq (hφ c) rfl).differentiableAt.differentiableWithinAt)
-    (fun c hc => ((hR ha hc).comp_of_eq (hφ c) rfl).differentiableAt.differentiableWithinAt)
-    (fun t ht => step₁ ht ha) hc
+    (fun c hc => ((hL ha (mem_verticalStrip_iff.mp hc)).comp_of_eq
+      (hφ c) rfl).differentiableAt.differentiableWithinAt)
+    (fun c hc => ((hR ha (mem_verticalStrip_iff.mp hc)).comp_of_eq
+      (hφ c) rfl).differentiableAt.differentiableWithinAt)
+    (fun t ht => step₁ ht ha) (mem_verticalStrip_iff.mpr hc)
 
 /-- `e^{-2πia} L_k(s, 1 - a, 1 - c) = (-1)ᵏ L_k(s, a, c)` for the symmetrized function `L_k`. -/
 private theorem exp_mul_lerchSym_one_sub_one_sub (k : ℕ) (s a c : ℂ) :
@@ -236,9 +245,10 @@ private theorem completedAux_eq_reflected {k : ℕ} {Λr : ℂ → ℝ → ℝ �
 
 /-- The polycylinder `ℂ × {0 < re a < 1} × {0 < re c < 1}` in coordinates `(s, a, c)` is open. -/
 private theorem isOpen_polycylinder :
-    IsOpen {p : ℂ × ℂ × ℂ | p.2.1.re ∈ Ioo 0 1 ∧ p.2.2.re ∈ Ioo 0 1} :=
-  ((isOpen_verticalStrip 0 1).preimage (by fun_prop : Continuous fun p : ℂ × ℂ × ℂ => p.2.1)).inter
-    ((isOpen_verticalStrip 0 1).preimage (by fun_prop : Continuous fun p : ℂ × ℂ × ℂ => p.2.2))
+    IsOpen {p : ℂ × ℂ × ℂ | p.2.1.re ∈ Ioo 0 1 ∧ p.2.2.re ∈ Ioo 0 1} := by
+  rw [ofPred_and]
+  exact (isOpen_Ioo.preimage (by fun_prop : Continuous fun p : ℂ × ℂ × ℂ => p.2.1.re)).inter
+    (isOpen_Ioo.preimage (by fun_prop : Continuous fun p : ℂ × ℂ × ℂ => p.2.2.re))
 
 private theorem analyticOnNhd_completedAux {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ => completedAux k p.1 p.2.1 p.2.2)
@@ -262,11 +272,12 @@ private theorem analyticOnNhd_completedAux {k : ℕ} {Λr : ℂ → ℝ → ℝ 
         (by fun_prop : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => 1 - p.1 + k) (s, a, c)) rfl
     have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (1 - p.1, 1 - p.2.2, p.2.1)) (s, a, c) := by
       fun_prop
+    have h1c : (1 - c).re ∈ Ioo 0 1 :=
+      mem_verticalStrip_iff.mp (one_sub_mem_verticalStrip_iff.mpr (mem_verticalStrip_iff.mpr hc))
     have hP : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => I ^ k * cexp (-2 * π * I * p.2.1 * p.2.2) *
         (Gammaℝ (1 - p.1 + k) * lerchSym k (1 - p.1) (1 - p.2.2) p.2.1)) (s, a, c) :=
       (analyticAt_const.mul (by fun_prop)).mul
-        (hG.mul ((analyticAt_lerchSym k (one_sub_mem_verticalStrip_iff.mpr hc) ha).comp_of_eq
-          hφ rfl))
+        (hG.mul ((analyticAt_lerchSym k h1c ha).comp_of_eq hφ rfl))
     refine hP.congr ?_
     filter_upwards [isOpen_polycylinder.mem_nhds (show (s, a, c) ∈ _ from ⟨ha, hc⟩),
       (isOpen_lt (by fun_prop) continuous_const).mem_nhds

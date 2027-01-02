@@ -176,7 +176,7 @@ theorem DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq {f g : ℂ → E} {a b 
   hf.eqOn_of_frequently_ofReal_eq hg (isOpen_verticalStrip a b)
     (convex_verticalStrip a b).isPreconnected (t₀ := z.re) (by simpa using hz)
     (eventually_nhdsWithin_of_eventually_nhds
-      (mem_of_superset (isOpen_Ioo.mem_nhds hz) h)).frequently hz
+      (mem_of_superset (isOpen_Ioo.mem_nhds (mem_verticalStrip_iff.mp hz)) h)).frequently hz
 
 end IdentityTheorem
 
