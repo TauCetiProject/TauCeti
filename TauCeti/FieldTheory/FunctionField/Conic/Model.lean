@@ -107,6 +107,7 @@ value of the form of the generic point. -/
 noncomputable def lineFn (q : ℍ[k,a,b]) (hq : q ∉ (algebraMap k ℍ[k,a,b]).range) : Kˣ :=
   .mk0 (p.form q) (mt h.mem_range_of_form_eq_zero hq)
 
+@[simp]
 theorem coe_lineFn {q : ℍ[k,a,b]} (hq : q ∉ (algebraMap k ℍ[k,a,b]).range) :
     (h.lineFn q hq : K) = p.form q :=
   Units.val_mk0 _
@@ -194,12 +195,13 @@ theorem principal_lineFn_eq {q : ℍ[k,a,b]} (hq : q ∉ (algebraMap k ℍ[k,a,b
   obtain ⟨Q, -, hQ⟩ := h.exists_principal_lineFn_eq hq
   rwa [(h.form_point_eq_zero_iff hq hQ).1 hP]
 
-/-- If the forms of two elements that are not scalars vanish at the same place, then one is a
-multiple of the other plus a scalar. -/
-theorem exists_sub_smul_mem_range {q r : ℍ[k,a,b]}
-    (hq : q ∉ (algebraMap k ℍ[k,a,b]).range) (hr : r ∉ (algebraMap k ℍ[k,a,b]).range)
+/-- If the forms of two elements vanish at the same place and the second one is not a scalar, then
+the first one is a multiple of the second plus a scalar. -/
+theorem exists_sub_smul_mem_range {q r : ℍ[k,a,b]} (hr : r ∉ (algebraMap k ℍ[k,a,b]).range)
     {P : Place k K} (hqP : (h.point P).form q = 0) (hrP : (h.point P).form r = 0) :
     ∃ c : k, q - c • r ∈ (algebraMap k ℍ[k,a,b]).range := by
+  by_cases hq : q ∈ (algebraMap k ℍ[k,a,b]).range
+  · exact ⟨0, by rwa [zero_smul, sub_zero]⟩
   obtain ⟨c, hc⟩ := exists_units_algebraMap_mul_of_principal_eq h.isFunctionField
     h.isIntegrallyClosedIn
     ((h.principal_lineFn_eq hq hqP).trans (h.principal_lineFn_eq hr hrP).symm)
@@ -238,7 +240,7 @@ theorem ne_sq_sub_mul_sq (s t : k) : b ≠ s ^ 2 - a * t ^ 2 := by
   have hP0 := (h.form_point_eq_zero_iff hx hP).2 rfl
   -- a second line through `P` gives a contradiction
   have key {t' : k} (ht : (h.point P).form ⟨0, -t', 1, 0⟩ = 0) : False := by
-    obtain ⟨c, d, hd⟩ := h.exists_sub_smul_mem_range hx
+    obtain ⟨c, d, hd⟩ := h.exists_sub_smul_mem_range
       (fun ⟨_, hc⟩ ↦ by simpa using congrArg QuaternionAlgebra.imJ hc) hP0 ht
     simpa using congrArg QuaternionAlgebra.imK hd
   have hrel : algebraMap k _ a * ((h.point P).form ⟨0, -t, 1, 0⟩ *
@@ -283,11 +285,8 @@ theorem isDomain : IsDomain ℍ[k,a,b] := by
     have hjj : j * j = algebraMap k _ b := by ext <;> simp [j]
     have hjP : (h.point P).form (j * q) = 0 := by
       rw [(h.point P).form_mul_eq ⟨q, hqP⟩, he, zero_mul]
-    obtain ⟨d, hd⟩ : ∃ d : k, j * q - d • q ∈ (algebraMap k ℍ[k,a,b]).range := by
-      by_cases hj : j * q ∈ (algebraMap k ℍ[k,a,b]).range
-      · exact ⟨0, by simpa using hj⟩
-      · exact h.exists_sub_smul_mem_range hj (fun hr ↦ hq0 (hscalar hr hq)) hjP
-          ((h.point P).mem_subalgebra.1 hqP)
+    obtain ⟨d, hd⟩ := h.exists_sub_smul_mem_range (fun hr ↦ hq0 (hscalar hr hq)) hjP
+      ((h.point P).mem_subalgebra.1 hqP)
     have hjq : j * q = d • q := by
       refine sub_eq_zero.1 (hscalar hd ?_)
       rw [Algebra.smul_def, ← sub_mul, normForm_mul, hq, mul_zero]
@@ -323,7 +322,11 @@ theorem IsConicFunctionField.exists_isConicModel [NeZero (2 : k)] (ha : a ≠ 0)
   lift y to Kˣ using isUnit_iff_ne_zero.2 hy.ne_zero
   let p : ConicPoint a b K := ⟨x, y, 1, by simpa using hxy, .inr (.inr one_ne_zero)⟩
   let D : Divisor k K := poles hK y
-  have hlin : LinearIndependent k ![p.x, p.y, p.z] := hy.linearIndependent_triple hx
+  have hy0 : (y : K) ∉ (⊥ : IntermediateField k K) := fun h ↦ by
+    obtain ⟨c, hc⟩ := IntermediateField.mem_bot.1 h
+    exact hy (hc ▸ isAlgebraic_algebraMap c)
+  have hlin : LinearIndependent k ![p.x, p.y, p.z] :=
+    linearIndependent_triple_of_notMem_adjoin hy0 hx
   refine ⟨p, D, hK, hex, hC.genus_eq_zero, ?_, ?_, (p.form_eq_zero_iff_mem_range hlin).1,
     fun P ↦ ?_⟩
   · exact ((Nat.dvd_prime Nat.prime_two).1

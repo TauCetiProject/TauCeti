@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Basic
-public import TauCeti.Data.DFinsupp.Basic
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
+import TauCeti.Data.DFinsupp.Basic
 import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Reciprocity
 
 /-!
@@ -31,7 +31,6 @@ The sequence `K₂ᴹ(K) → ⨁_P k(P)ˣ → kˣ` itself is given by the homomo
 * `TauCeti.tameImage k K`: the families of tame symbols of the classes of `K₂ᴹ(K)`.
 * `TauCeti.totalTameHom`: the tame symbols at all places, as a homomorphism to the direct sum of the
   groups of units of the residue fields.
-* `TauCeti.totalNormHom k K`: the product of the norms to `k`, as a homomorphism on the direct sum.
 
 ## Main results
 
@@ -41,6 +40,8 @@ The sequence `K₂ᴹ(K) → ⨁_P k(P)ˣ → kˣ` itself is given by the homomo
   finitely many places.
 * `TauCeti.finprod_normUnits_eq_one_of_mem_tameImage`: Weil reciprocity for the tame image, and
   `TauCeti.totalNormHom_totalTameHom` is the same for the two homomorphisms.
+* `TauCeti.mulSingle_mul_mulSingle_inv_mem_tameImage`: a constant can be moved from a place to any
+  linearly equivalent place.
 * `TauCeti.exact_totalTameHom_totalNormHom_iff`: the sequence of the two homomorphisms is exact
   exactly when the tame image contains all families with finite support whose norms multiply to one.
 
@@ -54,7 +55,7 @@ public section
 
 namespace TauCeti
 
-open Function SymbolCandidate
+open AlgebraicGeometry Divisor Function SymbolCandidate
 
 open scoped DirectSum
 
@@ -86,14 +87,29 @@ theorem _root_.Units.tameValue_mem_tameImage (f g : Kˣ) :
     (fun P : Place k K ↦ P.tameValue f g) ∈ tameImage k K :=
   mem_tameImage_iff_exists_tame_eq.2 ⟨.single (f, g) 1, fun P ↦ by simp⟩
 
+/-- The **total tame symbol** `K₂ᴹ(K) → ⨁_P k(P)ˣ` of a function field, written additively. Its
+component at `P` is the tame symbol `TauCeti.Place.tameHom P`. It is the total tame symbol
+`TauCeti.SymbolGroup.totalTameSymbolHom` of the valuations of the places, read in the residue fields
+of the places. -/
+noncomputable def totalTameHom (hK : IsFunctionField k K) :
+    MilnorK.degree K 2 →+ ⨁ P : Place k K, Additive P.ResidueFieldˣ :=
+  (DirectSum.map fun P : Place k K ↦ (Units.map
+    (P.residueFieldEquivValuationSubring.symm : _ →* P.ResidueField)).toAdditive).comp
+    ((SymbolGroup.totalTameSymbolHom (fun P : Place k K ↦ P.valuation) fun f ↦ by
+      simpa only [Place.ord_valuation] using Place.finite_setOf_ord_ne_zero hK (f : K)).comp
+        (MilnorK.degreeTwoEquiv K).toLinearMap.toAddMonoidHom)
+
+@[simp]
+theorem totalTameHom_apply (hK : IsFunctionField k K) (z : MilnorK.degree K 2) (P : Place k K) :
+    totalTameHom hK z P = P.tameHom z := by
+  simp [totalTameHom, Place.tameHom_apply]
+
 /-- **A family in the tame image is trivial at all but finitely many places.** -/
 theorem finite_setOf_ne_one_of_mem_tameImage (hK : IsFunctionField k K)
     {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : w ∈ tameImage k K) :
     {P | w P ≠ 1}.Finite := by
-  obtain ⟨α, hα⟩ := mem_tameImage_iff_exists_tame_eq.1 hw
-  refine (divisorSupport hK α).finite_toSet.subset fun P hP ↦ by_contra fun h ↦ hP ?_
-  rw [← hα P]
-  exact tame_of_forall_ord_eq_zero P ((notMem_divisorSupport_iff hK).1 h)
+  obtain ⟨z, hz⟩ := mem_tameImage_iff.1 hw
+  simpa [hz, ofMul_eq_zero] using DFinsupp.finite_support (totalTameHom hK z)
 
 /-- **Weil reciprocity for the tame image**: the norms of a family in the tame image multiply to
 one. -/
@@ -103,61 +119,28 @@ theorem finprod_normUnits_eq_one_of_mem_tameImage (hK : IsFunctionField k K)
   obtain ⟨α, hα⟩ := mem_tameImage_iff_exists_tame_eq.1 hw
   simp only [← hα, finprod_normUnits_tame_eq_one hK α]
 
-/-! ### The tame symbols and the norms on the direct sum -/
+/-- The tame image contains the family with the constant `c` at one place, its inverse at a linearly
+equivalent place, and one elsewhere. -/
+theorem mulSingle_mul_mulSingle_inv_mem_tameImage [DecidableEq (Place k K)]
+    (hK : IsFunctionField k K) {P Q : Place k K} (h : (Place.orderSystem hK).LinearlyEquivalent
+      (WeilDivisor.ofPoint P) (WeilDivisor.ofPoint Q)) (c : kˣ) :
+    (Pi.mulSingle P (Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c) *
+      (Pi.mulSingle Q (Units.map (algebraMap k Q.ResidueField : k →* Q.ResidueField) c))⁻¹ :
+        ∀ R : Place k K, R.ResidueFieldˣ) ∈ tameImage k K := by
+  rcases eq_or_ne P Q with rfl | hPQ
+  · simp
+  -- the family is given by `{c, t}` for a function `t` whose divisor is `P - Q`
+  obtain ⟨t, ht⟩ := (linearlyEquivalent_iff hK).1 h
+  convert (Units.map (algebraMap k K : k →* K) c).tameValue_mem_tameImage (k := k) t using 1
+  funext R
+  rw [R.tameValue_map_algebraMap_left, ← coeff_principal hK, ht]
+  rcases eq_or_ne R P with rfl | hRP
+  · simp [hPQ, WeilDivisor.coeff_ofPoint_of_ne hPQ]
+  rcases eq_or_ne R Q with rfl | hRQ
+  · simp [hRP, WeilDivisor.coeff_ofPoint_of_ne hRP]
+  · simp [hRP, hRQ, WeilDivisor.coeff_ofPoint_of_ne hRP, WeilDivisor.coeff_ofPoint_of_ne hRQ]
 
-/-- The tame symbol of a class of `K₂ᴹ(K)` is trivial at all but finitely many places. -/
-theorem finite_setOf_tameHom_ne_zero (hK : IsFunctionField k K) (z : MilnorK.degree K 2) :
-    {P : Place k K | P.tameHom z ≠ 0}.Finite := by
-  simpa [toMul_eq_one] using finite_setOf_ne_one_of_mem_tameImage hK
-    (w := fun P ↦ (P.tameHom z).toMul) (mem_tameImage_iff.2 ⟨z, fun _ ↦ rfl⟩)
-
-/-- The **total tame symbol** `K₂ᴹ(K) → ⨁_P k(P)ˣ` of a function field, written additively. Its
-component at `P` is the tame symbol `TauCeti.Place.tameHom P`. -/
-noncomputable def totalTameHom (hK : IsFunctionField k K) :
-    MilnorK.degree K 2 →+ ⨁ P : Place k K, Additive P.ResidueFieldˣ where
-  toFun z := DFinsupp.ofSupportFinite (fun P : Place k K ↦ P.tameHom z)
-    (finite_setOf_tameHom_ne_zero hK z)
-  map_zero' := DFinsupp.ext fun P ↦ by simp [DFinsupp.ofSupportFinite_apply]
-  map_add' x y := DFinsupp.ext fun P ↦ by simp [DFinsupp.ofSupportFinite_apply]
-
-@[simp]
-theorem totalTameHom_apply (hK : IsFunctionField k K) (z : MilnorK.degree K 2) (P : Place k K) :
-    totalTameHom hK z P = P.tameHom z :=
-  DFinsupp.ofSupportFinite_apply ..
-
-variable (k K) in
-open scoped Classical in
-/-- The **total norm** `⨁_P k(P)ˣ → kˣ`, written additively: the product of the norms
-`N_{k(P)/k}`. -/
-noncomputable def totalNormHom : (⨁ P : Place k K, Additive P.ResidueFieldˣ) →+ Additive kˣ :=
-  DirectSum.toAddMonoid fun _ ↦ (Algebra.normUnits k).toAdditive
-
-@[simp]
-theorem totalNormHom_of [DecidableEq (Place k K)] (P : Place k K) (u : Additive P.ResidueFieldˣ) :
-    totalNormHom k K (DirectSum.of (fun P : Place k K ↦ Additive P.ResidueFieldˣ) P u) =
-      .ofMul (Algebra.normUnits k u.toMul) := by
-  rw [totalNormHom]
-  refine .trans ?_ (DirectSum.toAddMonoid_of (γ := Additive kˣ)
-    (fun P : Place k K ↦ (Algebra.normUnits k : P.ResidueFieldˣ →* kˣ).toAdditive) P u)
-  congr!
-
-/-- The total norm is the product over all places of the norms. -/
-theorem totalNormHom_apply (w : ⨁ P : Place k K, Additive P.ResidueFieldˣ) :
-    totalNormHom k K w = .ofMul (∏ᶠ P, Algebra.normUnits k (w P).toMul) := by
-  classical
-  have hfin (v : ⨁ P : Place k K, Additive P.ResidueFieldˣ) :=
-    Place.hasFiniteMulSupport_normUnits (w := fun P ↦ (v P).toMul) (DFinsupp.finite_support v)
-  induction w using DirectSum.induction_on with
-  | zero => simp
-  | of P u =>
-    rw [totalNormHom_of, ← Place.finprod_normUnits_mulSingle P u.toMul]
-    refine congrArg _ (finprod_congr fun Q ↦ congrArg _ ?_)
-    rcases eq_or_ne Q P with rfl | hQ
-    · simp
-    · rw [Pi.mulSingle_eq_of_ne hQ, DirectSum.of_eq_of_ne _ _ _ hQ, toMul_zero]
-  | add v w hv hw =>
-    rw [map_add, hv, hw, ← ofMul_mul, ← Place.finprod_normUnits_mul (hfin v) (hfin w)]
-    rfl
+/-! ### Exactness for the tame symbols and the norms on the direct sum -/
 
 /-- **Weil reciprocity**: the total norm of the total tame symbol is trivial. -/
 @[simp]

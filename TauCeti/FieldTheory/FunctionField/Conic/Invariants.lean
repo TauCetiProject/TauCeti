@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Conic.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
-import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
+import TauCeti.FieldTheory.FunctionField.Consequences.PlaneModel
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -111,62 +111,22 @@ theorem finrank_adjoin_le_two_of_sq_eq {a b : K} {K' : Type*} [Field K'] [Algebr
       (adjoin_le_iff.2 (Set.pair_subset (mem_adjoin_simple_self _ x) ?_)))
     exact IntermediateField.algebraMap_mem _ (AdjoinSimple.gen K y)
   let c : K⟮y⟯ := algebraMap K K⟮y⟯ a * AdjoinSimple.gen K y ^ 2 + algebraMap K K⟮y⟯ b
-  have hc : aeval x (X ^ 2 - C c) = 0 := by
-    simp [c, hxy, ← IsScalarTower.algebraMap_apply]
-  rw [← finrank_top', ← htop, adjoin.finrank ⟨_, monic_X_pow_sub_C c two_ne_zero, hc⟩]
-  exact (natDegree_le_of_dvd (minpoly.dvd _ x hc) (X_pow_sub_C_ne_zero two_pos c)).trans_eq
-    (natDegree_X_pow_sub_C ..)
+  exact IntermediateField.finrank_le_of_adjoin_simple_eq_top_of_pow_mem htop two_ne_zero
+    ⟨c, by simp [c, hxy]⟩
 
 /-- **The function field of a conic has genus zero**, in every characteristic and also if the conic
-is degenerate. If `x` is not in `K(y)`, then `1, y, …, yⁿ` and `x, x y, …, x yⁿ⁻¹` are `2 n + 1`
-independent functions whose poles are bounded by `n` times the pole divisor of `y`, which has degree
-at most two. -/
+is degenerate. The poles of `x` are bounded by those of `y`, and the degree over `K(y)` is at most
+two, so this is a case of `TauCeti.genus_le_finrank_sub_one_mul_finrank_sub_two_div_two`. -/
 theorem IsConicFunctionField.genus_eq_zero {a b : K} {K' : Type*} [Field K'] [Algebra K K']
     (h : IsConicFunctionField a b K') : genus K K' = 0 := by
   have hK' := h.isFunctionField
   obtain ⟨x, y, hxy, hy, hgen⟩ := isConicFunctionField_iff.1 h
-  by_cases hx : x ∈ K⟮y⟯
-  · exact genus_eq_zero_of_adjoin_eq_top (x := y) (top_le_iff.1 (hgen ▸ adjoin_le_iff.2
-      (Set.pair_subset hx (mem_adjoin_simple_self K y))))
   lift y to K'ˣ using isUnit_iff_ne_zero.2 hy.ne_zero
-  have hdeg : Divisor.degree (Divisor.poles hK' y) ≤ 2 := by
-    rw [Divisor.degree_poles hK' y hy]
-    exact_mod_cast finrank_adjoin_le_two_of_sq_eq hxy hgen
-  -- the independent functions in `L(n (y)∞)`
-  have hdim (n : ℕ) : 2 * n + 1 ≤ Divisor.dim (n • Divisor.poles hK' y) := by
-    have hli : LinearIndependent K⟮(y : K')⟯ ![1, x] :=
-      (LinearIndependent.pair_iff' one_ne_zero).2 fun c hc ↦ hx (by
-        rw [← hc, IntermediateField.smul_def, smul_eq_mul, mul_one]
-        exact c.property)
-    let e : Fin (n + 1) ⊕ Fin n → Fin 2 × ℕ := Sum.elim (fun j ↦ (0, j)) fun j ↦ (1, j)
-    have he : Function.Injective e := by
-      rintro (i | i) (j | j) hij <;> simp_all [e, Fin.ext_iff]
-    have hmem (i : Fin (n + 1) ⊕ Fin n) :
-        ![1, x] (e i).1 * (y : K') ^ (e i).2 ∈ riemannRochSpace (n • Divisor.poles hK' y) := by
-      rw [← natCast_zsmul]
-      rcases i with j | j
-      · simpa [e] using pow_mem_riemannRochSpace_zsmul_poles_of_le hK' y (i := j) (m := n)
-          (by omega)
-      · have := mul_mem_riemannRochSpace_add (mem_riemannRochSpace_poles_of_sq_eq hK' hxy)
-          (pow_mem_riemannRochSpace_zsmul_poles_of_le hK' y (i := j) (m := (n : ℤ) - 1) (by omega))
-        rwa [← one_add_zsmul, add_sub_cancel] at this
-    have := finiteDimensional_riemannRochSpace hK' (n • Divisor.poles hK' y)
-    have hcard := (LinearIndependent.of_comp (riemannRochSpace (n • Divisor.poles hK' y)).subtype
-      (v := fun i ↦ (⟨_, hmem i⟩ : riemannRochSpace (n • Divisor.poles hK' y)))
-      ((hy.linearIndependent_mul_pow hli).comp e he)).fintype_card_le_finrank
-    rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin, ← Divisor.dim_def] at hcard
-    omega
-  -- every divisor is bounded by a multiple of `(y)∞` up to linear equivalence
-  refine Nat.le_zero.1 (genus_le fun A ↦ ?_)
-  obtain ⟨n, hn⟩ := exists_riemannRochSpace_nsmul_poles_add_sub_ne_bot hK' hy A 0
-  rw [add_zero] at hn
-  have h1 := Divisor.dim_sub_degree_le_of_riemannRochSpace_ne_bot hK' hn
-  have h2 := hdim n
-  have h3 : Divisor.degree (n • Divisor.poles hK' y) ≤ n * 2 := by
-    rw [map_nsmul, nsmul_eq_mul]
-    gcongr
-  push_cast
-  omega
+  have hle := genus_le_finrank_sub_one_mul_finrank_sub_two_div_two hK'
+    (mem_riemannRochSpace_poles_of_sq_eq hK' hxy) (by rwa [Set.pair_comm])
+  rw [Nat.sub_eq_zero_of_le (finrank_adjoin_le_two_of_sq_eq hxy hgen), mul_zero,
+    Nat.zero_div] at hle
+  exact Nat.le_zero.1 hle
 
 /-- **A non-square remains a non-square in the function field of a conic**: in characteristic
 different from two and for `b ≠ 0`, if `a` is not a square in `K`, it is not a square in the

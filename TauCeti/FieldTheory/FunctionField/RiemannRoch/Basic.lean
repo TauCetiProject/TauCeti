@@ -352,7 +352,7 @@ private lemma riemannRochSpace_le_filtration (D : Divisor k F) (P : Place k F) :
 
 /-- The special case of `TauCeti.riemannRochSpace_le_filtration` used to build
 `TauCeti.residueEval`, with the coefficient of `D + P` at `P` computed. -/
-private lemma riemannRochSpace_add_ofPoint_le_filtration (D : Divisor k F) (P : Place k F) :
+theorem riemannRochSpace_add_ofPoint_le_filtration (D : Divisor k F) (P : Place k F) :
     riemannRochSpace (D + WeilDivisor.ofPoint P) ≤ P.filtration (-(D.coeff P + 1)) := by
   have h := riemannRochSpace_le_filtration (D + WeilDivisor.ofPoint P) P
   rwa [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at h
@@ -382,9 +382,12 @@ noncomputable def residueEval (D : Divisor k F) (P : Place k F) {t : F}
     (Submodule.inclusion (riemannRochSpace_add_ofPoint_le_filtration D P))
 
 /-- The value of `TauCeti.residueEval` at `x` is the residue of `t · x` at `P`. -/
+@[simp]
 theorem residueEval_apply (ht : P.ord t = D.coeff P + 1)
-    (x : riemannRochSpace (D + WeilDivisor.ofPoint P)) (hx : t * (x : F) ∈ P.integers) :
-    residueEval D P ht x = IsLocalRing.residue P.integers ⟨t * (x : F), hx⟩ := by
+    (x : riemannRochSpace (D + WeilDivisor.ofPoint P)) :
+    residueEval D P ht x = IsLocalRing.residue P.integers
+      ⟨t * (x : F), Place.mul_mem_integers_of_mem_filtration (ht.trans (neg_neg _).symm)
+        (riemannRochSpace_add_ofPoint_le_filtration D P x.property)⟩ := by
   rw [residueEval, LinearMap.comp_apply, Place.filtrationResidue_apply]
   rfl
 

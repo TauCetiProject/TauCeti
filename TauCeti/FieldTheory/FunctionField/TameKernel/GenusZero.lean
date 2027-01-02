@@ -35,13 +35,11 @@ image: it consists of the families with finite support whose norms multiply to o
 
 * `TauCeti.exists_mem_tameImage_eqOn_degree_ne_index`: the reduction to the places whose degree is
   the index.
-* `TauCeti.exists_mem_tameImage_inv_mul_mem`: the same for subgroups: a subgroup that contains the
+* `TauCeti.exists_mem_tameImage_inv_mul_mem`: the same for submonoids: a submonoid that contains the
   families concentrated at one place whose degree is the index contains every family with finite
   support modulo the tame image.
 * `TauCeti.mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one`: the tame image when the
   index is one.
-* `TauCeti.mulSingle_mul_mulSingle_inv_mem_tameImage`: a constant can be moved from a place to any
-  linearly equivalent place.
 
 ## References
 
@@ -154,11 +152,13 @@ theorem exists_mem_tameImage_eqOn_degree_ne_index (hK : IsFunctionField k K)
   refine ⟨v, hv, fun P hP ↦ ?_⟩
   rw [Pi.mul_apply, Subgroup.mem_bot.1 ((Subgroup.mem_pi _).1 hs P hP), mul_one]
 
-/-- Let `H` be a group of families of units of the residue fields of a function field of genus zero
-that contains all families concentrated at a single place whose degree is the index of the field.
-Then modulo the tame image every family with finite support lies in `H`. -/
+/-- Let `H` be a submonoid, or a subgroup, of the group of families of units of the residue fields
+of a function field of genus zero, and suppose that `H` contains all families concentrated at a
+single place whose degree is the index of the field. Then modulo the tame image every
+family with finite support lies in `H`. -/
 theorem exists_mem_tameImage_inv_mul_mem [DecidableEq (Place k K)] (hK : IsFunctionField k K)
-    (hg : genus k K = 0) {H : Subgroup (∀ P : Place k K, P.ResidueFieldˣ)}
+    (hg : genus k K = 0) {S : Type*} [SetLike S (∀ P : Place k K, P.ResidueFieldˣ)]
+    [SubmonoidClass S (∀ P : Place k K, P.ResidueFieldˣ)] {H : S}
     (hH : ∀ P : Place k K, P.degree = index k K → ∀ u, Pi.mulSingle P u ∈ H)
     {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : {P | w P ≠ 1}.Finite) :
     ∃ v ∈ tameImage k K, v⁻¹ * w ∈ H := by
@@ -169,28 +169,6 @@ theorem exists_mem_tameImage_inv_mul_mem [DecidableEq (Place k K)] (hK : IsFunct
   by_contra h
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
   exact hP (by simp [h.1, h.2])
-
-/-- The tame image contains the family with the constant `c` at one place, its inverse at a linearly
-equivalent place, and one elsewhere. In genus zero this applies to any two places of the same degree
-(`TauCeti.Divisor.linearlyEquivalent_ofPoint_of_genus_eq_zero`). -/
-theorem mulSingle_mul_mulSingle_inv_mem_tameImage [DecidableEq (Place k K)]
-    (hK : IsFunctionField k K) {P Q : Place k K} (h : (Place.orderSystem hK).LinearlyEquivalent
-      (WeilDivisor.ofPoint P) (WeilDivisor.ofPoint Q)) (c : kˣ) :
-    (Pi.mulSingle P (Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c) *
-      (Pi.mulSingle Q (Units.map (algebraMap k Q.ResidueField : k →* Q.ResidueField) c))⁻¹ :
-        ∀ R : Place k K, R.ResidueFieldˣ) ∈ tameImage k K := by
-  rcases eq_or_ne P Q with rfl | hPQ
-  · simp
-  -- the family is given by `{c, t}` for a function `t` whose divisor is `P - Q`
-  obtain ⟨t, ht⟩ := (linearlyEquivalent_iff hK).1 h
-  convert (Units.map (algebraMap k K : k →* K) c).tameValue_mem_tameImage (k := k) t using 1
-  funext R
-  rw [R.tameValue_map_algebraMap_left, ← coeff_principal hK, ht]
-  rcases eq_or_ne R P with rfl | hRP
-  · simp [hPQ, WeilDivisor.coeff_ofPoint_of_ne hPQ]
-  rcases eq_or_ne R Q with rfl | hRQ
-  · simp [hRP, WeilDivisor.coeff_ofPoint_of_ne hRP]
-  · simp [hRP, hRQ, WeilDivisor.coeff_ofPoint_of_ne hRP, WeilDivisor.coeff_ofPoint_of_ne hRQ]
 
 /-- **The tame image of a genus-zero function field of index one**: a family of units lies in the
 tame image exactly when it has finite support and its norms multiply to one. The hypotheses

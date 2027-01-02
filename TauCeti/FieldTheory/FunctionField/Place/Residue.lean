@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.Algebra.BigOperators.Finprod
@@ -65,6 +66,8 @@ not consume one — so the guarantee is recorded here rather than in the signatu
 * `TauCeti.Place.hasFiniteMulSupport_normUnits`, `TauCeti.Place.finprod_normUnits_mul` and
   `TauCeti.Place.finprod_normUnits_mulSingle`: for families of units of the residue fields at all
   places, the finiteness, the multiplicativity and the one-place case of the product of the norms.
+* `TauCeti.totalNormHom k F`: this product of the norms to `k`, as a homomorphism on the direct
+  sum of the groups of units of the residue fields at all places (`TauCeti.totalNormHom_apply`).
 * `TauCeti.Place.residueUnit_map`: the residue is invariant under isomorphisms of function fields.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
@@ -462,3 +465,47 @@ theorem finprod_normUnits_mulSingle [DecidableEq (Place k F)] (P : Place k F)
     finprod_mulSingle]
 
 end TauCeti.Place
+
+/-! ### The total norm -/
+
+namespace TauCeti
+
+open scoped DirectSum
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F]
+
+variable (k F) in
+open scoped Classical in
+/-- The **total norm** `⨁_P k(P)ˣ → kˣ`, written additively: the product of the norms
+`N_{k(P)/k}`. -/
+noncomputable def totalNormHom : (⨁ P : Place k F, Additive P.ResidueFieldˣ) →+ Additive kˣ :=
+  DirectSum.toAddMonoid fun _ ↦ (Algebra.normUnits k).toAdditive
+
+@[simp]
+theorem totalNormHom_of [DecidableEq (Place k F)] (P : Place k F) (u : Additive P.ResidueFieldˣ) :
+    totalNormHom k F (DirectSum.of (fun P : Place k F ↦ Additive P.ResidueFieldˣ) P u) =
+      .ofMul (Algebra.normUnits k u.toMul) := by
+  rw [totalNormHom]
+  refine .trans ?_ (DirectSum.toAddMonoid_of (γ := Additive kˣ)
+    (fun P : Place k F ↦ (Algebra.normUnits k : P.ResidueFieldˣ →* kˣ).toAdditive) P u)
+  congr!
+
+/-- The total norm is the product over all places of the norms. -/
+theorem totalNormHom_apply (w : ⨁ P : Place k F, Additive P.ResidueFieldˣ) :
+    totalNormHom k F w = .ofMul (∏ᶠ P, Algebra.normUnits k (w P).toMul) := by
+  classical
+  have hfin (v : ⨁ P : Place k F, Additive P.ResidueFieldˣ) :=
+    Place.hasFiniteMulSupport_normUnits (w := fun P ↦ (v P).toMul) (DFinsupp.finite_support v)
+  induction w using DirectSum.induction_on with
+  | zero => simp
+  | of P u =>
+    rw [totalNormHom_of, ← Place.finprod_normUnits_mulSingle P u.toMul]
+    refine congrArg _ (finprod_congr fun Q ↦ congrArg _ ?_)
+    rcases eq_or_ne Q P with rfl | hQ
+    · simp
+    · rw [Pi.mulSingle_eq_of_ne hQ, DirectSum.of_eq_of_ne _ _ _ hQ, toMul_zero]
+  | add v w hv hw =>
+    rw [map_add, hv, hw, ← ofMul_mul, ← Place.finprod_normUnits_mul (hfin v) (hfin w)]
+    rfl
+
+end TauCeti

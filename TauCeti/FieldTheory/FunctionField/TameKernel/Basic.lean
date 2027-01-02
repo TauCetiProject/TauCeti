@@ -7,8 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 import TauCeti.RingTheory.MilnorK.Ramification
-import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
 /-!
 # The tame kernel of a function field
@@ -33,6 +33,8 @@ image of `K₂(k)`.
 
 ## Main results
 
+* `TauCeti.Place.tameHom_apply`: `tameHom P` is the tame symbol of the valuation of `P`, read in the
+  residue field of `P`.
 * `TauCeti.Place.tameHom_toK2`: the tame symbol of the class of a candidate is its tame value.
 * `TauCeti.Place.tameHom_eq_zero_iff_tameSymbolHom`: `tameHom P` and the tame symbol of the
   valuation of `P` have the same kernel.
@@ -71,6 +73,14 @@ field of `P`, written additively. It sends `{f, g}` to `tameValue P f g`
 noncomputable def tameHom : MilnorK.degree K 2 →+ Additive P.ResidueFieldˣ :=
   (Units.map (P.residueFieldEquivValuationSubring.symm : _ →* P.ResidueField)).toAdditive.comp
     (P.valuation.tameSymbolHom.comp (MilnorK.degreeTwoEquiv K).toLinearMap.toAddMonoidHom)
+
+/-- The tame symbol at `P` is the tame symbol of the valuation of `P`, read in the residue field of
+`P`. -/
+theorem tameHom_apply (x : MilnorK.degree K 2) :
+    P.tameHom x =
+      (Units.map (P.residueFieldEquivValuationSubring.symm : _ →* P.ResidueField)).toAdditive
+        (P.valuation.tameSymbolHom (MilnorK.degreeTwoEquiv K x)) := by
+  rfl
 
 /-- **The tame symbol of the class of a candidate is its tame value.** -/
 @[simp]

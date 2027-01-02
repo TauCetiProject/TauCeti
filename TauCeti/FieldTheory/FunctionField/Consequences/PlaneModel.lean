@@ -26,8 +26,10 @@ characteristic.
 The proof rests on a section count.  Suppose `u` is transcendental, `F = k(u, y)`, and the poles
 of `y` are bounded by those of `u`, that is `y ∈ L((u)_∞)`.  With `m = [F : k(u)]` the functions
 `y ^ j u ^ i` for `j < m` and `i + j ≤ r` are `k`-linearly independent and lie in `L(r (u)_∞)`.
-There are `m (r + 1) - m (m - 1) / 2` of them, while Riemann–Roch evaluates
-`ℓ(r (u)_∞) = r m + 1 - g` for large `r`; comparing gives `g ≤ (m - 1) (m - 2) / 2`.
+There are `m (r + 1) - m (m - 1) / 2` of them.  Every divisor `A` is bounded by `r (u)_∞` for
+large `r`, up to linear equivalence, so
+`deg A + 1 - ℓ(A) ≤ r m + 1 - ℓ(r (u)_∞) ≤ (m - 1) (m - 2) / 2`, and `g` is the largest value of
+the left-hand side.  This bound does not use that the constants are exact.
 
 For the plane model, pick `c ∈ k` at which the leading form `φ_n` of `φ` satisfies
 `φ_n(c, 1) ≠ 0`, and put `u = x - c y`.  At a pole `P` of `y` worse than any pole of `u`, the
@@ -40,8 +42,8 @@ constant field extension, which preserves the genus and the relation.
 
 ## Main results
 
-* `TauCeti.genus_le_finrank_sub_one_mul_finrank_sub_two_div_two`: if `F = k(u, y)` with `u`
-  transcendental and `y ∈ L((u)_∞)`, then `g ≤ ([F : k(u)] - 1) ([F : k(u)] - 2) / 2`.
+* `TauCeti.genus_le_finrank_sub_one_mul_finrank_sub_two_div_two`: if `F = k(u, y)` with
+  `y ∈ L((u)_∞)`, then `g ≤ ([F : k(u)] - 1) ([F : k(u)] - 2) / 2`.
 * `TauCeti.genus_le_totalDegree_sub_one_mul_totalDegree_sub_two_div_two`: the **plane-model
   bound** `g ≤ (n - 1) (n - 2) / 2` for `F = k(x, y)` with a nonzero relation of total degree
   `n`.
@@ -62,55 +64,44 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
 /-! ### The section count -/
 
-/-- Linearly independent sections of `L(D)`, indexed by the pairs `(j, i)` with `j < d` and
-`i + j ≤ r`, number at most `ℓ(D)`. -/
-private theorem sum_range_sub_le_finrank_riemannRochSpace (hF : IsFunctionField k F)
-    {D : Divisor k F} {d r : ℕ} (f : (Σ j : Fin d, Fin (r + 1 - j)) → F)
-    (hmem : ∀ q, f q ∈ riemannRochSpace D) (hli : LinearIndependent k f) :
-    ∑ j ∈ Finset.range d, (r + 1 - j) ≤ Module.finrank k (riemannRochSpace D) := by
-  have := finiteDimensional_riemannRochSpace hF D
-  have hv : LinearIndependent k fun q ↦ (⟨f q, hmem q⟩ : riemannRochSpace D) :=
-    LinearIndependent.of_comp (riemannRochSpace D).subtype hli
-  have hcard := hv.fintype_card_le_finrank
-  rw [Fintype.card_sigma] at hcard
-  simp only [Fintype.card_fin] at hcard
-  rwa [Fin.sum_univ_eq_sum_range (fun j ↦ r + 1 - j)] at hcard
+/-- If `F = k(u, y)` and `y` is regular at every place at which `u` is, then `u` is transcendental:
+otherwise `y` would also be a constant. -/
+private theorem transcendental_of_forall_mem_integers (hF : IsFunctionField k F) {u y : F}
+    (huy : k⟮u, y⟯ = ⊤) (h : ∀ P : Place k F, u ∈ P.integers → y ∈ P.integers) :
+    Transcendental k u := by
+  intro hualg
+  have huc : u ∈ algebraicClosure k F := mem_algebraicClosure_iff.mpr hualg
+  have hyc : y ∈ algebraicClosure k F :=
+    (Place.mem_algebraicClosure_iff_forall_mem_integers hF).mpr fun P ↦
+      h P (P.mem_integers_of_mem_algebraicClosure huc)
+  obtain ⟨z, hz⟩ := hF.exists_transcendental
+  have hle : k⟮u, y⟯ ≤ algebraicClosure k F :=
+    IntermediateField.adjoin_le_iff.mpr (Set.pair_subset huc hyc)
+  exact hz (mem_algebraicClosure_iff.mp (hle (huy ▸ IntermediateField.mem_top)))
 
-/-- **A genus bound from a function with controlled poles**: if `F / k` has exact constants,
-`F = k(u, y)` with `u` transcendental, and the poles of `y` are bounded by those of `u`, then
-`g ≤ (m - 1) (m - 2) / 2` for `m = [F : k(u)]`. -/
-theorem genus_le_finrank_sub_one_mul_finrank_sub_two_div_two (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) {u : Fˣ} (hu : Transcendental k (u : F)) {y : F}
-    (hy : y ∈ riemannRochSpace (Divisor.poles hF u)) (huy : k⟮(u : F), y⟯ = ⊤) :
-    genus k F ≤
-      (Module.finrank k⟮(u : F)⟯ F - 1) * (Module.finrank k⟮(u : F)⟯ F - 2) / 2 := by
+/-- **The section count.** If `F = k(u, y)` with `u` transcendental, and the poles of `y` are
+bounded by those of `u`, then the functions `y ^ j u ^ i` with `j < [F : k(u)]` and `i + j ≤ r` are
+linearly independent elements of `L(r (u)_∞)`, so their number is at most `ℓ(r (u)_∞)`. -/
+private theorem sum_range_sub_le_dim_nsmul_poles (hF : IsFunctionField k F) {u : Fˣ}
+    (hu : Transcendental k (u : F)) {y : F} (hy : y ∈ riemannRochSpace (Divisor.poles hF u))
+    (huy : k⟮(u : F), y⟯ = ⊤) (r : ℕ) :
+    ∑ j ∈ Finset.range (Module.finrank k⟮(u : F)⟯ F), (r + 1 - j) ≤
+      Divisor.dim (r • Divisor.poles hF u) := by
   have := hF.finiteDimensional_adjoin hu
-  -- `y` generates `F` over `k(u)`, so its powers below `m = [F : k(u)]` are independent.
-  have hm := (Field.primitive_element_iff_minpoly_natDegree_eq k⟮(u : F)⟯ y).mp <|
+  have := finiteDimensional_riemannRochSpace hF (r • Divisor.poles hF u)
+  -- `y` generates `F` over `k(u)`, so its powers below `[F : k(u)]` are independent.
+  rw [← (Field.primitive_element_iff_minpoly_natDegree_eq k⟮(u : F)⟯ y).mp <|
     IntermediateField.restrictScalars_injective k <| by
       rw [IntermediateField.adjoin_simple_adjoin_simple, huy,
-        IntermediateField.restrictScalars_top]
+        IntermediateField.restrictScalars_top]]
   set d := (minpoly k⟮(u : F)⟯ y).natDegree
-  set m := Module.finrank k⟮(u : F)⟯ F
-  have hm1 : 1 ≤ m := Module.finrank_pos
-  -- A multiple `D = r (u)_∞` in the range where Riemann–Roch is an equality, with `m ≤ r + 1`.
-  obtain ⟨c, hc⟩ := exists_forall_dim_eq_degree_add_one_sub_genus hF hex
-  set r := max m c.toNat
-  set D : Divisor k F := (r : ℤ) • Divisor.poles hF u
-  have hdegD : Divisor.degree D = r * m := by
-    rw [map_zsmul, Divisor.degree_poles hF u hu, smul_eq_mul]
-  have hRR := hc D (by
-    rw [hdegD]
-    have h1 : (c.toNat : ℤ) ≤ r := by exact_mod_cast le_max_right m c.toNat
-    nlinarith [Int.self_le_toNat c])
-  -- The functions `y ^ j u ^ i` with `j < m` and `i + j ≤ r` are independent sections of `L(D)`.
   let f : (Σ j : Fin d, Fin (r + 1 - j)) → F := fun q ↦ y ^ (q.1 : ℕ) * (u : F) ^ (q.2 : ℕ)
-  have hmem : ∀ q, f q ∈ riemannRochSpace D := by
+  have hmem : ∀ q, f q ∈ riemannRochSpace (r • Divisor.poles hF u) := by
     rintro ⟨j, i⟩
     refine riemannRochSpace_mono ?_ (mul_mem_riemannRochSpace_add
       (pow_mem_riemannRochSpace_zsmul hy j)
       (pow_mem_riemannRochSpace_zsmul (mem_riemannRochSpace_poles hF u) i))
-    rw [← add_smul]
+    rw [← add_smul, ← natCast_zsmul]
     exact zsmul_le_zsmul_left (Divisor.poles_nonneg hF u) (by have := i.isLt; omega)
   have hg : Function.Injective fun q : (Σ j : Fin d, Fin (r + 1 - j)) ↦ (q.1, (q.2 : ℕ)) := by
     rintro ⟨j, i⟩ ⟨j', i'⟩ h
@@ -120,23 +111,48 @@ theorem genus_le_finrank_sub_one_mul_finrank_sub_two_div_two (hF : IsFunctionFie
   have hli : LinearIndependent k f := by
     simpa only [Function.comp_def, f] using (Transcendental.linearIndependent_mul_pow hu
       (linearIndependent_pow (K := k⟮(u : F)⟯) y)).comp _ hg
-  have hcard := sum_range_sub_le_finrank_riemannRochSpace hF f hmem hli
-  -- Compare the count with `ℓ(D) = r m + 1 - g`.
-  have hkey : (genus k F : ℤ) * 2 ≤ ((m : ℤ) - 1) * ((m : ℤ) - 2) := by
-    have hcard' : (∑ j ∈ Finset.range d, ((r + 1 - j : ℕ) : ℤ)) ≤ Divisor.dim D := by
-      rw [Divisor.dim_def]
-      exact_mod_cast hcard
-    have h2 := Finset.sum_range_sub_mul_two r d (by omega)
-    rw [hRR, hdegD, hm] at hcard'
-    rw [hm] at h2
-    nlinarith
-  rw [Nat.le_div_iff_mul_le two_pos]
-  rcases eq_or_lt_of_le hm1 with h1 | h2
-  · rw [← h1] at hkey ⊢
-    norm_num at hkey ⊢
-    omega
-  · zify [hm1, Nat.succ_le_of_lt h2]
-    exact hkey
+  have hcard := (LinearIndependent.of_comp (riemannRochSpace (r • Divisor.poles hF u)).subtype
+    (v := fun q ↦ ⟨f q, hmem q⟩) hli).fintype_card_le_finrank
+  simp only [Fintype.card_sigma, Fintype.card_fin] at hcard
+  rwa [Fin.sum_univ_eq_sum_range (fun j ↦ r + 1 - j), ← Divisor.dim_def] at hcard
+
+/-- **A genus bound from a function with controlled poles**: if `F = k(u, y)` and the
+poles of `y` are bounded by those of `u`, then `g ≤ (m - 1) (m - 2) / 2` for `m = [F : k(u)]`. The
+field of constants need not be exact. -/
+theorem genus_le_finrank_sub_one_mul_finrank_sub_two_div_two (hF : IsFunctionField k F)
+    {u : Fˣ} {y : F} (hy : y ∈ riemannRochSpace (Divisor.poles hF u))
+    (huy : k⟮(u : F), y⟯ = ⊤) :
+    genus k F ≤
+      (Module.finrank k⟮(u : F)⟯ F - 1) * (Module.finrank k⟮(u : F)⟯ F - 2) / 2 := by
+  have hu : Transcendental k (u : F) := transcendental_of_forall_mem_integers hF huy fun P hP ↦ by
+    have hyP := mem_riemannRochSpace_iff.mp hy P
+    rw [Divisor.coeff_poles, sup_eq_right.mpr
+      (neg_nonpos.mpr (P.mem_integers_iff_ord_nonneg.mp hP)), WithZero.exp_zero] at hyP
+    exact P.mem_integers_iff.mpr hyP
+  have := hF.finiteDimensional_adjoin hu
+  have hcount := sum_range_sub_le_dim_nsmul_poles hF hu hy huy
+  have hdeg := Divisor.degree_poles hF u hu
+  have hm1 : 1 ≤ Module.finrank k⟮(u : F)⟯ F := Module.finrank_pos
+  set m := Module.finrank k⟮(u : F)⟯ F
+  refine genus_le fun A ↦ ?_
+  -- Up to linear equivalence `A` is bounded by a multiple `r (u)_∞`, with `m ≤ r`.
+  obtain ⟨n, hn⟩ := exists_riemannRochSpace_nsmul_poles_add_sub_ne_bot hF hu A
+    (m • Divisor.poles hF u)
+  rw [← add_smul] at hn
+  have h1 := Divisor.dim_sub_degree_le_of_riemannRochSpace_ne_bot hF hn
+  rw [map_nsmul, hdeg, nsmul_eq_mul] at h1
+  -- Compare the count with the degree `r m`.
+  have h2 := Finset.sum_range_sub_mul_two (n + m) m (by omega)
+  have h3 : (∑ j ∈ Finset.range m, ((n + m + 1 - j : ℕ) : ℤ)) ≤
+      Divisor.dim ((n + m) • Divisor.poles hF u) := mod_cast hcount (n + m)
+  have hcast : (((m - 1) * (m - 2) : ℕ) : ℤ) = (m - 1) * (m - 2) := by
+    rcases hm1.eq_or_lt with h | h
+    · simp [← h]
+    · push_cast [hm1, Nat.succ_le_of_lt h]
+      ring
+  rw [Int.natCast_div, hcast, Nat.cast_ofNat, Int.le_ediv_iff_mul_le two_pos]
+  push_cast at h1 h2
+  nlinarith
 
 /-! ### Plane models -/
 
@@ -202,8 +218,8 @@ private theorem valuation_le_max_one_valuation_sub (P : Place k F) {φ : MvPolyn
   exact lt_irrefl _ hlt1
 
 /-- The plane-model bound over a constant field with more than `deg φ` elements. -/
-private theorem genus_le_of_lt_card (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
-    {x y : F} (hxy : k⟮x, y⟯ = ⊤) {φ : MvPolynomial (Fin 2) k} (hφ : φ ≠ 0)
+private theorem genus_le_of_lt_card (hF : IsFunctionField k F) {x y : F}
+    (hxy : k⟮x, y⟯ = ⊤) {φ : MvPolynomial (Fin 2) k} (hφ : φ ≠ 0)
     (hφxy : MvPolynomial.aeval ![x, y] φ = 0) (hcard : (φ.totalDegree : ℕ∞) < ENat.card k) :
     genus k F ≤ (φ.totalDegree - 1) * (φ.totalDegree - 2) / 2 := by
   obtain ⟨c, hc⟩ := MvPolynomial.exists_sum_coeff_mul_pow_ne_zero hφ hcard
@@ -219,20 +235,8 @@ private theorem genus_le_of_lt_card (hF : IsFunctionField k F) (hex : IsIntegral
     · rw [hx]
       exact add_mem hu' (mul_mem (IntermediateField.algebraMap_mem _ c) hy')
     · exact hy'
-  -- `u` is transcendental: otherwise `y`, and then `x`, would be constants.
-  have hu : Transcendental k u := by
-    intro hualg
-    have hyc : y ∈ algebraicClosure k F :=
-      (Place.mem_algebraicClosure_iff_forall_mem_integers hF).mpr fun P ↦
-        P.mem_integers_iff.mpr <| (hval P).trans
-        (max_le le_rfl (P.mem_integers_iff.mp (P.mem_integers_of_mem_algebraicClosure
-          (mem_algebraicClosure_iff.mpr hualg))))
-    have hxc : x ∈ algebraicClosure k F := hx ▸ add_mem (mem_algebraicClosure_iff.mpr hualg)
-      (mul_mem (IntermediateField.algebraMap_mem _ c) hyc)
-    obtain ⟨z, hz⟩ := hF.exists_transcendental
-    have hle : k⟮x, y⟯ ≤ algebraicClosure k F :=
-      IntermediateField.adjoin_le_iff.mpr (by rintro _ (rfl | rfl) <;> assumption)
-    exact hz (mem_algebraicClosure_iff.mp (hle (hxy ▸ IntermediateField.mem_top)))
+  have hu : Transcendental k u := transcendental_of_forall_mem_integers hF huy fun P h ↦
+    P.mem_integers_iff.mpr <| (hval P).trans (max_le le_rfl (P.mem_integers_iff.mp h))
   have hu0 : u ≠ 0 := by rintro h; exact hu (h ▸ isAlgebraic_zero)
   have hy : y ∈ riemannRochSpace (Divisor.poles hF (Units.mk0 u hu0)) :=
     mem_riemannRochSpace_iff.mpr fun P ↦ by
@@ -252,8 +256,7 @@ private theorem genus_le_of_lt_card (hF : IsFunctionField k F) (hex : IsIntegral
       (u := IntermediateField.AdjoinSimple.gen k u) ?_ hc
     rw [IntermediateField.AdjoinSimple.algebraMap_gen, ← hx]
     exact hφxy
-  have h := genus_le_finrank_sub_one_mul_finrank_sub_two_div_two hF hex (u := Units.mk0 u hu0) hu hy
-    huy
+  have h := genus_le_finrank_sub_one_mul_finrank_sub_two_div_two hF (u := Units.mk0 u hu0) hy huy
   rw [Units.val_mk0] at h
   exact h.trans (Nat.div_le_div_right (Nat.mul_le_mul (by omega) (by omega)))
 
@@ -273,7 +276,6 @@ theorem genus_le_totalDegree_sub_one_mul_totalDegree_sub_two_div_two
     have : FiniteDimensional F F' := finiteDimensional_of_constantCompositum_eq_top (k := k) h
     have : Algebra.IsSeparable k k' := Algebra.IsAlgebraic.isSeparable_of_perfectField
     have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top h
-    have hex' := hex.of_constantCompositum_eq_top h
     have hxy' : k'⟮algebraMap F F' x, algebraMap F F' y⟯ = ⊤ := by
       have := adjoin_image_eq_top_of_constantCompositum_eq_top hxy h
       rwa [Set.image_pair] at this
@@ -289,8 +291,8 @@ theorem genus_le_totalDegree_sub_one_mul_totalDegree_sub_two_div_two
         fin_cases i <;> simp
       rw [hcomp, ← MvPolynomial.comp_aeval_apply, hφxy, map_zero]
     rw [← genus_eq_genus_of_constantCompositum_eq_top hF hex h, ← hmap]
-    refine genus_le_of_lt_card hF' hex' hxy' (fun h0 ↦ hφ ?_) hφxy' (by rwa [hmap])
+    refine genus_le_of_lt_card hF' hxy' (fun h0 ↦ hφ ?_) hφxy' (by rwa [hmap])
     exact MvPolynomial.map_injective _ (algebraMap k k').injective (h0.trans (map_zero _).symm)
-  · exact genus_le_of_lt_card hF hex hxy hφ hφxy (by simp)
+  · exact genus_le_of_lt_card hF hxy hφ hφxy (by simp)
 
 end TauCeti

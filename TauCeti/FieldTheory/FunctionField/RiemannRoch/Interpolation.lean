@@ -75,14 +75,8 @@ theorem exists_residueUnit_div_eq_of_degree_lt_two_mul_dim (hF : IsFunctionField
       ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt hF hf0' f.property hP,
       ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt hF hh0' h.property hP, sub_self]
   refine ⟨_, _, f.property, h.property, hord, Units.ext ?_⟩
-  have hint {x : F} (hx0 : x ≠ 0) (hx : x ∈ riemannRochSpace (D + WeilDivisor.ofPoint P)) :
-      t * x ∈ P.integers := by
-    rw [P.mem_integers_iff_ord_nonneg, P.ord_mul ht0 hx0, ht,
-      ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt hF hx0 hx hP]
-    simp
   refine mul_right_cancel₀ ((map_ne_zero_iff φ hφ).2 hh0) (Eq.trans ?_ hfh)
-  rw [residueEval_apply ht f (hint hf0' f.property), residueEval_apply ht h (hint hh0' h.property),
-    P.coe_residueUnit, ← map_mul]
+  rw [residueEval_apply, residueEval_apply, P.coe_residueUnit, ← map_mul]
   refine congrArg _ (Subtype.ext ?_)
   simp only [MulMemClass.coe_mul, Units.val_div_eq_div_val, Units.val_mk0]
   field_simp
