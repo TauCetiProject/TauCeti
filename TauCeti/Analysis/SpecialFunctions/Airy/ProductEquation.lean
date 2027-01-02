@@ -8,8 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
+import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.IteratedDeriv.SymmetricSquare
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Field.AtInfinity
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 
 /-!
@@ -53,6 +58,13 @@ solutions of the product equation.
 * `TauCeti.linearIndependent_airyAi_sq_airyAi_mul_airyBi_airyBi_sq`,
   `TauCeti.exists_eq_airy_product_combination_of_productEquation`: `Ai²`, `Ai Bi` and `Bi²`
   form a basis of the entire solutions of the product equation.
+* `TauCeti.productEquation_firstIntegral_eq`: for a solution on `ℝ` or `ℂ`, the first integral
+  `2 w w'' - w' ^ 2 - 4 x w ^ 2` is constant.
+* `TauCeti.productEquation_firstIntegral_eq_zero`,
+  `TauCeti.eq_zero_of_productEquation_of_tendsto`: for a real solution on `ℝ` with `x w → 0` at
+  `+∞`, the first integral vanishes; if also `w 0 = 0`, then `w = 0`.
+* `TauCeti.tendsto_deriv_of_productEquation`: for a real solution on `ℝ`, `w → 0` at `+∞` implies
+  `w' → 0`.
 
 ## References
 
@@ -213,5 +225,149 @@ theorem exists_eq_airy_product_combination_of_productEquation {w : ℂ → ℂ}
     ∃ a b c : ℂ, w = fun z => a * airyAi z ^ 2 + b * (airyAi z * airyBi z) + c * airyBi z ^ 2 :=
   exists_eq_product_combination_of_productEquation differentiable_airyAi differentiable_airyBi
     airyAi_ode airyBi_ode (by rw [wronskian_airyAi_airyBi]; simp [Real.pi_ne_zero]) hw hwe
+
+/-! ### The first integral -/
+
+/-- **The first integral of the product equation.** For a solution `w` of `w''' = 4 x w' + 2 w`
+(DLMF 9.11.1) on `ℝ` or `ℂ`, with derivatives `w₁ = w'` and `w₂ = w''`, the quadratic expression
+`2 w w'' - w' ^ 2 - 4 x w ^ 2` takes equal values at any two points. -/
+theorem productEquation_firstIntegral_eq {𝕜 : Type*} [RCLike 𝕜] {w w₁ w₂ : 𝕜 → 𝕜}
+    (h₀ : ∀ x, HasDerivAt w (w₁ x) x) (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x)
+    (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x) (x y : 𝕜) :
+    2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x =
+      2 * w y * w₂ y - w₁ y ^ 2 - 4 * (y * w y) * w y := by
+  have hd (z : 𝕜) : HasDerivAt
+      (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) 0 z := by
+    refine ((((h₀ z).const_mul 2).fun_mul (h₂ z)).fun_sub ((h₁ z).fun_pow 2)).fun_sub
+      ((((hasDerivAt_id z).fun_mul (h₀ z)).const_mul 4).fun_mul (h₀ z)) |>.congr_deriv ?_
+    simp only [id]
+    ring
+  exact is_const_of_deriv_eq_zero (fun z ↦ (hd z).differentiableAt) (fun z ↦ (hd z).deriv) x y
+
+/-! ### Real solutions that decrease at infinity -/
+
+section Decay
+
+open Filter Set
+open scoped Matrix Topology
+
+/-- If a real solution `w` of the product equation tends to zero at `+∞`, then for `ε > 0` the
+derivative `w₁ = w'` is eventually at most `ε`: it is small somewhere in every interval of length
+one, and at a local maximum of `w₁` the equation gives `4 x w₁ + 2 w ≤ 0`. -/
+private theorem eventually_deriv_le_of_productEquation {w w₁ w₂ : ℝ → ℝ}
+    (h₀ : ∀ x, HasDerivAt w (w₁ x) x) (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x)
+    (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x) (l₀ : Tendsto w atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∀ᶠ x in atTop, w₁ x ≤ ε := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    (l₀.eventually (Ioo_mem_nhds (neg_neg_of_pos (half_pos hε)) (half_pos hε)))
+  -- the mean value theorem on an interval of length one
+  have hs (a : ℝ) (ha : N ≤ a) : ∃ ξ ∈ Ioo a (a + 1), w₁ ξ ≤ ε := by
+    obtain ⟨ξ, hξ, h⟩ := exists_hasDerivAt_eq_slope w w₁ (lt_add_one a)
+      (fun x _ ↦ (h₀ x).continuousAt.continuousWithinAt) fun x _ ↦ h₀ x
+    rw [add_sub_cancel_left, div_one] at h
+    exact ⟨ξ, hξ, by linarith [(hN a ha).1, (hN (a + 1) (by linarith)).2]⟩
+  filter_upwards [eventually_ge_atTop (max N 1 + 1)] with x hx
+  have hNx : N ≤ x - 1 := by linarith [le_max_left N 1]
+  have h1x : 1 ≤ x - 1 := by linarith [le_max_right N 1]
+  obtain ⟨a, ha, hwa⟩ := hs (x - 1) hNx
+  obtain ⟨b, hb, hwb⟩ := hs x (by linarith)
+  rw [sub_add_cancel] at ha
+  obtain ⟨m, hm, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (ha.2.trans hb.1).le)
+    (f := w₁) fun y _ ↦ (h₁ y).continuousAt.continuousWithinAt
+  refine (hmax ⟨ha.2.le, hb.1.le⟩).trans (le_of_not_gt fun hlt ↦ ?_)
+  have hma : a < m := hm.1.lt_of_ne fun h ↦ hlt.not_ge (h ▸ hwa)
+  have hmb : m < b := hm.2.lt_of_ne fun h ↦ hlt.not_ge (h ▸ hwb)
+  have h := deriv_deriv_nonpos_of_isLocalMax (h₁ m).continuousAt
+    (hmax.isLocalMax (Icc_mem_nhds hma hmb))
+  rw [funext fun y ↦ (h₁ y).deriv, (h₂ m).deriv] at h
+  nlinarith [(hN m (by linarith [ha.1])).1, ha.1]
+
+/-- For a real solution `w` of `w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives
+`w₁ = w'` and `w₂ = w''`: if `w` tends to zero at `+∞`, then so does `w'`. -/
+theorem tendsto_deriv_of_productEquation {w w₁ w₂ : ℝ → ℝ} (h₀ : ∀ x, HasDerivAt w (w₁ x) x)
+    (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x) (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x)
+    (l₀ : Tendsto w atTop (𝓝 0)) : Tendsto w₁ atTop (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  filter_upwards [eventually_deriv_le_of_productEquation h₀ h₁ h₂ l₀ (half_pos hε),
+    eventually_deriv_le_of_productEquation (fun x ↦ (h₀ x).fun_neg) (fun x ↦ (h₁ x).fun_neg)
+      (fun x ↦ (h₂ x).fun_neg.congr_deriv (by ring)) (by simpa using l₀.neg) (half_pos hε)]
+    with x hx hx'
+  rw [Real.dist_0_eq_abs, abs_lt]
+  constructor <;> linarith
+
+/-- For a real solution `w` of `w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives
+`w₁ = w'` and `w₂ = w''`, the first integral `2 w w'' - w' ^ 2 - 4 x w ^ 2`, which is constant by
+`TauCeti.productEquation_firstIntegral_eq`, is zero if `x w` tends to zero at `+∞`. -/
+theorem productEquation_firstIntegral_eq_zero {w w₁ w₂ : ℝ → ℝ} (h₀ : ∀ x, HasDerivAt w (w₁ x) x)
+    (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x) (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x)
+    (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0)) (x : ℝ) :
+    2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x = 0 := by
+  have l₀ : Tendsto w atTop (𝓝 0) :=
+    tendsto_zero_of_tendsto_mul_cobounded IsOrderBornology.atTop_le_cobounded lx
+  have l₁ := tendsto_deriv_of_productEquation h₀ h₁ h₂ l₀
+  set C := 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x with hC
+  -- `2 w w'` tends to zero and its derivative tends to `C`
+  have hd (y : ℝ) : HasDerivAt (fun y ↦ 2 * (w y * w₁ y))
+      (3 * w₁ y ^ 2 + 4 * (y * w y) * w y + C) y := by
+    refine (((h₀ y).fun_mul (h₁ y)).const_mul 2).congr_deriv ?_
+    rw [hC, productEquation_firstIntegral_eq h₀ h₁ h₂ x y]
+    ring
+  have hlim : Tendsto (fun y ↦ 3 * w₁ y ^ 2 + 4 * (y * w y) * w y + C) atTop (𝓝 C) := by
+    simpa using (((l₁.pow 2).const_mul 3).add ((lx.const_mul 4).mul l₀)).add_const C
+  have h := tendsto_inv_smul_atTop_of_tendsto_deriv (.of_forall hd) hlim
+  exact tendsto_nhds_unique h
+    (by simpa using tendsto_inv_atTop_zero.mul ((l₀.mul l₁).const_mul 2))
+
+/-- **Uniqueness for decaying real solutions of the product equation.** A real solution `w` of
+`w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives `w₁ = w'` and `w₂ = w''`, such that
+`w 0 = 0` and `x w` tends to zero at `+∞`, is zero. -/
+theorem eq_zero_of_productEquation_of_tendsto {w w₁ w₂ : ℝ → ℝ} (h₀ : ∀ x, HasDerivAt w (w₁ x) x)
+    (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x)
+    (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x) (hw : w 0 = 0)
+    (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0)) : w = 0 := by
+  have hE := productEquation_firstIntegral_eq_zero h₀ h₁ h₂ lx
+  have l₀ : Tendsto w atTop (𝓝 0) :=
+    tendsto_zero_of_tendsto_mul_cobounded IsOrderBornology.atTop_le_cobounded lx
+  have l₁ := tendsto_deriv_of_productEquation h₀ h₁ h₂ l₀
+  -- Hence `w * w'` is monotone on `[0, ∞)`; it is zero at `0` and tends to zero.
+  have hd (x : ℝ) : HasDerivAt (fun x ↦ w x * w₁ x) (w₁ x * w₁ x + w x * w₂ x) x :=
+    (h₀ x).fun_mul (h₁ x)
+  have hmono : MonotoneOn (fun x ↦ w x * w₁ x) (Ici 0) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+      (fun x _ ↦ (hd x).continuousAt.continuousWithinAt) (fun x _ ↦ (hd x).hasDerivWithinAt)
+      fun x hx ↦ by
+        rw [interior_Ici] at hx
+        nlinarith [hE x, mul_nonneg (mem_Ioi.1 hx).le (sq_nonneg (w x)), sq_nonneg (w₁ x)]
+  have hzero : ∀ x ∈ Ici (0 : ℝ), w x * w₁ x = 0 := fun x hx ↦ by
+    refine le_antisymm ?_ (by simpa [hw] using hmono self_mem_Ici hx hx)
+    refine ge_of_tendsto (by simpa using l₀.mul l₁) ?_
+    filter_upwards [eventually_ge_atTop x] with y hy using hmono hx (mem_Ici.2 (hx.trans hy)) hy
+  -- Hence `w ^ 2` is constant on `[0, ∞)`, with value `0`.
+  have hw0 : ∀ x ∈ Ici (0 : ℝ), w x = 0 := fun x hx ↦ by
+    have h := isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun x ↦ w x ^ 2)
+      (fun y hy ↦ (((h₀ y).fun_pow 2).congr_deriv (by
+        simpa [mul_assoc] using hzero y hy)).hasDerivWithinAt) hx self_mem_Ici
+    simpa [hw] using h
+  -- The initial data at `1` are zero, and the linear equation has unique solutions.
+  have e₀ : ∀ x ∈ Ioi (0 : ℝ), w₁ x = 0 := fun x hx ↦
+    (h₀ x).unique ((hasDerivAt_const x 0).congr_of_eventuallyEq
+      (eventually_of_mem (Ioi_mem_nhds hx) fun y hy ↦ hw0 y (mem_Ioi.1 hy).le))
+  have e₁ : ∀ x ∈ Ioi (0 : ℝ), w₂ x = 0 := fun x hx ↦
+    (h₁ x).unique ((hasDerivAt_const x 0).congr_of_eventuallyEq
+      (eventually_of_mem (Ioi_mem_nhds hx) e₀))
+  have huniq := isOpen_univ.eqOn_of_hasDerivAt_mulVec isPreconnected_univ
+    (M := fun x : ℝ ↦ !![0, 1, 0; 0, 0, 1; 2, 4 * x, 0]) (v := fun x ↦ ![w x, w₁ x, w₂ x]) (w := 0)
+    (fun i j ↦ Continuous.continuousOn (by
+      fin_cases i <;> fin_cases j <;> simp [continuous_const, continuous_const_mul]))
+    (fun x _ ↦ hasDerivAt_pi.2 fun i ↦ by
+      fin_cases i
+      · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using h₀ x
+      · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using h₁ x
+      · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, add_comm] using h₂ x)
+    (fun x _ ↦ by simp) (mem_univ 1)
+    (by ext i; fin_cases i <;> simp [hw0 1 zero_le_one, e₀ 1 one_pos, e₁ 1 one_pos])
+  exact funext fun x ↦ congrFun (huniq (mem_univ x)) 0
+
+end Decay
 
 end TauCeti
