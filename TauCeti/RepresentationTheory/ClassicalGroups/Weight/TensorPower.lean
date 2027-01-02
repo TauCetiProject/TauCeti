@@ -48,9 +48,10 @@ ring need not suffice: over `ℤ` the units only detect the parity of each expon
 `ℤ[1/2]` evaluating at `2` in one coordinate at a time distinguishes all weights.
 
 Two features make these weight spaces the arena for the representations cut out of `(kⁿ)^{⊗d}` by
-the symmetric group.  The set of weights is the same as for `Symᵈ(kⁿ)` — the nonnegative integer
-vectors of total degree `d` — because every unordered tuple is the unordered tuple of an ordered
-one (`Sym.ofFn_surjective`).  And the symmetric group acts on each weight space separately
+the symmetric group.  For nontrivial `k` satisfying the hypotheses above, the weights are the
+same as for `Symᵈ(kⁿ)` — the nonnegative integer vectors of total degree `d` — because every
+unordered tuple comes from an ordered one (`Sym.ofFn_surjective`).  The symmetric group acts on
+each weight space separately
 (`TauCeti.map_weightSpace_tensorPowerRep_permTensorActionAlgHom_le`), because the two actions
 commute; so once `(kⁿ)^{⊗d}` is the internal direct sum of its weight spaces
 (`TauCeti.isInternal_weightSpace_tensorPowerRep`), a subrepresentation cut out by an element of
@@ -70,8 +71,8 @@ commute; so once `(kⁿ)^{⊗d}` is the internal direct sum of its weight spaces
   subspaces of the tensor basis**, the weight-`l` space being spanned by the pure tensors whose
   indices have content `l`, with `TauCeti.weightSpace_tensorPowerRep_eq_bot` for the weights that
   are not contents.
-* `TauCeti.weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq`: **the weights of `(kⁿ)^{⊗d}` are
-  the nonnegative integer vectors of total degree `d`**, the same weights as `Symᵈ(kⁿ)`.
+* `TauCeti.weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq`: for nontrivial `k`, **the weights
+  of `(kⁿ)^{⊗d}` are the nonnegative integer vectors of total degree `d`**, as for `Symᵈ(kⁿ)`.
 * `TauCeti.nonneg_and_sum_eq_of_weightSpace_tensorPowerRep_subrepresentation_ne_bot`: every weight
   of a subrepresentation is also nonnegative of total degree `d`.
 * `TauCeti.finrank_weightSpace_tensorPowerRep`: **the multiplicity of a weight is the number of
@@ -83,8 +84,9 @@ Of these, `TauCeti.isInternal_weightSpace_tensorPowerRep`,
 `TauCeti.weightSpace_tensorPowerRep_eq_span_image`, `TauCeti.weightSpace_tensorPowerRep_eq_bot`,
 `TauCeti.weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq`,
 `TauCeti.nonneg_and_sum_eq_of_weightSpace_tensorPowerRep_subrepresentation_ne_bot` and
-`TauCeti.finrank_weightSpace_tensorPowerRep` assume cancellation and separation of weights;
-the rest hold over any commutative ring.
+`TauCeti.finrank_weightSpace_tensorPowerRep` assume cancellation and separation of weights.
+The description of the set of weights and the multiplicity count also require `k` to be
+nontrivial.  The remaining results hold over any commutative ring.
 
 ## References
 
