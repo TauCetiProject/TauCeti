@@ -156,9 +156,9 @@ private lemma length_zero_add_length_flatMap_succ {L : Fin (m + 1) → List (Fin
   rw [← List.length_append, ← List.flatMap_cons, ← List.finRange_succ, ← h, List.length_finRange]
 
 /-- Let the fibers `L` and the fibers `L₀` each concatenate to `0, 1, 2, …` in increasing order. If
-the fibers of `L` other than the first one have the lengths of the fibers `L₀`, the first one has one
-element, and multiplying along `L` leaves the first factor unchanged and multiplies the others along
-`L₀`. -/
+the fibers of `L` other than the first one have the lengths of the fibers `L₀`, the first one has
+one element, and multiplying along `L` leaves the first factor unchanged and multiplies the others
+along `L₀`. -/
 lemma tensorPowMulFibers_succ {L : Fin (m + 1) → List (Fin (n + 1))} {L₀ : Fin m → List (Fin n)}
     (h : List.finRange (n + 1) = (List.finRange (m + 1)).flatMap L)
     (h₀ : List.finRange n = (List.finRange m).flatMap L₀)
@@ -227,9 +227,9 @@ lemma listTensorPermIso_perm_append_singleton_hom_listTensorConstIso_hom {ι : T
     tensorPowShiftIso_hom, listTensorConstIso_cons, whiskerLeftIso_hom,
     BraidedCategory.braiding_naturality_right_assoc]
 
-/-- **The cyclic rotation.** If the fibers after the first one are `[0], …, [n - 1]`, the first one is
-`[n]`, and multiplying along them is the
-inverse of the cyclic shift `tensorPowShiftIso M n`: the last factor becomes the first one. -/
+/-- **The cyclic rotation.** If the fibers after the first one are `[0], …, [n - 1]`, the first one
+is `[n]`, and multiplying along the fibers is the inverse of the cyclic shift
+`tensorPowShiftIso M n`: the last factor becomes the first one. -/
 lemma tensorPowMulFibers_rotate {L : Fin (n + 1) → List (Fin (n + 1))}
     (hL : ∀ j : Fin n, L j.succ = [j.castSucc])
     (h : (List.finRange (n + 1)).Perm ((List.finRange (n + 1)).flatMap L)) :

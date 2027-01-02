@@ -134,7 +134,8 @@ lemma map_δ_zero :
   -- `CyclicCategory.fromSimplex` is `ParacyclicCategory.fromSimplex ⋙ toCyclic` by definition; see
   -- `map_τ` for why this is not a rewrite.
   (map_toCyclic_map A (ParacyclicCategory.fromSimplex.map (SimplexCategory.δ 0))).trans <|
-    tensorPowMulFibers_eq_mul_whiskerRight A (finRange_eq_flatMap_window_δ 0) fun j ↦ (length_window_δ 0 j.succ).trans (ite_eq_right (Fin.succ_ne_zero j))
+    tensorPowMulFibers_eq_mul_whiskerRight A (finRange_eq_flatMap_window_δ 0) fun j ↦
+      (length_window_δ 0 j.succ).trans (ite_eq_right (Fin.succ_ne_zero j))
 
 /-- The face `d_{i + 1}`, if it is not the last one, is the face `dᵢ` of the last factors. -/
 @[simp]
