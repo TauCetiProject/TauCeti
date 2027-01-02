@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 
 The coordinate measure becomes product volume in the real diagonal and strict upper
 coordinates. This lets one integrate in triangular coordinates by Fubini, uniformly over
-real and complex matrices. For any positive rate `b`, the Gaussian integral over the strict upper
+real and complex matrices. For any nonnegative rate `b`, the Gaussian integral over the strict upper
 entries is `(π / b) ^ (d m (m - 1) / 4)`, where `d` is the real dimension of the field.
 It gives the off-diagonal factor in cone integrals and follows from
 `GaussianFourier.integral_rexp_neg_mul_sq_norm`.
@@ -33,14 +33,21 @@ namespace TauCeti.SelfAdjointMatrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {m : ℕ}
 
-/-- Gaussian mass of the strict upper coordinates at rate `b`. There are
-`d m (m - 1) / 2` independent real components, where `d` is the real dimension of `𝕜`. -/
-theorem integral_gaussian_finStrictUpper {b : ℝ} (hb : 0 < b) :
+/-- Gaussian integral over the `d m (m - 1) / 2` independent real components of the strict
+upper entries, where `d` is the real dimension of `𝕜`. At rate zero in positive dimension,
+the integral is zero by the convention for nonintegrable functions. -/
+theorem integral_gaussian_finStrictUpper {b : ℝ} (hb : 0 ≤ b) :
     ∫ y : FinStrictUpper m → 𝕜, exp (-b * ∑ ij, ‖y ij‖ ^ 2) =
       (π / b) ^ (finrank ℝ 𝕜 * (m : ℝ) * (m - 1) / 4) := by
+  have h : ∫ t : 𝕜, exp (-b * ‖t‖ ^ 2) = (π / b) ^ ((finrank ℝ 𝕜 : ℝ) / 2) := by
+    rcases hb.eq_or_lt with rfl | hb
+    · have hd : 0 < (finrank ℝ 𝕜 : ℝ) / 2 :=
+        div_pos (Nat.cast_pos.mpr Module.finrank_pos) two_pos
+      simp [integral_const, measureReal_def, Real.zero_rpow hd.ne']
+    exact GaussianFourier.integral_rexp_neg_mul_sq_norm hb
   simp_rw [Finset.mul_sum, exp_sum]
   rw [integral_fintype_prod_volume_eq_pow (fun t : 𝕜 ↦ exp (-b * ‖t‖ ^ 2)),
-    GaussianFourier.integral_rexp_neg_mul_sq_norm hb, ← Real.rpow_mul_natCast (by positivity),
+    h, ← Real.rpow_mul_natCast (by positivity),
     card_finStrictUpper, Nat.cast_choose_two ℝ]
   congr 1
   ring

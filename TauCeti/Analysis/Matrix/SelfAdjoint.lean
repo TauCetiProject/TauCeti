@@ -418,8 +418,10 @@ theorem norm_sq_selfAdjointCoordinates_symm (x : SelfAdjointCoordinates n 𝕜) 
   have hsymm (i j : Fin n) :
       ‖(A : Matrix (Fin n) (Fin n) 𝕜) i j‖ ^ 2 = ‖(A : Matrix (Fin n) (Fin n) 𝕜) j i‖ ^ 2 := by
     rw [← selfAdjoint.conj_coe_apply A i j, RCLike.norm_conj]
-  refine (Matrix.frobenius_norm_sq_eq_sum_norm_sq (A : Matrix (Fin n) (Fin n) 𝕜)).trans ?_
-  rw [sum_symmetric_pairs _ hsymm, two_nsmul, ← two_mul]
+  have h := re_trace_mul_conjTranspose_self (A : Matrix (Fin n) (Fin n) 𝕜)
+  rw [selfAdjoint.conjTranspose_coe] at h
+  rw [selfAdjoint.norm_sq_eq_rclike_re_trace_sq, sq, h, sum_symmetric_pairs _ hsymm,
+    two_nsmul, ← two_mul]
   congr 1
   · simp [A]
   · congr 1

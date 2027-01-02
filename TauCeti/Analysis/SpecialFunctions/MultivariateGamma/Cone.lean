@@ -158,7 +158,7 @@ theorem integral_vectorPower {s : Fin m → ℂ}
   simp_rw [gammaPullback_eq]
   let z (i : Fin m) := s i - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)
   have hz (i : Fin m) : 0 < (z i).re := by simpa [z] using sub_pos.mpr (hs i)
-  have hg := integral_gaussian_finStrictUpper (m := m) (𝕜 := 𝕜) zero_lt_one
+  have hg := integral_gaussian_finStrictUpper (m := m) (𝕜 := 𝕜) zero_le_one
   simp only [neg_one_mul, div_one] at hg
   rw [Measure.volume_eq_prod, integral_prod_mul
     (fun y : Fin m → ℝ ↦ ∏ i, diagFactor (z i) (y i))

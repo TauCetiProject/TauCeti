@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import TauCeti.LinearAlgebra.Matrix.LU
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs.Diagonal
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Triangular
@@ -202,15 +203,13 @@ and squared strict upper coordinate norm exactly once. -/
 theorem re_trace_lowerGram_selfAdjointCoordinates_symm (x : SelfAdjointCoordinates m 𝕜) :
     RCLike.re (lowerGram (selfAdjointCoordinates.symm x) : Matrix (Fin m) (Fin m) 𝕜).trace =
       (∑ i, x.1 i ^ 2) + ∑ ij, ‖x.2 ij‖ ^ 2 := by
-  rw [coe_lowerGram, re_trace_mul_conjTranspose_self, ← Fintype.sum_prod_type',
-    sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap,
-    Finset.sum_subtype (p := fun p : Fin m × Fin m ↦ p.1 < p.2)
-      {p : Fin m × Fin m | p.1 < p.2} (by simp)]
-  · congr 1
-    · simp [lowerPart_apply]
-    · refine Finset.sum_congr rfl fun ij _ ↦ ?_
-      simp [lowerPart_apply, ij.property.not_ge, ij.property.le,
-        coe_selfAdjointCoordinates_symm_apply_of_gt _ ij.property]
+  rw [coe_lowerGram, re_trace_mul_conjTranspose_self, sum_sum_eq_sum_finStrictUpper_add_diag,
+    add_comm]
+  congr 1
+  · simp [lowerPart_apply]
+  · refine Finset.sum_congr rfl fun ij _ ↦ ?_
+    simp [lowerPart_apply, ij.property.not_ge, ij.property.le,
+      coe_selfAdjointCoordinates_symm_apply_of_gt _ ij.property]
 
 /-- `lowerGram A` is the congruence of the identity matrix by `lowerPart A`. -/
 theorem lowerGram_eq_selfAdjointConjugate
