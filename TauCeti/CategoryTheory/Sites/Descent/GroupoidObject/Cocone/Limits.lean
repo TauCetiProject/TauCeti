@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 
+import TauCeti.CategoryTheory.Sites.GroupoidObject.Comp
+
 /-!
 # Limits of cocones under a groupoid
 
@@ -144,22 +146,10 @@ private lemma app_app_eq {Q : Cᵒᵖ ⥤ Type w} {p q : Q ⟶ G.R} (w : p ≫ G
 
 variable {Q : Cᵒᵖ ⥤ Type w} {p q : Q ⟶ G.R} (w : p ≫ G.t = q ≫ G.s)
 
-/-- The composition of arrows, as a morphism from a presheaf with two composable arrows. -/
-private def compArrow : Q ⟶ G.R where
-  app a := ↾fun x ↦ G.c (p.app a x) (q.app a x) (app_app_eq w x)
-  naturality a b f := by
-    ext x
-    have := G.map_c f (p.app a x) (q.app a x) (app_app_eq w x)
-    simp [this]
-
-private lemma compArrow_app {a : Cᵒᵖ} (x : Q.obj a) :
-    (compArrow w).app a x = G.c (p.app a x) (q.app a x) (app_app_eq w x) :=
-  rfl
-
 include w in
 /-- The isomorphism of a limit of cocones satisfies the cocycle condition, for the pairs of arrows
 which come from `Q`. -/
-private lemma arrowApp_limitIso_compArrow
+private lemma arrowApp_limitIso_c
     (hq : IsLimit ((precomp H (ofPresheafMap.{w'} (q ≫ G.t))).mapCone c))
     {a : LocallyDiscrete Cᵒᵖ} (x : Q.obj a.as) :
     arrowApp (limitIso hs ht).hom (G.c (p.app a.as x) (q.app a.as x) (app_app_eq w x))
@@ -167,15 +157,16 @@ private lemma arrowApp_limitIso_compArrow
       arrowApp (limitIso hs ht).hom (p.app a.as x) rfl (app_app_eq w x) ≫
         arrowApp (limitIso hs ht).hom (q.app a.as x) rfl rfl := by
   let β := limitIso hs ht
-  let m := (pullIso β (compArrow w) (s' := p ≫ G.s) (t' := q ≫ G.t)
-    (by ext a x; exact G.s_c _ _ _) (by ext a x; exact G.t_c _ _ _)).hom
+  let m := (pullIso β (G.compArrows p q w) (G.compArrows_comp_s p q w)
+    (G.compArrows_comp_t p q w)).hom
   let n := (pullIso β p (s' := p ≫ G.s) rfl w).hom ≫
     (pullIso β q (t' := q ≫ G.t) rfl rfl).hom
+  have hm {b : LocallyDiscrete Cᵒᵖ} (y : Q.obj b.as) :=
+    (pullIso_hom_as_app β (G.compArrows p q w) (G.compArrows_comp_s p q w)
+      (G.compArrows_comp_t p q w) y).trans
+        (arrowApp_congr β.hom (G.compArrows_app_apply p q w y) _ _)
   have key : m = n := hq.hom_ext fun j ↦ by
     ext b y
-    have hm := pullIso_hom_as_app β (compArrow w) (s' := p ≫ G.s) (t' := q ≫ G.t)
-      (by ext a x; exact G.s_c _ _ _) (by ext a x; exact G.t_c _ _ _)
-      (ofPresheaf.objEquiv b.as y)
     have hp := pullIso_hom_as_app β p (s' := p ≫ G.s) rfl w (ofPresheaf.objEquiv b.as y)
     have hq' := pullIso_hom_as_app β q (t' := q ≫ G.t) rfl rfl (ofPresheaf.objEquiv b.as y)
     have h₁ := arrowApp_limitIso_comp hs ht j (a := b)
@@ -191,10 +182,10 @@ private lemma arrowApp_limitIso_compArrow
     have h₅ := h₁.trans ((congrArg (_ ≫ ·) h₄).trans ((Category.assoc _ _ _).symm.trans
       ((congrArg (· ≫ _) h₂.symm).trans ((Category.assoc _ _ _).trans
         ((congrArg (_ ≫ ·) h₃.symm).trans (Category.assoc _ _ _).symm)))))
-    exact (congrArg (· ≫ _) hm).trans (h₅.trans (congrArg (· ≫ _)
+    exact (congrArg (· ≫ _) (hm (ofPresheaf.objEquiv b.as y))).trans (h₅.trans (congrArg (· ≫ _)
       (congrArg₂ (· ≫ ·) hp.symm hq'.symm)))
   have h := congrArg (fun m ↦ (sectionEvaluation.{w'} H x).map m) key
-  exact (pullIso_hom_as_app β (compArrow w) (s' := p ≫ G.s) (t' := q ≫ G.t) _ _ x).symm.trans
+  exact (hm x).symm.trans
     (h.trans (congrArg₂ (· ≫ ·) (pullIso_hom_as_app β p (s' := p ≫ G.s) rfl w x)
       (pullIso_hom_as_app β q (t' := q ≫ G.t) rfl rfl x)))
 
@@ -208,7 +199,7 @@ private noncomputable def limitPt : Cocone.{w'} G H where
   cellApp_c {a} r r' h := by
     obtain ⟨x, rfl, rfl⟩ := Types.exists_of_isPullback
       (hpq.map ((CategoryTheory.evaluation _ _).obj a.as)) r r' h
-    refine (arrowApp_limitIso_compArrow hs ht hpq.w hq x).trans ?_
+    refine (arrowApp_limitIso_c hs ht hpq.w hq x).trans ?_
     rw [arrowApp_def, arrowApp_rfl, objAppMap_rfl, Category.id_comp, Category.assoc]
     rfl
 

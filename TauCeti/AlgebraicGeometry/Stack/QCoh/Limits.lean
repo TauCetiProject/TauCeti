@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid.Property
 import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj
+import TauCeti.AlgebraicGeometry.Stack.Quotient.Basic
 import TauCeti.CategoryTheory.Sites.Descent.Discrete.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Limits
 import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom.KernelPair
@@ -310,11 +311,7 @@ private lemma exists_isExactAtlas {P : SchemePresheaf.{u}} (hP : IsAlgebraicSpac
     isLocallyEssSurj_ofPresheafMap.{u + 1} Scheme.fppfTopology w
   have hW : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ yoneda.obj W), EtaleAtlas b :=
     ⟨W, 𝟙 _, .of_isIso _⟩
-  have hwflat : FlatSpace w := by
-    refine (FlatSpace.iff_presheaf ⟨W, w, hw⟩ hw.relativelyRepresentable).2
-      ⟨hw.relativelyRepresentable, fun _ _ g fst snd sq ↦ ?_⟩
-    have := hw.etale.property g fst snd sq
-    infer_instance
+  have hwflat : FlatSpace w := (IsEtaleSpace.of_etale hw.etale).smoothSpace.flatSpace
   have hs : FlatSpace (isomGroupoid x).s := hwflat.of_isPullback hsq.flip hW
   have ht : FlatSpace (isomGroupoid x).t := hwflat.of_isPullback hsq hW
   have : (isomGroupoid x).X.IsRepresentable := (isomGroupoidRepresentableBy x).isRepresentable
@@ -429,10 +426,9 @@ include hX in
 /-- The presheaf of arrows is an algebraic space: it is a sheaf because `𝒢` defines a prestack, and
 it has an étale atlas by the definition of flat morphisms. -/
 private lemma isAlgebraicSpace_R (hs : FlatSpace 𝒢.s) : IsAlgebraicSpace 𝒢.R := by
-  obtain ⟨_, _, _, _, _, ha, -⟩ := EtaleLocal.iff_exists_square.1 (flatSpace_def ▸ hs)
+  obtain ⟨_, _, ha⟩ := EtaleLocal.exists_etaleAtlas (flatSpace_def ▸ hs)
   have hU := ((IsAlgebraicSpace.yoneda_obj U).of_iso hX.toIso).isSheaf
-  exact .of_etaleAtlas ((isSheaf_iff_isSheaf_of_type _ _).2 (GroupoidObject.isSheaf_R.{u + 1}
-    (G := 𝒢) ((isSheaf_iff_isSheaf_of_type _ _).1 hU))) ha
+  exact .of_etaleAtlas (StackInGroupoids.quotient.isSheaf_R hU) ha
 
 include p hX in
 /-- **Quasi-coherent modules on a stack with a flat presentation have finite limits**: here
