@@ -365,6 +365,23 @@ theorem IsSmooth.trivial_tprod {k M N : Type*} [CommSemiring k]
         simp [e, directSum_apply, DirectSum.lmap_apply] }
   exact IsSmooth.of_injective q e.injective
 
+/-- If the tensor product of a trivial representation on a nonzero free module with `σ`
+is smooth, then `σ` is smooth. -/
+theorem IsSmooth.of_trivial_tprod {k M N : Type*} [CommSemiring k]
+    [AddCommMonoid M] [Module k M] [Module.Free k M] [Nontrivial M]
+    [AddCommMonoid N] [Module k N] {σ : Representation k G N}
+    [((trivial k G M).tprod σ).IsSmooth] : σ.IsSmooth := by
+  let b := Module.Free.chooseBasis k M
+  obtain ⟨i⟩ := b.index_nonempty
+  let q : σ.IntertwiningMap ((trivial k G M).tprod σ) :=
+    ⟨TensorProduct.mk k M N (b i), fun g ↦ LinearMap.ext fun u ↦ by simp⟩
+  apply IsSmooth.of_injective q
+  intro u u' h
+  simpa only [q, IntertwiningMap.coe_mk, TensorProduct.mk_apply,
+    TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, b.repr_self,
+    Finsupp.single_eq_same, one_smul] using
+      congrArg (fun x ↦ TensorProduct.equivFinsuppOfBasisLeft b (N := N) x i) h
+
 /-- Every representation of a discrete group is smooth. -/
 instance [DiscreteTopology G] : IsSmooth ρ :=
   ⟨fun _ ↦ isOpen_discrete _⟩
