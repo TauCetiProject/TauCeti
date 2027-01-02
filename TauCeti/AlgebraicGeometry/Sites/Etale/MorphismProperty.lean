@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.SourceDescent
@@ -251,11 +252,7 @@ private lemma exists_etale_surjective_factorization {V Y : Scheme.{u}} (e : V �
   have he' : e' ≫ O.ι = e := IsOpenImmersion.lift_fac O.ι e hO
   have : Etale (e' ≫ O.ι) := he'.symm ▸ ‹Etale e›
   have : IsSeparated (e' ≫ O.ι) := he'.symm ▸ ‹IsSeparated e›
-  have hsurj : Surjective e' := ⟨fun y ↦ by
-    obtain ⟨v, hv⟩ : y.val ∈ Set.range e := y.property
-    refine ⟨v, O.ι.isOpenEmbedding.injective ?_⟩
-    rw [← Scheme.Hom.comp_apply, he', hv]
-    exact (O.ι_apply y).symm⟩
+  have hsurj : Surjective e' := IsOpenImmersion.surjective_lift O.ι e hO O.range_ι.le
   refine ⟨O, e', Etale.of_comp e' O.ι, IsSeparated.of_comp e' O.ι, hsurj, he', fun Ω _ y ↦ ?_⟩
   obtain ⟨hfin, hcard⟩ := hb Ω (y ≫ O.ι)
   let ψ : {v : Spec (.of Ω) ⟶ V // v ≫ e' = y} → {v : Spec (.of Ω) ⟶ V // v ≫ e = y ≫ O.ι} :=

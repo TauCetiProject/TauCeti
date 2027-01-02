@@ -31,8 +31,9 @@ Small Paley graphs, computed from the definition and from the structure theorems
   `q = 5, 9, 13, 17, 25, 29, 49, 81`, and the edge count `q (q - 1)/4`.
 * Multiplication by the non-square `2` maps the pentagon onto its complement, and the
   automorphisms of the Paley graph of `𝔽₉` act on its `36` ordered adjacent pairs.
-* Over `𝔽₃`, `𝔽₄` and `𝔽₇` the Paley graph is complete. Over `𝔽₃` and `𝔽₇` this shows that the
-  hypothesis `q ≡ 1 (mod 4)` is needed for strong regularity and self-complementarity; over `𝔽₃`
+* Over `𝔽₃`, `𝔽₄` and `𝔽₇` the Paley graph is complete. This shows that the hypothesis
+  `q ≡ 1 (mod 4)` is needed for the strongly regular parameters above, since over `𝔽₃` the degree is
+  `2` and not `(q - 1)/2 = 1`, and for self-complementarity, which fails over `𝔽₇`. Over `𝔽₃`
   the unsymmetrised relation "`x - y` is a square" is not symmetric.
 -/
 
@@ -126,8 +127,8 @@ theorem paleyGraph_galoisField_two_two_eq_top : paleyGraph (GaloisField 2 2) = �
 
 /-! ### Strong regularity -/
 
-/-- `TauCeti.paleyGraph_isSRGWith` for a field with `q` elements, with the parameters given as
-numerals and any `Fintype` and `DecidableEq` instances on the field. -/
+/-- `TauCeti.paleyGraph_isSRGWith` for a field with `q ≡ 1 (mod 4)` elements, with the parameters
+given as numerals and any `Fintype` and `DecidableEq` instances on the field. -/
 private theorem paleyGraph_isSRGWith_of_natCard_eq {F : Type*} [Field F] [Fintype F]
     [DecidableEq F] {q k ℓ μ : ℕ} (hq : Nat.card F = q) (h4 : q % 4 = 1) (hk : (q - 1) / 2 = k)
     (hℓ : (q - 5) / 4 = ℓ) (hμ : (q - 1) / 4 = μ) : (paleyGraph F).IsSRGWith q k ℓ μ := by

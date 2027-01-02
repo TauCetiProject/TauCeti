@@ -390,6 +390,13 @@ theorem commute_of_commute (hE : IsRieszColemanProjection u Q E) {g : M →L[R] 
     simpa only [Polynomial.aeval_eq_smeval] using
       (Polynomial.smeval_commute_left R Q.reverse hg.symm).symm
 
+/-- Every bounded operator commuting with `u` preserves the range of its Riesz–Coleman
+projection. -/
+theorem mapsTo_range_of_commute (hE : IsRieszColemanProjection u Q E) {g : M →L[R] M}
+    (hg : Commute g u) : Set.MapsTo g E.range E.range := by
+  rw [LinearMap.coe_range, coe_coe]
+  exact Function.Semiconj.mapsTo_range (hE.commute_of_commute hg).symm.apply_apply
+
 /-- Every bounded operator commuting with `u` commutes with the complementary inverse. -/
 theorem commute_inverse_of_commute (hE : IsRieszColemanProjection u Q E) {g : M →L[R] M}
     (hg : Commute g u) : Commute g hE.toIsSpectralProjection.inverse :=

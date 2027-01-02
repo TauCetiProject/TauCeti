@@ -44,6 +44,8 @@ A pseudo-inverse `g` of `f`, with `f ∘ g ∘ f = f`, gives the projections `g 
   linear map on the left iff its range contains the map's range.
 * `ContinuousLinearMap.IsIdempotentElem.apply_coe_range`: an idempotent continuous linear map
   fixes every vector of its range.
+* `ContinuousLinearMap.IsIdempotentElem.rangeRestrict_comp_subtypeL`: the corestriction of an
+  idempotent continuous linear map to its range is a retraction of the inclusion of the range.
 * `ContinuousLinearMap.IsIdempotentElem.completeSpace_range`: the range of an idempotent
   continuous linear map on a complete space is complete.
 * `ContinuousLinearMap.isIdempotentElem_comp_comp_of_retract`: the extension of an idempotent
@@ -101,6 +103,14 @@ theorem mul_eq_right_iff (hp : IsIdempotentElem p) (a : M →L[R] M) :
 theorem apply_coe_range (hp : IsIdempotentElem p) (w : p.range) : p w = w := by
   obtain ⟨x, hx⟩ := w.property
   rw [← hx, coe_coe, ← comp_apply, comp_self hp]
+
+/-- The corestriction of an idempotent continuous linear map to its range is a retraction of the
+inclusion of the range. -/
+theorem rangeRestrict_comp_subtypeL (hp : IsIdempotentElem p) :
+    p.rangeRestrict ∘L p.range.subtypeL = .id R p.range := by
+  ext ⟨_, y, rfl⟩
+  simpa only [comp_apply, Submodule.subtypeL_apply, coe_rangeRestrict,
+    Set.subtypeVal_rangeFactorization, id_apply, coe_coe, mul_apply_eq_comp] using congr($hp.eq y)
 
 end Semiring
 

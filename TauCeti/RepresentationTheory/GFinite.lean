@@ -44,6 +44,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   generates a finite-dimensional subrepresentation.
 * `Representation.isGFinite_iff_exists_subrepresentation`: a vector is `G`-finite exactly when it
   lies in a finite-dimensional subrepresentation.
+* `Representation.IsGFinite.exists_basis_forall_dual_apply_eq`: it lies in a subrepresentation with
+  a finite basis whose coordinates extend to linear forms on the whole space.
 * `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
   vectors lie in a common finite-dimensional subrepresentation.
 * `Representation.exists_finiteDimensional_subrepresentation_ge`: a finite-dimensional space of
@@ -143,6 +145,18 @@ theorem isGFinite_iff_exists_subrepresentation (v : V) :
   refine ⟨fun hv => ⟨cyclicSubrepresentation ρ v, hv.finiteDimensional_cyclicSubrepresentation,
     mem_cyclicSubrepresentation_self v⟩,
     fun ⟨W, _, hvW⟩ => IsGFinite.of_forall_apply_mem fun g => W.apply_mem_toSubmodule g hvW⟩
+
+variable {ρ} in
+/-- A `G`-finite vector lies in a subrepresentation with a finite basis whose coordinates are
+restrictions of linear forms on `V`. -/
+theorem IsGFinite.exists_basis_forall_dual_apply_eq {v : V} (hv : ρ.IsGFinite v) :
+    ∃ (W : Subrepresentation ρ) (n : ℕ) (b : Module.Basis (Fin n) k W.toSubmodule)
+      (c : Fin n → Module.Dual k V), v ∈ W ∧ ∀ i (w : W.toSubmodule), c i w = b.repr w i := by
+  obtain ⟨W, _, hvW⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1 hv
+  let b := Module.finBasis k W.toSubmodule
+  choose c hc using fun i ↦ (b.coord i).exists_extend
+  refine ⟨W, _, b, c, hvW, fun i w ↦ ?_⟩
+  rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply]
 
 variable {ρ} in
 /-- Finitely many `G`-finite vectors lie in a common finite-dimensional subrepresentation. -/
