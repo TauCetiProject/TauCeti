@@ -37,7 +37,8 @@ function `2πi ⟪·, h⟫ f`.
 
 * `TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`: the centered shift of the class of a
   Schwartz function is the class of a Schwartz function, its image under the Schwartz model of the
-  Schrödinger representation.
+  Schrödinger representation; `TauCeti.TimeFrequencyAnalysis.shift_toLp` is the same statement
+  for the time-frequency shift, up to a phase.
 * `TauCeti.TimeFrequencyAnalysis.schroedingerSchwartz_innerₗ_apply`: the formula for that
   Schwartz function.
 * `TauCeti.TimeFrequencyAnalysis.seminorm_schroedingerSchwartz_le`: its seminorms grow at most
@@ -84,6 +85,23 @@ theorem centeredShift_toLp (z : E × E) (f : 𝓢(E, ℂ)) :
         (fun _ ↦ continuous_id.inner continuous_const)
         ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f).toLp 2 volume :=
   (centeredShift_eq_schroedingerLp z _).trans (LinearMap.toLp_schroedingerSchwartz _ _ _ _ _).symm
+
+/-- The time-frequency shift of the class of a Schwartz function `f` is the class of a Schwartz
+function: the image of `f` under the Schrödinger operator of
+`TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`, multiplied by the phase `𝐞 (⟪z.1, z.2⟫ / 2)`
+that separates `shift z` from `centeredShift z`. -/
+theorem shift_toLp (z : E × E) (f : 𝓢(E, ℂ)) :
+    shift z (f.toLp 2 volume) =
+      ((Real.fourierChar (⟪z.1, z.2⟫_ℝ / 2) : ℂ) •
+        (innerₗ E).schroedingerSchwartz (Circle.coeHom.compAddChar Real.fourierChar) ℂ
+          (continuous_subtypeVal.comp Real.continuous_fourierChar)
+          (fun s ↦ Circle.norm_coe (Real.fourierChar s))
+          (fun _ ↦ continuous_id.inner continuous_const)
+          ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f).toLp 2 volume := by
+  rw [eq_comm, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_smul, SchwartzMap.toLpCLM_apply,
+    ← centeredShift_toLp, centeredShift_apply, smul_smul, ← Circle.coe_mul,
+    ← AddChar.map_add_eq_mul, neg_div, add_neg_cancel, AddChar.map_zero_eq_one, Circle.coe_one,
+    one_smul]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Schwartz function whose class is `centeredShift z f`

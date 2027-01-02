@@ -18,7 +18,8 @@ Multiplying the signal and the conjugate window in separate variables produces a
 Schwartz kernel. The STFT, ambiguity and Wigner distributions are its partial Fourier
 transforms in three different coordinates. We use the Hilbert product on phase space.
 With a fixed window the ambiguity function is continuous linear in the signal
-(`TauCeti.TimeFrequencyAnalysis.ambiguitySchwartzRightCLM`).
+(`TauCeti.TimeFrequencyAnalysis.ambiguitySchwartzRightCLM`), and with a fixed window the STFT is
+continuous linear in the signal (`TauCeti.TimeFrequencyAnalysis.stftSchwartzLeftCLM`).
 -/
 
 public section
@@ -80,6 +81,18 @@ theorem stftSchwartz_apply (g f : 𝓢(E, ℂ)) (x ω : E) :
       (g.coeFn_toLp two_ne_zero)] with t hf hg
   simp only [Function.comp_apply] at hg
   simp [sliceKernel_apply, hf, hg]
+
+/-- The Schwartz short-time Fourier transform `f ↦ stftSchwartz g f` with a fixed window `g`, the
+left argument, as a continuous linear map of the signal `f`. -/
+def stftSchwartzLeftCLM (g : 𝓢(E, ℂ)) : 𝓢(E, ℂ) →L[ℂ] 𝓢(Z, ℂ) :=
+  partialFourierSnd ∘L sliceKernelCLM 0 g
+
+/-- The value of `stftSchwartzLeftCLM g` at `f` is `stftSchwartz g f`: both are the partial
+Fourier transform of the kernel `sliceKernel 0 f g`. -/
+@[simp]
+theorem stftSchwartzLeftCLM_apply (g f : 𝓢(E, ℂ)) :
+    stftSchwartzLeftCLM g f = stftSchwartz g f := by
+  rw [stftSchwartzLeftCLM, stftSchwartz, sliceKernel, ContinuousLinearMap.comp_apply]
 
 /-- The cross-ambiguity function in Schwartz space. -/
 def ambiguitySchwartz (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
