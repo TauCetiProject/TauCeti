@@ -37,13 +37,14 @@ group over `E`.
 * `TauCeti.Langlands.LGroup.exists_conj_inl_baseChange_iff`: base change along an isomorphism
   `k → K` preserves and detects conjugacy under the points of the affine group.
 
-Let `k` and `K` be fields, `K` perfect, and `G` of finite type.
+Let `k` and `K` be fields and `G` of finite type.
 
-* `TauCeti.Langlands.LGroup.isSemisimple_baseChangeMulEquiv_iff`: semisimplicity of an element does
-  not depend on whether it is considered in the L-group of `G` or of `G_K`.
+* `TauCeti.Langlands.LGroup.isSemisimple_baseChangeMulEquiv_iff`: semisimplicity of an element with
+  coefficients in a perfect extension field of `K` does not depend on whether it is considered in
+  the L-group of `G` or of `G_K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.baseChange` and
   `TauCeti.Langlands.LGroup.isSemisimple_baseChange_iff`: base change preserves and detects
-  semisimple elements, if `k` is perfect too.
+  semisimple elements, if `k` and `K` are perfect.
 -/
 
 public section
@@ -312,12 +313,15 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Finit
   {W : Type*} [Group W] {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]
   [PerfectField K]
 
+omit [PerfectField K] in
 /-- An element of the L-group of `G` is semisimple exactly when it is semisimple in the L-group of
-the base change of `G`, if `G` is of finite type and the field `K` of coefficients is perfect. -/
+the base change of `G` to `K`, if `G` is of finite type and the coefficients are in a perfect
+extension field `F` of `K`. -/
 @[simp]
-theorem isSemisimple_baseChangeMulEquiv_iff {x : LGroup σ K} :
-    IsSemisimple (baseChangeMulEquiv σ K K x) ↔ IsSemisimple x := by
-  wlog hσ : (orderOf (σ x.right) : K) ≠ 0
+theorem isSemisimple_baseChangeMulEquiv_iff {F : Type u} [Field F] [PerfectField F] [Algebra k F]
+    [Algebra K F] [IsScalarTower k K F] {x : LGroup σ F} :
+    IsSemisimple (baseChangeMulEquiv σ K F x) ↔ IsSemisimple x := by
+  wlog hσ : (orderOf (σ x.right) : F) ≠ 0
   · refine iff_of_false (fun h ↦ hσ ?_) fun h ↦ hσ h.natCast_orderOf_apply_right_ne_zero
     rw [← orderOf_baseChangeAction (algebraMap k K).injective]
     simpa only [baseChangeMulEquiv_right] using h.natCast_orderOf_apply_right_ne_zero
@@ -329,8 +333,8 @@ theorem isSemisimple_baseChangeMulEquiv_iff {x : LGroup σ K} :
   refine .trans (iff_of_eq <| congrArg _ ?_) (isSemisimplePoint_baseChangePointsMulEquiv_iff _)
   exact (MonoidHom.map_twistedNorm
     (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H)).toMonoidHom
-    (τ := (pointsAction σ K x.right).toMonoidHom)
-    (τ' := (pointsAction (baseChangeAction K σ) K x.right).toMonoidHom)
+    (τ := (pointsAction σ F x.right).toMonoidHom)
+    (τ' := (pointsAction (baseChangeAction K σ) F x.right).toMonoidHom)
     (fun g ↦ algHomBaseChangePointsMulEquiv_pointsAction (K := K) σ x.right g) _ _).symm
 
 /-- **Base change preserves semisimple elements** of the L-group, if `G` is of finite type and the

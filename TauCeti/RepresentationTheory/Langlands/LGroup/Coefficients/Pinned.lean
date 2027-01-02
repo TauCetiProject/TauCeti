@@ -520,13 +520,6 @@ variable {k K : Type u} [Field k] [CharZero k] [Field K] [CharZero K] [Algebra k
   (L' : M'.PinnedAction a')
   (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) [Finite a.range] [Finite a'.range]
 
-/-- The special case of `isSemisimple_pinnedBaseChangeMulEquiv_iff` in which the field of
-coefficients is the base field of `G'`. -/
-private theorem isSemisimple_pinnedBaseChangeMulEquiv_base_iff {x : LGroup L.coordinate K} :
-    IsSemisimple (pinnedBaseChangeMulEquiv he L L' ha K x) ↔ IsSemisimple x := by
-  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, isSemisimple_congr_iff,
-    isSemisimple_baseChangeMulEquiv_iff]
-
 /-- **The isomorphism preserves and detects semisimple elements**, for base fields `k` and `K` of
 characteristic zero and coefficients in any extension field `F` of `K`. -/
 @[simp]
@@ -534,16 +527,8 @@ theorem isSemisimple_pinnedBaseChangeMulEquiv_iff {F : Type u} [Field F] [Algebr
     [Algebra K F] [IsScalarTower k K F] {x : LGroup L.coordinate F} :
     IsSemisimple (pinnedBaseChangeMulEquiv he L L' ha F x) ↔ IsSemisimple x := by
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  -- Extend the base field of `G'` to `F` and use the special case for `K → F` and for `k → F`.
-  have he' := (IsPinnedIso.refl (M'.baseChange F)).isPinnedHom
-  have he'' := he.baseChange_trans he'
-  rw [← RootPairing.Equiv.toHom_comp] at he''
-  have h := DFunLike.congr_fun (pinnedBaseChangeMulEquiv_trans he L L' ha he'
-    (e'' := (baseChangeTowerIso k F H).symm ≪≫ (baseChangeFunctor (K := F)).mapIso e ≪≫ .refl _)
-    he'' (L'.baseChange F) (fun _ ↦ by simp) F) x
-  rw [MulEquiv.trans_apply] at h
-  rw [← isSemisimple_pinnedBaseChangeMulEquiv_base_iff he' L' (L'.baseChange F)
-    (fun _ ↦ by simp), h, isSemisimple_pinnedBaseChangeMulEquiv_base_iff]
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.trans_apply, isSemisimple_congr_iff,
+    isSemisimple_baseChangeMulEquiv_iff]
 
 /-- **Extension of coefficients preserves and detects semisimple elements**, for fields of
 characteristic zero. -/

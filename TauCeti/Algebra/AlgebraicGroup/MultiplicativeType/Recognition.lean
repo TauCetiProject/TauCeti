@@ -66,7 +66,7 @@ theorem multiplicativeTypeCommHopfAlgProperty_iff_isCocomm_and_geometricallySemi
   · rintro ⟨hc, hss⟩
     let _ := hc
     refine ⟨inferInstance, fun g ↦ ?_⟩
-    have h := (HopfAlgebra.isSemisimplePoint_baseChangePointsMulEquiv_iff (e.symm g)).mpr
+    have h := (HopfAlgebra.isSemisimplePoint_baseChangePointsMulEquiv_iff (K := K) (e.symm g)).mpr
       (hss (e.symm g))
     exact e.apply_symm_apply g ▸ h
 
