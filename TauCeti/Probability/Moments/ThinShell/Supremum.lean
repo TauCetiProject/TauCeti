@@ -35,8 +35,8 @@ covered, by isometry invariance. Independent centred exponential coordinates giv
 ## Main results
 
 * `MeasureTheory.Measure.HasLogConcaveDensity.thinShellVar_le`: the thin-shell variance of a
-  log-concave probability measure with mean squared radius `n`, for instance an isotropic one, is at
-  most a universal multiple of `n²`.
+  log-concave probability measure with mean squared radius `n` on a normed space of dimension `n`,
+  for instance an isotropic one on `ℝⁿ`, is at most a universal multiple of `n²`.
 * `TauCeti.two_le_supDirectionalThinShellWidth`: `2 ≤ τ_n` for `n ≥ 1`.
 * `TauCeti.supThinShellWidth_le_sqrt_of_thinShellVar_le` and
   `TauCeti.supDirectionalThinShellWidth_le_sqrt_of_thinShellVar_le`: a bound `C n` for the
@@ -62,7 +62,7 @@ open scoped ENNReal RealInnerProductSpace
 
 section Bound
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ ρ : Measure E} [IsProbabilityMeasure μ]
   [ρ.IsAddHaarMeasure]
 
@@ -70,8 +70,9 @@ open TauCeti
 
 namespace MeasureTheory.Measure.HasLogConcaveDensity
 
-/-- The thin-shell variance of a log-concave probability measure in dimension `n`, with mean squared
-radius `n`, is at most `(8 e^{7/2})⁴ n²`. This holds in particular in isotropic position. -/
+/-- The thin-shell variance of a log-concave probability measure on a normed space of dimension `n`,
+with mean squared radius `n`, is at most `(8 e^{7/2})⁴ n²`. This holds in particular for isotropic
+measures on a Euclidean space. -/
 theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity ρ)
     (hmean : ∫ x, ‖x‖ ^ 2 ∂μ = (finrank ℝ E : ℝ)) :
     μ.thinShellVar ≤ (8 * Real.exp (7 / 2)) ^ 4 * (finrank ℝ E : ℝ) ^ 2 := by
@@ -98,17 +99,6 @@ theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity ρ)
         push_cast
         ring
     _ = _ := by rw [Real.rpow_inv_natCast_pow (by positivity) two_ne_zero]
-
-/-- The directional thin-shell width of an isotropic log-concave probability measure in
-dimension `n` is at most `(8 e^{7/2})² √n`. -/
-theorem directionalThinShellWidth_le (hμ : μ.HasLogConcaveDensity ρ)
-    (h : IsCenteredWithCovariance id LinearMap.id μ) :
-    μ.directionalThinShellWidth ≤ (8 * Real.exp (7 / 2)) ^ 2 * √(finrank ℝ E) := by
-  refine (h.directionalThinShellWidth_le hμ.memLp_norm_sq).trans ?_
-  rw [Real.sqrt_le_left (by positivity), mul_pow, Real.sq_sqrt (by positivity), ← pow_mul]
-  refine div_le_of_le_mul₀ (by positivity) (by positivity)
-    ((hμ.thinShellVar_le (by simpa using h.integral_norm_sq)).trans_eq ?_)
-  ring
 
 end MeasureTheory.Measure.HasLogConcaveDensity
 
@@ -158,6 +148,17 @@ private def TauCeti.toIsotropicLogConcave (hμ : μ.HasLogConcaveDensity ρ)
         (h.comp_linearIsometryEquiv (stdOrthonormalBasis ℝ E).repr)⟩
 
 namespace MeasureTheory.Measure.HasLogConcaveDensity
+
+/-- The directional thin-shell width of an isotropic log-concave probability measure in
+dimension `n` is at most `(8 e^{7/2})² √n`. -/
+theorem directionalThinShellWidth_le (hμ : μ.HasLogConcaveDensity ρ)
+    (h : IsCenteredWithCovariance id LinearMap.id μ) :
+    μ.directionalThinShellWidth ≤ (8 * Real.exp (7 / 2)) ^ 2 * √(finrank ℝ E) := by
+  refine (h.directionalThinShellWidth_le hμ.memLp_norm_sq).trans ?_
+  rw [Real.sqrt_le_left (by positivity), mul_pow, Real.sq_sqrt (by positivity), ← pow_mul]
+  refine div_le_of_le_mul₀ (by positivity) (by positivity)
+    ((hμ.thinShellVar_le (by simpa using h.integral_norm_sq)).trans_eq ?_)
+  ring
 
 /-- The thin-shell width of an isotropic log-concave probability measure on a Euclidean space of
 dimension `n` is at most `σ_n`. -/
