@@ -23,7 +23,8 @@ with finitely many connected components, is a real reductive Lie group, for any 
 structure on the topological group `H` (`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one
 of the closed-subgroup theorem. More generally this holds for a Lie group with a closed embedding
 into `GL(m, 𝕜)` whose image is stable under the conjugate transpose
-(`TauCeti.Lie.isRealReductive_of_isClosedEmbedding`). The groups `GL(n, ℝ)` and, through its
+(`TauCeti.Lie.isRealReductive_of_isClosedEmbedding`), or has a conjugate with this property
+(`TauCeti.Lie.isRealReductive_of_isClosedEmbedding_of_conj`). The groups `GL(n, ℝ)` and, through its
 realification, `GL(n, ℂ)` are real reductive for any real Lie group structure
 (`TauCeti.Lie.isRealReductive_generalLinearGroup`). Two cases are written out:
 
@@ -53,7 +54,7 @@ noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup
 
-open scoped ContDiff Manifold Matrix.Norms.L2Operator
+open scoped ContDiff Manifold Matrix.Norms.L2Operator Pointwise
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
@@ -80,6 +81,22 @@ theorem isRealReductive_of_isClosedEmbedding {𝕜 : Type*} [RCLike 𝕜] {m : T
   rw [MonoidHom.map_range] at h
   exact isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
     ⟨h.finiteCartanMatrixModel.congr (F.equivRangeOfIsEmbedding hF.isEmbedding).symm⟩
+
+/-- **A Lie group with a closed embedding onto a conjugate of a star-stable matrix group is real
+reductive**: let `𝕜` be `ℝ` or `ℂ`, and let `f : G → GL(m, 𝕜)` be a homomorphism from a real Lie
+group with finitely many components which is a closed embedding. If a conjugate of the image of `f`
+is stable under the conjugate transpose, then `G` is real reductive. -/
+theorem isRealReductive_of_isClosedEmbedding_of_conj {𝕜 : Type*} [RCLike 𝕜] {m : Type*} [Fintype m]
+    [DecidableEq m] {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HE G] [LieGroup I ∞ G]
+    [Finite (ConnectedComponents G)] {f : G →* GL m 𝕜}
+    (hf : Topology.IsClosedEmbedding f) {a : GL m 𝕜}
+    (ha : ∀ g ∈ MulAut.conj a • f.range, star g ∈ MulAut.conj a • f.range) :
+    IsRealReductive I G := by
+  have hrange : ((MulAut.conj a).toMonoidHom.comp f).range = MulAut.conj a • f.range :=
+    (MonoidHom.map_range _ f).symm
+  refine isRealReductive_of_isClosedEmbedding (f := (MulAut.conj a).toMonoidHom.comp f)
+    (((Homeomorph.mulLeft a).trans (Homeomorph.mulRight a⁻¹)).isClosedEmbedding.comp hf) ?_
+  rwa [hrange]
 
 /-- **A star-stable matrix Lie group with finitely many components is real reductive**: for `𝕜 = ℝ`
 or `ℂ`, let `H ≤ GL(m, 𝕜)` be a subgroup which is a real Lie group for its subspace topology, or

@@ -5,43 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CartanInvolution
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.GeneralLinear
-import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer.GeneralLinear
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
-# Existence of Cartan involutions of reductive groups
+# Points of linearly reductive subgroups of `GLₙ`
 
-Every reductive group `G` over `ℝ` has a Cartan involution (`TauCeti.IsCartanInvolution.exists`).
-The theorem holds for all linearly reductive groups of finite type, connected or not
-(`TauCeti.IsCartanInvolution.exists_of_isLinearlyReductive`).
+Let `G` be a linearly reductive closed subgroup of `GLₙ`. Over `ℝ`, the group `G(ℝ)` is conjugate in
+`GLₙ(ℝ)` to a self-adjoint linear group, and over a field with a homomorphism to `ℂ`, the group
+`G(ℂ)` is conjugate in `GLₙ(ℂ)` to a group stable under the conjugate transpose.
 
-To prove it, embed `G` in some `GLₙ`. As `G` is linearly reductive, it is the stabilizer of a vector
-with closed orbit in a representation of `GLₙ`
-(`TauCeti.HopfIdeal.exists_isClosed_orbit_of_isLinearlyReductive`), and such stabilizers have Cartan
-involutions by the theorem of Kempf and Ness
-(`TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`).
-
-The same argument describes the groups of points of a linearly reductive closed subgroup `G` of
-`GLₙ`. Over `ℝ`, the group `G(ℝ)` is conjugate in `GLₙ(ℝ)` to a self-adjoint linear group, and over
-a field with a homomorphism to `ℂ`, the group `G(ℂ)` is conjugate in `GLₙ(ℂ)` to a group stable
-under the conjugate transpose.
+To prove this, write `G` as the stabilizer of a vector with closed orbit in a representation of
+`GLₙ` (`exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range`, in the namespace
+`TauCeti.GeneralLinear.ClosedImmersion`), and apply the theorem of Kempf and Ness to this vector.
+The same argument gives the Cartan involutions of reductive groups over `ℝ`, see
+`TauCeti.IsCartanInvolution.exists`.
 
 ## Main results
 
-* `TauCeti.IsCartanInvolution.exists`: a reductive group over `ℝ` has a Cartan involution.
-* `TauCeti.IsCartanInvolution.exists_of_isLinearlyReductive`: so does a linearly reductive group of
-  finite type.
 * `exists_isSelfAdjointLinearGroup_conj_smul_range_onPoints`, in the namespace
   `TauCeti.GeneralLinear.ClosedImmersion`: the real points of a linearly reductive subgroup of `GLₙ`
   over `ℝ` are conjugate to a self-adjoint linear group.
@@ -60,55 +48,12 @@ under the conjugate transpose.
 
 public section
 
-open CategoryTheory Matrix Matrix.GeneralLinearGroup
+open Matrix Matrix.GeneralLinearGroup
 open scoped Pointwise TensorProduct
 
 universe u v
 
-namespace TauCeti
-
-/-- A linearly reductive closed subgroup of `GLₙ` over `ℝ` is the stabilizer of a vector with closed
-orbit. This is `HopfIdeal.exists_isClosed_orbit_of_isLinearlyReductive` for the kernel of a closed
-immersion. -/
-private theorem GeneralLinear.ClosedImmersion.exists_stabilizerHopfIdeal_eq_kerOfSurjective
-    {H : Type v} [CommRing H] [HopfAlgebra ℝ H] (e : GeneralLinear.ClosedImmersion ℝ H)
-    (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℝ H) :
-    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module ℝ V)
-      (_ : Comodule ℝ (GeneralLinear.coordinateHopfAlgebra ℝ e.dim) V) (v : V),
-      Comodule.stabilizerHopfIdeal ℝ (GeneralLinear.coordinateHopfAlgebra ℝ e.dim) v =
-          HopfIdeal.kerOfSurjective e.coord e.surjective ∧
-        IsClosed (Set.range (PrimeSpectrum.comap (Comodule.orbitCoordinates (R := ℝ)
-          (H := GeneralLinear.coordinateHopfAlgebra ℝ e.dim) v).toRingHom)) := by
-  obtain ⟨V, _, _, _, _, v, hv, -, hcl⟩ := HopfIdeal.exists_isClosed_orbit_of_isLinearlyReductive
-    (H := .of ℝ (GeneralLinear.coordinateHopfAlgebra ℝ e.dim))
-    (HopfIdeal.kerOfSurjective e.coord e.surjective)
-    ((Coalgebra.isLinearlyReductive_iff_of_coalgEquiv ℝ
-      (HopfIdeal.kerLiftBialgEquiv e.coord e.surjective).toCoalgEquiv).2 hH)
-  exact ⟨V, _, _, _, v, hv, hcl⟩
-
-/-- **A linearly reductive group over `ℝ` has a Cartan involution.** The group is affine of finite
-type and need not be connected. -/
-theorem IsCartanInvolution.exists_of_isLinearlyReductive (H : CommHopfAlgCat.{0} ℝ)
-    [Algebra.FiniteType ℝ H] (hH : Coalgebra.IsLinearlyReductive.{0, 0, 0} ℝ H) :
-    ∃ θ : H ≅ H, IsCartanInvolution θ := by
-  obtain ⟨e⟩ : Nonempty (GeneralLinear.ClosedImmersion ℝ H) := inferInstance
-  obtain ⟨V, _, _, _, v, hv, hcl⟩ := e.exists_stabilizerHopfIdeal_eq_kerOfSurjective hH
-  let _ : TopologicalSpace (ℂ ⊗[ℝ] V) := moduleTopology ℂ _
-  have : IsModuleTopology ℂ (ℂ ⊗[ℝ] V) := ⟨rfl⟩
-  obtain ⟨θ, hθ⟩ := GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal
-    (Comodule.isClosed_range_endOfPoint_tmul (K := ℂ) hcl)
-  let i := _root_.CommHopfAlgCat.isoMk
-    (HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hv.symm)
-  exact ⟨_, (isCartanInvolution_conj_iff i).2 hθ⟩
-
-/-- **Every reductive group over `ℝ` has a Cartan involution.** -/
-theorem IsCartanInvolution.exists (H : FiniteTypeCommHopfAlgCat.{0, 0} ℝ)
-    (hH : reductiveCommHopfAlgProperty ℝ H) : ∃ θ : H.obj ≅ H.obj, IsCartanInvolution θ :=
-  have : Algebra.FiniteType ℝ H.obj := H.property
-  IsCartanInvolution.exists_of_isLinearlyReductive H.obj
-    ((linearlyReductiveCommHopfAlgProperty_iff ℝ H.obj).1 hH.linearlyReductive)
-
-namespace GeneralLinear.ClosedImmersion
+namespace TauCeti.GeneralLinear.ClosedImmersion
 
 /-- **The real points of a linearly reductive subgroup of `GLₙ` are conjugate to a self-adjoint
 group.** For a closed immersion into `GLₙ` of a linearly reductive group `G` over `ℝ`, there is `a`
@@ -118,15 +63,17 @@ theorem exists_isSelfAdjointLinearGroup_conj_smul_range_onPoints {H : Type v} [C
     (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℝ H) :
     ∃ a : GL (Fin e.dim) ℝ,
       (MulAut.conj a • (e.onPoints ℝ).range).IsSelfAdjointLinearGroup := by
-  obtain ⟨V, _, _, _, v, hv, hcl⟩ := e.exists_stabilizerHopfIdeal_eq_kerOfSurjective hH
-  let _ : TopologicalSpace (ℂ ⊗[ℝ] V) := moduleTopology ℂ _
-  have : IsModuleTopology ℂ (ℂ ⊗[ℝ] V) := ⟨rfl⟩
+  obtain ⟨m, φ, w, hker, hcl⟩ :=
+    e.exists_ker_coord_eq_stabilizerHopfIdeal_and_isClosed_range hH
+  let _ := corestrictStandardComodule ℝ m φ
+  let _ : TopologicalSpace (ℂ ⊗[ℝ] (Fin m → ℝ)) := moduleTopology ℂ _
+  have : IsModuleTopology ℂ (ℂ ⊗[ℝ] (Fin m → ℝ)) := ⟨rfl⟩
   have hrange : (e.onPoints ℝ).range = hopfIdealPointsSubgroup e.dim
-      (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ e.dim) v) ℝ := by
+      (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ e.dim) w) ℝ := by
     ext g
-    rw [← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff, hv,
+    rw [← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
       mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
-    simp only [HopfIdeal.mem_kerOfSurjective]
+    simp only [← HopfIdeal.mem_toIdeal, ← hker, RingHom.mem_ker, RingHom.coe_coe]
   rw [hrange]
   exact exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup
     (Comodule.isClosed_range_endOfPoint_tmul (K := ℂ) hcl)
@@ -156,6 +103,4 @@ theorem exists_forall_star_mem_conj_smul_range_onPoints_complex {k : Type u} [Fi
       fun h ↦ by rw [h, GeneralLinearGroup.inv_mulVec_mulVec]⟩
   exact ⟨a, fun g hg ↦ (hmem _).2 (ha g ((hmem g).1 hg))⟩
 
-end GeneralLinear.ClosedImmersion
-
-end TauCeti
+end TauCeti.GeneralLinear.ClosedImmersion

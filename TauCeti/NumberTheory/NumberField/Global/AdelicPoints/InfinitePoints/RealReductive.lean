@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Geometry.Lie.RealReductive.AlgebraicGroup
 import TauCeti.Geometry.Lie.RealReductive.Conjugation
 import TauCeti.Geometry.Lie.RestrictScalars
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.AlgEquiv
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 
 /-!
@@ -51,21 +52,10 @@ theorem isRealReductive_infiniteLocalPoints {K : Type u} [Field K] {H : Type v} 
     exact (isRealReductive_realPoints (I := 𝓘(ℝ, ModelSpace K H ℝ)) hH).congr
       (InfinitePlace.Completion.realContinuousAlgEquiv hw rfl).mapValueContinuousMulEquiv
   · let _ : Algebra K ℂ := w.embedding.toAlgebra
-    let e := InfinitePlace.Completion.ringEquivComplexOfIsComplex hw
-    let e' : w.Completion ≃A[K] ℂ :=
-      { AlgEquiv.ofCommutes e fun x ↦ by
-          rw [InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply,
-            InfinitePlace.Completion.algebraMap_apply_eq_coe,
-            InfinitePlace.Completion.extensionEmbedding_coe, RingHom.algebraMap_toAlgebra]
-          simp with
-        continuous_toFun :=
-          (InfinitePlace.Completion.isometryEquivComplexOfIsComplex hw).continuous
-        continuous_invFun :=
-          (InfinitePlace.Completion.isometryEquivComplexOfIsComplex hw).symm.continuous }
     have : LieGroup 𝓘(ℝ, ModelSpace K H ℂ) ω (WithConv (H →ₐ[K] ℂ)) :=
       LieGroup.restrictScalars_self ℝ (𝕜 := ℂ)
     exact (isRealReductive_complexPoints (I := 𝓘(ℝ, ModelSpace K H ℂ)) hH).congr
-      e'.mapValueContinuousMulEquiv.symm
+      (InfinitePlace.Completion.complexContinuousAlgEquiv hw rfl).mapValueContinuousMulEquiv
 
 /-- **The points of `GL_n` at an infinite place are a real reductive group.** -/
 theorem isRealReductive_infiniteLocalPoints_generalLinear {K : Type*} [Field K] (n : ℕ)

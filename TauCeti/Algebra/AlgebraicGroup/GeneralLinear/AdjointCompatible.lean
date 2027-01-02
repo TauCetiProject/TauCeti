@@ -61,22 +61,31 @@ namespace TauCeti.GeneralLinear
 variable {k : Type*} [CommRing k] [Algebra k ℂ] {m n : ℕ}
   (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n)
 
+/-- **A complex unitary structure.** After a complex change of coordinates `q` of `ℂᵐ`, a
+representation of `GLₙ` over `k` maps `U(n)` into `U(m)`. -/
+private theorem exists_forall_conj_mem_unitarySubgroup_complex :
+    ∃ q : GL (Fin m) ℂ, ∀ u ∈ unitarySubgroup (GL (Fin n) ℂ),
+      q * matrixHom φ ℂ u * q⁻¹ ∈ unitarySubgroup (GL (Fin m) ℂ) := by
+  have hc : IsCompact ((unitarySubgroup (GL (Fin n) ℂ)).map (matrixHom φ ℂ) :
+      Set (GL (Fin m) ℂ)) := by
+    rw [Subgroup.coe_map]
+    exact maximal_isCompact_unitarySubgroup.1.image (continuous_matrixHom φ)
+  obtain ⟨q, hq⟩ := exists_conj_smul_le_unitarySubgroup hc
+  exact ⟨q, fun u hu ↦
+    hq (Subgroup.smul_mem_pointwise_smul _ _ _ (Subgroup.mem_map_of_mem _ hu))⟩
+
 /-- **A real unitary structure.** After a real change of coordinates `q` of `ℝᵐ`, a representation
 of `GLₙ` over `k` maps `U(n)` into `U(m)`. -/
 private theorem exists_forall_conj_mem_unitarySubgroup [Algebra k ℝ] [IsScalarTower k ℝ ℂ] :
     ∃ q : GL (Fin m) ℝ, ∀ u ∈ unitarySubgroup (GL (Fin n) ℂ),
       map (algebraMap ℝ ℂ) q * matrixHom φ ℂ u * (map (algebraMap ℝ ℂ) q)⁻¹ ∈
         unitarySubgroup (GL (Fin m) ℂ) := by
-  have hc : IsCompact ((unitarySubgroup (GL (Fin n) ℂ)).map (matrixHom φ ℂ) :
-      Set (GL (Fin m) ℂ)) := by
-    rw [Subgroup.coe_map]
-    exact maximal_isCompact_unitarySubgroup.1.image (continuous_matrixHom φ)
-  obtain ⟨b, hb⟩ := exists_conj_smul_le_unitarySubgroup hc
+  obtain ⟨b, hb⟩ := exists_forall_conj_mem_unitarySubgroup_complex φ
   -- `H = star b * b` is preserved by the image of the unitary group, and so is its conjugate.
   have hH (u) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) :
       star (matrixHom φ ℂ u) * (star b * b) * matrixHom φ ℂ u = star b * b := by
-    have h := hb (Subgroup.smul_mem_pointwise_smul _ _ _ (Subgroup.mem_map_of_mem _ hu))
-    rw [MulAut.smul_def, Units.conj_mem_unitarySubgroup_iff] at h
+    have h := hb u hu
+    rw [← MulAut.conj_apply, Units.conj_mem_unitarySubgroup_iff] at h
     ext1
     rwa [Units.val_mul, Units.val_mul, Units.val_mul, Units.coe_star, Units.coe_star]
   have hσσ (x : GL (Fin n) ℂ) : map (starRingEnd ℂ) (map (starRingEnd ℂ) x) = x := by ext; simp
@@ -230,14 +239,8 @@ which the image of `star g` is the conjugate transpose of the image of `g`, for 
 `TauCeti.GeneralLinear.exists_forall_star_conj_matrixHom`. -/
 theorem exists_forall_star_conj_matrixHom_complex :
     ∃ q : GL (Fin m) ℂ, ∀ g : GL (Fin n) ℂ,
-      star (q * matrixHom φ ℂ g * q⁻¹) = q * matrixHom φ ℂ (star g) * q⁻¹ := by
-  have hc : IsCompact ((unitarySubgroup (GL (Fin n) ℂ)).map (matrixHom φ ℂ) :
-      Set (GL (Fin m) ℂ)) := by
-    rw [Subgroup.coe_map]
-    exact maximal_isCompact_unitarySubgroup.1.image (continuous_matrixHom φ)
-  obtain ⟨q, hq⟩ := exists_conj_smul_le_unitarySubgroup hc
-  exact ⟨q, star_conj_matrixHom φ fun u hu ↦
-    hq (Subgroup.smul_mem_pointwise_smul _ _ _ (Subgroup.mem_map_of_mem _ hu))⟩
+      star (q * matrixHom φ ℂ g * q⁻¹) = q * matrixHom φ ℂ (star g) * q⁻¹ :=
+  (exists_forall_conj_mem_unitarySubgroup_complex φ).imp fun _ hq ↦ star_conj_matrixHom φ hq
 
 /-- **Real coordinates compatible with adjoints.** For a representation of `GLₙ` on `kᵐ`, for a
 commutative ring `k` with a homomorphism to `ℝ`, there is a real change of coordinates `q` after

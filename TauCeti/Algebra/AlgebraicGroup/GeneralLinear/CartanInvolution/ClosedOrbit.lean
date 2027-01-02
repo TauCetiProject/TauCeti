@@ -131,6 +131,22 @@ private theorem exists_representation_inner_star_left [Algebra k ℂ] {q : GL (F
   · rw [hT, toLpLin_apply, hψ]
     simp [mulVec_mulVec, Matrix.mul_assoc]
 
+/-- **The stabilizer of a vector of least norm is star-stable.** In coordinates `q` compatible with
+adjoints, let `u` be a complex vector of least norm in its orbit under `GLₙ(ℂ)`. If `g` fixes `u`,
+then so does `star g`. -/
+private theorem matrixHom_star_mulVec_eq_of_forall_norm_le [Algebra k ℂ] {q : GL (Fin m) ℂ}
+    (hq : ∀ g : GL (Fin n) ℂ,
+      star (q * matrixHom φ ℂ g * q⁻¹) = q * matrixHom φ ℂ (star g) * q⁻¹) {u : Fin m → ℂ}
+    (hu : ∀ b : GL (Fin n) ℂ, ‖WithLp.toLp 2 (q.val *ᵥ u)‖ ≤
+      ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ b).val *ᵥ u)‖) {g : GL (Fin n) ℂ}
+    (hg : (matrixHom φ ℂ g).val *ᵥ u = u) : (matrixHom φ ℂ (star g)).val *ᵥ u = u := by
+  obtain ⟨T, hT, hTq⟩ := exists_representation_inner_star_left φ hq
+  have hfix (b) : T b (WithLp.toLp 2 (q.val *ᵥ u)) = WithLp.toLp 2 (q.val *ᵥ u) ↔
+      (matrixHom φ ℂ b).val *ᵥ u = u := by
+    rw [hTq, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit q.isUnit).eq_iff]
+  exact (hfix _).1 (Representation.apply_star_eq_self_of_forall_norm_le hT
+    (fun b ↦ hTq b u ▸ hu b) (exists_star_mul_self_mul_self_eq g) ((hfix g).2 hg))
+
 /-- **A real vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
 representation of `GLₙ` on `kᵐ`, for a commutative ring `k` with a homomorphism to `ℝ`, and `w` a
 real vector whose orbit under `GLₙ(ℝ)` is closed. There is a real matrix `a` such that the
@@ -186,12 +202,7 @@ theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [
     refine (hreal s).trans (le_of_sq_le_sq ?_ (norm_nonneg _))
     simpa only [hconj, ← sq] using
       Representation.norm_apply_sq_le_mul_of_star_mul_self_eq hT hcs hs hg' v
-  have hfix (g) : T g v = v ↔
-      (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ w') = Complex.ofReal ∘ w' := by
-    rw [hTv, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit Q.isUnit).eq_iff]
-  intro g hg
-  exact (hfix _).1 (Representation.apply_star_eq_self_of_forall_norm_le hT hmin
-    (exists_star_mul_self_mul_self_eq g) ((hfix g).2 hg))
+  exact fun g ↦ matrixHom_star_mulVec_eq_of_forall_norm_le φ hq fun b ↦ hTv b ▸ hmin b
 
 /-- **A complex vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
 representation of `GLₙ` on `kᵐ`, for a commutative ring `k` with a homomorphism to `ℂ`, and `w` a
@@ -205,17 +216,8 @@ theorem exists_forall_matrixHom_star_mulVec_eq_complex [Algebra k ℂ] {w : Fin 
           (matrixHom φ ℂ a).val *ᵥ w := by
   obtain ⟨q, hq⟩ := exists_forall_star_conj_matrixHom_complex φ
   obtain ⟨a, ha⟩ := exists_forall_norm_mulVec_le φ q h
-  obtain ⟨T, hT, hTq⟩ := exists_representation_inner_star_left φ hq
-  refine ⟨a, fun g hg ↦ ?_⟩
-  have hmin (b) : ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ a).val *ᵥ w)‖ ≤
-      ‖T b (WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ a).val *ᵥ w))‖ := by
-    simpa only [hTq, map_mul, Units.val_mul, ← mulVec_mulVec] using ha (b * a)
-  have hfix (b) : T b (WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ a).val *ᵥ w)) =
-      WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℂ a).val *ᵥ w) ↔
-        (matrixHom φ ℂ b).val *ᵥ (matrixHom φ ℂ a).val *ᵥ w = (matrixHom φ ℂ a).val *ᵥ w := by
-    rw [hTq, (WithLp.toLp_injective 2).eq_iff, (mulVec_injective_of_isUnit q.isUnit).eq_iff]
-  exact (hfix _).1 (Representation.apply_star_eq_self_of_forall_norm_le hT hmin
-    (exists_star_mul_self_mul_self_eq g) ((hfix g).2 hg))
+  exact ⟨a, fun g ↦ matrixHom_star_mulVec_eq_of_forall_norm_le φ hq fun b ↦ by
+    simpa only [map_mul, Units.val_mul, ← mulVec_mulVec] using ha (b * a)⟩
 
 end MatrixHom
 

@@ -27,7 +27,7 @@ reductive group over a field of characteristic zero
 
 A closed immersion into `GLₙ` embeds the group of points as a closed subgroup of `GLₙ(ℝ)` or
 `GLₙ(ℂ)`. By the theorem of Mostow a conjugate of this subgroup is stable under the conjugate
-transpose, so the statements follow from `TauCeti.Lie.isRealReductive_of_isClosedEmbedding`.
+transpose, so the statements follow from `TauCeti.Lie.isRealReductive_of_isClosedEmbedding_of_conj`.
 
 ## References
 
@@ -39,7 +39,7 @@ transpose, so the statements follow from `TauCeti.Lie.isRealReductive_of_isClose
 public section
 
 open Matrix.GeneralLinearGroup WithConv
-open scoped ContDiff Manifold Pointwise TensorProduct
+open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti.Lie
 
@@ -50,20 +50,6 @@ universe u v
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {HE : Type*} [TopologicalSpace HE] {I : ModelWithCorners ℝ E HE}
   {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
-
-/-- A Lie group with finitely many components and a closed embedding into `GL(m, 𝕜)` is real
-reductive if a conjugate of its image is stable under the conjugate transpose. -/
-private theorem isRealReductive_of_conj_smul_range {𝕜 : Type*} [RCLike 𝕜] {m : Type*} [Fintype m]
-    [DecidableEq m] {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HE G] [LieGroup I ∞ G]
-    [Finite (ConnectedComponents G)] {f : G →* Matrix.GeneralLinearGroup m 𝕜}
-    (hf : Topology.IsClosedEmbedding f) {a : Matrix.GeneralLinearGroup m 𝕜}
-    (ha : ∀ g ∈ MulAut.conj a • f.range, star g ∈ MulAut.conj a • f.range) :
-    IsRealReductive I G := by
-  have hrange : ((MulAut.conj a).toMonoidHom.comp f).range = MulAut.conj a • f.range :=
-    (MonoidHom.map_range _ f).symm
-  refine isRealReductive_of_isClosedEmbedding (f := (MulAut.conj a).toMonoidHom.comp f)
-    (((Homeomorph.mulLeft a).trans (Homeomorph.mulRight a⁻¹)).isClosedEmbedding.comp hf) ?_
-  rwa [hrange]
 
 /-- **The real points of a linearly reductive group are a real reductive group.** Let `G` be a
 linearly reductive group of finite type over a field `k` with a homomorphism to `ℝ`. For any Lie
@@ -78,7 +64,8 @@ theorem isRealReductive_realPoints [Algebra k ℝ]
     baseChangePointsContinuousMulEquiv
   have hrange : ((e.onPoints ℝ).comp b.toMulEquiv.toMonoidHom).range = (e.onPoints ℝ).range :=
     MonoidHom.range_comp_of_surjective _ _ b.surjective
-  exact isRealReductive_of_conj_smul_range (f := (e.onPoints ℝ).comp b.toMulEquiv.toMonoidHom)
+  exact isRealReductive_of_isClosedEmbedding_of_conj
+    (f := (e.onPoints ℝ).comp b.toMulEquiv.toMonoidHom)
     ((e.isClosedEmbedding_onPoints ℝ).comp b.toHomeomorph.isClosedEmbedding)
     (a := a) (by rw [hrange]; exact ha.star_mem)
 
@@ -91,6 +78,6 @@ theorem isRealReductive_complexPoints [Algebra k ℂ]
     IsRealReductive I (WithConv (H →ₐ[k] ℂ)) := by
   obtain ⟨e⟩ : Nonempty (ClosedImmersion k H) := inferInstance
   obtain ⟨a, ha⟩ := e.exists_forall_star_mem_conj_smul_range_onPoints_complex hH
-  exact isRealReductive_of_conj_smul_range (e.isClosedEmbedding_onPoints ℂ) ha
+  exact isRealReductive_of_isClosedEmbedding_of_conj (e.isClosedEmbedding_onPoints ℂ) ha
 
 end TauCeti.Lie
