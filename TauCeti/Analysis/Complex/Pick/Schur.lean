@@ -29,6 +29,9 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 (`schurStep_eq_dslope_schwarzPickConjugate`). It is again a Schur function
 (`IsSchurFunction.schurStep`), using divided-difference closure (`IsSchurFunction.dslope_zero`)
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
+On an open set containing zero it depends only on the values there (`eqOn_schurStep_of_eqOn`).
+The Schur functions form a convex set (`convex_setOf_isSchurFunction`), closed under products
+(`IsSchurFunction.mul`).
 A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
 disc automorphism applied after such a self-map (`isSchurFunction_unitDiscMoebiusFormula_comp`),
 are Schur functions. Every iterate of the Schur step of a Schur function is a Schur function
@@ -57,6 +60,23 @@ theorem IsSchurFunction.analyticAt {f : ℂ → ℂ} (hf : IsSchurFunction f) {z
 /-- A constant of norm at most one defines a Schur function. -/
 theorem IsSchurFunction.const {c : ℂ} (hc : ‖c‖ ≤ 1) : IsSchurFunction (fun _ ↦ c) :=
   ⟨differentiableOn_const c, fun _ _ ↦ mem_closedBall_zero_iff.mpr hc⟩
+
+/-- The identity is a Schur function. -/
+theorem isSchurFunction_id : IsSchurFunction fun z ↦ z :=
+  ⟨differentiableOn_id, ball_subset_closedBall⟩
+
+/-- The product of two Schur functions is a Schur function. -/
+theorem IsSchurFunction.mul {f g : ℂ → ℂ} (hf : IsSchurFunction f) (hg : IsSchurFunction g) :
+    IsSchurFunction fun z ↦ f z * g z :=
+  ⟨hf.differentiableOn.mul hg.differentiableOn, fun z hz ↦ by
+    simpa using mul_le_mul (mem_closedBall_zero_iff.mp (hf.mapsTo hz))
+      (mem_closedBall_zero_iff.mp (hg.mapsTo hz)) (norm_nonneg _) zero_le_one⟩
+
+/-- The Schur functions form a convex set. -/
+theorem convex_setOf_isSchurFunction : Convex ℝ {f : ℂ → ℂ | IsSchurFunction f} :=
+  fun _ hf _ hg _ _ ha hb hab ↦
+    ⟨(hf.differentiableOn.const_smul _).add (hg.differentiableOn.const_smul _),
+      fun _ hz ↦ convex_closedBall 0 1 (hf.mapsTo hz) (hg.mapsTo hz) ha hb hab⟩
 
 /-- A function that agrees with a Schur function on `ball 0 1` is also a Schur function. -/
 theorem IsSchurFunction.congr {f g : ℂ → ℂ} (hf : IsSchurFunction f)
@@ -138,6 +158,23 @@ theorem schurStep_apply_zero (f : ℂ → ℂ) :
 theorem schurStep_apply_of_ne {f : ℂ → ℂ} {z : ℂ} (hz : z ≠ 0) :
     schurStep f z = ((f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z)) / z := by
   rw [schurStep, dslope_of_ne _ hz, slope_def_field, sub_zero, div_right_comm]
+
+/-- Two functions that agree on an open set containing zero have Schur steps that agree on that
+set. -/
+theorem eqOn_schurStep_of_eqOn {f g : ℂ → ℂ} {s : Set ℂ} (hs : IsOpen s) (h₀ : 0 ∈ s)
+    (h : EqOn f g s) : EqOn (schurStep f) (schurStep g) s := by
+  intro z hz
+  rcases eq_or_ne z 0 with rfl | hne
+  · rw [schurStep_apply_zero, schurStep_apply_zero, h h₀, h.deriv hs h₀]
+  · rw [schurStep_apply_of_ne hne, schurStep_apply_of_ne hne, h h₀, h hz]
+
+/-- The Schur step of a constant function is zero. -/
+@[simp]
+theorem schurStep_const (c : ℂ) : schurStep (fun _ ↦ c) = 0 := by
+  ext z
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · simp [schurStep_apply_of_ne hz]
 
 /-- The Schur step is the divided difference at zero of the Schwarz–Pick conjugate centered
 at zero, including the totalized derivative at zero. -/
