@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
-public import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.Data.Rat.Denumerable
 import TauCeti.Order.CompleteLattice.ProdLex
 import TauCeti.Topology.Instances.Real.Characterization
@@ -117,7 +116,8 @@ theorem isEmpty_orderIso_Ico_real : IsEmpty (Ico (0 : ℝ) 1 ≃o ℝ) :=
 /-! ### Two disjoint intervals -/
 
 /-- Every subset of `[0, 1] ∪ [2, 3]` has a least upper bound in it. -/
-theorem exists_isLUB_Icc_union_Icc (s : Set ↥(Icc (0 : ℝ) 1 ∪ Icc 2 3)) : ∃ a, IsLUB s a :=
+theorem _root_.Set.exists_isLUB_Icc_union_Icc (s : Set ↥(Icc (0 : ℝ) 1 ∪ Icc 2 3)) :
+    ∃ a, IsLUB s a :=
   have : CompactSpace ↥(Icc (0 : ℝ) 1 ∪ Icc 2 3) :=
     isCompact_iff_compactSpace.1 (isCompact_Icc.union isCompact_Icc)
   have : Nonempty ↥(Icc (0 : ℝ) 1 ∪ Icc 2 3) := ⟨0, by simp⟩
@@ -131,7 +131,7 @@ theorem exists_countable_inter_Ioo_nonempty_Icc_union_Icc :
   ⟨D, hc, fun _ _ h ↦ hD.inter_open_nonempty _ isOpen_Ioo h⟩
 
 /-- No subset of `[0, 1] ∪ [2, 3]` is order-dense, because no element lies between `1` and `2`. -/
-theorem not_orderDense_Icc_union_Icc (D : Set ↥(Icc (0 : ℝ) 1 ∪ Icc 2 3)) :
+theorem _root_.Set.not_orderDense_Icc_union_Icc (D : Set ↥(Icc (0 : ℝ) 1 ∪ Icc 2 3)) :
     ¬ ∀ a b, a < b → ∃ d ∈ D, a < d ∧ d < b := fun h ↦ by
   obtain ⟨⟨d, hd⟩, -, h1, h2⟩ := h ⟨1, by norm_num⟩ ⟨2, by norm_num⟩ (by simp)
   rw [Subtype.mk_lt_mk] at h1 h2
@@ -144,7 +144,7 @@ theorem isEmpty_orderIso_Icc_union_Icc :
     IsEmpty (↥(Icc (0 : ℝ) 1 ∪ Icc 2 3) ≃o Icc (0 : ℝ) 1) :=
   ⟨fun e ↦
     have := (denselyOrdered_iff_of_orderIsoClass e).2 inferInstance
-    not_orderDense_Icc_union_Icc univ fun _ _ hab ↦
+    univ.not_orderDense_Icc_union_Icc fun _ _ hab ↦
       (exists_between hab).imp fun _ hd ↦ ⟨mem_univ _, hd⟩⟩
 
 end TauCeti

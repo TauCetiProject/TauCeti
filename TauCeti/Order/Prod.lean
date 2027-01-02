@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Hom.Lex
-public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.Order.Sum.Order
 

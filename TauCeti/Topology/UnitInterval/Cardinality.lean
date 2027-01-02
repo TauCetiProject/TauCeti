@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
-public import Mathlib.Basic.Countable.Defs
 import Mathlib.Analysis.Real.Cardinality
 
 /-!
