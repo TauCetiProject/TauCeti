@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.SetLike.Basic
 public import Mathlib.Logic.Equiv.Basic
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Defs.LinearOrder
@@ -33,8 +32,8 @@ fiber equivalences `{a // f a = c} ≃ {b // g b = c}` (`Equiv.fiberEquiv`), upg
 
 The file also records that the transposition of two points of a linear order is the transposition
 of their minimum and maximum (`Equiv.swap_min_max`), that a transposition preserves membership in a
-set containing both or neither of its two points (`Equiv.swap_apply_mem_iff`), that an adjacent transposition
-`Equiv.swap a b` (`a ⋖ b`) preserves the order of every pair other than `(a, b)`
+set containing both or neither of its two points (`Equiv.swap_apply_mem_iff`), that an adjacent
+transposition `Equiv.swap a b` (`a ⋖ b`) preserves the order of every pair other than `(a, b)`
 (`Equiv.swap_apply_lt_swap_apply`), so that precomposing an equivalence with it changes the order of
 the preimages of at most one pair (`Equiv.swap_trans_symm_apply_lt_iff`), that an equivalence and an
 injective map intertwining two functions transport preimage witnesses
@@ -154,7 +153,7 @@ theorem swap_min_max {α : Type*} [LinearOrder α] (a b : α) :
 
 /-- A transposition `(a b)` preserves membership in a set that contains both or neither of `a` and
 `b`. This is the pointwise form of `Equiv.swap_bijOn_self`. -/
-theorem swap_apply_mem_iff {α S : Type*} [DecidableEq α] [SetLike S α] {s : S} {a b x : α}
+theorem swap_apply_mem_iff {α S : Type*} [DecidableEq α] [Membership α S] {s : S} {a b x : α}
     (h : a ∈ s ↔ b ∈ s) : swap a b x ∈ s ↔ x ∈ s := by
   rcases eq_or_ne x a with rfl | hxa
   · rw [swap_apply_left, h]
