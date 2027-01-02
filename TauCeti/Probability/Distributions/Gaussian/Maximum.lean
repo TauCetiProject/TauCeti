@@ -14,9 +14,11 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.Increment
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Increment
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -25,10 +27,18 @@ import TauCeti.Probability.Distributions.Relations
 import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
-# The expected maximum of independent Gaussians
+# The expected maximum of Gaussians
 
-For two independent centered Gaussian variables of variances `v` and `w`, the expected maximum
-is `√(2 * (v + w) / π) / 2`, half the mean absolute difference.
+If `X` is integrable and `Y - X` has law `N(0, v)`, then `𝔼 max (X, Y) = 𝔼 X + √(v / (2π))` and
+`𝔼 min (X, Y) = 𝔼 X - √(v / (2π))`
+(`ProbabilityTheory.HasLaw.integral_max_of_sub_gaussianReal`,
+`ProbabilityTheory.HasLaw.integral_min_of_sub_gaussianReal`). For two independent centered Gaussian
+variables of variances `v` and `w`, the expected maximum is therefore `√(2 * (v + w) / π) / 2`, half
+the mean absolute difference. Two coordinates of a centered Gaussian vector with covariance matrix
+`S` have expected maximum
+`√((S i i + S j j - 2 S i j) / (2π))`, and expected minimum the negative of this
+(`TauCeti.Probability.integral_max_eval_multivariateGaussian`,
+`TauCeti.Probability.integral_min_eval_multivariateGaussian`).
 
 Let `g₁, …, gₘ` be independent standard Gaussian random variables. Their largest absolute value
 grows like `√(log m)` in expectation. This file proves the lower bound
@@ -99,6 +109,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set Real
+open scoped NNReal
 
 namespace TauCeti.Probability
 
@@ -187,11 +198,42 @@ theorem sqrt_log_card_div_le_integral_sup'_abs (hindep : iIndepFun g P)
 
 end TauCeti.Probability
 
-open scoped NNReal in
+section
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ} {v w : ℝ≥0}
+
+/-- **The expected maximum of two variables with a centered Gaussian difference.** If `X` is
+integrable and `Y - X` has law `N(0, v)`, then `E max (X, Y) = E X + √(v / (2π))`. Nothing else is
+assumed on the joint law; `X` and `Y` have the same mean. -/
+theorem ProbabilityTheory.HasLaw.integral_max_of_sub_gaussianReal
+    (hd : HasLaw (fun ω ↦ Y ω - X ω) (gaussianReal 0 v) P) (hX : Integrable X P) :
+    ∫ ω, max (X ω) (Y ω) ∂P = ∫ ω, X ω ∂P + √(v / (2 * π)) := by
+  have hD := hd.integrable IsGaussian.integrable_id
+  have habs := hd.integral_abs_sub_gaussianReal
+  simp only [sub_zero] at habs
+  have hmax (ω : Ω) : max (X ω) (Y ω) = X ω + 2⁻¹ * ((Y ω - X ω) + |Y ω - X ω|) := by
+    rw [sup_eq_half_smul_add_add_abs_sub' ℝ, smul_eq_mul]
+    ring
+  simp_rw [hmax]
+  rw [integral_add hX ((hD.fun_add hD.abs).const_mul _), integral_const_mul,
+    integral_add hD hD.abs, hd.integral_gaussianReal, habs, zero_add,
+    show 2 * (v : ℝ) / π = 2 ^ 2 * (v / (2 * π)) by field_simp, sqrt_mul (by positivity),
+    sqrt_sq zero_le_two, inv_mul_cancel_left₀ two_ne_zero]
+
+/-- **The expected minimum of two variables with a centered Gaussian difference.** If `X` is
+integrable and `Y - X` has law `N(0, v)`, then `E min (X, Y) = E X - √(v / (2π))`. -/
+theorem ProbabilityTheory.HasLaw.integral_min_of_sub_gaussianReal
+    (hd : HasLaw (fun ω ↦ Y ω - X ω) (gaussianReal 0 v) P) (hX : Integrable X P) :
+    ∫ ω, min (X ω) (Y ω) ∂P = ∫ ω, X ω ∂P - √(v / (2 * π)) := by
+  have hd' : HasLaw (fun ω ↦ -Y ω - -X ω) (gaussianReal 0 v) P := by
+    simpa only [Pi.neg_def, neg_sub, neg_sub_neg, neg_zero] using gaussianReal_neg hd
+  have h := hd'.integral_max_of_sub_gaussianReal hX.fun_neg
+  simp only [max_neg_neg, integral_neg] at h
+  linarith
+
 /-- Two independent centered Gaussian variables of variances `v` and `w` have expected
 maximum `√(2 * (v + w) / π) / 2`, even if either variance vanishes. -/
 theorem ProbabilityTheory.IndepFun.integral_max_gaussianReal
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ} {v w : ℝ≥0}
     (hi : IndepFun X Y P) (hX : HasLaw X (gaussianReal 0 v) P)
     (hY : HasLaw Y (gaussianReal 0 w) P) :
     ∫ ω, max (X ω) (Y ω) ∂P = √(2 * (↑v + ↑w) / π) / 2 := by
@@ -199,20 +241,41 @@ theorem ProbabilityTheory.IndepFun.integral_max_gaussianReal
     refine ⟨hY.aemeasurable.sub hX.aemeasurable, ?_⟩
     simpa only [sub_eq_add_neg, Pi.add_def, Pi.neg_def, neg_zero, add_zero] using
       gaussianReal_add_gaussianReal_of_indepFun hi.symm.neg_right hY (gaussianReal_neg hX)
-  have hx := hX.integrable IsGaussian.integrable_id
-  have hy := hY.integrable IsGaussian.integrable_id
-  have habs := hd.integral_abs_sub_gaussianReal
-  simp only [sub_zero, NNReal.coe_add, add_comm (w : ℝ)] at habs
-  simp_rw [sup_eq_half_smul_add_add_abs_sub' ℝ, smul_eq_mul]
-  have hs : Integrable (fun ω ↦ X ω + Y ω) P := hx.add hy
-  have ht : Integrable (fun ω ↦ |Y ω - X ω|) P := (hy.sub hx).abs
-  rw [integral_const_mul, integral_add hs ht, integral_add hx hy,
-    hX.integral_gaussianReal, hY.integral_gaussianReal, habs, zero_add, zero_add,
-    inv_mul_eq_div]
+  rw [hd.integral_max_of_sub_gaussianReal (hX.integrable IsGaussian.integrable_id),
+    hX.integral_gaussianReal, zero_add, NNReal.coe_add, add_comm (w : ℝ),
+    show 2 * ((v : ℝ) + w) / π = 2 ^ 2 * ((v + w) / (2 * π)) by field_simp,
+    sqrt_mul (by positivity), sqrt_sq zero_le_two, mul_div_cancel_left₀ _ two_ne_zero]
+
+end
 
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
+
+/-- **The expected maximum of two coordinates** of a centred Gaussian vector with positive
+semidefinite covariance `S` is `√((S i i + S j j - 2 S i j) / (2π))`. It depends only on the mean
+squared increment `E (x i - x j)² = S i i + S j j - 2 S i j`. -/
+theorem integral_max_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (i j : ι) :
+    ∫ x, max (x i) (x j) ∂multivariateGaussian 0 S =
+      √((S i i + S j j - 2 * S i j) / (2 * π)) := by
+  have hlaw := (measurePreserving_eval_sub_eval_multivariateGaussian (m := 0) hS i j).hasLaw
+  rw [PiLp.zero_apply, PiLp.zero_apply, sub_zero] at hlaw
+  rw [hlaw.integral_max_of_sub_gaussianReal (IsGaussian.integrable_id.eval_piLp i),
+    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_add,
+    coe_toNNReal _ (hS.add_sub_two_mul_apply_nonneg i j)]
+
+/-- **The expected minimum of two coordinates** of a centred Gaussian vector with positive
+semidefinite covariance `S` is the negative of their expected maximum. -/
+theorem integral_min_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (i j : ι) :
+    ∫ x, min (x i) (x j) ∂multivariateGaussian 0 S =
+      -√((S i i + S j j - 2 * S i j) / (2 * π)) := by
+  have hlaw := (measurePreserving_eval_sub_eval_multivariateGaussian (m := 0) hS i j).hasLaw
+  rw [PiLp.zero_apply, PiLp.zero_apply, sub_zero] at hlaw
+  rw [hlaw.integral_min_of_sub_gaussianReal (IsGaussian.integrable_id.eval_piLp i),
+    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_sub,
+    coe_toNNReal _ (hS.add_sub_two_mul_apply_nonneg i j)]
 
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
@@ -233,45 +296,18 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
     (√π)⁻¹ ≤ ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
       ∂stdGaussian (EuclideanSpace ℝ ι) := by
   classical
-  set μ := stdGaussian (EuclideanSpace ℝ ι)
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
-  let v : EuclideanSpace ℝ ι := EuclideanSpace.single i 1 - EuclideanSpace.single j 1
-  have hv : ‖v‖ = √2 := by
-    rw [← sqrt_sq (norm_nonneg v), ← real_inner_self_eq_norm_sq]
-    simp only [v, inner_sub_left, inner_sub_right, EuclideanSpace.inner_single_left, map_one,
-      one_mul, PiLp.single_apply, hij, hij.symm]
-    norm_num
-  -- The increment `x i - x j` has law `N(0, 2)`, of mean absolute value `√(2 / π) * √2 = 2 / √π`.
-  have habs : ∫ x, |x i - x j| ∂μ = 2 * (√π)⁻¹ := by
-    have h := integral_abs_inner_stdGaussian v
-    simp only [v, inner_sub_left, EuclideanSpace.inner_single_left, map_one, one_mul] at h
-    rw [h, hv, sqrt_div' 2 pi_pos.le]
-    -- Clearing denominators leaves `√2 ^ 2 = 2`.
-    field_simp
-    exact sq_sqrt zero_le_two
-  have hi : Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) μ := IsGaussian.integrable_id.eval_piLp i
-  have hj : Integrable (fun x : EuclideanSpace ℝ ι ↦ x j) μ := IsGaussian.integrable_id.eval_piLp j
-  have hd : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i - x j|) μ := (hi.sub hj).abs
-  -- Since `x i` and `x j` have mean zero, `𝔼 (x i + x j + |x i - x j|) = 2 / √π`.
-  have hmean (k : ι) : ∫ x, x k ∂μ = 0 := by
-    simpa [μ] using integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 k
-  have hsum : ∫ x, x i + x j + |x i - x j| ∂μ = 2 * (√π)⁻¹ := by
-    rw [integral_add (hi.fun_add hj) hd, integral_add hi hj, hmean, hmean, habs, zero_add,
-      zero_add]
-  -- Pointwise, `x i + x j + |x i - x j| = 2 max (x i) (x j)` is at most twice the maximum.
-  have hpt (x : EuclideanSpace ℝ ι) :
-      x i + x j + |x i - x j| ≤ 2 * Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) := by
-    have hi : x i ≤ Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) :=
-      Finset.le_sup' (fun k ↦ x k) (Finset.mem_univ i)
-    have hj : x j ≤ Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) :=
-      Finset.le_sup' (fun k ↦ x k) (Finset.mem_univ j)
-    rcases abs_cases (x i - x j) with ⟨h, -⟩ | ⟨h, -⟩ <;> linarith
-  have hmono : 2 * (√π)⁻¹ ≤
-      2 * ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) ∂μ := by
-    rw [← hsum, ← integral_const_mul]
-    exact integral_mono ((hi.add hj).add hd)
-      (IsGaussian.integrable_id.sup'_eval_piLp.const_mul 2) hpt
-  linarith
+  -- The coordinates `x i` and `x j` have increment variance `2`.
+  have h := integral_max_eval_multivariateGaussian (Matrix.PosSemidef.one (n := ι) (R := ℝ)) i j
+  have h2 : (1 + 1) / (2 * π) = π⁻¹ := by field_simp; norm_num
+  simp only [multivariateGaussian_zero_one, Matrix.one_apply_eq, Matrix.one_apply_ne hij, mul_zero,
+    sub_zero, h2, sqrt_inv] at h
+  have hi (k : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦ x k) (stdGaussian _) :=
+    IsGaussian.integrable_id.eval_piLp k
+  rw [← h]
+  exact integral_mono ((hi i).sup (hi j)) IsGaussian.integrable_id.sup'_eval_piLp fun x ↦
+    max_le (Finset.le_sup' (fun k ↦ x k) (Finset.mem_univ i))
+      (Finset.le_sup' (fun k ↦ x k) (Finset.mem_univ j))
 
 /-- **The expected maximum of independent standard Gaussians.** For `n ≥ 1` coordinates, the
 expected maximum under the standard Gaussian is at least `√(log n) / 4`. -/

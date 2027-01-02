@@ -12,8 +12,10 @@ import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.MeasureTheory.Integral.FiniteExtrema
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Projection
+import TauCeti.Probability.Malliavin.Isonormal
 import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Multivariate
+import TauCeti.Probability.RandomField.GaussianField.SudakovMinoration
 
 /-!
 # Gaussian widths
@@ -34,7 +36,10 @@ vector of `L`, so the width is `a(dim L)`. For a finite set in the closed ball o
 (`ProbabilityTheory.HasLaw.isSubgaussianVector_stdGaussian`), so each `⟪g, u⟫` is centred with
 variance proxy `‖u‖² ≤ R²`, and the maximal inequality for sub-Gaussian variables
 (`TauCeti.integral_sup'_le_of_hasSubgaussianMGF`), which needs no independence, bounds the width
-by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
+by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`. Conversely, if the
+points of a finite set are pairwise at distance at least `ε`, the Gaussian vector
+`(⟪g, u⟫)_{u ∈ K}` has increments `‖u - v‖² ≥ ε²`, and Sudakov's minoration bounds the width below
+by a multiple of `ε √(log #K)`.
 
 ## Main results
 
@@ -52,6 +57,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
 * `Finset.gaussianWidth_le_mul_sqrt_two_log_card`: the width of a finite set in the closed ball
   of radius `R` is at most `R √(2 log #K)`; in the unit ball
   (`Finset.gaussianWidth_le_sqrt_two_log_card`) it is at most `√(2 log #K)`.
+* `Finset.mul_sqrt_log_card_div_le_gaussianWidth`: the width of a finite set with points pairwise
+  at distance at least `ε` is at least `ε √(log #K) / 156`.
 
 ## References
 
@@ -59,6 +66,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   algorithms, *Acta Numerica* 29 (2020), 403–572, §8.4, pp. 448–449, (8.3), p. 449.
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
   2013, (9.26), p. 285, and Proposition 8.1, (8.1) and (8.2), p. 202.
+* R. Vershynin, *High-Dimensional Probability*, Cambridge University Press, 2018, Theorem 7.4.1
+  (Sudakov's minoration).
 -/
 
 public section
@@ -174,6 +183,14 @@ theorem Set.gaussianWidth_sphere :
   rw [Set.gaussianWidth_def]
   exact integral_congr_ae (ae_of_all _ TauCeti.iSup_sphere_inner_eq_norm)
 
+omit [BorelSpace E] in
+/-- The Gaussian width of a nonempty finite set is the expected maximum of the inner products of
+its points with a standard Gaussian vector. -/
+theorem Finset.gaussianWidth_eq_integral_sup' {K : Finset E} (hK : K.Nonempty) :
+    (K : Set E).gaussianWidth = ∫ g, K.sup' hK (fun u ↦ ⟪u, g⟫) ∂stdGaussian E := by
+  simp only [Set.gaussianWidth_eq_integral_realSupportFunction, Set.realSupportFunction_eq_sSup,
+    Finset.sup'_eq_csSup_image]
+
 /-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
 width at most `R √(2 log #K)`. -/
 theorem Finset.gaussianWidth_le_mul_sqrt_two_log_card (K : Finset E) {R : ℝ}
@@ -182,9 +199,7 @@ theorem Finset.gaussianWidth_le_mul_sqrt_two_log_card (K : Finset E) {R : ℝ}
   rcases K.eq_empty_or_nonempty with rfl | hK
   · simp
   have hR₀ : 0 ≤ R := (norm_nonneg _).trans (hR _ hK.choose_spec)
-  have hsup (g : E) : (K : Set E).realSupportFunction g = K.sup' hK fun u ↦ ⟪u, g⟫ := by
-    rw [Set.realSupportFunction_eq_sSup, Finset.sup'_eq_csSup_image]
-  simp only [Set.gaussianWidth_eq_integral_realSupportFunction, hsup]
+  rw [gaussianWidth_eq_integral_sup' hK]
   have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian
   -- Each coordinate `⟪u, g⟫` is sub-Gaussian with variance proxy `R²`.
   set c : NNReal := ⟨R ^ 2, sq_nonneg R⟩
@@ -203,3 +218,18 @@ width at most `√(2 log #K)`, the case `R = 1` of
 theorem Finset.gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, ‖u‖ ≤ 1) :
     (K : Set E).gaussianWidth ≤ √(2 * Real.log K.card) :=
   (K.gaussianWidth_le_mul_sqrt_two_log_card hK₁).trans_eq (one_mul _)
+
+/-- **Sudakov's minoration for the width of a finite set.** If the points of a finite set `K` are
+pairwise at distance at least `ε`, the Gaussian width of `K` is at least `ε √(log #K) / 156`. -/
+theorem Finset.mul_sqrt_log_card_div_le_gaussianWidth (K : Finset E) {ε : ℝ}
+    (hε : ∀ u ∈ K, ∀ v ∈ K, u ≠ v → ε ≤ ‖u - v‖) :
+    ε * √(Real.log K.card) / 156 ≤ (K : Set E).gaussianWidth := by
+  rcases K.eq_empty_or_nonempty with rfl | hK
+  · simp
+  have hW := isIsonormal_inner_stdGaussian (E := E)
+  rw [gaussianWidth_eq_integral_sup' hK]
+  -- The canonical distance of the field `u ↦ ⟪u, g⟫` is the distance of `E`.
+  refine hW.isGaussianProcess.sudakov_minoration hW.integral_eq_zero hK fun u hu v hv huv ↦ ?_
+  simp_rw [canonicalDist_def, ← inner_sub_left]
+  rw [hW.integral_sq, Real.sqrt_sq (norm_nonneg _)]
+  exact hε u hu v hv huv

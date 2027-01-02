@@ -234,11 +234,8 @@ theorem integral_sub_mul_prod_add_multivariateGaussian (m : EuclideanSpace ℝ �
     (∫ x, (x k - m k) * ∏ i ∈ s, (x (f i) + c i) ∂multivariateGaussian m S) =
       ∑ i ∈ s, S k (f i) *
         ∫ x, ∏ j ∈ s.erase i, (x (f j) + c j) ∂multivariateGaussian m S := by
-  have hcoeff (i : ι) :
-      (∫ x, (x k - m k) * (x (f i) - m (f i)) ∂multivariateGaussian m S) =
-        S k (f i) := by
-    simpa [covariance] using covariance_eval_multivariateGaussian (μ := m) hS k (f i)
-  simpa only [EuclideanSpace.coe_proj, PiLp.sub_apply, hcoeff] using
+  simpa only [EuclideanSpace.coe_proj, PiLp.sub_apply,
+    integral_mul_sub_multivariateGaussian m hS] using
     integral_clm_sub_mul_prod_add_multivariateGaussian m S s (EuclideanSpace.proj k)
       (fun i ↦ EuclideanSpace.proj (f i)) c
 
