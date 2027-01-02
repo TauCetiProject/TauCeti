@@ -13,8 +13,8 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 
 An excursion character is a homomorphism out of the invariant word algebra.
 
-* For the trivial group there is one excursion character with values in a given algebra over a
-  `ℚ`-algebra, and its trace function has the value `d` at `1`.
+* For the trivial group there is one excursion character with values in a given torsion-free ring,
+  and its trace function has the value `d` at `1`.
 * The unipotent and the trivial homomorphism from `ℤ` to `GL_2` have the same trace function and
   the same determinant, although they are not conjugate.
 * In characteristic `2` the zero map is a pseudocharacter of dimension `0` and of dimension `2`, so
@@ -41,14 +41,14 @@ omit [Subsingleton Γ] in
 example : χ.excursionTrace 1 = d := χ.excursionTrace_one
 
 -- For the trivial group there is only one excursion character.
-example [Algebra ℚ k] : χ = χ' := by
+example [HasUniqueDiv B] : χ = χ' := by
   refine excursionTrace_injective ((basis Γ B).ext fun γ ↦ ?_)
   rw [basis_apply, Subsingleton.elim γ 1, ← one_def, χ.excursionTrace_one, χ'.excursionTrace_one]
 
 end TrivialGroup
 
 -- The unipotent and the trivial homomorphism have the same trace function and determinant.
-example {L : Type u} [Field L] [Algebra k L] [Algebra ℚ k] :
+example {L : Type u} [Field L] [CharZero L] [Algebra k L] :
     let υ := zpowersHom (GL (Fin 2) L) (Matrix.GeneralLinearGroup.upperRightHom 1)
     let χ (ρ : Multiplicative ℤ →* GL (Fin 2) L) := evalInvariantWord k (1 : _ →* Unit) ρ
     (χ υ).excursionTrace = (χ 1).excursionTrace ∧

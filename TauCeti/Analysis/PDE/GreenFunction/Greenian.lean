@@ -146,6 +146,12 @@ theorem greatestHarmonicMinorant_le {s : EuclideanSpace ℝ (Fin n) → EReal}
     greatestHarmonicMinorant s Ω y ≤ c :=
   iSup₂_le fun h hh ↦ H h hh.1 hh.2
 
+/-- The greatest harmonic minorant of `s` on `Ω` lies below `s` on `Ω`. -/
+theorem greatestHarmonicMinorant_le_self {s : EuclideanSpace ℝ (Fin n) → EReal}
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ Ω) :
+    greatestHarmonicMinorant s Ω y ≤ s y :=
+  greatestHarmonicMinorant_le fun _ _ hle ↦ hle y hy
+
 /-- The Green function `G_Ω(x, y) = Φ(x - y) - h_x(y)` of `Ω`, with `h_x` the greatest harmonic
 minorant of `Φ(· - x)` on `Ω`, truncated below at `0`.
 

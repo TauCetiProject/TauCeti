@@ -17,8 +17,9 @@ the pullback of cohomology commutes with the connecting maps of short exact sequ
 This also holds after a morphism from the image sequence to another short exact sequence.
 
 These results adapt `CategoryTheory.Sheaf.H.pullback_δ` and `CategoryTheory.Sheaf.H.map_pullback_δ`
-by the Tau Ceti contributors to objects of the sites. They use `Ext.mapExactFunctor_extClass`
-by Nailin Guan, Jingting Wang and Joël Riou in Mathlib.
+by the Tau Ceti contributors to objects of the sites. They use
+`CategoryTheory.Functor.mapExtPrecomp_comp` by the Tau Ceti contributors, and
+`Ext.mapExactFunctor_extClass` by Nailin Guan, Jingting Wang and Joël Riou in Mathlib.
 -/
 
 public section
@@ -53,14 +54,12 @@ lemma cohomologyPresheafδ_app_comp_pullback (n₀ n₁ : ℕ) (h : n₀ + 1 = n
       H'.pullback pb c S.X₃ n₀ ψ ≫
         ((hS.map_of_exact pb).cohomologyPresheafδ n₀ n₁ h).app (Opposite.op V) := by
   ext x
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, H'.pullback_apply,
-    cohomologyPresheafδ_app_apply]
-  rw [cohomologyPresheafδ_app_apply, H'.pullback_apply]
-  have hcomp := Ext.mapExactFunctor_comp pb (S.X₃.H'AddEquivExt n₀ U x) hS.extClass h
-  rw [Ext.mapExactFunctor_extClass] at hcomp
-  exact (congrArg (fun y ↦
-    (Ext.mk₀ ((freeYonedaSheafFunctor K).map ψ ≫ c.app U)).comp y (zero_add n₁)) hcomp).trans
-      (Ext.comp_assoc_of_first_deg_zero _ _ _ h).symm
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, cohomologyPresheafδ_app_apply,
+    cohomologyPresheafδ_app_apply, H'.pullback_eq_mapExtPrecomp, H'.pullback_eq_mapExtPrecomp,
+    ← Ext.mapExactFunctor_extClass pb hS]
+  -- `H'AddEquivExt` is the identity: it reads `x`, whose type `H'` is by definition an `Ext` group,
+  -- as an extension. The maps `AddCommGrpCat.ofHom _` in the goal evaluate to `mapExtPrecomp`.
+  exact pb.mapExtPrecomp_comp _ (S.X₃.H'AddEquivExt n₀ U x) hS.extClass h
 
 /-- Pullback for an exact functor `pb`, a comparison `c` of free abelian sheaves and an arrow
 `ψ : V ⟶ u.obj U`, followed by a morphism of short exact sequences, commutes with the connecting

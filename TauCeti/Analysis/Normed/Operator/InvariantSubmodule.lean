@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
+import TauCeti.Analysis.Normed.Operator.LoweringExponential
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -54,19 +55,8 @@ theorem forall_exp_smul_mem_invtSubmodule_iff (A : X →L[𝕜] X)
     simpa using hderiv.hasFDerivAt.apply_mem_of_eventually_sub_mem hS
       (.of_forall fun t ↦ S.sub_mem (hExp t hx) (by simpa using hx)) 1
   · intro hA t x hx
-    have htA : S ∈ Module.End.invtSubmodule (t • A).toLinearMap :=
-      fun y hy ↦ S.smul_mem t (hA hy)
-    have hpow : ∀ n : ℕ, ((t • A) ^ n) x ∈ S := by
-      intro n
-      induction n with
-      | zero => simpa using hx
-      | succ n hn =>
-          rw [pow_succ', mul_apply_eq_comp]
-          exact htA hn
-    have hsum := (exp_series_hasSum_exp' (𝔸 := X →L[𝕜] X) (𝕂 := 𝕜) (t • A)).mapL
-      (ContinuousLinearMap.apply 𝕜 X x)
-    exact hS.mem_of_tendsto hsum (.of_forall fun s ↦
-      S.sum_mem fun n _ ↦ S.smul_mem _ (hpow n))
+    simpa using S.add_mem
+      (exp_apply_sub_mem (A := t • A) hS le_rfl (fun y hy ↦ S.smul_mem t (hA hy)) hx) hx
 
 end ContinuousLinearMap
 

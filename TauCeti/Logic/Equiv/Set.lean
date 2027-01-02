@@ -22,6 +22,9 @@ If an equivalence `e` maps `s` onto `t`, its inverse maps `t` into `s`
 `f '' s` and `g '' t` are disjoint for an equivalence `g`, then `g.symm` sends no point of `f '' s`
 into `t` (`Equiv.symm_apply_notMem_of_disjoint_image`).
 
+If two equivalences form a commuting square with functions `f` and `g`, then they carry the range
+of `f` onto the range of `g` (`Equiv.apply_mem_range_iff_of_comm`).
+
 An image equality on a patch restricts to a preimage equality on any smaller patch
 (`Equiv.preimage_inter_of_image_inter`).
 
@@ -76,6 +79,13 @@ theorem symm_apply_mem_of_image_eq {α β : Type*} {e : α ≃ β} {s : Set α} 
 theorem symm_apply_mem_iff_of_forall_apply_mem_iff {α β : Type*} {e : α ≃ β} {s : Set α}
     {t : Set β} (h : ∀ x, e x ∈ t ↔ x ∈ s) (y : β) : e.symm y ∈ s ↔ y ∈ t := by
   rw [← h, e.apply_symm_apply]
+
+/-- If the equivalences `e` and `e'` satisfy `e ∘ f = g ∘ e'`, then `e x` lies in the range of `g`
+if and only if `x` lies in the range of `f`. -/
+theorem apply_mem_range_iff_of_comm {α β γ δ : Type*} (e : α ≃ β) (e' : γ ≃ δ) {f : γ → α}
+    {g : δ → β} (h : ∀ c, e (f c) = g (e' c)) (x : α) :
+    e x ∈ Set.range g ↔ x ∈ Set.range f := by
+  simp only [Set.mem_range, ← e'.exists_congr_right, ← h, e.apply_eq_iff_eq]
 
 /-- The preimage of a singleton under an equivalence is the singleton of its inverse image. -/
 @[simp]

@@ -65,8 +65,8 @@ For a family obtained from polynomials `f` in `n + 1` variables by singling out 
 * `TauCeti.Delineation.comp`: restriction of a delineation along a continuous map of bases.
 * `TauCeti.Delineation.reindex`: reindexing a delineation along a map of polynomial labels under
   which every root function is still a root of some member.
-* `TauCeti.Delineation.nonempty_of_forall_exists_eq`: a family whose members agree pointwise with
-  those of a delineated family, and conversely, has a delineation.
+* `TauCeti.Delineation.nonempty_of_forall_eq_zero_or_exists_eq`: a family whose members are zero or
+  agree pointwise with those of a delineated family, and conversely, has a delineation.
 * `TauCeti.nonempty_delineation`: existence of a delineation over a preconnected base from
   constant degrees, numbers of distinct complex roots and pairwise gcd degrees.
 * `TauCeti.exists_delineation_of_isRoot_iff`: an ordered continuous enumeration of the real roots
@@ -367,25 +367,39 @@ theorem comp_multiplicity (f : Y → X) (hf : Continuous f) (k : ι) (i : Fin (D
     (D.comp f hf).multiplicity k i = D.multiplicity k (Fin.cast (D.comp_count f hf) i) := (rfl)
 
 include D in
-/-- **Transfer to a family with the same members.** If every member of a family `Q` agrees at
-every point with some member of `P`, and every member of `P` with some member of `Q`, then `Q` has
-a delineation. -/
-theorem nonempty_of_forall_exists_eq {κ : Type*} {Q : κ → X → ℝ[X]}
-    (hQP : ∀ l, ∃ k, ∀ x, Q l x = P k x) (hPQ : ∀ k, ∃ l, ∀ x, Q l x = P k x) :
+/-- **Transfer to a family with the same nonzero members.** If every member of a family `Q` is
+zero at every point or agrees at every point with some member of `P`, and every member of `P`
+agrees at every point with some member of `Q`, then `Q` has a delineation. -/
+theorem nonempty_of_forall_eq_zero_or_exists_eq {κ : Type*} {Q : κ → X → ℝ[X]}
+    (hQP : ∀ l, (∀ x, Q l x = 0) ∨ ∃ k, ∀ x, Q l x = P k x) (hPQ : ∀ k, ∃ l, ∀ x, Q l x = P k x) :
     Nonempty (Delineation Q) := by
-  -- Over an empty base all families coincide while the multiplicities of `D` are arbitrary, so the
-  -- covering condition of `reindex` is checked at a base point.
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact nonempty_of_isEmpty Q
-  choose g hg using hQP
-  -- a member of `Q` matching a member of `P` with positive multiplicity has it too
-  have hpos (i : Fin D.count) : ∃ l, 0 < D.multiplicity (g l) i := by
-    obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
+  -- the same roots, with the multiplicities of `Q` read off over a base point
+  refine ⟨⟨D.count, D.root, D.continuous_root, D.strictMono_root,
+    fun l i ↦ (Q l x₀).rootMultiplicity (D.root i x₀), fun l i x ↦ ?_, fun l x hl t ht ↦ ?_,
+    fun i ↦ ?_, fun l ↦ ?_, fun l x y ↦ ?_, fun l i ↦ ?_, fun l j ↦ ?_⟩⟩
+  · rcases hQP l with h | ⟨k, h⟩
+    · simp [h]
+    · simp [h, D.rootMultiplicity_root]
+  · rcases hQP l with h | ⟨k, h⟩
+    · exact absurd (h x) hl
+    · exact D.exists_root_eq k x (h x ▸ hl) t (h x ▸ ht)
+  · obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
     obtain ⟨l, hl⟩ := hPQ k
-    refine ⟨l, ?_⟩
-    rwa [← D.rootMultiplicity_root (g l) i x₀, ← hg l x₀, hl x₀, D.rootMultiplicity_root]
-  obtain rfl : Q = fun l x ↦ P (g l) x := funext fun l ↦ funext (hg l)
-  exact ⟨D.reindex g hpos⟩
+    exact ⟨l, by rwa [hl, D.rootMultiplicity_root]⟩
+  · rcases hQP l with h | ⟨k, h⟩
+    · exact .inl h
+    · simpa only [h] using D.eq_zero_or_ne_zero k
+  · rcases hQP l with h | ⟨k, h⟩
+    · simp [h]
+    · simpa only [h] using D.natDegree_eq k x y
+  · rcases hQP l with h | ⟨k, h⟩
+    · simpa only [h, eval_zero] using signInvariant_const 0
+    · simpa only [h] using D.signInvariant_sectionSet k i
+  · rcases hQP l with h | ⟨k, h⟩
+    · simpa only [h, eval_zero] using signInvariant_const 0
+    · simpa only [h] using D.signInvariant_sectorSet k j
 
 end Delineation
 

@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Poincare
 public import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 
 /-!
@@ -41,6 +43,10 @@ derivative `L c` at the points of `C`. Mathlib's
 covector field that is only differentiable. The star-convex version here instead needs `L` to be
 `Cʳ` with `r ≥ 1`, and it also shows that the potential is `Cʳ⁺¹`.
 
+On an open set `s` that is star-convex about `0`, a covector field `L` with symmetric derivative and
+`L x x = 0` on `s` vanishes on `s` (`TauCeti.eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq`),
+since `t ↦ t L(tx)` is constant.
+
 In coordinates on `ι → ℝ`, the gradient field of `h : (ι → ℝ) → (ι → ℝ)` is the one-form
 `∑ⱼ hⱼ dcⱼ`, with value `v ↦ h ⬝ v` (`TauCeti.sum_smul_proj_apply`). Its derivative is
 `(v, w) ↦ dh(v) ⬝ w` (`TauCeti.fderiv_sum_smul_proj_apply`).
@@ -60,6 +66,10 @@ outside a closed subset of `W`
 gradient `k = ∇F` gives the gradient of the translate of `F`
 (`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`), and adding a constant `d` to `k` gives the gradient
 of `F + (c ↦ c d)` (`HasFDerivAt.add_inclusionInDoubleDual`).
+For vectors `b_j ∈ E` and offsets `c_j`, if `f` is Fréchet differentiable at the point
+`(y b_j - c_j)_j`, with partial derivatives `a_j` there, then the function
+`y ↦ f ((y b_j - c_j)_j)` on `E*` has gradient `∑ⱼ aⱼ bⱼ` at `y`
+(`TauCeti.hasFDerivAt_comp_apply_sub`).
 
 ## References
 
@@ -90,6 +100,43 @@ theorem extDeriv_ofSubsingletonLIE_eq_zero {𝕜 E F : Type*} [NontriviallyNorme
     fin_cases i <;> rfl
   rw [hm, extDeriv_ofSubsingletonLIE_apply_pair]
   simp [hsym]
+
+/-- **A closed one-form whose contraction with the position vector field vanishes is zero.** Let `α`
+be a one-form, differentiable with symmetric derivative on an open set `s` that is star-shaped about
+`0`. If `α x x = 0` for every `x ∈ s`, then `α = 0` on `s`. -/
+theorem eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq {E V : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V] {s : Set E}
+    {α : E → E →L[ℝ] V} (hs : IsOpen s) (hstar : StarConvex ℝ 0 s) (hα : DifferentiableOn ℝ α s)
+    (hsymm : ∀ x ∈ s, (fderiv ℝ α x).flip = fderiv ℝ α x) (h0 : ∀ x ∈ s, α x x = 0) :
+    EqOn α 0 s := by
+  intro x hx
+  ext v
+  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, t • x ∈ s := fun t ht ↦ by
+    simpa using hstar hx (sub_nonneg.2 ht.2) ht.1 (by simp)
+  have hat : ∀ y ∈ s, HasFDerivAt α (fderiv ℝ α y) y := fun y hy ↦
+    ((hα y hy).differentiableAt (hs.mem_nhds hy)).hasFDerivAt
+  -- Differentiating `α y y = 0` and using the symmetry of the derivative.
+  have hrad : ∀ y ∈ s, α y v + fderiv ℝ α y y v = 0 := fun y hy ↦ by
+    have h1 := (hat y hy).clm_apply_id
+    have h2 : HasFDerivAt (fun z ↦ α z z) (0 : E →L[ℝ] V) y :=
+      (hasFDerivAt_const (0 : V) y).congr_of_eventuallyEq
+        (eventuallyEq_of_mem (hs.mem_nhds hy) h0)
+    have h3 := congrArg (fun L : E →L[ℝ] V ↦ L v) (h1.unique h2)
+    rw [hsymm y hy] at h3
+    simpa using h3
+  have hderiv : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun t : ℝ ↦ t • α (t • x) v) 0 t := fun t ht ↦ by
+    have h1 : HasDerivAt (fun t : ℝ ↦ α (t • x)) (fderiv ℝ α (t • x) x) t := by
+      simpa [Function.comp_def] using
+        (hat _ (hmem t ht)).comp_hasDerivAt t ((hasDerivAt_id t).smul_const x)
+    have h2 : HasDerivAt (fun t : ℝ ↦ α (t • x) v) (fderiv ℝ α (t • x) x v) t := by
+      simpa using h1.clm_apply (hasDerivAt_const t v)
+    refine ((hasDerivAt_id' t).fun_smul h2).congr_deriv ?_
+    calc _ = α (t • x) v + fderiv ℝ α (t • x) (t • x) v := by simp [add_comm]
+      _ = 0 := hrad _ (hmem t ht)
+  have hconst := constant_of_has_deriv_right_zero
+    (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hderiv t (Ico_subset_Icc_self ht)).hasDerivWithinAt) 1 (by simp)
+  simpa using hconst
 
 variable {ι : Type*} [Fintype ι] {h : (ι → ℝ) → ι → ℝ} {c : ι → ℝ}
 
@@ -207,6 +254,22 @@ theorem _root_.HasFDerivAt.add_inclusionInDoubleDual {E : Type*} [NormedAddCommG
       (NormedSpace.inclusionInDoubleDual ℝ E (k c + d)) c := by
   rw [map_add]
   exact hF.add (NormedSpace.inclusionInDoubleDual ℝ E d).hasFDerivAt
+
+/-- **Gradients in affine evaluation coordinates.** Let `b_j` be finitely many vectors of `E` and
+`c_j` scalars. If `f` has derivative `∑ⱼ aⱼ dxⱼ` at the point `(y b_j - c_j)_j`, then the function
+`y ↦ f ((y b_j - c_j)_j)` on the dual `E*` has gradient `∑ⱼ aⱼ bⱼ` at `y`. -/
+theorem hasFDerivAt_comp_apply_sub {𝕜 κ E : Type*} [NontriviallyNormedField 𝕜] [Fintype κ]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {b : κ → E} {c a : κ → 𝕜} {f : (κ → 𝕜) → 𝕜}
+    {y : StrongDual 𝕜 E} (h : HasFDerivAt f (∑ j, a j • (proj j : (κ → 𝕜) →L[𝕜] 𝕜))
+      fun j ↦ y (b j) - c j) :
+    HasFDerivAt (fun y : StrongDual 𝕜 E ↦ f fun j ↦ y (b j) - c j)
+      (NormedSpace.inclusionInDoubleDual 𝕜 E (∑ j, a j • b j)) y := by
+  have hL : HasFDerivAt (fun (y : StrongDual 𝕜 E) (j : κ) ↦ y (b j) - c j)
+      (ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.apply 𝕜 𝕜 (b j)) y :=
+    hasFDerivAt_pi.2 fun j ↦ (ContinuousLinearMap.apply 𝕜 𝕜 (b j)).hasFDerivAt.sub_const _
+  refine (h.comp y hL).congr_fderiv ?_
+  ext y'
+  simp [NormedSpace.dual_def]
 
 end TauCeti
 

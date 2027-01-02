@@ -12,7 +12,7 @@ public import Mathlib.GroupTheory.FreeGroup.Basic
 import TauCeti.Data.List.Commutation
 import TauCeti.Data.List.Infix
 import TauCeti.Data.List.PeriodicityLemma
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.GroupTheory.FreeGroup.ProperPower.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 

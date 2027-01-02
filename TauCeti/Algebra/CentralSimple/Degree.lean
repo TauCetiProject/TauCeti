@@ -13,12 +13,13 @@ module
 -- why neither is imported again here.
 public import TauCeti.Algebra.CentralSimple.TensorProduct
 public import TauCeti.Algebra.CentralSimple.SeparablyClosed
+-- `Mathlib.Algebra.Quaternion` is imported publicly: the quaternion algebra `ℍ[K,c₁,c₂,c₃]` occurs
+-- in the statement of `TauCeti.Algebra.deg_quaternionAlgebra`.
+public import Mathlib.Algebra.Quaternion
 -- Non-public: `Nat.sqrt` occurs only in the body of `TauCeti.Algebra.deg`, the dimension
 -- calculations of `Mathlib.LinearAlgebra.Dimension.Constructions` only inside proofs,
--- `AlgebraicClosure` likewise, and the complex numbers and real quaternions only in the worked
--- examples at the end of the file
--- (`TauCeti.Algebra.Central.Quaternion` re-exports `Mathlib.Algebra.Quaternion`, hence the `ℍ[·]`
--- notation there).
+-- `AlgebraicClosure` likewise, and the complex numbers and the centrality of the real quaternions
+-- only in the worked examples at the end of the file.
 import Mathlib.Data.Nat.Sqrt
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -58,7 +59,8 @@ columns; that is recorded as
 * `TauCeti.Algebra.deg`: the degree of a central simple algebra, with
   `TauCeti.Algebra.deg_sq : deg K A ^ 2 = Module.finrank K A`, its multiplicativity
   `TauCeti.Algebra.deg_tensorProduct` and `TauCeti.Algebra.deg_matrix`, the reading
-  `TauCeti.Algebra.deg_eq_mul_deg_of_algEquiv_matrix` off a Wedderburn presentation, and the
+  `TauCeti.Algebra.deg_eq_mul_deg_of_algEquiv_matrix` off a Wedderburn presentation, its value `2`
+  on quaternion algebras (`TauCeti.Algebra.deg_quaternionAlgebra`), and the
   splitting `IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed` restated with
   matrix size `deg K A`.
 * `TauCeti.Algebra.finrank_tensorProduct_mulOpposite` and
@@ -268,6 +270,19 @@ theorem deg_eq_mul_deg_of_algEquiv_matrix {n : ℕ} {D : Type*} [Ring D] [Algebr
     (e : A ≃ₐ[K] Matrix (Fin n) (Fin n) D) : deg K A = n * deg K D := by
   rw [deg_eq_of_algEquiv e, deg_matrix]
 
+section Quaternion
+
+-- `_root_.` is needed because `TauCeti.Quaternion` is also a namespace, so a bare
+-- `open scoped Quaternion` would open that one and leave the `ℍ[·]` notation out of scope.
+open scoped _root_.Quaternion
+
+/-- A quaternion algebra has degree `2`. -/
+@[simp]
+theorem deg_quaternionAlgebra {c₁ c₂ c₃ : K} : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
+  deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
+
+end Quaternion
+
 end Algebra
 
 end TauCeti
@@ -306,7 +321,7 @@ example : Algebra.deg K (Matrix (Fin n) (Fin n) K) = n := by
 
 /-- The real quaternions are a central division algebra of degree `2`. -/
 example : Algebra.deg ℝ ℍ[ℝ] = 2 :=
-  Algebra.deg_eq_of_finrank_eq_sq (by rw [Quaternion.finrank_eq_four]; norm_num)
+  Algebra.deg_quaternionAlgebra
 
 /-- The perfect-square theorem applies to the real quaternions: both `Algebra.IsCentral` and
 `IsSimpleRing` are found by instance search. -/

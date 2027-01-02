@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
@@ -20,10 +23,14 @@ Let `V` be a free module over a commutative ring `R`. The central elements of th
 `LinearMap.commute_transvections_iff_of_basis`. In lower rank we use the matrix group
 `Matrix.GeneralLinearGroup.center_eq_range_scalar` criterion.
 
-## Main result
+## Main results
 
 * `LinearEquiv.mem_center_iff_exists_units_smul`: an automorphism of `V` is central if and only if
   it is the multiplication by a unit.
+* `LinearMap.GeneralLinearGroup.mem_center_iff_exists_eq_smul_one`: a unit of the endomorphism
+  algebra of `V` is central if and only if it is a scalar multiple of the identity.
+* `LinearMap.GeneralLinearGroup.trace_sq_eq_four_mul_det_of_mem_center`: a central element `g` has
+  `(tr g)² = 4 det g` when `V` has rank two.
 -/
 
 public section
@@ -67,3 +74,34 @@ theorem mem_center_iff_exists_units_smul {e : V ≃ₗ[R] V} :
       simp [hu, Units.smul_def]
 
 end LinearEquiv
+
+namespace LinearMap.GeneralLinearGroup
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
+
+/-- **The centre of `GL(V)`** for a free module `V`: a unit of the endomorphism algebra is central
+if and only if it is a scalar multiple of the identity. The scalar is not required to be a unit,
+which it is automatically when `V` is nonzero. -/
+theorem mem_center_iff_exists_eq_smul_one {g : GeneralLinearGroup R V} :
+    g ∈ Subgroup.center (GeneralLinearGroup R V) ↔ ∃ a : R, (g : Module.End R V) = a • 1 := by
+  constructor
+  · intro hg
+    obtain ⟨u, hu⟩ := LinearEquiv.mem_center_iff_exists_units_smul.mp
+      (MulEquivClass.apply_mem_center (generalLinearEquiv R V) hg)
+    refine ⟨u, LinearMap.ext fun v ↦ ?_⟩
+    rw [← coeFn_generalLinearEquiv, hu, Units.smul_def, LinearMap.smul_apply, one_apply_eq_self]
+  · rintro ⟨a, ha⟩
+    exact Subgroup.mem_center_iff.mpr fun h ↦ Units.ext (by simp [ha])
+
+/-- A central element `g` of `GL(V)`, for `V` free of rank two, has `(tr g)² = 4 det g`. -/
+theorem trace_sq_eq_four_mul_det_of_mem_center (hV : Module.finrank R V = 2)
+    {g : GeneralLinearGroup R V} (hg : g ∈ Subgroup.center (GeneralLinearGroup R V)) :
+    trace R V g.val ^ 2 = 4 * LinearMap.det g.val := by
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by simp at hV
+  have := Module.finite_of_finrank_eq_succ hV
+  obtain ⟨a, ha⟩ := mem_center_iff_exists_eq_smul_one.mp hg
+  rw [ha, map_smul, trace_one, hV, LinearMap.det_smul, hV, map_one, smul_eq_mul]
+  push_cast
+  ring
+
+end LinearMap.GeneralLinearGroup

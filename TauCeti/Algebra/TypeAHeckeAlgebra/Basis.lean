@@ -28,7 +28,7 @@ composed with this isomorphism, and the coordinates of the basis are read off fr
 The Coxeter system is an arbitrary one of type `A_(n-1)`. For the abstract Coxeter group
 `(CoxeterMatrix.A (n - 1)).Group` this shows that the Hecke algebra is a free module; for a
 concrete finite model of the Coxeter group, such as the symmetric group on `n` letters, the rank
-is the order of that group (`TauCeti.TypeAHeckeAlgebra.finrank_eq_natCard`).
+over a nontrivial ring is the order of that group (`TauCeti.TypeAHeckeAlgebra.finrank_eq_natCard`).
 
 ## Main definitions
 
@@ -45,7 +45,8 @@ is the order of that group (`TauCeti.TypeAHeckeAlgebra.finrank_eq_natCard`).
 * `TauCeti.TypeAHeckeAlgebra.basisTw_repr_apply`: the coordinates in the basis `T_w` are read off
   from the regular representation.
 * `TauCeti.TypeAHeckeAlgebra.regularRep_injective`: the regular representation is faithful.
-* `TauCeti.TypeAHeckeAlgebra.finrank_eq_natCard`: the rank is the order of `W`.
+* `TauCeti.TypeAHeckeAlgebra.finrank_eq_natCard`: over a nontrivial commutative ring the rank is the
+  order of `W`.
 
 ## References
 
