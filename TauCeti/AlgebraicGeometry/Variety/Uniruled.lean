@@ -33,7 +33,7 @@ separably uniruled scheme can moreover be taken smooth. This last form is the on
 for `m ≥ 1`, the `m`-canonical forms on a separably uniruled smooth projective variety vanish: they
 pull back injectively to `ℙ¹ × Y` with `Y` smooth and affine.
 
-In characteristic zero the two notions agree for integral schemes locally of finite type. In
+In characteristic zero the two notions agree for reduced locally Noetherian schemes. In
 characteristic `p` a uniruled variety need not be separably uniruled: the Fermat quartic surface in
 characteristic three is unirational, but it has a nonzero regular two-form.
 
@@ -57,10 +57,11 @@ characteristic three is unirational, but it has a nonzero regular two-form.
 * `AlgebraicGeometry.Scheme.BirationalOver.isUniruled_iff` and
   `AlgebraicGeometry.Scheme.BirationalOver.isSeparablyUniruled_iff`: birational invariance, for
   schemes locally of finite type.
-* `AlgebraicGeometry.Scheme.isUniruled_iff_isSeparablyUniruled`: in characteristic zero, uniruled
-  and separably uniruled integral schemes locally of finite type agree.
-* `AlgebraicGeometry.Scheme.BirationalOver.isSeparablyUniruled_projectiveLine`: ruled schemes, those
-  birational to some `ℙ¹ × Y`, are separably uniruled.
+* `AlgebraicGeometry.Scheme.isUniruled_iff_isSeparablyUniruled`: in characteristic zero, a
+  reduced locally Noetherian scheme is uniruled exactly when it is separably uniruled.
+* `AlgebraicGeometry.Scheme.BirationalOver.isSeparablyUniruled_of_projectiveLine_pullback`: ruled
+  schemes are separably uniruled. Here a ruled scheme is one locally of finite type over `k` that is
+  birational over `k` to `ℙ¹ × Y`, for some integral scheme `Y` locally of finite type over `k`.
 * `AlgebraicGeometry.Scheme.isSeparablyUniruled_affineSpace` and
   `AlgebraicGeometry.Scheme.isSeparablyUniruled_projectiveLine`: affine spaces of positive
   dimension and the projective line are separably uniruled. By birational invariance and domination
@@ -150,8 +151,9 @@ theorem IsUniruled.one_le_topologicalKrullDim (h : X.IsUniruled k) :
 
 /-! ### Shrinking the parameter scheme -/
 
-/-- A rational map over `k` from `ℙ¹ × Y` restricts to `ℙ¹ × V` for every nonempty open `V` of `Y`,
-and the restriction is dominant, or generically smooth, if the given map is. -/
+/-- If there is a dominant rational map `f : ℙ¹ × Y ⤏ X` over `k`, then for every nonempty open `V`
+of `Y` there is a dominant rational map `ℙ¹ × V ⤏ X` over `k`, which is generically smooth if `f`
+is. -/
 private theorem exists_rationalMap_opens (Y : Scheme.{u}) [Y.Over (Spec (.of k))] [IsIntegral Y]
     [LocallyOfFiniteType (Y ↘ Spec (.of k))] (V : Y.Opens) [Nonempty V]
     (f : pullback (projectiveLine k ↘ Spec (.of k)) (Y ↘ Spec (.of k)) ⤏ X) [f.IsDominant]
@@ -170,6 +172,24 @@ private theorem exists_rationalMap_opens (Y : Scheme.{u}) [Y.Over (Spec (.of k))
     RationalMap.isOver_comp (sY := pullback.snd _ _ ≫ Y ↘ Spec (.of k)) _ inferInstance _
       inferInstance, fun _ ↦ inferInstance⟩
 
+/-- If there is a dominant rational map `f : ℙ¹ × Y ⤏ X` over `k`, then every open neighbourhood `U`
+of the generic point of `Y` contains a nonempty affine open `V` of the same dimension as `Y` with a
+dominant rational map `ℙ¹ × V ⤏ X` over `k`, which is generically smooth if `f` is. -/
+private theorem exists_isAffineOpen_rationalMap (Y : Scheme.{u}) [Y.Over (Spec (.of k))]
+    [IsIntegral Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))] {U : Y.Opens} (hU : genericPoint Y ∈ U)
+    (f : pullback (projectiveLine k ↘ Spec (.of k)) (Y ↘ Spec (.of k)) ⤏ X) [f.IsDominant]
+    [f.IsOver (pullback.snd _ _ ≫ Y ↘ Spec (.of k)) (X ↘ Spec (.of k))] :
+    ∃ V : Y.Opens, V ≤ U ∧ IsAffineOpen V ∧ Nonempty V ∧
+      topologicalKrullDim V = topologicalKrullDim Y ∧
+      ∃ g : pullback (projectiveLine k ↘ Spec (.of k)) (V.toScheme ↘ Spec (.of k)) ⤏ X,
+        g.IsDominant ∧
+          g.IsOver (pullback.snd _ _ ≫ V.toScheme ↘ Spec (.of k)) (X ↘ Spec (.of k)) ∧
+          (f.IsGenericallySmooth → g.IsGenericallySmooth) := by
+  obtain ⟨V, hV, hV', hVU⟩ := exists_isAffineOpen_mem_and_subset hU
+  have : Nonempty V := ⟨⟨_, hV'⟩⟩
+  exact ⟨V, hVU, hV, this, topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType
+    (Y ↘ Spec (.of k)) V.ι.isOpenEmbedding, exists_rationalMap_opens Y V f⟩
+
 /-- The parameter scheme `Y` of a uniruled scheme can be taken affine, in particular of finite type
 over `k`. -/
 theorem IsUniruled.exists_isAffine (h : X.IsUniruled k) :
@@ -178,13 +198,9 @@ theorem IsUniruled.exists_isAffine (h : X.IsUniruled k) :
       ∃ f : pullback (projectiveLine k ↘ Spec (.of k)) (Y ↘ Spec (.of k)) ⤏ X,
         f.IsDominant ∧ f.IsOver (pullback.snd _ _ ≫ Y ↘ Spec (.of k)) (X ↘ Spec (.of k)) := by
   obtain ⟨Y, _, _, _, hdim, f, _, _⟩ := h
-  obtain ⟨V, hV, hV', -⟩ := exists_isAffineOpen_mem_and_subset
-    (TopologicalSpace.Opens.mem_top (genericPoint Y))
-  have : Nonempty V := ⟨⟨_, hV'⟩⟩
-  obtain ⟨g, hg, hg', -⟩ := exists_rationalMap_opens Y V f
-  exact ⟨V, inferInstance, inferInstance, hV, inferInstance,
-    hdim ▸ congrArg (· + 1) (topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType
-      (Y ↘ Spec (.of k)) V.ι.isOpenEmbedding), g, hg, hg'⟩
+  obtain ⟨V, -, hV, _, hdimV, g, hg, hg', -⟩ := exists_isAffineOpen_rationalMap Y
+    (TopologicalSpace.Opens.mem_top (genericPoint Y)) f
+  exact ⟨V, inferInstance, inferInstance, hV, inferInstance, hdimV ▸ hdim, g, hg, hg'⟩
 
 /-- The parameter scheme `Y` of a separably uniruled scheme can be taken affine, in particular of
 finite type over `k`. Over a perfect field it can moreover be taken smooth, by
@@ -196,13 +212,9 @@ theorem IsSeparablyUniruled.exists_isAffine (h : X.IsSeparablyUniruled k) :
         f.IsDominant ∧ f.IsOver (pullback.snd _ _ ≫ Y ↘ Spec (.of k)) (X ↘ Spec (.of k)) ∧
           f.IsGenericallySmooth := by
   obtain ⟨Y, _, _, _, hdim, f, _, _, hf⟩ := h
-  obtain ⟨V, hV, hV', -⟩ := exists_isAffineOpen_mem_and_subset
-    (TopologicalSpace.Opens.mem_top (genericPoint Y))
-  have : Nonempty V := ⟨⟨_, hV'⟩⟩
-  obtain ⟨g, hg, hg', hg''⟩ := exists_rationalMap_opens Y V f
-  exact ⟨V, inferInstance, inferInstance, hV, inferInstance,
-    hdim ▸ congrArg (· + 1) (topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType
-      (Y ↘ Spec (.of k)) V.ι.isOpenEmbedding), g, hg, hg', hg'' hf⟩
+  obtain ⟨V, -, hV, _, hdimV, g, hg, hg', hg''⟩ := exists_isAffineOpen_rationalMap Y
+    (TopologicalSpace.Opens.mem_top (genericPoint Y)) f
+  exact ⟨V, inferInstance, inferInstance, hV, inferInstance, hdimV ▸ hdim, g, hg, hg', hg'' hf⟩
 
 /-- Over a perfect field, the parameter scheme `Y` of a separably uniruled scheme can be taken
 affine and smooth. -/
@@ -214,14 +226,11 @@ theorem IsSeparablyUniruled.exists_isAffine_smooth [PerfectField k]
         f.IsDominant ∧ f.IsOver (pullback.snd _ _ ≫ Y ↘ Spec (.of k)) (X ↘ Spec (.of k)) ∧
           f.IsGenericallySmooth := by
   obtain ⟨Y, _, _, _, hdim, f, _, _, hf⟩ := h
-  obtain ⟨V, hV, hV', hVs⟩ := exists_isAffineOpen_mem_and_subset
-    (Y ↘ Spec (.of k)).genericPoint_mem_smoothLocus_of_perfectField
-  have : Nonempty V := ⟨⟨_, hV'⟩⟩
-  obtain ⟨g, hg, hg', hg''⟩ := exists_rationalMap_opens Y V f
+  obtain ⟨V, hVs, hV, _, hdimV, g, hg, hg', hg''⟩ := exists_isAffineOpen_rationalMap Y
+    (Y ↘ Spec (.of k)).genericPoint_mem_smoothLocus_of_perfectField f
   exact ⟨V, inferInstance, inferInstance, hV,
-    ((Y ↘ Spec (.of k)).smooth_ι_comp_iff_le_smoothLocus V).mpr hVs,
-    hdim ▸ congrArg (· + 1) (topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType
-      (Y ↘ Spec (.of k)) V.ι.isOpenEmbedding), g, hg, hg', hg'' hf⟩
+    ((Y ↘ Spec (.of k)).smooth_ι_comp_iff_le_smoothLocus V).mpr hVs, hdimV ▸ hdim, g, hg, hg',
+    hg'' hf⟩
 
 /-! ### Domination and birational invariance -/
 
@@ -292,10 +301,10 @@ end Birational
 
 /-! ### Characteristic zero -/
 
-/-- **In characteristic zero uniruled and separably uniruled agree**, for integral schemes locally
-of finite type over `k`. -/
-theorem isUniruled_iff_isSeparablyUniruled [CharZero k] [IsIntegral X]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] : X.IsUniruled k ↔ X.IsSeparablyUniruled k := by
+/-- **In characteristic zero uniruled and separably uniruled agree**, for reduced locally
+Noetherian schemes over `k`, in particular for integral schemes locally of finite type over `k`. -/
+theorem isUniruled_iff_isSeparablyUniruled [CharZero k] [IsReduced X] [IsLocallyNoetherian X] :
+    X.IsUniruled k ↔ X.IsSeparablyUniruled k := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isUniruled⟩
   obtain ⟨Y, _, hY, hY', hdim, f, hf, hf'⟩ := h
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
@@ -307,7 +316,7 @@ theorem isUniruled_iff_isSeparablyUniruled [CharZero k] [IsIntegral X]
 /-- **Ruled varieties are separably uniruled**: a scheme locally of finite type over `k` that is
 birational over `k` to `ℙ¹_k ×_k Y`, for `Y` integral and locally of finite type over `k`, is
 separably uniruled. -/
-theorem BirationalOver.isSeparablyUniruled_projectiveLine
+theorem BirationalOver.isSeparablyUniruled_of_projectiveLine_pullback
     [LocallyOfFiniteType (X ↘ Spec (.of k))] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
     [IsIntegral Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
     (h : BirationalOver (X ↘ Spec (.of k))
@@ -337,7 +346,7 @@ private theorem isSeparablyUniruled_affineSpace_fin (n : ℕ) :
       𝔸(ULift.{u} (Fin (n + 1)); Spec (.of k)) ↘ Spec (.of k) := by
     simp [j, A]
   have : IsOpenImmersion j := inferInstance
-  exact (j.birationalOver _ _ hj).isSeparablyUniruled_projectiveLine
+  exact (j.birationalOver _ _ hj).isSeparablyUniruled_of_projectiveLine_pullback
 
 /-- **Affine spaces of positive dimension are separably uniruled.** With
 `IsSeparablyUniruled.of_birationalOver` and `IsSeparablyUniruled.of_isDominant`, it follows that

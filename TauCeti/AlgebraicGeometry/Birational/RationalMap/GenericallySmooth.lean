@@ -20,9 +20,10 @@ underlying morphism is smooth, that is, if it restricts to a smooth morphism on 
 subscheme of `X`. For a dominant rational map between integral schemes of finite type over a field
 this says that the extension of function fields `K(X) / K(Y)` is separable, in the sense of a
 possibly transcendental extension: `K(X)` is formally smooth over `K(Y)`. These are the
-*separable* rational maps of birational geometry. In characteristic zero every dominant rational
-map between integral schemes locally of finite type over a field is generically smooth, while in
-characteristic `p` the relative Frobenius of the affine line is dominant and nowhere smooth.
+*separable* rational maps of birational geometry. Over a field of characteristic zero every dominant
+rational map from an integral scheme locally of finite type to a reduced locally Noetherian scheme
+is generically smooth, while in characteristic `p` the relative Frobenius of the affine line is
+dominant and nowhere smooth.
 
 Generic smoothness is what makes the pullback of differential forms injective along a dominant
 rational map between smooth varieties with proper target, and it enters the definition of separably
@@ -48,8 +49,8 @@ uniruled varieties.
   the same for a dominant rational map into a locally Noetherian scheme, over a base over which the
   source is locally of finite type.
 * `AlgebraicGeometry.Scheme.RationalMap.isGenericallySmooth_of_charZero`: over a field of
-  characteristic zero every dominant rational map of integral schemes locally of finite type is
-  generically smooth.
+  characteristic zero every dominant rational map from an integral scheme locally of finite type to
+  a reduced locally Noetherian scheme is generically smooth.
 
 ## References
 
@@ -205,12 +206,14 @@ theorem RationalMap.isGenericallySmooth_iff_formallySmooth_functionFieldMap [Irr
   exact g.isGenericallySmooth_toRationalMap_iff_formallySmooth_functionFieldMap
 
 /-- **Generic smoothness in characteristic zero**: a dominant rational map over a field of
-characteristic zero between integral schemes locally of finite type is generically smooth. -/
+characteristic zero, from an integral scheme locally of finite type to a reduced locally Noetherian
+scheme, is generically smooth. -/
 theorem RationalMap.isGenericallySmooth_of_charZero {k : Type u} [Field k] [CharZero k]
-    [IsIntegral X] [IsIntegral Y] (sX : X ⟶ Spec (.of k)) (sY : Y ⟶ Spec (.of k))
-    [LocallyOfFiniteType sX] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsDominant]
+    [IsIntegral X] [IsReduced Y] [IsLocallyNoetherian Y] (sX : X ⟶ Spec (.of k))
+    (sY : Y ⟶ Spec (.of k)) [LocallyOfFiniteType sX] (f : X ⤏ Y) [f.IsDominant]
     [f.IsOver sX sY] : f.IsGenericallySmooth := by
-  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian sY
+  have : IrreducibleSpace Y := f.representative.hom.irreducibleSpace_of_isDominant
+  have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
   rw [f.isGenericallySmooth_iff_formallySmooth_functionFieldMap sX sY]
   have : CharZero Y.functionField := charZero_of_injective_ringHom
     (((ΓSpecIso (.of k)).inv ≫ sY.appTop ≫ Y.germToFunctionField ⊤).hom : k →+* _).injective
