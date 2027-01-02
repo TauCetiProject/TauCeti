@@ -23,6 +23,12 @@ the third past one of them for a braiding past their tensor product followed by 
 (`TauCeti.whiskerLeft_braiding_inv_comp_braiding_whiskerRight` and
 `TauCeti.braiding_inv_whiskerRight_comp_whiskerLeft_braiding`).
 
+The isomorphism `CategoryTheory.BraidedCategory.rightComm X Y Z : (X ⊗ Y) ⊗ Z ≅ (X ⊗ Z) ⊗ Y`
+exchanges the second and the third of three objects by the braiding. The two directions are
+`CategoryTheory.BraidedCategory.rightComm_hom` and `CategoryTheory.BraidedCategory.rightComm_inv`,
+and it is natural (`CategoryTheory.BraidedCategory.rightComm_hom_naturality` and
+`CategoryTheory.BraidedCategory.rightComm_inv_naturality`).
+
 This file also records naturality of the double braiding in both arguments
 (`TauCeti.braiding_comp_braiding_naturality_left` and
 `TauCeti.braiding_comp_braiding_naturality_right`), its invariance under a retraction pair
@@ -70,6 +76,40 @@ theorem _root_.CategoryTheory.BraidedCategory.hexagon_reverse_of_inv {D : Type*}
   have e : α_ Z X Y ≪≫ (σ (X ⊗ Y) Z).symm ≪≫ α_ X Y Z =
       whiskerRightIso (σ X Z).symm Y ≪≫ α_ X Z Y ≪≫ whiskerLeftIso X (σ Y Z).symm := Iso.ext h
   simpa using congrArg Iso.inv e
+
+/-- Exchange the second and the third of three objects, by the braiding. -/
+def _root_.CategoryTheory.BraidedCategory.rightComm (X Y Z : C) : (X ⊗ Y) ⊗ Z ≅ (X ⊗ Z) ⊗ Y :=
+  α_ X Y Z ≪≫ whiskerLeftIso X (β_ Y Z) ≪≫ (α_ X Z Y).symm
+
+/-- The exchange of the second and the third object, in terms of the braiding. -/
+@[simp]
+theorem _root_.CategoryTheory.BraidedCategory.rightComm_hom (X Y Z : C) :
+    (rightComm X Y Z).hom = (α_ X Y Z).hom ≫ X ◁ (β_ Y Z).hom ≫ (α_ X Z Y).inv := (rfl)
+
+/-- The inverse of the exchange of the second and the third object, in terms of the braiding. -/
+@[simp]
+theorem _root_.CategoryTheory.BraidedCategory.rightComm_inv (X Y Z : C) :
+    (rightComm X Y Z).inv = (α_ X Z Y).hom ≫ X ◁ (β_ Y Z).inv ≫ (α_ X Y Z).inv := by
+  simp [rightComm]
+
+/-- The exchange of the second and the third object is natural in the three objects. -/
+@[reassoc]
+theorem _root_.CategoryTheory.BraidedCategory.rightComm_hom_naturality {X X' Y Y' Z Z' : C}
+    (f : X ⟶ X') (g : Y ⟶ Y') (h : Z ⟶ Z') :
+    ((f ⊗ₘ g) ⊗ₘ h) ≫ (rightComm X' Y' Z').hom =
+      (rightComm X Y Z).hom ≫ ((f ⊗ₘ h) ⊗ₘ g) := by
+  simp only [rightComm_hom, Category.assoc, associator_naturality_assoc,
+    ← associator_inv_naturality, ← id_tensorHom, tensorHom_comp_tensorHom_assoc,
+    braiding_naturality, Category.id_comp, Category.comp_id]
+
+/-- The inverse of the exchange of the second and the third object is natural in the three
+objects. -/
+@[reassoc]
+theorem _root_.CategoryTheory.BraidedCategory.rightComm_inv_naturality {X X' Y Y' Z Z' : C}
+    (f : X ⟶ X') (g : Y ⟶ Y') (h : Z ⟶ Z') :
+    ((f ⊗ₘ h) ⊗ₘ g) ≫ (rightComm X' Y' Z').inv =
+      (rightComm X Y Z).inv ≫ ((f ⊗ₘ g) ⊗ₘ h) := by
+  rw [Iso.comp_inv_eq, Category.assoc, rightComm_hom_naturality, Iso.inv_hom_id_assoc]
 
 /-- Braiding `A` past `Z` and then applying `f : A ⊗ A' ⟶ B` after `Z` is braiding `A'` back
 under `Z`, applying `f` before `Z`, and then braiding `B` past `Z`. -/

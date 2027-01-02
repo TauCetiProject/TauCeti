@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.GroupTheory.GroupAction.FixedPoints
@@ -23,6 +24,13 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
   family of morphisms reindexes that family by the corresponding function iterate.
 * `CategoryTheory.Aut.zpow_asIso_hom_comp_eq`: a morphism invariant under an automorphism is
   invariant under its integer powers.
+* `CategoryTheory.Aut.toEnd_of`: the endomorphism underlying the automorphism given by an
+  isomorphism `α : X ≅ X` is `α.hom`.
+* `CategoryTheory.Aut.toEnd_injective`: an automorphism is determined by its endomorphism.
+* `CategoryTheory.Aut.of_pow_eq_one_iff_forall_app`: an automorphism of a functor has `n`-th power
+  `1` exactly when each of its components does.
+* `CategoryTheory.Aut.isOfFinOrder_of_iff_exists_forall_app`: it has finite order exactly when there
+  is one positive integer `N` such that the `N`-th power of each of its components is `1`.
 * `CategoryTheory.Aut.asIso_conjAut`: conjugation by the isomorphism of an automorphism `σ` is
   conjugation by `σ` in the automorphism group.
 * `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
@@ -66,6 +74,39 @@ theorem zpow_asIso_hom_comp_eq (γ : Aut X) {q : X ⟶ Y} (h : γ.asIso.hom ≫ 
 /-- Two automorphisms are equal when their underlying morphisms are. -/
 theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=
   Aut.ext (Iso.ext h)
+
+/-- The endomorphism underlying the automorphism given by an isomorphism `α : X ≅ X` is
+`α.hom`. -/
+@[simp]
+theorem toEnd_of (α : X ≅ X) : Aut.toEnd (Aut.of α) = End.of α.hom := by
+  ext
+  simp
+
+/-- An automorphism is determined by the underlying endomorphism. -/
+theorem toEnd_injective : Function.Injective (Aut.toEnd (X := X)) := fun _ _ h ↦
+  ext_asIso_hom (by simpa using congrArg End.asHom h)
+
+/-- An automorphism of a functor satisfies `α ^ n = 1` exactly when each of its components does. -/
+theorem of_pow_eq_one_iff_forall_app {D : Type*} [Category* D] {F : C ⥤ D} (α : F ≅ F) (n : ℕ) :
+    Aut.of α ^ n = 1 ↔ ∀ X, (Aut.of (α.app X) : Aut (F.obj X)) ^ n = 1 := by
+  -- The component at `X` is the image under the evaluation functor at `X`. By definition
+  -- `((evaluation C D).obj X).obj F` is `F.obj X`, so `h₁` and `h` are about `Aut (F.obj X)`.
+  have h₁ (X : C) : ((evaluation C D).obj X).mapAut F (Aut.of α) = Aut.of (α.app X) :=
+    ext_asIso_hom (by simp)
+  have h (X : C) : ((evaluation C D).obj X).mapAut F (Aut.of α ^ n) = Aut.of (α.app X) ^ n := by
+    rw [map_pow, h₁]
+  refine ⟨fun hα X ↦ by rw [← h, hα, map_one], fun hα ↦ ext_asIso_hom ?_⟩
+  ext X
+  simpa only [Functor.mapAut_apply_asIso, Functor.mapIso_hom, evaluation_obj_obj,
+    evaluation_obj_map, one_asIso, Iso.refl_hom, NatTrans.id_app] using
+    congrArg (fun a ↦ a.asIso.hom) ((h X).trans (hα X))
+
+/-- An automorphism of a functor has finite order exactly when one positive power of each of its
+components, with the same exponent for all components, is the identity. -/
+theorem isOfFinOrder_of_iff_exists_forall_app {D : Type*} [Category* D] {F : C ⥤ D} (α : F ≅ F) :
+    IsOfFinOrder (Aut.of α) ↔
+      ∃ N : ℕ, 0 < N ∧ ∀ X, (Aut.of (α.app X) : Aut (F.obj X)) ^ N = 1 := by
+  simp only [isOfFinOrder_iff_pow_eq_one, of_pow_eq_one_iff_forall_app]
 
 /-- Conjugation by the isomorphism of an automorphism `σ` is conjugation by `σ` in the automorphism
 group. -/

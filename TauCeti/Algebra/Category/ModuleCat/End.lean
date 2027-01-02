@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
@@ -26,7 +27,8 @@ ring, `r • 𝟙 M` vanishes exactly when `r` lies in the annihilator of `M`
 (`ModuleCat.smul_id_eq_zero_iff_mem_annihilator`).
 
 Conjugating an endomorphism by an isomorphism of modules does not change its trace
-(`ModuleCat.trace_hom_conj`).
+(`ModuleCat.trace_hom_conj`). Likewise the linear maps which a functor to modules gives for two
+conjugate endomorphisms have the same determinant (`CategoryTheory.Functor.det_map_conj`).
 
 On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by a unique integer
 (`CategoryTheory.Iso.existsUnique_eq_zsmul_id_of_uliftInt`).
@@ -245,5 +247,14 @@ theorem isNilpotent_hom_map_asHom_iff [Preadditive C] [F.PreservesZeroMorphisms]
       ((F.mapEnd_injective_iff X).2 F.map_injective)
   rw [hom_map_asHom_eq_endRingEquiv]
   exact IsNilpotent.map_iff hφ
+
+/-- Conjugate endomorphisms have the same determinant after applying a functor to modules. -/
+theorem det_map_conj {R : Type*} [CommRing R] (F : C ⥤ ModuleCat R) {X Y : C} (e : X ≅ Y)
+    (a : Y ⟶ Y) :
+    LinearMap.det (F.map (e.hom ≫ a ≫ e.inv)).hom = LinearMap.det (F.map a).hom := by
+  rw [← LinearMap.det_conj (F.map a).hom (F.mapIso e.symm).toLinearEquiv]
+  congr 1
+  ext x
+  simp
 
 end CategoryTheory.Functor
