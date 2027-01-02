@@ -121,6 +121,13 @@ structure IsAlgebraicallyStable : Prop where
   /-- The algebraic-stability matrix `algStabMatrix` is positive semidefinite. -/
   posSemidef : T.algStabMatrix.PosSemidef
 
+variable {T} in
+/-- `B(2s)` and `C(s)` give algebraic stability. -/
+theorem isAlgebraicallyStable_of_simplifyingB_of_simplifyingC
+    (hB : T.SimplifyingB (2 * s)) (hC : T.SimplifyingC s) : T.IsAlgebraicallyStable :=
+  ⟨fun i ↦ ((hB.mono (Nat.sub_le _ 1)).b_pos i).le,
+    algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC hB hC ▸ .zero⟩
+
 /-- The algebraic-stability matrix `BA + AᵀB − bbᵀ`, where `B = diag b`, as a matrix
 identity. -/
 theorem algStabMatrix_eq :

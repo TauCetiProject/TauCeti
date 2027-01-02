@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.RungeKutta.LinearStability
 public import TauCeti.Analysis.ODE.RungeKutta.Stability.Polynomial
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Error
-import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOneReverse
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne.Reverse
 
 /-!
 # Stability functions that are Padé approximants of the exponential
@@ -26,6 +27,9 @@ denominator of the `[k/m]` Padé approximant if in addition `deg P ≤ k`, `deg 
 * `TauCeti.ButcherTableau.X_pow_dvd_stabNum_sub_exp_mul_stabDen`: the order condition.
 * `TauCeti.ButcherTableau.stabNum_eq_padeNum_and_stabDen_eq_padeDen`: the criterion for the Padé
   approximants.
+* `TauCeti.ButcherTableau.norm_stabilityFunction_mul_I_of_stabDen_eq_stabNum_comp_neg_X` and
+  `TauCeti.ButcherTableau.not_isLStable_of_stabDen_eq_stabNum_comp_neg_X` give unit norm on
+  the imaginary axis and exclude L-stability whenever `Q(X) = P(-X)`.
 
 ## References
 
@@ -78,5 +82,34 @@ theorem stabNum_eq_padeNum_and_stabDen_eq_padeDen {k m : ℕ} (hP : T.stabNum.na
     (h : ∀ j < k + m, T.b ⬝ᵥ (T.A ^ j *ᵥ fun _ ↦ 1) = 1 / (j + 1).factorial) :
     T.stabNum = padeNum k m ∧ T.stabDen = padeDen k m := by
   simpa using eq_C_mul_padeNum_and_eq_C_mul_padeDen hP hQ (X_pow_dvd_stabNum_sub_exp_mul_stabDen h)
+
+open Filter Function
+
+/-- If `Q(X) = P(-X)`, the stability function has unit norm on the imaginary axis.
+This includes diagonal Padé pairs. At singular stages the totalized function equals one. -/
+theorem norm_stabilityFunction_mul_I_of_stabDen_eq_stabNum_comp_neg_X
+    (hQ : T.stabDen = T.stabNum.comp (-X)) (y : ℝ) :
+    ‖T.stabilityFunction (y * Complex.I)‖ = 1 := by
+  by_cases hz : T.stabDen.eval (y * Complex.I) = 0
+  · rw [T.stabilityFunction_of_eval_stabDen_eq_zero hz, norm_one]
+  -- `Q (i y) = P (-i y)` is the conjugate of `P (i y)`
+  have hconj : T.stabDen.eval (y * Complex.I) =
+      (starRingEnd ℂ) (T.stabNum.eval (y * Complex.I)) := by
+    have hy : -(y * Complex.I : ℂ) = (starRingEnd ℂ) (y * Complex.I) := by simp
+    rw [hQ, Polynomial.eval_comp, Polynomial.eval_neg,
+      Polynomial.eval_X, hy, stabNum_eq_map_realStabNum]
+    simp [Polynomial.eval_map, Polynomial.eval₂_eq_sum_range]
+  rw [stabilityFunction_eq_eval_stabNum_div_eval_stabDen hz, norm_div,
+    ← Complex.norm_conj, ← hconj, div_self (norm_ne_zero_iff.2 hz)]
+
+/-- A tableau with `Q(X) = P(-X)` cannot be L-stable. -/
+theorem not_isLStable_of_stabDen_eq_stabNum_comp_neg_X
+    (hQ : T.stabDen = T.stabNum.comp (-X)) : ¬T.IsLStable := fun h ↦ by
+  have hy : Tendsto (fun y : ℝ ↦ (y * Complex.I : ℂ)) atTop (cocompact ℂ) := by
+    rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]
+    simpa using tendsto_abs_atTop_atTop
+  have h1 := h.tendsto_norm_stabilityFunction.comp hy
+  simp only [comp_def, norm_stabilityFunction_mul_I_of_stabDen_eq_stabNum_comp_neg_X hQ] at h1
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h1)
 
 end TauCeti.ButcherTableau

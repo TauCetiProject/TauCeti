@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
+import TauCeti.Analysis.ODE.RungeKutta.Order.Bound
 
 /-!
 # Butcher's simplifying assumptions imply the tree conditions
@@ -20,6 +21,9 @@ order zero, where the row sums may differ from the nodes.
   moments of the normalized stage weights.
 * `TauCeti.ButcherTableau.treeConditions_of_simplifying` reduces the tree conditions to
   the three families of polynomial identities `B`, `C` and `D`.
+
+* `TauCeti.ButcherTableau.treeConditions_of_simplifyingB_of_simplifyingC` gives order
+  `s + r` under `B(s + r)` and `C(s)`.
 
 ## References
 
@@ -157,5 +161,11 @@ theorem treeConditions_of_simplifying (hB : T.SimplifyingB p) (hC : T.Simplifyin
   rw [eq_div_iff hd, sum_mul]
   simpa only [pow_zero, mul_one, Nat.cast_zero, add_zero, div_self ho, mul_assoc] using
     sum_b_mul_pow_mul_stageWeight_of_simplifying hB hC hD hp hp' τ 0 (by simpa using ht)
+
+/-- `B(s + r)` and `C(s)` give the tree conditions through order `s + r`. -/
+theorem treeConditions_of_simplifyingB_of_simplifyingC {r : ℕ}
+    (hB : T.SimplifyingB (s + r)) (hC : T.SimplifyingC s) : T.TreeConditions (s + r) :=
+  treeConditions_of_simplifying hB hC (simplifyingD_of_simplifyingB_of_simplifyingC hB hC)
+    (by omega) (by have := hB.le_two_mul; omega)
 
 end TauCeti.ButcherTableau

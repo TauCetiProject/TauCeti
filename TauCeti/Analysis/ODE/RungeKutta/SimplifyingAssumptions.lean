@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.LinearAlgebra.Vandermonde
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 
@@ -54,8 +56,10 @@ matrix of an `s`-stage tableau, by the invertibility of the Vandermonde matrix o
 * `TauCeti.ButcherTableau.SimplifyingB.injective_c` and
   `TauCeti.ButcherTableau.SimplifyingB.b_pos`: under `B(2s - 1)` the nodes are distinct and the
   weights are positive.
-* `TauCeti.ButcherTableau.simplifyingD_of_simplifyingB_of_simplifyingC`: `B(2s)` and `C(s)` give
-  `D(s)`.
+* `TauCeti.ButcherTableau.SimplifyingC.injective_c` gives distinct nodes under `C(s)` when
+  some node is nonzero.
+* `TauCeti.ButcherTableau.simplifyingD_of_simplifyingB_of_simplifyingC` gives `D(r)` from
+  `B(s + r)` and `C(s)`.
 
 ## References
 
@@ -212,18 +216,73 @@ theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T
       exact integral_eval_mul_self_pos hp zero_lt_one)
     (by simpa [intervalIntegral.integral_of_le zero_le_one] using hB.sum_b_mul_pow) (mem_univ i)
 
+/-- Stage order `s` forces the `s` nodes to be distinct if at least one is nonzero. -/
+theorem SimplifyingC.injective_c (hC : T.SimplifyingC s) (hc : ∃ i, T.c i ≠ 0) :
+    Injective T.c := by
+  classical
+  by_contra hn
+  let D := univ.image T.c
+  let P : ℝ[X] := Lagrange.nodal D id
+  have hd : P.degree < s := by
+    have hlt : D.card < (univ : Finset (Fin s)).card := by
+      refine lt_of_le_of_ne card_image_le fun he ↦ hn ?_
+      rw [← Set.injOn_univ, ← coe_univ]
+      exact injOn_of_card_image_eq he
+    rw [Lagrange.degree_nodal]
+    simpa using hlt
+  -- The nodal polynomial integrates to zero up to each node.
+  let F := fun y : ℝ ↦ ∫ x in (0 : ℝ)..y, P.eval x
+  have hF (i : Fin s) : F (T.c i) = 0 := by
+    have h (q : ℕ) (hq : q < s) :
+        ∑ j, T.A i j * T.c j ^ q = ∫ x in (0 : ℝ)..T.c i, x ^ q := by
+      simpa [integral_pow] using hC q hq i
+    unfold F
+    rw [← sum_mul_eval_eq_integral_eval h hd]
+    exact sum_eq_zero fun j _ ↦ mul_eq_zero_of_right _ (Lagrange.eval_nodal_at_node
+      (v := id) (mem_image_of_mem T.c (mem_univ j)))
+  -- Rolle's theorem would put another node strictly closer to zero.
+  have hder (x : ℝ) : HasDerivAt F (P.eval x) x :=
+    intervalIntegral.integral_hasDerivAt_right (P.continuous.intervalIntegrable _ _)
+      P.continuous.aestronglyMeasurable.stronglyMeasurableAtFilter P.continuous.continuousAt
+  have hcont : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hder x).continuousAt
+  obtain ⟨i, hi, hmin⟩ := (univ.filter fun i ↦ T.c i ≠ 0).exists_min_image
+    (fun i ↦ |T.c i|) (by simpa [Finset.Nonempty] using hc)
+  have hi0 := (mem_filter.mp hi).2
+  have h0 : F 0 = F (T.c i) := by rw [hF]; simp [F]
+  obtain ⟨x, hx, hx0, hpx⟩ : ∃ x : ℝ, |x| < |T.c i| ∧ x ≠ 0 ∧ P.eval x = 0 := by
+    rcases hi0.lt_or_gt with h | h
+    · obtain ⟨x, ⟨ha, hb⟩, he⟩ := exists_hasDerivAt_eq_zero h hcont.continuousOn h0.symm
+        (fun x _ ↦ hder x)
+      exact ⟨x, by simpa [abs_of_neg hb, abs_of_neg h] using ha, hb.ne, he⟩
+    · obtain ⟨x, ⟨ha, hb⟩, he⟩ := exists_hasDerivAt_eq_zero h hcont.continuousOn h0
+        (fun x _ ↦ hder x)
+      exact ⟨x, by simpa [abs_of_pos ha, abs_of_pos h] using hb, ha.ne', he⟩
+  rw [Lagrange.eval_nodal, prod_eq_zero_iff] at hpx
+  obtain ⟨y, hy, he⟩ := hpx
+  obtain ⟨j, _, rfl⟩ := mem_image.mp hy
+  have hxy : x = T.c j := sub_eq_zero.mp he
+  subst x
+  exact hx.not_ge (hmin j (mem_filter.mpr ⟨mem_univ _, hx0⟩))
+
 end Quadrature
 
-/-- **`B(2s)` and `C(s)` give `D(s)`.** Both sides of `D(s)` have the same moments
-`∑ j, · * c j ^ l` for `l < s`, and the nodes are distinct by `B(2s)`. -/
-theorem simplifyingD_of_simplifyingB_of_simplifyingC (hB : T.SimplifyingB (2 * s))
-    (hC : T.SimplifyingC s) : T.SimplifyingD s := by
+/-- `B(s + r)` and `C(s)` give `D(r)` for an `s`-stage tableau. -/
+theorem simplifyingD_of_simplifyingB_of_simplifyingC {r : ℕ}
+    (hB : T.SimplifyingB (s + r)) (hC : T.SimplifyingC s) : T.SimplifyingD r := by
+  have hc : Injective T.c := by
+    by_cases hs : 2 * s - 1 ≤ s + r
+    · exact (hB.mono hs).injective_c
+    apply hC.injective_c
+    by_contra! h
+    have := hB 1 (by omega)
+    norm_num [h] at this
+  -- Compare the first s moments of the two sides at the distinct nodes.
   refine simplifyingD_iff.2 fun q hq ↦ ?_
   suffices h : (fun j ↦ ∑ i, T.b i * T.c i ^ q * T.A i j -
       T.b j * (1 - T.c j ^ (q + 1)) / (q + 1)) = 0 from
     fun j ↦ sub_eq_zero.1 (congrFun h j)
   refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
-    (hB.mono (Nat.sub_le _ 1)).injective_c fun l ↦ ?_
+    hc fun l ↦ ?_
   have hA : ∑ j, (∑ i, T.b i * T.c i ^ q * T.A i j) * T.c j ^ (l : ℕ) =
       (∑ i, T.b i * T.c i ^ (q + l + 1)) / (l + 1) := by
     simp_rw [Finset.sum_mul]

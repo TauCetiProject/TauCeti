@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
 /-!

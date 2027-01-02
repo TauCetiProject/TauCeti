@@ -139,9 +139,8 @@ the node polynomial of the Gauss methods has nonnegative weights and a positive
 semidefinite algebraic-stability matrix. -/
 theorem gauss_isAlgebraicallyStable (hc : Injective c)
     (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) :
-    (collocationTableau c).IsAlgebraicallyStable := by
-  refine ⟨fun i ↦ ((gauss_simplifyingB hc hroot).mono (Nat.sub_le _ 1)).b_pos i |>.le, ?_⟩
-  rw [gauss_algStabMatrix_eq_zero hc hroot]
-  exact .zero
+    (collocationTableau c).IsAlgebraicallyStable :=
+  ButcherTableau.isAlgebraicallyStable_of_simplifyingB_of_simplifyingC
+    (gauss_simplifyingB hc hroot) (simplifyingC_collocationTableau hc)
 
 end TauCeti

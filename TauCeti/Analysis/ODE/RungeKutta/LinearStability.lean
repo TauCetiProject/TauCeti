@@ -11,6 +11,8 @@ public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
 public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import Mathlib.Analysis.Normed.Field.Lemmas
+import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Bornology.BoundedOperation
@@ -48,6 +50,8 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
 ## Main declarations
 
 * `TauCeti.ButcherTableau.stabilityRegion`: the stability region.
+* `TauCeti.ButcherTableau.isAStable_of_isAlgebraicallyStable_of_simplifyingD` gives A-stability
+  for algebraically stable tableaux with distinct nodes, nonzero weights and `D(s - 1)`.
 * `TauCeti.ButcherTableau.IsAStable`, `TauCeti.ButcherTableau.IsLStable`: A-stability and
   L-stability.
 
@@ -152,6 +156,72 @@ theorem IsAStable.not_isBounded_stabilityRegion (hT : T.IsAStable) :
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp h
   obtain ⟨z, hz, hCz⟩ := exists_re_lt_and_lt_norm 0 C
   exact hCz.not_ge (hC z (isAStable_iff.mp hT z hz.le))
+
+/-- The homogeneous stage equation has trivial kernel in the closed left half-plane. -/
+private theorem eq_zero_of_forall_eq_mul_sum (hT : T.IsAlgebraicallyStable)
+    (hc : Function.Injective T.c) (hb : ∀ i, T.b i ≠ 0) (hD : T.SimplifyingD (s - 1))
+    {z : ℂ} (hz : z.re ≤ 0) {v : Fin s → ℂ} (hv : ∀ i, v i = z * ∑ j, (T.A i j : ℂ) * v j) :
+    v = 0 := by
+  by_contra hv0
+  -- the energy estimate for the slopes `v` and the initial value `0`
+  have h0 : ∑ i, (T.b i : ℂ) * v i = 0 := by
+    have h := norm_add_weighted_sum_le_of_isAlgebraicallyStable
+      hT (d := (0 : ℂ)) (v := v)
+      zero_le_one fun i ↦ by
+        simp only [zero_add, one_smul, Complex.real_smul]
+        rw [hv i, Complex.real_inner_mul_self_left]
+        exact mul_nonpos_of_nonpos_of_nonneg hz (sq_nonneg _)
+    simpa using h
+  -- `D(s - 1)` determines each weighted moment of `v` from the previous one
+  have hmom (q : ℕ) (hq : q ≤ s - 1) : ∑ i, (T.b i : ℂ) * T.c i ^ q * v i = 0 := by
+    induction q with
+    | zero => simpa using h0
+    | succ q ih =>
+      have hDq (j : Fin s) : ∑ i, (T.b i : ℂ) * T.c i ^ q * T.A i j =
+          T.b j * (1 - T.c j ^ (q + 1)) / (q + 1) := mod_cast simplifyingD_iff.mp hD q hq j
+      have h : ∑ i, (T.b i : ℂ) * T.c i ^ q * v i =
+          z / (q + 1) * (∑ i, (T.b i : ℂ) * v i - ∑ i, (T.b i : ℂ) * T.c i ^ (q + 1) * v i) := by
+        calc ∑ i, (T.b i : ℂ) * T.c i ^ q * v i
+            = z * ∑ i, ∑ j, (T.b i : ℂ) * T.c i ^ q * T.A i j * v j := by
+              rw [mul_sum]
+              refine sum_congr rfl fun i _ ↦ ?_
+              conv_lhs => rw [hv i]
+              simp only [mul_sum]
+              exact sum_congr rfl fun j _ ↦ by ring
+          _ = z * ∑ j, T.b j * (1 - T.c j ^ (q + 1)) / (q + 1) * v j := by
+              rw [sum_comm]
+              simp only [← sum_mul, hDq]
+          _ = _ := by
+              rw [← sum_sub_distrib, mul_sum, mul_sum]
+              exact sum_congr rfl fun j _ ↦ by ring
+      rw [ih (by omega), h0, zero_sub, mul_neg, zero_eq_neg, mul_eq_zero] at h
+      refine h.resolve_left (div_ne_zero (fun hz0 ↦ hv0 ?_) (Nat.cast_add_one_ne_zero q))
+      exact funext fun i ↦ by simpa [hz0] using hv i
+  have hbv : (fun i ↦ (T.b i : ℂ) * v i) = 0 :=
+    Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
+      (Complex.ofReal_injective.comp hc) fun q ↦ by
+        rw [← hmom q (by omega)]
+        exact sum_congr rfl fun i _ ↦ by simp only [Function.comp_apply]; ring
+  refine hv0 (funext fun i ↦ ?_)
+  exact (mul_eq_zero.1 (congrFun hbv i)).resolve_left
+    (Complex.ofReal_ne_zero.2 (hb i))
+
+/-- An algebraically stable tableau with distinct nodes, nonzero weights and `D(s - 1)`
+is A-stable. -/
+theorem isAStable_of_isAlgebraicallyStable_of_simplifyingD (hT : T.IsAlgebraicallyStable)
+    (hc : Function.Injective T.c) (hb : ∀ i, T.b i ≠ 0) (hD : T.SimplifyingD (s - 1)) :
+    T.IsAStable := by
+  refine isAStable_iff.2 fun z hz ↦ ?_
+  have hdet : (1 - z • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := fun h ↦ by
+    obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 h
+    refine hv0 (eq_zero_of_forall_eq_mul_sum hT hc hb hD hz fun i ↦ ?_)
+    rw [sub_mulVec, one_mulVec, smul_mulVec, sub_eq_zero] at hv
+    simpa [mulVec, dotProduct] using congrFun hv i
+  refine mem_stabilityRegion_iff.2 ⟨hdet, ?_⟩
+  rw [← anStabilityFunction_const]
+  refine isANStable_iff.1 (isANStable_of_isAlgebraicallyStable hT) _ (fun _ ↦ hz)
+    (fun _ _ _ ↦ rfl) ?_
+  rwa [← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one]
 
 /-! ### Explicit methods -/
 
