@@ -15,9 +15,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Ba
 
 For an admissible datum `D`, the initial lower space `Y₀ = D.lowerChainSpace W 0` splits as the
 definite source space `X₀` of rank `n₀ = 3 ^ D.e' + 1 - 2 ^ D.e` and a string of odd length
-`2 ^ D.e - 1` (`D.sourceGrading W c`). This file defines the Bessel period `besselPeriod` of a
-source form `φ ∈ D.sourceForms` against a bounded automorphic function on `U(Y₀)` for the additive
-character `ψ(½ W.j ·)` of the Weil data `W`, and constructs the Poincaré map
+`2 ^ D.e - 1` (`D.sourceGrading W c`). Given a source form `φ ∈ D.sourceForms` (with values in
+`ρ = D.sourceWeightRep`) and a linear form `t` on its values, the Bessel source function on
+`R₀(𝔸)` is `𝒲_φ(u σ(a)) = ψ_U(u) t(ρ(a_∞)⁻¹ φ(a_f))` for `u` unipotent and `a ∈ U(X₀)(𝔸)`
+(`FramedHermitianSpace.besselSourceFn` of `Representation.adelicFunction`). This file defines the
+Bessel period `besselPeriod` of `φ` against a bounded automorphic function on `U(Y₀)` for the
+additive character `ψ(½ W.j ·)` of the Weil data `W`, and constructs the Poincaré map
 `poincareAt : D.sourceForms →ₗ[ℂ] Y₀.principalForms μ k …` representing this period in the
 Petersson inner product.
 
@@ -50,7 +53,8 @@ normalised Poincaré maps.
 * `TauCeti.OneSidedBound.AdmissibleData.poincareAt_smul`: `𝒫_{g, a t} = a 𝒫_{g, t}`.
 * `TauCeti.OneSidedBound.AdmissibleData.relIndex_mul_integral_mul_poincareAt`: unfolding of
   `[J_M : J ∩ J_M] ∫_{[U(Y₀)]} z · 𝒫_{g, t} φ` against a form `z` of the conjugate type and any
-  level `J`.
+  level `J`, where `J_M = residueLevel E _ w ⊥` is the principal residue level at the auxiliary
+  places `w` of `D` (the level of `𝒫_{g, t} φ`).
 
 ## Attribution
 
@@ -87,10 +91,10 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
 
 variable (W : WeilData (P.hostCMType (22 * D.e))) (c : P.hostField (22 * D.e))
 
-/-- For every source form `φ`, the Bessel source function `𝒲_φ` on `R₀(𝔸)` is continuous, left
-invariant under `R₀(E)`, and transforms on the unipotent subgroup by
-`𝒲_φ(u r) = ψ_U(u) 𝒲_φ(r)` with `ψ_U(u) = ψ(½ W.j tr(𝔢 u))`, where `𝔢` is the shift of
-`D.sourceGrading W c`. -/
+/-- For every source form `φ` and linear form `t` on the source Weyl module, the Bessel source
+function `𝒲_φ` on `R₀(𝔸)` formed with `t` is continuous, left invariant under `R₀(E)`, and
+transforms on the unipotent subgroup by `𝒲_φ(u r) = ψ_U(u) 𝒲_φ(r)` with
+`ψ_U(u) = ψ(½ W.j tr(𝔢 u))`, where `𝔢` is the shift of `D.sourceGrading W c`. -/
 theorem isBesselEquivariant_besselSourceFn
     (t : WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram →ₗ[ℂ] ℂ)
     (φ : D.sourceForms) :
@@ -129,6 +133,20 @@ def besselPeriod : D.sourceForms →ₗ[ℂ]
       ((X₀).algebraicModularFormsOfLevel_le_algebraicModularForms
         D.sourceWeightRep 1))
 
+private theorem besselPeriod_eq_lowerChainSpace (φ : D.sourceForms)
+    (y : (D.lowerChainSpace W 0).BoundedAutomorphicFunction) :
+    D.besselPeriod W c η t g φ y =
+      (D.lowerChainSpace W 0).besselPeriod (D.sourceGrading W c) η
+        D.odd_lowerChainStringLength_zero
+        (continuous_coeHom_compAddChar_adeleAddChar_mulShift (algebraMap E 𝔸[E] (W.j / 2)))
+        (coeHom_compAddChar_adeleAddChar_mulShift_algebraMap (W.j / 2))
+        (D.continuous_apply_sourceWeightRep t) g
+        (Submodule.inclusion
+          ((X₀).algebraicModularFormsOfLevel_le_algebraicModularForms
+            D.sourceWeightRep 1) φ) y := by
+  unfold besselPeriod
+  rw [LinearMap.comp_apply]
+
 /-- The Bessel period of a source form `φ` against `y` is
 `∫_{[R₀]} 𝒲_φ(r) conj(y(r g)) dr`. -/
 @[simp]
@@ -142,15 +160,10 @@ theorem besselPeriod_apply (φ : D.sourceForms)
             (adelicFunction D.sourceWeightRep t φ.val.val) r *
           conj (y (r * adelicUnitaryGroup.ofInfinite E (D.lowerChainSign 0) g))
         ∂(((D.lowerChainSpace W 0).besselRationalPoints (D.sourceGrading W c)).subgroupOf
-          ((D.lowerChainSpace W 0).besselGroup (D.sourceGrading W c))).cutoffMeasure η :=
-  (D.lowerChainSpace W 0).besselPeriod_apply (D.sourceGrading W c) η
-    D.odd_lowerChainStringLength_zero
-    (continuous_coeHom_compAddChar_adeleAddChar_mulShift (algebraMap E 𝔸[E] (W.j / 2)))
-    (coeHom_compAddChar_adeleAddChar_mulShift_algebraMap (W.j / 2))
-    (D.continuous_apply_sourceWeightRep t) g
-    (Submodule.inclusion
-      ((X₀).algebraicModularFormsOfLevel_le_algebraicModularForms
-        D.sourceWeightRep 1) φ) y
+          ((D.lowerChainSpace W 0).besselGroup (D.sourceGrading W c))).cutoffMeasure η := by
+  rw [D.besselPeriod_eq_lowerChainSpace W c η t g φ y,
+    (D.lowerChainSpace W 0).besselPeriod_apply]
+  simp only [Submodule.coe_inclusion]
 
 /-! ### The Poincaré map -/
 
@@ -220,28 +233,6 @@ theorem coe_poincareAt_apply (φ : D.sourceForms) :
   dsimp only [poincareAt, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact FramedHermitianSpace.coe_principalFormsEquiv_symm_apply _
 
-/-- **The defining property of the Poincaré map.** For a form `y` of archimedean type `k` and
-principal level at the auxiliary places on `Y₀`, the Petersson product `⟨y, 𝒫_{g, t} φ⟩` is the
-Bessel period of `φ` against `y`. -/
-theorem peterssonForm_poincareAt (φ : D.sourceForms)
-    (y : (D.lowerChainSpace W 0).principalForms μ k (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
-    (D.lowerChainSpace W 0).peterssonForm ((D.lowerChainSpace W 0).rationalPoints.cutoffMeasure ν)
-        y.val.val (D.poincareAt W c η t g μ k ν φ).val.val =
-      D.besselPeriod W c η t g φ y.val.val := by
-  let y' := (D.lowerChainSpace W 0).principalFormsEquiv μ k
-    (fun w : D.auxiliaryPrimePlaces ↦ w.val) y
-  have hy' : y'.val = y.val.val := FramedHermitianSpace.coe_principalFormsEquiv_apply y
-  rw [D.coe_poincareAt_apply W c η t g μ k ν φ, ← hy']
-  exact (D.lowerChainSpace W 0).peterssonForm_besselPoincareMap (D.sourceGrading W c) η
-    D.odd_lowerChainStringLength_zero
-    (continuous_coeHom_compAddChar_adeleAddChar_mulShift (algebraMap E 𝔸[E] (W.j / 2)))
-    (coeHom_compAddChar_adeleAddChar_mulShift_algebraMap (W.j / 2))
-    (D.continuous_apply_sourceWeightRep t) g μ k
-    (residueLevel E (D.LowerChainIndex 0) (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥) ν
-    (Submodule.inclusion
-      ((X₀).algebraicModularFormsOfLevel_le_algebraicModularForms
-        D.sourceWeightRep 1) φ) y'
-
 /-- The Poincaré map is the unique linear map `Q` from `D.sourceForms` to the forms of principal
 level on `Y₀` such that `⟨y, Q φ⟩` is the Bessel period of `φ` against `y`. -/
 theorem eq_poincareAt_iff
@@ -266,8 +257,18 @@ theorem eq_poincareAt_iff
     (residueLevel E (D.LowerChainIndex 0) (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥) ν _ _).trans
     (eP.surjective.forall.trans (forall_congr' fun y ↦ ?_))
   simp only [eP, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    FramedHermitianSpace.coe_principalFormsEquiv_apply]
-  rfl
+    FramedHermitianSpace.coe_principalFormsEquiv_apply,
+    D.besselPeriod_eq_lowerChainSpace W c η t g]
+
+/-- **The defining property of the Poincaré map.** For a form `y` of archimedean type `k` and
+principal level at the auxiliary places on `Y₀`, the Petersson product `⟨y, 𝒫_{g, t} φ⟩` is the
+Bessel period of `φ` against `y`. -/
+theorem peterssonForm_poincareAt (φ : D.sourceForms)
+    (y : (D.lowerChainSpace W 0).principalForms μ k (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    (D.lowerChainSpace W 0).peterssonForm ((D.lowerChainSpace W 0).rationalPoints.cutoffMeasure ν)
+        y.val.val (D.poincareAt W c η t g μ k ν φ).val.val =
+      D.besselPeriod W c η t g φ y.val.val :=
+  (D.eq_poincareAt_iff W c η t g μ k ν (D.poincareAt W c η t g μ k ν)).1 rfl φ y
 
 /-- **Scaling the linear form scales the Poincaré map**: `𝒫_{g, a t} = a 𝒫_{g, t}`. -/
 @[simp]
@@ -282,8 +283,10 @@ theorem poincareAt_smul (a : ℂ) :
       (residueLevel E (D.LowerChainIndex 0) (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥) ν a,
     LinearMap.smul_comp, LinearMap.comp_smul]
 
-/-- **The Poincaré map against forms of any level.** Let `z` be a form on `Y₀` of the conjugate
-type `star k` and of level `J`, and let `γ` be coset representatives of `J_M / (J ∩ J_M)`. Then
+/-- **The Poincaré map against forms of any level.** Let `J_M = residueLevel E _ w ⊥` be the
+principal residue level at the auxiliary places `w` of `D` (the level of `𝒫_{g, t} φ`), let `z` be
+a form on `Y₀` of the conjugate type `star k` and of level `J`, and let `γ` be coset
+representatives of `J_M / (J ∩ J_M)`. Then
 
 `[J_M : J ∩ J_M] ∫_{Γ_{Y₀} \ U(Y₀)(𝔸)} z · 𝒫_{g, t} φ = ∑ i, ∫_{[R₀]} 𝒲_φ(r) z(r g γ_i) dr`. -/
 theorem relIndex_mul_integral_mul_poincareAt (φ : D.sourceForms)

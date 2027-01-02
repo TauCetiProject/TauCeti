@@ -39,11 +39,12 @@ string from which the string map and the constant term are built.
   penultimate stage on (`m - 1 ≤ j`), where the string of `Y_j` is empty, the Bessel subgroup of
   `Y_j` is the whole adelic unitary group.
 * `TauCeti.OneSidedBound.AdmissibleData.grade_sourceGrading`,
-  `TauCeti.OneSidedBound.AdmissibleData.besselGroup_sourceGrading_eq`,
   `TauCeti.OneSidedBound.AdmissibleData.besselGroup_sourceGrading_eq_lowerChainGrading`, and
   `TauCeti.OneSidedBound.AdmissibleData.besselRationalPoints_sourceGrading_eq_lowerChainGrading`:
-  `sourceGrading` has the same grades, Bessel subgroup `R₀`, and rational points `R₀(E)` as
-  `lowerChainGrading W 0 c'`.
+  `sourceGrading` has the same grades as `lowerChainGrading W 0 c`, and the same Bessel subgroup
+  `R₀` and rational points `R₀(E)` as `lowerChainGrading W 0 c'` for any `c'`.
+* `TauCeti.OneSidedBound.AdmissibleData.besselGroup_sourceGrading_eq`: the Bessel subgroup of
+  `sourceGrading` does not depend on `c`.
 
 ## References
 
@@ -151,7 +152,8 @@ theorem sourceGrading_indexEquiv (W : WeilData (P.hostCMType (22 * D.e))) (c : E
 @[simp]
 theorem grade_sourceGrading (W : WeilData (P.hostCMType (22 * D.e))) (c : E) :
     (D.sourceGrading W c).grade = (D.lowerChainGrading W 0 c).grade :=
-  (D.sourceGrading W c).grade_eq_of_symm_inr (D.lowerChainGrading W 0 c) fun _ ↦ rfl
+  (D.sourceGrading W c).grade_eq_of_symm_inr (D.lowerChainGrading W 0 c) fun _ ↦ by
+    simp [sourceGrading_indexEquiv, lowerChainGrading_indexEquiv]
 
 /-- The Bessel subgroup `R₀` of `Y₀` for `sourceGrading` agrees with that of
 `lowerChainGrading W 0 c'`. -/
@@ -160,7 +162,8 @@ theorem besselGroup_sourceGrading_eq_lowerChainGrading (W : WeilData (P.hostCMTy
     (D.lowerChainSpace W 0).besselGroup (D.sourceGrading W c) =
       (D.lowerChainSpace W 0).besselGroup (D.lowerChainGrading W 0 c') :=
   (D.lowerChainSpace W 0).besselGroup_congr_of_symm_inr (D.sourceGrading W c)
-    (D.lowerChainGrading W 0 c') fun _ ↦ rfl
+    (D.lowerChainGrading W 0 c') fun _ ↦ by
+      simp [sourceGrading_indexEquiv, lowerChainGrading_indexEquiv]
 
 /-- The rational points `R₀(E)` of the Bessel subgroup of `Y₀` for `sourceGrading` agree with
 those of `lowerChainGrading W 0 c'`. -/

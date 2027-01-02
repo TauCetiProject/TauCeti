@@ -451,8 +451,11 @@ theorem continuous_adeleAddChar : Continuous (adeleAddChar K) :=
 continuous. -/
 @[continuity, fun_prop]
 theorem continuous_coeHom_compAddChar_adeleAddChar_mulShift (a : 𝔸[K]) :
-    Continuous (Circle.coeHom.compAddChar ((adeleAddChar K).mulShift a)) :=
-  continuous_subtypeVal.comp (continuous_adeleAddChar.comp (continuous_const.mul continuous_id))
+    Continuous (Circle.coeHom.compAddChar ((adeleAddChar K).mulShift a)) := by
+  rw [MonoidHom.coe_compAddChar]
+  refine (continuous_subtypeVal.congr fun z ↦ (Circle.coeHom_apply z).symm).comp ?_
+  exact (continuous_adeleAddChar.comp (continuous_const.mul continuous_id)).congr
+    fun _ ↦ AddChar.mulShift_apply.symm
 
 /-- The complex-valued shifted standard character `x ↦ (ψ (a x) : ℂ)` for `a ∈ K` is trivial on
 the diagonal copy of `K`. -/
