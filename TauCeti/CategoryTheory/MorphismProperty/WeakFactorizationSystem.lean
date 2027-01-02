@@ -72,6 +72,10 @@ For an adjunction `F ⊣ G` and weak factorization systems `(L, R)` and `(L', R'
 the target of `F`, the functor `F` maps `L` into `L'` exactly when `G` maps `R'` into `R`
 (`CategoryTheory.Adjunction.le_inverseImage_iff_of_wfs`).
 
+The identity-left factorization `f = 𝟙 _ ≫ f` realizes `(isomorphisms C, ⊤)` as a weak
+factorization system (`isomorphismsTopFactorizationData` and
+`isWeakFactorizationSystem_isomorphisms_top`).
+
 ## References
 
 * R. Garner, M. Kędziorek, E. Riehl, *Lifting accessible model structures*, J. Topol. 13 (2020),
@@ -109,6 +113,43 @@ any functor (`MorphismProperty.isStableUnderRetracts_right_of_wfs`), and to `P =
 instance isWeakFactorizationSystem_llp (P : MorphismProperty C) [P.IsStableUnderRetracts]
     [HasFactorization P.llp P] : IsWeakFactorizationSystem P.llp P :=
   .mk' _ _ fun _ p hi hp ↦ hi p hp
+
+/-- The identity-left functorial factorization `f = 𝟙 _ ≫ f`. Its middle object is the source
+of `f`; its first factor is the identity and its second factor is `f`. -/
+@[expose]
+def isomorphismsTopFactorizationData :
+    FunctorialFactorizationData (isomorphisms C) ⊤ where
+  Z := Arrow.leftFunc
+  i := 𝟙 _
+  p := Arrow.leftToRight
+  fac := by simp
+  hi _ := inferInstance
+  hp _ := top_apply _
+
+@[simp]
+lemma isomorphismsTopFactorizationData_Z :
+    (isomorphismsTopFactorizationData (C := C)).Z = Arrow.leftFunc :=
+  rfl
+
+@[simp]
+lemma isomorphismsTopFactorizationData_i_app (f : Arrow C) :
+    (isomorphismsTopFactorizationData.i.app f) = 𝟙 f.left :=
+  rfl
+
+@[simp]
+lemma isomorphismsTopFactorizationData_p_app (f : Arrow C) :
+    (isomorphismsTopFactorizationData.p.app f) = f.hom :=
+  rfl
+
+/-- Isomorphisms and arbitrary morphisms form a weak factorization system. -/
+instance isWeakFactorizationSystem_isomorphisms_top :
+    IsWeakFactorizationSystem (isomorphisms C) ⊤ := by
+  let _ : HasFactorization (isomorphisms C) ⊤ :=
+    ⟨fun f ↦ ⟨isomorphismsTopFactorizationData.factorizationData f⟩⟩
+  let _ : (⊤ : MorphismProperty C).IsStableUnderRetracts := ⟨fun _ _ ↦ top_apply _⟩
+  exact IsWeakFactorizationSystem.mk' _ _ fun i p hi _ ↦ by
+    have : IsIso i := hi
+    infer_instance
 
 namespace FactorizationData
 

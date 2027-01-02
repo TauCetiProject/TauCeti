@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.RestrictedYoneda
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import TauCeti.CategoryTheory.Presentable.ShrinkYoneda
 
 /-!
 # Accessibility of the restricted Yoneda functor
@@ -43,16 +44,10 @@ lemma isCardinalAccessible_restrictedShrinkYoneda {A : Type*} [Category* A]
   preservesColimitOfShape J _ _ := by
     apply preservesColimitsOfShape_of_evaluation
     rintro ⟨a⟩
-    have := preservesColimitsOfShape_of_isCardinalPresentable (F.obj a) κ J
+    have := isCardinalAccessible_shrinkCoyoneda_obj κ (F.obj a)
     -- By definition of `restrictedShrinkYoneda`, evaluating it at `a` gives `Hom(F.obj a, -)`.
-    let e : Presheaf.restrictedShrinkYoneda.{w} F ⋙ (evaluation _ _).obj (op a) ≅
-        shrinkCoyoneda.{w}.obj (op (F.obj a)) := Iso.refl _
-    have : PreservesColimitsOfShape J
-        ((Presheaf.restrictedShrinkYoneda.{w} F ⋙
-          (evaluation _ _).obj (op a)) ⋙ uliftFunctor.{v, w}) :=
-      preservesColimitsOfShape_of_natIso
-        (isoWhiskerRight e _ ≪≫ shrinkCoyonedaObjCompUliftFunctorIso.{w} (op (F.obj a))).symm
-    exact preservesColimitsOfShape_of_reflects_of_preserves _ uliftFunctor.{v, w}
+    exact (shrinkCoyoneda.{w}.obj (op (F.obj a))).preservesColimitsOfShape_of_isCardinalAccessible
+      κ J
 
 /-- The restricted shrunk Yoneda functor along a functor landing in finitely presentable objects
 preserves filtered colimits. -/
