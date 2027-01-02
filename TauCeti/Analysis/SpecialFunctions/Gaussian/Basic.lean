@@ -18,6 +18,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
+import TauCeti.Analysis.Normed.Ring.Sqrt
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -243,6 +244,80 @@ theorem norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two {g : ℝ} (hg : 0 �
     ‖(g : ℂ) * Complex.exp (θ * A * Complex.I - θ ^ 2 * B / 2)‖ =
       g * Real.exp (-(θ ^ 2 * B / 2)) := by
   rw [norm_mul, Complex.norm_of_nonneg hg, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
+
+open scoped Real in
+/-- Outside the arc `θ² B < 1`, the factor `exp(-θ² B'/2)` makes up for the loss from
+`1 / √B` to `1 / √(B + B')`. -/
+theorem exp_neg_div_sqrt_le {B B' θ : ℝ} (hB' : 0 ≤ B') (hθ : 1 ≤ θ ^ 2 * B) :
+    Real.exp (-(θ ^ 2 * B' / 2)) / √B ≤ 1 / √(B + B') := by
+  have hB : 0 < B := pos_of_mul_pos_right (one_pos.trans_le hθ) (sq_nonneg θ)
+  have hkey : B + B' ≤ Real.exp (θ ^ 2 * B' / 2) ^ 2 * B := by
+    have hexp : Real.exp (θ ^ 2 * B' / 2) ^ 2 = Real.exp (θ ^ 2 * B') := by
+      rw [← Real.exp_natCast_mul]
+      congr 1
+      push_cast
+      ring
+    calc B + B' ≤ B + θ ^ 2 * B * B' := by gcongr; exact le_mul_of_one_le_left hB' hθ
+      _ = (θ ^ 2 * B' + 1) * B := by ring
+      _ ≤ _ := by rw [hexp]; gcongr; exact Real.add_one_le_exp _
+  rw [Real.exp_neg, ← one_div, div_div]
+  gcongr
+  rw [← Real.sqrt_sq (Real.exp_pos (θ ^ 2 * B' / 2)).le, ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt hkey
+
+open scoped Real in
+/-- Decay of a product at a point where one factor decays and the other one is bounded by a
+Gaussian. -/
+theorem norm_mul_le_of_norm_le_exp {R : Type*} [NonUnitalSeminormedRing R]
+    {u v : R} {x y B B' θ : ℝ} (hB' : 0 ≤ B') (hθ : 1 ≤ θ ^ 2 * B)
+    (hu : ‖u‖ ≤ x / √B) (hv : ‖v‖ ≤ y * Real.exp (-(θ ^ 2 * B' / 2))) :
+    ‖u * v‖ ≤ x * y / √(B + B') := by
+  have hB : 0 < B := pos_of_mul_pos_right (one_pos.trans_le hθ) (sq_nonneg θ)
+  have hx : 0 ≤ x := by
+    simpa using (le_div_iff₀ (Real.sqrt_pos.2 hB)).1 ((norm_nonneg u).trans hu)
+  have hy : 0 ≤ y := nonneg_of_mul_nonneg_left ((norm_nonneg v).trans hv) (Real.exp_pos _)
+  calc ‖u * v‖ ≤ x / √B * (y * Real.exp (-(θ ^ 2 * B' / 2))) := by
+        exact (norm_mul_le _ _).trans (mul_le_mul hu hv (norm_nonneg _) ((norm_nonneg _).trans hu))
+    _ = x * y * (Real.exp (-(θ ^ 2 * B' / 2)) / √B) := by ring
+    _ ≤ x * y * (1 / √(B + B')) :=
+        mul_le_mul_of_nonneg_left (exp_neg_div_sqrt_le hB' hθ) (mul_nonneg hx hy)
+    _ = x * y / √(B + B') := by ring
+
+open scoped Real in
+/-- **Decay of the product off the smaller of two arcs.** Let `u` and `v` each be bounded by a
+Gaussian envelope inside their arcs `|θ| ≤ t₁` and `|θ| ≤ t₂`, and decay outside them, with
+`t₁² B₁, t₂² B₂ ≥ 1`. Then `u v` decays wherever `|θ| ≥ min t₁ t₂`. -/
+theorem norm_mul_le_of_min_le_abs {R : Type*} [NonUnitalSeminormedRing R]
+    {u v : R} {g h B₁ B₂ δ θ t₁ t₂ : ℝ} (hh : 0 ≤ h)
+    (hδ : δ ≤ 1) (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂) (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂)
+    (htB₁ : 1 ≤ t₁ ^ 2 * B₁) (htB₂ : 1 ≤ t₂ ^ 2 * B₂) (hθ : min t₁ t₂ ≤ |θ|)
+    (hu₁ : |θ| ≤ t₁ → ‖u‖ ≤ 2 * g * Real.exp (-(θ ^ 2 * B₁ / 2)))
+    (hu₂ : t₁ ≤ |θ| → ‖u‖ ≤ δ * g / √B₁)
+    (hv₁ : |θ| ≤ t₂ → ‖v‖ ≤ 2 * h * Real.exp (-(θ ^ 2 * B₂ / 2)))
+    (hv₂ : t₂ ≤ |θ| → ‖v‖ ≤ δ * h / √B₂) :
+    ‖u * v‖ ≤ 2 * δ * (g * h) / √(B₁ + B₂) := by
+  -- Beyond an angle `t` with `t² B ≥ 1`, also `θ² B ≥ 1`.
+  have hsq {t B : ℝ} (ht : 0 ≤ t) (htB : 1 ≤ t ^ 2 * B) (hB : 0 ≤ B) (htθ : t ≤ |θ|) :
+      1 ≤ θ ^ 2 * B := by
+    have : t ^ 2 ≤ θ ^ 2 := by simpa using pow_le_pow_left₀ ht htθ 2
+    nlinarith
+  rcases le_or_gt t₁ |θ| with h₁ | h₁
+  · rcases le_total t₂ |θ| with h₂ | h₂
+    · refine (norm_mul_le_of_norm_le_div_sqrt hB₁ hB₂ (hu₂ h₁) (hv₂ h₂)).trans ?_
+      have hδg : 0 ≤ δ * g := by
+        simpa using (le_div_iff₀ (by positivity : 0 < √B₁)).mp ((norm_nonneg u).trans (hu₂ h₁))
+      apply div_le_div_of_nonneg_right _ (Real.sqrt_nonneg _)
+      calc δ * g * (2 * (δ * h)) ≤ δ * g * (2 * (1 * h)) := by gcongr
+        _ = 2 * δ * (g * h) := by ring
+    · refine (norm_mul_le_of_norm_le_exp (zero_le_one.trans hB₂)
+        (hsq ht₁ htB₁ (by linarith) h₁) (hu₂ h₁) (hv₁ h₂)).trans_eq ?_
+      ring
+  · have h₂ := (min_le_iff.mp hθ).resolve_left h₁.not_ge
+    -- In the opposite ring, op v * op u has the same norm as u * v by definition.
+    rw [add_comm B₁]
+    refine (norm_mul_le_of_norm_le_exp (u := MulOpposite.op v) (v := MulOpposite.op u)
+      (zero_le_one.trans hB₁) (hsq ht₂ htB₂ (by linarith) h₂) (hv₂ h₂) (hu₁ h₁.le)).trans_eq ?_
+    ring
 
 /-- Completing the square for the complex Gaussian (`δ ≠ 0`). -/
 theorem exp_mul_sq_add_mul {δ : ℂ} (hδ : δ ≠ 0) (ω z : ℂ) :
