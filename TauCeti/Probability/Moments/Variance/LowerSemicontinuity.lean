@@ -24,9 +24,9 @@ is the extended variance. No convergence of the means is assumed, and the varian
   variables may live on different probability spaces.
 * `ProbabilityTheory.evariance_le_liminf_of_ae_tendsto`: the same for almost everywhere convergence
   on one probability space, along a countably generated filter.
-* `ProbabilityTheory.memLp_two_and_variance_le_of_ae_tendsto`: if moreover the variables `X i` are
-  square-integrable with variance at most `v i`, and `v i` converges to `V` along a nontrivial
-  filter, then the limit is square-integrable with variance at most `V`.
+* `ProbabilityTheory.memLp_two_and_variance_le_of_ae_tendsto`: if moreover the variables `X i`
+  are square-integrable with variance at most `v i` for arbitrarily large `i`, and `v i` converges
+  to `V`, then the limit is square-integrable with variance at most `V`.
 
 ## References
 
@@ -41,15 +41,6 @@ open Filter MeasureTheory
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory
-
-/-- Twice the extended variance of `Y` is the integral of `(x - y) ^ 2` under the product of two
-copies of the law of `Y`. -/
-private theorem lintegral_ofReal_sub_sq_prod_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
-    ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ^ 2) ∂(μ.map Y).prod (μ.map Y) = 2 * evariance Y μ := by
-  have := (Measure.isProbabilityMeasure_map_iff hY).2 ‹_›
-  exact aestronglyMeasurable_id.lintegral_ofReal_sub_sq_prod.trans
-    (congrArg _ (evariance_map aemeasurable_id hY))
 
 /-- **The extended variance is lower semicontinuous under convergence in distribution.** The random
 variables may live on different probability spaces, their variances may be infinite, and their means
@@ -66,8 +57,8 @@ theorem _root_.MeasureTheory.TendstoInDistribution.evariance_le_liminf {ι Ω' :
   have hle := TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure hcont.lowerSemicontinuous
     ((ProbabilityMeasure.continuous_prod.tendsto _).comp (h.tendsto.prodMk_nhds h.tendsto))
   simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_prod,
-    Measure.coe_toProbabilityMeasure, lintegral_ofReal_sub_sq_prod_map h.aemeasurable_limit,
-    fun i ↦ lintegral_ofReal_sub_sq_prod_map (h.forall_aemeasurable i)] at hle
+    Measure.coe_toProbabilityMeasure, h.aemeasurable_limit.lintegral_ofReal_sub_sq_prod_map,
+    fun i ↦ (h.forall_aemeasurable i).lintegral_ofReal_sub_sq_prod_map] at hle
   rw [ENNReal.liminf_const_mul_of_ne_top ENNReal.ofNat_ne_top] at hle
   exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 hle
 
@@ -86,14 +77,14 @@ theorem evariance_le_liminf_of_ae_tendsto (hX : ∀ i, AEMeasurable (X i) μ)
       (aemeasurable_of_tendsto_metrizable_ae l hX hlim) hlim).evariance_le_liminf
 
 /-- **A variance bound passes to an almost everywhere limit.** On a probability space, let `X i`
-converge to `Z` almost everywhere along a nontrivial countably generated filter. If eventually `X i`
-is square-integrable with variance at most `v i`, and `v i` converges to `V`, then `Z` is
-square-integrable with variance at most `V`. -/
-theorem memLp_two_and_variance_le_of_ae_tendsto [l.NeBot] {v : ι → ℝ} {V : ℝ}
-    (hX : ∀ᶠ i in l, MemLp (X i) 2 μ ∧ Var[X i; μ] ≤ v i) (hv : Tendsto v l (𝓝 V))
+converge to `Z` almost everywhere along a countably generated filter, and let `v i` converge to `V`.
+If frequently `X i` is square-integrable with variance at most `v i`, then `Z` is square-integrable
+with variance at most `V`. -/
+theorem memLp_two_and_variance_le_of_ae_tendsto {v : ι → ℝ} {V : ℝ}
+    (hX : ∃ᶠ i in l, MemLp (X i) 2 μ ∧ Var[X i; μ] ≤ v i) (hv : Tendsto v l (𝓝 V))
     (hlim : ∀ᵐ ω ∂μ, Tendsto (fun i ↦ X i ω) l (𝓝 (Z ω))) :
     MemLp Z 2 μ ∧ Var[Z; μ] ≤ V := by
-  obtain ⟨x, hx, hXx⟩ := exists_seq_forall_of_frequently hX.frequently
+  obtain ⟨x, hx, hXx⟩ := exists_seq_forall_of_frequently hX
   have hlim' : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ X (x n) ω) atTop (𝓝 (Z ω)) :=
     hlim.mono fun ω hω ↦ hω.comp hx
   have hV : 0 ≤ V := ge_of_tendsto' (hv.comp hx) fun n ↦ (variance_nonneg _ _).trans (hXx n).2

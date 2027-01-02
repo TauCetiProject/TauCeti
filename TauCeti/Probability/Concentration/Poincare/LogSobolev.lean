@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.MeasureTheory.Integral.Dilation
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Poincaré and logarithmic Sobolev inequalities
@@ -164,13 +165,7 @@ theorem PoincareInequality.eq_zero_or_measure_univ_eq_one {μ : Measure E} {C : 
   have h1 := h (fun _ ↦ 1) contDiff_const (memLp_const 1) (by simp)
   have hv0 : variance (fun _ : E ↦ (1 : ℝ)) μ = 0 :=
     le_antisymm (by simpa using h1) (variance_nonneg _ _)
-  have hae1 := ae_eq_integral_of_variance_eq_zero (memLp_const 1) hv0
-  by_cases hμ0 : μ = 0
-  · exact Or.inl hμ0
-  · obtain ⟨_, hx⟩ := (ae_neBot.2 hμ0).nonempty_of_mem hae1
-    refine Or.inr ?_
-    have : μ.real Set.univ = 1 := by simpa [integral_const] using hx.symm
-    simpa [Measure.real, ENNReal.toReal_eq_one_iff] using this
+  exact (Measure.variance_const_eq_zero_iff one_ne_zero).1 hv0
 
 /-- Dilating a measure satisfying the Poincaré inequality with constant `C` by `a` gives a
 measure satisfying it with constant `a ^ 2 * C`. -/

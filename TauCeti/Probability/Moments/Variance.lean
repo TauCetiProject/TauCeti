@@ -74,6 +74,7 @@ deviation `√Var[X]`.
 * `MeasureTheory.AEStronglyMeasurable.lintegral_ofReal_sub_sq_prod`: for a real random variable `X`
   on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y)` is twice the extended variance of `X`,
   whether or not `X` is square-integrable.
+* `AEMeasurable.lintegral_ofReal_sub_sq_prod_map`: the same with two copies of the law of `X`.
 * `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
   as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
@@ -107,6 +108,8 @@ deviation `√Var[X]`.
   set `B` has variance at least `μ B · ∫ X² dμ` under a probability measure `μ`.
 * `MeasureTheory.Measure.variance_const`: the constant `c` has variance `c² m (1 - m)²` under a
   measure of total mass `m`.
+* `MeasureTheory.Measure.variance_const_eq_zero_iff`: a nonzero constant has variance `0` under a
+  finite measure exactly when the measure is zero or a probability measure.
 * `TauCeti.variance_ne_zero_iff_exists_ne`: on a finite probability space with measurable
   singletons, a function has nonzero variance exactly when it takes different values at two states
   of nonzero mass.
@@ -531,6 +534,14 @@ theorem _root_.MeasureTheory.Measure.variance_const {Ω : Type*} [MeasurableSpac
   simp only [integral_const, smul_eq_mul]
   ring
 
+/-- A nonzero constant has variance `0` under a finite measure exactly when the measure is zero or
+has total mass one. -/
+theorem _root_.MeasureTheory.Measure.variance_const_eq_zero_iff {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {c : ℝ} (hc : c ≠ 0) :
+    variance (fun _ : Ω => c) μ = 0 ↔ μ = 0 ∨ μ Set.univ = 1 := by
+  simp [hc, sub_eq_zero, eq_comm (a := (1 : ℝ)), Measure.real, ENNReal.toReal_eq_one_iff,
+    ENNReal.toReal_eq_zero_iff]
+
 /-- On a finite space with measurable singletons, a real function has nonzero variance under a
 probability measure, or the zero measure, exactly when it takes different values at two states of
 nonzero mass. -/
@@ -726,6 +737,15 @@ theorem evariance_map {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'
     evariance f (μ.map Y) = evariance (fun ω ↦ f (Y ω)) μ := by
   simp only [evariance]
   rw [lintegral_map' (by fun_prop) hY, integral_map hY hf.aestronglyMeasurable]
+
+/-- Twice the extended variance of `Y` is the integral of `(x - y) ^ 2` under the product of two
+copies of the law of `Y`. Both sides are `∞` when `Y` is not square-integrable. -/
+theorem _root_.AEMeasurable.lintegral_ofReal_sub_sq_prod_map {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
+    ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ^ 2) ∂(μ.map Y).prod (μ.map Y) = 2 * evariance Y μ := by
+  have := (Measure.isProbabilityMeasure_map_iff hY).2 ‹_›
+  exact aestronglyMeasurable_id.lintegral_ofReal_sub_sq_prod.trans
+    (congrArg _ (evariance_map aemeasurable_id hY))
 
 end ProbabilityTheory
 
