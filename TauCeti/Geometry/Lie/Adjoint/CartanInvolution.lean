@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.Adjoint.LieMap
 public import TauCeti.Geometry.Lie.Exponential.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.Conjugacy
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Hyperbolic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Normalizer
 import TauCeti.Geometry.Lie.Adjoint.AdjointGroup
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
@@ -39,6 +40,10 @@ lies in `W(Σ)` (`LieEquiv.IsCartanInvolution.mem_closure_of_mem_adjointFixedSub
 connected `G` the group of restrictions to `𝔞` of the `Ad g` commuting with `θ` and preserving `𝔞`
 is exactly `W(Σ)`.
 
+Call `X ∈ 𝔤` hyperbolic if `ad X` is diagonalizable over `ℝ`. For connected `G`, every hyperbolic
+element is conjugate under `Ad` to exactly one element of a given closed chamber of `𝔞`, so the
+closed chamber parametrizes the hyperbolic adjoint orbits of `G`.
+
 For an automorphism `σ` of `G`, the `-1`-eigenspace `𝔭 = ker (dσ + 1)` of its differential is stable
 under `Ad k` for every `k` with `σ k = k`.
 
@@ -51,12 +56,16 @@ under `Ad k` for every `k` with `σ k = k`.
   commuting with `θ`.
 * `LieEquiv.IsCartanInvolution.exists_Ad_apply_eq_iff_mem_closure`: for connected `G`, a linear
   automorphism of `𝔞` is the restriction of such an `Ad g` exactly when it lies in `W(Σ)`.
+* `LieEquiv.IsCartanInvolution.existsUnique_nonneg_exists_Ad_apply_eq`: for connected `G`, the
+  adjoint orbit of a hyperbolic element meets the closed chamber in exactly one point.
 * `ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv`: `Ad k` preserves `ker (dσ + 1)` when `σ k = k`.
 
 ## References
 
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI, Corollary 6.19 and
   Theorem 6.57.
+* B. Kostant, *On convexity, the Weyl group and the Iwasawa decomposition*, Ann. Sci. École Norm.
+  Sup. 6 (1973), §2, for hyperbolic elements.
 -/
 
 public section
@@ -122,6 +131,24 @@ theorem LieEquiv.IsCartanInvolution.exists_Ad_apply_eq_iff_mem_closure [Connecte
   refine hθ.mem_closure_of_mem_adjointFixedSubgroup h𝔞 ?_ hgw
   rw [LieEquiv.mem_adjointFixedSubgroup, ← TauCeti.Lie.range_Ad_eq_adjointGroup]
   exact ⟨⟨g, rfl⟩, LieEquiv.ext fun Y ↦ by simp [LieEquiv.conj_apply, hθg]⟩
+
+omit [BoundarylessManifold I G] [T2Space G] in
+/-- **The adjoint orbit of a hyperbolic element meets the closed chamber exactly once.** Let `G` be
+a connected Lie group, `θ` a Cartan involution of its Lie algebra, `𝔞` a maximal abelian subspace of
+the `-1`-eigenspace of `θ`, and `H₀ ∈ 𝔞` a point on which no restricted root vanishes. If `ad X` is
+diagonalizable over `ℝ`, then `X` is conjugate under `Ad` to exactly one `Y ∈ 𝔞` on which every
+restricted root positive at `H₀` is nonnegative. -/
+theorem LieEquiv.IsCartanInvolution.existsUnique_nonneg_exists_Ad_apply_eq [PreconnectedSpace G]
+    {θ : LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I G}
+    (hθ : θ.IsCartanInvolution) {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {H₀ : 𝔞} (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0)
+    {X : LeftInvariantDerivation I G}
+    (hX : ⨆ c : ℝ, (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X).eigenspace c = ⊤) :
+    ∃! Y : 𝔞, (∀ μ ∈ 𝔞.restrictedRoots, 0 < μ H₀ → 0 ≤ μ Y) ∧
+      ∃ g : G, TauCeti.Lie.Ad (I := I) g X = Y := by
+  have := hθ.finiteDimensional
+  simpa [← TauCeti.Lie.range_Ad_eq_adjointGroup] using
+    hθ.existsUnique_nonneg_exists_mem_adjointGroup_apply_eq h𝔞 hH₀ hX
 
 omit [BoundarylessManifold I G] [T2Space G] in
 /-- If `σ k = k`, then `Ad k` preserves the `-1`-eigenspace `𝔭 = ker (dσ + 1)`. -/

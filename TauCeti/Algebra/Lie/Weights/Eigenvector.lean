@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -67,6 +68,9 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd_intCast`: the same for integral eigenvalues in an
   additive subsemigroup.
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
+* `TauCeti.lie_mem_iSup_lt_eigenspace_toEnd`: a sum of `ad h`-eigenvectors of nonnegative
+  eigenvalue preserves the sum of the eigenspaces of `h` in a Lie module with eigenvalue greater
+  than a given `c`.
 * `LieEquiv.apply_mem_iInf_eigenspace_of_symm_apply`: an automorphism whose inverse acts on the
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
@@ -161,6 +165,21 @@ theorem _root_.LieAlgebra.lie_mem_nonnegEigenspaces_ad [PartialOrder R] [IsOrder
     exact ((Equiv.funUnique Unit R).iSup_congr fun _ ↦ rfl).symm
   rw [e] at hx hy ⊢
   exact lie_mem_biSup_iInf_eigenspace_toEnd hx hy
+
+/-- **Nonnegative eigenvalues preserve a lower bound on the eigenvalues.** If `x` is a sum of
+eigenvectors of `ad h` of nonnegative eigenvalue and `m`, in a Lie module, is a sum of eigenvectors
+of `h` of eigenvalue greater than `c`, then so is `⁅x, m⁆`. -/
+theorem lie_mem_iSup_lt_eigenspace_toEnd [Preorder R] [AddRightMono R] {h x : L} {m : M} {c : R}
+    (hx : x ∈ (ad R L h).nonnegEigenspaces)
+    (hm : m ∈ ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d) :
+    ⁅x, m⁆ ∈ ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d := by
+  rw [Module.End.nonnegEigenspaces_def, iSup_subtype'] at hx
+  rw [iSup_subtype'] at hm
+  exact lie_mem_of_mem_iSup (fun a : {a : R // 0 ≤ a} ↦ (ad R L h).eigenspace a)
+    (fun d : {d : R // c < d} ↦ (toEnd R L M h).eigenspace d) _ (fun a d y hy v hv ↦
+      Submodule.mem_iSup_of_mem (a + d : R) <|
+        Submodule.mem_iSup_of_mem (lt_add_of_nonneg_of_lt a.property d.property)
+          (by simpa using lie_mem_eigenspace_toEnd_add hy hv)) hx hm
 
 /-- For an additive subsemigroup `S` of integral eigenvalue families, the bracket carries the sum of
 the simultaneous eigenspaces of the `ad Hᵢ` with eigenvalues in `S`, applied to the sum of the

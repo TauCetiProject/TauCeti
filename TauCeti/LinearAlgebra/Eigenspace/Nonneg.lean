@@ -35,6 +35,9 @@ algebra acting diagonalizably with real eigenvalues, these are the parabolic sub
   two sums together span the sum of all the eigenspaces
   (`Module.End.nonnegEigenspaces_sup_nonnegEigenspaces_neg`), the whole space when `f` is
   diagonalizable.
+* `f` carries the sum into the sum of the eigenspaces of positive eigenvalue
+  (`Module.End.apply_mem_iSup_pos_eigenspace`): `ad Y` carries the parabolic subalgebra of `Y` into
+  its nilradical.
 * On a subspace `p` stable under `f`, in finite dimension, the part of the sum lying in `p` is the
   sum for the restriction of `f` to `p` (`Submodule.inf_nonnegEigenspaces`). For `ad Y` this
   computes the sum on a Lie subalgebra of matrices containing `Y`.
@@ -99,6 +102,26 @@ theorem ker_le_nonnegEigenspaces {R M : Type*} [CommRing R] [Preorder R] [AddCom
     [Module R M] (f : End R M) : LinearMap.ker f ≤ f.nonnegEigenspaces :=
   (eigenspace_zero f).symm.trans_le (eigenspace_le_nonnegEigenspaces f le_rfl)
 
+/-- The sum of the eigenspaces of `f` with positive eigenvalue lies in the sum of those with
+non-negative eigenvalue. -/
+theorem iSup_pos_eigenspace_le_nonnegEigenspaces {R M : Type*} [CommRing R] [Preorder R]
+    [AddCommGroup M] [Module R M] (f : End R M) :
+    ⨆ (μ : R) (_ : 0 < μ), f.eigenspace μ ≤ f.nonnegEigenspaces :=
+  iSup₂_le fun _ hμ ↦ eigenspace_le_nonnegEigenspaces f hμ.le
+
+/-- An endomorphism `f` carries the sum of its eigenspaces with non-negative eigenvalue into the sum
+of its eigenspaces with positive eigenvalue. -/
+theorem apply_mem_iSup_pos_eigenspace {R M : Type*} [CommRing R] [PartialOrder R] [AddCommGroup M]
+    [Module R M] {f : End R M} {x : M} (hx : x ∈ f.nonnegEigenspaces) :
+    f x ∈ ⨆ (μ : R) (_ : 0 < μ), f.eigenspace μ := by
+  rw [← Submodule.mem_comap]
+  refine nonnegEigenspaces_le_iff.mpr (fun μ hμ y hy ↦ ?_) hx
+  rw [Submodule.mem_comap, mem_eigenspace_iff.mp hy]
+  -- `f` kills the eigenspace of eigenvalue `0`.
+  rcases hμ.eq_or_lt with rfl | hμ
+  · simp
+  · exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ hy))
+
 section PartialOrder
 
 variable {R M : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [AddCommGroup M]
@@ -127,7 +150,7 @@ theorem nonnegEigenspaces_inf_nonnegEigenspaces_neg [IsDomain R] [IsTorsionFree 
       (iSup₂_le fun μ hμ ↦ hμ.eq_or_lt.elim (fun h ↦ h ▸ le_sup_left)
         fun h ↦ le_sup_of_le_right (le_iSup₂_of_le μ h le_rfl))
       (sup_le (eigenspace_le_nonnegEigenspaces f le_rfl)
-        (iSup₂_le fun μ hμ ↦ eigenspace_le_nonnegEigenspaces f (le_of_lt hμ)))
+        (iSup_pos_eigenspace_le_nonnegEigenspaces f))
   have hdisj := f.eigenspaces_iSupIndep.disjoint_biSup_biSup
     (Set.Iic_disjoint_Ioi (le_refl (0 : R))).symm
   simp only [Set.mem_Ioi, Set.mem_Iic] at hdisj

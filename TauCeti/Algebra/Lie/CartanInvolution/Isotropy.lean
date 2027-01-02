@@ -21,7 +21,7 @@ symmetric space `G ⧸ K` at its base point.
 Every `𝔨`-stable subspace `V` of `𝔭` is cut out of `𝔭` by an ideal of `L`, namely `V + [V, V]`.
 Indeed, let `W` be the Killing-orthogonal complement of `V` in `𝔭`. For `v ∈ V`, `w ∈ W` and
 `z ∈ 𝔨` we have `B([z, v], w) = 0` because `[z, v] ∈ V`, so `[v, w] = 0` by
-`LieEquiv.IsCartanInvolution.lie_eq_zero_of_forall_killingForm_lie_eq_zero`. So `[V, W] = 0`, and
+`LieEquiv.IsCartanInvolution.lie_eq_zero_of_killingForm_lie_lie_eq_zero`. So `[V, W] = 0`, and
 the Jacobi identity shows that `V + [V, V]` is stable under `𝔨`, `V` and `W`, which together span
 `L`. Since `[V, V] ⊆ 𝔨`, this ideal meets `𝔭` in `V`.
 
@@ -80,8 +80,9 @@ theorem exists_lieIdeal_inf_cartanP_eq (hθ : θ.IsCartanInvolution) {V : Submod
     Submodule.apply_mem_map₂ _ hx hy
   -- `[V, W] = 0`, since `B([z, v], w) = 0` for `z ∈ 𝔨`, `v ∈ V` and `w ∈ W`
   have hWV {v w : L} (hv : v ∈ V) (hw : w ∈ W) : ⁅w, v⁆ = 0 := by
-    rw [← lie_skew, hθ.lie_eq_zero_of_forall_killingForm_lie_eq_zero (hV hv) hw.2
-      fun z hz ↦ (LinearMap.BilinForm.mem_orthogonal_iff.1 hw.1) _ (hVk z hz v hv), neg_zero]
+    rw [← lie_skew, hθ.lie_eq_zero_of_killingForm_lie_lie_eq_zero (hV hv) hw.2 <|
+      (LinearMap.BilinForm.mem_orthogonal_iff.1 hw.1) _ <|
+        hVk _ (lie_mem_fixedSubalgebra_of_mem_cartanP (hV hv) hw.2) v hv, neg_zero]
   -- `ad x` preserves `V + [V, V]` as soon as it maps `V` and `[V, V]` into it
   have hstab {x : L} (hV' : ∀ y ∈ V, ⁅x, y⁆ ∈ V ⊔ S) (hS' : ∀ a ∈ V, ∀ b ∈ V, ⁅x, ⁅a, b⁆⁆ ∈ V ⊔ S)
       {y : L} (hy : y ∈ V ⊔ S) : ⁅x, y⁆ ∈ V ⊔ S :=
