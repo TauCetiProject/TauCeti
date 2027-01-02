@@ -20,8 +20,9 @@ Let `B` be a positive definite bilinear form on a Jordan algebra over a linearly
 Every nonnegative `c` satisfying `B (x * y) (x * y) ≤ c ^ 2 * B y y` for all `y` bounds the
 absolute values of the eigenvalues of `x` (`QuadraticMap.PosDef.abs_le_of_mem_spectralEigenvalues`).
 
-For an associative form with nonnegative diagonal, a bound on the absolute values of the
-coefficients of `x` in a complete system implies the quadratic inequality
+Over a linearly ordered commutative ring with invertible `2`, a bound on the absolute values
+of the coefficients of `x` in a complete system implies the quadratic inequality for every
+associative bilinear form with nonnegative diagonal
 (`TauCeti.Jordan.IsCompleteSystem.associativeForm_mul_mul_le`).
 
 For a positive definite associative form in finite dimension over a real closed field and
@@ -39,18 +40,11 @@ public section
 
 namespace TauCeti.Jordan
 
-variable {K J : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+section CompleteSystem
+
+variable {K J : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [Invertible (2 : K)]
   [NonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
   {B : LinearMap.BilinForm K J}
-
-/-- For a positive definite bilinear form, every nonnegative `c` satisfying
-`B (x * y) (x * y) ≤ c ^ 2 * B y y` for all `y` bounds every eigenvalue of `x` in absolute value. -/
-theorem _root_.QuadraticMap.PosDef.abs_le_of_mem_spectralEigenvalues
-    (hpos : B.toQuadraticMap.PosDef) {x : J} {c : K} (hc : 0 ≤ c)
-    (h : ∀ y, B (x * y) (x * y) ≤ c ^ 2 * B y y) {μ : K} (hμ : μ ∈ spectralEigenvalues K x) :
-    |μ| ≤ c := by
-  refine hpos.abs_le_of_hasEigenvalue hc ?_ (hasEigenvalue_mulLeft_of_mem_spectralEigenvalues hμ)
-  simpa only [LinearMap.mulLeft_apply, LinearMap.BilinMap.toQuadraticMap_apply] using h
 
 /-- If the coefficients of `x` in a complete system have absolute value at most `c`, then
 left multiplication by `x` satisfies the quadratic bound for every associative bilinear form
@@ -60,17 +54,18 @@ theorem IsCompleteSystem.associativeForm_mul_mul_le {ι : Type*} [Fintype ι] {p
     {x : J} {a : ι → K} (hx : x = ∑ i, a i • p i) {c : K} (ha : ∀ i, |a i| ≤ c) (y : J) :
     B (x * y) (x * y) ≤ c ^ 2 * B y y := by
   classical
-  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   -- On each Peirce block `x` acts by the mean of two eigenvalues.
   have hl (s : Sym2 ι) :
       ∃ l : K, |l| ≤ c ∧ ∀ z ∈ peirceBlock K p s, x * z = l • z := by
     induction s using Sym2.ind with
     | _ i j =>
       refine ⟨(a i + a j) * ⅟2, ?_, fun z hz ↦ hx ▸ sum_smul_mul_of_mem_peirceBlock hp a hz⟩
-      have := abs_le.1 (ha i)
-      have := abs_le.1 (ha j)
-      rw [invOf_eq_inv, ← div_eq_mul_inv, abs_le]
-      constructor <;> linarith
+      have h₂ : 0 ≤ ⅟(2 : K) := invOf_nonneg.mpr zero_le_two
+      rw [abs_mul, abs_of_nonneg h₂]
+      calc
+        _ ≤ (c + c) * ⅟2 :=
+          mul_le_mul_of_nonneg_right ((abs_add_le _ _).trans (add_le_add (ha i) (ha j))) h₂
+        _ = c := by simp [add_mul, ← mul_add, invOf_two_add_invOf_two]
   choose l hlc hl using hl
   obtain ⟨z, rfl⟩ : ∃ z : ∀ s, peirceBlock K p s, ∑ s, (z s : J) = y := by
     have hy : y ∈ ⨆ s ∈ Finset.univ, peirceBlock K p s := by
@@ -84,10 +79,24 @@ theorem IsCompleteSystem.associativeForm_mul_mul_le {ι : Type*} [Fintype ι] {p
     simp [sq, mul_assoc]
   have h1 := hsum 1
   simp only [Pi.one_apply, one_smul, one_pow, one_mul] at h1
-  rw [Finset.mul_sum, Finset.sum_congr rfl fun s _ ↦ hl s _ (z s).property, hsum, h1,
-    Finset.mul_sum]
+  simp only [Finset.mul_sum, fun s ↦ hl s _ (z s).property, hsum, h1]
   exact Finset.sum_le_sum fun s _ ↦
     mul_le_mul_of_nonneg_right (sq_le_sq.2 ((hlc s).trans (le_abs_self c))) (hnonneg.nonneg (z s))
+
+end CompleteSystem
+
+variable {K J : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [NonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
+  {B : LinearMap.BilinForm K J}
+
+/-- For a positive definite bilinear form, every nonnegative `c` satisfying
+`B (x * y) (x * y) ≤ c ^ 2 * B y y` for all `y` bounds every eigenvalue of `x` in absolute value. -/
+theorem _root_.QuadraticMap.PosDef.abs_le_of_mem_spectralEigenvalues
+    (hpos : B.toQuadraticMap.PosDef) {x : J} {c : K} (hc : 0 ≤ c)
+    (h : ∀ y, B (x * y) (x * y) ≤ c ^ 2 * B y y) {μ : K} (hμ : μ ∈ spectralEigenvalues K x) :
+    |μ| ≤ c := by
+  refine hpos.abs_le_of_hasEigenvalue hc ?_ (hasEigenvalue_mulLeft_of_mem_spectralEigenvalues hμ)
+  simpa only [LinearMap.mulLeft_apply, LinearMap.BilinMap.toQuadraticMap_apply] using h
 
 attribute [local instance] IsScalarTower.of_commMagma in
 /-- In a finite-dimensional Jordan algebra over a real closed field with a positive definite
