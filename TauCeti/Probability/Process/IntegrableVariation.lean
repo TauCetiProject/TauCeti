@@ -48,12 +48,13 @@ finite constants, up to random variables with finite integrals
 
 ## Main statements
 
-* `TauCeti.HasIntegrableVariation.integrable_sub`: the increments of a process of integrable
-  variation are integrable, between times at which its values are a.e. strongly measurable.
+* `TauCeti.HasIntegrableVariation.integrable_sub`: an increment of a process of integrable
+  variation is integrable if it is a.e. strongly measurable.
 * `TauCeti.HasIntegrableVariation.variationProcess`: the variation process of a process of
   integrable variation has integrable variation.
-* `TauCeti.HasIntegrableVariation.ae_boundedVariationOn`: almost every path of a process of
-  integrable variation with a.e. strongly measurable values has finite total variation.
+* `TauCeti.HasIntegrableVariation.ae_boundedVariationOn`: if the order topology of the time index is
+  second-countable, almost every path of a process of integrable variation with a.e. strongly
+  measurable values has finite total variation.
 * `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
   variation.
 * `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite
@@ -185,8 +186,8 @@ protected theorem HasIntegrableVariation.variationProcess [OrderTopology ι] [Ps
     (hX.hasFiniteVariation.locallyBoundedVariationOn ω).eVariationOn_variationProcess a).trans_lt
       hX.lintegral_eVariationOn_lt_top⟩
 
-/-- Almost every path of a process of integrable variation with a.e. strongly measurable values has
-finite total variation. -/
+/-- On a time index with a second-countable order topology, almost every path of a process of
+integrable variation with a.e. strongly measurable values has finite total variation. -/
 theorem HasIntegrableVariation.ae_boundedVariationOn [OrderTopology ι] [SecondCountableTopology ι]
     [PseudoEMetricSpace E] {X : ι → Ω → E} (hX : HasIntegrableVariation X P)
     (hXm : ∀ t, AEStronglyMeasurable (X t) P) : ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) univ :=
@@ -460,14 +461,15 @@ end ContinuousLinearMap
 
 section Integrable
 
-variable [NormedAddCommGroup E] {X : ι → Ω → E}
+section Seminormed
 
-/-- The increments of a process of integrable variation are integrable, between times at which its
-values are almost everywhere strongly measurable. The values themselves need not be integrable. -/
+variable [SeminormedAddCommGroup E] {X : ι → Ω → E}
+
+/-- An increment of a process of integrable variation is integrable if it is almost everywhere
+strongly measurable. The values themselves need be neither measurable nor integrable. -/
 theorem HasIntegrableVariation.integrable_sub (hX : HasIntegrableVariation X P) {s t : ι}
-    (hs : AEStronglyMeasurable (X s) P) (ht : AEStronglyMeasurable (X t) P) :
-    Integrable (X t - X s) P := by
-  refine ⟨ht.sub hs, (lintegral_mono fun ω ↦ ?_).trans_lt hX.lintegral_eVariationOn_lt_top⟩
+    (h : AEStronglyMeasurable (X t - X s) P) : Integrable (X t - X s) P := by
+  refine ⟨h, (lintegral_mono fun ω ↦ ?_).trans_lt hX.lintegral_eVariationOn_lt_top⟩
   rw [Pi.sub_apply, ← eDist_eq_eNorm_sub]
   exact eVariationOn.edist_le (X · ω) (mem_univ t) (mem_univ s)
 
@@ -475,7 +477,12 @@ theorem HasIntegrableVariation.integrable_sub (hX : HasIntegrableVariation X P) 
 every time `t` at which it is almost everywhere strongly measurable. -/
 theorem HasIntegrableVariation.integrable (hX : HasIntegrableVariation X P) {s t : ι}
     (hs : Integrable (X s) P) (ht : AEStronglyMeasurable (X t) P) : Integrable (X t) P := by
-  simpa only [sub_add_cancel] using (hX.integrable_sub hs.aestronglyMeasurable ht).add hs
+  simpa only [sub_add_cancel] using
+    (hX.integrable_sub (ht.sub hs.aestronglyMeasurable)).add hs
+
+end Seminormed
+
+variable [NormedAddCommGroup E] {X : ι → Ω → E}
 
 namespace HasLocallyIntegrableVariation
 

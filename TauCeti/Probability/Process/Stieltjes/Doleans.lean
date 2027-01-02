@@ -233,8 +233,9 @@ theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [Normed
   rw [doleansMeasureOfMono] at hf ⊢
   simp only [integral_swapCompProd hf, stieltjesKernelOfMono_apply hA]
 
-/-- If `P` is s-finite, the integral over a measurable rectangle of a function which is integrable
-on it for the Doléans measure is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
+/-- If `P` is s-finite and the Stieltjes measures of the paths of `A` depend measurably on `ω`, the
+integral over a measurable rectangle of a function which is integrable on it for the Doléans measure
+is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
 theorem setIntegral_doleansMeasureOfMono_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ι × Ω → E} {s : Set ι} {F : Set Ω} (hs : MeasurableSet s) (hF : MeasurableSet F)
     (hf : IntegrableOn f (s ×ˢ F) (P.doleansMeasureOfMono A)) :

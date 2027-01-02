@@ -45,9 +45,10 @@ variation does not introduce future information, for the raw filtration:
   at `⊥`, on an index with a least element (`MeasureTheory.StronglyAdapted.variationProcess`).
 
 This right continuity is required for every path; an arbitrary modification on a null set need not
-remain adapted to an incomplete filtration. Without a filtration, `variationProcess X a t` is
-measurable for all `a` and `t` if the values of `X` between `a` and `t` are strongly measurable and
-the paths are right-continuous there (`TauCeti.measurable_variationProcess`).
+remain adapted to an incomplete filtration. Without a filtration, but still with a second-countable
+order topology on the time index, `variationProcess X a t` is measurable for all `a` and `t` if the
+values of `X` between `a` and `t` are strongly measurable and the paths are right-continuous there
+(`TauCeti.measurable_variationProcess`).
 
 A real process `A` on an index with a least element has a positive and a negative variation process,
 `TauCeti.posVariationProcess A = (Var(A) + (A - A_⊥)) / 2` and
@@ -575,9 +576,10 @@ end MeasureTheory.IsStronglyPredictable
 
 namespace TauCeti
 
-/-- The variation process from any starting time `a` is measurable at every time `t`, before or
-after `a`, when the values of the process at the times between `a` and `t` are strongly measurable
-and its paths are right-continuous on this interval. The variation may be infinite. -/
+/-- On a time index with a second-countable order topology, the variation process from any starting
+time `a` is measurable at every time `t`, before or after `a`, when the values of the process at the
+times between `a` and `t` are strongly measurable and its paths are right-continuous on this
+interval. The variation may be infinite. -/
 theorem measurable_variationProcess {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace Ω] [PseudoEMetricSpace E]
     {X : ι → Ω → E} {a t : ι} (hX : ∀ s ∈ uIcc a t, StronglyMeasurable (X s))

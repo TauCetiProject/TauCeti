@@ -28,9 +28,9 @@ and `f b`.
 
 For every real function `f`, the total mass of the Stieltjes measure `stieltjesMeasureOfMono f` is
 at most the total variation of `f`, with equality if `f` is monotone and right-continuous and closed
-intervals are compact. Consequently, integrating an a.e. strongly measurable function bounded by `1`
-almost everywhere against this measure gives a function of `t`, the integral over `(a, t]`, whose
-total variation is at most that of `f`.
+intervals are compact. Consequently, if a function `g` is a.e. strongly measurable and bounded by
+`1` almost everywhere on `(a, ∞)` for this measure, then the total variation of the integral of `g`
+over `(a, t]`, as a function of `t`, is at most that of `f`.
 
 ## Main statements
 
@@ -40,7 +40,7 @@ total variation is at most that of `f`.
   a monotone right-continuous function is its total variation, finite or not.
 * `TauCeti.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le`: the total variation of
   `t ↦ ∫ s in Ioc a t, g s ∂df` is at most that of `f`, if `g` is a.e. strongly measurable and
-  `‖g‖ ≤ 1` almost everywhere.
+  `‖g‖ ≤ 1` almost everywhere after `a`.
 * `LocallyBoundedVariationOn.stieltjesMeasureOfMono_variationOnFromTo_Ioc`: the mass of `(a, b]`
   is `ENNReal.ofReal (|f| b - |f| a)`, that is `|f| b - |f| a` if `a ≤ b` and `0` otherwise.
 * `LocallyBoundedVariationOn.edist_le_stieltjesMeasureOfMono_variationOnFromTo`: for `a ≤ b`,
@@ -73,19 +73,22 @@ theorem stieltjesMeasureOfMono_univ_le_eVariationOn (f : R → ℝ) :
 
 /-- Integrating a function bounded by `1` almost everywhere against the Stieltjes measure of a
 function `f` does not increase the total variation: that of `t ↦ ∫ s in Ioc a t, g s ∂df` is at most
-that of `f`, if `g` is a.e. strongly measurable. Both may be infinite. This holds for every `f`,
-since the Stieltjes measure is `0` unless `f` is monotone and right-continuous. -/
+that of `f`, if `g` is a.e. strongly measurable. Both may be infinite. Only the values of `g` after
+`a` matter: the two assumptions on `g` are made for the restriction of `df` to `(a, ∞)`. This holds
+for every `f`, since the Stieltjes measure is `0` unless `f` is monotone and right-continuous. -/
 theorem eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (f : R → ℝ) {g : R → E}
-    (hg : AEStronglyMeasurable g (stieltjesMeasureOfMono f))
-    (hg_le : ∀ᵐ s ∂stieltjesMeasureOfMono f, ‖g s‖ ≤ 1) (a : R) :
+    [NormedSpace ℝ E] (f : R → ℝ) {g : R → E} (a : R)
+    (hg : AEStronglyMeasurable g ((stieltjesMeasureOfMono f).restrict (Ioi a)))
+    (hg_le : ∀ᵐ s ∂(stieltjesMeasureOfMono f).restrict (Ioi a), ‖g s‖ ≤ 1) :
     eVariationOn (fun t ↦ ∫ s in Ioc a t, g s ∂stieltjesMeasureOfMono f) univ
       ≤ eVariationOn f univ := by
-  refine (eVariationOn_integral_Ioc_le_lintegral fun _ ↦ hg.restrict).trans ?_
+  refine (eVariationOn_integral_Ioc_le_lintegral
+    fun _ ↦ hg.mono_set Ioc_subset_Ioi_self).trans ?_
   refine le_trans ?_ (stieltjesMeasureOfMono_univ_le_eVariationOn f)
   rw [← lintegral_one]
-  refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono_ae (hg_le.mono fun s hs ↦ ?_))
-  rwa [← ofReal_norm, ENNReal.ofReal_le_one]
+  refine (lintegral_mono_ae (g := 1) (hg_le.mono fun s hs ↦ ?_)).trans
+    (setLIntegral_le_lintegral _ _)
+  rwa [Pi.one_apply, ← ofReal_norm, ENNReal.ofReal_le_one]
 
 end TauCeti
 
