@@ -40,6 +40,7 @@ value at zero.
 
 ## Main results
 
+* `Polynomial.hasDerivAt_eval_one_sub_div_two` differentiates `z ↦ p.eval ((1 - z) / 2)`.
 * `Polynomial.exists_hasDerivAt_eval_sq` constructs this primitive with `deg p < m + 1`
   when `deg q < m`.
 

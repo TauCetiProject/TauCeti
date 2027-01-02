@@ -36,6 +36,7 @@ homogeneous equation vanishes.
 
 ## Main results
 
+* `TauCeti.map_shiftedLegendreW` transports the polynomial along ring homomorphisms.
 * `TauCeti.X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW`: the differential
   equation.
 * `TauCeti.legendreW_eq_eval_shiftedLegendreW`: `Wₙ(z)` is the value of `shiftedLegendreW K n` at
@@ -80,6 +81,12 @@ theorem shiftedLegendreW_def [DivisionRing K] (n : ℕ) :
   · simp
   · rw [coeff_eq_zero_of_natDegree_lt (by simpa using h), Int.cast_zero, mul_zero]
 
+/-- Mapping the coefficients of the shifted second-kind polynomial preserves the family. -/
+@[simp] theorem map_shiftedLegendreW {L : Type*} [DivisionRing K] [DivisionRing L]
+    (f : K →+* L) (n : ℕ) : (shiftedLegendreW K n).map f = shiftedLegendreW L n := by
+  ext s
+  simp [coeff_map]
+
 /-- The constant member of the family is one. -/
 @[simp] theorem shiftedLegendreW_zero (K : Type*) [DivisionRing K] : shiftedLegendreW K 0 = 1 := by
   simp [shiftedLegendreW_def, coeff_shiftedLegendre]
@@ -116,12 +123,9 @@ theorem X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW
         (1 - 2 * X) * derivative (shiftedLegendreW K n) +
         C (((n : K) + 1) * (n + 2)) * shiftedLegendreW K n =
       -derivative ((shiftedLegendre (n + 1)).map (Int.castRingHom K)) := by
-  have hw : (shiftedLegendreW ℚ n).map (Rat.castHom K) = shiftedLegendreW K n := by
-    ext s
-    simp [coeff_map]
   have hi : (Rat.castHom K).comp (Int.castRingHom ℚ) = Int.castRingHom K := by
     ext x; simp
-  simpa [← derivative_map, hw, Polynomial.map_map, hi] using
+  simpa [← derivative_map, Polynomial.map_map, hi] using
     congrArg (Polynomial.map (Rat.castHom K))
       (X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW_rat n)
 

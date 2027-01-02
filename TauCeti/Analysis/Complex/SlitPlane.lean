@@ -99,6 +99,8 @@ star-convex about every negative real, hence connected.
 
 ## Main declarations
 
+* `Complex.one_sub_two_mul_add_sq_mem_slitPlane`
+* `Complex.one_sub_and_add_ofReal_mem_slitPlane_iff`
 * `Complex.dense_slitPlane`
 * `Complex.ofReal_mul_ofReal_mem_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
@@ -1108,28 +1110,29 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
 
-/-- The radicand avoids the branch cut throughout the unit disk. -/
+open scoped ComplexConjugate in
+/-- For real `x` with `x² ≤ 1` and complex `‖t‖ < 1`, the Legendre generating function's
+radicand `1 - 2 x t + t²` lies in the slit plane. -/
 theorem one_sub_two_mul_add_sq_mem_slitPlane {x : ℝ} (hx : x ^ 2 ≤ 1) {t : ℂ}
     (ht : ‖t‖ < 1) :
     1 - 2 * x * t + t ^ 2 ∈ slitPlane := by
-  rw [mem_slitPlane_iff]
-  by_cases hi : (1 - 2 * x * t + t ^ 2).im = 0
-  swap
-  · exact Or.inr hi
-  left
-  simp only [pow_two, add_im, sub_im, mul_im, one_im, re_ofNat, im_ofNat, ofReal_im,
-    ofReal_re, mul_re] at hi
-  have he : (t.re - x) * t.im = 0 := by linear_combination hi / 2
-  simp only [pow_two, add_re, sub_re, mul_re, one_re, re_ofNat, im_ofNat, ofReal_im,
-    ofReal_re, mul_im]
-  rcases mul_eq_zero.mp he with h | h
-  · have hn := sq_norm_sub_sq_re t
-    rw [← sub_eq_zero.mp h]
-    nlinarith [norm_nonneg t]
-  · rcases eq_or_ne t.re x with he | he
-    · rw [← he]
-      nlinarith [sq_norm_sub_sq_re t, norm_nonneg t]
-    · nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr he)]
+  let w := (x : ℂ) + √(1 - x ^ 2) * I
+  have hw : ‖w‖ = 1 := by
+    dsimp [w]
+    rw [norm_add_mul_I, Real.sq_sqrt (sub_nonneg.mpr hx), add_sub_cancel, Real.sqrt_one]
+  have hw' : ‖conj w‖ = 1 := by simpa using hw
+  have h := TauCeti.mul_mem_slitPlane_of_re_pos (re_one_sub_conj_mul_pos hw ht)
+    (re_one_sub_conj_mul_pos hw' ht)
+  have he : (1 - conj w * t) * (1 - w * t) = 1 - 2 * x * t + t ^ 2 := by
+    have hsum : w + conj w = 2 * x := by
+      rw [add_conj]
+      simp [w]
+    have hprod : w * conj w = 1 := by
+      rw [mul_conj', hw]
+      simp
+    linear_combination t ^ 2 * hprod - t * hsum
+  rw [← he]
+  simpa only [starRingEnd_self_apply] using h
 
 /-- The real points of the doubly cut plane form the open interval `(-1, 1)`. -/
 theorem one_sub_and_add_ofReal_mem_slitPlane_iff {x : ℝ} :

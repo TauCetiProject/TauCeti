@@ -419,37 +419,6 @@ theorem half_add_sqrt_one_sub_re_pos (z : ℂ) : 0 < (1 / 2 + sqrt (1 - z) / 2).
   rw [h2]
   positivity
 
-/-- If the product of `√w + z` and `√w - z` has positive real part, then
-`z + √w` avoids the branch cut of the principal logarithm. -/
-theorem add_sqrt_mem_slitPlane_of_re_sub_sq_pos {z w : ℂ} (h : 0 < (w - z ^ 2).re) :
-    z + sqrt w ∈ slitPlane := by
-  set R := sqrt w
-  have hr : 0 ≤ R.re := sqrt_re_nonneg _
-  let u := z + R
-  have hp : 0 < (u * (2 * R - u)).re := by
-    have he : u * (2 * R - u) = w - z ^ 2 := by
-      dsimp [u, R]
-      linear_combination sq_sqrt w
-    rwa [he]
-  change u ∈ slitPlane
-  rw [mem_slitPlane_iff]
-  by_cases hi : u.im = 0
-  · left
-    simp only [mul_re, sub_re, re_ofNat, im_ofNat, hi, zero_mul] at hp
-    by_contra! hu
-    exact (mul_nonpos_of_nonpos_of_nonneg hu (by linarith : 0 ≤ 2 * R.re - u.re)).not_gt
-      (by linarith)
-  · exact Or.inr hi
-
-/-- The logarithm argument in the Legendre generating function avoids the cut for all
-complex parameters when the real argument lies strictly between `-1` and `1`. -/
-theorem sub_add_sqrt_one_sub_two_mul_add_sq_mem_slitPlane {x : ℝ} (hx : x ^ 2 < 1) (t : ℂ) :
-    x - t + sqrt (1 - 2 * x * t + t ^ 2) ∈ slitPlane := by
-  apply add_sqrt_mem_slitPlane_of_re_sub_sq_pos
-  rw [show 1 - 2 * x * t + t ^ 2 - (x - t) ^ 2 = 1 - (x : ℂ) ^ 2 by ring,
-    ← ofReal_pow, sub_re, one_re, ofReal_re]
-  exact sub_pos.mpr hx
-
 end Complex
 
 namespace Nat

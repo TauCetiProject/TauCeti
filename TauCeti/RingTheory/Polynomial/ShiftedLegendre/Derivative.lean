@@ -14,9 +14,9 @@ import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 # Derivatives of the shifted Legendre polynomials
 
 Mathlib's shifted Legendre polynomial `P*ₙ = shiftedLegendre n` has integer coefficients, and
-`Pₙ(x) = P*ₙ((1 - x)/2)` is the Legendre polynomial. This file proves over `ℤ` the relations between
-its coefficients, Legendre's differential equation, and the formulas for the derivative as a
-combination of the polynomials themselves.
+`Pₙ(x) = P*ₙ((1 - x)/2)` is the Legendre polynomial. We derive the coefficient
+relations and derivative formulas over `ℤ`, transport Legendre's equation to arbitrary rings,
+and prove uniqueness in bounded degree over commutative rings with `HasUniqueDiv`.
 
 ## Main results
 
@@ -27,6 +27,11 @@ combination of the polynomials themselves.
   `X (1 - X) p'' + (1 - 2X) p' + c p` for any polynomial `p`.
 * `TauCeti.X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre`: Legendre's equation
   `X (1 - X) P*ₙ'' + (1 - 2X) P*ₙ' + n (n + 1) P*ₙ = 0`.
+* `TauCeti.X_mul_one_sub_X_mul_derivative_derivative_map_shiftedLegendre` transports the
+  equation to any ring.
+* `Polynomial.eq_zero_of_natDegree_le_of_legendreEquation` shows that a solution of the
+  degree-`n + 1` equation vanishes if its degree is at most `n` and the coefficient ring is
+  commutative with `HasUniqueDiv`.
 * `TauCeti.derivative_shiftedLegendre_add_two`: `P*ₙ₊₂' = P*ₙ' - 2 (2n + 3) P*ₙ₊₁`.
 * `TauCeti.derivative_shiftedLegendre_eq_neg_sum`: `P*ₙ'` as a combination of the `P*ⱼ` with
   `j < n` and `n - j` odd.

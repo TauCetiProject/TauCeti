@@ -172,7 +172,7 @@ private theorem shiftedW_equation (n : ℕ) :
   · simp [shiftedW]
   · have h := TauCeti.X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW (K := ℂ) n
     rw [show ((n + 1 : ℕ) : ℂ) * ((n + 1 : ℕ) + 1) = (n + 1) * (n + 2) by push_cast; ring]
-    exact h
+    simpa only [shiftedW] using h
 
 /-- Bonnet's recurrence for the elementary functions `Pₙ(z) ½ log((1 + z)/(1 - z)) - Wₙ₋₁(z)`. -/
 private theorem logSolution_add_two (n : ℕ) (z : ℂ) :

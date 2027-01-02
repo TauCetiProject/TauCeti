@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers.Basic
 public import Mathlib.Analysis.Complex.SqrtDeriv
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Legendre.SchlafliLaplace
 import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers.Nat
+import TauCeti.RingTheory.Polynomial.ShiftedLegendre.GeneratingFunction
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
@@ -30,7 +31,8 @@ and Bonnet's recurrence gives `R² G' + (h - x) G = -1`, that is `(R G)' = -1/R`
 
 ## Main results
 
-* `Complex.hasSum_ferrersQ_nat_mul_pow`: DLMF 14.7.20.
+* `Complex.hasSum_ferrersQ_nat_mul_pow`: DLMF 14.7.20 for complex `h`.
+* `Complex.hasSum_ferrersQ_nat_mul_pow_ofReal`: the real logarithm and square root formula.
 
 ## References
 
@@ -44,33 +46,23 @@ open scoped ENNReal
 
 namespace Complex
 
-/-- `|Wₙ(x)| ≤ 4 (n + 1)` for `-1 ≤ x ≤ 1`. -/
+/-- `|Wₙ(x)| ≤ n + 1` for `-1 ≤ x ≤ 1`. -/
 private theorem norm_legendreW_le (n : ℕ) {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : x ≤ 1) :
-    ‖TauCeti.legendreW n (x : ℂ)‖ ≤ 4 * (n + 1) := by
-  rw [TauCeti.legendreW_eq_sum_range]
-  refine (norm_sum_le_of_le (Finset.range (n + 1)) (f := _) (n := fun _ ↦ (4 : ℝ))
-    fun j hj ↦ ?_).trans (by simp [mul_comm])
-  have hjn : (j : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Finset.mem_range.1 hj
-  have hnum : ‖(1 - (-1 : ℂ) ^ (n + 1 - j)) * (2 * j + 1)‖ ≤ 2 * (2 * j + 1) := by
-    rw [norm_mul]
-    refine mul_le_mul ((norm_sub_le _ _).trans (by simp; norm_num)) ?_ (norm_nonneg _) two_pos.le
-    exact_mod_cast (norm_natCast (2 * j + 1)).le
-  have hden : (n : ℂ) + 1 - j = ((n + 1 - j : ℝ) : ℂ) := by push_cast; rfl
-  have hden' : (n : ℂ) + j + 2 = ((n + j + 2 : ℝ) : ℂ) := by push_cast; rfl
-  have h₁ : (1 : ℝ) ≤ n + 1 - j := by linarith
-  have h₂ : (0 : ℝ) < n + j + 2 := by positivity
-  calc _ ≤ 2 * (2 * j + 1) / ((n + 1 - j) * (n + j + 2)) * (1 : ℝ) := by
-        rw [norm_mul, norm_div, hden, hden', ← ofReal_mul, norm_real,
-          Real.norm_of_nonneg (mul_nonneg (zero_le_one.trans h₁) h₂.le)]
-        gcongr
-        exact norm_legP_le_one j hx₀ hx₁
-    _ ≤ 4 := by
-        rw [mul_one, div_le_iff₀ (by positivity)]
-        nlinarith [mul_le_mul_of_nonneg_right h₁ h₂.le]
+    ‖TauCeti.legendreW n (x : ℂ)‖ ≤ n + 1 := by
+  rw [TauCeti.legendreW_eq_sum_range_mul]
+  refine (norm_sum_le_of_le (Finset.range (n + 1)) (f := _) (n := fun _ ↦ (1 : ℝ))
+    fun j _ ↦ ?_).trans (by simp)
+  have hj : 1 ≤ ‖(j : ℂ) + 1‖ := by
+    rw [← Nat.cast_succ, norm_natCast]
+    simp
+  rw [norm_div, norm_mul]
+  apply div_le_one_of_le₀ _ (norm_nonneg _)
+  exact (mul_le_of_le_one_left (norm_nonneg _) (norm_legP_le_one j hx₀ hx₁)).trans
+    ((norm_legP_le_one (n - j) hx₀ hx₁).trans hj)
 
 /-- `Qₙ(x)` grows at most linearly in `n`. -/
 private theorem norm_ferrersQ_nat_le (x : ℝ) (n : ℕ) :
-    ‖ferrersQ n 0 x‖ ≤ ‖ferrersQ 0 0 x‖ + 4 * n := by
+    ‖ferrersQ n 0 x‖ ≤ ‖ferrersQ 0 0 x‖ + n := by
   by_cases hx : -1 < x ∧ x < 1
   swap
   · rw [ferrersQ_ofReal_eq_zero hx, norm_zero]
@@ -91,9 +83,9 @@ private theorem one_le_radius_ferrersQ (x : ℝ) :
   have hz' : ‖(‖z‖ : ℝ)‖ < 1 := by
     rwa [norm_norm, ← ENNReal.ofReal_lt_one, ofReal_norm]
   have h₀ := (summable_geometric_of_norm_lt_one hz').mul_left ‖ferrersQ 0 0 x‖
-  have h₁ := (summable_pow_mul_geometric_of_norm_lt_one 1 hz').mul_left 4
+  have h₁ := summable_pow_mul_geometric_of_norm_lt_one 1 hz'
   refine Summable.of_norm_bounded (h₀.add h₁) fun n ↦ ?_
-  rw [norm_mul, norm_pow, pow_one, ← mul_assoc, ← add_mul]
+  rw [norm_mul, norm_pow, pow_one, ← add_mul]
   exact mul_le_mul_of_nonneg_right (norm_ferrersQ_nat_le x n) (by positivity)
 
 /-- The differential equation of the generating function. -/
@@ -137,15 +129,20 @@ private theorem hasSum_tsum_ferrersQ (x : ℝ) {t : ℂ} (ht : ‖t‖ < 1) :
     HasSum (fun n : ℕ ↦ ferrersQ n 0 x * t ^ n) (∑' n : ℕ, ferrersQ n 0 x * t ^ n) := by
   simpa using TauCeti.hasSum_iteratedDeriv_tsum_mul_pow _ (enorm_lt_radius_ferrersQ x ht) 0
 
-/-- `R G - log (x - t + R)` has derivative zero in the unit disk. -/
-private theorem hasDerivAt_sqrt_mul_tsum_sub_log {x : ℝ} {t : ℂ} (hx₀ : -1 < x) (hx₁ : x < 1)
+/-- `R G - log ((x - t + R) / √(1 - x²))` has derivative zero in the unit disk. -/
+private theorem hasDerivAt_sqrt_mul_tsum_sub_log (x : ℝ) {t : ℂ}
     (ht : ‖t‖ < 1) :
     HasDerivAt (fun t : ℂ ↦ sqrt (1 - 2 * x * t + t ^ 2) *
-      (∑' n : ℕ, ferrersQ n 0 x * t ^ n) - log (x - t + sqrt (1 - 2 * x * t + t ^ 2))) 0 t := by
-  have hx : x ^ 2 < 1 := by nlinarith
+      (∑' n : ℕ, ferrersQ n 0 x * t ^ n) -
+        log ((x - t + sqrt (1 - 2 * x * t + t ^ 2)) / √(1 - x ^ 2))) 0 t := by
+  by_cases hx : x ^ 2 < 1
+  swap
+  · have hout : ¬(-1 < x ∧ x < 1) := by rwa [sq_lt_one_iff_abs_lt_one, abs_lt] at hx
+    simpa [ferrersQ_ofReal_eq_zero hout,
+      Real.sqrt_eq_zero_of_nonpos (sub_nonpos.mpr (le_of_not_gt hx))] using
+      hasDerivAt_const t (0 : ℂ)
   have hR := one_sub_two_mul_add_sq_mem_slitPlane hx.le ht
   have hs := ne_zero_of_re_pos ((sqrt_re_pos_iff _).mpr hR)
-  have hpos := sub_add_sqrt_one_sub_two_mul_add_sq_mem_slitPlane hx t
   have hrad := enorm_lt_radius_ferrersQ x ht
   have hsqrt : HasDerivAt (fun t : ℂ ↦ sqrt (1 - 2 * x * t + t ^ 2))
       ((t - x) / sqrt (1 - 2 * x * t + t ^ 2)) t := by
@@ -153,19 +150,31 @@ private theorem hasDerivAt_sqrt_mul_tsum_sub_log {x : ℝ} {t : ℂ} (hx₀ : -1
       ((((hasDerivAt_id t).const_mul (2 * (x : ℂ))).const_sub 1).add
         (hasDerivAt_pow 2 t)).congr_deriv (by simp; ring)
     refine ((hasDerivAt_sqrt hR).comp t h₁).congr_deriv ?_
-    rw [neg_div, cpow_neg, one_div, sqrt]
+    rw [neg_div, cpow_neg, cpow_one_half_eq_sqrt]
     ring
   have hGd := TauCeti.hasDerivAt_tsum_mul_pow _ hrad
   have hGs := TauCeti.hasSum_iteratedDeriv_tsum_mul_pow _ hrad 1
   simp only [Nat.descFactorial_one] at hGs
   rw [hGs.tsum_eq] at hGd
+  obtain ⟨hx₀, hx₁⟩ := abs_lt.mp ((sq_lt_one_iff_abs_lt_one x).mp hx)
   have hode := equation_of_hasSum hx₀ hx₁ (hasSum_tsum_ferrersQ x ht) hGs
-  have hlog : HasDerivAt (fun t : ℂ ↦ log (x - t + sqrt (1 - 2 * x * t + t ^ 2)))
+  have hlog : HasDerivAt (fun t : ℂ ↦
+      log ((x - t + sqrt (1 - 2 * x * t + t ^ 2)) / √(1 - x ^ 2)))
       (-(sqrt (1 - 2 * x * t + t ^ 2))⁻¹) t := by
-    refine ((((hasDerivAt_id t).const_sub (x : ℂ)).add hsqrt).clog hpos).congr_deriv ?_
-    simp only [id, Pi.add_apply]
-    rw [div_eq_iff (slitPlane_ne_zero hpos), div_eq_mul_inv]
-    linear_combination mul_inv_cancel₀ hs
+    have hp := sub_pos.mpr hx
+    have hd : (√(1 - x ^ 2) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hp).ne'
+    have he (u : ℂ) : 1 + ((x - u) / (√(1 - x ^ 2) : ℂ)) ^ 2 =
+        (1 - 2 * x * u + u ^ 2) / ((1 - x ^ 2 : ℝ) : ℂ) := by
+      rw [div_pow, ← ofReal_pow, Real.sq_sqrt hp.le]
+      field_simp [ofReal_ne_zero.mpr hp.ne']
+      push_cast
+      ring
+    have hw := TauCeti.div_ofReal_mem_slitPlane hR hp
+    rw [← he] at hw
+    have h := (hasDerivAt_log_add_sqrt_one_add_sq hw).comp t
+      (((hasDerivAt_id' t).const_sub (x : ℂ)).div_const (√(1 - x ^ 2) : ℂ))
+    simp only [Function.comp_def, he, sqrt_div_ofReal _ hp.le, ← add_div] at h
+    exact h.congr_deriv (by field_simp)
   refine ((hsqrt.mul hGd).sub hlog).congr_deriv ?_
   refine mul_left_cancel₀ hs ?_
   field_simp
@@ -192,9 +201,9 @@ theorem hasSum_ferrersQ_nat_mul_pow (x : ℝ) {h : ℂ} (hh : ‖h‖ < 1) :
   convert hasSum_tsum_ferrersQ x hh using 1
   have hconst := Metric.isOpen_ball.is_const_of_deriv_eq_zero
     (convex_ball (0 : ℂ) 1).isPreconnected
-    (fun t ht ↦ (hasDerivAt_sqrt_mul_tsum_sub_log hx₀ hx₁
+    (fun t ht ↦ (hasDerivAt_sqrt_mul_tsum_sub_log x
       (t := t) (by simpa using ht)).differentiableAt.differentiableWithinAt)
-    (fun t ht ↦ (hasDerivAt_sqrt_mul_tsum_sub_log hx₀ hx₁ (t := t) (by simpa using ht)).deriv)
+    (fun t ht ↦ (hasDerivAt_sqrt_mul_tsum_sub_log x (t := t) (by simpa using ht)).deriv)
     (show h ∈ Metric.ball (0 : ℂ) 1 by simpa using hh) (Metric.mem_ball_self one_pos)
   have h0 : ∑' n : ℕ, ferrersQ n 0 x * (0 : ℂ) ^ n = ferrersQ 0 0 x := by
     rw [tsum_eq_single 0 fun n hn ↦ by simp [hn]]
@@ -207,11 +216,10 @@ theorem hasSum_ferrersQ_nat_mul_pow (x : ℝ) {h : ℂ} (hh : ‖h‖ < 1) :
     rfl
   obtain ⟨hz₁, hz₂⟩ := one_sub_and_add_ofReal_mem_slitPlane_iff.mpr ⟨hx₀, hx₁⟩
   rw [h0, hR₀, sub_zero, add_comm (x : ℂ) 1, ferrersQ_zero_zero hz₁ hz₂] at hconst
-  have hpos := sub_add_sqrt_one_sub_two_mul_add_sq_mem_slitPlane hx h
   rw [log_div_ofReal (Real.sqrt_pos.mpr (sub_pos.mpr hx))
-    (slitPlane_ne_zero hpos), hlog,
-    div_eq_iff (ne_zero_of_re_pos ((sqrt_re_pos_iff _).mpr
-      (one_sub_two_mul_add_sq_mem_slitPlane hx.le hh)))]
+    (slitPlane_ne_zero hz₂), hlog] at hconst
+  rw [div_eq_iff (ne_zero_of_re_pos ((sqrt_re_pos_iff _).mpr
+    (one_sub_two_mul_add_sq_mem_slitPlane hx.le hh)))]
   linear_combination -hconst
 
 /-- DLMF 14.7.20 for real `h`, in terms of the real logarithm and square root. -/
