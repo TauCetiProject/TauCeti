@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 public import TauCeti.Geometry.Symplectic.Manifold.SectionZeroCharge
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
+import TauCeti.Topology.MetricSpace.SphereAvoidance
 import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
@@ -78,6 +79,11 @@ The limit zero charges do not change when each `s k` is multiplied by a function
 nowhere, such as a gauge transformation (`TauCeti.limitSectionZeroCharge_eq_of_eq_smul`), and
 section zero-charge limits are preserved by it (`TauCeti.IsSectionZeroChargeLimit.of_eq_smul`).
 
+Positivity of the limit zero charge can be tested on small subdiscs when `σ⁻¹(Z)` is countable: a
+countable compact subset of the disc is covered by finitely many disjoint small round discs, centred
+at its points, and the charge is additive
+(`TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_pos_of_countable`).
+
 ## Main definitions
 
 * `TauCeti.limitZeroCharge l α Z σ`: the eventual zero charge of `σ` along the family `α`.
@@ -106,6 +112,8 @@ section zero-charge limits are preserved by it (`TauCeti.IsSectionZeroChargeLimi
 * `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le`:
   eventual vacuum off a set `N` containing a set `U ⊇ Z` with compact complement, together with
   the limit zero charges on finitely many discs meeting `N` only inside a subdisc.
+* `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_pos_of_countable`: positivity for discs
+  with countable preimage of `Z`, from positivity for small subdiscs.
 * `TauCeti.IsSectionZeroChargeLimit.exists_isZeroChargeLimit`: along a map from a contractible
   space, a section zero-charge limit is a zero-charge limit of functions.
 * `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero`,
@@ -793,6 +801,51 @@ theorem of_eq_smul {t : ι → C(Y, TotalSpace ℂ L)} {u : ι → C(Y, ℂ)}
     rw [← hk]
     exact (s k).sectionZeroCharge_eq_of_eq_smul (u := (u k).comp _) (fun _ ↦ ht k _)
       fun _ ↦ hu k _
+
+include h in
+/-- **Positivity from small subdiscs.** Let `σ` be a disc whose preimage of the support `Z` is
+compact, countable and nonempty. If the limit zero charges of the round subdiscs of `σ` centred at
+each point of `σ⁻¹(Z)` are positive for all small radii for which the preimage of `Z` is compact,
+then the limit zero charge of `σ` is positive. -/
+theorem limitSectionZeroCharge_pos_of_countable [l.NeBot]
+    {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z))
+    (hcount : (σ ⁻¹' Z).Countable) (hne : (σ ⁻¹' Z).Nonempty)
+    (hpos : ∀ a : 𝔻, σ a ∈ Z → ∃ ρ₀ > 0, ∀ (ρ : ℝ) (hρ : 0 < ρ) (ha : ‖(a : ℂ)‖ + ρ ≤ 1),
+      ρ ≤ ρ₀ → IsCompact (σ.comp (subdisc a ρ ha hρ) ⁻¹' Z) →
+        0 < limitSectionZeroCharge l s Z (σ.comp (subdisc a ρ ha hρ))) :
+    0 < limitSectionZeroCharge l s Z σ := by
+  choose! ρ₀ hρ₀ hρ using hpos
+  let K : Set ℂ := (↑) '' (σ ⁻¹' Z)
+  have hK {z : 𝔻} : (z : ℂ) ∈ K ↔ σ z ∈ Z := Complex.UnitDisc.coe_injective.mem_set_image
+  -- Admissible radii around the points of `K`.
+  let R : ℂ → ℝ := fun z ↦ if hz : ‖z‖ < 1 then min (ρ₀ (.mk z hz)) (1 - ‖z‖) else 1
+  have hR (z : 𝔻) : R z = min (ρ₀ z) (1 - ‖(z : ℂ)‖) := by simp [R, z.norm_lt_one]
+  have hR0 : ∀ z ∈ K, 0 < R z := forall_mem_image.2 fun z hz ↦ by
+    rw [hR]
+    exact lt_min (hρ₀ z hz) (sub_pos.2 z.norm_lt_one)
+  obtain ⟨t, r, htK, hr, hdisj, hcov⟩ :=
+    (hcount.image _).exists_finset_pairwiseDisjoint_closedBall_covering
+      (hσ.image Complex.UnitDisc.continuous_coe) hR0
+  have hmem (x : t) : ∃ a : 𝔻, σ a ∈ Z ∧ (a : ℂ) = x := htK x.property
+  choose a haZ ha using hmem
+  have hra (x : t) : 0 < r (a x) ∧ r (a x) ≤ ρ₀ (a x) ∧ ‖(a x : ℂ)‖ + r (a x) ≤ 1 := by
+    have h1 := hr _ (ha x ▸ x.property)
+    rw [hR, lt_min_iff] at h1
+    exact ⟨h1.1, h1.2.1.le, by linarith [h1.2.2]⟩
+  have hdisj' : Pairwise fun x y : t ↦
+      Disjoint (ball (a x : ℂ) (r (a x))) (ball (a y : ℂ) (r (a y))) := fun x y hxy ↦ by
+    simp only [ha]
+    exact (hdisj x.property y.property (Subtype.coe_injective.ne hxy)).mono ball_subset_closedBall
+      ball_subset_closedBall
+  have hcov' (z : 𝔻) (hz : σ z ∈ Z) : ∃ x : t, (z : ℂ) ∈ ball (a x : ℂ) (r (a x)) := by
+    obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hcov (hK.2 hz))
+    exact ⟨⟨x, hx⟩, by rwa [ha]⟩
+  rw [h.limitSectionZeroCharge_eq_sum hσ (fun x ↦ (a x : ℂ)) (fun x ↦ r (a x))
+    (fun x ↦ (hra x).2.2) (fun x ↦ (hra x).1) hdisj' hcov']
+  obtain ⟨z, hz⟩ := hne
+  exact Finset.sum_pos (fun x _ ↦ hρ _ (haZ x) _ _ _ (hra x).2.1
+    (isCompact_subdisc_preimage_of_subset_iUnion (fun x ↦ (hra x).2.2) (fun x ↦ (hra x).1)
+      hdisj' hσ hcov' x)) ⟨(hcov' z hz).choose, Finset.mem_univ _⟩
 
 end IsSectionZeroChargeLimit
 

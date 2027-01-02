@@ -35,7 +35,9 @@ each level set of their sum (`LowerSemicontinuousAt.eventually_forall_eq_of_sum_
 
 A function lower semicontinuous on a closed set `K` and redefined to be `⊤` off `K` is lower
 semicontinuous everywhere (`LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top`), so results
-about globally lower semicontinuous functions apply to it.
+about globally lower semicontinuous functions apply to it. A nonnegative function lower
+semicontinuous on an open set `U` and redefined to be `0` off `U` is lower semicontinuous everywhere
+(`LowerSemicontinuousOn.lowerSemicontinuous_indicator`).
 
 If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
@@ -112,6 +114,22 @@ theorem LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top {X β : Type*}
   · rw [Set.piecewise_eq_of_notMem _ _ _ hx, Pi.top_apply] at hy
     filter_upwards [hK.isOpen_compl.mem_nhds hx] with z hz
     rwa [Set.piecewise_eq_of_notMem _ _ _ hz, Pi.top_apply]
+
+/-- A nonnegative function lower semicontinuous on an open set becomes lower semicontinuous
+everywhere when it is redefined to be `0` off that set. -/
+theorem LowerSemicontinuousOn.lowerSemicontinuous_indicator {X β : Type*} [TopologicalSpace X]
+    [Preorder β] [Zero β] {f : X → β} {U : Set X} (hU : IsOpen U) (hf : LowerSemicontinuousOn f U)
+    (h0 : ∀ x ∈ U, 0 ≤ f x) : LowerSemicontinuous (U.indicator f) := by
+  intro x y hy
+  by_cases hx : x ∈ U
+  · rw [Set.indicator_of_mem hx] at hy
+    filter_upwards [eventually_nhdsWithin_iff.1 (hf x hx y hy), hU.mem_nhds hx] with z hz hzU
+    simpa only [Set.indicator_of_mem hzU] using hz hzU
+  · rw [Set.indicator_of_notMem hx] at hy
+    refine .of_forall fun z ↦ hy.trans_le ?_
+    by_cases hz : z ∈ U
+    · simpa only [Set.indicator_of_mem hz] using h0 z hz
+    · rw [Set.indicator_of_notMem hz]
 
 namespace TauCeti
 

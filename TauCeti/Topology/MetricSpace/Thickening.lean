@@ -54,6 +54,10 @@ space, the closed `δ`-thickening of a compact set is compact
 (`TopologicalSpace.Compacts.cthickening`). If closed balls of radius `η` cover a set `T`, some of
 them still cover `T` and have a union of extended diameter at most
 `ediam T + ENNReal.ofReal (4 * η)` (`TauCeti.exists_subset_biUnion_closedBall_and_ediam_le`).
+Let `V` map a compact set `K` into an open set `U` of a locally compact pseudometric space, where a
+map `g` is continuous, and let `g ∘ V` map a compact subset `K'` to the complement of a closed set
+`Z`. Then all points close to `V z` are in `U`, and for `z ∈ K'` the map `g` sends them to one
+compact set disjoint from `Z` (`TauCeti.exists_pos_exists_isCompact_forall_dist_le`).
 
 A closed set in a pseudometric space is the intersection of an antitone sequence of open sets
 inside any set whose interior contains it, namely the intersections of that interior with
@@ -290,6 +294,34 @@ theorem forall_mem_tsupport_eq_one_of_cthickening {X β γ δ : Type*} [PseudoEM
   fun x hx ↦ hgh x <| self_subset_cthickening _ <| subset_tsupport g <| by
     rw [mem_support, hfg x hx]
     exact one_ne_zero
+
+/-- Let `V` map the compact set `K` into the domain `U` of `g`, and let `g ∘ V` map the compact
+subset `K'` to the complement of a closed set `Z`. Then the points within some `δ > 0` of `V z`, for
+`z ∈ K`, are in `U`, and for `z ∈ K'` the map `g` sends them to a compact set disjoint from `Z`. -/
+theorem exists_pos_exists_isCompact_forall_dist_le {X E M : Type*} [TopologicalSpace X]
+    [PseudoMetricSpace E] [LocallyCompactSpace E] [TopologicalSpace M] {V : X → E} {K K' : Set X}
+    (hK : IsCompact K) (hK' : IsCompact K') (hK'K : K' ⊆ K) (hV : ContinuousOn V K) {U : Set E}
+    (hU : IsOpen U) (hVU : MapsTo V K U) {g : E → M} (hg : ContinuousOn g U) {Z : Set M}
+    (hZ : IsClosed Z) (hVZ : ∀ z ∈ K', g (V z) ∉ Z) :
+    ∃ δ > 0, ∃ C, IsCompact C ∧ Disjoint C Z ∧
+      ∀ z ∈ K, ∀ x, dist x (V z) ≤ δ → x ∈ U ∧ (z ∈ K' → g x ∈ C) := by
+  obtain ⟨δ₁, hδ₁, h₁⟩ := (hK.image_of_continuousOn hV).exists_cthickening_subset_open hU
+    (image_subset_iff.2 hVU)
+  have hS : IsCompact (V '' K') := hK'.image_of_continuousOn (hV.mono hK'K)
+  obtain ⟨δ₂, hδ₂, h₂⟩ := hS.exists_cthickening_subset_open
+    (hg.isOpen_inter_preimage hU hZ.isOpen_compl)
+    (image_subset_iff.2 fun z hz ↦ ⟨hVU (hK'K hz), hVZ z hz⟩)
+  obtain ⟨δ₃, hδ₃, h₃⟩ := hS.exists_isCompact_cthickening
+  have h₂' := (cthickening_mono (min_le_left δ₂ δ₃) (V '' K')).trans h₂
+  refine ⟨min δ₁ (min δ₂ δ₃), by positivity, g '' cthickening (min δ₂ δ₃) (V '' K'),
+    (h₃.of_isClosed_subset isClosed_cthickening
+      (cthickening_mono (min_le_right _ _) _)).image_of_continuousOn
+        (hg.mono (h₂'.trans inter_subset_left)),
+    disjoint_left.2 (forall_mem_image.2 fun x hx ↦ (h₂' hx).2), fun z hz x hx ↦
+      ⟨h₁ (mem_cthickening_of_dist_le _ _ _ _ (mem_image_of_mem V hz)
+        (hx.trans (min_le_left _ _))), fun hzK' ↦ mem_image_of_mem g
+          (mem_cthickening_of_dist_le _ _ _ _ (mem_image_of_mem V hzK')
+            (hx.trans (min_le_right _ _)))⟩⟩
 
 end TauCeti
 

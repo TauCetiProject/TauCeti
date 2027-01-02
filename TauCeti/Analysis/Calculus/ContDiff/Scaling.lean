@@ -34,6 +34,10 @@ cutoff to a ball of radius comparable to `ρ`, therefore satisfies the semiclass
 For a compactly supported `C^r` function `χ`, the derivatives of `χ (ε⁻¹ • (· - y))` of order
 `l ≤ r` are therefore bounded by `ε⁻ˡ` times a constant independent of `ε` and `y`
 (`TauCeti.exists_norm_iteratedFDeriv_comp_inv_smul_sub_le`).
+
+Conversely, shrinking a `C¹` map `V` vanishing at the origin makes it `C¹`-small: for all small
+`ρ > 0`, the map `z ↦ V (ρ • z)` and its derivative are uniformly small on the unit ball
+(`TauCeti.exists_pos_forall_norm_comp_smul_lt`).
 -/
 
 public section
@@ -111,5 +115,34 @@ theorem exists_norm_iteratedFDeriv_comp_inv_smul_sub_le {χ : E → F} {r : ℕ}
   refine ⟨c, hc0, fun y ε hε l hl z ↦ ?_⟩
   rw [inv_pow, le_inv_mul_iff₀ (pow_pos hε l)]
   exact pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le χ hε le_rfl y (hc l hl) z
+
+open Metric Filter Topology in
+/-- Small rescalings `z ↦ V (ρ • z)` of a `C¹` map vanishing at `0` are `C¹`-small on the unit
+ball. -/
+theorem exists_pos_forall_norm_comp_smul_lt {V : E → F} {r : ℝ} (hr : 0 < r)
+    (hV : ContDiffOn ℝ 1 V (ball 0 r)) (hV0 : V 0 = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ ρ₀ > 0, ρ₀ ≤ 1 ∧ ∀ ρ : ℝ, 0 < ρ → ρ ≤ ρ₀ → ∀ z ∈ ball (0 : E) 1,
+      ρ • z ∈ ball (0 : E) r ∧ ‖V (ρ • z)‖ < ε ∧ ‖fderiv ℝ (fun z ↦ V (ρ • z)) z‖ ≤ ε := by
+  have h0 := isOpen_ball.mem_nhds (mem_ball_self hr : (0 : E) ∈ _)
+  have h1 : ∀ᶠ z in 𝓝 (0 : E), ‖V z‖ < ε := by
+    have := (hV.continuousOn.continuousAt h0).norm
+    rw [ContinuousAt, hV0, norm_zero] at this
+    exact this.eventually_lt_const hε
+  have h2 : ∀ᶠ z in 𝓝 (0 : E), ‖fderiv ℝ V z‖ < ‖fderiv ℝ V 0‖ + 1 :=
+    ((hV.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).continuousAt h0).norm
+      |>.eventually_lt_const (lt_add_one _)
+  obtain ⟨r', hr', h⟩ := Metric.eventually_nhds_iff_ball.1 ((h1.and h2).and h0)
+  set B := ‖fderiv ℝ V 0‖ + 1
+  have hB : 0 < B := by positivity
+  refine ⟨min 1 (min r' (ε / B)), by positivity, min_le_left _ _, fun ρ hρ hρ₀ z hz ↦ ?_⟩
+  have hρr := hρ₀.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hρε := (le_div_iff₀ hB).1 (hρ₀.trans ((min_le_right _ _).trans (min_le_right _ _)))
+  have hmem : ρ • z ∈ ball (0 : E) r' := by
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hρ.le]
+    exact (mul_lt_of_lt_one_right hρ (mem_ball_zero_iff.1 hz)).trans_le hρr
+  obtain ⟨⟨h3, h4⟩, h5⟩ := h _ hmem
+  refine ⟨h5, h3, ?_⟩
+  rw [fderiv_comp_smul, norm_smul, Real.norm_of_nonneg hρ.le]
+  exact (by gcongr : ρ * ‖fderiv ℝ V (ρ • z)‖ ≤ ρ * B).trans hρε
 
 end TauCeti
