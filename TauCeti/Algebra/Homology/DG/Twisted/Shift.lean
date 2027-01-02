@@ -50,6 +50,18 @@ but the differential of the shifted complex carries the sign `(-1)^c`, so the is
 identity of `P → M` times `(-1)^(c k)` in degree `k`
 (`TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply`).
 
+The regrading combines with a relabelling of the generators. Let `mP` and `mQ` be twisting cocycles
+on finite sets `P` and `Q` of generators, and let `e : P ≃ Q` be a bijection carrying the entries of
+`mP` to those of `mQ`. If `e` carries the grading of `P` to that of `Q` moved by a constant `c`,
+that is `ind x = indQ (e x) + c`, then `M ⊗ ⟨P⟩ ≅ (M ⊗ ⟨Q⟩)[c]`, `α ⊗ x ↦ (-1)^(c k) α ⊗ e x` in
+degree `k`, naturally in `M`
+(`TauCeti.TwistingCocycle.twistedCochainComplexReindexNatIso`). This is the relabelling
+`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv` by a bijection preserving the grading,
+followed by the regrading isomorphism. It applies when two sets of generators correspond under a
+bijection that matches the cocycles and moves the grading by a constant, for example the
+contractible one-periodic orbits of a small autonomous Hamiltonian and the critical points of a
+Morse function.
+
 On cohomology the first two give `Hᵏ(M[n] ⊗ ⟨P⟩) ≅ Hᵏ⁺ⁿ(M ⊗ ⟨P⟩)`
 (`TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
 `TauCeti.TwistingCocycle.twistedHomologyRightShiftIso`).
@@ -71,6 +83,9 @@ is `η_gr = η₀[n]`, and this is the comparison of the twisted complexes with 
 * `TauCeti.TwistingCocycle.twistedCochainComplexRightShiftIso`:
   `(M ⊗ R[n]) ⊗ ⟨P⟩ ≅ (M ⊗ ⟨P⟩)[n]`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`: `M ⊗ ⟨P, ind + c⟩ ≅ (M ⊗ ⟨P, ind⟩)[c]`.
+* `TauCeti.TwistingCocycle.twistedCochainComplexReindexIso`: `M ⊗ ⟨P⟩ ≅ (M ⊗ ⟨Q⟩)[c]` for a
+  bijection `P ≃ Q` of generators moving the grading by `c`; as a natural isomorphism of functors of
+  `M`, `TauCeti.TwistingCocycle.twistedCochainComplexReindexNatIso`.
 * `TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
   `TauCeti.TwistingCocycle.twistedHomologyRightShiftIso`: the isomorphisms on cohomology.
 
@@ -82,6 +97,8 @@ is `η_gr = η₀[n]`, and this is the comparison of the twisted complexes with 
   the right-shift isomorphism multiplies each coefficient of degree `p` by `(-1)^(n p)`.
 * `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply`:
   the regrading isomorphism is the identity of `P → M` times `(-1)^(c k)` in degree `k`.
+* `TauCeti.TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexReindexIso_hom_f_apply`:
+  the reindexing isomorphism relabels the coefficients, up to the sign `(-1)^(c k)` in degree `k`.
 
 ## References
 
@@ -436,6 +453,101 @@ theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply 
   rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 end Regrade
+
+/-! ### Reindexing and regrading the generators -/
+
+section Reindex
+
+variable {Q : Type uP} {indQ : Q → ℤ} [Fintype Q]
+  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
+  (e : P ≃ Q) (c : ℤ) (hind : ∀ x, ind x = indQ (e x) + c)
+  (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y)
+
+/-- **Reindexing and regrading the generators of a twisted complex.** If the bijection `e : P ≃ Q`
+carries the entries of `mP` to those of `mQ`, and the grading of `P` to that of `Q` moved by the
+constant `c`, the twisted complex of `mP` is that of `mQ` shifted by `c`, through
+`α ⊗ x ↦ (-1)^(c k) α ⊗ e x` in degree `k`. -/
+noncomputable def twistedCochainComplexReindexIso (M : DGRightModuleCat.{uR, uA, uM} h) :
+    mP.twistedCochainComplex M.differential M.isDGRightModule ≅
+      (mQ.twistedCochainComplex M.differential M.isDGRightModule)⟦c⟧ :=
+  letI := Classical.decEq P
+  letI := Classical.decEq Q
+  twistedCochainComplexIsoOfEquiv (mQ := mQ.regrade c fun _ ↦ rfl) e (fun x ↦ (hind x).symm)
+      (fun x y ↦ by rw [regrade_m, hm]) M.isDGRightModule ≪≫
+    mQ.twistedCochainComplexRegradeIso M c fun _ ↦ rfl
+
+/-- The reindexing isomorphism relabels the coefficients: in degree `k`, a family `g` on `P` is sent
+to the family `(-1)^(c k) g ∘ e⁻¹` on `Q`. -/
+theorem twistedCochainComplexXEquiv_twistedCochainComplexReindexIso_hom_f_apply
+    (M : DGRightModuleCat.{uR, uA, uM} h) (k : ℤ)
+    (g : (mP.twistedCochainComplex M.differential M.isDGRightModule).X k) :
+    (twistedCochainComplexXEquiv mQ.mem_graded mQ.twisting M.isDGRightModule (k + c)
+        (((twistedCochainComplexReindexIso e c hind hm M).hom.f k).hom g) : Q → M) =
+      (c * k).negOnePow • ((twistedCochainComplexXEquiv mP.mem_graded mP.twisting M.isDGRightModule
+        k g : P → M) ∘ e.symm) := by
+  classical
+  simp only [twistedCochainComplexReindexIso, Iso.trans_hom, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply,
+    twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply]
+  congr 1
+  convert twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply
+    (mQ := mQ.regrade c fun _ ↦ rfl) e (fun x ↦ (hind x).symm)
+    (fun x y ↦ by rw [regrade_m, hm]) M.isDGRightModule k g
+
+/-- The inverse of the reindexing isomorphism relabels the coefficients back: in degree `k`, a
+family `g` on `Q` is sent to the family `(-1)^(c k) g ∘ e` on `P`. -/
+theorem twistedCochainComplexXEquiv_twistedCochainComplexReindexIso_inv_f_apply
+    (M : DGRightModuleCat.{uR, uA, uM} h) (k : ℤ)
+    (g : ((mQ.twistedCochainComplex M.differential M.isDGRightModule)⟦c⟧).X k) :
+    (twistedCochainComplexXEquiv mP.mem_graded mP.twisting M.isDGRightModule k
+        (((twistedCochainComplexReindexIso e c hind hm M).inv.f k).hom g) : P → M) =
+      (c * k).negOnePow • ((twistedCochainComplexXEquiv mQ.mem_graded mQ.twisting M.isDGRightModule
+        (k + c) g : Q → M) ∘ e) := by
+  have hcancel := congrArg (fun f ↦ (f.f k).hom g)
+    (twistedCochainComplexReindexIso e c hind hm M).inv_hom_id
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at hcancel
+  have hg := twistedCochainComplexXEquiv_twistedCochainComplexReindexIso_hom_f_apply e c hind hm M k
+    (((twistedCochainComplexReindexIso e c hind hm M).inv.f k).hom g)
+  rw [hcancel] at hg
+  rw [hg]
+  ext x
+  simp [smul_smul]
+
+/-- **The reindexing isomorphisms are natural in the module.** -/
+@[reassoc]
+theorem twistedCochainComplexReindexIso_hom_naturality {M N : DGRightModuleCat.{uR, uA, uM} h}
+    (f : M ⟶ N) :
+    mP.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule f ≫
+        (twistedCochainComplexReindexIso e c hind hm N).hom =
+      (twistedCochainComplexReindexIso e c hind hm M).hom ≫
+        (mQ.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule f)⟦c⟧' := by
+  refine mQ.twistedCochainComplex_shift_hom_ext N c fun k g ↦ funext fun y ↦ ?_
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    CochainComplex.shiftFunctor_map_f']
+  rw [twistedCochainComplexXEquiv_twistedCochainComplexReindexIso_hom_f_apply,
+    twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply_apply,
+    twistedCochainComplexXEquiv_twistedCochainComplexReindexIso_hom_f_apply]
+  simp [Units.smul_def]
+
+/-- **The reindexing isomorphisms as an isomorphism of functors**: if `e : P ≃ Q` carries the
+entries of `mP` to those of `mQ`, and the grading of `P` to that of `Q` moved by `c`, then
+`M ↦ M ⊗ ⟨P⟩` is `M ↦ (M ⊗ ⟨Q⟩)[c]`. -/
+noncomputable def twistedCochainComplexReindexNatIso :
+    mP.twistedCochainComplexFunctor.{uR, uA, uM} h ≅
+      mQ.twistedCochainComplexFunctor h ⋙ shiftFunctor _ c :=
+  NatIso.ofComponents (twistedCochainComplexReindexIso e c hind hm) fun f ↦
+    twistedCochainComplexReindexIso_hom_naturality e c hind hm f
+
+/-- The component of `twistedCochainComplexReindexNatIso` at `M` is
+`twistedCochainComplexReindexIso`. -/
+@[simp]
+theorem twistedCochainComplexReindexNatIso_app (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (twistedCochainComplexReindexNatIso e c hind hm).app M =
+      twistedCochainComplexReindexIso e c hind hm M :=
+  (rfl)
+
+end Reindex
 
 end TwistingCocycle
 
