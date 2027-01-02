@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.PrincipalAngle
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-!
 # The least angle between two subspaces
@@ -31,6 +32,11 @@ two subspaces are separated. Unlike the list of principal angles, it is symmetri
 * `Submodule.sin_minAngle_eq_minimalStretch`: for `W ≠ 0`, its sine is the least principal sine.
 * `Submodule.minAngle_pos_iff`: the least angle of nonzero subspaces is positive exactly when they
   are disjoint.
+* `Submodule.sin_minAngle_mul_norm_le_norm_add`: `‖u‖ sin θ ≤ ‖u + w‖` for `u ∈ U` and `w ∈ W`,
+  where `θ` is the least angle.
+* `Submodule.norm_projectionL_eq_inv_sin_minAngle`: the norm of the projection onto `U` along a
+  complement `W ≠ 0` is the inverse of the sine of the least angle.
+* `Submodule.log_norm_projectionL`: the logarithmic form, valid also for `W = 0`.
 * `Submodule.minAngle_bot_left`, `Submodule.minAngle_bot_right`: the least angle is `0`, by
   convention, when one of the subspaces is zero.
 
@@ -118,6 +124,84 @@ theorem minAngle_le_pi_div_two : U.minAngle W ≤ π / 2 := by
   have h := minAngle_le_angle hu (W.neg_mem hw) hu0 (neg_ne_zero.2 hw0)
   rw [angle_neg_right] at h
   linarith [minAngle_le_angle hu hw hu0 hw0]
+
+/-- The distance from `u ∈ U` to any vector of `W` is at least `‖u‖ sin θ`, where `θ` is the least
+angle between `U` and `W`. -/
+theorem sin_minAngle_mul_norm_le_norm_add {u w : E} (hu : u ∈ U) (hw : w ∈ W) :
+    Real.sin (U.minAngle W) * ‖u‖ ≤ ‖u + w‖ := by
+  rcases eq_or_ne u 0 with rfl | hu0
+  · simp
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simpa using mul_le_mul_of_nonneg_right (Real.sin_le_one (U.minAngle W)) (norm_nonneg u)
+  have h₀ := minAngle_nonneg U W
+  have h₁ := minAngle_le_angle hu hw hu0 hw0
+  have h₂ := minAngle_le_angle hu (W.neg_mem hw) hu0 (neg_ne_zero.2 hw0)
+  rw [angle_neg_right] at h₂
+  have hsin : Real.sin (U.minAngle W) ≤ Real.sin (angle u w) := by
+    rcases le_total (angle u w) (π / 2) with h | h
+    · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [Real.pi_pos]) h h₁
+    · rw [← Real.sin_pi_sub (angle u w)]
+      exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [Real.pi_pos]) (by linarith) h₂
+  refine (mul_le_mul_of_nonneg_right hsin (norm_nonneg u)).trans (abs_le_of_sq_le_sq' ?_
+    (norm_nonneg _)).2
+  have h := norm_add_smul_sq u w 1
+  rw [one_smul] at h
+  rw [h, mul_comm]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- **The norm of an oblique projection.** The continuous projection onto `U` along a topological
+complement `W ≠ 0` has norm `1 / sin θ`, where `θ` is the least angle between `U` and `W`. For
+`U = 0` both sides are `0`. -/
+theorem norm_projectionL_eq_inv_sin_minAngle (h : IsTopCompl U W) (hW : W ≠ ⊥) :
+    ‖U.projectionL W h‖ = (Real.sin (U.minAngle W))⁻¹ := by
+  set P := U.projectionL W h
+  rcases eq_or_ne U ⊥ with rfl | hU
+  · have h0 : P = 0 := ContinuousLinearMap.ext fun v ↦ (mem_bot ℝ).1 (projectionL_apply_mem h v)
+    simp [h0]
+  -- The point of `u + ℝ w` nearest to the origin is projected to `u`.
+  have hsin {u w : E} (hu : u ∈ U) (hw : w ∈ W) (hu0 : u ≠ 0) (hw0 : w ≠ 0) :
+      1 ≤ ‖P‖ * Real.sin (angle u w) := by
+    set c := -(‖u‖ * Real.cos (angle u w)) / ‖w‖
+    have hv : ‖u + c • w‖ = ‖u‖ * Real.sin (angle u w) := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (sin_angle_nonneg u w)),
+        norm_add_smul_sq, div_mul_cancel₀ _ (norm_ne_zero_iff.2 hw0), neg_add_cancel,
+        zero_pow two_ne_zero, add_zero]
+    have hPv : P (u + c • w) = u := by
+      rw [map_add, projectionL_apply_eq_zero_of_mem_right h (W.smul_mem c hw), add_zero]
+      exact projectionL_apply_left h ⟨u, hu⟩
+    have hle := P.le_opNorm (u + c • w)
+    rw [hPv, hv, mul_left_comm] at hle
+    exact (le_mul_iff_one_le_right (norm_pos_iff.2 hu0)).1 hle
+  have hθ : 1 ≤ ‖P‖ * Real.sin (U.minAngle W) := by
+    obtain ⟨u, hu, hu0⟩ := U.exists_mem_ne_zero_of_ne_bot hU
+    obtain ⟨w, hw, hw0⟩ := W.exists_mem_ne_zero_of_ne_bot hW
+    have hcl : IsClosed {θ | 1 ≤ ‖P‖ * Real.sin θ} := isClosed_le (by fun_prop) (by fun_prop)
+    refine hcl.closure_subset_iff.2 ?_ (csInf_mem_closure ⟨_, u, hu, w, hw, hu0, hw0, rfl⟩
+      ⟨0, by rintro _ ⟨u, -, w, -, -, -, rfl⟩; exact angle_nonneg u w⟩)
+    rintro _ ⟨u, hu, w, hw, hu0, hw0, rfl⟩
+    exact hsin hu hw hu0 hw0
+  have hpos : 0 < Real.sin (U.minAngle W) :=
+    pos_of_mul_pos_right (one_pos.trans_le hθ) (norm_nonneg P)
+  refine le_antisymm (P.opNorm_le_bound (inv_pos.2 hpos).le fun v ↦ ?_)
+    ((inv_le_iff_one_le_mul₀ hpos).2 hθ)
+  rw [le_inv_mul_iff₀ hpos]
+  have hv : v - P v ∈ W := sub_projection_mem h.isCompl v
+  exact (sin_minAngle_mul_norm_le_norm_add (projectionL_apply_mem h v) hv).trans_eq
+    (congrArg _ (add_sub_cancel _ v))
+
+/-- For topologically complementary subspaces `U` and `W` with least angle `θ`, the projection `P`
+onto `U` along `W` satisfies `log ‖P‖ = -log (sin θ)`. If `U` or `W` is zero, both sides are `0`. -/
+theorem log_norm_projectionL (h : IsTopCompl U W) :
+    Real.log ‖U.projectionL W h‖ = -Real.log (Real.sin (U.minAngle W)) := by
+  rcases eq_or_ne W ⊥ with rfl | hW
+  · obtain rfl : U = ⊤ := by simpa using h.isCompl.sup_eq_top
+    have h1 : (⊤ : Submodule ℝ E).projectionL ⊥ h = ContinuousLinearMap.id ℝ E :=
+      ContinuousLinearMap.ext fun v ↦ projectionL_apply_left h ⟨v, mem_top⟩
+    rw [h1, minAngle_bot_right, Real.sin_zero, Real.log_zero, neg_zero]
+    cases subsingleton_or_nontrivial E
+    · simp [Subsingleton.elim (ContinuousLinearMap.id ℝ E) 0]
+    · simp
+  · rw [norm_projectionL_eq_inv_sin_minAngle h hW, Real.log_inv]
 
 section FiniteDimensional
 

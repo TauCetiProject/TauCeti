@@ -12,7 +12,8 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 
 For unit vectors `x` and `y` of a real inner product space, the unoriented angle `∠ x y` is
 `arccos ⟪x, y⟫`: the normalising factor `‖x‖ * ‖y‖` in the definition of the angle is `1`. The
-file also records that the angle with a fixed vector is continuous away from `0`.
+file also records that the angle with a fixed vector is continuous away from `0`, and splits the
+norm of `x + c • y` into the parts orthogonal and parallel to `y`.
 
 ## Main results
 
@@ -20,6 +21,8 @@ file also records that the angle with a fixed vector is continuous away from `0`
   the arccosine of their inner product.
 * `InnerProductGeometry.continuousAt_angle_left`: the angle with a fixed vector is continuous at
   every nonzero vector.
+* `InnerProductGeometry.norm_add_smul_sq`:
+  `‖x + c • y‖ ^ 2 = (‖x‖ sin ∠ x y) ^ 2 + (c * ‖y‖ + ‖x‖ cos ∠ x y) ^ 2`.
 -/
 
 public section
@@ -42,5 +45,12 @@ theorem continuousAt_angle_left {x : V} (y : V) (hx : x ≠ 0) :
   rcases eq_or_ne y 0 with rfl | hy
   · simpa only [angle_zero_right] using continuousAt_const
   · exact (continuousAt_angle (x := (x, y)) hx hy).comp (f := fun z : V => (z, y)) (by fun_prop)
+
+/-- The square of the norm of `x + c • y`, split into the parts orthogonal and parallel to `y`. -/
+theorem norm_add_smul_sq (x y : V) (c : ℝ) : ‖x + c • y‖ ^ 2 =
+    (‖x‖ * Real.sin (angle x y)) ^ 2 + (c * ‖y‖ + ‖x‖ * Real.cos (angle x y)) ^ 2 := by
+  rw [norm_add_sq_real, inner_smul_right, ← cos_angle_mul_norm_mul_norm, norm_smul, mul_pow,
+    Real.norm_eq_abs, sq_abs, mul_pow, Real.sin_sq]
+  ring
 
 end InnerProductGeometry
