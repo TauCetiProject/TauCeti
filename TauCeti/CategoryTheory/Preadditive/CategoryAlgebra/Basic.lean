@@ -52,6 +52,10 @@ over `C` with modules over its category algebra. For a ring `A`, the one-object 
   universal property.
 * `TauCeti.CategoryAlgebra.single_id_mul_mul_single_id`: the corner `e_x a e_y` of `a`, for
   `e_x = single x x (𝟙 x)`, is the matrix unit of its entry `a(x, y)`.
+* `TauCeti.CategoryAlgebra.sum_single_id_mul_apply` and
+  `TauCeti.CategoryAlgebra.mul_sum_single_id_apply`: multiplying by a finite sum of the `e_x`
+  on the left or right retains the corresponding rows or columns, respectively. For finitely
+  many objects, summing over all objects gives the two unit laws.
 * `TauCeti.CategoryAlgebra.completeOrthogonalIdempotents_single_id`: for finitely many objects,
   the `e_x` form a complete family of orthogonal idempotents.
 
@@ -443,7 +447,27 @@ instance : SMulCommClass R (CategoryAlgebra C) (CategoryAlgebra C) where
 
 end Linear
 
-/-! ### The unit for finitely many objects -/
+/-! ### Finite sums of identities and the unit for finitely many objects -/
+
+/-- Left multiplication by the sum of the identities in `s` keeps the rows indexed by `s`
+and zeros the other rows. -/
+theorem sum_single_id_mul_apply (a : CategoryAlgebra C) (s : Finset C) (x y : C)
+    [Decidable (x ∈ s)] :
+    ((∑ z ∈ s, single z z (𝟙 z)) * a) (x, y) = if x ∈ s then a (x, y) else 0 := by
+  classical
+  rw [Finset.sum_mul, finsetSum_apply, Finset.sum_eq_ite x]
+  · simp
+  · exact fun _ _ h ↦ single_mul_apply_of_ne h _ _ _
+
+/-- Right multiplication by the sum of the identities in `s` keeps the columns indexed by `s`
+and zeros the other columns. -/
+theorem mul_sum_single_id_apply (a : CategoryAlgebra C) (s : Finset C) (x y : C)
+    [Decidable (y ∈ s)] :
+    (a * ∑ z ∈ s, single z z (𝟙 z)) (x, y) = if y ∈ s then a (x, y) else 0 := by
+  classical
+  rw [Finset.mul_sum, finsetSum_apply, Finset.sum_eq_ite y]
+  · simp
+  · exact fun _ _ h ↦ mul_single_apply_of_ne _ h _ _
 
 section Finite
 
@@ -482,15 +506,15 @@ theorem one_apply [DecidableEq C] (x y : C) :
 
 instance : Ring (CategoryAlgebra C) where
   one_mul a := by
-    ext x z
-    rw [mul_apply_eq_sum _ _ x z {x} fun y hy ↦ by
-      rw [one_apply_ne (by simpa [eq_comm] using hy), Limits.zero_comp]]
-    simp
+    classical
+    have := Fintype.ofFinite C
+    ext x y
+    simp only [one_eq_sum, sum_single_id_mul_apply, Finset.mem_univ, ↓reduceIte]
   mul_one a := by
-    ext x z
-    rw [mul_apply_eq_sum _ _ x z {z} fun y hy ↦ by
-      rw [one_apply_ne (by simpa using hy), Limits.comp_zero]]
-    simp
+    classical
+    have := Fintype.ofFinite C
+    ext x y
+    simp only [one_eq_sum, mul_sum_single_id_apply, Finset.mem_univ, ↓reduceIte]
   natCast n := n • (1 : CategoryAlgebra C)
   natCast_zero := zero_nsmul _
   natCast_succ n := succ_nsmul _ n
