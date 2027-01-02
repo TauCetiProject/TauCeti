@@ -10,6 +10,7 @@ import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Field.SqrtIntDiv
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 import TauCeti.NumberTheory.Multiquadratic.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Galois
@@ -477,8 +478,8 @@ theorem ncard_primesOver_eq_two_pow_sub_two
   have hodd : p ≠ 2 := by
     rintro rfl
     have h2 {a : ℤ} (ha : ¬ ((2 : ℕ) : ℤ) ∣ a) : legendreSym 2 a = 1 := by
-      rw [legendreSym.eq_one_iff 2 (by rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd])]
-      exact FiniteField.isSquare_of_char_two (ZMod.ringChar_zmod_n 2) _
+      rw [jacobiSym.legendreSym.to_jacobiSym, jacobiSym_two_right,
+        ite_eq_right (mt even_iff_two_dvd.1 (by exact_mod_cast ha))]
     have hhalf {j : ι} (hj : ((2 : ℕ) : ℤ) ∣ d j) : ¬ ((2 : ℕ) : ℤ) ∣ d j / (2 : ℕ) :=
       fun h ↦ Int.prime_two.not_isUnit (hsf j _ (Int.mul_dvd_of_dvd_ediv hj h))
     exact hnr ⟨fun j ↦ h2, fun j k hj hk ↦ (h2 (hhalf hj)).trans (h2 (hhalf hk)).symm⟩

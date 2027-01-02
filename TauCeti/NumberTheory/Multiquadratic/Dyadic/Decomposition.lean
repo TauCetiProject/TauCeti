@@ -112,10 +112,12 @@ theorem ncard_primesOver_two_eq_finrank_div
     Nat.mul_div_cancel _ (pow_pos two_pos _)]
 
 open Classical in
-/-- **The dyadic exponents fit within the number of independent radicands.** The displayed
-ramification and residue-degree exponents satisfy `a + b ≤ Nat.card ι`, ensuring that natural
-subtraction of their sum from the number of radicands does not truncate. The square roots `r i`
-of the radicands need not generate `K`: the exponents are those of the subfield they generate. -/
+/-- **The dyadic exponents fit within the number of independent radicands.** If no radicand `d i`
+is divisible by four and the radicands are square-class independent, the displayed ramification and
+residue-degree exponents satisfy `a + b ≤ Nat.card ι`, ensuring that natural subtraction of their
+sum from the number of radicands does not truncate. The square roots `r i` of the radicands need not
+generate `K`: for radicands indivisible by four, the exponents are those of the subfield they
+generate. -/
 theorem dyadic_exponents_add_le_card
     (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (hd : ∀ i, ¬ (4 : ℤ) ∣ d i)

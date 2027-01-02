@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Frobenius
 import TauCeti.NumberTheory.Multiquadratic.Galois.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 import TauCeti.NumberTheory.Multiquadratic.Degree
 import TauCeti.NumberTheory.Multiquadratic.MultiquadraticSplitting
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
@@ -117,6 +118,18 @@ theorem isGalois_rat (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤) : IsGalois ℚ K :=
   isGalois_of_adjoin_eq_top (d := fun i => (d i : ℚ)) (fun i => by rw [hr i]; simp) htop
 
+/-- A number field generated over `ℚ` by square roots of `n` square-class independent integers has
+degree `2 ^ n`. -/
+private theorem finrank_eq_two_pow
+    (hr : ∀ i, r i ^ 2 = algebraMap ℤ K (d i))
+    (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
+    (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ))) :
+    finrank ℚ K = 2 ^ Nat.card ι := by
+  have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
+  have := finite_of_forall_not_isSquare_prod (d := fun i => (d i : ℚ)) hr' hindep
+  rw [← IntermediateField.finrank_top' (F := ℚ) (E := K), ← htop]
+  exact finrank_adjoin_range hr' hindep
+
 /-- **Bounding a decomposition exponent by the number of radicands.** Under square-class
 independence, an identity `g * 2 ^ k = [K : ℚ]` forces `k ≤ Nat.card ι`. -/
 theorem le_card_of_mul_two_pow_eq_finrank
@@ -124,11 +137,7 @@ theorem le_card_of_mul_two_pow_eq_finrank
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {g k : ℕ} (h : g * 2 ^ k = finrank ℚ K) : k ≤ Nat.card ι := by
-  have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
-  have := finite_of_forall_not_isSquare_prod (d := fun i => (d i : ℚ)) hr' hindep
-  have hdeg := finrank_adjoin_range (K := ℚ) (L := K) (d := fun i => (d i : ℚ)) hr' hindep
-  rw [htop, IntermediateField.finrank_top'] at hdeg
-  rw [hdeg] at h
+  rw [finrank_eq_two_pow hr htop hindep] at h
   exact (Nat.pow_dvd_pow_iff_le_right one_lt_two).mp ⟨g, by simpa [mul_comm] using h.symm⟩
 
 /-- **Reading a prime count off the degree.** Under square-class independence of `n` radicands,
@@ -141,12 +150,7 @@ theorem eq_two_pow_sub_of_mul_two_pow_eq_finrank
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, (d i : ℚ)))
     {g k : ℕ} (h : g * 2 ^ k = finrank ℚ K) : g = 2 ^ (Nat.card ι - k) := by
   have hk := le_card_of_mul_two_pow_eq_finrank hr htop hindep h
-  have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i : ℚ) := by rw [hr i]; simp
-  have := finite_of_forall_not_isSquare_prod (d := fun i => (d i : ℚ)) hr' hindep
-  have hdeg := finrank_adjoin_range (K := ℚ) (L := K) (d := fun i => (d i : ℚ)) hr' hindep
-  rw [htop, IntermediateField.finrank_top'] at hdeg
-  rw [hdeg] at h
-  rw [← Nat.sub_add_cancel hk, pow_add] at h
+  rw [finrank_eq_two_pow hr htop hindep, ← Nat.sub_add_cancel hk, pow_add] at h
   exact Nat.eq_of_mul_eq_mul_right (pow_pos two_pos k) h
 
 /-! ### The decomposition law at an odd prime -/
@@ -269,12 +273,12 @@ theorem ncard_primesOver_mul_two_eq_finrank
     (htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤)
     (hcop : ∀ i, ¬ (p : ℤ) ∣ d i) (hnr : ∃ i, legendreSym p (d i) = -1) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * 2 = finrank ℚ K := by
-  -- Every integer is a square modulo `2`, so a non-residue forces `p` to be odd.
+  -- Legendre symbols modulo `2` are `0` or `1`, so a non-residue forces `p` to be odd.
   have hodd : p ≠ 2 := by
     rintro rfl
     obtain ⟨i, hi⟩ := hnr
-    exact (legendreSym.eq_neg_one_iff 2).1 hi
-      (FiniteField.isSquare_of_char_two (ZMod.ringChar_zmod_n 2) _)
+    rw [jacobiSym.legendreSym.to_jacobiSym, jacobiSym_two_right] at hi
+    split_ifs at hi
   obtain ⟨Q, hQ, _⟩ :=
     Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 K) (span {(p : ℤ)})
   rw [← (inertiaDeg_eq_two_iff_exists_legendreSym_eq_neg_one hr htop hodd hcop Q).mpr hnr]
