@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Cocone
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The universal property of the 2-colimit of a filtered diagram of categories
@@ -34,6 +35,10 @@ are the statements on descent to a finite stage.
   `TauCeti.CategoryTheory.FilteredTwoColimit.full_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_iff`: the criteria.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_of_cofinal`: `desc` is an
+  equivalence if the functors of the pseudo-cocone are faithful on a cofinal collection of stages
+  and full on a possibly different one, and every object of the target is isomorphic to a value on
+  some stage.
 
 ## References
 
@@ -207,9 +212,18 @@ theorem faithful_desc_iff :
     rw [desc_map_homMk, desc_map_homMk, cancel_epi, cancel_mono] at hfg
     rw [homMk_eq_ιCompIso_comp, homMk_eq_ιCompIso_comp, ι_map_eq_ι_map_iff.2 (h φ ψ hfg)]
 
+/-- The induced functor is faithful if each stage has a transition to a stage on which the functor
+of the pseudo-cocone is faithful. -/
+theorem faithful_desc_of_cofinal (h : ∀ i, ∃ j, Nonempty (i ⟶ j) ∧ (c.app j).Faithful) :
+    (desc c).Faithful :=
+  (faithful_desc_iff c).2 fun k _ _ f g hfg ↦ by
+    obtain ⟨l, ⟨a⟩, hl⟩ := h k
+    exact ⟨l, a, hl.map_injective
+      ((Functor.map_eq_map_iff_of_iso (c.iso a) (f := f) (g := g)).mpr hfg)⟩
+
 /-- The induced functor is faithful if the functors of the pseudo-cocone are. -/
 theorem faithful_desc (h : ∀ j, (c.app j).Faithful) : (desc c).Faithful :=
-  (faithful_desc_iff c).2 fun k _ _ _ _ hfg ↦ ⟨k, 𝟙 k, by rw [(h k).map_injective hfg]⟩
+  faithful_desc_of_cofinal c fun j ↦ ⟨j, ⟨𝟙 j⟩, h j⟩
 
 /-- The induced functor is full exactly when every morphism between values of the pseudo-cocone
 comes from a later stage. -/
@@ -228,12 +242,20 @@ theorem full_desc_iff :
     obtain ⟨k, a, b, φ, hφ⟩ := h X.obj Y.obj g
     exact ⟨homMk a b φ, (desc_map_homMk c a b φ).trans hφ⟩
 
+/-- The induced functor is full if each stage has a transition to a stage on which the functor of
+the pseudo-cocone is full. -/
+theorem full_desc_of_cofinal (h : ∀ i, ∃ j, Nonempty (i ⟶ j) ∧ (c.app j).Full) : (desc c).Full :=
+  (full_desc_iff c).2 fun i j X Y g ↦ by
+    obtain ⟨k, a, b, hk⟩ : ∃ (k : J) (_ : i ⟶ k) (_ : j ⟶ k), (c.app k).Full := by
+      obtain ⟨k, a, b, -⟩ := IsFilteredOrEmpty.cocone_objs i j
+      obtain ⟨l, ⟨d⟩, hl⟩ := h k
+      exact ⟨l, a ≫ d, b ≫ d, hl⟩
+    obtain ⟨φ, hφ⟩ := hk.map_surjective ((c.iso a).hom.app X ≫ g ≫ (c.iso b).inv.app Y)
+    exact ⟨k, a, b, φ, by simp [hφ]⟩
+
 /-- The induced functor is full if the functors of the pseudo-cocone are. -/
 theorem full_desc (h : ∀ j, (c.app j).Full) : (desc c).Full :=
-  (full_desc_iff c).2 fun i j X Y g ↦ by
-    obtain ⟨k, a, b, -⟩ := IsFilteredOrEmpty.cocone_objs i j
-    obtain ⟨φ, hφ⟩ := (h k).map_surjective ((c.iso a).hom.app X ≫ g ≫ (c.iso b).inv.app Y)
-    exact ⟨k, a, b, φ, by simp [hφ]⟩
+  full_desc_of_cofinal c fun j ↦ ⟨j, ⟨𝟙 j⟩, h j⟩
 
 /-- The induced functor is essentially surjective exactly when every object comes from a stage. -/
 theorem essSurj_desc_iff :
@@ -261,5 +283,16 @@ theorem isEquivalence_desc_iff :
   rw [← faithful_desc_iff, ← full_desc_iff, ← essSurj_desc_iff]
   exact ⟨fun h ↦ ⟨h.faithful, h.full, h.essSurj⟩,
     fun ⟨hf, hF, he⟩ ↦ { faithful := hf, full := hF, essSurj := he }⟩
+
+/-- The induced functor is an equivalence if each stage has a transition to a stage with a faithful
+functor and one to a stage with a full functor, and every object of the target is isomorphic to a
+value on a stage. -/
+theorem isEquivalence_desc_of_cofinal (hf : ∀ i, ∃ j, Nonempty (i ⟶ j) ∧ (c.app j).Faithful)
+    (hF : ∀ i, ∃ j, Nonempty (i ⟶ j) ∧ (c.app j).Full)
+    (he : ∀ d : D, ∃ (j : J) (X : F.obj (.mk j)), Nonempty ((c.app j).obj X ≅ d)) :
+    (desc c).IsEquivalence where
+  faithful := faithful_desc_of_cofinal c hf
+  full := full_desc_of_cofinal c hF
+  essSurj := (essSurj_desc_iff c).2 he
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
