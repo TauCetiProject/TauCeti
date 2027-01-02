@@ -23,7 +23,7 @@ by dimension shifting.
 
 For self-extensions, import the single-shift comparison in
 `ExtEuler.Graded.ForgetGrading.Component` and apply
-`GradedModuleCat.mapExt_shiftObj_bijective_of_subsingleton_ne` with
+`GradedModuleCat.mapExt_toModuleCat_shiftObj_bijective_of_subsingleton_ne` with
 `IsRightKoszul.subsingleton_ext` and the comparison below to retain only shift `n`.
 
 See A. Beilinson, V. Ginzburg and W. Soergel, *Koszul duality patterns in representation

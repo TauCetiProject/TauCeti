@@ -54,7 +54,7 @@ theorem gradedExtForgetComponent_bijective_of_subsingleton_ne :
 /-- If `gradedExtForget` is bijective in homological degree `n` and `Extⁿ(X, Y{j})` vanishes
 for every `j ≠ q`, forgetting the grading gives a bijection from `Extⁿ(X, Y{q})` to
 ordinary `Extⁿ(X, Y)`. -/
-theorem mapExt_shiftObj_bijective_of_subsingleton_ne :
+theorem mapExt_toModuleCat_shiftObj_bijective_of_subsingleton_ne :
     Function.Bijective (fun x : Ext.{w} X (Y.shiftObj q) n =>
       (x.mapExactFunctor toModuleCat : Ext.{w'} (toModuleCat.obj X) (toModuleCat.obj Y) n)) := by
   let e : GradedExt.{w} (shift 𝒜) X Y n q ≃ₗ[k] Ext.{w} X (Y.shiftObj q) n :=
