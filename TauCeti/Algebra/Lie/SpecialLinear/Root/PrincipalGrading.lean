@@ -238,15 +238,13 @@ theorem _root_.IsSl2Triple.coe_f_apply_succ_ne_zero {e f : sl (Fin (r + 1)) K}
   -- Compare the entries of `⁅x, f⁆ = αₖ^∨` in position `(k, k)`.
   have hl : (⁅single k.castSucc k.succ Fin.castSucc_lt_succ.ne (1 : K), f⁆ :
       sl (Fin (r + 1)) K).val k.castSucc k.castSucc = f.val k.succ k.castSucc := by
-    rw [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.sub_apply, val_single,
-      single_mul_apply_same, mul_single_apply_of_ne _ _ _ _ _ Fin.castSucc_lt_succ.ne, one_mul,
-      sub_zero]
-  have hr := congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
+    simp [Ring.lie_def, (Fin.castSucc_lt_succ (i := k)).ne]
+  have hr : (specialLinearDiagonalCartanBasis r K k : sl (Fin (r + 1)) K).val
+      k.castSucc k.castSucc = 1 := by
+    simp [val_singleSubSingle, (Fin.castSucc_lt_succ (i := k)).ne']
   have h : c * f.val k.succ k.castSucc = 1 := by
-    rwa [← hcx, smul_lie, SetLike.val_smul, Matrix.smul_apply, hl, smul_eq_mul,
-      rootSystem_coroot_specialLinearSimpleRootIndex, specialLinearDiagonalCartanBasis_apply,
-      val_singleSubSingle, Matrix.sub_apply, single_apply_same,
-      single_apply_of_row_ne Fin.castSucc_lt_succ.ne', sub_zero] at hr
+    rw [rootSystem_coroot_specialLinearSimpleRootIndex, ← hcx, smul_lie] at hxf
+    rw [← hl, ← smul_eq_mul, ← Matrix.smul_apply, ← SetLike.val_smul, hxf, hr]
   exact right_ne_zero_of_mul_eq_one h
 
 /-- **Normalization of the principal triple.** For every `sl₂` triple `(2ρ^∨, e, f)` in
