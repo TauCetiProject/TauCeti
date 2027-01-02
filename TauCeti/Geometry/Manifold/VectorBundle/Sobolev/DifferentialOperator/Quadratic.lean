@@ -228,7 +228,8 @@ private theorem continuous_ofContMDiffSection_step (hLe : IsSectionElliptic ⟨L
       B.sobolevDifferentialOperatorCLM C hR (sub_add_cancel r (k : ℝ)).le
         (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr (A.ofContMDiffSection r (u x))
           (A.ofContMDiffSection r (u x))) := by
-    simp [← hu x]
+    rw [← hu x, map_add, SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection,
+      SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection, add_sub_cancel_right]
   have hLc : Continuous fun x ↦ C.ofContMDiffSection (r - k) (L (u x)) := by
     simp only [hLu]
     exact continuous_const.sub <| (B.sobolevDifferentialOperatorCLM C hR _).continuous.comp <|
@@ -237,10 +238,17 @@ private theorem continuous_ofContMDiffSection_step (hLe : IsSectionElliptic ⟨L
     (t := r - k) (r := r) rfl (by linarith)
   -- Apply the elliptic estimate to the differences `u x - u x₀`.
   refine continuous_iff_continuousAt.2 fun x₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 <|
-    squeeze_zero (fun _ ↦ norm_nonneg _) (fun x ↦ by
-      simpa only [← map_sub] using hcb (A.ofContMDiffSection _ (u x - u x₀))) ?_
-  simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 (hLc.tendsto x₀)).add
-    (tendsto_iff_norm_sub_tendsto_zero.1 (hc.tendsto x₀))).const_mul c
+    squeeze_zero (g := fun x ↦ c * (‖C.ofContMDiffSection (r - k) (L (u x)) -
+        C.ofContMDiffSection (r - k) (L (u x₀))‖ +
+        ‖A.ofContMDiffSection r (u x) - A.ofContMDiffSection r (u x₀)‖))
+      (fun _ ↦ norm_nonneg _) (fun x ↦ ?_) ?_
+  · have hx := hcb (A.ofContMDiffSection _ (u x - u x₀))
+    rwa [SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection,
+      SquareChartPartition.inclusion_ofContMDiffSection,
+      map_sub, map_sub, map_sub, map_sub] at hx
+  · simpa only [sub_self, norm_zero, add_zero, mul_zero] using
+      ((tendsto_iff_norm_sub_tendsto_zero.1 (hLc.tendsto x₀)).add
+        (tendsto_iff_norm_sub_tendsto_zero.1 (hc.tendsto x₀))).const_mul c
 
 /-- **The elliptic bootstrap is continuous.** Let `L` be an elliptic operator of order at most `l`,
 `R` a differential operator of order at most `k < l`, and `Q : V × V → W` a smooth fibrewise

@@ -261,7 +261,7 @@ theorem curvatureLevel_eq_flatConnectionForms (hβ : ∀ a b : GroupLieAlgebra I
     (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) (h0 : ζ = 0) :
     curvatureLevel G P IB IG β hζ = flatConnectionForms G P IB IG hβ := by
   subst h0
-  rfl
+  exact SetLike.ext fun A ↦ by rw [mem_curvatureLevel_iff, mem_flatConnectionForms_iff]
 
 /-- **Pulling back a flat connection form along an equivariant map.** For a smooth map `f` from the
 total space of `P` to that of a principal `G`-bundle `Q` over a manifold `B'`, with
