@@ -186,6 +186,21 @@ theorem jetShift_apply_eq_pi (n : ℕ) (J : (i : Fin (n + 2)) → E [×i]→L[�
     jetShift 𝕜 E F n J = ContinuousLinearMap.pi fun i ↦ (J i.succ).curryLeft :=
   ContinuousLinearMap.ext fun h ↦ funext fun i ↦ by simp
 
+open scoped ContDiff in
+/-- The derivative of a tuple of iterated derivatives is the shift of the next tuple. -/
+theorem _root_.ContDiffAt.hasFDerivAt_iteratedFDeriv_jet {f : E → F} {x : E} {n : ℕ}
+    (hf : ContDiffAt 𝕜 (n + 1 : ℕ) f x) :
+    HasFDerivAt (fun y (i : Fin (n + 1)) ↦ iteratedFDeriv 𝕜 i f y)
+      (jetShift 𝕜 E F n fun i ↦ iteratedFDeriv 𝕜 i f x) x := by
+  rw [jetShift_apply_eq_pi]
+  refine hasFDerivAt_pi.2 fun i ↦ ?_
+  have hi : (i.val : ℕ∞ω) < ((n + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast i.isLt
+  have hd := (hf.differentiableAt_iteratedFDeriv hi).hasFDerivAt
+  rw [fderiv_iteratedFDeriv, Function.comp_apply] at hd
+  -- The bundled `continuousMultilinearCurryLeftEquiv` acts by `curryLeft` by definition;
+  -- the order of entry `i.succ` is definitionally `i.val + 1` in the dependent jet tuple.
+  exact hd
+
 /-- If the entries of `K` of order below `k + 1` vanish, then so do the entries of order below `k`
 of its shift `∂ₕ K`. -/
 theorem jetShift_apply_eq_zero_of_forall_lt {n k : ℕ} {K : (i : Fin (n + 2)) → E [×i]→L[𝕜] F}
