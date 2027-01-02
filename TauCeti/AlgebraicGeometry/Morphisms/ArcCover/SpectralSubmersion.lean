@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.ArcCover.Basic
 public import TauCeti.Topology.Spectral.Submersion
 import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Properties
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Interval.Valuation
 import TauCeti.Topology.Spectral.ImmediateSpecialization
 
@@ -70,53 +71,81 @@ theorem IsArcCover.exists_specializes_of_covBy (f : Y ⟶ X) [IsArcCover f]
   exact ⟨a, b, hab, ha.trans ((hmap _).trans ((congrArg i hφ).trans hp)),
     hb.trans ((hmap _).trans ((congrArg i hφ').trans hq))⟩
 
-private theorem IsArcCover.isOpen_of_compactSpace (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
-    [CompactSpace X] [QuasiSeparatedSpace X] {U : Set X}
-    (ho : IsOpen (f ⁻¹' U)) (hk : IsCompact (f ⁻¹' U)) : IsOpen U := by
-  have : SpectralSpace X := {}
-  -- Present the compact open separately, since its pullback to an affine cover of Y
-  -- need not be compact when Y is not quasi-separated.
-  have hU : IsProConstructible U := by
-    obtain ⟨R, g, hg⟩ := (isCompact_iff_exists (X := Y) (U := ⟨_, ho⟩)).mp hk
-    have hr : Set.range g = f ⁻¹' U := hg
-    have him := isProConstructible_univ.image (g ≫ f).isSpectralMap
-    simpa only [Set.image_univ, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-      hr, Set.image_preimage_eq _ f.surjective] using him
-  have hUc : IsProConstructible Uᶜ := by
-    obtain ⟨R, g, hg⟩ := compactSpace_iff_exists.mp (QuasiCompact.compactSpace_of_compactSpace f)
-    have hs : Function.Surjective (g ≫ f) := f.surjective.comp hg
-    rw [← Set.image_preimage_eq Uᶜ hs, Set.preimage_compl]
-    exact (ho.preimage g.continuous).isClosed_compl.isProConstructible.image (g ≫ f).isSpectralMap
-  rw [isProConstructible_iff_isClosed] at hU hUc
-  have hcon := isClopen_constructibleTopology_iff_isConstructible.mp
-    ⟨hU, (@isClosed_compl_iff X (constructibleTopology X) U).mp hUc⟩
-  refine hcon.isOpen_iff_forall_covBy.mpr fun x y h hy ↦ ?_
-  obtain ⟨a, b, hab, rfl, rfl⟩ := IsArcCover.exists_specializes_of_covBy f h
-  exact hab.mem_open ho hy
+/-- Along a quasi-compact arc-cover, openness descends for any quasi-sober subset.
+Quasi-sobriety passes to open subspaces, so we can check openness on affine charts. -/
+theorem IsArcCover.isOpen_of_quasiSober (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
+    {U : Set X} [QuasiSober U] (ho : IsOpen (f ⁻¹' U)) : IsOpen U := by
+  rw [X.affineCover.isOpenCover_opensRange.isOpen_iff_inter]
+  intro i
+  let j := X.affineCover.f i
+  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
+  refine j.isOpenEmbedding.isOpenMap _ ?_
+  have : QuasiSober (j ⁻¹' U) := (j.isOpenEmbedding.restrictPreimage U).quasiSober
+  have : SpectralSpace (X.affineCover.X i) := {}
+  let p := pullback.snd f j
+  have hV : IsOpen (p ⁻¹' (j ⁻¹' U)) := by
+    rw [Scheme.Hom.preimage_preimage_eq_of_comp_eq (pullback.condition (f := f) (g := j)).symm]
+    exact ho.preimage (pullback.fst f j).continuous
+  have hc : IsProConstructible (j ⁻¹' U)ᶜ := by
+    obtain ⟨R, g, hg⟩ := compactSpace_iff_exists.mp (QuasiCompact.compactSpace_of_compactSpace p)
+    have hs : Function.Surjective (g ≫ p) := p.surjective.comp hg
+    rw [← Set.image_preimage_eq (j ⁻¹' U)ᶜ hs, Set.preimage_compl]
+    exact (hV.preimage g.continuous).isClosed_compl.isProConstructible.image (g ≫ p).isSpectralMap
+  refine hc.isOpen_iff_forall_covBy.mpr fun x y h hy ↦ ?_
+  obtain ⟨a, b, hab, rfl, rfl⟩ := IsArcCover.exists_specializes_of_covBy p h
+  exact hab.mem_open hV hy
 
-/-- A quasi-compact arc-cover of a quasi-separated scheme is a spectral submersion. -/
-theorem IsArcCover.isSpectralSubmersion (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
-    [QuasiSeparatedSpace X] : IsSpectralSubmersion f := by
+/-- A quasi-compact arc-cover is a spectral submersion. -/
+theorem IsArcCover.isSpectralSubmersion (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f] :
+    IsSpectralSubmersion f := by
   refine ⟨f.surjective, f.isSpectralMap, fun U ho hk ↦ ?_⟩
-  -- The image of the compact preimage fits inside a quasi-compact open.
-  have hU : IsCompact U := by
-    simpa only [Set.image_preimage_eq _ f.surjective] using hk.image f.continuous
-  obtain ⟨W, hW, hWo, hUW, -⟩ :=
-    PrespectralSpace.exists_isCompact_and_isOpen_between hU isOpen_univ (Set.subset_univ _)
-  let V : X.Opens := ⟨W, hWo⟩
-  have : CompactSpace V.toScheme := isCompact_iff_compactSpace.mp hW
-  have : QuasiSeparatedSpace V.toScheme := V.ι.isOpenEmbedding.quasiSeparatedSpace
-  have : IsArcCover (f ∣_ V) :=
-    IsArcCover.isStableUnderBaseChange.of_isPullback (isPullback_morphismRestrict f V).flip ‹_›
-  apply (V.ι.isOpenEmbedding.isOpen_iff_preimage_isOpen (by rw [V.range_ι]; exact hUW)).mpr
-  have he : (f ∣_ V) ⁻¹' (V.ι ⁻¹' U) = (f ⁻¹ᵁ V).ι ⁻¹' (f ⁻¹' U) := by
-    ext x
-    simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, morphismRestrict_ι]
-  apply IsArcCover.isOpen_of_compactSpace (f ∣_ V) <;> rw [he]
-  · exact ho.preimage (f ⁻¹ᵁ V).ι.continuous
-  · apply (f ⁻¹ᵁ V).ι.isEmbedding.isInducing.isCompact_preimage' hk
-    rw [Scheme.Opens.range_ι, Scheme.Hom.coe_preimage]
-    exact Set.preimage_mono hUW
+  suffices QuasiSober U from IsArcCover.isOpen_of_quasiSober f ho
+  refine ⟨fun {Z} hirr hcl ↦ ?_⟩
+  obtain ⟨η, hη⟩ := QuasiSober.sober
+    (hirr.image _ continuous_subtypeVal.continuousOn).closure isClosed_closure
+  suffices η ∈ U by
+    refine ⟨⟨η, this⟩, ?_⟩
+    have he := Topology.IsEmbedding.subtypeVal.closure_eq_preimage_closure_image (X := ↥U)
+    rw [isGenericPoint_def, he, Set.image_singleton, hη.def, ← he, hcl.closure_eq]
+  -- If the generic point were missing, each point above its specializations in U
+  -- would have a neighbourhood whose image misses η even after taking closure.
+  by_contra h
+  let K := f ⁻¹' (U ∩ closure {η})
+  have hK : IsCompact K := hk.inter_right (isClosed_closure.preimage f.continuous)
+  suffices η ∉ closure (f '' K) by
+    rw [Set.image_preimage_eq _ f.surjective] at this
+    exact this (closure_mono (Set.subset_inter (Subtype.coe_image_subset U Z)
+      (hη.def.symm ▸ subset_closure)) hη.mem)
+  refine hK.induction_on (p := fun S ↦ η ∉ closure (f '' S)) (by simp)
+    (fun _ _ hst ht hηs ↦ ht (closure_mono (Set.image_mono hst) hηs)) ?_ ?_
+  · intro S T hs ht
+    simpa only [Set.image_union, closure_union, Set.mem_union, not_or] using And.intro hs ht
+  intro y hy
+  obtain ⟨V, hV, hyV, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := f y) trivial
+  let a : V.toScheme := ⟨η, (specializes_iff_mem_closure.mpr hy.2).mem_open V.isOpen hyV⟩
+  obtain ⟨W, hW, hyW, hsub⟩ := exists_isAffineOpen_mem_and_subset
+    (U := ⟨_, ho.inter (V.isOpen.preimage f.continuous)⟩) (x := y) ⟨hy.1, hyV⟩
+  let k := f.resLE V W (fun _ hz ↦ (hsub hz).2)
+  have : IsAffine V.toScheme := hV
+  have : IsAffine W.toScheme := hW
+  refine ⟨K ∩ W, inter_mem_nhdsWithin _ (W.isOpen.mem_nhds hyW), fun he ↦ ?_⟩
+  -- On these affine charts the image of the closed part is pro-constructible.
+  have hp := ((isClosed_closure (s := {a})).preimage k.continuous).isProConstructible.image
+    k.isSpectralMap
+  have hm : a ∈ V.ι ⁻¹' closure (f '' (K ∩ W)) := he
+  rw [V.ι.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage V.ι.continuous] at hm
+  have hle : V.ι ⁻¹' (f '' (K ∩ W)) ⊆ k '' (k ⁻¹' closure {a}) := by
+    rintro b ⟨z, ⟨⟨-, hz⟩, hzW⟩, heq⟩
+    have e : k ⟨z, hzW⟩ = b := Subtype.ext ((f.coe_resLE_apply _ _).trans heq)
+    refine ⟨_, Set.mem_preimage.mpr ?_, e⟩
+    rw [e, ← specializes_iff_mem_closure, ← V.ι.isEmbedding.isInducing.specializes_iff, ← heq]
+    exact specializes_iff_mem_closure.mpr hz
+  have hc := closure_mono hle hm
+  obtain ⟨z, -, e⟩ := hp.mem_of_isGenericPoint (η := a)
+    ((closure_minimal (Set.singleton_subset_iff.mpr hc) isClosed_closure).antisymm
+      (closure_minimal (Set.image_preimage_subset _ _) isClosed_closure))
+  have heq : f z.val = η := (f.coe_resLE_apply _ z).symm.trans (congrArg Subtype.val e)
+  exact h (heq ▸ (hsub z.property).1)
 
 /-- A spectral submersion onto a valuation spectrum of rank at most one is an arc-cover. -/
 theorem IsArcCover.of_isSpectralSubmersion

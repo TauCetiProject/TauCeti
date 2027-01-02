@@ -9,10 +9,11 @@ public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.Sober
 
 /-!
-# Immediate specializations and constructible sets
+# Immediate specializations and openness
 
-To check openness of a constructible subset of a spectral space, it suffices to check
-stability under immediate generalizations. A specialization crossing into the subset can
+To check openness of a quasi-sober subset of a spectral space with pro-constructible
+complement, it suffices to check stability under immediate generalizations. This applies
+in particular to constructible subsets. A specialization crossing into the subset can
 be shortened to one with no intermediate point, even in infinite Krull dimension.
 
 This criterion is used to descend quasi-compact opens along arc-covers in the proof of
@@ -29,15 +30,13 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X]
 
 attribute [local instance] specializationOrder in
-/-- A constructible subset of a spectral space is open exactly when it contains every
-immediate generalization of each of its points. Here the specialization order puts the
-more general point above the more special one. -/
-theorem _root_.Topology.IsConstructible.isOpen_iff_forall_covBy [SpectralSpace X] {U : Set X}
-    (hU : IsConstructible U) :
+/-- A quasi-sober subset of a spectral space with pro-constructible complement is open
+exactly when it contains every immediate generalization of each of its points. Here the
+specialization order puts the more general point above the more special one. -/
+theorem IsProConstructible.isOpen_iff_forall_covBy [SpectralSpace X] {U : Set X}
+    [QuasiSober U] (h₀ : IsProConstructible Uᶜ) :
     IsOpen U ↔ ∀ x y : X, y ⋖ x → y ∈ U → x ∈ U := by
   refine ⟨fun h _ _ hxy ↦ Specializes.mem_open hxy.le h, fun h ↦ ?_⟩
-  have h₀ : IsProConstructible Uᶜ := hU.compl.isProConstructible
-  have h₁ : IsProConstructible U := hU.isProConstructible
   rw [← isClosed_compl_iff, h₀.isClosed_iff_stableUnderSpecialization]
   intro x y hxy hx hy
   -- Choose a closed point among the generalizations of y outside U.
@@ -46,7 +45,6 @@ theorem _root_.Topology.IsConstructible.isOpen_iff_forall_covBy [SpectralSpace X
   obtain ⟨p, -, hp⟩ := isClosed_univ.exists_closed_singleton
     ⟨(⟨x, hx, hxy⟩ : S), trivial⟩
   -- Choose a generic point among the specializations of p inside U.
-  have : QuasiSober U := h₁.quasiSober
   obtain ⟨q, hpq, hqy, hq⟩ :=
     (isClosed_closure.preimage (continuous_subtypeVal (p := (· ∈ U)))).exists_maximal_specializes
       (x := ⟨y, hy⟩) (specializes_iff_mem_closure.mp p.property.2)
