@@ -11,6 +11,8 @@ public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse.Eval
 import TauCeti.Analysis.Polynomial.PowerRemainder
 
 /-!
@@ -24,7 +26,7 @@ gives its values and coefficients, the bound `k` on its natural degree, and, whe
 `α k - μ β k ≠ 0`, its natural degree `k` and leading coefficient `α k - μ β k`.
 
 * `TauCeti.LinearMultistepMethod.stabilityRegion`, the region of absolute stability: the
-  `μ : ℂ` for which the leading coefficient `α k - μ β k` does not vanish and every root of
+  `μ : ℂ` for which the coefficient `α k - μ β k` of `X ^ k` does not vanish and every root of
   `ρ - μ σ` lies in the open unit disc.
 * `TauCeti.LinearMultistepMethod.IsAStable`, A-stability: the open left half-plane lies in the
   region of absolute stability.
@@ -34,6 +36,12 @@ of the region through the values `ρ(z)` and `σ(z)` of the characteristic polyn
 with `ρ(z) = μ σ(z)` lies in the open unit disc. This is the form in which it is proved for
 particular methods. `TauCeti.LinearMultistepMethod.isAStable_iff` unfolds A-stability to
 membership of the region for each `μ` in the open left half-plane.
+
+In terms of the reciprocal `w = 1 / z` of a root, the two conditions of the region become one
+(`TauCeti.LinearMultistepMethod.mem_stabilityRegion_iff_forall_sum_ne_zero`): the polynomial
+`∑ j, (α j - μ β j) w ^ (k - j)` has no zero in the closed unit disc. The value at `w = 0` is the
+coefficient `α k - μ β k` of `X ^ k` in `ρ - μ σ`, which is the leading coefficient when it is
+nonzero.
 
 For `μ` in the region every solution of the recurrence `∑ j, (α j - μ β j) • y (n + j) = 0`
 decays; when `α k - μ β k ≠ 0` the converse holds, so membership then decides decay.
@@ -130,6 +138,37 @@ def stabilityRegion : Set ℂ :=
     μ ∈ m.stabilityRegion ↔ (m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k) ≠ 0 ∧
       ∀ z : ℂ, aeval z m.rho = μ * aeval z m.sigma → ‖z‖ < 1 := by
   simp only [stabilityRegion, Set.mem_ofPred_eq, IsRoot.def, eval_stabilityPolynomial, sub_eq_zero]
+
+/-- `μ` lies in the region of absolute stability exactly when the reciprocal stability polynomial
+`∑ j, (α j - μ β j) w ^ (k - j)` has no zero in the closed unit disc. Its value at `w = 0` is the
+coefficient `α k - μ β k` of `X ^ k` in the stability polynomial, which is the leading coefficient
+when it is nonzero. -/
+theorem mem_stabilityRegion_iff_forall_sum_ne_zero {μ : ℂ} :
+    μ ∈ m.stabilityRegion ↔ ∀ w : ℂ, ‖w‖ ≤ 1 →
+      ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) ≠ 0 := by
+  have hsum (w : ℂ) : ∑ j : Fin (k + 1), ((m.α j : ℂ) - μ * m.β j) * w ^ (k - (j : ℕ)) =
+      ((m.stabilityPolynomial μ).reflect k).eval w := by
+    rw [eval_reflect_eq_sum_range (m.natDegree_stabilityPolynomial_le μ),
+      ← Fin.sum_univ_eq_sum_range (fun i ↦ (m.stabilityPolynomial μ).coeff i * w ^ (k - i))]
+    simp only [coeff_stabilityPolynomial]
+  have h₀ : ((m.stabilityPolynomial μ).reflect k).eval 0 =
+      m.α (Fin.last k) - μ * m.β (Fin.last k) := by
+    rw [← coeff_zero_eq_eval_zero, coeff_reflect, revAt_zero]
+    exact m.coeff_stabilityPolynomial μ (Fin.last k)
+  have hinv {z : ℂ} (hz : z ≠ 0) :=
+    (m.stabilityPolynomial μ).isRoot_reflect_inv_iff (m.natDegree_stabilityPolynomial_le μ) hz
+  simp only [hsum]
+  constructor
+  · rintro ⟨hk, hroot⟩ w hw hw₁
+    rcases eq_or_ne w 0 with rfl | hw₀
+    · exact hk (h₀.symm.trans hw₁)
+    · have hlt := hroot w⁻¹ ((hinv (inv_ne_zero hw₀)).1 (by rwa [inv_inv]))
+      rw [norm_inv] at hlt
+      exact hlt.not_ge ((one_le_inv₀ (norm_pos_iff.2 hw₀)).2 hw)
+  · refine fun h ↦ ⟨h₀ ▸ h 0 (by simp), fun z hz ↦ ?_⟩
+    by_contra! hz₁
+    exact h z⁻¹ (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz₁)
+      ((hinv (norm_pos_iff.1 (one_pos.trans_le hz₁))).2 hz)
 
 /-- A linear multistep method is A-stable when the open left half-plane `re μ < 0` lies in its
 region of absolute stability. -/

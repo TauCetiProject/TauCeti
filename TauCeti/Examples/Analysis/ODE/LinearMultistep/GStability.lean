@@ -102,6 +102,14 @@ theorem bdf_two_isGStableWith : (bdf 2).IsGStableWith bdf2G := by
 /-- The explicit Euler method `y (n + 1) - y n = h f n`. -/
 noncomputable def explicitEuler : LinearMultistepMethod 1 := ⟨![-1, 1], ![1, 0]⟩
 
+/-- The coefficients `α` of the explicit Euler method. -/
+@[simp]
+theorem explicitEuler_α : explicitEuler.α = ![-1, 1] := (rfl)
+
+/-- The coefficients `β` of the explicit Euler method. -/
+@[simp]
+theorem explicitEuler_β : explicitEuler.β = ![1, 0] := (rfl)
+
 /-- The explicit Euler method is not G-stable with any matrix `G`. -/
 theorem not_explicitEuler_isGStableWith (G : Matrix (Fin 1) (Fin 1) ℝ) :
     ¬ explicitEuler.IsGStableWith G := by
@@ -117,9 +125,9 @@ theorem not_explicitEuler_isGStableWith (G : Matrix (Fin 1) (Fin 1) ℝ) :
 theorem trapezoid_isAStable : trapezoid.IsAStable :=
   isAStable_of_isGStableWith one_pos trapezoid_isGStableWith_one
 
-/-- The two-step backward differentiation formula is A-stable, since it is G-stable with
-`G = (1/2, -1; -1, 5/2)`. -/
-theorem bdf_two_isAStable : (bdf 2).IsAStable :=
+-- The two-step backward differentiation formula is A-stable, since it is G-stable with
+-- `G = (1/2, -1; -1, 5/2)`. Without G-stability this is `TauCeti.isAStable_bdf_two`.
+example : (bdf 2).IsAStable :=
   isAStable_of_isGStableWith two_pos bdf_two_isGStableWith
 
 /-- The explicit Euler method is not A-stable: at `μ = -2` the root `-1` of `ρ - μ σ` lies on the
