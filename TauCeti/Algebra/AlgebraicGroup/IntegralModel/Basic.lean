@@ -428,6 +428,12 @@ theorem HasConnectedFibers.genericFiber (h𝒢 : 𝒢.HasConnectedFibers) :
     geometricallyConnectedCommHopfAlgProperty K H.obj :=
   h𝒢.1
 
+/-- The generic fiber `K ⊗[O] O[𝒢]` of a model with connected fibers is connected. -/
+theorem HasConnectedFibers.connectedSpace_baseChange (h𝒢 : 𝒢.HasConnectedFibers) :
+    ConnectedSpace (PrimeSpectrum (K ⊗[O] 𝒢.coord)) :=
+  ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
+    ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso.symm) h𝒢.genericFiber).connectedSpace
+
 /-- The special fiber of a model with connected fibers is geometrically connected. -/
 theorem HasConnectedFibers.specialFiber (h𝒢 : 𝒢.HasConnectedFibers) :
     geometricallyConnectedCommHopfAlgProperty (IsLocalRing.ResidueField O) 𝒢.specialFiber.obj :=

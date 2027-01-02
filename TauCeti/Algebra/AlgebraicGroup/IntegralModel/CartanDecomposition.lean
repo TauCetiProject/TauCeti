@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Parabolic
-public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Iwasawa
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 
 /-!
@@ -54,8 +54,7 @@ theorem integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ (h𝒢 :
     (hl : HopfIdeal.IsParabolicOver O (.of O 𝒢.coord) (parabolicDefiningHopfIdeal l))
     (hl' : HopfIdeal.IsParabolicOver O (.of O 𝒢.coord)
       (parabolicDefiningHopfIdeal l.oppositeCocharacter)) :
-    let m : H →ₐc[K] LaurentPolynomial K := (l.baseChangeCocharacter K).comp
-      (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)
+    let m := 𝒢.genericFiberCocharacter l
     (𝒢.integralPoints : Set (WithConv (H →ₐ[K] K))) *
       ((𝒢.integralPoints.positiveSubmonoid (unipotent K m) (unipotent K m.oppositeCocharacter)
         (levi K m).subtype).map (levi K m).subtype : Set (WithConv (H →ₐ[K] K))) *
@@ -63,9 +62,7 @@ theorem integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ (h𝒢 :
   intro m
   have : ConnectedSpace (PrimeSpectrum (ResidueField O ⊗[O] 𝒢.coord)) :=
     h𝒢.specialFiber.connectedSpace
-  have : ConnectedSpace (PrimeSpectrum (K ⊗[O] 𝒢.coord)) :=
-    ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
-      ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso.symm) h𝒢.genericFiber).connectedSpace
+  have := h𝒢.connectedSpace_baseChange
   let φ := FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv
   have hφ : Function.Surjective φ :=
     fun a ↦ ⟨_, FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply 𝒢.genericFiberIso a⟩
@@ -91,9 +88,7 @@ theorem integralPoints_mul_levi_mul_integralPoints_eq_univ (h𝒢 : 𝒢.HasConn
     (hl' : HopfIdeal.IsParabolicOver O (.of O 𝒢.coord)
       (parabolicDefiningHopfIdeal l.oppositeCocharacter)) :
     (𝒢.integralPoints : Set (WithConv (H →ₐ[K] K))) *
-      (levi K ((l.baseChangeCocharacter K).comp
-        (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv)) :
-          Set (WithConv (H →ₐ[K] K))) *
+      (levi K (𝒢.genericFiberCocharacter l) : Set (WithConv (H →ₐ[K] K))) *
       (𝒢.integralPoints : Set (WithConv (H →ₐ[K] K))) = Set.univ :=
   Set.eq_univ_of_univ_subset <|
     (integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ h𝒢 hl hl').ge.trans <| by

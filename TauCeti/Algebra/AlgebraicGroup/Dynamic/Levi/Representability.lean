@@ -93,6 +93,15 @@ theorem _root_.BialgHom.mem_levi_iff_toIdeal_le_ker {A : Type w} [CommRing A] [A
   rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
   exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
 
+/-- The points of the closed subgroup cut out by the Levi ideal are mapped onto the dynamic Levi. -/
+theorem _root_.BialgHom.range_mapDomain_mkBialgHom_leviDefiningHopfIdeal {A : Type w} [CommRing A]
+    [Algebra R A] (l : H →ₐc[R] LaurentPolynomial R) :
+    (BialgHom.mapDomain (A := A)
+      (Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal)).range =
+        levi A l :=
+  Subgroup.ext fun g ↦ (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).trans
+    (l.mem_levi_iff_toIdeal_le_ker g).symm
+
 /-- A cocharacter factors through its own dynamic Levi, so it kills every function vanishing
 there. -/
 theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :

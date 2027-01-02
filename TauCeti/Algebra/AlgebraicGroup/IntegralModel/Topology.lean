@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
+import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Integral points of smooth models are compact open
@@ -33,6 +34,8 @@ point topology.
 * `TauCeti.IntegralModel.isCompact_integralPoints`, `TauCeti.IntegralModel.isOpen_integralPoints`:
   for `O → K` injective, the integral points of a Hopf algebra over `O` are compact when the image
   of `O` in `K` is, and open when this image is and the algebra is of finite type.
+* `IsCompact.exists_forall_smul_apply_mem_range`: over a field with the topology of a valuation, a
+  function has bounded denominators on a compact set of points.
 * `TauCeti.IntegralModel.isCompact_range_pointsMap`, `TauCeti.IntegralModel.isOpen_range_pointsMap`:
   the points of a model with values in a compact, respectively open, subalgebra form a compact,
   respectively open, subset of the points of the generic fibre.
@@ -140,6 +143,25 @@ theorem isCompact_integralPoints {O K : Type*} [CommRing O] [CommRing K] [Algebr
     IsCompact (integralPoints O K A : Set (WithConv (K ⊗[O] A →ₐ[K] K))) := by
   rw [integralPoints_eq_range_pointsMap_bot, MonoidHom.coe_range]
   exact isCompact_range_pointsMap _ _ (by rwa [Algebra.coe_bot])
+
+/-- **Functions have bounded denominators on compact sets of points.** Let `E` be a field with the
+topology of a valuation, for instance a nonarchimedean local field, and let `C` be a compact set of
+points with values in `E` of an algebra `A` over `E`. The values on `C` of a function `a ∈ A` have a
+common denominator in `𝒪[E]`. -/
+theorem _root_.IsCompact.exists_forall_smul_apply_mem_range {E A : Type*} [Field E]
+    [ValuativeRel E] [TopologicalSpace E] [IsValuativeTopology E] [CommSemiring A]
+    [Algebra E A] {C : Set (WithConv (A →ₐ[E] E))} (hC : IsCompact C) (a : A) :
+    ∃ d : 𝒪[E], d ≠ 0 ∧ ∀ g ∈ C, d • g.ofConv a ∈ (algebraMap 𝒪[E] E).range := by
+  obtain ⟨y, hy0, hy⟩ := (hC.image (PointTopology.continuous_eval_ofConv
+    (k := E) (R := E) a)).exists_ne_zero_forall_valuation_le
+  obtain ⟨b, d, hd, rfl⟩ := IsFractionRing.div_surjective (A := 𝒪[E]) y
+  have hd0 : algebraMap 𝒪[E] E d ≠ 0 := by simpa using nonZeroDivisors.ne_zero hd
+  have hO := Valuation.integer.integers (valuation E)
+  refine ⟨d, nonZeroDivisors.ne_zero hd, fun g hg ↦ hO.exists_of_le_one ?_⟩
+  rw [Algebra.smul_def, map_mul]
+  refine (mul_le_mul_right (hy _ ⟨g, hg, rfl⟩) _).trans ?_
+  rw [← map_mul, mul_div_cancel₀ _ hd0]
+  exact hO.map_le_one b
 
 end IntegralPoints
 

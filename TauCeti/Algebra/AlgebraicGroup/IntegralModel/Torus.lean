@@ -23,7 +23,6 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
-import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Reductive models of tori
@@ -316,18 +315,8 @@ theorem IsReductive.isGreatest_integralPoints (hT : torusCommHopfAlgProperty E T
   refine ⟨𝒢.isCompact_integralPoints
     (isCompact_range isClosedEmbedding_ofId_integer.continuous), fun C hC g hg ↦ ?_⟩
   refine (h𝒢.mem_integralPoints_iff_forall_pow hT).2 fun h ↦ ?_
-  -- The function `h` is bounded on `C`, which contains the powers of `g`.
-  obtain ⟨y, hy0, hy⟩ := (hC.image (PointTopology.continuous_eval_ofConv
-    (k := E) (R := E) h)).exists_ne_zero_forall_valuation_le
-  obtain ⟨b, d, hd, rfl⟩ := IsFractionRing.div_surjective (A := 𝒪[E]) y
-  have hd0 : algebraMap 𝒪[E] E d ≠ 0 := by simpa using nonZeroDivisors.ne_zero hd
-  have hO := Valuation.integer.integers (valuation E)
-  refine ⟨d, nonZeroDivisors.ne_zero hd, fun n ↦ hO.exists_of_le_one ?_⟩
-  have := hy _ ⟨g ^ n, pow_mem hg n, rfl⟩
-  rw [Algebra.smul_def, map_mul]
-  refine (mul_le_mul_right this _).trans ?_
-  rw [← map_mul, mul_div_cancel₀ _ hd0]
-  exact hO.map_le_one b
+  obtain ⟨d, hd, h⟩ := hC.exists_forall_smul_apply_mem_range h
+  exact ⟨d, hd, fun n ↦ h _ (pow_mem hg n)⟩
 
 /-- The integral points of a reductive model of a commutative group over a nonarchimedean local
 field are the compact elements of the group of rational points. The group is necessarily a torus. -/
