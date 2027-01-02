@@ -3,10 +3,14 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Adapted from the unpublished KoszulNativeOppositePair and KoszulLeftNativeDual
+by The Tau Ceti contributors. -/
+
 module
 
 public import Mathlib.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.RingTheory.GradedAlgebra.Internal
 
 /-!
@@ -16,6 +20,10 @@ Left and right multiplication by degree-zero elements preserves every homogeneou
 The two actions commute and are compatible with the ground semiring action. The instances in
 this file can be enabled locally when treating a homogeneous piece as a bimodule or the ambient
 algebra as a graded module under multiplication.
+
+In each degree, `oppositePieceEquiv` identifies the opposite bimodule of the homogeneous
+piece with the piece of the same degree in the opposite grading. It transports both the
+left and right degree-zero actions along `opGradeZeroRingEquiv`.
 
 These actions support a presentation adapted from an earlier unpublished formalization by
 The Tau Ceti contributors.
@@ -129,5 +137,67 @@ local instance oppositeGradedSMul [Semiring k] [AddCommMonoid A] [Module k A] [M
     (G : InternalGrading k A ℤ) [SetLike.GradedMul G.piece] :
     SetLike.GradedSMul G.opposite.piece G.piece := by
   simpa only [ofDecomposition_piece_eq] using instGradedSMulOppositeSelf G.piece
+
+section Letters
+
+variable [Semiring k] [AddCommMonoid A] [Module k A] (G : InternalGrading k A ℤ)
+
+variable (p : ℤ)
+
+local notation "S₀" => G.piece 0
+local notation "V" => G.piece p
+local notation "O" => OppositeBimodule k S₀
+
+/-- Identify each opposite bimodule with the corresponding piece of the opposite grading. -/
+def oppositePieceEquiv : O V ≃ₗ[k] G.opposite.piece p :=
+  (OppositeBimodule.of k S₀ V).symm.trans (G.isHomogeneous_op.pieceEquiv p)
+
+/-- The component comparison takes the opposite of the underlying algebra element. -/
+@[simp] theorem coe_oppositePieceEquiv (x : O V) :
+    (G.oppositePieceEquiv p x).val = op (OppositeBimodule.carrierAddEquiv k S₀ V x).val := by
+  simp only [oppositePieceEquiv, LinearEquiv.trans_apply,
+    LinearMap.IsHomogeneous.coe_pieceEquiv_apply, OppositeBimodule.of_symm_apply, coe_opLinearEquiv]
+
+/-- The inverse comparison forgets the opposite on the underlying algebra element. -/
+@[simp] theorem coe_oppositePieceEquiv_symm (x : G.opposite.piece p) :
+    (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePieceEquiv p).symm x)).val =
+      x.val.unop := by
+  rw [← unop_op (OppositeBimodule.carrierAddEquiv k S₀ V _).val,
+    ← coe_oppositePieceEquiv, LinearEquiv.apply_symm_apply]
+
+end Letters
+
+section Actions
+
+attribute [local instance] pieceLeftModule pieceRightModule
+
+variable [CommSemiring k] [Semiring A] [Algebra k A]
+    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+
+variable (p : ℤ)
+
+local notation "S₀" => G.piece 0
+local notation "V" => G.piece p
+local notation "O" => OppositeBimodule k S₀
+
+/-- Compatibility with the left action of the opposite base. -/
+@[simp] theorem oppositePieceEquiv_smul (s : S₀ᵐᵒᵖ) (x : O V) :
+    G.oppositePieceEquiv p (s • x) = G.opGradeZeroRingEquiv s • G.oppositePieceEquiv p x := by
+  obtain ⟨a, rfl⟩ := op_surjective s
+  apply Subtype.ext
+  simp only [coe_oppositePieceEquiv, OppositeBimodule.carrierAddEquiv_op_smul,
+    coe_pieceRightModule_smul, coe_pieceLeftModule_smul, opGradeZeroRingEquiv_apply,
+    unop_op, op_mul]
+
+/-- Compatibility with the right action of the opposite base. -/
+@[simp] theorem oppositePieceEquiv_op_smul (s : S₀ᵐᵒᵖ) (x : O V) :
+    G.oppositePieceEquiv p (op s • x) =
+      op (G.opGradeZeroRingEquiv s) • G.oppositePieceEquiv p x := by
+  apply Subtype.ext
+  simp only [coe_oppositePieceEquiv, OppositeBimodule.carrierAddEquiv_opOp_smul,
+    coe_pieceRightModule_smul, coe_pieceLeftModule_smul, opGradeZeroRingEquiv_apply,
+    unop_op, op_mul]
+
+end Actions
 
 end TauCeti.InternalGrading

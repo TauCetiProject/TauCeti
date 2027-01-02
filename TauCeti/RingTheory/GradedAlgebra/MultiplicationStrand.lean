@@ -3,10 +3,14 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Adapted from the unpublished KoszulNativeOppositePair and KoszulLeftNativeDual
+by The Tau Ceti contributors. -/
+
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -19,6 +23,11 @@ cover uses this description in length two. The strand in suffix degree zero iden
 the degree-one piece by the tensor unit.
 The left degree-zero linearity of multiplication allows a right module to be
 tensored onto the front of a strand.
+
+Reversing the two letters gives `firstLetterStrandOppositeEquiv`, which identifies the
+length-two strand with that of the opposite grading. Multiplication after reversal gives
+the opposite of the original product, so reversal identifies the two spaces of quadratic
+relations.
 
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 -/
@@ -62,8 +71,9 @@ def firstLetterMul (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.piece (p + 1) :
       simpa only [add_comm 1 p] using SetLike.mul_mem_graded x.prop y.prop
     | ha x y hx hy => simpa only [map_add] using (G.piece (p + 1)).add_mem hx hy
 
+-- Simplify before the result degree p + 1 reduces at a concrete p.
 /-- The value of strand multiplication records the order of the two factors. -/
-@[simp] theorem firstLetterMul_tmul {p : ℤ} (x : G.piece 1) (y : G.piece p) :
+@[simp↓] theorem firstLetterMul_tmul {p : ℤ} (x : G.piece 1) (y : G.piece p) :
     ((G.firstLetterMul p (G.firstLetterTmul x y) : G.piece (p + 1)) : A) = x.val * y.val := by
   simp only [firstLetterMul, LinearMap.codRestrict_apply]
   exact BalancedTensorProduct.lift_tmul ..
@@ -119,5 +129,58 @@ theorem firstLetterMul_zero_injective : Function.Injective (G.firstLetterMul 0) 
       (congrArg Subtype.val (BalancedTensorProduct.rid_tmul k (G.piece 0) (G.piece 1) x y)).symm
   rw [he]
   exact e.injective
+
+open BalancedTensorProduct
+
+attribute [local instance] pieceLeftTower pieceActionsComm
+
+local notation "S₀" => G.piece 0
+local notation "V" => G.piece 1
+
+local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePieceEquiv 1)
+  (G.oppositePieceEquiv 1) (G.oppositePieceEquiv_op_smul 1) (G.oppositePieceEquiv_smul 1)
+
+/-- Reverse the two letters into the balanced tensor square of the opposite degree-one
+bimodule over the opposite degree-zero ring. Then `C` transports the base ring via
+`G.opGradeZeroRingEquiv` and both factors via `G.oppositePieceEquiv 1` to obtain the
+length-two strand of the opposite grading. -/
+def firstLetterStrandOppositeEquiv : G.firstLetterStrand 1 ≃ₗ[k] G.opposite.firstLetterStrand 1 :=
+  (OppositeBimodule.tensorEquiv k S₀ V V).trans C
+
+/-- On any sum of words, reversal first lands in the balanced tensor square of
+`OppositeBimodule k S₀ V` over `S₀ᵐᵒᵖ`. The map `C` applies `G.opGradeZeroRingEquiv` to
+the base and `G.oppositePieceEquiv 1` to each factor. -/
+theorem firstLetterStrandOppositeEquiv_apply (z : G.firstLetterStrand 1) :
+    G.firstLetterStrandOppositeEquiv z = C (OppositeBimodule.tensorEquiv k S₀ V V z) := by
+  rw [firstLetterStrandOppositeEquiv, LinearEquiv.trans_apply]
+
+/-- On a pure tensor the reversal interchanges the two letters. -/
+@[simp] theorem firstLetterStrandOppositeEquiv_tmul (x y : V) :
+    G.firstLetterStrandOppositeEquiv (G.firstLetterTmul x y) =
+      G.opposite.firstLetterTmul (G.oppositePieceEquiv 1 (OppositeBimodule.of k S₀ V y))
+        (G.oppositePieceEquiv 1 (OppositeBimodule.of k S₀ V x)) := by
+  simp only [firstLetterStrandOppositeEquiv, LinearEquiv.trans_apply, firstLetterTmul,
+    OppositeBimodule.tensorEquiv_tmul, congrAlong_tmul]
+
+/-- Inverse reversal sends a pair of opposite letters to their inverse images in reverse order. -/
+@[simp] theorem firstLetterStrandOppositeEquiv_symm_tmul (x y : G.opposite.piece 1) :
+    G.firstLetterStrandOppositeEquiv.symm (G.opposite.firstLetterTmul x y) =
+      G.firstLetterTmul (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePieceEquiv 1).symm y))
+        (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePieceEquiv 1).symm x)) := by
+  apply G.firstLetterStrandOppositeEquiv.injective
+  rw [LinearEquiv.apply_symm_apply, firstLetterStrandOppositeEquiv_tmul,
+    OppositeBimodule.of_carrierAddEquiv, OppositeBimodule.of_carrierAddEquiv,
+    LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+
+-- Match the reversed strand before reducing its result degree 1 + 1 to 2.
+/-- Reversal intertwines the two degree-two multiplication maps. -/
+@[simp↓] theorem firstLetterMul_firstLetterStrandOppositeEquiv (z : G.firstLetterStrand 1) :
+    (G.opposite.firstLetterMul 1 (G.firstLetterStrandOppositeEquiv z)).val =
+      op (G.firstLetterMul 1 z).val := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht x y =>
+    rw [firstLetterStrandOppositeEquiv_tmul, firstLetterMul_tmul, firstLetterMul_tmul]
+    simp only [coe_oppositePieceEquiv, OppositeBimodule.carrierAddEquiv_of, op_mul]
+  | ha x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy, op_add]
 
 end TauCeti.InternalGrading
