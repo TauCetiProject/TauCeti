@@ -77,11 +77,12 @@ theorem twist_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) :
   unitarySMul_toEquivariantL2 _ _ hf
 
 /-- The inverse of twisting by `χ` is twisting by `χ⁻¹`. -/
-theorem twist_symm (hχ' : Measurable fun g ↦ (χ⁻¹ g : 𝕜)) (h' : ∀ k : H, ω k = χ⁻¹ k * ω' k) :
-    (twist (ρ := ρ) (E := E) hχ h).symm = twist hχ' h' := by
+theorem twist_symm :
+    (twist (ρ := ρ) (E := E) hχ h).symm = twist (χ := χ⁻¹)
+      (by simpa only [_root_.inv_apply, Pi.inv_apply] using measurable_coe_inv hχ)
+      (fun k ↦ by rw [_root_.inv_apply, h, inv_mul_cancel_left]) := by
   have hinv : ⇑χ⁻¹ = (⇑χ)⁻¹ := funext (_root_.inv_apply χ)
   simpa only [twist, hinv] using unitarySMul_symm hχ (apply_smul_mul h)
-    (by simpa only [hinv] using hχ') (by simpa only [hinv] using apply_smul_mul h')
 
 section Representation
 

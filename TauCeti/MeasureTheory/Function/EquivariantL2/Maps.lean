@@ -27,8 +27,10 @@ other characters and measures, and with `L¹` over compact sets.
   `a (k • x) * ω k = ω' k * a x` is a unitary equivalence between the spaces for `ω` and `ω'`.
 * Multiplying `ρ` by a constant `c` multiplies the inner product and the squared norm by `c`. If
   `c ≠ 0`, it does not change the functions in the space.
-* If `H` is a closed subgroup of a locally compact group `X`, then the norm bounds the integral of
-  `‖f‖` over compact subsets of `X`, so the functions in the space are locally integrable.
+* Let `H` be a closed subgroup of a second countable locally compact Hausdorff group `G`, acting on
+  `X = G`, and let `ρ` be nonzero, right invariant and finite on compact sets. Then the norm bounds
+  the integral of `‖f‖` over compact subsets of `G`, so the functions in the space are locally
+  integrable.
 
 ## Main definitions
 
@@ -43,10 +45,11 @@ other characters and measures, and with `L¹` over compact sets.
 * `TauCeti.EquivariantL2.separableSpace`: separability, for separable `m` and `E`.
 * `TauCeti.isEquivariantL2_smul_measure_iff`,
   `TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`: rescaling the measure.
-* `TauCeti.EquivariantL2.exists_setLIntegral_eNorm_le`: for a closed subgroup `H` of a group `X`,
-  the norm bounds the integral of `‖f‖` over a compact subset of `X`.
-* `TauCeti.IsEquivariantL2.locallyIntegrable`: in that case the functions in the space are locally
-  integrable.
+* `TauCeti.EquivariantL2.exists_setLIntegral_eNorm_le`: for a closed subgroup `H` of a group `G` and
+  a nonzero right invariant measure `ρ` that is finite on compact sets, the norm bounds the integral
+  of `‖f‖` over a compact subset of `G`.
+* `TauCeti.IsEquivariantL2.locallyIntegrable`: under the same conditions the functions in the space
+  are locally integrable.
 -/
 
 public noncomputable section
@@ -172,12 +175,15 @@ theorem _root_.TauCeti.IsEquivariantL2.unitary_smul (hf : IsEquivariantL2 ω ρ 
   memLp_norm := by simpa only [norm_smul, CStarRing.norm_coe_unitary, one_mul] using hf.memLp_norm
 
 include ha in
-private theorem measurable_coe_inv : Measurable fun x ↦ ((a⁻¹) x : 𝕜) := by
+/-- The pointwise inverse of a measurable function with unitary values is measurable. -/
+theorem measurable_coe_inv : Measurable fun x ↦ ((a⁻¹) x : 𝕜) := by
   simpa only [Pi.inv_apply, Pi.inv_def, Unitary.coe_inv] using ha.inv
 
 omit [MeasurableSpace X] in
 include h in
-private theorem inv_smul_mul (k : H) (x : X) : (a⁻¹) (k • x) * ω' k = ω k * (a⁻¹) x := by
+/-- If multiplication by `a` turns the character `ω` into `ω'`, then multiplication by the pointwise
+inverse of `a` turns `ω'` into `ω`. -/
+theorem inv_smul_mul (k : H) (x : X) : (a⁻¹) (k • x) * ω' k = ω k * (a⁻¹) x := by
   rw [Pi.inv_apply, Pi.inv_apply, inv_mul_eq_iff_eq_mul, ← mul_assoc, h, mul_inv_cancel_right]
 
 /-- **Multiplication by a unitary function.** Let `a` be a measurable function on `X` with unitary
@@ -205,9 +211,9 @@ theorem unitarySMul_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) :
   liftIsometry_toEquivariantL2 _ _ _ _ hf
 
 /-- The inverse of multiplication by the unitary function `a` is multiplication by `a⁻¹`. -/
-theorem unitarySMul_symm (ha' : Measurable fun x ↦ (a⁻¹ x : 𝕜))
-    (h' : ∀ k x, a⁻¹ (k • x) * ω' k = ω k * a⁻¹ x) :
-    (unitarySMul (ρ := ρ) (E := E) ha h).symm = unitarySMul ha' h' := by
+theorem unitarySMul_symm :
+    (unitarySMul (ρ := ρ) (E := E) ha h).symm =
+      unitarySMul (measurable_coe_inv ha) (inv_smul_mul h) := by
   ext u
   induction u using induction_on with | h g hg => ?_
   rw [LinearIsometryEquiv.symm_apply_eq]
