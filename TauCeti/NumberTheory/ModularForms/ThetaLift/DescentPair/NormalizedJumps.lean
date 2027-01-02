@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.WeightJumps
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.GaloisCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AlgebraicTwist
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Normalizing character and normalized Hodge–Tate jumps of a descent pair
@@ -52,8 +53,10 @@ exact division by `2` (`TauCeti.ThetaLift.DescentPair.FitsParams.normalizedJumps
 ## Main results
 
 * `TauCeti.ThetaLift.DescentPair.infinityType_normalizingHeckeChar`,
-  `TauCeti.ThetaLift.DescentPair.conductorExponent_normalizingHeckeChar_eq_zero`: infinity type
-  and everywhere unramifiedness of `normalizingHeckeChar`.
+  `TauCeti.ThetaLift.DescentPair.conductorExponent_normalizingHeckeChar_eq_zero`,
+  `TauCeti.ThetaLift.DescentPair.coe_finiteComponent_normalizingHeckeChar`,
+  `TauCeti.ThetaLift.DescentPair.coe_normalizingAvatar_frob`: infinity type, everywhere
+  unramifiedness, and Frobenius value of `normalizingHeckeChar` and `normalizingAvatar`.
 * `TauCeti.ThetaLift.DescentPair.card_normalizedJumps`,
   `TauCeti.ThetaLift.DescentPair.nodup_normalizedJumps`,
   `TauCeti.ThetaLift.DescentPair.normalizedJumps_apply_star`: cardinality, distinctness, and
@@ -79,6 +82,7 @@ public noncomputable section
 
 open IsDedekindDomain NumberField TauCeti.DiscreteSeries TauCeti.GlobalNumberFields
 open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped WithZero
 
 namespace TauCeti.ThetaLift.DescentPair
 
@@ -114,32 +118,6 @@ theorem normalizingInfinityType_add_star (σ : E →+* ℂ) :
       O.normalizingInfinityType_of_mem ((Φ.star_mem_iff σ).2 hσ)]
     ring
 
-/-- The character `ν_W = O.charW W` has constant weight `O.negCount` and trivial tame part. -/
-theorem hasWeightTamePart_charW (W : WeilData Φ) :
-    Φ.HasWeightTamePart (Q := ∅) (fun _ ↦ (O.negCount : ℤ)) 1 (O.charW W) := by
-  have hchar : O.charW W = W.υ.normOneRestriction ^ O.negCount := by
-    ext x
-    rw [O.charW_apply, pow_apply]
-  have hwt : O.negCount • (1 : InfinitePlace E → ℤ) = fun _ ↦ (O.negCount : ℤ) := by
-    funext _
-    simp
-  have h := (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).pow O.negCount
-  rwa [hwt, one_pow, ← hchar] at h
-
-/-- `(O.charWAut W)⁻¹` is `circleNormOneAutomorphicCharacter` of `(O.charW W)⁻¹`. -/
-private theorem charWAut_inv_eq (W : WeilData Φ) :
-    ∃ hinv_prin : ∀ x : normOneIdeles (NumberField.maximalRealSubfield E) E,
-        x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (O.charW W)⁻¹ x = 1,
-      (O.charWAut W)⁻¹ = circleNormOneAutomorphicCharacter (O.charW W)⁻¹ hinv_prin := by
-  have hinv_prin : ∀ x : normOneIdeles (NumberField.maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (O.charW W)⁻¹ x = 1 := fun x hx ↦ by
-    rw [inv_apply, O.charW_apply_of_mem_principalSubgroup W x hx, inv_one]
-  refine ⟨hinv_prin, ?_⟩
-  apply Subtype.ext
-  ext x
-  rw [Subgroup.coe_inv, inv_apply, O.charWAut_apply, circleNormOneAutomorphicCharacter_apply,
-    inv_apply, map_inv]
-
 /-- The **normalizing Hecke character** of `O` for Weil data `W`: the algebraic Hecke character
 `y ↦ ν_W(y / conj y)⁻¹ · υ(y)^{r_O} · ‖y‖^{r_O / 2}`. -/
 def normalizingHeckeChar (W : WeilData Φ) : HeckeCharacter E :=
@@ -152,12 +130,13 @@ theorem normalizingHeckeChar_def (W : WeilData Φ) :
   (rfl)
 
 /-- The infinity type of `normalizingHeckeChar` is `normalizingInfinityType`. -/
+@[simp]
 theorem infinityType_normalizingHeckeChar (W : WeilData Φ) :
     (O.normalizingHeckeChar W).infinityType = O.normalizingInfinityType.toContinuous := by
   obtain ⟨hinv_prin, hinv_eq⟩ := O.charWAut_inv_eq W
   rw [normalizingHeckeChar_def, hinv_eq]
-  have h := (O.hasWeightTamePart_charW W).inv.infinityType_normOneTwist W.isSplitting hinv_prin
-    (-(Fintype.card r : ℤ)) 0
+  have h := (O.hasWeightTamePart_charW (Q := ∅) W).inv.infinityType_normOneTwist W.isSplitting
+    hinv_prin (-(Fintype.card r : ℤ)) 0
   rw [h]
   congr 1
   funext σ
@@ -176,8 +155,25 @@ theorem conductorExponent_normalizingHeckeChar_eq_zero (W : WeilData Φ)
     (O.normalizingHeckeChar W).conductorExponent v = 0 := by
   obtain ⟨hinv_prin, hinv_eq⟩ := O.charWAut_inv_eq W
   rw [normalizingHeckeChar_def, hinv_eq]
-  exact (O.hasWeightTamePart_charW W).inv.conductorExponent_normOneTwist_eq_zero W.isSplitting
-    hinv_prin (-(Fintype.card r : ℤ)) 0 (Finset.notMem_empty v) (Finset.notMem_empty v.conjPlace)
+  exact (O.hasWeightTamePart_charW (Q := ∅) W).inv.conductorExponent_normOneTwist_eq_zero
+    W.isSplitting hinv_prin (-(Fintype.card r : ℤ)) 0
+    (Finset.notMem_empty v) (Finset.notMem_empty v.conjPlace)
+
+/-- At a uniformiser `ϖ` of `E_w`, the finite component of `normalizingHeckeChar` is the inverse
+of `W.frobeniusValue (O.charW W) (Fintype.card r) w ϖ`. -/
+theorem coe_finiteComponent_normalizingHeckeChar (W : WeilData Φ)
+    (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    ((O.normalizingHeckeChar W).finiteComponent w ϖ.val : ℂ) =
+      (W.frobeniusValue (O.charW W) (Fintype.card r) w ϖ)⁻¹ := by
+  rw [normalizingHeckeChar_def,
+    coe_finiteComponent_normOneTwist_of_valued_eq_exp_neg_one _ _ _ _ _
+      (isUniformizer_adicCompletion_iff.mp ϖ.prop),
+    W.frobeniusValue_def]
+  simp only [Subgroup.coe_inv, inv_apply, O.charWAut_apply, Units.val_inv_eq_inv_val,
+    Circle.toUnits_apply, Units.val_mk0, neg_neg, zpow_natCast, mul_zero, sub_zero, zpow_neg,
+    mul_inv_rev, inv_pow, inv_inv]
+  ring
 
 /-- The **normalizing avatar** `χ_O` of `O`: the `p`-adic Galois character attached to
 `O.normalizingHeckeChar W` through `ι : ℂ →+* ℚ_pᵃˡᵍ`. -/
@@ -190,6 +186,23 @@ theorem normalizingAvatar_def (W : WeilData Φ) {p : ℕ} [Fact p.Prime] (ι : �
     O.normalizingAvatar W ι =
       galoisCharacter (O.normalizingHeckeChar W) (O.infinityType_normalizingHeckeChar W) ι :=
   (rfl)
+
+/-- **Frobenius value of the normalizing avatar away from `p`.** At a Frobenius datum `y` whose
+place does not divide `p`, the normalizing avatar evaluates at `y.frob` to the inverse of the
+`ι`-image of `W.frobeniusValue (O.charW W) (Fintype.card r) y.place ϖ` for any uniformiser `ϖ`. -/
+theorem coe_normalizingAvatar_frob (W : WeilData Φ) {p : ℕ} [Fact p.Prime]
+    (ι : ℂ →+* PadicAlgCl p) {y : TauCeti.GaloisRep.FrobeniusDatum E}
+    (hp : (p : 𝓞 E) ∉ y.place.asIdeal)
+    (ϖ : {u : (y.place.adicCompletion E)ˣ //
+      (Valued.v : Valuation (y.place.adicCompletion E) ℤᵐ⁰).IsUniformizer
+        (u : y.place.adicCompletion E)}) :
+    (O.normalizingAvatar W ι y.frob : PadicAlgCl p) =
+      (ι (W.frobeniusValue (O.charW W) (Fintype.card r) y.place ϖ))⁻¹ := by
+  rw [normalizingAvatar_def,
+    coe_galoisCharacter_frob_of_notMem _ _ ι hp
+      (O.conductorExponent_normalizingHeckeChar_eq_zero W y.place)
+      (isUniformizer_adicCompletion_iff.mp ϖ.prop),
+    O.coe_finiteComponent_normalizingHeckeChar W y.place ϖ, map_inv₀]
 
 /-! ### Normalized Hodge–Tate jumps -/
 
@@ -267,14 +280,11 @@ theorem normalizedJumps_eq_map_paramV (σ : E →+* ℂ) :
       O.paramV_eq, ite_eq_left hσ]
     omega
   · -- Off `Φ`, `weightExponent` reads `p.rev`, so reindex `Fin n` by `Fin.revPerm`.
-    have hperm : (Finset.univ : Finset (Fin n)).val =
-        (Finset.univ : Finset (Fin n)).val.map Fin.rev := by
-      have h := congrArg Finset.val (Finset.map_univ_equiv (α := Fin n) Fin.revPerm).symm
-      simpa only [Finset.map_val, Equiv.toEmbedding_apply, Fin.revPerm_apply] using h
-    conv_lhs => rw [hperm, Multiset.map_map]
+    conv_lhs => rw [← Multiset.map_univ_val_equiv Fin.revPerm, Multiset.map_map]
     refine Multiset.map_congr rfl fun p _ ↦ ?_
-    rw [Function.comp_apply, Function.comp_apply, Φ.weightExponent_of_notMem _ hσ, Fin.rev_rev,
-      Fin.val_rev, O.normalizingInfinityType_of_notMem hσ, O.paramV_eq, ite_eq_right hσ]
+    rw [Function.comp_apply, Function.comp_apply, Fin.revPerm_apply,
+      Φ.weightExponent_of_notMem _ hσ, Fin.rev_rev, Fin.val_rev,
+      O.normalizingInfinityType_of_notMem hσ, O.paramV_eq, ite_eq_right hσ]
     omega
 
 open scoped Classical in
