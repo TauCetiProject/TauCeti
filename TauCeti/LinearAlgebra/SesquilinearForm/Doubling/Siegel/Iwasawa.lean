@@ -25,7 +25,7 @@ import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.IntegralFrame
 Let `E` be a commutative ring with an involution `σ` in which `2` is invertible, `(V, h)` a signed
 hermitian space over `E`, and `GU(W)` the similitude group of the doubled space `W = V ⊕ (-V)`. Let
 `R` be a subring of `E` preserved by `σ`, such as the maximal order of a quadratic étale algebra `E`
-over a local field `F`. An `R`-lattice `L` in `V` with dual lattice
+over a non-archimedean local field `F`. An `R`-lattice `L` in `V` with dual lattice
 `L^∨ = {x | h x y ∈ R for y ∈ L}` gives the lattice
 
 `Λ(L) = {(x, -x) + (y, y) | 2 x ∈ L^∨, y ∈ L}`

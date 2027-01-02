@@ -144,10 +144,10 @@ theorem IsIntegralClosure.isLocalization_of_isIntegral [Algebra.IsIntegral Rₘ 
 
 end IsIntegralClosure
 
-/-- **An integral algebra is the total ring of fractions of its maximal order.** Let `R` be a ring
-with fraction field `K` and `E` an integral `K`-algebra, for instance a finite one, not necessarily
-reduced. Then `E` is the total ring of fractions of the integral closure of `R` in `E`. For a field
-`E` this is Mathlib's `integralClosure.isFractionRing_of_algebraic`. -/
+/-- **An integral algebra over a fraction field is the total ring of fractions of the integral
+closure.** Let `R` be a ring with fraction field `K` and `E` an integral `K`-algebra, for instance a
+finite one, not necessarily reduced. Then `E` is the total ring of fractions of the integral closure
+of `R` in `E`. For a field `E` this is Mathlib's `integralClosure.isFractionRing_of_algebraic`. -/
 theorem isFractionRing_integralClosure (R K E : Type*) [CommRing R] [Field K] [Algebra R K]
     [IsFractionRing R K] [CommRing E] [Algebra R E] [Algebra K E] [IsScalarTower R K E]
     [Algebra.IsIntegral K E] : IsFractionRing (integralClosure R E) E := by

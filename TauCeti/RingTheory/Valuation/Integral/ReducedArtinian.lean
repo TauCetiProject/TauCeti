@@ -12,14 +12,15 @@ import TauCeti.RingTheory.PruferDomain.Overring
 import TauCeti.RingTheory.PruferDomain.Semilocal
 
 /-!
-# The maximal order of a finite reduced algebra over a valued field
+# The integral closure of a valuation ring in a finite reduced algebra
 
 Let `O` be a valuation subring of a field `K` and `E` a finite reduced `K`-algebra, that is, a
 finite product of finite extensions of `K`; for instance a quadratic étale algebra, which is either
-a quadratic field extension or `K × K`. The integral closure of `O` in `E` is the maximal `O`-order
-of `E`. This file shows that it is a Bézout ring, with no separability and no discreteness
-assumption. As `E` is its total ring of fractions (`TauCeti.isFractionRing_integralClosure`), full
-lattices over it in finite free `E`-modules are free (`Submodule.IsFullLattice.free_of_isBezout`).
+a quadratic field extension or `K × K`. This file shows that the integral closure of `O` in `E` is a
+Bézout ring, with no separability and no discreteness assumption. In this generality it need not be
+a finite `O`-module. As `E` is its total ring of fractions
+(`TauCeti.isFractionRing_integralClosure`), full lattices over it in finite free `E`-modules are
+free (`Submodule.IsFullLattice.free_of_isBezout`).
 
 ## Main results
 
@@ -44,9 +45,9 @@ private theorem isBezout_integralClosure_field (L : Type*) [Field L] [Algebra K 
   have : FaithfulSMul O L := .trans O K L
   TauCeti.IsPruferDomain.isBezout_of_finite_maximalSpectrum
 
-/-- **The maximal order of a finite reduced algebra is a Bézout ring.** Let `O` be a valuation
-subring of `K` and `E` a finite reduced `K`-algebra. Every finitely generated ideal of the integral
-closure of `O` in `E` is principal. -/
+/-- **The integral closure of a valuation ring in a finite reduced algebra is a Bézout ring.** Let
+`O` be a valuation subring of `K` and `E` a finite reduced `K`-algebra. Every finitely generated
+ideal of the integral closure of `O` in `E` is principal. -/
 instance isBezout_integralClosure (E : Type*) [CommRing E] [Algebra K E] [Module.Finite K E]
     [IsReduced E] : IsBezout (integralClosure O E) := by
   have : IsArtinianRing E := .of_finite K E

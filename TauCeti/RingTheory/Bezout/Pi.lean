@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Ideal.Maps
 
 A finite product of Bézout rings is a Bézout ring, as for principal ideal rings in Mathlib. It is a
 domain only when at most one factor is nonzero, so this is a source of Bézout rings with zero
-divisors, such as the maximal order of a split quadratic algebra over a valued field.
+divisors, such as the product `O × O` for a valuation ring `O`.
 
 ## Main results
 

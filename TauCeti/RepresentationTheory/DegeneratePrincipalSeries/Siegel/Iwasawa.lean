@@ -27,8 +27,8 @@ the degenerate principal series `I(χ, s)` of the similitude group `GU(W)` of `W
 (`TauCeti.SignedHermitianSpace.siegelCompactPictureEquiv`) needs an open subgroup `K` with
 `GU(W) = P K`, for the Siegel parabolic `P`, such that the absolute values `|ν|` of the multiplier
 and `|det Δ|_E` of the determinant on the diagonal are trivial on `P ∩ K`. This file constructs one:
-the stabilizer `K` of the lattice `Λ(L)` of `W` attached to a lattice `L` of `V` over the maximal
-order `𝒪_E` of `E`, the integral closure of `O`
+the stabilizer `K` of the lattice `Λ(L)` of `W` attached to a lattice `L` of `V` over the integral
+closure `𝒪_E` of `O` in `E`
 (`TauCeti.SignedHermitianSpace.siegelLatticeStabilizer`).
 
 The equality `GU(W) = P K` is the Iwasawa decomposition
@@ -87,7 +87,7 @@ theorem isOpen_siegelLatticeStabilizer (hR : IsOpen (Set.range (algebraMap R E))
 
 end Open
 
-/-! ### The maximal order of a quadratic étale algebra -/
+/-! ### Integrality over the valuation ring -/
 
 section Integral
 
@@ -157,7 +157,7 @@ theorem exists_isOpen_siegelParabolic_mul_eq_univ [Nontrivial V]
     (Subtype.range_coe (s := (integralClosure O E : Set E))).symm ▸
       Submodule.isOpen_integralClosure (A := F) (nonZeroDivisors O)
         ((Subtype.range_coe (s := (O : Set F))).symm ▸ hO) E
-  -- the lattice spanned by a basis of `V` over the maximal order
+  -- the lattice spanned by a basis of `V` over the integral closure of `O` in `E`
   let L : Submodule (integralClosure O E) V :=
     Submodule.span _ (Set.range (Module.Free.chooseBasis E V))
   have : L.IsFullLattice E := (Module.Free.chooseBasis E V).isFullLattice_span_range

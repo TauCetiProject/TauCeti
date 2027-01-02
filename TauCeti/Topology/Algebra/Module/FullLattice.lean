@@ -21,8 +21,8 @@ spanning `V` over `A` is open, and that the stabilizer of a full `R`-lattice in 
 `TauCeti.Topology.Algebra.Module.GeneralLinearGroup`, is an open subgroup.
 
 Neither `R` nor `A` is assumed to be a domain. Besides the valuation ring of a valued field
-(`TauCeti.NumberTheory.LocalField.Lattice`), this covers the maximal order of a finite étale algebra
-over a valued field.
+(`TauCeti.NumberTheory.LocalField.Lattice`), this covers the integral closure of that ring in a
+finite étale algebra over the field.
 
 ## Main results
 
