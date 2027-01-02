@@ -141,6 +141,16 @@ theorem mem_harmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = 
     α ∈ harmonicForms o hkl ↔ SmoothForm.hodgeLaplacian o hkl α = 0 :=
   LinearMap.mem_ker
 
+/-- A smooth section of `Λᵏ T*M` is killed by the Hodge Laplacian of sections exactly when it is a
+harmonic form. -/
+theorem mem_ker_hodgeLaplacianSection_iff (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + l = m)
+    (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) :
+    s ∈ LinearMap.ker (hodgeLaplacianSection o hkl) ↔
+      SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl := by
+  rw [mem_harmonicForms, ← ofContMDiffSection_hodgeLaplacianSection, LinearMap.mem_ker]
+  simp only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
+
 /-- The harmonic forms do not depend on the orientation. -/
 @[simp]
 theorem harmonicForms_neg_orientation (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
@@ -436,6 +446,31 @@ theorem ofContMDiffSection_mem_harmonicForms_top_iff
     omega
   rw [ofContMDiffSection_mem_harmonicForms_iff, mextDerivSection_eq_zero_of_finrank_le h,
     LinearMap.ker_zero, inf_top_eq]
+
+/-- **Harmonic sections are closed and coclosed**: on a compact oriented boundaryless Riemannian
+manifold, the kernel of the Hodge Laplacian on the smooth sections of `Λᵏ⁺¹ T*M` consists of the
+sections killed by the codifferential and the exterior derivative. -/
+theorem ker_hodgeLaplacianSection (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    LinearMap.ker (hodgeLaplacianSection o hkl) =
+      LinearMap.ker (codifferentialSection o hkl) ⊓ LinearMap.ker (mextDerivSection I M (k + 1)) :=
+  Submodule.ext fun s ↦ (mem_ker_hodgeLaplacianSection_iff o hkl s).trans
+    (ofContMDiffSection_mem_harmonicForms_iff o hkl s)
+
+/-- On a compact oriented boundaryless Riemannian manifold, the kernel of the Hodge Laplacian on
+the smooth sections of `Λ⁰ T*M` consists of the sections killed by the exterior derivative. -/
+theorem ker_hodgeLaplacianSection_zero (o : Manifold.Orientation I M (Fin m)) (hl : 0 + l = m) :
+    LinearMap.ker (hodgeLaplacianSection o hl) = LinearMap.ker (mextDerivSection I M 0) :=
+  Submodule.ext fun s ↦ (mem_ker_hodgeLaplacianSection_iff o hl s).trans
+    (ofContMDiffSection_mem_harmonicForms_zero_iff o hl s)
+
+/-- On a compact oriented boundaryless Riemannian manifold of dimension `m = k + 1`, the kernel of
+the Hodge Laplacian on the smooth sections of `Λᵐ T*M` consists of the sections killed by the
+codifferential. -/
+theorem ker_hodgeLaplacianSection_top (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 0 = m) :
+    LinearMap.ker (hodgeLaplacianSection o hkl) = LinearMap.ker (codifferentialSection o hkl) :=
+  Submodule.ext fun s ↦ (mem_ker_hodgeLaplacianSection_iff o hkl s).trans
+    (ofContMDiffSection_mem_harmonicForms_top_iff o hkl s)
 
 /-- On a compact oriented boundaryless Riemannian manifold, harmonic forms are closed. -/
 theorem harmonicForms_le_closedForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
