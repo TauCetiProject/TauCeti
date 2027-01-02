@@ -49,6 +49,9 @@ space excludes `p = 1` and `p = ∞` (`TauCeti.UMD.CubeBound.one_lt_and_lt_top`)
   value defines a function in `Lᵖ`, with a bound by the UMD constants.
 * `TauCeti.tendsto_eLpNorm_integral_hilbertKernel_sub_hilbertTransform_of_randomBound`: the
   integrals over `ε < |t| < R` converge to it in `Lᵖ`.
+* `TauCeti.exists_continuousLinearMap_hilbertTransform_ae_eq_of_randomBound`,
+  `TauCeti.exists_continuousLinearMap_hilbertTransform_ae_eq`: on `Lᵖ` the principal value is
+  almost everywhere a bounded linear operator.
 * `TauCeti.hilbertTransform_ae_eq_of_fourier`: the principal value is every bounded operator on
   `Lᵖ` with symbol `-i sign ξ`.
 * `MeasureTheory.MemLp.hilbertTransform_ae_eq_rieszTransform`,
@@ -156,22 +159,34 @@ theorem tendsto_eLpNorm_integral_hilbertKernel_sub_hilbertTransform_of_randomBou
         hilbertTransform f) p volume) (𝓝[>] 0 ×ˢ atTop) (𝓝 0) :=
   (hilbertTransform_spec hp hA hB hf).2.2.2
 
+omit hp hf in
+/-- **The principal value is a bounded operator on `Lᵖ`.** For a space with finite randomized
+UMD constants at `p ≥ 1`, there is a bounded real-linear operator on `Lᵖ` that squares to minus
+the identity and agrees almost everywhere with the principal value of the Hilbert transform of
+every `f ∈ Lᵖ`. -/
+theorem exists_continuousLinearMap_hilbertTransform_ae_eq_of_randomBound [Fact (1 ≤ p)] :
+    ∃ H : Lp X p (volume : Measure ℝ) →L[ℝ] Lp X p (volume : Measure ℝ),
+      H.comp H = -ContinuousLinearMap.id ℝ (Lp X p (volume : Measure ℝ)) ∧
+        ∀ f : Lp X p (volume : Measure ℝ), hilbertTransform f =ᵐ[volume] H f := by
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · exact ⟨0, ContinuousLinearMap.ext fun g ↦ Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _),
+      fun g ↦ .of_forall fun _ ↦ Subsingleton.elim _ _⟩
+  obtain ⟨hp₁, hp_top⟩ := (hB.cubeBound hA).one_lt_and_lt_top Fact.out
+  have : Fact (p ≠ ∞) := ⟨hp_top.ne⟩
+  obtain ⟨H, -, hsq, -, hlim⟩ :=
+    exists_real_hilbertTransform_tendsto_annularIntegralLp hp₁ hA hB
+  refine ⟨H, hsq, fun g ↦ ?_⟩
+  filter_upwards [ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure hp₁ hp_top.ne hA hB
+    (Lp.memLp g) (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans hp₁).ne' (hlim g))]
+    with x hx
+  exact (hasHilbertTransformAt_of_tendsto Fact.out hp_top.ne (Lp.memLp g) hx).hilbertTransform_eq
+
 /-- The Hilbert transform squares to minus the identity almost everywhere on `Lᵖ` for
 spaces with finite randomized UMD constants at `p ≥ 1`. -/
 theorem hilbertTransform_hilbertTransform_ae_eq_neg_of_randomBound :
     hilbertTransform (hilbertTransform f) =ᵐ[volume] -f := by
-  rcases subsingleton_or_nontrivial X with hX | hX
-  · exact .of_forall fun _ ↦ Subsingleton.elim _ _
-  obtain ⟨hp₁, hp_top⟩ := (hB.cubeBound hA).one_lt_and_lt_top hp
   have : Fact (1 ≤ p) := ⟨hp⟩
-  have : Fact (p ≠ ∞) := ⟨hp_top.ne⟩
-  obtain ⟨H, -, hsq, -, hlim⟩ :=
-    exists_real_hilbertTransform_tendsto_annularIntegralLp hp₁ hA hB
-  have heq (g : Lp X p (volume : Measure ℝ)) : hilbertTransform g =ᵐ[volume] H g := by
-    filter_upwards [ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure hp₁ hp_top.ne hA hB
-      (Lp.memLp g) (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans hp₁).ne' (hlim g))]
-      with x hx
-    exact (hasHilbertTransformAt_of_tendsto hp hp_top.ne (Lp.memLp g) hx).hilbertTransform_eq
+  obtain ⟨H, hsq, heq⟩ := exists_continuousLinearMap_hilbertTransform_ae_eq_of_randomBound hA hB
   have hfg : hilbertTransform f =ᵐ[volume] H (hf.toLp f) :=
     (EventuallyEq.of_eq (funext (hilbertTransform_congr_ae hf.coeFn_toLp.symm))).trans (heq _)
   refine (EventuallyEq.of_eq (funext (hilbertTransform_congr_ae hfg))).trans ((heq _).trans ?_)
@@ -266,6 +281,29 @@ theorem memLp_hilbertTransform (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p
   obtain ⟨C, hC⟩ := UMD.exists_cubeBound_hilbert (𝕜 := 𝕜) (E := F) hp hp_top
   exact memLp_hilbertTransform_of_randomBound hp.le (hC.real.randomBound hp.le hp_top false)
     (hC.real.randomBound hp.le hp_top true) hf
+
+/-- **The principal value is a bounded operator on `Lᵖ`**, `1 < p < ∞`, for values in a real or
+complex inner product space over `𝕜`: it agrees almost everywhere with a bounded `𝕜`-linear
+operator on `Lᵖ`. -/
+theorem exists_continuousLinearMap_hilbertTransform_ae_eq [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ ∞) :
+    ∃ H : Lp F p (volume : Measure ℝ) →L[𝕜] Lp F p (volume : Measure ℝ),
+      ∀ f : Lp F p (volume : Measure ℝ), hilbertTransform f =ᵐ[volume] H f := by
+  by_cases hF : CompleteSpace F
+  swap
+  · -- without completeness every principal value is `0`
+    refine ⟨0, fun f ↦ .of_forall fun x ↦ ?_⟩
+    simp [(hasHilbertTransformAt_zero_of_not_completeSpace hF f x).hilbertTransform_eq]
+  obtain ⟨C, hC⟩ := UMD.exists_cubeBound_hilbert (𝕜 := 𝕜) (E := F) hp hp_top
+  obtain ⟨H, -, hH⟩ := exists_continuousLinearMap_hilbertTransform_ae_eq_of_randomBound
+    (hC.real.randomBound hp.le hp_top false) (hC.real.randomBound hp.le hp_top true)
+  -- the real-linear operator commutes with the scalars of `𝕜`, as the principal value does
+  have hsmul (c : 𝕜) (f : Lp F p (volume : Measure ℝ)) : H (c • f) = c • H f := by
+    refine Lp.ext ?_
+    filter_upwards [hH (c • f), hH f, Lp.coeFn_smul c (H f)] with x h₁ h₂ h₃
+    rw [← h₁, h₃, Pi.smul_apply, ← h₂, hilbertTransform_congr_ae (Lp.coeFn_smul c f),
+      hilbertTransform_const_smul]
+  exact ⟨⟨⟨H.toLinearMap.toAddHom, hsmul⟩, H.continuous⟩, hH⟩
 
 /-- On `Lᵖ` with values in a real or complex Hilbert space, `1 < p < ∞`, the Hilbert transform
 squares to minus the identity almost everywhere. -/
