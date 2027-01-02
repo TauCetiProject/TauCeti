@@ -167,18 +167,6 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGro
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X))
 
-/-- A rational point `n` acts on `D(X)` through `w` if and only if conjugation by `n` restricts to
-`D(X)` as the homomorphism induced by `w`, as an equality of homomorphisms of bialgebras. -/
-private theorem conjugatesBy_iff_comp_pointConjugationBialgEquiv {R H X : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X}
-    {n : WithConv (H →ₐ[R] R)} {w : X →* X} :
-    π.ConjugatesBy n w ↔ π.comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom =
-      (MonoidAlgebra.mapDomainBialgHom R w).comp π := by
-  rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
-    ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  -- The algebra map below `mapDomainBialgHom` is `mapDomainAlgHom` by definition.
-  exact Iff.rfl
-
 attribute [local instance] Derivation.adjointComodule in
 variable {π} in
 /-- **The adjoint action of a point that acts on `D(X)`.** If a rational point `n` of `G` acts on

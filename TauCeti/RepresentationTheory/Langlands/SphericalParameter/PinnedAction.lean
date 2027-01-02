@@ -97,6 +97,7 @@ noncomputable def sphericalParameterEquiv : (c.monoidAlgebraInvariants →ₐ[k]
     fun _ hw h ↦ (L.mem_weylGroupOfFixedPoints_iff q).mpr ⟨hw, h⟩
 
 /-- The class that `sphericalParameterEquiv` assigns to a character is its parameter. -/
+-- Not `@[simp]`: `simp` rewrites `((L.coordinate q)⁻¹).asIso.hom` in the left-hand side.
 theorem coe_sphericalParameterEquiv_apply (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
     (L.sphericalParameterEquiv q hc θ : TwistedConjClasses _) =
       letI := finite_weylGroupOfFixedPoints ((L.coordinate q)⁻¹).asIso.hom.hom p.torus.surjective
@@ -107,6 +108,7 @@ theorem coe_sphericalParameterEquiv_apply (θ : c.monoidAlgebraInvariants →ₐ
 /-- The character whose parameter is the class of the point `χ` of the torus is the evaluation at
 the point `d * χ` of the twisted invariants. The image of `χ` in `G` is written as in
 `TauCeti.Langlands.sphericalParameterEquiv_symm_mk_point`. -/
+-- Not `@[simp]`: `simp` rewrites `((L.coordinate q)⁻¹).asIso.hom` in the left-hand side.
 theorem sphericalParameterEquiv_symm_mk_point
     (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* kˣ)
     (h : TwistedConjClasses.mk (((L.coordinate q)⁻¹).asIso.hom.hom.mapDomain (A := k))

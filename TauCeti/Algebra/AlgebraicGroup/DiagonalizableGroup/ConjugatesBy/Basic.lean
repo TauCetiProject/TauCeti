@@ -66,6 +66,7 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.conjugatesBy_baseChangePointsMulEquiv_iff`: for a point with values in an `S`-algebra,
   the action can be tested after base change to `S`.
 * `BialgHom.conjugatesBy_iff_comp_pointConjugationAlgHom`,
+  `BialgHom.conjugatesBy_iff_comp_pointConjugationBialgEquiv`,
   `BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom`: if `G` is a group, the action
   of a rational point through an endomorphism or an automorphism of `X`, as an identity of
   coordinate maps.
@@ -359,6 +360,17 @@ theorem conjugatesBy_iff_comp_pointConjugationAlgHom {g : WithConv (H →ₐ[R] 
   rw [mapDomain_apply, mapDomain_apply, groupLikePoint_self, ofConv_toConv, ofConv_toConv,
     AlgHom.id_comp]
   rw [← h, WithConv.toConv_injective.eq_iff]
+
+/-- A rational point `g` of a group `G` acts on `D(X)` through `w` if and only if conjugation by `g`
+restricts to `D(X)` as the homomorphism induced by `w`, as an equality of homomorphisms of
+bialgebras. -/
+theorem conjugatesBy_iff_comp_pointConjugationBialgEquiv {g : WithConv (H →ₐ[R] R)} {w : X →* X} :
+    π.ConjugatesBy g w ↔ π.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
+      (MonoidAlgebra.mapDomainBialgHom R w).comp π := by
+  rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
+    ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  -- The algebra map below `mapDomainBialgHom` is `mapDomainAlgHom` by definition.
+  exact Iff.rfl
 
 /-- A rational point `g` of a group `G` acts on `D(X)` through an automorphism `w` of the characters
 if and only if conjugation by `g` restricts to `D(X)` as the automorphism induced by `w`. -/

@@ -138,9 +138,11 @@ theorem prod_map_simpleWeylPoint_braidWord (i j : b.support) :
     simp only [d, LieHom.comp_apply, LieEquiv.coe_toLieHom]
   have hC (i j : b.support) : b.cartanMatrix.transpose i j = P.pairing j i := by
     simpa using b.algebraMap_cartanMatrixIn_apply ℤ j i
+  have hprod (l : List b.support) : ρ (l.map M.simpleWeylPoint).prod =
+      Units.coeHom _ (l.map fun i ↦ weylUnit (hE i) (hF i)).prod := by
+    simp only [map_list_prod, List.map_map, hw]
   apply hρ
-  rw [map_list_prod, map_list_prod, List.map_map, List.map_map, hw, ← List.map_map, ← List.map_map,
-    ← map_list_prod, ← map_list_prod]
+  rw [hprod, hprod]
   refine congrArg _ (b.prod_map_braidWord_eq_of_rankTwo _ (fun i j h ↦ ?_) (fun i j h h' ↦ ?_)
     (fun i j h h' ↦ ?_) (fun i j h h' ↦ ?_) i j)
   · exact hs.commute_weylUnit_of_cartan_eq_zero ((hC i j).trans h.2) _ _ _ _
@@ -158,20 +160,13 @@ theorem conjugatesBy_prod_map_simpleWeylPoint [Finite ι] [P.IsReduced] (l : Lis
     p.torus.coordinateMap.hom.ConjugatesBy (l.map M.simpleWeylPoint).prod
       (M.characterAut ((weylCoxeterSystem P b).wordProd l : P.weylGroup)⁻¹).toMonoidHom := by
   induction l with
-  | nil =>
-    rw [List.map_nil, List.prod_nil, CoxeterSystem.wordProd_nil, Subgroup.coe_one, inv_one, map_one]
-    have h1 : (1 : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))).toMonoidHom = .id _ :=
-      MonoidHom.ext (MulAut.one_apply _)
-    rw [h1]
-    exact conjugatesBy_one
+  | nil => simp [MulAut.one_def]
   | cons i l ih =>
-    have hmul (v w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :
-        (v * w).toMonoidHom = v.toMonoidHom.comp w.toMonoidHom :=
-      MonoidHom.ext (MulAut.mul_apply _ v w)
-    rw [CoxeterSystem.wordProd_cons, weylCoxeterSystem_simple, Subgroup.coe_mul, mul_inv_rev,
-      map_mul, RootPairing.weylGroup.coe_ofIdx, RootPairing.Equiv.reflection_inv, List.map_cons,
-      List.prod_cons, hmul]
-    exact (M.conjugatesBy_simpleWeylPoint i).mul ih
+    simpa only [List.map_cons, List.prod_cons, CoxeterSystem.wordProd_cons,
+      weylCoxeterSystem_simple, Subgroup.coe_mul, mul_inv_rev, map_mul,
+      RootPairing.weylGroup.coe_ofIdx, RootPairing.Equiv.reflection_inv, MulAut.mul_def,
+      MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_trans] using
+      (M.conjugatesBy_simpleWeylPoint i).mul ih
 
 /-! ### Pinned isomorphisms -/
 

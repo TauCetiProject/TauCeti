@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
-import Mathlib.Algebra.Category.Grp.Injective
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The conormal module of a diagonalizable group
@@ -201,20 +201,16 @@ theorem injective_algEquivSelf_apply_single (k : Type*) [Field k] [CharZero k]
           (d (MonoidAlgebra.single x 1)) := fun x y h ↦ by
   by_contra hxy
   have hne : y.toAdd - x.toAdd ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy h.symm
-  -- As `k` is divisible, `ℤ → k` extends along the injection `n ↦ n • (y - x)` of `ℤ` into `X`.
-  obtain ⟨c, hc⟩ := (Module.Baer.of_isDivisibleBy k).extension_property
-    (LinearMap.toSpanSingleton ℤ X (y.toAdd - x.toAdd)) (smul_left_injective ℤ hne)
-    (Algebra.linearMap ℤ k)
-  have e (z : Multiplicative X) := algEquivSelf_tangentLinearEquiv_symm_single (R := k) c z.toAdd
-  have h' := congrFun h ((tangentLinearEquiv k X k).symm c)
-  simp only [ofAdd_toAdd] at e h'
+  -- As `k` is divisible, some additive map `c : X → k` takes the value `1` at `y - x`.
+  obtain ⟨c, -, hc⟩ := (⊥ : AddSubgroup X).exists_addMonoidHom_eq_zero_and_apply_eq
+    (fun n hn h ↦ smul_ne_zero hn hne (AddSubgroup.mem_bot.mp h)) (1 : k)
+  have e (z : Multiplicative X) :=
+    algEquivSelf_tangentLinearEquiv_symm_single (R := k) c.toIntLinearMap z.toAdd
+  have h' := congrFun h ((tangentLinearEquiv k X k).symm c.toIntLinearMap)
+  simp only [ofAdd_toAdd, AddMonoidHom.coe_toIntLinearMap] at e h'
   rw [e, e] at h'
-  -- The extension `c` takes the value `1` at `y - x`, but it agrees at `x` and `y`.
-  have h1 : c (y.toAdd - x.toAdd) = 1 := by
-    simpa only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, one_smul,
-      Algebra.linearMap_apply, map_one] using LinearMap.congr_fun hc 1
-  rw [map_sub, h', sub_self] at h1
-  exact zero_ne_one h1
+  rw [map_sub, h', sub_self] at hc
+  exact zero_ne_one hc
 
 /-- **Naturality in the character group.** The differential of the homomorphism `D(Y) → D(X)` given
 by `f : X →+ Y` restricts the additive maps on `Y` along `f`. -/
