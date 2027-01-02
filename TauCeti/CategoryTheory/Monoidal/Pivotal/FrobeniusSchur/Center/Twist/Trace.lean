@@ -32,7 +32,8 @@ For negative `n`, the indicator `ν_{n,1}(V)` is `ν_{-n,-1}(Vᘁ)`.
 The formula relates the exponents at which the indicators take the value `d(V)` to the order of
 the twist on `K(V)`: if `θ^n = 1` on `K(V)`, then `ν_n(V) = d(V)`. This follows from the formula by
 division if `dim C ≠ 0`. In general it follows from the trace of `θ^n` on the summand `𝟙 ⊗ V ⊗ 𝟙ᘁ`
-of `K(V)`, which is `ν_n(V)`.
+of `K(V)`, which is `ν_n(V)`. In the same way, if `θ^N = 1` on `K(V)`, then `ν_n(V)` depends only on
+`n` modulo `N`.
 
 ## Main results
 
@@ -40,7 +41,14 @@ of `K(V)`, which is `ν_n(V)`.
 * `CategoryTheory.Center.leftTrace_twist_pow_induction_obj`: the trace formula for `ν_n(V)`, for
   `n > 0`;
 * `CategoryTheory.Center.trace_twist_pow_induction_obj`: the same formula for spherical `C`;
-* `CategoryTheory.Center.frobeniusSchurIndicator_smul_id_eq_leftDim_of_twist_pow_eq_one`: if
+* `CategoryTheory.Center.frobeniusSchurZIndicator_smul_id_eq_leftTrace`: `ν_{n,1}(V)` is the left
+  trace of `θ^n` on the summand of the tensor unit;
+* `CategoryTheory.Center.frobeniusSchurZIndicator_eq_of_twist_zpow_eq_one` and
+  `CategoryTheory.Center.frobeniusSchurIndicator_eq_of_twist_pow_eq_one`: if `θ^N = 1` on `K(V)`,
+  then `ν_{n,1}(V)`, and for `n > 0` the indicator `ν_n(V)`, depends only on `n` modulo `N`, also if
+  `dim C = 0`;
+* `CategoryTheory.Center.frobeniusSchurZIndicator_smul_id_eq_leftDim_of_twist_zpow_eq_one` and
+  `CategoryTheory.Center.frobeniusSchurIndicator_smul_id_eq_leftDim_of_twist_pow_eq_one`: if
   `θ^n = 1` on `K(V)`, then `ν_n(V) = d(V)`, also if `dim C = 0`.
 
 ## References
@@ -62,6 +70,8 @@ open CategoryTheory CategoryTheory.Limits MonoidalCategory ExactPairing TauCeti
 universe w v u
 
 namespace CategoryTheory.Center
+
+attribute [local instance] Abelian.hasFiniteBiproducts
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [MonoidalCategory C]
@@ -129,6 +139,60 @@ theorem trace_twist_pow_induction_obj [SphericalCategory C] (n : ℕ+) :
       TauCeti.frobeniusSchurIndicator k V n • globalDim C :=
   (trace_eq_leftTrace _).trans (leftTrace_twist_pow_induction_obj k V n)
 
+/-- For every integer `n`, the indicator `ν_{n,1}(V)` is the left trace of the diagonal component of
+`θ^n` at the summand of the tensor unit of the object `⨁ S, S ⊗ V ⊗ Sᘁ` of the centre induced from
+`V`. The global dimension of `C` may be zero. -/
+theorem frobeniusSchurZIndicator_smul_id_eq_leftTrace (n : ℤ) :
+    frobeniusSchurZIndicator (𝟙_ (Center C)) V k n 1 • 𝟙 (𝟙_ C) =
+      leftTrace (biproduct.ι (inductionSummand V) (SimpleClasses.classOf (𝟙_ C)) ≫
+        ((Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app
+          ((induction k C).obj V)) : Aut ((induction k C).obj V)) ^ n).asIso.hom.f ≫
+            biproduct.π (inductionSummand V) (SimpleClasses.classOf (𝟙_ C))) := by
+  obtain ⟨B, g, R, h, hR, htr⟩ := exists_twist_zpow_hom_f_comp_counit_eq_coencircle k V n
+  rw [← htr]
+  exact trace_smul_id_eq_leftTrace_ι_comp_f_comp_π k _ g h R hR
+
+/-- If `θ^N = 1` on the object of the centre induced from `V`, then `ν_{n,1}(V)` depends only on `n`
+modulo `N`. The global dimension of `C` may be zero. -/
+theorem frobeniusSchurZIndicator_eq_of_twist_zpow_eq_one {N n m : ℤ}
+    (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app
+      ((induction k C).obj V)) : Aut ((induction k C).obj V)) ^ N = 1) (hnm : n ≡ m [ZMOD N]) :
+    frobeniusSchurZIndicator (𝟙_ (Center C)) V k n 1 =
+      frobeniusSchurZIndicator (𝟙_ (Center C)) V k m 1 := by
+  obtain ⟨c, hc⟩ := hnm.dvd
+  obtain rfl : m = n + N * c := by omega
+  refine smul_left_injective k (id_ne_zero (𝟙_ C)) ?_
+  dsimp only
+  rw [frobeniusSchurZIndicator_smul_id_eq_leftTrace, frobeniusSchurZIndicator_smul_id_eq_leftTrace,
+    zpow_add, zpow_mul, h, one_zpow, mul_one]
+
+/-- If `θ^N = 1` on the object of the centre induced from `V`, then the `n`-th Frobenius–Schur
+indicator of `V` depends only on `n > 0` modulo `N`. The global dimension of `C` may be zero. -/
+theorem frobeniusSchurIndicator_eq_of_twist_pow_eq_one {N : ℕ} {n m : ℕ+}
+    (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app
+      ((induction k C).obj V)) : Aut ((induction k C).obj V)) ^ N = 1)
+    (hnm : (n : ℕ) ≡ m [MOD N]) :
+    TauCeti.frobeniusSchurIndicator k V n = TauCeti.frobeniusSchurIndicator k V m := by
+  have h' := frobeniusSchurZIndicator_eq_of_twist_zpow_eq_one k V (N := N)
+    (by rwa [zpow_natCast]) (Int.natCast_modEq_iff.2 hnm)
+  rwa [frobeniusSchurZIndicator_natCast, frobeniusSchurZIndicator_natCast,
+    frobeniusSchurIndicator_unit, frobeniusSchurIndicator_unit] at h'
+
+/-- If `θ^n = 1` on the object of the centre induced from `V`, for an integer `n`, then `ν_{n,1}(V)`
+is the left dimension of `V`. The global dimension of `C` may be zero. -/
+theorem frobeniusSchurZIndicator_smul_id_eq_leftDim_of_twist_zpow_eq_one
+    {n : ℤ} (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app
+      ((induction k C).obj V)) : Aut ((induction k C).obj V)) ^ n = 1) :
+    frobeniusSchurZIndicator (𝟙_ (Center C)) V k n 1 • 𝟙 (𝟙_ C) = leftDim V := by
+  obtain ⟨B, g, R, hB, hR, htr⟩ := exists_twist_zpow_hom_f_comp_counit_eq_coencircle k V n
+  -- The morphism of `1 : Aut Y` is `𝟙 Y` by definition, and the source of the counit is the object
+  -- of `C` underlying the induced object by definition. `rw` does not see the second.
+  have h₁ : (1 : Aut ((induction k C).obj V)).asIso.hom.f = 𝟙 ((induction k C).obj V).1 := rfl
+  rw [h, h₁] at hB
+  rw [← htr]
+  exact trace_smul_id_eq_leftDim_of_counit_eq_coencircle k g
+    ((Category.id_comp _).symm.trans hB) R hR
+
 /-- If `θ^n = 1` on the object of the centre induced from `V`, for some `n > 0`, then the `n`-th
 Frobenius–Schur indicator of `V` is the left dimension of `V`. The global dimension of `C` may be
 zero. -/
@@ -136,12 +200,8 @@ theorem frobeniusSchurIndicator_smul_id_eq_leftDim_of_twist_pow_eq_one
     {n : ℕ+} (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app
       ((induction k C).obj V)) : Aut ((induction k C).obj V)) ^ (n : ℕ) = 1) :
     TauCeti.frobeniusSchurIndicator k V n • 𝟙 (𝟙_ C) = leftDim V := by
-  obtain ⟨B, g, R, hB, hR, htr⟩ :=
-    exists_twist_zpow_hom_f_comp_counit_eq_coencircle k V ((n : ℕ) : ℤ)
-  rw [zpow_natCast, h] at hB
-  rw [frobeniusSchurZIndicator_natCast, frobeniusSchurIndicator_unit] at htr
-  rw [← htr]
-  exact trace_smul_id_eq_leftDim_of_counit_eq_coencircle k g
-    ((Category.id_comp _).symm.trans hB) R hR
+  have h' := frobeniusSchurZIndicator_smul_id_eq_leftDim_of_twist_zpow_eq_one k V (n := (n : ℕ))
+    (by rwa [zpow_natCast])
+  rwa [frobeniusSchurZIndicator_natCast, frobeniusSchurIndicator_unit] at h'
 
 end CategoryTheory.Center
