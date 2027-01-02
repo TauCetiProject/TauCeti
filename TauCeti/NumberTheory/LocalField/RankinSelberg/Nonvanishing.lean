@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -20,6 +21,7 @@ import TauCeti.RepresentationTheory.Whittaker.Kirillov
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import TauCeti.Topology.Algebra.GroupAction.CommutingAction
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
@@ -229,9 +231,9 @@ theorem exists_whittakerMap_blockEmbedding_eq_indicator_mul [IsSmooth ρ]
           fun (x : Matrix (Fin (j + 1)) (Fin (m + 1)) F) hx ↦
             ⟨(x.row (Fin.last j), x.submatrix Fin.castSucc id), hx, Fin.snoc_init_self x⟩,
       (hd.isOpen.preimage hlast).inter (hDo.preimage hinit), ⟨hd0, hD0⟩, fun ℓ g x ↦ ?_⟩
+    classical
     rw [hv', hu, ← mul_assoc, inter_indicator_one]
-    -- the indicator of a preimage is by definition the composite with the indicator
-    rfl
+    simp only [Pi.mul_apply, indicator_apply, mem_preimage, Pi.one_apply]
 
 end Truncation
 
@@ -349,9 +351,7 @@ private theorem leftCornerGL_mul_mem_mul {a : GL (Fin n) F}
   refine ⟨leftCornerGL u y, leftCornerGL_mem_upperUnitriangularGroup_iff.2 hu, _,
     mul_mem ⟨stabilizeGL _ (Nat.le_succ n) κ, (stabilizeGL_map _ _ κ).symm⟩ hk, ?_⟩
   simp only [← leftCornerGL_zero, ← mul_assoc, leftCornerGL_mul_leftCornerGL, mulVec_zero,
-    zero_add]
-  -- `GeneralLinearGroup.map` is by definition `Units.map` of the entrywise map
-  rfl
+    zero_add, map_eq_unitsMap, RingHom.toMonoidHom_eq_coe]
 
 /-- `|det g| = 1` on `N GLₙ(𝒪)`. -/
 private theorem absDet_eq_one_of_mem_mul {g : GL (Fin n) F}
@@ -360,6 +360,16 @@ private theorem absDet_eq_one_of_mem_mul {g : GL (Fin n) F}
   obtain ⟨u, hu, k, hk, rfl⟩ := hg
   rw [map_mul, absDet_eq_one_of_mem_integralGL hk, mul_one]
   exact absDet_coe_upperUnitriangularGroup ⟨u, hu⟩
+
+/-- A power of `|det g|` can be dropped from a product with a number that vanishes outside a subset
+`T` of `N GLₙ(𝒪)`. -/
+private theorem absDet_cpow_mul_eq {T : Set (GL (Fin n) F)}
+    (hT : T ⊆ upperUnitriangularGroup (Fin n) F * integralGL 𝒪[F] F (Fin n)) {g : GL (Fin n) F}
+    {z : ℂ} (hz : g ∉ T → z = 0) (s : ℂ) : ((absDet g : ℝ) : ℂ) ^ s * z = z := by
+  by_cases hg : g ∈ T
+  · rw [absDet_eq_one_of_mem_mul (hT hg), NNReal.coe_one, Complex.ofReal_one, Complex.one_cpow,
+      one_mul]
+  · rw [hz hg, mul_zero]
 
 /-! ### Nonvanishing -/
 
@@ -413,13 +423,8 @@ theorem exists_forall_unequalRankIntegral_eq_one [Module ℂ V']
           ((whittakerMap ℓ w).val (stabilizeGL F hm.le g) * (whittakerMap ℓ' v').val g *
             D.indicator 1 x) := by
     rw [unequalRankIntegrand_def, map_smul, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, hu]
-    by_cases hg : g ∈ T
-    · rw [absDet_eq_one_of_mem_mul (hT hg), NNReal.coe_one, Complex.ofReal_one, Complex.one_cpow]
-      ring
-    · have h0 := hw g
-      rw [indicator_of_notMem hg] at h0
-      linear_combination ((c * μ.real D : ℝ) : ℂ)⁻¹ * D.indicator 1 x *
-        (((absDet g : ℝ) : ℂ) ^ (s - (((n + 1 : ℕ) : ℂ) - (m + 1 : ℕ)) / 2) - 1) * h0
+    linear_combination ((c * μ.real D : ℝ) : ℂ)⁻¹ * D.indicator 1 x * absDet_cpow_mul_eq hT
+      (fun hg ↦ (hw g).trans (indicator_of_notMem hg _)) (s - (((n + 1 : ℕ) : ℂ) - (m + 1 : ℕ)) / 2)
   refine ⟨((c * μ.real D : ℝ) : ℂ)⁻¹ • u, v', fun s ↦ ⟨?_, ?_⟩⟩
   · simp only [hint]
     exact (hci.mul_prod ((integrable_indicator_iff hDo.measurableSet).2
@@ -529,11 +534,8 @@ theorem exists_forall_equalRankIntegral_eq_one [Module ℂ V']
       rw [← indicator_const_mul]
       simp
     rw [equalRankIntegrand_def, hCg]
-    by_cases hg : g ∈ T
-    · rw [absDet_eq_one_of_mem_mul (hT hg), NNReal.coe_one, Complex.ofReal_one, Complex.one_cpow]
-      ring
-    · have h0 : f g = 0 := (hf g).trans (indicator_of_notMem hg _)
-      linear_combination (c : ℂ)⁻¹ * (((absDet g : ℝ) : ℂ) ^ s - 1) * h0
+    linear_combination (c : ℂ)⁻¹ * absDet_cpow_mul_eq hT
+      (fun hg ↦ (hf g).trans (indicator_of_notMem hg _)) s
   refine ⟨v, v', C.indicator fun _ ↦ (c : ℂ)⁻¹,
     ((LocallyConstant.const _ (c : ℂ)⁻¹).indicator hC).isLocallyConstant,
     .of_support_subset_isCompact hCc support_indicator_subset, fun s ↦ ⟨?_, ?_⟩⟩

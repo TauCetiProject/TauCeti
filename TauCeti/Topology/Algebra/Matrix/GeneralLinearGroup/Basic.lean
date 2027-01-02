@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.GroupWithZero
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
@@ -68,6 +69,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Matrix.GeneralLinearGroup.continuous_entriesAndInv`: the entries of an invertible matrix and of
   its inverse depend continuously on the matrix.
+* `Matrix.GeneralLinearGroup.isOpenMap_row`: taking a row of an invertible matrix is an open map
+  when the invertible matrices are open in the square matrices.
 * `Continuous.units_map_mapMatrix`, `Topology.IsInducing.units_map_mapMatrix`: for a ring
   homomorphism `f` between rings which need not be commutative, `GL n R → GL n S` is continuous,
   or inducing, when `f` is.
@@ -384,6 +387,13 @@ theorem Matrix.GeneralLinearGroup.continuous_entriesAndInv {n A : Type*} [Fintyp
   rintro (p | p)
   · simpa only [entriesAndInv_inl] using Units.continuous_val.matrix_elem p.1 p.2
   · simpa only [entriesAndInv_inr] using Units.continuous_coe_inv.matrix_elem p.1 p.2
+
+/-- If the units are open in the square matrices over `S`, which holds for a commutative topological
+ring `S` with open units, then the map sending an invertible matrix to its `i`-th row is open. -/
+theorem Matrix.GeneralLinearGroup.isOpenMap_row {m S : Type*} [Fintype m] [DecidableEq m]
+    [Ring S] [TopologicalSpace S] [IsOpenUnits (Matrix m m S)] (i : m) :
+    IsOpenMap fun g : GL m S ↦ g.val.row i :=
+  (isOpenMap_eval i).comp (IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix m m S)).isOpenMap
 
 namespace Matrix.GeneralLinearGroup
 

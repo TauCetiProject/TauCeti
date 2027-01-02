@@ -12,13 +12,15 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.SeparatesPoints
 
@@ -112,13 +114,12 @@ theorem whittakerMap_apply_stabilizeGL_leftCornerGL_one (h : m + 1 < n + 1)
     (whittakerMap ℓ (ρ (stabilizeGL R h (leftCornerGL 1 y)) v)).val (stabilizeGL R h.le g) =
       ψ (g.val.row (Fin.last m) ⬝ᵥ y) * (whittakerMap ℓ v).val (stabilizeGL R h.le g) := by
   have hu := adjacentChar_lastColumnEquiv ψ 1 (1, g.val *ᵥ y)
+  dsimp only at hu
   have hmul : leftCornerGL g 0 * leftCornerGL 1 y =
       (lastColumnEquiv (1, g.val *ᵥ y) : GL (Fin (m + 2)) R) * leftCornerGL g 0 := by simp
   rw [← whittakerMap_apply_mul_right, ← stabilizeGL_stabilizeGL (Nat.le_succ (m + 1)) h g,
     ← leftCornerGL_zero, ← map_mul, hmul, whittakerMap_apply_stabilizeGL_mul_left, hu, map_one,
-    one_mul, Pi.one_apply, one_mul]
-  -- an entry of `g *ᵥ y` is by definition the product of a row of `g` with `y`
-  rfl
+    one_mul, Pi.one_apply, one_mul, mulVec_apply]
 
 end Ring
 
@@ -175,27 +176,6 @@ theorem exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero [CommRing k
 
 variable [Field k] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) F) V} {ψ : AddChar F kˣ}
 
-/-- The function `x ↦ ψ (x ⬝ᵥ y)` on rows, as a locally constant function. -/
-private def rowChar (hψ : IsLocallyConstant ψ) (y : Fin m → F) :
-    LocallyConstant (Fin m → F) k where
-  toFun x := (ψ (x ⬝ᵥ y) : k)
-  isLocallyConstant := (hψ.comp_continuous (continuous_id.dotProduct continuous_const)).comp
-    Units.val
-
-/-- The characters `x ↦ ψ (x ⬝ᵥ y)` generate an algebra separating the rows. -/
-private theorem separatesPoints_adjoin_range_rowChar (hψ : IsLocallyConstant ψ) (hψ1 : ψ ≠ 1) :
-    ((⇑) '' (Algebra.adjoin k (range (rowChar (m := m) hψ)) :
-      Set (LocallyConstant (Fin m → F) k))).SeparatesPoints := by
-  intro x x' hxx'
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hxx'
-  obtain ⟨a, ha⟩ := AddChar.ne_one_iff.1 hψ1
-  refine ⟨_, ⟨_, Algebra.subset_adjoin ⟨Pi.single i (a / (x i - x' i)), rfl⟩, rfl⟩, fun h ↦ ha ?_⟩
-  have h' : ψ (x i * (a / (x i - x' i))) = ψ (x' i * (a / (x i - x' i))) :=
-    Units.ext (by simpa [rowChar] using h)
-  have hxi := sub_ne_zero.2 hi
-  have hax : a = x i * (a / (x i - x' i)) - x' i * (a / (x i - x' i)) := by field_simp
-  rw [hax, AddChar.map_sub_eq_div, h', div_self']
-
 /-- **Cutting off along the last row.** For a clopen set `C` of rows, the product of `1_C` of the
 last row of `g` with the restriction `g ↦ W_v(diag(g, I))` of a Whittaker function to `GLₘ₊₁(F)` is
 again the restriction of a Whittaker function `W_{v'}`. The vector `v'` does not depend on the
@@ -212,16 +192,28 @@ theorem exists_whittakerMap_stabilizeGL_eq_indicator_mul [IsSmooth ρ] (h : m + 
   have : NeZero n := ⟨by omega⟩
   have hψl : IsLocallyConstant ψ :=
     AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero hgen.eventually_apply_eq_one
-  -- multiplication by a function in the algebra of the characters `x ↦ ψ (x ⬝ᵥ y)`
+  -- the characters `x ↦ ψ (x ⬝ᵥ y)` of the rows
+  let χ (y : Fin (m + 1) → F) : AddChar (Fin (m + 1) → F) k :=
+    ((Units.coeHom k).compAddChar ψ).compAddMonoidHom ((dotProductBilin F F).flip y).toAddMonoidHom
+  have hχψ (y : Fin (m + 1) → F) : ⇑(χ y) = fun x ↦ (ψ (x ⬝ᵥ y) : k) := by
+    ext x
+    simp [χ]
+  have hχ (y : Fin (m + 1) → F) : IsLocallyConstant (χ y) :=
+    hχψ y ▸ (hψl.comp_continuous (continuous_id.dotProduct continuous_const)).comp Units.val
+  have hχ1 (x : Fin (m + 1) → F) (hx : ∀ y, χ y x = 1) : x = 0 :=
+    LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one (B := dotProductBilin F F)
+      (fun x h ↦ dotProduct_eq_zero x (by simpa using h)) hψ fun y ↦ by simpa [hχψ] using hx y
+  -- multiplication by a function in the algebra of these characters
   have key (f : LocallyConstant (Fin (m + 1) → F) k)
-      (hf : f ∈ Algebra.adjoin k (range (rowChar hψl))) (w : V) :
+      (hf : f ∈ Algebra.adjoin k (range fun y ↦ ⟨χ y, hχ y⟩)) (w : V) :
       ∃ w' : V, ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin (m + 1)) F),
         (whittakerMap ℓ w').val (stabilizeGL F h.le g) =
           f (g.val.row (Fin.last m)) * (whittakerMap ℓ w).val (stabilizeGL F h.le g) := by
     induction hf using Algebra.adjoin_induction generalizing w with
     | mem f hf =>
       obtain ⟨y, rfl⟩ := hf
-      exact ⟨_, fun ℓ g ↦ whittakerMap_apply_stabilizeGL_leftCornerGL_one h ℓ w y g⟩
+      exact ⟨ρ (stabilizeGL F h (leftCornerGL 1 y)) w, fun ℓ g ↦ by
+        rw [whittakerMap_apply_stabilizeGL_leftCornerGL_one, LocallyConstant.coe_mk, hχψ]⟩
     | algebraMap c => exact ⟨c • w, fun ℓ g ↦ by simp⟩
     | add f₁ f₂ _ _ h₁ h₂ =>
       obtain ⟨w₁, e₁⟩ := h₁ w
@@ -235,7 +227,7 @@ theorem exists_whittakerMap_stabilizeGL_eq_indicator_mul [IsSmooth ρ] (h : m + 
   obtain ⟨S, hS, hSv⟩ :=
     exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero (ρ := ρ) h hψ v
   obtain ⟨f, hfA, hf⟩ := LocallyConstant.exists_mem_subalgebra_eqOn_indicator_of_separatesPoints
-    (separatesPoints_adjoin_range_rowChar hψl hψ) hS hC
+    (AddChar.separatesPoints_adjoin_range_of_separates hχ hχ1) hS hC
   obtain ⟨v', hv'⟩ := key f hfA v
   refine ⟨v', fun ℓ g ↦ ?_⟩
   rw [hv']

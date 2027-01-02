@@ -114,6 +114,7 @@ theorem blockEmbedding_zero (h : m + j ≤ n) (g : GL (Fin m) R) :
 
 /-- Enlarging the identity block: `diag(·, I)` sends `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` to the
 block matrix of the same `g` and `x` of larger size. -/
+@[simp]
 theorem stabilizeGL_blockEmbedding {p : ℕ} (h : m + j ≤ n) (h' : n ≤ p) (g : GL (Fin m) R)
     (x : Matrix (Fin j) (Fin m) R) :
     stabilizeGL R h' (blockEmbedding h g x) = blockEmbedding (h.trans h') g x := by
@@ -129,7 +130,7 @@ theorem blockEmbedding_of_last_eq_zero (h : m + (j + 1) ≤ n) (g : GL (Fin m) R
   rw [coe_blockEmbedding_apply, coe_blockEmbedding_apply]
   split_ifs with hb ha h₁ h₂ h₂
   · rfl
-  · rfl
+  · rw [submatrix_apply, Fin.castSucc_mk, id]
   · have ha' : (⟨(a : ℕ) - m, by omega⟩ : Fin (j + 1)) = Fin.last j :=
       Fin.ext (by simp only [Fin.val_last]; omega)
     rw [ha', hx, Pi.zero_apply]

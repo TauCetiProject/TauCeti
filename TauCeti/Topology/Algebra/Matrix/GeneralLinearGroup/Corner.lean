@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -20,12 +19,6 @@ corner matrices are the invertible matrices whose last row is the last standard 
 Hausdorff ring `(a, y) ↦ L(a, y)` is a closed embedding
 (`TauCeti.isClosedEmbedding_uncurry_leftCornerGL`). In particular a compact set of corner matrices
 has compactly many blocks.
-
-Two invertible matrices have the same last row exactly when they differ by a left corner matrix on
-the left (`TauCeti.mul_inv_mem_range_uncurry_leftCornerGL_iff`). When the invertible matrices are
-open in the square matrices, for instance over a commutative ring with open units, every row of an
-invertible matrix can be moved freely near the matrix: taking the row of an invertible matrix is an
-open map (`Matrix.GeneralLinearGroup.isOpenMap_row`).
 -/
 
 public section
@@ -95,10 +88,3 @@ theorem isClosedEmbedding_uncurry_leftCornerGL [T1Space R] :
       isClosed_singleton.preimage (Units.continuous_val.matrix_elem _ _)
 
 end TauCeti
-
-/-- If the units are open in the square matrices over `S`, which holds for a commutative topological
-ring `S` with open units, then the map sending an invertible matrix to its `i`-th row is open. -/
-theorem Matrix.GeneralLinearGroup.isOpenMap_row {m S : Type*} [Fintype m] [DecidableEq m]
-    [Ring S] [TopologicalSpace S] [IsOpenUnits (Matrix m m S)] (i : m) :
-    IsOpenMap fun g : GL m S ↦ g.val.row i :=
-  (isOpenMap_eval i).comp (IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix m m S)).isOpenMap
