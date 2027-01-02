@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import TauCeti.AlgebraicTopology.Cellular.Chains
 public import TauCeti.AlgebraicTopology.Singular.DiskSphere
+public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Topology.CWComplex.Abstract.AttachCells
 import TauCeti.AlgebraicTopology.Cellular.Boundary
 import TauCeti.AlgebraicTopology.Cellular.Homology
@@ -38,6 +39,10 @@ are the statements about cellular chain groups
   `Hₖ(Y, X; R) = 0` for `k ≠ n`.
 * `HomotopicalAlgebra.AttachCells.isIso_sigmaDesc_singularHomologyMap`: the characteristic maps
   induce an isomorphism from the coproduct of the homology of the disk pairs onto `Hₙ(Y, X; R)`.
+* `HomotopicalAlgebra.AttachCells.isZero_singularHomology_totalPair_of_isIso_singularHomologyδ`: if
+  `Y` is obtained from `X` by attaching `n`-disks and the Hausdorff space `Z` from `Y` by attaching
+  `(n + 1)`-disks, coproducts indexed by the cells are exact, and the connecting morphism
+  `Hₙ₊₁(Z, Y; R) ⟶ Hₙ(Y, X; R)` is an isomorphism, then the homology of `(Z, X)` vanishes.
 
 ## References
 
@@ -171,5 +176,33 @@ theorem isIso_sigmaDesc_singularHomologyMap {ι : Type w} (e : ι ≃ c.ι)
       ← hcomp, TopPair.singularHomologyMap_comp]
   rw [hfac]
   infer_instance
+
+/-- **Cells of adjacent dimensions that cancel create no relative homology.** Let `Y` be
+obtained from `X` by attaching `m`-disks and the Hausdorff space `Z` from `Y` by attaching
+`(m + 1)`-disks, and suppose that coproducts indexed by the cells are exact in the coefficient
+category. Then the homology of `(Z, X)` vanishes as soon as the connecting morphism
+`Hₘ₊₁(Z, Y; R) ⟶ Hₘ(Y, X; R)` is an isomorphism. -/
+theorem isZero_singularHomology_totalPair_of_isIso_singularHomologyδ {T : TopTriple.{w}}
+    [T2Space T.fst] {m : ℕ}
+    (c₁ : AttachCells.{w} (TopCat.RelativeCWComplex.basicCell m) T.innerMap)
+    (c₂ : AttachCells.{w} (TopCat.RelativeCWComplex.basicCell (m + 1)) T.outerMap)
+    [HasExactColimitsOfShape (Discrete c₁.ι) A] [HasExactColimitsOfShape (Discrete c₂.ι) A]
+    (hδ : IsIso (T.singularHomologyδ R (m + 1) m rfl)) (n : ℕ) :
+    IsZero ((TopTriple.totalPair.obj T).singularHomology R n) := by
+  have : T2Space T.snd := T.isEmbedding_outerMap.t2Space
+  have h {k : ℕ} (hk : k ≠ m) : IsZero ((TopTriple.innerPair.obj T).singularHomology R k) :=
+    c₁.isZero_singularHomology_topPairOf_of_ne T.isEmbedding_innerMap R (Equiv.refl _) hk
+  have h' {k : ℕ} (hk : k ≠ m + 1) :
+      IsZero ((TopTriple.outerPair.obj T).singularHomology R k) :=
+    c₂.isZero_singularHomology_topPairOf_of_ne T.isEmbedding_outerMap R (Equiv.refl _) hk
+  refine (T.singularHomology_exact_total R n).isZero_X₂ ?_ ?_
+  · obtain rfl | hn := eq_or_ne n m
+    · exact (cancel_epi (T.singularHomologyδ R (n + 1) n rfl)).1
+        ((T.singularHomologyδ_comp R (n + 1) n rfl).trans comp_zero.symm)
+    · exact (h hn).eq_of_src _ _
+  · obtain rfl | hn := eq_or_ne n (m + 1)
+    · exact (cancel_mono (T.singularHomologyδ R (m + 1) m rfl)).1
+        ((T.comp_singularHomologyδ R (m + 1) m rfl).trans zero_comp.symm)
+    · exact (h' hn).eq_of_tgt _ _
 
 end HomotopicalAlgebra.AttachCells

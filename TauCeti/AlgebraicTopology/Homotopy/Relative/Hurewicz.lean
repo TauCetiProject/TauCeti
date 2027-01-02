@@ -62,6 +62,8 @@ Hurewicz map, splits its relative Hurewicz class into those of `p` and `q`.
   morphisms `R ⟶ Hₙ₊₂(X, A; R)`.
 * `TauCeti.RelHomotopyGroup.hurewicz_eq_zero_of_mem_commutator`: it kills the commutator subgroup
   of `π₂(X, A, a₀)`.
+* `TauCeti.hurewicz_comp_singularHomologyπ_eq_of_ofHomotopyGroup_mul_eq`: so an absolute and a
+  relative class that agree up to commutators have the same image in `Hₙ₊₂(X, A; R)`.
 * `TauCeti.RelHomotopyGroup.hurewicz_transport`: basepoint transport in the subspace preserves
   the relative Hurewicz class.
 * `TauCeti.RelHomotopyGroup.hurewiczIntHom`: with integer coefficients, the relative Hurewicz
@@ -138,6 +140,14 @@ lemma toCubeBoundaryPairHom_fst_apply (p : RelGenLoop (Fin n) X)
     TopPair.Hom.fst (toCubeBoundaryPairHom p) z = p (z.down 0, Fin.tail z.down) :=
   (cubeBoundaryPairHom_fst_apply _ _ z).trans (congrArg p (cubeSplitHomeomorph_apply z.down))
 
+/-- A relative cube read on the disk `Dⁿ⁺¹` through `TauCeti.diskBoundaryPairToCube`. -/
+lemma diskBoundaryPairToCube_comp_toCubeBoundaryPairHom_fst_apply (p : RelGenLoop (Fin n) X)
+    (z : (diskBoundaryPair.{w} (n + 1)).fst) :
+    TopPair.Hom.fst (diskBoundaryPairToCube (n + 1) ≫ toCubeBoundaryPairHom p) z =
+      p (diskHomeomorphCube (n + 1) z 0, Fin.tail (diskHomeomorphCube (n + 1) z)) := by
+  rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, toCubeBoundaryPairHom_fst_apply,
+    diskBoundaryPairToCube_fst_apply_down]
+
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 
 /-- **Maps of pairs out of the cube that are homotopic through maps of pairs induce the same map
@@ -198,6 +208,15 @@ lemma hurewicz_def (p : RelGenLoop (Fin n) X) :
     hurewicz R p = (singularHomologyCubeBoundaryPairIso R (n + 1)).inv ≫
       TopPair.singularHomologyMap (toCubeBoundaryPairHom p) R (n + 1) :=
   (rfl)
+
+/-- The relative Hurewicz class of a relative cube, in terms of the generator of
+`Hₙ₊₁(Dⁿ⁺¹, Sⁿ; R)`: the cube is read on the disk through `TauCeti.diskBoundaryPairToCube`. -/
+lemma hurewicz_eq_singularHomologyDiskBoundaryPairIso_inv_comp (p : RelGenLoop (Fin n) X) :
+    hurewicz R p = (singularHomologyDiskBoundaryPairIso R (n + 1)).inv ≫
+      TopPair.singularHomologyMap (diskBoundaryPairToCube (n + 1) ≫ toCubeBoundaryPairHom p) R
+        (n + 1) := by
+  rw [hurewicz_def, singularHomologyCubeBoundaryPairIso_inv, TopPair.singularHomologyMap_comp,
+    Category.assoc]
 
 /-- Homotopies through maps of the same pair preserve the relative Hurewicz class,
 without any condition on the basepoint followed during the homotopy. -/
@@ -487,6 +506,24 @@ end RelHomotopyGroup
 
 variable {n : ℕ} {X : BasedTopPair.{w}} {b : X.pair.snd}
   {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+
+/-- Let `ω` be a sphere in `X` whose class in `π_{n+2}(X, A, a₀)` agrees with that of a relative
+cube `ρ` up to an element of the commutator subgroup. Then `ω` and `ρ` have the same class in
+`Hₙ₊₂(X, A; R)`. -/
+lemma hurewicz_comp_singularHomologyπ_eq_of_ofHomotopyGroup_mul_eq
+    {ω : Ω^ (Fin (n + 2)) X.pair.fst (X.pair.map X.basepoint)} {ρ : RelGenLoop (Fin (n + 1)) X}
+    (h : ∃ c ∈ commutator (RelHomotopyGroup (Fin (n + 1)) X),
+      RelHomotopyGroup.ofHomotopyGroup (HomotopyGroup.congrEquiv (finSuccEquiv (n + 1)) ⟦ω⟧) * c =
+        .mk ρ) :
+    GenLoop.hurewicz R ω ≫ X.pair.singularHomologyπ R (n + 2) = RelGenLoop.hurewicz R ρ := by
+  obtain ⟨c, hc, h⟩ := h
+  have h' := congrArg (RelHomotopyGroup.hurewicz R (n + 1)) h
+  rw [RelHomotopyGroup.hurewicz_mul, RelHomotopyGroup.hurewicz_eq_zero_of_mem_commutator R n hc,
+    add_zero, RelHomotopyGroup.hurewicz_mk, RelHomotopyGroup.hurewicz_ofHomotopyGroup] at h'
+  -- The class of `ω` is read on `I^(Option (Fin (n + 1)))` and back, which changes nothing.
+  exact Eq.trans (congrArg (· ≫ X.pair.singularHomologyπ R (n + 2)) <|
+    (HomotopyGroup.hurewicz_mk R (n + 1) _).symm.trans (congrArg (HomotopyGroup.hurewicz R (n + 1))
+      ((HomotopyGroup.congrEquiv (finSuccEquiv (n + 1))).symm_apply_apply ⟦ω⟧)).symm) h'
 
 /-- A homotopy along a subspace path preserves the relative Hurewicz class. -/
 theorem RelGenLoop.HomotopyAlong.hurewicz_eq {γ : Path X.basepoint b}
