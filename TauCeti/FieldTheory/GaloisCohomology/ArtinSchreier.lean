@@ -10,10 +10,13 @@ public import TauCeti.FieldTheory.GaloisCohomology.AdditiveHilbert90
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Explicit
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.Pointed.Serre
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.CohomologicalDimension
+public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.CohomologicalDimension
 import TauCeti.Algebra.CharP.ArtinSchreier
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
+import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Existence
 
 /-!
 # Witt's theorem: `H²(G_K, 𝔽_p) = 0` in characteristic `p`
@@ -31,6 +34,9 @@ exact sequence places `H²(G_K, 𝔽_p)` between `H¹(G_K, Kˢ)` and `H²(G_K, K
 two, so `H²(G_K(p), 𝔽_p) = 0` as well, which for the pro-`p` group `G_K(p)` says
 `cd_p G_K(p) ≤ 1`. By Serre's theorem `G_K(p)` is then a free pro-`p` group, on a set of
 generators converging to `1`.
+
+The vanishing also holds over every extension of `K` inside `Kˢ`, in particular over the fixed field
+of a Sylow pro-`p` subgroup `P` of `G_K`. So `H²(P, 𝔽_p) = 0`, which gives `cd_p G_K = cd_p P ≤ 1`.
 
 The argument only uses that `x ↦ x ^ p - x` is surjective on the Galois extension `L/K` in
 question, as it is on a separable closure (`IsSepClosed.pow_sub_self_surjective`). The sequence is
@@ -50,6 +56,9 @@ then a short exact sequence of discrete `Gal(L/K)`-modules
   `L/K` of characteristic `p` on which `x ↦ x ^ p - x` is surjective.
 * `TauCeti.subsingleton_cohomFp_two_absoluteGaloisGroup_of_charP`: `H²(G_K, 𝔽_p) = 0` for a field
   `K` of characteristic `p`.
+* `TauCeti.cohomologicalDimensionAt_le_one_of_charP` and
+  `TauCeti.cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_charP`: `cd_p Gal(L/K) ≤ 1` for
+  such an extension `L/K`, and `cd_p G_K ≤ 1`.
 * `TauCeti.subsingleton_cohomFp_two_absoluteGaloisGroupProP_of_charP` and
   `TauCeti.cohomologicalDimensionAt_absoluteGaloisGroupProP_le_one_of_charP`:
   `H²(G_K(p), 𝔽_p) = 0` and `cd_p G_K(p) ≤ 1`.
@@ -183,6 +192,22 @@ theorem subsingleton_cohomFp_two_of_charP (hsurj : Function.Surjective fun x : L
 
 end Galois
 
+/-- **`cd_p Gal(L/K) ≤ 1` in characteristic `p`** for a Galois extension `L/K` on which the
+Artin–Schreier map `x ↦ x ^ p - x` is surjective: a Sylow pro-`p` subgroup is the Galois group of
+`L` over its fixed field, on which `H²` with coefficients `𝔽_p` vanishes. -/
+theorem cohomologicalDimensionAt_le_one_of_charP (p : ℕ) [Fact p.Prime] {K : Type*} {L : Type u}
+    [Field K] [Field L] [Algebra K L] [IsGalois K L] [CharP L p]
+    (hsurj : Function.Surjective fun x : L ↦ x ^ p - x) :
+    cohomologicalDimensionAt.{u} p Gal(L/K) ≤ 1 := by
+  obtain ⟨P, hP⟩ := exists_isProPSylow p Gal(L/K)
+  have : CompactSpace P := isCompact_iff_compactSpace.1 hP.isClosed.isCompact
+  rw [hP.cohomologicalDimensionAt_eq]
+  refine mod_cast (hP.isProP.cohomologicalDimensionAt_le_iff_subsingleton_cohomFp 1).2 ?_
+  obtain ⟨E, rfl⟩ : ∃ E : IntermediateField K L, E.fixingSubgroup = P :=
+    ⟨_, InfiniteGalois.fixingSubgroup_fixedField ⟨P, hP.isClosed⟩⟩
+  have := subsingleton_cohomFp_two_of_charP p (K := E) hsurj
+  exact (cohomFpLinearEquiv p E.fixingSubgroupContinuousMulEquiv 2).toEquiv.subsingleton
+
 variable (p : ℕ) [Fact p.Prime] (K : Type u) [Field K] [CharP K p]
 
 /-- **Witt's theorem**: `H²(G_K, 𝔽_p) = 0` for a field `K` of characteristic `p`. -/
@@ -193,6 +218,15 @@ theorem subsingleton_cohomFp_two_absoluteGaloisGroup_of_charP :
   have := subsingleton_cohomFp_two_of_charP p (K := K)
     (IsSepClosed.pow_sub_self_surjective p (SeparableClosure K))
   exact (cohomFpLinearEquiv p (absoluteGaloisGroupRestrictEquiv K) 2).toEquiv.subsingleton
+
+/-- **`cd_p Gal(Kˢ/K) ≤ 1`** for a field `K` of characteristic `p` (Serre, *Galois Cohomology*, II,
+§2.2, Proposition 3). -/
+theorem cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_charP :
+    cohomologicalDimensionAt.{u} p (AbsoluteGaloisGroup K) ≤ 1 :=
+  have : CharP (SeparableClosure K) p :=
+    charP_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective p
+  cohomologicalDimensionAt_le_one_of_charP p
+    (IsSepClosed.pow_sub_self_surjective p (SeparableClosure K))
 
 /-- **`H²(G_K(p), 𝔽_p) = 0`** for a field `K` of characteristic `p`: it injects into
 `H²(G_K, 𝔽_p)` by inflation. -/

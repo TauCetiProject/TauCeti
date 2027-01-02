@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestrict
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 
 /-!
-# The image of corestriction
+# The image and the kernel of corestriction
 
 Let `U` be an open subgroup of a profinite group `G` and `M` a discrete `G`-module. Corestriction
 `cor : Hⁿ(U, M) ⟶ Hⁿ(G, M)` is the inverse of Shapiro's isomorphism
@@ -21,21 +21,27 @@ The trace is the surjection of the trace short exact sequence
 0 → traceKer G U M → Coind_U^G M → M → 0
 ```
 
-(`TauCeti.DiscreteCoind.traceShortExact`), so its long exact sequence describes the image of
-corestriction: the sequence
+(`TauCeti.DiscreteCoind.traceShortExact`), so its long exact sequence describes the image and
+the kernel of corestriction: the sequence
 
 ```text
 Hⁿ(U, M) --cor--> Hⁿ(G, M) --δ--> Hⁿ⁺¹(G, traceKer G U M)
 ```
 
-is exact. A class of `Hⁿ(G, M)` is therefore a corestriction exactly when its connecting image
-vanishes. This is the first step of the proof that, for a group of strict cohomological
-dimension `n`, corestriction onto the `p`-primary part of `Hⁿ` is surjective (NSW (3.3.11)).
+is exact, and, under Shapiro's isomorphism, the kernel of corestriction is the image of
+`Hⁿ(G, traceKer G U M)`. A class of `Hⁿ(G, M)` is therefore a corestriction exactly when its
+connecting image vanishes. This is the first step of the proof that, for a group of strict
+cohomological dimension `n`, corestriction onto the `p`-primary part of `Hⁿ` is surjective (NSW
+(3.3.11)).
 
 ## Main results
 
 * `TauCeti.ContinuousCohomology.exact_corestriction_delta`: corestriction followed by the
   connecting map of the trace short exact sequence is exact.
+* `TauCeti.ContinuousCohomology.corestriction_surjective_of_subsingleton`: corestriction is
+  surjective in degree `n` if `Hⁿ⁺¹(G, traceKer G U M)` vanishes.
+* `TauCeti.ContinuousCohomology.corestriction_eq_zero_iff`: the classes with trivial corestriction
+  are the Shapiro images of the classes of `Hⁿ(G, traceKer G U M)`.
 
 ## References
 
@@ -79,5 +85,32 @@ theorem exact_corestriction_delta (n : ℕ) :
   · rintro ⟨y, rfl⟩
     exact ⟨(shapiroIso U (U.isClosed_of_isOpen hU) M n).inv y,
       (ConcreteCategory.congr_hom (corestriction_def U M hU n) y).symm⟩
+
+/-- **Corestriction is surjective** in degree `n` if the kernel of the trace has no cohomology in
+degree `n + 1`. -/
+theorem corestriction_surjective_of_subsingleton (n : ℕ)
+    [Subsingleton
+      (continuousCohomology (n + 1) (ofDiscreteModule ℤ G (DiscreteCoind.traceKer G U M)))] :
+    Function.Surjective (corestriction U M hU n) := fun x ↦
+  (exact_corestriction_delta U M hU n x).1 (Subsingleton.elim _ _)
+
+/-- **The kernel of corestriction**: a class of `Hⁿ(U, M)` has trivial corestriction exactly when
+it is the Shapiro image of a class of the kernel of the trace. -/
+theorem corestriction_eq_zero_iff (n : ℕ) {y : continuousCohomology n (ofDiscreteModule ℤ U M)} :
+    corestriction U M hU n y = 0 ↔
+      ∃ b : continuousCohomology n (ofDiscreteModule ℤ G (DiscreteCoind.traceKer G U M)),
+        shapiroMap U M n ((continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap (DiscreteCoind.traceShortExact G U M hU).incl.toIntLinearMap
+            (DiscreteCoind.traceShortExact G U M hU).incl_equivariant) b) = y := by
+  have hsh := bijective_shapiroMap U (U.isClosed_of_isOpen hU) M n
+  obtain ⟨c, rfl⟩ := hsh.2 y
+  have hcor : corestriction U M hU n (shapiroMap U M n c) =
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (DiscreteCoind.traceShortExact G U M hU).proj.toIntLinearMap
+          (DiscreteCoind.traceShortExact G U M hU).proj_equivariant) c := by
+    simp only [DiscreteCoind.traceShortExact_proj]
+    exact ConcreteCategory.congr_hom (shapiroMap_comp_corestriction U M hU n) c
+  rw [hcor, (DiscreteCoind.traceShortExact G U M hU).longExact_exact₂ n c]
+  exact ⟨fun ⟨b, hb⟩ ↦ ⟨b, congrArg _ hb⟩, fun ⟨b, hb⟩ ↦ ⟨b, hsh.1 hb⟩⟩
 
 end TauCeti.ContinuousCohomology

@@ -52,6 +52,9 @@ conjugation by an element of `U` is the identity of `Hⁿ(U, M)`, restriction fr
 * `TauCeti.ContinuousCohomology.conjMap_eq_id_of_mem`: conjugation by an element of `U` is the
   identity of `Hⁿ(U, M)`.
 * `TauCeti.ContinuousCohomology.conjMap_comp_corestriction`: `cor_V ∘ (g)_* = cor_U`.
+* `TauCeti.ContinuousCohomology.conjNormalMap_eq_id_of_mem` and
+  `TauCeti.ContinuousCohomology.conjNormalMap_comp_corestriction`: the last two laws for a normal
+  subgroup.
 
 ## References
 
@@ -273,6 +276,13 @@ theorem conjMap_eq_id_of_mem [LocallyCompactSpace U] {g : G} (hg : g ∈ U)
   map_eq_id_of_inner (⟨g, hg⟩ : U) (conjHom U U g hU) (fun u => Subtype.ext (by simp))
     (conjPair U U M g hU) (conjPair_hom_apply U U M g hU) n
 
+/-- **Elements of a normal subgroup act trivially on its cohomology**: for `g ∈ V`, the conjugation
+`(g)_*` of `Hⁿ(V, M)` is the identity. -/
+theorem conjNormalMap_eq_id_of_mem [V.Normal] [LocallyCompactSpace V] {g : G} (hg : g ∈ V)
+    (n : ℕ) : conjNormalMap V M g n = 𝟙 _ := by
+  have hV : V = V.map (MulAut.conj g).toMonoidHom := (Subgroup.Normal.map_conj_eq V g).symm
+  rw [← conjMap_eq_conjNormalMap V M g hV, conjMap_eq_id_of_mem V M hg hV]
+
 section ContinuousAction
 
 variable [ContinuousSMul G M]
@@ -307,6 +317,15 @@ theorem conjMap_comp_corestriction [CompactSpace G] [TotallyDisconnectedSpace G]
     conjMap U V M g hVU n ≫ corestriction V M hV n = corestriction U M hU n :=
   map_comp_corestriction_of_conj U V M g (conjHom U V g hVU) (coe_conjHom_apply U V g hVU)
     (conjPair U V M g hVU) (conjPair_hom_apply U V M g hVU) hVU hU hV n
+
+/-- **Corestriction from a normal subgroup is invariant under conjugation**: for an open normal
+subgroup `V` of finite index in a profinite group, corestriction after `(g)_*` is corestriction. -/
+@[reassoc (attr := simp)]
+theorem conjNormalMap_comp_corestriction [CompactSpace G] [TotallyDisconnectedSpace G]
+    [V.Normal] (hV : IsOpen (V : Set G)) [V.FiniteIndex] (g : G) (n : ℕ) :
+    conjNormalMap V M g n ≫ corestriction V M hV n = corestriction V M hV n := by
+  have h : V = V.map (MulAut.conj g).toMonoidHom := (Subgroup.Normal.map_conj_eq V g).symm
+  rw [← conjMap_eq_conjNormalMap V M g h, conjMap_comp_corestriction]
 
 end ContinuousAction
 
