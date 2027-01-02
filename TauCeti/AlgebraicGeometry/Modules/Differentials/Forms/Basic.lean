@@ -352,6 +352,6 @@ theorem isZero_exteriorPower_succ_relativeDifferentials_of_formallyUnramified
     {X S : Scheme.{u}} (f : X ⟶ S) [FormallyUnramified f] (q : ℕ) :
     CategoryTheory.Limits.IsZero
       ((_root_.SheafOfModules.exteriorPower X.sheaf (q + 1)).obj f.relativeDifferentials) :=
-  TauCeti.SheafOfModules.isZero_exteriorPower_succ_of_isZero f.isZero_relativeDifferentials q
+  f.isZero_relativeDifferentials.exteriorPower_succ q
 
 end AlgebraicGeometry.Scheme.Hom
