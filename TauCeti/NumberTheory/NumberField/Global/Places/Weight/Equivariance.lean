@@ -14,8 +14,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Extension
 
 Let `F ⊆ K ⊆ L` be a tower with `L` a number field and `K/F` normal. The transition maps from the
 places of `K` to the places of `L` multiply by local degrees. This file shows that they commute
-with the Galois actions along the restriction `Gal(L/F) → Gal(K/F)`, both for integral families of
-degree zero and for global weights.
+with the Galois actions along the restriction `Gal(L/F) → Gal(K/F)`, for families with values in any
+semiring, and so for integral families of degree zero and for global weights.
 
 ## Main definitions
 
@@ -24,6 +24,7 @@ degree zero and for global weights.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.Place.weightedPullback_localDegree_restrictNormalHom_smul`
 * `TauCeti.GlobalNumberFields.Place.degreeZeroPullback_restrictNormalHom_smul`
 * `TauCeti.GlobalNumberFields.globalWeightPullback_restrictNormalHom_smul`
 
@@ -34,7 +35,8 @@ degree zero and for global weights.
 
 public section
 
-open NumberField
+open Filter.TendstoCofinite NumberField
+open scoped Pointwise
 
 namespace TauCeti.GlobalNumberFields
 
@@ -45,6 +47,26 @@ namespace Place
 
 variable {F} [NumberField L] [Normal F K]
 
+section
+
+-- The action on families is Mathlib's domain action, as in `Weight/Action.lean`.
+attribute [local instance] Finsupp.comapSMul
+
+/-- The pullback with local degrees commutes with field automorphisms along restriction, over any
+semiring. -/
+@[simp]
+theorem weightedPullback_localDegree_restrictNormalHom_smul {R : Type*} [Semiring R]
+    (σ : L ≃ₐ[F] L) (x : Place K →₀ R) :
+    weightedPullback R (under K : Place L → Place K) (localDegree K)
+        (AlgEquiv.restrictNormalHom K σ • x) =
+      σ • weightedPullback R (under K : Place L → Place K) (localDegree K) x := by
+  ext w
+  simp only [Finsupp.comapSMul_apply, weightedPullback_apply, localDegree_smul, ← map_inv]
+  exact congrArg (fun v ↦ (localDegree K w : R) * x v)
+    (AlgEquiv.restrictNormal_smul_placeUnder σ⁻¹ w)
+
+end
+
 /-- The pullback with local degrees of families of degree zero commutes with field automorphisms
 along restriction. -/
 @[simp]
@@ -54,9 +76,9 @@ theorem degreeZeroPullback_restrictNormalHom_smul (σ : L ≃ₐ[F] L)
       σ • degreeZeroPullback K L x := by
   apply Subtype.ext
   ext w
-  simp only [degreeZeroPullback_apply, AlgEquiv.smul_degreeZero_apply, localDegree_smul, ← map_inv]
-  exact congrArg (fun v ↦ (localDegree K w : ℤ) * x.val v)
-    (AlgEquiv.restrictNormal_smul_placeUnder σ⁻¹ w)
+  simpa only [degreeZeroPullback_apply, AlgEquiv.smul_degreeZero_apply, weightedPullback_apply,
+    Finsupp.comapSMul_apply] using
+    DFunLike.congr_fun (weightedPullback_localDegree_restrictNormalHom_smul K L (R := ℤ) σ x.val) w
 
 variable (F)
 
@@ -99,9 +121,8 @@ theorem globalWeightPullback_restrictNormalHom_smul (σ : L ≃ₐ[F] L) (x : gl
       σ • globalWeightPullback K L x := by
   apply Subtype.ext
   ext w
-  simp only [globalWeightPullback_apply, AlgEquiv.smul_globalWeight_apply, localDegree_smul,
-    ← map_inv]
-  exact congrArg (fun v ↦ (localDegree K w : ℚ) * x.val v)
-    (AlgEquiv.restrictNormal_smul_placeUnder σ⁻¹ w)
+  simpa only [globalWeightPullback_apply, AlgEquiv.smul_globalWeight_apply, weightedPullback_apply,
+    Finsupp.comapSMul_apply] using
+    DFunLike.congr_fun (weightedPullback_localDegree_restrictNormalHom_smul K L (R := ℚ) σ x.val) w
 
 end TauCeti.GlobalNumberFields
