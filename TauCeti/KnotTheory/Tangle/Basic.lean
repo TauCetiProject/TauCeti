@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
+public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Neat.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+import Mathlib.Algebra.Module.Congruence.Defs
+import TauCeti.Geometry.Manifold.Boundary.Collar.Transport
 
 /-!
 # Unoriented tangles relative to marked boundary points
@@ -22,11 +25,14 @@ For a fixed source, the space of unoriented tangles is the quotient of these emb
 smooth reparametrization. The embedding space inherits the weak Whitney topology from
 `ContMDiffMap.manifoldWeakWhitneyTopology`. Equality in the quotient is tested by equality of
 the embedded subsets, using `Manifold.IsSmoothEmbedding.exists_diffeomorph_of_range_eq`.
-Diffeomorphisms fixing the ambient collar act by postcomposition, continuously for each fixed
-diffeomorphism.
+A diffeomorphism carrying the collar and marked points to their target counterparts transports
+tangles continuously by postcomposition. In particular, diffeomorphisms fixing the ambient collar
+act continuously for each fixed diffeomorphism.
 -/
 
 public section
+
+noncomputable section
 
 open Function Set Topology
 open scoped ContDiff Manifold
@@ -48,11 +54,11 @@ structure TangleEmbedding (S : Type*) [TopologicalSpace S]
     [ChartedSpace (EuclideanHalfSpace 1) S] [CompactSpace S]
     (c : SmoothCollar 2 ∞ M) (E : Finset ((𝓡∂ 3).boundary M)) where
   /-- The parametrization of the tangle. -/
-  toFun : S → M
-  /-- The parametrization is a neat smooth embedding. -/
-  isNeatEmbedding : IsNeatEmbedding 0 2 toFun
+  toSmoothEmbedding : SmoothEmbedding (𝓡∂ 1) (𝓡∂ 3) ∞ S M
+  /-- The preimage of the ambient boundary is the boundary of the source. -/
+  preimage_boundary : toSmoothEmbedding ⁻¹' (𝓡∂ 3).boundary M = (𝓡∂ 1).boundary S
   /-- The tangle is a product over the marked points throughout the collar. -/
-  preimage_range_collar : c ⁻¹' range toFun = (E : Set _) ×ˢ univ
+  preimage_range_collar' : c ⁻¹' range toSmoothEmbedding = (E : Set _) ×ˢ univ
 
 namespace TangleEmbedding
 
@@ -60,12 +66,31 @@ variable {S S' : Type*} [TopologicalSpace S] [ChartedSpace (EuclideanHalfSpace 1
   [CompactSpace S] [TopologicalSpace S'] [ChartedSpace (EuclideanHalfSpace 1) S'] [CompactSpace S']
 
 instance : FunLike (TangleEmbedding S c E) S M where
-  coe := toFun
-  coe_injective f g h := by cases f; cases g; congr
+  coe f := f.toSmoothEmbedding
+  coe_injective f g h := by
+    cases f
+    cases g
+    cases DFunLike.coe_injective h
+    rfl
 
-/-- The underlying function as a coercion. -/
+/-- The constructor coerces to the underlying smooth embedding's function. -/
 @[simp]
-theorem toFun_eq_coe (f : TangleEmbedding S c E) : f.toFun = ⇑f := (rfl)
+theorem coe_mk (f : SmoothEmbedding (𝓡∂ 1) (𝓡∂ 3) ∞ S M) (hb hc) :
+    ⇑(⟨f, hb, hc⟩ : TangleEmbedding S c E) = ⇑f := (rfl)
+
+/-- The underlying smooth embedding evaluates as the tangle parametrization. -/
+@[simp]
+theorem coe_toSmoothEmbedding (f : TangleEmbedding S c E) : ⇑f.toSmoothEmbedding = ⇑f :=
+  (rfl)
+
+/-- The underlying tangle parametrization is neat. -/
+theorem isNeatEmbedding (f : TangleEmbedding S c E) : IsNeatEmbedding 0 2 f :=
+  ⟨f.toSmoothEmbedding.isSmoothEmbedding, f.preimage_boundary⟩
+
+/-- In collar coordinates the image is the union of the collar lines over the marked points. -/
+theorem preimage_range_collar (f : TangleEmbedding S c E) :
+    c ⁻¹' range f = (E : Set _) ×ˢ univ :=
+  f.preimage_range_collar'
 
 /-- Two parametrized tangles with the same map are equal. -/
 @[ext]
@@ -77,7 +102,7 @@ theorem ext {f g : TangleEmbedding S c E} (h : ∀ s, f s = g s) : f = g :=
 theorem exists_apply_eq_collar_iff (f : TangleEmbedding S c E)
     (p : (𝓡∂ 3).boundary M × normalIioOpens 1) :
     (∃ x, f x = c p) ↔ p.1 ∈ E := by
-  rw [← mem_range, ← mem_preimage, ← f.toFun_eq_coe, f.preimage_range_collar]
+  rw [← mem_range, ← mem_preimage, f.preimage_range_collar]
   simp
 
 /-- A boundary point is on the tangle precisely when it is marked. -/
@@ -89,7 +114,7 @@ theorem exists_apply_eq_boundary_iff (f : TangleEmbedding S c E) (x : (𝓡∂ 3
 /-- The marked points are the image of the boundary of the source. -/
 theorem image_boundary (f : TangleEmbedding S c E) :
     f '' (𝓡∂ 1).boundary S = Subtype.val '' (E : Set ((𝓡∂ 3).boundary M)) := by
-  rw [← f.toFun_eq_coe, f.isNeatEmbedding.image_boundary, f.toFun_eq_coe]
+  rw [f.isNeatEmbedding.image_boundary]
   ext x
   constructor
   · rintro ⟨hx, hboundary⟩
@@ -100,16 +125,36 @@ theorem image_boundary (f : TangleEmbedding S c E) :
 /-- Changing the parametrization by a diffeomorphism of the source preserves the tangle image. -/
 def reparam [IsManifold (𝓡∂ 1) ∞ S'] (f : TangleEmbedding S c E)
     (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) : TangleEmbedding S' c E where
-  toFun := f ∘ e
-  isNeatEmbedding := f.isNeatEmbedding.comp_diffeomorph e
-  preimage_range_collar := by
-    have he : Surjective (e : S' → S) := e.toEquiv.surjective
-    rw [he.range_comp, ← f.toFun_eq_coe, f.preimage_range_collar]
+  toSmoothEmbedding := f.toSmoothEmbedding.compDiffeomorph e
+  preimage_boundary := by
+    rw [SmoothEmbedding.coe_compDiffeomorph]
+    exact (f.isNeatEmbedding.comp_diffeomorph e).preimage_boundary
+  preimage_range_collar' := by
+    rw [SmoothEmbedding.range_compDiffeomorph]
+    exact f.preimage_range_collar
 
 /-- Evaluation after reparametrization. -/
 @[simp]
 theorem reparam_apply [IsManifold (𝓡∂ 1) ∞ S'] (f : TangleEmbedding S c E)
-    (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) (x : S') : f.reparam e x = f (e x) := (rfl)
+    (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) (x : S') : f.reparam e x = f (e x) :=
+  f.toSmoothEmbedding.compDiffeomorph_apply e x
+
+/-- Reparametrization by the identity leaves the embedding unchanged. -/
+@[simp]
+theorem reparam_refl [IsManifold (𝓡∂ 1) ∞ S] (f : TangleEmbedding S c E) :
+    f.reparam (Diffeomorph.refl (𝓡∂ 1) S ∞) = f := by
+  ext x
+  simp
+
+/-- Successive source reparametrizations combine by composition. -/
+@[simp]
+theorem reparam_reparam {S'' : Type*} [TopologicalSpace S'']
+    [ChartedSpace (EuclideanHalfSpace 1) S''] [CompactSpace S'']
+    [IsManifold (𝓡∂ 1) ∞ S'] [IsManifold (𝓡∂ 1) ∞ S'']
+    (f : TangleEmbedding S c E) (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S)
+    (e' : S'' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S') : (f.reparam e).reparam e' = f.reparam (e'.trans e) := by
+  ext x
+  simp
 
 /-- Parametrized tangles with the same image differ by a smooth reparametrization, even when
 their source types, collars or markings differ. -/
@@ -126,7 +171,7 @@ theorem range_eq_iff {c' : SmoothCollar 2 ∞ M} {E' : Finset ((𝓡∂ 3).bound
 @[simp]
 theorem range_reparam [IsManifold (𝓡∂ 1) ∞ S'] (f : TangleEmbedding S c E)
     (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) : range (f.reparam e) = range f :=
-  ((f.reparam e).range_eq_iff f).mpr ⟨e, fun x ↦ (f.reparam_apply e x).symm⟩
+  f.toSmoothEmbedding.range_compDiffeomorph e
 
 /-- Two parametrized tangles are equivalent when they have the same image. -/
 def reparamSetoid : Setoid (TangleEmbedding S c E) :=
@@ -139,41 +184,109 @@ theorem reparamSetoid_iff {f g : TangleEmbedding S c E} :
 
 /-- The smooth map underlying a parametrized tangle. -/
 def toContMDiffMap (f : TangleEmbedding S c E) : C^∞⟮𝓡∂ 1, S; 𝓡∂ 3, M⟯ :=
-  ⟨f, f.isNeatEmbedding.contMDiff⟩
+  f.toSmoothEmbedding.toContMDiffMap
 
 /-- The underlying smooth map evaluates as the tangle parametrization. -/
 @[simp]
 theorem toContMDiffMap_apply (f : TangleEmbedding S c E) (x : S) :
     f.toContMDiffMap x = f x := (rfl)
 
+/-- The underlying smooth map determines the parametrized tangle. -/
+theorem toContMDiffMap_injective :
+    Injective (toContMDiffMap : TangleEmbedding S c E → C^∞⟮𝓡∂ 1, S; 𝓡∂ 3, M⟯) :=
+  fun _ _ h ↦ ext fun x ↦ congrArg (fun f ↦ f x) h
+
+section Map
+
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace 3) M']
+  [IsManifold (𝓡∂ 3) ∞ M'] {c' : SmoothCollar 2 ∞ M'} {E' : Finset ((𝓡∂ 3).boundary M')}
+
+/-- Transport a parametrized tangle by a diffeomorphism carrying the collar and marked points
+to the prescribed collar and marked points of the target. -/
+def map (f : TangleEmbedding S c E) (φ : M ≃ₘ⟮𝓡∂ 3, 𝓡∂ 3⟯ M')
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hE : ∀ x, φ.restrictBoundary x ∈ E' ↔ x ∈ E) : TangleEmbedding S c' E' where
+  toSmoothEmbedding := f.toSmoothEmbedding.transDiffeomorph φ
+  preimage_boundary := by
+    rw [SmoothEmbedding.coe_transDiffeomorph]
+    exact (f.isNeatEmbedding.diffeomorph_comp φ).preimage_boundary
+  preimage_range_collar' := by
+    ext p
+    have hp := SmoothCollar.symm_apply_collar hc p
+    rw [Diffeomorph.restrictBoundary_symm] at hp
+    have hmark := hE (φ.symm.restrictBoundary p.1)
+    rw [Diffeomorph.restrictBoundary_symm, Diffeomorph.apply_symm_apply] at hmark
+    have hinj : Injective (φ : M → M') := φ.injective
+    rw [mem_preimage, SmoothEmbedding.range_transDiffeomorph, ← φ.apply_symm_apply (c' p),
+      hinj.mem_set_image, hp, coe_toSmoothEmbedding, ← mem_preimage,
+      f.preimage_range_collar]
+    simpa only [mem_prod, mem_univ, and_true, Finset.mem_coe] using hmark.symm
+
+/-- Transport evaluates by postcomposition with the ambient diffeomorphism. -/
+@[simp]
+theorem map_apply (f : TangleEmbedding S c E) (φ : M ≃ₘ⟮𝓡∂ 3, 𝓡∂ 3⟯ M')
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hE : ∀ x, φ.restrictBoundary x ∈ E' ↔ x ∈ E) (x : S) :
+    f.map φ hc hE x = φ (f x) :=
+  f.toSmoothEmbedding.transDiffeomorph_apply φ x
+
+/-- Transport moves the embedded image by the ambient diffeomorphism. -/
+@[simp]
+theorem range_map (f : TangleEmbedding S c E) (φ : M ≃ₘ⟮𝓡∂ 3, 𝓡∂ 3⟯ M')
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hE : ∀ x, φ.restrictBoundary x ∈ E' ↔ x ∈ E) :
+    range (f.map φ hc hE) = φ '' range f :=
+  f.toSmoothEmbedding.range_transDiffeomorph φ
+
+end Map
+
+private theorem fixCollar_restrictBoundary (g : ↥FixCollar) (x : (𝓡∂ 3).boundary M) :
+    g.val.restrictBoundary x = x := by
+  apply Diffeomorph.restrictBoundary_apply_eq_self
+  intro y hy
+  exact Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property
+    ⟨(⟨y, hy⟩, normalIioOpensZero one_pos), c.apply_zero _⟩
+
+private theorem fixCollar_map_collar (g : ↥FixCollar)
+    (p : (𝓡∂ 3).boundary M × normalIioOpens 1) :
+    g.val (c p) = c (g.val.restrictBoundary p.1, p.2) := by
+  rw [fixCollar_restrictBoundary, Prod.eta]
+  exact Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (mem_range_self p)
+
+private theorem fixCollar_map_markings (g : ↥FixCollar) (x : (𝓡∂ 3).boundary M) :
+    g.val.restrictBoundary x ∈ E ↔ x ∈ E := by
+  rw [fixCollar_restrictBoundary]
+
 variable [IsManifold (𝓡∂ 3) ∞ M]
 
+@[no_expose]
 instance : MulAction (↥FixCollar) (TangleEmbedding S c E) where
-  smul g f :=
-    { toFun := g.val ∘ f
-      isNeatEmbedding := f.isNeatEmbedding.diffeomorph_comp g.val
-      preimage_range_collar := by
-        ext p
-        have hg : g.val (c p) = c p :=
-          Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (mem_range_self p)
-        have hinj : Injective (g.val : M → M) := g.val.toEquiv.injective
-        rw [mem_preimage, ← hg, range_comp, hinj.mem_set_image, mem_range,
-          f.exists_apply_eq_collar_iff]
-        simp }
-  one_smul f := ext fun _ ↦ rfl
-  mul_smul g h f := ext fun _ ↦ rfl
+  smul g f := f.map g.val (fixCollar_map_collar g) (fixCollar_map_markings g)
+  one_smul f := ext fun x ↦ (f.map_apply _ _ _ x).trans rfl
+  mul_smul g h f := ext fun x ↦ calc
+    _ = (g * h).val (f x) := f.map_apply _ _ _ x
+    _ = g.val (h.val (f x)) := rfl
+    _ = _ := (((f.map h.val (fixCollar_map_collar h) (fixCollar_map_markings h)).map_apply
+      g.val _ _ x).trans (congrArg g.val (f.map_apply h.val _ _ x))).symm
 
 /-- A collar-fixing ambient diffeomorphism acts by postcomposition. -/
 @[simp]
 theorem smul_apply (g : ↥FixCollar) (f : TangleEmbedding S c E) (x : S) :
-    (g • f) x = g.val (f x) := (rfl)
+    (g • f) x = g.val (f x) :=
+  f.map_apply g.val _ _ x
 
 /-- Postcomposition acts on the image by the ambient diffeomorphism. -/
 @[simp]
 theorem range_smul (g : ↥FixCollar) (f : TangleEmbedding S c E) :
-    range (g • f) = g.val '' range f := by
-  rw [← range_comp]
-  exact congrArg range (funext (smul_apply g f))
+    range (g • f) = g.val '' range f :=
+  f.range_map g.val _ _
+
+/-- The ambient action commutes with changing the source parametrization. -/
+@[simp]
+theorem smul_reparam [IsManifold (𝓡∂ 1) ∞ S'] (g : ↥FixCollar) (f : TangleEmbedding S c E)
+    (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) : g • f.reparam e = (g • f).reparam e := by
+  ext x
+  simp
 
 /-! ### Topology -/
 
@@ -182,23 +295,30 @@ variable [IsManifold (𝓡∂ 1) ∞ S]
 attribute [local instance] ContMDiffMap.manifoldWeakWhitneyTopology
 
 /-- Parametrized tangles inherit the weak Whitney topology from the smooth mapping space. -/
-noncomputable instance : TopologicalSpace (TangleEmbedding S c E) :=
+instance : TopologicalSpace (TangleEmbedding S c E) :=
   .induced toContMDiffMap inferInstance
 
-/-- The topology of parametrized tangles is induced by their underlying smooth maps. -/
-theorem isInducing_toContMDiffMap :
-    IsInducing (toContMDiffMap : TangleEmbedding S c E → C^∞⟮𝓡∂ 1, S; 𝓡∂ 3, M⟯) :=
-  ⟨rfl⟩
+/-- Parametrized tangles embed in the smooth mapping space with the weak Whitney topology. -/
+theorem isEmbedding_toContMDiffMap :
+    IsEmbedding (toContMDiffMap : TangleEmbedding S c E → C^∞⟮𝓡∂ 1, S; 𝓡∂ 3, M⟯) :=
+  ⟨⟨rfl⟩, toContMDiffMap_injective⟩
+
+/-- Transport by a fixed ambient diffeomorphism is continuous in the weak Whitney topology. -/
+theorem continuous_map {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace 3) M']
+    [IsManifold (𝓡∂ 3) ∞ M'] {c' : SmoothCollar 2 ∞ M'} {E' : Finset ((𝓡∂ 3).boundary M')}
+    (φ : M ≃ₘ⟮𝓡∂ 3, 𝓡∂ 3⟯ M') (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hE : ∀ x, φ.restrictBoundary x ∈ E' ↔ x ∈ E) :
+    Continuous fun f : TangleEmbedding S c E ↦ f.map φ hc hE := by
+  let ψ : C^∞⟮𝓡∂ 3, M; 𝓡∂ 3, M'⟯ := ⟨φ, φ.contMDiff⟩
+  apply isEmbedding_toContMDiffMap.isInducing.continuous_iff.mpr
+  refine ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney ψ).comp
+    isEmbedding_toContMDiffMap.continuous).congr fun f ↦ ContMDiffMap.ext fun x ↦ ?_
+  simp only [Function.comp_apply, ContMDiffMap.comp_apply, toContMDiffMap_apply, map_apply]
+  rfl
 
 instance : ContinuousConstSMul (↥FixCollar) (TangleEmbedding S c E) where
-  continuous_const_smul g := by
-    let φ : C^∞⟮𝓡∂ 3, M; 𝓡∂ 3, M⟯ := ⟨g.val, g.val.contMDiff⟩
-    apply isInducing_toContMDiffMap.continuous_iff.mpr
-    refine ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney φ).comp
-      isInducing_toContMDiffMap.continuous).congr fun f ↦ ContMDiffMap.ext fun x ↦ ?_
-    simp only [Function.comp_apply, toContMDiffMap_apply, smul_apply]
-    exact (ContMDiffMap.comp_apply φ f.toContMDiffMap x).trans
-      (congrArg (g.val : M → M) (toContMDiffMap_apply f x))
+  continuous_const_smul g :=
+    continuous_map g.val (fixCollar_map_collar g) (fixCollar_map_markings g)
 
 end TangleEmbedding
 
@@ -215,6 +335,11 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace (EuclideanHalfSpace 1) S
 /-- Forget the parametrization of a tangle. -/
 def ofEmbedding (f : TangleEmbedding S c E) : Tangle S c E :=
   Quotient.mk _ f
+
+/-- The raw quotient constructor is the map forgetting the parametrization. -/
+@[simp]
+theorem mk_eq_ofEmbedding (f : TangleEmbedding S c E) :
+    (Quotient.mk _ f : Tangle S c E) = ofEmbedding f := (rfl)
 
 /-- On a parametrized representative, a quotient lift evaluates the original invariant. -/
 @[simp]
@@ -268,26 +393,57 @@ theorem boundary_mem_carrier_iff (T : Tangle S c E) (x : (𝓡∂ 3).boundary M)
 /-- The image of a tangle is compact. -/
 theorem isCompact_carrier (T : Tangle S c E) : IsCompact T.carrier := by
   obtain ⟨f, rfl⟩ := ofEmbedding_surjective T
-  rw [carrier_ofEmbedding, ← f.toFun_eq_coe]
+  rw [carrier_ofEmbedding]
   exact isCompact_range f.isNeatEmbedding.continuous
+
+section Map
+
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace 3) M']
+  [IsManifold (𝓡∂ 3) ∞ M'] {c' : SmoothCollar 2 ∞ M'} {E' : Finset ((𝓡∂ 3).boundary M')}
+  (φ : M ≃ₘ⟮𝓡∂ 3, 𝓡∂ 3⟯ M') (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+  (hE : ∀ x, φ.restrictBoundary x ∈ E' ↔ x ∈ E)
+
+private theorem reparamSetoid_map (f g : TangleEmbedding S c E)
+    (h : TangleEmbedding.reparamSetoid f g) :
+    TangleEmbedding.reparamSetoid (f.map φ hc hE) (g.map φ hc hE) := by
+  simp only [TangleEmbedding.reparamSetoid_iff, TangleEmbedding.range_map] at h ⊢
+  rw [h]
+
+/-- Transport a tangle by a diffeomorphism carrying the collar and marked points to the
+prescribed target data. -/
+def map (T : Tangle S c E) : Tangle S c' E' :=
+  Quotient.map' (fun f ↦ f.map φ hc hE) (reparamSetoid_map φ hc hE) T
+
+/-- Transport of a tangle is computed by transporting any parametrized representative. -/
+@[simp]
+theorem map_ofEmbedding (f : TangleEmbedding S c E) :
+    (ofEmbedding f).map φ hc hE = ofEmbedding (f.map φ hc hE) := (rfl)
+
+/-- The carrier of a transported tangle is the image of its carrier under the diffeomorphism. -/
+@[simp]
+theorem carrier_map (T : Tangle S c E) : (T.map φ hc hE).carrier = φ '' T.carrier := by
+  obtain ⟨f, rfl⟩ := ofEmbedding_surjective T
+  simp
+
+/-- Transport by a fixed ambient diffeomorphism is continuous on the tangle quotient. -/
+theorem continuous_map [IsManifold (𝓡∂ 3) ∞ M] [IsManifold (𝓡∂ 1) ∞ S] :
+    Continuous fun T : Tangle S c E ↦ T.map φ hc hE :=
+  (TangleEmbedding.continuous_map φ hc hE).quotient_map' (reparamSetoid_map φ hc hE)
+
+end Map
 
 variable [IsManifold (𝓡∂ 3) ∞ M]
 
 private theorem reparamSetoid_smul (g : ↥FixCollar) (f f' : TangleEmbedding S c E)
-    (h : TangleEmbedding.reparamSetoid f f') : TangleEmbedding.reparamSetoid (g • f) (g • f') := by
-  apply TangleEmbedding.reparamSetoid_iff.mpr
-  simp only [TangleEmbedding.range_smul, TangleEmbedding.reparamSetoid_iff.mp h]
+    (h : TangleEmbedding.reparamSetoid f f') : TangleEmbedding.reparamSetoid (g • f) (g • f') :=
+  reparamSetoid_map g.val (TangleEmbedding.fixCollar_map_collar g)
+    (TangleEmbedding.fixCollar_map_markings g) f f' h
 
 @[no_expose]
 instance : MulAction (↥FixCollar) (Tangle S c E) := by
-  letI : SMul (↥FixCollar) (Tangle S c E) :=
-    ⟨fun g ↦ Quotient.map' (g • ·) (reparamSetoid_smul g)⟩
-  have h (g : ↥FixCollar) (f : TangleEmbedding S c E) :
-      ofEmbedding (g • f) = g • ofEmbedding f := rfl
-  -- Keep the quotient map computable by using the pushforward only for its proofs.
-  exact
-    { one_smul := (ofEmbedding_surjective.mulAction ofEmbedding h).one_smul
-      mul_smul := (ofEmbedding_surjective.mulAction ofEmbedding h).mul_smul }
+  let r : SMulCon (↥FixCollar) (TangleEmbedding S c E) :=
+    { TangleEmbedding.reparamSetoid with smul := fun g _ _ h ↦ reparamSetoid_smul g _ _ h }
+  exact inferInstanceAs (MulAction (↥FixCollar) r.Quotient)
 
 /-- Forgetting parametrizations commutes with the collar-fixing action. -/
 @[simp]
@@ -297,9 +453,9 @@ theorem smul_ofEmbedding (g : ↥FixCollar) (f : TangleEmbedding S c E) :
 /-- The subset of the transported tangle is the image under the ambient diffeomorphism. -/
 @[simp]
 theorem carrier_smul (g : ↥FixCollar) (T : Tangle S c E) :
-    (g • T).carrier = g.val '' T.carrier := by
-  obtain ⟨f, rfl⟩ := ofEmbedding_surjective T
-  simp only [smul_ofEmbedding, carrier_ofEmbedding, TangleEmbedding.range_smul]
+    (g • T).carrier = g.val '' T.carrier :=
+  carrier_map g.val (TangleEmbedding.fixCollar_map_collar g)
+    (TangleEmbedding.fixCollar_map_markings g) T
 
 variable [IsManifold (𝓡∂ 1) ∞ S]
 
@@ -310,7 +466,8 @@ theorem isQuotientMap_ofEmbedding :
 
 instance : ContinuousConstSMul (↥FixCollar) (Tangle S c E) where
   continuous_const_smul g :=
-    (continuous_const_smul g).quotient_map' (reparamSetoid_smul g)
+    continuous_map g.val (TangleEmbedding.fixCollar_map_collar g)
+      (TangleEmbedding.fixCollar_map_markings g)
 
 end Tangle
 
