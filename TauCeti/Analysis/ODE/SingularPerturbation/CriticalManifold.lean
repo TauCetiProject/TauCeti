@@ -179,21 +179,41 @@ theorem contDiffAt_of_isInvertible_fastJacobian {n : ℕ∞ω} (hg : ContDiffAt 
   exact contDiffWithinAt_of_isInvertible_fastJacobian hg hn (mem_univ x₀)
     hh.continuousWithinAt (by rwa [nhdsWithin_univ]) hB
 
-/-- **A bound on the derivative of the critical manifold.** Let `g` be strictly differentiable at
-`(x₀, h x₀, 0)`, let `h` be continuous at `x₀` with `g (x, h x, 0) = 0` for `x` near `x₀`, and let
-the fast Jacobian decay, `‖exp (s B x₀)‖ ≤ C e^{-γ s}` for `s ≥ 0` with `γ > 0`. Then
-`‖Dh x₀‖ ≤ (C / γ) ‖∂_x g (x₀, h x₀, 0)‖`. -/
-theorem norm_fderiv_le_of_norm_exp_smul_fastJacobian_le {g' : E × F × ℝ →L[ℝ] F}
-    (hg : HasStrictFDerivAt g g' (x₀, h x₀, 0)) (hh : ContinuousAt h x₀)
+omit [CompleteSpace E] in
+/-- **A bound on the derivative of the critical manifold.** Let `g` be differentiable at
+`(x₀, h x₀, 0)` with `g (x, h x, 0) = 0` for `x` near `x₀`, and let the fast Jacobian decay,
+`‖exp (s B x₀)‖ ≤ C e^{-γ s}` for `s > 0` with `γ > 0`. Then
+`‖Dh x₀‖ ≤ (C / γ) ‖∂_x g (x₀, h x₀, 0)‖`, with the derivative taken as zero if `h` is
+not differentiable at `x₀`. -/
+theorem norm_fderiv_le_of_norm_exp_smul_fastJacobian_le
+    (hg : DifferentiableAt ℝ g (x₀, h x₀, 0))
     (hroot : ∀ᶠ x in 𝓝 x₀, g (x, h x, 0) = 0) {C γ : ℝ} (hγ : 0 < γ)
-    (hexp : ∀ s : ℝ, 0 ≤ s → ‖exp (s • fastJacobian g h x₀)‖ ≤ C * Real.exp (-γ * s)) :
+    (hexp : ∀ s : ℝ, 0 < s → ‖exp (s • fastJacobian g h x₀)‖ ≤ C * Real.exp (-γ * s)) :
     ‖fderiv ℝ h x₀‖ ≤ C / γ * ‖fderiv ℝ (fun x ↦ g (x, h x₀, 0)) x₀‖ := by
-  have hB := ContinuousLinearMap.isInvertible_of_norm_exp_smul_le hγ hexp
-  rw [(hasStrictFDerivAt_of_isInvertible_fastJacobian hg hh hroot hB).hasFDerivAt.fderiv]
-  refine (ContinuousLinearMap.opNorm_comp_le (-(fastJacobian g h x₀).inverse) _).trans ?_
-  rw [norm_neg]
-  gcongr
-  exact ContinuousLinearMap.norm_inverse_le_of_norm_exp_smul_le hγ hexp
+  have hbound := ContinuousLinearMap.norm_inverse_le_of_norm_exp_smul_le hγ hexp
+  by_cases hh : DifferentiableAt ℝ h x₀
+  · have hB := ContinuousLinearMap.isInvertible_of_norm_exp_smul_le hγ hexp
+    have hG : HasFDerivAt (fun p : E × F ↦ g (p.1, p.2, 0)) _ (x₀, h x₀) :=
+      hg.hasFDerivAt.comp (x₀, h x₀)
+        (hasFDerivAt_fst.prodMk (hasFDerivAt_snd.prodMk (hasFDerivAt_const _ _)))
+    obtain ⟨hinr, hinl⟩ := comp_inr_eq_fastJacobian hG
+    have hcomp := hG.comp (g := fun p : E × F ↦ g (p.1, p.2, 0)) x₀
+      ((hasFDerivAt_id x₀).prodMk hh.hasFDerivAt)
+    have hz := hcomp.unique ((hasFDerivAt_const (0 : F) x₀).congr_of_eventuallyEq hroot)
+    have heq : fderiv ℝ h x₀ =
+        -(fastJacobian g h x₀).inverse ∘L fderiv ℝ (fun x ↦ g (x, h x₀, 0)) x₀ := by
+      ext v
+      change _ = -((fastJacobian g h x₀).inverse (fderiv ℝ (fun x ↦ g (x, h x₀, 0)) x₀ v))
+      rw [← neg_eq_iff_eq_neg, eq_comm, hB.inverse_apply_eq, map_neg,
+        ← hinl, ← hinr, eq_neg_iff_add_eq_zero]
+      erw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_add]
+      simpa using DFunLike.congr_fun hz v
+    rw [heq]
+    refine (ContinuousLinearMap.opNorm_comp_le (-(fastJacobian g h x₀).inverse) _).trans ?_
+    rw [norm_neg]
+    exact mul_le_mul_of_nonneg_right hbound (norm_nonneg _)
+  · rw [fderiv_zero_of_not_differentiableAt hh, norm_zero]
+    exact mul_nonneg ((norm_nonneg _).trans hbound) (norm_nonneg _)
 
 /-- **The critical manifold on a set.** A continuous root `h` of `g (·, ·, 0)` on a set `U`,
 with invertible fast Jacobians there, is `C^n` on `U` when `g` is `C^n` at the points
