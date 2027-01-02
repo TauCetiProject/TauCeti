@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Finset.ProductWeight
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # Multilinear interpolation of lattice functions
@@ -361,15 +362,10 @@ theorem interp_add_natCast_mul_smul_single_sub {E : Type*} [AddCommGroup E] [Mod
     congr 1
     ext j
     by_cases hj : j = i <;> simp [hj]
-  have hstep (l : ℕ) : x + (l * h) • EuclideanSpace.single i 1 + h • EuclideanSpace.single i 1 =
-      x + ((l + 1 : ℕ) * h) • EuclideanSpace.single i 1 := by
-    rw [add_assoc, ← add_smul]
-    push_cast
-    ring_nf
-  simp only [interp_fwdQuotFun, he, hstep, ← Finset.smul_sum, smul_smul, mul_inv_cancel₀ hh,
-    one_smul]
-  rw [Finset.sum_range_sub (fun l : ℕ ↦ interp h v (x + (l * h) • EuclideanSpace.single i 1)) q]
-  simp
+  have := fwdDiff_nsmul_eq_sum (interp h v) q (h • EuclideanSpace.single i 1) x
+  simp only [fwdDiff, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul] at this
+  simpa only [interp_fwdQuotFun, he, ← Finset.smul_sum, smul_smul, mul_inv_cancel₀ hh,
+    one_smul] using this
 
 /-- Interpolation of states is equivariant under the lattice shifts:
 `interp h (τ_d v) x = interp h v (x + h d)`. -/
