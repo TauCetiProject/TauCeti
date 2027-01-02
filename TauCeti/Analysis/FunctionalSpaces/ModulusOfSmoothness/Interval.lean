@@ -54,8 +54,8 @@ and `f ∈ Lᵖ[a, b]` it tends to zero with `t`.
   step `h ≥ 0` has `‖Δ_h^k g‖_{Lᵖ[a, c - k h]} ^ ρ ≤ 2 ^ k ‖g‖_{Lᵖ[a, c]} ^ ρ`.
 * `MeasureTheory.AEStronglyMeasurable.fwdDiff_iter_restrict_Icc`: the iterated difference `Δ_h^k g`,
   `h ≥ 0`, is almost everywhere strongly measurable on `[a, c - k h]` when `g` is on `[a, c]`.
-* `TauCeti.eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le`: a difference with step `m • h` is
-  a sum of `m ^ j` translates of the difference with step `h`, so
+* `TauCeti.eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le`: for `h ≥ 0` and `p ≠ 0`, a
+  difference with step `m • h` is a sum of `m ^ j` translates of the difference with step `h`, so
   `‖Δ_{m h}^j g‖_{Lᵖ[a, c]} ^ ρ ≤ m ^ j ‖Δ_h^j g‖_{Lᵖ[a, c + j (m - 1) h]} ^ ρ`.
 * `TauCeti.eLpNorm_fwdDiff_iter_comp_sub_left_restrict_Icc`: differences of the reflection
   `g (c - ·)` on `[u, v]` are differences of `g` on `[c - k h - v, c - k h - u]`.

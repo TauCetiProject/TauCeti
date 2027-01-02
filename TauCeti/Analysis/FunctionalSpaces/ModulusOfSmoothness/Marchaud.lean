@@ -358,20 +358,14 @@ theorem modulusOfSmoothness_rpow_min_le_lintegral_Ioc {k r : ℕ} (hkr : k < r) 
   · rw [modulusOfSmoothness_of_nonpos hk ht, ENNReal.zero_rpow_of_pos (hρ.lt_of_ne' hρ0)]
     exact bot_le
   obtain ⟨N, hNt, hweight⟩ := TauCeti.exists_two_pow_mul_le_one_and_pow_le ht ht1.le k hρ
-  have hsum := (modulusOfSmoothness_mono (μ := μ) (p := p) (r := r) (f := f)
-    ).sum_rpow_le_lintegral_Ioc k hρ ht N
   calc μ.modulusOfSmoothness p k f t ^ ρ
       ≤ C * (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) * F + ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) *
           μ.modulusOfSmoothness p r f (2 ^ m * t) ^ ρ) :=
         modulusOfSmoothness_rpow_min_le_sum f hkr N t
-    _ ≤ C * ((2 ^ k) ^ ρ * X * F + 2 * (2 ^ k) ^ ρ * X * J) := by
+    _ ≤ C * (2 * (2 ^ k) ^ ρ * X * (1 * F + J)) := by
         gcongr
-        refine hsum.trans ?_
-        gcongr
-        exact lintegral_mono_set (Set.Ioc_subset_Ioc_right hNt)
-    _ ≤ C * (2 * (2 ^ k) ^ ρ * X * F + 2 * (2 ^ k) ^ ρ * X * J) := by
-        gcongr
-        exact le_mul_of_one_le_left bot_le one_le_two
+        exact (modulusOfSmoothness_mono (μ := μ) (p := p) (r := r) (f := f)
+          ).pow_mul_add_sum_rpow_le_lintegral_Ioc k hρ ht hNt (by rwa [mul_one]) F
     _ = _ := by ring
 
 private theorem sum_two_inv_pow_sub_le_one (N : ℕ) :

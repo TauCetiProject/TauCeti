@@ -251,7 +251,7 @@ private theorem ofReal_div_pow_rpow {t : ℝ} (ht : 0 ≤ t) (hab : a < b) (r k 
 with `N` steps, `2 ^ N t ≤ (b - a) / (2 r) < 2 ^ (N + 1) t`, and the comparison of the dyadic sum
 with the integral. -/
 private theorem intervalModulus_rpow_min_le_lintegral_Ioc_of_le_div {k r : ℕ} (hkr : k < r)
-    (hp : p ≠ 0) {t : ℝ} (ht : 0 < t) (hab : a < b) (htT : t ≤ (b - a) / (2 * r)) :
+    {t : ℝ} (ht : 0 < t) (hab : a < b) (htT : t ≤ (b - a) / (2 * r)) :
     intervalModulus p k a b f t ^ (min 1 p).toReal ≤
       2 * (2 ^ k) ^ (min 1 p).toReal *
         (2 * 2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal)⁻¹) ^ (r - k) *
@@ -261,42 +261,37 @@ private theorem intervalModulus_rpow_min_le_lintegral_Ioc_of_le_div {k r : ℕ} 
               ∫⁻ u in Ioc t (b - a), ((ENNReal.ofReal u)⁻¹ ^ k *
                 intervalModulus p r a b f u) ^ (min 1 p).toReal / ENNReal.ofReal u) := by
   set ρ := (min 1 p).toReal
-  have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
+  have hρ : 0 ≤ ρ := ENNReal.toReal_nonneg
+  have hr : (1 : ℝ) ≤ r := Nat.one_le_cast.2 (by omega)
+  set T := (b - a) / (2 * r)
+  have hT : 0 < T := div_pos (sub_pos.2 hab) (by positivity)
+  obtain ⟨N, hN, hweight⟩ := exists_two_pow_mul_le_one_and_pow_le (div_pos ht hT)
+    ((div_le_one hT).2 htT) k hρ
+  rw [ofReal_div_pow_rpow ht.le hab r k hρ] at hweight
+  have hNt : 2 ^ N * t ≤ T := by
+    rwa [← mul_div_assoc, div_le_one hT] at hN
+  have hTba : T ≤ b - a := div_le_self (sub_pos.2 hab).le (by linarith)
   set C := (2 * 2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ ρ)⁻¹) ^ (r - k)
   set X := (ENNReal.ofReal t ^ k) ^ ρ
   set Y := ((2 * r / ENNReal.ofReal (b - a)) ^ k) ^ ρ
   set F := eLpNorm f p (volume.restrict (Icc a b)) ^ ρ
   set J := ∫⁻ u in Ioc t (b - a), ((ENNReal.ofReal u)⁻¹ ^ k *
     intervalModulus p r a b f u) ^ ρ / ENNReal.ofReal u
-  have hr : (1 : ℝ) ≤ r := Nat.one_le_cast.2 (by omega)
-  set T := (b - a) / (2 * r)
-  have hT : 0 < T := div_pos (sub_pos.2 hab) (by positivity)
-  obtain ⟨N, hN, hweight⟩ := exists_two_pow_mul_le_one_and_pow_le (div_pos ht hT)
-    ((div_le_one hT).2 htT) k hρ.le
-  rw [ofReal_div_pow_rpow ht.le hab r k hρ.le] at hweight
-  have hNt : 2 ^ N * t ≤ T := by
-    rwa [← mul_div_assoc, div_le_one hT] at hN
-  have hTba : T ≤ b - a := div_le_self (sub_pos.2 hab).le (by linarith)
   calc intervalModulus p k a b f t ^ ρ
       ≤ C * (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) * F + ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) *
           intervalModulus p r a b f (2 ^ m * t) ^ ρ) :=
         intervalModulus_rpow_min_le_sum f hkr N hNt
-    _ ≤ C * ((2 ^ k) ^ ρ * (X * Y) * F + 2 * (2 ^ k) ^ ρ * X * J) := by
+    _ ≤ C * (2 * (2 ^ k) ^ ρ * X * (Y * F + J)) := by
         gcongr
-        refine ((intervalModulus_mono (p := p) (r := r) (a := a) (b := b) (f := f)
-          ).sum_rpow_le_lintegral_Ioc k hρ.le ht N).trans ?_
-        gcongr
-        exact lintegral_mono_set (Ioc_subset_Ioc_right (hNt.trans hTba))
-    _ ≤ C * (2 * (2 ^ k) ^ ρ * (X * Y) * F + 2 * (2 ^ k) ^ ρ * X * J) := by
-        gcongr
-        exact le_mul_of_one_le_left bot_le one_le_two
+        exact (intervalModulus_mono (p := p) (r := r) (a := a) (b := b) (f := f)
+          ).pow_mul_add_sum_rpow_le_lintegral_Ioc k hρ ht (hNt.trans hTba) hweight F
     _ = _ := by ring
 
 omit [NormedSpace ℝ F] in
 /-- The case `(b - a) / (2 r) < t` of Marchaud's inequality on an interval, where no dyadic step
 is needed: `ω_k(f, t) ^ ρ ≤ 2 ^ k ‖f‖ ^ ρ`, and `(t / T) ^ (k ρ) ≥ 1` for `T = (b - a) / (2 r)`. -/
-private theorem intervalModulus_rpow_min_le_mul_of_div_lt {k r : ℕ} (hkr : k < r) (hp : p ≠ 0)
-    {t : ℝ} (hab : a < b) (htT : (b - a) / (2 * r) < t) :
+private theorem intervalModulus_rpow_min_le_mul_of_div_lt {k r : ℕ} (hkr : k < r) {t : ℝ}
+    (hab : a < b) (htT : (b - a) / (2 * r) < t) :
     intervalModulus p k a b f t ^ (min 1 p).toReal ≤
       2 * (2 ^ k) ^ (min 1 p).toReal *
         (2 * 2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal)⁻¹) ^ (r - k) *
@@ -304,14 +299,14 @@ private theorem intervalModulus_rpow_min_le_mul_of_div_lt {k r : ℕ} (hkr : k <
             (((2 * r / ENNReal.ofReal (b - a)) ^ k) ^ (min 1 p).toReal *
                 eLpNorm f p (volume.restrict (Icc a b)) ^ (min 1 p).toReal) := by
   set ρ := (min 1 p).toReal
-  have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
+  have hρ : 0 ≤ ρ := ENNReal.toReal_nonneg
   have hone {x : ℝ≥0∞} (hx : 1 ≤ x) : 1 ≤ x ^ ρ := by
-    simpa using ENNReal.rpow_le_rpow hx hρ.le
+    simpa using ENNReal.rpow_le_rpow hx hρ
   have hT : 0 < (b - a) / (2 * r) := div_pos (sub_pos.2 hab) (by
     have : (0 : ℝ) < r := Nat.cast_pos.2 (by omega)
     positivity)
   have hXY : 1 ≤ (ENNReal.ofReal t ^ k) ^ ρ * ((2 * r / ENNReal.ofReal (b - a)) ^ k) ^ ρ := by
-    rw [← ofReal_div_pow_rpow (hT.trans htT).le hab r k hρ.le]
+    rw [← ofReal_div_pow_rpow (hT.trans htT).le hab r k hρ]
     exact hone (one_le_pow₀ (ENNReal.one_le_ofReal.2 ((one_lt_div hT).2 htT).le))
   have hg : (1 : ℝ≥0∞) ≤ (1 - (2⁻¹ : ℝ≥0∞) ^ ρ)⁻¹ := ENNReal.one_le_inv.2 tsub_le_self
   -- the constant of the discrete form exceeds `2 ^ k`
@@ -365,8 +360,8 @@ theorem intervalModulus_rpow_min_le_lintegral_Ioc {k r : ℕ} (hkr : k < r) (t :
     rw [h0, eLpNorm_measure_zero, ENNReal.zero_rpow_of_pos hρ, mul_zero]
     exact bot_le
   rcases le_or_gt t ((b - a) / (2 * r)) with htT | htT
-  · exact intervalModulus_rpow_min_le_lintegral_Ioc_of_le_div f hkr hp ht hab htT
-  · exact (intervalModulus_rpow_min_le_mul_of_div_lt f hkr hp hab htT).trans
+  · exact intervalModulus_rpow_min_le_lintegral_Ioc_of_le_div f hkr ht hab htT
+  · exact (intervalModulus_rpow_min_le_mul_of_div_lt f hkr hab htT).trans
       (mul_le_mul_right le_self_add _)
 
 end TauCeti

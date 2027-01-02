@@ -34,6 +34,9 @@ radii and from an induction on the order, both stated here for abstract families
   which bounds each order by the next one; it serves the modulus of smoothness on a group and on
   an interval.
 * `Monotone.sum_rpow_le_lintegral_Ioc`: the comparison of the dyadic sum with the integral.
+* `Monotone.pow_mul_add_sum_rpow_le_lintegral_Ioc`: the same comparison for the dyadic sum
+  together with a remainder term, which turns the discrete form of Marchaud's inequality with `N`
+  steps into the integral form with a norm term.
 -/
 
 public section
@@ -158,7 +161,8 @@ private theorem mul_two_pow_mul_one_add_mul_le {k r : ℕ} (hkr : k < r) (B : �
 
 /-- **The induction behind Marchaud's inequality**, for an abstract family `ω k t` of nonnegative
 quantities indexed by an order `k` and a radius `t`, such as the `ρ`-th powers of the moduli of
-smoothness of a fixed function. Suppose that for every order `k < r` each `ω k t` is bounded by
+smoothness of a fixed function. Let `B ≥ 1` and suppose that for every order `k < r` each `ω k t`
+is bounded by
 the quantities of order `k + 1` at the dyadic radii `2 ^ j t`, `j < N`, and a remainder `F`:
 `ω k t ≤ B 2 ^ k (a ^ (N k) F + ∑_{j < N} a ^ (j k) ω (k + 1) (2 ^ j t))`, whenever
 `2 ^ N t ≤ T`. Then for every `k < r`, with `g = (1 - a)⁻¹`,
@@ -312,3 +316,32 @@ theorem Monotone.sum_rpow_le_lintegral_Ioc {ω : ℝ → ℝ≥0∞} (hω : Mono
           ((ENNReal.ofReal u)⁻¹ ^ k * ω u) ^ ρ / ENNReal.ofReal u := by
         rw [← mul_sum, lintegral_biUnion_finset hdisj fun _ _ ↦ measurableSet_Ioc]
     _ ≤ _ := by gcongr
+
+/-- **Dyadic sums with a remainder and integrals**: for a monotone `ω : ℝ → ℝ≥0∞`, `ρ ≥ 0`, `t > 0`
+and `2 ^ N t ≤ R`, if the weight `2 ^ (-N k ρ)` is at most `2 ^ (k ρ) t ^ (k ρ) Y`, then
+
+`2 ^ (-N k ρ) F + ∑_{m < N} 2 ^ (-m k ρ) ω(2^m t) ^ ρ ≤
+  2 · 2 ^ (k ρ) t ^ (k ρ) (Y F + ∫_t^R (u ^ (-k) ω(u)) ^ ρ du / u)`.
+
+This closes the discrete form of Marchaud's inequality with `N` steps and remainder `F`. -/
+theorem Monotone.pow_mul_add_sum_rpow_le_lintegral_Ioc {ω : ℝ → ℝ≥0∞} (hω : Monotone ω)
+    (k : ℕ) {ρ : ℝ} (hρ : 0 ≤ ρ) {t R : ℝ} (ht : 0 < t) {N : ℕ} (hNt : 2 ^ N * t ≤ R)
+    {Y : ℝ≥0∞} (hweight : ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) ≤
+      (2 ^ k) ^ ρ * ((ENNReal.ofReal t ^ k) ^ ρ * Y)) (F : ℝ≥0∞) :
+    ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) * F +
+        ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) * ω (2 ^ m * t) ^ ρ ≤
+      2 * (2 ^ k) ^ ρ * (ENNReal.ofReal t ^ k) ^ ρ *
+        (Y * F + ∫⁻ u in Set.Ioc t R, ((ENNReal.ofReal u)⁻¹ ^ k * ω u) ^ ρ / ENNReal.ofReal u) := by
+  set X := (ENNReal.ofReal t ^ k) ^ ρ
+  set J := ∫⁻ u in Set.Ioc t R, ((ENNReal.ofReal u)⁻¹ ^ k * ω u) ^ ρ / ENNReal.ofReal u
+  calc ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (N * k) * F +
+        ∑ m ∈ range N, ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) * ω (2 ^ m * t) ^ ρ
+      ≤ (2 ^ k) ^ ρ * (X * Y) * F + 2 * (2 ^ k) ^ ρ * X * J := by
+        gcongr
+        refine (hω.sum_rpow_le_lintegral_Ioc k hρ ht N).trans ?_
+        gcongr
+        exact lintegral_mono_set (Set.Ioc_subset_Ioc_right hNt)
+    _ ≤ 2 * (2 ^ k) ^ ρ * (X * Y) * F + 2 * (2 ^ k) ^ ρ * X * J := by
+        gcongr
+        exact le_mul_of_one_le_left bot_le one_le_two
+    _ = _ := by ring
