@@ -126,12 +126,9 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
     simpa using key ε (.of (Fin.natAdd n j))
   refine ⟨⟨c₀, fun γ γ' ↦ ?_⟩, fun i ↦ ?_, fun m ε ↦ ?_⟩
   · have h := key ![γ, γ'] (.of (Fin.natAdd n 0) * .of (Fin.natAdd n 1))
-    rw [CrossedCocycle.apply_mul, CrossedCocycle.ofFreeGroup_of, CrossedCocycle.ofFreeGroup_of,
-      Fin.append_right, Fin.append_right, ← hcε, ← hcε] at h
-    simpa using h
-  · have h := key Fin.elim0 (.of (Fin.castAdd 0 i))
-    rwa [FreeGroup.lift_apply_of, CrossedCocycle.ofFreeGroup_of, Fin.append_left,
-      Fin.append_left] at h
+    simpa [CrossedCocycle.apply_mul, ← hcε] using h
+  · simpa only [CrossedCocycle.coe_mk, FreeGroup.lift_apply_of, CrossedCocycle.ofFreeGroup_of,
+      Fin.append_left] using key Fin.elim0 (.of (Fin.castAdd 0 i))
   · simpa only [CrossedCocycle.coe_mk, hcε] using hy m ε
 
 /-- **Reconstruction from an extremal tuple.** Let `δ` be a tuple in `Γ`, and let `x` be a tuple of
@@ -220,8 +217,8 @@ noncomputable def polystableClassEquiv (hH : Bialgebra.IsGeometricallyReductive 
       let ⟨c, hc, h⟩ := χ.exists_isPolystable_evalCocycle_eq hH
       ⟨⟨c, hc⟩, h⟩,
     Setoid.ext fun c c' ↦ by
-      rw [Setoid.ker_def, eq_comm, c'.property.evalCocycle_eq_iff_exists_smul_eq hH c.property,
-        Setoid.comap_rel, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]⟩
+      rw [Setoid.ker_def, Setoid.comap_rel, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+      exact eq_comm.trans (c'.property.evalCocycle_eq_iff_exists_smul_eq hH c.property)⟩
 
 /-- The bijection sends the class of `c` to the evaluation at `c`. -/
 @[simp]

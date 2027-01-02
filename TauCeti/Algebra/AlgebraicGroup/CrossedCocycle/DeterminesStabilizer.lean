@@ -254,7 +254,8 @@ theorem exists_smul_eq_iff_forall_exists_smul_apply_eq [IsNoetherianRing H]
   have hgg' : (g⁻¹ * g') • c = c := hS.smul_eq fun s hs ↦ by
     have h := hδ (S.equivFin ⟨s, hs⟩)
     simp only [δ, Equiv.symm_apply_apply] at h
-    rw [mul_smul, CrossedCocycle.smul_apply, h, ← CrossedCocycle.smul_apply, inv_smul_smul]
+    rw [mul_smul, CrossedCocycle.smul_apply, h]
+    simp [mul_assoc]
   rw [mul_smul, inv_smul_eq_iff] at hgg'
   rw [← hγ, hgg']
 

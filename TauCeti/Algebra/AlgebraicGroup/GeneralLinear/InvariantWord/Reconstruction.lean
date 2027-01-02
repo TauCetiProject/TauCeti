@@ -109,13 +109,13 @@ private theorem isPolystable_one_of_isSemisimpleRepresentation_ofGL
   obtain ⟨d, s, hs, hd, hrs⟩ := exists_isPolystable_evalInvariantWord_eq (evalInvariantWord k q r)
   obtain ⟨p, hp⟩ := (evalInvariantWord_eq_iff_exists_conj_eq
     (hd.isSemisimpleRepresentation_ofGL (fun _ ↦ MonoidHom.one_comp q) hs) h).1 hrs
-  let g : 𝐏[k, n].obj (.of k k) := (pointsMulEquiv n).symm p
-  have hcd : g • d = c := CrossedCocycle.ext fun γ ↦ by
-    have h := congrArg (pointsMulEquiv (R := k) n).symm (hp γ)
-    rw [map_mul, map_mul, map_inv, ← hs, ← hr] at h
-    rw [CrossedCocycle.smul_apply, MonoidHom.comp_apply, _root_.one_apply, MulAut.one_apply]
-    exact h.symm
-  exact hcd ▸ (WithConv.isPolystable_smul_iff g).2 hd
+  -- The equivalence `(pointsMulEquiv n).symm`, with values in the group that the functor of points
+  -- gives at `k`. This is the group of rational points by definition.
+  let e : GL (Fin n) k ≃* 𝐏[k, n].obj (.of k k) := (pointsMulEquiv n).symm
+  replace hs : ∀ γ, d γ = e (s γ) := hs
+  replace hr : ∀ γ, c γ = e (r γ) := hr
+  have hcd : e p • d = c := CrossedCocycle.ext fun γ ↦ by simp [hs, hr, hp]
+  exact hcd ▸ (WithConv.isPolystable_smul_iff (e p)).2 hd
 
 /-- **Polystable homomorphisms to `GL_n` are the semisimple ones.** Let `k` be an algebraically
 closed field of any characteristic, and let a monoid `Q'` act on `GL_n` such that `Γ` acts trivially

@@ -132,7 +132,7 @@ theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresenta
   let d (t : Γ →* Matrix.GeneralLinearGroup (Fin n) k) : CrossedCocycle
       ((pointsAction (1 : Γ →* Aut (coordinateHopfAlgebra k n)) k).comp (.id Γ)) :=
     .ofMonoidHom ((pointsMulEquiv n).symm.toMonoidHom.comp t) fun _ _ ↦ by
-      rw [pointsAction_one, MonoidHom.comp_apply, _root_.one_apply, MulAut.one_apply]
+      simp [pointsAction_one]
   have hd (t : Γ →* Matrix.GeneralLinearGroup (Fin n) k) (γ : Γ) :
       d t γ = (pointsMulEquiv n).symm (t γ) := CrossedCocycle.ofMonoidHom_apply _ _ _
   have hlim : IsCocharacterLimit l (d r) (d s) :=
@@ -143,10 +143,8 @@ theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresenta
       (pointsAction_one (H := coordinateHopfAlgebra k n) R)).symm)
       fun γ ↦ (hr γ).trans (hd r γ).symm).1 hc
   have hconj (γ : Γ) : pointsMulEquiv n g * r γ = s γ * pointsMulEquiv n g := by
-    have h := DFunLike.congr_fun hg γ
-    rw [CrossedCocycle.smul_apply, hd, hd, MonoidHom.comp_apply, pointsAction_one,
-      _root_.one_apply, MulAut.one_apply, mul_inv_eq_iff_eq_mul] at h
-    simpa using congrArg (pointsMulEquiv n) h
+    simpa [hd, pointsAction_one] using
+      congrArg (pointsMulEquiv n) (CrossedCocycle.eq_smul_iff.1 hg.symm γ).symm
   exact (Matrix.GeneralLinearGroup.ofGLIntertwiner _ hconj).isSemisimpleRepresentation_iff.2 hss
 
 end TauCeti.CrossedCocycle
