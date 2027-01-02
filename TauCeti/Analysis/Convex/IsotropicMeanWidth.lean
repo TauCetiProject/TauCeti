@@ -41,6 +41,10 @@ Böröczky, Fodor and Hug.
 * `Set.realSupportFunction_le_of_isotropic`: `h_S(u) ≤ ∑ i, c i |⟪v i, u⟫|`.
 * `Set.isBounded_of_isotropic`: such a set `S` is bounded.
 * `Set.meanWidth_le_of_isotropic`: the cube bound `meanWidth S ≤ 2 d m_d`.
+* `Set.meanWidth_lt_of_isotropic`: the bound is strict if two of the `v i` of positive weight are
+  neither orthogonal nor equal up to sign.
+* `Set.eq_setOf_abs_inner_le_one_of_meanWidth_eq`: a nonempty closed convex set attaining the bound
+  is cut out by the constraints of positive weight.
 * `Set.meanWidth_eq_iff_of_isotropic`: equality holds exactly for the cubes of orthonormal bases.
 
 ## References
@@ -296,6 +300,44 @@ private theorem realSupportFunction_eq_of_meanWidth_eq (hv : ∀ i, ‖v i‖ = 
   simp only [Finset.mul_sum, inner_smul_right, abs_mul, abs_norm]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
+/-- **The cube bound is strict** unless any two of the unit vectors `v i` of positive weight are
+orthogonal or equal up to sign. The set `S` is only required to satisfy the constraints
+`|⟪v i, x⟫| ≤ 1`; it need not be closed or convex. -/
+theorem meanWidth_lt_of_isotropic (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i)
+    (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x) (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) {i j : ι}
+    (hi : 0 < c i) (hj : 0 < c j) (hij : ⟪v i, v j⟫ ≠ 0) (hne : v i ≠ v j) (hne' : v i ≠ -v j) :
+    meanWidth S < 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
+  refine (meanWidth_le_of_isotropic hv hc hdec hS).lt_of_ne fun h ↦ ?_
+  have hg := realSupportFunction_eq_of_meanWidth_eq hv hc hdec hS h
+  -- At each vector `v t` the support function is at most `1`.
+  refine (inner_eq_zero_or_eq_or_eq_neg hv hc hdec (fun t _ ↦ ?_) hi hj).elim hij
+    fun h ↦ h.elim hne hne'
+  rw [← hg]
+  obtain rfl | hSne := S.eq_empty_or_nonempty
+  · simp
+  rw [realSupportFunction_le_iff hSne
+    ((isBounded_of_isotropic hdec hS).image_inner _).bddAbove]
+  intro x hx
+  rw [real_inner_comm]
+  exact (le_abs_self _).trans (hS t x hx)
+
+/-- **Equality in the cube bound determines the set.** If a nonempty closed convex set `S`
+attains the cube bound, then `S` is cut out by the constraints of positive weight. -/
+theorem eq_setOf_abs_inner_le_one_of_meanWidth_eq (hSc : IsClosed S) (hconv : Convex ℝ S)
+    (hne : S.Nonempty) (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i)
+    (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x) (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1)
+    (h : meanWidth S = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E)) :
+    S = {x | ∀ i, 0 < c i → |⟪v i, x⟫| ≤ 1} := by
+  refine subset_antisymm (fun x hx i _ ↦ hS i x hx) fun x hx ↦ ?_
+  -- Separate `x` from the closed convex set `S`.
+  rw [← hSc.closure_eq, ← hconv.convexHull_eq,
+    mem_closure_convexHull_iff_forall_inner_le_supportFunction]
+  intro y
+  rw [← coe_realSupportFunction hne
+    ((isBounded_of_isotropic hdec hS).image_inner y).bddAbove,
+    realSupportFunction_eq_of_meanWidth_eq hv hc hdec hS h, EReal.coe_le_coe_iff]
+  exact inner_le_sum_mul_abs_inner hc hdec hx y
+
 /-- **Equality in the cube bound.** Let unit vectors `v i` and nonnegative weights `c i`
 decompose the identity, `∑ i, c i ⟪v i, x⟫ v i = x`, and let `S` be a nonempty closed convex set
 with `|⟪v i, x⟫| ≤ 1` for every `i` and every `x ∈ S`. Then `S` has mean width `2 d m_d`, where
@@ -307,25 +349,11 @@ theorem meanWidth_eq_iff_of_isotropic (hSc : IsClosed S) (hconv : Convex ℝ S) 
     meanWidth S = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) ↔
       ∃ b : OrthonormalBasis (Fin (finrank ℝ E)) ℝ E, S = {x | ∀ j, |⟪b j, x⟫| ≤ 1} := by
   refine ⟨fun h ↦ ?_, fun ⟨b, hb⟩ ↦ hb ▸ meanWidth_setOf_abs_inner_le_one b⟩
-  have hbdd := isBounded_of_isotropic hdec hS
-  have hg := realSupportFunction_eq_of_meanWidth_eq hv hc hdec hS h
-  -- By separation from the closed convex set `S`, the constraints of positive weight cut out `S`.
-  have hS' : S = {x | ∀ i, 0 < c i → |⟪v i, x⟫| ≤ 1} := by
-    refine subset_antisymm (fun x hx i _ ↦ hS i x hx) fun x hx ↦ ?_
-    rw [← hSc.closure_eq, ← hconv.convexHull_eq,
-      mem_closure_convexHull_iff_forall_inner_le_supportFunction]
-    intro y
-    rw [← coe_realSupportFunction hne (hbdd.image_inner y).bddAbove, hg, EReal.coe_le_coe_iff]
-    exact inner_le_sum_mul_abs_inner hc hdec hx y
-  -- At a vector `v t` of positive weight the support function is at most `1`.
   have hpair (i t : ι) (hi : 0 < c i) (ht : 0 < c t) :
       ⟪v i, v t⟫ = 0 ∨ v i = v t ∨ v i = -v t := by
-    refine inner_eq_zero_or_eq_or_eq_neg hv hc hdec (fun t _ ↦ ?_) hi ht
-    rw [← hg, realSupportFunction_le_iff hne (hbdd.image_inner _).bddAbove]
-    intro x hx
-    rw [real_inner_comm]
-    exact (le_abs_self _).trans (hS t x hx)
+    by_contra! hne
+    exact (meanWidth_lt_of_isotropic hv hc hdec hS hi ht hne.1 hne.2.1 hne.2.2).ne h
   obtain ⟨b, hb⟩ := exists_orthonormalBasis_setOf_abs_inner_le_one hv hc hdec hpair
-  exact ⟨b, hS'.trans hb⟩
+  exact ⟨b, (eq_setOf_abs_inner_le_one_of_meanWidth_eq hSc hconv hne hv hc hdec hS h).trans hb⟩
 
 end Set
