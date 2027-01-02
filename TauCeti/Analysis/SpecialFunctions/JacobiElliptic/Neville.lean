@@ -59,6 +59,8 @@ lowest terms, and its junk values are exactly at its poles.
   `TauCeti.hasDerivAt_nevilleTheta_s_zero`; hence `sn(0) = 0`, `cn(0) = dn(0) = 1`
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
+* `Filter.Tendsto.jacobiGlaisherTau`: a quotient `pq` tends to the quotient of the limits of `θ_p`
+  and `θ_q` if the latter is nonzero.
 * `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
 * `TauCeti.nevilleTheta_n_ne_zero_iff`: `θ_n(u|τ) ≠ 0 ↔ θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for every `τ`.
 * `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
@@ -365,6 +367,16 @@ theorem hasDerivAt_jacobiGlaisherTau (p q : JacobiLetter) {τ u : ℂ}
   rw [funext (jacobiGlaisherTau_def p q τ)]
   exact (differentiable_nevilleTheta p τ u).hasDerivAt.div
     (differentiable_nevilleTheta q τ u).hasDerivAt hu
+
+open Filter Topology in
+/-- If the Neville thetas `θ_p` and `θ_q` tend to `a` and `b ≠ 0` along a filter, then the Glaisher
+quotient `pq` tends to `a/b`. -/
+theorem _root_.Filter.Tendsto.jacobiGlaisherTau {α : Type*} {l : Filter α} {u τ : α → ℂ}
+    {p q : JacobiLetter} {a b : ℂ}
+    (hp : Tendsto (fun x ↦ nevilleTheta p (τ x) (u x)) l (𝓝 a))
+    (hq : Tendsto (fun x ↦ nevilleTheta q (τ x) (u x)) l (𝓝 b)) (hb : b ≠ 0) :
+    Tendsto (fun x ↦ jacobiGlaisherTau p q (τ x) (u x)) l (𝓝 (a / b)) :=
+  (hp.div hq hb).congr fun x ↦ by rw [Pi.div_apply, jacobiGlaisherTau_def]
 
 /-! ### Zeros -/
 

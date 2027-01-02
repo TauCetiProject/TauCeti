@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Hom.Monoid
+public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.Order.Ring.Cast
 public import Mathlib.Order.Interval.Set.Defs
 
@@ -77,3 +78,18 @@ theorem Nat.abs_cast_add_one_sub_mul_sub_le {R : Type*} [Ring R] [LinearOrder R]
   rw [add_comm, abs_sub_comm _ (n * x), ← sub_mul,
     abs_of_nonneg (mul_nonneg (sub_nonneg.2 h1) hx)]
   gcongr
+
+/-- For an integer `n` and a coefficient `b` of absolute value at most one, the quadratic
+`n² + bn` is bounded below by `n² - |n|` and hence is nonnegative. -/
+theorem Int.sq_sub_abs_le_sq_add_mul {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (n : ℤ) {b : R} (hb : |b| ≤ 1) :
+    (n : R) ^ 2 - |(n : R)| ≤ (n : R) ^ 2 + b * n ∧ 0 ≤ (n : R) ^ 2 + b * n := by
+  have h : |b * n| ≤ |(n : R)| := by
+    rw [abs_mul]
+    exact mul_le_of_le_one_left (abs_nonneg _) hb
+  have h' : (n : R) ^ 2 - |(n : R)| ≤ (n : R) ^ 2 + b * n := by
+    rw [sub_eq_add_neg]
+    exact add_le_add_right ((neg_le_neg h).trans (neg_abs_le _)) _
+  refine ⟨h', le_trans (sub_nonneg.mpr ?_) h'⟩
+  simpa only [abs_eq_max_neg, Int.cast_mono.map_max, Int.cast_neg, Int.cast_pow] using
+    Int.cast_mono (R := R) (show |n| ≤ n ^ 2 from sq_abs n ▸ Int.le_self_sq |n|)
