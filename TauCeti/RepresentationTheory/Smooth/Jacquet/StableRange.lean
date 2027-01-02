@@ -350,7 +350,8 @@ theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
         ρ.invariantsDoubleCosetOperator K (φ a) ^ n) := by
     have hu (c : M) : IsUnit ((ConjAct.toConjAct (φ c) • K).relIndex K : A) :=
       hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)
-    simp only [ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK, hpow, smul_pow, smul_mul_smul_comm,
+    simp only [ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK,
+      hpow, smul_pow, smul_mul_smul_comm,
       LinearMap.range_smul_of_isUnit _ (hu _),
       LinearMap.range_smul_of_isUnit _ ((hu b).mul ((hu a).pow n))]
   rw [h, Module.End.mul_eq_comp, LinearMap.range_comp, ← hn]

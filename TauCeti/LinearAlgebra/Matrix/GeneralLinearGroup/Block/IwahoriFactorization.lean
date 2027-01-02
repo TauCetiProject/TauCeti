@@ -170,8 +170,8 @@ theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J �
   exact ⟨u, ⟨hu, (mem_unitriangularSubgroup _).2 huU⟩, (n⁻¹ * h⁻¹)⁻¹, inv_mem ⟨hd, hdL⟩, n⁻¹,
     inv_mem ⟨hn, (mem_unitriangularSubgroup _).2 hnU⟩, by group⟩
 
-/-- A block unitriangular matrix, for any ranking of the indices, that is upper triangular modulo `J`
-is upper unitriangular modulo `J`. -/
+/-- A block unitriangular matrix, for any ranking of the indices, that is upper triangular modulo
+`J` is upper unitriangular modulo `J`. -/
 private theorem mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup {γ : Type*}
     [LinearOrder γ] {c : I → γ} {g : GL I O} (hg : g ∈ upperTriangularCongruenceSubgroup I J)
     (hgU : g ∈ unitriangularSubgroup c O) : g ∈ upperUnitriangularCongruenceSubgroup I J :=
