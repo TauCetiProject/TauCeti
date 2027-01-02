@@ -5,7 +5,9 @@ Authors: Bastiaan Braams, Claude
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Group.Prod
+import Mathlib.Tactic.LinearCombination
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.Tactic.Module
 
@@ -57,6 +59,9 @@ continuous `g` the step is a homeomorphism.
   form an involution.
 * `TauCeti.measurePreserving_momentumFlip_comp_iterate_leapfrogStep`: this involution preserves
   `μ.prod μ`.
+* `LipschitzWith.norm_fst_leapfrogStep_sub_le`, `LipschitzWith.norm_snd_leapfrogStep_sub_le`: one
+  step for a Lipschitz `g` increases the distances of the positions and of the momenta in a
+  controlled way.
 
 The definitions and proofs are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), files `CKSD/Bayes/Basic.lean` and
@@ -78,6 +83,7 @@ public section
 noncomputable section
 
 open MeasureTheory
+open scoped NNReal
 
 namespace TauCeti
 
@@ -129,6 +135,13 @@ theorem hamiltonian_neg_snd (U : E → ℝ) (q p : E) :
 theorem hamiltonian_momentumFlip (U : E → ℝ) (z : E × E) :
     hamiltonian U (momentumFlip z) = hamiltonian U z := by
   simp [hamiltonian_apply]
+
+/-- **The energy bounds the momentum.** If the potential is at least `m`, then a state with energy
+at most `m + V ^ 2 / 2` has a momentum of norm at most `V`. -/
+theorem norm_snd_le_of_hamiltonian_le {U : E → ℝ} {z : E × E} {m V : ℝ}
+    (hm : m ≤ U z.1) (hV0 : 0 ≤ V) (hV : hamiltonian U z ≤ m + V ^ 2 / 2) : ‖z.2‖ ≤ V := by
+  rw [hamiltonian_apply] at hV
+  exact le_of_sq_le_sq (by linarith) hV0
 
 /-- The Hamiltonian of a measurable potential is measurable. -/
 theorem measurable_hamiltonian [MeasurableSpace E] [OpensMeasurableSpace E] {U : E → ℝ}
@@ -294,5 +307,55 @@ theorem leapfrogStepHomeomorph_symm {g : E → E} (hg : Continuous g) (h : ℝ) 
   Homeomorph.ext fun _ ↦ (rfl)
 
 end Topology
+
+section Stability
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {g : E → E} {L : ℝ≥0}
+
+/-- **Stability of the leapfrog step**, the position part: if `g` is `L`-Lipschitz, one step
+increases the distance of the positions to at most `(1 + L * h ^ 2 / 2) * a + |h| * b`, where `a`
+and `b` are the distances of the positions and of the momenta before it. -/
+theorem _root_.LipschitzWith.norm_fst_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ)
+    (z w : E × E) :
+    ‖(leapfrogStep g h z).1 - (leapfrogStep g h w).1‖ ≤
+      (1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ := by
+  have hsplit : (leapfrogStep g h z).1 - (leapfrogStep g h w).1 =
+      (z.1 - w.1) + h • (z.2 - w.2) - (h ^ 2 / 2) • (g z.1 - g w.1) := by
+    simp only [leapfrogStep_apply]
+    module
+  rw [hsplit]
+  calc _ ≤ ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ + h ^ 2 / 2 * (L * ‖z.1 - w.1‖) := by
+        refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans_eq ?_) ?_)
+        · rw [norm_smul, Real.norm_eq_abs]
+        · rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+          gcongr
+          exact hg.norm_sub_le _ _
+    _ = _ := by ring
+
+/-- **Stability of the leapfrog step**, the momentum part: if `g` is `L`-Lipschitz, one step
+increases the distance of the momenta to at most
+`L * |h| * (1 + L * h ^ 2 / 4) * a + (1 + L * h ^ 2 / 2) * b`, where `a` and `b` are the distances
+of the positions and of the momenta before it. -/
+theorem _root_.LipschitzWith.norm_snd_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ)
+    (z w : E × E) :
+    ‖(leapfrogStep g h z).2 - (leapfrogStep g h w).2‖ ≤
+      L * |h| * (1 + L * h ^ 2 / 4) * ‖z.1 - w.1‖ + (1 + L * h ^ 2 / 2) * ‖z.2 - w.2‖ := by
+  have hsplit : (leapfrogStep g h z).2 - (leapfrogStep g h w).2 =
+      (z.2 - w.2) - ((h / 2) • (g z.1 - g w.1) +
+        (h / 2) • (g (leapfrogStep g h z).1 - g (leapfrogStep g h w).1)) := by
+    simp only [leapfrogStep_apply]
+    module
+  have hhalf : ‖h / 2‖ = |h| / 2 := by rw [Real.norm_eq_abs, abs_div, abs_two]
+  rw [hsplit]
+  calc _ ≤ ‖z.2 - w.2‖ + (|h| / 2 * (L * ‖z.1 - w.1‖) + |h| / 2 *
+        (L * ((1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖))) := by
+        refine (norm_sub_le _ _).trans (add_le_add_right ((norm_add_le _ _).trans ?_) _)
+        rw [norm_smul, norm_smul, hhalf]
+        gcongr
+        · exact hg.norm_sub_le _ _
+        · exact (hg.norm_sub_le _ _).trans (by gcongr; exact hg.norm_fst_leapfrogStep_sub_le h z w)
+    _ = _ := by linear_combination L * ‖z.2 - w.2‖ / 2 * sq_abs h
+
+end Stability
 
 end TauCeti

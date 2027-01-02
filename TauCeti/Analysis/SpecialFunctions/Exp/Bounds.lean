@@ -51,6 +51,8 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   combine into one, with the slowest rate, the largest constant and the largest height.
 * `TauCeti.not_exists_ofReal_mul_exp_le_mul_exp`: for `K > 0` and `k < μ`, `K exp (-k t)` is not
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
+* `TauCeti.one_add_sq_div_two_add_mul_sqrt_le_exp`: `1 + θ² / 2 + θ √(1 + θ² / 4) ≤ exp θ` for
+  `0 ≤ θ`.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
 * `TauCeti.one_div_sub_one_le_exp_neg_div_one_sub_exp_neg`: `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`
@@ -1127,6 +1129,17 @@ theorem two_mul_mul_exp_lt_of_le_two_pow {cardI q m : ℕ} {η N : ℝ}
         rw [← exp_add, ← exp_add, sub_eq_add_neg]
     _ ≤ exp 0 := exp_le_exp.2 (by push_cast; linarith)
     _ = 1 := exp_zero
+
+/-- For `0 ≤ θ`, `1 + θ ^ 2 / 2 + θ * √(1 + θ ^ 2 / 4) ≤ exp θ`. The left side is the square of
+`θ / 2 + √(1 + θ ^ 2 / 4)`. -/
+theorem one_add_sq_div_two_add_mul_sqrt_le_exp {θ : ℝ} (hθ : 0 ≤ θ) :
+    1 + θ ^ 2 / 2 + θ * √(1 + θ ^ 2 / 4) ≤ Real.exp θ := by
+  have hs : √(1 + θ ^ 2 / 4) ≤ 1 + θ ^ 2 / 8 :=
+    (Real.sqrt_one_add_le (by linarith [sq_nonneg θ])).trans_eq (by ring)
+  have he := Real.sum_le_exp_of_nonneg hθ 4
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at he
+  norm_num at he
+  nlinarith [mul_le_mul_of_nonneg_left hs hθ, pow_nonneg hθ 3]
 
 end TauCeti
 
