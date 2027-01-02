@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.ConeComplex.Fan
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
+import TauCeti.Geometry.Convex.Cone.Basis
 
 /-!
 # Two quadrants glued along both boundary rays
@@ -26,9 +27,17 @@ folds the two quadrants onto one.
 * `TauCeti.Toric.doubledQuadrant`: the cone complex.
 * `TauCeti.Toric.DoubledQuadrantCell.not_exists_isGLB_quadrant`: the two quadrants have no largest
   common face.
+* `TauCeti.Toric.face_doubledQuadrant`: its face morphisms are the inclusions of the faces of the
+  quadrant.
 * `TauCeti.Toric.isEmpty_iso_doubledQuadrant_ofFan`: it is not the complex of a fan.
-* `TauCeti.Toric.ConeComplex.four_le_natCard`: a cone complex containing a quadrant has at least
-  four cells.
+
+The other two ways of attaching a single ray to a quadrant, along one boundary ray or along both, do
+not give cone complexes, by `TauCeti.Toric.ConeComplex.four_le_natCard`.
+
+## Implementation notes
+
+The body of `doubledQuadrant` is exposed, so that the lattices and real vector spaces of its cells
+reduce to those of the cones of a fan. The statement of `face_doubledQuadrant` needs this.
 
 ## References
 
@@ -118,6 +127,16 @@ theorem quadrant_def : quadrant = PointedCone.hull ℝ
     (Set.range fun k ↦ (Int.castAddHom ℝ).compLeft (Fin 2) (Pi.basisFun ℤ (Fin 2) k)) :=
   (rfl)
 
+/-- A vector lies in the quadrant exactly when its two coordinates are nonnegative. -/
+@[simp]
+theorem mem_quadrant {x : Fin 2 → ℝ} : x ∈ quadrant ↔ ∀ k, 0 ≤ x k := by
+  have h : (fun k ↦ (Int.castAddHom ℝ).compLeft (Fin 2) (Pi.basisFun ℤ (Fin 2) k)) =
+      Pi.basisFun ℝ (Fin 2) := by
+    ext k l
+    simp [Pi.single_apply]
+  rw [quadrant_def, h, Module.Basis.mem_pointedCone_hull_range_iff]
+  simp only [Pi.basisFun_repr]
+
 /-- The quadrant is a toric cone for the standard lattice. -/
 theorem isToricCone_quadrant :
     IsToricCone ((Int.castAddHom ℝ).compLeft (Fin 2)) quadrant := by
@@ -164,8 +183,13 @@ theorem existsUnique_le_doubledQuadrantFold_eq (b : DoubledQuadrantCell) :
   simpa only [he, ← hA, Finset.coe_inj] using b.existsUnique_le_generators_eq A hb
 
 /-- Two quadrants glued along both boundary rays, as a cone complex. -/
-noncomputable def doubledQuadrant : ConeComplex DoubledQuadrantCell :=
+@[expose] noncomputable def doubledQuadrant : ConeComplex DoubledQuadrantCell :=
   (ConeComplex.ofFan _).comap doubledQuadrantFold existsUnique_le_doubledQuadrantFold_eq
+
+/-- The doubled quadrant is the pullback of the complex of the faces of the quadrant along the
+fold. -/
+theorem doubledQuadrant_def : doubledQuadrant =
+    (ConeComplex.ofFan _).comap doubledQuadrantFold existsUnique_le_doubledQuadrantFold_eq := (rfl)
 
 /-- The cell of the doubled quadrant at `c` is the face of the quadrant spanned by the generators of
 `c`. In particular the cells at `quadrant 0` and `quadrant 1` are both the quadrant, by
@@ -174,6 +198,15 @@ noncomputable def doubledQuadrant : ConeComplex DoubledQuadrantCell :=
 theorem cell_doubledQuadrant (c : DoubledQuadrantCell) :
     doubledQuadrant.cell c = .ofIsToricCone (isIntegralLattice_intCast 2)
       (Fan.isToricCone _ (doubledQuadrantFold c).property) := (rfl)
+
+/-- The face morphisms of the doubled quadrant are the inclusions of faces of the quadrant. In
+particular each ray is glued to both quadrants along the same boundary ray. -/
+@[simp]
+theorem face_doubledQuadrant {c d : DoubledQuadrantCell} (h : c ≤ d) :
+    doubledQuadrant.face h = IntegralCone.inclusion (isIntegralLattice_intCast 2)
+      (Fan.isToricCone _ (doubledQuadrantFold d).property)
+      (Fan.isToricCone _ (doubledQuadrantFold c).property) (doubledQuadrantFold.monotone h) :=
+  (rfl)
 
 /-- The complex of two quadrants glued along both boundary rays is not isomorphic to the complex of
 a fan. -/
@@ -185,17 +218,5 @@ theorem isEmpty_iso_doubledQuadrant_ofFan {N V : Type} [AddCommGroup N] [AddComm
       .of_image e.orderIso.le_iff_le ?_⟩⟩
   rw [OrderIso.apply_symm_apply, Set.image_pair]
   exact isGLB_pair
-
-/-! ### A quadrant needs four cells -/
-
-/-- A finite cone complex with a cell spanned by two linearly independent vectors has at least four
-cells. So a quadrant together with a zero cell and a single ray is not a cone complex, whether the
-ray is attached to one of the boundary rays of the quadrant or to both. -/
-theorem ConeComplex.four_le_natCard {ι : Type*} [PartialOrder ι] [Finite ι] (K : ConeComplex ι)
-    (b : ι) {v : Fin 2 → (K.cell b).V} (hv : LinearIndependent ℝ v)
-    (hb : (K.cell b).cone = PointedCone.hull ℝ (Set.range v)) : 4 ≤ Nat.card ι := by
-  have h := K.natCard_Iic_eq_two_pow b hv hb
-  rw [Nat.card_fin] at h
-  exact h.symm.trans_le (Nat.card_le_card_of_injective _ Subtype.val_injective)
 
 end TauCeti.Toric

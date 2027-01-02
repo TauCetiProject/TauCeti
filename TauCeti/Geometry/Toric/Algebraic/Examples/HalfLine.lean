@@ -31,12 +31,6 @@ open CategoryTheory
 
 namespace TauCeti.Toric
 
-private theorem mem_hull_one {x : ℝ} :
-    x ∈ PointedCone.hull ℝ {(Int.castAddHom ℝ) 1} ↔ 0 ≤ x := by
-  refine PointedCone.mem_hull_singleton.trans ⟨?_, fun hx ↦ ⟨x, hx, by simp⟩⟩
-  rintro ⟨r, hr, rfl⟩
-  simpa using hr
-
 private theorem extend_two_nsmul :
     isIntegralLattice_castAddHom.extend (Int.castAddHom ℝ) (2 • AddMonoidHom.id ℤ) =
       LinearMap.lsmul ℝ ℝ 2 :=
@@ -47,11 +41,12 @@ private theorem map_extend_two_nsmul :
       (isIntegralLattice_castAddHom.extend (Int.castAddHom ℝ) (2 • AddMonoidHom.id ℤ)) =
         PointedCone.hull ℝ {(Int.castAddHom ℝ) 1} := by
   ext x
-  rw [extend_two_nsmul, PointedCone.mem_map, mem_hull_one]
+  rw [extend_two_nsmul, PointedCone.mem_map, Int.coe_castAddHom, Int.cast_one,
+    PointedCone.mem_hull_singleton_one]
   constructor
   · rintro ⟨y, hy, rfl⟩
-    exact smul_nonneg zero_le_two (mem_hull_one.1 hy)
-  · exact fun hx ↦ ⟨x / 2, mem_hull_one.2 (by positivity), by simp; ring⟩
+    exact smul_nonneg zero_le_two (PointedCone.mem_hull_singleton_one.1 hy)
+  · exact fun hx ↦ ⟨x / 2, PointedCone.mem_hull_singleton_one.2 (by positivity), by simp; ring⟩
 
 /-- The half-line `ℝ_{≥0}` with the lattice `ℤ`, as a cone with integral structure. -/
 @[expose] noncomputable def halfLine : IntegralCone where
@@ -67,7 +62,9 @@ private theorem map_extend_two_nsmul :
 
 /-- A real number lies in the half-line exactly when it is nonnegative. -/
 @[simp]
-theorem mem_cone_halfLine {x : ℝ} : x ∈ halfLine.cone ↔ 0 ≤ x := mem_hull_one
+theorem mem_cone_halfLine {x : ℝ} : x ∈ halfLine.cone ↔ 0 ≤ x := by
+  rw [← PointedCone.mem_hull_singleton_one, ← Int.cast_one, ← Int.coe_castAddHom]
+  exact Iff.rfl
 
 /-- Doubling, as an endomorphism of the half-line. -/
 noncomputable def halfLineDouble : halfLine ⟶ halfLine :=
@@ -82,6 +79,13 @@ private theorem latticeMap_halfLineDouble :
 theorem latticeMap_halfLineDouble_apply (n : ℤ) :
     halfLineDouble.latticeMap n = (2 * n : ℤ) :=
   (DFunLike.congr_fun latticeMap_halfLineDouble n).trans (nsmul_eq_mul 2 n)
+
+/-- The real extension of doubling sends `x` to `2 x`. -/
+@[simp]
+theorem realMap_halfLineDouble_apply (x : ℝ) :
+    halfLineDouble.realMap x = (2 * x : ℝ) :=
+  DFunLike.congr_fun ((IntegralCone.realMap_ofHom (X := halfLine) (Y := halfLine) _ _).trans
+    extend_two_nsmul) x
 
 /-- Doubling is injective on the lattice. -/
 theorem injective_latticeMap_halfLineDouble : Function.Injective halfLineDouble.latticeMap := by

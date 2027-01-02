@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Skeletal
-public import Mathlib.Order.UpperLower.Closure
-public import TauCeti.Geometry.Convex.Cone.Face.Basic
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Category
 
@@ -21,10 +19,11 @@ face. Every face of every cell arises in this way from exactly one cell. There i
 lattice, and two cells may share several faces. Cone complexes are the combinatorial side of
 toroidal embeddings, as fans are that of toric varieties.
 
-The cells below a cell `b` correspond, order and all, to the faces of `b`. So the order of the
-cells is determined by the cones: a cell occurs at most once as a face of another, the rank of the
-lattice strictly increases along the order, and every cell contains exactly one zero cell, which
-all cells comparable to it share.
+The cells below a cell `b` correspond, order and all, to the faces of the cone of `b`. So a cell
+occurs at most once as a face of another, the rank of the lattice strictly increases along the
+order, and every cell contains exactly one zero cell, which all cells comparable to it share. This
+correspondence is local: the cones determine the cells below each cell up to order isomorphism, but
+not how the sets of cells below different cells overlap.
 
 Equivalently, a cone complex is a category of cones and face morphisms with at most one arrow
 between any two cones, in which every face of a cone is the image of exactly one arrow. Distinct
@@ -36,17 +35,23 @@ cones of such a category are never isomorphic, so its arrows define a partial or
   `K.face h : K.cell a ⟶ K.cell b` for `h : a ≤ b`.
 * `TauCeti.Toric.ConeComplex.faceOrderIso`: the cells below a cell are its faces.
 * `TauCeti.Toric.ConeComplex.strictMono_finrank`: larger cells have lattices of larger rank.
+* `TauCeti.Toric.ConeComplex.four_le_natCard`: a cone complex containing a quadrant has at least
+  four cells.
 * `TauCeti.Toric.ConeComplex.zeroCell` and `TauCeti.Toric.ConeComplex.existsUnique_le_cone_eq_bot`:
   the unique zero cell below a cell. The zero cells are the minimal cells
   (`TauCeti.Toric.ConeComplex.isMin_iff_cone_eq_bot`).
 * `TauCeti.Toric.ConeComplex.comap`, `TauCeti.Toric.ConeComplex.subcomplex` and
   `TauCeti.Toric.ConeComplex.closedStar`: pullbacks along maps of posets of cells that are
   bijective below each cell, and the subcomplexes on down-closed sets of cells.
-* `TauCeti.Toric.ConeComplex.Iso`: isomorphisms of cone complexes.
+* `TauCeti.Toric.ConeComplex.Iso`: isomorphisms of cone complexes, with their inverses and
+  composites.
 * `TauCeti.Toric.ConeComplex.ofThin`: the cone complex of a thin category of cones and face
-  morphisms. `TauCeti.Toric.ConeComplex.skeletal_of_existsUnique_map_eq` shows that isomorphic
-  objects of that category are equal, and
-  `TauCeti.Toric.ConeComplex.existsUnique_sigma_map_eq` is the converse.
+  morphisms in which every face of a cone is the image of exactly one arrow. Under this condition
+  isomorphic objects of the category are equal
+  (`TauCeti.Toric.ConeComplex.skeletal_of_existsUnique_map_eq`).
+* `TauCeti.Toric.ConeComplex.existsUnique_sigma_map_eq`: the reverse direction of this description.
+  The diagram of a cone complex is a thin category of cones and face morphisms in which every face
+  of a cone is the image of exactly one arrow.
 
 ## Implementation notes
 
@@ -105,8 +110,10 @@ abbrev face (h : a ≤ b) : K.cell a ⟶ K.cell b := K.diagram.map (homOfLE h)
 
 theorem isFace_face (h : a ≤ b) : (K.face h).IsFace := K.isFace_map _
 
+@[simp]
 theorem face_refl (a : ι) : K.face (le_refl a) = 𝟙 _ := K.diagram.map_id a
 
+@[reassoc (attr := simp)]
 theorem face_comp_face (hab : a ≤ b) (hbc : b ≤ c) :
     K.face hab ≫ K.face hbc = K.face (hab.trans hbc) := (K.diagram.map_comp _ _).symm
 
@@ -139,8 +146,9 @@ noncomputable def faceOrderIso (b : ι) : Set.Iic b ≃o (K.cell b).cone.Face wh
         PointedCone.Face.ext fun x ↦
           SetLike.ext_iff.1 ((K.map_face_trans hc a'.property).trans hFa) x
       exact (congrArg Subtype.val hca).symm.trans_le hc
-    · exact (K.map_face_trans h a'.property).trans_le
-        (Submodule.map_mono (K.face (show a.val ≤ a'.val from h)).map_cone_le)
+    · have hab := Subtype.coe_le_coe.2 h
+      exact (K.map_face_trans hab a'.property).trans_le
+        (Submodule.map_mono (K.face hab).map_cone_le)
 
 /-- The face of a cell `b` corresponding to a cell `a ≤ b` is the image of `a` in `b`. -/
 @[simp]
@@ -172,7 +180,18 @@ theorem natCard_Iic_eq_two_pow (b : ι) {ν : Type*} {v : ν → (K.cell b).V}
   rw [Nat.card_congr ((K.faceOrderIso b).trans (PointedCone.faceOrderIsoSet hv hb)).toEquiv,
     Nat.card_eq_fintype_card, Fintype.card_set, Nat.card_eq_fintype_card]
 
-/-- Distinct cells below `b` have distinct images in `b`: a cell occurs at most once as a face of
+include K in
+/-- A finite cone complex with a cell spanned by two linearly independent vectors has at least four
+cells. So a quadrant together with a zero cell and a single ray is not a cone complex, whether the
+ray is attached to one of the boundary rays of the quadrant or to both. -/
+theorem four_le_natCard [Finite ι] (b : ι) {v : Fin 2 → (K.cell b).V}
+    (hv : LinearIndependent ℝ v) (hb : (K.cell b).cone = PointedCone.hull ℝ (Set.range v)) :
+    4 ≤ Nat.card ι := by
+  have h := K.natCard_Iic_eq_two_pow b hv hb
+  rw [Nat.card_fin] at h
+  exact h.symm.trans_le (Nat.card_le_card_of_injective _ Subtype.val_injective)
+
+/-- Distinct cells below `c` have distinct images in `c`: a cell occurs at most once as a face of
 another. -/
 theorem map_cone_face_inj (ha : a ≤ c) (hb : b ≤ c) :
     (K.cell a).cone.map (K.face ha).realMap = (K.cell b).cone.map (K.face hb).realMap ↔ a = b := by
@@ -186,15 +205,8 @@ theorem map_cone_face_lt (h : a < b) :
   rw [← K.map_cone_face_inj h.le le_rfl, he, face_refl, IntegralCone.map_realMap_of_isIso]
 
 /-- The rank of the lattice of a cell strictly increases along the order of the cells. -/
-theorem strictMono_finrank : StrictMono fun a ↦ Module.finrank ℤ (K.cell a).N := by
-  intro a b h
-  have := (K.cell b).isIntegralLattice.finiteDimensional
-  simp only [IntegralCone.finrank_eq]
-  rw [← LinearMap.finrank_range_of_inj (K.isFace_face h.le).realMap_injective]
-  refine Submodule.finrank_lt fun htop ↦ (K.map_cone_face_lt h).not_ge fun x hx ↦ ?_
-  refine (K.isFace_face h.le).isFaceOf_map.mem_of_mem_span (S := ℝ) hx ?_
-  rw [PointedCone.coe_map, Submodule.span_image, (K.cell a).span_cone, Submodule.map_top, htop]
-  exact Submodule.mem_top
+theorem strictMono_finrank : StrictMono fun a ↦ Module.finrank ℤ (K.cell a).N := fun _ _ h ↦
+  (K.isFace_face h.le).finrank_lt (K.map_cone_face_lt h)
 
 /-! ### The zero cell -/
 
@@ -307,6 +319,82 @@ variable {K : ConeComplex.{u, v} ι} {L : ConeComplex.{u, v} κ} {M : ConeComple
 @[expose, simps orderIso] def trans (e : Iso K L) (f : Iso L M) : Iso K M where
   orderIso := e.orderIso.trans f.orderIso
   cellIso := e.cellIso ≪≫ Functor.isoWhiskerLeft e.orderIso.monotone.functor f.cellIso
+
+/-- The isomorphism from the cell `a` of `K` to the corresponding cell of `L`. -/
+def app (e : Iso K L) (a : ι) : K.cell a ≅ L.cell (e.orderIso a) := e.cellIso.app a
+
+theorem app_def (e : Iso K L) (a : ι) : e.app a = e.cellIso.app a := (rfl)
+
+/-- The isomorphisms of cells are compatible with the face morphisms. -/
+@[reassoc]
+theorem face_comp_app_hom (e : Iso K L) {a b : ι} (h : a ≤ b) :
+    K.face h ≫ (e.app b).hom = (e.app a).hom ≫ L.face (e.orderIso.monotone h) :=
+  e.cellIso.hom.naturality (homOfLE h)
+
+/-- The inverses of the isomorphisms of cells are compatible with the face morphisms. -/
+@[reassoc]
+theorem face_comp_app_inv (e : Iso K L) {a b : ι} (h : a ≤ b) :
+    L.face (e.orderIso.monotone h) ≫ (e.app b).inv = (e.app a).inv ≫ K.face h :=
+  e.cellIso.inv.naturality (homOfLE h)
+
+/-- Two isomorphisms of cone complexes are equal if they agree on cells and their isomorphisms of
+cells agree, up to the identification of equal cells of the target. -/
+theorem ext_app {e f : Iso K L} (h : ∀ a, e.orderIso a = f.orderIso a)
+    (h' : ∀ a, (e.app a).hom ≫ L.face (h a).le = (f.app a).hom) : e = f := by
+  obtain ⟨e₁, e₂⟩ := e
+  obtain ⟨f₁, f₂⟩ := f
+  obtain rfl : e₁ = f₁ := OrderIso.ext (funext h)
+  congr 1
+  ext a : 3
+  have ha := h' a
+  rw [face_refl, Category.comp_id, app_def, app_def] at ha
+  exact ha
+
+@[simp]
+theorem refl_app (K : ConeComplex.{u, v} ι) (a : ι) : (refl K).app a = .refl _ := (rfl)
+
+/-- A composite of isomorphisms composes the isomorphisms of cells. -/
+@[simp]
+theorem trans_app (e : Iso K L) (f : Iso L M) (a : ι) :
+    (e.trans f).app a = e.app a ≪≫ f.app (e.orderIso a) := (rfl)
+
+/-- The inverse of an isomorphism `e` identifies the cell `b` of `L` with the cell `e (e⁻¹ b)`,
+equal to it, and then applies the inverse of the isomorphism of cells at `e⁻¹ b`. -/
+@[simp]
+theorem symm_app_hom (e : Iso K L) (b : κ) :
+    (e.symm.app b).hom =
+      L.face (by simp : b ≤ e.orderIso (e.symm.orderIso b)) ≫ (e.app (e.symm.orderIso b)).inv :=
+  (rfl)
+
+/-- The inverse of the isomorphism of cells at `b` of `e.symm` is that of `e` at `e⁻¹ b`, followed
+by the identification of the cell `e (e⁻¹ b)` of `L` with `b`. -/
+@[simp]
+theorem symm_app_inv (e : Iso K L) (b : κ) :
+    (e.symm.app b).inv =
+      (e.app (e.symm.orderIso b)).hom ≫ L.face (by simp : e.orderIso (e.symm.orderIso b) ≤ b) :=
+  (rfl)
+
+/-- An isomorphism of cone complexes followed by its inverse is the identity. -/
+@[simp]
+theorem self_trans_symm (e : Iso K L) : e.trans e.symm = refl K := by
+  refine ext_app (fun a ↦ e.orderIso.symm_apply_apply a) fun a ↦ ?_
+  have h : ((e.app a).hom ≫ (e.symm.app (e.orderIso a)).hom) ≫
+      K.face (by simp : e.symm.orderIso (e.orderIso a) ≤ a) = 𝟙 _ := by
+    rw [symm_app_hom, Category.assoc, Category.assoc, ← face_comp_app_inv, face_comp_face_assoc,
+      face_refl, Category.id_comp, CategoryTheory.Iso.hom_inv_id]
+  rw [trans_app, refl_app]
+  exact h
+
+/-- The inverse of an isomorphism of cone complexes followed by the isomorphism is the identity. -/
+@[simp]
+theorem symm_trans_self (e : Iso K L) : e.symm.trans e = refl L := by
+  refine ext_app (fun b ↦ e.orderIso.apply_symm_apply b) fun b ↦ ?_
+  have h : ((e.symm.app b).hom ≫ (e.app (e.symm.orderIso b)).hom) ≫
+      L.face (by simp : e.orderIso (e.symm.orderIso b) ≤ b) = 𝟙 _ := by
+    rw [symm_app_hom, Category.assoc, Category.assoc, CategoryTheory.Iso.inv_hom_id_assoc,
+      face_comp_face, face_refl]
+  rw [trans_app, refl_app]
+  exact h
 
 end Iso
 

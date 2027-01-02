@@ -32,16 +32,18 @@ span.
 * `TauCeti.Toric.IntegralCone.Hom.IsFace`: the face morphisms. They contain the isomorphisms
   (`TauCeti.Toric.IntegralCone.Hom.IsFace.of_isIso`) and are closed under composition
   (`TauCeti.Toric.IntegralCone.Hom.IsFace.comp`). A face morphism is an isomorphism exactly when
-  its image is the whole target cone (`TauCeti.Toric.IntegralCone.Hom.IsFace.isIso_iff`).
+  its image is the whole target cone (`TauCeti.Toric.IntegralCone.Hom.IsFace.isIso_iff`), and the
+  rank of the lattice strictly increases along a face morphism onto a proper face
+  (`TauCeti.Toric.IntegralCone.Hom.IsFace.finrank_lt`).
 * `TauCeti.Toric.IntegralCone.ofIsToricCone`: a toric cone in its own span with its own lattice,
   with the inclusions `TauCeti.Toric.IntegralCone.inclusion` between them, which are face morphisms
   for faces (`TauCeti.Toric.IntegralCone.isFace_inclusion`).
 
 ## Implementation notes
 
-The bodies of `ofIsToricCone` and `inclusion` are exposed: the lattice and the real vector space of
-`ofIsToricCone` are types, and statements about vectors of the cone in its own span only typecheck
-when they are visible.
+The body of `ofIsToricCone` is exposed: the lattice and the real vector space of `ofIsToricCone` are
+types, and statements about vectors of the cone in its own span only typecheck when they are
+visible.
 
 ## References
 
@@ -131,6 +133,18 @@ theorem latticeMap_ofHom (f : X.N →+ Y.N)
     (hf : X.cone.map (X.isIntegralLattice.extend Y.i f) ≤ Y.cone) :
     (ofHom f hf).latticeMap = f := (rfl)
 
+/-- Regarding the map of lattices of a morphism as a morphism gives the morphism back. -/
+@[simp]
+theorem ofHom_latticeMap (f : X ⟶ Y)
+    (hf : X.cone.map (X.isIntegralLattice.extend Y.i f.latticeMap) ≤ Y.cone) :
+    ofHom f.latticeMap hf = f := (rfl)
+
+/-- The real extension of a morphism given by a map of lattices is the extension of that map. -/
+@[simp]
+theorem realMap_ofHom (f : X.N →+ Y.N)
+    (hf : X.cone.map (X.isIntegralLattice.extend Y.i f) ≤ Y.cone) :
+    (ofHom f hf).realMap = X.isIntegralLattice.extend Y.i f := (rfl)
+
 /-- Morphisms of cones with integral structure are equal if their maps of lattices agree. -/
 @[ext]
 theorem hom_ext {f g : X ⟶ Y} (h : f.latticeMap = g.latticeMap) : f = g := Hom.ext h
@@ -189,11 +203,22 @@ theorem Hom.IsFace.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hg : g.IsFace) (hf : f.IsFa
     (f ≫ g).IsFace :=
   IsFaceMorphism.comp hg hf Z.isIntegralLattice.isBaseChange.liftBaseChange_injective
 
-/-- A morphism whose composite with a face morphism is a face morphism is itself one. -/
-theorem Hom.IsFace.of_comp {f : X ⟶ Y} {g : Y ⟶ Z} (hg : g.IsFace) (h : (f ≫ g).IsFace) :
-    f.IsFace :=
-  IsFaceMorphism.of_comp hg h Z.isIntegralLattice.isBaseChange.liftBaseChange_injective
-    f.map_cone_le
+/-- A morphism whose composite with a morphism that is injective on lattices is a face morphism is
+itself one. -/
+theorem Hom.IsFace.of_comp {f : X ⟶ Y} {g : Y ⟶ Z} (h : (f ≫ g).IsFace)
+    (hg : Function.Injective g.latticeMap) : f.IsFace :=
+  IsFaceMorphism.of_comp (latticeMap_comp f g ▸ h)
+    (Y.isIntegralLattice.extend_injective Z.isIntegralLattice hg) g.map_cone_le f.map_cone_le
+
+/-- The rank of the lattice strictly increases along a face morphism onto a proper face. -/
+theorem Hom.IsFace.finrank_lt {f : X ⟶ Y} (hf : f.IsFace) (h : X.cone.map f.realMap < Y.cone) :
+    Module.finrank ℤ X.N < Module.finrank ℤ Y.N := by
+  have := Y.isIntegralLattice.finiteDimensional
+  rw [X.finrank_eq, Y.finrank_eq, ← LinearMap.finrank_range_of_inj hf.realMap_injective]
+  refine Submodule.finrank_lt fun htop ↦ h.not_ge fun x hx ↦ ?_
+  refine hf.isFaceOf_map.mem_of_mem_span (S := ℝ) hx ?_
+  rw [PointedCone.coe_map, Submodule.span_image, X.span_cone, Submodule.map_top, htop]
+  exact Submodule.mem_top
 
 /-- An isomorphism of cones with integral structure carries the source cone onto the target. -/
 @[simp]
@@ -223,9 +248,13 @@ theorem Hom.IsFace.isIso_iff {f : X ⟶ Y} (hf : f.IsFace) :
   obtain ⟨e, ⟨he, hef⟩, -⟩ := IsFaceMorphism.existsUnique_addEquiv_of_map_eq
     (Hom.IsFace.id Y) hf Y.isIntegralLattice.isBaseChange.liftBaseChange_injective
     (by rw [← Hom.realMap_def, ← Hom.realMap_def, h, realMap_id, PointedCone.map_id])
-  have hr : ofHom e.toAddMonoidHom he.le ≫ f = 𝟙 Y := hom_ext hef
-  have hl : f ≫ ofHom e.toAddMonoidHom he.le = 𝟙 X := hom_ext <| AddMonoidHom.ext fun n ↦
-    hf.injective (DFunLike.congr_fun (congrArg Hom.latticeMap hr) (f.latticeMap n))
+  rw [latticeMap_id] at hef
+  have hr : ofHom e.toAddMonoidHom he.le ≫ f = 𝟙 Y := hom_ext <| by
+    rw [latticeMap_comp, latticeMap_ofHom, latticeMap_id, hef]
+  have hl : f ≫ ofHom e.toAddMonoidHom he.le = 𝟙 X := hom_ext <| AddMonoidHom.ext fun n ↦ by
+    apply hf.injective
+    rw [latticeMap_comp, latticeMap_ofHom, latticeMap_id, AddMonoidHom.comp_apply,
+      AddMonoidHom.id_apply, ← AddMonoidHom.comp_apply, hef, AddMonoidHom.id_apply]
   exact ⟨_, hl, hr⟩
 
 /-- A morphism from a cone with zero lattice is a face morphism, onto the zero face. -/
@@ -292,7 +321,7 @@ private theorem extend_inclusion (h : τ ≤ σ) :
 
 /-- The inclusion of toric cones in a common lattice, as a morphism of cones with integral
 structure. -/
-@[expose] def inclusion (h : τ ≤ σ) : ofIsToricCone hi hτ ⟶ ofIsToricCone hi hσ :=
+def inclusion (h : τ ≤ σ) : ofIsToricCone hi hτ ⟶ ofIsToricCone hi hσ :=
   ofHom (AddSubgroup.inclusion (coneSublattice_mono h)) (by
     rw [extend_inclusion hi hσ hτ h]
     rintro _ ⟨x, hx, rfl⟩
@@ -326,11 +355,14 @@ theorem inclusion_comp_inclusion (h : υ ≤ τ) (h' : τ ≤ σ) :
     inclusion hi hτ hυ h ≫ inclusion hi hσ hτ h' = inclusion hi hσ hυ (h.trans h') := (rfl)
 
 /-- The inclusion of a face of a toric cone, each with its own lattice, is a face morphism. -/
-theorem isFace_inclusion (h : τ.IsFaceOf σ) : (inclusion hi hσ hτ h.le).IsFace :=
-  IsFaceMorphism.of_comp
-    (isFaceMorphism_coneSublattice_subtype (ofIsToricCone hi hσ).isIntegralLattice (.refl σ))
-    (isFaceMorphism_coneSublattice_subtype (ofIsToricCone hi hτ).isIntegralLattice h)
-    hi.isBaseChange.liftBaseChange_injective (inclusion hi hσ hτ h.le).map_cone_le
+theorem isFace_inclusion (h : τ.IsFaceOf σ) : (inclusion hi hσ hτ h.le).IsFace := by
+  have hσ' := isFaceMorphism_coneSublattice_subtype (ofIsToricCone hi hσ).isIntegralLattice
+    (.refl σ)
+  have hτ' := isFaceMorphism_coneSublattice_subtype (ofIsToricCone hi hτ).isIntegralLattice h
+  rw [← AddSubgroup.subtype_comp_inclusion (coneSublattice_mono h.le),
+    ← latticeMap_inclusion hi hσ hτ h.le] at hτ'
+  exact hτ'.of_comp ((ofIsToricCone hi hσ).isIntegralLattice.extend_injective hi hσ'.injective)
+    hσ'.isFaceOf.le (inclusion hi hσ hτ h.le).map_cone_le
 
 end OfIsToricCone
 

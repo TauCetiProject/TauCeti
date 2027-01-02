@@ -40,20 +40,6 @@ namespace TauCeti.Toric.ConeComplex
 
 variable {N : Type u} {V : Type v} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
-/-- A subcone of `σ`, regarded in the real span of `σ`, is determined by its image in the ambient
-space. -/
-private theorem comap_span_subtype_eq_iff {σ τ : PointedCone ℝ V} (h : τ ≤ σ)
-    {F : PointedCone ℝ (Submodule.span ℝ (σ : Set V))} :
-    τ.comap (Submodule.span ℝ (σ : Set V)).subtype = F ↔
-      τ = F.map (Submodule.span ℝ (σ : Set V)).subtype := by
-  constructor
-  · rintro rfl
-    exact (PointedCone.map_comap_eq_of_le_range fun x hx ↦
-      ⟨⟨x, Submodule.subset_span (h hx)⟩, rfl⟩).symm
-  · rintro rfl
-    ext x
-    simp [PointedCone.mem_comap, PointedCone.mem_map]
-
 /-- The cone complex of a fan: its cells are the cones of the fan ordered by inclusion, each in its
 own real span and with its own lattice, and its face morphisms are the inclusions. -/
 @[expose] def ofFan (Φ : Fan i) : ConeComplex.{u, v} Φ.cones where
@@ -69,8 +55,8 @@ own real span and with its own lattice, and its face morphisms are the inclusion
     rw [IntegralCone.map_subtype_cone_ofIsToricCone] at hface
     refine ⟨⟨_, Φ.mem_of_isFaceOf σ.property hface⟩, ⟨hface.le, ?_⟩, fun τ ⟨hτ, he⟩ ↦ ?_⟩
     · exact (IntegralCone.map_realMap_inclusion _ _ _ hface.le).trans
-        ((comap_span_subtype_eq_iff hface.le).2 rfl)
-    · exact Subtype.ext <| (comap_span_subtype_eq_iff hτ).1 <|
+        ((PointedCone.comap_span_subtype_eq_iff hface.le).2 rfl)
+    · exact Subtype.ext <| (PointedCone.comap_span_subtype_eq_iff hτ).1 <|
         (IntegralCone.map_realMap_inclusion _ _ _ hτ).symm.trans he
 
 variable (Φ : Fan i) {σ τ : Φ.cones}
