@@ -20,7 +20,7 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Pi
 The bound of `TauCeti.Probability.tvDist_emptyBoxes_le` on the distance between the law of the
 number `W` of empty boxes, when `k` balls fall independently and uniformly into `n ≥ 1` boxes, and
 the Poisson law with the same mean `λ = n (1 - 1/n) ^ k`, is compared with the distance itself in
-three cases.
+three cases, and the hypothesis `n ≥ 1` is shown to be needed.
 
 * Without balls every box is empty, so `W = n`, and the distance from `Po(n)` is
   `2 (1 - e^(-n) n^n / n!)`. For one box this is `2 (1 - e^(-1))`, which is the bound, since
@@ -32,12 +32,15 @@ three cases.
   `2/3` and two with probability `1/9`. Here `λ = 8/9` and `λ² - n (n - 1) (1 - 2/n)^k = 46/81`.
   The distance is `4/3 - (16/9) e^(-8/9) = 0.6025` and the bound is
   `(23/18) (1 - e^(-8/9)) = 0.7525`.
+* Without boxes the uniform law on the positions of `k ≥ 1` balls is the zero measure, whose image
+  is at distance `1` from `Po(0)`, while the right side of the bound is `0`.
 
 ## Main statements
 
 In the namespace `TauCeti.Examples.PoissonEmptyBoxes`:
 
 * `tvDist_emptyBoxes_of_isEmpty`: the distance without balls.
+* `tvDist_emptyBoxes_of_isEmpty_boxes`: the distance for at least one ball without boxes.
 * `map_card_emptyBoxes_fin_two_fin_two` and `tvDist_emptyBoxes_fin_two_fin_two`: the law of `W`
   and its distance from `Po(1/2)` for two balls in two boxes.
 * `measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton`,
@@ -250,5 +253,29 @@ example :
   rw [hlam, Fintype.card_fin, abs_lt]
   norm_num
   constructor <;> linarith
+
+/-! ### No boxes -/
+
+/-- **At least one box is needed.** Without boxes, the uniform law on the positions of a nonempty
+set of balls is the zero measure, and its image is at distance `1` from `Po(0)`. -/
+theorem tvDist_emptyBoxes_of_isEmpty_boxes {α β : Type*} [Fintype α] [Nonempty α] [Fintype β]
+    [IsEmpty β] [DecidableEq β] [MeasurableSpace β] :
+    tvDist ((uniformOn (Set.univ : Set (α → β))).map fun b ↦ #{c | ∀ a, b a ≠ c})
+      (poissonMeasure ((Fintype.card β : ℝ≥0) *
+        (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α)) = 1 := by
+  rw [Set.univ_eq_empty_iff.2 inferInstance, uniformOn_empty_meas, Measure.map_zero,
+    tvDist_zero_left, probReal_univ]
+
+/-- Without boxes, the right side of `TauCeti.Probability.tvDist_emptyBoxes_le` is `0`. -/
+example {α β : Type*} [Fintype α] [Fintype β] [IsEmpty β] :
+    2 * ((1 - Real.exp (-(((Fintype.card β : ℝ≥0) *
+          (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α : ℝ≥0) : ℝ))) /
+        (((Fintype.card β : ℝ≥0) *
+          (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α : ℝ≥0) : ℝ)) *
+        ((((Fintype.card β : ℝ≥0) *
+          (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α : ℝ≥0) : ℝ) ^ 2 -
+          (Fintype.card β : ℝ) * ((Fintype.card β : ℝ) - 1) *
+            (1 - 2 / (Fintype.card β : ℝ)) ^ Fintype.card α) = 0 := by
+  simp
 
 end TauCeti.Examples.PoissonEmptyBoxes
