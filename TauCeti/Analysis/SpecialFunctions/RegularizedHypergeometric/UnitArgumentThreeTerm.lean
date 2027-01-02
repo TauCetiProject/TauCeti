@@ -33,8 +33,6 @@ sum up to `N` is a single boundary term, which tends to `0` by the size of the c
   (d - c) 𝐅({a, b + 1, c}; {d + 1, e}; 1)`.
 * `Complex.regularizedHGFun_three_term_16_4_12`, `Complex.regularizedHGFun_three_term_16_4_13`:
   DLMF 16.4.12 and 16.4.13 for `Γ(d) Γ(e) 𝐅(…; 1)`.
-* `Complex.hasSum_regularizedHGFunCoeff_one`: for `Re(u + v - x - y - z) > 0` the coefficients of
-  `𝐅({x, y, z}; {u, v}; ·)` sum to its value at `1`.
 
 ## References
 
@@ -117,17 +115,6 @@ private theorem regularizedHGFunCoeff_three_term_lower (a b c d e : ℂ) (n : �
   push_cast
   field_simp
   ring
-
-/-- The coefficients of `𝐅({x, y, z}; {u, v}; ·)` sum to its value at `1` when
-`Re(u + v - x - y - z) > 0`. -/
-theorem hasSum_regularizedHGFunCoeff_one {x y z u v : ℂ}
-    (h : 0 < (u + v - x - y - z).re) :
-    HasSum (regularizedHGFunCoeff {x, y, z} {u, v}) (regularizedHGFun {x, y, z} {u, v} 1) := by
-  have hγ : 0 < (({u, v} : Multiset ℂ).sum - ({x, y, z} : Multiset ℂ).sum).re := by
-    convert h using 2
-    simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton]
-    ring
-  simpa using hasSum_regularizedHGFun_of_re_pos (by simp) hγ (z := 1) (by simp)
 
 /-- **DLMF 16.4.13 for the regularized function.** For `Re(d + e - a - b - c) > 0`,
 `𝐅({a, b, c}; {d, e}; 1) = c (e - a) 𝐅({a, b + 1, c + 1}; {d + 1, e + 1}; 1) +

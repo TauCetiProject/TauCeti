@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.PSeries.Double
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussSummation
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Thomae's transformation of `₃F₂` at unit argument
@@ -32,8 +31,6 @@ parameters at the poles of `Γ` are included.
 
 ## Main results
 
-* `Complex.regularizedHGFunCoeff_pair_eq_sum_antidiagonal`: Euler's transformation of the Gauss
-  series, in terms of coefficients.
 * `Complex.regularizedHGFun_thomae`: the Kummer–Thomae transformation.
 * `Complex.regularizedHGFun_thomae_symmetric`: Thomae's transformation in symmetric form.
 
@@ -63,52 +60,10 @@ B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 
 public section
 
-open Asymptotics Filter Finset Polynomial
+open Finset Polynomial
 open scoped Nat
 
 namespace Complex
-
-/-- **Euler's transformation of the Gauss series, in terms of coefficients.** The coefficients
-`Cₙ(a, b; c) = (a)ₙ (b)ₙ / (n! Γ(c + n))` of `𝐅(a, b; c; ·)` satisfy
-`Cₙ(a, b; c) = ∑_{j + m = n} Cⱼ(c - a, c - b; c) (a + b - c)ₘ / m!`, for all complex parameters. -/
-theorem regularizedHGFunCoeff_pair_eq_sum_antidiagonal (a b c : ℂ) (n : ℕ) :
-    regularizedHGFunCoeff {a, b} {c} n = ∑ p ∈ antidiagonal n,
-      regularizedHGFunCoeff {c - a, c - b} {c} p.1 * regularizedHGFunCoeff {a + b - c} 0 p.2 := by
-  have h := TauCeti.sum_choose_mul_ascPochhammer_saalschutz n (a + b - c) (c - a) (c - b)
-  rw [show a + b - c + (c - a) = b by ring, show a + b - c + (c - b) = a by ring,
-    show b + (c - b) = c by ring] at h
-  have hC : regularizedHGFunCoeff {a, b} {c} n = (n ! * Gamma (c + n))⁻¹ *
-      ((ascPochhammer ℂ n).eval b * (ascPochhammer ℂ n).eval a) := by
-    simp only [regularizedHGFunCoeff, Multiset.insert_eq_cons, Multiset.map_cons,
-      Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton]
-    ring
-  rw [hC, ← h, mul_sum, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  refine sum_congr rfl fun m hm ↦ ?_
-  have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
-  have hΓ := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (c + m) (n - m)
-  rw [Nat.cast_sub hmn, show c + m + (n - m) = c + (n : ℂ) by ring] at hΓ
-  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-  have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
-  have hnm : ((n - m)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (n - m).factorial_ne_zero
-  rw [Nat.cast_choose ℂ hmn]
-  simp only [regularizedHGFunCoeff, Multiset.insert_eq_cons, Multiset.map_cons,
-    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, Multiset.map_zero,
-    Multiset.prod_zero, div_eq_mul_inv, mul_inv, hΓ]
-  field_simp
-
-/-- The factor `(a)ₙ / Γ(e + n)` that turns the coefficients of `𝐅(b, c; d; ·)` into those of
-`𝐅({a, b, c}; {d, e}; ·)`. -/
-private theorem isBigO_ascPochhammer_div_Gamma (a e : ℂ) :
-    (fun n : ℕ ↦ (ascPochhammer ℂ n).eval a / Gamma (e + n)) =O[atTop]
-      fun n : ℕ ↦ (n : ℝ) ^ (a - e).re := by
-  have h := isBigO_regularizedHGFunCoeff (a := {a, 1}) (b := {e}) (by simp)
-  simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton] at h
-  rw [show a + 1 - e - 1 = a - e by ring] at h
-  refine h.congr_left fun n ↦ ?_
-  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.map_singleton,
-    Multiset.prod_cons, Multiset.prod_singleton, ascPochhammer_eval_one]
-  field_simp
 
 /-- The coefficients of `𝐅({a, b, c}; {d, e}; ·)` from those of `𝐅(b, c; d; ·)`. -/
 private theorem regularizedHGFunCoeff_insert_insert (a b c d e : ℂ) (n : ℕ) :
@@ -130,8 +85,8 @@ private theorem regularizedHGFun_thomae_of_nonneg {a b c d e : ℂ}
     regularizedHGFunCoeff {b + c - d} 0 x.2 *
       ((ascPochhammer ℂ (x.1 + x.2)).eval a / Gamma (e + (x.1 + x.2 : ℕ))) with hF
   have hsum : Summable F := by
-    refine .of_norm ((summable_norm_mul_norm_mul_norm_add_of_isBigO_rpow
-      (isBigO_regularizedHGFunCoeff (a := {d - b, d - c}) (b := {d}) (by simp))
+    have hu := isBigO_regularizedHGFunCoeff (a := {d - b, d - c}) (b := {d}) (by simp)
+    refine .of_norm ((hu.summable_norm_mul_norm_mul_norm_add
       (isBigO_regularizedHGFunCoeff (a := {b + c - d}) (b := 0) (by simp))
       (isBigO_ascPochhammer_div_Gamma a e) ?_ ?_ ?_).congr fun x ↦ by simp only [hF, norm_mul])
     all_goals
@@ -140,9 +95,7 @@ private theorem regularizedHGFun_thomae_of_nonneg {a b c d e : ℂ}
       linarith
   -- the sums over the diagonals `j + m = n` give the left side
   have hdiag : HasSum (regularizedHGFunCoeff {a, b, c} {d, e}) (∑' x, F x) := by
-    have h := (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr hsum.hasSum).sigma
-      fun n ↦ (antidiagonal n).hasSum F
-    refine h.congr_fun fun n ↦ ?_
+    refine hsum.hasSum.sum_antidiagonal.congr_fun fun n ↦ ?_
     rw [regularizedHGFunCoeff_insert_insert, regularizedHGFunCoeff_pair_eq_sum_antidiagonal,
       mul_div_assoc, sum_mul]
     refine sum_congr rfl fun x hx ↦ ?_

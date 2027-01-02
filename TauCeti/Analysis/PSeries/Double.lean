@@ -19,7 +19,7 @@ Tornheim's double series.
 
 ## Main results
 
-* `summable_norm_mul_norm_mul_norm_add_of_isBigO_rpow`: the absolute convergence.
+* `Asymptotics.IsBigO.summable_norm_mul_norm_mul_norm_add`: the absolute convergence.
 
 ## References
 
@@ -29,6 +29,8 @@ Tornheim's double series.
 public section
 
 open Asymptotics Filter
+
+namespace TauCeti
 
 /-- The bound `(1 + m + n) ^ r ≤ (1 + m) ^ α (1 + n) ^ β`, with exponents that make both series
 `∑ (1 + m) ^ (p + α)` and `∑ (1 + n) ^ (q + β)` converge. -/
@@ -57,17 +59,19 @@ private theorem exists_one_add_add_rpow_le {p q r : ℝ} (hpr : p + r < -1) (hqr
             (Real.rpow_le_rpow_of_nonpos (by positivity) (by simp) (by linarith))
             (by positivity) (by positivity)
 
+end TauCeti
+
 /-- **Absolute convergence of a double series of powers.** If `u n = O(n ^ p)`, `v n = O(n ^ q)` and
 `w n = O(n ^ r)` with `p + r < -1`, `q + r < -1` and `p + q + r < -2`, then
 `∑ₘₙ ‖u m‖ ‖v n‖ ‖w (m + n)‖` converges. -/
-theorem summable_norm_mul_norm_mul_norm_add_of_isBigO_rpow {E F G : Type*}
+theorem Asymptotics.IsBigO.summable_norm_mul_norm_mul_norm_add {E F G : Type*}
     [SeminormedAddGroup E] [SeminormedAddGroup F] [SeminormedAddGroup G]
     {u : ℕ → E} {v : ℕ → F} {w : ℕ → G} {p q r : ℝ}
     (hu : u =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ p) (hv : v =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ q)
     (hw : w =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ r) (hpr : p + r < -1) (hqr : q + r < -1)
     (hpqr : p + q + r < -2) :
     Summable fun x : ℕ × ℕ ↦ ‖u x.1‖ * ‖v x.2‖ * ‖w (x.1 + x.2)‖ := by
-  obtain ⟨α, β, hα, hβ, hle⟩ := exists_one_add_add_rpow_le hpr hqr hpqr
+  obtain ⟨α, β, hα, hβ, hle⟩ := TauCeti.exists_one_add_add_rpow_le hpr hqr hpqr
   obtain ⟨A, hu⟩ := hu.exists_norm_le_mul_one_add_rpow
   obtain ⟨B, hv⟩ := hv.exists_norm_le_mul_one_add_rpow
   obtain ⟨C, hw⟩ := hw.exists_norm_le_mul_one_add_rpow
