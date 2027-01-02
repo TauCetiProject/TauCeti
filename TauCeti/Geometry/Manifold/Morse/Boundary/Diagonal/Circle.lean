@@ -67,7 +67,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures in Morse cohomology*,
   arXiv:1611.07916, §§1–5 (the Morse cup product from Y-flow lines and its Leibniz rule).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and the Morse complex over `ℤ`).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §2.4 (the Morse complex over `ℤ`).
 -/
 
 public section

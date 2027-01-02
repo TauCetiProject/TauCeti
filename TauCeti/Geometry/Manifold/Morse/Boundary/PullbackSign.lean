@@ -36,7 +36,7 @@ for the two:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the descending manifolds).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the descending manifolds).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex with integer coefficients).
 -/

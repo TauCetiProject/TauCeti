@@ -96,7 +96,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (signed counts of broken trajectories).
+  pseudoholomorphic curves)*, 2002, §2.4 (signed counts of broken trajectories).
 * S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures in Morse cohomology*,
   arXiv:1611.07916, §§1–5 and Appendix A (the Morse cup product from Y-flow lines and its
   Leibniz rule with signs).

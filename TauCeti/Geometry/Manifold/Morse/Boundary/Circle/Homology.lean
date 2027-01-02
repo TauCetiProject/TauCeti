@@ -60,7 +60,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and the Morse complex over `ℤ`) and
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations), §2.4 (the Morse complex over `ℤ`) and
   §4.1–4.2 (continuation maps).
 -/
 

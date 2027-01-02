@@ -151,7 +151,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Section 2.1 and Chapter 4.
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the descending manifolds).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the descending manifolds).
 -/
 
 public section

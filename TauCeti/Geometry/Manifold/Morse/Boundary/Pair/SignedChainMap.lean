@@ -68,8 +68,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and the signed count of the ends of the
-  one-dimensional moduli spaces) and §4.1 (the continuation map over `ℤ` is a chain map).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations), §2.4, Lemma 2.2 (the signed count of the
+  ends of the one-dimensional moduli spaces) and §4.1 (the continuation map over `ℤ` is a chain
+  map).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 6 (invariance of Morse homology by continuation).
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,

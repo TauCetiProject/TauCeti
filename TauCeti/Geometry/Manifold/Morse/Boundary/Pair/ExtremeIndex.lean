@@ -84,7 +84,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and signed counts) and §4.1 (continuation
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations), §2.4 (signed counts) and §4.1 (continuation
   maps over `ℤ`).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapters 4 and 6.

@@ -52,7 +52,7 @@ by continuity of the frame along `W^u(p)`.
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the spaces of trajectories and the
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the spaces of trajectories) and §2.3 (the
   boundary of the compactified space of index-two trajectories).
 * J. Palis and W. de Melo, *Geometric Theory of Dynamical Systems*, Springer, 1982, Chapter 2,
   §7 (the λ-lemma).

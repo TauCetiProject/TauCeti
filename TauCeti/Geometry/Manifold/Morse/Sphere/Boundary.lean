@@ -57,7 +57,7 @@ integral homology of `Sⁿ`.
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex, and its computation for the height function on the sphere).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and the integral Morse complex).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §2.4 (the integral Morse complex).
 -/
 
 public section

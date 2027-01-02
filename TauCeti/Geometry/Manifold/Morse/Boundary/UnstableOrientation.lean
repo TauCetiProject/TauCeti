@@ -53,7 +53,7 @@ manifolds it is the product of the fundamental signs of `p` and `r` and of the o
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations).
 -/
 
 public section

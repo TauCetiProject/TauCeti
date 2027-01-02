@@ -90,7 +90,7 @@ In the namespace `TauCeti`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations and the Morse complex over `ℤ`).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §2.4 (the Morse complex over `ℤ`).
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, §3.H (local coefficients).
 -/
 

@@ -86,8 +86,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex, and its computation for the torus).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations, and the integral Morse complex of the
-  torus).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §2.4, Example 2.3 (the integral Morse
+  complex of the torus).
 -/
 
 public section

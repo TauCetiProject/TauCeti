@@ -99,7 +99,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations) and §3, Exercise 5 (the Morse complex of
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §3, Exercise 5 (the Morse complex of
   `-f` and Poincaré duality).
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, §3.H (Poincaré duality with
   coefficients in the orientation system).
