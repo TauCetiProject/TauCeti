@@ -141,8 +141,7 @@ theorem dualGroupCongr_symm :
   have h := dualGroupCongr_trans K hg (g' := RootPairing.Equiv.symm _ _ g)
     (by rw [← hg, D.base.map_symm_map])
   simp only [RootPairing.Equiv.symm_comp_self, dualGroupCongr_id] at h
-  exact ((Iso.symm_self_id_assoc _ _).symm.trans
-    (congrArg ((dualGroupCongr K hg).symm ≪≫ ·) h)).symm
+  rw [← Iso.trans_refl (dualGroupCongr K hg).symm, ← h, Iso.symm_self_id_assoc]
 
 /-- **The isomorphism of dual groups is equivariant.** Let `a` and `a'` be actions on the based root
 data which correspond under `g`. Then the isomorphism commutes with the lifts of the dual actions to

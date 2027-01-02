@@ -32,6 +32,9 @@ base change `G_S` itself, without pinnings, see `TauCeti.Langlands.LGroup.baseCh
 * `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv`: the isomorphism `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ`, and
   `TauCeti.Langlands.LGroup.pinnedBaseChangeContinuousMulEquiv`: the same for topological groups.
 * `TauCeti.Langlands.LGroup.pinnedBaseChange`: the homomorphism `G(R) ⋊ Γ → G'(S) ⋊ Γ`.
+* `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquivOfBijective`: along an isomorphism `R → S`, the
+  homomorphism `pinnedBaseChange` as an isomorphism over `Γ`. The isomorphism `R → S` need not be
+  continuous.
 
 ## Main results
 
@@ -39,9 +42,8 @@ base change `G_S` itself, without pinnings, see `TauCeti.Langlands.LGroup.baseCh
 * `TauCeti.Langlands.LGroup.pinnedBaseChange_inl_torusPoints`: the formula on the maximal tori.
 * `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_trans` and
   `TauCeti.Langlands.LGroup.pinnedBaseChange_comp`: the maps compose along towers of base rings.
-* `TauCeti.Langlands.LGroup.pinnedBaseChange_bijective` and
-  `TauCeti.Langlands.LGroup.exists_conj_inl_pinnedBaseChange_iff`: if `R → S` is an isomorphism, the
-  homomorphism is bijective and identifies conjugacy under `G(R)` with conjugacy under `G'(S)`.
+* `TauCeti.Langlands.LGroup.exists_conj_inl_pinnedBaseChange_iff`: if `R → S` is an isomorphism, the
+  homomorphism identifies conjugacy under `G(R)` with conjugacy under `G'(S)`.
 * `TauCeti.Langlands.LGroup.isSemisimple_pinnedBaseChange_iff`: over fields of characteristic zero,
   an element is semisimple exactly when its image is.
 
@@ -185,16 +187,30 @@ section Topology
 
 variable [TopologicalSpace Γ] [TopologicalSpace A] [IsTopologicalSemiring A]
 
+@[fun_prop]
+theorem continuous_pinnedBaseChangeMulEquiv :
+    Continuous (pinnedBaseChangeMulEquiv he L L' ha A) := by
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.coe_trans]
+  exact (continuous_congr _ _ _ A continuous_id).comp (continuous_baseChangeMulEquiv _ S A)
+
+@[fun_prop]
+theorem continuous_pinnedBaseChangeMulEquiv_symm :
+    Continuous (pinnedBaseChangeMulEquiv he L L' ha A).symm := by
+  have h : ⇑(pinnedBaseChangeMulEquiv he L L' ha A).symm =
+      (baseChangeMulEquiv L.coordinate S A).symm ∘
+        (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A).symm :=
+    funext fun y ↦ by
+      rw [pinnedBaseChangeMulEquiv, MulEquiv.symm_trans_apply, Function.comp_apply]
+  rw [h, congr_symm]
+  exact (continuous_baseChangeMulEquiv_symm _ S A).comp (continuous_congr _ _ _ A continuous_id)
+
 /-- The isomorphism `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv` of L-groups as an
 isomorphism of topological groups, for a topological `S`-algebra `A`. -/
 def pinnedBaseChangeContinuousMulEquiv : LGroup L.coordinate A ≃ₜ* LGroup L'.coordinate A where
   toMulEquiv := pinnedBaseChangeMulEquiv he L L' ha A
-  continuous_toFun :=
-    (continuous_congr _ _ _ A continuous_id).comp (continuous_baseChangeMulEquiv _ S A)
-  continuous_invFun := by
-    refine (continuous_baseChangeMulEquiv_symm _ S A).comp (?_ : Continuous (congr ..).symm)
-    rw [congr_symm]
-    exact continuous_congr _ _ _ A continuous_id
+  continuous_toFun := continuous_pinnedBaseChangeMulEquiv he L L' ha A
+  -- The field `invFun` of an equivalence is the function of its inverse by definition.
+  continuous_invFun := continuous_pinnedBaseChangeMulEquiv_symm he L L' ha A
 
 @[simp]
 theorem coe_pinnedBaseChangeContinuousMulEquiv :
@@ -288,37 +304,136 @@ theorem pinnedBaseChange_injective [FaithfulSMul R S] :
   rw [pinnedBaseChange_eq_congr_comp_baseChange]
   exact (MulEquiv.injective _).comp (baseChange_injective L.coordinate S)
 
-/-- **Extension of coefficients along an isomorphism `R → S` is bijective.** So the L-groups with
-coefficients in two isomorphic fields, for example `ℂ` and an algebraic closure of `ℚ_ℓ`, are
-isomorphic as groups. -/
-theorem pinnedBaseChange_bijective (hS : Function.Bijective (algebraMap R S)) :
-    Function.Bijective (pinnedBaseChange he L L' ha) := by
-  rw [pinnedBaseChange_eq_congr_comp_baseChange]
-  exact (MulEquiv.bijective _).comp (baseChange_bijective L.coordinate S hS)
+section OfBijective
+
+variable (hS : Function.Bijective (algebraMap R S))
+
+/-- **Extension of coefficients along an isomorphism `R → S`**, as an isomorphism from `G(R) ⋊ Γ` to
+`G'(S) ⋊ Γ`. So the L-groups with coefficients in two isomorphic fields, for example `ℂ` and an
+algebraic closure of `ℚ_ℓ`, are isomorphic as groups. No continuity is assumed. -/
+def pinnedBaseChangeMulEquivOfBijective : LGroup L.coordinate R ≃* LGroup L'.coordinate S :=
+  (mapValueMulEquiv L.coordinate (AlgEquiv.ofBijective (Algebra.ofId R S) hS)).trans
+    (pinnedBaseChangeMulEquiv he L L' ha S)
+
+/-- The isomorphism is given by `pinnedBaseChange`. -/
+-- Not `@[simp]`, and neither are the formulas for the inverse and for its values on `inl y`: they
+-- would keep `simp` from cancelling the isomorphism with its inverse.
+theorem pinnedBaseChangeMulEquivOfBijective_apply (x : LGroup L.coordinate R) :
+    pinnedBaseChangeMulEquivOfBijective he L L' ha hS x = pinnedBaseChange he L L' ha x := by
+  rw [pinnedBaseChangeMulEquivOfBijective, MulEquiv.trans_apply, mapValueMulEquiv_apply,
+    pinnedBaseChange_apply]
+  exact congrArg (fun f ↦ pinnedBaseChangeMulEquiv he L L' ha S (mapValue _ f x))
+    (Subsingleton.elim _ _)
+
+/-- The inverse of the isomorphism is the change of coefficients along `S → R`, after the inverse of
+`pinnedBaseChangeMulEquiv`. -/
+theorem pinnedBaseChangeMulEquivOfBijective_symm_apply (y : LGroup L'.coordinate S) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm y =
+      mapValue L.coordinate ((AlgEquiv.ofBijective (Algebra.ofId R S) hS).symm : S →ₐ[R] R)
+        ((pinnedBaseChangeMulEquiv he L L' ha S).symm y) := by
+  rw [pinnedBaseChangeMulEquivOfBijective, MulEquiv.symm_trans_apply, mapValueMulEquiv_symm_apply]
+
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_left (x : LGroup L.coordinate R) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS x).left =
+      BialgHom.mapDomain e.inv.hom (AlgHom.pointsBaseChange S x.left) := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChange_left]
+
+/-- The isomorphism lies over `Γ`. -/
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_right (x : LGroup L.coordinate R) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS x).right = x.right := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChange_right]
+
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_inl (x : WithConv (H →ₐ[R] R)) :
+    pinnedBaseChangeMulEquivOfBijective he L L' ha hS (inl x) =
+      inl (BialgHom.mapDomain e.inv.hom (AlgHom.pointsBaseChange S x)) := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChange_inl]
+
+/-- The isomorphism preserves the section of `Γ`. -/
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_inr (γ : Γ) :
+    pinnedBaseChangeMulEquivOfBijective he L L' ha hS (inr γ) = inr γ := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChange_inr]
+
+/-- **The isomorphism on the tori** is the one of `pinnedBaseChange_inl_torusPoints`. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquivOfBijective_inl_torusPoints (t : Multiplicative X →* Rˣ) :
+    pinnedBaseChangeMulEquivOfBijective he L L' ha hS (inl (M.torusPoints t)) =
+      inl (M'.torusPoints (((Units.map (algebraMap R S).toMonoidHom).comp t).comp
+        g.weightEquiv.symm.toAddMonoidHom.toMultiplicative)) := by
+  rw [pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChange_inl_torusPoints]
+
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_symm_left (y : LGroup L'.coordinate S) :
+    ((pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm y).left =
+      AlgHom.mapValue ((AlgEquiv.ofBijective (Algebra.ofId R S) hS).symm : S →ₐ[R] R)
+        ((AlgHom.baseChangePointsMulEquiv (K := S)).symm
+          (BialgHom.mapDomain e.hom.hom y.left)) := by
+  rw [pinnedBaseChangeMulEquivOfBijective_symm_apply, mapValue_left,
+    pinnedBaseChangeMulEquiv_symm_left]
+
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_symm_right (y : LGroup L'.coordinate S) :
+    ((pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm y).right = y.right := by
+  rw [pinnedBaseChangeMulEquivOfBijective_symm_apply, mapValue_right,
+    pinnedBaseChangeMulEquiv_symm_right]
+
+theorem pinnedBaseChangeMulEquivOfBijective_symm_inl (y : WithConv (H' →ₐ[S] S)) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm (inl y) =
+      inl (AlgHom.mapValue ((AlgEquiv.ofBijective (Algebra.ofId R S) hS).symm : S →ₐ[R] R)
+        ((AlgHom.baseChangePointsMulEquiv (K := S)).symm (BialgHom.mapDomain e.hom.hom y))) := by
+  rw [pinnedBaseChangeMulEquivOfBijective_symm_apply, pinnedBaseChangeMulEquiv_symm_inl,
+    mapValue_inl]
+
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_symm_inr (γ : Γ) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm (inr γ) = inr γ := by
+  rw [MulEquiv.symm_apply_eq, pinnedBaseChangeMulEquivOfBijective_inr]
+
+/-- The inverse isomorphism takes the point of `t : X' → Sˣ` to the point of `x ↦ t (g x)` with
+values in `Rˣ`. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquivOfBijective_symm_inl_torusPoints (t : Multiplicative X' →* Sˣ) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm (inl (M'.torusPoints t)) =
+      inl (M.torusPoints ((Units.map
+        ((AlgEquiv.ofBijective (Algebra.ofId R S) hS).symm : S →ₐ[R] R).toMonoidHom).comp
+          (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative))) := by
+  rw [pinnedBaseChangeMulEquivOfBijective_symm_apply, pinnedBaseChangeMulEquiv_symm_inl_torusPoints,
+    mapValue_inl, M.mapValue_torusPoints]
+
+include hS
+
+/-- Extension of coefficients along an isomorphism `R → S` is bijective. The isomorphism is
+`pinnedBaseChangeMulEquivOfBijective`. -/
+theorem pinnedBaseChange_bijective : Function.Bijective (pinnedBaseChange he L L' ha) := by
+  rw [← funext (pinnedBaseChangeMulEquivOfBijective_apply he L L' ha hS)]
+  exact (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).bijective
 
 /-- **Conjugacy under `G(R)` is conjugacy under `G'(S)`**, if `R → S` is an isomorphism. -/
-theorem exists_conj_inl_pinnedBaseChange_iff (hS : Function.Bijective (algebraMap R S))
-    {x y : LGroup L.coordinate R} :
+theorem exists_conj_inl_pinnedBaseChange_iff {x y : LGroup L.coordinate R} :
     (∃ h, inl h * pinnedBaseChange he L L' ha x * (inl h)⁻¹ = pinnedBaseChange he L L' ha y) ↔
       ∃ h, inl h * x * (inl h)⁻¹ = y := by
-  have hb := pinnedBaseChange_bijective he L L' ha hS
   refine ⟨fun ⟨h', hh'⟩ ↦ ?_, fun ⟨h, hh⟩ ↦
     ⟨BialgHom.mapDomain e.inv.hom (AlgHom.pointsBaseChange S h), ?_⟩⟩
-  swap
+  · obtain ⟨h, hh⟩ : ∃ h, pinnedBaseChange he L L' ha (inl h) = inl h' :=
+      ⟨_, by rw [← pinnedBaseChangeMulEquivOfBijective_apply he L L' ha hS,
+        ← MulEquiv.eq_symm_apply, pinnedBaseChangeMulEquivOfBijective_symm_inl]⟩
+    exact ⟨h, (pinnedBaseChange_bijective he L L' ha hS).1 (by
+      rw [map_mul, map_mul, map_inv, hh, hh'])⟩
   · rw [← hh, map_mul, map_mul, map_inv, pinnedBaseChange_inl]
-  obtain ⟨z, hz⟩ := hb.2 (inl h')
-  obtain ⟨h, rfl⟩ : z ∈ (inl : _ →* LGroup L.coordinate R).range := by
-    rw [SemidirectProduct.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, rightHom_eq_right,
-      ← pinnedBaseChange_right he L L' ha, hz, right_inl]
-  exact ⟨h, hb.1 (by rw [map_mul, map_mul, map_inv, hz, hh'])⟩
+
+end OfBijective
 
 /-- Extension of coefficients is continuous if `R → S` is. -/
 @[fun_prop]
 theorem continuous_pinnedBaseChange [TopologicalSpace Γ] [TopologicalSpace R] [TopologicalSpace S]
     [IsTopologicalSemiring S] [ContinuousSMul R S] :
     Continuous (pinnedBaseChange he L L' ha) :=
-  (pinnedBaseChangeContinuousMulEquiv he L L' ha S).continuous.comp
-    (continuous_mapValue _ (continuous_algebraMap R S))
+  ((continuous_pinnedBaseChangeMulEquiv he L L' ha S).comp
+    (continuous_mapValue _ (continuous_algebraMap R S))).congr fun x ↦
+      (pinnedBaseChange_apply he L L' ha x).symm
 
 end Hom
 

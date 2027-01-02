@@ -52,18 +52,17 @@ example {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k} {ι X Y :
           ((Units.map (φ : ℂ →* PadicAlgCl ℓ)).comp t))) ∧
       ∀ x, IsSemisimple (F x) ↔ IsSemisimple x := by
   algebraize [φ.toRingHom]
-  refine ⟨MulEquiv.ofBijective
-    (pinnedBaseChange (D.isPinnedIso_dualGroupBaseChangeIso ℂ (PadicAlgCl ℓ))
-      (D.dualGroupAction _ f) (D.dualGroupAction _ f) fun _ ↦ by simp)
-    (pinnedBaseChange_bijective _ _ _ _ φ.bijective), fun x ↦ ?_, fun w ↦ ?_, fun t ↦ ?_,
-    fun x ↦ ?_⟩
-  · rw [MulEquiv.ofBijective_apply, pinnedBaseChange_right]
-  · rw [MulEquiv.ofBijective_apply, pinnedBaseChange_inr]
-  · rw [MulEquiv.ofBijective_apply, pinnedBaseChange_inl_torusPoints]
+  refine ⟨pinnedBaseChangeMulEquivOfBijective
+    (D.isPinnedIso_dualGroupBaseChangeIso ℂ (PadicAlgCl ℓ)) (D.dualGroupAction _ f)
+    (D.dualGroupAction _ f) (fun _ ↦ by simp) φ.bijective,
+    pinnedBaseChangeMulEquivOfBijective_right _ _ _ _ _,
+    pinnedBaseChangeMulEquivOfBijective_inr _ _ _ _ _, fun t ↦ ?_, fun x ↦ ?_⟩
+  · refine (pinnedBaseChangeMulEquivOfBijective_inl_torusPoints ..).trans ?_
     congr 2
     ext y
     simp [RingHom.algebraMap_toAlgebra]
-  · rw [MulEquiv.ofBijective_apply, isSemisimple_pinnedBaseChange_iff]
+  · exact (iff_of_eq (congrArg _ (pinnedBaseChangeMulEquivOfBijective_apply ..))).trans
+      (isSemisimple_pinnedBaseChange_iff ..)
 
 /-- **Inner forms have isomorphic L-groups**, also if their dual groups are chosen separately. For
 `e` the identity, this compares two choices of a maximal torus and a Borel subgroup of `G`. -/
