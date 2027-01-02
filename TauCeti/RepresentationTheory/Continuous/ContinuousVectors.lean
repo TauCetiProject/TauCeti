@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.Continuous.LinHom
+import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
@@ -31,6 +33,16 @@ continuous on `V →L[𝕜] W` with the operator norm, and its continuous vector
 whose conjugates depend continuously on `g` in the operator norm. When `G` is locally compact they
 form a closed subspace (`ContRepresentation.isClosed_continuousVectors_linHom`), since the
 operators `π g` and `ρ g` are then bounded uniformly near each point.
+
+In particular the contragredient representation on the dual of a Banach space need not be strongly
+continuous. Its continuous vectors nevertheless separate the points of `V`
+(`ContRepresentation.exists_mem_continuousVectors_dual_apply_ne_zero`): smoothing a functional by an
+integrated operator makes it continuous.
+
+## References
+
+* E. Hille, R. S. Phillips, *Functional Analysis and Semi-Groups*, Chapter XIV, for the continuous
+  vectors of the dual of a one-parameter semigroup.
 -/
 
 public section
@@ -128,5 +140,31 @@ theorem isClosed_continuousVectors_linHom [WeaklyLocallyCompactSpace G]
     _ = Cρ * Cπ * ‖T‖ * ‖v‖ := by ring
 
 end LinHom
+
+section Dual
+
+open MeasureTheory
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [CompleteSpace V]
+  {π : ContRepresentation 𝕜 G V}
+
+/-- **The continuous functionals separate points.** Let `π` be a strongly continuous representation
+of a locally compact group on a Banach space `V`. For every `v ≠ 0` there is a functional `ℓ` with
+`ℓ v ≠ 0` whose orbit `g ↦ ℓ ∘ π g⁻¹` is continuous in the norm of the dual space. -/
+theorem exists_mem_continuousVectors_dual_apply_ne_zero (hπ : ∀ v, Continuous fun g ↦ π g v)
+    {v : V} (hv : v ≠ 0) : ∃ ℓ ∈ π.dual.continuousVectors, ℓ v ≠ 0 := by
+  borelize G
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  let μ : Measure G := (Measure.haar : Measure G).inv
+  obtain ⟨f, hf⟩ := exists_integratedOperatorCc_apply_ne_zero π hπ μ hv
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hf
+  refine ⟨ℓ ∘L integratedOperatorCc π hπ μ f, mem_continuousVectors.2 ?_, hℓ⟩
+  refine (((ContinuousLinearMap.compL 𝕜 V V 𝕜 ℓ).continuous.comp
+    (continuous_integratedOperatorCc_comp π hπ μ f)).comp continuous_inv).congr fun g ↦ ?_
+  ext u
+  simp
+
+end Dual
 
 end ContRepresentation

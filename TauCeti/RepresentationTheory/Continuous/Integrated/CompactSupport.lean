@@ -58,8 +58,11 @@ operator is `ContRepresentation.integratedOperatorL1`.
   by `h` preserves both `f` and `μ`.
 * `ContRepresentation.integratedOperatorCc_eq_comp_of_mconvolution`: `π(f ⋆ f') = π(f) ∘ π(f')` for
   a topological group and a left-invariant measure.
-* `ContRepresentation.continuous_comp_integratedOperatorCc`: `h ↦ π h ∘ π(f)` is continuous in the
-  operator norm for a left-invariant measure.
+* `ContRepresentation.continuous_integratedOperatorCc`: `π(f)` depends continuously on `f` in the
+  operator norm, for families of functions with locally uniform compact support.
+* `ContRepresentation.continuous_comp_integratedOperatorCc`,
+  `ContRepresentation.continuous_integratedOperatorCc_comp`: `h ↦ π h ∘ π(f)` is continuous in the
+  operator norm for a left-invariant measure, and `h ↦ π(f) ∘ π h` for a right-invariant one.
 * `ContRepresentation.isCompactOperator_integratedOperatorCc_of_forall_nhds`: if `π(f)` is compact
   for some nonzero `f ≥ 0` supported in each neighbourhood of `1`, formed with a measure that is
   positive on nonempty open sets, then it is compact for every `f`, formed with any left-invariant
@@ -250,6 +253,27 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopo
   [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
   [CompleteSpace V] (π : ContRepresentation 𝕜 G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
 
+/-- **Norm continuity in the function.** If the functions `t x` depend jointly continuously on `x`
+and on the argument, and are supported in one compact set for `x` near any given point, then
+`π(t x)` depends continuously on `x` in the operator norm. -/
+theorem continuous_integratedOperatorCc (m : Measure G) [IsFiniteMeasureOnCompacts m] {X : Type*}
+    [TopologicalSpace X] {t : X → C_c(G, 𝕜)} (ht : Continuous fun p : X × G ↦ t p.1 p.2)
+    (hsupp : ∀ x₀, ∃ N ∈ 𝓝 x₀, ∃ K, IsCompact K ∧ ∀ x ∈ N, ∀ g ∉ K, t x g = 0) :
+    Continuous fun x ↦ integratedOperatorCc π hπ m (t x) := by
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+  obtain ⟨N, hN, K, hK, hsupp⟩ := hsupp x₀
+  obtain ⟨C, hC⟩ := exists_norm_le_of_isCompact hπ hK.closure
+  have hcont : ContinuousOn (fun x ↦ C * ∫ g, ‖t x g - t x₀ g‖ ∂m) N :=
+    continuousOn_const.mul <| continuousOn_integral_of_compact_support hK
+      (by fun_prop) fun x g hx hg ↦ by simp [hsupp x hx g hg, hsupp x₀ (mem_of_mem_nhds hN) g hg]
+  refine tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
+    ?_ (by simpa using (hcont.continuousAt hN).tendsto)
+  filter_upwards [hN] with x hx
+  rw [← map_sub]
+  refine norm_integratedOperatorCc_le π hπ m (t x - t x₀) (closure_mono fun g hg ↦ ?_) hC
+  by_contra hg'
+  exact hg (by simp [hsupp x hx g hg', hsupp x₀ (mem_of_mem_nhds hN) g hg'])
+
 /-- **Norm continuity of translates.** For a left-invariant measure `m`, the operators
 `π h ∘ π(f)` depend continuously on `h` in the operator norm, although `h ↦ π h` is only strongly
 continuous. -/
@@ -262,24 +286,30 @@ theorem continuous_comp_integratedOperatorCc (m : Measure G)
   let t (h : G) : C_c(G, 𝕜) := ⟨⟨fun g ↦ f (h⁻¹ * g), by fun_prop⟩,
     f.hasCompactSupport.comp_homeomorph (Homeomorph.mulLeft h⁻¹)⟩
   have ht (h g : G) : t h g = f (h⁻¹ * g) := rfl
-  refine continuous_iff_continuousAt.2 fun h₀ ↦ ?_
+  simp only [fun h ↦ comp_integratedOperatorCc π hπ m (measurePreserving_mul_left m h) (ht h)]
+  refine continuous_integratedOperatorCc π hπ m (by simp only [ht]; fun_prop) fun h₀ ↦ ?_
   obtain ⟨N, hN, hhN⟩ := exists_compact_mem_nhds h₀
-  -- For `h` near `h₀`, all translates of `f` are supported in one compact set `K`.
-  have hK : IsCompact (N * tsupport f) := hN.mul f.hasCompactSupport
-  have hsupp {h g : G} (hh : h ∈ N) (hg : g ∉ N * tsupport f) : f (h⁻¹ * g) = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h' ↦ hg ⟨h, hh, _, h', mul_inv_cancel_left h g⟩
-  obtain ⟨C, hC⟩ := exists_norm_le_of_isCompact hπ hK.closure
-  have hcont : ContinuousOn (fun h ↦ C * ∫ g, ‖f (h⁻¹ * g) - f (h₀⁻¹ * g)‖ ∂m) N :=
-    continuousOn_const.mul <| continuousOn_integral_of_compact_support hK
-      (by fun_prop) fun h g hh hg ↦ by simp [hsupp hh hg, hsupp (mem_of_mem_nhds hhN) hg]
-  refine tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
-    ?_ (by simpa using (hcont.continuousAt hhN).tendsto)
-  filter_upwards [hhN] with h hh
-  rw [comp_integratedOperatorCc π hπ m (measurePreserving_mul_left m h) (ht h),
-    comp_integratedOperatorCc π hπ m (measurePreserving_mul_left m h₀) (ht h₀), ← map_sub]
-  refine norm_integratedOperatorCc_le π hπ m (t h - t h₀) (closure_mono fun g hg ↦ ?_) hC
-  by_contra hg'
-  exact hg (by simp [ht, hsupp hh hg', hsupp (mem_of_mem_nhds hhN) hg'])
+  exact ⟨N, hhN, N * tsupport f, hN.mul f.hasCompactSupport, fun h hh g hg ↦
+    (ht h g).trans <| image_eq_zero_of_notMem_tsupport fun h' ↦
+      hg ⟨h, hh, _, h', mul_inv_cancel_left h g⟩⟩
+
+/-- **Norm continuity of right translates.** For a right-invariant measure `m`, the operators
+`π(f) ∘ π h` depend continuously on `h` in the operator norm. -/
+theorem continuous_integratedOperatorCc_comp (m : Measure G)
+    [IsFiniteMeasureOnCompacts m] [m.IsMulRightInvariant] (f : C_c(G, 𝕜)) :
+    Continuous fun h ↦ integratedOperatorCc π hπ m f ∘L (π h : V →L[𝕜] V) := by
+  obtain hf | _ := f.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_group f.continuous
+  · obtain rfl : f = 0 := DFunLike.coe_injective hf
+    simp [continuous_const]
+  let t (h : G) : C_c(G, 𝕜) := ⟨⟨fun g ↦ f (g * h⁻¹), by fun_prop⟩,
+    f.hasCompactSupport.comp_homeomorph (Homeomorph.mulRight h⁻¹)⟩
+  have ht (h g : G) : t h g = f (g * h⁻¹) := rfl
+  simp only [fun h ↦ integratedOperatorCc_comp π hπ m (measurePreserving_mul_right m h) (ht h)]
+  refine continuous_integratedOperatorCc π hπ m (by simp only [ht]; fun_prop) fun h₀ ↦ ?_
+  obtain ⟨N, hN, hhN⟩ := exists_compact_mem_nhds h₀
+  exact ⟨N, hhN, tsupport f * N, f.hasCompactSupport.mul hN, fun h hh g hg ↦
+    (ht h g).trans <| image_eq_zero_of_notMem_tsupport fun h' ↦
+      hg ⟨_, h', h, hh, inv_mul_cancel_right g h⟩⟩
 
 /-- **Compactness of all integrated operators from compactness near `1`.** Let the measure `μ` be
 finite on compact sets and positive on nonempty open sets. Suppose that every neighbourhood of `1`
