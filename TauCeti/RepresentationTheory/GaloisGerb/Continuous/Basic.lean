@@ -16,9 +16,13 @@ import TauCeti.RepresentationTheory.GaloisGerb.MonoEpi
 
 Let the total group `E` of a gerb be a topological group. A gerb representation is continuous for
 the discrete topology on its vector space if the stabilizer of each vector is open in `E`. Objects
-are finite-dimensional, since `GerbRep` includes this condition. For the limit gerb `E_F` of a
-number field `F` this is the category `Rep(E_F)` in Iakovenko's tensor equivalence
-`Isoc_F ≅ Rep(E_F)`.
+are finite-dimensional, since `GerbRep` includes this condition.
+
+The intended example is the limit extension `1 → D_F(F̄) → E_F → Γ → 1` of a number field `F`, a
+topological group. Its continuous representations are a model for the representations of the limit
+Kottwitz gerbe. Iakovenko compares representations of the fpqc gerbe with the colimit of the
+representations of the Galois gerbs at the finite levels. That continuous representations of the
+topological group `E_F` are the same as this colimit is a further statement, not proved here.
 
 The semilinear structure plays no role in this condition: a gerb representation is continuous
 exactly when its underlying additive group is a smooth representation of `E` over `ℤ`. So continuity
@@ -36,9 +40,12 @@ The instances below are the closure properties. Mathlib's instance for full subc
 
 ## References
 
-* S. Iakovenko, *Representations of the Kottwitz gerbes*, §5.3 and Proposition 5.2, for the category
-  `Rep(E_F)` and the equivalence `Isoc_F ≅ Rep(E_F)`.
-* R. Kottwitz, *B(G) for all local and global fields*, §2 and §10, for the gerbs and their limit.
+* S. Iakovenko, *Representations of the Kottwitz gerbes*, §5.3 and Proposition 5.2, for the
+  representations of the finite-level Galois gerbs, their colimit, and the comparison with
+  representations of the fpqc gerbe.
+* T. Kaletha, O. Taïbi, *Global rigid inner forms vs isocrystals*, §3.9, for the limit extension.
+* R. Kottwitz, *B(G) for all local and global fields*, §2, for the Galois gerbs at
+  the finite levels.
 -/
 
 public section
@@ -110,11 +117,11 @@ end GerbRep
 
 variable [TopologicalSpace E]
 
-/-- **Continuous gerb representations**, a full subcategory of all gerb representations. For the
-limit gerb `E_F` of a number field `F` this is the category `Rep(E_F)` of Iakovenko's tensor
-equivalence `Isoc_F ≅ Rep(E_F)` (*Representations of the Kottwitz gerbes*, Proposition 5.2). Objects
+/-- **Continuous gerb representations**, a full subcategory of all gerb representations. Objects
 are finite-dimensional, since `GerbRep` includes this condition. The grading by the characters of
-the band is a part of the object. -/
+the band is a part of the object. For the limit extension `E_F` of a number field (Kaletha–Taïbi,
+*Global rigid inner forms vs isocrystals*, §3.9) this is a model for the representations of the
+limit Kottwitz gerbe. -/
 -- An abbreviation, so that instances of full subcategories are found, also the abelian structure.
 abbrev ContinuousGerbRep := (GerbRep.isContinuous.{f, k, x, e, v} S rho).FullSubcategory
 
