@@ -90,10 +90,10 @@ theorem tsum_kernel_rootIdealGroup {t : m → Kˣ} (S : Finset (m × m))
   have hB (c : K) : transvectionUnit hpl.ne c ∈ upperTriangularGroup m K :=
     transvectionUnit_mem_upperTriangularGroup hpl c
   refine tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer
-    (V := rootIdealGroup K ((S : Set (m × m)) \ {p})) (s := transvectionHom hpl.ne)
+    (V := rootIdealGroup K ((S : Set (m × m)) \ {p})) (s := transvectionUnit hpl.ne)
     (Q₀ := O.toSubring.toAddSubgroup) (φ := fun c ↦ (1 - ((t p.1)⁻¹ * t p.2 : Kˣ)) * c)
-    ?_ ?_ ?_ ?_ ?_ (fun f hf hf' ↦ O.tsum_quotient_out_eq_ennAbs_mul ha hf hf') ?_ <;>
-    simp only [transvectionHom_apply, toAdd_ofAdd]
+    ?_ (fun c d ↦ ⟨1, one_mem _, by rw [transvectionUnit_add, mul_one]⟩) ?_ ?_ ?_ ?_
+    (fun f hf hf' ↦ O.tsum_quotient_out_eq_ennAbs_mul ha hf hf') ?_
   · exact fun c ↦ hκ _ (transvectionUnit_mem_rootIdealGroup hpl hpS c)
   · exact fun g ↦ mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul hpl hpS hS
   · exact fun c ↦ upperTriangularGroup_le_normalizer_rootIdealGroup (hB c)
