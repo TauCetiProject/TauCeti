@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import TauCeti.Analysis.Analytic.Order
-import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
 
 /-!

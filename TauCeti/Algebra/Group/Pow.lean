@@ -16,6 +16,7 @@ import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.Nat.Carry
 import TauCeti.Data.Nat.Periodic.Basic
 
@@ -54,6 +55,9 @@ import TauCeti.Data.Nat.Periodic.Basic
   integer power of the right factor pulls the inverse power of the left factor outside.
 * `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
   `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
+* `TauCeti.zpow_neg_eq_zpow_of_zpow_add_eq_one` and
+  `TauCeti.neg_zsmul_eq_zsmul_of_add_zsmul_eq_zero`: in a division monoid, if `a ^ (m + k) = 1`,
+  then `a ^ (-m) = a ^ k`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -249,6 +253,20 @@ with `s : ℕ` is `s` times `(-a) • x`. -/]
 theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
     x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
+
+/-- In a division monoid, if `a ^ (m + k) = 1`, then `a ^ (-m) = a ^ k`. -/
+@[to_additive neg_zsmul_eq_zsmul_of_add_zsmul_eq_zero
+/-- In a subtraction monoid, if `(m + k) • a = 0`, then `(-m) • a = k • a`. -/]
+theorem zpow_neg_eq_zpow_of_zpow_add_eq_one {M : Type*} [DivisionMonoid M] {a : M} {m k : ℤ}
+    (h : a ^ (m + k) = 1) : a ^ (-m) = a ^ k := by
+  obtain hmk | hmk := eq_or_ne (m + k) 0
+  · congr 1
+    omega
+  obtain ⟨u, rfl⟩ := (isUnit_zpow_iff hmk).1 (h ▸ isUnit_one)
+  have hu : u ^ (m + k) = 1 := Units.ext (by simpa using h)
+  have hmk' : u ^ (-m) = u ^ k := by
+    rw [← mul_one (u ^ (-m)), ← hu, ← zpow_add, neg_add_cancel_left]
+  simpa using congrArg Units.val hmk'
 
 /-- If `s * r * s⁻¹ = r ^ k`, then
 `(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`. -/

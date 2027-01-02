@@ -198,11 +198,6 @@ theorem anisotropic_binaryQuadraticForm_iff {a b : ZMod 2} :
   rw [anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero, Algebra.trace_self_apply,
     mul_ne_zero_iff, ZMod.ne_zero_iff_eq_one, ZMod.ne_zero_iff_eq_one]
 
-/-- Over `ZMod 2`, the binary quadratic form `binaryQuadraticForm (ZMod 2) 1 1`
-(`x 0 ^ 2 + x 0 * x 1 + x 1 ^ 2`) is anisotropic. -/
-theorem anisotropic_binaryQuadraticForm_one : (binaryQuadraticForm (ZMod 2) 1 1).Anisotropic :=
-  anisotropic_binaryQuadraticForm_iff.mpr ⟨rfl, rfl⟩
-
 /-- On `binaryQuadraticForm (ZMod 2) a b`, the Gauss sum equals `(-1) ^ (a * b).val * 2`. -/
 @[simp]
 theorem gaussSum_binaryQuadraticForm (a b : ZMod 2) :

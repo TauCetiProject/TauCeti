@@ -8,8 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import TauCeti.Algebra.Group.Units.Subgroup
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Data.Int.LinearCongruence
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Units.Basic
@@ -739,7 +739,7 @@ theorem map_cyclotomicUnits_eq_closure_cyclotomicRatio [CharZero K]
   rintro _ ⟨u, hu, rfl⟩
   obtain ⟨g, hg, y, hy, hgy⟩ :=
     Subgroup.mem_sup.1 ((cyclotomicNumbers_eq_closure_sup_closure hζ).le hu)
-  obtain ⟨n, hn⟩ := exists_val_eq_zpow_of_mem_closure hy
+  obtain ⟨n, hn⟩ := mem_closure_val_eq_iff_exists_val_eq_zpow.1 hy
   obtain ⟨w, -, rfl⟩ := hle hg
   -- The factor `y` is the value of the integral unit `w⁻¹ * u`, a power of `1 - ζ`; so `y = 1`.
   have hyw : y = Units.map (algebraMap (𝓞 K) K).toMonoidHom (w⁻¹ * u) := by
@@ -832,7 +832,7 @@ theorem map_realCyclotomicUnits_eq_closure [NumberField K] (hζ : IsPrimitiveRoo
   rw [map_cyclotomicUnits_eq_closure_smoothedCyclotomicUnit hζ, hsplit,
     Subgroup.closure_union] at hx
   obtain ⟨g, hg, y, hy, hgy⟩ := Subgroup.mem_sup.1 hx
-  obtain ⟨k, hk⟩ := exists_val_eq_zpow_of_mem_closure hy
+  obtain ⟨k, hk⟩ := mem_closure_val_eq_iff_exists_val_eq_zpow.1 hy
   obtain ⟨v', -, rfl⟩ := hle hg
   -- The power `ζ ^ k` is a quotient of two real units, hence real.
   have hreal : ζ ^ k ∈ maximalRealSubfield K := by

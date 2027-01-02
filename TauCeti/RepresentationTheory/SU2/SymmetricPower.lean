@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.SU2.Basic
-import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!

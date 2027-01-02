@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Algebra.Ring.Defs
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Group.Coprime
@@ -18,7 +19,9 @@ In a reduced commutative monoid with zero, powers can be cancelled from annihila
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
 `0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. For `t ≠ 0`, an integer `p` and a natural
+`n`, `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`, `a ^ i * a⁻¹ ^ (n - i) = a ^ (2 * i - n)` for
+`a ≠ 0` and `i ≤ n`, `a / b * (b / c) = a / c` whenever `b = 0` forces `a = 0` or `c = 0`, and
+`a⁻¹ ≠ 0 ∧ a⁻¹ = b` is equivalent to `a * b = 1`. For `t ≠ 0`, an integer `p` and a natural
 number `n`, the power of `t` with exponent `n p - n (n - 1)` is `t⁻¹ ^ (n (n - 1)) * (t ^ p) ^ n`,
 and this product satisfies a recurrence in `n` that also holds for `t = 0`. In a `MulZeroClass`, two
 products with an `if _ then _ else 0` factor agree when the conditions are equivalent and the
@@ -49,6 +52,12 @@ can be dropped when they hold as soon as the product is nonzero.
   `n ≠ 0`.
 * `TauCeti.inv_pow_mul_zpow_pow_succ`: in a group with zero, the product
   `t⁻¹ ^ (n * (n - 1)) * (t ^ p) ^ n` changes by the factor `t ^ (p - 2 * n)` from `n` to `n + 1`.
+* `TauCeti.pow_mul_inv_pow_eq_zpow₀`: in a group with zero, `a ^ i * a⁻¹ ^ (n - i) =`
+  `a ^ (2 * i - n)` for `a ≠ 0` and `i ≤ n`.
+* `TauCeti.div_mul_div_cancel_of_imp`: in a group with zero, `a / b * (b / c) = a / c` when
+  `b = 0` forces `a = 0` or `c = 0`.
+* `TauCeti.inv_ne_zero_and_inv_eq_iff_mul_eq_one`: in a group with zero, `a⁻¹` is a nonzero `b`
+  exactly when `a * b = 1`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
@@ -174,6 +183,29 @@ theorem inv_pow_mul_zpow_pow_succ {G₀ : Type*} [GroupWithZero G₀] (t : G₀)
   · simp only [← zpow_natCast, inv_zpow', ← zpow_mul, ← zpow_add₀ ht]
     congr 1
     cases n <;> push_cast [Nat.add_sub_cancel] <;> ring
+
+/-- **A power of `a` times a power of `a⁻¹` is an integer power of `a`**: for `a ≠ 0` and `i ≤ n`,
+the exponents `i` and `n - i` combine to `i - (n - i) = 2 * i - n`. -/
+theorem pow_mul_inv_pow_eq_zpow₀ {G₀ : Type*} [GroupWithZero G₀] {a : G₀} (ha : a ≠ 0) {i n : ℕ}
+    (hi : i ≤ n) : a ^ i * a⁻¹ ^ (n - i) = a ^ (2 * (i : ℤ) - n) := by
+  have hexp : 2 * (i : ℤ) - n = (i : ℤ) - ((n - i : ℕ) : ℤ) := by omega
+  rw [hexp, zpow_sub₀ ha, zpow_natCast, zpow_natCast, inv_pow, div_eq_mul_inv]
+
+/-- `a / b * (b / c) = a / c`, also for `b = 0` provided `a = 0` or `c = 0` then. This is the
+degenerate-case companion of Mathlib's `div_mul_div_cancel₀`, as `div_mul_cancel_of_imp` is of
+`div_mul_cancel₀`. -/
+theorem div_mul_div_cancel_of_imp {G₀ : Type*} [GroupWithZero G₀] {a b c : G₀}
+    (h : b = 0 → a = 0 ∨ c = 0) : a / b * (b / c) = a / c := by
+  obtain rfl | hb := eq_or_ne b 0
+  · rcases h rfl with rfl | rfl <;> simp
+  · exact div_mul_div_cancel₀ hb
+
+/-- In a group with zero, `a⁻¹` is a nonzero element `b` exactly when `a * b = 1`; with the
+convention `0⁻¹ = 0`, the condition `a⁻¹ ≠ 0` rules out `a = 0`. -/
+theorem inv_ne_zero_and_inv_eq_iff_mul_eq_one {G₀ : Type*} [GroupWithZero G₀] {a b : G₀} :
+    a⁻¹ ≠ 0 ∧ a⁻¹ = b ↔ a * b = 1 :=
+  ⟨fun ⟨ha, hb⟩ ↦ hb ▸ mul_inv_cancel₀ (inv_eq_zero.not.1 ha), fun h ↦
+    ⟨inv_ne_zero (left_ne_zero_of_mul_eq_one h), inv_eq_of_mul_eq_one_right h⟩⟩
 
 /-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
 powers are equal. For example, two ring maps to a field agree on an element once they agree on two

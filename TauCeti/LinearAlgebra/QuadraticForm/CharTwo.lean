@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Nonsingular quadratic forms in characteristic two
@@ -110,6 +111,8 @@ structure that underpins the Arf invariant:
   two, `Q ⊥ Q` is hyperbolic when `Q` has nondegenerate polar form.
 * `TauCeti.not_anisotropic_binaryQuadraticForm_one_iff`: in characteristic two, `[1, a]` is
   isotropic if and only if `a = x ^ 2 + x` for some `x`.
+* `TauCeti.anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two`: over a commutative semiring
+  with two elements, `binaryQuadraticForm R 1 1` is anisotropic.
 * `QuadraticMap.finrank_ker_polarBilin_eq_mod_two_of_le_one`: for a finite-dimensional quadratic
   form in characteristic two with polar kernel of dimension at most one, that dimension equals
   the ambient parity, by `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`.
@@ -351,6 +354,21 @@ end CommRing
 theorem not_anisotropic_binaryQuadraticForm_one_iff {K : Type u} [Field K] [CharP K 2] (a : K) :
     ¬(binaryQuadraticForm K 1 a).Anisotropic ↔ ∃ x, x ^ 2 + x = a := by
   simp [anisotropic_binaryQuadraticForm_one_iff, ← CharTwo.sub_eq_add, sub_eq_zero]
+
+/-- Over a commutative semiring with two elements (in particular the field of two elements),
+the binary quadratic form `binaryQuadraticForm R 1 1` (`x₀² + x₀ x₁ + x₁²`) is anisotropic. -/
+theorem anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two {R : Type u} [CommSemiring R]
+    (hR : Nat.card R = 2) : (binaryQuadraticForm R 1 1).Anisotropic := by
+  obtain ⟨a, b, hab, -⟩ := Nat.card_eq_two_iff.1 hR
+  have : Nontrivial R := ⟨a, b, hab⟩
+  have htwo := (natCard_eq_two_iff_forall_eq_or_eq (zero_ne_one (α := R))).1 hR
+  intro x hx
+  simp only [binaryQuadraticForm_apply, one_mul] at hx
+  rcases htwo (x 0) with h0 | h0 <;> rcases htwo (x 1) with h1 | h1
+  · ext i; fin_cases i <;> assumption
+  · simp [h0, h1] at hx
+  · simp [h0, h1] at hx
+  · rcases htwo (1 + 1 : R) with h11 | h11 <;> simp [h0, h1, h11] at hx
 
 end TauCeti
 

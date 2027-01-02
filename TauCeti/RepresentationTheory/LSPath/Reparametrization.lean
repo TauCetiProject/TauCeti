@@ -10,7 +10,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Order.Group.MinMax
 
 /-!

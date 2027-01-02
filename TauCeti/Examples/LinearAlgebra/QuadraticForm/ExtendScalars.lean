@@ -31,7 +31,7 @@ namespace TauCeti
 
 /-- Over `𝔽₂`, the block `[1, 1]` is anisotropic. -/
 example : (binaryQuadraticForm (ZMod 2) 1 1).Anisotropic :=
-  anisotropic_binaryQuadraticForm_one
+  anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two (Nat.card_zmod 2)
 
 /-- Over `𝔽₂`, the block `[1, 1]` is nonsingular. -/
 example : (binaryQuadraticForm (ZMod 2) 1 1).polarBilin.Nondegenerate :=

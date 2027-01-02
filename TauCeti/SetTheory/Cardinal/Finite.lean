@@ -72,6 +72,8 @@ ring.
 
 * `TauCeti.natCard_fun_le`: `Nat.card (α → β) ≤ Nat.card β ^ Nat.card α` for arbitrary types,
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
+* `TauCeti.natCard_eq_two_iff_forall_eq_or_eq`: a type with two distinct elements `a ≠ b` has
+  cardinality two if and only if every element is `a` or `b`.
 * `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
   prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
 * `TauCeti.sum_natCard_and_of_existsUnique`: if only finitely many `a` satisfy `P a`, sorting them
@@ -436,6 +438,19 @@ theorem eq_or_eq_of_card_le_two {K : Type*} [Finite K] (hK : Nat.card K ≤ 2)
   omega
 
 end Finite
+
+namespace TauCeti
+
+/-- A type with two distinct elements `a ≠ b` has cardinality two if and only if every element is
+`a` or `b`. -/
+theorem natCard_eq_two_iff_forall_eq_or_eq {α : Type*} {a b : α} (hab : a ≠ b) :
+    Nat.card α = 2 ↔ ∀ d : α, d = a ∨ d = b := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    (Nat.card_eq_two_iff' a).2 ⟨b, hab.symm, fun y hy ↦ (h y).resolve_left hy⟩⟩
+  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
+  exact Finite.eq_or_eq_of_card_le_two h.le hab
+
+end TauCeti
 
 namespace Fintype
 

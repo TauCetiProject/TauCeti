@@ -50,7 +50,7 @@ example : (binaryQuadraticForm (ZMod 2) 1 1).polarBilin.Nondegenerate := by
 example : ¬(binaryQuadraticForm (ZMod 2) 1 1).Equivalent (binaryQuadraticForm (ZMod 2) 0 0) := by
   rw [equivalent_binaryQuadraticForm_zero_iff_not_anisotropic (by simp)
     (nondegenerate_polarBilin_binaryQuadraticForm 1 1), not_not]
-  exact anisotropic_binaryQuadraticForm_one
+  exact anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two (Nat.card_zmod 2)
 
 /-- Over `𝔽₂`, the plane `[1, 0]` vanishes at `(0, 1)`, so it is isometric to the hyperbolic plane
 `[0, 0]`. -/
