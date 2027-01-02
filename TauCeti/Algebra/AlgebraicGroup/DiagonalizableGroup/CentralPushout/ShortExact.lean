@@ -9,7 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
@@ -31,8 +32,8 @@ let `p : Y → X` be a surjective homomorphism of abelian groups with kernel `Z`
 1 → G → (G × D(Y)) / D(X) → D(Z) → 1.
 ```
 
-So it is smooth if `G` and `D(Z)` are. Over a field, it is of finite type if `G` is and `Y` is
-finitely generated, and it is reductive if `G` and `D(Z)` are. This applies to the quotient
+So it is smooth if `G` and `D(Z)` are, and of finite type if `G` is and `Y` is finitely generated.
+Over a field, it is reductive if `G` and `D(Z)` are. This applies to the quotient
 `(G × 𝔾ₘ) / μ₂` used by Buzzard and Gee to define the C-group.
 
 ## Main results
@@ -73,23 +74,17 @@ variable {k : Type u} [CommRing k] {H : Type u} {Y X Z : Type} [CommRing H] [Hop
   {ε : H →ₐc[k] MonoidAlgebra k X} {p : Y →* X} {j : Z →* Y}
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
 
-private theorem flat_quotient_kerOfSurjective {A : Type u} [CommRing A] [HopfAlgebra k A]
-    (f : A →ₐc[k] H) (hf : Function.Surjective f) :
-    Module.Flat k (A ⧸ (HopfIdeal.kerOfSurjective f hf).toIdeal) := by
-  rw [HopfIdeal.kerOfSurjective_toIdeal]
-  exact .of_linearEquiv
-    (Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[k] H)) hf).toLinearEquiv
-
-private theorem kernelHopfIdeal_toDiagonalizable (hj : p.comp j = 1) (hjp : p.ker ≤ j.range) :
-    CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom (toDiagonalizable hε hp hj)) =
-      HopfIdeal.kerOfSurjective (inl hε hp) (inl_surjective hε hp) := by
+private theorem kerOfSurjective_inl (hj : p.comp j = 1) (hjp : p.ker ≤ j.range) :
+    HopfIdeal.kerOfSurjective (inl hε hp) (inl_surjective hε hp) =
+      CommHopfAlgCat.kernelHopfIdeal
+        (_root_.CommHopfAlgCat.ofHom (toDiagonalizable hε hp hj)) := by
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
   rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range,
     range_mapDomain_inl (j := j) hε hp hj hjp,
     CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor]
-  -- Both sides are the kernel of `BialgHom.mapDomain (toDiagonalizable hε hp _)`. On the left its
-  -- domain is the object of the functor of points, which is only definitionally equal to the type
-  -- of points, so the kernels cannot be matched by rewriting.
+  -- Both sides are the kernel of `BialgHom.mapDomain (toDiagonalizable hε hp _)`. On the right
+  -- its domain is the object of the functor of points, which is only definitionally equal to the
+  -- type of points, so the kernels cannot be matched by rewriting.
   rfl
 
 /-- **The quotient `(G × D(Y)) / D(X)` is an extension of `D(Z)` by `G`**, if `Z → Y → X` is a short
@@ -102,9 +97,9 @@ theorem isShortExact_toDiagonalizable_inl (hj : Function.Injective j) (hjp : j.r
   faithfullyFlat := by
     have hpj : p.comp j = 1 := (MonoidHom.range_le_ker_iff _ _).mp hjp.le
     have : Module.Flat k (centralPushout hε hp ⧸ (CommHopfAlgCat.kernelHopfIdeal
-        (_root_.CommHopfAlgCat.ofHom (toDiagonalizable hε hp hpj))).toIdeal) := by
-      rw [kernelHopfIdeal_toDiagonalizable hε hp hpj hjp.ge]
-      exact flat_quotient_kerOfSurjective _ _
+        (_root_.CommHopfAlgCat.ofHom (toDiagonalizable hε hp hpj))).toIdeal) :=
+      .of_linearEquiv (HopfIdeal.kerLiftBialgEquivOfEq _ (inl_surjective hε hp)
+        (kerOfSurjective_inl hε hp hpj hjp.ge)).toLinearEquiv
     -- The homomorphism to `D(Z)` lifts along the faithfully flat homomorphism `D(Y) → D(Z)`.
     have hY := MonoidAlgebra.faithfullyFlat_mapDomainRingHom_of_injective k j hj
     let := (MonoidAlgebra.mapDomainRingHom k j).toAlgebra
@@ -120,7 +115,7 @@ theorem isShortExact_toDiagonalizable_inl (hj : Function.Injective j) (hjp : j.r
     simpa using ha
   surjective := inl_surjective hε hp
   ker_eq := by
-    rw [kernelHopfIdeal_toDiagonalizable hε hp _ hjp.ge]
+    rw [← kerOfSurjective_inl hε hp _ hjp.ge]
     exact (HopfIdeal.kerOfSurjective_toIdeal _ _).symm
 
 /-- **If `G` and `D(Z) = D(Y) / D(X)` are smooth, then so is `(G × D(Y)) / D(X)`**, over every
@@ -130,21 +125,35 @@ theorem smooth_of_range_eq_ker [Algebra.Smooth k H] [Algebra.Smooth k (MonoidAlg
     Algebra.Smooth k (centralPushout hε hp) :=
   (isShortExact_toDiagonalizable_inl hε hp hj hjp).algebraSmooth
 
+/-- If `G` is of finite type and `Y` is finitely generated, then `(G × D(Y)) / D(X)` is of finite
+type. -/
+instance finiteType [Algebra.FiniteType k H] [IsMulFG Y] :
+    Algebra.FiniteType k (centralPushout hε hp) := by
+  have h := isShortExact_toDiagonalizable_inl hε hp p.ker.subtype_injective p.ker.range_subtype
+  have hj : p.comp p.ker.subtype = 1 := (MonoidHom.range_le_ker_iff _ _).mp p.ker.range_subtype.le
+  let φ : _root_.CommHopfAlgCat.of k (MonoidAlgebra k p.ker) ⟶ centralPushout hε hp :=
+    _root_.CommHopfAlgCat.ofHom (toDiagonalizable hε hp hj)
+  have : Algebra.FiniteType k (centralPushout hε hp ⧸ (CommHopfAlgCat.kernelHopfIdeal φ).toIdeal) :=
+    .equiv ‹_› (HopfIdeal.kerLiftBialgEquivOfEq _ (inl_surjective hε hp)
+      (kerOfSurjective_inl hε hp hj p.ker.range_subtype.ge)).toAlgEquiv.symm
+  let := φ.hom.toAlgHom.toAlgebra
+  have : Module.FaithfullyFlat (MonoidAlgebra k p.ker) (centralPushout hε hp) := h.faithfullyFlat
+  -- Over the quotient itself, the homomorphism to `D(Z)` becomes a projection with fibre `G`.
+  have : Algebra.FiniteType (centralPushout hε hp)
+      (centralPushout hε hp ⊗[MonoidAlgebra k p.ker] centralPushout hε hp) :=
+    .equiv inferInstance (CommHopfAlgCat.kernelPairTensorEquiv φ).symm
+  have : Algebra.FiniteType (MonoidAlgebra k p.ker) (centralPushout hε hp) :=
+    .of_finiteType_tensorProduct_of_faithfullyFlat (centralPushout hε hp)
+  have : IsScalarTower k (MonoidAlgebra k p.ker) (centralPushout hε hp) :=
+    .of_algebraMap_eq fun a ↦ (φ.hom.toAlgHom.commutes a).symm
+  exact .trans (inferInstance : Algebra.FiniteType k (MonoidAlgebra k p.ker)) ‹_›
+
 end CommRing
 
 variable {k : Type u} [Field k] {H : Type u} {Y X Z : Type} [CommRing H] [HopfAlgebra k H]
   [CommGroup X] [CommGroup Y] [CommGroup Z]
   {ε : H →ₐc[k] MonoidAlgebra k X} {p : Y →* X} {j : Z →* Y}
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
-
-/-- If `G` is of finite type and `Y` is finitely generated, then `(G × D(Y)) / D(X)` is of finite
-type. -/
-instance finiteType [Algebra.FiniteType k H] [IsMulFG Y] :
-    Algebra.FiniteType k (centralPushout hε hp) :=
-  have : Algebra.FiniteType k (H ⊗[k] MonoidAlgebra k Y) :=
-    .trans ‹_› (.baseChange H)
-  CommHopfAlgCat.finiteType_of_injective (K := .of k (H ⊗[k] MonoidAlgebra k Y))
-    (_root_.CommHopfAlgCat.ofHom (ι hε hp)) (ι_injective hε hp)
 
 /-- In characteristic zero, `(G × D(Y)) / D(X)` is smooth if `G` is of finite type and `Y` is
 finitely generated. -/

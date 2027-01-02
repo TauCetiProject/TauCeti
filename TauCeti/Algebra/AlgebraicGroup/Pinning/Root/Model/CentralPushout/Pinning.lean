@@ -55,7 +55,11 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+
+section CommRing
+
+variable {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)]
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {r : ℕ} {P : RootDatum ι X Y}
   {b : P.Base} {p : Pinning k H r} (N : p.torus.RootModel p.borel b.flip) {μ : X}
   {ε : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
@@ -79,7 +83,12 @@ theorem pushoutSimpleRootVector_def (i : (b.extendCoroot _ d hd).flip.support) :
   (rfl)
 
 /-- The vector of a simple root is in the root space of that root. -/
-theorem pushoutSimpleRootVector_mem (i : (b.extendCoroot _ d hd).flip.support) :
+theorem pushoutSimpleRootVector_mem
+    [Module.Finite k (Bialgebra.CotangentSpace k
+      (centralPushout hε (toMultiplicativeZMod_surjective 2)))]
+    [Module.Projective k (Bialgebra.CotangentSpace k
+      (centralPushout hε (toMultiplicativeZMod_surjective 2)))]
+    (i : (b.extendCoroot _ d hd).flip.support) :
     N.pushoutSimpleRootVector hε hd i ∈
       Derivation.adjointWeightSpace (N.pushoutTorusMap hμ hε)
         (.ofAdd (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i))) := by
@@ -96,7 +105,15 @@ theorem pushoutSimpleRootVector_ne_zero (i : (b.extendCoroot _ d hd).flip.suppor
     (toMultiplicativeZMod_surjective 2)).dualCotangentMap_injective_of_surjective
       (CentralPushout.inl_surjective hε _))).mpr (N.simpleRootVector_ne_zero _)
 
-variable [Finite ι] [CharZero k]
+end CommRing
+
+variable [Finite ι] {k : Type u} [Field k] [CharZero k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {r : ℕ} {P : RootDatum ι X Y}
+  {b : P.Base} {p : Pinning k H r} (N : p.torus.RootModel p.borel b.flip) {μ : X}
+  {ε : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
+  (hμ : (N.cocharacter μ).restrictToRootsOfUnityGroup 2 = ε)
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom))
+  {d : ι → ℤ} (hd : ∀ i, 2 * d i = P.toLinearMap μ (P.coroot i))
 
 /-- **The pinning of `E = (G' × 𝔾ₘ) / μ₂`** given by the pinning of `G'`. Its torus is
 `(T × 𝔾ₘ) / μ₂`, and its simple root vectors are those of `G'`. -/

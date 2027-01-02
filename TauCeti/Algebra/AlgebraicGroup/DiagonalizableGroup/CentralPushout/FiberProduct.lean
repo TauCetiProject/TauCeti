@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Diagonalizable subgroups of the central pushout
@@ -74,11 +75,11 @@ variable {R H M Y X L : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Modu
   (hq : (MonoidAlgebra.mapDomainBialgHom R q).comp π = ε)
   {l : L →* M × Y} (hl : Function.Injective l) (hlr : ∀ z : M × Y, q z.1 = p z.2 → z ∈ l.range)
 
-/-- The coordinate map of `D(M) × D(Y) → (G × D(Y)) / D(X)`, `(s, t) ↦ [(π s, t)]`. -/
+/-- The coordinate map of `D(M) × D(Y) → (G × D(Y)) / D(X)`, `(s, t) ↦ [(π s, t)]`. It is the
+homomorphism `(s, t) ↦ [(π s, (t⁻¹)⁻¹)]`. -/
 private noncomputable def prodMap : centralPushout hε hp →ₐc[R] MonoidAlgebra R (M × Y) :=
-  ((Bialgebra.mulBialgHom R _).comp (Bialgebra.TensorProduct.map
-    ((MonoidAlgebra.mapDomainBialgHom R (.inl M Y)).comp π)
-    (MonoidAlgebra.mapDomainBialgHom R (.inr M Y)))).comp (ι hε hp)
+  (antidiagonal ((MonoidAlgebra.mapDomainBialgHom R (.inl M Y)).comp π) (MonoidHom.inr M Y)⁻¹).comp
+    (ι hε hp)
 
 private theorem prodMap_ofWeight (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
     prodMap hε hp π (ofWeight hε hp y h) =
@@ -89,33 +90,19 @@ include hq hlr in
 private theorem prodMap_mem_range (z : centralPushout hε hp) :
     prodMap hε hp π z ∈
       (MonoidAlgebra.mapDomainBialgHom R l : MonoidAlgebra R L →ₐ[R] _).range := by
-  suffices h : (⊤ : Submodule R (centralPushout hε hp)) ≤
-      (MonoidAlgebra.mapDomainBialgHom R l : MonoidAlgebra R L →ₐ[R] _).range.toSubmodule.comap
-        (prodMap hε hp π).toAlgHom.toLinearMap from h (Submodule.mem_top (x := z))
-  rw [← iSup_range_ofWeight hε hp, iSup_le_iff]
-  rintro y _ ⟨⟨h, hh⟩, rfl⟩
-  -- The restriction of `h` to `D(M)` is a combination of characters `m` with `q m = p y`.
-  have hπh : π h ∈ ⨆ m ∈ q ⁻¹' {p y}, weightSpace (MonoidAlgebra R M) (.id R _) m := by
-    rw [← weightSpace_mapDomainBialgHom_comp, ← BialgHom.toCoalgHom_apply]
-    exact coalgHom_apply_mem_weightSpace π.toCoalgHom
-      (by rw [← hq, BialgHom.comp_toCoalgHom, CoalgHom.comp_id]) hh
-  rw [Submodule.mem_comap]
-  refine (prodMap_ofWeight hε hp π y ⟨h, hh⟩).symm ▸ ?_
-  dsimp only
-  generalize π h = a at hπh
-  induction hπh using Submodule.iSup_induction' with
-  | zero => simp
-  | add a b _ _ ha hb => rw [map_add, add_mul]; exact add_mem ha hb
-  | mem m a ha =>
-    by_cases hm : m ∈ q ⁻¹' {p y}
-    · rw [iSup_pos hm] at ha
-      obtain ⟨n, hn⟩ := hlr (m, y) hm
-      have ha' := map_eq_counit_smul_single_of_mem_weightSpace _ ha
-      rw [CoalgHom.id_apply] at ha'
-      rw [ha']
-      exact ⟨Coalgebra.counit (R := R) a • MonoidAlgebra.single n 1, by simp [hn]⟩
-    · rw [iSup_neg hm, Submodule.mem_bot] at ha
-      simp [ha]
+  have hqp : (q.coprod p⁻¹).comp (MonoidHom.inr M Y)⁻¹ = p := MonoidHom.ext fun y ↦ by simp
+  -- The image of `D(X)` in `D(M) × D(Y)` acts trivially on `(G × D(Y)) / D(X)`.
+  have hz : prodMap hε hp π z ∈ weightSpace (MonoidAlgebra R (M × Y))
+      (MonoidAlgebra.mapDomainBialgHom R (q.coprod p⁻¹)).toCoalgHom 1 :=
+    coalgHom_apply_mem_weightSpace (antidiagonal _ _).toCoalgHom
+      (by rw [← BialgHom.comp_toCoalgHom, mapDomainBialgHom_comp_antidiagonal, hqp,
+        ← BialgHom.comp_assoc, ← MonoidAlgebra.mapDomainBialgHom_comp, MonoidHom.coprod_comp_inl,
+        hq])
+      ((mem_range_ι_iff hε hp).mp ⟨z, rfl⟩)
+  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.mem_supported] at hz
+  obtain ⟨a, ha⟩ := (MonoidAlgebra.mem_range_mapDomain_iff (f := l) _).mpr fun y hy ↦
+    hlr y (by simpa [mul_inv_eq_one] using hz hy)
+  exact ⟨a, (congrFun (MonoidAlgebra.coe_mapDomainBialgHom R l) a).trans ha⟩
 
 /-- **The homomorphism `D(L) → (G × D(Y)) / D(X)`** given by a homomorphism `π : D(M) → G` that
 extends `D(X) → G`. Here `L` is a subgroup of `M × Y` that contains the fibre product of `M` and `Y`
