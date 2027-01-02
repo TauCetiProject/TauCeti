@@ -433,6 +433,11 @@ theorem map_mulₗ {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigensheaf ι φ hφ hT a).
 
 end eigensheaf
 
+/-- On sections, the inclusion of the eigensheaf into `B` is `eigensheaf.coe`. -/
+theorem eigenSubmodule_ι_val_app (s : (eigensheaf ι φ hφ hT a).val.obj U) :
+    (eigenSubmodule ι φ hφ hT a).ι.val.app U s = eigensheaf.coe s :=
+  (rfl)
+
 variable (ι φ hφ hT) in
 /-- Equal eigenvalues have the same eigensheaf. -/
 def eigensheafCongr (h : a = b) : eigensheaf ι φ hφ hT a ≅ eigensheaf ι φ hφ hT b :=

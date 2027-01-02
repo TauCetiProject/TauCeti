@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.CohomologyPresheafSequence.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ScalarAction
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The long exact cohomology sequence of sheaves of `R`-modules
@@ -79,13 +80,12 @@ def cohomologyZeroLinearEquivKer (X : C) :
   -- statements about `S.map Γ` are statements about the maps on sections
   let Γ := sheafToPresheaf J (ModuleCat.{v} R) ⋙
     (evaluation Cᵒᵖ (ModuleCat.{v} R)).obj (Opposite.op X)
-  have hΓ : IsLimit (KernelFork.ofι (S.map Γ).f (S.map Γ).zero) :=
-    KernelFork.isLimitMapConeEquiv _ Γ (isLimitOfPreserves Γ hS)
+  have hΓ : IsLimit (KernelFork.ofι (S.map Γ).f (S.map Γ).zero) := KernelFork.mapIsLimit _ hS Γ
+  have hex : Function.Exact (S.f.hom.app (Opposite.op X)).hom (S.g.hom.app (Opposite.op X)).hom :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
+      (ShortComplex.exact_of_f_is_kernel _ hΓ)
   Sheaf.cohomologyZeroSectionsLinearEquiv S.X₁ X ≪≫ₗ
-    LinearEquiv.ofInjective (S.f.hom.app (Opposite.op X)).hom
-      ((ModuleCat.mono_iff_injective _).mp (mono_of_isLimit_fork hΓ)) ≪≫ₗ
-    LinearEquiv.ofEq _ _ ((ShortComplex.moduleCat_exact_iff_range_eq_ker _).mp
-      (ShortComplex.exact_of_f_is_kernel _ hΓ))
+    hex.linearEquivOfInjective ((ModuleCat.mono_iff_injective _).mp (mono_of_isLimit_fork hΓ))
 
 /-- `cohomologyZeroLinearEquivKer` sends a class to the image in `F₂(X)` of the corresponding
 section of `F₁`. -/
@@ -93,8 +93,9 @@ section of `F₁`. -/
 theorem coe_cohomologyZeroLinearEquivKer_apply (X : C)
     (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 0 X) :
     (cohomologyZeroLinearEquivKer hS X x : S.X₂.obj.obj (Opposite.op X)) =
-      S.f.hom.app (Opposite.op X) (Sheaf.cohomologyZeroSectionsLinearEquiv S.X₁ X x) :=
-  (rfl)
+      S.f.hom.app (Opposite.op X) (Sheaf.cohomologyZeroSectionsLinearEquiv S.X₁ X x) := by
+  rw [cohomologyZeroLinearEquivKer, LinearEquiv.trans_apply]
+  exact Function.Exact.coe_linearEquivOfInjective_apply _ _ _
 
 /-- The identification of `H⁰(X, F₁)` with a kernel is natural in the sequence
 `F₁ ⟶ F₂ ⟶ F₃`. -/
@@ -208,16 +209,15 @@ theorem sectionClass_apply (X : C) (s : S.X₃.obj.obj (Opposite.op X)) :
 /-- A section of `F₃` over `X` has class zero exactly when it lifts to a section of `F₂`. -/
 theorem ker_sectionClass (X : C) :
     LinearMap.ker (sectionClass hS X) =
-      LinearMap.range (S.g.hom.app (Opposite.op X)).hom := by
-  ext s
-  rw [LinearMap.mem_ker, sectionClass_apply,
-    exact_cohomologyMapLinear_cohomologyδLinear hS 0 1 rfl X, LinearMap.mem_range]
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨Sheaf.cohomologyZeroSectionsLinearEquiv S.X₂ X y, ?_⟩,
-    fun ⟨t, ht⟩ ↦ ⟨(Sheaf.cohomologyZeroSectionsLinearEquiv S.X₂ X).symm t, ?_⟩⟩
-  · exact (Sheaf.cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear S.g X y).symm.trans
-      ((LinearEquiv.eq_symm_apply _).mp hy)
-  · exact (Sheaf.cohomologyMapLinear_cohomologyZeroSectionsLinearEquiv_symm S.g X t).trans
-      (congrArg _ ht)
+      LinearMap.range (S.g.hom.app (Opposite.op X)).hom :=
+  -- this is the exactness at `H⁰(X, F₃)`, with the groups in degree zero replaced by sections
+  (Function.Exact.of_ladder_linearEquiv_of_exact
+    (e₁ := Sheaf.cohomologyZeroSectionsLinearEquiv S.X₂ X)
+    (e₂ := Sheaf.cohomologyZeroSectionsLinearEquiv S.X₃ X) (e₃ := LinearEquiv.refl R _)
+    (LinearMap.ext fun y ↦
+      (Sheaf.cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear S.g X y).symm)
+    (LinearMap.ext fun y ↦ by simp [sectionClass_apply])
+    (exact_cohomologyMapLinear_cohomologyδLinear hS 0 1 rfl X)).linearMap_ker_eq
 
 /-- The classes of sections of `F₃` are the classes in `H¹(X, F₁)` that vanish in `H¹(X, F₂)`. -/
 theorem range_sectionClass (X : C) :
@@ -259,7 +259,8 @@ theorem quotRangeLinearEquivCohomologyOne_mk (X : C)
     (h : Subsingleton
       (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₂).H'.{w'} 1 X))
     (s : S.X₃.obj.obj (Opposite.op X)) :
-    quotRangeLinearEquivCohomologyOne hS X h (Submodule.Quotient.mk s) = sectionClass hS X s :=
-  (rfl)
+    quotRangeLinearEquivCohomologyOne hS X h (Submodule.Quotient.mk s) = sectionClass hS X s := by
+  rw [quotRangeLinearEquivCohomologyOne, Function.Exact.linearEquivOfSurjective_apply]
+  exact Submodule.liftQ_apply _ _ _
 
 end CategoryTheory.ShortComplex.ShortExact

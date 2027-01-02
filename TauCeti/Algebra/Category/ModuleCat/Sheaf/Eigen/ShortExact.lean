@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+public import TauCeti.CategoryTheory.Sites.CommRingCat
 
 import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 import TauCeti.CategoryTheory.Sites.LocallyBijective
@@ -59,12 +60,17 @@ namespace TauCeti
 
 universe u v₁ u₁
 
+-- Sheaves of commutative rings are sheaves of rings on any site. Without the priority, Mathlib's
+-- instances for limit-preserving functors are tried first and leave a universe constraint.
+attribute [local instance high]
+  CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat
+
 noncomputable section
 
 namespace SheafOfModules
 
 variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {A B : Sheaf J CommRingCat.{u}}
+  {A B : Sheaf J CommRingCat.{u}}
 
 section
 
@@ -73,7 +79,7 @@ variable (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {T : C} (hT : IsTe
 /-- The endomorphism `a φ` of `B`, for a global section `a` of `A`: it is `A`-linear because `φ`
 fixes the image of `A`. For a unit `c` of the global sections, the eigensheaf of `φ` for `c` is the
 sheaf of fixed sections of `c⁻¹ φ`. -/
-def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit ι where
+def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit.{u} ι where
   val := PresheafOfModules.homMk
     { app U := AddCommGrpCat.ofHom ((AddMonoidHom.mulLeft
         (ι.hom.app U (A.obj.map (hT.from U.unop).op a))).comp (φ.hom.app U).hom.toAddMonoidHom)
@@ -113,14 +119,14 @@ theorem scaledEnd_inv_val_app_eq_self_iff (c : (A.obj.obj (op T))ˣ) {U : Cᵒ�
 
 /-- On sections, `scaledEnd ι φ hφ hT a - 𝟙` is `s ↦ a * φ s - s`. -/
 theorem scaledEnd_sub_id_val_app (a : A.obj.obj (op T)) {U : Cᵒᵖ} (s : B.obj.obj U) :
-    (scaledEnd ι φ hφ hT a - 𝟙 (restrictedUnit ι)).val.app U s =
+    (scaledEnd ι φ hφ hT a - 𝟙 (restrictedUnit.{u} ι)).val.app U s =
       ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s - s :=
   (rfl)
 
 /-- The sections on which `c⁻¹ φ - 1` vanishes are the eigensections of `φ` for `c`. -/
 theorem scaledEnd_sub_id_val_app_eq_zero_iff (c : (A.obj.obj (op T))ˣ) {U : Cᵒᵖ}
     (s : B.obj.obj U) :
-    (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 (restrictedUnit ι)).val.app U s = 0 ↔
+    (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 (restrictedUnit.{u} ι)).val.app U s = 0 ↔
       IsEigensection ι φ hT (c : A.obj.obj (op T)) s := by
   rw [← scaledEnd_inv_val_app_eq_self_iff ι φ hφ hT c s, scaledEnd_sub_id_val_app,
     scaledEnd_val_app]
@@ -130,7 +136,7 @@ theorem scaledEnd_sub_id_val_app_eq_zero_iff (c : (A.obj.obj (op T))ˣ) {U : C�
 
 /-- The endomorphism `c⁻¹ φ - 1` vanishes on the eigensheaf for `c`. -/
 theorem eigenSubmodule_ι_comp_scaledEnd_sub_id (c : (A.obj.obj (op T))ˣ) :
-    (eigenSubmodule ι φ hφ hT ↑c).ι ≫ (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 _) = 0 := by
+    (eigenSubmodule ι φ hφ hT ↑c).ι ≫ (scaledEnd.{u} ι φ hφ hT ↑c⁻¹ - 𝟙 _) = 0 := by
   ext U s
   -- a composite is evaluated on sections one morphism at a time, by definition
   exact (scaledEnd_sub_id_val_app_eq_zero_iff ι φ hφ hT c _).mpr
@@ -154,11 +160,11 @@ def isLimitEigensheafKernelFork (c : (A.obj.obj (op T))ˣ) :
         ((scaledEnd_sub_id_val_app_eq_zero_iff ι φ hφ hT c _).mp congr(($hg).val.app U s)),
       _root_.SheafOfModules.Submodule.lift_ι _ _ _⟩
 
-/-- The sequence `eigensheaf ⟶ B ⟶ B` is exact. -/
-theorem exact_eigensheafShortComplex [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [HasWeakSheafify J AddCommGrpCat.{u}] (c : (A.obj.obj (op T))ˣ) :
+/-- The sequence `eigensheaf ⟶ B ⟶ B` is exact. Its homology is assumed to exist, as it does if
+sheaves of `A`-modules form an abelian category. -/
+theorem exact_eigensheafShortComplex (c : (A.obj.obj (op T))ˣ)
+    [(eigensheafShortComplex ι φ hφ hT c).HasHomology] :
     (eigensheafShortComplex ι φ hφ hT c).Exact :=
-  have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{u}
   ShortComplex.exact_of_f_is_kernel _ (isLimitEigensheafKernelFork ι φ hφ hT c)
 
 variable {ι φ hφ hT} in
@@ -167,7 +173,7 @@ epimorphism. -/
 theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     [HasWeakSheafify J AddCommGrpCat.{u}] {c : (A.obj.obj (op T))ˣ}
     (hc : HasLocalEigenunits ι φ hT (c : A.obj.obj (op T)))
-    [Epi (scaledEnd ι φ hφ hT 1 - 𝟙 _)] : Epi (scaledEnd ι φ hφ hT ↑c⁻¹ - 𝟙 _) := by
+    [Epi (scaledEnd ι φ hφ hT 1 - 𝟙 _)] : Epi (scaledEnd.{u} ι φ hφ hT ↑c⁻¹ - 𝟙 _) := by
   refine (_root_.SheafOfModules.epi_iff_isLocallySurjective _).mpr
     ⟨fun {U} (t : B.obj.obj (op U)) ↦ ?_⟩
   obtain ⟨S, hS, h⟩ := hc.exists_sieve U
@@ -197,8 +203,10 @@ local eigenunits, then `0 ⟶ eigensheaf ⟶ B ⟶ B ⟶ 0` is exact, where the 
 theorem shortExact_eigensheafShortComplex [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     [HasWeakSheafify J AddCommGrpCat.{u}] {c : (A.obj.obj (op T))ˣ}
     (hc : HasLocalEigenunits ι φ hT (c : A.obj.obj (op T)))
-    [Epi (scaledEnd ι φ hφ hT 1 - 𝟙 _)] : (eigensheafShortComplex ι φ hφ hT c).ShortExact where
-  exact := exact_eigensheafShortComplex ι φ hφ hT c
+    [Epi (scaledEnd ι φ hφ hT 1 - 𝟙 _)] : (eigensheafShortComplex.{u} ι φ hφ hT c).ShortExact where
+  exact :=
+    have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{u}
+    exact_eigensheafShortComplex ι φ hφ hT c
   mono_f := inferInstanceAs (Mono (eigenSubmodule ι φ hφ hT ↑c).ι)
   epi_g := epi_scaledEnd_sub_id hc
 

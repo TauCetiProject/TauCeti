@@ -191,10 +191,9 @@ theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
   let Φ₀ : X.sheaf ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj X.sheaf := ⟨φ.hom.c⟩
   -- direct images commute with forgetting the ring structures, by definition
   let Φ : F ⟶ (TopCat.Sheaf.pushforward _ φ.hom.base).obj F := (sheafCompose _ G).map Φ₀
-  -- the morphism of presheaves underlying `Φ₀` is `φ.hom.c`
-  have : IsIso Φ₀ := (isIso_iff_of_reflects_iso Φ₀ (sheafToPresheaf _ _)).mp
-    (inferInstanceAs (IsIso φ.hom.c))
-  have : IsIso Φ := inferInstanceAs (IsIso ((sheafCompose _ G).map Φ₀))
+  -- on sections, `Φ` is `φ.hom.c`, by definition
+  have hΦ (U : Opens X) : Function.Surjective (Φ.hom.app (op U)) :=
+    (ConcreteCategory.bijective_of_isIso (φ.hom.c.app (op U))).surjective
   have hw : 𝟙 _ ≫ q.hom.base = φ.hom.base ≫ q.hom.base := congrArg PresheafedSpace.Hom.base w
   refine (_root_.SheafOfModules.toSheaf.{v} _).epi_of_epi_map ?_
   -- on the underlying abelian sheaf `q_* 𝒪_X`, the endomorphism is the one induced by `φ`
@@ -206,10 +205,10 @@ theorem epi_scaledEnd_one_sub_id_sheafMap [IsIso φ]
       (sheafMap_comp_pushforwardSheafEnd w) isTerminalTop 1 (U := U) s).trans ?_
     rw [map_one, map_one, one_mul, pushforwardSheafEnd_def]
     -- forgetting the ring structures does not change sections
-    have hΦ := TopCat.Sheaf.sheafCompose_map_pushforwardEnd hw G Φ₀
-    exact congrArg (· - s) (ConcreteCategory.congr_hom congr(($hΦ).hom.app U) s)
+    have hG := TopCat.Sheaf.sheafCompose_map_pushforwardEnd hw G Φ₀
+    exact congrArg (· - s) (ConcreteCategory.congr_hom congr(($hG).hom.app U) s)
   rw [h]
-  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hφ
+  exact TopCat.Sheaf.epi_pushforwardEnd_sub_id hq Φ hΦ hφ
 
 /-- **The short exact sequence of an eigensheaf on a quotient**: if `q : X ⟶ Z` is the quotient on
 points by an automorphism `φ` without non-wandering points, then for every invertible global

@@ -57,6 +57,11 @@ namespace TauCeti.SheafOfModules
 
 universe u v w t
 
+-- Sheaves of commutative rings are sheaves of rings on any site. Without the priority, Mathlib's
+-- instances for limit-preserving functors are tried first and leave a universe constraint.
+attribute [local instance high]
+  CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat
+
 noncomputable section
 
 section Site
@@ -65,7 +70,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 section Ring
 
-variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{t})] {A B : Sheaf J CommRingCat.{t}}
+variable {A B : Sheaf J CommRingCat.{t}}
   (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {T : C} (hT : IsTerminal T)
   (c : (A.obj.obj (op T))ˣ) {k : Type w} [Ring k] (f : k →+* (ringCatSheaf A).obj.obj (op T))
 
@@ -118,9 +123,9 @@ end Ring
 cohomology of the eigensheaf over `U` in degree `n` is that of the complex
 `B(U) --(c⁻¹ φ - 1)--> B(U)` in degrees `0` and `1`, linearly over every commutative ring `k`
 mapping to the global sections of `A`. -/
-def subOneComplexHomologyIsoEigensheafH' [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v})]
-    {A B : Sheaf J CommRingCat.{v}} {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
-    {hT : IsTerminal T} {c : (A.obj.obj (op T))ˣ} {k : Type w} [CommRing k]
+def subOneComplexHomologyIsoEigensheafH' {A B : Sheaf J CommRingCat.{v}} {ι : A ⟶ B}
+    {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C} {hT : IsTerminal T}
+    {c : (A.obj.obj (op T))ˣ} {k : Type w} [CommRing k]
     [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]
     [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
     [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
@@ -142,7 +147,6 @@ def subOneComplexHomologyIsoEigensheafH' [J.HasSheafCompose (forget₂ CommRingC
 `CategoryTheory.Sheaf.subOneComplexHomologyIsoH'` for the endomorphism `c⁻¹ φ` of `B`, so the
 descriptions of the latter in degrees `0` and `1` and its naturality apply. -/
 theorem subOneComplexHomologyIsoEigensheafH'_def
-    [J.HasSheafCompose (forget₂ CommRingCat RingCat.{v})]
     {A B : Sheaf J CommRingCat.{v}} {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
     {hT : IsTerminal T} {c : (A.obj.obj (op T))ˣ} {k : Type w} [CommRing k]
     [J.HasSheafCompose (forget₂ (ModuleCat.{v} k) AddCommGrpCat.{v})]

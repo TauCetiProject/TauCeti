@@ -72,6 +72,13 @@ theorem restrictToGlobalScalars_map_hom_app_apply {M N : _root_.SheafOfModules.{
     ((restrictToGlobalScalars hT f).map g).hom.app U m = g.val.app U m :=
   (rfl)
 
+/-- The restriction maps of `(restrictToGlobalScalars hT f).obj M` are those of `M`. -/
+@[simp]
+theorem restrictToGlobalScalars_obj_obj_map_apply (M : _root_.SheafOfModules.{v} A) {U V : Cᵒᵖ}
+    (i : U ⟶ V) (m : M.val.obj U) :
+    ((restrictToGlobalScalars hT f).obj M).obj.map i m = M.val.map i m :=
+  (rfl)
+
 /-- An element `r` of `k` acts on the sections over `U` through the restriction of `f r` to `U`. -/
 theorem restrictToGlobalScalars_smul (M : _root_.SheafOfModules.{v} A) (U : Cᵒᵖ)
     (r : k) (m : M.val.obj U) :
