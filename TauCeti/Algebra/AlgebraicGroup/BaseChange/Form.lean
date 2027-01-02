@@ -191,7 +191,7 @@ theorem exists_mapIso_eq_of_formCocycle_eq
     ∃ i : H₁ ≅ H₂, (baseChangeFunctor (K := L)).mapIso i = e ≪≫ f.symm := by
   have h' (σ : Gal(L/k)) : (e ≪≫ f.symm).hom.hom.scalarConj σ = (e ≪≫ f.symm).hom.hom := by
     rw [← formCocycle_apply_eq_one_iff, formCocycle_trans_symm, h, mul_inv_cancel, map_one]
-  exact ⟨galoisDescendIso _ h', Iso.ext (baseChangeMap_galoisDescendIso_hom _ h')⟩
+  exact ⟨galoisDescendIso _ h', mapIso_galoisDescendIso _ h'⟩
 
 /-- **Two forms of an affine group are isomorphic if and only if their cocycles are
 cohomologous.** -/

@@ -39,7 +39,8 @@ coordinate algebra is equivariant (`AlgEquiv.autToAlgEquiv_smul`).
 
 If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
 extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
-over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
+over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`), in a unique way
+(`TauCeti.CommHopfAlgCat.eq_galoisDescendIso_iff`).
 -/
 
 public section
@@ -357,16 +358,28 @@ theorem baseChangeMap_galoisDescendIso_hom (e : baseChange (K := K) H ≅ baseCh
   rw [hom_baseChangeMap, galoisDescendIso, _root_.CommHopfAlgCat.isoMk_hom,
     _root_.CommHopfAlgCat.hom_ofHom, BialgEquiv.map_galoisDescend, coe_ofIso]
 
+/-- The scalar extension of a descended isomorphism is the original one, as an isomorphism. -/
+@[simp]
+theorem mapIso_galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
+    (baseChangeFunctor (K := K)).mapIso (galoisDescendIso e he) = e :=
+  Iso.ext (baseChangeMap_galoisDescendIso_hom e he)
+
+/-- The descended isomorphism is the only one whose scalar extension is the original isomorphism. -/
+theorem eq_galoisDescendIso_iff {e : baseChange (K := K) H ≅ baseChange (K := K) G}
+    {he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom} {η : H ≅ G} :
+    η = galoisDescendIso e he ↔ (baseChangeFunctor (K := K)).mapIso η = e := by
+  refine ⟨fun h ↦ h ▸ mapIso_galoisDescendIso e he, fun h ↦ Iso.ext ?_⟩
+  apply baseChangeMap_injective_hom (K := K) (algebraMap k K).injective
+  rw [baseChangeMap_galoisDescendIso_hom, ← h, CategoryTheory.Functor.mapIso_hom,
+    baseChangeFunctor_map]
+
 /-- The scalar extension of the inverse of a descended isomorphism is the original inverse. -/
 @[simp]
 theorem baseChangeMap_galoisDescendIso_inv (e : baseChange (K := K) H ≅ baseChange (K := K) G)
     (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
     baseChangeMap (K := K) (galoisDescendIso e he).inv = e.inv := by
-  have h : (baseChangeFunctor (K := K)).mapIso (galoisDescendIso e he) = e := by
-    apply Iso.ext
-    rw [CategoryTheory.Functor.mapIso_hom, baseChangeFunctor_map,
-      baseChangeMap_galoisDescendIso_hom]
-  rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_inv, h]
+  rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_inv, mapIso_galoisDescendIso]
 
 end GaloisDescent
 

@@ -35,7 +35,6 @@ independent over `K`, because by definition of a base they are independent over 
 
 public section
 
-open Module
 open scoped Matrix
 
 namespace RootPairing.Base
@@ -55,13 +54,7 @@ def cartanRealization :
       (LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective using 2
     ext x
     simp
-  -- Test the roots, as functionals on `X →ₗ[ℤ] K`, on the pairings with the elements of `Y`.
-  root_linearIndependent := .of_comp
-    (LinearMap.pi fun y ↦ Dual.eval K _ (Algebra.linearMap ℤ K ∘ₗ P.toLinearMap.flip y)) <| by
-      convert b.linearIndepOn_root.linearIndependent.algebraMap_pairing (K := K)
-        (LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective using 2
-      ext y
-      simp
+  root_linearIndependent := b.linearIndepOn_root.linearIndependent.applyₗ'
   root_coroot i j := by simp [cartanMatrix_apply_int]
 
 /-- A simple coroot of the realization is the pairing with the coroot of the root datum. -/

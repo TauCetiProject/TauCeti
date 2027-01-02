@@ -122,18 +122,13 @@ variable (hθ : P.IsChevalleyInvolution θ)
 @[simp]
 theorem mapIso_descend :
     (CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso (hθ.descend hP) = θ :=
-  Iso.ext <| by
-    rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map, descend,
-      CommHopfAlgCat.baseChangeMap_galoisDescendIso_hom]
+  CommHopfAlgCat.mapIso_galoisDescendIso _ _
 
 /-- The descended involution is the only automorphism of `G` whose base change is the Chevalley
 involution over `L`. -/
 theorem eq_descend_iff {η : H ≅ H} :
-    η = hθ.descend hP ↔ (CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso η = θ := by
-  refine ⟨fun h ↦ h ▸ hθ.mapIso_descend hP, fun h ↦ Iso.ext ?_⟩
-  apply CommHopfAlgCat.baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
-  have h' := congrArg Iso.hom (h.trans (hθ.mapIso_descend hP).symm)
-  simpa only [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map] using h'
+    η = hθ.descend hP ↔ (CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso η = θ :=
+  CommHopfAlgCat.eq_galoisDescendIso_iff
 
 /-- The descended involution is an involution. -/
 @[simp]
