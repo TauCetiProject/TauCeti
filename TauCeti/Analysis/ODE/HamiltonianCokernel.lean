@@ -138,7 +138,7 @@ class of the endpoint `E (J w) = Ψ(d) ∫₀ᵈ Ψ(s)⁻¹ (J (w s)) ds`. -/
 theorem quotientRangeTwistedLinearOperatorEquiv_kerTwistedLinearOperatorToQuotientRange
     (hM : Continuous M) (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0)
     (w : LinearMap.ker (twistedLinearOperator hM hper ε)) :
-    quotientRangeTwistedLinearOperatorEquiv hM hper hd hε
+    quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne' hε
         (kerTwistedLinearOperatorToQuotientRange J hM hper ε w) =
       Submodule.Quotient.mk
         (dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s (J ((w.val : ℝ → X) s)))) := by
@@ -155,7 +155,7 @@ theorem kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange (hM : Co
         X →ₗ[ℝ] X))
         (inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew hM hskew d)
         hε (fun x => by simp) y
-        (quotientRangeTwistedLinearOperatorEquiv hM hper hd
+        (quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne'
           (IsUnit.of_pow_eq_one hε two_ne_zero).ne_zero
           (kerTwistedLinearOperatorToQuotientRange J hM hper ε
             ((kerTwistedLinearOperatorEquiv hM hper ε).symm x))) =
@@ -172,7 +172,8 @@ theorem kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange (hM : Co
     have h := inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew hM hskew d y z
     rw [← hy, map_smul, real_inner_smul_left] at h
     rw [← h, ← mul_assoc, ← sq, hε, one_mul]
-  simp only [quotientRangeTwistedLinearOperatorEquiv_kerTwistedLinearOperatorToQuotientRange,
+  simp only [
+    quotientRangeTwistedLinearOperatorEquiv_kerTwistedLinearOperatorToQuotientRange hM hper hd,
     kerTwistedLinearOperatorEquiv_symm_apply, kerQuotientRangePairing_mk,
     ContinuousLinearMap.coe_coe]
   have hcomm := (innerSL ℝ (J y)).intervalIntegral_comp_comm
@@ -194,7 +195,7 @@ theorem kerQuotientRangePairing_smul_kerTwistedLinearOperatorToQuotientRange_pos
         X →ₗ[ℝ] X))
         (inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew hM hskew d)
         hε (fun x => by simp) x
-        (quotientRangeTwistedLinearOperatorEquiv hM hper hd
+        (quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne'
           (IsUnit.of_pow_eq_one hε two_ne_zero).ne_zero
           (ε • kerTwistedLinearOperatorToQuotientRange J hM hper ε
             ((kerTwistedLinearOperatorEquiv hM hper ε).symm x))) := by
@@ -229,7 +230,7 @@ theorem det_pos_symm_comp_kerTwistedLinearOperatorToQuotientRange
           (f := ε • 1 - ((dysonSeriesLeft M d : X →L[ℝ] X) : X →ₗ[ℝ] X)) hJ
           (inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew hM hskew d)
           hε (fun x => by simp)).symm.toLinearMap ∘ₗ
-        (quotientRangeTwistedLinearOperatorEquiv hM hper hd
+        (quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne'
           (IsUnit.of_pow_eq_one hε two_ne_zero).ne_zero).toLinearMap ∘ₗ
         (ε • kerTwistedLinearOperatorToQuotientRange J hM hper ε) ∘ₗ
         (kerTwistedLinearOperatorEquiv hM hper ε).symm.toLinearMap).det :=
@@ -247,7 +248,7 @@ theorem bijective_kerTwistedLinearOperatorToQuotientRange (hM : Continuous M)
     Function.Bijective (kerTwistedLinearOperatorToQuotientRange J hM hper ε) := by
   have hε₀ : ε ≠ 0 := (IsUnit.of_pow_eq_one hε two_ne_zero).ne_zero
   set κ := kerTwistedLinearOperatorEquiv hM hper ε
-  set c := quotientRangeTwistedLinearOperatorEquiv hM hper hd hε₀
+  set c := quotientRangeTwistedLinearOperatorEquiv hM hper hd.ne' hε₀
   set j := kerTwistedLinearOperatorToQuotientRange J hM hper ε
   -- `φ = c ∘ (ε • j) ∘ κ⁻¹` is positive for the pairing, hence bijective.
   have hφ : Function.Bijective (c.toLinearMap ∘ₗ (ε • j) ∘ₗ κ.symm.toLinearMap) :=

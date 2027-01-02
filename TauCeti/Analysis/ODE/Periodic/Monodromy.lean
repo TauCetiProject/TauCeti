@@ -52,9 +52,9 @@ section exactly when `(Q - Ψ(d)) (w 0) = E f`. Hence:
   (`TauCeti.kerMonodromyLinearOperatorEquiv`), with inverse `x ↦ (t ↦ Ψ t x)`;
 * `f` lies in the range of `L` exactly when `E f` lies in the range of `Q - Ψ(d)`
   (`TauCeti.mem_range_monodromyLinearOperator_iff`);
-* for `d > 0` and `Q` bijective the endpoint map `E` is surjective
-  (`TauCeti.monodromyEndpoint_surjective`), since a forcing on `[0, d]` vanishing at both ends
-  extends to a section (`TauCeti.exists_continuous_add_eq_apply_eqOn`), so it induces a linear
+* for `d ≠ 0` and `Q` bijective the endpoint map `E` is surjective
+  (`TauCeti.monodromyEndpoint_surjective`), since a forcing between `0` and `d` vanishing at both
+  ends extends to a section (`TauCeti.exists_continuous_add_eq_apply_eqOn`), so it induces a linear
   equivalence from the cokernel of `L` onto the cokernel of `Q - Ψ(d)`
   (`TauCeti.quotientRangeMonodromyLinearOperatorEquiv`).
 
@@ -65,7 +65,7 @@ bijective on the other. In finite dimension, for every `d` and `Q`, `L` is bijec
 `det (Q - Ψ(d)) ≠ 0`
 (`TauCeti.bijective_monodromyLinearOperator_iff_det_ne_zero`).
 
-For `d > 0` and `Q` bijective, the two identifications together identify the determinant line
+For `d ≠ 0` and `Q` bijective, the two identifications together identify the determinant line
 `det L = det (ker L) ⊗ (det (coker L))^*` with that of `Q - Ψ(d)`
 (`TauCeti.detLineMonodromyLinearOperatorEquiv`), with no assumption on the kernel: when `Q - Ψ(d)`
 is not invertible, the whole determinant line of its kernel and cokernel is kept, with no choice of
@@ -77,7 +77,7 @@ its sign (`TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`).
 
 **The trivial connection (`M = 0`).** For `M = 0` the propagator is the identity, so `L = d/dt` on
 sections of the flat bundle, and its kernel, the flat sections, is the space of fixed vectors of
-`Q`. For `d > 0` and `Q` bijective its cokernel is the cokernel of `Q - 1`, through the integral
+`Q`. For `d ≠ 0` and `Q` bijective its cokernel is the cokernel of `Q - 1`, through the integral
 `f ↦ ∫₀ᵈ f` (`TauCeti.monodromyEndpoint_const_zero_apply`). For the
 monodromy `Q = φ^*` of the mapping torus of a surface diffeomorphism `φ` acting on `H¹(F; ℝ)`,
 this is the Wang complex `1 - φ^*` up to sign.
@@ -92,9 +92,9 @@ this is the Wang complex `1 - φ^*` up to sign.
 * `TauCeti.monodromyLinearOperator hM hMQ`: the operator `w ↦ w' - M w` between them.
 * `TauCeti.monodromyEndpoint hM d Q`: the endpoint map `f ↦ Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`.
 * `TauCeti.kerMonodromyLinearOperatorEquiv`: `ker L ≃ ker (Q - Ψ(d))`.
-* `TauCeti.quotientRangeMonodromyLinearOperatorEquiv`: `coker L ≃ coker (Q - Ψ(d))`, for `d > 0` and
+* `TauCeti.quotientRangeMonodromyLinearOperatorEquiv`: `coker L ≃ coker (Q - Ψ(d))`, for `d ≠ 0` and
   `Q` bijective.
-* `TauCeti.detLineMonodromyLinearOperatorEquiv`: `det L ≃ det (Q - Ψ(d))`, for `d > 0` and `Q`
+* `TauCeti.detLineMonodromyLinearOperatorEquiv`: `det L ≃ det (Q - Ψ(d))`, for `d ≠ 0` and `Q`
   bijective.
 
 ## Main results
@@ -105,7 +105,7 @@ this is the Wang complex `1 - φ^*` up to sign.
   `TauCeti.ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero`,
   `TauCeti.bijective_monodromyLinearOperator_iff_det_ne_zero`: the Fredholm alternative.
 * `TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`: in finite dimension,
-  for `d > 0` and `Q` and `L` bijective, the two orientations of `det L` differ by the sign of
+  for `d ≠ 0` and `Q` and `L` bijective, the two orientations of `det L` differ by the sign of
   `det (Q - Ψ(d))`.
 
 ## References
@@ -389,13 +389,13 @@ theorem exists_mem_monodromyContinuous_integral_eq (hM : Continuous M) (hd : d �
   rw [hint, intervalIntegral.integral_smul_const, intervalIntegral.integral_const_mul,
     inv_mul_cancel₀ hc, one_smul]
 
-/-- For `d > 0` and a bijective monodromy `Q`, the endpoint map is surjective. -/
-theorem monodromyEndpoint_surjective (hM : Continuous M) (hd : 0 < d)
+/-- For `d ≠ 0` and a bijective monodromy `Q`, the endpoint map is surjective. -/
+theorem monodromyEndpoint_surjective (hM : Continuous M) (hd : d ≠ 0)
     (hQ : Function.Bijective Q) :
     Function.Surjective (monodromyEndpoint hM d Q) := by
   intro v
   obtain ⟨f, hf, hfy⟩ :=
-    exists_mem_monodromyContinuous_integral_eq hM hd.ne' hQ (dysonSeries (-M) d v)
+    exists_mem_monodromyContinuous_integral_eq hM hd hQ (dysonSeries (-M) d v)
   refine ⟨⟨f, hf⟩, ?_⟩
   rw [monodromyEndpoint_apply, hfy, ← mul_apply_eq_comp, dysonSeriesLeft_mul_dysonSeries_neg hM,
     one_apply_eq_self]
@@ -480,11 +480,11 @@ private theorem range_monodromyLinearOperator_eq_ker (hM : Continuous M)
   rw [mem_range_monodromyLinearOperator_iff, LinearMap.mem_ker, LinearMap.comp_apply,
     Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
 
-/-- **The cokernel of `L` is the cokernel of `Q - Ψ(d)`.** For `d > 0` and a bijective monodromy
+/-- **The cokernel of `L` is the cokernel of `Q - Ψ(d)`.** For `d ≠ 0` and a bijective monodromy
 `Q`, the endpoint map induces a linear equivalence from the cokernel of `L = d/dt - M` on sections
 onto the cokernel of `Q - Ψ(d)`. -/
 def quotientRangeMonodromyLinearOperatorEquiv (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q) :
     (monodromyContinuous X d Q ⧸ LinearMap.range (monodromyLinearOperator hM hMQ)) ≃ₗ[ℝ]
       X ⧸ LinearMap.range ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
   (Submodule.quotEquivOfEq _ _ (range_monodromyLinearOperator_eq_ker hM hMQ)).trans
@@ -495,7 +495,7 @@ def quotientRangeMonodromyLinearOperatorEquiv (hM : Continuous M)
 
 @[simp]
 theorem quotientRangeMonodromyLinearOperatorEquiv_mk (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q)
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q)
     (f : monodromyContinuous X d Q) :
     quotientRangeMonodromyLinearOperatorEquiv hM hMQ hd hQ (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (monodromyEndpoint hM d Q f) :=
@@ -509,17 +509,17 @@ theorem ker_monodromyLinearOperator_eq_bot_iff (hM : Continuous M)
   rw [← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
     (kerMonodromyLinearOperatorEquiv hM hMQ).subsingleton_congr]
 
-/-- For `d > 0` and a bijective monodromy `Q`, `L` is surjective exactly when `Q - Ψ(d)` is. -/
+/-- For `d ≠ 0` and a bijective monodromy `Q`, `L` is surjective exactly when `Q - Ψ(d)` is. -/
 theorem range_monodromyLinearOperator_eq_top_iff (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q) :
     LinearMap.range (monodromyLinearOperator hM hMQ) = ⊤ ↔
       LinearMap.range ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) = ⊤ := by
   rw [← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff,
     (quotientRangeMonodromyLinearOperatorEquiv hM hMQ hd hQ).subsingleton_congr]
 
-/-- For `d > 0` and a bijective monodromy `Q`, `L` is bijective exactly when `Q - Ψ(d)` is. -/
+/-- For `d ≠ 0` and a bijective monodromy `Q`, `L` is bijective exactly when `Q - Ψ(d)` is. -/
 theorem bijective_monodromyLinearOperator_iff (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q) :
     Function.Bijective (monodromyLinearOperator hM hMQ) ↔
       Function.Bijective ⇑((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
   and_congr
@@ -611,15 +611,9 @@ private theorem ker_pow_le_range_sub_dysonSeriesLeft (hM : Continuous M)
   -- For large `k`, the kernel of `Q ^ k` contains `K` and is disjoint from the range of `Q ^ k`.
   obtain ⟨k, hk, hnk⟩ := ((Q : Module.End ℝ X).eventually_isCompl_ker_pow_range_pow.and
     (Filter.eventually_ge_atTop n)).exists
-  have hinj : Function.Injective (P.restrict hPK) := by
-    refine LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun x hx => ?_)
-    have hx' : (x : X) ∈ LinearMap.ker P := congrArg Subtype.val hx
-    exact Subtype.ext (Submodule.disjoint_def.1 hk.disjoint _
-      ((Q : Module.End ℝ X).iterateKer.monotone hnk x.property)
-      (ker_sub_dysonSeriesLeft_le_range_pow hM hMQ k hx'))
-  intro x hx
-  obtain ⟨y, hy⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨x, hx⟩
-  exact ⟨y, congrArg Subtype.val hy⟩
+  have hd := hk.disjoint.mono ((Q : Module.End ℝ X).iterateKer.monotone hnk)
+    (ker_sub_dysonSeriesLeft_le_range_pow hM hMQ k)
+  exact ((LinearMap.injOn_iff_surjOn hPK).1 (LinearMap.disjoint_ker_iff_injOn.1 hd)).subset_range
 
 /-- For `d ≠ 0`, every vector of the stable range of `Q` is an endpoint value, `Q` being bijective
 there. -/
@@ -641,8 +635,7 @@ private theorem range_pow_le_range_monodromyEndpoint (hM : Continuous M)
   have hR : Function.Bijective (Q.restrict hQV) :=
     LinearMap.bijective_restrict_range_pow_of_stable (Q : Module.End ℝ X) n hk hn hQV
   intro y hy
-  obtain ⟨f, hf, hfy⟩ := exists_mem_monodromyContinuous_integral_eq hN hd hR
-    (dysonSeries (-fun t => (M t).restrict (hMV t)) d ⟨y, hy⟩)
+  obtain ⟨⟨f, hf⟩, hfy⟩ := monodromyEndpoint_surjective hN hd hR ⟨y, hy⟩
   have hfX : (fun t => (f t : X)) ∈ monodromyContinuous X d Q :=
     ⟨continuous_subtypeVal.comp hf.1, fun t => congrArg Subtype.val (hf.2 t)⟩
   refine ⟨⟨_, hfX⟩, ?_⟩
@@ -651,9 +644,8 @@ private theorem range_pow_le_range_monodromyEndpoint (hM : Continuous M)
     rw [← V.subtypeL.intervalIntegral_comp_comm
       (((continuous_dysonSeries hN.neg).clm_apply hf.1).intervalIntegrable 0 d)]
     exact integral_congr fun s _ => (coe_dysonSeries_neg_restrict_apply hM hMV s (f s)).symm
-  simp only [monodromyEndpoint_apply]
-  rw [hint, hfy, Submodule.subtypeL_apply, ← coe_dysonSeriesLeft_restrict_apply hM hMV,
-    dysonSeriesLeft_apply_dysonSeries_neg_apply hN]
+  simp only [monodromyEndpoint_apply] at hfy ⊢
+  rw [hint, Submodule.subtypeL_apply, ← coe_dysonSeriesLeft_restrict_apply hM hMV, hfy]
 
 /-- For `d ≠ 0`, every vector is the endpoint value `E f` of a continuous section `f` modulo the
 range of `Q - Ψ(d)`, whether or not `Q` is invertible. -/
@@ -672,13 +664,8 @@ private theorem surjective_mkQ_comp_monodromyEndpoint (hM : Continuous M)
   obtain ⟨-, hker, hrange⟩ := h (n + 1) n.le_succ
   have hVE := range_pow_le_range_monodromyEndpoint hM hMQ hd
     (hker.symm.trans (h n le_rfl).right.left) (hrange.symm.trans (h n le_rfl).right.right)
-  intro q
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1
-    (hn.sup_eq_top.symm ▸ Submodule.mem_top (x := x))
-  obtain ⟨f, rfl⟩ := hVE hb
-  refine ⟨f, (Submodule.Quotient.eq _).2 ?_⟩
-  simpa using (LinearMap.range _).neg_mem (hKP ha)
+  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.map_mkQ_eq_top]
+  exact eq_top_mono (sup_le_sup hKP hVE) hn.sup_eq_top
 
 omit [CompleteSpace X] in
 /-- **Index zero.** In finite dimension, for `d ≠ 0` and every monodromy `Q`, the kernel and the
@@ -727,13 +714,13 @@ end FiniteDimensional
 
 section DeterminantLine
 
-/-- **The determinant line of `L` is that of `Q - Ψ(d)`.** For `d > 0` and a bijective monodromy
+/-- **The determinant line of `L` is that of `Q - Ψ(d)`.** For `d ≠ 0` and a bijective monodromy
 `Q`, evaluation at `0` on the kernel (`TauCeti.kerMonodromyLinearOperatorEquiv`) and the endpoint
 map on the cokernel (`TauCeti.quotientRangeMonodromyLinearOperatorEquiv`) identify the
 determinant line `det (ker L) ⊗ (det (coker L))^*` of `L = d/dt - M` on sections with the
 determinant line of the operator `Q - Ψ(d)` on `X`. -/
 def detLineMonodromyLinearOperatorEquiv (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q) :
     (monodromyLinearOperator hM hMQ).detLine ≃ₗ[ℝ]
       ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLine :=
   LinearMap.detLineCongrKerCoker (kerMonodromyLinearOperatorEquiv hM hMQ)
@@ -744,7 +731,7 @@ open TensorProduct in
 along evaluation at `0` and the cokernel functional along the inverse of the endpoint map. -/
 @[simp]
 theorem detLineMonodromyLinearOperatorEquiv_tmul (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q)
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q)
     (x : detLine ℝ (LinearMap.ker (monodromyLinearOperator hM hMQ)))
     (φ : Module.Dual ℝ
       (detLine ℝ (monodromyContinuous X d Q ⧸ LinearMap.range (monodromyLinearOperator hM hMQ)))) :
@@ -757,13 +744,13 @@ theorem detLineMonodromyLinearOperatorEquiv_tmul (hM : Continuous M)
 variable [FiniteDimensional ℝ X]
 
 /-- **The determinant line of a nondegenerate problem on sections.** In finite dimension, for
-`d > 0` and a bijective monodromy `Q`, let `L = d/dt - M` on sections be bijective, equivalently
+`d ≠ 0` and a bijective monodromy `Q`, let `L = d/dt - M` on sections be bijective, equivalently
 `det (Q - Ψ(d)) ≠ 0`. Transporting the determinant line of `L` to that of `Q - Ψ(d)` and applying
 the canonical trivialization of the determinant line of an endomorphism
 (`LinearMap.detLineEndEquiv`) gives `(det (Q - Ψ(d)))⁻¹` times the trivialization of the
 determinant line of the bijective operator `L` (`LinearMap.detLineEquivOfBijective`). -/
 theorem detLineEndEquiv_detLineMonodromyLinearOperatorEquiv (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q)
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q)
     (hL : Function.Bijective (monodromyLinearOperator hM hMQ))
     (x : (monodromyLinearOperator hM hMQ).detLine) :
     ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLineEndEquiv
@@ -779,7 +766,7 @@ theorem detLineEndEquiv_detLineMonodromyLinearOperatorEquiv (hM : Continuous M)
 line of `L` induced by the canonical trivialization for `Q - Ψ(d)` and the orientation given by
 bijectivity of `L` differ by the sign of `det (Q - Ψ(d))`. -/
 theorem sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q)
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : d ≠ 0) (hQ : Function.Bijective Q)
     (hL : Function.Bijective (monodromyLinearOperator hM hMQ))
     (x : (monodromyLinearOperator hM hMQ).detLine) :
     SignType.sign (((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLineEndEquiv

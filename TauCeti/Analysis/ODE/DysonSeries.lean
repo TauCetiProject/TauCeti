@@ -835,12 +835,13 @@ omit [CompleteSpace X] in
 /-- A continuous path of bounded operators preserving a subspace `p` restricts to a continuous path
 of bounded operators on `p`. -/
 theorem continuous_clm_restrict {M : ℝ → X →L[ℝ] X} (hM : Continuous M) {p : Submodule ℝ X}
-    (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) : Continuous fun t => (M t).restrict (hp t) :=
-  (ContinuousLinearMap.isEmbedding_postcomp p.subtypeL .subtypeVal).continuous_iff.2
-    (hM.clm_comp continuous_const)
+    (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) : Continuous fun t => (M t).restrict (hp t) := by
+  refine (ContinuousLinearMap.isEmbedding_postcomp p.subtypeL .subtypeVal).continuous_iff.2 ?_
+  simp only [Function.comp_def, ContinuousLinearMap.subtypeL_comp_restrict]
+  exact hM.clm_comp continuous_const
 
-/-- The propagator of a path of bounded operators preserving a subspace `p` is computed on `p` by
-the restricted path. -/
+/-- The propagator of a path of bounded operators preserving a complete subspace `p` is computed
+on `p` by the restricted path. -/
 @[simp]
 theorem coe_dysonSeriesLeft_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
     {p : Submodule ℝ X} [CompleteSpace p] (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) (t : ℝ) (x : p) :
@@ -850,8 +851,8 @@ theorem coe_dysonSeriesLeft_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Con
     (fun s => p.subtypeL.hasFDerivAt.comp_hasDerivAt s
       (hasDerivAt_dysonSeriesLeft_apply (continuous_clm_restrict hM hp) x s)) t
 
-/-- The inverse propagator `dysonSeries (-M)` of a path of bounded operators preserving a subspace
-`p` is computed on `p` by the restricted path. -/
+/-- The inverse propagator `dysonSeries (-M)` of a path of bounded operators preserving a complete
+subspace `p` is computed on `p` by the restricted path. -/
 @[simp]
 theorem coe_dysonSeries_neg_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
     {p : Submodule ℝ X} [CompleteSpace p] (hp : ∀ t, ∀ x ∈ p, M t x ∈ p) (t : ℝ) (x : p) :
