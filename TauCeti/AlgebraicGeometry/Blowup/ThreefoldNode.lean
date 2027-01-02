@@ -24,8 +24,10 @@ import TauCeti.RingTheory.MvPolynomial.RegularSequence
 Let `k` be a commutative ring and let `Z = V(xy - zw)` be the threefold node over `k`, the spectrum
 of `TauCeti.ThreefoldNodeRing k`. The planes `V(x, z)` and `V(x, w)` in `Z` pass through the vertex
 `x = y = z = w = 0`, where they are not Cartier divisors. This file studies the blowups of `Z` along
-these two planes, whose ideal sheaves are `planeIdealSheaf k 2` and `planeIdealSheaf k 3`. They are
-the two resolutions of `Z` related by the Atiyah flop.
+these two planes, whose ideal sheaves are `planeIdealSheaf k 2` and `planeIdealSheaf k 3`. Over a
+field `k` they are the two small resolutions of `Z`, which are related by the Atiyah flop. The
+geometry of the blowups relative to `k` is the same over every commutative ring `k`, and it is
+described here in that generality.
 
 Each blowup is covered by two copies of affine three-space, so it is smooth over `k` of relative
 dimension three. It is an isomorphism exactly away from the vertex section, and its points over the

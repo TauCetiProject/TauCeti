@@ -21,8 +21,8 @@ import TauCeti.RingTheory.Node.Normal
 /-!
 # The coordinate ring of the threefold node
 
-The threefold node is the hypersurface `xy = zw` in affine four-space, the simplest singularity
-with two different small resolutions. This file studies its coordinate ring
+The threefold node is the hypersurface `xy = zw` in affine four-space. Over a field it is the
+simplest singularity with two different small resolutions. This file studies its coordinate ring
 `k[x, y, z, w] ⧸ (xy - zw)` over a commutative ring `k`, with the variables `0, 1, 2, 3` standing
 for `x, y, z, w`. It is the algebra `NodeAlgebra k[z, w] (zw)` of the equation `xy = a` over the
 plane with `a = zw`, so it is a domain when `k` is one and normal when `k` is.
