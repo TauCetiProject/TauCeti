@@ -33,8 +33,8 @@ hence trivial.
 
 ## Main results
 
-* `TauCeti.reductiveCommHopfAlgProperty.of_isShortExact_of_torus`: the quotient of a reductive group
-  by a normal torus is reductive.
+* `TauCeti.reductiveCommHopfAlgProperty.left_of_isShortExact_of_torus`: the quotient of a reductive
+  group by a normal torus is reductive.
 
 ## References
 
@@ -53,7 +53,7 @@ variable {k : Type u} [Field k]
 
 open FiniteTypeCommHopfAlgCat in
 /-- **The quotient of a reductive group by a normal torus is reductive.** -/
-theorem of_isShortExact_of_torus {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
+theorem left_of_isShortExact_of_torus {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
     {p : Q.obj ⟶ G.obj} {i : G.obj ⟶ N.obj} (h : CommHopfAlgCat.IsShortExact p i)
     (hG : reductiveCommHopfAlgProperty k G) (hN : torusCommHopfAlgProperty k N) :
     reductiveCommHopfAlgProperty k Q := by

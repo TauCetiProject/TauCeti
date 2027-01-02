@@ -219,7 +219,7 @@ noncomputable def descend : AbsoluteRootData H ι
   have := hT.of_baseChange_of_isAlgebraic.torus.hasUniqueDiv_additiveCharacterGroup
   have := hT.of_baseChange_of_isAlgebraic.torus.isReflexive_additiveCharacterGroup
   { reductive := by
-      exact .of_isShortExact_of_torus
+      exact .left_of_isShortExact_of_torus
         (N := FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom))
         (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf) D.reductive hker
     torus := J
