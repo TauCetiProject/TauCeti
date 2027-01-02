@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.RingTheory.Idempotents.Corner.Grading
 public import TauCeti.RingTheory.Morita.Corner.Exact
 
@@ -39,8 +38,6 @@ functors of graded cyclotomic quiver Hecke algebras.
 
 ## Main results
 
-* `TauCeti.GradedModuleCat.isHomogeneous_smul_top`: for `e` of degree zero, `eM` is a homogeneous
-  submodule.
 * `IsIdempotentElem.mem_gradedCornerObj_piece_iff`: the degree-`p` elements of `eM` are those of
   degree `p` in `M`.
 * `IsIdempotentElem.gradedCornerFunctor_map_exact`: the graded corner functor preserves exact
@@ -64,24 +61,6 @@ universe v uk uA
 variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} {e : A}
 
-namespace TauCeti.GradedModuleCat
-
-/-- For `e` of degree zero, the piece `eM` of a graded module is a homogeneous submodule: the
-homogeneous components of `e • y` are the products of `e` with those of `y`. -/
-theorem isHomogeneous_smul_top (he₀ : e ∈ 𝒜 0) (M : GradedModuleCat.{v} 𝒜) :
-    DirectSum.SetLike.IsHomogeneous M.grading.piece (e • (⊤ : Submodule k M)) := by
-  intro p x hx
-  obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-  have h : e • (DirectSum.decompose M.grading.piece y p : M) =
-      DirectSum.decompose M.grading.piece (e • y) p :=
-    DirectSum.map_decompose_shift M.grading.piece M.grading.piece
-      (DistribSMul.toAddMonoidHom M e) id Function.injective_id
-      (fun i z hz ↦ by simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece) he₀ hz) p y
-  rw [← h]
-  exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-
-end TauCeti.GradedModuleCat
-
 namespace IsIdempotentElem
 
 open TauCeti TauCeti.GradedModuleCat
@@ -94,7 +73,7 @@ include he₀
 zero: a graded module over the corner `eAe`, with the grading of `M`. -/
 abbrev gradedCornerObj (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} (he.grading 𝒜) where
   carrier := ↥(e • (⊤ : Submodule k M))
-  grading := M.grading.submodule _ (isHomogeneous_smul_top he₀ M)
+  grading := smulGrading he₀ M
   gradedSMul := ⟨fun {_ _} _ _ hb hx ↦ (M.grading.mem_submodule_piece _ _).2 <|
     SetLike.GradedSMul.smul_mem (B := M.grading.piece) ((he.mem_grading_iff 𝒜 _ _).1 hb)
       ((M.grading.mem_submodule_piece _ _).1 hx)⟩
@@ -103,7 +82,7 @@ abbrev gradedCornerObj (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} (he.
 theorem mem_gradedCornerObj_piece_iff (M : GradedModuleCat.{v} 𝒜) {p : ℤ}
     {x : he.gradedCornerObj he₀ M} :
     x ∈ (he.gradedCornerObj he₀ M).grading.piece p ↔ (x : M) ∈ M.grading.piece p :=
-  M.grading.mem_submodule_piece _ _
+  mem_smulGrading_piece_iff he₀ M
 
 /-- **The graded corner functor** `M ↦ eM`, from graded `𝒜`-modules to graded modules over the
 corner `eAe` of an idempotent `e` of degree zero. A morphism is restricted to the pieces. -/

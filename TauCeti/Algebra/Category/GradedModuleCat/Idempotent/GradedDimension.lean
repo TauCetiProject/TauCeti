@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
+public import TauCeti.Algebra.Module.GradedModule.Basis
+public import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
 # Idempotent graded dimensions of graded modules
@@ -23,10 +25,15 @@ gdim_e(M) = ∑ₚ dim_k(e • Mₚ) qᵖ
 is additive on short exact sequences of finite-dimensional graded modules. Shifting the grading
 by `n` multiplies this dimension by `qⁿ`.
 
+More generally, for `e` homogeneous of any degree `s`, idempotent or not, `e • M` is a homogeneous
+submodule of `M`, and `e • Mₚ` is its piece of degree `p + s` for the inherited grading.
+
 ## Main definitions
 
 * `TauCeti.GradedModuleCat.smulPieceMap e f p`: the restriction `e • Mₚ ⟶ e • Nₚ` of a morphism of
   graded modules.
+* `TauCeti.GradedModuleCat.smulGrading`: the grading of `e • M` inherited from `M`, for homogeneous
+  `e`.
 * `TauCeti.GradedModuleCat.smulGradedDimension e M`: the graded dimension
   `∑ₚ dim_k(e • Mₚ) qᵖ`.
 
@@ -34,6 +41,14 @@ by `n` multiplies this dimension by `qⁿ`.
 
 * `TauCeti.GradedModuleCat.exact_smulPieceMap`: restriction to `e • Mₚ` preserves exactness when
   `e` is an idempotent of degree zero.
+* `TauCeti.GradedModuleCat.isHomogeneous_smul_top`: for homogeneous `e`, `e • M` is a homogeneous
+  submodule.
+* `TauCeti.GradedModuleCat.mem_smulGrading_piece_iff`: the degree-`p` elements of `e • M` are those
+  of degree `p` in `M`.
+* `TauCeti.GradedModuleCat.map_subtype_smulGrading_piece`: for `e` of degree `s`, the
+  degree-`(p + s)` piece of `e • M` is `e • Mₚ`.
+* `TauCeti.GradedModuleCat.smulGradedDimension_eq_T_mul_gradedDimension`: for `e` of degree `s`,
+  `gdim_e(M)` is `q^(-s)` times the graded dimension of `e • M` with its inherited grading.
 * `TauCeti.GradedModuleCat.smulGradedDimension_regular_ne_zero`: every nonzero element has
   nonzero graded dimension on the regular module.
 * `TauCeti.GradedModuleCat.smulGradedDimension_shortExact`: `gdim_e` is additive on short exact
@@ -152,6 +167,38 @@ theorem exact_smulPieceMap (he : IsIdempotentElem e) (he₀ : e ∈ 𝒜 0) {f :
     simp only [coe_smulPieceMap_apply, ZeroMemClass.coe_zero]
     exact (hfg _).2 ⟨_, rfl⟩
 
+/-- For homogeneous `e`, `e • M` is a homogeneous submodule of a graded module `M`. -/
+theorem isHomogeneous_smul_top {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) :
+    DirectSum.SetLike.IsHomogeneous M.grading.piece (e • (⊤ : Submodule k M)) := by
+  rw [Submodule.pointwise_smul_def, Submodule.map_top]
+  exact (LinearMap.isHomogeneous_distribSMul_toLinearMap M.grading.piece he).isHomogeneous_range
+
+/-- For `e` of degree `s`, `e • Mₚ` consists of the elements of `e • M` of degree `p + s`. -/
+theorem smul_grading_piece_eq_inf {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
+    e • M.grading.piece p = M.grading.piece (p + s) ⊓ e • (⊤ : Submodule k M) := by
+  rw [Submodule.pointwise_smul_def, Submodule.pointwise_smul_def, Submodule.map_top]
+  exact LinearMap.IsHomogeneous.map_piece_eq_inf_range
+    (LinearMap.isHomogeneous_distribSMul_toLinearMap M.grading.piece he) p
+
+/-- The grading of `e • M` inherited from `M`, for homogeneous `e`: its degree-`p` piece consists
+of the elements of `e • M` of degree `p` in `M`. -/
+abbrev smulGrading {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) :
+    InternalGrading k ↥(e • (⊤ : Submodule k M)) ℤ :=
+  M.grading.submodule _ (isHomogeneous_smul_top he M)
+
+/-- The degree-`p` elements of `e • M` are those of degree `p` in `M`. -/
+theorem mem_smulGrading_piece_iff {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) {p : ℤ}
+    {x : ↥(e • (⊤ : Submodule k M))} :
+    x ∈ (smulGrading he M).piece p ↔ (x : M) ∈ M.grading.piece p :=
+  M.grading.mem_submodule_piece _ _
+
+/-- For `e` of degree `s`, the degree-`(p + s)` piece of `e • M` is `e • Mₚ`. -/
+theorem map_subtype_smulGrading_piece {s : ℤ} (he : e ∈ 𝒜 s) (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
+    ((smulGrading he M).piece (p + s)).map (e • (⊤ : Submodule k M)).subtype =
+      e • M.grading.piece p := by
+  rw [InternalGrading.submodule_piece, LinearMap.restrictScalars_self, Submodule.map_comap_subtype,
+    smul_grading_piece_eq_inf he, inf_comm]
+
 end SMulPiece
 
 /-! ### The graded dimension of `e • M` -/
@@ -178,6 +225,18 @@ def smulGradedDimension [Module.Finite k M] : LaurentPolynomial ℤ :=
 theorem coeff_smulGradedDimension [Module.Finite k M] (p : ℤ) :
     (M.smulGradedDimension e).coeff p = Module.finrank k ↥(e • M.grading.piece p) :=
   coeff_gradedDimension _ p
+
+variable {e} in
+/-- For `e` of degree `s`, multiplication by `e` raises degrees by `s`, so `gdim_e(M)`, which counts
+`e • Mₚ` in degree `p`, is `q^(-s)` times the graded dimension of `e • M` with its inherited
+grading. -/
+theorem smulGradedDimension_eq_T_mul_gradedDimension {s : ℤ} (he : e ∈ 𝒜 s) [Module.Finite k M] :
+    M.smulGradedDimension e = T (-s) * gradedDimension k (fun p ↦ (smulGrading he M).piece p)
+      (smulGrading he M).hasFiniteLaurentSupport := by
+  rw [← gradedDimension_reindex_add]
+  ext p
+  rw [coeff_smulGradedDimension, coeff_gradedDimension, ← map_subtype_smulGrading_piece he M p,
+    Submodule.finrank_map_subtype_eq]
 
 /-- Acting by `0` has vanishing graded dimension. -/
 @[simp]

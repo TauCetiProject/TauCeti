@@ -29,7 +29,8 @@ submonoids closed under a module action, i.e. a submodule-valued grading.
 
 The degree index only needs an addition for the homogeneity predicate itself; the identity and
 restriction lemmas also use a zero (`AddZeroClass`), composition uses associativity
-(`AddSemigroup`), powers of endomorphisms use `AddMonoid`, and reindexing uses commutativity
+(`AddSemigroup`), powers of endomorphisms use `AddMonoid`, the action of a homogeneous scalar uses
+commutativity (`AddCommMagma`), and reindexing uses both commutativity and associativity
 (`AddCommSemigroup`).
 
 The multilinear counterpart, and the degree calculus for substitution, are in
@@ -45,6 +46,8 @@ The multilinear counterpart, and the degree calculus for substitution, are in
 
 ## Main results
 
+* `LinearMap.isHomogeneous_distribSMul_toLinearMap`: a homogeneous element of a graded action acts
+  as a homogeneous map.
 * `LinearMap.IsHomogeneous.comp`: degrees add under composition of linear maps.
 * `LinearMap.IsHomogeneous.comp_sub_comp`: the degree of a commutator is the sum of the degrees.
 * `LinearMap.IsHomogeneous.mem_ker_ad_iff`: the kernel of the graded adjoint map consists of the
@@ -100,6 +103,14 @@ convenient introduction rule, and `IsHomogeneous.map_mem` is the corresponding e
 theorem isHomogeneous_def {f : M →ₗ[R] N} {𝒜 : ι → σM} {ℬ : ι → σN} {q : ι} :
     IsHomogeneous f 𝒜 ℬ q ↔ ∀ (p : ι) (x : M), x ∈ 𝒜 p → f x ∈ ℬ (p + q) :=
   ⟨fun hf _ _ hx ↦ hf hx, fun hf _ _ hx ↦ hf _ _ hx⟩
+
+/-- For a graded action of `𝒜` on `ℳ`, acting by an element of degree `s` raises degrees by `s`. -/
+theorem isHomogeneous_distribSMul_toLinearMap {κ A σA : Type*} [AddCommMagma κ] [DistribSMul A M]
+    [SMulCommClass A R M] [SetLike σA A] {𝒜 : κ → σA} (ℳ : κ → σM) [SetLike.GradedSMul 𝒜 ℳ]
+    {a : A} {s : κ} (ha : a ∈ 𝒜 s) :
+    IsHomogeneous (DistribSMul.toLinearMap R M a) ℳ ℳ s := fun p x hx ↦ by
+  rw [DistribSMul.toLinearMap_apply, add_comm]
+  exact SetLike.GradedSMul.smul_mem ha hx
 
 /-- Apply a homogeneous linear map to a homogeneous element. -/
 theorem IsHomogeneous.map_mem {f : M →ₗ[R] N} {𝒜 : ι → σM}

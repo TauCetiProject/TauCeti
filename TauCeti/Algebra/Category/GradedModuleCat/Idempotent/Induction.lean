@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
+public import TauCeti.RingTheory.Morita.Corner.Induction.BaseModule
 public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
 import TauCeti.Algebra.DirectSum.DecompositionPi
 import TauCeti.Algebra.DirectSum.Internal
@@ -38,8 +39,9 @@ degrees by `d`. Consequently a matrix-unit splitting `Be ⊗_A N ≃ (Bf ⊗_A N
 componentwise, up to the degrees of the `gₐ`. This makes such splittings, for instance
 the divided-power splittings of quiver Hecke algebras, graded direct-sum decompositions.
 
-No flatness, finiteness or field hypothesis is used on the algebras or modules; the matrix-unit
-splittings are indexed by a finite type.
+No flatness or field hypothesis is used on the algebras or modules. Finiteness is assumed only for
+the finiteness of the induced module (`IsIdempotentElem.finite_gradedInductionObj`), and the
+matrix-unit splittings are indexed by a finite type.
 
 The shift comparison and its component lemmas are adapted from
 `TauCeti.GradedModuleCat.extendScalarsShiftIso` and its surrounding shift API in
@@ -60,7 +62,11 @@ The shift comparison and its component lemmas are adapted from
 
 ## Main results
 
+* `IsIdempotentElem.finite_gradedInductionObj`: `Be ⊗_A N` is finite over the base ring if `N` is
+  and `Be` is a finite right `A`-module.
 * `IsIdempotentElem.tmul_mem_gradedInductionObj_piece`: `be ⊗ n` has degree `|b| + |n|`.
+* `IsIdempotentElem.isHomogeneous_tmulLinearMap`: insertion `n ↦ be ⊗ n` of a homogeneous `b`
+  raises degrees by `|b|`.
 * `IsIdempotentElem.gradedInductionObj_isHomogeneous_of_tmul`: a linear map out of the induced
   module is homogeneous once it is so on the tensors of homogeneous elements.
 * `IsIdempotentElem.isHomogeneous_mapCorner`: right multiplication by a homogeneous
@@ -234,12 +240,28 @@ abbrev gradedInductionObj (N : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{max 
   grading := inductionGrading he he₀ φ hφ N
   gradedSMul := ⟨fun {_ _} {_ _} hb hz ↦ smul_mem_inductionGrading_piece he he₀ φ hφ N hb hz⟩
 
+/-- The graded induced module `Be ⊗_A N` is finite over the base ring if `N` is and `Be` is a
+finite right `A`-module. -/
+instance finite_gradedInductionObj (N : GradedModuleCat.{v} 𝒜)
+    [Module.Finite Aᵐᵒᵖ (he.InductionBimodule (RingHomClass.toRingHom φ))] [Module.Finite k N] :
+    Module.Finite k (he.gradedInductionObj he₀ φ hφ N) :=
+  Induction.finite_baseModule
+
 /-- The tensor `be ⊗ n` of homogeneous elements has degree `|b| + |n|`. -/
 theorem tmul_mem_gradedInductionObj_piece (N : GradedModuleCat.{v} 𝒜) {p q : ℤ} {b : B}
     {n : N} (hb : b ∈ ℬ p) (hn : n ∈ N.grading.piece q) :
     (Induction.tmul he (RingHomClass.toRingHom φ) b n : he.gradedInductionObj he₀ φ hφ N) ∈
       (he.gradedInductionObj he₀ φ hφ N).grading.piece (p + q) :=
   (mem_inductionGrading_piece he he₀ φ hφ N).2 (tmul_mem_intInductionGrading he he₀ φ hφ N hb hn)
+
+/-- Insertion `n ↦ be ⊗ n` of an element `b` of degree `s` raises degrees by `s`. -/
+theorem isHomogeneous_tmulLinearMap (N : GradedModuleCat.{v} 𝒜) {b : B} {s : ℤ}
+    (hb : b ∈ ℬ s) :
+    LinearMap.IsHomogeneous (Induction.tmulLinearMap (k := k) (N := N) he φ b) N.grading.piece
+      (he.gradedInductionObj he₀ φ hφ N).grading.piece s :=
+  LinearMap.isHomogeneous_def.2 fun p n hn ↦ by
+    rw [Induction.tmulLinearMap_apply, add_comm]
+    exact he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hb hn
 
 /-- A `B`-linear map out of the graded induced module is homogeneous of degree `s` once it raises
 degrees by `s` on the tensors `be ⊗ n` of homogeneous elements. -/

@@ -101,6 +101,13 @@ theorem e_append_mul_concatIdempotent (i : Fin n → I) (j : Fin m → I) :
     e_mul_contentIdempotent, e_mul_contentIdempotent]
   split_ifs <;> simp_all
 
+/-- `e(β, ν)` commutes with every sequence idempotent. -/
+theorem commute_concatIdempotent_e (q : Fin (n + m) → I) :
+    Commute (concatIdempotent P n m β ν) (e q) := by
+  rw [← Fin.append_castAdd_natAdd (f := q)]
+  exact (concatIdempotent_mul_e_append P n m β ν _ _).trans
+    (e_append_mul_concatIdempotent P n m β ν _ _).symm
+
 end ConcatIdempotent
 
 /-- A block content idempotent, cut down by a sequence idempotent of the larger algebra, survives

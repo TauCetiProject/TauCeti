@@ -10,7 +10,6 @@ public import TauCeti.Algebra.NilHecke.Concatenation.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.BaseFinite
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-import TauCeti.Algebra.Module.GradedModule.FormalCharacter
 
 /-!
 # Graded multiplicities in Kato's theorem
@@ -112,18 +111,9 @@ theorem smulGradedDimension_outerCoinvariantModule :
     (outerCoinvariantModule K n m).smulGradedDimension 1 =
       T (n.choose 2 + m.choose 2 : ℤ) *
         (laurentQuantumFactorial n * laurentQuantumFactorial m) := by
-  have h := InternalGrading.gradedDimension_tensorProduct (coinvariantGrading K n)
-    (coinvariantGrading K m)
-  have hcoinv (r : ℕ) : gradedDimension K (fun p ↦ (coinvariantGrading K r).piece p)
-      (coinvariantGrading K r).hasFiniteLaurentSupport =
-      T (r.choose 2 : ℤ) * laurentQuantumFactorial r := by
-    rw [← smulGradedDimension_coinvariantModule K r]
-    ext p
-    rw [coeff_gradedDimension, GradedModuleCat.coeff_smulGradedDimension, one_smul]
-  rw [hcoinv, hcoinv] at h
-  rw [T_add, mul_mul_mul_comm, ← h]
-  ext p
-  rw [coeff_gradedDimension, GradedModuleCat.coeff_smulGradedDimension, one_smul]
+  rw [Algebra.TensorProduct.one_def, GradedModuleCat.smulGradedDimension_outerTensorObj _ _
+    SetLike.GradedOne.one_mem SetLike.GradedOne.one_mem, smulGradedDimension_coinvariantModule,
+    smulGradedDimension_coinvariantModule, T_add, mul_mul_mul_comm]
 
 /-- **`gdim (L(n) ⊠ L(m)) = [n]! [m]!`.** -/
 theorem smulGradedDimension_normalizedOuterCoinvariantModule :

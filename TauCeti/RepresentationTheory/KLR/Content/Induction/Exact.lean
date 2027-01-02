@@ -22,7 +22,8 @@ minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ` and `û` an
 (`TauCeti.KLR.QuiverHeckeAlgebra.inductionBimoduleShuffleBasis`). Consequently induction is exact
 (`TauCeti.KLR.QuiverHeckeAlgebra.inductionFunctor_map_exact`): it preserves exact sequences and
 injections. Through the `Module.Free` instance on `R(β + ν) e(β, ν)`, the general instance
-for induction into a corner shows that it preserves finite limits.
+for induction into a corner shows that it preserves finite limits. The same basis gives a
+`Module.Finite` instance, by which induction preserves finiteness over the coefficient ring.
 
 The basis is the fixed-content form of the freeness of `Rₙ₊ₘ` over `Rₙ ⊗ Rₘ`
 (`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv`). An element `z` of `R(β + ν) e(β, ν)` has
@@ -83,10 +84,7 @@ private theorem val_val_shuffleVector
     (shuffleVector (P := P) (β := β) (ν := ν) ω u).val.val =
       ((ω u).map psi).prod * concatIdempotent P n m β ν := by
   rw [shuffleVector, IsIdempotentElem.InductionBimodule.val_mk,
-    IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress_of_commute
-      _ ((isMulCentral_contentIdempotent (β + ν)).comm _),
-    val_contentConcatIdempotent, (isMulCentral_contentIdempotent (β + ν)).comm, mul_assoc,
-    contentIdempotent_add_mul_concatIdempotent]
+    val_compress_mul_corner, val_contentConcatIdempotent]
 
 open scoped Classical in
 /-- A right linear combination of the shuffle crossings, read in `Rₙ₊ₘ`, is the shuffle expansion
@@ -203,6 +201,18 @@ instance : Module.Free
         (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)
       (contentConcat P n m β ν)) :=
   .of_basis (inductionBimoduleShuffleBasis P β ν (permCoxeterSystem (n + m)).reducedWord
+    (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)
+    (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u))
+
+instance : Module.Finite
+    ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)ᵐᵒᵖ
+    ((isIdempotentElem_contentConcatIdempotent P n m β ν).InductionBimodule
+      (A := (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+        (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)
+      (contentConcat P n m β ν)) := by
+  classical
+  exact .of_basis (inductionBimoduleShuffleBasis P β ν (permCoxeterSystem (n + m)).reducedWord
     (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)
     (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u))
 

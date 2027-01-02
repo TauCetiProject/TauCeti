@@ -25,8 +25,8 @@ for any Koszul-signed degree semiring `ι` (`[CommSemiring ι] [DecidableEq ι]
 Mathlib stops at the ring and algebra structures.  This file supplies the grading they are
 compatible with: the total-degree grading of the underlying tensor product of graded modules turns
 `𝒜 ᵍ⊗[R] ℬ` into an internally `ι`-graded algebra.  It also records unsigned multiplicative
-compatibility on `A ⊗[R] B` (`SetLike.GradedOne`, `SetLike.GradedMul` and `SetLike.GradedMonoid`
-for gradings by a commutative monoid, and `TauCeti.tensorProductGradedAlgebra` for `ℤ`-gradings),
+compatibility on `A ⊗[R] B` for gradings by a commutative monoid (`SetLike.GradedOne`,
+`SetLike.GradedMul`, `SetLike.GradedMonoid` and `TauCeti.tensorProductGradedAlgebra`),
 degree-zero homogeneity of `LinearMap.mul'` (`TauCeti.isHomogeneous_mul'`), and how the
 bihomogeneous projections `π i ⊗ π j` act on the total-degree pieces.
 
@@ -34,6 +34,8 @@ bihomogeneous projections `π i ⊗ π j` act on the total-degree pieces.
 
 * `TauCeti.tensorProductGradedAlgebra`: unsigned total-degree `GradedAlgebra` on `A ⊗[R] B`
   (`instance_reducible` so it cannot conflict with `GradedAlgebra.baseChange`).
+* `TauCeti.outerGrading`: the total-degree grading of `A ⊗[R] B`, for which the scope
+  `TauCeti.OuterGrading` makes `TauCeti.tensorProductGradedAlgebra` an instance.
 * `TauCeti.gradedTensorGrading`: the total-degree grading of `𝒜 ᵍ⊗[R] ℬ`, whose degree-`n` piece
   is the sum of the images of `𝒜 p ⊗ ℬ q` over `p + q = n`.
 * `TauCeti.gradedTensorLift`: the graded universal-property map induced by two graded algebra maps
@@ -216,17 +218,37 @@ end ExternalAction
 
 end InternalGrading
 
-/-- The total-degree grading turns the ordinary tensor product `A ⊗[R] B` of two `ℤ`-graded
-`R`-algebras into a `ℤ`-graded `R`-algebra (`instance_reducible` rather than a global instance so
-it cannot form an instance diamond with `GradedAlgebra.baseChange`). -/
+/-- The total-degree grading turns the ordinary tensor product `A ⊗[R] B` of two `R`-algebras
+graded by an additive commutative monoid `ι` into an `ι`-graded `R`-algebra (`instance_reducible`
+rather than a global instance so it cannot form an instance diamond with
+`GradedAlgebra.baseChange`). -/
 @[instance_reducible]
 noncomputable def tensorProductGradedAlgebra {R : Type uR} {A : Type uA} {B : Type uB}
-    [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
-    (𝒜 : ℤ → Submodule R A) (ℬ : ℤ → Submodule R B) [GradedAlgebra 𝒜] [GradedAlgebra ℬ] :
+    {ι : Type uι} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+    [DecidableEq ι] [AddCommMonoid ι] (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B)
+    [GradedAlgebra 𝒜] [GradedAlgebra ℬ] :
     GradedAlgebra (((InternalGrading.ofDecomposition 𝒜).tensorProduct
       (InternalGrading.ofDecomposition ℬ)).piece) :=
   (((InternalGrading.ofDecomposition 𝒜).tensorProduct
     (InternalGrading.ofDecomposition ℬ)).isInternal).gradedAlgebra
+
+/-- The total-degree grading of the tensor product `A ⊗[R] B` of two graded modules: its degree-`d`
+piece is spanned by the tensors `a ⊗ b` of homogeneous elements whose degrees add up to `d`. When
+`𝒜` and `ℬ` are graded algebras over an additive commutative monoid `ι`, opening the scope
+`TauCeti.OuterGrading` makes it a grading of the ordinary algebra structure, with no Koszul signs,
+by `TauCeti.tensorProductGradedAlgebra`. -/
+noncomputable abbrev outerGrading {R : Type uR} {A : Type uA} {B : Type uB} {ι : Type uι}
+    [CommSemiring R] [AddCommMonoid A] [AddCommMonoid B] [Module R A] [Module R B]
+    [DecidableEq ι] [Add ι]
+    (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B) [DirectSum.Decomposition 𝒜]
+    [DirectSum.Decomposition ℬ] : ι → Submodule R (A ⊗[R] B) :=
+  ((InternalGrading.ofDecomposition 𝒜).tensorProduct (InternalGrading.ofDecomposition ℬ)).piece
+
+namespace OuterGrading
+
+attribute [scoped instance] tensorProductGradedAlgebra
+
+end OuterGrading
 
 /-- Multiplication on an internally `ℤ`-graded `R`-algebra is homogeneous of degree `0` from the
 total-degree tensor-product grading to `𝒜`. -/

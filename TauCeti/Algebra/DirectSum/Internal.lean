@@ -75,7 +75,8 @@ terms are equal at every index of that `Finset` (`DirectSum.IsInternal.eq_of_fin
 nonemptiness and membership in `(DirectSum.decompose ℳ x).support` in terms of nonvanishing of `x`
 and its homogeneous components `(DirectSum.decompose ℳ x i : M)`.
 `DirectSum.coe_decompose_smul_add_of_right_mem` computes the components of a scalar action on a
-homogeneous element when the scalar and module decompositions are compatible, and
+homogeneous element when the scalar and module decompositions are compatible,
+`DirectSum.coe_decompose_smul_add_of_left_mem` those of the action of a homogeneous scalar, and
 `DirectSum.decompose_map_eq_zero_of_lt` and `DirectSum.decompose_map_of_le` compute the components
 of the image of an additive map from an `ℕ`-graded to a `ℤ`-graded additive monoid that raises
 degrees by a fixed integer, such as `b ↦ b • m` for a homogeneous `m`.
@@ -798,6 +799,17 @@ theorem coe_decompose_smul_add_of_right_mem {a : A} {x : M} {i j : ι} (hx : x �
 end DirectSum
 
 namespace DirectSum
+
+/-- For a homogeneous `a` of degree `i`, the degree-`i + j` component of `a • x` is `a` acting on
+the degree-`j` component of `x`. Only left cancellation of addition on the degrees is needed. This
+is the module analogue of Mathlib's `DirectSum.coe_decompose_mul_add_of_left_mem`. -/
+theorem coe_decompose_smul_add_of_left_mem {ι A M σA σM : Type*} [DecidableEq ι] [Add ι]
+    [IsLeftCancelAdd ι] [SetLike σA A] [AddCommMonoid M] [DistribSMul A M] [SetLike σM M]
+    [AddSubmonoidClass σM M] (𝒜 : ι → σA) (ℳ : ι → σM) [Decomposition ℳ]
+    [SetLike.GradedSMul 𝒜 ℳ] {a : A} {x : M} {i j : ι} (ha : a ∈ 𝒜 i) :
+    (decompose ℳ (a • x) (i + j) : M) = a • (decompose ℳ x j : M) :=
+  (map_decompose_shift ℳ ℳ (DistribSMul.toAddMonoidHom M a) (i + ·) (add_right_injective i)
+    (fun _ _ hz ↦ SetLike.GradedSMul.smul_mem (B := ℳ) ha hz) j x).symm
 
 /-- A summand injection of a homogeneous element that vanishes is zero. -/
 theorem of_mk_eq_zero {ι R A : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid A] [Module R A]
