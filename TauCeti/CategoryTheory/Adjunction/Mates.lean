@@ -116,6 +116,8 @@ composing with the image of its inverse gives the identity.
   comparison of the left adjoint with the identity functor;
 * `CategoryTheory.Adjunction.app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv`:
   compatibility with a comparison of a left adjoint with a composite of left adjoints;
+* `CategoryTheory.Adjunction.isIso_mateEquiv`: the mate of an invertible two-square is invertible
+  when `adj₂.unit` and `adj₁.counit` are isomorphisms;
 * `CategoryTheory.Adjunction.isIso_mateEquiv_symm`: the inverse mate of an invertible two-square
   is invertible when `adj₁.unit` and `adj₂.counit` are isomorphisms;
 * `CategoryTheory.Adjunction.isIso_mateEquiv_symm_of_isEquivalence`: the inverse mate of an
@@ -484,6 +486,15 @@ namespace Adjunction
 variable {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄} [Category.{v₁} A]
   [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F] {L₁ : A ⥤ B} {R₁ : B ⥤ A}
   {L₂ : E ⥤ F} {R₂ : F ⥤ E}
+
+/-- The mate of an invertible two-square `G ⋙ L₂ ⟶ L₁ ⋙ H` is invertible when
+`adj₂.unit` and `adj₁.counit` are isomorphisms. -/
+instance isIso_mateEquiv (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
+    {G : A ⥤ E} {H : B ⥤ F} (α : TwoSquare G L₁ L₂ H)
+    [IsIso adj₂.unit] [IsIso adj₁.counit] [IsIso α] :
+    IsIso (mateEquiv adj₁ adj₂ α) := by
+  rw [mateEquiv_apply]
+  infer_instance
 
 /-- The inverse mate of an invertible two-square `R₁ ⋙ G ⟶ H ⋙ R₂` is invertible when
 `adj₁.unit` and `adj₂.counit` are isomorphisms. -/

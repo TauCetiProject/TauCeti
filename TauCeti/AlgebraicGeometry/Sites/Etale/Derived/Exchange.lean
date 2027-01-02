@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.Algebra.Homology.DerivedCategory.Square
 public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
-public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Assoc
+public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Sheaves
 
 import TauCeti.CategoryTheory.Adjunction.Mates
 
@@ -21,6 +22,11 @@ adjoint to total direct image. The exchange transformation for a commutative squ
 schemes is the mate of the canonical comparison of the two composites of inverse images.
 For a rectangle formed by successive base changes, this exchange transformation is the
 pasted transformation under the composition comparisons for inverse image.
+
+Exchange is invertible when the derived pullback along `g` is full and essentially surjective
+and that along `g'` is fully faithful, or when the derived unit for `f'` and counit for `f`
+are invertible. In particular, either pair of parallel scheme isomorphisms suffices by
+`Scheme.Hom.isEquivalence_smallEtalePullback` and `Functor.isEquivalence_mapDerivedCategory`.
 
 ## References
 
@@ -238,6 +244,17 @@ theorem smallEtaleDerivedPullbackSquareIso_hom :
         (f.smallEtalePullbackSquareIso g f' g' (ModuleCat.{u} Λ) h).hom := by
   simp [smallEtaleDerivedPullbackSquareIso, TwoSquare.mapDerivedCategory_def]
 
+/-- The derived square comparison factors through the pullbacks of the two composites. -/
+theorem smallEtaleDerivedPullbackSquareIso_hom_eq_comp :
+    (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom =
+      (f'.smallEtaleDerivedPullbackComp (Λ := Λ) g).inv ≫
+        (smallEtalePullbackCongr h (ModuleCat.{u} Λ)).hom.mapDerivedCategory ≫
+          (g'.smallEtaleDerivedPullbackComp (Λ := Λ) f).hom := by
+  simp only [smallEtaleDerivedPullbackSquareIso_hom, TwoSquare.mapDerivedCategory_def,
+    smallEtalePullbackSquareIso_def, Iso.trans_hom, Iso.symm_hom,
+    smallEtaleDerivedPullbackComp_inv, smallEtaleDerivedPullbackComp_hom,
+    NatTrans.mapDerivedCategory_comp, Category.assoc]
+
 /-- The inverse derived square comparison is induced by the inverse ordinary comparison. -/
 theorem smallEtaleDerivedPullbackSquareIso_inv :
     (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).inv =
@@ -280,6 +297,25 @@ theorem smallEtaleTotalDirectImageBaseChangeMap_counit_app
           ((f.smallEtaleTotalDirectImage Λ).obj K) ≫
             (g'.smallEtaleDerivedPullback Λ).map ((f.smallEtaleDerivedAdjunction Λ).counit.app K) :=
   mateEquiv_counit (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ) _ K
+
+/-- Exchange is invertible if pullback along `g` is full and essentially surjective and
+pullback along `g'` is fully faithful. -/
+instance isIso_smallEtaleTotalDirectImageBaseChangeMap_of_full_essSurj_base
+    [(g.smallEtaleDerivedPullback Λ).Full] [(g.smallEtaleDerivedPullback Λ).EssSurj]
+    [(g'.smallEtaleDerivedPullback Λ).Full] [(g'.smallEtaleDerivedPullback Λ).Faithful] :
+    IsIso (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h) := by
+  rw [smallEtaleTotalDirectImageBaseChangeMap_def, NatTrans.isIso_iff_isIso_app]
+  intro K
+  rw [Adjunction.isIso_mateEquiv_app_iff_mem_essImage]
+  exact EssSurj.mem_essImage _ _
+
+/-- Exchange is invertible if the derived unit for `f'` and counit for `f` are invertible. -/
+instance isIso_smallEtaleTotalDirectImageBaseChangeMap_of_isIso_unit_counit
+    [IsIso (f'.smallEtaleDerivedAdjunction Λ).unit]
+    [IsIso (f.smallEtaleDerivedAdjunction Λ).counit] :
+    IsIso (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h) := by
+  rw [smallEtaleTotalDirectImageBaseChangeMap_def]
+  infer_instance
 
 end Square
 
