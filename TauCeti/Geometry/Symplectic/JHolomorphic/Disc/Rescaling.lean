@@ -1009,7 +1009,7 @@ standard there. Let `κ > 0`. Then there are `δ, ε > 0` with `2 ε ≤ 1`, `C 
   disc of radius `ε`, `Du_{p, ξ} - Du_{p, ξ'}` is within `‖ξ - ξ'‖ / 8` of the derivative
   `w ↦ w (ξ - ξ')` of `w ↦ w ξ - w ξ'`;
 * if the complex line `w ↦ w ξ` is `J p`-holomorphic on the closed disc of radius `2 ε`, that is,
-  `J p (w ξ) ξ = i ξ` for `|w| ≤ 2 ε`, then `u_{p, ξ}` is this line;
+  `J p (w ξ) ξ = i ξ` for `|w| ≤ 2 ε`, then `u_{p, ξ}` is this line on the disc of radius `ε`;
 * when `n ≥ 1` and `E` is finite dimensional, the discs are `C^n` in the base point and the first
   jet: `u_{p, ξ}(z)` is a `C^n` function of `(p, ξ, z)` on `‖p - p₀‖ < δ`, `‖ξ‖ < 1`,
   `|z| < ε`, and there the derivative `Du_{p, ξ}(z)` is a `C^n` function of `(p, ξ)`.
@@ -1037,7 +1037,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
         ‖fderiv ℝ (u p ξ) z - fderiv ℝ (u p ξ') z -
           (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖) ∧
       (∀ p ∈ closedBall p₀ δ, ∀ ξ : F, ‖ξ‖ ≤ 1 →
-        (∀ w ∈ closedBall (0 : ℂ) (2 * ε), J p (w • ξ) ξ = I • ξ) → ∀ w, u p ξ w = w • ξ) ∧
+        (∀ w ∈ closedBall (0 : ℂ) (2 * ε), J p (w • ξ) ξ = I • ξ) →
+          ∀ w ∈ ball (0 : ℂ) ε, u p ξ w = w • ξ) ∧
       (n ≠ 0 → FiniteDimensional ℝ E →
         (∀ z ∈ ball (0 : ℂ) ε,
           ContDiffOn ℝ n (fun q : E × F ↦ fderiv ℝ (u q.1 q.2) z) (ball p₀ δ ×ˢ ball 0 1)) ∧
@@ -1068,7 +1069,7 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
     (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) ξ (t⁻¹ • z),
     fun p hp ξ hξ ↦ (hres p hp ξ hξ).1, fun p hp ξ hξ c hc w ↦ ?_,
     fun p hp p' hp' ξ ξ' hξ hξ' z hz ↦ ?_, fun p hp ξ ξ' hξ hξ' z hz ↦ ?_,
-    fun p hp ξ hξ hξJ w ↦ ?_, fun hn hE ↦ ?_⟩
+    fun p hp ξ hξ hξJ w _ ↦ ?_, fun hn hE ↦ ?_⟩
   · -- `Q_p` takes conjugate-linear values, so its discs are rotation equivariant.
     have hrot := (hV p hp).2 fun x hx ↦ neg_cayleyCoord_apply_I_smul
       ((hQt p hp).2.2.2.2 x (closedBall_subset_closedBall (by norm_num) hx)).2.1

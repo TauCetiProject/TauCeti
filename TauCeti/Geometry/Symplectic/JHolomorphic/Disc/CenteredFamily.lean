@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.AdaptedChart
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
@@ -33,20 +34,21 @@ Moreover they **cover cones**: if `X` is a small vector close to the tangent pla
 `V (x₁, ξ₁)` at its centre, the points `x` and `x + X`, for `x` near `x₁`, are joined by a disc
 `V (x, ξ)` with `ξ` near `ξ₁`.
 
-For `J` of class `C³` the family exists. In a complex frame at the given point it is the family
-`ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`. There the discs depend on `ξ`
-like the complex lines `z ↦ x + z ξ`, up to a relative error `1/4`, so `ξ ↦ V (x, ξ) z / z`
-is a perturbation of the identity and covers a ball of fixed radius; this is the covering property.
+On a finite-dimensional space, for `J` of class `C³` the family exists. In a complex frame at the
+given point it is the family `ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`.
+There the discs depend on `ξ` like the complex lines `z ↦ x + z ξ`, up to a relative error `1/4`,
+so `ξ ↦ V (x, ξ) z / z` is a perturbation of the identity and covers a ball of fixed radius; this
+is the covering property.
 A disc through the given point can be chosen to meet a given set of finite two-dimensional Hausdorff
 measure countably often.
 
-If `J` is of class `C⁴`, the family can also be chosen to contain a given `J`-holomorphic disc `u`
-of class `C¹`, immersed at its centre, up to rescaling. By elliptic regularity `u` is of class `C⁴`.
-In coordinates `(a, w) ∈ ℂ × N` adapted to `u` (`TauCeti.holomorphicNormalExtension`) this disc is
-the complex line `a ↦ (a, 0)`, along which the structure is multiplication by `i`. The family
-constructed for the structure in these coordinates contains this line, and the change of coordinates
-carries centered disc families to centered disc families
-(`TauCeti.IsCenteredDiscFamily.transport`).
+On a finite-dimensional space, if `J` is of class `C⁴`, the family can also be chosen to contain a
+given `J`-holomorphic disc `u` of class `C¹`, immersed at its centre, up to rescaling. By elliptic
+regularity `u` is of class `C⁴`. In coordinates `(a, w) ∈ ℂ × N` adapted to `u`
+(`TauCeti.holomorphicNormalExtension`) this disc is the complex line `a ↦ (a, 0)`, along which the
+structure is multiplication by `i`. The family constructed for the structure in these coordinates
+contains this line, and the change of coordinates carries centered disc families to centered disc
+families (`TauCeti.IsCenteredDiscFamily.transport`).
 
 ## Main definitions
 
@@ -55,10 +57,12 @@ carries centered disc families to centered disc families
 
 ## Main results
 
-* `TauCeti.exists_isCenteredDiscFamily_and_countable`: existence of such a family near a point, with
-  a disc through this point which meets a set of finite area countably often.
-* `TauCeti.exists_isCenteredDiscFamily_and_apply_eq`: for `J` of class `C⁴`, every `J`-holomorphic
-  disc of class `C¹` which is immersed at its centre belongs, up to rescaling, to such a family.
+* `TauCeti.exists_isCenteredDiscFamily_and_countable`: on a finite-dimensional space, existence of
+  such a family near a point, with a disc through this point which meets a set of finite area
+  countably often.
+* `TauCeti.exists_isCenteredDiscFamily_and_apply_eq`: on a finite-dimensional space, for `J` of
+  class `C⁴`, every `J`-holomorphic disc of class `C¹` which is immersed at its centre belongs, up
+  to rescaling, to such a family.
 * `TauCeti.IsCenteredDiscFamily.transport`: a `C¹` change of coordinates intertwining two almost
   complex structures carries centered disc families for one to centered disc families for the other.
 * `TauCeti.IsCenteredDiscFamily.exists_forall_mem_and_norm_fderiv_sub_lt`: near a disc of the
@@ -208,7 +212,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimension
 
 /-- At a point where the structure is multiplication by `i`, there is a centered disc family whose
 discs through this point form a nearly linear family, with all directions of norm less than `1`, and
-contain the complex lines which are `J`-holomorphic on the closed disc of radius `2 ε ≤ 1`. -/
+agree on the disc of radius `ε` with the complex lines which are `J`-holomorphic on the closed disc
+of radius `2 ε ≤ 1`. -/
 private theorem exists_isCenteredDiscFamily_of_apply_zero {J : F → F →L[ℝ] F}
     (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
@@ -216,7 +221,7 @@ private theorem exists_isCenteredDiscFamily_of_apply_zero {J : F → F →L[ℝ]
       IsNearLinearDiscFamily (fun ξ ↦ V (0, ξ)) ε 16⁻¹ ∧
       (∀ ξ : F, ξ ≠ 0 → ‖ξ‖ < 1 → (0, ξ) ∈ O) ∧
       ∀ ξ : F, ‖ξ‖ ≤ 1 → (∀ z ∈ closedBall (0 : ℂ) (2 * ε), J (z • ξ) ξ = I • ξ) →
-        ∀ z, V (0, ξ) z = z • ξ := by
+        ∀ z ∈ ball (0 : ℂ) ε, V (0, ξ) z = z • ξ := by
   have := FiniteDimensional.completeSpace ℂ F
   obtain ⟨δ, hδ, ε, hε, hε1, V, hfam, hV, hjet, hline, hVC⟩ :=
     hJ.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn hJ0 hJJ (κ := 16⁻¹) (by norm_num)
@@ -242,13 +247,15 @@ private theorem exists_isCenteredDiscFamily_of_apply_zero {J : F → F →L[ℝ]
   simpa using h1.symm
 
 /-- If, on `ℂ × N`, the structure is `i` along the line `ℂ × 0` near the origin, then there is a
-centered disc family which contains a disc `z ↦ (r z, 0)` of this line. -/
+centered disc family, of radius `ε`, one of whose discs agrees on the disc of radius `ε` with the
+disc `z ↦ (r z, 0)` of this line. -/
 private theorem exists_isCenteredDiscFamily_and_apply_eq_mk_zero {N : Type*} [NormedAddCommGroup N]
     [NormedSpace ℂ N] [FiniteDimensional ℂ N] {J : ℂ × N → ℂ × N →L[ℝ] ℂ × N}
     (hJ : ContDiffAt ℝ 3 J 0) (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v)
     (hline : ∀ᶠ z : ℂ in 𝓝 0, J (z, 0) = I • ContinuousLinearMap.id ℝ (ℂ × N)) :
     ∃ (V : (ℂ × N) × (ℂ × N) → ℂ → ℂ × N) (O : Set ((ℂ × N) × (ℂ × N))) (ε : ℝ) (ξ : ℂ × N),
-      IsCenteredDiscFamily J V O ε ∧ (0, ξ) ∈ O ∧ ∃ r > (0 : ℝ), ∀ z, V (0, ξ) z = (r * z, 0) := by
+      IsCenteredDiscFamily J V O ε ∧ (0, ξ) ∈ O ∧ ∃ r > (0 : ℝ),
+        ∀ z ∈ ball (0 : ℂ) ε, V (0, ξ) z = (r * z, 0) := by
   obtain ⟨V, O, ε, hV, hε1, -, hO, hVline⟩ := exists_isCenteredDiscFamily_of_apply_zero hJ
     (fun v ↦ by rw [← Prod.mk_zero_zero, hline.self_of_nhds]; simp) hJJ
   obtain ⟨r, hr, hrJ⟩ := Metric.eventually_nhds_iff_ball.1 hline
@@ -257,8 +264,8 @@ private theorem exists_isCenteredDiscFamily_and_apply_eq_mk_zero {N : Type*} [No
   set ξ : ℂ × N := ((s : ℂ), 0)
   have hξ : ‖ξ‖ = s := by simp [ξ, Prod.norm_def, abs_of_pos hs, hs.le]
   have hzξ (z : ℂ) : z • ξ = (s * z, 0) := by simp [ξ, mul_comm]
-  refine ⟨V, O, ε, ξ, hV, hO ξ (norm_pos_iff.1 (hξ ▸ hs)) (hξ ▸ hs1), s, hs, fun z ↦ ?_⟩
-  rw [hVline ξ (hξ.trans_le hs1.le) fun z hz ↦ ?_, hzξ]
+  refine ⟨V, O, ε, ξ, hV, hO ξ (norm_pos_iff.1 (hξ ▸ hs)) (hξ ▸ hs1), s, hs, fun z hz ↦ ?_⟩
+  rw [hVline ξ (hξ.trans_le hs1.le) (fun z hz ↦ ?_) z hz, hzξ]
   rw [hzξ, hrJ _ ?_]
   · simp
   · rw [mem_closedBall_zero_iff] at hz
@@ -305,10 +312,10 @@ private theorem IsCenteredDiscFamily.exists_apply_eq_transport {J' : F → F →
         c * ‖p.2‖ → ∃ ξ ∈ ball q.2 r, e (V (e.symm p.1, Φ.symm ξ) p.2) = p.1 + X := by
   have het := e.open_target.mem_nhds hq₁
   have hd' : ContDiffAt ℝ 1 e.symm q.1 := he'.contDiffAt het
-  have hd : DifferentiableAt ℝ e (e.symm q.1) := (he.contDiffAt
-    (e.open_source.mem_nhds (e.map_target hq₁))).differentiableAt one_ne_zero
-  have hdd := hd'.differentiableAt one_ne_zero
-  obtain ⟨c, hc, hev⟩ := h.exists_apply_eq _ hq (r / (‖(Φ : F →L[ℝ] E)‖ + 1)) (by positivity)
+  obtain ⟨hd, hdd⟩ :=
+    e.differentiableAt_and_differentiableAt_symm_of_contDiffOn he he' one_ne_zero (e.map_target hq₁)
+  rw [e.right_inv hq₁] at hdd
+  obtain ⟨c, hc, hev⟩ := h.exists_apply_eq _ hq (r / ↑(‖(Φ : F →L[ℝ] E)‖₊ + 1)) (by positivity)
   have ht : Tendsto (fun p : E × ℂ ↦ (e.symm p.1, p.2)) (𝓝 (q.1, 0)) (𝓝 (e.symm q.1, 0)) :=
     (hd'.continuousAt.tendsto.comp (continuous_fst.tendsto (q.1, (0 : ℂ)))).prodMk_nhds
       (continuous_snd.tendsto (q.1, (0 : ℂ)))
@@ -322,11 +329,7 @@ private theorem IsCenteredDiscFamily.exists_apply_eq_transport {J' : F → F →
   rw [ContinuousLinearMap.comp_apply, e.fderiv_symm_apply_fderiv_apply hq₁ hd hdd] at hX'
   obtain ⟨ξ, hξ, hξX⟩ := hp hp0 _ hX'
   refine ⟨Φ ξ, ?_, ?_⟩
-  · have h1 := (Φ : F →L[ℝ] E).le_opNorm (ξ - Φ.symm q.2)
-    rw [mem_ball_iff_norm, lt_div_iff₀ (by positivity)] at hξ
-    rw [mem_ball_iff_norm]
-    simp only [map_sub, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply] at h1
-    nlinarith [norm_nonneg (ξ - Φ.symm q.2)]
+  · simpa using (Φ : F →L[ℝ] E).mapsTo_ball_div_of_opNorm_le (by simp) (Φ.symm q.2) r hξ
   · rw [Φ.symm_apply_apply, hξX, add_sub_cancel, e.right_inv hXt]
 
 /-- **Centered disc families are carried along changes of coordinates.** Let `e` be a partial
@@ -363,15 +366,10 @@ theorem IsCenteredDiscFamily.transport {J' : F → F →L[ℝ] F} {J : E → E �
     exact (ha.comp contDiffOn_fst fun _ hq ↦ (And.left hq).1).prodMk contDiffOn_snd
   · rw [hfd _ hq.2 z hz, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ← hJ _ (hV _ hq.2 z hz), ← map_add, h.cauchyRiemann _ hq.2 z hz, map_zero]
-  · have hmem := hV _ hq.2 0 (mem_ball_self h.pos)
-    rw [hfd _ hq.2 0 (mem_ball_self h.pos)] at h0
-    ext v
-    have hv := e.fderiv_symm_apply_fderiv_apply_of_mem_source hmem
-      ((he.contDiffAt (e.open_source.mem_nhds hmem)).differentiableAt one_ne_zero)
-      ((he'.contDiffAt (e.open_target.mem_nhds (e.map_source hmem))).differentiableAt one_ne_zero)
-      (fderiv ℝ (V (a q)) 0 v)
-    rw [← hv, ← ContinuousLinearMap.comp_apply (fderiv ℝ e _), h0]
-    simp
+  · rw [hfd _ hq.2 0 (mem_ball_self h.pos)] at h0
+    exact ContinuousLinearMap.cancel_left (e.isInvertible_fderiv_of_contDiffOn he he' one_ne_zero
+      (hV _ hq.2 0 (mem_ball_self h.pos))).injective
+      (h0.trans (ContinuousLinearMap.comp_zero _).symm)
   · obtain ⟨c, hc, hev⟩ := h.exists_apply_eq_transport he he' Φ hq.1.1 hq.2 hr
     have h0 : V (a q) 0 = e.symm q.1 := h.apply_zero _ hq.2
     refine ⟨c, hc, ?_⟩
@@ -428,7 +426,8 @@ theorem exists_isCenteredDiscFamily_and_apply_eq {E : Type*} [NormedAddCommGroup
       (u 0, ξ) ∈ O ∧ ∃ r > (0 : ℝ), ∀ z ∈ ball (0 : ℂ) ε, V (u 0, ξ) z = u (r * z) := by
   have := FiniteDimensional.completeSpace ℝ E
   replace hu : ContDiffAt ℝ 4 u 0 :=
-    contDiffAt_of_eventually_fderiv_one_add_apply_fderiv_I_eq_zero (ℓ := 4) hJ hJJ hu hCR
+    contDiffAt_of_eventually_fderiv_one_add_apply_fderiv_I_eq_zero (ℓ := 4) hJ
+      (hu.continuousAt.eventually hJJ) hu hCR
   obtain ⟨Ω, hΩ, hΩo, hu0Ω⟩ := _root_.eventually_nhds_iff.1 ((hJ.eventually (by simp)).and hJJ)
   obtain ⟨U, hU, hUo, h0U⟩ := _root_.eventually_nhds_iff.1 ((hu.eventually (by simp)).and
     (hCR.and (hu.continuousAt.eventually_mem (hΩo.mem_nhds hu0Ω))))
@@ -457,7 +456,7 @@ theorem exists_isCenteredDiscFamily_and_apply_eq {E : Type*} [NormedAddCommGroup
         (hΩ _ (heΩ (e.map_source hx))).2)
     (((Continuous.prodMk_left (0 : EuclideanSpace ℂ (Fin n))).continuousAt.eventually_mem
       hsrc).mono hstd)
-  obtain ⟨O', -, ε', -, -, hξO', hV', hmem⟩ :=
+  obtain ⟨O', -, ε', hε'ε, -, hξO', hV', hmem⟩ :=
     hV.exists_forall_mem_and_norm_fderiv_sub_lt hξO hsrc one_pos one_pos
   let Φ : (ℂ × EuclideanSpace ℂ (Fin n)) ≃L[ℝ] E := .ofBijective _
     (LinearMap.ker_eq_bot.2 hbij.1) (LinearMap.range_eq_top.2 hbij.2)
@@ -465,8 +464,8 @@ theorem exists_isCenteredDiscFamily_and_apply_eq {E : Type*} [NormedAddCommGroup
   refine ⟨_, _, ε', Φ ξ, hV'.transport (heC.of_le (by norm_num)) (heC'.of_le (by norm_num))
     (fun x hx v ↦ congr($(e.fderiv_comp_pullbackEnd J hx (hds x hx) (hdt x hx)) v))
     (fun q hq z hz ↦ (hmem q hq z hz).1) Φ, ⟨⟨hez 0 ▸ e.map_source h0e, mem_univ _⟩, ?_⟩, s, hs,
-    fun z _ ↦ ?_⟩
+    fun z hz ↦ ?_⟩
   · rwa [mem_preimage, he0, Φ.symm_apply_apply]
-  · rw [he0, Φ.symm_apply_apply, hξV, hez]
+  · rw [he0, Φ.symm_apply_apply, hξV z (ball_subset_ball hε'ε hz), hez]
 
 end TauCeti

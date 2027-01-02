@@ -26,8 +26,8 @@ are locally Lipschitz.
 * `OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`: the preimage of a
   set of finite Hausdorff measure has finite Hausdorff measure near each point of the source.
 * `TauCeti.exists_mem_nhds_hausdorffMeasure_extChartAt_image_inter_ne_top`: finiteness of
-  Hausdorff measure near a point, read in the chart at another point, implies it in the chart at
-  this point.
+  Hausdorff measure near a point, read in one chart containing it, implies it in every other chart
+  containing it.
 -/
 
 public section
@@ -74,24 +74,23 @@ namespace TauCeti
 
 /-- **Local finiteness of Hausdorff measure does not depend on the chart.** On a `C¹` manifold, let
 the image of `Z ∩ U` in the extended chart at `y` have finite `d`-dimensional Hausdorff measure, and
-let `U` be a neighbourhood of a point `y'` in the domain of the chart at `y`. Then for some
-neighbourhood `U'` of `y'` the image of `Z ∩ U'` in the extended chart at `y'` has finite
+let `U` be a neighbourhood of a point `y'` in the domains of the charts at `y` and at `y''`. Then
+for some neighbourhood `U'` of `y'` the image of `Z ∩ U'` in the extended chart at `y''` has finite
 `d`-dimensional Hausdorff measure. -/
 theorem exists_mem_nhds_hausdorffMeasure_extChartAt_image_inter_ne_top {E H Y : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
-    [ChartedSpace H Y] [IsManifold I 1 Y] {Z U : Set Y} {y y' : Y} (hU : U ∈ 𝓝 y')
-    (hy' : y' ∈ (chartAt H y).source) {d : ℝ} (hd : 0 ≤ d)
+    [ChartedSpace H Y] [IsManifold I 1 Y] {Z U : Set Y} {y y' y'' : Y} (hU : U ∈ 𝓝 y')
+    (hy' : y' ∈ (chartAt H y).source) (hy'' : y' ∈ (chartAt H y'').source) {d : ℝ} (hd : 0 ≤ d)
     (hZ : μH[d] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
-    ∃ U' ∈ 𝓝 y', μH[d] (extChartAt I y' '' (Z ∩ U')) ≠ ⊤ := by
+    ∃ U' ∈ 𝓝 y', μH[d] (extChartAt I y'' '' (Z ∩ U')) ≠ ⊤ := by
   set φ := extChartAt I y
   have hy's : y' ∈ φ.source := by rwa [extChartAt_source]
   -- The change of charts is `C¹` on the range of the model, hence Lipschitz near `φ y'` there.
-  have hg : ContDiffWithinAt ℝ 1 (extChartAt I y' ∘ φ.symm) (range I) (φ y') :=
-    contDiffWithinAt_ext_coord_change y' y
-      ⟨φ.map_source hy's, show φ.symm (φ y') ∈ _ by
-        rw [φ.left_inv hy's]
-        exact mem_extChartAt_source (I := I) y'⟩
+  have hg : ContDiffWithinAt ℝ 1 (extChartAt I y'' ∘ φ.symm) (range I) (φ y') :=
+    contDiffWithinAt_ext_coord_change y'' y
+      ⟨φ.map_source hy's, show φ.symm (φ y') ∈ (extChartAt I y'').source by
+        rwa [φ.left_inv hy's, extChartAt_source]⟩
   obtain ⟨K, t, ht, hK⟩ := hg.exists_lipschitzOnWith I.convex_range
   have hf : Tendsto φ (𝓝 y') (𝓝[range I] (φ y')) :=
     tendsto_nhdsWithin_iff.2 ⟨continuousAt_extChartAt' hy's, .of_forall fun q ↦ by simp [φ]⟩

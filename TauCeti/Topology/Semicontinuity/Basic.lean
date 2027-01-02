@@ -286,23 +286,22 @@ theorem UpperSemicontinuousOn.subset_closure_setOf_eventually_eq {X α : Type*}
     [TopologicalSpace X] [LinearOrder α] [WellFoundedLT α] {f : X → α} {s : Set X}
     (hf : UpperSemicontinuousOn f s) :
     s ⊆ closure {y ∈ s | ∀ᶠ x in 𝓝[s] y, f x = f y} := by
+  let := SuccOrder.ofLinearWellFoundedLT α
   intro y hy
   refine mem_closure_iff_nhds.2 fun N hN ↦ ?_
   -- A point of `s` near `y` where `f` is minimal.
-  obtain ⟨_, ⟨x, ⟨hxs, hxN⟩, rfl⟩, hmin⟩ := wellFounded_lt.has_min (f '' (s ∩ interior N))
-    ⟨f y, y, ⟨hy, mem_interior_iff_mem_nhds.2 hN⟩, rfl⟩
-  refine ⟨x, interior_subset hxN, hxs, ?_⟩
-  -- By semicontinuity, the values near `x` are at most `f x`.
+  obtain ⟨x, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun x ↦ x ∈ s ∧ x ∈ interior N) f
+    ⟨y, hy, mem_interior_iff_mem_nhds.2 hN⟩
+  refine ⟨x, interior_subset hmin.1.2, hmin.1.1, ?_⟩
+  -- By semicontinuity at the successor of `f x`, the values near `x` are at most `f x`.
   have hle : ∀ᶠ x' in 𝓝[s] x, f x' ≤ f x := by
-    by_cases htop : ∃ b, f x < b
-    · obtain ⟨b, hb, hbmin⟩ := wellFounded_lt.has_min {b | f x < b} htop
-      filter_upwards [hf x hxs b hb] with x' hx'
-      exact not_lt.1 fun h ↦ hbmin _ h hx'
-    · push Not at htop
-      exact Eventually.of_forall fun x' ↦ htop (f x')
+    by_cases hmax : IsMax (f x)
+    · exact Eventually.of_forall fun x' ↦ (le_total (f x') (f x)).elim id fun h ↦ hmax h
+    · filter_upwards [hf x hmin.1.1 _ (Order.lt_succ_of_not_isMax hmax)] with x' hx'
+      exact (Order.lt_succ_iff_of_not_isMax hmax).1 hx'
   filter_upwards [hle, self_mem_nhdsWithin,
-    mem_nhdsWithin_of_mem_nhds (isOpen_interior.mem_nhds hxN)] with x' h₁ h₂ h₃
-  exact le_antisymm h₁ (not_lt.1 (hmin _ ⟨x', ⟨h₂, h₃⟩, rfl⟩))
+    mem_nhdsWithin_of_mem_nhds (isOpen_interior.mem_nhds hmin.1.2)] with x' h₁ h₂ h₃
+  exact le_antisymm h₁ (hmin.le ⟨h₂, h₃⟩)
 
 open Filter in
 /-- Let `f i` be finitely many functions with values in `ℕ` which are lower semicontinuous at `x`.

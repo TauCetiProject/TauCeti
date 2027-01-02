@@ -16,16 +16,20 @@ import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Finite
 
 A centered disc family (`TauCeti.IsCenteredDiscFamily`) for an almost complex structure `J` on a
 manifold `Y`, read in the extended chart `φ` at a point `y`, gives a family of discs
-`z ↦ φ⁻¹ (V q z)` in `Y`. In real dimension at least four, for a closed set `Z` of finite
-two-dimensional Hausdorff measure near `y` carrying a positive cohomology assignment, this file
-shrinks such families so that every smaller concentric disc of a member has finite preimage of `Z`
-whenever this preimage is compact.
+`z ↦ φ⁻¹ (V q z)` in `Y`. On a manifold without boundary of real dimension at least four, for a
+closed set `Z` of finite two-dimensional Hausdorff measure near `y` carrying a positive cohomology
+assignment, this file shrinks such families so that the following holds for every member `V q` and
+every radius `R` below the radius of the family: if `σ` is a continuous map on the unit disc
+representing `z ↦ φ⁻¹ (V q (R z))`, then the set of points of the unit disc which `σ` maps into `Z`
+is finite whenever it is compact.
 
 ## Main result
 
-* `TauCeti.PositiveCohomologyAssignment.exists_subset_isCenteredDiscFamily_forall_finite`: in real
-  dimension at least four, a centered disc family can be shrunk about one of its discs so that its
-  smaller concentric discs have finite preimage of `Z` whenever this preimage is compact.
+* `TauCeti.PositiveCohomologyAssignment.exists_subset_isCenteredDiscFamily_forall_finite`: on a
+  manifold without boundary of real dimension at least four, a centered disc family can be shrunk
+  about one of its discs so that, for the continuous representatives on the unit disc of its
+  rescaled smaller concentric discs, the preimage of `Z` in the unit disc is finite whenever it is
+  compact.
 
 ## References
 
@@ -50,12 +54,14 @@ namespace PositiveCohomologyAssignment
 
 variable {Z : Set Y}
 
-/-- **The discs of a centered disc family meet the support in finite sets.** Let `Y` have real
-dimension at least four, and let `Z` be a closed set of finite two-dimensional Hausdorff measure
-near `y`, in the chart at `y`, which carries a positive cohomology assignment. A centered disc
-family in the chart at `y` can be shrunk about any of its discs through `y` so that its discs take
-values in a given neighbourhood `N`, and meet `Z`, on smaller concentric discs, in finite sets
-whenever they meet it in compact sets. -/
+/-- **The discs of a centered disc family meet the support in finite sets.** Let `Y` be a manifold
+without boundary of real dimension at least four, and let `Z` be a closed set of finite
+two-dimensional Hausdorff measure near `y`, in the chart at `y`, which carries a positive cohomology
+assignment. A centered disc family in the chart at `y` can be shrunk about any of its discs through
+`y` so that its discs take values in a given neighbourhood `N`, and so that the following holds for
+each member `V q` and each radius `0 < R < ε'`: if `σ` is a continuous map on the unit disc with
+`σ z = φ⁻¹ (V q (R z))`, where `φ` is the chart at `y`, then the set of points of the unit disc
+which `σ` maps into `Z` is finite whenever it is compact. -/
 theorem exists_subset_isCenteredDiscFamily_forall_finite [MeasurableSpace E] [BorelSpace E]
     (A : PositiveCohomologyAssignment J Z) (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z) {U : Set Y}
     (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) {N : Set E}

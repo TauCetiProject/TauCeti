@@ -65,24 +65,24 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Regularity of `C¹` pseudoholomorphic maps at a point.** Let `J` be a field of endomorphisms of
-`V` which is `C^ℓ` at `u z₀`, with `J(x)² = -1` for `x` near `u z₀`. If `u : ℂ → V` is `C¹` at `z₀`
+`V` which is `C^ℓ` at `u z₀`, with `J(u z)² = -1` for `z` near `z₀`. If `u : ℂ → V` is `C¹` at `z₀`
 and solves `∂ₛu + J(u) ∂ₜu = 0` near `z₀`, then `u` is `C^ℓ` at `z₀`. -/
 theorem contDiffAt_of_eventually_fderiv_one_add_apply_fderiv_I_eq_zero {J : V → V →L[ℝ] V}
     {u : ℂ → V} {z₀ : ℂ} {ℓ : ℕ∞} (hJ : ContDiffAt ℝ ℓ J (u z₀))
-    (hJJ : ∀ᶠ x in 𝓝 (u z₀), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 1 u z₀)
+    (hJJ : ∀ᶠ z in 𝓝 z₀, ∀ v, J (u z) (J (u z) v) = -v) (hu : ContDiffAt ℝ 1 u z₀)
     (hCR : ∀ᶠ z in 𝓝 z₀, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
     ContDiffAt ℝ ℓ u z₀ := by
   refine contDiffWithinAt_univ.1 (contDiffWithinAt_iff_forall_nat_le.2 fun m hm ↦
     contDiffWithinAt_univ.2 ?_)
   have hJm : ContDiffAt ℝ m J (u z₀) := hJ.of_le (mod_cast hm)
-  obtain ⟨W, hW, hWo, h0W⟩ := _root_.eventually_nhds_iff.1 ((hJm.eventually (by simp)).and hJJ)
+  obtain ⟨W, hW, hWo, h0W⟩ := _root_.eventually_nhds_iff.1 (hJm.eventually (by simp))
   obtain ⟨Ω, hΩ, hΩo, h0Ω⟩ := _root_.eventually_nhds_iff.1 ((hu.eventually (by simp)).and
-    (hCR.and (hu.continuousAt.eventually_mem (hWo.mem_nhds h0W))))
+    (hCR.and (hJJ.and (hu.continuousAt.eventually_mem (hWo.mem_nhds h0W)))))
   refine (contDiffOn_of_fderiv_apply_I_eq (ℓ := m) hΩo hWo
-    (fun x hx ↦ (hW x hx).1.contDiffWithinAt) (fun z hz ↦ (hΩ z hz).1.contDiffWithinAt)
-    (fun z hz ↦ (hΩ z hz).2.2) (fun z hz ↦ (hW _ (hΩ z hz).2.2).2)
+    (fun x hx ↦ (hW x hx).contDiffWithinAt) (fun z hz ↦ (hΩ z hz).1.contDiffWithinAt)
+    (fun z hz ↦ (hΩ z hz).2.2.2) (fun z hz ↦ (hΩ z hz).2.2.1)
     fun z hz ↦ ?_).contDiffAt (hΩo.mem_nhds h0Ω)
-  rw [eq_neg_of_add_eq_zero_left (hΩ z hz).2.1, map_neg, (hW _ (hΩ z hz).2.2).2, neg_neg]
+  rw [eq_neg_of_add_eq_zero_left (hΩ z hz).2.1, map_neg, (hΩ z hz).2.2.1, neg_neg]
 
 /-- **Regularity of `C¹` pseudoholomorphic maps of the plane.** Let `J` be an almost complex
 structure on `V` which is `C^ℓ` on an open set `W`, as a map into `V →L[ℝ] V`. A map `u` of class

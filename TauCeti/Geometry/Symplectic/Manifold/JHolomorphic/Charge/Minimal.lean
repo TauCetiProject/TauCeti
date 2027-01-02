@@ -16,17 +16,20 @@ import TauCeti.Geometry.Symplectic.Manifold.DiscFamilyCharge
 Let `A` be a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) to a closed set
 `Z` in an almost complex manifold `(Y, J)`: it gives an integer, the *charge*, to every disc
 `σ : 𝔻 → Y` with `σ⁻¹(Z)` compact, homotopy invariant and additive, and positive on the nonconstant
-`J`-holomorphic discs meeting `Z`. Let `D q` be a continuous family of `J`-holomorphic discs, and
-let `D q₁` be a disc of the family centred on `Z`, with charge `k` on the disc of radius `R`.
-Suppose that `k` is *locally minimal*: for `q` near `q₁` with `D q` centred on `Z`, the charge of
-`D q` is at least `k` on every smaller concentric disc on which `D q` meets `Z` only at its centre.
-Suppose also that, for these `q`, the preimage of `Z` in the disc of radius `R` is finite if it is
-compact. This file shows that then the nearby discs centred on `Z` meet `Z` only at their centre
-within the radius `R`, while all nearby discs meet `Z`.
+`J`-holomorphic discs meeting `Z`. Let `D q` be a jointly continuous family of discs of radius `ε`,
+with parameters `q` in an open subset of a locally path connected space, which are `J`-holomorphic
+near `q₁` on the disc of radius `R`. Let `D q₁` be a disc of the family centred on `Z`, which misses
+`Z` on the closed annulus `ρ ≤ ‖z‖ ≤ R`, for some `ρ < R < ε`, and has charge `k` on the disc of
+radius `R`. Suppose that `k` is *locally minimal*: for `q` near `q₁` with `D q` centred on `Z`, the
+charge of `D q` is at least `k` on every smaller concentric disc on which `D q` meets `Z` only at
+its centre. Suppose also that, for these `q`, the preimage of `Z` in the disc of radius `R` is
+finite if it is compact. This file shows that then the nearby discs centred on `Z` meet `Z` only at
+their centre within the radius `R`, while all nearby discs meet `Z`.
 
-**Isolation.** For `q` near `q₁` the disc `D q` has the same charge as `D q₁`, by homotopy
-invariance. Suppose that `D q` is centred on `Z` and has a second point on `Z`. Then a smaller
-concentric disc leaves out a positive part of the charge
+**Isolation.** Since `D q₁` misses `Z` on the annulus, for `q` near `q₁` the disc `D q` has the
+same charge as `D q₁`, by homotopy invariance along the locally path connected parameter space.
+Suppose that `D q` is centred on `Z` and has a second point on `Z`. Then a smaller concentric disc
+leaves out a positive part of the charge
 (`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_lt_charge`), against minimality.
 
 **Persistence.** The local charge of `D q₁` at its centre is positive, so `D q` meets `Z` near its
@@ -44,8 +47,11 @@ centre for `q` near `q₁`
   a family of discs which miss `Z` near their boundary.
 * `TauCeti.PositiveCohomologyAssignment.HasCharge.of_forall_norm_lt`: the charge is unchanged on a
   smaller concentric disc containing all the points of the disc on `Z`.
-* `TauCeti.PositiveCohomologyAssignment.HasCharge.exists_le`: a `J`-holomorphic disc has at most the
-  same charge on a smaller disc which meets `Z` at most at the centre.
+* `TauCeti.PositiveCohomologyAssignment.HasCharge.exists_le`: a `J`-holomorphic disc with a charge,
+  whose rescaled continuous representatives have finite preimage of `Z` in the unit disc, has at
+  most the same charge on a smaller disc which meets `Z` at most at the centre.
+* `TauCeti.PositiveCohomologyAssignment.exists_hasCharge_of_isCompact`: a continuous disc has a
+  charge if the points of the rescaled unit disc which it maps into `Z` form a compact set.
 * `TauCeti.PositiveCohomologyAssignment.eventually_eq_zero_and_eventually_exists_mem`: near a disc
   of locally minimal charge, centred on `Z`, every disc of the family meets `Z`, and, if its centre
   lies on `Z`, only there within a fixed radius.
@@ -182,9 +188,11 @@ private theorem eventually_discFamily_mem (hZ : IsClosed Z) (hO : IsOpen O)
   rw [le_div_iff₀' hR, ← norm_mul_coe hR]
   exact (hq _ (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le z) hz).le
 
-/-- **The charge is locally constant along a family of discs.** If the disc `D q₁` of a jointly
-continuous family has charge `k` on the disc of radius `R`, and misses `Z` for `ρ ≤ ‖z‖ ≤ R`, then
-the nearby discs of the family have charge `k` on the disc of radius `R`. -/
+/-- **The charge is locally constant along a family of discs.** Let `D q`, for parameters `q` in an
+open set `O` of a locally path connected space, be a jointly continuous family of discs of radius
+`ε`, and let `Z` be closed. If `0 < R < ε` and the disc `D q₁` has charge `k` on the disc of radius
+`R`, and misses `Z` for `ρ ≤ ‖z‖ ≤ R`, then the nearby discs of the family have charge `k` on the
+disc of radius `R`. -/
 theorem eventually_hasCharge [LocallyPathConnectedSpace P] (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) {R ρ : ℝ} (hR : 0 < R)
     (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ) {k : ℤ}
@@ -203,9 +211,10 @@ include A in
 disc of radius `R` only at its centre, then the discs `D q` with `q` near `q₁` meet `Z` at points
 arbitrarily close to their centres. -/
 private theorem eventually_exists_mem_ball [LocallyPathConnectedSpace P] (hZ : IsClosed Z)
-    (hO : IsOpen O) (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
-    (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
-      (D q) (ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O) (h₁ : D q₁ 0 ∈ Z) {R ρ : ℝ} (hR : 0 < R)
+    (hO : IsOpen O) (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {q₁ : P} (hq₁ : q₁ ∈ O)
+    (h₁ : D q₁ 0 ∈ Z) {R ρ : ℝ} (hR : 0 < R)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (D q₁) (ball 0 R))
     (hRε : R < ε) (hρ : ρ < R) (h : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ)
     (hfin : ∀ σ : C(𝔻, Y), (∀ z : 𝔻, σ z = D q₁ (R * z)) → IsCompact (σ ⁻¹' Z) →
       (σ ⁻¹' Z).Finite)
@@ -222,7 +231,7 @@ private theorem eventually_exists_mem_ball [LocallyPathConnectedSpace P] (hZ : I
   have hpos : 0 < A.localCharge (u.curry ⟨q₁, hq₁⟩) 0 :=
     A.localCharge_pos_of_finite hfin'.toFinset (fun z ↦ by simp) _
       (fun z ↦ by rw [zero_add, hu])
-      (((hhol q₁ hq₁).mono (ball_subset_ball hRε.le)).comp_add_mul hR subset_rfl)
+      (hhol.comp_add_mul hR subset_rfl)
       (by simpa [hu] using h₁)
   have hiso' (z : 𝔻) (hz : u (⟨q₁, hq₁⟩, z) ∈ Z) : z = 0 := by
     have h0 := hiso (R * z) (by
@@ -304,9 +313,11 @@ private theorem exists_hasCharge_lt {f : ℂ → Y} {R : ℝ} (hR : 0 < R)
   · simp [hσf, mul_assoc]
 
 variable {A} in
-/-- **The charge near the centre is at most the charge.** If a `J`-holomorphic disc of radius `R`
-meets `Z` in a finite set, then its charge on some smaller concentric disc, which meets `Z` at most
-at its centre, is not larger. -/
+/-- **The charge near the centre is at most the charge.** Let a `J`-holomorphic disc `f` have
+charge `k` on the disc of radius `R`, and suppose that every continuous map `σ` on the unit disc
+with `σ z = f (R z)` has finite preimage of `Z` in the unit disc whenever this preimage is compact.
+Then the charge of `f` on some smaller concentric disc, which meets `Z` at most at its centre, is
+at most `k`. -/
 theorem HasCharge.exists_le {f : ℂ → Y} {R : ℝ} (hR : 0 < R)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J f
       (ball 0 R)) {k : ℤ} (hk : A.HasCharge f R k)
@@ -348,25 +359,33 @@ variable {A} in
 theorem HasCharge.nonneg {f : ℂ → Y} {R : ℝ} (hR : 0 < R)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J f
       (ball 0 R)) {k : ℤ} (hk : A.HasCharge f R k) : 0 ≤ k := by
-  by_cases h : ∃ z ∈ ball (0 : ℂ) R, f z ∈ Z
-  · obtain ⟨z, hz, hzZ⟩ := h
-    exact (HasCharge.pos hhol hz hzZ hk).le
-  · push Not at h
-    exact (hk.eq_zero hR h).ge
+  obtain ⟨σ, hσ, hσf, rfl⟩ := hk
+  exact A.charge_nonneg σ hσ _ (fun z ↦ by rw [zero_add, hσf]) (hhol.comp_add_mul hR subset_rfl)
 
-/-- A continuous disc which misses the closed set `Z` near its boundary has a charge. -/
+/-- **Existence of the charge.** A map `f`, continuous on the open disc of radius `R`, has a charge
+there if the points `z` of the unit disc with `f (R z) ∈ Z` form a compact set. -/
+theorem exists_hasCharge_of_isCompact {f : ℂ → Y} {R : ℝ} (hR : 0 < R)
+    (hf : ContinuousOn f (ball 0 R)) (hc : IsCompact {z : 𝔻 | f (R * z) ∈ Z}) :
+    ∃ k, A.HasCharge f R k :=
+  ⟨_, ⟨fun z ↦ f (R * z), hf.comp_continuous (by fun_prop) (ofReal_mul_coe_mem_ball hR)⟩, hc,
+    fun _ ↦ rfl, rfl⟩
+
+/-- A map continuous on the closed disc of radius `R`, which misses the closed set `Z` near the
+boundary circle, has a charge on the open disc. -/
 theorem exists_hasCharge (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} (hR : 0 < R)
     (hf : ContinuousOn f (closedBall 0 R)) (hρ : ρ < R)
     (h : ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ < ρ) : ∃ k, A.HasCharge f R k :=
-  ⟨_, _, isCompact_preimage_scaledDisc hZ hR hf hρ h, scaledDisc_apply f hR hf, rfl⟩
+  A.exists_hasCharge_of_isCompact hR (hf.mono ball_subset_closedBall)
+    (isCompact_preimage_scaledDisc hZ hR hf hρ h)
 
 /-- **Discs of locally minimal charge.** Let `D q`, for parameters `q` in an open set `O` of a
-locally path connected space, be a jointly continuous family of `J`-holomorphic discs of radius `ε`,
-and let `Z` be closed. Suppose that `D q₁` maps its centre into `Z`, misses `Z` for `ρ ≤ ‖z‖ ≤ R`,
-and has charge `k` on the disc of radius `R`. Suppose that, for `q` near `q₁`, the disc `D q`, if it
-maps its centre into `Z`, has the following two properties: on the disc of radius `R` the preimage
-of `Z` is finite if it is compact; and the charge is at least `k` on all discs of radius less than
-`R` on which `D q` meets `Z` only at the centre. Then
+locally path connected space, be a jointly continuous family of discs of radius `ε`, and let `Z` be
+closed. Let `0 < ρ < R < ε`, and suppose that the discs `D q` with `q` near `q₁` are `J`-holomorphic
+on the disc of radius `R`. Suppose that `D q₁` maps its centre into `Z`, misses `Z` for
+`ρ ≤ ‖z‖ ≤ R`, and has charge `k` on the disc of radius `R`. Suppose that, for `q` near `q₁`, the
+disc `D q`, if it maps its centre into `Z`, has the following two properties: on the disc of radius
+`R` the preimage of `Z` is finite if it is compact; and the charge is at least `k` on all discs of
+radius less than `R` on which `D q` meets `Z` only at the centre. Then
 
 * for `q` near `q₁`, if `D q` maps its centre into `Z`, then it meets `Z` nowhere else on the disc
   of radius `R`;
@@ -375,9 +394,10 @@ of `Z` is finite if it is compact; and the charge is at least `k` on all discs o
 theorem eventually_eq_zero_and_eventually_exists_mem [LocallyPathConnectedSpace P]
     (hZ : IsClosed Z) (hO : IsOpen O)
     (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε))
-    (hhol : ∀ q ∈ O, IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
-      (D q) (ball 0 ε))
     {q₁ : P} (hq₁ : q₁ ∈ O) (h₁ : D q₁ 0 ∈ Z) {R ρ : ℝ} (hR : 0 < R) (hRε : R < ε) (hρ : ρ < R)
+    (hhol : ∀ᶠ q in 𝓝 q₁,
+      IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J (D q)
+        (ball 0 R))
     (hfin : ∀ᶠ q in 𝓝 q₁, D q 0 ∈ Z → ∀ σ : C(𝔻, Y), (∀ z : 𝔻, σ z = D q (R * z)) →
       IsCompact (σ ⁻¹' Z) → (σ ⁻¹' Z).Finite)
     (hρZ : ∀ z ∈ closedBall (0 : ℂ) R, D q₁ z ∈ Z → ‖z‖ < ρ) {k : ℤ} (hk : A.HasCharge (D q₁) R k)
@@ -386,15 +406,14 @@ theorem eventually_eq_zero_and_eventually_exists_mem [LocallyPathConnectedSpace 
     (∀ᶠ q in 𝓝 q₁, D q 0 ∈ Z → ∀ z ∈ ball (0 : ℂ) R, D q z ∈ Z → z = 0) ∧
       ∀ r > 0, ∀ᶠ q in 𝓝 q₁, ∃ z ∈ ball (0 : ℂ) r, D q z ∈ Z := by
   have hiso : ∀ᶠ q in 𝓝 q₁, D q 0 ∈ Z → ∀ z ∈ ball (0 : ℂ) R, D q z ∈ Z → z = 0 := by
-    filter_upwards [hO.mem_nhds hq₁, A.eventually_hasCharge hZ hO hD hq₁ hR hRε hρ hρZ hk, hmin,
-      hfin] with q hq hqk hqmin hqfin h0 z hz hzZ
+    filter_upwards [hhol, A.eventually_hasCharge hZ hO hD hq₁ hR hRε hρ hρZ hk, hmin,
+      hfin] with q hqhol hqk hqmin hqfin h0 z hz hzZ
     by_contra hz0
-    obtain ⟨R', hR', hR'R, hzero, k', hk', hqk'⟩ := A.exists_hasCharge_lt hR
-      ((hhol q hq).mono (ball_subset_ball hRε.le)) hqk (hqfin h0) (norm_pos_iff.2 hz0)
-      (mem_ball_zero_iff.1 hz) hzZ
+    obtain ⟨R', hR', hR'R, hzero, k', hk', hqk'⟩ := A.exists_hasCharge_lt hR hqhol hqk (hqfin h0)
+      (norm_pos_iff.2 hz0) (mem_ball_zero_iff.1 hz) hzZ
     exact hk'.not_ge (hqmin h0 R' hR' hR'R hzero k' hqk')
-  exact ⟨hiso, fun r hr ↦ A.eventually_exists_mem_ball hZ hO hD hhol hq₁ h₁ hR hRε hρ hρZ
-    (hfin.self_of_nhds h₁) (hiso.self_of_nhds h₁) hr⟩
+  exact ⟨hiso, fun r hr ↦ A.eventually_exists_mem_ball hZ hO hD hq₁ h₁ hR hhol.self_of_nhds hRε hρ
+    hρZ (hfin.self_of_nhds h₁) (hiso.self_of_nhds h₁) hr⟩
 
 end PositiveCohomologyAssignment
 

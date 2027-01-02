@@ -18,19 +18,24 @@ import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
 A centered disc family (`TauCeti.IsCenteredDiscFamily`) for an almost complex structure `J` on a
 manifold `Y`, read in the extended chart `φ` at a point `y`, gives a family of discs
-`z ↦ φ⁻¹ (V q z)` in `Y`. This file records that these discs are `J`-holomorphic, of class `C¹`,
-immersed at their centres and jointly continuous, and that the family can be found through any
-given immersed `J`-holomorphic disc.
+`z ↦ φ⁻¹ (V q z)` in `Y`. This file records that, where the discs `V q` lie in the target of `φ`,
+these discs are jointly continuous, of class `C¹` and `J`-holomorphic, and, if `Y` has no boundary,
+that their differentials at their centres do not vanish; being complex linear, these differentials
+are then injective. It also shows that, on a manifold without boundary modelled on a
+finite-dimensional space, the family can be found through any given `J`-holomorphic disc whose
+differential at its centre does not vanish.
 
 ## Main results
 
 * `TauCeti.IsCenteredDiscFamily.isPseudoholomorphicOn_extChartAt_symm_comp`,
   `TauCeti.IsCenteredDiscFamily.contMDiffOn_extChartAt_symm_comp`,
   `TauCeti.IsCenteredDiscFamily.mfderiv_extChartAt_symm_comp_ne_zero`,
-  `TauCeti.IsCenteredDiscFamily.continuousOn_extChartAt_symm_comp`: the discs in the manifold.
-* `TauCeti.IsPseudoholomorphicOn.exists_isCenteredDiscFamily`: a `C¹` pseudoholomorphic disc,
-  immersed at its centre, agrees near its centre, up to a rescaling of the disc, with a disc of a
-  centered disc family.
+  `TauCeti.IsCenteredDiscFamily.continuousOn_extChartAt_symm_comp`: the discs in the manifold, where
+  they lie in the chart target.
+* `TauCeti.IsPseudoholomorphicOn.exists_isCenteredDiscFamily`: on a manifold without boundary
+  modelled on a finite-dimensional space, a `C¹` pseudoholomorphic disc with nonzero differential at
+  its centre agrees near its centre, up to a rescaling of the disc, with a disc of a centered disc
+  family.
 
 ## References
 
@@ -53,15 +58,16 @@ variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace IsCenteredDiscFamily
 
 omit [IsManifold I ∞ Y] in
-/-- The discs of a centered disc family in a chart depend continuously on the parameter and the
-point, as discs in the manifold. -/
+/-- The discs of a centered disc family in a chart, if they lie in the target of the chart, depend
+continuously on the parameter and the point, as discs in the manifold. -/
 theorem continuousOn_extChartAt_symm_comp (h : IsCenteredDiscFamily J' V O ε)
     (hV : ∀ q ∈ O, ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ (extChartAt I y).target) :
     ContinuousOn (uncurry fun q z ↦ (extChartAt I y).symm (V q z)) (O ×ˢ ball 0 ε) :=
   (continuousOn_extChartAt_symm y).comp h.contDiffOn.continuousOn
     fun q hq ↦ hV q.1 hq.1 q.2 hq.2
 
-/-- The discs of a centered disc family in a chart are pseudoholomorphic discs in the manifold. -/
+/-- A disc of a centered disc family in a chart, if it lies in the target of the chart, is a
+pseudoholomorphic disc in the manifold. -/
 theorem isPseudoholomorphicOn_extChartAt_symm_comp (h : IsCenteredDiscFamily (J.inChart y) V O ε)
     {q : E × E} (hq : q ∈ O) (hV : ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ (extChartAt I y).target) :
     IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
@@ -73,14 +79,16 @@ theorem isPseudoholomorphicOn_extChartAt_symm_comp (h : IsCenteredDiscFamily (J.
       (h.cauchyRiemann q hq z hz)).isPseudoholomorphicWithinAt
 
 omit [IsManifold I ∞ Y] in
-/-- The discs of a centered disc family in a chart are of class `C¹` in the manifold. -/
+/-- A disc of a centered disc family in a chart, if it lies in the target of the chart, is of class
+`C¹` in the manifold. -/
 theorem contMDiffOn_extChartAt_symm_comp [IsManifold I 1 Y] (h : IsCenteredDiscFamily J' V O ε)
     {q : E × E} (hq : q ∈ O) (hV : ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ (extChartAt I y).target) :
     ContMDiffOn 𝓘(ℝ, ℂ) I 1 (fun z ↦ (extChartAt I y).symm (V q z)) (ball 0 ε) :=
   (contMDiffOn_extChartAt_symm y).comp (h.contDiffOn_apply hq).contMDiffOn hV
 
 omit [IsManifold I ∞ Y] in
-/-- The discs of a centered disc family in a chart are immersed at their centres, as discs in the
+/-- On a manifold without boundary, the differential at its centre of a disc of a centered disc
+family in a chart, whose centre lies in the target of the chart, does not vanish, as a disc in the
 manifold. -/
 theorem mfderiv_extChartAt_symm_comp_ne_zero [I.Boundaryless] [IsManifold I 1 Y]
     (h : IsCenteredDiscFamily J' V O ε) {q : E × E} (hq : q ∈ O)
@@ -99,9 +107,10 @@ theorem mfderiv_extChartAt_symm_comp_ne_zero [I.Boundaryless] [IsManifold I 1 Y]
 end IsCenteredDiscFamily
 
 /-- **Every immersed pseudoholomorphic disc belongs to a centered disc family.** Let `u` be a disc
-of class `C¹` in an almost complex manifold without boundary, pseudoholomorphic near `0` and
-immersed at `0`. In the chart at `u 0` there is a centered disc family, one of whose discs agrees
-near `0` with `z ↦ u (r z)`, for some `r > 0`. -/
+of class `C¹` in an almost complex manifold without boundary, modelled on a finite-dimensional
+space, pseudoholomorphic near `0` and with nonzero differential at `0`. In the chart at `u 0` there
+is a centered disc family, one of whose discs agrees near `0` with `z ↦ u (r z)`, for some
+`r > 0`. -/
 theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [I.Boundaryless] [FiniteDimensional ℝ E]
     {u : ℂ → Y} {R : ℝ} (hR : 0 < R)
     (hu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
@@ -124,10 +133,14 @@ theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [I.Boundaryless] [Fini
     filter_upwards [hsrc, hball] with z hz hzR
     have hhol := (hu.isPseudoholomorphicWithinAt hzR).isPseudoholomorphicAt_of_mem_nhds
       (isOpen_ball.mem_nhds hzR)
-    have h := hhol.mfderiv_apply_commute (1 : ℂ)
-    rw [J.fderiv_extChartAt_comp_apply_eq_inChart (u 0) (a := Complex.I) (b := (1 : ℂ))
-      hhol.continuousAt hz (by simpa using h), J.inChart_inChart (u 0) (z := (φ ∘ u) z)
-      (φ.map_source hz), add_neg_cancel]
+    rw [← SmoothAlmostComplexStructure.ofComplexManifold_self_eq_constSmooth] at hhol
+    have heq : extChartAt I (u 0) ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) (0 : ℂ)).symm = φ ∘ u := by
+      ext z
+      simp [φ]
+    have h := IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem
+      (c := (0 : ℂ)) (u 0) (z := z) (by simp) (by simpa using hhol) (by simpa [φ] using hz)
+    rw [heq] at h
+    exact h
   have hd0 : fderiv ℝ (φ ∘ u) 0 ≠ 0 := fun h0 ↦ hu0 (ContinuousLinearMap.ext fun v ↦
     (huc.fderiv_extChartAt_comp_apply_eq_zero_iff (mem_extChartAt_source (I := I) (u 0)) v).1
       (by rw [h0]; rfl))

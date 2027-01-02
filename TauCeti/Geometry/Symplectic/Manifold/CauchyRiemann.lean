@@ -392,12 +392,9 @@ theorem isPseudoholomorphicAt_extChartAt_symm_comp_of_eventually_mem
   have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w = Complex.I * w := by
     rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
       smul_eq_mul]
-  -- The derivative of the inverse chart, within the range of the model, intertwines `J_y` with `J`.
-  have hinv := congr($(mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt hz)
-    (J (φ.symm (v z)) (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z) (fderiv ℝ v z w))))
   exact (congrArg (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z) ∘L fderiv ℝ v z)
     hstd).trans ((congrArg (mfderivWithin 𝓘(ℝ, E') I' φ.symm (Set.range I') (v z))
-      ((hlin w).trans (J.inChart_apply_eq_mfderiv y hz _))).trans hinv)
+      (hlin w)).trans (J.mfderivWithin_extChartAt_symm_inChart_apply y hz _))
 
 /-- **A coordinate solution of the Cauchy–Riemann equation is pseudoholomorphic.** Let
 `v : ℂ → E'` be differentiable at `z`, with `v z` in the target of the extended chart at `y`. If

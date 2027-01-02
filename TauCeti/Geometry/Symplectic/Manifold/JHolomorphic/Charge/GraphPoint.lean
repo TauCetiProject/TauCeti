@@ -58,9 +58,10 @@ namespace PositiveCohomologyAssignment
 every point.** Let `(Y, J)` be an almost complex four-manifold without boundary, let the closed set
 `Z ⊆ Y` carry a positive cohomology assignment, and let `y ∈ Z` be a point near which `Z` has finite
 two-dimensional Hausdorff measure, in a chart. Then every neighbourhood `N` of `y` contains a point
-`y₁ ∈ Z` near which `Z` is the graph `{b = F a}` of a Lipschitz function `F : ℂ → ℂ`, with
-`F 0 = 0`, in affine coordinates `(a, b) ↦ x₁ + P (a, b)` of the chart at `y₁`. Here `x₁` is the
-image of `y₁` in the chart, and `P` is complex linear for `J` at `y₁`. -/
+`y₁ ∈ Z` near which `Z` is the graph `{b = F a}` of a function `F : ℂ → ℂ` which is Lipschitz on a
+neighbourhood `t` of `0`, with `F 0 = 0`, in affine coordinates `(a, b) ↦ x₁ + P (a, b)` of the
+chart at `y₁`. Here `x₁` is the image of `y₁` in the chart, and `P` is complex linear for `J` at
+`y₁`. -/
 theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E] [BorelSpace E]
     (A : PositiveCohomologyAssignment J Z) (hE : finrank ℝ E = 4) (hZc : IsClosed Z)
     (hy : y ∈ Z) {U : Set Y} (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
@@ -73,16 +74,16 @@ theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E]
   -- A point `y₁` of `Z` near `y` of minimal multiplicity.
   set O := interior N ∩ interior U ∩ (chartAt H y).source
   have hO : IsOpen O := (isOpen_interior.inter isOpen_interior).inter (chartAt H y).open_source
-  obtain ⟨_, ⟨y₁, ⟨hy₁Z, hy₁O⟩, rfl⟩, hmin⟩ := wellFounded_lt.has_min
-    (A.pointMultiplicity '' (Z ∩ O)) ⟨_, mem_image_of_mem _ ⟨hy,
-      ⟨mem_interior_iff_mem_nhds.2 hN, mem_interior_iff_mem_nhds.2 hU⟩, mem_chart_source H y⟩⟩
+  obtain ⟨y₁, hmin⟩ := exists_minimalFor_of_wellFoundedLT (· ∈ Z ∩ O) A.pointMultiplicity
+    ⟨y, hy, ⟨mem_interior_iff_mem_nhds.2 hN, mem_interior_iff_mem_nhds.2 hU⟩, mem_chart_source H y⟩
+  obtain ⟨hy₁Z, hy₁O⟩ := hmin.1
   obtain ⟨U₁, hU₁, hZ₁⟩ := exists_mem_nhds_hausdorffMeasure_extChartAt_image_inter_ne_top
-    (mem_interior_iff_mem_nhds.1 hy₁O.1.2) hy₁O.2 zero_le_two hZ
+    (mem_interior_iff_mem_nhds.1 hy₁O.1.2) hy₁O.2 (mem_chart_source H y₁) zero_le_two hZ
   refine ⟨y₁, ⟨hy₁Z, interior_subset hy₁O.1.1⟩,
     A.exists_lipschitzOnWith_of_eventually_le_pointMultiplicity hE hZc hU₁ hZ₁ hy₁Z ?_⟩
   filter_upwards [mem_nhdsWithin_of_mem_nhds (hO.mem_nhds hy₁O), self_mem_nhdsWithin]
     with x hxO hxZ
-  exact not_lt.1 (hmin _ (mem_image_of_mem _ ⟨hxZ, hxO⟩))
+  exact hmin.le ⟨hxZ, hxO⟩
 
 end PositiveCohomologyAssignment
 

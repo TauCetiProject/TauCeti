@@ -656,9 +656,10 @@ theorem exists_pos_eventually_norm_sub_sub_le {𝕜 E F G : Type*} [Nontrivially
       p.1 + X ∈ t ∧ ‖g (p.1 + X) - g p.1 - A (D p.2)‖ ≤ c * ‖p.2‖ := by
   set M := ‖D‖ + 1
   have hM : 0 < M := by positivity
-  obtain ⟨ρ, hρ, hρA⟩ := Metric.eventually_nhds_iff_ball.1 ((hg.isLittleO.def
-    (show 0 < c / (2 * M) by positivity)).and (continuousAt_fst.eventually_mem ht))
-  rw [← ball_prod_same] at hρA
+  have hcM : 0 < c / (2 * M) := by positivity
+  obtain ⟨s, hs, hA⟩ := hg.approximates_deriv_on_nhds (c := (c / (2 * M)).toNNReal)
+    (.inr (Real.toNNReal_pos.2 hcM))
+  obtain ⟨ρ, hρ, hρs⟩ := Metric.mem_nhds_iff.1 (inter_mem hs ht)
   have hp₂ : Tendsto (fun p : E × G ↦ M * ‖p.2‖) (𝓝 (x₀, 0)) (𝓝 0) :=
     Continuous.tendsto' (by fun_prop) _ _ (by simp)
   refine ⟨min 1 (c / (2 * (‖A‖ + 1))), by positivity, ?_⟩
@@ -670,9 +671,9 @@ theorem exists_pos_eventually_norm_sub_sub_le {𝕜 E F G : Type*} [Nontrivially
   have hpX : p.1 + X ∈ ball x₀ ρ := by
     rw [mem_ball_iff_norm, add_sub_right_comm]
     linarith [norm_add_le (p.1 - x₀) X, mem_ball_iff_norm.1 hpx]
-  obtain ⟨h₁, h₂⟩ := hρA (p.1 + X, p.1) ⟨hpX, ball_subset_ball (half_le_self hρ.le) hpx⟩
-  rw [add_sub_cancel_left] at h₁
-  refine ⟨h₂, ?_⟩
+  have h₁ := hA _ (hρs hpX).1 _ (hρs (ball_subset_ball (half_le_self hρ.le) hpx)).1
+  rw [add_sub_cancel_left, Real.coe_toNNReal _ hcM.le] at h₁
+  refine ⟨(hρs hpX).2, ?_⟩
   have h₃ : ‖A (X - D p.2)‖ ≤ c / 2 * ‖p.2‖ := by
     refine (A.le_opNorm_of_le (hX.trans (mul_le_mul_of_nonneg_right (min_le_right _ _)
       (norm_nonneg _)))).trans ?_
