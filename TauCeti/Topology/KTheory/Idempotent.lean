@@ -82,6 +82,7 @@ theorem exists_split_kZeroEquiv_symm_toKZero_mk {n : ℕ} {e : Matrix (Fin n) (F
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
+-- Not `@[simp]`: `TauCeti.IdempotentMonoid.toKZero_mk` rewrites the left-hand side.
 /-- The pullback along `f : X → Y` of the class in `K⁰(Y)` of an idempotent matrix `e` of continuous
 functions is the class of the matrix of the composites of the entries of `e` with `f`. -/
 theorem pullback_kZeroEquiv_symm_toKZero_mk {Y : Type w} [TopologicalSpace Y] [CompactSpace Y]
@@ -105,6 +106,7 @@ theorem pullback_kZeroEquiv_symm_toKZero_mk {Y : Type w} [TopologicalSpace Y] [C
   -- The pullback of a trivial bundle is a trivial bundle by unfolding, see `trivialMatrixHom`.
   exact kZeroEquiv_of_split _ hir' hri'
 
+-- Not `@[simp]`: `TauCeti.IdempotentMonoid.toKZero_mk` rewrites the left-hand side.
 /-- The rank at `x` of the class in `K⁰(X)` of an idempotent matrix `e` of continuous functions is
 the rank of the matrix `e(x)`. -/
 theorem rankHom_kZeroEquiv_symm_toKZero_mk {e : Matrix ι ι C(X, 𝕜)} (he : IsIdempotentElem e)
@@ -117,6 +119,7 @@ theorem rankHom_kZeroEquiv_symm_toKZero_mk {e : Matrix ι ι C(X, 𝕜)} (he : I
   rw [← IdempotentMonoid.mk_submatrix_equiv e he σ, hB, rankHom_of_apply,
     rank_eq_rank_map_of_split hir hri, ← submatrix_map, Matrix.rank_submatrix]
 
+-- Not `@[simp]`: `TauCeti.IdempotentMonoid.toKZero_mk` rewrites the left-hand side.
 /-- The product in `K⁰(X)` of the classes of two idempotent matrices of continuous functions is the
 class of their Kronecker product. -/
 theorem kZeroEquiv_symm_toKZero_mk_mul_kZeroEquiv_symm_toKZero_mk {e : Matrix ι ι C(X, 𝕜)}
