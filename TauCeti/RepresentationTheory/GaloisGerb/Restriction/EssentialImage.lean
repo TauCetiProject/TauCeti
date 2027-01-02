@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Functor
 public import TauCeti.RepresentationTheory.GaloisGerb.Weight.Basic
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.RepresentationTheory.GaloisGerb.BandKernel
 import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Weights
 
@@ -20,10 +22,8 @@ that are trivial on `Y`. So it acts trivially on a representation whose weights 
 
 ## Main results
 
-* `DirectSum.IsInternal.comp_of_injective`: an internal direct sum stays internal if one reindexes
-  it along an injective map whose range contains the indices of all nonzero summands.
-* `GroupExtension.GerbRep.smul_eq_smul_of_map_eq`: elements with the same image under `φ` act in
-  the same way if all weights are in the range of `f`.
+* `GroupExtension.GerbRep.smul_eq_self_of_map_eq_one`: the kernel of `φ` acts trivially if all
+  weights are in the range of `f`.
 * `Representation.IntertwiningMap.gerbRepRestrictFunctor_essImage_iff`: a representation is in the
   essential image of restriction if and only if all its weights are in the range of `f`.
 
@@ -35,21 +35,6 @@ that are trivial on `Y`. So it acts trivially on a representation whose weights 
 public section
 
 open CategoryTheory TauCeti
-
-/-- An internal direct sum stays internal if one reindexes it along an injective map whose range
-contains the indices of all nonzero summands. -/
-theorem DirectSum.IsInternal.comp_of_injective {R M ι κ : Type*} [Ring R] [AddCommGroup M]
-    [Module R M] [DecidableEq ι] [DecidableEq κ] {A : ι → Submodule R M}
-    (h : DirectSum.IsInternal A) {f : κ → ι} (hf : Function.Injective f)
-    (hA : ∀ i, A i ≠ ⊥ → i ∈ Set.range f) : DirectSum.IsInternal fun j ↦ A (f j) := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    (h.submodule_iSupIndep.comp hf) (top_le_iff.1 ?_)
-  rw [← h.submodule_iSup_eq_top]
-  refine iSup_le fun i ↦ ?_
-  by_cases hi : A i = ⊥
-  · exact hi.le.trans bot_le
-  · obtain ⟨j, rfl⟩ := hA i hi
-    exact le_iSup (fun j ↦ A (f j)) j
 
 universe v
 
@@ -66,22 +51,16 @@ variable (V : GerbRep.{_, _, _, _, v} S ρ) (f : Representation.IntertwiningMap 
     (hb : ∀ d, φ (S.inl d) = T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative))
 
 include hq hb in
-/-- If all weights of `V` are in the range of `f`, two elements with the same image under `φ` act
-on `V` in the same way. -/
-theorem smul_eq_smul_of_map_eq (hw : ∀ x ∈ V.weights, x ∈ Set.range f) {a b : E} (h : φ a = φ b)
-    (v : V.toEquivariant) : a • v = b • v := by
-  have h1 : φ (b⁻¹ * a) = 1 := by rw [map_mul, map_inv, h, inv_mul_cancel]
-  obtain ⟨d, hd⟩ : b⁻¹ * a ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, ← hq, h1, map_one]
-  have hd1 : d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative = 1 :=
-    T.inl_injective (by rw [← hb, hd, h1, map_one])
-  have key : (b⁻¹ * a) • v = v := by
-    rw [← hd]
-    refine (V.forall_inl_smul_eq_self_iff d).2 (fun x hx ↦ ?_) v
-    obtain ⟨y, rfl⟩ := hw x hx
-    exact DFunLike.congr_fun hd1 (.ofAdd y)
-  rw [mul_smul] at key
-  exact inv_smul_eq_iff.1 key
+/-- If all weights of `V` are in the range of `f`, the kernel of `φ` acts trivially on `V`. -/
+theorem smul_eq_self_of_map_eq_one (hw : ∀ x ∈ V.weights, x ∈ Set.range f) {a : E} (h : φ a = 1)
+    (v : V.toEquivariant) : a • v = v := by
+  obtain ⟨d, rfl⟩ : a ∈ S.inl.range := by
+    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, ← hq, h, map_one]
+  have hd : d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative = 1 :=
+    T.inl_injective (by rw [← hb, h, map_one])
+  refine (V.forall_inl_smul_eq_self_iff d).2 (fun x hx ↦ ?_) v
+  obtain ⟨y, rfl⟩ := hw x hx
+  exact DFunLike.congr_fun hd (.ofAdd y)
 
 include hq hb in
 /-- An element over a point `d` of the band of `T` acts on the weight space `f y` by `d y`. -/
@@ -104,31 +83,43 @@ private noncomputable def descend (hφ : Function.Surjective φ) (hf : Function.
     (hw : ∀ x ∈ V.weights, x ∈ Set.range f) : GerbRep.{_, _, _, _, v} T τ :=
   letI := MulSemiringAction.compHom K S.rightHom
   letI := MulSemiringAction.compHom K T.rightHom
-  let s : D → E := Function.surjInv hφ
-  have hs (d : D) : φ (s d) = d := Function.surjInv_eq hφ d
-  have hact {a b : E} (h : φ a = φ b) (v : V.toEquivariant) : a • v = b • v :=
-    V.smul_eq_smul_of_map_eq f φ hq hb hw h v
-  letI act : DistribMulAction D V.toEquivariant :=
-    { smul := fun d v ↦ s d • v
-      one_smul := fun v ↦ (hact (by rw [hs, map_one]) v).trans (one_smul E v)
-      mul_smul := fun a b v ↦
-        (hact (by rw [hs, map_mul, hs, hs]) v).trans (mul_smul (s a) (s b) v)
-      smul_zero := fun d ↦ smul_zero (s d)
-      smul_add := fun d ↦ smul_add (s d) }
-  have hsm (d : D) (v : V.toEquivariant) : d • v = s d • v := rfl
+  have hker (a : E) (h : φ a = 1) (v : V.toEquivariant) : a • v = v :=
+    V.smul_eq_self_of_map_eq_one f φ hq hb hw h v
+  letI : DistribMulAction D V.toEquivariant := φ.distribMulActionOfSurjective hφ hker
+  have hsm (a : E) (v : V.toEquivariant) : φ a • v = a • v :=
+    φ.smul_distribMulActionOfSurjective hφ hker a v
   letI : SMulDistribClass D K V.toEquivariant := ⟨fun d c v ↦ by
-    have hc : d • c = s d • c := by
-      rw [MulAction.compHom_smul_def S.rightHom, MulAction.compHom_smul_def T.rightHom, ← hq, hs]
+    obtain ⟨a, rfl⟩ := hφ d
+    have hc : φ a • c = a • c := by
+      rw [MulAction.compHom_smul_def S.rightHom, MulAction.compHom_smul_def T.rightHom, hq]
     rw [hsm, hsm, smul_distrib_smul, hc]⟩
   { toEquivariant := EquivariantModuleCat.of K D V.toEquivariant
     finite := V.finite
     grading := ⟨fun y ↦ V.grading.piece (f y), V.grading.isInternal.comp_of_injective hf
       fun x hx ↦ hw x ((V.mem_weights_iff x).2 hx)⟩
-    inl_smul := fun _ _ v hv ↦ V.smul_of_map_eq_inl f φ hq hb (hs _) v hv
+    inl_smul := by
+      intro y d v hv
+      obtain ⟨a, ha⟩ := hφ (T.inl d)
+      rw [← ha]
+      exact (hsm a v).trans (V.smul_of_map_eq_inl f φ hq hb ha v hv)
     smul_mem := by
       intro d y v hv
-      have h := V.smul_mem (s d) (f y) v hv
-      rwa [← hq, hs, ← Representation.IntertwiningMap.isIntertwining] at h }
+      obtain ⟨a, rfl⟩ := hφ d
+      have h := V.smul_mem a (f y) v hv
+      rw [← hsm, ← hq, ← Representation.IntertwiningMap.isIntertwining] at h
+      exact h }
+
+/-- An isomorphism carries each weight of `V` to a weight of `W`. -/
+private theorem mem_weights_of_iso {V W : GerbRep.{_, _, _, _, v} S ρ} (e : V ≅ W) {x : X}
+    (hx : x ∈ V.weights) : x ∈ W.weights := by
+  let := MulSemiringAction.compHom K S.rightHom
+  rw [mem_weights_iff, Submodule.ne_bot_iff] at hx ⊢
+  obtain ⟨v, hv, hne⟩ := hx
+  refine ⟨e.hom.hom.hom v, e.hom.mapsTo x hv, fun h0 ↦ hne ?_⟩
+  have h : (e.hom ≫ e.inv).hom.hom v = v := by
+    rw [e.hom_inv_id, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
+  rw [comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply, h0, map_zero] at h
+  exact h.symm
 
 end GroupExtension.GerbRep
 
@@ -146,16 +137,8 @@ map `f` on weights. -/
 theorem mem_range_of_gerbRepRestrictFunctor_essImage
     (h : (gerbRepRestrictFunctor f φ hq hb).essImage V) {x : X} (hx : x ∈ V.weights) :
     x ∈ Set.range f := by
-  let := MulSemiringAction.compHom K S.rightHom
   obtain ⟨W, ⟨e⟩⟩ := h
-  obtain ⟨v, hv, hne⟩ := (Submodule.ne_bot_iff _).1 ((V.mem_weights_iff x).1 hx)
-  have hW : x ∈ (W.restrict f φ hq hb).weights := by
-    rw [GerbRep.mem_weights_iff, Submodule.ne_bot_iff]
-    refine ⟨e.inv.hom.hom v, e.inv.mapsTo x hv, fun h0 ↦ hne ?_⟩
-    calc
-      v = e.hom.hom.hom (e.inv.hom.hom v) :=
-        (LinearMap.congr_fun (congrArg (fun u ↦ u.hom.hom) e.inv_hom_id) v).symm
-      _ = 0 := (congrArg e.hom.hom.hom h0).trans (map_zero _)
+  have hW : x ∈ (W.restrict f φ hq hb).weights := GerbRep.mem_weights_of_iso e.symm hx
   rw [GerbRep.weights_restrict, Multiset.mem_map] at hW
   obtain ⟨y, -, hy⟩ := hW
   exact ⟨y, hy⟩
@@ -172,7 +155,8 @@ theorem gerbRepRestrictFunctor_essImage_iff (hφ : Function.Surjective φ)
   have hWsm (a : E) (v : ((gerbRepRestrictFunctor f φ hq hb).obj W).toEquivariant) :
       (show V.toEquivariant from a • v) = a • (show V.toEquivariant from v) :=
     (W.restrict_smul f φ hq hb a v).trans
-      (V.smul_eq_smul_of_map_eq f φ hq hb hw (Function.surjInv_eq hφ _) _)
+      (φ.smul_distribMulActionOfSurjective hφ
+        (fun _ ↦ V.smul_eq_self_of_map_eq_one f φ hq hb hw) a _)
   let u : (gerbRepRestrictFunctor f φ hq hb).obj W ⟶ V :=
     ⟨⟨(LinearMap.id : V.toEquivariant →ₗ[K] V.toEquivariant), hWsm⟩, by
       intro x v hv
