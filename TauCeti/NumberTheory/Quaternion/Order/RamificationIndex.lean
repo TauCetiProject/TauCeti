@@ -189,7 +189,7 @@ theorem exists_nrdValuation_smul_eq_one_or_eq_exp {z : ℍ[K,c₁,c₂,c₃]} (h
 
 /-- **The reduced trace is bounded by the reduced norm**: `v(trd x)² ≤ v(nrd x)`, because the
 reduced trace is the sum of `x` and its conjugate, which have the same reduced norm. -/
-theorem valuation_reducedTrace_sq_le (x : ℍ[K,c₁,c₂,c₃]) :
+theorem _root_.QuaternionAlgebra.valuation_reducedTrace_sq_le (x : ℍ[K,c₁,c₂,c₃]) :
     (IsDiscreteValuationRing.maximalIdeal R).valuation K (reducedTrace c₁ c₂ c₃ x) ^ 2 ≤
       nrdValuation R c₁ c₂ c₃ x := by
   rw [← nrdValuation_algebraMap (c₁ := c₁) (c₂ := c₂) (c₃ := c₃), coe_algebraMap, coe_reducedTrace]
@@ -199,7 +199,7 @@ theorem valuation_reducedTrace_sq_le (x : ℍ[K,c₁,c₂,c₃]) :
 than `1`. -/
 theorem valuation_reducedTrace_lt_one {x : ℍ[K,c₁,c₂,c₃]} (hx : nrdValuation R c₁ c₂ c₃ x < 1) :
     (IsDiscreteValuationRing.maximalIdeal R).valuation K (reducedTrace c₁ c₂ c₃ x) < 1 :=
-  (pow_lt_one_iff_of_nonneg zero_le two_ne_zero).1 ((valuation_reducedTrace_sq_le x).trans_lt hx)
+  (pow_lt_one_iff_of_nonneg zero_le two_ne_zero).1 (x.valuation_reducedTrace_sq_le.trans_lt hx)
 
 /-- An element of `ℤᵐ⁰` is the value of a scalar exactly when its exponent is even. For `0` the
 exponent `log 0 = 0` is even. -/

@@ -61,7 +61,7 @@ discriminant. Algebra equivalences of quaternion algebras preserve `m` once `2` 
   `-m(x, y, z)²`, and `QuaternionAlgebra.cubicForm_eq_or_eq_neg_of_discr_one_cons_eq`: a relation
   `disc (1, x, y, z) = c² disc (1, u, v, w)` gives `m(x, y, z) = ± c m(u, v, w)`.
 * `QuaternionAlgebra.cubicForm_algEquiv`: algebra equivalences preserve the form.
-* `TauCeti.QuaternionAlgebra.cubicForm_map`: a change of coefficients carries the form to its image.
+* `RingHom.cubicForm_map`: a change of coefficients carries the form to its image.
 
 ## References
 
@@ -280,8 +280,9 @@ open _root_.QuaternionAlgebra
 
 /-- **The cubic form commutes with a change of coefficients.** -/
 @[simp]
-theorem cubicForm_map {R S : Type*} [CommRing R] [CommRing S] {c₁ c₂ c₃ : R} {d₁ d₂ d₃ : S}
-    (f : R →+* S) (h₁ : f c₁ = d₁) (h₂ : f c₂ = d₂) (h₃ : f c₃ = d₃) (x y z : ℍ[R,c₁,c₂,c₃]) :
+theorem _root_.RingHom.cubicForm_map {R S : Type*} [CommRing R] [CommRing S] {c₁ c₂ c₃ : R}
+    {d₁ d₂ d₃ : S} (f : R →+* S) (h₁ : f c₁ = d₁) (h₂ : f c₂ = d₂) (h₃ : f c₃ = d₃)
+    (x y z : ℍ[R,c₁,c₂,c₃]) :
     cubicForm d₁ d₂ d₃ (map c₁ c₂ c₃ f h₁ h₂ h₃ x) (map c₁ c₂ c₃ f h₁ h₂ h₃ y)
       (map c₁ c₂ c₃ f h₁ h₂ h₃ z) = f (cubicForm c₁ c₂ c₃ x y z) := by
   rw [cubicForm_apply, cubicForm_apply, ← map_mul, ← map_mul, ← map_sub, ← map_mul,

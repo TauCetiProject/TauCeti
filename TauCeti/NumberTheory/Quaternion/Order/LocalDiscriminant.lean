@@ -20,7 +20,7 @@ Let `R` be a complete discrete valuation ring with finite residue field, `𝔭` 
 ring `O`, the unique maximal order, has reduced discriminant `𝔭`, and an order with reduced
 discriminant `𝔭` is maximal. The residue characteristic may be `2`. If `B` is split, the maximal
 orders are the orders with reduced discriminant `R`, by the criterion over principal ideal domains
-`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_one`.
+`AlgEquiv.isMaximalOrder_iff_latticeCubic_eq_one`.
 
 ## The division case
 

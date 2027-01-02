@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Order.ReducedDiscriminant
 public import TauCeti.NumberTheory.Quaternion.Ramification.Discriminant
-import TauCeti.Algebra.CentralSimple.Wedderburn
-import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.NumberTheory.Quaternion.Order.Completion
 import TauCeti.NumberTheory.Quaternion.Order.LocalDiscriminant
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
@@ -36,7 +34,7 @@ determined by their completions. At a prime `v`, the completion of `B` is a divi
 split, and the maximal orders of `B_v` are the orders with reduced discriminant the maximal ideal in
 the first case
 (`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_maximalIdeal`) and the unit ideal in
-the second (`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_one`).
+the second (`AlgEquiv.isMaximalOrder_iff_latticeCubic_eq_one`).
 
 The local form of the criterion holds for the algebras `ℍ[F,c₁,c₂,c₃]`, with `c₃` and
 `c₂ ^ 2 + 4 * c₁` nonzero, over the fraction field `F` of every Dedekind domain with finite residue
@@ -109,7 +107,7 @@ theorem isMaximalOrder_iff_forall_span_latticeCubic_eq
     obtain ⟨e⟩ := (IsSimpleRing.isDomain_or_nonempty_algEquiv_matrix (K := v.adicCompletion F)
       Nat.prime_two (finrank_eq_four _ _ _)).resolve_left hdom
     rw [Submodule.map_top, ← Submodule.one_eq_range]
-    exact isMaximalOrder_iff_latticeCubic_eq_one e hv
+    exact e.isMaximalOrder_iff_latticeCubic_eq_one hv
 
 /-- The maximality criterion, for nonzero `c₃` and `c₂ ^ 2 + 4 * c₁`, against a squarefree ideal
 whose prime divisors are the primes at which the algebra does not split. -/

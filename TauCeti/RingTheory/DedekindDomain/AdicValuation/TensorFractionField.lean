@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 import TauCeti.RingTheory.IsTensorProduct.CancelBaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The completion of the fraction field as a tensor product
@@ -167,26 +168,6 @@ end BaseChange
 
 end IsDedekindDomain.HeightOneSpectrum
 
-namespace Submodule
-
-open IsDedekindDomain HeightOneSpectrum
-
-variable {A : Type*} [CommRing A] [IsDedekindDomain A] {K : Type*} [Field K] [Algebra A K]
-  [IsFractionRing A K] {v : HeightOneSpectrum A}
-
-/-- Under the isomorphism `𝒪_v ⊗[A] K ≃ K_v`, the completion of an `A`-submodule of `K` is the
-`𝒪_v`-submodule of `K_v` it generates. -/
-theorem map_adicCompletionIntegersTensorEquiv_baseChange (I : Submodule A K) :
-    (I.baseChange (v.adicCompletionIntegers K)).map
-        (adicCompletionIntegersTensorEquiv K v).toLinearMap =
-      span (v.adicCompletionIntegers K) (algebraMap K (v.adicCompletion K) '' I) := by
-  rw [baseChange_eq_span, map_span, map_coe, ← Set.image_comp]
-  congr 2
-  ext x
-  simp
-
-end Submodule
-
 namespace TauCeti
 
 open IsDedekindDomain HeightOneSpectrum
@@ -203,9 +184,9 @@ theorem eq_iff_forall_span_adicCompletionIntegers_eq (hA : ¬IsField A) {I J : S
         Submodule.span (v.adicCompletionIntegers K) (algebraMap K (v.adicCompletion K) '' J) := by
   rw [eq_iff_forall_baseChange_adicCompletionIntegers_eq K hA]
   refine forall_congr' fun v ↦ ?_
-  rw [← I.map_adicCompletionIntegersTensorEquiv_baseChange,
-    ← J.map_adicCompletionIntegersTensorEquiv_baseChange]
-  exact (Submodule.map_injective_of_injective
-    (adicCompletionIntegersTensorEquiv K v).injective).eq_iff.symm
+  have h := (isPushout_adicCompletionIntegers K v).out
+  rw [← IsScalarTower.coe_toAlgHom' A K (v.adicCompletion K), ← AlgHom.coe_toLinearMap,
+    h.span_image_eq_map_baseChange, h.span_image_eq_map_baseChange]
+  exact (Submodule.map_injective_of_injective h.equiv.injective).eq_iff.symm
 
 end TauCeti

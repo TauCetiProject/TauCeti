@@ -61,7 +61,7 @@ discriminant `4 ℤ`.
   preimage of `M₂(R)` has trace discriminant `R`.
 * `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeDiscr_eq_one`: over a principal ideal
   domain, an order of a split quaternion algebra is maximal exactly when its trace discriminant is
-  `R`, and `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_one`: exactly when its
+  `R`, and `AlgEquiv.isMaximalOrder_iff_latticeCubic_eq_one`: exactly when its
   reduced discriminant is `R`.
 
 ## References
@@ -234,7 +234,7 @@ theorem isMaximalOrder_iff_latticeDiscr_eq_one
 /-- **The maximality criterion in a split algebra, by the reduced discriminant.** Over a principal
 ideal domain `R` with fraction field `F`, an order of a quaternion algebra isomorphic to `M₂(F)` is
 maximal exactly when its reduced discriminant is the unit ideal. -/
-theorem isMaximalOrder_iff_latticeCubic_eq_one
+theorem _root_.AlgEquiv.isMaximalOrder_iff_latticeCubic_eq_one
     (e : ℍ[F,c₁,c₂,c₃] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) (h : IsOrder F Λ) :
     IsMaximalOrder F Λ ↔ latticeCubic (Subalgebra.toSubmodule Λ) = 1 := by
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := F)).2 (Field.toIsField F)
