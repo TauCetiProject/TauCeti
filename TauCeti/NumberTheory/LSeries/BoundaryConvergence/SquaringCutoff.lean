@@ -12,9 +12,9 @@ import TauCeti.NumberTheory.Mertens.CofinalCutoff
 /-!
 # Ordered Euler products along squaring cutoffs
 
-Along monotone cutoffs `B k → ∞` with `log B (k + 1) / log B k → 1`, an ordered Euler product
-`∏ p ≤ n, (1 - c p / p)⁻¹` with `‖c p‖ ≤ 1` converges exactly when its subsequence along the
-cutoffs `B k` does (`TauCeti.LSeries.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`).
+Along cutoffs `B k → ∞` with `log B (k + 1) / log B k → 1`, an ordered Euler product
+`∏ p ≤ n, (1 - c p / p)⁻¹` with `‖c p‖ ≤ 1` converges exactly when its values along the
+cutoffs `B k` do (`Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`).
 This file shows that the growth condition cannot be dropped, even for cutoffs whose logarithms
 grow geometrically: the cutoffs `B m = 2 ^ 4 ^ m`, with `log B (m + 1) / log B m = 4`, do not
 suffice.
@@ -208,7 +208,7 @@ theorem exists_tendsto_prod_primesLE_squaringBlockSign_inv :
 /-- **The Euler products have no ordered limit.** Although they converge along the cutoffs
 `2 ^ 4 ^ m`, the ordered Euler products `∏ p ≤ n, (1 - squaringBlockSign p / p)⁻¹` do not
 converge. So the growth condition `log B (k + 1) / log B k → 1` in
-`TauCeti.LSeries.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div` cannot be dropped. -/
+`Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div` cannot be dropped. -/
 theorem not_tendsto_prod_primesLE_squaringBlockSign_inv (L : ℂ) :
     ¬Tendsto (fun n : ℕ ↦ ∏ p ∈ Nat.primesLE n, (1 - squaringBlockSign p / p)⁻¹) atTop
       (𝓝 L) := by

@@ -25,10 +25,11 @@ import TauCeti.Analysis.Complex.Basic
 For a finite measure on the real line, the imaginary part of its resolvent transform
 is the integral of the kernel `im z / ((x - re z)² + (im z)²) = im z ‖(x - z)⁻¹‖²`.
 This kernel is positive in the upper half-plane, so the imaginary part of the transform
-is strictly positive there for every nonzero finite measure. Hence `1 + t m_μ(z)` does not vanish
-off the real axis for real `t` (`MeasureTheory.one_add_mul_resolventTransform_ne_zero`). We also
-give uniform bounds away from the real axis, the continuity of the kernel there and its membership
-in every `Lᵖ` space of a finite measure (`MeasureTheory.memLp_resolvent_real`), the Lipschitz bound
+is strictly positive there for every nonzero finite measure. Hence such a transform has no zero off
+the real axis (`MeasureTheory.resolventTransform_ne_zero`), and neither has `1 + t m_μ(z)` for real
+`t` (`MeasureTheory.one_add_mul_resolventTransform_ne_zero`). We also give uniform bounds
+away from the real axis, the continuity of the kernel there and its membership in every `Lᵖ`
+space of a finite measure (`MeasureTheory.memLp_resolvent_real`), the Lipschitz bound
 `‖m_μ(z) - m_μ(w)‖ ≤ ‖z - w‖ / (|Im z| |Im w|) · μ(ℝ)` from the resolvent identity, the
 continuity of the transform off the real axis
 (`MeasureTheory.continuousAt_resolventTransform_of_im_ne_zero`), and prove
@@ -448,6 +449,16 @@ theorem im_resolventTransform_pos (hμ : μ ≠ 0) {z : ℂ} (hz : 0 < z.im) :
   apply (integral_pos_iff_support_of_nonneg (fun x => (hp x).le) ?_).2
   · simpa [Function.support, ne_of_gt (hp _)] using (Measure.measure_univ_pos.mpr hμ)
   · simpa only [RCLike.im_eq_complex_im, Complex.im_resolvent_real] using hi.im
+
+/-- The transform of a nonzero finite measure has no zero off the real axis. -/
+theorem resolventTransform_ne_zero (hμ : μ ≠ 0) {z : ℂ} (hz : z.im ≠ 0) :
+    resolventTransform μ z ≠ 0 := by
+  intro h
+  rcases hz.lt_or_gt with hz | hz
+  · have := im_resolventTransform_pos hμ (z := conj z) (by simpa using hz)
+    simp [h] at this
+  · have := im_resolventTransform_pos hμ hz
+    simp [h] at this
 
 /-- For the transform of a finite measure and real `t`, `1 + t m_μ(z)` does not vanish off the real
 axis. -/

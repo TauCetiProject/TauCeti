@@ -46,7 +46,8 @@ covering this action, acts on the classical pseudodifferential operators of ever
 The semilinearity laws make `A` and `B` local: if `s` vanishes on an open set `U ⊆ N`, then `A s`
 vanishes on `Φ⁻¹(U)` (`TauCeti.apply_eq_zero_of_isOpen_of_map_smul`), and `A` moves supports by
 `Φ⁻¹` (`TauCeti.tsupport_subset_preimage_of_map_smul`). So `B ∘ P ∘ A` is properly supported
-when `P` is (`TauCeti.IsSectionProperlySupported.comp_comp_of_map_smul`).
+when `P` is (`TauCeti.IsSectionProperlySupported.comp_comp_of_map_smul`), uniformly for a family of
+operators `P`.
 
 A matrix entry `f ↦ χ ℓ(t' (B (P (A (f ψ t⁻¹ v)))))` of `B ∘ P ∘ A` is
 `f ↦ χ ℓ(t' (B (P ((f ∘ Φ) s))))` for the section `s = A (ψ t⁻¹ v)` of `E`. On the functions `f`
@@ -54,6 +55,7 @@ supported in a compact set `K ⊆ N`, the sections `P ((f ∘ Φ) s)` are suppor
 `K' ⊆ M`, over which they expand in cut-off frames `gᵢ tᵢ⁻¹ bⱼ` of `F` with `∑ᵢ gᵢ² = 1`. By the
 semilinearity of `B` and of the cut-off frame coefficient, the entry agrees there with the
 pushforward along `Φ` of the operator
+(`TauCeti.exists_forall_sectionEntry_comp_comp_eq_pushforwardOperator`)
 
 `u ↦ ∑ᵢⱼ (χ ℓ(t' (B (gᵢ tᵢ⁻¹ bⱼ))) ∘ Φ) · gᵢ bⱼ*(tᵢ (P (u s)))`
 
@@ -62,10 +64,16 @@ a classical pseudodifferential operator of order `m`
 (`TauCeti.cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators`),
 and so is its pushforward (`TauCeti.pushforwardOperator_mem_classicalPseudodifferentialOperators`).
 
+The frames and the functions `gᵢ` and `χ ℓ(t' (B (gᵢ tᵢ⁻¹ bⱼ))) ∘ Φ` only depend on `P` through
+`K'`, so they are the same for all members of a uniformly properly supported family.
+
 ## Main results
 
-* `TauCeti.IsSectionProperlySupported.comp_comp_of_map_smul`: maps of sections semilinear over a
-  diffeomorphism preserve proper support.
+* `TauCeti.IsSectionProperlySupported.comp_comp_of_map_smul`,
+  `TauCeti.IsSectionUniformlyProperlySupported.comp_comp_of_map_smul`: maps of sections semilinear
+  over a diffeomorphism preserve proper support, and uniform proper support of families.
+* `TauCeti.exists_forall_sectionEntry_comp_comp_eq_pushforwardOperator`: the matrix entries of
+  `B ∘ P ∘ A` are pushforwards of combinations of readings of `P`.
 * `TauCeti.comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul`: they preserve
   the classical pseudodifferential operators of order `m`.
 * `TauCeti.comp_comp_mem_sectionClassicalPseudodifferentialOperators_iff`: for invertible maps,
@@ -87,8 +95,10 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-variable {n : ℕ} {M N : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N]
+universe u
+
+variable {n : ℕ} {M : Type u} {N : Type*} [TopologicalSpace M]
+  [ChartedSpace (CoordinateSpace n) M] [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
@@ -112,6 +122,46 @@ variable {n : ℕ} {M N : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateS
 
 /-! ### Proper support -/
 
+/-- **Uniform proper support under diffeomorphisms.** Let `Φ : M → N` be a diffeomorphism, `A` a
+map from the sections of `E'` over `N` to those of `E` over `M` with `A (g s) = (g ∘ Φ) A s`, and
+`B` a map from the sections of `F` over `M` to those of `F'` over `N` with
+`B (f h) = (f ∘ Φ⁻¹) B h`. If the operators `Pᵢ : Γ(E) → Γ(F)` are uniformly properly supported,
+then so are the operators `B ∘ Pᵢ ∘ A`. -/
+theorem IsSectionUniformlyProperlySupported.comp_comp_of_map_smul {ι : Type*} [T2Space M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N]
+    {P : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : IsSectionUniformlyProperlySupported P)
+    (hA : ∀ (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) s,
+      A (g • s) = Φ.compRightComplexAlgEquiv g • A s)
+    (hB : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) h,
+      B (f • h) = Φ.symm.compRightComplexAlgEquiv f • B h) :
+    IsSectionUniformlyProperlySupported fun i ↦ B ∘ₗ P i ∘ₗ A := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) N
+  refine isSectionUniformlyProperlySupported_iff.2 fun K hK ↦ ?_
+  obtain ⟨K₁, hK₁, hP₁, -⟩ := isSectionUniformlyProperlySupported_iff.1 hP (Φ ⁻¹' K)
+    (Φ.toHomeomorph.isCompact_preimage.2 hK)
+  obtain ⟨L, hL, hKL⟩ := exists_compact_superset hK
+  obtain ⟨K₂, hK₂, -, hP₂⟩ := isSectionUniformlyProperlySupported_iff.1 hP (Φ ⁻¹' L)
+    (Φ.toHomeomorph.isCompact_preimage.2 hL)
+  -- The compact sets for the `Pᵢ` are carried to `N` by `Φ`.
+  refine ⟨Φ '' (K₁ ∪ K₂), (hK₁.union hK₂).image Φ.continuous, fun i s hs ↦ ?_,
+    fun i s hs y hy ↦ ?_⟩
+  · have hAs : (A s).tsupport ⊆ Φ ⁻¹' K :=
+      (tsupport_subset_preimage_of_map_smul hA s).trans (preimage_mono hs)
+    refine (tsupport_subset_preimage_of_map_smul hB _).trans fun y hy ↦ ?_
+    exact ⟨Φ.symm y, Or.inl (hP₁ i _ hAs hy), Φ.apply_symm_apply y⟩
+  · -- `s` vanishes on an open set `U ⊇ Φ(K₂)`, so `A s` vanishes on the open set `Φ⁻¹(U) ⊇ K₂`
+    -- and `Pᵢ (A s)` vanishes on `Φ⁻¹(L)`, a neighbourhood of `Φ⁻¹(y)`.
+    obtain ⟨U, hU, hKU, hsU⟩ := eventually_nhdsSet_iff_exists.1 hs
+    have hAs : ∀ᶠ x in 𝓝ˢ K₂, A s x = 0 := eventually_nhdsSet_iff_exists.2
+      ⟨Φ ⁻¹' U, hU.preimage Φ.continuous,
+        fun x hx ↦ hKU ⟨x, Or.inr hx, rfl⟩,
+        fun x hx ↦ apply_eq_zero_of_isOpen_of_map_smul hA hU hsU hx⟩
+    have hPAs := hP₂ i (A s) hAs
+    refine apply_eq_zero_of_isOpen_of_map_smul hB
+      (isOpen_interior.preimage Φ.continuous) (fun x hx ↦ hPAs x (interior_subset (s := L) hx)) ?_
+    simpa using hKL hy
+
 /-- **Proper support under diffeomorphisms.** Let `Φ : M → N` be a diffeomorphism, `A` a map from
 the sections of `E'` over `N` to those of `E` over `M` with `A (g s) = (g ∘ Φ) A s`, and `B` a map
 from the sections of `F` over `M` to those of `F'` over `N` with `B (f h) = (f ∘ Φ⁻¹) B h`. If
@@ -123,31 +173,9 @@ theorem IsSectionProperlySupported.comp_comp_of_map_smul [T2Space M]
       A (g • s) = Φ.compRightComplexAlgEquiv g • A s)
     (hB : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) h,
       B (f • h) = Φ.symm.compRightComplexAlgEquiv f • B h) :
-    IsSectionProperlySupported (B ∘ₗ P ∘ₗ A) := by
-  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) N
-  refine isSectionProperlySupported_iff.2 fun K hK ↦ ?_
-  obtain ⟨K₁, hK₁, hP₁, -⟩ :=
-    isSectionProperlySupported_iff.1 hP (Φ ⁻¹' K) (Φ.toHomeomorph.isCompact_preimage.2 hK)
-  obtain ⟨L, hL, hKL⟩ := exists_compact_superset hK
-  obtain ⟨K₂, hK₂, -, hP₂⟩ :=
-    isSectionProperlySupported_iff.1 hP (Φ ⁻¹' L) (Φ.toHomeomorph.isCompact_preimage.2 hL)
-  -- The compact sets for `P` are carried to `N` by `Φ`.
-  refine ⟨Φ '' (K₁ ∪ K₂), (hK₁.union hK₂).image Φ.continuous, fun s hs ↦ ?_, fun s hs y hy ↦ ?_⟩
-  · have hAs : (A s).tsupport ⊆ Φ ⁻¹' K :=
-      (tsupport_subset_preimage_of_map_smul hA s).trans (preimage_mono hs)
-    refine (tsupport_subset_preimage_of_map_smul hB _).trans fun y hy ↦ ?_
-    exact ⟨Φ.symm y, Or.inl (hP₁ _ hAs hy), Φ.apply_symm_apply y⟩
-  · -- `s` vanishes on an open set `U ⊇ Φ(K₂)`, so `A s` vanishes on the open set `Φ⁻¹(U) ⊇ K₂`
-    -- and `P (A s)` vanishes on `Φ⁻¹(L)`, a neighbourhood of `Φ⁻¹(y)`.
-    obtain ⟨U, hU, hKU, hsU⟩ := eventually_nhdsSet_iff_exists.1 hs
-    have hAs : ∀ᶠ x in 𝓝ˢ K₂, A s x = 0 := eventually_nhdsSet_iff_exists.2
-      ⟨Φ ⁻¹' U, hU.preimage Φ.continuous,
-        fun x hx ↦ hKU ⟨x, Or.inr hx, rfl⟩,
-        fun x hx ↦ apply_eq_zero_of_isOpen_of_map_smul hA hU hsU hx⟩
-    have hPAs := hP₂ (A s) hAs
-    refine apply_eq_zero_of_isOpen_of_map_smul hB
-      (isOpen_interior.preimage Φ.continuous) (fun x hx ↦ hPAs x (interior_subset (s := L) hx)) ?_
-    simpa using hKL hy
+    IsSectionProperlySupported (B ∘ₗ P ∘ₗ A) :=
+  (hP.isSectionUniformlyProperlySupported_const.comp_comp_of_map_smul Φ hA
+    hB).isSectionProperlySupported ()
 
 /-! ### Classical pseudodifferential operators -/
 
@@ -158,12 +186,17 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space N]
   [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] {m : ℝ}
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N] in
-/-- The matrix entries of `B ∘ P ∘ A` agree, on the functions supported in a compact set `K`,
-with the pushforward along `Φ` of a classical pseudodifferential operator on `M`. -/
-private theorem exists_mem_classicalPseudodifferentialOperators_sectionEntry_eq
-    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+omit [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Matrix entries under diffeomorphisms.** Let `F` have finite-dimensional fibres, let
+`Φ : M → N` be a diffeomorphism, and let `A` and `B` be maps of sections semilinear over the
+compositions with `Φ` and `Φ⁻¹`. For a set `K ⊆ N` and a compact set `K' ⊆ M`, there are finitely
+many cut-off frame coefficients `gᵢ bⱼ*(tᵢ ·)` of `F` and smooth functions `hᵢⱼ` on `M` such that,
+for every operator `P : Γ(E) → Γ(F)` sending the sections supported in `Φ⁻¹(K)` to sections
+supported in `K'`, the matrix entry of `B ∘ P ∘ A` along `ψ t⁻¹ v` agrees on the functions
+supported in `K` with the pushforward along `Φ` of the operator
+`u ↦ ∑ᵢⱼ hᵢⱼ · gᵢ bⱼ*(tᵢ (P (u · A (ψ t⁻¹ v))))` on the functions on `M`. -/
+theorem exists_forall_sectionEntry_comp_comp_eq_pushforwardOperator [FiniteDimensional ℂ W]
     (hA : ∀ (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) s,
       A (g • s) = Φ.compRightComplexAlgEquiv g • A s)
     (hB : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) h,
@@ -172,35 +205,29 @@ private theorem exists_mem_classicalPseudodifferentialOperators_sectionEntry_eq
     (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V')
     (t' : Trivialization W' (π W' F')) [MemTrivializationAtlas t']
     (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W' →L[ℂ] ℂ)
-    {K : Set N} (hK : IsCompact K) :
-    ∃ Q ∈ classicalPseudodifferentialOperators m,
-      ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯, tsupport f ⊆ K →
-      sectionEntry t ψ hψ v t' χ hχ ℓ (B ∘ₗ P ∘ₗ A) f = Q f := by
+    (K : Set N) {K' : Set M} (hK' : IsCompact K') :
+    ∃ (ι : Type u) (_ : Fintype ι) (c : ι → M) (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+      (hg : ∀ i, tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet)
+      (h : ι → Fin (Module.finrank ℂ W) → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+      ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+        (∀ s, s.tsupport ⊆ Φ ⁻¹' K → (P s).tsupport ⊆ K') →
+        ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯, tsupport f ⊆ K →
+          sectionEntry t ψ hψ v t' χ hχ ℓ (B ∘ₗ P ∘ₗ A) f =
+            Φ.pushforwardOperator (∑ i, ∑ j, LinearMap.mulLeft ℂ (h i j) ∘ₗ
+              (trivializationAt W F (c i)).cutoffFrameCoeff (g i) (hg i)
+                ((Module.finBasis ℂ W).coord j).toContinuousLinearMap ∘ₗ
+              P ∘ₗ (LinearMap.toSpanSingleton _ _
+                (A (t.cutoffFrameSection ψ hψ v))).restrictScalars ℂ) f := by
   set s := A (t.cutoffFrameSection ψ hψ v)
   set C := t'.cutoffFrameCoeff χ hχ ℓ
-  -- `P` sends the sections supported in `Φ⁻¹(K)` to sections supported in a compact set `K'`,
-  -- which expand over `K'` in cut-off frames `gᵢ tᵢ⁻¹ bⱼ` of `F` with `∑ᵢ gᵢ² = 1`.
-  obtain ⟨K', hK', hPK', -⟩ := isSectionProperlySupported_iff.1
-    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 (Φ ⁻¹' K)
-    (Φ.toHomeomorph.isCompact_preimage.2 hK)
+  -- Sections supported in `K'` expand in cut-off frames `gᵢ tᵢ⁻¹ bⱼ` of `F` with `∑ᵢ gᵢ² = 1`.
   obtain ⟨ι, _, c, g, hg, hg1⟩ :=
     hK'.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
   set b := Module.finBasis ℂ W
   have hg' (i : ι) : tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet := (hg i).2
-  set σ : ι → Fin (Module.finrank ℂ W) → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
-    fun i j ↦ (trivializationAt W F (c i)).cutoffFrameSection (g i) (hg' i) (b j)
-  set R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    ∑ i, ∑ j, LinearMap.mulLeft ℂ (Φ.compRightComplexAlgEquiv (C (B (σ i j)))) ∘ₗ
-      (trivializationAt W F (c i)).cutoffFrameCoeff (g i) (hg' i)
-        (b.coord j).toContinuousLinearMap ∘ₗ
-      P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ
-  have hR : R ∈ classicalPseudodifferentialOperators m :=
-    sum_mem fun i _ ↦ sum_mem fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators _ _ _ _
-        hP s) _
-  refine ⟨Φ.pushforwardOperator R,
-    pushforwardOperator_mem_classicalPseudodifferentialOperators Φ hR, fun f hf ↦ ?_⟩
+  refine ⟨ι, inferInstance, c, g, hg', fun i j ↦ Φ.compRightComplexAlgEquiv
+    (C (B ((trivializationAt W F (c i)).cutoffFrameSection (g i) (hg' i) (b j)))),
+    fun P hPK' f hf ↦ ?_⟩
   -- On `f` supported in `K`, the entry is `C (B (P ((f ∘ Φ) s)))`, and `P ((f ∘ Φ) s)` expands in
   -- the cut-off frames.
   have hfs : (Φ.compRightComplexAlgEquiv f • s).tsupport ⊆ Φ ⁻¹' K := by
@@ -219,10 +246,10 @@ private theorem exists_mem_classicalPseudodifferentialOperators_sectionEntry_eq
   rw [hentry, hexp]
   ext y
   simp only [map_sum, hB, C, Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra,
-    Diffeomorph.pushforwardOperator_apply_apply, R, LinearMap.sum_apply, LinearMap.comp_apply,
+    Diffeomorph.pushforwardOperator_apply_apply, LinearMap.sum_apply, LinearMap.comp_apply,
     LinearMap.mulLeft_apply, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply,
     ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-    Diffeomorph.compRightComplexAlgEquiv_apply, Φ.apply_symm_apply, σ]
+    Diffeomorph.compRightComplexAlgEquiv_apply, Φ.apply_symm_apply]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
 /-- **Diffeomorphism invariance of the pseudodifferential operators between bundles.** Let
@@ -240,13 +267,20 @@ theorem comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul
     (hB : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) h,
       B (f • h) = Φ.symm.compRightComplexAlgEquiv f • B h) :
     B ∘ₗ P ∘ₗ A ∈ sectionClassicalPseudodifferentialOperators m := by
-  have hBPA := (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1.comp_comp_of_map_smul
-    Φ hA hB
-  exact mem_sectionClassicalPseudodifferentialOperators_iff.2 ⟨hBPA, fun t _ ψ hψ v t' _ χ hχ ℓ ↦
+  have hPs := (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
+  have hBPA := hPs.comp_comp_of_map_smul Φ hA hB
+  refine mem_sectionClassicalPseudodifferentialOperators_iff.2 ⟨hBPA, fun t _ ψ hψ v t' _ χ hχ ℓ ↦
     mem_classicalPseudodifferentialOperators_iff_forall_isCompact.2
-      ⟨hBPA.sectionEntry t ψ hψ v t' χ hχ ℓ, fun _ hK ↦
-        exists_mem_classicalPseudodifferentialOperators_sectionEntry_eq Φ hP hA hB t ψ hψ v t' χ
-          hχ ℓ hK⟩⟩
+      ⟨hBPA.sectionEntry t ψ hψ v t' χ hχ ℓ, fun K hK ↦ ?_⟩⟩
+  -- On the functions supported in `K`, the entry is the pushforward of a sum of readings of `P`.
+  obtain ⟨K', hK', hPK', -⟩ := isSectionProperlySupported_iff.1 hPs (Φ ⁻¹' K)
+    (Φ.toHomeomorph.isCompact_preimage.2 hK)
+  obtain ⟨ι, _, c, g, hg, h, hentry⟩ :=
+    exists_forall_sectionEntry_comp_comp_eq_pushforwardOperator Φ hA hB t ψ hψ v t' χ hχ ℓ K hK'
+  exact ⟨_, pushforwardOperator_mem_classicalPseudodifferentialOperators Φ
+    (sum_mem fun i _ ↦ sum_mem fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
+      (cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators _ _ _ _
+        hP _) _), hentry P hPK'⟩
 
 /-- **Invariance under bundle isomorphisms covering a diffeomorphism.** Let `Φ : M → N` be a
 diffeomorphism, `A : Γ(E') ≃ Γ(E)` with `A (g s) = (g ∘ Φ) A s` and `B : Γ(F) ≃ Γ(F')` with

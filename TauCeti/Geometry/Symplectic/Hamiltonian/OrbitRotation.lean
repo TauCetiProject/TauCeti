@@ -33,8 +33,10 @@ along `x` started at the time `a`, and the index of a one-periodic linear system
 the time at which it is started (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_of_apply_add`).
 
 On a manifold, the corresponding statements on one-periodic orbits and their nondegeneracy are in
-`TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit`, and the invariance of the capped action in
-`TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit`, the invariance of the capped action in
+`TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped`, and the invariance of the
+action and the index of an orbit with a cap class in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Orbit.Rotation`.
 
 ## Main results
 
@@ -115,7 +117,6 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
     (continuous_dysonSeriesLeft hSc)
     (fun t u v ↦ by
       simpa using ω.apply_dysonSeriesLeft_fderiv_hamiltonianVectorField hH hx 0 t u v)
-    (dysonSeriesLeft_zero S)
     (fun t v ↦ by rw [dysonSeriesLeft_add_of_periodic hSc hper, mul_apply_eq_comp])
     a _ _ _ _ (fun t ↦ by simp [hS]) fun t v ↦ ?_
   rw [add_comm (t : ℝ) a, dysonSeriesLeft_add hSc, mul_apply_eq_comp]

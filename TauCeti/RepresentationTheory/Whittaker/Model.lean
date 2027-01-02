@@ -68,6 +68,9 @@ character `ψ`.
   matrices for the vector `ρ (u * diag(s) * k) v`, with `u` upper unitriangular.
 * `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
   determined by `W_v`.
+* `Representation.finrank_whittakerModel_inf_weightSpace`: for `ρ` irreducible and `ℓ ≠ 0`, the
+  functions in the Whittaker model on which a subgroup acts through a character form a space with
+  the same `Module.finrank` as the vectors of `ρ` with this property.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
   dimension at most one, all nonzero functionals have the same Whittaker model.
 * `Representation.whittakerFunctionals_apply_eq_zero`: a Whittaker functional vanishes on the
@@ -679,6 +682,22 @@ theorem isIrreducible_whittakerModel [hρ : ρ.IsIrreducible] {ℓ : ρ.whittake
     (hℓ : ℓ ≠ 0) : IsIrreducible (V := (whittakerModel ℓ).toSubmodule)
       (whittakerModel ℓ).toRepresentation :=
   (whittakerModelEquiv ℓ hℓ).isIrreducible hρ
+
+/-- Let `ρ` be irreducible and `ℓ ≠ 0`. The functions in the Whittaker model on which a subgroup `H`
+acts through a character `χ` by right translation form a space with the same `Module.finrank` as the
+vectors of `ρ` on which `H` acts through `χ`. -/
+theorem finrank_whittakerModel_inf_weightSpace [ρ.IsIrreducible] {ℓ : ρ.whittakerFunctionals ψ}
+    (hℓ : ℓ ≠ 0) (H : Subgroup (GL (Fin (n + 1)) R)) (χ : H →* k) :
+    finrank k ↥((whittakerModel ℓ).toSubmodule ⊓
+        weightSpace (((ofLinearCharacter (adjacentChar ψ 1)).coind
+          (upperUnitriangularGroup (Fin (n + 1)) R).subtype).comp H.subtype) χ) =
+      finrank k (weightSpace (ρ.comp H.subtype) χ) := by
+  have hinj := whittakerMap_injective hℓ
+  have h := ((whittakerMap ℓ).res H.subtype).map_weightSpace
+    (by rwa [IntertwiningMap.coe_res]) χ
+  rw [IntertwiningMap.toLinearMap_res] at h
+  rw [whittakerModel_eq_range, IntertwiningMap.range_toSubmodule, ← h]
+  exact (Submodule.equivMapOfInjective _ hinj _).finrank_eq.symm
 
 /-- **The Whittaker model under multiplicity one.** If the Whittaker functionals of `ρ` form a space
 of dimension at most one, all nonzero functionals have the same Whittaker model. -/
