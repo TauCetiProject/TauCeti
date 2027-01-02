@@ -609,8 +609,8 @@ theorem mpullback_comp (f : M → M') (g : M' → M'') (hf : ContMDiff I I' ∞ 
 end compactlySupportedForms
 
 /-- The restriction to an open subset `U` of a smooth form whose topological support is a compact
-subset of `U` is compactly supported. The inclusion of `U` is not proper, so this does not follow
-from `TauCeti.compactlySupportedForms.mpullback`. -/
+subset of `U` is compactly supported. The inclusion of `U` is proper only if `U` is closed too, so
+this does not follow from `TauCeti.compactlySupportedForms.mpullback`. -/
 theorem SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms [IsManifold I 1 M]
     {U : TopologicalSpace.Opens M} {k : ℕ} {γ : SmoothForm I M ℝ k}
     (hγc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) γ.val))
