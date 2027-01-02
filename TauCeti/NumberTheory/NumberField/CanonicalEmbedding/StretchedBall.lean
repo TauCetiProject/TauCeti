@@ -64,6 +64,8 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
 
 * `convexBodySumSq_mono_right`, `convexBodySumSq_mono_left`: the bodies grow with `t` and with
   `|ξ|`.
+* `mem_convexBodySumSq_one_of_forall_normAtPlace_le`: the ball `B_t` contains the points whose
+  absolute values are all at most `t ^ (1 / n)`.
 * `mul_mem_convexBodySumSq_iff` and `convexBodySumSq_eq_image_mul`: multiplication by a point of
   nonzero norm stretches these bodies, and `ξ B_t` is the image of `B_t` under multiplication by
   `ξ`.
@@ -160,6 +162,22 @@ theorem one_mem_convexBodySumSq_one_iff : (1 : mixedSpace K) ∈ convexBodySumSq
   have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
   have hsum : ∑ w : InfinitePlace K, (mult w : ℝ) = finrank ℚ K := by exact_mod_cast sum_mult_eq
   simp [mem_convexBodySumSq, hsum, hn]
+
+/-- If all absolute values of a point are at most `c`, then the point lies in the ball `B_t` for
+`t = c ^ n`, where `n = [K : ℚ]`. -/
+theorem mem_convexBodySumSq_one_of_forall_normAtPlace_le {x : mixedSpace K} {c : ℝ}
+    (h : ∀ w, normAtPlace w x ≤ c) : x ∈ convexBodySumSq 1 (c ^ finrank ℚ K) := by
+  have hn : (0 : ℝ) < finrank ℚ K := by exact_mod_cast finrank_pos
+  have hc : 0 ≤ c := (normAtPlace_nonneg (Classical.arbitrary _) x).trans (h _)
+  rw [mem_convexBodySumSq_iff_sum_le (by positivity), ← Real.rpow_natCast_mul hc,
+    mul_div_cancel₀ _ hn.ne', Real.rpow_two]
+  calc ∑ w, mult w * (normAtPlace w x / (1 : InfinitePlace K → ℝ) w) ^ 2
+      ≤ ∑ w : InfinitePlace K, (mult w : ℝ) * c ^ 2 := by
+        simp only [Pi.one_apply, div_one]
+        gcongr with w
+        · exact normAtPlace_nonneg w x
+        · exact h w
+    _ = finrank ℚ K * c ^ 2 := by rw [← Finset.sum_mul, ← Nat.cast_sum, sum_mult_eq]
 
 /-- The stretched balls grow with `t`. -/
 theorem convexBodySumSq_mono_right (h : t ≤ t') :

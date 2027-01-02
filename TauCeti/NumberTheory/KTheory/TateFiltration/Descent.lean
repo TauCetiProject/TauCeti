@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Unramified.DedekindDomain
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Graded
 
@@ -37,6 +38,8 @@ contains the primes of norm less than that of `e m`, as
 * `TauCeti.AlgebraicK2.tateFiltration_image_Iio_eq_iInf_ker`: the step at `S m₀` is the subgroup of
   the classes with trivial tame symbols outside `S m₀`.
 * `TauCeti.AlgebraicK2.map_symbolSubgroup_eq_iInf_ker`: the case `m₀ = 0`.
+* `TauCeti.AlgebraicK2.tateFiltration_absNorm_le_eq_iInf_ker`: the step at the primes of norm
+  at most `B`, without an enumeration.
 * `TauCeti.AlgebraicK2.totalTameHom_surjective`: surjectivity of the total tame symbol.
 
 ## References
@@ -96,6 +99,61 @@ theorem map_symbolSubgroup_eq_iInf_ker (he : Function.Surjective e)
       ⨅ v : HeightOneSpectrum R, (v.valuation F).algebraicK2TameSymbolHom.ker := by
   simpa [← tateFiltration_empty] using
     tateFiltration_image_Iio_eq_iInf_ker (F := F) he (m₀ := 0) fun m _ ↦ h m
+
+/-- **Tate's descent by norms.** Let `R` have finite quotients, and suppose that for every prime `v`
+of norm larger than `B` the graded residue at `v` is injective for all sets `S` of primes of norm at
+most `N v` that contain all primes of smaller norm but not `v`. Then the step of Tate's filtration
+at the primes of norm at most `B` is the subgroup of the classes of `K₂(F)` with trivial tame symbol
+at every prime of norm larger than `B`. -/
+theorem tateFiltration_absNorm_le_eq_iInf_ker [Ring.HasFiniteQuotients R] {B : ℕ}
+    (h : ∀ (v : HeightOneSpectrum R) (S : Set (HeightOneSpectrum R)) (hv : v ∉ S),
+      B < Ideal.absNorm v.asIdeal →
+      (∀ w : HeightOneSpectrum R, Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S) →
+      (∀ w ∈ S, Ideal.absNorm w.asIdeal ≤ Ideal.absNorm v.asIdeal) →
+      Function.Injective (tateGradedResidue F hv)) :
+    tateFiltration F {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ B} =
+      ⨅ v ∉ {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ B},
+        (v.valuation F).algebraicK2TameSymbolHom.ker := by
+  refine le_antisymm tateFiltration_le_iInf_ker fun x hx ↦ ?_
+  simp only [Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_ofPred_eq, not_le] at hx
+  -- `x` lies in the step at the primes of norm at most `n`, for some `n ≥ B`
+  obtain ⟨S, hxS⟩ := exists_finset_mem_tateFiltration R x
+  obtain ⟨n, hn, hxn⟩ : ∃ n ≥ B,
+      x ∈ tateFiltration F {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ n} :=
+    ⟨max B (S.sup fun w ↦ Ideal.absNorm w.asIdeal), le_max_left _ _, tateFiltration_mono F
+      (fun w hw ↦ (Finset.le_sup (f := fun w ↦ Ideal.absNorm w.asIdeal) hw).trans
+        (le_max_right _ _)) hxS⟩
+  induction n, hn using Nat.le_induction with
+  | base => exact hxn
+  | succ n hn ih =>
+    refine ih ?_
+    -- remove the primes of norm `n + 1` one at a time
+    have hfin : {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal = n + 1}.Finite :=
+      (Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le (n + 1)).subset
+        fun _ hw ↦ le_of_eq hw
+    have hunion : {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal ≤ n + 1} =
+        {w | Ideal.absNorm w.asIdeal = n + 1} ∪ {w | Ideal.absNorm w.asIdeal ≤ n} := by
+      ext w
+      simp only [Set.mem_ofPred_eq, Set.mem_union]
+      lia
+    rw [hunion] at hxn
+    have hP : ∀ w ∈ {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal = n + 1},
+      Ideal.absNorm w.asIdeal = n + 1 := fun _ hw ↦ hw
+    generalize {w : HeightOneSpectrum R | Ideal.absNorm w.asIdeal = n + 1} = P at hfin hxn hP
+    induction P, hfin using Set.Finite.induction_on with
+    | empty => rwa [Set.empty_union] at hxn
+    | @insert v P hvP _ ihP =>
+      obtain ⟨hvn, hP⟩ := Set.forall_mem_insert.1 hP
+      rw [Set.insert_union] at hxn
+      have hv : v ∉ P ∪ {w | Ideal.absNorm w.asIdeal ≤ n} := by simp [hvP, hvn]
+      refine ihP (mem_tateFiltration_of_mem_insert hv (h v _ hv (by lia) (fun w hw ↦ .inr ?_) ?_)
+        hxn (hx v (by lia))) hP
+      · simp only [Set.mem_ofPred_eq]
+        lia
+      · rintro w (hw | hw)
+        · rw [hP w hw, hvn]
+        · simp only [Set.mem_ofPred_eq] at hw
+          lia
 
 /-- **Surjectivity of the total tame symbol.** If all graded residues of Tate's filtration along an
 enumeration of the primes are surjective, then so is `K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ`. -/

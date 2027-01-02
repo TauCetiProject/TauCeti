@@ -43,6 +43,8 @@ to compute the tame kernel of `K`.
 * `TauCeti.AlgebraicK2.tateQuotientResidue_residueSection`: `γ` is a section of the residue map.
 * `TauCeti.AlgebraicK2.residueSection_unitResidue_of_mem_smallFractions`: `γ c` is the class of
   every small fraction with residue `c` and bound `t`, if `2 ^ n * (d_K * √q * t) < q ^ 2`.
+* `TauCeti.AlgebraicK2.residueSection_unitResidue_of_mem_inv`: `γ c` is the class of every `S`-unit
+  with residue `c` in `I⁻¹ ∩ B_t`, if `1 ≤ t` and `2 ^ n * (d_K * √q * t) * N(I) < q ^ 2`.
 * `TauCeti.AlgebraicK2.residueSection_one`, `TauCeti.AlgebraicK2.residueSection_inv` and
   `TauCeti.AlgebraicK2.residueSection_mul`.
 * `TauCeti.AlgebraicK2.tateQuotientResidue_bijective_of_closure_eq_top` and
@@ -58,6 +60,7 @@ public section
 
 open IsDedekindDomain Module NumberField NumberField.InfinitePlace
 open TauCeti.NumberField.mixedEmbedding
+open scoped nonZeroDivisors
 
 namespace TauCeti.AlgebraicK2
 
@@ -165,6 +168,26 @@ theorem residueSection_unitResidue_of_mem_smallFractions (hπ : π ∈ (insert v
     exists_mem_smallFractions_residueSection_eq (π := π) hv hS hq (Set.unitResidue hv u)
   rw [h', QuotientGroup.eq_iff_div_mem]
   exact div_mem_tateUnitSubgroup_of_mem_smallFractions hv hS hπ hπv hu' hu h ht
+
+/-- **Small elements of inverse ideals.** Let `π` be a unit away from `S ∪ {v}` of order one at `v`.
+Let `u` be an `S`-unit that lies in the inverse of an ideal `I` of `𝓞 K` and in the ball `B_t`
+with `1 ≤ t`. If `2 ^ n * (d_K * √q * t) * N(I) < q ^ 2`, then the residue section sends the
+residue of `u` to the class of `u`. -/
+theorem residueSection_unitResidue_of_mem_inv (hπ : π ∈ (insert v S).unit K)
+    (hπv : (v.valuation K).ord (π : K) = 1) {u : S.unit K} {I : Ideal (𝓞 K)}
+    (hu : ((u : Kˣ) : K) ∈ (I : FractionalIdeal (𝓞 K)⁰ K)⁻¹)
+    (hut : mixedEmbedding K (u : Kˣ) ∈ convexBodySumSq 1 t) (ht1 : 1 ≤ t)
+    (ht : 2 ^ finrank ℚ K * (convexBodySumSqConst K * √(Ideal.absNorm v.asIdeal) * t) *
+      Ideal.absNorm I < (Ideal.absNorm v.asIdeal : ℝ) ^ 2) :
+    residueSection π hv hS hq (Set.unitResidue hv u) = u := by
+  obtain ⟨u', hu', h, h'⟩ :=
+    exists_mem_smallFractions_residueSection_eq (π := π) hv hS hq (Set.unitResidue hv u)
+  obtain ⟨ξ, hξ, a, ha, b, hb, rfl⟩ := mem_smallFractions_iff.1 hu'
+  have hI : I ≠ ⊥ := fun h ↦ (u : Kˣ).ne_zero <| by simp [h] at hu
+  rw [h', QuotientGroup.eq_iff_div_mem, ← div_one u]
+  exact div_mem_tateUnitSubgroup_of_mem_smallUnits_of_mem_inv hv hS hπ hπv hξ (by simp) ha hb
+    hu (by simpa using FractionalIdeal.one_mem_inv_coeIdeal hI) hut (by simpa using ht1)
+    (by rw [h, div_one]) ht
 
 /-- Let `π` be a unit away from `S ∪ {v}` of order one at `v`. If `2 ^ n * (d_K * √q) < q ^ 2`, then
 the residue section sends one to one, because `1 = 1 / 1` is a small fraction with bound `1`. -/
