@@ -157,10 +157,9 @@ def besselPotentialMapDual (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0
   A.besselPotentialRestrictCLM B
     (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ).toLinearMap
-    (BundleTest.mapCLM ϕ hϕ)
-    (fun _ _ ↦ by
+    ⟨BundleTest.mapCLM ϕ hϕ, fun _ _ ↦ by
       rw [ContinuousLinearMap.coe_coe, localOperatorDualCLM_apply,
-        BundleTest.mapCLM_eq_localOperatorCLM])
+        BundleTest.mapCLM_eq_localOperatorCLM]⟩
     fun _ hT ↦ hT.localOperatorDualCLM_mapLinearMap B hϕ hp hp_top
 
 /-- The transpose by `ϕ` on the Bessel-potential spaces represents the transpose of functionals. -/
@@ -171,7 +170,7 @@ theorem besselPotentialToDistribution_besselPotentialMapDual (hp : 1 < p)
       localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
         ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ)
           (A.besselPotentialToDistribution s p u) :=
-  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ _ u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- The transpose by `ϕ` sends the tuple of localizations of a functional `T` which is `H^{s,p}`
 with respect to `A` to the tuple of localizations of `T ∘ ϕ` with respect to `B`. -/

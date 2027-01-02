@@ -139,8 +139,8 @@ def besselPotentialDifferentialOperatorCLM (hp : 1 < p) (hp_top : p ≠ (∞ : �
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (h : t + m ≤ s) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace t p :=
-  A.besselPotentialRestrictCLM B (BundleDistribution.differentialOperatorCLM hD).toLinearMap _
-    (BundleDistribution.differentialOperatorCLM_apply hD)
+  A.besselPotentialRestrictCLM B (BundleDistribution.differentialOperatorCLM hD).toLinearMap
+    ⟨_, BundleDistribution.differentialOperatorCLM_apply hD⟩
     fun _ hT ↦ hT.differentialOperatorCLM B hp hp_top hD h
 
 /-- The operator on the spaces `H^{s,p}` is the restriction of the action on distributional
@@ -153,7 +153,7 @@ theorem besselPotentialToDistribution_besselPotentialDifferentialOperatorCLM (hp
     B.besselPotentialToDistribution t p
         (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h u) =
       BundleDistribution.differentialOperatorCLM hD (A.besselPotentialToDistribution s p u) :=
-  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ _ u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- Applying a differential operator after lowering the order of the source. -/
 @[simp]

@@ -61,7 +61,6 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (A : SquareChartPartition ι I F V) (B : SquareChartPartition κ I' F' V')
   {s t : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   (T : (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ] (BundleTest I' F' V' →L_c[ℝ] ℝ))
-  (τ : BundleTest I' F' V' → BundleTest I F V)
 
 /-- The linear map underlying `TauCeti.SquareChartPartition.besselPotentialRestrictCLM`. -/
 private def besselPotentialRestrictₗ
@@ -72,11 +71,12 @@ private def besselPotentialRestrictₗ
   map_smul' c u := B.besselPotentialToDistribution_injective (by simp)
 
 /-- **Restriction of an operator to the spaces `H^{s,p}`.** Let `T` be a linear operator from the
-functionals on the bundle tests of `V` to those of `V'` which is the transpose of a map `τ` on
+functionals on the bundle tests of `V` to those of `V'` which is the transpose of some map `τ` on
 bundle tests, `(T v) φ = v (τ φ)`. If `T` maps functionals which are `H^{s,p}` with respect to `A`
 to functionals which are `H^{t,q}` with respect to `B`, then it restricts to a bounded operator
 between the Bessel-potential spaces. -/
-def besselPotentialRestrictCLM (hτ : ∀ v φ, T v φ = v (τ φ))
+def besselPotentialRestrictCLM
+    (hτ : ∃ τ : BundleTest I' F' V' → BundleTest I F V, ∀ v φ, T v φ = v (τ φ))
     (hT : ∀ v, A.MemBesselPotential s p v → B.MemBesselPotential t q (T v)) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace t q where
   toLinearMap := A.besselPotentialRestrictₗ B T hT
@@ -85,6 +85,7 @@ def besselPotentialRestrictCLM (hτ : ∀ v φ, T v φ = v (τ φ))
     (f := fun u ↦ ⇑(T (A.besselPotentialToDistribution s p u)))
     (g := fun v ↦ ⇑(B.besselPotentialToDistribution t q v))
     (continuous_pi fun φ ↦ by
+      obtain ⟨τ, hτ⟩ := hτ
       simpa only [hτ] using A.continuous_besselPotentialToDistribution_apply s p (τ φ))
     (continuous_pi (B.continuous_besselPotentialToDistribution_apply t q))
     (DFunLike.coe_injective.comp B.besselPotentialToDistribution_injective)
@@ -93,10 +94,11 @@ def besselPotentialRestrictCLM (hτ : ∀ v φ, T v φ = v (τ φ))
 /-- The restriction of `T` to the spaces `H^{s,p}` sends the element representing a functional to
 the element representing its image under `T`. -/
 @[simp]
-theorem besselPotentialToDistribution_besselPotentialRestrictCLM (hτ : ∀ v φ, T v φ = v (τ φ))
+theorem besselPotentialToDistribution_besselPotentialRestrictCLM
+    (hτ : ∃ τ : BundleTest I' F' V' → BundleTest I F V, ∀ v φ, T v φ = v (τ φ))
     (hT : ∀ v, A.MemBesselPotential s p v → B.MemBesselPotential t q (T v))
     (u : A.besselPotentialSpace s p) :
-    B.besselPotentialToDistribution t q (A.besselPotentialRestrictCLM B T τ hτ hT u) =
+    B.besselPotentialToDistribution t q (A.besselPotentialRestrictCLM B T hτ hT u) =
       T (A.besselPotentialToDistribution s p u) :=
   B.besselPotentialToDistribution_ofMemBesselPotential _
 

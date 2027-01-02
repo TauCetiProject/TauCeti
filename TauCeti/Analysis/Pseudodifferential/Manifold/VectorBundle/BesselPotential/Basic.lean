@@ -191,7 +191,7 @@ def besselPotentialSectionPseudodifferentialDualCLM
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace (s - m) p :=
   A.besselPotentialRestrictCLM B (sectionPseudodifferentialDualCLM P hP).toLinearMap
-    (sectionPseudodifferentialCLM P hP) (fun _ _ ↦ by simp)
+    ⟨sectionPseudodifferentialCLM P hP, fun _ _ ↦ by simp⟩
     fun _ hT ↦ hT.sectionPseudodifferentialDualCLM A B hP hp hp_top
 
 variable {s p}
@@ -205,7 +205,7 @@ theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDu
     B.besselPotentialToDistribution (s - m) p
         (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) =
       sectionPseudodifferentialDualCLM P hP (A.besselPotentialToDistribution s p u) :=
-  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ _ u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- The transpose sends the tuple of localizations of `T` with respect to `A` to the tuple of
 localizations of `T ∘ P` with respect to `B`. -/

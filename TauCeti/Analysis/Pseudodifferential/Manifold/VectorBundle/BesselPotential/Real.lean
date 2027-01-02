@@ -184,8 +184,8 @@ def besselPotentialRealSectionPseudodifferentialCLM (hp : 1 < p) (hp_top : p ≠
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m) (h : t + m ≤ s) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace t p :=
   A.besselPotentialRestrictCLM B
-    (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap _
-    (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM_apply
+    (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap
+    ⟨_, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM_apply⟩
     fun _ hv ↦ hv.extendBundleDistributionCLM_realSectionPseudodifferentialCLM B hp hp_top hD h
 
 /-- The operator on the spaces `H^{s,p}` is the restriction of the action on distributional
@@ -199,7 +199,7 @@ theorem besselPotentialToDistribution_besselPotentialRealSectionPseudodifferenti
         (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h u) =
       (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM
         (A.besselPotentialToDistribution s p u) :=
-  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ _ u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- Applying a real pseudodifferential operator after lowering the order of the source. -/
 @[simp]
@@ -225,6 +225,7 @@ theorem besselPotentialInclusion_besselPotentialRealSectionPseudodifferentialCLM
 
 /-- The actions of a real pseudodifferential operator on `H^{s,p}` and on `H^{s,q}`, for `q ≤ p`,
 agree on `H^{s,p} ⊆ H^{s,q}`. -/
+@[simp]
 theorem besselPotentialRealSectionPseudodifferentialCLM_besselPotentialExponentInclusion {q : ℝ≥0∞}
     [Fact (1 ≤ q)] (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p)
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m) (h : t + m ≤ s)

@@ -268,8 +268,8 @@ def besselPotentialSectionPseudodifferentialCLM
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace (s - m) p :=
   A.besselPotentialRestrictCLM B
-    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap _
-    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM_apply
+    (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap
+    ⟨_, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM_apply⟩
     fun _ hu ↦ hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP hp hp_top
 
 variable {s p}
@@ -284,7 +284,7 @@ theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialCL
         (A.besselPotentialSectionPseudodifferentialCLM B s p hP hp hp_top u) =
       (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
         (A.besselPotentialToDistribution s p u) :=
-  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ _ u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- The operator sends the tuple of localizations of `u` with respect to `A` to the tuple of
 localizations of `P u` with respect to `B`. -/
