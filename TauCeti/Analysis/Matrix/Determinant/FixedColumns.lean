@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
 import TauCeti.Analysis.Matrix.Determinant.Hadamard
 import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
+import TauCeti.LinearAlgebra.Matrix.RowOrthogonal
 
 /-!
 # Determinants with fixed columns over `ℝ` or `ℂ`: factorisation with norm bounds
@@ -149,10 +150,8 @@ theorem exists_det_fromCols_fromRows_zero_submatrix_eq_mul_det_and_norm_sq_le
     rw [conjTranspose_conjTranspose] at h_had
     refine h_had.trans (prod_le_one₀ (fun _ _ ↦ by positivity) fun i _ ↦ ?_)
     have h_row : ∑ x : b ⊕ N, ‖A i x‖ ^ 2 = 1 := by
-      have h := congrFun (congrFun hA i) i
-      simp only [Matrix.mul_apply, conjTranspose_apply, RCLike.star_def, RCLike.mul_conj,
-        Matrix.one_apply_eq] at h
-      exact_mod_cast h
+      have hA' : A * Aᴴ = (1 : 𝕜) • 1 := by simpa only [one_smul] using hA
+      exact_mod_cast ofReal_sum_norm_sq_eq_of_mul_conjTranspose_eq_smul_one hA' i
     rw [Fintype.sum_sum_type] at h_row
     simpa using (le_add_of_nonneg_left (by positivity)).trans_eq h_row
   · rw [h_det]
