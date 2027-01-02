@@ -69,6 +69,12 @@ theorem quotientSubgroupOfToQuotient_apply_mk (K H : Subgroup G) (h : H) :
     quotientSubgroupOfToQuotient K H (h : H ⧸ K.subgroupOf H) = ((h : G) : G ⧸ K) :=
   TauCeti.QuotientGroup.mapComap_mk H.subtype K h
 
+/-- The induced map sends a coset to the coset of its chosen representative. -/
+theorem quotientSubgroupOfToQuotient_eq_mk_out (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) :
+    quotientSubgroupOfToQuotient K H q = ((q.out : H) : G) := by
+  conv_lhs => rw [← QuotientGroup.out_eq' q]
+  exact quotientSubgroupOfToQuotient_apply_mk K H q.out
+
 /-- The induced map is compatible with the projections `H → H ⧸ K.subgroupOf H` and `G → G ⧸ K`. -/
 theorem quotientSubgroupOfToQuotient_comp_mk (K H : Subgroup G) :
     quotientSubgroupOfToQuotient K H ∘ (QuotientGroup.mk : H → H ⧸ K.subgroupOf H) =
