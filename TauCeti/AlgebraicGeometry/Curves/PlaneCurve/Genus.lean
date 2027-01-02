@@ -18,19 +18,18 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 /-!
 # The genus of a projective plane curve
 
-Let `G ∈ k[X₀, X₁, X₂]` be an irreducible homogeneous polynomial of degree `d` over a field `k`,
+Let `G ∈ k[X₀, X₁, X₂]` be a nonzero homogeneous polynomial of degree `d > 0` over a field `k`,
 and let `C = TauCeti.AlgebraicGeometry.projectivePlaneCurve hG` be the projective plane curve
 `G = 0`. Its genus is
 
 `dim_k H¹(C, 𝒪_C) = (d - 1)(d - 2) / 2`.
 
-This needs no smoothness: it is the arithmetic genus of any plane curve of degree `d > 0`
-(`HomogeneousIdeal.two_mul_genus_proj_quotientGrading`), since an irreducible form is nonzero and
-not constant.
+This needs no smoothness, irreducibility or reducedness: it is the arithmetic genus of any plane
+curve of degree `d > 0` (`HomogeneousIdeal.two_mul_genus_proj_quotientGrading`).
 
-Suppose moreover that every point of `G = 0` over an algebraically closed extension of `k` has a
-nonzero partial derivative of `G`. Then `C` is a regular proper curve over `k`, and this file also
-computes the genus of its function field:
+Suppose now that `G` is irreducible and that every point of `G = 0` over an algebraically closed
+extension of `k` has a nonzero partial derivative of `G`. Then `C` is a regular proper curve over
+`k`, and this file also computes the genus of its function field:
 
 `g(k(C)) = (d - 1)(d - 2) / 2`,
 
@@ -53,8 +52,8 @@ All in the namespace `TauCeti.AlgebraicGeometry.projectivePlaneCurve`:
 
 * `isIntegrallyClosedIn_functionField`: `k` is the exact constant field of the function field.
 * `genus_functionField`: for a smooth curve, the function field has genus `(d - 1)(d - 2) / 2`.
-* `genus_eq`: the genus `dim_k H¹(C, 𝒪_C)` of the curve is `(d - 1)(d - 2) / 2`, with no
-  smoothness assumption.
+* `genus_eq`: the genus `dim_k H¹(C, 𝒪_C)` of the curve is `(d - 1)(d - 2) / 2`, for every
+  nonzero form of degree `d > 0`.
 
 ## References
 
@@ -75,7 +74,10 @@ namespace TauCeti.AlgebraicGeometry.projectivePlaneCurve
 variable {k : Type u} [Field k] {K : Type*} [Field K] [Algebra k K] [IsAlgClosed K]
   {G : MvPolynomial (Fin 3) k} {d : ℕ} (hG : G.IsHomogeneous d)
   (hsm : ∀ b : Fin 3 → K, b ≠ 0 → aeval b G = 0 → ∃ j, aeval b (pderiv j G) ≠ 0)
-  [Fact (Irreducible G)]
+
+section Smooth
+
+variable [Fact (Irreducible G)]
 
 include hsm in
 /-- In a standard chart `D₊(Xᵢ)` with `Xᵢ` not divisible by `G`, the two affine coordinates
@@ -136,19 +138,16 @@ theorem genus_functionField :
   obtain ⟨i, x, y, hxy, hgen, h⟩ := exists_affine_coordinates hG hsm
   exact genus_eq_of_isHomogeneous_of_aeval_insertNth_eq_zero hG hsm i hxy hgen h
 
-/-- **The genus of a projective plane curve** (Fulton, *Algebraic Curves*, Section 8.3): for an
-irreducible homogeneous plane equation of degree `d`, the genus `dim_k H¹(C, 𝒪_C)` of the curve `C`
-is `(d - 1)(d - 2) / 2`. No smoothness is needed: this is the arithmetic genus of any plane curve of
-degree `d > 0` (`HomogeneousIdeal.two_mul_genus_proj_quotientGrading`), and an irreducible form is
-nonzero and not constant. -/
-theorem genus_eq : (projectivePlaneCurve hG).genus k = (d - 1) * (d - 2) / 2 := by
-  have hirr : Irreducible G := Fact.out
-  have hd : 0 < d := by
-    refine Nat.pos_of_ne_zero fun hd ↦ hirr.not_isUnit ?_
-    have hC := totalDegree_eq_zero_iff_eq_C.mp ((hG.totalDegree hirr.ne_zero).trans hd)
-    rw [hC] at hirr ⊢
-    exact (Ne.isUnit fun h ↦ hirr.ne_zero (by rw [h, map_zero])).map C
-  have h := (ideal hG).two_mul_genus_proj_quotientGrading (toIdeal_ideal hG) hG hirr.ne_zero hd
+end Smooth
+
+/-- **The genus of a projective plane curve** (Fulton, *Algebraic Curves*, Section 8.3): for a
+nonzero homogeneous plane equation of degree `d > 0`, the genus `dim_k H¹(C, 𝒪_C)` of the curve `C`
+is `(d - 1)(d - 2) / 2`. No smoothness, irreducibility or reducedness is needed: this is the
+arithmetic genus of any plane curve of degree `d > 0`
+(`HomogeneousIdeal.two_mul_genus_proj_quotientGrading`). -/
+theorem genus_eq (hG₀ : G ≠ 0) (hd : 0 < d) :
+    (projectivePlaneCurve hG).genus k = (d - 1) * (d - 2) / 2 := by
+  have h := (ideal hG).two_mul_genus_proj_quotientGrading (toIdeal_ideal hG) hG hG₀ hd
   -- Pass from `2g = (d - 1)(d - 2)` in `ℤ` to the quotient in `ℕ`.
   refine (Nat.div_eq_of_eq_mul_left two_pos ?_).symm
   rcases d with _ | _ | m
