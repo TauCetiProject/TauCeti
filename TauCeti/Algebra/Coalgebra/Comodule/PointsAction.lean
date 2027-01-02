@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+public import TauCeti.LinearAlgebra.End.ScalarExtension
 import TauCeti.LinearAlgebra.End.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RepresentationTheory.Basic
 
 /-!
@@ -109,7 +109,10 @@ tensor expressions in the regular cocycle identity.
   on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
 * `TauCeti.Comodule.rTensor_comp_endOfPoint`: the action is natural in the value algebra;
   `TauCeti.Comodule.cancelBaseChange_baseChange_endOfPoint`: for a tower `R → A → A'`, the scalar
-  extension to `A'` of the action of an `A`-valued point is the action of its image.
+  extension to `A'` of the action of an `A`-valued point is the action of its image;
+  `TauCeti.Comodule.mapValue_endOfPoint`: the same for the transport along `A → A'`.
+* `TauCeti.Comodule.mapValue_endOfPoint_comp_baseChange`: the transport of the composite of the
+  action of a point with a linear endomorphism of the comodule.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_injective`: nilpotence of `ρ(g) - 1` pulls
@@ -340,6 +343,13 @@ lemma rTensor_comp_endOfPoint (φ : A →ₐ[R] A') (g : H →ₐ[R] A) :
     LinearMap.rTensor_tmul, endOfPoint_tmul, AlgHom.rTensor_toLinearMap_apply_smul, hc,
     AlgHom.toLinearMap_apply]
 
+/-- Transport along a homomorphism of value algebras takes the action of a point to the action of
+its image. -/
+@[simp]
+theorem mapValue_endOfPoint (φ : A →ₐ[R] A') (g : H →ₐ[R] A) :
+    LinearMap.mapValue φ (endOfPoint V g) = endOfPoint V (φ.comp g) :=
+  (LinearMap.eq_mapValue φ _ _ (rTensor_comp_endOfPoint V φ g).symm).symm
+
 /-- Cancelling the base change `A' ⊗[A] (A ⊗[R] V) ≃ A' ⊗[R] V` carries the scalar extension of the
 action of a point to the action of its image in the value algebra `A'`. -/
 theorem cancelBaseChange_baseChange_endOfPoint [Algebra A A'] [IsScalarTower R A A']
@@ -347,14 +357,16 @@ theorem cancelBaseChange_baseChange_endOfPoint [Algebra A A'] [IsScalarTower R A
     AlgebraTensorModule.cancelBaseChange R A A' A' V ((endOfPoint V g).baseChange A' x) =
       endOfPoint V ((IsScalarTower.toAlgHom R A A').comp g)
         (AlgebraTensorModule.cancelBaseChange R A A' A' V x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a y =>
-    have h := LinearMap.congr_fun (rTensor_comp_endOfPoint V (IsScalarTower.toAlgHom R A A') g) y
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.restrictScalars_apply] at h
-    rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
-      AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, map_smul, h]
+  rw [← mapValue_endOfPoint, ← Module.End.conj_cancelBaseChange_baseChange,
+    LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+
+/-- Transport along a homomorphism of value algebras takes the composite `g ∘ F` of the action of a
+point with a linear endomorphism `F` of `V` to the composite for the image of `g`. -/
+theorem mapValue_endOfPoint_comp_baseChange (φ : A →ₐ[R] A') (g : H →ₐ[R] A)
+    (F : Module.End R V) :
+    LinearMap.mapValue φ (endOfPoint V g ∘ₗ F.baseChange A) =
+      endOfPoint V (φ.comp g) ∘ₗ F.baseChange A' := by
+  rw [LinearMap.mapValue_linearMap_comp, mapValue_endOfPoint, LinearMap.mapValue_baseChange]
 
 /-- Acting with a point on the first factor of `(A ⊗[R] V) ⊗[R] B` is acting with its image in the
 value algebra `A ⊗[R] B`. -/

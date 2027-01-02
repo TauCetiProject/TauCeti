@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.MapValue
+import Mathlib.RingTheory.Polynomial.Tower
 
 /-!
 # Base change of endomorphisms of a scalar extension
@@ -29,7 +30,10 @@ to be commutative.
 * `Module.End.mapValue_one`, `Module.End.mapValue_mul`: transport of endomorphisms is
   multiplicative.
 * `Module.End.mapValue_algebraMap`: transport preserves scalar endomorphisms.
-* `Module.End.mapValue_aeval`: polynomial evaluation commutes with transport.
+* `Module.End.mapValue_aeval`: polynomial evaluation commutes with transport;
+  `Module.End.mapValue_aeval_base`: the same for polynomials over the base ring `R`.
+* `Module.End.conj_cancelBaseChange_baseChange`: for a tower `R → A → B`, the transport along
+  `A → B` is the scalar extension from `A` to `B`.
 * `Module.End.mapValue_apply_sub_mem_baseChange`: if an endomorphism is the identity on the scalar
   extension of `P` modulo that of `Q`, so is its transport.
 * `Module.End.mapValueRingHom`: the transport as a ring homomorphism.
@@ -158,6 +162,25 @@ theorem mapValue_aeval (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) (p :
     simp
   simpa only [mapValueRingHom_apply] using
     Polynomial.map_aeval_eq_aeval_map hcomp p φ
+
+/-- Evaluating a polynomial over the base ring `R` at an endomorphism commutes with extending
+scalars. -/
+@[simp]
+theorem mapValue_aeval_base (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M)) (p : R[X]) :
+    mapValue f (aeval φ p) = aeval (mapValue f φ) p := by
+  rw [← aeval_map_algebraMap A, mapValue_aeval, Polynomial.map_map, AlgHom.toRingHom_eq_coe,
+    AlgHom.comp_algebraMap, aeval_map_algebraMap]
+
+/-- For a tower `R → A → B`, the scalar extension to `B` of an endomorphism of `A ⊗[R] M` is its
+transport along `A → B`, under the isomorphism `B ⊗[A] (A ⊗[R] M) ≃ B ⊗[R] M`. -/
+theorem conj_cancelBaseChange_baseChange [Algebra A B] [IsScalarTower R A B]
+    (φ : Module.End A (A ⊗[R] M)) :
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B M).conj (φ.baseChange B) =
+      mapValue (IsScalarTower.toAlgHom R A B) φ := by
+  refine LinearMap.ext_one_tmul fun m ↦ ?_
+  rw [LinearEquiv.conj_apply_apply, TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
+    LinearMap.baseChange_tmul,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, mapValue_tmul]
 
 /-- Base change preserves the tensor comparison: a tensor-compatibility square over `A`
 transports to the corresponding square over `B`. -/

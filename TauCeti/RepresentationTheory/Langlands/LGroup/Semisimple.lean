@@ -495,8 +495,7 @@ theorem isSemisimple_mk_mapDomain_iff {X : Type*} [CommGroup X] {f : X →* X}
   let φ : K →ₐ[k] L := IsScalarTower.toAlgHom k K L
   have h (s : WithConv (MonoidAlgebra k X →ₐ[k] L)) :
       π.mapDomain (pointsMap f s) = pointsAction σ L w (π.mapDomain s) := by
-    rw [pointsAction_apply, pointsMap, ← MonoidHom.comp_apply, ← mapDomain_comp, ← hσ,
-      mapDomain_comp, MonoidHom.comp_apply]
+    rw [pointsAction_apply, mapDomain_pointsMap hσ]
   have hx : LGroup.mapValue σ φ ⟨π.mapDomain t, w⟩ = ⟨π.mapDomain (AlgHom.mapValue φ t), w⟩ :=
     SemidirectProduct.ext (by rw [mapValue_left, mapDomain_mapValue_apply]) (by simp)
   have hL : (orderOf (σ w) : L) ≠ 0 := by simpa using (algebraMap K L).injective.ne hw

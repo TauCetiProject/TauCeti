@@ -35,6 +35,8 @@ For a commutative Hopf algebra `H`, this is the contravariant functoriality of
 * `BialgHom.finite_ker_mapDomain`: a finite homomorphism has finite kernel on points with values in
   a domain.
 * `BialgHom.mapDomain_id` and `BialgHom.mapDomain_comp`: identity and composition laws.
+* `BialgHom.mapDomain_mapDomain_of_comp_eq_comp`: a commutative square of bialgebra morphisms gives
+  a commutative square on points.
 * `BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom`: the trivial morphism induces the trivial
   map on points.
 * `BialgHom.mapDomain_mapDomain_eq_one`: a composite that is trivial on coordinate algebras is
@@ -163,6 +165,13 @@ lemma _root_.BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom (f : WithConv (
       (_root_.Bialgebra.counitBialgHom R H₁)) f = 1 := by
   ext x
   simp [AlgHom.convOne_apply, _root_.Bialgebra.unitBialgHom]
+
+/-- A commutative square of bialgebra morphisms gives a commutative square on points. -/
+lemma _root_.BialgHom.mapDomain_mapDomain_of_comp_eq_comp {H₂' : Type*} [Semiring H₂']
+    [_root_.Bialgebra R H₂'] {φ : H₁ →ₐc[R] H₂} {ψ : H₂ →ₐc[R] H₃} {φ' : H₁ →ₐc[R] H₂'}
+    {ψ' : H₂' →ₐc[R] H₃} (h : ψ.comp φ = ψ'.comp φ') (g : WithConv (H₃ →ₐ[R] A)) :
+    mapDomain φ (mapDomain ψ g) = mapDomain φ' (mapDomain ψ' g) := by
+  rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← mapDomain_comp, h, mapDomain_comp]
 
 /-- When the composite `ψ.comp φ` is the counit followed by the structure map, pulling a point
 back along `ψ` and then along `φ` gives the trivial point. -/

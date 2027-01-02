@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TwistedCharacter
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Twisted
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -15,12 +16,16 @@ import TauCeti.LinearAlgebra.Trace.Basic
 Let `M` be a representation of an affine group `G = Spec H` over `k`, let `F` be a linear
 endomorphism of `M`, and let `σ` be an endomorphism of `G`. If `F g = σ(g) F` on `M` for all points
 `g`, then the twisted character of `F`, the trace of `u F` for the universal point `u`, is a twisted
-class function for `σ`. If `H ⊗ M` is free over `H`, then this is the function `g ↦ tr(g F | M)`.
+class function for `σ`. If `H ⊗ M` is free over `H`, then this is the function `g ↦ tr(g F | M)`. If
+`M` is free of finite rank over `k`, then all coefficients of the characteristic polynomial of `u F`
+are twisted class functions.
 
 ## Main results
 
 * `TauCeti.Comodule.twistedCharacter_mem_twistedClassFunctions`: twisted characters are twisted
   class functions.
+* `TauCeti.Comodule.coeff_twistedCharpoly_mem_twistedClassFunctions`: so are the coefficients of the
+  twisted characteristic polynomial.
 
 ## References
 
@@ -50,21 +55,20 @@ theorem twistedCharacter_mem_twistedClassFunctions
     exact zero_mem _
   rw [BialgHom.mem_twistedClassFunctions_iff_forall]
   intro A _ _ g x
-  -- On points the hypothesis says `F g = σ(g) F`.
-  have hg : F.baseChange A ∘ₗ endOfPoint M g.ofConv =
-      endOfPoint M (σ.mapDomain g).ofConv ∘ₗ F.baseChange A := by
-    rw [BialgHom.mapDomain_apply, ofConv_toConv]
-    refine baseChange_comp_endOfPoint_of_coact F (σ : H →ₐ[k] H) (fun m ↦ ?_) g.ofConv
-    rw [corestrictCoact_eq_lTensor] at hF
-    exact LinearMap.congr_fun hF m
-  -- So `g x σ(g)⁻¹ F` is the conjugate of `x F` by `g`.
-  have hconj : endOfPoint M (g * x * (σ.mapDomain g)⁻¹).ofConv ∘ₗ F.baseChange A =
-      (pointsAction M g).conj (endOfPoint M x.ofConv ∘ₗ F.baseChange A) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm, pointsAction_toLinearMap]
-    simpa only [endOfPoint_convMul, LinearMap.comp_assoc, hg] using
-      congrArg (fun y ↦ endOfPoint M y.ofConv ∘ₗ F.baseChange A)
-        (inv_mul_cancel_right (g * x) (σ.mapDomain g))
-  rw [AlgHom.apply_twistedCharacter, AlgHom.apply_twistedCharacter, hconj,
-    LinearMap.trace_linearEquiv_conj]
+  rw [AlgHom.apply_twistedCharacter, AlgHom.apply_twistedCharacter,
+    endOfPoint_mul_mul_mapDomain_inv_comp_baseChange hF, LinearMap.trace_linearEquiv_conj]
+
+/-- **The coefficients of the twisted characteristic polynomial are twisted class functions**, if
+`F` is a morphism from `M` to its twist by `σ`. -/
+theorem coeff_twistedCharpoly_mem_twistedClassFunctions {k H M : Type*} [CommSemiring k]
+    [CommRing H] [HopfAlgebra k H] [AddCommMonoid M] [Module k M] [Comodule k H M]
+    [Module.Free k M] [Module.Finite k M] {σ : H →ₐc[k] H} {F : End k M}
+    (hF : F.rTensor H ∘ₗ coact (R := k) (C := H) (M := M) =
+      corestrictCoact (M := M) σ.toCoalgHom ∘ₗ F) (n : ℕ) :
+    (twistedCharpoly k H M F).coeff n ∈ σ.twistedClassFunctions := by
+  rw [BialgHom.mem_twistedClassFunctions_iff_forall_commRing]
+  intro A _ _ g x
+  rw [AlgHom.apply_coeff_twistedCharpoly, AlgHom.apply_coeff_twistedCharpoly,
+    endOfPoint_mul_mul_mapDomain_inv_comp_baseChange hF, LinearEquiv.charpoly_conj]
 
 end TauCeti.Comodule

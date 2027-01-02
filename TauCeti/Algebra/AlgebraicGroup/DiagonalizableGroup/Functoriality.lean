@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.RingTheory.Pure.Basic
@@ -45,6 +46,10 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   intertwined by `pointsMulEquiv` with precomposition of characters by `φ`.
 * `TauCeti.DiagonalizableGroup.mem_range_pointsMap_iff`: for surjective `φ`, a point of `D(G)` comes
   from `D(G')` exactly when its character is trivial on the kernel of `φ`.
+* `TauCeti.DiagonalizableGroup.twistedNorm_pointsMap_ofConv_single`: the values of the characters at
+  twisted norms of points.
+* `BialgHom.mapDomain_pointsMap`: an equivariant homomorphism `D(G) → Spec H` is equivariant on
+  points.
 * `TauCeti.DiagonalizableGroup.groupLikePoint`: the point of `D(G)` with values in `B[G']` given by
   a homomorphism `G → G'`.
 * `TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`: every point of `D(G')` with values in a
@@ -209,6 +214,31 @@ inverse to each other. -/
 theorem pointsMap_symm_pointsMap (e : G ≃* G') (f : WithConv (MonoidAlgebra R G' →ₐ[R] A)) :
     pointsMap e.symm.toMonoidHom (pointsMap e.toMonoidHom f) = f := by
   simpa only [MulEquiv.symm_symm] using pointsMap_pointsMap_symm e.symm f
+
+/-! ### Twisted norms -/
+
+/-- The character `x` takes the twisted norm of a point `t` of `D(G)`, for the endomorphism of
+`D(G)` induced by `f`, to the value at `t` of the twisted norm of `x` for `f`. -/
+theorem twistedNorm_pointsMap_ofConv_single (f : G →* G) (n : ℕ)
+    (t : WithConv (MonoidAlgebra R G →ₐ[R] A)) (x : G) :
+    ((pointsMap f).twistedNorm n t).ofConv (.single x 1) =
+      t.ofConv (.single (f.twistedNorm n x) 1) := by
+  induction n generalizing x with
+  | zero => simp [← MonoidAlgebra.one_def]
+  | succ n ih =>
+    rw [MonoidHom.twistedNorm_succ, MonoidAlgebra.convMul_algHom_single_one, pointsMap_apply,
+      MonoidHom.twistedNorm_succ, ← one_mul (1 : R), ← MonoidAlgebra.single_mul_single, map_mul,
+      one_mul]
+    simp [ih, MonoidHom.map_twistedNorm f (τ := f) (τ' := f) fun _ ↦ rfl]
+
+/-- If an endomorphism `σ` of `Spec H` induces the endomorphism of `D(G)` given by `f`, along a
+homomorphism `D(G) → Spec H`, then this homomorphism is equivariant on points. -/
+theorem _root_.BialgHom.mapDomain_pointsMap {H : Type*} [Semiring H] [Bialgebra R H]
+    {π : H →ₐc[R] MonoidAlgebra R G} {σ : H →ₐc[R] H} {f : G →* G}
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
+    (t : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
+    π.mapDomain (pointsMap f t) = σ.mapDomain (π.mapDomain t) :=
+  BialgHom.mapDomain_mapDomain_of_comp_eq_comp hσ.symm t
 
 /-! ### Points with values in a group algebra -/
 

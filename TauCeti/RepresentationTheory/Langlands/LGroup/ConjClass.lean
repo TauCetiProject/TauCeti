@@ -67,6 +67,18 @@ abbrev ConjClass {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} {W : Typ
 
 namespace ConjClass
 
+/-- Two elements of the L-group over the same `w` have the same class exactly when their coordinates
+in `G(K)` are twisted conjugate for the automorphism by which `w` acts. -/
+theorem mk_eq_mk_iff_twistedConjClasses {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k}
+    {W : Type*} [Group W] {σ : W →* Aut H} {K : Type*} [CommRing K] [Algebra k K] {w : W}
+    {x y : WithConv (H →ₐ[k] K)} : (.mk ⟨x, w⟩ : ConjClass σ K) = .mk ⟨y, w⟩ ↔
+      MonoidHom.TwistedConjClasses.mk (BialgHom.mapDomain ((σ w)⁻¹).asIso.hom.hom) x = .mk _ y := by
+  have h : (pointsAction σ K w : WithConv (H →ₐ[k] K) →* WithConv (H →ₐ[k] K)) =
+      BialgHom.mapDomain ((σ w)⁻¹).asIso.hom.hom :=
+    MonoidHom.ext fun _ ↦ pointsAction_apply ..
+  rw [← h]
+  exact InlConjClasses.mk_eq_mk_iff_twistedConjClasses
+
 section Congr
 
 variable {k : Type u} [CommRing k] {H H' : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]

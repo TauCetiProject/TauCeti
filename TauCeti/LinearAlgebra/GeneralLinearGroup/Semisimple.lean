@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import Mathlib.RingTheory.Artinian.Instances
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Center
+import TauCeti.LinearAlgebra.Semisimple
 import TauCeti.RingTheory.Adjoin.Unit
 
 /-!
@@ -24,6 +25,9 @@ import TauCeti.RingTheory.Adjoin.Unit
   automorphism whose order modulo the centre is nonzero in the field is semisimple.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.mul_of_commute`: commuting semisimple automorphisms
   have semisimple product.
+* `LinearMap.GeneralLinearGroup.IsSemisimple.isSemisimple_of_conj`: over a perfect field,
+  conjugation by a semisimple automorphism of a finite-dimensional space is a semisimple
+  endomorphism of each stable space of endomorphisms.
 -/
 
 public section
@@ -194,6 +198,18 @@ theorem IsSemisimple.mul_of_commute {g h : GeneralLinearGroup K V}
   rw [isSemisimple_def] at hg hh ⊢
   rw [Units.val_mul]
   exact hg.mul_of_commute hcomm.units_val hh
+
+/-- **Conjugation by a semisimple automorphism is semisimple.** Let `g` be a semisimple automorphism
+of a finite-dimensional space `V` over a perfect field, and let `ψ` be the restriction of the
+conjugation `h ↦ g h g⁻¹` to a space `D` of endomorphisms of `V`. Then `ψ` is semisimple. -/
+theorem IsSemisimple.isSemisimple_of_conj {g : GeneralLinearGroup K V} (hg : IsSemisimple g)
+    {D : Type*} [AddCommGroup D] [Module K D] {δ : D →ₗ[K] End K V} (hδ : Function.Injective δ)
+    {ψ : D →ₗ[K] D} (h : ∀ x, δ (ψ x) * g = g * δ x) : Module.End.IsSemisimple ψ := by
+  refine (((isSemisimple_def g).mp hg).mulLeft_comp_mulRight
+    ((isSemisimple_def _).mp hg.inv)).of_injective δ hδ (LinearMap.ext fun x ↦ ?_)
+  have h : δ (ψ x) = g * (δ x * (↑g⁻¹ : End K V)) := by
+    rw [← mul_assoc, Units.eq_mul_inv_iff_mul_eq, h]
+  simp [h]
 
 end PerfectField
 

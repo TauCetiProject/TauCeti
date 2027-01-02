@@ -37,7 +37,11 @@ invariant functions on the Frobenius component of the L-group.
 * `BialgHom.mem_twistedClassFunctions_iff_forall`: the description by points;
   `BialgHom.mem_twistedClassFunctions_iff_forall_commRing` restricts to commutative rings when `H`
   is a ring.
+* `BialgHom.pointAct_inv_twoSidedTranslationComoduleAlgebra_id`: twisted conjugation by `g` is the
+  action of the point `g⁻¹` for the coaction whose coinvariants are the twisted class functions.
 * `BialgHom.twistedClassFunctions_id`: for `σ = 1` these are the class functions.
+* `BialgHom.isUnit_twistedClassFunctions_iff`: a twisted class function is invertible in the algebra
+  of twisted class functions exactly when it is invertible on `G`.
 * `BialgHom.apply_eq_self_of_mem_twistedClassFunctions`: a twisted class function is invariant
   under `σ`.
 * `BialgHom.apply_eq_of_twistedConjClasses_mk_eq`: twisted class functions are constant on the
@@ -71,6 +75,21 @@ noncomputable def twistedClassFunctions : Subalgebra k H :=
   letI := twoSidedTranslationComoduleAlgebra (.id k H) σ
   ComoduleAlgebra.coinvariants k H H
 
+/-- The twisted class functions are the coinvariants of the action `(x, g) ↦ g⁻¹ x σ(g)`. -/
+theorem twistedClassFunctions_eq_coinvariants : twistedClassFunctions σ =
+    letI := twoSidedTranslationComoduleAlgebra (.id k H) σ
+    ComoduleAlgebra.coinvariants k H H :=
+  (rfl)
+
+/-- **Twisted conjugation as an action on points.** For the action `(x, g) ↦ g⁻¹ x σ(g)`, the
+translate of a point `x` by `g⁻¹` is the twisted conjugate `g x σ(g)⁻¹`. -/
+theorem pointAct_inv_twoSidedTranslationComoduleAlgebra_id {A : Type w} [CommSemiring A]
+    [Algebra k A] (x g : WithConv (H →ₐ[k] A)) :
+    letI := twoSidedTranslationComoduleAlgebra (.id k H) σ
+    x.ofConv.pointAct g⁻¹ = (g * x * (σ.mapDomain g)⁻¹).ofConv := by
+  rw [pointAct_twoSidedTranslationComoduleAlgebra, mapDomain_id, MonoidHom.id_apply, map_inv,
+    inv_inv]
+
 variable {σ}
 
 /-- A function is a twisted class function exactly when the coordinate map of twisted conjugation
@@ -79,7 +98,7 @@ sends it to `f ⊗ 1`. -/
 theorem mem_twistedClassFunctions_iff {f : H} : f ∈ twistedClassFunctions σ ↔
     twoSidedTranslationCoactAlgHom (.id k H) σ f = f ⊗ₜ[k] 1 := by
   let := twoSidedTranslationComoduleAlgebra (.id k H) σ
-  rw [twistedClassFunctions, ComoduleAlgebra.mem_coinvariants,
+  rw [twistedClassFunctions_eq_coinvariants, ComoduleAlgebra.mem_coinvariants,
     twoSidedTranslationComoduleAlgebra_coact_apply]
 
 variable (σ) in
@@ -91,6 +110,16 @@ theorem twistedClassFunctions_eq_equalizer : twistedClassFunctions σ =
   SetLike.ext fun _ ↦ by
     rw [mem_twistedClassFunctions_iff, AlgHom.mem_equalizer,
       Algebra.TensorProduct.includeLeft_apply]
+
+/-- A twisted class function is a unit in the algebra of twisted class functions exactly when it is
+a unit in `H`: the inverse of an invariant function is invariant. -/
+theorem isUnit_twistedClassFunctions_iff {p : twistedClassFunctions σ} :
+    IsUnit p ↔ IsUnit (p : H) := by
+  let := twoSidedTranslationComoduleAlgebra (.id k H) σ
+  obtain ⟨p, hp⟩ := p
+  revert hp
+  rw [twistedClassFunctions_eq_coinvariants]
+  exact fun hp ↦ ComoduleAlgebra.isUnit_coinvariants_iff
 
 /-- A twisted class function takes the same value at `g * x * σ(g)⁻¹` and at `x`, for points `g` and
 `x` with values in any commutative `k`-algebra. -/
@@ -170,8 +199,8 @@ to twisted class functions. -/
 theorem map_mem_twistedClassFunctions (φ : H₁ →ₐc[k] H₂) (h : φ.comp σ₁ = σ₂.comp φ) {f : H₁}
     (hf : f ∈ twistedClassFunctions σ₁) : φ f ∈ twistedClassFunctions σ₂ := by
   refine mem_twistedClassFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
-  have hφ : (φ.mapDomain (A := A)).comp σ₂.mapDomain = σ₁.mapDomain.comp φ.mapDomain := by
-    rw [← mapDomain_comp, ← h, mapDomain_comp]
+  have hφ : (φ.mapDomain (A := A)).comp σ₂.mapDomain = σ₁.mapDomain.comp φ.mapDomain :=
+    MonoidHom.ext (mapDomain_mapDomain_of_comp_eq_comp h.symm)
   rw [← mapDomain_apply_apply, ← mapDomain_apply_apply,
     ← MonoidHom.map_mul_map_mul_inv_eq_map hφ (b := x) (g := g) rfl,
     apply_mul_mul_inv_of_mem_twistedClassFunctions hf]

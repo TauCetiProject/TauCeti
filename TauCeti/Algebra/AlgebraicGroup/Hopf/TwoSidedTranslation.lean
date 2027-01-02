@@ -22,6 +22,8 @@ come from independent projections followed by diagonal embeddings.
 * `BialgHom.twoSidedTranslationCoactAlgHom`: the coordinate map of two-sided translation.
 * `BialgHom.toLinearMap_twoSidedTranslationCoactAlgHom`: the corestriction formula.
 * `BialgHom.twoSidedTranslationComoduleAlgebra`: the corresponding comodule algebra.
+* `BialgHom.pointAct_twoSidedTranslationComoduleAlgebra`: the action on points of the comodule
+  algebra, `t · g = φ₁(g)⁻¹ * t * φ₂(g)`.
 * `BialgHom.twoSidedTranslationCoactAlgHom_eq_tmul_one_iff`: the pointwise invariance criterion.
 
 ## References
@@ -185,6 +187,17 @@ theorem twoSidedTranslationComoduleAlgebra_coactAlgHom :
   refine AlgHom.ext fun a ↦ ?_
   rw [ComoduleAlgebra.coactAlgHom_apply,
     twoSidedTranslationComoduleAlgebra_coact_apply]
+
+/-- **The action on points of two-sided translation.** The translate of a point `t` by a point `g`
+is `φ₁(g)⁻¹ * t * φ₂(g)`. -/
+theorem pointAct_twoSidedTranslationComoduleAlgebra {A : Type x} [CommSemiring A] [Algebra R A]
+    (t : WithConv (P →ₐ[R] A)) (g : WithConv (B →ₐ[R] A)) :
+    letI := twoSidedTranslationComoduleAlgebra φ₁ φ₂
+    t.ofConv.pointAct g = ((mapDomain φ₁ g)⁻¹ * t * mapDomain φ₂ g).ofConv := by
+  let _ := twoSidedTranslationComoduleAlgebra φ₁ φ₂
+  rw [← productMap_comp_twoSidedTranslationCoactAlgHom, AlgHom.pointAct_def,
+    twoSidedTranslationComoduleAlgebra_coactAlgHom]
+  exact congrArg (AlgHom.comp · _) (by ext <;> simp)
 
 /-- A function fixed by the translation coaction has equal values at translated points. -/
 theorem apply_eq_of_twoSidedTranslationCoactAlgHom_eq_tmul_one {f : P}
