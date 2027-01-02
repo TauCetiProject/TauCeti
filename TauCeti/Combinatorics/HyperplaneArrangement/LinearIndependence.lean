@@ -28,9 +28,6 @@ independent sets of normals and of augmented normals.
 ## Main definitions
 
 * `TauCeti.Arrangement.augmentedNormal`: the vector `(a i, c i)`.
-* `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat`: the order isomorphism between the
-  intersection posets of two arrangements whose flats are nonempty for the same sets of indices and
-  lie in the hyperplanes with the same indices.
 * `TauCeti.Arrangement.IntersectionPoset.orderIsoOfLinearIndepOn`: the order isomorphism for two
   arrangements with the same independent sets of normals and of augmented normals.
 
@@ -55,84 +52,6 @@ independent sets of normals and of augmented normals.
 public section
 
 namespace TauCeti.Arrangement
-
-/-! ### Comparing flats index by index -/
-
-section Semiring
-
-variable {K K' ι d d' : Type*} [Semiring K] [Semiring K'] [Fintype d] [Fintype d']
-  {A : Arrangement K ι d} {A' : Arrangement K' ι d'}
-
-namespace IntersectionPoset
-
-/-- The flat of `A'` with the same indices as a flat of `A`. -/
-private noncomputable def transport
-    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty) (X : A.IntersectionPoset) :
-    A'.IntersectionPoset :=
-  ofFlat A' (exists_ofFlat_eq X).choose ((hne _).1 (exists_ofFlat_eq X).choose_spec.choose)
-
-private theorem ofFlat_le_ofFlat_iff
-    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
-      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
-    {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.flat C).Nonempty)
-    (hB' : (A'.flat B).Nonempty) (hC' : (A'.flat C).Nonempty) :
-    ofFlat A' B hB' ≤ ofFlat A' C hC' ↔ ofFlat A B hB ≤ ofFlat A C hC := by
-  rw [ofFlat_le_ofFlat, ofFlat_le_ofFlat, subset_flat_iff, subset_flat_iff]
-  exact forall₂_congr fun i _ ↦ (hsub C i hC).symm
-
-private theorem transport_ofFlat
-    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
-    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
-      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
-    {B : Finset ι} (hB : (A.flat B).Nonempty) :
-    transport hne (ofFlat A B hB) = ofFlat A' B ((hne B).1 hB) := by
-  have h := (exists_ofFlat_eq (ofFlat A B hB)).choose_spec
-  exact le_antisymm ((ofFlat_le_ofFlat_iff hsub h.choose hB _ _).2 h.choose_spec.le)
-    ((ofFlat_le_ofFlat_iff hsub hB h.choose _ _).2 h.choose_spec.ge)
-
-/-- Two arrangements with the same index type have isomorphic intersection posets if their flats
-are nonempty for the same finite sets of indices and, when nonempty, lie in the hyperplanes with the
-same indices. The isomorphism sends the flat of `B` to the flat of `B`
-(`TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat_ofFlat`). -/
-noncomputable def orderIsoOfFlat
-    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
-    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
-      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i)) :
-    A.IntersectionPoset ≃o A'.IntersectionPoset :=
-  RelIso.ofSurjective
-    (OrderEmbedding.ofMapLEIff (transport hne) fun X Y ↦ by
-      obtain ⟨B, hB, rfl⟩ := exists_ofFlat_eq X
-      obtain ⟨C, hC, rfl⟩ := exists_ofFlat_eq Y
-      rw [transport_ofFlat hne hsub, transport_ofFlat hne hsub, ofFlat_le_ofFlat_iff hsub])
-    fun Y ↦ by
-      obtain ⟨B, hB, rfl⟩ := exists_ofFlat_eq Y
-      exact ⟨ofFlat A B ((hne B).2 hB), transport_ofFlat hne hsub _⟩
-
-/-- The isomorphism `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat` sends the flat of `B` to
-the flat of `B`. -/
-@[simp]
-theorem orderIsoOfFlat_ofFlat
-    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
-    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
-      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
-    {B : Finset ι} (hB : (A.flat B).Nonempty) :
-    orderIsoOfFlat hne hsub (ofFlat A B hB) = ofFlat A' B ((hne B).1 hB) :=
-  transport_ofFlat hne hsub hB
-
-/-- The inverse of `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat` sends the flat of `B` to
-the flat of `B`. -/
-@[simp]
-theorem orderIsoOfFlat_symm_ofFlat
-    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
-    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
-      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
-    {B : Finset ι} (hB : (A'.flat B).Nonempty) :
-    (orderIsoOfFlat hne hsub).symm (ofFlat A' B hB) = ofFlat A B ((hne B).2 hB) := by
-  rw [OrderIso.symm_apply_eq, orderIsoOfFlat_ofFlat]
-
-end IntersectionPoset
-
-end Semiring
 
 /-! ### Augmented normals -/
 
@@ -244,19 +163,21 @@ theorem nonempty_flat_iff_of_linearIndepOn
   simp_rw [nonempty_flat_iff_forall_linearIndepOn, h, h']
 
 /-- If the same sets of indices give linearly independent normals in two arrangements, and the same
-sets give linearly independent augmented normals, then the nonempty flats of the two arrangements
-lie in the hyperplanes with the same indices. -/
+sets give linearly independent augmented normals, then the flats of `B` in the two arrangements lie
+in the hyperplanes with the same indices. -/
 theorem flat_subset_hyperplane_iff_of_linearIndepOn
     (h : ∀ s, LinearIndepOn K A.normal s ↔ LinearIndepOn K' A'.normal s)
     (h' : ∀ s, LinearIndepOn K A.augmentedNormal s ↔ LinearIndepOn K' A'.augmentedNormal s)
-    (B : Finset ι) (i : ι) (hB : (A.flat B).Nonempty) :
+    (B : Finset ι) (i : ι) :
     A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i := by
+  have hne := nonempty_flat_iff_of_linearIndepOn h h' B
+  by_cases hB : (A.flat B).Nonempty
   -- The two families of augmented normals have the same linear matroid, hence the same closures.
-  have hM : (linearMatroid K A.augmentedNormal).IsLinearMatroid K' A'.augmentedNormal :=
-    ⟨linearMatroid_ground .., (linearMatroid_indep_iff ..).trans (h' _)⟩
-  rw [flat_subset_hyperplane_iff hB,
-    flat_subset_hyperplane_iff ((nonempty_flat_iff_of_linearIndepOn h h' B).1 hB),
-    ← hM.mem_closure_iff, (isLinearMatroid_linearMatroid K A.augmentedNormal).mem_closure_iff]
+  · have hM : (linearMatroid K A.augmentedNormal).IsLinearMatroid K' A'.augmentedNormal :=
+      ⟨linearMatroid_ground .., (linearMatroid_indep_iff ..).trans (h' _)⟩
+    rw [flat_subset_hyperplane_iff hB, flat_subset_hyperplane_iff (hne.1 hB), ← hM.mem_closure_iff,
+      (isLinearMatroid_linearMatroid K A.augmentedNormal).mem_closure_iff]
+  · simp [Set.not_nonempty_iff_eq_empty.1 hB, Set.not_nonempty_iff_eq_empty.1 (hne.not.1 hB)]
 
 /-- **The intersection poset depends only on linear independence.** Two arrangements with the same
 index type, possibly over different fields and in spaces of different dimensions, have isomorphic
@@ -268,7 +189,7 @@ noncomputable def IntersectionPoset.orderIsoOfLinearIndepOn
     (h' : ∀ s, LinearIndepOn K A.augmentedNormal s ↔ LinearIndepOn K' A'.augmentedNormal s) :
     A.IntersectionPoset ≃o A'.IntersectionPoset :=
   orderIsoOfFlat (nonempty_flat_iff_of_linearIndepOn h h')
-    (flat_subset_hyperplane_iff_of_linearIndepOn h h')
+    fun B i _ ↦ flat_subset_hyperplane_iff_of_linearIndepOn h h' B i
 
 /-- The isomorphism `TauCeti.Arrangement.IntersectionPoset.orderIsoOfLinearIndepOn` sends the flat
 of `B` to the flat of `B`. -/

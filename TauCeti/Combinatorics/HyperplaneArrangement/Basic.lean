@@ -41,6 +41,9 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
+* `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat`: the order isomorphism between the
+  intersection posets of two arrangements whose flats are nonempty for the same sets of indices and
+  lie in the hyperplanes with the same indices.
 * `TauCeti.Arrangement.IsCentral`: all the hyperplanes have a common point.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
 * `TauCeti.Arrangement.mem_vectorSpan_flat_iff`: the direction of a nonempty flat is the common
@@ -342,6 +345,79 @@ instance : OrderBot A.IntersectionPoset where
 @[simp]
 theorem bot_eq_space : (⊥ : A.IntersectionPoset) = space A :=
   rfl
+
+/-! ### Comparing the flats of two arrangements index by index -/
+
+section Transport
+
+variable {K' d' : Type*} [Semiring K'] [Fintype d'] {A' : Arrangement K' ι d'}
+
+/-- The flat of `A'` with the same indices as a flat of `A`. -/
+private noncomputable def transport
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty) (X : A.IntersectionPoset) :
+    A'.IntersectionPoset :=
+  ofFlat A' (exists_ofFlat_eq X).choose ((hne _).1 (exists_ofFlat_eq X).choose_spec.choose)
+
+private theorem ofFlat_le_ofFlat_iff
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.flat C).Nonempty)
+    (hB' : (A'.flat B).Nonempty) (hC' : (A'.flat C).Nonempty) :
+    ofFlat A' B hB' ≤ ofFlat A' C hC' ↔ ofFlat A B hB ≤ ofFlat A C hC := by
+  rw [ofFlat_le_ofFlat, ofFlat_le_ofFlat, subset_flat_iff, subset_flat_iff]
+  exact forall₂_congr fun i _ ↦ (hsub C i hC).symm
+
+private theorem transport_ofFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    transport hne (ofFlat A B hB) = ofFlat A' B ((hne B).1 hB) := by
+  have h := (exists_ofFlat_eq (ofFlat A B hB)).choose_spec
+  exact le_antisymm ((ofFlat_le_ofFlat_iff hsub h.choose hB _ _).2 h.choose_spec.le)
+    ((ofFlat_le_ofFlat_iff hsub hB h.choose _ _).2 h.choose_spec.ge)
+
+/-- Two arrangements with the same index type have isomorphic intersection posets if their flats
+are nonempty for the same finite sets of indices and, when nonempty, lie in the hyperplanes with the
+same indices. The isomorphism sends the flat of `B` to the flat of `B`
+(`TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat_ofFlat`). -/
+noncomputable def orderIsoOfFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i)) :
+    A.IntersectionPoset ≃o A'.IntersectionPoset :=
+  RelIso.ofSurjective
+    (OrderEmbedding.ofMapLEIff (transport hne) fun X Y ↦ by
+      obtain ⟨B, hB, rfl⟩ := exists_ofFlat_eq X
+      obtain ⟨C, hC, rfl⟩ := exists_ofFlat_eq Y
+      rw [transport_ofFlat hne hsub, transport_ofFlat hne hsub, ofFlat_le_ofFlat_iff hsub])
+    fun Y ↦ by
+      obtain ⟨B, hB, rfl⟩ := exists_ofFlat_eq Y
+      exact ⟨ofFlat A B ((hne B).2 hB), transport_ofFlat hne hsub _⟩
+
+/-- The isomorphism `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat` sends the flat of `B` to
+the flat of `B`. -/
+@[simp]
+theorem orderIsoOfFlat_ofFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    orderIsoOfFlat hne hsub (ofFlat A B hB) = ofFlat A' B ((hne B).1 hB) :=
+  transport_ofFlat hne hsub hB
+
+/-- The inverse of `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat` sends the flat of `B` to
+the flat of `B`. -/
+@[simp]
+theorem orderIsoOfFlat_symm_ofFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B : Finset ι} (hB : (A'.flat B).Nonempty) :
+    (orderIsoOfFlat hne hsub).symm (ofFlat A' B hB) = ofFlat A B ((hne B).2 hB) := by
+  rw [OrderIso.symm_apply_eq, orderIsoOfFlat_ofFlat]
+
+end Transport
 
 end IntersectionPoset
 

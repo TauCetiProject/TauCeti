@@ -21,11 +21,12 @@ poset depends only on the kernel of `f`. If `R` is an integral domain and there 
 hyperplanes, then there is a nonzero `D : R` such that all the arrangements `A.map f` with
 `f D ≠ 0` have isomorphic intersection posets.
 
-For an arrangement with integer equations this is *good reduction*: over every field of
-characteristic zero, and over every field of sufficiently large characteristic, the intersection
-poset is that of the rational arrangement `A.toRat`. Over a finite field the characteristic
-polynomial counts the points on no hyperplane, so `χ` of the rational arrangement is determined by
-counting points over `ℤ/p` for infinitely many primes `p`. This is the *finite field method*.
+For an arrangement with integer equations, the intersection poset over every field of characteristic
+zero is that of the rational arrangement `A.toRat`. If there are finitely many equations, then the
+same holds over every field of sufficiently large characteristic: this is *good reduction*. Over a
+finite field the characteristic polynomial counts the points on no hyperplane, so `χ` of a rational
+arrangement given by finitely many integer equations is determined by counting points over `ℤ/p` for
+infinitely many primes `p`. This is the *finite field method*.
 
 ## Main definitions
 
@@ -35,20 +36,26 @@ counting points over `ℤ/p` for infinitely many primes `p`. This is the *finite
 
 * `TauCeti.Arrangement.nonempty_orderIso_map_of_ker_eq`: base changes along ring homomorphisms to
   fields with the same kernel have isomorphic intersection posets.
+* `TauCeti.Arrangement.exists_ne_zero_forall_linearIndepOn_map_iff`: for finitely many equations
+  over an integral domain `R` there is a nonzero `D : R` such that base change along every `f` to
+  an integral domain with `f D ≠ 0` keeps the same independent sets of normals and of augmented
+  normals.
 * `TauCeti.Arrangement.exists_ne_zero_forall_nonempty_orderIso_map`: good reduction over an
-  integral domain.
-* `TauCeti.Arrangement.eventually_hasGoodReduction`: an arrangement over `ℤ` has good reduction
-  over the fields of all sufficiently large characteristics.
+  integral domain, for finitely many equations.
+* `TauCeti.Arrangement.eventually_hasGoodReduction`: an arrangement with finitely many integer
+  equations has good reduction over the fields of all sufficiently large characteristics.
 * `TauCeti.Arrangement.nonempty_orderIso_toRat`: over a field of characteristic zero the
   intersection poset is that over `ℚ`.
 * `TauCeti.Arrangement.card_complement_map_eq_eval_charPoly_toRat`: over a finite field with `q`
-  elements where the arrangement has good reduction, `χ(q)` is the number of points on no
-  hyperplane.
+  elements where an arrangement with finitely many integer equations has good reduction, `χ(q)` is
+  the number of points on no hyperplane.
 * `TauCeti.Arrangement.eventually_card_complement` and
-  `TauCeti.Arrangement.eventually_card_complement_zmod`: in particular this holds over every finite
-  field of sufficiently large characteristic, and over `ℤ/p` for all large primes `p`.
-* `TauCeti.Arrangement.charPoly_map_eq_of_infinite`: a polynomial that counts the points on no
-  hyperplane over `ℤ/p` for infinitely many primes `p` is the characteristic polynomial.
+  `TauCeti.Arrangement.eventually_card_complement_zmod`: in particular, for finitely many integer
+  equations this holds over every finite field of sufficiently large characteristic, and over `ℤ/p`
+  for all large primes `p`.
+* `TauCeti.Arrangement.charPoly_map_eq_of_infinite`: for finitely many integer equations, a
+  polynomial that counts the points on no hyperplane over `ℤ/p` for infinitely many primes `p` is
+  the characteristic polynomial.
 
 ## References
 
@@ -89,18 +96,21 @@ theorem nonempty_orderIso_map_of_ker_eq {R K L ι d : Type*} [CommRing R] [Field
 
 universe u v
 
-/-- A base change of `A` along `f` has the same independent sets of normals and of augmented normals
-as `A`, as soon as `f` does not kill a certain nonzero element. -/
-private theorem exists_ne_zero_forall_linearIndepOn_map_iff {R ι d : Type*} [CommRing R]
+/-- **Good reduction of linear independence.** For an arrangement of finitely many hyperplanes with
+equations over an integral domain `R` there is a nonzero `D : R` such that, for every ring
+homomorphism `f` from `R` to an integral domain with `f D ≠ 0`, the images of the normals are
+nonzero, and the base change along `f` has the same linearly independent sets of normals, and the
+same linearly independent sets of augmented normals, as the arrangement over `R`. -/
+theorem exists_ne_zero_forall_linearIndepOn_map_iff {R ι d : Type*} [CommRing R]
     [IsDomain R] [Finite ι] (A : Arrangement R ι d) :
-    ∃ D : R, D ≠ 0 ∧ ∀ (K : Type u) [Field K] (f : R →+* K), f D ≠ 0 →
+    ∃ D : R, D ≠ 0 ∧ ∀ (K : Type u) [CommRing K] [IsDomain K] (f : R →+* K), f D ≠ 0 →
       ∃ hf : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0,
         (∀ s, LinearIndepOn K (A.map f hf).normal s ↔ LinearIndepOn R A.normal s) ∧
           ∀ s, LinearIndepOn K (A.map f hf).augmentedNormal s ↔
             LinearIndepOn R A.augmentedNormal s := by
   obtain ⟨D, hD, h⟩ := exists_ne_zero_forall_linearIndepOn_comp_iff.{u} A.normal
   obtain ⟨E, hE, h'⟩ := exists_ne_zero_forall_linearIndepOn_comp_iff.{u} A.augmentedNormal
-  refine ⟨D * E, mul_ne_zero hD hE, fun K _ f hf ↦ ?_⟩
+  refine ⟨D * E, mul_ne_zero hD hE, fun K _ _ f hf ↦ ?_⟩
   rw [map_mul] at hf
   have hn := h K f (left_ne_zero_of_mul hf)
   have hne (i : ι) : (fun k ↦ f (A.normal i k)) ≠ 0 :=
@@ -170,9 +180,9 @@ theorem eventually_hasGoodReduction (A : Arrangement ℤ ι d) :
 /-! ### The finite field method -/
 
 /-- **The finite field method.** Let `F` be a finite field with `q` elements over which the normals
-of an arrangement with integer equations stay nonzero and the intersection poset is that over `ℚ`.
-Then the number of points over `F` on no hyperplane is the value at `q` of the characteristic
-polynomial of the rational arrangement. -/
+of an arrangement with finitely many integer equations stay nonzero and the intersection poset is
+that over `ℚ`. Then the number of points over `F` on no hyperplane is the value at `q` of the
+characteristic polynomial of the rational arrangement. -/
 theorem card_complement_map_eq_eval_charPoly_toRat {F : Type*} [Field F] [Finite F]
     (A : Arrangement ℤ ι d) (h : ∀ i, (fun k ↦ Int.castRingHom F (A.normal i k)) ≠ 0)
     (e : (A.map (Int.castRingHom F) h).IntersectionPoset ≃o A.toRat.IntersectionPoset) :
@@ -181,8 +191,9 @@ theorem card_complement_map_eq_eval_charPoly_toRat {F : Type*} [Field F] [Finite
   rw [card_complement_eq_eval_charPoly, charPoly_eq_of_orderIso _ rfl e]
 
 /-- Over every finite field `F` of sufficiently large characteristic, the normals of an arrangement
-with integer equations stay nonzero, and the number of points over `F` on no hyperplane is the value
-at the number of elements of `F` of the characteristic polynomial of the rational arrangement. -/
+with finitely many integer equations stay nonzero, and the number of points over `F` on no
+hyperplane is the value at the number of elements of `F` of the characteristic polynomial of the
+rational arrangement. -/
 theorem eventually_card_complement (A : Arrangement ℤ ι d) :
     ∃ N : ℕ, ∀ p : ℕ, N < p → ∀ (F : Type u) [Field F] [Finite F] [CharP F p],
       ∃ h : ∀ i, (fun k ↦ Int.castRingHom F (A.normal i k)) ≠ 0,
@@ -193,9 +204,9 @@ theorem eventually_card_complement (A : Arrangement ℤ ι d) :
   obtain ⟨h, ⟨e⟩⟩ := hN p hp F
   exact ⟨h, card_complement_map_eq_eval_charPoly_toRat A h e⟩
 
-/-- For all large primes `p`, the normals of an arrangement with integer equations stay nonzero
-modulo `p`, and the number of points over `ℤ/p` on no hyperplane is the value at `p` of the
-characteristic polynomial of the rational arrangement. -/
+/-- For all large primes `p`, the normals of an arrangement with finitely many integer equations
+stay nonzero modulo `p`, and the number of points over `ℤ/p` on no hyperplane is the value at `p` of
+the characteristic polynomial of the rational arrangement. -/
 theorem eventually_card_complement_zmod (A : Arrangement ℤ ι d) :
     ∃ N : ℕ, ∀ (p : ℕ) [Fact p.Prime], N < p →
       ∃ h : ∀ i, (fun k ↦ Int.castRingHom (ZMod p) (A.normal i k)) ≠ 0,
@@ -205,9 +216,9 @@ theorem eventually_card_complement_zmod (A : Arrangement ℤ ι d) :
   exact ⟨N, fun p _ hp ↦ by simpa only [Nat.card_zmod] using hN p hp (ZMod p)⟩
 
 /-- **The characteristic polynomial from point counts.** Let `g` be an integer polynomial such that,
-for infinitely many primes `p`, the normals of an arrangement with integer equations stay nonzero
-modulo `p` and `g(p)` is the number of points over `ℤ/p` on no hyperplane. Then `g` is the
-characteristic polynomial of the arrangement over every field of characteristic zero. -/
+for infinitely many primes `p`, the normals of an arrangement with finitely many integer equations
+stay nonzero modulo `p` and `g(p)` is the number of points over `ℤ/p` on no hyperplane. Then `g` is
+the characteristic polynomial of the arrangement over every field of characteristic zero. -/
 theorem charPoly_map_eq_of_infinite (K : Type*) [Field K] [CharZero K] (A : Arrangement ℤ ι d)
     {g : Polynomial ℤ}
     (hg : {p : ℕ | p.Prime ∧ ∃ h : ∀ i, (fun k ↦ Int.castRingHom (ZMod p) (A.normal i k)) ≠ 0,
