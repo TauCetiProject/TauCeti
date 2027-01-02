@@ -158,6 +158,12 @@ theorem affineSimpleRootIndex_fst_ne_snd (hn : n ≠ 0) (s : Option (Fin n)) :
     (affineSimpleRootIndex n s).1 ≠ (affineSimpleRootIndex n s).2 := by
   cases s <;> simp [Fin.ext_iff, hn]
 
+/-- The position of a simple affine root is `(k, k + 1)` for some `k`, or `(n, 0)`. -/
+theorem affineSimpleRootIndex_fst_add_one_eq_snd_or (n : ℕ) (s : Option (Fin n)) :
+    ((affineSimpleRootIndex n s).1 : ℕ) + 1 = (affineSimpleRootIndex n s).2 ∨
+      ((affineSimpleRootIndex n s).1 : ℕ) = n ∧ ((affineSimpleRootIndex n s).2 : ℕ) = 0 := by
+  cases s <;> simp
+
 /-- The permutation of a simple reflection exchanges the two indices of its affine root. -/
 theorem affineSimpleReflection_right (s : Option (Fin n)) :
     (affineSimpleReflection n s).right =

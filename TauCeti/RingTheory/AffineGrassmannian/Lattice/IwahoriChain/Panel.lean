@@ -25,15 +25,14 @@ in relative position `w` to `Φ`, then exactly one chain in relative position `s
 relative position `w s` to `Φ`.
 
 Let `n ≠ 0`. If `ξ` generates a maximal ideal of `B`, the converse holds: two translates of `L`
-which agree in all members except the `a`-th are equal or in relative position `s`. The chains which
-agree with a given one in this way form its *panel* of type `t`. If one of them is in relative
-position `w` to a chain `Φ`, then the others are in relative position `w` or `w s` to `Φ`. If `w s`
-is longer than `w`, they are all in relative position `w s`.
+which agree in all members except the `a`-th are equal or in relative position `s`. The translates
+of `L` which agree with a given one in this way form its *panel* of type `t`. If one of them is in
+relative position `w` to a chain `Φ`, then the others are in relative position `w` or `w s` to `Φ`.
+If `w s` is longer than `w`, they are all in relative position `w s`.
 
-Over a general ring, the chains in relative position `s` to `g L` include the chains
-`g x_t(c) m_s L` for `c ∈ B`, where `x_t` is the root subgroup of the affine root of `t`. For
-`n ≠ 0`, two of them are equal exactly when the parameters agree modulo `ξ`. For `n = 0` they do not
-depend on `c`.
+Over every ring `B`, the chains in relative position `s` to `g L` are the chains `g x_t(c) m_s L`
+for `c ∈ B`, where `x_t` is the root subgroup of the affine root of `t`. For `n ≠ 0`, two of them
+are equal exactly when the parameters agree modulo `ξ`. For `n = 0` they do not depend on `c`.
 
 The file `TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection` has related
 results for the transpositions of adjacent indices, that is, without the affine node, and states
@@ -56,9 +55,9 @@ here.
 * `TauCeti.ProjectiveLattice.HasChainPosition.or_mul_affineSimpleReflection` and
   `TauCeti.ProjectiveLattice.HasChainPosition.eq_or_mul_affineSimpleReflection_of_lt`: the relative
   positions of a chain and the members of a panel if `ξ` generates a maximal ideal.
-* `TauCeti.ProjectiveLattice.hasChainPosition_smul_affineSimpleTransvection` and
-  `TauCeti.ProjectiveLattice.smul_standardChain_affineSimpleTransvection_eq_iff`: the chains
-  `g x_t(c) m_s L`, and when two of them agree.
+* `TauCeti.ProjectiveLattice.hasChainPosition_affineSimpleReflection_smul_standardChain_iff` and
+  `TauCeti.ProjectiveLattice.smul_standardChain_affineSimpleTransvection_eq_iff`: the chains in
+  relative position `s` to `g L` are the chains `g x_t(c) m_s L`, and when two of them agree.
 
 ## References
 
@@ -89,16 +88,9 @@ theorem chainPosition_affineSimpleReflection (t : Option (Fin n)) (i k : Fin (n 
           if k = (affineSimpleRootIndex n t).2 then 1 else 0
       else 0 := by
   rw [chainPosition_apply, affineSimpleReflection_right, toAdd_affineSimpleReflection_left,
-    swap_inv]
-  cases t with
-  | none =>
-    simp only [affineSimpleRootIndex_none, swap_apply_def, Fin.ext_iff, Fin.lt_def,
-      Fin.val_zero, Fin.val_last, apply_ite Fin.val]
-    split_ifs <;> omega
-  | some j =>
-    simp only [affineSimpleRootIndex_some, swap_apply_def, Fin.ext_iff, Fin.lt_def,
-      Fin.val_castSucc, Fin.val_succ, apply_ite Fin.val]
-    split_ifs <;> omega
+    swap_inv, swap_apply_def]
+  have := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
+  split_ifs <;> omega
 
 /-! ### Chains which differ in one member -/
 
@@ -126,8 +118,9 @@ theorem HasChainPosition.apply_eq_of_ne
   obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
   rw [← hg, ← hg', iwahoriWeylLift_affineSimpleReflection_smul_standardChain_of_ne hi]
 
-/-- If `ξ` is not a unit, and `Λ'` is in the relative position of a simple reflection to `Λ`, then
-the member of `Λ'` which differs is not contained in the corresponding member of `Λ`. -/
+/-- Let `n ≠ 0`. If `ξ` is not a unit, and `Λ'` is in the relative position of a simple reflection
+to `Λ`, then the member of `Λ'` which differs is not contained in the corresponding member of
+`Λ`. -/
 theorem HasChainPosition.not_apply_le (hξ' : ¬IsUnit ξ) (hn : n ≠ 0)
     (h : HasChainPosition hξ (affineSimpleReflection n t) Λ Λ') :
     ¬Λ' (affineSimpleRootIndex n t).1 ≤ Λ (affineSimpleRootIndex n t).1 := by
@@ -155,30 +148,24 @@ theorem HasChainPosition.diagonal_le_apply_and_apply_le_diagonal
   rw [inv_one, one_mul] at hxg
   rw [← hg', ← hxg, iwahoriWeylLift_smul_standardChain]
   simp only [chainPosition_affineSimpleReflection, ite_true]
+  have ht := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
   constructor
-  · rw [← map_smul_diagonal_eq_of_monotone (hξ := hξ) (k := fun k ↦ ite _ _ _) ?_ ?_ hx,
-      ProjectiveLattice.smul_le_smul_iff]
+  · rw [← map_smul_diagonal_eq_of_monotone (hξ := hξ) (k := fun k ↦ ite _ _ _)
+        (fun i j hij ↦ ?_) (fun i j ↦ ?_) hx, ProjectiveLattice.smul_le_smul_iff]
     · refine diagonal_antitone hξ fun k ↦ ?_
       dsimp only
       split_ifs <;> omega
-    · intro i j hij
-      dsimp only
+    · dsimp only
       split_ifs <;> omega
-    · intro i j
-      split_ifs <;> omega
-  · rw [← map_smul_diagonal_eq_of_monotone (hξ := hξ) (k := fun k ↦ ite _ _ _ - ite _ _ _) ?_ ?_ hx,
-      ProjectiveLattice.smul_le_smul_iff]
+    · split_ifs <;> omega
+  · rw [← map_smul_diagonal_eq_of_monotone (hξ := hξ) (k := fun k ↦ ite _ _ _ - ite _ _ _)
+        (fun i j hij ↦ ?_) (fun i j ↦ ?_) hx, ProjectiveLattice.smul_le_smul_iff]
     · refine diagonal_antitone hξ fun k ↦ ?_
       dsimp only
       split_ifs <;> omega
-    · intro i j hij
-      cases t <;> simp only [affineSimpleRootIndex_none, affineSimpleRootIndex_some, Fin.lt_def,
-        Fin.ext_iff, Fin.val_last, Fin.val_zero, Fin.val_succ, Fin.val_castSucc] at * <;>
-        split_ifs <;> omega
-    · intro i j
-      cases t <;> simp only [affineSimpleRootIndex_none, affineSimpleRootIndex_some, Fin.lt_def,
-        Fin.ext_iff, Fin.val_last, Fin.val_zero, Fin.val_succ, Fin.val_castSucc] at * <;>
-        split_ifs <;> omega
+    · dsimp only
+      split_ifs <;> omega
+    · split_ifs <;> omega
 
 /-- Let `(a, b)` be the position of a simple affine root. The difference of the indicators of
 `a < k` and `a < l` is at most the one for some index `i ≠ a` in place of `a`, unless
@@ -191,12 +178,10 @@ private theorem exists_ne_ite_lt_sub_ite_lt_le {k l : Fin (n + 1)}
         (if i < k then 1 else 0) - if i < l then 1 else 0 := by
   have hn : n ≠ 0 := by rintro rfl; exact h ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
   have hab := affineSimpleRootIndex_fst_ne_snd hn t
+  have := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
   refine ⟨if l = (affineSimpleRootIndex n t).1 then (affineSimpleRootIndex n t).2 else l,
     by split_ifs with h; exacts [hab.symm, h], ?_⟩
-  cases t <;> simp only [affineSimpleRootIndex_none, affineSimpleRootIndex_some, Fin.lt_def,
-    Fin.ext_iff, Fin.val_last, Fin.val_zero, Fin.val_succ, Fin.val_castSucc,
-    apply_ite Fin.val] at * <;>
-    split_ifs <;> omega
+  split_ifs <;> omega
 
 /-- **The closest chain in a panel.** If the simple reflection `s` does not shorten `w` from the
 right, then the member of a chain in relative position `w` to `Φ` at the row of the affine root of
@@ -289,16 +274,108 @@ theorem affineSimpleTransvection_smul_standardChain (t : Option (Fin n)) (c : B)
   exact forall_map_smul_standardChain_eq_iff_mem.2
     (affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup t ξ c) i
 
-/-- The chains `g x_t(c) m_s L`, for the root subgroup `x_t` of a simple affine root and its simple
-reflection `s`, are in relative position `s` to `g L`. -/
-theorem hasChainPosition_smul_affineSimpleTransvection (g : GL (Fin (n + 1)) K) (t : Option (Fin n))
-    (c : B) :
-    HasChainPosition hξ (affineSimpleReflection n t) (fun i ↦ g • standardChain hξ i) fun i ↦
-      (g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c) *
-        iwahoriWeylLift hξ.unit (affineSimpleReflection n t)) • standardChain hξ i :=
-  hasChainPosition_iff.2 ⟨g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c),
-    fun i ↦ by rw [mul_smul, affineSimpleTransvection_smul_standardChain],
-    fun _ ↦ (mul_smul ..).symm⟩
+/-- Let `n ≠ 0`, and let `(a, b)` be the position of a simple affine root with simple reflection
+`s`. A matrix in `GL_(n+1)(B)` which is upper triangular modulo `ξ` stabilizes the chain `m_s L`
+exactly when its entry `(a, b)` is divisible by `ξ`, and by `ξ ^ 2` for the affine node. -/
+private theorem forall_map_smul_iwahoriWeylLift_smul_standardChain_eq_iff (hn : n ≠ 0)
+    {x : GL (Fin (n + 1)) B}
+    (hx : x ∈ upperTriangularCongruenceSubgroup (Fin (n + 1)) (Ideal.span {ξ})) :
+    (∀ i : Fin (n + 1), GeneralLinearGroup.map (algebraMap B K) x •
+        iwahoriWeylLift hξ.unit (affineSimpleReflection n t) • standardChain hξ i =
+          iwahoriWeylLift hξ.unit (affineSimpleReflection n t) • standardChain hξ i) ↔
+      (if (affineSimpleRootIndex n t).1 < (affineSimpleRootIndex n t).2 then ξ else ξ * ξ) ∣
+        x.val (affineSimpleRootIndex n t).1 (affineSimpleRootIndex n t).2 := by
+  have hab := affineSimpleRootIndex_fst_ne_snd hn t
+  have ht := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
+  have key : GeneralLinearGroup.map (algebraMap B K) x •
+        iwahoriWeylLift hξ.unit (affineSimpleReflection n t) •
+          standardChain hξ (affineSimpleRootIndex n t).1 =
+      iwahoriWeylLift hξ.unit (affineSimpleReflection n t) •
+          standardChain hξ (affineSimpleRootIndex n t).1 ↔ ∀ k l,
+      ξ ^ (((if k = (affineSimpleRootIndex n t).1 then 1 else 0) -
+            (if k = (affineSimpleRootIndex n t).2 then 1 else 0) +
+            if (affineSimpleRootIndex n t).1 < k then 1 else 0) -
+          ((if l = (affineSimpleRootIndex n t).1 then 1 else 0) -
+            (if l = (affineSimpleRootIndex n t).2 then 1 else 0) +
+            if (affineSimpleRootIndex n t).1 < l then 1 else 0) : ℤ).toNat ∣ x k l := by
+    rw [iwahoriWeylLift_smul_standardChain, map_smul_diagonal_eq_iff]
+    simp only [mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra,
+      chainPosition_affineSimpleReflection, ite_true]
+  constructor
+  · intro h
+    have h := key.1 (h _) (affineSimpleRootIndex n t).1 (affineSimpleRootIndex n t).2
+    obtain hlt | hlt := hab.lt_or_gt <;>
+      simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two] using h
+  · intro h i
+    obtain rfl | hi := eq_or_ne i (affineSimpleRootIndex n t).1
+    swap
+    · rw [iwahoriWeylLift_affineSimpleReflection_smul_standardChain_of_ne hi,
+        forall_map_smul_standardChain_eq_iff_mem.2 hx]
+    refine key.2 fun k l ↦ ?_
+    by_cases hkl : k = (affineSimpleRootIndex n t).1 ∧ l = (affineSimpleRootIndex n t).2
+    · obtain ⟨rfl, rfl⟩ := hkl
+      obtain hlt | hlt := hab.lt_or_gt <;>
+        simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two] using h
+    · -- Every other entry is constrained at most as much as by `hx`.
+      by_cases hlk : l < k
+      · refine (pow_dvd_pow ξ (n := 1) (by split_ifs <;> omega)).trans ?_
+        rw [pow_one, ← Ideal.mem_span_singleton]
+        exact mem_upperTriangularCongruenceSubgroup_iff.1 hx hlk
+      · refine (pow_dvd_pow ξ (n := 0) (by split_ifs <;> omega)).trans (by simp)
+
+/-- **The chains in the relative position of a simple reflection to `g L`** are the chains
+`g x_t(c) m_s L` for `c ∈ B`, for the root subgroup `x_t` of a simple affine root and its simple
+reflection `s`. -/
+theorem hasChainPosition_affineSimpleReflection_smul_standardChain_iff
+    {g : GL (Fin (n + 1)) K} :
+    HasChainPosition hξ (affineSimpleReflection n t) (fun i ↦ g • standardChain hξ i) Λ ↔
+      ∃ c : B, Λ = fun i ↦ (g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c) *
+        iwahoriWeylLift hξ.unit (affineSimpleReflection n t)) • standardChain hξ i := by
+  constructor
+  swap
+  · rintro ⟨c, rfl⟩
+    exact hasChainPosition_iff.2
+      ⟨g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c),
+        fun i ↦ by rw [mul_smul, affineSimpleTransvection_smul_standardChain],
+        fun _ ↦ (mul_smul ..).symm⟩
+  intro h
+  obtain ⟨h', hg, hΛ⟩ := hasChainPosition_iff.1 h
+  obtain rfl | hn := eq_or_ne n 0
+  · refine ⟨0, funext fun i ↦ ?_⟩
+    rw [← hΛ, affineSimpleReflection_zero, map_one, one_smul, hg]
+    simp
+  -- The chain is `g y m_s L` for a matrix `y` in the stabilizer of `L`.
+  obtain ⟨y, hy, hyh⟩ := forall_smul_standardChain_eq_iff.1 fun i ↦ (hg i).symm
+  obtain rfl : h' = g * GeneralLinearGroup.map (algebraMap B K) y := by rw [hyh]; group
+  -- The entry of `y` at the affine root is `δ z`, and its entry `(b, b)` has the inverse `r`
+  -- modulo `ξ`.
+  obtain ⟨z, hz⟩ :
+      (if (affineSimpleRootIndex n t).1 < (affineSimpleRootIndex n t).2 then 1 else ξ) ∣
+        y.val (affineSimpleRootIndex n t).1 (affineSimpleRootIndex n t).2 := by
+    split_ifs with hlt
+    · exact one_dvd _
+    · exact Ideal.mem_span_singleton.1 <| mem_upperTriangularCongruenceSubgroup_iff.1 hy <|
+        (affineSimpleRootIndex_fst_ne_snd hn t).lt_or_gt.resolve_left hlt
+  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (I := Ideal.span {ξ})
+    ((UpperTriangularCongruenceSubgroup.diag _ ⟨y, hy⟩ (affineSimpleRootIndex n t).2)⁻¹ : (_)ˣ)
+  have hr : ξ ∣ 1 - r * y.val (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).2 := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_one, map_mul, hr,
+      ← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨y, hy⟩, Units.inv_mul]
+  refine ⟨z * r, funext fun i ↦ ?_⟩
+  have hmem := mul_mem
+    (affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup t ξ (-(z * r))) hy
+  have := (forall_map_smul_iwahoriWeylLift_smul_standardChain_eq_iff (hξ := hξ) (t := t) hn
+    hmem).2 ?_ i
+  · rw [map_mul, mul_smul, map_affineSimpleTransvection, map_neg, ← affineSimpleTransvection_inv,
+      inv_smul_eq_iff] at this
+    rw [← hΛ, mul_smul, mul_smul, mul_smul, this]
+  · rw [affineSimpleTransvection_of_ne_zero _ _ _ hn, ← col_apply (Units.val _)]
+    simp only [Units.val_mul, col_mul_eq_mulVec_col, transvectionUnit_mulVec]
+    simp only [Function.update_self, col_apply, hz]
+    obtain ⟨q, hq⟩ := hr
+    split_ifs
+    · exact ⟨z * q, by linear_combination z * hq⟩
+    · exact ⟨z * q, by linear_combination ξ * z * hq⟩
 
 /-- **The parameter of a chain in a panel.** For `n ≠ 0` and the root subgroup `x_t` of a simple
 affine root, the chains `g x_t(c) m_s L` and `g x_t(d) m_s L` agree exactly when `c` and `d` agree
@@ -310,44 +387,20 @@ theorem smul_standardChain_affineSimpleTransvection_eq_iff (hn : n ≠ 0)
       (g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K d) *
         iwahoriWeylLift hξ.unit (affineSimpleReflection n t)) • standardChain hξ i) ↔
       ξ ∣ d - c := by
-  have hab := affineSimpleRootIndex_fst_ne_snd hn t
-  -- The chains agree if and only if the integral matrix `x_t(d - c)` stabilizes the lattices
-  -- `m_s L i`, a condition on its entry at the affine root.
   have hX : affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K d) =
       affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c) *
         GeneralLinearGroup.map (algebraMap B K) (affineSimpleTransvection t ξ (d - c)) := by
     rw [map_affineSimpleTransvection, ← affineSimpleTransvection_add, ← map_add, add_sub_cancel]
-  simp only [hX, funext_iff, mul_smul, smul_left_cancel_iff, iwahoriWeylLift_smul_standardChain]
-  simp only [eq_comm (a := ProjectiveLattice.diagonal _ hξ), map_smul_diagonal_eq_iff,
-    mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra,
-    chainPosition_affineSimpleReflection, affineSimpleTransvection_of_ne_zero _ _ _ hn]
-  generalize_proofs
-  generalize (affineSimpleRootIndex n t).1 = a, (affineSimpleRootIndex n t).2 = b at *
   have hreg : ξ * ξ ∣ ξ * (d - c) ↔ ξ ∣ d - c :=
     (isRegular_iff_mem_nonZeroDivisors.2 <| mem_nonZeroDivisors_of_injective
       (FaithfulSMul.algebraMap_injective B K) hξ.mem_nonZeroDivisors).left.dvd_cancel_left
-  constructor
-  · intro h
-    have h := h a a b
-    obtain hlt | hlt := hab.lt_or_gt <;>
-      simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two, hreg] using h
-  · intro h i k l
-    obtain rfl | hkl := eq_or_ne k l
-    · simp
-    rw [coe_transvectionUnit_apply_of_ne _ hkl]
-    by_cases hkl' : a = k ∧ b = l
-    swap
-    · simp [hkl']
-    obtain ⟨rfl, rfl⟩ := hkl'
-    obtain rfl | hi := eq_or_ne i a
-    · obtain hlt | hlt := hab.lt_or_gt <;>
-        simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two, hreg] using h
-    · -- The other members do not change, and the exponent is at most `1`.
-      simp only [ite_eq_right hi, and_self, ite_true]
-      refine (pow_dvd_pow ξ (n := 1) (by split_ifs <;> omega)).trans ?_
-      rw [pow_one]
-      split_ifs
-      exacts [h, dvd_mul_right _ _]
+  simp only [hX, funext_iff, mul_smul, smul_left_cancel_iff]
+  simp only [eq_comm (a := iwahoriWeylLift _ _ • _)]
+  rw [forall_map_smul_iwahoriWeylLift_smul_standardChain_eq_iff hn
+      (affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup t ξ _),
+    affineSimpleTransvection_of_ne_zero _ _ _ hn, coe_transvectionUnit_apply_same]
+  split_ifs
+  exacts [.rfl, hreg]
 
 /-- If the simple reflection of the node `t` lengthens `w` from the right, then the conjugate by
 `m_w` of an element of the root subgroup of `t` stabilizes the standard chain. -/
@@ -382,10 +435,13 @@ private theorem standardChain_le_of_apply_eq {M : ProjectiveLattice B K (Fin 1 �
   simpa using hM
 
 /-- **Recovering the parameter from a vector.** Let `s` be the simple reflection of `t`, with affine
-root at `(a, b)`. If a lattice `M` contains the intersection of `L a` and `m_s L a`, and a vector of
-their sum whose `b`-th coordinate is `1` in the scale of `m_s L a`, then `M` contains the translate
-`x_t(d) m_s L a`, where `d` modulo `ξ` is the `a`-th coordinate of the vector. The matrix `x_t(d)`
-is `TauCeti.GeneralLinear.affineSimpleTransvection`. -/
+root at `(a, b)`. Let `M` be a lattice which contains the smaller one of the two diagonal lattices
+in `TauCeti.ProjectiveLattice.HasChainPosition.diagonal_le_apply_and_apply_le_diagonal`, and a
+vector `v` of the larger one. If the `b`-th coordinate of `v` is the power of `ξ` in `hvb`, then `M`
+contains the translate `x_t(d) m_s L a`, where `d` modulo `ξ` is the `a`-th coordinate of `v`. For
+`n ≠ 0` the two diagonal lattices are the intersection and the sum of `L a` and `m_s L a`, and the
+power of `ξ` is the one which generates the `b`-th coordinates of `m_s L a`. The matrix `x_t(d)` is
+`TauCeti.GeneralLinear.affineSimpleTransvection`. -/
 theorem affineSimpleTransvection_mul_smul_standardChain_le
     {M : ProjectiveLattice B K (Fin (n + 1) → K)}
     (hM : diagonal (fun k ↦ if (affineSimpleRootIndex n t).1 ≤ k then 1 else 0) hξ ≤ M)
@@ -571,8 +627,8 @@ theorem IsStandardChain.eq_or_hasChainPosition_affineSimpleReflection (hΛ : IsS
 
 /-- **The other chains in the panel of a closest chain.** Let `ξ` generate a maximal ideal. If the
 simple reflection `s` lengthens `w` from the right, `Λ` is in relative position `w` to `Φ`, and `Λ'`
-agrees with `Λ` in all members except the one which `s` moves, then `Λ'` is `Λ` or in relative
-position `w s` to `Φ`. -/
+is a translate of the standard chain which agrees with `Λ` in all members except the one which `s`
+moves, then `Λ'` is `Λ` or in relative position `w s` to `Φ`. -/
 theorem HasChainPosition.eq_or_mul_affineSimpleReflection_of_lt
     [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
     (h : HasChainPosition hξ w Φ Λ) (hΛ' : IsStandardChain hξ Λ')
@@ -588,9 +644,9 @@ theorem HasChainPosition.eq_or_mul_affineSimpleReflection_of_lt
     fun hs ↦ h.mul_of_length_mul_eq hs (iwahoriWeylLength_mul_affineSimpleReflection_of_lt hw)
 
 /-- **The relative positions of the chains in a panel.** Let `ξ` generate a maximal ideal, and let
-`n ≠ 0`. If `Λ` is in relative position `w` to `Φ`, and `Λ'` agrees with `Λ` in all members except
-the one which the simple reflection `s` moves, then `Λ'` is in relative position `w` or `w s` to
-`Φ`. -/
+`n ≠ 0`. If `Λ` is in relative position `w` to `Φ`, and `Λ'` is a translate of the standard chain
+which agrees with `Λ` in all members except the one which the simple reflection `s` moves, then `Λ'`
+is in relative position `w` or `w s` to `Φ`. -/
 theorem HasChainPosition.or_mul_affineSimpleReflection (h : HasChainPosition hξ w Φ Λ)
     (hΛ' : IsStandardChain hξ Λ') (hmax : (Ideal.span {ξ}).IsMaximal) (hn : n ≠ 0)
     (hΛ : ∀ i ≠ (affineSimpleRootIndex n t).1, Λ i = Λ' i) :

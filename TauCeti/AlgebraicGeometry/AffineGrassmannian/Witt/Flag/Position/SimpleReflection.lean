@@ -78,7 +78,8 @@ local notation "hp" => IsLocalization.Away.algebraMap_isUnit
 
 variable {t : Option (Fin n)}
 
-/-- For `n ≠ 0`, the chains `g x_t([c]) m_s L` for distinct `c ∈ S` are distinct. -/
+/-- Let `p = 0` in `S`, let `W(S) → W(S)[1/p]` be injective, and let `n ≠ 0`. Then the chains
+`g x_t([c]) m_s L` for distinct `c ∈ S` are distinct. -/
 theorem smul_standardChain_affineSimpleTransvection_teichmuller_eq_iff
     [FaithfulSMul (WittVector p S) (Localization.Away (p : WittVector p S))]
     (hS : (p : S) = 0) (hn : n ≠ 0)
@@ -243,6 +244,7 @@ theorem forall_hasChainPosition_affineSimpleReflection_iff_existsUnique (hS : (p
           ← awayNatCastBaseChange_standardChain (WittVector.map φ) hp] using h φ
     exact ⟨c, funext fun i ↦ by rw [mul_assoc, mul_smul, ← congrFun hc i, smul_inv_smul]⟩
   · rintro ⟨c, rfl, -⟩ K _ _ _ φ
-    exact (hasChainPosition_smul_affineSimpleTransvection g t _).awayNatCastBaseChange _ _
+    exact (hasChainPosition_affineSimpleReflection_smul_standardChain_iff.2
+      ⟨_, rfl⟩).awayNatCastBaseChange _ _
 
 end TauCeti.AffineGrassmannian
