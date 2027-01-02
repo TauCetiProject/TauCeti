@@ -95,6 +95,13 @@ theorem tensorPowLift_comp (f : X ⟶ M) (g : M ⟶ N) [IsMonHom g] (n : ℕ) :
   | succ n ih =>
     simp [tensorPowLift_succ, ih]
 
+/-- On the unit object, iterated multiplication is the canonical isomorphism `tensorPowUnitIso`. -/
+theorem tensorPowLift_id_tensorUnit (n : ℕ) :
+    tensorPowLift (𝟙 (𝟙_ C)) n = (tensorPowUnitIso n).hom := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [tensorPowLift_succ, ih, tensorPowUnitIso_succ_hom]
+
 /-- Iterated multiplication is natural in the generators. -/
 @[simp, reassoc]
 theorem tensorPowMap_tensorPowLift (g : X ⟶ Y) (f : Y ⟶ M) (n : ℕ) :

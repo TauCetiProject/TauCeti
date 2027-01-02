@@ -62,6 +62,14 @@ lemma periodicExtension_natCast (x : Fin d → M) (r : Fin d) :
     periodicExtension x (r : ℕ) = x r := by
   rw [periodicExtension_apply, Int.divModEquiv_natCast]
 
+/-- The values of the periodic extension on `0, …, d - 1` are the entries of `x`. -/
+@[simp]
+lemma map_intRange_zero_periodicExtension (x : Fin d → M) :
+    (Int.range 0 d).map (periodicExtension x) = List.ofFn x := by
+  rw [List.ofFn_eq_map, Int.range, List.map_map, sub_zero, Int.toNat_natCast,
+    ← List.map_coe_finRange_eq_range, List.map_map]
+  exact List.map_congr_left fun r _ ↦ by simp
+
 /-- The entry before `x₀` in the periodic extension is the last entry of `x`. -/
 @[simp]
 lemma periodicExtension_neg_one {n : ℕ} (x : Fin (n + 1) → M) :

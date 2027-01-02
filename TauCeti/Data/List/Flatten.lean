@@ -16,6 +16,8 @@ The first and last entries of the flattening `L.flatten` of a list of nonempty l
 entry of its first list and the last entry of its last list. When every list in `L` has the same
 length `j`, the `i`-th fixed-width block `(L.flatten.drop (i * j)).take j` recovers `L[i]`
 (`List.take_drop_flatten_of_length_eq`, `List.take_drop_flatMap_range_of_length_eq`).
+Decompositions of a list into blocks, up to permutation, can be refined
+(`List.Perm.trans_flatMap`).
 -/
 
 public section
@@ -68,5 +70,12 @@ theorem take_drop_flatMap_range_of_length_eq {f : ℕ → List α} {j n : ℕ}
       exact hf r (mem_range.1 hr))
     (i := i) (by simpa using hi)
   simpa [hi] using h
+
+/-- Refine the decomposition of `l` into the blocks `f b` for `b ∈ m`, up to permutation, along a
+decomposition of `m` into the blocks `g c` for `c ∈ n`. -/
+theorem Perm.trans_flatMap {β γ : Type*} {f : β → List α} {g : γ → List β} {l : List α}
+    {m : List β} {n : List γ} (h : l.Perm (m.flatMap f)) (h' : m.Perm (n.flatMap g)) :
+    l.Perm (n.flatMap fun c ↦ (g c).flatMap f) :=
+  (h.trans (h'.flatMap_right f)).trans (.of_eq flatMap_assoc)
 
 end List
