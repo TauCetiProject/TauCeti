@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Kaehler.MapSemilinear
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
-import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
 # Logarithmic Kähler differentials
@@ -652,12 +651,19 @@ theorem mapSemilinear_toAlgHom_apply [Algebra S S'] [IsScalarTower R S S'] (φ :
 /-- The identity of `(S, N)` induces the identity. -/
 @[simp]
 theorem mapSemilinear_id_apply (ω : LogKaehlerDifferential R β T) :
-    mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge ω = ω := by
-  have h : (mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge :
-      LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R β T) = .id :=
-    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T)
-      (Sum.rec (fun _ ↦ mapSemilinear_D ..) fun _ ↦ mapSemilinear_dlog ..)
-  exact congr($h ω)
+    mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ by rw [MonoidHom.id_apply, AlgHom.id_apply])
+      T.comap_id.ge ω = ω := by
+  have h : mapSemilinear (AlgHom.id R S) (.id N)
+      (fun _ ↦ by rw [MonoidHom.id_apply, AlgHom.id_apply]) T.comap_id.ge =
+      (.id : LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R β T).changeRingHom
+        (AlgHom.id R S : S →+* S) fun _ _ ↦ by rw [AlgHom.id_toRingHom] :=
+    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T) <| by
+      rintro (s | n)
+      · rw [LinearMap.changeRingHom_apply, LinearMap.id_apply, Sum.elim_inl, mapSemilinear_D,
+          AlgHom.id_apply]
+      · rw [LinearMap.changeRingHom_apply, LinearMap.id_apply, Sum.elim_inr, mapSemilinear_dlog,
+          MonoidHom.id_apply]
+  rw [h, LinearMap.changeRingHom_apply, LinearMap.id_apply]
 
 /-- The semilinear map induced by a composite of maps of prelog rings is the composite of the
 induced maps. -/

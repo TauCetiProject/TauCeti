@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.Span.Semilinear
 
 /-!
 # The algebraic de Rham complex of a commutative algebra
@@ -142,9 +143,9 @@ private theorem exists_isExtDeriv :
   let G : Ω[S⁄R] →ₛₗ[(KaehlerDifferential.D R S).leibnizAction] Ω[S⁄R] × ExteriorAlgebra S Ω[S⁄R] :=
     _root_.KaehlerDifferential.liftSemilinear
       ((AddMonoidHom.inl _ _).comp (KaehlerDifferential.D R S : S →+ _))
-      (KaehlerDifferential.D R S).leibnizAction_leibniz (by simp)
-  have hG (s : S) : G (KaehlerDifferential.D R S s) = (KaehlerDifferential.D R S s, 0) :=
-    _root_.KaehlerDifferential.liftSemilinear_D ..
+      (fun s t ↦ by simp) (by simp)
+  have hG (s : S) : G (KaehlerDifferential.D R S s) = (KaehlerDifferential.D R S s, 0) := by
+    simp [G]
   exact ((KaehlerDifferential.D R S).exists_isExtDeriv_of_semilinearMap
     (KaehlerDifferential.span_range_derivation R S) G hG hG).imp fun _ ↦ And.left
 
@@ -375,13 +376,18 @@ noncomputable def liftDGAlgHom (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R
     TauCeti.DGAlgHom (isDGAlgebra R S) hB :=
   have hφ := oneForms_D hB f hf₀ hcomm
   have hv := KaehlerDifferential.span_range_derivation R S
+  have hφcomm (s t : S) :
+      Commute (f s) (oneForms hB f hf₀ hcomm (KaehlerDifferential.D R S t)) := by
+    rw [hφ]
+    exact hcomm s t
   (isExtDeriv_extDeriv R S).toDGAlgHom hB
-    (ExteriorAlgebra.liftSemilinear f (oneForms hB f hf₀ hcomm) hv
-      (fun s t ↦ by rw [hφ]; exact hcomm s t) (fun s ↦ by rw [hφ]; exact hsq s)
-      fun s t _ ↦ by
-        rw [hφ, hφ]
-        exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one
-          (by simpa using hB.map_mem (hf₀ t)) (hB.sq_zero _) (hcomm s t))
+    (ExteriorAlgebra.liftSemilinear f (oneForms hB f hf₀ hcomm)
+      (LinearMap.commute_of_span_range_eq_top _ hv hφcomm)
+      (LinearMap.mul_self_eq_zero_of_span_range_eq_top _ hv hφcomm
+        (fun s ↦ by rw [hφ]; exact hsq s) fun s t _ ↦ by
+          rw [hφ, hφ]
+          exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one
+            (by simpa using hB.map_mem (hf₀ t)) (hB.sq_zero _) (hcomm s t)))
     hv (fun s ↦ by simpa using hf₀ s)
     (fun s ↦ by simpa [hφ] using hB.map_mem (hf₀ s)) (fun s ↦ by simp [hφ])
     fun s ↦ by simp [hφ, hB.sq_zero]

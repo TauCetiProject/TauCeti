@@ -267,13 +267,6 @@ theorem leibnizAction_apply (a : A) (p : Ω × ExteriorAlgebra A Ω) :
       (a • p.1, ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A p.1 + a • p.2) :=
   (rfl)
 
-/-- The map `a ↦ (d a, 0)` is a derivation for the action `d.leibnizAction`, since
-`da ∧ db + db ∧ da = 0`. -/
-theorem leibnizAction_leibniz (a b : A) :
-    (d (a * b), (0 : ExteriorAlgebra A Ω)) =
-      d.leibnizAction a (d b, 0) + d.leibnizAction b (d a, 0) := by
-  simp
-
 /-- **Existence of exterior derivatives.** Let `v` be a family of one-forms spanning `Ω`. If a
 semilinear map `G : Ω → Ω × ⋀Ω` for the action `d.leibnizAction` sends each `v i` to `(v i, 0)` and
 each `d a` to `(d a, 0)`, then there is an exterior derivative extending `d` which kills the

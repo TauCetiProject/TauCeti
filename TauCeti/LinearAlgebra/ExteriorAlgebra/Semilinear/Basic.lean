@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
-import TauCeti.LinearAlgebra.Span.Semilinear
 
 /-!
 # Semilinear functoriality of exterior algebras
@@ -46,8 +45,7 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
   degree.
 * `ExteriorAlgebra.liftSemilinear`: for an algebra homomorphism `f : S →ₐ[k] B` into an algebra
   which need not be commutative, the algebra homomorphism `⋀[S] M →ₐ[k] B` extending `f` and an
-  `f`-semilinear map `φ : M → B` whose values, on a family spanning `M`, commute with those of `f`,
-  square to zero and pairwise anticommute.
+  `f`-semilinear map `φ : M → B` whose values commute with those of `f` and square to zero.
 
 ## Provenance
 
@@ -117,16 +115,13 @@ end RingHomExt
 
 section LiftSemilinear
 
-variable {k S M B σ : Type*} [CommSemiring k] [CommRing S] [Algebra k S] [AddCommGroup M]
+variable {k S M B : Type*} [CommSemiring k] [CommRing S] [Algebra k S] [AddCommGroup M]
   [Module S M] [Module k M] [IsScalarTower k S M] [Semiring B] [Algebra k B]
 
-private theorem exists_liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B) {v : σ → M}
-    (hv : Submodule.span S (Set.range v) = ⊤) (hcomm : ∀ s i, Commute (f s) (φ (v i)))
-    (hsq : ∀ i, φ (v i) * φ (v i) = 0)
-    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) :
+private theorem exists_liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B)
+    (hcomm : ∀ s m, Commute (f s) (φ m)) (hsq : ∀ m, φ m * φ m = 0) :
     ∃ F : ExteriorAlgebra S M →ₐ[k] B,
       (∀ s, F (algebraMap S _ s) = f s) ∧ ∀ m, F (ExteriorAlgebra.ι S m) = φ m := by
-  have hcomm' := φ.commute_of_span_range_eq_top hv hcomm
   -- The values of `f` are central in their centralizer `C`, which is thus an `S`-algebra.
   let C := Subalgebra.centralizer k (Set.range f)
   let fC : S →ₐ[k] C := f.codRestrict C (Subalgebra.apply_mem_centralizer_range k f)
@@ -136,56 +131,48 @@ private theorem exists_liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f :
   let φC : M →ₗ[S] C :=
     { toFun m := ⟨φ m, (Subalgebra.mem_centralizer_iff k).mpr <| by
         rintro _ ⟨s, rfl⟩
-        exact hcomm' s m⟩
+        exact hcomm s m⟩
       map_add' x y := Subtype.ext <| map_add φ x y
       map_smul' s x := Subtype.ext <| by
         simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra', fC] }
-  let F := ExteriorAlgebra.lift S ⟨φC, fun m ↦ Subtype.ext <|
-    φ.mul_self_eq_zero_of_span_range_eq_top hv hcomm hsq hanti m⟩
-  refine ⟨C.val.comp (F.restrictScalars k), fun s ↦ congrArg Subtype.val (F.commutes s),
-    fun m ↦ ?_⟩
-  simp [F, φC]
+  let F := ExteriorAlgebra.lift S ⟨φC, fun m ↦ Subtype.ext (hsq m)⟩
+  refine ⟨C.val.comp (F.restrictScalars k), fun s ↦ ?_, fun m ↦ ?_⟩
+  · simp [RingHom.algebraMap_toAlgebra', fC]
+  · simp [F, φC]
 
 /-- **Lifting a semilinear map to an exterior algebra.** Let `f : S →ₐ[k] B` be a homomorphism into
 a `k`-algebra, not necessarily commutative, and let `φ : M → B` be `f`-semilinear, so that
-`φ (s • m) = f s * φ m`. Suppose that on a family `v` spanning `M` the values of `φ` commute with
-those of `f`, square to zero and pairwise anticommute. Then `f` and `φ` extend to a homomorphism of
-`k`-algebras `⋀[S] M → B`. For commutative `S`-algebras `B` and the structure map `f` this is
-`ExteriorAlgebra.lift`. -/
-noncomputable def liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B) {v : σ → M}
-    (hv : Submodule.span S (Set.range v) = ⊤) (hcomm : ∀ s i, Commute (f s) (φ (v i)))
-    (hsq : ∀ i, φ (v i) * φ (v i) = 0)
-    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) :
+`φ (s • m) = f s * φ m`. If the values of `φ` commute with those of `f` and square to zero, then `f`
+and `φ` extend to a homomorphism of `k`-algebras `⋀[S] M → B`. For an `S`-algebra `B` and the
+structure map `f` this is `ExteriorAlgebra.lift`. Both conditions may be checked on a family
+spanning `M`: see `LinearMap.commute_of_span_range_eq_top` and
+`LinearMap.mul_self_eq_zero_of_span_range_eq_top`. -/
+noncomputable def liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B)
+    (hcomm : ∀ s m, Commute (f s) (φ m)) (hsq : ∀ m, φ m * φ m = 0) :
     ExteriorAlgebra S M →ₐ[k] B :=
-  (exists_liftSemilinear f φ hv hcomm hsq hanti).choose
+  (exists_liftSemilinear f φ hcomm hsq).choose
 
 /-- `liftSemilinear f φ` extends `f` on scalars. -/
 @[simp]
-theorem liftSemilinear_algebraMap (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B) {v : σ → M}
-    (hv : Submodule.span S (Set.range v) = ⊤) (hcomm : ∀ s i, Commute (f s) (φ (v i)))
-    (hsq : ∀ i, φ (v i) * φ (v i) = 0)
-    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (s : S) :
-    liftSemilinear f φ hv hcomm hsq hanti (algebraMap S _ s) = f s :=
-  (exists_liftSemilinear f φ hv hcomm hsq hanti).choose_spec.1 s
+theorem liftSemilinear_algebraMap (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B)
+    (hcomm : ∀ s m, Commute (f s) (φ m)) (hsq : ∀ m, φ m * φ m = 0) (s : S) :
+    liftSemilinear f φ hcomm hsq (algebraMap S _ s) = f s :=
+  (exists_liftSemilinear f φ hcomm hsq).choose_spec.1 s
 
 /-- `liftSemilinear f φ` sends a generator `ι S m` to `φ m`. -/
 @[simp]
-theorem liftSemilinear_ι (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B) {v : σ → M}
-    (hv : Submodule.span S (Set.range v) = ⊤) (hcomm : ∀ s i, Commute (f s) (φ (v i)))
-    (hsq : ∀ i, φ (v i) * φ (v i) = 0)
-    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (m : M) :
-    liftSemilinear f φ hv hcomm hsq hanti (ExteriorAlgebra.ι S m) = φ m :=
-  (exists_liftSemilinear f φ hv hcomm hsq hanti).choose_spec.2 m
+theorem liftSemilinear_ι (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B)
+    (hcomm : ∀ s m, Commute (f s) (φ m)) (hsq : ∀ m, φ m * φ m = 0) (m : M) :
+    liftSemilinear f φ hcomm hsq (ExteriorAlgebra.ι S m) = φ m :=
+  (exists_liftSemilinear f φ hcomm hsq).choose_spec.2 m
 
 /-- `liftSemilinear f φ` turns multiplication by a scalar `s` into left multiplication by `f s`. -/
 @[simp]
-theorem liftSemilinear_smul (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B) {v : σ → M}
-    (hv : Submodule.span S (Set.range v) = ⊤) (hcomm : ∀ s i, Commute (f s) (φ (v i)))
-    (hsq : ∀ i, φ (v i) * φ (v i) = 0)
-    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (s : S)
+theorem liftSemilinear_smul (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B)
+    (hcomm : ∀ s m, Commute (f s) (φ m)) (hsq : ∀ m, φ m * φ m = 0) (s : S)
     (x : ExteriorAlgebra S M) :
-    liftSemilinear f φ hv hcomm hsq hanti (s • x) =
-      f s * liftSemilinear f φ hv hcomm hsq hanti x := by
+    liftSemilinear f φ hcomm hsq (s • x) =
+      f s * liftSemilinear f φ hcomm hsq x := by
   rw [Algebra.smul_def, map_mul, liftSemilinear_algebraMap]
 
 end LiftSemilinear

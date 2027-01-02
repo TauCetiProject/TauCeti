@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.Logarithmic.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.Span.Semilinear
 
 /-!
 # The logarithmic de Rham complex of a prelog ring
@@ -50,7 +51,9 @@ the same as morphisms of differential graded algebras `ω* → B` (`LogDeRham.dg
   and their products are closed.
 * `TauCeti.LogDeRham.extDeriv_unique`, `TauCeti.LogDeRham.extDeriv_unique_of_isExtDeriv`:
   uniqueness of the exterior derivative.
-* `TauCeti.LogDeRham.dgAlgHomEquiv`: the universal property.
+* `TauCeti.LogDeRham.dgAlgHomEquiv`: the universal property, natural in `B` and in the prelog ring
+  by `TauCeti.LogDGStructure.liftLogDeRham_map` and
+  `TauCeti.LogDGStructure.liftLogDeRham_compPrelog`.
 * `TauCeti.LogDeRham.map_eq_semilinearMap`, `TauCeti.LogDeRham.ofKaehlerDeRham_eq_map`: the
   morphisms `map` and `ofKaehlerDeRham` are the maps of exterior algebras induced by the
   corresponding maps of one-forms.
@@ -142,13 +145,13 @@ private theorem exists_isExtDeriv : ∃ d : LogDeRham R β T →ₗ[R] LogDeRham
       LogKaehlerDifferential R β T × LogDeRham R β T :=
     LogKaehlerDifferential.liftSemilinear
       ((AddMonoidHom.inl _ _).comp (D R β T : S →+ _)) ((AddMonoidHom.inl _ _).comp (dlog R β T))
-      (D R β T).leibnizAction_leibniz (by simp)
+      (fun s t ↦ by simp) (by simp)
       (fun n ↦ by simp [LogKaehlerDifferential.D_apply_eq_smul_dlog])
       fun t ht ↦ by simp [LogKaehlerDifferential.dlog_of_mem R β T ht]
-  have hD (s : S) : G (D R β T s) = (D R β T s, 0) := LogKaehlerDifferential.liftSemilinear_D ..
+  have hD (s : S) : G (D R β T s) = (D R β T s, 0) := by simp [G]
   (D R β T).exists_isExtDeriv_of_semilinearMap
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) G
-    (Sum.rec hD fun _ ↦ LogKaehlerDifferential.liftSemilinear_dlog ..) hD
+    (Sum.rec hD fun n ↦ by simp [G]) hD
 
 variable (R β T) in
 /-- **The exterior derivative of the logarithmic de Rham complex**: the `R`-linear endomorphism of
@@ -380,6 +383,17 @@ private theorem oneForms_elim (hB : IsDGAlgebra ℬ dB) (i : S ⊕ N) :
       δ.generator i := by
   cases i <;> simp [oneForms, generator_inl, generator_inr]
 
+private theorem commute_oneForms_elim (hB : IsDGAlgebra ℬ dB) (s : S) (i : S ⊕ N) :
+    Commute (δ.toAlgHom s) (δ.oneForms hB
+      (Sum.elim (LogKaehlerDifferential.D R β T)
+        (fun n ↦ LogKaehlerDifferential.dlog R β T (.ofMul n)) i)) := by
+  rw [oneForms_elim]
+  rcases i with t | n
+  · rw [generator_inl]
+    exact δ.commute_d s t
+  · rw [generator_inr]
+    exact δ.commute_dlog s n
+
 private theorem generator_mul_add_mul_swap (hB : IsDGAlgebra ℬ dB) (i j : S ⊕ N) :
     δ.generator i * δ.generator j + δ.generator j * δ.generator i = 0 := by
   have hd (s : S) (n : N) :
@@ -401,22 +415,18 @@ algebra, extending the given maps on functions and on logarithmic differentials.
 def liftLogDeRham (hB : IsDGAlgebra ℬ dB) : DGAlgHom (LogDeRham.isDGAlgebra R β T) hB :=
   (LogDeRham.isExtDeriv_extDeriv R β T).toDGAlgHom hB
     (ExteriorAlgebra.liftSemilinear δ.toAlgHom (δ.oneForms hB)
-      (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T)
-      (fun s i ↦ by
-        rw [oneForms_elim]
-        rcases i with t | n
-        · rw [generator_inl]
-          exact δ.commute_d s t
-        · rw [generator_inr]
-          exact δ.commute_dlog s n)
-      (fun i ↦ by
-        rw [oneForms_elim]
-        rcases i with s | n
-        · rw [generator_inl, δ.d_mul_self]
-        · rw [generator_inr, δ.dlog_mul_self])
-      (fun i j _ ↦ by
-        rw [oneForms_elim, oneForms_elim]
-        exact δ.generator_mul_add_mul_swap hB i j))
+      (LinearMap.commute_of_span_range_eq_top _
+        (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) (δ.commute_oneForms_elim hB))
+      (LinearMap.mul_self_eq_zero_of_span_range_eq_top _
+        (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) (δ.commute_oneForms_elim hB)
+        (fun i ↦ by
+          rw [oneForms_elim]
+          rcases i with s | n
+          · rw [generator_inl, δ.d_mul_self]
+          · rw [generator_inr, δ.dlog_mul_self])
+        fun i j _ ↦ by
+          rw [oneForms_elim, oneForms_elim]
+          exact δ.generator_mul_add_mul_swap hB i j))
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T)
     (fun s ↦ by simpa using δ.toAlgHom_mem s)
     (fun i ↦ by
@@ -482,6 +492,15 @@ theorem dgAlgHom_ext {hB : IsDGAlgebra ℬ dB} {Φ Ψ : DGAlgHom (isDGAlgebra R 
   have : (Φ : LogDeRham R β T →+* B) = Ψ := ringHom_ext h
     (fun s ↦ by simpa using congrArg dB (h s)) hdlog
   exact DGAlgHom.ext fun x ↦ congr($this x)
+
+/-- The morphism attached to the image of a structure under a morphism `Φ` of differential graded
+algebras is the composite with `Φ`. -/
+@[simp]
+theorem _root_.TauCeti.LogDGStructure.liftLogDeRham_map {C : Type*} [Ring C] [Algebra R C]
+    {𝒞 : ℤ → Submodule R C} [GradedAlgebra 𝒞] {dC : C →ₗ[R] C} (hB : IsDGAlgebra ℬ dB)
+    (hC : IsDGAlgebra 𝒞 dC) (δ : LogDGStructure β T ℬ dB) (Φ : DGAlgHom hB hC) :
+    (δ.map hB hC Φ).liftLogDeRham hC = Φ.comp (δ.liftLogDeRham hB) := by
+  ext <;> simp
 
 variable (R β T) in
 /-- The logarithmic de Rham complex is a logarithmic differential graded algebra over `(S, N)`. -/
@@ -589,17 +608,29 @@ end Apply
 
 /-- The identity of `(S, N)` induces the identity. -/
 @[simp]
-theorem map_id : map (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge =
-    DGAlgHom.id (isDGAlgebra R β T) :=
+theorem map_id : map (AlgHom.id R S) (.id N) (fun _ ↦ by rw [MonoidHom.id_apply, AlgHom.id_apply])
+    T.comap_id.ge = DGAlgHom.id (isDGAlgebra R β T) :=
   dgAlgHom_ext (fun s ↦ by simp) fun n ↦ by
     rw [map_ι, LogKaehlerDifferential.mapSemilinear_id_apply, DGAlgHom.id_apply]
 
 /-- The map induced by a composite of maps of prelog rings is the composite of the induced maps. -/
+@[simp]
 theorem map_comp (g : S' →ₐ[R] S'') (ψ : N' →* N'') (hψ : ∀ n, β'' (ψ n) = g (β' n))
     (hT' : T' ≤ T''.comap ψ) (f : S →ₐ[R] S') (φ : N →* N') (hφ : ∀ n, β' (φ n) = f (β n))
     (hT : T ≤ T'.comap φ) :
     map (β' := β'') (T' := T'') (g.comp f) (ψ.comp φ) (fun n ↦ by simp [hψ, hφ])
       (hT.trans fun _ h ↦ hT' h) = (map g ψ hψ hT').comp (map f φ hφ hT) := by
+  ext <;> simp
+
+/-- The morphism attached to the restriction of a structure along a map of prelog rings is the
+composite with the induced map of logarithmic de Rham complexes. -/
+@[simp]
+theorem _root_.TauCeti.LogDGStructure.liftLogDeRham_compPrelog {B : Type*} [Ring B] [Algebra R B]
+    {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ] {dB : B →ₗ[R] B} (hB : IsDGAlgebra ℬ dB)
+    (δ : LogDGStructure β' T' ℬ dB) (f : S →ₐ[R] S') (φ : N →* N') (hφ : ∀ n, β' (φ n) = f (β n))
+    (hT : T ≤ T'.comap φ) :
+    (δ.compPrelog f φ hφ hT).liftLogDeRham hB =
+      (δ.liftLogDeRham hB).comp (map f φ hφ hT) := by
   ext <;> simp
 
 end Map
