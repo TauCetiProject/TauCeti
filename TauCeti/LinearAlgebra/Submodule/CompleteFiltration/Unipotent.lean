@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.End.GeomSum
 
 /-!
 # Polynomials in an operator that is unipotent for a complete filtration
@@ -91,12 +92,11 @@ theorem ker_pow_sub_one {n : ℕ} (hn : IsUnit (n : R)) :
   rw [LinearMap.mem_ker, LinearMap.mem_ker, ← geom_sum_mul, mul_apply_eq_comp,
     map_eq_zero_iff _ hinj]
 
-/-- If `n` is a unit, then `γ - 1` and `γ ^ n - 1` have the same range. -/
+/-- If `γ - 1` raises a complete filtration starting at the whole module and `n` is a
+unit, then `γ - 1` and `γ ^ n - 1` have the same range. -/
 theorem range_pow_sub_one {n : ℕ} (hn : IsUnit (n : R)) :
-    LinearMap.range (γ ^ n - 1) = LinearMap.range (γ - 1) := by
-  have hsurj := ((Module.End.isUnit_iff _).1 (hF.isUnit_geom_sum hF0 hγ hn)).surjective
-  rw [← mul_geom_sum, Module.End.mul_eq_comp,
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hsurj)]
+    LinearMap.range (γ ^ n - 1) = LinearMap.range (γ - 1) :=
+  γ.range_pow_sub_one_of_isUnit_geom_sum (hF.isUnit_geom_sum hF0 hγ hn)
 
 /-- If `ζ - 1` is a unit, then `ζ γ - 1` is invertible. -/
 theorem isUnit_smul_sub_one {ζ : R} (hζ : IsUnit (ζ - 1)) : IsUnit (ζ • γ - 1) := by

@@ -16,8 +16,8 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.Nilpotent.Basic
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.End.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.Module
@@ -157,9 +157,8 @@ theorem hasRankOneCoinvariants_pow_iff (u : End O T) (hu : IsNilpotent (u - 1)) 
       ext v
       rw [natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul]
     exact h ▸ hn.smul_bijective
-  have hsurj := ((Module.End.isUnit_iff _).mp (hu.isUnit_geom_sum hn')).surjective
-  rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff, ← mul_geom_sum, mul_eq_comp,
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr hsurj)]
+  rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff,
+    u.range_pow_sub_one_of_isUnit_geom_sum (hu.isUnit_geom_sum hn')]
 
 end Ring
 

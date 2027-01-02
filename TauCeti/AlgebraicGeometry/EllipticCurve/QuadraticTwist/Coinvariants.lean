@@ -18,10 +18,10 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 At an odd prime `ℓ` invertible in a separably closed extension `M` of `K`, the existence
 of an automorphism of `M` over `K` in the cyclotomic kernel with free rank-one coinvariants
-on the integral Tate module is invariant under separable quadratic twist. A witness with
-nontrivial quadratic character can be squared to make the character trivial, so the integral
-twist equivalence intertwines the actions. Nilpotence of the Tate-module action minus the
-identity and invertibility of two preserve free rank-one coinvariants under squaring.
+on the integral Tate module of an elliptic curve is invariant under separable quadratic twist.
+For such an automorphism the action minus the identity is square-zero. When its quadratic
+character is nontrivial, squaring makes the character trivial and preserves the coinvariants
+condition because two is invertible. The integral twist equivalence intertwines these actions.
 
 ## References
 
