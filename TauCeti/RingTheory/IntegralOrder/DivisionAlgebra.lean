@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.RingTheory.IntegralOrder.Maximal
@@ -55,6 +56,8 @@ Completeness is used only for the finiteness.
   under conjugation.
 * `TauCeti.IntegralOrder.units_mem_conjStabilizer_integralElements`: every unit of `D` lies in the
   normalizer `Submodule.conjStabilizer` of `integralElements R K D`.
+* `TauCeti.IntegralOrder.normal_units_integralElements`: the unit group of `integralElements R K D`
+  is normal in `Dˣ`, so `K^× O^×` is too (`TauCeti.IntegralOrder.normal_scalarUnits`).
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralElements`: over a complete discrete valuation
   ring, `integralElements R K D` is the unique maximal order.
 
@@ -228,6 +231,13 @@ theorem units_mem_conjStabilizer_integralElements (u : Dˣ) :
   Submodule.mem_conjStabilizer_iff.2
     ⟨fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u).2 hy,
       fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u⁻¹).2 hy⟩
+
+/-- The unit group of the valuation ring of `D` is normal in `Dˣ`. -/
+instance normal_units_integralElements : (integralElements R K D).toSubmonoid.units.Normal where
+  conj_mem u hu g := by
+    simp only [Submonoid.mem_units_iff, Units.val_mul, mul_inv_rev, inv_inv, mul_assoc] at hu ⊢
+    exact ⟨by simpa [mul_assoc] using (units_conj_mem_integralElements_iff K g).2 hu.1,
+      by simpa [mul_assoc] using (units_conj_mem_integralElements_iff K g).2 hu.2⟩
 
 /-- The integral elements of `D` span `D` over `K`. -/
 theorem span_integralElements_eq_top :

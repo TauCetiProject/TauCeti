@@ -24,6 +24,7 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # The Gelfand–Kazhdan theorem on bi-equivariant distributions on `GLₙ`
@@ -34,8 +35,9 @@ character `ψ_N(u) = ψ(u₀₁ + u₁₂ + ⋯)` of `N`. The theorem of Gelfand
 distribution on `GLₙ₊₁(F)` which transforms by `ψ_N` under left translation by `N`, and by the
 inverse of `ψ_N` under right translation, is invariant under the reflection of matrices in the
 antidiagonal, an anti-automorphism of `GLₙ₊₁(F)` which preserves `N`. It is the analytic input for
-the uniqueness of Whittaker models of irreducible admissible representations of `GLₙ₊₁(F)`, which
-is not proved here.
+the uniqueness of Whittaker models of irreducible admissible representations `ρ` of `GLₙ₊₁(F)`,
+which `TauCeti.RepresentationTheory.Whittaker.Uniqueness` deduces if the smooth dual of `ρ` is
+generic, or if `ψ` is unitary and `ρ` has a nonzero invariant sesquilinear form.
 
 The characters and the distributions may take values in any field of characteristic zero, and in any
 vector space over it. No continuity of `ψ` is needed: if the kernel of `ψ` is not
@@ -293,16 +295,9 @@ private theorem continuousOn_orbitInvariant (m : ℕ) :
   intro g hg
   have hloc : ∀ᶠ h in nhdsWithin g (rankSum ⁻¹' {m}),
       (orbitInvariant h).1 = (orbitInvariant g).1 := by
-    have h₁ : ∀ᶠ h in nhds g, ∀ i, (orbitInvariant g).1 i ≤ (orbitInvariant h).1 i :=
-      Filter.eventually_all.2 fun i ↦ by
-        rcases h₀ : (orbitInvariant g).1 i with _ | t
-        · exact .of_forall fun h ↦ Nat.zero_le _
-        · exact lowerSemicontinuous_orbitInvariant_fst i g t (t.lt_succ_self.trans_eq h₀.symm)
-    filter_upwards [nhdsWithin_le_nhds h₁, self_mem_nhdsWithin] with h hle hh
-    have hsum : rankSum g = rankSum h := hg.trans hh.symm
-    rw [rankSum_def, rankSum_def] at hsum
-    have := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 hsum
-    exact funext fun i ↦ (this i (mem_univ i)).symm
+    filter_upwards [nhdsWithin_le_nhds (LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq
+      fun i ↦ lowerSemicontinuous_orbitInvariant_fst i g), self_mem_nhdsWithin] with h hloc hh
+    exact funext (hloc (by rw [← rankSum_def, ← rankSum_def]; exact hh.trans hg.symm))
   refine continuousWithinAt_prod_iff.2 ⟨?_, continuousWithinAt_pi.2 fun j ↦ ?_⟩
   · exact continuousWithinAt_const.congr_of_eventuallyEq hloc rfl
   · have : Continuous fun h : GL (Fin (n + 1)) F ↦
@@ -411,7 +406,10 @@ theorem apply_congrLeftₗ_antitransposeHomeomorph_eq {k M : Type*} [Field k] [C
     (fun p g ↦ by simp only [rankSum_def, orbitInvariant_smul])
     (by simpa using rankSum_antitranspose)
     continuousOn_orbitInvariant orbitInvariant_smul (fun _ _ _ ↦ mem_orbit_of_orbitInvariant_eq)
-    (by simpa using exists_fixed_or_exists_stabilizer hψ) f
+    (fun g ↦ (exists_fixed_or_exists_stabilizer hψ g).imp_left fun ⟨_, ⟨p, hp⟩, hy⟩ ↦
+      ⟨(prodReversal p)⁻¹ * p, by simp [prodChar_prodReversal], by
+        rw [mul_smul, inv_smul_eq_iff, antitransposeHomeomorph_apply, ← antitranspose_smul]
+        exact hp.trans (hy.symm.trans (congrArg _ hp.symm))⟩) f
   have := hD h
   rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at this
   exact this.symm
