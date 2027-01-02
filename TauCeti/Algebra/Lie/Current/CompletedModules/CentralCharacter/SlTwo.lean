@@ -86,10 +86,8 @@ theorem slTwoCriticalModules_iff_slTwoSugawaraMode_smul {q : K⸨X⸩} {M : Modu
       slTwoSugawaraMode Φ hΦ hΦs a n • m = algebraMap K Û (q.coeff (-n - 2)) • m := by
   let _ : TopologicalSpace K := ⊥
   have : DiscreteTopology K := ⟨rfl⟩
-  refine (discreteCentralCharacterModules_iff _ M).trans ?_
-  rw [and_iff_right hM, centralCharacterModules_iff_of_dense_adjoin
-    (continuous_slTwoCentralCharacter h q) (dense_adjoin_range_slTwoSugawaraMode h) hM]
-  simp
+  simpa using discreteCentralCharacterModules_iff_of_dense_adjoin_range
+    (continuous_slTwoCentralCharacter h q) (dense_adjoin_range_slTwoSugawaraMode h) hM
 
 /-- **Morphisms between different critical fibres are zero**: every morphism from a module in the
 fibre at `q` to a module in the fibre at `q' ≠ q` is zero. In particular no functor between the two

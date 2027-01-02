@@ -56,6 +56,7 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 * `TauCeti.integral_Ioi_rpow_neg_smul`: the exchange identity displayed above.
 * `TauCeti.integral_smul_eq_setIntegral_Ioi_integral_smul`: Fubini's theorem for an average
   `k x = ∫₀^∞ K x t dt` of a nonnegative kernel against an integrand on any s-finite measure space.
+  `TauCeti.smul_integral_smul_eq_setIntegral_Ioi_integral_smul` is the form for an average `c k x`.
 * `TauCeti.integral_Ioi_exp_neg_mul_mul_sin`: the Laplace transform
   `1 / (1 + s ^ 2)` of `sin` on the positive half-line.
 * `TauCeti.integral_Ioi_exp_neg_mul_smul_cexp_sub_one_sub_sin`: the Laplace transform
@@ -283,6 +284,22 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
     (hKint.mono fun _ hx _ ↦ hx) ?_ (hkf.congr he)
   exact hKint.mono fun x hx _ ↦ (abs_integral_eq_integral_abs_iff hx).mpr
     (.inl (ae_restrict_of_forall_mem measurableSet_Ioi (hK₀ x)))
+
+/-- **Fubini's theorem for a half-line average, with a constant.** The form of
+`TauCeti.integral_smul_eq_setIntegral_Ioi_integral_smul` for a kernel `K x` with average
+`∫₀^∞ K x t dt = c k x`, as for the Gaussian averages of a power: if `k • f` is integrable, then
+`c ∫ k x • f x dx = ∫₀^∞ ∫ K x t • f x dx dt`. -/
+theorem smul_integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} [SFinite μ] {K : X → ℝ → ℝ} {k : X → ℝ} {c : ℝ} {f : X → E}
+    (hK : Measurable (Function.uncurry K)) (hK₀ : ∀ x, ∀ t ∈ Ioi (0 : ℝ), 0 ≤ K x t)
+    (hKint : ∀ᵐ x ∂μ, IntegrableOn (K x) (Ioi 0))
+    (hKk : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), K x t = c * k x)
+    (hkf : Integrable (fun x ↦ k x • f x) μ) :
+    c • ∫ x, k x • f x ∂μ = ∫ t in Ioi (0 : ℝ), ∫ x, K x t • f x ∂μ := by
+  rw [← integral_smul]
+  simp_rw [smul_smul]
+  refine integral_smul_eq_setIntegral_Ioi_integral_smul hK hK₀ hKint hKk ?_
+  simpa only [Pi.smul_def, smul_smul] using hkf.smul c
 
 /-- **The Laplace transform of sine.** For `0 < s`, the Laplace transform of `sin` on the
 positive half-line is `1 / (1 + s ^ 2)`. -/

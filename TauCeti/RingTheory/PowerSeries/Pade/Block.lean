@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Order
 public import TauCeti.RingTheory.PowerSeries.Pade.Baker
 public import TauCeti.RingTheory.PowerSeries.Pade.Order
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Square blocks of the Padé table
@@ -65,7 +66,7 @@ theorem pade_eq_iff_mem_block (f : PowerSeries K) {r : RatFunc K} {k : ℕ} (hr 
   -- `X ^ j` divides `p̂ - f q̂` exactly when `j` is at most its order `λ + μ + k + 1`.
   have hdvd (j : ℕ) : PowerSeries.X ^ j ∣ (r.num : PowerSeries K) - f * (r.denom : PowerSeries K) ↔
       j ≤ r.num.natDegree + r.denom.natDegree + k + 1 := by
-    rw [X_pow_dvd_iff, ← nat_le_order_iff, hord, Nat.cast_le]
+    rw [X_pow_dvd_iff_le_order, hord, Nat.cast_le]
   have hd := rationalDefect_of_ne_zero m n hr
   refine ⟨⟨fun h ↦ ?_, fun ⟨h₁, _, h₃, _⟩ ↦ ?_⟩, fun h ↦ ?_⟩
   · have hnum : r.num.natDegree ≤ m := h ▸ natDegree_num_pade_le f m n
