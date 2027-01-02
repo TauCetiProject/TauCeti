@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
+import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Archimedean levels of `𝔾ₘ` and of groups without rational characters
@@ -20,8 +22,8 @@ group of positive real numbers, and `G(ℝ) ∩ G(𝔸_ℚ)^1 = {±1}`.
 * For `K_∞ = {±1}`, which does not contain `A_G(ℝ)^0`, the groups `K_∞` and `G(𝔸_ℚ)^1` do not
   generate `G(𝔸_ℚ)`.
 
-If `G` is a connected reductive group without nontrivial rational characters, for instance `SLₙ`,
-then `A_G(ℝ)^0` is trivial and the condition on `K_∞` is that it is compact.
+If `G` is a group without nontrivial rational characters, for instance `SLₙ`, then `A_G(ℝ)^0` is
+trivial and the condition on `K_∞` is that it is compact.
 -/
 
 public section
@@ -78,11 +80,12 @@ example : levelSubgroup ⊥ ((normOne ℚ ℚ[T;T⁻¹]).comap (infiniteEmbed (�
 /-- **Groups without rational characters.** The split component is trivial, so that the condition on
 an archimedean level is that it is compact. -/
 example {H : FiniteTypeCommHopfAlgCat.{u, u} K} [Subsingleton (GroupLike K H)]
-    (hH : reductiveCommHopfAlgProperty K H) (Kinf : Subgroup (InfinitePoints K H)) :
+    (Kinf : Subgroup (InfinitePoints K H)) :
     CompactSpace (Kinf ⧸ (infiniteSplitComponent H).subgroupOf Kinf) ↔
       IsCompact (Kinf : Set (InfinitePoints K H)) := by
-  rw [← isCompact_inf_comap_normOne_iff hH (infiniteSplitComponent_eq_bot H ▸ bot_le),
-    normOne_eq_top, Subgroup.comap_top, inf_top_eq]
+  rw [infiniteSplitComponent_eq_bot, Subgroup.bot_subgroupOf, isCompact_iff_compactSpace]
+  exact ⟨fun _ ↦ (QuotientGroup.isProperMap_mk_of_isCompact (N := (⊥ : Subgroup Kinf))
+    (by simp)).compactSpace, fun _ ↦ inferInstance⟩
 
 /-- **The level `K_∞ = C A_G(ℝ)^0`** for a compact subgroup `C` of `G(K_∞)`, for instance a maximal
 one: the level quotients of a connected reductive group at a compact level `U` are Hausdorff. -/

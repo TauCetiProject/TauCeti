@@ -69,8 +69,10 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
   `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
   discontinuously on `G(𝔸_K)/K_∞U`. This passes to smaller levels
-  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`) and to the closure
-  of `K_∞` (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_closure`).
+  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup_of_le`) and to the levels
+  between `U` and its closure and between `K_∞` and its closure
+  (`properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure`, in the same
+  namespace).
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
   any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
 
@@ -114,21 +116,39 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le (hU : U' ≤ U) (
     (levelSubgroup_mono hU hK)).properlyDiscontinuousSMul Function.injective_id
       (by simpa using Subgroup.continuous_quotientMapOfLE (levelSubgroup_mono hU hK))
 
-/-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞U`, then they do so on
-`G(𝔸_K)/K_∞'U`, where `K_∞'` is the closure of `K_∞`. -/
-theorem properlyDiscontinuousSMul_quotient_levelSubgroup_closure
+/-- If the rational points act properly discontinuously on `G(𝔸_K)/K_∞'U'`, then they do so on
+`G(𝔸_K)/K_∞U` for all levels `U` between `U'` and its closure and `K_∞` between `K_∞'` and its
+closure. -/
+theorem properlyDiscontinuousSMul_quotient_levelSubgroup_of_le_topologicalClosure (hU : U' ≤ U)
+    (hU' : U ≤ U'.topologicalClosure) (hK : Kinf' ≤ Kinf) (hK' : Kinf ≤ Kinf'.topologicalClosure)
     [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] :
+      (AdelicPoints R K H ⧸ levelSubgroup U' Kinf')] :
     ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints R K H ⧸ levelSubgroup U Kinf.topologicalClosure) := by
-  have hle := levelSubgroup_mono (le_refl U) Kinf.le_topologicalClosure
-  -- `K_∞'U` lies in the closure of `K_∞U`, so the projection of coset spaces is proper.
+      (AdelicPoints R K H ⧸ levelSubgroup U Kinf) := by
+  have hle := levelSubgroup_mono hU hK
+  -- `K_∞U` lies in the closure of `K_∞'U'`, so the projection of coset spaces is proper.
   have := Subgroup.compactSpace_quotient_subgroupOf_of_le_topologicalClosure hle
-    (topologicalClosure_levelSubgroup.ge.trans' (levelSubgroup_mono U.le_topologicalClosure le_rfl))
+    ((levelSubgroup_mono hU' hK').trans topologicalClosure_levelSubgroup.ge)
   have hp := Subgroup.isProperMap_quotientMapOfLE hle
   rw [← Subgroup.coe_quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))] at hp
   refine hp.properlyDiscontinuousSMul_of_surjective ?_ (map_smul _)
   simpa using Subgroup.quotientMapOfLE_surjective hle
+
+/-- If `G(𝔸_K)` is locally compact, `U` and `K_∞` are closed and `G(K)` acts properly
+discontinuously on `G(𝔸_K)/K_∞U`, then the level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is
+Hausdorff. -/
+theorem LevelQuotient.t2Space_of_properlyDiscontinuousSMul
+    [LocallyCompactSpace (AdelicPoints R K H)]
+    (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
+    (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
+    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)] : T2Space (LevelQuotient U Kinf) := by
+  have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints R K H)) :=
+    isClosed_levelSubgroup hU hKc
+  have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
+      (AdelicPoints R K H ⧸ levelSubgroup U Kinf)) :=
+    t2Space_of_properlyDiscontinuousSMul_of_t2Space
+  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
 
 end Stabilizer
 
@@ -278,20 +298,6 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup
     rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]
 
 /-! ### Topology of the level quotient -/
-
-/-- If `U` and `K_∞` are closed and `G(K)` acts properly discontinuously on `G(𝔸_K)/K_∞U`, then the
-level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is Hausdorff. -/
-theorem LevelQuotient.t2Space_of_properlyDiscontinuousSMul
-    (hU : IsClosed (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
-    (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
-    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
-      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)] : T2Space (LevelQuotient U Kinf) := by
-  have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
-    isClosed_levelSubgroup hU hKc
-  have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
-      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) :=
-    t2Space_of_properlyDiscontinuousSMul_of_t2Space
-  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
 
 /-- **Level quotients are Hausdorff.** Let `U` be compact and let `K_∞` be closed, with
 `K_∞ ∩ G(𝔸_K)^1` compact, and such that `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then

@@ -253,13 +253,12 @@ open scoped NNReal
 
 /-- The idele norm of an infinite idele of `ℚ` is the absolute value of the corresponding real
 number. -/
+@[simp]
 theorem coe_ideleNorm_ofInfiniteIdele_rat (a : (InfiniteAdeleRing ℚ)ˣ) :
     ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 ℚ) ℚ a) : ℝ≥0) : ℝ) =
       |InfiniteAdeleRing.ratContinuousAlgEquiv (a : InfiniteAdeleRing ℚ)| := by
   rw [coe_ideleNorm_ofInfiniteIdele, Fintype.prod_subsingleton _ Rat.infinitePlace,
-    completionNormalizedAbsValue_apply, Rat.isReal_infinitePlace.mult_eq_one, pow_one,
-    InfiniteAdeleRing.ratContinuousAlgEquiv_apply, ← Real.norm_eq_abs]
-  exact .symm <|
-    (Completion.isometry_extensionEmbeddingOfIsReal _).norm_map_of_map_zero (map_zero _) _
+    completionNormalizedAbsValue_of_isReal _ Rat.isReal_infinitePlace,
+    InfiniteAdeleRing.ratContinuousAlgEquiv_apply, Completion.abs_extensionEmbeddingOfIsReal]
 
 end TauCeti.GlobalNumberFields

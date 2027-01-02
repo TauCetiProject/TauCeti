@@ -116,7 +116,7 @@ theorem isConnected_infiniteSplitComponent :
 
 variable (H) in
 /-- **The split component is closed in `G(K_∞)`.** -/
-theorem isClosed_infiniteSplitComponent :
+instance isClosed_infiniteSplitComponent :
     IsClosed (infiniteSplitComponent H : Set (InfinitePoints K H)) := by
   rw [infiniteSplitComponent_def, Subgroup.coe_comap]
   exact (isClosed_splitComponent H).preimage continuous_infiniteEmbed
@@ -151,13 +151,21 @@ def infiniteSplitComponentProj : InfinitePoints K H →ₜ* infiniteSplitCompone
   continuous_toFun := (continuous_infiniteProjection.comp <| continuous_subtypeVal.comp <|
     (splitComponentProj hH).continuous.comp continuous_infiniteEmbed).subtype_mk _
 
+/-- The projection of `y` to the split component of `G(K_∞)` is the infinite component of the
+projection of `(y, 1)` to the split component of `G(𝔸_K)`. -/
+theorem coe_infiniteSplitComponentProj (y : InfinitePoints K H) :
+    (infiniteSplitComponentProj hH y : InfinitePoints K H) =
+      infiniteProjection (𝓞 K) K H (splitComponentProj hH (infiniteEmbed (𝓞 K) K H y)) :=
+  (rfl)
+
 /-- As an adelic point, the projection of `y` to the split component of `G(K_∞)` is the projection
 of `(y, 1)` to the split component of `G(𝔸_K)`. -/
 @[simp]
 theorem infiniteEmbed_infiniteSplitComponentProj (y : InfinitePoints K H) :
     infiniteEmbed (𝓞 K) K H (infiniteSplitComponentProj hH y) =
-      splitComponentProj hH (infiniteEmbed (𝓞 K) K H y) :=
-  infiniteEmbed_infiniteProjection_of_mem_splitComponent (Subtype.property _)
+      splitComponentProj hH (infiniteEmbed (𝓞 K) K H y) := by
+  rw [coe_infiniteSplitComponentProj,
+    infiniteEmbed_infiniteProjection_of_mem_splitComponent (Subtype.property _)]
 
 /-- The projection to the split component is the identity on the split component. -/
 @[simp]

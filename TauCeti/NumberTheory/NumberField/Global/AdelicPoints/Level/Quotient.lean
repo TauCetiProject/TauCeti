@@ -10,6 +10,9 @@ public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.GroupTheory.Index.Pi
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Level quotients
@@ -47,8 +50,12 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
 
 * `TauCeti.AdelicPoints.levelSubgroup U K_∞`: the subgroup `K_∞ × U` of `G(𝔸_K)`. It is closed or
   compact when `K_∞` and `U` are (`TauCeti.AdelicPoints.isClosed_levelSubgroup`,
-  `TauCeti.AdelicPoints.isCompact_levelSubgroup`), and `[K_∞ × U : K_∞ × U'] = [U : U']`
-  (`TauCeti.AdelicPoints.relIndex_levelSubgroup`).
+  `TauCeti.AdelicPoints.isCompact_levelSubgroup`), and
+  `[K_∞ × U : K_∞' × U'] = [K_∞ : K_∞'] [U : U']`
+  (`TauCeti.AdelicPoints.relIndex_levelSubgroup`). It is compact modulo `K_∞' × U'`, or contains it
+  as an open subgroup, when this holds in both factors
+  (`TauCeti.AdelicPoints.compactSpace_quotient_subgroupOf_levelSubgroup`,
+  `TauCeti.AdelicPoints.isOpen_subgroupOf_levelSubgroup`).
 * `TauCeti.AdelicPoints.LevelQuotient U K_∞`: the double quotient `G(K)\G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.mk`: the projection `G(𝔸_K) → X_U`, an open quotient map,
   with `TauCeti.AdelicPoints.LevelQuotient.mk_diagonal_mul`: `[γ x] = [x]` for `γ ∈ G(K)`, and
@@ -152,17 +159,55 @@ theorem isCompact_levelSubgroup (hU : IsCompact (U : Set (FiniteAdelicPoints R K
   coe_levelSubgroup U Kinf ▸
     (prodContinuousMulEquiv R K H).toHomeomorph.isCompact_preimage.2 (hK.prod hU)
 
-/-- For a fixed archimedean level, the index of `K_∞ × U'` in `K_∞ × U` is that of `U'` in `U`. -/
+/-- The splitting `G(𝔸_K) ≃ G(K_∞) × G(𝔸_{K,f})` identifies `K_∞ × U` with the product of `K_∞` and
+`U`, as subgroups. -/
+private theorem levelSubgroup_eq_comap_prod (U : Subgroup (FiniteAdelicPoints R K H))
+    (Kinf : Subgroup (InfinitePoints K H)) : levelSubgroup U Kinf =
+      (Kinf.prod U).comap (prodContinuousMulEquiv R K H : AdelicPoints R K H →* _) := by
+  ext
+  simp [Subgroup.mem_prod]
+
+/-- The index of `K_∞' × U'` in `K_∞ × U` is the product of the indices of `K_∞'` in `K_∞` and of
+`U'` in `U`, with infinite index read as `0`. -/
 theorem relIndex_levelSubgroup (U U' : Subgroup (FiniteAdelicPoints R K H))
-    (Kinf : Subgroup (InfinitePoints K H)) :
-    (levelSubgroup U' Kinf).relIndex (levelSubgroup U Kinf) = U'.relIndex U := by
-  have h (V : Subgroup (FiniteAdelicPoints R K H)) : levelSubgroup V Kinf =
-      (Kinf.prod V).comap (prodContinuousMulEquiv R K H : AdelicPoints R K H →* _) := by
-    ext
-    simp [Subgroup.mem_prod]
-  rw [h, h, Subgroup.relIndex_comap,
+    (Kinf Kinf' : Subgroup (InfinitePoints K H)) :
+    (levelSubgroup U' Kinf').relIndex (levelSubgroup U Kinf) =
+      Kinf'.relIndex Kinf * U'.relIndex U := by
+  rw [levelSubgroup_eq_comap_prod, levelSubgroup_eq_comap_prod, Subgroup.relIndex_comap,
     Subgroup.map_comap_eq_self_of_surjective (prodContinuousMulEquiv R K H).surjective,
-    Subgroup.relIndex_prod, Subgroup.relIndex_self, one_mul]
+    Subgroup.relIndex_prod]
+
+/-- `K_∞' × U'` is open in `K_∞ × U` when `K_∞'` is open in `K_∞` and `U'` is open in `U`. None of
+the groups need be open in the points of `G`. -/
+theorem isOpen_subgroupOf_levelSubgroup (hU : IsOpen (U'.subgroupOf U : Set U))
+    (hK : IsOpen (Kinf'.subgroupOf Kinf : Set Kinf)) :
+    IsOpen ((levelSubgroup U' Kinf').subgroupOf (levelSubgroup U Kinf) :
+      Set (levelSubgroup U Kinf (R := R))) :=
+  (hK.preimage ((continuous_infiniteProjection.comp continuous_subtypeVal).subtype_mk
+    fun x : levelSubgroup U Kinf ↦ (mem_levelSubgroup_iff.1 x.property).1)).inter
+  (hU.preimage ((continuous_finiteProjection.comp continuous_subtypeVal).subtype_mk
+    fun x : levelSubgroup U Kinf ↦ (mem_levelSubgroup_iff.1 x.property).2))
+
+/-- `K_∞ × U` is compact modulo `K_∞' × U'` when `K_∞` is compact modulo `K_∞'` and `U` is compact
+modulo `U'`. -/
+theorem compactSpace_quotient_subgroupOf_levelSubgroup
+    [CompactSpace (U ⧸ U'.subgroupOf U)] [CompactSpace (Kinf ⧸ Kinf'.subgroupOf Kinf)] :
+    CompactSpace (levelSubgroup U Kinf ⧸
+      (levelSubgroup U' Kinf').subgroupOf (levelSubgroup U Kinf)) := by
+  have := Subgroup.compactSpace_quotient_prod (Kinf'.subgroupOf Kinf) (U'.subgroupOf U)
+  let e : Kinf × U ≃ₜ* levelSubgroup U Kinf := (Subgroup.prodContinuousMulEquiv Kinf U).symm.trans
+    ((prodContinuousMulEquiv R K H).symm.ofSubgroups _ _ <| by
+      rw [levelSubgroup_eq_comap_prod]
+      exact Subgroup.map_equiv_eq_comap_symm (prodContinuousMulEquiv R K H).symm.toMulEquiv _)
+  have he (x : Kinf × U) : prodContinuousMulEquiv R K H (e x) = (↑x.1, ↑x.2) := by
+    simp [e]
+  have := Subgroup.compactSpace_quotient_map ((Kinf'.subgroupOf Kinf).prod (U'.subgroupOf U))
+    (f := (e : Kinf × U →* levelSubgroup U Kinf)) e.continuous e.surjective
+  refine Subgroup.compactSpace_quotient_of_le (Subgroup.map_le_iff_le_comap.2 fun x hx ↦ ?_)
+    (H := ((Kinf'.subgroupOf Kinf).prod (U'.subgroupOf U)).map
+      (e : Kinf × U →* levelSubgroup U Kinf))
+  rw [levelSubgroup_eq_comap_prod U']
+  simpa [Subgroup.mem_subgroupOf, he, Subgroup.mem_prod] using hx
 
 /-! ### The rational action on the adelic points -/
 

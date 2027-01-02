@@ -77,13 +77,28 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
 /-- **A subgroup that is compact modulo a closed subgroup is closed.** Let `K ≤ H` be subgroups of a
 topological group `G`. If `K` is closed in `G` and `H ⧸ K.subgroupOf H` is compact, then `H` is
 closed in `G`. -/
+@[to_additive /-- **An additive subgroup that is compact modulo a closed subgroup is closed.** Let
+`K ≤ H` be subgroups of a topological additive group `G`. If `K` is closed in `G` and
+`H ⧸ K.addSubgroupOf H` is compact, then `H` is closed in `G`. -/]
 theorem isClosed_of_compactSpace_quotient_subgroupOf [IsTopologicalGroup G] {K H : Subgroup G}
     (hKH : K ≤ H) (hK : IsClosed (K : Set G)) [CompactSpace (H ⧸ K.subgroupOf H)] :
     IsClosed (H : Set G) := by
-  -- `H` is the preimage of a compact subset of the Hausdorff space `G ⧸ K`.
-  have hc := isCompact_range (continuous_quotientSubgroupOfToQuotient K H)
-  rw [← QuotientGroup.mk_surjective.range_comp, quotientSubgroupOfToQuotient_comp_mk,
-    Set.range_comp, Subtype.range_coe] at hc
+  -- `H` is the preimage of a compact subset of the Hausdorff space `G ⧸ K`, the range of the map
+  -- `H ⧸ K → G ⧸ K`. That map is written out because `quotientSubgroupOfToQuotient` has no additive
+  -- form.
+  have hr (a b : H) (hab : QuotientGroup.leftRel (K.subgroupOf H) a b) :
+      QuotientGroup.leftRel K (a : G) b := by
+    rw [QuotientGroup.leftRel_apply] at hab ⊢
+    exact mem_subgroupOf.1 hab
+  have hc : IsCompact ((QuotientGroup.mk : G → G ⧸ K) '' H) := by
+    convert isCompact_range (continuous_subtypeVal.quotient_map' hr) using 1
+    ext q
+    constructor
+    · rintro ⟨h, hh, rfl⟩
+      exact ⟨_, Quotient.map'_mk'' _ hr ⟨h, hh⟩⟩
+    · rintro ⟨y, rfl⟩
+      obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective y
+      exact ⟨h, h.property, (Quotient.map'_mk'' _ hr h).symm⟩
   have h := hc.isClosed.preimage QuotientGroup.continuous_mk
   have hmul : (H : Set G) * K = H :=
     (Set.mul_subset_iff.2 fun h hh k hk ↦ H.mul_mem hh (hKH hk)).antisymm
