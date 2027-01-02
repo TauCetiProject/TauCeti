@@ -20,8 +20,10 @@ as needed when bounding the number of copies affected by a hyperedge edit.
 When the source is `Fin r` itself, `Set.powersetCard.card_filter_ofFinEmb_eq` counts the `r!`
 injective `r`-tuples in a finite type with a prescribed unordered image `t`,
 `Set.powersetCard.sum_comp_ofFinEmb` sums a function of the unordered image over all injective
-`r`-tuples, and `Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate
-count on a finite set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
+`r`-tuples, `Set.powersetCard.card_filter_ofFinEmb_eq_factorial_mul` counts `r!` injective
+`r`-tuples for each `r`-subset satisfying an unordered predicate, and
+`Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate count on a finite
+set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
 -/
 
 public section
@@ -81,6 +83,15 @@ theorem sum_comp_ofFinEmb {β M : Type*} [Fintype β] [DecidableEq β] [AddCommM
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [Finset.sum_congr rfl fun x hx ↦ congrArg g (Finset.mem_filter.1 hx).2, Finset.sum_const,
     card_filter_ofFinEmb_eq]
+
+/-- Among injective `r`-tuples in a finite type, those whose unordered image satisfies a predicate
+`P` number `r!` times the `r`-element subsets satisfying `P`. -/
+theorem card_filter_ofFinEmb_eq_factorial_mul {β : Type*} [Fintype β] [DecidableEq β] {r : ℕ}
+    (P : Set.powersetCard β r → Prop) [DecidablePred P] :
+    Finset.card (Finset.univ.filter fun x : {x : Fin r → β // Function.Injective x} ↦
+      P (ofFinEmb r β ⟨x.val, x.property⟩)) = r.factorial * (Finset.univ.filter P).card := by
+  simp only [Finset.card_filter]
+  rw [sum_comp_ofFinEmb fun s ↦ if P s then 1 else 0, nsmul_eq_mul, Nat.cast_id]
 
 end Set.powersetCard
 

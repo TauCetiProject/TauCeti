@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Hypergraph.Colored.Basic
 public import Mathlib.Data.Fintype.CardEmbedding
 
+import TauCeti.Data.Fintype.EmbeddingFiber
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -24,7 +25,8 @@ Patterns with fewer than three vertices impose no color conditions. Constant pat
 constant hosts of the same color attain the falling-factorial bound, whereas a conflicting
 pattern color forces the count to vanish. The single triple of color `c` has one induced copy
 for every injective triple of vertices whose underlying triple has color `c`
-(`Colored3Graph.inducedCopyCount_const_three`).
+(`Colored3Graph.inducedCopyCount_const_three`), hence six for every triple of color `c`
+(`Colored3Graph.inducedCopyCount_const_three_eq_six_mul`).
 -/
 
 public section
@@ -223,6 +225,18 @@ theorem inducedCopyCount_const_three [DecidableEq κ] [DecidableEq V] (H : Color
     simpa using hf
   · rw [mem_inducedCopies, key]
     simpa using hx
+
+open Finset in
+/-- The labeled induced copies in `H` of the single triple of color `c` number six times the
+triples of color `c`: each such triple has `3! = 6` orderings. -/
+theorem inducedCopyCount_const_three_eq_six_mul [DecidableEq κ] (H : Colored3Graph κ V)
+    (c : κ) :
+    H.inducedCopyCount (FiniteColored3Pattern.const 3 c) =
+      6 * #{s : Set.powersetCard V 3 | H.color s = c} := by
+  classical
+  rw [inducedCopyCount_const_three,
+    Set.powersetCard.card_filter_ofFinEmb_eq_factorial_mul fun s ↦ H.color s = c]
+  rfl
 
 end Colored3Graph
 
