@@ -31,9 +31,9 @@ multiplication, this sum is the spline `∑ j, c j * bSpline t k j x`.
 * `Monotone.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le` turns local bounds
   `‖c j‖ₑ ≤ C h_j^(-1/p) ‖F‖_{Lᵖ[t j, t (j+k+1)]}` on the coefficients into the bound
   `C ‖F‖_{Lᵖ[t 0, t (n+k)]}` on their weighted seminorm, each point lying in at most `k + 1`
-  supports.
+  of the half-open knot spans `[t j, t (j+k+1))`.
 * `Monotone.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` bounds the weighted coefficient seminorm
-  by `(2k+3) 9^k` times the `Lᵖ` seminorm of the sum on `[t 0, t (n+k)]`, the union of the
+  by `(2k+3) 9^k` times the `Lᵖ` seminorm of the sum on `[t 0, t (n+k)]`, which contains the
   supports, for `1 ≤ p ≤ ∞`: the previous bound for the local coefficient bound
   `Monotone.eNorm_coeff_le_eLpNorm`.
 * `Monotone.eLpNorm_sum_mul_bSpline_le_mul_eLpNorm`: a real spline whose coefficients satisfy
@@ -220,9 +220,9 @@ private theorem rpow_eNorm_mul_coeffMeasure_le (k : ℕ) {p : ℝ≥0∞} {C : �
 let the seminorm of each coefficient `c j` with `t j < t (j+k+1)` be at most
 `C h_j^(-1/p) ‖F‖_p`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on `[t j, t (j+k+1)]`.
 Then the `coeffMeasure`-weighted `Lᵖ` seminorm of `c` is at most `C ‖F‖_p`, with the `Lᵖ`
-seminorm on `[t 0, t (n+k)]`, the union of the supports of the B-splines. Each point lies in at
-most `k + 1` supports, which cancels against the order `k + 1` in the masses. Degenerate
-B-splines carry no mass and need no bound. -/
+seminorm on `[t 0, t (n+k)]`, which contains the supports of the B-splines. Each point lies in
+at most `k + 1` of the half-open knot spans `[t j, t (j+k+1))`, which cancels against the order
+`k + 1` in the masses. Degenerate B-splines carry no mass and need no bound. -/
 theorem eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
     {C : ℝ≥0∞} (c : Fin n → ε) (F : ℝ → ε')
     (hc : ∀ j : Fin n, t j < t (j + k + 1) → ‖c j‖ₑ ≤
@@ -283,7 +283,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Lower stability bound for B-splines.** For nondecreasing knots and `1 ≤ p ≤ ∞`, the
 weighted `Lᵖ` seminorm of the coefficients is at most `(2k+3) 9^k` times the `Lᵖ` seminorm of
-`x ↦ ∑ j, bSpline t k j x • c j` on `[t 0, t (n+k)]`, the union of the supports of the
+`x ↦ ∑ j, bSpline t k j x • c j` on `[t 0, t (n+k)]`, which contains the supports of the
 B-splines. Degenerate B-splines carry no mass and need no hypothesis. -/
 theorem eLpNorm_le_mul_eLpNorm_sum_bSpline_smul (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) (c : Fin n → E) :

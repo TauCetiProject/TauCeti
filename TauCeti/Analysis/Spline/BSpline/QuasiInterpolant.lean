@@ -28,10 +28,12 @@ linear functionals `λ_j` on all real functions such that
   `[t l, t (l+1))` with `k ≤ l < n` and for every polynomial `P` of degree at most `k`,
   `‖f - Q f‖_{Lᵖ[t l, t (l+1))} ≤ C ‖f - P‖_{Lᵖ[t (l-k), t (l+k+1)]}`,
 
-with a constant `C` depending only on `k`. The second bound makes `Q` bounded on `Lᵖ` with the
-same constant, and since `Q` reproduces splines, Lebesgue's lemma makes `Q f` a near-best
-approximation: for knots clamped on `[t k, t n]`, `‖f - Q f‖_p ≤ (1 + C) dist(f, S)` in
-`Lᵖ[t k, t n]`, with `S` the span of the `N_j`, `j < n`.
+with a constant `C` depending only on `k`. The second bound makes `Q` bounded from
+`Lᵖ[t 0, t (n+k)]` to `Lᵖ[t k, t n]` with the same constant, and since `Q` reproduces splines,
+Lebesgue's lemma bounds `‖f - Q f‖_{Lᵖ[t k, t n]}` by `(1 + C) ‖f - s‖_{Lᵖ[t 0, t (n+k)]}` for
+every spline `s`. For knots clamped on `[t k, t n]` the two intervals coincide, so `Q f` is a
+near-best approximation: `‖f - Q f‖_p ≤ (1 + C) dist(f, S)` in `Lᵖ[t k, t n]`, with `S` the span
+of the `N_j`, `j < n`.
 
 The functional `λ_j` is integration against a local dual density of `N_j`, extended linearly
 from the functions for which the integral exists. The density is taken for the knots extended to
@@ -46,8 +48,8 @@ degree at most `k` on `[t k, t n)`.
 * `Monotone.exists_dual_bSpline_linearMap`: the corresponding linear functional on all functions,
   with its `Lᵖ` bound.
 * `TauCeti.exists_quasiInterpolant`: the quasi-interpolant and its local near-best estimate.
-* `Monotone.eLpNorm_sub_sum_mul_bSpline_le`: Lebesgue's lemma, `‖f - Q f‖_p ≤ (1 + C) ‖f - s‖_p`
-  for every spline `s`.
+* `Monotone.eLpNorm_sub_sum_mul_bSpline_le`: Lebesgue's lemma,
+  `‖f - Q f‖_{Lᵖ[t k, t n]} ≤ (1 + C) ‖f - s‖_{Lᵖ[t 0, t (n+k)]}` for every spline `s`.
 * `TauCeti.IsClamped.eLpNorm_sub_sum_mul_bSpline_le_mul_iInf`: for clamped knots, `Q f` is a
   near-best approximation of `f` from the spline space in `Lᵖ[t k, t n]`.
 
