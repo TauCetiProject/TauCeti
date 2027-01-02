@@ -47,9 +47,7 @@ private theorem sum_tmul_eq_zero_of_isTrivialRelation {X : C} {n : ℕ} {Y : Fin
   classical
   obtain ⟨m, Z, z, α, hy, hα⟩ := isTrivialRelation_def.mp h
   have hz (k : Fin m) : ∑ j, G.obj.map (α k j).op.op (x j) = 0 := by
-    have : Mono i.hom := (additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}).ι.map_mono i
-    apply (AddCommGrpCat.mono_iff_injective (i.hom.app (op (op (Z k))))).mp
-      ((NatTrans.mono_iff_mono_app i.hom).mp ‹Mono i.hom› _)
+    apply injective_hom_app_of_mono i (op (op (Z k)))
     rw [map_zero, map_sum]
     simp only [i.hom.naturality_apply]
     have hsum := congrArg Quiver.Hom.op (hα k)

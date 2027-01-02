@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.SingleObj
@@ -57,6 +58,22 @@ open Opposite
 namespace CategoryTheory.SingleObj
 
 variable (M : Type*) [Monoid M]
+
+/-- Arrows in the one-object category of a monoid are its elements. -/
+def arrowEquiv : Arrow (SingleObj M) ≃ M where
+  toFun α := α.hom
+  invFun m := Arrow.mk (X := SingleObj.star M) (Y := SingleObj.star M) m
+  left_inv α := by
+    cases α with | mk l r hom =>
+    cases l; cases r; rfl
+  right_inv _ := rfl
+
+@[simp] theorem arrowEquiv_apply (α : Arrow (SingleObj M)) :
+    arrowEquiv M α = (α.hom : M) := (rfl)
+
+@[simp] theorem arrowEquiv_symm_apply (m : M) :
+    (arrowEquiv M).symm m = Arrow.mk (X := SingleObj.star M) (Y := SingleObj.star M) m := (rfl)
+
 
 /-- The isomorphism of categories `SingleObj Mᵐᵒᵖ ≌ (SingleObj M)ᵒᵖ`: a morphism `op a` goes to
 `a.op`. -/

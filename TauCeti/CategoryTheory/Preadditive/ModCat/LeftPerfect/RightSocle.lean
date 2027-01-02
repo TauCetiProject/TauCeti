@@ -186,11 +186,7 @@ theorem isTNilpotent_jacobsonRadicalIdeal_of_forall_exists_simple
   refine LeftMorphismIdeal.isTNilpotent_iff_forall_exists_ne_zero_forall_map_eq_zero.2 fun N hN ↦ ?_
   obtain ⟨S, hS⟩ := h N hN
   obtain ⟨⟨⟨X⟩⟩, y, hy⟩ := (S : ModCat.{v} Cᵒᵖ).exists_ne_zero_of_not_isZero (Simple.not_isZero _)
-  -- The arrow of a subobject is injective at each object.
-  have hinj : Function.Injective (S.arrow.hom.app (op (op X))) :=
-    (AddCommGrpCat.mono_iff_injective _).1 <| Functor.map_mono
-      ((additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}).ι ⋙
-        (evaluation Cᵒᵖᵒᵖ AddCommGrpCat.{v}).obj (op (op X))) S.arrow
+  have hinj := ModCat.injective_hom_app_of_mono S.arrow (op (op X))
   refine ⟨X, S.arrow.hom.app _ y, fun h0 ↦ hy (hinj (by simpa using h0)), fun Y f hf ↦ ?_⟩
   -- `J(Cᵒᵖ)` kills the simple module `S`, and `f.op` lies in `J(Cᵒᵖ)`.
   have hS0 := (LeftMorphismIdeal.smul_eq_bot_iff _ _).1

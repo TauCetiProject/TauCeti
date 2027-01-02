@@ -23,6 +23,7 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lazard
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cyclic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
+import TauCeti.SetTheory.Cardinal.Aleph
 
 /-!
 # Global dimension bounds from cardinality
@@ -60,62 +61,6 @@ open CategoryTheory Limits Opposite Cardinal
 attribute [local instance] Abelian.hasFiniteBiproducts
 
 namespace TauCeti.ModCat
-
-section Smallness
-
-variable {C : Type u} [Category.{v} C]
-
-/-- A category with at most `ℵₙ` arrows (in `max u v`) has `v`-small arrow type. -/
-private theorem small_arrow_of_mk_arrow_le_aleph {n : ℕ}
-    (hC : #(Arrow C) ≤ Cardinal.aleph.{max u v} n) : Small.{v} (Arrow C) :=
-  Cardinal.small_of_lift_mk_le_lift (c := Cardinal.aleph.{v} n) (by
-    rw [Cardinal.lift_aleph, Ordinal.lift_natCast, Cardinal.lift_id'.{v, max u v}]
-    exact hC)
-
-/-- Each hom-set of a category with at most `ℵₙ` arrows has cardinality at most `ℵₙ` (in `v`). -/
-private theorem mk_hom_le_aleph {n : ℕ}
-    (hC : #(Arrow C) ≤ Cardinal.aleph.{max u v} n) (X Y : C) :
-    #(X ⟶ Y) ≤ Cardinal.aleph.{v} n := by
-  have hlift : Cardinal.lift.{max u v} #(X ⟶ Y) ≤
-      Cardinal.lift.{max u v} (Cardinal.aleph.{v} n) := by
-    rw [Cardinal.lift_aleph, Ordinal.lift_natCast]
-    have h := Cardinal.lift_mk_le_lift_mk_of_injective (Arrow.mk_injective X Y)
-    rw [Cardinal.lift_id'.{v, max u v}] at h
-    exact h.trans hC
-  exact Cardinal.lift_le.1 hlift
-
-/-- The `v`-shrunk object type of a category with at most `ℵₙ` arrows has cardinality at most
-`ℵₙ`. -/
-private theorem mk_shrink_obj_le_aleph {n : ℕ} [Small.{v} C]
-    (hC : #(Arrow C) ≤ Cardinal.aleph.{max u v} n) :
-    #(Shrink.{v} C) ≤ Cardinal.aleph.{v} n := by
-  have h : HasCardinalLT (Shrink.{v} C) (Order.succ (Cardinal.aleph.{v} n)) := by
-    rw [← hasCardinalLT_iff_of_equiv (equivShrink C)]
-    apply hasCardinalLT_of_hasCardinalLT_arrow
-    rw [HasCardinalLT, Cardinal.lift_succ, Order.lt_succ_iff, Cardinal.lift_aleph,
-      Ordinal.lift_natCast, Cardinal.lift_id'.{v, max u v}]
-    exact hC
-  rwa [hasCardinalLT_iff_cardinal_mk_lt, Order.lt_succ_iff] at h
-
-/-- The cardinality of a sigma type of size at most `ℵₙ` with fibres of size at most `ℵₙ` is at
-most `ℵₙ`. -/
-private lemma mk_sigma_le_aleph {n : ℕ} {α : Type v} {β : α → Type v}
-    (hα : #α ≤ Cardinal.aleph.{v} n) (hβ : ∀ i, #(β i) ≤ Cardinal.aleph.{v} n) :
-    #(Σ i, β i) ≤ Cardinal.aleph.{v} n := by
-  rw [Cardinal.mk_sigma]
-  exact (Cardinal.sum_le_mk_mul_iSup _).trans <|
-    Cardinal.mul_le_of_le (aleph0_le_aleph _) hα (ciSup_le' hβ)
-
-/-- The cardinality of a finite product of types of cardinality at most `ℵₙ` is at most `ℵₙ`. -/
-private lemma mk_pi_fin_le_aleph {n k : ℕ} {α : Fin k → Type v}
-    (hα : ∀ i, #(α i) ≤ Cardinal.aleph.{v} n) :
-    #(∀ i, α i) ≤ Cardinal.aleph.{v} n := by
-  rw [Cardinal.mk_pi]
-  refine (Cardinal.prod_le_prod _ (fun _ ↦ Cardinal.aleph.{v} n) hα).trans ?_
-  rw [Cardinal.prod_const, Cardinal.mk_fin, Cardinal.lift_natCast, Cardinal.lift_uzero]
-  exact Cardinal.power_nat_le (aleph0_le_aleph _)
-
-end Smallness
 
 section FiniteYonedaOver
 
@@ -234,7 +179,7 @@ theorem Flat.hasProjectiveDimensionLE_of_mk_le_aleph {n : ℕ}
     (hC : #(Arrow C) ≤ Cardinal.aleph.{max u v} n)
     (F : ModCat.{v} C) [F.Flat] (hF : ∀ X : C, #(F.obj.obj (op X)) ≤ Cardinal.aleph.{v} n) :
     HasProjectiveDimensionLE F (n + 1) := by
-  have := small_arrow_of_mk_arrow_le_aleph hC
+  have := small_of_mk_le_aleph.{v} hC
   have := small_of_small_arrow.{v} C
   have := essentiallySmall_of_small_arrow.{v} C
   have : IsFiltered (FiniteYonedaOverCat F) :=
@@ -252,15 +197,15 @@ theorem Flat.hasProjectiveDimensionLE_of_mk_le_aleph {n : ℕ}
       (projective_of_isFiniteFree p.toFiniteFreeOver.left.property)
   have hpd := IsGrothendieckAbelian.hasProjectiveDimensionLE_of_isColimit_of_mk_arrow_le_aleph
     n 0 hArrow G hc hproj
-  change HasProjectiveDimensionLE F (0 + n + 1) at hpd
-  rwa [zero_add] at hpd
+  -- Whiskering preserves the cocone point, which is the value of the extension at F.
+  have hpt : c₀.pt = F := rfl
+  rwa [Cocone.whisker_pt, hpt, zero_add] at hpd
 
-/-- A monomorphism in `ModCat C` is injective at every object. -/
-private theorem injective_app_of_mono {M N : ModCat.{v} C} (f : M ⟶ N) [Mono f] (Y : C) :
-    Function.Injective (f.hom.app (op Y)) := by
-  let E := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι ⋙ (evaluation _ _).obj (op Y)
-  have : Mono (E.map f) := E.map_mono f
-  exact (AddCommGrpCat.mono_iff_injective _).1 this
+private theorem mk_yoneda_eval_le_aleph {n : ℕ}
+    (hC : #(Arrow C) ≤ Cardinal.aleph.{max u v} n) (Y X : C) :
+    #(((yoneda C).obj X).obj.obj (op Y)) ≤ Cardinal.aleph.{v} n :=
+  -- Evaluation of the additive Yoneda module at Y is the additive group of maps Y ⟶ X.
+  mk_hom_le_aleph hC Y X
 
 open scoped DirectSum in
 /-- Bound the value cardinality of a coproduct of representables indexed by at most `ℵₙ` terms. -/
@@ -276,7 +221,8 @@ private theorem mk_coproduct_yoneda_eval_le_aleph {n : ℕ}
       AddCommGrpCat.of (⨁ i : α, E.obj ((yoneda C).obj (Z i))) :=
     hcol.coconePointUniqueUpToIso
       (AddCommGrpCat.directSumCofanIsColimit fun i : α ↦ E.obj ((yoneda C).obj (Z i)))
-  change #(E.obj (∐ fun i : α ↦ (yoneda C).obj (Z i))) ≤ Cardinal.aleph.{v} n
+  have heval (N : ModCat.{v} C) : N.obj.obj (op Y) = E.obj N := rfl
+  rw [heval]
   rw [Cardinal.mk_congr eG.addCommGroupIsoToAddEquiv.toEquiv]
   let g : List (Σ i : α, E.obj ((yoneda C).obj (Z i))) →
       ⨁ i : α, E.obj ((yoneda C).obj (Z i)) :=
@@ -291,7 +237,7 @@ private theorem mk_coproduct_yoneda_eval_le_aleph {n : ℕ}
       obtain ⟨lb, rfl⟩ := hb
       exact ⟨la ++ lb, by simp [g]⟩
   have hσ : #(Σ i : α, E.obj ((yoneda C).obj (Z i))) ≤ Cardinal.aleph.{v} n :=
-    mk_sigma_le_aleph hα fun i ↦ mk_hom_le_aleph hC Y (Z i)
+    mk_sigma_le_aleph hα fun i ↦ mk_yoneda_eval_le_aleph hC Y (Z i)
   refine (Cardinal.mk_le_of_surjective hg).trans ?_
   exact (Cardinal.mk_list_le_max _).trans (max_le (aleph0_le_aleph _) hσ)
 
@@ -303,7 +249,7 @@ private theorem exists_projective_epi_of_mk_le_aleph {n : ℕ}
     (M : ModCat.{v} C) (hM : ∀ X : C, #(M.obj.obj (op X)) ≤ Cardinal.aleph.{v} n) :
     ∃ (P : ModCat.{v} C) (π : P ⟶ M),
       Projective P ∧ Epi π ∧ ∀ Y : C, #(P.obj.obj (op Y)) ≤ Cardinal.aleph.{v} n := by
-  have := small_arrow_of_mk_arrow_le_aleph hC
+  have := small_of_mk_le_aleph.{v} hC
   have := small_of_small_arrow.{v} C
   let α : Type v := Σ X : Shrink.{v} C, M.obj.obj (op ((equivShrink.{v} C).symm X))
   have hα : #α ≤ Cardinal.aleph.{v} n :=
@@ -311,23 +257,14 @@ private theorem exists_projective_epi_of_mk_le_aleph {n : ℕ}
   let Z : α → C := fun p ↦ (equivShrink.{v} C).symm p.1
   let P : ModCat.{v} C := ∐ fun p : α ↦ (yoneda C).obj (Z p)
   let π : P ⟶ M := Sigma.desc fun p ↦ yonedaHomEquiv.symm p.2
-  have hsurj (Y : C) : Function.Surjective (π.hom.app (op Y)) := fun y ↦ by
-    let X : Shrink.{v} C := equivShrink.{v} C Y
-    have hY : (equivShrink.{v} C).symm X = Y := (equivShrink.{v} C).symm_apply_apply Y
-    let y' : M.obj.obj (op ((equivShrink.{v} C).symm X)) :=
-      (M.obj.map (eqToHom (congrArg op hY.symm))).hom y
-    refine ⟨(Sigma.ι (fun p : α ↦ (yoneda C).obj (Z p)) ⟨X, y'⟩).hom.app (op Y)
-      (eqToHom hY.symm), ?_⟩
-    change ((Sigma.ι (fun p : α ↦ (yoneda C).obj (Z p)) ⟨X, y'⟩ ≫ π).hom.app (op Y))
-      (eqToHom hY.symm) = y
-    rw [show (Sigma.ι (fun p : α ↦ (yoneda C).obj (Z p)) ⟨X, y'⟩ ≫ π) =
-        yonedaHomEquiv.symm y' from Sigma.ι_comp_desc _ _,
-      yonedaHomEquiv_symm_hom_app_apply]
-    simp [y']
   have : Epi π := by
-    have (X : Cᵒᵖ) : Epi (((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.map π).app X) :=
-      (AddCommGrpCat.epi_iff_surjective _).2 (hsurj X.unop)
-    exact (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_of_epi_map (NatTrans.epi_of_epi_app _)
+    refine (Submodule.range_eq_top_iff π).1 (top_unique (Submodule.le_def.2 ?_))
+    rintro ⟨Y⟩ y -
+    obtain ⟨X, rfl⟩ := (equivShrink.{v} C).symm.surjective Y
+    refine Submodule.range_yonedaHomEquiv_symm_le_iff.1 ?_
+    have h := Submodule.range_comp_le (Sigma.ι (fun p : α ↦ (yoneda C).obj (Z p)) ⟨X, y⟩) π
+    rwa [show Sigma.ι (fun p : α ↦ (yoneda C).obj (Z p)) ⟨X, y⟩ ≫ π =
+      yonedaHomEquiv.symm y from Sigma.ι_comp_desc _ _] at h
   exact ⟨P, π, Projective.of_isColimit_cofan (coproductIsCoproduct _), inferInstance,
     mk_coproduct_yoneda_eval_le_aleph hC hα Z⟩
 
@@ -346,18 +283,19 @@ theorem hasProjectiveDimensionLE_of_hasFlatDimensionLE_of_mk_le_aleph [Essential
     obtain ⟨P, π, hP_proj, hπ_epi, hP_card⟩ := exists_projective_epi_of_mk_le_aleph hC M hM
     have : P.Flat := inferInstance
     have hK_card (Y : C) : #((kernel π).obj.obj (op Y)) ≤ Cardinal.aleph.{v} n :=
-      (Cardinal.mk_le_of_injective (injective_app_of_mono (kernel.ι π) Y)).trans (hP_card Y)
+      (Cardinal.mk_le_of_injective (injective_hom_app_of_mono (kernel.ι π) (op Y))).trans
+        (hP_card Y)
     have hS : (ShortComplex.mk (kernel.ι π) π (kernel.condition π)).ShortExact :=
       { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel π) }
     have : (kernel π).HasFlatDimensionLE d :=
       (hS.hasFlatDimensionLT_X₃_iff d).1 inferInstance
     have hK_pd : HasProjectiveDimensionLE (kernel π) (d + n + 1) :=
       ih (kernel π) hK_card
-    have hP_lt : HasProjectiveDimensionLT P (d + n + 3) :=
-      hasProjectiveDimensionLT_of_ge P 1 (d + n + 3) (by omega)
-    have hM_pd : HasProjectiveDimensionLT M (d + n + 2 + 1) :=
-      hS.hasProjectiveDimensionLT_X₃ (d + n + 2) hK_pd hP_lt
-    exact hasProjectiveDimensionLT_of_ge M (d + n + 2 + 1) (d + 1 + n + 1 + 1) (by omega)
+    have hP_lt : HasProjectiveDimensionLT P (d + n + 1 + 1 + 1) :=
+      hasProjectiveDimensionLT_of_ge P 1 (d + n + 1 + 1 + 1) (by omega)
+    have hM_pd : HasProjectiveDimensionLT M (d + n + 1 + 1 + 1) :=
+      hS.hasProjectiveDimensionLT_X₃ (d + n + 1 + 1) hK_pd hP_lt
+    exact hasProjectiveDimensionLT_of_ge M (d + n + 1 + 1 + 1) (d + 1 + n + 1 + 1) (by omega)
 
 /-- **Osofsky's bound comparing global and weak global dimension.** If a preadditive category `C`
 has at most `ℵₙ` arrows, then `gldim (ModCat C) ≤ wgldim C + (n + 1)`. -/
@@ -384,7 +322,7 @@ theorem globalDimension_le_weakGlobalDimension_add_of_mk_arrow_le_aleph
         (weakGlobalDimension_le_iff_hasFlatDimensionLE C d).1 hw.le _
       have hcard (Y : C) : #((cokernel I.arrow).obj.obj (op Y)) ≤ Cardinal.aleph.{v} n :=
         (Cardinal.mk_le_of_surjective (surjective_hom_app_of_epi (cokernel.π I.arrow) (op Y))).trans
-          (mk_hom_le_aleph hC Y X)
+          (mk_yoneda_eval_le_aleph hC Y X)
       exact hasProjectiveDimensionLE_of_hasFlatDimensionLE_of_mk_le_aleph hC _ hcard
 
 /-- **Osofsky's bound comparing left and right global dimension.** If a preadditive category `C`
@@ -393,7 +331,7 @@ theorem globalDimension_le_globalDimension_op_add_of_mk_arrow_le_aleph {n : ℕ}
     (hC : #(Arrow C) ≤ Cardinal.aleph.{max u v} n) :
     Abelian.globalDimension (ModCat.{v} C) ≤
       Abelian.globalDimension (ModCat.{v} Cᵒᵖ) + (n + 1 : ℕ) := by
-  have := small_arrow_of_mk_arrow_le_aleph hC
+  have := small_of_mk_le_aleph.{v} hC
   have := essentiallySmall_of_small_arrow.{v} C
   refine (globalDimension_le_weakGlobalDimension_add_of_mk_arrow_le_aleph hC).trans ?_
   rw [← weakGlobalDimension_op]

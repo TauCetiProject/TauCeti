@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
@@ -151,3 +152,29 @@ theorem mk₀_comp_coproductAddEquiv_symm (hc : IsColimit c) (Y : C) (n : ℕ)
   congrFun ((coproductAddEquiv hc Y n).apply_symm_apply e) i
 
 end CategoryTheory.Abelian.Ext
+
+namespace CategoryTheory
+
+variable {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
+
+/-- In an abelian category with enough injectives, the point of a colimit cofan of objects of
+projective dimension `< n` has projective dimension `< n`. -/
+lemma hasProjectiveDimensionLT_of_isColimit_cofan_of_enoughInjectives
+    [EnoughInjectives 𝒜] {ι : Type*} {X : ι → 𝒜} {c : Cofan X} (hc : IsColimit c)
+    (n : ℕ) (h : ∀ i, HasProjectiveDimensionLT (X i) n) : HasProjectiveDimensionLT c.pt n := by
+  let := HasExt.standard 𝒜
+  refine (hasProjectiveDimensionLT_iff c.pt n).2 fun k hk Y e ↦ ?_
+  refine (Abelian.Ext.coproductAddEquiv hc Y k).injective (funext fun i ↦ ?_)
+  have := h i
+  exact (Abelian.Ext.eq_zero_of_hasProjectiveDimensionLT _ n hk).trans
+    (Abelian.Ext.eq_zero_of_hasProjectiveDimensionLT _ n hk).symm
+
+/-- Coproducts preserve a uniform strict projective dimension bound in an abelian category
+with enough injectives. -/
+theorem hasProjectiveDimensionLT_coproduct_of_enoughInjectives
+    [EnoughInjectives 𝒜] {ι : Type*} (X : ι → 𝒜) [HasCoproduct X]
+    (n : ℕ) (h : ∀ i, HasProjectiveDimensionLT (X i) n) :
+    HasProjectiveDimensionLT (∐ X) n :=
+  hasProjectiveDimensionLT_of_isColimit_cofan_of_enoughInjectives (coproductIsCoproduct X) n h
+
+end CategoryTheory

@@ -13,12 +13,14 @@ import Mathlib.SetTheory.Ordinal.Univ
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cardinality
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
+import TauCeti.CategoryTheory.SingleObj
+import TauCeti.SetTheory.Cardinal.Aleph
 
 /-!
 # Global dimension bounds from the cardinality of a ring
 
-Let `A` be a ring of cardinality at most `ℵₙ` (in any module universe `v`). Since `n` is finite,
-`#A ≤ ℵₙ` already implies `Small.{v} A`. Applying the categorical cardinality bounds for
+Let `A : Type u` be a ring of cardinality at most `ℵₙ`, and let `v` be any universe for its modules.
+Since `n` is finite, `#A ≤ ℵₙ` already implies `Small.{v} A`. Applying the categorical bounds for
 `ModCat (SingleObj Aᵐᵒᵖ)`
 (`TauCeti.ModCat.globalDimension_le_weakGlobalDimension_add_of_mk_arrow_le_aleph`) to a `v`-small
 copy of `A` yields Osofsky's cardinality estimate:
@@ -32,17 +34,19 @@ copy of `A` yields Osofsky's cardinality estimate:
   `globalDimension Aᵐᵒᵖ ≤ globalDimension A + (n + 1)`.
 
 For countable rings (`n = 0`), the left and right global dimensions differ by at most `1`.
-Over a ring of cardinality `ℵₙ`, the bounds are sharp: Pierce's free Boolean ring on `ℵₙ`
+Sharpness is known from the literature and is not proved here. Pierce's free Boolean ring on `ℵₙ`
 generators has weak global dimension `0` and global dimension `n + 1`, and Jategaonkar's principal
 left ideal domains of cardinality `ℵₙ` have left global dimension `1` and right global dimension
-`n + 2`.
+`n + 2` (Theorem 4.10).
 
 ## References
 
 * B. L. Osofsky, *Upper bounds on homological dimensions*, Nagoya Math. J. 32 (1968), 315–322,
   Corollary 1.6, p. 320, and Theorem 2.3, pp. 320–321.
 * A. V. Jategaonkar, *A counter-example in ring theory and homological algebra*, J. Algebra 12
-  (1969), 418–440, Theorem 4.8, p. 438.
+  (1969), 418–440, Theorems 4.8 and 4.10, pp. 438–439.
+* R. S. Pierce, *The global dimension of Boolean rings*, J. Algebra 7 (1967), 91–99,
+  Corollary 5.2, p. 97.
 -/
 
 public section
@@ -53,29 +57,6 @@ open CategoryTheory Cardinal MulOpposite
 
 namespace TauCeti
 
-/-- For a ring `S`, the arrows of `SingleObj Sᵐᵒᵖ` are in bijection with `S`. -/
-private def arrowSingleObjEquiv (S : Type v) [Ring S] : Arrow (SingleObj Sᵐᵒᵖ) ≃ S where
-  toFun α := MulOpposite.unop (α.hom : Sᵐᵒᵖ)
-  invFun s := Arrow.mk (X := SingleObj.star Sᵐᵒᵖ) (Y := SingleObj.star Sᵐᵒᵖ) (op s)
-  left_inv α := by
-    cases α with | mk l r hom =>
-    cases l; cases r; rfl
-  right_inv _ := rfl
-
-/-- Any type of cardinality at most `ℵₙ` (for finite `n`) is `v`-small in every universe `v`. -/
-private theorem small_of_mk_le_aleph {α : Type u} {n : ℕ}
-    (hα : #α ≤ Cardinal.aleph.{u} n) : Small.{v} α :=
-  Cardinal.small_of_lift_mk_le_lift (c := Cardinal.aleph.{v} n) (by
-    simpa only [Cardinal.lift_aleph, Ordinal.lift_natCast] using Cardinal.lift_le.{v}.2 hα)
-
-/-- If `A` is small in `v` and `#A ≤ ℵₙ`, then the shrunk copy `Shrink.{v} A` has cardinality at
-most `ℵₙ` (in `v`). -/
-private theorem mk_shrink_le_aleph (A : Type u) [Small.{v} A] {n : ℕ}
-    (hA : #A ≤ Cardinal.aleph.{u} n) :
-    #(Shrink.{v} A) ≤ Cardinal.aleph.{v} n := by
-  rw [← Cardinal.lift_le.{u}, Cardinal.lift_mk_shrink']
-  simpa only [Cardinal.lift_aleph, Ordinal.lift_natCast] using Cardinal.lift_le.{v}.2 hA
-
 /-- **Osofsky's bound comparing global and weak global dimension of a ring.** If `#A ≤ ℵₙ`, then
 `globalDimension A ≤ weakGlobalDimension A + (n + 1)`. -/
 theorem globalDimension_le_weakGlobalDimension_add_of_mk_le_aleph (A : Type u) [Ring A]
@@ -85,7 +66,7 @@ theorem globalDimension_le_weakGlobalDimension_add_of_mk_le_aleph (A : Type u) [
   let eM : ModuleCat.{v} A ≌ ModuleCat.{v} S :=
     ModuleCat.restrictScalarsEquivalenceOfRingEquiv (Shrink.ringEquiv.{v} A)
   have hArrow : #(Arrow (SingleObj Sᵐᵒᵖ)) ≤ Cardinal.aleph.{v} n := by
-    rw [Cardinal.mk_congr (arrowSingleObjEquiv S)]
+    rw [Cardinal.mk_congr ((SingleObj.arrowEquiv Sᵐᵒᵖ).trans MulOpposite.opEquiv.symm)]
     exact mk_shrink_le_aleph A hA
   have hgd : globalDimension.{v} A = Abelian.globalDimension (ModCat.{v} (SingleObj Sᵐᵒᵖ)) :=
     eM.globalDimension_eq.trans (globalDimension_moduleCat_eq_singleObj S)

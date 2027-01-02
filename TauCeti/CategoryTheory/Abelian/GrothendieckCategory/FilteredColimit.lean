@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.SetTheory.Cardinal.Aleph
-public import TauCeti.CategoryTheory.Preadditive.Telescope
+public import TauCeti.CategoryTheory.Abelian.Telescope
 
 import Mathlib.Algebra.Homology.ImageToKernel
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
@@ -16,7 +16,6 @@ import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 import Mathlib.CategoryTheory.Category.GaloisConnection
 import Mathlib.CategoryTheory.Comma.CardinalArrow
 import Mathlib.CategoryTheory.Filtered.Final
-import Mathlib.CategoryTheory.Functor.OfSequence
 import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -69,114 +68,19 @@ open CategoryTheory Limits Opposite Cardinal
 
 namespace CategoryTheory
 
-/-! ### Sequential telescopes under exact sequential colimits -/
-
-section SequentialTelescope
-
-variable {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
-  [HasColimitsOfShape (Discrete ℕ) 𝒜]
-
-/-- The telescope map of a sequential diagram is a monomorphism when sequential colimits are
-exact: a morphism that it kills has zero components on every finite subcoproduct. -/
-private theorem mono_telescopeMap [HasColimitsOfShape ℕ 𝒜] [HasExactColimitsOfShape ℕ 𝒜]
-    (D : ℕ ⥤ 𝒜) : Mono D.telescopeMap := by
-  classical
-  have : HasColimitsOfShape (Finset (Discrete ℕ)) 𝒜 :=
-    Functor.Final.hasColimitsOfShape_of_final (IsFiltered.sequentialFunctor (Finset (Discrete ℕ)))
-  have := hasExactColimitsOfShape_of_final 𝒜 (IsFiltered.sequentialFunctor (Finset (Discrete ℕ)))
-  refine Preadditive.mono_of_cancel_zero _ fun {P} g hg ↦ ?_
-  rw [← Category.comp_id g]
-  refine (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone
-    D.obj).comp_eq_zero_of_comp_eq_zero D.telescopeMap (𝟙 _) (fun S {W} t ht ↦ ?_) g hg
-  let i : (∐ fun s : S ↦ D.obj s.val.as) ⟶ ∐ D.obj := Sigma.desc fun s ↦ Sigma.ι D.obj s.val.as
-  change W ⟶ ∐ fun s : S ↦ D.obj s.val.as at t
-  change t ≫ i ≫ D.telescopeMap = 0 at ht
-  have hπ (j : ℕ) : (t ≫ i) ≫ Sigma.π D.obj j = 0 :=
-    Functor.comp_π_eq_zero_of_comp_telescopeMap fun k _ ↦ by
-      rw [Category.assoc, reassoc_of% ht, zero_comp]
-  have hi : i ≫ ∑ j ∈ S.image Discrete.as, Sigma.π D.obj j ≫ Sigma.ι D.obj j = i :=
-    Sigma.hom_ext _ _ fun s ↦ by
-      rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
-      exact Sigma.ι_comp_sum_π_comp_ι D.obj (Finset.mem_image_of_mem Discrete.as s.property)
-  change t ≫ i ≫ 𝟙 _ = 0
-  rw [Category.comp_id, ← hi, ← Category.assoc, Preadditive.comp_sum]
-  exact Finset.sum_eq_zero fun j _ ↦ by rw [← Category.assoc, hπ, zero_comp]
-
-/-- The telescope short complex of a colimit cocone over a sequential diagram is short exact
-whenever sequential colimits are exact. -/
-theorem Functor.shortExact_telescopeShortComplex_of_exact [HasColimitsOfShape ℕ 𝒜]
-    [HasExactColimitsOfShape ℕ 𝒜] (D : ℕ ⥤ 𝒜) {c : Cocone D} (hc : IsColimit c) :
-    (D.telescopeShortComplex c).ShortExact := by
-  have : Mono (D.telescopeShortComplex c).f := by
-    rw [D.telescopeShortComplex_f c]
-    have := mono_telescopeMap D
-    infer_instance
-  let p : ∐ D.obj ⟶ c.pt := Sigma.desc fun i ↦ c.ι.app i
-  have hp : D.telescopeMap ≫ p = 0 := Sigma.hom_ext _ _ fun i ↦ by
-    simp [p, Preadditive.sub_comp]
-  have hcp : IsColimit (CokernelCofork.ofπ p hp) :=
-    CokernelCofork.IsColimit.ofπ _ hp
-      (fun {Z} q hq ↦
-        hc.desc ⟨Z, NatTrans.ofSequence (fun i ↦ Sigma.ι D.obj i ≫ q) fun i ↦ by
-          simpa using D.map_comp_ι_comp_of_telescopeMap_comp_eq_zero hq i.le_succ⟩)
-      (fun {Z} q hq ↦ Sigma.hom_ext _ _ fun i ↦ by simp [p, hc.fac])
-      (fun {Z} q hq m hm ↦ hc.hom_ext fun i ↦ by
-        have hi := Sigma.ι D.obj i ≫= hm
-        simpa [p] using hi)
-  have hdesc_g : (D.telescopeShortComplex c).g =
-      eqToHom (D.telescopeShortComplex_X₂ c) ≫ p ≫ eqToHom (D.telescopeShortComplex_X₃ c).symm :=
-    D.telescopeShortComplex_g c
-  have hg : IsColimit (CokernelCofork.ofπ (D.telescopeShortComplex c).g
-      (D.telescopeShortComplex c).zero) :=
-    IsCokernel.ofIso _ hcp _ (eqToIso (D.telescopeShortComplex_X₁ c).symm)
-      (eqToIso (D.telescopeShortComplex_X₂ c).symm) (eqToIso (D.telescopeShortComplex_X₃ c).symm)
-      (by simp [D.telescopeShortComplex_f c]) (by simp [hdesc_g])
-  have : Epi (D.telescopeShortComplex c).g :=
-    have : Epi p := epi_of_isColimit_cofork hcp
-    by rw [hdesc_g]; infer_instance
-  exact { exact := ShortComplex.exact_of_g_is_cokernel _ hg }
-
-omit [HasColimitsOfShape (Discrete ℕ) 𝒜] in
-/-- In an abelian category with enough injectives, the point of a colimit cofan of objects of
-projective dimension `< n` has projective dimension `< n`. -/
-private lemma hasProjectiveDimensionLT_of_isColimit_cofan_of_enoughInjectives
-    [EnoughInjectives 𝒜] {ι : Type*} {X : ι → 𝒜} {c : Cofan X} (hc : IsColimit c)
-    (n : ℕ) (h : ∀ i, HasProjectiveDimensionLT (X i) n) : HasProjectiveDimensionLT c.pt n := by
-  let := HasExt.standard 𝒜
-  refine (hasProjectiveDimensionLT_iff c.pt n).2 fun k hk Y e ↦ ?_
-  refine (Abelian.Ext.coproductAddEquiv hc Y k).injective (funext fun i ↦ ?_)
-  have := h i
-  exact (Abelian.Ext.eq_zero_of_hasProjectiveDimensionLT _ n hk).trans
-    (Abelian.Ext.eq_zero_of_hasProjectiveDimensionLT _ n hk).symm
-
-/-- If sequential colimits are exact in an abelian category with enough injectives, then the
-colimit of a sequential diagram of objects of projective dimension `< n` has projective dimension
-`< n + 1`. -/
-theorem hasProjectiveDimensionLT_succ_of_isColimit_nat [EnoughInjectives 𝒜]
-    [HasColimitsOfShape ℕ 𝒜] [HasExactColimitsOfShape ℕ 𝒜] (D : ℕ ⥤ 𝒜) {c : Cocone D}
-    (hc : IsColimit c) (n : ℕ) (h : ∀ i, HasProjectiveDimensionLT (D.obj i) n) :
-    HasProjectiveDimensionLT c.pt (n + 1) := by
-  have hS := D.shortExact_telescopeShortComplex_of_exact hc
-  have hcop : HasProjectiveDimensionLT (∐ D.obj) n :=
-    hasProjectiveDimensionLT_of_isColimit_cofan_of_enoughInjectives (coproductIsCoproduct D.obj) n h
-  rw [← D.telescopeShortComplex_X₃ c]
-  exact hS.hasProjectiveDimensionLT_X₃ n
-    (D.telescopeShortComplex_X₁ c ▸ hcop)
-    (D.telescopeShortComplex_X₂ c ▸ hasProjectiveDimensionLT_of_ge (∐ D.obj) n (n + 1) n.le_succ)
-
-end SequentialTelescope
-
 /-! ### Canonical colimit presentations and Osofsky's bound -/
 
 namespace IsGrothendieckAbelian
 
 variable {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜] [IsGrothendieckAbelian.{w} 𝒜]
 
-private theorem hasColimitsOfShape_nat : HasColimitsOfShape ℕ 𝒜 :=
+/-- A Grothendieck abelian category admits sequential colimits in universe zero. -/
+theorem hasColimitsOfShape_nat : HasColimitsOfShape ℕ 𝒜 :=
   have : HasFilteredColimitsOfSize.{0, 0} 𝒜 := hasFilteredColimitsOfSize_shrink.{0, 0, w, w}
   inferInstance
 
-private theorem hasExactColimitsOfShape_nat :
+/-- Sequential colimits in a Grothendieck abelian category are exact. -/
+theorem hasExactColimitsOfShape_nat :
     haveI : HasColimitsOfShape ℕ 𝒜 := hasColimitsOfShape_nat
     HasExactColimitsOfShape ℕ 𝒜 :=
   have : HasFilteredColimitsOfSize.{0, 0} 𝒜 := hasFilteredColimitsOfSize_shrink.{0, 0, w, w}
@@ -207,6 +111,33 @@ private lemma relSubobject_empty : relSubobject F ∅ = ⊥ := by
 private lemma relSubobject_iUnion {ι : Sort*} (S : ι → Set (Arrow Jᵒᵖ)) :
     relSubobject F (⋃ i, S i) = ⨆ i, relSubobject F (S i) := by
   simp only [relSubobject, iSup_subtype'' _ fun α ↦ imageSubobject (rel F α), iSup_iUnion]
+
+private noncomputable def stageSubobject (S : Set (Arrow Jᵒᵖ)) :
+    Subobject (relSubobject F Set.univ : 𝒜) :=
+  (Subobject.subobjectOrderIso _).symm
+    ⟨relSubobject F S, relSubobject_mono F (Set.subset_univ _)⟩
+
+private lemma stageSubobject_mono : Monotone (stageSubobject F) := fun _ _ h ↦
+  (Subobject.subobjectOrderIso (relSubobject F Set.univ)).symm.monotone
+    (Subtype.mk_le_mk.2 (relSubobject_mono F h))
+
+private lemma stageSubobject_iUnion {ι : Sort*} (S : ι → Set (Arrow Jᵒᵖ)) :
+    stageSubobject F (⋃ i, S i) = ⨆ i, stageSubobject F (S i) := by
+  apply (Subobject.subobjectOrderIso (relSubobject F Set.univ)).injective
+  refine Subtype.ext ?_
+  simp only [stageSubobject, OrderIso.map_iSup, OrderIso.apply_symm_apply, Set.Iic.coe_iSup,
+    relSubobject_iUnion]
+
+private lemma stageSubobject_univ : stageSubobject F Set.univ = ⊤ := by
+  apply (Subobject.subobjectOrderIso (relSubobject F Set.univ)).injective
+  refine Subtype.ext ?_
+  simp only [stageSubobject, OrderIso.apply_symm_apply, map_top, Set.Iic.coe_top]
+
+private noncomputable def stageSubobjectIso (S : Set (Arrow Jᵒᵖ)) :
+    (stageSubobject F S : 𝒜) ≅ (relSubobject F S : 𝒜) :=
+  -- The inverse order isomorphism represents this stage by its inclusion into all relations.
+  Subobject.underlyingIso (Subobject.ofLE (relSubobject F S) (relSubobject F Set.univ)
+    (relSubobject_mono F (Set.subset_univ _)))
 
 /-- The canonical presentation `∐ F.obj ⧸ relSubobject F univ ≅ colimit F`. -/
 private noncomputable def cokernelRelSubobjectUnivIso :
@@ -247,6 +178,14 @@ private abbrev stageIncl [IsFiltered J] (S : Set (Arrow Jᵒᵖ)) :
     (S.CofilteredArrowClosureCat)ᵒᵖ ⥤ J :=
   S.cofilteredArrowClosureι.leftOp
 
+private lemma rel_comp_sigmaMap' [IsFiltered J] (S : Set (Arrow Jᵒᵖ))
+    (β : Arrow ((S.CofilteredArrowClosureCat)ᵒᵖ)ᵒᵖ) :
+    rel (stageIncl S ⋙ F) β ≫
+      Sigma.map' (fun X : (S.CofilteredArrowClosureCat)ᵒᵖ ↦ (stageIncl S).obj X)
+        (fun X ↦ 𝟙 (F.obj ((stageIncl S).obj X))) =
+      rel F (Arrow.mk (S.cofilteredArrowClosureι.map β.hom.unop.unop)) := by
+  simp [rel, stageIncl, Preadditive.sub_comp]
+
 /-- Mapping `relSubobject (stageIncl S ⋙ F) univ` along the coproduct inclusion recovers
 `relSubobject F S` when `S` is closed under the cofiltered arrow operations. -/
 private lemma map_relSubobject_univ [IsFiltered J] {S : Set (Arrow Jᵒᵖ)}
@@ -262,12 +201,7 @@ private lemma map_relSubobject_univ [IsFiltered J] {S : Set (Arrow Jᵒᵖ)}
   · refine iSup_le fun β ↦ ?_
     have hβ : Arrow.mk (S.cofilteredArrowClosureι.map β.val.hom.unop.unop) ∈ S :=
       Set.mem_of_mem_of_subset (Set.arrow_mk_map_cofilteredArrowClosureι_mem _) hS.subset
-    have hrel : rel (stageIncl S ⋙ F) β.val ≫
-        Sigma.map' (fun X : (S.CofilteredArrowClosureCat)ᵒᵖ ↦ (stageIncl S).obj X)
-          (fun X ↦ 𝟙 (F.obj ((stageIncl S).obj X))) =
-        rel F (Arrow.mk (S.cofilteredArrowClosureι.map β.val.hom.unop.unop)) := by
-      simp [rel, stageIncl, Preadditive.sub_comp]
-    rw [hrel]
+    rw [rel_comp_sigmaMap']
     exact le_iSup (fun α : S ↦ imageSubobject (rel F α.val)) ⟨_, hβ⟩
   · refine iSup_le fun α ↦ ?_
     have hα : α.val ∈ S.cofilteredArrowClosure := hS.symm ▸ α.property
@@ -279,16 +213,11 @@ private lemma map_relSubobject_univ [IsFiltered J] {S : Set (Arrow Jᵒᵖ)}
       ((Arrow.mk_eq α.val).symm ▸ hα)
     let β : Arrow ((S.CofilteredArrowClosureCat)ᵒᵖ)ᵒᵖ :=
       Arrow.mk (X := op (op X)) (Y := op (op Y)) fα.op.op
-    have hrel : rel (stageIncl S ⋙ F) β ≫
-        Sigma.map' (fun X : (S.CofilteredArrowClosureCat)ᵒᵖ ↦ (stageIncl S).obj X)
-          (fun X ↦ 𝟙 (F.obj ((stageIncl S).obj X))) =
-        rel F α.val := by
-      simp [rel, stageIncl, β, fα, X, Y, Preadditive.sub_comp]
     have hle := le_iSup (fun γ : (Set.univ : Set (Arrow ((S.CofilteredArrowClosureCat)ᵒᵖ)ᵒᵖ)) ↦
       imageSubobject (rel (stageIncl S ⋙ F) γ.val ≫
         Sigma.map' (fun X : (S.CofilteredArrowClosureCat)ᵒᵖ ↦ (stageIncl S).obj X)
           (fun X ↦ 𝟙 (F.obj ((stageIncl S).obj X))))) ⟨β, Set.mem_univ β⟩
-    rw [hrel] at hle
+    rw [rel_comp_sigmaMap'] at hle
     exact hle
 
 /-- A short exact sequence realizing `relSubobject F S` as the kernel of the presentation of the
@@ -375,17 +304,11 @@ private theorem hasProjectiveDimensionLE_stageQuotient
       (_ : ∀ j, HasProjectiveDimensionLE (F'.obj j) d),
       HasProjectiveDimensionLE (colimit F') (d + n + 1))
     (a : ι) :
-    let R := relSubobject F Set.univ
-    let A (x : ι) : Subobject (R : 𝒜) :=
-      (Subobject.subobjectOrderIso R).symm
-        ⟨relSubobject F (E x), relSubobject_mono F (Set.subset_univ _)⟩
-    have hA_mono : Monotone A := fun _ _ h ↦
-      (Subobject.subobjectOrderIso R).symm.monotone
-        (Subtype.mk_le_mk.2 (relSubobject_mono F (hE_mono h)))
     HasProjectiveDimensionLE
-      (cokernel (Subobject.ofLE (⨆ (b) (_ : b < a), A b) (A a)
-        (iSup₂_le fun _ hb ↦ hA_mono hb.le))) (d + n + 1) := by
-  intro R A hA_mono
+      (cokernel (Subobject.ofLE (⨆ (b) (_ : b < a), stageSubobject F (E b))
+        (stageSubobject F (E a))
+        (iSup₂_le fun _ hb ↦ stageSubobject_mono F (hE_mono hb.le)))) (d + n + 1) := by
+  let A := fun x ↦ stageSubobject F (E x)
   let Ua := ⋃ (b) (_ : b < a), E b
   have hEa_pd : HasProjectiveDimensionLE (relSubobject F (E a) : 𝒜) (d + n) :=
     hasProjectiveDimensionLE_relSubobject_of_closed F hF ih (hE_closed a) (hE_card a)
@@ -393,26 +316,16 @@ private theorem hasProjectiveDimensionLE_stageQuotient
     hasProjectiveDimensionLE_relSubobject_of_closed F hF ih (hU_closed a)
       ((Cardinal.mk_le_mk_of_subset (Set.iUnion₂_subset fun _ hb ↦ hE_mono hb.le)).trans
         (hE_card a))
-  have eAa : ((A a) : 𝒜) ≅ (relSubobject F (E a) : 𝒜) :=
-    Subobject.underlyingIso (Subobject.ofLE (relSubobject F (E a)) R _)
+  let eAa := stageSubobjectIso F (E a)
   let B := ⨆ (b) (_ : b < a), A b
-  have hsup_eq : (Subobject.subobjectOrderIso R B : Subobject (∐ F.obj)) = relSubobject F Ua := by
-    simp only [B, OrderIso.map_iSup, A, OrderIso.apply_symm_apply, Set.Iic.coe_biSup]
-    simp only [Ua, relSubobject_iUnion]
-  have eUa : (B : 𝒜) ≅ (relSubobject F Ua : 𝒜) :=
-    Subobject.isoOfEq B (Subobject.mk (Subobject.ofLE
-        (Subobject.subobjectOrderIso R B).val R (Subobject.subobjectOrderIso R B).property))
-        ((Subobject.subobjectOrderIso R).symm_apply_apply B).symm ≪≫
-      Subobject.underlyingIso
-        (Subobject.ofLE (Subobject.subobjectOrderIso R B).val R
-          (Subobject.subobjectOrderIso R B).property) ≪≫
-      Subobject.isoOfEq _ _ hsup_eq
+  have hB : stageSubobject F Ua = B := by simp only [Ua, stageSubobject_iUnion, B, A]
+  let eUa := Subobject.isoOfEq _ _ hB.symm ≪≫ stageSubobjectIso F Ua
   have h1 : HasProjectiveDimensionLT (B : 𝒜) (d + n + 1) :=
     hasProjectiveDimensionLT_of_iso eUa.symm (d + n + 1)
-  have hEa_lt : HasProjectiveDimensionLT (relSubobject F (E a) : 𝒜) (d + n + 2) :=
-    hasProjectiveDimensionLT_of_ge _ (d + n + 1) (d + n + 2) (by omega)
-  have h2 : HasProjectiveDimensionLT ((A a) : 𝒜) (d + n + 2) :=
-    hasProjectiveDimensionLT_of_iso eAa.symm (d + n + 2)
+  have hEa_lt : HasProjectiveDimensionLT (relSubobject F (E a) : 𝒜) (d + n + 1 + 1) :=
+    hasProjectiveDimensionLT_of_ge _ (d + n + 1) (d + n + 1 + 1) (by omega)
+  have h2 : HasProjectiveDimensionLT ((A a) : 𝒜) (d + n + 1 + 1) :=
+    hasProjectiveDimensionLT_of_iso eAa.symm (d + n + 1 + 1)
   exact (TauCeti.cokernelSequence_shortExact _).hasProjectiveDimensionLT_X₃ (d + n + 1) h1 h2
 
 /-- Cover the arrows of `Jᵒᵖ` by a well-ordered chain of closed sets of size at most `ℵₙ`,
@@ -453,11 +366,11 @@ private theorem exists_closed_cover_of_mk_arrow_le_aleph
       (TauCeti.Cofiltered.ordinalAssembly e b.val).cofilteredArrowClosure := by
     ext x; simp [E]
   rw [hUeq]
-  exact Set.cofilteredArrowClosure_iUnion_eq_iUnion fun i j ↦
+  exact Set.cofilteredArrowClosure_iUnion_cofilteredArrowClosure fun i j ↦
     ⟨⟨max i.val j.val, Set.mem_Iio.2 (max_lt i.property j.property)⟩,
       hE_mono (le_max_left _ _), hE_mono (le_max_right _ _)⟩
 
-/-- Induction step for Osofsky's theorem when `ℵₙ < #(Arrow J) ≤ ℵₙ₊₁`. -/
+/-- Induction step for Osofsky's theorem when `#(Arrow J) ≤ ℵₙ₊₁`. -/
 private theorem hasProjectiveDimensionLE_colimit_of_succ
     {J : Type w} [SmallCategory J] [IsFiltered J]
     {n d : ℕ} (hJ : #(Arrow J) ≤ Cardinal.aleph.{w} (n + 1))
@@ -470,31 +383,22 @@ private theorem hasProjectiveDimensionLE_colimit_of_succ
   obtain ⟨E, hE_mono, hE_closed, hE_union, hE_card, hU_closed⟩ :=
     exists_closed_cover_of_mk_arrow_le_aleph hJ
   let R := relSubobject F Set.univ
-  let A (a : (#(Arrow J)).ord.ToType) : Subobject (R : 𝒜) :=
-    (Subobject.subobjectOrderIso R).symm
-      ⟨relSubobject F (E a), relSubobject_mono F (Set.subset_univ _)⟩
-  have hA_mono : Monotone A := fun _ _ h ↦
-    (Subobject.subobjectOrderIso R).symm.monotone
-      (Subtype.mk_le_mk.2 (relSubobject_mono F (hE_mono h)))
+  let A := fun x ↦ stageSubobject F (E x)
+  have hA_mono : Monotone A := (stageSubobject_mono F).comp hE_mono
   have hA_top : ⨆ a, A a = ⊤ := by
-    apply (Subobject.subobjectOrderIso R).injective
-    rw [map_top]
-    refine Subtype.ext ?_
-    rw [show ((Subobject.subobjectOrderIso R) (⨆ a, A a) : Subobject (∐ F.obj)) =
-        ⨆ a, relSubobject F (E a) by rw [OrderIso.map_iSup, Set.Iic.coe_iSup]; simp [A],
-      ← relSubobject_iUnion, hE_union]
-    rfl
+    unfold A
+    rw [← stageSubobject_iUnion, hE_union, stageSubobject_univ]
   have hR_pd : HasProjectiveDimensionLE (R : 𝒜) (d + n + 1) :=
     hasProjectiveDimensionLE_of_iSup_eq_top A hA_mono hA_top fun a ↦
       hasProjectiveDimensionLE_stageQuotient F E hE_mono hE_closed hE_card hU_closed hF ih a
-  have hcop : HasProjectiveDimensionLT (∐ F.obj) (d + (n + 1) + 2) :=
+  have hcop : HasProjectiveDimensionLT (∐ F.obj) (d + (n + 1) + 1 + 1) :=
     hasProjectiveDimensionLT_of_isColimit_cofan_of_enoughInjectives (coproductIsCoproduct F.obj)
-      (d + (n + 1) + 2) fun j ↦
-        hasProjectiveDimensionLT_of_ge (F.obj j) (d + 1) (d + (n + 1) + 2) (by omega)
+      (d + (n + 1) + 1 + 1) fun j ↦
+        hasProjectiveDimensionLT_of_ge (F.obj j) (d + 1) (d + (n + 1) + 1 + 1) (by omega)
   have hcok : HasProjectiveDimensionLE (cokernel R.arrow) (d + (n + 1) + 1) :=
     (TauCeti.cokernelSequence_shortExact R.arrow).hasProjectiveDimensionLT_X₃
       (d + (n + 1) + 1) hR_pd hcop
-  exact hasProjectiveDimensionLT_of_iso (cokernelRelSubobjectUnivIso F) (d + (n + 1) + 2)
+  exact hasProjectiveDimensionLT_of_iso (cokernelRelSubobjectUnivIso F) (d + (n + 1) + 1 + 1)
 
 /-- Core filtered case of Osofsky's theorem. -/
 private theorem hasProjectiveDimensionLE_colimit_of_filtered
@@ -513,13 +417,10 @@ private theorem hasProjectiveDimensionLE_colimit_of_filtered
     have hseq : HasProjectiveDimensionLE (colimit (G ⋙ F)) (d + 1) :=
       hasProjectiveDimensionLT_succ_of_isColimit_nat (G ⋙ F) (colimit.isColimit _) (d + 1)
         fun i ↦ hF (G.obj i)
-    exact hasProjectiveDimensionLT_of_iso (Functor.Final.colimitIso G F) (d + 0 + 2)
+    exact hasProjectiveDimensionLT_of_iso (Functor.Final.colimitIso G F) (d + 1 + 1)
   | succ n ih =>
-    by_cases hle : #(Arrow J) ≤ Cardinal.aleph.{w} n
-    · have := ih hle F hF
-      exact hasProjectiveDimensionLT_of_ge (colimit F) (d + n + 2) (d + (n + 1) + 2) (by omega)
-    · exact hasProjectiveDimensionLE_colimit_of_succ hJ F hF
-        fun hJ' F' hF' ↦ ih hJ' F' hF'
+    exact hasProjectiveDimensionLE_colimit_of_succ hJ F hF
+      fun hJ' F' hF' ↦ ih hJ' F' hF'
 
 /-- **Osofsky's theorem on the projective dimension of filtered colimits.** In a `w`-Grothendieck
 abelian category, the colimit of a filtered (or empty) diagram of objects of projective dimension
@@ -534,7 +435,7 @@ theorem hasProjectiveDimensionLE_colimit_of_mk_arrow_le_aleph
   · have hzero : IsZero (colimit F) :=
       (IsZero.iff_id_eq_zero _).2 (colimit.hom_ext fun j ↦ isEmptyElim j)
     have := hzero.hasProjectiveDimensionLT_zero
-    exact hasProjectiveDimensionLT_of_ge _ 0 (d + n + 2) (Nat.zero_le _)
+    exact hasProjectiveDimensionLT_of_ge _ 0 (d + n + 1 + 1) (Nat.zero_le _)
   · have : IsFiltered J := {}
     exact hasProjectiveDimensionLE_colimit_of_filtered n d hJ F hF
 
@@ -546,9 +447,9 @@ theorem hasProjectiveDimensionLE_of_isColimit_of_mk_arrow_le_aleph
     (F : J ⥤ 𝒜) {c : Cocone F} (hc : IsColimit c)
     (hF : ∀ j, HasProjectiveDimensionLE (F.obj j) d) :
     HasProjectiveDimensionLE c.pt (d + n + 1) := by
-  have : HasProjectiveDimensionLT (colimit F) (d + n + 2) :=
+  have : HasProjectiveDimensionLT (colimit F) (d + n + 1 + 1) :=
     hasProjectiveDimensionLE_colimit_of_mk_arrow_le_aleph n d hJ F hF
-  exact hasProjectiveDimensionLT_of_iso (colimit.isoColimitCocone ⟨c, hc⟩) (d + n + 2)
+  exact hasProjectiveDimensionLT_of_iso (colimit.isoColimitCocone ⟨c, hc⟩) (d + n + 1 + 1)
 
 /-- **Osofsky's theorem for directed systems.** If `J` is a directed (possibly empty) preorder of
 cardinality at most `ℵₙ` and `F : J ⥤ 𝒜` is a diagram of objects of projective dimension at most
@@ -571,9 +472,9 @@ theorem hasProjectiveDimensionLE_of_isColimit_of_mk_le_aleph
     (F : J ⥤ 𝒜) {c : Cocone F} (hc : IsColimit c)
     (hF : ∀ j, HasProjectiveDimensionLE (F.obj j) d) :
     HasProjectiveDimensionLE c.pt (d + n + 1) := by
-  have : HasProjectiveDimensionLT (colimit F) (d + n + 2) :=
+  have : HasProjectiveDimensionLT (colimit F) (d + n + 1 + 1) :=
     hasProjectiveDimensionLE_colimit_of_mk_le_aleph n d hJ F hF
-  exact hasProjectiveDimensionLT_of_iso (colimit.isoColimitCocone ⟨c, hc⟩) (d + n + 2)
+  exact hasProjectiveDimensionLT_of_iso (colimit.isoColimitCocone ⟨c, hc⟩) (d + n + 1 + 1)
 
 end OsofskyBound
 
