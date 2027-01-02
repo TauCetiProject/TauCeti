@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -172,15 +173,14 @@ theorem lie_mem_iSup_lt_eigenspace_toEnd [Preorder R] [AddRightMono R] {h x : L}
     (hx : x ∈ (ad R L h).nonnegEigenspaces)
     (hm : m ∈ ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d) :
     ⁅x, m⁆ ∈ ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d := by
-  have hle : Submodule.map₂ (toEnd R L M : L →ₗ[R] Module.End R M) (ad R L h).nonnegEigenspaces
-      (⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d) ≤
-      ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d := by
-    simp only [Module.End.nonnegEigenspaces_def, Submodule.map₂_iSup_left,
-      Submodule.map₂_iSup_right, iSup_le_iff, Submodule.map₂_le]
-    intro d hd a ha y hy v hv
-    exact Submodule.mem_iSup_of_mem (a + d) <| Submodule.mem_iSup_of_mem
-      (lt_add_of_nonneg_of_lt ha hd) (by simpa using lie_mem_eigenspace_toEnd_add hy hv)
-  simpa using Submodule.map₂_le.mp hle x hx m hm
+  rw [Module.End.nonnegEigenspaces_def, iSup_subtype'] at hx
+  have hm' := hm
+  rw [iSup_subtype'] at hm'
+  exact lie_mem_of_mem_iSup (fun a : {a : R // 0 ≤ a} ↦ (ad R L h).eigenspace a)
+    (fun d : {d : R // c < d} ↦ (toEnd R L M h).eigenspace d) _ (fun a d y hy v hv ↦
+      Submodule.mem_iSup_of_mem (a + d : R) <|
+        Submodule.mem_iSup_of_mem (lt_add_of_nonneg_of_lt a.property d.property)
+          (by simpa using lie_mem_eigenspace_toEnd_add hy hv)) hx hm'
 
 /-- For an additive subsemigroup `S` of integral eigenvalue families, the bracket carries the sum of
 the simultaneous eigenspaces of the `ad Hᵢ` with eigenvalues in `S`, applied to the sum of the

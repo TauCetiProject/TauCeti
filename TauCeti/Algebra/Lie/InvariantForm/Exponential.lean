@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Algebra.Lie.Derivation.NormedExp
+import TauCeti.Algebra.Lie.Derivation.NormedExp.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exponential.BilinForm
 

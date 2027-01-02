@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Derivation.NormedExp.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.LinearAlgebra.Basis.KernelRange
 import TauCeti.LinearAlgebra.Eigenspace.Split

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
-public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Derivation.NormedExp.Basic
 import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!

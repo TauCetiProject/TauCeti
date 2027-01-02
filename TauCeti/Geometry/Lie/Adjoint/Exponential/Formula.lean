@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Analysis.Normed.Operator.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Derivation.NormedExp.Basic
 public import TauCeti.Algebra.Lie.Solvable.Basic
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Exponential

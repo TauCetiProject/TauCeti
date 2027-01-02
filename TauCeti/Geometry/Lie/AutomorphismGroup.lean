@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Killing
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.AdjointGroup
-public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Derivation.NormedExp.Basic
 public import TauCeti.Topology.Algebra.Lie.Automorphism
 import Mathlib.Algebra.Lie.Derivation.Killing
 import TauCeti.Geometry.Lie.Subgroup.Units

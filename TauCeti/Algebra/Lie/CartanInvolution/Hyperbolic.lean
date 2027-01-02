@@ -13,9 +13,12 @@ import TauCeti.Algebra.Lie.AdjointAction.PositiveTranslation
 import TauCeti.Algebra.Lie.CartanInvolution.Conjugacy
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.Derivation.NormedExp.Diagonalizable
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Adjoint
+import TauCeti.LinearAlgebra.Eigenspace.SkewAdjoint
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -28,7 +31,7 @@ adjoint group `Int(𝔤₀)`: every hyperbolic element is carried into `𝔭` by
 The same holds for a whole abelian subspace `𝔟` of hyperbolic elements, that is, for an `ℝ`-split
 abelian subspace. The element of `𝔭` obtained is unique up to the group `K_θ` of the elements of
 `Int(𝔤₀)` commuting with `θ` (`LieEquiv.adjointFixedSubgroup`): two elements of `𝔭` conjugate under
-`Int(𝔤₀)` are conjugate under `K_θ`.
+`Int(𝔤₀)` are conjugate under `K_θ`, and so are two subspaces of `𝔭`.
 
 We write hyperbolicity as `⨆ c : ℝ, (ad ℝ L X).eigenspace c = ⊤`.
 
@@ -41,8 +44,9 @@ We write hyperbolicity as `⨆ c : ℝ, (ad ℝ L X).eigenspace c = ⊤`.
   is hyperbolic exactly when an element of `Int(𝔤₀)` carries it into `𝔭`.
 * `LieEquiv.IsCartanInvolution.exists_mem_adjointGroup_map_le_cartanP`: an `ℝ`-split abelian
   subspace is carried into `𝔭` by an element of `Int(𝔤₀)`.
-* `LieEquiv.IsCartanInvolution.exists_mem_adjointFixedSubgroup_apply_eq`: elements of `𝔭` conjugate
-  under `Int(𝔤₀)` are conjugate under `K_θ`.
+* `LieEquiv.IsCartanInvolution.exists_mem_adjointFixedSubgroup_forall_apply_eq`: for every
+  `φ ∈ Int(𝔤₀)`, some `k ∈ K_θ` agrees with `φ` on all `X ∈ 𝔭` with `φ X ∈ 𝔭`. So elements of `𝔭`
+  conjugate under `Int(𝔤₀)` are conjugate under `K_θ`.
 
 ## Proof outline
 
@@ -114,12 +118,14 @@ theorem exists_mem_adjointGroup_apply_mem_cartanP [FiniteDimensional ℝ L]
   set 𝔫 : Submodule ℝ L := ⨆ (c : ℝ) (_ : 0 < c), (ad ℝ L X).eigenspace c
   have h𝔫 {c : ℝ} (hc : 0 < c) : (ad ℝ L X).eigenspace c ≤ 𝔫 :=
     le_iSup₂_of_le (f := fun (c : ℝ) (_ : 0 < c) ↦ (ad ℝ L X).eigenspace c) c hc le_rfl
+  have hskew : (killingForm ℝ L).IsSkewAdjoint (ad ℝ L X) :=
+    (LieModule.traceForm_lieInvariant ℝ L L).isSkewAdjoint_toEnd X
   have h𝔫𝔫 {v w : L} (hv : v ∈ 𝔫) (hw : w ∈ 𝔫) : killingForm ℝ L v w = 0 := by
     refine LinearMap.mem_ker.mp
       ((iSup₂_le fun d hd w hw ↦ ?_ : _ ≤ LinearMap.ker (killingForm ℝ L v)) hw)
     rw [LinearMap.mem_ker, LieModule.traceForm_comm]
     exact LinearMap.mem_ker.mp ((iSup₂_le fun c hc v hv ↦ LinearMap.mem_ker.mpr
-      (killingForm_eq_zero_of_mem_eigenspace_ad (.of_ne_zero (add_pos hd hc).ne') hw hv) :
+      (hskew.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (add_pos hd hc).ne') hw hv) :
         _ ≤ LinearMap.ker (killingForm ℝ L w)) hv)
   -- Write `X = u + X'` with `u ∈ 𝔫` and `X'` orthogonal to `𝔫` for `B_θ`.
   obtain ⟨u, hu, X', hX', huX⟩ := Submodule.mem_sup.mp <|
@@ -133,7 +139,8 @@ theorem exists_mem_adjointGroup_apply_mem_cartanP [FiniteDimensional ℝ L]
     hθ.mem_cartanP_of_lie_apply_eq_zero ((iSup_eigenspace_ad_apply_eq_top_iff _).mpr hX) ?_⟩
   rw [TauCeti.intLieAlgebraLieEquiv_apply, hgX, ← hX'']
   have hθX' : θ X' ∈ (ad ℝ L X).nonnegEigenspaces :=
-    mem_nonnegEigenspaces_ad_of_forall_killingForm_eq_zero hX fun c hc v hv ↦ by
+    hskew.mem_nonnegEigenspaces_of_forall_apply_eq_zero
+      (IsKilling.killingForm_nondegenerate ℝ L).2 hX fun c hc v hv ↦ by
       simpa using LinearMap.BilinForm.mem_orthogonal_iff.mp hX' v (h𝔫 hc hv)
   -- `[X', θ X']` lies in `𝔫`, on which the Killing form vanishes, and in `𝔭`, on which it is
   -- positive definite.
@@ -183,36 +190,35 @@ theorem exists_mem_adjointGroup_map_le_cartanP [FiniteDimensional ℝ L]
   rwa [map_lie, apply_symm_apply, map_zero] at h
 
 /-- **Elements of `𝔭` conjugate under `Int(𝔤₀)` are conjugate under `K_θ`.** Let `θ` be a Cartan
-involution, `X` an element of its `-1`-eigenspace `𝔭`, and `φ` an element of the adjoint group with
-`φ X ∈ 𝔭`. Then `φ X = k X` for some `k` in the adjoint group commuting with `θ`. -/
-theorem exists_mem_adjointFixedSubgroup_apply_eq [FiniteDimensional ℝ L]
-    (hθ : θ.IsCartanInvolution) {X : L} (hX : X ∈ θ.cartanP) {φ : L ≃ₗ⁅ℝ⁆ L}
-    (hφ : φ ∈ adjointGroup ℝ L) (hφX : φ X ∈ θ.cartanP) :
-    ∃ k ∈ θ.adjointFixedSubgroup, k X = φ X := by
+involution with `-1`-eigenspace `𝔭`, and `φ` an element of the adjoint group. Some `k` in the
+adjoint group commuting with `θ` agrees with `φ` on every `X ∈ 𝔭` with `φ X ∈ 𝔭`. In particular, if
+`φ` carries a subspace of `𝔭` into `𝔭`, then `k` and `φ` agree on it. -/
+theorem exists_mem_adjointFixedSubgroup_forall_apply_eq [FiniteDimensional ℝ L]
+    (hθ : θ.IsCartanInvolution) {φ : L ≃ₗ⁅ℝ⁆ L} (hφ : φ ∈ adjointGroup ℝ L) :
+    ∃ k ∈ θ.adjointFixedSubgroup, ∀ X ∈ θ.cartanP, φ X ∈ θ.cartanP → k X = φ X := by
   -- Compare `θ` with the Cartan involution `φ⁻¹ θ φ`.
   obtain ⟨Z, hZ, hconj⟩ := hθ.exists_conj_normedExp_ad_eq (hθ.conj φ.symm)
   set e := (LieDerivation.ad ℝ L Z).normedExp
   have heZ : θ.conj e = e.symm := by simp [e, mem_cartanP.mp hZ]
+  have hφe : (φ * e).conj θ = θ := by
+    rw [mul_conj, hconj]
+    simpa only [symm_symm] using φ.symm.symm_conj_conj θ
+  refine ⟨φ * e, mem_adjointFixedSubgroup.mpr
+    ⟨mul_mem hφ (normedExp_ad_mem_adjointGroup Z), ?_⟩, fun X hX hφX ↦ ?_⟩
+  · rw [conj_eq_mul_mul_inv, mul_inv_eq_iff_eq_mul] at hφe ⊢
+    exact hφe.symm
   -- Both involutions negate `X`, so `e X = e⁻¹ X`, and `Z` commutes with `X`.
   have heX : e X = e.symm X := by
     have h1 : e (θ (e.symm X)) = -X := by
       simpa [mem_cartanP.mp hφX] using DFunLike.congr_fun hconj X
-    have h2 : θ X = e.symm (θ (e.symm X)) := by
+    have h2 : e (θ X) = θ (e.symm X) := (e.eq_symm_apply).mp <| by
       simpa using DFunLike.congr_fun heZ (θ (e.symm X))
-    rw [← e.apply_symm_apply (θ (e.symm X)), ← h2, mem_cartanP.mp hX, map_neg, map_neg,
-      neg_inj] at h1
-    exact e.injective (h1.trans (e.apply_symm_apply X).symm)
+    exact e.eq_symm_apply.mpr (by simpa [← h2, mem_cartanP.mp hX] using h1)
   have hZX : ⁅Z, X⁆ = 0 := by
     simpa using (LieDerivation.normedExp_apply_eq_symm_normedExp_apply_iff
       (by simpa only [LieDerivation.coe_ad_apply_eq_ad_apply]
         using hθ.iSup_eigenspace_ad_eq_top hZ)).mp heX
   have heX' : e X = X := LieDerivation.normedExp_apply_of_apply_eq_zero _ (by simpa using hZX)
-  have hφe : (φ * e).conj θ = θ := by
-    rw [mul_conj, hconj]
-    simpa only [symm_symm] using φ.symm.symm_conj_conj θ
-  refine ⟨φ * e, mem_adjointFixedSubgroup.mpr
-    ⟨mul_mem hφ (normedExp_ad_mem_adjointGroup Z), ?_⟩, by simp [heX']⟩
-  rw [conj_eq_mul_mul_inv, mul_inv_eq_iff_eq_mul] at hφe ⊢
-  exact hφe.symm
+  simp [heX']
 
 end LieEquiv.IsCartanInvolution
