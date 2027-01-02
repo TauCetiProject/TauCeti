@@ -33,18 +33,18 @@ The hypothesis that `A` is concentrated in type `(0, 0)` is stated as `∀ i, i 
 
 ## Main definitions
 
-* `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyZeroEquiv`: the isomorphism
+* `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyZeroEquivOfConcentrated`: the isomorphism
   `A_ℝ(p) ≃ H⁰(A, p)` for `p ≤ 0`.
-* `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyOneEquiv`: the isomorphism
+* `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyOneEquivOfConcentrated`: the isomorphism
   `A / A_ℝ(p) ≃ H¹(A, p)` for `0 < p`.
 
 ## Main results
 
 * `TauCeti.Hodge.DolbeaultComplex.isZero_deligneCohomology_of_concentrated`: the Deligne cohomology
   vanishes in all other twists and degrees.
-* `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_zeroEquiv_zeroEquiv`,
-  `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_zeroEquiv_oneEquiv` and
-  `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_one_one`: the products.
+* `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_zero_zero_of_concentrated`,
+  `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_zero_one_of_concentrated` and
+  `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul_one_one_of_concentrated`: the products.
 
 ## References
 
@@ -155,7 +155,7 @@ theorem isZero_deligneCohomology_of_concentrated {p n : ℤ} (h₀ : n = 0 → 0
 variable (X) in
 /-- **Deligne cohomology in degree `0`.** If `A` is concentrated in type `(0, 0)` and `p ≤ 0`, then
 `H⁰(A, p)` is the real twist `A_ℝ(p)`. -/
-noncomputable def deligneCohomologyZeroEquiv {p : ℤ} (hp : p ≤ 0) :
+noncomputable def deligneCohomologyZeroEquivOfConcentrated {p : ℤ} (hp : p ≤ 0) :
     X.conj.twist p ≃ₗ[ℝ] X.deligneCohomology p 0 :=
   (LinearEquiv.ofEq _ _ (deligneCocycles_zero_of_concentrated h hp).symm).trans
     (LinearEquiv.ofBijective _
@@ -163,15 +163,15 @@ noncomputable def deligneCohomologyZeroEquiv {p : ℤ} (hp : p ≤ 0) :
         deligneCohomologyClass_surjective p 0⟩)
 
 /-- The isomorphism `A_ℝ(p) ≃ H⁰(A, p)` sends a vector to its class. -/
-theorem deligneCohomologyZeroEquiv_apply {p : ℤ} (hp : p ≤ 0) (x : X.conj.twist p) :
-    X.deligneCohomologyZeroEquiv h hp x = X.deligneCohomologyClass p 0
+theorem deligneCohomologyZeroEquivOfConcentrated_apply {p : ℤ} (hp : p ≤ 0) (x : X.conj.twist p) :
+    X.deligneCohomologyZeroEquivOfConcentrated h hp x = X.deligneCohomologyClass p 0
       ⟨x, (deligneCocycles_zero_of_concentrated h hp).ge x.property⟩ :=
   (rfl)
 
 variable (X) in
 /-- **Deligne cohomology in degree `1`.** If `A` is concentrated in type `(0, 0)` and `0 < p`, then
 `H¹(A, p)` is the quotient of `A` by the real twist `A_ℝ(p)`. -/
-noncomputable def deligneCohomologyOneEquiv {p : ℤ} (hp : 0 < p) :
+noncomputable def deligneCohomologyOneEquivOfConcentrated {p : ℤ} (hp : 0 < p) :
     (A ⧸ X.conj.twist p) ≃ₗ[ℝ] X.deligneCohomology p 1 :=
   (X.conj.quotientTwistEquiv p).trans <|
     (LinearEquiv.ofEq _ _ (deligneCocycles_one_of_concentrated h hp).symm).trans
@@ -181,20 +181,20 @@ noncomputable def deligneCohomologyOneEquiv {p : ℤ} (hp : 0 < p) :
 
 /-- The isomorphism `A / A_ℝ(p) ≃ H¹(A, p)` sends the class of `z` to the class of the projection of
 `z` to `A_ℝ(p - 1)`. -/
-theorem deligneCohomologyOneEquiv_mk {p : ℤ} (hp : 0 < p) (z : A) :
-    X.deligneCohomologyOneEquiv h hp (Submodule.Quotient.mk z) = X.deligneCohomologyClass p 1
-      ⟨X.conj.twistProj (p - 1) z,
+theorem deligneCohomologyOneEquivOfConcentrated_mk {p : ℤ} (hp : 0 < p) (z : A) :
+    X.deligneCohomologyOneEquivOfConcentrated h hp (Submodule.Quotient.mk z) =
+      X.deligneCohomologyClass p 1 ⟨X.conj.twistProj (p - 1) z,
         (deligneCocycles_one_of_concentrated h hp).ge (X.conj.twistProj_mem _ z)⟩ :=
   congrArg (X.deligneCohomologyClass p 1)
     (Subtype.ext (X.conj.coe_quotientTwistEquiv_mk p z))
 
 /-- The class in `H¹(A, p)` of a vector `x` of `A_ℝ(p - 1)` corresponds to the class of `x` in
 `A / A_ℝ(p)`. -/
-theorem deligneCohomologyOneEquiv_mk_of_mem {p : ℤ} (hp : 0 < p) {x : A}
+theorem deligneCohomologyOneEquivOfConcentrated_mk_of_mem {p : ℤ} (hp : 0 < p) {x : A}
     (hx : x ∈ X.conj.twist (p - 1)) :
-    X.deligneCohomologyOneEquiv h hp (Submodule.Quotient.mk x) = X.deligneCohomologyClass p 1
-      ⟨x, (deligneCocycles_one_of_concentrated h hp).ge hx⟩ := by
-  rw [deligneCohomologyOneEquiv_mk]
+    X.deligneCohomologyOneEquivOfConcentrated h hp (Submodule.Quotient.mk x) =
+      X.deligneCohomologyClass p 1 ⟨x, (deligneCocycles_one_of_concentrated h hp).ge hx⟩ := by
+  rw [deligneCohomologyOneEquivOfConcentrated_mk]
   exact congrArg _ (Subtype.ext (X.conj.twistProj_of_mem hx))
 
 section Hom
@@ -204,20 +204,23 @@ variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Subm
 include h'
 
 /-- The isomorphism `A_ℝ(p) ≃ H⁰(A, p)` is natural. -/
-theorem homologyMap_deligneMap_deligneCohomologyZeroEquiv (f : Hom X Y) {p : ℤ} (hp : p ≤ 0)
-    (x : X.conj.twist p) :
-    HomologicalComplex.homologyMap (deligneMap f p) 0 (X.deligneCohomologyZeroEquiv h hp x) =
-      Y.deligneCohomologyZeroEquiv h' hp
+theorem homologyMap_deligneMap_deligneCohomologyZeroEquivOfConcentrated (f : Hom X Y) {p : ℤ}
+    (hp : p ≤ 0) (x : X.conj.twist p) :
+    HomologicalComplex.homologyMap (deligneMap f p) 0
+        (X.deligneCohomologyZeroEquivOfConcentrated h hp x) =
+      Y.deligneCohomologyZeroEquivOfConcentrated h' hp
         ⟨f x, X.conj.map_mem_twist Y.conj (fun y ↦ (f.map_conj y).symm) x.property⟩ := by
-  simp only [deligneCohomologyZeroEquiv_apply, homologyMap_deligneMap_deligneCohomologyClass]
+  simp only [deligneCohomologyZeroEquivOfConcentrated_apply,
+    homologyMap_deligneMap_deligneCohomologyClass]
 
 /-- The isomorphism `A / A_ℝ(p) ≃ H¹(A, p)` is natural. -/
-theorem homologyMap_deligneMap_deligneCohomologyOneEquiv_mk (f : Hom X Y) {p : ℤ} (hp : 0 < p)
-    (z : A) :
+theorem homologyMap_deligneMap_deligneCohomologyOneEquivOfConcentrated_mk (f : Hom X Y) {p : ℤ}
+    (hp : 0 < p) (z : A) :
     HomologicalComplex.homologyMap (deligneMap f p) 1
-        (X.deligneCohomologyOneEquiv h hp (Submodule.Quotient.mk z)) =
-      Y.deligneCohomologyOneEquiv h' hp (Submodule.Quotient.mk (f z)) := by
-  simp only [deligneCohomologyOneEquiv_mk, homologyMap_deligneMap_deligneCohomologyClass,
+        (X.deligneCohomologyOneEquivOfConcentrated h hp (Submodule.Quotient.mk z)) =
+      Y.deligneCohomologyOneEquivOfConcentrated h' hp (Submodule.Quotient.mk (f z)) := by
+  simp only [deligneCohomologyOneEquivOfConcentrated_mk,
+    homologyMap_deligneMap_deligneCohomologyClass,
     X.conj.map_twistProj Y.conj fun y ↦ (f.map_conj y).symm]
 
 end Hom
@@ -238,13 +241,14 @@ variable {A : Type u} [NonUnitalRing A] [Module ℂ A] [IsScalarTower ℂ A A] [
 include h
 
 /-- The product of two classes of degree `0` is the product of the vectors representing them. -/
-theorem deligneCohomologyMul_zeroEquiv_zeroEquiv {p q : ℤ} (hp : p ≤ 0) (hq : q ≤ 0)
+theorem deligneCohomologyMul_zero_zero_of_concentrated {p q : ℤ} (hp : p ≤ 0) (hq : q ≤ 0)
     (x : X.conj.twist p) (y : X.conj.twist q) :
-    X.deligneCohomologyMul p q 0 0 (X.deligneCohomologyZeroEquiv h hp x)
-        (X.deligneCohomologyZeroEquiv h hq y) =
-      X.deligneCohomologyZeroEquiv h (add_nonpos hp hq)
+    X.deligneCohomologyMul p q 0 0 (X.deligneCohomologyZeroEquivOfConcentrated h hp x)
+        (X.deligneCohomologyZeroEquivOfConcentrated h hq y) =
+      X.deligneCohomologyZeroEquivOfConcentrated h (add_nonpos hp hq)
         ⟨x * y, X.mul_mem_twist x.property y.property⟩ := by
-  simp only [deligneCohomologyZeroEquiv_apply, deligneCohomologyMul_deligneCohomologyClass]
+  simp only [deligneCohomologyZeroEquivOfConcentrated_apply,
+    deligneCohomologyMul_deligneCohomologyClass]
   refine congrArg (X.deligneCohomologyClass (p + q) 0) (Subtype.ext ?_)
   exact deligneMul_of_le_of_le (by omega) (by omega)
     ((delignePiece_zero_of_concentrated h hp).ge x.property)
@@ -252,13 +256,13 @@ theorem deligneCohomologyMul_zeroEquiv_zeroEquiv {p q : ℤ} (hp : p ≤ 0) (hq 
 
 /-- The product of the class of degree `0` of `x ∈ A_ℝ(p)` and the class of degree `1` of `z ∈ A` is
 the class of degree `1` of `x z`. -/
-theorem deligneCohomologyMul_zeroEquiv_oneEquiv {p q : ℤ} (hp : p ≤ 0) (hq : 0 < q)
+theorem deligneCohomologyMul_zero_one_of_concentrated {p q : ℤ} (hp : p ≤ 0) (hq : 0 < q)
     (hpq : 0 < p + q) (x : X.conj.twist p) (z : A) :
-    X.deligneCohomologyMul p q 0 1 (X.deligneCohomologyZeroEquiv h hp x)
-        (X.deligneCohomologyOneEquiv h hq (Submodule.Quotient.mk z)) =
-      X.deligneCohomologyOneEquiv h hpq (Submodule.Quotient.mk (x * z)) := by
-  simp only [deligneCohomologyZeroEquiv_apply, deligneCohomologyOneEquiv_mk,
-    deligneCohomologyMul_deligneCohomologyClass]
+    X.deligneCohomologyMul p q 0 1 (X.deligneCohomologyZeroEquivOfConcentrated h hp x)
+        (X.deligneCohomologyOneEquivOfConcentrated h hq (Submodule.Quotient.mk z)) =
+      X.deligneCohomologyOneEquivOfConcentrated h hpq (Submodule.Quotient.mk (x * z)) := by
+  simp only [deligneCohomologyZeroEquivOfConcentrated_apply,
+    deligneCohomologyOneEquivOfConcentrated_mk, deligneCohomologyMul_deligneCohomologyClass]
   refine congrArg (X.deligneCohomologyClass (p + q) 1) (Subtype.ext ?_)
   have hz := (delignePiece_one_of_concentrated h hq).ge (X.conj.twistProj_mem (q - 1) z)
   have hxz : (x : A) * X.conj.twistProj (q - 1) z ∈ 𝒜 0 :=
@@ -272,7 +276,7 @@ theorem deligneCohomologyMul_zeroEquiv_oneEquiv {p q : ℤ} (hp : p ≤ 0) (hq :
   exact hmul.symm
 
 /-- The product of two classes of degree `1` is zero. -/
-theorem deligneCohomologyMul_one_one (p q : ℤ) (a : X.deligneCohomology p 1)
+theorem deligneCohomologyMul_one_one_of_concentrated (p q : ℤ) (a : X.deligneCohomology p 1)
     (b : X.deligneCohomology q 1) : X.deligneCohomologyMul p q 1 1 a b = 0 :=
   have := ModuleCat.isZero_iff_subsingleton.1
     (X.isZero_deligneCohomology_of_concentrated h (p := p + q) (n := 1 + 1) (by simp) (by simp))

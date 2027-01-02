@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
+public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Bigrading
 import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType.Vanishing
 
 /-!
@@ -21,6 +21,8 @@ On a manifold of real dimension `2n` with a smooth almost complex structure, a s
   vanishes if `finrank ℝ E < 2 * p`, for the model space `E` of the manifold.
 * `TauCeti.SmoothForm.IsOfType.eq_zero_of_finrank_lt_two_mul_right`: a smooth form of type `(p,q)`
   vanishes if `finrank ℝ E < 2 * q`.
+* `TauCeti.SmoothAlmostComplexStructure.typePiece_eq_bot_of_finrank_lt_two_mul`: in these cases the
+  piece of type `(p,q)` of the bigrading of the smooth forms is zero.
 
 ## References
 
@@ -57,3 +59,23 @@ theorem IsOfType.eq_zero_of_finrank_lt_two_mul_right (h : φ.IsOfType J p q)
     ((finrank_tangentSpace (I := I) x).trans_lt hq)
 
 end TauCeti.SmoothForm
+
+namespace TauCeti.SmoothAlmostComplexStructure
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+
+/-- The piece of type `(p,q)` of the smooth forms vanishes if the manifold has dimension less than
+`2 * p` or less than `2 * q`, for instance if it has dimension less than `p + q`. -/
+theorem typePiece_eq_bot_of_finrank_lt_two_mul (J : SmoothAlmostComplexStructure I M) {i : ℤ × ℤ}
+    (hi : (finrank ℝ E : ℤ) < 2 * i.1 ∨ (finrank ℝ E : ℤ) < 2 * i.2) : J.typePiece i = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
+  obtain rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩ := J.mem_typePiece_iff.1 hx
+  · rfl
+  · simp only at hi
+    norm_cast at hi
+    rw [hi.elim hφ.eq_zero_of_finrank_lt_two_mul_left hφ.eq_zero_of_finrank_lt_two_mul_right,
+      map_zero]
+
+end TauCeti.SmoothAlmostComplexStructure

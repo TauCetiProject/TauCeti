@@ -54,9 +54,11 @@ complex in the critical degree is `-2 ∂∂bar`.
   exterior derivative.
 * `TauCeti.SmoothAlmostComplexStructure.mem_totalPiece_typePiece_iff`: the sum of the types `(p,q)`
   with `p + q = k` is the space of `k`-forms.
-* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_conj_one` and
+* `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_conj_one`,
+  `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_del_one`,
+  `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_delBar_one` and
   `TauCeti.SmoothAlmostComplexStructure.dolbeaultAlgebra_d_one`: the constant function `1` is real
-  and closed.
+  and killed by `∂`, `∂bar` and `d`.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_mul`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_one`,
   `TauCeti.SmoothAlmostComplexStructure.mpullbackDolbeaultHom_id` and
@@ -334,6 +336,16 @@ theorem dolbeaultAlgebra_d_of (φ : SmoothForm I M ℂ k) :
 @[simp]
 theorem dolbeaultAlgebra_conj_one : (J.dolbeaultAlgebra hd).conj.toEquiv 1 = 1 :=
   (J.dolbeaultAlgebra hd).conj_eq_of_mul_eq SetLike.GradedOne.one_mem one_mul
+
+/-- The constant function `1` is killed by `∂`. -/
+@[simp]
+theorem dolbeaultAlgebra_del_one : (J.dolbeaultAlgebra hd).del 1 = 0 := by
+  simpa using (J.dolbeaultAlgebra hd).del_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
+
+/-- The constant function `1` is killed by `∂bar`. -/
+@[simp]
+theorem dolbeaultAlgebra_delBar_one : (J.dolbeaultAlgebra hd).delBar 1 = 0 := by
+  simpa using (J.dolbeaultAlgebra hd).delBar_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
 
 /-- The constant function `1` is closed. -/
 @[simp]

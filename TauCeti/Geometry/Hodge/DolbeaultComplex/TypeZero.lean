@@ -71,6 +71,16 @@ def ofConjugation (ω : Conjugation A) :
 theorem ofConjugation_conj (ω : Conjugation A) : (ofConjugation ω).conj = ω :=
   (rfl)
 
+/-- The operator `∂` of `TauCeti.Hodge.DolbeaultComplex.ofConjugation ω` vanishes. -/
+@[simp]
+theorem ofConjugation_del (ω : Conjugation A) : (ofConjugation ω).del = 0 :=
+  (rfl)
+
+/-- The operator `∂bar` of `TauCeti.Hodge.DolbeaultComplex.ofConjugation ω` vanishes. -/
+@[simp]
+theorem ofConjugation_delBar (ω : Conjugation A) : (ofConjugation ω).delBar = 0 :=
+  (rfl)
+
 section Concentrated
 
 variable {𝒜 : ℤ × ℤ → Submodule ℂ A} [DirectSum.Decomposition 𝒜] (X : DolbeaultComplex 𝒜)
@@ -110,7 +120,7 @@ def ofConjugation (ω : Conjugation A)
     DolbeaultAlgebra (InternalGrading.concentrated ℂ A (0 : ℤ × ℤ)).piece where
   toDolbeaultComplex := .ofConjugation ω
   conj_mul := hω
-  del_mul _ _ := by simp [DolbeaultComplex.ofConjugation]
+  del_mul _ _ := by simp
   mul_comm_of_mem {i j x y} hx hy := by
     rw [InternalGrading.mem_concentrated_piece] at hx hy
     rcases hx with rfl | rfl

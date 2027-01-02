@@ -25,8 +25,9 @@ imaginary part if `p` is odd. For a natural number `p` the line `ℝ(p)` is the 
 ## Main definitions
 
 * `TauCeti.Hodge.Conjugation.ofStar`: the conjugation of a complex star module.
-* `TauCeti.Hodge.Conjugation.realEquivTwistZero`: the identification of `ℝ` with the real twist of
-  `ℂ` in weight `0`.
+* `TauCeti.Hodge.Conjugation.twistOfStarZeroEquiv`: the real twist in weight `0` of a complex star
+  module is the space of its self-adjoint elements. For `ℂ` this space is `ℝ`, by Mathlib's
+  `Complex.selfAdjointEquiv`.
 
 ## Main results
 
@@ -55,6 +56,26 @@ def ofStar : Conjugation W where
 /-- The conjugation of a complex star module is its star operation. -/
 @[simp]
 theorem ofStar_toEquiv_apply (x : W) : (ofStar W).toEquiv x = star x :=
+  (rfl)
+
+/-- The real twist in weight `0` of a complex star module is the space of its self-adjoint
+elements. -/
+def twistOfStarZeroEquiv : (ofStar W).twist 0 ≃ₗ[ℝ] selfAdjoint W where
+  __ := Equiv.subtypeEquivRight fun x ↦ by simp [selfAdjoint.mem_iff]
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The identification of the real twist in weight `0` with the self-adjoint elements does not
+change the vector. -/
+@[simp]
+theorem coe_twistOfStarZeroEquiv (x : (ofStar W).twist 0) : (twistOfStarZeroEquiv W x : W) = x :=
+  (rfl)
+
+/-- The identification of the self-adjoint elements with the real twist in weight `0` does not
+change the vector. -/
+@[simp]
+theorem coe_twistOfStarZeroEquiv_symm (x : selfAdjoint W) :
+    ((twistOfStarZeroEquiv W).symm x : W) = x :=
   (rfl)
 
 /-- The real twist of `ℂ` in weight `p` is the real line `ℝ(p) = (2πi)ᵖ ℝ`. -/
@@ -96,26 +117,5 @@ theorem twistProj_ofStar_complex_of_odd {p : ℤ} (hp : Odd p) (z : ℂ) :
     (ofStar ℂ).twistProj p z = z.im * Complex.I := by
   rw [twistProj_apply, Int.negOnePow_odd p hp]
   apply Complex.ext <;> simp [← two_mul]
-
-/-- The real numbers are the real twist of `ℂ` in weight `0`. The inverse is the real part. -/
-noncomputable def realEquivTwistZero : ℝ ≃ₗ[ℝ] (ofStar ℂ).twist 0 :=
-  .ofLinearMap
-    (Complex.ofRealCLM.toLinearMap.codRestrict _ fun r ↦ by simp)
-    (Complex.reLm ∘ₗ Submodule.subtype _)
-    (LinearMap.ext fun z ↦ Subtype.ext <| by
-      simpa using Complex.conj_eq_iff_re.1 (by simpa using (mem_twist _).1 z.property))
-    (LinearMap.ext fun r ↦ by simp)
-
-/-- The identification of `ℝ` with the real twist of `ℂ` in weight `0` is the inclusion of the real
-numbers. -/
-@[simp]
-theorem coe_realEquivTwistZero (r : ℝ) : (realEquivTwistZero r : ℂ) = r :=
-  (rfl)
-
-/-- The identification of the real twist of `ℂ` in weight `0` with `ℝ` is the real part. -/
-@[simp]
-theorem realEquivTwistZero_symm_apply (z : (ofStar ℂ).twist 0) :
-    realEquivTwistZero.symm z = (z : ℂ).re :=
-  (rfl)
 
 end TauCeti.Hodge.Conjugation

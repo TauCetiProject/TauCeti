@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Point
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Algebra
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Vanishing
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 
 /-!
@@ -64,14 +65,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {J : SmoothAlmostComplexStructure I M}
   (hd : ∀ (k : ℕ) (φ : SmoothForm I M ℂ k), mextDerivₗ I k φ = J.del φ + J.delBar φ)
 
-private theorem dolbeaultAlgebra_del_one : (J.dolbeaultAlgebra hd).del 1 = 0 := by
-  have h := (J.dolbeaultAlgebra hd).del_mul (r := 0) (s := 0) SetLike.GradedOne.one_mem 1
-  simpa using h
-
-private theorem dolbeaultAlgebra_delBar_one : (J.dolbeaultAlgebra hd).delBar 1 = 0 := by
-  have h := J.dolbeaultAlgebra_d_one hd
-  rwa [DolbeaultComplex.d_apply, dolbeaultAlgebra_del_one, zero_add] at h
-
 /-- The inclusion of the constant functions in the forms on `M`, as a morphism of Dolbeault
 complexes from the Dolbeault algebra of a point. -/
 def constDolbeaultHom : DolbeaultComplex.Hom pointDolbeaultAlgebra.toDolbeaultComplex
@@ -85,11 +78,9 @@ def constDolbeaultHom : DolbeaultComplex.Hom pointDolbeaultAlgebra.toDolbeaultCo
   map_conj' z := by
     simp [Algebra.algebraMap_eq_smul_one, LinearEquiv.map_smulₛₗ]
   map_del' z := by
-    simp [DolbeaultComplex.del_eq_zero_of_concentrated _ fun _ ↦ concentrated_piece_of_ne ℂ ℂ,
-      Algebra.algebraMap_eq_smul_one, dolbeaultAlgebra_del_one]
+    simp [Algebra.algebraMap_eq_smul_one]
   map_delBar' z := by
-    simp [DolbeaultComplex.delBar_eq_zero_of_concentrated _ fun _ ↦ concentrated_piece_of_ne ℂ ℂ,
-      Algebra.algebraMap_eq_smul_one, dolbeaultAlgebra_delBar_one]
+    simp [Algebra.algebraMap_eq_smul_one]
 
 /-- The morphism of the constants sends `z` to the constant function `z`. -/
 @[simp]
@@ -115,11 +106,9 @@ def evalDolbeaultHom (m : M) : DolbeaultComplex.Hom (J.dolbeaultAlgebra hd).toDo
   map_conj' x := by
     simp
   map_del' x := by
-    simp [DolbeaultComplex.del_eq_zero_of_concentrated _ fun _ ↦
-      concentrated_piece_of_ne ℂ ℂ]
+    simp
   map_delBar' x := by
-    simp [DolbeaultComplex.delBar_eq_zero_of_concentrated _ fun _ ↦
-      concentrated_piece_of_ne ℂ ℂ]
+    simp
 
 /-- The value at `m` of a form is the value at `m` of its component of degree `0`. -/
 @[simp]
@@ -138,20 +127,15 @@ theorem evalDolbeaultHom_comp_constDolbeaultHom (m : M) :
 
 variable [Subsingleton E]
 
-private theorem eq_zero_of_ne_zero {k : ℕ} (hk : k ≠ 0) (φ : SmoothForm I M ℂ k) : φ = 0 :=
-  φ.eq_zero_of_finrank_lt (by rw [Module.finrank_zero_of_subsingleton]; exact Nat.pos_of_ne_zero hk)
-
 variable (J) in
 /-- On a manifold of dimension zero there are no nonzero forms of type other than `(0, 0)`. -/
 theorem typePiece_eq_bot_of_subsingleton {i : ℤ × ℤ} (hi : i ≠ 0) : J.typePiece i = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
-  obtain rfl | ⟨p, q, k, φ, hφ, rfl, rfl⟩ := J.mem_typePiece_iff.1 hx
-  · rfl
-  · have hk : k ≠ 0 := by
-      have := hφ.add_eq
-      simp only [ne_eq, Prod.mk_eq_zero] at hi
-      omega
-    rw [eq_zero_of_ne_zero hk φ, map_zero]
+  by_cases hneg : i.1 < 0 ∨ i.2 < 0
+  · exact J.typePiece_eq_bot_of_neg hneg
+  · refine J.typePiece_eq_bot_of_finrank_lt_two_mul ?_
+    rw [Module.finrank_zero_of_subsingleton]
+    simp only [ne_eq, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at hi
+    omega
 
 omit [Subsingleton E] in
 /-- On a manifold which is a single point, every form is the constant function with its value. -/
@@ -168,7 +152,9 @@ theorem constDolbeaultHom_comp_evalDolbeaultHom [Subsingleton M] (m : M) :
       obtain rfl := Subsingleton.elim m y
       obtain rfl := Subsingleton.elim 0 v
       simp [DirectSum.algebraMap_apply, gAlgebra_toFun, ContMDiffMap.const_apply]
-    · exact (eq_zero_of_ne_zero hk _).trans (eq_zero_of_ne_zero hk _).symm
+    · have h₀ (φ : SmoothForm I M ℂ k) : φ = 0 := φ.eq_zero_of_finrank_lt <| by
+        rw [Module.finrank_zero_of_subsingleton]; exact Nat.pos_of_ne_zero hk
+      exact (h₀ _).trans (h₀ _).symm
 
 end Hom
 
