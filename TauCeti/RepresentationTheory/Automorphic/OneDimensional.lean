@@ -402,12 +402,8 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
         (map_ne_zero_iff r hr).2 hv0 (hχ.trans (by rw [h0, zero_smul]))
       rw [← inv_smul_smul₀ hc (characterUnit χ : adelicSmoothFunctions I G D), ← hχ, ← map_smul]
       exact (LieModuleHom.mem_range _ _).2 ⟨_, rfl⟩
-    · have := h.isIrreducible.nontrivial
-      obtain ⟨w, hw⟩ := exists_ne (0 : W)
-      have htop' := (isEquivalent_ofCharacter_iff h1).1 he'
-      obtain ⟨h₁, h₂⟩ := GKModule.eq_and_eq_of_mem_jointEigenspace hw
-        (htop' ▸ Submodule.mem_top) (htop ▸ Submodule.mem_top)
-      exact pairCharacter_prod_finitePart_injective hj (Prod.ext h₁ h₂)
+    · exact pairCharacter_prod_finitePart_injective hj <|
+        Prod.ext_iff.2 (isEquivalent_ofCharacter_ofCharacter_iff.1 (he'.trans he.symm))
   · rintro ⟨χ, ⟨hχ, he⟩, -⟩
     exact he.isIrreducibleAdmissibleSubquotientOf_iff.1
       (isIrreducibleAdmissibleSubquotientOf_ofCharacter hr hK hD χ hχ)

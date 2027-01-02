@@ -12,9 +12,9 @@ import TauCeti.Logic.Function.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CartanDatum
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.MultiplicativeType
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.RealReductive
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Automorphic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -85,8 +85,7 @@ theorem heckeCharacterComp_groupLikeT_infinitePlacesFiniteContinuousMulEquiv (η
 theorem heckeCharacterComp_groupLikeT_injective :
     Function.Injective (groupLikeT K).heckeCharacterComp := by
   intro η η' h
-  refine ContinuousMonoidHom.ext fun c ↦ ?_
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective c
+  refine HeckeCharacter.ext_mk fun x ↦ ?_
   obtain ⟨y, rfl⟩ := (pointsMulEquiv (R := K) (A := AdeleRing (𝓞 K) K)).surjective x
   rw [← heckeCharacterComp_groupLikeT_infinitePlacesFiniteContinuousMulEquiv, h,
     heckeCharacterComp_groupLikeT_infinitePlacesFiniteContinuousMulEquiv]
@@ -102,23 +101,19 @@ theorem mem_range_heckeCharacterComp_groupLikeT_iff
     exact (groupLikeT K).rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η
   let e := infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]
   let p := pointsContinuousMulEquiv K (AdeleRing (𝓞 K) K)
-  have hχ : Continuous χ.val :=
-    adelicSmoothFunctions.mem_smoothCharacters_iff_continuous.1 χ.property
-  let ψ : IdeleGroup (𝓞 K) K →ₜ* ℂˣ :=
-    ⟨χ.val.comp (p.symm.trans e).toMonoidHom, hχ.comp (p.symm.trans e).continuous⟩
+  let ψ : IdeleGroup (𝓞 K) K →* ℂˣ := χ.val.comp (p.symm.trans e : _ →* _)
   have hψ (x) : ψ (pointsMulEquiv x) = χ.val (e x) := by
-    rw [← pointsContinuousMulEquiv_apply]
-    exact congrArg (fun y ↦ χ.val (e y)) (p.symm_apply_apply x)
-  have hker : IdeleGroup.principalSubgroup (𝓞 K) K ≤ ψ.ker := by
+    simp [ψ, p]
+  have hψc : Continuous ψ := (adelicSmoothFunctions.mem_smoothCharacters_iff_continuous.1
+    χ.property).comp (p.symm.trans e).continuous
+  obtain ⟨η, hη⟩ := (HeckeCharacter.exists_forall_apply_mk_eq_iff hψc).2 <| by
     rintro _ ⟨u, rfl⟩
     obtain ⟨γ, rfl⟩ := (pointsMulEquiv (R := K) (A := K)).surjective u
-    rw [← pointsMulEquiv_diagonal]
-    exact MonoidHom.mem_ker.2 <| (hψ _).trans <| MonoidHom.mem_ker.1 <|
-      h (infinitePlacesFiniteContinuousMulEquiv_diagonal_mem γ)
-  refine ⟨ContinuousMonoidHom.quotientLift ψ _ hker, Subtype.ext (MonoidHom.ext fun q ↦ ?_)⟩
+    rw [← pointsMulEquiv_diagonal, MonoidHom.mem_ker, hψ]
+    exact MonoidHom.mem_ker.1 (h (infinitePlacesFiniteContinuousMulEquiv_diagonal_mem γ))
+  refine ⟨η, Subtype.ext (MonoidHom.ext fun q ↦ ?_)⟩
   obtain ⟨x, rfl⟩ := e.surjective q
-  rw [heckeCharacterComp_groupLikeT_infinitePlacesFiniteContinuousMulEquiv,
-    ContinuousMonoidHom.quotientLift_mk, hψ]
+  rw [heckeCharacterComp_groupLikeT_infinitePlacesFiniteContinuousMulEquiv, hη, hψ]
 
 end
 
