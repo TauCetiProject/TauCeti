@@ -98,7 +98,7 @@ theorem mem_negligibleIdeal_iff {X Y : TLCat R δ} {f : X ⟶ Y} :
   rw [mem_negligibleIdeal_iff_isLeftNegligible, isLeftNegligible_iff]
   exact forall_congr' fun g ↦ by rw [← trace_eq_leftTrace, trace_eq_smul, smul_id_eq_zero_iff]
 
-/-- Vertical reflection preserves negligibility, because it preserves the Markov trace. -/
+/-- Vertical reflection preserves negligibility. -/
 theorem dagger_mem_negligibleIdeal_iff {X Y : TLCat R δ} {f : X ⟶ Y} :
     dagger f ∈ (negligibleIdeal R δ).hom Y X ↔ f ∈ (negligibleIdeal R δ).hom X Y := by
   suffices h : ∀ {X Y : TLCat R δ} {f : X ⟶ Y}, f ∈ (negligibleIdeal R δ).hom X Y →
@@ -106,8 +106,17 @@ theorem dagger_mem_negligibleIdeal_iff {X Y : TLCat R δ} {f : X ⟶ Y} :
   intro X Y f hf
   rw [mem_negligibleIdeal_iff]
   intro g
+  -- Vertical reflection preserves the Markov trace.
   have h := mem_negligibleIdeal_iff.1 ((negligibleIdeal R δ).comp_mem_left (dagger g) hf) (𝟙 _)
   rwa [Category.comp_id, ← TLAlg.trace_star, ← End.of_dagger, dagger_comp, dagger_dagger] at h
+
+/-- Vertical reflection preserves negligibility. This is `dagger_mem_negligibleIdeal_iff` in the
+form to which `simp` rewrites it. -/
+@[simp]
+theorem isLeftNegligible_verticalReflectHom_iff {n m : ℕ} {f : (of n : TLCat R δ) ⟶ of m} :
+    IsLeftNegligible (verticalReflectHom n m f) ↔ IsLeftNegligible f := by
+  rw [← dagger_eq_verticalReflectHom, ← mem_negligibleIdeal_iff_isLeftNegligible,
+    dagger_mem_negligibleIdeal_iff, mem_negligibleIdeal_iff_isLeftNegligible]
 
 /-- Over a nontrivial ring the negligible ideal is not everything: the identity of the unit object
 is not zero. -/

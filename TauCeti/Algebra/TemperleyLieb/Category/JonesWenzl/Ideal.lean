@@ -129,10 +129,11 @@ theorem mem_of_comp_asHom_e_mem {I : MorphismIdeal (TLCat R δ)} {n : ℕ} {X : 
   rwa [← I.quotientFunctor_map_eq_zero_iff, ← h, ← Functor.map_comp,
     I.quotientFunctor_map_eq_zero_iff]
 
-/-- A tensor ideal containing `f_n` contains `f_m` for every `m ≥ n`, by Wenzl's recursion. No unit
-hypothesis is needed. -/
+/-- A tensor ideal containing `f_n` contains `f_m` for every `m ≥ n`. No unit hypothesis is
+needed. -/
 theorem jonesWenzlHom_mem_of_le {I : MonoidalIdeal (TLCat R δ)} {n m : ℕ} (hnm : n ≤ m)
     (hn : jonesWenzlHom δ n ∈ I.hom (of n) (of n)) : jonesWenzlHom δ m ∈ I.hom (of m) (of m) := by
+  -- The step from `m` to `m + 1` is Wenzl's recursion.
   induction m, hnm using Nat.le_induction with
   | base => exact hn
   | succ m _ ih =>
@@ -144,6 +145,7 @@ theorem jonesWenzlHom_mem_of_le {I : MonoidalIdeal (TLCat R δ)} {n m : ℕ} (hn
       rw [hI]
       exact MonoidalIdeal.mem_top _
     | succ m =>
+      -- `of (m + 2)` is `of (m + 1) ⊗ of 1` by definition (`TLCat.tensorObj_of`).
       have h := I.whiskerRight_mem (of 1) ih
       have h' : fusionCap δ m ≫ fusionCup δ m ∈ I.hom _ _ := by
         rw [fusionCap_def]

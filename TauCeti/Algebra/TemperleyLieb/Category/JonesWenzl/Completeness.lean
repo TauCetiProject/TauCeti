@@ -11,12 +11,14 @@ public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Negligible
 /-!
 # Completeness of the fusion morphisms modulo negligible morphisms
 
-Write `f_n` for the Jones–Wenzl projection, and `p_j` and `i_j` for the projections and inclusions
-between `f_a ⊗ f_b` and `f_(a+b-2j)` (`TauCeti.TLCat.fusionProj`, `TauCeti.TLCat.fusionIncl`). When
-`[1], …, [a]`, `[1], …, [b]` and `[1], …, [a + b - 2 j]` are units, `i_j ≫ p_j = θ_j f_(a+b-2j)`
-for an explicit scalar `θ_j` (`TauCeti.TLCat.fusionIncl_comp_fusionProj`). When `[1], …, [a + b]`
-are units, the composites `θ_j⁻¹ p_j ≫ i_j` over `0 ≤ j ≤ min a b` add up to `f_a ⊗ f_b`
+Write `[k]` for the quantum integers at `δ`, `f_n` for the Jones–Wenzl projection, and `p_j` and
+`i_j` for the projections and inclusions between `f_a ⊗ f_b` and `f_(a+b-2j)`
+(`TauCeti.TLCat.fusionProj`, `TauCeti.TLCat.fusionIncl`). When `[1], …, [a]`, `[1], …, [b]` and
+`[1], …, [a + b - 2 j]` are units, `i_j ≫ p_j = θ_j f_(a+b-2j)` for an explicit scalar `θ_j`
+(`TauCeti.TLCat.fusionIncl_comp_fusionProj`). When `[1], …, [a + b]` are units, the composites
+`θ_j⁻¹ p_j ≫ i_j` over `0 ≤ j ≤ min a b` add up to `f_a ⊗ f_b`
 (`TauCeti.TLCat.sum_smul_fusionProj_comp_fusionIncl`).
+
 This file proves the version of this at a root of unity. Let `[1], …, [n]` be units and
 `[n + 1] = 0`. Then, for all `a` and `b`,
 
@@ -33,9 +35,9 @@ remaining `a, b < n` the proof is by induction. The step from `a` and `b` to `a 
 `b + 1 < n` is as follows.
 
 * As in the generic case, the terms with `j ≥ 1` for `a + 1` and `b + 1` come from the terms for `a`
-  and `b`, by inserting the morphisms `P` and `I` of `TauCeti.TLCat.fusionCapMid` and
-  `TauCeti.TLCat.fusionCupMid`. But if `n < a + b + 2`, one term for `a` and `b`, with
-  `j = a + b + 1 - n`, is dropped.
+  and `b`, by composing with `P` before and `I` after, where `P` and `I` are the morphisms
+  `TauCeti.TLCat.fusionCapMid` and `TauCeti.TLCat.fusionCupMid`. But if `n < a + b + 2`, one term
+  for `a` and `b`, with `j = a + b + 1 - n`, is dropped.
 * The dropped term does not matter: the next projection `p_(j+1)` for `a + 1` and `b + 1` has
   `θ_(j+1) = 0`, because `[n + 1]` is a factor. For `a, b < n`, a projection `p_j` with `θ_j = 0` is
   negligible: if `j ≤ min a b`, then every morphism from `f_(a+b-2j)` to `f_a ⊗ f_b` is a multiple
@@ -73,10 +75,7 @@ variable {R : Type u} [CommRing R] {δ : R} {a b j n : ℕ}
 /-! ### Negligible projections and inclusions -/
 
 /-- **The projection `p_j` is negligible when `θ_j [a + b - 2 j + 1] = 0`**, if `[1], …, [a]` and
-`[1], …, [b]` are units. This covers the case `θ_j = 0` and the case `[a + b - 2 j + 1] = 0`. In the
-second case already the target `f_(a+b-2j)` is negligible. For `j ≤ min a b`, a morphism from
-`f_(a+b-2j)` back to `f_a ⊗ f_b` is a multiple of `i_j`, and the trace of
-`i_j ≫ p_j = θ_j f_(a+b-2j)` is `θ_j [a + b - 2 j + 1]`. For `j > min a b` already `p_j` is zero. -/
+`[1], …, [b]` are units. This covers the case `θ_j = 0` and the case `[a + b - 2 j + 1] = 0`. -/
 theorem fusionProj_mem_negligibleIdeal
     (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
@@ -88,6 +87,8 @@ theorem fusionProj_mem_negligibleIdeal
   have h := isUnit_qInt_of_fusionScalar_mul_qInt_eq_zero ha hb hθ
   rw [mem_negligibleIdeal_iff_isLeftNegligible, isLeftNegligible_iff]
   intro g
+  -- Between `f_(a+b-2j)` and `f_a ⊗ f_b`, the morphism `g` is a multiple of `i_j`, and the trace of
+  -- `i_j ≫ p_j = θ_j f_(a+b-2j)` is `θ_j [a + b - 2 j + 1]`.
   obtain ⟨r, hr⟩ := exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl (a := a) (b := b)
     (j := j) (by omega) ha hb h g
   calc leftTrace (fusionProj δ a b j ≫ g)
@@ -119,34 +120,29 @@ theorem fusionIncl_mem_negligibleIdeal
 
 /-! ### Completeness modulo negligible morphisms -/
 
-/-- The first half of the inductive step. Let `P` and `I` be `fusionCapMid δ a b` and
-`fusionCupMid δ a b`. Suppose that `[1], …, [a + 1]` and `[1], …, [b + 1]` are units and that
-`f_(a+b+2)` is negligible. If `P - P ≫ w ≫ I ≫ P` is negligible, then so is
-`f_(a+1) ⊗ f_(b+1) - P ≫ w ≫ I`. -/
-private theorem tensorHom_jonesWenzlHom_sub_mem_negligibleIdeal
+/-- The first half of the inductive step, for any morphism ideal. Let `P` and `I` be
+`fusionCapMid δ a b` and `fusionCupMid δ a b`. Suppose that `[1], …, [a + 1]` and `[1], …, [b + 1]`
+are units and that the ideal contains `f_(a+b+2)`. If it contains `P - P ≫ w ≫ I ≫ P`, then it
+contains `f_(a+1) ⊗ f_(b+1) - P ≫ w ≫ I`. -/
+private theorem tensorHom_jonesWenzlHom_sub_mem {J : MorphismIdeal (TLCat R δ)}
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
-    (hf : jonesWenzlHom δ (a + 1 + (b + 1)) ∈ (negligibleIdeal R δ).hom _ _)
+    (hf : jonesWenzlHom δ (a + 1 + (b + 1)) ∈ J.hom _ _)
     {w : (of a ⊗ of b : TLCat R δ) ⟶ of a ⊗ of b}
     (hw : fusionCapMid δ a b - fusionCapMid δ a b ≫ w ≫ fusionCupMid δ a b ≫ fusionCapMid δ a b ∈
-      (negligibleIdeal R δ).hom _ _) :
+      J.hom _ _) :
     (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) -
-      fusionCapMid δ a b ≫ w ≫ fusionCupMid δ a b ∈ (negligibleIdeal R δ).hom _ _ := by
+      fusionCapMid δ a b ≫ w ≫ fusionCupMid δ a b ∈ J.hom _ _ := by
   have ha' := isUnit_qInt_of_le a.le_succ ha
   have hb' := isUnit_qInt_of_le b.le_succ hb
-  refine mem_of_comp_asHom_e_mem ((negligibleIdeal R δ).comp_mem_left _ hf) fun i ↦ ?_
-  -- The composite with a generator factors through the composite with `P`.
-  obtain ⟨y, hy⟩ := exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq ha hb i
-  have hD : ((jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) -
-      fusionCapMid δ a b ≫ w ≫ fusionCupMid δ a b) ≫ (TLAlg.e R δ i).asHom =
-        (fusionCapMid δ a b - fusionCapMid δ a b ≫ w ≫ fusionCupMid δ a b ≫
-          fusionCapMid δ a b) ≫ y := by
-    rw [← tensorHom_jonesWenzlHom_comp_self (a := a + 1) (b := b + 1) ha' hb',
-      ← fusionCupMid_comp_tensorHom_jonesWenzlHom ha' hb']
-    simp only [Preadditive.sub_comp, Category.assoc, hy,
-      fusionCupMid_comp_tensorHom_jonesWenzlHom_assoc ha' hb',
-      tensorHom_jonesWenzlHom_comp_fusionCapMid_assoc ha' hb']
-  exact hD ▸ (negligibleIdeal R δ).comp_mem_right y hw
+  -- `of (a + 1) ⊗ of (b + 1)` is `of (a + 1 + (b + 1))` by definition (`TLCat.tensorObj_of`).
+  refine mem_of_comp_asHom_e_mem (J.comp_mem_left _ hf)
+    (comp_asHom_e_mem_of_comp_fusionCapMid_mem ha hb ?_ ?_)
+  · simp only [Preadditive.sub_comp, Category.assoc,
+      tensorHom_jonesWenzlHom_comp_self (a := a + 1) (b := b + 1) ha' hb',
+      fusionCupMid_comp_tensorHom_jonesWenzlHom ha' hb']
+  · simpa only [Preadditive.sub_comp, Category.assoc,
+      tensorHom_jonesWenzlHom_comp_fusionCapMid ha' hb'] using hw
 
 /-- The second half of the inductive step. Let `P` be `fusionCapMid δ a b`. Suppose that
 `[1], …, [n]` are units, that `[n + 1] = 0`, and that `a, b < n`. If truncated completeness holds
@@ -223,7 +219,7 @@ theorem tensorHom_jonesWenzlHom_sub_sum_mem_negligibleIdeal (a b : ℕ)
     rw [addRightEmbedding_apply, Linear.smul_comp, Linear.comp_smul,
       fusionCapMid_comp_fusionProj_comp_fusionIncl_comp_fusionCupMid]
   rw [hs]
-  refine tensorHom_jonesWenzlHom_sub_mem_negligibleIdeal (isUnit_qInt_of_le (by omega) h)
+  refine tensorHom_jonesWenzlHom_sub_mem (isUnit_qInt_of_le (by omega) h)
     (isUnit_qInt_of_le (by omega) h) (hf (by omega)) ?_
   rw [Preadditive.sum_comp, Finset.sum_congr rfl fun j hj ↦
     smul_fusionProj_comp_fusionIncl_comp_fusionCupMid_comp_fusionCapMid j

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Reflect
 public import TauCeti.Algebra.TemperleyLieb.Category.MiddleCap
+public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
 
 /-!
 # Cups and caps between two Jones–Wenzl projections
@@ -47,8 +48,10 @@ and unit laws are therefore applied as terms, not by rewriting.
   `[1], …, [a + 1]` and `[1], …, [b + 1]` are units.
 * `TauCeti.TLCat.exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq`: `f_(a+1) ⊗ f_(b+1)` followed by a
   generator factors through `P`, under the same hypotheses.
-  `TauCeti.TLCat.comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero`: so a morphism that absorbs
-  `f_(a+1) ⊗ f_(b+1)` and is killed by `P` is killed by every generator.
+  `TauCeti.TLCat.comp_asHom_e_mem_of_comp_fusionCapMid_mem`: so, for a morphism that absorbs
+  `f_(a+1) ⊗ f_(b+1)`, a morphism ideal contains the composites with the generators if it contains
+  the composite with `P`. `TauCeti.TLCat.comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero` is the
+  case of the zero ideal.
 * `TauCeti.TLCat.exists_comp_tensorHom_jonesWenzlHom_eq`: a morphism from fewer than `a + b + 2`
   points followed by `f_(a+1) ⊗ f_(b+1)` factors through `I`, under the same hypotheses.
   `TauCeti.TLCat.exists_tensorHom_jonesWenzlHom_comp_eq` is its mirror image, with `P`.
@@ -392,14 +395,15 @@ private theorem cup_mid_comp_tensorHom_jonesWenzlHom (h : a + 2 + b = a + 1 + (b
   simp only [whiskerLeft_eqToHom, Category.assoc, eqToHom_trans_assoc]
 
 /-- **A morphism from fewer points followed by `f_(a+1) ⊗ f_(b+1)` factors through `I`**, when
-`[1], …, [a + 1]` and `[1], …, [b + 1]` are units: such a morphism is a combination of morphisms
-that end with a cup, and only the cups joining the two factors are not killed. -/
+`[1], …, [a + 1]` and `[1], …, [b + 1]` are units. -/
 theorem exists_comp_tensorHom_jonesWenzlHom_eq {c : ℕ} (hc : c < a + 1 + (b + 1))
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
     (g : (of c : TLCat R δ) ⟶ of (a + 1 + (b + 1))) :
     ∃ y : (of c : TLCat R δ) ⟶ of a ⊗ of b,
       g ≫ (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) = y ≫ fusionCupMid δ a b := by
+  -- It is enough to consider a morphism that ends with a cup. The cup is killed by `f_(a+1)` or by
+  -- `f_(b+1)`, unless it joins the two factors.
   induction g using hom_cup_induction hc with
   | zero => exact ⟨0, by rw [Limits.zero_comp, Limits.zero_comp]⟩
   | add g g' hg hg' =>
@@ -459,6 +463,20 @@ theorem exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq
   rw [he]
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hy).trans (Category.assoc _ _ _))
 
+/-- If a morphism `g` absorbs `f_(a+1) ⊗ f_(b+1)` and a morphism ideal contains `g ≫ P`, then it
+contains the composites of `g` with the generators, when `[1], …, [a + 1]` and `[1], …, [b + 1]` are
+units. -/
+theorem comp_asHom_e_mem_of_comp_fusionCapMid_mem {J : MorphismIdeal (TLCat R δ)}
+    (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
+    {X : TLCat R δ} {g : X ⟶ of (a + 1) ⊗ of (b + 1)}
+    (hg : g ≫ (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) = g)
+    (hP : g ≫ fusionCapMid δ a b ∈ J.hom X (of a ⊗ of b)) (i : Fin (a + 1 + (b + 1) - 1)) :
+    g ≫ (TLAlg.e R δ i).asHom ∈ J.hom X (of (a + 1 + (b + 1))) := by
+  obtain ⟨y, hy⟩ := exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq ha hb i
+  rw [← hg, Category.assoc, hy, ← Category.assoc]
+  exact J.comp_mem_right y hP
+
 /-- A morphism that absorbs `f_(a+1) ⊗ f_(b+1)` and is killed by `P` is killed by every generator,
 when `[1], …, [a + 1]` and `[1], …, [b + 1]` are units. -/
 theorem comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero
@@ -467,8 +485,8 @@ theorem comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero
     {X : TLCat R δ} {g : X ⟶ of (a + 1) ⊗ of (b + 1)}
     (hg : g ≫ (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) = g)
     (hP : g ≫ fusionCapMid δ a b = 0) (i : Fin (a + 1 + (b + 1) - 1)) :
-    g ≫ (TLAlg.e R δ i).asHom = 0 := by
-  obtain ⟨y, hy⟩ := exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq ha hb i
-  rw [← hg, Category.assoc, hy, ← Category.assoc, hP, Limits.zero_comp]
+    g ≫ (TLAlg.e R δ i).asHom = 0 :=
+  MorphismIdeal.mem_bot.1 <|
+    comp_asHom_e_mem_of_comp_fusionCapMid_mem ha hb hg (MorphismIdeal.mem_bot.2 hP) i
 
 end TauCeti.TLCat

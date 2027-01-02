@@ -272,8 +272,7 @@ theorem fusionScalar_eq_zero_of_qInt_eq_zero {i : ℕ} (hi : i < j)
   exact Finset.prod_eq_zero (Finset.mem_range.mpr hi) (by simp [h])
 
 /-- If `θ_j [a + b - 2 j + 1] = 0`, in particular if `θ_j = 0`, and `[1], …, [a]` and `[1], …, [b]`
-are units, then `[1], …, [a + b - 2 j]` are units: those not among the former are coprime to
-`[a + b - 2 j + 1]` and to every factor of `θ_j`. -/
+are units, then `[1], …, [a + b - 2 j]` are units. -/
 theorem isUnit_qInt_of_fusionScalar_mul_qInt_eq_zero
     (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
     (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
@@ -286,6 +285,7 @@ theorem isUnit_qInt_of_fusionScalar_mul_qInt_eq_zero
       fun h ↦ hb m (Finset.mem_Icc.mpr ⟨h₁, h⟩)
   by_cases hkm : k ≤ max a b
   · exact hab k hk.1 hkm
+  -- Otherwise `[k]` is coprime to `[a + b - 2 j + 1]` and to every factor of `θ_j`, so to zero.
   -- The greatest common divisor of `k` and a number `l > k` with `l - k ≤ max a b` is at most
   -- `max a b`, because it divides their difference.
   have hg (l : ℕ) (hl : k < l) (hl' : l - k ≤ max a b) : IsCoprime (qInt R δ k) (qInt R δ l) := by
@@ -301,8 +301,8 @@ theorem isUnit_qInt_of_fusionScalar_mul_qInt_eq_zero
 
 /-! ### The composites on the summands -/
 
-/-- `f_(a+b)` followed by a middle cup and a middle cap is a multiple of `f_(a+b)`, when
-`[1], …, [a + b]`, `[a + 1]` and `[b + 1]` are units. -/
+/-- `f_(a+b)` followed by `fusionCupMid δ a b` and `fusionCapMid δ a b` is a multiple of `f_(a+b)`,
+when `[1], …, [a + b]`, `[a + 1]` and `[b + 1]` are units. -/
 private theorem jonesWenzlHom_comp_fusionCupMid_comp_fusionCapMid
     (h : ∀ k ∈ Finset.Icc 1 (a + b), IsUnit (qInt R δ k))
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
@@ -329,8 +329,8 @@ private theorem jonesWenzlHom_comp_fusionCupMid_comp_fusionCapMid
       refine (congrArg₂ (_ • · + _ • ·) habs h₁).trans ?_
       rw [smul_zero, add_zero]
 
-/-- The inclusion `i_j` followed by a middle cup and a middle cap is a multiple of `i_j`, when
-`[1], …, [a + b - 2 j]`, `[1], …, [a + 1]` and `[1], …, [b + 1]` are units. -/
+/-- The inclusion `i_j` followed by `fusionCupMid δ a b` and `fusionCapMid δ a b` is a multiple of
+`i_j`, when `[1], …, [a + b - 2 j]`, `[1], …, [a + 1]` and `[1], …, [b + 1]` are units. -/
 theorem fusionIncl_comp_fusionCupMid_comp_fusionCapMid (j : ℕ)
     (h : ∀ k ∈ Finset.Icc 1 (a + b - 2 * j), IsUnit (qInt R δ k))
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
@@ -428,8 +428,8 @@ theorem smul_fusionIncl_comp_fusionProj (j : ℕ)
   rw [Linear.smul_comp, fusionIncl_comp_fusionProj j hab.1 hab.2 h, smul_smul,
     Ring.inverse_mul_cancel _ hθ, one_smul]
 
-/-- The composite `p_j ≫ i_j` between `P` and `I` is the composite `p_(j+1) ≫ i_(j+1)` for `a + 1`
-and `b + 1`. -/
+/-- The composite `p_j ≫ i_j` for `a` and `b`, preceded by `fusionCapMid δ a b` and followed by
+`fusionCupMid δ a b`, is the composite `p_(j+1) ≫ i_(j+1)` for `a + 1` and `b + 1`. -/
 theorem fusionCapMid_comp_fusionProj_comp_fusionIncl_comp_fusionCupMid (a b j : ℕ) :
     fusionCapMid δ a b ≫ (fusionProj δ a b j ≫ fusionIncl δ a b j) ≫ fusionCupMid δ a b =
       fusionProj δ (a + 1) (b + 1) (j + 1) ≫ fusionIncl δ (a + 1) (b + 1) (j + 1) := by
@@ -437,8 +437,9 @@ theorem fusionCapMid_comp_fusionProj_comp_fusionIncl_comp_fusionCupMid (a b j : 
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 /-- With the normalization `θ_(j+1)⁻¹` for `a + 1` and `b + 1`, the composite `p_j ≫ i_j` followed
-by a middle cup and a middle cap is `θ_j⁻¹ p_j ≫ i_j`, when `[1], …, [a + 1]`, `[1], …, [b + 1]`,
-`[1], …, [a + b - 2 j]` and `[a + b + 2 - j]` are units. For `j > min a b` both sides are zero. -/
+by `fusionCupMid δ a b` and `fusionCapMid δ a b` is `θ_j⁻¹ p_j ≫ i_j`, when `[1], …, [a + 1]`,
+`[1], …, [b + 1]`, `[1], …, [a + b - 2 j]` and `[a + b + 2 - j]` are units. For `j > min a b` both
+sides are zero. -/
 theorem smul_fusionProj_comp_fusionIncl_comp_fusionCupMid_comp_fusionCapMid (j : ℕ)
     (h : ∀ k ∈ Finset.Icc 1 (a + b - 2 * j), IsUnit (qInt R δ k))
     (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
@@ -544,7 +545,7 @@ theorem sum_smul_fusionProj_comp_fusionIncl (a b : ℕ)
 /-! ### Absorption -/
 
 /-- `p_j` absorbs `f_a ⊗ f_b`, when `[1], …, [a - 1]` and `[1], …, [b - 1]` are units. For `j = 0`,
-where `p_0` is `f_(a+b)`, also `[1], …, [a + b]` have to be units. -/
+where `p_0` is `f_(a+b)`, it is assumed that `[1], …, [a + b]` are units. -/
 @[reassoc]
 theorem tensorHom_jonesWenzlHom_comp_fusionProj (j : ℕ)
     (ha : ∀ k ∈ Finset.Icc 1 (a - 1), IsUnit (qInt R δ k))
@@ -561,7 +562,7 @@ theorem tensorHom_jonesWenzlHom_comp_fusionProj (j : ℕ)
   | a + 1, 0, j + 1 => rw [fusionProj_eq_zero_of_min_lt (by omega), comp_zero]
 
 /-- `i_j` absorbs `f_a ⊗ f_b`, when `[1], …, [a - 1]` and `[1], …, [b - 1]` are units. For `j = 0`,
-where `i_0` is `f_(a+b)`, also `[1], …, [a + b]` have to be units. -/
+where `i_0` is `f_(a+b)`, it is assumed that `[1], …, [a + b]` are units. -/
 @[reassoc]
 theorem fusionIncl_comp_tensorHom_jonesWenzlHom (j : ℕ)
     (ha : ∀ k ∈ Finset.Icc 1 (a - 1), IsUnit (qInt R δ k))
