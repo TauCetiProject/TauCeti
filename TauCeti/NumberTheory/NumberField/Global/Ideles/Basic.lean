@@ -690,6 +690,16 @@ theorem norm_fst_twoInf_zpow_mul_algebraMap_apply (k : ℤ) (x : K) (w : Infinit
 theorem toFiniteIdele_twoInf : IdeleGroup.toFiniteIdele (𝓞 K) K (twoInf K) = 1 := by
   simp [twoInf]
 
+/-- The finite component of `2_∞` is trivial, for the ring homomorphism `RingHom.snd`. This is the
+form `simp` reaches when it maps a matrix with entries `2_∞` to the finite adeles. Powers simplify
+using `map_zpow`. -/
+@[simp]
+theorem unitsMap_snd_twoInf :
+    Units.map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K] : InfiniteAdeleRing K × 𝔸ᶠ[K] →* 𝔸ᶠ[K])
+      (twoInf K) = 1 := by
+  ext1
+  simp
+
 /-- The coordinate of `2_∞` at every finite place is `1`. Powers simplify using `map_zpow`. -/
 @[simp]
 theorem _root_.IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_twoInf

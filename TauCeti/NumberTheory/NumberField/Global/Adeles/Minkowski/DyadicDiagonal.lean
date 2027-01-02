@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -97,26 +99,20 @@ theorem dyadicDiagonal_snd (x : p → ℤ) : (dyadicDiagonal E x).2 = 1 := by
   · simp [dyadicDiagonal_def, h]
 
 -- The next two lemmas are not tagged `simp`, since the `simp` lemma `TauCeti.map_diagGL` already
--- rewrites their left sides, by moving the ring homomorphism to the diagonal entries.
+-- rewrites their left sides, by moving the ring homomorphism to the diagonal entries. There
+-- `unitsMap_snd_twoInf` and `unitsMap_ratRealComponent_twoInf` apply, so `simp` proves both lemmas.
 /-- The finite component of the adelic matrix `diag(2_∞ ^ x i)` is `1`. -/
 theorem _root_.Matrix.GeneralLinearGroup.map_snd_diagonal_twoInf_zpow (x : p → ℤ) :
     GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E])
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i) = 1 := by
-  simpa only [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using
-    dyadicDiagonal_snd (E := E) x
+  simp
 
 /-- The real component of the adelic matrix `diag(2_∞ ^ x i)` over `ℚ` is `diag(2 ^ x i)`. -/
 theorem _root_.Matrix.GeneralLinearGroup.map_ratRealComponent_diagonal_twoInf_zpow (x : p → ℤ) :
     GeneralLinearGroup.map AdeleRing.ratRealComponent
         (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf ℚ ^ x i) =
       GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (2 : ℝ) two_ne_zero ^ x i := by
-  ext i j
-  obtain rfl | h := eq_or_ne i j
-  · rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply, diagonal_apply_eq,
-      GlobalNumberFields.coe_twoInf_zpow, ← AdeleRing.ratEquiv_fst, AdeleRing.coe_ratEquiv,
-      Prod.map_fst, AlgHomClass.commutes]
-    simp
-  · simp [h]
+  simp
 
 /-- `δ_0 = 1`. -/
 @[simp]
