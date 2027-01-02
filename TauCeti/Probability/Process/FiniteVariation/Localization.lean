@@ -106,21 +106,16 @@ needed. -/
 theorem MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_eVariationOn
     (hX : StronglyAdapted 𝓕 X) (hv : HasFiniteVariation X) (P : Measure Ω) :
     IsLocalizingSequence 𝓕 (fun n : ℕ ↦ leastGE (fun t ω ↦ eVariationOn (X · ω) (Iic t)) n) P := by
-  have heq (t : ι) (ω : Ω) : eVariationOn (X · ω) (Iic t) =
-      ENNReal.ofReal (TauCeti.variationProcess X ⊥ t ω) := by
-    simpa [Icc_bot] using
-      (hv.locallyBoundedVariationOn ω).eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥ ⊥ t
   refine Adapted.isLocalizingSequence_hittingAfter_Ici
-    (A := fun t ω ↦ eVariationOn (X · ω) (Iic t)) (fun t ↦ ?_) (fun ω s ↦ ?_)
+    (A := fun t ω ↦ eVariationOn (X · ω) (Iic t)) (fun t ↦ ?_)
+    (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.1
+      (hv.isRightContinuous_eVariationOn_Iic ω))
     (fun ω s t hst ↦ eVariationOn.mono _ (Iic_subset_Iic.2 hst)) P
-    (.of_forall fun ω t ↦ (heq t ω).trans_ne ENNReal.ofReal_ne_top) ENNReal.tendsto_nat_nhds_top
-    Nat.mono_cast ⊥
+    (.of_forall fun ω t ↦ ?_) ENNReal.tendsto_nat_nhds_top Nat.mono_cast ⊥
   · simpa only [Icc_bot] using (hX.eVariationOn_Icc (a := ⊥)
       (fun ω ↦ (hv.isRightContinuous ω).isRightContinuousOn) t).measurable
-  · simp only [heq]
-    exact (ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
-      (isRightContinuous_iff_continuousWithinAt_Ici.1
-        ((hv.variationProcess ⊥).isRightContinuous ω) s))
+  · simpa [Icc_bot, BoundedVariationOn] using
+      hv.locallyBoundedVariationOn ω ⊥ t (mem_univ _) (mem_univ _)
 
 /-- Let `X` be a strongly adapted process of finite variation, with values in a complete extended
 pseudometric space with a distinguished point `0`, and let `P` be σ-finite on the initial

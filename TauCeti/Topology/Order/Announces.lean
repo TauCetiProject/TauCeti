@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Sub.WithTop
+public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Order.CompleteLattice.Finset
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Order.SuccPred.Limit
@@ -48,6 +49,8 @@ along the sequence.
 * `TauCeti.exists_announces`: in a linear order with the order topology and a least element, every
   point with a countable neighborhood basis is announced by some sequence.
 * `TauCeti.announces_min_sub_one`: on `WithTop ℕ`, the sequence `n ↦ min (t - 1) n` announces `t`.
+* `TauCeti.Announces.notMem_of_le`: up to an announcing time of a hitting time, a path
+  has not yet reached the target.
 
 ## References
 
@@ -252,6 +255,15 @@ theorem exists_announces [TopologicalSpace α] [OrderTopology α] [(𝓝 t).IsCo
     fun v hv ↦ (hlim.eventually_const_lt hv).exists.imp fun _ hn ↦ hn.le⟩
 
 end LinearOrder
+
+/-- Let `σ` announce the first time after `n` at which the path `u` is in `s`. At a time `t ≠ ⊥`
+from `n` on which is at most some `σ k`, the path is not in `s`. -/
+theorem Announces.notMem_of_le {ι β : Type*} [ConditionallyCompleteLinearOrderBot ι]
+    {u : ι → β} {s : Set β} {n t : ι} {σ : ℕ → WithTop ι} {k : ℕ}
+    (h : Announces σ (Function.hittingAfter u s n)) (hnt : n ≤ t) (ht0 : ⊥ < t)
+    (ht : (t : WithTop ι) ≤ σ k) : u t ∉ s :=
+  Function.notMem_of_lt_hittingAfter hnt <| ht.trans_lt <|
+    h.lt ((WithTop.coe_lt_coe.2 ht0).trans_le (ht.trans (h.le k))) k
 
 /-- A nondecreasing sequence of times tending to infinity announces `⊤`. For instance, on `ℕ` the
 sequence `n` announces `⊤`. -/

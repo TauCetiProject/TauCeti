@@ -53,6 +53,9 @@ finite constants, up to random variables with finite integrals
 * `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite
   variation stopped at `τ` has integrable variation iff its variation up to `τ` has finite
   expectation.
+* `HasFiniteVariation.hasLocallyIntegrableVariation_iff_locally_lintegral_eVariationOn_lt_top`:
+  a process of finite variation has locally integrable variation iff, locally, its total variation
+  has a finite integral.
 * `MeasureTheory.Filtration.isStable_hasIntegrableVariation` and
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableVariation`: stability under stopping.
 * `LipschitzWith.comp_hasIntegrableVariation` and
@@ -195,6 +198,16 @@ theorem HasIntegrableVariation.stopIndicator [OrderClosedTopology ι]
   lintegral_eVariationOn_lt_top :=
     (lintegral_mono fun ω ↦ eVariationOn_stopIndicator_le τ X ω isLowerSet_univ).trans_lt
       hX.lintegral_eVariationOn_lt_top
+
+/-- A process of finite variation has locally integrable variation if and only if, locally, the
+total variation of its paths has a finite integral. -/
+theorem HasFiniteVariation.hasLocallyIntegrableVariation_iff_locally_lintegral_eVariationOn_lt_top
+    [OrderTopology ι] (hX : HasFiniteVariation X) :
+    HasLocallyIntegrableVariation X 𝓕 P ↔
+      Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 X P := by
+  rw [hasLocallyIntegrableVariation_iff, locally_iff_stopIndicator]
+  exact exists_congr fun τ ↦ and_congr_right fun _ ↦ forall_congr' fun _ ↦
+    ⟨(·.lintegral_eVariationOn_lt_top), fun h ↦ ⟨hX.stopIndicator _, h⟩⟩
 
 /-- The processes of integrable variation form a stable class. -/
 theorem _root_.MeasureTheory.Filtration.isStable_hasIntegrableVariation [OrderClosedTopology ι]

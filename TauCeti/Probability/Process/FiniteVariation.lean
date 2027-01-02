@@ -59,7 +59,8 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   finite variation (`TauCeti.HasFiniteVariation.variationProcess`). If the index also has a least
   element, so do the positive and negative variation processes of a real process of finite
   variation (`TauCeti.HasFiniteVariation.posVariationProcess`,
-  `TauCeti.HasFiniteVariation.negVariationProcess`).
+  `TauCeti.HasFiniteVariation.negVariationProcess`). The variation of a path up to time `t` is
+  right-continuous in `t` (`TauCeti.HasFiniteVariation.isRightContinuous_eVariationOn_Iic`).
 
 ## References
 
@@ -304,6 +305,13 @@ theorem HasFiniteVariation.variationProcess [PseudoEMetricSpace E] {X : ι → �
     (fun ω ↦ (hX.locallyBoundedVariationOn ω).monotone_variationProcess a)
     fun ω ↦ (hX.locallyBoundedVariationOn ω).isRightContinuous_variationProcess
       (hX.isRightContinuous ω) a
+
+/-- For a process of finite variation, the variation of a path up to time `t` is right-continuous
+in `t`. -/
+theorem HasFiniteVariation.isRightContinuous_eVariationOn_Iic [PseudoEMetricSpace E]
+    {X : ι → Ω → E} (hv : HasFiniteVariation X) (ω : Ω) :
+    IsRightContinuous fun t ↦ eVariationOn (X · ω) (Iic t) :=
+  (hv.locallyBoundedVariationOn ω).isRightContinuous_eVariationOn_Iic (hv.isRightContinuous ω)
 
 variable [OrderBot ι] {A : ι → Ω → ℝ}
 
