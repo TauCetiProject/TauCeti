@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Weight.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.LinearAlgebra.Exact
-public import TauCeti.LinearAlgebra.LinearMap.Lcomp
+public import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Exactness on the weights of right modules

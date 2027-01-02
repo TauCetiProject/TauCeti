@@ -17,7 +17,8 @@ public import Mathlib.LinearAlgebra.Span.Defs
 A linear map `f : M → N` intertwines endomorphisms `dM` and `dN` when `dN ∘ f = f ∘ dM`. This
 file records that intertwining is stable under composition, the step behind the composition law
 of cochain maps assembled from maps commuting with differentials. It also records that
-precomposition with a retraction of a section is a section of precomposition
+precomposition reverses composition (`LinearMap.lcomp_comp`), that precomposition with a
+retraction of a section is a section of precomposition
 (`LinearMap.lcomp_comp_lcomp_eq_id`), that the powers of precomposition by an endomorphism are
 the precompositions by its powers (`LinearMap.lcomp_pow`), that precomposition by the inclusion of
 a submodule `P` kills exactly the maps vanishing on `P` (`LinearMap.mem_ker_lcomp_subtype`), so
@@ -56,6 +57,13 @@ theorem comp_comm_comp {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {dP : P →ₗ[
     {g : N →ₗ[R] P} (hg : dP ∘ₗ g = g ∘ₗ dN) (hf : dN ∘ₗ f = f ∘ₗ dM) :
     dP ∘ₗ (g ∘ₗ f) = (g ∘ₗ f) ∘ₗ dM := by
   rw [← comp_assoc, hg, comp_assoc, hf, comp_assoc]
+
+/-- Precomposition by a composite is the composite of the two precompositions in reverse order. -/
+theorem lcomp_comp (S D : Type*) [Semiring S] [AddCommMonoid D] [Module R D] [Module S D]
+    [SMulCommClass R S D] (g : N →ₗ[R] P) (f : M →ₗ[R] N) :
+    lcomp S D (g ∘ₗ f) = lcomp S D f ∘ₗ lcomp S D g := by
+  ext φ x
+  simp only [lcomp_apply, comp_apply]
 
 /-- Precomposition with a retraction `p` of a section `i` is a section of precomposition with
 `i`: `lcomp R N i ∘ₗ lcomp R N p = id`. -/

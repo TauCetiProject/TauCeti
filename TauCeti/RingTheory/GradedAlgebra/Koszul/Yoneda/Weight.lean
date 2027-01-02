@@ -44,7 +44,7 @@ variable (R Q : Type*) [Semiring R] [AddCommMonoid Q] [Module (G.piece 0)ᵐᵒ�
 
 /-- At every stage, applying Hom to one weight of the presentation gives a short exact
 sequence with the arrows reversed. -/
-theorem lcomp_weightMap_presentation (n : ℕ) (j : ℤ) :
+theorem lcomp_weightMap_presentation_shortExact (n : ℕ) (j : ℤ) :
     let π := (T n).cover G
     Function.Injective ((weightMap G π j).lcomp R Q) ∧
       Function.Exact ((weightMap G π j).lcomp R Q) ((weightMap G (kernelι π) j).lcomp R Q) ∧
@@ -57,8 +57,10 @@ supporting the augmentation module. -/
 theorem injective_lcomp_weightMap_cover_kernelι_zero (j : ℤ) (hj : j ≠ 0) :
     Function.Injective
       ((weightMap G ((T 1).cover G ≫ kernelι ((T 0).cover G)) j).lcomp R Q) := by
+  -- The middle object (T 1).obj is the kernel of the initial cover only after
+  -- unfolding tower and Stage.next, so rw cannot match the composite directly.
   erw [lcomp_weightMap_comp, LinearMap.coe_comp]
-  apply (lcomp_weightMap_presentation G h R Q 1 j).1.comp
+  apply (lcomp_weightMap_presentation_shortExact G h R Q 1 j).1.comp
   apply LinearMap.lcomp_injective_of_surjective
   intro x
   apply (mem_range_weightMap_iff G (kernelι ((T 0).cover G)) j x).mpr
@@ -74,9 +76,11 @@ theorem exact_lcomp_weightMap_cover_kernelι (n : ℕ) (j : ℤ) :
     Function.Exact
       ((weightMap G ((T (n + 1)).cover G ≫ kernelι ((T n).cover G)) j).lcomp R Q)
       ((weightMap G ((T (n + 2)).cover G ≫ kernelι ((T (n + 1)).cover G)) j).lcomp R Q) := by
-  have hi := (lcomp_weightMap_presentation G h R Q (n + 2) j).1
-  have he := (lcomp_weightMap_presentation G h R Q (n + 1) j).2.1
-  have hs := (lcomp_weightMap_presentation G h R Q n j).2.2
+  have hi := (lcomp_weightMap_presentation_shortExact G h R Q (n + 2) j).1
+  have he := (lcomp_weightMap_presentation_shortExact G h R Q (n + 1) j).2.1
+  have hs := (lcomp_weightMap_presentation_shortExact G h R Q n j).2.2
+  -- At both stages erw unfolds tower and Stage.next to identify the next
+  -- syzygy with the kernel object in the domain of the inclusion.
   erw [lcomp_weightMap_comp, lcomp_weightMap_comp]
   exact hi.comp_exact_iff_exact.mpr (hs.comp_exact_iff_exact.mpr he)
 
