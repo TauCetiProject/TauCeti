@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 public import Mathlib.Topology.Algebra.Valued.WithVal
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.Valuation.Continuous.Valued
 
 /-!
 # The valued residue field of a point and its completion
@@ -37,6 +38,9 @@ depend on the continuous-valuation API.
   fraction of images of elements of `A`.
 * `TauCeti.ValuationSpectrum.dense_setOf_mul_residueFieldCompletionMap_eq`: these fractions are
   dense in the completed residue field.
+* `TauCeti.ValuationSpectrum.exists_valued_sub_div_le`: every element of the completed residue
+  field is a fraction of images of elements of `A` up to an error of value at most `|c|`, for any
+  nonzero `c`.
 
 ## References
 
@@ -165,6 +169,22 @@ theorem dense_setOf_mul_residueFieldCompletionMap_eq (v : Spv A) :
   · rwa [← ker_residueFieldCompletionMap, RingHom.mem_ker]
   · rw [residueFieldCompletionMap_apply, residueFieldCompletionMap_apply,
       ← UniformSpace.Completion.coe_mul, mul_comm, h]
+
+/-- Every element of the completed residue field of a point is approximated by fractions `a / s` of
+elements of `A`, up to an error of value at most the value of a given nonzero element `c`. -/
+theorem exists_valued_sub_div_le (v : Spv A) (z : (residueFieldValuation v).Completion)
+    {c : (residueFieldValuation v).Completion} (hc : c ≠ 0) :
+    ∃ a s : A, v.valuation s ≠ 0 ∧
+      Valued.v (z - residueFieldCompletionMap v a / residueFieldCompletionMap v s) ≤
+        Valued.v c := by
+  obtain ⟨k, ⟨a, s, hs, hks⟩, hk⟩ :=
+    (dense_setOf_mul_residueFieldCompletionMap_eq v).inter_nhds_nonempty
+      (Valued.isContinuous_v.sub_lt_mem_nhds z ((Valuation.ne_zero_iff _).mpr hc))
+  refine ⟨a, s, ?_, ?_⟩
+  · rw [← valued_residueFieldCompletionMap]
+    exact (Valuation.ne_zero_iff _).mpr hs.ne_zero
+  · rw [← hks, mul_div_cancel_right₀ _ hs.ne_zero, Valuation.map_sub_swap]
+    exact hk.le
 
 /-- The canonical map to the completed residue field of a continuous point is continuous. -/
 theorem continuous_residueFieldCompletionMap [TopologicalSpace A] [IsSemitopologicalRing A]

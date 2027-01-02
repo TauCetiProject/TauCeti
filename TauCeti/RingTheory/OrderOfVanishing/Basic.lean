@@ -32,6 +32,7 @@ point".
 * `Submonoid.ord_algebraMap_eq_length_localizedModule_quotient`: the order of the image of
   an element in a localization equals the length of the localized principal quotient;
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
+* `TauCeti.Ring.ord_eq_one_iff`: `Ring.ord R x = 1` exactly when `(x)` is a maximal ideal;
 * `TauCeti.Ring.ord_mul_le`: the order of a product is at most the sum of the orders;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
   orders;
@@ -123,6 +124,10 @@ quotient `R ⧸ (x)` is trivial exactly when `(x)` is the unit ideal. -/
 theorem ord_eq_zero_iff (x : R) : Ring.ord R x = 0 ↔ IsUnit x := by
   rw [Ring.ord, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff,
     Ideal.span_singleton_eq_top]
+
+/-- The order of vanishing of a ring element is one exactly when it generates a maximal ideal. -/
+theorem ord_eq_one_iff (x : R) : Ring.ord R x = 1 ↔ (Ideal.span {x}).IsMaximal := by
+  rw [Ring.ord, Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, Ideal.isMaximal_def]
 
 /-- The order of vanishing is subadditive on products, with no hypothesis on the factors:
 `R ⧸ (a * b)` is an extension of `R ⧸ (a)` by a quotient of `R ⧸ (b)`. When `b` is a

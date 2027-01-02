@@ -60,6 +60,12 @@ theorem IsAnalyticPoint.isTateRing_residueFieldCompletion
   have := ha.isTateRing_withVal_residueFieldValuation hv
   exact IsTateRing.completion
 
+/-- The completed residue field at a point of the adic spectrum of a Tate ring is Tate. -/
+instance isTateRing_residueFieldCompletion [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+    (S : Pair A) (x : spa S.plus) : IsTateRing (residueFieldValuation x.val).Completion :=
+  (isAnalyticPoint_of_isTateRing x.val).isTateRing_residueFieldCompletion
+    ((mem_spa_iff _ _).mp x.property).1
+
 section
 
 variable (v : Spv A) [IsHuberRing (residueFieldValuation v).Completion]

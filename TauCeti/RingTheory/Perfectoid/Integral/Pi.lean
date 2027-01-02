@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.AdicCompletion.Germ
 public import TauCeti.RingTheory.Perfectoid.Integral.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 
@@ -38,6 +39,12 @@ integral perfectoidness is invariant under ring isomorphisms
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.of_ringEquiv`). The tilt of the product is the product
 of the tilts (`PreTilt.piEquiv`).
 
+A family of integral perfectoid rings also has a limit along a filter `l` on the index type. Let
+`ϖ i ∈ A i` be such that every `A i` is `ϖ i`-adically complete and, eventually along `l`, `ϖ i`
+is a nonzerodivisor with `ϖ i ^ p ∣ p`. Then the ring of separated germs `Filter.AdicGerm l ϖ`, a
+quotient of the product, is integral perfectoid. Here Frobenius is checked modulo the class of `ϖ`,
+and divisibility by powers of this class can be tested eventually along `l`.
+
 ## Main results
 
 * `TauCeti.Perfectoid.isIntegralPerfectoid_pi_iff`: `∏ A i` is integral perfectoid if and only if
@@ -47,6 +54,9 @@ of the tilts (`PreTilt.piEquiv`).
   is integral perfectoid.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.prod`: the product `R × S` of two integral perfectoid
   rings is integral perfectoid, as the product of the family `![ULift R, ULift S]`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.adicGerm`: the ring of separated germs of a family of
+  integral perfectoid rings along `ϖ` is integral perfectoid, if the rings are `ϖ i`-adically
+  complete and eventually `ϖ i` is a nonzerodivisor with `ϖ i ^ p ∣ p`.
 
 ## References
 
@@ -55,7 +65,7 @@ of the tilts (`PreTilt.piEquiv`).
 
 public section
 
-open Ideal
+open Filter Ideal
 
 universe u v
 
@@ -156,6 +166,30 @@ instance prod {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsIntegralPer
       (Fin.cases (.of_ringEquiv ULift.ringEquiv.symm) finZeroElim)
   exact .of_ringEquiv (A := ∀ i, ![ULift.{v} R, ULift.{u} S] i)
     ((RingEquiv.piFinTwo _).trans (ULift.ringEquiv.prodCongr ULift.ringEquiv))
+
+/-- **Separated germs of integral perfectoid rings are integral perfectoid.** Let `A i` be integral
+perfectoid and `ϖ i`-adically complete, where eventually along the filter `l` the `ϖ i` are
+nonzerodivisors with `ϖ i ^ p ∣ p`. Then the ring of separated germs along `l` is integral
+perfectoid. -/
+theorem adicGerm [∀ i, IsIntegralPerfectoid p (A i)] {l : Filter ι} {ϖ : ∀ i, A i}
+    [∀ i, IsAdicComplete (span {ϖ i}) (A i)] (hϖ : ∀ᶠ i in l, ϖ i ∈ nonZeroDivisors (A i))
+    (hp : ∀ᶠ i in l, ϖ i ^ p ∣ (p : A i)) : IsIntegralPerfectoid p (AdicGerm l ϖ) := by
+  have h : Ideal.Quotient.mk (adicGermIdeal l ϖ) ϖ ^ p ∣ (p : AdicGerm l ϖ) := by
+    rw [← map_natCast (Ideal.Quotient.mk (adicGermIdeal l ϖ))]
+    exact AdicGerm.mk_pow_dvd_mk_iff.2 hp
+  refine .of_bijective_frobeniusModPow (hdvd := h) (AdicGerm.mk_mem_nonZeroDivisors hϖ)
+    ⟨(frobeniusModPow_injective_iff h).2 fun x hx ↦ ?_,
+      (frobeniusModPow_surjective_iff h).2 fun x ↦ ?_⟩
+  · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [← map_pow (Ideal.Quotient.mk _) s, AdicGerm.mk_pow_dvd_mk_iff] at hx
+    refine AdicGerm.mk_dvd_mk_of_eventually ?_
+    filter_upwards [hx, hp] with i hi hpi
+    exact (frobeniusModPow_injective_iff hpi).1 (frobeniusModPow_injective hpi) _ hi
+  · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨t, ht⟩ := exists_natCast_dvd_sub_pow (p := p) s
+    exact ⟨Ideal.Quotient.mk _ t, h.trans <| by
+      simpa only [map_sub, map_pow, map_natCast] using
+        map_dvd (Ideal.Quotient.mk (adicGermIdeal l ϖ)) ht⟩
 
 end IsIntegralPerfectoid
 

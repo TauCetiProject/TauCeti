@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
+public import Mathlib.RingTheory.OrderOfVanishing.Basic
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Map
 
+import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Localization
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
 # The completed local period ring at an untilt which is a field
@@ -23,6 +28,10 @@ of `Spec W_π(R^(♭,Q))[1/π]`, cut out by a nonzerodivisor `ξ`. So its comple
 a discrete valuation ring with uniformizer `ξ` and residue field `C`, and `B_dR` is its fraction
 field. This is the ring that controls modifications of vector bundles on the Fargues–Fontaine curve
 at the point defined by `C`.
+
+The length `Ring.ord` of `B_dR⁺ ⧸ (x)`, an element of `ℕ∞`, is the supremum of the `n` such that `x`
+lies in the `n`-th power of the ideal of the untilt. It is infinite for `x = 0`. It does not change
+along maps `R → S` of algebras of this kind, as they map uniformizers to uniformizers.
 
 The theorems hold for every model `C` of the field `R[1/π]`. If `R` is a valuation ring in which `π`
 is not zero, then `R[1/π]` is the fraction field of `R`, and the structure on `B_dR⁺` and `B_dR` is
@@ -48,6 +57,15 @@ the first of these. They apply for example to `R = O = ℤ_p`, where `B_dR⁺` i
   `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg`: the
   last two statements if `θ_Q` is surjective and the ideal of the untilt is finitely generated.
 * `TauCeti.RamifiedWittVector.isFractionRing_bDeRham`: `B_dR` is its fraction field.
+* `TauCeti.RamifiedWittVector.natCast_le_ord_bDeRhamPlus_iff`: the length of `B_dR⁺ ⧸ (x)` is at
+  least `n` if and only if `x` lies in the `n`-th power of the ideal of the untilt.
+* `TauCeti.RamifiedWittVector.ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span`: this length is one for a
+  local equation `x` of the untilt.
+* `TauCeti.RamifiedWittVector.ord_bDeRhamPlusMap`: this length is invariant under maps `R → S`.
+* `TauCeti.RamifiedWittVector.natCast_le_ord_bDeRhamPlus_iff_of_preValuationRing`,
+  `TauCeti.RamifiedWittVector.ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span_of_preValuationRing`,
+  `TauCeti.RamifiedWittVector.ord_bDeRhamPlusMap_of_preValuationRing`: the last three statements for
+  valuation rings, without a choice of the field `R[1/π]`.
 
 ## References
 
@@ -210,6 +228,61 @@ theorem isFractionRing_bDeRham : IsFractionRing B⁺ (BDeRham π R p f Q) := by
 
 end Field
 
+section Ord
+
+variable (C : Type*) [Field C] [Algebra R C] [IsLocalization.Away (algebraMap O R π) C]
+  [IsIntegralPerfectoid p R]
+
+include C in
+/-- The structure of `B_dR⁺` if `R[1/π]` is a field `C`, without an `O`-algebra structure on `C`. -/
+private theorem exists_isDiscreteValuationRing_maximalIdeal_eq :
+    ∃ (_ : IsDomain B⁺) (_ : IsDiscreteValuationRing B⁺),
+      maximalIdeal B⁺ = bDeRhamPlusIdeal π R p f Q := by
+  let _ : Algebra O C := ((algebraMap R C).comp (algebraMap O R)).toAlgebra
+  have : IsScalarTower O R C := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have := isDomain_bDeRhamPlus π R p f Q C
+  have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
+  exact ⟨‹_›, ‹_›, maximalIdeal_bDeRhamPlus π R p f Q C⟩
+
+variable {π R p f Q} in
+include C in
+/-- If `R[1/π]` is a field, the length of `B_dR⁺ ⧸ (x)` is at least `n` if and only if `x` lies in
+the `n`-th power of the ideal of the untilt. -/
+theorem natCast_le_ord_bDeRhamPlus_iff {n : ℕ} {x : B⁺} :
+    (n : ℕ∞) ≤ Ring.ord B⁺ x ↔ x ∈ bDeRhamPlusIdeal π R p f Q ^ n := by
+  obtain ⟨_, _, h⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π R p f Q C
+  rw [Ring.ord_eq_addVal, ← TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal, h]
+
+variable {π R p f Q} in
+include C in
+/-- If `R[1/π]` is a field, the quotient of `B_dR⁺` by a local equation of the untilt has length
+one. -/
+theorem ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span {t : B⁺}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) : Ring.ord B⁺ t = 1 := by
+  obtain ⟨_, _, h⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π R p f Q C
+  rw [TauCeti.Ring.ord_eq_one_iff, ← ht, ← h]
+  infer_instance
+
+variable {R} {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] [IsIntegralPerfectoid p S]
+  (Q' : O[X]) [Fact (Q'.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ Nat.card (ResidueField O))]
+  (D : Type*) [Field D] [Algebra S D] [IsLocalization.Away (algebraMap O S π) D]
+
+include C D in
+/-- **The length of `B_dR⁺ ⧸ (x)` is invariant under maps** `g : R → S` of integral perfectoid rings
+such that `R[1/π]` and `S[1/π]` are fields. -/
+theorem ord_bDeRhamPlusMap (g : R →ₐ[O] S) (x : B⁺) :
+    Ring.ord (BDeRhamPlus π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) = Ring.ord B⁺ x := by
+  obtain ⟨_, _, hR⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π R p f Q C
+  obtain ⟨_, _, hS⟩ := exists_isDiscreteValuationRing_maximalIdeal_eq π S p f Q' D
+  let _ := (bDeRhamPlusMap π p f Q Q' g : B⁺ →+* BDeRhamPlus π S p f Q').toAlgebra
+  rw [Ring.ord_eq_addVal, Ring.ord_eq_addVal]
+  refine TauCeti.IsDiscreteValuationRing.addVal_algebraMap_of_map_maximalIdeal_eq ?_ x
+  rw [hR, hS]
+  exact map_bDeRhamPlusIdeal π p f Q Q' g
+
+end Ord
+
 section PreValuationRing
 
 variable [IsIntegralPerfectoid p R] [PreValuationRing R] [NeZero (algebraMap O R π)]
@@ -234,6 +307,41 @@ instance isFractionRing_bDeRham_of_preValuationRing :
   have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
     (NeZero.ne (algebraMap O R π))
   isFractionRing_bDeRham π R p f Q (FractionRing R)
+
+variable {π R p f Q} in
+/-- The length of `B_dR⁺ ⧸ (x)` is at least `n` if and only if `x` lies in the `n`-th power of the
+ideal of the untilt, if `R` is a valuation ring in which `π` is not zero. -/
+theorem natCast_le_ord_bDeRhamPlus_iff_of_preValuationRing {n : ℕ} {x : B⁺} :
+    (n : ℕ∞) ≤ Ring.ord B⁺ x ↔ x ∈ bDeRhamPlusIdeal π R p f Q ^ n :=
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O R π))
+  natCast_le_ord_bDeRhamPlus_iff (FractionRing R)
+
+variable {π R p f Q} in
+/-- The quotient of `B_dR⁺` by a local equation of the untilt has length one, if `R` is a valuation
+ring in which `π` is not zero. -/
+theorem ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span_of_preValuationRing {t : B⁺}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) : Ring.ord B⁺ t = 1 :=
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O R π))
+  ord_bDeRhamPlus_of_bDeRhamPlusIdeal_eq_span (FractionRing R) ht
+
+variable {R} {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] [IsIntegralPerfectoid p S] [PreValuationRing S]
+  [NeZero (algebraMap O S π)]
+  (Q' : O[X]) [Fact (Q'.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ Nat.card (ResidueField O))]
+
+/-- **The length of `B_dR⁺ ⧸ (x)` is invariant under maps** `g : R → S` of integral perfectoid
+valuation rings in which `π` is not zero. As a `simp` lemma it has high priority, to apply before
+`Ring.ord_eq_addVal`, which replaces the length by the additive valuation. -/
+@[simp high]
+theorem ord_bDeRhamPlusMap_of_preValuationRing (g : R →ₐ[O] S) (x : B⁺) :
+    Ring.ord (BDeRhamPlus π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) = Ring.ord B⁺ x :=
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O R π))
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O S π))
+  ord_bDeRhamPlusMap π p f Q (FractionRing R) Q' (FractionRing S) g x
 
 end PreValuationRing
 
