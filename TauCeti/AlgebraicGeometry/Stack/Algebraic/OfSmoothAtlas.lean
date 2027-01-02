@@ -80,7 +80,7 @@ theorem SmoothAtlas.exists_etale_lift {X : SchPseudofunctor.{u}} {U : Scheme.{u}
           (ofScheme S').toSchPseudofunctor ⟶ (ofScheme U).toSchPseudofunctor) ≫ a) := by
   -- The morphism lifts on a scheme `W` which is smooth and surjective over `S`, and `W ⟶ S` has a
   -- section étale locally on `S`.
-  obtain ⟨W, q, r, ⟨hq, hq'⟩, ⟨e⟩⟩ :=
+  obtain ⟨W, q, r, ⟨hq, hq'⟩, -, ⟨e⟩⟩ :=
     (smoothAtlas_iff_representableProperty.1 ha).exists_ofSheafMap_comp_iso
       (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) y
   have : Smooth q := Spaces.SmoothSpace.yoneda_map_iff.1 hq

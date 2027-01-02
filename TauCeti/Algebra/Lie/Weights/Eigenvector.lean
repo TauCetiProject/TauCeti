@@ -174,13 +174,12 @@ theorem lie_mem_iSup_lt_eigenspace_toEnd [Preorder R] [AddRightMono R] {h x : L}
     (hm : m ∈ ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d) :
     ⁅x, m⁆ ∈ ⨆ (d : R) (_ : c < d), (toEnd R L M h).eigenspace d := by
   rw [Module.End.nonnegEigenspaces_def, iSup_subtype'] at hx
-  have hm' := hm
-  rw [iSup_subtype'] at hm'
+  rw [iSup_subtype'] at hm
   exact lie_mem_of_mem_iSup (fun a : {a : R // 0 ≤ a} ↦ (ad R L h).eigenspace a)
     (fun d : {d : R // c < d} ↦ (toEnd R L M h).eigenspace d) _ (fun a d y hy v hv ↦
       Submodule.mem_iSup_of_mem (a + d : R) <|
         Submodule.mem_iSup_of_mem (lt_add_of_nonneg_of_lt a.property d.property)
-          (by simpa using lie_mem_eigenspace_toEnd_add hy hv)) hx hm'
+          (by simpa using lie_mem_eigenspace_toEnd_add hy hv)) hx hm
 
 /-- For an additive subsemigroup `S` of integral eigenvalue families, the bracket carries the sum of
 the simultaneous eigenspaces of the `ad Hᵢ` with eigenvalues in `S`, applied to the sum of the

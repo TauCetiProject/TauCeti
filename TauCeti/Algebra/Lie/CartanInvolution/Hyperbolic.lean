@@ -16,8 +16,8 @@ import TauCeti.Algebra.Lie.Derivation.NormedExp.Diagonalizable
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Eigenspace.AdjointPair
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Adjoint
-import TauCeti.LinearAlgebra.Eigenspace.SkewAdjoint
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.LinearAlgebra.Submodule.EqOn
 

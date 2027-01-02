@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -22,6 +23,8 @@ and let `v ∉ S`. The `S`-units are units at `v`, so they have residues in the 
 
 * `Set.unitResidue_eq_unitResidue_iff`: two `S`-units have the same residue at `v` if and only if
   they are congruent modulo `v`.
+* `Set.coe_unitResidue_of_algebraMap_eq`: if an `S`-unit lies in `R`, its residue is its class in
+  `R ⧸ v`.
 -/
 
 public section
@@ -59,5 +62,15 @@ theorem unitResidue_eq_unitResidue_iff (hv : v ∉ S) {u w : S.unit K} :
 theorem unitResidue_eq_one_iff (hv : v ∉ S) {u : S.unit K} :
     unitResidue hv u = 1 ↔ v.valuation K ((u : Kˣ) - 1 : K) < 1 := by
   rw [← map_one (unitResidue hv), unitResidue_eq_unitResidue_iff, Subgroup.coe_one, Units.val_one]
+
+/-- If an `S`-unit is the image of `x ∈ R`, its residue at `v ∉ S` is the class of `x` under the
+identification of `R ⧸ v` with the residue field of `v`. -/
+theorem coe_unitResidue_of_algebraMap_eq (hv : v ∉ S) {u : S.unit K} {x : R}
+    (hx : algebraMap R K x = (u : Kˣ)) :
+    (unitResidue hv u : IsLocalRing.ResidueField (v.valuation K).valuationSubring) =
+      v.quotientEquivResidueField K (Ideal.Quotient.mk _ x) := by
+  rw [unitResidue_apply, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+    HeightOneSpectrum.quotientEquivResidueField_mk, ← IsLocalRing.residue_def]
+  exact congrArg _ (Subtype.ext ((ValuationSubring.coe_unitGroupMulEquiv_apply _ _).trans hx.symm))
 
 end Set

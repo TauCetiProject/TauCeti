@@ -224,7 +224,7 @@ theorem DiffContOnCl.fourierCoeffOn_circleMap_natCast [CompleteSpace E] {g : ℂ
     AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n =
       (r : ℂ) ^ n • (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c := by
   have hd : DiffContOnCl ℂ (fun w ↦ g (c + r * w)) (ball 0 1) :=
-    DiffContOnCl.comp_const_add_mul (by simpa using hg)
+    DiffContOnCl.comp_const_add_smul (a := (r : ℂ)) (by simpa using hg)
   -- The dilate `w ↦ g (c + r w)` has the power series `∑ wⁿ rⁿ aₙ` on the open unit disc.
   have h := hd.fourierCoeffOn_circleMap_eq_of_hasSum
     (a := fun n ↦ (r : ℂ) ^ n • (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c) (fun w hw ↦ by
@@ -244,7 +244,7 @@ theorem DiffContOnCl.fourierCoeffOn_circleMap_eq_zero_of_neg {g : ℂ → E} {c 
     (hg : DiffContOnCl ℂ g (ball c |r|)) {n : ℤ} (hn : n < 0) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (circleMap c r θ)) n = 0 := by
   have hd : DiffContOnCl ℂ (fun w ↦ g (c + r * w)) (ball 0 1) :=
-    DiffContOnCl.comp_const_add_mul (by simpa using hg)
+    DiffContOnCl.comp_const_add_smul (a := (r : ℂ)) (by simpa using hg)
   have h := (TauCeti.fourierCoeff_comp_toCircle (fun w ↦ g (c + r * w)) n).symm.trans
     (hd.fourierCoeff_comp_toCircle_eq_zero hn)
   simpa only [circleMap, zero_add, ofReal_one, one_mul] using h

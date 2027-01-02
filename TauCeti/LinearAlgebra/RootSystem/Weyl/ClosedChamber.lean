@@ -98,7 +98,8 @@ private theorem apply_eq_self_of_mem_closure_of_forall_nonneg (hx₀ : ∀ i, P.
       (Subgroup.closure_le _).mpr (range_subset_iff.mpr fun i ↦ by simpa [Q] using hfix i.property)
     simpa using this hh
   have h1 : h * w = 1 := by
-    refine P.eq_one_of_mem_closure_range_coreflection_of_forall_pos hx₀ (mul_mem hhP hw) fun i hi ↦ ?_
+    refine P.eq_one_of_mem_closure_range_coreflection_of_forall_pos hx₀ (mul_mem hhP hw)
+      fun i hi ↦ ?_
     obtain ⟨j, hj⟩ := P.exists_root'_apply_eq_of_mem_closure_range_coreflection (mul_mem hhP hw) i
     rw [hj]
     by_cases h0 : P.root' i (w x) = 0
