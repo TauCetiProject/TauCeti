@@ -88,9 +88,10 @@ variable {O F L M : Type*} [CommRing O] [Field F] [Field L] [Field M] [Algebra F
 /-- **The character sum of a relative norm** `ξ_χ(z) = S_χ(1 ⊗ N_{M/L} z)` in `O ⊗ Lˣ`, for a
 linear character `χ : Gal(L/F) →* Oˣ` and a unit `z` of an extension `M` of `L`: the sum
 `∑_δ χ(δ)⁻¹ ⊗ δ(N_{M/L} z)` (`TauCeti.charSumNorm_eq_sum`), multiplicatively the twisted product
-`∏_δ δ(N_{M/L} z)^{χ(δ)⁻¹}`. For `F = ℚ`, `M = ℚ(μ_f)` with `f > 1` and `z = 1 - ζ_f` it is Rubin's
-cyclotomic generator `ξ_{L,χ}`. The case of interest is `M / L` finite: if `M / L` is infinite, then
-`Algebra.norm L` is constantly `1` and `ξ_χ(z) = 0`. -/
+`∏_δ δ(N_{M/L} z)^{χ(δ)⁻¹}`. For `F = ℚ`, `χ` an even Dirichlet character of conductor `f > 1`,
+`L` the field it cuts out, `M = ℚ(μ_f)` and `z = 1 - ζ_f`, it is Rubin's cyclotomic generator
+`ξ_{L,χ}`. The case of interest is `M / L` finite: if `M / L` is infinite, then `Algebra.norm L` is
+constantly `1` and `ξ_χ(z) = 0`. -/
 noncomputable def charSumNorm (χ : (L ≃ₐ[F] L) →* Oˣ) (z : Mˣ) : O ⊗[ℤ] Additive Lˣ :=
   ((ofMulDistribMulAction (L ≃ₐ[F] L) Lˣ).baseChange O).charSum χ
     ((1 : O) ⊗ₜ Additive.ofMul (Units.map (Algebra.norm L) z))
