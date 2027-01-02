@@ -177,23 +177,17 @@ theorem herbrandPsi_of_le_firstJump (hu : u ≤ F.firstJump H) : F.herbrandPsi H
   rcases le_or_gt u 0 with hu0 | hu0
   · exact herbrandPsi_of_nonpos hu0
   obtain ⟨a, ha⟩ := exists_sup_eq_top_of_firstJump_ne_zero (hu0.trans_le hu).ne'
-  have h0 : F 0 ⊔ H = ⊤ := sup_eq_top_of_lt_firstJump ha (hu0.trans_le hu)
-  have h : EqOn (fun t ↦ ((F t ⊔ H).index : ℝ)) (fun _ ↦ 1) (Ioo 0 u) := fun t ht ↦ by
-    simp [Subgroup.index_eq_one.mpr (sup_eq_top_of_lt_firstJump ha (ht.2.trans_le hu))]
-  rw [herbrandPsi_of_nonneg hu0.le, intervalIntegral.integral_of_le hu0.le,
-    MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioo h]
-  simp [h0, hu0.le]
+  exact herbrandPsi_of_forall_lt_sup_eq_top fun t ht ↦
+    sup_eq_top_of_lt_firstJump ha (ht.trans_le hu)
 
 /-- `c(H)` is at most the Herbrand ratio at every depth above the first jump. -/
 theorem infHerbrandRatio_le (hu : F.firstJump H < u) : F.infHerbrandRatio H ≤ F.herbrandRatio H u :=
-  ciInf_le (image_eq_range _ _ ▸ bddBelow_herbrandRatio_Ioi _) ⟨u, hu⟩
+  ciInf_set_le (bddBelow_herbrandRatio_Ioi _) hu
 
 /-- **`c(H)` is the greatest lower bound of the Herbrand ratio above the first jump.** -/
 theorem le_infHerbrandRatio_iff {c : ℝ} :
-    c ≤ F.infHerbrandRatio H ↔ ∀ u, F.firstJump H < u → c ≤ F.herbrandRatio H u := by
-  have : Nonempty (Ioi (F.firstJump H)) := nonempty_Ioi.to_subtype
-  exact ⟨fun h u hu ↦ h.trans (infHerbrandRatio_le hu), fun h ↦ le_ciInf fun u ↦ h u u.property⟩
+    c ≤ F.infHerbrandRatio H ↔ ∀ u, F.firstJump H < u → c ≤ F.herbrandRatio H u :=
+  le_ciInf_set_iff nonempty_Ioi (bddBelow_herbrandRatio_Ioi _)
 
 /-- **Strict APF through `c(H)`** (Wintenberger 1983, §1.2.1). When the first jump `i(H)` is
 positive, `H` is strictly APF exactly when `c(H) > 0`. -/
@@ -253,7 +247,7 @@ theorem firstJump_eq : F.firstJump H = i :=
 
 /-- **The Herbrand function of an elementary subgroup is the identity up to its level.** -/
 theorem herbrandPsi_of_le (hu : u ≤ i) : F.herbrandPsi H u = u :=
-  herbrandPsi_of_sup_eq_top hH.sup_eq_top hu
+  herbrandPsi_of_forall_lt_sup_eq_top fun _ ht ↦ hH.sup_eq_top_of_le (ht.le.trans hu)
 
 /-- **The Herbrand function of an elementary subgroup of finite index `n` has slope `n` above its
 level**: `ψ_H(u) = i + n (u - i)` for `u ≥ i`. -/

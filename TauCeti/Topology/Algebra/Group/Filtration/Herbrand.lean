@@ -72,6 +72,8 @@ steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H
 * `TauCeti.GroupFiltration.herbrandPsi_eq_id`: `ψ_H` is the identity when `[G : G(t)·H] = f_H`
   for every `t ≥ 0`; in particular `ψ_G` is the identity (`herbrandPsi_top`). The same holds for
   the order automorphism (`herbrandPsiOrderIso_eq_refl`, `herbrandPsiOrderIso_top`).
+* `TauCeti.GroupFiltration.herbrandPsi_of_forall_lt_sup_eq_top`: `ψ_H(u) = u` when `G(t)·H` is the
+  whole group for every `t < u`.
 * `TauCeti.GroupFiltration.herbrandPsi_congr`: `ψ_H` depends only on the indices
   `[G : G(t)·H]`, `t ≥ 0`.
 * `TauCeti.IsFiltered.herbrandPsi_eq`: an isomorphism filtered on `[0, ∞)` and carrying `H` onto
@@ -396,11 +398,17 @@ end FiniteIndexSup
 theorem herbrandPsi_top : F.herbrandPsi ⊤ = id :=
   herbrandPsi_eq_id fun t _ ↦ by simp
 
-/-- **`ψ_H` is the identity up to a depth at which `G(v)·H` is the whole group**: there `ψ_H`
-agrees with `ψ_G = id`. -/
-theorem herbrandPsi_of_sup_eq_top {v u : ℝ} (hv : F v ⊔ H = ⊤) (hu : u ≤ v) :
+/-- **`ψ_H` is the identity up to a depth below which `G(t)·H` is the whole group**: if
+`G(t)·H = G` for every `t < u`, then `ψ_H(u) = u`, even when `G(u)·H` itself is proper. -/
+theorem herbrandPsi_of_forall_lt_sup_eq_top {u : ℝ} (h : ∀ t < u, F t ⊔ H = ⊤) :
     F.herbrandPsi H u = u := by
-  rw [← eqOn_herbrandPsi_of_le_of_le_sup le_top hv.ge hu, herbrandPsi_top, id]
+  rcases le_or_gt u 0 with hu | hu
+  · exact herbrandPsi_of_nonpos hu
+  have hint : EqOn (fun t ↦ ((F t ⊔ H).index : ℝ)) (fun _ ↦ 1) (Ioo 0 u) := fun t ht ↦ by
+    simp [h t ht.2]
+  rw [herbrandPsi_of_nonneg hu.le, integral_of_le hu.le, integral_Ioc_eq_integral_Ioo,
+    setIntegral_congr_fun measurableSet_Ioo hint]
+  simp [h 0 hu, hu.le]
 
 /-- The Herbrand order isomorphism of the whole group is the identity, so `φ_G = ψ_G = id`. -/
 @[simp]
