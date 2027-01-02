@@ -177,6 +177,12 @@ theorem IntertwiningMap.coe_torsionByIdeal_apply {ρ : Representation A G V}
     (f.torsionByIdeal I v : W) = f v :=
   LinearMap.coe_torsionByIdeal_apply _ _ _
 
+/-- The restriction of an injective intertwiner to the vectors killed by an ideal is injective. -/
+theorem IntertwiningMap.injective_torsionByIdeal {ρ : Representation A G V}
+    {σ : Representation A G W} {f : ρ.IntertwiningMap σ} (hf : Function.Injective f)
+    (I : Ideal A) : Function.Injective (f.torsionByIdeal I) :=
+  LinearMap.injective_torsionByIdeal (f := f.toLinearMap) hf I
+
 end IdealTorsion
 
 namespace IntertwiningMap
