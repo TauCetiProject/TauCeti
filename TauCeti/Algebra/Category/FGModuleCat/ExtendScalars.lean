@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
@@ -16,6 +16,9 @@ Extension of scalars `ModuleCat.extendScalars f` along a homomorphism `f : R →
 rings preserves finitely generated modules. So it restricts to a functor
 `FGModuleCat R ⥤ FGModuleCat S`, which is braided monoidal when `R` and `S` are in one universe.
 For a commutative `R`-algebra `S`, its values are the modules `S ⊗[R] M`.
+
+For a field extension `L / K` this is the tensor functor `V ↦ L ⊗[K] V` on finite-dimensional vector
+spaces. It extends the scalars of a fibre functor of a Tannakian category from `K` to `L`.
 
 ## Main definitions
 
@@ -29,17 +32,17 @@ For a commutative `R`-algebra `S`, its values are the modules `S ⊗[R] M`.
 * `RingHom.finiteModulesExtendScalarsBraided`: for `R` and `S` in one universe, the functor is
   braided monoidal. Its comparisons `RingHom.finiteModulesExtendScalars_ε_hom` and
   `RingHom.finiteModulesExtendScalars_μ_hom` are those of `ModuleCat.extendScalars f`.
-* `ModuleCat.extendScalarsAlgebraMapIso_ε_apply`, `ModuleCat.extendScalarsAlgebraMapIso_μ_tmul`:
-  the unit and tensor comparisons of `ModuleCat.extendScalars`, read on the modules `S ⊗[R] M`.
 * `FGModuleCat.extendScalarsAlgebraMapIso_hom_naturality`: on morphisms, extension of scalars is
   `LinearMap.baseChange`.
 * `FGModuleCat.extendScalarsAlgebraMapIso_ε_apply`, `FGModuleCat.extendScalarsAlgebraMapIso_μ_tmul`:
-  the same two formulas on finitely generated modules.
+  on the modules `S ⊗[R] M`, the unit comparison is `s ↦ s ⊗ 1` and the tensor comparison is
+  `(s ⊗ m) ⊗ (t ⊗ n) ↦ st ⊗ (m ⊗ n)`.
 
 ## References
 
 * S. Iakovenko, *Representations of the Kottwitz gerbes*, §4.7, p. 16,
-  [arXiv:2205.06510](https://arxiv.org/abs/2205.06510), for the application.
+  [arXiv:2205.06510](https://arxiv.org/abs/2205.06510), for the fibre functor `V ↦ F̄ ⊗_K V` on
+  representations of the Kottwitz gerbes.
 -/
 
 public section
@@ -90,33 +93,6 @@ theorem RingHom.finiteModulesExtendScalars_μ_hom {R S : Type u} [CommRing R] [C
     (f : R →+* S) (M N : FGModuleCat.{u} R) :
     (μ f.finiteModulesExtendScalars M N).hom = μ (ModuleCat.extendScalars f) M.obj N.obj :=
   ObjectProperty.lift_ι_comp_μ_hom _ _ _ _ M N
-
-namespace ModuleCat
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-
-/-- The unit comparison of extension of scalars along `algebraMap R S`, read on `S ⊗[R] R`, sends
-`s` to `s ⊗ 1`. -/
-theorem extendScalarsAlgebraMapIso_ε_apply (s : S) :
-    (ε (extendScalars (algebraMap R S)) ≫
-      (extendScalarsAlgebraMapIso (𝟙_ (ModuleCat.{u} R))).hom) s = s ⊗ₜ[R] (1 : R) := by
-  rw [ModuleCat.comp_apply, extendScalars_ε_apply]
-  exact extendScalarsAlgebraMapIso_hom_tmul _ s 1
-
-/-- The tensor comparison of extension of scalars along `algebraMap R S`, read on the modules
-`S ⊗[R] M`, sends `(s ⊗ m) ⊗ (t ⊗ n)` to `st ⊗ (m ⊗ n)`. -/
-theorem extendScalarsAlgebraMapIso_μ_tmul (M N : ModuleCat.{u} R) (s t : S) (m : M) (n : N) :
-    (((extendScalarsAlgebraMapIso M).inv ⊗ₘ (extendScalarsAlgebraMapIso N).inv) ≫
-      μ (extendScalars (algebraMap R S)) M N ≫ (extendScalarsAlgebraMapIso (M ⊗ N)).hom)
-        ((s ⊗ₜ[R] m) ⊗ₜ[S] (t ⊗ₜ[R] n)) = (s * t) ⊗ₜ[R] (m ⊗ₜ[R] n) := by
-  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul]
-  -- The value of `(extendScalars _).obj M` is `S ⊗[R] M` only by unfolding `extendScalars`, which
-  -- `rw` does not do when it matches the lemmas below.
-  erw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul,
-    extendScalars_μ_tmul]
-  exact extendScalarsAlgebraMapIso_hom_tmul _ _ _
-
-end ModuleCat
 
 namespace FGModuleCat
 
