@@ -10,7 +10,9 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.Normed.Ring.TwoSidedIdeal
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Closed
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Star.Subalgebra
+import TauCeti.Analysis.CStarAlgebra.Completion
 
 /-!
 # Quotient C⋆-algebras and closed range of `⋆`-homomorphisms
@@ -20,7 +22,10 @@ quotient `A ⧸ I` equipped with the quotient norm `‖mk I a‖ = inf_{y ∈ I}
 unital whenever `A` is unital. As an immediate consequence, every `⋆`-algebra homomorphism
 `φ : A →⋆ₙₐ[ℂ] B` between C⋆-algebras factors through an isometric `⋆`-isomorphism
 `A ⧸ ker φ ≃⋆ₐ[ℂ] φ.range` onto its range, so `φ.range` is automatically closed and every
-dense-range `⋆`-homomorphism between C⋆-algebras is surjective.
+dense-range `⋆`-homomorphism between C⋆-algebras is surjective. The range of a `⋆`-homomorphism
+from a C⋆-algebra into a possibly incomplete C⋆-normed algebra is closed as well
+(`NonUnitalStarAlgHom.isClosed_setRange_of_cstarRing`): it is the preimage of the closed range in
+the completion.
 
 To prove the C⋆-identity `‖x‖ ^ 2 ≤ ‖star x * x‖` on `A ⧸ I`, let `x = mk I a` and `z ∈ I`. Along
 the increasing approximate unit `e` of `I.toNonUnitalStarSubalgebra`, ideal absorption gives
@@ -530,6 +535,20 @@ theorem range_quotientKerHom : Set.range φ.quotientKerHom = Set.range φ := by
 theorem isClosed_setRange : IsClosed (Set.range φ) := by
   rw [← φ.range_quotientKerHom]
   exact φ.isometry_quotientKerHom.isClosedEmbedding.isClosed_range
+
+/-- A `⋆`-homomorphism from a C⋆-algebra into a possibly incomplete C⋆-normed algebra has closed
+range: its range is the preimage of the closed range in the completion, which is a C⋆-algebra. -/
+theorem isClosed_setRange_of_cstarRing {C : Type*} [NonUnitalNormedRing C] [StarRing C]
+    [CStarRing C] [NormedSpace ℂ C] [IsScalarTower ℂ C C] [StarModule ℂ C] (ψ : A →⋆ₙₐ[ℂ] C) :
+    IsClosed (Set.range ψ) := by
+  have : SMulCommClass ℂ C C :=
+    ⟨fun c x y => (TauCeti.mul_smul_comm_of_starModule c x y).symm⟩
+  let : NonUnitalCStarAlgebra (UniformSpace.Completion C) :=
+    { toCStarRing := UniformSpace.Completion.cstarRing CStarRing.norm_mul_self_le }
+  have h := ((UniformSpace.Completion.coeNonUnitalStarAlgHom ℂ (E := C)).comp ψ).isClosed_setRange
+    |>.preimage (UniformSpace.Completion.continuous_coe C)
+  rwa [coe_comp, UniformSpace.Completion.coe_coeNonUnitalStarAlgHom, Set.range_comp,
+    Set.preimage_image_eq _ (UniformSpace.Completion.coe_injective C)] at h
 
 /-- The `⋆`-subalgebra range `φ.range` of any `⋆`-homomorphism between C⋆-algebras is closed, hence
 a C⋆-subalgebra in its own right. -/

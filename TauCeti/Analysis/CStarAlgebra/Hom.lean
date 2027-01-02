@@ -57,6 +57,8 @@ algebra homomorphisms shrink quasispectra give
 `‖φ a‖ ^ 2 ≤ ‖star a * a‖` (`NonUnitalStarAlgHom.norm_apply_sq_le_norm_star_mul_self`). Hence
 `φ` is contractive when the involution is isometric, even into an incomplete C⋆-normed algebra,
 by applying this bound in its completion (`NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup`).
+In the same way an injective `⋆`-homomorphism from a C⋆-algebra into an incomplete C⋆-normed algebra
+is isometric (`NonUnitalStarAlgHom.isometry_of_cstarRing`).
 Some completeness of the source is needed: on the
 polynomials with the supremum norm on `[0, 1]`, evaluation at `2` is a `⋆`-homomorphism into `ℂ`
 sending the unit vectors `X ^ n` to `2 ^ n`.
@@ -400,5 +402,22 @@ theorem norm_apply_le_of_normedStarGroup {F A B : Type*}
   calc ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := norm_apply_sq_le_norm_star_mul_self φ a
     _ ≤ ‖star a‖ * ‖a‖ := norm_mul_le _ _
     _ = ‖a‖ ^ 2 := by rw [norm_star, sq]
+
+/-- An injective `⋆`-homomorphism from a C⋆-algebra into a possibly incomplete C⋆-normed algebra is
+isometric: it is isometric into the completion, which is a C⋆-algebra. -/
+theorem isometry_of_cstarRing {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalNormedRing B]
+    [StarRing B] [CStarRing B] [NormedSpace ℂ B] [IsScalarTower ℂ B B] [StarModule ℂ B]
+    (φ : A →⋆ₙₐ[ℂ] B) (hφ : Function.Injective φ) : Isometry φ := by
+  have : SMulCommClass ℂ B B :=
+    ⟨fun c x y => (TauCeti.mul_smul_comm_of_starModule c x y).symm⟩
+  let : NonUnitalCStarAlgebra (UniformSpace.Completion B) :=
+    { toCStarRing := UniformSpace.Completion.cstarRing CStarRing.norm_mul_self_le }
+  refine AddMonoidHomClass.isometry_of_norm φ fun a ↦ ?_
+  have h := NonUnitalStarAlgHom.norm_map
+    ((UniformSpace.Completion.coeNonUnitalStarAlgHom ℂ (E := B)).comp φ) (by
+      rw [coe_comp, UniformSpace.Completion.coe_coeNonUnitalStarAlgHom]
+      exact (UniformSpace.Completion.coe_injective B).comp hφ) a
+  rwa [comp_apply, UniformSpace.Completion.coe_coeNonUnitalStarAlgHom,
+    UniformSpace.Completion.norm_coe] at h
 
 end NonUnitalStarAlgHom

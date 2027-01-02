@@ -34,6 +34,9 @@ Proposition 4.7), also when `F` is not complete.
   is and `B` acts by module-compact operators.
 * `NonUnitalStarAlgHom.compactOperatorStarAlgEquiv`: the `⋆`-isomorphism
   `K_B(E) ≅ K_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, when `φ` is an isomorphism of `B` onto `K_A(F)`.
+* `TauCeti.InteriorTensorProduct.rTensor_rankOne_op_smul_mem_compactOperator`: `θ_{x b, x'} ⊗ 1`
+  is module-compact when `φ b` is, also when `F` is not complete, by approximating `φ b` with
+  finite sums of rank-one operators. So `rTensor_mem_compactOperator` needs no completeness of `F`.
 * `TauCeti.InteriorTensorProduct.rTensor_rankOne_op_smul_of_eq_rankOne`:
   `θ_{x b, x'} ⊗ 1 = θ_{x ⊗ y, x' ⊗ y'}` when `φ b = θ_{y, y'}`.
 * `TauCeti.InteriorTensorProduct.exists_rTensor_eq_of_mem_compactOperator`: every module-compact
@@ -78,6 +81,72 @@ theorem rTensor_rankOne_op_smul (b : B) (x : E') (x' : E) :
         (semigroupAction Bᵐᵒᵖ E').mul_smul]
     simp [AdjointableMap.rankOne_apply, h]
 
+omit [CompleteSpace F] in
+/-- `θ_{x b, x'} ⊗ 1` on an elementary tensor: `u ⊗ v ↦ x ⊗ φ(b) φ(⟨x', u⟩) v`. -/
+theorem rTensor_rankOne_op_smul_tmul (b : B) (x : E') (x' u : E) (v : F) :
+    rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') (tmul E φ u v) =
+      tmul E' φ x (φ b (φ (unop (inner Bᵐᵒᵖ x' u)) v)) := by
+  rw [rTensor_tmul, AdjointableMap.rankOne_apply, ← op_smul_tmul, ← op_smul_tmul, op_unop]
+
+omit [CompleteSpace F] in
+/-- `θ_{x b, x'} ⊗ 1` on the image of an algebraic tensor `t`: `x ⊗ φ(b) c(t)`, for the contraction
+`c` of `t` with `x'`. -/
+theorem rTensor_rankOne_op_smul_ofTensor (b : B) (x : E') (x' : E) (t : E ⊗[ℂ] F) :
+    rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') (ofTensor E φ t) =
+      tmul E' φ x (φ b (TensorProduct.lift (contract φ x') t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul u v =>
+    rw [ofTensor_tmul, rTensor_rankOne_op_smul_tmul, TensorProduct.lift.tmul, contract_apply]
+  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂, tmul_add]
+
+omit [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F] in
+/-- `θ_{x ⊗ y, x' ⊗ y'}` on the image of an algebraic tensor `t`: `x ⊗ θ_{y, y'} c(t)`, for the
+contraction `c` of `t` with `x'`. -/
+theorem rankOne_tmul_tmul_ofTensor (x : E') (x' : E) (y y' : F) (t : E ⊗[ℂ] F) :
+    AdjointableMap.rankOne A (tmul E' φ x y) (tmul E φ x' y') (ofTensor E φ t) =
+      tmul E' φ x (AdjointableMap.rankOne A y y' (TensorProduct.lift (contract φ x') t)) := by
+  simp only [AdjointableMap.rankOne_apply]
+  rw [← inner_contract, coeff_smul_tmul]
+
+omit [CompleteSpace F] in
+/-- **Compactness of `θ_{x b, x'} ⊗ 1`.** If `φ b` is module-compact, so is `θ_{x b, x'} ⊗ 1`, also
+when `F` is not complete: if `φ b` is approximated by `∑ θ_{y_i, y_i'}`, then `θ_{x b, x'} ⊗ 1` is
+approximated by `∑ θ_{x ⊗ y_i, x' ⊗ y_i'}` within `‖x‖ ‖x'‖ ‖φ b - ∑ θ_{y_i, y_i'}‖`. -/
+theorem rTensor_rankOne_op_smul_mem_compactOperator {b : B}
+    (hb : φ b ∈ AdjointableMap.compactOperator A F F) (x : E') (x' : E) :
+    rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') ∈ AdjointableMap.compactOperator A
+      (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) := by
+  refine AdjointableMap.mem_compactOperator_iff_forall_exists_sum.2 fun δ hδ ↦ ?_
+  have hpos : 0 < ‖x‖ * ‖x'‖ + 1 := by positivity
+  obtain ⟨n, y, y', hS⟩ :=
+    AdjointableMap.mem_compactOperator_iff_forall_exists_sum.1 hb _ (div_pos hδ hpos)
+  refine ⟨n, fun i ↦ tmul E' φ x (y i), fun i ↦ tmul E φ x' (y' i), ?_⟩
+  set S := φ b - ∑ i, AdjointableMap.rankOne A (y i) (y' i)
+  have hle : ‖rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') -
+      ∑ i, AdjointableMap.rankOne A (tmul E' φ x (y i)) (tmul E φ x' (y' i))‖ ≤
+        ‖x‖ * ‖x'‖ * ‖S‖ := by
+    refine AdjointableMap.opNorm_le_bound _ (by positivity) fun z ↦
+      induction_on z (isClosed_le (by fun_prop) (by fun_prop)) fun t ↦ ?_
+    have hsum (v : Fin n → F) : tmul E' φ x (∑ i, v i) = ∑ i, tmul E' φ x (v i) := by
+      simp only [← ofTensor_tmul, TensorProduct.tmul_sum, map_sum]
+    have hS' : S (TensorProduct.lift (contract φ x') t) =
+        φ b (TensorProduct.lift (contract φ x') t) -
+          ∑ i, AdjointableMap.rankOne A (y i) (y' i) (TensorProduct.lift (contract φ x') t) := by
+      simp only [S, sub_apply, sum_apply]
+    rw [sub_apply, sum_apply, rTensor_rankOne_op_smul_ofTensor]
+    simp only [rankOne_tmul_tmul_ofTensor]
+    rw [← hsum, ← tmul_sub, ← hS']
+    calc ‖tmul E' φ x (S (TensorProduct.lift (contract φ x') t))‖
+        ≤ ‖x‖ * ‖S (TensorProduct.lift (contract φ x') t)‖ := norm_tmul_le _ _
+      _ ≤ ‖x‖ * (‖S‖ * (‖x'‖ * ‖ofTensor E φ t‖)) := by
+        gcongr
+        exact (S.le_opNorm _).trans (by gcongr; exact norm_lift_contract_le x' t)
+      _ = ‖x‖ * ‖x'‖ * ‖S‖ * ‖ofTensor E φ t‖ := by ring
+  calc _ ≤ ‖x‖ * ‖x'‖ * ‖S‖ := hle
+    _ ≤ (‖x‖ * ‖x'‖ + 1) * ‖S‖ := mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
+    _ < δ := (lt_div_iff₀' hpos).1 hS
+
+omit [CompleteSpace F] in
 /-- **Compactness of `T ⊗ 1`.** If `B` acts on `F` by module-compact operators, `T ⊗ 1` is
 module-compact for every module-compact operator `T : E → E'`. -/
 theorem rTensor_mem_compactOperator (hφ : ∀ b, φ b ∈ AdjointableMap.compactOperator A F F)
@@ -89,18 +158,10 @@ theorem rTensor_mem_compactOperator (hφ : ∀ b, φ b ∈ AdjointableMap.compac
       map_add' := rTensor_add
       map_smul' := rTensor_smul } continuous_rTensor (fun x y ↦ ?_) hT
   obtain ⟨z, hz, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Bᵐᵒᵖ) x
-  rw [LinearMap.coe_mk, AddHom.coe_mk, ← hz, ← op_unop (inner Bᵐᵒᵖ z z), rTensor_rankOne_op_smul]
-  exact AdjointableMap.comp_mem_compactOperator_left _
-    (AdjointableMap.comp_mem_compactOperator_right (hφ _) _)
+  rw [LinearMap.coe_mk, AddHom.coe_mk, ← hz, ← op_unop (inner Bᵐᵒᵖ z z)]
+  exact rTensor_rankOne_op_smul_mem_compactOperator (hφ _) _ _
 
 open AdjointableMap
-
-omit [CompleteSpace F] in
-/-- `θ_{x b, x'} ⊗ 1` on an elementary tensor: `u ⊗ v ↦ x ⊗ φ(b) φ(⟨x', u⟩) v`. -/
-theorem rTensor_rankOne_op_smul_tmul (b : B) (x : E') (x' u : E) (v : F) :
-    rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') (tmul E φ u v) =
-      tmul E' φ x (φ b (φ (unop (inner Bᵐᵒᵖ x' u)) v)) := by
-  rw [rTensor_tmul, rankOne_apply, ← op_smul_tmul, ← op_smul_tmul, op_unop]
 
 omit [CompleteSpace F] in
 /-- `θ_{x b, x'} ⊗ 1 = θ_{x ⊗ y, x' ⊗ y'}` when `φ b = θ_{y, y'}`. -/
@@ -189,60 +250,6 @@ end InteriorTensorProduct
 
 open AdjointableMap InteriorTensorProduct
 
-omit [CompleteSpace F] in
-/-- If `φ` is injective with image `K_A(F)`, `T ⊗ 1` is module-compact for every module-compact
-`T`, also when `F` is not complete. The `b` for which `θ_{x b, x'} ⊗ 1` is module-compact form a
-closed subspace of `B`. Its image under the isometry `φ` is closed and contains every rank-one
-operator, since `θ_{x b, x'} ⊗ 1 = θ_{x ⊗ y, x' ⊗ y'}` when `φ b = θ_{y, y'}`. So it contains
-`K_A(F) = φ(B)`. -/
-private theorem rTensor_mem_compactOperator_of_range_eq [CompleteSpace E] [CompleteSpace E']
-    (hφ : Function.Injective φ) (hrange : Set.range φ = compactOperator A F F)
-    {T : AdjointableMap Bᵐᵒᵖ E E'} (hT : T ∈ compactOperator Bᵐᵒᵖ E E') :
-    rTensor φ T ∈ compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) := by
-  have hV (x : E') (x' : E) (b : B) : rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x') ∈
-      compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) := by
-    let L : B →ₗ[ℂ] AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) :=
-      { toFun := fun b ↦ rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x')
-        map_add' := fun b b' ↦ by
-          rw [op_add, CStarModule.add_smul, rankOne_add_left, rTensor_add]
-        map_smul' := fun c b ↦ by
-          rw [op_smul, (CStarModule.isScalarTower Bᵐᵒᵖ E').smul_assoc, rankOne_smul_left,
-            InteriorTensorProduct.rTensor_smul, RingHom.id_apply] }
-    have hL (b : B) : L b = rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x') := rfl
-    have hLc : Continuous L :=
-      AddMonoidHomClass.continuous_of_bound L (‖x‖ * ‖x'‖) fun b ↦ by
-        rw [hL]
-        calc ‖rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x')‖ ≤ ‖op b • x‖ * ‖x'‖ :=
-              (norm_rTensor_le _).trans (norm_rankOne_le _ _)
-          _ ≤ ‖b‖ * ‖x‖ * ‖x'‖ := by
-              gcongr
-              simpa only [MulOpposite.norm_op] using CStarModule.norm_smul_le (op b) x
-          _ = ‖x‖ * ‖x'‖ * ‖b‖ := by ring
-    set V := (compactOperator A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ)).comap L
-    have hW : IsClosed ((V.map (LinearMap.ofClass φ) : Submodule ℂ (AdjointableMap A F F)) :
-        Set (AdjointableMap A F F)) := by
-      rw [Submodule.map_coe, LinearMap.coe_ofClass]
-      exact (φ.isometry_adjointableMap hφ).isClosedEmbedding.isClosedMap _
-        (isClosed_compactOperator.preimage hLc)
-    have hle := (compactOperator_le_iff hW).2 fun y y' ↦ by
-      obtain ⟨b, hb⟩ := hrange.superset (rankOne_mem_compactOperator y y')
-      refine Submodule.mem_map.mpr ⟨b, Submodule.mem_comap.mpr ?_, by
-        rw [LinearMap.coe_ofClass]
-        exact hb⟩
-      rw [hL, rTensor_rankOne_op_smul_of_eq_rankOne hb]
-      exact rankOne_mem_compactOperator _ _
-    obtain ⟨b', hb', hbb'⟩ := Submodule.mem_map.mp (hle (hrange.subset (Set.mem_range_self b)))
-    rw [LinearMap.coe_ofClass] at hbb'
-    rw [← hφ hbb', ← hL]
-    exact Submodule.mem_comap.mp hb'
-  refine AdjointableMap.map_mem_compactOperator (σ := .id ℂ)
-    { toFun := rTensor φ
-      map_add' := rTensor_add
-      map_smul' := rTensor_smul } continuous_rTensor (fun x y ↦ ?_) hT
-  obtain ⟨z, hz, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Bᵐᵒᵖ) x
-  rw [LinearMap.coe_mk, AddHom.coe_mk, ← hz, ← op_unop (inner Bᵐᵒᵖ z z)]
-  exact hV z y _
-
 variable [CompleteSpace E]
 
 /-- A shortcut instance, which keeps instance search on compact operator ideals fast. -/
@@ -261,7 +268,7 @@ noncomputable def _root_.NonUnitalStarAlgHom.compactOperatorStarAlgEquiv
       simpa only [NonUnitalStarAlgHom.rTensorAction_apply, TwoSidedIdeal.starAlgHom_apply] using h)
     (fun S ↦ by
       rw [NonUnitalStarAlgHom.rTensorAction_apply, TwoSidedIdeal.starAlgHom_apply]
-      exact rTensor_mem_compactOperator_of_range_eq hφ hrange
+      exact rTensor_mem_compactOperator (fun b ↦ hrange.subset (Set.mem_range_self b))
         (mem_compactOperatorIdeal.mp S.property))
     fun T hT ↦ by
       obtain ⟨S, hS, h⟩ := exists_rTensor_eq_of_mem_compactOperator
