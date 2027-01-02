@@ -79,6 +79,22 @@ theorem coe_lagrangeEquivW1p_mem_w1p0Submodule_iff (hp : p ≠ ∞) (v : M.lagra
   ⟨M.eqOn_zero_frontier_of_mem_w1p0Submodule v,
     M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp v⟩
 
+/-- At positive degree and finite exponent, the interpolant of global nodal data has zero
+trace exactly when the data vanish at the boundary nodes. -/
+theorem coe_lagrangeEquivW1p_lagrangeNodesEquiv_symm_mem_w1p0Submodule_iff
+    (hp : p ≠ ∞) (hk : 0 < k) (c : M.globalNodes k → ℝ) :
+    (M.lagrangeEquivW1p k p ((M.lagrangeNodesEquiv k hk).symm c)).val ∈
+        w1p0Submodule volume M.domainOpens p ↔
+      ∀ a : M.globalNodes k, a.val ∈ frontier M.domain → c a = 0 := by
+  rw [M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp,
+    M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (zero_mem _)]
+  constructor
+  · intro h a ha
+    rw [← M.lagrangeNodesEquiv_symm_apply k hk c a]
+    exact h ⟨a.property, ha⟩
+  · rintro h a ⟨ha, ha'⟩
+    exact (M.lagrangeNodesEquiv_symm_apply k hk c ⟨a, ha⟩).trans (h ⟨a, ha⟩ ha')
+
 /-- For finite exponent the nodal lift has zero trace exactly when every free boundary
 node carries zero data. -/
 @[simp]
@@ -86,19 +102,13 @@ theorem lagrangeNodalLift_mem_w1p0Submodule_iff {ι : Type*} (hp : p ≠ ∞) (h
     (e : ι ↪ M.globalNodes k) (x : ι → ℝ) :
     (M.lagrangeNodalLift p hk e x).val ∈ w1p0Submodule volume M.domainOpens p ↔
       ∀ i, (e i).val ∈ frontier M.domain → x i = 0 := by
-  rw [lagrangeNodalLift_apply, M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp,
-    M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (M.lagrangeSpace k).zero_mem]
+  rw [lagrangeNodalLift_apply,
+    M.coe_lagrangeEquivW1p_lagrangeNodesEquiv_symm_mem_w1p0Submodule_iff hp hk]
   let s := {a : M.globalNodes k | a.val ∈ frontier M.domain}
-  trans EqOn (Function.extend e x 0) 0 s
-  · constructor
-    · intro h a ha
-      rw [← M.lagrangeNodesEquiv_symm_apply k hk (Function.extend e x 0) a]
-      exact h ⟨a.property, ha⟩
-    · rintro h a ⟨ha, ha'⟩
-      exact (M.lagrangeNodesEquiv_symm_apply k hk _ ⟨a, ha⟩).trans (h ha')
-  · rw [← Function.support_disjoint_iff, Function.support_extend_zero e.injective,
-      disjoint_image_left, Function.support_disjoint_iff]
-    exact ⟨fun h i hi ↦ h hi, fun h i hi ↦ h i hi⟩
+  -- The support lemmas use EqOn, whose point argument is implicit in the vanishing condition.
+  change EqOn (Function.extend e x 0) 0 s ↔ EqOn x 0 (e ⁻¹' s)
+  rw [← Function.support_disjoint_iff, Function.support_extend_zero e.injective,
+    disjoint_image_left, Function.support_disjoint_iff]
 
 /-- For `1 ≤ p < ∞`, an element of `W^{1,p}` of the open mesh domain is a zero-boundary Lagrange
 finite element function if and only if its value is almost everywhere a Lagrange function that
@@ -130,16 +140,9 @@ theorem finrank_lagrangeSubmoduleW1p0 (hk : 0 < k) (hp : p ≠ ∞) :
     ext c
     simp only [Submodule.mem_map_equiv, Submodule.mem_submoduleOf, e,
       LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm, Z, W1p0,
-      ClosedSubmodule.mem_toSubmodule_iff, M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp]
-    rw [M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (zero_mem _)]
-    simp only [Pi.mem_spanSubset_iff, N, mem_ofPred_eq, mem_compl_iff, not_not]
-    constructor
-    · intro h a ha
-      rw [← M.lagrangeNodesEquiv_symm_apply k hk c a]
-      exact h ⟨a.property, ha⟩
-    · intro h x hx
-      rw [M.lagrangeNodesEquiv_symm_apply k hk c ⟨x, hx.1⟩]
-      exact h ⟨x, hx.1⟩ hx.2
+      ClosedSubmodule.mem_toSubmodule_iff,
+      M.coe_lagrangeEquivW1p_lagrangeNodesEquiv_symm_mem_w1p0Submodule_iff hp hk,
+      Pi.mem_spanSubset_iff, N, mem_ofPred_eq, mem_compl_iff, not_not]
   have hZ : M.lagrangeSubmoduleW1p0 k M.domainOpens p = L.submoduleOf Z := by
     ext u
     rw [M.mem_lagrangeSubmoduleW1p0_iff, Submodule.mem_submoduleOf]

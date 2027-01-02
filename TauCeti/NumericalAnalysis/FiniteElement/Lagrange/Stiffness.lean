@@ -48,8 +48,9 @@ variable {d k : ℕ} (M : SimplicialMesh d)
 variable {ι : Type*} (hk : 0 < k) (e : ι ↪ M.globalNodes k)
 
 open Classical in
-/-- The Poisson stiffness matrix in the mesh inner product with weight `h ^ d` at each free
-node. The columns of the gradient map correspond to unit nodal data. -/
+/-- The Poisson stiffness matrix for the mesh inner product with weight `h ^ d` at each free
+node. Its `(i, j)` entry is the `L²` inner product of the weak gradients of the nodal functions
+at `e i` and `e j`, divided by `h ^ d`. Nodes outside the range of `e` carry zero data. -/
 def lagrangeStiffness : Matrix ι ι ℝ :=
   (M.meshSize ^ d)⁻¹ • Matrix.gram ℝ
     (fun i ↦
