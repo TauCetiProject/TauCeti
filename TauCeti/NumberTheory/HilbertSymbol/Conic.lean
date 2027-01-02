@@ -49,6 +49,8 @@ property of the Hilbert symbol of a local field, not of the conic sign over an a
   field, a conic with one coefficient zero has a point exactly when the other is a nonzero square.
 * `TauCeti.conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq`: the norm criterion.
 * `TauCeti.conicSymbol_eq_hilbertSymbol`: agreement with the norm-equation Hilbert symbol on units.
+* `TauCeti.conicSymbol_neg_self_mul`: over a field with `2 ≠ 0`, the signs at `(r, -rs)` and
+  `(r, s)` agree for `r ≠ 0`.
 * `TauCeti.pos_or_pos_of_conicSymbol_eq_one`: over an ordered ring, a conic with a point has a
   positive coefficient.
 * `TauCeti.conicSymbol_real_eq_neg_one_iff`: the real criterion on all real coefficients.
@@ -207,6 +209,15 @@ theorem conicSymbol_eq_hilbertSymbol (h2 : (2 : F) ≠ 0) (r s : Fˣ) :
   · rw [h, key.mpr h]
   · rw [h, ← Int.units_ne_iff_eq_neg, Ne, key, h]
     decide
+
+/-- In a field with `2 ≠ 0` and for `r ≠ 0`, the conic signs at `(r, -rs)` and `(r, s)` agree: for
+`s ≠ 0`, the second coefficients differ by the norm `-r` from `F[√r]`. -/
+theorem conicSymbol_neg_self_mul (h2 : (2 : F) ≠ 0) {r : F} (hr : r ≠ 0) (s : F) :
+    conicSymbol F r (-(r * s)) = conicSymbol F r s := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [mul_zero, neg_zero]
+  simpa [← conicSymbol_eq_hilbertSymbol h2] using
+    hilbertSymbol_neg_self_mul (Units.mk0 r hr) (Units.mk0 s hs)
 
 end Field
 

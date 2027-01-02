@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import Mathlib.Topology.Instances.Complex
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -17,7 +18,8 @@ A complex embedding `φ : K →+* ℂ` of a field that is not real
 embedding has no such value, since then every `φ β` is real. For the same reason the image of a
 `ℚ`-basis `v₀, v₁` of `K` under a nonreal embedding is an `ℝ`-basis of `ℂ`: otherwise all of `φ(K)`,
 which contains `1`, would lie on one real line through `0`. This is how a fractional ideal of an
-imaginary quadratic order becomes a lattice in `ℂ`.
+imaginary quadratic order becomes a lattice in `ℂ`. The image of `K` itself under a nonreal
+embedding is dense in `ℂ`, since the only closed subfields of `ℂ` are `ℝ` and `ℂ`.
 
 ## Main results
 
@@ -28,6 +30,7 @@ imaginary quadratic order becomes a lattice in `ℂ`.
   number field `K`.
 * `TauCeti.NumberField.linearIndependent_real_of_span_rat_eq_top`: a nonreal embedding sends two
   elements spanning `K` over `ℚ` to two `ℝ`-linearly independent complex numbers.
+* `TauCeti.NumberField.denseRange_of_not_isReal`: a nonreal embedding has dense image.
 * `FiniteGaloisIntermediateField.exists_le_and_not_isReal_comp_val`: a nonreal embedding of a Galois
   extension is not real on arbitrarily large finite Galois subextensions.
 -/
@@ -102,6 +105,20 @@ theorem linearIndependent_real_of_span_rat_eq_top [CharZero K] {σ : K →+* ℂ
     add_zero]
   linear_combination -((p : ℝ) * (σ v₀).im + q * (σ v₁).im) * h₁re +
     ((p : ℝ) * (σ v₀).re + q * (σ v₁).re) * h₁im + ((q : ℝ) * p₁ - p * q₁) * hD
+
+/-- **A complex embedding that is not real has dense image.** -/
+theorem denseRange_of_not_isReal {φ : K →+* ℂ} (hφ : ¬ ComplexEmbedding.IsReal φ) :
+    DenseRange φ := by
+  have hS : closure (Set.range φ) = φ.fieldRange.topologicalClosure := by
+    rw [Subfield.coe_topologicalClosure, RingHom.coe_fieldRange]
+  rw [DenseRange, dense_iff_closure_eq, hS]
+  rcases Complex.subfield_eq_of_closed φ.fieldRange.isClosed_topologicalClosure with h | h
+  · -- an embedding with image in `ℝ` is real
+    refine absurd (ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ ?_)) hφ
+    obtain ⟨r, hr⟩ : φ x ∈ Complex.ofRealHom.fieldRange :=
+      h ▸ φ.fieldRange.le_topologicalClosure (φ.mem_fieldRange_self x)
+    rw [ComplexEmbedding.conjugate_coe_eq, ← hr, Complex.ofRealHom_eq_coe, Complex.conj_ofReal]
+  · rw [h, Subfield.coe_top]
 
 end TauCeti.NumberField
 

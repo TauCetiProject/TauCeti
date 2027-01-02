@@ -122,6 +122,12 @@ theorem X_mul_mem_powerSeries_ideal_succ_iff {n : ℕ} {f : A⟦X⟧} :
   | zero => simp
   | succ k => simpa [coeff_succ_X_mul] using h k
 
+/-- `X f` lies in the term of order `n` of the combined filtration exactly when `f` lies in the term
+of order `n - 1`. For `n = 0` both terms are the whole ring. -/
+theorem X_mul_mem_powerSeries_ideal_iff {n : ℕ} {f : A⟦X⟧} :
+    X * f ∈ F.powerSeries.ideal n ↔ f ∈ F.powerSeries.ideal (n - 1) := by
+  cases n <;> simp
+
 /-- The combined filtration commutes with preimages under ring homomorphisms. -/
 theorem powerSeries_comap (F : AlgFiltration B) (f : A →+* B) :
     (F.comap f).powerSeries = F.powerSeries.comap (PowerSeries.map f) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import Mathlib.GroupTheory.GroupExtension.Basic
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import Mathlib.Tactic.Group
 
 /-!
@@ -217,6 +218,39 @@ theorem coe_leviDecompositionMulEquiv_symm_apply_left (g : parabolic A l) :
   group
 
 variable {A l} {K : Subgroup (WithConv (H →ₐ[R] A))}
+
+/-- The inverse image of a subgroup under the limit is the product of its intersection
+with the Levi and the dynamic unipotent subgroup. -/
+theorem limit_mem_iff_mem_levi_inf_sup_unipotent (g : parabolic A l) :
+    limit A l g ∈ K ↔ g.val ∈ (levi A l ⊓ K) ⊔ unipotent A l := by
+  have hker : (limitToLevi A l).ker.map (parabolic A l).subtype = unipotent A l := by
+    rw [← range_unipotentToParabolic_eq_ker_limitToLevi, unipotentToParabolic,
+      Subgroup.inclusion_range, Subgroup.map_subgroupOf_eq_of_le unipotent_le_parabolic]
+  have hlevi : ((K.subgroupOf (levi A l)).map (leviToParabolic A l)).map
+      (parabolic A l).subtype = levi A l ⊓ K := by
+    rw [Subgroup.map_map, leviToParabolic, Subgroup.subtype_comp_inclusion,
+      Subgroup.subgroupOf_map_subtype, inf_comm K (levi A l)]
+  have hpreimage : ((K.subgroupOf (levi A l)).comap (limitToLevi A l)).map
+      (parabolic A l).subtype = (levi A l ⊓ K) ⊔ unipotent A l := by
+    rw [Subgroup.comap_eq_ker_sup_map_of_rightInverse _ (limitToLevi_leviToParabolic A l),
+      Subgroup.map_sup, hker, hlevi, sup_comm (unipotent A l) (levi A l ⊓ K)]
+  rw [← hpreimage, ← coe_limitToLevi_apply, ← Subgroup.mem_subgroupOf, ← Subgroup.mem_comap]
+  exact (Subgroup.mem_map_iff_mem (f := (parabolic A l).subtype) Subtype.val_injective).symm
+
+/-- Replacing the Levi by the whole parabolic in the product formula is valid exactly
+when the limit preserves the subgroup inside the parabolic. -/
+theorem parabolic_inf_sup_unipotent_eq_iff :
+    (parabolic A l ⊓ K) ⊔ unipotent A l = (levi A l ⊓ K) ⊔ unipotent A l ↔
+      ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K := by
+  constructor
+  · intro he g hg
+    rw [limit_mem_iff_mem_levi_inf_sup_unipotent, ← he]
+    exact Subgroup.mem_sup_left (Subgroup.mem_inf.mpr ⟨g.property, hg⟩)
+  · intro h
+    refine le_antisymm (sup_le ?_ le_sup_right)
+      (sup_le_sup (inf_le_inf_right _ levi_le_parabolic) le_rfl)
+    exact fun g hg ↦ (limit_mem_iff_mem_levi_inf_sup_unipotent ⟨g, hg.1⟩).mp
+      (h ⟨g, hg.1⟩ hg.2)
 
 /-- Multiplication in Levi-first order restricts to a bijection on intersections with
 any subgroup preserved by the limit of the cocharacter. -/
