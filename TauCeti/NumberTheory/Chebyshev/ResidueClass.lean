@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.Data.Finset.CastCard
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.NumberTheory.SumPrimePow
 
@@ -248,10 +249,58 @@ theorem thetaAP_eq_zero_of_lt_two (hx : x < 2) : thetaAP q a x = 0 :=
   le_antisymm ((thetaAP_le_theta q a x).trans_eq (theta_eq_zero_of_lt_two hx))
     (thetaAP_nonneg q a x)
 
+/-- Removing higher prime powers costs at most a square root times a logarithm,
+uniformly in the class. Any larger exponent can absorb the square root. -/
+theorem abs_psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) {x s : ℝ} (hx : 1 ≤ x)
+    (hs : 1 / 2 ≤ s) :
+    |psiAP q a x - thetaAP q a x| ≤ 2 * x ^ s * Real.log x := by
+  rw [abs_of_nonneg (sub_nonneg.mpr (thetaAP_le_psiAP q a x))]
+  refine ((psiAP_sub_thetaAP_le q a x).trans (psi_sub_theta_le hx)).trans ?_
+  rw [Real.sqrt_eq_rpow]
+  have hl := Real.log_nonneg hx
+  gcongr
+
+/-- A pointwise power bound for `ψ` transfers to `θ` with the same center.
+Below two both counts are zero, so there is no logarithmic loss there. -/
+theorem abs_thetaAP_sub_le_of_abs_psiAP_sub_le
+    {q : ℕ} {a : ZMod q} {x C σ v : ℝ} (hx : 1 ≤ x)
+    (h : |psiAP q a x - v| ≤ C * x ^ σ * Real.log x ^ 2) :
+    |thetaAP q a x - v| ≤ (C + 4) * x ^ max σ (1 / 2) * Real.log x ^ 2 := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simpa [psiAP_eq_zero_of_lt_two (by norm_num : (1 : ℝ) < 2),
+      thetaAP_eq_zero_of_lt_two (by norm_num : (1 : ℝ) < 2)] using h
+  let s := max σ (1 / 2)
+  have hσ : 1 / 2 ≤ s := le_max_right _ _
+  have hn := (abs_nonneg _).trans h
+  rw [mul_assoc] at hn
+  have hxlog := Real.log_pos hx
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left hn (by positivity)
+  have hu := h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (Real.rpow_le_rpow_of_exponent_le hx.le (show σ ≤ s from le_max_left _ _)) hC) (sq_nonneg _))
+  have hg : |psiAP q a x - thetaAP q a x| ≤ 4 * x ^ s * Real.log x ^ 2 := by
+    rcases lt_or_ge x 2 with hlt | hge
+    · rw [psiAP_eq_zero_of_lt_two hlt, thetaAP_eq_zero_of_lt_two hlt, sub_self, abs_zero]
+      positivity
+    refine (abs_psiAP_sub_thetaAP_le q a hx.le hσ).trans ?_
+    have hlog : 2 * Real.log x ≤ 4 * Real.log x ^ 2 := by
+      nlinarith [Real.one_half_le_log_of_two_le hge]
+    linarith only [mul_le_mul_of_nonneg_left hlog (show 0 ≤ x ^ s by positivity)]
+  rw [abs_le] at hu hg ⊢
+  constructor <;> linarith only [hu.1, hu.2, hg.1, hg.2]
+
 theorem primeCountAP_eq_zero_of_lt_two (hx : x < 2) : primeCountAP q a x = 0 := by
   have hN : ⌊x⌋₊ < 2 := (Nat.floor_lt' two_ne_zero).2 (mod_cast hx)
   refine card_eq_zero.2 <| filter_eq_empty_iff.2 fun p hp ↦ absurd ?_ hN.not_ge
   exact (Nat.prime_of_mem_primesLE hp).two_le.trans (Nat.le_of_mem_primesLE hp)
+
+/-- At the first prime, every prime counted in a residue class has weight `log 2`. -/
+theorem thetaAP_two_eq_primeCountAP_mul_log (q : ℕ) (a : ZMod q) :
+    thetaAP q a 2 = (primeCountAP q a 2 : ℝ) * Real.log 2 := by
+  rw [thetaAP_def, primeCountAP_def, ← nsmul_eq_mul, ← Finset.sum_const]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  obtain ⟨hle, hprime⟩ := Nat.mem_primesLE.mp (Finset.mem_filter.mp hp).1
+  have h : p = 2 := le_antisymm (by simpa using hle) hprime.two_le
+  simp [h]
 
 /-! ### The trivial modulus and summation over residue classes -/
 

@@ -66,6 +66,15 @@ theorem one_half_le_log_of_two_le {x : ℝ} (hx : 2 ≤ x) : (1 / 2 : ℝ) ≤ l
   have h := one_half_le_log_add_two (sub_nonneg.2 hx)
   rwa [sub_add_cancel] at h
 
+/-- A bound for the lower endpoint in logarithmic partial summation with a natural
+normalizing factor. This also covers division by zero. -/
+theorem two_div_natCast_div_log_two_le (n : ℕ) : (2 : ℝ) / n / log 2 ≤ 4 := by
+  by_cases h : n = 0
+  · simp [h]
+  have hq : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr h
+  rw [div_le_iff₀ (log_pos one_lt_two)]
+  linarith [div_le_self two_pos.le hq, one_half_le_log_of_two_le (le_refl 2)]
+
 /-- For nonnegative `r`, the growth scale `(1 + r) * log (2 + r)` is at least `1 / 2`. -/
 theorem one_half_le_one_add_mul_log_two_add {r : ℝ} (hr : 0 ≤ r) :
     (1 / 2 : ℝ) ≤ (1 + r) * log (2 + r) := by
