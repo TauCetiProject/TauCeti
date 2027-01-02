@@ -90,8 +90,9 @@ boundary zeros.
 * `PowerSeries.zeroMultiset_eq_zero_of_neg`: the zero multiset is `0` at a negative radius.
 * `PowerSeries.zeroMultiset_zero_right`: at the radius `0` it consists of `0`, repeated as often as
   the order of `f`.
-* `PowerSeries.card_filter_zeroMultiset_norm_eq_sub`: the zeros on the sphere are those of the
-  closed disc which are not in the open disc.
+* `PowerSeries.card_filter_zeroMultiset_norm_eq_sub`: the number of points of norm `r` in the zero
+  multiset on the closed disc of radius `r` is the number of all its points minus the number of
+  those of norm less than `r`, for every `f` and `r`.
 * `PowerSeries.order_taylor_eq_count_zeroMultiset_of_zeroMultiset_ne_zero`,
   `PowerSeries.mem_zeroMultiset_iff_of_zeroMultiset_ne_zero` and
   `PowerSeries.filter_zeroMultiset_eq_of_zeroMultiset_ne_zero`: a nonempty zero multiset records
@@ -182,8 +183,9 @@ theorem _root_.PowerSeries.norm_le_of_mem_zeroMultiset {x : L} (hx : x ∈ f.zer
   · exact h.choose_spec.1 x hx
   · simp at hx
 
-/-- The zeros on the sphere `‖x‖ = r` are those of the closed disc which are not in the open
-disc. -/
+/-- The number of points of norm `r` in the zero multiset of `f` on the closed disc of radius `r` is
+the number of all its points minus the number of those of norm less than `r`. Points are counted
+with multiplicity, and `f` need not be restricted at `r`. -/
 theorem _root_.PowerSeries.card_filter_zeroMultiset_norm_eq_sub (f : PowerSeries K) (r : ℝ) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       (f.zeroMultiset r L).card - ((f.zeroMultiset r L).filter (‖·‖ < r)).card := by
@@ -706,17 +708,17 @@ theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_le (hl : IsLowestDomin
     fun y hy ↦ (hZs y (Multiset.mem_toFinset.mpr hy)).le⟩
 
 omit [CompleteSpace L] in
-/-- If `f` is distinguished but not restricted at `r`, its zero multiset on the closed disc of
-radius `r` has no point on the sphere. At every point of the sphere the series `f` diverges, so
-that its totalized value is `0`; if one of these points were recorded, all of them would be, and
-there are infinitely many. -/
+/-- Let `f` be a power series over an ultrametric normed field, distinguished but not restricted at
+`r`. In any normed field extension, every point of the zero multiset of `f` on the closed disc of
+radius `r` has norm less than `r`. -/
 theorem IsDistinguished.norm_lt_of_mem_zeroMultiset (hd : IsDistinguished r d f)
     (hfr : ¬f.IsRestricted r) {z : L} (hz : z ∈ f.zeroMultiset r L) : ‖z‖ < r := by
   classical
   have : IsUltrametricDist L := .of_normedAlgebra K
   refine (_root_.PowerSeries.norm_le_of_mem_zeroMultiset hz).lt_of_ne fun hzr ↦ ?_
   have hZ : f.zeroMultiset r L ≠ 0 := fun h ↦ by simp [h] at hz
-  -- Every point of the sphere is recorded.
+  -- At every point of the sphere the series diverges, so its totalized value is `0`. As the point
+  -- `z` of the sphere is recorded, all of them are, and there are infinitely many.
   have hmem (x : L) (hx : ‖x‖ = r) : x ∈ f.zeroMultiset r L := by
     refine (_root_.PowerSeries.mem_zeroMultiset_iff_of_zeroMultiset_ne_zero hZ).mpr ⟨hx.le, ?_⟩
     rw [_root_.PowerSeries.evalAt_map_algebraMap, _root_.PowerSeries.evalAt_def]

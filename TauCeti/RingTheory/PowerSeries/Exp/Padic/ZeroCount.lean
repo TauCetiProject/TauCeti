@@ -38,11 +38,9 @@ public section
 namespace PowerSeries
 
 /-- **The zero multiset of the exponential is empty at every radius**, in every normed field `L`
-over `ℚ_[p]`. Every Hasse derivative of `exp` is a multiple of `exp`, so a Taylor translate of `exp`
-with zero constant term vanishes, and no point has a positive finite multiplicity. Where `exp` is
-restricted at `r` and `L` is complete this says that `exp` has no zeros in the closed disc of radius
-`r`. At larger radii it is a statement on the totalized multiset only: the series may diverge at
-points of the disc, where its totalized value is `0`. -/
+over `ℚ_[p]`. Where `exp` is restricted at `r` and `L` is complete this says that `exp` has no zeros
+in the closed disc of radius `r`. At larger radii it is a statement on the totalized multiset only:
+the series may diverge at points of the disc, where its totalized value is `0`. -/
 @[simp]
 theorem zeroMultiset_exp {p : ℕ} [Fact p.Prime] {L : Type*} [NormedField L] [NormedAlgebra ℚ_[p] L]
     (r : ℝ) : (exp ℚ_[p]).zeroMultiset r L = 0 := by
