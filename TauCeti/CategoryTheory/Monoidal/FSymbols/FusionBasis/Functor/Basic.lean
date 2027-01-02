@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.Linear
-import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Transport of normalized fusion bases

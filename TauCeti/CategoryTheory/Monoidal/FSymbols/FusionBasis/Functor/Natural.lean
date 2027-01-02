@@ -97,9 +97,10 @@ theorem congrIso_map_inverse (E : C ≌ D) [E.functor.Additive] [E.functor.Linea
   have : NatTrans.IsMonoidal E.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal E.unit)
   have : NatTrans.IsMonoidal E.unitIso.symm.hom :=
     inferInstanceAs (NatTrans.IsMonoidal E.unitIso.inv)
-  rw [← h, map_congrIso, map_map, congrIso_congrIso]
-  simp only [Iso.self_symm_id_assoc]
-  exact (φ.congrIso_map_of_isMonoidal E.unitIso.symm).trans φ.map_id
+  have h' := φ.congrIso_map_comp E.functor E.inverse (U := S) h
+    (e' := fun a ↦ (E.inverse.mapIso (e a)).symm ≪≫ E.unitIso.symm.app (S a)) rfl
+  simp only [Iso.self_symm_id_assoc] at h'
+  exact h'.symm.trans ((φ.congrIso_map_of_isMonoidal E.unitIso.symm).trans φ.map_id)
 
 variable [HasFiniteBiproducts C] [MonoidalPreadditive D]
 
