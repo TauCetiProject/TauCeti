@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
+import TauCeti.Analysis.SpecificLimits.ENNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
@@ -94,10 +95,6 @@ variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {A A₁ A₂ : ι → Ω → ℝ} {V : ι → Ω → E}
   {Y Y' : ι → Ω → G} {τ : Ω → WithTop ι}
 
-private theorem inv_two_pow_sq (n : ℕ) : ((2⁻¹ : ℝ≥0∞) ^ n) ^ 2 = 4⁻¹ ^ n := by
-  rw [pow_right_comm (2⁻¹ : ℝ≥0∞) n 2, ← ENNReal.inv_pow]
-  norm_num
-
 namespace IsControlProcess
 
 /-! ### Convergence of the elementary integrals -/
@@ -121,17 +118,10 @@ theorem ae_tendstoUniformlyOn_of_controlNormSq_le [CompleteSpace G] (hτ : IsSto
       (fun t ↦ limUnder atTop fun n ↦ (W n ●[B] X) t ω) atTop {t | (t : WithTop ι) < τ ω} := by
   refine ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_edist_succ_ne_top
     (Y := fun n ↦ W n ●[B] X) (S := fun ω ↦ {t | (t : WithTop ι) < τ ω}) one_le_two ?_
-  have h_le (n : ℕ) : eLpNorm (fun ω ↦ ⨆ t ∈ {t : ι | (t : WithTop ι) < τ ω},
-      edist ((W n ●[B] X) t ω) ((W (n + 1) ●[B] X) t ω)) 2 P ≤
-        C ^ ((2 : ℕ)⁻¹ : ℝ) * 2⁻¹ ^ n := by
-    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
-      ENNReal.rpow_inv_natCast_pow two_ne_zero, inv_two_pow_sq]
-    refine le_trans ?_ (hW n)
-    simpa only [eDist_eq_eNorm_sub, SimpleProcess.integral_sub_left, SimpleProcess.coe_sub,
-      Pi.sub_apply] using hA.eLpNorm_iSup_integral_sq_le hX hX_rc (W n - W (n + 1)) hτ
-  refine ne_top_of_le_ne_top ?_ (tsum_le_tsum h_le)
-  rw [ENNReal.tsum_mul_left]
-  exact ENNReal.mul_ne_top (by finiteness) (by simp)
+  refine ENNReal.tsum_ne_top_of_pow_le_mul_pow hC (m := 2) (r := 4⁻¹) (by norm_num)
+    fun n ↦ le_trans ?_ (hW n)
+  simpa only [eDist_eq_eNorm_sub, SimpleProcess.integral_sub_left, SimpleProcess.coe_sub,
+    Pi.sub_apply] using hA.eLpNorm_iSup_integral_sq_le hX hX_rc (W n - W (n + 1)) hτ
 
 /-- **Uniqueness of the limit** (Métivier, 24.1). If the squared control seminorms at a stopping
 time `τ` of `W n - W' n` tend to `0`, and the elementary integrals `W n ●[B] X` and `W' n ●[B] X`
@@ -265,26 +255,23 @@ theorem exists_isApproxSeq_tsum_eLpNorm_sub_ne_top [IsFiniteMeasure P]
   have : ∀ o, IsFiniteMeasure (μ o)
     | none => inferInstanceAs (IsFiniteMeasure ν)
     | some k => h_fin k
-  have hV_meas (o : Option ℕ) : AEStronglyMeasurable (uncurry V) (μ o) :=
-    (hV.isStronglyPredictable.stronglyMeasurable_uncurry.mono
-      𝓕.predictable_le_prod).aestronglyMeasurable
-  obtain ⟨W, hW⟩ := SimpleProcess.exists_seq_forall_eLpNorm_sub_le (ν := μ)
-    (ε := fun n ↦ 2⁻¹ ^ n) one_le_two ENNReal.ofNat_ne_top hV.isStronglyPredictable
-    (fun
-      | none => hV_mem
-      | some k => (hV_meas (some k)).memLp_two_iff_lintegral_enorm_sq_lt_top.2 (hV_lt k))
-    (by simp)
+  obtain ⟨W, hW⟩ :=
+    hV.isStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le (ν := μ)
+      (ε := fun n ↦ 4⁻¹ ^ n)
+      (fun
+        | none => hV_mem.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hV_mem
+        | some k => hV_lt k)
+      (by simp)
   refine ⟨W, ⟨hV, hA, fun k ↦ ?_⟩, ?_⟩
   · obtain ⟨C, hC, hCW⟩ := hW (some k)
-    refine ⟨C ^ 2, ENNReal.pow_ne_top hC, fun n ↦ ?_⟩
-    have h := pow_le_pow_left₀ zero_le (hCW n) 2
-    rw [mul_pow, inv_two_pow_sq, eLpNorm_two_sq_eq_lintegral
-      (((W n).memLp 2 (μ (some k))).aestronglyMeasurable.sub (hV_meas (some k)))] at h
-    exact (h_eq k ((W n).isStronglyPredictable.sub hV.isStronglyPredictable)).symm.trans_le h
+    exact ⟨C, hC, fun n ↦
+      (h_eq k ((W n).isStronglyPredictable.sub hV.isStronglyPredictable)).symm.trans_le (hCW n)⟩
   · obtain ⟨C, hC, hCW⟩ := hW none
-    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hC (b := ∑' n : ℕ, 2⁻¹ ^ n) ?_)
-      ((tsum_le_tsum hCW).trans_eq ENNReal.tsum_mul_left)
-    exact (tsum_geometric_lt_top.2 (by simp)).ne
+    refine ENNReal.tsum_ne_top_of_pow_le_mul_pow hC (m := 2) (r := 4⁻¹) (by norm_num)
+      fun n ↦ ?_
+    rw [eLpNorm_two_sq_eq_lintegral
+      (((W n).memLp 2 ν).aestronglyMeasurable.sub hV_mem.aestronglyMeasurable)]
+    exact hCW n
 
 /-- **Existence of approximating sequences** (Métivier, 24.1). For a finite measure, every process
 integrable with respect to a control process of `X` has an approximating sequence of simple
