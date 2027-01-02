@@ -80,6 +80,15 @@ theorem index_add_one_eq {i j : LineQuiver n} (e : i ⟶ j) :
     (Orientation.mem_ofLinearOrder_iff _ _).mp h.property
   omega
 
+/-- At most one arrow enters any given vertex of the line quiver. -/
+instance (j : LineQuiver n) : Subsingleton ((i : LineQuiver n) × (i ⟶ j)) := by
+  refine ⟨fun ⟨i, a⟩ ⟨i', a'⟩ => ?_⟩
+  have ha := index_add_one_eq a
+  have ha' := index_add_one_eq a'
+  have hi : i = i' := (OrientedQuiver.vertexEquiv _ _).symm.injective (Fin.ext (by omega))
+  subst i'
+  rw [Subsingleton.elim a a']
+
 /-- An arrow exists exactly when the target index is the successor of the source index. -/
 @[simp]
 theorem nonempty_hom_iff (i j : LineQuiver n) :

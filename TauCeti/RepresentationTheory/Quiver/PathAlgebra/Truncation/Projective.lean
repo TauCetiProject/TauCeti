@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.Algebra.Module.GradedModule.Opposite
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation.Grading
-public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation.Two.Coordinates
+public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Truncation.Coordinates
 import TauCeti.RingTheory.Idempotents.Hom
 
 /-!
-# Graded right projectives modulo the square of the arrow ideal
+# Graded right projectives in truncated path algebras
 
 A vertex gives a graded projective right ideal. Left multiplication by an arrow
 gives a map from the projective at its source, shifted by one, to the projective
@@ -26,89 +26,93 @@ Associative Algebras I*, Chapter II. Adapted from the unpublished drafts
 
 public noncomputable section
 
-namespace TauCeti.PathAlgebra.Truncation.Two
+namespace TauCeti.PathAlgebra.Truncation
 
 open CategoryTheory GradedModuleCat InternalGrading MulOpposite
 
 universe u v w
-variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q] (n : ℕ)
 
 attribute [local instance] integerGradedAlgebra
 
 /-- The class of a stationary path has degree zero. -/
-theorem vertexClass_mem (i : Q) : vertexClass k i ∈ (arrowIdealQuotientGrading k Q 2).piece 0 := by
+theorem vertexClass_mem_piece_zero (i : Q) :
+    vertexClass k n i ∈ (arrowIdealQuotientGrading k Q n).piece 0 := by
   rw [arrowIdealQuotientGrading, ofDecomposition_piece]
   exact TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _
     (vertexIdempotent_mem_integerGrade_zero k Q i)
 
 /-- The class of an arrow has degree one. -/
-theorem arrowClass_mem {i j : Q} (a : i ⟶ j) :
-    arrowClass k a ∈ (arrowIdealQuotientGrading k Q 2).piece 1 := by
+theorem arrowClass_mem_piece_one {i j : Q} (a : i ⟶ j) :
+    arrowClass k n a ∈ (arrowIdealQuotientGrading k Q n).piece 1 := by
   rw [arrowIdealQuotientGrading, ofDecomposition_piece]
-  apply TauCeti.GradedAlgebra.mk_mem_quotientPiece (integerGrade k Q) (arrowIdeal k Q ^ 2)
+  apply TauCeti.GradedAlgebra.mk_mem_quotientPiece (integerGrade k Q) (arrowIdeal k Q ^ n)
   rw [← Nat.cast_one, integerGrade_ofNat]
   exact ofArrow_mem_grade_one a
 
 /-- The right ideal of a vertex is homogeneous. -/
-theorem vertexRightIdeal_homogeneous (i : Q) :
-    (Ideal.span {op (vertexClass k i)} : Ideal (algebra k Q)ᵐᵒᵖ).IsHomogeneous
-      (arrowIdealQuotientGrading k Q 2).opposite.piece :=
+theorem isHomogeneous_span_op_vertexClass (i : Q) :
+    (Ideal.span {op (vertexClass k n i)} : Ideal (algebra k Q n)ᵐᵒᵖ).IsHomogeneous
+      (arrowIdealQuotientGrading k Q n).opposite.piece :=
   Ideal.isHomogeneous_span_singleton _
-    ⟨0, ((arrowIdealQuotientGrading k Q 2).op_mem_opposite_piece_iff _ _).2 (vertexClass_mem k i)⟩
+    ⟨0, ((arrowIdealQuotientGrading k Q n).op_mem_opposite_piece_iff _ _).2
+      (vertexClass_mem_piece_zero k n i)⟩
 
 /-- The graded projective right ideal at vertex `i`. -/
 abbrev rightProjective (i : Q) :
-    GradedModuleCat (arrowIdealQuotientGrading k Q 2).opposite.piece :=
-  ofIdeal _ _ (vertexRightIdeal_homogeneous k i)
+    GradedModuleCat (arrowIdealQuotientGrading k Q n).opposite.piece :=
+  ofIdeal _ _ (isHomogeneous_span_op_vertexClass k n i)
 
-instance (i : Q) : Projective (rightProjective k i) :=
-  projective_ofIdeal_span_singleton (vertexClass_idempotent k i).op
-    (vertexRightIdeal_homogeneous k i)
+instance (i : Q) : Projective (rightProjective k n i) :=
+  projective_ofIdeal_span_singleton (isIdempotentElem_vertexClass k n i).op
+    (isHomogeneous_span_op_vertexClass k n i)
 
-local notation "P" => rightProjective k
+local notation "P" => rightProjective k n
 
 /-- The distinguished generator of the right projective at a vertex. -/
-abbrev vertexGenerator (i : Q) : P i := spanSingletonGenerator (op (vertexClass k i))
+abbrev vertexGenerator (i : Q) : P i := spanSingletonGenerator (op (vertexClass k n i))
 
 /-- The underlying element of the projective generator is the vertex idempotent. -/
 theorem vertexGenerator_val (i : Q) :
-    (vertexGenerator k i).val.unop = vertexClass k i := by
+    (vertexGenerator k n i).val.unop = vertexClass k n i := by
   rw [vertexGenerator, coe_spanSingletonGenerator, unop_op]
 
 /-- Every element of the right projective is fixed on the left by its vertex idempotent. -/
-@[simp] theorem projective_fixed (i : Q) (x : P i) :
-    vertexClass k i * x.val.unop = x.val.unop := by
+@[simp] theorem vertexClass_mul_val_unop (i : Q) (x : P i) :
+    vertexClass k n i * x.val.unop = x.val.unop := by
   simpa only [unop_mul, unop_op] using congrArg unop
-    ((mem_span_singleton_iff_mul_eq_self (vertexClass_idempotent k i).op).1 x.prop)
+    ((mem_span_singleton_iff_mul_eq_self (isIdempotentElem_vertexClass k n i).op).1 x.prop)
 
 /-- Left multiplication by an arrow is a degree-zero map on its shifted source projective. -/
 def arrowMap {i j : Q} (arr : i ⟶ j) : (P i).shiftObj 1 ⟶ P j := by
-  have hc : op (arrowClass k arr) ∈
-      cornerSubmodule k (op (vertexClass k i)) (op (vertexClass k j)) := by
-    refine (mem_cornerSubmodule_iff k (vertexClass_idempotent k i).op
-      (vertexClass_idempotent k j).op).mpr ?_
+  have hc : op (arrowClass k n arr) ∈
+      cornerSubmodule k (op (vertexClass k n i)) (op (vertexClass k n j)) := by
+    refine (mem_cornerSubmodule_iff k (isIdempotentElem_vertexClass k n i).op
+      (isIdempotentElem_vertexClass k n j).op).mpr ?_
     rw [← op_mul, arrowClass_mul_vertexClass, ← op_mul, vertexClass_mul_arrowClass]
   apply ofHom (cornerToSpanSingletonHom ⟨_, hc⟩)
   refine LinearMap.isHomogeneous_def.2 fun p x hx => ?_
   rw [add_zero]
-  apply (mem_ofIdeal_piece_iff (vertexRightIdeal_homogeneous k j)).2
-  have hx' := (mem_ofIdeal_piece_iff (vertexRightIdeal_homogeneous k i)).1
+  apply (mem_ofIdeal_piece_iff (isHomogeneous_span_op_vertexClass k n j)).2
+  have hx' := (mem_ofIdeal_piece_iff (isHomogeneous_span_op_vertexClass k n i)).1
     (((P i).mem_shiftObj_piece_iff 1 p x).1 hx)
-  have ha := ((arrowIdealQuotientGrading k Q 2).op_mem_opposite_piece_iff _ _).2
-    (arrowClass_mem k arr)
+  have ha := ((arrowIdealQuotientGrading k Q n).op_mem_opposite_piece_iff _ _).2
+    (arrowClass_mem_piece_one k n arr)
   have h := SetLike.mul_mem_graded hx' ha
   rw [sub_add_cancel] at h
   rw [coe_cornerToSpanSingletonHom_apply]
   exact h
 
+-- Keep the shifted domain of the linear map out of the simplifier's lookup key.
 /-- Evaluation on an underlying right ideal element is quotient multiplication. -/
-theorem arrowMap_val {i j : Q} (arr : i ⟶ j) (x : P i) :
-    ((arrowMap k arr).hom x).val.unop = arrowClass k arr * x.val.unop := by
+@[simp] theorem arrowMap_val {i j : Q} (arr : i ⟶ j) (x : P i) :
+    MulOpposite.unop ((no_index ((arrowMap k n arr).hom x)).val) =
+      arrowClass k n arr * x.val.unop := by
   rw [arrowMap, hom_ofHom, coe_cornerToSpanSingletonHom_apply, unop_mul, unop_op]
 
 /-- Each arrow sends its source generator to its own class. -/
-@[simp] theorem arrowMap_generator {i j : Q} (arr : i ⟶ j) :
-    ((arrowMap k arr).hom (vertexGenerator k i)).val.unop = arrowClass k arr := by
+theorem arrowMap_vertexGenerator {i j : Q} (arr : i ⟶ j) :
+    ((arrowMap k n arr).hom (vertexGenerator k n i)).val.unop = arrowClass k n arr := by
   rw [arrowMap_val, vertexGenerator_val, arrowClass_mul_vertexClass]
 
-end TauCeti.PathAlgebra.Truncation.Two
+end TauCeti.PathAlgebra.Truncation
