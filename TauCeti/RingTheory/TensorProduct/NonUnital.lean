@@ -30,6 +30,7 @@ namespace TensorProduct
 associative, is multiplicative. For unital associative algebras this is `map_mul` for
 `Algebra.TensorProduct.comm`. It generalizes a lemma formerly private to
 `TauCeti.Algebra.Star.TensorProductLift`, for associative algebras. -/
+@[simp]
 theorem comm_mul {R A B : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
     [SMulCommClass R A A] [IsScalarTower R A A] [NonUnitalNonAssocSemiring B] [Module R B]
     [SMulCommClass R B B] [IsScalarTower R B B] (x y : A ⊗[R] B) :

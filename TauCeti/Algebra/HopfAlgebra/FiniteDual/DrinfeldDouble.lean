@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.HopfAlgebra.FiniteDual.SkewHopfPairing
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.SkewHopfPairing.Compatible
 public import TauCeti.Algebra.HopfAlgebra.Frobenius
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double.RMatrix
 
@@ -18,8 +18,10 @@ Drinfeld double `D(H)`. It is a Hopf algebra on the coalgebra `H ⊗ H*ᶜᵒᵖ
 `H*ᶜᵒᵖ` as Hopf subalgebras, and it is quasitriangular with R-matrix `Σ eᵢ ⊗ eⁱ`.
 
 The Hopf structure, the inclusions `includeA` of `H` and `includeB` of `H*ᶜᵒᵖ`, and the universal
-property `liftEquiv` are those of `TauCeti.SkewHopfPairing.Double`. This file computes the exchange
-rule between the two factors.
+property `liftEquiv` are those of `TauCeti.SkewHopfPairing.Double`. By
+`TauCeti.SkewHopfPairing.isCompatible_eval_iff`, a pair of algebra maps out of `H` and `H*ᶜᵒᵖ`
+extends to `D(H)` exactly when it satisfies the exchange rule stated there. This file computes that
+rule and the product in `D(H)` itself.
 
 ## Main definitions
 
@@ -30,10 +32,8 @@ rule between the two factors.
 
 * `Coalgebra.Repr.drinfeldDouble_includeB_mul_includeA`: the exchange rule
   `f h = Σ h₂ f(h₃ · S⁻¹(h₁))` in `D(H)`.
-* `TauCeti.SkewHopfPairing.IsCompatible.eval_mul_eq_sum`: the exchange rule for a compatible pair of
-  algebra maps out of `H` and `H*ᶜᵒᵖ`.
-* `TauCeti.DrinfeldDouble.isCompatible_eval_iff`: a pair of algebra maps out of `H` and `H*ᶜᵒᵖ`
-  extends to `D(H)` exactly when it satisfies this rule.
+* `Coalgebra.Repr.drinfeldDouble_pure_mul_pure`: the product
+  `(a ⊗ p)(h ⊗ q) = Σ a h₂ ⊗ p(h₃ · S⁻¹(h₁)) q` of `D(H)`.
 * `TauCeti.DrinfeldDouble.finrank_eq`: `dim D(H) = (dim H)²`.
 * `TauCeti.DrinfeldDouble.coe_rMatrix_R`: the R-matrix is the image of the canonical element.
 * `Module.Basis.drinfeldDouble_rMatrix_R_eq_sum`: the R-matrix is `Σ eᵢ ⊗ eⁱ` in any basis.
@@ -50,37 +50,6 @@ open scoped TensorProduct Coalgebra
 open Coalgebra WithConv
 
 namespace TauCeti
-
-/-! ### Contractions of the evaluation pairing -/
-
-namespace SkewHopfPairing
-
-section Eval
-
-variable {k H : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H] [Module.Finite k H]
-  [Module.Projective k H]
-
-/-- The functional `x ↦ f(v x u)` is `Σ f₁(u) f₃(v) f₂`, in terms of the coproduct of `f` in
-`H*ᶜᵒᵖ`. -/
-private theorem sum_eval_smul {f : ConvolutionDual k H} {ι : Type*} (r : Repr k (Coop.mk f) ι)
-    {κ : ι → Type*} (s : ∀ i, Repr k (r.left i) (κ i)) (u v : H) :
-    ∑ i ∈ r.index, ∑ j ∈ (s i).index,
-      (eval k H u ((s i).left j) * eval k H v (r.right i)) • (s i).right j =
-        Coop.mk (toConv (f.ofConv ∘ₗ LinearMap.mulLeft k v ∘ₗ LinearMap.mulRight k u)) := by
-  have h (x : H) : eval k H (v * (x * u)) (Coop.mk f) = ∑ i ∈ r.index, ∑ j ∈ (s i).index,
-      eval k H u ((s i).left j) * eval k H v (r.right i) * eval k H x ((s i).right j) := by
-    rw [apply_mul_left _ r]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [apply_mul_left _ (s i), Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  -- Elements of `H*ᶜᵒᵖ` are determined by their values at the elements of `H`.
-  refine Coop.val_injective <| WithConv.ofConv_injective <| LinearMap.ext fun x ↦ ?_
-  rw [← eval_apply, ← eval_apply]
-  simpa [map_sum] using (h x).symm
-
-end Eval
-
-end SkewHopfPairing
 
 /-! ### The double -/
 
@@ -99,62 +68,6 @@ namespace DrinfeldDouble
 
 variable {k H}
 
-/-- The right side of the exchange rule of the double of the evaluation pairing, for maps `f` out of
-`H` and `g` out of `H*ᶜᵒᵖ`, in terms of the coproducts of `h` in `H` rather than those of `p`. -/
-private theorem sum_contractBoth_eq {C : Type*} [NonUnitalNonAssocSemiring C] [Module k C]
-    [SMulCommClass k C C] [IsScalarTower k C C] (f : H →ₗ[k] C)
-    (g : Coop (ConvolutionDual k H) →ₗ[k] C) {p : ConvolutionDual k H} {ι' : Type*}
-    (r' : Repr k (Coop.mk p) ι') {κ' : ι' → Type*} (s' : ∀ i, Repr k (r'.left i) (κ' i)) {h : H}
-    {ι : Type*} (r : Repr k h ι) {κ : ι → Type*} (s : ∀ i, Repr k (r.right i) (κ i)) :
-    ∑ i ∈ r'.index, ∑ j ∈ (s' i).index,
-      f ((contractBoth (R := k) (A := H) (B := Coop (ConvolutionDual k H)) (eval k H)).action
-        ((s' i).left j ⊗ₜ[k] Coop.mk (r'.right i)) h) * g ((s' i).right j) =
-      ∑ i ∈ r.index, ∑ j ∈ (s i).index, f ((s i).left j) *
-        g (Coop.mk (toConv (p.ofConv ∘ₗ LinearMap.mulLeft k ((s i).right j) ∘ₗ
-          LinearMap.mulRight k
-            (HopfAlgebra.inverseAntipode (antipode_bijective k H) (r.left i))))) := by
-  simp only [contractBoth_action_tmul_mk _ r s, ← sum_eval_smul r' s',
-    apply_antipode_right (B := Coop (ConvolutionDual k H)) _ (antipode_bijective k H), map_sum,
-    map_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm]
-  -- It remains to exchange the sum over the coproducts of `p` with that over those of `h`.
-  exact (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans <| Finset.sum_comm.trans <|
-    Finset.sum_congr rfl fun _ _ ↦
-      (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans Finset.sum_comm
-
-variable {C : Type*} [Semiring C] [Algebra k C]
-
-/-- Algebra maps `f : H → C` and `g : H*ᶜᵒᵖ → C` satisfy the exchange rule of the Drinfeld double
-exactly when `g(p) f(h) = Σ f(h₂) g(p(h₃ · S⁻¹(h₁)))` for all `h` in `H` and `p` in `H*`. Such pairs
-correspond to algebra maps `D(H) → C` by `TauCeti.SkewHopfPairing.Double.liftEquiv`. -/
-theorem isCompatible_eval_iff {f : H →ₐ[k] C} {g : Coop (ConvolutionDual k H) →ₐ[k] C}
-    {ι : H → Type*} (r : ∀ h, Repr k h (ι h)) {κ : ∀ h, ι h → Type*}
-    (s : ∀ h i, Repr k ((r h).right i) (κ h i)) :
-    IsCompatible (B := Coop (ConvolutionDual k H)) (eval k H) f g ↔ ∀ h p, g (Coop.mk p) * f h =
-      ∑ i ∈ (r h).index, ∑ j ∈ (s h i).index, f ((s h i).left j) *
-        g (Coop.mk (toConv (p.ofConv ∘ₗ LinearMap.mulLeft k ((s h i).right j) ∘ₗ
-          LinearMap.mulRight k
-            (HopfAlgebra.inverseAntipode (antipode_bijective k H) ((r h).left i))))) := by
-  rw [isCompatible_iff (fun b ↦ ℛ k b) fun b i ↦ ℛ k ((ℛ k b).left i)]
-  refine forall_congr' fun h ↦ Coop.mk_surjective.forall.trans <| forall_congr' fun p ↦ ?_
-  exact Eq.congr_right (sum_contractBoth_eq f.toLinearMap g.toLinearMap (ℛ k (Coop.mk p))
-    (fun i ↦ ℛ k ((ℛ k (Coop.mk p)).left i)) (r h) (s h))
-
-/-- The exchange rule `g(p) f(h) = Σ f(h₂) g(p(h₃ · S⁻¹(h₁)))` for a pair of algebra maps compatible
-with the evaluation pairing, at a single `h`, for a representation `r` of `Δ h` and representations
-`s i` of the coproducts of its right legs. -/
-theorem _root_.TauCeti.SkewHopfPairing.IsCompatible.eval_mul_eq_sum {f : H →ₐ[k] C}
-    {g : Coop (ConvolutionDual k H) →ₐ[k] C}
-    (hc : IsCompatible (B := Coop (ConvolutionDual k H)) (eval k H) f g) {h : H} {ι : Type*}
-    (r : Repr k h ι) {κ : ι → Type*} (s : ∀ i, Repr k (r.right i) (κ i))
-    (p : ConvolutionDual k H) :
-    g (Coop.mk p) * f h = ∑ i ∈ r.index, ∑ j ∈ (s i).index, f ((s i).left j) *
-      g (Coop.mk (toConv (p.ofConv ∘ₗ LinearMap.mulLeft k ((s i).right j) ∘ₗ
-        LinearMap.mulRight k
-          (HopfAlgebra.inverseAntipode (antipode_bijective k H) (r.left i))))) :=
-  (hc.mul_eq_sum (ℛ k (Coop.mk p)) (fun i ↦ ℛ k ((ℛ k (Coop.mk p)).left i)) h).trans <|
-    sum_contractBoth_eq f.toLinearMap g.toLinearMap (ℛ k (Coop.mk p))
-      (fun i ↦ ℛ k ((ℛ k (Coop.mk p)).left i)) r s
-
 /-- The exchange rule of the Drinfeld double: `f h = Σ h₂ f(h₃ · S⁻¹(h₁))` for `h` in `H` and `f` in
 `H*`. -/
 theorem _root_.Coalgebra.Repr.drinfeldDouble_includeB_mul_includeA {h : H} {ι : Type*}
@@ -165,7 +78,23 @@ theorem _root_.Coalgebra.Repr.drinfeldDouble_includeB_mul_includeA {h : H} {ι :
           (includeB (Coop.mk (toConv (f.ofConv ∘ₗ LinearMap.mulLeft k ((s i).right j) ∘ₗ
             LinearMap.mulRight k (HopfAlgebra.inverseAntipode (antipode_bijective k H)
               (r.left i))))) : DrinfeldDouble k H) := by
-  exact isCompatible_includeA_includeB.eval_mul_eq_sum r s f
+  exact isCompatible_includeA_includeB.eval_mul_eq_sum (antipode_bijective k H) r s f
+
+/-- The product of the Drinfeld double in coordinates:
+`(a ⊗ p)(h ⊗ q) = Σ a h₂ ⊗ p(h₃ · S⁻¹(h₁)) q` for `a`, `h` in `H` and `p`, `q` in `H*`. This is
+(7.47) of Etingof, Gelaki, Nikshych and Ostrik. -/
+theorem _root_.Coalgebra.Repr.drinfeldDouble_pure_mul_pure {h : H} {ι : Type*}
+    (r : Repr k h ι) {κ : ι → Type*} (s : ∀ i, Repr k (r.right i) (κ i)) (a : H)
+    (p q : ConvolutionDual k H) :
+    (pure a (Coop.mk p) * pure h (Coop.mk q) : DrinfeldDouble k H) =
+      ∑ i ∈ r.index, ∑ j ∈ (s i).index,
+        (pure (a * (s i).left j) (Coop.mk (toConv (p.ofConv ∘ₗ
+          LinearMap.mulLeft k ((s i).right j) ∘ₗ LinearMap.mulRight k
+            (HopfAlgebra.inverseAntipode (antipode_bijective k H) (r.left i))) * q)) :
+              DrinfeldDouble k H) := by
+  simp only [← includeA_mul_includeB, Coop.mk_mul, map_mul]
+  rw [mul_assoc, ← mul_assoc (includeB _), r.drinfeldDouble_includeB_mul_includeA s]
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
 
 variable (k H) in
 /-- The dimension of the Drinfeld double of `H` is `(dim H)²`. It has high priority as a simp lemma

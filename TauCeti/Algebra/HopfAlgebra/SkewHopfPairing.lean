@@ -25,7 +25,8 @@ A skew-Hopf pairing of bialgebras `A` and `B` over `R` is a bilinear form `φ : 
 Equivalently, `φ` is a Hopf pairing of `A` with the co-opposite of `B`. This is the datum along
 which the Drinfeld double of `A` and `B` is formed (Heckenberger, §4.1, following Joseph's book).
 Heckenberger also lists `φ(S a, b) = φ(a, S⁻¹ b)` among the axioms; the double does not use it,
-and it is not required here.
+and it is not required here. For Hopf algebras `A` and `B` it follows from the other axioms when the
+antipode of `B` is bijective (`SkewHopfPairing.apply_antipode_left`).
 
 When `B` is a Hopf algebra, `(a, b) ↦ φ(a, S b)` is a two-sided convolution inverse of `φ`
 (`SkewHopfPairing.sum_apply_mul_apply_antipode`, `SkewHopfPairing.sum_apply_antipode_mul_apply`).
@@ -502,6 +503,13 @@ theorem apply_antipode_right (hS : Function.Bijective (HopfAlgebra.antipode R : 
     φ a (HopfAlgebra.antipode R b) = φ (TauCeti.HopfAlgebra.inverseAntipode hS a) b := by
   rw [← φ.apply_antipode_antipode (TauCeti.HopfAlgebra.inverseAntipode hS a),
     TauCeti.HopfAlgebra.antipode_inverseAntipode]
+
+/-- When the antipode of `B` is bijective, the antipode of `A` is adjoint to its inverse:
+`φ(S a, b) = φ(a, S⁻¹ b)`. -/
+theorem apply_antipode_left (hS : Function.Bijective (HopfAlgebra.antipode R : B →ₗ[R] B))
+    (a : A) (b : B) :
+    φ (HopfAlgebra.antipode R a) b = φ a (TauCeti.HopfAlgebra.inverseAntipode hS b) := by
+  rw [← φ.apply_antipode_antipode a, TauCeti.HopfAlgebra.antipode_inverseAntipode]
 
 end HopfAlgebra
 

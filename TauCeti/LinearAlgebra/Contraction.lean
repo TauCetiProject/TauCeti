@@ -28,7 +28,7 @@ contraction after reassociation. Contracting the other factor of a dual tensor a
 composes its associated linear map with the functional
 (`LinearMap.tensorComponent_apply_eq_dualTensorHom`), and contracting the dual factor against
 evaluation at a vector applies the associated linear map to that vector
-(`LinearMap.tensorComponent_eval`).
+(`TensorProduct.tensorComponent_eval`).
 
 For a pairing `e` and a tensor `t`, the two composites of the triangle identities are contractions
 of `t`: `TensorProduct.rid_lTensor_assoc_tmul` treats `x ↦ (id ⊗ e) (t ⊗ x)`, and
@@ -84,7 +84,7 @@ theorem LinearMap.tensorComponent_apply_eq_dualTensorHom (f : N →ₗ[R] R) (t 
 
 /-- Contracting the dual factor of `t ∈ N ⊗ Dual R M` against evaluation at `x` applies the linear
 map `M → N` associated with `t` to `x`. -/
-theorem LinearMap.tensorComponent_eval (x : M) (t : N ⊗[R] Dual R M) :
+theorem TensorProduct.tensorComponent_eval (t : N ⊗[R] Dual R M) (x : M) :
     LinearMap.tensorComponent (Dual.eval R M x) t =
       dualTensorHom R M N (TensorProduct.comm R N (Dual R M) t) x := by
   induction t using TensorProduct.inductionOn with

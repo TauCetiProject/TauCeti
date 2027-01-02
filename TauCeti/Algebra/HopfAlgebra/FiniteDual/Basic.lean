@@ -41,7 +41,8 @@ scheme-level duality remains a separate step.
 * `TauCeti.ConvolutionDual.instBialgebra`: the bialgebra obtained by transposing multiplication and
   unit.
 * `TauCeti.ConvolutionDual.instHopfAlgebra`: the Hopf structure obtained by transposing the
-  antipode.
+  antipode, which is bijective if the original antipode is
+  (`TauCeti.ConvolutionDual.antipode_bijective`).
 
 ## References
 
@@ -512,6 +513,18 @@ theorem antipode_apply (phi : ConvolutionDual k H) (x : H) :
     (HopfAlgebra.antipode k (A := ConvolutionDual k H) phi).ofConv x =
       phi.ofConv (HopfAlgebra.antipode k x) := by
   simp [HopfAlgebraStruct.antipode]
+
+variable {k H} in
+/-- The antipode of the finite dual is bijective if the antipode of the original Hopf algebra is. -/
+theorem antipode_bijective
+    (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)) :
+    Function.Bijective
+      (HopfAlgebra.antipode k : ConvolutionDual k H →ₗ[k] ConvolutionDual k H) := by
+  let e := WithConv.congrLinearEquiv (LinearEquiv.ofBijective _ hS).dualMap
+  have he : ⇑(HopfAlgebra.antipode k : ConvolutionDual k H →ₗ[k] ConvolutionDual k H) = e := by
+    refine funext fun phi ↦ WithConv.ofConv_injective <| LinearMap.ext fun x ↦ ?_
+    simp [e]
+  exact he ▸ e.bijective
 
 private theorem dualDistribEquiv_map_antipode_left_apply
     (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (z : H ⊗[k] H) :

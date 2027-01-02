@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Bialgebra.OfAlgHom
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -113,7 +114,8 @@ theorem counit_includeB (b : B) : counit (R := R) (includeB (φ := φ) b) = coun
 
 /-- The inclusion of `A` in the double, as a morphism of bialgebras. -/
 def includeABialgHom : A →ₐc[R] Double φ :=
-  .ofAlgHom includeA (AlgHom.ext counit_includeA) (AlgHom.ext fun a ↦ (comul_includeA a).symm)
+  .ofAlgHom includeA (AlgHom.ext fun a ↦ by simp)
+    (AlgHom.ext fun a ↦ by simp [Algebra.TensorProduct.map_apply_eq_map])
 
 @[simp]
 theorem includeABialgHom_apply (a : A) : (includeABialgHom a : Double φ) = includeA a :=
@@ -127,7 +129,8 @@ theorem coe_includeABialgHom :
 
 /-- The inclusion of `B` in the double, as a morphism of bialgebras. -/
 def includeBBialgHom : B →ₐc[R] Double φ :=
-  .ofAlgHom includeB (AlgHom.ext counit_includeB) (AlgHom.ext fun b ↦ (comul_includeB b).symm)
+  .ofAlgHom includeB (AlgHom.ext fun b ↦ by simp)
+    (AlgHom.ext fun b ↦ by simp [Algebra.TensorProduct.map_apply_eq_map])
 
 @[simp]
 theorem includeBBialgHom_apply (b : B) : (includeBBialgHom b : Double φ) = includeB b :=
@@ -188,15 +191,6 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A] [Semiri
 
 open _root_.HopfAlgebra WithConv
 
-/-- A relation `Σ uᵢ vᵢ = r` in an algebra, transported along an algebra map and multiplied by `x`
-on the left and `y` on the right. -/
-private theorem sum_mul_map_mul_map_mul {E F ι : Type*} [Semiring E] [Algebra R E] [Semiring F]
-    [Algebra R F] (f : E →ₐ[R] F) {s : Finset ι} {u v : ι → E} {r : R}
-    (h : ∑ i ∈ s, u i * v i = r • 1) (x y : F) :
-    ∑ i ∈ s, x * (f (u i) * f (v i)) * y = r • (x * y) := by
-  simp_rw [← map_mul, ← Finset.sum_mul, ← Finset.mul_sum, ← map_sum, h]
-  simp
-
 private theorem convMul_id_eq_one {S : Double φ →ₗ[R] Double φ}
     (hS : ∀ a b, S (pure a b) = includeB (antipode R b) * includeA (antipode R a)) :
     toConv S * toConv LinearMap.id = 1 := by
@@ -207,7 +201,7 @@ private theorem convMul_id_eq_one {S : Double φ →ₗ[R] Double φ}
       pure ((ℛ R a).right i) ((ℛ R b).right j) =
         counit (R := R) a • includeB (antipode R ((ℛ R b).left j) * (ℛ R b).right j) := by
     simp only [hS]
-    simpa [← includeA_mul_includeB, mul_assoc] using sum_mul_map_mul_map_mul (includeA (φ := φ))
+    simpa [← includeA_mul_includeB, mul_assoc] using (includeA (φ := φ)).sum_mul_map_mul_map_mul
       (sum_antipode_mul_eq_smul (ℛ R a)) (includeB (antipode R ((ℛ R b).left j)))
         (includeB ((ℛ R b).right j))
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.id_apply, h,
@@ -225,7 +219,7 @@ private theorem id_convMul_eq_one {S : Double φ →ₗ[R] Double φ}
       S (pure ((ℛ R a).right i) ((ℛ R b).right j)) =
         counit (R := R) b • includeA ((ℛ R a).left i * antipode R ((ℛ R a).right i)) := by
     simp only [hS]
-    simpa [← includeA_mul_includeB, mul_assoc] using sum_mul_map_mul_map_mul (includeB (φ := φ))
+    simpa [← includeA_mul_includeB, mul_assoc] using (includeB (φ := φ)).sum_mul_map_mul_map_mul
       (sum_mul_antipode_eq_smul (ℛ R b)) (includeA ((ℛ R a).left i))
         (includeA (antipode R ((ℛ R a).right i)))
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.id_apply, h,
