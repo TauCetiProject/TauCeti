@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Skeleton
-import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Cellular.Projective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.ModuleCoefficients
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
+import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
 /-!
 # The Serre spectral sequence of a product collapses
@@ -80,6 +80,50 @@ section CommRing
 
 variable {k : Type u} [CommRing k] (S : ModuleCat.{u} k)
 
+/-- The connecting map of a skeletal triple of the product is the connecting map of the
+base tensored with fibre homology, transported through the cross products. Only the upper
+pair needs to consist of consecutive stages. -/
+lemma singularHomologyδ_preimageSkeleton_fst (a q : ℤ) (h : a ≤ q) (m b : ℕ) (hq : q = m) :
+    (TopTriple.ofInclusions
+      (monotone_preimageSkeleton (C := C) (fst B F) h)
+      (monotone_preimageSkeleton (C := C) (fst B F) (show q ≤ q + 1 by lia))).singularHomologyδ
+        (ModuleCat.of k k ⊗ S) (m + b + 1) (m + b) =
+    (@asIso _ _ _ _ _ (isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
+      (ModuleCat.of k k) q (q + 1) rfl (m + 1) b (m + b + 1) (by lia) (by lia))).inv ≫
+    ((TopTriple.ofInclusions
+      (monotone_preimageSkeleton (C := C) (𝟙 B) h)
+      (monotone_preimageSkeleton (C := C) (𝟙 B) (show q ≤ q + 1 by lia))).singularHomologyδ
+        (ModuleCat.of k k) (m + 1) m ▷ ((singularHomologyFunctor _ b).obj S).obj F) ≫
+    singularHomologyCrossRelOfInclusion (ModuleCat.of k k) S
+      (monotone_preimageSkeleton (C := C) (𝟙 B) h)
+      (monotone_preimageSkeleton (C := C) (fst B F) h)
+      (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) a)
+      (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) q) m b (m + b) rfl := by
+  refine (Iso.eq_inv_comp _).2 ?_
+  exact (whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
+    (ModuleCat.of k k) S _ _ _ _
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) a)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) q)
+    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q + 1)) m b (m + b) rfl).symm
+
+/-- With consecutive stages on both sides, the inverse cross products intertwine the
+skeletal connecting maps. -/
+lemma singularHomologyδ_preimageSkeleton_fst_comp_inv (q : ℤ) (m b : ℕ) (hq : q = m) :
+    (TopTriple.ofInclusions
+      (monotone_preimageSkeleton (C := C) (fst B F) (show q - 1 ≤ q by lia))
+      (monotone_preimageSkeleton (C := C) (fst B F) (show q ≤ q + 1 by lia))).singularHomologyδ
+        (ModuleCat.of k k ⊗ S) (m + b + 1) (m + b) ≫
+    (@asIso _ _ _ _ _ (isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
+      (ModuleCat.of k k) (q - 1) q (by lia) m b (m + b) hq rfl)).inv =
+    (@asIso _ _ _ _ _ (isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
+      (ModuleCat.of k k) q (q + 1) rfl (m + 1) b (m + b + 1) (by lia) (by lia))).inv ≫
+    ((TopTriple.ofInclusions
+      (monotone_preimageSkeleton (C := C) (𝟙 B) (show q - 1 ≤ q by lia))
+      (monotone_preimageSkeleton (C := C) (𝟙 B) (show q ≤ q + 1 by lia))).singularHomologyδ
+        (ModuleCat.of k k) (m + 1) m ▷ ((singularHomologyFunctor _ b).obj S).obj F) := by
+  exact (Iso.comp_inv_eq _).2 ((singularHomologyδ_preimageSkeleton_fst (C := C) F S
+    (q - 1) q (by lia) m b hq).trans (Category.assoc _ _ _).symm)
+
 section PrincipalIdealRing
 
 variable [NoZeroDivisors k] [IsPrincipalIdealRing k]
@@ -109,18 +153,6 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
   have h₀ : (-1 : ℤ) ≤ q - 1 := by lia
   have h₁ : q - 1 ≤ q := by lia
   have h₂ : q ≤ q + 1 := by lia
-  have hχ₃ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
-      (ModuleCat.of k k) (q - 1) q
-    (by lia) (c + 1) b (c + 1 + b) (by lia) (by lia)
-  have key₃ := _root_.TopCat.whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
-    (ModuleCat.of k k) S
-    (monotone_preimageSkeleton (C := C) (𝟙 B) h₁) (monotone_preimageSkeleton (C := C) (𝟙 B) h₂)
-    (monotone_preimageSkeleton (C := C) (fst B F) h₁)
-    (monotone_preimageSkeleton (C := C) (fst B F) h₂)
-    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q - 1))
-    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) q)
-    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q + 1)) (c + 1) b
-    (c + 1 + b) rfl
   have hδ := TopTriple.singularHomologyδ_comp_singularHomologyMap_totalToOuter (ModuleCat.of k k)
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₀) (monotone_preimageSkeleton (C := C) (𝟙 B) h₁)
     (monotone_preimageSkeleton (C := C) (𝟙 B) h₂) (c + 1 + 1) (c + 1)
@@ -147,11 +179,10 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
   -- The pairs are indexed through proofs of the inequalities, so the composites agree only up to
   -- unfolding and `rw` cannot rewrite inside them; the steps are composed as terms.
   refine Eq.trans ?_ zero_comp.symm
+  have key := singularHomologyδ_preimageSkeleton_fst_comp_inv (C := C) F S q (c + 1) b hc
   refine ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
-    (congrArg (_ ≫ ·) ((comp_whiskerRight _ _ _).symm.trans ((congrArg (· ▷ _) hδ).trans
-      ((Iso.eq_comp_inv (@asIso _ _ _ _ _ hχ₃)).2 key₃))))))).trans ?_
-  refine (congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans
-    (Iso.inv_hom_id_assoc _ _))).trans ?_
+    (congrArg (_ ≫ ·) ((comp_whiskerRight _ _ _).symm.trans (congrArg (· ▷ _) hδ)))))).trans ?_
+  refine (congrArg (_ ≫ ·) key.symm).trans ?_
   exact (TopTriple.comp_singularHomologyδ_assoc _ _ _ _ _ _).trans zero_comp
 
 /-- **First-page cycles of a product come from the bottom of the filtration.** For the first
@@ -170,26 +201,7 @@ private lemma singularHomologyMap_comp_singularHomologyδ_eq_zero (q : ℤ) (c b
         (monotone_preimageSkeleton (C := C) (fst B F) (show (-1 : ℤ) ≤ q by lia))
         (monotone_preimageSkeleton (C := C) (fst B F) (show q ≤ q + 1 by lia))).singularHomologyδ
         (ModuleCat.of k k ⊗ S) (c + 1 + b + 1) (c + 1 + b) = 0 := by
-  have h₂ : q ≤ q + 1 := by lia
-  have h₃ : (-1 : ℤ) ≤ q := by lia
-  -- The connecting map of `(E_{q+1}, E_q, E_{-1})` is that of `(X^{q+1}, X^q, X⁻¹)` tensored with
-  -- `H_b(F)`, through the cross products on `(X^{q+1}, X^q)` and `(X^q, X⁻¹)`.
-  have hχ₁ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
-      (ModuleCat.of k k) q (q + 1)
-    rfl (c + 1 + 1) b (c + 1 + b + 1) (by lia) (by lia)
-  have key₁ := _root_.TopCat.whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
-    (ModuleCat.of k k) S
-    (monotone_preimageSkeleton (C := C) (𝟙 B) h₃) (monotone_preimageSkeleton (C := C) (𝟙 B) h₂)
-    (monotone_preimageSkeleton (C := C) (fst B F) h₃)
-    (monotone_preimageSkeleton (C := C) (fst B F) h₂)
-    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (-1))
-    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) q)
-    (mem_preimageSkeleton_iff_mem_preimageSkeleton_id (fst B F) (q + 1)) (c + 1) b
-    (c + 1 + b) rfl
-  rw [← Iso.inv_hom_id_assoc (@asIso _ _ _ _ _ hχ₁)
-    ((TopTriple.ofInclusions (monotone_preimageSkeleton (C := C) (fst B F) h₃)
-      (monotone_preimageSkeleton (C := C) (fst B F) h₂)).singularHomologyδ
-      (ModuleCat.of k k ⊗ S) (c + 1 + b + 1) (c + 1 + b)), asIso_hom, ← key₁]
+  rw [singularHomologyδ_preimageSkeleton_fst (C := C) F S (-1) q (by lia) (c + 1) b hc]
   exact (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans ((Category.assoc _ _ _).symm.trans
     ((congrArg (· ≫ _)
       (singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_eq_zero F S q c b hc)).trans
@@ -253,8 +265,6 @@ theorem serreSpectralSequence_fst_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq
     (by lia) (c + 1 + b + 1) hb fun Z φ hφ ↦ ?_
   -- Over `ℤ`, with the abelian group `R` as coefficients, the first-page cycles at `(p, q)` lift
   -- to `(E_{q+1}, E_{-1})`; images on homology do not depend on the ring of scalars.
-  have : IsPrincipalIdealRing (ULift.{u} ℤ) :=
-    .of_surjective ULift.ringEquiv.symm.toRingHom ULift.ringEquiv.symm.surjective
   have hle := RingHom.range_relativeHomologyMap_le_of_restrictScalars
     ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) (ModuleCat.of R R) (λ_ _)
     (c + 1 + b + 1) _ _

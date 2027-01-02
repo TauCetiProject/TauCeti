@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
 public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Triple
-import TauCeti.Algebra.Homology.ModuleCat.FlatCycles
 import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
 
 /-!
@@ -575,10 +574,8 @@ theorem isIso_singularHomologyKunnethRel_of_flat [Module.Flat k R]
   have (p : ℕ) : Module.Flat k (K.X p) :=
     let e := SSetPair.chainComplexXRetract R (TopPair.toSSetPair.obj (TopPair.ofSubset B)) p
     Module.Flat.of_retract e.i.hom e.r.hom (congrArg ModuleCat.Hom.hom e.retract)
-  have (p : ℕ) : Module.Flat k (cokernel (K.iCycles p) : ModuleCat.{w} k) :=
-    K.flat_cokernel_iCycles_of_flat_homology p (fun _ _ ↦ inferInstance) fun _ _ ↦ inferInstance
   exact (isIso_singularHomologyKunnethRel_iff X Y B R S n).2
-    (isIso_homologyKunneth_of_flat_homology_left K ((toSSet.obj Y).chainComplex S) n)
+    (ChainComplex.isIso_homologyKunneth_of_flat_homology_left K ((toSSet.obj Y).chainComplex S) n)
 
 
 
@@ -758,6 +755,7 @@ theorem whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
     htr htr' ht hr a b n h)) _).trans ((Category.assoc _ _ _).trans
       (congrArg (_ ≫ ·) (Category.assoc _ _ _))))
 
+variable (F) in
 /-- Rewriting the nested subspaces commutes with the relative cross product followed by
 any change of coefficients. -/
 lemma singularHomologyCrossRelOfInclusion_comp_singularHomologyCoefficientMap_congr
