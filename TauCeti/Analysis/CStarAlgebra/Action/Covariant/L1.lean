@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
 public import TauCeti.Analysis.CStarAlgebra.Representation.L1
 public import TauCeti.MeasureTheory.Measure.Count.Topology
 public import TauCeti.MeasureTheory.Measure.Regular
-public import TauCeti.Topology.Separation.TypeTags
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 

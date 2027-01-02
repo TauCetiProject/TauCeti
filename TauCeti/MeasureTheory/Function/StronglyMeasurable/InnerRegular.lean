@@ -35,11 +35,11 @@ integrable `f` lives on a σ-finite set, and there the inner regular case applie
 * `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_of_restrict`: a function vanishing
   almost everywhere where an a.e. finitely strongly measurable `f` does is a.e. strongly measurable
   once it is so on the σ-finite set carrying `f`.
-* `ContinuousOn.aestronglyMeasurable_of_sigmaFinite`: a function continuous on a measurable set on
-  which `μ` is σ-finite is a.e. strongly measurable for the restriction of `μ` to that set.
 * `ContinuousOn.aestronglyMeasurable_of_ae_mem`: a function continuous on a set of full measure is
   a.e. strongly measurable for a σ-finite inner regular measure on a space with measurable open
   sets.
+* `ContinuousOn.aestronglyMeasurable_of_sigmaFinite`: a function continuous on a null measurable set
+  on which `μ` is σ-finite is a.e. strongly measurable for the restriction of `μ` to that set.
 * `Continuous.aestronglyMeasurable_of_sigmaFinite`: a continuous function is a.e. strongly
   measurable for a σ-finite inner regular measure.
 * `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul`: the product `f • g` of an
@@ -77,46 +77,28 @@ theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_of_restrict {
   exact ((aestronglyMeasurable_indicator_iff hf.measurableSet).2 hu).congr
     (indicator_ae_eq_of_restrict_compl_ae_eq_zero hf.measurableSet hz)
 
-variable {α β : Type*} [TopologicalSpace α] [MeasurableSpace α]
+variable {α β : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
   [TopologicalSpace β] [PseudoMetrizableSpace β] {μ : Measure α} [μ.InnerRegularCompactLTTop]
 
-/-- For a measure that is inner regular with respect to compact sets on sets of finite measure, a
-function continuous on a measurable set `s` on which the measure is σ-finite (for instance a set of
-finite measure) is a.e. strongly measurable for the restriction of the measure to `s`. -/
-theorem ContinuousOn.aestronglyMeasurable_of_sigmaFinite [R1Space α] [BorelSpace α]
-    {f : α → β} {s : Set α} (hf : ContinuousOn f s) (hs : MeasurableSet s)
-    [SigmaFinite (μ.restrict s)] : AEStronglyMeasurable f (μ.restrict s) := by
-  -- Split `s` into countably many measurable pieces `t` of finite measure.
-  have hcover : ⋃ m, spanningSets (μ.restrict s) m ∩ s = s := by
-    rw [← iUnion_inter, iUnion_spanningSets, univ_inter]
-  rw [← hcover, aestronglyMeasurable_iUnion_iff]
-  intro m
-  set t := spanningSets (μ.restrict s) m ∩ s
-  have ht : MeasurableSet t := (measurableSet_spanningSets _ m).inter hs
-  have hμt : μ t ≠ ∞ := by
-    rw [← Measure.restrict_apply (measurableSet_spanningSets _ m)]
-    exact (measure_spanningSets_lt_top _ m).ne
-  -- Exhaust each piece `t` up to a null set by countably many closed compact subsets.
-  choose K hKt hKc hKcl hμK using fun n : ℕ ↦
-    ht.exists_isCompact_isClosed_sdiff_lt hμt (ε := (n + 1 : ℝ≥0∞)⁻¹) (by simp)
-  have hnull : μ (t \ ⋃ n, K n) = 0 := by
-    refine nonpos_iff_eq_zero.1 (ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun n ↦ ?_)
-    calc μ (t \ ⋃ n, K n) ≤ μ (t \ K n) :=
-        measure_mono (sdiff_subset_sdiff_right (subset_iUnion K n))
-      _ ≤ (n + 1 : ℝ≥0∞)⁻¹ := (hμK n).le
-      _ ≤ (n : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.2 le_self_add
-  have hae : (⋃ n, K n : Set α) =ᵐ[μ] t :=
-    (iUnion_subset hKt).eventuallySubset.antisymm (ae_subset.2 hnull)
-  rw [← Measure.restrict_congr_set hae, aestronglyMeasurable_iUnion_iff]
-  exact fun n ↦ (hf.mono ((hKt n).trans inter_subset_right)).aestronglyMeasurable_of_isCompact
-    (hKc n) (hKcl n).measurableSet
-
-variable [OpensMeasurableSpace α]
+/-- The identity of a pseudometrizable space is a.e. strongly measurable for a finite Borel measure
+that is inner regular with respect to compact sets. -/
+private theorem aestronglyMeasurable_id_of_innerRegular [MeasurableSpace β] [BorelSpace β]
+    {ν : Measure β} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop] :
+    AEStronglyMeasurable (id : β → β) ν := by
+  -- Countably many compact sets cover `β` up to a null set, and their union is separable.
+  choose K _ hKc _ hνK using fun n : ℕ ↦ MeasurableSet.univ.exists_isCompact_isClosed_sdiff_lt
+    (measure_ne_top ν univ) (ε := (n + 1 : ℝ≥0∞)⁻¹) (by simp)
+  refine aestronglyMeasurable_iff_aemeasurable_separable.2
+    ⟨aemeasurable_id, ⋃ n, K n, .iUnion fun n ↦ (hKc n).isSeparable, ?_⟩
+  refine nonpos_iff_eq_zero.1 (ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun n ↦ ?_)
+  calc ν {x | ¬ id x ∈ ⋃ n, K n} ≤ ν (univ \ K n) :=
+        measure_mono fun x hx ↦ ⟨mem_univ x, fun h ↦ hx (mem_iUnion_of_mem n h)⟩
+    _ ≤ (n + 1 : ℝ≥0∞)⁻¹ := (hνK n).le
+    _ ≤ (n : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.2 le_self_add
 
 /-- For a σ-finite measure that is inner regular with respect to compact sets on sets of finite
-measure, a function continuous on a set of full measure is a.e. strongly measurable. Compared with
-`ContinuousOn.aestronglyMeasurable_of_sigmaFinite`, the source need only have measurable open sets
-and the given set need only have null complement. -/
+measure, on a space with measurable open sets, a function continuous on a set of full measure is
+a.e. strongly measurable. The set need not be measurable. -/
 theorem ContinuousOn.aestronglyMeasurable_of_ae_mem [SigmaFinite μ] {f : α → β} {s : Set α}
     (hf : ContinuousOn f s) (hs : ∀ᵐ x ∂μ, x ∈ s) : AEStronglyMeasurable f μ := by
   borelize β
@@ -124,15 +106,21 @@ theorem ContinuousOn.aestronglyMeasurable_of_ae_mem [SigmaFinite μ] {f : α →
   rw [Measure.restrict_eq_self_of_ae_mem hs] at hm
   rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
   intro n
-  -- Push the finite piece `ν` of `μ` forward to `β`, where the previous theorem applies to `id`.
-  let ν := μ.restrict (spanningSets μ n)
-  have : IsFiniteMeasure ν := isFiniteMeasure_restrict.mpr (measure_spanningSets_lt_top μ n).ne
-  have : (ν.map f).InnerRegular :=
+  -- Push the finite piece of `μ` forward to `β`, where the identity is a.e. strongly measurable.
+  have : IsFiniteMeasure (μ.restrict (spanningSets μ n)) :=
+    isFiniteMeasure_restrict.mpr (measure_spanningSets_lt_top μ n).ne
+  have : ((μ.restrict (spanningSets μ n)).map f).InnerRegular :=
     Measure.InnerRegular.map_of_continuousOn hm.restrict hf (ae_restrict_of_ae hs)
-  have hi : AEStronglyMeasurable (id : β → β) (ν.map f) := by
-    rw [← Measure.restrict_univ (μ := ν.map f)]
-    exact continuous_id.continuousOn.aestronglyMeasurable_of_sigmaFinite .univ
-  exact hi.comp_aemeasurable hm.restrict
+  exact aestronglyMeasurable_id_of_innerRegular.comp_aemeasurable hm.restrict
+
+/-- For a measure that is inner regular with respect to compact sets on sets of finite measure, on
+a space with measurable open sets, a function continuous on a null measurable set `s` on which the
+measure is σ-finite (for instance a measurable set of finite measure) is a.e. strongly measurable
+for the restriction of the measure to `s`. -/
+theorem ContinuousOn.aestronglyMeasurable_of_sigmaFinite {f : α → β} {s : Set α}
+    (hf : ContinuousOn f s) (hs : NullMeasurableSet s μ) [SigmaFinite (μ.restrict s)] :
+    AEStronglyMeasurable f (μ.restrict s) :=
+  hf.aestronglyMeasurable_of_ae_mem (ae_restrict_mem₀ hs)
 
 /-- A continuous function on a space with measurable open sets is a.e. strongly measurable for a
 σ-finite measure that is inner regular with respect to compact sets on sets of finite measure.
