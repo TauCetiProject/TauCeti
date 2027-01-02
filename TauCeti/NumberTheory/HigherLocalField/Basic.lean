@@ -173,7 +173,7 @@ theorem of_ringEquiv (h : IsHigherLocalField n F) (e : F ≃+* F')
       have := ValuativeRel.isUniformAddGroup F
       let _ := ValuativeRel.uniformSpace F'
       have := ValuativeRel.isUniformAddGroup F'
-      exact (e.completeSpace_congr_of_vle_iff he).1 ‹_›
+      exact (IsValuativeTopology.completeSpace_congr_of_vle_iff e.surjective he).1 ‹_›
     · let _ := v.comap (eres.symm : 𝓀[F'] →+* 𝓀[F])
       exact ih hv eres fun x y ↦ by simp
 

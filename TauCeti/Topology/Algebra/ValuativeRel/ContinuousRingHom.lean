@@ -50,10 +50,10 @@ Chapter II, Proposition (3.3), for absolute values.
   `TauCeti.isClosedEmbedding_algebraMap_of_coinitial`: coinitiality of nonzero base-field values
   implies that the algebra map of a compatible extension is continuous, a topological and uniform
   embedding, and a closed embedding when the base field is complete.
-* `RingEquiv.isInducing_of_vle_iff`: a ring isomorphism that preserves and reflects the valuative
-  relations is inducing for the valuative topologies.
-* `RingEquiv.completeSpace_congr_of_vle_iff`: completeness passes along ring isomorphisms that
-  preserve and reflect the valuative relations.
+* `IsValuativeTopology.isInducing_of_vle_iff`: a surjective ring homomorphism that preserves and
+  reflects the valuative relations is inducing for the valuative topologies.
+* `IsValuativeTopology.completeSpace_congr_of_vle_iff`: the source of such a homomorphism is
+  complete if and only if the target is.
 * `TauCeti.continuous_algebraMap_of_valuativeExtension`,
   `TauCeti.isEmbedding_algebraMap_of_valuativeExtension`, and
   `TauCeti.isClosedEmbedding_algebraMap_of_valuativeExtension`: the specializations to algebraic
@@ -130,31 +130,34 @@ theorem isEmbedding_algebraMap_of_coinitial
 
 end TopologicalSpace
 
-section RingEquiv
+section Surjective
 
-variable {R S : Type*} [Ring R] [ValuativeRel R] [Ring S] [ValuativeRel S]
+variable {R S F : Type*} [Ring R] [ValuativeRel R] [Ring S] [ValuativeRel S] [FunLike F R S]
+  [RingHomClass F R S] {f : F}
 
-/-- A ring isomorphism that preserves and reflects the valuative relations is inducing for the
-valuative topologies. -/
-theorem _root_.RingEquiv.isInducing_of_vle_iff [TopologicalSpace R] [IsValuativeTopology R]
-    [TopologicalSpace S] [IsValuativeTopology S] (e : R ≃+* S)
-    (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : IsInducing e := by
-  -- The topology induced by `e` is valuative, so it is the topology of `R`.
+/-- A surjective ring homomorphism that preserves and reflects the valuative relations is inducing
+for the valuative topologies. It need not be injective: the quotient by the support of the
+valuative relation is an example. -/
+theorem _root_.IsValuativeTopology.isInducing_of_vle_iff [TopologicalSpace R]
+    [IsValuativeTopology R] [TopologicalSpace S] [IsValuativeTopology S]
+    (hsurj : Function.Surjective f) (hv : ∀ x y, f x ≤ᵥ f y ↔ x ≤ᵥ y) : IsInducing f := by
+  -- The topology induced by `f` is valuative, so it is the topology of `R`.
   refine ⟨TopologicalSpace.ext_nhds fun x ↦ ?_⟩
-  have := @IsValuativeTopology.of_isInducing R _ _ (.induced e inferInstance) S _ _ _ _ _ _ _ e
-    e.surjective (@IsInducing.mk _ _ (_) _ _ rfl) he
+  have := @IsValuativeTopology.of_isInducing R _ _ (.induced f inferInstance) S _ _ _ _ _ _ _ f
+    hsurj (@IsInducing.mk _ _ (_) _ _ rfl) hv
   exact (IsValuativeTopology.hasBasis_nhds x).eq_of_same_basis
-    (@IsValuativeTopology.hasBasis_nhds R _ _ (.induced e inferInstance) this x)
+    (@IsValuativeTopology.hasBasis_nhds R _ _ (.induced f inferInstance) this x)
 
-/-- Completeness of a ring for the uniform structure of its valuation passes along ring
-isomorphisms that preserve and reflect the valuative relations. -/
-theorem _root_.RingEquiv.completeSpace_congr_of_vle_iff [UniformSpace R] [IsUniformAddGroup R]
-    [IsValuativeTopology R] [UniformSpace S] [IsUniformAddGroup S] [IsValuativeTopology S]
-    (e : R ≃+* S) (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : CompleteSpace R ↔ CompleteSpace S :=
-  (AddMonoidHom.isUniformInducing_of_isInducing (f := (e : R →+ S))
-    (e.isInducing_of_vle_iff he)).completeSpace_congr e.surjective
+/-- If a surjective ring homomorphism preserves and reflects the valuative relations, then its
+source is complete for the uniform structure of its valuation if and only if its target is. -/
+theorem _root_.IsValuativeTopology.completeSpace_congr_of_vle_iff [UniformSpace R]
+    [IsUniformAddGroup R] [IsValuativeTopology R] [UniformSpace S] [IsUniformAddGroup S]
+    [IsValuativeTopology S] (hsurj : Function.Surjective f)
+    (hv : ∀ x y, f x ≤ᵥ f y ↔ x ≤ᵥ y) : CompleteSpace R ↔ CompleteSpace S :=
+  (AddMonoidHom.isUniformInducing_of_isInducing
+    (IsValuativeTopology.isInducing_of_vle_iff hsurj hv)).completeSpace_congr hsurj
 
-end RingEquiv
+end Surjective
 
 section UniformSpace
 

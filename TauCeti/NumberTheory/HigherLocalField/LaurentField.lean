@@ -175,7 +175,7 @@ instance : IsNontrivial (LaurentField K) :=
 theorem completeSpace : @CompleteSpace (LaurentField K) (ValuativeRel.uniformSpace _) := by
   let _ := ValuativeRel.uniformSpace (LaurentField K)
   have := ValuativeRel.isUniformAddGroup (LaurentField K)
-  exact ((ofLaurentSeries K).toRingEquiv.completeSpace_congr_of_vle_iff
+  exact (IsValuativeTopology.completeSpace_congr_of_vle_iff (ofLaurentSeries K).surjective
     fun _ _ ↦ ofLaurentSeries_vle_ofLaurentSeries).1 inferInstance
 
 /-! ### The valuation ring and the residue field -/
