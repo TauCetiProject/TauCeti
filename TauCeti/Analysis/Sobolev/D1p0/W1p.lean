@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Analysis.Sobolev.W1p.Density
 
 /-!
@@ -32,8 +31,6 @@ element of `W^{1,p}(E)` lies in the range of the Sobolev embedding of `D^{1,p}_0
 
 ## Main results
 
-* `TauCeti.D1p0.ofTestFunctionₗ_injective`: in positive dimension, a test function is determined
-  by its gradient in `D^{1,p}_0(Ω)`.
 * `TauCeti.W1p0.sobolevEmbeddingL_comp_toD1p0L`: the Sobolev embedding of `D^{1,p}_0(Ω)` composed
   with `W1p0.toD1p0L` is the Sobolev embedding of `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p0.sobolevEmbeddingL_toD1p0L_ae_eq`: the Sobolev embedding sends `W1p0.toD1p0L u`
@@ -89,28 +86,6 @@ theorem W1p0.toD1p0L_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
       D1p0.ofTestFunctionₗ mu Omega p phi :=
   Subtype.ext (by simp only [W1p0.coe_toD1p0L_apply, W1p.gradient_ofTestFunctionₗ,
     D1p0.coe_ofTestFunctionₗ])
-
-/-- In dimension at least one, the test-function gradient map into `D^{1,p}_0(Ω)` is injective:
-a test function whose gradient vanishes almost everywhere on `Ω` is zero. -/
-theorem D1p0.ofTestFunctionₗ_injective [Nontrivial E] :
-    Function.Injective (D1p0.ofTestFunctionₗ mu Omega p) := by
-  refine (injective_iff_map_eq_zero _).2 fun phi h0 => ?_
-  -- The gradient vanishes almost everywhere on `Ω`, whatever the exponent `p`.
-  have hae : gradient (phi : E → ℝ) =ᵐ[mu.restrict Omega] 0 := by
-    have h := congrArg Subtype.val h0
-    rw [D1p0.coe_ofTestFunctionₗ, ZeroMemClass.coe_zero] at h
-    filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) p phi,
-      Lp.coeFn_zero E p (mu.restrict Omega)] with x hx hx0
-    rw [← hx, h, hx0]
-  -- So the test gives an element of `W^{1,1}_0(Ω)` with vanishing gradient, hence zero.
-  have hw := W1p0.eq_zero_of_gradient_eq_zero ENNReal.one_ne_top
-    (u := ⟨W1p.ofTestFunctionₗ mu Omega 1 phi, W1p.ofTestFunctionₗ_mem_w1p0Submodule phi⟩) (by
-      rw [← W1p0.coe_toD1p0L_apply, W1p0.toD1p0L_ofTestFunctionₗ, D1p0.coe_ofTestFunctionₗ]
-      refine Lp.ext ?_
-      filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 1 phi,
-        Lp.coeFn_zero E 1 (mu.restrict Omega), hae] with x hx hx0 hx'
-      rw [hx, hx', hx0])
-  exact W1p.ofTestFunctionₗ_injective (by simpa using congrArg Subtype.val hw)
 
 variable {pstar : ENNReal}
 

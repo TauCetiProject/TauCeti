@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 import TauCeti.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.Sobolev.D1p0.W1p
 
 /-!
 # The Dirichlet energy on planar tests and its dual norm
@@ -62,8 +61,8 @@ noncomputable section
 
 namespace TauCeti.GaussianFreeField
 
-open MeasureTheory Set TopologicalSpace Filter
-open scoped Distributions ENNReal Gradient RealInnerProductSpace Topology
+open MeasureTheory Set TopologicalSpace
+open scoped Distributions ENNReal Gradient RealInnerProductSpace
 
 /-- The real smooth compactly supported test functions on the interior of `D`. -/
 abbrev Test (D : Set ℂ) := 𝓓(Opens.interior D, ℝ)
@@ -83,35 +82,23 @@ theorem embed_apply (f : Test D) :
       (Real.sqrt (2 * Real.pi))⁻¹ • D1p0.ofTestFunctionₗ volume (Opens.interior D) 2 f := by
   rw [embed, LinearMap.smul_apply]
 
-/-- The normalized Dirichlet integral of two tests is the inner product of their embeddings. -/
-private theorem integral_inner_gradient_eq_inner_embed (f g : Test D) :
-    (2 * Real.pi)⁻¹ * ∫ z : ℂ, ⟪∇ (f : ℂ → ℝ) z, ∇ (g : ℂ → ℝ) z⟫ = ⟪embed D f, embed D g⟫ := by
-  rw [embed_apply, embed_apply, real_inner_smul_left, real_inner_smul_right,
-    D1p0.inner_ofTestFunctionₗ, ← mul_assoc, ← mul_inv,
-    Real.mul_self_sqrt (by positivity)]
-
-/-- **The normalized Dirichlet energy** `E(f, g) = (2π)⁻¹ ∫ ⟪∇f, ∇g⟫` of two tests on `D`, as a
-symmetric bilinear form. The partial application `energy D f` is the linear form `J f = E(f, ·)`. -/
+/-- **The normalized Dirichlet energy** `E(f, g) = (2π)⁻¹ ∫ ⟪∇f, ∇g⟫` of two tests on `D`
+(`TauCeti.GaussianFreeField.energy_apply`), as a symmetric bilinear form: the inner product of
+`D^{1,2}_0` pulled back along `TauCeti.GaussianFreeField.embed`. The partial application
+`energy D f` is the linear form `J f = E(f, ·)`. -/
 def energy (D : Set ℂ) : LinearMap.BilinForm ℝ (Test D) :=
-  LinearMap.mk₂ ℝ (fun f g => (2 * Real.pi)⁻¹ * ∫ z : ℂ, ⟪∇ (f : ℂ → ℝ) z, ∇ (g : ℂ → ℝ) z⟫)
-    (fun f f' g => by simp only [integral_inner_gradient_eq_inner_embed, map_add, inner_add_left])
-    (fun c f g => by
-      simp only [integral_inner_gradient_eq_inner_embed, map_smul, real_inner_smul_left,
-        smul_eq_mul])
-    (fun f g g' => by
-      simp only [integral_inner_gradient_eq_inner_embed, map_add, inner_add_right])
-    (fun c f g => by
-      simp only [integral_inner_gradient_eq_inner_embed, map_smul, real_inner_smul_right,
-        smul_eq_mul])
-
-theorem energy_apply (f g : Test D) :
-    energy D f g = (2 * Real.pi)⁻¹ * ∫ z : ℂ, ⟪∇ (f : ℂ → ℝ) z, ∇ (g : ℂ → ℝ) z⟫ := by
-  rw [energy, LinearMap.mk₂_apply]
+  (innerₗ _).compl₁₂ (embed D) (embed D)
 
 /-- The embedding `TauCeti.GaussianFreeField.embed` carries the Dirichlet energy to the inner
 product of `D^{1,2}_0`. -/
-theorem inner_embed (f g : Test D) : ⟪embed D f, embed D g⟫ = energy D f g :=
-  (integral_inner_gradient_eq_inner_embed f g).symm
+theorem inner_embed (f g : Test D) : ⟪embed D f, embed D g⟫ = energy D f g := by
+  rw [energy, LinearMap.compl₁₂_apply, innerₗ_apply_apply]
+
+theorem energy_apply (f g : Test D) :
+    energy D f g = (2 * Real.pi)⁻¹ * ∫ z : ℂ, ⟪∇ (f : ℂ → ℝ) z, ∇ (g : ℂ → ℝ) z⟫ := by
+  rw [← inner_embed, embed_apply, embed_apply, real_inner_smul_left, real_inner_smul_right,
+    D1p0.inner_ofTestFunctionₗ, ← mul_assoc, ← mul_inv,
+    Real.mul_self_sqrt (by positivity)]
 
 theorem norm_embed_sq (f : Test D) : ‖embed D f‖ ^ 2 = energy D f f := by
   rw [← real_inner_self_eq_norm_sq, inner_embed]
@@ -123,11 +110,13 @@ theorem energy_self_nonneg (f : Test D) : 0 ≤ energy D f f := by
   rw [← norm_embed_sq]
   positivity
 
-theorem embed_injective (D : Set ℂ) : Function.Injective (embed D) := fun f g h =>
-  D1p0.ofTestFunctionₗ_injective
+theorem embed_injective (D : Set ℂ) : Function.Injective (embed D) := fun f g h => by
+  rw [embed_apply, embed_apply] at h
+  exact D1p0.ofTestFunctionₗ_injective
     (smul_right_injective _ (by positivity : (Real.sqrt (2 * Real.pi))⁻¹ ≠ 0) h)
 
 /-- **Positive definiteness of the Dirichlet energy**: only the zero test has zero energy. -/
+@[simp]
 theorem energy_self_eq_zero_iff {f : Test D} : energy D f f = 0 ↔ f = 0 := by
   rw [← norm_embed_sq, sq_eq_zero_iff, norm_eq_zero, map_eq_zero_iff _ (embed_injective D)]
 
@@ -137,8 +126,9 @@ theorem energy_self_pos {f : Test D} (hf : f ≠ 0) : 0 < energy D f f :=
 /-- The tests are dense in `D^{1,2}_0` through the rescaled gradient embedding. -/
 theorem denseRange_embed (D : Set ℂ) : DenseRange (embed D) := by
   have hc : (Real.sqrt (2 * Real.pi))⁻¹ ≠ 0 := by positivity
-  exact (Homeomorph.smulOfNeZero _ hc).surjective.denseRange.comp
-    D1p0.denseRange_ofTestFunctionₗ (Homeomorph.smulOfNeZero _ hc).continuous
+  rw [funext embed_apply]
+  exact (MulAction.surjective₀ hc).denseRange.comp D1p0.denseRange_ofTestFunctionₗ
+    (continuous_const_smul _)
 
 /-! ### The squared dual norm -/
 
@@ -160,6 +150,16 @@ theorem ofReal_sq_le_dualSq (L : Test D → ℝ) {f : Test D} (hf : energy D f f
     ENNReal.ofReal (L f ^ 2) ≤ dualSq D L :=
   dualSq_le_iff.1 le_rfl f hf
 
+/-- The squared dual norm is homogeneous of degree two. -/
+theorem dualSq_smul (c : ℝ) (L : Test D → ℝ) :
+    dualSq D (c • L) = ENNReal.ofReal (c ^ 2) * dualSq D L := by
+  simp only [dualSq_def, Pi.smul_apply, smul_eq_mul, mul_pow, ENNReal.ofReal_mul (sq_nonneg c),
+    ENNReal.mul_iSup]
+
+@[simp]
+theorem dualSq_zero : dualSq D 0 = 0 := by
+  simpa using dualSq_smul (D := D) 0 0
+
 /-- A linear form of finite dual norm is bounded by its dual norm against the energy. -/
 theorem sq_le_toReal_dualSq_mul_energy (L : Test D →ₗ[ℝ] ℝ) (hL : dualSq D L ≠ ⊤)
     (f : Test D) : L f ^ 2 ≤ (dualSq D L).toReal * energy D f f := by
@@ -178,7 +178,7 @@ theorem sq_le_toReal_dualSq_mul_energy (L : Test D →ₗ[ℝ] ℝ) (hL : dualSq
 /-- **Characterization of the dual norm** of a linear form by the energy bound. -/
 theorem dualSq_le_ofReal_iff (L : Test D →ₗ[ℝ] ℝ) {C : ℝ} (hC : 0 ≤ C) :
     dualSq D L ≤ ENNReal.ofReal C ↔ ∀ f, L f ^ 2 ≤ C * energy D f f := by
-  refine ⟨fun h f => ?_, fun h => iSup₂_le fun f hf => ENNReal.ofReal_le_ofReal ?_⟩
+  refine ⟨fun h f => ?_, fun h => dualSq_le_iff.2 fun f hf => ENNReal.ofReal_le_ofReal ?_⟩
   · refine (sq_le_toReal_dualSq_mul_energy L (ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
       f).trans (mul_le_mul_of_nonneg_right ?_ (energy_self_nonneg f))
     exact ENNReal.toReal_le_of_le_ofReal hC h
@@ -196,41 +196,33 @@ theorem dualSq_lt_top_iff (L : Test D →ₗ[ℝ] ℝ) :
 squared norm of `v`. -/
 theorem dualSq_inner_embed (v : D1p0 volume (Opens.interior D) 2) :
     dualSq D (fun f => ⟪v, embed D f⟫) = ENNReal.ofReal (‖v‖ ^ 2) := by
-  -- The bound `≤` is Cauchy–Schwarz; for `≥`, normalized tests approximating `v` nearly attain
-  -- it, by density of the embedding.
-  refine le_antisymm (iSup₂_le fun f hf => ENNReal.ofReal_le_ofReal ?_) ?_
-  · rw [← norm_embed_sq] at hf
-    have hf' : ‖embed D f‖ ≤ 1 := by nlinarith [norm_nonneg (embed D f)]
+  -- The bound `≤` is Cauchy–Schwarz. In particular the dual norm is finite, so it bounds the
+  -- pairing with every embedded test, hence by density the pairing with `v` itself.
+  have hle : dualSq D (fun f => ⟪v, embed D f⟫) ≤ ENNReal.ofReal (‖v‖ ^ 2) := by
+    refine dualSq_le_iff.2 fun f hf => ENNReal.ofReal_le_ofReal ?_
+    rw [← norm_embed_sq] at hf
     calc ⟪v, embed D f⟫ ^ 2 ≤ (‖v‖ * ‖embed D f‖) ^ 2 :=
-          sq_le_sq' (neg_le_of_abs_le (abs_real_inner_le_norm _ _))
-            (real_inner_le_norm _ _)
+          sq_le_sq.2 ((abs_real_inner_le_norm _ _).trans (le_abs_self _))
       _ ≤ ‖v‖ ^ 2 := by
           rw [mul_pow]
-          exact mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ (norm_nonneg _) hf')
+          exact mul_le_of_le_one_right (sq_nonneg _) hf
+  have hfin := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
+  refine hle.antisymm (ENNReal.ofReal_le_of_le_toReal ?_)
+  have hpair : ⇑((innerₗ _ v).comp (embed D)) = fun f => ⟪v, embed D f⟫ :=
+    funext fun f => by rw [LinearMap.comp_apply, innerₗ_apply_apply]
+  have hsq := sq_le_toReal_dualSq_mul_energy ((innerₗ _ v).comp (embed D))
+  rw [hpair] at hsq
+  have hbound (w : D1p0 volume (Opens.interior D) 2) :
+      ⟪v, w⟫ ^ 2 ≤ (dualSq D fun f => ⟪v, embed D f⟫).toReal * ‖w‖ ^ 2 := by
+    refine (denseRange_embed D).induction_on w
+      (isClosed_le (by fun_prop) (by fun_prop)) fun f => ?_
+    rw [norm_embed_sq]
+    exact hsq hfin f
   rcases eq_or_ne v 0 with rfl | hv
   · simp
-  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 (denseRange_embed D v)
-  choose f hf using hu
-  -- Each `⟪v, embed f⟫² / ‖embed f‖²` is attained at the normalized test `f / ‖embed f‖`.
-  have hbound (n : ℕ) :
-      ENNReal.ofReal (⟪v, embed D (f n)⟫ ^ 2 / ‖embed D (f n)‖ ^ 2) ≤
-        dualSq D (fun f => ⟪v, embed D f⟫) := by
-    rcases eq_or_ne ‖embed D (f n)‖ 0 with h0 | h0
-    · simp [h0]
-    have hnorm : energy D (‖embed D (f n)‖⁻¹ • f n) (‖embed D (f n)‖⁻¹ • f n) = 1 := by
-      rw [← norm_embed_sq, map_smul, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ h0, one_pow]
-    convert ofReal_sq_le_dualSq (fun f => ⟪v, embed D f⟫) hnorm.le using 2
-    rw [map_smul, real_inner_smul_right, mul_pow, inv_pow, div_eq_inv_mul]
-  have hconv : Tendsto (fun n => ⟪v, embed D (f n)⟫ ^ 2 / ‖embed D (f n)‖ ^ 2) atTop
-      (𝓝 (⟪v, v⟫ ^ 2 / ‖v‖ ^ 2)) := by
-    simp only [hf]
-    exact (((continuous_const.inner continuous_id).tendsto v).comp hlim).pow 2 |>.div
-      ((continuous_norm.tendsto v).comp hlim |>.pow 2) (by positivity)
-  have hval : ⟪v, v⟫ ^ 2 / ‖v‖ ^ 2 = ‖v‖ ^ 2 := by
-    rw [real_inner_self_eq_norm_sq, sq (‖v‖ ^ 2), mul_div_assoc,
-      div_self (by positivity), mul_one]
-  rw [← hval]
-  exact le_of_tendsto' ((ENNReal.continuous_ofReal.tendsto _).comp hconv) hbound
+  have h := hbound v
+  rw [real_inner_self_eq_norm_sq, sq (‖v‖ ^ 2)] at h
+  exact le_of_mul_le_mul_right h (by positivity)
 
 /-! ### Charges and their Riesz representatives -/
 
@@ -247,10 +239,8 @@ def chargeSubmodule (D : Set ℂ) : Submodule ℝ (Test D →ₗ[ℝ] ℝ) where
     simp only [LinearMap.add_apply]
     nlinarith [sq_nonneg (L f - M f)]
   smul_mem' c L hL := by
-    obtain ⟨a, ha⟩ := (dualSq_lt_top_iff L).1 hL
-    refine (dualSq_lt_top_iff (c • L)).2 ⟨c ^ 2 * a, fun f => ?_⟩
-    rw [LinearMap.smul_apply, smul_eq_mul, mul_pow, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (ha f) (sq_nonneg c)
+    rw [mem_ofPred_eq, LinearMap.coe_smul, dualSq_smul]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hL
 
 @[simp]
 theorem mem_chargeSubmodule_iff {L : Test D →ₗ[ℝ] ℝ} : L ∈ chargeSubmodule D ↔ dualSq D L < ⊤ :=
@@ -260,16 +250,16 @@ theorem mem_chargeSubmodule_iff {L : Test D →ₗ[ℝ] ℝ} : L ∈ chargeSubmo
 abbrev Charge (D : Set ℂ) : Type := chargeSubmodule D
 
 /-- Pairing with vectors of `D^{1,2}_0` through the embedding, landing in the charges. -/
-private def pairing (D : Set ℂ) : D1p0 volume (Opens.interior D) 2 →ₗ[ℝ] Charge D where
-  toFun v := ⟨(innerₛₗ ℝ v).comp (embed D), by
-    rw [mem_chargeSubmodule_iff, LinearMap.coe_comp]
-    exact (dualSq_inner_embed v).trans_lt ENNReal.ofReal_lt_top⟩
-  map_add' v w := Subtype.ext <| LinearMap.ext fun f => by simp
-  map_smul' c v := Subtype.ext <| LinearMap.ext fun f => by simp
+private def pairing (D : Set ℂ) : D1p0 volume (Opens.interior D) 2 →ₗ[ℝ] Charge D :=
+  ((innerₗ _).compl₂ (embed D)).codRestrict (chargeSubmodule D) fun v => by
+    have h : ⇑((innerₗ _).compl₂ (embed D) v) = fun f => ⟪v, embed D f⟫ :=
+      funext fun f => by rw [LinearMap.compl₂_apply, innerₗ_apply_apply]
+    rw [mem_chargeSubmodule_iff, h, dualSq_inner_embed]
+    exact ENNReal.ofReal_lt_top
 
 private theorem pairing_apply (v : D1p0 volume (Opens.interior D) 2) (f : Test D) :
-    (pairing D v : Test D →ₗ[ℝ] ℝ) f = ⟪v, embed D f⟫ :=
-  rfl
+    (pairing D v : Test D →ₗ[ℝ] ℝ) f = ⟪v, embed D f⟫ := by
+  rw [pairing, LinearMap.codRestrict_apply, LinearMap.compl₂_apply, innerₗ_apply_apply]
 
 /-- Every charge is the pairing `f ↦ ⟪v, embed D f⟫` with some vector `v` of `D^{1,2}_0`; the
 public form is `TauCeti.GaussianFreeField.exists_representative`. -/
@@ -287,8 +277,7 @@ private theorem exists_inner_embed_eq (L : Charge D) :
   obtain ⟨g, hg, -⟩ :=
     LinearMap.exists_comp_eq_of_norm_le (L : Test D →ₗ[ℝ] ℝ) (embed D) (Real.sqrt_nonneg _) key
   refine ⟨(InnerProductSpace.toDual ℝ _).symm g, fun f => ?_⟩
-  rw [InnerProductSpace.toDual_symm_apply]
-  exact LinearMap.congr_fun hg f
+  rw [InnerProductSpace.toDual_symm_apply, ← hg, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
 
 private theorem pairing_bijective : Function.Bijective (pairing D) :=
   ⟨fun v w h => (denseRange_embed D).eq_of_inner_left ℝ fun f => by
@@ -342,17 +331,14 @@ theorem exists_representative (L : Charge D) :
 theorem dualSq_add (L M : Charge D) :
     dualSq D (⇑(L : Test D →ₗ[ℝ] ℝ) + ⇑(M : Test D →ₗ[ℝ] ℝ)) =
       ENNReal.ofReal (‖representative D L + representative D M‖ ^ 2) := by
-  rw [← dualSq_inner_embed]
-  exact congrArg (dualSq D) (funext fun f => by
-    rw [Pi.add_apply, inner_add_left, inner_representative_embed, inner_representative_embed])
+  rw [← map_add, ← dualSq_eq_ofReal_norm_representative_sq, Submodule.coe_add, LinearMap.coe_add]
 
 /-- The dual norm of a difference of charges is the squared distance of their representatives. -/
 theorem dualSq_sub (L M : Charge D) :
     dualSq D (⇑(L : Test D →ₗ[ℝ] ℝ) - ⇑(M : Test D →ₗ[ℝ] ℝ)) =
       ENNReal.ofReal (‖representative D L - representative D M‖ ^ 2) := by
-  rw [← dualSq_inner_embed]
-  exact congrArg (dualSq D) (funext fun f => by
-    rw [Pi.sub_apply, inner_sub_left, inner_representative_embed, inner_representative_embed])
+  rw [← map_sub, ← dualSq_eq_ofReal_norm_representative_sq, Submodule.coe_sub]
+  exact congrArg (dualSq D) (funext fun f => (LinearMap.sub_apply _ _ f).symm)
 
 /-! ### The polarized dual norm -/
 
@@ -370,10 +356,11 @@ theorem dualCov_def (L M : Test D → ℝ) :
 /-- On charges the polarized dual norm is the inner product of the Riesz representatives. -/
 theorem dualCov_eq_inner (L M : Charge D) :
     dualCov D L M = ⟪representative D L, representative D M⟫ := by
-  rw [dualCov, dualSq_add, dualSq_sub, ENNReal.toReal_ofReal (sq_nonneg _),
-    ENNReal.toReal_ofReal (sq_nonneg _), norm_add_sq_real, norm_sub_sq_real]
-  ring
+  rw [dualCov_def, dualSq_add, dualSq_sub, ENNReal.toReal_ofReal (sq_nonneg _),
+    ENNReal.toReal_ofReal (sq_nonneg _), pow_two, pow_two]
+  exact (re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := ℝ) _ _).symm
 
+@[simp]
 theorem dualCov_self (L : Charge D) : dualCov D L L = (dualSq D L).toReal := by
   rw [dualCov_eq_inner, real_inner_self_eq_norm_sq, norm_representative_sq]
 
@@ -415,15 +402,9 @@ theorem dualSq_sub_energy (L : Charge D) (f : Test D) :
 `J f = E(f, ·)` of tests to any accuracy in the dual norm. -/
 theorem exists_dualSq_sub_energy_lt (L : Charge D) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ f, dualSq D (⇑(L : Test D →ₗ[ℝ] ℝ) - ⇑(energy D f)) < ε := by
-  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 (denseRange_embed D (representative D L))
-  choose f hf using hu
-  have hconv : Tendsto (fun n => ENNReal.ofReal (‖representative D L - embed D (f n)‖ ^ 2))
-      atTop (𝓝 0) := by
-    rw [← ENNReal.ofReal_zero]
-    refine (ENNReal.continuous_ofReal.tendsto _).comp ?_
-    have h := ((tendsto_const_nhds (x := representative D L)).sub hlim).norm.pow 2
-    simpa [hf] using h
-  obtain ⟨n, hn⟩ := ((tendsto_order.1 hconv).2 ε hε).exists
-  exact ⟨f n, (dualSq_sub_energy L (f n)).trans_lt hn⟩
+  have hopen : IsOpen {x | ENNReal.ofReal (‖representative D L - x‖ ^ 2) < ε} :=
+    isOpen_lt (ENNReal.continuous_ofReal.comp (by fun_prop)) continuous_const
+  obtain ⟨f, hf⟩ := (denseRange_embed D).exists_mem_open hopen ⟨representative D L, by simpa⟩
+  exact ⟨f, (dualSq_sub_energy L f).trans_lt hf⟩
 
 end TauCeti.GaussianFreeField
