@@ -48,17 +48,17 @@ connected oriented surface whose fundamental group is identified with `S⁺(g, 0
 transgressions `T`, `T'` of two-forms `ζ`, `ζ'`, the values of their cochains on the fundamental
 chain are proportional to the integrals of `ζ` and `ζ'`. -/
 theorem evalFundamentalChain_mul_integralTopForm_comm (T : Transgression b₀ ζ)
-    (T' : Transgression b₀ ζ') (x : UniversalCover b₀) :
-    SurfaceGroup.Orientable.evalFundamentalChain (fun γ δ ↦ T.cochain x (e γ) (e δ)) *
+    (T' : Transgression b₀ ζ') :
+    SurfaceGroup.Orientable.evalFundamentalChain (fun γ δ ↦ T.cochain (e γ) (e δ)) *
         integralTopForm o ζ'.val =
-      SurfaceGroup.Orientable.evalFundamentalChain (fun γ δ ↦ T'.cochain x (e γ) (e δ)) *
+      SurfaceGroup.Orientable.evalFundamentalChain (fun γ δ ↦ T'.cochain (e γ) (e δ)) *
         integralTopForm o ζ.val := by
   -- The combination `(∫ ζ') ζ - (∫ ζ) ζ'` has integral zero, so it is exact.
   have hex : integralTopForm o ζ'.val • ζ - integralTopForm o ζ.val • ζ' ∈ exactForms I M 2 := by
     rw [mem_exactForms_iff_integralTopForm_eq_zero o, ← SmoothForm.integralTopFormₗ_apply, map_sub,
       map_smul, map_smul, SmoothForm.integralTopFormₗ_apply, SmoothForm.integralTopFormₗ_apply,
       smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
-  obtain ⟨c, hc⟩ := ((T.smul _).sub (T'.smul _)).exists_cochain_eq_of_mem_exactForms hex x
+  obtain ⟨c, hc⟩ := ((T.smul _).sub (T'.smul _)).exists_cochain_eq_of_mem_exactForms hex
   have h := SurfaceGroup.Orientable.evalFundamentalChain_coboundary (c ∘ e)
   simp only [comp_apply, map_mul, ← hc, cochain_sub, cochain_smul] at h
   have hl (r : ℝ) (z : SurfaceGroup.Orientable g 0 → SurfaceGroup.Orientable g 0 → ℝ) :
@@ -66,8 +66,8 @@ theorem evalFundamentalChain_mul_integralTopForm_comm (T : Transgression b₀ ζ
         r * SurfaceGroup.Orientable.evalFundamentalChain z :=
     (SurfaceGroup.Orientable.map_evalFundamentalChain (AddMonoidHom.mulLeft r) z).symm
   have hs := map_sub SurfaceGroup.Orientable.evalFundamentalChain
-    (fun γ δ ↦ integralTopForm o ζ'.val * T.cochain x (e γ) (e δ))
-    (fun γ δ ↦ integralTopForm o ζ.val * T'.cochain x (e γ) (e δ))
+    (fun γ δ ↦ integralTopForm o ζ'.val * T.cochain (e γ) (e δ))
+    (fun γ δ ↦ integralTopForm o ζ.val * T'.cochain (e γ) (e δ))
   rw [hl, hl] at hs
   linear_combination h - hs
 

@@ -81,6 +81,18 @@ namespace LogCircleMap
 
 variable {P : FundamentalGroup M b₀ →* Multiplicative ℤ}
 
+/-- On a connected manifold a circle map is determined by its logarithm, because the projection of
+the universal cover is surjective. -/
+@[ext]
+theorem ext [PreconnectedSpace M] {f f' : LogCircleMap I b₀ P} (h : f.log = f'.log) : f = f' := by
+  obtain ⟨φ, hφ, F, hF, hφF⟩ := f
+  obtain ⟨φ', hφ', F', hF', hφF'⟩ := f'
+  obtain rfl : F = F' := h
+  obtain rfl : φ = φ' := ContinuousMap.ext fun m ↦ by
+    obtain ⟨x, rfl⟩ := UniversalCover.proj_surjective_of_preconnectedSpace b₀ m
+    exact (congrFun hφF x).trans (congrFun hφF' x).symm
+  rfl
+
 /-- Every integral character of the fundamental group belongs to a circle map. -/
 theorem nonempty [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [PathConnectedSpace M]
     (P : FundamentalGroup M b₀ →* Multiplicative ℤ) : Nonempty (LogCircleMap I b₀ P) := by
@@ -167,7 +179,8 @@ theorem angularClass_def (f : LogCircleMap I b₀ P) :
 variable [FiniteDimensional ℝ E] [T2Space M] [PathConnectedSpace M]
 
 /-- The value of `f^* θ` on the class of a loop `γ` is `-P γ`. -/
-theorem singularKronecker_angularClass (f : LogCircleMap I b₀ P) (γ : FundamentalGroup M b₀) :
+theorem singularKronecker_angularClass_hurewiczHomologyAddEquiv (f : LogCircleMap I b₀ P)
+    (γ : FundamentalGroup M b₀) :
     ((TopCat.of M).singularKronecker ℤ 1 f.angularClass (hurewiczHomologyAddEquiv (X := .of M) b₀
       (.refl ℤ) (.ofMul (Group.Abelianization.of γ))) : ℤ) = -(P γ).toAdd := by
   set c := hurewiczHomologyAddEquiv (X := .of M) b₀ (.refl ℤ) (.ofMul (Group.Abelianization.of γ))
@@ -205,7 +218,7 @@ theorem exists_angularClass_eq [SigmaCompactSpace M] (I : ModelWithCorners ℝ E
   refine ⟨P, f, TopCat.singularCohomology_one_ext _ fun c ↦ ?_⟩
   have h : k f.angularClass = k u :=
     homology_one_addMonoidHom_ext_of_fundamentalGroup (X := .of M) b₀ (.refl ℤ) fun γ ↦ by
-      refine (f.singularKronecker_angularClass γ).trans ?_
+      refine (f.singularKronecker_angularClass_hurewiczHomologyAddEquiv γ).trans ?_
       simp [P]
   exact DFunLike.congr_fun h c
 

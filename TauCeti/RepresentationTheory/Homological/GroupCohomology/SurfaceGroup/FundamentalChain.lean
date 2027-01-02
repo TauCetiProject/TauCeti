@@ -18,14 +18,19 @@ product `q` of the earlier handles, contributes
 `[q a⁻¹ b⁻¹ | a] - [q a⁻¹ | a] + [q a⁻¹ b⁻¹ a | b] - [q a⁻¹ b⁻¹ | b]`.
 
 This file defines the evaluation of a function of two variables `z : π → π → M` on this chain
-(`TauCeti.SurfaceGroup.Orientable.evalFundamentalChain`), and proves the two facts which make it
-the evaluation of classes in `H²(π; M)` on the fundamental class:
+(`TauCeti.SurfaceGroup.Orientable.evalFundamentalChain`), and proves:
 
 * the chain is a cycle: the coboundary `(γ, δ) ↦ c δ - c (γ δ) + c γ` of a one-cochain evaluates to
-  zero (`TauCeti.SurfaceGroup.Orientable.evalFundamentalChain_coboundary`);
+  zero (`TauCeti.SurfaceGroup.Orientable.evalFundamentalChain_coboundary`), so the evaluation
+  descends to `H²(π; M)`;
 * the cup product pairing `Representation.orientableCocyclesPairing` of two one-cocycles `u`, `u'`
   is the value of their cup product `(γ, δ) ↦ B (u γ) (ρ γ (u' δ))`
   (`Representation.orientableCocyclesPairing_eq_evalFundamentalChain`).
+
+That the chain represents the fundamental class of the surface is the classical fact of
+Brown, Chapter II, §5, and is not proved here. The comparison of the evaluation with integration
+over a closed oriented surface, up to a sign, is
+`TauCeti.UniversalCover.Transgression.integralTopForm_eq`.
 
 ## References
 
@@ -50,7 +55,7 @@ variable {g : ℕ} {M N : Type*} [AddCommGroup M] [AddCommGroup N]
 (`TauCeti.SurfaceGroup.Orientable.evalFundamentalChain_apply`). -/
 def evalFundamentalChain : (Orientable g 0 → Orientable g 0 → M) →+ M where
   toFun z := ∑ i : Fin g,
-    let q : Orientable g 0 := PresentedGroup.mk _ (handlePrefix g i)
+    let q : Orientable g 0 := PresentedGroup.mk _ (orientableHandlePrefix g i)
     (z (q * (a g 0 i)⁻¹ * (b g 0 i)⁻¹) (a g 0 i) - z (q * (a g 0 i)⁻¹) (a g 0 i) +
       (z (q * (a g 0 i)⁻¹ * (b g 0 i)⁻¹ * a g 0 i) (b g 0 i) -
         z (q * (a g 0 i)⁻¹ * (b g 0 i)⁻¹) (b g 0 i)))
@@ -62,11 +67,11 @@ def evalFundamentalChain : (Orientable g 0 → Orientable g 0 → M) →+ M wher
     abel
 
 /-- The defining formula of `TauCeti.SurfaceGroup.Orientable.evalFundamentalChain`, with `q` the
-image in the surface group of the product `TauCeti.SurfaceGroup.handlePrefix g i` of the handles
-before the `i`-th one. -/
+image in the surface group of the product `TauCeti.SurfaceGroup.orientableHandlePrefix g i` of the
+handles before the `i`-th one. -/
 theorem evalFundamentalChain_apply (z : Orientable g 0 → Orientable g 0 → M) :
     evalFundamentalChain z = ∑ i : Fin g,
-      let q : Orientable g 0 := PresentedGroup.mk _ (handlePrefix g i)
+      let q : Orientable g 0 := PresentedGroup.mk _ (orientableHandlePrefix g i)
       (z (q * (a g 0 i)⁻¹ * (b g 0 i)⁻¹) (a g 0 i) - z (q * (a g 0 i)⁻¹) (a g 0 i) +
         (z (q * (a g 0 i)⁻¹ * (b g 0 i)⁻¹ * a g 0 i) (b g 0 i) -
           z (q * (a g 0 i)⁻¹ * (b g 0 i)⁻¹) (b g 0 i))) :=
@@ -88,7 +93,7 @@ theorem evalFundamentalChain_coboundary (c : Orientable g 0 → M) :
     evalFundamentalChain (fun γ δ ↦ c δ - c (γ * δ) + c γ) = 0 := by
   have hr : (PresentedGroup.mk _ (orientableRelator g 0) : Orientable g 0) = 1 :=
     PresentedGroup.one_of_mem (Set.mem_singleton _)
-  have h := sum_handlePrefix_sub fun w ↦ c (PresentedGroup.mk _ w : Orientable g 0)
+  have h := sum_orientableHandlePrefix_sub fun w ↦ c (PresentedGroup.mk _ w : Orientable g 0)
   rw [hr, map_one, sub_self] at h
   rw [evalFundamentalChain_apply, ← neg_eq_zero, ← Finset.sum_neg_distrib, ← h]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

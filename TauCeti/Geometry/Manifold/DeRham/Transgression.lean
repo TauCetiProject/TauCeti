@@ -22,13 +22,14 @@ Let `p : X → M` be the universal cover of a manifold, with `π = π₁(M, b₀
 transformations, and let `ζ` be a two-form on `M` whose pullback to `X` is exact, `p^* ζ = dθ`.
 Then `γ^* θ - θ` is closed for every `γ ∈ π`, hence exact because `X` is simply connected, say
 `γ^* θ - θ = dh_γ`. Such a pair `(θ, h)` is a **transgression** of `ζ`
-(`TauCeti.UniversalCover.Transgression`). At every point `x` of `X` it gives the two-cochain
+(`TauCeti.UniversalCover.Transgression`). It gives the two-cochain
 
 `z(γ, δ) = h_γ(δ x) + h_δ(x) - h_{γδ}(x)`
 
-of `π` (`TauCeti.UniversalCover.Transgression.cochain`). It is a two-cocycle and does not depend on
-`x`, because `δ^* h_γ + h_δ - h_{γδ}` is a closed function on `X`. When `ζ` is exact it is a
-coboundary.
+of `π` (`TauCeti.UniversalCover.Transgression.cochain`), defined at the base point `x` of `X`. It
+takes the same values at every point `x`, because `δ^* h_γ + h_δ - h_{γδ}` is a closed function on
+`X`. It is a two-cocycle, and when `ζ` is exact it is a coboundary. Over a simply connected manifold
+every form with a transgression is exact.
 
 **Local systems.** The main example is the product of two closed one-forms with values in a flat
 bundle. Let `π` act on a normed space `V` by operators `L_γ` preserving a bilinear form `κ`, and
@@ -48,12 +49,14 @@ let `f`, `f' : X → V` be functions with `f(γ x) = L_γ f(x) + c(γ)` and
 
 ## Main results
 
-* `TauCeti.UniversalCover.Transgression.cochain_eq_cochain`: independence of the point.
+* `TauCeti.UniversalCover.Transgression.cochain_eq_apply`: the cochain computed at any point.
 * `TauCeti.UniversalCover.Transgression.cochain_add_cochain_mul`: the cocycle identity.
 * `TauCeti.UniversalCover.Transgression.cochain_ofEquivariant`: the cochain of a product is the cup
   product of the cocycles of its factors.
 * `TauCeti.UniversalCover.Transgression.exists_cochain_eq_of_mem_exactForms`: the cochain of a
   transgression of an exact form is a coboundary.
+* `TauCeti.UniversalCover.Transgression.mem_exactForms_of_subsingleton`: over a simply connected
+  manifold a form with a transgression is exact.
 
 ## References
 
@@ -94,14 +97,15 @@ namespace Transgression
 variable {ζ ζ' : SmoothForm I M ℝ 2}
 
 /-- The two-cochain `z(γ, δ) = h_γ(δ x) + h_δ(x) - h_{γδ}(x)` of the fundamental group given by a
-transgression and a point `x` of the universal cover. -/
-def cochain (T : Transgression b₀ ζ) (x : UniversalCover b₀) (γ δ : FundamentalGroup M b₀) : ℝ :=
-  (T.shift γ).val (δ • x) 0 + (T.shift δ).val x 0 - (T.shift (γ * δ)).val x 0
+transgression, at the base point `x` of the universal cover. It takes the same values at every point
+(`TauCeti.UniversalCover.Transgression.cochain_eq_apply`). -/
+def cochain (T : Transgression b₀ ζ) (γ δ : FundamentalGroup M b₀) : ℝ :=
+  (T.shift γ).val (δ • (basepointLift b₀ : UniversalCover b₀)) 0 +
+    (T.shift δ).val (basepointLift b₀) 0 - (T.shift (γ * δ)).val (basepointLift b₀) 0
 
-theorem cochain_def (T : Transgression b₀ ζ) (x : UniversalCover b₀)
-    (γ δ : FundamentalGroup M b₀) :
-    T.cochain x γ δ =
-      (T.shift γ).val (δ • x) 0 + (T.shift δ).val x 0 - (T.shift (γ * δ)).val x 0 :=
+theorem cochain_def (T : Transgression b₀ ζ) (γ δ : FundamentalGroup M b₀) :
+    T.cochain γ δ = (T.shift γ).val (δ • (basepointLift b₀ : UniversalCover b₀)) 0 +
+      (T.shift δ).val (basepointLift b₀) 0 - (T.shift (γ * δ)).val (basepointLift b₀) 0 :=
   (rfl)
 
 /-- The multiple `(r θ, r h)` of a transgression `(θ, h)`, a transgression of `r ζ`. -/
@@ -124,23 +128,24 @@ def sub (T : Transgression b₀ ζ) (T' : Transgression b₀ ζ') : Transgressio
     abel
 
 @[simp]
-theorem cochain_smul (r : ℝ) (T : Transgression b₀ ζ) (x : UniversalCover b₀)
-    (γ δ : FundamentalGroup M b₀) : (T.smul r).cochain x γ δ = r * T.cochain x γ δ := by
+theorem cochain_smul (r : ℝ) (T : Transgression b₀ ζ) (γ δ : FundamentalGroup M b₀) :
+    (T.smul r).cochain γ δ = r * T.cochain γ δ := by
   simp only [cochain, smul, Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
   ring
 
 @[simp]
-theorem cochain_sub (T : Transgression b₀ ζ) (T' : Transgression b₀ ζ') (x : UniversalCover b₀)
-    (γ δ : FundamentalGroup M b₀) :
-    (T.sub T').cochain x γ δ = T.cochain x γ δ - T'.cochain x γ δ := by
+theorem cochain_sub (T : Transgression b₀ ζ) (T' : Transgression b₀ ζ')
+    (γ δ : FundamentalGroup M b₀) : (T.sub T').cochain γ δ = T.cochain γ δ - T'.cochain γ δ := by
   simp only [cochain, sub, Submodule.coe_sub, Pi.sub_apply, sub_apply]
   ring
 
-/-- **The cochain of a transgression does not depend on the point** of the universal cover, because
-`δ^* h_γ + h_δ - h_{γδ}` is a closed function. -/
-theorem cochain_eq_cochain (T : Transgression b₀ ζ) (x y : UniversalCover b₀) :
-    T.cochain x = T.cochain y := by
-  funext γ δ
+/-- **The cochain of a transgression does not depend on the point** of the universal cover: it is
+`h_γ(δ x) + h_δ(x) - h_{γδ}(x)` at every point `x`, because `δ^* h_γ + h_δ - h_{γδ}` is a closed
+function. -/
+theorem cochain_eq_apply (T : Transgression b₀ ζ) (x : UniversalCover b₀)
+    (γ δ : FundamentalGroup M b₀) :
+    T.cochain γ δ =
+      (T.shift γ).val (δ • x) 0 + (T.shift δ).val x 0 - (T.shift (γ * δ)).val x 0 := by
   have hp : SmoothForm.mpullback (δ • · : UniversalCover b₀ → _) (contMDiff_const_smul δ)
       (SmoothForm.mpullback (γ • · : UniversalCover b₀ → _) (contMDiff_const_smul γ) T.primitive) =
         SmoothForm.mpullback ((γ * δ) • · : UniversalCover b₀ → _) (contMDiff_const_smul (γ * δ))
@@ -152,19 +157,19 @@ theorem cochain_eq_cochain (T : Transgression b₀ ζ) (x y : UniversalCover b�
     rw [map_add, SmoothForm.mextDerivₗ_mpullback, T.mextDerivₗ_shift, T.mextDerivₗ_shift,
       T.mextDerivₗ_shift, map_sub, hp]
     abel
-  have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq hd x y
+  have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq hd (basepointLift b₀) x
   simpa only [cochain_def, Submodule.coe_add, Pi.add_apply, add_apply,
     SmoothForm.mpullback_apply_zero] using h
 
 /-- **The cochain of a transgression is a two-cocycle** of the fundamental group, with trivial
 coefficients `ℝ`. -/
-theorem cochain_add_cochain_mul (T : Transgression b₀ ζ) (x : UniversalCover b₀)
-    (γ δ ε : FundamentalGroup M b₀) :
-    T.cochain x δ ε + T.cochain x γ (δ * ε) = T.cochain x (γ * δ) ε + T.cochain x γ δ := by
-  -- The identity is the equality of the values of the cochain at `ε x` and at `x`.
-  have h := congrFun₂ (T.cochain_eq_cochain (ε • x) x) γ δ
-  simp only [cochain_def, mul_assoc] at h ⊢
-  linear_combination h + congrArg (fun y ↦ (T.shift γ).val y 0) (mul_smul δ ε x)
+theorem cochain_add_cochain_mul (T : Transgression b₀ ζ) (γ δ ε : FundamentalGroup M b₀) :
+    T.cochain δ ε + T.cochain γ (δ * ε) = T.cochain (γ * δ) ε + T.cochain γ δ := by
+  -- Compute the value at `(γ, δ)` at the point `ε x` and the other three at the point `x`.
+  obtain ⟨x⟩ : Nonempty (UniversalCover b₀) := inferInstance
+  rw [T.cochain_eq_apply x δ ε, T.cochain_eq_apply x γ (δ * ε), T.cochain_eq_apply x (γ * δ) ε,
+    T.cochain_eq_apply (ε • x) γ δ, mul_assoc]
+  linear_combination congrArg (fun y ↦ (T.shift γ).val y 0) (mul_smul δ ε x)
 
 /-! ### Products of closed one-forms in a local system -/
 
@@ -228,11 +233,11 @@ theorem cochain_ofEquivariant (hL : ∀ γ v w, κ (L γ v) (L γ w) = κ v w)
     (hf' : ∀ γ x, f'.val (γ • x) 0 = L γ (f'.val x 0) + c' γ)
     (hζ : SmoothForm.mpullback proj (contMDiff_proj b₀) ζ =
       SmoothForm.wedgeWith κ (mextDerivₗ I 0 f) (mextDerivₗ I 0 f'))
-    (x : UniversalCover b₀) (γ δ : FundamentalGroup M b₀) :
-    (ofEquivariant hL hf hf' hζ).cochain x γ δ = κ (c γ) (L γ (c' δ)) := by
+    (γ δ : FundamentalGroup M b₀) :
+    (ofEquivariant hL hf hf' hζ).cochain γ δ = κ (c γ) (L γ (c' δ)) := by
   -- Comparing `f(γ δ x)` computed in one step and in two gives the cocycle identity for `c`.
   have hc : c (γ * δ) = L γ (c δ) + c γ := by
-    have h := hf (γ * δ) x
+    have h := hf (γ * δ) (basepointLift b₀)
     rw [mul_smul, hf, hf, hLm, map_add, add_assoc] at h
     exact (add_left_cancel h).symm
   simp only [cochain, ofEquivariant, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
@@ -245,8 +250,9 @@ end Equivariant
 
 /-- The cochain of a transgression of an exact form is a coboundary. -/
 theorem exists_cochain_eq_of_mem_exactForms [FiniteDimensional ℝ E] [T2Space M]
-    (T : Transgression b₀ ζ) (hζ : ζ ∈ exactForms I M 2) (x : UniversalCover b₀) :
-    ∃ c : FundamentalGroup M b₀ → ℝ, ∀ γ δ, T.cochain x γ δ = c δ - c (γ * δ) + c γ := by
+    (T : Transgression b₀ ζ) (hζ : ζ ∈ exactForms I M 2) :
+    ∃ c : FundamentalGroup M b₀ → ℝ, ∀ γ δ, T.cochain γ δ = c δ - c (γ * δ) + c γ := by
+  obtain ⟨x⟩ : Nonempty (UniversalCover b₀) := inferInstance
   rw [exactForms_succ] at hζ
   obtain ⟨η, rfl⟩ := hζ
   -- `θ - p^* η` is closed on the simply connected universal cover, so it has a primitive `Θ`.
@@ -273,8 +279,25 @@ theorem exists_cochain_eq_of_mem_exactForms [FiniteDimensional ℝ E] [T2Space M
   refine ⟨fun γ ↦ (T.shift γ).val x 0 - (Θ.val (γ • x) 0 - Θ.val x 0), fun γ δ ↦ ?_⟩
   have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq (hd γ) (δ • x) x
   simp only [Submodule.coe_sub, Pi.sub_apply, sub_apply, SmoothForm.mpullback_apply_zero] at h
-  rw [cochain_def]
+  rw [T.cochain_eq_apply x]
   linear_combination h - congrArg (fun y ↦ Θ.val y 0) (mul_smul γ δ x)
+
+/-- On a simply connected manifold, a two-form with a transgression is exact. -/
+theorem mem_exactForms_of_subsingleton [PreconnectedSpace M]
+    [Subsingleton (FundamentalGroup M b₀)] (T : Transgression b₀ ζ) : ζ ∈ exactForms I M 2 := by
+  -- The projection of the universal cover is a diffeomorphism.
+  have hinj : Injective (proj : UniversalCover b₀ → M) := fun x y hxy ↦ by
+    obtain ⟨γ, rfl⟩ := UniversalCover.proj_eq_iff_mem_orbit.mp hxy
+    simp [Subsingleton.elim γ 1]
+  let Φ := (UniversalCover.isLocalDiffeomorph_proj (I := I) (n := ∞) b₀).diffeomorphOfBijective
+    ⟨hinj, UniversalCover.proj_surjective_of_preconnectedSpace b₀⟩
+  have hΦp : ⇑Φ = proj := IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
+  have hΦ : proj ∘ Φ.symm = id := hΦp ▸ funext Φ.apply_symm_apply
+  rw [exactForms_succ]
+  refine ⟨SmoothForm.mpullback Φ.symm Φ.symm.contMDiff T.primitive, ?_⟩
+  rw [SmoothForm.mextDerivₗ_mpullback, T.mextDerivₗ_primitive, SmoothForm.mpullback_mpullback]
+  refine Subtype.ext ?_
+  rw [SmoothForm.coe_mpullback, hΦ, mpullback_id]
 
 end Transgression
 
