@@ -209,9 +209,11 @@ theorem norm_toIntervalRing_wittLift_X_lt
   have hξ : ‖ι[hr', hs'] (hg.distinguishedElement ε)‖ ≤ c := by
     refine (norm_toIntervalRing_le_max ..).trans (max_le le_rfl ?_)
     rw [norm_toIntervalRing_teichmuller_coeff_zero_distinguishedElement]
-    exact max_le
-      (Real.rpow_le_of_rpow_le_of_le_one (apply_nonneg f _) (hR _) hρ (by positivity) (by gcongr))
-      (Real.rpow_le_of_rpow_le_of_le_one (apply_nonneg f _) (hR _) hρ (by positivity) (by gcongr))
+    have hle {σ : ℝ} (hσ : 0 < σ) (hρσ : ρ ≤ σ) :
+        f (algebraMap R A (ε .X)) ^ ((q - 1 : ℕ) * σ) ≤ c :=
+      (Real.rpow_le_rpow_of_exponent_ge_of_imp (apply_nonneg f _) (hR _) (by gcongr)
+        fun _ h ↦ absurd h (by positivity)).trans hρ
+    exact max_le (hle hr' hrρ) (hle hs' hsρ)
   rw [← norm_intervalRingFrobenius (hr := hr') (hs := hs'), intervalRingFrobenius_wittLift_X]
   refine (norm_mul_le _ _).trans_lt ?_
   exact (mul_le_mul_of_nonneg_left hξ (norm_nonneg _)).trans_lt (mul_lt_of_lt_one_left hc.1

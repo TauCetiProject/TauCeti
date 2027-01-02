@@ -17,8 +17,10 @@ assumed about the sign of `a`.
 ## Main results
 
 * `Real.rpow_mem_Ioo_iff`: for `a > 0`, `x ^ a` lies in `(0, 1)` if and only if `x` does.
-* `Real.rpow_le_of_rpow_le_of_le_one`, `Real.rpow_lt_of_rpow_le_of_lt_one`: for `x ≤ 1`, an upper
-  bound for `x ^ a` holds for larger positive exponents, and it is strict if `x < 1`.
+* `Real.lt_one_of_rpow_lt_one`: if `x ≤ 1` and some power of `x` is smaller than `1`, then `x < 1`.
+* `Real.rpow_lt_of_rpow_le_of_lt_one`: for `x < 1`, a positive upper bound for `x ^ a` is a strict
+  bound for larger positive exponents. For `x ≤ 1` and weak inequalities, use Mathlib's
+  `Real.rpow_le_rpow_of_exponent_ge_of_imp`.
 * `Real.rpow_lt_of_rpow_le_of_one_lt`: an upper bound `d > 1` for `x ^ a` is a strict bound for
   smaller positive exponents.
 -/
@@ -39,14 +41,6 @@ theorem rpow_mem_Ioo_iff (hx : 0 ≤ x) (ha : 0 < a) : x ^ a ∈ Set.Ioo 0 1 ↔
 /-- If some real power of `x ≤ 1` is smaller than `1`, then `x < 1`. -/
 theorem lt_one_of_rpow_lt_one (hx : x ≤ 1) (h : x ^ a < 1) : x < 1 :=
   hx.lt_of_ne fun h₁ ↦ h.ne (by rw [h₁, one_rpow])
-
-/-- For `x ∈ [0, 1]`, an upper bound for `x ^ a` is one for `x ^ b` for every positive `b ≥ a`. -/
-theorem rpow_le_of_rpow_le_of_le_one (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (h : x ^ a ≤ c) (hb : 0 < b)
-    (hab : a ≤ b) : x ^ b ≤ c := by
-  have hc := (rpow_nonneg hx₀ a).trans h
-  rcases hx₀.eq_or_lt with rfl | hx₀
-  · rwa [zero_rpow hb.ne']
-  · exact (rpow_le_rpow_of_exponent_ge hx₀ hx₁ hab).trans h
 
 /-- For `x ∈ [0, 1)`, a positive upper bound for `x ^ a` is a strict one for `x ^ b` for every
 positive `b > a`. -/
