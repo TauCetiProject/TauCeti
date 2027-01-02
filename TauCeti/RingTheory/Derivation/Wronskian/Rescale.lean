@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.Wronskian.Basic
-import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
@@ -38,30 +37,11 @@ variable {k R : Type*} [CommSemiring k] [CommRing R] [Algebra k R]
 @[simp]
 theorem wronskian_smul (D : Derivation k R R) (a : R) {n : ℕ} (f : Fin n → R) :
     (a • D).wronskian f = a ^ (n * (n - 1) / 2) * D.wronskian f := by
-  let c : ℕ → ℕ → R := smulIterCoeff D a
-  have hc : ∀ i j, i < j → c i j = 0 := fun _ _ hij ↦ smulIterCoeff_eq_zero_of_lt D a hij
-  have hdiag : ∀ i, c i i = a ^ i := smulIterCoeff_self D a
-  have hiter : ∀ i z, ((a • D : Derivation k R R) : R → R)^[i] z =
-      ∑ j ∈ Finset.range (i + 1), c i j * (D : R → R)^[j] z :=
-    fun i z ↦ iterate_smul_apply_eq_sum D a z i
-  let A : Matrix (Fin n) (Fin n) R := Matrix.of fun i j ↦ c i.val j.val
-  have htri : A.IsLowerTriangular := by
-    intro i j hij
-    exact hc i.val j.val hij
-  have hmatrix :
-      (Matrix.of fun i j : Fin n ↦ ((a • D : Derivation k R R) : R → R)^[i.val] (f j)) =
-        A * (Matrix.of fun i j : Fin n ↦ (D : R → R)^[i.val] (f j)) := by
-    ext i j
-    rw [Matrix.mul_apply]
-    simp only [Matrix.of_apply, A]
-    rw [hiter, Fin.sum_univ_eq_sum_range (fun l ↦ c i.val l * (D : R → R)^[l] (f j)) n]
-    apply Finset.sum_subset (Finset.range_mono (by omega))
-    intro l _ hli
-    have hil : i.val < l := by simp only [Finset.mem_range] at hli; omega
-    simp [hc i.val l hil]
-  rw [wronskian_def, hmatrix, Matrix.det_mul, Matrix.det_of_isLowerTriangular A htri]
-  simp only [A, Matrix.of_apply, hdiag]
+  rw [wronskian_def,
+    det_eq_prod_mul_wronskian_of_triangular_expansion D f _ (smulIterCoeff D a)
+      (fun i j ↦ iterate_smul_apply_eq_sum D a (f j) i.val)]
+  simp only [smulIterCoeff_self]
   rw [Finset.prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) n,
-    Finset.sum_range_id, ← wronskian_def]
+    Finset.sum_range_id]
 
 end Derivation
