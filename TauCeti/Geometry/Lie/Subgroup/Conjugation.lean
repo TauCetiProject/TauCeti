@@ -137,6 +137,13 @@ noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set
   simp only [linearLieSubalgebraAd, LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
     MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
 
+/-- The normalizer of a subgroup preserves its Lie algebra under conjugation. -/
+theorem normalizer_le_conjStabilizer_linearLieSubalgebra (P : Subgroup Aˣ) :
+    normalizer (P : Set Aˣ) ≤ P.linearLieSubalgebra.toSubmodule.conjStabilizer := by
+  intro g hg
+  exact Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem.mpr fun _ hx ↦
+    conj_mem_linearLieSubalgebra_of_mem_normalizer hg hx
+
 /-- Invariance of a closed subspace under a subgroup extends to its closure. -/
 theorem conj_mem_of_mem_topologicalClosure
     (hV : ∀ g ∈ H, ∀ z ∈ V, g.val * z * ↑(g⁻¹) ∈ V)
