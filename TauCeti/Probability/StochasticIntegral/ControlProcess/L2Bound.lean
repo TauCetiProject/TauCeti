@@ -24,10 +24,10 @@ and let `N = ∫ B(V, dM)` be the stochastic integral `B.stochIntegral V M 𝓕 
 bilinear map `B` with values in a Hilbert space. Let `ν` be a measure on `ι × Ω` which dominates the
 masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A`. This file bounds the second
 moments of the increments and of the values of `N` by integrals of `‖V‖²` for `ν`, with equality if
-`ν` gives exactly these masses and `B` is isometric. The martingale property and the right-continuity
-of the paths of `M` are assumed at all times, while the conditions on `ν`, and the square
-integrability of the increment of `M` in the isometries, concern only the time interval in the
-estimate. `M` need not be bounded in `L²`.
+`ν` gives exactly these masses and `B` is isometric. The martingale property and the
+right-continuity of the paths of `M` are assumed at all times, while the conditions on `ν`, and the
+square integrability of the increment of `M` in the isometries, concern only the time interval in
+the estimate. `M` need not be bounded in `L²`.
 
 The estimates are the limits of those for simple processes in
 `TauCeti.Probability.Process.SimpleProcess.L2Bound`.
