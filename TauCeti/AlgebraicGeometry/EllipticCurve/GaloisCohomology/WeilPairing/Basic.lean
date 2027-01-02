@@ -282,13 +282,8 @@ private theorem torsionByCongr_symm_torsionCoeffBaseChange (P : W.TorsionCoeff m
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
   simp only [AddEquiv.torsionByCongr_symm_apply_coe, AddEquiv.torsionByCongr_apply_coe,
     coe_torsionCoeffBaseChange, coe_torsionMapAlong_apply, AddEquiv.symm_apply_apply]
-  rcases P with _ | ⟨x, y, h⟩
-  · rw [← Affine.Point.zero_def, map_zero, map_zero, Affine.Point.mapAlong_zero, map_zero,
-      map_zero]
-  · rw [pointCoeffBaseChange_pointCoeffEquiv_some, AddEquiv.symm_apply_apply,
-      Affine.Point.mapAlong_some, AddEquiv.cast_apply,
-      Affine.Point.cast_some (W.map_baseChange_separableClosure τ)]
-    simp
+  rw [pointCoeffBaseChange_pointCoeffEquiv, AddEquiv.symm_apply_apply,
+    pointBaseChange_eq_cast_mapAlong]
 
 variable {m}
 
