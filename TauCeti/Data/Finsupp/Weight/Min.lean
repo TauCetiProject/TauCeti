@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The least weight of a finite set of exponents
@@ -27,6 +28,7 @@ hull of `S`, and the weight of the initial form of a Laurent polynomial with sup
   the weights, and it is attained when `S` is nonempty.
 * `Finset.Nonempty.le_minWeight_iff`: the least weight is the greatest lower bound of the weights.
 * `TauCeti.minWeight_le_minWeight_of_subset`: the least weight is antitone on nonempty sets.
+* `TauCeti.minWeight_nsmul_left`: the least weight scales with the weight vector.
 -/
 
 public section
@@ -82,5 +84,17 @@ theorem _root_.Finset.Nonempty.le_minWeight_iff (hS : S.Nonempty) {m : ℤ} :
 theorem minWeight_le_minWeight_of_subset {T : Finset (K →₀ ℤ)} (hS : S.Nonempty) (h : S ⊆ T) :
     minWeight ν T ≤ minWeight ν S :=
   hS.le_minWeight_iff.2 fun _ hα ↦ minWeight_le (h hα)
+
+/-- Multiplying the weight vector by a natural number multiplies the least weight. -/
+theorem minWeight_nsmul_left (d : ℕ) (ν : K → ℤ) (S : Finset (K →₀ ℤ)) :
+    minWeight (d • ν) S = d * minWeight ν S := by
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · simp
+  have hw (α : K →₀ ℤ) : Finsupp.weight (d • ν) α = d * Finsupp.weight ν α := by
+    rw [Finsupp.weight_smul_left, nsmul_eq_mul]
+  obtain ⟨α, hα, hαm⟩ := exists_weight_eq_minWeight ν hS
+  refine le_antisymm (hαm ▸ hw α ▸ minWeight_le hα) (hS.le_minWeight_iff.2 fun β hβ ↦ ?_)
+  rw [hw]
+  exact mul_le_mul_of_nonneg_left (minWeight_le hβ) (Int.natCast_nonneg d)
 
 end TauCeti

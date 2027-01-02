@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.KrullDimension.Module
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 
 /-!
 # Finite length on the support of a module
@@ -58,8 +59,7 @@ theorem finite_support_toNat_length_localizedModule :
     (Function.support fun p : PrimeSpectrum R ↦
       (length (Localization.AtPrime p.asIdeal)
         (LocalizedModule.AtPrime p.asIdeal M)).toNat).Finite := by
-  refine (((annihilator R M).finite_minimalPrimes_of_isNoetherianRing R).preimage
-    (f := PrimeSpectrum.asIdeal) (fun _ _ _ _ ↦ PrimeSpectrum.ext)).subset ?_
+  refine (annihilator R M).finite_setOf_asIdeal_mem_minimalPrimes.subset ?_
   intro p hp
   simp only [Function.mem_support, ne_eq, ENat.toNat_eq_zero, not_or] at hp
   have hs : p ∈ support R M := mem_support_iff.mpr (length_pos_iff.mp (pos_of_ne_zero hp.1))

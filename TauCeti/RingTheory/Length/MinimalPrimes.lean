@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.Intersection.Basic
 import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.Length
@@ -108,15 +109,13 @@ private noncomputable def minimalPrimesSum (a : R) (M : Type*) [AddCommGroup M] 
     Module.length (Localization.AtPrime q.asIdeal) (LocalizedModule.AtPrime q.asIdeal M) *
       Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a)
 
-private lemma finite_preimage_minimalPrimes [IsNoetherianRing R] :
-    (PrimeSpectrum.asIdeal ⁻¹' minimalPrimes R).Finite :=
-  (minimalPrimes.finite_of_isNoetherianRing R).preimage fun _ _ _ _ ↦ PrimeSpectrum.ext
-
 private lemma minimalPrimesSum_eq_add_of_exact [IsNoetherianRing R] (a : R) {N M P : Type*}
     [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
     {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hf : Injective f) (hg : Surjective g) (hfg : Exact f g) :
     minimalPrimesSum a M = minimalPrimesSum a N + minimalPrimesSum a P := by
-  have h := finsum_mem_add_distrib (finite_preimage_minimalPrimes (R := R))
+  have hfin : (PrimeSpectrum.asIdeal ⁻¹' minimalPrimes R).Finite :=
+    (⊥ : Ideal R).finite_setOf_asIdeal_mem_minimalPrimes
+  have h := finsum_mem_add_distrib hfin
     (f := fun q ↦ Module.length (Localization.AtPrime q.asIdeal)
       (LocalizedModule.AtPrime q.asIdeal N) * Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk _ a))
     (g := fun q ↦ Module.length (Localization.AtPrime q.asIdeal)
@@ -318,9 +317,11 @@ theorem ord_eq_finsum_length_mul_ord [IsNoetherianRing R] [IsLocalRing R] {a : R
     exact ord_eq_finsum_length_mul_ord_of_krullDimLE_one ha
   -- Otherwise some minimal prime `q` has `ord_{R/q}(a) = ⊤`, and the term at `q` is infinite.
   obtain ⟨q, hq, hqa⟩ := exists_mem_minimalPrimes_ord_eq_top hfin
+  have hmin : (PrimeSpectrum.asIdeal ⁻¹' minimalPrimes R).Finite :=
+    (⊥ : Ideal R).finite_setOf_asIdeal_mem_minimalPrimes
   have hs := finsum_mem_eq_finite_toFinset_sum (fun q : PrimeSpectrum R ↦
     Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal) *
-      Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a)) (finite_preimage_minimalPrimes)
+      Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a)) hmin
   simp only [Set.mem_preimage] at hs
   rw [Ring.ord, not_ne_iff.mp (mt Module.length_ne_top_iff.mp hfin), hs, eq_comm, eq_top_iff]
   refine le_of_eq_of_le ?_ (Finset.single_le_sum (fun _ _ ↦ zero_le)
