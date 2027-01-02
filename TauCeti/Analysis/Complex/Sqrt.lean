@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 
@@ -24,7 +25,9 @@ real part of the root (`Complex.sqrt_re_le_sqrt_ofReal_add_re`). For principal p
 (`Complex.sqrt_cpow`); also `log √z = log z / 2` (`Complex.log_sqrt`). These facts control the
 branches in algebraic transformations involving sums of principal roots
 (`Complex.arg_sqrt_add_sqrt_mem_Ioc`). Such a sum vanishes exactly when both radicands vanish
-(`Complex.sqrt_add_sqrt_eq_zero_iff`). The file also records the values
+(`Complex.sqrt_add_sqrt_eq_zero_iff`). If `z` and `w` lie in the slit plane and `z + w` is a
+positive real number, then `z ^ (-1 / 2)` and `w ^ (-1 / 2)` make an acute angle
+(`Complex.re_cpow_neg_half_mul_conj_cpow_neg_half_pos`). The file also records the values
 `√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
@@ -54,7 +57,7 @@ principal square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_no
 
 public section
 
-open scoped Real
+open scoped ComplexConjugate Real
 
 namespace Complex
 
@@ -283,6 +286,38 @@ theorem add_sqrt_ne_zero {z w : ℂ} (hz : 0 ≤ z.re) (hw : w ∈ slitPlane) : 
 /-- The principal half-power `z ^ (1 / 2)` has positive real part exactly on the slit plane. -/
 theorem cpow_one_half_re_pos_iff (z : ℂ) : 0 < (z ^ (1 / 2 : ℂ)).re ↔ z ∈ slitPlane := by
   simpa only [sqrt, one_div] using sqrt_re_pos_iff z
+
+/-- If `z` and `w` lie in the slit plane and have a positive real sum, then `z ^ (-1/2)` and
+`w ^ (-1/2)` make an acute angle. -/
+theorem re_cpow_neg_half_mul_conj_cpow_neg_half_pos {z w : ℂ} (hz : z ∈ slitPlane)
+    (hw : w ∈ slitPlane) {c : ℝ} (hc : 0 < c) (hzw : z + w = c) :
+    0 < (z ^ (-(1 / 2) : ℂ) * conj (w ^ (-(1 / 2) : ℂ))).re := by
+  have hp := (cpow_one_half_re_pos_iff z).2 hz
+  have hr := (cpow_one_half_re_pos_iff w).2 hw
+  have hsq (x : ℂ) : (x ^ (1 / 2 : ℂ)) ^ 2 = x := by rw [cpow_one_half_eq_sqrt, sq_sqrt]
+  rw [← hsq z, ← hsq w] at hzw
+  rw [cpow_neg, cpow_neg]
+  generalize z ^ (1 / 2 : ℂ) = p at hp hzw ⊢
+  generalize w ^ (1 / 2 : ℂ) = r at hr hzw ⊢
+  have h₁ := congrArg re hzw
+  have h₂ := congrArg im hzw
+  simp only [pow_two, add_re, mul_re, add_im, mul_im, ofReal_re, ofReal_im] at h₁ h₂
+  have h₃ : p.re * p.im = -(r.re * r.im) := by linarith
+  -- `(p.re² + r.re²) (r.re² - p.im²) = c r.re²`, so `p.im² < r.re²`.
+  have h₄ : (p.re ^ 2 + r.re ^ 2) * (r.re ^ 2 - p.im ^ 2) = c * r.re ^ 2 := by
+    linear_combination r.re ^ 2 * h₁ - (p.re * p.im - r.re * r.im) * h₃
+  have h₅ : 0 < r.re ^ 2 - p.im ^ 2 := by
+    refine pos_of_mul_pos_right (a := p.re ^ 2 + r.re ^ 2) ?_ (by positivity)
+    rw [h₄]
+    positivity
+  have h₆ : r.re * (p.re * r.re + p.im * r.im) = p.re * (r.re ^ 2 - p.im ^ 2) := by
+    linear_combination p.im * h₃
+  have h₇ : 0 < p.re * r.re + p.im * r.im := by
+    refine pos_of_mul_pos_right (a := r.re) ?_ hr.le
+    rw [h₆]
+    exact mul_pos hp h₅
+  rw [map_inv₀, ← mul_inv, inv_re_pos]
+  simpa [mul_re] using h₇
 
 /-- A sum of principal square roots has positive real part exactly when at least one
 input lies in the slit plane. -/
