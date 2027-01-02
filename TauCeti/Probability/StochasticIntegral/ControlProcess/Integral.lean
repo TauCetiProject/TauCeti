@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Approximation
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
+import TauCeti.Probability.Process.SimpleProcess.Integral.Limit
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 
 /-!
@@ -298,6 +298,33 @@ theorem stochIntegral_const_right (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω
   · ext t ω
     simpa [h] using (tendsto_const_nhds (x := (0 : G)) (f := atTop (α := ℕ))).limUnder_eq
 
+/-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
+`X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No regularity of
+the integrators, completeness or finiteness of the measure is required. -/
+theorem stochIntegral_congr
+    (h : (fun t ω ↦ X t ω - X ⊥ ω) ≡ᵐ[P] fun t ω ↦ X' t ω - X' ⊥ ω) :
+    B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stochIntegral V X' 𝓕 P := by
+  -- `X` and `X'` have the same approximating sequences, so the same sequence is chosen for both
+  have h_iff (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕) :
+      B.IsApproxSeq X A V W P ↔ B.IsApproxSeq X' A V W P :=
+    ⟨fun hW ↦ ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h, hW.exists_controlNormSq_le⟩,
+      fun hW ↦ ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h.symm,
+        hW.exists_controlNormSq_le⟩⟩
+  have h_ex := exists_congr fun A ↦ exists_congr (h_iff A)
+  by_cases hs : ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P
+  · have hs' := h_ex.1 hs
+    have h_A : hs.choose = hs'.choose := by
+      congr! 1
+      exact funext fun A ↦ propext (exists_congr (h_iff A))
+    have h_seq : hs.choose_spec.choose = hs'.choose_spec.choose := by
+      congr! 1
+      rw [h_A]
+      exact funext fun W ↦ propext (h_iff _ W)
+    rw [stochIntegral, stochIntegral, dite_eq_left hs, dite_eq_left hs', ← h_seq]
+    filter_upwards [h] with ω hω t
+    simp only [(hs.choose_spec.choose _).integral_apply_eq_of_sub_bot (t := t) fun s _ ↦ hω s]
+  · rw [stochIntegral, stochIntegral, dite_eq_right hs, dite_eq_right (mt h_ex.2 hs)]
+
 /-! ### Measurability -/
 
 /-- The values of the stochastic integral against a process with strongly measurable values are
@@ -450,7 +477,7 @@ theorem IsControlProcess.stochIntegral_simpleProcess (hA : B.IsControlProcess X 
     (ae_of_all _ fun _ _ ↦ le_rfl) (ae_of_all _ fun _ ↦ le_rfl) (hW.ae_tendsto hX hX_rc)
     (ae_of_all _ fun _ _ ↦ tendsto_const_nhds)
 
-/-! ### Dependence on the integrand and on the integrator -/
+/-! ### Dependence on the integrand -/
 
 /-- The value of the integrand at `⊥` plays no role: two predictable processes which are equal after
 `⊥` have the same stochastic integral. -/
@@ -471,20 +498,6 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.stochIntegral_congr_of_bot_lt
   · have hV' : ¬ B.IsStochIntegrable V₂ X 𝓕 P := fun h' ↦
       hV (h'.mono hV₁ fun t ht ω ↦ (congrArg _ (h ht ω)).le)
     rw [stochIntegral_of_not_isStochIntegrable hV, stochIntegral_of_not_isStochIntegrable hV']
-
-/-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
-`X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No measurability
-of the values of `X'` is required. -/
-theorem stochIntegral_congr
-    (h : (fun t ω ↦ X t ω - X ⊥ ω) ≡ᵐ[P] fun t ω ↦ X' t ω - X' ⊥ ω) :
-    B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stochIntegral V X' 𝓕 P := by
-  rcases stochIntegral_eq_zero_or B V X' 𝓕 P with ⟨h', h_eq⟩ | ⟨A, W, hW, h_eq⟩
-  · have hV : ¬ B.IsStochIntegrable V X 𝓕 P := fun hV ↦ h' (hV.congr h).exists_isApproxSeq
-    rw [h_eq, stochIntegral_of_not_isStochIntegrable hV]
-  · have hW' : B.IsApproxSeq X A V W P :=
-      ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h.symm, hW.exists_controlNormSq_le⟩
-    filter_upwards [hW'.ae_tendsto_stochIntegral hX hX_rc, h] with ω h_lim hω t
-    simp only [h_eq, ← (W _).integral_apply_eq_of_sub_bot fun s _ ↦ hω s, (h_lim t).limUnder_eq]
 
 /-! ### Linearity in the integrand -/
 
