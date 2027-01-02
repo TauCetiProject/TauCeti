@@ -15,17 +15,17 @@ import TauCeti.Topology.Path.Basic
 import Mathlib.Geometry.Manifold.Instances.Sphere
 
 /-!
-# Connected components of compact one-manifolds
+# Compact connected components of one-manifolds
 
-Cover the manifold by the interiors of finitely many chart arcs. In the absence of a Jordan
-curve, extend an arc at its tip through one of the covering charts. The two halves of a chart
-arc through the tip cannot both meet the original arc away from the tip: the resulting two paths
-with the same endpoints would have different ranges. The extension thus adds a fresh chart
+Cover a compact connected component by the interiors of finitely many chart arcs. If there is no
+Jordan curve, extend an arc at its tip through one of the covering charts. The two halves of a
+chart arc through the tip cannot both meet the original arc away from the tip, since that would
+give two paths with the same endpoints and different ranges. Each extension adds a fresh chart
 endpoint, which can only happen finitely many times. Invariance of domain then makes the Jordan
 curve open, so it fills its connected component.
 
-* `TauCeti.isJordanCurve_connectedComponent_of_chartedSpace`: each connected component of a compact
-  Hausdorff one-manifold without boundary is a Jordan curve.
+* `TauCeti.isJordanCurve_connectedComponent_of_chartedSpace`: each compact connected component of
+  a Hausdorff one-manifold without boundary is a Jordan curve.
 
 The finite-chart arc growth argument is adapted from the PaperLib contributors' Apache 2.0
 [compact connected curve classification](https://github.com/google-deepmind/formal-papers/blob/6dd67a89b48d42cb9023f599d9554b65ef5cd032/PaperLib/Combinatorics/GraphMinor/RobertsonSeymour/Surface/OneManifold.lean#L363-L573).
@@ -133,13 +133,14 @@ private theorem exists_isJordanCurve [CompactSpace X] [Nonempty X]
   obtain ⟨x⟩ := ‹Nonempty X›
   exact impossible _ (β x) (hi x) rfl
 
-/-- Every connected component of a compact Hausdorff one-manifold without boundary is a Jordan
+/-- Every compact connected component of a Hausdorff one-manifold without boundary is a Jordan
 curve. -/
-theorem isJordanCurve_connectedComponent_of_chartedSpace [CompactSpace X]
-    [ChartedSpace (EuclideanSpace ℝ (Fin 1)) X] (x : X) : IsJordanCurve (connectedComponent x) := by
+theorem isJordanCurve_connectedComponent_of_chartedSpace
+    [ChartedSpace (EuclideanSpace ℝ (Fin 1)) X] (x : X) (hx : IsCompact (connectedComponent x)) :
+    IsJordanCurve (connectedComponent x) := by
   have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace (EuclideanSpace ℝ (Fin 1)) X
   let C : TopologicalSpace.Opens X := ⟨connectedComponent x, isOpen_connectedComponent⟩
-  have : CompactSpace C := isCompact_iff_compactSpace.1 isClosed_connectedComponent.isCompact
+  have : CompactSpace C := isCompact_iff_compactSpace.1 hx
   have : ConnectedSpace C := isConnected_iff_connectedSpace.1 isConnected_connectedComponent
   obtain ⟨J, hJ⟩ := exists_isJordanCurve (X := C)
   obtain ⟨e⟩ := isJordanCurve_iff.mp hJ

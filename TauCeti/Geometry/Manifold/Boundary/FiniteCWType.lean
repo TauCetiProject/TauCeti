@@ -21,8 +21,8 @@ from that surface gives a finite CW model for the punctured interior, by triangu
 finite-puncture theorem. The punctured surface and its interior are homotopy equivalent because
 the boundary is still compact.
 
-* `Set.Finite.finiteCWType_compl_of_subset_interior`: deleting finitely many interior points from
-  a compact Hausdorff surface leaves a space of finite CW type.
+* `Set.Finite.finiteCWType_compl_of_subset_interior_surface`: deleting finitely many interior
+  points from a compact Hausdorff surface leaves a space of finite CW type.
 * `TauCeti.FiniteCWType.of_compactSurface`: a compact Hausdorff surface has finite CW type.
 -/
 
@@ -36,7 +36,7 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace 2) X
 
 /-- Deleting finitely many interior points from a compact Hausdorff surface, possibly with
 boundary, leaves a space of finite CW type. -/
-theorem Set.Finite.finiteCWType_compl_of_subset_interior {S : Set X} (hS : S.Finite)
+theorem Set.Finite.finiteCWType_compl_of_subset_interior_surface {S : Set X} (hS : S.Finite)
     (hI : S ⊆ (𝓡∂ 2).interior X) : TauCeti.FiniteCWType ↥Sᶜ := by
   obtain ⟨Y, _, _, _, i, hY, hi, hfin⟩ :=
     TauCeti.exists_isLocallyPlanar_isOpenEmbedding_interior (X := X)
@@ -78,6 +78,6 @@ theorem Set.Finite.finiteCWType_compl_of_subset_interior {S : Set X} (hS : S.Fin
 theorem TauCeti.FiniteCWType.of_compactSurface (X : Type*) [TopologicalSpace X]
     [ChartedSpace (EuclideanHalfSpace 2) X] [T2Space X] [CompactSpace X] :
     TauCeti.FiniteCWType X := by
-  have := (finite_empty (α := X)).finiteCWType_compl_of_subset_interior (empty_subset _)
+  have := (finite_empty (α := X)).finiteCWType_compl_of_subset_interior_surface (empty_subset _)
   exact ((Homeomorph.Set.univ X).symm.trans
     (Homeomorph.setCongr (compl_empty (α := X)).symm)).finiteCWType

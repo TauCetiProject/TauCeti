@@ -21,7 +21,7 @@ base have finite CW type, each deleted interior point lowers the Euler character
 The weighted fibre count then expresses the correction as the sum of the local degree defects
 over the marked fibres. For a compact source, surjectivity makes the base compact.
 `TauCeti.FiniteCWType.of_compactSurface` supplies the finite CW type of each surface, and
-`Set.Finite.finiteCWType_compl_of_subset_interior` supplies that of the punctured base.
+`Set.Finite.finiteCWType_compl_of_subset_interior_surface` supplies that of the punctured base.
 
 This follows Tau Ceti's Euler characteristic argument for finite holomorphic maps (Apache 2.0).
 [Native proof](https://github.com/TauCetiProject/TauCeti/blob/66a97bea044698a243b69e14ccddb6eb0f52fe4e/TauCeti/Analysis/Complex/RiemannSurface/Branch/EulerCharacteristic.lean#L129-L162)
@@ -91,7 +91,7 @@ theorem riemannHurwitz [T2Space X] [T2Space Y] [CompactSpace X]
   have := hp.surjective.compactSpace hp.continuous
   have := FiniteCWType.of_compactSurface X
   have := FiniteCWType.of_compactSurface Y
-  have := B.finite_toSet.finiteCWType_compl_of_subset_interior hp.branch_values_interior
+  have := B.finite_toSet.finiteCWType_compl_of_subset_interior_surface hp.branch_values_interior
   exact hp.riemannHurwitz_of_finiteCWType_compl hd
 
 /-- A branched cover from a compact Hausdorff surface onto a connected Hausdorff surface has a
