@@ -29,7 +29,7 @@ where the class of `f` goes to the function `q ↦ f (sᵢ⁻¹ q)`. With `xᵢ 
 isomorphisms are natural in `σ`.
 
 If `Q` has finitely many orbits on `G ⧸ H` and they are all locally closed, then such a numbering
-exists (`TauCeti.exists_isOpen_mackeyOrbitUnion`). For `Q` open the filtration splits, and the
+exists (`TauCeti.exists_equiv_isOpen_mackeyOrbitUnion`). For `Q` open the filtration splits, and the
 restriction of `c-Ind_H^G σ` to `Q` is a direct sum (`Representation.compactInductionMackeyEquiv`).
 
 ## Main definitions
