@@ -205,6 +205,18 @@ theorem apply_ne_top_iff {u : D.U i} : φ i u ≠ ⊤ ↔ u ≠ 1 :=
 theorem apply_inv (u : D.U i) : φ i u⁻¹ = φ i u :=
   le_antisymm (by simpa using φ.apply_le_apply_inv i u⁻¹) (φ.apply_le_apply_inv i u)
 
+/-- If `φ a u < φ a v`, then `φ a (u v) = φ a u`. -/
+theorem apply_mul_eq_left_of_lt {u v : D.U i} (h : φ i u < φ i v) : φ i (u * v) = φ i u := by
+  refine le_antisymm (not_lt.mp fun hlt ↦ ?_) ((min_eq_left h.le).symm.trans_le
+    (φ.min_le_apply_mul i u v))
+  have h' := φ.min_le_apply_mul i (u * v) v⁻¹
+  rw [apply_inv, mul_inv_cancel_right] at h'
+  exact (lt_min hlt h).not_ge h'
+
+/-- If `φ a v < φ a u`, then `φ a (u v) = φ a v`. -/
+theorem apply_mul_eq_right_of_lt {u v : D.U i} (h : φ i v < φ i u) : φ i (u * v) = φ i v := by
+  rw [← apply_inv, mul_inv_rev, φ.apply_mul_eq_left_of_lt (by simpa using h), apply_inv]
+
 /-- A nontrivial element of a root subgroup has a real value. -/
 theorem exists_apply_eq_coe {u : D.U i} (hu : u ≠ 1) : ∃ k : ℝ, φ i u = k :=
   WithTop.ne_top_iff_exists.mp ((φ.apply_ne_top_iff).mpr hu) |>.imp fun _ h ↦ h.symm
