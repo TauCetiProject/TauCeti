@@ -133,7 +133,7 @@ theorem ramificationIdx_eq_one_of_aeval_eq (hx : k⟮x⟯ = ⊤)
     {P' : Place k F} (hP : P'.restrict k (RatFunc k) ≠ infty k)
     (hr1 : (P'.restrict k (RatFunc k)).valuation (aeval RatFunc.X r) = 1) :
     ramificationIdx (RatFunc k) P' = 1 := by
-  have := finiteDimensional_of_aeval_eq hx hq
+  have := finiteDimensional_ratFunc_of_adjoin_simple_eq_top hx
   have := isSeparable_of_aeval_eq hx hq hd
   have hdeg := natDegree_pos_of_aeval_eq hq
   have hX : (RatFunc.X : RatFunc k) ∈ (P'.restrict k (RatFunc k)).integers :=

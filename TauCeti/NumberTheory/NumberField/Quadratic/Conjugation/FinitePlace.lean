@@ -36,6 +36,8 @@ inert.
   contraction as `v` are `v` and `τ • v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_iff_eq_or_eq_smul`: for `K = ℚ`, the
   places above a prime number `p` are `v` and `τ • v`, for any one place `v` above `p`.
+* `IsDedekindDomain.HeightOneSpectrum.two_mul_log_valuation_of_smul_eq`: if `v` lies above `u` and
+  `τ • v = v`, then twice the valuation of `x` at `v` is `e(v)` times that of `x · τ x ∈ K` at `u`.
 * `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_one_of_odd_log_valuation`: if `x · τ x ∈ K` has
   odd valuation at `u`, the places above `u` have residue degree one.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_eq_of_smul_eq`: if moreover `v` lies above `u` and
@@ -44,6 +46,10 @@ inert.
 * `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_one_of_odd_padicValRat`,
   `IsDedekindDomain.HeightOneSpectrum.odd_log_valuation_of_odd_padicValRat`: the same for `K = ℚ`,
   in terms of the `p`-adic valuation.
+* `IsDedekindDomain.HeightOneSpectrum.two_mul_log_valuation_rat_of_smul_eq`,
+  `IsDedekindDomain.HeightOneSpectrum.even_log_valuation_iff_of_ramificationIdx_eq_two`: for
+  `K = ℚ` and `τ • v = v`, the valuation of `x` in terms of the `p`-adic valuation of `x · τ x`, and
+  its parity if `v` is ramified.
 -/
 
 public section
@@ -104,6 +110,18 @@ variable {R} [NumberField L] [IsDedekindDomain R] [Algebra R K] [IsFractionRing 
   [IsScalarTower R K L] [IsScalarTower R (𝓞 L) L] (u : HeightOneSpectrum R)
   [v.asIdeal.LiesOver u.asIdeal] {q : K} {x : L}
 
+omit [Algebra.IsQuadraticExtension K L] in
+/-- **Valuations and norms at a stable place.** Let `v` be a place of `L` above the place `u` of `K`
+that is stable under the automorphism `τ`. If `x · τ x = q ∈ K`, then twice the valuation of `x` at
+`v` is the ramification index of `v` times the valuation of `q` at `u`. -/
+theorem two_mul_log_valuation_of_smul_eq (hx : x * τ x = algebraMap K L q) (hv : τ • v = v) :
+    2 * log (v.valuation L x) = v.asIdeal.ramificationIdx R * log (u.valuation K q) := by
+  have : FaithfulSMul R (𝓞 L) := .of_field_isFractionRing R (𝓞 L) K L
+  have h := congrArg log (congrArg (v.valuation L) hx)
+  rw [map_mul, (eq_smul_iff_forall_valuation_eq τ).mp hv.symm x, ← sq, ← valuation_liesOver L u v,
+    log_pow, log_pow] at h
+  simpa using h
+
 /-- If `x · τ x = q` has odd valuation at the place `u` below `v` and `v` is stable under `τ`, then
 `v` has residue degree one, and `x` has the valuation at `v` that `q` has at `u`. -/
 private theorem inertiaDeg_eq_one_and_valuation_eq (hq : Odd (log (u.valuation K q)))
@@ -114,13 +132,7 @@ private theorem inertiaDeg_eq_one_and_valuation_eq (hq : Odd (log (u.valuation K
   have : CharZero K := ((algebraMap K L).charZero_iff (algebraMap K L).injective).mpr inferInstance
   have : IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L) :=
     TauCeti.NumberField.RingOfIntegers.isGaloisGroup _ R K L
-  have hτx : v.valuation L (τ x) = v.valuation L x :=
-    (eq_smul_iff_forall_valuation_eq τ).mp hv.symm x
-  have hlog : 2 * log (v.valuation L x) =
-      v.asIdeal.ramificationIdx R * log (u.valuation K q) := by
-    have h := congrArg log (congrArg (v.valuation L) hx)
-    rw [map_mul, hτx, ← sq, ← valuation_liesOver L u v, log_pow, log_pow] at h
-    simpa using h
+  have hlog := two_mul_log_valuation_of_smul_eq v u hx hv
   -- So `e` is even, and `e f` divides `2`; hence `e = 2` and `f = 1`.
   obtain ⟨k, hk⟩ : Even (v.asIdeal.ramificationIdx R) := by
     rw [← Int.even_natCast]
@@ -216,6 +228,28 @@ theorem odd_log_valuation_of_odd_padicValRat (hL : Module.finrank ℚ L = 2)
     Rat.HeightOneSpectrum.exists_liesOver_and_valuation_eq_exp_neg_padicValRat (p := p) v.asIdeal
   refine v.odd_log_valuation_of_smul_eq u (q := q) ?_ hx hv
   rwa [hu q (by rintro rfl; simp at hq), log_exp, odd_neg]
+
+/-- **Valuations and norms at a stable place over `ℚ`.** Let `v` be a place above `p` that is stable
+under the automorphism `τ` of `L`. If `x · τ x` is the rational number `q`, then twice the valuation
+of `x` at `v` is `-e v_p(q)`, where `e` is the ramification index of `v`. -/
+theorem two_mul_log_valuation_rat_of_smul_eq (hx : x * τ x = algebraMap ℚ L q) (hv : τ • v = v) :
+    2 * log (v.valuation L x) = -(v.asIdeal.ramificationIdx ℤ * padicValRat p q) := by
+  obtain ⟨u, _, hu⟩ :=
+    Rat.HeightOneSpectrum.exists_liesOver_and_valuation_eq_exp_neg_padicValRat (p := p) v.asIdeal
+  rcases eq_or_ne q 0 with rfl | hq
+  · obtain rfl : x = 0 := by simpa using hx
+    simp
+  · rw [v.two_mul_log_valuation_of_smul_eq u hx hv, hu q hq, log_exp, mul_neg]
+
+/-- **Parity of valuations at a ramified place.** Let `v` be a place above `p` of ramification index
+two that is stable under the automorphism `τ` of `L`. If `x · τ x` is the rational number `q`, then
+`x` has even valuation at `v` exactly when `q` has even valuation at `p`. -/
+theorem even_log_valuation_iff_of_ramificationIdx_eq_two (hx : x * τ x = algebraMap ℚ L q)
+    (hv : τ • v = v) (he : v.asIdeal.ramificationIdx ℤ = 2) :
+    Even (log (v.valuation L x)) ↔ Even (padicValRat p q) := by
+  have h := v.two_mul_log_valuation_rat_of_smul_eq (p := p) hx hv
+  rw [he, Nat.cast_ofNat, ← mul_neg] at h
+  rw [mul_left_cancel₀ two_ne_zero h, even_neg]
 
 end Norm
 

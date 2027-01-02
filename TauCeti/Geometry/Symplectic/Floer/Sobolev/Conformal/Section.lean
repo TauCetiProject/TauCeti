@@ -1273,4 +1273,38 @@ theorem floerConformalW1pOperator_congr_data_of_eventuallyEq
     ω.floerLinearizationCoeff_congr_data_of_eventuallyEq u hJ ((h z hz).mono fun _ hy ↦ hy.2.1)
       ((h z hz).mono fun _ hy ↦ hy.2.2)]
 
+/-- Let the Floer data on `U` be continuous for `J` and `C¹` for the Hamiltonians, and let `w` be a
+`C¹` map whose Floer operator vanishes on `U` off a compact subset of `U`. Then the Floer operator
+along `w`, in the orthonormal frame of the metric of a weight `ρ` on `U`, lies in every `Lᵖ` of the
+area measure. -/
+theorem memLp_inv_sqrt_smul_floerOperator_of_eq_zero_of_notMem (ω : SymplecticForm V)
+    {U Z : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ) (hZ : IsCompact Z) (hZU : Z ⊆ U)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ Set.univ))
+    {w : ℝ × ℝ → V} (hw : ContDiffOn ℝ 1 w U)
+    (h : ∀ z ∈ U, z ∉ Z → ω.floerOperator J Ks Kt w z = 0) (p : ℝ≥0∞) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) p (areaMeasure U ρ) := by
+  have hd := hw.continuousOn_fderiv_of_isOpen hρ.isOpen le_rfl
+  have hφ : ContinuousOn (fun z ↦ (z, w z)) U := continuousOn_id.prodMk hw.continuousOn
+  have hφU : Set.MapsTo (fun z ↦ (z, w z)) U (U ×ˢ Set.univ) := fun z hz ↦ ⟨hz, Set.mem_univ _⟩
+  have hF : ContinuousOn (ω.floerOperator J Ks Kt w) U := by
+    have hG := (ω.contDiffOn_uncurry_floerZerothOrder (n := 0) hρ.isOpen (contDiffOn_zero.2 hJ)
+      (by simpa using hKs) (by simpa using hKt)).continuousOn.comp hφ hφU
+    have hd' (v : ℝ × ℝ) : ContinuousOn (fun z ↦ fderiv ℝ w z v) U :=
+      hd.clm_apply continuousOn_const
+    exact (((hd' (1, 0)).add ((hJ.comp hφ hφU).clm_apply (hd' (0, 1)))).add hG).congr
+      fun z _ ↦ ω.floerOperator_eq_add_floerZerothOrder J Ks Kt w z
+  have hc : ContinuousOn (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) U :=
+    ((Real.continuous_sqrt.comp_continuousOn hρ.continuousOn).inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (hρ.pos z hz)).ne').smul hF
+  -- Off `U`, which is a null set for the area measure, the field is changed to zero.
+  refine (memLp_areaMeasure_of_continuousOn hρ (g := U.indicator _)
+    (hc.congr fun z hz ↦ Set.indicator_of_mem hz _) hZ hZU (fun z hz ↦ ?_) p).ae_eq
+    ((ae_areaMeasure_mem hρ.isOpen.measurableSet).mono fun z hz ↦ Set.indicator_of_mem hz _)
+  by_cases hzU : z ∈ U
+  · rw [Set.indicator_of_mem hzU, h z hzU hz, smul_zero]
+  · exact Set.indicator_of_notMem hzU _
+
 end TauCeti.SymplecticForm

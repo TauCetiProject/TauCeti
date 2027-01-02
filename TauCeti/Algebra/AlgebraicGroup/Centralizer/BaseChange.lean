@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.RingTheory.Pure.Basic
 
 /-!
 # Base change of the centralizer of a homomorphism
@@ -26,6 +28,10 @@ corresponding point of `G_S` to centralize `L_S`, because `A ⊗[S] (S ⊗[R] C)
 
 * `BialgHom.baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff`: the comparison of points.
 * `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal`: the equality of Hopf ideals.
+* `BialgHom.centralizerHopfIdeal_monoidAlgebraBaseChange`: the same equality for a homomorphism
+  `D(X) → G` from the diagonalizable monoid scheme `D(X) = Spec R[X]` of a commutative monoid `X`,
+  whose base change is given by a map to `S[X]`. If `X` is a group, `D(X)` is a diagonalizable
+  group.
 
 ## References
 
@@ -91,5 +97,21 @@ theorem baseChangeHopfIdeal_centralizerHopfIdeal (π : H →ₐc[R] C) :
   exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem
     (H := .of R H) (K := S) (centralizerHopfIdeal π) g).symm.trans
       (baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff π g).symm
+
+variable (S) in
+/-- **Base change of the centralizer of a homomorphism from a diagonalizable monoid scheme.** Let
+`X` be a commutative monoid and let `π` be the coordinate map of a homomorphism `D(X) → G` over `R`,
+where `D(X) = Spec R[X]`. The centralizer in `G_S` of its base change `D(X)_S → G_S`, given by a map
+to `S[X]`, is the base change of the centralizer of `D(X) → G`. If `X` is a group, `D(X)` is a
+diagonalizable group. -/
+@[simp]
+theorem centralizerHopfIdeal_monoidAlgebraBaseChange {X : Type*} [CommMonoid X]
+    (π : H →ₐc[R] MonoidAlgebra R X) :
+    centralizerHopfIdeal (H := S ⊗[R] H) (π.monoidAlgebraBaseChange S) =
+      CommHopfAlgCat.baseChangeHopfIdeal (H := .of R H) (K := S) (centralizerHopfIdeal π) := by
+  rw [monoidAlgebraBaseChange_def, baseChangeHopfIdeal_centralizerHopfIdeal]
+  exact centralizerHopfIdeal_comp_eq_of_isPure _ _ <| LinearMap.isPure_of_comp_eq_id
+    (g := (MonoidAlgebra.scalarTensorBialgEquiv R S (G := X)).symm.toLinearMap)
+    (LinearMap.ext fun x ↦ (MonoidAlgebra.scalarTensorBialgEquiv R S).symm_apply_apply x)
 
 end BialgHom

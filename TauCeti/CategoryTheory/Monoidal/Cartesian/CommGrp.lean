@@ -58,6 +58,12 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.intCast_hom_hom_hom`: the integer `n` in the endomorphism ring of a
   commutative group object `A` is the `n`-th power of the identity of `A.X` for the group law on
   points, that is, multiplication by `n`.
+* `CategoryTheory.CommGrp.monoidHom_intCast_hom_hom_hom`: on points, it induces the `n`-th power
+  map.
+* `CategoryTheory.CommGrp.comp_intCast_hom_eq_zero_iff` and
+  `CategoryTheory.CommGrp.comp_natCast_hom_eq_zero_iff`: a homomorphism `g` of group objects into
+  `A` followed by multiplication by `n` is trivial exactly when `g`, as a point of `A`, is killed
+  by `n`.
 * `CategoryTheory.GrpObj.isMonHom_id_zpow`: multiplication by an integer on a commutative group
   object is a monoid homomorphism.
 * `CategoryTheory.Functor.map_id_zpow`: a monoidal functor takes the `n`-th power of the identity
@@ -194,6 +200,34 @@ multiplication by `n`: the `n`-th power of the identity of `A.X` for the group l
 theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
     (n : End A).asHom.hom.hom.hom = 𝟙 A.X ^ n := by
   rw [← Int.cast_natCast, intCast_hom_hom_hom, zpow_natCast]
+
+/-- On the points of a commutative group object `A` with values in `T`, multiplication by the
+integer `n` of the endomorphism ring of `A` induces the `n`-th power map. As a `simp` lemma it
+applies before the underlying morphism is rewritten by `intCast_hom_hom_hom`. -/
+@[simp↓]
+theorem monoidHom_intCast_hom_hom_hom (A : CommGrp C) (n : ℤ) (T : C) :
+    IsMonHom.monoidHom (n : End A).asHom.hom.hom.hom T = zpowGroupHom n := by
+  ext x
+  rw [IsMonHom.monoidHom_apply, intCast_hom_hom_hom, GrpObj.comp_zpow, Category.comp_id,
+    zpowGroupHom_apply]
+
+/-- A homomorphism `g : K ⟶ A` from a group object to a commutative group object becomes trivial
+after multiplication by the integer `n` on `A` if and only if `g` is killed by `n` as a point of `A`
+with values in `K`. -/
+theorem comp_intCast_hom_eq_zero_iff {K : Grp C} {A : CommGrp C} (g : K ⟶ A.toGrp) (n : ℤ) :
+    g ≫ (n : End A).asHom.hom = 0 ↔ g.hom.hom ^ n = 1 := by
+  have h : (g ≫ (n : End A).asHom.hom).hom.hom = g.hom.hom ^ n := by
+    rw [Grp.comp_hom_hom, intCast_hom_hom_hom, GrpObj.comp_zpow, Category.comp_id]
+  have h0 : (0 : K ⟶ A.toGrp).hom.hom = 1 := by simp [Hom.one_def]
+  rw [← h, ← h0]
+  exact ⟨fun hg ↦ by rw [hg], Grp.hom_ext _ _⟩
+
+/-- A homomorphism `g : K ⟶ A` from a group object to a commutative group object becomes trivial
+after multiplication by the natural number `n` on `A` if and only if `g` is killed by `n` as a point
+of `A` with values in `K`. -/
+theorem comp_natCast_hom_eq_zero_iff {K : Grp C} {A : CommGrp C} (g : K ⟶ A.toGrp) (n : ℕ) :
+    g ≫ (n : End A).asHom.hom = 0 ↔ g.hom.hom ^ n = 1 := by
+  rw [← Int.cast_natCast, comp_intCast_hom_eq_zero_iff, zpow_natCast]
 
 /-! ### Endomorphisms of a product -/
 

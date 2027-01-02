@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicTopology.Singular.Empty
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
 public import TauCeti.AlgebraicTopology.Singular.Relative
-import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Relative singular cohomology and the long exact sequence of a pair
