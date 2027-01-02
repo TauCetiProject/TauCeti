@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj.Tensor
 public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 
 /-!
 # The tensor–Hom adjunction for bimodules over rings
@@ -20,6 +21,9 @@ For rings `A` and `B` and an `(A, B)`-bimodule `M` (a left `A`-module with a com
 
 * `TauCeti.BalancedTensorProduct.bimodLeftFunctor A B M : ModuleCat B ⥤ ModuleCat A`, the functor
   `M ⊗_B -`, with the left `A`-action of `TauCeti.BalancedTensorProduct.leftModule`;
+* `TauCeti.BalancedTensorProduct.bimodLeftFunctorMap`, the natural transformation
+  `M ⊗_B - ⟶ M' ⊗_B -` of a map of bimodules, which is functorial and additive in the map;
+* `TauCeti.BalancedTensorProduct.bimodLeftFunctorSelfIso`, the isomorphism `B ⊗_B - ≅ 𝟭`;
 * `TauCeti.BalancedTensorProduct.bimodHomRight A B M : ModuleCat A ⥤ ModuleCat B`, the functor
   `Hom_A(M, -)`, where `b` acts by `(b • f)(m) = f(m b)` (`TauCeti.OppositeDual.homModule`);
 * `TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction`, the adjunction
@@ -91,6 +95,112 @@ theorem bimodLeftFunctor_obj_smul_tmul (N : ModuleCat.{v} B) (a : A) (m : M) (n 
 theorem bimodLeftFunctor_map_hom_tmul {N N' : ModuleCat.{v} B} (g : N ⟶ N') (m : M) (n : N) :
     ((bimodLeftFunctor A B M).map g).hom (tmul ℤ B m n) = tmul ℤ B m (g.hom n) :=
   (lTensorLeft_apply ℤ M A g.hom _).trans (lTensor_tmul g.hom m n)
+
+/-- Two maps out of `M ⊗_B N` are equal if they agree on pure tensors. -/
+theorem bimodLeftFunctor_hom_ext {N : ModuleCat.{v} B} {X : ModuleCat.{v} A}
+    {f g : (bimodLeftFunctor A B M).obj N ⟶ X}
+    (h : ∀ (m : M) (n : N), f.hom (tmul ℤ B m n) = g.hom (tmul ℤ B m n)) : f = g :=
+  ModuleCat.hom_ext <| LinearMap.toAddMonoidHom_injective <| addHom_ext (k := ℤ) h
+
+instance : (bimodLeftFunctor A B M).Additive where
+  map_add {_ _ f g} := bimodLeftFunctor_hom_ext A B M fun m n ↦
+    (bimodLeftFunctor_map_hom_tmul A B M (f + g) m n).trans <| (tmul_add ℤ B m _ _).trans
+      (congrArg₂ (· + ·) (bimodLeftFunctor_map_hom_tmul A B M f m n)
+        (bimodLeftFunctor_map_hom_tmul A B M g m n)).symm
+
+section Map
+
+variable {A B M} {M' M'' : Type v} [AddCommGroup M'] [Module A M'] [Module Bᵐᵒᵖ M']
+  [SMulCommClass A Bᵐᵒᵖ M'] [AddCommGroup M''] [Module A M''] [Module Bᵐᵒᵖ M'']
+  [SMulCommClass A Bᵐᵒᵖ M'']
+
+/-- The natural transformation `M ⊗_B - ⟶ M' ⊗_B -`, `m ⊗ n ↦ f m ⊗ n`, induced by a map of
+bimodules `f : M → M'`, that is, an `A`-linear map commuting with the right action of `B`. -/
+def bimodLeftFunctorMap (f : M →ₗ[A] M')
+    (hf : ∀ (b : B) m, f (MulOpposite.op b • m) = MulOpposite.op b • f m) :
+    bimodLeftFunctor A B M ⟶ bimodLeftFunctor A B M' where
+  app N := ModuleCat.ofHom
+    { __ := map (f.restrictScalars ℤ) (LinearMap.id : N →ₗ[ℤ] N) hf fun _ _ ↦ rfl
+      map_smul' := map_smul_left A _ _ hf (fun _ _ ↦ rfl) f.map_smul }
+  naturality _ _ g := bimodLeftFunctor_hom_ext A B M fun m n ↦
+    ((congrArg (map (f.restrictScalars ℤ) LinearMap.id hf fun _ _ ↦ rfl)
+      (bimodLeftFunctor_map_hom_tmul A B M g m n)).trans (map_tmul _ _ hf _ m _)).trans <|
+    ((congrArg ((bimodLeftFunctor A B M').map g).hom (map_tmul _ _ hf _ m n)).trans
+      (bimodLeftFunctor_map_hom_tmul A B M' g (f m) n)).symm
+
+/-- The transformation of `f` sends `m ⊗ n` to `f m ⊗ n`. -/
+@[simp]
+theorem bimodLeftFunctorMap_app_hom_tmul (f : M →ₗ[A] M')
+    (hf : ∀ (b : B) m, f (MulOpposite.op b • m) = MulOpposite.op b • f m) (N : ModuleCat.{v} B)
+    (m : M) (n : N) :
+    ((bimodLeftFunctorMap f hf).app N).hom (tmul ℤ B m n) = tmul ℤ B (f m) n :=
+  map_tmul _ _ hf _ m n
+
+variable (A B M) in
+/-- The identity of a bimodule induces the identity transformation. -/
+@[simp]
+theorem bimodLeftFunctorMap_id :
+    bimodLeftFunctorMap (B := B) (LinearMap.id : M →ₗ[A] M) (fun _ _ ↦ rfl) = 𝟙 _ :=
+  NatTrans.ext <| funext fun N ↦ bimodLeftFunctor_hom_ext A B M fun m n ↦
+    bimodLeftFunctorMap_app_hom_tmul _ _ N m n
+
+/-- A composite of maps of bimodules induces the composite transformation. -/
+theorem bimodLeftFunctorMap_comp (g : M' →ₗ[A] M'')
+    (hg : ∀ (b : B) m, g (MulOpposite.op b • m) = MulOpposite.op b • g m)
+    (f : M →ₗ[A] M') (hf : ∀ (b : B) m, f (MulOpposite.op b • m) = MulOpposite.op b • f m) :
+    bimodLeftFunctorMap (B := B) (g ∘ₗ f)
+        (fun b m ↦ by rw [LinearMap.comp_apply, hf, hg, LinearMap.comp_apply]) =
+      bimodLeftFunctorMap f hf ≫ bimodLeftFunctorMap g hg :=
+  NatTrans.ext <| funext fun N ↦ bimodLeftFunctor_hom_ext A B M fun m n ↦
+    (bimodLeftFunctorMap_app_hom_tmul _ _ N m n).trans
+      ((congrArg ((bimodLeftFunctorMap g hg).app N).hom
+        (bimodLeftFunctorMap_app_hom_tmul f hf N m n)).trans
+          (bimodLeftFunctorMap_app_hom_tmul g hg N (f m) n)).symm
+
+variable (A B M M') in
+/-- The zero map of bimodules induces the zero transformation. -/
+@[simp]
+theorem bimodLeftFunctorMap_zero :
+    bimodLeftFunctorMap (B := B) (0 : M →ₗ[A] M') (fun _ _ ↦ (smul_zero _).symm) = 0 :=
+  NatTrans.ext <| funext fun N ↦ bimodLeftFunctor_hom_ext A B M fun m n ↦
+    (bimodLeftFunctorMap_app_hom_tmul _ _ N m n).trans (zero_tmul ℤ B n)
+
+/-- A sum of maps of bimodules induces the sum of the transformations. -/
+theorem bimodLeftFunctorMap_add (f g : M →ₗ[A] M')
+    (hf : ∀ (b : B) m, f (MulOpposite.op b • m) = MulOpposite.op b • f m)
+    (hg : ∀ (b : B) m, g (MulOpposite.op b • m) = MulOpposite.op b • g m) :
+    bimodLeftFunctorMap (B := B) (f + g)
+        (fun b m ↦ by rw [LinearMap.add_apply, hf, hg, LinearMap.add_apply, smul_add]) =
+      bimodLeftFunctorMap f hf + bimodLeftFunctorMap g hg :=
+  NatTrans.ext <| funext fun N ↦ bimodLeftFunctor_hom_ext A B M fun m n ↦
+    (bimodLeftFunctorMap_app_hom_tmul _ _ N m n).trans <| (add_tmul ℤ B _ _ n).trans
+      (congrArg₂ (· + ·) (bimodLeftFunctorMap_app_hom_tmul f hf N m n)
+        (bimodLeftFunctorMap_app_hom_tmul g hg N m n)).symm
+
+end Map
+
+/-- Tensoring with the regular bimodule is isomorphic to the identity functor, through
+`B ⊗_B N ≃ N`, `b ⊗ n ↦ b • n`. -/
+def bimodLeftFunctorSelfIso (B : Type v) [Ring B] :
+    bimodLeftFunctor B B B ≅ 𝟭 (ModuleCat.{v} B) :=
+  NatIso.ofComponents
+    (fun N ↦ LinearEquiv.toModuleIso
+      { __ := lid ℤ B N
+        map_smul' := lid_smul_left ℤ B N })
+    fun {N N'} g ↦ bimodLeftFunctor_hom_ext B B B fun b n ↦
+      ((congrArg (lid ℤ B N') (bimodLeftFunctor_map_hom_tmul B B B g b n)).trans
+        (lid_tmul ℤ B N' b _)).trans <|
+      ((congrArg g.hom (lid_tmul ℤ B N b n)).trans (map_smul g.hom b n)).symm
+
+/-- The isomorphism `B ⊗_B N ≅ N` sends `b ⊗ n` to `b • n`. -/
+theorem bimodLeftFunctorSelfIso_hom_app_hom_tmul (B : Type v) [Ring B] (N : ModuleCat.{v} B) (b : B)
+    (n : N) : ((bimodLeftFunctorSelfIso B).hom.app N).hom (tmul ℤ B b n) = b • n :=
+  lid_tmul ℤ B N b n
+
+/-- The inverse of the isomorphism `B ⊗_B N ≅ N` sends `n` to `1 ⊗ n`. -/
+theorem bimodLeftFunctorSelfIso_inv_app_hom_apply (B : Type v) [Ring B] (N : ModuleCat.{v} B)
+    (n : N) : ((bimodLeftFunctorSelfIso B).inv.app N).hom n = tmul ℤ B (1 : B) n :=
+  lid_symm_apply ℤ B N n
 
 /-- The functor `Hom_A(M, -) : ModuleCat A ⥤ ModuleCat B` for an `(A, B)`-bimodule `M`, with the
 left `B`-action `TauCeti.OppositeDual.homModule` by precomposition. It is right adjoint to `M ⊗_B -`

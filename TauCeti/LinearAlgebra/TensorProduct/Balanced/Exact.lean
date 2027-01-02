@@ -31,6 +31,8 @@ module `M` the functor `M ⊗_A -` is exact by `TauCeti.BalancedTensorProduct.lT
 
 ## Main results
 
+* `TauCeti.BalancedTensorProduct.lTensor_surjective`: tensoring with a right module preserves
+  surjections.
 * `TauCeti.BalancedTensorProduct.lTensor_exact`: tensoring with a right module is right exact.
 * `TauCeti.BalancedTensorProduct.lTensor_exact_of_projective` and
   `TauCeti.BalancedTensorProduct.lTensor_injective_of_projective`: tensoring with a projective
@@ -65,6 +67,16 @@ omit [IsScalarTower k Aᵐᵒᵖ M] in
 theorem lTensor_comp_mkQ (g : N →ₗ[A] N') :
     lTensor k M g ∘ₗ mkQ k A = mkQ k A ∘ₗ (g.restrictScalars k).lTensor M :=
   TensorProduct.ext' fun _ _ ↦ by simp
+
+omit [IsScalarTower k Aᵐᵒᵖ M] in
+variable (k M) in
+/-- **Tensoring on the left preserves surjections.** -/
+theorem lTensor_surjective {g : N →ₗ[A] N'} (hg : Function.Surjective g) :
+    Function.Surjective (lTensor k M g) := by
+  have h : Function.Surjective (lTensor k M g ∘ₗ mkQ k A) := by
+    rw [lTensor_comp_mkQ]
+    exact (mkQ_surjective k A).comp (LinearMap.lTensor_surjective M hg)
+  exact .of_comp h
 
 omit [IsScalarTower k Aᵐᵒᵖ M] in
 /-- **The balanced tensor product is right exact**: if `N → N' → N'' → 0` is an exact sequence of

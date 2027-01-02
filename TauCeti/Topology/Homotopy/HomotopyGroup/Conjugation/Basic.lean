@@ -68,7 +68,7 @@ the projections onto `I`: the conjugate of a loop of `F.trans G` by a tail of it
 of the path in the plane which runs back along the bottom edge, up a vertical segment and forward
 along the top edge, where the square takes the same values. These paths all run from `(1, 0)` to
 `(1, 1)`, and the space of such paths in the plane is contractible
-(`Path.contractibleSpace_of_module`), so the five paths of loops compared are images of paths
+(`Path.contractibleSpace`), so the five paths of loops compared are images of paths
 in a simply connected space.
 
 ## Main definitions

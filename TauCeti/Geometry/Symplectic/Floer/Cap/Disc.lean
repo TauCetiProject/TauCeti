@@ -29,7 +29,7 @@ This file computes it, and its area, when `F` is the image of a disc in the plan
 * **The cap of the image of a disc.** Suppose that `F` is the image under a map `v : Z → X` of a
   free homotopy `G` from a constant loop to a loop `β` in a space `Z` where every disc bounding the
   constant loop at the base point `b` of `β` is trivial, such as a real vector space, whose loop
-  spaces are contractible (`Path.contractibleSpace_of_module`). Then the cap of `F`
+  spaces are contractible (`Path.contractibleSpace`). Then the cap of `F`
   is the class of the image under `v` of any disc bounding `β`
   (`TauCeti.Floer.RawCap.transportAlong_id_eq_mk_of_forall_apply_eq`).
 * **The disc of a smooth based cap.** A smooth based cap `u` of `γ` run backwards,

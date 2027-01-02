@@ -50,6 +50,8 @@ arbitrary universes.
   `TauCeti.ExactStructure.SmallKGroup.alternatingProd_map_eq` and
   `TauCeti.ExactStructure.SmallKGroup.alternatingProd_map_eq_one`: the same statements for
   essentially small exact categories.
+* `TauCeti.ExactStructure.SmallKGroup.map_biprod`: `K_n(F ⊞ G) = K_n(F) * K_n(G)`, for essentially
+  small exact categories.
 
 ## References
 
@@ -294,6 +296,17 @@ theorem map_X₂_eq_mul (S : ShortComplex (B ⥤ C))
       (S.map ((evaluation B C).obj (e.equiv.inverse.obj X))).map f.equiv.functor := rfl
   simp only [map_def, ExactEquiv.kGroupMap_def]
   exact KGroup.map_X₂_eq_mul T (fun X ↦ hT X ▸ f.isConflationExact.map_conflation (hS _)) _ _ _ n x
+
+/-- **Direct sums of exact functors**, for essentially small exact categories: the map of K-groups
+induced by `F ⊞ G` is the product of the maps induced by `F` and by `G`. -/
+@[simp]
+theorem map_biprod {F G : B ⥤ C} [F.Additive] [G.Additive] (hF : E'.IsConflationExact E F)
+    (hG : E'.IsConflationExact E G) (n : ℕ) (x : E'.SmallKGroup n) :
+    map.{w} (hF.biprod hG) n x = map hF n x * map hG n x :=
+  map_X₂_eq_mul (.mk (biprod.inl : F ⟶ F ⊞ G) biprod.snd biprod.inl_snd)
+    (fun X ↦ E.conflation_of_splitting
+      ((ShortComplex.Splitting.ofHasBinaryBiproduct F G).map ((evaluation B C).obj X)))
+    hF _ hG n x
 
 variable {m : ℕ}
 
