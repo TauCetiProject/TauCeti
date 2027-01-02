@@ -149,6 +149,32 @@ theorem Topology.IsClosedEmbedding.measurableEmbedding_nonemptyCompacts_map {X Y
 
 namespace TopologicalSpace.NonemptyCompacts
 
+section ClosedBall
+
+variable {X : Type*} [PseudoMetricSpace X]
+
+/-- The nonempty compact sets meeting the closed ball about `x` of radius `r`. -/
+def hitClosedBall (x : X) (r : ℝ) : Set (NonemptyCompacts X) :=
+  {K | ((K : Set X) ∩ Metric.closedBall x r).Nonempty}
+
+/-- Membership in the hitting set of a closed ball. -/
+@[simp] theorem mem_hitClosedBall {x : X} {r : ℝ} {K : NonemptyCompacts X} :
+    K ∈ hitClosedBall x r ↔ ((K : Set X) ∩ Metric.closedBall x r).Nonempty := Iff.rfl
+
+/-- Hitting a fixed closed ball is a Borel event. -/
+theorem measurableSet_hitClosedBall (x : X) (r : ℝ) : MeasurableSet (hitClosedBall x r) := by
+  have := TauCeti.borelSpace_nonemptyCompacts X
+  exact (isClosed_inter_nonempty_of_isClosed Metric.isClosed_closedBall).measurableSet
+
+/-- Every nonempty compact set meets some closed ball of natural radius about `x`. -/
+theorem iUnion_hitClosedBall_nat (x : X) : ⋃ n : ℕ, hitClosedBall x n = univ := by
+  refine eq_univ_of_forall fun K ↦ mem_iUnion.2 ?_
+  obtain ⟨y, hy⟩ := K.nonempty
+  obtain ⟨n, hn⟩ := exists_nat_ge (dist y x)
+  exact ⟨n, y, hy, Metric.mem_closedBall.2 hn⟩
+
+end ClosedBall
+
 variable {E : Type*} [Add E] [TopologicalSpace E] [ContinuousAdd E]
 
 /-- The shift map is measurable when `E` has measurable open sets and `E` or the space of

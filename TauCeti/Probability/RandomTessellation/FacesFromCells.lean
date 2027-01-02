@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomTessellation.Basic
-import TauCeti.Analysis.Normed.Affine.NonemptyCompacts
+import TauCeti.Analysis.Normed.Affine.Vietoris
 import TauCeti.Geometry.Convex.Tessellation.Intersection
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.NonemptyCompacts
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.EncardRange
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
@@ -54,7 +55,7 @@ functions in a measurable set is measurable.
 * `TauCeti.isRandomTessellation_iff_measurable_count_restrict`: a map into the face-to-face
   tessellations is a random tessellation exactly when the counting measure of its cells is
   measurable.
-* `TauCeti.map_faceMeasure_eq_iff`: equality of joint face laws is equivalent to equality of
+* `TauCeti.map_pi_faceMeasure_eq_iff`: equality of joint face laws is equivalent to equality of
   cell laws when the two cell measures have the same a.e. measurability status.
 * `TauCeti.isStationaryTessellation_iff_map_shift_count_restrict`:
   stationarity is translation invariance of the law of the counting measure of the cells.
@@ -77,20 +78,7 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- The compact sets that meet the closed ball of radius `n` about the origin. -/
-private def window (E : Type*) [NormedAddCommGroup E] (n : ℕ) : Set (NonemptyCompacts E) :=
-  {K | ((K : Set E) ∩ Metric.closedBall 0 n).Nonempty}
-
-private theorem measurableSet_window (n : ℕ) : MeasurableSet (window E n) := by
-  have := borelSpace_nonemptyCompacts E
-  exact (NonemptyCompacts.isClosed_inter_nonempty_of_isClosed
-    Metric.isClosed_closedBall).measurableSet
-
-private theorem iUnion_window : ⋃ n, window E n = univ := by
-  refine eq_univ_of_forall fun K ↦ mem_iUnion.2 ?_
-  obtain ⟨x, hx⟩ := K.nonempty
-  obtain ⟨n, hn⟩ := exists_nat_ge ‖x‖
-  exact ⟨n, x, hx, mem_closedBall_zero_iff.2 hn⟩
+open NonemptyCompacts (hitClosedBall measurableSet_hitClosedBall iUnion_hitClosedBall_nat)
 
 variable [NormedSpace ℝ E]
 
@@ -138,12 +126,12 @@ private theorem toCloseds_image_inter_atomFaces {k : ℕ} {μ : Measure (Nonempt
     rw [Finset.set_biInter_attach_image]
     exact Set.iInter₂_congr fun K hK ↦ by simp [hn K hK]
 
-/-- The integer-valued measures on the nonempty compact sets which are finite on the windows; the
-empty set of measures when `E` is infinite-dimensional. The cell counting measure of a tessellation
-is one of them. -/
+/-- Integer-valued measures finite on the hitting sets of closed balls about the origin.
+In infinite dimension we take the empty set of measures. Every cell counting measure of a
+tessellation belongs to this set. -/
 private def cellMeasures (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
     Set (Measure (NonemptyCompacts E)) :=
-  {μ | FiniteDimensional ℝ E ∧ μ.IsIntegerValued ∧ ∀ n, μ (window E n) ≠ ∞}
+  {μ | FiniteDimensional ℝ E ∧ μ.IsIntegerValued ∧ ∀ n : ℕ, μ (hitClosedBall (0 : E) n) ≠ ∞}
 
 open Classical in
 /-- The counting measure of `atomFaces k μ` is a measurable function of `μ` in `cellMeasures E`. -/
@@ -157,12 +145,13 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
   have := borelSpace_nonemptyCompacts E
   have hM : MeasurableSet (cellMeasures E) := by
     simpa only [cellMeasures, hE, true_and] using
-      Measure.measurableSet_setOf_isIntegerValued_and_ne_top measurableSet_window iUnion_window
+      Measure.measurableSet_setOf_isIntegerValued_and_ne_top
+        (fun n ↦ measurableSet_hitClosedBall (0 : E) n) (iUnion_hitClosedBall_nat _)
   have hm : Measurable fun μ : Measure (NonemptyCompacts E) ↦
       if μ ∈ cellMeasures E then μ else 0 := measurable_id.ite hM measurable_const
   have hmem (μ : Measure (NonemptyCompacts E)) :
       (if μ ∈ cellMeasures E then μ else 0).IsIntegerValued ∧
-        ∀ n, (if μ ∈ cellMeasures E then μ else 0) (window E n) ≠ ∞ := by
+        ∀ n : ℕ, (if μ ∈ cellMeasures E then μ else 0) (hitClosedBall (0 : E) n) ≠ ∞ := by
     split_ifs with h
     exacts [h.2, ⟨by simp, by simp⟩]
   let : TopologicalSpace (Closeds E) := fellTopology E
@@ -172,10 +161,11 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
   have : PolishSpace (NonemptyCompacts E) :=
     polishSpace_of_weaklyLocallyCompactSpace (NonemptyCompacts E)
   obtain ⟨e, hem, he⟩ := hm.exists_occurrence_enumeration_of_cover (fun μ ↦ (hmem μ).1)
-    (window E) measurableSet_window iUnion_window fun μ ↦ (hmem μ).2
+    (fun n ↦ hitClosedBall (0 : E) n) (fun n ↦ measurableSet_hitClosedBall _ n)
+    (iUnion_hitClosedBall_nat _) fun μ ↦ (hmem μ).2
   have he' (a) (K : NonemptyCompacts E) :
       (if a ∈ cellMeasures E then a else 0) {K} ≠ 0 ↔ ∃ n, e a n = some K := by
-    rw [he a, sum_option_dirac_apply_singleton_ne_zero_iff]
+    rw [he a, sum_elim_dirac_apply_singleton_ne_zero_iff]
   let : MeasurableInf₂ (Closeds E) := ⟨measurable_fell_inf⟩
   have hC (s : Finset ℕ) (hs : s.Nonempty) : Measurable fun a ↦
       s.inf fun n ↦ (e a n).elim (⊥ : Closeds E) NonemptyCompacts.toCloseds := by
@@ -183,8 +173,10 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
     exact Finset.measurable_inf'' hs fun n _ ↦
       (Option.measurable_elim _ measurable_fell_toCloseds).comp (measurable_pi_iff.1 hem n)
   refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
+  let : TopologicalSpace (Set E) := TopologicalSpace.vietoris E
   have hdim : MeasurableSet {F : NonemptyCompacts E | finrank ℝ (vectorSpan ℝ (F : Set E)) = k} :=
-    (NonemptyCompacts.lowerSemicontinuous_finrank_vectorSpan ℝ).measurable
+    ((vietoris.lowerSemicontinuous_finrank_vectorSpan ℝ).comp
+      NonemptyCompacts.continuous_coe).measurable
       (measurableSet_singleton k)
   have h (a) : Measure.count.restrict
       (atomFaces k (if a ∈ cellMeasures E then a else 0)) A = _ :=
@@ -192,6 +184,7 @@ private theorem measurable_count_restrict_atomFaces (E : Type*) [NormedAddCommGr
       (NonemptyCompacts.toCloseds_injective.encard_image _).symm.trans <| congrArg _
         (toCloseds_image_inter_atomFaces (he' a) A).symm
   simp only [h]
+  refine Measurable.of_discrete.comp ?_
   exact measurable_encard_inter_range (fun s : {s : Finset ℕ // s.Nonempty} ↦ hC s.val s.property)
     (measurableEmbedding_fell_toCloseds.measurableSet_image.2 (hA.inter hdim))
 
@@ -206,8 +199,8 @@ private theorem exists_measurable_faceMeasure_eq_normed (E : Type*) [NormedAddCo
   have := hT.finiteDimensional
   have hTM : Measure.count.restrict T ∈ cellMeasures E := by
     refine ⟨this, Measure.isIntegerValued_count.restrict, fun n ↦ ?_⟩
-    rw [Measure.restrict_count_apply_of_measurableSet _ (measurableSet_window n)]
-    simpa [window, inter_def] using hT.finite_setOf_inter_nonempty (isCompact_closedBall 0 n)
+    rw [Measure.restrict_count_apply_of_measurableSet _ (measurableSet_hitClosedBall (0 : E) n)]
+    simpa [inter_def] using hT.finite_setOf_inter_nonempty (isCompact_closedBall 0 n)
   rw [ite_eq_left hTM, faceMeasure_def]
   congr 1
   ext F
@@ -325,7 +318,7 @@ private theorem map_count_restrict_eq_eval {Z : Ω → Set (NonemptyCompacts E)}
 /-- Let `X` and `Y` be almost surely face-to-face tessellations whose cell counting measures are
 both almost everywhere measurable or both not. Then the joint laws of their face counting measures
 agree exactly when the laws of their cell counting measures agree. -/
-theorem map_faceMeasure_eq_iff {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
+theorem map_pi_faceMeasure_eq_iff {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     {Y : Ω' → Set (NonemptyCompacts E)}
     (hT : ∀ᵐ ω ∂P, IsTessellation (X ω)) (hT' : ∀ᵐ ω ∂P, IsFaceToFace (X ω))
     (hY : ∀ᵐ ω ∂P', IsTessellation (Y ω)) (hY' : ∀ᵐ ω ∂P', IsFaceToFace (Y ω))
@@ -368,9 +361,9 @@ theorem isStationaryTessellation_iff_map_shift_count_restrict
     hT.mono fun _ hω ↦ hω.image_shift x
   have hTx' : ∀ᵐ ω ∂P, IsFaceToFace ((fun K ↦ NonemptyCompacts.shift (x, K)) '' X ω) :=
     hT'.mono fun _ hω ↦ hω.image_shift x
-  apply map_faceMeasure_eq_iff hTx hTx' hT hT'
+  apply map_pi_faceMeasure_eq_iff hTx hTx' hT hT'
   simp_rw [← hf.map_restrict_count]
-  exact hf.aemeasurable_measure_map_iff
+  exact aemeasurable_comp_iff_of_eq_comap (Measure.comap_map_eq_of_comap_eq hf.comap_eq).symm
 
 end Random
 

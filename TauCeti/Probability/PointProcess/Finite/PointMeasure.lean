@@ -101,7 +101,7 @@ private theorem localConfig_eq_toConfig [MeasurableSingletonClass S] (ξ : Point
     by_cases ha : a ∈ Δ
     · simp [ha]
     · simp [ha, Set.singleton_inter_eq_empty.2 ha]
-  rw [hsing, hsum, sum_option_dirac_apply_singleton_ne_zero_iff]
+  rw [hsing, hsum, sum_elim_dirac_apply_singleton_ne_zero_iff]
   constructor
   · rintro ⟨n, hn⟩
     exact ⟨⟨n, (hlt n).1 (by simp [hn])⟩, by simp [hn]⟩

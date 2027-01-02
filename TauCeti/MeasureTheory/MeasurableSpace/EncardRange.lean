@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.MeasurableSpace.NCard
+public import Mathlib.MeasureTheory.MeasurableSpace.NCard
 
 /-!
 # Counting the distinct values of countably many measurable functions
@@ -24,7 +23,6 @@ the index set, a value is counted at its first occurrence.
 public section
 
 open Set
-open scoped ENNReal
 
 namespace TauCeti
 
@@ -34,7 +32,7 @@ is a measurable function of `ω`. -/
 theorem measurable_encard_inter_range {Ω Y ι : Type*} [MeasurableSpace Ω] [MeasurableSpace Y]
     [MeasurableEq Y] [Countable ι] {J : ι → Ω → Y} (hJ : ∀ i, Measurable (J i)) {B : Set Y}
     (hB : MeasurableSet B) :
-    Measurable fun ω ↦ ((B ∩ range fun i ↦ J i ω).encard : ℝ≥0∞) := by
+    Measurable fun ω ↦ (B ∩ range fun i ↦ J i ω).encard := by
   classical
   cases isEmpty_or_nonempty ι
   · simp [range_eq_empty]
@@ -56,7 +54,7 @@ theorem measurable_encard_inter_range {Ω Y ι : Type*} [MeasurableSpace Ω] [Me
     rcases lt_trichotomy m n with hmn | hmn | hmn
     exacts [(hn.2 m hmn h).elim, hmn, (hm.2 n hmn h.symm).elim]
   simp only [← himage, (hinj _).encard_image]
-  refine Measurable.of_discrete.comp (measurable_encard.comp (show Measurable I from ?_))
+  refine measurable_encard.comp (show Measurable I from ?_)
   refine Measurable.of_mem fun n ↦ ?_
   have h : {ω | n ∈ I ω} = J (f n) ⁻¹' B ∩ ⋂ m, ⋂ _ : m < n, {ω | J (f m) ω = J (f n) ω}ᶜ := by
     ext ω
