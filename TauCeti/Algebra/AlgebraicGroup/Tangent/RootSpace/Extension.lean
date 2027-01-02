@@ -14,7 +14,7 @@ import TauCeti.Algebra.Bialgebra.Hom.Basic
 /-!
 # The root spaces of an extension
 
-Let `1 → N → G → Q → 1` be a short exact sequence of affine groups over a field, and let a
+Let `1 → N → G → Q → 1` be a short exact sequence of affine groups, and let a
 diagonalizable group `D(X)` map to `N`. It acts trivially on `Lie Q`, so the weight spaces of the
 nontrivial characters on `Lie G` are those on `Lie N`.
 
@@ -36,14 +36,18 @@ namespace TauCeti.CommHopfAlgCat.IsShortExact
 
 universe u w
 
-variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{u} k}
-  [Module.Finite k (Bialgebra.CotangentSpace k Q)] [Module.Finite k (Bialgebra.CotangentSpace k G)]
-  [Module.Finite k (Bialgebra.CotangentSpace k N)] {p : Q ⟶ G} {i : G ⟶ N} {X : Type w}
-  [CommGroup X]
+variable {k : Type u} [CommRing k] {Q G N : _root_.CommHopfAlgCat.{u} k}
+  [Module.Finite k (Bialgebra.CotangentSpace k Q)]
+  [Module.Projective k (Bialgebra.CotangentSpace k Q)]
+  [Module.Finite k (Bialgebra.CotangentSpace k G)]
+  [Module.Projective k (Bialgebra.CotangentSpace k G)]
+  [Module.Finite k (Bialgebra.CotangentSpace k N)]
+  [Module.Projective k (Bialgebra.CotangentSpace k N)]
+  {p : Q ⟶ G} {i : G ⟶ N} {X : Type w} [CommGroup X]
 
 /-- **The root spaces of an extension.** Let `1 → N → G → Q → 1` be a short exact sequence of affine
-groups over a field, whose cotangent spaces at the identity are finite-dimensional, and let a
-diagonalizable group map to `N`. For a nontrivial character `α`, the weight space of `α` on `Lie G`
+groups whose cotangent spaces at the identity are finite projective, and let a diagonalizable group
+map to `N`. For a nontrivial character `α`, the weight space of `α` on `Lie G`
 is the image of the weight space of `α` on `Lie N`, because the diagonalizable group maps trivially
 to `Q`. -/
 theorem map_dualCotangentMap_adjointWeightSpace (h : IsShortExact p i)
@@ -65,7 +69,9 @@ theorem map_dualCotangentMap_adjointWeightSpace (h : IsShortExact p i)
         DiagonalizableGroup.weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_right hα,
         Submodule.mem_bot] at hx'
     obtain ⟨y, rfl⟩ : x ∈ LinearMap.range (Derivation.dualCotangentMap i.hom) := by
-      rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.range_dualMap_eq_dualAnnihilator_ker,
+      rw [Derivation.dualCotangentMap_eq_dualMap,
+        LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _
+          (Bialgebra.cotangentSpaceMap_surjective h.surjective),
         h.exact_cotangentSpaceMap.linearMap_ker_eq, Submodule.mem_dualAnnihilator]
       rintro _ ⟨y, rfl⟩
       rw [Derivation.dualCotangentMap_eq_dualMap] at h0

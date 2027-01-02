@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.OfReflections
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Extension
+import TauCeti.Algebra.Polynomial.Laurent.Smooth
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
@@ -37,8 +38,8 @@ Buzzard and Gee.
 The character `(y, j)` of the torus `(T × 𝔾ₘ) / μ₂` of `E` restricts to the character
 `(y, 2 j - ⟨μ, y⟩)` of `T × 𝔾ₘ`. So `(0, 1)` is the character `[(t, z)] ↦ z²`.
 
-The homomorphism from the torus to `E`, the reflections and the definition of the Borel subgroup do
-not need a field: they are given over a ring with connected spectrum, for `G'` flat.
+The homomorphism from the torus to `E`, the roots, the reflections and the definition of the Borel
+subgroup do not need a field: they are given over a ring with connected spectrum, for `G'` flat.
 
 ## Main definitions
 
@@ -339,6 +340,94 @@ theorem exists_conjugatesBy_extendCoroot_flip_reflection (i : ι) :
   rw [hr', map_sub, map_smul, smul_eq_mul]
   linear_combination (-P.toLinearMap (P.root i) x) * hd i
 
+section Weights
+
+open TauCeti.CommHopfAlgCat
+
+variable [Module.Finite k (Bialgebra.CotangentSpace k
+    (centralPushout hε (toMultiplicativeZMod_surjective 2)))]
+  [Module.Projective k (Bialgebra.CotangentSpace k
+    (centralPushout hε (toMultiplicativeZMod_surjective 2)))]
+
+/-- **The root spaces of `E`.** If `x ≠ 0` and `2 j = ⟨μ, x⟩`, then the weight space of `(x, j)` on
+`Lie E` is the image of the weight space of `x` on `Lie G'`. -/
+theorem adjointWeightSpace_pushoutTorusMap {x : Y} {j : ℤ} (hx : x ≠ 0)
+    (hj : 2 * j = P.toLinearMap μ x) :
+    Derivation.adjointWeightSpace (N.pushoutTorusMap hμ hε)
+        (.ofAdd (N.extendCharacterEquiv (x, j))) =
+      (Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (N.characterEquiv x))).map
+        (Derivation.dualCotangentMap
+          (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))) := by
+  have hx' : Multiplicative.ofAdd (N.characterEquiv x) ≠ 1 :=
+    ofAdd_eq_one.not.mpr (N.characterEquiv.map_ne_zero_iff.mpr hx)
+  have : Algebra.Smooth k (MonoidAlgebra k (Multiplicative ℤ)) :=
+    .of_equiv (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toAlgEquiv
+  have h := (CentralPushout.isShortExact_toDiagonalizable_inl hε
+    (toMultiplicativeZMod_surjective 2) (pow_left_injective two_ne_zero)
+    (ker_toMultiplicativeZMod_eq_range 2).symm).map_dualCotangentMap_adjointWeightSpace
+      T.coordinateMap.hom hx'
+  rw [_root_.CommHopfAlgCat.hom_ofHom] at h
+  rw [pushoutTorusMap_def, CentralPushout.adjointWeightSpace_ofFiberProduct _ _ _ _ _ _
+    (by rw [pushoutCharacterHom_apply]; simp [hj]), pushoutCharacterHom_apply]
+  dsimp only
+  -- Here `h` cannot be used for rewriting. In the type of `T.coordinateMap.hom`, the character
+  -- group `Multiplicative (ULift (Fin r) →₀ ℤ)` is the carrier of `SplitTorus.characterGroup`,
+  -- which is equal to it only by definition.
+  exact h.symm
+
+/-- If `2 j ≠ ⟨μ, x⟩`, then `(x, j)` is not a weight of the torus on `Lie E`. -/
+theorem adjointWeightSpace_pushoutTorusMap_eq_bot {x : Y} {j : ℤ}
+    (hj : 2 * j ≠ P.toLinearMap μ x) :
+    Derivation.adjointWeightSpace (N.pushoutTorusMap hμ hε)
+        (.ofAdd (N.extendCharacterEquiv (x, j))) = ⊥ := by
+  rw [pushoutTorusMap_def]
+  refine CentralPushout.adjointWeightSpace_ofFiberProduct_eq_bot hε _ _ _ _ _ ?_
+  rw [pushoutCharacterHom_apply]
+  exact ofAdd_eq_one.not.mpr (sub_ne_zero.mpr hj)
+
+/-- **The roots of `E`** are the coroots `(αᵢ∨, dᵢ)` of the extension of `P`, where
+`2 dᵢ = ⟨μ, αᵢ∨⟩`. -/
+theorem range_extendCoroot_coroot_eq_nontrivialAdjointWeights :
+    Set.range (fun i ↦
+        Multiplicative.ofAdd (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i))) =
+      Derivation.nontrivialAdjointWeights (N.pushoutTorusMap hμ hε) := by
+  ext n
+  obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
+  obtain ⟨⟨x, j⟩, rfl⟩ := N.extendCharacterEquiv.surjective n
+  simp only [Set.mem_range, Multiplicative.ofAdd.injective.eq_iff,
+    N.extendCharacterEquiv.injective.eq_iff, extendCoroot_coroot, Prod.mk.injEq]
+  rw [Derivation.mem_nontrivialAdjointWeights]
+  have hinj := (CentralPushout.inl hε
+    (toMultiplicativeZMod_surjective 2)).dualCotangentMap_injective_of_surjective
+      (CentralPushout.inl_surjective hε _)
+  have hne (i : ι) : P.coroot i ≠ 0 := P.ne_zero' i
+  constructor
+  · rintro ⟨i, rfl, rfl⟩
+    refine ⟨fun h ↦ hne i (Prod.ext_iff.mp
+      (N.extendCharacterEquiv.map_eq_zero_iff.mp (ofAdd_eq_one.mp h))).1, ?_⟩
+    rw [N.adjointWeightSpace_pushoutTorusMap hμ hε (hne i) (hd i),
+      (Submodule.map_injective_of_injective hinj).ne_iff' (Submodule.map_bot _)]
+    have h := N.root_mem_nontrivialAdjointWeights i
+    rw [flip_root] at h
+    exact (Derivation.mem_nontrivialAdjointWeights.mp h).2
+  · rintro ⟨h₁, h₂⟩
+    by_cases hj : 2 * j = P.toLinearMap μ x
+    · have hx : x ≠ 0 := by
+        rintro rfl
+        obtain rfl : j = 0 := by simpa using hj
+        exact h₁ (by rw [Prod.mk_zero_zero, map_zero, ofAdd_zero])
+      rw [N.adjointWeightSpace_pushoutTorusMap hμ hε hx hj,
+        (Submodule.map_injective_of_injective hinj).ne_iff' (Submodule.map_bot _)] at h₂
+      obtain ⟨i, hi⟩ := (N.mem_nontrivialAdjointWeights_iff _).mp
+        (Derivation.mem_nontrivialAdjointWeights.mpr
+          ⟨ofAdd_eq_one.not.mpr (N.characterEquiv.map_ne_zero_iff.mpr hx), h₂⟩)
+      rw [flip_root] at hi
+      obtain rfl := N.characterEquiv.injective (Multiplicative.ofAdd.injective hi)
+      exact ⟨i, rfl, by have := hd i; omega⟩
+    · exact absurd (N.adjointWeightSpace_pushoutTorusMap_eq_bot hμ hε hj) h₂
+
+end Weights
+
 section Borel
 
 open TauCeti.Cocharacter
@@ -346,8 +435,8 @@ open TauCeti.Cocharacter
 variable [Finite ι]
 
 /-- **The Borel subgroup of `E = (G' × 𝔾ₘ) / μ₂`.** It is the parabolic subgroup of the cocharacter
-of `G' → E` given by the sum `2ρ` of the positive roots of `P`. Over a field of characteristic zero it
-is a Borel subgroup if `G'` is reductive (`isBorel_pushoutBorel`). -/
+of `G' → E` given by the sum `2ρ` of the positive roots of `P`. Over a field of characteristic zero
+it is a Borel subgroup if `G'` is reductive (`isBorel_pushoutBorel`). -/
 def pushoutBorel :
     HopfIdeal k (centralPushout hε (toMultiplicativeZMod_surjective 2)) :=
   parabolicDefiningHopfIdeal ((N.cocharacter (twoWeylVector P b)).comp
@@ -436,89 +525,6 @@ theorem pushoutTorus_coordinateMap : (N.pushoutTorus hμ hε hH).coordinateMap =
   ofCentralizer_coordinateMap ..
 
 end Torus
-
-section Weights
-
-open TauCeti.CommHopfAlgCat
-
-/-- **The root spaces of `E`.** If `x ≠ 0` and `2 j = ⟨μ, x⟩`, then the weight space of `(x, j)` on
-`Lie E` is the image of the weight space of `x` on `Lie G'`. -/
-theorem adjointWeightSpace_pushoutTorusMap {x : Y} {j : ℤ} (hx : x ≠ 0)
-    (hj : 2 * j = P.toLinearMap μ x) :
-    Derivation.adjointWeightSpace (N.pushoutTorusMap hμ hε)
-        (.ofAdd (N.extendCharacterEquiv (x, j))) =
-      (Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (N.characterEquiv x))).map
-        (Derivation.dualCotangentMap
-          (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))) := by
-  have hx' : Multiplicative.ofAdd (N.characterEquiv x) ≠ 1 :=
-    ofAdd_eq_one.not.mpr (N.characterEquiv.map_ne_zero_iff.mpr hx)
-  have h := (CentralPushout.isShortExact_toDiagonalizable_inl hε
-    (toMultiplicativeZMod_surjective 2) (pow_left_injective two_ne_zero)
-    (ker_toMultiplicativeZMod_eq_range 2).symm).map_dualCotangentMap_adjointWeightSpace
-      T.coordinateMap.hom hx'
-  rw [_root_.CommHopfAlgCat.hom_ofHom] at h
-  rw [pushoutTorusMap_def, CentralPushout.adjointWeightSpace_ofFiberProduct _ _ _ _ _ _
-    (by rw [pushoutCharacterHom_apply]; simp [hj]), pushoutCharacterHom_apply]
-  dsimp only
-  -- Here `h` cannot be used for rewriting. In the type of `T.coordinateMap.hom`, the character
-  -- group `Multiplicative (ULift (Fin r) →₀ ℤ)` is the carrier of `SplitTorus.characterGroup`,
-  -- which is equal to it only by definition.
-  exact h.symm
-
-/-- If `2 j ≠ ⟨μ, x⟩`, then `(x, j)` is not a weight of the torus on `Lie E`. -/
-theorem adjointWeightSpace_pushoutTorusMap_eq_bot {x : Y} {j : ℤ}
-    (hj : 2 * j ≠ P.toLinearMap μ x) :
-    Derivation.adjointWeightSpace (N.pushoutTorusMap hμ hε)
-        (.ofAdd (N.extendCharacterEquiv (x, j))) = ⊥ := by
-  rw [pushoutTorusMap_def]
-  refine CentralPushout.adjointWeightSpace_ofFiberProduct_eq_bot hε _ _ _ _ _ ?_
-  rw [pushoutCharacterHom_apply]
-  exact ofAdd_eq_one.not.mpr (sub_ne_zero.mpr hj)
-
-variable {d : ι → ℤ} (hd : ∀ i, 2 * d i = P.toLinearMap μ (P.coroot i))
-
-/-- **The roots of `E`** are the coroots `(αᵢ∨, dᵢ)` of the extension of `P`, where
-`2 dᵢ = ⟨μ, αᵢ∨⟩`. -/
-theorem range_extendCoroot_coroot_eq_nontrivialAdjointWeights :
-    Set.range (fun i ↦
-        Multiplicative.ofAdd (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i))) =
-      Derivation.nontrivialAdjointWeights (N.pushoutTorusMap hμ hε) := by
-  ext n
-  obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
-  obtain ⟨⟨x, j⟩, rfl⟩ := N.extendCharacterEquiv.surjective n
-  simp only [Set.mem_range, Multiplicative.ofAdd.injective.eq_iff,
-    N.extendCharacterEquiv.injective.eq_iff, extendCoroot_coroot, Prod.mk.injEq]
-  rw [Derivation.mem_nontrivialAdjointWeights]
-  have hinj := (CentralPushout.inl hε
-    (toMultiplicativeZMod_surjective 2)).dualCotangentMap_injective_of_surjective
-      (CentralPushout.inl_surjective hε _)
-  have hne (i : ι) : P.coroot i ≠ 0 := P.ne_zero' i
-  constructor
-  · rintro ⟨i, rfl, rfl⟩
-    refine ⟨fun h ↦ hne i (Prod.ext_iff.mp
-      (N.extendCharacterEquiv.map_eq_zero_iff.mp (ofAdd_eq_one.mp h))).1, ?_⟩
-    rw [N.adjointWeightSpace_pushoutTorusMap hμ hε (hne i) (hd i),
-      (Submodule.map_injective_of_injective hinj).ne_iff' (Submodule.map_bot _)]
-    have h := N.root_mem_nontrivialAdjointWeights i
-    rw [flip_root] at h
-    exact (Derivation.mem_nontrivialAdjointWeights.mp h).2
-  · rintro ⟨h₁, h₂⟩
-    by_cases hj : 2 * j = P.toLinearMap μ x
-    · have hx : x ≠ 0 := by
-        rintro rfl
-        obtain rfl : j = 0 := by simpa using hj
-        exact h₁ (by rw [Prod.mk_zero_zero, map_zero, ofAdd_zero])
-      rw [N.adjointWeightSpace_pushoutTorusMap hμ hε hx hj,
-        (Submodule.map_injective_of_injective hinj).ne_iff' (Submodule.map_bot _)] at h₂
-      obtain ⟨i, hi⟩ := (N.mem_nontrivialAdjointWeights_iff _).mp
-        (Derivation.mem_nontrivialAdjointWeights.mpr
-          ⟨ofAdd_eq_one.not.mpr (N.characterEquiv.map_ne_zero_iff.mpr hx), h₂⟩)
-      rw [flip_root] at hi
-      obtain rfl := N.characterEquiv.injective (Multiplicative.ofAdd.injective hi)
-      exact ⟨i, rfl, by have := hd i; omega⟩
-    · exact absurd (N.adjointWeightSpace_pushoutTorusMap_eq_bot hμ hε hj) h₂
-
-end Weights
 
 section Borel
 
