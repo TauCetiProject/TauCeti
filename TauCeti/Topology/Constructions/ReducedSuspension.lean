@@ -159,6 +159,20 @@ theorem homeomorphOrdinaryPairQuotient_basepoint :
       (reducedSuspensionPair X x₀).ordinaryPairQuotientBasepoint :=
   (rfl)
 
+/-- The inverse of `homeomorphOrdinaryPairQuotient` sends the collapse of `(x, s)` to `[x, s]`. -/
+@[simp]
+theorem homeomorphOrdinaryPairQuotient_symm_π (p : X × I) :
+    (homeomorphOrdinaryPairQuotient X x₀).symm
+      ((reducedSuspensionPair X x₀).ordinaryPairQuotientπ p) = mk p :=
+  (rfl)
+
+/-- The inverse of `homeomorphOrdinaryPairQuotient` sends the collapsed point to the basepoint. -/
+@[simp]
+theorem homeomorphOrdinaryPairQuotient_symm_basepoint :
+    (homeomorphOrdinaryPairQuotient X x₀).symm
+      (reducedSuspensionPair X x₀).ordinaryPairQuotientBasepoint = basepoint :=
+  (rfl)
+
 /-- Exactly the collapsed locus is sent to the basepoint. -/
 theorem mk_eq_basepoint_iff {p : X × I} :
     (mk p : ReducedSuspension X x₀) = basepoint ↔ p ∈ reducedSuspensionLocus X x₀ :=

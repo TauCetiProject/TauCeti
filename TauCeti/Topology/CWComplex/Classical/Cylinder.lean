@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
+public import Mathlib.Topology.CWComplex.Classical.Finite
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
@@ -44,7 +45,8 @@ product of a relative CW complex with any compact regular space
 * `TauCeti.relCWComplexCylinder`: the relative CW structure on `C ×ˢ univ` in `X × I`, relative to
   `C ×ˢ {0, 1} ∪ D ×ˢ univ`.
 * `TauCeti.cellCylinderEquiv`: its `(n + 1)`-cells are the `n`-cells of `C`; it has no `0`-cells
-  (`TauCeti.isEmpty_cell_relCWComplexCylinder_zero`). Its characteristic maps, open cells,
+  (`TauCeti.isEmpty_cell_relCWComplexCylinder_zero`), and it is finite if `C` is
+  (`TauCeti.finite_relCWComplexCylinder`). Its characteristic maps, open cells,
   closed cells and cell frontiers are described by `TauCeti.map_relCWComplexCylinder_apply`,
   `TauCeti.openCell_relCWComplexCylinder`, `TauCeti.closedCell_relCWComplexCylinder` and
   `TauCeti.cellFrontier_relCWComplexCylinder`.
@@ -282,6 +284,19 @@ of `C`. -/
 def cellCylinderEquiv (n : ℕ) :
     @cell (X × I) _ (C ×ˢ univ) _ (relCWComplexCylinder C D) (n + 1) ≃ cell C n :=
   Equiv.refl _
+
+/-- The cylinder on a finite relative CW complex is a finite relative CW complex. -/
+theorem finite_relCWComplexCylinder [RelCWComplex.Finite C] :
+    letI := relCWComplexCylinder C D
+    RelCWComplex.Finite (C ×ˢ (univ : Set I)) := by
+  let := relCWComplexCylinder C D
+  have := RelCWComplex.finite_cells_of_finite (C := C)
+  refine RelCWComplex.finite_of_finite_cells (.of_surjective
+    (fun c : Σ n, cell C n ↦
+      (⟨c.fst + 1, (cellCylinderEquiv c.fst).symm c.snd⟩ : Σ n, cell (C ×ˢ (univ : Set I)) n)) ?_)
+  rintro ⟨_ | n, c⟩
+  · exact isEmptyElim c
+  · exact ⟨⟨n, cellCylinderEquiv n c⟩, by simp⟩
 
 variable {n : ℕ} (i : @cell (X × I) _ (C ×ˢ univ) _ (relCWComplexCylinder C D) (n + 1))
 
