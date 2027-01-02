@@ -10,8 +10,6 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Functor
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.DGComplex
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.DegreeZero
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.IndexOne
-import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The spectral sequence of the DG Floer complex
@@ -73,8 +71,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `mem_range_dgFloerIndexFiltration_arrow_f_iff`: the stages of the index filtration.
 * `dgFloerClassicalComplex_d_apply`, `dgFloerClassicalComplex_d_apply_of_forall_zeroEquiv_eq_one`:
-  the differential of the Floer complex with coefficients in `H^k(𝓕)` counts Floer trajectories with
-  monodromy.
+  if the index drops along Floer trajectories, the differential of the Floer complex with
+  coefficients in `H^k(𝓕)` counts Floer trajectories with monodromy.
 * `isZero_homology_dgFloerComplex`: vanishing of DG Floer homology.
 * `isIso_dgFloerSpectralSequenceFunctor_map`: invariance under quasi-isomorphisms of DG local
   systems.
@@ -141,7 +139,7 @@ body is exposed so that the generic results on the index filtration apply to it.
     S).twistedIndexSubobject 𝓕.isDGRightModule p
 
 /-- The index filtration of the DG Floer complex is increasing. -/
-theorem monotone_dgFloerIndexFiltration :
+theorem dgFloerIndexFiltration_mono :
     Monotone (dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕) :=
   (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
     S).twistedIndexSubobject_mono 𝓕.isDGRightModule
@@ -172,7 +170,7 @@ theorem dgFloerSpectralSequence_def :
     dgFloerSpectralSequence hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 =
       CochainComplex.spectralSequence (CochainComplex.filtrationFunctor
         (dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)
-        (monotone_dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)) :=
+        (dgFloerIndexFiltration_mono hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)) :=
   (rfl)
 
 /-- **Strong convergence of the spectral sequence of the DG Floer complex.** If the orbits have
@@ -185,21 +183,28 @@ def dgFloerSpectralSequencePageXIsoGraded {a b : ℤ} (ha : ∀ x, a < ind x) (h
     ((dgFloerSpectralSequence hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕).page r).X pq ≅
       cokernel ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor
         (dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)
-        (monotone_dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        (dgFloerIndexFiltration_mono hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
           S 𝓕))).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
-  (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-    S).indexSpectralSequencePageXIsoGradedOfIndBounded 𝓕.isDGRightModule ha hb r hr pq hra hrb
+  CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite _
+    (dgFloerIndexFiltration_mono hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)
+    ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      S).twistedIndexSubobject_eq_bot 𝓕.isDGRightModule ha)
+    ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      S).twistedIndexSubobject_eq_top 𝓕.isDGRightModule hb) r hr pq hra hrb
 
-/-- The convergence isomorphism of the DG Floer complex is that of the index spectral sequence of
-its Barraud–Cornea cocycle. -/
+/-- The convergence isomorphism of the DG Floer complex is the strong convergence isomorphism of its
+index filtration, which is finite. -/
 theorem dgFloerSpectralSequencePageXIsoGraded_eq {a b : ℤ} (ha : ∀ x, a < ind x)
     (hb : ∀ x, ind x ≤ b) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
     (hrb : b ≤ pq.2 + r - 1) :
     dgFloerSpectralSequencePageXIsoGraded hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕
         ha hb r hr pq hra hrb =
-      (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-        S).indexSpectralSequencePageXIsoGradedOfIndBounded 𝓕.isDGRightModule ha hb r hr pq hra
-          hrb :=
+      CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite _
+        (dgFloerIndexFiltration_mono hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)
+        ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+          S).twistedIndexSubobject_eq_bot 𝓕.isDGRightModule ha)
+        ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+          S).twistedIndexSubobject_eq_top 𝓕.isDGRightModule hb) r hr pq hra hrb :=
   (rfl)
 
 /-! ### The second page -/
@@ -207,9 +212,9 @@ theorem dgFloerSpectralSequencePageXIsoGraded_eq {a b : ℤ} (ha : ∀ x, a < in
 /-- **The Floer complex with coefficients in `H^k(𝓕)`**: in degree `q`, the families indexed by the
 orbits of index `q` with values in the cohomology `H^k(𝓕)`, with differential the matrix of the
 actions of the classes of the entries of the Barraud–Cornea cocycle between orbits of consecutive
-index. It is a sum over Floer trajectories with monodromy
-(`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). Its body is exposed so that its terms
-are the modules of families. -/
+index. If the index drops along Floer trajectories, it is a sum over Floer trajectories with
+monodromy (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). Its body is exposed so that
+its terms are the modules of families. -/
 @[expose] def dgFloerClassicalComplex (k : ℤ) : ChainComplex (ModuleCat R) ℤ :=
   (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
     S).indexCohomologyComplex 𝓕.isDGRightModule k
@@ -312,12 +317,6 @@ variable {Y : Type u} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)
   (hind : ∀ ⦃x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1⦄,
     x ≠ y → (floerTrajectorySpace ω H J x y).Nonempty → ind y < ind x)
 
-/-- The scalar action of `R` on `H^k(𝓕)`, as a shortcut: instance search first tries the actions of
-cycles and of chains on the cohomology `H(𝓕)`, and with the geometric imports of this file it
-exceeds the instance budget. -/
-local instance (k : ℤ) : SMul R (𝓕.isDGRightModule.cohomologyGrading k) :=
-  (inferInstance : Module R (𝓕.isDGRightModule.cohomologyGrading k)).toSMul
-
 include hind in
 /-- **The differential of the Floer complex with coefficients in `H^k(𝓕)` counts Floer trajectories
 with monodromy.** Let the index drop along every Floer trajectory between different orbits, as it
@@ -348,26 +347,15 @@ theorem dgFloerClassicalComplex_d_apply (k q : ℤ)
   refine ((congrFun (m.indexCohomologyComplex_d_hom_apply 𝓕.isDGRightModule k q b) y).trans
     (m.indexCohomologyD_apply_eq_smul_sum 𝓕.isDGRightModule k q b y)).trans ?_
   refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
-  have hne : x.val.val ≠ y.val.val :=
-    Subtype.coe_ne_coe.2 (ne_of_apply_ne ind (by simp [x.property, y.property]))
-  have hxy : ind x.val ≤ ind y.val + 1 := by rw [x.property, y.property]
-  -- Between consecutive indices every broken trajectory is a Floer trajectory.
-  have hrec := (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper
-    hJt hωe hJ₀ (fun hlt ↦ exists_mem_Ioo_of_Ioo_subset_closure_range (c := c) hlt
-      (hdense x.val y.val)) hne hxy).bijective
   have hm : (m.map (loopChainToGroupAlgebraDGAlgHom Y y₀ R)).m x.val y.val =
       loopChainToGroupAlgebra Y y₀ R (m.m x.val y.val) := by
     rw [TwistingCocycle.map_m, loopChainToGroupAlgebraDGAlgHom_apply]
-  rw [hm, loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m,
-    finsum_comp (g := fun w ↦ NormalizedCubicalChain.zeroEquiv _ R (S.chain x.val y.val 0) w •
-      𝓕.isDGRightModule.cohomologyGradingRepresentation k (MooreLoopSpace.fundamentalGroupHom y₀
-        (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-          x.val y.val w))⁻¹ (b x)) _ hrec,
-    MonoidAlgebra.coeff_finsuppSum, map_finsuppSum, Finsupp.sum, finsum_eq_sum_of_support_subset]
-  · refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [MonoidAlgebra.coeff_single, Finsupp.linearCombination_single]
-  · intro w hw
-    simpa using left_ne_zero_of_smul hw
+  rw [hm, loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m, MonoidAlgebra.coeff_finsuppSum,
+    map_finsuppSum, zeroEquiv_chain_sum_eq_finsum hω hωe hH hHper hJ hJper hJt hJ₀ hc hdense S hind
+      (Subtype.coe_ne_coe.2 (ne_of_apply_ne ind (by simp [x.property, y.property])))
+      (by rw [x.property, y.property]) _ fun _ ↦ by simp]
+  refine finsum_congr fun v ↦ ?_
+  rw [MonoidAlgebra.coeff_single, Finsupp.linearCombination_single]
 
 include hind in
 /-- **The differential with unit coefficients.** If moreover the chain of `S` gives every trajectory

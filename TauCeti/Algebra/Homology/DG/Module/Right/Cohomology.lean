@@ -398,6 +398,13 @@ noncomputable def cohomologyGrading (hM : IsDGRightModule h ℳ dM) (p : ℤ) :
     Submodule R hM.Cohomology :=
   (hM.cyclesDeg p).map (hM.boundaries.mkQ.restrictScalars R)
 
+/-- The scalar action of `R` on `H^p(M)`, as a shortcut. Instance search otherwise tries the actions
+of the cycles and of the chains on module cohomology first, and with many imports it exceeds the
+instance budget. -/
+noncomputable instance instSMulCohomologyGrading (hM : IsDGRightModule h ℳ dM)
+    (p : ℤ) : SMul R (hM.cohomologyGrading p) :=
+  (inferInstance : Module R (hM.cohomologyGrading p)).toSMul
+
 /-- A module cohomology class has degree `p` exactly when it is the class of a homogeneous cycle
 of degree `p`. -/
 theorem mem_cohomologyGrading (hM : IsDGRightModule h ℳ dM) {p : ℤ} {x : hM.Cohomology} :
