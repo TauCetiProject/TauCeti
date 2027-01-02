@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.OddOrder
 public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.CyclicAverage
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Compact.CollectivelyCompact
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Continuous.Subrepresentation
@@ -100,22 +101,6 @@ variable {T : ℝ} [Fact (0 < T)] {E F : Type*} [NormedAddCommGroup E] [NormedSp
 
 /-! ### High modes -/
 
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- On the vectors fixed by a cyclic subgroup, composing with the average over the subgroup does
-not change an intertwining operator. -/
-private theorem aeval_cyclicAveragePoly_apply_of_mem {σE : E →L[ℝ] E} {σF : F →L[ℝ] F} {n : ℕ}
-    (hn : n ≠ 0) (hσE : σE ^ n = 1) (hσF : σF ^ n = 1) {C : E →L[ℝ] F}
-    (hC : C.comp σE = σF.comp C) {x : E}
-    (hx : x ∈ eigenspace ((aeval σE (cyclicReflectionPoly n) : E →L[ℝ] E) : End ℝ E) 1) :
-    aeval σF (cyclicAveragePoly n) (C x) = C x := by
-  rw [eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace hn hσE, mem_eigenspace_iff,
-    one_smul, ContinuousLinearMap.coe_coe] at hx
-  have hCx : σF (C x) = C x := by rw [← ContinuousLinearMap.comp_apply, ← hC, comp_apply, hx]
-  have hσF' : (σF : End ℝ F) ^ n = 1 := by
-    rw [← ContinuousLinearMap.toLinearMap_pow, hσF, ContinuousLinearMap.toLinearMap_one]
-  rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_aeval]
-  exact (aeval_cyclicAveragePoly_apply_eq_self_iff hn hσF').2 hCx
-
 include hρ in
 /-- **Uniform bijectivity on high modes.** Let `A` be a bijective operator and `B` a compact
 perturbation of it, both intertwining strongly continuous actions of the circle on Banach spaces,
@@ -143,9 +128,7 @@ theorem eventually_bijective_restrictEigenspace_cyclicReflectionPoly
     simpa [hy] using tendsto_aeval_cyclicAveragePoly ρ hρ y
   have hnorm := hK.tendsto_norm_sub_comp hlim
   simp only [sub_zero] at hnorm
-  have hAi : A.IsInvertible :=
-    ⟨.ofBijective A (LinearMap.ker_eq_bot.2 hA.1) (LinearMap.range_eq_top.2 hA.2),
-      ContinuousLinearEquiv.coe_ofBijective _ _ _⟩
+  have hAi : A.IsInvertible := isInvertible_iff_bijective.2 hA
   have hsmall := (hnorm.const_mul ‖A.inverse‖).eventually_lt_const (by simp : _ < (1 : ℝ))
   filter_upwards [hsmall] with n hn t ht hσ
   set σE := π (cyclicRotation T (n + 1))
@@ -167,8 +150,7 @@ theorem eventually_bijective_restrictEigenspace_cyclicReflectionPoly
     (comp_aeval_eq_aeval_comp hσ' (cyclicReflectionPoly (n + 1))) 1
   convert hbij using 2
   refine ContinuousLinearMap.ext fun x ↦ Subtype.ext ?_
-  have hx := aeval_cyclicAveragePoly_apply_of_mem n.succ_ne_zero (apply_cyclicRotation_pow π _)
-    (apply_cyclicRotation_pow ρ _) (hCπ (cyclicRotation T (n + 1))) x.property
+  have hx := aeval_cyclicAveragePoly_apply_of_mem (hCπ (cyclicRotation T (n + 1))) x.property
   simp only [coe_restrictEigenspace_apply, add_apply, smul_apply, comp_apply]
   rw [hx]
 
@@ -193,8 +175,8 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_cir
   obtain ⟨m, hm⟩ := ((tendsto_id.const_mul_atTop' (r := 2) two_pos).eventually
     (eventually_bijective_restrictEigenspace_cyclicReflectionPoly hρ hρ₀ hAb hK hAπ hBπ)).exists
   simp only [id_eq] at hm
-  have hσE := apply_cyclicRotation_pow π (2 * m + 1)
-  have hσF := apply_cyclicRotation_pow ρ (2 * m + 1)
+  have hσE := apply_cyclicRotation_pow_self π (2 * m + 1)
+  have hσF := apply_cyclicRotation_pow_self ρ (2 * m + 1)
   have hAσ := hAπ (cyclicRotation T (2 * m + 1))
   have hBσ := hBπ (cyclicRotation T (2 * m + 1))
   have hAτ := comp_aeval_eq_aeval_comp hAσ (cyclicReflectionPoly (2 * m + 1))
@@ -215,14 +197,6 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_cir
 
 /-! ### Reduction to the invariant vectors -/
 
-/-- A continuous almost complex structure commuting with a strongly continuous action of the circle
-commutes with the Haar reflection. -/
-theorem AlmostComplexStructure.haarReflection_apply_comm (hJ : Continuous J)
-    (hJE : ∀ g x, π g (J x) = J (π g x)) (x : E) :
-    haarReflection π hπ (J x) = J (haarReflection π hπ x) :=
-  (DFunLike.congr_fun (comp_haarReflection hπ hπ (B := ⟨J.toLinearMap, hJ⟩)
-    fun g ↦ ContinuousLinearMap.ext fun x ↦ (hJE g x).symm) x).symm
-
 section Reduction
 
 variable (hJ : Continuous J) (hJ' : Continuous J') (hJE : ∀ g x, π g (J x) = J (π g x))
@@ -236,31 +210,25 @@ include hAc hBc in
 /-- The determinant sign of the restriction of a circle-invariant operator to the vectors of average
 zero is `1`, when it and its complex-linear reference are bijective there. -/
 private theorem detLineSign_restrictEigenspace_haarReflection_neg_one :
-    ((hA.restrictEigenspace (J.haarReflection_apply_comm hπ hJ hJE)
-        (J'.haarReflection_apply_comm hρ hJ' hJF) (comp_haarReflection hπ hρ hAπ)
-        (-1)).canonicalDetLineOrientation
-      (hAF.restrictEigenspace_neg_one (involutive_haarReflection π hπ)
-        (involutive_haarReflection ρ hρ) (comp_haarReflection hπ hρ hAπ))
+    ((hA.restrictEigenspace (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
+        (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF)
+        (comp_haarReflection hπ hρ hAπ) (-1)).canonicalDetLineOrientation
+      (hAF.restrictEigenspace_neg_one (haarReflection_involutive π hπ)
+        (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hAπ))
       (hK.restrictEigenspace_sub (comp_haarReflection hπ hρ hAπ)
         (comp_haarReflection hπ hρ hBπ) (-1))).detLineSign = 1 := by
   -- The circle acts on the vectors of average zero, without nonzero invariant vectors.
-  have hE (g) (x) (hx : x ∈ eigenspace (haarReflection π hπ : End ℝ E) (-1)) :
-      π g x ∈ eigenspace (haarReflection π hπ : End ℝ E) (-1) := by
-    rw [mem_eigenspace_haarReflection_neg_one_iff] at hx ⊢
-    rw [locallyConvexHaarAverageMap_apply_apply, hx]
-  have hF (g) (y) (hy : y ∈ eigenspace (haarReflection ρ hρ : End ℝ F) (-1)) :
-      ρ g y ∈ eigenspace (haarReflection ρ hρ : End ℝ F) (-1) := by
-    rw [mem_eigenspace_haarReflection_neg_one_iff] at hy ⊢
-    rw [locallyConvexHaarAverageMap_apply_apply, hy]
+  have hE := fun g (x : E) ↦ apply_mem_eigenspace_haarReflection_neg_one π hπ g (v := x)
+  have hF := fun g (y : F) ↦ apply_mem_eigenspace_haarReflection_neg_one ρ hρ g (v := y)
   have hρc : Continuous fun p : Multiplicative (AddCircle T) ×
       eigenspace (haarReflection ρ hρ : End ℝ F) (-1) ↦ ρ.subrepresentation _ hF p.1 p.2 :=
     continuous_apply_prod (continuous_subrepresentation_apply
       (continuous_apply_of_continuous_apply_prod hρ))
   have hinv : (ρ.subrepresentation _ hF).invariants = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun y hy ↦ Subtype.ext ?_
-    have hy' : (y : F) ∈ ρ.invariants := fun g ↦ by simpa using congr(($(hy g) : F))
-    rw [← (locallyConvexHaarAverageMap_apply_eq_self_iff ρ hρ).2 hy',
-      (mem_eigenspace_haarReflection_neg_one_iff ρ hρ).1 y.property, ZeroMemClass.coe_zero]
+    exact eq_zero_of_mem_invariants_of_locallyConvexHaarAverageMap_eq_zero ρ hρ
+      (fun g ↦ by simpa using congr(($(hy g) : F)))
+      ((mem_eigenspace_haarReflection_neg_one_iff ρ hρ).1 y.property)
   exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_circle
     (π := π.subrepresentation _ hE) hρc hinv
     (fun g x ↦ Subtype.ext (by simp [hJE])) (fun g y ↦ Subtype.ext (by simp [hJF])) _ _ _
@@ -289,16 +257,16 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_of_circle
       eigenspace (haarReflection π hπ : End ℝ E) 1 →ₗ[ℝ]
         eigenspace (haarReflection ρ hρ : End ℝ F) 1).detLine} (hu : u ≠ 0)
     (hou : rayOfNeZero ℝ u hu =
-      (hA.restrictEigenspace (J.haarReflection_apply_comm hπ hJ hJE)
-        (J'.haarReflection_apply_comm hρ hJ' hJF) (comp_haarReflection hπ hρ hAπ)
-        1).canonicalDetLineOrientation
-      (hAF.restrictEigenspace_one (involutive_haarReflection π hπ)
-        (involutive_haarReflection ρ hρ) (comp_haarReflection hπ hρ hAπ))
+      (hA.restrictEigenspace (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
+        (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF)
+        (comp_haarReflection hπ hρ hAπ) 1).canonicalDetLineOrientation
+      (hAF.restrictEigenspace_one (haarReflection_involutive π hπ)
+        (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hAπ))
       (hK.restrictEigenspace_sub (comp_haarReflection hπ hρ hAπ)
         (comp_haarReflection hπ hρ hBπ) 1)) :
     hA.canonicalDetLineOrientation hAF hK =
-      rayOfNeZero ℝ ((detLineEigenspaceEquiv B (involutive_haarReflection π hπ)
-          (involutive_haarReflection ρ hρ) (comp_haarReflection hπ hρ hBπ)).symm
+      rayOfNeZero ℝ ((detLineEigenspaceEquiv B (haarReflection_involutive π hπ)
+          (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hBπ)).symm
         (u ⊗ₜ (LinearMap.detLineEquivOfBijective hBc).symm 1))
         ((LinearEquiv.map_ne_zero_iff _).2
           (tmul_ne_zero hu ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero))) :=
@@ -315,16 +283,18 @@ the canonical orientation of `B` is that of its restriction to the invariant vec
 from the restriction of `A`. -/
 theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_circle :
     (hA.canonicalDetLineOrientation hAF hK).detLineSign =
-      ((hA.restrictEigenspace (J.haarReflection_apply_comm hπ hJ hJE)
-          (J'.haarReflection_apply_comm hρ hJ' hJF) (comp_haarReflection hπ hρ hAπ)
-          1).canonicalDetLineOrientation
-        (hAF.restrictEigenspace_one (involutive_haarReflection π hπ)
-          (involutive_haarReflection ρ hρ) (comp_haarReflection hπ hρ hAπ))
+      ((hA.restrictEigenspace (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
+          (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF)
+          (comp_haarReflection hπ hρ hAπ) 1).canonicalDetLineOrientation
+        (hAF.restrictEigenspace_one (haarReflection_involutive π hπ)
+          (haarReflection_involutive ρ hρ) (comp_haarReflection hπ hρ hAπ))
         (hK.restrictEigenspace_sub (comp_haarReflection hπ hρ hAπ)
           (comp_haarReflection hπ hρ hBπ) 1)).detLineSign := by
-  rw [hA.detLineSign_canonicalDetLineOrientation_eq_mul (involutive_haarReflection π hπ)
-      (involutive_haarReflection ρ hρ) (J.haarReflection_apply_comm hπ hJ hJE)
-      (J'.haarReflection_apply_comm hρ hJ' hJF) hAF hK (comp_haarReflection hπ hρ hAπ)
+  rw [hA.detLineSign_canonicalDetLineOrientation_eq_mul (haarReflection_involutive π hπ)
+      (haarReflection_involutive ρ hρ)
+      (haarReflection_apply_comm π hπ (C := ⟨J.toLinearMap, hJ⟩) hJE)
+      (haarReflection_apply_comm ρ hρ (C := ⟨J'.toLinearMap, hJ'⟩) hJF) hAF hK
+      (comp_haarReflection hπ hρ hAπ)
       (comp_haarReflection hπ hρ hBπ),
     detLineSign_restrictEigenspace_haarReflection_neg_one hπ hρ hJ hJ' hJE hJF hA hAF hK hAπ hBπ
       hAc hBc, mul_one]
@@ -353,7 +323,7 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_circle_
   rw [hA.detLineSign_canonicalDetLineOrientation_eq_of_circle hπ hρ hJ hJ' hJE hJF hAF hK hAπ hBπ
     hAc hBc]
   exact hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq
-    (involutive_haarReflection π hπ) (involutive_haarReflection ρ hρ) _ _ hAF hK _ _ hA₀ hA₀F
+    (haarReflection_involutive π hπ) (haarReflection_involutive ρ hρ) _ _ hAF hK _ _ hA₀ hA₀F
     hK₀ hP hQ (hPr.trans (eigenspace_haarReflection_one π hπ).symm)
     (hQr.trans (eigenspace_haarReflection_one ρ hρ).symm) hPJ hQJ hAP hBP
 

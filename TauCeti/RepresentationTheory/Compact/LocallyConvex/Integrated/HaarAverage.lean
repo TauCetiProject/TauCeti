@@ -38,7 +38,7 @@ mode and the sum of the others.
   vectors.
 * `ContRepresentation.apply_locallyConvexHaarAverageMap_apply`: `P` commutes with intertwining
   operators.
-* `ContRepresentation.involutive_haarReflection`,
+* `ContRepresentation.haarReflection_involutive`,
   `ContRepresentation.eigenspace_haarReflection_one`,
   `ContRepresentation.mem_eigenspace_haarReflection_neg_one_iff`: the involution `2 P - 1` and its
   eigenspaces.
@@ -82,8 +82,7 @@ theorem locallyConvexHaarAverageMap_def :
 @[simp]
 theorem apply_locallyConvexHaarAverageMap (g : G) (v : E) :
     π g (locallyConvexHaarAverageMap π hπ v) = locallyConvexHaarAverageMap π hπ v := by
-  rw [locallyConvexHaarAverageMap, apply_locallyConvexIntegratedOperator]
-  rfl
+  rw [locallyConvexHaarAverageMap, apply_locallyConvexIntegratedOperator, ContinuousMap.one_comp]
 
 /-- The Haar average absorbs the action on the right: `P (π g v) = P v`. -/
 @[simp]
@@ -108,11 +107,36 @@ theorem locallyConvexHaarAverageMap_apply_eq_self_iff {v : E} :
   rw [locallyConvexHaarAverageMap, locallyConvexIntegratedOperator_apply, hconst,
     ContinuousMap.compactIntegral_const, probReal_univ, one_smul]
 
+/-- The Haar average fixes the invariant vectors. -/
+@[simp]
+theorem locallyConvexHaarAverageMap_apply_of_mem_invariants {v : E} (hv : v ∈ π.invariants) :
+    locallyConvexHaarAverageMap π hπ v = v :=
+  (locallyConvexHaarAverageMap_apply_eq_self_iff π hπ).2 hv
+
+/-- The Haar average is idempotent. -/
+@[simp]
+theorem locallyConvexHaarAverageMap_comp_self :
+    (locallyConvexHaarAverageMap π hπ).comp (locallyConvexHaarAverageMap π hπ) =
+      locallyConvexHaarAverageMap π hπ :=
+  ContinuousLinearMap.ext fun v ↦ locallyConvexHaarAverageMap_apply_of_mem_invariants π hπ
+    (locallyConvexHaarAverageMap_mem_invariants π hπ v)
+
+/-- An invariant vector of average zero is zero. -/
+theorem eq_zero_of_mem_invariants_of_locallyConvexHaarAverageMap_eq_zero {v : E}
+    (hv : v ∈ π.invariants) (h0 : locallyConvexHaarAverageMap π hπ v = 0) : v = 0 :=
+  (locallyConvexHaarAverageMap_apply_of_mem_invariants π hπ hv).symm.trans h0
+
 /-- **The Haar average is a projection onto the invariant vectors.** -/
 theorem isProj_locallyConvexHaarAverageMap :
     LinearMap.IsProj π.invariants (locallyConvexHaarAverageMap π hπ : E →ₗ[k] E) where
   map_mem := locallyConvexHaarAverageMap_mem_invariants π hπ
   map_id _ hv := (locallyConvexHaarAverageMap_apply_eq_self_iff π hπ).2 hv
+
+/-- The range of the Haar average is the space of invariant vectors. -/
+@[simp]
+theorem range_locallyConvexHaarAverageMap :
+    LinearMap.range (locallyConvexHaarAverageMap π hπ : E →ₗ[k] E) = π.invariants :=
+  (isProj_locallyConvexHaarAverageMap π hπ).range
 
 /-- **Haar averages commute with intertwining operators.** -/
 theorem apply_locallyConvexHaarAverageMap_apply {F : Type*} [AddCommGroup F] [Module k F]
@@ -137,9 +161,9 @@ theorem haarReflection_apply (v : E) :
   simp [haarReflection, two_mul, two_smul]
 
 /-- The Haar reflection is an involution. -/
-theorem involutive_haarReflection : Function.Involutive (haarReflection π hπ) := fun v ↦ by
+theorem haarReflection_involutive : Function.Involutive (haarReflection π hπ) := fun v ↦ by
   have hP : IsIdempotentElem (locallyConvexHaarAverageMap π hπ) :=
-    ContinuousLinearMap.coe_injective (isProj_locallyConvexHaarAverageMap π hπ).isIdempotentElem
+    locallyConvexHaarAverageMap_comp_self π hπ
   rw [← mul_apply_eq_comp, haarReflection, hP.two_mul_sub_one_mul_self, one_apply_eq_self]
 
 /-- The `1`-eigenspace of the Haar reflection is the space of invariant vectors. -/
@@ -156,6 +180,20 @@ theorem mem_eigenspace_haarReflection_neg_one_iff {v : E} :
       locallyConvexHaarAverageMap π hπ v = 0 := by
   rw [mem_eigenspace_iff, neg_one_smul, ContinuousLinearMap.coe_coe, haarReflection_apply,
     sub_eq_neg_self, smul_eq_zero, or_iff_right two_ne_zero]
+
+/-- The action preserves the vectors of average zero, the `-1`-eigenspace of the Haar reflection. -/
+theorem apply_mem_eigenspace_haarReflection_neg_one (g : G) {v : E}
+    (hv : v ∈ eigenspace (haarReflection π hπ : Module.End k E) (-1)) :
+    π g v ∈ eigenspace (haarReflection π hπ : Module.End k E) (-1) := by
+  rw [mem_eigenspace_haarReflection_neg_one_iff] at hv ⊢
+  rw [locallyConvexHaarAverageMap_apply_apply, hv]
+
+/-- The Haar reflection commutes with every continuous linear endomorphism commuting with the
+action. -/
+theorem haarReflection_apply_comm {C : E →L[k] E} (hC : ∀ g x, π g (C x) = C (π g x)) (v : E) :
+    haarReflection π hπ (C v) = C (haarReflection π hπ v) := by
+  simp only [haarReflection_apply, map_sub, map_smul,
+    apply_locallyConvexHaarAverageMap_apply π hπ π hπ C fun g x ↦ (hC g x).symm]
 
 section Intertwining
 
@@ -196,9 +234,9 @@ theorem bijective_restrictEigenspace_haarReflection_neg_one_iff
   · obtain ⟨x, hx⟩ := h.2 ⟨y, (mem_eigenspace_haarReflection_neg_one_iff ρ hρ).2 hy⟩
     exact ⟨x, by simpa using congr(($hx : F))⟩
   · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_
-    have hx' := (locallyConvexHaarAverageMap_apply_eq_self_iff π hπ).2
+    exact eq_zero_of_mem_invariants_of_locallyConvexHaarAverageMap_eq_zero π hπ
       (h.1 x (by simpa using congr(($hx : F))))
-    rw [← hx', (mem_eigenspace_haarReflection_neg_one_iff π hπ).1 x.property, ZeroMemClass.coe_zero]
+      ((mem_eigenspace_haarReflection_neg_one_iff π hπ).1 x.property)
   · have hy := (mem_eigenspace_haarReflection_neg_one_iff ρ hρ).1 y.property
     obtain ⟨x, hx⟩ := h.2 y hy
     exact ⟨⟨x - P x, hsub x⟩, Subtype.ext (by simp [hP, hx, hy])⟩

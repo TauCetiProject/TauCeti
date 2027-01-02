@@ -430,6 +430,20 @@ theorem aeval_cyclicComplexStructurePoly_apply_apply (hn : Odd n) (hσ : σ ^ n 
   rw [← mul_apply_eq_comp, ← sq, aeval_cyclicComplexStructurePoly_sq hn hσ,
     sub_apply, he, one_apply_eq_self, zero_sub]
 
+/-- On the vectors fixed by the cyclic reflection of `σ`, composing with the cyclic average
+`e(σ')` does not change an operator `C` intertwining `σ` and `σ'`. -/
+theorem aeval_cyclicAveragePoly_apply_of_mem {W : Type*} [TopologicalSpace W] [AddCommGroup W]
+    [Module ℝ W] [IsTopologicalAddGroup W] [ContinuousConstSMul ℝ W] {σ' : W →L[ℝ] W}
+    {C : V →L[ℝ] W} (hC : C.comp σ = σ'.comp C) {x : V}
+    (hx : x ∈ eigenspace ((aeval σ (cyclicReflectionPoly n) : V →L[ℝ] V) : Module.End ℝ V) 1) :
+    aeval σ' (cyclicAveragePoly n) (C x) = C x := by
+  rw [mem_eigenspace_iff, one_smul, ContinuousLinearMap.toLinearMap_aeval,
+    aeval_cyclicReflectionPoly_apply, sub_eq_iff_eq_add, ← two_smul ℝ x,
+    smul_right_inj two_ne_zero, ← ContinuousLinearMap.toLinearMap_aeval,
+    ContinuousLinearMap.coe_coe] at hx
+  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_aeval_eq_aeval_comp hC,
+    ContinuousLinearMap.comp_apply, hx]
+
 end ContinuousLinearMap
 
 end TauCeti

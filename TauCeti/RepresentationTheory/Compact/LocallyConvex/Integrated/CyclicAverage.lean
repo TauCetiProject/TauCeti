@@ -7,29 +7,25 @@ module
 
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import TauCeti.MeasureTheory.Group.TypeTags
+public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.HaarAverage
 public import TauCeti.RingTheory.RootsOfUnity.OddOrder
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.RepresentationTheory.Compact.Circle
 
 /-!
 # Averages over the finite subgroups of a circle
 
 Let `π` be a strongly continuous representation of the circle `ℝ ⧸ T ℤ` on a Banach space. The
-rotation by `T / n` generates the cyclic subgroup of order `n`, and the averages over these
-subgroups are the Riemann sums of the orbit map, so they converge strongly to the Haar average
-(`ContRepresentation.tendsto_aeval_cyclicAveragePoly`). On functions on a circle the average over
-the subgroup of order `n` is the projection onto the Fourier modes divisible by `n`, and the
-statement is that only the zeroth mode is divisible by every `n`.
-
-## Main definitions
-
-* `TauCeti.cyclicRotation`: the rotation by `T / n`, in multiplicative notation.
+rotation by `T / n` (`TauCeti.cyclicRotation`) generates the cyclic subgroup of order `n`, and the
+averages over these subgroups are the Riemann sums of the orbit map, so they converge strongly to
+the Haar average (`ContRepresentation.tendsto_aeval_cyclicAveragePoly`). On functions on a circle
+the average over the subgroup of order `n` is the projection onto the Fourier modes divisible by
+`n`, and the statement is that only the zeroth mode is divisible by every `n`.
 
 ## Main results
 
-* `ContRepresentation.apply_cyclicRotation_pow`: the rotation by `T / n` acts with order dividing
-  `n`.
+* `ContRepresentation.apply_cyclicRotation_pow_self`: the rotation by `T / n` acts with order
+  dividing `n`.
 * `ContRepresentation.tendsto_aeval_cyclicAveragePoly`: averages over the cyclic subgroups of the
   circle converge strongly to the Haar average.
 
@@ -46,42 +42,18 @@ noncomputable section
 open Filter MeasureTheory Polynomial TauCeti
 open scoped Topology
 
-namespace TauCeti
-
-/-- The rotation by `T / n` of the circle `ℝ ⧸ T ℤ`, in multiplicative notation: a generator of the
-cyclic subgroup of order `n`. -/
-def cyclicRotation (T : ℝ) (n : ℕ) : Multiplicative (AddCircle T) :=
-  .ofAdd ((T / n : ℝ) : AddCircle T)
-
-/-- Unfolding formula for `TauCeti.cyclicRotation`. -/
-theorem cyclicRotation_def (T : ℝ) (n : ℕ) :
-    cyclicRotation T n = .ofAdd ((T / n : ℝ) : AddCircle T) :=
-  (rfl)
-
-/-- The `k`-th power of the rotation by `T / n` is the rotation by `T * (k / n)`. -/
-theorem cyclicRotation_pow (T : ℝ) (n k : ℕ) :
-    cyclicRotation T n ^ k = .ofAdd ((T * (k / n) : ℝ) : AddCircle T) := by
-  rw [cyclicRotation, ← ofAdd_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
-    mul_div_left_comm]
-
-/-- The rotation by `T / n` has order dividing `n`. -/
-@[simp]
-theorem cyclicRotation_pow_self (T : ℝ) (n : ℕ) : cyclicRotation T n ^ n = 1 := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · rw [cyclicRotation_pow, div_self (Nat.cast_ne_zero.2 hn), mul_one, AddCircle.coe_period,
-      ofAdd_zero]
-
-end TauCeti
-
 namespace ContRepresentation
+
+/-- The rotation by `T / n` acts on a representation of the circle with order dividing `n`. -/
+@[simp]
+theorem apply_cyclicRotation_pow_self {T : ℝ} {R V : Type*} [Ring R] [AddCommGroup V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+    (π : ContRepresentation R (Multiplicative (AddCircle T)) V) (n : ℕ) :
+    π (cyclicRotation T n) ^ n = 1 := by
+  rw [← map_pow, cyclicRotation_pow_self, map_one]
 
 variable {T : ℝ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   (π : ContRepresentation ℝ (Multiplicative (AddCircle T)) V)
-
-/-- The rotation by `T / n` acts on a representation of the circle with order dividing `n`. -/
-theorem apply_cyclicRotation_pow (n : ℕ) : π (cyclicRotation T n) ^ n = 1 := by
-  rw [← map_pow, cyclicRotation_pow_self, map_one]
 
 /-- **Averages over the finite subgroups of a circle converge to the Haar average.** For a strongly
 continuous representation of the circle on a Banach space, the averages over the cyclic subgroups
