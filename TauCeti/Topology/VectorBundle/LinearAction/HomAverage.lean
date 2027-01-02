@@ -50,8 +50,9 @@ and the vector it is applied to (`TauCeti.LinearBundleAction.continuousOn_apply_
 
 Apart from `TauCeti.LinearBundleAction.continuous_averageHom`, the results do not use a model fibre
 of `E₁` or `E₂`. Where continuity matters, they are stated for bundle maps that are continuous on
-total spaces; for vector bundles this is supplied by `TauCeti.continuous_hom_bundle_iff`. So they
-also apply to bundles whose rank varies over the base.
+total spaces. For vector bundles with `E₁` of finite rank this is equivalent to continuity as a
+section of the bundle of homomorphisms (`TauCeti.continuous_hom_bundle_iff`). The results without a
+model fibre also apply to bundles whose rank varies over the base.
 
 Integrals of the moved maps are integrals of operators, and the results which evaluate them assume
 that the moved maps are integrable in the operator norm at the points considered. This holds for a
@@ -78,6 +79,8 @@ them to be complete.
   induced from the total space.
 * `TauCeti.LinearBundleAction.averageHom_apply`: if the moved maps are integrable as operators, the
   averaged map is their integral vector by vector.
+* `TauCeti.LinearBundleAction.averageHom_add`: if the moved maps of both summands are integrable as
+  operators, the average of a sum is the sum of the averages.
 * `TauCeti.LinearBundleAction.continuousOn_apply_averageHom`: over a set where the fibres of `E₂`
   are complete and the moved maps are integrable as operators, the average of a continuous bundle
   map for a finite measure on a compact group is continuous on the total space, read in a chart.
@@ -179,6 +182,18 @@ theorem averageHom_apply {s : ∀ y, E₁ y →L[𝕜] E₂ y} {y : M}
       ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))) μ) (v : E₁ y) :
     Φ₁.averageHom Φ₂ μ s y v = ∫ g, Φ₂ g y (s (g⁻¹ • y) ((Φ₁ g y).symm v)) ∂μ :=
   ContinuousLinearMap.integral_apply hint v
+
+/-- The average of a sum of two bundle maps at `y` is the sum of their averages, when the maps
+obtained by moving each of them are integrable as operators on the fibre over `y`. -/
+theorem averageHom_add {s t : ∀ y, E₁ y →L[𝕜] E₂ y} {y : M}
+    (hs : Integrable (fun g ↦ (Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
+      ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))) μ)
+    (ht : Integrable (fun g ↦ (Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
+      ((t (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))) μ) :
+    Φ₁.averageHom Φ₂ μ (fun y ↦ s y + t y) y =
+      Φ₁.averageHom Φ₂ μ s y + Φ₁.averageHom Φ₂ μ t y := by
+  simp only [averageHom_def, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add,
+    integral_add hs ht]
 
 /-- **Averaging commutes with composition by an equivariant map on the right.** Let `s : E₁ → E₂`
 and `i : E₀ → E₁` be families of continuous linear maps, with `i` equivariant at the point `y`. If

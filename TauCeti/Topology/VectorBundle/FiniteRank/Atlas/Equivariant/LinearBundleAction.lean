@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.VectorBundle.FiberCast
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Basic
 public import TauCeti.Topology.VectorBundle.LinearAction
-
-import TauCeti.Topology.VectorBundle.FiberCast
 
 /-!
 # Group actions on variable-rank bundles as linear bundle actions
@@ -28,6 +27,8 @@ averaging bundle maps over the group, then apply to bundles of variable rank.
 
 ## Main results
 
+* `TauCeti.FiniteRankAtlas.LinearAction.toLinearBundleAction_apply`: its fibre map for `g` over `y`
+  is `α.act g (g⁻¹ • y)`, with values read in the fibre over `y = g • g⁻¹ • y`.
 * `TauCeti.FiniteRankAtlas.LinearAction.toLinearBundleAction_symm_apply`: its inverse fibre map for
   `g` over `y` is `α.act g⁻¹ y`.
 * `TauCeti.FiniteRankAtlas.LinearAction.forall_apply_toLinearBundleAction_iff`: a family of maps
@@ -81,6 +82,13 @@ noncomputable def toLinearBundleAction [ContinuousInv G] (α : A.LinearAction G)
   continuous_symm' := α.continuous_act.comp (continuous_fst.inv.prodMk continuous_snd)
 
 variable [ContinuousInv G] (α : A.LinearAction G) (β : D.LinearAction G)
+
+/-- The fibre map of the linear bundle action for `g` over `y` is the action of `g` on the fibre
+over `g⁻¹ • y`, followed by the identification of the fibres over `g • g⁻¹ • y` and `y`. -/
+@[simp]
+theorem toLinearBundleAction_apply (g : G) (y : X) (w : A.Fiber (g⁻¹ • y)) :
+    α.toLinearBundleAction g y w =
+      fiberCast (R := 𝕜) (E := A.Fiber) (smul_inv_smul g y) (α.act g (g⁻¹ • y) w) := (rfl)
 
 /-- The inverse fibre map of the linear bundle action for `g` over `y` is the action of `g⁻¹`. -/
 @[simp]

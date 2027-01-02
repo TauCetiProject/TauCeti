@@ -40,6 +40,7 @@ invariant subspace is extended equivariantly from there.
 * `TauCeti.EquivariantFiniteRankAtlas.fiberMap_averageHom_of_forall` and
   `TauCeti.EquivariantFiniteRankAtlas.averageHom_hom`: averaging does not change a bundle map over
   the points where it is equivariant.
+* `TauCeti.EquivariantFiniteRankAtlas.averageHom_add`: averaging is additive.
 * `TauCeti.EquivariantFiniteRankAtlas.averageHom_hom_comp` and
   `TauCeti.EquivariantFiniteRankAtlas.averageHom_comp_hom`: averaging commutes with composition by
   equivariant bundle maps.
@@ -122,10 +123,7 @@ theorem fiberMap_averageHom_apply [MeasurableSpace G] [BorelSpace G]
   refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
   beta_reduce
   rw [FiniteRankAtlas.LinearAction.toLinearBundleAction_symm_apply,
-    FiniteRankAtlas.Hom.fiberCLM_apply]
-  exact (TotalSpace.mk_inj (F := Unit)).1 <|
-    (FiniteRankAtlas.LinearAction.mk_toLinearBundleAction_apply D.action g x _).trans
-      (mk_fiberCast (F := Unit) (R := 𝕜) (E := D.Fiber) _ _).symm
+    FiniteRankAtlas.Hom.fiberCLM_apply, FiniteRankAtlas.LinearAction.toLinearBundleAction_apply]
 
 /-- **Averaging does not change a bundle map over the points where it is equivariant.** -/
 theorem fiberMap_averageHom_of_forall {φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas} {x : X}
@@ -150,11 +148,49 @@ theorem averageHom_hom (f : A ⟶ D) : averageHom f.hom = f :=
 theorem averageHom_id : averageHom (𝟙 A.toFiniteRankAtlas) = 𝟙 A := by
   rw [← id_hom, averageHom_hom]
 
-/-- The average of the zero map is zero. This is `averageHom_hom` for the zero map, with
-`(0 : A ⟶ D).hom` in simp normal form. -/
+/-- The average of a sum of bundle maps is the sum of their averages. -/
 @[simp]
-theorem averageHom_zero : averageHom (0 : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) = 0 := by
-  rw [← zero_hom, averageHom_hom]
+theorem averageHom_add (φ ψ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) :
+    averageHom (φ + ψ) = averageHom φ + averageHom ψ := by
+  borelize G
+  refine hom_ext <| FiniteRankAtlas.hom_ext_fiberCLM fun x ↦ ?_
+  have hint (χ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) :=
+    LinearBundleAction.integrable_comp_symm A.action.toLinearBundleAction
+      D.action.toLinearBundleAction (haarProb G) χ.continuous_totalSpaceMk_fiberCLM
+      (D.isInducing_mk x)
+  rw [add_hom, FiniteRankAtlas.fiberCLM_add, fiberCLM_averageHom, fiberCLM_averageHom,
+    fiberCLM_averageHom, ← LinearBundleAction.averageHom_add _ _ _ (hint φ) (hint ψ)]
+  exact congrArg (fun s ↦ LinearBundleAction.averageHom _ _ _ s x)
+    (funext fun y ↦ FiniteRankAtlas.fiberCLM_add φ ψ y)
+
+/-- The average of the zero map is zero. -/
+@[simp]
+theorem averageHom_zero : averageHom (0 : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) = 0 :=
+  map_zero (AddMonoidHom.mk' averageHom averageHom_add)
+
+/-- The average of the negative of a bundle map is the negative of its average. -/
+@[simp]
+theorem averageHom_neg (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) :
+    averageHom (-φ) = -averageHom φ :=
+  map_neg (AddMonoidHom.mk' averageHom averageHom_add) φ
+
+/-- The average of a difference of bundle maps is the difference of their averages. -/
+@[simp]
+theorem averageHom_sub (φ ψ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) :
+    averageHom (φ - ψ) = averageHom φ - averageHom ψ :=
+  map_sub (AddMonoidHom.mk' averageHom averageHom_add) φ ψ
+
+/-- The average of a natural multiple of a bundle map is the multiple of its average. -/
+@[simp]
+theorem averageHom_nsmul (n : ℕ) (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) :
+    averageHom (n • φ) = n • averageHom φ :=
+  map_nsmul (AddMonoidHom.mk' averageHom averageHom_add) n φ
+
+/-- The average of an integer multiple of a bundle map is the multiple of its average. -/
+@[simp]
+theorem averageHom_zsmul (n : ℤ) (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) :
+    averageHom (n • φ) = n • averageHom φ :=
+  map_zsmul (AddMonoidHom.mk' averageHom averageHom_add) n φ
 
 /-- The average of a bundle map precomposed with an equivariant bundle map is the average
 precomposed with it. -/

@@ -43,9 +43,9 @@ the predicate `fun f ↦ ∀ g x, f (g • x) = g • f x`.
 * `TauCeti.EquivariantTopologicalKZero.pullbackRingEquiv`: the ring isomorphism
   `K_G(Y) ≃+* K_G(X)` induced by an equivariant homotopy equivalence of compact R₁ `G`-spaces, for
   a compact group `G`.
-* `TauCeti.EquivariantTopologicalKZero.contRepRingEquivOfHomotopicWithConst`: the ring isomorphism
-  `K_G(X) ≃+* R(G)` for a compact group `G` and an equivariantly contractible compact R₁ `G`-space
-  `X`.
+* `TauCeti.EquivariantTopologicalKZero.ringEquivContRepRingOfHomotopicWithConst`: the ring
+  isomorphism `K_G(X) ≃+* R(G)` for a compact group `G` and an equivariantly contractible compact
+  R₁ `G`-space `X`.
 
 ## Main results
 
@@ -146,6 +146,17 @@ theorem forgetRingHom_comp_pullbackRingHom (f : C(X, Y))
       (TopologicalKZero.pullbackRingHom 𝕜 f).comp (forgetRingHom 𝕜 G Y) :=
   SplitK0.ringHom_ext fun A ↦ by simp
 
+variable {𝕜} in
+/-- Forgetting the action of a class pulled back along an equivariant map gives the pullback of the
+class with its action forgotten. -/
+@[simp]
+theorem forgetRingHom_pullbackRingHom (f : C(X, Y))
+    (hf : ∀ (g : G) (x : X), f (g • x) = g • f x) (a : EquivariantTopologicalKZero 𝕜 G Y) :
+    forgetRingHom 𝕜 G X (pullbackRingHom 𝕜 f hf a) =
+      TopologicalKZero.pullback 𝕜 f (forgetRingHom 𝕜 G Y a) :=
+  (DFunLike.congr_fun (forgetRingHom_comp_pullbackRingHom 𝕜 f hf) a).trans
+    (TopologicalKZero.pullbackRingHom_apply f _)
+
 end Field
 
 section Homotopy
@@ -213,7 +224,7 @@ If, for a compact group `G`, the compact R₁ `G`-space `X` contracts through eq
 `x₀`, which is then fixed (`ContinuousMap.HomotopicWith.mem_fixedPoints`), then restriction to `x₀`
 is a ring isomorphism from `K_G(X)` onto the continuous representation ring
 `TauCeti.contRepRing 𝕜 G`. -/
-noncomputable def contRepRingEquivOfHomotopicWithConst :
+noncomputable def ringEquivContRepRingOfHomotopicWithConst :
     EquivariantTopologicalKZero 𝕜 G X ≃+* contRepRing 𝕜 G :=
   (pullbackRingEquiv 𝕜 (.const PUnit.{u + 1} x₀)
     (fun g _ ↦ by simp [MulAction.mem_fixedPoints.1 h.mem_fixedPoints g])
@@ -222,11 +233,13 @@ noncomputable def contRepRingEquivOfHomotopicWithConst :
 
 variable {𝕜}
 
-/-- The isomorphism `K_G(X) ≃+* R(G)` sends the class of a `G`-vector bundle to the class of the
-representation of `G` on its fibre over the fixed point `x₀`. -/
+/-- The isomorphism `K_G(X) ≃+* R(G)` is restriction to the fixed point `x₀` followed by the
+isomorphism `K_G(pt) ≃+* R(G)` (`TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv`). So it sends
+the class of a `G`-vector bundle to the class of the representation of `G` on its fibre over
+`x₀`. -/
 @[simp]
-theorem contRepRingEquivOfHomotopicWithConst_apply (a : EquivariantTopologicalKZero 𝕜 G X) :
-    contRepRingEquivOfHomotopicWithConst 𝕜 h a = splitK0PointEquiv 𝕜 G
+theorem ringEquivContRepRingOfHomotopicWithConst_apply (a : EquivariantTopologicalKZero 𝕜 G X) :
+    ringEquivContRepRingOfHomotopicWithConst 𝕜 h a = splitK0PointEquiv 𝕜 G
       (pullbackRingHom 𝕜 (.const PUnit.{u + 1} x₀)
         (fun g _ ↦ by simp [MulAction.mem_fixedPoints.1 h.mem_fixedPoints g]) a) :=
   (rfl)
@@ -234,8 +247,8 @@ theorem contRepRingEquivOfHomotopicWithConst_apply (a : EquivariantTopologicalKZ
 /-- The inverse isomorphism `R(G) ≃+* K_G(X)` pulls a representation, as a `G`-vector bundle over a
 point, back to `X`. -/
 @[simp]
-theorem contRepRingEquivOfHomotopicWithConst_symm_apply (r : contRepRing 𝕜 G) :
-    (contRepRingEquivOfHomotopicWithConst 𝕜 h).symm r =
+theorem ringEquivContRepRingOfHomotopicWithConst_symm_apply (r : contRepRing 𝕜 G) :
+    (ringEquivContRepRingOfHomotopicWithConst 𝕜 h).symm r =
       pullbackRingHom 𝕜 (.const X PUnit.unit) (fun _ _ ↦ rfl)
         ((splitK0PointEquiv.{u} 𝕜 G).symm r) :=
   (rfl)
