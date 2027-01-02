@@ -46,6 +46,8 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 * `TauCeti.monomialGL k n`: the monomial subgroup, with `TauCeti.mem_monomialGL_iff` and the
   entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`; in rank two,
   `TauCeti.mem_monomialGL_two_iff` says that a monomial matrix is diagonal or antidiagonal.
+* `Equiv.reindexGL_mem_monomialGL_iff`: the same criterion for a matrix with other indices that is
+  reindexed by `Fin n`.
 * `TauCeti.coe_permutationGL_mul_diagGL_apply`: the entries of a permutation matrix times a diagonal
   matrix, over any finite index type.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
@@ -163,6 +165,17 @@ theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
     refine exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero
       fun i j l hj hl ↦ σ.injective ?_
     rw [← not_ne_iff.1 (mt (hσ i j) hj), ← not_ne_iff.1 (mt (hσ i l) hl)]
+
+/-- Reindexing of an invertible matrix along a bijection `ι ≃ Fin n` gives a monomial matrix exactly
+when, for some permutation `σ` of `ι`, the `(i, j)` entry of the matrix vanishes unless
+`i = σ j`. -/
+theorem _root_.Equiv.reindexGL_mem_monomialGL_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : ι ≃ Fin n) {g : GL ι k} :
+    e.reindexGL k g ∈ monomialGL k n ↔
+      ∃ σ : Equiv.Perm ι, ∀ i j, i ≠ σ j → (g : Matrix ι ι k) i j = 0 := by
+  rw [mem_monomialGL_iff_exists_perm, e.permCongr.surjective.exists]
+  refine exists_congr fun σ ↦ (e.forall₂_congr e fun {i j} ↦ ?_).symm
+  simp
 
 /-- An invertible `2 × 2` matrix is monomial exactly when it is diagonal or antidiagonal. -/
 theorem mem_monomialGL_two_iff {g : GL (Fin 2) k} :

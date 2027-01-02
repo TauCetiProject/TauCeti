@@ -93,7 +93,7 @@ theorem heckeOp_apply_eq_smul_of_mem_center (hKo : IsOpen (K : Set G)) (hK : Has
           (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hyK), hTy,
           heckeOp_smul_right _ (isHeckeFunction _).finite_support]
     rwa [heckeOp_indicatorDoubleCoset,
-      doubleCosetOperator_apply_eq_relIndex_smul_uOperator π K hK hgo
+      doubleCosetOperator_apply_eq_relIndex_smul_uOperator π K hK
         (weightSpace_one (π.comp K.subtype) ▸ hyK), uOperator_apply,
       ← Nat.cast_smul_eq_nsmul k, N.smul_mem_iff_of_isUnit hu] at hg
   have hfN (i : ι) {y : V} (hy : y ∈ N) : f i y ∈ N := by

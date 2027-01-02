@@ -9,6 +9,8 @@ module
 public import Mathlib.RingTheory.Jacobson.Ideal
 -- `Subgroup.index_comap_of_surjective` and `Subgroup.index_ker`.
 public import Mathlib.GroupTheory.Index
+-- `Equiv.reindexGL` is reindexing of invertible matrices.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 -- `Matrix.GeneralLinearGroup.map_surjective` lifts invertible matrices modulo `I`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 -- `TauCeti.parahoricSubgroup` gives the general parahoric congruence subgroup.
@@ -22,6 +24,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -60,6 +63,9 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
 * `TauCeti.mem_upperTriangularCongruenceSubgroup_iff`,
   `TauCeti.mem_upperUnitriangularCongruenceSubgroup_iff`: membership through the entries below
   the diagonal and the diagonal congruences.
+* `OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff`,
+  `OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff`: reindexing along an
+  isomorphism of linear orders preserves `B(I)` and its images under ring homomorphisms.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularGroup`: the preimage of the
   upper-triangular group under any ring homomorphism `f` is `B(ker f)`.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularCongruenceSubgroup`: the preimage of `B(J)`
@@ -94,6 +100,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   the kernel of `GL_m(R) → GL_m(R ⧸ I)`.
 * `TauCeti.exists_eq_blockUnitriangular_mul_blockTriangular`: the factorization of the elements of
   `B(I)` along a labelling of the indices.
+* `TauCeti.mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup`: the block
+  unitriangular elements of `B(I)`, for any ranking of the indices, lie in `U(I)`.
 * `TauCeti.exists_mem_leviSubgroup_val_eq_blockDiagonalPart`: the block diagonal part of an element
   of `B(I)` lies in `B(I)`, for `I` in the Jacobson radical.
 * `TauCeti.exists_mem_leviSubgroup_mul_mul_inv_eq`: block diagonal matrices which are twisted
@@ -104,6 +112,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   units lies in `B(I)`, the diagonal entries of `g ∈ B(I)` are units when `I ≤ Ring.jacobson R`,
   and `(GeneralLinearGroup.diagonal d)⁻¹ * g ∈ U(I)` iff the diagonal of `g` is congruent to `d`
   modulo `I`.
+* `TauCeti.exists_eq_mul_diagGL_of_mem_upperTriangularCongruenceSubgroup`: every `g ∈ B(I)` is the
+  product of an element of `U(I)` and a diagonal matrix of units, for `I` in the Jacobson radical.
 
 ## References
 
@@ -158,6 +168,29 @@ theorem mem_upperTriangularCongruenceSubgroup_iff {g : GL m R} :
   simp only [← map_mem_upperTriangularGroup_iff, UpperTriangularGroup.mem_iff,
     Matrix.IsUpperTriangular, Matrix.BlockTriangular, id, GeneralLinearGroup.map_apply,
     Ideal.Quotient.eq_zero_iff_mem]
+
+/-- Reindexing along an isomorphism of linear orders preserves the upper-triangular congruence
+subgroups. -/
+@[simp 1100]
+theorem _root_.OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype n]
+    [LinearOrder n] (e : m ≃o n) {g : GL m R} :
+    e.toEquiv.reindexGL R g ∈ upperTriangularCongruenceSubgroup n I ↔
+      g ∈ upperTriangularCongruenceSubgroup m I := by
+  simp only [mem_upperTriangularCongruenceSubgroup_iff, Equiv.coe_reindexGL, submatrix_apply]
+  exact e.symm.toEquiv.forall₂_congr e.symm.toEquiv (by simp)
+
+/-- Reindexing along an isomorphism of linear orders preserves the images of the upper-triangular
+congruence subgroups under a ring homomorphism. -/
+@[simp 1100]
+theorem _root_.OrderIso.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff {n S : Type*}
+    [Fintype n] [LinearOrder n] [CommRing S] (e : m ≃o n) (f : R →+* S) {g : GL m S} :
+    e.toEquiv.reindexGL S g ∈
+        (upperTriangularCongruenceSubgroup n I).map (GeneralLinearGroup.map f) ↔
+      g ∈ (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f) := by
+  simp only [Subgroup.mem_map]
+  rw [(e.toEquiv.reindexGL R).surjective.exists]
+  simp only [OrderIso.reindexGL_mem_upperTriangularCongruenceSubgroup_iff,
+    GeneralLinearGroup.map_reindexGL, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The upper-triangular congruence subgroup modulo `I` coincides with `parahoricSubgroup` for the
 dual order `OrderDual.toDual : m → mᵒᵈ`. -/
@@ -492,6 +525,15 @@ theorem isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.ja
     rw [← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨g, hg⟩]
     exact Units.isUnit _
 
+/-- A block unitriangular matrix, for any ranking of the indices, that is upper triangular modulo
+`I` is upper unitriangular modulo `I`. -/
+theorem mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup {α : Type*}
+    [LinearOrder α] {ν : m → α} {g : GL m R} (hg : g ∈ upperTriangularCongruenceSubgroup m I)
+    (hgU : g ∈ unitriangularSubgroup ν R) : g ∈ upperUnitriangularCongruenceSubgroup m I :=
+  mem_upperUnitriangularCongruenceSubgroup_iff.2
+    ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hg, fun i ↦ by
+      simp [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup ν).1 hgU) i i le_rfl]⟩
+
 /-- If `I` lies in the Jacobson radical, then the block diagonal part of an element of the
 upper-triangular congruence subgroup modulo `I`, for any labelling `ν` of the indices, is again an
 element of this subgroup. -/
@@ -684,5 +726,20 @@ theorem inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R}
     simpa [← map_inv, Matrix.diagonal_mul, mul_sub, ← mul_assoc] using h
   · have h := Ideal.mul_mem_left I ((d i)⁻¹ : Rˣ) (hd i)
     simpa [← map_inv, Matrix.diagonal_mul, mul_sub] using h
+
+/-- If `I` lies in the Jacobson radical, then every element of the upper-triangular congruence
+subgroup modulo `I` is the product of an element of the upper-unitriangular congruence subgroup and
+an invertible diagonal matrix. -/
+theorem exists_eq_mul_diagGL_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.jacobson R)
+    {g : GL m R} (hg : g ∈ upperTriangularCongruenceSubgroup m I) :
+    ∃ u ∈ upperUnitriangularCongruenceSubgroup m I, ∃ d : m → Rˣ,
+      g = u * GeneralLinearGroup.diagonal d := by
+  -- Extract the diagonal of the inverse to put the unitriangular factor on the left.
+  have hg' := inv_mem hg
+  let d := fun i ↦ (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hI hg' i).unit
+  have hu : (GeneralLinearGroup.diagonal d)⁻¹ * g⁻¹ ∈ upperUnitriangularCongruenceSubgroup m I := by
+    refine (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg').mpr fun i ↦ ?_
+    simp [d, IsUnit.unit_spec]
+  exact ⟨_, inv_mem hu, d⁻¹, by simp⟩
 
 end TauCeti

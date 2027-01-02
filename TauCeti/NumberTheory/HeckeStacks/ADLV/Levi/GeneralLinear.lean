@@ -51,10 +51,9 @@ step `1`. -/
 private theorem mem_iwahoriFiltration_one {ν : Fin n → α} {g : GL (Fin n) R}
     (hg : g ∈ unitriangularSubgroup ν R ⊓ iwahoriFiltration n J 0) :
     g ∈ iwahoriFiltration n J 1 := by
-  rw [iwahoriFiltration_one, mem_upperUnitriangularCongruenceSubgroup_iff]
-  refine ⟨mem_upperTriangularCongruenceSubgroup_iff.1 (iwahoriFiltration_zero (J := J) ▸ hg.2),
-    fun i ↦ ?_⟩
-  simp [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup ν).1 hg.1) i i le_rfl]
+  rw [iwahoriFiltration_one]
+  exact mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup
+    (iwahoriFiltration_zero (J := J) ▸ hg.2) hg.1
 
 /-- An element of the first step of the filtration is a diagonal matrix modulo the step `1`. -/
 private theorem exists_diagonal_inv_mul_mem (hJ : J ≤ Ring.jacobson R) {x : GL (Fin n) R}

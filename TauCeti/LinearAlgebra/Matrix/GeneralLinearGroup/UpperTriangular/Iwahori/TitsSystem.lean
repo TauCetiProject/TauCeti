@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Kottwitz
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
@@ -349,8 +350,8 @@ theorem closure_map_iwahori_union_monomialGL_eq_top (n : ℕ) :
     (iwahoriOne_le_iwahori (m := Fin n)))
   obtain ⟨a, ha, d, σ, b, hb, hg⟩ :=
     exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne v.valuationSubring g.val
-  let a' : G₁[v, n] := ⟨a, v.map_iwahori_le_ker_kottwitzHom n (hle ha)⟩
-  let b' : G₁[v, n] := ⟨b, v.map_iwahori_le_ker_kottwitzHom n (hle hb)⟩
+  let a' : G₁[v, n] := ⟨a, v.map_iwahori_le_ker_kottwitzHom (Fin n) (hle ha)⟩
+  let b' : G₁[v, n] := ⟨b, v.map_iwahori_le_ker_kottwitzHom (Fin n) (hle hb)⟩
   have hm : (a'⁻¹ * g * b'⁻¹).val = GeneralLinearGroup.diagonal d * permutationGL σ := by
     simp only [Subgroup.coe_mul, Subgroup.coe_inv, a', b', hg]
     group
@@ -410,7 +411,7 @@ noncomputable def glAffineTitsSystem (hv : Function.Surjective v) (n : ℕ) :
     obtain ⟨-, s, hs⟩ := hq
     have hs := (coe_quotientMulEquivAffineWeyl_mk_eq_iff v hv).1 hs
     refine ⟨g, rfl, fun w ↦ ?_⟩
-    have hle := v.map_iwahori_le_ker_kottwitzHom (n + 1)
+    have hle := v.map_iwahori_le_ker_kottwitzHom (Fin (n + 1))
     rintro _ ⟨x, hx, y, hy, rfl⟩
     beta_reduce
     rw [Set.mem_union, Subgroup.mem_doubleCoset_subgroupOf_iff hle,

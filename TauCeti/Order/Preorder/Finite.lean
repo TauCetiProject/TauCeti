@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Order.Cover
 import Mathlib.Order.Preorder.Finite
@@ -19,7 +24,9 @@ strictly increases along `<` (`TauCeti.strictRank_lt_strictRank_of_lt`) and is s
 number of entries (`TauCeti.strictRank_lt_card`). Applied to `x = id` on a finite preorder `I`,
 every strictly increasing chain of `I` has fewer than `Fintype.card I` steps, and any map from a
 finite type into a preorder admits an injective ranking into `ℕ` strictly increasing along `<`
-(`TauCeti.exists_injective_nat_lt_of_apply_lt`).
+(`TauCeti.exists_injective_nat_lt_of_apply_lt`). Shifting multiples of the strict ranks gives an
+integer-valued function that is strictly antitone on the values of a finite tuple and whose values
+at the entries add up to zero (`TauCeti.exists_strictAntiOn_range_sum_eq_zero`).
 
 A nonzero function on a finite preorder has a maximal point of its support: an index `a` with
 `v a ≠ 0` past which `v` vanishes (`TauCeti.exists_ne_zero_forall_gt_eq_zero`).
@@ -89,6 +96,23 @@ theorem exists_injective_nat_lt_of_apply_lt {ι α : Type*} [Finite ι] [Preorde
   have hi := (e i).isLt
   simp only [g, r, finProdFinEquiv_apply_val]
   omega
+
+/-- For a finite tuple `b` in a preorder there is an integer-valued function that is strictly
+antitone on the values of `b` and whose values at the entries of `b` add up to zero. -/
+theorem exists_strictAntiOn_range_sum_eq_zero {ι α : Type*} [Fintype ι] [Preorder α] (b : ι → α) :
+    ∃ a : α → ℤ, StrictAntiOn a (Set.range b) ∧ ∑ i, a (b i) = 0 := by
+  classical
+  -- Shift the multiple `n • r` by the sum of the ranks `r`, where `r x` counts the entries of `b`
+  -- below `x` and `n` is the number of entries.
+  let r : α → ℤ := fun x ↦ #{i | b i < x}
+  refine ⟨fun x ↦ ∑ i, r (b i) - Fintype.card ι * r x, ?_, ?_⟩
+  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
+    have h := strictRank_lt_strictRank_of_lt hij
+    rw [strictRank_def, strictRank_def] at h
+    have : Nonempty ι := ⟨i⟩
+    exact sub_lt_sub_left (mul_lt_mul_of_pos_left (Nat.cast_lt.2 h)
+      (Nat.cast_pos.2 Fintype.card_pos)) _
+  · simp [Finset.sum_sub_distrib, Finset.mul_sum]
 
 /-- A nonzero function on a finite preorder has a maximal point of its support: some `a` with
 `v a ≠ 0` and `v b = 0` for every `b > a`. -/

@@ -26,6 +26,8 @@ double cosets satisfy the Tits multiplication and nondegeneracy axioms.
 * `TauCeti.TitsSystem.simple`: the simple reflections in the Weyl group.
 * `TauCeti.TitsSystem.simple_mul_simple_self`, `TauCeti.TitsSystem.inv_simple` and
   `TauCeti.TitsSystem.simple_ne_one`: the simple reflections are nontrivial involutions.
+* `TauCeti.TitsSystem.trivial`: the Tits system with `B = N = G` and no simple reflections, which
+  exists in every group.
 
 ## References
 
@@ -134,6 +136,40 @@ theorem simple_ne_one {s : T.WeylGroup} (hs : s ∈ T.simple) : s ≠ 1 := by
   have hrB : (r : G) ∈ T.subgroupB :=
     (T.mem_intersection r).mp ((QuotientGroup.eq_one_iff r).mp hr)
   exact hb (mul_mem (mul_mem hrB b.property) (inv_mem hrB))
+
+/-! ### The trivial Tits system -/
+
+section Trivial
+
+variable (G)
+
+/-- The trivial Tits system of a group: `B` and `N` are the whole group, and there are no simple
+reflections. -/
+protected def trivial : TitsSystem G where
+  subgroupB := ⊤
+  subgroupN := ⊤
+  closure_subgroupB_union_subgroupN := by simp
+  intersection_normal := inferInstance
+  simple := ∅
+  closure_simple := (Subgroup.eq_top_iff' _).2 <| QuotientGroup.mk_surjective.forall.2 fun x ↦
+    (QuotientGroup.eq_one_iff x).2 (Subgroup.mem_top _) ▸ one_mem _
+  exists_simpleRep_mul_self_mem := fun _ h ↦ h.elim
+  mul_doubleCoset_subset := fun _ h ↦ h.elim
+  exists_conj_not_mem := fun _ h ↦ h.elim
+
+@[simp]
+theorem trivial_subgroupB : (TitsSystem.trivial G).subgroupB = ⊤ :=
+  (rfl)
+
+@[simp]
+theorem trivial_subgroupN : (TitsSystem.trivial G).subgroupN = ⊤ :=
+  (rfl)
+
+@[simp]
+theorem trivial_simple : (TitsSystem.trivial G).simple = ∅ :=
+  (rfl)
+
+end Trivial
 
 end TitsSystem
 

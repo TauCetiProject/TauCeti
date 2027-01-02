@@ -39,6 +39,10 @@ assumption on cosets.
 * `Representation.doubleCosetOperator_comp_apply`:
   `doubleCosetOperator (ρ.comp φ) (K.comap φ) g' v = ρ.doubleCosetOperator K (φ g') v`
   unconditionally for `K ≤ φ.range`.
+* `Representation.conjRingEquiv_invariantsDoubleCosetOperator_comp`: the same as an equality of
+  operators on the invariants.
+* `Representation.isUnit_invariantsDoubleCosetOperator_comp_iff`: one of these two operators is
+  invertible on the invariants if and only if the other is.
 
 ## Attribution
 
@@ -146,5 +150,33 @@ theorem doubleCosetOperator_comp_apply {v : W} (φ : G' →* G) (hφ : K ≤ φ.
       (((e q').out : G) * φ g') *
         ((φ g')⁻¹ * ((e q').out : G)⁻¹ * φ q'.out * φ g') := by simp [mul_assoc]
   rw [MonoidHom.comp_apply, hmul, map_mul, mul_apply_eq_comp, hvK _ hmem]
+
+section Invariants
+
+variable {A G G' W : Type*} [CommRing A] [Group G] [Group G'] [AddCommGroup W] [Module A W]
+  {ρ : Representation A G W} {K : Subgroup G}
+
+/-- **Double coset operators on the invariants and pullback.** For `φ : G' →* G` with
+`K ≤ φ.range`, the equality of the invariants of `K.comap φ` in the pullback of `ρ` along `φ` with
+`W^K` carries the operator `[(K.comap φ) g' (K.comap φ)]` to `[K (φ g') K]`. -/
+theorem conjRingEquiv_invariantsDoubleCosetOperator_comp (φ : G' →* G) (hφ : K ≤ φ.range)
+    (g' : G') :
+    (LinearEquiv.ofEq _ _ (invariants_comp_comap_subtype ρ φ hφ)).conjRingEquiv
+        (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') =
+      ρ.invariantsDoubleCosetOperator K (φ g') := by
+  ext v
+  have hv : (v : W) ∈ weightSpace (ρ.comp K.subtype) 1 := by
+    simpa only [weightSpace_one] using v.property
+  simpa [LinearEquiv.conj_apply] using doubleCosetOperator_comp_apply φ hφ g' hv
+
+/-- **Invertibility of double coset operators and pullback.** For `φ : G' →* G` with `K ≤ φ.range`,
+the operator `[(K.comap φ) g' (K.comap φ)]` of the pullback of `ρ` along `φ` is invertible on the
+invariants of `K.comap φ` if and only if `[K (φ g') K]` is invertible on `W^K`. -/
+theorem isUnit_invariantsDoubleCosetOperator_comp_iff (φ : G' →* G) (hφ : K ≤ φ.range) (g' : G') :
+    IsUnit (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') ↔
+      IsUnit (ρ.invariantsDoubleCosetOperator K (φ g')) := by
+  rw [← conjRingEquiv_invariantsDoubleCosetOperator_comp φ hφ, isUnit_map_iff]
+
+end Invariants
 
 end Representation

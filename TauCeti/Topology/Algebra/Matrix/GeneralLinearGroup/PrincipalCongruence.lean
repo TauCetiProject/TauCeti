@@ -36,8 +36,14 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
   strictly antitone cocharacter contracts block unitriangular matrices.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
-* `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: a strictly positive element in
-  the centre of the Levi subgroup, for every ranking of the indices.
+* `TauCeti.isStrictlyPositive_blockCocharacter_of_map_ker_le_of_le_map_ker`: these cocharacters are
+  also strictly positive for the subgroups between the levels `r + d` and `r`, such as the Iwahori
+  subgroup for `r = 0` and `d = 1`, if the exponents drop by at least `d` between different blocks.
+* `TauCeti.exists_mem_center_leviSubgroup_det_eq_one_forall_isStrictlyPositive`: an element of
+  determinant `1` in the centre of the Levi subgroup, for every ranking of the indices and every
+  `d`, that is strictly positive for all these subgroups.
+* `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: the case of the principal
+  congruence subgroups.
 
 ## References
 
@@ -149,29 +155,87 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
     rw [blockCocharacter_nsmul] at h
     exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hle) h
 
+/-- **Strictly positive elements between two levels.** Let `K` be a subgroup of `GL_m(F)` between
+the principal congruence subgroups of levels `𝓂[F] ^ (r + d)` and `𝓂[F] ^ r`. For `r = 0` and
+`d = 1` this applies to the Iwahori and the pro-`p` Iwahori subgroups. Let `ϖ ≠ 0` lie in the
+maximal ideal, for instance a uniformizer, and let `a` be strictly antitone on the values of `b` and
+drop by at least `d` between two different values. Then the block-central cocharacter `ν_a(ϖ)` is
+strictly positive for `K`. -/
+theorem isStrictlyPositive_blockCocharacter_of_map_ker_le_of_le_map_ker {b : I → β} {π : 𝒪[F]}
+    (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
+    (ha : StrictAntiOn a (Set.range b)) {d : ℕ}
+    (hd : ∀ ⦃i j⦄, b i < b j → (d : ℤ) ≤ a (b i) - a (b j)) {r : ℕ} {K : Subgroup (GL I F)}
+    (h₁ : (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ (r + d)))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) ≤ K)
+    (h₀ : K ≤ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :
+    K.IsStrictlyPositive (unitriangularSubgroup b F) (unitriangularSubgroup (toDual ∘ b) F)
+      (leviSubgroup b F).subtype
+        ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ := by
+  have hs₀ := isStrictlyPositive_blockCocharacter hπ hϖ ha r
+  have hs₁ := isStrictlyPositive_blockCocharacter hπ hϖ ha (r + d)
+  -- Conjugation by the cocharacter raises the level from `r` to `r + d`.
+  have hϖ' : algebraMap 𝒪[F] F π = ϖ := (Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ
+  have hπ₁ : Ideal.span {π ^ d} * 𝓂[F] ^ r ≤ 𝓂[F] ^ (r + d) := by
+    rw [add_comm, pow_add]
+    exact Ideal.mul_mono_left ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.pow_mem_pow hπ d))
+  refine ⟨Subgroup.mem_positiveSubmonoid_iff.2 ⟨fun u hu ↦ ⟨h₁ ?_, ?_⟩, fun u hu ↦ ⟨h₁ ?_, ?_⟩⟩,
+    fun u hu ↦ ?_, fun U hU ↦ ?_⟩
+  · exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hπ₁) <|
+      blockCocharacter_mul_mul_inv_mem_map_ker hϖ' hd hu.2 (h₀ hu.1)
+  · exact ((Subgroup.mem_positiveSubmonoid_iff.1 hs₀.mem_positiveSubmonoid).1 u
+      ⟨h₀ hu.1, hu.2⟩).2
+  · exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hπ₁) <|
+      inv_blockCocharacter_mul_mul_mem_map_ker hϖ' hd hu.2 (h₀ hu.1)
+  · exact ((Subgroup.mem_positiveSubmonoid_iff.1 hs₀.mem_positiveSubmonoid).2 u
+      ⟨h₀ hu.1, hu.2⟩).2
+  · exact (hs₁.exists_pow_mul_mul_inv_mem u hu).imp fun _ h ↦ ⟨h₁ h.1, h.2⟩
+  · exact (hs₀.exists_inv_pow_mul_mul_mem U hU).imp fun _ h n hn ↦ h n ⟨h₀ hn.1, hn.2⟩
+
 variable (F) in
-/-- **Strictly positive central elements.** For every ranking `b` of the indices, the centre of the
-block diagonal Levi subgroup of `GL_m(F)` contains an element that is strictly positive for all the
-principal congruence subgroups. -/
+/-- **Strictly positive central elements.** For every ranking `b` of the indices and every `d`, the
+centre of the block diagonal Levi subgroup of `GL_m(F)` contains an element of determinant `1` that
+is strictly positive for every subgroup `K` between the principal congruence subgroups of levels
+`𝓂[F] ^ (r + d)` and `𝓂[F] ^ r`, for any `r`. -/
+theorem exists_mem_center_leviSubgroup_det_eq_one_forall_isStrictlyPositive (b : I → β) (d : ℕ) :
+    ∃ a ∈ Subgroup.center (leviSubgroup b F), GeneralLinearGroup.det (a : GL I F) = 1 ∧
+      ∀ (r : ℕ) (K : Subgroup (GL I F)),
+        (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ (r + d)))).ker.map
+          (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) ≤ K →
+        K ≤ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+          (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) →
+        K.IsStrictlyPositive (unitriangularSubgroup b F) (unitriangularSubgroup (toDual ∘ b) F)
+          (leviSubgroup b F).subtype a := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
+  obtain ⟨a, ha, hsum⟩ := exists_strictAntiOn_range_sum_eq_zero b
+  let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
+  -- A positive multiple of `a` that drops by at least `d` between two different values of `b`.
+  have hdrop ⦃i j : I⦄ (hij : b i < b j) :
+      ((d + 1 : ℕ) : ℤ) ≤ ((d + 1) • a) (b i) - ((d + 1) • a) (b j) :=
+    ha.natCast_le_nsmul_sub_nsmul (d + 1) ⟨i, rfl⟩ ⟨j, rfl⟩ hij
+  exact ⟨_, blockCocharacter_mem_center_leviSubgroup ϖ ((d + 1) • a),
+    by simp [det_blockCocharacter, ← Finset.mul_sum, hsum], fun _ _ ↦
+      isStrictlyPositive_blockCocharacter_of_map_ker_le_of_le_map_ker
+        ((IsLocalRing.mem_maximalIdeal _).2 hπ.not_isUnit) rfl
+        (by
+          rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
+          have := hdrop hij
+          lia)
+        fun i j hij ↦ by
+          have := hdrop hij
+          lia⟩
+
+variable (F) in
+/-- **Strictly positive central elements for the principal congruence subgroups.** For every ranking
+`b` of the indices, the centre of the block diagonal Levi subgroup of `GL_m(F)` contains an element
+that is strictly positive for all the principal congruence subgroups. -/
 theorem exists_mem_center_leviSubgroup_forall_isStrictlyPositive (b : I → β) :
     ∃ a ∈ Subgroup.center (leviSubgroup b F), ∀ r : ℕ,
       ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).IsStrictlyPositive (unitriangularSubgroup b F)
-          (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype a := by
-  classical
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
-  let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
-  -- The exponent of a block is minus the number of indices in the preceding blocks.
-  let a : β → ℤ := fun x ↦ -((Finset.univ.filter fun i ↦ b i < x).card : ℤ)
-  have ha : StrictAntiOn a (Set.range b) := by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    have h := strictRank_lt_strictRank_of_lt hij
-    rw [strictRank_def, strictRank_def] at h
-    exact neg_lt_neg (Nat.cast_lt.2 h)
-  exact ⟨⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩,
-    Subgroup.mem_center_iff.2 fun g ↦
-      Subtype.ext (commute_blockCocharacter g.property ϖ a).eq.symm,
-    isStrictlyPositive_blockCocharacter ((IsLocalRing.mem_maximalIdeal _).2 hπ.not_isUnit) rfl ha⟩
+          (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype a :=
+  let ⟨a, haM, _, ha⟩ := exists_mem_center_leviSubgroup_det_eq_one_forall_isStrictlyPositive F b 0
+  ⟨a, haM, fun r ↦ ha r _ le_rfl le_rfl⟩
 
 end DiscretelyValued
 

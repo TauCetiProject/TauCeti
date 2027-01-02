@@ -71,7 +71,8 @@ submonoid; see the examples file for `diag(1, ϖ)`.
 * `TauCeti.blockCocharacter_add`, `TauCeti.blockCocharacter_neg`: evaluation at `ϖ` sends sums of
   cocharacters to products.
 * `TauCeti.det_blockCocharacter`: the determinant of `ν_a(ϖ)` is `ϖ ^ ∑ i, a (b i)`.
-* `TauCeti.commute_blockCocharacter`: block-central cocharacters commute with the Levi subgroup.
+* `TauCeti.commute_blockCocharacter`, `TauCeti.blockCocharacter_mem_center_leviSubgroup`:
+  block-central cocharacters commute with the Levi subgroup, so they take values in its centre.
 * `TauCeti.blockDiagonal'GL_mem_leviSubgroup`: the block-diagonal embedding of `∏ᵢ GL (κ i) L` takes
   its values in the Levi subgroup.
 * `TauCeti.coe_blockDiagonal'GL_mul_blockCocharacter`: multiplication by `ν_a(ϖ)` multiplies the
@@ -223,6 +224,12 @@ theorem commute_blockCocharacter {g : GL I L} (hg : g ∈ leviSubgroup b L) (ϖ 
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_blockCocharacter]
   exact commute_diagonal_of_apply_eq_zero (fun i j h ↦ hg i j fun e ↦ h (by rw [e])) |>.eq
+
+/-- The values of the block-central cocharacters are central in the block diagonal Levi subgroup. -/
+theorem blockCocharacter_mem_center_leviSubgroup (ϖ : Lˣ) (a : β → ℤ) :
+    (⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ : leviSubgroup b L) ∈
+      Subgroup.center (leviSubgroup b L) :=
+  Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext (commute_blockCocharacter g.property ϖ a).eq.symm
 
 section Unitriangular
 

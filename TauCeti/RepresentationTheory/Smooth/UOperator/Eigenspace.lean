@@ -170,8 +170,7 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
     Subgroup.subgroupOf_isOpen P _ (TauCeti.isOpen_map_iwahoriOne (K := K) (m := m))
   have : CompactSpace I₁ := Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hle hopen
   have hI₁ : TauCeti.HasUnitProOrder A I₁ := hP.of_le_of_isOpen_subgroupOf hle hopen
-  exact apply_doubleCosetOperator_of_forall_exists_conj_mem ρ I₁ hI₁ hle hP
-    (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hyI₁ hyP
+  exact apply_doubleCosetOperator_of_forall_exists_conj_mem ρ I₁ hI₁ hle hP hyI₁ hyP
     (fun _ hg ↦ exists_mem_iwahoriOne_conj_diagGL_mulSingle_bot_mem_parahoricSubgroup hϖ χ hg) hk
 
 end Representation

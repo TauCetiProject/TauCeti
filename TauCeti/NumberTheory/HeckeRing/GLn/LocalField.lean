@@ -11,14 +11,17 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Iwahori
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -34,7 +37,9 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
 
 The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is open, and compact modulo `Z`. The
 Iwahori subgroup of `GL_n(F)`, the matrices in `GL_n(𝒪[F])` that are upper triangular modulo the
-maximal ideal, is open and compact as well.
+maximal ideal, is open and compact as well. So is the pro-`p` Iwahori subgroup, of the matrices that
+are upper unitriangular modulo the maximal ideal. Its pro-order is invertible in every semiring in
+which the order of the residue field is a unit.
 
 ## Main results
 
@@ -52,6 +57,10 @@ maximal ideal, is open and compact as well.
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
+* `HeckeRing.GLn.isOpen_map_iwahoriOne_integer`,
+  `HeckeRing.GLn.compactSpace_map_iwahoriOne_integer`: so is the pro-`p` Iwahori subgroup.
+* `HeckeRing.GLn.hasUnitProOrder_map_iwahoriOne_integer`: the pro-`p` Iwahori subgroup has
+  invertible pro-order in `A` if the order of the residue field is a unit of `A`.
 * `TauCeti.HasUnitProOrder.map_iwahori_integer`,
   `TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField`: if `GL_n(𝒪[F])` has invertible pro-order
   in `A`, then so does the Iwahori subgroup, and the order of `GL_n` of the residue field is a unit
@@ -179,6 +188,37 @@ theorem _root_.TauCeti.HasUnitProOrder.map_iwahori_integer {A : Type*} [Semiring
     HasUnitProOrder A ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
   hA.of_le_of_isOpen_subgroupOf (Subgroup.map_le_range _ _)
     ((isOpen_map_iwahori_integer F m).preimage continuous_subtypeVal)
+
+/-- The pro-`p` Iwahori subgroup of `GL_m(F)` is open for a nonarchimedean local field `F`. -/
+theorem isOpen_map_iwahoriOne_integer :
+    IsOpen ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
+      Set (GL m F)) := by
+  -- See `HeckeRing.GLn.isOpen_map_iwahori_integer` for the uniform structure.
+  let := IsTopologicalAddGroup.rightUniformSpace F
+  have := isUniformAddGroup_of_addCommGroup (G := F)
+  exact isOpen_map_iwahoriOne (K := F) (m := m)
+
+/-- The pro-`p` Iwahori subgroup of `GL_m(F)` is a compact space for a nonarchimedean local field
+`F`. -/
+instance compactSpace_map_iwahoriOne_integer :
+    CompactSpace ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
+  isCompact_iff_compactSpace.1 <| (isCompact_map_iwahori_integer F m).of_isClosed_subset
+    (Subgroup.isClosed_of_isOpen _ (isOpen_map_iwahoriOne_integer F m))
+    (Subgroup.map_mono iwahoriOne_le_iwahori)
+
+/-- If the order of the residue field of `F` is a unit of `A`, then the pro-`p` Iwahori subgroup of
+`GL_m(F)` has invertible pro-order in `A`. -/
+theorem hasUnitProOrder_map_iwahoriOne_integer {A : Type*} [Semiring A]
+    (hq : IsUnit (Nat.card 𝓀[F] : A)) :
+    HasUnitProOrder A ((iwahoriOne m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) := by
+  have : Fact (ringChar 𝓀[F]).Prime := ⟨CharP.prime_ringChar 𝓀[F]⟩
+  have hp := isProP_iwahoriOne (m := m) (isAdic_maximalIdeal F) (ringChar 𝓀[F])
+  -- The residue characteristic divides the order of the residue field, so it is a unit in `A`.
+  refine (hp.of_surjective (MonoidHom.subgroupMap _ _) ?_
+    (MonoidHom.subgroupMap_surjective _ _)).hasUnitProOrder
+      (hq.natCast_of_dvd (ringChar_dvd_natCard _))
+  exact (((Continuous.generalLinearGroup_map continuous_subtypeVal).comp
+    continuous_subtypeVal).subtype_mk _)
 
 end Iwahori
 

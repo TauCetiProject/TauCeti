@@ -140,8 +140,8 @@ theorem uOperator_mem_span_of_doubleCosetOperator_mem_span {x : V}
     (hopen : IsOpen (((ConjAct.toConjAct g • C).subgroupOf C : Subgroup C) : Set C))
     (hT : ρ.doubleCosetOperator C g x ∈ Submodule.span A {x}) :
     ρ.uOperator C hC g x ∈ Submodule.span A {x} := by
-  have hrel := ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator C hC hopen hxC
-  rw [hrel, ← Nat.cast_smul_eq_nsmul A] at hT
+  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator C hC hxC,
+    ← Nat.cast_smul_eq_nsmul A] at hT
   exact (Submodule.smul_mem_iff_of_isUnit _ (hC.isUnit_index hopen)).mp hT
 
 end CommRing
