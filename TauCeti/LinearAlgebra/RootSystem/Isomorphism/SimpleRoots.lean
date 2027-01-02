@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Pairing
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
@@ -37,6 +39,8 @@ base are recovered from the additive monoid they generate, as its indecomposable
 * `RootPairing.Base.weightEquiv_equivOfSimple`: it acts on weights by the given map, and
   `RootPairing.Base.eq_equivOfSimple_iff`: it is the only isomorphism that does.
 * `RootPairing.Base.map_equivOfSimple`: it carries the first base to the second.
+* `RootPairing.Base.equiv_ext`: an isomorphism out of a semisimple root datum is determined by its
+  values on the simple roots.
 
 ## References
 
@@ -48,12 +52,29 @@ public section
 
 namespace RootPairing.Base
 
-variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [CharZero R]
+variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} (b : P.Base) (c : Q.Base)
 
-variable [IsDomain R] [Finite ι] [Finite ι₂] (f : M ≃ₗ[R] M₂) (e : b.support ≃ c.support)
+/-- **An isomorphism out of a semisimple root datum is determined by its values on the simple
+roots.** If no nonzero weight is killed by every coroot, two isomorphisms which agree on the
+indices of the simple roots are equal. -/
+theorem equiv_ext (hP : P.corootKer = ⊥) {g g' : P.Equiv Q}
+    (h : ∀ i ∈ b.support, g.indexEquiv i = g'.indexEquiv i) : g = g' := by
+  refine Equiv.weightEquiv_injective (LinearEquiv.ext fun x ↦ ?_)
+  obtain ⟨y, hy⟩ := g.weightEquiv.surjective (g'.weightEquiv x)
+  suffices y - x ∈ P.corootKer by
+    rw [hP, Submodule.mem_bot, sub_eq_zero] at this
+    rw [← hy, this]
+  refine mem_corootKer.mpr (P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ ?_)
+  have h₁ := g.toHom.coroot'_weightMap i y
+  have h₂ := g'.toHom.coroot'_weightMap i x
+  rw [← Equiv.weightEquiv_apply] at h₁ h₂
+  rw [map_sub, ← h₁, ← h₂, hy, h i hi, sub_self]
+
+variable [CharZero R] [IsDomain R] [Finite ι] [Finite ι₂] (f : M ≃ₗ[R] M₂)
+  (e : b.support ≃ c.support)
   (hroot : ∀ i : b.support, f (P.root i) = Q.root (e i))
   (hcoroot : ∀ (i : b.support) (x : M), Q.coroot' (e i) (f x) = P.coroot' i x)
 

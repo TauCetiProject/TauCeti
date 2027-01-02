@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Root systems whose automorphisms are all Weyl
@@ -48,16 +51,12 @@ namespace TauCeti
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N}
 
-/-- **An automorphism of a root system fixing every simple root of a base is the identity.** The
-simple roots span the root span, which is everything for a root system. -/
+/-- **An automorphism of a root system fixing every simple root of a base is the identity.** This is
+the case of `RootPairing.Base.equiv_ext` in which one of the isomorphisms is the identity. -/
 theorem _root_.RootPairing.Base.eq_one_of_forall_indexEquiv_eq [P.IsRootSystem] (b : P.Base)
-    {u : P.Aut} (hu : ∀ i ∈ b.support, u.indexEquiv i = i) : u = 1 := by
-  apply RootPairing.Equiv.weightHom_injective P
-  apply LinearEquiv.toLinearMap_injective
-  refine LinearMap.ext_on (s := P.root '' b.support) ?_ ?_
-  · rw [b.span_root_support, RootPairing.rootSpan, RootPairing.IsRootSystem.span_root_eq_top]
-  · rintro _ ⟨i, hi, rfl⟩
-    simp [RootPairing.Hom.root_weightMap_apply, hu i hi]
+    {u : P.Aut} (hu : ∀ i ∈ b.support, u.indexEquiv i = i) : u = 1 :=
+  b.equiv_ext (P.corootKer_eq_bot_of_corootSpan_eq_top RootPairing.IsRootSystem.span_coroot_eq_top)
+    fun i hi ↦ by simp [hu i hi]
 
 /-- A root index is simple for the transported base `b.map e` exactly when its preimage under `e`
 is simple for `b`. -/
@@ -74,9 +73,8 @@ theorem _root_.RootPairing.Base.subtypePerm_mem_matrixSymmetryGroup [P.IsCrystal
     (b : P.Base) (u : P.Aut) (hu : ∀ i, u.indexEquiv i ∈ b.support ↔ i ∈ b.support) :
     Equiv.Perm.subtypePerm u.indexEquiv hu ∈ matrixSymmetryGroup b.cartanMatrix := by
   refine mem_matrixSymmetryGroup_iff.mpr (Matrix.ext fun i j ↦ ?_)
-  simp only [Matrix.submatrix_apply, Equiv.Perm.subtypePerm_apply, RootPairing.Base.cartanMatrix,
-    RootPairing.Base.cartanMatrixIn_def]
-  exact u.toHom.pairingIn_indexEquiv ℤ i j
+  rw [Matrix.submatrix_apply]
+  exact b.cartanMatrixIn_apply_eq_of_indexEquiv_eq ℤ b u.toHom (fun i ↦ by simp) i j
 
 variable [Finite ι] [IsDomain R] [CharZero R] [P.IsCrystallographic] [P.IsReduced]
 
