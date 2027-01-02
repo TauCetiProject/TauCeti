@@ -43,6 +43,8 @@ nor its integral needs to be finite or measurable.
 * `TauCeti.DualFeasible.kantorovichDualValue_le_lintegral` — weak duality against one coupling;
 * `TauCeti.DualFeasible.kantorovichDualValue_le_transportCost` — weak duality against the primal
   infimum;
+* `TauCeti.kantorovichDualValue_mono_ae` — the dual value is monotone in integrable potentials
+  ordered almost everywhere;
 * `TauCeti.DualFeasible.add_const_sub_const` and
   `TauCeti.kantorovichDualValue_add_const_sub_const` — feasibility and value are unchanged by
   the usual opposite additive shifts when the marginals have equal finite mass;
@@ -148,6 +150,16 @@ theorem kantorovichDualValue_def (μ : Measure X) (ν : Measure Y) (φ : X → �
 theorem kantorovichDualValue_zero :
     kantorovichDualValue μ ν (fun _ ↦ 0) (fun _ ↦ 0) = 0 := by
   simp [kantorovichDualValue_def]
+
+/-- The dual value is monotone: if `φ ≤ φ'` holds `μ`-almost everywhere and `ψ ≤ ψ'` holds
+`ν`-almost everywhere, all four integrable, then the value of `(φ, ψ)` is at most that of
+`(φ', ψ')`. -/
+theorem kantorovichDualValue_mono_ae {φ' : X → ℝ} {ψ' : Y → ℝ}
+    (hφ : Integrable φ μ) (hψ : Integrable ψ ν) (hφ' : Integrable φ' μ) (hψ' : Integrable ψ' ν)
+    (hφle : φ ≤ᵐ[μ] φ') (hψle : ψ ≤ᵐ[ν] ψ') :
+    kantorovichDualValue μ ν φ ψ ≤ kantorovichDualValue μ ν φ' ψ' := by
+  rw [kantorovichDualValue_def, kantorovichDualValue_def]
+  exact add_le_add (integral_mono_ae hφ hφ' hφle) (integral_mono_ae hψ hψ' hψle)
 
 /-- Adding integrable marginal terms to the potentials adds their dual value. -/
 theorem kantorovichDualValue_add {a : X → ℝ} {b : Y → ℝ}

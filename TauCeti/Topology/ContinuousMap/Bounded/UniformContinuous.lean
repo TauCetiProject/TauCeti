@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Data.Real.Supremum
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Bounded uniformly continuous functions
@@ -17,6 +19,10 @@ continuous functions consisting of uniformly continuous functions. Its norm is t
 supremum norm, and its carrier is a Banach space whenever the target is complete. This is the
 natural space for initial data whose diffusion evolution attains its trace in supremum norm;
 bounded continuity alone does not imply uniform attainment on a noncompact domain.
+
+`UniformEquicontinuous.exists_boundedContinuousFunction_eq_iInf_sub` bundles the infimum
+`y ↦ ⨅ x, (c (x, y) - φ x)` as a bounded continuous function that is uniformly continuous, when the
+sections `c (x, ·)` are uniformly equicontinuous with uniformly bounded oscillation.
 -/
 
 public section
@@ -52,3 +58,19 @@ theorem mem_uniformContinuousSubmodule (f : X →ᵇ F) :
   (Iff.rfl)
 
 end BoundedContinuousFunction
+
+open scoped BoundedContinuousFunction in
+/-- Let the sections `c (x, ·)` of a real function `c` on a product be uniformly equicontinuous and
+each oscillate by at most `C`. Then for every real function `φ`, continuous or not, the infimum
+`y ↦ ⨅ x, (c (x, y) - φ x)` is a bounded continuous function, and it is uniformly continuous.
+
+The infima are taken in `ℝ`, where an empty or unbounded infimum takes the junk value `0`. -/
+theorem UniformEquicontinuous.exists_boundedContinuousFunction_eq_iInf_sub {X Y : Type*}
+    [UniformSpace Y] {c : X × Y → ℝ} (hc : UniformEquicontinuous fun x y ↦ c (x, y)) {C : ℝ}
+    (hC : ∀ x y y', |c (x, y) - c (x, y')| ≤ C) (φ : X → ℝ) :
+    ∃ g : Y →ᵇ ℝ, UniformContinuous g ∧ ∀ y, g y = ⨅ x, (c (x, y) - φ x) := by
+  have hg : UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) := hc.uniformContinuous_iInf_sub
+  refine ⟨.mkOfBound ⟨_, hg.continuous⟩ |C| fun y y' ↦ ?_, hg, fun _ ↦ rfl⟩
+  rw [ContinuousMap.coe_mk, Real.dist_eq]
+  exact Real.abs_iInf_sub_iInf_le_of_abs_le (abs_nonneg C) fun x ↦ by
+    simpa only [sub_sub_sub_cancel_right] using (hC x y y').trans (le_abs_self C)

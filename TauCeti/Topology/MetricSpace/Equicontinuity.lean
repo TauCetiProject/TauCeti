@@ -12,7 +12,9 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Data.Real.Supremum
 import TauCeti.Topology.UniformSpace.Equicontinuity
+import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
 /-!
 # Equicontinuity from slice distance bounds, and uniform attainment from rate bounds
@@ -27,6 +29,9 @@ transforms of `g`) is equicontinuous on `X`.
 Separately, uniform equicontinuity of a family `(g_k)` turns a bound `F k p ≤ C (η + s(p) L)`,
 valid whenever `g_k` moves by at most `η` over distances at most `√(s p)`, into the uniform
 smallness `F k p < ε` for all `k` once `s p` is small enough.
+
+The infimum `y ↦ ⨅ x, (c (x, y) - φ x)` of a real function `c` on a product, minus a function of the
+other variable, is uniformly continuous when the sections `c (x, ·)` are uniformly equicontinuous.
 
 Finally, the iterates of a `1`-Lipschitz map are
 `1`-Lipschitz, so they form a uniformly equicontinuous family, maps that are Hölder on a set with
@@ -45,6 +50,9 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
   off a common compact set is uniformly equicontinuous over a compact set of parameters.
 * `UniformEquicontinuous.exists_forall_lt_of_le_mul_add_mul`: a bound of the form
   `C (η + s L)` over a uniformly equicontinuous family gives uniform attainment as `s → 0`.
+* `UniformEquicontinuous.uniformContinuous_iInf_sub`: if the sections `c (x, ·)` are uniformly
+  equicontinuous, then `y ↦ ⨅ x, (c (x, y) - φ x)` is uniformly continuous for every `φ`;
+  `UniformContinuous.iInf_sub` is the case of a uniformly continuous `c`.
 * `LipschitzWith.uniformEquicontinuous_iterate`: the iterates of a `1`-Lipschitz map are uniformly
   equicontinuous.
 * `HolderOnWith.uniformEquicontinuousOn`: maps sharing a Hölder constant and a positive exponent on
@@ -181,7 +189,28 @@ theorem exists_forall_lt_of_le_mul_add_mul {κ X P : Type*} [PseudoMetricSpace X
     _ = C * η + C * (s p * L) := by ring
     _ < ε := by linarith
 
+/-- If the sections `c (x, ·)` of a real function `c` on a product are uniformly equicontinuous,
+then `y ↦ ⨅ x, (c (x, y) - φ x)` is uniformly continuous for every `φ`.
+
+The infima are taken in `ℝ`, where an unbounded infimum takes the junk value `0`. The infima at two
+points where the sections are uniformly close are both bounded or both unbounded. -/
+theorem uniformContinuous_iInf_sub {X Y : Type*} [UniformSpace Y] {c : X × Y → ℝ} {φ : X → ℝ}
+    (hc : UniformEquicontinuous fun x y ↦ c (x, y)) :
+    UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
+  refine Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_
+  filter_upwards [hc _ (Metric.dist_mem_uniformity (half_pos hε))] with p hp
+  rw [Real.dist_eq]
+  refine (Real.abs_iInf_sub_iInf_le_of_abs_le (half_pos hε).le fun x ↦ ?_).trans_lt
+    (half_lt_self hε)
+  simpa only [sub_sub_sub_cancel_right, Real.dist_eq] using (hp x).le
+
 end UniformEquicontinuous
+
+/-- If a real function `c` on a product of uniform spaces is uniformly continuous, then so is
+`y ↦ ⨅ x, (c (x, y) - φ x)` for every `φ`. -/
+theorem UniformContinuous.iInf_sub {X Y : Type*} [UniformSpace X] [UniformSpace Y] {c : X × Y → ℝ}
+    {φ : X → ℝ} (hc : UniformContinuous c) : UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) :=
+  hc.uniformEquicontinuous_curry.uniformContinuous_iInf_sub
 
 namespace TauCeti
 

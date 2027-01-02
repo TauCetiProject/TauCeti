@@ -13,8 +13,8 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.MeasurableSpace.Metric
-import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
 import TauCeti.Probability.ProbabilityMassFunction.Finite
+import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!
 # Multi-marginal Kantorovich duality
@@ -47,7 +47,7 @@ time (`TauCeti.exists_continuous_feasible_family_dominating`).
 ## Main statements
 
 * `TauCeti.Measure.IsMultiCoupling.sum_integral_le_integral` — multi-marginal weak duality;
-* `TauCeti.exists_continuous_feasible_family_dominating` — on compact pseudometric spaces, every
+* `TauCeti.exists_continuous_feasible_family_dominating` — on compact spaces, every
   feasible family of potentials is dominated by a feasible family of continuous potentials;
 * `TauCeti.exists_isMultiCoupling_integral_le_sum_integral_add` — approximate strong duality: a
   multi-coupling and a continuous feasible family whose values differ by at most `ε`;
@@ -122,7 +122,7 @@ private theorem exists_forall_le_of_forall_sum_le [∀ i, Nonempty (X i)] {c : (
   rw [Finset.sum_apply_update_of_mem (Finset.mem_univ j)] at h
   linarith
 
-variable [∀ i, PseudoMetricSpace (X i)] [∀ i, CompactSpace (X i)] {c : (∀ i, X i) → ℝ}
+variable [∀ i, TopologicalSpace (X i)] [∀ i, CompactSpace (X i)] {c : (∀ i, X i) → ℝ}
 
 /-- One step of the smoothing: replacing the potential of the coordinate `a` by its infimal
 `c`-transform against the other potentials keeps the family feasible, raises that potential, and
@@ -148,9 +148,7 @@ private theorem exists_continuous_update_dominating [∀ i, Nonempty (X i)] [Dec
       simp only [hc'] at h1
       linarith⟩
   refine ⟨fun t ↦ ⨅ y, (c' (y, t) - S y),
-    (uniformContinuous_iInf_sub_of_uniformContinuous
-      (CompactSpace.uniformContinuous_of_continuous hc'c) hbdd).continuous,
-    fun t ↦ le_ciInf fun y ↦ ?_, fun x ↦ ?_⟩
+    hc'c.iInf_sub_of_compactSpace, fun t ↦ le_ciInf fun y ↦ ?_, fun x ↦ ?_⟩
   · have h := hfeas (Function.update y a t)
     rw [Finset.sum_apply_update_of_mem (Finset.mem_univ a)] at h
     simp only [hc', hS]
@@ -164,8 +162,8 @@ private theorem exists_continuous_update_dominating [∀ i, Nonempty (X i)] [Dec
     rw [hsum]
     linarith
 
-/-- **Smoothing a feasible family of potentials.** On finitely many nonempty compact pseudometric
-spaces, with a continuous cost `c`, every family of potentials `φ i` with
+/-- **Smoothing a feasible family of potentials.** On finitely many nonempty compact spaces,
+with a continuous cost `c`, every family of potentials `φ i` with
 `∑ i, φ i (x i) ≤ c x` for all `x` is dominated pointwise by a family of *continuous* potentials
 satisfying the same constraint. -/
 theorem exists_continuous_feasible_family_dominating [∀ i, Nonempty (X i)] (hc : Continuous c)

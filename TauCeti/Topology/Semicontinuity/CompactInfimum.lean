@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Data.Real.Supremum
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Infima of a lower semicontinuous function over a compact factor
@@ -44,6 +46,9 @@ and in particular of continuous functions, which is `upperSemicontinuous_iInf`.
   supremum of a jointly continuous function over a compact first factor are continuous.
 * `Continuous.iInf_apply_of_compactSpace`, `Continuous.iSup_apply_of_compactSpace`: the same for a
   curried function `f : Y → X → β`, as `y ↦ ⨅ x, f y x` and `y ↦ ⨆ x, f y x`.
+* `Continuous.iInf_sub_of_compactSpace`: for a jointly continuous real function `c` with a compact
+  first factor, `y ↦ ⨅ x, (c (x, y) - φ x)` is continuous for every real function `φ`, continuous
+  or not.
 * `Continuous.bddAbove_range_of_compactSpace`, `Continuous.le_ciSup_of_compactSpace`: a continuous
   function `g` on a compact space is bounded above, so `g x ≤ ⨆ x', g x'`.
 * `TauCeti.exists_continuous_pos_le_smul_eq`: for a continuous action of a compact group, a
@@ -155,6 +160,21 @@ continuous; this is `Continuous.iSup_of_compactSpace` for `f : Y → X → β`. 
 theorem iSup_apply_of_compactSpace (hf : Continuous (Function.uncurry f)) :
     Continuous fun y => ⨆ x, f y x :=
   Continuous.iSup_of_compactSpace (hf.comp continuous_swap)
+
+/-- If a real function `c` on a product with compact first factor is jointly continuous, then
+`y ↦ ⨅ x, (c (x, y) - φ x)` is continuous for every `φ`. No continuity of `φ` is needed: the
+sections `c (·, y)` and `c (·, y')` are uniformly close for `y'` near `y`, and subtracting `φ` from
+both does not change their distance.
+
+The infima are taken in `ℝ`, where an unbounded infimum takes the junk value `0`. -/
+theorem iInf_sub_of_compactSpace {c : X × Y → ℝ} {φ : X → ℝ} (hc : Continuous c) :
+    Continuous fun y ↦ ⨅ x, (c (x, y) - φ x) :=
+  (Metric.equicontinuous_of_forall_dist_le (L := 1) (hc.comp continuous_swap)
+    (F := fun (_ : Unit) y ↦ ⨅ x, (c (x, y) - φ x)) fun y y' δ hδ h _ ↦ by
+      simp only [Real.dist_eq, Function.comp_apply, Prod.swap_prod_mk] at h
+      rw [Real.dist_eq, one_mul]
+      exact Real.abs_iInf_sub_iInf_le_of_abs_le hδ fun x ↦ by
+        simpa only [sub_sub_sub_cancel_right] using h x).continuous ()
 
 end Continuous
 
