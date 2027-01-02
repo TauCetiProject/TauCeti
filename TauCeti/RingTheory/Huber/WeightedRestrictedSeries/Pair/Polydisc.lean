@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Pair.Completion
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Rename
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 
+import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.Huber.WeightedEval.Completion
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Monomial
@@ -81,6 +82,7 @@ of `(Pair.powerBounded K).polydisc n` over a nontrivially normed ultrametric fie
   is open (`TauCeti.Huber.isOpen_topologicalClosure_closure_polydiscVar`).
 * `TauCeti.Huber.Pair.polydiscPlus_eq_topologicalClosure`: `S.polydiscPlus n` is the topological
   closure of `A⁺[T₁, …, Tₙ]` in `A⟨T₁, …, Tₙ⟩`.
+* `TauCeti.Huber.Pair.isBounded_polydiscPlus`: if `A⁺` is bounded, so is `S.polydiscPlus n`.
 * `TauCeti.Huber.Pair.map_polydiscPlus_equiv`: `restrictedMvPowerSeriesCompletionEquiv`
   identifies `S.polydiscPlus n` with `tateSeriesPlus n A S.plus`.
 * `TauCeti.Huber.Pair.polydisc.existsUnique_hom`: universal property of `S.polydisc n` for
@@ -313,6 +315,24 @@ theorem Pair.polydiscPlus_eq_topologicalClosure (S : Pair A) (n : ℕ) :
     · rw [algebraMap_completion_weightedRestrictedSubring_apply]
       exact S.weightedC_mem_weighted_completion_plus isWeightFamily_one_weight ha
     · exact S.polydiscVar_mem_polydiscPlus n i
+
+/-- If the plus ring of `S` is bounded, the plus ring of the relative closed unit polydisc is
+bounded. -/
+theorem Pair.isBounded_polydiscPlus (S : Pair A) (hS : IsBounded (S.plus : Set A)) (n : ℕ) :
+    IsBounded (S.polydiscPlus n : Set (restrictedMvPowerSeriesCompletion n A)) := by
+  obtain ⟨P, hP⟩ :=
+    (exists_pairOfDefinition_ringOfDefinition_eq_iff S.plus).mpr
+      ⟨S.isRingOfIntegralElements.isOpen, hS⟩
+  have h : S.polydiscPlus n =
+      (P.weighted (isWeightFamily_one_weight (k := n))).completion.ringOfDefinition := by
+    apply SetLike.coe_injective
+    simp only [PairOfDefinition.completion_ringOfDefinition,
+      PairOfDefinition.coe_completionRingOfDefinition, PairOfDefinition.weighted_ringOfDefinition,
+      PairOfDefinition.weightedRingOfDefinition_def, hP, Pair.completion_plus, completionPlus_def,
+      S.weighted_plus_one_weight, Subring.coe_topologicalClosure, Subring.coe_map,
+      Completion.coe_coeRingHom]
+  rw [h]
+  exact PairOfDefinition.isBounded_ringOfDefinition _
 
 /-- **Under `restrictedMvPowerSeriesCompletionEquiv`, `S.polydiscPlus n` maps onto the
 coefficientwise subring `A⁺⟨T₁, …, Tₙ⟩`.** -/
