@@ -12,7 +12,8 @@ public import Mathlib.CategoryTheory.MorphismProperty.Retract
 # Stability under retracts of induced morphism properties
 
 If a class of morphisms of a category is stable under retracts, then so are the classes which it
-induces on the categories `Over X` and `Under X`. The classes induced on a product of two
+induces on the categories `Over X` and `Under X`, and so is the class of the morphisms of arrows
+both of whose components lie in the given class. The classes induced on a product of two
 categories, or of a family of categories, by classes which are stable under retracts are stable
 under retracts.
 
@@ -62,6 +63,13 @@ instance IsStableUnderRetracts.under : (W.under (X := X)).IsStableUnderRetracts 
   infer_instance
 
 end Comma
+
+/-- If `W` is stable under retracts, then so is the class of the morphisms of arrows both of whose
+components lie in `W`. -/
+instance IsStableUnderRetracts.arrow {C : Type u} [Category.{v} C] (W : MorphismProperty C)
+    [W.IsStableUnderRetracts] : W.arrow.IsStableUnderRetracts where
+  of_retract h hg :=
+    ⟨of_retract (h.map Arrow.leftFunc) hg.1, of_retract (h.map Arrow.rightFunc) hg.2⟩
 
 /-- The product of two classes of morphisms which are stable under retracts is stable under
 retracts. -/
