@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -47,7 +48,8 @@ laws (`LinearEquiv.cast_refl`, `LinearEquiv.cast_refl_apply`, `LinearEquiv.cast_
 Linear maps intertwined by linear equivalences are simultaneously bijective
 (`LinearEquiv.bijective_iff_of_comp_eq`).
 Every vector is its image under a linear equivalence `e : M ≃ₗ[R] R` times the generator
-`e.symm 1` (`LinearEquiv.apply_smul_symm_one`).
+`e.symm 1` (`LinearEquiv.apply_smul_symm_one`), with a unique such coefficient
+(`LinearEquiv.existsUnique_eq_smul_symm_one`).
 -/
 
 public section
@@ -290,6 +292,13 @@ theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
 theorem apply_smul_symm_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (e : M ≃ₗ[R] R) (x : M) : e x • e.symm 1 = x := by
   rw [← map_smul, smul_eq_mul, mul_one, symm_apply_apply]
+
+/-- Every vector has a unique coefficient with respect to the generator `e.symm 1` supplied by a
+linear equivalence `e : M ≃ₗ[R] R`. -/
+theorem existsUnique_eq_smul_symm_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (e : M ≃ₗ[R] R) (x : M) : ∃! c : R, x = c • e.symm 1 := by
+  simpa only [eq_comm] using
+    (e.bijective_smul_of_isUnit_apply (x := e.symm 1) (by simp)).existsUnique x
 
 end LinearEquiv
 
