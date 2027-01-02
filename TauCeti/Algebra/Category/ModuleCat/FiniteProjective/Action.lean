@@ -47,7 +47,7 @@ tensor products and extension of scalars along an arbitrary ring homomorphism ex
   modules.
 * The tensor product is biexact (an instance of `TauCeti.ExactStructure.IsMonoidal`), and
   `TauCeti.FiniteProjectiveActions.isConflationExact_extendScalars`: extension of scalars is exact.
-* `TauCeti.FiniteProjectiveActions.tensorIso`, `unitIso` and `extendScalarsOfIso`: the tensor
+* `TauCeti.FiniteProjectiveActions.tensorIso`, `unitIso` and `extendScalarsIso`: the tensor
   product, the unit and extension of scalars in terms of representations.
 
 ## References
@@ -164,10 +164,18 @@ def of (ρ : Representation R G M) : (finiteProjectiveActions R G).FullSubcatego
   property := finiteProjectiveActions_iff.mpr <| finiteProjectiveModules_iff.mpr
     ⟨‹Module.Finite R M›, ‹Module.Projective R M›⟩
 
+/-- An element `g` acts on the object of a representation `ρ` by `ρ g`. -/
+@[simp]
+theorem of_obj_ρ_apply (ρ : Representation R G M) (g : G) :
+    (of ρ).obj.ρ g = .of (ModuleCat.ofHom (ρ g)) :=
+  (rfl)
+
 /-- The morphism of actions given by an intertwining linear map. -/
 def homMk {ρ : Representation R G M} {σ : Representation R G N} (φ : M →ₗ[R] N)
     (h : ∀ g, φ ∘ₗ ρ g = σ g ∘ₗ φ) : of ρ ⟶ of σ :=
-  ObjectProperty.homMk ⟨ModuleCat.ofHom φ, fun g ↦ ModuleCat.hom_ext (h g)⟩
+  ObjectProperty.homMk ⟨ModuleCat.ofHom φ, fun g ↦ by
+    rw [of_obj_ρ_apply, of_obj_ρ_apply]
+    exact ModuleCat.hom_ext (h g)⟩
 
 @[simp]
 theorem forget_map_homMk {ρ : Representation R G M} {σ : Representation R G N} (φ : M →ₗ[R] N)
@@ -177,12 +185,25 @@ theorem forget_map_homMk {ρ : Representation R G M} {σ : Representation R G N}
 /-- The isomorphism of actions given by an intertwining linear equivalence. -/
 def isoMk {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
     (h : ∀ g, e.toLinearMap ∘ₗ ρ g = σ g ∘ₗ e.toLinearMap) : of ρ ≅ of σ :=
-  ObjectProperty.isoMk _ (Action.mkIso e.toModuleIso fun g ↦ ModuleCat.hom_ext (h g))
+  ObjectProperty.isoMk _ (Action.mkIso e.toModuleIso fun g ↦ by
+    rw [of_obj_ρ_apply, of_obj_ρ_apply]
+    exact ModuleCat.hom_ext (h g))
 
 /-- The representation on the underlying module of an object. -/
-@[expose]
 def rep (X : (finiteProjectiveActions R G).FullSubcategory) : Representation R G X.obj.V :=
   (ModuleCat.endRingEquiv _).toMonoidHom.comp X.obj.ρ
+
+/-- The representation of an object is given by the linear maps underlying its action. -/
+@[simp]
+theorem rep_apply (X : (finiteProjectiveActions R G).FullSubcategory) (g : G) :
+    rep X g = (X.obj.ρ g).asHom.hom :=
+  (rfl)
+
+/-- The linear map underlying a morphism intertwines the representations of its source and
+target. -/
+theorem hom_comp_rep {X Y : (finiteProjectiveActions R G).FullSubcategory} (φ : X ⟶ Y) (g : G) :
+    φ.hom.hom.hom ∘ₗ rep X g = rep Y g ∘ₗ φ.hom.hom.hom := by
+  rw [rep_apply, rep_apply, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, φ.hom.comm]
 
 instance (X : (finiteProjectiveActions R G).FullSubcategory) : Module.Finite R X.obj.V :=
   (finiteProjectiveModules_iff.mp X.property).1
@@ -210,6 +231,7 @@ theorem conflation_homMk {ρ : Representation R G M} {σ : Representation R G N}
         rw [Functor.map_comp, forget_map_homMk, forget_map_homMk, Functor.map_zero]
         exact ModuleCat.hom_ext hex.linearMap_comp_eq_zero)) := by
   rw [conflation_iff]
+  -- `forget` sends `homMk i h` and `homMk p h'` to the maps `i` and `p` (`forget_map_homMk`).
   exact ModuleCat.shortComplex_shortExact _ hex hi hp
 
 end Representation
@@ -272,6 +294,14 @@ noncomputable def extendScalars : (finiteProjectiveActions R G).FullSubcategory 
         ⟨ModuleCat.finite_extendScalars_obj f X.obj.V,
           ModuleCat.projective_extendScalars_obj f X.obj.V⟩
 
+/-- An element `g` acts on the extension of scalars of `X` by the extension of scalars of its
+action on `X`. -/
+@[simp]
+theorem extendScalars_obj_obj_ρ_apply (X : (finiteProjectiveActions R G).FullSubcategory) (g : G) :
+    ((extendScalars G f).obj X).obj.ρ g =
+      .of ((ModuleCat.extendScalars f).map (X.obj.ρ g).asHom) :=
+  (rfl)
+
 instance : (extendScalars G f).Additive := inferInstanceAs (ObjectProperty.lift _ _ _).Additive
 
 noncomputable instance : (extendScalars G f).Monoidal :=
@@ -285,16 +315,19 @@ theorem isConflationExact_extendScalars :
   map_conflation hS := by
     rw [conflation_iff_nonempty_splitting] at hS ⊢
     obtain ⟨s⟩ := hS
+    -- By definition `extendScalars G f` is `ModuleCat.extendScalars f` on underlying modules.
     exact ⟨s.map (ModuleCat.extendScalars f)⟩
 
 variable {G} in
 /-- Extension of scalars of the object of a representation is the object of its base change. -/
-noncomputable def extendScalarsOfIso [Algebra R S] {M : Type u} [AddCommGroup M] [Module R M]
+noncomputable def extendScalarsIso [Algebra R S] {M : Type u} [AddCommGroup M] [Module R M]
     [Module.Finite R M] [Module.Projective R M] (ρ : Representation R G M) :
     (extendScalars G (algebraMap R S)).obj (of ρ) ≅ of (ρ.baseChange S) :=
   ObjectProperty.isoMk _ (Action.mkIso (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of R M))
-    fun g ↦ (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (ModuleCat.ofHom (ρ g))).trans
-      (congrArg (fun φ ↦ _ ≫ ModuleCat.ofHom φ) (Representation.baseChange_apply ρ g).symm))
+    fun g ↦ by
+      rw [extendScalars_obj_obj_ρ_apply, of_obj_ρ_apply, of_obj_ρ_apply,
+        Representation.baseChange_apply]
+      exact ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (ModuleCat.ofHom (ρ g)))
 
 end ExtendScalars
 

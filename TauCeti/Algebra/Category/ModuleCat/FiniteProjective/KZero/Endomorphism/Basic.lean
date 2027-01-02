@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Action
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 public import TauCeti.LinearAlgebra.Trace.TensorProduct
+import TauCeti.Algebra.Module.LinearMap.Equivariant
 
 /-!
 # The Grothendieck ring of endomorphisms of finite projective modules
@@ -30,9 +31,9 @@ projective left modules, base change, and the operations obtained from powers an
 * `TauCeti.EndKZero.AdditiveInvariant`, `TauCeti.EndKZero.lift` and
   `TauCeti.EndKZero.liftRingHom`: the universal property as a group and as a ring.
 * `TauCeti.EndKZero.map φ`: base change along a ring homomorphism `φ`.
-* `TauCeti.EndKZero.toKZero`: the ring homomorphism `[P, f] ↦ [P]` to `K₀(R)`.
+* `TauCeti.EndKZero.toSplitK0`: the ring homomorphism `[P, f] ↦ [P]` to `K₀(R)`.
 * `TauCeti.EndKZero.scalar r`: the additive map `[P] ↦ [P, r]` from `K₀(R)`, a section of
-  `toKZero` for every `r : R`.
+  `toSplitK0` for every `r : R`.
 * `TauCeti.EndKZero.frobenius n`: the ring endomorphism `[P, f] ↦ [P, fⁿ]`.
 * `TauCeti.EndKZero.trace`: the ring homomorphism `[P, f] ↦ tr f` to `R`.
 
@@ -78,16 +79,15 @@ variable {M N Q : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
 noncomputable def of (f : Module.End R M) : EndKZero R :=
   ExactK0.of (FiniteProjectiveActions.of (powersHom _ f))
 
-omit [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N] in
-private theorem comp_powersHom {f : Module.End R M} {g : Module.End R N} {φ : M →ₗ[R] N}
-    (h : φ ∘ₗ f = g ∘ₗ φ) (n : Multiplicative ℕ) :
-    φ ∘ₗ powersHom _ f n = powersHom _ g n ∘ₗ φ := by
-  simpa only [powersHom_apply] using (Module.End.commute_pow_left_of_commute h.symm n.toAdd).symm
+/-- The class of the generator of an action of `Multiplicative ℕ` is the class of the action. -/
+theorem of_apply_ofAdd_one (ρ : Representation R (Multiplicative ℕ) M) :
+    of (ρ (.ofAdd 1)) = ExactK0.of (FiniteProjectiveActions.of ρ) := by
+  rw [of, ← powersHom_symm_apply, Equiv.apply_symm_apply]
 
 /-- Conjugate endomorphisms have the same class. -/
 theorem of_eq_of_comp_eq {f : Module.End R M} {g : Module.End R N} (e : M ≃ₗ[R] N)
     (h : e.toLinearMap ∘ₗ f = g ∘ₗ e.toLinearMap) : of f = of g :=
-  ExactK0.of_congr (FiniteProjectiveActions.isoMk e (comp_powersHom h))
+  ExactK0.of_congr (FiniteProjectiveActions.isoMk e (LinearMap.comp_powersHom h))
 
 /-- The class is additive on short exact sequences of modules with compatible endomorphisms. -/
 theorem of_eq_add_of_exact {i : M →ₗ[R] N} {p : N →ₗ[R] Q} (hi : Function.Injective i)
@@ -95,7 +95,7 @@ theorem of_eq_add_of_exact {i : M →ₗ[R] N} {p : N →ₗ[R] Q} (hi : Functio
     {f : Module.End R N} {fQ : Module.End R Q} (hM : i ∘ₗ fM = f ∘ₗ i) (hQ : p ∘ₗ f = fQ ∘ₗ p) :
     of f = of fM + of fQ :=
   ExactK0.of_conflation (FiniteProjectiveActions.conflation_homMk hi hp hex
-    (comp_powersHom hM) (comp_powersHom hQ))
+    (LinearMap.comp_powersHom hM) (LinearMap.comp_powersHom hQ))
 
 /-- The class of a product of endomorphisms is the sum of the classes. -/
 @[simp]
@@ -117,31 +117,20 @@ theorem of_mul_of (f : Module.End R M) (g : Module.End R N) :
     of f * of g = of (TensorProduct.map f g) := by
   refine (ExactK0.of_mul_of _ _).trans <|
     (ExactK0.of_congr (FiniteProjectiveActions.tensorIso _ _)).trans ?_
-  rw [of]
-  congr 2
-  ext : 1
-  simp
+  simp [← of_apply_ofAdd_one]
 
 /-- The unit is the class of the identity of `R`. -/
 theorem one_def : (1 : EndKZero R) = of (1 : Module.End R R) := by
   refine ExactK0.one_def.trans <|
     (ExactK0.of_congr FiniteProjectiveActions.unitIso).trans ?_
-  rw [of]
-  congr 2
-  ext : 1
-  simp
+  simp [← of_apply_ofAdd_one]
 
 end Of
 
 /-- The class of an object is the class of the endomorphism by which the generator acts. -/
 theorem of_rep (X : (finiteProjectiveActions R (Multiplicative ℕ)).FullSubcategory) :
     of (FiniteProjectiveActions.rep X (.ofAdd 1)) = ExactK0.of X := by
-  have h : powersHom _ (FiniteProjectiveActions.rep X (.ofAdd 1)) =
-      FiniteProjectiveActions.rep X := by
-    ext : 1
-    simp
-  rw [of, h]
-  exact congrArg _ (FiniteProjectiveActions.of_rep X)
+  rw [of_apply_ofAdd_one, FiniteProjectiveActions.of_rep]
 
 /-- Every element is a difference of two classes of endomorphisms. -/
 theorem exists_eq_of_sub_of (x : EndKZero R) :
@@ -203,11 +192,11 @@ private noncomputable def AdditiveInvariant.toExact :
   obj X := a.obj (FiniteProjectiveActions.rep X (.ofAdd 1))
   map_conflation S hS := by
     have h := (FiniteProjectiveActions.conflation_iff S).mp hS
+    -- `forget` sends a morphism to its underlying linear map, so `h` is about the maps `i` and `p`.
     exact a.map_exact (i := S.f.hom.hom.hom) (p := S.g.hom.hom.hom)
       h.moduleCat_injective_f h.moduleCat_surjective_g
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp h.exact)
-      (congrArg ModuleCat.Hom.hom (S.f.hom.comm (.ofAdd 1)))
-      (congrArg ModuleCat.Hom.hom (S.g.hom.comm (.ofAdd 1)))
+      (FiniteProjectiveActions.hom_comp_rep S.f _) (FiniteProjectiveActions.hom_comp_rep S.g _)
 
 /-- The additive map out of `EndKZero R` induced by an additive invariant of endomorphisms. -/
 noncomputable def lift : EndKZero R →+ A := ExactK0.lift a.toExact
@@ -215,11 +204,13 @@ noncomputable def lift : EndKZero R →+ A := ExactK0.lift a.toExact
 variable {M N : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
   [Module.Projective R M] [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
 
--- The object of `powersHom f` has underlying module `M` by definition, and its generator acts by
--- `f ^ 1`.
+-- The object of `powersHom f` has underlying module `M` by definition of
+-- `FiniteProjectiveActions.of`, so both sides are values of `a.obj` on endomorphisms of `M`.
 private theorem toExact_obj_of (f : Module.End R M) :
     a.toExact.obj (FiniteProjectiveActions.of (powersHom _ f)) = a.obj f :=
-  congrArg a.obj (pow_one f)
+  congrArg a.obj <|
+    (DFunLike.congr_fun (FiniteProjectiveActions.rep_of (powersHom _ f)) _).trans
+      (by simp : powersHom (Module.End R M) f (.ofAdd 1) = f)
 
 /-- The induced map sends a class to the value of the invariant. -/
 @[simp]
@@ -272,11 +263,8 @@ of `f`. -/
 theorem map_algebraMap_of [Algebra R S] (f : Module.End R M) :
     map (algebraMap R S) (of f) = of (f.baseChange S) := by
   refine (ExactK0.mapRingHom_of _ _ _).trans <|
-    (ExactK0.of_congr (FiniteProjectiveActions.extendScalarsOfIso _)).trans ?_
-  rw [of]
-  congr 2
-  ext : 1
-  simp
+    (ExactK0.of_congr (FiniteProjectiveActions.extendScalarsIso _)).trans ?_
+  simp [← of_apply_ofAdd_one]
 
 /-- Base change along the identity is the identity. -/
 @[simp]
@@ -297,11 +285,11 @@ theorem map_comp (ψ : S →+* T) (φ : R →+* S) : map (ψ.comp φ) = (map ψ)
 
 end Map
 
-section ToKZero
+section ToSplitK0
 
 /-- The ring homomorphism `[P, f] ↦ [P]` to the Grothendieck ring `K₀(R)` of finite projective
 modules, forgetting the endomorphism. -/
-noncomputable def toKZero :
+noncomputable def toSplitK0 :
     EndKZero R →+* SplitK0.{u} (finiteProjectiveModules R).FullSubcategory :=
   liftRingHom
     { obj := fun {M} _ _ _ _ _ ↦ SplitK0.of.{u} (FiniteProjectiveModules.of R M)
@@ -313,9 +301,9 @@ noncomputable def toKZero :
 
 /-- Forgetting the endomorphism sends `[M, f]` to `[M]`. -/
 @[simp]
-theorem toKZero_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
+theorem toSplitK0_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
     [Module.Projective R M] (f : Module.End R M) :
-    toKZero (of f) = SplitK0.of.{u} (FiniteProjectiveModules.of R M) :=
+    toSplitK0 (of f) = SplitK0.of.{u} (FiniteProjectiveModules.of R M) :=
   lift_of _ f
 
 /-- The additive map `[P] ↦ [P, r]` from `K₀(R)`, equipping every module with multiplication by a
@@ -341,11 +329,11 @@ theorem scalar_of (r : R) (M : Type u) [AddCommGroup M] [Module R M] [Module.Fin
 
 /-- Forgetting the endomorphism is a retraction of `scalar r`. -/
 @[simp]
-theorem toKZero_scalar (r : R) (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
-    toKZero (scalar r x) = x := by
-  suffices h : (toKZero : EndKZero R →+* _).toAddMonoidHom.comp (scalar r) = .id _ from
+theorem toSplitK0_scalar (r : R) (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
+    toSplitK0 (scalar r x) = x := by
+  suffices h : (toSplitK0 : EndKZero R →+* _).toAddMonoidHom.comp (scalar r) = .id _ from
     DFunLike.congr_fun h x
-  exact SplitK0.hom_ext fun P ↦ (congrArg toKZero (scalar_of r P.obj)).trans (toKZero_of _)
+  exact SplitK0.hom_ext fun P ↦ (congrArg toSplitK0 (scalar_of r P.obj)).trans (toSplitK0_of _)
 
 /-- The element `scalar r 1` is the class `[R, r]`. -/
 theorem scalar_one_right (r : R) : scalar r 1 = of (r • (1 : Module.End R R)) := by
@@ -378,15 +366,17 @@ theorem scalar_one_mul_of (r : R) {M : Type u} [AddCommGroup M] [Module R M] [Mo
   exact of_eq_of_comp_eq (TensorProduct.lid R M) (by ext; simp)
 
 /-- Forgetting the endomorphism commutes with base change. -/
-theorem toKZero_map {S : Type u} [CommRing S] (φ : R →+* S) (x : EndKZero R) :
-    toKZero (map φ x) = SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars (toKZero x) := by
+@[simp]
+theorem toSplitK0_map {S : Type u} [CommRing S] (φ : R →+* S) (x : EndKZero R) :
+    toSplitK0 (map φ x) =
+      SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars (toSplitK0 x) := by
   algebraize [φ]
-  suffices h : (toKZero.comp (map φ)).toAddMonoidHom =
-      (SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars).comp toKZero.toAddMonoidHom from
+  suffices h : (toSplitK0.comp (map φ)).toAddMonoidHom =
+      (SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars).comp toSplitK0.toAddMonoidHom from
     DFunLike.congr_fun h x
   exact hom_ext fun M _ _ _ _ f ↦
-    (congrArg toKZero (map_algebraMap_of (S := S) f)).trans <| (toKZero_of _).trans <|
-      (SplitK0.map_extendScalars_algebraMap_of M).symm.trans (congrArg _ (toKZero_of f)).symm
+    (congrArg toSplitK0 (map_algebraMap_of (S := S) f)).trans <| (toSplitK0_of _).trans <|
+      (SplitK0.map_extendScalars_algebraMap_of M).symm.trans (congrArg _ (toSplitK0_of f)).symm
 
 /-- Base change along `φ` sends `[P, r]` to `[S ⊗[R] P, φ r]`. -/
 @[simp]
@@ -407,7 +397,7 @@ theorem map_scalar {S : Type u} [CommRing S] (φ : R →+* S) (r : R)
   -- `φ` is the structure map of the algebra structure on `S` chosen above.
   rfl
 
-end ToKZero
+end ToSplitK0
 
 section Frobenius
 
@@ -450,6 +440,7 @@ theorem frobenius_scalar (n : ℕ) (r : R)
   rw [smul_pow, one_pow]
 
 /-- The Frobenius endomorphisms commute with base change. -/
+@[simp]
 theorem frobenius_map {S : Type u} [CommRing S] (φ : R →+* S) (n : ℕ) (x : EndKZero R) :
     frobenius n (map φ x) = map φ (frobenius n x) := by
   algebraize [φ]
@@ -480,6 +471,7 @@ theorem trace_scalar_one (r : R) : trace (scalar r 1) = r := by
     one_apply_eq_self, smul_eq_mul, mul_one]
 
 /-- The trace commutes with base change. -/
+@[simp]
 theorem trace_map {S : Type u} [CommRing S] (φ : R →+* S) (x : EndKZero R) :
     trace (map φ x) = φ (trace x) := by
   algebraize [φ]

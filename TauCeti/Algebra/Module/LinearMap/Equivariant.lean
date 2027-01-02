@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.Defs
+public import Mathlib.Algebra.Group.Nat.Hom
+public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Defs
 
 /-!
@@ -16,6 +17,10 @@ actions of a type `H` on `M` and `N` when `f (h • m) = h • f m` for all `h :
 When `H` acts distributively on `N` and commutes with the `R`-action on `N`, these maps form an
 `R`-submodule `TauCeti.equivariantLinearMaps R H A M N` of `M →ₗ[A] N`.
 
+An endomorphism `f` of `M` is the same as an action of the free monoid `Multiplicative ℕ` on one
+generator, `powersHom (Module.End R M) f`. A map is equivariant for two such actions as soon as it
+intertwines the two endomorphisms.
+
 ## Main definitions
 
 * `TauCeti.equivariantLinearMaps`: the `R`-submodule of `M →ₗ[A] N` consisting of
@@ -25,9 +30,19 @@ When `H` acts distributively on `N` and commutes with the `R`-action on `N`, the
 
 * `TauCeti.mem_equivariantLinearMaps`: characterization of membership in
   `TauCeti.equivariantLinearMaps` by `∀ (h : H) (m : M), f (h • m) = h • f m`.
+* `LinearMap.comp_powersHom`: a map intertwining two endomorphisms intertwines the actions of
+  `Multiplicative ℕ` which they generate.
 -/
 
 public section
+
+/-- A semilinear map intertwining the endomorphisms `f` and `g` intertwines the actions of the free
+monoid `Multiplicative ℕ` through the powers of `f` and of `g`. -/
+theorem LinearMap.comp_powersHom {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module S N] {σ : R →+* S} {φ : M →ₛₗ[σ] N}
+    {f : Module.End R M} {g : Module.End S N} (h : φ.comp f = g.comp φ) (n : Multiplicative ℕ) :
+    φ.comp (powersHom _ f n) = (powersHom _ g n).comp φ := by
+  simpa only [powersHom_apply] using (Module.End.commute_pow_left_of_commute h.symm n.toAdd).symm
 
 namespace TauCeti
 
