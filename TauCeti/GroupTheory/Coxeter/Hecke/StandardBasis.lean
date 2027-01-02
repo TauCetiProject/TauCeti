@@ -16,8 +16,8 @@ For a Coxeter system `cs` and a unit `v` of a commutative ring `R`, the basis
 `standardBasis` gives the presentation at `q = v²` of the algebra at `c = v - v⁻¹`.
 
 * `standardBasis_one` and `standardBasis_repr_one` give the identity vector and its coordinates.
-* `standardBasis_mul_standardBasis` and `isUnit_standardBasis` give the product for additive
-  lengths and invertibility.
+* `standardBasis_mul_standardBasis`, `standardBasis_wordProd` and `isUnit_standardBasis` give the
+  product for additive lengths, the product along a reduced expression, and invertibility.
 * `standardBasis_quadratic`, `standardBasis_simple_mul_self` and `standardBasis_braid` give
   the relations on simple reflections.
 * `liftStandard_simple` evaluates the lift of any family satisfying these relations in
@@ -86,6 +86,14 @@ theorem standardBasis_mul_standardBasis {u w : W}
     (h : cs.length (u * w) = cs.length u + cs.length w) :
     standardBasis v cs u * standardBasis v cs w = standardBasis v cs (u * w) := by
   simp only [standardBasis_apply, smul_mul_smul_comm, Tw_mul_Tw h, h, pow_add]
+
+/-- The standard basis vector at `w` is the product of the standard generators along every
+reduced expression of `w`. -/
+theorem standardBasis_wordProd {ω : List B} (hω : cs.IsReduced ω) :
+    standardBasis v cs (cs.wordProd ω) =
+      (ω.map fun i => standardBasis v cs (cs.simple i)).prod :=
+  hω.map_wordProd_eq_prod_map (standardBasis_one v cs)
+    fun _ _ h => (standardBasis_mul_standardBasis v cs (by rw [h, cs.length_simple, add_comm])).symm
 
 /-- Every standard basis vector is invertible. -/
 theorem isUnit_standardBasis (w : W) : IsUnit (standardBasis v cs w) := by

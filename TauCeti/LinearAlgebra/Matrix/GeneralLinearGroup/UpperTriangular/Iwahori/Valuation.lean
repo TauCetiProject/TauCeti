@@ -61,6 +61,8 @@ transvection membership properties:
   a valuation subring.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
+* `TauCeti.exists_eq_mul_transvectionUnit_of_mem_map_iwahori`: an element of the Iwahori subgroup is
+  an element of this subgroup with entry zero at a given position times a transvection there.
 * `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
   subgroup over the ring of integers `v.integer` of a valuation `v`.
 * `Valuation.mem_map_iwahori_iff_le_exp` and
@@ -446,6 +448,19 @@ theorem transvectionUnit_mem_map_iwahori_iff {i j : m} (hij : i ≠ j) (c : K) :
     ((transvectionUnit_mem_map_iwahoriOne_iff hij c).2 h)⟩
   obtain ⟨hle, hlt, -⟩ := (mem_map_iwahori_iff A).1 h
   exact hij.lt_or_gt.imp (⟨·, by simpa using hle i j⟩) fun hji ↦ ⟨hji, by simpa using hlt hji⟩
+
+/-- **Splitting off a transvection.** At every position `(i, j)` off the diagonal, an element of the
+Iwahori subgroup of `GL_m(K)` is the product of an element of the Iwahori subgroup whose entry at
+`(i, j)` is zero and a transvection `x_{ij}(c)`. -/
+theorem exists_eq_mul_transvectionUnit_of_mem_map_iwahori {i j : m} (hij : i ≠ j) {g : GL m K}
+    (hg : g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    ∃ y ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K)), y i j = 0 ∧
+      ∃ c, g = y * transvectionUnit hij c := by
+  obtain ⟨g, hg, rfl⟩ := hg
+  obtain ⟨y, hy, hy0, c, rfl⟩ :=
+    exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge hij hg
+  exact ⟨_, Subgroup.mem_map_of_mem _ hy, by simp [hy0], _, by rw [map_mul, map_transvectionUnit]⟩
 
 /-- **One of two opposite transvections lies in the pro-`p` Iwahori subgroup.** For `i ≠ j` the
 pro-`p` Iwahori subgroup contains `x_{ij}(c)` or `x_{ji}(c⁻¹)`. -/

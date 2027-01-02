@@ -13,7 +13,6 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
 # The affine Tits system of `GL_n`
@@ -132,6 +131,28 @@ theorem conj_mem_map_iwahori_of_eq_affineSimpleReflection {g : GL (Fin (n + 1)) 
   have := lt_or_gt_of_ne hij
   split_ifs at hs ⊢ <;> omega
 
+/-- **Conjugation by a simple reflection, as an equivalence.** Let `n ≥ 1`, let `m` be a monomial
+matrix with the coordinates of the simple reflection with affine root at the position `(a, b)`, and
+let `g` lie in the Iwahori subgroup. Then `m g m⁻¹` lies in the Iwahori subgroup if and only if the
+valuation of the entry of `g` at `(a, b)` is not the largest one allowed there. -/
+theorem conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection (hn : n ≠ 0)
+    {g : GL (Fin (n + 1)) K} (hg : g ∈ I[v, n + 1]) :
+    m * g * (m : GL (Fin (n + 1)) K)⁻¹ ∈ I[v, n + 1] ↔
+      v (g (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2) <
+        exp (if (affineSimpleRootIndex n s).2 < (affineSimpleRootIndex n s).1
+          then -1 else 0 : ℤ) := by
+  refine ⟨fun h ↦ ?_, v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hg⟩
+  have hab := affineSimpleRootIndex_fst_ne_snd hn s
+  have h := (v.conj_mem_map_iwahori_iff.1 h).1 (affineSimpleRootIndex n s).2
+    (affineSimpleRootIndex n s).1
+  rw [hm, affineSimpleReflection_right, symm_swap, swap_apply_left,
+    swap_apply_right, toAdd_affineSimpleReflection_left,
+    toAdd_affineSimpleReflection_left] at h
+  refine h.trans_lt (WithZero.exp_lt_exp.2 ?_)
+  have := lt_or_gt_of_ne hab
+  simp only [hab, hab.symm, ite_true, ite_false]
+  split_ifs <;> omega
+
 /-- A monomial matrix with the coordinates of a simple reflection is a diagonal matrix, whose
 entries have the valuations given by the translation part, times the permutation matrix of a
 transposition. -/
@@ -146,6 +167,20 @@ private theorem exists_eq_diagonal_mul_permutationGL_swap :
   · rw [← affineSimpleReflection_right, ← hm]
   · rw [← hm, toAdd_ofAdd]
     exact v.valuation_eq_exp_neg_ord (by simp)
+
+/-- Let `m` be a monomial matrix with the coordinates of the simple reflection with affine root at
+the position `(a, b)`. The entry of `m` at `(a, b)` has the largest valuation which the Iwahori
+subgroup allows there. -/
+theorem valuation_apply_affineSimpleRootIndex_of_eq_affineSimpleReflection :
+    v ((m : GL (Fin (n + 1)) K) (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2) =
+      exp (if (affineSimpleRootIndex n s).2 < (affineSimpleRootIndex n s).1
+        then -1 else 0 : ℤ) := by
+  obtain ⟨d, hmd, hd⟩ := exists_eq_diagonal_mul_permutationGL_swap v hm
+  have hm' : (m : GL (Fin (n + 1)) K) (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2 =
+      d (affineSimpleRootIndex n s).1 := by
+    simp [hmd]
+  rw [hm', hd, toAdd_affineSimpleReflection_left]
+  by_cases hab : (affineSimpleRootIndex n s).1 = (affineSimpleRootIndex n s).2 <;> simp [hab]
 
 /-- **The rank one relation.** Let `m` be a monomial matrix with the coordinates of the simple
 reflection with affine root at the position `(a, b)`, where `a ≠ b`. If `v c` is the largest
@@ -198,14 +233,7 @@ private theorem mul_mul_mem_doubleCoset_union {g : GL (Fin (n + 1)) K} (hg : g �
         affineSimpleReflection_zero]
     exact .inr ⟨_, mul_mem hm1 hg, 1, one_mem _, by simp⟩
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
-  obtain ⟨y, hy, hy0, c, rfl⟩ : ∃ y ∈ I[v, n + 1],
-      y (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2 = 0 ∧
-        ∃ c, g = y * transvectionUnit hab c := by
-    obtain ⟨g, hg, rfl⟩ := hg
-    obtain ⟨y, hy, hy0, c, rfl⟩ :=
-      exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup
-        (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge hab hg
-    exact ⟨_, Subgroup.mem_map_of_mem _ hy, by simp [hy0], _, by rw [map_mul, map_transvectionUnit]⟩
+  obtain ⟨y, hy, hy0, c, rfl⟩ := exists_eq_mul_transvectionUnit_of_mem_map_iwahori hab hg
   have hyr := v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hy (by simp [hy0])
   have hx := (mul_mem_cancel_left hy).1 hg
   rcases ((v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).1 hx).lt_or_eq with hlt | heq
@@ -250,20 +278,13 @@ theorem doubleCoset_mul_doubleCoset_subset_of_eq_affineSimpleReflection
 not preserve the Iwahori subgroup of `GL_(n+1)`. -/
 theorem exists_conj_notMem_map_iwahori_of_eq_affineSimpleReflection (hn : n ≠ 0) :
     ∃ g ∈ I[v, n + 1], m * g * (m : GL (Fin (n + 1)) K)⁻¹ ∉ I[v, n + 1] := by
-  have hab := affineSimpleRootIndex_fst_ne_snd hn s
-  obtain ⟨d, -, hd⟩ := exists_eq_diagonal_mul_permutationGL_swap v hm
-  have hc := hd (affineSimpleRootIndex n s).1
-  simp only [toAdd_affineSimpleReflection_left, hab, ite_true, ite_false, zero_sub] at hc
-  refine ⟨transvectionUnit hab (d (affineSimpleRootIndex n s).1),
-    (v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).2 hc.le, fun h ↦ ?_⟩
-  have h := (v.conj_mem_map_iwahori_iff.1 h).1 (affineSimpleRootIndex n s).2
-    (affineSimpleRootIndex n s).1
-  rw [hm, affineSimpleReflection_right, symm_swap, swap_apply_left, swap_apply_right,
-    coe_transvectionUnit_apply_same, hc, WithZero.exp_le_exp, toAdd_affineSimpleReflection_left,
-    toAdd_affineSimpleReflection_left] at h
-  have := lt_or_gt_of_ne hab
-  simp only [hab, hab.symm, ite_true, ite_false] at h
-  split_ifs at h <;> omega
+  have hc := v.valuation_apply_affineSimpleRootIndex_of_eq_affineSimpleReflection hm
+  have hmem := (v.transvectionUnit_mem_map_iwahori_iff_le_exp
+    (affineSimpleRootIndex_fst_ne_snd hn s)).2 hc.le
+  refine ⟨_, hmem, fun h ↦ ?_⟩
+  rw [v.conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection hm hn hmem,
+    coe_transvectionUnit_apply_same, hc] at h
+  exact h.false
 
 end Multiplication
 
