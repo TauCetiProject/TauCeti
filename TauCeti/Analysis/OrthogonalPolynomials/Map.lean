@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Polynomial images of measures and affine changes of variable
@@ -36,19 +37,25 @@ theorem pairing_map_eval (μ : Measure ℝ) (P p q : ℝ[X]) :
   rw [pairing_def, pairing_def, integral_map P.continuous.aemeasurable (by fun_prop)]
   simp only [eval_comp]
 
+/-- A polynomial image of a measure with finite moments has finite moments. -/
+theorem integrable_pow_map_eval (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ)
+    (P : ℝ[X]) (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) (μ.map fun x ↦ P.eval x) := by
+  refine (integrable_map_measure (continuous_pow n).aestronglyMeasurable
+    P.continuous.aemeasurable).2 ?_
+  simpa [Function.comp_def] using
+    TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (P ^ n)
+
 /-- The image of an orthogonality measure under a nonconstant polynomial is an orthogonality
 measure. -/
 theorem IsOrthogonalityMeasure.map_eval (hμ : IsOrthogonalityMeasure μ) {P : ℝ[X]}
     (hP : P.natDegree ≠ 0) : IsOrthogonalityMeasure (μ.map fun x ↦ P.eval x) := by
-  refine isOrthogonalityMeasure_iff_pairing_self_pos.2 ⟨fun n ↦ ?_, fun q hq ↦ ?_⟩
-  · refine (integrable_map_measure (continuous_pow n).aestronglyMeasurable
-      P.continuous.aemeasurable).2 ?_
-    simpa [Function.comp_def] using hμ.integrable_eval (P ^ n)
-  · rw [pairing_map_eval]
-    refine hμ.pairing_self_pos fun h ↦ ?_
-    rcases comp_eq_zero_iff.1 h with h | ⟨-, h⟩
-    · exact hq h
-    · exact hP (by rw [h, natDegree_C])
+  refine isOrthogonalityMeasure_iff_pairing_self_pos.2
+    ⟨integrable_pow_map_eval hμ.integrable_pow P, fun q hq ↦ ?_⟩
+  rw [pairing_map_eval]
+  refine hμ.pairing_self_pos fun h ↦ ?_
+  rcases comp_eq_zero_iff.1 h with h | ⟨-, h⟩
+  · exact hq h
+  · exact hP (by rw [h, natDegree_C])
 
 /-- **Affine change of variable.** Let `μ` have finite moments and at least `n` support points.
 The monic orthogonal polynomial of degree `n` of the image of `μ` under `x ↦ a x + b`, taken at
@@ -59,9 +66,9 @@ theorem monic_map_affine_comp (hint : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x
   have hP : (fun x : ℝ ↦ a * x + b) = fun x ↦ (C a * X + C b : ℝ[X]).eval x := by simp
   set ν := μ.map fun x ↦ a * x + b
   have hν (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ k) ν := by
-    refine (integrable_map_measure (continuous_pow k).aestronglyMeasurable (by fun_prop)).2 ?_
-    have := integrable_eval_mul_eval hint ((C a * X + C b) ^ k) 1
-    simpa [Function.comp_def] using this
+    unfold ν
+    rw [hP]
+    exact integrable_pow_map_eval hint _ k
   rcases eq_or_ne a 0 with rfl | ha
   · -- the image is a point mass at `b`, and `p n` is orthogonal to `1`
     rcases n.eq_zero_or_pos with rfl | hn0

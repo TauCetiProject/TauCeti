@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.OrthogonalPolynomials.Map
 
 /-!
 # Orthogonal polynomials of reflected and of even measures
@@ -58,9 +59,7 @@ variable (μ : Measure ℝ)
 /-- The pairing of the reflected measure is the pairing of the reflected polynomials. -/
 theorem pairing_map_neg (p q : ℝ[X]) :
     pairing (μ.map fun x ↦ -x) p q = pairing μ (p.comp (-X)) (q.comp (-X)) := by
-  rw [pairing_def, pairing_def]
-  refine (measurableEmbedding_neg.integral_map _).trans ?_
-  simp [eval_comp]
+  simpa only [eval_neg, eval_X] using pairing_map_eval μ (-X) p q
 
 /-- The monic orthogonal polynomials of the reflected measure are `(-1)ⁿ pₙ(-x)`. -/
 theorem monic_map_neg (n : ℕ) :

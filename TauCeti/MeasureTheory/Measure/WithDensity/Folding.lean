@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.WithDensity
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Measure.WithDensity.Mul
 
 /-!
@@ -24,6 +23,10 @@ of Lebesgue measure on `s` and `-s`, weighted by `|φ'| f(φ)`, is therefore Leb
 * `TauCeti.MeasureTheory.map_sq_withDensity`, `map_sq_withDensity_sq`,
   `map_two_sq_sub_one_withDensity`, `map_two_sq_sub_one_withDensity_sq`: the image measures for
   `μ = v(x²) dx` on `ℝ` and for `μ = v(2x² - 1) dx` on `(-1, 1)` (DLMF 18.2.22, 18.2.23).
+
+The four images give the measures for the even and odd degrees in
+`TauCeti.OrthogonalPolynomials.monic_even_odd` and
+`TauCeti.OrthogonalPolynomials.monic_even_odd_two_sq_sub_one`.
 
 ## References
 
@@ -91,8 +94,11 @@ theorem map_sq_withDensity (v : ℝ → ℝ≥0∞) :
     (volume.withDensity fun x ↦ v (x ^ 2)).map (fun x ↦ x ^ 2) =
       (volume.restrict (Ioi (0 : ℝ))).withDensity
         fun t ↦ ENNReal.ofReal (t ^ (-1 / 2 : ℝ)) * v t := by
-  have himage : (fun x : ℝ ↦ x ^ 2) '' Ioi 0 = Ioi 0 :=
-    Real.sqPartialHomeomorph.image_source_eq_target
+  have hmono : StrictMonoOn (fun x : ℝ ↦ x ^ 2) (Ici 0) :=
+    pow_left_strictMonoOn₀ two_ne_zero
+  have himage : (fun x : ℝ ↦ x ^ 2) '' Ioi 0 = Ioi 0 := by
+    simpa using ContinuousOn.image_Ioi_of_strictMonoOn (by fun_prop) hmono
+      (Filter.tendsto_pow_atTop two_ne_zero)
   have hvol : (volume : Measure ℝ) = volume.restrict (Ioi 0) + volume.restrict (-Ioi 0) := by
     rw [neg_Ioi, neg_zero, Measure.restrict_congr_set Iio_ae_eq_Iic, ← compl_Ioi,
       Measure.restrict_add_restrict_compl measurableSet_Ioi]
@@ -100,7 +106,7 @@ theorem map_sq_withDensity (v : ℝ → ℝ≥0∞) :
   conv_lhs => rw [hvol]
   conv_rhs => rw [← himage]
   refine map_fold_of_inverse_deriv measurableSet_Ioi (fun x _ ↦ neg_sq x)
-    hderiv Real.sqPartialHomeomorph.injOn (fun t ↦ t ^ (-1 / 2 : ℝ)) ?_ v
+    hderiv (hmono.injOn.mono Ioi_subset_Ici_self) (fun t ↦ t ^ (-1 / 2 : ℝ)) ?_ v
   filter_upwards [Measure.ae_ne volume (0 : ℝ)] with x hx
   have hsq : (x ^ 2) ^ (-1 / 2 : ℝ) = |x|⁻¹ := by
     rw [← sq_abs, ← Real.rpow_natCast_mul (abs_nonneg x)]
@@ -108,7 +114,7 @@ theorem map_sq_withDensity (v : ℝ → ℝ≥0∞) :
   rw [hsq, abs_mul, abs_two]
   field_simp [abs_ne_zero.2 hx]
 
-/-- **The image of `x² v(x²) dx` under `x ↦ x²` (DLMF 18.2.22).** For the odd degrees, squaring
+/-- **The image of `x² v(x²) dx` under `x ↦ x²` (DLMF 18.2.22).** Squaring
 carries `x²` times the measure `v(x²) dx` on `ℝ` to `t^(1/2) v(t) dt` on `(0, ∞)`. -/
 theorem map_sq_withDensity_sq (v : ℝ → ℝ≥0∞) :
     ((volume.withDensity fun x ↦ v (x ^ 2)).withDensity
@@ -159,7 +165,7 @@ theorem map_two_sq_sub_one_withDensity (v : ℝ → ℝ≥0∞) :
   field_simp [abs_ne_zero.2 hx]
   norm_num
 
-/-- **The image of `x² v(2x² - 1) dx` under `x ↦ 2x² - 1` (DLMF 18.2.23).** For the odd degrees,
+/-- **The image of `x² v(2x² - 1) dx` under `x ↦ 2x² - 1` (DLMF 18.2.23).**
 `x ↦ 2x² - 1` carries `x²` times the measure `v(2x² - 1) dx` on `(-1, 1)` to
 `(2(1 + t))^(1/2) / 4 v(t) dt` on `(-1, 1)`. -/
 theorem map_two_sq_sub_one_withDensity_sq (v : ℝ → ℝ≥0∞) :

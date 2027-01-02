@@ -109,14 +109,16 @@ private theorem comp_sq_affine {ν : Measure ℝ} {n : ℕ}
         C (2 ^ n)⁻¹ * (monic (ν.map fun x ↦ 2 * x ^ 2 - 1) n).comp (2 * X ^ 2 - 1) := by
   set ρ := ν.map fun x ↦ x ^ 2
   have hm (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ k) ρ := by
-    refine (integrable_map_measure (continuous_pow k).aestronglyMeasurable (by fun_prop)).2 ?_
-    simpa only [Function.comp_def, pow_mul] using hint (2 * k)
+    have h := integrable_pow_map_eval hint (X ^ 2) k
+    simpa only [ρ, eval_pow, eval_X] using h
   have hn : (n : ℕ∞) ≤ ρ.support.encard := by
-    by_contra! h
-    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt h)
-    have hk' : k < n := by exact_mod_cast hk ▸ h
-    exact (hpos k hk').ne' (pairing_eq_zero_of_forall_mem_support
-      (fun _ hx ↦ eval_monic_eq_zero_of_mem_support hm hk.symm hx) _)
+    cases n with
+    | zero => simp
+    | succ m =>
+      have h := (normSq_monic_pos_iff hm (n := m)).1 (by
+        rw [normSq_def]
+        exact hpos m m.lt_succ_self)
+      exact_mod_cast Order.add_one_le_of_lt h
   have h := monic_map_affine_comp hm hn 2 (-1)
   have hP : (C 2 * X + C (-1) : ℝ[X]).comp (X ^ 2) = 2 * X ^ 2 - 1 := by
     rw [add_comp, C_mul_comp, X_comp, C_comp, C_neg, C_1, map_ofNat, sub_eq_add_neg]
@@ -127,8 +129,10 @@ private theorem comp_sq_affine {ν : Measure ℝ} {n : ℕ}
   rw [← h']
   simp only [Function.comp_def, sub_eq_add_neg]
 
-/-- The shifted quadratic substitution with finite moments, up to the support bound
-needed for the two affine changes of variable. -/
+/-- Let `μ` be an even measure with finite moments and at least `2n` support points.
+Its monic orthogonal polynomials are `2⁻ⁿ rₙ(2x² - 1)` in degree `2n` and
+`2⁻ⁿ x sₙ(2x² - 1)` in degree `2n + 1`, where `rₙ` and `sₙ` are the degree-`n` monic
+orthogonal polynomials of the images of `μ` and `x² dμ` under `x ↦ 2x² - 1`, respectively. -/
 theorem monic_even_odd_two_sq_sub_one_of_le_encard
     (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ)
     (heven : μ.map (fun x ↦ -x) = μ) {n : ℕ} (hn : ((2 * n : ℕ) : ℕ∞) ≤ μ.support.encard) :
