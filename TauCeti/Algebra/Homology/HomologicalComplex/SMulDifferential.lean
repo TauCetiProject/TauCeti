@@ -54,6 +54,8 @@ variable {K} {L M : HomologicalComplex V c}
 /-- A chain map commutes with the differentials multiplied by `f`. -/
 def smulDifferentialMap (φ : K ⟶ L) : K.smulDifferential f ⟶ L.smulDifferential f where
   f i := φ.f i
+  -- The differentials are `f • d` by definition. `rw` cannot unfold them in the composites, whose
+  -- terms would then no longer match syntactically.
   comm' i j _ := (Linear.comp_smul _ _ _ _ _ _).trans
     ((congrArg (f • ·) (φ.comm i j)).trans (Linear.smul_comp _ _ _ _ _ _).symm)
 

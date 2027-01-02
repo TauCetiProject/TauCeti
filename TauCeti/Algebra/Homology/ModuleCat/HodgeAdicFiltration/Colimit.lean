@@ -127,6 +127,7 @@ lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationRescale {i j : ℤ} (h : j
       Subtype.val ((C.hodgeAdicFiltrationSMul f h.le).f n x) := by
     refine Eq.trans ?_ (hodgeAdicFiltrationSMul_f_apply_val h.le x).symm
     rw [pow_succ', mul_smul, hy]
+  -- The composite is evaluated by definition, for the reason given in `hodgeAdicFiltrationRescale`.
   exact (hodgeAdicFiltrationRescale_f_apply_eq hC (b := (n - i).toNat) (by lia) hy').trans
     (hodgeAdicFiltrationRescale_f_apply_eq hC (by lia) hy).symm
 
@@ -143,6 +144,8 @@ lemma hodgeAdicFiltrationMap_comp_hodgeAdicFiltrationRescale
       Subtype.val ((hodgeAdicFiltrationMap f φ i).f n x) := by
     refine Eq.trans ?_ (hodgeAdicFiltrationMap_f_apply_val φ x).symm
     rw [← hy, map_smul]
+  -- The two composites are evaluated by definition, for the reason given in
+  -- `hodgeAdicFiltrationRescale`.
   refine (hodgeAdicFiltrationRescale_f_apply_eq hD (b := (n - i).toNat) (by lia) hy').trans ?_
   rw [← map_smul, ← hodgeAdicFiltrationRescale_f_apply_eq hC (by lia) hy]
   exact (ConcreteCategory.congr_hom (smulDifferentialMap_f f φ n) _).symm

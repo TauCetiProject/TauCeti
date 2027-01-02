@@ -100,6 +100,8 @@ theorem koszulHodgeAdicCocone_ι_app_f_val {i : ℕ} {n : ℤ}
     Subtype.val (((koszulHodgeAdicCocone hD hD' hM hDD').ι.app i).f n ω) J =
       h ^ ((#J : ℤ) - i).toNat • m := by
   obtain ⟨ν, hν⟩ := mem_hodgeAdicSubmodule_iff.1 ω.property
+  -- The composite is evaluated by definition: `rw` cannot do it, since `ω` lies in the source of
+  -- the first map only after unfolding the term of the filtration.
   have key : Subtype.val ((hodgeAdicFiltrationRescale
       (isSMulRegular_koszulCochainComplex_X D hD hM) i ≫
         (koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom).f n ω) =
