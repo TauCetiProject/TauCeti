@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
+import TauCeti.RingTheory.Smooth.CotangentRank
 
 /-!
 # The relative dimension of a smooth affine group scheme
@@ -22,6 +27,8 @@ change of the cotangent space at the identity.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff`: the criterion
+  for a commutative Hopf algebra.
 * `TauCeti.smoothOfRelativeDimension_hopfSpec_iff`: the criterion for the Hopf spectrum of a
   commutative Hopf algebra.
 
@@ -39,6 +46,22 @@ open CategoryTheory AlgebraicGeometry Opposite
 universe u
 
 namespace TauCeti
+
+/-- **The relative dimension of a smooth affine group is the rank of its cotangent space at the
+identity.** A commutative Hopf algebra `H` over `R` is locally standard smooth of relative dimension
+`n` if and only if it is smooth and its cotangent space at the identity has rank `n` at every prime
+of `R`. -/
+theorem HopfAlgebra.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff {R H : Type u}
+    [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] {n : ℕ} :
+    RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n) (algebraMap R H) ↔
+      Algebra.Smooth R H ∧
+        ∀ p : PrimeSpectrum R, Module.rankAtStalk (Bialgebra.CotangentSpace R H) p = n := by
+  rw [RingHom.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff]
+  refine and_congr_right fun _ ↦ ?_
+  have : Module.FaithfullyFlat R H := _root_.Bialgebra.faithfullyFlat_of_flat
+  simp_rw [PrimeSpectrum.rankAtStalk_kaehlerDifferential]
+  exact (PrimeSpectrum.comap_surjective_of_faithfullyFlat.forall
+    (p := fun p ↦ Module.rankAtStalk (Bialgebra.CotangentSpace R H) p = n)).symm
 
 /-- **The relative dimension of an affine group scheme is the rank of its cotangent space at the
 identity.** The Hopf spectrum `G` of `H` is smooth of relative dimension `n` over `R` if and only if
