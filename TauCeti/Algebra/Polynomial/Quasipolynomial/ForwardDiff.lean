@@ -21,7 +21,9 @@ on `ℤ` of quasiperiod `N` whose constituents have degree at most `d` is annihi
 `Δ_[N]^[d + 1]`, over every ring. Conversely, if `N` and `d!` are invertible, every function
 annihilated by `Δ_[N]^[d + 1]` is such a quasipolynomial. The same criterion holds for sequences on
 `ℕ`, which are then polynomial functions on each residue class modulo `N`. For `N > 0`, a function
-on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
+on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values at all large natural numbers.
+Hence, over every commutative ring, two quasipolynomials that agree at all large natural numbers are
+equal.
 
 ## Main results
 
@@ -31,6 +33,10 @@ on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
   (`TauCeti.fwdDiff_iter_eval_constituent_eq_zero_iff`).
 * `TauCeti.mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials`: over every commutative ring, a
   function of quasiperiod `N` is annihilated by some iterate of `Δ_[N]`.
+* `TauCeti.IsQuasipolynomial.eq_of_eventually_eq`: over every commutative ring, two quasipolynomials
+  that agree at all large natural numbers are equal.
+  `TauCeti.isQuasipolynomial_and_eventually_eq_iff` characterizes the one that agrees with a given
+  sequence at all large natural numbers.
 * `TauCeti.exists_quasipolynomial_iff_fwdDiff`: over a `ℚ`-algebra, the functions annihilated by
   `Δ_[N]^[d + 1]` are the quasipolynomials of quasiperiod `N` with constituents of degree at most
   `d`; `TauCeti.exists_quasipolynomial_natCast_iff_fwdDiff` is the criterion for sequences on `ℕ`.
@@ -49,12 +55,14 @@ on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
   `isQuasipolynomialDegLE_of_satisfiesRecurrence_one_sub_X_pow_pow` there; the proof of the
   converse follows the latter. These treat functions
   on `ℕ` with values in a field, of characteristic zero for the converse, and state the condition
-  as the linear recurrence of `(1 - x ^ N) ^ (d + 1)`.
+  as the linear recurrence of `(1 - x ^ N) ^ (d + 1)`. That a quasipolynomial on `ℤ` is determined
+  by its values on `ℕ` is the uniqueness in `IsQuasipolynomial.existsUnique_isQuasipolynomialInt`
+  there, over a field of characteristic zero.
 -/
 
 public section
 
-open Polynomial
+open Filter Polynomial
 open scoped fwdDiff
 
 namespace TauCeti
@@ -207,6 +215,33 @@ theorem mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials {f : ℤ → R}
   exact ⟨_, funext hc ▸ fwdDiff_iter_eval_constituent_eq_zero fun a ↦
     degree_le_natDegree.trans_lt <| Nat.cast_lt.2 <| Nat.lt_succ_iff.2 <|
       Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a)⟩
+
+/-- Two quasipolynomials, possibly of different quasiperiods, that agree at all large natural
+numbers are equal. In particular a quasipolynomial is determined by its restriction to `ℕ`. Over a
+domain of characteristic zero so are its constituents
+(`TauCeti.quasipolynomials.constituent_unique_of_eventually`), but not in general. -/
+theorem IsQuasipolynomial.eq_of_eventually_eq {f g : ℤ → R} (hf : IsQuasipolynomial f)
+    (hg : IsQuasipolynomial g) (h : ∀ᶠ n : ℕ in atTop, f n = g n) : f = g := by
+  obtain ⟨N, hN, hfg⟩ := isQuasipolynomial_iff.1 (hf.sub hg)
+  obtain ⟨m, hm⟩ := mem_fwdDiffNilpotentSubring.1 <|
+    mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials hfg
+  exact sub_eq_zero.1 <| eq_of_fwdDiff_iter_eq_zero_of_eventually_natCast (g := 0) (n := 0)
+    (Nat.cast_ne_zero.2 hN) hm rfl (h.mono fun _ hn ↦ sub_eq_zero.2 hn)
+
+/-- If a sequence `f` is given at all large `n` by constituents `c` at a nonzero quasiperiod, then
+the function on `ℤ` with these constituents is the only quasipolynomial that agrees with `f` at all
+large `n`. -/
+theorem isQuasipolynomial_and_eventually_eq_iff {f : ℕ → R} {c : ZMod N → R[X]} (hN : N ≠ 0)
+    (hf : ∀ᶠ n : ℕ in atTop, f n = (c n).eval (n : R)) {q : ℤ → R} :
+    (IsQuasipolynomial q ∧ ∀ᶠ n : ℕ in atTop, f n = q n) ↔
+      q = fun n : ℤ ↦ (c n).eval (n : R) := by
+  have hc : IsQuasipolynomial fun n : ℤ ↦ (c n).eval (n : R) :=
+    isQuasipolynomial_iff.2 ⟨N, hN, mem_quasipolynomials_iff.2 ⟨c, fun _ ↦ rfl⟩⟩
+  refine ⟨fun ⟨hq, hfq⟩ ↦ hq.eq_of_eventually_eq hc ?_, ?_⟩
+  · filter_upwards [hf, hfq] with n hn hqn
+    simpa [← hqn] using hn
+  · rintro rfl
+    exact ⟨hc, by simpa using hf⟩
 
 /-- Over a commutative `ℚ`-algebra, `f` is a quasipolynomial of quasiperiod `N` if and only if it is
 annihilated by some iterate of the difference with step `N`. -/

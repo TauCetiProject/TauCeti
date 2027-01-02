@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Polynomial.FieldDivision
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The exceptional correction of a rational power series
@@ -176,10 +177,7 @@ theorem coeff_eq_coeff_iff_notMem_support_exceptionalCorrection (hQ : Q ≠ 0)
 quotient `P / Q` leaves the coefficients of the fraction of the remainder `P % Q` by `Q`. -/
 theorem mk_sub_coeff_div_mul_coe {f : ℕ → K} (hf : mk f * (Q : K⟦X⟧) = P) :
     mk (fun n ↦ f n - (P / Q).coeff n) * (Q : K⟦X⟧) = (P % Q : K[X]) := by
-  rw [← add_coe_exceptionalCorrection_mul_coe hf]
-  congr 1
-  ext n
-  simp [sub_eq_add_neg]
+  rw [mk_sub_coeff_mul_coe hf, EuclideanDomain.mod_eq_sub_mul_div, mul_comm Q]
 
 /-- **The finite prefix of a rational power series**: let `f * Q = P` with `Q ≠ 0`. For a polynomial
 `f₁`, the series `f + f₁` is a fraction with denominator `Q` and a numerator of degree less than
