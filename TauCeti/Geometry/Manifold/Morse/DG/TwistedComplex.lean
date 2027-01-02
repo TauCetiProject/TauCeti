@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The DG Morse complex
@@ -229,8 +230,10 @@ chain systems graded by the Morse index: it is unitriangular for the order by in
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
 theorem isUnit_barraudCorneaContinuationCocycle (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     IsUnit (Matrix.of (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun _ _ hxy ↦
-    hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T (by exact_mod_cast hxy)
+  Matrix.isUnit_of_apply_eq_one_of_le
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) fun _ _ hxy ↦
+      hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
+        (by exact_mod_cast hxy)
 
 /-- **The continuation isomorphism of DG Morse complexes** induced by a homotopy `T` from the chain
 system `S` to `S'`, under the Morse–Smale condition: the continuation map of
@@ -273,11 +276,8 @@ theorem dgMorseComplexIsoOfHomotopy_inv (hMS : hX.IsMorseSmale) (T : S.Homotopy 
 theorem dgMorseComplexIsoOfHomotopy_refl (hMS : hX.IsMorseSmale) (𝓕 : DGLocalSystem Y y₀ R) :
     hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS (TwistingChainSystem.Homotopy.refl S) 𝓕 =
       Iso.refl _ := by
-  ext : 1
-  rw [dgMorseComplexIsoOfHomotopy_hom, barraudCorneaContinuationCocycle_refl,
-    ContinuationCocycle.continuationHom_refl, Iso.refl_hom]
-  -- `dgMorseComplex` is by definition the twisted complex, so the two identities agree.
-  rfl
+  simp only [dgMorseComplexIsoOfHomotopy, barraudCorneaContinuationCocycle_refl]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_refl _ _
 
 /-- **The continuation isomorphisms compose**: the continuation isomorphism of a composite of
 homotopies of chain systems is the composite of their continuation isomorphisms. -/
@@ -290,13 +290,8 @@ theorem dgMorseComplexIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
         (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) 𝓕 =
       hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T 𝓕 ≪≫
         hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T' 𝓕 := by
-  ext : 1
-  rw [dgMorseComplexIsoOfHomotopy_hom, barraudCorneaContinuationCocycle_trans,
-    ContinuationCocycle.continuationHom_comp, Iso.trans_hom, dgMorseComplexIsoOfHomotopy_hom,
-    dgMorseComplexIsoOfHomotopy_hom]
-  -- The two sides compose the same maps, in the category of twisted complexes on the left and
-  -- through `dgMorseComplex`, by definition the twisted complex, on the right.
-  rfl
+  simp only [dgMorseComplexIsoOfHomotopy, barraudCorneaContinuationCocycle_trans]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_comp ..
 
 end Invariance
 

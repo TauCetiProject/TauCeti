@@ -11,9 +11,9 @@ public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.Geometry.Euclidean.Volume.Basic
 import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Geometry.Euclidean.Volume.Convex
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
@@ -36,7 +36,6 @@ In a Euclidean affine space every closed `n`-simplex, for instance a closed face
 public section
 
 open MeasureTheory Module Set
-open scoped NNReal
 
 namespace Affine.Simplex
 
@@ -98,15 +97,11 @@ theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : F
   have hn : 2 ≤ n := by
     have := Finset.card_pos.2 ⟨k, hk⟩
     omega
-  have hdim : dimH (affineSpan ℝ (K.points '' (S : Set (Fin (n + 1)))) : Set E) <
-      ((n - 1 : ℕ) : ℝ≥0) := by
-    rw [Real.Convex.dimH_eq_finrank_vectorSpan (AffineSubspace.convex _) h,
-      ← AffineSubspace.direction_eq_vectorSpan, direction_affineSpan, ← Finset.coe_image]
-    have := finrank_vectorSpan_image_finset_le ℝ K.points S (n := n - 2) (by omega)
-    exact_mod_cast (show finrank ℝ (vectorSpan ℝ (S.image K.points : Set E)) < n - 1 by omega)
-  have h0 := hausdorffMeasure_of_dimH_lt hdim
-  rw [NNReal.coe_natCast] at h0
-  rw [Measure.euclideanHausdorffMeasure_def, smul_apply, measure_mono_null hsub h0, smul_zero]
+  refine measure_mono_null hsub
+    (TauCeti.euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt ?_)
+  rw [← AffineSubspace.direction_eq_vectorSpan, direction_affineSpan, ← Finset.coe_image]
+  have := finrank_vectorSpan_image_finset_le ℝ K.points S (n := n - 2) (by omega)
+  omega
 
 /-- On a full-dimensional simplex in a real inner product space, normalized Hausdorff
 measure on the closed simplex equals volume restricted to the open cell. -/

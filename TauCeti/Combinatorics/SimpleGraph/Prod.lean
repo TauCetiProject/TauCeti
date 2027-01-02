@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Prod
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Data.Finset.ProdSlice
 
 /-!
 # The box product of two graphs
@@ -38,6 +41,11 @@ instance the prism `C_n □ K₂` over the `n`-cycle is `3`-regular of diameter 
 If `G` and `H` are connected and `K`, `L` are proper subsets of their vertex sets, then `G □ H`
 stays connected when the box `K × L` is removed
 (`SimpleGraph.Preconnected.boxProd_induce_compl_prod`).
+
+## Independence number
+
+An independent set of `G □ H` meets each of the copies `{x} × H` in an independent set of `H`, so
+`α(G □ H) ≤ |V(G)| α(H)` (`SimpleGraph.indepNum_boxProd_le`).
 -/
 
 public section
@@ -107,5 +115,29 @@ theorem Preconnected.boxProd_induce_compl_prod (hG : G.Preconnected) (hH : H.Pre
     · exact (hrow (fun hy ↦ h ⟨hx, hy⟩) x a).trans (hcol ha y b)
     · exact (hcol hx y b).trans (hrow hb x a)
   exact fun p q ↦ (key p).trans (key q).symm
+
+/-- The independence number of a box product is at most the number of vertices of the first factor
+times the independence number of the second, since an independent set of `G □ H` meets each copy of
+`H` in an independent set. -/
+theorem indepNum_boxProd_le [Finite α] (G : SimpleGraph α) (H : SimpleGraph β) :
+    (G □ H).indepNum ≤ Nat.card α * H.indepNum := by
+  classical
+  have := Fintype.ofFinite α
+  rcases isEmpty_or_nonempty α with hα | ⟨⟨a⟩⟩
+  · simp
+  by_cases hb : BddAbove {n | ∃ t, H.IsNIndepSet n t}
+  · obtain ⟨s, hs⟩ := (G □ H).exists_isNIndepSet_indepNum
+    rw [← hs.card_eq, ← Finset.sum_card_prodSlice, Nat.card_eq_fintype_card]
+    refine Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ le_csSup hb ⟨s.prodSlice i, ?_, rfl⟩
+    rw [Finset.coe_prodSlice]
+    exact (boxProdRight G H i).toHom.isIndepSet_preimage hs.isIndepSet
+  · -- If `H` has arbitrarily large finite independent sets, then so has its copy at `a`, and both
+    -- independence numbers are `0` by convention.
+    refine (Nat.sSup_of_not_bddAbove fun h ↦ hb (h.mono ?_)).le.trans (Nat.zero_le _)
+    rintro n ⟨t, ht, rfl⟩
+    refine ⟨t.map (boxProdRight G H a).toEmbedding, ?_, Finset.card_map _⟩
+    rw [Finset.coe_map]
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy hadj
+    exact ht hx hy (ne_of_apply_ne _ hxy) ((boxProdRight G H a).map_adj_iff.1 hadj)
 
 end SimpleGraph

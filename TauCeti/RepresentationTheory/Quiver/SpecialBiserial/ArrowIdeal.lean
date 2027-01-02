@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
+import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Paths
 import TauCeti.RingTheory.Jacobson.MulOpposite
 import TauCeti.RingTheory.Uniserial.PowerSpan
 
@@ -334,44 +335,26 @@ private noncomputable def arrowClass (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided
 
 variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
-private theorem composable_notMem_of_arrowClass_mul_ne_zero
-    {a b : Σ s t : Q, s ⟶ t}
-    (hab : arrowClass I b * arrowClass I a ≠ 0) :
-    a.2.1 = b.1 ∧ (ofArrow b.2.2 : pathAlgebra k Q) * ofArrow a.2.2 ∉ I := by
-  rw [arrowClass, arrowClass, ← map_mul, Ne, Ideal.Quotient.eq_zero_iff_mem] at hab
-  refine ⟨?_, hab⟩
-  by_contra h
-  apply hab
-  rw [ofArrow_eq_ofPath, ofArrow_eq_ofPath, ofPath_mul_ofPath_of_not_composable h]
-  exact I.zero_mem
+private theorem permitted_of_arrowClass_mul_ne_zero {a b : Σ s t : Q, s ⟶ t}
+    (hab : arrowClass I b * arrowClass I a ≠ 0) : Permitted I a b := by
+  rw [permitted_iff_notMem I I.zero_mem]
+  rwa [arrowClass, arrowClass, ← map_mul, Ne, Ideal.Quotient.eq_zero_iff_mem] at hab
 
 private theorem unique_arrow_mul
     (h : HasUniqueSuccessor I) :
     ∀ i a b, arrowClass I a * arrowClass I i ≠ 0 →
-      arrowClass I b * arrowClass I i ≠ 0 → a = b := by
-  rintro i ⟨s, t, a⟩ ⟨u, v, b⟩ ha hb
-  obtain ⟨hs, ha⟩ := composable_notMem_of_arrowClass_mul_ne_zero ha
-  obtain ⟨hu, hb⟩ := composable_notMem_of_arrowClass_mul_ne_zero hb
-  -- Expose the two sources in the equalities of endpoints before substitution.
-  dsimp only at hs hu
-  subst s u
-  exact congrArg (Sigma.mk i.2.1) (congrArg Subtype.val
-    ((h i.2.2).allEq ⟨⟨t, a⟩, ha⟩ ⟨⟨v, b⟩, hb⟩))
+      arrowClass I b * arrowClass I i ≠ 0 → a = b :=
+  fun _ _ _ ha hb => permitted_right_unique h
+    (permitted_of_arrowClass_mul_ne_zero ha) (permitted_of_arrowClass_mul_ne_zero hb)
 
 private theorem unique_arrow_mul_op
     (h : HasUniquePredecessor I) :
     ∀ i a b, op (arrowClass I a) * op (arrowClass I i) ≠ 0 →
       op (arrowClass I b) * op (arrowClass I i) ≠ 0 → a = b := by
-  rintro i ⟨s, t, a⟩ ⟨u, v, b⟩ ha hb
+  intro i a b ha hb
   rw [← op_mul, Ne, op_eq_zero_iff] at ha hb
-  obtain ⟨ht, ha⟩ := composable_notMem_of_arrowClass_mul_ne_zero ha
-  obtain ⟨hv, hb⟩ := composable_notMem_of_arrowClass_mul_ne_zero hb
-  -- Here the projections identify the two targets.
-  dsimp only at ht hv
-  subst t v
-  exact congrArg (fun l : Σ z, z ⟶ i.1 ↦ (⟨l.1, i.1, l.2⟩ : Σ s t : Q, s ⟶ t))
-    (congrArg Subtype.val
-      ((h i.2.2).allEq ⟨⟨s, a⟩, ha⟩ ⟨⟨u, b⟩, hb⟩))
+  exact permitted_left_unique h
+    (permitted_of_arrowClass_mul_ne_zero ha) (permitted_of_arrowClass_mul_ne_zero hb)
 
 end Ring
 

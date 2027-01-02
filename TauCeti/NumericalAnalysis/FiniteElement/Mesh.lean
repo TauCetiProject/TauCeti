@@ -422,6 +422,14 @@ theorem isShapeRegular_iff {d : ℕ} [NeZero d] {T : ℕ → SimplicialMesh d} {
       ∀ n i, Metric.diam ((T n).cell i).closedInterior ≤ σ * (2 * ((T n).cell i).inradius) :=
   (Iff.rfl)
 
+/-- A single mesh, as a constant family, is shape regular with bound `σ` if and only if
+`h_K ≤ σ ρ_K` on each of its cells. -/
+@[simp]
+theorem isShapeRegular_const_iff {d : ℕ} [NeZero d] {M : SimplicialMesh d} {σ : ℝ} :
+    IsShapeRegular (fun _ ↦ M) σ ↔ ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball := by
+  simp only [isShapeRegular_iff, Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def,
+    forall_const]
+
 theorem IsShapeRegular.mono {d : ℕ} [NeZero d] {T : ℕ → SimplicialMesh d} {σ σ' : ℝ}
     (h : IsShapeRegular T σ) (hle : σ ≤ σ') : IsShapeRegular T σ' := by
   intro n i

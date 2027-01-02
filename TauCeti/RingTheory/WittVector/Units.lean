@@ -8,12 +8,17 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+public import TauCeti.RingTheory.Localization.Away.Basic
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.Defs
 
 /-!
 # The Teichmüller splitting and units of Witt vectors
@@ -48,12 +53,15 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `WittVector.teichmuller_add_verschiebung_coeff_succ`: the Witt coordinates of `[a] + V x`.
 * `WittVector.eq_teichmuller_add_verschiebung_shift`: every Witt vector `x` is
   `[x₀] + V (x.shift 1)`.
+* `WittVector.verschiebung_shift_one_of_coeff_zero`: if `x₀ = 0`, then `x = V (x.shift 1)`.
 * `WittVector.add_verschiebung_coeff_one`: the first Witt coordinate of `y + V z` is `y₁ + z₀`.
 * `WittVector.sub_coeff_zero`: the zeroth Witt coordinate of `x - y` is `x₀ - y₀`.
 * `WittVector.iterate_verschiebung_coeff_self`: the `n`-th Witt coordinate of `Vⁿ x` is `x₀`.
 * `WittVector.ghostComponent_one`: the first ghost component is `x₀ ^ p + p * x₁`.
 * `WittVector.ghostComponent_iterate_verschiebung`: the ghost components of `V^j x` are `0` below
   position `j` and `p ^ j` times those of `x`, shifted by `j`, from position `j` on.
+* `WittVector.natCast_dvd_ghostComponent_sub_coeff_zero_pow`: the `n`-th ghost component of `x`
+  is `x₀ ^ (p ^ n)` modulo `p`.
 * `WittVector.coeff_frobenius_zero`, `WittVector.mul_coeff_one`: the zeroth Witt coordinate of
   `F x` and the first Witt coordinate of `x y`.
 * `WittVector.mul_coeff_one_charP`: in characteristic `p`, `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`.
@@ -69,6 +77,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   a unit in `𝕎 R[1/p]` (`WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`).
 * `WittVector.map_constantCoeff_eq_top_iff`: in characteristic `p`, an ideal of `𝕎 R` is the unit
   ideal iff its image in `R` is.
+* `WittVector.eq_top_iff_forall_perfectField`: for `p = 0` in `R`, an ideal of `𝕎 R` is the unit
+  ideal iff its image in `R` is not killed by any map to a perfect field of characteristic `p`.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
 * `WittVector.isUnit_teichmuller_sub`: in characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff
@@ -90,6 +100,11 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   in `𝕎 R[1/p]` if `R` is reduced, in particular if `R` is perfect for `p`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
+* `WittVector.map_mem_span_p_pow_iff`: for a ring map `f` to a perfect ring with `p = 0`, `W(f) x`
+  is divisible by `p ^ n` exactly when `f` kills the first `n` Witt coordinates of `x`.
+* `Localization.Away.exists_ideal_awayNatCastMap_mem_span_singleton_zpow_iff`: divisibility of an
+  element of `𝕎 A[1/p]` by a power of `p` is a closed condition on `Spec A`, as tested by perfect
+  rings.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
   any ring homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
@@ -113,6 +128,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 public section
 
 namespace WittVector
+
+universe u
 
 variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R]
 
@@ -153,6 +170,11 @@ theorem eq_teichmuller_add_verschiebung_shift (x : 𝕎 R) :
   · rw [teichmuller_add_verschiebung_coeff_zero]
   · rw [teichmuller_add_verschiebung_coeff_succ, shift_coeff, add_comm]
 
+/-- A Witt vector `x` with vanishing zeroth Witt coordinate is `V (x.shift 1)`. -/
+theorem verschiebung_shift_one_of_coeff_zero {x : 𝕎 R} (h : x.coeff 0 = 0) :
+    verschiebung (x.shift 1) = x :=
+  (eq_iterate_verschiebung (n := 1) fun _ hi ↦ by rwa [Nat.lt_one_iff.1 hi]).symm
+
 /-- The first Witt coordinate of `y + V z` is `y₁ + z₀`. -/
 theorem add_verschiebung_coeff_one (y z : 𝕎 R) :
     (y + verschiebung z).coeff 1 = y.coeff 1 + z.coeff 0 := by
@@ -182,6 +204,13 @@ theorem ghostComponent_iterate_verschiebung (x : 𝕎 R) (j m : ℕ) :
       · omega
       · omega
       · rw [mul_zero]
+
+/-- The `n`-th ghost component of a Witt vector `x` is `x₀ ^ (p ^ n)` modulo `p`. -/
+theorem natCast_dvd_ghostComponent_sub_coeff_zero_pow (n : ℕ) (x : 𝕎 R) :
+    (p : R) ∣ ghostComponent n x - x.coeff 0 ^ p ^ n := by
+  rw [ghostComponent_apply, aeval_wittPolynomial, Finset.sum_range_succ', pow_zero, one_mul,
+    Nat.sub_zero, add_sub_cancel_right]
+  exact Finset.dvd_sum fun i _ ↦ (dvd_pow_self _ i.succ_ne_zero).mul_right _
 
 /-- The zeroth Witt coordinate of `F x` is `x₀ ^ p + p x₁`, the first ghost component of `x`. -/
 theorem coeff_frobenius_zero (x : 𝕎 R) :
@@ -425,6 +454,28 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
 
 end CharP
 
+/-- For a ring `R` with `p = 0`, an ideal of `𝕎 R` is the unit ideal exactly when no map from `R` to
+a perfect field of characteristic `p` kills the zeroth Witt coordinates of all its elements. -/
+theorem eq_top_iff_forall_perfectField {R : Type u} [CommRing R] (hR : (p : R) = 0)
+    {I : Ideal (𝕎 R)} :
+    I = ⊤ ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : R →+* K),
+      ¬ I.map (constantCoeff (p := p)) ≤ RingHom.ker φ := by
+  rw [← Ideal.eq_top_iff_forall_perfectField hR]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  · have : CharP R p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hR
+    exact map_constantCoeff_eq_top_iff.symm
+
+/-- For a ring map `f : R → S` to a perfect ring with `p = 0`, the image `W(f) x` of a Witt vector
+is divisible by `p ^ n` exactly when `f` kills the first `n` coordinates of `x`. -/
+theorem map_mem_span_p_pow_iff {S : Type*} [CommRing S] [PerfectRing S p] (hS : (p : S) = 0)
+    (f : R →+* S) (x : 𝕎 R) (n : ℕ) :
+    map f x ∈ Ideal.span {(p ^ n : 𝕎 S)} ↔ ∀ i < n, x.coeff i ∈ RingHom.ker f := by
+  rcases subsingleton_or_nontrivial S with hs | hs
+  · simp [RingHom.mem_ker, Subsingleton.elim (map f x) 0, Subsingleton.elim _ (0 : S)]
+  · have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hS
+    simp [mem_span_p_pow_iff_le_coeff_eq_zero, map_coeff, RingHom.mem_ker]
+
 /-- If `R` is reduced, then `p` is a nonzerodivisor of `𝕎 R`. No hypothesis on `p` in `R` is needed,
 and `R` may be the zero ring. -/
 theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
@@ -469,5 +520,38 @@ scoped instance faithfulSMul_away_p_of_perfectRing [PerfectRing R p] :
     FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
   have := TauCeti.isReduced_of_perfectRing R p
   faithfulSMul_away_p
+
+/-- **Divisibility by a power of `p` is a closed condition.** For `d ∈ W(A)[1/p]` and an integer `m`
+there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with `p = 0`
+carries `d` into `p ^ m W(A')` exactly when it kills `I`. -/
+theorem _root_.Localization.Away.exists_ideal_awayNatCastMap_mem_span_singleton_zpow_iff
+    {A : Type*} [CommRing A] (d : Localization.Away (p : 𝕎 A)) (m : ℤ) :
+    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p] (_ : (p : A') = 0)
+      (f : A →+* A') (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
+      Localization.awayNatCastMap p (map f) d ∈
+        Submodule.span (𝕎 A') {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) :
+          Localization.Away (p : 𝕎 A'))} ↔ I ≤ RingHom.ker f := by
+  -- Write `d = x / p ^ k`; the condition is that `p ^ (m + k)` divides `W(f) x`.
+  obtain ⟨⟨x, ⟨_, k, rfl⟩⟩, hx⟩ := IsLocalization.surj (Submonoid.powers (p : 𝕎 A)) d
+  refine ⟨Ideal.span {a | ∃ i < (m + k).toNat, x.coeff i = a}, fun {A'} _ _ hA' f hξ ↦ ?_⟩
+  have hx' : Localization.awayNatCastMap p (map f) d * (hξ.unit ^ (k : ℤ) :
+      (Localization.Away (p : 𝕎 A'))ˣ) = algebraMap _ _ (map f x) := by
+    rw [← Localization.awayNatCastMap_algebraMap, ← hx, map_mul,
+      Localization.awayNatCastMap_algebraMap]
+    simp
+  rw [Ideal.span_le, Submodule.mem_span_singleton]
+  trans ∀ i < (m + k).toNat, x.coeff i ∈ RingHom.ker f
+  · rw [← map_mem_span_p_pow_iff hA', Ideal.mem_span_singleton,
+      ← (FaithfulSMul.algebraMap_injective (𝕎 A') _).val_inv_zpow_mul_algebraMap_mem_range_iff
+        hξ.unit_spec.symm, RingHom.mem_range]
+    refine exists_congr fun r ↦ ?_
+    have hr : ((hξ.unit ^ (m + k) : (Localization.Away (p : 𝕎 A'))ˣ) :
+        Localization.Away (p : 𝕎 A')) * algebraMap _ _ r =
+          r • ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) : Localization.Away (p : 𝕎 A')) *
+            (hξ.unit ^ (k : ℤ) : (Localization.Away (p : 𝕎 A'))ˣ) := by
+      rw [_root_.zpow_add, Units.val_mul, Algebra.smul_def]
+      ring
+    rw [← hx', Units.eq_inv_mul_iff_mul_eq, hr, Units.mul_left_inj]
+  · exact ⟨by rintro h _ ⟨i, hi, rfl⟩; exact h i hi, fun h i hi ↦ h ⟨i, hi, rfl⟩⟩
 
 end WittVector
