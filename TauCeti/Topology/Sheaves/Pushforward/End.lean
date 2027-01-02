@@ -25,9 +25,10 @@ direct image `q_* F`.
 
 ## Main results
 
-* `TopCat.Sheaf.pushforward_map_comp_pushforwardEnd`: it is natural in `(F, Φ)`.
-* `TopCat.Sheaf.sheafCompose_map_pushforwardEnd`: it is compatible with applying a functor to the
-  sections.
+* `TopCat.Presheaf.pushforward_map_comp_pushforwardEnd`,
+  `TopCat.Sheaf.pushforward_map_comp_pushforwardEnd`: it is natural in `(F, Φ)`.
+* `TopCat.Presheaf.whiskerRight_pushforwardEnd`, `TopCat.Sheaf.sheafCompose_map_pushforwardEnd`: it
+  is compatible with applying a functor to the sections.
 -/
 
 public section
@@ -60,6 +61,30 @@ theorem Presheaf.pushforwardEnd_app {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pus
   (Presheaf.pushforward_map_comp_pushforwardEq_hom_app _ Φ U).trans
     (congrArg (_ ≫ F.map ·) (Subsingleton.elim _ _))
 
+/-- `pushforwardEnd` is natural: a morphism `f : F ⟶ G` that intertwines `Φ` with `Ψ` induces a
+morphism of direct images that intertwines the induced endomorphisms. -/
+@[reassoc]
+theorem Presheaf.pushforward_map_comp_pushforwardEnd {F G : X.Presheaf C}
+    {Φ : F ⟶ (Presheaf.pushforward C φ).obj F} {Ψ : G ⟶ (Presheaf.pushforward C φ).obj G}
+    (f : F ⟶ G) (hf : Φ ≫ (Presheaf.pushforward C φ).map f = f ≫ Ψ) :
+    (Presheaf.pushforward C q).map f ≫ pushforwardEnd w Ψ =
+      pushforwardEnd w Φ ≫ (Presheaf.pushforward C q).map f := by
+  ext U
+  have h := NatTrans.congr_app hf (op ((Opens.map q).obj U.unop))
+  simp only [NatTrans.comp_app, Presheaf.pushforward_map_app', pushforwardEnd_app,
+    Category.assoc] at h ⊢
+  simp only [f.naturality, Functor.op_obj, unop_op, reassoc_of% h]
+
+/-- Applying a functor `G` to the sections turns the endomorphism of `q_* F` given by `Φ` into the
+one of `q_* (G F)` given by `G Φ`. -/
+theorem Presheaf.whiskerRight_pushforwardEnd {D : Type*} [Category* D] (G : C ⥤ D)
+    {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pushforward C φ).obj F) :
+    Functor.whiskerRight (pushforwardEnd w Φ) G =
+      -- direct images commute with applying `G` to the sections, by definition
+      pushforwardEnd (F := F ⋙ G) w (Functor.whiskerRight Φ G) :=
+  NatTrans.ext <| funext fun U ↦ (congrArg G.map (pushforwardEnd_app w Φ U)).trans
+    ((G.map_comp _ _).trans (pushforwardEnd_app (F := F ⋙ G) w (Functor.whiskerRight Φ G) U).symm)
+
 variable {F G : X.Sheaf C}
 
 /-- The endomorphism of the direct image `q_* F` of a sheaf given by a morphism `Φ : F ⟶ φ_* F`,
@@ -68,6 +93,13 @@ structure sheaf of a sheafed space this is `AlgebraicGeometry.SheafedSpace.pushf
 def Sheaf.pushforwardEnd (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
     (Sheaf.pushforward C q).obj F ⟶ (Sheaf.pushforward C q).obj F :=
   ⟨Presheaf.pushforwardEnd w Φ.hom⟩
+
+/-- The morphism of presheaves underlying `TopCat.Sheaf.pushforwardEnd` is
+`TopCat.Presheaf.pushforwardEnd`. -/
+-- Not `@[simp]`: the normal form on sections is `pushforwardEnd_hom_app`.
+theorem Sheaf.pushforwardEnd_hom (Φ : F ⟶ (Sheaf.pushforward C φ).obj F) :
+    (pushforwardEnd w Φ).hom = Presheaf.pushforwardEnd w Φ.hom :=
+  (rfl)
 
 /-- On sections over `U`, `pushforwardEnd` is `Φ` followed by the restriction from `φ⁻¹ (q⁻¹ U)` to
 `q⁻¹ U`. -/
@@ -84,20 +116,11 @@ theorem Sheaf.pushforward_map_comp_pushforwardEnd {Φ : F ⟶ (Sheaf.pushforward
     {Ψ : G ⟶ (Sheaf.pushforward C φ).obj G} (f : F ⟶ G)
     (hf : Φ ≫ (Sheaf.pushforward C φ).map f = f ≫ Ψ) :
     (Sheaf.pushforward C q).map f ≫ pushforwardEnd w Ψ =
-      pushforwardEnd w Φ ≫ (Sheaf.pushforward C q).map f := by
-  ext U : 3
-  let V := (Opens.map q).obj U.unop
-  let r := (homOfLE (Opens.map_obj_le_of_comp_eq w U.unop)).op
-  -- the sections of a direct image over `U` are sections over the preimage of `U`, and composites
-  -- of morphisms of sheaves are evaluated on them one at a time, both by definition
-  let α : F.obj.obj (op V) ⟶ F.obj.obj (op ((Opens.map φ).obj V)) := Φ.hom.app (op V)
-  let β : G.obj.obj (op V) ⟶ G.obj.obj (op ((Opens.map φ).obj V)) := Ψ.hom.app (op V)
-  have h : α ≫ f.hom.app (op ((Opens.map φ).obj V)) = f.hom.app (op V) ≫ β :=
-    congr(($hf).hom.app (op V))
-  have key : f.hom.app (op V) ≫ β ≫ G.obj.map r = (α ≫ F.obj.map r) ≫ f.hom.app (op V) := by
-    rw [← reassoc_of% h, Category.assoc, f.hom.naturality]
-  exact (congrArg (f.hom.app (op V) ≫ ·) (pushforwardEnd_hom_app w Ψ U)).trans
-    (key.trans (congrArg (· ≫ f.hom.app (op V)) (pushforwardEnd_hom_app w Φ U)).symm)
+      pushforwardEnd w Φ ≫ (Sheaf.pushforward C q).map f :=
+  -- composites and direct images of morphisms of sheaves are those of the underlying morphisms of
+  -- presheaves, by definition
+  ObjectProperty.hom_ext _
+    (Presheaf.pushforward_map_comp_pushforwardEnd w f.hom congr(($hf).hom))
 
 /-- Applying a functor `G` to the sections turns the endomorphism of `q_* F` given by `Φ` into the
 one of `q_* (G F)` given by `G Φ`. -/
@@ -108,9 +131,6 @@ theorem Sheaf.sheafCompose_map_pushforwardEnd {D : Type*} [Category* D] (G : C �
       -- direct images commute with applying `G` to the sections, by definition
       pushforwardEnd (F := (sheafCompose (Opens.grothendieckTopology X) G).obj F) w
         ((sheafCompose (Opens.grothendieckTopology X) G).map Φ) :=
-  ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun U ↦
-    (congrArg G.map (pushforwardEnd_hom_app w Φ U)).trans
-      ((G.map_comp _ _).trans (pushforwardEnd_hom_app w
-        ((sheafCompose (Opens.grothendieckTopology X) G).map Φ) U).symm)
+  ObjectProperty.hom_ext _ (Presheaf.whiskerRight_pushforwardEnd w G Φ.hom)
 
 end TopCat

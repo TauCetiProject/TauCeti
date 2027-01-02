@@ -19,8 +19,9 @@ Let `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` be a short exact sequence of sheaves of
 `R`-module (`CategoryTheory.Sheaf.cohomologyModule`). This file shows that the connecting maps of
 the long exact sequence are `R`-linear and natural, and describes the two lowest cohomology modules
 of `F₁` by sections of `F₂` and `F₃`: `H⁰(X, F₁)` is the kernel of `F₂(X) → F₃(X)`, and the cokernel
-of this map embeds in `H¹(X, F₁)`, with equality if `H¹(X, F₂) = 0`. The statement in degree zero
-only needs that `F₁` is the kernel of `F₂ ⟶ F₃`.
+of this map embeds in `H¹(X, F₁)`, with equality if the map `H¹(X, F₁) → H¹(X, F₂)` is zero, for
+instance if `H¹(X, F₂) = 0`. The statement in degree zero only needs that `F₁` is the kernel of
+`F₂ ⟶ F₃`.
 
 The other statements assume that the underlying sequence of abelian sheaves is short exact. So they
 need no sheafification of `R`-modules, and the ring and the objects of the site may lie in any
@@ -36,8 +37,8 @@ sequences of sheaves of `R`-modules, by
   `F₃` over `X`.
 * `CategoryTheory.Sheaf.cohomologyZeroLinearEquivKer`: `H⁰(X, F₁) ≃ ker (F₂(X) → F₃(X))`, if `F₁`
   is the kernel of `F₂ ⟶ F₃`.
-* `CategoryTheory.ShortComplex.ShortExact.quotRangeLinearEquivCohomologyOne`: if `H¹(X, F₂) = 0`,
-  then the cokernel of `F₂(X) → F₃(X)` is `H¹(X, F₁)`.
+* `CategoryTheory.ShortComplex.ShortExact.quotRangeLinearEquivCohomologyOne`: if
+  `H¹(X, F₁) → H¹(X, F₂)` is zero, then the cokernel of `F₂(X) → F₃(X)` is `H¹(X, F₁)`.
 
 ## Main results
 
@@ -236,18 +237,17 @@ theorem sectionClass_naturality (φ : S ⟶ T) (X : C) :
     φ.τ₃ X s).symm).trans
       (LinearMap.congr_fun (cohomologyδLinear_comp_cohomologyMapLinear hS hT φ 0 1 rfl X) _)
 
-/-- If `H¹(X, F₂) = 0`, every class in `H¹(X, F₁)` is the class of a section of `F₃`. -/
+/-- If the map `H¹(X, F₁) → H¹(X, F₂)` is zero, for instance if `H¹(X, F₂) = 0`, then every class in
+`H¹(X, F₁)` is the class of a section of `F₃`. -/
 theorem sectionClass_surjective (X : C)
-    (h : Subsingleton
-      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₂).H'.{w'} 1 X)) :
+    (h : Sheaf.cohomologyMapLinear.{u, v, w, w'} S.f 1 X = 0) :
     Function.Surjective (sectionClass hS X) := by
-  rw [← LinearMap.range_eq_top, range_sectionClass, LinearMap.ker_eq_top]
-  exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+  rw [← LinearMap.range_eq_top, range_sectionClass, h, LinearMap.ker_zero]
 
-/-- **Degree one**: if `H¹(X, F₂) = 0`, then `H¹(X, F₁)` is the cokernel of `F₂(X) → F₃(X)`. -/
+/-- **Degree one**: if the map `H¹(X, F₁) → H¹(X, F₂)` is zero, for instance if `H¹(X, F₂) = 0`,
+then `H¹(X, F₁)` is the cokernel of `F₂(X) → F₃(X)`. -/
 def quotRangeLinearEquivCohomologyOne (X : C)
-    (h : Subsingleton
-      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₂).H'.{w'} 1 X)) :
+    (h : Sheaf.cohomologyMapLinear.{u, v, w, w'} S.f 1 X = 0) :
     (S.X₃.obj.obj (Opposite.op X) ⧸ LinearMap.range (S.g.hom.app (Opposite.op X)).hom) ≃ₗ[R]
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₁).H'.{w'} 1 X :=
   (LinearMap.exact_iff.mpr (ker_sectionClass hS X)).linearEquivOfSurjective
@@ -256,8 +256,7 @@ def quotRangeLinearEquivCohomologyOne (X : C)
 /-- `quotRangeLinearEquivCohomologyOne` sends the residue class of a section to its class. -/
 @[simp]
 theorem quotRangeLinearEquivCohomologyOne_mk (X : C)
-    (h : Subsingleton
-      (((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj S.X₂).H'.{w'} 1 X))
+    (h : Sheaf.cohomologyMapLinear.{u, v, w, w'} S.f 1 X = 0)
     (s : S.X₃.obj.obj (Opposite.op X)) :
     quotRangeLinearEquivCohomologyOne hS X h (Submodule.Quotient.mk s) = sectionClass hS X s := by
   rw [quotRangeLinearEquivCohomologyOne, Function.Exact.linearEquivOfSurjective_apply]

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
+public import TauCeti.CategoryTheory.Sites.CommRingCat
 
 import Mathlib.Algebra.Ring.Subring.Units
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
@@ -433,11 +434,6 @@ theorem map_mulₗ {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigensheaf ι φ hφ hT a).
 
 end eigensheaf
 
-/-- On sections, the inclusion of the eigensheaf into `B` is `eigensheaf.coe`. -/
-theorem eigenSubmodule_ι_val_app (s : (eigensheaf ι φ hφ hT a).val.obj U) :
-    (eigenSubmodule ι φ hφ hT a).ι.val.app U s = eigensheaf.coe s :=
-  (rfl)
-
 variable (ι φ hφ hT) in
 /-- Equal eigenvalues have the same eigensheaf. -/
 def eigensheafCongr (h : a = b) : eigensheaf ι φ hφ hT a ≅ eigensheaf ι φ hφ hT b :=
@@ -519,6 +515,24 @@ theorem isInvertible_eigensheaf [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGr
         (V.property.choose_spec.right.map f.op)
 
 end Eigensheaf
+
+/-! ### The inclusion of the eigensheaf -/
+
+section Inclusion
+
+-- Sheaves of commutative rings are sheaves of rings on any site. Without the priority, Mathlib's
+-- instances for limit-preserving functors are tried first and leave a universe constraint.
+attribute [local instance high]
+  CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat
+
+/-- On sections, the inclusion of the eigensheaf into `B` is `eigensheaf.coe`. -/
+theorem eigenSubmodule_ι_val_app {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
+    {hT : IsTerminal T} {a : A.obj.obj (op T)} {U : Cᵒᵖ}
+    (s : (eigensheaf ι φ hφ hT a).val.obj U) :
+    (eigenSubmodule ι φ hφ hT a).ι.val.app U s = eigensheaf.coe s :=
+  (rfl)
+
+end Inclusion
 
 end SheafOfModules
 

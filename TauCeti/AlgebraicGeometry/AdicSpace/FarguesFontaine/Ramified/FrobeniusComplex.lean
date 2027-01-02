@@ -77,7 +77,7 @@ theorem shortExact_ramifiedTwistShortComplex :
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (fun _ ↦ (ConcreteCategory.bijective_of_isIso _).surjective)
+    (fun _ _ ↦ (ConcreteCategory.bijective_of_isIso _).surjective)
     (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h) _
 
 end TauCeti.FarguesFontaine

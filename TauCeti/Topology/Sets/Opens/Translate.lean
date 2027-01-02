@@ -21,7 +21,7 @@ For a homeomorphism `e` of a topological space and an open `V`, this file define
 ## Main results
 
 * `TauCeti.IsWanderingOpen.disjoint_opensTranslate`: the translates of a wandering open are
-  disjoint.
+  disjoint, and `TauCeti.IsWanderingOpen.opensTranslate`: they are wandering.
 * `Homeomorph.iSup_opensTranslate_eq`: the union of the translates as a supremum of opens.
 -/
 
@@ -61,3 +61,9 @@ theorem TauCeti.IsWanderingOpen.disjoint_opensTranslate (hV : TauCeti.IsWanderin
   rw [← Opens.coe_disjoint]
   simpa [Function.onFun, zpow_neg, ← Homeomorph.inv_def, Homeomorph.image_symm] using
     (e.isWanderingOpen_iff_pairwise_disjoint_zpow.mp hV).2 (neg_injective.ne hij)
+
+/-- The translates of a wandering open are wandering. -/
+theorem TauCeti.IsWanderingOpen.opensTranslate (hV : TauCeti.IsWanderingOpen e V) (k : ℤ) :
+    TauCeti.IsWanderingOpen e (e.opensTranslate V k) :=
+  hV.preimage (e ^ k).continuous fun x ↦
+    DFunLike.congr_fun ((Commute.refl e).zpow_left k).eq x

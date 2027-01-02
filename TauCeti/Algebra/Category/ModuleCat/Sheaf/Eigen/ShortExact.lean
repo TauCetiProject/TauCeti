@@ -43,6 +43,8 @@ non-wandering points, where `B = q_* 𝒪_X` and `A = 𝒪_Z`; see
 ## Main results
 
 * `TauCeti.SheafOfModules.exact_eigensheafShortComplex`: the complex `eigensheaf ⟶ B ⟶ B` is exact.
+* `TauCeti.SheafOfModules.isLocallySurjective_scaledEnd_sub_id`: if `c` has local eigenunits and
+  `φ - 1` is locally surjective, then so is `c⁻¹ φ - 1`, on every site.
 * `TauCeti.SheafOfModules.shortExact_eigensheafShortComplex`: the sequence is short exact if `c` has
   local eigenunits and `φ - 1` is an epimorphism.
 
@@ -138,9 +140,12 @@ theorem scaledEnd_sub_id_val_app_eq_zero_iff (c : (A.obj.obj (op T))ˣ) {U : C�
 theorem eigenSubmodule_ι_comp_scaledEnd_sub_id (c : (A.obj.obj (op T))ˣ) :
     (eigenSubmodule ι φ hφ hT ↑c).ι ≫ (scaledEnd.{u} ι φ hφ hT ↑c⁻¹ - 𝟙 _) = 0 := by
   ext U s
+  have hs : IsEigensection ι φ hT (c : A.obj.obj (op T))
+      ((eigenSubmodule ι φ hφ hT ↑c).ι.val.app U s) := by
+    rw [eigenSubmodule_ι_val_app]
+    exact eigensheaf.isEigensection_coe s
   -- a composite is evaluated on sections one morphism at a time, by definition
-  exact (scaledEnd_sub_id_val_app_eq_zero_iff ι φ hφ hT c _).mpr
-    ((mem_eigenSubmodule_iff ι φ hφ hT _ U _).mp s.property)
+  exact (scaledEnd_sub_id_val_app_eq_zero_iff ι φ hφ hT c _).mpr hs
 
 /-- The complex `eigensheaf ⟶ B ⟶ B` of sheaves of `A`-modules, given by the inclusion of the
 eigensheaf for the unit `c` and the endomorphism `c⁻¹ φ - 1`. -/
@@ -168,14 +173,13 @@ theorem exact_eigensheafShortComplex (c : (A.obj.obj (op T))ˣ)
   ShortComplex.exact_of_f_is_kernel _ (isLimitEigensheafKernelFork ι φ hφ hT c)
 
 variable {ι φ hφ hT} in
-/-- If `φ - 1` is an epimorphism and the unit `c` has local eigenunits, then `c⁻¹ φ - 1` is an
-epimorphism. -/
-theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [HasWeakSheafify J AddCommGrpCat.{u}] {c : (A.obj.obj (op T))ˣ}
+/-- If `φ - 1` is locally surjective and the unit `c` has local eigenunits, then `c⁻¹ φ - 1` is
+locally surjective. This holds on every site. -/
+theorem isLocallySurjective_scaledEnd_sub_id {c : (A.obj.obj (op T))ˣ}
     (hc : HasLocalEigenunits ι φ hT (c : A.obj.obj (op T)))
-    [Epi (scaledEnd ι φ hφ hT 1 - 𝟙 _)] : Epi (scaledEnd.{u} ι φ hφ hT ↑c⁻¹ - 𝟙 _) := by
-  refine (_root_.SheafOfModules.epi_iff_isLocallySurjective _).mpr
-    ⟨fun {U} (t : B.obj.obj (op U)) ↦ ?_⟩
+    [PresheafOfModules.IsLocallySurjective J (scaledEnd ι φ hφ hT 1 - 𝟙 _).val] :
+    PresheafOfModules.IsLocallySurjective J (scaledEnd.{u} ι φ hφ hT ↑c⁻¹ - 𝟙 _).val := by
+  refine ⟨fun {U} (t : B.obj.obj (op U)) ↦ ?_⟩
   obtain ⟨S, hS, h⟩ := hc.exists_sieve U
   refine J.transitive hS _ fun V f hf ↦ ?_
   obtain ⟨u, hu, hφu⟩ := h f hf
@@ -195,6 +199,16 @@ theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   rw [scaledEnd_val_app] at hcc
   rw [map_mul, ← mul_assoc, hcc, ← mul_sub, hs, ← map_mul, ← ht']
   exact (B.obj.map_comp_apply f.op g.op t).symm
+
+variable {ι φ hφ hT} in
+/-- If `φ - 1` is an epimorphism and the unit `c` has local eigenunits, then `c⁻¹ φ - 1` is an
+epimorphism. -/
+theorem epi_scaledEnd_sub_id [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+    [HasWeakSheafify J AddCommGrpCat.{u}] {c : (A.obj.obj (op T))ˣ}
+    (hc : HasLocalEigenunits ι φ hT (c : A.obj.obj (op T)))
+    [Epi (scaledEnd ι φ hφ hT 1 - 𝟙 _)] : Epi (scaledEnd.{u} ι φ hφ hT ↑c⁻¹ - 𝟙 _) :=
+  (_root_.SheafOfModules.epi_iff_isLocallySurjective _).mpr
+    (isLocallySurjective_scaledEnd_sub_id hc)
 
 variable {ι φ hφ hT} in
 /-- **The short exact sequence of an eigensheaf**: if `φ - 1` is an epimorphism and the unit `c` has
