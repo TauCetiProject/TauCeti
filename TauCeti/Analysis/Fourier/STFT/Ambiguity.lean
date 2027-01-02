@@ -195,8 +195,7 @@ theorem inner_ambiguityL2 (k h f g : H) :
   rw [L2.inner_def, ← integral_inner_stft]
   apply integral_congr_ae
   filter_upwards [coeFn_ambiguityL2 k h, coeFn_ambiguityL2 f g] with z hk hf
-  rw [hk, hf, ambiguity_eq_stft, ambiguity_eq_stft, ← smul_eq_mul, ← smul_eq_mul]
-  exact inner_smul_smul_of_norm_eq_one (Circle.norm_coe _) _ _
+  rw [hk, hf, RCLike.inner_apply, ambiguity_mul_conj_ambiguity, ← RCLike.inner_apply]
 
 @[simp] theorem norm_ambiguityL2 (f g : H) : ‖ambiguityL2 f g‖ = ‖g‖ * ‖f‖ := by
   rw [← norm_analysis]
