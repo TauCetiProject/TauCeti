@@ -126,6 +126,7 @@ theorem prod_apply_path_prodMap_apply {A B : V →L[ℝ] V} {C D : W →L[ℝ] W
   rw [Path.map_coe, Function.comp_apply, Path.prod_coe, ContinuousLinearMap.prodMapL_apply]
   simp [hΨ t, hΦ t]
 
+omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] in
 /-- The matrices of the product of two paths of linear symplectic maps, in the regrouped product
 of symplectic bases, are at each time the direct sums of their matrices. -/
 theorem matrixPath_prod_apply {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]

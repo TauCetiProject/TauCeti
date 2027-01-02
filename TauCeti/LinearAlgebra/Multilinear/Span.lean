@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 
 /-!
@@ -37,6 +38,8 @@ cancellation is available.
   decomposed argument modules agreeing on homogeneous arguments are equal.
 * `AlternatingMap.map_eq_zero_of_mem_span`: an alternating map vanishes when more than `k` of
   its arguments lie in the span of `k` vectors, over any semiring.
+* `AlternatingMap.eq_zero_of_infinite`: an alternating map in infinitely many arguments from a
+  finite module is zero.
 -/
 
 public section
@@ -127,5 +130,12 @@ theorem map_eq_zero_of_mem_span (f : M [⋀^ι]→ₗ[R] N) {v : ι → M} {t : 
     (t := Finset.univ.image c) (Finset.card_image_le.trans_lt (by simpa using ht))
     fun i (hi : i ∈ t) ↦ mem_image_univ_iff_mem_range.2 (by simpa [s, hi] using hw i trivial)
   exact f.map_eq_zero_of_eq w hwij hij
+
+/-- An alternating map in infinitely many arguments from a finite module is zero. -/
+theorem eq_zero_of_infinite [Infinite ι] [Module.Finite R M] (f : M [⋀^ι]→ₗ[R] N) : f = 0 := by
+  obtain ⟨k, c, hc⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  obtain ⟨t, ht⟩ := Infinite.exists_subset_card_eq ι (k + 1)
+  ext v
+  exact f.map_eq_zero_of_mem_span c (t := t) (by omega) fun i _ ↦ hc ▸ Submodule.mem_top
 
 end AlternatingMap

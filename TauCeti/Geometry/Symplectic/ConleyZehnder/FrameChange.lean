@@ -78,6 +78,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-! ### The Maslov index of a loop of linear symplectic maps -/
 
+omit [FiniteDimensional ℝ V] in
 /-- **The Maslov index does not depend on the symplectic basis.** The matrices of a loop `g` of
 linear maps preserving `ω` in two symplectic bases indexed by the same type have the same Maslov
 index: they are conjugate by the change of basis matrix. -/
