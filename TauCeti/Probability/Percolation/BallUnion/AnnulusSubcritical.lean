@@ -126,16 +126,8 @@ theorem tendsto_radiusTail_of_mem_annulusSubcriticalSet [NeZero d] [SigmaFinite 
 
 /-- **No percolation at an annulus-subcritical intensity.** -/
 theorem booleanLaw_setOf_percolates_eq_zero_of_mem_annulusSubcriticalSet [SigmaFinite ν]
-    (hγ : γ ∈ annulusSubcriticalSet d ν) : booleanLaw d γ ν {μ | μ.Percolates} = 0 := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · exact measure_mono_null (t := ∅) (fun μ hμ ↦ percolates_iff.1 hμ
-      (Set.toFinite _).isBounded) measure_empty
-  have := NeZero.mk hd
-  have hε := tendsto_radiusTail_of_mem_annulusSubcriticalSet hγ
-  exact (isPoissonRandomMeasure_booleanLaw d γ ν
-    ).measure_percolates_eq_zero_of_tendsto_renormProb
-    (tendsto_renormProb_of_mem_annulusSubcriticalSet hγ)
-    (by simpa using ENNReal.Tendsto.const_mul hε (.inr ENNReal.coe_ne_top))
+    (hγ : γ ∈ annulusSubcriticalSet d ν) : booleanLaw d γ ν {μ | μ.Percolates} = 0 :=
+  measure_percolates_eq_zero_of_tendsto_crossesAnnulus (mem_annulusSubcriticalSet_iff.1 hγ).2
 
 /-- If some intensity is annulus-subcritical for a finite radius law `ν`, then the positive part
 `max ρ 0` of the radius has a finite moment of order `d`. -/
