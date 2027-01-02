@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CentralExtension
@@ -83,11 +84,14 @@ isomorphism of Lie algebras it is an isomorphism (`TauCeti.CurrentAlgebra.envelo
 * `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_of_mem_orderSubmodule`: the central term vanishes
   for currents whose orders have positive sum.
 * `TauCeti.CurrentAlgebra.envelopingι_single_tmul_mul_sub_mul`: the commutator relations of the
-  modes `x ⊗ tᵐ`.
+  modes `x ⊗ tᵐ`, and `TauCeti.CurrentAlgebra.envelopingι_single_tmul_smul_smul` the exchange of two
+  modes acting on a module, if the central term vanishes.
 * `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul`: weighted signed
   sums of the mode commutators `[x_l, y_{n-l}]` between `0` and `m`.
 * `TauCeti.CurrentAlgebra.envelopingAction_mul_sub_mul`: the commutator relations for the action
   of the currents on a module.
+* `TauCeti.CurrentAlgebra.envelopingι_single_tmul_smul_mem_eigenspace`: the modes of an eigenvector
+  of `ad h` shift the eigenvalues of the zeroth mode of `h`.
 * `TauCeti.CurrentAlgebra.envelopingι_injective`: over a field, the currents embed.
 
 ## References
@@ -250,6 +254,19 @@ theorem envelopingι_single_tmul_mul_sub_mul (x y : L) (m n : ℤ) :
   congr 2
   split_ifs <;> ring
 
+/-- Two modes `xₘ` and `yₙ` with `m + n ≠ 0`, acting on a module, are exchanged at the cost of the
+mode `⁅x, y⁆ₘ₊ₙ`: the central term of the commutator relation vanishes. -/
+theorem envelopingι_single_tmul_smul_smul {M : Type*} [AddCommGroup M] [Module UK M] (x y : L)
+    {m n : ℤ} (hmn : m + n ≠ 0) (v : M) :
+    envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) •
+        envelopingι c a (HahnSeries.single n (1 : R) ⊗ₜ[R] y) • v =
+      envelopingι c a (HahnSeries.single n (1 : R) ⊗ₜ[R] y) •
+          envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) • v +
+        envelopingι c a (HahnSeries.single (m + n) (1 : R) ⊗ₜ[R] ⁅x, y⁆) • v := by
+  have H := congrArg (· • v) (envelopingι_single_tmul_mul_sub_mul Φ hΦ hΦs a x y m n)
+  simp only [ite_eq_right hmn, map_zero, add_zero, sub_smul, mul_smul] at H
+  rw [← H, add_sub_cancel]
+
 section CommutatorSums
 
 variable {Φ hΦ hΦs a}
@@ -358,6 +375,24 @@ theorem envelopingAction_mul_sub_mul (u v : C) :
   simpa only [envelopingAction, LinearMap.coe_comp, Function.comp_apply,
     AlgHom.toLinearMap_apply, map_mul] using h
 
+variable {Φ hΦ hΦs a} in
+/-- **The modes shift the weights.** If `x` is an eigenvector of `ad h` with eigenvalue `j`, then
+every mode `xₘ` maps the `k`-eigenspace of the zeroth mode of `h` to the `(k + j)`-eigenspace. -/
+theorem envelopingι_single_tmul_smul_mem_eigenspace {h x : L} {j k : R} (hx : ⁅h, x⁆ = j • x)
+    (m : ℤ) {v : M} (hv : v ∈ (envelopingAction (M := M) Φ hΦ hΦs a
+      (HahnSeries.single 0 (1 : R) ⊗ₜ[R] h)).eigenspace k) :
+    envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) • v ∈
+      (envelopingAction (M := M) Φ hΦ hΦs a
+        (HahnSeries.single 0 (1 : R) ⊗ₜ[R] h)).eigenspace (k + j) := by
+  rw [Module.End.mem_eigenspace_iff, envelopingAction_apply] at hv ⊢
+  have H := congrArg (· • v) (envelopingι_single_tmul_mul_sub_mul Φ hΦ hΦs a h x 0 m)
+  -- The central term is a multiple of `m`, and occurs only for `m = 0`.
+  have h0 : (if m = 0 then a * m * Φ h x else 0) = 0 := by
+    split_ifs with hm <;> simp [hm]
+  simp only [zero_add, h0, map_zero, add_zero, sub_smul, mul_smul, hv, hx,
+    TensorProduct.tmul_smul, map_smul, smul_assoc] at H
+  rw [sub_eq_iff_eq_add'.1 H, smul_comm, add_smul]
+
 end Action
 
 section Negative
@@ -403,6 +438,15 @@ theorem negativeEnvelopingHom_ι_negativeSingle {m : ℤ} (hm : m < 0) (x : L) :
       envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) := by
   rw [negativeEnvelopingHom_ι, coe_negativeSingle_apply, ofTwoCocycle.proj_apply,
     Equiv.symm_apply_apply]
+
+variable {Φ hΦ hΦs a} in
+/-- `negativeEnvelopingHom` sends the generator of `negativeMode Φ hΦ hΦs n x` to the mode
+generator `x ⊗ t⁻ⁿ⁻¹`. -/
+theorem negativeEnvelopingHom_ι_negativeMode (n : ℕ) (x : L) :
+    negativeEnvelopingHom Φ hΦ hΦs a
+        (UniversalEnvelopingAlgebra.ι R (negativeMode Φ hΦ hΦs n x)) =
+      envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) := by
+  rw [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
 
 end Negative
 

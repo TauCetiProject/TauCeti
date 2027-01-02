@@ -133,8 +133,7 @@ theorem _root_.TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_comp_det_iff
   refine and_congr_right fun _ ↦ forall₂_congr fun i _ ↦ ?_
   rw [charTwist_comp_subtype_of_le_ker]
   intro u hu
-  have hdet : GeneralLinearGroup.det u = 1 :=
-    Units.ext ((mem_unitriangularSubgroup _).1 hu).det_eq_one
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, hdet, map_one]
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply,
+    MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hu), map_one]
 
 end Representation

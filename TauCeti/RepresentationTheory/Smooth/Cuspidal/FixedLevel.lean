@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.StandardParabolic
-public import TauCeti.Topology.Algebra.Group.CompactElements
+public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid.Exponent

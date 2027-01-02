@@ -253,14 +253,10 @@ theorem relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier
   have : FiniteDimensional ℝ E := .of_surjective (LinearMap.fst ℝ E F) LinearMap.fst_surjective
   have : FiniteDimensional ℝ F := .of_surjective (LinearMap.snd ℝ E F) LinearMap.snd_surjective
   -- The factors inherit regularity and completeness from the product field.
-  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N) (n := 1)).comp
-    ((h.contMDiff_of_interior_eq hXY).of_le (by simp))
-  have hX : ContMDiff I I.tangent 1 (T% X) :=
-    (contMDiff_fst.comp (hs.comp (contMDiff_id.prodMk (contMDiff_const (c := y₀))))).congr
-      fun x ↦ by simp [equivTangentBundleProd_apply]
-  have hY : ContMDiff J J.tangent 1 (T% Y) :=
-    (contMDiff_snd.comp (hs.comp ((contMDiff_const (c := x₀)).prodMk contMDiff_id))).congr
-      fun y ↦ by simp [equivTangentBundleProd_apply]
+  obtain ⟨hX', hY'⟩ :=
+    Manifold.contMDiff_prodVectorField_iff.1 (h.contMDiff_of_interior_eq hXY)
+  have hX : ContMDiff I I.tangent 1 (T% X) := hX'.of_le (by simp)
+  have hY : ContMDiff J J.tangent 1 (T% Y) := hY'.of_le (by simp)
   obtain ⟨hXc, hYc⟩ :=
     Manifold.isCompleteVectorField_prodVectorField_iff.1 (h.isCompleteVectorField hXY)
   refine h.relativeLiouvilleSkeleton_inter_frontier_eq_self_of_isInvariant hXY ?_ ?_
