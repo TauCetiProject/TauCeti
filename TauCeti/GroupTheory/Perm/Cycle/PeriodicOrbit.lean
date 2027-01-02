@@ -39,11 +39,13 @@ periodic, by `Function.Injective.mem_periodicPts`.
 * `Equiv.Perm.exists_minimalPeriod_eq_succ`,
   `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
   type every point has positive minimal period, and does not return to itself before it.
-* `Equiv.Perm.minimalPeriod_symm`: a permutation and its inverse have the same minimal periods.
+* `Equiv.Perm.minimalPeriod_symm`, `Equiv.Perm.mem_periodicPts_symm`: a permutation and its
+  inverse have the same minimal periods and the same periodic points.
 * `Equiv.Perm.zpow_apply_eq_self_iff_minimalPeriod_dvd`,
   `Equiv.Perm.zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd`: two integer powers of a
   permutation agree at a point exactly when their exponents are congruent modulo its minimal
-  period.
+  period. Hence an agreement passes to a point of another permutation whose minimal period
+  divides it (`Equiv.Perm.zpow_apply_eq_zpow_apply_of_minimalPeriod_dvd`).
 -/
 
 public section
@@ -64,6 +66,12 @@ theorem minimalPeriod_symm {α : Type*} (σ : Perm α) (i : α) :
     minimalPeriod σ.symm i = minimalPeriod σ i := by
   simpa only [← coe_inv, MulAction.period_eq_minimalPeriod, Perm.smul_def]
     using MulAction.period_inv σ i
+
+/-- A permutation and its inverse have the same periodic points. -/
+@[simp]
+theorem mem_periodicPts_symm {α : Type*} {σ : Perm α} {i : α} :
+    i ∈ periodicPts σ.symm ↔ i ∈ periodicPts σ := by
+  simp only [← minimalPeriod_pos_iff_mem_periodicPts, minimalPeriod_symm]
 
 /-- Under a permutation, a point does not return to itself before its minimal period. -/
 theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α} {i : α}
@@ -92,6 +100,14 @@ theorem zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd {α : Type*} (σ : Perm �
     (m n : ℤ) : (σ ^ m) x = (σ ^ n) x ↔ (minimalPeriod σ x : ℤ) ∣ m - n := by
   rw [← zpow_apply_eq_self_iff_minimalPeriod_dvd, sub_eq_neg_add, zpow_add, mul_apply, zpow_neg,
     inv_eq_iff_eq]
+
+/-- If the minimal period of `b` under `τ` divides that of `a` under `σ`, then two integer powers of
+`τ` agree at `b` as soon as the same powers of `σ` agree at `a`. -/
+theorem zpow_apply_eq_zpow_apply_of_minimalPeriod_dvd {α β : Type*} {σ : Perm α} {τ : Perm β}
+    {a : α} {b : β} (h : minimalPeriod τ b ∣ minimalPeriod σ a) {m n : ℤ}
+    (hσ : (σ ^ m) a = (σ ^ n) a) : (τ ^ m) b = (τ ^ n) b := by
+  rw [zpow_apply_eq_zpow_apply_iff_minimalPeriod_dvd] at hσ ⊢
+  exact (Int.natCast_dvd_natCast.mpr h).trans hσ
 
 /-- The iterates of a periodic point `a` below its minimal period are the points on the cycle of
 `a`. The type can be infinite. -/

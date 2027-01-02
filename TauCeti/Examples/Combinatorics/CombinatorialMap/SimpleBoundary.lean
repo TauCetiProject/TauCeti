@@ -104,6 +104,13 @@ theorem isPlanar_triangle : triangle.IsPlanar := by
   rw [isPlanar_iff_ofTwo, triangle, ofFacePerm_σ, ofFacePerm_α]
   decide +kernel
 
+/-- The triangle has three vertices, three edges and two faces. -/
+theorem cellCounts_triangle :
+    (triangle.vertexCount, triangle.edgeCount, triangle.faceCount) = (3, 3, 2) := by
+  rw [← cycleCounts_toPermutationTriple triangle (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedCycleCounts_eq, triangle_σ, triangle_α]
+  decide +kernel
+
 /-- The triangle has no loops and no multiple edges. -/
 theorem simple_multigraph_triangle : triangle.multigraph.Simple := by
   simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff]
@@ -117,12 +124,9 @@ theorem isSimpleBoundaryTriangulation_triangle : triangle.IsSimpleBoundaryTriang
 
 -- It has no inner vertex, and one face besides the hole.
 example : (triangle.boundaryVertices (triangle.faceOf 0))ᶜ.ncard = 0 ∧ triangle.faceCount = 2 := by
-  have hE := triangle.two_mul_edgeCount
-  have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three
-    isPlanar_triangle.eulerChar_eq_two
-  have hF := isSimpleBoundaryTriangulation_triangle.faceCount_add_one
-    isPlanar_triangle.eulerChar_eq_two
-  rw [Nat.card_fin] at hE
+  have h := cellCounts_triangle
+  simp only [Prod.mk.injEq] at h
+  have hV := isSimpleBoundaryTriangulation_triangle.vertexCount_eq
   omega
 
 /-- The vertex of the dart `0` has the darts `0` and `5`, and its two neighbours have the darts `1`,

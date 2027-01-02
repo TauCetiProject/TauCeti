@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.CombinatorialMap.Gluing
+import TauCeti.Combinatorics.CombinatorialMap.Gluing.Basic
 import TauCeti.Examples.Combinatorics.CombinatorialMap.SimpleBoundary
 
 /-!
@@ -76,12 +76,6 @@ example :
     | fold j k _ _ h =>
       have hj := hg _ ((Perm.SameCycle.refl _ _).pow_right (n := j))
       exact (T.mem_offFace.mp hj (h ▸ (Perm.SameCycle.refl _ _).pow_right (n := k))).elim
-
-example : (triangle.vertexCount, triangle.edgeCount, triangle.faceCount) = (3, 3, 2) := by
-  have hcounts : (triangle.toPermutationTriple (Equiv.refl _)).computedCycleCounts =
-      (3, 3, 2) := by rw [toPermutationTriple_refl, triangle_σ, triangle_α]; decide +kernel
-  simpa only [PermutationTriple.computedCycleCounts_eq, cycleCounts_toPermutationTriple]
-    using hcounts
 
 -- Using `α` as the filling embedding matches equal forward indices on the two removed faces.
 example :

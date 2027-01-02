@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import TauCeti.GroupTheory.Perm.Semiconj
 import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
@@ -81,11 +82,8 @@ noncomputable def orbitQuotientEquivSplice [DecidableEq β] (σ : Perm α) (τ :
   have hp := apply_eq_self_of_semiconj hfp hsurj hcomm
   have hcycle (x y : α) : σ.SameCycle x y ↔
       (τ * Equiv.swap (f a) p).SameCycle (f x) (f y) := by
-    rw [sameCycle_mul_swap_iff_of_apply_eq_self hp (hfp x) (hfp y)]
-    constructor
-    · exact fun h => h.map hcomm
-    · rintro ⟨k, hk⟩
-      exact ⟨k, hf ((hcomm.perm_zpow_right k x).trans hk)⟩
+    rw [sameCycle_mul_swap_iff_of_apply_eq_self hp (hfp x) (hfp y),
+      hcomm.sameCycle_iff_of_injective hf]
   refine Equiv.ofBijective (Quotient.map f (fun x y h => (hcycle x y).mp h)) ⟨?_, ?_⟩
   · intro c d h
     induction c using Quotient.inductionOn with
