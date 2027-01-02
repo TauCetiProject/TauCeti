@@ -264,7 +264,7 @@ theorem indist_sum_norm_sub_leftStep_sq [(atTop : Filter ι).IsCountablyGenerate
   filter_upwards [hI.indist_sum_leftStep hX hXS] with ω hω t
   rw [hω t]
   simpa only [innerSL_apply_apply ℝ, RCLike.re_to_real] using
-    sum_norm_sub_leftStep_sq (𝕜 := ℝ) D (X · ω) t
+    D.sum_norm_sub_leftStep_sq (𝕜 := ℝ) (X · ω) t
 
 /-- **Sums of squared increments.** Let `X` be an adapted process with values in a real inner
 product space, with paths bounded on every `[⊥, t]` and with left values `X'`. Along finite sets

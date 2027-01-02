@@ -33,6 +33,10 @@ sums tends to zero: both the cross term and the finite-variation square term van
 This separates the finite-variation part of a continuous semimartingale from the part
 contributing to its quadratic variation.
 
+The result concerns deterministic partitions and their limits, not construction of a bracket.
+It requires neither adaptation nor a martingale hypothesis. Path regularity and finite variation
+hold outside a common sample-null set; no moment bound on total variation is assumed.
+
 For processes with values in a seminormed group and a linearly ordered time index, let the sums of
 squared increments along finite sets of times converge uniformly on compacts in probability. The
 limit almost surely starts at zero (`TauCeti.TendstoUcp.ae_apply_bot_of_sum_norm_sub_leftStep_sq`).
@@ -40,14 +44,12 @@ It is almost surely nondecreasing if the finite sets resolve the paths, in the s
 at every time is the limit of the values at its left steps
 (`TauCeti.TendstoUcp.ae_monotone_of_sum_norm_sub_leftStep_sq`).
 
-The result concerns deterministic partitions and their limits, not construction of a bracket.
-It requires neither adaptation nor a martingale hypothesis. Path regularity and finite variation
-hold outside a common sample-null set; no moment bound on total variation is assumed.
-
 ## References
 
 * D. Revuz and M. Yor, *Continuous Martingales and Brownian Motion*, third edition,
   Chapter IV, §1.
+* Rémy Degenne, https://github.com/TauCetiProject/TauCeti/pull/76951, for the monotonicity of limits
+  of sums of squared increments.
 -/
 
 public section
@@ -274,12 +276,7 @@ theorem ae_apply_bot_of_sum_norm_sub_leftStep_sq
 of a process along finite sets of times converge uniformly on compacts in probability. If almost
 surely the values at the left steps at each time `t` converge to the value at `t`, as for finer and
 finer finite sets and continuous paths (`Continuous.tendstoUniformlyOn_comp_leftStep`), then almost
-every path of the limit is nondecreasing.
-
-For limits which do not depend on the finite sets, the open pull request
-https://github.com/TauCetiProject/TauCeti/pull/76951 (Rémy Degenne) has the corresponding statement
-`ContinuousLinearMap.IsCovariation.ae_monotone`, for right-continuous paths; there the finite sets
-are enlarged by the earlier time, while here the last term of the sum up to it is negligible. -/
+every path of the limit is nondecreasing. -/
 theorem ae_monotone_of_sum_norm_sub_leftStep_sq [(atTop : Filter ι).IsCountablyGenerated]
     (h : TendstoUcp P (fun n t ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
       ‖X d ω - X ((D n).leftStep d) ω‖ ^ 2) A)

@@ -171,7 +171,9 @@ private theorem tendsto_integral_sq_integral_sub {D : ℕ → Finset ℝ≥0}
     simpa only [U, SimpleProcess.coe_sub, Pi.sub_apply, hV _ d (hdt.trans hp.1),
       hV _ d (hdt.trans hp.2)] using hwg p d hd ω
 
-/-- The case of a predictable martingale bounded everywhere. -/
+/-- For a martingale `Z` bounded everywhere, with almost surely continuous paths, the sums of
+squared increments converge to `‖Z‖² - ‖Z 0‖² - 2 N` for a predictable martingale `N` with almost
+surely continuous paths, uniformly on compacts in probability and in `L²` at each time. -/
 private theorem exists_tendstoUcp_of_forall_norm_le {D : ℕ → Finset ℝ≥0}
     (hD : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (D n).leftStep t) (hZ : Martingale Z ℱ P)
     (hc : ∀ᵐ ω ∂P, Continuous (Z · ω)) (hC : ∀ t ω, ‖Z t ω‖ ≤ C) :
@@ -205,7 +207,7 @@ private theorem exists_tendstoUcp_of_forall_norm_le {D : ℕ → Finset ℝ≥0}
       ∑ d ∈ insert t ((D n).filter (· < t)), ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2 =
         ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2 - 2 * (V n ●[innerSL ℝ] Z) t ω := by
     simpa only [hVI n (innerSL ℝ) Z t ht, innerSL_real_apply_apply, RCLike.re_to_real, bot_eq_zero]
-      using sum_norm_sub_leftStep_sq (𝕜 := ℝ) (D n) (Z · ω) t
+      using (D n).sum_norm_sub_leftStep_sq (𝕜 := ℝ) (Z · ω) t
   refine ⟨N, hN, hNp, hNc.mono fun _ h ↦ h.1, tendstoUcp_iff.2 fun T ε hε ↦ ?_, fun t ↦ ?_⟩
   · have h2 := tendstoUcp_iff.1 ((tendstoUcp_const (P := P) fun t ω ↦
       ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2).sub (hlim.const_smul (2 : ℝ))) T ε hε

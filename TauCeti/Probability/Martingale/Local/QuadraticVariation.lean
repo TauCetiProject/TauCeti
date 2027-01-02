@@ -51,15 +51,17 @@ and the convergence of the sums.
 * `ProbabilityTheory.Locally.exists_isQuadraticVariation`: **existence**.
 * `TauCeti.IsQuadraticVariation.indist`: **uniqueness**; `TauCeti.IsQuadraticVariation.congr` is a
   converse.
-* `TauCeti.IsQuadraticVariation.congr_left`: a strongly progressive process indistinguishable from
-  `M` has the same quadratic variations; `TauCeti.IsQuadraticVariation.congr_of_norm_eq` only
-  compares the norms.
+* `TauCeti.IsQuadraticVariation.congr_left`: a quadratic variation of `M` is a quadratic variation
+  of every strongly progressive process indistinguishable from `M`;
+  `TauCeti.IsQuadraticVariation.congr_of_norm_eq` only compares the norms.
+* `TauCeti.IsQuadraticVariation.const_smul`, `TauCeti.IsQuadraticVariation.neg`: if `A` is a
+  quadratic variation of `M`, then `c ^ 2 • A` is one of `c • M`, and `A` is one of `-M`.
 * `TauCeti.IsQuadraticVariation.stopIndicator`: the quadratic variation of a stopped process is the
   stopped quadratic variation.
 * `TauCeti.IsQuadraticVariation.tendstoUcp_sum_norm_sub_leftStep_sq`: convergence of the sums of
   squared increments to the quadratic variation, uniformly on compacts in probability.
-* `TauCeti.IsQuadraticVariation.tendsto_eLpNorm_sum_norm_sub_leftStep_sq`: for a martingale which is
-  bounded at time `t`, the sums at time `t` converge in `L²`.
+* `TauCeti.IsQuadraticVariation.tendsto_eLpNorm_sum_norm_sub_leftStep_sq`: for a martingale whose
+  increment `M t - M 0` is essentially bounded, the sums at time `t` converge in `L²`.
 * `TauCeti.IsQuadraticVariation.locally_martingale_norm_sq_sub`: if `‖M 0‖` is known at time `0`,
   then `‖M‖² - A` is a local martingale.
 * `TauCeti.IsQuadraticVariation.integrable`, `TauCeti.IsQuadraticVariation.martingale`: if `M` is a
@@ -228,21 +230,35 @@ theorem congr_of_norm_eq {H' : Type*} [NormedAddCommGroup H'] {M' : ℝ≥0 → 
   ae_continuous := hA.ae_continuous
   ae_monotone := hA.ae_monotone
   ae_apply_zero := hA.ae_apply_zero
-  locally_martingale := by
-    obtain ⟨τ, hτ, hmart⟩ := locally_iff_stopIndicator.1 hA.locally_martingale
-    have hX : (fun t ω ↦ ‖M t ω‖ ^ 2 - ‖M 0 ω‖ ^ 2 - A t ω) ≡ᵐ[P]
-        fun t ω ↦ ‖M' t ω‖ ^ 2 - ‖M' 0 ω‖ ^ 2 - A t ω := h.mono fun ω h t ↦ by simp only [h]
-    exact locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ (hmart n).congr
-      (isStable_iff_stopIndicator.1 ℱ.isStable_isStronglyProgressive _
-        (isStronglyProgressive_norm_sq_sub hM' hA.isStronglyProgressive) _
-          (hτ.isStoppingTime n)).stronglyAdapted
-      fun t ↦ (hX.stopIndicator (τ n)).ae_eq_eval t⟩
+  locally_martingale :=
+    (isStronglyProgressive_norm_sq_sub hM' hA.isStronglyProgressive).locally_martingale_of_indist
+      hA.locally_martingale (h.mono fun ω h t ↦ by simp only [h])
 
 /-- A quadratic variation of `M` is a quadratic variation of every strongly progressive process
 indistinguishable from `M`. -/
 theorem congr_left {M' : ℝ≥0 → Ω → H} (hA : IsQuadraticVariation ℱ P M A)
     (hM' : IsStronglyProgressive ℱ M') (h : M ≡ᵐ[P] M') : IsQuadraticVariation ℱ P M' A :=
   hA.congr_of_norm_eq (fun t ↦ (hM' t).norm) (h.mono fun _ h t ↦ congrArg norm (h t))
+
+/-- If `A` is a quadratic variation of `M`, then `c ^ 2 • A` is a quadratic variation of
+`c • M`. -/
+protected theorem const_smul [NormedSpace ℝ H] (hA : IsQuadraticVariation ℱ P M A) (c : ℝ) :
+    IsQuadraticVariation ℱ P (c • M) (c ^ 2 • A) where
+  isStronglyProgressive t := (hA.isStronglyProgressive t).const_smul (c ^ 2)
+  ae_continuous := hA.ae_continuous.mono fun _ h ↦ h.const_smul (c ^ 2)
+  ae_monotone := hA.ae_monotone.mono fun _ h ↦ h.const_smul (sq_nonneg c)
+  ae_apply_zero := hA.ae_apply_zero.mono fun ω h ↦ by simp [h]
+  locally_martingale := by
+    have h := hA.locally_martingale.map (q := fun Y ↦ Martingale Y ℱ P) (c ^ 2 * ·) (mul_zero _)
+      fun _ h ↦ h.smul (c ^ 2)
+    convert h using 3
+    simp only [Pi.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, smul_eq_mul]
+    ring
+
+/-- A quadratic variation of `M` is a quadratic variation of `-M`. -/
+protected theorem neg (hA : IsQuadraticVariation ℱ P M A) : IsQuadraticVariation ℱ P (-M) A where
+  __ := hA
+  locally_martingale := by simpa only [Pi.neg_apply, norm_neg] using hA.locally_martingale
 
 /-- **Stopping the quadratic variation.** Let `τ` be a stopping time, and let the norm of `M` be
 strongly progressive with almost surely right-continuous paths. If `A` is a quadratic variation of
@@ -483,28 +499,36 @@ theorem IsQuadraticVariation.tendstoUcp_sum_norm_sub_leftStep_sq
   h.congr_right (hB.indist hA (hc.mono fun _ h ↦ h.norm))
 
 /-- **Convergence in `L²` at a fixed time.** Let `A` be a quadratic variation of a martingale `M`
-with values in a real Hilbert space and with almost surely continuous paths, and let `M t` be
-essentially bounded. Along every sequence of finite sets of times which is eventually fine, the sums
-of the squared increments of `M` up to time `t` converge to `A t` in `L²`. -/
+with values in a real Hilbert space and with almost surely continuous paths, and let the increment
+`M t - M 0` be essentially bounded. Along every sequence of finite sets of times which is eventually
+fine, the sums of the squared increments of `M` up to time `t` converge to `A t` in `L²`. The
+initial value `M 0` need not be bounded. -/
 theorem IsQuadraticVariation.tendsto_eLpNorm_sum_norm_sub_leftStep_sq
     (hA : IsQuadraticVariation ℱ P M A) (hM : Martingale M ℱ P)
     (hc : ∀ᵐ ω ∂P, Continuous (M · ω)) {D : ℕ → Finset ℝ≥0}
-    (hD : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (D n).leftStep t) {t : ℝ≥0} (ht : MemLp (M t) ∞ P) :
+    (hD : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (D n).leftStep t) {t : ℝ≥0}
+    (ht : MemLp (M t - M 0) ∞ P) :
     Tendsto (fun n ↦ eLpNorm (fun ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
       ‖M d ω - M ((D n).leftStep d) ω‖ ^ 2 - A t ω) 2 P) atTop (𝓝 0) := by
-  obtain ⟨R, hR, hMR⟩ := hM.martingaleOnCover.exists_memLp_forall_norm_le
-    (hc.mono fun _ h _ _ ↦ h.continuousWithinAt) ENNReal.one_lt_top ht
-  -- The martingale frozen at time `t` is bounded, and has the same sums up to time `t`.
-  obtain ⟨B, -, -, -, hB, hB2⟩ := (hM.const_min t).exists_tendstoUcp_sum_norm_sub_leftStep_sq
-    (hc.mono fun _ h ↦ h.comp (continuous_const.min continuous_id)) (C := lpNorm R ∞ P) (by
+  rw [← bot_eq_zero] at ht
+  have hc' : ∀ᵐ ω ∂P, Continuous fun s ↦ (M - fun _ ↦ M ⊥ : ℝ≥0 → Ω → H) s ω :=
+    hc.mono fun _ h ↦ h.sub continuous_const
+  obtain ⟨R, hR, hMR⟩ := hM.sub_bot.martingaleOnCover.exists_memLp_forall_norm_le
+    (hc'.mono fun _ h _ _ ↦ h.continuousWithinAt) ENNReal.one_lt_top ht
+  -- The martingale `M - M 0` frozen at time `t` is bounded, and has the same sums up to time `t`.
+  obtain ⟨B, -, -, -, hB, hB2⟩ := (hM.sub_bot.const_min t)
+    |>.exists_tendstoUcp_sum_norm_sub_leftStep_sq
+    (hc'.mono fun _ h ↦ h.comp (continuous_const.min continuous_id)) (C := lpNorm R ∞ P) (by
       filter_upwards [hMR, ae_le_lpNorm_exponent_top hR] with ω h h' s
       exact (h _ (min_le_left _ _)).trans ((le_abs_self _).trans h')) hD
   have hsum (n : ℕ) (ω : Ω) : ∑ d ∈ insert t ((D n).filter (· < t)),
-      ‖M (min t d) ω - M (min t ((D n).leftStep d)) ω‖ ^ 2 =
+      ‖(M - fun _ ↦ M ⊥ : ℝ≥0 → Ω → H) (min t d) ω -
+        (M - fun _ ↦ M ⊥ : ℝ≥0 → Ω → H) (min t ((D n).leftStep d)) ω‖ ^ 2 =
         ∑ d ∈ insert t ((D n).filter (· < t)), ‖M d ω - M ((D n).leftStep d) ω‖ ^ 2 := by
     refine Finset.sum_congr rfl fun d hd ↦ ?_
     have hdt : d ≤ t := by grind
     rw [min_eq_right hdt, min_eq_right (((D n).leftStep_le d).trans hdt)]
+    simp only [Pi.sub_apply, sub_sub_sub_cancel_right]
   refine (hB2 t).congr fun n ↦ eLpNorm_congr_ae ?_
   filter_upwards [hB.ae_forall_apply_eq
     (hA.tendstoUcp_sum_norm_sub_leftStep_sq (.of_prop hM) hc hD) .rfl .rfl] with ω h

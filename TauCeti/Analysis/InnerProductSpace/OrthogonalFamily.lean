@@ -28,7 +28,7 @@ which the orthogonal case follows. For the successive differences of a sequence 
 squared norms is `‖f n‖² - ‖f 0‖²` minus twice the sum of the real parts of
 `⟪f i, f (i + 1) - f i⟫` (`TauCeti.sum_range_norm_sub_sq_eq`). The same holds for the increments
 of a function along the partition of `[⊥, t]` cut out by a finite set
-(`TauCeti.sum_norm_sub_leftStep_sq`).
+(`Finset.sum_norm_sub_leftStep_sq`).
 
 Vectors are pairwise orthogonal exactly when their spans form an `OrthogonalFamily`
 (`orthogonalFamily_span_singleton_iff`); this equivalence also holds in a seminormed inner product
@@ -113,8 +113,8 @@ theorem sum_range_norm_sub_sq_eq (f : ℕ → E) (n : ℕ) :
 /-- **Squared increments along a finite set stopped at `t`.** The sum of the squared norms of the
 increments of `f` along the partition of `[⊥, t]` cut out by `s` is `‖f t‖² - ‖f ⊥‖²` minus twice
 the sum of the real parts of the inner products of the increments with the left values. -/
-theorem sum_norm_sub_leftStep_sq {κ : Type*} [LinearOrder κ] [OrderBot κ] (s : Finset κ)
-    (f : κ → E) (t : κ) :
+theorem _root_.Finset.sum_norm_sub_leftStep_sq {κ : Type*} [LinearOrder κ] [OrderBot κ]
+    (s : Finset κ) (f : κ → E) (t : κ) :
     ∑ d ∈ insert t (s.filter (· < t)), ‖f d - f (s.leftStep d)‖ ^ 2 =
       ‖f t‖ ^ 2 - ‖f ⊥‖ ^ 2 - 2 * ∑ d ∈ insert t (s.filter (· < t)),
         RCLike.re ⟪f (s.leftStep d), f d - f (s.leftStep d)⟫_𝕜 := by
