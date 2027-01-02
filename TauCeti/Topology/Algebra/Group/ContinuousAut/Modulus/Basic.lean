@@ -53,6 +53,7 @@ coefficients in any ring in which the indices are invertible.
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
   `N`.
 * `Subgroup.conjModulus_apply_eq_relIndex`: `mod_N(m) = [m U m⁻¹ : U]` if `U ≤ m U m⁻¹`.
+* `Subgroup.conjModulus_mul_relIndex_eq_one`: `mod_N(m) [U : m U m⁻¹] = 1` if `m U m⁻¹ ≤ U`.
 * `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
   a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
@@ -238,6 +239,15 @@ theorem conjModulus_apply_eq_relIndex (m : normalizer (N : Set G)) {U : Subgroup
     (h : U ≤ U.map (MulAut.conj (m : G)).toMonoidHom) :
     N.conjModulus m = U.relIndex (U.map (MulAut.conj (m : G)).toMonoidHom) := by
   rw [conjModulus_apply_eq_indexRatio m hUN ho hc, indexRatio_eq_relIndex_of_le h]
+
+/-- If the compact open subgroup `U` of `N` contains `m U m⁻¹`, then `mod_N(m)` is the inverse of
+`[U : m U m⁻¹]`. -/
+theorem conjModulus_mul_relIndex_eq_one (m : normalizer (N : Set G)) {U : Subgroup G} (hUN : U ≤ N)
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
+    (h : U.map (MulAut.conj (m : G)).toMonoidHom ≤ U) :
+    N.conjModulus m * (U.map (MulAut.conj (m : G)).toMonoidHom).relIndex U = 1 := by
+  rw [mul_eq_one_iff_inv_eq₀ (N.conjModulus_apply_pos m).ne',
+    conjModulus_apply_eq_indexRatio m hUN ho hc, inv_indexRatio, indexRatio_eq_relIndex_of_le h]
 
 /-- An element that normalizes a compact open subgroup of `N` has conjugation modulus `1`. -/
 theorem conjModulus_apply_eq_one (m : normalizer (N : Set G)) {U : Subgroup G} (hUN : U ≤ N)
