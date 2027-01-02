@@ -46,7 +46,8 @@ associated to `ξ` on annuli with exponents larger than `ρ / q`.
 
 * `TauCeti.RamifiedWittVector.multipliable_orbitProduct`: the product converges.
 * `TauCeti.RamifiedWittVector.mul_puncturedDiscFrobenius_orbitProduct`: `π⁻ᵐ y φ(u) = u`.
-* `TauCeti.RamifiedWittVector.orbitProduct_mul`: the product is multiplicative in `y`.
+* `TauCeti.RamifiedWittVector.orbitProduct_mul`: the product is multiplicative in the pair `(m, y)`.
+  If `u(m, y)` is the product for `m` and `y`, then `u(m + m', y y') = u(m, y) u(m', y')`.
 * `TauCeti.RamifiedWittVector.orbitProduct_algebraMap_pow_mul`: `u` does not change if `y` is
   replaced by `π ^ k y` and `m` by `k + m`.
 * `TauCeti.RamifiedWittVector.associated_prod_puncturedDiscToInterval_orbitProduct`: on an annulus,
@@ -165,7 +166,8 @@ theorem orbitProduct_one_algebraMap :
   simpa using orbitProduct_algebraMap_pow (hpow := hpow) (hπ := hπ) (hc := hc) (r := r)
     (hA' := hA') 1
 
-/-- The products on punctured discs of different sizes are compatible with restriction. -/
+/-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, the products on punctured discs of different sizes
+are compatible with restriction. -/
 theorem puncturedDiscRestrict_orbitProduct (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) {r' : ℝ} (h : r' ≤ r) :
     puncturedDiscRestrict hpow hπ hc h (orbitProduct hpow hπ hc r hA' m y) =
@@ -196,8 +198,9 @@ theorem mul_puncturedDiscFrobenius_orbitProduct (ht : f (algebraMap A' A t) < 1)
   refine ((tprod_eq_zero_mul' h.multipliable).trans ?_).symm
   rw [pow_zero, AlgHom.one_apply]
 
-/-- **The product over the Frobenius orbit is multiplicative.** The congruences for the two factors
-can have different moduli. -/
+/-- **The product over the Frobenius orbit is multiplicative** in the pair `(m, y)`: the product for
+`m + m'` and `y y'` is that for `m` and `y` times that for `m'` and `y'`. The congruences for the two
+factors can have different moduli. -/
 theorem orbitProduct_mul (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) (ht' : f (algebraMap A' A t') < 1)
     (hy' : teichmuller (π := π) t' ∣ y' - algebraMap O (W A') π ^ m') :

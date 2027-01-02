@@ -52,8 +52,9 @@ Over a commutative ultrametric seminormed ring `R`:
   multipliable, and conversely when every factor satisfies `‖f i - 1‖ < 1`.
 * `IsUltrametricDist.isUnit_tprod_of_tendsto_cofinite_one` and
   `IsUltrametricDist.associated_prod_tprod_of_tendsto_cofinite_one`: in the Hausdorff complete case,
-  a product of units that tend to `1` is a unit, and a product whose factors outside a finite set
-  `s` are units is associated to the finite product over `s`.
+  let `f` be a family that tends to `1` cofinitely. Then `∏' i, f i` is a unit if all `f i` are, and
+  it is associated to the finite product over `s` if all `f i` for `i` outside the finite set `s`
+  are units.
 * `IsUltrametricDist.tprod_one_add_eq_tsum_prod_of_tendsto_cofinite_zero`: in the Hausdorff complete
   ultrametric case, factors `1 + f i` with `f → 0` cofinitely satisfy
   `∏' i, (1 + f i) = ∑' s : Finset ι, ∏ i ∈ s, f i`.

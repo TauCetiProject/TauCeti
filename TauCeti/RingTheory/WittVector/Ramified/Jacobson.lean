@@ -39,7 +39,8 @@ unit.
 * `TauCeti.RamifiedWittVector.isUnit_iff_isUnit_coeff_zero`: if `π` lies in the Jacobson radical
   of `A`, then `x` is a unit exactly when `x_0` is.
 * `TauCeti.RamifiedWittVector.isUnit_coeff_zero_of_associated`: for associated vectors over an
-  `O`-algebra `S` with a map to `A`, the zeroth coordinates are both invertible in `A` or both not.
+  `O`-algebra `S` and an `S`-algebra `B`, the zeroth coordinates are both invertible in `B` or both
+  not.
 * `TauCeti.RamifiedWittVector.verschiebungIdeal_le_jacobson`: if `π` lies in the Jacobson radical
   of `A`, then `I_π(A)` lies in the Jacobson radical of `W_π(A)`.
 * `TauCeti.RamifiedWittVector.mem_jacobson_iff_coeff_zero_mem_jacobson`: if `π` lies in the
@@ -68,14 +69,13 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 local notation "W" => RamifiedWittVector π
 local notation "TW" => TruncatedRamifiedWittVector π
 
-omit [Algebra O A] in
-/-- Let `A` be an algebra over an `O`-algebra `S`. If the image in `A` of the zeroth coordinate of a
-ramified Witt vector over `S` is a unit, then the same holds for every associated vector. There is
-no condition on `π`. -/
-theorem isUnit_coeff_zero_of_associated {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
-    {x y : W S} (h : Associated x y) (hx : IsUnit (algebraMap S A (x.coeff 0))) :
-    IsUnit (algebraMap S A (y.coeff 0)) := by
-  simpa using ((h.map (ghostComponent 0)).map (algebraMap S A)).isUnit (by simpa using hx)
+/-- Let `B` be an algebra, not necessarily commutative, over an `O`-algebra `S`. If the image in `B`
+of the zeroth coordinate of a ramified Witt vector over `S` is a unit, then the same holds for every
+associated vector. There is no condition on `π`. -/
+theorem isUnit_coeff_zero_of_associated {S B : Type*} [CommRing S] [Algebra O S] [Semiring B]
+    [Algebra S B] {x y : W S} (h : Associated x y) (hx : IsUnit (algebraMap S B (x.coeff 0))) :
+    IsUnit (algebraMap S B (y.coeff 0)) := by
+  simpa using ((h.map (ghostComponent 0)).map (algebraMap S B)).isUnit (by simpa using hx)
 
 include hπ
 

@@ -26,7 +26,9 @@ The topology of `ℛ` plays no role here: the product is defined on punctured di
 ## Main results
 
 * `TauCeti.RamifiedWittVector.mul_frobeniusEquiv_robbaOrbitProduct`: `π⁻ᵐ y φ(u) = u`.
-* `TauCeti.RamifiedWittVector.robbaOrbitProduct_mul`: the product is multiplicative in `y`.
+* `TauCeti.RamifiedWittVector.robbaOrbitProduct_mul`: the product is multiplicative in the pair
+  `(m, y)`. If `u(m, y)` is the product for `m` and `y`, then
+  `u(m + m', y y') = u(m, y) u(m', y')`.
 * `TauCeti.RamifiedWittVector.robbaOrbitProduct_algebraMap_pow_mul`: `u` does not change if `y` is
   replaced by `π ^ k y` and `m` by `k + m`.
 * `TauCeti.RamifiedWittVector.isUnit_robbaOrbitProduct`: the product is a unit if `y` is associated
@@ -67,14 +69,15 @@ noncomputable def robbaOrbitProduct (m : ℕ) (y : W A') : R :=
   ExtendedRobbaRing.of hpow hπ hc one_pos (orbitProduct hpow hπ hc 1 hA' m y)
 
 /-- The element of `ℛ` is defined by the product on the punctured disc with exponents in `(0, 1]`.
-If the product converges, the other punctured discs give the same element
-(`ExtendedRobbaRing.of_orbitProduct`). -/
+If `y ≡ π ^ m` modulo `[t]` for some `t` with `f(t) < 1`, the other punctured discs give the same
+element (`ExtendedRobbaRing.of_orbitProduct`). -/
 theorem robbaOrbitProduct_def (m : ℕ) (y : W A') : robbaOrbitProduct hpow hπ hc hA' m y =
     ExtendedRobbaRing.of hpow hπ hc one_pos (orbitProduct hpow hπ hc 1 hA' m y) := (rfl)
 
 variable {hpow hπ hc hA'} {m m' : ℕ} {t t' : A'} {y y' : RamifiedWittVector π A'}
 
-/-- The products over a Frobenius orbit on all punctured discs define the same element of `ℛ`. -/
+/-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, the products over the Frobenius orbit on all
+punctured discs define the same element of `ℛ`. -/
 theorem ExtendedRobbaRing.of_orbitProduct {r : ℝ} (hr : 0 < r) (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
     ExtendedRobbaRing.of hpow hπ hc hr (orbitProduct hpow hπ hc r hA' m y) =
@@ -127,7 +130,9 @@ theorem mul_frobeniusEquiv_robbaOrbitProduct (ht : f (algebraMap A' A t) < 1)
     ExtendedRobbaRing.of_toPuncturedDisc, ← ExtendedRobbaRing.frobeniusEquiv_of,
     ExtendedRobbaRing.of_orbitProduct _ ht hy, ExtendedRobbaRing.of_orbitProduct _ ht hy] at h
 
-/-- The product over the Frobenius orbit is multiplicative. -/
+/-- **The product over the Frobenius orbit is multiplicative** in the pair `(m, y)`: the product for
+`m + m'` and `y y'` is that for `m` and `y` times that for `m'` and `y'`. The congruences for the two
+factors can have different moduli. -/
 theorem robbaOrbitProduct_mul (ht : f (algebraMap A' A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) (ht' : f (algebraMap A' A t') < 1)
     (hy' : teichmuller (π := π) t' ∣ y' - algebraMap O (W A') π ^ m') :
