@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
+public import TauCeti.RingTheory.Henselian.Strict
+import Mathlib.RingTheory.DedekindDomain.Dvr
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
+import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Henselian
+import TauCeti.RingTheory.TensorProduct.LocalRing
+
+/-!
+# Tori with a reductive model split over an unramified extension
+
+Let `O` be a discrete valuation ring with fraction field `K` and let `T` be a torus over `K` with a
+reductive model over `O`. If `O` is strictly henselian, such as the ring of integers of the
+completed maximal unramified extension of a local field, then the model is diagonalizable over `O`,
+and so `T` is split. In general `T` splits over the fraction field of every strictly henselian
+discrete valuation ring `O'` over `O`.
+
+The model splits over the local ring `S` of a finite separable extension of `K`
+(`TauCeti.IntegralModel.SmoothModel.IsReductive.groupLikeSetSpan_localRing_eq_top`). If `O` is
+strictly henselian, `S` is integral over `O` with purely inseparable residue extension. So
+`S ⊗[O] S` is a local ring, its spectrum is connected, and the characters over `S` descend to `O`.
+The extension `O → S` may well be ramified.
+
+## Main results
+
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.span_groupLike_eq_top`: a reductive model of a
+  torus over a strictly henselian discrete valuation ring is diagonalizable.
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.splitsOver`: a torus with a reductive model over
+  `O` splits over the fraction field of every such ring that extends `O`.
+
+## References
+
+* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local II*, Publ. Math. IHÉS 60 (1984), 4.6.31.
+* J. Tits, *Reductive groups over local fields*, Proc. Sympos. Pure Math. 33 (1979), §1.10 and §3.8.
+* B. Conrad, *Reductive group schemes* (2014), Appendix B.
+-/
+
+public section
+
+open CategoryTheory IsLocalRing
+open scoped TensorProduct
+
+universe u
+
+namespace TauCeti.IntegralModel.SmoothModel
+
+variable {O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K]
+  [Algebra O K] [IsFractionRing O K] {T : FiniteTypeCommHopfAlgCat.{u, u} K}
+
+/-- **A reductive model of a torus over a strictly henselian base is diagonalizable.** Let `O` be a
+strictly henselian discrete valuation ring. The coordinate ring of a reductive model over
+`O` of a torus is spanned over `O` by its group-like elements, the characters. -/
+theorem IsReductive.span_groupLike_eq_top [IsStrictlyHenselianLocalRing O]
+    {𝒢 : SmoothModel O K T} (h𝒢 : 𝒢.IsReductive) (hT : torusCommHopfAlgProperty K T) :
+    Submodule.span O (Set.range (GroupLike.val (R := O) (A := 𝒢.coord))) = ⊤ := by
+  obtain ⟨E, hE⟩ := hT.exists_finiteDVRExtension_split O
+  have hspan := h𝒢.groupLikeSetSpan_localRing_eq_top E hE
+  have : Module.FaithfullyFlat O E.localRing := .of_flat_of_isLocalHom
+  have := IsStrictlyHenselianLocalRing.isSepClosed_residueField (S := O)
+  exact span_groupLike_eq_top_of_connectedSpace_tensorProduct
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hspan)
+
+/-- **A torus with a reductive model over `O` is unramified.** Let `O'` be a strictly
+henselian discrete valuation ring over `O` with fraction field `L`. A torus over the fraction field
+`K` of `O` that has a reductive model over `O` splits over `L`. -/
+theorem IsReductive.splitsOver {𝒢 : SmoothModel O K T}
+    (h𝒢 : 𝒢.IsReductive) (hT : torusCommHopfAlgProperty K T)
+    (O' L : Type u) [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
+    [IsStrictlyHenselianLocalRing O'] [Field L] [Algebra O' L] [IsFractionRing O' L]
+    [Algebra O O'] [Algebra K L] [Algebra O L] [IsScalarTower O O' L] [IsScalarTower O K L] :
+    MultiplicativeType.SplitsOver K L T := by
+  have h := (isReductive_baseChange O' L
+    ((isReductive_iff_reductiveCommHopfAlgPropertyOver 𝒢).mp h𝒢)).span_groupLike_eq_top
+      (hT.baseChange L)
+  exact MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.mpr <|
+    (DiagonalizableGroup.groupLikeSpannedProperty L).prop_of_iso (𝒢.baseChange O' L).genericFiberIso
+      (MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.mp
+        (span_groupLike_baseChange_eq_top h))
+
+end TauCeti.IntegralModel.SmoothModel

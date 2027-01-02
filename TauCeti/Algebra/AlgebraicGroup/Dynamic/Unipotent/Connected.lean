@@ -6,35 +6,34 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
-public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-import Mathlib.RingTheory.FiniteStability
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
+import TauCeti.RingTheory.Idempotents.Connected.Polynomial
 
 /-!
 # Geometric connectedness of cocharacter-stable subgroups of dynamic unipotent subgroups
 
-Let `λ : 𝔾ₘ → G` be a cocharacter of an affine group `G = Spec H` over a field. A closed subgroup
+Let `λ : 𝔾ₘ → G` be a cocharacter of an affine group `G = Spec H` over a ring. A closed subgroup
 `K ⊆ G` is stable under conjugation by `λ` when its Hopf ideal is stable under the coefficients of
 universal conjugation (`TauCeti.HopfIdeal.IsCocharacterStable`, from `Dynamic.Stability`).
 
-Every closed subgroup of finite type of the dynamic unipotent subgroup `U(λ)` that is stable under
-conjugation by `λ` is geometrically connected, without smoothness or reducedness assumptions.
+Every closed subgroup of the dynamic unipotent subgroup `U(λ)` that is stable under conjugation by
+`λ` has geometrically connected fibres, without finiteness, smoothness or reducedness assumptions.
 This is the contraction argument: the conjugation family `t ↦ λ(t) g λ(t)⁻¹` of a point `g` of
 such a subgroup `K` extends over the origin, where its value is the identity, and it stays inside
 `K` there too (`TauCeti.Cocharacter.extend_mem_quotientPointsSubgroup`). It therefore gives a
-polynomial path from the identity to `g` inside `K`. After any algebraically closed field extension,
-these paths make every idempotent invariant under all point translations; finite-type point
-separation then proves connectedness.
+polynomial path from the identity to `g` inside `K`. For the universal point `g` this is a
+contraction `A → A[X]` of the coordinate ring of `K` to the base ring. It is preserved by every base
+change, and an idempotent polynomial is constant as soon as one of its values is zero or one, so the
+base change of `K` to a ring with connected spectrum is connected.
 
-When `G` is of finite type, the dynamic unipotent subgroup itself is `λ`-stable and of finite type,
-so it is geometrically connected. More generally, if `λ` factors through the dynamic parabolic
-`P(μ)` of a second cocharacter `μ`, for instance when `λ` and `μ` are cocharacters of a common
-torus, then `U(μ)` is `λ`-stable, and for `G` of finite type the intersection `U(λ) ∩ U(μ)` is
-geometrically connected. Classically, for a regular cocharacter `λ` of a maximal torus `T` of a
-connected reductive group, `U(λ)` is the unipotent radical `U⁺` of a Borel subgroup containing `T`,
-and for `n` in the normalizer of `T` the subgroups `U⁺ ∩ n U⁺ n⁻¹` and `U⁺ ∩ n U⁻ n⁻¹` are the
-intersections `U(λ) ∩ U(μ)` for the cocharacters `μ = n λ^{±1} n⁻¹` of `T`; these identifications
-are not proved here.
+The dynamic unipotent subgroup itself is `λ`-stable, so it has geometrically connected fibres. More
+generally, if `λ` factors through the dynamic parabolic `P(μ)` of a second cocharacter `μ`, for
+instance when `λ` and `μ` are cocharacters of a common torus, then `U(μ)` is `λ`-stable, and over a
+field the intersection `U(λ) ∩ U(μ)` is geometrically connected. Classically, for a regular
+cocharacter `λ` of a maximal torus `T` of a connected reductive group, `U(λ)` is the unipotent
+radical `U⁺` of a Borel subgroup containing `T`, and for `n` in the normalizer of `T` the subgroups
+`U⁺ ∩ n U⁺ n⁻¹` and `U⁺ ∩ n U⁻ n⁻¹` are the intersections `U(λ) ∩ U(μ)` for the cocharacters
+`μ = n λ^{±1} n⁻¹` of `T`; these identifications are not proved here.
 
 ## Main declarations
 
@@ -43,10 +42,14 @@ are not proved here.
 * `TauCeti.Cocharacter.exists_algHom_polynomial_of_isCocharacterStable`: the same contraction on
   coordinate rings, an algebra homomorphism `A → A[X]` which is the identity at `X = 1` and the
   counit at `X = 0`.
+* `TauCeti.Cocharacter.connectedSpace_tensorProduct_quotient_of_isCocharacterStable`: the base
+  change of a stable closed subgroup of `U(λ)` to a ring with connected spectrum is connected.
+* `BialgHom.connectedSpace_tensorProduct_quotient_unipotentDefiningHopfIdeal`: the special case of
+  `U(λ)` itself.
 * `TauCeti.Cocharacter.geometricallyConnectedCommHopfAlgProperty_quotient_of_isCocharacterStable`:
-  a stable closed subgroup of finite type of `U(λ)` is geometrically connected.
+  over a field, a stable closed subgroup of `U(λ)` is geometrically connected.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`:
-  `U(λ)` is geometrically connected when `G` is of finite type.
+  over a field, `U(λ)` is geometrically connected.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal_sup`: so is
   `U(λ) ∩ U(μ)` when `λ` factors through `P(μ)`.
 
@@ -125,42 +128,63 @@ theorem exists_algHom_polynomial_of_isCocharacterStable {I : HopfIdeal R H}
     rw [AlgHom.mapValue_apply] at this
     simpa [Polynomial.coeff_zero_eq_aeval_zero] using this
 
+/-- **Connectedness of a cocharacter-stable closed subgroup of `U(l)`.** Let `V` be a closed
+subgroup of the dynamic unipotent subgroup `U(l)` of an affine group over a ring `R`, stable under
+conjugation by `l`. The base change of `V` to every `R`-algebra `A` with connected spectrum is
+connected. -/
+theorem connectedSpace_tensorProduct_quotient_of_isCocharacterStable
+    [ConnectedSpace (PrimeSpectrum A)] {I : HopfIdeal R H}
+    (hU : l.unipotentDefiningHopfIdeal ≤ I) (hI : I.IsCocharacterStable l) :
+    ConnectedSpace (PrimeSpectrum (A ⊗[R] (H ⧸ I.toIdeal))) := by
+  obtain ⟨γ, hγ₁, hγ₀⟩ := exists_algHom_polynomial_of_isCocharacterStable hU hI
+  let B := A ⊗[R] (H ⧸ I.toIdeal)
+  let i : H ⧸ I.toIdeal →ₐ[R] B := Algebra.TensorProduct.includeRight
+  -- The base changes to `A` of the contraction `γ` and of the counit.
+  let a : B →ₐ[A] Polynomial B := AlgHom.liftEquiv R A _ _ ((Polynomial.mapAlgHom i).comp γ)
+  let π : B →ₐ[A] A :=
+    AlgHom.liftEquiv R A _ _ ((Algebra.ofId R A).comp (Bialgebra.counitAlgHom R _))
+  have h₁ : ((Polynomial.aeval (1 : B)).restrictScalars A).comp a = AlgHom.id A B := by
+    ext x
+    simp [a, i, B, hγ₁]
+  have h₀ : ((Polynomial.aeval (0 : B)).restrictScalars A).comp a = (Algebra.ofId A B).comp π := by
+    ext x
+    simp [a, π, i, B, ← Polynomial.coeff_zero_eq_eval_zero, hγ₀,
+      Algebra.TensorProduct.tmul_one_eq_one_tmul]
+  exact a.toRingHom.connectedSpace_primeSpectrum_of_polynomial_contraction π.toRingHom
+    (algebraMap A B) (fun x ↦ by simpa [Polynomial.aeval_def] using congr($h₁ x))
+    (fun x ↦ by simpa [Polynomial.aeval_def] using congr($h₀ x))
+
+/-- The base change of the dynamic unipotent subgroup `U(l)` of an affine group over a ring `R` to
+an `R`-algebra with connected spectrum is connected. In particular the fibres of `U(l)` are
+geometrically connected. -/
+instance _root_.BialgHom.connectedSpace_tensorProduct_quotient_unipotentDefiningHopfIdeal
+    [ConnectedSpace (PrimeSpectrum A)] (l : H →ₐc[R] LaurentPolynomial R) :
+    ConnectedSpace (PrimeSpectrum (A ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))) :=
+  connectedSpace_tensorProduct_quotient_of_isCocharacterStable le_rfl
+    HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal
+
 end Ring
 
 section Field
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H]
 variable {l : H →ₐc[k] LaurentPolynomial k}
 
 /-- **A cocharacter-stable closed subgroup of `U(l)` is geometrically connected.** Over a field,
-every closed subgroup of finite type of the dynamic unipotent subgroup that is stable under
-conjugation by `l` is geometrically connected, without smoothness or reducedness assumptions. -/
+every closed subgroup of the dynamic unipotent subgroup that is stable under conjugation by `l` is
+geometrically connected, without finiteness, smoothness or reducedness assumptions. -/
 theorem geometricallyConnectedCommHopfAlgProperty_quotient_of_isCocharacterStable
-    {I : HopfIdeal k H} [Algebra.FiniteType k (H ⧸ I.toIdeal)]
-    (hU : l.unipotentDefiningHopfIdeal ≤ I) (hI : I.IsCocharacterStable l) :
+    {I : HopfIdeal k H} (hU : l.unipotentDefiningHopfIdeal ≤ I) (hI : I.IsCocharacterStable l) :
     geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) I) := by
-  rw [geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_of_isAlgClosed]
-  intro K _ _ _
-  let Q := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) I
-  let e (A : Type u) [CommRing A] [Algebra k A] [Algebra K A] [IsScalarTower k K A] :=
-    AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := Q) (R := A)
-  have hc : ConnectedSpace (PrimeSpectrum (K ⊗[k] Q)) := by
-    apply HopfAlgebra.connectedSpace_primeSpectrum_of_forall_rightTranslationAlgHom_eq_self
-      (K := K) (H := K ⊗[k] Q)
-    intro x hx g
-    obtain ⟨F, hFone, hFzero⟩ := exists_polynomial_path_of_isCocharacterStable hU hI ((e K).symm g)
-    apply HopfAlgebra.rightTranslationAlgHom_eq_self_of_path x hx g (e (Polynomial K) F)
-      (Polynomial.aeval (1 : K)) (Polynomial.aeval (0 : K))
-    · rw [AlgHom.mapValue_baseChangePointsMulEquiv, hFone, MulEquiv.apply_symm_apply]
-    · rw [AlgHom.mapValue_baseChangePointsMulEquiv, hFzero, map_one]
+  rw [geometricallyConnectedCommHopfAlgProperty_iff]
+  intro K _ _
   exact (PrimeSpectrum.homeomorphOfRingEquiv
-    (Algebra.TensorProduct.comm k Q K).toRingEquiv).connectedSpace_iff.mpr hc
+    (Algebra.TensorProduct.comm k (H ⧸ I.toIdeal) K).toRingEquiv).connectedSpace_iff.mpr
+      (connectedSpace_tensorProduct_quotient_of_isCocharacterStable hU hI)
 
-variable [Algebra.FiniteType k H]
-
-/-- The dynamic unipotent subgroup of a finite-type affine group over a field is
-geometrically connected, without smoothness or reducedness assumptions. -/
+/-- The dynamic unipotent subgroup of an affine group over a field is geometrically connected,
+without finiteness, smoothness or reducedness assumptions. -/
 theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     (l : H →ₐc[k] LaurentPolynomial k) :
     geometricallyConnectedCommHopfAlgProperty k

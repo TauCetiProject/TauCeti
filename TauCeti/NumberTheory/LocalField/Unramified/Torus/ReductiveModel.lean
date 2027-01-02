@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
+public import TauCeti.NumberTheory.LocalField.Uniformizer
+public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Character
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus.Splitting
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
+import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
+import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
+
+/-!
+# The rational points of an unramified torus and its reductive model
+
+Let `E` be a nonarchimedean local field and let `T` be a torus over `E` with a reductive model `𝒢`
+over `𝒪[E]`. Then `T` splits over the completed maximal unramified extension `Breve E`, and the
+integral points `𝒢(𝒪[E])` are the kernel of the valuation of `T(E)`, whose values are the
+cocharacters of `T` over `Breve E` fixed by the Frobenius. These are the cocharacters of `T` over
+`E`, so a uniformizer `π` of `E` gives the decomposition
+`T(E) = {ν(π) | ν a cocharacter of T over E} · 𝒢(𝒪[E])`. The cocharacters extend to `𝒢`, and the
+decomposition is also stated for a torus over `𝒪[E]`.
+
+## Main results
+
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.splitsOver_breve`: `T` splits over `Breve E`.
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.integralPoints_eq_ker_torusValuation`: the integral
+  points are the points of trivial valuation.
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.exists_inv_pointsHom_mul_mem_integralPoints`: the
+  decomposition of `T(E)`.
+* `TauCeti.reductiveCommHopfAlgPropertyOver.exists_pointsHom_mul_mapValue_eq`: the decomposition of
+  the `E`-points of a torus over `𝒪[E]`, with cocharacters over `𝒪[E]`.
+
+## References
+
+* J. Tits, *Reductive groups over local fields*, Proc. Sympos. Pure Math. 33 (1979), §1.2 and §3.3.
+* A. Borel, *Automorphic L-functions*, Proc. Sympos. Pure Math. 33, Part 2 (1979), §9.5.
+-/
+
+public section
+
+open CategoryTheory TauCeti.Cocharacter TauCeti.MaxUnramifiedCompletion ValuativeRel
+open scoped TensorProduct
+
+universe u
+
+namespace TauCeti
+
+variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E]
+
+namespace IntegralModel.SmoothModel
+
+variable {T : FiniteTypeCommHopfAlgCat.{u, u} E}
+
+/-- **A torus over a nonarchimedean local field `E` with a reductive model over `𝒪[E]` splits over
+the completed maximal unramified extension of `E`.** -/
+theorem IsReductive.splitsOver_breve {𝒢 : SmoothModel 𝒪[E] E T}
+    (h𝒢 : 𝒢.IsReductive) (hT : torusCommHopfAlgProperty E T) :
+    MultiplicativeType.SplitsOver E (Breve E) T :=
+  have := breve_isScalarTower_integer (E := E)
+  h𝒢.splitsOver hT 𝒪[Breve E] (Breve E)
+
+/-- **The integral points of a reductive model of a torus are the points of trivial valuation.** -/
+theorem IsReductive.integralPoints_eq_ker_torusValuation
+    {𝒢 : SmoothModel 𝒪[E] E T} (h𝒢 : 𝒢.IsReductive)
+    (hsplit : MultiplicativeType.SplitsOver E (Breve E) T) :
+    𝒢.integralPoints = (torusValuation hsplit).ker := by
+  have := hsplit.isCocomm
+  rw [h𝒢.integralPoints_eq_generatedByCompactSubgroups,
+    generatedByCompactSubgroups_eq_ker_torusValuation hsplit]
+
+/-- **The rational points of an unramified torus.** Let `𝒢` be a reductive model over `𝒪[E]` of a
+torus `T` and let `π` be a uniformizer of `E`. Every `t ∈ T(E)` is the product of `ν(π)`, for a
+cocharacter `ν` of `T` over `E`, and a point of `𝒢(𝒪[E])`. -/
+theorem IsReductive.exists_inv_pointsHom_mul_mem_integralPoints
+    [Coalgebra.IsCocomm E T] {𝒢 : SmoothModel 𝒪[E] E T}
+    (h𝒢 : 𝒢.IsReductive) {π : Eˣ} (hπ : IsUniformizer E π) (t : WithConv (T →ₐ[E] E)) :
+    ∃ ν : T →ₐc[E] LaurentPolynomial E, (pointsHom E ν π)⁻¹ * t ∈ 𝒢.integralPoints := by
+  have hT : torusCommHopfAlgProperty E T := h𝒢.genericFiber.torus_of_geometricallySolvable
+    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm _ _)
+  have hsplit := h𝒢.splitsOver_breve hT
+  rw [h𝒢.integralPoints_eq_ker_torusValuation hsplit]
+  exact exists_inv_pointsHom_mul_mem_ker_torusValuation hsplit hπ t
+
+end IntegralModel.SmoothModel
+
+/-- **The `E`-points of a torus over `𝒪[E]`.** Let `T = Spec A` be a commutative reductive group
+over `𝒪[E]`, that is, a torus, and let `π` be a uniformizer of `E`. Every `t ∈ T(E)` is the product
+of `ν(π)`, for a cocharacter `ν` of `T` over `𝒪[E]`, and a point of `T(𝒪[E])`. -/
+theorem reductiveCommHopfAlgPropertyOver.exists_pointsHom_mul_mapValue_eq
+    {A : FiniteTypeCommHopfAlgCat.{u, u} 𝒪[E]} (hA : reductiveCommHopfAlgPropertyOver 𝒪[E] A)
+    [Coalgebra.IsCocomm 𝒪[E] A] {π : Eˣ} (hπ : IsUniformizer E π) (t : WithConv (A →ₐ[𝒪[E]] E)) :
+    ∃ (ν : A →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]) (s : WithConv (A →ₐ[𝒪[E]] 𝒪[E])),
+      pointsHom E ν π * AlgHom.mapValue (Algebra.ofId 𝒪[E] E) s = t := by
+  let 𝒢 : IntegralModel.SmoothModel 𝒪[E] E (FiniteTypeCommHopfAlgCat.baseChange (K := E) A) :=
+    ⟨A, hA.smooth, Iso.refl _⟩
+  have h𝒢 : 𝒢.IsReductive :=
+    IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver hA
+  -- The coordinate algebra of `baseChange A` is by definition `E ⊗[𝒪[E]] A`, but instance search
+  -- does not unfold `baseChange`.
+  have : Coalgebra.IsCocomm E (FiniteTypeCommHopfAlgCat.baseChange (K := E) A) :=
+    inferInstanceAs (Coalgebra.IsCocomm E (E ⊗[𝒪[E]] A))
+  have hT := h𝒢.genericFiber.torus_of_geometricallySolvable
+    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm _ _)
+  obtain ⟨ν', hν'⟩ := h𝒢.exists_inv_pointsHom_mul_mem_integralPoints hπ
+    (AlgHom.baseChangePointsMulEquiv t)
+  obtain ⟨ν, hνν'⟩ := h𝒢.exists_baseChangeCocharacter_eq hT ν'
+  obtain ⟨s, hs⟩ := IntegralModel.mem_integralPoints_iff_exists.mp
+    ((IntegralModel.SmoothModel.mem_integralPoints_iff_mapDomain _ _).mp hν')
+  refine ⟨ν, s, (AlgHom.baseChangePointsMulEquiv (K := E)).injective ?_⟩
+  rw [map_mul, baseChangePointsMulEquiv_pointsHom, hνν']
+  have hs' : AlgHom.baseChangePointsMulEquiv (K := E) (AlgHom.mapValue (Algebra.ofId 𝒪[E] E) s) =
+      (pointsHom E ν' π)⁻¹ * AlgHom.baseChangePointsMulEquiv t := by
+    rw [AlgHom.pointsBaseChange_apply] at hs
+    -- The generic fibre of `𝒢` is identified with `T` by the identity.
+    exact hs.trans (WithConv.ofConv_injective (AlgHom.ext fun x ↦
+      BialgHom.mapDomain_apply_apply _ _ _))
+  rw [hs', mul_inv_cancel_left]
+
+end TauCeti

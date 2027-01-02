@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.ZariskiDense
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
 
 /-!
@@ -26,13 +28,18 @@ When `O → K` is injective, the case `L = K` with `B` the image of `O` concerns
 they are open, respectively compact, when the image of `O` in `K` is. In particular, let `E` be a
 nonarchimedean local field with valuation ring `𝒪[E]`. For a smooth model `𝒢` over `𝒪[E]` of an
 affine `E`-group `G`, the integral points `𝒢(𝒪[E])` are a compact open subgroup of `G(E)` for the
-point topology.
+point topology. If `G` is smooth and connected, they are Zariski dense in `G`, like every open
+subgroup of `G(E)`.
 
 ## Main results
 
 * `TauCeti.IntegralModel.isCompact_integralPoints`, `TauCeti.IntegralModel.isOpen_integralPoints`:
   for `O → K` injective, the integral points of a Hopf algebra over `O` are compact when the image
   of `O` in `K` is, and open when this image is and the algebra is of finite type.
+* `TauCeti.IntegralModel.vanishingIdeal_integralPoints_eq_bot`,
+  `TauCeti.IntegralModel.eq_zero_of_forall_algHom_apply_eq_zero`: over `𝒪[E]`, the integral points
+  of a group of finite type with smooth connected generic fibre are Zariski dense in that fibre, and
+  detect the functions on the group if it is flat.
 * `TauCeti.IntegralModel.isCompact_range_pointsMap`, `TauCeti.IntegralModel.isOpen_range_pointsMap`:
   the points of a model with values in a compact, respectively open, subalgebra form a compact,
   respectively open, subset of the points of the generic fibre.
@@ -140,6 +147,35 @@ theorem isCompact_integralPoints {O K : Type*} [CommRing O] [CommRing K] [Algebr
     IsCompact (integralPoints O K A : Set (WithConv (K ⊗[O] A →ₐ[K] K))) := by
   rw [integralPoints_eq_range_pointsMap_bot, MonoidHom.coe_range]
   exact isCompact_range_pointsMap _ _ (by rwa [Algebra.coe_bot])
+
+section LocalField
+
+variable {E A : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [CommRing A] [HopfAlgebra 𝒪[E] A] [Algebra.FiniteType 𝒪[E] A]
+  [Algebra.Smooth E (E ⊗[𝒪[E]] A)] [ConnectedSpace (PrimeSpectrum (E ⊗[𝒪[E]] A))]
+
+variable (E A) in
+/-- **The integral points are Zariski dense in the generic fibre.** Let `G` be an affine group of
+finite type over the ring of integers of a nonarchimedean local field `E`, with smooth connected
+generic fibre. A function on the generic fibre that vanishes on `G(𝒪[E])` is zero. -/
+theorem vanishingIdeal_integralPoints_eq_bot :
+    HopfIdeal.vanishingIdeal (integralPoints 𝒪[E] E A) = ⊥ :=
+  HopfIdeal.vanishingIdeal_eq_bot_of_isOpen_of_isNonarchimedeanLocalField <|
+    isOpen_integralPoints A isOpenEmbedding_ofId_integer.isOpen_range
+
+/-- Let `G = Spec A` be a flat affine group of finite type over the ring of integers of a
+nonarchimedean local field `E`, with smooth connected generic fibre. A function on `G` that vanishes
+on `G(𝒪[E])` is zero. -/
+theorem eq_zero_of_forall_algHom_apply_eq_zero [Module.Flat 𝒪[E] A] {a : A}
+    (ha : ∀ g : A →ₐ[𝒪[E]] 𝒪[E], g a = 0) : a = 0 := by
+  refine Algebra.TensorProduct.includeRight_injective (R := 𝒪[E]) (A := E)
+    (IsFractionRing.injective 𝒪[E] E) (.trans ?_ (map_zero _).symm)
+  refine HopfIdeal.vanishingIdeal_eq_bot_iff.mp (vanishingIdeal_integralPoints_eq_bot E A) _
+    fun g hg ↦ ?_
+  obtain ⟨y, rfl⟩ := mem_integralPoints_iff_exists.mp hg
+  simp [ha]
+
+end LocalField
 
 end IntegralPoints
 

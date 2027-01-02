@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
@@ -12,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Representability of dynamic parabolic subgroups
@@ -49,7 +51,10 @@ The coefficients of universal conjugation also decide integrality of conjugates:
 and `u` in `A` this always holds
 (`TauCeti.Cocharacter.pointsHom_mul_mul_inv_mem_range_of_mem_parabolic`), and over a field, if
 `u` is not a unit of `A`, the rational points for which it holds are those of the dynamic parabolic
-(`TauCeti.Cocharacter.pointsHom_mul_mapValue_ofId_mul_inv_mem_range_iff`).
+(`TauCeti.Cocharacter.pointsHom_mul_mapValue_ofId_mul_inv_mem_range_iff`). Over a ring `R` separated
+for the powers of `ϖ`, a point `g` whose conjugates `l(ϖ)ʲ g l(ϖ)⁻ʲ` are all integral lies in the
+dynamic parabolic (`TauCeti.Cocharacter.mem_parabolic_of_forall_pow`): the coefficients of
+`l(T) g l(T)⁻¹` at the negative powers of `T` are divisible by all the powers of `ϖ`.
 
 ## References
 
@@ -312,6 +317,36 @@ theorem pointsHom_mul_mapValue_ofId_mul_inv_mem_range_iff
     exact pointsHom_mul_mul_inv_mem_range_of_mem_parabolic ht hgA
 
 end RationalPoint
+
+/-- Let `l` be a cocharacter of `G` over a ring `R` which is separated for the powers of `ϖ`, and
+let `ϖ` be invertible in an extension `K` of `R`, for instance the fraction field. If all the
+conjugates `l(ϖ)ʲ g l(ϖ)⁻ʲ` of a point `g` of `G(K)`, for `j ≥ 0`, lie in `G(R)`, then `g` lies in
+`P(l)(K)`. -/
+theorem mem_parabolic_of_forall_pow {R K H : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [FaithfulSMul R K] [CommRing H] [HopfAlgebra R H]
+    {l : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
+    (hu : algebraMap R K ϖ = u) {g : WithConv (H →ₐ[R] K)}
+    (hg : ∀ j : ℕ, pointsHom K l (u ^ j) * g * (pointsHom K l (u ^ j))⁻¹ ∈
+      (AlgHom.mapValue (H := H) (Algebra.ofId R K)).range) : g ∈ parabolic K l := by
+  have hK := FaithfulSMul.algebraMap_injective R K
+  have key (j : ℕ) (h : H) (n : ℤ) :
+      ∃ s, algebraMap R K s = g.ofConv ((conjugationAlgHom l h).coeff n) * ↑((u ^ j) ^ n) := by
+    simpa only [AlgHom.mem_range, Algebra.ofId_apply] using
+      (l.pointsHom_mul_mul_inv_mem_range_mapValue_iff hK (u ^ j) g).mp (hg j) h n
+  refine mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr fun h n hn ↦ ?_
+  rw [coeff_conjugate]
+  obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat hn.le
+  obtain ⟨r, hr⟩ : ∃ r, algebraMap R K r = g.ofConv ((conjugationAlgHom l h).coeff (-m)) := by
+    simpa using key 0 h (-m)
+  have hr0 : r = 0 := IsHausdorff.eq_zero_of_forall_pow_dvd ϖ fun j ↦ by
+    obtain ⟨s, hs⟩ := key j h (-m)
+    have hunit : (u : K) ^ (j * m) * ↑((u ^ j) ^ (-m : ℤ)) = 1 := by
+      have : u ^ (j * m) * (u ^ j) ^ (-m : ℤ) = 1 := by group
+      simpa using congrArg Units.val this
+    have hs' : r = ϖ ^ (j * m) * s := hK <| by
+      rw [hr, map_mul, hs, map_pow, hu, mul_left_comm, hunit, mul_one]
+    exact (pow_dvd_pow ϖ (Nat.le_mul_of_pos_right j (by omega))).trans ⟨s, hs'⟩
+  rw [← hr, hr0, map_zero]
 
 private def negativeCoefficientIdeal (l : H →ₐc[R] LaurentPolynomial R) : Ideal H :=
   Ideal.span {x | ∃ h : H, ∃ n : ℤ, n < 0 ∧ (conjugationAlgHom l h).coeff n = x}

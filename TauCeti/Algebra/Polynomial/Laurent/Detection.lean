@@ -22,6 +22,9 @@ An infinite family of distinct units in a commutative ring with no zero divisors
 polynomials over a commutative semiring, provided that the coefficient homomorphism is injective
 (`RingHom.laurent_eval₂_family_injective`). This applies in particular to reconstructing a
 polynomial from specializations of an invertible variable to successive powers of an indeterminate.
+The powers of an element `ϖ` of `R`, invertible in an extension of `R`, detect Laurent polynomials
+over `R` even if `R` has zero divisors, provided that only `0` is divisible by all the powers of `ϖ`
+(`TauCeti.eq_zero_of_forall_laurentEval_pow_eq_zero`).
 Evaluation at a single unit `u` of an `R`-algebra (not necessarily commutative) is injective if and
 only if `u` is transcendental over `R` (`Units.laurentEval_injective_iff_transcendental` and
 `Units.laurent_eval₂_injective_iff_transcendental`).
@@ -230,5 +233,38 @@ theorem sum_filter_eq_ite_of_forall_sum_mul_zpow_eq {K ι : Type*} [Field K] {s 
     simpa [← eval₂_eq_smeval, p, sub_eq_zero] using h t ht
   simpa [p, coeff_C_mul, Finset.sum_filter, sub_eq_zero, eq_comm (b := m)] using
     congr(($hp).coeff m)
+
+/-- **The powers of one element, invertible in an extension, detect Laurent polynomials over a
+separated ring.** Let `ϖ ∈ R` be invertible in an extension `K` of `R`, and let `0` be
+the only element of `R` divisible by all the powers of `ϖ`. A Laurent polynomial over `R` which
+vanishes at `ϖⁿ`, for all `n ≥ 0`, is zero. No assumption on zero divisors is needed. -/
+theorem eq_zero_of_forall_laurentEval_pow_eq_zero {R K : Type*} [CommRing R]
+    [CommRing K] [Algebra R K] [FaithfulSMul R K] {ϖ : R} (hϖ : ∀ r, (∀ n, ϖ ^ n ∣ r) → r = 0)
+    {u : Kˣ} (hu : algebraMap R K ϖ = u) {p : LaurentPolynomial R}
+    (hp : ∀ n : ℕ, laurentEval (R := R) (u ^ n) p = 0) : p = 0 := by
+  by_contra hne
+  have hs : p.coeff.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun h0 ↦
+    hne (AddMonoidAlgebra.coeff_injective h0)
+  -- The lowest coefficient of `p` is divisible by all the powers of `ϖ`.
+  set d := p.coeff.support.min' hs
+  have hd : d ∈ p.coeff.support := Finset.min'_mem _ _
+  refine Finsupp.mem_support_iff.mp hd (hϖ _ fun n ↦ dvd_neg.mp
+    ⟨∑ i ∈ p.coeff.support.erase d, p.coeff i * ϖ ^ (n * (i - d - 1).toNat),
+      FaithfulSMul.algebraMap_injective R K ?_⟩)
+  have h0 : ∑ i ∈ p.coeff.support, algebraMap R K (p.coeff i) * ↑((u ^ n) ^ i) = 0 := by
+    simpa [laurentEval_eq_eval₂, eval₂_eq_smeval, smeval_eq_sum, Finsupp.sum,
+      Algebra.smul_def] using hp n
+  have h1 := congrArg (· * (↑((u ^ n) ^ (-d)) : K)) h0
+  simp only [Finset.sum_mul, zero_mul, mul_assoc, ← Units.val_mul, ← zpow_add] at h1
+  rw [← Finset.add_sum_erase _ _ hd, add_neg_cancel, zpow_zero, Units.val_one, mul_one] at h1
+  rw [map_neg, ← eq_neg_of_add_eq_zero_right h1, Finset.mul_sum, map_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  obtain ⟨hid, hi⟩ := Finset.mem_erase.mp hi
+  have hlt : d < i := lt_of_le_of_ne (Finset.min'_le _ _ hi) hid.symm
+  obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ i - d - 1 by omega)
+  have hij : i + -d = ((j + 1 : ℕ) : ℤ) := by omega
+  rw [hij, zpow_natCast, hj, Int.toNat_natCast]
+  simp only [map_mul, map_pow, hu, Units.val_pow_eq_pow_val]
+  ring
 
 end TauCeti

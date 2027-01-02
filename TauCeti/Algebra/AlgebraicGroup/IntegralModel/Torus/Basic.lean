@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.SplitTorus
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
@@ -52,6 +53,8 @@ Here `𝒢` is a reductive model of the torus `T`.
   diagonalizable over every finite extension of discrete valuation rings that splits `T`.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive.existsUnique_extend`: a homomorphism `G → T` over
   `K` extends uniquely to every smooth model of `G`, with values in `𝒢`.
+* `TauCeti.IntegralModel.SmoothModel.IsReductive.exists_baseChangeCocharacter_eq`: the cocharacters
+  of `T` extend to `𝒢`.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive.nonempty_iso`: two reductive models of `T` are
   isomorphic, by a unique isomorphism.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive.mem_integralPoints_iff_forall_pow`: a point of
@@ -178,6 +181,24 @@ theorem IsReductive.exists_one_tmul_eq_apply_one_tmul (hT : torusCommHopfAlgProp
     rw [AlgHom.rTensor_toLinearMap_apply, TensorProduct.baseChangeTowerBialgEquiv_one_tmul]
   rw [hr, hr, hc]
   simp [φL]
+
+/-- **Cocharacters of a torus are integral.** Let `𝒢` be a reductive model over `O` of a torus.
+Every cocharacter of the generic fibre of `𝒢` is the base change of a cocharacter of `𝒢`
+over `O`. -/
+theorem IsReductive.exists_baseChangeCocharacter_eq (hT : torusCommHopfAlgProperty K T)
+    {𝒢 : SmoothModel O K T} (h𝒢 : 𝒢.IsReductive)
+    (ν : K ⊗[O] 𝒢.coord →ₐc[K] LaurentPolynomial K) :
+    ∃ ν₀ : 𝒢.coord →ₐc[O] LaurentPolynomial O, ν₀.baseChangeCocharacter K = ν := by
+  let e := AddMonoidAlgebra.scalarTensorBialgEquiv O K (G := ℤ)
+  let φ : K ⊗[O] 𝒢.coord →ₐc[K] K ⊗[O] LaurentPolynomial O := e.symm.toBialgHom.comp ν
+  obtain ⟨ν₀, hν₀, -⟩ := BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top
+    (FaithfulSMul.algebraMap_injective O K) (Algebra.adjoin_univ O 𝒢.coord) φ fun a _ ↦
+      (h𝒢.exists_one_tmul_eq_apply_one_tmul hT φ a).imp fun _ ↦ Eq.symm
+  refine ⟨ν₀, BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring
+    (AlgHom.ext fun x ↦ ?_))⟩
+  have h : ν (1 ⊗ₜ x) = AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId O K) (ν₀ x) := by
+    simpa [φ, e] using congrArg e (hν₀ x)
+  simp [h]
 
 section Extend
 

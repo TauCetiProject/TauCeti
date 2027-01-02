@@ -34,9 +34,10 @@ The compatibility with the weight projections on a representation is
 A cocharacter is fixed by `σ` if and only if it is defined over the subring of `S` fixed by `σ`
 (`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`), and similarly for a set
 of automorphisms
-(`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). If the
-automorphisms of `S` over `R` have the ring of invariants `R`, for instance for a Galois extension
-of fields, a cocharacter fixed by all of them is defined over `R`
+(`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`, and
+`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'` if they fix
+only the elements of `R`). If the automorphisms of `S` over `R` have the ring of invariants `R`, for
+instance for a Galois extension of fields, a cocharacter fixed by all of them is defined over `R`
 (`BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
@@ -225,6 +226,24 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
   simpa using forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter K
     (Γ := {σ}) hK (by simpa using hσ) l
 
+/-- **Descent of cocharacters to the base ring.** Let `Γ` be a set of automorphisms of `S` over `R`
+which fix only the elements of `R`. A cocharacter of `G_S` is fixed by all automorphisms in `Γ` if
+and only if it is the base change of a cocharacter of `G`. -/
+theorem forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'
+    {Γ : Set (S ≃ₐ[R] S)} (hR : Function.Injective (algebraMap R S))
+    (hΓ : {s | ∀ σ ∈ Γ, σ s = s} ⊆ Set.range (algebraMap R S))
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    (∀ σ ∈ Γ, l.scalarConjCocharacter σ = l) ↔
+      ∃ l₀ : H →ₐc[R] LaurentPolynomial R, l₀.baseChangeCocharacter S = l := by
+  refine ⟨fun hl ↦ ?_, ?_⟩
+  · obtain ⟨l₁, rfl⟩ := (forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter R
+      hR (hΓ.antisymm (Set.range_subset_iff.mpr fun r σ _ ↦ σ.commutes r)) l).mp hl
+    refine ⟨l₁.comp (Bialgebra.TensorProduct.lid R H).symm.toBialgHom, ?_⟩
+    refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+    simp
+  · rintro ⟨l₀, rfl⟩ σ -
+    exact scalarConjCocharacter_baseChangeCocharacter σ l₀
+
 /-- **Galois descent of cocharacters.** If the automorphisms of `S` over `R` have the ring of
 invariants `R`, a cocharacter of `G_S` is fixed by all of them if and only if it is the base change
 of a cocharacter of `G`. -/
@@ -233,21 +252,9 @@ theorem forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
     (∀ σ : S ≃ₐ[R] S, l.scalarConjCocharacter σ = l) ↔
       ∃ l₀ : H →ₐc[R] LaurentPolynomial R, l₀.baseChangeCocharacter S = l := by
-  refine ⟨fun hl ↦ ?_, ?_⟩
-  · have hinv : {s : S | ∀ σ ∈ (Set.univ : Set (S ≃ₐ[R] S)), σ s = s} =
-        Set.range (algebraMap R S) :=
-      Set.Subset.antisymm
-        (fun s hs ↦ Algebra.IsInvariant.isInvariant (G := S ≃ₐ[R] S) s fun σ ↦
-          (AlgEquiv.smul_def σ s).trans (hs σ trivial))
-        (Set.range_subset_iff.mpr fun r σ _ ↦ σ.commutes r)
-    obtain ⟨l₁, rfl⟩ :=
-      (forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter R hR hinv l).mp
-        fun σ _ ↦ hl σ
-    refine ⟨l₁.comp (Bialgebra.TensorProduct.lid R H).symm.toBialgHom, ?_⟩
-    refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-    simp
-  · rintro ⟨l₀, rfl⟩ σ
-    exact scalarConjCocharacter_baseChangeCocharacter σ l₀
+  simpa using forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'
+    (Γ := Set.univ) hR (fun s hs ↦ Algebra.IsInvariant.isInvariant (G := S ≃ₐ[R] S) s fun σ ↦
+      (AlgEquiv.smul_def σ s).trans (hs σ trivial)) l
 
 end Descent
 

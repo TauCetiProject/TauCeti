@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Robert Joseph, The Tau Ceti contributors
 -/
 module
 
@@ -10,13 +10,16 @@ public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 import TauCeti.Algebra.Bialgebra.GaloisDescent
-import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Lift
+import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
+import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
-# Descent of homomorphisms between bialgebras spanned by group-like elements
+# Descent of group-like elements and of homomorphisms between bialgebras spanned by them
 
 Let `A` and `B` be commutative bialgebras over a domain `R`, both spanned by their group-like
 elements. For an extension `K` of `R` with connected spectrum, extending scalars creates no new
@@ -29,9 +32,22 @@ Over a Galois extension `L / k` it is enough that `L ⊗[k] A` is spanned by its
 and `B` can be any bialgebra: the morphisms `A → B` over `k` are the Galois-equivariant
 homomorphisms from the group-like elements of `L ⊗[k] A` to those of `L ⊗[k] B`.
 
+Let `R → S` be a faithfully flat extension of a ring to a domain such that `S ⊗[R] S` has connected
+spectrum. If `S ⊗[R] A` is torsion-free over `S` and spanned by its group-like elements, these
+descend to `A`. The condition on `S ⊗[R] S` holds for a purely inseparable extension of fields,
+where it is a local ring (`TauCeti.IsPurelyInseparable.isLocalRing_tensorProduct`), so a group of
+multiplicative type split by a purely inseparable extension is already split. It also holds for a
+finite totally ramified extension of discrete valuation rings. The two pullbacks of a group-like
+element to the tensor square agree, because `S ⊗[R] A`, being spanned by its group-like elements,
+acquires no new ones in an extension with connected spectrum. Exactness of the Amitsur complex
+(`Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one`) then descends its coefficients.
+
 ## Main results
 
 * `TauCeti.exists_tensorProductMap_eq_of_span_groupLike_eq_top`: the descent of homomorphisms.
+* `TauCeti.groupLikeBaseChange_bijective_of_connectedSpace_tensorProduct`,
+  `TauCeti.span_groupLike_eq_top_of_connectedSpace_tensorProduct`: descent of group-like elements,
+  and of the property that they span, along an extension with connected tensor square.
 * `BialgHom.mapGroupLike_tensorProductMap_injective`: a morphism is determined by its values on the
   group-like elements of a scalar extension which they span.
 * `BialgHom.exists_mapGroupLike_tensorProductMap_eq`: equivariant homomorphisms of group-like
@@ -40,7 +56,8 @@ homomorphisms from the group-like elements of `L ⊗[k] A` to those of `L ⊗[k]
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapter 12.
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 12; Theorem 12.18 and Corollary 12.20 for purely
+  inseparable extensions.
 -/
 
 public section
@@ -70,6 +87,111 @@ theorem exists_tensorProductMap_eq_of_span_groupLike_eq_top {R K A B : Type*} [C
     LinearMap.ext_on_range hA fun χ ↦ by simp [g, φ]
   refine ⟨g, BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext (by ext) ?_)⟩
   exact AlgHom.ext fun x ↦ by simpa using LinearMap.congr_fun hg x
+
+/-! ### Faithfully flat descent of characters -/
+
+section ConnectedTensorSquare
+
+variable {R S A : Type*} [CommRing R] [CommRing S] [IsDomain S] [Algebra R S]
+  [ConnectedSpace (PrimeSpectrum (S ⊗[R] S))] [CommRing A] [Bialgebra R A]
+  [Module.IsTorsionFree S (S ⊗[R] A)]
+
+/-- The two pullbacks of a character of a split bialgebra to the tensor square of the extension
+agree if the tensor square has connected spectrum. -/
+private theorem map_includeLeft_val_eq_map_includeRight_val
+    (hspan : Submodule.span S
+      (Set.range (_root_.GroupLike.val (R := S) (A := S ⊗[R] A))) = ⊤)
+    (g : _root_.GroupLike S (S ⊗[R] A)) :
+    Algebra.TensorProduct.map
+        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] S) (AlgHom.id R A) g.val =
+      Algebra.TensorProduct.map
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] S ⊗[R] S) (AlgHom.id R A) g.val := by
+  let B := S ⊗[R] S
+  have : ConnectedSpace (PrimeSpectrum B) :=
+    inferInstanceAs (ConnectedSpace (PrimeSpectrum (S ⊗[R] S)))
+  let δ₁ := Algebra.TensorProduct.map
+    (Algebra.TensorProduct.includeLeft : S →ₐ[R] B) (AlgHom.id R A)
+  let δ₂ := Algebra.TensorProduct.map
+    (Algebra.TensorProduct.includeRight : S →ₐ[R] B) (AlgHom.id R A)
+  have hleftMap : IsScalarTower.toAlgHom R S B =
+      (Algebra.TensorProduct.includeLeft : S →ₐ[R] B) := by
+    ext l
+    rfl
+  -- Swapping the factors of `B` exchanges the pullbacks, so `δ₂ g` is a character over `B`.
+  let σ : B ≃ₐ[R] B := Algebra.TensorProduct.comm R S S
+  have hswap (x : S ⊗[R] A) : σ • δ₁ x = δ₂ x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, ScalarAut.smul_add_tensor, hx, hy]
+    | tmul l a => simp [δ₁, δ₂, σ]
+  have hg₂ : IsGroupLikeElem B (δ₂ g.val) := by
+    rw [← hswap]
+    apply ScalarAut.isGroupLikeElem_smul
+    simpa only [val_groupLikeScalarTowerHom, hleftMap] using
+      (groupLikeScalarTowerHom (k := R) (K := B) (A := A) g).isGroupLikeElem_val
+  -- Rigidity over the connected spectrum of `B`: it is the first pullback of a character `h`.
+  obtain ⟨h, hh⟩ := (groupLikeScalarTowerEquiv (K := B) hspan).surjective ⟨δ₂ g.val, hg₂⟩
+  have heq : δ₁ h.val = δ₂ g.val := by
+    simpa only [val_groupLikeScalarTowerEquiv, hleftMap] using congrArg _root_.GroupLike.val hh
+  -- Multiplication `B → S` retracts both pullbacks, which identifies `h` with `g`.
+  let q := Algebra.TensorProduct.map (Algebra.TensorProduct.lmul' R (S := S)) (AlgHom.id R A)
+  have hq₁ : q.comp δ₁ = AlgHom.id R (S ⊗[R] A) := by
+    rw [← Algebra.TensorProduct.map_comp, Algebra.TensorProduct.lmul'_comp_includeLeft,
+      AlgHom.comp_id, Algebra.TensorProduct.map_id]
+  have hq₂ : q.comp δ₂ = AlgHom.id R (S ⊗[R] A) := by
+    rw [← Algebra.TensorProduct.map_comp, Algebra.TensorProduct.lmul'_comp_includeRight,
+      AlgHom.comp_id, Algebra.TensorProduct.map_id]
+  have hhg : h.val = g.val := by
+    simpa only [← AlgHom.comp_apply, hq₁, hq₂, AlgHom.id_apply] using congrArg q heq
+  rwa [hhg] at heq
+
+/-- **Characters descend along a faithfully flat extension with connected tensor square.** Let
+`R → S` be faithfully flat, `S` a domain, `Spec (S ⊗[R] S)` connected and `S ⊗[R] A` torsion-free
+over `S`. If the group-like elements of `S ⊗[R] A` span it, then each of them comes from
+a unique group-like element of `A`. -/
+theorem groupLikeBaseChange_bijective_of_connectedSpace_tensorProduct [Module.FaithfullyFlat R S]
+    (hspan : Submodule.span S
+      (Set.range (_root_.GroupLike.val (R := S) (A := S ⊗[R] A))) = ⊤) :
+    Function.Bijective (groupLikeBaseChange (R := R) (K := S) (A := A)) := by
+  refine ⟨groupLikeBaseChange_injective, fun g ↦ ?_⟩
+  -- Reassociate the two pullbacks of `g` into the Amitsur complex of `R → S`.
+  let e := TensorProduct.assoc R S S A
+  have h₁ (x : S ⊗[R] A) :
+      e (Algebra.TensorProduct.map
+        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] S) (AlgHom.id R A) x) =
+        (TensorProduct.mk R S A 1).lTensor S x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul l a => simp [e]
+  have h₂ (x : S ⊗[R] A) :
+      e (Algebra.TensorProduct.map
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] S ⊗[R] S) (AlgHom.id R A) x) =
+        TensorProduct.mk R S (S ⊗[R] A) 1 x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul l a => simp [e]
+  have hg : Amitsur.d₀ S A g.val = 0 := by
+    rw [Amitsur.d₀_def, LinearMap.sub_apply, sub_eq_zero, ← h₁, ← h₂,
+      map_includeLeft_val_eq_map_includeRight_val hspan g]
+  -- Amitsur exactness descends the coefficients of `g`.
+  obtain ⟨a, ha⟩ := (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one S A g.val).mp hg
+  rw [TensorProduct.mk_apply] at ha
+  have hga : IsGroupLikeElem R a := by
+    rw [← isGroupLikeElem_one_tmul_iff (K := S), ha]
+    exact g.isGroupLikeElem_val
+  exact ⟨⟨a, hga⟩, _root_.GroupLike.val_injective
+    (by simpa only [val_groupLikeBaseChange] using ha)⟩
+
+/-- **Splitting descends along a faithfully flat extension with connected tensor square.** Let
+`R → S` be faithfully flat, `S` a domain, `Spec (S ⊗[R] S)` connected and `S ⊗[R] A` torsion-free
+over `S`. If the group-like elements of `S ⊗[R] A` span it, then those of `A` span `A`. -/
+theorem span_groupLike_eq_top_of_connectedSpace_tensorProduct [Module.FaithfullyFlat R S]
+    (hspan : Submodule.span S
+      (Set.range (_root_.GroupLike.val (R := S) (A := S ⊗[R] A))) = ⊤) :
+    Submodule.span R (Set.range (_root_.GroupLike.val (R := R) (A := A))) = ⊤ :=
+  span_groupLike_eq_top_of_surjective
+    (groupLikeBaseChange_bijective_of_connectedSpace_tensorProduct hspan).surjective hspan
+
+end ConnectedTensorSquare
 
 end TauCeti
 
