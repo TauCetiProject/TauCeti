@@ -17,12 +17,12 @@ by a fourth root of unity. For a self-dual binary code, the MacWilliams substitu
 length restriction for Type II codes.
 
 The weight distribution of a doubly-even code vanishes at the weights not divisible by four, and
-that of a code containing the all-ones word is symmetric.
+that of an additive code containing the all-ones word is symmetric.
 
 ## Main statements
 
 * `IsDoublyEven.weightDistribution_eq_zero_of_not_four_dvd`: the vanishing for doubly-even codes.
-* `weightDistribution_card_sub`: the symmetry for codes containing the all-ones word.
+* `weightDistribution_card_sub`: the symmetry for additive codes containing the all-ones word.
 * `IsDoublyEven.aeval_weightEnumerator_mul_second`: the fourth-root symmetry over any
   commutative ring.
 * `IsDoublyEven.aeval_weightEnumerator_mul_I`: its polynomial identity over `ℂ`.
@@ -48,21 +48,16 @@ theorem IsDoublyEven.weightDistribution_eq_zero_of_not_four_dvd (hC : IsDoublyEv
   obtain ⟨x, hx, rfl⟩ := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mp h
   exact hw (isDoublyEven_iff.mp hC x hx)
 
-/-- In a binary code of length `n` containing the all-ones word, such as a self-dual code, there
-are as many words of weight `n - w` as of weight `w`: adding the all-ones word exchanges them. -/
-theorem weightDistribution_card_sub (hC : 1 ∈ C) {w : ℕ} (hw : w ≤ Fintype.card ι) :
+/-- In a binary additive code of length `n` containing the all-ones word, such as a self-dual linear
+code, there are for `w ≤ n` as many words of weight `n - w` as of weight `w`: adding the all-ones
+word exchanges them. -/
+theorem weightDistribution_card_sub {S : Type*} [SetLike S (ι → ZMod 2)]
+    [AddSubgroupClass S (ι → ZMod 2)] {C : S} (hC : 1 ∈ C) {w : ℕ} (hw : w ≤ Fintype.card ι) :
     (C : Set (ι → ZMod 2)).weightDistribution (Fintype.card ι - w) =
       (C : Set (ι → ZMod 2)).weightDistribution w := by
-  have hadd (x : ι → ZMod 2) : hammingNorm (x + 1) + hammingNorm x = Fintype.card ι := by
-    have h := hammingNorm_add_add_two_mul_card_support_inter x 1
-    simp only [Pi.one_apply, ne_eq, one_ne_zero, not_false_eq_true, and_true] at h
-    have h1 : hammingNorm (1 : ι → ZMod 2) = Fintype.card ι := by simp [hammingNorm]
-    rw [h1] at h
-    simp only [hammingNorm, ne_eq] at h ⊢
-    omega
   rw [Set.weightDistribution_def, Set.weightDistribution_def]
   refine Nat.card_congr ((Equiv.addRight 1).subtypeEquiv fun x ↦ ?_)
-  have := hadd x
+  have := hammingNorm_add_one_add_hammingNorm x
   simp only [Equiv.coe_addRight, SetLike.mem_coe, add_mem_cancel_right hC]
   exact and_congr_right fun _ ↦ by omega
 

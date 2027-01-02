@@ -199,30 +199,28 @@ private theorem hammingNorm_smul_add_smul_ne_four :
     ∀ (i j : Fin 12) (c d : ZMod 2), hammingNorm (c • generator i + d • generator j) ≠ 4 := by
   decide +kernel
 
-/-- The encoding of a message of weight at most two is a combination of two rows of the generator,
-so its weight is not four. -/
-private theorem hammingNorm_append_ne_four {a : Fin 12 → ZMod 2} (ha : hammingNorm a ≤ 2) :
-    hammingNorm (Fin.append a (a ᵥ* block)) ≠ 4 := by
-  rw [hammingNorm] at ha
-  obtain ⟨s, hs, hcard⟩ := Finset.exists_superset_card_eq ha (by simp)
-  obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.mp hcard
-  rw [← vecMul_generator, Matrix.vecMul_eq_sum,
-    ← Finset.sum_subset (Finset.subset_univ {i, j}) fun k _ hk ↦ ?_, Finset.sum_pair hij]
-  · exact hammingNorm_smul_add_smul_ne_four i j _ _
-  · have hk0 : a k = 0 := by_contra fun h ↦ hk (hs (by simpa using h))
-    rw [hk0, zero_smul]
-
 /-- No codeword has weight four: one of its halves would have weight at most two, and exchanging
 the halves gives a codeword again, because `block` is its own inverse. -/
 private theorem hammingNorm_ne_four {x : Fin 24 → ZMod 2} (hx : x ∈ code) :
     hammingNorm x ≠ 4 := by
+  -- The encoding of a message of weight at most two is a combination of two rows of the generator.
+  have hlight {a : Fin 12 → ZMod 2} (ha : hammingNorm a ≤ 2) :
+      hammingNorm (Fin.append a (a ᵥ* block)) ≠ 4 := by
+    rw [hammingNorm] at ha
+    obtain ⟨s, hs, hcard⟩ := Finset.exists_superset_card_eq ha (by simp)
+    obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.mp hcard
+    rw [← vecMul_generator, Matrix.vecMul_eq_sum,
+      ← Finset.sum_subset (Finset.subset_univ {i, j}) fun k _ hk ↦ ?_, Finset.sum_pair hij]
+    · exact hammingNorm_smul_add_smul_ne_four i j _ _
+    · have hk0 : a k = 0 := by_contra fun h ↦ hk (hs (by simpa using h))
+      rw [hk0, zero_smul]
   obtain ⟨a, rfl⟩ := mem_code_iff.mp hx
   intro h
   have hadd := h
   rw [hammingNorm_append] at hadd
   by_cases ha : hammingNorm a ≤ 2
-  · exact hammingNorm_append_ne_four ha h
-  · refine hammingNorm_append_ne_four (a := a ᵥ* block) (by omega) ?_
+  · exact hlight ha h
+  · refine hlight (a := a ᵥ* block) (by omega) ?_
     rw [Matrix.vecMul_vecMul, block_mul_self, Matrix.vecMul_one, hammingNorm_append]
     omega
 
