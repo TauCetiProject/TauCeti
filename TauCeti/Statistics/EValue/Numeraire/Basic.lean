@@ -393,13 +393,18 @@ theorem isNumeraireFor_iff_of_one_mem [IsFiniteMeasure P]
   have h := hX.lintegral_deriv_mul_self_ne_top h_one (h𝓔 hX.mem)
   exact ⟨hX.mem, h, ((isNumeraireFor_iff h𝓔 h).1 hX).2⟩
 
-/-- If `U'(∞) = 0`, an element of `𝓔` which is almost everywhere infinite is a numeraire. -/
-theorem isNumeraireFor_of_ae_eq_top (hU : U.deriv ∞ = 0) (hX : X ∈ 𝓔) (hX_top : ∀ᵐ ω ∂P, X ω = ∞) :
+/-- An element `X` of `𝓔` such that `U'(X) = 0` almost everywhere is a numeraire. -/
+theorem isNumeraireFor_of_ae_deriv_eq_zero (hX : X ∈ 𝓔) (hU : ∀ᵐ ω ∂P, U.deriv (X ω) = 0) :
     IsNumeraireFor U X 𝓔 P := by
   have h (Y : 𝓧 → ℝ≥0∞) : erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) = 0 := by
-    rw [erealIntegral_congr_ae (g := fun _ ↦ 0) (hX_top.mono fun ω hω ↦ by simp [hω, hU])]
+    rw [erealIntegral_congr_ae (g := fun _ ↦ 0) (hU.mono fun ω hω ↦ by simp [hω])]
     simp [erealIntegral_def]
   exact ⟨hX, fun Y _ ↦ by simp [h Y], fun Y _ ↦ (h Y).le⟩
+
+/-- If `U'(∞) = 0`, an element of `𝓔` which is almost everywhere infinite is a numeraire. -/
+theorem isNumeraireFor_of_ae_eq_top (hU : U.deriv ∞ = 0) (hX : X ∈ 𝓔) (hX_top : ∀ᵐ ω ∂P, X ω = ∞) :
+    IsNumeraireFor U X 𝓔 P :=
+  isNumeraireFor_of_ae_deriv_eq_zero hX (hX_top.mono fun _ hω ↦ hω ▸ hU)
 
 /-! ### The constant `1` -/
 

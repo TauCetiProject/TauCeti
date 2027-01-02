@@ -49,7 +49,7 @@ example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) : IsNumeraire (
 /-! ### The zero utility -/
 
 example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) {𝓔 : Set (𝓧 → ℝ≥0∞)} {X : 𝓧 → ℝ≥0∞}
-    (hX : X ∈ 𝓔) : IsNumeraireFor EVarUtility.zero X 𝓔 P := by
-  refine ⟨hX, fun Y _ ↦ ?_, fun Y _ ↦ ?_⟩ <;> simp [EVarUtility.deriv_zero, erealIntegral_def]
+    (hX : X ∈ 𝓔) : IsNumeraireFor EVarUtility.zero X 𝓔 P :=
+  isNumeraireFor_of_ae_deriv_eq_zero hX (.of_forall fun _ ↦ EVarUtility.deriv_zero _)
 
 end TauCeti.Examples.UtilityNumeraire
