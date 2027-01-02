@@ -11,11 +11,13 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Order.Atoms.Finite
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -38,7 +40,9 @@ Positive numbers with product `1` are bounded above and below as soon as their r
 successive ones (`TauCeti.exists_covBy_forall_le_and_inv_le`).
 
 A finite sequence `w 0, …, w m` with `C w (i + 1) ≤ w i` for some `C ≥ 0` decreases geometrically:
-`C ^ (m - i) w m ≤ w i` (`TauCeti.pow_sub_mul_le_of_mul_succ_le`).
+`C ^ (m - i) w m ≤ w i` (`TauCeti.pow_sub_mul_le_of_mul_succ_le`). Similarly, a
+one-step bound `x n ≤ c x (n + 1) + d y n` with `c ≥ 0` iterates to
+`x 0 ≤ c ^ N x N + d ∑_{j < N} c ^ j y j` (`TauCeti.le_pow_mul_add_mul_sum_of_le_mul_add`).
 -/
 
 public section
@@ -160,5 +164,23 @@ theorem pow_sub_mul_le_of_mul_succ_le {R : Type*} [MonoidWithZero R] [Preorder R
   | of_succ i hi ih =>
     rw [← Nat.succ_sub_succ m i, Nat.succ_sub hi, pow_succ', mul_assoc]
     exact (mul_le_mul_of_nonneg_left ih hC).trans (hw i hi)
+
+/-- **Iterating a one-step bound**: if `x n ≤ c x (n + 1) + d y n` for every `n < N`, with
+`c ≥ 0`, then `x 0 ≤ c ^ N x N + d ∑_{j < N} c ^ j y j`. For quantities at the dyadic radii
+`2 ^ n t`, this iterates a doubling bound `N` times. -/
+theorem le_pow_mul_add_mul_sum_of_le_mul_add {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {x y : ℕ → R} {c d : R} (hc : 0 ≤ c) {N : ℕ}
+    (hx : ∀ n < N, x n ≤ c * x (n + 1) + d * y n) :
+    x 0 ≤ c ^ N * x N + d * ∑ j ∈ Finset.range N, c ^ j * y j := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    refine (ih fun n hn ↦ hx n (by omega)).trans ?_
+    calc c ^ N * x N + d * ∑ j ∈ Finset.range N, c ^ j * y j
+        ≤ c ^ N * (c * x (N + 1) + d * y N) + d * ∑ j ∈ Finset.range N, c ^ j * y j :=
+          add_le_add (mul_le_mul_of_nonneg_left (hx N N.lt_succ_self) (pow_nonneg hc N)) le_rfl
+      _ = c ^ (N + 1) * x (N + 1) + d * ∑ j ∈ Finset.range (N + 1), c ^ j * y j := by
+          rw [Finset.sum_range_succ]
+          ring
 
 end TauCeti
