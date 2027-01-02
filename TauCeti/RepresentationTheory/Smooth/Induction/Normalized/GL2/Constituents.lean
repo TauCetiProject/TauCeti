@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.GL2
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GL2.Whittaker
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Adjunction.Additive
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.Group.Subgroup.SubgroupOf
 import TauCeti.CategoryTheory.Abelian.SerreClass.FiniteFlag
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Endpoints
@@ -106,29 +107,6 @@ private theorem exists_gl2WeylConj_eq_inv {r : ℂˣ} (hr : (r : ℂ) ^ 2 = Nat.
     have hq' : Nat.card 𝓀[F] ^ 2 = 1 := by exact_mod_cast hq
     exact (one_lt_natCard_residueField (K := F) (R := ℕ)).ne' (by simpa using hq')
 
-/-- The module of the normalized Jacquet module of a smooth representation `V` of `GL₂(F)` is that
-of the coinvariants of the upper unitriangular matrices in `V`. -/
-private noncomputable def jacquetEquiv (r : ℂˣ) (V : SmoothRep.{w} ℂ (GL (Fin 2) F)) :
-    Coinvariants (V.obj.ρ.comp (unitriangularSubgroup (id : Fin 2 → Fin 2) F).subtype) ≃ₗ[ℂ]
-      ((normalizedJacquetFunctorGL.{0, v, 0, w} ℂ (id : Fin 2 → Fin 2) r).obj V).obj :=
-  -- By unfolding `jacquetFunctor`, `twist` and `resFunctor`, the right side is the module of
-  -- coinvariants of the same matrices as elements of the Borel subgroup.
-  Submodule.quotEquivOfEq _ _ (coinvariantsKer_comp_subtype_subgroupOf V.obj.ρ
-    (unitriangularSubgroup_le_blockTriangularGroup _)).symm
-
-/-- The action of a diagonal matrix `t` on the normalized Jacquet module, times the value at `t` of
-the square root of the modulus character, is the action of `t` on representatives. -/
-private theorem smul_ρ_jacquetEquiv_mk (r : ℂˣ) (V : SmoothRep.{w} ℂ (GL (Fin 2) F))
-    (t : leviSubgroup (id : Fin 2 → Fin 2) F) (v : V.obj) :
-    (blockModulusChar F (id : Fin 2 → Fin 2) r
-      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t) : ℂ) •
-        ((normalizedJacquetFunctorGL.{0, v, 0, w} ℂ (id : Fin 2 → Fin 2) r).obj V).obj.ρ t
-          (jacquetEquiv r V (Coinvariants.mk _ v)) =
-      jacquetEquiv r V (Coinvariants.mk _ (V.obj.ρ t v)) := by
-  rw [← Units.smul_def, ← eq_inv_smul_iff]
-  -- `jacquetEquiv` keeps representatives, by the definition of `Submodule.quotEquivOfEq`.
-  exact normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk r V t v
-
 /-- If `(t - 1)²` maps a smooth representation `V` of `GL₂(F)` to `V(N)`, for a diagonal matrix `t`,
 then it is zero on the Jacquet module of `V`. On the normalized Jacquet module, the operator induced
 by `t` is the action of `t` times the value at `t` of the square root of the modulus character. -/
@@ -141,13 +119,13 @@ private theorem mem_genEigenspace_one_two (r : ℂˣ) {V : SmoothRep.{w} ℂ (GL
       (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t) : ℂ) •
         ((normalizedJacquetFunctorGL.{0, v, 0, w} ℂ (id : Fin 2 → Fin 2) r).obj V).obj.ρ t) 1
           (2 : ℕ) := by
-  obtain ⟨x, rfl⟩ := (jacquetEquiv r V).surjective y
+  obtain ⟨x, rfl⟩ := (normalizedJacquetFunctorGLEquiv r V).surjective y
   obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-  have hv := congrArg (jacquetEquiv r V) ((Coinvariants.mk_eq_zero _).2 (h v))
+  have hv := congrArg (normalizedJacquetFunctorGLEquiv r V) ((Coinvariants.mk_eq_zero _).2 (h v))
   simp only [map_sub, map_zero] at hv
   rw [End.mem_genEigenspace_nat, LinearMap.mem_ker, pow_two, one_smul]
   simp only [mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-    map_sub, smul_ρ_jacquetEquiv_mk]
+    map_sub, normalizedJacquetFunctorGL_obj_obj_ρ_apply_equiv_mk, ← Units.smul_def, smul_inv_smul]
   exact hv
 
 /-- Let `V = i_B W` for a one-dimensional `W`. Then some diagonal matrix `t` of determinant one acts
@@ -170,16 +148,13 @@ private theorem exists_apply_sub_apply_sub_notMem_coinvariantsKer {r : ℂˣ}
   let D : End ℂ J.obj := (c : ℂ) • J.obj.ρ t
   have hD (y : J.obj) : y ∈ D.genEigenspace 1 (2 : ℕ) := mem_genEigenspace_one_two r h y
   subst hV
-  -- On the line `W` the matrices `t` and `t⁻¹` act by inverse scalars `β` and `β'`.
+  -- On the line `W` the matrices `t` and `t⁻¹` act by inverse scalars `β` and `β⁻¹`.
   have := nontrivial_of_finrank_eq_succ hW
   obtain ⟨x, hx⟩ := exists_ne (0 : W.obj)
   obtain ⟨β, hβ⟩ := (finrank_eq_one_iff_of_ne_zero' x hx).1 hW (W.obj.ρ t x)
-  obtain ⟨β', hβ'⟩ := (finrank_eq_one_iff_of_ne_zero' x hx).1 hW (W.obj.ρ t⁻¹ x)
-  have hββ' : β * β' = 1 := by
-    have h1 : W.obj.ρ t (W.obj.ρ t⁻¹ x) = x := by
-      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-    rw [← hβ', map_smul, ← hβ, smul_smul, mul_comm] at h1
-    exact smul_left_injective ℂ hx (h1.trans (one_smul ℂ x).symm)
+  have hβ' : β • W.obj.ρ t⁻¹ x = x := by
+    rw [← map_smul, hβ, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+  have hβ0 : β ≠ 0 := fun h0 ↦ hx (by rw [← hβ', h0, zero_smul])
   obtain ⟨U, hUN, ho, hc', -⟩ :=
     exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder (F := F) (id : Fin 2 → Fin 2)
       (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
@@ -195,25 +170,24 @@ private theorem exists_apply_sub_apply_sub_notMem_coinvariantsKer {r : ℂˣ}
   have hp (z : J.obj) : p' (D z) = ((c : ℂ) • W.obj.ρ t) (p' z) :=
     (map_smul p' (c : ℂ) (J.obj.ρ t z)).trans
       (congrArg ((c : ℂ) • ·) (Rep.hom_comm_apply p.hom t z))
-  -- So `t` has the eigenvalues `c β'` and `c β`, which are both `1`.
-  have h₁ : (c : ℂ) * β' = 1 := by
-    have hinj : Function.Injective i' := (mono_iff_injective _).1 hex.mono_f
+  -- So `t` has the eigenvalues `c β⁻¹` and `c β`, which are both `1`.
+  have h₁ : (c : ℂ) * β⁻¹ = 1 := by
     by_contra hne
-    refine hx (hinj ?_)
-    rw [map_zero]
-    exact Submodule.disjoint_def.1 (D.disjoint_genEigenspace hne 1 (2 : ℕ)) _
-      (End.mem_eigenspace_iff.2 (by rw [hi, ← hβ', map_smul, smul_smul])) (hD _)
+    refine hx ((mono_iff_injective _).1 hex.mono_f (Eq.trans ?_ (map_zero i').symm))
+    exact Submodule.disjoint_def.1 (D.disjoint_genEigenspace hne 1 (2 : ℕ)) (i' x)
+      (End.mem_eigenspace_iff.2 (by rw [hi, (eq_inv_smul_iff₀ hβ0).2 hβ', map_smul, smul_smul]))
+        (hD _)
+  obtain ⟨y, hy⟩ : ∃ y, p' y = x := (epi_iff_surjective _).1 hex.epi_g x
   have h₂ : (c : ℂ) * β = 1 := by
-    obtain ⟨y, hy⟩ : ∃ y, p' y = x := (epi_iff_surjective _).1 hex.epi_g x
     by_contra hne
     refine hx (Submodule.disjoint_def.1
       (End.disjoint_genEigenspace ((c : ℂ) • W.obj.ρ t) hne 1 (2 : ℕ)) x
         (End.mem_eigenspace_iff.2 (by rw [LinearMap.smul_apply, ← hβ, smul_smul])) ?_)
     have h2 := congrArg p' (End.mem_genEigenspace_nat.1 (hD y))
-    rw [End.mem_genEigenspace_nat, LinearMap.mem_ker]
-    simpa only [pow_two, one_smul, mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self,
-      map_sub, hp, map_zero, hy] using h2
-  exact hc (by linear_combination (c : ℂ) * β * h₁ + h₂ - (c : ℂ) ^ 2 * hββ')
+    simpa only [End.mem_genEigenspace_nat, LinearMap.mem_ker, pow_two, one_smul, mul_apply_eq_comp,
+      LinearMap.sub_apply, one_apply_eq_self, map_sub, hp, map_zero, hy] using h2
+  rw [mul_inv_eq_one₀ hβ0] at h₁
+  exact hc (by rw [pow_two]; nth_rw 2 [h₁]; exact h₂)
 
 variable {r : ℂˣ} (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
   {W : SmoothRep.{max v w} ℂ (leviSubgroup (id : Fin 2 → Fin 2) F)} (hW : finrank ℂ W.obj = 1)
@@ -252,8 +226,7 @@ theorem strictMono_map_coinvariantsMk_normalizedParabolicIndGL_fin_two :
         (leviSubgroup_le_blockTriangularGroup t.property)
     have hmap := map_coinvariantsKer_comp_subtype V.obj.ρ t
       (unitriangularSubgroup (id : Fin 2 → Fin 2) F)
-    rw [show MulAut.conj (t : GL (Fin 2) F) • unitriangularSubgroup (id : Fin 2 → Fin 2) F = _ from
-      Subgroup.mem_normalizer_iff_map_conj_eq.1 htN] at hmap
+    rw [← map_conj_eq_conj_smul, Subgroup.mem_normalizer_iff_map_conj_eq.1 htN] at hmap
     exact hmap.le (Submodule.mem_map_of_mem hn)
   rw [← hsn, map_add, hS s hs, add_sub_add_left_eq_sub]
   exact Submodule.sub_mem _ htn hn
@@ -270,7 +243,7 @@ theorem length_normalizedParabolicIndGL_fin_two_le :
     have h := finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two.{0, v, w} (r := r)
       (hr ▸ r.isUnit.pow 2) W
     rw [hW, mul_one] at h
-    exact (jacquetEquiv r V).finrank_eq.trans h
+    exact (normalizedJacquetFunctorGLEquiv r V).finrank_eq.trans h
   have := Module.finite_of_finrank_eq_succ hfin
   have hmono := (strictMono_map_coinvariantsMk_normalizedParabolicIndGL_fin_two hr hW).comp
     (Subrepresentation.subrepresentationSubmoduleOrderIso (ρ := V.obj.ρ)).symm.strictMono
@@ -294,7 +267,7 @@ theorem nontrivial_normalizedJacquetFunctorGL_fin_two_of_mono_of_epi
   have hj : Function.Injective j.hom.hom := (mono_iff_injective j).1 ‹_›
   -- The Jacquet module of `π` is zero, so `T` is the sum of `ker e` and of `T(N)`.
   have hker : Coinvariants.ker (π.obj.ρ.comp N.subtype) = ⊤ :=
-    (Coinvariants.subsingleton_iff _).1 (jacquetEquiv r π).subsingleton
+    (Coinvariants.subsingleton_iff _).1 (normalizedJacquetFunctorGLEquiv r π).subsingleton
   have hT (x : T.obj) :
       x ∈ LinearMap.ker e.hom.hom.toLinearMap ⊔ Coinvariants.ker (T.obj.ρ.comp N.subtype) := by
     have hsup := (e.hom.hom.res N.subtype).ker_coinvariantsMk_comp_of_surjective

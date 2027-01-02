@@ -413,11 +413,12 @@ private theorem twist_modulusChar_obj_resFunctor_obj_ρ_eq_one
 
 omit [(N.subgroupOf P).Normal] [SeparatelyContinuousMul M] in
 include h hK hNK hKo hKc hKA in
-/-- **The Whittaker coinvariants of a normalized induced representation.** They are, as a module, a
-copy of the module of `W`, if `P` has the open big cell `P w N`, `G ⧸ P` is compact, `φ` is trivial
-on `N`, `N` is a directed union of compact open subgroups of invertible pro-order, and `ψ n - 1` is
-a unit for some `n`. This holds for every unit `r`, for instance for unnormalized induction with
-`r = 1`. -/
+/-- **The Whittaker coinvariants of a normalized induced representation.** Let `ψ` be a smooth
+character of `N` such that `ψ n - 1` is a unit for some `n`. Then the Whittaker coinvariants of
+`i_P^G W` for `ψ` are, as a module, a copy of the module of `W`, if `P` has the open big cell
+`P w N`, `G ⧸ P` is compact, `φ` is trivial on `N`, and `N` is a directed union of compact open
+subgroups of invertible pro-order. This holds for every unit `r`, for instance for unnormalized
+induction with `r = 1`. -/
 theorem nonempty_whittakerCoinvariants_normalizedParabolicInd_linearEquiv_of_hasOpenBigCell
     [CompactSpace (G ⧸ P)] (hφ : N.subgroupOf P ≤ (φ : P →* M).ker) {ψ : N →* Aˣ}
     (hψ : IsSmoothCharacter ψ) {n : N} (hn : IsUnit ((ψ n : A) - 1))

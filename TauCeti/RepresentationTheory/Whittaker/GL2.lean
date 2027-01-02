@@ -18,7 +18,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.NumberTheory.LocalField.AddChar.Smooth
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.LocalField.UpperUnitriangular
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Separation
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Whittaker
@@ -130,12 +129,11 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ (G
 theorem exists_isWhittakerGeneric_of_det_eq_one_of_apply_ne_one {g : GL (Fin 2) F} (hg : g.det = 1)
     (hρ : ρ g ≠ 1) : ∃ φ : AddChar F ℂˣ, IsSmoothCharacter φ.toMonoidHom ∧ φ ≠ 1 ∧
       ρ.IsWhittakerGeneric (n := 1) φ := by
-  have hcs (γ) : CompactSpace (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ)) :=
-    isCompact_iff_compactSpace.1 (isCompact_leAddSubgroup F γ)
+  obtain ⟨K, hK, htop⟩ := exists_isCompact_iSup_eq_top F
+  have (γ : ValueGroupWithZero F) : CompactSpace (K γ) := isCompact_iff_compactSpace.1 (hK γ)
   rw [← MonoidHom.mem_ker, ← elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum] at hg
   refine ρ.exists_isWhittakerGeneric_of_mem_elementarySubgroup_of_apply_ne_one
-    (iSup_toSubgroup_leAddSubgroup (valuation F)) (fun _ ↦ hasUnitProOrder_of_algebra ℂ)
-      (fun γ T ↦ ?_) hg hρ
+    htop (fun _ ↦ hasUnitProOrder_of_algebra ℂ) (fun γ T ↦ ?_) hg hρ
   have := T.toSubgroup.quotient_finite_of_isOpen T.isOpen'
   have : NeZero (Monoid.exponent (_ ⧸ T.toSubgroup)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   infer_instance
@@ -185,14 +183,15 @@ section Subquotient
 
 variable {S T : Subrepresentation ρ}
 
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] [ValuativeRel F] [IsSmooth ρ] in
-/-- A matrix `g` fixes the class in `T ⧸ S` of a vector `t` of `T` if and only if `ρ g t - t` lies
-in `S`. -/
-private theorem quotient_comap_subtype_apply_mkQ_eq_iff {g : GL (Fin 2) F} (t : T.toSubmodule) :
-    (S.comap T.subtype).quotient g ((S.comap T.subtype).mkQ t) = (S.comap T.subtype).mkQ t ↔
-      ρ g t - t ∈ S := by
-  rw [← IntertwiningMap.isIntertwining, ← sub_eq_zero, ← map_sub]
-  exact Subrepresentation.mkQ_comap_subtype_eq_zero_iff (T.toRepresentation g t - t)
+/-- If some matrix of determinant one acts nontrivially on `T ⧸ S`, then `T ⧸ S` is generic for some
+nontrivial smooth character of `F`. -/
+private theorem exists_isWhittakerGeneric_subquotient {g : GL (Fin 2) F} (hg : g.det = 1) {v : V}
+    (hv : v ∈ T) (h : ρ g v - v ∉ S) : ∃ φ : AddChar F ℂˣ, IsSmoothCharacter φ.toMonoidHom ∧
+      φ ≠ 1 ∧ (S.comap T.subtype).quotient.IsWhittakerGeneric (n := 1) φ := by
+  refine exists_isWhittakerGeneric_of_det_eq_one_of_apply_ne_one hg fun hQ ↦ h ?_
+  let t : T.toSubmodule := ⟨v, hv⟩
+  refine (Subrepresentation.mkQ_comap_subtype_eq_zero_iff (T.toRepresentation g t - t)).1 ?_
+  rw [map_sub, IntertwiningMap.isIntertwining, hQ, one_apply_eq_self, sub_self]
 
 /-- The Whittaker coinvariants of a subquotient for a smooth character of the upper unitriangular
 matrices vanish, if the two subrepresentations have the same image in those of the
@@ -223,13 +222,14 @@ private theorem apply_sub_mem_of_le_sup_ker_mk (hST : S ≤ T) {φ : AddChar F �
     {g : GL (Fin 2) F} (hg : g.det = 1) {v : V} (hv : v ∈ T) : ρ g v - v ∈ S := by
   have hs := subsingleton_whittakerCoinvariants_subquotient hST
     (isSmoothCharacter_adjacentChar hφ 1) h
-  obtain ⟨ψ, hψ, rfl⟩ := hφ.exists_continuous_circleToUnits_compAddChar_eq
   rw [← not_nontrivial_iff_subsingleton,
-    ← isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants (n := 1),
-    isWhittakerGeneric_iff_exists_det_eq_one_and_apply_ne_one hψ
-      (AddChar.circleToUnits_compAddChar_eq_one_iff.not.1 h1)] at hs
-  have hQ : (S.comap T.subtype).quotient g = 1 := by_contra fun hne ↦ hs ⟨g, hg, hne⟩
-  exact (quotient_comap_subtype_apply_mkQ_eq_iff ⟨v, hv⟩).1 (by rw [hQ, one_apply_eq_self])
+    ← isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants (n := 1)] at hs
+  by_contra hne
+  obtain ⟨φ', hφ', h1', hgen⟩ := exists_isWhittakerGeneric_subquotient hg hv hne
+  obtain ⟨ψ, hψ, rfl⟩ := hφ.exists_continuous_circleToUnits_compAddChar_eq
+  obtain ⟨ψ', hψ', rfl⟩ := hφ'.exists_continuous_circleToUnits_compAddChar_eq
+  rw [Ne, AddChar.circleToUnits_compAddChar_eq_one_iff] at h1 h1'
+  exact hs ((isWhittakerGeneric_iff_of_continuous _ hψ h1 hψ' h1').2 hgen)
 
 /-- If `S ≤ T` have the same image in the coinvariants of the upper unitriangular matrices, and
 these act trivially on `T ⧸ S`, then `S = T`. -/
@@ -251,9 +251,11 @@ private theorem le_of_le_sup_coinvariantsKer (hST : S ≤ T)
     ((Submodule.mem_bot ℂ).1 (Submodule.span_le.2 ?_ h0))
   rintro _ ⟨⟨u, y⟩, rfl⟩
   obtain ⟨t, rfl⟩ := (S.comap T.subtype).mkQ_surjective y
-  have ht := (quotient_comap_subtype_apply_mkQ_eq_iff t).2 (hN u u.property t t.property)
+  have ht := (Subrepresentation.mkQ_comap_subtype_eq_zero_iff (T.toRepresentation u t - t)).2
+    (hN u u.property t t.property)
+  rw [map_sub, IntertwiningMap.isIntertwining] at ht
   simpa only [MonoidHom.comp_apply, Subgroup.subtype_apply, one_apply, Units.val_one, one_smul,
-    SetLike.mem_coe, Submodule.mem_bot, sub_eq_zero] using ht
+    SetLike.mem_coe, Submodule.mem_bot] using ht
 
 /-- Let `ρ` be a smooth complex representation of `GL₂(F)` with one Whittaker functional up to
 scalars for every nontrivial smooth character of `F`, and let `S < T` be subrepresentations with the
@@ -270,9 +272,7 @@ theorem apply_eq_self_and_apply_sub_mem_of_le_sup_coinvariantsKer
   obtain ⟨g₀, hg₀, v₀, hv₀, hne⟩ : ∃ g₀ : GL (Fin 2) F, g₀.det = 1 ∧ ∃ v ∈ T, ρ g₀ v - v ∉ S := by
     by_contra! hcon
     exact hST.not_ge <| le_of_le_sup_coinvariantsKer hST.le h fun u hu ↦ hcon u (det_coe ⟨u, hu⟩)
-  have hQ : (S.comap T.subtype).quotient g₀ ≠ 1 := fun hQ ↦ hne <|
-    (quotient_comap_subtype_apply_mkQ_eq_iff ⟨v₀, hv₀⟩).1 (by rw [hQ, one_apply_eq_self])
-  obtain ⟨φ, hφ, h1, hgen⟩ := exists_isWhittakerGeneric_of_det_eq_one_of_apply_ne_one hg₀ hQ
+  obtain ⟨φ, hφ, h1, hgen⟩ := exists_isWhittakerGeneric_subquotient hg₀ hv₀ hne
   set π := WhittakerCoinvariants.mk (ρ.comp (upperUnitriangularGroup (Fin 2) F).subtype)
     (adjacentChar (n := 1) φ 1)
   have hST' : ¬ T.toSubmodule ≤ S.toSubmodule ⊔ LinearMap.ker π := fun hle ↦ by

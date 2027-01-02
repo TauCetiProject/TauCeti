@@ -122,7 +122,8 @@ theorem WhittakerCoinvariants.subsingleton_subquotient_of_le_sup (hψ : IsSmooth
 end Subquotient
 
 /-- **Jacquet's lemma for Whittaker coinvariants**: if `G` is a directed union of compact subgroups
-of invertible pro-order, then a vector has class `0` in the Whittaker coinvariants of `ψ` if and
+of invertible pro-order, and the twist of `ρ` by `ψ⁻¹` is smooth, for instance because `ρ` and `ψ`
+are smooth, then a vector has class `0` in the Whittaker coinvariants of `ψ` if and
 only if one of these subgroups averages it to `0` against `ψ⁻¹`. -/
 theorem WhittakerCoinvariants.mk_eq_zero_iff_exists_smoothAverage_eq_zero
     {ψ : G →* kˣ} [IsSmooth (charTwist ψ⁻¹ ρ)] [Nonempty ι] (hK : Directed (· ≤ ·) K)
