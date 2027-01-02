@@ -75,13 +75,10 @@ theorem eval_partialBell_subst (f : R⟦X⟧) {g : R⟦X⟧} (hg : constantCoeff
   obtain ⟨G, hG, -⟩ :=
     TauCeti.PartitionIncidence.existsUnique_isMultiplicativeWith fun m => (m ! : R) * coeff m f
   -- The convolution `F * G` is the multiplicative sequence of the composite `f(g)`.
-  have hFG : (F * G).IsMultiplicativeWith fun m => (m ! : R) * coeff m (f.subst g) := by
-    refine (hF.mul hG).isMultiplicativeWith_iff.2 fun n _ => ?_
-    rw [factorial_mul_coeff_subst_eq_sum_finpartition f hg,
-      sum_finpartition_eq_sum_range_card_parts, card_fin]
-    refine sum_congr rfl fun j _ => ?_
-    rw [mul_sum]
-    exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
+  have hFG : (F * G).IsMultiplicativeWith fun m => (m ! : R) * coeff m (f.subst g) :=
+    (hF.mul hG).isMultiplicativeWith_iff.2 fun n hn =>
+      ((hF.mul hG).apply_bot_top hn).symm.trans <|
+        (hF.mul_apply_bot_top hG hn).trans (factorial_mul_coeff_subst f hg n).symm
   simp_rw [← hFG.lowerIntervalSum_eq_eval_partialBell, ← hF.lowerIntervalSum_eq_eval_partialBell,
     ← hG.lowerIntervalSum_eq_eval_partialBell,
     TauCeti.PartitionIncidence.lowerIntervalSum_mul F hG.isMultiplicative]
