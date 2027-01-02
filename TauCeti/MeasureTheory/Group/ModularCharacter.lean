@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
+import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -71,6 +72,11 @@ cover gives the right translation identity for every Haar measure on this group.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
+* `Subgroup.modularCharacter_eq_one_of_coe_mem_topologicalClosure` and
+  `Subgroup.modularCharacter_eq_of_inv_mul_mem_topologicalClosure`: the modular character of a
+  locally compact subgroup `H` of `G` is trivial on the elements of `H` in the closure of a
+  relatively compact subgroup `K` of `G`, so it agrees on elements of `H` that differ by such an
+  element.
 * `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
   restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
 * `Subgroup.modularCharacter_coe_subgroupOf`: in that case, the modular character of `H`, read
@@ -754,6 +760,28 @@ theorem _root_.ContinuousMulEquiv.modularCharacter_apply {H : Type*} [Group H] [
     [IsTopologicalGroup H] [LocallyCompactSpace H] (e : G ≃ₜ* H) (b : G) :
     Measure.modularCharacter (e b) = Measure.modularCharacter b :=
   (e : G →* H).modularCharacter_apply_of_isProperMap e.toHomeomorph.isProperMap e.surjective b
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G]
+  [T2Space G] in
+/-- The modular character of a locally compact subgroup `H` is trivial on the elements of `H` that
+lie in the closure of a subgroup `K` of the ambient group, if that closure is compact. Neither `H`
+nor `K` need be closed. -/
+theorem _root_.Subgroup.modularCharacter_eq_one_of_coe_mem_topologicalClosure {H K : Subgroup G}
+    [LocallyCompactSpace H] (hK : IsCompact (closure (K : Set G))) {a : H}
+    (ha : (a : G) ∈ K.topologicalClosure) : Measure.modularCharacter a = 1 :=
+  TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := K.topologicalClosure.subgroupOf H)
+    (H.isCompact_preimage_coe hK isClosed_closure) ha
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G]
+  [T2Space G] in
+/-- The modular character of a locally compact subgroup `H` agrees on elements of `H` that differ by
+an element of the closure of a subgroup `K` of the ambient group, if that closure is compact. -/
+theorem _root_.Subgroup.modularCharacter_eq_of_inv_mul_mem_topologicalClosure {H K : Subgroup G}
+    [LocallyCompactSpace H] (hK : IsCompact (closure (K : Set G))) {a b : H}
+    (h : (b : G)⁻¹ * a ∈ K.topologicalClosure) :
+    Measure.modularCharacter a = Measure.modularCharacter b := by
+  have h1 := Subgroup.modularCharacter_eq_one_of_coe_mem_topologicalClosure hK (a := b⁻¹ * a) h
+  rw [← mul_inv_cancel_left b a, map_mul, h1, mul_one]
 
 omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
 /-- If the modular character of `G` agrees with those of `H ≤ K` on both subgroups, then the

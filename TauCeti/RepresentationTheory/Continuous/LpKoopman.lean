@@ -43,7 +43,14 @@ finite, and `p ≠ ∞`, the orbit maps `g ↦ π(g) f` are continuous
   identity; in particular, for a trivial action every `π(g)` is the identity.
 * `TauCeti.mem_invariants_lpKoopman_iff`: the invariant vectors are the classes `f` with
   `f (g • x) = f x` almost everywhere, for every `g`.
+* `TauCeti.mem_invariants_restrict_lpKoopman_iff`: for a homomorphism `φ : H →* G` from a monoid,
+  the invariant vectors of the restriction along `φ` are the classes `f` with `f (φ h • x) = f x`
+  almost everywhere, for every `h`.
 * `TauCeti.lpKoopman_apply_eq_lpPullback`: `π(g) = C_(g⁻¹)`.
+* `TauCeti.lpKoopman_toLp`: on a compact space, `π(g)` sends the class of a continuous function `f`
+  to the class of `x ↦ f (g⁻¹ • x)`.
+* `TauCeti.toLp_mem_invariants_restrict_lpKoopman`: on a compact space, if `f` is continuous and
+  `f (φ h • x) = f x` for every `h` and `x`, then the class of `f` is fixed by every `π(φ h)`.
 -/
 
 public section
@@ -101,6 +108,21 @@ theorem norm_lpKoopman_inv_apply_sub (g : G) (f : Lp E p μ) :
   rw [← norm_lpKoopman_apply (𝕜 := 𝕜) (hμ := hμ) g, map_sub, ← mul_apply_eq_comp, ← map_mul,
     mul_inv_cancel, map_one, one_apply_eq_self, norm_sub_rev]
 
+/-- **The invariants of the restriction of the pullback representation** along a homomorphism
+`φ : H →* G` from a monoid: a class `f ∈ Lᵖ` is fixed by every `π(φ h)` exactly when
+`f (φ h • x) = f x` for almost every `x`, for every `h`. -/
+theorem mem_invariants_restrict_lpKoopman_iff {H : Type*} [Monoid H] (φ : H →* G) {f : Lp E p μ} :
+    f ∈ ((lpKoopman 𝕜 E p μ hμ).restrict φ).invariants ↔
+      ∀ h : H, (fun x ↦ f (φ h • x)) =ᵐ[μ] f := by
+  rw [ContRepresentation.mem_invariants]
+  refine forall_congr' fun h ↦ ?_
+  -- `f` is fixed by `π(φ h)` if and only if it is fixed by `π((φ h)⁻¹)`, the pullback by `φ h`.
+  rw [ContRepresentation.restrict_apply_apply, ← sub_eq_zero, ← norm_eq_zero,
+    ← norm_lpKoopman_inv_apply_sub, norm_eq_zero, sub_eq_zero, Lp.ext_iff]
+  have hf := coeFn_lpKoopman (𝕜 := 𝕜) (hμ := hμ) (φ h)⁻¹ f
+  rw [inv_inv] at hf
+  exact hf.congr_left
+
 /-- If `g` fixes every point, then `π(g)` is the identity. -/
 theorem lpKoopman_eq_one_of_forall_smul_eq {g : G} (h : ∀ x : X, g • x = x) :
     lpKoopman 𝕜 E p μ hμ g = 1 := by
@@ -130,5 +152,31 @@ theorem continuous_lpKoopman_apply [TopologicalSpace G] [ContinuousInv G]
     Continuous fun g : G ↦ lpKoopman 𝕜 E p μ hμ g f := by
   simpa only [lpKoopman_apply_eq_lpPullback, Function.comp_def] using
     (continuous_lpPullback_op_apply hp f).comp continuous_inv
+
+section CompactSpace
+
+variable [TopologicalSpace X] [BorelSpace X] [CompactSpace X] [SecondCountableTopologyEither X E]
+  [IsFiniteMeasure μ]
+
+/-- On a compact space, `π(g)` sends the class of a continuous function `f` to the class of
+`x ↦ f (g⁻¹ • x)`. -/
+@[simp]
+theorem lpKoopman_toLp [ContinuousConstSMul G X] (f : C(X, E)) (g : G) :
+    lpKoopman 𝕜 E p μ hμ g (ContinuousMap.toLp p μ 𝕜 f) =
+      ContinuousMap.toLp p μ 𝕜 (f.comp ⟨(g⁻¹ • ·), continuous_const_smul _⟩) := by
+  simp only [lpKoopman_apply_eq_lpPullback, lpPullback_toLp, unop_op]
+
+/-- On a compact space, the class in `Lᵖ` of a continuous function that is invariant under each
+`φ h`, for a homomorphism `φ : H →* G` from a monoid, is fixed by every `π(φ h)`. The elements of
+`G` need not act continuously. -/
+theorem toLp_mem_invariants_restrict_lpKoopman {H : Type*} [Monoid H] (φ : H →* G) (f : C(X, E))
+    (hf : ∀ (h : H) (x : X), f (φ h • x) = f x) :
+    ContinuousMap.toLp p μ 𝕜 f ∈ ((lpKoopman 𝕜 E p μ hμ).restrict φ).invariants := by
+  refine (mem_invariants_restrict_lpKoopman_iff φ).mpr fun h ↦ ?_
+  have hae := ContinuousMap.coeFn_toLp (p := p) (𝕜 := 𝕜) μ f
+  filter_upwards [hae, (hμ (φ h)).quasiMeasurePreserving.ae hae] with x hx hhx
+  rw [hhx, hf, hx]
+
+end CompactSpace
 
 end TauCeti
