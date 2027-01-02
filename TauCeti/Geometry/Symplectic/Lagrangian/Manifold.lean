@@ -33,7 +33,7 @@ The predicates are invariant under the natural operations:
 * a diffeomorphism `ψ : M → M₂` pulling a nondegenerate two-form `σ₂` back to `σ` carries
   isotropic, coisotropic and Lagrangian maps for `σ` to those for `σ₂`, and conversely.
 
-A smooth map is isotropic exactly when it pulls `σ` back to zero
+A smooth map from a `C¹` manifold is isotropic exactly when it pulls `σ` back to zero
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero`), which is the
 form in which isotropy of graphs and sections is usually checked.
 
@@ -220,8 +220,8 @@ theorem IsCoisotropicMap.exists_mfderiv_eq_of_forall_eval₂_mfderiv_eq_zero
     exact hv u)
 
 /-- **Isotropy is the vanishing of the pullback.** A smooth map is isotropic exactly when it pulls
-the two-form back to zero. -/
-theorem isIsotropicMap_iff_mpullback_eq_zero [IsManifold J ∞ N] (hf : ContMDiff J I ∞ f) :
+the two-form back to zero. A `C¹` atlas on the source suffices. -/
+theorem isIsotropicMap_iff_mpullback_eq_zero [IsManifold J 1 N] (hf : ContMDiff J I ∞ f) :
     hσ.IsIsotropicMap J f ↔ SmoothForm.mpullback f hf σ = 0 := by
   rw [isIsotropicMap_iff, SmoothBundleForm.ext_eval₂_iff]
   simp only [SmoothForm.eval₂_mpullback]
@@ -429,7 +429,7 @@ theorem isLagrangianImmersion_iff [FiniteDimensional ℝ E] [Nonempty N] :
 /-- A smooth immersion is Lagrangian exactly when its pulled-back two-form vanishes and
 its source has half the ambient dimension. This includes empty sources. -/
 theorem isLagrangianImmersion_iff_mpullback_eq_zero [FiniteDimensional ℝ E]
-    [IsManifold J ∞ N] (hf : IsImmersion J I ∞ f) :
+    [IsManifold J 1 N] (hf : IsImmersion J I ∞ f) :
     hσ.IsLagrangianImmersion J f ↔
       SmoothForm.mpullback f hf.contMDiff σ = 0 ∧ 2 * finrank ℝ E' = finrank ℝ E := by
   constructor
