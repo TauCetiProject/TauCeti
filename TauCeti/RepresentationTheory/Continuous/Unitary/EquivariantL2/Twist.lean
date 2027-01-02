@@ -20,8 +20,8 @@ not commute with right translation `R`: from `χ (x g) = χ x χ g` one gets
 `R(g) (χ f) = χ g • χ (R(g) f)`.
 
 So it identifies the twist of the representation on `L²(H \ G, ω; ρ)` by `χ` with the representation
-on `L²(H \ G, ω'; ρ)`. In particular a representation `σ` has the same multiplicity in the first
-space as its twist by `χ` has in the second.
+on `L²(H \ G, ω'; ρ)`. In particular the space of continuous intertwining maps from a representation
+`σ` to the first space has the same `finrank` as that from the twist of `σ` by `χ` to the second.
 
 ## Main definitions
 
@@ -32,8 +32,8 @@ space as its twist by `χ` has in the second.
 * `TauCeti.EquivariantL2.rightTranslation_twist`: the effect on right translation.
 * `TauCeti.EquivariantL2.unitarilyEquivalent_charTwist_rightTranslation`: the twist by `χ` of right
   translation on `L²(H \ G, ω; ρ)` is right translation on `L²(H \ G, ω'; ρ)`.
-* `TauCeti.EquivariantL2.finrank_contIntertwiningMap_charTwist_rightTranslation`: the multiplicities
-  of `σ` and of its twist.
+* `TauCeti.EquivariantL2.finrank_contIntertwiningMap_charTwist_rightTranslation`: the spaces of
+  continuous intertwining maps from `σ` and from its twist have the same `finrank`.
 
 ## References
 
@@ -65,6 +65,13 @@ theorem _root_.TauCeti.IsEquivariantL2.character_smul (hf : IsEquivariantL2 ω �
     IsEquivariantL2 ω' ρ fun x ↦ (χ x : 𝕜) • f x :=
   hf.unitary_smul hχ (apply_smul_mul h)
 
+include hχ h in
+/-- If `ω' = χ ω` on `H`, the product of `χ⁻¹` and a function in the space for `ω'` lies in the
+space for `ω`. -/
+theorem _root_.TauCeti.IsEquivariantL2.character_inv_smul (hf : IsEquivariantL2 ω' ρ f) :
+    IsEquivariantL2 ω ρ fun x ↦ (((χ x)⁻¹ : unitary 𝕜) : 𝕜) • f x :=
+  hf.unitary_inv_smul hχ (apply_smul_mul h)
+
 /-- **Twisting by a character**: multiplication by a measurable unitary character `χ` of `G`, as a
 unitary equivalence from `L²(H \ G, ω; ρ)` to `L²(H \ G, ω'; ρ)`, where `ω' = χ ω` on `H`. -/
 def twist : EquivariantL2 ω ρ E ≃ₗᵢ[𝕜] EquivariantL2 ω' ρ E :=
@@ -76,13 +83,20 @@ theorem twist_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) :
     twist hχ h hf.toEquivariantL2 = (hf.character_smul hχ h).toEquivariantL2 :=
   unitarySMul_toEquivariantL2 _ _ hf
 
+/-- The inverse of twisting by `χ` sends the class of `f` to the class of `χ⁻¹ f`. -/
+@[simp]
+theorem twist_symm_toEquivariantL2 (hf : IsEquivariantL2 ω' ρ f) :
+    (twist hχ h).symm hf.toEquivariantL2 = (hf.character_inv_smul hχ h).toEquivariantL2 :=
+  unitarySMul_symm_toEquivariantL2 _ _ hf
+
 /-- The inverse of twisting by `χ` is twisting by `χ⁻¹`. -/
 theorem twist_symm :
     (twist (ρ := ρ) (E := E) hχ h).symm = twist (χ := χ⁻¹)
-      (by simpa only [_root_.inv_apply, Pi.inv_apply] using measurable_coe_inv hχ)
+      (by simp only [_root_.inv_apply, Unitary.coe_inv]; fun_prop)
       (fun k ↦ by rw [_root_.inv_apply, h, inv_mul_cancel_left]) := by
-  have hinv : ⇑χ⁻¹ = (⇑χ)⁻¹ := funext (_root_.inv_apply χ)
-  simpa only [twist, hinv] using unitarySMul_symm hχ (apply_smul_mul h)
+  ext u
+  induction u using induction_on with | h f hf => ?_
+  simp only [twist_symm_toEquivariantL2, twist_toEquivariantL2, _root_.inv_apply]
 
 section Representation
 
@@ -107,16 +121,17 @@ theorem unitarilyEquivalent_charTwist_rightTranslation :
     simp [rightTranslation_twist]⟩
 
 include hχ h in
-/-- **Twisting preserves multiplicities**: a representation `σ` of `G` has the same multiplicity in
-`L²(H \ G, ω; ρ)` as its twist by `χ` has in `L²(H \ G, ω'; ρ)`, where `ω' = χ ω` on `H`. -/
+/-- **Twisting preserves multiplicities**: let `ω' = χ ω` on `H`. The space of continuous
+intertwining maps from a representation `σ` of `G` to `L²(H \ G, ω; ρ)` has the same `finrank` as
+that from the twist of `σ` by `χ` to `L²(H \ G, ω'; ρ)`. For irreducible `σ` over `ℂ` this number is
+the multiplicity of `σ`, if that is finite; it is `0` if the space has infinite dimension. -/
 theorem finrank_contIntertwiningMap_charTwist_rightTranslation {V : Type*} [AddCommGroup V]
     [TopologicalSpace V] [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousConstSMul 𝕜 V]
     (σ : ContRepresentation 𝕜 G V) :
     Module.finrank 𝕜 (charTwist (Unitary.toUnits.comp χ) σ →ⁱL rightTranslation G E ω' ρ) =
       Module.finrank 𝕜 (σ →ⁱL rightTranslation G E ω ρ) :=
-  ((unitarilyEquivalent_charTwist_rightTranslation hχ
-    h).finrank_contIntertwiningMap_eq _).symm.trans
-      (ContIntertwiningMap.charTwistLinearEquiv _).finrank_eq.symm
+  have ⟨e⟩ := (unitarilyEquivalent_charTwist_rightTranslation hχ h).nonempty_equiv
+  e.finrank_contIntertwiningMap_charTwist σ
 
 end Representation
 

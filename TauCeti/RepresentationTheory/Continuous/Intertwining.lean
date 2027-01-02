@@ -29,7 +29,7 @@ one.
   underlying a continuous one.
 * `ContRepresentation.Equiv.contIntertwiningMapCongr`: equivalences of the source and the target
   induce a linear equivalence of the spaces of continuous intertwiners, which therefore have the
-  same dimension (`ContRepresentation.Equiv.finrank_contIntertwiningMap_eq`).
+  same `finrank` (`ContRepresentation.Equiv.finrank_contIntertwiningMap_eq`).
 * `ContRepresentation.intertwiningMapEquiv`: continuous intertwiners are linearly equivalent to
   algebraic intertwiners.
 * `ContRepresentation.equivOfEquiv`: an equivalence of the underlying algebraic representations of
@@ -183,7 +183,7 @@ theorem Equiv.contIntertwiningMapCongr_symm_apply (e₁ : π.Equiv π') (e₂ : 
     (e₁.contIntertwiningMapCongr e₂).symm f v = e₂.symm (f (e₁ v)) :=
   (rfl)
 
-/-- The dimension of the space of continuous intertwiners depends only on the equivalence classes of
+/-- The `finrank` of the space of continuous intertwiners depends only on the equivalence classes of
 the two representations. -/
 theorem Equiv.finrank_contIntertwiningMap_eq (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ') :
     Module.finrank R (ContIntertwiningMap π ρ) = Module.finrank R (ContIntertwiningMap π' ρ') :=

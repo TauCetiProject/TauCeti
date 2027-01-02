@@ -174,17 +174,14 @@ theorem _root_.TauCeti.IsEquivariantL2.unitary_smul (hf : IsEquivariantL2 ω ρ 
     Submonoid.coe_mul]
   memLp_norm := by simpa only [norm_smul, CStarRing.norm_coe_unitary, one_mul] using hf.memLp_norm
 
-include ha in
-/-- The pointwise inverse of a measurable function with unitary values is measurable. -/
-theorem measurable_coe_inv : Measurable fun x ↦ ((a⁻¹) x : 𝕜) := by
-  simpa only [Pi.inv_apply, Pi.inv_def, Unitary.coe_inv] using ha.inv
-
-omit [MeasurableSpace X] in
-include h in
-/-- If multiplication by `a` turns the character `ω` into `ω'`, then multiplication by the pointwise
-inverse of `a` turns `ω'` into `ω`. -/
-theorem inv_smul_mul (k : H) (x : X) : (a⁻¹) (k • x) * ω' k = ω k * (a⁻¹) x := by
-  rw [Pi.inv_apply, Pi.inv_apply, inv_mul_eq_iff_eq_mul, ← mul_assoc, h, mul_inv_cancel_right]
+include ha h in
+/-- If multiplication by `a` turns functions with character `ω` into functions with character `ω'`,
+then multiplication by the pointwise inverse of `a` turns functions with character `ω'` into
+functions with character `ω`. -/
+theorem _root_.TauCeti.IsEquivariantL2.unitary_inv_smul (hg : IsEquivariantL2 ω' ρ g) :
+    IsEquivariantL2 ω ρ fun x ↦ (((a x)⁻¹ : unitary 𝕜) : 𝕜) • g x :=
+  hg.unitary_smul (a := fun x ↦ (a x)⁻¹) (by simp only [Unitary.coe_inv]; fun_prop)
+    fun k x ↦ by rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, h, mul_inv_cancel_right]
 
 /-- **Multiplication by a unitary function.** Let `a` be a measurable function on `X` with unitary
 values and `a (k • x) * ω k = ω' k * a x` for `k` in `H`. Then `f ↦ a • f` is a unitary equivalence
@@ -201,7 +198,7 @@ def unitarySMul : EquivariantL2 ω ρ E ≃ₗᵢ[𝕜] EquivariantL2 ω' ρ E :
       rw [norm_toEquivariantL2, norm_toEquivariantL2]
       simp only [norm_smul, CStarRing.norm_coe_unitary, one_mul]) fun u ↦ by
     induction u using induction_on with | h g hg => ?_
-    refine ⟨(hg.unitary_smul (measurable_coe_inv ha) (inv_smul_mul h)).toEquivariantL2, ?_⟩
+    refine ⟨(hg.unitary_inv_smul ha h).toEquivariantL2, ?_⟩
     simp [smul_smul, ← Submonoid.coe_mul]
 
 /-- Multiplication by the unitary function `a` sends the class of `f` to the class of `a • f`. -/
@@ -210,12 +207,11 @@ theorem unitarySMul_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) :
     unitarySMul ha h hf.toEquivariantL2 = (hf.unitary_smul ha h).toEquivariantL2 :=
   liftIsometry_toEquivariantL2 _ _ _ _ hf
 
-/-- The inverse of multiplication by the unitary function `a` is multiplication by `a⁻¹`. -/
-theorem unitarySMul_symm :
-    (unitarySMul (ρ := ρ) (E := E) ha h).symm =
-      unitarySMul (measurable_coe_inv ha) (inv_smul_mul h) := by
-  ext u
-  induction u using induction_on with | h g hg => ?_
+/-- The inverse of multiplication by the unitary function `a` sends the class of `g` to the class of
+`a⁻¹ • g`. -/
+@[simp]
+theorem unitarySMul_symm_toEquivariantL2 (hg : IsEquivariantL2 ω' ρ g) :
+    (unitarySMul ha h).symm hg.toEquivariantL2 = (hg.unitary_inv_smul ha h).toEquivariantL2 := by
   rw [LinearIsometryEquiv.symm_apply_eq]
   simp [smul_smul, ← Submonoid.coe_mul]
 

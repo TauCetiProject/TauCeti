@@ -47,8 +47,9 @@ representation `π` to its twist `π ⊗ χ`.
   the sense of `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`.
 * `TauCeti.unitarilyEquivalent_charTwist_det_cuspidalCentralCharacterL2`: the twist by `χ ∘ det` of
   the cuspidal subspace for `ω` is the cuspidal subspace for `ω χⁿ`.
-* `TauCeti.finrank_contIntertwiningMap_charTwist_det_cuspidalCentralCharacterL2`: a representation
-  and its twist by `χ ∘ det` have the same multiplicity in the cuspidal spectra for `ω` and `ω χⁿ`.
+* `TauCeti.finrank_contIntertwiningMap_charTwist_det_cuspidalCentralCharacterL2`: the spaces of
+  continuous intertwining maps from a representation to the cuspidal spectrum for `ω`, and from its
+  twist by `χ ∘ det` to that for `ω χⁿ`, have the same `finrank`.
 * `TauCeti.toEquivariantL2_det_mem_orthogonal_cuspidalCentralCharacterL2`: for `n ≥ 2` the functions
   `χ ∘ det` are orthogonal to the cusp forms.
 
@@ -141,9 +142,11 @@ theorem unitarilyEquivalent_charTwist_det_cuspidalCentralCharacterL2
       by simp [MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hg)]
 
 include hχ hχK in
-/-- **Twisting preserves multiplicities of cuspidal representations**: the twist `σ ⊗ χ` occurs in
-the cuspidal spectrum with central character `ω χ ^ (n + 1)` as often as `σ` occurs in the cuspidal
-spectrum with central character `ω`. -/
+/-- **Twisting preserves multiplicities of cuspidal representations**: the space of continuous
+intertwining maps from the twist `σ ⊗ χ` to the cuspidal spectrum with central character
+`ω χ ^ (n + 1)` has the same `finrank` as that from `σ` to the cuspidal spectrum with central
+character `ω`. For irreducible `σ` this number is the multiplicity of `σ`, if that is finite; it is
+`0` if the space has infinite dimension. -/
 theorem finrank_contIntertwiningMap_charTwist_det_cuspidalCentralCharacterL2 {V : Type*}
     [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module ℂ V]
     [ContinuousConstSMul ℂ V] (σ : ContRepresentation ℂ (GL (Fin (n + 1)) 𝔸[K]) V)

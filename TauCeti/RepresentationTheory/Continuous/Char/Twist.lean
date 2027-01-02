@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Restriction
 
 /-!
@@ -34,6 +35,9 @@ strongly continuous.
 ## Main statements
 
 * `ContRepresentation.charTwist_charTwist`: twists compose by multiplying the characters.
+* `ContRepresentation.Equiv.finrank_contIntertwiningMap_charTwist`: if `π'` is equivalent to the
+  twist of `π` by `χ`, the continuous intertwining maps from `σ` to `π`, and from the twist of `σ`
+  to `π'`, form spaces of the same `finrank`.
 * `ContRepresentation.isTopologicallyIrreducible_charTwist_iff`: twisting preserves and reflects
   topological irreducibility.
 * `ContRepresentation.isKFinite_charTwist_iff`: a twist has the same `K`-finite vectors.
@@ -157,6 +161,16 @@ theorem _root_.ContIntertwiningMap.charTwistLinearEquiv_symm_apply (χ : G →* 
     (T : charTwist χ π →ⁱL charTwist χ ρ) (v : V) :
     (ContIntertwiningMap.charTwistLinearEquiv χ).symm T v = T v :=
   (rfl)
+
+/-- If `π'` is equivalent to the twist of `π` by `χ`, then the space of continuous intertwining maps
+from the twist of `σ` by `χ` to `π'` has the same `finrank` as that from `σ` to `π`. -/
+theorem Equiv.finrank_contIntertwiningMap_charTwist {U : Type*} [AddCommGroup U]
+    [TopologicalSpace U] [IsTopologicalAddGroup U] [Module R U] [ContinuousConstSMul R U]
+    {χ : G →* Rˣ} {π : ContRepresentation R G V} {π' : ContRepresentation R G W}
+    (e : (ContRepresentation.charTwist χ π).Equiv π') (σ : ContRepresentation R G U) :
+    Module.finrank R (ContRepresentation.charTwist χ σ →ⁱL π') = Module.finrank R (σ →ⁱL π) :=
+  ((ContIntertwiningMap.charTwistLinearEquiv χ).finrank_eq.trans
+    ((Equiv.refl _).finrank_contIntertwiningMap_eq e)).symm
 
 /-- A twist is topologically irreducible exactly when the representation is: the values of the
 character are units, so both have the same invariant submodules. -/

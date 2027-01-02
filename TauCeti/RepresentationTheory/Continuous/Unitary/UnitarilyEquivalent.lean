@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Transport
-import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -33,8 +32,6 @@ to a coefficient of a vector of the same norm.
 * `ContRepresentation.UnitarilyEquivalent.refl`, `.symm` and `.trans`.
 * `ContRepresentation.UnitarilyEquivalent.nonempty_equiv`: unitarily equivalent representations
   are equivalent as continuous representations.
-* `ContRepresentation.UnitarilyEquivalent.finrank_contIntertwiningMap_eq`: a representation has the
-  same multiplicity in unitarily equivalent representations.
 * `ContRepresentation.UnitarilyEquivalent.restrict`: unitary equivalence is preserved by restriction
   along a monoid homomorphism.
 * `ContRepresentation.UnitarilyEquivalent.isUnitary_iff`,
@@ -51,7 +48,7 @@ to a coefficient of a vector of the same norm.
 
 public section
 
-open scoped InnerProductSpace ContRepresentation
+open scoped InnerProductSpace
 
 namespace ContRepresentation
 
@@ -114,15 +111,6 @@ protected theorem comm : π.UnitarilyEquivalent ρ ↔ ρ.UnitarilyEquivalent π
 theorem nonempty_equiv (h : π.UnitarilyEquivalent ρ) : Nonempty (π.Equiv ρ) := by
   obtain ⟨e, rfl⟩ := h
   exact ⟨π.congrEquiv e.toContinuousLinearEquiv⟩
-
-/-- **Multiplicities are invariant**: a representation `τ` has the same multiplicity, the dimension
-of the space of continuous intertwining maps from `τ`, in unitarily equivalent representations. -/
-theorem finrank_contIntertwiningMap_eq {U : Type*} [AddCommGroup U] [TopologicalSpace U]
-    [IsTopologicalAddGroup U] [Module 𝕜 U] (h : π.UnitarilyEquivalent ρ)
-    (τ : ContRepresentation 𝕜 G U) :
-    Module.finrank 𝕜 (τ →ⁱL π) = Module.finrank 𝕜 (τ →ⁱL ρ) := by
-  obtain ⟨e⟩ := h.nonempty_equiv
-  exact (Equiv.refl τ).finrank_contIntertwiningMap_eq e
 
 /-- Unitary equivalence is preserved by restriction along a monoid homomorphism. -/
 theorem restrict {H : Type*} [Monoid H] (h : π.UnitarilyEquivalent ρ) (φ : H →* G) :

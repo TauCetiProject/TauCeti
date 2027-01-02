@@ -59,8 +59,8 @@ right translation, so `𝒢` acts on it. For the trivial character it is the spa
 * `TauCeti.EquivariantL2.twist_mem_cuspidalSubspace_iff`,
   `TauCeti.EquivariantL2.finrank_contIntertwiningMap_charTwist_cuspidalRightTranslation`: twisting
   by a unitary character `χ` of `𝒢` that is trivial on every `N i` takes the cuspidal subspace for
-  `ω` to that for `χ ω`, and a representation `σ` has the same multiplicity in the first as its
-  twist by `χ` has in the second.
+  `ω` to that for `χ ω`, and the space of continuous intertwining maps from a representation `σ` to
+  the first has the same `finrank` as that from the twist of `σ` by `χ` to the second.
 * `TauCeti.EquivariantL2.toEquivariantL2_character_mem_orthogonal_cuspidalSubspace`: a unitary
   character of `𝒢` in `L²(H \ 𝒢, ω; ρ)` that is trivial on some `N i` is orthogonal to the cuspidal
   subspace.
@@ -86,12 +86,6 @@ variable {𝕜 𝒢 E ι : Type*} [RCLike 𝕜] [Group 𝒢] [MeasurableSpace �
   [InnerProductSpace 𝕜 E] {H : Subgroup 𝒢} {ω : H →* unitary 𝕜}
   {ρ : Measure (orbitRel.Quotient H 𝒢)} {f : 𝒢 → E}
 
-/-- A function that transforms under `ω` is left invariant under `H ∩ N`, if `ω` is trivial
-there. -/
-private theorem apply_mul_of_mem_inf {N : Subgroup 𝒢} (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1)
-    (hf : IsEquivariantL2 ω ρ f) : ∀ γ ∈ H ⊓ N, ∀ x, f (γ * x) = f x := fun γ hγ x ↦ by
-  simpa [Subgroup.smul_def, hN ⟨γ, hγ.1⟩ hγ.2] using hf.map_smul ⟨γ, hγ.1⟩ x
-
 variable [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] [LocallyCompactSpace 𝒢]
   [SecondCountableTopology 𝒢] [T2Space 𝒢] [BorelSpace 𝒢] [IsClosed (H : Set 𝒢)]
   [NormedSpace ℝ E] [IsFiniteMeasureOnCompacts ρ] [NeZero ρ]
@@ -113,14 +107,14 @@ private theorem exists_setLIntegral_constantTerm_le (hN : ∀ h : H, (h : 𝒢) 
   obtain ⟨K', hK', h⟩ :=
     H.exists_isCompact_setLIntegral_eNorm_constantTerm_le (V := E) N haar hK
   obtain ⟨c, hc⟩ := exists_setLIntegral_eNorm_le (E := E) ω ρ haar hK'
-  exact ⟨c, fun hf ↦ (h hf.stronglyMeasurable (apply_mul_of_mem_inf hN hf)).trans (hc hf)⟩
+  exact ⟨c, fun hf ↦ (h hf.stronglyMeasurable (hf.apply_mul_of_mem_inf hN)).trans (hc hf)⟩
 
 /-- The constant term is integrable over compact sets. -/
 private theorem memLp_constantTerm (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1) (K : Compacts 𝒢)
     (hf : IsEquivariantL2 ω ρ f) :
     MemLp (H.constantTerm N f) 1 (haar.restrict (K : Set 𝒢)) :=
   memLp_one_iff_integrable.2 <| (H.locallyIntegrable_constantTerm N hf.stronglyMeasurable
-    (apply_mul_of_mem_inf hN hf) (hf.locallyIntegrable haar)).integrableOn_isCompact K.isCompact
+    (hf.apply_mul_of_mem_inf hN) (hf.locallyIntegrable haar)).integrableOn_isCompact K.isCompact
 
 /-- The constant term along `N`, restricted to a compact set `K`, as a continuous linear map from
 `L²(H \ 𝒢, ω; ρ)` to `L¹(K)`. -/
@@ -131,8 +125,8 @@ private def constantTermCLM (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1) (K :
     (fun f g hf hg ↦ by
       rw [← MemLp.toLp_add, MemLp.toLp_eq_toLp_iff]
       exact ae_restrict_of_ae (H.constantTerm_add_ae N hf.stronglyMeasurable
-        (apply_mul_of_mem_inf hN hf) (hf.locallyIntegrable haar) hg.stronglyMeasurable
-        (apply_mul_of_mem_inf hN hg) (hg.locallyIntegrable haar)))
+        (hf.apply_mul_of_mem_inf hN) (hf.locallyIntegrable haar) hg.stronglyMeasurable
+        (hg.apply_mul_of_mem_inf hN) (hg.locallyIntegrable haar)))
     (fun c f hf ↦ by
       rw [← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff, Subgroup.constantTerm_smul])
     h.choose fun f hf ↦ by
@@ -186,7 +180,7 @@ theorem toEquivariantL2_mem_cuspidalSubspace_iff_of_continuous (hf : IsEquivaria
   rw [toEquivariantL2_mem_cuspidalSubspace_iff haar]
   refine forall_congr' fun i ↦ ?_
   have : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _
-  exact (H.continuous_constantTerm (N i) hfc (apply_mul_of_mem_inf (hN i) hf)).ae_eq_iff_eq haar
+  exact (H.continuous_constantTerm (N i) hfc (hf.apply_mul_of_mem_inf (hN i))).ae_eq_iff_eq haar
     continuous_zero
 
 variable (E ρ hN) in
@@ -286,7 +280,7 @@ theorem cuspidalSubspace_le_of_conj {κ : Type*} {N' : κ → Subgroup 𝒢}
     simpa [Subgroup.smul_def] using hf.map_smul γ x
   have hfg := H.constantTerm_mul_left_eq_constantTerm_comp_mul_left (N i)
     (Subgroup.le_normalizer γ.property) hNγ hf.stronglyMeasurable.measurable
-    (apply_mul_of_mem_inf (hN' k) hf) ((γ : 𝒢)⁻¹ * g)
+    (hf.apply_mul_of_mem_inf (hN' k)) ((γ : 𝒢)⁻¹ * g)
   rw [mul_inv_cancel_left, hfγ, Subgroup.constantTerm_smul, Pi.smul_apply, hg] at hfg
   simpa using hfg
 
@@ -344,18 +338,19 @@ theorem unitarilyEquivalent_charTwist_cuspidalRightTranslation :
   simp [e, rightTranslation_twist]
 
 include hχ hω hχN in
-/-- **Twisting preserves cuspidal multiplicities**: a representation `σ` of `𝒢` has the same
-multiplicity in the cuspidal subspace for `ω` as its twist by `χ` has in the cuspidal subspace for
-`ω' = χ ω`. -/
+/-- **Twisting preserves cuspidal multiplicities**: the space of continuous intertwining maps from a
+representation `σ` of `𝒢` to the cuspidal subspace for `ω` has the same `finrank` as that from the
+twist of `σ` by `χ` to the cuspidal subspace for `ω' = χ ω`. For irreducible `σ` over `ℂ` this
+number is the multiplicity of `σ`, if that is finite; it is `0` if the space has infinite
+dimension. -/
 theorem finrank_contIntertwiningMap_charTwist_cuspidalRightTranslation {V : Type*} [AddCommGroup V]
     [TopologicalSpace V] [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousConstSMul 𝕜 V]
     (σ : ContRepresentation 𝕜 𝒢 V) :
     Module.finrank 𝕜 (ContRepresentation.charTwist (Unitary.toUnits.comp χ) σ →ⁱL
         cuspidalRightTranslation E ρ hN') =
       Module.finrank 𝕜 (σ →ⁱL cuspidalRightTranslation E ρ hN) :=
-  ((unitarilyEquivalent_charTwist_cuspidalRightTranslation hχ hω
-    hχN).finrank_contIntertwiningMap_eq _).symm.trans
-      (ContIntertwiningMap.charTwistLinearEquiv _).finrank_eq.symm
+  have ⟨e⟩ := (unitarilyEquivalent_charTwist_cuspidalRightTranslation hχ hω hχN).nonempty_equiv
+  e.finrank_contIntertwiningMap_charTwist σ
 
 end Twist
 
