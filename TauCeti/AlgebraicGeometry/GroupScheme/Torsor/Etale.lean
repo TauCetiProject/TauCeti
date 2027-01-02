@@ -60,7 +60,7 @@ theorem isTorsor_etaleTopology_of_isTorsor [Smooth G.X.hom]
 
 /-- For a smooth group scheme, the scheme torsors for any topology between étale and fpqc are
 exactly the étale torsors. -/
-theorem isTorsor_etaleTopology_iff [Smooth G.X.hom]
+theorem isTorsor_etaleTopology_iff_isTorsor [Smooth G.X.hom]
     {J : GrothendieckTopology Scheme.{u}} (h₁ : Scheme.etaleTopology ≤ J)
     (h₂ : J ≤ Scheme.fpqcTopology) :
     (Scheme.etaleTopology.over S).IsTorsor G X ↔ (J.over S).IsTorsor G X := by
@@ -80,27 +80,23 @@ variable {S : Scheme.{u}} (J K : GrothendieckTopology Scheme.{u})
 /-- The categories of scheme torsors under a smooth group scheme agree for any two topologies
 between étale and fpqc. Both functors retain the underlying scheme, action and equivariant maps.
 In particular this compares the categories of étale, fppf and fpqc scheme torsors. -/
+-- Expose the body so that the map lemmas compare morphisms with their original source and
+-- target, without transports along the object equalities.
+@[expose, simps! functor_obj_obj functor_map_hom inverse_obj_obj inverse_map_hom]
 noncomputable def smoothTorsorEquivalence :
     ((J.over S).torsorProperty G).FullSubcategory ≌
-      ((K.over S).torsorProperty G).FullSubcategory where
-  functor := ObjectProperty.ιOfLE fun _ h ↦
-    (TauCeti.GroupScheme.isTorsor_etaleTopology_iff hK₁ hK₂).1
-      ((TauCeti.GroupScheme.isTorsor_etaleTopology_iff hJ₁ hJ₂).2 h)
-  inverse := ObjectProperty.ιOfLE fun _ h ↦
-    (TauCeti.GroupScheme.isTorsor_etaleTopology_iff hJ₁ hJ₂).1
-      ((TauCeti.GroupScheme.isTorsor_etaleTopology_iff hK₁ hK₂).2 h)
-  unitIso := Iso.refl _
-  counitIso := Iso.refl _
+      ((K.over S).torsorProperty G).FullSubcategory :=
+  ObjectProperty.fullSubcategoryCongr (funext fun _ ↦ propext
+    ((TauCeti.GroupScheme.isTorsor_etaleTopology_iff_isTorsor hJ₁ hJ₂).symm.trans
+      (TauCeti.GroupScheme.isTorsor_etaleTopology_iff_isTorsor hK₁ hK₂)))
 
 /-- The forward comparison commutes with forgetting the torsor condition, on objects and maps. -/
-@[simp]
 theorem smoothTorsorEquivalence_functor_comp_ι :
     (smoothTorsorEquivalence J K hJ₁ hJ₂ hK₁ hK₂ G).functor ⋙ ((K.over S).torsorProperty G).ι =
       ((J.over S).torsorProperty G).ι :=
   (rfl)
 
 /-- The inverse comparison commutes with forgetting the torsor condition, on objects and maps. -/
-@[simp]
 theorem smoothTorsorEquivalence_inverse_comp_ι :
     (smoothTorsorEquivalence J K hJ₁ hJ₂ hK₁ hK₂ G).inverse ⋙ ((J.over S).torsorProperty G).ι =
       ((K.over S).torsorProperty G).ι :=
