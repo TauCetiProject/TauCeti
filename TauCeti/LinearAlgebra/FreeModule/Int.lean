@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.GroupTheory.Index.Inverse
-import TauCeti.GroupTheory.Index.Map
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -137,7 +136,8 @@ diagonalizable groups. -/
 theorem finite_quotient_range_toMultiplicative_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
     (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
     Finite (Multiplicative N ⧸ f.toAddMonoidHom.toMultiplicative.range) := by
-  rw [AddMonoidHom.finite_quotient_range_toMultiplicative_iff, ← range_toAddSubgroup]
+  rw [← Subgroup.finiteIndex_iff_finite_quotient, MonoidHom.coe_toMultiplicative_range,
+    AddSubgroup.finiteIndex_toSubgroup_iff, ← range_toAddSubgroup]
   exact finiteIndex_range_of_injective hf hrank
 
 /-- A `ℤ`-linear map from a finitely generated free abelian group to an abelian group of the same

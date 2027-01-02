@@ -51,8 +51,6 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   a homomorphism whose kernel contains a subgroup of finite index has finite range.
 * `Subgroup.finiteIndex_map` and its additive form `AddSubgroup.finiteIndex_map`: the instance that
   the image of a subgroup of finite index has finite index if the range of the homomorphism does.
-* `AddMonoidHom.finite_quotient_range_toMultiplicative_iff`: the cokernel of an additive
-  homomorphism, written multiplicatively, is finite exactly when the range has finite index.
 
 For a subgroup `H` and a surjective homomorphism `f` with proof `hf`, use
 `H.index_map_mul_relIndex_ker f hf`. The same dot notation works for additive subgroups.
@@ -227,11 +225,3 @@ theorem finite_range_of_le_ker {M : Type*} [MulOneClass M] {H : Subgroup G} [H.F
   simp only [hk, map_mul, f.mem_ker.1 (h k.property), mul_one]
 
 end MonoidHom
-
-/-- The cokernel of a homomorphism of additive groups, written multiplicatively as for the
-characters of diagonalizable groups, is finite exactly when the range has finite index. -/
-theorem AddMonoidHom.finite_quotient_range_toMultiplicative_iff {A B : Type*} [AddGroup A]
-    [AddGroup B] {f : A →+ B} :
-    Finite (Multiplicative B ⧸ f.toMultiplicative.range) ↔ f.range.FiniteIndex := by
-  rw [← Subgroup.finiteIndex_iff_finite_quotient, Subgroup.finiteIndex_iff,
-    AddSubgroup.finiteIndex_iff, MonoidHom.coe_toMultiplicative_range, AddSubgroup.index_toSubgroup]
