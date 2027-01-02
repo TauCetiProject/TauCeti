@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.Moments.Basic
@@ -42,6 +43,10 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   exponential moment of a real Gaussian random variable is integrable.
 * `ProbabilityTheory.HasGaussianLaw.integrableExpSet_gaussianReal` identifies its exact
   exponential-integrability domain with all of `ℝ`.
+* `ProbabilityTheory.HasGaussianLaw.integral_exp`: `E[exp X] = exp (E X + Var X / 2)`.
+* `ProbabilityTheory.HasGaussianLaw.memLp_exp`: `exp X` lies in `Lᵖ` for every `p < ∞`.
+* `ProbabilityTheory.HasGaussianLaw.integral_abs_mul_exp_le`:
+  `E[|X| exp Y] ≤ √(E X²) exp (E Y + Var Y)` for `X` in `L²` and Gaussian `Y`.
 * `ProbabilityTheory.IsGaussian.integrableExpSet_dual` identifies the exponential-integrability
   domain of an almost everywhere measurable continuous linear functional of a Gaussian measure
   with all of `ℝ`.
@@ -450,5 +455,39 @@ theorem HasLaw.inner_multivariateGaussian_toEuclideanLin {Ω ι : Type*} [Measur
     (hX : HasLaw X (multivariateGaussian m S) P) (hS : S.PosSemidef) (q : EuclideanSpace ℝ ι) :
     HasLaw (fun ω ↦ ⟪q, X ω⟫) (gaussianReal ⟪q, m⟫ (⟪q, S.toEuclideanLin q⟫).toNNReal) P :=
   (HasLaw.mk (by fun_prop) (TauCeti.Probability.map_inner_multivariateGaussian m q hS)).fun_comp hX
+
+namespace HasGaussianLaw
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Ω → ℝ}
+
+/-- The exponential moment of a real Gaussian variable: `E[exp X] = Real.exp (E X + Var X / 2)`. -/
+theorem integral_exp (hX : HasGaussianLaw X P) :
+    ∫ ω, Real.exp (X ω) ∂P = Real.exp (P[X] + Var[X; P] / 2) := by
+  have h := mgf_gaussianReal hX.hasLaw_gaussianReal 1
+  simpa [mgf, Real.coe_toNNReal _ (variance_nonneg X P)] using h
+
+/-- The exponential of a real Gaussian variable lies in `Lᵖ` for every `p < ∞`. -/
+theorem memLp_exp (hX : HasGaussianLaw X P) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ Real.exp (X ω)) p P := by
+  simpa using TauCeti.Probability.memLp_exp_sum_mul_gaussianReal {()} (by simp)
+    (fun _ _ ↦ hX.hasLaw_gaussianReal) (fun _ ↦ 1) hp
+
+/-- If `Y` is a real Gaussian variable and `X` is square-integrable, then
+`E[|X| exp Y] ≤ √(E X²) exp (E Y + Var Y)`. The variables need not be jointly Gaussian. -/
+theorem integral_abs_mul_exp_le (hY : HasGaussianLaw Y P) (hX : MemLp X 2 P) :
+    ∫ ω, |X ω| * Real.exp (Y ω) ∂P ≤ √(∫ ω, X ω ^ 2 ∂P) * Real.exp (P[Y] + Var[Y; P]) := by
+  have h2Y : HasGaussianLaw (fun ω ↦ 2 * Y ω) P := by
+    simpa using hY.map_fun ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ)
+  have hsq : ∫ ω, Real.exp (Y ω) ^ 2 ∂P = Real.exp (P[Y] + Var[Y; P]) ^ 2 := by
+    simp_rw [← Real.exp_natCast_mul, Nat.cast_ofNat]
+    rw [h2Y.integral_exp, integral_const_mul, variance_const_mul]
+    ring_nf
+  refine le_of_sq_le_sq ?_ (by positivity)
+  have h := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hX.abs
+    (hY.memLp_exp ENNReal.ofNat_ne_top)
+  simpa only [Pi.abs_apply, sq_abs, hsq, mul_pow,
+    Real.sq_sqrt (integral_nonneg fun ω ↦ sq_nonneg (X ω))] using h
+
+end HasGaussianLaw
 
 end ProbabilityTheory

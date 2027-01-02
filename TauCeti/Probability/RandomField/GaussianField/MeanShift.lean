@@ -21,6 +21,7 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ClosedSpan
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Tilted
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.Variance
 
 /-!

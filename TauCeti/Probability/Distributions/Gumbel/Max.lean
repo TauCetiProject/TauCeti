@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gumbel.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Relations
 import TauCeti.Probability.Independence.Lattice
 
@@ -45,8 +46,7 @@ theorem map_max_pi_gumbelMeasure (m : ℝ) :
       gumbelMeasure (m + s * Real.log (Fintype.card ι)) s := by
   rcases le_or_gt s 0 with hs | hs
   · have hpi : Measure.pi (fun _ : ι => gumbelMeasure m s) = 0 := by
-      simp_rw [gumbelMeasure_of_nonpos hs]
-      exact Measure.measure_univ_eq_zero.mp (by simp [Measure.pi_univ])
+      simp [gumbelMeasure_of_nonpos hs]
     rw [hpi, Measure.map_zero, gumbelMeasure_of_nonpos hs]
   let _ := isProbabilityMeasure_gumbelMeasure hs m
   let _ := isProbabilityMeasure_gumbelMeasure hs (m + s * Real.log (Fintype.card ι))

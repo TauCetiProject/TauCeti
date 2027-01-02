@@ -406,10 +406,8 @@ theorem fredholmDet_zero_measure (K : S → S → 𝕜) : fredholmDet K (0 : Mea
   rw [fredholmDet_def, tsum_eq_single 0 fun n hn ↦ ?_]
   · rw [integral_det_submatrix_fin_zero]
     simp
-  · have : (Measure.pi fun _ : Fin n ↦ (0 : Measure S)) = 0 := by
-      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
-      simp [hn]
-    simp [this]
+  · have : NeZero n := ⟨hn⟩
+    simp
 
 /-- **Rank-one kernels.** The rank-one matrix `Matrix.vecMulVec φ ψ`, read as the kernel
 `(x, y) ↦ φ x * ψ y`, has vanishing kernel determinants of every size `n ≥ 2`, so its Fredholm

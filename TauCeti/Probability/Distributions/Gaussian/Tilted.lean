@@ -15,6 +15,7 @@ import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.Covariance.Sum
 import TauCeti.Probability.Moments.Determinacy
@@ -40,7 +41,6 @@ formula for the zeros of a Gaussian function on the line.
 
 ## Main results
 
-* `ProbabilityTheory.HasGaussianLaw.integral_exp`: `E[exp X] = exp (E X + Var X / 2)`.
 * `ProbabilityTheory.HasGaussianLaw.hasLaw_tilted`: the law of `X` under the tilt by `Y`.
 * `ProbabilityTheory.HasGaussianLaw.hasLaw_tilted_neg_sq`: the law of `Y` under the tilt by
   `-X² / (2v)`.
@@ -71,12 +71,6 @@ open scoped NNReal
 namespace ProbabilityTheory.HasGaussianLaw
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Ω → ℝ}
-
-/-- The exponential moment of a real Gaussian variable: `E[exp X] = exp (E X + Var X / 2)`. -/
-theorem integral_exp (hX : HasGaussianLaw X P) :
-    ∫ ω, exp (X ω) ∂P = exp (P[X] + Var[X; P] / 2) := by
-  have h := mgf_gaussianReal hX.hasLaw_gaussianReal 1
-  simpa [mgf, coe_toNNReal _ (variance_nonneg X P)] using h
 
 /-- **Exponential tilting shifts Gaussian means.** If `(X, Y)` is jointly Gaussian under `P`, then
 under the probability measure with density `exp Y / E[exp Y]` the variable `X` is Gaussian with

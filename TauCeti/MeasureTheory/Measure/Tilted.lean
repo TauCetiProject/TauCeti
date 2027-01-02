@@ -47,13 +47,15 @@ members of concrete families of distributions.
   `tanh ((u - l) / 4)`; for integrable weights these are the masses under the tilts.
 * `TauCeti.tilted_singleton`: the mass of a singleton under a tilted measure, which identifies
   tilted laws on countable spaces; `TauCeti.tilted_dirac` records that point masses are fixed.
+  `MeasureTheory.Measure.measureReal_tilted_singleton_le` bounds it by means of any other atom.
 * `TauCeti.measurable_tilted` and `MeasureTheory.Measure.measurable_tilted`: a jointly measurable
   family of potentials tilts an s-finite kernel, or any fixed measure (s-finite or not), into a
   measurable family of measures for the Giry measurable structure.
 * `MeasureTheory.Measure.withDensity_tilted_exp_neg`: a tilt is undone by the density
   `exp (-f x) * ∫ y, exp (f y) ∂μ`, so `μ` is recovered from `μ.tilted f`; in particular a measure
   with an integrable exponential weight is σ-finite
-  (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`).
+  (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`), and all tilts of a measure that is not
+  σ-finite are zero (`MeasureTheory.Measure.tilted_of_not_sigmaFinite`).
 * `TauCeti.pi_tilted_eq_withDensity`: the product of tilted measures has the
   product of their normalized exponential weights as its density.
 -/
@@ -358,5 +360,42 @@ theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Me
     {f : α → ℝ} (hf : Integrable (fun x ↦ exp (f x)) μ) : SigmaFinite μ := by
   rw [← withDensity_tilted_exp_neg hf]
   infer_instance
+
+/-- If `μ` is not σ-finite, then no `exp ∘ f` is `μ`-integrable, so every tilted measure is `0`. -/
+@[simp]
+theorem tilted_of_not_sigmaFinite {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (hμ : ¬SigmaFinite μ) (f : α → ℝ) : μ.tilted f = 0 :=
+  tilted_of_not_integrable fun h ↦ hμ (sigmaFinite_of_integrable_exp h)
+
+/-- If `μ {b}` is not zero, then the mass of `a` under `μ.tilted f` is at most
+`μ {a} / μ {b} * exp (f a - f b)`. Unlike the exact mass, the bound does not contain the
+normalizing constant. The points need not be measurable. If `μ {b}` is infinite, then all tilted
+measures are zero. -/
+theorem measureReal_tilted_singleton_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {b : α}
+    (hb : μ {b} ≠ 0) (f : α → ℝ) (a : α) :
+    (μ.tilted f).real {a} ≤ μ.real {a} / μ.real {b} * exp (f a - f b) := by
+  by_cases hf : Integrable (fun x ↦ exp (f x)) μ; swap
+  · simp only [tilted_of_not_integrable hf, measureReal_zero, Pi.zero_apply]
+    positivity
+  have : SigmaFinite μ := sigmaFinite_of_integrable_exp hf
+  have _ : 0 < μ.real {b} := measureReal_nonneg.lt_of_ne
+    ((measureReal_ne_zero_iff measure_singleton_lt_top.ne).2 hb).symm
+  have hx (x : α) : ∫⁻ y in {x}, ENNReal.ofReal (exp (f y)) ∂μ =
+      ENNReal.ofReal (exp (f x)) * μ {x} := by
+    rw [← setLIntegral_const]
+    exact le_antisymm
+      (setLIntegral_mono_ae aemeasurable_const (.of_forall fun y hy ↦ by rw [hy]))
+      (setLIntegral_mono_ae hf.aemeasurable.ennreal_ofReal.restrict
+        (.of_forall fun y hy ↦ by rw [hy]))
+  have hZ : exp (f b) * μ.real {b} ≤ (∫⁻ x, ENNReal.ofReal (exp (f x)) ∂μ).toReal := by
+    have h := ENNReal.toReal_mono hf.lintegral_lt_top.ne
+      ((hx b).symm.trans_le (setLIntegral_le_lintegral _ _))
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (exp_pos _).le] at h
+  calc (μ.tilted f).real {a}
+      = exp (f a) * μ.real {a} / (∫⁻ x, ENNReal.ofReal (exp (f x)) ∂μ).toReal := by
+        rw [measureReal_def, TauCeti.tilted_apply_eq_div hf, hx, ENNReal.toReal_div]
+        simp [(exp_pos _).le, measureReal_def]
+    _ ≤ exp (f a) * μ.real {a} / (exp (f b) * μ.real {b}) := by gcongr
+    _ = μ.real {a} / μ.real {b} * exp (f a - f b) := by rw [exp_sub]; field_simp
 
 end MeasureTheory.Measure
