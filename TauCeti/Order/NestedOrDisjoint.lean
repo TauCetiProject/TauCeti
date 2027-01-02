@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Disjoint
+public import Mathlib.Data.Set.Pairwise.Lattice
 
 /-!
 # Nested or disjoint elements
@@ -21,6 +21,8 @@ disjoint. For finite sets this is the classical notion of a laminar family.
   a third one is again nested with or disjoint from it.
 * `TauCeti.NestedOrDisjoint.sup`: the same for the join of two non-disjoint elements, in a
   distributive lattice.
+* `Set.PairwiseDisjoint.pairwise_biUnion_nestedOrDisjoint`: a union of laminar families lying
+  below pairwise disjoint elements is laminar.
 
 ## References
 
@@ -85,6 +87,18 @@ instance instSymmNestedOrDisjoint : Std.Symm (NestedOrDisjoint (α := α)) :=
 /-- Every element is nested with the bottom element. -/
 @[simp] theorem nestedOrDisjoint_bot_right (a : α) : NestedOrDisjoint a ⊥ :=
   .of_ge bot_le
+
+/-- The union of laminar families lying below pairwise disjoint elements is laminar. -/
+theorem _root_.Set.PairwiseDisjoint.pairwise_biUnion_nestedOrDisjoint {ι : Type*} {s : Set ι}
+    {g : ι → α} {F : ι → Set α} (hs : s.PairwiseDisjoint g)
+    (hF : ∀ i ∈ s, (F i).Pairwise NestedOrDisjoint) (hle : ∀ i ∈ s, ∀ a ∈ F i, a ≤ g i) :
+    (⋃ i ∈ s, F i).Pairwise NestedOrDisjoint := by
+  intro a ha b hb hab
+  obtain ⟨i, hi, ha⟩ := Set.mem_iUnion₂.mp ha
+  obtain ⟨j, hj, hb⟩ := Set.mem_iUnion₂.mp hb
+  obtain rfl | hij := eq_or_ne i j
+  · exact hF i hi ha hb hab
+  · exact .of_disjoint ((hs hi hj hij).mono (hle i hi a ha) (hle j hj b hb))
 
 end PartialOrder
 

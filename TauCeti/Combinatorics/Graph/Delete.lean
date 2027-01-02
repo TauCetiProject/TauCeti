@@ -66,6 +66,14 @@ theorem banana_deleteEdges (u w : α) (F D : Set β) :
     (banana u w F).deleteEdges D = banana u w (F \ D) :=
   Graph.ext (by simp) fun e x y ↦ by simp [and_assoc, and_comm (a := e ∉ D)]
 
+/-- Inducing on `X` and then on a subset `Y` of `X` is the same as inducing on `Y`. -/
+@[simp]
+theorem induce_induce_of_subset (G : Graph α β) {X Y : Set α} (h : Y ⊆ X) :
+    (G.induce X).induce Y = G.induce Y :=
+  Graph.ext (by simp) fun e x y ↦ by
+    simp only [induce_isLink]
+    grind
+
 /-- Deleting vertices induces the graph on the remaining actual vertices. -/
 theorem deleteVerts_eq_induce (G : Graph α β) (X : Set α) :
     G.deleteVerts X = G.induce (V(G) \ X) := by
