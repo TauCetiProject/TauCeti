@@ -39,6 +39,24 @@ theorem sum_dirac_apply {ι X : Type*} [MeasurableSpace X] (x : ι → X) {s : S
   exact tsum_congr fun i => by
     rw [Measure.dirac_apply' _ hs, ← Set.indicator_comp_right, Pi.one_comp, Pi.one_def]
 
+/-- The mass of a measurable set counts the indices whose optional point lies in it. -/
+theorem sum_elim_dirac_apply {ι X : Type*} [MeasurableSpace X] (e : ι → Option X)
+    {s : Set X} (hs : MeasurableSet s) :
+    (Measure.sum fun i ↦ (e i).elim 0 Measure.dirac) s =
+      ({i | ∃ x ∈ s, e i = some x} : Set ι).encard := by
+  rw [Measure.sum_apply _ hs, ← ENNReal.tsum_indicator_one]
+  refine tsum_congr fun i ↦ ?_
+  cases h : e i with
+  | none => simp [Set.indicator, h]
+  | some x => by_cases hx : x ∈ s <;> simp [Measure.dirac_apply' _ hs, Set.indicator, h, hx]
+
+/-- An optional family of Dirac masses charges a singleton exactly when the point occurs. -/
+theorem sum_elim_dirac_apply_singleton_ne_zero_iff {ι X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] (e : ι → Option X) (a : X) :
+    (Measure.sum fun i ↦ (e i).elim 0 Measure.dirac) {a} ≠ 0 ↔ ∃ i, e i = some a := by
+  rw [sum_elim_dirac_apply e (measurableSet_singleton a)]
+  simp [Set.ne_empty_iff_nonempty, Set.Nonempty]
+
 /-- The mass of a sum of Dirac measures at a singleton is the extended cardinality of
 its fiber. The index type need not be countable. -/
 theorem sum_dirac_apply_singleton {ι X : Type*}

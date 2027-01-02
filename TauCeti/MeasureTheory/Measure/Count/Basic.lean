@@ -17,7 +17,9 @@ a countable set is the countable sum of the Dirac masses at its points, so it is
 (`MeasureTheory.Measure.sFinite_count_restrict`).
 
 In a space with measurable singletons, the counting measure on a measurable set `s` gives every set
-`t` the number of points of `s` in `t` (`MeasureTheory.Measure.restrict_count_apply`). For a finite
+`t` the number of points of `s` in `t` (`MeasureTheory.Measure.restrict_count_apply`), and so it
+does for any `s` when `t` is measurable
+(`MeasureTheory.Measure.restrict_count_apply_of_measurableSet`). For a finite
 set `s`, a bound on its mass in `t` by its total mass is thus a bound on that number by the number
 of points of `s` (`MeasureTheory.Measure.mul_ncard_inter_le_of_mul_restrict_count_le`).
 
@@ -50,16 +52,28 @@ theorem MeasureTheory.Measure.sFinite_count_restrict {α : Type*} [MeasurableSpa
     fun _ ↦ MeasurableSet.singleton _]
   infer_instance
 
+/-- With measurable singletons, counting measure gives every set its extended cardinality. -/
+theorem MeasureTheory.Measure.count_eq_encard {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (s : Set α) : count s = s.encard := by
+  rcases s.finite_or_infinite with h | h
+  · exact count_apply h.measurableSet
+  · rw [count_apply_infinite h, h.encard_eq, ENat.toENNReal_top]
+
 /-- In a measurable space in which points are measurable, the counting measure on a measurable set
 `s` gives each set `t`, measurable or not, the number of points of `s` that lie in `t`, which is
 `∞` when there are infinitely many. -/
 theorem MeasureTheory.Measure.restrict_count_apply {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {s : Set α} (hs : MeasurableSet s) (t : Set α) :
     count.restrict s t = (s ∩ t).encard := by
-  rw [restrict_apply' hs, Set.inter_comm]
-  rcases (s ∩ t).finite_or_infinite with h | h
-  · exact count_apply h.measurableSet
-  · rw [count_apply_infinite h, h.encard_eq, ENat.toENNReal_top]
+  rw [restrict_apply' hs, Set.inter_comm, count_eq_encard]
+
+/-- In a measurable space in which points are measurable, the counting measure on a set `s`,
+measurable or not, gives each measurable set `t` the number of points of `s` that lie in `t`, which
+is `∞` when there are infinitely many. -/
+theorem MeasureTheory.Measure.restrict_count_apply_of_measurableSet {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (s : Set α) {t : Set α} (ht : MeasurableSet t) :
+    count.restrict s t = (s ∩ t).encard := by
+  rw [restrict_apply ht, Set.inter_comm, count_eq_encard]
 
 /-- In a measurable space in which points are measurable, let `S` be a finite set, `t` a set and
 `c` a natural number. If `c` times the mass that the counting measure on `S` gives to `t` is at

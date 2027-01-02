@@ -20,6 +20,7 @@ indexed by finite sets.
 
 ## Main results
 
+* `Finset.iInf_attach_image` reindexes an infimum over an image of `s.attach`.
 * `Finset.set_biUnion_disjSum`: `⋃_{x ∈ s.disjSum t} f x` is the union of
   `⋃_{a ∈ s} f (inl a)` and `⋃_{b ∈ t} f (inr b)`.
 * `Finset.set_biUnion_product_inter`:
@@ -47,5 +48,13 @@ theorem set_biUnion_product_inter (s : Finset α) (t : Finset β) (f : α → Se
     ⋃ p ∈ s ×ˢ t, f p.1 ∩ g p.2 = (⋃ a ∈ s, f a) ∩ ⋃ b ∈ t, g b := by
   simpa [coe_product] using (biSup_inf_biSup (f := f) (g := g) (s := (s : Set α))
     (t := (t : Set β))).symm
+
+/-- An infimum indexed by the image of an attached finset can be indexed directly
+by its elements and their membership proofs. -/
+theorem iInf_attach_image [CompleteLattice γ] [DecidableEq β] (s : Finset α)
+    (f : s → β) (g : β → γ) :
+    ⨅ b ∈ s.attach.image f, g b = ⨅ a, ⨅ ha : a ∈ s, g (f ⟨a, ha⟩) := by
+  rw [Finset.iInf_finset_image]
+  simp only [Finset.mem_attach, iInf_true, iInf_subtype]
 
 end Finset

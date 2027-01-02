@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.Basic
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.PointMeasure.Restrict
 
@@ -100,15 +101,10 @@ private theorem localConfig_eq_toConfig [MeasurableSingletonClass S] (ξ : Point
     by_cases ha : a ∈ Δ
     · simp [ha]
     · simp [ha, Set.singleton_inter_eq_empty.2 ha]
-  rw [hsing, hsum, Measure.sum_apply _ (measurableSet_singleton a), ne_eq, tsum_eq_zero_iff,
-    not_forall]
+  rw [hsing, hsum, sum_elim_dirac_apply_singleton_ne_zero_iff]
   constructor
   · rintro ⟨n, hn⟩
-    cases hen : e n with
-    | none => simp [hen] at hn
-    | some y =>
-      refine ⟨⟨n, (hlt n).1 (by simp [hen])⟩, ?_⟩
-      simpa [hen, dirac_eq_zero_iff_notMem (measurableSet_singleton a)] using hn
+    exact ⟨⟨n, (hlt n).1 (by simp [hn])⟩, by simp [hn]⟩
   · rintro ⟨i, hi⟩
     obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1 ((hlt i).2 i.isLt)
     refine ⟨i, ?_⟩

@@ -32,7 +32,8 @@ stationarity says that the law of the family `k ↦ faceMeasure k (X ω)` is inv
 action of the translations on families of measures
 (`TauCeti.IsRandomTessellation.isStationaryTessellation_iff`). In particular the law of the cell
 counting measure of a stationary random tessellation is translation invariant
-(`TauCeti.IsStationaryTessellation.map_shift_count_restrict_eq`).
+(see `TauCeti.isStationaryTessellation_iff_map_shift_count_restrict` in
+`TauCeti.Probability.RandomTessellation.FacesFromCells`).
 
 A tessellation of a Hausdorff real topological vector space has countably many faces, so its face
 counting measures are s-finite (`TauCeti.IsTessellation.sFinite_faceMeasure`). A deterministic
@@ -75,10 +76,10 @@ translated by a uniform random variable on `[0, 1)`, is an instance
 * `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`: a tessellation with
   s-finite face counting measures invariant under a countable group of translations, translated by
   a random vector uniform on a fundamental domain, is stationary.
-* `TauCeti.IsStationaryTessellation.map_shift_faceMeasure_eq` and
-  `TauCeti.IsStationaryTessellation.map_shift_count_restrict_eq`: for a stationary random
-  tessellation, the law of each face counting measure, and that of the cell counting measure, is
-  invariant under translations.
+* `TauCeti.IsStationaryTessellation.map_shift_faceMeasure_eq` gives translation invariance
+  of each face law. For the converse using only the cell law, see
+  `TauCeti.isStationaryTessellation_iff_map_shift_count_restrict` in
+  `TauCeti.Probability.RandomTessellation.FacesFromCells`.
 
 ## References
 
@@ -158,10 +159,7 @@ theorem faceMeasure_apply [T2Space E] (k : ℕ) (T : Set (NonemptyCompacts E))
     {A : Set (NonemptyCompacts E)} (hA : MeasurableSet A) :
     faceMeasure k T A = (A ∩ tessFaces k T).encard := by
   have := borelSpace_nonemptyCompacts E
-  rw [faceMeasure_def, Measure.restrict_apply hA]
-  rcases (A ∩ tessFaces k T).finite_or_infinite with hfin | hinf
-  · exact Measure.count_apply hfin.measurableSet
-  · rw [Measure.count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+  rw [faceMeasure_def, Measure.restrict_count_apply_of_measurableSet _ hA, inter_comm]
 
 /-- A set of cells in a space of dimension `d` has no `k`-faces for `k > d`, so its `k`-face
 counting measure vanishes. -/
@@ -175,13 +173,8 @@ theorem faceMeasure_image_map (e : E ≃ᴬ[ℝ] F) (k : ℕ) (T : Set (Nonempty
     faceMeasure k ((fun K ↦ K.map e e.continuous) '' T) =
       (faceMeasure k T).map fun K ↦ K.map e e.continuous := by
   have hemb := e.toHomeomorph.isClosedEmbedding.measurableEmbedding_nonemptyCompacts_map
-  have hbij : Function.Bijective fun K : NonemptyCompacts E ↦ K.map e e.continuous := by
-    refine ⟨NonemptyCompacts.map_injective e.continuous e.injective, fun K ↦
-      ⟨K.map e.symm e.symm.continuous, NonemptyCompacts.ext ?_⟩⟩
-    simp only [NonemptyCompacts.coe_map, e.image_symm_image]
   rw [faceMeasure_def, faceMeasure_def, tessFaces_image_map]
-  exact ((Measure.measurePreserving_count hemb.measurable hbij).restrict_image_emb hemb
-    _).map_eq.symm
+  exact (hemb.map_restrict_count _).symm
 
 /-- The face counting measures of the translate of a set of cells by `x` are the images of its
 face counting measures under the translation by `x`. -/
@@ -284,23 +277,6 @@ theorem IsStationaryTessellation.map_shift_faceMeasure_eq (hs : IsStationaryTess
   simpa only [Function.comp_def, faceMeasure_image_shift] using h
 
 end Shift
-
-/-- For a stationary random tessellation, the law of the counting measure of its cells is
-invariant under translations. -/
-theorem IsStationaryTessellation.map_shift_count_restrict_eq [IsTopologicalAddGroup E]
-    [ContinuousSMul ℝ E] [T2Space E]
-    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
-    P.map (fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K)) =
-      P.map fun ω ↦ Measure.count.restrict (X ω) := by
-  have hae : (fun ω ↦ faceMeasure (finrank ℝ E) (X ω)) =ᵐ[P]
-      fun ω ↦ Measure.count.restrict (X ω) :=
-    hX.ae_isTessellation.mono fun _ h ↦ h.faceMeasure_finrank
-  have hae' : (fun ω ↦ (faceMeasure (finrank ℝ E) (X ω)).map
-      fun K ↦ NonemptyCompacts.shift (x, K)) =ᵐ[P]
-      fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K) :=
-    hX.ae_isTessellation.mono fun _ h ↦ by simp only [h.faceMeasure_finrank]
-  rw [← Measure.map_congr hae, ← Measure.map_congr hae']
-  exact hs.map_shift_faceMeasure_eq hX _ x
 
 end Random
 
