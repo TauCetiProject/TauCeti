@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of an affine blowup chart
@@ -198,7 +199,8 @@ theorem one_tmul_algebraMap_affineBlowup_eq_zero {κ : Type*} [CommRing κ] [Alg
     (hx : x ∈ I) :
     (1 : κ) ⊗ₜ[O] algebraMap A (I.affineBlowup (algebraMap O A ϖ) S) x = 0 := by
   obtain ⟨y, hy⟩ := exists_smul_eq_algebraMap_affineBlowup (ϖ := ϖ) (S := S) hx
-  rw [← hy, ← TensorProduct.smul_tmul, Algebra.smul_def, h0, zero_mul, TensorProduct.zero_tmul]
+  rw [← hy]
+  exact TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero κ h0 1 y
 
 end Base
 

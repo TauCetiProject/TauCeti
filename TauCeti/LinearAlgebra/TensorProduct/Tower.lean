@@ -89,6 +89,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
 * `TensorProduct.tmul_inv_ofNat_smul`: `b ⊗ n⁻¹ • x = ⅟n • (b ⊗ x)` in `B ⊗[K] V`, for an algebra
   `B` over a semifield `K` and a numeral `n` invertible in `B`.
+* `TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero`: a scalar killed by the algebra
+  map gives a vanishing pure tensor.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
 * `LinearMap.map_mem_of_mem_baseChange`: a map out of `S ⊗[R] M` sends the base change of a
@@ -550,6 +552,13 @@ theorem TensorProduct.tmul_eq_one_tmul_smul_of_mem {R M : Type*} [CommRing R] [A
     [Module R M] {B : Subring R} {r : R} (hr : r ∈ B) (m : M) :
     r ⊗ₜ[B] m = (1 : R) ⊗ₜ (r • m) := by
   simpa [Subring.smul_def] using smul_tmul (⟨r, hr⟩ : B) (1 : R) m
+
+/-- If `t` maps to `0` in an `A`-algebra `S`, then `s ⊗ₜ (t • m) = 0` in `S ⊗[A] M`. -/
+theorem TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero {A : Type*} [CommSemiring A]
+    (S : Type*) [Semiring S] [Algebra A S] {t : A} (hS : algebraMap A S t = 0)
+    {M : Type*} [AddCommMonoid M] [Module A M] (s : S) (m : M) :
+    s ⊗ₜ[A] (t • m) = 0 := by
+  rw [← TensorProduct.smul_tmul, Algebra.smul_def, hS, zero_mul, TensorProduct.zero_tmul]
 
 /-- If `a • x` lies in a submodule `N` and `a` becomes a unit in the algebra `A`, then `1 ⊗ₜ x`
 lies in the base change of `N` to `A`. -/

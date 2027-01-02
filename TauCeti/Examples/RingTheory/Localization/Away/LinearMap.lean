@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 public import TauCeti.RingTheory.Localization.Away.LinearMap
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.Away.Basic
@@ -48,12 +49,6 @@ private theorem one_tmul_one_ne_zero (hπ : ¬ IsUnit π) :
   exact (one_ne_zero : (1 : R ⧸ Ideal.span {π}) ≠ 0) <| by
     simpa using congr(TensorProduct.rid R (R ⧸ Ideal.span {π}) $h)
 
-/-- In `R ⧸ (π) ⊗ M`, the tensor `1 ⊗ π • x` vanishes. -/
-private theorem one_tmul_smul_eq_zero {M : Type*} [AddCommGroup M] [Module R M] (x : M) :
-    (1 : R ⧸ Ideal.span {π}) ⊗ₜ[R] (π • x) = 0 := by
-  rw [← smul_tmul]
-  simp [Algebra.smul_def]
-
 include A in
 /-- Multiplication by `π` on `R` becomes bijective after inverting `π`. -/
 theorem bijective_lTensor_smul_id : Bijective ((π • LinearMap.id : R →ₗ[R] R).lTensor A) := by
@@ -65,8 +60,8 @@ theorem bijective_lTensor_smul_id : Bijective ((π • LinearMap.id : R →ₗ[R
 theorem not_injective_lTensor_quotient_smul_id (hπ : ¬ IsUnit π) :
     ¬ Injective ((π • LinearMap.id : R →ₗ[R] R).lTensor (R ⧸ Ideal.span {π})) := fun h ↦
   one_tmul_one_ne_zero hπ <| h <| by
-    rw [LinearMap.lTensor_tmul, LinearMap.smul_apply, LinearMap.id_apply, map_zero,
-      one_tmul_smul_eq_zero]
+    rw [LinearMap.lTensor_tmul, LinearMap.smul_apply, LinearMap.id_apply, map_zero]
+    exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq π _).mpr ⟨_, rfl⟩
 
 -- Multiplication by a nonunit `π` on `R` is a generic isomorphism that fails the reduction test.
 example (hπ : ¬ IsUnit π) :
@@ -110,7 +105,8 @@ theorem not_injective_lTensor_quotient_linearMap (hπ : ¬ IsUnit π) :
     ¬ Injective ((Algebra.linearMap R K).lTensor (R ⧸ Ideal.span {π})) := fun h ↦
   one_tmul_one_ne_zero hπ <| h <| by
     simp only [LinearMap.lTensor_tmul, map_zero, Algebra.linearMap_apply, map_one]
-    rw [← IsLocalization.Away.mul_invSelf (S := K) π, ← Algebra.smul_def, one_tmul_smul_eq_zero]
+    rw [← IsLocalization.Away.mul_invSelf (S := K) π, ← Algebra.smul_def]
+    exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq π _).mpr ⟨_, rfl⟩
 
 end Inclusion
 

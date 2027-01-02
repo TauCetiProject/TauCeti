@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+import Mathlib.Algebra.CharP.Algebra
 
 /-!
 # Products, nilpotency and ring homomorphisms out of trivial square-zero extensions
@@ -39,6 +41,7 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 
 ## Main results
 
+* `TrivSqZeroExt.instCharP`: a trivial square-zero extension has the characteristic of its base.
 * `TrivSqZeroExt.exact_inr_fst`: the sequence `M → TrivSqZeroExt R M → R` is exact.
 * `TrivSqZeroExt.snd_mul_of_isCentralScalar`: the `M`-component of a product when the two actions
   of `R` on `M` agree.
@@ -60,6 +63,11 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 public section
 
 namespace TrivSqZeroExt
+
+/-- A trivial square-zero extension has the characteristic of its base semiring. -/
+instance instCharP {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M]
+    {p : ℕ} [CharP R p] : CharP (TrivSqZeroExt R M) p :=
+  charP_of_injective_ringHom (f := inlHom R M) inl_injective p
 
 /-- The first inclusion is not surjective when the second factor is nontrivial. -/
 @[simp] theorem not_surjective_inl (R M : Type*) [Nonempty R] [Zero M] [Nontrivial M] :

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
 public import TauCeti.Examples.AlgebraicGeometry.Curves.StableMaps.ProjectiveLine
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 
 /-!
 # The relative Frobenius of the projective line: stable, rigid, with infinitesimal automorphisms
@@ -146,8 +147,6 @@ variable (p : ℕ) [Fact p.Prime] [CharP k p]
 theorem translationAut_comp_map :
     (translationAut k).asIso.hom.hom ≫ ((coordinatePowerMap k p).pullback (dualNumberBase k)).map =
       ((coordinatePowerMap k p).pullback (dualNumberBase k)).map := by
-  have : CharP (DualNumber k) p :=
-    charP_of_injective_algebraMap (algebraMap k (DualNumber k)).injective p
   have : ExpChar (DualNumber k) p := ExpChar.prime Fact.out
   have hε : (DualNumber.eps : DualNumber k) ^ p = 0 :=
     pow_eq_zero_of_le (Fact.out : p.Prime).two_le (by rw [sq, DualNumber.eps_mul_eps])
