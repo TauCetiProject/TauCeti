@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal
+import TauCeti.Algebra.Group.Prod
 import TauCeti.Algebra.Group.Subgroup.SplitKernel
 
 /-!
@@ -137,20 +138,20 @@ theorem equivProdIdealAlgebraicK1_symm_apply (p : AlgebraicK1 S × idealAlgebrai
     (equivProdIdealAlgebraicK1 hs).symm p =
       map s p.1 * idealAlgebraicK1.toAlgebraicK1 (ker f) p.2 := by
   rw [mul_comm]
-  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr]
+  simp [equivProdIdealAlgebraicK1]
 
 /-- The first component of the splitting is the map `K₁(R) → K₁(S)` induced by `f`. -/
 @[simp]
 theorem equivProdIdealAlgebraicK1_apply_fst (x : AlgebraicK1 R) :
     (equivProdIdealAlgebraicK1 hs x).1 = map f x := by
-  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr]
+  simp [equivProdIdealAlgebraicK1]
 
 /-- The second component of the splitting of `x` maps to `x · s(f(x))⁻¹` in `K₁(R)`. -/
 @[simp]
 theorem toAlgebraicK1_equivProdIdealAlgebraicK1_apply_snd (x : AlgebraicK1 R) :
     idealAlgebraicK1.toAlgebraicK1 (ker f) (equivProdIdealAlgebraicK1 hs x).2 =
       x * (map s (map f x))⁻¹ := by
-  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr]
+  simp [equivProdIdealAlgebraicK1]
 
 end AlgebraicK1
 

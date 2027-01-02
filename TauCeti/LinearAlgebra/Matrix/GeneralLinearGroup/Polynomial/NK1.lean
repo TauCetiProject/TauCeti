@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.Linearization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Split
+import TauCeti.Algebra.Group.Prod
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -114,21 +115,21 @@ def splitting : AlgebraicK1 A[X] ≃* algebraicNK1 A × AlgebraicK1 A :=
 @[simp]
 theorem splitting_apply_snd (x : AlgebraicK1 A[X]) :
     (splitting A x).2 = AlgebraicK1.map (constantCoeff (R := A)) x := by
-  simp [splitting, MulEquiv.prodCongr]
+  simp [splitting]
 
 /-- The first component of the splitting of `K₁(A[X])` is `x · [C x(0)]⁻¹`. -/
 @[simp]
 theorem coe_splitting_apply_fst (x : AlgebraicK1 A[X]) :
     ((splitting A x).1 : AlgebraicK1 A[X]) =
       x * (AlgebraicK1.map ((Polynomial.C (R := A)).comp constantCoeff) x)⁻¹ := by
-  simp [splitting, MulEquiv.prodCongr]
+  simp [splitting]
 
 /-- The inverse of the splitting of `K₁(A[X])` multiplies a class of `NK₁(A)` with a constant
 class. -/
 @[simp]
 theorem splitting_symm_apply (p : algebraicNK1 A × AlgebraicK1 A) :
     (splitting A).symm p = p.1 * AlgebraicK1.map (Polynomial.C (R := A)) p.2 := by
-  simp [splitting, MulEquiv.prodCongr, mul_comm]
+  simp [splitting, mul_comm]
 
 /-! ### Functoriality -/
 

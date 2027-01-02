@@ -68,19 +68,6 @@ theorem isNilpotent_map_ker_constantCoeff {R A : Type*} [CommSemiring R] [CommRi
   rw [← RingHom.comap_ker, hker, ← Ideal.span_singleton_pow]
   exact Ideal.isNilpotent_map_mk_comap_pow f _ n
 
-/-- A polynomial with invertible constant coefficient takes invertible values at nilpotent
-elements. -/
-theorem isUnit_aeval_of_isNilpotent {R S : Type*} [CommSemiring R] [Ring S] [Algebra R S] {x : S}
-    (hx : IsNilpotent x) {p : R[X]} (hp : IsUnit (p.coeff 0)) : IsUnit (aeval x p) := by
-  have hcomm : Commute x (aeval x p.divX) := by
-    simpa using (Commute.all (X : R[X]) p.divX).map (aeval x)
-  have h : aeval x p = algebraMap R S (p.coeff 0) + x * aeval x p.divX := by
-    have h := congrArg (aeval x) (X_mul_divX_add p).symm
-    rwa [map_add, map_mul, aeval_X, aeval_C, add_comm] at h
-  rw [h]
-  exact (hcomm.isNilpotent_mul_right hx).isUnit_add_left_of_commute (hp.map _)
-    (Algebra.commutes _ _).symm
-
 end Polynomial
 
 open Polynomial
@@ -104,6 +91,15 @@ theorem Commute.isNilpotent_aeval_sub_of_isNilpotent_sub {R A : Type*} [CommSemi
   refine Commute.isNilpotent_mul_left (.add_left ?_ (hc.mul_left (.refl _))) hab
   exact (Algebra.commute_of_mem_adjoin_singleton_of_commute
     (aeval_mem_adjoin_singleton R b) hb.symm).symm
+
+/-- A polynomial with invertible constant coefficient takes invertible values at nilpotent
+elements. -/
+theorem Polynomial.isUnit_aeval_of_isNilpotent {R S : Type*} [CommSemiring R] [Ring S]
+    [Algebra R S] {x : S} (hx : IsNilpotent x) {p : R[X]} (hp : IsUnit (p.coeff 0)) :
+    IsUnit (aeval x p) := by
+  have h := (Commute.zero_right x).isNilpotent_aeval_sub_of_isNilpotent_sub p (by rwa [sub_zero])
+  rw [← coeff_zero_eq_aeval_zero'] at h
+  simpa using h.isUnit_add_left_of_commute (hp.map (algebraMap R S)) (Algebra.commutes _ _).symm
 
 /-- If `s` is a root of a polynomial `f` and `u` is a unipotent element commuting with `s`, then
 `f(s u)` is nilpotent. -/

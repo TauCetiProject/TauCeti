@@ -128,8 +128,8 @@ theorem matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A} (h
       ofNilpotent (kroneckerMap (fun a r ↦ r • a) ν f) (hν.kroneckerMap_smul f) := by
   obtain ⟨u, hu⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 hν
   ext
-  rw [coe_matrixOperator_apply, coe_ofNilpotent hν hu, AlgebraicK1.map_mkOfFintype, AlgebraicK1.matrixEquiv_mkOfFintype,
-    coe_ofNilpotent _ (coe_compGL_map_polynomialSubst f hu)]
+  rw [coe_matrixOperator_apply, coe_ofNilpotent hν hu, AlgebraicK1.map_mkOfFintype,
+    AlgebraicK1.matrixEquiv_mkOfFintype, coe_ofNilpotent _ (coe_compGL_map_polynomialSubst f hu)]
 
 /-- **The symbol law.** The operator of `f` sends `[1 - νX]` to the class of the determinant
 `det(1 - tf)` evaluated at `t = νX`. -/

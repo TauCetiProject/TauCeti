@@ -173,14 +173,9 @@ private theorem coe_wittOperator_ofNilpotent (x : BigWittVector ⊤ R) {ν : Mat
     (mulSupport_factor_ofNilpotent_subset x.coeff hν hn)]
   refine coe_prod_factor_ofNilpotent n x.coeff hν hn (hu.trans ?_)
   -- Modulo `X ^ n` the characteristic series is the product of its first `n` factors.
-  rw [PowerSeries.aevalOfPowEqZero_apply, PowerSeries.aevalOfPowEqZero_apply]
-  congr 1
-  ext d
-  rw [PowerSeries.coeff_trunc, PowerSeries.coeff_trunc]
-  split_ifs with hd
-  · exact PowerSeries.jet_eq_jet_iff.1 (PowerSeries.jet_tprodOneSubCMulXPow n x.coeff) d
-      (Nat.lt_succ_of_lt hd)
-  · rfl
+  rw [PowerSeries.aevalOfPowEqZero_apply, PowerSeries.aevalOfPowEqZero_apply,
+    PowerSeries.trunc_eq_trunc_iff.2 fun d hd ↦ PowerSeries.jet_eq_jet_iff.1
+      (PowerSeries.jet_tprodOneSubCMulXPow n x.coeff) d (Nat.lt_succ_of_lt hd)]
 
 private theorem wittOperator_add (x y : BigWittVector ⊤ R) :
     wittOperator A (x + y) = wittOperator A x * wittOperator A y := by
@@ -191,13 +186,10 @@ private theorem wittOperator_add (x y : BigWittVector ⊤ R) :
     (PowerSeries.isUnit_iff_constantCoeff.2 (by simp)).map _
   obtain ⟨u, hu⟩ := hunit x
   obtain ⟨v, hv⟩ := hunit y
-  have hadd : PowerSeries.tprodOneSubCMulXPow (x + y).coeff =
-      PowerSeries.tprodOneSubCMulXPow x.coeff * PowerSeries.tprodOneSubCMulXPow y.coeff := by
-    simp only [← BigWitt.coe_powerSeriesEquiv_inv, map_add, toMul_add, Subgroup.coe_mul, mul_inv,
-      Units.val_mul]
   rw [_root_.mul_apply, Subgroup.coe_mul, coe_wittOperator_ofNilpotent x hν hn hu,
     coe_wittOperator_ofNilpotent y hν hn hv, ← map_mul]
-  exact coe_wittOperator_ofNilpotent _ hν hn (by rw [Units.val_mul, hu, hv, hadd, map_mul])
+  exact coe_wittOperator_ofNilpotent _ hν hn (by
+    rw [Units.val_mul, hu, hv, BigWitt.tprodOneSubCMulXPow_coeff_add, map_mul])
 
 variable (R A) in
 /-- **The action of big Witt vectors on `NK₁(A)`**, for an algebra `A` over a commutative ring `R`:
@@ -210,10 +202,11 @@ def wittAction : BigWittVector ⊤ R →+ AddMonoid.End (Additive (algebraicNK1 
     -- Endomorphisms of `Additive G` are added by multiplying their values in `G`, by definition.
     rfl
 
-/-- **The action on an arbitrary class.** The big Witt vector `x` acts by the product over `m` of the
-operators of the companion matrices of `t ^ (m + 1) - x_{m + 1}`, which correspond to the factors
-`1 - x_{m + 1} t ^ (m + 1)` of the characteristic series. Almost all factors of the product are
-trivial (`TauCeti.algebraicNK1.finite_mulSupport_matrixOperator_companion_single`). -/
+/-- **The action on an arbitrary class.** The big Witt vector `x` acts by the product over `m` of
+the operators of the companion matrices of `t ^ (m + 1) - x_{m + 1}`, which correspond to the
+factors `1 - x_{m + 1} t ^ (m + 1)` of the characteristic series. Almost all factors of the
+product are trivial
+(`TauCeti.algebraicNK1.finite_mulSupport_matrixOperator_companion_single`). -/
 theorem toMul_wittAction_apply (x : BigWittVector ⊤ R) (z : Additive (algebraicNK1 A)) :
     (wittAction R A x z).toMul = ∏ᶠ m, matrixOperator A
       (Matrix.companion (Pi.single (0 : Fin (m + 1)) (x.coeff (m + 1)))) z.toMul :=
@@ -231,10 +224,10 @@ theorem coe_wittAction_ofNilpotent (x : BigWittVector ⊤ R) {ν : Matrix ι ι 
   rw [toMul_wittAction_apply, ← wittOperator_apply, toMul_ofMul,
     coe_wittOperator_ofNilpotent x hν hn hu]
 
-/-- **Reduction to matrix operators.** For each class `z` of `NK₁(A)` there is an `N` such that a big
-Witt vector `x` acts on `z` by the operator of any matrix `f` over `R` whose reversed characteristic
-polynomial `det(1 - t f)` agrees with the characteristic series `∏_{d ≥ 1} (1 - x_d t ^ d)` in the
-degrees below `N`. -/
+/-- **Reduction to matrix operators.** For each class `z` of `NK₁(A)` there is an `N` such that a
+big Witt vector `x` acts on `z` by the operator of any matrix `f` over `R` whose reversed
+characteristic polynomial `det(1 - t f)` agrees with the characteristic series
+`∏_{d ≥ 1} (1 - x_d t ^ d)` in the degrees below `N`. -/
 theorem exists_forall_wittAction_eq_ofMul_matrixOperator (z : Additive (algebraicNK1 A)) :
     ∃ N, ∀ {κ : Type*} [Fintype κ] [DecidableEq κ] [Nonempty κ] {x : BigWittVector ⊤ R}
       {f : Matrix κ κ R},
