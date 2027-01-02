@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FiniteHolomorphicMap
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Cusp
-public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
@@ -64,7 +62,6 @@ value of a root of `Q`. Since `j : Y(1) → ℂ` is surjective, the functions on
 * `TauCeti.ModularGroup.jMeromorphicFunction`: the modular invariant `j` as a meromorphic function
   on the compactified level-one modular curve.
 * `TauCeti.ModularGroup.jRatFuncEquiv`: the isomorphism `ℂ(X) ≃ₐ[ℂ] M(X(1))`, `X ↦ j`.
-* `Subgroup.compactifiedModularJMap`: the finite holomorphic map `X_H → X(1) → ℙ¹(ℂ)` given by `j`.
 
 ## Main results
 
@@ -302,12 +299,6 @@ theorem coeffSubfield_cuspDatumInfty_bot :
 
 /-! ### Functions pulled back from `X(1)` -/
 
-/-- For a finite-index subgroup `H` of `SL(2, ℤ)`, the finite holomorphic map
-`X_H → X(1) → ℙ¹(ℂ)` from the compactified modular curve to the sphere of values of `j`. -/
-abbrev _root_.Subgroup.compactifiedModularJMap (H : _root_.Subgroup SL(2, ℤ)) [H.FiniteIndex] :=
-  jFiniteHolomorphicMap.comp
-    (Fuchsian.compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
-
 /-- **The functions pulled back from `X(1)`.** For a finite-index subgroup `H` of `SL(2, ℤ)`, a
 meromorphic function `F` on the compactified quotient `X_H` is the pullback along `X_H → X(1)` of
 a meromorphic function on `X(1)` exactly when its value at the orbit of `τ` depends only on the
@@ -333,21 +324,10 @@ theorem _root_.Subgroup.exists_compactifiedQuotientComap_eq_iff (H : _root_.Subg
     refine (Set.finite_singleton (∞ : OnePoint ℂ)).eventually_cofinite_notMem.mono ?_
     rintro y hy _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx hx' hy
-    cases x with
-    | ofCusp C => simp [β, ← hx] at hy
-    | ofQuotient p =>
-    cases x' with
-    | ofCusp C => simp [β, ← hx'] at hy
-    | ofQuotient p' =>
-    induction p using Quotient.inductionOn with | h τ =>
-    induction p' using Quotient.inductionOn with | h τ' =>
-    have he := hx.trans hx'.symm
-    simp only [β, FiniteHolomorphicMap.coe_comp, Function.comp_apply,
-      Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap, coe_jFiniteHolomorphicMap,
-      _root_.Subgroup.compactifiedQuotientMap_ofQuotient, jSphere_ofQuotient,
-      OnePoint.coe_eq_coe] at he
-    obtain ⟨γ, hγ⟩ := (j_eq_j_iff (z := τ') (w := τ)).1
-      (by rw [← jQuotient_mk, ← jQuotient_mk]; exact he.symm)
+    obtain ⟨a, rfl⟩ := OnePoint.ne_infty_iff_exists.mp hy
+    obtain ⟨τ, rfl, hτ⟩ := H.compactifiedModularJMap_eq_coe_iff.mp hx
+    obtain ⟨τ', rfl, hτ'⟩ := H.compactifiedModularJMap_eq_coe_iff.mp hx'
+    obtain ⟨γ, hγ⟩ := j_eq_j_iff.mp (hτ'.trans hτ.symm)
     rw [← hγ, hF]
   obtain ⟨g, hg⟩ := MeromorphicFunction.exists_comap_eq_of_eventually_subsingleton_image β F hfib
   refine ⟨comap _ jFiniteHolomorphicMap.holomorphic jFiniteHolomorphicMap.nonconstant g,

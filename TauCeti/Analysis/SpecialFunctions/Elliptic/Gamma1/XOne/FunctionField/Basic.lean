@@ -14,6 +14,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.TateCoordin
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.BranchValues
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Generator
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Homeomorph
 
@@ -30,8 +31,8 @@ generate its field of meromorphic functions over `ℂ`
 On the image of `ℍ` the functions `a` and `b` have no poles and the discriminant `Δ(a, b)` has no
 zeros, so an element `r` of `ℤ[A, B][Δ⁻¹]` gives a meromorphic function `r(a, b)` without poles
 there (`TauCeti.tateCoordinateHom`). For `r` the `j`-invariant of the universal Tate normal form
-this is the modular invariant `j` (`TauCeti.coe_tateCoordinateHom_j`), so `j ∈ ℂ(a, b)`. Choose a
-finite value `c` of `j` which is not a branch value of `j : X₁(N) → ℙ¹`. The points over `c` are
+this is the modular invariant `j` (`TauCeti.coe_tateCoordinateHom_j`), so `j ∈ ℂ(a, b)`. The fibre
+over `j = 1` is unbranched since the branch values are `0`, `1728` and `∞`. Its points are
 orbits of points of `ℍ`, and two orbits with the same values of `a` and `b` are equal, since the
 Tate normal form classifies pairs `(E_z, 1 / N)`. So the elements of `ℂ(a, b)` separate the points
 of an unbranched fibre of `j`, and this forces `ℂ(a, b)` to be the whole field
@@ -130,22 +131,16 @@ theorem adjoin_tateMeromorphicFunction_eq_top (hN : 4 ≤ N) :
   have haA : tateAMeromorphicFunction N ∈ A := IntermediateField.subset_adjoin _ _ (by simp)
   have hbA : tateBMeromorphicFunction N ∈ A := IntermediateField.subset_adjoin _ _ (by simp)
   let β := (Gamma1 N).compactifiedModularJMap
-  have hβ (x) : β x = ModularGroup.jSphere (Subgroup.compactifiedQuotientMap
-      (Gamma1 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R x) := by
-    simp [β, Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap]
-  -- an unbranched fibre over a finite value of `j`
-  obtain ⟨c, hc⟩ := (β.finite_branchValues.preimage OnePoint.coe_injective.injOn).exists_notMem
-  have hint (x) (hx : x ∈ β ⁻¹' {(c : OnePoint ℂ)}) :
-      ∃ z : ℍ, x = ofQuotient (Quotient.mk _ z) := by
-    cases x with
-    | ofQuotient p => exact ⟨p.out, by simp⟩
-    | ofCusp C => simp [hβ] at hx
+  have hc : ((1 : ℂ) : OnePoint ℂ) ∉ β.branchValues := by
+    rw [(Gamma1 N).branchValues_compactifiedModularJMap_of_le_Gamma0 (by omega)
+      (Gamma1_le_Gamma0 N)]
+    norm_num
   refine eq_top_of_pairwise_separated_fiber β A ?_ hc fun x hx x' hx' hne ↦ ?_
   · rw [(Gamma1 N).comap_coordinate_eq_compactifiedQuotientComap_jMeromorphicFunction,
       ← coe_tateCoordinateHom_j hN]
     exact coe_tateCoordinateHom_mem_adjoin hN _
-  · obtain ⟨z, rfl⟩ := hint x hx
-    obtain ⟨z', rfl⟩ := hint x' hx'
+  · obtain ⟨z, rfl, -⟩ := (Gamma1 N).compactifiedModularJMap_eq_coe_iff.mp hx
+    obtain ⟨z', rfl, -⟩ := (Gamma1 N).compactifiedModularJMap_eq_coe_iff.mp hx'
     by_contra! h
     have ha := h _ haA
     have hb := h _ hbA
