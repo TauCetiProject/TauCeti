@@ -23,11 +23,11 @@ connections that preserve the reduction to the Borel subgroup, that is, the isom
 The groupoid is a wide subcategory of `Derivation.OperIsomonodromyGroupoid`, whose arrows are all
 isomorphisms of the underlying connections.
 
-Now let `G` be of finite type over a field of characteristic zero, suppose that the roots span the
-character lattice of `T`, and let `(2ρ^∨, e₀, ∑ᵢ fᵢ)` be an `sl₂` triple in the Lie algebra of `G`.
-A basis `p` of the centralizer of `e₀`, indexed by a finite type `κ`, gives the Drinfeld–Sokolov
-coordinates of `TauCeti.Algebra.AlgebraicGroup.Oper.NormalForm`. In terms of the groupoid the normal
-form says that
+Now let `G` be over a field of characteristic zero, with a finite-dimensional cotangent space at the
+identity, suppose that the roots span the character lattice of `T`, and let `(2ρ^∨, e₀, ∑ᵢ fᵢ)` be
+an `sl₂` triple in the Lie algebra of `G`. A basis `p` of the centralizer of `e₀`, indexed by a
+finite type `κ`, gives the Drinfeld–Sokolov coordinates of
+`TauCeti.Algebra.AlgebraicGroup.Oper.NormalForm`. In terms of the groupoid the normal form says that
 
 ```text
 (κ → B) → OperGroupoid,   q ↦ D + ∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ,
@@ -193,6 +193,22 @@ theorem gauge_inv {a b' : D.OperGroupoid e} (f : a ⟶ b') : gauge (inv f) = (ga
     ((wideSubcategoryInclusion (operGauge D e)).map_inv f)).trans
       (IsomonodromyGroupoid.gauge_inv f.hom)
 
+/-- The arrow `a ⟶ b'` between two arbitrary objects given by an element of `T(B) N(B)` carrying the
+connection of `a` to that of `b'`. For objects written as `Derivation.OperGroupoid.objEquiv D e A`
+there is `Derivation.OperGroupoid.homMk`. -/
+noncomputable def homOfGauge {a b' : D.OperGroupoid e} (g : WithConv (H →ₐ[R] B))
+    (hg : g ∈ π.operGaugeGroup b B)
+    (h : D.pointGauge g ((objEquiv D e).symm a) = ((objEquiv D e).symm b').val) : a ⟶ b' :=
+  eqToHom ((objEquiv D e).apply_symm_apply a).symm ≫ homMk g hg h ≫
+    eqToHom ((objEquiv D e).apply_symm_apply b')
+
+@[simp]
+theorem gauge_homOfGauge {a b' : D.OperGroupoid e} (g : WithConv (H →ₐ[R] B))
+    (hg : g ∈ π.operGaugeGroup b B)
+    (h : D.pointGauge g ((objEquiv D e).symm a) = ((objEquiv D e).symm b').val) :
+    gauge (homOfGauge g hg h) = g := by
+  simp [homOfGauge]
+
 /-- Two functors to the groupoid of opers are equal when they agree on objects and on the gauge
 transformations labelling the images of arrows. -/
 theorem functor_ext {E : Type*} [Category* E] {F F' : E ⥤ D.OperGroupoid e}
@@ -341,7 +357,8 @@ namespace IsSl2Triple
 open Derivation
 
 variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZero k]
-  [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [AddCommGroup N]
+  [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [AddCommGroup M] [AddCommGroup N]
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
   [Finite ι] {P : RootDatum ι M N} {b : P.Base}
   {B : Type*} [CommRing B] [Algebra k B]

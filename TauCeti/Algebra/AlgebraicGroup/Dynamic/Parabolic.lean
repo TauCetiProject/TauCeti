@@ -59,7 +59,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * `TauCeti.Cocharacter.limit_eq_one_iff_coeff_conjugate`: the limit is the identity exactly when the
   constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
-  of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
+  of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`. In particular a point is determined
+  by this extension (`TauCeti.Cocharacter.extend_injective`).
 * `TauCeti.Cocharacter.pointsHom_mul_mul_inv_mem_range_of_mem_parabolic`: for a point of `P(l)(A)`
   and a unit `u` of an `A`-algebra that comes from `A`, that value comes from an `A`-valued point,
   the value of the extension (`TauCeti.Cocharacter.mapValue_mapValue_aeval_extend`).
@@ -265,6 +266,10 @@ theorem toConv_aeval_zero_comp_extend (g : parabolic A l) :
     toConv (((Polynomial.aeval (0 : A)).restrictScalars R).comp (extend A l g).ofConv) =
       limit A l g := by
   rw [limit_apply, evalZeroPoint_apply]
+
+/-- A point of the dynamic parabolic is determined by its extension over the origin. -/
+theorem extend_injective : Function.Injective (extend A l) := fun g g' h ↦ Subtype.ext <| by
+  rw [← toConv_aeval_one_comp_extend g, h, toConv_aeval_one_comp_extend]
 
 /-! ### The Levi and unipotent parts -/
 
