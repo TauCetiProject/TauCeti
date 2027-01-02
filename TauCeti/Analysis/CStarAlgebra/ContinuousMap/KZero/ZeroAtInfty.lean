@@ -16,7 +16,7 @@ import TauCeti.Algebra.Group.Subgroup.Map
 Let `X` be a locally compact Hausdorff space. The operator `K₀` group of the nonunital C⋆-algebra
 `C₀(X, ℂ)` is the compactly supported topological `K⁰` group of `X`:
 
-`TauCeti.UnitizationKZero.topologicalKZeroEquiv X : K₀(C₀(X, ℂ)) ≃+ K_c(X)`.
+`TauCeti.UnitizationKZero.compactlySupportedTopologicalKZeroEquiv X : K₀(C₀(X, ℂ)) ≃+ K_c(X)`.
 
 Both sides are defined by adding a point. The unitization of `C₀(X, ℂ)` is the algebra `C(X⁺, ℂ)` of
 continuous functions on the one-point compactification, and its augmentation is evaluation at `∞`.
@@ -29,20 +29,21 @@ isomorphism is the one of `TauCeti.ProjectionKZero.topologicalKZeroEquiv`.
 
 ## Main definitions
 
-* `TauCeti.UnitizationKZero.topologicalKZeroEquiv`: the isomorphism `K₀(C₀(X, ℂ)) ≃+ K_c(X)`.
+* `UnitizationKZero.compactlySupportedTopologicalKZeroEquiv`: the isomorphism
+  `K₀(C₀(X, ℂ)) ≃+ K_c(X)`.
 
 ## Main results
 
-* `TauCeti.UnitizationKZero.toTopologicalKZero_topologicalKZeroEquiv`: the image in `K⁰(X⁺)`, which
-  characterises the isomorphism.
-* `TauCeti.UnitizationKZero.topologicalKZeroEquiv_map`: compatibility with pullback along pointed
-  maps of one-point compactifications.
-* `TauCeti.UnitizationKZero.topologicalKZeroEquiv_map_compNonUnitalStarAlgHom`: compatibility with
-  pullback along proper maps.
-* `TauCeti.UnitizationKZero.topologicalKZeroEquiv_map_extendZeroNonUnitalStarAlgHom`: compatibility
-  with extension along open embeddings.
-* `TauCeti.UnitizationKZero.forgetSupport_topologicalKZeroEquiv`: for compact `X`, agreement with
-  the isomorphism `K₀(C(X, ℂ)) ≃+ K⁰(X)`.
+* `UnitizationKZero.toTopologicalKZero_compactlySupportedTopologicalKZeroEquiv`: the image in
+  `K⁰(X⁺)`, which characterises the isomorphism.
+* `UnitizationKZero.compactlySupportedTopologicalKZeroEquiv_map`: compatibility with pullback
+  along pointed maps of one-point compactifications.
+* `UnitizationKZero.compactlySupportedTopologicalKZeroEquiv_map_compNonUnitalStarAlgHom`:
+  compatibility with pullback along proper maps.
+* `UnitizationKZero.compactlySupportedTopologicalKZeroEquiv_map_extendZeroNonUnitalStarAlgHom`:
+  compatibility with extension along open embeddings.
+* `UnitizationKZero.forgetSupport_compactlySupportedTopologicalKZeroEquiv`: for compact `X`,
+  agreement with the isomorphism `K₀(C(X, ℂ)) ≃+ K⁰(X)`.
 
 ## References
 
@@ -97,9 +98,10 @@ private theorem unitizationTopologicalKZeroEquiv_apply
 variable (X) in
 /-- **Operator `K₀` of `C₀(X)` is compactly supported `K⁰` of `X`.** For a locally compact Hausdorff
 space `X`, the operator `K₀` group of the C⋆-algebra `C₀(X, ℂ)` is the relative group
-`K(X⁺, {∞})` of the one-point compactification of `X`. It is determined by the formula
-`TauCeti.UnitizationKZero.toTopologicalKZero_topologicalKZeroEquiv` for its image in `K⁰(X⁺)`. -/
-def topologicalKZeroEquiv :
+`K(X⁺, {∞})` of the one-point compactification of `X`. It is determined by its image
+in `K⁰(X⁺)`, which is computed by
+`TauCeti.UnitizationKZero.toTopologicalKZero_compactlySupportedTopologicalKZeroEquiv`. -/
+def compactlySupportedTopologicalKZeroEquiv :
     UnitizationKZero ℂ C₀(X, ℂ) ≃+ CompactlySupportedTopologicalKZero ℂ X :=
   -- The isomorphism `K₀(C₀(X, ℂ)⁺) ≃+ K⁰(X⁺)` restricts to the kernels of the augmentations. The
   -- second kernel is the ideal `reduced ℂ ∞`. Its elements are by definition the elements of its
@@ -116,15 +118,17 @@ def topologicalKZeroEquiv :
 corresponding to `a`, seen as an element of `K₀(C₀(X, ℂ)⁺) ≃ K₀(C(X⁺, ℂ))`. Since
 `K_c(X) → K⁰(X⁺)` is injective, this determines the isomorphism. -/
 @[simp]
-theorem toTopologicalKZero_topologicalKZeroEquiv (a : UnitizationKZero ℂ C₀(X, ℂ)) :
-    RelativeTopologicalKZero.toTopologicalKZero ℂ (OnePoint X) {∞} (topologicalKZeroEquiv X a) =
+theorem toTopologicalKZero_compactlySupportedTopologicalKZeroEquiv
+    (a : UnitizationKZero ℂ C₀(X, ℂ)) :
+    RelativeTopologicalKZero.toTopologicalKZero ℂ (OnePoint X) {∞}
+        (compactlySupportedTopologicalKZeroEquiv X a) =
       ProjectionKZero.topologicalKZeroEquiv (OnePoint X)
         (ProjectionKZero.map (.ofClass (unitizationStarAlgEquiv X ℂ ℂ)) a) := by
-  rw [topologicalKZeroEquiv, AddEquiv.trans_apply,
+  rw [compactlySupportedTopologicalKZeroEquiv, AddEquiv.trans_apply,
     RelativeTopologicalKZero.toTopologicalKZero_addEquivReduced_symm,
     ← unitizationTopologicalKZeroEquiv_apply]
   -- The ideal `reduced ℂ ∞` and its additive subgroup have the same elements by definition, see
-  -- `topologicalKZeroEquiv`.
+  -- `compactlySupportedTopologicalKZeroEquiv`.
   exact AddSubgroup.coe_congrOfMapEq_apply _ _ a
 
 /-- **Naturality for pointed maps.** Let `F : X⁺ → Y⁺` be a continuous map of one-point
@@ -132,14 +136,16 @@ compactifications with `F ∞ = ∞`, and let `φ : C₀(Y, ℂ) → C₀(X, ℂ
 functions extended by `0` at `∞`. Then the homomorphism of operator `K₀` groups induced by `φ`
 corresponds to the pullback `K(Y⁺, {∞}) → K(X⁺, {∞})` along `F`. The map `F` may send points of `X`
 to `∞`. -/
-theorem topologicalKZeroEquiv_map {F : C(OnePoint X, OnePoint Y)} (hF : Set.MapsTo F {∞} {∞})
-    {φ : C₀(Y, ℂ) →⋆ₙₐ[ℂ] C₀(X, ℂ)} (hφ : ∀ g, (φ g).toOnePoint = g.toOnePoint.comp F)
+theorem compactlySupportedTopologicalKZeroEquiv_map {F : C(OnePoint X, OnePoint Y)}
+    (hF : Set.MapsTo F {∞} {∞}) {φ : C₀(Y, ℂ) →⋆ₙₐ[ℂ] C₀(X, ℂ)}
+    (hφ : ∀ g, (φ g).toOnePoint = g.toOnePoint.comp F)
     (a : UnitizationKZero ℂ C₀(Y, ℂ)) :
-    topologicalKZeroEquiv X (map φ a) =
-      RelativeTopologicalKZero.pullback ℂ F hF (topologicalKZeroEquiv Y a) := by
+    compactlySupportedTopologicalKZeroEquiv X (map φ a) =
+      RelativeTopologicalKZero.pullback ℂ F hF (compactlySupportedTopologicalKZeroEquiv Y a) := by
   apply CompactlySupportedTopologicalKZero.toTopologicalKZero_injective
   rw [RelativeTopologicalKZero.toTopologicalKZero_pullback,
-    toTopologicalKZero_topologicalKZeroEquiv, toTopologicalKZero_topologicalKZeroEquiv,
+    toTopologicalKZero_compactlySupportedTopologicalKZeroEquiv,
+    toTopologicalKZero_compactlySupportedTopologicalKZeroEquiv,
     ← ProjectionKZero.topologicalKZeroEquiv_map, coe_map, ProjectionKZero.map_map,
     ProjectionKZero.map_map]
   congr 3
@@ -150,13 +156,13 @@ theorem topologicalKZeroEquiv_map {F : C(OnePoint X, OnePoint Y)} (hF : Set.Maps
 homomorphism of operator `K₀` groups induced by `C₀(Y, ℂ) → C₀(X, ℂ)`, `g ↦ g ∘ f`, corresponds to
 the pullback `K_c(Y) → K_c(X)`. -/
 @[simp]
-theorem topologicalKZeroEquiv_map_compNonUnitalStarAlgHom (f : CocompactMap X Y)
+theorem compactlySupportedTopologicalKZeroEquiv_map_compNonUnitalStarAlgHom (f : CocompactMap X Y)
     (a : UnitizationKZero ℂ C₀(Y, ℂ)) :
-    topologicalKZeroEquiv X (map (compNonUnitalStarAlgHom ℂ ℂ f) a) =
+    compactlySupportedTopologicalKZeroEquiv X (map (compNonUnitalStarAlgHom ℂ ℂ f) a) =
       CompactlySupportedTopologicalKZero.pullback ℂ f f.isProperMap
-        (topologicalKZeroEquiv Y a) := by
+        (compactlySupportedTopologicalKZeroEquiv Y a) := by
   rw [CompactlySupportedTopologicalKZero.pullback_def]
-  refine topologicalKZeroEquiv_map _ (fun g ↦ ?_) a
+  refine compactlySupportedTopologicalKZeroEquiv_map _ (fun g ↦ ?_) a
   ext x
   induction x using OnePoint.rec <;> simp
 
@@ -164,12 +170,13 @@ theorem topologicalKZeroEquiv_map_compNonUnitalStarAlgHom (f : CocompactMap X Y)
 homomorphism of operator `K₀` groups induced by extension by zero, `C₀(X, ℂ) → C₀(Y, ℂ)`,
 corresponds to the extension homomorphism `K_c(X) → K_c(Y)`. -/
 @[simp]
-theorem topologicalKZeroEquiv_map_extendZeroNonUnitalStarAlgHom {e : X → Y} (he : IsOpenEmbedding e)
-    (a : UnitizationKZero ℂ C₀(X, ℂ)) :
-    topologicalKZeroEquiv Y (map (extendZeroNonUnitalStarAlgHom ℂ ℂ he) a) =
-      CompactlySupportedTopologicalKZero.extend ℂ e he (topologicalKZeroEquiv X a) := by
+theorem compactlySupportedTopologicalKZeroEquiv_map_extendZeroNonUnitalStarAlgHom {e : X → Y}
+    (he : IsOpenEmbedding e) (a : UnitizationKZero ℂ C₀(X, ℂ)) :
+    compactlySupportedTopologicalKZeroEquiv Y (map (extendZeroNonUnitalStarAlgHom ℂ ℂ he) a) =
+      CompactlySupportedTopologicalKZero.extend ℂ e he
+        (compactlySupportedTopologicalKZeroEquiv X a) := by
   rw [CompactlySupportedTopologicalKZero.extend_def]
-  refine topologicalKZeroEquiv_map _ (fun g ↦ ?_) a
+  refine compactlySupportedTopologicalKZeroEquiv_map _ (fun g ↦ ?_) a
   ext y
   induction y using OnePoint.rec with
   | infty => simp
@@ -183,15 +190,16 @@ theorem topologicalKZeroEquiv_map_extendZeroNonUnitalStarAlgHom {e : X → Y} (h
 the support turns the isomorphism `K₀(C₀(X, ℂ)) ≃+ K_c(X)` into the isomorphism
 `K₀(C(X, ℂ)) ≃+ K⁰(X)` of `TauCeti.ProjectionKZero.topologicalKZeroEquiv`. -/
 @[simp]
-theorem forgetSupport_topologicalKZeroEquiv {X : Type u} [TopologicalSpace X] [CompactSpace X]
-    [T2Space X] (a : UnitizationKZero ℂ C₀(X, ℂ)) :
-    CompactlySupportedTopologicalKZero.forgetSupport ℂ X (topologicalKZeroEquiv X a) =
+theorem forgetSupport_compactlySupportedTopologicalKZeroEquiv {X : Type u} [TopologicalSpace X]
+    [CompactSpace X] [T2Space X] (a : UnitizationKZero ℂ C₀(X, ℂ)) :
+    CompactlySupportedTopologicalKZero.forgetSupport ℂ X
+        (compactlySupportedTopologicalKZeroEquiv X a) =
       ProjectionKZero.topologicalKZeroEquiv X (unitalEquiv ℂ C(X, ℂ)
         (mapEquiv (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ X ℂ).symm a)) := by
   rw [CompactlySupportedTopologicalKZero.forgetSupport_apply,
-    toTopologicalKZero_topologicalKZeroEquiv, ← ProjectionKZero.topologicalKZeroEquiv_map,
-    unitalEquiv_apply_eq_map, mapEquiv_apply, coe_map, ProjectionKZero.map_map,
-    ProjectionKZero.map_map]
+    toTopologicalKZero_compactlySupportedTopologicalKZeroEquiv,
+    ← ProjectionKZero.topologicalKZeroEquiv_map, unitalEquiv_apply_eq_map, mapEquiv_apply, coe_map,
+    ProjectionKZero.map_map, ProjectionKZero.map_map]
   congr 3
   ext g x
   simp
