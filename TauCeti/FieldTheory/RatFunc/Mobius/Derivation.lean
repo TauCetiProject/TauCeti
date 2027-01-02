@@ -16,7 +16,8 @@ import TauCeti.FieldTheory.FunctionField.Differential.Kaehler
 
 This file computes the conjugates of the derivation `d/dX` of the rational function field `k(X)`
 (`TauCeti.ratFuncD`) by the linear fractional automorphisms `TauCeti.RatFunc.mobiusAutHom` of
-`k(X)`, over any field `k`.
+`k(X)`, over any field `k`. The derivative of a linear fractional transformation is computed for
+coefficients in any integral domain.
 
 ## Main results
 
@@ -32,7 +33,9 @@ open RatFunc TauCeti TauCeti.RatFunc
 
 namespace Matrix.GeneralLinearGroup
 
-variable {K : Type*} [Field K] (A : GL (Fin 2) K)
+section Domain
+
+variable {K : Type*} [CommRing K] [IsDomain K] (A : GL (Fin 2) K)
 
 /-- The derivative `m'` of the linear fractional transformation `m = (a X + b) / (c X + d)`
 satisfies `(a d - b c) m' = (a - c m)²`. -/
@@ -49,6 +52,12 @@ theorem C_det_mul_ratFuncD_mobius :
   simp only [algebraMap_eq_C] at hdm
   linear_combination (-ratFuncD K (mobius A)) * hdet -
     (C (A 0 0) - C (A 1 0) * mobius A) * hdm
+
+end Domain
+
+section Field
+
+variable {K : Type*} [Field K] (A : GL (Fin 2) K)
 
 /-- **The conjugate of `d/dX` by a linear fractional transformation**: `A = !![a, b; c, d]`
 conjugates `d/dX` to `(det A)⁻¹ (a - c X)² d/dX`. -/
@@ -69,5 +78,7 @@ theorem conjAlgEquiv_mobiusAutHom_ratFuncD :
     (ratFuncD K).apply_eq_derivativeOfSeparating_smul transcendental_X f, ratFuncD_X, ← key,
     map_inv₀, inv_mul_cancel_left₀ hne]
   rw [smul_eq_mul, smul_eq_mul, smul_eq_mul, mul_one, mul_comm]
+
+end Field
 
 end Matrix.GeneralLinearGroup

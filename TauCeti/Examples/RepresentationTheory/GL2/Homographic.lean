@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.FieldTheory.RatFunc.Mobius.Derivation
 public import TauCeti.RepresentationTheory.GL2.Homographic.WeightTwist
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Bilinear
 
 /-!
 # The coordinate of the rational function field transforms by homographies
@@ -37,7 +38,7 @@ noncomputable def ratFuncRep : Representation K (GL (Fin 2) K) (RatFunc K) :=
 
 variable {K}
 
-theorem ratFuncRep_apply (g : GL (Fin 2) K) (f : RatFunc K) :
+theorem _root_.Matrix.GeneralLinearGroup.ratFuncRep_apply (g : GL (Fin 2) K) (f : RatFunc K) :
     ratFuncRep K g f = mobiusAutHom g f :=
   (rfl)
 
@@ -47,7 +48,7 @@ private theorem homographicDenom_mulLeft_X (g : GL (Fin 2) K) :
       LinearMap.mulLeft K (C (g 0 0) - C (g 1 0) * X) := by
   have h := map_homographicDenom (Algebra.lmul K (RatFunc K)) g X
   rw [homographicDenom_def g X, algebraMap_eq_C, smul_eq_C_mul] at h
-  exact h.symm
+  simpa only [TauCeti.Algebra.lmul_eq_mulLeft] using h.symm
 
 /-- **Multiplication by `X` on `K(X)` transforms by homographies.** -/
 theorem isHomographic_mulLeft_X :

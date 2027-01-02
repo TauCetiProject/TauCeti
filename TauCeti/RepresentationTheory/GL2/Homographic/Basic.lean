@@ -24,8 +24,10 @@ This file studies an arbitrary element `δ` of an `R`-algebra `A` that satisfies
 homomorphism `ρ : GL₂(R) →* A`. Taking for `A` the linear endomorphisms of a module makes `ρ` a
 representation, and taking the continuous linear endomorphisms of a topological module makes every
 inverse below continuous. The motivating example is the coordinate operator `∂` of Dospinescu and
-Le Bras on the analytic vectors of the `p`-adic local Langlands correspondence, where no underlying
-space of functions is given in advance.
+Le Bras. It acts on the strong dual of `Π(V)^an / π`, where `Π(V)^an` are the locally analytic
+vectors of the representation attached to `V` by the `p`-adic local Langlands correspondence and `π`
+is a smooth representation contained in them, so no underlying space of functions is given in
+advance.
 
 Although the defining identity does not mention inverses, it forces `a - c δ` to be a unit for every
 `g`: the identity at `g` gives a left inverse and the identity at `g⁻¹` a right one. In particular
@@ -45,7 +47,7 @@ group acts on the algebra in which the factor takes its values.
 * `MonoidHom.IsHomographic.homographicUnit_mul`: the cocycle law for `a - c δ`.
 * `MonoidHom.IsHomographic.conj_eq`: `g δ g⁻¹ = (d δ - b) (a - c δ)⁻¹`.
 * `MonoidHom.IsHomographic.spectrum_eq_empty`: `δ` has empty spectrum.
-* `MonoidHom.isHomographic_iff`: over a local ring, it is enough to check the unipotent and
+* `MonoidHom.isHomographic_iff`: over a semilocal ring, it is enough to check the unipotent and
   diagonal matrices and the Weyl element.
 
 ## References
@@ -266,14 +268,15 @@ end IsHomographic
 
 end CommRing
 
-section LocalRing
+section Semilocal
 
-variable {R A : Type*} [CommRing R] [IsLocalRing R] [Ring A] [Algebra R A]
+variable {R A : Type*} [CommRing R] [Finite (MaximalSpectrum R)] [Ring A] [Algebra R A]
   {ρ : GL (Fin 2) R →* A} {δ : A}
 
-/-- **The homographic law can be checked on Bruhat generators.** Over a local ring, `δ` transforms
-by homographies as soon as `!![1, b; 0, 1]` conjugates `δ` to `δ - b`, the matrix `!![a, 0; 0, d]`
-conjugates it to `a⁻¹ d δ`, and `!![0, 1; 1, 0]` conjugates it to a left inverse of `δ`. -/
+/-- **The homographic law can be checked on Bruhat generators.** Over a semilocal ring, `δ`
+transforms by homographies as soon as `!![1, b; 0, 1]` conjugates `δ` to `δ - b`, the matrix
+`!![a, 0; 0, d]` conjugates it to `a⁻¹ d δ`, and `!![0, 1; 1, 0]` conjugates it to a left inverse of
+`δ`. -/
 theorem isHomographic_iff :
     ρ.IsHomographic δ ↔
       (∀ b, ρ (upperRightHom b) * δ * ρ (upperRightHom b)⁻¹ = δ - algebraMap R A b) ∧
@@ -297,6 +300,6 @@ theorem isHomographic_iff :
   | weyl => simpa using hw
   | mul g g' hg hg' => exact conj_mul_homographicDenom_mul hg hg'
 
-end LocalRing
+end Semilocal
 
 end MonoidHom

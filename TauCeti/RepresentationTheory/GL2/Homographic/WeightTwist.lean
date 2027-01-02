@@ -43,7 +43,7 @@ it is the equivariance of the exterior derivative from functions to differential
 * `MonoidHom.IsHomographic.isHomographic_weightTwist` and
   `MonoidHom.IsHomographic.weightTwist_weightTwist`: `δ` still transforms by homographies under a
   twist, and weights add.
-* `MonoidHom.isHomographicDeriv_iff`: over a local ring, the law for `u` can be checked on the
+* `MonoidHom.isHomographicDeriv_iff`: over a semilocal ring, the law for `u` can be checked on the
   unipotent and diagonal matrices and the Weyl element.
 * `MonoidHom.IsHomographicDeriv.pow_succ_mul_weightTwist`: Bol's identity.
 
@@ -208,12 +208,12 @@ end IsHomographicDeriv
 
 end CommRing
 
-section LocalRing
+section Semilocal
 
-variable {R A : Type*} [CommRing R] [IsLocalRing R] [Ring A] [Algebra R A]
+variable {R A : Type*} [CommRing R] [Finite (MaximalSpectrum R)] [Ring A] [Algebra R A]
   {ρ : GL (Fin 2) R →* A} {δ u : A}
 
-/-- **The law of a homographic derivative can be checked on Bruhat generators.** Over a local
+/-- **The law of a homographic derivative can be checked on Bruhat generators.** Over a semilocal
 ring, for `δ` transforming by homographies, `u` is a homographic derivative as soon as
 `[δ, u] = 1`, the matrices `!![1, b; 0, 1]` commute with `u`, the matrix `!![a, 0; 0, d]`
 conjugates `u` to `a d⁻¹ u`, and `!![0, 1; 1, 0]` conjugates it to `-δ² u`. -/
@@ -247,6 +247,6 @@ theorem isHomographicDeriv_iff (h : ρ.IsHomographic δ) :
   | weyl => simpa [hdw] using hw
   | mul g g' hg hg' => exact conj_eq_mul h hg hg'
 
-end LocalRing
+end Semilocal
 
 end MonoidHom
