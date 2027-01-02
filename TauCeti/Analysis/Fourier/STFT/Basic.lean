@@ -101,6 +101,12 @@ theorem centeredShift_apply (z : E × E) (f : H) :
   simp [lift, FactorSet.canonicalSection_apply, LinearMap.BilinMap.polarizationEquiv_apply,
     LinearMap.polarizedForm_apply, fourierChar_coe, invOf_eq_inv, div_eq_mul_inv, mul_comm]
 
+/-- The inverse of `TauCeti.TimeFrequencyAnalysis.centeredShift_apply`: the shift is the centered
+shift multiplied by the phase `𝐞 (⟪z.1, z.2⟫ / 2)`. -/
+theorem shift_eq_smul_centeredShift (z : E × E) (f : H) :
+    shift z f = (Real.fourierChar (⟪z.1, z.2⟫_ℝ / 2) : ℂ) • centeredShift z f := by
+  simp [centeredShift_apply, smul_smul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, neg_div]
+
 /-- Each polarized shift is onto, since it differs from a centered shift by a phase. -/
 theorem shift_surjective (z : E × E) : Function.Surjective (shift z) := by
   intro f
