@@ -116,6 +116,26 @@ theorem isComputedResidual_id {u : ℝ} (hu : 0 ≤ u) (c : ℝ) {k : ℕ} (a b 
   rw [roundedEval_id, leaves_leftComb, ← Fin.sum_univ_def, Fin.sum_univ_succ]
   simp [sub_eq_add_neg]
 
+/-- If rounding fixes `0` and `c` and every product vanishes, then `c` is a computed residual
+for every `0 ≤ u`. -/
+theorem isComputedResidual_of_mul_eq_zero {rnd : ℝ → ℝ} {u c : ℝ} {k : ℕ} {a b : Fin k → ℝ}
+    (hu : 0 ≤ u) (h0 : rnd 0 = 0) (hc : rnd c = c) (hab : ∀ p, a p * b p = 0) :
+    IsComputedResidual rnd u c a b c := by
+  refine isComputedResidual_iff.2 ⟨leftComb k, by simp, ?_, ?_⟩
+  · intro i
+    rw [hab, h0]
+    exact hasRelativeError_self hu
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h := ih (a := a ∘ Fin.castSucc) (b := b ∘ Fin.castSucc) fun p ↦ hab _
+    have hterms : residualTerms rnd c a b ∘ Fin.castSucc =
+        residualTerms rnd c (a ∘ Fin.castSucc) (b ∘ Fin.castSucc) := by
+      ext p
+      refine Fin.cases (by simp) (fun p ↦ ?_) p
+      simp
+    simp [hterms, h.1, ← h.2, ← Fin.succ_last, hab, h0, hc, hasRelativeError_self hu]
+
 /-- **Backward error of a residual.** If `k u < 1`, a computed residual `y` of
 `c - ∑_(i<k) aᵢ bᵢ`, with the additions in any order, satisfies
 `y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with `|θ₀| ≤ γ_k` and every `|θᵢ| ≤ γ_k`. -/
