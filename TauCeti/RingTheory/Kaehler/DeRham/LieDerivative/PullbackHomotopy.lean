@@ -378,9 +378,9 @@ end Derivation
 
 namespace AlgHom
 
-section PullbackHomotopy
+section PullbackContract
 
-variable {kS kT R S T : Type*} [CommRing kS] [CommRing kT] [CommRing R] [CommRing S]
+variable {kS kT R S T : Type*} [CommSemiring kS] [CommSemiring kT] [CommRing R] [CommRing S]
   [CommRing T] [Algebra kS S] [Algebra R S] [Algebra kT T] [Algebra R T]
 
 /-- Contraction by the discrepancy of derivations that agree on the image of `R` along `f`.
@@ -488,7 +488,7 @@ theorem pullbackContract_id [Algebra kT S] (P : Derivation kS S S) (Q : Derivati
     Derivation.pullbackContract_eq_contractLeft]
 
 /-- The contraction along a composite is the sum of the two transported contractions. -/
-theorem pullbackContract_comp {kU U : Type*} [CommRing kU] [CommRing U] [Algebra kU U]
+theorem pullbackContract_comp {kU U : Type*} [CommSemiring kU] [CommRing U] [Algebra kU U]
     [Algebra R U] (f : S →ₐ[R] T) (g : T →ₐ[R] U)
     (P : Derivation kS S S) (Q : Derivation kT T T) (W : Derivation kU U U)
     (h : ∀ r, f (P (algebraMap R S r)) = Q (algebraMap R T r))
@@ -511,6 +511,13 @@ theorem pullbackContract_comp {kU U : Type*} [CommRing kU] [CommRing U] [Algebra
     Derivation.pullbackDiscrepancy_apply (R := R) Q W h']
   rw [map_sub, ← IsScalarTower.algebraMap_apply S T U, ← IsScalarTower.algebraMap_apply S T U]
   abel
+
+end PullbackContract
+
+section PullbackHomotopy
+
+variable {kS kT R S T : Type*} [CommRing kS] [CommRing kT] [CommRing R] [CommRing S]
+  [CommRing T] [Algebra kS S] [Algebra R S] [Algebra kT T] [Algebra R T]
 
 /-- Pullback discrepancy homotopy along any algebra homomorphism for derivations
 agreeing on the base and satisfying the source Kähler lift condition. -/
