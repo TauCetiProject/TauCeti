@@ -39,6 +39,8 @@ dimension of the invariant ring at its vertex is compared with that of `Sym(V*)`
   in distinct orbits are separated by an invariant with values `0` and `1`.
 * `Representation.forall_mem_symmetricAlgebraInvariants_lift_eval_eq_iff`: two vectors agree on
   every invariant exactly when they lie in the same orbit.
+* `Representation.lift_eval_invariants_eq_iff`: the same for the values of a family which generates
+  the invariants.
 * `Representation.forall_homogeneous_mem_symmetricAlgebraInvariants_lift_eval_eq_zero_iff`: every
   homogeneous invariant of positive degree vanishes at `v` exactly when `v = 0`.
 
@@ -108,6 +110,17 @@ theorem forall_mem_symmetricAlgebraInvariants_lift_eval_eq_iff {v w : V} :
   · rintro ⟨g, rfl⟩ p hp
     have := ρ.lift_eval_symmetricAlgebra_dual g (ρ g v) p
     rwa [inv_self_apply, (ρ.dual.mem_symmetricAlgebraInvariants p).1 hp g, eq_comm] at this
+
+/-- If `f` generates the invariant polynomial functions of a finite linear group, then two vectors
+have the same image under `(f i)ᵢ` exactly when they lie in the same orbit. -/
+theorem lift_eval_invariants_eq_iff {ι : Type*} {f : ι → SymmetricAlgebra K (Module.Dual K V)}
+    (hf : Algebra.adjoin K (Set.range f) = ρ.dual.symmetricAlgebraInvariants) {v w : V} :
+    (fun i ↦ SymmetricAlgebra.lift (Module.Dual.eval K V v) (f i)) =
+        (fun i ↦ SymmetricAlgebra.lift (Module.Dual.eval K V w) (f i)) ↔ ∃ g : G, ρ g v = w := by
+  rw [← forall_mem_symmetricAlgebraInvariants_lift_eval_eq_iff, ← hf, funext_iff]
+  refine ⟨fun h ↦ ?_, fun h i ↦ h _ (Algebra.subset_adjoin ⟨i, rfl⟩)⟩
+  -- The elements at which two evaluations agree form a subalgebra.
+  exact Algebra.adjoin_le (S := AlgHom.equalizer _ _) (Set.range_subset_iff.2 h)
 
 /-- **The fibre over the vertex is the origin.** Every homogeneous invariant polynomial function
 of positive degree vanishes at `v` exactly when `v = 0`. -/

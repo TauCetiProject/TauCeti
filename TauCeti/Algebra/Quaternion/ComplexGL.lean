@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
 /-!
 # The nonzero Hamilton quaternions in `GL₂(ℂ)`
@@ -24,7 +25,10 @@ scalars and the image of `SU(2)`.
 
 * `Quaternion.det_unitsToGL`: the determinant of the matrix of `q` is the square of its norm.
 * `Quaternion.specialUnitaryGroupToUnits_injective`,
+  `Quaternion.coe_specialUnitaryGroupToUnits_injective`,
   `Quaternion.mem_range_specialUnitaryGroupToUnits_iff`: `SU(2)` is the group of unit quaternions.
+* `Quaternion.coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center`: the unit quaternion
+  of a central element of `SU(2)` is `1` or `-1`.
 * `Quaternion.exists_eq_algebraMap_mul_specialUnitaryGroupToUnits`: the polar decomposition of a
   nonzero quaternion.
 -/
@@ -85,6 +89,11 @@ theorem coe_unitsToGL_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2
     (unitsToGL (specialUnitaryGroupToUnits g) : Matrix (Fin 2) (Fin 2) ℂ) = g := by
   rw [coe_unitsToGL, coe_specialUnitaryGroupToUnits, coe_unitaryEquivSpecialUnitaryGroup_symm_apply]
 
+/-- The matrix of the unit quaternion attached to `g : SU(2)` is `g`, stated in the quaternions. -/
+theorem toComplexMatrix_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
+    toComplexMatrix (specialUnitaryGroupToUnits g : ℍ[ℝ]) = g := by
+  rw [← coe_unitsToGL, coe_unitsToGL_specialUnitaryGroupToUnits]
+
 theorem norm_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
     ‖(specialUnitaryGroupToUnits g : ℍ[ℝ])‖ = 1 := by
   rw [coe_specialUnitaryGroupToUnits]
@@ -92,6 +101,22 @@ theorem norm_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
 
 theorem specialUnitaryGroupToUnits_injective : Function.Injective specialUnitaryGroupToUnits :=
   Unitary.toUnits_injective.comp unitaryEquivSpecialUnitaryGroup.symm.injective
+
+/-- A matrix of `SU(2)` is determined by its unit quaternion. -/
+theorem coe_specialUnitaryGroupToUnits_injective :
+    Function.Injective fun g : specialUnitaryGroup (Fin 2) ℂ ↦
+      (specialUnitaryGroupToUnits g : ℍ[ℝ]) :=
+  Units.val_injective.comp specialUnitaryGroupToUnits_injective
+
+/-- The unit quaternion of a central element of `SU(2)` is `1` or `-1`. -/
+theorem coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center
+    {g : specialUnitaryGroup (Fin 2) ℂ} (hg : g ∈ Subgroup.center (specialUnitaryGroup (Fin 2) ℂ)) :
+    (specialUnitaryGroupToUnits g : ℍ[ℝ]) = 1 ∨ (specialUnitaryGroupToUnits g : ℍ[ℝ]) = -1 := by
+  obtain ⟨c, hc, hgc⟩ := specialUnitaryGroup.mem_center_iff.1 hg
+  rw [Fintype.card_fin, sq, mul_self_eq_one_iff] at hc
+  have hg' := (toComplexMatrix_specialUnitaryGroupToUnits g).trans hgc.symm
+  refine hc.imp (fun h ↦ toComplexMatrix_injective ?_) fun h ↦ toComplexMatrix_injective ?_ <;>
+    rw [hg', h] <;> simp [← diagonal_neg, ← diagonal_one]
 
 /-- **The image of `SU(2)` in `ℍˣ` is the group of unit quaternions.** -/
 theorem mem_range_specialUnitaryGroupToUnits_iff {q : ℍ[ℝ]ˣ} :

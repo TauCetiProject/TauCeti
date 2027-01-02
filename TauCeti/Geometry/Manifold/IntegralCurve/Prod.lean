@@ -12,7 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorField.Prod
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Integral curves of product vector fields
@@ -38,6 +40,8 @@ above `c` crosses that level exactly once (`IsMIntegralCurve.existsUnique_snd_eq
 
 * `TauCeti.Manifold.isMIntegralCurveOn_prodVectorField_iff`: integral curves on a set of times.
 * `TauCeti.Manifold.isMIntegralCurve_prodVectorField_iff`: global integral curves.
+* `TauCeti.Manifold.isMIntegralCurveOn_apply_snd_zero_iff`: the integral curves of the field
+  `(q, p) ↦ (S p, 0)` on a product of normed spaces are straight lines with constant `p`.
 * `TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorField`: the maximal interval of a product
   field is the intersection of the maximal intervals of the factors.
 * `TauCeti.Manifold.maximalIntegralCurve_prodVectorField`: the maximal integral curve of a product
@@ -86,6 +90,34 @@ theorem isMIntegralCurve_prodVectorField_iff :
     IsMIntegralCurve γ (prodVectorField X Y) ↔
       IsMIntegralCurve (fun t ↦ (γ t).1) X ∧ IsMIntegralCurve (fun t ↦ (γ t).2) Y := by
   simp only [isMIntegralCurve_iff_isMIntegralCurveOn, isMIntegralCurveOn_prodVectorField_iff]
+
+/-- **Straight-line integral curves.** On a preconnected set of times `s`, such as an interval, the
+integral curves of the field `(q, p) ↦ (S p, 0)` on a product of normed spaces are the lines
+`t ↦ (q + (t - t₀) • S p, p)`, where `(q, p)` is the point of the curve at a time `t₀` of `s`. -/
+theorem isMIntegralCurveOn_apply_snd_zero_iff {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (S : G → F) {c : ℝ → F × G}
+    {s : Set ℝ} (hs : IsPreconnected s) {t₀ : ℝ} (ht₀ : t₀ ∈ s) :
+    IsMIntegralCurveOn (I := 𝓘(ℝ, F × G)) c (fun y ↦ ((S y.2, 0) : F × G)) s ↔
+      ∀ t ∈ s, c t = ((c t₀).1 + (t - t₀) • S (c t₀).2, (c t₀).2) := by
+  refine ⟨fun h t ht ↦ ?_, fun h ↦ isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t ht ↦ ?_⟩
+  · have hfst (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.fst y v = v.1 :=
+      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_fst, ContinuousLinearMap.coe_fst'])
+    have hsnd (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.snd y v = v.2 :=
+      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_snd, ContinuousLinearMap.coe_snd'])
+    have hp {r : ℝ} (hr : r ∈ s) : (c r).2 = (c t₀).2 := by
+      simpa using h.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.snd) (c := 0) hs
+        (fun _ _ ↦ differentiableAt_snd.mdifferentiableAt)
+        (fun u _ ↦ hsnd (c u) (S (c u).2, 0)) ht₀ hr
+    refine Prod.ext ?_ (hp ht)
+    exact h.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.fst) hs
+      (fun _ _ ↦ differentiableAt_fst.mdifferentiableAt)
+      (fun u hu ↦ (hfst (c u) (S (c u).2, 0)).trans (congrArg S (hp hu))) ht₀ ht
+  · have h1 : HasDerivAt (fun t : ℝ ↦ (c t₀).1 + (t - t₀) • S (c t₀).2) (S (c t₀).2) t := by
+      simpa using (((hasDerivAt_id' t).sub_const t₀).smul_const (S (c t₀).2)).const_add (c t₀).1
+    rw [h t ht]
+    have h2 : HasDerivWithinAt (fun t : ℝ ↦ ((c t₀).1 + (t - t₀) • S (c t₀).2, (c t₀).2))
+        (S (c t₀).2, 0) s t := h1.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s (c t₀).2)
+    exact h2.congr h (h t ht)
 
 /-- **The maximal interval of a product field** through `(x, y)` is the intersection of the
 maximal intervals of the factors through `x` and through `y`. No regularity of the fields is

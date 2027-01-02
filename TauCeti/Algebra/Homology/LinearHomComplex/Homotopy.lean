@@ -89,6 +89,33 @@ def linearHomComplexPostcompHomotopy (F : CochainComplex C ℤ) {ψ ψ' : G₁ �
       δ_ofHomotopy, Cochain.comp_sub]
     simp⟩
 
+/-- The homotopy `TauCeti.linearHomComplexPostcompHomotopy` is postcomposition by the cochain of
+degree `-1` given by the homotopy. -/
+@[simp]
+lemma linearHomComplexPostcompHomotopy_hom_apply (F : CochainComplex C ℤ) {ψ ψ' : G₁ ⟶ G₂}
+    (h : Homotopy ψ ψ') {p q : ℤ} (hpq : p + -1 = q) (z : ModuleCat.of R (Cochain F G₁ p)) :
+    (dsimp% only [linearHomComplex_X]
+      ModuleCat.Hom.hom ((linearHomComplexPostcompHomotopy R F h).hom p q) z) =
+      (z.comp (Cochain.ofHomotopy h) hpq : ModuleCat.of R (Cochain F G₂ q)) := by
+  rw [linearHomComplexPostcompHomotopy, equivHomotopy_symm_hom _ p q hpq]
+  simp [postcompCochain]
+
+/-- The homotopy `TauCeti.linearHomComplexPostcompHomotopy` is natural in the source: it commutes
+with precomposition. -/
+@[reassoc]
+lemma linearHomComplexPrecomp_f_comp_linearHomComplexPostcompHomotopy_hom (φ : F₁ ⟶ F₂)
+    {ψ ψ' : G₁ ⟶ G₂} (h : Homotopy ψ ψ') (p q : ℤ) :
+    (linearHomComplexPrecomp R φ G₁).f p ≫ (linearHomComplexPostcompHomotopy R F₁ h).hom p q =
+      (linearHomComplexPostcompHomotopy R F₂ h).hom p q ≫ (linearHomComplexPrecomp R φ G₂).f q := by
+  by_cases hpq : p + -1 = q
+  · ext (z : ModuleCat.of R (Cochain F₂ G₁ p))
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [linearHomComplexPrecomp_f_apply, linearHomComplexPostcompHomotopy_hom_apply R F₁ h hpq,
+      linearHomComplexPostcompHomotopy_hom_apply R F₂ h hpq, linearHomComplexPrecomp_f_apply]
+    exact Cochain.comp_assoc _ _ _ (zero_add p) hpq (by omega)
+  · have hpq' : ¬ (ComplexShape.up ℤ).Rel q p := by simp; omega
+    rw [Homotopy.zero _ _ _ hpq', Homotopy.zero _ _ _ hpq', Limits.comp_zero, Limits.zero_comp]
+
 /-- A homotopy between `φ` and `φ'` induces a homotopy between precomposition by `φ` and
 precomposition by `φ'` on linear Hom complexes. -/
 def linearHomComplexPrecompHomotopy {φ φ' : F₁ ⟶ F₂} (h : Homotopy φ φ')

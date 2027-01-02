@@ -48,11 +48,7 @@ derivative for `G`, multiplied by the linear coefficient of `f`. -/
 theorem invariantDerivation_subst (f : FormalGroupHom F G) (g : PowerSeries R) :
     F.invariantDerivation (subst f.toPowerSeries g) =
       coeff 1 f.toPowerSeries • subst f.toPowerSeries (G.invariantDerivation g) := by
-  have hunit : IsUnit F.invariantDifferential :=
-    isUnit_iff_constantCoeff.mpr (by
-      rw [F.constantCoeff_invariantDifferential]
-      exact isUnit_one)
-  apply hunit.mul_left_cancel
+  apply F.isUnit_invariantDifferential.mul_left_cancel
   rw [F.invariantDifferential_mul_invariantDerivation]
   calc
     derivative (subst f.toPowerSeries g) = subst f.toPowerSeries (G.invariantDerivation g) *

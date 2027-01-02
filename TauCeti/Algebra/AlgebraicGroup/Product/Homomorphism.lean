@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Group.Prod
 
 /-!
 # Homomorphisms out of a product of affine groups
 
-A homomorphism out of a product `G₁ × G₂` of affine groups is determined by its restrictions to
-the two factors, whose images commute. In coordinates the restrictions are the composites with the
-counit projections `H₁ ⊗ H₂ → H₁` and `H₁ ⊗ H₂ → H₂`. If one restriction is trivial, the
-homomorphism factors through the projection to the other factor.
+A homomorphism out of a product `G₁ × G₂` of affine groups is determined by its restrictions to the
+two factors, whose images commute. Conversely, two homomorphisms `G₁ → G` and `G₂ → G` whose images
+commute are the restrictions of a homomorphism `G₁ × G₂ → G`. In coordinates the restrictions are
+the composites with the counit projections `H₁ ⊗ H₂ → H₁` and `H₁ ⊗ H₂ → H₂`. If one restriction is
+trivial, the homomorphism factors through the projection to the other factor.
 
 ## Main results
 
@@ -25,6 +28,9 @@ homomorphism factors through the projection to the other factor.
 * `TauCeti.AffineGroup.Product.includeRight_comp_projectRight_comp_eq` and
   `TauCeti.AffineGroup.Product.includeLeft_comp_projectLeft_comp_eq`: a homomorphism that is
   trivial on one factor factors through the projection to the other.
+* `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`:
+  two homomorphisms whose images commute are the restrictions of a unique homomorphism out of the
+  product.
 
 ## References
 
@@ -108,6 +114,67 @@ theorem includeLeft_comp_projectLeft_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂
   simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
 
 end Factorization
+
+section OfCommute
+
+variable {R H₁ H₂ Q : Type*} [CommSemiring R]
+variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
+variable [Semiring Q] [_root_.Bialgebra R Q]
+
+/-- A homomorphism to the right factor of a product, followed by the projection to the left factor,
+is trivial. -/
+private theorem toConv_projectLeft_comp_includeRight_comp (g : Q →ₐc[R] H₂) :
+    toConv ((projectLeft (R := R) (H₁ := H₁)).comp (includeRight.comp g)).toAlgHom = 1 := by
+  rw [← BialgHom.comp_assoc, projectLeft_comp_includeRight,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp, ← ofConv_toConv (BialgHom.comp _ _),
+    ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
+
+/-- A homomorphism to the left factor of a product, followed by the projection to the right factor,
+is trivial. -/
+private theorem toConv_projectRight_comp_includeLeft_comp (f : Q →ₐc[R] H₁) :
+    toConv ((projectRight (R := R) (H₂ := H₂)).comp (includeLeft.comp f)).toAlgHom = 1 := by
+  rw [← BialgHom.comp_assoc, projectRight_comp_includeLeft,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp, ← ofConv_toConv (BialgHom.comp _ _),
+    ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
+
+/-- **Two homomorphisms `f : G₁ → G` and `g : G₂ → G` with commuting images are the restrictions of
+a unique homomorphism `G₁ × G₂ → G`**, namely `(y₁, y₂) ↦ f y₁ * g y₂`. It is enough that the
+universal points of `G₁` and `G₂`, with values in the coordinate ring of the product, have commuting
+images. The converse is `TauCeti.AffineGroup.Product.commute_mapDomain_projectLeft_projectRight`. -/
+theorem existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq {f : Q →ₐc[R] H₁}
+    {g : Q →ₐc[R] H₂}
+    (h : Commute
+      (BialgHom.mapDomain f (toConv (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))
+      (BialgHom.mapDomain g (toConv (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))) :
+    ∃! φ : Q →ₐc[R] H₁ ⊗[R] H₂, projectLeft.comp φ = f ∧ projectRight.comp φ = g := by
+  rw [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom] at h
+  -- Move the commuting points to the two different copies of the product.
+  have hcomm := h.map (AlgHom.mapValue (H := Q) (Algebra.TensorProduct.lift
+    (Algebra.TensorProduct.includeRight.comp (Algebra.TensorProduct.includeLeft) :
+      H₁ →ₐ[R] (H₁ ⊗[R] H₂) ⊗[R] (H₁ ⊗[R] H₂))
+    (Algebra.TensorProduct.includeLeft.comp (Algebra.TensorProduct.includeRight) :
+      H₂ →ₐ[R] (H₁ ⊗[R] H₂) ⊗[R] (H₁ ⊗[R] H₂)) fun _ _ ↦ .all _ _))
+  obtain ⟨φ, hφ⟩ := BialgHom.exists_toConv_toAlgHom_eq_mul (A := H₁ ⊗[R] H₂)
+    (f := (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).comp f)
+    (g := (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)).comp g) (by
+      convert hcomm using 1 <;>
+      · ext x
+        simp [Algebra.TensorProduct.one_def])
+  have hl := congrArg (AlgHom.mapValue (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) hφ
+  have hr := congrArg (AlgHom.mapValue (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) hφ
+  simp only [map_mul, AlgHom.mapValue_apply, ← BialgHom.comp_toAlgHom] at hl hr
+  rw [toConv_projectLeft_comp_includeRight_comp, mul_one, ← BialgHom.comp_assoc,
+    projectLeft_comp_includeLeft, BialgHom.id_comp] at hl
+  rw [toConv_projectRight_comp_includeLeft_comp, one_mul, ← BialgHom.comp_assoc,
+    projectRight_comp_includeRight, BialgHom.id_comp] at hr
+  refine ⟨φ, ⟨BialgHom.coe_toAlgHom_injective (toConv_injective hl),
+    BialgHom.coe_toAlgHom_injective (toConv_injective hr)⟩, fun φ' hφ' ↦ ?_⟩
+  have h' := mapDomain_projectLeft_mul_projectRight φ' (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
+  rw [hφ'.1, hφ'.2] at h'
+  refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
+  simpa [BialgHom.mapDomain_apply, hφ] using h'.symm
+
+end OfCommute
 
 end AffineGroup.Product
 

@@ -14,10 +14,12 @@ import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 /-!
 # Density of finite-rank operators in the Schatten classes
 
-For `1 ≤ p ≤ ∞` and an operator `X` of finite extended Schatten gauge `‖X‖_p`, compressions
-`Q_i X P_i` converge to `X` in `‖·‖_p` whenever the `Q_i` and the adjoints `P_i†` are uniformly
-bounded and converge strongly to the identity
-(`TauCeti.tendsto_schattenGauge_sub_comp_comp`). In particular finite-rank orthogonal
+For `1 ≤ p ≤ ∞` and an operator `X` of finite extended Schatten gauge `‖X‖_p`, the products
+`A_i X B_i` converge to `A₀ X B₀` in `‖·‖_p` whenever the `A_i` and the `B_i` are uniformly
+bounded, `A_i → A₀` strongly and `B_i† → B₀†` strongly
+(`TauCeti.tendsto_schattenGauge_comp_comp_sub_comp_comp`). For `A₀` and `B₀` the identities,
+compressions `Q_i X P_i` converge to `X` (`TauCeti.tendsto_schattenGauge_sub_comp_comp`). In
+particular finite-rank orthogonal
 projections increasing strongly to the identities give finite-rank approximations
 (`TauCeti.tendsto_schattenGauge_sub_starProjection_comp_comp`), and the finite-rank operators
 are dense in every Schatten class (`TauCeti.exists_rank_le_schattenGauge_sub_lt`,
@@ -31,7 +33,7 @@ approximation numbers satisfy `aₙ(A_i X) ≤ min(‖A_i‖ aₙ(X), ‖A_i X�
 `Σ aₙ(A_i X)^p` are dominated by the summable `Σ (C aₙ(X))^p` with terms tending to `0`, and
 tend to `0` by dominated convergence (`TauCeti.tendsto_schattenGauge_comp_of_tendsto`); at
 `p = ∞` the gauge of the compact operator `A_i X` is its operator norm. Writing
-`X − Q X P = (1 − Q) X + Q X (1 − P)` and `X (1 − P) = ((1 − P†) X†)†` concludes.
+`A X B − A₀ X B₀ = (A − A₀) X B + A₀ X (B − B₀)` and `X (B − B₀) = ((B − B₀)† X†)†` concludes.
 
 ## Main results
 
@@ -40,6 +42,7 @@ tend to `0` by dominated convergence (`TauCeti.tendsto_schattenGauge_comp_of_ten
 * `TauCeti.tendsto_schattenGauge_comp_of_tendsto_apply`,
   `TauCeti.tendsto_schattenGauge_comp_right_of_tendsto_adjoint_apply`: the same for strongly null
   `A_i` on the left, and for `B_i` with strongly null adjoints on the right.
+* `TauCeti.tendsto_schattenGauge_comp_comp_sub_comp_comp`: `‖A_i X B_i − A₀ X B₀‖_p → 0`.
 * `TauCeti.tendsto_schattenGauge_sub_comp_comp`,
   `TauCeti.tendsto_schattenGauge_sub_starProjection_comp_comp`: `‖X − Q_i X P_i‖_p → 0`.
 * `TauCeti.exists_rank_le_schattenGauge_sub_lt`, `TauCeti.SchattenClass.dense_setOf_rank_le`:
@@ -124,6 +127,39 @@ theorem tendsto_schattenGauge_comp_right_of_tendsto_adjoint_apply {X : E →L[�
   refine this.congr fun i ↦ ?_
   rw [← adjoint_comp, schattenGauge_adjoint]
 
+/-- **Two-sided strong convergence gives gauge convergence.** Let `‖X‖_p < ∞`, and let `A_i`,
+`B_i` be uniformly bounded operators with `A_i → A₀` and `B_i† → B₀†` strongly. Then
+`‖A_i X B_i − A₀ X B₀‖_p → 0`. -/
+theorem tendsto_schattenGauge_comp_comp_sub_comp_comp {X : E →L[𝕜] F}
+    (hX : schattenGauge p X < ∞) {A : ι → F →L[𝕜] F'} {B : ι → E' →L[𝕜] E}
+    {A₀ : F →L[𝕜] F'} {B₀ : E' →L[𝕜] E} {C D : ℝ≥0} (hA : ∀ i, ‖A i‖₊ ≤ C)
+    (hB : ∀ i, ‖B i‖₊ ≤ D) (hAlim : ∀ y, Tendsto (fun i ↦ A i y) l (𝓝 (A₀ y)))
+    (hBlim : ∀ x, Tendsto (fun i ↦ adjoint (B i) x) l (𝓝 (adjoint B₀ x))) :
+    Tendsto (fun i ↦ schattenGauge p (A i ∘L X ∘L B i - A₀ ∘L X ∘L B₀)) l (𝓝 0) := by
+  -- the left remainder `(A_i − A₀) X`, with `‖A_i − A₀‖ ≤ ‖A_i‖ + ‖A₀‖`
+  have h₁ := tendsto_schattenGauge_comp_of_tendsto_apply p hX (A := fun i ↦ A i - A₀)
+    (fun i ↦ (nnNorm_sub_le _ _).trans (add_le_add_left (hA i) _)) fun y ↦ by
+      simpa using (hAlim y).sub_const (A₀ y)
+  -- the right remainder `X (B_i − B₀)`, with `‖B_i − B₀‖ ≤ ‖B_i‖ + ‖B₀‖`
+  have h₂ := tendsto_schattenGauge_comp_right_of_tendsto_adjoint_apply p hX
+    (B := fun i ↦ B i - B₀) (fun i ↦ (nnNorm_sub_le _ _).trans (add_le_add_left (hB i) _))
+    fun x ↦ by simpa [map_sub] using (hBlim x).sub_const (adjoint B₀ x)
+  have h₃ : Tendsto (fun i ↦ schattenGauge p ((A i - A₀) ∘L X) * D +
+      ‖A₀‖ₑ * schattenGauge p (X ∘L (B i - B₀))) l (𝓝 0) := by
+    simpa using (ENNReal.Tendsto.mul_const h₁ (Or.inr ENNReal.coe_ne_top)).add
+      (ENNReal.Tendsto.const_mul h₂ (Or.inr eNorm_ne_top))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₃ (fun _ ↦ bot_le)
+    fun i ↦ ?_
+  have hsplit : A i ∘L X ∘L B i - A₀ ∘L X ∘L B₀ =
+      ((A i - A₀) ∘L X) ∘L B i + A₀ ∘L (X ∘L (B i - B₀)) := by
+    simp only [sub_comp, comp_sub, comp_assoc]
+    abel
+  rw [hsplit]
+  refine (schattenGauge_add_le p _ _).trans (add_le_add ?_ (schattenGauge_comp_le_left p _ _))
+  refine (schattenGauge_comp_le_right p _ _).trans (mul_le_mul_right ?_ _)
+  rw [eNorm_eq_nnNorm]
+  exact_mod_cast hB i
+
 /-- **Approximation by compressions.** Let `‖X‖_p < ∞`, and let `P_i`, `Q_i` be uniformly
 bounded operators such that `Q_i → 1` and `P_i† → 1` strongly. Then `‖X − Q_i X P_i‖_p → 0`. -/
 theorem tendsto_schattenGauge_sub_comp_comp {X : E →L[𝕜] F} (hX : schattenGauge p X < ∞)
@@ -131,31 +167,11 @@ theorem tendsto_schattenGauge_sub_comp_comp {X : E →L[𝕜] F} (hX : schattenG
     (hQ : ∀ i, ‖Q i‖₊ ≤ D) (hPlim : ∀ x, Tendsto (fun i ↦ adjoint (P i) x) l (𝓝 x))
     (hQlim : ∀ y, Tendsto (fun i ↦ Q i y) l (𝓝 y)) :
     Tendsto (fun i ↦ schattenGauge p (X - Q i ∘L X ∘L P i)) l (𝓝 0) := by
-  -- the left remainder `(1 − Q_i) X`, with `‖1 − Q_i‖ ≤ ‖1‖ + ‖Q_i‖`
-  have h₁ := tendsto_schattenGauge_comp_of_tendsto_apply p hX
-    (A := fun i ↦ ContinuousLinearMap.id 𝕜 F - Q i)
-    (fun i ↦ (nnNorm_sub_le _ _).trans (add_le_add le_rfl (hQ i))) fun y ↦ by
-      simpa using (tendsto_const_nhds (x := y)).sub (hQlim y)
-  -- the right remainder `X (1 − P_i)`, with `‖1 − P_i‖ ≤ ‖1‖ + ‖P_i‖`
-  have h₂ := tendsto_schattenGauge_comp_right_of_tendsto_adjoint_apply p hX
-    (B := fun i ↦ ContinuousLinearMap.id 𝕜 E - P i)
-    (fun i ↦ (nnNorm_sub_le _ _).trans (add_le_add le_rfl (hP i))) fun x ↦ by
-      simpa [map_sub, adjoint_id] using (tendsto_const_nhds (x := x)).sub (hPlim x)
-  have h₃ : Tendsto (fun i ↦ schattenGauge p ((ContinuousLinearMap.id 𝕜 F - Q i) ∘L X) +
-      (D : ℝ≥0∞) * schattenGauge p (X ∘L (ContinuousLinearMap.id 𝕜 E - P i))) l (𝓝 0) := by
-    simpa using h₁.add (ENNReal.Tendsto.const_mul h₂ (Or.inr ENNReal.coe_ne_top))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₃ (fun _ ↦ bot_le)
-    fun i ↦ ?_
-  have hsplit : X - Q i ∘L X ∘L P i = (ContinuousLinearMap.id 𝕜 F - Q i) ∘L X +
-      Q i ∘L (X ∘L (ContinuousLinearMap.id 𝕜 E - P i)) := by
-    ext x
-    simp only [sub_apply, coe_comp, Function.comp_apply, coe_id', id_eq, add_apply, map_sub]
-    abel
-  rw [hsplit]
-  refine (schattenGauge_add_le p _ _).trans (add_le_add le_rfl ?_)
-  refine (schattenGauge_comp_le_left p _ _).trans (mul_le_mul_left ?_ _)
-  rw [eNorm_eq_nnNorm]
-  exact_mod_cast hQ i
+  have h := tendsto_schattenGauge_comp_comp_sub_comp_comp p hX (A₀ := ContinuousLinearMap.id 𝕜 F)
+    (B₀ := ContinuousLinearMap.id 𝕜 E) hQ hP hQlim (by simpa [adjoint_id] using hPlim)
+  refine h.congr fun i ↦ ?_
+  rw [id_comp, comp_id, ← neg_sub, ← schattenOperatorGauge_apply, OperatorGauge.map_neg,
+    schattenOperatorGauge_apply]
 
 /-- **Approximation by compressions to subspaces.** If `‖X‖_p < ∞` and the orthogonal
 projections onto the closed subspaces `U_i` of `E` and `V_i` of `F` converge strongly to the

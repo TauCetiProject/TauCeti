@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Topology.Order.OrderClosed
 
@@ -21,7 +22,8 @@ either because it is differentiable with zero derivative or because `fderiv` is 
 convention at a point of non-differentiability; the identity does not assert differentiability
 there, and the clamped function is in general not differentiable at those levels. Likewise, for any
 `w : E → ℝ` and `c : ℝ` (with no continuity hypothesis), `fderiv` of the lower clamp `max w c`
-equals `fderiv w` on `{w > c}` and zero elsewhere (`TauCeti.fderiv_max_const_eq_indicator`).
+equals `fderiv w` on `{w > c}` and zero elsewhere (`TauCeti.fderiv_max_const_eq_indicator`), and on
+a Hilbert space so does the gradient (`TauCeti.gradient_max_const_eq_indicator`).
 
 Clamped functions of this form are the standard test functions for integration by parts against
 the indicator of a superlevel set. The clamped function differs from `η` times the indicator of
@@ -121,5 +123,15 @@ theorem fderiv_max_const_eq_indicator (w : E → ℝ) (c : ℝ) (x : E) :
         filter_upwards [hm.continuousAt.eventually (lt_mem_nhds hmx)] with y hy
         exact max_eq_left (le_of_not_gt fun hyc ↦ hy.ne' (max_eq_right hyc.le))
       exact hm.congr_of_eventuallyEq hev.symm
+
+/-- The gradient of the lower-clamped function `max w c` equals `∇ w` on `{w > c}` and zero
+elsewhere, with no continuity or differentiability hypothesis on `w`. -/
+theorem gradient_max_const_eq_indicator {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] (w : H → ℝ) (c : ℝ) (x : H) :
+    gradient (fun y ↦ max (w y) c) x = (w ⁻¹' Ioi c).indicator (gradient w) x := by
+  rw [gradient, fderiv_max_const_eq_indicator]
+  by_cases hx : x ∈ w ⁻¹' Ioi c
+  · rw [indicator_of_mem hx, indicator_of_mem hx, gradient]
+  · rw [indicator_of_notMem hx, indicator_of_notMem hx, map_zero]
 
 end TauCeti

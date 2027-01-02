@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.Sobolev.Wkp.SmoothMultiplication
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -28,7 +30,9 @@ fail, at every order `k` and on every such `Ω`:
 * `W^{k,∞}(Ω)` is not separable (`TauCeti.Wkp.not_separableSpace_top`);
 * the elements of `W^{k,∞}(Ω)` with a representative of class `Cᵏ` on `Ω`, in particular those
   with a representative smooth on `Ω`, are not dense in it
-  (`TauCeti.Wkp.not_dense_contDiffOn_representatives_top`).
+  (`TauCeti.Wkp.not_dense_contDiffOn_representatives_top`). They form a closed subset
+  (`TauCeti.Wkp.isClosed_contDiffOn_representatives_top`), and every ball in `Ω` supports an element
+  of `W^{k,∞}(Ω)` outside it (`TauCeti.Wkp.exists_forall_contDiffOn_not_value_ae_eq_top`).
 
 At `k = 0` these are the statements for `L^∞(Ω)`. On a bounded interval, the case `k = 1` of the
 first is `TauCeti.W1p.not_separableSpace_Ioo_top`, and the second gives
@@ -54,9 +58,14 @@ operator `T : W^{k,∞}(Ω) → L^∞(B(x₀, r / 2))`.
   `s < ⟪e, x⟫ < t`, which meets `B(x₀, r / 2)` in a set of positive measure. So the uncountable
   family `v_t` is uniformly separated, and `W^{k,∞}(Ω)` is not separable.
 * If `w` has a representative `f` of class `Cᵏ` on `Ω`, then `T w` is represented by the continuous
-  function `x ↦ D^k f(x)(e, …, e)`. A continuous function cannot be uniformly within less than
-  `k! / 2` of `k!` times a jump across a hyperplane through `x₀`, so `w` stays at distance at least
-  `k! / (2 ‖T‖)` from the element `v_t` with `t = ⟪e, x₀⟫`.
+  function `x ↦ D^k f(x)(e, …, e)`. No continuous function is almost everywhere equal to `k!` times
+  a jump across a hyperplane through `x₀`, so `v_t` with `t = ⟪e, x₀⟫` has no such representative.
+
+The `W^{k,∞}(Ω)` norm of an element represented by a function of class `Cᵏ` bounds the derivatives
+of this function through order `k` at every point of `Ω`
+(`TauCeti.Wkp.norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn`). So a convergent
+sequence of such elements has representatives converging uniformly on `Ω` with their derivatives
+through order `k`, and the limit is again represented by a function of class `Cᵏ`.
 
 ## References
 
@@ -201,27 +210,21 @@ private theorem exists_value_truncPow_ball {e : E} (he : ‖e‖ = 1) (x₀ : E)
     push_cast
     ring
 
-/-- For a ball `B(x₀, r) ⊆ Ω` and every `t`, some `v ∈ W^{k,∞}(Ω)` has, on `B(x₀, r / 2)`, `k`-th
-weak derivative in the unit direction `e` equal to `k!` times the Heaviside function of
-`⟪e, x⟫ - t`. -/
-private theorem exists_iteratedLineDerivZeroL_restrictL_ae_eq {x₀ : E} {r : ℝ} (hr : 0 < r)
-    (hsub : ball x₀ r ⊆ Omega) (hB : (⟨ball x₀ (r / 2), isOpen_ball⟩ : Opens E) ≤ Omega) {e : E}
-    (he : ‖e‖ = 1) (k : ℕ) (t : ℝ) :
-    ∃ v : Wkp mu Omega ∞ k,
-      (iteratedLineDerivZeroL k (fun _ => e) (restrictL hB k v) : E → ℝ)
-        =ᵐ[mu.restrict (ball x₀ (r / 2))] fun x => (k ! : ℝ) * truncPow 0 (⟪e, x⟫ - t) := by
+/-- For a ball `B(x₀, r) ⊆ Ω` and a smooth bump `ζ` about `x₀` supported in a smaller ball, the
+product of `ζ` with `x ↦ (⟪e, x⟫ - t)₊ᵏ` lies in `W^{k,∞}(Ω)`. -/
+private theorem exists_value_bump_mul_truncPow {x₀ : E} {r : ℝ} (hsub : ball x₀ r ⊆ Omega) {e : E}
+    (he : ‖e‖ = 1) (k : ℕ) (t : ℝ) (ζ : ContDiffBump x₀) (hζ : ζ.rOut < r) :
+    ∃ v : Wkp mu Omega ∞ k, (value k v : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => ζ x * truncPow k (⟪e, x⟫ - t) := by
   obtain ⟨u, hu, -⟩ := exists_value_truncPow_ball (mu := mu) he x₀ r t k
-  obtain ⟨u', hu', hD'⟩ := exists_value_truncPow_ball (mu := mu) he x₀ (r / 2) t k
-  -- A smooth cutoff equal to one on `B(x₀, r / 2)` and supported in `B(x₀, 3r / 4)`.
-  let ζ : ContDiffBump x₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
   have hcomp : IsCompact (closure (ball x₀ r)) :=
     (isCompact_closedBall x₀ r).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall
+  -- Glue the product on `B(x₀, r)` with zero off the support of `ζ`.
   let B : Opens E := ⟨ball x₀ r, isOpen_ball⟩
-  let V : Opens E := ⟨(Omega : Set E) ∩ (closedBall x₀ (3 * r / 4))ᶜ,
+  let V : Opens E := ⟨(Omega : Set E) ∩ (closedBall x₀ ζ.rOut)ᶜ,
     Omega.isOpen.inter isClosed_closedBall.isOpen_compl⟩
   let w₁ : Wkp mu B ∞ k :=
     contDiffOnSMulL uniqueDiffOn_univ hcomp (subset_univ _) k ζ.contDiff.contDiffOn u
-  let F : E → ℝ := fun x => ζ x * truncPow k (⟪e, x⟫ - t)
   have hle : ∀ b : Bool, cond b B V ≤ Omega := by
     rintro (_ | _)
     · rw [Bool.cond_false, ← SetLike.coe_subset_coe, Opens.coe_mk]
@@ -232,51 +235,65 @@ private theorem exists_iteratedLineDerivZeroL_restrictL_ae_eq {x₀ : E} {r : �
     rw [Opens.mem_iSup]
     by_cases hxB : x ∈ ball x₀ r
     · exact ⟨true, hxB⟩
-    · refine ⟨false, hx, fun hxc => hxB ?_⟩
-      have := mem_closedBall.1 hxc
-      rw [mem_ball]
-      linarith
+    · exact ⟨false, hx, fun hxc => hxB (closedBall_subset_ball hζ hxc)⟩
   obtain ⟨v, hv, -, -⟩ := exists_glue hle hcov k
-    (fun b => match b with | true => w₁ | false => 0) (u := F) (by
+    (fun b => match b with | true => w₁ | false => 0)
+    (u := fun x => ζ x * truncPow k (⟪e, x⟫ - t)) (by
       rintro (_ | _)
       · filter_upwards [value_zero_ae (mu := mu) (Omega := V) (p := ∞) k,
           ae_restrict_mem V.isOpen.measurableSet] with x h₁ h₂
-        have hζ : ζ x = 0 := Function.notMem_support.1 fun hx => h₂.2 (by
-          rw [ζ.support_eq] at hx
-          exact ball_subset_closedBall hx)
-        rw [h₁, Pi.zero_apply]
-        simp only [F, hζ, zero_mul]
+        rw [h₁, Pi.zero_apply, ζ.zero_of_le_dist (not_le.1 h₂.2).le, zero_mul]
       · filter_upwards [value_contDiffOnSMulL_ae uniqueDiffOn_univ hcomp (subset_univ _) k
           ζ.contDiff.contDiffOn u, hu] with x h₁ h₂
         rw [h₁, h₂])
-  refine ⟨v, ?_⟩
-  have hres : restrictL hB k v = u' := by
-    refine restrictL_eq_of_value_ae_eq_restrict hB k hv (hu'.trans ?_)
-    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-    simp only [F, ζ.one_of_mem_closedBall (ball_subset_closedBall hx), one_mul]
-  rw [hres]
-  exact hD'
+  exact ⟨v, hv⟩
 
-/-- The setting shared by both theorems: a ball `B(x₀, ρ) ⊆ Ω`, a unit vector `e`, and the bounded
-operator `T : W^{k,∞}(Ω) → L^∞(B(x₀, ρ))` taking the `k`-th weak derivative in the direction `e` on
-the ball. For every `t`, some `v` has `T v` equal to `k!` times the Heaviside function of
-`⟪e, x⟫ - t`; and if `w` has a representative `f` of class `Cᵏ` on `Ω`, then `T w` is represented
-by `x ↦ D^k f(x)(e, …, e)`. -/
-private theorem exists_ball_clm_ae_eq [Nontrivial E] (hΩ : (Omega : Set E).Nonempty) (k : ℕ) :
-    ∃ (x₀ : E) (ρ : ℝ) (e : E) (T : Wkp mu Omega ∞ k →L[ℝ] Lp ℝ ∞ (mu.restrict (ball x₀ ρ))),
-      0 < ρ ∧ ball x₀ ρ ⊆ Omega ∧ ‖e‖ = 1 ∧
-      (∀ t : ℝ, ∃ v, (T v : E → ℝ) =ᵐ[mu.restrict (ball x₀ ρ)]
-        fun x => (k ! : ℝ) * truncPow 0 (⟪e, x⟫ - t)) ∧
+/-- For a ball `B(x₀, r) ⊆ Ω` and every `t`, some `v ∈ W^{k,∞}(Ω)` vanishing off `B(x₀, r)` has, on
+`B(x₀, r / 2)`, `k`-th weak derivative in the unit direction `e` equal to `k!` times the Heaviside
+function of `⟪e, x⟫ - t`. -/
+private theorem exists_iteratedLineDerivZeroL_restrictL_ae_eq {x₀ : E} {r : ℝ} (hr : 0 < r)
+    (hsub : ball x₀ r ⊆ Omega) (hB : (⟨ball x₀ (r / 2), isOpen_ball⟩ : Opens E) ≤ Omega) {e : E}
+    (he : ‖e‖ = 1) (k : ℕ) (t : ℝ) :
+    ∃ v : Wkp mu Omega ∞ k, (∀ᵐ x ∂mu.restrict Omega, x ∉ ball x₀ r → value k v x = 0) ∧
+      (iteratedLineDerivZeroL k (fun _ => e) (restrictL hB k v) : E → ℝ)
+        =ᵐ[mu.restrict (ball x₀ (r / 2))] fun x => (k ! : ℝ) * truncPow 0 (⟪e, x⟫ - t) := by
+  obtain ⟨u, hu, hD⟩ := exists_value_truncPow_ball (mu := mu) he x₀ (r / 2) t k
+  -- A smooth cutoff equal to one on `B(x₀, r / 2)` and supported in `B(x₀, 3r / 4)`.
+  let ζ : ContDiffBump x₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
+  have hζ : ζ.rOut < r := by
+    simp only [ζ]
+    linarith
+  obtain ⟨v, hv⟩ := exists_value_bump_mul_truncPow (mu := mu) hsub he k t ζ hζ
+  refine ⟨v, ?_, ?_⟩
+  · filter_upwards [hv] with x hx hxr
+    rw [hx, ζ.zero_of_le_dist (hζ.le.trans (not_lt.1 hxr)), zero_mul]
+  have hres : restrictL hB k v = u := by
+    refine restrictL_eq_of_value_ae_eq_restrict hB k hv (hu.trans ?_)
+    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
+    rw [ζ.one_of_mem_closedBall (ball_subset_closedBall hx), one_mul]
+  rw [hres]
+  exact hD
+
+/-- The setting shared by the theorems: for a ball `B(x₀, r) ⊆ Ω`, a unit vector `e` and the bounded
+operator `T : W^{k,∞}(Ω) → L^∞(B(x₀, r / 2))` taking the `k`-th weak derivative in the direction `e`
+on the smaller ball. For every `t`, some `v` vanishing off `B(x₀, r)` has `T v` equal to `k!` times
+the Heaviside function of `⟪e, x⟫ - t`; and if `w` has a representative `f` of class `Cᵏ` on `Ω`,
+then `T w` is represented by `x ↦ D^k f(x)(e, …, e)`. -/
+private theorem exists_clm_ae_eq [Nontrivial E] {x₀ : E} {r : ℝ} (hr : 0 < r)
+    (hsub : ball x₀ r ⊆ Omega) (k : ℕ) :
+    ∃ (e : E) (T : Wkp mu Omega ∞ k →L[ℝ] Lp ℝ ∞ (mu.restrict (ball x₀ (r / 2)))), ‖e‖ = 1 ∧
+      (∀ t : ℝ, ∃ v, (∀ᵐ x ∂mu.restrict Omega, x ∉ ball x₀ r → value k v x = 0) ∧
+        (T v : E → ℝ) =ᵐ[mu.restrict (ball x₀ (r / 2))]
+          fun x => (k ! : ℝ) * truncPow 0 (⟪e, x⟫ - t)) ∧
       ∀ (w : Wkp mu Omega ∞ k) {f : E → ℝ}, ContDiffOn ℝ k f Omega →
         (value k w : E → ℝ) =ᵐ[mu.restrict Omega] f →
-        (T w : E → ℝ) =ᵐ[mu.restrict (ball x₀ ρ)] fun x => iteratedFDeriv ℝ k f x fun _ => e := by
-  obtain ⟨x₀, hx₀⟩ := hΩ
-  obtain ⟨r, hr, hsub⟩ := isOpen_iff.1 Omega.isOpen x₀ hx₀
+        (T w : E → ℝ) =ᵐ[mu.restrict (ball x₀ (r / 2))]
+          fun x => iteratedFDeriv ℝ k f x fun _ => e := by
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
   have hB : (⟨ball x₀ (r / 2), isOpen_ball⟩ : Opens E) ≤ Omega :=
     (ball_subset_ball (half_le_self hr.le)).trans hsub
-  refine ⟨x₀, r / 2, e, (iteratedLineDerivZeroL k fun _ => e).comp (restrictL hB k), half_pos hr,
-    hB, he, exists_iteratedLineDerivZeroL_restrictL_ae_eq hr hsub hB he k, fun w f hf hwf => ?_⟩
+  refine ⟨e, (iteratedLineDerivZeroL k fun _ => e).comp (restrictL hB k), he,
+    exists_iteratedLineDerivZeroL_restrictL_ae_eq hr hsub hB he k, fun w f hf hwf => ?_⟩
   exact iteratedLineDerivZeroL_ae_eq_of_contDiffOn k _ _ (hf.mono hB)
     ((value_restrictL_ae hB k w).trans (ae_restrict_of_ae_restrict_of_subset hB hwf))
 
@@ -303,14 +320,15 @@ private theorem exists_mem_ball_inner_mem_Ioo_of_ae {x₀ y e : E} {ρ s t : ℝ
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- A function continuous at a point `x₀` of the hyperplane `⟪e, x⟫ = ⟪e, x₀⟫` is not, almost
-everywhere near `x₀`, within `β < a / 2` of `a` times the Heaviside function of `⟪e, x⟫ - ⟪e, x₀⟫`:
-it would have to be close to `a` on one side of the hyperplane and to `0` on the other. -/
-private theorem not_ae_abs_mul_truncPow_sub_le {e x₀ : E} (he : ‖e‖ = 1) {ρ a β : ℝ}
-    (hρ : 0 < ρ) {g : E → ℝ} (hg : ContinuousAt g x₀) (hβ : β < a / 2) :
-    ¬ ∀ᵐ x ∂mu.restrict (ball x₀ ρ), |a * truncPow 0 (⟪e, x⟫ - ⟪e, x₀⟫) - g x| ≤ β := by
+everywhere near `x₀`, a nonzero multiple `a` of the Heaviside function of `⟪e, x⟫ - ⟪e, x₀⟫`: its
+value at `x₀` would be `a`, the limit from one side of the hyperplane, and `0`, the limit from the
+other. -/
+private theorem not_mul_truncPow_ae_eq {e x₀ : E} (he : ‖e‖ = 1) {ρ a : ℝ} (hρ : 0 < ρ)
+    (ha : a ≠ 0) {g : E → ℝ} (hg : ContinuousAt g x₀) :
+    ¬ (fun x => a * truncPow 0 (⟪e, x⟫ - ⟪e, x₀⟫)) =ᵐ[mu.restrict (ball x₀ ρ)] g := by
   intro h
-  obtain ⟨η, hη, hgη⟩ := Metric.continuousAt_iff.1 hg ((a / 2 - β) / 2) (by linarith)
-  -- Test the bound at points of `B(x₀, min η ρ)` on both sides of the hyperplane.
+  obtain ⟨η, hη, hgη⟩ := Metric.continuousAt_iff.1 hg (|a| / 2) (by positivity)
+  -- Test the equality at points of `B(x₀, min η ρ)` on both sides of the hyperplane.
   have hη' : 0 < min η ρ := lt_min hη hρ
   have h' := ae_restrict_of_ae_restrict_of_subset (ball_subset_ball (min_le_right η ρ)) h
   have hhalf : |min η ρ / 2| < min η ρ := by
@@ -324,15 +342,59 @@ private theorem not_ae_abs_mul_truncPow_sub_le {e x₀ : E} (he : ‖e‖ = 1) {
   obtain ⟨ym, hym, ⟨-, hyms⟩, hymc⟩ := exists_mem_ball_inner_mem_Ioo_of_ae h' hm
     (s := ⟪e, x₀⟫ - min η ρ) (t := ⟪e, x₀⟫) (by rw [hmc]; constructor <;> linarith)
   simp only [truncPow_of_pos (sub_pos.2 hyps), pow_zero, mul_one] at hypc
-  simp only [truncPow_of_nonpos (sub_nonpos.2 hyms.le), mul_zero, zero_sub, abs_neg] at hymc
+  simp only [truncPow_of_nonpos (sub_nonpos.2 hyms.le), mul_zero] at hymc
   have hgp := hgη (mem_ball.1 (ball_subset_ball (min_le_left η ρ) hyp))
   have hgm := hgη (mem_ball.1 (ball_subset_ball (min_le_left η ρ) hym))
-  rw [Real.dist_eq] at hgp hgm
-  have := abs_sub_lt_iff.1 hgp
-  have := abs_sub_lt_iff.1 hgm
-  have := abs_le.1 hypc
-  have := abs_le.1 hymc
+  have := dist_triangle_right a 0 (g x₀)
+  rw [← hypc] at hgp
+  rw [← hymc] at hgm
+  rw [Real.dist_0_eq_abs] at this
   linarith
+
+/-! ### `Cᵏ` functions form a closed subset of `W^{k,∞}(Ω)` -/
+
+/-- **`Cᵏ` functions form a closed subset of `W^{k,∞}(Ω)`.** At the infinite exponent, a limit in
+`W^{k,∞}(Ω)` of elements represented by functions of class `Cᵏ` on `Ω` is represented by a function
+of class `Cᵏ` on `Ω`. For finite exponents these elements are dense instead
+(`TauCeti.Wkp.dense_contDiffOn_representatives`). -/
+theorem isClosed_contDiffOn_representatives_top (k : ℕ) :
+    IsClosed {u : Wkp mu Omega ∞ k | ∃ f : E → ℝ, ContDiffOn ℝ k f Omega ∧
+      (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f} := by
+  refine isClosed_of_closure_subset fun u hu => ?_
+  obtain ⟨v, hv, hvu⟩ := mem_closure_iff_seq_limit.1 hu
+  choose f hf hvf using hv
+  -- The derivatives of the `Cᵏ` representatives are uniformly Cauchy on `Ω`.
+  have hle (m n : ℕ) {i : ℕ} (hi : i ≤ k) {x : E} (hx : x ∈ Omega) :
+      dist (iteratedFDeriv ℝ i (f m) x) (iteratedFDeriv ℝ i (f n) x) ≤ dist (v m) (v n) := by
+    have hi' : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hi
+    have hsub : (value k (v m - v n) : E → ℝ) =ᵐ[mu.restrict Omega] fun y => f m y - f n y := by
+      rw [← valueL_apply, map_sub, valueL_apply, valueL_apply]
+      filter_upwards [Lp.coeFn_sub (value k (v m)) (value k (v n)), hvf m, hvf n] with y h h₁ h₂
+      rw [h, Pi.sub_apply, h₁, h₂]
+    have hx' := Omega.isOpen.mem_nhds hx
+    rw [dist_eq_norm, dist_eq_norm, ← fun_iteratedFDeriv_sub_apply
+      (((hf m).contDiffAt hx').of_le hi') (((hf n).contDiffAt hx').of_le hi')]
+    exact (norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn hi _
+      (((hf m).sub (hf n)).of_le hi') hsub hx).trans (seminorm_le_norm hi _)
+  obtain ⟨g, hg, hlim⟩ := Omega.isOpen.exists_contDiffOn_tendstoLocallyUniformlyOn_iteratedFDeriv
+    (l := atTop) hf fun i hi K _ hK => Metric.uniformCauchySeqOn_iff.2 fun ε hε => by
+      obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hvu.cauchySeq ε hε
+      exact ⟨N, fun m hm n hn x hx => (hle m n hi (hK hx)).trans_lt (hN m hm n hn)⟩
+  refine ⟨g, hg, ?_⟩
+  -- The representatives converge to `g` at every point of `Ω`, and to `u` almost everywhere.
+  have hae (m : ℕ) : ∀ᵐ x ∂mu.restrict Omega, dist (f m x) (value k u x) ≤ dist (v m) u := by
+    filter_upwards [(valueL k).ae_dist_le_opNorm_top (v m) u, hvf m] with x h h'
+    rw [valueL_apply, valueL_apply, h'] at h
+    exact h.trans (mul_le_of_le_one_left dist_nonneg
+      ((valueL k).opNorm_le_bound zero_le_one fun w => by
+        simpa only [valueL_apply, one_mul] using norm_value_le k w))
+  filter_upwards [ae_all_iff.2 hae, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
+  have hg0 : Tendsto (fun m => f m x) atTop (𝓝 (g x)) := by
+    simpa only [Function.comp_def, iteratedFDeriv_zero_apply] using
+      ((continuous_eval_const (0 : Fin 0 → E)).tendsto _).comp
+        ((hlim 0 k.zero_le).tendsto_at hxΩ)
+  exact tendsto_nhds_unique (tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) hx
+    (tendsto_iff_dist_tendsto_zero.1 hvu))) hg0
 
 /-! ### Nonseparability and failure of smooth density -/
 
@@ -344,14 +406,17 @@ dimension and at every order `k`, the Sobolev space `W^{k,∞}(Ω)` is not separ
 theorem not_separableSpace_top (hΩ : (Omega : Set E).Nonempty) (k : ℕ) :
     ¬ SeparableSpace (Wkp mu Omega ∞ k) := by
   intro hsep
-  obtain ⟨x₀, ρ, e, T, hρ, -, he, hv, -⟩ := exists_ball_clm_ae_eq (mu := mu) hΩ k
-  choose v hv using hv
+  obtain ⟨x₀, hx₀⟩ := hΩ
+  obtain ⟨r, hr, hsub⟩ := isOpen_iff.1 Omega.isOpen x₀ hx₀
+  obtain ⟨e, T, he, hv, -⟩ := exists_clm_ae_eq (mu := mu) hr hsub k
+  choose v _ hv using hv
   set c := ⟪e, x₀⟫
   set δ := (k ! : ℝ) / (‖T‖ + 1)
   have hδ : 0 < δ := div_pos (mod_cast k.factorial_pos) (by positivity)
   -- Two members with nearby parameters differ by `k!` on a slab through the ball.
-  have hfar {s t : ℝ} (hs : c - ρ < s) (hst : s < t) (ht : t < c + ρ) : δ ≤ dist (v s) (v t) := by
-    obtain ⟨hy, hyc⟩ := add_smul_mem_ball_and_inner_eq he x₀ (s := (s + t) / 2 - c) (ρ := ρ)
+  have hfar {s t : ℝ} (hs : c - r / 2 < s) (hst : s < t) (ht : t < c + r / 2) :
+      δ ≤ dist (v s) (v t) := by
+    obtain ⟨hy, hyc⟩ := add_smul_mem_ball_and_inner_eq he x₀ (s := (s + t) / 2 - c) (ρ := r / 2)
       (by rw [abs_lt]; constructor <;> linarith)
     obtain ⟨x, -, ⟨hxs, hxt⟩, hTs, hTt, hle⟩ := exists_mem_ball_inner_mem_Ioo_of_ae
       ((hv s).and ((hv t).and (T.ae_dist_le_opNorm_top (v s) (v t)))) hy (s := s) (t := t)
@@ -361,7 +426,7 @@ theorem not_separableSpace_top (hΩ : (Omega : Set E).Nonempty) (k : ℕ) :
     rw [div_le_iff₀ (by positivity)]
     nlinarith [dist_nonneg (x := v s) (y := v t)]
   -- So the open balls of radius `δ / 2` around the members are pairwise disjoint.
-  have hdisj : Pairwise fun a b : Ioo (c - ρ) (c + ρ) =>
+  have hdisj : Pairwise fun a b : Ioo (c - r / 2) (c + r / 2) =>
       Disjoint (ball (v a) (δ / 2)) (ball (v b) (δ / 2)) := by
     intro a b hab
     refine ball_disjoint_ball ?_
@@ -375,6 +440,25 @@ theorem not_separableSpace_top (hΩ : (Omega : Set E).Nonempty) (k : ℕ) :
   have := Cardinal.Real.Ioo_countable_iff.1 (countable_coe_iff.1 hcount)
   linarith
 
+/-- **Elements of `W^{k,∞}(Ω)` without a `Cᵏ` representative.** In positive dimension, for every
+ball `B(x₀, r) ⊆ Ω` some element of `W^{k,∞}(Ω)` vanishes off the ball and is represented by no
+function of class `Cᵏ` on `Ω`. -/
+theorem exists_forall_contDiffOn_not_value_ae_eq_top {x₀ : E} {r : ℝ} (hr : 0 < r)
+    (hsub : ball x₀ r ⊆ Omega) (k : ℕ) :
+    ∃ v : Wkp mu Omega ∞ k, (∀ᵐ x ∂mu.restrict Omega, x ∉ ball x₀ r → value k v x = 0) ∧
+      ∀ f : E → ℝ, ContDiffOn ℝ k f Omega → ¬ (value k v : E → ℝ) =ᵐ[mu.restrict Omega] f := by
+  obtain ⟨e, T, he, hv, hT⟩ := exists_clm_ae_eq (mu := mu) hr hsub k
+  obtain ⟨v, hv0, hv⟩ := hv ⟪e, x₀⟫
+  refine ⟨v, hv0, fun f hf hvf => ?_⟩
+  -- `T v` would be represented by the continuous function `x ↦ D^k f(x)(e, …, e)`, while it jumps
+  -- by `k!` across the hyperplane through `x₀`.
+  have hg : ContinuousAt (fun x => iteratedFDeriv ℝ k f x fun _ => e) x₀ :=
+    ((continuous_eval_const _).comp_continuousOn
+      (ContinuousOn.continuousOn_iteratedFDeriv hf Omega.isOpen le_rfl)).continuousAt
+      (Omega.isOpen.mem_nhds (hsub (mem_ball_self hr)))
+  exact not_mul_truncPow_ae_eq he (half_pos hr) (mod_cast k.factorial_ne_zero) hg
+    (hv.symm.trans (hT v hf hvf))
+
 /-- **Smooth functions are not dense in `W^{k,∞}(Ω)`.** On every nonempty open subset `Ω` of a
 space of positive dimension and at every order `k`, the elements of `W^{k,∞}(Ω)` represented by a
 function of class `Cᵏ` on `Ω` are not dense; in particular neither are those represented by a
@@ -384,28 +468,10 @@ theorem not_dense_contDiffOn_representatives_top (hΩ : (Omega : Set E).Nonempty
     ¬ Dense {u : Wkp mu Omega ∞ k | ∃ f : E → ℝ, ContDiffOn ℝ k f Omega ∧
       (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f} := by
   intro hd
-  obtain ⟨x₀, ρ, e, T, hρ, hBΩ, he, hv, hTw⟩ := exists_ball_clm_ae_eq (mu := mu) hΩ k
-  obtain ⟨v, hv⟩ := hv ⟪e, x₀⟫
-  have hk : (0 : ℝ) < k ! := mod_cast k.factorial_pos
-  set δ := (k ! : ℝ) / (2 * (‖T‖ + 1))
-  obtain ⟨w, hwv, f, hf, hwf⟩ := Metric.dense_iff.1 hd v δ (div_pos hk (by positivity))
-  -- `T w` is represented on the ball by the continuous function `x ↦ D^k f(x)(e, …, e)`.
-  have hg : ContinuousAt (fun x => iteratedFDeriv ℝ k f x fun _ => e) x₀ :=
-    ((continuous_eval_const _).comp_continuousOn
-      ((hf.continuousOn_iteratedFDerivWithin le_rfl Omega.isOpen.uniqueDiffOn).congr
-        (iteratedFDerivWithin_of_isOpen k Omega.isOpen).symm)).continuousAt
-      (Omega.isOpen.mem_nhds (hBΩ (mem_ball_self hρ)))
-  -- `T v` jumps by `k!` across the hyperplane through `x₀`, and `T w` stays within `‖T‖ δ` of it.
-  have hβ : ‖T‖ * dist v w < k ! / 2 := by
-    have hδ : 0 < δ := div_pos hk (by positivity)
-    have h₁ : (‖T‖ + 1) * δ = k ! / 2 := by
-      simp only [δ]
-      field_simp
-    have h₂ : ‖T‖ * dist v w ≤ ‖T‖ * δ :=
-      mul_le_mul_of_nonneg_left (by rw [dist_comm]; exact (mem_ball.1 hwv).le) (norm_nonneg T)
-    linarith
-  refine not_ae_abs_mul_truncPow_sub_le (mu := mu) he hρ hg hβ ?_
-  filter_upwards [hv, hTw w hf hwf, T.ae_dist_le_opNorm_top v w] with x h₁ h₂ h₃
-  rwa [h₁, h₂, Real.dist_eq] at h₃
+  obtain ⟨x₀, hx₀⟩ := hΩ
+  obtain ⟨r, hr, hsub⟩ := isOpen_iff.1 Omega.isOpen x₀ hx₀
+  obtain ⟨v, -, hv⟩ := exists_forall_contDiffOn_not_value_ae_eq_top (mu := mu) hr hsub k
+  obtain ⟨f, hf, hvf⟩ := (isClosed_contDiffOn_representatives_top k).closure_subset (hd v)
+  exact hv f hf hvf
 
 end TauCeti.Wkp

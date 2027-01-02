@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Order
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.FormalGroup.Point.Order
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
@@ -50,6 +51,10 @@ series, commuting with `FormalGroup.homDefect` (`FormalGroup.map_homDefect`):
 isomorphisms between `F` and `G` to ones between `F.map φ` and `G.map φ`, compatibly with
 identities, composition, inverses and strictness. Base change along the identity ring
 homomorphism does nothing, and successive base changes agree with base change along the composite.
+Conversely, a series whose base changes along a jointly injective family of ring homomorphisms are
+homomorphisms is a homomorphism (`TauCeti.FormalGroupHom.ofJointlyInjective`).
+A homomorphism whose series becomes `X` after base change forces the two laws to have the same
+base change (`TauCeti.FormalGroupHom.map_eq_map_of_map_sub_X_eq_zero`).
 `TauCeti.FormalGroupIso.ofEq` identifies equal endpoint laws by the identity coordinate.
 
 The bundles `TauCeti.FormalGroupHom`, `TauCeti.FormalGroupIso`, and
@@ -941,6 +946,16 @@ noncomputable def map (f : FormalGroupHom F G) (φ : R →+* S) :
 theorem map_toPowerSeries (f : FormalGroupHom F G) (φ : R →+* S) :
     (f.map φ).toPowerSeries = f.toPowerSeries.map φ := (rfl)
 
+/-- A homomorphism whose series becomes `X` after base change along `φ` forces the two laws to
+have the same base change along `φ`. For `φ = R → R ⧸ I`: a homomorphism congruent to `X`
+modulo `I` forces the laws to agree modulo `I`. -/
+theorem map_eq_map_of_map_sub_X_eq_zero (f : FormalGroupHom F G) {φ : R →+* S}
+    (hf : PowerSeries.map φ (f.toPowerSeries - PowerSeries.X) = 0) : F.map φ = G.map φ := by
+  rw [map_sub, PowerSeries.map_X, sub_eq_zero] at hf
+  have h := (f.map φ).homDefect_toPowerSeries
+  rw [map_toPowerSeries, hf, FormalGroup.homDefect_X, sub_eq_zero] at h
+  exact FormalGroup.ext h
+
 /-- Base change sends the identity homomorphism to the identity homomorphism. -/
 @[simp]
 theorem map_id (φ : R →+* S) : (id F).map φ = id (F.map φ) := by
@@ -968,6 +983,32 @@ needed. -/
 theorem map_map {T : Type*} [CommRing T] (f : FormalGroupHom F G) (φ : R →+* S) (ψ : S →+* T) :
     ((f.map φ).map ψ : FormalGroupHom (F.map (ψ.comp φ)) (G.map (ψ.comp φ))) =
       f.map (ψ.comp φ) := (rfl)
+
+/-- **Descent of formal group homomorphisms along a jointly injective family of maps**
+`f i : R →+* S' i`: a series `ρ` over `R` whose coefficient extension along every `f i` is a
+homomorphism `e i` between the base changes of `F` and `G` is a homomorphism from `F` to `G`. The
+base changes are given up to equality, as `F' i` and `G' i`, so that no transport is needed. -/
+noncomputable def ofJointlyInjective {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)]
+    (f : ∀ i, R →+* S' i) (hf : Function.Injective (RingHom.pi f))
+    {F' G' : ∀ i, FormalGroup (S' i)} (hF : ∀ i, F.map (f i) = F' i)
+    (hG : ∀ i, G.map (f i) = G' i) (ρ : PowerSeries R) (e : ∀ i, FormalGroupHom (F' i) (G' i))
+    (hρ : ∀ i, ρ.map (f i) = (e i).toPowerSeries) : FormalGroupHom F G :=
+  have h₀ : PowerSeries.constantCoeff ρ = 0 := hf <| funext fun i ↦ by
+    have hi := (e i).zero_constantCoeff
+    rw [← hρ, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply] at hi
+    simpa using hi
+  ofHomDefectEqZero h₀ <| MvPowerSeries.eq_of_forall_map_eq hf fun i ↦ by
+    rw [FormalGroup.map_homDefect h₀, map_zero, hρ, hF, hG, homDefect_toPowerSeries]
+
+/-- The series of the descended homomorphism is the given series. -/
+@[simp]
+theorem ofJointlyInjective_toPowerSeries {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)]
+    (f : ∀ i, R →+* S' i) (hf : Function.Injective (RingHom.pi f))
+    {F' G' : ∀ i, FormalGroup (S' i)} (hF : ∀ i, F.map (f i) = F' i)
+    (hG : ∀ i, G.map (f i) = G' i) (ρ : PowerSeries R) (e : ∀ i, FormalGroupHom (F' i) (G' i))
+    (hρ : ∀ i, ρ.map (f i) = (e i).toPowerSeries) :
+    (ofJointlyInjective f hf hF hG ρ e hρ).toPowerSeries = ρ := (rfl)
 
 end FormalGroupHom
 

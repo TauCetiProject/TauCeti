@@ -35,7 +35,9 @@ no involution and is not cyclic.
 
 Conversely a cyclic group has at most one involution, so the product of two of its elements of
 square one is trivial exactly when both or neither are trivial
-(`IsCyclic.mul_eq_one_iff_of_sq_eq_one`).
+(`IsCyclic.mul_eq_one_iff_of_sq_eq_one`), and a finite product of such elements is trivial exactly
+when an even number of the factors are nontrivial
+(`IsCyclic.prod_eq_one_iff_even_card_filter_ne_one`).
 
 ## References
 
@@ -124,6 +126,23 @@ theorem mul_eq_one_iff_of_sq_eq_one {G : Type*} [Group G] [IsCyclic G] {g h : G}
     ⟨1, g, h, Ne.symm hg1, Ne.symm hh1, hne, rfl⟩
   have := Finset.card_le_card hsub
   omega
+
+/-- In a cyclic group, a finite product of elements of square one is trivial exactly when an even
+number of the factors are nontrivial. -/
+theorem prod_eq_one_iff_even_card_filter_ne_one {G ι : Type*} [CommGroup G] [IsCyclic G]
+    [DecidableEq G] {s : Finset ι} {f : ι → G} (hf : ∀ i ∈ s, f i ^ 2 = 1) :
+    ∏ i ∈ s, f i = 1 ↔ Even (s.filter fun i ↦ f i ≠ 1).card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ j ∈ s, f j ^ 2 = 1 := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+    rw [Finset.prod_insert hi, mul_eq_one_iff_of_sq_eq_one (hf i (Finset.mem_insert_self i s))
+      (by rw [← Finset.prod_pow, Finset.prod_eq_one hs]), ih hs, Finset.filter_insert]
+    split_ifs with h
+    · rw [Finset.card_insert_of_notMem (by simp [hi]), Nat.even_add_one]
+      exact iff_of_eq (by simp [h])
+    · simp [not_not.mp h]
 
 end IsCyclic
 

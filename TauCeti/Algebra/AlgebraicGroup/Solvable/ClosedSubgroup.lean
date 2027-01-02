@@ -7,11 +7,18 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.Lie.Basic
@@ -28,7 +35,9 @@ and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two mee
 
 Let now `D` be a diagonalizable closed subgroup of `B`. A rational point of `B` that
 normalizes `D` centralizes it: every function on `D` extends to a class function on `B`, because `B`
-modulo its unipotent radical is commutative.
+modulo its unipotent radical is commutative. Applied over an algebraic closure, this shows that over
+any field a rational point of a smooth connected solvable closed subgroup `B` centralizes each
+closed subgroup of `B` of multiplicative type that it normalizes, in particular each torus.
 
 ## Main declarations
 
@@ -38,6 +47,9 @@ modulo its unipotent radical is commutative.
   `Lie N + Lie T = Lie B`.
 * `BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup`:
   `N_B(D) = Z_B(D)` on rational points.
+* `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_centralizerPoints_of_multiplicativeType`: over any
+  field, a rational point of a smooth connected solvable closed subgroup `B` normalizes a closed
+  subgroup of `B` of multiplicative type exactly when it centralizes it.
 
 ## References
 
@@ -167,3 +179,64 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPoints
     ((normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker πB hπB _).mp hw)
 
 end BialgHom
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+namespace HopfIdeal
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {B I : HopfIdeal k H}
+
+/-- The case of an algebraically closed field and a diagonalizable subgroup. -/
+private theorem mem_centralizerPoints_of_conjugate_eq_self_of_isAlgClosed [IsAlgClosed k]
+    (hB : IsBorelCandidate k H B) (hBI : B ≤ I)
+    (hI : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    {g : WithConv (H →ₐ[k] k)}
+    (hgB : g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k))
+    (hg : I.conjugate g = I) :
+    g ∈ I.centralizerPoints := by
+  rw [← DiagonalizableGroup.essImage_coordinateRingFunctor] at hI
+  obtain ⟨X, ⟨q⟩⟩ := hI
+  let e : CommHopfAlgCat.quotient H.obj I ≅ _ := ((ObjectProperty.ι _).mapIso q).symm
+  have hker := CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom e
+  rw [mem_centralizerPoints_iff_mem_quotientPointsSubgroup,
+    BialgHom.centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq hker]
+  rw [← hker] at hg hBI
+  exact BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup
+    (X := X) (CommHopfAlgCat.mkQuotient_comp_hom_surjective e) hB hBI hg hgB
+
+/-- **A rational point of a connected solvable subgroup that normalizes a subgroup of multiplicative
+type centralizes it.** Here `B` cuts out a smooth connected solvable closed subgroup of an affine
+group of finite type over an arbitrary field, for instance a Borel subgroup, and `I` cuts out a
+closed subgroup of multiplicative type contained in it, for instance a torus. For `B = ⊥` the
+ambient group itself is smooth, connected and solvable, and `g` is any of its rational points. -/
+theorem conjugate_eq_self_iff_mem_centralizerPoints_of_multiplicativeType
+    (hB : IsBorelCandidate k H B) (hBI : B ≤ I)
+    (hI : multiplicativeTypeCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    {g : WithConv (H →ₐ[k] k)}
+    (hgB : g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k)) :
+    I.conjugate g = I ↔ g ∈ I.centralizerPoints := by
+  refine ⟨fun hg ↦ ?_, conjugate_eq_self_of_mem_centralizerPoints⟩
+  let K := AlgebraicClosure k
+  have hgK : AlgHom.pointsBaseChange K g ∈ CommHopfAlgCat.quotientPointsSubgroup _
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B) (.of K K) := by
+    rw [AlgHom.pointsBaseChange_apply]
+    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem B _).mp
+      (CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup _ B (Algebra.ofId k K) hgB)
+  -- Centralizing the subgroup can be tested over the algebraic closure.
+  have h := mem_centralizerPoints_of_conjugate_eq_self_of_isAlgClosed (hB.baseChange (K := K))
+    (CommHopfAlgCat.baseChangeHopfIdeal_mono hBI)
+    ((DiagonalizableGroup.groupLikeSpannedProperty K).prop_of_iso
+      (FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq I _ rfl)
+      ((multiplicativeTypeCommHopfAlgProperty_iff _ _).mp hI))
+    hgK (by rw [← CommHopfAlgCat.baseChangeHopfIdeal_conjugate, hg])
+  rw [mem_centralizerPoints_iff] at h ⊢
+  intro x
+  have hx := h (1 ⊗ₜ x)
+  rw [HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, ← TensorProduct.tmul_sub] at hx
+  exact (CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff I _).mp hx
+
+end HopfIdeal
+
+end TauCeti

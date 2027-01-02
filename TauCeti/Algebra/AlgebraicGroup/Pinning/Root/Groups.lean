@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
@@ -124,15 +123,8 @@ theorem isSimpleRoot_root_iff (i : ι) : T.IsSimpleRoot B (P.root i) ↔ i ∈ b
       rw [Subsingleton.elim (D.rootVector j) 0]
       exact B.lieSubalgebra.zero_mem
     exact (not_isPos_of_root_eq_neg (hpos i) (P.root_reflectionPerm_self i) (hpos _)).elim
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
-  rw [isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, D.isPositiveRoot_root_iff, hB]
-  refine and_congr_right fun _ ↦ ⟨fun h j k hj hk ↦ h _ _ ?_ ?_, fun h β γ hβ hγ ↦ ?_⟩
-  · exact (D.isPositiveRoot_root_iff B j).mpr ((hB j).mpr hj)
-  · exact (D.isPositiveRoot_root_iff B k).mpr ((hB k).mpr hk)
-  · obtain ⟨j, rfl, hj⟩ := (D.isPositiveRoot_iff_exists_root B β).mp hβ
-    obtain ⟨k, rfl, hk⟩ := (D.isPositiveRoot_iff_exists_root B γ).mp hγ
-    exact h j k ((hB j).mp hj) ((hB k).mp hk)
+  exact isSimpleRoot_root_iff_mem_support (fun α ↦ by
+    simp only [D.isPositiveRoot_iff_exists_root, hB, and_comm]) i
 
 /-- **The simple roots relative to `B` are the members of the base `b`**, if the roots `α_i` with
 `X_i ∈ Lie B` are the positive roots of `b`. -/

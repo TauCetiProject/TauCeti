@@ -54,15 +54,15 @@ def isofibrations : MorphismProperty Cat.{v, u} :=
   fun _ _ f ↦ f.toFunctor.IsIsofibration
 
 /-- Membership in `equivalences` is precisely `Functor.IsEquivalence`. -/
-theorem mem_equivalences_iff {C D : Cat.{v, u}} (f : C ⟶ D) :
+@[simp] theorem mem_equivalences_iff {C D : Cat.{v, u}} (f : C ⟶ D) :
     equivalences f ↔ f.toFunctor.IsEquivalence := Iff.rfl
 
 /-- Membership in `injectiveOnObjects` is precisely injectivity of the object map. -/
-theorem mem_injectiveOnObjects_iff {C D : Cat.{v, u}} (f : C ⟶ D) :
+@[simp] theorem mem_injectiveOnObjects_iff {C D : Cat.{v, u}} (f : C ⟶ D) :
     injectiveOnObjects f ↔ Function.Injective f.toFunctor.obj := Iff.rfl
 
 /-- Membership in `isofibrations` is precisely `Functor.IsIsofibration`. -/
-theorem mem_isofibrations_iff {C D : Cat.{v, u}} (f : C ⟶ D) :
+@[simp] theorem mem_isofibrations_iff {C D : Cat.{v, u}} (f : C ⟶ D) :
     isofibrations f ↔ f.toFunctor.IsIsofibration := Iff.rfl
 
 /-- Equivalences of categories have the two-out-of-three property. -/

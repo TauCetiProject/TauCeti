@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Torsion-free covariant derivatives
@@ -21,7 +22,8 @@ supplies the torsion hypothesis for curvature identities such as the first Bianc
 `isTorsionFree_addOneForm` shows that adding a symmetric endomorphism-valued one-form to a
 torsion-free connection keeps it torsion-free, as used for the conformally changed Levi-Civita
 connection. Conversely, the difference of two torsion-free connections is symmetric
-(`IsTorsionFree.difference_apply_comm`).
+(`IsTorsionFree.difference_apply_comm`). On vector fields with constant coordinates in a chart, a
+torsion-free connection is symmetric at the centre of the chart (`IsTorsionFree.apply_extend_swap`).
 -/
 
 public section
@@ -100,6 +102,24 @@ theorem covariantDerivative_mlieBracket_apply_eq_sub_of_torsion_free
     (hZY.mdifferentiable (by simp) x), sub_apply]
 
 end TorsionFree
+
+section ConstantCoordinates
+
+variable [CompleteSpace E] [IsManifold I (minSmoothness 𝕜 2) M]
+
+/-- **Symmetry of a torsion-free connection on vector fields with constant coordinates.** Let `V`
+and `W` be the vector fields which extend the tangent vectors `v` and `w` at `x` with constant
+coordinates in the chart at `x`. Then `∇_v W = ∇_w V` at `x`, because `V` and `W` commute there. -/
+theorem IsTorsionFree.apply_extend_swap
+    {cov : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)} (ht : cov.IsTorsionFree)
+    {x : M} (v w : TangentSpace I x) :
+    cov (FiberBundle.extend E w) x v = cov (FiberBundle.extend E v) x w := by
+  have h := ht (FiberBundle.mdifferentiableAt_extend I E v)
+    (FiberBundle.mdifferentiableAt_extend I E w)
+  rwa [TauCeti.Manifold.mlieBracket_extend_extend_self, FiberBundle.extend_apply_self,
+    FiberBundle.extend_apply_self, sub_eq_zero] at h
+
+end ConstantCoordinates
 
 variable [CompleteSpace 𝕜] [CompleteSpace E] [FiniteDimensional 𝕜 E] [IsManifold I 2 M]
 

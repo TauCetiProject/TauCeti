@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.RingTheory.DeltaRing.QDeRham
 public import TauCeti.RingTheory.Prismatic.Orientation
 public import TauCeti.RingTheory.PowerSeries.DerivedComplete
 public import TauCeti.RingTheory.PowerSeries.QInteger
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DistinguishedQuotient
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.FieldTheory.Minpoly.Dvd
+import TauCeti.NumberTheory.Padics.PadicInt.PrimitiveRoots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
@@ -32,6 +37,12 @@ Eisenstein polynomial `Φ_p(t + 1)` over `ℤ`, so it is distinguished at `(p)`
 (`TauCeti.isDistinguishedAt_qInteger_one_add_X`) and
 `Polynomial.IsDistinguishedAt.isLeftRegular_algebraMap_quotient_span_coe` applies.
 
+Its reduction is `ℤ_p[ζ_p]`. Let `ζ` be a primitive `p`-th root of unity in a domain that is a
+`ℤ_[p]`-algebra; then `p ≠ 0` in this domain, so it contains `ℤ_[p]`. Since
+`[p]_{1 + t} = Φ_p(t + 1)` is Eisenstein at `(p)`, it is irreducible, so it divides
+every polynomial over `ℤ_[p]` vanishing at `ζ - 1`, and hence
+`ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]` by `q ↦ ζ` (`TauCeti.Prism.qDeRhamReductionEquiv`).
+
 For the same `δ`-structure, the ideal `(q - 1)` does not give a prism: `q - 1 = t` is not
 distinguished, its constant coefficient being `0` (`TauCeti.Prism.ideal_ne_span_X_qDeRham`).
 
@@ -39,6 +50,8 @@ distinguished, its constant coefficient being `0` (`TauCeti.Prism.ideal_ne_span_
 
 * `TauCeti.Prism.qDeRham`: the `q`-de Rham prism `(ℤ_[p]⟦q - 1⟧, ([p]_q))`.
 * `TauCeti.Prism.Orientation.qDeRham`: its orientation `[p]_q`.
+* `TauCeti.Prism.qDeRhamReductionEquiv`: the isomorphism `ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ_p]`,
+  `q ↦ ζ_p`.
 
 ## Main results
 
@@ -51,7 +64,7 @@ distinguished, its constant coefficient being `0` (`TauCeti.Prism.ideal_ne_span_
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  Example 2.20 (2) and Example 3.3.
+  Example 1.3, Example 2.20 (2) and Example 3.3.
 -/
 
 public section
@@ -116,6 +129,74 @@ theorem isTransversal_qDeRham : letI := DeltaRing.qDeRham p; (qDeRham p).IsTrans
 theorem isBounded_qDeRham : letI := DeltaRing.qDeRham p; (qDeRham p).IsBounded :=
   letI := DeltaRing.qDeRham p
   isTransversal_qDeRham.isBounded
+
+section Reduction
+
+variable {O : Type*} [CommRing O] [IsDomain O] [Algebra ℤ_[p] O] {ζ : O}
+  (hζ : IsPrimitiveRoot ζ p) (hadj : Algebra.adjoin ℤ_[p] {ζ} = ⊤)
+
+/-- **The reduction of the `q`-de Rham prism is `ℤ_p[ζ_p]`.** Let `O` be a domain generated as
+a `ℤ_[p]`-algebra by a primitive `p`-th root of unity `ζ`, for instance the ring of integers of
+`ℚ_p(ζ_p)`; such a domain contains `ℤ_[p]`. Then `ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ O` by `q ↦ ζ` (Bhatt
+and Scholze, Example 1.3). -/
+def qDeRhamReductionEquiv :
+    letI := DeltaRing.qDeRham p
+    (ℤ_[p]⟦X⟧ ⧸ (qDeRham p).ideal) ≃ₐ[ℤ_[p]] O :=
+  letI := DeltaRing.qDeRham p
+  have hE := isEisensteinAt_qInteger_one_add_X (p := p) PadicInt.prime_p
+  have hu : IsUnit (QCrys.qInteger (1 + Polynomial.X) p : Polynomial ℤ_[p]).leadingCoeff := by
+    rw [(isDistinguishedAt_qInteger_one_add_X p
+      (Ideal.mem_span_singleton_self (p : ℤ_[p]))).monic.leadingCoeff]
+    exact isUnit_one
+  have hirr : Irreducible (QCrys.qInteger (1 + Polynomial.X) p : Polynomial ℤ_[p]) := by
+    simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
+      Polynomial.irreducible_cyclotomic_prime_pow_comp_X_add_one p PadicInt.prime_p 1
+  have := hζ.faithfulSMul_padicInt hp.out.ne_zero dvd_rfl
+  (Ideal.quotientEquivAlgOfEq ℤ_[p] (by simp)).trans <|
+    hE.isWeaklyEisensteinAt.quotientSpanCoeAlgEquiv hu <|
+      hirr.isAdjoinRoot (hζ.aeval_sub_one_qInteger_one_add_X_eq_zero hp.out.one_lt)
+        ((Algebra.adjoin_sub_one_eq_adjoin ζ).trans hadj)
+
+/-- The isomorphism `ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]` evaluates polynomials in `t = q - 1` at
+`ζ - 1`. -/
+@[simp]
+theorem qDeRhamReductionEquiv_mk_coe (r : Polynomial ℤ_[p]) :
+    letI := DeltaRing.qDeRham p
+    qDeRhamReductionEquiv hζ hadj (Ideal.Quotient.mk (qDeRham p).ideal (r : ℤ_[p]⟦X⟧)) =
+      Polynomial.aeval (ζ - 1) r := by
+  have := hζ.faithfulSMul_padicInt hp.out.ne_zero dvd_rfl
+  rw [qDeRhamReductionEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    Polynomial.IsWeaklyEisensteinAt.quotientSpanCoeAlgEquiv_mk_coe, Irreducible.isAdjoinRoot_map]
+
+/-- The isomorphism `ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]` sends the class of `t = q - 1` to
+`ζ - 1`; so it sends the class of `q = 1 + t` to `ζ`. -/
+@[simp]
+theorem qDeRhamReductionEquiv_mk_X :
+    letI := DeltaRing.qDeRham p
+    qDeRhamReductionEquiv hζ hadj (Ideal.Quotient.mk (qDeRham p).ideal PowerSeries.X) = ζ - 1 := by
+  simpa using qDeRhamReductionEquiv_mk_coe hζ hadj Polynomial.X
+
+/-- The inverse isomorphism `ℤ_p[ζ] ≃ ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q)` sends `ζ` to the class of
+`q = 1 + t`. -/
+@[simp]
+theorem qDeRhamReductionEquiv_symm_self :
+    letI := DeltaRing.qDeRham p
+    (qDeRhamReductionEquiv hζ hadj).symm ζ =
+      Ideal.Quotient.mk (qDeRham p).ideal (1 + PowerSeries.X) := by
+  rw [AlgEquiv.symm_apply_eq, map_add, map_add, map_one, map_one, qDeRhamReductionEquiv_mk_X,
+    add_sub_cancel]
+
+/-- The isomorphism `ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]` is evaluation of power series in `t = q - 1`
+at `ζ - 1`: it is induced by every `ℤ_[p]`-algebra map `φ` that sends `t` to `ζ - 1`. -/
+theorem qDeRhamReductionEquiv_mk {φ : ℤ_[p]⟦X⟧ →ₐ[ℤ_[p]] O} (hφ : φ PowerSeries.X = ζ - 1)
+    (r : ℤ_[p]⟦X⟧) :
+    letI := DeltaRing.qDeRham p
+    qDeRhamReductionEquiv hζ hadj (Ideal.Quotient.mk (qDeRham p).ideal r) = φ r := by
+  have := hζ.faithfulSMul_padicInt hp.out.ne_zero dvd_rfl
+  rw [qDeRhamReductionEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk]
+  exact Polynomial.IsWeaklyEisensteinAt.quotientSpanCoeAlgEquiv_mk _ _ _ (by simpa using hφ) r
+
+end Reduction
 
 /-- **For the `q`-de Rham `δ`-structure, `(q - 1)` is not the ideal of a prism**: for the
 `δ`-structure `TauCeti.DeltaRing.qDeRham` (with `φ(q) = q ^ p`), `q - 1 = t` is not

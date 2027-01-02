@@ -253,17 +253,7 @@ theorem tensorMultiplicitySeries_congr {V V' X X' : FDRep k G} (e : V ≅ V') (f
   ext n
   rw [coeff_tensorMultiplicitySeries, coeff_tensorMultiplicitySeries, tensorPower_def,
     tensorPower_def]
-  have h (g : G) : (PiTensorProduct.congr fun _ : Fin n ↦ isoToLinearEquiv e).toLinearMap ∘ₗ
-      Representation.tensorPower V.ρ n g =
-        Representation.tensorPower V'.ρ n g ∘ₗ
-          (PiTensorProduct.congr fun _ ↦ isoToLinearEquiv e).toLinearMap := by
-    ext m
-    simp [Iso.conj_ρ e g, LinearEquiv.conj_apply]
-  let eₙ : FDRep.of (Representation.tensorPower V.ρ n) ≅
-      FDRep.of (Representation.tensorPower V'.ρ n) :=
-    (PiTensorProduct.congr fun _ ↦ isoToLinearEquiv e).toFDRepIso fun g ↦
-      LinearMap.congr_fun (h g)
-  rw [(Linear.homCongr k f eₙ).finrank_eq]
+  rw [(Linear.homCongr k f ((isoToEquiv e).tensorPower n).toFDRepIso).finrank_eq]
 
 /-- **Invariance under restriction.** Restricting `V` and `X` along a surjective monoid
 homomorphism `φ : H →* G`, for instance an isomorphism of groups, does not change the

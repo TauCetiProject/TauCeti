@@ -54,6 +54,8 @@ preserves both predicates.
 * `CochainComplex.SymmetricStructure.isStrict_iff_isPerfPair`: a structure is strict exactly when
   all its pairings are perfect, and `CochainComplex.SymmetricStructure.IsStrict.isPoincare`: a
   strict structure is Poincaré.
+* `CochainComplex.SymmetricStructure.IsStrict.isReflexive`: every term of a strict structure is
+  reflexive, hence finite-dimensional over a field.
 * `CochainComplex.SymmetricStructure.adjoint_comap`,
   `CochainComplex.SymmetricStructure.isStrict_comap_iff` and
   `CochainComplex.SymmetricStructure.isPoincare_comap_iff`: the adjoint of a pullback, and the
@@ -225,6 +227,13 @@ theorem isStrict_iff_isPerfPair :
   rw [flip_pairing]
   exact (MulAction.bijective (ε * (p * q).negOnePow)).comp (hS q p _)
 
+variable {S} in
+/-- Every term of a strict structure is a reflexive module, since it is in perfect pairing with
+another term. Over a field this makes every term finite-dimensional. -/
+theorem IsStrict.isReflexive (hS : S.IsStrict) (p : ℤ) : Module.IsReflexive R (C.X p) :=
+  have := S.isStrict_iff_isPerfPair.1 hS p (n - p) (by omega)
+  .of_isPerfPair (S.pairing p (n - p) _)
+
 section Comap
 
 variable {D : CochainComplex (ModuleCat.{u} R) ℤ} (φ : D ⟶ C)
@@ -267,6 +276,16 @@ theorem adjoint_comap :
     shiftFunctor_map_f']
   rw [linearDualXEquiv_linearHomComplexPrecomp_f_apply, linearDualXEquiv_adjoint_f_apply,
     linearDualXEquiv_adjoint_f_apply, comap_pairing]
+
+/-- A pairing-preserving chain isomorphism intertwines the adjoints via the
+transpose of its inverse. -/
+theorem adjoint_comp_of_comap_eq {T : SymmetricStructure D n ε} (e : C ≅ D)
+    (he : T.comap e.hom = S) :
+    S.adjoint ≫ (TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧' = e.hom ≫ T.adjoint := by
+  rw [← he, adjoint_comap]
+  simp only [Category.assoc, ← Functor.map_comp,
+    ← TauCeti.linearHomComplexPrecomp_comp, e.inv_hom_id, TauCeti.linearHomComplexPrecomp_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
 
 variable {φ} in
 /-- Pulling back along an isomorphism preserves and reflects strictness. -/

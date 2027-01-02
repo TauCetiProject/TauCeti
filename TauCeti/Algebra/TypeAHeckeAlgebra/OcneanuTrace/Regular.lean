@@ -18,6 +18,26 @@ Ocneanu trace at zero has trivial finite radicals, even on nonsemisimple fibres.
 When `q = q⁻¹`, its restriction to each symmetric group algebra is the coefficient of the
 identity. These restrictions describe the regular character of the union of the finite
 symmetric groups, with the generators sent to adjacent transpositions for either sign of `q`.
+
+That union is the group `S_∞` of finitely supported permutations of `ℕ`. For `q = q⁻¹` the map
+`T i ↦ (i i+1)` of `TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra` is an isomorphism from the whole
+infinite algebra to the group algebra of `S_∞`, and the coefficient of the identity pulls back to
+the Ocneanu trace with parameter `0`, the **regular trace**.
+Everything here holds over an arbitrary commutative ring.
+
+## Main declarations
+
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_zero_toInfinite`: the zero-parameter trace
+  restricts to the canonical trace on every finite stage.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.finiteRadical_ocneanuTrace_zero`: its finite radicals vanish.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv`: for
+  `q = q⁻¹` its restriction to a finite stage is the coefficient of the identity.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.coeff_one_finitaryGroupAlgebraEquiv`: the regular trace is the
+  Ocneanu trace with parameter `0`.
+
+## References
+
+* H. Wenzl, *Hecke algebras of type A and subfactors*, Invent. Math. 92 (1988), 349–383.
 -/
 
 public section
@@ -56,6 +76,19 @@ theorem ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv (hq : q = q⁻¹
       (groupAlgebraEquiv (permCoxeterSystem n) hq x).coeff 1 := by
   rw [ocneanuTrace_zero_toInfinite, canonicalTrace_apply,
     CoxeterSystem.basisTw_repr_eq_coeff_groupAlgebraEquiv _ hq]
+
+/-- **The regular trace.** The coefficient of the identity permutation in the image of `x` in the
+group algebra of the finitary symmetric group is the value at `x` of the Ocneanu trace with
+parameter `0`. -/
+@[simp]
+theorem coeff_one_finitaryGroupAlgebraEquiv (hq : q = q⁻¹) (x : InfiniteTypeAHeckeAlgebra R q) :
+    (finitaryGroupAlgebraEquiv hq x).coeff 1 = ocneanuTrace R q 0 x := by
+  obtain ⟨n, hn⟩ := exists_mem_stage x
+  obtain ⟨y, rfl⟩ := (AlgHom.mem_range _).1 (range_toInfinite.ge hn)
+  rw [finitaryGroupAlgebraEquiv_toInfinite, ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv,
+    MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.coeff_mapDomain,
+    ← map_one (Equiv.Perm.finitaryViaEmbeddingHom (Fin.valEmbedding (n := n))),
+    Finsupp.mapDomain_apply_of_injective (Equiv.Perm.finitaryViaEmbeddingHom_injective _)]
 
 end InfiniteTypeAHeckeAlgebra
 

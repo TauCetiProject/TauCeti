@@ -12,6 +12,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 -- Private: `LinearMap.SeparatingLeft.isClosedEmbedding` and the finite-dimensional duality
 -- `Subspace.dualCoannihilator_dualAnnihilator_eq` are used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Order.Field.Pi
+import TauCeti.Analysis.Convex.Polyhedron.Irredundant
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -59,6 +61,10 @@ therefore not pointed, while the chamber of the semisimple part is.
   restricted forms.
 * `TauCeti.mem_closedChamber_of_forall_eq_zero`, `TauCeti.self_mem_closedChamber`: basic
   memberships.
+* `TauCeti.exists_pos_add_smul_mem_closedChamber`: a point of the closed chamber moves into the
+  chamber in every direction on the right side of the walls through it.
+* `TauCeti.exists_forall_apply_ne_zero_and_mem_closedChamber`: if some point lies on no wall, every
+  point lies in the closed chamber of such a point.
 * `TauCeti.lineal_closedChamber`: if no form vanishes at `X`, the lineality space of the closed
   chamber of `X` is the common kernel of the forms.
 * `TauCeti.salient_closedChamber_iff`, `TauCeti.salient_closedChamber_iff_span_eq_top`: the
@@ -97,6 +103,41 @@ theorem mem_closedChamber_of_forall_eq_zero {α : ι → Dual ℝ V} {X p : V} (
 /-- `X` lies in its own closed chamber. -/
 theorem self_mem_closedChamber (α : ι → Dual ℝ V) (X : V) : X ∈ closedChamber α X :=
   mem_closedChamber.mpr fun i ↦ mul_self_nonneg (α i X)
+
+/-- **Moving into the closed chamber.** For a finite family of forms, a point `p` of the closed
+chamber of `X` stays in it for a small positive time in every direction `v` lying on the side of `X`
+of the walls through `p`. -/
+theorem exists_pos_add_smul_mem_closedChamber [Finite ι] {α : ι → Dual ℝ V} {X p v : V}
+    (hp : p ∈ closedChamber α X) (hv : ∀ i, α i p = 0 → 0 ≤ α i v * α i X) :
+    ∃ t : ℝ, 0 < t ∧ p + t • v ∈ closedChamber α X := by
+  -- The closed chamber is the polyhedron of the forms `α_i(X) α_i`.
+  have hmem (q : V) : q ∈ polyhedron (fun i ↦ α i X • α i) 0 ↔ q ∈ closedChamber α X := by
+    simp [mul_comm]
+  simp only [← hmem] at hp ⊢
+  refine (exists_pos_add_smul_mem_polyhedron_iff hp).2 fun i hi ↦ ?_
+  rw [mem_activeSet, LinearMap.smul_apply, smul_eq_mul, Pi.zero_apply, mul_eq_zero] at hi
+  rw [LinearMap.smul_apply, smul_eq_mul, mul_comm]
+  rcases hi with hX | hp0
+  · rw [hX, mul_zero]
+  · exact hv i hp0
+
+/-- If finitely many forms do not vanish at some point `X`, every point `p` lies in the closed
+chamber of a point at which no form vanishes, namely of `p + t • X` for small `t > 0`. -/
+theorem exists_forall_apply_ne_zero_and_mem_closedChamber [Finite ι] {α : ι → Dual ℝ V} {X : V}
+    (hX : ∀ i, α i X ≠ 0) (p : V) : ∃ Y, (∀ i, α i Y ≠ 0) ∧ p ∈ closedChamber α Y := by
+  obtain ⟨t, ht0, ht⟩ := exists_pos_forall_pos_add_mul (fun i ↦ α i p * α i p)
+    fun i ↦ α i p * α i X
+  have hpos (i : ι) (hi : α i p ≠ 0) : 0 < α i p * α i (p + t • X) := by
+    rw [map_add, map_smul, smul_eq_mul, mul_add, mul_left_comm]
+    exact ht i (.inl (mul_self_pos.2 hi))
+  refine ⟨p + t • X, fun i ↦ ?_, mem_closedChamber.2 fun i ↦ ?_⟩
+  · by_cases hi : α i p = 0
+    · rw [map_add, map_smul, smul_eq_mul, hi, zero_add]
+      exact mul_ne_zero ht0.ne' (hX i)
+    · exact right_ne_zero_of_mul (hpos i hi).ne'
+  · by_cases hi : α i p = 0
+    · rw [hi, zero_mul]
+    · exact (hpos i hi).le
 
 /-- The closed chamber of `X` is closed for any topology on `V` in which the forms are
 continuous. -/

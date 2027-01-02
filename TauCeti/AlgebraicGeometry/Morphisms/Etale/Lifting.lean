@@ -23,6 +23,8 @@ unique in general.
 
 * `TauCeti.AlgebraicGeometry.exists_etale_isPullback_SpecMap_of_surjective`: affine étale schemes
   lift along `Spec B ⟶ Spec A` for a surjective ring map `A → B`.
+* `AlgebraicGeometry.Scheme.Hom.exists_etale_isPullback_SpecMap_morphismRestrict`: affine étale
+  schemes lift along the restriction of a closed immersion to an affine open of the target.
 -/
 
 public section
@@ -50,3 +52,23 @@ theorem exists_etale_isPullback_SpecMap_of_surjective {A B : Type u} [CommRing A
   exact ⟨_, _, g, inferInstance, etale_specAlgebraMap (R := A) (A := C), hg⟩
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- **Affine étale schemes lift along closed immersions, over affine opens.** For a closed immersion
+`i : Z ⟶ X` and an affine open `U` of `X`, every affine étale scheme over `Spec Γ(Z, i⁻¹ U)` is the
+base change of an étale scheme over `Spec Γ(X, U)`. -/
+theorem exists_etale_isPullback_SpecMap_morphismRestrict {X Z : Scheme.{u}} (i : Z ⟶ X)
+    [IsClosedImmersion i] {U : X.Opens} (hU : IsAffineOpen U) {V : Scheme.{u}} [IsAffine V]
+    (v : V ⟶ Spec Γ(i ⁻¹ᵁ U, ⊤)) [Etale v] :
+    ∃ (W : Scheme.{u}) (w : W ⟶ Spec Γ(U, ⊤)) (g : V ⟶ W),
+      Etale w ∧ IsPullback g v w (Spec.map (i ∣_ U).appTop) := by
+  have : IsAffine U := hU
+  have : IsClosedImmersion (i ∣_ U) :=
+    IsZariskiLocalAtTarget.restrict (P := @IsClosedImmersion) inferInstance U
+  obtain ⟨W, w, g, _, hw, hg⟩ :=
+    TauCeti.AlgebraicGeometry.exists_etale_isPullback_SpecMap_of_surjective
+      (i ∣_ U).appTop.hom ((i ∣_ U).app_surjective ⊤ (isAffineOpen_top U)) v
+  exact ⟨W, w, g, hw, hg⟩
+
+end AlgebraicGeometry.Scheme.Hom

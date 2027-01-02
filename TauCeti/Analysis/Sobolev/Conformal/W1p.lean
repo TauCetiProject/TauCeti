@@ -100,7 +100,9 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
   `W^{1,p}` implies uniform convergence of the continuous representatives, also when they are added
   to maps, not in the space, whose differences converge in the `W^{1,p}` norm
-  (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`). If the
+  (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`), and the
+  elements near `0` have representatives of small supremum norm
+  (`TauCeti.ConformalSobolev.eventually_norm_continuousValue_lt`). If the
   value of an element agrees almost everywhere with a map continuous on `U`, for instance when the
   element is the class of the orthonormal jet of that map, the representative is that map at every
   point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`), and if it is the class
@@ -1022,6 +1024,12 @@ value of an element (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). For 
 `0`, by the convention of `LinearMap.extendOfNorm`; the results here do not cover `p = ∞`. -/
 def continuousValue (hρ : HasBoundedGeometry U ρ) : W1p V U ρ p →L[ℝ] (ℝ × ℝ →ᵇ V) :=
   testSectionToBCF.extendOfNorm (toW1p p hρ.isWeight)
+
+/-- Elements of `W^{1,p}_0(U, V)` near `0` have small continuous representatives: for every `ε > 0`,
+the supremum norm of `TauCeti.ConformalSobolev.continuousValue` is less than `ε` near `0`. -/
+theorem eventually_norm_continuousValue_lt (hρ : HasBoundedGeometry U ρ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x : W1p V U ρ p in 𝓝 0, ‖continuousValue p hρ x‖ < ε :=
+  ((continuousValue (V := V) p hρ).continuous.norm.tendsto' 0 0 (by simp)).eventually_lt_const hε
 
 /-- **The Sobolev embedding is bounded uniformly in the geometry.** For `2 < p < ∞`, `c > 0` and
 `C`, there is a bound `E` on the norm of the Sobolev embedding `W^{1,p}_0(U, V) → C⁰_b`

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # The divergence of a `C¹` matrix field
@@ -81,9 +82,8 @@ theorem _root_.MeasureTheory.MemLp.exists_contDiff_sum_fderiv_eLpNorm_sub_le {α
       ∀ s, ∃ G : E → E →L[ℝ] F, ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ H' s =ᵐ[ρ] G ∧
         g s =ᵐ[ρ] fun x ↦ ∑ i, fderiv ℝ G x (v i) (v i) := by
   obtain ⟨sf, hsf, -⟩ := hH.exists_simpleFunc_eLpNorm_sub_lt hp (ENNReal.half_pos hδ).ne'
-  obtain ⟨η, hη, hηδ⟩ := ENNReal.exists_nnreal_pos_mul_lt
-    (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
-      (measure_ne_top μ Set.univ) : μ Set.univ ^ p.toReal⁻¹ ≠ ⊤) (ENNReal.half_pos hδ).ne'
+  obtain ⟨η, hη, hηδ⟩ := exists_pos_forall_eLpNorm_lt_of_ae_eNorm_le
+    (E := Lp (E →L[ℝ] F) q ρ) μ p (ENNReal.half_pos hδ).ne'
   -- Approximate every value of `sf` uniformly by a smooth compactly supported field.
   have happrox (c : Lp (E →L[ℝ] F) q ρ) : ∃ G : E → E →L[ℝ] F,
       ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ eLpNorm (⇑c - G) q ρ ≤ ENNReal.ofReal η := by
@@ -101,16 +101,14 @@ theorem _root_.MeasureTheory.MemLp.exists_contDiff_sum_fderiv_eLpNorm_sub_le {α
       by simpa [gₛ] using (hdm _).coeFn_toLp⟩⟩
   -- The error is that of `sf` plus the uniform error `η` of the smooth values.
   have hbound : eLpNorm (⇑sf - ⇑H'ₛ) p μ ≤ δ / 2 := by
-    refine (eLpNorm_le_of_ae_bound (C := η)
-      (sf.aestronglyMeasurable.sub H'ₛ.aestronglyMeasurable) (.of_forall fun s ↦ ?_)).trans ?_
-    · rw [Pi.sub_apply, ← dist_eq_norm, Lp.dist_def]
-      refine ENNReal.toReal_le_of_le_ofReal η.coe_nonneg ?_
-      rw [eLpNorm_congr_ae ((MemLp.coeFn_toLp (hGm (sf s))).mono fun x hx ↦ by
-        simp only [Pi.sub_apply, H'ₛ, SimpleFunc.map_apply]
-        exact congrArg (sf s x - ·) hx)]
-      exact hGη _
-    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
-      exact hηδ.le
+    refine (hηδ _ (sf.aestronglyMeasurable.sub H'ₛ.aestronglyMeasurable)
+      (.of_forall fun s ↦ eNorm_le_coe.2 ?_)).le
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Pi.sub_apply, ← dist_eq_norm, Lp.dist_def]
+    refine ENNReal.toReal_le_of_le_ofReal η.coe_nonneg ?_
+    rw [eLpNorm_congr_ae ((MemLp.coeFn_toLp (hGm (sf s))).mono fun x hx ↦ by
+      simp only [Pi.sub_apply, H'ₛ, SimpleFunc.map_apply]
+      exact congrArg (sf s x - ·) hx)]
+    exact hGη _
   calc eLpNorm (H - ⇑H'ₛ) p μ = eLpNorm ((H - ⇑sf) + (⇑sf - ⇑H'ₛ)) p μ := by
         rw [sub_add_sub_cancel]
     _ ≤ eLpNorm (H - ⇑sf) p μ + eLpNorm (⇑sf - ⇑H'ₛ) p μ := eLpNorm_add_le hp₁

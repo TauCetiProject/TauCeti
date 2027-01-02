@@ -57,8 +57,12 @@ value, and the stabilizer `G_c` acting freely and properly on the level.
 * A map `g : N → M` into a level has tangent images in the kernels of `dμ`
   (`TauCeti.SmoothTwoForm.IsMomentMap.differential_mfderiv_eq_zero`).
 * For a smooth map `g : N → M` whose tangent images are the kernels of `dμ`, such as the inclusion
-  of a regular level, the kernel of the pulled-back form `g^* σ` at `p` is the preimage under
-  `dg_p` of `𝔤_c · g(p)` (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback`). This is
+  of a regular level, into a finite-dimensional `M` with `σ` nondegenerate at `g(p)`, the kernel of
+  the pulled-back form `g^* σ` at `p` is the preimage under `dg_p` of the orbit directions
+  `𝔤 · g(p)`, for any moment map
+  (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback_eq_comap_orbitTangent`). If moreover
+  the cocycle vanishes at `g(p)`, it is the preimage of `𝔤_c · g(p)`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback`). This is
   the kernel condition for `g^* σ` to descend along the quotient by the stabilizer.
 
 ## References
@@ -290,6 +294,22 @@ theorem differential_mfderiv_eq_zero {g : N → M} {c : Module.Dual ℝ 𝔤}
   exact range_mfderiv_le_ker_mfderiv_of_eventually_eq (f := fun y ↦ μ y Z) (g := g) (y := c Z)
     (.of_forall fun q ↦ by simp [hgc q]) ⟨v, rfl⟩
 
+/-- **The kernel of the form pulled back to a level, as orbit directions.** Let `g : N → M` be a
+smooth map whose tangent image at `p` is the kernel of `dμ` at `g p`. Where the form is
+nondegenerate at `g p`, the kernel of `g^* σ` at `p` consists of the tangent vectors that `dg_p`
+sends into the orbit directions `𝔤 · g p`. No equivariance of the moment map is needed. -/
+theorem ker_bilinFormAt_mpullback_eq_comap_orbitTangent [FiniteDimensional ℝ E] {g : N → M}
+    (hg : ContMDiff J I ∞ g) {p : N} (hσx : (σ.bilinFormAt (g p)).Nondegenerate)
+    (hrange : LinearMap.range (mfderiv J I g p).toLinearMap =
+      LinearMap.ker (h.differential (g p))) :
+    LinearMap.ker ((SmoothForm.mpullback g hg σ).bilinFormAt p) =
+      (a.orbitTangent (g p)).comap (mfderiv J I g p).toLinearMap := by
+  rw [← h.orthogonal_ker_differential hσx, ← hrange]
+  exact SymplecticForm.ker_eq_comap_orthogonal_range
+    ⟨σ.bilinFormAt (g p), SmoothForm.isAlt_bilinFormAt σ (g p), hσx⟩ fun v w ↦ by
+      simp only [ContinuousLinearMap.coe_coe, SmoothForm.bilinFormAt_apply,
+        SmoothForm.eval₂_mpullback]
+
 /-- **The kernel of the form pulled back to a level.** Let `g : N → M` be a smooth map whose
 tangent image at `p` is the kernel of `dμ` at `g p`, such as the inclusion of a regular level of
 `μ`. Where the form is nondegenerate at `g p` and the cocycle of the moment map vanishes there,
@@ -302,15 +322,9 @@ theorem ker_bilinFormAt_mpullback [FiniteDimensional ℝ E] {g : N → M} (hg : 
     LinearMap.ker ((SmoothForm.mpullback g hg σ).bilinFormAt p) =
       ((lieAnnihilator ℝ 𝔤 (μ (g p))).toSubmodule.map (a.eval (g p))).comap
         (mfderiv J I g p).toLinearMap := by
-  rw [← h.ker_differential_inf_orthogonal hσx hc, ← hrange]
-  ext v
-  simp only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.mem_inf, LinearMap.mem_range,
-    exists_apply_eq_apply, true_and, LinearMap.BilinForm.mem_orthogonal_iff, forall_exists_index,
-    forall_apply_eq_imp_iff, ContinuousLinearMap.coe_coe, LinearMap.ext_iff,
-    SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, LinearMap.zero_apply]
-  refine forall_congr' fun w ↦ ?_
-  rw [← SmoothForm.bilinFormAt_apply, ← SmoothForm.bilinFormAt_apply,
-    (SmoothForm.isAlt_bilinFormAt σ (g p)).eq_iff]
+  rw [h.ker_bilinFormAt_mpullback_eq_comap_orbitTangent hg hσx hrange,
+    ← h.orbitTangent_inf_ker_differential hc, ← hrange, Submodule.comap_inf,
+    LinearMap.range_le_iff_comap.1 le_rfl, inf_top_eq]
 
 end IsMomentMap
 

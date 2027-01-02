@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Representation
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Continuous
@@ -50,7 +51,7 @@ In the namespace `WeierstrassCurve`:
 * absolute irreducibility of `E[p]*` over an abelian extension:
 `isAbsolutelyIrreducible_dual_torsionGaloisRepresentation_comp_restrictScalarsHom`;
 * decomposed genericity of `E[p]*` over a finite abelian extension:
-`isDecomposedGeneric_unitsMap_toMatrixAlgEquiv_dual_torsionGaloisRepresentation_restrictScalarsHom`.
+`isDecomposedGeneric_matrixHom_dual_torsionGaloisRepresentation_comp_restrictScalarsHom`.
 
 ## References
 
@@ -101,7 +102,7 @@ a Galois extension of `K`, possibly infinite. If the image of the Galois action 
 dual of that action on `Gal(Ω/F)`, read as matrices in any basis `b` of the dual of `W[p]`, is
 decomposed generic. -/
 theorem
-  isDecomposedGeneric_unitsMap_toMatrixAlgEquiv_dual_torsionGaloisRepresentation_restrictScalarsHom
+  isDecomposedGeneric_matrixHom_dual_torsionGaloisRepresentation_comp_restrictScalarsHom
     [NumberField K] [NumberField F] [IsGalois K Ω] [IsGalois ℚ K]
     (W : WeierstrassCurve K) [W.IsElliptic] (hp : 3 < p) (hpK : 2 * finrank ℚ K < p)
     (hW : (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p)
@@ -109,14 +110,20 @@ theorem
       (W.torsionGaloisRepresentation Ω p).asGroupHom.range)
     (b : Basis (Fin 2) (ZMod p)
       (Dual (ZMod p) (AddSubgroup.torsionBy (W⁄Ω).toAffine.Point (p : ℤ)))) :
-    ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-      ((W.torsionGaloisRepresentation Ω p).dual.asGroupHom.comp
-        (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K)))).IsDecomposedGeneric := by
+    (((W.torsionGaloisRepresentation Ω p).dual.matrixHom b).comp
+      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).IsDecomposedGeneric := by
   have : Finite (AddSubgroup.torsionBy (W⁄Ω).toAffine.Point (p : ℤ)) :=
     (W⁄Ω).toAffine.finite_torsionBy (Int.natCast_ne_zero.2 (NeZero.ne p))
   have hker : (W.torsionGaloisRepresentation Ω p).ker ≤
       (W.torsionGaloisRepresentation Ω p).dual.asGroupHom.ker := fun σ hσ ↦
     Units.ext (Representation.ker_le_ker_dual _ hσ)
+  have hmat : ((W.torsionGaloisRepresentation Ω p).dual.matrixHom b).comp
+      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K)) =
+      (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
+        ((W.torsionGaloisRepresentation Ω p).dual.asGroupHom.comp
+          (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))) :=
+    MonoidHom.ext fun _ ↦ Representation.matrixHom_apply _ b _
+  rw [hmat]
   refine
     MonoidHom.isDecomposedGeneric_unitsMap_toMatrixAlgEquiv_comp_of_range_toGeneralLinearGroup_le b
       (Subgroup.isOpen_mono hker (W.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p)))

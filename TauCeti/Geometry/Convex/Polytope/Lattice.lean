@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.Convex.Hull
 public import TauCeti.Geometry.Convex.Polytope.Defs
 import Mathlib.Data.Int.Interval
@@ -14,6 +15,7 @@ import Mathlib.Data.Pi.Interval
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import TauCeti.Algebra.Module.Lattice.Subspace
 import TauCeti.Analysis.Convex.Hull
+import TauCeti.Geometry.Convex.Polytope.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -37,6 +39,8 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
 * `Submodule.IsLatticePolytope.image`: an affine map that sends `L` into a lattice `M` sends
   lattice polytopes for `L` to lattice polytopes for `M`.
 * `Submodule.IsLatticePolytope.isConvexPolytope`: a real lattice polytope is a convex polytope.
+* `Submodule.isLatticePolytope_iff_extremePoints_subset`: the real lattice polytopes are the convex
+  polytopes whose vertices are lattice points.
 * `Submodule.IsLatticePolytope.natCast_smul`: the dilates of a lattice polytope by natural numbers
   are lattice polytopes.
 * `Submodule.IsLatticePolytope.isFullLattice_comap_vectorSpan`: for `[L.IsLattice 𝕜]`, the vectors
@@ -74,6 +78,20 @@ def IsLatticePolytope (L : Submodule ℤ E) (P : Set E) : Prop :=
 /-- The characterization of lattice polytopes as convex hulls of finite sets of lattice points. -/
 theorem isLatticePolytope_iff : L.IsLatticePolytope 𝕜 P ↔
     ∃ S : Finset E, (S : Set E) ⊆ L ∧ convexHull 𝕜 (S : Set E) = P := Iff.rfl
+
+/-- The empty set is a lattice polytope. -/
+@[simp]
+theorem isLatticePolytope_empty : L.IsLatticePolytope 𝕜 (∅ : Set E) :=
+  isLatticePolytope_iff.2 ⟨∅, by simp⟩
+
+/-- A point is a lattice polytope exactly when it is a lattice point. -/
+@[simp]
+theorem isLatticePolytope_singleton_iff {x : E} : L.IsLatticePolytope 𝕜 {x} ↔ x ∈ L := by
+  refine ⟨fun h => ?_, fun hx => isLatticePolytope_iff.2 ⟨{x}, by simpa using hx, by simp⟩⟩
+  obtain ⟨S, hSL, hS⟩ := isLatticePolytope_iff.1 h
+  have hne : (S : Set E).Nonempty := convexHull_nonempty_iff.1 (hS ▸ Set.singleton_nonempty x)
+  rw [hne.subset_singleton_iff.1 (hS ▸ subset_convexHull 𝕜 _)] at hSL
+  exact Set.singleton_subset_iff.1 hSL
 
 namespace IsLatticePolytope
 
@@ -233,3 +251,10 @@ theorem Submodule.IsLatticePolytope.isConvexPolytope {E : Type*} [AddCommGroup E
     P.IsConvexPolytope := by
   obtain ⟨S, -, rfl⟩ := Submodule.isLatticePolytope_iff.mp hP
   exact S.finite_toSet.isConvexPolytope_convexHull
+
+/-- A set is a lattice polytope exactly when it is a convex polytope whose vertices are lattice
+points. -/
+theorem Submodule.isLatticePolytope_iff_extremePoints_subset {E : Type*} [AddCommGroup E]
+    [Module ℝ E] {L : Submodule ℤ E} {P : Set E} :
+    L.IsLatticePolytope ℝ P ↔ P.IsConvexPolytope ∧ P.extremePoints ℝ ⊆ L :=
+  Submodule.isLatticePolytope_iff.trans Set.exists_finset_subset_convexHull_eq_iff

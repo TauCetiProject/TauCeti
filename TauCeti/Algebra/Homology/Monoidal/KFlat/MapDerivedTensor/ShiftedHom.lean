@@ -31,6 +31,8 @@ This map is not the functoriality of the cohomology objects of `M`, which are gi
   when `F` is (`CategoryTheory.Functor.mapShiftedHomUnit_smul`), natural in `M`
   (`CategoryTheory.Functor.mapShiftedHomUnit_comp`), and compatible with composition of shifted
   morphisms (`CategoryTheory.Functor.mapShiftedHomUnit_shiftedHomComp`).
+* `CategoryTheory.Functor.mapShiftedHomSingle_unit`: pullback along `F` preserves the unit class,
+  for any models of the two units.
 -/
 
 public section
@@ -112,5 +114,21 @@ lemma mapShiftedHomUnit_shiftedHomComp (x : ShiftedHom ((singleFunctor C 0).obj 
     (y : ShiftedHom M M' j) (h : j + i = n) :
     F.mapShiftedHomUnit (x.comp y h) = (F.mapShiftedHomUnit x).comp (y.map Fᴰ) h :=
   F.mapShiftedHomSingle_naturality (LaxMonoidal.ε F) x y h
+
+/-- **Pullback preserves the unit class.** Let `u : 𝟙 ≅ U` and `v : 𝟙 ≅ V`, and let `κ : V ⟶ F U`
+correspond to the unit comparison of `F`. Then the pullback `F^*` along `F` and `κ` sends the class
+`1` of degree `0` given by `U ≅ 𝟙` to the class `1` given by `V ≅ 𝟙 ≅ F 𝟙`. -/
+theorem mapShiftedHomSingle_unit {U : C} {V : D} (u : 𝟙_ C ≅ U) (v : 𝟙_ D ≅ V) (κ : V ⟶ F.obj U)
+    (hκ : v.hom ≫ κ = LaxMonoidal.ε F ≫ F.map u.hom) :
+    F.mapShiftedHomSingle κ _ 0 (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor C 0).map u.inv)) =
+      ShiftedHom.mk₀ (0 : ℤ) rfl
+        ((singleFunctor D 0).map v.inv ≫ F.mapDerivedUnitIso.hom) := by
+  have hκ' : κ ≫ F.map u.inv = v.inv ≫ LaxMonoidal.ε F := by
+    rw [Iso.eq_inv_comp, reassoc_of% hκ, ← F.map_comp, Iso.hom_inv_id, F.map_id, Category.comp_id]
+  have h := (F.mapDerivedCategorySingleFunctor 0).inv.naturality u.inv
+  dsimp at h
+  rw [mapShiftedHomSingle_apply, ShiftedHom.map_mk₀, mapDerivedUnitIso_hom,
+    ← Functor.map_comp_assoc, ← hκ', Functor.map_comp, Category.assoc, h]
+  simp [ShiftedHom.mk₀]
 
 end CategoryTheory.Functor

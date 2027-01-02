@@ -35,6 +35,8 @@ number of pointed rooted classes from the number of pairs of a labelled map and 
   `TauCeti.CombinatorialMap.PointedRootedClass.transportEquiv`: the equivalences on rooted and
   pointed rooted classes induced by a bijection of the dart types.
 * `TauCeti.CombinatorialMap.RootedClass.rootFaceDegree`: the degree of the face of the root.
+* `TauCeti.CombinatorialMap.RootedClass.equivSubtype`: passing to a stronger map property is
+  equivalent to taking the corresponding subtype of rooted classes.
 * `TauCeti.CombinatorialMap.PointedRootedClass.forget`: forget the marked vertex.
 * `TauCeti.CombinatorialMap.RootedClass.prodStabilizerEquiv`: for a property of connected maps
   invariant under the relabellings fixing the root, a labelled map is a rooted class with a
@@ -175,6 +177,43 @@ def lift {β : Sort*} (f : {M // P M} → β)
 theorem lift_mk {β : Sort*} (f : {M // P M} → β)
     (hf : ∀ (M M' : {M // P M}) (τ : Perm D), τ r = r → τ • M.val = M'.val → f M = f M')
     (M : {M // P M}) : lift f hf (mk r M) = f M := (rfl)
+
+/-- If `Q` implies `P` and is characterized on representatives by a predicate `S` on rooted
+classes with property `P`, the rooted classes with property `Q` are equivalent to the subtype
+of those classes satisfying `S`. -/
+def equivSubtype {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M)) :
+    RootedClass Q r ≃ Subtype S :=
+  let e : {M : {M // P M} // Q M.val} ≃ {M // Q M} :=
+    Equiv.subtypeSubtypeEquivSubtype (fun h ↦ hQP h)
+  let s := (rootedSetoid P r).comap (Subtype.val : {M : {M // P M} // Q M.val} → _)
+  let e₁ : RootedClass Q r ≃ Quotient s :=
+    Quotient.congr e.symm fun _ _ ↦ by
+      simp only [s, Setoid.comap_rel, rootedSetoid_iff]
+      -- The subtype equivalence retains the underlying maps of the two representatives.
+      rfl
+  e₁.trans (Equiv.subtypeQuotientEquivQuotientSubtype _ S hS (fun _ _ ↦ Iff.rfl)).symm
+
+/-- The equivalence on a representative retains the same rooted map and records its property in
+the subtype. -/
+@[simp]
+theorem equivSubtype_mk {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M))
+    (M : {M // Q M}) :
+    (equivSubtype hQP hS (mk r M)).val = mk r ⟨M.val, hQP M.property⟩ := by
+  simp only [equivSubtype, mk_def]
+  -- The quotient maps and the subtype equivalence compute on representatives.
+  rfl
+
+/-- The inverse equivalence sends the class of a map that satisfies `S` to the class of the same
+map, with its property `Q`. -/
+@[simp]
+theorem equivSubtype_symm_mk {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M))
+    (M : {M // P M}) (h : S (mk r M)) :
+    (equivSubtype hQP hS).symm ⟨mk r M, h⟩ = mk r ⟨M.val, (hS M).2 h⟩ := by
+  refine (Equiv.symm_apply_eq _).2 (Subtype.ext ?_)
+  rw [equivSubtype_mk]
 
 /-- The degree of the root face of a rooted class, that is, of the face of the root. -/
 noncomputable def rootFaceDegree : RootedClass P r → ℕ :=
