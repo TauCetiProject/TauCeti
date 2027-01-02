@@ -20,7 +20,9 @@ For two distinct points `v` and `w` of the projective plane `ℙ F (Fin 3 → F)
 (`Projectivization.cross_orthogonal_left`, `Projectivization.cross_orthogonal_right`). This file
 proves that it is the only such point (`Projectivization.eq_cross_of_orthogonal`): a point
 orthogonal to two distinct points is their cross product. Dually, two distinct lines of the plane
-meet in exactly one point, spanned by the cross product of their defining linear forms.
+meet in exactly one point, spanned by the cross product of their defining linear forms. In
+coordinates, `cross [u] [v] = [w]` if `u × v` is a nonzero multiple of `w`
+(`Projectivization.cross_mk_eq_mk`).
 
 For points `a ≠ b` and `c ≠ d` such that the four points are not collinear, the lines `cross a b`
 and `cross c d` are distinct, and their meet is the point of the vector
@@ -53,6 +55,13 @@ theorem eq_cross_of_orthogonal {u v w : ℙ F (Fin 3 → F)} (hvw : v ≠ w) (hv
   -- The vector triple product `u × (v × w) = (u ⬝ w) v - (v ⬝ u) w` vanishes.
   rw [cross_mk_of_ne hv' hw' hvw, mk_eq_mk_iff_crossProduct_eq_zero,
     cross_cross_eq_smul_sub_smul', hw, dotProduct_comm, hv, zero_smul, zero_smul, sub_zero]
+
+/-- The cross product of the points `[u]` and `[v]` is `[w]` if `u × v` is a nonzero multiple of
+`w`. -/
+theorem cross_mk_eq_mk {u v w : Fin 3 → F} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0) {r : F}
+    (hr : r ≠ 0) (h : u ⨯₃ v = r • w) : cross (mk F u hu) (mk F v hv) = mk F w hw := by
+  rw [cross_mk_of_cross_ne_zero hu hv (h ▸ smul_ne_zero hr hw), mk_eq_mk_iff']
+  exact ⟨r, h.symm⟩
 
 omit [DecidableEq F] in
 /-- If `a ≠ b`, `c ≠ d` and the four points `a, b, c, d` are not collinear, then the lines
