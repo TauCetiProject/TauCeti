@@ -28,12 +28,21 @@ multiplication, this sum is the spline `∑ j, c j * bSpline t k j x`.
   the upper bound in de Boor's stability theorem.
 * `TauCeti.IsClamped.eLpNorm_sum_mul_bSpline_one` gives equality for clamped knots and
   nonnegative real coefficients at `p = 1`.
+* `Monotone.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le` turns local bounds
+  `‖c j‖ₑ ≤ C h_j^(-1/p) ‖F‖_{Lᵖ[t j, t (j+k+1)]}` on the coefficients into the bound
+  `C ‖F‖_{Lᵖ[t 0, t (n+k)]}` on their weighted seminorm, each point lying in at most `k + 1`
+  of the half-open knot spans `[t j, t (j+k+1))`.
 * `Monotone.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` bounds the weighted coefficient seminorm
-  by `(2k+3) 9^k` times the `Lᵖ` seminorm of the sum on `[t 0, t (n+k)]`, the union of the
-  supports, for `1 ≤ p ≤ ∞`. It sums the `p`-th powers of the local coefficient bound
-  `Monotone.eNorm_coeff_le_eLpNorm`, each point lying in at most `k + 1` supports.
-* `TauCeti.IsClamped.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` is the same bound on `[t k, t n]`
-  for clamped knots, the lower bound in de Boor's stability theorem.
+  by `(2k+3) 9^k` times the `Lᵖ` seminorm of the sum on `[t 0, t (n+k)]`, which contains the
+  supports, for `1 ≤ p ≤ ∞`: the previous bound for the local coefficient bound
+  `Monotone.eNorm_coeff_le_eLpNorm`.
+* `Monotone.eLpNorm_sum_bSpline_smul_le_mul_eLpNorm`: if the coefficients satisfy such local
+  bounds by a function `F`, then the sum has `Lᵖ` seminorm on `[t k, t n]` at most `C` times that
+  of `F` on `[t 0, t (n+k)]`, for `1 ≤ p ≤ ∞`. `Monotone.eLpNorm_sum_mul_bSpline_le_mul_eLpNorm`
+  is the case of real splines `∑_{j<n} a j N_j`, which bounds quasi-interpolants.
+* `TauCeti.IsClamped.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` is the bound of
+  `Monotone.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` on `[t k, t n]` for clamped knots, the lower
+  bound in de Boor's stability theorem.
 * `TauCeti.bSpline_stability` states both bounds for real coefficients and clamped knots, with a
   constant depending only on the degree.
 
@@ -166,74 +175,96 @@ end Monotone
 
 namespace Monotone
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable {ε ε' : Type*} [TopologicalSpace ε] [ContinuousENorm ε] [TopologicalSpace ε']
+  [ContinuousENorm ε']
 
-/-- The `p`-th power of the coefficient bound `Monotone.eNorm_coeff_le_eLpNorm`, weighted by the
-mass of the index, for `1 ≤ p ≤ ∞`. The support length cancels against the mass. For `p = ∞`
-both sides are the mass, since `p.toReal = 0`. -/
-private theorem rpow_eNorm_coeff_mul_coeffMeasure_le (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (c : Fin n → E) (j : Fin n) :
-    ‖c j‖ₑ ^ p.toReal * coeffMeasure t k n {j} ≤
-      ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal / (k + 1) *
-        ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖∑ i : Fin n, bSpline t k i x • c i‖ₑ ^ p.toReal := by
+/-- The `p`-th power of a local bound `‖a‖ₑ ≤ C h^(-1/p) ‖F‖_p`, with `h = t (j+k+1) - t j` and
+the `Lᵖ` seminorm on `[t j, t (j+k+1)]`, weighted by the mass of the index `j`, for
+every `p`. The knot span cancels against the mass. For `p = 0` and `p = ∞` both sides are the
+mass, since `p.toReal = 0`. -/
+private theorem rpow_eNorm_mul_coeffMeasure_le (k : ℕ) {p : ℝ≥0∞} {C : ℝ≥0∞}
+    (j : Fin n) {a : ε} {F : ℝ → ε'}
+    (hF : AEStronglyMeasurable F (volume.restrict (Icc (t j) (t (j + k + 1)))))
+    (hb : t j < t (j + k + 1) → ‖a‖ₑ ≤
+      C * ENNReal.ofReal (t (j + k + 1) - t j) ^ (-(p.toReal)⁻¹) *
+        eLpNorm F p (volume.restrict (Icc (t j) (t (j + k + 1))))) :
+    ‖a‖ₑ ^ p.toReal * coeffMeasure t k n {j} ≤
+      C ^ p.toReal / (k + 1) * ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖F x‖ₑ ^ p.toReal := by
   rw [coeffMeasure_singleton, ENNReal.ofReal_div_of_pos (by positivity),
     ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
-  rcases eq_or_ne p ∞ with rfl | hp'
-  · simp only [ENNReal.toReal_top, ENNReal.rpow_zero, one_mul, setLIntegral_one, Real.volume_Ico]
+  rcases (ENNReal.toReal_nonneg (a := p)).eq_or_lt with hq | hq
+  · simp only [← hq, ENNReal.rpow_zero, one_mul, setLIntegral_one, Real.volume_Ico]
     rw [one_div, ENNReal.div_eq_inv_mul]
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp'
+  have hp₀ : p ≠ 0 := (ENNReal.toReal_pos_iff.1 hq).1.ne'
+  have hp' : p ≠ ∞ := (ENNReal.toReal_pos_iff.1 hq).2.ne
   by_cases hpos : t j < t (j + k + 1)
   · set H := ENNReal.ofReal (t (j + k + 1) - t j)
-    set I := ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖∑ i : Fin n, bSpline t k i x • c i‖ₑ ^ p.toReal
+    set I := ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖F x‖ₑ ^ p.toReal
     have hH : H ≠ 0 := (ENNReal.ofReal_pos.2 (sub_pos.2 hpos)).ne'
-    have hb := ht.eNorm_coeff_le_eLpNorm k hp c hpos
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' (by fun_prop),
+    have hb := hb hpos
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hF,
       ← Measure.restrict_congr_set Ico_ae_eq_Icc] at hb
     -- Raising `hb` to the power `p` turns `H ^ (-1/p)` into `H⁻¹` and the root into `I`.
-    have hb' : ‖c j‖ₑ ^ p.toReal ≤ ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal * H⁻¹ * I := by
+    have hb' : ‖a‖ₑ ^ p.toReal ≤ C ^ p.toReal * H⁻¹ * I := by
       refine (ENNReal.rpow_le_rpow hb hq.le).trans_eq ?_
       simp only [H, I, ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.rpow_mul, neg_mul, one_div,
         inv_mul_cancel₀ hq.ne', ENNReal.rpow_neg_one, ENNReal.rpow_one]
     refine (mul_le_mul_left hb' _).trans_eq ?_
-    calc _ = ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal / (k + 1) * I * (H⁻¹ * H) := by
+    calc _ = C ^ p.toReal / (k + 1) * I * (H⁻¹ * H) := by
           simp only [div_eq_mul_inv]
           ring
       _ = _ := by rw [ENNReal.inv_mul_cancel hH ENNReal.ofReal_ne_top, mul_one]
   · rw [ENNReal.ofReal_of_nonpos (sub_nonpos.2 (not_lt.1 hpos))]
     simp
 
-/-- **Lower stability bound for B-splines.** For nondecreasing knots and `1 ≤ p ≤ ∞`, the
-weighted `Lᵖ` seminorm of the coefficients is at most `(2k+3) 9^k` times the `Lᵖ` seminorm of
-`x ↦ ∑ j, bSpline t k j x • c j` on `[t 0, t (n+k)]`, the union of the supports of the
-B-splines. Degenerate B-splines carry no mass and need no hypothesis. -/
-theorem eLpNorm_le_mul_eLpNorm_sum_bSpline_smul (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (c : Fin n → E) :
-    eLpNorm c p (coeffMeasure t k n) ≤ ((2 * k + 3) * 9 ^ k : ℝ≥0∞) *
-      eLpNorm (fun x ↦ ∑ j : Fin n, bSpline t k j x • c j) p
-        (volume.restrict (Icc (t 0) (t (n + k)))) := by
-  set C : ℝ≥0∞ := (2 * k + 3) * 9 ^ k
-  set f : ℝ → E := fun x ↦ ∑ j : Fin n, bSpline t k j x • c j
-  have hc : AEStronglyMeasurable c (coeffMeasure t k n) :=
+/-- **Weighted coefficient norms from local bounds.** For nondecreasing knots and every `p`,
+let the seminorm of each coefficient `c j` with `t j < t (j+k+1)` be at most
+`C h_j^(-1/p) ‖F‖_p`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on `[t j, t (j+k+1)]`.
+Then the `coeffMeasure`-weighted `Lᵖ` seminorm of `c` is at most `C ‖F‖_p`, with the `Lᵖ`
+seminorm on `[t 0, t (n+k)]`, which contains the supports of the B-splines. Each point lies in
+at most `k + 1` of the half-open knot spans `[t j, t (j+k+1))`, which cancels against the order
+`k + 1` in the masses. Degenerate B-splines carry no mass and need no bound. -/
+theorem eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
+    {C : ℝ≥0∞} (c : Fin n → ε) (F : ℝ → ε')
+    (hc : ∀ j : Fin n, t j < t (j + k + 1) → ‖c j‖ₑ ≤
+      C * ENNReal.ofReal (t (j + k + 1) - t j) ^ (-(p.toReal)⁻¹) *
+        eLpNorm F p (volume.restrict (Icc (t j) (t (j + k + 1))))) :
+    eLpNorm c p (coeffMeasure t k n) ≤
+      C * eLpNorm F p (volume.restrict (Icc (t 0) (t (n + k)))) := by
+  have hsub (j : Fin n) : Icc (t j) (t (j + k + 1)) ⊆ Icc (t 0) (t (n + k)) :=
+    Icc_subset_Icc (ht (Nat.zero_le _)) (ht (by omega))
+  have hcm : AEStronglyMeasurable c (coeffMeasure t k n) :=
     StronglyMeasurable.of_discrete.aestronglyMeasurable
-  have hf : AEStronglyMeasurable f (volume : Measure ℝ) := by fun_prop
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · rw [eLpNorm_exponent_zero hcm]
+    exact zero_le
   by_cases hp' : p = ∞
   · subst hp'
-    rw [eLpNorm_exponent_top hc]
+    rw [eLpNorm_exponent_top hcm]
     refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_iff_of_countable.2 fun j hj ↦ ?_)
     have hpos : t j < t (j + k + 1) := coeffMeasure_singleton_pos.1 (pos_iff_ne_zero.2 hj)
-    refine (ht.eNorm_coeff_le_eLpNorm k le_top c hpos).trans ?_
+    refine (hc j hpos).trans ?_
     simp only [ENNReal.toReal_top, inv_zero, neg_zero, ENNReal.rpow_zero, mul_one]
-    exact mul_le_mul_right (eLpNorm_mono_measure f (Measure.restrict_mono
-      (Icc_subset_Icc (ht (Nat.zero_le _)) (ht (by omega))) le_rfl)) _
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+    exact mul_le_mul_right (eLpNorm_mono_measure F (Measure.restrict_mono (hsub j) le_rfl)) _
+  -- A function that is not a.e. strongly measurable has infinite seminorm; for `C = 0` the
+  -- coefficients of positive mass vanish.
+  by_cases hF : AEStronglyMeasurable F (volume.restrict (Icc (t 0) (t (n + k))))
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hF]
+    rcases eq_or_ne C 0 with rfl | hC
+    · refine (eLpNorm_mono_eNorm_ae (g := fun _ ↦ (0 : ℝ)) hcm
+        (ae_iff_of_countable.2 fun j hj ↦ ?_)).trans (by simp)
+      simpa using hc j (coeffMeasure_singleton_pos.1 (pos_iff_ne_zero.2 hj))
+    · rw [ENNReal.mul_top hC]
+      exact le_top
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp'
-  set g : ℝ → ℝ≥0∞ := fun x ↦ ‖f x‖ₑ ^ p.toReal
+  set g : ℝ → ℝ≥0∞ := fun x ↦ ‖F x‖ₑ ^ p.toReal
   have key : ∫⁻ j, ‖c j‖ₑ ^ p.toReal ∂coeffMeasure t k n ≤
       C ^ p.toReal * ∫⁻ x in Icc (t 0) (t (n + k)), g x := by
     rw [lintegral_fintype]
     calc _ ≤ ∑ j : Fin n, C ^ p.toReal / (k + 1) * ∫⁻ x in Ico (t j) (t (j + k + 1)), g x :=
-          Finset.sum_le_sum fun j _ ↦ rpow_eNorm_coeff_mul_coeffMeasure_le ht k hp c j
+          Finset.sum_le_sum fun j _ ↦ rpow_eNorm_mul_coeffMeasure_le k j
+            (hF.mono_measure (Measure.restrict_mono (hsub j) le_rfl)) (hc j)
       _ ≤ C ^ p.toReal / (k + 1) * ((k + 1) * ∫⁻ x in Icc (t 0) (t (n + k)), g x) := by
           rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range
             (fun j ↦ ∫⁻ x in Ico (t j) (t (j + k + 1)), g x)]
@@ -241,13 +272,67 @@ theorem eLpNorm_le_mul_eLpNorm_sum_bSpline_smul (ht : Monotone t) (k : ℕ) {p :
           exact (ht.sum_setLIntegral_Ico_le k n g).trans
             (by gcongr; exact Ico_subset_Icc_self)
       _ = _ := by rw [← mul_assoc, ENNReal.div_mul_cancel (by positivity) (by simp)]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hc,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hf.restrict]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hcm,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' hF]
   calc _ ≤ (C ^ p.toReal * ∫⁻ x in Icc (t 0) (t (n + k)), g x) ^ (1 / p.toReal) :=
         ENNReal.rpow_le_rpow key (by positivity)
     _ = _ := by
       rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
         mul_one_div_cancel hq.ne', ENNReal.rpow_one]
+
+/-- **`Lᵖ` bound for splines with locally bounded coefficients.** For nondecreasing knots and
+`1 ≤ p ≤ ∞`, let the seminorm of each coefficient `c j` with `t j < t (j+k+1)` be at most
+`C h_j^(-1/p) ‖F‖_p`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on `[t j, t (j+k+1)]`.
+Then `x ↦ ∑ j, bSpline t k j x • c j` has `Lᵖ` seminorm on `[t k, t n]` at most `C ‖F‖_p`, with
+the `Lᵖ` seminorm on `[t 0, t (n+k)]`. -/
+theorem eLpNorm_sum_bSpline_smul_le_mul_eLpNorm {E : Type*} [SeminormedAddCommGroup E]
+    [SMulZeroClass ℝ E] [IsBoundedSMul ℝ E] (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {C : ℝ≥0∞} (c : Fin n → E) (F : ℝ → ε')
+    (hc : ∀ j : Fin n, t j < t (j + k + 1) → ‖c j‖ₑ ≤
+      C * ENNReal.ofReal (t (j + k + 1) - t j) ^ (-(p.toReal)⁻¹) *
+        eLpNorm F p (volume.restrict (Icc (t j) (t (j + k + 1))))) :
+    eLpNorm (fun x ↦ ∑ j : Fin n, bSpline t k j x • c j) p
+        (volume.restrict (Icc (t k) (t n))) ≤
+      C * eLpNorm F p (volume.restrict (Icc (t 0) (t (n + k)))) :=
+  (ht.eLpNorm_sum_bSpline_smul_le k hp c).trans
+    (ht.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le k c F hc)
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Lower stability bound for B-splines.** For nondecreasing knots and `1 ≤ p ≤ ∞`, the
+weighted `Lᵖ` seminorm of the coefficients is at most `(2k+3) 9^k` times the `Lᵖ` seminorm of
+`x ↦ ∑ j, bSpline t k j x • c j` on `[t 0, t (n+k)]`, which contains the supports of the
+B-splines. Degenerate B-splines carry no mass and need no hypothesis. -/
+theorem eLpNorm_le_mul_eLpNorm_sum_bSpline_smul (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (c : Fin n → E) :
+    eLpNorm c p (coeffMeasure t k n) ≤ ((2 * k + 3) * 9 ^ k : ℝ≥0∞) *
+      eLpNorm (fun x ↦ ∑ j : Fin n, bSpline t k j x • c j) p
+        (volume.restrict (Icc (t 0) (t (n + k)))) :=
+  ht.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le k c _ fun _ hj ↦
+    ht.eNorm_coeff_le_eLpNorm k hp c hj
+
+/-- `Monotone.eLpNorm_sum_bSpline_smul_le_mul_eLpNorm` for real splines. For nondecreasing knots and
+`1 ≤ p ≤ ∞`, let each coefficient `a j`, `j < n`, with `t j < t (j+k+1)` satisfy
+`|a j| ≤ C h_j^(-1/p) ‖f‖_p`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on
+`[t j, t (j+k+1)]`. Then the spline `∑_{j<n} a j N_j` has `Lᵖ` seminorm on `[t k, t n]` at most
+`C ‖f‖_p`, with the `Lᵖ` seminorm on `[t 0, t (n+k)]`. For `a j = L j f` with the functionals of
+`TauCeti.exists_quasiInterpolant`, this bounds the quasi-interpolant `Q f` by `C ‖f‖_p`. -/
+theorem eLpNorm_sum_mul_bSpline_le_mul_eLpNorm (ht : Monotone t) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {C : ℝ≥0∞} {a : ℕ → ℝ} (f : ℝ → ℝ)
+    (ha : ∀ j < n, t j < t (j + k + 1) → ENNReal.ofReal |a j| ≤
+      C * ENNReal.ofReal (t (j + k + 1) - t j) ^ (-(p.toReal)⁻¹) *
+        eLpNorm f p (volume.restrict (Icc (t j) (t (j + k + 1))))) :
+    eLpNorm (fun x ↦ ∑ j ∈ Finset.range n, a j * bSpline t k j x) p
+        (volume.restrict (Icc (t k) (t n))) ≤
+      C * eLpNorm f p (volume.restrict (Icc (t 0) (t (n + k)))) := by
+  have hsum : (fun x ↦ ∑ j ∈ Finset.range n, a j * bSpline t k j x) =
+      fun x ↦ ∑ j : Fin n, bSpline t k j x • a j := by
+    ext x
+    rw [← Fin.sum_univ_eq_sum_range (fun j ↦ a j * bSpline t k j x)]
+    simp only [smul_eq_mul, mul_comm]
+  rw [hsum]
+  exact ht.eLpNorm_sum_bSpline_smul_le_mul_eLpNorm k hp _ f fun j hj ↦ by
+    simpa only [Real.eNorm_eq_ofReal_abs] using ha j j.isLt hj
 
 end Monotone
 
