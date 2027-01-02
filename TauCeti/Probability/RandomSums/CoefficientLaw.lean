@@ -51,7 +51,9 @@ characterizations `MeasureTheory.Measure.isUnitLaw_iff_eq_rademacherMeasure`,
 `MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`. Isomorphisms of
 the scalar field which preserve real parts carry unit laws to unit laws
 (`MeasureTheory.Measure.IsUnitLaw.map_ringEquiv`) and standard Gaussian laws to standard Gaussian
-laws (`MeasureTheory.Measure.IsStandardGaussianLaw.map_ringEquiv`). In particular the conjugate of
+laws (`MeasureTheory.Measure.IsStandardGaussianLaw.map_ringEquiv`). Hence both kinds of laws exist
+over every `RCLike` field (`MeasureTheory.Measure.exists_isUnitLaw`,
+`MeasureTheory.Measure.exists_isStandardGaussianLaw`), and the conjugate of
 a unit law is a unit law (`MeasureTheory.Measure.IsUnitLaw.map_star`), so a unit probability law
 is invariant under conjugation (`MeasureTheory.Measure.IsUnitLaw.map_star_eq`). More generally,
 every s-finite measure that is invariant under multiplication by the scalars of modulus one is
@@ -212,24 +214,32 @@ theorem isUnitLaw_rademacherMeasure : IsUnitLaw rademacherMeasure where
 theorem isUnitLaw_phaseLaw : IsUnitLaw phaseLaw :=
   isUnitLaw_iff.2 ⟨ae_norm_eq_one_phaseLaw, fun _ ha ↦ phaseLaw_map_const_mul ha⟩
 
+/-- There is a unit probability law over every real or complex scalar field. -/
+theorem exists_isUnitLaw : ∃ ν : Measure 𝕜, IsProbabilityMeasure ν ∧ IsUnitLaw ν := by
+  have key {𝕜' : Type} [RCLike 𝕜'] [MeasurableSpace 𝕜'] [BorelSpace 𝕜'] {μ : Measure 𝕜'}
+      [IsProbabilityMeasure μ] (hμ : IsUnitLaw μ) (e : 𝕜' ≃+* 𝕜)
+      (hre : ∀ z, RCLike.re (e z) = RCLike.re z) :
+      ∃ ν : Measure 𝕜, IsProbabilityMeasure ν ∧ IsUnitLaw ν := by
+    have he : Measurable e :=
+      (AddMonoidHomClass.isometry_of_norm e (e.toRingHom.norm_map_of_re hre)).continuous.measurable
+    exact ⟨μ.map e, (isProbabilityMeasure_map_iff he.aemeasurable).2 inferInstance,
+      hμ.map_ringEquiv e hre⟩
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
+  · exact key isUnitLaw_rademacherMeasure (RCLike.realRingEquiv h).symm (by intro z; simp)
+  · exact key isUnitLaw_phaseLaw (RCLike.complexRingEquiv h).symm (by intro z; simp)
+
 /-- **Conjugation invariance.** An s-finite scalar measure that is invariant under multiplication by
 every scalar of modulus one, such as a unit probability law or a standard Gaussian law, is invariant
 under conjugation. Its total mass may be infinite. -/
 theorem _root_.TauCeti.SymmetricLaw.map_star_eq {ν : Measure 𝕜} [SFinite ν]
     (hν : SymmetricLaw 𝕜 id ν) : ν.map star = ν := by
-  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | _
   · have hstar : (star : 𝕜 → 𝕜) = id := funext fun z ↦ by
       rw [RCLike.star_def, RCLike.conj_eq_re_sub_im, h, mul_zero, sub_zero]
       simpa [h] using RCLike.re_add_im z
     rw [hstar, Measure.map_id]
   -- Over a complex field, rotate by an independent scalar with a unit probability law `u`.
-  obtain ⟨u, _, hu⟩ : ∃ u : Measure 𝕜, IsProbabilityMeasure u ∧ IsUnitLaw u := by
-    let e := (RCLike.complexRingEquiv h).symm
-    have hre (z : ℂ) : RCLike.re (e z) = RCLike.re z := by simp [e]
-    have he : Measurable e :=
-      (AddMonoidHomClass.isometry_of_norm e (e.toRingHom.norm_map_of_re hre)).continuous.measurable
-    exact ⟨phaseLaw.map e, (isProbabilityMeasure_map_iff he.aemeasurable).2 inferInstance,
-      isUnitLaw_phaseLaw.map_ringEquiv e hre⟩
+  obtain ⟨u, _, hu⟩ := exists_isUnitLaw (𝕜 := 𝕜)
   have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
   have hrot : MeasurePreserving (fun q : 𝕜 × 𝕜 ↦ q.2 * q.1) (ν.prod u) ν :=
     (⟨by fun_prop, hν.map_prod_smul hu.ae_norm_eq_one⟩ :

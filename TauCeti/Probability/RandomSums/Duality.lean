@@ -30,8 +30,9 @@ biorthogonal tests keep this property at the conjugate exponent under it
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
-(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_self`). Independent coordinates with a common
-standard Gaussian law are their own tests for `1 < p < ∞`
+(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_self`), in particular the coordinates of a finite
+product of copies of the law (`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_eval`). Independent
+coordinates with a common standard Gaussian law are their own tests for `1 < p < ∞`
 (`MeasureTheory.Measure.IsStandardGaussianLaw.biorthogonalAt_self`); at either endpoint one of
 the two exponents is infinite, and a Gaussian coordinate is not essentially bounded.
 
@@ -224,13 +225,11 @@ theorem _root_.MeasureTheory.MemLp.enorm_sum_apply_le_lawNorm_mul [r.HolderConju
     (f : ι → E →L[𝕜] F) (x : ι → E) :
     ‖∑ i, f i (x i)‖ₑ ≤ lawNorm (ν.map star) s f * lawNorm ν r x := by
   have : Fact (1 ≤ r) := ⟨ENNReal.HolderConjugate.one_le r s⟩
-  have hind : iIndepFun (fun i (z : ι → 𝕜) ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
-    iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id
   have hb : TauCeti.BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i)
       (fun i (z : ι → 𝕜) ↦ z i) r (Measure.pi fun _ : ι ↦ ν) :=
-    Pairwise.biorthogonalAt_self_of_hasLaw (fun _ _ hij ↦ hind.indepFun hij)
-      (fun i ↦ (measurePreserving_eval _ i).hasLaw) hr
-      (by rwa [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)]) hmean hsecond
+    TauCeti.biorthogonalAt_eval_pi (fun _ ↦ hr)
+      (fun _ ↦ by rwa [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)])
+      (fun _ ↦ hmean) fun _ ↦ hsecond
   rw [lawNorm_map_star ν, lawNorm_def]
   simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)] using
     hb.enorm_sum_apply_le f x
@@ -303,6 +302,14 @@ theorem IsUnitLaw.biorthogonalAt_self [IsProbabilityMeasure ν] (hν : IsUnitLaw
     TauCeti.BiorthogonalAt ξ ξ p μ :=
   hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id p) (hν.memLp_id _) hν.integral_id
     hν.integral_norm_sq
+
+/-- The coordinates of a finite product of a unit probability law are their own biorthogonal
+tests at every exponent, including both endpoints. -/
+theorem IsUnitLaw.biorthogonalAt_eval [Fintype ι] [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+    (p : ℝ≥0∞) : TauCeti.BiorthogonalAt (fun (i : ι) (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) p
+      (Measure.pi fun _ ↦ ν) :=
+  TauCeti.biorthogonalAt_eval_pi (fun _ ↦ hν.memLp_id p) (fun _ ↦ hν.memLp_id _)
+    (fun _ ↦ hν.integral_id) fun _ ↦ hν.integral_norm_sq
 
 /-- Pairwise independent coordinates with a common standard Gaussian law are their own
 biorthogonal tests at every exponent strictly between one and infinity. At either endpoint one
