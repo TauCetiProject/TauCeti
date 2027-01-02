@@ -172,7 +172,6 @@ theorem harishChandraRho_mul_left (p : ↥P) (g : G) :
     p g).trans (modularRepresentation_apply P p _)
 
 /-- `ρ(1) = 1`. -/
-@[simp]
 theorem harishChandraRho_one : P.harishChandraRho K 1 = 1 :=
   Representation.cosetExtension_apply_map _ _ _ _ _ (P.cosetCompatible_modularRepresentation K) ()
 
