@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
 # Moment-generating functions of Gaussian quadratic forms
@@ -49,6 +51,8 @@ of squares of independent standard Gaussian coordinates, live in
   `TauCeti.Probability.mgf_inner_toEuclideanLin_stdGaussian` — the same results for the standard
   Gaussian,
   in terms of the eigenvalues of the symmetric matrix;
+* `TauCeti.Probability.memLp_inner_toEuclideanLin` — every quadratic form `x ↦ ⟪x, A x⟫` lies in
+  `Lᵖ` for every finite `p` under any Gaussian measure;
 * `Matrix.integral_exp_mul_sum_mulVec_sq_pi_gaussianReal_le` — exponential-moment upper bound for
   `∑ i, ((M *ᵥ g) i) ^ 2` under a standard Gaussian product measure.
 
@@ -179,6 +183,28 @@ theorem cgf_inner_toEuclideanLin_multivariateGaussian (hS : S.PosSemidef)
     hS.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul Θ (2 * t)]
 
 end multivariateGaussian
+
+section MemLp
+
+open scoped ENNReal
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Every quadratic form `x ↦ ⟪x, A x⟫` lies in `Lᵖ` for every finite `p` under any Gaussian
+measure on `EuclideanSpace ℝ ι`. No symmetry assumption on `A` is needed. -/
+theorem memLp_inner_toEuclideanLin (ν : Measure (EuclideanSpace ℝ ι)) [IsGaussian ν]
+    (A : Matrix ι ι ℝ) (p : ℝ≥0∞) (hp : p ≠ ∞) :
+    MemLp (fun x : EuclideanSpace ℝ ι ↦ ⟪x, A.toEuclideanLin x⟫) p ν := by
+  have hfun : (fun x : EuclideanSpace ℝ ι ↦ ⟪x, A.toEuclideanLin x⟫) =
+      fun x ↦ ∑ q : ι × ι, x q.fst * x q.snd * A q.fst q.snd :=
+    funext fun x ↦ Matrix.inner_toEuclideanLin_eq_sum_prod A x x
+  rw [hfun]
+  exact memLp_finsetSum _ fun q _ ↦ by
+    have hq : MemLp (fun x : EuclideanSpace ℝ ι ↦ x q.fst * x q.snd) p ν :=
+      IsGaussian.memLp_mul_dual ν (EuclideanSpace.proj q.fst) (EuclideanSpace.proj q.snd) p hp
+    exact hq.mul_const (A q.fst q.snd)
+
+end MemLp
 
 end TauCeti.Probability
 
