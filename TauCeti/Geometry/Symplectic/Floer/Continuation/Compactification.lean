@@ -8,9 +8,9 @@ module
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Embedding
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Action
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Family
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.ConnectingOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.End
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.Family.Space
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
 
 /-!

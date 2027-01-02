@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactification
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.Family.Space
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Family
 
 /-!
 # Compactified parametrized moduli spaces of continuation cylinders
