@@ -101,6 +101,10 @@ theorem integral_inner_stft (h k g f : H) :
       exact integral_prod_mul (μ := volume) (ν := volume) (fun t ↦ ⟪k t, f t⟫_ℂ)
         (fun t ↦ ⟪g (-t), h (-t)⟫_ℂ)
 
+/-- The spectrogram `|V_g f|²` is integrable on phase space. -/
+theorem integrable_norm_stft_sq (g f : H) : Integrable fun z ↦ ‖stft g f z‖ ^ 2 :=
+  (memLp_two_iff_integrable_sq_norm (continuous_stft g f).aestronglyMeasurable).1 (memLp_stft g f)
+
 /-- The energy form of Moyal's identity: the squared modulus of the coefficient integrates to
 `(‖g‖ ‖f‖)²`. -/
 theorem integral_norm_stft_sq (g f : H) : ∫ z, ‖stft g f z‖ ^ 2 = (‖g‖ * ‖f‖) ^ 2 := by

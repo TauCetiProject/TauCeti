@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Algebra.Order.Group
+import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import Mathlib.Topology.Algebra.Order.Field
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -33,6 +35,9 @@ positive), and with the bound of a factor (or summand) that is at most each of `
 * `HasSum.sum_indicator_compl_lt`: if a finite set `s` carries all but `η` of a sum whose
   summands off `s` are nonnegative, then the summands off `s` add up to less than `η` on every
   finite set.
+* `HasSum.finite_and_abs_ncard_sub_le_div_min`: for a family with values in `[0, 1]` summing to
+  `v`, a superlevel set at a threshold `t ∈ (0, 1)` is finite and its cardinality differs from `v`
+  by at most `∑ μ i * (1 - μ i)` divided by `min t (1 - t)`.
 -/
 
 public section
@@ -97,3 +102,35 @@ theorem HasSum.sum_indicator_compl_lt {ι α : Type*} [AddCommGroup α] [Partial
   rw [Finset.sum_congr rfl fun i hi ↦
     Set.indicator_of_mem (by simpa using (Finset.mem_filter.1 hi).2) f]
   exact (le_sub_iff_add_le.2 hle).trans_lt (sub_lt_comm.1 hs)
+
+/-- Let `μ` be a family with values in `[0, 1]` summing to `v`, and let `D` be the sum of the
+defects `μ i * (1 - μ i)`. For `0 < t < 1`, every set `s` of indices lying between the superlevel
+sets `{i | t < μ i}` and `{i | t ≤ μ i}` is finite, and its cardinality differs from `v` by at
+most `D / min t (1 - t)`. -/
+theorem HasSum.finite_and_abs_ncard_sub_le_div_min {ι α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] [TopologicalSpace α] [OrderTopology α] {μ : ι → α} {v D t : α}
+    (hv : HasSum μ v) (hD : HasSum (fun i ↦ μ i * (1 - μ i)) D) (hμ : ∀ i, μ i ∈ Set.Icc 0 1)
+    (ht₀ : 0 < t) (ht₁ : t < 1) {s : Set ι} (hs : ∀ i ∈ s, t ≤ μ i) (hs' : ∀ i ∉ s, μ i ≤ t) :
+    s.Finite ∧ |(s.ncard : α) - v| ≤ D / min t (1 - t) := by
+  have hfin : s.Finite :=
+    (hv.summable.tendsto_cofinite_zero.finite_setOf_le ht₀).subset fun i hi ↦ hs i hi
+  refine ⟨hfin, ?_⟩
+  have hm : 0 < min t (1 - t) := lt_min ht₀ (sub_pos.2 ht₁)
+  have hcard : HasSum (s.indicator 1) (s.ncard : α) := by
+    rw [Set.ncard_eq_toFinset_card s hfin]
+    have h : HasSum (s.indicator (1 : ι → α)) (∑ i ∈ hfin.toFinset, s.indicator 1 i) :=
+      hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _
+    rw [Finset.sum_congr rfl fun i hi ↦ Set.indicator_of_mem (hfin.mem_toFinset.1 hi) _] at h
+    simpa only [Pi.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one] using h
+  have hterm (i : ι) : |s.indicator 1 i - μ i| ≤ μ i * (1 - μ i) / min t (1 - t) := by
+    obtain ⟨h0, h1⟩ := hμ i
+    rw [le_div_iff₀ hm]
+    by_cases hi : i ∈ s
+    · rw [Set.indicator_of_mem hi, Pi.one_apply, abs_of_nonneg (sub_nonneg.2 h1)]
+      nlinarith [min_le_left t (1 - t), hs i hi]
+    · rw [Set.indicator_of_notMem hi, zero_sub, abs_neg, abs_of_nonneg h0]
+      nlinarith [min_le_right t (1 - t), hs' i hi]
+  have hsub := hcard.sub hv
+  have hDm := hD.div_const (min t (1 - t))
+  refine abs_le.2 ⟨?_, hasSum_le (fun i ↦ (abs_le.1 (hterm i)).2) hsub hDm⟩
+  exact hasSum_le (fun i ↦ (abs_le.1 (hterm i)).1) hDm.neg hsub
