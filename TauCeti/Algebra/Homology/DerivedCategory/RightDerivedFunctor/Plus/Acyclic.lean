@@ -218,11 +218,7 @@ theorem isRightAcyclic_of_prop (P : ObjectProperty C)
     (hP : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃)
     (hF : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → (S.map F).ShortExact)
     (hinj : ∀ Y : C, Injective Y → P Y) {B : C} (hB : P B) : F.IsRightAcyclic B := by
-  have : P.IsClosedUnderIsomorphisms := by
-    refine ⟨fun {X Y} e hX ↦ ?_⟩
-    apply hP (ShortComplex.mk (0 : _ ⟶ X) e.hom zero_comp) _
-      (hinj _ (isZero_zero C).injective) hX
-    exact ⟨(ShortComplex.exact_iff_mono _ rfl).2 inferInstance⟩
+  have := P.isClosedUnderIsomorphisms_of_prop_X₃ hP
   have : P.ContainsZero := ⟨_, isZero_zero C, hinj _ (isZero_zero C).injective⟩
   have : IsIso (F.rightDerivedFunctorPlusUnit.app
       ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) :=

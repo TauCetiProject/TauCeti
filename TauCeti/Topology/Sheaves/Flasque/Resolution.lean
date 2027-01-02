@@ -45,7 +45,8 @@ existence of the derived categories are kept as instance arguments.
   flasque resolution.
 * `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque`: for a bounded below
   complex `K` of flasque sheaves, `Γ(K) ⟶ RΓ(K)` is an isomorphism in `D⁺(R)`.
-
+* `CategoryTheory.ShortComplex.ShortExact.map_Γ_addCommGrpCat_of_isFlasque`: global sections keep
+  a short exact sequence of abelian sheaves with flasque first term short exact.
 * `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque`:
   a bounded below complex of flasque abelian sheaves computes derived global sections.
 * `CategoryTheory.Sheaf.isRightAcyclic_Γ_addCommGrpCat_of_isFlasque`: flasque abelian sheaves are
@@ -200,15 +201,26 @@ variable {X : TopCat.{u}}
 
 omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}] in
+/-- Global sections keep a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of abelian groups
+with `F₁` flasque short exact. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.map_Γ_addCommGrpCat_of_isFlasque
+    {S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
+    (hS : S.ShortExact) [TopCat.Presheaf.IsFlasque S.X₁.obj] :
+    (S.map (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u})).ShortExact :=
+  have : TopCat.Sheaf.IsFlasque S.X₁ := ‹_›
+  have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
+    TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
+  hS.map_Γ_of_epi_sections isTerminalTop
+
+omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}] in
 private lemma shortExact_map_Γ_addCommGrpCat_of_isFlasque
     (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
     (hS : S.ShortExact)
     (h₁ : isFlasque X _ S.X₁) (_ : isFlasque X _ S.X₂) :
     (S.map (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u})).ShortExact :=
-  have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
-  have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
-    TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
-  hS.map_Γ_of_epi_sections isTerminalTop
+  have : TopCat.Presheaf.IsFlasque S.X₁.obj := isFlasque_iff.mp h₁
+  hS.map_Γ_addCommGrpCat_of_isFlasque
 
 /-- A bounded below complex of flasque sheaves of abelian groups computes the bounded below
 right derived global sections. -/
