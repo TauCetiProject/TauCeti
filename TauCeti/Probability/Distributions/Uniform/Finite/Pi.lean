@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.UniformSampling
 
 /-!
 # Uniformly random functions between finite types
@@ -14,12 +16,15 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 Under the uniform law on the functions `ι → Ω` between finite types, the values at the points of
 `ι` are independent and uniform on `Ω` (`TauCeti.Probability.uniformOn_univ_pi`). This file computes
 the probability that such a function is constant on a set of points, which for birthdays
-`f : ι → Ω` is the probability that a group of people all share a birthday.
+`f : ι → Ω` is the probability that a group of people all share a birthday, and the law of the
+indicator that two of them share a birthday.
 
 ## Main results
 
 * `TauCeti.Probability.uniformOn_univ_real_setOf_isConstOn`: a uniformly random function into a
   type with `d` points is constant on a finite set `s` with probability `d⁻¹ ^ (#s - 1)`.
+* `TauCeti.Probability.hasLaw_indicator_one_setOf_apply_eq_apply`: the indicator that such a
+  function takes the same value at two distinct points is a Bernoulli variable with mean `d⁻¹`.
 -/
 
 public section
@@ -75,5 +80,22 @@ theorem uniformOn_univ_real_setOf_isConstOn [Nonempty Ω] (s : Finset ι) :
   rw [inv_pow]
   field_simp
   ring
+
+/-- Under the uniform law on the functions from a finite type `ι` to a finite nonempty type `Ω`
+with `d` points, the indicator that a function takes the same value at two distinct points `i` and
+`j` is a Bernoulli variable with mean `d⁻¹`, the probability
+`TauCeti.Probability.uniformOn_apply_eq_apply` of that event. For birthdays `f : ι → Ω`, it is the
+indicator that people `i` and `j` share a birthday. -/
+theorem hasLaw_indicator_one_setOf_apply_eq_apply [Nonempty Ω] {M : Type*} [Zero M] [One M]
+    [MeasurableSpace M] {i j : ι} (hij : i ≠ j) {p : unitInterval}
+    (hp : (p : ℝ) = (Fintype.card Ω : ℝ)⁻¹) :
+    HasLaw ({f : ι → Ω | f i = f j}.indicator (1 : (ι → Ω) → M)) (bernoulliMeasure 1 0 p)
+      (uniformOn Set.univ) := by
+  have hprob : (uniformOn (Set.univ : Set (ι → Ω))).real {f | f i = f j} =
+      (Fintype.card Ω : ℝ)⁻¹ := by
+    simp [measureReal_def, uniformOn_apply_eq_apply i j hij]
+  convert hasLaw_indicator_one_bernoulliMeasure (M := M)
+    (P := uniformOn (Set.univ : Set (ι → Ω))) MeasurableSet.of_discrete.nullMeasurableSet
+  exact hp.trans hprob.symm
 
 end TauCeti.Probability

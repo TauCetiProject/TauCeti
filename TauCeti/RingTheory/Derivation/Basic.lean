@@ -592,6 +592,12 @@ theorem conjAlgEquiv_apply (D : Derivation R A A) (e : A ≃ₐ[R] B) (x : B) :
     D.conjAlgEquiv e x = e (D (e.symm x)) :=
   (rfl)
 
+/-- Conjugation of derivations by an isomorphism is bijective. -/
+theorem conjAlgEquiv_bijective (e : A ≃ₐ[R] B) :
+    Function.Bijective fun D : Derivation R A A ↦ D.conjAlgEquiv e :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨fun D ↦ D.conjAlgEquiv e.symm, fun D ↦ by ext; simp, fun D ↦ by ext; simp⟩
+
 /-- Conjugation `D ↦ e ∘ D ∘ e⁻¹` of derivations by an isomorphism `e : A ≃ₐ[R] B`, as a map
 semilinear over `e`. -/
 def conjAlgEquivₛₗ (e : A ≃ₐ[R] B) : Derivation R A A →ₛₗ[(e : A →+* B)] Derivation R B B where

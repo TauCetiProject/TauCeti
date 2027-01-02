@@ -17,8 +17,17 @@ import TauCeti.RingTheory.RingHom.FaithfullyFlat
 # Faithful flatness of an affine group morphism through kernels
 
 Let `G → Q` be a homomorphism of affine groups with coordinate map `g : H ⟶ K`. This file gives
-two criteria for `g` to be faithfully flat in terms of kernels. Neither assumes that the groups
+three criteria for `g` to be faithfully flat in terms of kernels. None assumes that the groups
 are reduced or of finite type.
+
+## Local lifts
+
+If the kernel of `G → Q` is flat over the base, and every closed point of `Q` is in the image of a
+flat morphism `Spec B → Q` which lifts to `G`, then `G → Q` is faithfully flat
+(`CommHopfAlgCat.Hom.faithfullyFlat_of_forall_isMaximal_exists_comp_eq_algebraMap`). Over such a
+`Spec B` the morphism `G → Q` becomes the projection from `Spec B × ker (G → Q)`, by the
+kernel-pair equivalence `TauCeti.CommHopfAlgCat.kernelPairTensorEquiv`, and flatness descends to
+the local rings of `Q`. Neither flatness of `G` nor a covering of `Q` of finite type is needed.
 
 ## Dévissage along a quotient
 
@@ -76,6 +85,56 @@ namespace TauCeti.CommHopfAlgCat
 universe u v
 
 noncomputable section
+
+section LocalLift
+
+universe w
+
+variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
+
+/-- Let `f : H ⟶ K` be the coordinate morphism of `G → Q`, whose kernel is flat over the base. The
+base change of `G → Q` along a morphism `Spec B → Q` which lifts to `G` is flat: it is a trivial
+torsor under the kernel. -/
+theorem _root_.CommHopfAlgCat.Hom.flat_tensorProduct_of_comp_eq_algebraMap (f : H ⟶ K)
+    [Module.Flat R (K ⧸ (kernelHopfIdeal f).toIdeal)] {B : Type w} [CommRing B] [Algebra H B]
+    (z : K →+* B) (hz : z.comp f.hom.toAlgHom.toRingHom = algebraMap H B) :
+    letI := f.hom.toAlgHom.toAlgebra
+    Module.Flat B (B ⊗[H] K) := by
+  let := f.hom.toAlgHom.toAlgebra
+  let := z.toAlgebra
+  let : Algebra R B := ((algebraMap K B).comp (algebraMap R K)).toAlgebra
+  have : IsScalarTower H K B := .of_algebraMap_eq fun x ↦ (RingHom.congr_fun hz x).symm
+  have : IsScalarTower R K B := .of_algebraMap_eq fun _ ↦ rfl
+  -- `B ⊗[H] K ≃ B ⊗[K] (K ⊗[H] K) ≃ B ⊗[K] (K ⊗[R] (K ⧸ H⁺K)) ≃ B ⊗[R] (K ⧸ H⁺K)`
+  exact .of_linearEquiv <|
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange H K B B K).symm.trans <|
+      (TensorProduct.AlgebraTensorModule.congr (.refl B B)
+        (kernelPairTensorEquiv f).toLinearEquiv).trans <|
+          TensorProduct.AlgebraTensorModule.cancelBaseChange R K B B
+            (K ⧸ (kernelHopfIdeal f).toIdeal)
+
+/-- **A homomorphism of affine groups with flat kernel and local lifts is faithfully flat.** Let
+`f : H ⟶ K` be the coordinate morphism of `G → Q`, whose kernel is flat over the base. Suppose that
+for every maximal ideal `m` of `H` there is a flat morphism `Spec B → Q`, with `m` in its image,
+which lifts to `G`. Then `G → Q` is faithfully flat. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_forall_isMaximal_exists_comp_eq_algebraMap
+    (f : H ⟶ K) [Module.Flat R (K ⧸ (kernelHopfIdeal f).toIdeal)]
+    (h : ∀ m : Ideal H, m.IsMaximal → ∃ (B : Type w) (_ : CommRing B) (_ : Algebra H B)
+      (p : PrimeSpectrum B), p.asIdeal.comap (algebraMap H B) = m ∧ Module.Flat H B ∧
+        ∃ z : K →+* B, z.comp f.hom.toAlgHom.toRingHom = algebraMap H B) :
+    f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  let := f.hom.toAlgHom.toAlgebra
+  have hflat : Module.Flat H K := .of_forall_isMaximal_exists_flat_tensorProduct fun m hm ↦ by
+    obtain ⟨B, _, _, p, hp, hB, z, hz⟩ := h m hm
+    exact ⟨B, inferInstance, inferInstance, p, hp, hB,
+      f.flat_tensorProduct_of_comp_eq_algebraMap z hz⟩
+  refine .of_flat_of_forall_isMaximal_mem_range_comap hflat fun m hm ↦ ?_
+  obtain ⟨B, _, _, p, hp, -, z, hz⟩ := h m hm
+  refine ⟨p.comap z, PrimeSpectrum.ext ?_⟩
+  rw [← PrimeSpectrum.comap_comp_apply, hz]
+  exact hp
+
+end LocalLift
 
 section Devissage
 

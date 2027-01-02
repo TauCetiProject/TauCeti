@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Group.ProperPower
 public import TauCeti.Data.List.Commutation
 
 import Mathlib.Data.Int.CardIntervalMod
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Primitive words and the primitive root

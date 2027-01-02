@@ -11,10 +11,12 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 import TauCeti.Geometry.Manifold.Boundary.Collar.Retain
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Components
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Logic.Equiv.Sum
+import TauCeti.Topology.Sets.Clopens
 
 /-!
 # Composition of bordisms, and the bordism relation
@@ -49,6 +51,10 @@ proved here.
   `TauCeti.Bordism.isOpenEmbedding_transCollar`, `TauCeti.Bordism.isLocalDiffeomorph_transCollar`:
   on the two halves of the cylinder the map `transCollar` is the given collar, and it is an open
   embedding and a local diffeomorphism. This describes the smooth structure near `s`.
+* `TauCeti.Bordism.isLocalDiffeomorphAt_transInl`, `TauCeti.Bordism.isLocalDiffeomorphAt_transInr`:
+  away from `s` the two inclusions are local diffeomorphisms.
+* `TauCeti.Bordism.contMDiff_trans_iff`: a map out of the composite is smooth exactly when it is
+  smooth on the two bordisms away from `s` and on the cylinder around `s`.
 * `TauCeti.Bordant.equivalence`: being bordant is an equivalence relation. By
   `TauCeti.Bordant.sum` and `TauCeti.Bordant.map` it is compatible with disjoint unions and with
   continuous maps `X → Y`.
@@ -131,6 +137,28 @@ private theorem coe_outgoingDiffeomorph {U : Clopens ((𝓡∂ (n + 1)).boundary
     (hU : B.outgoing = U) (y : t.M) :
     (outgoingDiffeomorph hU y : (𝓡∂ (n + 1)).boundary B.W) = B.boundaryDiffeomorph (.inr y) :=
   IsLocalDiffeomorph.diffeomorphOfInjectiveOfRangeEq_apply_coe ..
+
+variable (B) in
+/-- The points of a bordism retained with the complement of the outgoing boundary are those which
+are not points of the second cycle. -/
+private theorem mem_retainBoundary_compl_outgoing_iff {x : B.W} :
+    x ∈ retainBoundary B.outgoingᶜ.toOpens ↔
+      ∀ z : t.M, (B.boundaryDiffeomorph (.inr z) : B.W) ≠ x := by
+  simp only [mem_retainBoundary_iff, Clopens.mem_compl_toOpens_iff]
+  refine ⟨?_, fun h hx ⟨z, hz⟩ ↦ h z (congrArg Subtype.val hz)⟩
+  rintro h z rfl
+  exact h (Subtype.property _) ⟨z, rfl⟩
+
+variable (B) in
+/-- The points of a bordism retained with the complement of the incoming boundary are those which
+are not points of the first cycle. -/
+private theorem mem_retainBoundary_compl_incoming_iff {x : B.W} :
+    x ∈ retainBoundary B.incomingᶜ.toOpens ↔
+      ∀ z : s.M, (B.boundaryDiffeomorph (.inl z) : B.W) ≠ x := by
+  simp only [mem_retainBoundary_iff, Clopens.mem_compl_toOpens_iff]
+  refine ⟨?_, fun h hx ⟨z, hz⟩ ↦ h z (congrArg Subtype.val hz)⟩
+  rintro h z rfl
+  exact h (Subtype.property _) ⟨z, rfl⟩
 
 end Ends
 
@@ -247,6 +275,26 @@ theorem isInvertible_mfderiv_transInr (y : B'.W) :
     (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) (B.transInr B' c d) y).IsInvertible :=
   ComponentPushout.isInvertible_mfderiv_inr (c.retain _) (d.retain _) (seam B B') (by simp) y
 
+/-- Away from the cycle `s`, the inclusion of the first bordism in the composite is a local
+diffeomorphism. -/
+theorem isLocalDiffeomorphAt_transInl {x : B.W}
+    (hx : ∀ z : s.M, (B.boundaryDiffeomorph (.inr z) : B.W) ≠ x) :
+    IsLocalDiffeomorphAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) ∞ (B.transInl B' c d) x :=
+  letI := ComponentPushout.chartedSpace (c.retain _) (d.retain _) (seam B B')
+  (ComponentPushout.isLocalDiffeomorph_inl_retainBoundary_compl (c.retain _) (d.retain _)
+    (seam B B') ⟨x, B.mem_retainBoundary_compl_outgoing_iff.2 hx⟩).of_comp_right
+      (isLocalDiffeomorph_subtype_val _)
+
+/-- Away from the cycle `s`, the inclusion of the second bordism in the composite is a local
+diffeomorphism. -/
+theorem isLocalDiffeomorphAt_transInr {y : B'.W}
+    (hy : ∀ z : s.M, (B'.boundaryDiffeomorph (.inl z) : B'.W) ≠ y) :
+    IsLocalDiffeomorphAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) ∞ (B.transInr B' c d) y :=
+  letI := ComponentPushout.chartedSpace (c.retain _) (d.retain _) (seam B B')
+  (ComponentPushout.isLocalDiffeomorph_inr_retainBoundary_compl (c.retain _) (d.retain _)
+    (seam B B') ⟨y, B'.mem_retainBoundary_compl_incoming_iff.2 hy⟩).of_comp_right
+      (isLocalDiffeomorph_subtype_val _)
+
 /-- The cylinder `s × (-1, 1)` around the cycle `s` in the composite: the seam collar
 `TauCeti.ComponentPushout.seamCollar` of the gluing, with its base identified with `s`. -/
 def transCollar (p : s.M × BoundaryPushout.signedDepth) : (B.trans B' c d).W :=
@@ -281,6 +329,32 @@ theorem isLocalDiffeomorph_transCollar :
   (((outgoingDiffeomorph (B := B) rfl).isLocalDiffeomorph p.1).prodMap
     ((Diffeomorph.refl 𝓘(ℝ) BoundaryPushout.signedDepth ∞).isLocalDiffeomorph p.2)).comp
       (hg := ComponentPushout.isLocalDiffeomorph_seamCollar (c.retain _) (d.retain _) (seam B B') _)
+
+/-- **Smooth maps out of the composite.** A map out of the composite is smooth exactly when its
+restrictions to the two bordisms are smooth at the points which are not on the cycle `s`, and its
+composite with the cylinder `TauCeti.Bordism.transCollar` around `s` is smooth. -/
+theorem contMDiff_trans_iff {E H T : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace T] [ChartedSpace H T]
+    {F : (B.trans B' c d).W → T} :
+    ContMDiff (𝓡∂ (n + 1)) I ∞ F ↔
+      (∀ x : B.W, (∀ z : s.M, (B.boundaryDiffeomorph (.inr z) : B.W) ≠ x) →
+          ContMDiffAt (𝓡∂ (n + 1)) I ∞ (F ∘ B.transInl B' c d) x) ∧
+        (∀ y : B'.W, (∀ z : s.M, (B'.boundaryDiffeomorph (.inl z) : B'.W) ≠ y) →
+          ContMDiffAt (𝓡∂ (n + 1)) I ∞ (F ∘ B.transInr B' c d) y) ∧
+        ContMDiff ((𝓡 n).prod 𝓘(ℝ)) I ∞ (F ∘ B.transCollar B' c d) := by
+  refine (ComponentPushout.contMDiff_iff (c.retain _) (d.retain _) (seam B B')).trans
+    (and_congr ?_ (and_congr ?_ ?_))
+  · exact ⟨fun h x hx ↦ contMDiffAt_subtype_iff (f := F ∘ B.transInl B' c d) (x := ⟨x, _⟩) |>.1
+        (h ⟨x, B.mem_retainBoundary_compl_outgoing_iff.2 hx⟩),
+      fun h x ↦ contMDiffAt_subtype_iff.2
+        (h x (B.mem_retainBoundary_compl_outgoing_iff.1 x.property))⟩
+  · exact ⟨fun h y hy ↦ contMDiffAt_subtype_iff (f := F ∘ B.transInr B' c d) (x := ⟨y, _⟩) |>.1
+        (h ⟨y, B'.mem_retainBoundary_compl_incoming_iff.2 hy⟩),
+      fun h y ↦ contMDiffAt_subtype_iff.2
+        (h y (B'.mem_retainBoundary_compl_incoming_iff.1 y.property))⟩
+  · exact (((outgoingDiffeomorph (B := B) rfl).prodCongr
+      (Diffeomorph.refl 𝓘(ℝ) BoundaryPushout.signedDepth ∞)).contMDiff_comp_diffeomorph_iff
+        le_rfl).symm
 
 /-- The map to `X` of the composite restricts to the map of the first bordism. -/
 @[simp] theorem trans_F_transInl (x : B.W) :

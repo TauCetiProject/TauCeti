@@ -94,14 +94,14 @@ variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
 @[simp]
 theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative (w : GlobalWeilGroup K) :
     relativeGlobalWeilToIdeleClass K L (ι.globalWeilToRelative w) = globalWeilToIdeleClass K w := by
-  obtain ⟨c, hc⟩ :=
-    ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj (Algebra.ofId K L)
+  have h := (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
+    (Algebra.ofId K L)).map_eq (M := IdeleClassGroup (𝓞 K) K)
+      (relativeGlobalWeilToIdeleClass K K : RelativeGlobalWeilGroup K K →* _) w
   have hι : ι.comp (Algebra.ofId K L) = Algebra.ofId K (SeparableClosure K) :=
     Subsingleton.elim _ _
-  rw [← (Algebra.ofId K L).relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition, hc, hι,
-    map_mul, map_mul, map_inv, globalWeilToIdeleClass, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply]
-  exact mul_inv_cancel_comm (G := IdeleClassGroup (𝓞 K) K) _ _
+  rw [hι, MonoidHom.coe_ofClass] at h
+  rw [← (Algebra.ofId K L).relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition, h,
+    globalWeilToIdeleClass, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-- If the image of `w ∈ W_K` in `W_{L/K}` is the idele class `c` of `L`, then the image of `w` in
 the idele class group of `K` is the norm of `c`. -/
@@ -207,14 +207,13 @@ image of `w` in the absolute Galois group. -/
 @[simp]
 theorem absoluteGlobalArtinMap_globalWeilToIdeleClass (w : GlobalWeilGroup K) :
     absoluteGlobalArtinMap K (globalWeilToIdeleClass K w) =
-      ((absoluteGaloisGroupRestrictEquiv K).symm (globalWeilToAbsolute K w) :
-        Field.absoluteGaloisGroupAbelianization K) := by
+      (globalWeilToAbsoluteGaloisGroup K w : Field.absoluteGaloisGroupAbelianization K) := by
   refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
   have := NumberField.of_module_finite K L
   rw [decompositionRestrict_absoluteGlobalArtinMap_apply,
     AlgHom.globalArtinMap_globalWeilToIdeleClass, toMul_ofMul,
     decompositionRestrict_mk_eq_restrictNormalHom_separableClosure IsSepClosed.lift,
-    ContinuousMulEquiv.apply_symm_apply]
+    absoluteGaloisGroupRestrictEquiv_globalWeilToAbsoluteGaloisGroup]
 
 /-! ### Quasicharacters -/
 
@@ -287,7 +286,7 @@ theorem _root_.ContinuousMonoidHom.ideleClassCharacter_globalWeilToIdeleClass {A
     [CommGroup A] [TopologicalSpace A] [T1Space A] (χ : Field.absoluteGaloisGroup K →ₜ* A)
     (w : GlobalWeilGroup K) :
     χ.ideleClassCharacter (globalWeilToIdeleClass K w) =
-      χ ((absoluteGaloisGroupRestrictEquiv K).symm (globalWeilToAbsolute K w)) :=
+      χ (globalWeilToAbsoluteGaloisGroup K w) :=
   χ.ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap
     (absoluteGlobalArtinMap_globalWeilToIdeleClass w).symm
 
@@ -304,7 +303,8 @@ theorem exists_comp_globalWeilToAbsolute_eq_globalWeilHomEquiv_iff {ψ : HeckeCh
     rw [← hχ]
     exact ContinuousMonoidHom.ext fun w ↦ by simp [e]
   · rintro ⟨χ, rfl⟩
-    exact ⟨χ.comp e.symm.toContinuousMonoidHom, ContinuousMonoidHom.ext fun w ↦ by simp [e]⟩
+    exact ⟨χ.comp e.symm.toContinuousMonoidHom, ContinuousMonoidHom.ext fun w ↦ by
+      simp [e, globalWeilToAbsoluteGaloisGroup_apply]⟩
 
 end Quasicharacter
 

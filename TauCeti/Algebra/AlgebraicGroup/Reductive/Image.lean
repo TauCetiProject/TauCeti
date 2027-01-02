@@ -21,6 +21,9 @@ connectedness descend along the injective coordinate map; Cartier's theorem supp
 smoothness. This argument does not establish quotient-image reductivity in positive
 characteristic, where reductivity does not imply linear reductivity.
 
+A commutative image is a torus, because a reductive group with solvable points is a torus. This
+applies to the quotient of a reductive group by its derived subgroup.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Chapters 19 and 22.
@@ -48,5 +51,13 @@ theorem of_injective (hG : reductiveCommHopfAlgProperty k G)
     (geometricallyConnectedCommHopfAlgProperty.of_injective
       f.hom.toAlgHom hf hG.geometricallyConnected)).mpr
   exact hG.linearlyReductive.of_injective f hf
+
+/-- **Commutative images of reductive groups are tori.** In characteristic zero, the target of a
+schematically dominant homomorphism from a reductive group is a torus if it is commutative. -/
+theorem torus_of_injective_of_isCocomm (hG : reductiveCommHopfAlgProperty k G)
+    (f : Q.obj ⟶ G.obj) (hf : Function.Injective f.hom) [Coalgebra.IsCocomm k Q.obj] :
+    torusCommHopfAlgProperty k Q :=
+  (hG.of_injective f hf).torus_of_geometricallySolvable
+    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k Q.obj)
 
 end TauCeti.reductiveCommHopfAlgProperty

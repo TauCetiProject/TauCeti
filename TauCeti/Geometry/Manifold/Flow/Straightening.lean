@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Recenter
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -196,21 +195,8 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const_of_eventually_mlieBracket_eq_
       LinearIndependent ℝ u ∧ ∀ y ∈ Φ.source, ∀ i, mfderiv I 𝓘(ℝ, E) Φ y (V i y) = u i := by
   obtain ⟨e, u, he, hxe, hu, heu⟩ :=
     exists_chart_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero hm hmn hxI hV hU hli hbr
-  -- The model map restricted to the interior of its range is a partial diffeomorphism.
   have hm0 : (m : ℕ∞ω) ≠ 0 := by simpa using (zero_lt_one.trans_le hm).ne'
-  let ψ := (e.toPartialDiffeomorph he).trans (extChartPartialDiffeomorph I m (e x))
-  have hsrc : ψ.source = e.source ∩ e ⁻¹' (extChartPartialDiffeomorph I m (e x)).source := by
-    simp only [ψ, PartialDiffeomorph.trans_source,
-      OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv,
-      OpenPartialHomeomorph.coe_toPartialEquiv]
-  have hxψ : x ∈ ψ.source := by
-    rw [hsrc]
-    exact ⟨hxe, (mem_extChartPartialDiffeomorph_source I m (e x)).2
-      (((e.isLocalDiffeomorphAt_of_mem_maximalAtlas he hxe).isInteriorPoint_iff hm0).mp hxI)⟩
-  have hψ : ⇑ψ = I ∘ e := by
-    unfold ψ
-    rw [PartialDiffeomorph.coe_trans, coe_extChartPartialDiffeomorph,
-      extChartAt_self_eq, OpenPartialHomeomorph.coe_toPartialDiffeomorph]
+  obtain ⟨ψ, hxψ, hψe, hψ⟩ := e.exists_partialDiffeomorph_coe_eq_comp he hm0 hxe hxI
   let Φ := ψ.recenter (I (e x)) (.refl ℝ E)
   have hΦ : ⇑Φ = (fun z ↦ z - I (e x)) ∘ (I ∘ e) := by
     ext z
@@ -218,12 +204,12 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const_of_eventually_mlieBracket_eq_
       Function.comp_apply]
   have hΦs : Φ.source = ψ.source := ψ.recenter_source _ _
   refine ⟨Φ, u, hΦs.symm ▸ hxψ, by rw [hΦ]; simp, hu, fun y hy i ↦ ?_⟩
-  rw [hΦs, hsrc] at hy
+  rw [hΦs] at hy
   -- Read both derivatives in the model space to remove the constant translation.
   rw [hΦ, Function.comp_def, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
     mvfderiv_sub_const, NormedSpace.fromTangentSpace_symm_apply]
   simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact heu y hy.1 i
+  exact heu y (hψe hy) i
 
 /-- **The straightening theorem in a centred partial diffeomorphism.** Let `v` be a vector field on
 a `C^n` manifold with finite-dimensional model, `C^m` near an interior point `x`, with

@@ -47,6 +47,8 @@ chart (`TauCeti.SobolevSection.cauchyRiemannExpChart`) sends a `C²` section `s`
   along a `C²` section.
 * `TauCeti.SobolevSection.represents_fderiv_cauchyRiemannMapChart_zero`: the derivative at `0` of
   the Cauchy–Riemann section in the direction of a `C²` section.
+* `TauCeti.fiberwiseDeriv_I_smul_of_eq_fiberEquiv`: for a fibrewise chart with `dφ_x(0) = id`, the
+  fibre derivative along the zero section is complex linear.
 * `TauCeti.SobolevSection.hasFDerivAt_cauchyRiemannZeroOneMapChart_zero`: along `u^*(TN, J)`, the
   derivative at `0` of the Cauchy–Riemann section with values in the `(0,1)`-forms is `D_u`.
 * `TauCeti.tendsto_inv_smul_cauchyRiemannSection_riemannianExp`: the pointwise derivative along
@@ -271,8 +273,6 @@ private theorem covariantCauchyRiemannLinearization_eq_of_eq
   obtain rfl : ξ = η := funext hξ
   rfl
 
-namespace SobolevSection
-
 section PseudoholomorphicCurve
 
 open SmoothAlmostComplexStructure
@@ -288,6 +288,27 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
 local instance instVectorBundleRealMapChartLinearization :
     VectorBundle ℝ G (J.pullbackComplexStructure u).Fiber :=
   VectorBundle.restrictScalars ℝ ℂ G _
+
+omit [I'.Boundaryless] [IsManifold 𝓘(ℂ) ∞ S] in
+/-- Let `Φ (x, v) = (x, φ_x v)` be a map from `u^*(TN, J)` to `S × N` with `φ_x 0 = u x` and
+`dφ_x(0) = id`. Then the derivative of `φ_x` at `0` is complex linear for `J`. -/
+theorem fiberwiseDeriv_I_smul_of_eq_fiberEquiv
+    {Φ : TotalSpace G (J.pullbackComplexStructure u).Fiber → S × N}
+    (hΦu : ∀ x, (Φ (TotalSpace.mk' G x (0 : (J.pullbackComplexStructure u).Fiber x))).2 = u x)
+    (hΦL : ∀ x (v : (J.pullbackComplexStructure u).Fiber x),
+      (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) v : E') =
+        (J.pullbackComplexStructure u).fiberEquiv x v)
+    (x : S) (v : (J.pullbackComplexStructure u).Fiber x) :
+    fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) (Complex.I • v) =
+      J.toEndomorphism (Φ (TotalSpace.mk' G x 0)).2
+        (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) v) := by
+  -- The tangent spaces of `N` at `(Φ (x, 0)).2` and at `u x` are both `E'` by definition.
+  have hJ {y y' : N} (hy : y = y') {a a' : E'} (ha : a = a') :
+      (J.toEndomorphism y a : E') = J.toEndomorphism y' a' := by rw [hy, ha]
+  exact (hΦL x _).trans (((J.pullbackComplexStructure u).fiberEquiv_I_smul x v).trans
+    ((J.pullbackComplexStructure_apply_apply u x _).trans (hJ (hΦu x) (hΦL x v)).symm))
+
+namespace SobolevSection
 
 variable (cov : CovariantDerivative 𝓘(ℝ, ℂ) G (J.pullbackComplexStructure u).Fiber)
   {Φ : PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) (𝓘(ℝ, ℂ).prod I')
@@ -372,9 +393,9 @@ theorem hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (hp_top : p ≠ ⊤) :
   ext1 w
   rw [ContinuousLinearMap.comp_apply, hK, zeroOnePartSobolevL_coe]
 
-end PseudoholomorphicCurve
-
 end SobolevSection
+
+end PseudoholomorphicCurve
 
 end FiberwiseChart
 

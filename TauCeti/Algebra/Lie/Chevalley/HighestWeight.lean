@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Chevalley.Basic
+public import TauCeti.Algebra.Lie.Chevalley.WeightSpace
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.Semisimple.Defs
@@ -39,6 +39,9 @@ the restriction of `λ` to the coroots, and the center acts by the scalars given
 construction needs no splitting of `Y` into central and coroot directions over `ℤ`, and `K` need not
 be algebraically closed.
 
+The Cartan vectors act diagonalizably on `V(λ)`: it is the sum of its Cartan weight spaces
+(`RootPairing.ChevalleyLieAlgebra.cartanWeightSpace`).
+
 ## Main definitions
 
 * `RootPairing.Base.HighestWeightModule`: the module `V(λ)`.
@@ -53,6 +56,8 @@ be algebraically closed.
   highest weight vector.
 * `RootPairing.Base.HighestWeightModule.finiteDimensional_iff`: `V(λ)` is finite-dimensional if and
   only if `λ` is dominant.
+* `RootPairing.Base.HighestWeightModule.iSup_cartanWeightSpace_eq_top`: `V(λ)` is the sum of its
+  Cartan weight spaces.
 
 ## References
 
@@ -241,6 +246,18 @@ theorem generator_ne_zero : generator b c K lam ≠ 0 := (generator_spec b c K l
 theorem tmul_cartan_lie_generator (y : Y) :
     ⁅h[y], generator b c K lam⁆ = (P.toLinearMap lam y : K) • generator b c K lam :=
   (generator_spec b c K lam).2.1 y
+
+/-- The highest weight vector of `V(λ)` has weight `λ`. -/
+theorem generator_mem_cartanWeightSpace :
+    generator b c K lam ∈ cartanWeightSpace c K (b.HighestWeightModule c K lam) lam := by
+  simp
+
+/-- **`V(λ)` is the sum of its Cartan weight spaces.** -/
+theorem iSup_cartanWeightSpace_eq_top :
+    ⨆ x, cartanWeightSpace c K (b.HighestWeightModule c K lam) x = ⊤ :=
+  ChevalleyLieAlgebra.iSup_cartanWeightSpace_eq_top c <|
+    (Submodule.ne_bot_iff _).mpr ⟨_, generator_mem_cartanWeightSpace b c K lam,
+      generator_ne_zero b c K lam⟩
 
 /-- The root vector of every positive root kills the highest weight vector of `V(λ)`. -/
 @[simp]
