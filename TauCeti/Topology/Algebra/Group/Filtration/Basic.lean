@@ -103,6 +103,20 @@ instance (u : ℝ) : (F.lowerLimit u).Normal := by
 theorem le_lowerLimit (u : ℝ) : F u ≤ F.lowerLimit u :=
   fun _ hx ↦ (F.mem_lowerLimit).mpr fun _ hv ↦ F.antitone hv.le hx
 
+variable {F}
+
+/-- If `G(u)·H` is the whole group, so is every earlier `G(v)·H`. -/
+theorem sup_eq_top_of_le {H : Subgroup G} {u v : ℝ} (h : F u ⊔ H = ⊤) (hvu : v ≤ u) :
+    F v ⊔ H = ⊤ :=
+  top_unique (h ▸ sup_le_sup_right (F.antitone hvu) H)
+
+/-- A depth at which `G(b)·H` is proper bounds the depths at which `G(u)·H` is the whole group. -/
+theorem bddAbove_setOf_sup_eq_top {H : Subgroup G} {b : ℝ} (hb : F b ⊔ H ≠ ⊤) :
+    BddAbove {u | F u ⊔ H = ⊤} :=
+  ⟨b, fun _ hu ↦ le_of_not_gt fun hbu ↦ hb (sup_eq_top_of_le hu hbu.le)⟩
+
+variable (F)
+
 section TopologicalGroup
 
 variable [IsTopologicalGroup G]
