@@ -40,7 +40,7 @@ stable model structures.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory Limits MonoidalCategory
 
 namespace TauCeti
 
@@ -381,6 +381,20 @@ lemma free_hom_ext {n : ℕ} {K : PointedSSet.{0}} {E : SymmetricSpectrum}
     f = g := by
   apply ((freeEvaluationAdjunction n).homEquiv K E).injective
   simpa only [Adjunction.homEquiv_unit, freeι] using h
+
+/-- Evaluation below the generating level of a free symmetric spectrum is initial. -/
+noncomputable def isInitialEvaluationFreeOfLt (K : PointedSSet.{0}) {n m : ℕ}
+    (h : m < n) : IsInitial ((evaluation m).obj ((free n).obj K)) := by
+  -- The free spectrum is the Day product of the sphere with the free symmetric sequence.
+  let c := DayFunctor.shuffleCofan SymmetricSequence.sphere ((SymmetricSequence.free n).obj K)
+    (FiniteBijection.mk m)
+  have hc : IsColimit c := DayFunctor.isColimitShuffleCofan _ _ _
+  let hs (S : Finset (Fin m)) := IsInitial.isInitialObj
+    (tensorLeft (SymmetricSequence.sphere.functor.obj (FiniteBijection.mk S.card))) _
+    (SymmetricSequence.isInitialFreeObj K (n := n) (m := Sᶜ.card)
+      (lt_of_le_of_lt (by simpa using Sᶜ.card_le_univ) h).ne)
+  exact IsInitial.ofUniqueHom (fun Y ↦ Cofan.IsColimit.desc hc fun S ↦ (hs S).to Y)
+    fun _ _ ↦ Cofan.IsColimit.hom_ext hc _ _ fun S ↦ (hs S).hom_ext _ _
 
 end SymmetricSpectrum
 

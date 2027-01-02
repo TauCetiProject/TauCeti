@@ -40,7 +40,11 @@ relative lifting axioms:
 Specializing to initial and terminal objects shows in particular that cotensoring preserves
 per-level Kan complexes, that smashing with a pointed simplicial set preserves projective
 cofibrations and maps in `levelFibrations.llp`, and that `Map(X, E)` is a Kan complex whenever `X`
-is projectively cofibrant and every level of `E` is a Kan complex.
+is projectively cofibrant and every level of `E` is a Kan complex. The class
+`mappingEquivalences E` tests precomposition into a fixed target `E`. For targets with Kan
+levels, two lifts through a level trivial fibration from a projectively cofibrant source pass
+this test together, and a level trivial fibration between projectively cofibrant spectra
+passes the test.
 
 No identification of arbitrary weak equivalences with anodyne extensions and no full model-category
 structure is assumed here: every statement is proved directly from the levelwise pointed
@@ -594,5 +598,85 @@ lemma weakEquivalence_mappingSpaceBifunctor_map_app {A B E : SymmetricSpectrum} 
     [∀ n, SSet.KanComplex ((evaluation n).obj E).right] :
     WeakEquivalence ((mappingSpaceBifunctor.map i.op).app E).right :=
   weakEquivalence_of_rlp_monomorphisms (rlp_monomorphisms_mappingSpaceBifunctor_map_app hi)
+
+/-- The maps inducing weak equivalences on mapping spaces into a fixed spectrum. -/
+abbrev mappingEquivalences (E : SymmetricSpectrum) : MorphismProperty SymmetricSpectrum :=
+  ((weakEquivalences SSet.{0}).inverseImage (simplicialMappingSpace.flip.obj E)).unop
+
+lemma mappingEquivalences_iff (E : SymmetricSpectrum) {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    mappingEquivalences E f ↔ WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right := by
+  simp only [mappingEquivalences, MorphismProperty.unop, inverseImage_iff, Functor.flip_obj_map,
+    simplicialMappingSpace_map_app, mappingSpaceBifunctor_map_app,
+    HomotopicalAlgebra.weakEquivalence_iff]
+  -- Both precomposition maps now evaluate the same spectrum map at level zero.
+  exact Iff.rfl
+
+/-- Two lifts from a projectively cofibrant source through a level trivial fibration give
+equivalent mapping-space tests into each level-fibrant spectrum. -/
+lemma weakEquivalence_mappingSpaceBifunctor_map_app_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
+    (E : SymmetricSpectrum) [∀ n, SSet.KanComplex ((evaluation n).obj E).right]
+    (hX : projectiveCofibrations (initial.to X)) {p : Y ⟶ Z} (hp : levelTrivialFibrations p)
+    {f g : X ⟶ Y} (w : f ≫ p = g ≫ p) :
+    WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right ↔
+      WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right := by
+  rw [← mappingEquivalences_iff, ← mappingEquivalences_iff]
+  let e : (levelSmashRight (addBasepoint.obj Δ[0])).obj X ≅ X :=
+    (levelSmash X).mapIso addBasepointZeroIso ≪≫ levelSmashUnitIso X
+  let F := simplicialTensorHomEquiv Δ[0] X Y
+  have hw : F (e.hom ≫ f) ≫ ((mappingSpace X).map p).right =
+      F (e.hom ≫ g) ≫ ((mappingSpace X).map p).right := by
+    have hcomp : (e.hom ≫ f) ≫ p = (e.hom ≫ g) ≫ p := by
+      simp only [Category.assoc, w]
+    calc
+      _ = simplicialTensorHomEquiv Δ[0] X Z ((e.hom ≫ f) ≫ p) :=
+        (simplicialTensorHomEquiv_comp (e.hom ≫ f) p).symm
+      _ = simplicialTensorHomEquiv Δ[0] X Z ((e.hom ≫ g) ≫ p) :=
+        congrArg (simplicialTensorHomEquiv Δ[0] X Z) hcomp
+      _ = _ := simplicialTensorHomEquiv_comp (e.hom ≫ g) p
+  obtain ⟨H, _⟩ := SSet.exists_homotopy_of_rlp_monomorphisms
+    (rlp_monomorphisms_mappingSpace_map hX hp) _ _ hw
+  -- Both cylinder inclusions induce weak equivalences on mapping spaces.
+  let k := (simplicialTensorHomEquiv (Δ[0] ⊗ Δ[1]) X Y).symm H.h
+  have he (j : Δ[0] ⟶ (Δ[0] ⊗ Δ[1] : SSet.{0})) (hj : SSet.anodyneExtensions j)
+      (u : X ⟶ Y) (hu : j ≫ H.h = F (e.hom ≫ u)) :
+      mappingEquivalences E u ↔ mappingEquivalences E k := by
+    have hc : (levelSmash X).map (addBasepoint.map j) ≫ k = e.hom ≫ u := by
+      apply F.injective
+      calc
+        _ = j ≫ simplicialTensorHomEquiv (Δ[0] ⊗ Δ[1]) X Y k :=
+          simplicialTensorHomEquiv_naturality_simplicial j k
+        _ = j ≫ H.h := congrArg (j ≫ ·) ((simplicialTensorHomEquiv _ X Y).apply_symm_apply H.h)
+        _ = _ := hu
+    rw [← (mappingEquivalences E).cancel_left_of_respectsIso e.hom, ← hc]
+    apply (mappingEquivalences E).precomp_iff (W' := mappingEquivalences E)
+    rw [mappingEquivalences_iff]
+    exact weakEquivalence_mappingSpaceBifunctor_map_app
+      (llp_levelFibrations_levelSmash_map_of_anodyne hX
+        (addBasepoint_map_right_mem SSet.anodyneExtensions hj))
+  exact (he _ (SSet.anodyneExtensions_ι₀ _) f H.h₀).trans
+    (he _ (SSet.anodyneExtensions_ι₁ _) g H.h₁).symm
+
+/-- Precomposition by a level trivial fibration between projectively cofibrant spectra
+induces a weak equivalence on mapping spaces into each level-fibrant spectrum. -/
+lemma weakEquivalence_mappingSpaceBifunctor_map_app_of_levelTrivialFibrations
+    {X Y : SymmetricSpectrum}
+    (E : SymmetricSpectrum) [∀ n, SSet.KanComplex ((evaluation n).obj E).right]
+    (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y))
+    {p : X ⟶ Y} (hp : levelTrivialFibrations p) :
+    WeakEquivalence ((mappingSpaceBifunctor.map p.op).app E).right := by
+  have := (projectiveCofibrations_iff _).1 hY p hp
+  have sq : CommSq (initial.to X) (initial.to Y) p (𝟙 Y) :=
+    ⟨initialIsInitial.hom_ext _ _⟩
+  have w : (p ≫ sq.lift) ≫ p = 𝟙 X ≫ p := by simp
+  have hr : RetractArrow p (p ≫ sq.lift) :=
+    { i := Arrow.homMk (𝟙 _) sq.lift (by simp)
+      r := Arrow.homMk (𝟙 _) p (by simp)
+      retract := by ext <;> simp }
+  rw [← mappingEquivalences_iff]
+  apply of_retract hr
+  rw [mappingEquivalences_iff,
+    weakEquivalence_mappingSpaceBifunctor_map_app_iff_of_comp_eq E hX hp w,
+    ← mappingEquivalences_iff]
+  exact (mappingEquivalences E).id_mem _
 
 end TauCeti.SymmetricSpectrum
