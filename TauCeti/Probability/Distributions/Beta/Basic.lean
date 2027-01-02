@@ -54,6 +54,8 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
   as a quotient of beta values;
 * `TauCeti.Probability.betaMeasure_zero_left` and `TauCeti.Probability.betaMeasure_zero_right` —
   at a zero shape the totalized beta law is the zero measure;
+* `TauCeti.Probability.betaMeasure_one_right_of_nonpos` — with second shape one, the law
+  vanishes for any nonpositive first shape;
 * `TauCeti.Probability.integrable_rpow_betaMeasure_iff` and
   `TauCeti.Probability.integral_rpow_betaMeasure` — the real moments `E[X ^ s]`, finite exactly
   when `0 < α + s`, as a quotient of Gamma values;
@@ -150,6 +152,30 @@ theorem betaPDF_zero_right (α x : ℝ) : betaPDF α 0 x = 0 := by
 @[simp]
 theorem betaMeasure_zero_right (α : ℝ) : betaMeasure α 0 = 0 := by
   have h : betaPDF α 0 = 0 := funext (betaPDF_zero_right α)
+  rw [betaMeasure, h, withDensity_zero]
+
+/-- The totalized power-function law is zero at every nonpositive shape. Away from poles
+the normalizing factor is the shape itself, and the nonnegative density clips it to zero. -/
+theorem betaMeasure_one_right_of_nonpos {a : ℝ} (ha : a ≤ 0) : betaMeasure a 1 = 0 := by
+  rcases ha.eq_or_lt with rfl | ha
+  · exact betaMeasure_zero_left _
+  have hc : 1 / ProbabilityTheory.beta a 1 ≤ 0 := by
+    rw [one_div, ProbabilityTheory.beta, Real.Gamma_one, mul_one, Real.Gamma_add_one ha.ne,
+      inv_div]
+    rcases eq_or_ne (Real.Gamma a) 0 with h | h
+    · simp [h]
+    rw [mul_div_cancel_right₀ _ h]
+    exact ha.le
+  have h : betaPDF a 1 = 0 := by
+    ext x
+    change ENNReal.ofReal (betaPDFReal a 1 x) = 0
+    apply ENNReal.ofReal_eq_zero.mpr
+    rw [betaPDFReal]
+    split_ifs with hx
+    · exact mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonpos_of_nonneg hc (Real.rpow_nonneg hx.1.le _))
+        (Real.rpow_nonneg (sub_nonneg.mpr hx.2.le) _)
+    · exact le_rfl
   rw [betaMeasure, h, withDensity_zero]
 
 /-- Raising the first shape by one multiplies the beta density by `x * (α + β) / α`. -/

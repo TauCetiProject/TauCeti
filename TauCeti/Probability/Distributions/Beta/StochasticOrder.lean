@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Beta.Cdf
+public import TauCeti.Probability.Distributions.Beta.Quantile
+public import TauCeti.Probability.Distributions.Beta.Uniform
 public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.Dispersive
 import TauCeti.Probability.Distributions.Gamma.Beta
 
 /-!
@@ -16,12 +18,12 @@ Increasing the first positive shape or decreasing the second positive shape incr
 law in first-order stochastic order. We give the reversed cdf inequalities, the corresponding
 interior quantile inequality, and the almost-sure order of the common-uniform quantile coupling.
 
-These comparisons transfer probability and quantile bounds between Beta laws with ordered
-shape parameters.
+For power-function laws, the star order reverses the ordering of positive first shapes.
+In particular a unit uniform variable is below its square in star order.
 
 ## References
 
-* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, Chapter 1.
+* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, Chapters 1 and 4.
 -/
 
 public section
@@ -110,5 +112,50 @@ theorem ae_fst_le_snd_quantileCoupling_betaMeasure {a₁ a₂ b₁ b₂ : ℝ}
   let _ := isProbabilityMeasureBeta ha₁ (hb₂.trans_le hb)
   let _ := isProbabilityMeasureBeta (ha₁.trans_le ha) hb₂
   exact Measure.ae_fst_le_snd_quantileCoupling _ _ (cdf_betaMeasure_le ha₁ hb₂ ha hb)
+
+/-! ### Star order of power-function laws -/
+
+/-- For a positive first shape, star order between power-function laws reverses the
+shape inequality. A nonpositive comparison shape gives a zero right-hand law. -/
+theorem starOrderLE_betaMeasure_one_right_iff_of_pos {a b : ℝ} (ha : 0 < a) :
+    StarOrderLE (betaMeasure a 1) (betaMeasure b 1) ↔ b ≤ a := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [starOrderLE_def, betaMeasure_one_right_of_nonpos hb, hb.trans ha.le]
+  have h (u v : ℝ) (hu : 0 < u) (huv : u ≤ v) (hv : v < 1) :
+      (betaMeasure b 1).quantile u * (betaMeasure a 1).quantile v ≤
+        (betaMeasure b 1).quantile v * (betaMeasure a 1).quantile u ↔
+        (u / v) ^ b⁻¹ ≤ (u / v) ^ a⁻¹ := by
+    have hu' : u ∈ Ioo (0 : ℝ) 1 := ⟨hu, huv.trans_lt hv⟩
+    have hv' : v ∈ Ioo (0 : ℝ) 1 := ⟨hu.trans_le huv, hv⟩
+    rw [quantile_betaMeasure_one_right hb hu', quantile_betaMeasure_one_right ha hv',
+      quantile_betaMeasure_one_right hb hv', quantile_betaMeasure_one_right ha hu',
+      Real.div_rpow hu.le hv'.1.le, Real.div_rpow hu.le hv'.1.le,
+      div_le_div_iff₀ (Real.rpow_pos_of_pos hv'.1 _) (Real.rpow_pos_of_pos hv'.1 _),
+      mul_comm (v ^ b⁻¹)]
+  rw [← inv_le_inv₀ ha hb, starOrderLE_def]
+  constructor
+  · intro hs
+    have hr := (h (1 / 4) (1 / 2) (by norm_num) (by norm_num) (by norm_num)).mp
+      (hs _ _ (by norm_num) (by norm_num) (by norm_num))
+    exact (Real.rpow_le_rpow_left_iff_of_base_lt_one (by norm_num) (by norm_num)).mp hr
+  · intro hab u v hu huv hv
+    have hv' := hu.trans_le huv
+    exact (h u v hu huv hv).mpr (Real.rpow_le_rpow_of_exponent_ge
+      (div_pos hu hv') ((div_le_one hv').mpr huv) hab)
+
+/-- Star order for all real parameters of the totalized power-function laws. A zero measure
+on either side makes both quantile products vanish. -/
+theorem starOrderLE_betaMeasure_one_right_iff (a b : ℝ) :
+    StarOrderLE (betaMeasure a 1) (betaMeasure b 1) ↔ a ≤ 0 ∨ b ≤ a := by
+  rcases le_or_gt a 0 with ha | ha
+  · simp [starOrderLE_def, betaMeasure_one_right_of_nonpos ha, ha]
+  simp [starOrderLE_betaMeasure_one_right_iff_of_pos ha, ha.not_ge]
+
+/-- The uniform law on the unit interval is below the law of its square in star order. -/
+theorem starOrderLE_uniformMeasure_map_sq :
+    StarOrderLE (uniformMeasure 0 1) ((uniformMeasure 0 1).map fun x ↦ x ^ 2) := by
+  rw [← betaMeasure_one_one, betaMeasure_map_sq_one_right one_pos,
+    starOrderLE_betaMeasure_one_right_iff_of_pos one_pos]
+  norm_num
 
 end TauCeti.Probability
