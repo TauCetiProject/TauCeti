@@ -158,7 +158,7 @@ coefficient sheaf of `G`. -/
 private noncomputable abbrev pushforwardCohomology (n : ℕ) :
     CommAlgCat.{u} S ⥤ AddCommGrpCat.{w} :=
   opOp (CommAlgCat.{u} S) ⋙
-    uliftCohomologyPresheaf.{w, u + 1} (CommAlgCat.fppfTopology S)
+    Sheaf.uliftCohomologyPresheaf.{w, u + 1}
       (((restrictScalars (algebraMap R S)).op.sheafPushforwardContinuous AddCommGrpCat.{u + 1}
         (CommAlgCat.fppfTopology S) (CommAlgCat.fppfTopology R)).obj (coefficientSheaf G)) n
 
@@ -192,7 +192,7 @@ private instance (n : ℕ) : IsIso (toPushforward S G n) := by
 private noncomputable def coefficientChangeIso (n : ℕ) :
     flatCohomology ((baseChangeFunctor R S).obj G) n ≅ pushforwardCohomology S G n :=
   Functor.isoWhiskerLeft (opOp (CommAlgCat.{u} S))
-    ((uliftCohomologyPresheafFunctor.{w, u + 1} (CommAlgCat.fppfTopology S) n).mapIso
+    ((Sheaf.uliftCohomologyPresheafFunctor.{w, u + 1} (CommAlgCat.fppfTopology S) n).mapIso
       (coefficientSheafBaseChangeIso S G))
 
 /-- **Base change of flat cohomology.** For an `R`-algebra `S`, the flat cohomology of the base

@@ -87,11 +87,11 @@ Stacks, Lemmas 21.7.1 and 21.7.4, its sheafification for `J.over Y` is the highe
 `Rⁿ f_* (F|_X)` along the morphism of localized sites `C/X ⟶ C/Y`.
 
 It is the restriction of the cohomology presheaf
-`TauCeti.CategoryTheory.uliftCohomologyPresheaf J F n` along `V ↦ V ×_Y X`. Like Mathlib's
+`CategoryTheory.Sheaf.uliftCohomologyPresheaf F n` along `V ↦ V ×_Y X`. Like Mathlib's
 `CategoryTheory.Sheaf.cohomologyPresheaf`, this is an abbreviation, so that a section over `V` is
 literally a class in `Extⁿ(ℤ_{V ×_Y X}, F)`. -/
 abbrev higherDirectImagePresheaf : (Over Y)ᵒᵖ ⥤ AddCommGrpCat.{max w v} :=
-  (Over.pullback f ⋙ Over.forget X).op ⋙ uliftCohomologyPresheaf.{max w v} J F n
+  (Over.pullback f ⋙ Over.forget X).op ⋙ F.uliftCohomologyPresheaf.{max w v} n
 
 /-- The restriction maps of `higherDirectImagePresheaf` are precomposition with the maps
 `V' ×_Y X ⟶ V ×_Y X` of free sheaves. -/

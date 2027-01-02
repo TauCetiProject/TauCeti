@@ -319,14 +319,14 @@ as a covariant functor on commutative `R`-algebras. Its value at `A` is the `n`-
 in abelian fppf sheaves on affine `R`-schemes, from the sheafified free abelian sheaf on the
 (universe-lifted) representable presheaf of `Spec A` to `coefficientSheaf G`. An algebra map
 `A → A'` acts through the induced map of free sheaves. It is the cohomology presheaf
-`TauCeti.CategoryTheory.uliftCohomologyPresheaf` of `coefficientSheaf G`, read covariantly.
+`CategoryTheory.Sheaf.uliftCohomologyPresheaf` of `coefficientSheaf G`, read covariantly.
 
 The body is exposed so that classes in `Hⁿ_fppf(A, G)` can be manipulated as `Ext` classes, as
 for Mathlib's `CategoryTheory.Sheaf.cohomologyPresheafFunctor`. -/
 @[expose]
 noncomputable def flatCohomology (n : ℕ) : CommAlgCat.{u} R ⥤ AddCommGrpCat.{w} :=
   opOp (CommAlgCat.{u} R) ⋙
-    uliftCohomologyPresheaf.{w, u + 1} (CommAlgCat.fppfTopology R) (coefficientSheaf G) n
+    (coefficientSheaf G).uliftCohomologyPresheaf.{w, u + 1} n
 
 /-- The value of flat cohomology at `A` is `Ext` from the free abelian sheaf on `Spec A` to the
 coefficient sheaf. -/
@@ -353,7 +353,7 @@ noncomputable def flatCohomologyMap
     {G' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ G') (n : ℕ) :
     flatCohomology G n ⟶ flatCohomology G' n :=
   Functor.whiskerLeft (opOp (CommAlgCat.{u} R))
-    ((uliftCohomologyPresheafFunctor.{w, u + 1} (CommAlgCat.fppfTopology R) n).map
+    ((Sheaf.uliftCohomologyPresheafFunctor.{w, u + 1} (CommAlgCat.fppfTopology R) n).map
       (coefficientSheafMap f))
 
 /-- The map on flat cohomology induced by `f` is postcomposition with the induced morphism of

@@ -44,6 +44,10 @@ is the cohomology of `X` on `ULiftHom C`
 
 * `TauCeti.CategoryTheory.ULiftHomSite.extEquiv`: cohomology with lifted coefficients is
   cohomology on the site `ULiftHom C`.
+* `TauCeti.CategoryTheory.ULiftHomSite.uliftCohomologyPresheafIso`: the presheaf
+  `CategoryTheory.Sheaf.uliftCohomologyPresheaf` is the restriction to `C` of the cohomology
+  presheaf of the corresponding sheaf on `ULiftHom.{w} C`; it is natural in the sheaf, as the
+  isomorphism of functors `TauCeti.CategoryTheory.ULiftHomSite.uliftCohomologyPresheafFunctorIso`.
 * `TauCeti.CategoryTheory.ext_uliftFreeYonedaSheaf_eq_zero_of_cechExactAt`: a covering family of
   a terminal object, whose Čech complex is exact and whose Čech nerve has no cohomology in lower
   positive degrees, detects vanishing of cohomology classes.
@@ -210,6 +214,86 @@ lemma cohomologyPresheaf_map_extEquiv (F : Sheaf J AddCommGrpCat.{max w v}) {X Y
   (map_H'AddEquivExt_symm _ _ _).trans (congrArg
     (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp X)).symm
     (extEquiv_restrict F f x).symm)
+
+/-- **Cohomology presheaves with lifted coefficients.** The cohomology presheaf of an abelian sheaf
+`F` on `C` with values in `AddCommGrpCat.{max w v}` is the restriction to `C` of the cohomology
+presheaf of the corresponding sheaf on `ULiftHom.{w} C`, whose morphisms live in the coefficient
+universe. The components are `extEquiv`. -/
+def uliftCohomologyPresheafIso (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) :
+    F.uliftCohomologyPresheaf n ≅
+      ULiftHom.up.op ⋙ ((sheafEquiv J).functor.obj F).cohomologyPresheaf n :=
+  NatIso.ofComponents
+    (fun V ↦ AddEquiv.toAddCommGrpIso ((extEquiv F V.unop n).trans
+      (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp V.unop)).symm))
+    (fun {V W} f ↦ by
+      ext x
+      exact (cohomologyPresheaf_map_extEquiv F f.unop x).symm)
+
+-- The two evaluation lemmas below are for `rw`, not `simp`: `simp` rewrites the implicit types
+-- `(ULiftHom.up.op ⋙ _).obj V` in their left-hand sides, so the `simpNF` linter rejects the tag.
+/-- The components of `uliftCohomologyPresheafIso` are `extEquiv`, read as cohomology classes on
+`ULiftHom.{w} C`. -/
+lemma uliftCohomologyPresheafIso_hom_app_apply (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ)
+    (V : Cᵒᵖ) (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj V.unop) F n) :
+    (uliftCohomologyPresheafIso F n).hom.app V x =
+      (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp V.unop)).symm
+        (extEquiv F V.unop n x) :=
+  (rfl)
+
+/-- The components of the inverse of `uliftCohomologyPresheafIso` are the inverses of `extEquiv`,
+applied to cohomology classes on `ULiftHom.{w} C` read as `Ext` classes. -/
+lemma uliftCohomologyPresheafIso_inv_app_apply (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ)
+    (V : Cᵒᵖ) (y : ((sheafEquiv J).functor.obj F).H' n (ULiftHom.objUp V.unop)) :
+    (uliftCohomologyPresheafIso F n).inv.app V y =
+      (extEquiv F V.unop n).symm
+        (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp V.unop) y) :=
+  (rfl)
+
+/-- `uliftCohomologyPresheafIso` is natural in the coefficient sheaf. -/
+@[reassoc]
+lemma uliftCohomologyPresheafIso_hom_naturality {F G : Sheaf J AddCommGrpCat.{max w v}}
+    (φ : F ⟶ G) (n : ℕ) :
+    (Sheaf.uliftCohomologyPresheafFunctor J n).map φ ≫ (uliftCohomologyPresheafIso G n).hom =
+      (uliftCohomologyPresheafIso F n).hom ≫
+        Functor.whiskerLeft ULiftHom.up.op
+          ((Sheaf.cohomologyPresheafFunctor (topology J) n).map
+            ((sheafEquiv J).functor.map φ)) := by
+  ext V (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj V.unop) F n)
+  apply (((sheafEquiv J).functor.obj G).H'AddEquivExt n (ULiftHom.objUp V.unop)).injective
+  -- Unfold the compositions, writing the map of `Sheaf.uliftCohomologyPresheafFunctor` as the
+  -- postcomposition `x.comp (Ext.mk₀ φ)` (its definition) and reading the right-hand side at
+  -- `ULiftHom.objUp V.unop`, so that the evaluation lemmas below match syntactically.
+  change ((sheafEquiv J).functor.obj G).H'AddEquivExt n (ULiftHom.objUp V.unop)
+      ((uliftCohomologyPresheafIso G n).hom.app V (x.comp (Ext.mk₀ φ) (add_zero n))) =
+    ((sheafEquiv J).functor.obj G).H'AddEquivExt n (ULiftHom.objUp V.unop)
+      (((Sheaf.cohomologyPresheafFunctor (topology J) n).map ((sheafEquiv J).functor.map φ)).app
+        (op (ULiftHom.objUp V.unop)) ((uliftCohomologyPresheafIso F n).hom.app V x))
+  rw [Sheaf.cohomologyPresheafFunctor_map_app_apply, uliftCohomologyPresheafIso_hom_app_apply,
+    uliftCohomologyPresheafIso_hom_app_apply, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+  exact extEquiv_comp_mk₀ φ x
+
+variable (J) in
+/-- **Cohomology presheaves with lifted coefficients, functorially.** The isomorphisms
+`uliftCohomologyPresheafIso F n`, as an isomorphism of functors in the coefficient sheaf `F`. -/
+def uliftCohomologyPresheafFunctorIso (n : ℕ) :
+    Sheaf.uliftCohomologyPresheafFunctor J n ≅
+      (sheafEquiv J).functor ⋙ Sheaf.cohomologyPresheafFunctor (topology J) n ⋙
+        (Functor.whiskeringLeft _ _ _).obj ULiftHom.up.op :=
+  NatIso.ofComponents (fun F ↦ uliftCohomologyPresheafIso F n)
+    (fun φ ↦ uliftCohomologyPresheafIso_hom_naturality φ n)
+
+/-- The components of `uliftCohomologyPresheafFunctorIso` are `uliftCohomologyPresheafIso`. -/
+@[simp]
+lemma uliftCohomologyPresheafFunctorIso_hom_app (n : ℕ) (F : Sheaf J AddCommGrpCat.{max w v}) :
+    (uliftCohomologyPresheafFunctorIso J n).hom.app F = (uliftCohomologyPresheafIso F n).hom :=
+  (rfl)
+
+/-- The components of the inverse of `uliftCohomologyPresheafFunctorIso` are the inverses of
+`uliftCohomologyPresheafIso`. -/
+@[simp]
+lemma uliftCohomologyPresheafFunctorIso_inv_app (n : ℕ) (F : Sheaf J AddCommGrpCat.{max w v}) :
+    (uliftCohomologyPresheafFunctorIso J n).inv.app F = (uliftCohomologyPresheafIso F n).inv :=
+  (rfl)
 
 /-- A class of `Extⁿ(ℤ[ULift (yoneda.obj X)], F)` vanishes if and only if the corresponding
 cohomology class of `X` on `ULiftHom C` does. -/
