@@ -522,6 +522,16 @@ end TauCeti
 
 namespace TauCeti.UpperHalfPlane
 
+/-- A nonzero continuous function on the upper half-plane has infinite support. -/
+theorem infinite_support_of_continuous_ne_zero {E : Type*} [TopologicalSpace E] [Zero E]
+    [T1Space E] {h : ℍ → E} (hh : Continuous h) (h0 : h ≠ 0) : (Function.support h).Infinite := by
+  obtain ⟨τ₀, hτ₀⟩ := Function.ne_iff.mp h0
+  have hopen : IsOpen (UpperHalfPlane.coe '' Function.support h) :=
+    UpperHalfPlane.isOpenEmbedding_coe.isOpenMap _ hh.isOpen_support
+  exact (infinite_of_mem_nhds (τ₀ : ℂ)
+    (hopen.mem_nhds ⟨τ₀, hτ₀, rfl⟩)).of_image
+
+
 /-- A function `ℍ → α`, extended to `ℂ` via `ofComplex`, is periodic with real period `c` iff
 the original function is invariant under translation by `c`. -/
 lemma periodic_comp_ofComplex_iff {α : Type*} {f : ℍ → α} {c : ℝ} :
