@@ -11,10 +11,10 @@ public import TauCeti.Combinatorics.SimpleGraph.MinSpanningForest.Greedy.Basic
 /-!
 # Optimality of greedy edge colourings
 
-Every greedy colouring extends to a minimum spanning forest containing all blue edges and
-no red edges. Consequently, when every edge has been coloured, the blue graph is a minimum
-spanning forest. The weights may lie in any linearly ordered commutative monoid with monotone
-addition; cancellation is not required, and the graph need not be connected.
+On a finite vertex type, every greedy colouring extends to a minimum spanning forest containing
+all blue edges and no red edges. Consequently, when every edge has been coloured, the blue graph is
+a minimum spanning forest. The weights may lie in any linearly ordered commutative monoid with
+monotone addition; cancellation is not required, and the graph need not be connected.
 
 The invariant is Tarjan's blue and red rule theorem, from *Data Structures and Network
 Algorithms* (1983), Chapter 6, §6.1, Theorem 6.1, stated there for connected graphs. Its proof
@@ -45,8 +45,8 @@ theorem exists_isMinSpanningForest (h : GreedyColoring w G B D) :
     obtain ⟨F, hF, hB, hD⟩ := ih
     exact hF.exists_of_cycle_of_subset_of_disjoint hB hD hc he hnB hnoRed hmax
 
-/-- If every edge of a greedy colouring is blue or red, the blue graph is a minimum
-spanning forest. -/
+/-- On a finite vertex type, if every edge of a greedy colouring is blue or red, the blue graph is
+a minimum spanning forest. -/
 theorem isMinSpanningForest_fromEdgeSet (h : GreedyColoring w G B D)
     (hcomplete : G.edgeSet ⊆ B ∪ D) : IsMinSpanningForest w (fromEdgeSet B) G := by
   obtain ⟨F, hF, hB, hD⟩ := h.exists_isMinSpanningForest
