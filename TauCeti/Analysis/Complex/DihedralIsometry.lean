@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Analysis.Complex.LinearIsometryGroup
+public import TauCeti.Topology.MetricSpace.Orbit.StabilizerBall.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -59,8 +60,9 @@ for the action on directions.
   `TauCeti.Complex.eq_of_dihedralGroup_smul_exp_eq_exp`: the arc `0 ≤ t ≤ π/n` is a strict
   fundamental domain for the action on directions.
 
-`TauCeti/Dynamics/Billiard/Dihedral.lean` identifies the image of `dihedralIsometry n` with the
-reflection group of the wedge of angle `π/n` and the wedge with a fundamental domain in the plane.
+`TauCeti/Dynamics/Billiard/Dihedral/Basic.lean` identifies the image of `dihedralIsometry n`
+with the reflection group of the wedge of angle `π/n` and the wedge with a fundamental domain
+in the plane.
 
 ## References
 
@@ -165,21 +167,18 @@ theorem _root_.DihedralGroup.smul_complex_zero (g : DihedralGroup n) : g • (0 
 
 variable (n) in
 /-- The open disc of radius `r` about zero, invariant under the dihedral action. -/
-def dihedralBall (r : ℝ) : SubMulAction (DihedralGroup n) ℂ where
-  carrier := Metric.ball 0 r
-  smul_mem' g _ hz := by
-    simpa only [DihedralGroup.smul_complex_zero] using
-      (isometry_smul ℂ g).mapsTo_ball 0 r hz
+def dihedralBall (r : ℝ) : SubMulAction (DihedralGroup n) ℂ :=
+  ballOfFixedPoint (DihedralGroup n) 0 r DihedralGroup.smul_complex_zero
 
 /-- The underlying set of `dihedralBall` is the open metric ball. -/
 @[simp]
 theorem coe_dihedralBall (r : ℝ) : (dihedralBall n r : Set ℂ) = Metric.ball 0 r :=
-  (rfl)
+  coe_ballOfFixedPoint (DihedralGroup n) 0 r DihedralGroup.smul_complex_zero
 
 /-- Membership in `dihedralBall` means the norm is less than the radius. -/
 @[simp]
 theorem mem_dihedralBall {r : ℝ} {z : ℂ} : z ∈ dihedralBall n r ↔ ‖z‖ < r := by
-  rw [← SetLike.mem_coe, coe_dihedralBall, mem_ball_zero_iff]
+  rw [dihedralBall, mem_ballOfFixedPoint, dist_zero_right]
 
 /-- The real part of `z ^ n` is invariant under `DihedralGroup n`. -/
 theorem _root_.DihedralGroup.re_pow_smul_complex (g : DihedralGroup n) (z : ℂ) :

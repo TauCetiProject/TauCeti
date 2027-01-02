@@ -99,8 +99,7 @@ theorem mem_wedge_iff_exists_angle {α : ℝ} {z : ℂ} :
   rw [mem_wedge_iff]
   constructor
   · rintro ⟨r, hr, θ, hθ, rfl⟩
-    refine ⟨θ, hθ, ?_⟩
-    rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hr]
+    exact ⟨θ, hθ, by simp only [← circleMap_zero, norm_circleMap_zero, abs_of_nonneg hr]⟩
   · rintro ⟨θ, hθ, hz⟩
     exact ⟨‖z‖, norm_nonneg z, θ, hθ, hz⟩
 
@@ -124,10 +123,11 @@ theorem mem_wedge_pi_iff {z : ℂ} : z ∈ wedge Real.pi ↔ 0 ≤ z.im := by
   rw [mem_wedge_iff_exists_angle]
   constructor
   · rintro ⟨θ, hθ, hz⟩
-    rw [hz, im_ofReal_mul, exp_ofReal_mul_I_im]
+    rw [hz, ← circleMap_zero, circleMap_zero_im]
     exact mul_nonneg (norm_nonneg _) (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2)
   · intro hz
-    exact ⟨arg z, ⟨arg_nonneg_iff.mpr hz, arg_le_pi z⟩, (norm_mul_exp_arg_mul_I z).symm⟩
+    exact ⟨arg z, ⟨arg_nonneg_iff.mpr hz, arg_le_pi z⟩,
+      by rw [← circleMap_zero, circleMap_zero_norm_arg]⟩
 
 /-- **The fold of the `k`-th sector.** The linear isometry carrying the sector
 `{kα ≤ θ ≤ (k+1)α}` onto the wedge: the rotation by `-kα` for even `k`, and the reflection in the

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.Dihedral
+public import TauCeti.Dynamics.Billiard.Dihedral.Basic
 import TauCeti.Topology.Algebra.GroupAction.LocallyFiniteQuotient
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -121,15 +121,25 @@ def dihedralBallQuotientHomeomorph (r : ℝ) :
       (wedge (Real.pi / n) ∩ Metric.ball 0 r : Set ℂ) := by
   let ι := (dihedralBall n r).subtype
   let e := dihedralQuotientHomeomorphWedge n
+  have hι : IsEmbedding ι := by
+    dsimp only [ι]
+    rw [SubMulAction.subtype_eq_val]
+    exact IsEmbedding.subtypeVal
   have h : IsEmbedding ((Subtype.val ∘ e) ∘ ι.orbitRelQuotientMap) :=
     (IsEmbedding.subtypeVal.comp e.isEmbedding).comp
-      (ι.isEmbedding_orbitRelQuotientMap IsEmbedding.subtypeVal Function.surjective_id)
+      (ι.isEmbedding_orbitRelQuotientMap hι Function.surjective_id)
+  have horbit : range ι.orbitRelQuotientMap = (Subtype.val ∘ e) ⁻¹' Metric.ball 0 r := by
+    have hball : range ι = Metric.ball (0 : ℂ) r := by
+      dsimp only [ι]
+      rw [SubMulAction.subtype_eq_val, Subtype.range_coe, coe_dihedralBall]
+    rw [ι.range_orbitRelQuotientMap, hball]
+    exact image_quotientMk_dihedralGroup_ball n r
   refine h.toHomeomorph.trans (Homeomorph.setCongr ?_)
-  have hι : range ι = Metric.ball (0 : ℂ) r := by
-    dsimp only [ι]
-    rw [SubMulAction.subtype_eq_val, Subtype.range_coe, coe_dihedralBall]
-  rw [range_comp, ι.range_orbitRelQuotientMap, hι, image_quotientMk_dihedralGroup_ball,
-    image_preimage_eq_range_inter, e.surjective.range_comp, Subtype.range_coe]
+  calc
+    range ((Subtype.val ∘ e) ∘ ι.orbitRelQuotientMap) =
+        Subtype.val '' (e '' (e ⁻¹' (Subtype.val ⁻¹' Metric.ball 0 r))) := by
+      simp only [range_comp, horbit, image_comp, preimage_comp]
+    _ = _ := by rw [e.surjective.image_preimage, Subtype.image_preimage_val]
 
 /-- The representative of a disc orbit agrees with its representative for the whole plane. -/
 @[simp]
@@ -151,6 +161,15 @@ theorem dihedralBallQuotientHomeomorph_symm_apply {r : ℝ}
   apply Subtype.ext
   rw [coe_dihedralBallQuotientHomeomorph_mk]
   exact congrArg Subtype.val (dihedralQuotientHomeomorphWedge_mk ⟨z, z.property.1⟩)
+
+/-- The disc orbit of a point already in the wedge is represented by that point. -/
+@[simp]
+theorem dihedralBallQuotientHomeomorph_mk {r : ℝ}
+    (z : (wedge (Real.pi / n) ∩ Metric.ball 0 r : Set ℂ)) :
+    dihedralBallQuotientHomeomorph n r
+        (Quotient.mk _ (⟨z, mem_dihedralBall.mpr (mem_ball_zero_iff.mp z.property.2)⟩ :
+          dihedralBall n r)) = z := by
+  rw [← dihedralBallQuotientHomeomorph_symm_apply z, Homeomorph.apply_symm_apply]
 
 /-- The quotient of the centered open disc by the order-two reflection is homeomorphic to its
 upper half, including the part of the real axis inside the disc. -/
@@ -185,9 +204,16 @@ theorem dihedralBallQuotientHomeomorphHalfDisc_symm_apply {r : ℝ}
     (dihedralBallQuotientHomeomorphHalfDisc r).symm z =
       Quotient.mk _ (⟨z, mem_dihedralBall.mpr (mem_ball_zero_iff.mp z.property.2)⟩ :
         dihedralBall 1 r) := by
-  rw [eq_comm, (dihedralBallQuotientHomeomorphHalfDisc r).eq_symm_apply]
-  apply Subtype.ext
-  rw [coe_dihedralBallQuotientHomeomorphHalfDisc_mk]
-  exact ite_eq_left (show 0 ≤ (z : ℂ).im from z.property.1)
+  simp only [dihedralBallQuotientHomeomorphHalfDisc, Homeomorph.symm_trans_apply,
+    Homeomorph.setCongr_symm_apply, dihedralBallQuotientHomeomorph_symm_apply]
+
+/-- The disc orbit of a point already in the upper half-disc is represented by that point. -/
+@[simp]
+theorem dihedralBallQuotientHomeomorphHalfDisc_mk {r : ℝ}
+    (z : ({z : ℂ | 0 ≤ z.im} ∩ Metric.ball 0 r : Set ℂ)) :
+    dihedralBallQuotientHomeomorphHalfDisc r
+        (Quotient.mk _ (⟨z, mem_dihedralBall.mpr (mem_ball_zero_iff.mp z.property.2)⟩ :
+          dihedralBall 1 r)) = z := by
+  rw [← dihedralBallQuotientHomeomorphHalfDisc_symm_apply z, Homeomorph.apply_symm_apply]
 
 end TauCeti.Billiard
