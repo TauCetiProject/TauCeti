@@ -15,12 +15,12 @@ import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.ShortE
 /-!
 # Integral points of the abelianization of a reductive group
 
-Let `R` be a Dedekind domain with finite residue fields and fraction field `K` of characteristic
-zero, for instance the ring of integers of a number field. Let `G` be a connected reductive group
-over `K` with derived group `G^der`, and let `ν : G → D = G/G^der` be the quotient map onto the
-abelianization. There is a finite set `B` of places such that `G` and `D` have reductive models over
-the `B`-integers to which `ν` extends, and `ν : G(𝒪_v) → D(𝒪_v)` is surjective for every place
-`v ∉ B`.
+Let `R` be a Dedekind domain with fraction field `K` of characteristic zero, for instance the ring
+of integers of a number field. Let `G` be a connected reductive group over `K` with derived group
+`G^der`, and let `ν : G → D = G/G^der` be the quotient map onto the abelianization. There is a
+finite set `B` of places such that `G` and `D` have reductive models over the `B`-integers to which
+`ν` extends, and `ν : G(𝒪_v) → D(𝒪_v)` is surjective for every place `v ∉ B` with finite residue
+field.
 
 This is usually stated for groups `G` with simply connected derived group, for which
 `G(K_v) → D(K_v)` is surjective at every finite place `v` too. Surjectivity on integral points at
@@ -33,10 +33,10 @@ map `G → G'` with connected kernel, for instance for a z-extension
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive_abelianization`: the
   abelianization `ν : G → D` of a connected reductive group extends to a smooth quotient map of
   reductive models away from a finite set of places, surjective on `𝒪_v`-points at every other
-  place `v`.
+  place `v` with finite residue field.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_map_localPoints_eq_abelianization`: for
   a smooth connected group `G` and arbitrary integral models, `ν(G(𝒪_v)) = D(𝒪_v)` at almost all
-  places.
+  places with finite residue field.
 
 ## References
 
@@ -53,7 +53,6 @@ universe u
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K]
-  [∀ v : HeightOneSpectrum R, Finite (ResidueField (v.adicCompletionIntegers K))]
   {H : Type u} [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
   {S S' : Set (HeightOneSpectrum R)}
 
@@ -66,7 +65,7 @@ whose kernel is the derived group of `G`, for instance the projection `G → G/G
 (`CommHopfAlgCat.isShortExact_coinvariantsι_mkQuotient`). There is a finite set `B` of places such
 that for every `T ⊇ B` the groups `G` and `D` have reductive models over the `T`-integers and `ν`
 extends to a smooth quotient map between them, for which `ν : G(𝒪_v) → D(𝒪_v)` is surjective at
-every place `v ∉ T`. -/
+every place `v ∉ T` with finite residue field. -/
 theorem exists_finset_forall_exists_isReductive_abelianization [CharZero K]
     (hH : reductiveCommHopfAlgProperty K (.of K H)) {D : CommHopfAlgCat.{u} K}
     {ν : D ⟶ CommHopfAlgCat.of K H} (hν : CommHopfAlgCat.IsShortExact ν
@@ -76,8 +75,9 @@ theorem exists_finset_forall_exists_isReductive_abelianization [CharZero K]
         ∃ F : N.coord →ₐc[T.integer K] M.coord,
           (∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = ν.hom (N.genericFiberEquiv (1 ⊗ₜ a))) ∧
           F.toAlgHom.toRingHom.FaithfullyFlat ∧ F.toAlgHom.toRingHom.Smooth ∧
-          ∀ (v : HeightOneSpectrum R) (hv : v ∉ T), Function.Surjective
-            (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) F) :=
+          ∀ (v : HeightOneSpectrum R) (hv : v ∉ T)
+            [Finite (ResidueField (v.adicCompletionIntegers K))], Function.Surjective
+              (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) F) :=
   exists_finset_forall_exists_isReductive_surjective R hH hν hH.geometricallyConnected.derived
 
 omit [Algebra.FiniteType K H] in
@@ -85,13 +85,14 @@ omit [Algebra.FiniteType K H] in
 smooth connected affine group over `K`, for instance a connected reductive group, and let
 `ν : G → D` be its abelianization, a quotient map whose kernel is the derived group of `G`. Let `M`
 and `N` be arbitrary integral models of `G` and `D`. Then `ν` maps `M(𝒪_v)` onto `N(𝒪_v)` at all
-places `v` outside `S`, `S'` and a finite set. -/
+places `v` with finite residue field outside `S`, `S'` and a finite set. -/
 theorem exists_finset_forall_map_localPoints_eq_abelianization [Algebra.Smooth K H]
     (hH : geometricallyConnectedCommHopfAlgProperty K (.of K H)) {D : CommHopfAlgCat.{u} K}
     {ν : D ⟶ CommHopfAlgCat.of K H} (hν : CommHopfAlgCat.IsShortExact ν
       (CommHopfAlgCat.mkQuotient _ (CommHopfAlgCat.derivedDefiningIdeal (CommHopfAlgCat.of K H))))
     (M : SIntegerModel R K H S) (N : SIntegerModel R K D S') :
-    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S'),
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S')
+      [Finite (ResidueField (v.adicCompletionIntegers K))],
       (M.localPoints v hv).map (BialgHom.mapDomain ν.hom) = N.localPoints v hv' :=
   have : Algebra.Smooth K (CommHopfAlgCat.quotient (CommHopfAlgCat.of K H)
       (CommHopfAlgCat.derivedDefiningIdeal (CommHopfAlgCat.of K H))) :=

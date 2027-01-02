@@ -17,19 +17,19 @@ import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.Spread
 /-!
 # Reductive models of quotient maps with connected kernel
 
-Let `R` be a Dedekind domain with finite residue fields and fraction field `K` of characteristic
-zero, for instance the ring of integers of a number field. Let `G → G'` be a quotient map with
-connected kernel of affine groups over `K`, where `G` is connected reductive, for instance the
-abelianization of `G` or a z-extension of `G'`. Away from a finite set of places, `G` and `G'` have
-reductive models to which `G → G'` extends as a smooth quotient map, and `G(𝒪_v) → G'(𝒪_v)` is
-surjective.
+Let `R` be a Dedekind domain with fraction field `K` of characteristic zero, for instance the ring
+of integers of a number field. Let `G → G'` be a quotient map with connected kernel of affine groups
+over `K`, where `G` is connected reductive, for instance the abelianization of `G` or a z-extension
+of `G'`. Away from a finite set of places, `G` and `G'` have reductive models to which `G → G'`
+extends as a smooth quotient map, and `G(𝒪_v) → G'(𝒪_v)` is surjective if the residue field of `v`
+is finite.
 
 ## Main results
 
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive_surjective`: a
   quotient map `G → G'` with connected kernel, where `G` is reductive, extends to a smooth quotient
   map of reductive models away from a finite set of places, surjective on `𝒪_v`-points at every
-  other place `v`.
+  other place `v` with finite residue field.
 
 ## References
 
@@ -46,7 +46,6 @@ universe u
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K]
-  [∀ v : HeightOneSpectrum R, Finite (ResidueField (v.adicCompletionIntegers K))]
   {H : Type u} [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
 
 variable (R) in
@@ -55,7 +54,7 @@ surjective on integral points.** Let `G → G'` be a quotient map with connected
 groups over `K`, with coordinate map `φ`, where `G` is connected reductive. There is a finite set
 `B` of places such that for every `T ⊇ B` the groups `G` and `G'` have reductive models `M` and `N`
 over the `T`-integers and `G → G'` extends to a smooth quotient map `M → N`, for which
-`M(𝒪_v) → N(𝒪_v)` is surjective at every place `v ∉ T`. -/
+`M(𝒪_v) → N(𝒪_v)` is surjective at every place `v ∉ T` with finite residue field. -/
 theorem exists_finset_forall_exists_isReductive_surjective [CharZero K] {H' : Type u}
     [CommRing H'] [HopfAlgebra K H'] (hH : reductiveCommHopfAlgProperty K (.of K H))
     {φ : H' →ₐc[K] H}
@@ -67,8 +66,9 @@ theorem exists_finset_forall_exists_isReductive_surjective [CharZero K] {H' : Ty
         ∃ F : N.coord →ₐc[T.integer K] M.coord,
           (∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = φ (N.genericFiberEquiv (1 ⊗ₜ a))) ∧
           F.toAlgHom.toRingHom.FaithfullyFlat ∧ F.toAlgHom.toRingHom.Smooth ∧
-          ∀ (v : HeightOneSpectrum R) (hv : v ∉ T), Function.Surjective
-            (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) F) := by
+          ∀ (v : HeightOneSpectrum R) (hv : v ∉ T)
+            [Finite (ResidueField (v.adicCompletionIntegers K))], Function.Surjective
+              (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) F) := by
   classical
   have hφ : Function.Injective φ := h.faithfullyFlat.injective
   have : Algebra.FiniteType K H' :=
@@ -105,6 +105,6 @@ theorem exists_finset_forall_exists_isReductive_surjective [CharZero K] {H' : Ty
   exact ⟨_, _, hM.enlarge T, hN.enlarge T, _,
     enlarge_genericFiberEquiv_one_tmul_baseChangeMap _ T _ hF, hi'.faithfullyFlat,
     hi'.smooth_iff_algebraSmooth.mpr inferInstance,
-    fun v hv ↦ hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hv (@hC' _ _ (_))⟩
+    fun v hv _ ↦ hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hv (@hC' _ _ (_))⟩
 
 end TauCeti.IntegralModel.SIntegerModel

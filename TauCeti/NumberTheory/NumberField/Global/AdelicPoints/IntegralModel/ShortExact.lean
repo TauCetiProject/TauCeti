@@ -21,13 +21,13 @@ import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 Let `R` be a Dedekind domain with fraction field `K`, for instance the ring of integers of a number
 field, and let `1 → G'' → G → G' → 1` be a short exact sequence of affine groups over `K` with `G''`
 smooth and connected. Choose integral models of `G` and `G'` away from sets `S` and `S'` of places.
-Then `G → G'` maps the integral points `G(𝒪_v)` *onto* `G'(𝒪_v)` for all places `v` outside `S`,
-`S'` and a finite set, when the residue fields of `R` are finite. On rational points `G(K) → G'(K)`
+Then `G → G'` maps the integral points `G(𝒪_v)` *onto* `G'(𝒪_v)` for all places `v` with finite
+residue field outside `S`, `S'` and a finite set. On rational points `G(K) → G'(K)`
 need not be surjective, and neither need `G(K_v) → G'(K_v)` be, for a given `v`.
 
 Over the `T`-integers, for `T` large, the homomorphism extends to the models, the extension is a
 quotient map, and its kernel is smooth with connected fibres, since these properties hold on the
-generic fibre. Let `v ∉ T`. By Lang's theorem a point of `G'` over the finite residue field of `v`
+generic fibre. Let `v ∉ T` have finite residue field. By Lang's theorem a point of `G'` over it
 lifts to `G`, and as the extension is smooth and `𝒪_v` is complete, so does a point over `𝒪_v`.
 
 ## Main results
@@ -39,7 +39,8 @@ lifts to `G`, and as the extension is smooth and `𝒪_v` is complete, so does a
   integral models that is a quotient map with smooth connected kernel on the generic fibre is one,
   with smooth kernel and connected fibres of the kernel, after enlarging `S`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_map_localPoints_eq`: for integral models
-  of `G` and `G'`, the image of `G(𝒪_v)` is `G'(𝒪_v)` at almost all places.
+  of `G` and `G'`, the image of `G(𝒪_v)` is `G'(𝒪_v)` at almost all places with finite residue
+  field.
 
 ## References
 
@@ -149,15 +150,15 @@ theorem exists_finset_forall_isShortExact_enlarge (M : SIntegerModel R K H S)
 
 /-- **Integral points of a quotient by a smooth connected subgroup.** Let `G → G'` be a quotient map
 of affine groups over `K` with smooth connected kernel, and let `M` and `N` be integral models of
-`G` and `G'`. If the residue fields at all places are finite, then `G → G'` maps the integral points
-`M(𝒪_v)` onto `N(𝒪_v)` at all places `v` outside `S`, `S'` and a finite set. -/
+`G` and `G'`. Then `G → G'` maps the integral points `M(𝒪_v)` onto `N(𝒪_v)` at all places `v` with
+finite residue field outside `S`, `S'` and a finite set. -/
 theorem exists_finset_forall_map_localPoints_eq
-    [∀ v : HeightOneSpectrum R, Finite (ResidueField (v.adicCompletionIntegers K))]
     (M : SIntegerModel R K H S) (N : SIntegerModel R K H' S') {φ : H' →ₐc[K] H}
     {C : CommHopfAlgCat.{u} K} {i : CommHopfAlgCat.of K H ⟶ C}
     (h : CommHopfAlgCat.IsShortExact (CommHopfAlgCat.ofHom φ) i) [Algebra.Smooth K C]
     (hC : geometricallyConnectedCommHopfAlgProperty K C) :
-    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S'),
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S')
+      [Finite (ResidueField (v.adicCompletionIntegers K))],
       (M.localPoints v hv).map (BialgHom.mapDomain φ) = N.localPoints v hv' := by
   classical
   obtain ⟨S₁, h₁⟩ := M.exists_finset_existsUnique_bialgHom_enlarge N φ
@@ -173,7 +174,7 @@ theorem exists_finset_forall_map_localPoints_eq
   obtain ⟨F, hF, -⟩ := h₁ T₁ Set.subset_union_left
   obtain ⟨S₂, h₂⟩ := (M.enlarge T₁).exists_finset_forall_isShortExact_enlarge (N.enlarge T₁)
     (F := CommHopfAlgCat.ofHom F) hF h hC
-  refine ⟨S₁ ∪ S₂, fun v hv₀ hv hv' ↦ ?_⟩
+  refine ⟨S₁ ∪ S₂, fun v hv₀ hv hv' _ ↦ ?_⟩
   rw [Finset.notMem_union] at hv₀
   let T : Set (HeightOneSpectrum R) := S₂ ∪ T₁
   have hv₁ : v ∉ T₁ := by simp [T₁, hv₀.1, hv, hv']
