@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Monotonicity of ratios
@@ -25,6 +28,9 @@ the selection multiplies to at most `b 0 / b n ≤ B`.
 
 The ratio `x / (c * x - d)^2` is antitone where `|d| < c * x`. This controls a factor in the
 bound for a single nonstationary cutoff Fourier mode.
+
+For `b ≥ 0` the sum `t + b ^ 2 / t` is strictly increasing on `[b, ∞)`
+(`TauCeti.strictMonoOn_add_sq_div`).
 -/
 
 public section
@@ -62,5 +68,19 @@ theorem antitoneOn_div_linear_sq {c d : α} :
     y * (c * x - d) ^ 2 ≤ y * (c * x - d) ^ 2 + (y - x) * ((c * x) * (c * y) - d ^ 2) :=
       le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr habs))
     _ = x * (c * y - d) ^ 2 := by ring
+
+/-- For `b ≥ 0` the function `t ↦ t + b ^ 2 / t` is strictly increasing on `[b, ∞)`. For `b > 0`
+this is a rescaling of `TauCeti.strictMonoOn_add_inv`. -/
+theorem strictMonoOn_add_sq_div {b : α} (hb : 0 ≤ b) :
+    StrictMonoOn (fun t ↦ t + b ^ 2 / t) (Set.Ici b) := by
+  rcases hb.eq_or_lt with rfl | hb
+  · exact fun s _ t _ hst ↦ by simpa using hst
+  have hscale {t : α} (ht : b ≤ t) : b * (t / b + (t / b)⁻¹) = t + b ^ 2 / t := by
+    have := (hb.trans_le ht).ne'
+    field_simp
+  intro s hs t ht hst
+  simpa only [hscale hs, hscale ht] using mul_lt_mul_of_pos_left
+    (strictMonoOn_add_inv ((one_le_div hb).2 hs) ((one_le_div hb).2 ht)
+      (div_lt_div_of_pos_right hst hb)) hb
 
 end TauCeti

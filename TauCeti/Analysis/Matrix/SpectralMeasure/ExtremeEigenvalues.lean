@@ -36,6 +36,8 @@ to `x` and `-x`.
 
 * `Matrix.eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure`: every neighbourhood of
   a point of the support of a weak spectral limit eventually contains an eigenvalue.
+* `Matrix.eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure`: an open set that contains
+  more than `r` points of the support eventually contains more than `r` eigenvalues.
 * `Matrix.eventually_lt_eigenvalues₀_zero_of_tendsto_spectralMeasure`,
   `Matrix.eventually_eigenvalues₀_card_sub_one_lt_of_tendsto_spectralMeasure`: the largest
   eigenvalue eventually exceeds every `c` below a point of the support, and the smallest is
@@ -74,6 +76,31 @@ theorem eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure
   filter_upwards [ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support h hx hU]
     with i hi
   exact (hA i).spectralMeasure_pos_iff.1 hi
+
+/-- **Counting eigenvalues from a weak spectral limit.** If the empirical spectral measures of a
+family of Hermitian matrices converge weakly to `μ`, then an open set that contains more than `r`
+points of the support of `μ` eventually contains more than `r` eigenvalues, counted with
+multiplicity. -/
+theorem eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure
+    (h : Tendsto (fun i ↦ (A i).spectralMeasure (hA i)) l (𝓝 μ)) {V : Set ℝ}
+    [DecidablePred (· ∈ V)] (hV : IsOpen V) {r : ℕ}
+    (hr : (r : ℕ∞) < (V ∩ (μ : Measure ℝ).support).encard) :
+    ∀ᶠ i in l, r < Finset.card {k | (hA i).eigenvalues₀ k ∈ V} := by
+  -- Choose `r + 1` points of the support in `V`, with disjoint open neighbourhoods `W`.
+  obtain ⟨f, hf, hfi⟩ := (Set.le_encard_iff_exists_fin_injective _ (r + 1)).1
+    (by exact_mod_cast Order.add_one_le_of_lt hr)
+  obtain ⟨W, hW, hWf⟩ := (Set.finite_range f).t2_separation
+  have hev : ∀ᶠ i in l, ∀ a, ∃ k, (hA i).eigenvalues₀ k ∈ W (f a) ∩ V :=
+    eventually_all.2 fun a ↦ eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure h
+      (hf a).2 (((hW _).2.inter hV).mem_nhds ⟨(hW _).1, (hf a).1⟩)
+  filter_upwards [hev] with i hi
+  choose k hk using hi
+  have hinj : Function.Injective
+      fun a ↦ (⟨k a, (hk a).2⟩ : {k // (hA i).eigenvalues₀ k ∈ V}) := fun a a' haa' ↦ by
+    have hkk : k a = k a' := congrArg Subtype.val haa'
+    by_contra hne
+    exact Set.disjoint_left.1 (hWf ⟨a, rfl⟩ ⟨a', rfl⟩ (hfi.ne hne)) (hk a).1 (hkk ▸ (hk a').1)
+  simpa [Fintype.card_subtype, Nat.add_one_le_iff] using Fintype.card_le_of_injective _ hinj
 
 /-- **Lower bound for the largest eigenvalue from a weak spectral limit.** If the empirical
 spectral measures converge weakly to `μ` and `x` lies in the support of `μ`, then for every

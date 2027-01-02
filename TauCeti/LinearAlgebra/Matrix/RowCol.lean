@@ -40,6 +40,9 @@ matrix `A`, `Matrix.conjTranspose_replicateCol_mul_mul_replicateCol` computes th
 (`Matrix.range_mulVecLin_replicateCol`), and `vcᴴ A vc = 0` exactly when `v` is isotropic
 (`Matrix.conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff`). Every matrix with one
 column has this form (`Matrix.replicateCol_col_default`).
+`Matrix.smul_vecMulVec_star_eq_mul_diagonal_mul` writes the rank-one matrix
+`c • vecMulVec u (star w)` as the product of the column `u`, the `1 × 1` diagonal matrix of `c` and
+the row `wᴴ`.
 -/
 
 public section
@@ -196,6 +199,16 @@ theorem mulVec_replicateCol_injective_iff [Fintype ι] [Semiring R] [IsDomain R]
     exact mul_left_cancel₀ hi (by rw [← h, ← h, hxy])
 
 end SingleColumn
+
+/-- The rank-one matrix `c u wᴴ` is the product `U D Wᴴ` for the matrices `U` and `W` with single
+columns `u` and `w` and the diagonal matrix `D` with the single entry `c`. The columns may be
+indexed by any type with one element. -/
+theorem smul_vecMulVec_star_eq_mul_diagonal_mul {m n R : Type*} (ι : Type*) [Fintype ι]
+    [DecidableEq ι] [Unique ι] [NonUnitalCommSemiring R] [Star R] (c : R) (u : m → R) (w : n → R) :
+    c • vecMulVec u (star w) =
+      replicateCol ι u * diagonal (fun _ ↦ c) * (replicateCol ι w)ᴴ := by
+  ext i j
+  simp [Matrix.mul_apply, vecMulVec_apply, mul_assoc, mul_left_comm]
 
 section Form
 

@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+import TauCeti.Analysis.Matrix.Eigenvalues.Gap
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
+import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Compression
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.Stability
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
-import TauCeti.LinearAlgebra.Matrix.SecularEquation
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Woodbury
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -38,6 +42,12 @@ linear equations up to small errors. Its boundedness follows from the same kind 
 `s' ρ₀ ≠ 0`, since the products `(H k - ρ₀)⁻¹ U k` are bounded. By compactness it tends to the
 unique solution in the limit.
 
+Benaych-Georges and Nadakuditi (Theorem 2.2) compute the limits of the overlaps of the columns of
+`U k` with individual eigenvectors. The limit of the whole compressed projector, for deformations of
+unitarily invariant matrices, is due to Belinschi, Bercovici, Capitaine and Février
+(Theorem 2.1 (3)). The overlaps of individual eigenvectors are the subject of
+`TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvectors`.
+
 ## Main results
 
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`: the limit when
@@ -52,6 +62,8 @@ unique solution in the limit.
 
 * F. Benaych-Georges, R. R. Nadakuditi, *The eigenvalues and eigenvectors of finite, low rank
   perturbations of large random matrices*, Adv. Math. 227 (2011), 494–521.
+* S. T. Belinschi, H. Bercovici, M. Capitaine, M. Février, *Outliers in the spectrum of large
+  deformed unitarily invariant models*, Ann. Probab. 45 (2017), 3571–3625.
 -/
 
 public section
@@ -68,30 +80,13 @@ variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [
   {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜}
   {θ : m → ℝ} {b δ ρ₀ s' : ℝ} {s : ℝ → ℝ}
 
-omit [DecidableEq m] in
-/-- Two equations for the compression `Uᴴ X` of any matrix `X`. Let `R` be Hermitian and inverse to
-`A - ρ`, and let `B = A + U Θ Uᴴ`. The right-hand sides contain `(B - ρ) X`, and `U` only in the
-product `R U`. -/
-private theorem compression_equations {n q : Type*} [Fintype n] [DecidableEq n]
-    {A R : Matrix n n 𝕜} {ρ : 𝕜} {U : Matrix n m 𝕜} (Θ : Matrix m m 𝕜) (h₁ : (A - ρ • 1) * R = 1)
-    (hR : R.IsHermitian) (X : Matrix n q 𝕜) :
-    Uᴴ * X + Uᴴ * R * U * (Θ * (Uᴴ * X)) = (R * U)ᴴ * ((A + U * Θ * Uᴴ - ρ • 1) * X) ∧
-    Uᴴ * (R * R) * U * (Θ * (Uᴴ * X)) =
-      (R * U)ᴴ * (R * ((A + U * Θ * Uᴴ - ρ • 1) * X) - X) := by
-  rw [add_sub_right_comm, conjTranspose_mul, hR.eq]
-  generalize A - ρ • 1 = D at h₁ ⊢
-  have h₂ (Y : Matrix n q 𝕜) : R * (D * Y) = Y := by
-    rw [← Matrix.mul_assoc, mul_eq_one_comm.mp h₁, Matrix.one_mul]
-  constructor <;> simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, h₂,
-    add_sub_cancel_left]
-
-/-- The two projector equations. Let `R` be Hermitian and inverse to `A - ρ`, let `P` be the
+/-- The two projector equations. Let `R` be Hermitian and a left inverse of `A - ρ`, let `P` be the
 spectral projector of `B = A + U Θ Uᴴ` on `Ω`, and let `(B - ρ) G = 1 - P`. The equations relate the
 compressions `Uᴴ P U` and `Uᴴ G U` to those of `R` and `R²`. On the right-hand sides `U` occurs only
 in the products `R U` and `P U`. -/
 private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A B R G : Matrix n n 𝕜}
     {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} (hAB : A + U * Θ * Uᴴ = B) (hB : B.IsHermitian)
-    (hΘ : Θ.IsHermitian) {ρ : ℝ} (h₁ : (A - (ρ : 𝕜) • 1) * R = 1) (hR : R.IsHermitian) {Ω : Set ℝ}
+    (hΘ : Θ.IsHermitian) {ρ : ℝ} (h₁ : R * (A - (ρ : 𝕜) • 1) = 1) (hR : R.IsHermitian) {Ω : Set ℝ}
     (hG : G.IsHermitian) (hGP : (B - (ρ : 𝕜) • 1) * G = 1 - cfc (Ω.indicator 1) B) :
     (1 + Uᴴ * R * U * Θ) * (Uᴴ * cfc (Ω.indicator 1) B * U) =
       (R * U)ᴴ * cfc (Ω.indicator fun x ↦ x - ρ) B * (cfc (Ω.indicator 1) B * U) ∧
@@ -100,15 +95,17 @@ private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A B
       (cfc (Ω.indicator 1) B * U)ᴴ * (cfc (Ω.indicator fun x ↦ x - ρ) B * R) * (R * U) := by
   have hP : (cfc (Ω.indicator 1) B).IsHermitian := cfc_predicate _ _
   have hE : (cfc (Ω.indicator fun x ↦ x - ρ) B).IsHermitian := cfc_predicate _ _
-  have hPU := compression_equations (U := U) Θ h₁ hR (cfc (Ω.indicator 1) B * U)
-  have hGU := (compression_equations (U := U) Θ h₁ hR (G * U)).1
-  rw [hAB, ← Matrix.mul_assoc (B - _), hB.sub_smul_one_mul_cfc_indicator_one,
-    cfc_indicator_mul_eq B Ω (fun x ↦ x - ρ)] at hPU
-  rw [hAB, ← Matrix.mul_assoc (B - _), hGP, Matrix.sub_mul, Matrix.one_mul] at hGU
+  have hD : A - (ρ : 𝕜) • 1 + U * Θ * Uᴴ = B - (ρ : 𝕜) • 1 := by rw [← hAB, add_sub_right_comm]
+  have hPU₁ := conjTranspose_mul_mul_add_mul_mul_mul h₁ hR U Θ (cfc (Ω.indicator 1) B * U)
+  have hPU₂ := conjTranspose_mul_mul_add_mul_mul_mul_sub h₁ hR U Θ (cfc (Ω.indicator 1) B * U)
+  have hGU := conjTranspose_mul_mul_add_mul_mul_mul h₁ hR U Θ (G * U)
+  rw [hD, ← Matrix.mul_assoc (B - _), hB.sub_smul_one_mul_cfc_indicator_one,
+    cfc_indicator_mul_eq B Ω (fun x ↦ x - ρ)] at hPU₁ hPU₂
+  rw [hD, ← Matrix.mul_assoc (B - _), hGP, Matrix.sub_mul, Matrix.one_mul] at hGU
   refine ⟨?_, conjTranspose_injective ?_⟩
-  · simpa only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc] using hPU.1
+  · simpa only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc] using hPU₁.symm
   · -- The adjoint of the second equation is the difference of the equations for `P U` and `G U`.
-    have h := congrArg₂ (· - ·) hPU.2 hGU
+    have h := congrArg₂ (· - ·) hPU₂.symm hGU.symm
     simp only [conjTranspose_sub, conjTranspose_add, conjTranspose_mul, conjTranspose_one,
       conjTranspose_conjTranspose, hP.eq, hE.eq, hG.eq, hR.eq, hΘ.eq, Matrix.mul_sub,
       Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc] at h ⊢
@@ -185,58 +182,17 @@ section Bounds
 
 /-! ### A priori bounds
 
-The matrices `U k` may be unbounded. Let `R k` be Hermitian and inverse to `H k - ρ`, and let
+The matrices `U k` may be unbounded. Let `R k` be Hermitian and a left inverse of `H k - ρ`, and let
 `(U k)ᴴ R U` and `(U k)ᴴ R² U` tend to `σ • 1` and `s' • 1`. If `s' ≠ 0`, then `U k` enters the
-projector equations only through bounded products. -/
+projector equations only through bounded products. These bounds apply those of
+`TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Compression` to the projectors. -/
 
 variable {σ : ℝ} {ρ : 𝕜} {Θ : Matrix m m 𝕜} {R : ∀ k, Matrix (ι k) (ι k) 𝕜}
-  (hR : ∀ᶠ k in l, (H k - ρ • 1) * R k = 1 ∧ (R k).IsHermitian)
+  (hR : ∀ᶠ k in l, R k * (H k - ρ • 1) = 1 ∧ (R k).IsHermitian)
   (hM : Tendsto (fun k ↦ (U k)ᴴ * R k * U k) l (𝓝 ((σ : 𝕜) • 1)))
   (hM₂ : Tendsto (fun k ↦ (U k)ᴴ * (R k * R k) * U k) l (𝓝 ((s' : 𝕜) • 1)))
 
-omit [∀ k, DecidableEq (ι k)] in
-include hM₂ in
-/-- The product `R U` is bounded, since `(R U)ᴴ (R U) = Uᴴ R² U` converges. Here the matrices `R k`
-need only be Hermitian. -/
-private theorem exists_eventually_norm_resolvent_mul_le (hRh : ∀ᶠ k in l, (R k).IsHermitian) :
-    ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w := by
-  refine ⟨√(‖(s' : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1), ?_⟩
-  filter_upwards [hRh, hM₂.norm.eventually_le_const (lt_add_one _)] with k hRk hk
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [sq, ← l2_opNorm_conjTranspose_mul_self, conjTranspose_mul, hRk.eq]
-  simpa only [Matrix.mul_assoc] using hk
-
 include hR hM hM₂
-
-/-- The compression `(U k)ᴴ X` of matrices `X k` is bounded if the right-hand sides of
-`compression_equations` are. -/
-private theorem exists_eventually_norm_conjTranspose_mul_le (hs' : s' ≠ 0) {c₁ c₂ : ℝ}
-    {q : κ → Type*} [∀ k, Fintype (q k)] [∀ k, DecidableEq (q k)] {X : ∀ k, Matrix (ι k) (q k) 𝕜}
-    (h₁ : ∀ᶠ k in l, ‖(R k * U k)ᴴ * ((H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k)‖ ≤ c₁)
-    (h₂ : ∀ᶠ k in l,
-      ‖(R k * U k)ᴴ * (R k * ((H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k) - X k)‖ ≤ c₂) :
-    ∃ c, ∀ᶠ k in l, ‖(U k)ᴴ * X k‖ ≤ c := by
-  have hs₀ := abs_pos.2 hs'
-  have hsub := (hM₂.sub_const ((s' : 𝕜) • 1)).norm
-  rw [sub_self, norm_zero] at hsub
-  refine ⟨c₁ + (‖(σ : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1) * (2 * c₂ / |s'|), ?_⟩
-  filter_upwards [hR, h₁, h₂, hsub.eventually_le_const (half_pos hs₀),
-    hM.norm.eventually_le_const (lt_add_one _)] with k ⟨hRk, hRh⟩ hk₁ hk₂ hk₃ hk₄
-  rw [← (compression_equations Θ hRk hRh (X k)).1] at hk₁
-  rw [← (compression_equations Θ hRk hRh (X k)).2] at hk₂
-  -- The second equation bounds `Y = Θ Uᴴ X`, and then the first one bounds `Uᴴ X`.
-  set Y := Θ * ((U k)ᴴ * X k)
-  have hY : ‖Y‖ ≤ 2 * c₂ / |s'| := by
-    have h : ‖(s' : 𝕜) • Y‖ ≤ c₂ + |s'| / 2 * ‖Y‖ := by
-      calc ‖(s' : 𝕜) • Y‖ = ‖(U k)ᴴ * (R k * R k) * U k * Y -
-            ((U k)ᴴ * (R k * R k) * U k - (s' : 𝕜) • 1) * Y‖ := by simp [Matrix.sub_mul]
-        _ ≤ _ := norm_sub_le_of_le hk₂ ((l2_opNorm_mul _ _).trans (by gcongr))
-    rw [norm_smul, RCLike.norm_ofReal] at h
-    rw [le_div_iff₀ hs₀]
-    linarith
-  calc ‖(U k)ᴴ * X k‖ = ‖(U k)ᴴ * X k + (U k)ᴴ * R k * U k * Y - (U k)ᴴ * R k * U k * Y‖ := by
-        rw [add_sub_cancel_right]
-    _ ≤ _ := norm_sub_le_of_le hk₁ ((l2_opNorm_mul _ _).trans (by gcongr))
 
 /-- If `X k` are bounded Hermitian matrices such that the products `(H k + U Θ Uᴴ - ρ) X` are
 bounded, then `X U` is bounded. -/
@@ -244,14 +200,8 @@ private theorem exists_eventually_norm_mul_le (hs' : s' ≠ 0) {X : ∀ k, Matri
     {r c d : ℝ} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r) (hX : ∀ᶠ k in l, (X k).IsHermitian ∧ ‖X k‖ ≤ c)
     (hd : ∀ᶠ k in l, ‖(H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k‖ ≤ d) :
     ∃ D, ∀ᶠ k in l, ‖X k * U k‖ ≤ D := by
-  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hM₂ (hR.mono fun _ h ↦ h.2)
-  replace hw := hw.mono fun k hk ↦ (l2_opNorm_conjTranspose _).trans_le hk
-  obtain ⟨D, hD⟩ := exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (X := X)
-    (c₁ := w * d) (c₂ := w * (r * d + c))
-    (hw.mp (hd.mono fun k hdk hk ↦ l2_opNorm_mul_le_of_le hk hdk)) (by
-      filter_upwards [hr, hw, hd, hX] with k hrk hk hdk hXk
-      exact l2_opNorm_mul_le_of_le hk
-        (norm_sub_le_of_le (l2_opNorm_mul_le_of_le hrk hdk) hXk.2))
+  obtain ⟨D, hD⟩ := exists_eventually_norm_conjTranspose_mul_le_of_norm_le hR hM hM₂ hs' hr
+    (hX.mono fun _ h ↦ h.2) hd
   refine ⟨D, hD.mp (hX.mono fun k hXk hk ↦ ?_)⟩
   rwa [← l2_opNorm_conjTranspose, conjTranspose_mul, hXk.1.eq]
 
@@ -292,7 +242,8 @@ private theorem exists_eventually_norm_compressions_le (hs' : s' ≠ 0) {r g : �
     (hGP : ∀ᶠ k in l, (H k + U k * Θ * (U k)ᴴ - ρ • 1) * G k = 1 - P k) :
     (∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w) ∧ (∃ p, ∀ᶠ k in l, ‖P k * U k‖ ≤ p) ∧
       ∃ t, ∀ᶠ k in l, ‖(U k)ᴴ * G k * U k‖ ≤ t := by
-  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hM₂ (hR.mono fun _ h ↦ h.2)
+  obtain ⟨w, hw⟩ := exists_eventually_norm_mul_le_of_tendsto_conjTranspose_mul_mul_self_mul hM₂
+    (hR.mono fun _ h ↦ h.2)
   obtain ⟨p, hp⟩ := exists_eventually_norm_mul_le hR hM hM₂ hs' hr hP hE
   obtain ⟨c, hc⟩ := exists_eventually_norm_mul_le hR hM hM₂ hs' hr hG (d := 1 + 1) (by
     filter_upwards [hGP, hP] with k hk hPk
@@ -323,14 +274,8 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
       (𝓝 (diagonal fun i ↦ if 1 + θ i * s ρ₀ = 0 then (((θ i ^ 2 * s')⁻¹ : ℝ) : 𝕜) else 0)) := by
   obtain ⟨g, hg, hgΩ⟩ := Metric.mem_nhds_iff.1 hΩ
   set B := fun k ↦ H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ
+  obtain ⟨hR, hr⟩ := eventually_inv_sub_ofReal_smul_one_mul_and_norm_le hH hδ hgap
   set R := fun k ↦ (H k - (ρ₀ : 𝕜) • 1)⁻¹
-  -- The resolvents of `H k` at `ρ₀` are Hermitian and bounded by `δ⁻¹`.
-  have hR : ∀ᶠ k in l, (H k - (ρ₀ : 𝕜) • 1) * R k = 1 ∧ (R k).IsHermitian :=
-    hgap.mono fun k hk ↦ ⟨mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
-      (isUnit_sub_smul_one_of_notMem_spectrum ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ
-        hk))), by rw [IsHermitian, (hH k).conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]⟩
-  have hr : ∀ᶠ k in l, ‖R k‖ ≤ δ⁻¹ :=
-    hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk
   have hM₂ := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH hδ hgap hiso hs
   -- The product of the projector and `B k - ρ₀` tends to `0` in norm.
   have hΔ := tendsto_l2_opNorm_cfc_indicator (f := fun x ↦ x - ρ₀) hB hev
@@ -370,10 +315,12 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
       (projector_equations rfl (hB k) (isHermitian_diagonal_ofReal θ) hk.1 hk.2
         (cfc_predicate _ _) (hG k)).2
 
-/-- **The compressed spectral projector at an outlier** (Benaych-Georges–Nadakuditi, Theorem 2.2).
-Let the eigenvalues of the Hermitian matrices `H k` eventually have distance at least `δ > 0` from
-`ρ₀`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x` in a neighbourhood of `ρ₀`, and let
-`s` have derivative `s' ≠ 0` at `ρ₀`. The matrices `U k` need not be bounded. If the eigenvalues of
+/-- **The compressed spectral projector at an outlier.** This extends the limits of the overlaps of
+individual eigenvectors (Benaych-Georges–Nadakuditi, Theorem 2.2) to the compression of the whole
+spectral projector, as in Belinschi–Bercovici–Capitaine–Février, Theorem 2.1 (3). Let the
+eigenvalues of the Hermitian matrices `H k` eventually have distance at least `δ > 0` from `ρ₀`, let
+`Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x` in a neighbourhood of `ρ₀`, and let `s` have
+derivative `s' ≠ 0` at `ρ₀`. The matrices `U k` need not be bounded. If the eigenvalues of
 `B k = H k + U Θ Uᴴ`, `Θ = diagonal θ`, in the neighbourhood `Ω` of `ρ₀` tend to `ρ₀`, and `f` is
 continuous at `ρ₀`, then `Uᴴ (1_Ω f)(B k) U` tends to the diagonal matrix with entries
 `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `1 + θ i * s ρ₀ = 0`, and `0` at the others. For
@@ -416,17 +363,18 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le 
     ext i
     rw [Pi.smul_apply, smul_eq_mul, mul_ite, mul_zero, ← RCLike.ofReal_mul, div_eq_mul_inv]
 
-/-- **The compressed spectral projector on a window around an outlier** (Benaych-Georges–Nadakuditi,
-Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every
-`y > b`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`, and let `1 + θ i * s x` be
-negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. The matrices `U k` need not be
-bounded. Let `s` have derivative `s'` at `ρ₀ > b`, and let `Ω` be a neighbourhood of `ρ₀` whose
-closure consists of real numbers greater than `b` and contains no point `ρ i` other than `ρ₀`. For
-the largest outlier `ρ₀` this can be `(c, ∞)` or `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds
-every `ρ i` other than `ρ₀`. If `f` is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`,
-`Θ = diagonal θ`, tends to the diagonal matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices
-`i` with `ρ i = ρ₀`, and `0` at the others. For `f = 1` the middle factor is the spectral projector
-on `Ω`. -/
+/-- **The compressed spectral projector on a window around an outlier.** This extends the limits of
+the overlaps of individual eigenvectors (Benaych-Georges–Nadakuditi, Theorem 2.2) to the compression
+of the whole spectral projector, as in Belinschi–Bercovici–Capitaine–Février, Theorem 2.1 (3). Let
+the eigenvalues of the Hermitian matrices `H k` eventually lie below every `y > b`, let
+`Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`, and let `1 + θ i * s x` be negative for
+`b < x < ρ i` and positive for `x > ρ i`, `x > b`. The matrices `U k` need not be bounded. Let `s`
+have derivative `s'` at `ρ₀ > b`, and let `Ω` be a neighbourhood of `ρ₀` whose closure consists of
+real numbers greater than `b` and contains no point `ρ i` other than `ρ₀`. For the largest outlier
+`ρ₀` this can be `(c, ∞)` or `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds every `ρ i` other than
+`ρ₀`. If `f` is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends to
+the diagonal matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0`
+at the others. For `f = 1` the middle factor is the spectral projector on `Ω`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m → ℝ}
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ x : ℝ, b < x →
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
@@ -449,19 +397,17 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
     rcases l.eq_or_neBot with rfl | _
     · exact tendsto_bot
     have : Nonempty m := ⟨i⟩
-    obtain ⟨b', hbb', hb'⟩ := exists_between hρ₀
-    have hδ := sub_pos.2 hb'
-    have hgap (x : ℝ) : ∀ᶠ k in l, ∀ j, x - b' ≤ ‖((hH k).eigenvalues j : 𝕜) - (x : 𝕜)‖ :=
-      (hb b' hbb').mono fun k hk ↦
-        (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j]
+    have hρ₁ : b < ρ₀ + 1 := by linarith
+    obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt hH hb hρ₀
+    obtain ⟨δ₁, hδ₁, hgap₁⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt hH hb hρ₁
     have hiso' := hρ₀'.mono hiso
     -- The secular function of `i` vanishes at `ρ₀` but not to its right, so `s` is not constant.
-    have hs' : s' ≠ 0 := ne_zero_of_tendsto_conjTranspose_mul_inv_sub_smul_one_mul hH hδ (hgap ρ₀)
-      hiso' hs (by linarith) (hgap (ρ₀ + 1)) (hiso _ (by linarith)) fun h ↦
-        (hpos i (ρ₀ + 1) (by linarith) (by linarith)).ne' (by rw [h, (hiff i).2 hi])
+    have hs' : s' ≠ 0 := ne_zero_of_tendsto_conjTranspose_mul_inv_sub_smul_one_mul hH hδ hgap
+      hiso' hs hδ₁ hgap₁ (hiso _ hρ₁) fun h ↦
+        (hpos i (ρ₀ + 1) hρ₁ (by linarith)).ne' (by rw [h, (hiff i).2 hi])
     simp_rw [← hiff]
     refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hδ
-      (hgap ρ₀) hiso' hs hs' hΩ (fun ε hε ↦ ?_) hf
+      hgap hiso' hs hs' hΩ (fun ε hε ↦ ?_) hf
     -- The part of the closure of `Ω` away from `ρ₀` is a closed set without outliers.
     filter_upwards [eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH hB hb hiso hneg
       hpos (isClosed_closure.sdiff (Metric.isOpen_ball (x := ρ₀) (ε := ε)))

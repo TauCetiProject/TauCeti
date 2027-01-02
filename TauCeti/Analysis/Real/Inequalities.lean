@@ -16,6 +16,7 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Field.RatioMonotone
 
 /-!
 # Real inequalities
@@ -37,6 +38,8 @@ import Mathlib.Tactic.Ring
 * `Real.le_mul_of_add_sq_div_le`: at `α = δ / c > 0`, the bound
   `D + r² / (2α) ≤ δ² / (2α) + α c² / 2` gives `D ≤ c δ`, the parameter choice that balances the
   two terms of a quadratic error estimate.
+* `Real.monotoneOn_add_div_Ici_sqrt`: for `v ≥ 0`, `t + v / t` is monotone in `t ≥ √v`.
+* `Real.max_sqrt_add_div_max_sqrt`: its value at `max t √v`, which is `2√v` for `t ≤ √v`.
 -/
 
 public section
@@ -158,5 +161,17 @@ theorem mul_one_sub_mul_sq_le_of_triangle {a b D t : ℝ}
     exact le_antisymm (le_of_mul_le_mul_left (by linarith [sq_nonneg (a - t * D)]) ht) hsq
   rw [heq, ha, ← one_sub_mul, abs_mul, abs_of_nonneg hD, abs_of_pos ht]
   exact ⟨rfl, rfl⟩
+
+/-- For `v ≥ 0` the function `t ↦ t + v / t` is monotone on `[√v, ∞)`. -/
+theorem monotoneOn_add_div_Ici_sqrt {v : ℝ} (hv : 0 ≤ v) :
+    MonotoneOn (fun t ↦ t + v / t) (Set.Ici √v) := by
+  simpa only [sq_sqrt hv] using (TauCeti.strictMonoOn_add_sq_div (sqrt_nonneg v)).monotoneOn
+
+/-- The value of `t ↦ t + v / t` at `max t √v` is `t + v / t` if `√v < t`, and `2√v` otherwise. -/
+theorem max_sqrt_add_div_max_sqrt (t v : ℝ) :
+    max t √v + v / max t √v = if √v < t then t + v / t else 2 * √v := by
+  split_ifs with h
+  · rw [max_eq_left h.le]
+  · rw [max_eq_right (not_lt.1 h), div_sqrt, two_mul]
 
 end Real

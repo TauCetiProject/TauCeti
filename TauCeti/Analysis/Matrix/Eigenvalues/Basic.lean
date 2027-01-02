@@ -428,6 +428,14 @@ theorem IsHermitian.eigenvalues₀_neg (hA : A.IsHermitian) (i : Fin (Fintype.ca
   rw [LinearMap.IsSymmetric.eigenvalues_congr (map_neg toEuclideanLin _) _ hT.neg]
   exact hT.eigenvalues_neg finrank_euclideanSpace i
 
+/-- Every eigenvalue of `A' = -A` is the negative of an eigenvalue of `A`. This is the unordered
+form of `Matrix.IsHermitian.eigenvalues₀_neg`. -/
+theorem IsHermitian.exists_eigenvalues_eq_neg {A' : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    (hA' : A'.IsHermitian) (h : A' = -A) (j : ι) : ∃ i, hA.eigenvalues i = -hA'.eigenvalues j := by
+  rw [← Set.mem_range, ← hA.spectrum_real_eq_range_eigenvalues, ← Set.mem_neg, spectrum.neg_eq,
+    ← h, hA'.spectrum_real_eq_range_eigenvalues]
+  exact ⟨j, rfl⟩
+
 open Polynomial in
 /-- **Scalar shifts.** The sorted eigenvalues of `A + t • 1` are those of `A` shifted by `t`. -/
 theorem IsHermitian.eigenvalues₀_add_smul_one (hA : A.IsHermitian) (t : ℝ)

@@ -57,6 +57,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `0` and `1` produces `diag(1, …, f a, …, 1)`.
 * `Matrix.mul_mul_le_mul_diagonal_mul_apply`: an entry of `L * diagonal d * U` is at least each
   term of the sum defining it, for nonnegative factors.
+* `Matrix.neg_add_mul_diagonal_mul`: the negative of `A + U * diagonal d * V` is
+  `-A + U * diagonal (-d) * V`.
 * `Matrix.diagonalMapAlgHom`: diagonal matrices over an `R`-algebra with entries coming from `R`,
   as a homomorphism of algebras; it is injective if the scalars act faithfully.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
@@ -130,6 +132,13 @@ theorem mul_mul_le_mul_diagonal_mul_apply {l m o R : Type*} [Fintype m] [Decidab
   simp only [mul_diagonal]
   exact Finset.single_le_sum (f := fun k ↦ L i k * d k * U k j)
     (fun k _ ↦ mul_nonneg (mul_nonneg (hL k) (hd k)) (hU k)) (Finset.mem_univ k)
+
+/-- The negative of a perturbation `A + U * diagonal d * V` of `A` is the perturbation
+`-A + U * diagonal (-d) * V` of `-A`. -/
+theorem neg_add_mul_diagonal_mul {ι m n R : Type*} [Fintype ι] [DecidableEq ι]
+    [NonUnitalNonAssocRing R] (A : Matrix m n R) (U : Matrix m ι R) (d : ι → R) (V : Matrix ι n R) :
+    -(A + U * diagonal d * V) = -A + U * diagonal (fun i ↦ -d i) * V := by
+  simp only [← diagonal_neg, Matrix.mul_neg, Matrix.neg_mul, neg_add]
 
 /-- A `2 × 2` matrix is diagonal exactly when its two off-diagonal entries vanish. -/
 theorem isDiag_fin_two_iff {α : Type*} [Zero α] {A : Matrix (Fin 2) (Fin 2) α} :
