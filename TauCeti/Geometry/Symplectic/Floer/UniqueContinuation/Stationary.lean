@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Stationary
 public import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Manifold
-import TauCeti.Algebra.Order.ToIntervalMod
 
 /-!
 # Floer cylinders with zero energy over a band
@@ -21,12 +20,9 @@ at all (`IsNondegenerate.forall_apply_eq_of_setIntegral_floerEnergyDensity_eq_ze
 namespace `TauCeti.SmoothTwoForm`).
 
 Indeed, `u` does not depend on `s` on the band
-(`TauCeti.SmoothTwoForm.IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero`), so it
-agrees with its translate by every small `c > 0` on an open rectangle. The translate solves the same
-equation, as the data do not depend on `s`, so by unique continuation it agrees with `u` everywhere
-(`TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`). A map invariant
-under every small translation in `s` does not depend on `s`
-(`Function.apply_eq_of_forall_periodic_Ioo`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero`), so by
+unique continuation it does not depend on `s` at all
+(`TauCeti.SmoothTwoForm.forall_apply_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`).
 
 No action functional is involved, so `ω` need not be exact or weakly exact. For a weakly exact form
 the energy over the band is the drop of the action, which gives
@@ -71,24 +67,12 @@ theorem IsNondegenerate.forall_apply_eq_of_setIntegral_floerEnergyDensity_eq_zer
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) {a b : ℝ} (hab : a < b)
     (hE : ∫ z in Icc a b ×ˢ Icc 0 1,
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0) :
-    ∀ s t, u (s, t) = u (0, t) := by
-  -- `u` agrees with its translate by any `c ∈ (0, b - a)` on an open rectangle, and by unique
-  -- continuation everywhere.
-  have hperiodic {c : ℝ} (hc : 0 < c) (hcb : c < b - a) : Periodic u (c, 0) := by
-    refine periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn hJ hX hu hfl
-      (isOpen_Ioo.prod isOpen_Ioo)
-      ((nonempty_Ioo.2 (by linarith : a < b - c)).prod (nonempty_Ioo.2 zero_lt_one))
-      fun z hz ↦ ?_
-    obtain ⟨s, t⟩ := z
-    obtain ⟨⟨h₁, h₂⟩, ht⟩ := hz
-    simp only [Prod.mk_add_mk, add_zero]
-    exact hω.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero hH hu (fun z ↦ J z.2 (u z))
-      (fun _ _ ↦ hJt _ _)
-      (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl z)) hE
-      ⟨h₁.le, by linarith⟩ ⟨by linarith, by linarith⟩ (Ioo_subset_Icc_self ht)
-  -- A map with every small period in `s` does not depend on `s`.
-  intro s t
-  exact Function.apply_eq_of_forall_periodic_Ioo (f := fun s ↦ u (s, t)) (sub_pos.2 hab)
-    (fun c hc s ↦ by simpa using hperiodic hc.1 hc.2 (s, t)) s 0
+    ∀ s t, u (s, t) = u (0, t) :=
+  forall_apply_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hJ hX hu hfl hab zero_lt_one
+    fun _ hs _ hs' _ ht ↦
+      hω.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero hH hu (fun z ↦ J z.2 (u z))
+        (fun _ _ ↦ hJt _ _)
+        (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl z)) hE
+        (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self hs') (Ioo_subset_Icc_self ht)
 
 end TauCeti.SmoothTwoForm

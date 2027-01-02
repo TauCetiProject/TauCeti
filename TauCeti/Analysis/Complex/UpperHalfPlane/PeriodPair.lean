@@ -28,6 +28,10 @@ Under `γ ∈ SL(2, ℤ)` the lattice of `γ z` is `(c z + d)⁻¹ (ℤ z + ℤ)
 homothetic only if `z` and `z'` lie in the same `SL(2, ℤ)`-orbit
 (`UpperHalfPlane.exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq`).
 
+For the real image `g` of `A ∈ GL(2, ℤ)`, the map `z ↦ denom g τ * σ g z` takes the lattice at
+`g • τ` onto the lattice at `τ`, with coordinate change `y ↦ y ᵥ* A`. Here `σ g` is complex
+conjugation for negative determinant and the identity for positive determinant.
+
 More generally, `ℂˣ` acts on period pairs by rescaling, `c • (ω₁, ω₂) = (c ω₁, c ω₂)`, with
 lattice `c Λ`; this multiplies the lattice sums `G n` by `c⁻ⁿ`, `℘(c z)` by `c⁻²`, `℘'(c z)` by
 `c⁻³`, `℘''(c z)` by `c⁻⁴`, and `ζ(c z)` and the quasi-periods by `c⁻¹`, and every lattice is a
@@ -61,6 +65,9 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
   of `z`.
 * `UpperHalfPlane.div_denom_mem_lattice_periodPair_smul_iff`: the lattice of `γ z` is
   `(c z + d)⁻¹` times that of `z`.
+* `UpperHalfPlane.denom_mul_σ_periodMap` gives the coordinate formula for `GL(2, ℤ)`.
+* `UpperHalfPlane.mem_lattice_periodPair_smul_iff` gives the corresponding lattice membership
+  equivalence.
 * `PeriodPair.lattice_smul`: the lattice of `c • L` is `c Λ`.
 * `PeriodPair.relIndex_lattice_smul_eq_natAbs`, `PeriodPair.relIndex_lattice_smul_ne_zero`: for
   `c Λ ⊆ Λ'`, the index `[Λ' : c Λ]` is the absolute value of the determinant of the integer
@@ -91,6 +98,14 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
   lattices `ℤ i + ℤ` and `ℤ ρ + ℤ` are preserved by multiplication by `i` and by `ρ`.
 * `TauCeti.contMDiff_periodPair_periodMap_apply`: the periods `m τ(y) + k` of a `C^n` map
   `τ : Y → ℍ` are `C^n`.
+
+## References
+
+* [GenusOneModularMarking] from Lean Low-Dimensional Topology treats determinant one
+  ([Apache 2.0 license][reference-license]).
+
+[GenusOneModularMarking]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/GenusOneModularMarking.lean#L55-L99
+[reference-license]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE
 -/
 
 public section
@@ -293,6 +308,41 @@ lemma div_denom_mem_lattice_periodPair_smul_iff (γ : SL(2, ℤ)) (z : ℍ) (x :
       mul_one] at h' ⊢
     rw [← h']
     exact intCast_mul_add_intCast_mem_lattice_periodPair (γ • z) _ _
+
+/-- For the real image `g` of `A`, multiplication by `denom g τ` after `σ g` changes the row
+of integer coordinates `y` in `(g • τ, 1)` to `y ᵥ* A` in `(τ, 1)`. -/
+theorem denom_mul_σ_periodMap (A : GL (Fin 2) ℤ) (τ : ℍ) (y : Fin 2 → ℤ) :
+    denom (GeneralLinearGroup.map (Int.castRingHom ℝ) A) τ *
+        σ (GeneralLinearGroup.map (Int.castRingHom ℝ) A)
+          ((GeneralLinearGroup.map (Int.castRingHom ℝ) A • τ).periodPair.periodMap (y 0, y 1)) =
+      τ.periodPair.periodMap ((y ᵥ* A.val) 0, (y ᵥ* A.val) 1) := by
+  set g := GeneralLinearGroup.map (Int.castRingHom ℝ) A
+  have hnum : denom g τ * σ g (↑(g • τ) : ℂ) = num g τ := by
+    rw [coe_smul, σ_sq, mul_div_cancel₀ _ (denom_ne_zero g τ)]
+  simp only [PeriodPair.periodMap_apply, periodPair_ω₁, periodPair_ω₂, mul_one, map_add, map_mul,
+    map_intCast, mul_add, mul_left_comm (denom g τ), hnum]
+  simp only [g, num, denom, GeneralLinearGroup.map_apply, Int.coe_castRingHom,
+    Complex.ofReal_intCast, vecMul_apply_eq_sum, Fin.sum_univ_two, Int.cast_add, Int.cast_mul]
+  ring
+
+/-- For the real image `g` of `A`, `z` belongs to the normalized lattice at `g • τ`
+if and only if `denom g τ * σ g z` belongs to the normalized lattice at `τ`. -/
+theorem mem_lattice_periodPair_smul_iff (A : GL (Fin 2) ℤ) (τ : ℍ) (z : ℂ) :
+    z ∈ (GeneralLinearGroup.map (Int.castRingHom ℝ) A • τ).periodPair.lattice ↔
+      denom (GeneralLinearGroup.map (Int.castRingHom ℝ) A) τ *
+        σ (GeneralLinearGroup.map (Int.castRingHom ℝ) A) z ∈ τ.periodPair.lattice := by
+  set g := GeneralLinearGroup.map (Int.castRingHom ℝ) A
+  rw [← (g • τ).periodPair.range_periodMap, ← τ.periodPair.range_periodMap]
+  simp only [LinearMap.mem_range]
+  constructor
+  · rintro ⟨⟨m, n⟩, rfl⟩
+    exact ⟨_, (denom_mul_σ_periodMap A τ ![m, n]).symm⟩
+  · rintro ⟨⟨m, n⟩, hz⟩
+    obtain ⟨y, hy⟩ : ∃ y : Fin 2 → ℤ, y ᵥ* A.val = ![m, n] :=
+      vecMul_surjective_iff_isUnit.mpr A.isUnit ![m, n]
+    refine ⟨(y 0, y 1), EquivLike.injective (σ g) (mul_left_cancel₀ (denom_ne_zero g τ) ?_)⟩
+    rw [denom_mul_σ_periodMap A τ y, hy]
+    exact hz
 
 end UpperHalfPlane
 
