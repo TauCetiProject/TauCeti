@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Convolution
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
@@ -92,6 +93,25 @@ def hilbertTruncated (f : ℝ → E) (ε x : ℝ) : E :=
 theorem hilbertTruncated_def (f : ℝ → E) (ε x : ℝ) :
     hilbertTruncated f ε x = Real.pi⁻¹ • ∫ y in {y : ℝ | ε < |x - y|}, (x - y)⁻¹ • f y :=
   (rfl)
+
+/-- A truncation at `r` is bounded by `‖f‖₁ / r`. -/
+theorem enorm_hilbertTruncated_le {r : ℝ} (hr : 0 < r) (f : ℝ → E) (x : ℝ) :
+    ‖hilbertTruncated f r x‖ₑ ≤ ENNReal.ofReal r⁻¹ * ∫⁻ y, ‖f y‖ₑ := by
+  have hS : MeasurableSet {y : ℝ | r < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
+  have hπ : ‖Real.pi⁻¹‖ₑ ≤ 1 := by
+    rw [← ofReal_norm, Real.norm_of_nonneg (by positivity)]
+    exact ENNReal.ofReal_le_one.2 (inv_le_one_of_one_le₀ (by linarith [Real.pi_gt_three]))
+  rw [hilbertTruncated_def, eNorm_smul]
+  refine (mul_le_of_le_one_left' hπ).trans ((eNorm_integral_le_lintegral_eNorm _).trans ?_)
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine (setLIntegral_mono' hS fun y (hy : r < |x - y|) ↦ ?_).trans (setLIntegral_le_lintegral _ _)
+  rw [eNorm_smul, ← ofReal_norm (x - y)⁻¹, norm_inv, Real.norm_eq_abs]
+  gcongr
+
+/-- Without completeness the integrals defining the truncations are `0`. -/
+theorem hilbertTruncated_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E) (f : ℝ → E)
+    (r x : ℝ) : hilbertTruncated f r x = 0 := by
+  rw [hilbertTruncated_def, integral_of_not_completeSpace hE, smul_zero]
 
 /-- The principal value of the Hilbert transform of `f` at `x` exists and equals `L`: the
 truncated integrals `hilbertTruncated f ε x` tend to `L` as `ε → 0⁺`. -/
@@ -380,8 +400,7 @@ end Smul
 value. -/
 theorem hasHilbertTransformAt_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
     (f : ℝ → E) (x : ℝ) : HasHilbertTransformAt f 0 x := by
-  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def,
-    integral_of_not_completeSpace hE]
+  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_eq_zero_of_not_completeSpace hE]
 
 /-- The truncated Hilbert transform is additive on functions whose truncated integrals at `x`
 converge absolutely. -/
