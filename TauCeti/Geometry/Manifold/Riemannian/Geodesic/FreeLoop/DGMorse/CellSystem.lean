@@ -239,8 +239,9 @@ open scoped Classical in
 the finite approximation. -/
 @[reassoc (attr := simp)]
 theorem kernelToHomologyIsoCellSystem_hom_ι :
-    (S.kernelToHomologyIsoCellSystem n p 𝓕).hom ≫ kernel.ι _ = kernel.ι _ :=
-  (kernel.lift_ι _ _ _).trans (Category.comp_id _)
+    (S.kernelToHomologyIsoCellSystem n p 𝓕).hom ≫ kernel.ι _ = kernel.ι _ := by
+  simp only [kernelToHomologyIsoCellSystem, kernel.mapIso_hom, kernel.lift_ι, Iso.refl_hom,
+    Category.comp_id]
 
 variable {n p 𝓕} in
 open scoped Classical in

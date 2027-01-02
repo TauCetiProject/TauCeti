@@ -215,22 +215,30 @@ variable {Q : Type} [TopologicalSpace Q] (x : Q)
 group is the kernel of the inclusion `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` in degree `n + 1`. It is the
 Hurewicz isomorphism of the double loop space, through
 `TauCeti.basedConstContractibleMoorePathsHomotopyEquiv`. -/
-def basedConstContractibleMoorePathsHomologyAddEquiv :
-    (n : ℕ) → (∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) →
-      (Additive (π_ (n + 3) Q x) ≃+
-        ((singularChains ℤ).obj (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology
-          (n + 1))
-  | 0, hQ =>
-    have : PathConnectedSpace (Ω (Ω Q x) (Path.refl x)) :=
-      (pathConnectedSpace_doubleLoopSpace_iff x).2 (hQ 0 le_rfl)
-    ((pathLoopSpaceMulEquiv (X := Q) (x := x) 1).symm.toAdditive.trans
-        (pathLoopSpaceFirstHomologyAddEquiv (Path.refl x))).trans
-      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso
-        (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv.toAddEquiv
-  | m + 1, hQ =>
-    (doubleLoopSpaceHomologyAddEquiv x m fun j hj ↦ hQ j (by omega)).trans
-      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso
-        (ModuleCat.of ℤ ℤ) (m + 2)).symm.toLinearEquiv.toAddEquiv
+def basedConstContractibleMoorePathsHomologyAddEquiv (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) :
+    Additive (π_ (n + 3) Q x) ≃+
+      ((singularChains ℤ).obj (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology
+        (n + 1) :=
+  (doubleLoopSpaceReducedHomologyAddEquiv x n hQ).trans
+    ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) n).app _ ≪≫
+      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
+        (n + 1)).symm).toLinearEquiv.toAddEquiv
+
+/-- `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` is the isomorphism
+`TauCeti.doubleLoopSpaceReducedHomologyAddEquiv`, read in ordinary homology and pushed forward along
+the homotopy inverse `Ω²Q → P_{⋆→Q} 𝓛₀Q`. -/
+private theorem basedConstContractibleMoorePathsHomologyAddEquiv_apply (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) (a : Additive (π_ (n + 3) Q x)) :
+    basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a =
+      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
+        (n + 1)).inv ((reducedSingularHomologyι (ModuleCat.of ℤ ℤ) (n + 1)).app
+          (TopCat.of (Ω (Ω Q x) (Path.refl x)))
+          (doubleLoopSpaceReducedHomologyAddEquiv x n hQ a)) := by
+  rw [← reducedSingularHomologySuccIso_hom]
+  -- The homology of the singular chains is singular homology by definition only, so
+  -- `AddEquiv.trans_apply` does not rewrite, and the composite is unfolded by `rfl`.
+  rfl
 
 /-- In the case `n = 0`, `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` sends a class
 in `π₃(Q, x)` to its image under the loop-space shift and the Hurewicz isomorphism
@@ -244,8 +252,9 @@ theorem basedConstContractibleMoorePathsHomologyAddEquiv_zero_apply
         (TopCat.ofHom (basedConstContractibleMoorePathsHomotopyEquiv Q x).invFun)).hom
           (pathLoopSpaceFirstHomologyAddEquiv (Path.refl x)
             (Additive.ofMul ((pathLoopSpaceMulEquiv (X := Q) (x := x) 1).symm a.toMul))) := by
-  rw [← ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
-  rfl
+  rw [basedConstContractibleMoorePathsHomologyAddEquiv_apply,
+    reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_zero_apply,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
 
 /-- In the case `n = m + 1`, `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` is the
 Hurewicz isomorphism `TauCeti.doubleLoopSpaceHomologyAddEquiv` of the double loop space, pushed
@@ -256,22 +265,9 @@ theorem basedConstContractibleMoorePathsHomologyAddEquiv_succ_apply (m : ℕ)
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) (m + 2)).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom (basedConstContractibleMoorePathsHomotopyEquiv Q x).invFun)).hom
           (doubleLoopSpaceHomologyAddEquiv x m (fun j hj ↦ hQ j (by omega)) a) := by
-  rw [← ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
-  rfl
-
-/-- **The reduced homology of `Ω²Q` below the first nontrivial higher homotopy group.** If
-`π_{j+2}(Q, x)` vanishes for `j ≤ n`, then `π_{n+3}(Q, x) ≅ H~_{n+1}(Ω²Q; ℤ)`. This is
-`TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv`, through the homotopy equivalence
-`P_{⋆→Q} 𝓛₀Q ≃ Ω²Q` and the comparison of reduced and ordinary homology in positive degrees. -/
-def doubleLoopSpaceReducedHomologyAddEquiv (n : ℕ)
-    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) :
-    Additive (π_ (n + 3) Q x) ≃+
-      (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) (n + 1)).obj
-        (TopCat.of (Ω (Ω Q x) (Path.refl x))) :=
-  (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ).trans
-    ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
-        (n + 1) ≪≫
-      ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) n).app _).symm).toLinearEquiv.toAddEquiv
+  rw [basedConstContractibleMoorePathsHomologyAddEquiv_apply,
+    reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_succ_apply,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
 
 /-- Read in ordinary homology, `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv` is the isomorphism
 `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv`, pushed forward along the homotopy
@@ -282,16 +278,7 @@ theorem reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_apply (
         (TopCat.of (Ω (Ω Q x) (Path.refl x))) (doubleLoopSpaceReducedHomologyAddEquiv x n hQ a) =
       ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
         (n + 1)).hom (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a) := by
-  -- The two factors of `doubleLoopSpaceReducedHomologyAddEquiv` meet in the homology of the
-  -- singular chains, which is singular homology by definition only. So `AddEquiv.trans_apply` does
-  -- not rewrite, and the composite is unfolded by `rfl`.
-  have h : doubleLoopSpaceReducedHomologyAddEquiv x n hQ a =
-      ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) n).app
-        (TopCat.of (Ω (Ω Q x) (Path.refl x)))).inv
-          (((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso
-            (ModuleCat.of ℤ ℤ) (n + 1)).hom
-              (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a)) := rfl
-  rw [h, ← reducedSingularHomologySuccIso_hom, ← Iso.app_hom, Iso.inv_hom_id_apply]
+  rw [basedConstContractibleMoorePathsHomologyAddEquiv_apply, Iso.inv_hom_id_apply]
 
 end Integral
 

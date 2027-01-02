@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.FirstHomology
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Hurewicz
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.PathSpace.Moore.Comparison.HomotopyGroup
 
@@ -13,9 +15,10 @@ public import TauCeti.Topology.PathSpace.Moore.Comparison.HomotopyGroup
 # Reduced homology of double loop spaces and the first nonvanishing higher homotopy group
 
 The reduced homology `H~_*(Ω²X)` of a double loop space is the kernel of the map
-`H_*(Ω²X) → H_*(pt)` induced by the map to a point. This file proves the degree-zero part of the
-statement that it detects the first nontrivial higher homotopy group `π_k(X, x)`, `k ≥ 2`, of a
-pointed space: the path components of `Ω²X` are the elements of `π₂(X, x)`, so the reduced
+`H_*(Ω²X) → H_*(pt)` induced by the map to a point. This file proves that it detects the first
+nontrivial higher homotopy group `π_k(X, x)`, `k ≥ 2`, of a pointed space.
+
+In degree zero, the path components of `Ω²X` are the elements of `π₂(X, x)`, so the reduced
 zeroth homology `H~₀(Ω²X; R)` is the coproduct of copies of `R` indexed by the nontrivial
 elements of `π₂(X, x)`, the generator at `a` being `[γ] - [1]` for a double loop `γ` of class `a`.
 If `π₂(X, x)` is nontrivial, `H~₀(Ω²X; R)` therefore contains a copy of `R`; for `R = ℤ` this is
@@ -23,19 +26,20 @@ an infinite cyclic subgroup. Over a ring with the strong rank condition, such as
 rank of `H~₀(Ω²X; R)` is the number of nontrivial elements of `π₂(X, x)`, one less than its order
 when it is finite.
 
-For context, the positive-degree part is proved in other files. In positive degrees reduced and
-ordinary homology agree (`TauCeti.reducedSingularHomologySuccIso`), and if `π_j(X, x)` vanishes
-for `2 ≤ j < k` and `k ≥ 3`, then `H_{k-2}(Ω²X; ℤ) ≅ π_k(X, x)` by the Hurewicz theorem for the
-`(k - 3)`-connected space `Ω²X`: this is
-`TauCeti.MooreLoopSpace.doubleFirstHomologyAddEquiv` for `k = 3` and
-`TauCeti.MooreLoopSpace.doubleHomologyAddEquiv` (or `TauCeti.doubleLoopSpaceHomologyAddEquiv`)
-for `k ≥ 4`.
+In positive degrees reduced and ordinary homology agree (`TauCeti.reducedSingularHomologySuccIso`),
+and if `π_j(X, x)` vanishes for `2 ≤ j < k` and `k ≥ 3`, then `H~_{k-2}(Ω²X; ℤ) ≅ π_k(X, x)`
+(`TauCeti.doubleLoopSpaceReducedHomologyAddEquiv`) by the Hurewicz theorem for the
+`(k - 3)`-connected space `Ω²X`. In ordinary homology this theorem is
+`TauCeti.pathLoopSpaceFirstHomologyAddEquiv` for the loop space `Ω X x` when `k = 3`, and
+`TauCeti.doubleLoopSpaceHomologyAddEquiv` when `k ≥ 4`; for Moore loops it is
+`TauCeti.MooreLoopSpace.doubleFirstHomologyAddEquiv` and
+`TauCeti.MooreLoopSpace.doubleHomologyAddEquiv`.
 
 These are the homological facts behind the first part of Proposition 5.11 of
 Barraud--Damian--Humilière--Oancea. In the paper's argument, the map
 `i_{Q*} : H_*(Q; i_Q^*𝓕) → H_*(𝓛₀Q; 𝓕)`, for the DG local system `𝓕 = C_*(Ω𝓛₀Q)`, is
 identified with the map `H_*(Ω²Q) → H_*(pt)`, whose kernel is `H~_*(Ω²Q)`. The results of this
-file are statements about `H~₀(Ω²Q)`; for the direct map of a Brown model, the identification of
+file are statements about `H~_*(Ω²Q)`; for the direct map of a Brown model, the identification of
 `ker i_{Q*}` with `H~_*(Ω²Q)` is
 `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`. The kernel of the
 corresponding inclusion of total spaces of path fibrations is computed in
@@ -43,9 +47,9 @@ corresponding inclusion of total spaces of path fibrations is computed in
 `TauCeti.MooreLoopSpace.doubleReducedHomology₀SphereIso`, with the homotopy groups of spheres.
 
 Both the fixed-interval double loop space `Ω (Ω X x) (Path.refl x)` and the double Moore loop
-space `MooreLoopSpace (MooreLoopSpace X x) 1` are treated. The statements with coefficients in a
-ring `R` take `R` and `X` in the same universe, so that `R`-modules live in the universe of the
-space.
+space `MooreLoopSpace (MooreLoopSpace X x) 1` are treated in degree zero. The statements with
+coefficients in a ring `R` take `R` and `X` in the same universe, so that `R`-modules live in the
+universe of the space.
 
 The path components of `Ω²X` and `ΩᴹΩᴹX` are identified with the elements of `π₂(X, x)` by
 `TauCeti.zerothHomotopyDoubleLoopSpaceEquiv` and `TauCeti.MooreLoopSpace.zerothHomotopyDoubleEquiv`.
@@ -55,6 +59,8 @@ The path components of `Ω²X` and `ΩᴹΩᴹX` are identified with the element
 * `TauCeti.loopSpaceReducedHomology₀Iso`: `H~₀(Ω X x; R) ≅ ∐_{a ∈ π₁(X, x), a ≠ 1} R`.
 * `TauCeti.doubleLoopSpaceReducedHomology₀Iso`, `TauCeti.MooreLoopSpace.doubleReducedHomology₀Iso`:
   `H~₀(Ω²X; R) ≅ ∐_{a ∈ π₂(X, x), a ≠ 1} R`.
+* `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv`: `π_{n+3}(X, x) ≅ H~_{n+1}(Ω²X; ℤ)` if
+  `π_{j+2}(X, x)` vanishes for `j ≤ n`.
 
 ## Main results
 
@@ -217,6 +223,64 @@ theorem exists_injective_doubleReducedHomology₀ (x : X) [Nontrivial (π_ 2 X x
 end MooreLoopSpace
 
 end Ring
+
+/-! ### Positive degrees -/
+
+section Integral
+
+variable {X : Type} [TopologicalSpace X] (x : X)
+
+/-- **The reduced homology of `Ω²X` below the first nontrivial higher homotopy group.** If
+`π_{j+2}(X, x)` vanishes for `j ≤ n`, then `π_{n+3}(X, x) ≅ H~_{n+1}(Ω²X; ℤ)`. This is the Hurewicz
+isomorphism of the double loop space, through the comparison of reduced and ordinary homology in
+positive degrees. -/
+def doubleLoopSpaceReducedHomologyAddEquiv :
+    (n : ℕ) → (∀ j ≤ n, Subsingleton (π_ (j + 2) X x)) →
+      (Additive (π_ (n + 3) X x) ≃+
+        (reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) (n + 1)).obj
+          (TopCat.of (Ω (Ω X x) (Path.refl x))))
+  | 0, hX =>
+    have : PathConnectedSpace (Ω (Ω X x) (Path.refl x)) :=
+      (pathConnectedSpace_doubleLoopSpace_iff x).2 (hX 0 le_rfl)
+    ((pathLoopSpaceMulEquiv (X := X) (x := x) 1).symm.toAdditive.trans
+        (pathLoopSpaceFirstHomologyAddEquiv (Path.refl x))).trans
+      ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) 0).app _).symm.toLinearEquiv.toAddEquiv
+  | m + 1, hX =>
+    (doubleLoopSpaceHomologyAddEquiv x m fun j hj ↦ hX j (by omega)).trans
+      ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) (m + 1)).app
+        _).symm.toLinearEquiv.toAddEquiv
+
+/-- Read in ordinary homology, `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv` in the case `n = 0`
+is the loop-space shift followed by the Hurewicz isomorphism `π₁(Ω²X) ≅ H₁(Ω²X; ℤ)`. -/
+theorem reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_zero_apply
+    (hX : ∀ j ≤ 0, Subsingleton (π_ (j + 2) X x)) (a : Additive (π_ 3 X x)) :
+    (reducedSingularHomologyι (ModuleCat.of ℤ ℤ) 1).app (TopCat.of (Ω (Ω X x) (Path.refl x)))
+        (doubleLoopSpaceReducedHomologyAddEquiv x 0 hX a) =
+      haveI : PathConnectedSpace (Ω (Ω X x) (Path.refl x)) :=
+        (pathConnectedSpace_doubleLoopSpace_iff x).2 (hX 0 le_rfl)
+      pathLoopSpaceFirstHomologyAddEquiv (Path.refl x)
+        (Additive.ofMul ((pathLoopSpaceMulEquiv (X := X) (x := x) 1).symm a.toMul)) := by
+  rw [← reducedSingularHomologySuccIso_hom, ← Iso.app_hom]
+  -- The two factors of `doubleLoopSpaceReducedHomologyAddEquiv` meet in the homology of the
+  -- singular chains, which is singular homology by definition only. So `AddEquiv.trans_apply` does
+  -- not rewrite, and `exact` unfolds the composite.
+  exact Iso.inv_hom_id_apply ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) 0).app _) _
+
+/-- Read in ordinary homology, `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv` in the case
+`n = m + 1` is the Hurewicz isomorphism `TauCeti.doubleLoopSpaceHomologyAddEquiv` of the double loop
+space. -/
+theorem reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_succ_apply (m : ℕ)
+    (hX : ∀ j ≤ m + 1, Subsingleton (π_ (j + 2) X x)) (a : Additive (π_ (m + 4) X x)) :
+    (reducedSingularHomologyι (ModuleCat.of ℤ ℤ) (m + 2)).app
+        (TopCat.of (Ω (Ω X x) (Path.refl x)))
+        (doubleLoopSpaceReducedHomologyAddEquiv x (m + 1) hX a) =
+      doubleLoopSpaceHomologyAddEquiv x m (fun j hj ↦ hX j (by omega)) a := by
+  rw [← reducedSingularHomologySuccIso_hom, ← Iso.app_hom]
+  -- As in degree one, `exact` unfolds the composite.
+  exact Iso.inv_hom_id_apply
+    ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) (m + 1)).app _) _
+
+end Integral
 
 /-! ### The rank of reduced zeroth homology -/
 
