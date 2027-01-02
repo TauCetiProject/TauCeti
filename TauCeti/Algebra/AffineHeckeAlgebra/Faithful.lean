@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AffineHeckeAlgebra.Laurent
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
+import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
+import TauCeti.LinearAlgebra.LinearIndependent.RegularSpan
 import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Permutations
 import TauCeti.GroupTheory.Coxeter.Matsumoto
 import TauCeti.GroupTheory.Perm.Coxeter
@@ -251,7 +253,9 @@ private theorem laurentRepresentation_comp_sumLaurentMulTw :
 
 private theorem linearIndependent_laurentRepresentation_Tw :
     LinearIndependent L (ρ ∘ Tw q n) := by
-  apply LaurentRing.linearIndependent_of_exists_isRegular_smul_rename_mem_span_range
+  refine LinearIndependent.of_exists_isRightRegular_smul_mem_span_range
+    ((LaurentRing.linearIndependent_rename_toLinearMap k (Fin n) (Fin n)).comp
+      (fun w : Equiv.Perm (Fin n) ↦ (w : Fin n → Fin n)) Equiv.coe_fn_injective) ?_
   intro w
   have hRange : Set.range (laurentRepresentation k q n).toMonoidHom = Set.range ρ :=
     congrArg Set.range (AlgHom.coe_toMonoidHom (laurentRepresentation k q n))
@@ -261,10 +265,10 @@ private theorem linearIndependent_laurentRepresentation_Tw :
     rw [hRange]
     exact ⟨T i, by simp [LaurentRing.adjDemazureLusztig_eq_demazureLusztig_strand]⟩
   obtain ⟨d, hd, hmem⟩ :=
-    LaurentRing.exists_isRegular_smul_rename_mem_span_range (q : k)
+    LaurentRing.exists_isRegular_and_smul_rename_mem_span_range (q : k)
       (laurentRepresentation k q n).toMonoidHom hT w
   rw [hRange] at hmem
-  refine ⟨d, hd, (Submodule.span_le.mpr ?_) hmem⟩
+  refine ⟨d, hd.right, (Submodule.span_le.mpr ?_) hmem⟩
   rintro _ ⟨a, rfl⟩
   obtain ⟨c, rfl⟩ := sumLaurentMulTw_surjective (q := q) a
   rw [← Fintype.range_linearCombination]
@@ -274,14 +278,10 @@ private theorem linearIndependent_laurentRepresentation_Tw :
 algebra with unit parameter `q` is faithful in every rank `n`. -/
 theorem laurentRepresentation_injective (k : Type*) [CommRing k] (q : kˣ) (n : ℕ) :
     Function.Injective (laurentRepresentation k q n) := by
-  intro a b hab
-  obtain ⟨c, rfl⟩ := sumLaurentMulTw_surjective (q := q) a
-  obtain ⟨d, rfl⟩ := sumLaurentMulTw_surjective (q := q) b
-  have h := linearIndependent_iff_injective_fintypeLinearCombination.mp
-    (linearIndependent_laurentRepresentation_Tw (q := q) (n := n))
-  apply congrArg (sumLaurentMulTw q n)
-  apply h
-  rw [← laurentRepresentation_comp_sumLaurentMulTw]
-  exact hab
+  have h : Function.Injective (laurentRepresentation k q n ∘ sumLaurentMulTw q n) := by
+    rw [laurentRepresentation_comp_sumLaurentMulTw]
+    exact linearIndependent_iff_injective_fintypeLinearCombination.mp
+      (linearIndependent_laurentRepresentation_Tw (q := q) (n := n))
+  exact h.of_comp_right (sumLaurentMulTw_surjective (q := q))
 
 end TauCeti.AffineHeckeAlgebra

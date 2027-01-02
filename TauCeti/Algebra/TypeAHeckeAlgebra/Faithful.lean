@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Polynomial
 public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 public import TauCeti.GroupTheory.Perm.Coxeter
+import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
+import TauCeti.LinearAlgebra.LinearIndependent.RegularSpan
 import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Permutations
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -21,12 +23,13 @@ family corresponding to the Bernstein basis for the affine Hecke algebra of GL�
 It also follows that the finite Hecke action is faithful on ordinary polynomials, since
 one can clear Laurent denominators by a symmetric monomial.
 
-At parameter `q²`, `TauCeti.LaurentRing.exists_isRegular_smul_rename_mem_span_range`
+At parameter `q²`, `TauCeti.LaurentRing.exists_isRegular_and_smul_rename_mem_span_range`
 puts a regular Laurent multiple of each permutation operator in the Laurent span of
-the Hecke action. Then
-`TauCeti.LaurentRing.linearIndependent_of_exists_isRegular_smul_rename_mem_span_range`
-uses Dedekind independence of renamings and the Laurent monomial basis to give the
-required lower bound on the rank of the Hecke action.
+the Hecke action. Dedekind independence of renamings and
+`LinearIndependent.of_exists_isRightRegular_smul_mem_span_range` give the required
+lower bound on the rank of the Laurent span of the Hecke basis operators.
+Combining this with the Laurent monomial basis gives independence of the monomial multiples
+over `R`.
 
 ## References
 
@@ -52,7 +55,7 @@ theorem exists_isRegular_smul_rename_mem_span_laurentRepresentation (w : Equiv.P
     ∃ d : LaurentRing R (Fin n), IsRegular d ∧
       d • (rename (R := R) w).toLinearMap ∈
         Submodule.span (LaurentRing R (Fin n)) (Set.range (laurentRepresentation R q n)) := by
-  refine LaurentRing.exists_isRegular_smul_rename_mem_span_range ((q : R) ^ 2)
+  refine LaurentRing.exists_isRegular_and_smul_rename_mem_span_range ((q : R) ^ 2)
     (laurentRepresentation R q n).toMonoidHom ?_ w
   intro i
   refine ⟨(q : R) • T q i, ?_⟩
@@ -69,14 +72,17 @@ multiplication on the output. The parameter can be any unit of any commutative r
 theorem linearIndependent_laurentRepresentation_Tw :
     LinearIndependent (LaurentRing R (Fin n))
       (laurentRepresentation R q n ∘ Tw q (permCoxeterSystem n)) := by
-  apply LaurentRing.linearIndependent_of_exists_isRegular_smul_rename_mem_span_range
+  refine LinearIndependent.of_exists_isRightRegular_smul_mem_span_range
+    ((LaurentRing.linearIndependent_rename_toLinearMap R (Fin n) (Fin n)).comp
+      (fun w : Equiv.Perm (Fin n) ↦ (w : Fin n → Fin n)) Equiv.coe_fn_injective) ?_
   intro w
   have he := Submodule.span_range_eq_span_range_comp_of_span_eq_top
     (S := LaurentRing R (Fin n)) (span_range_Tw (q := q) (permCoxeterSystem n))
     (laurentRepresentation R q n).toLinearMap
   rw [AlgHom.coe_toLinearMap] at he
   rw [← he]
-  exact exists_isRegular_smul_rename_mem_span_laurentRepresentation q w
+  obtain ⟨d, hd, hmem⟩ := exists_isRegular_smul_rename_mem_span_laurentRepresentation q w
+  exact ⟨d, hd.right, hmem⟩
 
 /-- The Laurent monomial multiples of the Hecke operators are independent over `R`.
 The factor `q ^ ℓ(w)` changes the finite Hecke basis to the normalization in which

@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
-import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Laurent.Regular
 import TauCeti.GroupTheory.Perm.Coxeter
@@ -18,8 +17,7 @@ import TauCeti.GroupTheory.Perm.Coxeter
 
 If the image of a monoid homomorphism contains the adjacent Demazure–Lusztig operators,
 its Laurent span contains a regular Laurent multiple of every permutation operator.
-This yields a criterion for independence used by the finite and affine Hecke Laurent
-representations.
+This recovery step is used by the finite and affine Hecke Laurent representations.
 
 ## References
 
@@ -35,10 +33,11 @@ open BraidGroup
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- If the image of a monoid homomorphism `f` over a commutative ring contains the adjacent
-Demazure–Lusztig operators at parameter `a`, its Laurent span contains a regular
-Laurent multiple of the renaming operator for every permutation `w`. -/
-theorem exists_isRegular_smul_rename_mem_span_range {A : Type*} [Monoid A]
+/-- Over a commutative ring `R`, suppose the image of the monoid homomorphism `f` from `A`
+contains the adjacent Demazure–Lusztig operators at parameter `a` in rank `n`.
+Its Laurent span then contains a regular Laurent multiple of the renaming operator
+for each permutation `w` of `Fin n`. -/
+theorem exists_isRegular_and_smul_rename_mem_span_range {A : Type*} [Monoid A]
     (a : R) (f : A →* Module.End R (LaurentRing R (Fin n)))
     (hT : ∀ i : Fin (n - 1), demazureLusztig a (strand_ne_strandSucc i) ∈ Set.range f)
     (w : Equiv.Perm (Fin n)) :
@@ -86,26 +85,5 @@ theorem exists_isRegular_smul_rename_mem_span_range {A : Type*} [Monoid A]
     dsimp only [x, y, t]
     simp only [map_mul, map_sub, map_add, map_one] at h ⊢
     linear_combination -d * h
-
-/-- Over a commutative ring, a family `u` of Laurent operators indexed by the permutations is
-independent over the Laurent ring if its span contains a regular Laurent multiple of the
-renaming operator for every permutation. -/
-theorem linearIndependent_of_exists_isRegular_smul_rename_mem_span_range
-    (u : Equiv.Perm (Fin n) → Module.End R (LaurentRing R (Fin n)))
-    (h : ∀ w : Equiv.Perm (Fin n), ∃ d : LaurentRing R (Fin n), IsRegular d ∧
-      d • (rename (R := R) w).toLinearMap ∈
-        Submodule.span (LaurentRing R (Fin n)) (Set.range u)) :
-    LinearIndependent (LaurentRing R (Fin n)) u := by
-  cases subsingleton_or_nontrivial R with
-  | inl hR => exact linearIndependent_of_subsingleton
-  | inr hR =>
-    choose d hd hmem using h
-    have hli := (linearIndependent_rename_toLinearMap R (Fin n) (Fin n)).comp
-      (fun w : Equiv.Perm (Fin n) ↦ (w : Fin n → Fin n)) Equiv.coe_fn_injective
-    rw [linearIndependent_iff_card_le_finrank_span]
-    have := Module.Finite.span_of_finite (LaurentRing R (Fin n)) (Set.finite_range u)
-    exact (finrank_span_eq_card (hli.smul_of_isRightRegular
-      (w := d) fun w ↦ (hd w).right)).symm.le.trans
-        (Submodule.finrank_mono (Submodule.span_le.mpr (Set.range_subset_iff.mpr hmem)))
 
 end TauCeti.LaurentRing
