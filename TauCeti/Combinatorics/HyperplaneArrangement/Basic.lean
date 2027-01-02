@@ -36,6 +36,8 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement`: a hyperplane arrangement, with `TauCeti.Arrangement.hyperplane` and
   `TauCeti.Arrangement.flat`.
 * `TauCeti.Arrangement.delete`: the deletion of one hyperplane.
+* `TauCeti.Arrangement.map`: the base change along a ring homomorphism that keeps the normals
+  nonzero.
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
@@ -99,6 +101,57 @@ theorem delete_offset (i : {i // i ≠ i₀}) : (A.delete i₀).offset i = A.off
   (rfl)
 
 end Zero
+
+/-! ### Base change -/
+
+section Map
+
+variable {R S T ι d : Type*} [Semiring R] [Semiring S] [Semiring T]
+
+/-- The base change of an arrangement along a ring homomorphism `f`: the arrangement with the images
+of the equations, provided that the images of the normals are nonzero. -/
+def map (f : R →+* S) (A : Arrangement R ι d) (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) :
+    Arrangement S ι d where
+  normal i k := f (A.normal i k)
+  offset i := f (A.offset i)
+  normal_ne_zero := h
+
+@[simp]
+theorem map_normal (f : R →+* S) (A : Arrangement R ι d)
+    (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i : ι) : (A.map f h).normal i = f ∘ A.normal i :=
+  (rfl)
+
+@[simp]
+theorem map_offset (f : R →+* S) (A : Arrangement R ι d)
+    (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i : ι) : (A.map f h).offset i = f (A.offset i) :=
+  (rfl)
+
+/-- Base change along the identity does nothing. -/
+@[simp]
+protected theorem map_id (A : Arrangement R ι d) : A.map (RingHom.id R) A.normal_ne_zero = A := by
+  ext <;> simp
+
+/-- Base change along `f` and then along `g` is base change along `g.comp f`. -/
+@[simp]
+protected theorem map_map (f : R →+* S) (g : S →+* T) (A : Arrangement R ι d)
+    (hf : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0)
+    (hg : ∀ i, (fun k ↦ g ((A.map f hf).normal i k)) ≠ 0) :
+    (A.map f hf).map g hg = A.map (g.comp f) (by simpa using hg) := by
+  ext <;> simp
+
+/-- Base change commutes with deletion. -/
+@[simp]
+theorem delete_map (f : R →+* S) (A : Arrangement R ι d)
+    (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i₀ : ι) :
+    (A.map f h).delete i₀ = (A.delete i₀).map f fun i ↦ by simpa using h i := by
+  ext <;> simp
+
+/-- An injective ring homomorphism keeps the normals of an arrangement nonzero. -/
+theorem map_ne_zero_of_injective {f : R →+* S} (hf : Function.Injective f) (A : Arrangement R ι d)
+    (i : ι) : (fun k ↦ f (A.normal i k)) ≠ 0 :=
+  (Function.comp_ne_zero_iff _ hf (map_zero f)).2 (A.normal_ne_zero i)
+
+end Map
 
 section Semiring
 
@@ -245,6 +298,13 @@ theorem exists_flat_eq (X : A.IntersectionPoset) : ∃ B : Finset ι, A.flat B =
 theorem nonempty (X : A.IntersectionPoset) : (ofDual X.val).Nonempty := by
   obtain ⟨B, hB, hX⟩ := mem_intersectionPoset_iff.1 X.property
   exact hX ▸ hB
+
+/-- Every element of the intersection poset is the flat of a finite set of indices with a common
+point, as an element of the intersection poset. -/
+theorem exists_ofFlat_eq (X : A.IntersectionPoset) :
+    ∃ (B : Finset ι) (hB : (A.flat B).Nonempty), ofFlat A B hB = X := by
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  exact ⟨B, hB ▸ nonempty X, ext (by simpa using hB)⟩
 
 /-- The order of the intersection poset is reverse inclusion.
 
