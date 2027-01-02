@@ -28,7 +28,7 @@ rigidified line bundle along it recovers the normalized Mumford family with its 
 public section
 
 open AlgebraicGeometry CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj Opposite
-open TauCeti.AlgebraicGeometry TauCeti.GroupScheme
+open TauCeti.AlgebraicGeometry TauCeti.GroupScheme Over.Hom
 
 namespace CategoryTheory.Functor.RepresentableBy
 
@@ -56,6 +56,47 @@ theorem homEquiv'_comp_mumfordPicardZeroMorphism {T : Over S} (a : T ⟶ G) :
 theorem homEquiv'_mumfordPicardZeroMorphism :
     hP.homEquiv' (hP.mumfordPicardZeroMorphism hc) = mumfordPicardZeroHom hc G (𝟙 G) := by
   simpa only [Category.id_comp] using hP.homEquiv'_comp_mumfordPicardZeroMorphism hc (𝟙 G)
+
+/-- The represented Mumford map of a pulled-back bundle is the composite of the original
+homomorphism, the Mumford map of the bundle, and the represented dual homomorphism. -/
+theorem mumfordPicardZeroMorphism_pullback {H Q : Over S} [MonObj H]
+    (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
+    (f : G ⟶ H) [IsMonHom f] {M : InvertibleSheaf H.left}
+    (hM : LineBundleClass.cubeClass (LineBundleClass.mk M) = 1) :
+    hP.mumfordPicardZeroMorphism (L := (InvertibleSheaf.pullback f.left).obj M)
+        (by rw [← LineBundleClass.pullback_mk]
+            exact LineBundleClass.cubeClass_pullback_eq_one f hM) =
+      f ≫ hQ.mumfordPicardZeroMorphism hM ≫ hP.rigidifiedPicardZeroPullbackMap hQ f := by
+  apply hP.homEquiv'.injective
+  rw [homEquiv'_mumfordPicardZeroMorphism, ← Category.assoc,
+    homEquiv'_comp_rigidifiedPicardZeroPullbackMap, homEquiv'_comp_mumfordPicardZeroMorphism]
+  apply rigidifiedPicardZeroFunctorι_app_injective G (op G)
+  rw [rigidifiedPicardZeroFunctorPullback_ι_app, mumfordPicardZeroHom_apply,
+    mumfordPicardZeroHom_apply, rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app,
+    rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
+  simpa only [Category.id_comp] using mumfordPicardMap_app_pullback f M (𝟙 G)
+
+/-- The represented Mumford map of a tensor product is the pointwise product of the
+represented Mumford maps of its two factors. -/
+theorem mumfordPicardZeroMorphism_tensorProduct {M : InvertibleSheaf G.left}
+    (hM : LineBundleClass.cubeClass (LineBundleClass.mk M) = 1) :
+    letI := CommGrpObj.ofRepresentableBy P _ hP
+    hP.mumfordPicardZeroMorphism (L := InvertibleSheaf.tensorProduct L M)
+        (by rw [LineBundleClass.mk_tensorProduct, map_mul, hc, hM, _root_.mul_one]) =
+      hP.mumfordPicardZeroMorphism hc * hP.mumfordPicardZeroMorphism hM := by
+  let := CommGrpObj.ofRepresentableBy P _ hP
+  apply hP.homEquiv'.injective
+  have h (a b : G ⟶ P) : hP.homEquiv' (a * b) = hP.homEquiv' a * hP.homEquiv' b :=
+    hP.homEquiv'_mul (F := (rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) ⋙
+      forget₂ GrpCat MonCat) a b
+  rw [h, homEquiv'_mumfordPicardZeroMorphism, homEquiv'_mumfordPicardZeroMorphism,
+    homEquiv'_mumfordPicardZeroMorphism]
+  apply rigidifiedPicardZeroFunctorι_app_injective G (op G)
+  rw [map_mul, mumfordPicardZeroHom_apply, mumfordPicardZeroHom_apply, mumfordPicardZeroHom_apply,
+    rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app,
+    rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app,
+    rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
+  exact mumfordPicardMap_app_tensorProduct L M (𝟙 G)
 
 -- Forgetting a commutative group through `GrpCat` gives the same underlying functor and
 -- represented group law as forgetting directly to types.
