@@ -26,11 +26,16 @@ with `ℓ x = ℓ (Q.α x) + 1`, starts at a white vertex, and the rotation goes
 around its vertex in `Q`. An ascending dart starts at the black vertex in its face, and the rotation
 goes to the previous ascending dart along this face.
 
-This is the rule that leads from maps to mobiles in the Bouttier–Di Francesco–Guitter bijection
-between pointed planar bipartite maps and labelled mobiles. The bijection itself is not proved here.
-The main result `TauCeti.CombinatorialMap.isTree_bdgOpening_iff` holds
-when the labels have only one local minimum: the mobile is a tree iff `Q` is planar. Then it is a
-labelled mobile in the sense of `TauCeti.CombinatorialMap.IsMobileMap`.
+This is the rule that leads from maps to mobiles in the Bouttier–Di Francesco–Guitter bijection. The
+bijection is between the isomorphism classes of rooted pointed planar bipartite maps and the
+labelled mobiles equipped with a sign, which records the orientation of the root edge with respect
+to the distances to the distinguished vertex. This file only constructs the mobile, from a labelled
+map. It does not define the sign or the root that correspond to the root of a map, and it does not
+prove the bijection.
+
+The main result `TauCeti.CombinatorialMap.isTree_bdgOpening_iff` holds when the labels have only one
+local minimum: the mobile is a tree iff `Q` is planar. Then it is a labelled mobile in the sense of
+`TauCeti.CombinatorialMap.IsMobileMap`.
 
 ## Main definitions
 
@@ -49,6 +54,11 @@ labelled mobile in the sense of `TauCeti.CombinatorialMap.IsMobileMap`.
   corresponds to a face of degree `2 * k`.
 * `TauCeti.CombinatorialMap.bdgOpening_transport`: the mobile commutes with transport along a
   bijection of the darts.
+* `TauCeti.CombinatorialMap.bdgOpeningColor_σ`, `TauCeti.CombinatorialMap.bdgOpeningLabel_σ`: the
+  colours and the labels are constant around each vertex of the mobile.
+* `TauCeti.CombinatorialMap.bdgOpeningColor_transport`,
+  `TauCeti.CombinatorialMap.bdgOpeningLabel_transport`: the colours and the labels commute with
+  transport too.
 * `TauCeti.CombinatorialMap.eulerChar_bdgOpening`, `TauCeti.CombinatorialMap.genus_bdgOpening`: the
   mobile has the Euler characteristic and the genus of `Q`.
 * `TauCeti.CombinatorialMap.isTree_bdgOpening_iff`: if the labels have only one local minimum, then
@@ -143,23 +153,28 @@ theorem nextVisit_σ_eq_some_bdgOpening_σ (hx : x ∉ openingDarts Q ℓ) :
 
 /-- **The rotation of the mobile, characterized.** The permutation `τ` is the rotation of the mobile
 iff `τ x` is the next dart after `x` around its vertex that is not ascending, for every `x` that is
-not ascending, and, for every ascending `x`, the dart `τ x` is ascending and `x` is the next
-ascending dart after `τ x` along its face. -/
+not ascending, and `x` is the next ascending dart after `τ x` along its face, for every ascending
+`x`. -/
 theorem bdgOpening_σ_eq_iff {τ : Perm D} :
     (Q.bdgOpening ℓ).σ = τ ↔
       (∀ x ∉ openingDarts Q ℓ, nextVisit Q.σ (openingDarts Q ℓ)ᶜ x = some (τ x)) ∧
-        ∀ x ∈ openingDarts Q ℓ, τ x ∈ openingDarts Q ℓ ∧
-          nextVisit Q.facePerm (openingDarts Q ℓ) (τ x) = some x := by
+        ∀ x ∈ openingDarts Q ℓ, nextVisit Q.facePerm (openingDarts Q ℓ) (τ x) = some x := by
   constructor
   · rintro rfl
-    exact ⟨fun x hx ↦ nextVisit_σ_eq_some_bdgOpening_σ Q hx, fun x hx ↦
-      ⟨(bdgOpening_σ_mem_openingDarts_iff Q).2 hx, nextVisit_facePerm_bdgOpening_σ Q hx⟩⟩
+    exact ⟨fun x ↦ nextVisit_σ_eq_some_bdgOpening_σ Q, fun x ↦ nextVisit_facePerm_bdgOpening_σ Q⟩
   · rintro ⟨h₁, h₂⟩
     ext1 x
     by_cases hx : x ∈ openingDarts Q ℓ
-    · rw [bdgOpening_σ_apply_of_mem Q hx]
+    · -- The permutation `τ` preserves the finite set of the darts that are not ascending, hence
+      -- also the set of ascending darts.
+      have hτx : τ x ∈ openingDarts Q ℓ := by
+        by_contra h
+        have hτ : MapsTo τ (openingDarts Q ℓ)ᶜ (openingDarts Q ℓ)ᶜ :=
+          fun y hy ↦ mem_of_nextVisit_eq_some (h₁ y hy)
+        exact τ.symm_apply_apply x ▸ Perm.perm_symm_mapsTo_of_mapsTo τ hτ h <| hx
+      rw [bdgOpening_σ_apply_of_mem Q hx]
       exact inducedMap_eq_of_nextVisit_eq_some
-        ((Q.facePerm.nextVisit_symm_eq_some_iff hx (h₂ x hx).1).2 (h₂ x hx).2)
+        ((Q.facePerm.nextVisit_symm_eq_some_iff hx hτx).2 (h₂ x hx))
     · rw [bdgOpening_σ_apply_of_notMem Q hx]
       exact inducedMap_eq_of_nextVisit_eq_some (h₁ x hx)
 
@@ -296,7 +311,6 @@ theorem bdgOpeningVertexEquiv_vertexOf_of_notMem {x : D} (hx : x ∉ openingDart
 
 /-! ### The faces of the mobile -/
 
-include hα in
 /-- A function that is invariant under the face permutation of the mobile, read at the opposite
 darts, is a descent invariant. -/
 private theorem isDescentInvariant_comp_α {X : Type*} {g : D → X}
@@ -308,7 +322,7 @@ private theorem isDescentInvariant_comp_α {X : Type*} {g : D → X}
     rw [bdgOpening_σ_apply_of_mem Q hwA]
     exact inducedMap_eq_of_nextVisit_eq_some ((Q.facePerm.nextVisit_symm_eq_some_iff hwA hy).2 hw)
   have hd' : (Q.bdgOpening ℓ).σ (Q.α y) = d := by
-    rw [nextVisit_σ_eq_some_bdgOpening_σ Q fun h ↦ (α_mem_openingDarts_iff Q ℓ hα y).1 h hy] at hd
+    rw [nextVisit_σ_eq_some_bdgOpening_σ Q (α_notMem_openingDarts_of_mem hy)] at hd
     exact Option.some.inj hd
   have h₁ := hg (Q.α w)
   have h₂ := hg y
@@ -339,8 +353,7 @@ private theorem IsDescentInvariant.apply_eq_of_faceOf_α_eq {X : Type*} {g : D �
       refine isDescentInvariant_iff.1 hg _ _ _ (hmem.2 hz)
         (hφ z ▸ nextVisit_facePerm_bdgOpening_σ Q hαz) ?_
       rw [hφ (M.facePerm z)]
-      exact nextVisit_σ_eq_some_bdgOpening_σ Q fun h ↦
-        (α_mem_openingDarts_iff Q ℓ hα _).1 h (hmem.2 hz)
+      exact nextVisit_σ_eq_some_bdgOpening_σ Q (α_notMem_openingDarts_of_mem (hmem.2 hz))
   have hval {z : D} (hz : z ∈ openingDarts Q ℓ) : g' (Q.α z) = g z := by
     simp only [g', α_mem_openingDarts_iff Q ℓ hα, hz, not_true_eq_false, ite_false, Q.α_α]
   rw [← hval hx, ← hval hy]
@@ -364,7 +377,7 @@ around each vertex and change by exactly `1` along each edge. The face that corr
 minimum is the face of the darts that end at it in `Q`. -/
 noncomputable def bdgOpeningFaceEquiv :
     {u : Q.Vertex // Q.IsLocalMinVertex ℓ u} ≃ (Q.bdgOpening ℓ).Face :=
-  (isDescentInvariant_comp_α hα (faceOf_facePerm _)).localMinEquiv hσ hα
+  (isDescentInvariant_comp_α (faceOf_facePerm _)).localMinEquiv hσ hα
     (exists_faceOf_bdgOpening_α_eq hα)
     fun _ hg _ hx _ hy h ↦ hg.apply_eq_of_faceOf_α_eq hα hx hy h
 
@@ -458,6 +471,23 @@ theorem bdgOpeningColor_eq_false_iff {x : D} :
     bdgOpeningColor Q ℓ x = false ↔ x ∈ openingDarts Q ℓ := by
   simp [bdgOpeningColor]
 
+variable (Q ℓ) in
+/-- The colour is constant around each vertex of the mobile. The labels are arbitrary. -/
+@[simp]
+theorem bdgOpeningColor_σ (x : D) :
+    bdgOpeningColor Q ℓ ((Q.bdgOpening ℓ).σ x) = bdgOpeningColor Q ℓ x := by
+  rw [Bool.eq_iff_iff, bdgOpeningColor_eq_true_iff, bdgOpeningColor_eq_true_iff,
+    bdgOpening_σ_mem_openingDarts_iff]
+
+omit [Finite D] in
+variable (Q) in
+/-- The colours of the mobile commute with transport along a bijection of the darts, with the labels
+and the dart read through the bijection. -/
+@[simp]
+theorem bdgOpeningColor_transport {D' : Type*} (e : D ≃ D') (ℓ : D' → ℤ) (x : D') :
+    bdgOpeningColor (Q.transport e) ℓ x = bdgOpeningColor Q (ℓ ∘ e) (e.symm x) := by
+  simp [bdgOpeningColor]
+
 omit [Finite D] in
 variable (Q ℓ) in
 /-- The labels of the mobile rooted at the dart `r`. A dart that starts at a white vertex has its
@@ -479,12 +509,43 @@ theorem bdgOpeningLabel_of_notMem (r : D) {x : D} (hx : x ∉ openingDarts Q ℓ
     bdgOpeningLabel Q ℓ r x = ℓ x - ℓ r := by
   rw [bdgOpeningLabel, ite_eq_right ((mem_openingDarts_iff Q ℓ x).not.1 hx)]
 
+include hσ in
+/-- If the labels of `Q` are constant around each vertex, then the labels of the mobile are constant
+around each vertex of the mobile. -/
+@[simp]
+theorem bdgOpeningLabel_σ (r x : D) :
+    bdgOpeningLabel Q ℓ r ((Q.bdgOpening ℓ).σ x) = bdgOpeningLabel Q ℓ r x := by
+  by_cases hx : x ∈ openingDarts Q ℓ
+  · rw [bdgOpeningLabel_of_mem r hx,
+      bdgOpeningLabel_of_mem r ((bdgOpening_σ_mem_openingDarts_iff Q).2 hx)]
+  · rw [bdgOpeningLabel_of_notMem r hx,
+      bdgOpeningLabel_of_notMem r ((bdgOpening_σ_mem_openingDarts_iff Q).not.2 hx),
+      bdgOpening_σ_apply_of_notMem Q hx, apply_inducedMap_of_comp_eq hσ]
+
+omit [Finite D] in
+variable (Q) in
+/-- The labels of the mobile commute with transport along a bijection of the darts, with the labels
+of the map, the root and the dart read through the bijection. -/
+@[simp]
+theorem bdgOpeningLabel_transport {D' : Type*} (e : D ≃ D') (ℓ : D' → ℤ) (r x : D') :
+    bdgOpeningLabel (Q.transport e) ℓ r x =
+      bdgOpeningLabel Q (ℓ ∘ e) (e.symm r) (e.symm x) := by
+  simp [bdgOpeningLabel]
+
 include hσ hα in
-/-- Let the labels be constant around each vertex and change by exactly `1` along each edge. Around
-a black vertex of the mobile, the label in `Q` of the white neighbour goes down by at most `1` from
-one dart to the next in the rotation. -/
-theorem sub_one_le_apply_α_bdgOpening_σ {x : D} (hx : x ∈ openingDarts Q ℓ) :
+/-- Let the labels be constant around each vertex and change by exactly `1` along each edge. From a
+dart to the next one in the rotation of the mobile, the label in `Q` of the opposite dart goes down
+by at most `1`. At the ascending darts, this is the condition on the white neighbours of a black
+vertex. At the other darts, the two labels are equal. -/
+theorem sub_one_le_apply_α_bdgOpening_σ (x : D) :
     ℓ (Q.α x) - 1 ≤ ℓ (Q.α ((Q.bdgOpening ℓ).σ x)) := by
+  by_cases hx : x ∈ openingDarts Q ℓ
+  swap
+  · have hy := (bdgOpening_σ_mem_openingDarts_iff Q).not.2 hx
+    have hxy : ℓ ((Q.bdgOpening ℓ).σ x) = ℓ x := by
+      rw [bdgOpening_σ_apply_of_notMem Q hx, apply_inducedMap_of_comp_eq hσ]
+    rw [notMem_openingDarts_iff Q ℓ hα] at hx hy
+    omega
   have hy := (bdgOpening_σ_mem_openingDarts_iff Q).2 hx
   obtain ⟨n, hn, hnx, -, hno⟩ := nextVisit_eq_some_iff.1 (nextVisit_facePerm_bdgOpening_σ Q hx)
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
@@ -502,28 +563,21 @@ theorem IsPlanar.isMobileMap_bdgOpening (hP : Q.IsPlanar) (hσ : ∀ x, ℓ (Q.�
     {r : D} (hr : r ∉ openingDarts Q ℓ) :
     (Q.bdgOpening ℓ).IsMobileMap (bdgOpeningColor Q ℓ) (bdgOpeningLabel Q ℓ r) r where
   isTree := (isTree_bdgOpening_iff hσ hα hv).2 hP
-  color_σ x := by
-    rw [Bool.eq_iff_iff, bdgOpeningColor_eq_true_iff, bdgOpeningColor_eq_true_iff,
-      bdgOpening_σ_mem_openingDarts_iff]
+  color_σ := bdgOpeningColor_σ Q ℓ
   color_α x := by
     rw [ne_eq, Bool.eq_iff_iff, bdgOpening_α, bdgOpeningColor_eq_true_iff,
       bdgOpeningColor_eq_true_iff, α_mem_openingDarts_iff Q ℓ hα]
     tauto
   color_root := bdgOpeningColor_eq_true_iff.2 hr
-  apply_σ x hx := by
-    rw [bdgOpeningColor_eq_true_iff] at hx
-    rw [bdgOpeningLabel_of_notMem r hx,
-      bdgOpeningLabel_of_notMem r ((bdgOpening_σ_mem_openingDarts_iff Q).not.2 hx),
-      bdgOpening_σ_apply_of_notMem Q hx, apply_inducedMap_of_comp_eq hσ]
+  apply_σ x _ := bdgOpeningLabel_σ hσ r x
   apply_black x hx := bdgOpeningLabel_of_mem r (bdgOpeningColor_eq_false_iff.1 hx)
   apply_root := by rw [bdgOpeningLabel_of_notMem r hr, sub_self]
   sub_one_le x hx := by
     rw [bdgOpeningColor_eq_false_iff] at hx
-    have hα' {y : D} (hy : y ∈ openingDarts Q ℓ) : Q.α y ∉ openingDarts Q ℓ :=
-      fun h ↦ (α_mem_openingDarts_iff Q ℓ hα y).1 h hy
-    rw [bdgOpening_α, bdgOpeningLabel_of_notMem r (hα' hx),
-      bdgOpeningLabel_of_notMem r (hα' ((bdgOpening_σ_mem_openingDarts_iff Q).2 hx))]
-    have := sub_one_le_apply_α_bdgOpening_σ hσ hα hx
+    rw [bdgOpening_α, bdgOpeningLabel_of_notMem r (α_notMem_openingDarts_of_mem hx),
+      bdgOpeningLabel_of_notMem r
+        (α_notMem_openingDarts_of_mem ((bdgOpening_σ_mem_openingDarts_iff Q).2 hx))]
+    have := sub_one_le_apply_α_bdgOpening_σ hσ hα x
     omega
 
 /-- **A pointed planar bipartite map has a labelled mobile.** Label the darts of a planar bipartite

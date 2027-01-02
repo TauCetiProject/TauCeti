@@ -46,6 +46,11 @@ local minimum.
   local minimum, then the map is connected.
 * `TauCeti.CombinatorialMap.natCard_isLocalMinVertex_eq_one`: if no vertex other than `v` is a local
   minimum of the labels, then there is exactly one local minimum.
+* `TauCeti.CombinatorialMap.IsDescentInvariant.apply_eq_apply_α_of_nextVisit`,
+  `TauCeti.CombinatorialMap.IsDescentInvariant.apply_eq_apply_of_isLocalMinVertex`,
+  `TauCeti.CombinatorialMap.IsDescentInvariant.exists_isLocalMinVertex_apply_eq`: a descent
+  invariant does not change along a step of the descent, is constant at a local minimum, and takes
+  each of its values at the ascending darts at a local minimum.
 * `TauCeti.CombinatorialMap.eulerChar_cvsOpening`, `TauCeti.CombinatorialMap.genus_cvsOpening`: the
   opening has the Euler characteristic and the genus of the quadrangulation.
 * `TauCeti.CombinatorialMap.faceCount_cvsOpening`: if the labels have only one local minimum, then
@@ -177,8 +182,7 @@ private theorem forall_apply_facePerm_cvsOpening_iff (hQ : Q.IsQuadrangulation) 
       (Q.facePerm.injective.mem_periodicPts _) y.property
   have hd (y : {x // x ∈ openingDarts Q ℓ}) :
       nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α y) = some (Q.α (T.σ y)) := by
-    have hmem : Q.α y ∈ (openingDarts Q ℓ)ᶜ := fun h ↦
-      (α_mem_openingDarts_iff Q ℓ hα y).1 h y.property
+    have hmem : Q.α y ∈ (openingDarts Q ℓ)ᶜ := α_notMem_openingDarts_of_mem y.property
     rw [nextVisit_eq_some_inducedMap_of_mem_periodicPts (Q.σ.injective.mem_periodicPts _) hmem,
       hT, coe_cvsOpening_σ_apply, image_α_openingDarts Q ℓ hα, Q.α_α]
   rw [isDescentInvariant_iff]
@@ -223,7 +227,130 @@ private theorem nextVisit_apply_σ {u : D} (hu : Q.σ u ∈ openingDarts Q ℓ) 
   refine nextVisit_iterate (n := 1) fun i hi hi' ↦ ?_
   rwa [Nat.le_antisymm hi' hi, iterate_one, notMem_compl_iff]
 
-include hσ hα
+/-- Every ascending dart of a finite map is the next ascending dart after some ascending dart along
+its face. -/
+private theorem exists_nextVisit_facePerm_eq_some {w : D} (hw : w ∈ openingDarts Q ℓ) :
+    ∃ y ∈ openingDarts Q ℓ, nextVisit Q.facePerm (openingDarts Q ℓ) y = some w := by
+  obtain ⟨y, hy, rfl⟩ :=
+    (Perm.bijOn_inducedMap_of_finite Q.facePerm (openingDarts Q ℓ)).surjOn hw
+  exact ⟨y, hy, nextVisit_eq_some_inducedMap_of_mem_periodicPts
+    (Q.facePerm.injective.mem_periodicPts y) hy⟩
+
+omit [Finite D] in
+variable (Q ℓ) in
+/-- The relation between a dart `x` and the next ascending dart after `Q.α x` along its face. At an
+ascending dart `x` of a local minimum, this is the dart `Q.σ x`. -/
+private def FaceStep (x w : D) : Prop := nextVisit Q.facePerm (openingDarts Q ℓ) (Q.α x) = some w
+
+omit [Finite D] in
+/-- If `σ x` is ascending, then the only face step from `x` leads to `σ x`. -/
+private theorem faceStep_iff_of_apply_σ_mem {x w : D} (hx : Q.σ x ∈ openingDarts Q ℓ) :
+    FaceStep Q ℓ x w ↔ Q.σ x = w := by
+  have h : Q.facePerm (Q.α x) = Q.σ x := by rw [facePerm_apply, Q.α_α]
+  rw [FaceStep, nextVisit_of_apply_mem (h ▸ hx), h, Option.some.injEq]
+
+include hα
+
+omit [Finite D] in
+/-- Let `z` and `σ z` be ascending, and let `σ z` be the next ascending dart after the ascending
+dart `y` along its face. Suppose that `f u = f (α d)` for all ascending `u ≠ z` with a face step to
+`σ z`, where `d` is the first descending dart after `u` around its vertex. Then `f z = f (σ z)`. The
+map can be infinite, and the labels need not be constant around the vertices. -/
+private theorem apply_eq_apply_σ
+    (hf : Q.IsDescentInvariant ℓ f) {y z : D} (hy : y ∈ openingDarts Q ℓ)
+    (hnext : nextVisit Q.facePerm (openingDarts Q ℓ) y = some (Q.σ z)) (hz : z ∈ openingDarts Q ℓ)
+    (ih : ∀ u ∈ openingDarts Q ℓ, u ≠ z → FaceStep Q ℓ u (Q.σ z) → ∀ d,
+      nextVisit Q.σ (openingDarts Q ℓ)ᶜ u = some d → f u = f (Q.α d)) :
+    f z = f (Q.σ z) := by
+  -- The proof goes along the face of `σ z` from `y` to `σ z`.
+  obtain ⟨n, hn, hnw, hσz, hdesc⟩ := nextVisit_eq_some_iff.1 hnext
+  have hlast {x : D} (hx : Q.facePerm x = Q.σ z) : Q.α x = z :=
+    Q.σ.injective (by rw [← facePerm_apply, hx])
+  have key (i : ℕ) (hi : i + 1 < n) : f (Q.α (Q.facePerm^[i + 1] y)) = f (Q.σ z) := by
+    induction i with
+    | zero =>
+      exact isDescentInvariant_iff.1 hf y _ _ hy hnext
+        (nextVisit_σ_α_of_facePerm_notMem (hdesc 1 one_pos hi))
+    | succ i IH =>
+      have hi' : Q.facePerm (Q.facePerm^[i + 1] y) ∉ openingDarts Q ℓ := by
+        rw [← iterate_succ_apply' Q.facePerm]
+        exact hdesc _ (by omega) hi
+      rw [← IH (by omega), iterate_succ_apply' _ (i + 1)]
+      refine (ih _ ((α_mem_openingDarts_iff Q ℓ hα _).2 (hdesc (i + 1) (by omega) (by omega)))
+        (fun h ↦ hi' ?_) ?_ _ (nextVisit_σ_α_of_facePerm_notMem hi')).symm
+      · rwa [facePerm_apply, h]
+      · rw [FaceStep, Q.α_α, ← hnext]
+        exact nextVisit_iterate fun j hj hji ↦ hdesc j hj (by omega)
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
+  obtain _ | n := n
+  · -- The dart `z` would be opposite to `y`.
+    rw [zero_add, iterate_one] at hnw
+    exact absurd hz (hlast hnw ▸ α_notMem_openingDarts_of_mem hy)
+  · rw [iterate_succ_apply'] at hnw
+    rw [← key n (by omega), hlast hnw]
+
+/-- Let `w` be an ascending dart to which no sequence of face steps from `w` returns. Then
+`f w = f (α d)`, where `d` is the first descending dart after `w` around its vertex. -/
+private theorem apply_eq_apply_α_of_not_transGen (hf : Q.IsDescentInvariant ℓ f) {w d : D}
+    (hw : w ∈ openingDarts Q ℓ) (hww : ¬ Relation.TransGen (FaceStep Q ℓ) w w)
+    (hd : nextVisit Q.σ (openingDarts Q ℓ)ᶜ w = some d) : f w = f (Q.α d) := by
+  let r (a b : {w // ¬ Relation.TransGen (FaceStep Q ℓ) w w}) : Prop :=
+    Relation.TransGen (FaceStep Q ℓ) a b
+  have : IsTrans _ r := ⟨fun _ _ _ ↦ .trans⟩
+  have : Std.Irrefl r := ⟨fun a ↦ a.property⟩
+  lift w to {w // ¬ Relation.TransGen (FaceStep Q ℓ) w w} using hww
+  induction w using (Finite.wellFounded_of_trans_of_irrefl r).induction generalizing d with
+  | _ w ih =>
+  -- The claim holds at all the ascending darts with a face step to `w`.
+  have ih' (u : D) (hu : u ∈ openingDarts Q ℓ) (huw : FaceStep Q ℓ u w) (e : D)
+      (he : nextVisit Q.σ (openingDarts Q ℓ)ᶜ u = some e) : f u = f (Q.α e) := by
+    refine ih ⟨u, fun h ↦ w.property ?_⟩ (.single huw) hu he
+    obtain ⟨v, huv, hvu⟩ := Relation.TransGen.head'_iff.1 h
+    obtain rfl : (w : D) = v := Option.some.inj (huw.symm.trans huv)
+    exact .tail' hvu huw
+  obtain ⟨z, hz⟩ := Q.σ.surjective (w : D)
+  rw [← hz] at hw hd ih' ⊢
+  have hzd := (nextVisit_apply_σ hw).symm.trans hd
+  have hzw := (faceStep_iff_of_apply_σ_mem hw).2 rfl
+  by_cases hzA : z ∈ openingDarts Q ℓ
+  · obtain ⟨y, hy, hyz⟩ := exists_nextVisit_facePerm_eq_some hw
+    rw [← apply_eq_apply_σ hα hf hy hyz hzA fun u hu _ ↦ ih' u hu]
+    exact ih' z hzA hzw d hzd
+  · refine (isDescentInvariant_iff.1 hf (Q.α z) _ _ ((α_mem_openingDarts_iff Q ℓ hα z).2 hzA)
+      hzw ?_).symm
+    rwa [Q.α_α]
+
+/-- **A descent invariant is constant at a local minimum.** Let the labels of a finite map change by
+exactly `1` along each edge. Then a descent invariant takes the same value at any two darts that
+start at the same local minimum. The labels need not be constant around the other vertices. -/
+theorem IsDescentInvariant.apply_eq_apply_of_isLocalMinVertex
+    (hf : Q.IsDescentInvariant ℓ f)
+    {a b : D} (ha : Q.IsLocalMinVertex ℓ (Q.vertexOf a)) (hab : Q.vertexOf a = Q.vertexOf b) :
+    f a = f b := by
+  have hmem {x : D} (hx : Q.σ.SameCycle a x) : x ∈ openingDarts Q ℓ :=
+    ha.mem_openingDarts (Q.vertexOf_eq_vertexOf_iff.2 hx).symm
+  -- The face steps from a dart at this vertex stay at this vertex.
+  have hstep {x y : D} (hx : Q.σ.SameCycle a x)
+      (hxy : Relation.ReflTransGen (FaceStep Q ℓ) x y) : Q.σ.SameCycle a y := by
+    induction hxy with
+    | refl => exact hx
+    | tail _ h IH =>
+      have hσ := Perm.sameCycle_apply_right.2 IH
+      exact (faceStep_iff_of_apply_σ_mem (hmem hσ)).1 h ▸ hσ
+  refine (Q.σ.isCycleOn_setOf_sameCycle a).induction (p := fun x ↦ f a = f x) (toFinite _)
+    (.refl _ _) rfl (fun x hx IH ↦ ?_) (Q.vertexOf_eq_vertexOf_iff.1 hab)
+  have hσx := Perm.sameCycle_apply_right.2 hx
+  obtain ⟨y, hy, hyx⟩ := exists_nextVisit_facePerm_eq_some (hmem hσx)
+  rw [IH]
+  refine apply_eq_apply_σ hα hf hy hyx (hmem hx) fun u hu hux hu' d hd ↦
+    apply_eq_apply_α_of_not_transGen hα hf hu (fun h ↦ hux ?_) hd
+  -- If face steps lead from `u` back to `u`, then `u` starts at this vertex, so `σ u = σ x`.
+  obtain ⟨v, huv, hvu⟩ := Relation.TransGen.head'_iff.1 h
+  obtain rfl : Q.σ x = v := Option.some.inj (hu'.symm.trans huv)
+  have hσu := Perm.sameCycle_apply_right.2 (hstep hσx hvu)
+  exact Q.σ.injective ((faceStep_iff_of_apply_σ_mem (hmem hσu)).1 hu')
+
+include hσ
 
 omit [Finite D] in
 /-- Let `d` be the first descending dart after `w` around its vertex. The label of `α d` is smaller
@@ -234,97 +361,69 @@ private theorem apply_α_add_one_of_nextVisit {w d : D}
     ← inducedMap_eq_of_nextVisit_eq_some hd]
   exact apply_inducedMap_of_comp_eq hσ _ _
 
-/-- Let `z` and `σ z` be ascending. If `f u = f (α d)` for all ascending `u` with a larger label,
-where `d` is the first descending dart after `u` around its vertex, then `f z = f (σ z)`. -/
-private theorem apply_eq_apply_σ
-    (hf : Q.IsDescentInvariant ℓ f)
-    {z : D} (hz : z ∈ openingDarts Q ℓ) (hσz : Q.σ z ∈ openingDarts Q ℓ)
-    (ih : ∀ u ∈ openingDarts Q ℓ, ℓ z < ℓ u → ∀ d,
-      nextVisit Q.σ (openingDarts Q ℓ)ᶜ u = some d → f u = f (Q.α d)) :
-    f z = f (Q.σ z) := by
-  -- The proof goes along the face of `σ z` from the last ascending dart `y` before `σ z`.
-  obtain ⟨y, hy, hyw⟩ :=
-    (Perm.bijOn_inducedMap_of_finite Q.facePerm (openingDarts Q ℓ)).surjOn hσz
-  have hnext : nextVisit Q.facePerm (openingDarts Q ℓ) y = some (Q.σ z) := by
-    rw [← hyw]
-    exact nextVisit_eq_some_inducedMap_of_mem_periodicPts
-      (Q.facePerm.injective.mem_periodicPts y) hy
-  obtain ⟨n, hn, hnw, -, hdesc⟩ := nextVisit_eq_some_iff.1 hnext
-  have hlast {x : D} (hx : Q.facePerm x = Q.σ z) : Q.α x = z :=
-    Q.σ.injective (by rw [← facePerm_apply, hx])
-  -- The labels go up at the first step from `y`, and down at the other steps.
-  have hlabel (i : ℕ) (hi : i < n) : ℓ (Q.facePerm^[i + 1] y) + i = ℓ y + 1 :=
-    apply_facePerm_iterate_add_of_mem_openingDarts Q ℓ hσ hα hy fun j hj hji ↦ hdesc j hj (by omega)
-  have hzn : ℓ z + (n - 1 : ℕ) = ℓ y + 1 := by
-    have h := hlabel (n - 1) (by omega)
-    rwa [Nat.sub_add_cancel hn, hnw, hσ] at h
-  have key (i : ℕ) (hi : i + 1 < n) : f (Q.α (Q.facePerm^[i + 1] y)) = f (Q.σ z) := by
+omit [Finite D] in
+/-- The label goes down along a face step from `x`, unless the step leads to `σ x`. -/
+private theorem eq_apply_σ_or_lt_of_faceStep {x w : D} (h : FaceStep Q ℓ x w) :
+    w = Q.σ x ∨ ℓ w < ℓ x := by
+  obtain ⟨n, hn, rfl, -, hdesc⟩ := nextVisit_eq_some_iff.1 h
+  have hlabel (i : ℕ) (hi : i < n) : ℓ (Q.facePerm^[i + 1] (Q.α x)) + i = ℓ x := by
     induction i with
-    | zero =>
-      exact isDescentInvariant_iff.1 hf y _ _ hy hnext
-        (nextVisit_σ_α_of_facePerm_notMem (hdesc 1 one_pos hi))
+    | zero => simp [facePerm_apply, hσ]
     | succ i IH =>
-      have hi' := hdesc (i + 1) (by omega) (by omega)
-      have hu := (α_mem_openingDarts_iff Q ℓ hα _).2 hi'
-      have h₁ := (notMem_openingDarts_iff Q ℓ hα _).1 hi'
-      have h₂ := hlabel i (by omega)
-      rw [← IH (by omega)]
-      refine (ih _ hu (by omega) _ ?_).symm
-      rw [iterate_succ_apply' _ (i + 1)]
-      refine nextVisit_σ_α_of_facePerm_notMem ?_
-      rw [← iterate_succ_apply' Q.facePerm]
-      exact hdesc _ (by omega) hi
+      have h₁ := (notMem_openingDarts_iff Q ℓ hα _).1 (hdesc (i + 1) (by omega) hi)
+      have h₂ := IH (by omega)
+      rw [iterate_succ_apply', facePerm_apply, hσ]
+      push_cast
+      omega
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
   obtain _ | n := n
-  · -- The dart `z` would be opposite to `y`.
-    rw [zero_add, iterate_one] at hnw
-    exact absurd hz (hlast hnw ▸ fun h ↦ (α_mem_openingDarts_iff Q ℓ hα y).1 h hy)
-  · rw [iterate_succ_apply'] at hnw
-    rw [← key n (by omega), hlast hnw]
+  · left
+    simp [facePerm_apply]
+  · right
+    have := hlabel (n + 1) (by omega)
+    push_cast at this
+    omega
 
-/-- For every ascending dart `w` with a descending dart at its vertex, `f w = f (α d)`, where `d` is
-the first descending dart after `w` around this vertex. -/
-private theorem apply_eq_apply_α_of_nextVisit
+omit [Finite D] in
+/-- If face steps lead from `w` back to `w`, then all the darts at the vertex of `w` are
+ascending. -/
+private theorem iterate_σ_mem_openingDarts_of_transGen {w : D}
+    (hw : Relation.TransGen (FaceStep Q ℓ) w w) (n : ℕ) : Q.σ^[n] w ∈ openingDarts Q ℓ := by
+  have hle {x y : D} (h : Relation.ReflTransGen (FaceStep Q ℓ) x y) : ℓ y ≤ ℓ x := by
+    induction h with
+    | refl => rfl
+    | tail _ h IH =>
+      refine le_trans ?_ IH
+      obtain rfl | hlt := eq_apply_σ_or_lt_of_faceStep hσ hα h
+      exacts [(hσ _).le, hlt.le]
+  suffices h : Relation.TransGen (FaceStep Q ℓ) (Q.σ^[n] w) (Q.σ^[n] w) by
+    obtain ⟨_, -, h⟩ := Relation.TransGen.tail'_iff.1 h
+    exact mem_of_nextVisit_eq_some h
+  induction n with
+  | zero => exact hw
+  | succ n IH =>
+    obtain ⟨v, hv, hvn⟩ := Relation.TransGen.head'_iff.1 IH
+    rw [iterate_succ_apply']
+    obtain rfl | hlt := eq_apply_σ_or_lt_of_faceStep hσ hα hv
+    · exact .tail' hvn hv
+    · exact absurd (hle hvn) hlt.not_ge
+
+/-- **A descent invariant does not change along a step of the descent.** Let the labels of a finite
+map be constant around each vertex and change by exactly `1` along each edge. If `w` is ascending
+and `d` is the next dart after `w` around its vertex that is not ascending, then a descent invariant
+takes the same value at `w` and at the dart `Q.α d`, whose label is smaller by `1`. -/
+theorem IsDescentInvariant.apply_eq_apply_α_of_nextVisit
     (hf : Q.IsDescentInvariant ℓ f) {w d : D} (hw : w ∈ openingDarts Q ℓ)
     (hd : nextVisit Q.σ (openingDarts Q ℓ)ᶜ w = some d) :
     f w = f (Q.α d) := by
-  induction w using (Finite.wellFounded_of_trans_of_irrefl
-    (InvImage (· > ·) ℓ)).induction generalizing d with
-  | _ w ih =>
-  obtain ⟨n, -, hnd, hdA, -⟩ := nextVisit_eq_some_iff.1 hd
-  have hwd : Q.σ.SameCycle w d := ⟨n, by rw [zpow_natCast, Perm.coe_pow, hnd]⟩
-  -- Go around the vertex from the descending dart `d` to `w`.
-  refine (Q.σ.isCycleOn_setOf_sameCycle w).induction (a := d) (b := w)
-    (p := fun u ↦ u ∈ openingDarts Q ℓ → ∀ e,
-      nextVisit Q.σ (openingDarts Q ℓ)ᶜ u = some e → f u = f (Q.α e))
-    (toFinite _) hwd (fun hd' ↦ absurd hd' hdA) (fun u hwu IH hm e he ↦ ?_) (.refl _ _) hw d hd
-  have hℓ : ℓ w = ℓ u := hwu.apply_eq_of_apply_eq hσ
-  have he' := (nextVisit_apply_σ hm).symm.trans he
-  by_cases hu : u ∈ openingDarts Q ℓ
-  · rw [← apply_eq_apply_σ hσ hα hf hu hm fun x hx hux c hc ↦ ih x (hℓ.trans_lt hux) hx hc]
-    exact IH hu e he'
-  · have hσu : Q.facePerm (Q.α u) = Q.σ u := by rw [facePerm_apply, Q.α_α]
-    have hαu := (α_mem_openingDarts_iff Q ℓ hα u).2 hu
-    refine (isDescentInvariant_iff.1 hf (Q.α u) _ _ hαu ?_ ?_).symm
-    · rw [← hσu]
-      exact nextVisit_of_apply_mem (hσu ▸ hm)
-    · rwa [Q.α_α]
+  refine apply_eq_apply_α_of_not_transGen hα hf hw (fun h ↦ ?_) hd
+  obtain ⟨n, -, rfl, hdA, -⟩ := nextVisit_eq_some_iff.1 hd
+  exact hdA (iterate_σ_mem_openingDarts_of_transGen hσ hα h n)
 
-/-- The function `f` has the same value at the ascending darts that start at one local minimum. -/
-private theorem apply_eq_apply_of_isLocalMinVertex
-    (hf : Q.IsDescentInvariant ℓ f)
-    {a b : D} (ha : Q.IsLocalMinVertex ℓ (Q.vertexOf a)) (hab : Q.vertexOf a = Q.vertexOf b) :
-    f a = f b := by
-  have hmem {x : D} (hx : Q.σ.SameCycle a x) : x ∈ openingDarts Q ℓ :=
-    ha.mem_openingDarts (Q.vertexOf_eq_vertexOf_iff.2 hx).symm
-  refine (Q.σ.isCycleOn_setOf_sameCycle a).induction (p := fun x ↦ f a = f x) (toFinite _)
-    (.refl _ _) rfl (fun x hx IH ↦ ?_) (Q.vertexOf_eq_vertexOf_iff.1 hab)
-  rw [IH]
-  exact apply_eq_apply_σ hσ hα hf (hmem hx) (hmem (Perm.sameCycle_apply_right.2 hx))
-    fun u hu _ d hd ↦ apply_eq_apply_α_of_nextVisit hσ hα hf hu hd
-
-/-- Every value of `f` on the ascending darts is taken at a dart that starts at a local minimum. -/
-private theorem exists_isLocalMinVertex_apply_eq
+/-- **A descent invariant takes its values at the local minima.** Let the labels of a finite map be
+constant around each vertex and change by exactly `1` along each edge. Then every value of a descent
+invariant at an ascending dart is also its value at a dart that starts at a local minimum. -/
+theorem IsDescentInvariant.exists_isLocalMinVertex_apply_eq
     (hf : Q.IsDescentInvariant ℓ f)
     {w : D} (hw : w ∈ openingDarts Q ℓ) :
     ∃ z, Q.IsLocalMinVertex ℓ (Q.vertexOf z) ∧ f z = f w := by
@@ -342,7 +441,7 @@ private theorem exists_isLocalMinVertex_apply_eq
       omega
     obtain ⟨z, hz, hzd⟩ := ih (Q.α d) hlt
       ((α_mem_openingDarts_iff Q ℓ hα d).2 (mem_of_nextVisit_eq_some hd))
-    exact ⟨z, hz, hzd.trans (apply_eq_apply_α_of_nextVisit hσ hα hf hw hd).symm⟩
+    exact ⟨z, hz, hzd.trans (hf.apply_eq_apply_α_of_nextVisit hσ hα hw hd).symm⟩
 
 omit hσ hα in
 variable (Q ℓ) in
@@ -370,14 +469,12 @@ private theorem descentVertex_of_eq_some {w d : D}
     omega
   rw [descentVertex, WellFounded.fix_eq, hw, Option.elim_some, dite_eq_left hlt]
 
+omit hα in
 /-- If `σ u` is ascending, then the descents from `u` and `σ u` end at the same vertex. -/
 private theorem descentVertex_apply_σ {u : D} (hu : Q.σ u ∈ openingDarts Q ℓ) :
     descentVertex Q ℓ (Q.σ u) = descentVertex Q ℓ u := by
-  have h := nextVisit_apply_σ hu
-  cases hd : nextVisit Q.σ (openingDarts Q ℓ)ᶜ u with
-  | none => rw [descentVertex_of_eq_none hd, descentVertex_of_eq_none (h.trans hd), vertexOf_σ]
-  | some d =>
-    rw [descentVertex_of_eq_some hσ hα hd, descentVertex_of_eq_some hσ hα (h.trans hd)]
+  rw [descentVertex, WellFounded.fix_eq, WellFounded.fix_eq _ _ u]
+  simp only [nextVisit_apply_σ hu, hσ, vertexOf_σ]
 
 /-- The end of the descent is a descent invariant. -/
 private theorem isDescentInvariant_descentVertex :
@@ -398,7 +495,7 @@ private theorem isDescentInvariant_descentVertex :
       exact hdesc _ (by omega) hi
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
   rw [iterate_succ_apply', facePerm_apply] at hwA ⊢
-  rw [descentVertex_apply_σ hσ hα hwA, key n (by omega)]
+  rw [descentVertex_apply_σ hσ hwA, key n (by omega)]
 
 /-- Let `f` be a descent invariant that takes all its values on the ascending darts, and that only
 identifies ascending darts which every descent invariant with values in `Q.Vertex` identifies. Then
@@ -420,9 +517,9 @@ private theorem IsDescentInvariant.bijective_apply_out (hf : Q.IsDescentInvarian
     have := huniv _ (isDescentInvariant_descentVertex hσ hα) _ (hmem u) _ (hmem w) h
     exact Subtype.ext ((hmin u).symm.trans (this.trans (hmin w)))
   · obtain ⟨x, hx, rfl⟩ := hsurj c
-    obtain ⟨z, hz, hzx⟩ := exists_isLocalMinVertex_apply_eq hσ hα hf hx
+    obtain ⟨z, hz, hzx⟩ := hf.exists_isLocalMinVertex_apply_eq hσ hα hx
     refine ⟨⟨_, hz⟩, .trans ?_ hzx⟩
-    exact apply_eq_apply_of_isLocalMinVertex hσ hα hf
+    exact hf.apply_eq_apply_of_isLocalMinVertex hα
       ((Q.vertexOf_out _).symm ▸ hz) (Q.vertexOf_out _)
 
 /-- **The universal descent invariant is the local minimum.** Let the labels of a finite map be
@@ -447,7 +544,7 @@ theorem IsDescentInvariant.localMinEquiv_vertexOf (hf : Q.IsDescentInvariant ℓ
     (x : D) (hx : Q.IsLocalMinVertex ℓ (Q.vertexOf x)) :
     hf.localMinEquiv hσ hα hsurj huniv ⟨Q.vertexOf x, hx⟩ = f x := by
   rw [localMinEquiv, Equiv.ofBijective_apply]
-  exact apply_eq_apply_of_isLocalMinVertex hσ hα hf ((Q.vertexOf_out _).symm ▸ hx)
+  exact hf.apply_eq_apply_of_isLocalMinVertex hα ((Q.vertexOf_out _).symm ▸ hx)
     (Q.vertexOf_out _)
 
 end Invariant
@@ -493,7 +590,7 @@ private theorem exists_vertexOf_α_eq_iff {u : Q.Vertex} :
   rw [not_isLocalMinVertex_iff]
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨Q.α x, rfl, fun h ↦ (α_mem_openingDarts_iff Q ℓ hα x).1 h x.property⟩
+    exact ⟨Q.α x, rfl, α_notMem_openingDarts_of_mem x.property⟩
   · rintro ⟨y, rfl, hy⟩
     exact ⟨⟨Q.α y, (α_mem_openingDarts_iff Q ℓ hα y).2 hy⟩, by rw [Q.α_α]⟩
 

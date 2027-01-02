@@ -66,7 +66,7 @@ theorem bdgOpening_closedMobile_σ :
     (closedMobile.bdgOpening closedMobileLabel).σ = swap 0 2 * swap 3 5 := by
   -- The numbers of steps to the next visits.
   refine (bdgOpening_σ_eq_iff _).2 ⟨fun x hx ↦ nextVisit_eq_some_iff.2 ⟨![1, 0, 1, 0, 1, 0] x, ?_⟩,
-    fun x hx ↦ ⟨?_, nextVisit_eq_some_iff.2 ⟨![0, 2, 0, 2, 0, 2] x, ?_⟩⟩⟩ <;>
+    fun x hx ↦ nextVisit_eq_some_iff.2 ⟨![0, 2, 0, 2, 0, 2] x, ?_⟩⟩ <;>
   · simp only [Set.mem_compl_iff, mem_openingDarts_iff, facePerm_def,
       imp.swap (a := 0 < _)] at hx ⊢
     decide +kernel +revert
@@ -137,7 +137,7 @@ the label would go down by `2` from the dart `2` to the dart `0`. -/
 theorem bdgOpening_threePath_σ : (threePath.bdgOpening threePathLabel).σ = swap 1 3 * swap 3 5 := by
   -- The numbers of steps to the next visits.
   refine (bdgOpening_σ_eq_iff _).2 ⟨fun x hx ↦ nextVisit_eq_some_iff.2 ⟨![2, 0, 1, 0, 2, 0] x, ?_⟩,
-    fun x hx ↦ ⟨?_, nextVisit_eq_some_iff.2 ⟨![0, 1, 0, 1, 0, 4] x, ?_⟩⟩⟩ <;>
+    fun x hx ↦ nextVisit_eq_some_iff.2 ⟨![0, 1, 0, 1, 0, 4] x, ?_⟩⟩ <;>
   · simp only [Set.mem_compl_iff, mem_openingDarts_iff, facePerm_def,
       imp.swap (a := 0 < _)] at hx ⊢
     decide +kernel +revert
@@ -163,7 +163,7 @@ theorem bdgOpening_cherry_twoMinimaLabel : cherry.bdgOpening twoMinimaLabel = di
     decide
   refine CombinatorialMap.ext ?_ ((bdgOpening_α _ _).trans hα)
   refine (bdgOpening_σ_eq_iff _).2 ⟨fun x hx ↦ nextVisit_eq_some_iff.2 ⟨![1, 0, 1, 0] x, ?_⟩,
-    fun x hx ↦ ⟨?_, nextVisit_eq_some_iff.2 ⟨![0, 2, 0, 2] x, ?_⟩⟩⟩ <;>
+    fun x hx ↦ nextVisit_eq_some_iff.2 ⟨![0, 2, 0, 2] x, ?_⟩⟩ <;>
   · simp only [Set.mem_compl_iff, mem_openingDarts_iff, facePerm_def,
       imp.swap (a := 0 < _), cherry_σ, cherry_α,
       twoMinimaLabel_def] at hx ⊢

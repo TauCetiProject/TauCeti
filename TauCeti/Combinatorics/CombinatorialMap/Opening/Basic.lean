@@ -38,6 +38,8 @@ of the opening are constant around its vertices and change by at most `1` along 
   `TauCeti.CombinatorialMap.α_mem_openingDarts_iff`: the descending darts are the opposite
   darts of the ascending ones, and under `hα` a dart is opposite an ascending dart iff it is not
   ascending itself. `TauCeti.CombinatorialMap.image_α_openingDarts` says this for the sets of darts.
+* `TauCeti.CombinatorialMap.α_notMem_openingDarts_of_mem`: for arbitrary labels, the opposite dart
+  of an ascending dart is not ascending.
 * `TauCeti.CombinatorialMap.notMem_openingDarts_iff`: under `hα`, the label goes down by `1` along
   the darts that are not ascending.
 * `TauCeti.CombinatorialMap.existsUnique_facePerm_iterate_mem_openingDarts`: after an ascending
@@ -119,6 +121,14 @@ label of its opposite dart. -/
 theorem mem_image_α_openingDarts_iff (x : D) :
     x ∈ Q.α '' openingDarts Q ℓ ↔ ℓ x = ℓ (Q.α x) + 1 := by
   rw [Set.mem_image_equiv, Q.α_symm, mem_openingDarts_iff, Q.α_α]
+
+variable {Q ℓ} in
+/-- The opposite dart of an ascending dart is not ascending. The labels are arbitrary. -/
+theorem α_notMem_openingDarts_of_mem {x : D} (hx : x ∈ openingDarts Q ℓ) :
+    Q.α x ∉ openingDarts Q ℓ := by
+  rw [mem_openingDarts_iff] at hx ⊢
+  rw [Q.α_α]
+  omega
 
 /-- Under `hα`, a dart is the opposite of an ascending dart iff it is not ascending itself. -/
 theorem α_mem_openingDarts_iff (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : D) :
