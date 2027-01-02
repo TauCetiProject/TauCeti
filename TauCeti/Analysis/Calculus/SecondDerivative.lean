@@ -23,6 +23,7 @@ import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -313,10 +314,8 @@ theorem fderiv_clm_comp_fderiv {ψ : E → E →L[𝕜] G} {φ : F → E} {b : F
     (hφ' : DifferentiableAt 𝕜 (fderiv 𝕜 φ) b) :
     fderiv 𝕜 (fun z ↦ ψ (φ z) ∘L fderiv 𝕜 φ z) b =
       (fderiv 𝕜 ψ (φ b)).bilinearComp (fderiv 𝕜 φ b) (fderiv 𝕜 φ b) +
-        ContinuousLinearMap.compL 𝕜 F E G (ψ (φ b)) ∘L fderiv 𝕜 (fderiv 𝕜 φ) b := by
-  refine ((hψ.hasFDerivAt.comp b hφ.hasFDerivAt).clm_comp hφ'.hasFDerivAt).fderiv.trans ?_
-  ext v w
-  simp [add_comm]
+        ContinuousLinearMap.compL 𝕜 F E G (ψ (φ b)) ∘L fderiv 𝕜 (fderiv 𝕜 φ) b :=
+  (hψ.hasFDerivAt.comp_clm_comp_fderiv hφ hφ').fderiv
 
 /-- **The second-order chain rule.** If `f` is `C²` at `φ b` and `φ` is `C²` at `b`, then the
 second derivative of `f ∘ φ` at `b` is `D²f(φ b)(Dφ v, Dφ w) + Df(φ b)(D²φ(v, w))`. -/

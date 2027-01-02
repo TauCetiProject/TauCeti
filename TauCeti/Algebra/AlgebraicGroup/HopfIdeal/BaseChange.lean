@@ -64,6 +64,8 @@ along `h ↦ 1 ⊗ h`.
   change, an element lies in a Hopf ideal exactly when `1 ⊗ x` lies in its base change.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective`: base change commutes with
   pulling a Hopf ideal back along a surjective morphism.
+* `TauCeti.CommHopfAlgCat.comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom`: the special case
+  of a closed subgroup viewed inside a larger one.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv`: base
   change along the identity of the base ring recovers the original Hopf ideal.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_eq_iff_of_comapOfSurjective_baseChangeTowerIso_eq`:
@@ -144,6 +146,15 @@ morphism. -/
 theorem mem_baseChangeHopfIdeal_iff (J : HopfIdeal k H) (y : baseChange (K := K) H) :
     y ∈ baseChangeHopfIdeal (K := K) J ↔ (baseChangeMap (K := K) (mkQuotient H J)).hom y = 0 :=
   HopfIdeal.mem_kerOfSurjective _ _
+
+/-- The kernel of the base-changed quotient morphism is the base-changed Hopf ideal. -/
+-- Rewrite first: plain `simp` unfolds the base-changed quotient map before this lemma can apply.
+@[simp↓]
+theorem kerOfSurjective_baseChangeMap_mkQuotient (J : HopfIdeal k H)
+    (hJ : Function.Surjective (baseChangeMap (K := K) (mkQuotient H J)).hom) :
+    HopfIdeal.kerOfSurjective (baseChangeMap (K := K) (mkQuotient H J)).hom hJ =
+      baseChangeHopfIdeal J := by
+  rw [baseChangeHopfIdeal]
 
 /-- The base-changed quotient morphism is the algebra-level map `id ⊗ (Ideal.Quotient.mk)`. -/
 private theorem hom_baseChangeMap_mkQuotient_apply (J : HopfIdeal k H)
@@ -283,6 +294,21 @@ theorem baseChangeHopfIdeal_comapOfSurjective (J : HopfIdeal k L) (f : H ⟶ L)
   rw [mem_baseChangeHopfIdeal_iff, HopfIdeal.mem_comapOfSurjective, mem_baseChangeHopfIdeal_iff,
     ← baseChangeFunctor_map, ← baseChangeFunctor_map, ← baseChangeFunctor_map, ← hx]
   exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso (F.mapIso q).hom).1).symm
+
+/-- The base change of a closed subgroup `N` contained in a closed subgroup `S` is the same whether
+`N` is viewed in `S` or in the ambient group. This is
+`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective` for the inclusion of `S`. -/
+-- Rewrite first: plain `simp` unfolds the base-changed quotient map before this lemma can apply.
+@[simp↓]
+theorem comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom {I J : HopfIdeal k H} (hIJ : I ≤ J) :
+    (baseChangeHopfIdeal (K := K)
+        (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal))).comapOfSurjective
+      (baseChangeMap (K := K) (mkQuotient H I)).hom
+      (baseChangeMap_surjective _ (mkQuotient_surjective H I)) = baseChangeHopfIdeal J := by
+  have h := baseChangeHopfIdeal_comapOfSurjective (K := K)
+    (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)) (mkQuotient H I) (mkQuotient_surjective H I)
+  simp only [hom_mkQuotient, HopfIdeal.comapOfSurjective_map_mkBialgHom hIJ] at h
+  exact h.symm
 
 /-- **Base change along the identity is trivial on closed subgroups**: pulling the base change
 `k ⊗[k] J` back along `H ≅ k ⊗[k] H` recovers `J`. -/

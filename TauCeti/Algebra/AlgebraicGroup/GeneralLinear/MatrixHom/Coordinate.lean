@@ -92,9 +92,8 @@ theorem matrixHom_coordinateBialgHom_mulVec_equivFun (b : Module.Basis (Fin m) R
       b.equivFun (Comodule.basePointsRepresentation (H := coordinateHopfAlgebra R n) M
         ((pointsMulEquiv n).symm g) v) := by
   rw [matrixHom_apply, Comodule.mapDomain_coordinateBialgHom, ← pointsMulEquiv_symm_apply,
-    MulEquiv.apply_symm_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
-    MonoidHom.coe_toHomUnits, Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
-    LinearMap.toMatrix_mulVec_repr]
+    MulEquiv.apply_symm_apply, Representation.coe_matrixHom, Module.Basis.equivFun_apply,
+    Module.Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr]
 
 /-- **Closed orbits in coordinates.** Over a topological `R`-algebra `A` the orbit of the coordinate
 vector of `v` under the matrices of the action of `GLₙ(A)` in the basis `b` is closed exactly when

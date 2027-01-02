@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RationalPoints
-import TauCeti.Algebra.Group.FreeAbelianCharacter.Separation
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 

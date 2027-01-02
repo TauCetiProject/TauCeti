@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Module.Projective
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PrescribedValues
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # Point separation for a split torus
 
-Characters with values in a domain with infinitely many units distinguish
-the elements of a free abelian group. Artin's independence of characters then
-distinguishes elements of the group algebra, including in positive characteristic.
+An infinite family of units detects powers of any integral linear form on a
+projective lattice. The dual separates lattice elements, so Artin's independence
+of characters distinguishes elements of the group algebra in every characteristic.
 -/
 
 public section
@@ -35,12 +36,17 @@ theorem MonoidAlgebra.eq_of_forall_lift_comp_eq_of_projective
     (MonoidHom.compHom σ).comp MonoidHom.eval
   refine eq_of_forall_lift_mul_flip_eq (P := P) (r := 1) (by simp)
     (Function.Injective.injOn fun x y hxy ↦ ?_) fun χ ↦ ?_
-  · have : Module.Projective ℤ (Additive (Multiplicative X)) :=
-      .of_equiv' (AddEquiv.additiveMultiplicative X).symm.toIntLinearEquiv
-    refine div_eq_one.mp
-      (TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_apply_map_eq_one
-        (Units.map σ) hσ fun ψ ↦ ?_)
-    rw [map_div, map_div, div_eq_one]
-    exact Units.ext (DFunLike.congr_fun hxy ((Units.coeHom K).comp ψ))
+  · apply Multiplicative.toAdd.injective
+    apply Module.eval_apply_injective ℤ
+    refine LinearMap.ext fun f ↦ ?_
+    apply Units.val_zpow_injective_of_infinite_range (Units.map σ) hσ
+    funext u
+    -- Test this linear form at every unit before applying the coefficient map.
+    let d := (zpowersHom Kˣ u).comp f.toAddMonoidHom.toMultiplicative
+    have he := DFunLike.congr_fun hxy ((Units.coeHom K).comp d)
+    change ((Units.map σ u ^ f x.toAdd : Aˣ) : A) =
+      ((Units.map σ u ^ f y.toAdd : Aˣ) : A)
+    rw [← map_zpow, ← map_zpow]
+    exact he
   · rw [one_mul]
     exact h χ

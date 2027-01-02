@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import Mathlib.GroupTheory.Divisible
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import TauCeti.Algebra.Group.FreeAbelianCharacter.Separation
-import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
@@ -26,8 +23,9 @@ divisible group can be prescribed on linearly independent elements
 For a split torus the characters are the elements of the lattice `M = ℤʳ`. Divisibility cannot be
 omitted: the character `2` of `𝔾ₘ` takes only squares as values.
 
-Without divisibility, the points still separate the characters of a split torus over a domain with
-infinitely many units (`TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one`).
+Without divisibility, the points still separate the characters of a split torus if the unit group
+has exponent zero (`TauCeti.eval_injective_of_exponent_eq_zero`), for example over a domain with
+infinitely many units (`Units.exponent_eq_zero_iff_infinite`).
 -/
 
 public section
@@ -47,26 +45,5 @@ theorem exists_charOfPoint_eq_of_linearIndependent {R A M ι : Type*} [CommSemir
       ∀ i, charOfPoint t.ofConv (Multiplicative.ofAdd (v i)) = c i := by
   obtain ⟨ψ, hψ⟩ := hv.exists_monoidHom_apply_eq c
   exact ⟨toConv (point ψ), fun i ↦ by rw [ofConv_toConv, charOfPoint_point, hψ]⟩
-
-/-- If a family of units in a domain is the image of a group homomorphism with
-infinite range, then points with values in this family separate torus characters. -/
-theorem eq_one_of_forall_monoidHom_apply_map_eq_one {K M U : Type*}
-    [CommRing K] [NoZeroDivisors K] [CommGroup M] [Module.Projective ℤ (Additive M)]
-    [Group U] (σ : U →* Kˣ) (hσ : Set.Infinite (Set.range σ)) {α : M}
-    (h : ∀ χ : M →* U, σ (χ α) = 1) : α = 1 := by
-  refine TauCeti.eq_one_of_forall_monoidHom_apply_map_eq_one σ ?_ h
-  refine Nat.cast_eq_zero.mp (Units.val_zpow_injective_of_infinite_range σ hσ (funext fun u ↦ ?_))
-  have hu : σ u ∈ σ.range := ⟨u, rfl⟩
-  simp only [zpow_natCast, Subgroup.pow_exponent_eq_one hu, zpow_zero]
-
-/-- **The points of a split torus separate characters.** Let `K` be a domain with infinitely many
-units, for instance an infinite field, and let `M` be projective over `ℤ`. A character `α` in `M`
-which is trivial on all homomorphisms `M → Kˣ`, the `K`-points of `D(M)`, is trivial. -/
-theorem eq_one_of_forall_monoidHom_units_apply_eq_one {K M : Type*} [CommRing K]
-    [NoZeroDivisors K] [Infinite Kˣ] [CommGroup M] [Module.Projective ℤ (Additive M)]
-    {α : M}
-    (h : ∀ χ : M →* Kˣ, χ α = 1) : α = 1 :=
-  eq_one_of_forall_monoidHom_apply_map_eq_one (MonoidHom.id Kˣ)
-    (Set.infinite_range_of_injective Function.injective_id) h
 
 end TauCeti.DiagonalizableGroup
