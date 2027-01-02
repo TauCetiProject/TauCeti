@@ -151,36 +151,34 @@ theorem prod_map_heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K)) (μ : He
     Complex.ofReal_ne_zero.2 (one_pos.trans v.one_lt_sqrt_absNorm).ne'
   have hq : (Ideal.absNorm v.asIdeal : ℂ) = (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ 2 := by
     rw [Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
-  -- the weight `n - 2 j`, scaled by `(√q) ^ n`, is `q ^ (n - j)`
-  have hpow {j : ℕ} (hj : j ≤ n) : (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n *
-      (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ ((n : ℤ) - 2 * j) =
-        (Ideal.absNorm v.asIdeal : ℂ) ^ (n - j) := by
-    have he : (n : ℤ) + (n - 2 * j) = (2 * (n - j) : ℕ) := by omega
-    rw [hq, ← pow_mul, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hq0, he]
-  rw [heckeSatake_singleton, twistString_def, Multiset.map_map, Multiset.map_map,
-    ← Finset.range_val, Finset.prod_map_val, ← Finset.prod_range_reflect (fun i ↦ X - C _)]
-  refine Finset.prod_congr rfl fun j hj ↦ ?_
-  simp only [Function.comp_apply, Nat.add_sub_cancel]
-  rw [mul_left_comm, hpow (Finset.mem_range_succ_iff.1 hj)]
+  have key := congrArg (Multiset.map fun z ↦ X - C z)
+    (map_pow_mul_mul_zpow_twistString hq0 (μ (primeIdeleClass K v) : ℂ) n)
+  simp only [Multiset.map_map, Function.comp_def, ← hq] at key
+  simp only [heckeSatake_singleton, Multiset.map_map, Function.comp_def,
+    Finset.prod_eq_multiset_prod, Finset.range_val, key]
+
+/-- The `n + 1` parameters of the block `(μ, n)`, `n ≥ 1`, are not all equal. -/
+theorem heckeSatake_singleton_ne_replicate {n : ℕ} (hn : n ≠ 0) (v : HeightOneSpectrum (𝓞 K))
+    (μ : HeckeCharacter K) (c : ℂ) : heckeSatake v {(μ, n)} ≠ replicate (n + 1) c := by
+  intro h
+  have hq := v.one_lt_sqrt_absNorm
+  -- every weight `k` of the block gives the same number `c`
+  have hmem (k : ℤ) (hk : k ∈ twistString n) : (μ (primeIdeleClass K v) : ℂ) *
+      (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = c :=
+    eq_of_mem_replicate (h ▸ mem_heckeSatake.2 ⟨μ, k, ⟨n, by simp, hk⟩, rfl⟩)
+  have hpow := (μ (primeIdeleClass K v)).mul_right_inj.1
+    ((hmem n (by simp)).trans (hmem (-n) (by simp; omega)).symm)
+  have hnn : (n : ℤ) = -n :=
+    (zpow_right_inj₀ (one_pos.trans hq) hq.ne').1 (by exact_mod_cast hpow)
+  omega
 
 /-- **A block of dimension at least two is never scalar.** For `n ≥ 1` the parameters of the block
 `(μ, n)` at any finite place `v` differ from `n + 1` copies of `χ(ϖ_v)`: they contain
 `μ(ϖ_v) q_v^{n / 2}` and `μ(ϖ_v) q_v^{-n / 2}`. For `n = 0` they agree when `χ = μ`. -/
 theorem heckeSatake_singleton_ne_nsmul {n : ℕ} (hn : n ≠ 0) (v : HeightOneSpectrum (𝓞 K))
     (μ χ : HeckeCharacter K) : heckeSatake v {(μ, n)} ≠ heckeSatake v ((n + 1) • {(χ, 0)}) := by
-  intro h
-  have hq := v.one_lt_sqrt_absNorm
-  -- every weight `k` of the block gives the same number `χ(ϖ)`
-  have hmem (k : ℤ) (hk : k ∈ twistString n) : (μ (primeIdeleClass K v) : ℂ) *
-      (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = χ (primeIdeleClass K v) := by
-    have hz : _ ∈ heckeSatake v {(μ, n)} := mem_heckeSatake.2 ⟨μ, k, ⟨n, by simp, hk⟩, rfl⟩
-    rw [h, heckeSatake_nsmul, heckeSatake_degree_one] at hz
-    simpa using Multiset.mem_of_mem_nsmul hz
-  have hpow := (μ (primeIdeleClass K v)).mul_right_inj.1
-    ((hmem n (by simp)).trans (hmem (-n) (by simp; omega)).symm)
-  have hnn : (n : ℤ) = -n :=
-    (zpow_right_inj₀ (one_pos.trans hq) hq.ne').1 (by exact_mod_cast hpow)
-  omega
+  rw [heckeSatake_nsmul, heckeSatake_degree_one, nsmul_singleton]
+  exact heckeSatake_singleton_ne_replicate hn v μ _
 
 /-- **A block has the spectra of an isobaric sum of Hecke characters.** At every finite place the
 block `(μ, n)` has the eigenvalues of the sum of the characters `μ ‖·‖ ^ (-k / 2)`, for `k` in the

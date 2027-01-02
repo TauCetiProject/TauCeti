@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.IdealProjection
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Kernel
+public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Quotient
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Orthogonal
 public import TauCeti.LinearAlgebra.Quotient.MapQ
 
@@ -18,6 +19,8 @@ the new quadratic relations. In each positive length, projection on the quotient
 then kills exactly the classes spanned by paths visiting an omitted vertex.
 The inverse on the further quotient includes representatives. Inclusion need not
 take relations to relations before killing the excluded classes.
+Already for containment of projected relations, `truncate_quotientComp` shows
+that the maps in different degrees respect composition at retained vertices.
 
 The quotient construction follows the degree-two comparison in
 `TauCeti.CategoryTheory.Graded.Quadratic.Truncation`.
@@ -81,6 +84,29 @@ theorem mem_excludedClasses_iff (t : Power R V n (e i) (e j) ⧸ relations L n (
   Iff.rfl
 
 end
+
+/-- Truncation respects composition in all positive degrees. Containment of
+the projected quadratic relations suffices, even if the target has more relations. -/
+@[simp]
+theorem truncate_quotientComp {m n : ℕ} {i j k : κ}
+    (u : Power R V m (e j) (e k) ⧸ relations L m (e j) (e k))
+    (v : Power R V n (e i) (e j) ⧸ relations L n (e i) (e j)) :
+    truncate e L K h (n + 1 + m) i k (quotientComp L u v) =
+      quotientComp K (truncate e L K h m j k u) (truncate e L K h n i j v) := by
+  induction u using Submodule.Quotient.induction_on with | _ u =>
+  induction v using Submodule.Quotient.induction_on with | _ v =>
+  simp only [quotientComp_mk, truncate_mk, proj_comp]
+
+/-- Truncation kills compositions of classes through any excluded vertex. -/
+@[simp]
+theorem truncate_quotientComp_of_notMem {m n : ℕ} {i k : κ} {x : ι} (hx : x ∉ Set.range e)
+    (u : Power R V m x (e k) ⧸ relations L m x (e k))
+    (v : Power R V n (e i) x ⧸ relations L n (e i) x) :
+    truncate e L K h (n + 1 + m) i k (quotientComp L u v) = 0 := by
+  induction u using Submodule.Quotient.induction_on with | _ u =>
+  induction v using Submodule.Quotient.induction_on with | _ v =>
+  simp only [quotientComp_mk, truncate_mk, proj_comp_of_notMem e V R hx,
+    Submodule.Quotient.mk_zero]
 
 variable (he : ∀ i j, (L (e i) (e j)).map (Square.proj e V R i j) = K i j)
   (n : ℕ) (i j : κ)

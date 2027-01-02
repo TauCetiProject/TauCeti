@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Fiber
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pluriforms
 public import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
@@ -57,6 +59,8 @@ trivialization is not made in this file.
   `i^* ω_{X/R}(E) ≅ (y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F)`, and
   `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_mk_logCanonical`, its
   consequence in the Picard group of the fiber;
+* `TauCeti.AlgebraicGeometry.fiberLogCanonicalIsoOfRestrict` extends adjunction to morphisms
+  smooth over an open containing the image of `y`.
 * `TauCeti.AlgebraicGeometry.fiberPluriformRestriction`: restriction of `m`-pluriforms of `(X, E)`
   to the fiber, with its nonvanishing locus.
 
@@ -84,7 +88,10 @@ noncomputable section
 variable {R : Type u} [CommRing R] {X Y F : Scheme.{u}} [X.Over (Spec (.of R))]
   [Y.Over (Spec (.of R))] [F.Over (Spec (.of R))] [Smooth (X ↘ Spec (.of R))]
   [Smooth (Y ↘ Spec (.of R))] [Smooth (F ↘ Spec (.of R))] {f : X ⟶ Y} [f.IsOver (Spec (.of R))]
-  [Smooth f] {i : F ⟶ X} {y : Spec (.of R) ⟶ Y} [y.IsOver (Spec (.of R))]
+
+section SmoothMorphism
+
+variable [Smooth f] {i : F ⟶ X} {y : Spec (.of R) ⟶ Y} [y.IsOver (Spec (.of R))]
 
 section LogCanonical
 
@@ -190,6 +197,83 @@ theorem fiberPluriformRestriction_eq_zero_iff [IsReduced F] {m : ℕ}
   rw [← nonvanishingLocus_fiberPluriformRestriction hE hEF H s, nonvanishingLocus_eq_bot_iff]
 
 end Pluriforms
+
+end SmoothMorphism
+
+section SmoothOpen
+
+open InvertibleSheaf
+
+variable {V : Y.Opens} [Smooth (f ∣_ V)]
+  {i : F ⟶ X} {y : Spec (.of R) ⟶ Y} [y.IsOver (Spec (.of R))]
+  {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) (hEF : (E.comap i).IsEffectiveCartier)
+  (H : IsPullback i (F ↘ Spec (.of R)) f y) (hy : Set.range y ⊆ (V : Set Y))
+
+include H in
+omit [Y.Over (Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] [f.IsOver (Spec (.of R))]
+    [y.IsOver (Spec (.of R))] in
+/-- Factoring the fiber projection through the smooth open gives a smooth fiber square
+with the same twisted canonical line on the fiber. These are the hypotheses for applying
+`fiberLogCanonicalIso` on the open. -/
+lemma smooth_and_isPullback_and_logCanonical_eq_of_fac {j : F ⟶ (f ⁻¹ᵁ V).toScheme}
+    (hj : j ≫ (f ⁻¹ᵁ V).ι = i) :
+    let W := f ⁻¹ᵁ V
+    Smooth (W.toScheme ↘ Spec (.of R)) ∧ Smooth (W.ι ≫ f) ∧
+      IsPullback j (F ↘ Spec (.of R)) (W.ι ≫ f) y ∧
+      ∃ hD : ((E.comap W.ι).comap j).IsEffectiveCartier,
+        logCanonical R F hD = logCanonical R F hEF := by
+  let W := f ⁻¹ᵁ V
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← Scheme.Opens.ι_comp_over]
+    infer_instance
+  · rw [← morphismRestrict_ι]
+    infer_instance
+  · have sq : IsPullback j (𝟙 F) W.ι i := hj ▸ .of_id_snd_comp_mono j W.ι
+    simpa only [Category.id_comp] using sq.paste_vert H
+  · have hD : (E.comap W.ι).comap j = E.comap i := by
+      rw [← Scheme.IdealSheafData.comap_comp, hj]
+    exact ⟨hD.symm ▸ hEF, by congr 1⟩
+
+variable (R) in
+/-- **Adjunction over a smooth open.** The base determinant is taken on the original base
+`Y`, even when `f` is smooth only over `V`. -/
+def fiberLogCanonicalIsoOfRestrict :
+    (InvertibleSheaf.pullback i).obj (logCanonical R X hE) ≅
+      tensorProduct ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
+        ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
+        (logCanonical R F hEF) := by
+  let W := f ⁻¹ᵁ V
+  have hi : Set.range i ⊆ Set.range W.ι := by
+    rw [W.range_ι, Scheme.Pullback.range_fst_of_isPullback H]
+    exact Set.preimage_mono hy
+  let j := IsOpenImmersion.lift W.ι i hi
+  have hj : j ≫ W.ι = i := IsOpenImmersion.lift_fac _ _ _
+  have ⟨hW, hf, H', hD⟩ := smooth_and_isPullback_and_logCanonical_eq_of_fac hEF H hj
+  exact ((InvertibleSheaf.pullbackCompIsoOfEq hj).app _).symm ≪≫
+    (InvertibleSheaf.pullback j).mapIso (pullbackLogCanonicalIso R W.ι hE (hE.comap W.ι)) ≪≫
+    fiberLogCanonicalIso R (hE.comap W.ι) hD.choose H' ≪≫
+    tensorProductCongrRight (eqToIso hD.choose_spec)
+
+/-- Compute adjunction using any factorization of the fiber projection through the inverse
+image of `V`. First restrict the twisted canonical line to this open, then apply smooth fiber
+adjunction there, identifying the boundary ideals by functoriality of inverse image. -/
+lemma fiberLogCanonicalIsoOfRestrict_eq
+    (j : F ⟶ (f ⁻¹ᵁ V).toScheme) (hj : j ≫ (f ⁻¹ᵁ V).ι = i) :
+    let W := f ⁻¹ᵁ V
+    have ⟨hW, hf, H', hD⟩ := smooth_and_isPullback_and_logCanonical_eq_of_fac hEF H hj
+    fiberLogCanonicalIsoOfRestrict R hE hEF H hy =
+      ((InvertibleSheaf.pullbackCompIsoOfEq hj).app _).symm ≪≫
+        (InvertibleSheaf.pullback j).mapIso (pullbackLogCanonicalIso R W.ι hE (hE.comap W.ι)) ≪≫
+        fiberLogCanonicalIso R (hE.comap W.ι) hD.choose H' ≪≫
+        tensorProductCongrRight (eqToIso hD.choose_spec) := by
+  have hi : Set.range i ⊆ Set.range (f ⁻¹ᵁ V).ι := by
+    rw [← hj, Scheme.Hom.comp_base, TopCat.coe_comp]
+    exact Set.range_comp_subset_range _ _
+  have he := IsOpenImmersion.lift_uniq _ _ hi j hj
+  subst j
+  rfl
+
+end SmoothOpen
 
 end
 

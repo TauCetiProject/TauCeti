@@ -51,6 +51,13 @@ open scoped Real
 
 namespace Complex
 
+/-- The normalized sine `sin (π c) / π` vanishes exactly at the integers. -/
+theorem sin_pi_mul_div_pi_ne_zero_iff {c : ℂ} :
+    sin (π * c) / π ≠ 0 ↔ ∀ n : ℤ, c ≠ n := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  simp only [ne_eq, div_eq_zero_iff, hπ, or_false, sin_eq_zero_iff, not_exists]
+  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
+
 /-- Every complex number is the cosine of a number with real part in `[0, π]`. -/
 theorem exists_cos_eq_re_mem_Icc (c : ℂ) : ∃ θ : ℂ, cos θ = c ∧ θ.re ∈ Icc 0 π := by
   obtain ⟨z, rfl⟩ := cos_surjective c
@@ -161,5 +168,15 @@ theorem exists_sphere_sin_pi_mul_sub_ne_zero (d c : ℂ) {ε : ℝ} (hε : 0 < �
   congr 1
   apply mul_left_cancel₀ (show (π : ℂ) ≠ 0 by simp)
   linear_combination -hn
+
+/-- The only zero of sine in the open strip `|Re z| < π` is the origin. -/
+theorem sin_ne_zero_of_abs_re_lt {z : ℂ} (hz : |z.re| < π) (hz₀ : z ≠ 0) : sin z ≠ 0 := by
+  intro hs
+  obtain ⟨n, rfl⟩ := sin_eq_zero_iff.mp hs
+  have hn : n ≠ 0 := by rintro rfl; simp at hz₀
+  have h : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+  simp only [mul_re, intCast_re, ofReal_re, intCast_im, zero_mul, sub_zero, abs_mul,
+    abs_of_pos Real.pi_pos] at hz
+  exact hz.not_ge (le_mul_of_one_le_left Real.pi_pos.le h)
 
 end Complex

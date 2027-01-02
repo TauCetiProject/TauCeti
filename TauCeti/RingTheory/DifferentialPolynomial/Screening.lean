@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Basic
-public import TauCeti.RingTheory.DifferentialPolynomial.Basic
-public import Mathlib.RingTheory.Derivation.Lie
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import TauCeti.RingTheory.DifferentialPolynomial.Taylor
 import Mathlib.Algebra.TrivSqZeroExt.Basic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Derivation.Adjoin
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Classical screening derivations of differential polynomials
@@ -51,6 +48,8 @@ elements generate all differential polynomials.
   `Sᵢ yⱼ = A j i` characterise it.
 * `TauCeti.DifferentialPolynomial.lift_add_smul`: the screening derivation is the first-order change
   of a differential polynomial under `yⱼ ↦ yⱼ + A j i • t`.
+* `TauCeti.DifferentialPolynomial.mapCoeffsPowerSeries_screening_formalTaylor`: the screening
+  derivations on Taylor expansions.
 * `TauCeti.DifferentialPolynomial.kerSubalgebra_screening`: the kernel of the screening derivation.
 * `TauCeti.DifferentialPolynomial.lift_screeningKerGen_injective`: the generators of the kernel and
   their derivatives are algebraically independent.
@@ -262,6 +261,33 @@ theorem lie_screening_deriv :
     rw [Derivation.commutator_apply, screening_deriv, chargeDeriv_apply, add_sub_cancel_left,
       _root_.smul_apply, smul_eq_mul]
 
+open scoped PowerSeries in
+variable {i} in
+/-- **Screening derivations on Taylor expansions.** Let `s` be the power series over the
+differential polynomials with `s' = yᵢ s` and `s(0) = 1`, where `yᵢ` stands for its Taylor
+expansion. The coefficientwise extension of the screening derivation `Sᵢ` carries the Taylor
+expansion of `P` to `s` times the Taylor expansion of `Sᵢ P`. -/
+theorem mapCoeffsPowerSeries_screening_formalTaylor [Algebra ℚ k]
+    {s : (DifferentialPolynomial k ι)⟦X⟧}
+    (hs : PowerSeries.derivative s = (deriv k ι).formalTaylor (X (i, 0)) * s)
+    (hs0 : PowerSeries.constantCoeff s = 1) (P : DifferentialPolynomial k ι) :
+    (screening A i).mapCoeffsPowerSeries ((deriv k ι).formalTaylor P) =
+      s * (deriv k ι).formalTaylor (screening A i P) := by
+  have hS (n : ℕ) : screening A i ((deriv k ι)^[n] P) =
+      (chargeDeriv k i)^[n] (screening A i P) :=
+    Function.Semiconj.iterate_right (screening_deriv A i) n P
+  ext1 n
+  have h := congrArg PowerSeries.constantCoeff (iterate_apply_mul_lift
+    (D := (PowerSeries.derivative.restrictScalars k :
+      Derivation k (DifferentialPolynomial k ι)⟦X⟧ (DifferentialPolynomial k ι)⟦X⟧))
+    (y := fun j ↦ (deriv k ι).formalTaylor (X (j, 0))) hs n (screening A i P))
+  simp only [lift_formalTaylor, map_mul, hs0, one_mul, Derivation.constantCoeff_formalTaylor] at h
+  simp only [Derivation.coeff_mapCoeffsPowerSeries, Derivation.coeff_formalTaylor, map_rat_smul, hS,
+    ← h, Derivation.coe_restrictScalars]
+  -- What remains is Taylor's formula for the coefficients of a power series.
+  exact (PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl) _
+    n).symm
+
 end Ring
 
 /-! ### The kernel of the screening derivation -/
@@ -338,14 +364,10 @@ variable {A i}
 the elements `screeningKerGen A i j`. -/
 theorem range_lift_screeningKerGen_le (hA : A i i = 2) :
     (lift (deriv k ι) (screeningKerGen A i)).range ≤ (screening A i).kerSubalgebra := by
-  rw [range_lift, Algebra.adjoin_le_iff]
-  rintro _ ⟨⟨j, n⟩, rfl⟩
-  have hstable : Set.MapsTo (deriv k ι) (screening A i).kerSubalgebra
-      (screening A i).kerSubalgebra := fun _ ↦ deriv_mem_kerSubalgebra_screening
-  refine hstable.iterate n ?_
+  refine (range_lift_le_iff _ _ fun _ ↦ deriv_mem_kerSubalgebra_screening).2 fun j ↦ ?_
   have h2 : 2 * (C ⅟2 : DifferentialPolynomial k ι) = 1 := two_mul_map_invOf_two C
   have hX : screening A i (X (i, 0)) = 2 := by rw [screening_X_zero, hA, map_ofNat]
-  rw [SetLike.mem_coe, Derivation.mem_kerSubalgebra]
+  rw [Derivation.mem_kerSubalgebra]
   rcases eq_or_ne j i with rfl | hj
   · have hX1 : screening A j (X (j, 1)) = X (j, 0) * 2 := by
       rw [← deriv_X (j, 0), screening_deriv, hX, chargeDeriv_apply]

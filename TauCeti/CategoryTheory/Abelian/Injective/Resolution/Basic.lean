@@ -38,7 +38,7 @@ an injective resolution of `Z` to an injective resolution of `Y`
 
 The augmentation of an injective resolution `I` of `Z` is also available as
 `CategoryTheory.InjectiveResolution.ι₀ I : Z ⟶ I⁰`, whose source is `Z` itself rather than the
-degree `0` object of the single complex on `Z`, so that it composes with morphisms out of `Z`
+degree `0` object of the single complex on `Z`, so that it composes with morphisms into `Z`
 without unfolding the single complex. For a short exact sequence `0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I`
 injective, an injective resolution `R` of `Q` extends to the injective resolution
 `X ⟶ I ⟶ R⁰ ⟶ R¹ ⟶ ⋯` of `X` (`CategoryTheory.InjectiveResolution.ofShortExact`). A map of such
@@ -84,7 +84,8 @@ lemma mapResolutionι_f_zero {X : C} (I : InjectiveResolution X) :
   singleMapHomologicalComplex_inv_app_comp_map_f_zero F I.ι
 
 /-- Applying `F` to a morphism of injective resolutions compatible with `f : X ⟶ Y` gives a
-morphism of the image resolutions compatible with `F.map f`. -/
+morphism of the image complexes compatible with `F.map f` and the coaugmentations
+`F.mapResolutionι`. -/
 @[reassoc]
 lemma mapResolutionι_comp_map {X Y : C} (f : X ⟶ Y) (I : InjectiveResolution X)
     (J : InjectiveResolution Y) (φ : I.cocomplex ⟶ J.cocomplex)

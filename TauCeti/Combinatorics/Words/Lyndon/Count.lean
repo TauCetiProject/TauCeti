@@ -11,7 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Combinatorics.Words.Lyndon.Extension
 import TauCeti.Combinatorics.Words.Necklace
 import TauCeti.Data.List.Commutation
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import Mathlib.Data.Fintype.BigOperators
 
 /-!

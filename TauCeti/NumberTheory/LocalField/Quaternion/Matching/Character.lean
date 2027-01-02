@@ -33,6 +33,8 @@ character `χ ∘ Nrd` and the twist `St ⊗ χ(det)`.
 
 ## Main results
 
+* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_iff_of_hasCharacterValueAt`: the character
+  identity in terms of a function that gives the character values of `π`.
 * `TauCeti.QuaternionAlgebra.HasMatchingCharacter.projectiveTrace_eq`: `π` determines the traces of
   `ρ` at the regular elliptic elements.
 * `TauCeti.QuaternionAlgebra.HasMatchingCharacter.congr`: invariance under equivalence.
@@ -83,6 +85,18 @@ theorem hasMatchingCharacter_iff :
         Irreducible g.val.charpoly → g.val.charpoly.Separable →
           π.HasCharacterValueAt hG g (-LinearMap.projectiveTrace A W (ρ u)) :=
   .rfl
+
+/-- If the character of `π` has the value `Θ g` at every regular elliptic element `g`, then the
+character identity says that `Θ g = -tr ρ(u)` at all matching regular elliptic elements. -/
+theorem hasMatchingCharacter_iff_of_hasCharacterValueAt {Θ : GL (Fin 2) F → A}
+    (hΘ : ∀ g : GL (Fin 2) F, Irreducible g.val.charpoly → g.val.charpoly.Separable →
+      π.HasCharacterValueAt hG g (Θ g)) :
+    HasMatchingCharacter ρ π hG ↔
+      ∀ (u : ℍ[F,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) F), IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val →
+        Irreducible g.val.charpoly → g.val.charpoly.Separable →
+          Θ g = -LinearMap.projectiveTrace A W (ρ u) :=
+  ⟨fun h u g hug hg hs ↦ (hΘ g hg hs).unique (h u g hug hg hs),
+    fun h u g hug hg hs ↦ h u g hug hg hs ▸ hΘ g hg hs⟩
 
 namespace HasMatchingCharacter
 

@@ -243,6 +243,10 @@ properly discontinuous `C^1` action: tangent vectors at points of one orbit with
 images in the orbit space have the same inner products. This is the compatibility hypothesis of
 `Bundle.ContMDiffRiemannianMetric.descend` for the orbit projection, for a metric of any
 regularity. -/
+@[to_additive inner_eq_of_addQuotientMk_eq /-- A metric preserved by every element of `G` is
+compatible with the orbit projection of a free, properly discontinuous `C^1` additive action:
+tangent vectors at points of one orbit with the same images in the orbit space have the same inner
+products. -/]
 theorem inner_eq_of_quotientMk_eq [ContMDiffConstSMul I 1 G M] [IsManifold I 1 M]
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (hg : ∀ (a : G) (x : M) (v w : TangentSpace I x),
@@ -275,14 +279,19 @@ variable [ContMDiffConstSMul I ∞ G M] [IsManifold I ∞ M]
 
 /-- The metric on the orbit space of a free, properly discontinuous smooth action of `G` by
 isometries of `g`, descended from `g` along the orbit projection. -/
+@[to_additive addQuotient /-- The metric on the orbit space of a free, properly discontinuous smooth
+additive action of `G` by isometries of `g`, descended from `g` along the orbit projection. -/]
 def quotient :
     ContMDiffRiemannianMetric I ∞ E (fun x : MulAction.orbitRel.Quotient G M ↦ TangentSpace I x) :=
   g.descend (TauCeti.isLocalDiffeomorph_quotientMk (n := ∞)) Quotient.mk_surjective
     (g.inner_eq_of_quotientMk_eq hg)
 
 /-- The metric on the orbit space at the orbit of `x`, applied to the images of two tangent
-vectors at `x`, is their inner product for `g`. -/
-@[simp]
+vectors at `x`, is their inner product for `g`. This is a `simp↓` lemma, since for translations by a
+submodule `simp` rewrites the differential itself to the identity. -/
+@[to_additive (attr := simp↓) addQuotient_inner_mfderiv /-- The metric on the additive orbit space
+at the orbit of `x`, applied to the images of two tangent vectors at `x`, is their inner product for
+`g`. -/]
 theorem quotient_inner_mfderiv (x : M) (v w : TangentSpace I x) :
     (g.quotient hg).inner (Quotient.mk _ x)
         (mfderiv I I (Quotient.mk (MulAction.orbitRel G M)) x v)
@@ -292,6 +301,8 @@ theorem quotient_inner_mfderiv (x : M) (v w : TangentSpace I x) :
 
 /-- With `g` installed on `M` and the metric on the orbit space descended from it, the orbit
 projection is a local Riemannian isometry. -/
+@[to_additive isLocalRiemannianIsometry_addQuotient /-- With `g` installed on `M` and the metric on
+the additive orbit space descended from it, the orbit projection is a local Riemannian isometry. -/]
 theorem isLocalRiemannianIsometry_quotient :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     letI : RiemannianBundle (fun x : MulAction.orbitRel.Quotient G M ↦ TangentSpace I x) :=

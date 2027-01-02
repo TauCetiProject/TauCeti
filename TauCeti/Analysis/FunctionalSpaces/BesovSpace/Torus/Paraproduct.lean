@@ -11,7 +11,9 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.ProductSpectrum
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.AlmostDiagonal
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.DyadicSeries
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Paraproduct.Decay
 import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -30,12 +32,17 @@ a gap `N`, gives **Bony's decomposition** `u v = T_u v + T_v u + R(u, v)` of the
 `R(u, v) = ∑ⱼ Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v`.
 
 If `φ.rOut < 2^N φ.rIn`, the `j`-th term of a paraproduct has frequencies in an annulus of size
-`2^j`, so the paraproduct is bounded between periodic Besov spaces of arbitrary regularity of the
-high-frequency factor. The `j`-th term of the resonant part `R(u, v)` only has frequencies in a ball
-of size `2^j`, so `R(u, v)` is defined when the sum of the two regularities is positive. In these
-estimates `1/r = 1/p₁ + 1/p₂`, `1/q = 1/q₁ + 1/q₂`, all exponents lie in `[1, ∞]`, and the constants
-do not depend on them. A series of trigonometric polynomials converges here in the sense that each
-of its Fourier coefficients converges.
+`2^j`. In the borderline case `φ.rOut = 2^N φ.rIn`, for instance `N = 1` and a bump function equal
+to `1` on the unit ball and supported in the ball of radius `2`, the spectra of the two factors
+touch and the term may also have low frequencies, but its `k`-th block still decays like
+`2^{-M |k - j|}` for every `M`, by
+`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_lowPassLp_smul_littlewoodPaleyBlockLp_le`.
+So for `φ.rOut ≤ 2^N φ.rIn` the paraproduct is bounded between periodic Besov spaces of arbitrary
+regularity of the high-frequency factor. The `j`-th term of the resonant part `R(u, v)` only has
+frequencies in a ball of size `2^j`, so `R(u, v)` is defined when the sum of the two regularities is
+positive. In these estimates `1/r = 1/p₁ + 1/p₂`, `1/q = 1/q₁ + 1/q₂`, all exponents lie in
+`[1, ∞]`, and the constants do not depend on them. A series of trigonometric polynomials converges
+here in the sense that each of its Fourier coefficients converges.
 
 These are the periodic counterparts of `TauCeti.BesovSpace.paraproductLpCLM`,
 `TauCeti.BesovSpace.paraproductNegCLM` and `TauCeti.BesovSpace.resonantCLM` on `ℝᵈ`. Functions on
@@ -110,37 +117,6 @@ theorem lowPassLp_smul_lowPassLp (N M : ℕ) (c c' : (d → ℤ) → ℂ) :
     Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, Finset.sum_range_sum_range_split_gap N]
   simp only [lowPassLp_eq_sum, Lp.sum_smul, Lp.smul_sum]
 
-/-- **The frequencies of a term of the paraproduct `T_c c'`.** The Fourier coefficients of
-`S_{j-N} c · Δⱼ c'` vanish at the frequencies outside the annulus
-`2^{j-1} (φ.rIn - 2^{-N} φ.rOut) ≤ ‖n‖ ≤ 2^{j+1} φ.rOut`. The inner radius is positive when
-`2^N φ.rIn > φ.rOut`. -/
-theorem mFourierCoeff_lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero (N j : ℕ)
-    (c c' : (d → ℤ) → ℂ) {n : d → ℤ}
-    (hn : 2 ^ j * (2 * φ.rOut) < ‖latticePoint n‖ ∨
-      ‖latticePoint n‖ < 2 ^ j * ((φ.rIn - φ.rOut / 2 ^ N) / 2)) :
-    mFourierCoeff (lowPassLp φ p₁ (j - N) c • littlewoodPaleyBlockLp φ p₂ j c' :
-      Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
-  rcases le_or_gt j N with hjN | hjN
-  · -- For `j ≤ N` the cut-off `S_{j-N} = S_0` vanishes.
-    rw [Nat.sub_eq_zero_of_le hjN, lowPassLp_zero, LinearMap.zero_apply, Lp.zero_smul,
-      mFourierCoeff_congr_ae (Lp.coeFn_zero ℂ r volume), mFourierCoeff_zero]
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
-  rw [show m + N + 1 - N = m + 1 by omega]
-  have := φ.rOut_pos
-  rcases hn with hn | hn
-  · refine mFourierCoeff_lpSMul_eq_zero_of_add_lt_norm
-      (fun _ ↦ mFourierCoeff_lowPassLp_succ_eq_zero c)
-      (fun _ ↦ mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm)
-      (lt_of_le_of_lt ?_ hn)
-    have h : (2 : ℝ) ^ m ≤ 2 ^ (m + N + 1) := pow_le_pow_right₀ one_le_two (by omega)
-    nlinarith
-  · refine mFourierCoeff_lpSMul_eq_zero_of_norm_lt_sub (R₂ := 2 ^ (m + N) * φ.rIn)
-      (fun _ ↦ mFourierCoeff_lowPassLp_succ_eq_zero c) (fun k hk ↦ ?_) (hn.trans_eq ?_)
-    · rw [mFourierCoeff_littlewoodPaleyBlockLp,
-        φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le hk.le, Complex.ofReal_zero, zero_mul]
-    · rw [pow_succ, pow_add]
-      field_simp
-
 /-- **The frequencies of a term of the resonant part.** If every index in `t` is at most `j + N`,
 then the Fourier coefficients of `Δⱼ c · ∑_{k ∈ t} Δₖ c'` vanish outside the ball of radius
 `2^j (1 + 2^N) φ.rOut`. -/
@@ -195,46 +171,43 @@ private theorem paraproductTerm_apply (N j : ℕ) (c c' : (d → ℤ) → ℂ) :
         Lp ℂ r (volume : Measure (UnitAddTorus d))) := by
   simp [paraproductTerm]
 
-/-- **The paraproduct estimate** for weighted sequences: if `2^{jα} ‖S_{j-N} c‖_{p₁} ≤ aⱼ` and
+/-- **The paraproduct estimate** for weighted sequences: if `2^{jα} ‖S_j c‖_{p₁} ≤ aⱼ` and
 `2^{jβ} ‖Δⱼ c'‖_{p₂} ≤ bⱼ` with `a ∈ ℓ^{q₁}` and `b ∈ ℓ^{q₂}`, the paraproduct `T_c c'` lies in
 `B^{α+β}_{r,q}(𝕋ᵈ)`, with norm at most `C ‖a‖ ‖b‖`. The regularity `α + β` is called `γ`. -/
-private theorem exists_hasSum_paraproductTerm (hN : φ.rOut < 2 ^ N * φ.rIn) {α β γ : ℝ}
+private theorem exists_hasSum_paraproductTerm (hN : φ.rOut ≤ 2 ^ N * φ.rIn) {α β γ : ℝ}
     (hγ : α + β = γ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [p₁.HolderTriple p₂ r] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q]
       (c c' : (d → ℤ) → ℂ) (a : lp (fun _ : ℕ ↦ ℝ) q₁) (b : lp (fun _ : ℕ ↦ ℝ) q₂),
-      (∀ j : ℕ, 2 ^ (α * j) * ‖lowPassLp φ p₁ (j - N) c‖ ≤ a j) →
+      (∀ j : ℕ, 2 ^ (α * j) * ‖lowPassLp φ p₁ j c‖ ≤ a j) →
       (∀ j : ℕ, 2 ^ (β * j) * ‖littlewoodPaleyBlockLp φ p₂ j c'‖ ≤ b j) →
       ∃ w : BesovSpace φ γ r q,
         HasSum (fun j ↦ paraproductTerm φ p₁ p₂ r N j c c') w.coeff ∧ ‖w‖ ≤ C * (‖a‖ * ‖b‖) := by
-  have h0 : 0 < (φ.rIn - φ.rOut / 2 ^ N) / 2 := by
-    have := (div_lt_iff₀' (by positivity)).2 hN
-    linarith
-  obtain ⟨C, hC, h⟩ := exists_hasSum_coeff_and_norm_le_of_annulus φ γ h0 (2 * φ.rOut)
-  refine ⟨C, hC, fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ c c' a b ha hb ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := h
-    (fun j ↦ (lowPassLp φ p₁ (j - N) c • littlewoodPaleyBlockLp φ p₂ j c' :
-      Lp ℂ r (volume : Measure (UnitAddTorus d)))) (lp.mulL ℝ ℝ q a b)
-    (fun j n hn ↦ mFourierCoeff_lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero N j c c' (.inl hn))
-    (fun j n _ hn ↦ mFourierCoeff_lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero N j c c' (.inr hn))
-    fun j ↦ by
-      rw [lp.mulL_apply_apply]
-      calc 2 ^ (γ * j) * ‖(lowPassLp φ p₁ (j - N) c • littlewoodPaleyBlockLp φ p₂ j c' :
-              Lp ℂ r (volume : Measure (UnitAddTorus d)))‖
-          ≤ 2 ^ (γ * j) * (‖lowPassLp φ p₁ (j - N) c‖ * ‖littlewoodPaleyBlockLp φ p₂ j c'‖) := by
-            gcongr
-            exact Lp.norm_smul_le _ _
-        _ = (2 ^ (α * j) * ‖lowPassLp φ p₁ (j - N) c‖) *
+  obtain ⟨C, hC, hdecay⟩ :=
+    exists_norm_littlewoodPaleyBlockLp_lowPassLp_smul_littlewoodPaleyBlockLp_le hN (⌊|γ|⌋₊ + 1)
+  refine ⟨C * ∑' i : ℤ, ((2 : ℝ) ^ (|γ| - (⌊|γ|⌋₊ + 1 : ℕ))) ^ i.natAbs,
+    mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity),
+    fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ c c' a b ha hb ↦ ?_⟩
+  obtain ⟨w, hw, hwn⟩ := exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le (φ := φ)
+    (p := r) (s := γ) (by exact_mod_cast Nat.lt_floor_add_one |γ|) hC
+    (fun j ↦ paraproductTerm φ p₁ p₂ r N j c c') (lp.mulL ℝ ℝ q a b) fun k j ↦ by
+      rw [paraproductTerm_apply, lp.mulL_apply_apply]
+      refine (mul_le_mul_of_nonneg_left (hdecay c c' k j) (by positivity)).trans ?_
+      rw [mul_left_comm]
+      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+      calc 2 ^ (γ * j) * (‖lowPassLp φ p₁ j c‖ * ‖littlewoodPaleyBlockLp φ p₂ j c'‖)
+          = (2 ^ (α * j) * ‖lowPassLp φ p₁ j c‖) *
               (2 ^ (β * j) * ‖littlewoodPaleyBlockLp φ p₂ j c'‖) := by
             rw [← hγ, add_mul, Real.rpow_add two_pos]
             ring
         _ ≤ a j * b j := mul_le_mul (ha j) (hb j) (by positivity)
             ((by positivity : (0 : ℝ) ≤ _).trans (ha j))
-  refine ⟨w, by simpa only [paraproductTerm_apply] using hw, hwn.trans ?_⟩
-  exact mul_le_mul_of_nonneg_left (lp.norm_mulL_apply_apply_le ℝ ℝ q a b) hC
+  refine ⟨w, hw, hwn.trans ?_⟩
+  exact mul_le_mul_of_nonneg_left (lp.norm_mulL_apply_apply_le ℝ ℝ q a b)
+    (mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity))
 
 /-- The paraproduct `T_f v` for `f ∈ L^{p₁}(𝕋ᵈ)`. -/
-private theorem exists_paraproductLp (hN : φ.rOut < 2 ^ N * φ.rIn) (β : ℝ) :
+private theorem exists_paraproductLp (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [p₁.HolderTriple p₂ r] [Fact (1 ≤ q)] (f : Lp ℂ p₁ (volume : Measure (UnitAddTorus d)))
       (v : BesovSpace φ β p₂ q), ∃ w : BesovSpace φ β r q,
@@ -244,7 +217,7 @@ private theorem exists_paraproductLp (hN : φ.rOut < 2 ^ N * φ.rIn) (β : ℝ) 
   set A : ℝ := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
   have : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
   refine ⟨C * A, by positivity, fun {p₁ p₂ r q} _ _ _ _ _ f v ↦ ?_⟩
-  -- The cut-offs `S_{j-N} f` are bounded by the constant sequence `A ‖f‖ ∈ ℓ^∞`.
+  -- The cut-offs `S_j f` are bounded by the constant sequence `A ‖f‖ ∈ ℓ^∞`.
   set a : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨fun _ ↦ A * ‖f‖, memℓp_infty ⟨_, by rintro _ ⟨_, rfl⟩; rfl⟩⟩
   -- The entries of the anonymous `lp` element `a` are its defining constant sequence by
   -- definition: `lp` coerces through `Subtype.val` and has no lemma evaluating an anonymous
@@ -264,17 +237,17 @@ private theorem exists_paraproductLp (hN : φ.rOut < 2 ^ N * φ.rIn) (β : ℝ) 
 
 variable (r) in
 /-- **Bony's paraproduct on the torus with a low-frequency factor in `L^{p₁}(𝕋ᵈ)`** (Bahouri,
-Chemin and Danchin, Theorem 2.82). For `φ.rOut < 2^N φ.rIn` and any `β : ℝ`, the series
+Chemin and Danchin, Theorem 2.82). For `φ.rOut ≤ 2^N φ.rIn` and any `β : ℝ`, the series
 `T_f v = ∑ⱼ S_{j-N} f · Δⱼ v` defines a continuous bilinear map
 `L^{p₁}(𝕋ᵈ) × B^β_{p₂,q}(𝕋ᵈ) → B^β_{r,q}(𝕋ᵈ)` for `1/r = 1/p₁ + 1/p₂`. -/
-def paraproductLpCLM (hN : φ.rOut < 2 ^ N * φ.rIn) :
+def paraproductLpCLM (hN : φ.rOut ≤ 2 ^ N * φ.rIn) :
     Lp ℂ p₁ (volume : Measure (UnitAddTorus d)) →L[ℂ] BesovSpace φ β p₂ q →L[ℂ]
       BesovSpace φ β r q :=
   mkContinuousOfHasSum₂ _ (exists_paraproductLp hN β).choose_spec.2
 
 /-- The Fourier coefficients of `paraproductLpCLM r hN f v` are those of the series
 `∑ⱼ S_{j-N} f · Δⱼ v`. -/
-theorem hasSum_paraproductLpCLM (hN : φ.rOut < 2 ^ N * φ.rIn)
+theorem hasSum_paraproductLpCLM (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
     (f : Lp ℂ p₁ (volume : Measure (UnitAddTorus d))) (v : BesovSpace φ β p₂ q) :
     HasSum (fun j ↦ mFourierCoeff (lowPassLp φ p₁ (j - N) (mFourierCoeff f) •
       littlewoodPaleyBlockLp φ p₂ j v.coeff : Lp ℂ r (volume : Measure (UnitAddTorus d))))
@@ -285,7 +258,7 @@ theorem hasSum_paraproductLpCLM (hN : φ.rOut < 2 ^ N * φ.rIn)
 
 /-- **The operator norm of `paraproductLpCLM`** is bounded by a constant depending only on `φ`, `N`
 and `β`, independently of the exponents. -/
-theorem exists_norm_paraproductLpCLM_le (hN : φ.rOut < 2 ^ N * φ.rIn) (β : ℝ) :
+theorem exists_norm_paraproductLpCLM_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [p₁.HolderTriple p₂ r] [Fact (1 ≤ q)],
       ‖paraproductLpCLM (β := β) (p₁ := p₁) (p₂ := p₂) (q := q) r hN‖ ≤ C :=
@@ -294,7 +267,7 @@ theorem exists_norm_paraproductLpCLM_le (hN : φ.rOut < 2 ^ N * φ.rIn) (β : �
     exact norm_mkContinuousOfHasSum₂_le _ _ (exists_paraproductLp hN β).choose_spec.1⟩
 
 /-- The paraproduct `T_u v` for `u` of negative regularity. -/
-private theorem exists_paraproductNeg (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
+private theorem exists_paraproductNeg (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [p₁.HolderTriple p₂ r] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q]
       (u : BesovSpace φ α p₁ q₁) (v : BesovSpace φ β p₂ q₂), ∃ w : BesovSpace φ (α + β) r q,
@@ -304,7 +277,7 @@ private theorem exists_paraproductNeg (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α 
   have hden : 0 ≤ ((2 : ℝ) ^ (-α) - 1)⁻¹ :=
     inv_nonneg.2 (sub_nonneg.2 (Real.one_lt_rpow one_lt_two (neg_pos.2 hα)).le)
   refine ⟨C * (2 ^ (-α) - 1)⁻¹, by positivity, fun {p₁ p₂ r q₁ q₂ q} _ _ _ _ _ _ _ _ u v ↦ ?_⟩
-  obtain ⟨a, ha, han⟩ := exists_lp_lowPassLp_sub_le_of_neg hα N u
+  obtain ⟨a, ha, han⟩ := exists_lp_lowPassLp_sub_le_of_neg hα 0 u
   obtain ⟨w, hw, hwn⟩ := h (r := r) (q := q) u.coeff v.coeff a (lp.toNorm v.weightedBlocks) ha
     fun j ↦ by rw [lp.coe_toNorm, norm_weightedBlocks_apply]
   refine ⟨w, by simpa using hw, hwn.trans ?_⟩
@@ -316,17 +289,17 @@ variable [q₁.HolderTriple q₂ q]
 
 variable (r q) in
 /-- **Bony's paraproduct on the torus at negative regularity** (Bahouri, Chemin and Danchin,
-Theorem 2.82). For `φ.rOut < 2^N φ.rIn`, `α < 0` and any `β : ℝ`, the series
+Theorem 2.82). For `φ.rOut ≤ 2^N φ.rIn`, `α < 0` and any `β : ℝ`, the series
 `T_u v = ∑ⱼ S_{j-N} u · Δⱼ v` defines a continuous bilinear map
 `B^α_{p₁,q₁}(𝕋ᵈ) × B^β_{p₂,q₂}(𝕋ᵈ) → B^{α+β}_{r,q}(𝕋ᵈ)` for `1/r = 1/p₁ + 1/p₂` and
 `1/q = 1/q₁ + 1/q₂`. -/
-def paraproductNegCLM (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) :
+def paraproductNegCLM (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) :
     BesovSpace φ α p₁ q₁ →L[ℂ] BesovSpace φ β p₂ q₂ →L[ℂ] BesovSpace φ (α + β) r q :=
   mkContinuousOfHasSum₂ _ (exists_paraproductNeg hN hα β).choose_spec.2
 
 /-- The Fourier coefficients of `paraproductNegCLM r q hN hα u v` are those of the series
 `∑ⱼ S_{j-N} u · Δⱼ v`. -/
-theorem hasSum_paraproductNegCLM (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0)
+theorem hasSum_paraproductNegCLM (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0)
     (u : BesovSpace φ α p₁ q₁) (v : BesovSpace φ β p₂ q₂) :
     HasSum (fun j ↦ mFourierCoeff (lowPassLp φ p₁ (j - N) u.coeff •
       littlewoodPaleyBlockLp φ p₂ j v.coeff : Lp ℂ r (volume : Measure (UnitAddTorus d))))
@@ -337,7 +310,7 @@ theorem hasSum_paraproductNegCLM (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0)
 omit [q₁.HolderTriple q₂ q] in
 /-- **The operator norm of `paraproductNegCLM`** is bounded by a constant depending only on `φ`,
 `N`, `α` and `β`, independently of the exponents. -/
-theorem exists_norm_paraproductNegCLM_le (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
+theorem exists_norm_paraproductNegCLM_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [p₁.HolderTriple p₂ r] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)] [q₁.HolderTriple q₂ q],
       ‖paraproductNegCLM (β := β) (p₁ := p₁) (p₂ := p₂) (q₁ := q₁) (q₂ := q₂) r q hN hα‖ ≤ C :=
@@ -541,7 +514,7 @@ variable {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} {N : ℕ} {α β : ℝ}
 /-- **The paraproduct of two factors of the same frequency vanishes**, for a low-frequency factor
 in `L^{p₁}(𝕋ᵈ)`. If every block of `f` and of `v` other than the `j₀`-th vanishes, then
 `T_f v = 0`. -/
-theorem paraproductLpCLM_eq_zero_of_littlewoodPaleyBlockLp_eq_zero (hN : φ.rOut < 2 ^ N * φ.rIn)
+theorem paraproductLpCLM_eq_zero_of_littlewoodPaleyBlockLp_eq_zero (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
     {f : Lp ℂ p₁ (volume : Measure (UnitAddTorus d))} {v : BesovSpace φ β p₂ q}
     (hf : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₁ k (mFourierCoeff f) = 0)
     (hv : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₂ k v.coeff = 0) :
@@ -555,7 +528,7 @@ theorem paraproductLpCLM_eq_zero_of_littlewoodPaleyBlockLp_eq_zero (hN : φ.rOut
 /-- **The paraproduct of two factors of the same frequency vanishes.** If every block of `u` and of
 `v` other than the `j₀`-th vanishes, as for two exponentials `eₙ` with `‖n‖ = 2^{j₀}` when
 `1 ≤ φ.rIn` and `φ.rOut ≤ 2`, then `T_u v = 0`. -/
-theorem paraproductNegCLM_eq_zero_of_littlewoodPaleyBlockLp_eq_zero (hN : φ.rOut < 2 ^ N * φ.rIn)
+theorem paraproductNegCLM_eq_zero_of_littlewoodPaleyBlockLp_eq_zero (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
     (hα : α < 0)
     (hu : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₁ k u.coeff = 0)
     (hv : ∀ k ≠ j₀, littlewoodPaleyBlockLp φ p₂ k v.coeff = 0) :

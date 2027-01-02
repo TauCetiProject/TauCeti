@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.FieldTheory.IsRealClosed.Real
 public import TauCeti.Algebra.Group.Action.Basic
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Ring.IsFormallyReal
 

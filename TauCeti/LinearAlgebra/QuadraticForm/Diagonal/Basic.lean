@@ -55,6 +55,8 @@ of squares.
 * `QuadraticMap.polar_weightedSumSquares` and `QuadraticMap.weightedSumSquares_apply_sub_apply`: the
   polar form of a diagonal form and the difference of two of its values, as sums over the
   coordinates.
+* `QuadraticMap.weightedSumSquares_add_of_two_eq_zero`: in characteristic two, a diagonal form is
+  additive.
 * `QuadraticMap.weightedSumSquares_apply_single`, `QuadraticMap.isOrtho_weightedSumSquares_single`,
   and `QuadraticMap.isOrthoᵢ_associated_weightedSumSquares`: single-coordinate evaluation and
   orthogonality of distinct coordinate vectors and of the standard coordinate basis `Pi.basisFun`.
@@ -387,6 +389,20 @@ theorem _root_.QuadraticMap.weightedSumSquares_apply_sub_apply {S : Type*} [Mono
     [DistribMulAction S R] [SMulCommClass S R R] (w : ι → S) (u v : ι → R) :
     weightedSumSquares R w u - weightedSumSquares R w v = ∑ i, w i • (u i ^ 2 - v i ^ 2) := by
   simp only [weightedSumSquares_apply, ← Finset.sum_sub_distrib, ← smul_sub, pow_two]
+
+/-- In characteristic two, a diagonal form is additive. -/
+theorem _root_.QuadraticMap.weightedSumSquares_add_of_two_eq_zero {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (h2 : (2 : R) = 0) (w : ι → S) (u v : ι → R) :
+    weightedSumSquares R w (u + v) = weightedSumSquares R w u + weightedSumSquares R w v := by
+  rw [QuadraticMap.map_add (weightedSumSquares R w), polar_weightedSumSquares, add_eq_left]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [h2, zero_mul, zero_mul, smul_zero]
+
+/-- In characteristic two, the value of a diagonal form at `u - v` is the sum of its values at `u`
+and at `v`. -/
+theorem _root_.QuadraticMap.weightedSumSquares_sub_of_two_eq_zero {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (h2 : (2 : R) = 0) (w : ι → S) (u v : ι → R) :
+    weightedSumSquares R w (u - v) = weightedSumSquares R w u + weightedSumSquares R w v := by
+  rw [sub_eq_add_neg, weightedSumSquares_add_of_two_eq_zero h2, QuadraticMap.map_neg]
 
 end CommRing
 
