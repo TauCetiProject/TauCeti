@@ -24,8 +24,9 @@ it, and a compact interval with a doubled end point would bound three points. Se
 is not a field, because it follows from compactness
 (`ChartedSpace.secondCountable_of_sigmaCompact`).
 
-Only absolute, unoriented bordisms are treated here. Gluing of bordisms, and hence transitivity of
-the bordism relation, is not part of this file.
+Only absolute, unoriented bordisms are treated here. Two cycles are bordant (`TauCeti.Bordant`) if
+there is a bordism between them. Gluing of bordisms, and hence transitivity of this relation, is in
+`TauCeti.Geometry.Manifold.Bordism.Trans`.
 
 ## Main definitions
 
@@ -33,6 +34,9 @@ the bordism relation, is not part of this file.
 * `TauCeti.Bordism s t`, with `Bordism.ofHomotopy` (the cylinder), `Bordism.refl`,
   `Bordism.ofMapHomotopy`, `Bordism.ofDiffeomorph`, `Bordism.symm`, `Bordism.toEmpty`,
   `Bordism.sum` and `Bordism.map`.
+* `TauCeti.Bordant s t`: there is a bordism between `s` and `t`. The relation is reflexive and
+  symmetric, and compatible with disjoint unions (`Bordant.sum`) and with continuous maps
+  (`Bordant.map`).
 
 ## References
 
@@ -405,5 +409,43 @@ theorem map_comp {Z : Type*} [TopologicalSpace Z] (h : C(Y, Z)) (g : C(X, Y)) (B
 @[simp] theorem map_symm (g : C(X, Y)) (B : Bordism s t) : (B.map g).symm = B.symm.map g := rfl
 
 end Bordism
+
+/-! ### Bordant cycles -/
+
+section Bordant
+
+variable {n : ℕ} {X : Type v} [TopologicalSpace X] {s t : BordismCycle.{u} n X}
+
+/-- Two cycles over `X` are **bordant** if there is a bordism between them. -/
+def Bordant (s t : BordismCycle.{u} n X) : Prop := Nonempty (Bordism s t)
+
+/-- Two cycles are bordant exactly when there is a bordism between them. -/
+theorem bordant_iff : Bordant s t ↔ Nonempty (Bordism s t) := (Iff.rfl)
+
+/-- A bordism shows that its two cycles are bordant. -/
+theorem Bordism.bordant (B : Bordism s t) : Bordant s t := ⟨B⟩
+
+namespace Bordant
+
+/-- Every cycle is bordant to itself. -/
+@[refl] protected theorem refl (s : BordismCycle.{u} n X) : Bordant s s := (Bordism.refl s).bordant
+
+/-- Being bordant is a symmetric relation. -/
+@[symm] protected theorem symm (h : Bordant s t) : Bordant t s :=
+  h.elim fun B ↦ B.symm.bordant
+
+/-- Disjoint unions of bordant cycles are bordant. -/
+protected theorem sum {s' t' : BordismCycle.{u} n X} (h : Bordant s t) (h' : Bordant s' t') :
+    Bordant (s.sum s') (t.sum t') :=
+  h.elim fun B ↦ h'.elim fun B' ↦ (B.sum B').bordant
+
+/-- The images of bordant cycles under a continuous map are bordant. -/
+protected theorem map {Y : Type w} [TopologicalSpace Y] (g : C(X, Y)) (h : Bordant s t) :
+    Bordant (s.map g) (t.map g) :=
+  h.elim fun B ↦ (B.map g).bordant
+
+end Bordant
+
+end Bordant
 
 end TauCeti
