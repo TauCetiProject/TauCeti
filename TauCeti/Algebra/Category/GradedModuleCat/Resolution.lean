@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
-public import TauCeti.Algebra.Category.GradedModuleCat.Exact
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 public import TauCeti.Algebra.Module.GradedModule.Resolution
@@ -89,11 +88,12 @@ covers can be used directly in computations with the resolution. -/
   isHomogeneous_d n := (π (n + 1) ≫ ι n).isHomogeneous
   isHomogeneous_π := (π 0).isHomogeneous
   surjective_π := hπ 0
-  exact_d_π := GradedModuleCat.exact_comp_of_surjective (π 1) (ι 0) (π 0) (hπ 1) (he 0)
+  exact_d_π := by
+    rw [GradedModuleCat.hom_comp]
+    exact (hπ 1).comp_exact_iff_exact.mpr (he 0)
   exact_d_d n := by
-    rw [GradedModuleCat.hom_comp (π (n + 1)) (ι n), (hι n).comp_exact_iff_exact]
-    exact GradedModuleCat.exact_comp_of_surjective (π (n + 2)) (ι (n + 1)) (π (n + 1))
-      (hπ (n + 2)) (he (n + 1))
+    rw [GradedModuleCat.hom_comp, GradedModuleCat.hom_comp, (hι n).comp_exact_iff_exact]
+    exact (hπ (n + 2)).comp_exact_iff_exact.mpr (he (n + 1))
 
 /-- The underlying module in degree `n` is the middle term of the `n`th sequence. -/
 @[simp] theorem ofSyzygies_X (n : ℕ) :
