@@ -217,10 +217,15 @@ theorem smulReindexEquivalence_η :
   let := E.inverseMonoidal
   let := changeMonoidal hP
   refine (Functor.OplaxMonoidal.comp_η E.inverse (changeFunctor _ _)).trans ?_
-  have h := E.η_inverse_eq
-  rw [show Functor.LaxMonoidal.ε E.functor = _ from
+  have h := E.symm.functor_map_ε_inverse_comp_counit_app.symm
+  dsimp only [Equivalence.symm_functor, Equivalence.symm_inverse, Equivalence.symm_counit] at h
+  -- The monoidal structure on `E.functor`, the reconstruction functor, is by definition
+  -- `Reconstruction.extractedMonoidal`, so its unit comparison is computed by the lemma on that.
+  have hε : Functor.LaxMonoidal.ε E.functor =
+      (Reconstruction.unitComparisonIso _ _ (g • P.standardFusionBasis.comap σ.symm)).hom :=
     Reconstruction.extractedMonoidal_ε _ (g • P.standardFusionBasis.comap σ.symm)
-      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)] at h
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)
+  rw [hε] at h
   exact (congrArg₂ (· ≫ ·)
     (congrArg (changeFunctor _ _).map h) (changeMonoidal_η hP)).trans (Category.comp_id _)
 

@@ -11,6 +11,9 @@ public import TauCeti.RingTheory.Affinoid.Runge
 import Mathlib.RingTheory.Ideal.IdempotentFG
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.RingHom.Surjective
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
+import TauCeti.RingTheory.Affinoid.QuotientNorm
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # Locally closed and open immersions of affinoid spaces
@@ -78,6 +81,29 @@ Hence `Sp B` is a Weierstrass domain of `W`, and so of `Sp A`, since a Weierstra
 Weierstrass domain is a Weierstrass domain
 (`TauCeti.IsAffinoidSubdomainMap.exists_comp_laurentDomain_append`).
 
+Locally closed immersions do not extend residue fields; this is the fibre step of the proof of
+the Gerritzen–Grauert theorem in [Bosch, §4.2, proof of Theorem 10, pp. 77–81]. Let `x` be a
+point of `Sp A`. If `Sp B` has a point `y` over `x`, it is the only one, so `𝔪_y` is the radical
+of `𝔪ₓ B` and some power of `𝔪_y` lies in `𝔪ₓ B`; surjectivity of `A → B ⧸ 𝔪_yⁿ` then makes
+`A ⧸ 𝔪ₓ → B ⧸ 𝔪ₓ B` surjective
+(`AlgHom.IsAffinoidLocallyClosedImmersion.exists_sub_mem_map`). If there is no such point,
+`𝔪ₓ B = B` (`TauCeti.IsAffinoidAlgebra.map_asIdeal_eq_top_iff`). Hence `𝔪ₓ B = 𝔪_y`
+(`AlgHom.IsAffinoidLocallyClosedImmersion.map_asIdeal_eq`), and the map of residue fields
+`A ⧸ 𝔪ₓ → B ⧸ 𝔪_y` is bijective
+(`AlgHom.IsAffinoidLocallyClosedImmersion.quotientMap_bijective`).
+
+As a local step towards the Gerritzen–Grauert theorem ([Bosch, §4.2, Theorem 10, p. 76], following
+its proof, pp. 77–81), a locally closed immersion is a closed immersion over a Weierstrass
+neighbourhood of each point `x` of `Sp A`
+(`AlgHom.IsAffinoidLocallyClosedImmersion.exists_comapSections_surjective`). Choose generators
+`m₁, …, m_r` of `𝔪ₓ`. By the open mapping theorem, every `b ∈ B` decomposes as
+`φ a + ∑ φ(mᵢ) βᵢ` with `‖a‖` and every `‖βᵢ‖` at most `C ‖b‖`, and the same then holds
+coefficientwise for restricted series over `B`. Over the Weierstrass domain `{|mᵢ| ≤ |c|}`, the
+coordinate algebra of its inverse image in `Sp B` is a quotient of `B⟨X₁, …, X_r⟩` in which
+`φ(mᵢ)` becomes `c Xᵢ`. For `|c|` small, every series over `B` is therefore, up to a relative
+error less than one, the image of a series over `A`, and completeness turns these approximate
+preimages into exact ones (`ContinuousLinearMap.exists_preimage_norm_le_of_approx`).
+
 ## Main definitions
 
 * `AlgHom.IsAffinoidLocallyClosedImmersion φ`: `Sp B → Sp A` is a locally closed immersion.
@@ -111,12 +137,18 @@ Weierstrass domain is a Weierstrass domain
   the inclusion of a Weierstrass domain.
 * `AlgHom.isAffinoidOpenImmersion_and_isRungeImmersion_iff`: the morphisms that are both open
   immersions and Runge immersions are the inclusions of Weierstrass domains.
+* `AlgHom.IsAffinoidLocallyClosedImmersion.map_asIdeal_eq`,
+  `AlgHom.IsAffinoidLocallyClosedImmersion.quotientMap_bijective`: a locally closed immersion
+  satisfies `𝔪ₓ B = 𝔪_y` and does not extend residue fields.
+* `AlgHom.IsAffinoidLocallyClosedImmersion.exists_comapSections_surjective`: a locally closed
+  immersion is a closed immersion over a Weierstrass neighbourhood of each point.
 
 ## References
 
 * S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105,
   Springer, 2014, §4.1 and §4.2, Definition 1, the remarks following it, including Remark 2,
-  Propositions 3 and 4, and the proof of Corollary 11.
+  Propositions 3 and 4, Theorem 10 (p. 76) and the fibre and Weierstrass-neighbourhood steps of
+  its proof (pp. 77–81), and the proof of Corollary 11.
 -/
 
 public section
@@ -521,5 +553,375 @@ theorem isAffinoidOpenImmersion_and_isRungeImmersion_iff :
   obtain ⟨e, he⟩ := hπo.exists_isAffinoidSubdomainMap_laurentDomain hπ
   obtain ⟨h', g', hh'⟩ := hι.exists_comp_laurentDomain_append hA.out he
   exact ⟨k + 1, Fin.append f h', Subsingleton.elim g' ![] ▸ hh'⟩
+
+end AlgHom
+
+/-! ### Fibres of locally closed immersions -/
+
+namespace AlgHom
+
+open TauCeti TauCeti.AffinoidSubdomain
+
+universe u
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+  [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)] {φ : A →ₐ[K] B}
+
+/-- **The fibre algebra of a locally closed immersion is a quotient of the residue field.** If
+`Sp B → Sp A` is a locally closed immersion, then for every classical point `x` of `Sp A`, every
+element of `B` agrees with the image of an element of `A` modulo `𝔪ₓ B`: the map
+`A ⧸ 𝔪ₓ → B ⧸ 𝔪ₓ B` is surjective ([Bosch, §4.2, proof of Theorem 10, pp. 77–81]). -/
+theorem IsAffinoidLocallyClosedImmersion.exists_sub_mem_map
+    (hφ : φ.IsAffinoidLocallyClosedImmersion) (x : MaximalSpectrum A) (b : B) :
+    ∃ a : A, b - φ a ∈ x.asIdeal.map (φ : A →+* B) := by
+  by_cases htop : x.asIdeal.map (φ : A →+* B) = ⊤
+  · exact ⟨0, by simp [htop]⟩
+  obtain ⟨y, hy⟩ := not_not.mp (mt (hB.out.map_asIdeal_eq_top_iff φ x).mpr htop)
+  -- Every maximal ideal of `B` containing `𝔪ₓ B` is a point over `x`, hence is `y`, so `y` is the
+  -- Jacobson radical of `𝔪ₓ B`; it is also its radical, since `B` is a Jacobson ring.
+  have hrad : (x.asIdeal.map (φ : A →+* B)).radical = y.asIdeal := by
+    have := hB.out.isJacobsonRing
+    rw [Ideal.radical_eq_jacobson]
+    refine le_antisymm (sInf_le ⟨(hB.out.maximalSpectrumComap_eq_iff φ).mp hy, y.isMaximal⟩)
+      (le_sInf fun m ⟨hle, hm⟩ ↦ ?_)
+    have hz : hB.out.maximalSpectrumComap φ ⟨m, hm⟩ = x :=
+      (hB.out.maximalSpectrumComap_eq_iff φ).mpr hle
+    exact (congrArg MaximalSpectrum.asIdeal
+      (hφ.maximalSpectrumComap_injective (hy.trans hz.symm))).le
+  -- As `B` is noetherian, a power of `𝔪_y` lies in `𝔪ₓ B`, and `φ` is surjective modulo every
+  -- power of `𝔪_y` by surjectivity of the stalk map.
+  have := hB.out.isNoetherianRing
+  obtain ⟨k, hk⟩ := Ideal.exists_radical_pow_le_of_fg (x.asIdeal.map (φ : A →+* B))
+    (IsNoetherian.noetherian _)
+  obtain ⟨a, ha⟩ := exists_sub_mem_pow_of_surjective_stalkMap φ hy (hφ.stalkMap_surjective hy) k b
+  exact ⟨a, hk (hrad ▸ ha)⟩
+
+/-- **Locally closed immersions are unramified at classical points.** If `Sp B → Sp A` is a
+locally closed immersion and `y ∈ Sp B` lies over `x ∈ Sp A`, then `𝔪ₓ` generates `𝔪_y`
+([Bosch, §4.2, proof of Theorem 10, pp. 77–81]). -/
+theorem IsAffinoidLocallyClosedImmersion.map_asIdeal_eq
+    (hφ : φ.IsAffinoidLocallyClosedImmersion) {x : MaximalSpectrum A} {y : MaximalSpectrum B}
+    (h : hB.out.maximalSpectrumComap φ y = x) : x.asIdeal.map (φ : A →+* B) = y.asIdeal := by
+  have hle : x.asIdeal.map (φ : A →+* B) ≤ y.asIdeal :=
+    (hB.out.maximalSpectrumComap_eq_iff φ).mp h
+  refine le_antisymm hle fun b hb ↦ ?_
+  -- Write `b = φ a + m` with `m ∈ 𝔪ₓ B`; then `φ a ∈ 𝔪_y`, so `a ∈ 𝔪ₓ`.
+  obtain ⟨a, ha⟩ := hφ.exists_sub_mem_map x b
+  have hφa : φ a ∈ y.asIdeal := by simpa using y.asIdeal.sub_mem hb (hle ha)
+  have hax : a ∈ x.asIdeal := by
+    rw [← h, IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
+    exact hφa
+  simpa using Ideal.add_mem _ ha (Ideal.mem_map_of_mem _ hax)
+
+/-- **Locally closed immersions do not extend residue fields.** If `Sp B → Sp A` is a locally
+closed immersion, then for every classical point `y` of `Sp B` the map of residue fields
+`A ⧸ (𝔪_y ∩ A) → B ⧸ 𝔪_y` induced by `φ` is bijective ([Bosch, §4.2, proof of Theorem 10,
+pp. 77–81]). -/
+theorem IsAffinoidLocallyClosedImmersion.quotientMap_bijective
+    (hφ : φ.IsAffinoidLocallyClosedImmersion) (y : MaximalSpectrum B) :
+    Function.Bijective (Ideal.quotientMap y.asIdeal (φ : A →+* B) le_rfl) := by
+  refine ⟨Ideal.quotientMap_injective, fun b ↦ ?_⟩
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+  obtain ⟨a, ha⟩ := hφ.exists_sub_mem_map (hB.out.maximalSpectrumComap φ y) b
+  refine ⟨Ideal.Quotient.mk _ a, ?_⟩
+  rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, ← neg_mem_iff, neg_sub, ← hφ.map_asIdeal_eq rfl]
+  exact ha
+
+end AlgHom
+
+/-! ### Locally closed immersions are closed immersions near each point -/
+
+namespace AlgHom
+
+open TauCeti TauCeti.AffinoidSubdomain _root_.MvPowerSeries TauCeti.MvPowerSeries
+
+universe u
+
+section Normed
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A : Type*} [NormedCommRing A] [NormedAlgebra K A] [IsUltrametricDist A] [CompleteSpace A]
+  {B : Type*} [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
+  {D : Type*} [NormedCommRing D] [NormedAlgebra K D] [IsUltrametricDist D] [CompleteSpace D]
+
+omit [CompleteSpace A] [CompleteSpace B] in
+/-- Coefficientwise decomposition of restricted series. If every `b ∈ B` decomposes as
+`φ a + ∑ φ(mᵢ) βᵢ` with `‖a‖` and every `‖βᵢ‖` at most `C ‖b‖`, then every `g ∈ B⟨X⟩` decomposes
+as `φ h + ∑ φ(mᵢ) Gᵢ` with `h ∈ A⟨X⟩` and `Gᵢ ∈ B⟨X⟩` of Gauss norm at most `C ‖g‖`, where `φ` acts
+on the coefficients of `h`. -/
+private theorem exists_restrictedMap_add_sum_eq (φ : A →+* B) {C' : ℝ}
+    (hφ : ∀ a, ‖φ a‖ ≤ C' * ‖a‖) {r k : ℕ} (m : Fin r → A) {C : ℝ} (hC : 0 ≤ C)
+    (hdec : ∀ b : B, ∃ (a : A) (β : Fin r → B),
+      φ a + ∑ i, φ (m i) * β i = b ∧ ‖a‖ ≤ C * ‖b‖ ∧ ∀ i, ‖β i‖ ≤ C * ‖b‖)
+    (g : IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1)) :
+    ∃ (h : IsRestricted.subring (R := A) (fun _ : Fin k ↦ 1))
+      (G : Fin r → IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1)),
+      restrictedMap φ hφ h + ∑ i, algebraMap B _ (φ (m i)) * G i = g ∧ ‖h‖ ≤ C * ‖g‖ ∧
+        ∀ i, ‖G i‖ ≤ C * ‖g‖ := by
+  choose a β hβ ha hβn using hdec
+  -- Decompose every coefficient of `g`.
+  let h : IsRestricted.subring (R := A) (fun _ : Fin k ↦ 1) :=
+    ⟨fun t ↦ a (coeff t (g : MvPowerSeries (Fin k) B)), isRestricted_map _ a ha g.property⟩
+  let G : Fin r → IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1) := fun i ↦
+    ⟨fun t ↦ β (coeff t (g : MvPowerSeries (Fin k) B)) i,
+      isRestricted_map _ (fun b ↦ β b i) (fun b ↦ hβn b i) g.property⟩
+  have hh (t : Fin k →₀ ℕ) :
+      coeff t (h : MvPowerSeries (Fin k) A) = a (coeff t (g : MvPowerSeries (Fin k) B)) := by
+    rw [coeff_apply]
+  have hG (i) (t : Fin k →₀ ℕ) :
+      coeff t (G i : MvPowerSeries (Fin k) B) = β (coeff t (g : MvPowerSeries (Fin k) B)) i := by
+    rw [coeff_apply]
+  have hprod (t : Fin k →₀ ℕ) : t.prod (fun _ k ↦ (1 : ℝ) ^ k) = 1 := by simp [Finsupp.prod]
+  refine ⟨h, G, Subtype.ext (MvPowerSeries.ext fun t ↦ ?_), norm_le_iff.mpr fun t ↦ ?_,
+    fun i ↦ norm_le_iff.mpr fun t ↦ ?_⟩
+  · simp only [AddMemClass.coe_add, AddSubmonoidClass.coe_finsetSum, Subring.coe_mul,
+      coe_algebraMap_isRestrictedSubring, map_add, map_sum, coeff_C_mul, coeff_restrictedMap, hh,
+      hG]
+    exact hβ _
+  · rw [hprod, mul_one, hh]
+    exact (ha _).trans (mul_le_mul_of_nonneg_left (norm_coeff_le_norm g t) hC)
+  · rw [hprod, mul_one, hG]
+    exact (hβn _ i).trans (mul_le_mul_of_nonneg_left (norm_coeff_le_norm g t) hC)
+
+omit [CompleteSpace A] in
+/-- The approximation step behind `exists_restrictedLift_comp_eq`. Suppose every `b ∈ B`
+decomposes as `φ a + ∑ φ(mᵢ) βᵢ` with `‖a‖` and every `‖βᵢ‖` at most `C ‖b‖`, and
+`ι (φ mᵢ) = c dᵢ`. Then every `y ∈ B⟨X⟩` is, modulo the kernel of the extension `Λ : B⟨X⟩ → D` of
+`ι` sending `Xᵢ` to `dᵢ`, the sum of the image `Φ h` of some `h ∈ A⟨X⟩` with `‖h‖ ≤ C ‖y‖` and an
+error `e = c ∑ Xᵢ Gᵢ` of norm at most `|c| C (∑ ‖Xᵢ‖) ‖y‖`. -/
+private theorem exists_restrictedLift_sub_eq_zero (hB : IsAffinoidAlgebra K B)
+    (hD : IsAffinoidAlgebra K D) (φ : A →ₐ[K] B) (ι : B →ₐ[K] D) {r : ℕ} (m : Fin r → A)
+    {d : Fin r → D} (hd : ∀ i, Huber.IsPowerBounded (d i)) {c : K}
+    (hm : ∀ i, ι (φ (m i)) = c • d i) {C : ℝ} (hC : 0 ≤ C)
+    (hdec : ∀ b : B, ∃ (a : A) (β : Fin r → B),
+      φ a + ∑ i, φ (m i) * β i = b ∧ ‖a‖ ≤ C * ‖b‖ ∧ ∀ i, ‖β i‖ ≤ C * ‖b‖) {C' : ℝ}
+    (hφ : ∀ a, ‖(φ : A →+* B) a‖ ≤ C' * ‖a‖)
+    (y : IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1)) :
+    ∃ (h : IsRestricted.subring (R := A) (fun _ : Fin r ↦ 1))
+      (e : IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1)),
+      hB.restrictedLift hD ι hd (y - restrictedMap (φ : A →+* B) hφ h - e) = 0 ∧
+        ‖h‖ ≤ C * ‖y‖ ∧ ‖e‖ ≤ ‖c‖ * (C * ∑ i, ‖(⟨X i, isRestricted_X _ i⟩ :
+          IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1))‖) * ‖y‖ := by
+  obtain ⟨h, G, hG, hh, hGn⟩ := exists_restrictedMap_add_sum_eq (φ : A →+* B) hφ m hC hdec y
+  refine ⟨h, c • ∑ i, ⟨X i, isRestricted_X _ i⟩ * G i, ?_, hh, ?_⟩
+  · -- In `D`, `φ(mᵢ)` and `c Xᵢ` both map to `c dᵢ`.
+    rw [map_sub, map_sub, ← hG, map_add, add_sub_cancel_left, sub_eq_zero, map_sum, map_smul,
+      map_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_mul, map_mul, IsAffinoidAlgebra.restrictedLift_algebraMap, RingHom.coe_coe, hm,
+      IsAffinoidAlgebra.restrictedLift_X, smul_mul_assoc]
+  · rw [norm_smul, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans ?_) (norm_nonneg _)
+    calc _ ≤ ∑ i, ‖(⟨X i, isRestricted_X _ i⟩ : IsRestricted.subring (R := B)
+            (fun _ : Fin r ↦ 1))‖ * (C * ‖y‖) :=
+          Finset.sum_le_sum fun i _ ↦ (norm_mul_le _ _).trans
+            (mul_le_mul_of_nonneg_left (hGn i) (norm_nonneg _))
+      _ = C * (∑ i, ‖(⟨X i, isRestricted_X _ i⟩ : IsRestricted.subring (R := B)
+            (fun _ : Fin r ↦ 1))‖) * ‖y‖ := by rw [← Finset.sum_mul]; ring
+
+/-- The analytic step behind
+`AlgHom.IsAffinoidLocallyClosedImmersion.exists_comapSections_surjective`. Let `φ : A → B` and
+`ι : B → D` be maps of affinoid algebras with complete ultrametric norms, and let
+`m₁, …, m_r ∈ A` be such that every `b ∈ B` decomposes as `φ a + ∑ φ(mᵢ) βᵢ` with `‖a‖` and every
+`‖βᵢ‖` at most `C ‖b‖`. If `ι (φ mᵢ) = c dᵢ` for power-bounded `dᵢ ∈ D` and `|c|` is small enough,
+then the extensions `A⟨X⟩ → D` of `ι ∘ φ` and `B⟨X⟩ → D` of `ι`, both sending `Xᵢ` to `dᵢ`, have the
+same image. -/
+private theorem exists_restrictedLift_comp_eq (hA : IsAffinoidAlgebra K A)
+    (hB : IsAffinoidAlgebra K B) (hD : IsAffinoidAlgebra K D) (φ : A →ₐ[K] B) (ι : B →ₐ[K] D)
+    {r : ℕ} (m : Fin r → A) {d : Fin r → D} (hd : ∀ i, Huber.IsPowerBounded (d i)) {c : K}
+    (hm : ∀ i, ι (φ (m i)) = c • d i) {C : ℝ} (hC : 0 ≤ C)
+    (hdec : ∀ b : B, ∃ (a : A) (β : Fin r → B),
+      φ a + ∑ i, φ (m i) * β i = b ∧ ‖a‖ ≤ C * ‖b‖ ∧ ∀ i, ‖β i‖ ≤ C * ‖b‖)
+    (hc : ‖c‖ * (C * ∑ i, ‖(⟨X i, isRestricted_X _ i⟩ :
+      IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1))‖) < 1)
+    (g : IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1)) :
+    ∃ h, hA.restrictedLift hD (ι.comp φ) hd h = hB.restrictedLift hD ι hd g := by
+  have := hA.isNoetherianRing
+  have := (hB.isRestricted_subring (τ := Fin r)).isNoetherianRing
+  set Λ := hB.restrictedLift hD ι hd
+  let φL : A →L[K] B := ⟨φ.toLinearMap, hB.continuous_algHom φ⟩
+  have hφL (a : A) : ‖(φ : A →+* B) a‖ ≤ ‖φL‖ * ‖a‖ := φL.le_opNorm a
+  let Φ := restrictedMap (c := fun _ : Fin r ↦ (1 : ℝ)) (φ : A →+* B) hφL
+  -- By the approximation step, `(h, j) ↦ Φ h + j` from `A⟨X⟩ × J`, for the closed kernel `J` of
+  -- `Λ`, is surjective up to a small relative error, hence surjective by completeness.
+  let J : AddSubgroup (IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1)) :=
+    (Λ : IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1) →+ D).ker
+  have hJ : IsClosed (J : Set (IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1))) := by
+    rw [AddMonoidHom.coe_ker]
+    exact isClosed_singleton.preimage (hD.continuous_algHom Λ)
+  have := hJ.completeSpace_coe
+  let F : (IsRestricted.subring (R := A) (fun _ : Fin r ↦ 1) × J) →L[ℤ]
+      IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1) :=
+    ⟨((Φ : _ →+ _).comp (AddMonoidHom.fst _ _) +
+        J.subtype.comp (AddMonoidHom.snd _ _)).toIntLinearMap,
+      ((continuous_restrictedMap _ hφL).comp continuous_fst).add
+        (continuous_subtypeVal.comp continuous_snd)⟩
+  have hF (p) : F p = Φ p.1 + p.2 := rfl
+  have happrox (y) : ∃ p, dist (F p) y ≤ ‖c‖ * (C * ∑ i, ‖(⟨X i, isRestricted_X _ i⟩ :
+      IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1))‖) * ‖y‖ ∧
+      ‖p‖ ≤ max C (2 + ‖φL‖ * C) * ‖y‖ := by
+    obtain ⟨h, e, hj, hh, he⟩ := exists_restrictedLift_sub_eq_zero hB hD φ ι m hd hm hC hdec hφL y
+    have hj' : y - Φ h - e ∈ J := by rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass]; exact hj
+    refine ⟨(h, ⟨y - Φ h - e, hj'⟩), ?_, norm_prod_le_iff.mpr ⟨?_, ?_⟩⟩
+    · simp only [hF, dist_eq_norm]
+      rwa [show Φ h + (y - Φ h - e) - y = -e by abel, norm_neg]
+    · exact hh.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+    · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+      have hΦh : ‖Φ h‖ ≤ ‖φL‖ * (C * ‖y‖) := (norm_restrictedMap_le _ hφL h).trans
+        (mul_le_mul_of_nonneg_left hh (norm_nonneg _))
+      have he' : ‖e‖ ≤ ‖y‖ := he.trans (mul_le_of_le_one_left (norm_nonneg _) hc.le)
+      rw [AddSubgroup.coe_norm]
+      nlinarith [norm_sub_le (y - Φ h) e, norm_sub_le y (Φ h)]
+  obtain ⟨p, hp, -⟩ := F.exists_preimage_norm_le_of_approx hc happrox g
+  have h0 : Λ (p.2 : IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1)) = 0 := by
+    have hp2 := p.2.property
+    rwa [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hp2
+  exact ⟨p.1, by
+    rw [← hp, hF, map_add, h0, add_zero,
+      IsAffinoidAlgebra.restrictedLift_restrictedMap hA hB φ hD ι hd hφL]⟩
+
+/-- Bounded decompositions modulo an ideal, by the open mapping theorem. Let `φ : A → B` be a map
+of affinoid algebras with complete ultrametric norms. If every `b ∈ B` agrees with some `φ a`
+modulo the ideal generated by `φ(m₁), …, φ(m_r)`, then there is a constant `C ≥ 0` such that every
+`b ∈ B` decomposes as `φ a + ∑ φ(mᵢ) βᵢ` with `‖a‖` and every `‖βᵢ‖` at most `C ‖b‖`. -/
+private theorem exists_bounded_decomposition (hA : IsAffinoidAlgebra K A)
+    (hB : IsAffinoidAlgebra K B) (φ : A →ₐ[K] B) {r : ℕ} (m : Fin r → A)
+    (hφ : ∀ b, ∃ a, b - φ a ∈ (Ideal.span (Set.range m)).map (φ : A →+* B)) :
+    ∃ C, 0 ≤ C ∧ ∀ b : B, ∃ (a : A) (β : Fin r → B),
+      φ a + ∑ i, φ (m i) * β i = b ∧ ‖a‖ ≤ C * ‖b‖ ∧ ∀ i, ‖β i‖ ≤ C * ‖b‖ := by
+  have := hA.isNoetherianRing
+  -- `L (a, β) = φ a + ∑ φ(mᵢ) βᵢ` is a continuous linear surjection.
+  let φL : A →L[K] B := ⟨φ.toLinearMap, hB.continuous_algHom φ⟩
+  let L : (A × (Fin r → B)) →L[K] B := φL.comp (ContinuousLinearMap.fst K A (Fin r → B)) +
+    ∑ i, (ContinuousLinearMap.mul K B (φ (m i))).comp
+      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd K A (Fin r → B)))
+  have hφL (a : A) : φL a = φ a := rfl
+  have hL (p : A × (Fin r → B)) : L p = φ p.1 + ∑ i, φ (m i) * p.2 i := by simp [L, hφL]
+  have hLs : Function.Surjective L := fun b ↦ by
+    obtain ⟨a, ha⟩ := hφ b
+    rw [Ideal.map_span, ← Set.range_comp] at ha
+    obtain ⟨β, hβ⟩ := Ideal.mem_span_range_iff_exists_fun.mp ha
+    refine ⟨(a, β), ?_⟩
+    simp only [Function.comp_apply, RingHom.coe_coe] at hβ
+    rw [hL]
+    simp_rw [mul_comm (φ (m _))]
+    rw [hβ]
+    ring
+  obtain ⟨C, hC0, hC⟩ := L.exists_preimage_norm_le hLs
+  exact ⟨C, hC0.le, fun b ↦
+    let ⟨p, hp, hpn⟩ := hC b
+    ⟨p.1, p.2, (hL p).symm.trans hp, (norm_fst_le p).trans hpn,
+      fun i ↦ ((norm_le_pi_norm p.2 i).trans (norm_snd_le p)).trans hpn⟩⟩
+
+end Normed
+
+section Weierstrass
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B : Type u} [NormedCommRing A] [NormedAlgebra K A] [IsUltrametricDist A] [CompleteSpace A]
+  [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
+  [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)]
+
+/-- The Weierstrass-domain step behind
+`AlgHom.IsAffinoidLocallyClosedImmersion.exists_comapSections_surjective`. Let `φ : A → B` be a
+map of affinoid algebras with complete ultrametric norms such that every `b ∈ B` decomposes as
+`φ a + ∑ φ(mᵢ) βᵢ` with `‖a‖` and every `‖βᵢ‖` at most `C ‖b‖`. For `c ≠ 0` small enough, pullback
+of functions over the Weierstrass domain `{|c⁻¹ mᵢ| ≤ 1}` of `Sp A` is surjective. -/
+private theorem comapSections_surjective_of_decomposition (φ : A →ₐ[K] B) {r : ℕ}
+    (m : Fin r → A) {c : K} (hc : c ≠ 0) {C : ℝ} (hC : 0 ≤ C)
+    (hdec : ∀ b : B, ∃ (a : A) (β : Fin r → B),
+      φ a + ∑ i, φ (m i) * β i = b ∧ ‖a‖ ≤ C * ‖b‖ ∧ ∀ i, ‖β i‖ ≤ C * ‖b‖)
+    (hcN : ‖c‖ * (C * ∑ i, ‖(⟨X i, isRestricted_X _ i⟩ :
+      IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1))‖) < 1) :
+    Function.Surjective ((AffinoidSubdomain.ofMap (LaurentFraction.isAffinoidSubdomainMap hA.out
+      (f := fun i ↦ c⁻¹ • m i) (g := ![]))).comapSections φ) := by
+  set f : Fin r → A := fun i ↦ c⁻¹ • m i
+  set U := AffinoidSubdomain.ofMap (LaurentFraction.isAffinoidSubdomainMap hA.out (f := f)
+    (g := ![]))
+  have hU : (U : Set (MaximalSpectrum A)) = laurentDomain K f ![] := coe_ofMap _
+  -- Norms on the coordinate algebras of `U` and of its inverse image `V` in `Sp B`.
+  set V := U.comap φ
+  let := U.isAffinoidAlgebra.residueNormedCommRing
+  let := U.isAffinoidAlgebra.residueNormedAlgebra
+  have := U.isAffinoidAlgebra.isUltrametricDist_residueNormedCommRing
+  have := U.isAffinoidAlgebra.completeSpace_residueNormedCommRing
+  let := V.isAffinoidAlgebra.residueNormedCommRing
+  let := V.isAffinoidAlgebra.residueNormedAlgebra
+  have := V.isAffinoidAlgebra.isUltrametricDist_residueNormedCommRing
+  have := V.isAffinoidAlgebra.completeSpace_residueNormedCommRing
+  -- `V` is the Weierstrass domain `{|φ(fᵢ)| ≤ 1}` of `Sp B`.
+  have hV : IsAffinoidSubdomainMap V.toSections (laurentDomain K (φ ∘ f) ![]) := by
+    have h := V.isAffinoidSubdomainMap
+    rwa [coe_comap, coe_ofMap, IsAffinoidAlgebra.preimage_maximalSpectrumComap_laurentDomain,
+      show (φ ∘ ![] : Fin 0 → B) = ![] from funext fun j ↦ j.elim0] at h
+  have hdV : ∀ i, Huber.IsPowerBounded (V.toSections (φ (f i))) :=
+    ((V.isAffinoidAlgebra.range_maximalSpectrumComap_subset_laurentDomain_iff V.toSections).mp
+      hV.range_maximalSpectrumComap_subset).1
+  have hdU : ∀ i, Huber.IsPowerBounded (U.toSections (f i)) :=
+    ((U.isAffinoidAlgebra.range_maximalSpectrumComap_subset_laurentDomain_iff U.toSections).mp
+      (U.isAffinoidSubdomainMap.range_maximalSpectrumComap_subset.trans hU.le)).1
+  -- Every section over `V` is the image of a series over `B` in the variables `φ(fᵢ)`, and by the
+  -- analytic step the image of a series over `A`, which is pulled back from `U`.
+  intro s
+  obtain ⟨g, hg⟩ := hV.surjective_restrictedLift hB.out hdV s
+  obtain ⟨h, hh⟩ := exists_restrictedLift_comp_eq hA.out hB.out V.isAffinoidAlgebra φ
+    V.toSections m hdV (c := c) (fun i ↦ by
+      rw [← map_smul, ← map_smul, smul_inv_smul₀ hc]) hC hdec hcN g
+  have hΘ : hA.out.restrictedLift V.isAffinoidAlgebra (V.toSections.comp φ) hdV =
+      (U.comapSections φ).comp (hA.out.restrictedLift U.isAffinoidAlgebra U.toSections hdU) :=
+    hA.out.algHom_ext_isRestricted_subring V.isAffinoidAlgebra (fun a ↦ by simp [V])
+      fun i ↦ by simp [V, f]
+  exact ⟨_, ((AlgHom.congr_fun hΘ h).symm.trans hh).trans hg⟩
+
+end Weierstrass
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+  [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)] {φ : A →ₐ[K] B}
+
+/-- **Locally closed immersions are closed immersions over Weierstrass neighbourhoods.** If
+`Sp B → Sp A` is a locally closed immersion, every classical point `x` of `Sp A` lies in a
+Weierstrass domain `U = {|f₁|, …, |fₖ| ≤ 1}` over which the morphism restricts to a closed
+immersion: pullback of functions `𝒪(U) → 𝒪(U.comap φ)` is surjective. This is the local step of
+the proof of the Gerritzen–Grauert theorem in [Bosch, §4.2, proof of Theorem 10, pp. 77–81]. -/
+theorem IsAffinoidLocallyClosedImmersion.exists_comapSections_surjective
+    (hφ : φ.IsAffinoidLocallyClosedImmersion) (x : MaximalSpectrum A) :
+    ∃ (U : AffinoidSubdomain K A) (k : ℕ) (f : Fin k → A),
+      (U : Set (MaximalSpectrum A)) = laurentDomain K f ![] ∧ x ∈ U ∧
+        Function.Surjective (U.comapSections φ) := by
+  -- Choose complete ultrametric algebra norms on `A` and `B`.
+  let := hA.out.residueNormedCommRing
+  let := hA.out.residueNormedAlgebra
+  have := hA.out.isUltrametricDist_residueNormedCommRing
+  have := hA.out.completeSpace_residueNormedCommRing
+  let := hB.out.residueNormedCommRing
+  let := hB.out.residueNormedAlgebra
+  have := hB.out.isUltrametricDist_residueNormedCommRing
+  have := hB.out.completeSpace_residueNormedCommRing
+  have := hA.out.isNoetherianRing
+  -- Generators `m₁, …, m_r` of `𝔪ₓ` give a bounded decomposition `b = φ a + ∑ φ(mᵢ) βᵢ`, as
+  -- `A ⧸ 𝔪ₓ → B ⧸ 𝔪ₓ B` is surjective.
+  obtain ⟨r, m, hm⟩ : ∃ (r : ℕ) (m : Fin r → A), Ideal.span (Set.range m) = x.asIdeal :=
+    Submodule.fg_iff_exists_fin_generating_family.mp (IsNoetherian.noetherian x.asIdeal)
+  obtain ⟨C, hC0, hdec⟩ := exists_bounded_decomposition hA.out hB.out φ m
+    fun b ↦ hm ▸ hφ.exists_sub_mem_map x b
+  -- A scalar `c ≠ 0` small enough for the analytic step.
+  set N := C * ∑ i, ‖(⟨X i, isRestricted_X _ i⟩ :
+    IsRestricted.subring (R := B) (fun _ : Fin r ↦ 1))‖
+  obtain ⟨c, hc0, hc⟩ := NormedField.exists_norm_lt K (inv_pos.mpr (by positivity : 0 < N + 1))
+  have hcN : ‖c‖ * N < 1 := by
+    have := (mul_lt_mul_of_pos_right hc (by positivity : 0 < N + 1)).trans_eq
+      (inv_mul_cancel₀ (by positivity))
+    nlinarith [norm_nonneg c]
+  -- The Weierstrass domain `{|c⁻¹ mᵢ| ≤ 1}` contains `x`, since every `mᵢ` vanishes at `x`.
+  refine ⟨_, r, fun i ↦ c⁻¹ • m i, coe_ofMap _, ?_,
+    comapSections_surjective_of_decomposition φ m (norm_pos_iff.mp hc0) hC0 hdec hcN⟩
+  rw [← SetLike.mem_coe, coe_ofMap, mem_laurentDomain]
+  refine ⟨fun i ↦ ?_, fun j ↦ j.elim0⟩
+  rw [(hA.out.pointNorm_eq_zero_iff).mpr]
+  · exact zero_le_one
+  · rw [show c⁻¹ • m i = algebraMap K A c⁻¹ * m i from Algebra.smul_def _ _]
+    exact Ideal.mul_mem_left _ _ (hm ▸ Ideal.subset_span ⟨i, rfl⟩)
 
 end AlgHom
