@@ -127,13 +127,20 @@ def baseChangeEquiv : B ⊗[R] sl n R ≃ₗ⁅B⁆ sl n B :=
 
 variable {R B n}
 
+/-- The matrix of an element of `B ⊗ sl n R` is that of its image in `B ⊗ Matrix n n R`. -/
+private theorem coe_baseChangeEquiv (u : B ⊗[R] sl n R) :
+    (baseChangeEquiv R B n u : Matrix n n B) =
+      TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n
+        (((sl n R).incl : sl n R →ₗ[R] Matrix n n R).baseChange B u) :=
+  -- by definition, `baseChangeEquiv` is the extension of the entrywise map
+  coe_liftBaseChange_map u
+
 /-- The matrix of `b ⊗ x` is `b x`. -/
 @[simp]
 theorem coe_baseChangeEquiv_tmul (b : B) (x : sl n R) :
     (baseChangeEquiv R B n (b ⊗ₜ x) : Matrix n n B) =
       b • (x : Matrix n n R).map (algebraMap R B) := by
-  refine (coe_liftBaseChange_map (b ⊗ₜ x)).trans ?_
-  simp
+  simp [coe_baseChangeEquiv]
 
 /-- On `1 ⊗ x` the extension of scalars is the entrywise map along `R → B`. -/
 theorem baseChangeEquiv_one_tmul (x : sl n R) :
@@ -148,11 +155,9 @@ theorem coe_baseChangeEquiv_rTensor {B' : Type*} [CommRing B'] [Algebra R B'] (g
     (u : B ⊗[R] sl n R) :
     (baseChangeEquiv R B' n (g.rTensor (sl n R) u) : Matrix n n B') =
       (baseChangeEquiv R B n u : Matrix n n B).map g := by
-  induction u with
-  | add u v hu hv => simp only [map_add, AddMemClass.coe_add, hu, hv, Matrix.map_add _ (map_add g)]
-  | tmul b x =>
-    ext i j
-    simp [← Algebra.commutes, ← Algebra.smul_def]
+  have h := LieHom.baseChange_rTensor (sl n R).incl g u
+  simp only [← LieHom.coe_toLinearMap, LieHom.coe_baseChange] at h
+  rw [coe_baseChangeEquiv, h, TauCeti.Algebra.matrixBaseChangeAlgEquiv_rTensor, coe_baseChangeEquiv]
 
 /-- **Naturality in the coefficient algebra**: for a homomorphism `g : B → B'` of `R`-algebras, the
 matrix over `B'` of the image of `u` under `B ⊗ sl n R → B' ⊗ sl n R` is obtained by applying `g` to
