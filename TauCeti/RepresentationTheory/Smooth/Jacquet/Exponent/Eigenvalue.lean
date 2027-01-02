@@ -144,7 +144,8 @@ theorem exists_isJacquetExponent_of_hasEigenvalue_invariantsUOperator [IsAlgClos
     (fun t x hx ↦ apply_mem_invariants_of_mem_normalizer (hψ ⟨t, rfl⟩) hx)
     (fun _ : Unit ↦ a) (fun _ ↦ c) hwS hw (fun _ ↦ hJw)
   exact ⟨χ.toHomUnits, (isJacquetExponent_def _ _ _ _).2 <| (Submodule.ne_bot_iff _).2
-    ⟨y, (mem_charEigenspace_iff _ _).2 hχ, hy⟩, hχa ()⟩
+    ⟨y, (mem_charEigenspace_iff _ _).2 fun t ↦ by rw [MonoidHom.coe_toHomUnits]; exact hχ t, hy⟩,
+    (MonoidHom.coe_toHomUnits χ a).trans (hχa ())⟩
 
 end Jacquet
 

@@ -128,7 +128,9 @@ theorem leviBlockScalar_zpow (ϖ : Rˣ) (a : α → ℤ) :
 /-- Block-scalar matrices are central in the Levi subgroup. -/
 theorem leviBlockScalar_mem_center (u : α → Rˣ) :
     leviBlockScalar b u ∈ Subgroup.center (leviSubgroup b R) :=
-  Subgroup.mem_center_iff.2 fun C ↦ Subtype.ext (commute_blockScalar u C.property).eq.symm
+  Subgroup.mem_center_iff.2 fun C ↦ Subtype.ext <| by
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_leviBlockScalar]
+    exact (commute_blockScalar u C.property).eq.symm
 
 /-- Conjugation by a block-scalar matrix preserves every subgroup of the Levi subgroup. -/
 theorem inv_leviBlockScalar_mul_mul_mem (u : α → Rˣ) {K : Subgroup (leviSubgroup b R)}

@@ -15,10 +15,12 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationR
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Haar.CongruenceIndex
+import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent.Eigenvalue
 import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.DoubleCoset
 import TauCeti.RepresentationTheory.Smooth.UOperator.MatrixCoefficients
 import TauCeti.RepresentationTheory.Smooth.UOperator.Positive
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Casselman's criterion for square-integrability
@@ -86,12 +88,6 @@ private instance (r : ℕ) : CompactSpace (level F m r) :=
 private theorem hasUnitProOrder_level (r : ℕ) : HasUnitProOrder ℂ (level F m r) :=
   hasUnitProOrder_of_algebra ℂ
 
-private theorem hasIwahoriFactorization_level {α : Type*} [LinearOrder α] (b : m → α) {r : ℕ}
-    (hr : r ≠ 0) : (level F m r).HasIwahoriFactorization (unitriangularSubgroup b F)
-      (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype :=
-  hasIwahoriFactorization_map_ker_map_quotientMk
-    ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge)
-
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ (GL m F) V}
 
 private theorem finiteDimensional_invariants_level [IsAdmissible ρ] (r : ℕ) :
@@ -135,7 +131,8 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
   have := finiteDimensional_invariants_level (ρ := ρ) r
   rw [hgen] at hc
   obtain ⟨χ, hχ, rfl⟩ := exists_isBlockExponent_of_hasEigenvalue_invariantsUOperator
-    (hasUnitProOrder_level r) (hasIwahoriFactorization_level _ hr) hstrict hc0 hc
+    (hasUnitProOrder_level r) (hasIwahoriFactorization_map_ker_map_quotientMk_pow _ hr) hstrict
+    hc0 hc
   refine h.norm_sq_lt _ χ hχ _ (mem_blockNegativeCone_iff.2 fun i i' hii ↦ ?_) fun hmem ↦ ?_
   · have h1 : b i = 0 := by omega
     have h2 : b i' = 1 := by omega
@@ -160,7 +157,7 @@ private theorem summable_norm_sq_apply_invariantsUOperator
         (blockScalar e (∏ j, stepTorus π j.succ ^ c j)) v)‖ ^ 2 := by
   have := h.toIsAdmissible
   have := finiteDimensional_invariants_level (ρ := ρ) r
-  have hf := hasIwahoriFactorization_level (F := F) e hr
+  have hf := hasIwahoriFactorization_map_ker_map_quotientMk_pow (F := F) e hr
   let Φ : Multiplicative (Fin n → ℕ) →* End ℂ (invariants (ρ.comp (level F m r).subtype)) :=
     { toFun c := ρ.invariantsUOperator (level F m r) (hasUnitProOrder_level r)
         (blockScalar e (∏ j, stepTorus π j.succ ^ c.toAdd j))
@@ -178,15 +175,17 @@ private theorem summable_norm_sq_apply_invariantsUOperator
   have hΦ_single (j : Fin n) : Φ (.ofAdd (Pi.single j 1)) = ρ.invariantsUOperator (level F m r)
       (hasUnitProOrder_level r) (blockScalar e (stepTorus π j.succ)) := by
     simp [hΦ_apply, Pi.single_apply, pow_ite, Finset.prod_ite_eq']
-  have hΦ := Φ.summable_inv_prod_pow_mul_norm_apply_sq
-    (d := fun j ↦ (blockScalarModulus F e (stepTorus π j.succ) : ℝ))
-    (fun j c hc ↦ norm_sq_lt_of_hasEigenvalue h e hϖ hπ hr j (hΦ_single j ▸ hc)) l v
-  refine hΦ.congr fun c ↦ ?_
-  have hδ : (blockScalarModulus F e (∏ j, stepTorus π j.succ ^ c j) : ℝ) =
+  have hδ (c : Fin n → ℕ) : (blockScalarModulus F e (∏ j, stepTorus π j.succ ^ c j) : ℝ) =
       ∏ j, (blockScalarModulus F e (stepTorus π j.succ) : ℝ) ^ c j := by
     rw [map_prod, ← NNRat.coe_castHom, map_prod]
     simp only [map_pow]
-  rw [hδ, hΦ_apply]
+  refine (Φ.summable_inv_prod_pow_mul_norm_apply
+    (s := fun j ↦ √(blockScalarModulus F e (stepTorus π j.succ) : ℝ)) (fun j c hc ↦
+      Real.lt_sqrt_of_sq_lt (norm_sq_lt_of_hasEigenvalue h e hϖ hπ hr j (hΦ_single j ▸ hc)))
+    l v).sq.congr fun c ↦ ?_
+  rw [hδ, ← hΦ_apply, mul_pow, inv_pow, ← Finset.prod_pow]
+  simp only [← pow_mul, mul_comm _ 2]
+  simp only [pow_mul, Real.sq_sqrt (NNRat.cast_nonneg _)]
 
 /-! ### Square-integrability implies the criterion -/
 
@@ -207,7 +206,7 @@ private theorem IsIotaSquareIntegrableMod.satisfiesStrictCasselmanCriterion
       (hU.mem_nhds (one_mem U))
     have := finiteDimensional_invariants_level (ρ := ρ) r
     have hpos := leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (F := F) ha r
-    have hf := hasIwahoriFactorization_level (F := F) b hr
+    have hf := hasIwahoriFactorization_map_ker_map_quotientMk_pow (F := F) b hr
     obtain ⟨u, hu⟩ := (hχU _ hrU (hasUnitProOrder_level r) hf a hpos).exists_hasEigenvector
     have hδ : (0 : ℝ) < blockScalarModulus F b a := by exact_mod_cast blockScalarModulus_pos a
     have hδ1 : (blockScalarModulus F b a : ℝ) < 1 := by
@@ -276,7 +275,7 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
     dominantTorus_le_blockNegativeCone F e <| prod_mem fun j _ ↦ pow_mem
       ((valuation F).stepTorus_mem_dominantTorus
         (hπ ▸ (Valuation.integer.v_irreducible_lt_one hϖ).le) j.succ) _
-  obtain ⟨L, W, hL, hW, hLW⟩ := exists_finset_matrixCoefficient_eq_of_mem_doubleCoset
+  obtain ⟨L, W, hL, hW, hLW⟩ := exists_finset_forall_mem_doubleCoset_matrixCoefficient_eq
     (HeckeRing.GLn.isCompact_integralGL_integer F m) hl (IsSmooth.mem_smoothVectors (ρ := ρ) v)
   obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk m F).mem_iff.1
     ((eventually_forall_apply_eq_of_mem_smoothVectors hL).and

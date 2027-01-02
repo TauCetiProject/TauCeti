@@ -13,27 +13,23 @@ import TauCeti.RepresentationTheory.Smooth.UOperator.MatrixCoefficients
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
-# Square-integrability and double cosets of compact subgroups
+# Growth of eigenvalues from square-integrability
 
 Let `ρ` be a representation of a topological group `G` over a field `E` with an embedding
-`ι : E →+* ℂ`. This file collects the estimates which relate the square-integrability of the matrix
-coefficients of `ρ` modulo a normal subgroup `Z` to the operators `U_g = e_K ∘ ρ(g)` on the
-invariants `V^K` of compact open subgroups `K` (`Representation.invariantsUOperator`).
+`ι : E →+* ℂ`. This file bounds the eigenvalues of the operators `U_g = e_K ∘ ρ(g)` on the
+invariants `V^K` of a compact open subgroup `K` (`Representation.invariantsUOperator`), when the
+matrix coefficients of `ρ` are square-integrable modulo a normal subgroup `Z`.
 
 Let `ρ` be smooth. An eigenvector `u ∈ V^K` of all the operators `U_{g ^ n}`, with eigenvalues
 `c ^ n`, has a matrix coefficient with the value `c ^ n` on `K g ^ n K`
 (`Representation.exists_forall_mem_doubleCoset_matrixCoefficient_eq`). If the image of `K` in
 `G ⧸ Z` has positive finite volume, and the volumes of the images of these double cosets are
 `q ^ n` times as large, with `q > 1`, then the square-integrability of this coefficient gives
-`|ι c|² q < 1`. Conversely, on a double coset `K₀ t K₀` of a compact subgroup `K₀`, the matrix
-coefficient of a smooth linear form and a smooth vector only takes values at `t` of finitely many
-such coefficients, which do not depend on `t`.
+`|ι c|² q < 1`.
 
 ## Main results
 
 * `Representation.norm_sq_mul_lt_one_of_memLp`: the bound `|ι c|² q < 1`.
-* `Representation.exists_finset_matrixCoefficient_eq_of_mem_doubleCoset`: the values of a
-  coefficient on `K₀ t K₀`.
 
 ## References
 
@@ -48,31 +44,6 @@ open DoubleCoset MeasureTheory Module QuotientGroup TauCeti
 namespace Representation
 
 variable {E G V : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-
-/-! ### Coefficients on double cosets of a compact subgroup -/
-
-/-- **Coefficients on a double coset of a compact subgroup.** For a compact subgroup `K₀`, a smooth
-linear form `l` and a smooth vector `v` there are finite sets `L` of smooth linear forms and `W` of
-smooth vectors such that, for all `t` and all `x ∈ K₀ t K₀`, the value `l (ρ(x) v)` is equal to
-`l' (ρ(t) v')` for some `l' ∈ L` and `v' ∈ W`. -/
-theorem exists_finset_matrixCoefficient_eq_of_mem_doubleCoset [CommRing E] [AddCommGroup V]
-    [Module E V] {ρ : Representation E G V} {K₀ : Subgroup G} (hK₀ : IsCompact (K₀ : Set G))
-    {l : Dual E V} (hl : l ∈ ρ.dual.smoothVectors) {v : V} (hv : v ∈ ρ.smoothVectors) :
-    ∃ (L : Finset (Dual E V)) (W : Finset V), (∀ l' ∈ L, l' ∈ ρ.dual.smoothVectors) ∧
-      (∀ v' ∈ W, v' ∈ ρ.smoothVectors) ∧ ∀ t, ∀ x ∈ doubleCoset t (K₀ : Set G) K₀,
-        ∃ l' ∈ L, ∃ v' ∈ W, ρ.matrixCoefficient l v x = ρ.matrixCoefficient l' v' t := by
-  have hL := finite_image_apply_of_mem_smoothVectors hK₀ hl
-  have hW := finite_image_apply_of_mem_smoothVectors hK₀ hv
-  refine ⟨hL.toFinset, hW.toFinset, fun l' hl' ↦ ?_, fun v' hv' ↦ ?_, fun t x hx ↦ ?_⟩
-  · obtain ⟨g, -, rfl⟩ := hL.mem_toFinset.1 hl'
-    exact apply_mem_smoothVectors hl g
-  · obtain ⟨g, -, rfl⟩ := hW.mem_toFinset.1 hv'
-    exact apply_mem_smoothVectors hv g
-  · obtain ⟨k, hk, k', hk', rfl⟩ := mem_doubleCoset.1 hx
-    exact ⟨_, hL.mem_toFinset.2 ⟨k⁻¹, inv_mem hk, rfl⟩, _, hW.mem_toFinset.2 ⟨k', hk', rfl⟩,
-      by simp [matrixCoefficient_apply, dual_apply, Module.Dual.transpose_apply]⟩
-
-/-! ### Eigenvectors and square-integrability -/
 
 variable [Field E] [AddCommGroup V] [Module E V] {ρ : Representation E G V} [IsSmooth ρ]
   {ι : E →+* ℂ} {Z : Subgroup G} [Z.Normal] [MeasurableSpace G] [OpensMeasurableSpace (G ⧸ Z)]

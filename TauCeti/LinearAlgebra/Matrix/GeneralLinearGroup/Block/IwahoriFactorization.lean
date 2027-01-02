@@ -7,8 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Iwahori factorizations of the principal congruence subgroups of `GL_n`
@@ -31,8 +29,6 @@ discretely valued field are in
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
 * `TauCeti.leviBlockScalar_mem_positiveSubmonoid`: positive elements;
   `TauCeti.blockCocharacter_mem_positiveSubmonoid` is the case of the cocharacters.
-* `TauCeti.relIndex_conjAct_diagGL_smul_sup_center`: the index of `K_J ∩ c K_J c⁻¹` in `K_J`, for a
-  diagonal matrix `c`, is the same modulo the centre.
 
 ## References
 
@@ -43,7 +39,6 @@ discretely valued field are in
 public section
 
 open Matrix OrderDual
-open scoped Pointwise
 
 namespace TauCeti
 
@@ -132,48 +127,5 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     obtain ⟨h₁, h₂, h₃⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq hu.2 d.property hn.2
       hu'.2 d'.property hn'.2 h
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
-
-/-- **Conjugates of a principal congruence subgroup modulo the centre.** Let `J` lie in the Jacobson
-radical of `O`. For a diagonal matrix `c` over `L` and the principal congruence subgroup `K` of
-level `J`, the index of `K ∩ c K c⁻¹` in `K` does not change when `c K c⁻¹` is enlarged by the
-centre of `GL_m(L)`. -/
-theorem relIndex_conjAct_diagGL_smul_sup_center (hJ : J ≤ Ring.jacobson O) (c : I → Lˣ) :
-    (ConjAct.toConjAct (GeneralLinearGroup.diagonal c) •
-        (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-          (GeneralLinearGroup.map (algebraMap O L)) ⊔ Subgroup.center (GL I L)).relIndex
-        ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-          (GeneralLinearGroup.map (algebraMap O L))) =
-      (ConjAct.toConjAct (GeneralLinearGroup.diagonal c) •
-        (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-          (GeneralLinearGroup.map (algebraMap O L))).relIndex
-        ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-          (GeneralLinearGroup.map (algebraMap O L))) := by
-  refine Subgroup.relIndex_conjAct_smul_sup_center ?_
-  rintro _ ⟨k, hk, rfl⟩ z hz ⟨x, hx, hxz⟩
-  cases isEmpty_or_nonempty I with
-  | inl _ => exact Subsingleton.elim 1 z ▸ one_mem _
-  | inr _ =>
-    have i := Classical.arbitrary I
-    rw [GeneralLinearGroup.center_eq_range_scalar] at hz
-    obtain ⟨t, rfl⟩ := hz
-    have hku := GeneralLinearGroup.isUnit_apply_self_of_mem_ker_map_quotientMk hJ hk i
-    have hxu := GeneralLinearGroup.isUnit_apply_self_of_mem_ker_map_quotientMk hJ hx i
-    -- The entries at `(i, i)` show that `t` is the image of the unit `(k i i)⁻¹ * x i i`.
-    have h := congrArg (fun g : GL I L ↦ (g : Matrix I I L) i i) hxz
-    simp only [Units.val_mul _ (GeneralLinearGroup.scalar I t : GL I L),
-      GeneralLinearGroup.coe_scalar, scalar_apply, Matrix.mul_diagonal,
-      diagGL_mul_mul_inv_apply_self, GeneralLinearGroup.map_apply] at h
-    refine ⟨GeneralLinearGroup.scalar I (hku.unit⁻¹ * hxu.unit),
-      (GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff I J _).2 ?_, ?_⟩
-    · have h1 : ((hku.unit⁻¹ * hxu.unit : Oˣ) : O) - 1 =
-          (hku.unit⁻¹ : Oˣ) * ((x i i - 1) - (k i i - 1)) := by
-        rw [sub_sub_sub_cancel_right, mul_sub, IsUnit.val_inv_mul, Units.val_mul, hxu.unit_spec]
-      rw [h1]
-      exact J.mul_mem_left _ (J.sub_mem
-        (by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 hx i i)
-        (by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 hk i i))
-    · rw [GeneralLinearGroup.map_scalar, map_mul, map_inv]
-      refine congrArg _ (inv_mul_eq_of_eq_mul (Units.ext ?_))
-      simpa using h
 
 end TauCeti

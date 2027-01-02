@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongru
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # Double cosets of principal congruence subgroups and the modulus character
@@ -24,7 +25,7 @@ maps `K ∩ N` into itself, and conjugation by `t⁻¹` maps the intersection of
 unipotent radical into itself. If `r ≠ 0`, then `K` has an Iwahori factorization, and the number
 `[K : K ∩ t K t⁻¹]` of left cosets of `K` in `K t K` is therefore the inverse of the modulus
 `δ_P(a)`. The same number counts the cosets modulo the centre of `GL m F`
-(`TauCeti.relIndex_conjAct_diagGL_smul_sup_center`), so that
+(`Matrix.GeneralLinearGroup.relIndex_conjAct_diagGL_smul_sup_center`), so that
 `δ_P(a) vol(K t K) = vol(K)` for a left-invariant measure on the quotient by the centre.
 
 ## Main results
@@ -70,10 +71,6 @@ theorem leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone {a : α �
     exact mul_inv_le_one_of_le₀ (mem_blockNegativeCone_iff.1 ha i j hij) zero_le
   exact ⟨⟨_, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩
 
-omit [Fintype m] [DecidableEq m] [LinearOrder α] in
-private theorem pow_le_jacobson {r : ℕ} (hr : r ≠ 0) : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
-  (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
-
 /-- **The index of a conjugate of a principal congruence subgroup.** For a family `a` in the
 negative cone with block-scalar matrix `t`, and a principal congruence subgroup `K` of positive
 level, `δ_P(a) [K : K ∩ t K t⁻¹] = 1`. -/
@@ -86,8 +83,7 @@ theorem blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ} (ha : a ∈ bloc
         ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
           (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) = 1 := by
   have hpos := leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone ha r
-  have hf := hasIwahoriFactorization_map_ker_map_quotientMk (L := F) (b := b) (J := 𝓂[F] ^ r)
-    (pow_le_jacobson hr)
+  have hf := hasIwahoriFactorization_map_ker_map_quotientMk_pow (F := F) b hr
   have hKo := isOpen_map_ker_map_quotientMk (I := m) (F := F) r
   have hKc := isCompact_map_ker_map_quotientMk (I := m) (F := F) r
   -- The remaining argument only uses these four properties of the congruence subgroup.
@@ -108,6 +104,19 @@ theorem blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ} (ha : a ∈ bloc
   rw [← conjModulus_blockScalar, ← ht, ← coe_leviBlockScalar]
   exact h
 
+/-- `TauCeti.blockScalarModulus_mul_relIndex_eq_one` as an equation in `ℝ≥0∞`. -/
+private theorem coe_blockScalarModulus_mul_relIndex_eq_one {a : α → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) {r : ℕ} (hr : r ≠ 0) :
+    ((blockScalarModulus F b a : ℝ≥0) : ℝ≥0∞) *
+      (ConjAct.toConjAct (blockScalar b a : GL m F) •
+        (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+          (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
+        ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+          (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) = 1 := by
+  simpa only [NNRat.cast_mul, NNRat.cast_natCast, NNRat.cast_one, ENNReal.coe_mul,
+    ENNReal.coe_natCast, ENNReal.coe_one] using congrArg (fun q : ℚ≥0 ↦ ((q : ℝ≥0) : ℝ≥0∞))
+      (blockScalarModulus_mul_relIndex_eq_one ha hr)
+
 /-- **The volume of a double coset modulo the centre.** For a family `a` in the negative cone with
 block-scalar matrix `t`, a principal congruence subgroup `K` of positive level and a left-invariant
 measure on the quotient of `GL m F` by its centre, `δ_P(a) vol(K t K) = vol(K)`. -/
@@ -124,13 +133,11 @@ theorem _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_dou
       μ (QuotientGroup.mk '' (((GeneralLinearGroup.map (n := m)
         (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
           Subgroup (GL m F)) : Set (GL m F))) := by
-  have h := congrArg (fun q : ℚ≥0 ↦ ((q : ℝ≥0) : ℝ≥0∞))
-    (blockScalarModulus_mul_relIndex_eq_one ha hr)
-  simp only [NNRat.cast_mul, NNRat.cast_natCast, NNRat.cast_one, ENNReal.coe_mul,
-    ENNReal.coe_natCast, ENNReal.coe_one] at h
   rw [QuotientGroup.measure_image_mk_doubleCoset (isCompact_map_ker_map_quotientMk r)
     (isOpen_map_ker_map_quotientMk r), ← mul_assoc, coe_blockScalar,
-    relIndex_conjAct_diagGL_smul_sup_center (pow_le_jacobson hr), ← coe_blockScalar, h, one_mul]
+    GeneralLinearGroup.relIndex_conjAct_diagGL_smul_sup_center
+      (IsLocalRing.maximalIdeal_pow_le_jacobson hr), ← coe_blockScalar,
+    coe_blockScalarModulus_mul_relIndex_eq_one ha hr, one_mul]
 
 /-- **The volume of a double coset of `GL m 𝒪[F]` modulo the centre.** For a family `a` in the
 negative cone with block-scalar matrix `t`, `K₀ = GL m 𝒪[F]`, a principal congruence subgroup `K` of
@@ -148,10 +155,6 @@ theorem
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex (HeckeRing.GLn.integralGL 𝒪[F] F m) *
         μ (QuotientGroup.mk '' (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))) := by
   have hK₀ := HeckeRing.GLn.isCompact_integralGL_integer F m
-  have h := congrArg (fun q : ℚ≥0 ↦ ((q : ℝ≥0) : ℝ≥0∞))
-    (blockScalarModulus_mul_relIndex_eq_one ha hr)
-  simp only [NNRat.cast_mul, NNRat.cast_natCast, NNRat.cast_one, ENNReal.coe_mul,
-    ENNReal.coe_natCast, ENNReal.coe_one] at h
   have hle := Subgroup.relIndex_conjAct_smul_sup_le (Z := Subgroup.center (GL m F))
     (isOpen_map_ker_map_quotientMk (I := m) (F := F) r) (Subgroup.map_le_range _ _) hK₀
     (blockScalar b a : GL m F)
@@ -159,6 +162,6 @@ theorem
     (HeckeRing.GLn.isOpen_integralGL_integer F m), ← mul_assoc]
   refine mul_le_mul_left ?_ _
   refine (mul_le_mul_right (Nat.cast_le.2 hle) _).trans_eq ?_
-  rw [Nat.cast_mul, ← mul_assoc, h, one_mul]
+  rw [Nat.cast_mul, ← mul_assoc, coe_blockScalarModulus_mul_relIndex_eq_one ha hr, one_mul]
 
 end TauCeti
