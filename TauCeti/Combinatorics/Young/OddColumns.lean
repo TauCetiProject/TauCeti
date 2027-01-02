@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.Combinatorics.Young.Interlacing
 import Mathlib.Algebra.BigOperators.Ring.Nat
 
@@ -27,6 +28,8 @@ with even columns, and it comes from the term `h_r` with `r = c(μ)`.
 
 * `YoungDiagram.oddColumnCount_eq_zero_iff`: there is no column of odd length exactly when all
   columns have even length.
+* `YoungDiagram.IsAddable.oddColumnCount_addCell`: adding a cell in row `i` changes `c(μ)` by
+  `(-1) ^ i`.
 * `YoungDiagram.even_card_add_oddColumnCount`: `|μ| + c(μ)` is even.
 * `YoungDiagram.InterlacedBy.card_eq_card_add_oddColumnCount`: if `μ / ν` is a horizontal strip and
   the columns of `ν` have even length, then `μ / ν` has `c(μ)` cells.
@@ -70,6 +73,37 @@ theorem oddColumnCount_eq_zero_iff : μ.oddColumnCount = 0 ↔ ∀ j, Even (μ.c
   · exact h hj
   · -- Beyond the first row the columns are empty.
     simp [colLen_eq_zero_iff.mpr (not_lt.mp hj)]
+
+/-- The columns of odd length may be counted among the first `m` columns, for any `m` at least the
+length of the first row. -/
+theorem oddColumnCount_eq_card_filter_range {m : ℕ} (hm : μ.rowLen 0 ≤ m) :
+    μ.oddColumnCount = #{j ∈ range m | Odd (μ.colLen j)} := by
+  rw [oddColumnCount_def]
+  congr 1
+  ext j
+  simp only [mem_filter, mem_range]
+  refine ⟨fun h ↦ ⟨h.1.trans_le hm, h.2⟩, fun h ↦ ⟨?_, h.2⟩⟩
+  by_contra hj
+  -- Beyond the first row the columns are empty, so not odd.
+  simp [colLen_eq_zero_iff.mpr (not_lt.mp hj)] at h
+
+/-- **Adding a cell changes the parity of its column**: adding an addable cell in row `i` raises
+the number of columns of odd length by one if `i` is even and lowers it by one if `i` is odd. -/
+theorem IsAddable.oddColumnCount_addCell {c : ℕ × ℕ} (h : IsAddable μ c) :
+    ((μ.addCell c).oddColumnCount : ℤ) = μ.oddColumnCount + (-1) ^ c.1 := by
+  have hm : μ.rowLen 0 ≤ (μ.addCell c).rowLen 0 := rowLen_le_of_le (le_addCell μ c) 0
+  have hc : c.2 < (μ.addCell c).rowLen 0 := by
+    rw [← mem_iff_lt_rowLen]
+    exact (μ.addCell c).up_left_mem (Nat.zero_le _) le_rfl (mem_addCell_self μ c)
+  rw [(μ.addCell c).oddColumnCount_eq_card_filter_range le_rfl,
+    μ.oddColumnCount_eq_card_filter_range hm, card_filter, card_filter, ← sub_eq_iff_eq_add',
+    Nat.cast_sum, Nat.cast_sum, ← sum_sub_distrib,
+    sum_eq_single_of_mem c.2 (mem_range.mpr hc) fun j _ hj ↦ by
+      rw [h.colLen_addCell, ite_eq_right (Ne.symm hj), sub_self]]
+  rw [h.colLen_addCell, ite_eq_left rfl, ← h.fst_eq_colLen]
+  rcases Nat.even_or_odd c.1 with he | ho
+  · simp [he.neg_one_pow, he]
+  · simp [ho.neg_one_pow, ho, Nat.odd_add_one]
 
 /-- The number of cells and the number of columns of odd length have the same parity. -/
 theorem even_card_add_oddColumnCount (μ : YoungDiagram) : Even (μ.card + μ.oddColumnCount) := by
