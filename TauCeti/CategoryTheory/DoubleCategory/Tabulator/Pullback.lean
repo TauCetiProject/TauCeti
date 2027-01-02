@@ -19,9 +19,10 @@ in an equipment, `f_! ⊙ g^*` is one. Cells from a loose identity `looseId h` t
 frames `(u, v)` correspond to cells `Cell (looseId h) (looseId d) (u ≫ f) (v ≫ g)`, which are the
 2-cells `v ≫ g ⟶ u ≫ f` of the tight 2-category `TauCeti.TightBicat D`. Composing with the
 universal property of a tabulator `T` of `R.loose`, the tight arrows `k : h ⟶ T.pt` with
-`k ≫ T.left = u` and `k ≫ T.right = v` correspond to such 2-cells
-(`TauCeti.Restriction.tabulatorLiftEquiv`): `T` has the one-dimensional universal property of a
-comma object of the cospan `(f, g)` in the tight 2-category.
+`k ≫ T.left = u` and `k ≫ T.right = v` correspond to such 2-cells, naturally in `h`
+(`TauCeti.Restriction.tabulatorLiftEquiv`, `TauCeti.Restriction.tabulatorLiftEquiv_comp`): `T` has
+the one-dimensional universal property of a comma object of the cospan `(f, g)` in the tight
+2-category. The bijection holds for a restriction of any loose arrow `n` in place of `looseId d`.
 
 When `D` is unit-pure, there is exactly one cell between loose identities with frames `(x, y)`
 when `x = y` and none otherwise. Cells from `looseId h` to `R.loose` with frames `(u, v)` then form
@@ -38,9 +39,11 @@ in the double category of profunctors, for instance, they are comma categories.
 
 ## Main declarations
 
-* `TauCeti.Restriction.tabulatorLiftEquiv`: a tabulator of a restriction of a loose identity along
-  `(f, g)` has the one-dimensional universal property of a comma object of `(f, g)` in the tight
-  2-category.
+* `TauCeti.Restriction.tabulatorLiftEquiv`: tight arrows into a tabulator of a restriction of `n`
+  along `(f, g)` correspond to cells from loose identities to `n`. For `n` a loose identity this is
+  the one-dimensional universal property of a comma object of `(f, g)` in the tight 2-category.
+* `TauCeti.Restriction.tabulatorLiftEquiv_comp`,
+  `TauCeti.Restriction.tabulatorLiftEquiv_symm_comp`: this correspondence is natural in the domain.
 * `TauCeti.Restriction.isPullback_tabulator`: in a unit-pure pseudo double category the legs of a
   tabulator of such a restriction form a pullback square.
 * `TauCeti.Restriction.tabulatorOfIsPullback`: conversely, a pullback square of `f` and `g` is the
@@ -72,38 +75,70 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 namespace Restriction
 
-variable {b c d : D} {f : b ⟶ d} {g : c ⟶ d} (R : Restriction f (looseId d) g)
+/-! ### Tight arrows into a tabulator of a restriction -/
 
-/-! ### The comma object property -/
+section TabulatorLift
 
-/-- For a restriction `R` of the loose identity on `d` along `(f, g)` and a tabulator `T` of
-`R.loose`, the tight arrows `k : h ⟶ T.pt` with `k ≫ T.left = u` and `k ≫ T.right = v` correspond
-to the cells `Cell (looseId h) (looseId d) (u ≫ f) (v ≫ g)`, that is, to the 2-cells
-`v ≫ g ⟶ u ≫ f` of the tight 2-category. This is the one-dimensional universal property of a
-comma object of the cospan `(f, g)` in the tight 2-category. -/
-def tabulatorLiftEquiv (T : Tabulator R.loose) {h : D} (u : h ⟶ b) (v : h ⟶ c) :
+variable {b c d e : D} {f : b ⟶ d} {g : c ⟶ e} {n : Loose d e} (R : Restriction f n g)
+  (T : Tabulator R.loose)
+
+/-- For a restriction `R` of a loose arrow `n` along `(f, g)` and a tabulator `T` of `R.loose`, the
+tight arrows `k : h ⟶ T.pt` with `k ≫ T.left = u` and `k ≫ T.right = v` correspond to the cells
+`Cell (looseId h) n (u ≫ f) (v ≫ g)`, naturally in `h`
+(`TauCeti.Restriction.tabulatorLiftEquiv_comp`).
+
+For `n = looseId d` these cells are the 2-cells `v ≫ g ⟶ u ≫ f` of the tight 2-category, and this
+is the one-dimensional universal property of a comma object of the cospan `(f, g)` there. -/
+def tabulatorLiftEquiv {h : D} (u : h ⟶ b) (v : h ⟶ c) :
     {k : h ⟶ T.pt // k ≫ T.left = u ∧ k ≫ T.right = v} ≃
-      Cell (looseId h) (looseId d) (u ≫ f) (v ≫ g) where
+      Cell (looseId h) n (u ≫ f) (v ≫ g) where
   toFun k := vcomp (vcomp (unitCell k.val) T.cell k.property.1 k.property.2) R.cell rfl rfl
   invFun σ := ⟨T.lift (R.lift σ rfl rfl), T.lift_left _, T.lift_right _⟩
   left_inv k := Subtype.ext (by simp)
   right_inv σ := by simp
 
 @[simp]
-theorem tabulatorLiftEquiv_apply (T : Tabulator R.loose) {h : D} {u : h ⟶ b} {v : h ⟶ c}
+theorem tabulatorLiftEquiv_apply {h : D} {u : h ⟶ b} {v : h ⟶ c}
     (k : {k : h ⟶ T.pt // k ≫ T.left = u ∧ k ≫ T.right = v}) :
     R.tabulatorLiftEquiv T u v k =
       vcomp (vcomp (unitCell k.val) T.cell k.property.1 k.property.2) R.cell rfl rfl := (rfl)
 
 @[simp]
-theorem tabulatorLiftEquiv_symm_apply_coe (T : Tabulator R.loose) {h : D} {u : h ⟶ b}
-    {v : h ⟶ c} (σ : Cell (looseId h) (looseId d) (u ≫ f) (v ≫ g)) :
+theorem tabulatorLiftEquiv_symm_apply_coe {h : D} {u : h ⟶ b} {v : h ⟶ c}
+    (σ : Cell (looseId h) n (u ≫ f) (v ≫ g)) :
     ((R.tabulatorLiftEquiv T u v).symm σ : h ⟶ T.pt) = T.lift (R.lift σ rfl rfl) := (rfl)
+
+/-- The inverse of `TauCeti.Restriction.tabulatorLiftEquiv` is natural in the domain: precomposing
+a cell with the unit cell of `k` precomposes the corresponding tight arrow with `k`. -/
+theorem tabulatorLiftEquiv_symm_comp {h' h : D} (k : h' ⟶ h) {u : h ⟶ b} {v : h ⟶ c}
+    (σ : Cell (looseId h) n (u ≫ f) (v ≫ g)) :
+    ((R.tabulatorLiftEquiv T (k ≫ u) (k ≫ v)).symm
+        (vcomp (unitCell k) σ (Category.assoc k u f).symm (Category.assoc k v g).symm) :
+          h' ⟶ T.pt) =
+      k ≫ ((R.tabulatorLiftEquiv T u v).symm σ : h ⟶ T.pt) := by
+  rw [tabulatorLiftEquiv_symm_apply_coe, tabulatorLiftEquiv_symm_apply_coe,
+    ← T.lift_unitCell_vcomp k _ rfl rfl,
+    R.vcomp_lift (unitCell k) σ rfl rfl rfl rfl (Category.assoc k u f).symm
+      (Category.assoc k v g).symm rfl rfl]
+
+/-- The bijection `TauCeti.Restriction.tabulatorLiftEquiv` is natural in the domain: precomposing a
+tight arrow into the apex with `k` precomposes the corresponding cell with the unit cell of `k`. -/
+theorem tabulatorLiftEquiv_comp {h' h : D} (k : h' ⟶ h) {u : h ⟶ b} {v : h ⟶ c}
+    (x : {x : h ⟶ T.pt // x ≫ T.left = u ∧ x ≫ T.right = v}) :
+    R.tabulatorLiftEquiv T (k ≫ u) (k ≫ v)
+        ⟨k ≫ x.val, by rw [Category.assoc, x.property.1], by rw [Category.assoc, x.property.2]⟩ =
+      vcomp (unitCell k) (R.tabulatorLiftEquiv T u v x) (Category.assoc k u f).symm
+        (Category.assoc k v g).symm := by
+  rw [← Equiv.eq_symm_apply]
+  exact Subtype.ext (by rw [tabulatorLiftEquiv_symm_comp, Equiv.symm_apply_apply])
+
+end TabulatorLift
 
 /-! ### Unit-pure pseudo double categories -/
 
 section UnitPure
 
+variable {b c d : D} {f : b ⟶ d} {g : c ⟶ d} (R : Restriction f (looseId d) g)
 variable [(PseudoDoubleCategory.unit D).Full]
 
 /-- In a unit-pure pseudo double category, for a restriction `R` of the loose identity on `d`

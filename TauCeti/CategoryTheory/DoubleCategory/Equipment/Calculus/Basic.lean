@@ -18,6 +18,9 @@ over loose composition up to canonical natural globular isomorphisms:
   `extend` on globular cells.
 * `isCartesianCell_hcomp_of_restriction` and `isOpcartesianCell_hcomp_of_extension`:
   Shulman Corollary 4.13 and its dual for opcartesian cells.
+* `Restriction.cospanCell` and `Restriction.cospan`: the restriction `f_! ⊙ g^*` of `U_c` along a
+  cospan `(f, g)`, for any companion of `f` and conjoint of `g`; for `f = g` it is the kernel
+  `f_! ⊙ f^*` of `f`.
 * `IsEquipment.restrictLooseCompIso` and `IsEquipment.extendLooseCompIso`: canonical natural
   globular isomorphisms
   `restrict f (m ⊙ n) g ≅ restrict f m (𝟙 e) ⊙ restrict (𝟙 e) n g` and
@@ -38,6 +41,11 @@ and conjoints, with no equipment assumption:
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)),
   Corollary 4.13.
+* K. Hoshino and H. Nasu, *Double categories of relations relative to factorisation systems*,
+  Applied Categorical Structures **33** (2025), no. 2
+  ([arXiv:2310.19428v3](https://arxiv.org/abs/2310.19428v3)), Definition 3.1.3 (arXiv numbering).
+* M. Lambert, *Double categories of relations*, Theory and Applications of Categories **38** (2022),
+  no. 33, 1249–1283 ([arXiv:2107.07621v2](https://arxiv.org/abs/2107.07621v2)), Definition 2.4.
 -/
 
 public section
@@ -184,6 +192,44 @@ theorem isCartesianCell_hcomp_of_restriction {a b c d e : D} {f : a ⟶ c} {g : 
     exact Restriction.isCartesianCell (Restriction.ofCompanionConjoint F (m ⊙ n) G)
   exact (IsCartesianCell.iso_vcomp_iff α (hcomp R₁'.cell R₂'.cell) (hf := Category.id_comp f)
     (hg := Category.id_comp g)).mp hcart
+
+/-- The cell `f_! ⊙ g^* ⇒ U_c` over `(f, g)` built from a companion `F` of `f : a ⟶ c` and a
+conjoint `G` of `g : b ⟶ c`: the loose composite of the counits followed by the unitor of `U_c`.
+For `f = g` it is the kernel cell `f_! ⊙ f^* ⇒ U_c` of `f`. -/
+def Restriction.cospanCell {a b c : D} {f : a ⟶ c} {g : b ⟶ c} (F : Companion f)
+    (G : Conjoint g) : Cell (F.loose ⊙ G.loose) (looseId c) f g :=
+  vcomp (hcomp F.counit G.counit) (rightUnitor (looseId c)) (Category.comp_id f)
+    (Category.comp_id g)
+
+/-- Defining formula for `Restriction.cospanCell`. -/
+theorem Restriction.cospanCell_def {a b c : D} {f : a ⟶ c} {g : b ⟶ c} (F : Companion f)
+    (G : Conjoint g) :
+    Restriction.cospanCell F G =
+      vcomp (hcomp F.counit G.counit) (rightUnitor (looseId c)) (Category.comp_id f)
+        (Category.comp_id g) := (rfl)
+
+instance Restriction.isCartesianCell_cospanCell {a b c : D} {f : a ⟶ c} {g : b ⟶ c}
+    (F : Companion f) (G : Conjoint g) : IsCartesianCell (Restriction.cospanCell F G) :=
+  have : IsCartesianCell (hcomp F.counit G.counit) :=
+    isCartesianCell_hcomp_of_restriction F G (Restriction.ofCompanion F) (Restriction.ofConjoint G)
+  isCartesianCell_vcomp_of_eq _ _ _ _
+
+/-- Choice-free restriction packaging `f_! ⊙ g^*` as the restriction of `U_c` along `(f, g)` via a
+companion `F` of `f` and a conjoint `G` of `g`; for `f = g` it is the kernel of `f` (Hoshino–Nasu,
+Definition 3.1.3; Lambert, Definition 2.4). Exposed so `loose` and `cell` types reduce
+definitionally. -/
+@[expose]
+noncomputable def Restriction.cospan {a b c : D} {f : a ⟶ c} {g : b ⟶ c} (F : Companion f)
+    (G : Conjoint g) : Restriction f (looseId c) g :=
+  Restriction.ofIsCartesianCell (Restriction.cospanCell F G)
+
+@[simp]
+theorem Restriction.cospan_loose {a b c : D} {f : a ⟶ c} {g : b ⟶ c} (F : Companion f)
+    (G : Conjoint g) : (Restriction.cospan F G).loose = F.loose ⊙ G.loose := (rfl)
+
+@[simp]
+theorem Restriction.cospan_cell {a b c : D} {f : a ⟶ c} {g : b ⟶ c} (F : Companion f)
+    (G : Conjoint g) : (Restriction.cospan F G).cell = Restriction.cospanCell F G := (rfl)
 
 /-- Dual of Shulman Corollary 4.13: the horizontal composite of opcartesian cells
 `E₁ : Extension f m (𝟙 e)` and `E₂ : Extension (𝟙 e) n g` is opcartesian whenever `f` has a
