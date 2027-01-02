@@ -106,14 +106,6 @@ private theorem contDiffOn_spatialFDeriv (i j : {Θ // IsPathTube J x y Θ}) :
   (i.property.contDiffOn_pathTubeTransition j.property).spatialFDeriv_of_isOpen
     (i.val.trans j.val.symm).open_source (by simp)
 
-private theorem forall_mk_mem {i j : {Θ // IsPathTube J x y Θ}} {β : SobolevPathSpace J hp x y}
-    (hi : β ∈ (i.property.sobolevChart hp).source) (hj : β ∈ (j.property.sobolevChart hp).source) :
-    i.property.sobolevChart hp β ∈
-      {ξ : SobolevPath p E | ∀ s, (s, toZeroAtInfty hp ξ s) ∈ (i.val.trans j.val.symm).source} := by
-  rw [← i.property.sobolevChart_symm_trans_source j.property, PartialEquiv.trans_source]
-  exact ⟨(i.property.sobolevChart hp).map_source hi, by
-    rwa [mem_preimage, (i.property.sobolevChart hp).left_inv hi]⟩
-
 /-- The change of coordinates between two tubes on `Lᵖ` vector fields is a smooth function of the
 path, for the operator norm. -/
 private theorem contMDiffOn_lpCoordChange (i j : {Θ // IsPathTube J x y Θ}) :
@@ -125,7 +117,8 @@ private theorem contMDiffOn_lpCoordChange (i j : {Θ // IsPathTube J x y Θ}) :
     (i.val.trans j.val.symm).open_source (n := ⊤) (contDiffOn_spatialFDeriv i j)
   have h := hc.contMDiffOn.comp ((i.property.contMDiffOn_sobolevChart (hp := hp)).mono
     (inter_subset_left (t := (j.property.sobolevChart hp).source)))
-    fun _ hβ ↦ forall_mk_mem hβ.1 hβ.2
+    fun _ hβ ↦
+      i.property.mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source j.property hβ.1 hβ.2
   exact h.congr fun _ _ ↦ by rw [lpCoordChange, Function.comp_apply]
 
 private theorem lpCoordChange_ae_eq {i j : {Θ // IsPathTube J x y Θ}}
@@ -135,7 +128,8 @@ private theorem lpCoordChange_ae_eq {i j : {Θ // IsPathTube J x y Θ}}
       fun s ↦ fderiv ℝ (pathTubeTransition i.val j.val) (s, (i.val.symm (s, β s)).2) (0, η s) := by
   obtain ⟨a, b, hs⟩ := exists_isStationaryAtEnds_spatialFDeriv i j
   filter_upwards [coeFn_lineMultiplication hp hs (i.val.trans j.val.symm).open_source
-    (contDiffOn_spatialFDeriv i j).continuousOn (forall_mk_mem hi hj) η] with s h
+    (contDiffOn_spatialFDeriv i j).continuousOn
+    (i.property.mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source j.property hi hj) η] with s h
   rw [lpCoordChange, h, spatialFDeriv_apply, i.property.toZeroAtInfty_sobolevChart_apply hi]
 
 /-- If a function represents the coordinates in one tube of a vector field along a path, then its
@@ -191,6 +185,11 @@ def lpBundleCore : VectorBundleCore ℝ (SobolevPathSpace J hp x y)
 instance instIsContMDiffLpBundleCore :
     (lpBundleCore J hp x y).IsContMDiff 𝓘(ℝ, SobolevPath p E) ∞ where
   contMDiffOn_coordChange := contMDiffOn_lpCoordChange
+
+/-- The base set of a tube in the bundle is the domain of its chart. -/
+theorem lpBundleCore_baseSet (i : {Θ // IsPathTube J x y Θ}) :
+    (lpBundleCore J hp x y).baseSet i = (i.property.sobolevChart hp).source :=
+  (rfl)
 
 /-- The trivialization of a tube is defined over the domain of its chart. -/
 @[simp]

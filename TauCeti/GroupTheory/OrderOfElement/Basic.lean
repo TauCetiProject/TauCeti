@@ -60,6 +60,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   has only the trivial homomorphism to a monoid in which every element has `n`-th power `1`.
 * `MonoidHom.isOfFinOrder_of_finite_range`, and its additive counterpart: every value of a
   homomorphism from a group with finite range has finite order.
+* `MonoidHom.orderOf_apply_pos_of_finite_range`, and its additive counterpart: the order of every
+  value of a homomorphism of groups with finite range is positive.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
@@ -140,6 +142,13 @@ theorem MonoidHom.isOfFinOrder_of_finite_range {G M : Type*} [Group G] [Monoid M
     h.exists_lt_map_eq_of_forall_mem (f := fun n : ℕ ↦ f (g ^ n)) fun n ↦ Set.mem_range_self _
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn, ?_⟩
   rw [← map_pow, pow_sub g hmn.le, map_mul, ← hf, ← map_mul, mul_inv_cancel, map_one]
+
+/-- The order of every value of a homomorphism of groups with finite range is positive. -/
+@[to_additive /-- The additive order of every value of a homomorphism of additive groups with finite
+range is positive. -/]
+theorem MonoidHom.orderOf_apply_pos_of_finite_range {G H : Type*} [Group G] [Group H] (f : G →* H)
+    [Finite f.range] (g : G) : 0 < orderOf (f g) :=
+  (f.isOfFinOrder_of_finite_range (f.coe_range ▸ Set.toFinite _) g).orderOf_pos
 
 /-- Raising a homomorphism from a group into a commutative monoid to `Nat.card G` yields the
 trivial homomorphism. -/
@@ -363,6 +372,16 @@ theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Fini
   have := Fintype.ofFinite R
   rw [Nat.cast_sub Finite.one_lt_card.le, Nat.card_eq_fintype_card, Nat.cast_card_eq_zero,
     Nat.cast_one, zero_sub]
+
+/-- The cardinality minus one of a finite additive group with one is coprime to its
+characteristic. -/
+theorem natCard_sub_one_coprime_char (R : Type*) [AddGroupWithOne R] [Finite R]
+    (p : ℕ) [CharP R p] : (Nat.card R - 1).Coprime p := by
+  let := Fintype.ofFinite R
+  have hdvd : p ∣ Nat.card R := (CharP.cast_eq_zero_iff R p _).1 (by
+    rw [Nat.card_eq_fintype_card, Nat.cast_card_eq_zero])
+  have hcard : 1 ≤ Nat.card R := Nat.card_pos
+  exact ((Nat.coprime_self_sub_left hcard).2 (Nat.coprime_one_left _)).coprime_dvd_right hdvd
 
 /-- **Euler's theorem on an `n`-th root of unity**: if `x ^ n = 1` in a monoid and `q` is prime to
 `n`, then `x ^ q ^ φ(n) = x`, since `q ^ φ(n) ≡ 1 [MOD n]`. -/

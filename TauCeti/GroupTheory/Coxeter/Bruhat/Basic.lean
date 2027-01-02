@@ -90,6 +90,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   `CoxeterSystem.BruhatLE.simple_mul_simple_mul_of_isLeftDescent` and
   `CoxeterSystem.BruhatLE.bruhatLE_simple_mul`: the left-multiplication forms of the lifting
   property.
+* `CoxeterSystem.bruhatLE_simple_mul_iff`: the elements below `s * w`, if the simple reflection `s`
+  lengthens `w`.
 * `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_eq` and
   `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_lt`: if `u ≤ w` and `s`, `t`
   are simple reflections, one of `u` and `s * u * t` lies below `s * w * t` when this has the length
@@ -150,6 +152,15 @@ theorem BruhatStep.length_lt (h : cs.BruhatStep u w) : ℓ u < ℓ w := by
   obtain ⟨-, -, -, h⟩ := h
   exact h
 
+/-- Every directed reflection edge increases length by an odd number. -/
+theorem BruhatStep.odd_length_sub (h : cs.BruhatStep u v) :
+    Odd (ℓ v - ℓ u) := by
+  obtain ⟨a, ha, rfl, hl⟩ := cs.bruhatStep_iff.mp h
+  have := cs.length_mul_mod_two a u
+  have := Nat.odd_iff.mp ha.odd_length
+  rw [Nat.odd_iff]
+  omega
+
 /-- The Bruhat graph is invariant under inversion: conjugating the reflection of an edge by `u`
 turns an edge `u → w` into an edge `u⁻¹ → w⁻¹`. -/
 theorem BruhatStep.inv (h : cs.BruhatStep u w) : cs.BruhatStep u⁻¹ w⁻¹ := by
@@ -181,6 +192,29 @@ theorem bruhatStep_mul_simple (i : B) (h : ℓ w < ℓ (w * cs.simple i)) :
     cs.BruhatStep w (w * cs.simple i) := by
   refine ⟨w * cs.simple i * w⁻¹, (cs.isReflection_simple i).conj w, ?_, h⟩
   group
+
+/-- The Bruhat graph has an edge from `u` to `u * t` exactly when `t` is a reflection
+and `u * t` is longer than `u`. -/
+theorem bruhatStep_mul_right_iff {t : W} :
+    cs.BruhatStep u (u * t) ↔ cs.IsReflection t ∧ ℓ u < ℓ (u * t) := by
+  rw [bruhatStep_iff]
+  constructor
+  · rintro ⟨a, ha, he, hl⟩
+    refine ⟨?_, hl⟩
+    simpa [← he, mul_assoc] using ha.conj u⁻¹
+  · rintro ⟨ht, hl⟩
+    exact ⟨_, ht.conj u, by simp [mul_assoc], hl⟩
+
+/-- A simple label is available precisely at a right ascent. -/
+@[simp] theorem bruhatStep_mul_simple_iff {i : B} :
+    cs.BruhatStep u (u * cs.simple i) ↔ ¬cs.IsRightDescent u i := by
+  rw [cs.not_isRightDescent_iff]
+  have := cs.length_mul_simple u i
+  constructor
+  · intro h
+    have := h.length_lt
+    omega
+  · exact fun h ↦ cs.bruhatStep_mul_simple i (by omega)
 
 /-- Prepending a simple reflection is an edge of the Bruhat graph whenever it lengthens. -/
 theorem bruhatStep_simple_mul (i : B) (h : ℓ w < ℓ (cs.simple i * w)) :
@@ -722,12 +756,38 @@ theorem BruhatLE.simple_mul_simple_mul_of_isLeftDescent (h : cs.BruhatLE u w) {i
       (cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hu)
   · exact h.simple_mul_of_not_isLeftDescent i hw
 
+/-- If the simple reflection `s i` lengthens `w` on the left, then the elements below `s i * w` are
+those `u` for which `u` or `s i * u` lies below `w`. -/
+theorem bruhatLE_simple_mul_iff {i : B} (hw : ¬cs.IsLeftDescent w i) :
+    cs.BruhatLE u (cs.simple i * w) ↔ cs.BruhatLE u w ∨ cs.BruhatLE (cs.simple i * u) w := by
+  constructor
+  · intro h
+    by_cases hu : cs.IsLeftDescent u i
+    · exact .inr (by simpa using h.simple_mul_simple_mul_of_isLeftDescent hu)
+    · exact .inl (by simpa using h.bruhatLE_simple_mul hu)
+  · rintro (h | h)
+    · exact h.trans ((cs.bruhatLE_refl w).bruhatLE_simple_mul hw)
+    · simpa using h.simple_mul_of_not_isLeftDescent i hw
+
 /-- At a right descent of the lower endpoint, right multiplication of both endpoints by that
 simple reflection preserves Bruhat order. -/
 theorem BruhatLE.mul_simple_mul_simple_of_isRightDescent (h : cs.BruhatLE u w) {i : B}
     (hu : cs.IsRightDescent u i) : cs.BruhatLE (u * cs.simple i) (w * cs.simple i) := by
   simpa only [mul_inv_rev, cs.inv_simple, inv_inv] using
     (h.inv.simple_mul_simple_mul_of_isLeftDescent (cs.isLeftDescent_inv_iff.mpr hu)).inv
+
+/-- Translating both endpoints on the right by a simple reflection preserves an edge
+unless the translation exchanges its endpoints. -/
+theorem BruhatStep.mul_simple_of_ne (h : cs.BruhatStep u v) {i : B} (hne : u ≠ v * cs.simple i) :
+    cs.BruhatStep (u * cs.simple i) (v * cs.simple i) := by
+  by_cases hd : cs.IsRightDescent u i
+  · obtain ⟨a, ha, he, hl⟩ := cs.bruhatStep_iff.mp h
+    refine cs.bruhatStep_iff.mpr ⟨a, ha, by rw [he, mul_assoc], ?_⟩
+    exact (h.bruhatLE.mul_simple_mul_simple_of_isRightDescent hd).length_lt_of_ne
+      (fun e ↦ (ne_of_lt hl) (congrArg cs.length (mul_right_cancel e)))
+  by_cases hv : cs.IsRightDescent v i
+  · exact (h.eq_mul_simple_or_mul_simple i hd hv).resolve_left hne
+  · exact h.mul_simple_of_not_isRightDescent i hv
 
 /-! ### Two-sided multiplication by simple reflections -/
 

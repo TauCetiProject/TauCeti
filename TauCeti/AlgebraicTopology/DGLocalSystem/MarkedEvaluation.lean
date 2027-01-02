@@ -371,9 +371,9 @@ private theorem cubicalChainDifferential_markedHomotopySum
     (cubicalChainSumPairing_markedRight_markEnd hl x z y (S.chain x z) (S.chain z y)).symm
   have hC (z : P) := cubicalChainSumMap_markStart_source hl x z y (S.chain x z) (S.chain z y)
   have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨ind z - ind x, by ring⟩
   have hε (z : P) : (ind x - ind z - 1).negOnePow = -(ind x - ind z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨-1, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨-1, by ring⟩
   rw [map_add, map_sub, cubicalChainDifferential_cubicalChainSumMap,
     cubicalChainDifferential_cubicalChainSumMap, S.twisting,
     cubicalChainDifferential_continuationChainSum_of_eq_add S S

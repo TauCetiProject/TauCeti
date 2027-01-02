@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-public import TauCeti.RingTheory.Artinian.Finrank
+import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
+import TauCeti.RingTheory.Artinian.Finrank
 
 /-!
 # Multiplicativity of the rank of finite flat modules in towers
@@ -39,6 +40,8 @@ product of the free `A_q`-modules `A_q ⊗[A] M`
 * `PrimeSpectrum.rankAtStalk_eq_mul_of_forall_comap_eq`: the tower formula for ranks at stalks,
   for an `A`-module of constant rank on the fibre over a prime of `R`.
 * `TauCeti.Module.rankAtStalk_eq_mul_of_rankAtStalk_eq`: the case of constant rank on `Spec A`.
+* `TauCeti.Module.rankAtStalk_quotient_range_lsmul`: the rank of `P ⧸ u P` for a module `P` of
+  constant rank over an algebra `O` and `u : O`.
 
 ## References
 
@@ -117,5 +120,19 @@ theorem rankAtStalk_eq_mul_of_rankAtStalk_eq {R A M : Type*} [CommRing R] [CommR
     (h : ∀ q, rankAtStalk (R := A) M q = n) (p : PrimeSpectrum R) :
     rankAtStalk (R := R) M p = n * rankAtStalk (R := R) A p :=
   p.rankAtStalk_eq_mul_of_forall_comap_eq fun q _ ↦ h q
+
+/-- Let `O` be an `R`-algebra and `u : O` such that `O ⧸ (u)` is finite and flat over `R`. If a
+finite flat `O`-module `P` has constant rank `n`, then the rank of `P ⧸ u P` over `R` is `n` times
+the rank of `O ⧸ (u)`. -/
+theorem rankAtStalk_quotient_range_lsmul {R O : Type*} (P : Type*) [CommRing R] [CommRing O]
+    [Algebra R O] {u : O} [Module.Finite R (O ⧸ Ideal.span {u})]
+    [Module.Flat R (O ⧸ Ideal.span {u})] [AddCommGroup P] [Module R P] [Module O P]
+    [IsScalarTower R O P] [Module.Finite O P] [Module.Flat O P] {n : ℕ}
+    (h : ∀ q, rankAtStalk (R := O) P q = n) (p : PrimeSpectrum R) :
+    rankAtStalk (R := R) (P ⧸ LinearMap.range (Algebra.lsmul R R P u)) p =
+      n * rankAtStalk (R := R) (O ⧸ Ideal.span {u}) p := by
+  rw [← rankAtStalk_eq_of_equiv (quotSpanTensorEquivQuotRangeLsmul R P u)]
+  exact rankAtStalk_eq_mul_of_rankAtStalk_eq
+    (fun q ↦ by rw [rankAtStalk_baseChange, h]) p
 
 end TauCeti.Module

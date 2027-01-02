@@ -264,6 +264,10 @@ theorem cartan_injective : Function.Injective (cartan c) := FullCartan.cartan_in
 
 theorem root_ne_zero (i : ι) : root c i ≠ 0 := FullCartan.root_ne_zero i
 
+/-- The Chevalley Lie algebra is a finitely generated module if the cocharacter lattice is. -/
+instance finite [Module.Finite ℤ Y] : Module.Finite ℤ (ChevalleyLieAlgebra c) :=
+  .equiv (equivProd c).symm
+
 variable {c} in
 /-- Two `ℤ`-linear maps out of `ChevalleyLieAlgebra c` agree once they agree on all Cartan and root
 vectors. -/

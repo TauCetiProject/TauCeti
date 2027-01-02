@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
@@ -49,6 +50,8 @@ subgroup of `ψ'`, and stabilizes the sum of the weight spaces of the weights `x
 * `BialgHom.exists_ne_zero_range_exteriorPower_map_iSup_weightSpace_eq_span_singleton`: the
   determinant line of this sum is spanned by a highest weight vector, whose weight is the sum of
   these weights with their multiplicities in `M`.
+* `Module.Basis.exists_isHighestWeight_exteriorPower_prod`: in a basis of weight vectors of `M`, the
+  product of the weights `x` with `⟨x, ψ'⟩ ≥ c` is a highest weight of an exterior power of `M`.
 
 ## References
 
@@ -199,6 +202,27 @@ theorem exists_ne_zero_range_exteriorPower_map_iSup_weightSpace_eq_span_singleto
       ∏ᶠ (x) (_ : c ≤ pairing x ψ'), x ^ finrank k (weightSpace M π.toCoalgHom x) :=
     detWeight_biSup_weightSpace M π.toCoalgHom {x | c ≤ pairing x ψ'}
   rwa [hN, hσ] at key
+
+variable {M} in
+/-- **Products of weights are highest weights of exterior powers.** Let `G` be smooth and connected,
+and let `ψ'` be a cocharacter with `⟨χ, ψ'⟩ ≥ 0` for every nontrivial adjoint weight `χ` of `G` with
+`⟨χ, ψ⟩ ≥ 0`. Let `M` have a finite basis of weight vectors, of weights `wt j`. For every integer
+`c`, the product of the `wt j` with `⟨wt j, ψ'⟩ ≥ c` is a highest weight, for the cocharacter `ψ`,
+of an exterior power of `M`. -/
+theorem _root_.Module.Basis.exists_isHighestWeight_exteriorPower_prod {J : Type*} [Fintype J]
+    (b : Basis J k M)
+    (h : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ pairing χ ψ → 0 ≤ pairing χ ψ')
+    {wt : J → X} (hb : ∀ j, b j ∈ weightSpace M π.toCoalgHom (wt j)) (c : ℤ) :
+    ∃ d : ℕ, π.IsHighestWeight ψ (⋀[k]^d M) (∏ j with c ≤ pairing (wt j) ψ', wt j) := by
+  have : FiniteDimensional k M := .of_basis b
+  obtain ⟨w, hw₀, -, hw, hwU⟩ :=
+    exists_ne_zero_range_exteriorPower_map_iSup_weightSpace_eq_span_singleton M h c
+  refine ⟨_, isHighestWeight_iff.mpr ⟨w, hw₀, ?_, ?_⟩⟩
+  · have hprod := (detWeight_biSup_weightSpace M π.toCoalgHom {x | c ≤ pairing x ψ'}).symm.trans
+      (b.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod hb _)
+    simp only [Set.mem_ofPred_eq] at hprod
+    rwa [hprod] at hw
+  · rwa [CommHopfAlgCat.mkQuotient_toLinearMap] at hwU
 
 end WeightSum
 

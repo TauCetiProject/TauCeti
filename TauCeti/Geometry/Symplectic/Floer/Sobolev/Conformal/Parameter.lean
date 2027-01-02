@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
+import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -44,11 +45,18 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `memLp_floerParameterDeriv`: integrability on a measurable set `U` when the parameter derivative
   vanishes on `U` off a compact set.
+* `memLp_inv_sqrt_smul_floerParameterDeriv`: in that case, for a compact set in `U`, integrability
+  in the orthonormal frame of a conformal metric.
+* `floerConformalParameterOperator_congr_data_of_eventuallyEq`: the operator along `u` only depends
+  on the almost complex structures along the graph of `u` and the Hamiltonians near it.
 * `coprod_floerParameterOperator_const`, `injective_coprod_floerParameterOperator_const` and
   `range_coprod_floerParameterOperator_const`: for a constant family of data the extended operator
   `(ξ, μ) ↦ D ξ + S μ` is `D` applied to `ξ`.
 * `exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le`: the linearized
   equation for the difference of solutions at nearby parameters.
+* `forall_pos_eventually_norm_floerLinearization_add_floerParameterDeriv_le`: the linearized
+  equation on all of `U` for a convergent sequence of solutions, when the data depend on the
+  parameter over a compact set only and the error off it is quadratic.
 
 ## References
 
@@ -172,6 +180,19 @@ theorem coeFn_floerConformalParameterOperator (ω : SymplecticForm V) {U : Set (
       fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ :=
   coeFn_applyToLpL h μ
 
+/-- The parameter derivative along `u`, as an operator to `Lᵖ` of a conformal metric, only depends,
+for parameters near `q`, on the almost complex structures along the graph of `u` and on the
+Hamiltonians near it. -/
+theorem floerConformalParameterOperator_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    {J J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {q : P}
+    (h : ∀ z ∈ U, ∀ᶠ q' in 𝓝 q, J' q' z (u z) = J q' z (u z) ∧
+      Ks' q' z =ᶠ[𝓝 (u z)] Ks q' z ∧ Kt' q' z =ᶠ[𝓝 (u z)] Kt q' z) :
+    ω.floerConformalParameterOperator U ρ p J' Ks' Kt' u q =
+      ω.floerConformalParameterOperator U ρ p J Ks Kt u q :=
+  applyToLpL_congr_ae ((ae_areaMeasure_mem hU).mono fun z hz ↦ by
+    simp only [ω.floerParameterDeriv_congr_data_of_eventuallyEq u (h z hz)])
+
 /-- The parameter derivative of a constant family of data vanishes, as an operator to `Lᵖ` of a
 conformal metric. -/
 @[simp]
@@ -272,6 +293,26 @@ theorem memLp_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ
   by_cases hzL : z ∈ L
   · exact indicator_of_mem hzL _
   · rw [indicator_of_notMem hzL, hvan z hz hzL]
+
+/-- The parameter derivative along a map `u`, in the orthonormal frame of the metric of a weight `ρ`
+on `U`, is in `Lʳ` of the area measure for every `r`, if on `U` it vanishes off a compact set
+`L ⊆ U` near which `u` is `C¹` and over which the data are `C¹` (with `C²` Hamiltonians) in all
+variables. -/
+theorem memLp_inv_sqrt_smul_floerParameterDeriv (ω : SymplecticForm V) {U L : Set (ℝ × ℝ)}
+    {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ) (hL : IsCompact L) (hLU : L ⊆ U)
+    (hJ : ∀ z ∈ L, ContDiffAt ℝ 1 (uncurry (uncurry J)) ((p, z), u z))
+    (hKs : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Ks)) ((p, z), u z))
+    (hKt : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Kt)) ((p, z), u z))
+    (hu : ∀ z ∈ L, ContDiffAt ℝ 1 u z)
+    (hvan : ∀ z ∈ U, z ∉ L → ω.floerParameterDeriv J Ks Kt u p z = 0) (r : ℝ≥0∞) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u p z) r (areaMeasure U ρ) := by
+  have hS := MemLp.mono_ac_top (ω.memLp_floerParameterDeriv hρ.isOpen.measurableSet hL hJ hKs hKt hu
+    hvan ∞) (areaMeasure_absolutelyContinuous (ρ := ρ))
+  refine ((memLp_indicator_inv_sqrt hρ hL hLU r).smul (r := r) hS).ae_eq ?_
+  filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hzU
+  by_cases hzL : z ∈ L
+  · rw [Pi.smul_apply', indicator_of_mem hzL]
+  · rw [Pi.smul_apply', hvan z hzU hzL, smul_zero, smul_zero]
 
 /-- **The linearization in the parameter and the map.** The derivative of the pointwise expression
 at the jet of `u`, in the direction of `μ` and of the jet of `ξ`, is `D_u ξ` plus the parameter
@@ -389,5 +430,66 @@ theorem exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le
   refine h'.trans ((mul_le_mul_of_nonneg_left hjet (by positivity)).trans_eq ?_)
   have : (1 + (√a)⁻¹) ≠ 0 := by positivity
   field_simp
+
+/-- **The linearized equation of a family, globally on `U`.** Let the data be `C¹` (with `C²`
+Hamiltonians) jointly in the parameter, the domain point and the target point along the graph of `u`
+over a compact set `L ⊆ U` at the parameter `p`, and let the parameter derivative along `u` vanish
+on `U` off `L`. Let the `C¹` map `u` solve the Floer equation at `p` on `L`, and let `w_k` solve it
+on `L` at parameters `q_k → p`, with `w_k → u` uniformly on `U` and `dw_k → du` uniformly on `L`.
+Suppose that off `L` the linearized operator satisfies a quadratic estimate
+`‖D_u ξ_k(z)‖ ≤ A ‖ξ_k(z)‖ ‖(√ρ ξ_k, ∂s ξ_k, ∂t ξ_k)(z)‖` where `‖ξ_k(z)‖ ≤ δ`, for `ξ_k = w_k - u`.
+
+Then for every `ε > 0` the pairs `(ξ_k, q_k - p)` eventually solve the linearized equation on `U` up
+to an error of `ε` times the norm of the jet of `ξ_k`, plus `ε ‖q_k - p‖` on `L`. This is the
+hypothesis on the error in
+`TauCeti.SymplecticForm.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod`.
+-/
+theorem forall_pos_eventually_norm_floerLinearization_add_floerParameterDeriv_le
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
+    {L : Set (ℝ × ℝ)} (hL : IsCompact L) (hLU : L ⊆ U)
+    (hJ : ∀ z ∈ L, ContDiffAt ℝ 1 (uncurry (uncurry J)) ((p, z), u z))
+    (hKs : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Ks)) ((p, z), u z))
+    (hKt : ∀ z ∈ L, ContDiffAt ℝ 2 (uncurry (uncurry Kt)) ((p, z), u z))
+    (hvan : ∀ z ∈ U, z ∉ L → ω.floerParameterDeriv J Ks Kt u p z = 0)
+    (hu : ContDiffOn ℝ 1 u U)
+    (huF : ∀ z ∈ L, ω.floerOperator (J p) (Ks p) (Kt p) u z = 0)
+    {ι : Type*} {l : Filter ι} {q : ι → P} (hq : Tendsto q l (𝓝 p)) {w : ι → ℝ × ℝ → V}
+    (hw : ∀ k, ∀ z ∈ L, DifferentiableAt ℝ (w k) z)
+    (hwF : ∀ k, ∀ z ∈ L, ω.floerOperator (J (q k)) (Ks (q k)) (Kt (q k)) (w k) z = 0)
+    (hwu : TendstoUniformlyOn w u l U)
+    (hdwu : TendstoUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l L)
+    (hquad : ∃ δ > 0, ∃ A, ∀ k, ∀ z ∈ U, z ∉ L → ‖(w k - u) z‖ ≤ δ →
+      ‖ω.floerLinearization (J p) (Ks p) (Kt p) u (w k - u) z‖ ≤
+        A * ‖(w k - u) z‖ * ‖jet ρ (w k - u) z‖) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ z ∈ U,
+      ‖ω.floerLinearization (J p) (Ks p) (Kt p) u (w k - u) z +
+        ω.floerParameterDeriv J Ks Kt u p z (q k - p)‖ ≤
+          ε * (‖jet ρ (w k - u) z‖ + L.indicator (fun _ ↦ ‖q k - p‖) z) := by
+  obtain ⟨δ₁, hδ₁, h₁⟩ :=
+    ω.exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le hρ hL hLU hJ hKs hKt
+      hu huF hε
+  obtain ⟨δ₂, hδ₂, A, h₂⟩ := hquad
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hwu (min δ₁ (min δ₂ (ε / (|A| + 1))))
+      (by positivity), Metric.tendsto_nhds.1 hq δ₁ hδ₁,
+    Metric.tendstoUniformlyOn_iff.1 hdwu δ₁ hδ₁] with k hk hqk hdk z hz
+  have hξ : ‖(w k - u) z‖ ≤ min δ₁ (min δ₂ (ε / (|A| + 1))) := by
+    rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
+    exact (hk z hz).le
+  by_cases hzL : z ∈ L
+  · -- On `L` the difference solves the linearized equation of the family up to a small error.
+    rw [indicator_of_mem hzL]
+    refine h₁ (q k) (by rw [← dist_eq_norm]; exact hqk.le) (w k) z hzL (hw k z hzL) (hwF k z hzL)
+      (hξ.trans (min_le_left _ _)) ?_
+    rw [fderiv_sub (hw k z hzL) ((hu.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt
+      one_ne_zero), ← dist_eq_norm, dist_comm]
+    exact (hdk z hzL).le
+  · -- Off `L` the parameter derivative vanishes, and the error is quadratic.
+    rw [hvan z hz hzL, zero_apply, add_zero, indicator_of_notMem hzL, add_zero]
+    obtain ⟨hξ₂, h⟩ := le_min_iff.1 (hξ.trans (min_le_right _ _))
+    refine (h₂ k z hz hzL hξ₂).trans ?_
+    have hA : A * ‖(w k - u) z‖ ≤ ε := by
+      rw [le_div_iff₀ (by positivity)] at h
+      nlinarith [le_abs_self A, norm_nonneg ((w k - u) z)]
+    gcongr
 
 end TauCeti.SymplecticForm

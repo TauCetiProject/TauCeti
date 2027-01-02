@@ -45,6 +45,8 @@ it is deduced from the prefibred case for `p.op` through `Fiber.unopFunctor`, th
   `CategoryTheory.Functor.Cleavage.structuredArrowAdjunction L S`.
 * `CategoryTheory.Functor.Fiber.toCostructuredArrow p S`: the functor
   `Fiber p S ⥤ CostructuredArrow p S`, `a ↦ (a, 𝟙 S)`.
+* `CategoryTheory.Functor.Cleavage.pullbackToStructuredArrow L f`: under the fibre inclusions,
+  pullback of fibres along `f` is compared with composition with `f`.
 
 ## Main results
 
@@ -293,6 +295,22 @@ noncomputable def structuredArrowAdjunction :
 lemma structuredArrowAdjunction_counit_app (X : StructuredArrow S p) :
     (L.structuredArrowAdjunction S).counit.app X = L.structuredArrowCounit X := by
   simp [structuredArrowAdjunction]
+
+/-- **Pullback of fibres is base change of comma categories.** For `f : R ⟶ S`, the pullback functor
+from the fibre over `S` to the fibre over `R` corresponds to the functor `S ↓ p ⥤ R ↓ p` given by
+composition with `f`, up to the transformation whose components are the chosen cartesian
+morphisms. -/
+noncomputable def pullbackToStructuredArrow {R S : 𝒮} (f : R ⟶ S) :
+    L.pullback f ⋙ Fiber.toStructuredArrow p R ⟶
+      Fiber.toStructuredArrow p S ⋙ StructuredArrow.map f where
+  app a := StructuredArrow.homMk (L.hom f a) (by simp [IsHomLift.fac' p f (L.hom f a)])
+
+/-- The underlying morphisms of `L.pullbackToStructuredArrow f` are the chosen cartesian
+morphisms. -/
+@[simp]
+lemma pullbackToStructuredArrow_app_right {R S : 𝒮} (f : R ⟶ S) (a : Fiber p S) :
+    ((L.pullbackToStructuredArrow f).app a).right = L.hom f a :=
+  (rfl)
 
 end Cleavage
 
