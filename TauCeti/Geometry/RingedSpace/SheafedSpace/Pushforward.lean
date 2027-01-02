@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Geometry.RingedSpace.SheafedSpace
+public import TauCeti.Algebra.Category.Ring.Presheaf.Coefficients
 public import TauCeti.Geometry.RingedSpace.BasicOpen
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
@@ -40,6 +41,8 @@ the maps that come with it:
 * `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
   from `Z` are invariant under `φ`; for ringed spaces,
   `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
+* `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict_coefficientHom`: restriction to `V`
+  commutes with the action of coefficients given by global functions on `X`.
 * `AlgebraicGeometry.SheafedSpace.le_basicOpen_pushforwardRingedSpace_iff`: the characterization of
   the basic opens of `q_* 𝒪_X` in terms of those of `X`.
 * `AlgebraicGeometry.SheafedSpace.inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd`: if `φ`
@@ -49,7 +52,7 @@ the maps that come with it:
 
 public section
 
-open CategoryTheory Opposite TopologicalSpace
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 
 namespace AlgebraicGeometry.SheafedSpace
 
@@ -163,6 +166,20 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
   rw [pushforwardSheafRestrict_apply, pushforwardSheafRestrict_apply, pushforwardSheaf_obj_map]
   exact _root_.CategoryTheory.Functor.map_map_apply_eq_map_map_apply X.presheaf (homOfLE hVU).op
     j.op ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
+
+/-- Let `c` be a ring homomorphism to the global sections of `q_* 𝒪_X`, which are by definition the
+global functions on `X`. The coefficients over an open `U` of `Z`, for the sheaf `q_* 𝒪_X`, restrict
+to the coefficients over `V ⊆ q⁻¹ U`, for the sheaf `𝒪_X`. -/
+@[simp]
+theorem pushforwardSheafRestrict_coefficientHom {L : Type*} [Semiring L]
+    (c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)) {U : Opens Z} {V : Opens X}
+    (hVU : V ≤ (Opens.map q.hom.base).obj U) (a : L) :
+    pushforwardSheafRestrict q hVU
+        ((pushforwardSheaf q).obj.coefficientHom isTerminalTop c (op U) a) =
+      X.presheaf.coefficientHom isTerminalTop c (op V) a := by
+  rw [pushforwardSheafRestrict_apply, Functor.coefficientHom_apply, pushforwardSheaf_obj_map]
+  exact (_root_.CategoryTheory.Functor.map_map_apply X.presheaf _ _ _ _).trans
+    (Functor.coefficientHom_apply (P := X.presheaf) isTerminalTop c (op V) a).symm
 
 end Ring
 

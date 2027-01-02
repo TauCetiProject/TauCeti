@@ -303,6 +303,20 @@ theorem cartanMatrix_mul_cartanMatrix_mem_of_ne {i j : b.support} (hij : i ≠ j
   simp only [mem_insert_iff, mem_singleton_iff] at hmem ⊢
   tauto
 
+/-- A symmetric Cartan matrix of a base of a finite crystallographic root pairing is simply
+laced, since each off-diagonal entry is nonpositive and its square is less than four. -/
+theorem _root_.RootPairing.Base.isSimplyLaced_of_isSymm {P : RootPairing ι R M N}
+    [P.IsCrystallographic] (b : P.Base) (h : b.cartanMatrix.IsSymm) :
+    b.cartanMatrix.IsSimplyLaced := by
+  intro i j hij
+  have hlt := (mem_zero_one_two_three_iff.mp
+    (cartanMatrix_mul_cartanMatrix_mem_of_ne P b hij)).2
+  rw [h.apply i j] at hlt
+  have hle := b.cartanMatrix_le_zero_of_ne i j hij
+  by_contra! hne
+  have : b.cartanMatrix i j ≤ -2 := by omega
+  nlinarith
+
 end CartanProduct
 
 /-! ## The Coxeter matrix of a base -/

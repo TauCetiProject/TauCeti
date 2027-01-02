@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 
 /-!
 # The short exact sequence of normal coinvariants
@@ -25,6 +27,7 @@ is bijective (`TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`).
 When the subgroup is finite and central, the quotient projection is a central isogeny. More
 generally, this holds over any commutative base ring if `G` is flat and the subgroup is central and
 finite locally free (`isCentralIsogeny_coinvariantsι_of_finite`).
+If `N` and `G/N` are smooth, then so is `G` (`TauCeti.HopfIdeal.IsNormal.smooth_of_coinvariants`).
 
 ## References
 
@@ -52,5 +55,15 @@ theorem isShortExact_coinvariantsι_mkQuotient (hI : I.IsNormal) :
   have h := isShortExact_mkQuotient_kernelHopfIdeal
     (coinvariantsι hI) (faithfullyFlat_coinvariantsι hI)
   rwa [kernelHopfIdeal_coinvariantsι hI] at h
+
+/-- **An affine group with a smooth normal subgroup and smooth quotient is smooth**, over a field:
+if `N` is a normal closed subgroup of `G` such that `N` and `G ⧸ N` are smooth, then `G` is
+smooth. -/
+theorem _root_.TauCeti.HopfIdeal.IsNormal.smooth_of_coinvariants (hI : I.IsNormal)
+    [Algebra.Smooth k (coinvariants hI)] [hs : Algebra.Smooth k (quotient H I)] :
+    Algebra.Smooth k H := by
+  rw [← kernelHopfIdeal_coinvariantsι hI] at hs
+  exact algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal (coinvariantsι hI)
+    (faithfullyFlat_coinvariantsι hI) hs
 
 end TauCeti.CommHopfAlgCat

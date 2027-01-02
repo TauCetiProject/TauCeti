@@ -56,18 +56,14 @@ variable [DecidableEq (AlgebraicClosure K)] {E : WeierstrassCurve K} [E.IsEllipt
 
 /-- The matrices of the action of the absolute Galois group on `E[n]` in the basis `b`. -/
 local notation "ρ[" b "]" =>
-  MonoidHom.comp
-    (Units.map (MulEquiv.toMonoidHom (AlgEquiv.toMulEquiv (LinearMap.toMatrixAlgEquiv b))))
-    (Representation.asGroupHom (G := Field.absoluteGaloisGroup K)
-      (torsionGaloisRepresentation (AlgebraicClosure K) E _))
+  Representation.matrixHom (G := Field.absoluteGaloisGroup K)
+    (torsionGaloisRepresentation (AlgebraicClosure K) E _) b
 
 /-- The matrices of the action of the absolute Galois group on the dual of `E[n]` in the basis
 `b`. -/
 local notation "ρᵛ[" b "]" =>
-  MonoidHom.comp
-    (Units.map (MulEquiv.toMonoidHom (AlgEquiv.toMulEquiv (LinearMap.toMatrixAlgEquiv b))))
-    (Representation.asGroupHom (G := Field.absoluteGaloisGroup K)
-      (Representation.dual (torsionGaloisRepresentation (AlgebraicClosure K) E _)))
+  Representation.matrixHom (G := Field.absoluteGaloisGroup K)
+    (Representation.dual (torsionGaloisRepresentation (AlgebraicClosure K) E _)) b
 
 /-- **Split multiplicative reduction gives protected places.** For `n` prime to the residue
 characteristic, `E[n]` is protected exactly when `n` does not divide the normalized valuation of
@@ -79,7 +75,7 @@ theorem isProtectedAt_torsionGaloisRepresentation_iff {n : ℕ}
     ρ[b].IsProtectedAt (inertiaSubgroup K) ↔
       ¬ (n : ℤ) ∣ (normalizedValuation K E.Δ').toAdd := by
   rw [← hE.forall_mem_inertiaSubgroup_torsionGaloisRepresentation_eq_one_iff_dvd hn]
-  refine (MonoidHom.isProtectedAt_unitsMap_toMatrixAlgEquiv_iff _ b).trans ?_
+  refine (MonoidHom.isProtectedAt_matrixHom_iff _ b).trans ?_
   exact and_iff_left fun σ hσ ↦
     ⟨2, hE.torsionGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup hn hσ⟩
 
@@ -103,7 +99,7 @@ theorem isProtectedAt_dual_torsionGaloisRepresentation_iff {n : ℕ}
       ¬ (n : ℤ) ∣ (normalizedValuation K E.Δ').toAdd := by
   obtain ⟨b'⟩ := nonempty_basis_torsionBy_algebraicClosure E hn
   rw [← hE.isProtectedAt_torsionGaloisRepresentation_iff hn b']
-  exact MonoidHom.isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff _ b' b
+  exact MonoidHom.isProtectedAt_matrixHom_dual_iff _ b' b
 
 variable {p : ℕ} [Fact p.Prime] [HasEnoughRootsOfUnity K p]
 
@@ -113,7 +109,7 @@ private theorem isProtectedAt_top (hE : E.HasSplitMultiplicativeReduction 𝒪[K
     (b : Basis (Fin 2) (ZMod p)
       (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point (p : ℤ))) :
     ρ[b].IsProtectedAt ⊤ := by
-  refine (MonoidHom.isProtectedAt_unitsMap_toMatrixAlgEquiv_iff _ b).2 ⟨fun h ↦ ?_,
+  refine (MonoidHom.isProtectedAt_matrixHom_iff _ b).2 ⟨fun h ↦ ?_,
     fun σ _ ↦ hE.isNilpotent_torsionGaloisRepresentation_sub_one σ⟩
   exact hΔ ((hE.forall_mem_inertiaSubgroup_torsionGaloisRepresentation_eq_one_iff_dvd hp).1
     fun σ _ ↦ h (Subgroup.mem_top σ))
@@ -137,9 +133,9 @@ theorem exists_frobenius_torsionGaloisRepresentation_eq_upperRightHom
           ρ[b] (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   refine ((hE.isProtectedAt_torsionGaloisRepresentation_iff hp b).2
     hΔ).exists_conj_eq_upperRightHom_and_forall_frobenius
-    (MonoidHom.isLocallyConstant_of_isOpen_ker _ (MonoidHom.isOpen_ker_comp_left ?_ _)) hp hτ
+    (MonoidHom.isLocallyConstant_of_isOpen_ker _ ?_) hp hτ
     fun φ _ ↦ (hE.isProtectedAt_top hp hΔ b).isNilpotent_sub_one φ (Subgroup.mem_top φ)
-  exact Subgroup.isOpen_mono (fun σ hσ ↦ Units.ext (MonoidHom.mem_ker.1 hσ))
+  exact Subgroup.isOpen_mono (Representation.ker_matrixHom _ b).ge
     (E.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p))
 
 /-- **Inertia and Frobenius on `H¹(E, 𝔽_p)` at a protected place.** The statement of
@@ -157,13 +153,14 @@ theorem exists_frobenius_dual_torsionGaloisRepresentation_eq_upperRightHom
         ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
           ρᵛ[b] (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   obtain ⟨b'⟩ := nonempty_basis_torsionBy_algebraicClosure E hp
-  have htop := (MonoidHom.isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff _ b' b).2
+  have htop := (MonoidHom.isProtectedAt_matrixHom_dual_iff _ b' b).2
     (hE.isProtectedAt_top hp hΔ b')
   refine ((hE.isProtectedAt_dual_torsionGaloisRepresentation_iff hp b).2
     hΔ).exists_conj_eq_upperRightHom_and_forall_frobenius
-    (MonoidHom.isLocallyConstant_of_isOpen_ker _ (MonoidHom.isOpen_ker_comp_left ?_ _)) hp hτ
+    (MonoidHom.isLocallyConstant_of_isOpen_ker _ ?_) hp hτ
     fun φ _ ↦ htop.isNilpotent_sub_one φ (Subgroup.mem_top φ)
-  exact Subgroup.isOpen_mono (fun σ hσ ↦ Units.ext (Representation.ker_le_ker_dual _ hσ))
+  exact Subgroup.isOpen_mono
+    ((Representation.ker_le_ker_dual _).trans (Representation.ker_matrixHom _ b).ge)
     (E.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p))
 
 end WeierstrassCurve.HasSplitMultiplicativeReduction

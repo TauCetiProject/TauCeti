@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.JacobsonSpace
+public import Mathlib.Topology.KrullDimension
 public import TauCeti.Topology.Closure
 
 /-!
@@ -31,6 +32,11 @@ A locally closed subset of a Jacobson space lies in an open set as soon as its c
 sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
 In particular, the closed points in each open of a Jacobson space determine inclusion and equality
 of opens.
+
+A dense set of closed points in a space of positive Krull dimension is infinite
+(`Dense.infinite_of_subset_closedPoints`), since a finite set of closed points is closed and
+discrete. This is how the density of the rational points of a scheme shows that there are infinitely
+many of them.
 
 A space is Jacobson as soon as each of its points lies in a closed subspace which is Jacobson
 (`JacobsonSpace.of_forall_exists_isClosed`). In particular a space is Jacobson if its connected
@@ -67,6 +73,17 @@ theorem Set.Finite.isClosed_of_subset_closedPoints {X : Type*} [TopologicalSpace
     (h : S.Finite) (hS : S ⊆ closedPoints X) : IsClosed S := by
   rw [← S.biUnion_of_singleton]
   exact h.isClosed_biUnion fun _ hx ↦ hS hx
+
+/-- **A dense set of closed points in a space of positive Krull dimension is infinite.** -/
+theorem Dense.infinite_of_subset_closedPoints {X : Type*} [TopologicalSpace X] {S : Set X}
+    (hd : Dense S) (hS : S ⊆ closedPoints X) (hdim : 0 < topologicalKrullDim X) : S.Infinite := by
+  intro hfin
+  -- A finite set of closed points is closed and discrete, and `S` is dense, so `X` is discrete.
+  have huniv : S = Set.univ :=
+    (hfin.isClosed_of_subset_closedPoints hS).closure_eq.symm.trans hd.closure_eq
+  have hdisc := hfin.isDiscrete_of_subset_closedPoints hS
+  rw [huniv, isDiscrete_univ_iff] at hdisc
+  exact hdim.not_ge (topologicalKrullDim_zero_of_discreteTopology X)
 
 /-- **A locally closed subset of a Jacobson space with finitely many closed points is finite**: it
 lies in the closure of its closed points, and a finite set of closed points is closed. -/

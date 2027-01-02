@@ -217,7 +217,7 @@ theorem measureEntropy_vadd (t : ℝ) :
       funext x
       simp [MeasurableEquiv.symm_vadd]
     rw [← hsymm]
-    exact measureEntropy_symm (MeasurableEquiv.vadd (-t) : X ≃ᵐ X) (measurePreserving_vadd (-t) μ)
+    exact (MeasurableEquiv.vadd (-t) : X ≃ᵐ X).measureEntropy_symm (measurePreserving_vadd (-t) μ)
   · have hid : ((0 : ℝ) +ᵥ · : X → X) = id := funext fun x ↦ zero_vadd ℝ x
     rw [hid, measureEntropy_id, abs_zero, ENNReal.ofReal_zero, zero_mul]
   · rw [abs_of_pos ht, hpos ht]

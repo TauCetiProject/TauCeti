@@ -25,6 +25,7 @@ differential `dπ` of `G → GL(N, ℝ)`:
 
 * `exp (dπ X) = π (exp X)` (`TauCeti.FiniteCartanMatrixModel.exp_lieHom`), and `dπ` is injective,
   since the kernel of `π` is finite (`TauCeti.FiniteCartanMatrixModel.lieHom_injective`).
+* `dπ` intertwines `Ad g` with conjugation by `π(g)` (`TauCeti.FiniteCartanMatrixModel.lieHom_Ad`).
 * Let `θ` be an automorphism of `G` lifting `h ↦ (hᵀ)⁻¹`. Then `dπ (dθ X) = -(dπ X)ᵀ`
   (`TauCeti.FiniteCartanMatrixModel.lieHom_lieEquiv`), so the image of `dπ` is a Lie algebra of
   matrices closed under transposition, and `dθ` is a reductive Cartan involution of `𝔤`
@@ -125,6 +126,15 @@ theorem lieHom_injective : Function.Injective (M.lieHom I) := by
       simp [MonoidHom.mem_ker]
     rwa [hker]
   exact M.toGL.unitsLieMap_injective_of_discreteTopology_ker
+
+/-- `dπ (Ad g X) = π(g) dπ(X) π(g)⁻¹`: the differential `dπ` intertwines the adjoint action of `G`
+with conjugation of matrices. -/
+@[simp]
+theorem lieHom_Ad (g : G) (X : LeftInvariantDerivation I G) :
+    M.lieHom I (Lie.Ad (I := I) g X) =
+      (M.toGL g : Matrix (Fin M.N) (Fin M.N) ℝ) * M.lieHom I X *
+        ((M.toGL g)⁻¹ : GL (Fin M.N) ℝ) := by
+  rw [lieHom, ContinuousMonoidHom.unitsLieMap_Ad]
 
 section Involution
 
