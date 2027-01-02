@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.CharZero.IntCast
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
@@ -18,6 +23,19 @@ Over a field of characteristic zero, the integral multiples of a nonzero paramet
 are infinite. A regular function vanishing on their images therefore pulls back
 to the zero polynomial on the additive group.
 
+For points with values in a commutative algebra, where the parameter may be nilpotent, the multiples
+still determine the linear coefficient. So a closed subgroup contains the image of one point with
+nonzero parameter exactly when its Lie algebra contains the derivative of the one-parameter
+subgroup, and then it contains the image of every point. In characteristic `p` this fails: the
+kernel of Frobenius in `𝔾ₐ` has the same Lie algebra as `𝔾ₐ`.
+
+## Main results
+
+* `TauCeti.AdditiveGroup.vanishingIdeal_zpowers_mapDomain`: the powers of the image of a nonzero
+  parameter are schematically dense in the image of the additive group.
+* `CommHopfAlgCat.Hom.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff`: the points of
+  an additive one-parameter subgroup that lie in a closed subgroup.
+
 ## References
 
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
@@ -26,7 +44,9 @@ to the zero polynomial on the additive group.
 
 public section
 
-open WithConv
+open CategoryTheory WithConv
+
+universe u
 
 namespace TauCeti
 
@@ -70,6 +90,61 @@ theorem vanishingIdeal_zpowers_mapDomain
   · intro hx p
     obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp p.property
     rw [← hn, ← map_zpow, BialgHom.mapDomain_apply_apply, hx, map_zero]
+
+/-- If a regular function on `𝔾ₐ` vanishes at all natural multiples of a nonzero element `a` of a
+torsion-free commutative algebra over a domain of characteristic zero, then its linear coefficient
+is zero. The other coefficients need not vanish, because `a` may be nilpotent. -/
+theorem coeff_one_eq_zero_of_forall_nsmul {k : Type*} [CommRing k] [IsDomain k] [CharZero k]
+    {A : Type*} [CommRing A] [Algebra k A] [Module.IsTorsionFree k A] {a : A} (ha : a ≠ 0)
+    {f : SymmetricAlgebra k k}
+    (hf : ∀ n : ℕ, ((gaPointsMulEquiv (R := k)).symm (.ofAdd (n • a))).ofConv f = 0) :
+    coeff k 1 f = 0 := by
+  have : HasUniqueDiv A := .of_isTorsionFree k A
+  -- The values at the multiples `n • a` are those of a polynomial over `A` at `n`.
+  have hq := Polynomial.eq_zero_of_eval_natCast_eq_zero
+    (((SymmetricAlgebra.equivPolynomial f).map (algebraMap k A)).comp
+      (Polynomial.C a * Polynomial.X)) fun n _ ↦ by
+    have h := hf n
+    rw [← SymmetricAlgebra.aeval_equivPolynomial, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd,
+      nsmul_eq_mul', ← Polynomial.eval_map_algebraMap] at h
+    rwa [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  have h1 := congrArg (fun q : Polynomial A ↦ q.coeff 1) hq
+  rw [Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_map, coeff_equivPolynomial, pow_one,
+    Polynomial.coeff_zero, ← Algebra.smul_def] at h1
+  exact (smul_eq_zero.mp h1).resolve_right ha
+
+/-- **The points of an additive one-parameter subgroup in a closed subgroup.** Let `x : 𝔾ₐ → G` be a
+homomorphism over a field of characteristic zero. For a point `a` of `𝔾ₐ` with values in a
+commutative algebra, `x(a)` lies in the closed subgroup `V(I)` exactly when `a = 0` or the
+derivative of `x` lies in the Lie algebra of `V(I)`. -/
+theorem _root_.CommHopfAlgCat.Hom.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff
+    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
+    (x : H ⟶ coordinateHopfAlgebra k) (I : HopfIdeal k H) {A : Type*} [CommRing A]
+    [Algebra k A] (a : A) :
+    x.hom.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k A) ↔
+      derivationComp (B := k) x.hom (gaTangentLinearEquiv.symm 1) ∈ I.lieSubalgebra ∨ a = 0 := by
+  constructor
+  · refine fun h ↦ or_iff_not_imp_right.mpr fun ha ↦
+      (HopfIdeal.mem_lieSubalgebra_iff _ _).mpr fun y hy ↦ ?_
+    have hc : coeff k 1 (x.hom y) = 0 := coeff_one_eq_zero_of_forall_nsmul ha fun n ↦ by
+      have hn := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp (pow_mem h n) y hy
+      rwa [← map_pow, ← map_pow, ← ofAdd_nsmul, BialgHom.mapDomain_apply_apply] at hn
+    apply (Bialgebra.CounitAlgebra.algEquivSelf k H k).injective
+    rw [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, map_zero]
+    rw [BialgHom.coe_toAlgHom, hc, zero_smul]
+  · rintro (h | rfl)
+    · -- The differential of `x` takes values in the Lie algebra of `V(I)`, so `x` factors through
+      -- `V(I)`.
+      obtain ⟨g, rfl⟩ := (I.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
+        (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k) x).mpr <| by
+          rwa [← LieSubalgebra.toSubmodule_le_toSubmodule, range_derivationCompLieHom_eq_span,
+            Submodule.span_singleton_le_iff_mem]
+      rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+        ← CommHopfAlgCat.coe_quotientPointsHom H I (CommAlgCat.of k A)]
+      exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I _ _
+    · rw [ofAdd_zero, map_one, map_one]
+      exact one_mem _
 
 end AdditiveGroup
 
