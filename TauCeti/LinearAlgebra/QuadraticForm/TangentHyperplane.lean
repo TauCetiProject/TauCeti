@@ -33,6 +33,8 @@ proofs use `QuadraticMap.polar_eq_zero_of_forall_mem_span_singleton`, the same f
   `polar Q p` is a normal vector of that hyperplane.
 * `QuadraticMap.orthogonal_iff_polar_rep_eq_zero`: under the same hypotheses, a point `x` lies on
   that hyperplane exactly when `polar Q p x = 0`.
+* `QuadraticMap.ne_zero_of_forall_orthogonal_imp_eq`: for `n ≥ 3`, a quadratic form with at most one
+  singular point on a hyperplane is not zero.
 -/
 
 public section
@@ -81,5 +83,26 @@ theorem orthogonal_iff_polar_rep_eq_zero (hpt : p.orthogonal t) (hQp : Q p.rep =
   conv_lhs => rw [eq_mk_dotProductEquiv_symm_polarBilin hpt hQp htan hp, ← x.mk_rep]
   rw [Projectivization.orthogonal_mk, dotProduct_comm, ← dotProductEquiv_apply_apply,
     LinearEquiv.apply_symm_apply, polarBilin_apply_apply]
+
+/-- A quadratic form on `K^n`, `n ≥ 3`, with at most one singular point `p` on the hyperplane with
+normal `t` is not zero: that hyperplane has more than one point. -/
+theorem ne_zero_of_forall_orthogonal_imp_eq (hn : 2 < Fintype.card n)
+    (htan : ∀ x : ℙ K (n → K), x.orthogonal t → Q x.rep = 0 → x = p) : Q ≠ 0 := by
+  classical
+  rintro rfl
+  let f : Module.Dual K (n → K) := dotProductEquiv K n t.rep
+  have hker : f.ker ≤ K ∙ p.rep := fun w hw => by
+    rcases eq_or_ne w 0 with rfl | hw₀
+    · exact zero_mem _
+    · rw [← Projectivization.mk_eq_mk_iff_mem_span hw₀ p.rep_ne_zero, p.mk_rep]
+      refine htan _ ?_ (by simp)
+      rw [← t.mk_rep, Projectivization.orthogonal_mk, dotProduct_comm]
+      simpa [f] using hw
+  have h₁ := (Submodule.finrank_mono hker).trans (finrank_span_singleton p.rep_ne_zero).le
+  have h₂ := f.finrank_range_add_finrank_ker
+  have h₃ := f.range.finrank_le
+  rw [Module.finrank_self] at h₃
+  rw [Module.finrank_fintype_fun_eq_card] at h₂
+  omega
 
 end QuadraticMap
