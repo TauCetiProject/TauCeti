@@ -702,4 +702,19 @@ theorem conj_diagonal_mul_diagGL {R ι : Type*} [CommSemiring R] [Fintype ι] [D
           simp [mul_assoc]
     _ = V.val * Matrix.diagonal a * V⁻¹.val := by rw [hdiag]
 
+/-- If `A ^ n = 1` and `P * A * P⁻¹` is the diagonal matrix with unit entries `e`, then
+`e j ^ n = 1` for every `j`. -/
+theorem diagonal_entry_pow_eq_one {R ι : Type*} [Semiring R] [Fintype ι]
+    [DecidableEq ι] (A P : GL ι R) (e : ι → Rˣ) (n : ℕ)
+    (hdiag : P * A * P⁻¹ = Matrix.GeneralLinearGroup.diagonal e)
+    (hpow : A ^ n = 1) (j : ι) :
+    e j ^ n = 1 := by
+  have hDpow : Matrix.GeneralLinearGroup.diagonal e ^ n = 1 := by
+    rw [← hdiag, conj_pow, hpow]
+    simp
+  have hepow : e ^ n = 1 := by
+    apply diagonal_injective
+    simpa using hDpow
+  exact congrFun hepow j
+
 end Matrix.GeneralLinearGroup

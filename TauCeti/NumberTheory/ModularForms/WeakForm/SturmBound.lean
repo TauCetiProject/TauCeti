@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.SturmBound
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import TauCeti.NumberTheory.ModularForms.WeakForm.PoleClearing
+public import Mathlib.Algebra.Order.Floor.Div
 
 /-!
 # A Sturm test for weak forms on `Γ(N)`
@@ -30,6 +32,9 @@ that `Δᵐ` does not clear would make `f Δᵐ` fail to be a modular form.
 * `TauCeti.IsWeakForm.eq_zero_of_sturm_bound`: a weak form on `Γ(N)` whose poles are cleared by
   `Δᵐ` at every cusp, and whose Laurent coefficients at `i∞` vanish from `-m N` up to `B - m N`,
   is zero.
+* `TauCeti.uniformClearingExponent` and `TauCeti.uniformClearingExponent_spec`: an explicit
+  exponent that simultaneously clears a uniform pole bound and makes the resulting weight
+  nonnegative.
 
 ## References
 
@@ -40,6 +45,7 @@ that `Δᵐ` does not clear would make `f Δᵐ` fail to be a modular form.
 public section
 
 open UpperHalfPlane ModularForm CongruenceSubgroup
+open Function Filter Topology
 open TauCeti.UpperHalfPlane
 open scoped MatrixGroups
 
@@ -103,5 +109,32 @@ theorem IsWeakForm.eq_zero_of_sturm_bound {N : ℕ} [NeZero N] {f : ℍ → ℂ}
   have hτ := congrFun hP τ
   rw [hP0] at hτ
   simpa [discriminant_ne_zero τ] using hτ.symm
+
+/-- An explicit common exponent simultaneously clears a uniform pole bound and makes the
+cleared scalar weight nonnegative. -/
+def uniformClearingExponent (k : ℤ) (N pmax : ℕ) : ℕ :=
+  max (pmax ⌈/⌉ N) ((-k).toNat ⌈/⌉ 12)
+
+/-- The uniform exponent is the maximum of the pole and weight ceiling quotients. -/
+theorem uniformClearingExponent_def (k : ℤ) (N pmax : ℕ) :
+    uniformClearingExponent k N pmax = max (pmax ⌈/⌉ N) ((-k).toNat ⌈/⌉ 12) := (rfl)
+
+/-- The explicit uniform exponent clears every pole of size at most `pmax` and makes the
+discriminant-shifted weight nonnegative. -/
+theorem uniformClearingExponent_spec (k : ℤ) (N pmax : ℕ) (hN : 0 < N) :
+    pmax ≤ uniformClearingExponent k N pmax * N ∧
+      0 ≤ k + 12 * (uniformClearingExponent k N pmax : ℤ) := by
+  have hpceil : pmax ≤ N * (pmax ⌈/⌉ N) :=
+    (ceilDiv_le_iff_le_mul hN).mp le_rfl
+  have hkceil : (-k).toNat ≤ 12 * ((-k).toNat ⌈/⌉ 12) :=
+    (ceilDiv_le_iff_le_mul (by omega)).mp le_rfl
+  have hpmax : pmax ⌈/⌉ N ≤ uniformClearingExponent k N pmax :=
+    le_max_left _ _
+  have hkmax : (-k).toNat ⌈/⌉ 12 ≤ uniformClearingExponent k N pmax :=
+    le_max_right _ _
+  constructor
+  · rw [mul_comm]
+    exact hpceil.trans (Nat.mul_le_mul_left N hpmax)
+  · omega
 
 end TauCeti
