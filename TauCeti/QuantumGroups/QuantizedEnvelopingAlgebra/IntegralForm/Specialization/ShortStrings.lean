@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.QuantumGroups.QuantumInteger.Torsion
 
 /-!
@@ -131,22 +130,6 @@ theorem specializedDividedF_eq_inv_smul_pow {i : ι} {n : ℕ} (hn : n < stringB
 
 variable {M : Type*} [AddCommGroup M] [Module (IntegralFormBaseChange D k) M]
 
-/-- A vector killed by `Eᵢ` is killed by `Eᵢ^(n)` for `0 < n < rᵢ`. -/
-theorem specializedDividedE_smul_eq_zero_of_lt {i : ι} {x : M}
-    (hx : specializedDividedE D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
-    (hn : n < stringBound D k i) : specializedDividedE D k i n • x = 0 := by
-  rw [specializedDividedE_eq_inv_smul_pow hn,
-    ← smul_one_mul _ (specializedDividedE D k i 1 ^ n), mul_smul,
-    pow_smul_eq_zero_of_le (Nat.one_le_iff_ne_zero.mpr hn₀) (by rwa [pow_one]), smul_zero]
-
-/-- A vector killed by `Fᵢ` is killed by `Fᵢ^(n)` for `0 < n < rᵢ`. -/
-theorem specializedDividedF_smul_eq_zero_of_lt {i : ι} {x : M}
-    (hx : specializedDividedF D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
-    (hn : n < stringBound D k i) : specializedDividedF D k i n • x = 0 := by
-  rw [specializedDividedF_eq_inv_smul_pow hn,
-    ← smul_one_mul _ (specializedDividedF D k i 1 ^ n), mul_smul,
-    pow_smul_eq_zero_of_le (Nat.one_le_iff_ne_zero.mpr hn₀) (by rwa [pow_one]), smul_zero]
-
 omit [DecidableEq ι] in
 /-- `[n + 1]ᵢ`, as the binomial `[n + 1 choose n]ᵢ`, is nonzero in `k` if `rᵢ` does not divide
 `n + 1`. -/
@@ -180,6 +163,20 @@ theorem specializedDividedF_smul_eq_zero_of_not_dvd {i : ι} {x : M}
   rw [← inv_smul_eq_iff₀ (algebraMap_laurentQuantumBinomialAt_succ_self_ne_zero hn)] at h1
   rw [← h1, ← smul_one_mul _ (specializedDividedF D k i n * _), mul_smul, mul_smul, hx,
     smul_zero, smul_zero]
+
+/-- A vector killed by `Eᵢ` is killed by `Eᵢ^(n)` for `0 < n < rᵢ`. -/
+theorem specializedDividedE_smul_eq_zero_of_lt {i : ι} {x : M}
+    (hx : specializedDividedE D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : n < stringBound D k i) : specializedDividedE D k i n • x = 0 :=
+  specializedDividedE_smul_eq_zero_of_not_dvd hx hn₀ fun r hr hd =>
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero hn₀) hd).not_gt (by rwa [hr, Nat.cast_lt] at hn)
+
+/-- A vector killed by `Fᵢ` is killed by `Fᵢ^(n)` for `0 < n < rᵢ`. -/
+theorem specializedDividedF_smul_eq_zero_of_lt {i : ι} {x : M}
+    (hx : specializedDividedF D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : n < stringBound D k i) : specializedDividedF D k i n • x = 0 :=
+  specializedDividedF_smul_eq_zero_of_not_dvd hx hn₀ fun r hr hd =>
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero hn₀) hd).not_gt (by rwa [hr, Nat.cast_lt] at hn)
 
 section Subspace
 
