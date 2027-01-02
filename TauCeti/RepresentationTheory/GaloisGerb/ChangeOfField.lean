@@ -16,7 +16,7 @@ import TauCeti.GroupTheory.GroupExtension.KernelMap.Range
 `GroupExtension.IsChangeOfField` states what it means for a gerb to be obtained from another one
 by change of field. Such a gerb exists (`GroupExtension.exists_isChangeOfField`, if the old gerb
 induces the diagonalizable action and `φ` intertwines the automorphisms), and a factor set gives one
-(`GroupExtension.exists_changeOfField`). Any two are isomorphic by
+(`GroupExtension.exists_factorSet_isChangeOfField`). Any two are isomorphic by
 `GroupExtension.IsChangeOfField.equiv`, the only isomorphism compatible with the maps from the
 pullback. If `φ` is injective on units, the map from the pullback is injective
 (`GroupExtension.IsChangeOfField.injective`). Its image and the new band generate the new gerb
@@ -130,7 +130,7 @@ end IsChangeOfField
 diagonalizable points for the characters `ρ`, and `φ` intertwines the automorphisms along `q`.
 Then the extension of some factor set for the characters `ρ ∘ q` is obtained from `S` by change of
 field along `q` and `φ`. -/
-theorem exists_changeOfField (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
+theorem exists_factorSet_isChangeOfField (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
     (ρ : Representation ℤ (K ≃ₐ[F] K) X)
     (q : (K' ≃ₐ[F'] K') →* (K ≃ₐ[F] K)) (φ : K →* K')
     (hφ : ∀ σ a, φ (q σ a) = σ (φ a))
@@ -175,7 +175,7 @@ theorem exists_isChangeOfField (S : GroupExtension (Multiplicative X →* Kˣ) E
   letI := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
   letI := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
     (Representation.diagonalizablePointsAction (ρ.comp q))
-  have ⟨c, j, H⟩ := exists_changeOfField S ρ q φ hφ hS
+  have ⟨c, j, H⟩ := exists_factorSet_isChangeOfField S ρ q φ hφ hS
   ⟨c.Extension, inferInstance, c.groupExtension, j, H⟩
 
 end GroupExtension
