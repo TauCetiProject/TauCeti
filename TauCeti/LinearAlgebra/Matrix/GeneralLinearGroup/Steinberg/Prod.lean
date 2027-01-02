@@ -142,23 +142,6 @@ theorem map_snd_inr (z : IndexedSteinbergGroup ι S) :
 
 /-! ### The images of the two factors commute -/
 
-/-- Generators with coefficients in the two factors commute unless their index pairs are opposite:
-the defining relations give this, because `(a, 0) * (0, b) = 0 = (0, b) * (a, 0)`. -/
-private theorem commute_x_x_of_not_opposite {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l)
-    (h : ¬(j = k ∧ l = i)) (a : R) (b : S) :
-    Commute (x hij ((a, 0) : R × S)) (x hkl ((0, b) : R × S)) := by
-  by_cases hjk : j = k
-  · subst hjk
-    have hil : i ≠ l := fun hil ↦ h ⟨rfl, hil.symm⟩
-    rw [← commutatorElement_eq_one_iff_commute, commutatorElement_x hij hkl hil, Prod.mk_mul_mk,
-      mul_zero, zero_mul, Prod.mk_zero_zero, x_zero]
-  · by_cases hli : l = i
-    · subst hli
-      refine Commute.symm ?_
-      rw [← commutatorElement_eq_one_iff_commute, commutatorElement_x hkl hij (Ne.symm hjk),
-        Prod.mk_mul_mk, mul_zero, zero_mul, Prod.mk_zero_zero, x_zero]
-    · exact commute_x hij hkl hjk hli _ _
-
 /-- When every pair of distinct indices has a third index distinct from both, the generators
 `x_{ij}(a, 0)` and `x_{kl}(0, b)` commute for all index pairs. -/
 private theorem commute_x_x (h : ∀ i j : ι, i ≠ j → ∃ k, k ≠ i ∧ k ≠ j) {i j k l : ι}
@@ -172,11 +155,13 @@ private theorem commute_x_x (h : ∀ i j : ι, i ≠ j → ∃ k, k ≠ i ∧ k 
       rw [commutatorElement_x hmi.symm hmj hij]
       simp
     -- Both factors of the commutator commute with `x_{ji}(0, b)`, hence so does the commutator.
-    have h₁ := commute_x_x_of_not_opposite hmi.symm hkl (fun h ↦ hmj h.1) a b
-    have h₂ := commute_x_x_of_not_opposite hmj hkl (fun h ↦ hmi h.2.symm) (1 : R) b
+    have h₁ := commute_x_of_mul_eq_zero hmi.symm hkl (fun h ↦ hmj h.1)
+      (a := ((a, 0) : R × S)) (b := (0, b)) (by simp) (by simp)
+    have h₂ := commute_x_of_mul_eq_zero hmj hkl (fun h ↦ hmi h.2.symm)
+      (a := ((1, 0) : R × S)) (b := (0, b)) (by simp) (by simp)
     rw [hx, commutatorElement_def]
     exact ((h₁.mul_left h₂).mul_left h₁.inv_left).mul_left h₂.inv_left
-  · exact commute_x_x_of_not_opposite hij hkl hop a b
+  · exact commute_x_of_mul_eq_zero hij hkl hop (by simp) (by simp)
 
 /-- When every pair of distinct indices has a third index distinct from both, the images of
 `inl` and `inr` commute elementwise. -/

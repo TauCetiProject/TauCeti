@@ -70,6 +70,7 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 * `TauCeti.IndexedSteinbergGroup.x_add`, `TauCeti.IndexedSteinbergGroup.x_zero`,
   `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.x_pow`,
   `TauCeti.IndexedSteinbergGroup.x_zpow`, `TauCeti.IndexedSteinbergGroup.commute_x`,
+  `TauCeti.IndexedSteinbergGroup.commute_x_of_mul_eq_zero`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
@@ -264,6 +265,20 @@ pairwise distinct indices `i, j, k`, obtained from `commutatorElement_x` by inve
 theorem commutatorElement_x_reverse {i j k : ι} (hij : i ≠ j) (hki : k ≠ i) (hkj : k ≠ j)
     (a b : R) : ⁅x hij a, x hki b⁆ = x hkj (-(b * a)) := by
   rw [← commutatorElement_inv, commutatorElement_x hki hij hkj, x_inv]
+
+/-- Generators `x_{ij}(a)` and `x_{kl}(b)` with `a b = b a = 0` commute, unless
+`(k, l) = (j, i)`. -/
+theorem commute_x_of_mul_eq_zero {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l)
+    (h : ¬(j = k ∧ l = i)) {a b : R} (hab : a * b = 0) (hba : b * a = 0) :
+    Commute (x hij a) (x hkl b) := by
+  rw [← commutatorElement_eq_one_iff_commute]
+  by_cases hjk : j = k
+  · subst hjk
+    rw [commutatorElement_x hij hkl fun hil ↦ h ⟨rfl, hil.symm⟩, hab, x_zero]
+  by_cases hli : l = i
+  · subst hli
+    rw [commutatorElement_x_reverse hij hkl (Ne.symm hjk), hba, neg_zero, x_zero]
+  · exact commutatorElement_eq_one_iff_commute.2 (commute_x hij hkl hjk hli a b)
 
 /-- Conjugating `x_{jk}(b)` by `x_{ij}(a)` for pairwise distinct `i, j, k` multiplies on the left by
 `x_{ik}(a * b)`. -/
