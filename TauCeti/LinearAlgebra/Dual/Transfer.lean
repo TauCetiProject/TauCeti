@@ -13,14 +13,17 @@ public import TauCeti.LinearAlgebra.Exact
 /-!
 # Transfer of module duals along a perfect trace
 
-Let `A` be a commutative algebra over `R` and let `t : A →ₗ[R] R` have perfect
-multiplication pairing. Composing with `t` identifies the `A`-valued dual of every
-`A`-module with its `R`-valued dual. No freeness of the module over `A` is needed.
+Let `A` be an algebra over a commutative semiring `R` and let `t : A →ₗ[R] R` have
+perfect multiplication pairing. Composing with `t` identifies the `A`-valued dual
+of every left `A`-module with its `R`-valued dual. The pairing used here sends
+`x` to `a ↦ t (a * x)`, so this works even when `A` is noncommutative.
+No freeness of the module over `A` is needed.
 For a module reflexive over `R`, the pairing `(f, m) ↦ t (f m)` is then perfect over `R`.
 For a Gorenstein order with a chosen generator of its base-ring dual, this is the
 comparison between order-valued and base-ring-valued lattice duals.
 
-More generally, let `E` be an `A`-module and let `t : E →ₗ[R] F` have bijective pairing
+More generally, let `E` be a left `A`-module
+and let `t : E →ₗ[R] F` have bijective pairing
 `e ↦ (a ↦ t (a • e))` (`LinearMap.smulPairing`). Then composition with `t` identifies
 `M →ₗ[A] E` with `M →ₗ[R] F` (`LinearMap.homTransferEquiv`). The dual comparison is the case
 `E = A` and `F = R`.
@@ -28,7 +31,8 @@ More generally, let `E` be an `A`-module and let `t : E →ₗ[R] F` have biject
 The inverse of the dual comparison sends `f` to the unique functional `g` satisfying
 `t (a * g m) = f (a • m)`. This is the explicit restriction–coinduction adjunction
 composed with the perfect multiplication pairing. The comparison is natural in the
-module and transports extension of functionals and reflexivity.
+module and transports extension of functionals. When `A` is commutative it also
+identifies the biduals and transports reflexivity.
 
 If `A` is finite projective over `R` and `t : E →ₗ[R] R` has bijective pairing, then so does the
 contraction `E ⊗[R] F → F`, `e ⊗ x ↦ t e • x`, for every `R`-module `F`
@@ -55,7 +59,7 @@ namespace LinearMap
 
 section Semiring
 
-variable {R A M N E F : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable {R A M N E F : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
   [AddCommMonoid E] [Module A E] [Module R E] [IsScalarTower R A E]
@@ -75,17 +79,12 @@ theorem homTransfer_apply (t : E →ₗ[R] F) (f : M →ₗ[A] E) (m : M) :
 variable (A) in
 /-- The pairing `e ↦ (a ↦ t (a • e))` of an `R`-linear map `t` on an `A`-module. -/
 def smulPairing (t : E →ₗ[R] F) : E →ₗ[R] A →ₗ[R] F :=
-  ((lsmul A E).restrictScalars₁₂ R R).flip.compr₂ t
+  (Algebra.lsmul R R E (A := A)).toLinearMap.flip.compr₂ t
 
 /-- The pairing of `t` evaluates `t` on the scalar multiple. -/
 @[simp]
 theorem smulPairing_apply (t : E →ₗ[R] F) (e : E) (a : A) : t.smulPairing A e a = t (a • e) :=
   (rfl)
-
-/-- On the algebra itself, the pairing of `t` is the multiplication pairing composed with `t`. -/
-theorem smulPairing_eq_mul_compr₂ (t : A →ₗ[R] F) : t.smulPairing A = (mul R A).compr₂ t := by
-  ext x a
-  simp [mul_comm]
 
 /-- If the pairing of `t` is injective, transfer along `t` is injective. -/
 theorem homTransfer_injective (t : E →ₗ[R] F)
@@ -199,6 +198,13 @@ theorem homTransferEquiv_lift_lsmul_comp_symm_apply [Module.Finite R A] [Module.
   conv_lhs => rw [← hxy a, Finset.sum_smul, map_sum]
   simp [Finset.smul_sum, TensorProduct.smul_tmul']
 
+/-- On the left regular module, the scalar multiplies the argument on the left,
+so the pairing of `t` is the flipped multiplication pairing. -/
+theorem smulPairing_eq_flip_mul_compr₂ (t : A →ₗ[R] F) :
+    t.smulPairing A = ((mul R A).compr₂ t).flip := by
+  ext x a
+  simp
+
 /-- Transfer an algebra-valued functional to a base-ring-valued functional. -/
 def dualTransfer (t : A →ₗ[R] R) : (M →ₗ[A] A) →ₗ[R] (M →ₗ[R] R) :=
   t.homTransfer A
@@ -209,23 +215,17 @@ theorem dualTransfer_apply (t : A →ₗ[R] R) (f : M →ₗ[A] A) (m : M) :
     t.dualTransfer f m = t (f m) := (rfl)
 
 /-- An injective multiplication pairing separates elements by their products under the trace. -/
-theorem eq_of_forall_apply_mul_eq (t : A →ₗ[R] R)
+theorem eq_of_forall_apply_mul_eq (t : A →ₗ[R] F)
     (ht : Function.Injective ((mul R A).compr₂ t)) {x y : A}
     (h : ∀ a, t (x * a) = t (y * a)) : x = y :=
   ht (LinearMap.ext fun a ↦ by simpa using h a)
-
-/-- An injective multiplication pairing makes transfer injective on module duals. -/
-theorem dualTransfer_injective (t : A →ₗ[R] R)
-    (ht : Function.Injective ((mul R A).compr₂ t)) :
-    Function.Injective (t.dualTransfer (M := M)) :=
-  t.homTransfer_injective (by rwa [smulPairing_eq_mul_compr₂])
 
 variable (t : A →ₗ[R] R) [((mul R A).compr₂ t).IsPerfPair]
 
 /-- A perfect multiplication pairing makes the pairing of `t` bijective. -/
 theorem bijective_smulPairing_of_isPerfPair : Function.Bijective (t.smulPairing A) := by
-  rw [smulPairing_eq_mul_compr₂]
-  exact IsPerfPair.bijective_left _
+  rw [smulPairing_eq_flip_mul_compr₂]
+  exact IsPerfPair.bijective_right _
 
 /-- Every base-ring-valued functional lifts through a perfect trace. -/
 theorem dualTransfer_surjective : Function.Surjective (t.dualTransfer (M := M)) :=
@@ -284,6 +284,27 @@ theorem exists_comp_eq_of_retraction_of_perfectTrace (i : M →ₗ[A] N) (r : N 
   apply t.dualTransferEquiv.injective
   rw [dualTransferEquiv_comp, LinearEquiv.apply_symm_apply, comp_assoc, hr, comp_id]
 
+end Semiring
+
+section CommSemiring
+
+variable {R A M F : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid F] [Module R F]
+
+/-- In a commutative algebra the two orders of multiplication agree. -/
+theorem smulPairing_eq_mul_compr₂ (t : A →ₗ[R] F) : t.smulPairing A = (mul R A).compr₂ t := by
+  ext x a
+  simp [mul_comm]
+
+/-- An injective multiplication pairing makes transfer injective on module duals. -/
+theorem dualTransfer_injective (t : A →ₗ[R] R)
+    (ht : Function.Injective ((mul R A).compr₂ t)) :
+    Function.Injective (t.dualTransfer (M := M)) :=
+  t.homTransfer_injective (by rwa [smulPairing_eq_mul_compr₂])
+
+variable (t : A →ₗ[R] R) [((mul R A).compr₂ t).IsPerfPair]
+
 /-- Compare the algebra-valued bidual and base-ring-valued bidual. -/
 def dualTransferBidualEquiv :
     ((M →ₗ[A] A) →ₗ[A] A) ≃ₗ[R] ((M →ₗ[R] R) →ₗ[R] R) :=
@@ -329,7 +350,7 @@ theorem isReflexive_iff_of_perfectTrace : Module.IsReflexive A M ↔ Module.IsRe
     rw [← he]
     exact h.bijective_dual_eval'
 
-end Semiring
+end CommSemiring
 
 section Exact
 
