@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
-public import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Sobolev.D1p0.W1p
-import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
 # The Dirichlet energy on planar tests and its dual norm
@@ -124,17 +123,9 @@ theorem energy_self_nonneg (f : Test D) : 0 ≤ energy D f f := by
   rw [← norm_embed_sq]
   positivity
 
-theorem embed_injective (D : Set ℂ) : Function.Injective (embed D) := by
-  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
-  have h0 : D1p0.ofTestFunctionₗ volume (Opens.interior D) 2 f = 0 := by
-    rw [embed_apply] at hf
-    exact (smul_eq_zero.1 hf).resolve_left (by positivity)
-  -- The test gives an element of `W^{1,2}_0` with vanishing gradient, hence zero.
-  have hw := W1p0.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top
-    (u := ⟨W1p.ofTestFunctionₗ volume (Opens.interior D) 2 f,
-      W1p.ofTestFunctionₗ_mem_w1p0Submodule f⟩)
-    (by rw [← W1p0.coe_toD1p0L_apply, W1p0.toD1p0L_ofTestFunctionₗ, h0]; rfl)
-  exact W1p.ofTestFunctionₗ_injective (by simpa using congrArg Subtype.val hw)
+theorem embed_injective (D : Set ℂ) : Function.Injective (embed D) := fun f g h =>
+  D1p0.ofTestFunctionₗ_injective
+    (smul_right_injective _ (by positivity : (Real.sqrt (2 * Real.pi))⁻¹ ≠ 0) h)
 
 /-- **Positive definiteness of the Dirichlet energy**: only the zero test has zero energy. -/
 theorem energy_self_eq_zero_iff {f : Test D} : energy D f f = 0 ↔ f = 0 := by
@@ -156,9 +147,18 @@ tests on `D`, with the value `+∞` retained. -/
 def dualSq (D : Set ℂ) (L : Test D → ℝ) : ℝ≥0∞ :=
   ⨆ (f : Test D) (_ : energy D f f ≤ 1), ENNReal.ofReal (L f ^ 2)
 
+theorem dualSq_def (L : Test D → ℝ) :
+    dualSq D L = ⨆ (f : Test D) (_ : energy D f f ≤ 1), ENNReal.ofReal (L f ^ 2) := by
+  rw [dualSq]
+
+theorem dualSq_le_iff {L : Test D → ℝ} {c : ℝ≥0∞} :
+    dualSq D L ≤ c ↔ ∀ f, energy D f f ≤ 1 → ENNReal.ofReal (L f ^ 2) ≤ c := by
+  rw [dualSq_def]
+  exact iSup₂_le_iff
+
 theorem ofReal_sq_le_dualSq (L : Test D → ℝ) {f : Test D} (hf : energy D f f ≤ 1) :
     ENNReal.ofReal (L f ^ 2) ≤ dualSq D L :=
-  le_iSup₂ (f := fun (f : Test D) (_ : energy D f f ≤ 1) => ENNReal.ofReal (L f ^ 2)) f hf
+  dualSq_le_iff.1 le_rfl f hf
 
 /-- A linear form of finite dual norm is bounded by its dual norm against the energy. -/
 theorem sq_le_toReal_dualSq_mul_energy (L : Test D →ₗ[ℝ] ℝ) (hL : dualSq D L ≠ ⊤)
@@ -275,26 +275,20 @@ private theorem pairing_apply (v : D1p0 volume (Opens.interior D) 2) (f : Test D
 public form is `TauCeti.GaussianFreeField.exists_representative`. -/
 private theorem exists_inner_embed_eq (L : Charge D) :
     ∃ v, ∀ f, ⟪v, embed D f⟫ = (L : Test D →ₗ[ℝ] ℝ) f := by
-  -- The charge factors through the injective embedding, is bounded on its range by the dual norm,
-  -- and a Hahn–Banach extension of the factored form is represented by a vector.
-  set Q := (dualSq D L).toReal
-  let e := LinearEquiv.ofInjective (embed D) (embed_injective D)
-  have he (f : Test D) : e.symm ⟨embed D f, f, rfl⟩ = f :=
-    e.symm_apply_eq.2 (Subtype.ext (LinearEquiv.ofInjective_apply _ _).symm)
-  let ℓ : LinearMap.range (embed D) →ₗ[ℝ] ℝ := (L : Test D →ₗ[ℝ] ℝ) ∘ₗ e.symm.toLinearMap
-  have hℓ (x : LinearMap.range (embed D)) : ‖ℓ x‖ ≤ Real.sqrt Q * ‖x‖ := by
-    obtain ⟨_, f, rfl⟩ := x
+  -- The charge is bounded by its dual norm against the embedding, so it factors through the
+  -- embedding by a continuous functional, which is represented by a vector.
+  have key (f : Test D) :
+      ‖(L : Test D →ₗ[ℝ] ℝ) f‖ ≤ Real.sqrt (dualSq D L).toReal * ‖embed D f‖ := by
     have hsq := sq_le_toReal_dualSq_mul_energy (L : Test D →ₗ[ℝ] ℝ) L.property.ne f
     rw [← norm_embed_sq] at hsq
-    have key : |(L : Test D →ₗ[ℝ] ℝ) f| ≤ Real.sqrt Q * ‖embed D f‖ := by
-      rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq (norm_nonneg (embed D f)),
-        ← Real.sqrt_mul' _ (sq_nonneg _)]
-      exact Real.sqrt_le_sqrt hsq
-    simpa [ℓ, he] using key
-  obtain ⟨g, hg, -⟩ := exists_extension_norm_eq _ (ℓ.mkContinuous (Real.sqrt Q) hℓ)
+    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq (norm_nonneg (embed D f)),
+      ← Real.sqrt_mul' _ (sq_nonneg _)]
+    exact Real.sqrt_le_sqrt hsq
+  obtain ⟨g, hg, -⟩ :=
+    LinearMap.exists_comp_eq_of_norm_le (L : Test D →ₗ[ℝ] ℝ) (embed D) (Real.sqrt_nonneg _) key
   refine ⟨(InnerProductSpace.toDual ℝ _).symm g, fun f => ?_⟩
   rw [InnerProductSpace.toDual_symm_apply]
-  simpa [ℓ, he] using hg ⟨embed D f, f, rfl⟩
+  exact LinearMap.congr_fun hg f
 
 private theorem pairing_bijective : Function.Bijective (pairing D) :=
   ⟨fun v w h => (denseRange_embed D).eq_of_inner_left ℝ fun f => by
@@ -369,6 +363,10 @@ formed. On charges it is the inner product of the representatives
 def dualCov (D : Set ℂ) (L M : Test D → ℝ) : ℝ :=
   ((dualSq D (L + M)).toReal - (dualSq D (L - M)).toReal) / 4
 
+theorem dualCov_def (L M : Test D → ℝ) :
+    dualCov D L M = ((dualSq D (L + M)).toReal - (dualSq D (L - M)).toReal) / 4 := by
+  rw [dualCov]
+
 /-- On charges the polarized dual norm is the inner product of the Riesz representatives. -/
 theorem dualCov_eq_inner (L M : Charge D) :
     dualCov D L M = ⟪representative D L, representative D M⟫ := by
@@ -382,6 +380,7 @@ theorem dualCov_self (L : Charge D) : dualCov D L L = (dualSq D L).toReal := by
 /-! ### The charges of tests -/
 
 /-- The linear form `J f = E(f, ·)` has dual norm `E(f, f)`. -/
+@[simp]
 theorem dualSq_energy (f : Test D) : dualSq D (energy D f) = ENNReal.ofReal (energy D f f) := by
   rw [← norm_embed_sq, ← dualSq_inner_embed]
   exact congrArg (dualSq D) (funext fun g => (inner_embed f g).symm)
