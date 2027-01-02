@@ -99,7 +99,7 @@ theorem coeFn_halfWavePropagatorL1 (j : ℤ) (t : ℝ)
     hψ.halfWavePropagatorL1 F j t f =ᵐ[volume] fun x ↦
       ∫ y, 𝓕⁻ (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ)
         (x - y) • f y := by
-  rw [halfWavePropagatorL1_def, ← coe_piece_phaseSymbol,
+  rw [halfWavePropagatorL1_def, ← coe_piece_phaseSymbol_sqrtNegLaplacianSymbol,
     ← SchwartzMap.fourierInv_coe]
   exact SchwartzMap.coeFn_fourierMultiplierL1 _ f
 
@@ -115,7 +115,7 @@ theorem exists_norm_halfWavePropagatorL1_le :
   obtain ⟨C, hC0, hC⟩ :=
     hψ.exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
   refine ⟨C, hC0, fun j t ↦ SchwartzMap.norm_fourierMultiplierL1_le _ fun x ↦ ?_⟩
-  rw [SchwartzMap.fourierInv_coe, coe_piece_phaseSymbol]
+  rw [SchwartzMap.fourierInv_coe, coe_piece_phaseSymbol_sqrtNegLaplacianSymbol]
   exact hC j t x
 
 end NormedSpace
@@ -138,7 +138,7 @@ theorem halfWavePropagatorL1_ae_eq_halfWavePropagator (j : ℤ) (t : ℝ)
   -- `W₊(t) Pⱼ` is the `L²` multiplier with the Schwartz symbol `σ`.
   have hσ : σ.toLp ∞ =ᵐ[volume] fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * m ξ := by
     filter_upwards [hm, σ.coeFn_toLp ENNReal.top_ne_zero] with ξ h₁ h₂
-    rw [h₂, h₁, coe_piece_phaseSymbol]
+    rw [h₂, h₁, coe_piece_phaseSymbol_sqrtNegLaplacianSymbol]
   rw [halfWavePropagator_def, phasePropagator_fourierMultiplierCLM_apply_of_ae_eq _ t hσ]
   exact σ.fourierMultiplierL1_ae_eq_fourierMultiplierCLM hfg
 
@@ -152,7 +152,8 @@ theorem toTemperedDistribution_halfWavePropagatorL1 (j : ℤ) (t : ℝ)
         (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ)
         (f : 𝓢'(E, F)) := by
   rw [halfWavePropagatorL1_def,
-    SchwartzMap.toTemperedDistribution_fourierMultiplierL1, coe_piece_phaseSymbol]
+    SchwartzMap.toTemperedDistribution_fourierMultiplierL1,
+    coe_piece_phaseSymbol_sqrtNegLaplacianSymbol]
 
 end InnerProductSpace
 

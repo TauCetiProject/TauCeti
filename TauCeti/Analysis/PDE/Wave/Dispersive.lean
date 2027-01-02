@@ -496,7 +496,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Schwartz symbol of `W₊(t) Pⱼ`, the piece `ψⱼ • exp(2πit‖·‖)` of the half-wave symbol,
 written as the product `exp(2πit‖ξ‖) ψⱼ(ξ)` in which the dispersive kernel bounds are stated. -/
-theorem coe_piece_phaseSymbol (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (t : ℝ) :
+theorem coe_piece_phaseSymbol_sqrtNegLaplacianSymbol (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ)
+    (t : ℝ) :
     ⇑(hψ.piece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t) j) =
       fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ :=
   funext fun ξ ↦ by rw [piece_apply, smul_eq_mul, mul_comm]
@@ -529,7 +530,7 @@ theorem exists_norm_fourierInv_phaseSymbol_sqrtNegLaplacianSymbol_mul_le
   have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
   -- The symbol is the product of `ψⱼ` and of the symbol localized by `θ (2^{-j} ·)`.
   set σ : 𝓢(E, ℂ) := hΘ.piece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t) j
-  have hσ := hΘ.coe_piece_phaseSymbol j t
+  have hσ := hΘ.coe_piece_phaseSymbol_sqrtNegLaplacianSymbol j t
   set τ : 𝓢(E, ℂ) := (hψ.hasCompactSupport j).toSchwartzMap (hψ.contDiff j)
   have hτ : ⇑τ = ψ j := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
   have hprod : (fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * ψ j ξ) =
@@ -577,7 +578,7 @@ theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le
   refine ⟨C, hC0, fun j m hm t f hf ↦ ?_⟩
   -- The localized symbol `exp(2πit‖·‖) ψⱼ` as a Schwartz function.
   set σ : 𝓢(E, ℂ) := hψ.piece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol t) j
-  have hσ : ⇑σ = _ := hψ.coe_piece_phaseSymbol j t
+  have hσ : ⇑σ = _ := hψ.coe_piece_phaseSymbol_sqrtNegLaplacianSymbol j t
   -- `W₊(t) Pⱼ` is the multiplier with the Schwartz symbol `σ`.
   have hop : halfWavePropagator F t (Lp.fourierMultiplierCLM F m f) =
       Lp.fourierMultiplierCLM F (σ.toLp ∞) f := by
