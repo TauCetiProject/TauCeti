@@ -44,7 +44,7 @@ The results are stated for right modules. They hold for left modules, and for Qu
 * `TauCeti.KZero.map_injective_of_ker_le_jacobson`: `K₀(R) → K₀(S)` is injective for a surjective
   `R →+* S` with kernel in the Jacobson radical.
 * `TauCeti.KZero.map_bijective_of_isCompleteFiltration`: `K₀(R) → K₀(S)` is bijective for a
-  surjective `R →+* S` with kernel a step of a complete filtration of `R`.
+  surjective `R →+* S` with kernel a step `Fᵐ`, `m ≠ 0`, of a complete filtration of `R`.
 * `TauCeti.KZero.map_bijective_of_isNilpotent_ker`: `K₀(R) → K₀(S)` is bijective for a surjective
   `R →+* S` with nilpotent kernel.
 * `TauCeti.KZero.map_bijective_of_isAdicComplete`: `K₀(R) → K₀(S)` is bijective for an algebra `R`

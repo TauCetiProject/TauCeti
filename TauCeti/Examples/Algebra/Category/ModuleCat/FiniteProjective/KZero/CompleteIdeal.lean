@@ -103,7 +103,8 @@ example (p ℓ : ℕ) [Fact p.Prime] [NeZero ℓ] :
     infer_instance
   exact KZero.map_mapRingHom_bijective_of_isAdicComplete Ideal.Quotient.mk_surjective _
 
-/-- The ideal `(X)` of `A⟦X⟧` is complete but not nilpotent for `A ≠ 0`. -/
+/-- `K₀(A⟦X⟧) → K₀(A)`, induced by `X ↦ 0`, is bijective. The kernel `(X)` is complete, but not
+nilpotent for `A ≠ 0`. -/
 example (A : Type u) [CommRing A] :
     Function.Bijective (KZero.map (PowerSeries.constantCoeff (R := A))) :=
   KZero.map_bijective_of_isAdicComplete (Ideal.span {(PowerSeries.X : PowerSeries A)})

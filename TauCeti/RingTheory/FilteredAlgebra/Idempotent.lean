@@ -37,10 +37,10 @@ element of `cAd` can be chosen in `cAd`.
 
 * `TauCeti.AlgFiltration.ideal_le_jacobson`: `Fᵐ` lies in the Jacobson radical for `m ≠ 0`.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq`: lifting of an element
-  idempotent modulo `Fᵐ` to an idempotent, inside a given corner.
+  idempotent modulo `Fᵐ`, `m ≠ 0`, to an idempotent, inside a given corner.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem`: the same without the corner.
 * `TauCeti.AlgFiltration.surjOn_isIdempotentElem`: idempotents lift along a surjective ring
-  homomorphism with kernel `Fᵐ`.
+  homomorphism with kernel `Fᵐ`, for `m ≠ 0`.
 
 ## References
 

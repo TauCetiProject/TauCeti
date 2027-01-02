@@ -25,12 +25,13 @@ surjective or bijective together, and a result proved for one of them holds for 
 
 ## Main definitions
 
-* `TauCeti.IdempotentMonoid.exactK0Equiv`: that isomorphism.
+* `TauCeti.IdempotentMonoid.exactK0Equiv`: the isomorphism of the group completion of `V(R)` with
+  the Grothendieck group `K₀(proj R)` of the exact category of finitely generated projective left
+  modules.
 
 ## Main results
 
-* `TauCeti.IdempotentMonoid.map_comp_exactK0Equiv`: the isomorphism of the group completion of
-  `V(R)` with the exact Grothendieck group of left modules is natural in `R`.
+* `TauCeti.IdempotentMonoid.map_comp_exactK0Equiv`: this isomorphism is natural in `R`.
 * `RingHom.finiteProjectiveModulesK0Extend_injective_iff`,
   `RingHom.finiteProjectiveModulesK0Extend_surjective_iff`,
   `RingHom.finiteProjectiveModulesK0Extend_bijective_iff`: the comparison of left and right modules.

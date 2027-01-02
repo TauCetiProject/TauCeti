@@ -29,7 +29,7 @@ is complete and separated when `F` is. So idempotent matrices lift from `A ⧸ F
 * `TauCeti.AlgFiltration.isCompleteFiltration_matrix`: the matrix filtration of a complete
   separated filtration is complete and separated.
 * `TauCeti.AlgFiltration.surjOn_isIdempotentElem_mapMatrix`: idempotent matrices lift along a
-  surjective ring homomorphism whose kernel is a step of a complete filtration.
+  surjective ring homomorphism whose kernel is a step `Fᵐ`, `m ≠ 0`, of a complete filtration.
 -/
 
 public section

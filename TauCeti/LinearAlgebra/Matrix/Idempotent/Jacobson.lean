@@ -27,8 +27,8 @@ kernel of `f`. Idempotent matrices with equal images are even conjugate, by an i
 which maps to `1`.
 
 If moreover idempotent matrices lift from `S` to `R`, then `V(R) → V(S)` is bijective. This holds
-when `R` is complete for a filtration by two-sided ideals and the kernel of `f` is one of its steps,
-in particular for the quotient by a nilpotent ideal. In general surjectivity fails: for the
+when `R` is complete for a filtration `F` by two-sided ideals and the kernel of `f` is a step `Fᵐ`,
+`m ≠ 0`, in particular for the quotient by a nilpotent ideal. In general surjectivity fails: for the
 semilocal principal ideal domain `R = {a / b ∈ ℚ : 2 ∤ b, 3 ∤ b}`, whose quotient by the radical is
 `ℤ/2 × ℤ/3`, it is the diagonal `ℕ → ℕ × ℕ`.
 
@@ -43,7 +43,7 @@ semilocal principal ideal domain `R = {a / b ∈ ℚ : 2 ∤ b, 3 ∤ b}`, whose
   `TauCeti.IdempotentMonoid.map_bijective_of_surjOn`: `V(R) → V(S)` is surjective, and
   then bijective, when idempotent matrices lift.
 * `TauCeti.IdempotentMonoid.map_bijective_of_isCompleteFiltration`: `V(R) → V(S)` is bijective when
-  the kernel is a step of a complete filtration of `R`.
+  the kernel is a step `Fᵐ`, `m ≠ 0`, of a complete filtration of `R`.
 * `TauCeti.IdempotentMonoid.map_bijective_of_isNilpotent_ker`: `V(R) → V(S)` is bijective when the
   kernel is nilpotent.
 
