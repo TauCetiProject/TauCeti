@@ -34,7 +34,7 @@ closure of the uniformly continuous functions in BMO (`TauCeti.VMO.eq_closure_un
 `TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason`), and for a nontrivial space and a
 nontrivial Banach codomain, `log ‖x‖` times a unit vector shows that VMO is a proper subspace and
 that `L^∞ → BMO` is not surjective
-(`TauCeti.VMO.ne_top`, `TauCeti.BMO.not_surjective_ofLpTop`, in
+(`TauCeti.VMO.ne_top`, `TauCeti.BMO.ofLpTop_not_surjective`, in
 `TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log`).
 
 ## Main declarations

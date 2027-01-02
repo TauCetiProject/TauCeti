@@ -60,7 +60,7 @@ The function `log (1 + log⁺ ‖x‖⁻¹)`, which vanishes for `‖x‖ ≥ 1`
 * `TauCeti.memVMO_log_one_add_posLog_norm_inv`,
   `TauCeti.not_memLp_top_log_one_add_posLog_norm_inv`: `log (1 + log⁺ ‖·‖⁻¹)` has vanishing mean
   oscillation and is not essentially bounded.
-* `TauCeti.VMO.ne_top`, `TauCeti.BMO.not_surjective_ofLpTop`: for a nontrivial complete codomain,
+* `TauCeti.VMO.ne_top`, `TauCeti.BMO.ofLpTop_not_surjective`: for a nontrivial complete codomain,
   `log ‖·‖` times a unit vector shows that the space `TauCeti.VMO` is a proper subspace of
   `TauCeti.BMO`, and that the map `TauCeti.BMO.ofLpTop` from `L^∞` to BMO is not surjective.
 
@@ -479,7 +479,7 @@ theorem VMO.ne_top [Nontrivial E] : VMO F μ ≠ ⊤ := fun h => by
 /-- On a nontrivial finite-dimensional space, with values in a nontrivial Banach space, the
 inclusion `L^∞ → BMO` is not surjective: `log ‖x‖ • v`, for a unit vector `v`, is in BMO and is not
 essentially bounded. -/
-theorem BMO.not_surjective_ofLpTop [Nontrivial E] {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
+theorem BMO.ofLpTop_not_surjective [Nontrivial E] {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
     [NormSMulClass 𝕜 F] [SMulCommClass ℝ 𝕜 F] : ¬ Function.Surjective (BMO.ofLpTop F μ 𝕜) := by
   intro h
   obtain ⟨v, hv⟩ := exists_norm_eq F zero_le_one
