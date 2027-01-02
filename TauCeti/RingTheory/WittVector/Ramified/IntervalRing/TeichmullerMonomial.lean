@@ -39,7 +39,9 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`.
+* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`;
+  `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_rpow`: a bound for it in terms of
+  exponents.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_pow_sub_self`: if `f(a) ≠ 1`, then
   `πⁱ [a ^ q - a]` in `B_[r,s]` and `πⁱ [a]` in `B_[r,q s]` have the same norm.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
@@ -199,6 +201,18 @@ theorem intervalRingUniformizer_zpow_mul_boundedVerschiebung_pow (i : ℤ) (k : 
 theorem norm_teichmullerMonomial (i : ℤ) (a : A) :
     ‖t i a‖ = c ^ i * max (f a ^ r) (f a ^ s) := by
   rw [teichmullerMonomial_def, norm_intervalRingUniformizer_zpow_mul, norm_teichmuller_intervalRing]
+
+/-- A bound for the norm of `πⁱ [a]` in terms of exponents: if `f(a) ≤ c ^ e`, then `‖πⁱ [a]‖` is at
+most `c ^ μ` for every `μ` that is at most `i + e r` and `i + e s`. -/
+theorem norm_teichmullerMonomial_le_rpow {i : ℤ} {a : A} {e μ : ℝ} (ha : f a ≤ c ^ e)
+    (hμr : μ ≤ i + e * r) (hμs : μ ≤ i + e * s) : ‖t i a‖ ≤ c ^ μ := by
+  have hc0 := hc.1
+  have key {ρ : ℝ} (hρ : 0 < ρ) (h : μ ≤ i + e * ρ) : c ^ i * f a ^ ρ ≤ c ^ μ := by
+    calc c ^ i * f a ^ ρ ≤ c ^ i * (c ^ e) ^ ρ := by gcongr
+      _ = c ^ (i + e * ρ) := by rw [Real.rpow_add hc0, Real.rpow_intCast, Real.rpow_mul hc0.le]
+      _ ≤ c ^ μ := Real.rpow_le_rpow_of_exponent_ge hc0 hc.2.le h
+  rw [norm_teichmullerMonomial, mul_max_of_nonneg _ _ (zpow_nonneg hc0.le i)]
+  exact max_le (key hr hμr) (key hs hμs)
 
 /-- If `f(a) ≤ 1`, then `πⁱ [a]` attains its norm on the boundary circle with the smaller
 exponent. -/

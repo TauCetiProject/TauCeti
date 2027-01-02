@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Algebra.Order.Archimedean.Dilation
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PositiveTwist
 
@@ -40,7 +42,11 @@ also on the punctured disc.
 ## Main results
 
 * `existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq`, in the
-  namespace `TauCeti.RamifiedWittVector`: existence and uniqueness of the extension.
+  namespace `TauCeti.RamifiedWittVector`: existence and uniqueness of the extension;
+  `existsUnique_map_puncturedDiscToInterval_eq_and_mul_map_puncturedDiscFrobenius_sub_eq`: the same
+  for matrices instead of vectors.
+* `TauCeti.RamifiedWittVector.exists_map_puncturedDiscToInterval_eq_of_zpow_smul_eq`: the special
+  case of matrices whose columns are invariant under the twisted Frobenius `x ↦ π ^ n V φ(x)`.
 * `TauCeti.RamifiedWittVector.exists_forall_mulVec_puncturedDiscFrobenius_sub_eq`: solutions of
   `π ^ (-n) V φ(x) - x = y` on the punctured disc for all sufficiently large `n`.
 
@@ -76,10 +82,41 @@ local notation "res" =>
 
 /-- The exponents of the fundamental annulus are in order. -/
 local notation "r≤qr" =>
-  (le_mul_of_one_le_left (le_of_lt hr) (Iff.mpr Nat.one_le_cast Nat.card_pos) : r ≤ (q : ℝ) * r)
+  (le_natCard_mul (le_of_lt hr) : r ≤ (q : ℝ) * r)
 
 /-- The ring of functions on the punctured disc. -/
 local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
+
+/-- Restriction from the punctured disc to the boundary circle factors through the fundamental
+annulus. -/
+@[simp]
+theorem boundaryRestrict_puncturedDiscToInterval (x : D (q * r)) :
+    boundaryRestrict hpow hπ hc hr (puncturedDiscToInterval hr r≤qr le_rfl x) =
+      puncturedDiscToInterval hr le_rfl le_rfl (puncturedDiscRestrict hpow hπ hc r≤qr x) := by
+  rw [boundaryRestrict_apply, intervalRingRestrict_puncturedDiscToInterval,
+    puncturedDiscToInterval_puncturedDiscRestrict]
+
+/-- On functions on the punctured disc, `boundaryFrobenius` is the Frobenius, followed by
+restriction to the boundary circle. -/
+@[simp]
+theorem boundaryFrobenius_puncturedDiscToInterval (x : D (q * r)) :
+    boundaryFrobenius hpow hπ hc hr (puncturedDiscToInterval hr r≤qr le_rfl x) =
+      puncturedDiscToInterval hr le_rfl le_rfl (puncturedDiscFrobenius hpow hπ hc r x) := by
+  rw [boundaryFrobenius_apply, intervalRingRestrict_puncturedDiscToInterval,
+    puncturedDiscToInterval_puncturedDiscFrobenius]
+
+/-- The coefficient matrix `π ^ n V` of a twisted equation on the punctured disc restricts to
+`π ^ n ρ(V)` on the boundary circle. -/
+private theorem map_zpow_smul_map_puncturedDiscRestrict {m n : Type*} (V : Matrix m n (D (q * r)))
+    (k : ℤ) :
+    (puncturedDiscUniformizer hpow hπ hc r ^ k •
+      V.map (puncturedDiscRestrict hpow hπ hc r≤qr)).map res =
+        intervalRingUniformizer hpow hπ hc hr hr ^ k •
+          (V.map (puncturedDiscToInterval hr r≤qr le_rfl)).map
+            (boundaryRestrict hpow hπ hc hr) := by
+  ext i j
+  simp only [Matrix.map_apply, Matrix.smul_apply, Units.smul_def, smul_eq_mul, map_mul,
+    puncturedDiscToInterval_puncturedDiscUniformizer_zpow, boundaryRestrict_puncturedDiscToInterval]
 
 variable {κ : Type*} [Fintype κ]
 
@@ -95,9 +132,9 @@ private theorem exists_intervalRingRestrict_eq {M : Matrix κ κ (D r)} {y : κ 
       boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y) :
     ∃ X' : κ → IntervalRing hpow hπ hc hv (hqv.trans_le (hvr.trans r≤qr)), ∀ i,
       intervalRingRestrict hpow hπ hc _ _
-        (le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)) (hvr.trans r≤qr) le_rfl
+        (le_natCard_mul hv.le) (hvr.trans r≤qr) le_rfl
           (X' i) = X i := by
-  have hvqv : v ≤ q * v := le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)
+  have hvqv : v ≤ q * v := le_natCard_mul hv.le
   -- The equation determines the function on `[v, r]`.
   let Z : κ → IntervalRing hpow hπ hc hv hr :=
     M.map (puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl) *ᵥ
@@ -144,22 +181,21 @@ theorem existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobeniu
   have : (0 : ℝ) < q := one_pos.trans hq
   have hu0 (k : ℕ) : 0 < r / q ^ k := by positivity
   have hur (k : ℕ) : r / q ^ k ≤ r := div_le_self hr.le (one_le_pow₀ hq.le)
-  -- Extend `x` step by step to the annuli with exponents in `[r / q ^ k, q r]`.
-  have hext (k : ℕ) (v : ℝ) (hv : 0 < v) (hvr : v ≤ r) (hvk : q ^ k * v = r) :
+  -- Extend `x` step by step to the annuli with exponents in `[v, q r]`.
+  have hext : ∀ v ∈ Set.Ioc 0 r, ∀ (hv : 0 < v) (hvr : v ≤ r),
       ∃ X : κ → IntervalRing hpow hπ hc hv (hv.trans_le (hvr.trans r≤qr)), ∀ i,
         intervalRingRestrict hpow hπ hc _ _ hvr r≤qr le_rfl (X i) = x i := by
-    induction k generalizing v with
-    | zero =>
-      obtain rfl : v = r := by simpa using hvk
-      exact ⟨x, fun i ↦ by rw [intervalRingRestrict_self, AlgHom.id_apply]⟩
-    | succ k ih =>
-      rw [pow_succ, mul_assoc] at hvk
-      have hqv : q * v ≤ r :=
-        (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hq.le)).trans_eq hvk
-      obtain ⟨X, hX⟩ := ih (q * v) (by positivity) hqv hvk
+    refine forall_mem_Ioc_of_mul hq
+      (fun _ _ ↦ ⟨x, fun i ↦ by rw [intervalRingRestrict_self, AlgHom.id_apply]⟩) ?_ ?_
+    · intro v w hv hvw hwr hX _ _
+      obtain ⟨X, hX⟩ := hX hv (hvw.trans hwr)
+      exact ⟨fun i ↦ intervalRingRestrict hpow hπ hc _ _ hvw (hwr.trans r≤qr) le_rfl (X i),
+        fun i ↦ by rw [intervalRingRestrict_intervalRingRestrict, hX]⟩
+    · intro v hv hqv hX _ _
+      obtain ⟨X, hX⟩ := hX (by positivity) hqv
       obtain ⟨X', hX'⟩ := exists_intervalRingRestrict_eq hv _ hqv hX hx
       exact ⟨X', fun i ↦ by rw [← hX, ← hX', intervalRingRestrict_intervalRingRestrict]⟩
-  choose Y hY using fun k ↦ hext k _ (hu0 k) (hur k) (by field_simp)
+  choose Y hY using fun k ↦ hext _ ⟨hu0 k, hur k⟩ (hu0 k) (hur k)
   -- The extensions are compatible, because restriction is injective.
   have hcof (s : ℝ) (hs : 0 < s) (_ : s ≤ q * r) : ∃ k : ℕ, r / q ^ k ≤ s :=
     (exists_div_pow_lt r hq hs).imp fun _ ↦ le_of_lt
@@ -177,16 +213,57 @@ theorem existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobeniu
   have hφ : res ∘ puncturedDiscFrobenius hpow hπ hc r ∘ X =
       boundaryFrobenius hpow hπ hc hr ∘ x := by
     ext i
-    simp only [← hXx, Function.comp_apply, boundaryFrobenius_apply,
-      puncturedDiscToInterval_puncturedDiscFrobenius, intervalRingRestrict_puncturedDiscToInterval]
+    simp only [← hXx, Function.comp_apply, boundaryFrobenius_puncturedDiscToInterval]
   have h := RingHom.map_mulVec
     (puncturedDiscToInterval hr le_rfl le_rfl : D r →ₐ[_] IntervalRing hpow hπ hc hr hr).toRingHom M
     (puncturedDiscFrobenius hpow hπ hc r ∘ X) i
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hφ] at h
   rw [Pi.sub_apply, map_sub, h]
-  simpa only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply,
-    intervalRingRestrict_puncturedDiscToInterval, puncturedDiscToInterval_puncturedDiscRestrict]
+  simpa only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_puncturedDiscToInterval]
     using congrFun hx i
+
+/-- **Matrix solutions of a Frobenius equation on the fundamental annulus extend to the punctured
+disc.** Let `M` be a square matrix and `Y` a matrix over `B_(0,r]`. If a matrix `P` over the
+fundamental annulus with exponents in `[r, q r]` satisfies `M φ(P) - P = Y` on the circle with
+exponent `r`, then it is the restriction of a unique matrix over `B_(0,q r]` that satisfies this
+equation on the punctured disc with exponents in `(0, r]`. -/
+theorem existsUnique_map_puncturedDiscToInterval_eq_and_mul_map_puncturedDiscFrobenius_sub_eq
+    {J : Type*} {M : Matrix κ κ (D r)} {Y : Matrix κ J (D r)} {P : Matrix κ J B₁}
+    (hP : M.map res * P.map (boundaryFrobenius hpow hπ hc hr) -
+      P.map (boundaryRestrict hpow hπ hc hr) = Y.map res) :
+    ∃! Q : Matrix κ J (D (q * r)), Q.map (puncturedDiscToInterval hr r≤qr le_rfl) = P ∧
+      M * Q.map (puncturedDiscFrobenius hpow hπ hc r) -
+        Q.map (puncturedDiscRestrict hpow hπ hc r≤qr) = Y := by
+  choose X hX hX' using fun j ↦
+    existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq hr
+      ((Matrix.mul_map_sub_map_eq_iff.1 hP j).trans (Matrix.col_map Y _ j))
+  obtain ⟨Q, rfl⟩ := (Matrix.colEquiv κ J (D (q * r))).surjective X
+  refine ⟨Q, ⟨Matrix.ext_col fun j ↦ (Matrix.col_map Q _ j).trans (hX j).1,
+    Matrix.mul_map_sub_map_eq_iff.2 fun j ↦ (hX j).2⟩, fun Q' hQ' ↦ Matrix.ext_col fun j ↦
+      hX' j _ ⟨by rw [← Matrix.col_map, hQ'.1], Matrix.mul_map_sub_map_eq_iff.1 hQ'.2 j⟩⟩
+
+/-- **Invariant matrices on the fundamental annulus extend to the punctured disc.** Let `V` be a
+square matrix over `B_(0,q r]`. If a matrix `P` over the fundamental annulus with exponents in
+`[r, q r]` satisfies `π ^ n V φ(P) = P` on the circle with exponent `r`, then it is the restriction
+of a matrix over `B_(0,q r]` that satisfies this equation on the punctured disc with exponents in
+`(0, r]`. -/
+theorem exists_map_puncturedDiscToInterval_eq_of_zpow_smul_eq {J : Type*}
+    {V : Matrix κ κ (D (q * r))} {n : ℤ} {P : Matrix κ J B₁}
+    (hP : intervalRingUniformizer hpow hπ hc hr hr ^ n •
+      ((V.map (puncturedDiscToInterval hr r≤qr le_rfl)).map (boundaryRestrict hpow hπ hc hr) *
+        P.map (boundaryFrobenius hpow hπ hc hr)) = P.map (boundaryRestrict hpow hπ hc hr)) :
+    ∃ Q : Matrix κ J (D (q * r)), Q.map (puncturedDiscToInterval hr r≤qr le_rfl) = P ∧
+      puncturedDiscUniformizer hpow hπ hc r ^ n •
+        (V.map (puncturedDiscRestrict hpow hπ hc r≤qr) *
+          Q.map (puncturedDiscFrobenius hpow hπ hc r)) =
+            Q.map (puncturedDiscRestrict hpow hπ hc r≤qr) := by
+  obtain ⟨Q, ⟨hQ, hQ'⟩, -⟩ :=
+    existsUnique_map_puncturedDiscToInterval_eq_and_mul_map_puncturedDiscFrobenius_sub_eq hr
+      (M := puncturedDiscUniformizer hpow hπ hc r ^ n •
+        V.map (puncturedDiscRestrict hpow hπ hc r≤qr)) (Y := 0) (P := P) (by
+      rw [map_zpow_smul_map_puncturedDiscRestrict, Matrix.smul_mul, hP, sub_self,
+        Matrix.map_zero _ (map_zero _)])
+  exact ⟨Q, hQ, by rwa [Matrix.smul_mul, sub_eq_zero] at hQ'⟩
 
 /-- **The twisted Frobenius equation on a punctured disc.** Let `V` be a matrix over `B_(0,q r]`
 that is invertible on the circle with exponent `r`, for instance an invertible matrix. For all
@@ -200,22 +277,20 @@ theorem exists_forall_mulVec_puncturedDiscFrobenius_sub_eq [DecidableEq κ]
           V.map (puncturedDiscRestrict hpow hπ hc r≤qr) *ᵥ
             (puncturedDiscFrobenius hpow hπ hc r ∘ x) -
         puncturedDiscRestrict hpow hπ hc r≤qr ∘ x = y := by
-  obtain ⟨N, hN⟩ := exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le
-    (U := V.map (puncturedDiscToInterval hr r≤qr le_rfl)) (by
-      convert hV using 1
-      ext i j
-      simp [boundaryRestrict_apply])
+  have hV' : (V.map (puncturedDiscToInterval hr r≤qr le_rfl)).map (boundaryRestrict hpow hπ hc hr) =
+      V.map (puncturedDiscToInterval hr le_rfl r≤qr) := by
+    ext i j
+    simp only [Matrix.map_apply, boundaryRestrict_puncturedDiscToInterval,
+      puncturedDiscToInterval_puncturedDiscRestrict]
+  obtain ⟨N, C, -, hC⟩ := exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le
+    (U := V.map (puncturedDiscToInterval hr r≤qr le_rfl)) (hV'.symm ▸ hV)
   refine ⟨N, fun n hn y ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hN n hn
-  obtain ⟨x, hx, -⟩ := hC (puncturedDiscToInterval hr le_rfl le_rfl ∘ y)
+  obtain ⟨x, hx, -⟩ := hC n hn (puncturedDiscToInterval hr le_rfl le_rfl ∘ y)
   obtain ⟨X, ⟨-, hX⟩, -⟩ :=
     existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq hr
     (M := puncturedDiscUniformizer hpow hπ hc r ^ (-n) •
       V.map (puncturedDiscRestrict hpow hπ hc r≤qr)) (y := y) (x := x) (by
-    rw [← hx, ← Matrix.smul_mulVec]
-    congr 2
-    ext i j
-    simp [Units.smul_def, boundaryRestrict_apply])
+    rw [← hx, map_zpow_smul_map_puncturedDiscRestrict, Matrix.smul_mulVec])
   exact ⟨X, by rwa [Matrix.smul_mulVec] at hX⟩
 
 end TauCeti.RamifiedWittVector

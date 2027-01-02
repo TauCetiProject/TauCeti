@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.Localization
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Data.Matrix.Mul
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.NormEquivalence
+import TauCeti.SetTheory.Cardinal.NatCard
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 
@@ -150,7 +151,7 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
   simp only [RingHom.coe_coe] at hU₀ hV₀
   obtain ⟨r, hr, w, hw⟩ := ExtendedRobbaRing.exists_lift
     (Sum.elim (fun a : κ × κ ↦ U₀ a.1 a.2) (fun a : κ × κ ↦ V₀ a.1 a.2))
-  have hr' : r ≤ q * r := le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos)
+  have hr' : r ≤ q * r := le_natCard_mul hr.le
   let U : Matrix κ κ (D r) := .of fun j k ↦ w (.inl (j, k))
   let V : Matrix κ κ (D r) := .of fun j k ↦ w (.inr (j, k))
   have hU : U.map (of hpow hπ hc hr) = U₀ := Matrix.ext fun j k ↦ hw (.inl (j, k))

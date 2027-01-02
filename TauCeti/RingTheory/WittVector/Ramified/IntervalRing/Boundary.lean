@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
+public import TauCeti.SetTheory.Cardinal.NatCard
 
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -105,7 +106,7 @@ local notation "B₁" => IntervalRing hpow hπ hc hr
 
 /-- The exponents of the fundamental annulus are in order. -/
 local notation "r≤qr" =>
-  (le_mul_of_one_le_left (le_of_lt hr) (Iff.mpr Nat.one_le_cast Nat.card_pos) : r ≤ (q : ℝ) * r)
+  (le_natCard_mul (le_of_lt hr) : r ≤ (q : ℝ) * r)
 
 /-! ### The two boundary maps -/
 
@@ -212,16 +213,16 @@ theorem exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {δ : ℝ} (hδ
 variable (hpow hπ hc hr) in
 /-- **Splitting a function on the boundary circle at the scales `w ^ n`.** For `0 < w < 1` there is
 `θ < 1` such that for every `n`, every function `y` on the circle is a sum `φ a + ρ b`, where
-`w ^ n * ‖ρ a‖` is at most `θ ^ n * ‖y‖` and `‖φ b‖` is at most `(θ * w) ^ n * ‖y‖`, and where the
-norms of `a` and `b` are at most a multiple of `‖y‖`. So for large `n`, both `ρ a` and `φ b` are
-small on the scales `w ^ (-n)` and `w ^ n`. -/
+`w ^ n * ‖ρ a‖` is at most `θ ^ n * ‖y‖` and `‖φ b‖` is at most `(θ * w) ^ n * ‖y‖`, and where
+`w ^ n * ‖a‖` and `‖b‖` are at most `‖y‖`. So for large `n`, both `ρ a` and `φ b` are small on the
+scales `w ^ (-n)` and `w ^ n`. -/
 theorem exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {w : ℝ} (hw : 0 < w)
     (hw1 : w < 1) :
-    ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ ∀ n : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ y : B₀, ∃ a b : B₁,
+    ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ ∀ (n : ℕ) (y : B₀), ∃ a b : B₁,
       boundaryFrobenius hpow hπ hc hr a + boundaryRestrict hpow hπ hc hr b = y ∧
       w ^ n * ‖boundaryRestrict hpow hπ hc hr a‖ ≤ θ ^ n * ‖y‖ ∧
       ‖boundaryFrobenius hpow hπ hc hr b‖ ≤ (θ * w) ^ n * ‖y‖ ∧
-      ‖a‖ ≤ C * ‖y‖ ∧ ‖b‖ ≤ C * ‖y‖ := by
+      w ^ n * ‖a‖ ≤ ‖y‖ ∧ ‖b‖ ≤ ‖y‖ := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
   have : (0 : ℝ) < q := one_pos.trans hq
   -- Choose the threshold `δ` such that both error terms are smaller than the scale `w` allows.
@@ -234,20 +235,23 @@ theorem exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {w : ℝ
     rwa [← neg_sub r, Real.rpow_neg hδ.le, ← div_eq_mul_inv, div_lt_one (by positivity)]
   obtain ⟨θ, hθ, hθ1⟩ := exists_between (max_lt h₁' ((div_lt_one hw).2 h₂))
   have hθ0 : 0 < θ := (by positivity : 0 < w * δ ^ (r / q - r)).trans (max_lt_iff.1 hθ).1
-  replace h₁ : w * δ ^ (r / q - r) ≤ θ := (max_lt_iff.1 hθ).1.le
-  replace h₂ : δ ^ (q * r - r) ≤ θ * w := ((div_lt_iff₀ hw).1 (max_lt_iff.1 hθ).2).le
-  refine ⟨θ, hθ0, hθ1, fun n ↦ ⟨max (max ((δ ^ n) ^ (r / q - r)) 1) (max 1 ((δ ^ n) ^ (q * r - r))),
-    by positivity, fun y ↦ ?_⟩⟩
+  refine ⟨θ, hθ0, hθ1, fun n y ↦ ?_⟩
+  replace h₁ : w ^ n * (δ ^ n) ^ (r / q - r) ≤ θ ^ n := by
+    rw [← Real.rpow_pow_comm hδ.le, ← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) (max_lt_iff.1 hθ).1.le n
+  replace h₂ : (δ ^ n) ^ (q * r - r) ≤ (θ * w) ^ n := by
+    rw [← Real.rpow_pow_comm hδ.le]
+    exact pow_le_pow_left₀ (by positivity) ((div_lt_iff₀ hw).1 (max_lt_iff.1 hθ).2).le n
   obtain ⟨a, b, h, ha, hb, ha', hb'⟩ :=
     exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le (pow_pos hδ n) y
-  refine ⟨a, b, h, ?_, hb.trans ?_,
-    ha'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg y)),
-    hb'.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg y))⟩
-  · calc _ ≤ w ^ n * ((δ ^ n) ^ (r / q - r) * ‖y‖) := by gcongr
-      _ = (w * δ ^ (r / q - r)) ^ n * ‖y‖ := by rw [← Real.rpow_pow_comm hδ.le]; ring
-      _ ≤ _ := by gcongr
-  · rw [← Real.rpow_pow_comm hδ.le]
-    gcongr
+  refine ⟨a, b, h, ?_, hb.trans (by gcongr), ?_, hb'.trans (mul_le_of_le_one_left (norm_nonneg y)
+    (max_le le_rfl (h₂.trans (pow_le_one₀ (by positivity)
+      ((mul_le_of_le_one_right hθ0.le hw1.le).trans hθ1.le)))))⟩
+  · exact (mul_le_mul_of_nonneg_left ha (by positivity)).trans (by rw [← mul_assoc]; gcongr)
+  · refine (mul_le_mul_of_nonneg_left ha' (by positivity)).trans ?_
+    rw [← mul_assoc, mul_max_of_nonneg _ _ (by positivity), mul_one]
+    exact mul_le_of_le_one_left (norm_nonneg y)
+      (max_le (h₁.trans (pow_le_one₀ hθ0.le hθ1.le)) (pow_le_one₀ hw.le hw1.le))
 
 /-- The splitting `exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt` for a monomial `πⁱ [a]`
 with `i ≤ 0` and `a = b ^ q`. If `πᵉ φ (πⁱ [a])` is small, then take `v = πⁱ [a]`. Otherwise

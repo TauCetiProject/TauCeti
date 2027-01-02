@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Analysis.Normed.Group.ControlledClosure
+import TauCeti.RingTheory.Ideal.Descent
+import TauCeti.RingTheory.Ideal.Prod
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -46,6 +48,8 @@ circle with exponent `r` or `t`, at the cost of a constant factor in the bound o
   a difference of functions on the two annuli of at most the same norm.
 * `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq_norm_le_rpow`: such a difference
   with a threshold `δ > 0`, which controls the norms of the two functions on the outer circles.
+* `TauCeti.RamifiedWittVector.ideal_intervalRing_eq_top_iff`: an ideal is the unit ideal if and only
+  if its extensions to the two annuli are.
 
 ## References
 
@@ -285,5 +289,32 @@ theorem existsUnique_intervalRingRestrict_eq
     exact ⟨x, max_lt hx.1 hx.2⟩
   obtain ⟨x, hx⟩ := hyz
   exact ⟨x, Prod.ext_iff.1 hx, fun x' hx' ↦ hρ.injective ((Prod.ext_iff.2 hx').trans hx.symm)⟩
+
+/-- **Unit ideals are local for the cover of an annulus by two overlapping annuli**: an ideal of the
+ring of functions on `[r, t]` is the unit ideal if and only if its extensions to `[r, s']` and to
+`[s, t]` are. -/
+theorem ideal_intervalRing_eq_top_iff
+    {I : Ideal B[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]} :
+    I = ⊤ ↔ I.map (intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst).toRingHom = ⊤ ∧
+      I.map (intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl).toRingHom = ⊤ := by
+  have hs := hr.trans_le hrs
+  have hs' := hs.trans_le hss'
+  have ht := hs'.trans_le hst
+  let g₁ := (intervalRingRestrict hpow hπ hc hr ht le_rfl (hrs.trans hss') hst).toRingHom
+  let g₂ := (intervalRingRestrict hpow hπ hc hr ht hrs (hss'.trans hst) le_rfl).toRingHom
+  rw [← Ideal.map_eq_top_iff_of_forall_exists_sub_eq (g := g₁.prod g₂)
+    (d₀ := (intervalRingRestrict hpow hπ hc hr hs' hrs hss' le_rfl).toRingHom.comp (.fst _ _))
+    (d₁ := (intervalRingRestrict hpow hπ hc hs ht le_rfl hss' hst).toRingHom.comp (.snd _ _)),
+    Ideal.map_ringHom_prod, Ideal.prod_eq_top_iff]
+  · intro x x' h
+    refine (existsUnique_intervalRingRestrict_eq hrs hss' hst (by simp)).unique ?_ ⟨rfl, rfl⟩
+    simpa [g₁, g₂] using h
+  · ext x
+    simp [g₁, g₂]
+  · exact fun p hp ↦ (existsUnique_intervalRingRestrict_eq hrs hss' hst
+      (by simpa using hp)).exists.imp fun _ h ↦ by simp [g₁, g₂, h]
+  · intro w
+    obtain ⟨y, z, h, -⟩ := exists_intervalRingRestrict_sub_eq hrs hss' hst w
+    exact ⟨(y, z), by simpa using h⟩
 
 end TauCeti.RamifiedWittVector

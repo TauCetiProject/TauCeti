@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Power
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -16,7 +17,8 @@ import TauCeti.Algebra.Order.Ring.Basic
 /-!
 # Power bounds in ordered fields
 
-Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent.
+Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent. For a
+positive base it also holds for negative integer exponents.
 
 For `0 ≤ a` it gives `a ^ d (1 + d (1 - a)) ≤ 1`, the arithmetic-geometric mean inequality for
 `d` copies of `a` and one copy of `1 + d (1 - a)`. With `a = 1 - p` this bounds the binomial
@@ -36,6 +38,9 @@ and the factor is `1`.
 
 ## Main results
 
+* `TauCeti.one_add_mul_sub_le_zpow`: for `0 < a` and `n : ℤ`, `1 + n (a - 1) ≤ a ^ n`.
+* `TauCeti.add_le_mul_zpow_sub_mul`: for `0 < Q` and `0 ≤ κ`, if `T + κ ≤ T Q ^ m - m n` holds for
+  `m = 1` and `m = -1`, then it holds for every integer `m ≠ 0`.
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
 * `TauCeti.pow_mul_one_add_mul_one_sub_le_one`: for `0 ≤ a`, `a ^ d (1 + d (1 - a)) ≤ 1`.
@@ -85,6 +90,46 @@ theorem pow_mul_one_add_mul_one_sub_le_one {R : Type*} [CommRing R] [LinearOrder
     have hd' : (1 : R) ≤ d := by exact_mod_cast hd
     have hneg : 1 + d * (1 - a) ≤ 0 := by nlinarith
     exact (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg ha d) hneg).trans zero_le_one
+
+/-- **Bernoulli's inequality for integer exponents.** For a positive base `a`, the inequality
+`1 + n (a - 1) ≤ a ^ n` of `one_add_mul_sub_le_pow` holds for every integer `n`. -/
+theorem one_add_mul_sub_le_zpow {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {a : R} (ha : 0 < a) (n : ℤ) : 1 + n * (a - 1) ≤ a ^ n := by
+  obtain ⟨j, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa using one_add_mul_sub_le_pow (by linarith : -1 ≤ a) j
+  · have h := pow_mul_one_add_mul_one_sub_le_one ha.le j
+    have hj : 1 + ((-(j : ℤ) : ℤ) : R) * (a - 1) = 1 + j * (1 - a) := by
+      push_cast
+      ring
+    rwa [hj, zpow_neg, zpow_natCast, ← mul_one (a ^ j)⁻¹, le_inv_mul_iff₀ (pow_pos ha j)]
+
+/-- **The minimum of `m ↦ T Q ^ m - m n` at zero.** Let `0 < Q` and `0 ≤ κ`. If the values at
+`m = 1` and `m = -1` exceed the value `T` at `m = 0` by at least `κ`, then so do the values at all
+integers `m ≠ 0`. -/
+theorem add_le_mul_zpow_sub_mul {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {Q T n κ : R} (hQ : 0 < Q) (hκ : 0 ≤ κ) (h₁ : T + κ ≤ T * Q - n) (h₂ : T + κ ≤ T * Q⁻¹ + n)
+    {m : ℤ} (hm : m ≠ 0) : T + κ ≤ T * Q ^ m - m * n := by
+  rcases eq_or_ne Q 1 with rfl | hQ1
+  · obtain rfl : n = 0 := by linarith
+    simpa using h₁
+  -- The sum of the two hypotheses is `2 κ ≤ T (Q + Q⁻¹ - 2)`, and the second factor is positive.
+  have hT : 0 ≤ T := by
+    have hQ2 : Q + Q⁻¹ - 2 = (Q - 1) ^ 2 * Q⁻¹ := by
+      field_simp
+      ring
+    refine nonneg_of_mul_nonneg_left (b := Q + Q⁻¹ - 2) (by linarith) ?_
+    rw [hQ2]
+    exact mul_pos (sq_pos_of_ne_zero (sub_ne_zero.2 hQ1)) (inv_pos.2 hQ)
+  -- Bernoulli's inequality for the bases `Q` and `Q⁻¹`.
+  have hpos := mul_le_mul_of_nonneg_left (one_add_mul_sub_le_zpow hQ m) hT
+  have hneg := mul_le_mul_of_nonneg_left (one_add_mul_sub_le_zpow (inv_pos.2 hQ) (-m)) hT
+  rw [inv_zpow', neg_neg] at hneg
+  push_cast at hneg
+  rcases hm.lt_or_gt with hm | hm
+  · have hm' : (m : R) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
+    nlinarith
+  · have hm' : (1 : R) ≤ m := by exact_mod_cast hm
+    nlinarith
 
 /-- A rearrangement of Bernoulli's inequality: if `0 ≤ a ≤ (1 + ε) ^ n * b` with `0 ≤ b` and
 `-1 ≤ ε`, then `a - b ≤ n * ε * a`. -/
