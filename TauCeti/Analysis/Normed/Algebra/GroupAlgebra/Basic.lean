@@ -460,6 +460,17 @@ theorem leftTranslation_mul (g : G) (f h : L1GroupAlgebra 𝕜 μ) :
   ext1
   exact Lp.leftTranslation_convolutionL g f.ofConv h.ofConv
 
+/-- A convolution product is a Bochner integral of weighted left translates of its right factor:
+`f * h = ∫ x, f.ofConv x • L_x h ∂μ`. -/
+theorem mul_eq_integral_leftTranslation (f h : L1GroupAlgebra 𝕜 μ) :
+    f * h = ∫ x, f.ofConv x • leftTranslation 𝕜 μ x h ∂μ := by
+  apply ofConv_injective
+  have hcomm := (linearIsometryEquiv ℝ 𝕜 μ).toContinuousLinearEquiv.integral_comp_comm
+    (μ := μ) fun x ↦ f.ofConv x • leftTranslation 𝕜 μ x h
+  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv, linearIsometryEquiv_apply,
+    ofConv_smul, ofConv_leftTranslation] at hcomm
+  rw [ofConv_mul, Lp.convolutionL_apply, hcomm]
+
 end LeftTranslationMul
 
 section RightTranslation
