@@ -446,7 +446,8 @@ variable (ν : Π y : M, TangentSpace J (f y))
 
 variable (I g cov f) in
 /-- The **scalar second fundamental form** `k (v, w) = g (∇_v ν, df w)` of a map `f` at `x` with
-respect to a field `ν` along `f`, for which one takes a unit normal of a hypersurface. -/
+respect to a field `ν` along `f`. The field is arbitrary. Typically it is a normal field, such as a
+unit normal of a hypersurface or a null normal of a null hypersurface. -/
 def scalarSecondFundamentalForm (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
   (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp ((g (f x)).comp (cov.alongMap I f ν x))
 
@@ -457,7 +458,7 @@ theorem scalarSecondFundamentalForm_apply (x : M) (v w : TangentSpace I x) :
       g (f x) (cov.alongMap I f ν x v) (mfderiv I J f x w) := (rfl)
 
 variable (I g cov f) in
-/-- The opposite normal field has the opposite scalar second fundamental form. -/
+/-- The opposite field along `f` has the opposite scalar second fundamental form. -/
 @[simp]
 theorem scalarSecondFundamentalForm_neg (x : M) :
     g.scalarSecondFundamentalForm I cov f (-ν) x = -g.scalarSecondFundamentalForm I cov f ν x := by
