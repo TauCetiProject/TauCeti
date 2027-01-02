@@ -178,10 +178,8 @@ private theorem mem_malliavinGraph_of_norm_fderiv_le (hW : IsIsonormal W P) {n :
   have hy (i : Fin n) : y i ∈ malliavinGraph W P := by
     let π : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
     exact smoothGraph_subset_malliavinGraph <| mem_smoothGraph_iff.2 ⟨1, ![k i], π,
-      π.hasTemperateGrowth, (hy₁ i).trans (.of_forall fun ω ↦ by simp [π]),
-      (hy₂ i).trans (.of_forall fun ω ↦ by
-        rw [cylinderGrad_def, Fin.sum_univ_one, π.fderiv]
-        simp [π])⟩
+      π.hasTemperateGrowth, (hy₁ i).trans (.of_forall (eval_eq_proj_wVec W (k i))),
+      (hy₂ i).trans (.of_forall fun ω ↦ (cylinderGrad_proj W (k i) ω).symm)⟩
   have hv : ∀ᵐ ω ∂P, (WithLp.toLp 2 fun i ↦ (y i).1 ω) = wVec W k ω := by
     filter_upwards [ae_all_iff.2 hy₁] with ω hω
     ext i

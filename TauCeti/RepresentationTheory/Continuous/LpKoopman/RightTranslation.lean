@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.Pullback
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The right translation representation on `Lᵖ`
@@ -37,6 +41,10 @@ decomposition automorphic forms appear.
 * `TauCeti.isUnitary_lpRightTranslation`: it is unitary for `p = 2`.
 * `TauCeti.mem_invariants_lpRightTranslation_iff`: the invariant vectors.
 * `TauCeti.continuous_lpRightTranslation_apply`: it is strongly continuous for `p < ∞`.
+* `Subgroup.continuous_lpRightTranslation_apply`: this is so on `Lᵖ(Γ \ G)`, for a closed subgroup
+  `Γ` of a second countable locally compact Hausdorff group `G` and a measure finite on compact
+  sets, and `Subgroup.continuous_subrepresentation_lpRightTranslation_apply`: also on the invariant
+  subspaces.
 * `TauCeti.coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul`: the operator
   `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `f` continuous of compact support, is given pointwise by
   `x ↦ ∫ g, f g • u (x g) ∂μ`.
@@ -44,7 +52,7 @@ decomposition automorphic forms appear.
 
 public section
 
-open MeasureTheory MulOpposite
+open MeasureTheory MulAction MulOpposite
 open scoped ENNReal
 
 namespace TauCeti
@@ -169,3 +177,36 @@ theorem coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul {𝕜 E : Typ
 end Topology
 
 end TauCeti
+
+/-! ### The quotient of a group by a closed subgroup -/
+
+namespace Subgroup
+
+open TauCeti
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] (Γ : Subgroup G)
+  [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFiniteMeasureOnCompacts ν]
+  [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
+  {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Right translation on `Lᵖ(Γ \ G)` is strongly continuous for `p < ∞`. -/
+protected theorem continuous_lpRightTranslation_apply (hp : p ≠ ∞) (u : Lp E p ν) :
+    Continuous fun g ↦ lpRightTranslation G 𝕜 E p ν g u := by
+  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
+    isOpenQuotientMap_quotientMk.locallyCompactSpace
+  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
+    ContinuousConstSMul.secondCountableTopology
+  exact continuous_lpRightTranslation_apply hp u
+
+variable {Γ} in
+/-- Right translation on an invariant subspace of `Lᵖ(Γ \ G)` is strongly continuous for
+`p < ∞`. -/
+theorem continuous_subrepresentation_lpRightTranslation_apply (hp : p ≠ ∞)
+    {W : Submodule 𝕜 (Lp E p ν)} (hinv : ∀ g, ∀ u ∈ W, lpRightTranslation G 𝕜 E p ν g u ∈ W)
+    (u : W) : Continuous fun g ↦ (lpRightTranslation G 𝕜 E p ν).subrepresentation W hinv g u :=
+  ContRepresentation.continuous_subrepresentation_apply
+    (Γ.continuous_lpRightTranslation_apply hp) u
+
+end Subgroup

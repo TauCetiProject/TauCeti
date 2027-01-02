@@ -30,6 +30,9 @@ carries the locus for `b` onto the locus for `h * b * (σ h)⁻¹`.
   group with Frobenius this is the action of `J_b(F)` on `X_w(b)`.
 * `TauCeti.ADLV.mem_stabilizer_iff_of_coe_eq`: an element `j` of the `σ`-centralizer of `b` fixes
   the point `gI` of the locus exactly when `g⁻¹ * j * g ∈ I`.
+* `TauCeti.ADLV.twistedConjugate_eq_of_mk_mem_affineDeligneLusztigPoints`: if a homomorphism `κ`
+  intertwines `σ` with `τ` and kills `I`, then `κ g` is a `τ`-twisted conjugator from `κ b` to
+  `κ w` for every point `gI` of the locus.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_nonempty`: if a homomorphism `κ` intertwines `σ`
   with `τ` and kills `I`, then a nonempty locus forces `κ b` and `κ w` to be `τ`-twisted
   conjugate. For commutative targets this says that `κ b` and `κ w` have the same image in the
@@ -142,6 +145,18 @@ theorem mem_stabilizer_iff_of_coe_eq {σ : H →* H} {I : Subgroup H} {b w g : H
   rw [SubMulAction.stabilizer_of_subMul, hp, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
     smul_quotientGroup_mk_eq_self_iff]
 
+/-- Let the homomorphism `κ` intertwine `σ` with `τ` and kill `I`. If the point `gI` lies in the
+locus for `b` and `w`, then `(κ g)⁻¹ * κ b * τ (κ g) = κ w`. -/
+theorem twistedConjugate_eq_of_mk_mem_affineDeligneLusztigPoints {A : Type*} [Group A]
+    {σ : H →* H} {τ : A →* A} {κ : H →* A} (hκ : κ.comp σ = τ.comp κ) {I : Subgroup H}
+    (hI : I ≤ κ.ker) {b w g : H} (hg : (g : H ⧸ I) ∈ affineDeligneLusztigPoints σ I b w) :
+    τ.twistedConjugate (κ b) (κ g) = κ w := by
+  obtain ⟨g', hg', he⟩ := mem_affineDeligneLusztigPoints_iff.mp hg
+  obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp hg'
+  rw [(MonoidHom.eq_iff κ).mpr (hI (QuotientGroup.eq.mp he)), ← MonoidHom.map_twistedConjugate κ hκ,
+    hxy]
+  simp [(MonoidHom.mem_ker).mp (hI hx), (MonoidHom.mem_ker).mp (hI hy)]
+
 /-- If a homomorphism `κ` intertwines `σ` with `τ` and kills `I`, then a nonempty point locus
 forces `κ w` to be a `τ`-twisted conjugate of `κ b`. For a commutative target this says that
 `κ b` and `κ w` agree in the `τ`-coinvariants; for the Kottwitz homomorphism it is the Kottwitz
@@ -150,12 +165,9 @@ theorem exists_twistedConjugate_eq_of_nonempty {A : Type*} [Group A] {σ : H →
     {τ : A →* A} {κ : H →* A} (hκ : κ.comp σ = τ.comp κ) {I : Subgroup H} (hI : I ≤ κ.ker)
     {b w : H} (hX : (affineDeligneLusztigPoints σ I b w).Nonempty) :
     ∃ a, τ.twistedConjugate (κ b) a = κ w := by
-  obtain ⟨_, hq⟩ := hX
-  obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hq
-  obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp hg
-  refine ⟨κ g, ?_⟩
-  rw [← MonoidHom.map_twistedConjugate κ hκ, hxy]
-  simp [(MonoidHom.mem_ker).mp (hI hx), (MonoidHom.mem_ker).mp (hI hy)]
+  obtain ⟨q, hq⟩ := hX
+  induction q using QuotientGroup.induction_on with | _ g
+  exact ⟨κ g, twistedConjugate_eq_of_mk_mem_affineDeligneLusztigPoints hκ hI hq⟩
 
 /-- If `b` is `σ`-conjugate to `w`, the point locus for `b` and `w` is nonempty. -/
 theorem affineDeligneLusztigPoints_nonempty_of_mk_eq_mk {σ : H →* H} {I : Subgroup H} {b w : H}

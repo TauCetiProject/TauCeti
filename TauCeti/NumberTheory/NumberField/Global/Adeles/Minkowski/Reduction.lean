@@ -52,6 +52,8 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   adelic matrices and the idele norm of the determinant.
 * `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
   ideles lying in a compact set of adeles.
+* `TauCeti.GlobalNumberFields.tendsto_coe_ideleNorm_comap_nhds_zero`: the idele norm tends to `0`
+  along ideles tending to `0` in the adeles.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
   `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
 * `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow`: `D(x)⁻¹` is the diagonal matrix with
@@ -190,6 +192,27 @@ theorem exists_ideleNorm_le_of_isCompact {C : Set 𝔸[K]} (hC : IsCompact C) :
   obtain ⟨R, hR⟩ := (hcomp.image continuous_coe_ideleNorm).bddAbove
   refine ⟨max R 1, fun a ha ↦ (le_total ((ideleNorm a : ℝ≥0) : ℝ) 1).elim
     le_max_of_le_right fun hge ↦ le_max_of_le_left (hR ⟨a, ⟨ha, hge⟩, rfl⟩)⟩
+
+/-- **Small ideles have small idele norm**: the idele norm of `a` tends to `0` when the adele `a`
+tends to `0`. -/
+theorem tendsto_coe_ideleNorm_comap_nhds_zero :
+    Filter.Tendsto (fun a : 𝔸[K]ˣ ↦ ((ideleNorm a : ℝ≥0) : ℝ))
+      (Filter.comap Units.val (nhds (0 : 𝔸[K]))) (nhds 0) := by
+  obtain ⟨R, hR⟩ := exists_ideleNorm_le_of_isCompact (isCompact_closedAdeleBox K 1)
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (R / ε)
+    (one_lt_pow₀ (one_lt_two (α := ℝ)) (finrank_pos (R := ℚ) (M := K)).ne')
+  refine ⟨(fun a ↦ ((twoInf K ^ (N : ℤ) : 𝔸[K]ˣ) : 𝔸[K]) * a) ⁻¹' adeleBox K 1,
+    (continuous_const_mul _).continuousAt.preimage_mem_nhds
+      ((isOpen_adeleBox K 1).mem_nhds ?_), fun a ha ↦ ?_⟩
+  · rw [mul_zero]
+    exact mem_adeleBox.2 ⟨fun w ↦ by simp, zero_mem _⟩
+  · have h := hR (twoInf K ^ (N : ℤ) * a) (adeleBox_subset_closedAdeleBox 1 ha)
+    rw [map_mul, Units.val_mul, NNReal.coe_mul, coe_ideleNorm_twoInf_zpow, zpow_natCast] at h
+    rw [mem_ofPred_eq, Real.dist_0_eq_abs, NNReal.abs_eq]
+    rw [div_lt_iff₀ hε] at hN
+    exact lt_of_mul_lt_mul_left (h.trans_lt hN) (by positivity)
 
 end TauCeti.GlobalNumberFields
 

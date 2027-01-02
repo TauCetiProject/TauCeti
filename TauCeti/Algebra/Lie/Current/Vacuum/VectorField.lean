@@ -77,7 +77,7 @@ public section
 
 noncomputable section
 
-open scoped LaurentSeries VertexOperator
+open scoped LaurentSeries VertexOperator TensorProduct
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
@@ -254,6 +254,32 @@ theorem vacuumTranslation_ncoeff_currentField_apply (x : L) (n : ℤ)
     LinearMap.smul_apply] at h
   rw [sub_eq_iff_eq_add, neg_add_eq_sub] at h
   exact h
+
+/-- Translation of a vector `xₙ v`, in terms of the action of the enveloping algebra:
+`T(xₙ v) = xₙ T(v) - n xₙ₋₁ v`. -/
+theorem vacuumTranslation_envelopingι_single_tmul_smul (x : L) (n : ℤ)
+    (v : VacuumModule Φ hΦ hΦs a) :
+    vacuumTranslation Φ hΦ hΦs a (envelopingι c a (HahnSeries.single n (1 : R) ⊗ₜ[R] x) • v) =
+      envelopingι c a (HahnSeries.single n (1 : R) ⊗ₜ[R] x) • vacuumTranslation Φ hΦ hΦs a v -
+        (n : R) • envelopingι c a (HahnSeries.single (n - 1) (1 : R) ⊗ₜ[R] x) • v := by
+  simpa only [ncoeff_currentField, envelopingAction_apply] using
+    vacuumTranslation_ncoeff_currentField_apply x n v
+
+/-- Translation of a vector `x₋ₙ₋₁ v`, for a natural number `n`:
+`T(x₋ₙ₋₁ v) = x₋ₙ₋₁ T(v) + (n + 1) x₋ₙ₋₂ v`. -/
+theorem vacuumTranslation_envelopingι_single_neg_sub_one_tmul_smul (x : L) (n : ℕ)
+    (v : VacuumModule Φ hΦ hΦs a) :
+    vacuumTranslation Φ hΦ hΦs a
+        (envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) • v) =
+      envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) •
+          vacuumTranslation Φ hΦ hΦs a v +
+        ((n + 1 : ℕ) : R) •
+          envelopingι c a (HahnSeries.single (-((n + 1 : ℕ) : ℤ) - 1) (1 : R) ⊗ₜ[R] x) • v := by
+  rw [vacuumTranslation_envelopingι_single_tmul_smul, sub_eq_add_neg, ← neg_smul,
+    show -(n : ℤ) - 1 - 1 = -((n + 1 : ℕ) : ℤ) - 1 by push_cast; ring]
+  congr 2
+  push_cast
+  ring
 
 /-- **The translation property of the generating states**: `T^k x₋₁|0⟩ = k! x₋ₖ₋₁|0⟩`, over any
 commutative ring `R`. When `R` is a `ℚ`-algebra, dividing by `k!` shows that the vector

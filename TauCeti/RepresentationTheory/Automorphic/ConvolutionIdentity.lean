@@ -33,10 +33,13 @@ archimedean points. Let `f` be a smooth function of finite level on `G × D`
 centre `Z` of the enveloping algebra of the complexified Lie algebra of `G`. This holds for
 automorphic forms; neither invariance under a discrete subgroup nor any growth condition is used.
 
-This file proves Harish-Chandra's theorem that there is a compactly supported smooth function `α` on
-`G`, with `α(k x k⁻¹) = α(x)` for `k ∈ K`, such that `f = f * α`
+This file proves that there is a compactly supported smooth function `α` on `G`, with
+`α(k x k⁻¹) = α(x)` for `k ∈ K`, such that `f = f * α`
 (`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_integral_mul_inv_mul_eq`). The same
-`α` serves for all `t ∈ D`. Every derivative of `f` is thereby again a convolution of `f` with a
+`α` serves for all `t ∈ D`. This is a theorem of Harish-Chandra without its control of the support:
+in the theorem, as stated by Borel (*Automorphic forms on reductive groups*, §4.2), `α` can be
+chosen with support in any prescribed neighbourhood of `1`. Here the support of `α` is only known to
+be compact. Every derivative of `f` is again a convolution of `f` with a
 test function (`exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFinite`), so
 that it inherits growth estimates from `f`.
 
@@ -66,6 +69,8 @@ bounded on compact sets, they are equicontinuous
 
 * Harish-Chandra, *Discrete series for semisimple Lie groups II*, Acta Math. 116 (1966), §8,
   Theorem 1.
+* A. Borel, *Automorphic forms on reductive groups*, in *Automorphic Forms and Applications*,
+  IAS/Park City Math. Ser. 12 (2007), §4.2.
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
   Proc. Sympos. Pure Math. 33, Part 1 (1979), §§1.6, 1.8, 4.2 and 4.3.
 * A. Borel, *Automorphic Forms on SL₂(ℝ)*, Cambridge Tracts in Mathematics 130, 1997, §§2.13–2.14.
@@ -185,10 +190,11 @@ theorem exists_elliptic_forall_complexifyLinearMap_slice_eq_zero [T2Space G]
       aeval_algHom_apply ((onSlices I G D).restrictScalars ℝ) _ q
     rw [← slice_onSlices, ← h, hqV _ (hfV k hk), map_zero]
 
-/-- **Harish-Chandra's theorem on functions finite under `K` and the centre.** There is a test
-function `α` on `G`, invariant under conjugation by `K`, with
-`∫ α(y) f(x y, t) dμ(y) = f(x, t)`: the function `f` is fixed by the action of `α` by right
-translation. -/
+/-- **Harish-Chandra's theorem on functions finite under `K` and the centre, without control of the
+support.** For a left Haar measure `μ` on `G` there is a test function `α` on `G`, invariant under
+conjugation by `K`, with `∫ α(y) f(x y, t) dμ(y) = f(x, t)`: the function `f` is fixed by the action
+of `α` by right translation. Harish-Chandra's theorem also gives such an `α` with support in any
+prescribed neighbourhood of `1`; this is not part of the statement. -/
 theorem exists_lieTestFunction_forall_integral_mul_eq
     [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
     {f : adelicSmoothFunctions I G D}
@@ -210,9 +216,11 @@ theorem exists_lieTestFunction_forall_integral_mul_eq
   ext x
   simp
 
-/-- **Harish-Chandra's theorem in convolution form**: `f = f * α` for a test function `α` on `G`
-invariant under conjugation by `K`, where `(f * α)(x, t) = ∫ f(y, t) α(y⁻¹ x) dμ(y)` is the
-convolution over the archimedean component. -/
+/-- **Harish-Chandra's theorem in convolution form, without control of the support**: `f = f * α`
+for some test function `α` on `G` invariant under conjugation by `K`, where
+`(f * α)(x, t) = ∫ f(y, t) α(y⁻¹ x) dμ(y)` is the convolution over the archimedean component, for a
+left Haar measure `μ` on `G`. Harish-Chandra's theorem also gives such an `α` with support in any
+prescribed neighbourhood of `1`; this is not part of the statement. -/
 theorem exists_lieTestFunction_forall_integral_mul_inv_mul_eq
     [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
     {f : adelicSmoothFunctions I G D}

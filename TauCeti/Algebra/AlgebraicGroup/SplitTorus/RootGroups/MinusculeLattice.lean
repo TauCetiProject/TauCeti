@@ -105,8 +105,7 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
       M.map (f.restrictScalars (R := R)) = M' := by
   let _ := Comodule.restrictScalars (R := R) (A := K) (C := H) (M := V)
   have : IsDomain R := (IsFractionRing.injective R K).isDomain _
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
   obtain ⟨b⟩ := P.nonempty_base_int
   have := D.algebraSmooth_baseChange K

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import Mathlib.Data.List.Perm.Basic
+public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Interval.Set.OrdConnected
+import Mathlib.Data.List.Chain
 import Mathlib.Order.Cover
 public import TauCeti.Data.List.Standardize
 
@@ -37,6 +39,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 ## Main statements
 
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
+* `List.KnuthEquiv.eq_of_isChain_not_gt`: a word without descents is the only word of its class.
 * `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
@@ -44,6 +47,9 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   (`List.KnuthEquiv.filter_le`).
 * `List.KnuthEquiv.pairwise_not_gt_iff` and `List.KnuthEquiv.pair_sublist_iff`: it preserves
   whether a word has inversions, and the inversions between neighbouring letters.
+* `List.KnuthEquiv.eq_of_sortedLE`: a weakly increasing word is Knuth equivalent only to itself.
+* `List.KnuthEquiv.pairwise_iff`: for a monotone map `f`, whether the letters of each fibre of `f`
+  occur in weakly increasing order is invariant under Knuth equivalence.
 * `TauCeti.knuthCon_iff` and `TauCeti.Plactic.mk_eq_mk_iff`: the congruence `TauCeti.knuthCon` is
   Knuth equivalence, so two words have the same class in the plactic monoid exactly when they are
   Knuth equivalent.
@@ -71,6 +77,9 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/DescentSet.lean`, which says that Knuth
   equivalent words, for the relations with strict inequalities, have the same subword of letters
   `k` and `k + 1`.
+  `List.KnuthEquiv.eq_of_isChain_not_gt` is `EnumerativeCombinatorics.eq_of_knuthEquiv_of_pairwise`
+  in `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/ReadingOrder.lean`, there for strictly
+  increasing words.
 -/
 
 public section
@@ -142,6 +151,17 @@ theorem KnuthMove.perm (h : KnuthMove u v) : u.Perm v := by
 theorem KnuthEquiv.perm (h : KnuthEquiv u v) : u.Perm v :=
   Relation.eqvGen_le (r' := Perm) (fun _ _ => KnuthMove.perm) _ _ h
 
+/-- **A word without descents is the only word of its Knuth class.** A descent is a letter followed
+immediately by a smaller one. -/
+theorem KnuthEquiv.eq_of_isChain_not_gt (h : KnuthEquiv u v)
+    (hu : u.IsChain fun x y => ¬ y < x) : u = v := by
+  rw [knuthEquiv_iff_eqvGen, ← Relation.reflTransGen_symmGen] at h
+  refine ((Relation.reflTransGen_iff_eq fun w hw => ?_).mp h).symm
+  -- Both sides of a Knuth relation have a descent.
+  obtain hw | hw := hw <;> cases hw with
+  | xzy u v hxy hyz => simp [isChain_append, hyz, hxy.trans_lt hyz] at hu
+  | yxz u v hxy hyz => simp [isChain_append, hxy, hxy.trans_le hyz] at hu
+
 /-- Knuth equivalence is preserved by putting the same word in front. -/
 theorem KnuthEquiv.append_left (p : List α) (h : KnuthEquiv u v) :
     KnuthEquiv (p ++ u) (p ++ v) := by
@@ -202,6 +222,65 @@ theorem KnuthEquiv.pairwise_not_gt_iff (h : KnuthEquiv u v) :
   cases h with
   | xzy u v hxy hyz => simp [InvImage, pairwise_append, hyz, hxy.trans_lt hyz]
   | yxz u v hxy hyz => simp [InvImage, pairwise_append, hxy, hxy.trans_le hyz]
+
+/-- Neither side of a Knuth relation is weakly increasing: each has two adjacent letters in
+strictly decreasing order. -/
+theorem KnuthMove.not_sortedLE (h : KnuthMove u v) : ¬u.SortedLE ∧ ¬v.SortedLE := by
+  have key {u v l : List α} (h : (u ++ l ++ v).SortedLE) : l.Pairwise (· ≤ ·) :=
+    (pairwise_append.mp (pairwise_append.mp (sortedLE_iff_pairwise.mp h)).1).2.1
+  cases h with
+  | xzy u v hxy hyz =>
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := key h <;> simp only [pairwise_cons] at this
+    · exact not_le_of_gt hyz (this.2.1 _ (mem_singleton_self _))
+    · exact not_le_of_gt hyz ((this.1 _ (by simp)).trans hxy)
+  | yxz u v hxy hyz =>
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := key h <;> simp only [pairwise_cons] at this
+    · exact not_le_of_gt hxy (this.1 _ (by simp))
+    · exact not_le_of_gt hxy (hyz.trans (this.2.1 _ (mem_singleton_self _)))
+
+/-- **A weakly increasing word is Knuth equivalent only to itself.** -/
+theorem KnuthEquiv.eq_of_sortedLE (h : KnuthEquiv u v) (hv : v.SortedLE) : u = v := by
+  -- A class containing a weakly increasing word admits no Knuth relation, in either direction.
+  suffices ∀ u v : List α, Relation.EqvGen KnuthMove u v → (u.SortedLE ∨ v.SortedLE) → u = v from
+    this u v h (.inr hv)
+  intro u v h
+  induction h with
+  | rel u v h => exact fun h' => h'.elim (absurd · h.not_sortedLE.1) (absurd · h.not_sortedLE.2)
+  | refl => exact fun _ => rfl
+  | symm u v _ ih => exact fun h' => (ih h'.symm).symm
+  | trans u v w _ _ ih₁ ih₂ =>
+    rintro (hu | hw)
+    · obtain rfl := ih₁ (.inl hu)
+      exact ih₂ (.inl hu)
+    · obtain rfl := ih₂ (.inr hw)
+      exact ih₁ (.inr hw)
+
+/-- **Knuth equivalence preserves the order of the letters within the fibres of a monotone map**:
+for a monotone `f`, the letters of each fibre of `f` occur in weakly increasing order in one of two
+Knuth equivalent words exactly when they do in the other. -/
+theorem KnuthEquiv.pairwise_iff {β : Type*} [PartialOrder β] {f : α → β} (hf : Monotone f)
+    (h : KnuthEquiv u v) :
+    (u.Pairwise fun a b => f a = f b → a ≤ b) ↔ v.Pairwise fun a b => f a = f b → a ≤ b := by
+  classical
+  suffices key : ∀ {u v : List α}, KnuthEquiv u v →
+      (v.Pairwise fun a b => f a = f b → a ≤ b) → u.Pairwise fun a b => f a = f b → a ≤ b from
+    ⟨key h.symm, key h⟩
+  intro u v h hv
+  refine pairwise_iff_forall_sublist.mpr fun {a b} hab hfab => ?_
+  -- Restrict both words to the fibre of `f a`, which contains `a` and `b`. A fibre is an
+  -- order-connected set of letters, to which Knuth equivalent words restrict to Knuth equivalent
+  -- words, and a weakly increasing word is Knuth equivalent only to itself.
+  have hp : {x | decide (f x = f a)}.OrdConnected := ⟨fun x hx y hy z hz => by
+    simp only [Set.mem_ofPred_eq, decide_eq_true_eq] at hx hy ⊢
+    exact le_antisymm (hy ▸ hf hz.2) (hx ▸ hf hz.1)⟩
+  have hsorted : (v.filter fun x => decide (f x = f a)).SortedLE :=
+    sortedLE_iff_pairwise.mpr <| pairwise_filter.mpr <| hv.imp fun h hx hy => h <| by
+      simp only [decide_eq_true_eq] at hx hy
+      rw [hx, hy]
+  have hsub := hab.filter fun x => decide (f x = f a)
+  rw [(h.filter hp).eq_of_sortedLE hsorted] at hsub
+  simp only [filter_cons, decide_true, ↓reduceIte, hfab.symm, filter_nil] at hsub
+  exact pairwise_iff_forall_sublist.mp (sortedLE_iff_pairwise.mp hsorted) hsub
 
 end Preorder
 

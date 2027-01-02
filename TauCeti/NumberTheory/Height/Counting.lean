@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Height.Affine
 public import TauCeti.NumberTheory.Height.House
 
 import TauCeti.Algebra.Polynomial.Card.RootSetUnion
+import TauCeti.Analysis.PSeries
 import TauCeti.Data.Int.Interval
 import TauCeti.NumberTheory.Height.Comparison
 import TauCeti.NumberTheory.Height.NumberField
@@ -36,7 +37,8 @@ elements, and the tuples of elements, of bounded relative height are counted too
 height is the affine height `Height.mulHeightAff a = ∏_v max(1, |a₁|_v, …, |a_d|_v)`, with the
 absolute values normalised for the product formula, and not the projective one, which is invariant
 under scaling. The number of `a ∈ K^d` of affine height at most `R` is at most `C R^N` for `R ≥ 1`,
-with `C` and `N` depending only on `K` and `d` (`TauCeti.exists_ncard_setOf_mulHeightAff_le`).
+with `C` and `N` depending only on `K` and `d` (`TauCeti.exists_ncard_setOf_mulHeightAff_le`). So
+the reciprocals of a large power of the affine height are summable over `K^d`.
 
 ## Main results
 
@@ -55,6 +57,8 @@ with `C` and `N` depending only on `K` and `d` (`TauCeti.exists_ncard_setOf_mulH
 * `TauCeti.finite_setOf_mulHeightAff_le`: the `d`-tuples of affine height at most `R` form a finite
   set with at most the `d`-th power of that number of elements.
 * `TauCeti.exists_ncard_setOf_mulHeightAff_le`: the resulting polynomial bound for `R ≥ 1`.
+* `TauCeti.exists_summable_mulHeightAff_pow_inv`: the reciprocals of some power of the affine height
+  are summable over `K^ι`.
 
 ## References
 
@@ -242,6 +246,21 @@ theorem exists_ncard_setOf_mulHeightAff_le [Finite ι] :
   push_cast
   rw [pow_mul, ← mul_pow, mul_assoc, ← mul_pow]
   gcongr
+
+omit [Fintype ι] in
+/-- For a number field `K` and a finite type `ι`, the reciprocals of some power of the affine height
+are summable over `K^ι`. -/
+theorem exists_summable_mulHeightAff_pow_inv [Finite ι] :
+    ∃ r : ℕ, Summable fun x : ι → K ↦ (mulHeightAff x ^ r)⁻¹ := by
+  obtain ⟨C, N, h⟩ := exists_ncard_setOf_mulHeightAff_le K ι
+  have hfin (R : ℝ) : {x : ι → K | mulHeightAff x ≤ R}.Finite :=
+    (h (max R 1) (le_max_right _ _)).1.subset fun x (hx : _ ≤ _) ↦ hx.trans (le_max_left _ _)
+  refine ⟨N + 1, (summable_mul_rpow_of_count_growth (fun x : ι → K ↦ mulHeightAff x) (fun _ ↦ 1)
+    (fun _ ↦ zero_le_one) hfin (B := N) (p := (N + 1 : ℕ)) (C := C) (by simp)
+    ((Filter.eventually_ge_atTop 1).mono fun R hR ↦ ?_)).congr fun x ↦ ?_⟩
+  · rw [tsum_const, nsmul_eq_mul, mul_one, Nat.card_coe_set_eq, Real.rpow_natCast]
+    exact (h R hR).2
+  · rw [one_mul, Real.rpow_neg (mulHeightAff_pos x).le, Real.rpow_natCast]
 
 end NumberField
 

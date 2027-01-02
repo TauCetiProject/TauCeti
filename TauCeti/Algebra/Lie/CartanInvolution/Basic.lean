@@ -289,23 +289,10 @@ theorem not_isLieAbelian [Nontrivial L] (hθ : θ.IsCartanInvolution) : ¬ IsLie
 /-- The `-1`-eigenspace `𝔭` of a Cartan involution is the Killing-orthogonal complement of its
 fixed subalgebra `𝔨`. -/
 theorem orthogonal_fixedSubalgebra_eq_cartanP (hθ : θ.IsCartanInvolution) :
-    (killingForm K L).orthogonal θ.toLieHom.fixedSubalgebra.toSubmodule = θ.cartanP := by
-  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · have hsup := hθ.isCompl_fixedSubalgebra_cartanP.sup_eq_top
-    obtain ⟨k, hk, p, hp, rfl⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top (x := x))
-    have hk' := (LieSubalgebra.mem_toSubmodule _).mp hk
-    have hkk : killingForm K L k k = 0 := by
-      have := (killingForm K L).mem_orthogonal_iff.mp hx k hk
-      rwa [map_add,
-        killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
-          (two_ne_zero.isUnit.isSMulRegular K) hk' hp, add_zero] at this
-    obtain rfl : k = 0 := by
-      by_contra hk₀
-      exact (hθ.killingForm_apply_self_neg_of_mem_fixedSubalgebra hk' hk₀).ne hkk
-    rwa [zero_add]
-  · exact (killingForm K L).mem_orthogonal_iff.mpr fun k hk ↦
-      killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
-        (two_ne_zero.isUnit.isSMulRegular K) ((LieSubalgebra.mem_toSubmodule _).mp hk) hx
+    (killingForm K L).orthogonal θ.toLieHom.fixedSubalgebra.toSubmodule = θ.cartanP :=
+  θ.orthogonal_fixedSubalgebra_eq_cartanP two_ne_zero.isUnit hθ.involutive
+    (killingForm_of_equiv_apply θ) fun x hx h ↦ by_contra fun hx0 ↦
+      (hθ.killingForm_apply_self_neg_of_mem_fixedSubalgebra hx hx0).ne (h x hx)
 
 /-- A Cartan involution is determined by its fixed subalgebra `𝔨`. -/
 theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInvolution)

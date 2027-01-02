@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Embedding
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Parametrization
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
+public import TauCeti.Geometry.MeasureTheory.Varifold.Regular
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
@@ -17,6 +18,7 @@ import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Measurable
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormDet
 import TauCeti.Geometry.MeasureTheory.Rectifiable.EmbeddedSubmanifold
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Immersion
+import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Tangency
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Measure.Glue
@@ -37,7 +39,14 @@ is, `‖V‖(E \ S) = 0` (`Euclidean.IsStationary.exists_eq_rectifiableVarifold`
 hypothesis `S` need not be closed in `W`: for `k ≥ 2` a `k`-plane with a point removed carries the
 varifold of the plane.
 
-The proof has two steps.
+The theorem applies locally on the regular set `reg^2 V` of any stationary `V`. If `U ⊆ W` is open
+and `spt ‖V‖ ∩ U` is a connected `C²` embedded `k`-submanifold of `U`, then the restriction of `V`
+to `U` is `v(spt ‖V‖ ∩ U, c)` for a constant `c > 0`, the density of `‖V‖` at each point of
+`spt ‖V‖ ∩ U` (`Euclidean.IsStationary.exists_restrictOpens_eq_rectifiableVarifold`). So the
+multiplicity of `V` is locally constant on `reg^2 V`
+(`Euclidean.IsStationary.isLocallyConstant_upperDensity_regularSet`).
+
+The proof of the constancy theorem has two steps.
 
 * **The planes are tangent.** `V`-almost every plane is the tangent space of `S`
   (`Euclidean.HasLocallyBoundedFirstVariation.ae_coe_range_eq_tangentConeAt`). This step needs only
@@ -385,5 +394,64 @@ theorem IsStationary.eq_zero_or_eq_rectifiableVarifold_range [IsFiniteMeasureOnC
         ∃ c : ℝ≥0, 0 < c ∧ V = rectifiableVarifold k W (range ι) fun _ ↦ c :=
   hV.eq_zero_or_eq_rectifiableVarifold (isPreconnected_range hι.isEmbedding.continuous)
     (fun _ hx ↦ (mem_regularLocus.1 ((hι.regularLocus_range hk).symm.subset hx)).2) hιW hVι
+
+/-! ### The multiplicity on the regular set -/
+
+/-- **Constant multiplicity on the regular set.** Let `V` be a stationary `k`-varifold on `W` and
+let `U ⊆ W` be open such that `spt ‖V‖ ∩ U` is preconnected and a `C²` embedded `k`-submanifold of
+`U`, that is, `spt ‖V‖ ∩ U ⊆ reg^2 V`. Then `μHE[k]⌞spt ‖V‖` is finite on the compact subsets of
+`U`, and the restriction of `V` to `U` is `v(spt ‖V‖ ∩ U, c)` for a constant `c > 0`, which is
+the density of `‖V‖` at every point of `spt ‖V‖ ∩ U`. -/
+theorem IsStationary.exists_restrictOpens_eq_rectifiableVarifold [IsFiniteMeasureOnCompacts V]
+    (hV : IsStationary V) {U : Opens E} (h : U ≤ W) (hc : IsPreconnected ((weight V).support ∩ U))
+    (hreg : (weight V).support ∩ U ⊆ regularSet 2 V) :
+    (∀ K, IsCompact K → K ⊆ U → μHE[k] ((weight V).support ∩ K) < ⊤) ∧
+      ∃ c : ℝ≥0, 0 < c ∧
+        restrictOpens V h = rectifiableVarifold k U ((weight V).support ∩ U) (fun _ ↦ c) ∧
+          ∀ x ∈ (weight V).support ∩ U, (weight V).HasDensity k x c := by
+  have hS (x) (hx : x ∈ (weight V).support ∩ U) :
+      IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) 2 k ((weight V).support ∩ U) x :=
+    (mem_regularLocus.1 ((regularLocus_inter_of_isOpen U.isOpen).superset
+      ⟨mem_regularLocus.2 ⟨hx.1, (mem_regularSet.1 (hreg hx)).2.2⟩, hx.2⟩)).2
+  have hsupp := support_weight_restrictOpens_inter (V := V) h
+  rcases (hV.restrictOpens h).eq_zero_or_eq_rectifiableVarifold hc hS inter_subset_right
+    hsupp.subset with h0 | ⟨-, hfin, c, hc0, hcV⟩
+  · rw [h0, weight_zero, Measure.support_zero, empty_inter] at hsupp
+    rw [h0, ← hsupp]
+    refine ⟨fun K _ hKU ↦ ?_, 1, one_pos,
+      (rectifiableVarifold_eq_zero_of_null measure_empty).symm, fun _ hx ↦ hx.elim⟩
+    rw [← inter_eq_right.2 hKU, ← inter_assoc, ← hsupp]
+    simp
+  refine ⟨fun K hK hKU ↦ ?_, c, hc0, hcV, fun x hx ↦ ?_⟩
+  · simpa only [inter_assoc, inter_eq_right.2 hKU] using hfin K hK hKU
+  · rw [← hasDensity_restrict_iff (U.isOpen.mem_nhds hx.2), ← weight_restrictOpens h, hcV]
+    exact hasDensity_weight_rectifiableVarifold_const
+      (countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt two_ne_zero hS)
+      (measurableSet_of_forall_isEmbeddedSubmanifoldAt hS).nullMeasurableSet (hS x hx) two_ne_zero
+      hx hx.2 c
+
+/-- **The multiplicity is locally constant on the regular set.** The density of a stationary
+`k`-varifold `V` is a locally constant function on `reg^2 V`. The upper density is the density by
+`Euclidean.IsStationary.hasDensity_upperDensity`. -/
+theorem IsStationary.isLocallyConstant_upperDensity_regularSet [IsFiniteMeasureOnCompacts V]
+    (hV : IsStationary V) :
+    IsLocallyConstant fun x : regularSet 2 V ↦ (weight V).upperDensity k (x : E) := by
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
+  obtain ⟨U, hUW, hxU, -, hc, hreg⟩ := exists_opens_isConnected_support_inter x.property univ_mem
+  obtain ⟨-, c, -, -, hd⟩ :=
+    hV.exists_restrictOpens_eq_rectifiableVarifold hUW hc.isPreconnected hreg
+  have hdU (y : regularSet 2 V) (hy : (y : E) ∈ U) : (weight V).upperDensity k (y : E) = c :=
+    (hd y ⟨(mem_regularSet.1 y.property).1, hy⟩).upperDensity_eq
+  filter_upwards [(U.isOpen.preimage continuous_subtypeVal).mem_nhds hxU] with y hy
+  rw [hdU y hy, hdU x hxU]
+
+/-- The density of a stationary `k`-varifold is positive at every point of `reg^2 V`. -/
+theorem IsStationary.upperDensity_pos_of_mem_regularSet [IsFiniteMeasureOnCompacts V]
+    (hV : IsStationary V) {x : E} (hx : x ∈ regularSet 2 V) : 0 < (weight V).upperDensity k x := by
+  obtain ⟨U, hUW, hxU, -, hc, hreg⟩ := exists_opens_isConnected_support_inter hx univ_mem
+  obtain ⟨-, c, hc0, -, hd⟩ :=
+    hV.exists_restrictOpens_eq_rectifiableVarifold hUW hc.isPreconnected hreg
+  rw [(hd x ⟨(mem_regularSet.1 hx).1, hxU⟩).upperDensity_eq]
+  exact_mod_cast hc0
 
 end Euclidean

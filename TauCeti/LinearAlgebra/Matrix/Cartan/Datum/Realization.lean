@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Basis.BaseChange.Pi
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Lattice
 
@@ -283,6 +284,13 @@ theorem realization_root_apply_repr (j : ι) (y : Y) :
   have := Fintype.ofFinite κ
   simp [realization_root_apply, sum_repr_mul_pairing_root]
 
+/-- The simple root `αⱼ` of the realization takes the value `⟨αⱼ, y⟩` at the image of a coweight
+`y` under the coordinate map. -/
+@[simp]
+theorem realization_root_coordinateMap (j : ι) (y : Y) :
+    (D.realization b).root j (b.coordinateMap ℚ y) = D.pairing (D.root j) y := by
+  rw [b.coordinateMap_int, realization_root_apply_repr]
+
 /-- The coweight lattice of a datum inside its realization: the integral vectors of `ℚ^κ`, which
 are the coordinate vectors of the coweights (`TauCeti.CartanDatum.mem_coweightLattice_iff`). -/
 noncomputable def coweightLattice : (D.realization b).CoweightLattice :=
@@ -319,20 +327,20 @@ coordinate vector. It is bijective on coweights
 noncomputable def realizationHom :
     Hom D ((D.coweightLattice b).toCartanDatum D.symmetrizer D.cartan_apply_self
       (fun _ _ ↦ D.cartan_nonpos) D.symmetrizer_pos D.symmetrizer_mul_cartan) where
-  toLinearMap := LinearMap.codRestrict _ (Pi.algebraMap κ ℤ ℚ ∘ₗ b.equivFun.toLinearMap)
-    fun y ↦ (D.mem_coweightLattice_iff b).mpr ⟨y, by ext; simp [Pi.algebraMap]⟩
+  toLinearMap := LinearMap.codRestrict _ (b.coordinateMap ℚ)
+    fun y ↦ (D.mem_coweightLattice_iff b).mpr ⟨y, by ext; simp⟩
   map_coroot i := by
     ext
-    simp [realization_coroot, Pi.algebraMap]
+    simp [realization_coroot]
   pairing_root_map i y := Int.cast_injective (α := ℚ) <| by
-    simp [Pi.algebraMap, Function.comp_def]
+    simp
   symmetrizer_eq := rfl
 
 @[simp]
 theorem coe_realizationHom_toLinearMap (y : Y) :
     ((D.realizationHom b).toLinearMap y : κ → ℚ) = fun k ↦ (b.repr y k : ℚ) := by
   ext
-  simp [realizationHom, Pi.algebraMap]
+  simp [realizationHom]
 
 /-- **Every Cartan datum on a coweight lattice with a finite basis comes from a realization**: the
 coordinates in a basis are a bijection from its coweight lattice onto the coweight lattice of the

@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Formal module laws and changes of coordinate
@@ -20,6 +25,12 @@ coordinate `φ = u X + ⋯` transports both, to the law `φ • F` and the actio
 laws of `TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic`, and it commutes with base change
 of the coefficient algebra.
 
+A law and action series over `R` whose base changes along a jointly injective family of
+`A`-algebra maps are formal module laws form a formal module law over `R`
+(`TauCeti.FormalModuleLaw.ofJointlyInjective`). For a pair of maps out of a fibre product this
+glues two laws that agree over the common quotient, the gluing step of Schlessinger's criterion;
+it shows that the deformation cocycles of a formal module law form a module.
+
 Two formal module laws lie in the same orbit exactly when they are isomorphic formal modules:
 `φ • L = L'` precisely when the series of `φ` is a homomorphism of formal `A`-modules from `L` to
 `L'` (`TauCeti.FormalModuleLaw.smul_eq_iff_exists_hom`). In particular the stabilizer of `L` is
@@ -32,6 +43,7 @@ fibre of a lift is marked by a coordinate change over the residue ring.
 
 * `TauCeti.FormalModuleLaw A R`: a formal group law over `R` with a formal `A`-module structure.
 * `TauCeti.FormalModuleLaw.map`: base change along a homomorphism of `A`-algebras.
+* `TauCeti.FormalModuleLaw.ofJointlyInjective`: descent along a jointly injective family of maps.
 * `TauCeti.FormalModuleLaw.instMulActionFormalCoordinate`: the action of formal coordinates.
 * `TauCeti.FormalModuleLaw.smulHom`: the isomorphism of formal modules `φ : L → φ • L`.
 * `TauCeti.FormalModuleLaw.homOfSMulEq`: the homomorphism `L → L'` given by `φ` when
@@ -41,6 +53,8 @@ fibre of a lift is marked by a coordinate change over the residue ring.
 
 * `TauCeti.FormalModuleLaw.act_smul_toPowerSeries`: the action series of `φ • L` are
   `φ ∘ [a] ∘ φ⁻¹`.
+* `TauCeti.FormalModuleLaw.map_ofJointlyInjective`: the descended law extends along each map to
+  the given law.
 * `TauCeti.FormalModuleLaw.map_smul`: changing coordinates commutes with base change.
 * `TauCeti.FormalModuleLaw.smul_eq_iff_exists_hom`: `φ • L = L'` exactly when `φ` underlies a
   homomorphism of formal modules from `L` to `L'`.
@@ -53,6 +67,7 @@ fibre of a lift is marked by a coordinate change over the residue ring.
   France 94 (1966), 49–59, §1.
 * E. Viehmann and K. Ziegler, *Formal moduli of formal `O_K`-modules*, Astérisque 312 (2007),
   57–66, §1.
+* M. Schlessinger, *Functors of Artin rings*, Trans. Amer. Math. Soc. 130 (1968), 208–222.
 -/
 
 public section
@@ -120,6 +135,113 @@ theorem map_map (L : FormalModuleLaw A R) (f : R →ₐ[A] S) (g : S →ₐ[A] T
   · simp [AlgHom.comp_toRingHom, PowerSeries.map_comp]
 
 end Map
+
+/-! ### Descent along jointly injective maps -/
+
+section Descent
+
+/-- The equation `[a + b] = F([a], [b])` of series over `R`, extended along a map `f` over which
+they become the law and the action of a formal module law `L`. -/
+private theorem map_subst_add_eq {T : Type*} [CommRing T] [Algebra A T] (f : R →ₐ[A] T)
+    (L : FormalModuleLaw A T) {g : MvPowerSeries (Fin 2) R} {ρ : A → PowerSeries R}
+    (hg : g.map (f : R →+* T) = L.formalGroup.toPowerSeries)
+    (hρ : ∀ a, (ρ a).map (f : R →+* T) = (L.formalModule.act a).toPowerSeries) (a b : A)
+    (hab : MvPowerSeries.HasSubst ![ρ a, ρ b]) :
+    (ρ (a + b)).map (f : R →+* T) = PowerSeries.map (f : R →+* T) (g.subst ![ρ a, ρ b]) := by
+  rw [hρ, L.formalModule.act_add, PowerSeries.map_eq_mvPowerSeries_map,
+    MvPowerSeries.map_subst_finTwo _ hab, hg, ← PowerSeries.map_eq_mvPowerSeries_map, hρ, hρ]
+
+variable {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)] [∀ i, Algebra A (S' i)]
+
+/-- The action series of the descended law, as endomorphisms of the descended formal group. -/
+private def actOfJointlyInjective (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg : ∀ i, g.map (f i : R →+* S' i) = (L i).formalGroup.toPowerSeries)
+    (hρ : ∀ i a, (ρ a).map (f i : R →+* S' i) = ((L i).formalModule.act a).toPowerSeries)
+    (a : A) :
+    FormalGroupHom (FormalGroup.ofJointlyInjective _ hf g (fun i ↦ (L i).formalGroup) hg)
+      (FormalGroup.ofJointlyInjective _ hf g (fun i ↦ (L i).formalGroup) hg) :=
+  FormalGroupHom.ofJointlyInjective _ hf (FormalGroup.map_ofJointlyInjective _ hf g _ hg)
+    (FormalGroup.map_ofJointlyInjective _ hf g _ hg) (ρ a) (fun i ↦ (L i).formalModule.act a)
+    fun i ↦ hρ i a
+
+private theorem toPowerSeries_actOfJointlyInjective (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg hρ) (a : A) : (actOfJointlyInjective f hf L g ρ hg hρ a).toPowerSeries = ρ a :=
+  FormalGroupHom.ofJointlyInjective_toPowerSeries ..
+
+/-- The descended action series can be substituted. -/
+private theorem hasSubst_of_jointlyInjective (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg : ∀ i, g.map (f i : R →+* S' i) = (L i).formalGroup.toPowerSeries)
+    (hρ : ∀ i a, (ρ a).map (f i : R →+* S' i) = ((L i).formalModule.act a).toPowerSeries)
+    (a : A) : PowerSeries.HasSubst (ρ a) :=
+  toPowerSeries_actOfJointlyInjective f hf L g ρ hg hρ a ▸
+    (actOfJointlyInjective f hf L g ρ hg hρ a).hasSubst
+
+/-- **Descent of formal module laws along a jointly injective family of maps**
+`f i : R →ₐ[A] S' i`: a series `g` and series `ρ a` over `R` whose coefficient extensions along
+every `f i` are the law and the action series of a formal module law `L i` form a formal module
+law over `R`. For a pair of maps out of a fibre product, this glues two laws that agree over the
+common quotient, as in Schlessinger's criterion for deformation functors. -/
+def ofJointlyInjective (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg : ∀ i, g.map (f i : R →+* S' i) = (L i).formalGroup.toPowerSeries)
+    (hρ : ∀ i a, (ρ a).map (f i : R →+* S' i) = ((L i).formalModule.act a).toPowerSeries) :
+    FormalModuleLaw A R where
+  formalGroup := FormalGroup.ofJointlyInjective _ hf g (fun i ↦ (L i).formalGroup) hg
+  formalModule :=
+    { isComm := FormalGroup.isComm_of_forall_map hf fun i ↦ by
+        rw [FormalGroup.map_ofJointlyInjective]
+        exact (L i).formalModule.isComm
+      act := actOfJointlyInjective f hf L g ρ hg hρ
+      coeff_one_act a := hf (funext fun i ↦ by
+        simpa [toPowerSeries_actOfJointlyInjective, ← hρ] using
+          (L i).formalModule.coeff_one_act a)
+      act_one := FormalGroupHom.ext <| PowerSeries.eq_of_forall_map_eq hf fun i ↦ by
+        simp [toPowerSeries_actOfJointlyInjective, hρ]
+      act_mul a b := FormalGroupHom.ext <| by
+        rw [FormalGroupHom.comp_toPowerSeries, toPowerSeries_actOfJointlyInjective,
+          toPowerSeries_actOfJointlyInjective, toPowerSeries_actOfJointlyInjective]
+        exact PowerSeries.eq_of_forall_map_eq hf fun i ↦ by
+          rw [PowerSeries.map_subst' _ (hasSubst_of_jointlyInjective f hf L g ρ hg hρ b), hρ, hρ,
+            hρ, (L i).formalModule.act_mul_toPowerSeries]
+      act_add a b := by
+        rw [toPowerSeries_actOfJointlyInjective, toPowerSeries_actOfJointlyInjective,
+          toPowerSeries_actOfJointlyInjective, FormalGroup.ofJointlyInjective_toPowerSeries]
+        exact PowerSeries.eq_of_forall_map_eq hf fun i ↦
+          map_subst_add_eq _ _ (hg i) (hρ i) a b <| MvPowerSeries.hasSubst_finTwo
+            (hasSubst_of_jointlyInjective f hf L g ρ hg hρ a)
+            (hasSubst_of_jointlyInjective f hf L g ρ hg hρ b) }
+
+@[simp]
+theorem formalGroup_ofJointlyInjective_toPowerSeries (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg hρ) : (ofJointlyInjective f hf L g ρ hg hρ).formalGroup.toPowerSeries = g :=
+  FormalGroup.ofJointlyInjective_toPowerSeries ..
+
+@[simp]
+theorem act_ofJointlyInjective_toPowerSeries (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg hρ) (a : A) :
+    ((ofJointlyInjective f hf L g ρ hg hρ).formalModule.act a).toPowerSeries = ρ a :=
+  toPowerSeries_actOfJointlyInjective ..
+
+/-- The descended law extends along `f i` to `L i`. -/
+@[simp]
+theorem map_ofJointlyInjective (f : ∀ i, R →ₐ[A] S' i)
+    (hf : Function.Injective (RingHom.pi fun i ↦ (f i : R →+* S' i)))
+    (L : ∀ i, FormalModuleLaw A (S' i)) (g : MvPowerSeries (Fin 2) R) (ρ : A → PowerSeries R)
+    (hg hρ) (i : ι) : (ofJointlyInjective f hf L g ρ hg hρ).map (f i) = L i :=
+  ext (FormalGroup.ext (by simpa using hg i)) fun a ↦ by simpa using hρ i a
+
+end Descent
 
 /-! ### Change of coordinate -/
 

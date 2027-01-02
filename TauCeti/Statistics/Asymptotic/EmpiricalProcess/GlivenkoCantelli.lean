@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.Bracketing
 public import TauCeti.Statistics.Samples.EmpiricalMean
-public import TauCeti.Statistics.Samples.KolmogorovSmirnov
+public import TauCeti.Statistics.Samples.KolmogorovSmirnov.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Cdf

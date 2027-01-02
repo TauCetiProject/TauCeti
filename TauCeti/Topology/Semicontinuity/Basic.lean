@@ -30,6 +30,9 @@ locally constant (`UpperSemicontinuous.isLocallyConstant_of_isLocallyConstant_ad
 neither can increase, so neither can decrease. This is how constancy of a sum of fibre dimensions
 forces constancy of each summand.
 
+Similarly, finitely many lower semicontinuous functions with values in `ℕ` are locally constant on
+each level set of their sum (`LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq`).
+
 A function lower semicontinuous on a closed set `K` and redefined to be `⊤` off `K` is lower
 semicontinuous everywhere (`LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top`), so results
 about globally lower semicontinuous functions apply to it.
@@ -298,3 +301,17 @@ theorem tendsto_ciSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSem
       not_lt.1 fun h ↦ hc ⟨f y, h, hi y y.property⟩).trans_lt hb
 
 end UpperSemicontinuousAt
+
+open Filter in
+/-- Let `f i` be finitely many functions with values in `ℕ` which are lower semicontinuous at `x`.
+Near `x`, they are all constant on the level set of their sum through `x`: none of them can
+decrease, so none can increase. -/
+theorem LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq {X ι : Type*} [TopologicalSpace X]
+    [Fintype ι] {f : ι → X → ℕ} {x : X} (hf : ∀ i, LowerSemicontinuousAt (f i) x) :
+    ∀ᶠ y in 𝓝 x, ∑ i, f i y = ∑ i, f i x → ∀ i, f i y = f i x := by
+  have h : ∀ᶠ y in 𝓝 x, ∀ i, f i x ≤ f i y := eventually_all.2 fun i ↦ by
+    rcases h₀ : f i x with _ | t
+    · exact .of_forall fun y ↦ Nat.zero_le _
+    · exact hf i t (t.lt_succ_self.trans_eq h₀.symm)
+  filter_upwards [h] with y hy hsum i
+  exact ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ hy i).1 hsum.symm i (Finset.mem_univ i)).symm

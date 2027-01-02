@@ -13,6 +13,7 @@ public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Convergence in special linear groups
@@ -37,6 +38,8 @@ on its parameter.
   parameter.
 * `Matrix.SpecialLinearGroup.continuous_diag2nUnit`: the diagonal matrices with entries `a` and
   `a⁻¹` depend continuously on the unit `a`.
+* `Matrix.SpecialLinearGroup.one_mem_closure_conjugatesOf_transvection`: if `0` is a limit of units
+  of `R`, then `1` is a limit of conjugates of every transvection.
 * `Matrix.SpecialLinearGroup.continuous_dilation` gives continuity of the real dilation family.
 * `Matrix.SpecialLinearGroup.instContinuousSMulVec`: `SL(n, R)` acts jointly continuously on
   column vectors.
@@ -121,6 +124,19 @@ theorem continuous_diag2nUnit {i j : n} (hij : i ≠ j) :
   simp only [diag2nUnit_coe]
   exact (continuous_pi fun r ↦ Units.continuous_val.if_const _
     (Units.continuous_coe_inv.if_const _ continuous_const)).matrix_diagonal
+
+/-- **Transvections have conjugates arbitrarily close to `1`** if `R` has units arbitrarily close to
+`0`: the transvection of parameter `u ^ 2 * c`, for a unit `u`, is conjugate to that of parameter
+`c`. -/
+theorem one_mem_closure_conjugatesOf_transvection [ContinuousMul R] {i j : n} (hij : i ≠ j)
+    (c : R) (h : (0 : R) ∈ closure {x | IsUnit x}) :
+    1 ∈ closure (conjugatesOf (transvection hij c)) := by
+  have hc : Continuous fun x : R ↦ transvection hij (x ^ 2 * c) :=
+    (continuous_transvection hij).comp (by fun_prop)
+  rw [show (1 : SpecialLinearGroup n R) = transvection hij (0 ^ 2 * c) by simp]
+  refine map_mem_closure (f := fun x ↦ transvection hij (x ^ 2 * c)) hc h ?_
+  rintro _ ⟨u, rfl⟩
+  exact isConj_transvection_units_sq_mul hij u c
 
 /-- The dilation matrix depends continuously on its signed real parameter. -/
 @[fun_prop]

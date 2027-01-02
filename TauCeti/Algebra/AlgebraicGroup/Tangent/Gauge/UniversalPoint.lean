@@ -126,6 +126,22 @@ theorem scalarExtensionLogDerivLinearMap_id_bijective :
       refine ((adjointLieAut R H H _).toLinearEquiv.map_smul b (1 ⊗ₜ x)).symm.trans ?_
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, LieEquiv.coe_toLinearEquiv]
 
+/-- **The left-invariant derivations form a frame**: every derivation of `H` is uniquely a
+combination of left-invariant ones with coefficients in `H`. -/
+theorem liftBaseChange_leftInvariantDerivation_bijective :
+    Function.Bijective ((leftInvariantDerivation.toLinearMap ∘ₗ
+      (cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).liftBaseChange H) := by
+  refine (Function.Bijective.of_comp_iff' scalarExtensionLogDerivLinearMap_id_bijective _).mp ?_
+  -- the composite with the logarithmic derivative is `Ad u`, as both agree on the elements `1 ⊗ x`
+  have h : scalarExtensionLogDerivLinearMap (toConv (AlgHom.id R H)) ∘ₗ
+      (leftInvariantDerivation.toLinearMap ∘ₗ
+        (cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap).liftBaseChange H =
+      (adjointLieAut R H H (toConv (AlgHom.id R H))).toLinearEquiv.toLinearMap := by
+    ext x
+    simp [scalarExtensionLogDeriv_leftInvariantDerivation]
+  rw [← LinearMap.coe_comp, h]
+  exact (adjointLieAut R H H _).bijective
+
 variable (R H) in
 /-- **The tangent bundle of a group is trivial**: the isomorphism `D ↦ dlog_D u` from the
 derivations of `H` onto `H ⊗ 𝔤`, given by the logarithmic derivative of the universal point `u`. -/

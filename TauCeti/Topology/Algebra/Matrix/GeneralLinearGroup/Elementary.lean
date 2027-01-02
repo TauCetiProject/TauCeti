@@ -41,6 +41,8 @@ real circle.
 
 * `TauCeti.continuous_transvectionUnit`: the elementary matrix `1 + a Eᵢⱼ` depends continuously
   on `a`.
+* `TauCeti.elementarySubgroup_le_of_normal_of_isOpen`: over a nondiscrete topological division
+  ring, an open normal subgroup of `GL n D` contains the elementary matrices.
 * `ContinuousMap.exists_evalGL_prodMk_eq`: over a weakly locally compact `X`, a continuous family of
   invertible matrices over `C(X, R)` with parameter in `T`, for instance a path, is the family of
   slices of an invertible matrix over `C(X × T, R)`.
@@ -58,6 +60,7 @@ real circle.
 public section
 
 open Matrix
+open scoped Topology
 
 namespace TauCeti
 
@@ -90,6 +93,23 @@ theorem _root_.DenseRange.elementarySubgroup_le_topologicalClosure_range_map {A 
     map_mem_closure (continuous_transvectionUnit hij) (hf c) ?_
   rintro _ ⟨a, rfl⟩
   exact ⟨transvectionUnit hij a, f.unitsMap_mapMatrix_transvectionUnit hij a⟩
+
+/-- **An open normal subgroup of `GLₙ` over a nondiscrete topological division ring contains the
+elementary subgroup.** Multiplication on `D` need not be continuous. -/
+theorem elementarySubgroup_le_of_normal_of_isOpen {D : Type*} [DivisionRing D] [TopologicalSpace D]
+    [ContinuousNeg D] [(𝓝[≠] (0 : D)).NeBot] {N : Subgroup (GL n D)} [N.Normal]
+    (hN : IsOpen (N : Set (GL n D))) : elementarySubgroup n D ≤ N := by
+  refine elementarySubgroup_le_iff.2 fun i j hij c ↦ ?_
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  -- `N` contains `1 + t Eᵢⱼ` for some `t ≠ 0`, and conjugation by a diagonal matrix rescales `t`
+  -- to `c`.
+  have hnhds : ∀ᶠ t in 𝓝[≠] (0 : D), transvectionUnit hij t ∈ N :=
+    nhdsWithin_le_nhds ((hN.preimage (continuous_transvectionUnit hij)).mem_nhds (by simp))
+  obtain ⟨t, ht, ht0 : t ≠ 0⟩ := (hnhds.and self_mem_nhdsWithin).exists
+  have h := ‹N.Normal›.conj_mem _ ht
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i (Units.mk0 c hc * (Units.mk0 t ht0)⁻¹)))
+  simpa [diagGL_mul_transvectionUnit_mul_inv, Pi.mulSingle_eq_of_ne hij.symm, ht0] using h
 
 end TauCeti
 

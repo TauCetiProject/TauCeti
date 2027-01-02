@@ -64,7 +64,7 @@ reduced symplectic form.
 
 ## Main results
 
-All declarations except the last are in the namespace
+All declarations except the last two are in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `levelSubMulActionChartedSpace`, `isManifold_levelSubMulAction`,
@@ -100,6 +100,9 @@ All declarations except the last are in the namespace
 * `TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`: more generally,
   for the whole group `G` and a moment map `μ` that need not be equivariant, the pullback of `σ`
   along any smooth `G`-equivariant map into a level vanishes on the orbit directions.
+* `TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback_eq_orbitTangent`: if moreover the map
+  is an immersion with tangent image `ker dμ` and `σ` is nondegenerate, the orbit directions are
+  exactly the null directions of the pullback.
 
 ## References
 
@@ -871,6 +874,25 @@ theorem mpullback_apply_eq_zero_of_mem_orbitTangent
   exact SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
     (fun u hu ↦ SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ by
       rw [← SmoothBundleForm.eval₂_apply, key u w hu]) v hj
+
+/-- **The null directions of the level form are the orbit directions.** Let `μ` be a moment map of
+the action of a Lie group `G` on a finite-dimensional manifold, and let `f : P → M` be a smooth map
+that is `G`-equivariant along the orbit of `z`, with injective differential at `z` whose image is
+the kernel of `dμ`. Where `σ` is nondegenerate, the kernel of `f^* σ` at `z` is the tangent space of
+the orbit of `z`. The action need not be free, or even locally free, `G` need not preserve `σ`, and
+`μ` need not be equivariant. For an equivariant `μ`, the hypotheses on `f` make the value of `μ` at
+`f z` fixed by the coadjoint action of `𝔤`; this is automatic for commutative `G`, and holds on the
+zero level. -/
+theorem ker_bilinFormAt_mpullback_eq_orbitTangent [FiniteDimensional ℝ F]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hf : ContMDiff I' J ∞ f)
+    {z : P} (hinj : Function.Injective (mfderiv I' J f z)) (hfG : ∀ g : G, f (g • z) = g • f z)
+    (hσz : (σ.bilinFormAt (f z)).Nondegenerate)
+    (hrange : LinearMap.range (mfderiv I' J f z).toLinearMap =
+      LinearMap.ker (h.differential (f z))) :
+    LinearMap.ker ((SmoothForm.mpullback f hf σ).bilinFormAt z) =
+      (InfinitesimalAction.fundamental I G I' P).orbitTangent z := by
+  rw [h.ker_bilinFormAt_mpullback_eq_comap_orbitTangent hf hσz hrange,
+    orbitTangent_fundamental_eq_comap_of_map_smul hfG hinj]
 
 end IsMomentMap
 

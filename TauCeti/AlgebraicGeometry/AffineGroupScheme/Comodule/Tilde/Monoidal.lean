@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Tilde.Representation
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Tilde.BaseChange
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Tilde.Tensor
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Representation
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Quasicoherent
@@ -33,6 +33,12 @@ comparison. The file `Comodule.Tilde.Tensor` gives its source.
   and `δ` express these through the forgetful functor and `M ↦ M~`.
 * `TauCeti.ComoduleCat.isMonoidal_qcohRepresentationCompForgetIso_hom`: the isomorphism of
   `qcohRepresentation R H` followed by the forgetful functor with `V ↦ V~` is monoidal.
+* `TauCeti.ComoduleCat.monoidalQcohRepresentationOver`: the representation on the pullback of
+  `V~` to an arbitrary base scheme is strong monoidal in `V`.
+* `TauCeti.ComoduleCat.isMonoidal_qcohRepresentationOverCompForgetIso_hom`: the comparison with
+  pullback of `V~` after forgetting the action is monoidal. Its comparison maps are given by
+  `qcohRepresentationOver_ε_hom`, `qcohRepresentationOver_μ_hom`, `qcohRepresentationOver_η_hom` and
+  `qcohRepresentationOver_δ_hom`.
 -/
 
 public section
@@ -260,6 +266,82 @@ theorem qcohRepresentation_δ_hom (V W : ComoduleCat.{u, u, u} R H) :
   (congrArg (fun e : (qcohRepresentation R H).obj V ⊗ (qcohRepresentation R H).obj W ≅
       (qcohRepresentation R H).obj (V ⊗ W) ↦ e.inv.hom)
     (Functor.CoreMonoidal.ofFaithful_μIso ..)).trans (tensorIso_inv_hom H V W)
+
+section BaseChange
+
+open Pseudofunctor.Representation
+
+variable {R} {S : Scheme.{u}} (s : S ⟶ Spec (.of R))
+
+/-- The representation on the pullback of `V~` to `S` is strong monoidal in the comodule `V`. -/
+@[no_expose]
+instance monoidalQcohRepresentationOver : (qcohRepresentationOver H s).Monoidal :=
+  inferInstanceAs (qcohRepresentation R H ⋙ Pseudofunctor.Representation.pullback s
+    ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app _)).Monoidal
+
+-- In the next two proofs, present the functor as the composite defining
+-- `qcohRepresentationOver` so that the comparison lemmas match its monoidal instance.
+-- The final map law identifies the fibre over `Spec R` with its quasi-coherent sheaves.
+/-- After forgetting the action, the unit comparison is that of `V ↦ s^* V~`. -/
+@[simp]
+theorem qcohRepresentationOver_ε_hom :
+    (ε (D := no_index _) (qcohRepresentationOver H s)).hom =
+      ε (forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ (tildeEquiv (R := .of R)).functor ⋙
+        (qcohPseudofunctor.map s.op.toLoc).toFunctor) := by
+  change (ε (qcohRepresentation R H ⋙ Pseudofunctor.Representation.pullback s
+    ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app _))).hom = _
+  rw [comp_ε, comp_hom, pullback_ε_hom, pullback_map_hom, qcohRepresentation_ε_hom]
+  rw [comp_qcohPseudofunctor_obj_ε, comp_ε, comp_qcohPseudofunctor_map_ε]
+  erw [Functor.map_comp]
+  exact (Category.assoc _ _ _).symm
+
+/-- After forgetting the action, the tensor comparison is that of `V ↦ s^* V~`. -/
+@[simp]
+theorem qcohRepresentationOver_μ_hom (V W : ComoduleCat.{u, u, u} R H) :
+    (μ (D := no_index _) (qcohRepresentationOver H s) V W).hom =
+      μ (forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ (tildeEquiv (R := .of R)).functor ⋙
+        (qcohPseudofunctor.map s.op.toLoc).toFunctor) V W := by
+  change (μ (qcohRepresentation R H ⋙ Pseudofunctor.Representation.pullback s
+    ((Over.mapPullbackAdj s).compYonedaGrpIso.hom.app _)) V W).hom = _
+  rw [comp_μ, comp_hom, pullback_μ_hom, pullback_map_hom, qcohRepresentation_μ_hom]
+  rw [comp_qcohPseudofunctor_obj_μ, comp_μ, comp_qcohPseudofunctor_map_μ]
+  erw [Functor.map_comp]
+  exact (Category.assoc _ _ _).symm
+
+/-- After forgetting the action, the inverse unit comparison is that of `V ↦ s^* V~`. -/
+@[simp]
+theorem qcohRepresentationOver_η_hom :
+    (η (D := no_index _) (qcohRepresentationOver H s)).hom =
+      η (forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ (tildeEquiv (R := .of R)).functor ⋙
+        (qcohPseudofunctor.map s.op.toLoc).toFunctor) :=
+  -- Forgetting a representation maps both directions to their underlying morphisms.
+  congrArg Iso.inv (Iso.ext (qcohRepresentationOver_ε_hom H s) :
+    (Pseudofunctor.Representation.forget _ _).mapIso (εIso (qcohRepresentationOver H s)) =
+      εIso (forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙
+        (tildeEquiv (R := .of R)).functor ⋙ (qcohPseudofunctor.map s.op.toLoc).toFunctor))
+
+/-- After forgetting the action, the inverse tensor comparison is that of `V ↦ s^* V~`. -/
+@[simp]
+theorem qcohRepresentationOver_δ_hom (V W : ComoduleCat.{u, u, u} R H) :
+    (δ (D := no_index _) (qcohRepresentationOver H s) V W).hom =
+      δ (forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ (tildeEquiv (R := .of R)).functor ⋙
+        (qcohPseudofunctor.map s.op.toLoc).toFunctor) V W :=
+  -- Forgetting a representation maps both directions to their underlying morphisms.
+  congrArg Iso.inv (Iso.ext (qcohRepresentationOver_μ_hom H s V W) :
+    (Pseudofunctor.Representation.forget _ _).mapIso (μIso (qcohRepresentationOver H s) V W) =
+      μIso (forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙
+        (tildeEquiv (R := .of R)).functor ⋙ (qcohPseudofunctor.map s.op.toLoc).toFunctor) V W)
+
+/-- Forgetting the action on the representation over `S` identifies it monoidally with
+the pullback of the quasi-coherent module of the underlying module. -/
+instance isMonoidal_qcohRepresentationOverCompForgetIso_hom :
+    NatTrans.IsMonoidal (qcohRepresentationOverCompForgetIso H s).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun X Y ↦ by
+    rw [comp_μ, forget_μ, forget_map, qcohRepresentationOver_μ_hom]
+    simp only [qcohRepresentationOverCompForgetIso_hom_app]
+    erw [id_tensorHom_id, Category.id_comp, Category.comp_id]
+
+end BaseChange
 
 end ComoduleCat
 

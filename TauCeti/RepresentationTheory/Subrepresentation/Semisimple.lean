@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.LinearAlgebra.Submodule.EqOn
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Subrepresentations of a semisimple representation
@@ -65,6 +66,8 @@ modules over the group algebra, carried across the supremum by
   a surjective intertwining map from a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.exists_comp_eq_id_of_surjective`: a surjective intertwining map
   out of a semisimple representation has a section.
+* `Representation.IntertwiningMap.exists_sub_apply_mem`: an intertwining map lifts through one with
+  semisimple source, modulo a subrepresentation of the target.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
@@ -141,6 +144,36 @@ theorem Representation.IntertwiningMap.exists_comp_eq_id_of_surjective
   simp only [toLinearMap_apply, comp_apply, id_apply, equivLinearMapAsModule_symm_apply,
     asModuleEquiv_apply, asModuleEquiv_symm_apply]
   exact h
+
+/-- **Lifting modulo a subrepresentation.** Let `ρ` be semisimple and let `f : ρ → σ` and
+`g : τ → σ` be intertwining maps. If the image of `g` lies in the sum of the image of `f` and a
+subrepresentation `N` of `σ`, then `g` lifts through `f` modulo `N`. -/
+theorem Representation.IntertwiningMap.exists_sub_apply_mem {X : Type*} [AddCommGroup X]
+    [Module k X] {σ : Representation k G V} {τ : Representation k G X}
+    [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ) (N : Subrepresentation σ)
+    (g : τ.IntertwiningMap σ) (h : ∀ x, g x ∈ f.range ⊔ N) :
+    ∃ F : τ.IntertwiningMap ρ, ∀ x, g x - f (F x) ∈ N := by
+  have hN (v w : V) : N.mkQ v = N.mkQ w ↔ v - w ∈ N := by
+    rw [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
+      Subrepresentation.mem_toSubmodule]
+  -- The composite `f'` of `f` with the quotient map has a section `s` over its range.
+  let f' := N.mkQ.comp f
+  obtain ⟨s, hs⟩ := (f'.codRestrict f'.range fun v ↦ ⟨v, rfl⟩).exists_comp_eq_id_of_surjective
+    fun ⟨_, v, hv⟩ ↦ ⟨v, Subtype.ext ((f'.codRestrict_apply_coe _ _ v).trans hv)⟩
+  have hf' (v) : f' v = N.mkQ (f v) := comp_apply ..
+  have hs' (y) : f' (s y) = y := by
+    have h := congrArg Subtype.val (DFunLike.congr_fun hs y)
+    rw [comp_apply, id_apply] at h
+    exact (f'.codRestrict_apply_coe _ _ _).symm.trans h
+  let g' := (N.mkQ.comp g).codRestrict f'.range fun x ↦ by
+    have hx := h x
+    rw [← Subrepresentation.mem_toSubmodule, Subrepresentation.toSubmodule_sup,
+      IntertwiningMap.range_toSubmodule] at hx
+    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 hx
+    exact ⟨v, ((hN _ _).2 (by simpa [← hx] using hn)).symm⟩
+  have hg' (x) : (g' x : V ⧸ N.toSubmodule) = N.mkQ (g x) :=
+    ((N.mkQ.comp g).codRestrict_apply_coe _ _ x).trans (comp_apply ..)
+  exact ⟨s.comp g', fun x ↦ (hN _ _).1 <| by rw [← hg', comp_apply, ← hf', hs']⟩
 
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/

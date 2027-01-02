@@ -12,11 +12,15 @@ public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Fin.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.End.Adjoin
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
 
 /-!
@@ -43,6 +47,8 @@ the maximal order of the division algebra of invariant `1 / n`.
   on `B` and an element `u` with `u f(b) = f(σ b) u` and `u ^ n = π`.
 * `TauCeti.CyclicAlgebraPresentation.algEquiv`: the isomorphism between two algebras with
   presentations for the same `σ`, `π` and `n`.
+* `TauCeti.CyclicAlgebraPresentation.baseChange`: the presentation of `S ⊗[R] D` for a commutative
+  `R`-algebra `S`.
 * `TauCeti.cyclicAlgebra σ π n hσ`: for `σ ^ n = 1`, an algebra with such a presentation
   (`TauCeti.cyclicAlgebraPresentation`), realized by endomorphisms of `B ^ n`
   (`TauCeti.mem_cyclicAlgebra_iff`).
@@ -314,9 +320,8 @@ theorem forall_mulLeft_mem_invtSubmodule_iff {A κ : Type*} [Semiring A] [Algebr
   -- the action of `D` on the base change, as an algebra map
   let φ : D →ₐ[R] Module.End A (A ⊗[R] D) :=
     (Module.End.baseChangeHom R A D).comp (Algebra.lmul R D)
-  -- by definition: `Module.End.baseChangeHom` is `LinearMap.baseChange`, and `Algebra.lmul` is the
-  -- left multiplication
-  have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := rfl
+  have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := by
+    rw [AlgHom.comp_apply, Module.End.baseChangeHom_apply, TauCeti.Algebra.lmul_eq_mulLeft]
   simp only [← hφ] at hu hc ⊢
   have htop : Algebra.adjoin R (insert h.gen (h.ι '' Set.range b)) = ⊤ := by
     rw [← Algebra.adjoin_insert_adjoin, ← AlgHom.map_adjoin, hb, Algebra.map_top,
@@ -337,6 +342,68 @@ include h in
 /-- The algebra is a projective module over the base if the coefficients are. -/
 theorem moduleProjective [Module.Projective R B] : Module.Projective R D :=
   .of_equiv h.coord.symm
+
+section BaseChange
+
+variable (S : Type*) [CommRing S] [Algebra R S]
+
+/-- **Base change of a presentation**: for a commutative `R`-algebra `S`, the algebra `S ⊗[R] D` has
+the presentation with coefficients `S ⊗[R] B`, endomorphism `id ⊗ σ` and generator `1 ⊗ Π`. -/
+noncomputable def baseChange :
+    CyclicAlgebraPresentation (Algebra.TensorProduct.map (.id S S) σ) (algebraMap R S π) n
+      (S ⊗[R] D) where
+  ι := Algebra.TensorProduct.map (.id S S) h.ι
+  gen := 1 ⊗ₜ h.gen
+  gen_mul_ι b := by
+    induction b with
+    | add x y hx hy => simp only [map_add, mul_add, add_mul, hx, hy]
+    | tmul s b => simp [h.gen_mul_ι]
+  gen_pow := by
+    simp [Algebra.TensorProduct.tmul_pow, h.gen_pow, Algebra.TensorProduct.algebraMap_apply,
+      Algebra.TensorProduct.tmul_one_eq_one_tmul]
+  bijective_sum := by
+    let e := (h.coord.baseChange R S _ _).trans (piRight R S S fun _ : Fin n ↦ B)
+    have he (y : S ⊗[R] B) (k : Fin n) :
+        e (Algebra.TensorProduct.map (.id S S) h.ι y * (1 ⊗ₜ h.gen) ^ (k : ℕ)) = Pi.single k y := by
+      induction y with
+      | add x y hx hy => rw [map_add, add_mul, map_add, hx, hy, Pi.single_add]
+      | tmul s b =>
+        ext j
+        obtain rfl | hj := eq_or_ne j k <;> simp [e, Algebra.TensorProduct.tmul_pow, *]
+    convert e.symm.bijective with x
+    rw [LinearEquiv.eq_symm_apply, map_sum]
+    simp only [he, Finset.univ_sum_single]
+
+@[simp]
+theorem baseChange_ι : (h.baseChange S).ι = Algebra.TensorProduct.map (.id S S) h.ι := (rfl)
+
+@[simp]
+theorem baseChange_gen : (h.baseChange S).gen = 1 ⊗ₜ h.gen := (rfl)
+
+/-- The coordinates for the base change of a presentation are the base changes of the
+coordinates. -/
+@[simp]
+theorem coord_baseChange_tmul (s : S) (d : D) (j : Fin n) :
+    (h.baseChange S).coord (s ⊗ₜ d) j = s ⊗ₜ h.coord d j := by
+  suffices hs : s ⊗ₜ d = (h.baseChange S).coord.symm fun j ↦ s ⊗ₜ h.coord d j by
+    rw [hs, LinearEquiv.apply_symm_apply]
+  conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
+  simp [coord_symm_apply, tmul_sum, Algebra.TensorProduct.tmul_pow]
+
+/-- If `1` is a combination of the elements `b k` in `D`, with coefficients in `Z`, then it is a
+combination of the elements `1 ⊗ b k` in `S ⊗[R] D`, with coefficients in a `Z`-algebra `A`. -/
+theorem one_mem_span_range_baseChange_ι {Z A κ : Type*} [CommSemiring Z] [Algebra Z R] [Algebra Z D]
+    [IsScalarTower Z R D] [CommSemiring A] [Algebra Z A] [Algebra A S] [Algebra Z S]
+    [IsScalarTower Z A S] [IsScalarTower Z R S] {b : κ → B}
+    (hb : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k))) :
+    1 ∈ Submodule.span A (Set.range fun k ↦ (h.baseChange S).ι (1 ⊗ₜ b k)) := by
+  have := Submodule.mem_map_of_mem (f := ((Algebra.TensorProduct.includeRight :
+    D →ₐ[R] S ⊗[R] D).restrictScalars Z).toLinearMap) hb
+  rw [Submodule.map_span, ← Set.range_comp] at this
+  simpa [Function.comp_def, Algebra.TensorProduct.one_def] using
+    Submodule.span_le_restrictScalars Z A _ this
+
+end BaseChange
 
 end CyclicAlgebraPresentation
 

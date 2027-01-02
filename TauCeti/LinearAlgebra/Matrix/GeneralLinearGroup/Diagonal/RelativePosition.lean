@@ -44,6 +44,21 @@ open Finset Matrix Module Submodule
 
 namespace TauCeti
 
+/-- A permutation matrix carries the standard flag term of rank `i` to the span of
+the basis vectors indexed by the first `i` values of the permutation. -/
+theorem map_flag_permutationGL {k : Type*} [CommSemiring k] {n : ℕ}
+    (w : Equiv.Perm (Fin n)) (i : Fin (n + 1)) :
+    ((Pi.basisFun k (Fin n)).flag i).map (permutationGL (k := k) w).val.mulVecLin =
+      span k (Pi.basisFun k (Fin n) ''
+        (({l | l.castSucc < i} : Finset (Fin n)).map w.toEmbedding : Finset _)) := by
+  rw [Basis.flag, map_span, coe_map, Set.image_image, Set.image_image]
+  have hcol (j : Fin n) : (permutationGL (k := k) w).val.col j = Pi.single (w j) 1 := by
+    funext l
+    simpa [Matrix.col_apply, Matrix.one_apply, Pi.single_apply] using
+      coe_mul_permutationGL_apply (1 : GL (Fin n) k) w l j
+  simp only [mulVecLin_apply, Pi.basisFun_apply, mulVec_single_one, hcol,
+    Equiv.coe_toEmbedding, coe_filter, mem_univ, true_and]
+
 variable {k : Type*} [Field k] {n : ℕ}
 
 /-- For `g ∈ B P_w B`, the pivots of `g E_i` are the values of `w` at the indices below `i`. -/
@@ -61,15 +76,6 @@ private theorem flagPivots_map_flag_of_mem_doubleCoset {g : GL (Fin n) k} {w : E
     rw [← toLin'_apply', ← toLin_eq_toLin']
     exact (UpperTriangularGroup.mem_iff.mp hu).map_toLin_flag _
       ((isUnit_iff_isUnit_det _).mp u.isUnit) j
-  -- `P_w` carries `E_i` to the span of the basis vectors with indices `w l`, `l < i`.
-  have hP : (E.flag i).map (permutationGL (k := k) w : Matrix (Fin n) (Fin n) k).mulVecLin =
-      span k (E '' (({l | l.castSucc < i} : Finset (Fin n)).map w.toEmbedding : Finset _)) := by
-    have he (l : Fin n) :
-        (permutationGL (k := k) w : Matrix (Fin n) (Fin n) k).mulVecLin (E l) = E (w l) := by
-      rw [mulVecLin_apply, permutationGL_coe, permMatrix_mulVec, Pi.basisFun_apply,
-        Pi.basisFun_apply, Pi.single_comp_equiv, Equiv.Perm.inv_def, Equiv.symm_symm]
-    rw [Basis.flag, map_span, coe_map, Set.image_image, Set.image_image]
-    simp only [he, Equiv.coe_toEmbedding, coe_filter, mem_univ, true_and]
   -- `mulVecLin b` is the linear map underlying the linear equivalence attached to `b`.
   have hb' : (b : Matrix (Fin n) (Fin n) k).mulVecLin =
       (LinearMap.GeneralLinearGroup.generalLinearEquiv k (Fin n → k) (GeneralLinearGroup.toLin b) :
@@ -77,8 +83,9 @@ private theorem flagPivots_map_flag_of_mem_doubleCoset {g : GL (Fin n) k} {w : E
     rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, GeneralLinearGroup.coe_toLin]
   have hflagb := hflag hb
   rw [hb'] at hflagb
-  rw [Units.val_mul, Units.val_mul, mulVecLin_mul, mulVecLin_mul, map_comp, map_comp, hflag hc, hP,
-    hb', Basis.flagPivots_map_of_map_flag_eq _ hflagb, E.flagPivots_span_image]
+  rw [Units.val_mul, Units.val_mul, mulVecLin_mul, mulVecLin_mul, map_comp, map_comp, hflag hc,
+    map_flag_permutationGL, hb', Basis.flagPivots_map_of_map_flag_eq _ hflagb,
+    E.flagPivots_span_image]
 
 /-- **The Bruhat double coset in terms of pivots**: over any field, `g ∈ B P_w B` exactly when, for
 every `i`, the pivots of `g E_i` relative to the standard flag `E` are the values of `w` at the

@@ -72,7 +72,9 @@ Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
 `h` gives a bilinear map of norm at most `‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`),
 and the bilinear map
 `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`
-(`ContinuousLinearMap.norm_smulRightL_flip_comp_le`).
+(`ContinuousLinearMap.norm_smulRightL_flip_comp_le`). The antisymmetric part of `a ∘ B` has norm at
+most `‖a‖` times the norm of the antisymmetric part of `B`
+(`ContinuousLinearMap.norm_compL_comp_sub_flip_le`).
 
 Pulling back along continuous linear equivalences keeps a bilinear map `B₀ : V →L V' →L G`
 invertible as a map to the dual (`ContinuousLinearMap.IsInvertible.bilinearComp`), and
@@ -568,6 +570,18 @@ theorem norm_smulRightL_flip_comp_le (c : H) (B : E →L[𝕜] StrongDual 𝕜 E
   refine (le_opNorm _ c).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
   rw [opNorm_flip]
   exact norm_smulRightL_le
+
+/-- For a bilinear map `B` and a linear map `a` on its values, the antisymmetric part of `a ∘ B` has
+norm at most `‖a‖` times that of the antisymmetric part of `B`. -/
+theorem norm_compL_comp_sub_flip_le (a : G →L[𝕜] H) (B : E →L[𝕜] E →L[𝕜] G) :
+    ‖(compL 𝕜 E G H a).comp B - ((compL 𝕜 E G H a).comp B).flip‖ ≤ ‖a‖ * ‖B - B.flip‖ := by
+  have h : (compL 𝕜 E G H a).comp B - ((compL 𝕜 E G H a).comp B).flip =
+      (compL 𝕜 E G H a).comp (B - B.flip) := by
+    ext v w
+    simp
+  rw [h]
+  exact (opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_right (norm_compL_apply_le a) (norm_nonneg _))
 
 end Comp
 

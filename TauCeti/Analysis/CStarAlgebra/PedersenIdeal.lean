@@ -19,7 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
-import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 import TauCeti.Analysis.CStarAlgebra.RieszDecomposition
 import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 import TauCeti.Topology.Semicontinuity.Basic
@@ -240,7 +240,7 @@ Pedersen ideal. -/
 theorem mem_closure_pedersenIdeal_inter_Icc [PartialOrder A] [StarOrderedRing A] {a : A}
     (ha : 0 ≤ a) : a ∈ closure ((pedersenIdeal A : Set A) ∩ Set.Icc 0 a) :=
   closure_mono (by rintro _ ⟨_, hx, hf, rfl⟩; exact ⟨cfcₙ_mem_pedersenIdeal hf a, hx⟩)
-    (mem_closure_setOf_cfcₙ_of_eventuallyEq_zero ha)
+    (mem_closure_setOf_cfcₙ_eventuallyEq_zero ha)
 
 /-- If `σ` is lower semicontinuous on the positive cone at a positive `x`, then every `t < σ x` is
 less than `σ y` for some `0 ≤ y ≤ x` in the Pedersen ideal. -/
@@ -284,7 +284,7 @@ private theorem dense_span_cfcₙ [PartialOrder A] [StarOrderedRing A] :
   have hpos {a : A} (ha : 0 ≤ a) : a ∈ J :=
     TwoSidedIdeal.mem_topologicalClosure.mpr <| closure_mono
       (by rintro _ ⟨_, _, hf, rfl⟩; exact TwoSidedIdeal.subset_span ⟨_, a, ha, hf, rfl⟩)
-      (mem_closure_setOf_cfcₙ_of_eventuallyEq_zero ha)
+      (mem_closure_setOf_cfcₙ_eventuallyEq_zero ha)
   refine dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun a => ?_)
   have ha : a ∈ Submodule.span ℂ {a : A | 0 ≤ a} :=
     CStarAlgebra.span_nonneg (A := A) ▸ Submodule.mem_top

@@ -88,6 +88,19 @@ theorem iSup_eigenspace_differential_eq_top (π : H →ₐc[R] MonoidAlgebra R X
   refine iSup_le fun x ↦ (weightSpace_le_eigenspace_differential V π d x).trans ?_
   exact le_iSup _ _
 
+/-- The eigenspaces of any tangent vector from a group isomorphic to a diagonalizable group span the
+representation. -/
+theorem iSup_eigenspace_differential_eq_top_of_equiv {B : Type*} [CommRing B] [Bialgebra R B]
+    (e : MonoidAlgebra R X ≃ₐc[R] B) (f : H →ₐc[R] B)
+    (d : Derivation R B (Bialgebra.CounitAlgebra R B R)) :
+    ⨆ μ : R, Module.End.eigenspace
+      (Comodule.differential (R := R) (H := H) (M := V) (derivationComp f d)) μ = ⊤ := by
+  have hd := derivationComp_derivationComp_eq_self_of_comp_eq_id
+    e.toBialgHom e.symm.toBialgHom e.comp_symm d
+  have h := iSup_eigenspace_differential_eq_top V
+    (e.symm.toBialgHom.comp f) (derivationComp e.toBialgHom d)
+  simpa only [derivationComp_comp, LinearMap.comp_apply, hd] using h
+
 /-- The differential of the trivial character is zero. -/
 @[simp↓]
 theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSemiring R]

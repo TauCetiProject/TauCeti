@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
+public import TauCeti.Dynamics.Flow.DynamicalDistance
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 public import TauCeti.Dynamics.TopologicalEntropy.Flow
 public import Mathlib.MeasureTheory.Measure.OpenPos
@@ -32,6 +33,9 @@ bound does not: when `ε` exceeds the diameter, the Bowen ball is the whole spac
 * `Flow.HasLowerGibbsProperty.mono_scale`: the property passes to larger scales.
 * `Flow.HasLowerGibbsProperty.intervalIntegral_sub_le_log`: the orbit integrals exceed `t * P` by
   at most `log K`.
+* `Flow.HasLowerGibbsProperty.inv_mul_exp_le_measureReal_ball_dynEntourage`: at integer times, the
+  lower Gibbs bound for the time-one map and the time-one potential, with the Bowen balls of the
+  dynamical distance over the horizon `1`.
 * `Flow.isOpenPosMeasure_of_forall_exists_hasLowerGibbsProperty`: a measure with the
   property at arbitrarily small scales gives positive mass to every nonempty open set.
 * `Flow.hasLowerGibbsProperty_add_const_iff`: a constant added to the potential changes nothing.
@@ -145,6 +149,31 @@ theorem intervalIntegral_sub_le_log (h : HasLowerGibbsProperty ϕ F μ ε K) (x 
   have h₂ := (Real.log_le_iff_le_exp (inv_pos.2 h.const_pos)).2 h₁
   rw [Real.log_inv] at h₂
   linarith
+
+/-- The lower Gibbs bound at integer times, as a lower Gibbs bound for the time-one map and the
+time-one potential, with the Bowen balls of the dynamical distance over the horizon `1`. -/
+theorem inv_mul_exp_le_measureReal_ball_dynEntourage (h : HasLowerGibbsProperty ϕ F μ ε K)
+    (x : X) (n : ℕ) :
+    K⁻¹ * Real.exp (-(n * (topologicalPressure (ϕ 1) (flowTimeOnePotential ϕ F)).toReal) +
+        birkhoffSum (ϕ 1) (flowTimeOnePotential ϕ F) n x) ≤
+      (μ : Measure X).real
+        ((dynEntourage (ϕ 1) {p | ϕ.dynamicalDistance 1 p.1 p.2 < ε} n).ball x) := by
+  -- Over no step both sides are trivial: `K⁻¹ ≤ 1`.
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hball : SetRel.ball (univ : SetRel X X) x = univ := eq_univ_of_forall fun _ ↦ mem_univ _
+    simpa [hball] using inv_le_one_of_one_le₀ h.one_le
+  have hU : {p : X × X | ϕ.dynamicalDistance 1 p.1 p.2 < ε} =
+      ϕ.flowBowenEntourage {p | dist p.1 p.2 < ε} 1 := by
+    ext p
+    exact (ϕ.mem_flowBowenEntourage_iff_dynamicalDistance_lt h.scale_pos).symm
+  have hball := h.inv_le x n (Nat.cast_nonneg n)
+  rw [hU, ϕ.dynEntourage_flowBowenEntourage_eq _ hn, mul_one,
+    birkhoffSum_flowTimeOnePotential, ← flowTopologicalPressure_def]
+  set b := n * (flowTopologicalPressure ϕ F).toReal - ∫ s in (0 : ℝ)..n, F (ϕ s x)
+  calc K⁻¹ * Real.exp (-(n * (flowTopologicalPressure ϕ F).toReal) + ∫ s in (0 : ℝ)..n, F (ϕ s x))
+      = K⁻¹ * Real.exp (-b) := by congr 2; ring
+    _ ≤ _ * Real.exp b * Real.exp (-b) := mul_le_mul_of_nonneg_right hball (Real.exp_pos _).le
+    _ = _ := by rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
 
 section Compact
 

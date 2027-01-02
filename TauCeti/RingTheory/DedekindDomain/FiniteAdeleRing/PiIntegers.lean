@@ -91,6 +91,11 @@ theorem isValuationPair_piIntegers : (piIntegers K S).IsValuationPair := by
   rw [h]
   exact .pi fun v ↦ (v.val.adicCompletionIntegers K).isValuationPair_toSubring
 
+/-- The integers `∏_{v ∈ S} 𝒪_v` act on `∏_{v ∈ S} K_v` by inclusion. A shortcut for
+`Algebra.ofSubsemiring`, which instance search does not reach in time. -/
+instance : Algebra (piIntegers K S) (∀ v : S, v.val.adicCompletion K) :=
+  Algebra.ofSubsemiring (piIntegers K S)
+
 /-- The component `∏_{v ∈ S} 𝒪_v → 𝒪_v` at a place `v ∈ S`. -/
 def piIntegersEval (v : S) : piIntegers K S →+* v.val.adicCompletionIntegers K :=
   (Pi.evalRingHom (fun v : S ↦ v.val.adicCompletion K) v).restrict (piIntegers K S)

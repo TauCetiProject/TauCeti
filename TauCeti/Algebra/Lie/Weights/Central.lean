@@ -169,6 +169,18 @@ theorem centralEnd_apply (z : LieAlgebra.center K L) (m : M) :
     centralEnd K L M z m = ⁅(z : L), m⁆ :=
   (rfl)
 
+variable {K L M}
+
+/-- A central element acting by a scalar on a cyclic generator acts by that scalar
+on the entire Lie module. -/
+theorem lie_center_eq_smul_of_lieSpan_eq_top {v : M}
+    (hv : LieSubmodule.lieSpan K L {v} = ⊤) (z : LieAlgebra.center K L)
+    {c : K} (h : ⁅(z : L), v⁆ = c • v) (m : M) : ⁅(z : L), m⁆ = c • m := by
+  have he := LieModuleHom.ext_of_lieSpan_eq_top hv
+    (f := centralEnd K L M z) (g := c • LieModuleHom.id)
+    (Set.eqOn_singleton.mpr (by simpa using h))
+  simpa using LieModuleHom.congr_fun he m
+
 end CentralEnd
 
 section CentralScalar

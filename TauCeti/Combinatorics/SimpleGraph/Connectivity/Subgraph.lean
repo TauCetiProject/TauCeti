@@ -13,8 +13,9 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 # Neighbours along a path and paths that cannot be extended
 
 This file supplements `Mathlib/Combinatorics/SimpleGraph/Connectivity/Subgraph.lean` with facts
-about the neighbours of a vertex in the subgraph `p.toSubgraph` spanned by a path `p`, and with the
-existence of paths that cannot be extended inside a subgraph of a finite graph.
+about the neighbours of a vertex in the subgraph `p.toSubgraph` spanned by a path `p`, with the
+existence of paths that cannot be extended inside a subgraph of a finite graph, and with the
+connectedness of the image of a vertex set under a map that may collapse edges.
 
 ## Main results
 
@@ -31,6 +32,8 @@ existence of paths that cannot be extended inside a subgraph of a finite graph.
   most one neighbour.
 * `SimpleGraph.Preconnected.exists_three_le_encard_neighborSet` shows that a preconnected vertex
   set with three distinct outside neighbours contains a vertex with at least three neighbours.
+* `SimpleGraph.Connected.induce_image`: a map that sends every edge inside a connected vertex set
+  to an edge or to a single vertex has a connected image of that set.
 -/
 
 public section
@@ -218,5 +221,22 @@ theorem Preconnected.exists_three_le_encard_neighborSet {B : Set V} (hB : (G.ind
   refine ⟨d.snd, hwB, ?_⟩
   rw [← Set.encard_eq_three.2 ⟨x, y, d.fst, hxy, hne _ hx.snd_mem, hne _ hy.snd_mem, rfl⟩]
   exact Set.encard_le_encard (by simp [Set.insert_subset_iff, hx.adj_sub, hy.adj_sub, d.adj.symm])
+
+/-- If `s` induces a connected subgraph of `G` and the vertex map `f` sends the two ends of every
+edge of `G` inside `s` to one vertex or to adjacent vertices of `G'`, then the image of `s` under
+`f` induces a connected subgraph of `G'`. -/
+theorem Connected.induce_image {W : Type*} {G' : SimpleGraph W} {s : Set V}
+    (hs : (G.induce s).Connected) {f : V → W}
+    (hf : ∀ x ∈ s, ∀ y ∈ s, G.Adj x y → f x = f y ∨ G'.Adj (f x) (f y)) :
+    (G'.induce (f '' s)).Connected := by
+  have : Nonempty (f '' s) := (nonempty_coe_sort.1 hs.nonempty).image f |>.to_subtype
+  refine ⟨?_⟩
+  rintro ⟨_, x, hx, rfl⟩ ⟨_, y, hy, rfl⟩
+  have hxy := hs.preconnected ⟨x, hx⟩ ⟨y, hy⟩
+  rw [reachable_iff_reflTransGen] at hxy ⊢
+  refine hxy.lift' (fun z : s ↦ (⟨f z, mem_image_of_mem f z.property⟩ : f '' s)) fun a b hab ↦ ?_
+  rcases hf a a.property b b.property (induce_adj.1 hab) with h | h
+  · simp only [Function.onFun, h, Relation.ReflTransGen.refl]
+  · exact .single (induce_adj.2 h)
 
 end SimpleGraph

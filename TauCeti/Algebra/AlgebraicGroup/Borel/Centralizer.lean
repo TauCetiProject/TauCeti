@@ -57,7 +57,9 @@ out by `I`, and `B = ⊥` says that it is the whole group.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal`: a connected group
   with a normal maximal torus is its own Borel subgroup.
 * `TauCeti.SplitMaximalTorus.isBorelCandidate_centralizerHopfIdeal`: the centralizer of a maximal
-  torus is smooth, connected and solvable.
+  torus is smooth, connected and solvable;
+  `TauCeti.HopfIdeal.IsMaximalTorus.isBorelCandidate_centralizerHopfIdeal` is the same statement
+  for a maximal torus given by its defining ideal.
 * `TauCeti.SplitMaximalTorus.exists_le_parabolicDefiningHopfIdeal_cocharacter`: a Borel subgroup
   containing `T` contains `P(ψ)` for some regular cocharacter `ψ` of `T`.
 * `TauCeti.SplitMaximalTorus.le_centralizerHopfIdeal_of_isBorelOverAlgClosed`: a Borel subgroup
@@ -247,6 +249,18 @@ theorem le_centralizerHopfIdeal_of_isBorelOverAlgClosed {B : HopfIdeal k H}
   exact hB.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _)
 
 end SplitMaximalTorus
+
+/-- **The centralizer of a maximal torus is smooth, connected and solvable**, for a maximal torus of
+a smooth connected affine group over an algebraically closed field given by its defining ideal. -/
+theorem HopfIdeal.IsMaximalTorus.isBorelCandidate_centralizerHopfIdeal {k : Type u} [Field k]
+    [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] {I : HopfIdeal k H} (hI : IsMaximalTorus k H.obj I) :
+    IsBorelCandidate k H (BialgHom.centralizerHopfIdeal
+      (Bialgebra.Quotient.mkBialgHom I.toIdeal : H →ₐc[k] H ⧸ I.toIdeal)) := by
+  obtain ⟨T, hT⟩ := hI.exists_splitMaximalTorus
+  rw [BialgHom.centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq
+    (T.definingIdeal_eq_kerOfSurjective.symm.trans hT)]
+  exact T.isBorelCandidate_centralizerHopfIdeal
 
 /-- **Every Borel subgroup containing a maximal torus is dynamic.** In a reductive group over an
 algebraically closed field of characteristic zero, a Borel subgroup `B` containing the split maximal
