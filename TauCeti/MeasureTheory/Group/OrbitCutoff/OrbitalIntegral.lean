@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 public import TauCeti.MeasureTheory.Group.Conjugation
 public import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
 import TauCeti.Topology.LocallyConstant.Basic
 import TauCeti.Topology.LocallyConstant.Compact
@@ -37,7 +38,8 @@ subgroup of a second countable locally compact Hausdorff group, such a cutoff ex
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
 measure is invariant under conjugation. Scaling the centralizer Haar measure by a
-positive finite scalar scales the orbital measure by its inverse. For a discrete subgroup `Γ` of
+positive finite scalar scales the orbital measure by its inverse
+(`MeasureTheory.Measure.orbitalMeasure_smul_subgroup_of_isClosed`). For a discrete subgroup `Γ` of
 `H`, the orbital measure of `Γ ∖ G` is `vol(Γ ∖ H)` times that of `H ∖ G`. Integrating against this
 measure gives the unweighted orbital integral. Its support in `G` is the closure of
 the conjugacy class. If `γ` is central, the orbital measure is the point mass at `γ` times the
@@ -107,6 +109,9 @@ theorem orbitalMeasure_of_mem_center (μ : Measure G) (ν : Measure H)
     | _ x =>
       rw [Subgroup.conjugacyOrbitMap_mk, mul_assoc, ← Subgroup.mem_center_iff.1 hγ x,
         inv_mul_cancel_left]
+  -- `conjugacyOrbitMap` is defined on the quotient by `rightRel H`, and `quotientMeasure` lives on
+  -- the one by `MulAction.orbitRel H G`. The two relations are equal by definition but not
+  -- syntactically, so `hconst` is applied with `congrArg`, for the second quotient.
   have hmap : Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH)
       (ν.quotientMeasure μ) = (ν.quotientMeasure μ).map fun _ ↦ γ :=
     congrArg (Measure.map · _) hconst
@@ -315,6 +320,18 @@ theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [Bore
     simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk, F]
   rw [orbitalMeasure_eq_map, ← hrange, ← μ.support_map_eq_closure_range μ.support_eq_univ hF,
     hlaw, support_smul_measure _ _ hν]
+
+/-- Scaling a right invariant Haar measure on a closed subgroup `H` of a second countable locally
+compact Hausdorff group by `c` scales the orbital measure by `c⁻¹`. -/
+theorem orbitalMeasure_smul_subgroup_of_isClosed [TopologicalSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [BorelSpace G] (μ : Measure G)
+    [SFinite μ] [SMulInvariantMeasure H G μ] [IsClosed (H : Set G)] (ν : Measure H)
+    [ν.IsHaarMeasure] [ν.IsMulRightInvariant] (hH : H ≤ Subgroup.centralizer {γ}) (c : ℝ≥0∞ˣ) :
+    μ.orbitalMeasure ((c : ℝ≥0∞) • ν) hH = (↑c⁻¹ : ℝ≥0∞) • μ.orbitalMeasure ν hH := by
+  have := ‹IsClosed (H : Set G)›.locallyCompactSpace
+  have := ν.isInvInvariant_of_isMulRightInvariant
+  have := Subgroup.hasOrbitCutoff_of_isClosed (G := G) ν
+  exact orbitalMeasure_smul_subgroup μ ν hH c
 
 /-- **From a discrete subgroup of the centralizer to a larger one.** Let `H` be a closed unimodular
 subgroup of the centralizer of `γ`, and let `Γ ≤ H` be discrete. The orbital measure of `Γ \ G` is

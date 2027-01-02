@@ -58,8 +58,8 @@ section MonoidWithZero
 variable {D : Type*} [MonoidWithZero D] [Nontrivial D] [TopologicalSpace D] [ContinuousMul D]
   [T1Space D] {t : Dˣ}
 
-/-- Let `t` be a unit of a `T₁` monoid with zero such that `t ^ n → 0`. Then `n ↦ t ^ n` is a closed
-embedding of `ℤ` into the group of units. -/
+/-- Let `t` be a unit of a nontrivial `T₁` monoid with zero with continuous multiplication, such
+that `t ^ n → 0`. Then `n ↦ t ^ n` is a closed embedding of `ℤ` into the group of units. -/
 theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
     IsClosedEmbedding (t ^ · : ℤ → Dˣ) := by
   have : T1Space Dˣ := t1Space_of_injective_of_continuous Units.val_injective Units.continuous_val
@@ -74,8 +74,8 @@ theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
   obtain ⟨n, hn, hn'⟩ := ((h.frequently hq').and_eventually (ht.eventually hp)).exists
   exact hpq hn' hn ((congrArg (· * _) (val_pow_eq_pow_val t n).symm).trans (t ^ n).mul_inv)
 
-/-- Let `t` be a unit of a `T₁` monoid with zero such that `t ^ n → 0`. Then the powers of `t` form
-a discrete subgroup of the group of units. -/
+/-- Let `t` be a unit of a nontrivial `T₁` monoid with zero with continuous multiplication, such
+that `t ^ n → 0`. Then the powers of `t` form a discrete subgroup of the group of units. -/
 theorem discreteTopology_zpowers (ht : IsTopologicallyNilpotent (t : D)) :
     DiscreteTopology (Subgroup.zpowers t) :=
   (isClosedEmbedding_zpow ht).isEmbedding.toHomeomorph.symm.isEmbedding.discreteTopology

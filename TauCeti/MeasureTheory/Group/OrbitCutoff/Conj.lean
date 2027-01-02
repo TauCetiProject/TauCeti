@@ -12,11 +12,12 @@ import TauCeti.MeasureTheory.Measure.Count.Basic
 /-!
 # Quotients by conjugate and isomorphic subgroups
 
-Let `φ : G → G'` be a homomorphism and `Γ` a countable subgroup of `G`. A measure
-preserving map `T : G → G'` that is equivariant along `φ` identifies `Γ \ G` with `φ(Γ) \ G'`, so an
-invariant function `F` on `G'` has the same distribution as `F ∘ T`
-(`Subgroup.identDistrib_cutoffMeasure_map`). In particular, an isomorphism of groups preserves the
-volumes of such quotients (`Subgroup.cutoffMeasure_map_univ`).
+Let `φ : G → G'` be a homomorphism and `Γ` a countable subgroup of `G`. A measure preserving
+equivalence `T : G ≃ G'`, measurable in both directions, with `T (γ g) = φ(γ) T(g)` for `γ ∈ Γ`
+identifies `Γ \ G` with `φ(Γ) \ G'`, so a measurable function `F` on `G'` that is invariant under
+`φ(Γ)` has the same distribution as `F ∘ T` (`Subgroup.identDistrib_cutoffMeasure_map`). In
+particular, an isomorphism of groups that is measurable in both directions preserves the volumes of
+such quotients (`Subgroup.cutoffMeasure_map_univ`).
 
 Let `Γ` be a countable subgroup of a group `G` and `k ∈ G`. Left translation by `k` carries the
 conjugate subgroup `k⁻¹ Γ k` to `Γ`, so it identifies `k⁻¹ Γ k \ G` with `Γ \ G`. For a left
@@ -67,10 +68,14 @@ theorem identDistrib_cutoffMeasure_map {φ : G →* G'} (T : G ≃ᵐ G')
     (hF_inv : ∀ γ ∈ Γ, ∀ g, F (φ γ * g) = F g) :
     IdentDistrib (F ∘ T) F (Γ.cutoffMeasure μ) ((Γ.map φ).cutoffMeasure μ') := by
   -- As `T` is injective, so is `φ` on `Γ`.
-  let σ : Γ ≃ Γ.map φ := .ofBijective (φ.subgroupMap Γ) ⟨fun γ γ' h ↦ Subtype.ext <|
-    mul_right_cancel (b := 1) <| T.injective <| by
-      rw [hT _ γ.property, hT _ γ'.property, show φ γ = φ γ' from congrArg Subtype.val h],
-    φ.subgroupMap_surjective Γ⟩
+  have hinj : Function.Injective (φ.subgroupMap Γ) := fun γ γ' h ↦ by
+    have h' : φ γ = φ γ' := by simpa using congrArg Subtype.val h
+    exact Subtype.ext <| mul_right_cancel (b := 1) <| T.injective <| by
+      rw [hT _ γ.property, hT _ γ'.property, h']
+  let σ : Γ ≃ Γ.map φ := .ofBijective (φ.subgroupMap Γ) ⟨hinj, φ.subgroupMap_surjective Γ⟩
+  have hσ_apply (γ : Γ) : σ γ = φ.subgroupMap Γ γ := Equiv.ofBijective_apply _ _ γ
+  have hσ_smul (γ : Γ) (x : G') : σ γ • x = φ γ * x := by
+    rw [Subgroup.smul_def, hσ_apply, MonoidHom.subgroupMap_apply_coe, smul_eq_mul]
   have : Countable (Γ.map φ) := σ.symm.injective.countable
   have : MeasurableSingletonClass G' :=
     ⟨fun x ↦ (by ext; simp : T.symm ⁻¹' {T.symm x} = {x}) ▸
@@ -78,16 +83,17 @@ theorem identDistrib_cutoffMeasure_map {φ : G →* G'} (T : G ≃ᵐ G')
   have : MeasurableSMul₂ (Γ.map φ) G' := ⟨measurable_from_prod_countable_right fun δ ↦ by
     obtain ⟨γ, rfl⟩ := σ.surjective δ
     convert T.measurable.comp ((measurable_const_mul (γ : G)).comp T.symm.measurable) using 2 with x
-    exact (congrArg (φ γ * ·) (T.apply_symm_apply x).symm).trans (hT γ γ.property (T.symm x)).symm⟩
+    simp [hσ_smul, hT γ γ.property]⟩
   let σm : Γ ≃ᵐ Γ.map φ := ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
   have hσ : MeasurePreserving σm (count : Measure Γ) count := σ.measurePreserving_count
-  have hT' (γ : Γ) (g : G) : T (γ • g) = σm γ • T g := hT γ γ.property g
+  have hT' (γ : Γ) (g : G) : T (γ • g) = σm γ • T g := by
+    simp [σm, hσ_smul, Subgroup.smul_def, hT γ γ.property]
   have : HasOrbitCutoff (count : Measure (Γ.map φ)) G' :=
     hσ.map_eq ▸ ((isOrbitCutoff_orbitCutoff (count : Measure Γ)).map σm.measurable T
       hT').hasOrbitCutoff
   refine identDistrib_cutoffMeasure_comp hσ hμ hT' hF ?_
   rintro ⟨_, γ, hγ, rfl⟩ g
-  exact hF_inv γ hγ g
+  simpa [Subgroup.smul_def] using hF_inv γ hγ g
 
 /-- **An isomorphism of groups preserves the volume of a quotient**: for an isomorphism
 `e : G ≃ G'`, measurable in both directions, the volume of `e(Γ) \ G'` for the image of the measure

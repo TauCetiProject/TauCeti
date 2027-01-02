@@ -413,10 +413,15 @@ theorem coe_centralizerMulEquiv_algebraMap {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL
     (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (z : Fˣ)
     (hz : Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) z ∈
       Subgroup.centralizer {u}) :
-    (h.centralizerMulEquiv hg ⟨_, hz⟩ : GL (Fin 2) F) = GeneralLinearGroup.scalar (Fin 2) z :=
-  Units.ext <| (h.coe_centralizerMulEquiv hg _ (Subalgebra.algebraMap_mem _ (z : F))).trans <|
-    (congrArg Subtype.val ((h.centralizerAlgEquiv hg).commutes (z : F))).trans <| by
-      simp [algebraMap_eq_diagonal, Pi.algebraMap_def]
+    (h.centralizerMulEquiv hg ⟨_, hz⟩ : GL (Fin 2) F) = GeneralLinearGroup.scalar (Fin 2) z := by
+  have hz' : ((Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) z : ℍ[F,c₁,c₂,c₃]ˣ) :
+      ℍ[F,c₁,c₂,c₃]) ∈ Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])} := by
+    simpa using (Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}).algebraMap_mem (z : F)
+  have key : (⟨_, hz'⟩ : Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}) = algebraMap F _ (z : F) :=
+    Subtype.ext (by simp)
+  refine Units.ext ?_
+  rw [h.coe_centralizerMulEquiv hg _ hz', key, AlgEquiv.commutes]
+  simp [algebraMap_eq_diagonal, Pi.algebraMap_def]
 
 /-- The isomorphism of the centralizers in the unit groups takes each element to a matching
 element. -/

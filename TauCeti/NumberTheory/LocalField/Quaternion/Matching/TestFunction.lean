@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.LocalField.GeneralLinear
 import TauCeti.NumberTheory.LocalField.Quaternion.Matching
 import TauCeti.NumberTheory.LocalField.Quaternion.Matching.OrbitalIntegral
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
@@ -32,8 +31,9 @@ import TauCeti.Topology.Instances.RealVectorSpace
 # Matching test functions for a quaternion algebra over a local field
 
 Let `D` be a quaternion division algebra over a nonarchimedean local field `K`, with residue field
-of cardinality `q`. This file shows that every locally constant function `f` on `Dˣ` has a partner
-`φ` on `GL₂(K)` with matching orbital integrals
+of cardinality `q`. Suppose that every elliptic element of `GL₂(K)` matches an element of `D`; in
+Tau Ceti this is known if `2` is invertible in `K`. This file shows that every locally constant
+function `f` on `Dˣ` then has a partner `φ` on `GL₂(K)` with matching orbital integrals
 (`TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals`): the orbital integral of `φ` at an
 elliptic element is the negative of that of `f` at a matching element of `Dˣ`. Such pairs are used
 to compare the trace formulas of `D` and of `GL₂` at the places where `D` is ramified.
@@ -49,7 +49,8 @@ centralizer of a matching elliptic element `g`.
   `S` is the stabilizer of the oriented edge.
 
 The volumes of `ϖ^ℤ \ T` on the two sides are equal, since the isomorphism of the two centralizers
-takes scalars to scalars (`TauCeti.QuaternionAlgebra.cutoffMeasure_centralizer_map`), and they
+takes scalars to scalars
+(`TauCeti.QuaternionAlgebra.cutoffMeasure_zpowers_subgroupOf_centralizer_map_univ`), and they
 cancel. The factor `vol(ϖ^ℤ \ S)` does not depend on `g`.
 
 At a scalar `z` the values of the two functions are related by
@@ -65,9 +66,11 @@ orbital integrals of the Euler–Poincaré function vanish there is not proved i
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.hasMatchingOrbitalIntegrals_const_eulerPoincareFunction`: the constant
-  functions on `Dˣ` match the multiples of the Euler–Poincaré function.
+  functions on `Dˣ` match explicit negative multiples of the Euler–Poincaré function of an oriented
+  edge. This needs no hypothesis on the matching of elements.
 * `TauCeti.QuaternionAlgebra.exists_hasMatchingOrbitalIntegrals_of_adj`: existence of matching
-  functions, with the value at scalar matrices.
+  functions, with the value at scalar matrices, if every elliptic element of `GL₂(K)` matches an
+  element of `D`.
 * `TauCeti.QuaternionAlgebra.exists_hasMatchingOrbitalIntegrals`: existence of matching functions
   with compact support modulo the centre for `D = ℍ[K,a,b]`, if `2` is invertible in `K`.
 
@@ -92,10 +95,6 @@ namespace TauCeti.QuaternionAlgebra
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private theorem isTopologicallyNilpotent_of_isUniformizer {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
-    IsTopologicallyNilpotent (ϖ : K) :=
-  isTopologicallyNilpotent_of_valuation_lt_one (hϖ.valuation_eq.trans_lt uniformizer_lt_one)
-
 section General
 
 variable {c₁ c₂ c₃ : K} [TopologicalSpace ℍ[K,c₁,c₂,c₃]] [IsModuleTopology K ℍ[K,c₁,c₂,c₃]]
@@ -104,7 +103,7 @@ variable {c₁ c₂ c₃ : K} [TopologicalSpace ℍ[K,c₁,c₂,c₃]] [IsModule
 private theorem discreteTopology_zpowers_uniformizer {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
     DiscreteTopology
       (Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ)) :=
-  Units.discreteTopology_zpowers ((isTopologicallyNilpotent_of_isUniformizer hϖ).map
+  Units.discreteTopology_zpowers (hϖ.isTopologicallyNilpotent.map
     (φ := algebraMap K ℍ[K,c₁,c₂,c₃]) (continuous_algebraMap K _))
 
 variable [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [MeasurableSpace ℍ[K,c₁,c₂,c₃]ˣ]
@@ -137,8 +136,7 @@ private theorem integral_eulerPoincareFunction_smul_integral {u : ℍ[K,c₁,c�
   have hcl : IsClosed (Subgroup.centralizer {g} : Set (GL (Fin 2) K)) := Set.isClosed_centralizer _
   have := hcl.locallyCompactSpace
   have := h.isMulCommutative_centralizer hg
-  have : ν.IsMulRightInvariant :=
-    ⟨fun x ↦ by simpa only [mul_comm' _ x] using map_mul_left_eq_self ν x⟩
+  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   have : (ν.map e).IsHaarMeasure := e.isHaarMeasure_map _
   have := isFiniteMeasure_cutoffMeasure_centralizer hg hϖ (ν.map e)
   have := discreteTopology_zpowers_uniformizer (c₁ := c₁) (c₂ := c₂) (c₃ := c₃) hϖ
@@ -149,17 +147,8 @@ private theorem integral_eulerPoincareFunction_smul_integral {u : ℍ[K,c₁,c�
     (Subgroup.centralizer {g})).cutoffMeasure (ν.map e))
   rw [integral_orbitalMeasure_eulerPoincareFunction_of_irreducible μ' hg hϖ _ hvw,
     orbitalMeasure_count_eq_smul μ ν le_rfl hZ, integral_smul_measure,
-    ← cutoffMeasure_centralizer_map h hg ϖ ν, ← measureReal_def, smul_smul, div_mul_cancel₀ _ h0]
-
-omit [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]]
-  [TopologicalSpace ℍ[K,c₁,c₂,c₃]] [IsModuleTopology K ℍ[K,c₁,c₂,c₃]]
-  [MeasurableSpace ℍ[K,c₁,c₂,c₃]ˣ] [BorelSpace ℍ[K,c₁,c₂,c₃]ˣ] hvw in
-/-- The volume of the stabilizer of an oriented edge modulo the powers of `ϖ` is not zero. -/
-private theorem measureReal_stabilizer_ne_zero :
-    ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
-      {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v ∧ glToGraphIso 𝒪[K] K (Fin 2) x w = w} ≠ 0 :=
-  (ENNReal.toReal_pos (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ' hϖ).ne'
-    (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top μ' hϖ).ne).ne'
+    ← cutoffMeasure_zpowers_subgroupOf_centralizer_map_univ h hg ϖ ν, ← measureReal_def,
+    smul_smul, div_mul_cancel₀ _ h0]
 
 /-- The constant in the value at scalars of a matching function. -/
 private theorem neg_inv_mul_eulerPoincareFunction_scalar (z : Kˣ) (V : ℝ) :
@@ -169,7 +158,8 @@ private theorem neg_inv_mul_eulerPoincareFunction_scalar (z : Kˣ) (V : ℝ) :
     (Nat.card 𝓀[K] - 1) / 2 * (V / ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
       {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v}) := by
   have := discreteTopology_zpowers_scalar (Fin 2) hϖ
-  have hS := measureReal_stabilizer_ne_zero μ' (v := v) (w := w) hϖ
+  have hS := (measureReal_cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ'
+    (v := v) (w := w) hϖ).ne'
   have hq : ((Nat.card 𝓀[K] : ℝ≥0∞) + 1).toReal = (Nat.card 𝓀[K] : ℝ) + 1 := by
     exact_mod_cast ENNReal.toReal_natCast (Nat.card 𝓀[K] + 1)
   have hq0 : (Nat.card 𝓀[K] : ℝ) + 1 ≠ 0 := by positivity
@@ -179,9 +169,12 @@ private theorem neg_inv_mul_eulerPoincareFunction_scalar (z : Kˣ) (V : ℝ) :
   field_simp
   ring
 
-/-- **The constant functions on `Dˣ` match the multiples of the Euler–Poincaré function of
-`GL₂(K)`.** With `HasMatchingOrbitalIntegrals.mul_det`, this gives a function on `GL₂(K)` which
-matches `χ ∘ Nrd`, for a character `χ` of `Kˣ`. -/
+/-- **The constant functions on `Dˣ` match negative multiples of the Euler–Poincaré function of
+`GL₂(K)`.** Let `ϖ` be a uniformizer of `K`, let `ζ` be the Euler–Poincaré function of an oriented
+edge `(v, w)` of the tree of `GL₂(K)`, and let `S` be the stabilizer of this edge. Then the constant
+function `a` on `Dˣ` and the function `-(vol(ϖ^ℤ \ Dˣ) / vol(ϖ^ℤ \ S)) ζ a` on `GL₂(K)` have
+matching orbital integrals. With `HasMatchingOrbitalIntegrals.twist`, this gives a function on
+`GL₂(K)` which matches `χ ∘ Nrd`, for a character `χ` of `Kˣ`. -/
 theorem hasMatchingOrbitalIntegrals_const_eulerPoincareFunction (a : E) :
     HasMatchingOrbitalIntegrals μ μ' (fun _ ↦ a) fun g ↦
       (-(((Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ)).cutoffMeasure
@@ -190,7 +183,8 @@ theorem hasMatchingOrbitalIntegrals_const_eulerPoincareFunction (a : E) :
             {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v ∧ glToGraphIso 𝒪[K] K (Fin 2) x w = w}) *
         eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w g) • a := by
   refine hasMatchingOrbitalIntegrals_iff.2 fun u g h hg ν _ ↦ ?_
-  have hS := measureReal_stabilizer_ne_zero μ' (v := v) (w := w) hϖ
+  have hS := (measureReal_cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ'
+    (v := v) (w := w) hϖ).ne'
   have key := integral_eulerPoincareFunction_smul_integral μ μ' hϖ hvw h hg ν
     ((Subgroup.zpowers_le.2 (Subgroup.range_unitsMap_algebraMap_le_center K _ ⟨ϖ, rfl⟩)).trans
       (Subgroup.center_le_centralizer {u})) fun _ ↦ a
@@ -239,8 +233,7 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
   have hZ : Subgroup.zpowers z₀ ≤ Subgroup.center _ :=
     Subgroup.zpowers_le.2 (Subgroup.range_unitsMap_algebraMap_le_center K _ ⟨ϖ, rfl⟩)
   have : CompactSpace (ℍ[K,c₁,c₂,c₃]ˣ ⧸ Subgroup.zpowers z₀) :=
-    IsModuleTopology.compactSpace_units_quotient_zpowers K _
-      (isTopologicallyNilpotent_of_isUniformizer hϖ)
+    IsModuleTopology.compactSpace_units_quotient_zpowers K _ hϖ.isTopologicallyNilpotent
   have : DiscreteTopology (Subgroup.zpowers z₀) := discreteTopology_zpowers_uniformizer hϖ
   have : IsClosed (Subgroup.zpowers z₀ : Set ℍ[K,c₁,c₂,c₃]ˣ) :=
     Subgroup.isClosed_of_discreteTopology
@@ -253,7 +246,8 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
     (count : Measure (Subgroup.zpowers z₀)) (ζ := fun g ↦ (ζ g : 𝕜)) (hζ.comp ((↑) : ℝ → 𝕜))
   set S := ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
     {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v ∧ glToGraphIso 𝒪[K] K (Fin 2) x w = w}
-  have hS0 : S ≠ 0 := measureReal_stabilizer_ne_zero μ' hϖ
+  have hS0 : S ≠ 0 :=
+    (measureReal_cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ' hϖ).ne'
   have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   refine ⟨(-S⁻¹) • φ, h1.comp ((-S⁻¹) • ·), fun g hg ↦ ?_,
     hasMatchingOrbitalIntegrals_iff.2 fun u g h hg ν _ ↦ ?_, fun z ↦ ?_, fun g κ H ν hH h ↦ ?_,

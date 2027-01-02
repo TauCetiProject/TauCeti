@@ -48,11 +48,14 @@ to vanish, which is a separate condition on `φ`.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.mul_det`: compatibility with twists.
+* `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.add`,
+  `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.const_smul`: compatibility with sums of
+  functions with convergent orbital integrals and with scalar multiples.
+* `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.twist`: compatibility with twists.
 * `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.of_forall_measure`: it is enough to check
   the identity for one Haar measure on each centralizer.
-* `TauCeti.QuaternionAlgebra.cutoffMeasure_centralizer_map`: the centralizers of matching elements
-  have the same volume modulo the powers of a scalar.
+* `TauCeti.QuaternionAlgebra.cutoffMeasure_zpowers_subgroupOf_centralizer_map_univ`: the
+  centralizers of matching elliptic elements have the same volume modulo the powers of a scalar.
 
 ## References
 
@@ -113,6 +116,24 @@ protected theorem const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
     HasMatchingOrbitalIntegrals μ μ' (c • f) (c • φ) := fun u g hug hg ν _ ↦ by
   simp only [Pi.smul_apply, integral_smul, h u g hug hg ν, smul_neg]
 
+/-- Sums of functions with matching orbital integrals have matching orbital integrals, if the
+orbital integrals of the four functions at matching elliptic elements converge. -/
+protected theorem add {f' : ℍ[F,c₁,c₂,c₃]ˣ → E} {φ' : GL (Fin 2) F → E}
+    (h : HasMatchingOrbitalIntegrals μ μ' f φ) (h' : HasMatchingOrbitalIntegrals μ μ' f' φ')
+    (hf : ∀ (u : ℍ[F,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) F), IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val →
+      Irreducible g.val.charpoly → ∀ (ν : Measure (Subgroup.centralizer {u})) [ν.IsHaarMeasure],
+        Integrable f (μ.orbitalMeasure ν le_rfl) ∧ Integrable f' (μ.orbitalMeasure ν le_rfl))
+    (hφ : ∀ (u : ℍ[F,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) F) (hug : IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val)
+      (hg : Irreducible g.val.charpoly) (ν : Measure (Subgroup.centralizer {u})) [ν.IsHaarMeasure],
+        Integrable φ
+            (μ'.orbitalMeasure (ν.map (hug.centralizerContinuousMulEquiv hg)) le_rfl) ∧
+          Integrable φ'
+            (μ'.orbitalMeasure (ν.map (hug.centralizerContinuousMulEquiv hg)) le_rfl)) :
+    HasMatchingOrbitalIntegrals μ μ' (f + f') (φ + φ') := fun u g hug hg ν _ ↦ by
+  obtain ⟨h1, h2⟩ := hf u g hug hg ν
+  obtain ⟨h3, h4⟩ := hφ u g hug hg ν
+  rw [integral_add' h1 h2, integral_add' h3 h4, h u g hug hg ν, h' u g hug hg ν, neg_add]
+
 section Borel
 
 variable [T2Space F] [SecondCountableTopology F] [BorelSpace ℍ[F,c₁,c₂,c₃]ˣ]
@@ -120,7 +141,7 @@ variable [T2Space F] [SecondCountableTopology F] [BorelSpace ℍ[F,c₁,c₂,c�
 
 /-- **Matching of orbital integrals is compatible with twists**: if `f` and `φ` have matching
 orbital integrals, so do `χ(Nrd) f` and `χ(det) φ`. Here `χ` may be any function on `Fˣ`. -/
-theorem mul_det {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+theorem twist {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
     [SMulCommClass ℝ 𝕜 E] (h : HasMatchingOrbitalIntegrals μ μ' f φ) (χ : Fˣ → 𝕜) :
     HasMatchingOrbitalIntegrals μ μ'
       (fun u ↦ χ (Units.map (normFormMonoidHom c₁ c₂ c₃) u) • f u)
@@ -139,23 +160,6 @@ theorem mul_det {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSM
     integral_congr_ae (h2.mono fun z hz ↦ congrArg (χ · • f z) hz), integral_smul, integral_smul,
     h u g hug hg ν, hug.det_units_eq, smul_neg]
 
-/-- Scaling the Haar measure on a commutative centralizer by `c` scales the orbital measure by
-`c⁻¹`. -/
-private theorem orbitalMeasure_smul_centralizer {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] [SecondCountableTopology G]
-    [MeasurableSpace G] [BorelSpace G] (κ : Measure G) [SFinite κ] [κ.IsMulLeftInvariant] {γ : G}
-    [IsMulCommutative (Subgroup.centralizer {γ})] (ν : Measure (Subgroup.centralizer {γ}))
-    [ν.IsHaarMeasure] (c : ℝ≥0∞ˣ) :
-    κ.orbitalMeasure ((c : ℝ≥0∞) • ν) le_rfl =
-      (↑c⁻¹ : ℝ≥0∞) • κ.orbitalMeasure ν (le_refl (Subgroup.centralizer {γ})) := by
-  have : IsClosed (Subgroup.centralizer {γ} : Set G) := Set.isClosed_centralizer _
-  have := this.locallyCompactSpace
-  have : ν.IsMulRightInvariant :=
-    ⟨fun x ↦ by simpa only [mul_comm' _ x] using map_mul_left_eq_self ν x⟩
-  have := ν.isInvInvariant_of_isMulRightInvariant
-  have := Subgroup.hasOrbitCutoff_of_isClosed (G := G) ν
-  exact orbitalMeasure_smul_subgroup κ ν le_rfl c
-
 /-- **One Haar measure on each centralizer suffices.** Scaling the measure on the centralizer of `u`
 scales the orbital integrals at `u` and at a matching element `g` by the same factor, so it is
 enough to compare them for one Haar measure `ν u` on the centralizer of each `u`. -/
@@ -171,17 +175,20 @@ theorem of_forall_measure [LocallyCompactSpace F] [SFinite μ] [μ.IsMulLeftInva
   let e := h.centralizerContinuousMulEquiv hg
   have : IsClosed (Subgroup.centralizer {u} : Set ℍ[F,c₁,c₂,c₃]ˣ) := Set.isClosed_centralizer _
   have := this.locallyCompactSpace
+  have : IsClosed (Subgroup.centralizer {g} : Set (GL (Fin 2) F)) := Set.isClosed_centralizer _
   have := h.isMulCommutative_centralizer hg
   have := isMulCommutative_centralizer_of_notMem_range_scalar
     (notMem_range_scalar_of_irreducible_charpoly hg)
   have : ((ν u).map e).IsHaarMeasure := e.isHaarMeasure_map _
+  have : (ν u).IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
+  have : ((ν u).map e).IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   have he : Measurable (h.centralizerContinuousMulEquiv hg) := e.continuous.measurable
   have hc := (haarScalarFactor_pos_of_isHaarMeasure ν' (ν u)).ne'
   let c : ℝ≥0∞ˣ := (ENNReal.isUnit_iff.2 ⟨ENNReal.coe_ne_zero.2 hc, ENNReal.coe_ne_top⟩).unit
   have hν : ν' = (c : ℝ≥0∞) • ν u := isMulLeftInvariant_eq_smul ν' (ν u)
   rw [hν, Measure.map_smul _ he.aemeasurable,
-    orbitalMeasure_smul_centralizer, orbitalMeasure_smul_centralizer, integral_smul_measure,
-    integral_smul_measure, H u g h hg, smul_neg]
+    orbitalMeasure_smul_subgroup_of_isClosed, orbitalMeasure_smul_subgroup_of_isClosed,
+    integral_smul_measure, integral_smul_measure, H u g h hg, smul_neg]
 
 end Borel
 
@@ -192,8 +199,9 @@ Let `u ∈ Dˣ` match the elliptic element `g` of `GL₂(F)`, let `ν` be a Haar
 centralizer of `u`, and take the corresponding measure on the centralizer of `g`. If the powers of
 `ϖ ∈ Fˣ` form a discrete subgroup of `Dˣ`, the two centralizers have the same volume modulo these
 powers. -/
-theorem cutoffMeasure_centralizer_map [T2Space F] [SecondCountableTopology F]
-    [LocallyCompactSpace F] [BorelSpace ℍ[F,c₁,c₂,c₃]ˣ] [BorelSpace (GL (Fin 2) F)]
+theorem cutoffMeasure_zpowers_subgroupOf_centralizer_map_univ [T2Space F]
+    [SecondCountableTopology F] [LocallyCompactSpace F] [BorelSpace ℍ[F,c₁,c₂,c₃]ˣ]
+    [BorelSpace (GL (Fin 2) F)]
     {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
     (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val) (hg : Irreducible g.val.charpoly) (ϖ : Fˣ)
     [DiscreteTopology (Subgroup.zpowers (Units.map (algebraMap F ℍ[F,c₁,c₂,c₃]).toMonoidHom ϖ))]

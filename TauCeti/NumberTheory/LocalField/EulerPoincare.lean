@@ -48,6 +48,8 @@ The conjugacy class of `γ` is closed, so its orbital measure is finite on compa
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
   `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
+  As a real number it is positive
+  (`TauCeti.measureReal_cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`).
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq`: the stabilizer of a vertex has `q + 1` times
   this volume, where `q` is the cardinality of the residue field.
 * `TauCeti.eulerPoincareFunction_glToGraphIso_scalar`: the value of the Euler–Poincaré function of
@@ -190,6 +192,15 @@ theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top [μ.IsHaarMeas
   refine cutoffMeasure_lt_top_of_forall_exists_smul_mem hC fun x hx ↦ ?_
   obtain ⟨a, ha, c, hc, rfl⟩ := hvC hx.1
   exact ⟨⟨a, ha⟩⁻¹, by simpa [Subgroup.smul_def] using hc⟩
+
+/-- The elements fixing two lattice classes have positive volume, as a real number, in the quotient
+of `GL_n(F)` by the powers of the scalar matrix `ϖ`. -/
+theorem measureReal_cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos [μ.IsHaarMeasure]
+    {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+    0 < ((Subgroup.zpowers (scalar ι ϖ)).cutoffMeasure μ).real
+      {x | glToGraphIso 𝒪[F] F ι x v = v ∧ glToGraphIso 𝒪[F] F ι x w = w} :=
+  ENNReal.toReal_pos (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ hϖ).ne'
+    (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top μ hϖ).ne
 
 /-- **The volumes of the stabilizers of a vertex and of an oriented edge.** In the quotient of
 `GL₂(F)` by the powers of a scalar matrix `ϖ`, if they form a discrete subgroup, the stabilizer of a
