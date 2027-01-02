@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
-# Change of coefficients for invariants of permutation representations
+# Change of coefficients for permutation representations
+
+Extending the coefficients `R[X] → S[X]` along an algebra `R → S` commutes with the permutation
+action of a monoid on `X` (`TauCeti.monoidAlgebraScalarMap_ofMulAction`), and it computes the
+identification `S ⊗_R R[X] ≅ S[X]` of representations on pure tensors
+(`TauCeti.baseChangeOfMulActionEquiv_tmul`).
 
 Let a group `I` act on a set `X`. Over a commutative ring `k`, the invariants of the permutation
 representation `k[X]` are free on the finite orbits, with the orbit sums as basis
@@ -24,6 +30,10 @@ coefficients for smooth representations.
 
 ## Main results
 
+* `TauCeti.monoidAlgebraScalarMap_ofMulAction`: extending coefficients commutes with the
+  permutation action.
+* `TauCeti.baseChangeOfMulActionEquiv_tmul`: the identification `S ⊗_R R[X] ≅ S[X]` sends `a ⊗ v`
+  to `a` times `v` with extended coefficients.
 * `Representation.invariantsBaseChangeMap_ofMulAction_bijective`: for any commutative
   `k`-algebra `B`, `B ⊗_k k[X]^I → (B ⊗_k k[X])^I` is bijective.
 -/
@@ -31,6 +41,39 @@ coefficients for smooth representations.
 public section
 
 open MonoidAlgebra MulAction TensorProduct TauCeti
+
+namespace TauCeti
+
+section ScalarMap
+
+variable {R : Type*} (S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
+  {G X : Type*} [Monoid G] [MulAction G X]
+
+/-- Extending coefficients along `R → S` commutes with the permutation action of a monoid on `X`. -/
+@[simp]
+theorem monoidAlgebraScalarMap_ofMulAction (g : G) (v : MonoidAlgebra R X) :
+    monoidAlgebraScalarMap R S X (Representation.ofMulAction R G X g v) =
+      Representation.ofMulAction S G X g (monoidAlgebraScalarMap R S X v) := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | single x a => simp
+
+variable {S} (G) in
+/-- The identification `S ⊗_R R[X] ≅ S[X]` of `TauCeti.baseChangeOfMulActionEquiv` sends `a ⊗ v` to
+`a` times `v` with its coefficients extended along `R → S`. -/
+theorem baseChangeOfMulActionEquiv_tmul (a : S) (v : MonoidAlgebra R X) :
+    baseChangeOfMulActionEquiv R S G X (a ⊗ₜ[R] v) = a • monoidAlgebraScalarMap R S X v := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add v₁ v₂ h₁ h₂ => rw [tmul_add, map_add, h₁, h₂, map_add, smul_add]
+  | single x r =>
+    rw [baseChangeOfMulActionEquiv_tmul_single, monoidAlgebraScalarMap_single,
+      MonoidAlgebra.smul_single', Algebra.smul_def, Algebra.commutes]
+
+end ScalarMap
+
+end TauCeti
 
 namespace Representation
 

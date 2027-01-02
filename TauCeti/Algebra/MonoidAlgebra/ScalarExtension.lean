@@ -63,6 +63,26 @@ theorem sumCoords_monoidAlgebraScalarMap (v : MonoidAlgebra R X) :
   rw [Finsupp.sum_mapRange_index (fun _ => rfl)]
   exact (map_finsuppSum (algebraMap R S) v.coeff (fun _ => id)).symm
 
+variable {R X} in
+/-- Extending coefficients along the identity of `R` is the identity. -/
+@[simp]
+theorem monoidAlgebraScalarMap_self (v : MonoidAlgebra R X) : monoidAlgebraScalarMap R R X v = v :=
+  MonoidAlgebra.coeff_injective <| Finsupp.ext fun _ => by
+    rw [coeff_monoidAlgebraScalarMap, Algebra.algebraMap_self, RingHom.id_apply]
+
+variable {R X} in
+/-- **Extending coefficients is transitive**: extending along `R → S` and then along `S → T` is
+extending along `R → T`. -/
+@[simp]
+theorem monoidAlgebraScalarMap_monoidAlgebraScalarMap {S : Type*} [CommSemiring S] [Algebra R S]
+    (T : Type*) [Semiring T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    (v : MonoidAlgebra R X) :
+    monoidAlgebraScalarMap S T X (monoidAlgebraScalarMap R S X v) =
+      monoidAlgebraScalarMap R T X v :=
+  MonoidAlgebra.coeff_injective <| Finsupp.ext fun _ => by
+    rw [coeff_monoidAlgebraScalarMap, coeff_monoidAlgebraScalarMap, coeff_monoidAlgebraScalarMap,
+      ← IsScalarTower.algebraMap_apply]
+
 end ScalarMap
 
 variable (R S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] (X : Type*)

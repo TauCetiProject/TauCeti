@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.OfMulAction.BaseChange
 public import TauCeti.RepresentationTheory.PermutationForm.ScalarExtension
 public import TauCeti.RepresentationTheory.Symmetric.Specht.FormRadical
 
@@ -53,8 +53,11 @@ and the rank of James's module `D^μ` is the rank of the image of `G^μ`.
   compatibility with the identity and with composite extensions.
 * `TauCeti.tabloidForm_spechtScalarMap`: the scalar map carries the tabloid form to the tabloid
   form.
-* `TauCeti.map_gramMatrix_polytabloid`: the Gram matrix of the standard polytabloids commutes with
+* `TauCeti.map_spechtGramMatrix`: the Gram matrix of the standard polytabloids commutes with
   extension of coefficients.
+* `TauCeti.baseChangeSpechtModuleEquiv_one_tmul_spechtModuleStandardBasis` and
+  `TauCeti.spechtModuleForm_spechtScalarMap`: the partition-level equivalence sends `1 ⊗ e_T` to
+  `e_T`, and the form on the Specht module commutes with extension of coefficients.
 * `TauCeti.finrank_jamesModule_eq_rank_map_int`: the rank of `D^μ` is the rank of the reduced
   integral Gram matrix.
 
@@ -121,7 +124,9 @@ theorem spechtScalarMap_polytabloid (t : YoungTableau μ) :
         (spechtScalarMap R S μ
           ⟨polytabloid (R := R) t, polytabloid_mem_spechtSubrepresentation t⟩)) =
       ⟨polytabloid (R := S) t, polytabloid_mem_spechtSubrepresentation t⟩ :=
-  Subtype.ext (monoidAlgebraScalarMap_polytabloid t)
+  Subtype.ext <| by
+    rw [coe_spechtScalarMap]
+    exact monoidAlgebraScalarMap_polytabloid t
 
 /-- The scalar map sends the standard basis of the Specht module over `R` to the standard basis of
 the Specht module over `S`. -/
@@ -140,23 +145,25 @@ theorem spechtScalarMap_toRepresentation (σ : Equiv.Perm (Fin μ.card))
     (dsimp% only
         (spechtScalarMap R S μ ((spechtSubrepresentation (R := R) μ).toRepresentation σ v))) =
       (spechtSubrepresentation (R := S) μ).toRepresentation σ (spechtScalarMap R S μ v) :=
-  Subtype.ext (monoidAlgebraScalarMap_ofMulAction S σ _)
+  Subtype.ext <| by
+    rw [coe_spechtScalarMap, Subrepresentation.coe_toRepresentation_apply,
+      Subrepresentation.coe_toRepresentation_apply, coe_spechtScalarMap]
+    exact monoidAlgebraScalarMap_ofMulAction S σ _
 
 /-- **The tabloid form commutes with extension of coefficients** of Specht modules: the form of two
 vectors with extended coefficients is the image of their form over `R`. -/
 theorem tabloidForm_spechtScalarMap (v w : (spechtSubrepresentation (R := R) μ).toSubmodule) :
     (dsimp% only (tabloidForm (R := S) (shapePartition μ) (spechtScalarMap R S μ v)
         (spechtScalarMap R S μ w))) =
-      algebraMap R S (tabloidForm (R := R) (shapePartition μ) v w) :=
-  permutationForm_monoidAlgebraScalarMap S _ _
+      algebraMap R S (tabloidForm (R := R) (shapePartition μ) v w) := by
+  rw [coe_spechtScalarMap, coe_spechtScalarMap]
+  exact permutationForm_monoidAlgebraScalarMap S _ _
 
 /-- Extending coefficients along the identity of `R` is the identity of the Specht module. -/
 @[simp]
 theorem spechtScalarMap_self (v : (spechtSubrepresentation (R := R) μ).toSubmodule) :
     (dsimp% only (spechtScalarMap R R μ v)) = v :=
-  Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun _ => by
-    simp only [coe_spechtScalarMap, coeff_monoidAlgebraScalarMap, Algebra.algebraMap_self,
-      RingHom.id_apply]
+  Subtype.ext <| by rw [coe_spechtScalarMap, monoidAlgebraScalarMap_self]
 
 /-- **Extension of coefficients of Specht modules is transitive**: extending along `R → S` and then
 along `S → T` is extending along `R → T`. -/
@@ -164,9 +171,9 @@ along `S → T` is extending along `R → T`. -/
 theorem spechtScalarMap_spechtScalarMap (T : Type*) [CommRing T] [Algebra R T] [Algebra S T]
     [IsScalarTower R S T] (v : (spechtSubrepresentation (R := R) μ).toSubmodule) :
     (dsimp% only (spechtScalarMap S T μ (spechtScalarMap R S μ v))) = spechtScalarMap R T μ v :=
-  Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun _ => by
-    simp only [coe_spechtScalarMap, coeff_monoidAlgebraScalarMap,
-      ← IsScalarTower.algebraMap_apply]
+  Subtype.ext <| by
+    rw [coe_spechtScalarMap, coe_spechtScalarMap, coe_spechtScalarMap,
+      monoidAlgebraScalarMap_monoidAlgebraScalarMap]
 
 end ScalarMap
 
@@ -224,16 +231,17 @@ theorem baseChangeSpechtEquiv_symm_spechtScalarMap
 
 /-- **The equivalence `S ⊗[R] S^μ_R ≅ S^μ_S` is compatible with the tabloid inclusions**: followed
 by the inclusion `S^μ_S ⊆ M^μ_S`, it is the base change of the inclusion `S^μ_R ⊆ M^μ_R` followed
-by the identification `S ⊗[R] M^μ_R ≅ M^μ_S` of the permutation modules. -/
+by the identification `S ⊗[R] M^μ_R ≅ M^μ_S` of the permutation representations
+(`TauCeti.baseChangeOfMulActionEquiv`). -/
 theorem coe_baseChangeSpechtEquiv
     (x : S ⊗[R] (spechtSubrepresentation (R := R) μ).toSubmodule) :
     (dsimp% only
         (baseChangeSpechtEquiv R S μ x : (permutationModule (R := S) (shapePartition μ)).V)) =
-      (isBaseChange_monoidAlgebraScalarMap R S _).equiv
+      baseChangeOfMulActionEquiv R S (Equiv.Perm (Fin μ.card)) _
         ((spechtSubrepresentation (R := R) μ).toSubmodule.subtype.baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | tmul a v =>
-    rw [baseChangeSpechtEquiv_tmul, LinearMap.baseChange_tmul, IsBaseChange.equiv_tmul,
+    rw [baseChangeSpechtEquiv_tmul, LinearMap.baseChange_tmul, baseChangeOfMulActionEquiv_tmul,
       Submodule.coe_smul, coe_spechtScalarMap, Submodule.subtype_apply]
   | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
 
@@ -259,12 +267,13 @@ theorem baseChangeSpechtEquiv_cancelBaseChange (T : Type*) [CommRing T] [Algebra
   | tmul t y =>
     induction y using TensorProduct.inductionOn with
     | tmul a v =>
-      rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, baseChangeSpechtEquiv_tmul,
-        LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
-        Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
-        baseChangeSpechtEquiv_tmul,
-        baseChangeSpechtEquiv_tmul, LinearMap.map_smul_of_tower, spechtScalarMap_spechtScalarMap,
-        ← algebraMap_smul T a (spechtScalarMap R T μ v), smul_smul, Algebra.smul_def, mul_comm]
+      -- Both sides extend the coefficients of `v` from `R` to `T` and multiply by `a` and `t`.
+      simp only [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, LinearMap.baseChange_tmul,
+        Representation.IntertwiningMap.toLinearMap_apply,
+        Representation.Equiv.coe_toIntertwiningMap, baseChangeSpechtEquiv_tmul, map_smul,
+        spechtScalarMap_spechtScalarMap]
+      -- What remains is the scalar tower identity `(a • t) • w = t • a • w`.
+      rw [smul_assoc, smul_comm]
     | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
   | add x y hx hy => simp only [map_add, hx, hy]
 
@@ -277,18 +286,14 @@ section Gram
 variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] (μ : YoungDiagram)
 
 /-- **The Gram matrix of the standard polytabloids commutes with extension of coefficients**: the
-matrix of pairings `⟨e_U, e_V⟩` of standard polytabloids over `S` is the image of the matrix of
-pairings over `R`. For `R = ℤ`, the Gram matrix over every commutative ring is the image of the
-single integral Gram matrix `G^μ`. -/
-theorem map_gramMatrix_polytabloid :
-    (Matrix.of fun U V : StandardYoungTableau μ ↦
-        tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) U.toTableau)
-          (polytabloid (R := R) V.toTableau)).map (algebraMap R S) =
-      Matrix.of fun U V : StandardYoungTableau μ ↦
-        tabloidForm (R := S) (shapePartition μ) (polytabloid (R := S) U.toTableau)
-          (polytabloid (R := S) V.toTableau) :=
+matrix `TauCeti.spechtGramMatrix` of pairings `⟨e_U, e_V⟩` of standard polytabloids over `S` is the
+image of the matrix of pairings over `R`. For `R = ℤ`, the Gram matrix over every commutative ring
+is the image of the single integral Gram matrix `G^μ`. -/
+@[simp]
+theorem map_spechtGramMatrix :
+    (spechtGramMatrix R μ).map (algebraMap R S) = spechtGramMatrix S μ :=
   Matrix.ext fun U V => by
-    simp only [Matrix.map_apply, Matrix.of_apply, ← permutationForm_monoidAlgebraScalarMap,
+    simp only [Matrix.map_apply, spechtGramMatrix_apply, ← permutationForm_monoidAlgebraScalarMap,
       monoidAlgebraScalarMap_polytabloid]
 
 end Gram
@@ -308,6 +313,13 @@ noncomputable def baseChangeSpechtModuleEquiv :
     ext v : 3
     simp [Representation.baseChange_apply]
 
+/-- The equivalence `TauCeti.baseChangeSpechtModuleEquiv` for a partition `μ` is the equivalence
+`TauCeti.baseChangeSpechtEquiv` for its Young diagram. -/
+theorem baseChangeSpechtModuleEquiv_apply (x : S ⊗[R] spechtModule (R := R) μ) :
+    baseChangeSpechtModuleEquiv R S μ x =
+      baseChangeSpechtEquiv R S (YoungDiagram.ofPartition μ) x :=
+  (rfl)
+
 -- Not a `simp` lemma: `simp` does not match this left-hand side, stated plainly or through
 -- `dsimp%`, against the same term. The source `S ⊗[R] S^μ_R` is built on the `FGModuleCat` carrier
 -- of `spechtModule μ`. The lemma is used with `rw`.
@@ -318,17 +330,42 @@ theorem baseChangeSpechtModuleEquiv_tmul (a : S) (v : spechtModule (R := R) μ) 
       a • spechtScalarMap R S (YoungDiagram.ofPartition μ) v :=
   (isBaseChange_spechtScalarMap R S (YoungDiagram.ofPartition μ)).equiv_tmul a v
 
+/-- The equivalence `TauCeti.baseChangeSpechtModuleEquiv` sends `1 ⊗ e_T` to `e_T` for every
+vector `e_T` of the standard basis. -/
+theorem baseChangeSpechtModuleEquiv_one_tmul_spechtModuleStandardBasis
+    (T : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    baseChangeSpechtModuleEquiv R S μ ((1 : S) ⊗ₜ[R] spechtModuleStandardBasis (R := R) μ T) =
+      spechtModuleStandardBasis (R := S) μ T := by
+  rw [baseChangeSpechtModuleEquiv_tmul, one_smul]
+  exact Subtype.ext <|
+    (congrArg (monoidAlgebraScalarMap R S _) (coe_spechtModuleStandardBasis (R := R) μ T)).trans <|
+      (monoidAlgebraScalarMap_polytabloid T.toTableau).trans
+        (coe_spechtModuleStandardBasis (R := S) μ T).symm
+
+/-- The inverse of `TauCeti.baseChangeSpechtModuleEquiv` on the vectors with coefficients extended
+from `R`, which span its source over `S`. -/
+theorem baseChangeSpechtModuleEquiv_symm_spechtScalarMap (v : spechtModule (R := R) μ) :
+    (baseChangeSpechtModuleEquiv R S μ).symm (spechtScalarMap R S (YoungDiagram.ofPartition μ) v) =
+      1 ⊗ₜ[R] v :=
+  (isBaseChange_spechtScalarMap R S (YoungDiagram.ofPartition μ)).equiv_symm_apply v
+
+/-- **The form on the Specht module commutes with extension of coefficients**: the form of two
+vectors with extended coefficients is the image of their form over `R`. -/
+theorem spechtModuleForm_spechtScalarMap (v w : spechtModule (R := R) μ) :
+    spechtModuleForm (R := S) μ (spechtScalarMap R S (YoungDiagram.ofPartition μ) v)
+        (spechtScalarMap R S (YoungDiagram.ofPartition μ) w) =
+      algebraMap R S (spechtModuleForm μ v w) := by
+  rw [spechtModuleForm_apply, spechtModuleForm_apply]
+  exact tabloidForm_spechtScalarMap R S _ v w
+
 variable {R} in
 /-- **The rank of James's module `D^μ` is the rank of the reduced integral Gram matrix**: over every
 commutative ring `R`, the rank of `D^μ` is the rank of the image in `R` of the integral matrix
 `G^μ` of pairings of standard polytabloids. -/
 theorem finrank_jamesModule_eq_rank_map_int :
     Module.finrank R (jamesModule (R := R) μ) =
-      ((Matrix.of fun U V : StandardYoungTableau (YoungDiagram.ofPartition μ) ↦
-        tabloidForm (R := ℤ) (shapePartition (YoungDiagram.ofPartition μ))
-          (polytabloid (R := ℤ) U.toTableau) (polytabloid (R := ℤ) V.toTableau)).map
-            (algebraMap ℤ R)).rank := by
-  rw [finrank_jamesModule, map_gramMatrix_polytabloid]
+      ((spechtGramMatrix ℤ (YoungDiagram.ofPartition μ)).map (algebraMap ℤ R)).rank := by
+  rw [finrank_jamesModule, map_spechtGramMatrix]
 
 end Partition
 
