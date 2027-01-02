@@ -8,22 +8,19 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+public import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Homology and exact colimits
 
-Mathlib shows that homology of short complexes in an abelian category commutes with colimits of
-every shape whose colimits are exact (an instance of
-`Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible`), and that taking
-the short complex of a homological complex at one degree preserves all existing colimits. This
-file deduces that homology of homological complexes commutes with such colimits, and reads off
-quasi-isomorphisms out of a coproduct, coproducts of quasi-isomorphisms and, more generally,
-colimits of quasi-isomorphisms.
+The homology functor of homological complexes preserves colimits of every exact shape.
+This file applies that result in an abelian category to detect quasi-isomorphisms out of
+coproducts and to show that colimits of quasi-isomorphisms are quasi-isomorphisms.
 
 ## Main results
 
-* `TauCeti.homologicalComplexHomologyFunctor_preservesColimitsOfShape`: homology of homological
+* `HomologicalComplex.preservesColimitsOfShape_homologyFunctor`: homology of homological
   complexes preserves colimits of any exact shape.
 * `TauCeti.quasiIsoAt_sigmaDesc_iff`: a map out of a coproduct is a quasi-isomorphism in a degree
   exactly when its restrictions exhibit the homology of the target as the coproduct of the
@@ -45,13 +42,6 @@ universe w w' u' v'
 variable {C : Type u'} [Category.{v'} C] [Abelian C]
 variable {J : Type w} [Category.{w'} J] [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
 variable {I : Type*} (c : ComplexShape I) (q : I)
-
-/-- Homology in any degree of a homological complex preserves colimits of any exact shape. -/
-instance homologicalComplexHomologyFunctor_preservesColimitsOfShape :
-    PreservesColimitsOfShape J
-      (HomologicalComplex.homologyFunctor C c q) := by
-  exact preservesColimitsOfShape_of_natIso
-    (HomologicalComplex.homologyFunctorIso C c q).symm
 
 section Coproduct
 

@@ -87,8 +87,8 @@ chain complex `AlgebraicTopology.singularChainComplexFunctor` are by Andrew Yang
 adjunction; and the concrete cofan `TopCat.sigmaCofanIsColimit` is by Patrick Massot, Kim
 Morrison, Mario Carneiro and Andrew Yang in `Mathlib/Topology/Category/TopCat/Limits/Products`.
 The passage from chains to homology is
-`TauCeti.homologicalComplexHomologyFunctor_preservesColimitsOfShape`, in
-`TauCeti/Algebra/Homology/ShortComplex/Colimit`, applied with Mathlib's exactness class
+`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`, in
+`TauCeti/Algebra/Homology/HomologicalComplex/Colimits`, applied with Mathlib's exactness class
 `HasExactColimitsOfShape`.  The passage from absolute to relative chains is
 `TauCeti.isColimitCofanMkCokernelCofork`, in `TauCeti/CategoryTheory/Limits/Shapes/Products`.
 -/

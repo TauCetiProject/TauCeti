@@ -30,7 +30,7 @@ the graded piece as a coproduct of copies of the shifted module complex, degreew
 (`TauCeti.isColimitRowFiniteIndexGradedPieceCofanX`) and hence as complexes
 (`TauCeti.isColimitRowFiniteIndexGradedPieceCofan`). Coproducts of modules are exact, so
 cohomology commutes with them
-(`TauCeti.homologicalComplexHomologyFunctor_preservesColimitsOfShape`).
+(`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`).
 
 Combined with the identification of the first page of the index spectral sequence with the
 cohomology of the graded pieces
