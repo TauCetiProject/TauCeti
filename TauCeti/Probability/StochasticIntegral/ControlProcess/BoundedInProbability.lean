@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+public import TauCeti.Probability.Process.GoodIntegrator.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.Process.HittingTime.Monotone
@@ -16,10 +16,11 @@ import TauCeti.Probability.Process.LevelLocalizer
 
 Let `A` be a control process of `X` for a continuous bilinear map `B`
 (`ContinuousLinearMap.IsControlProcess`).
-If every `X t` is almost everywhere strongly measurable and `P` is finite, this file proves that, at
-every time `t`, the elementary integrals `(V ●[B] X) t` of the simple processes `V` with `‖V‖ ≤ c`
-are bounded in probability: `X` is a good integrator in the sense of the Bichteler–Dellacherie
-theorem.
+If every `X t` is almost everywhere strongly measurable and `P` is finite, this file proves that `X`
+is a good integrator for `B` (`ContinuousLinearMap.IsGoodIntegrator`): at every time `t`, the
+elementary integrals `(V ●[B] X) t` of the simple processes `V` with `‖V‖ ≤ 1` are bounded in
+probability. The time index is a second countable, conditionally complete linear order with a least
+element, with its order topology and Borel σ-algebra.
 
 The proof localizes at the first time `σ` at which `A` reaches a level `k`. Strictly before `σ` the
 process `A` is below `k`, even if it jumps above `k` at `σ`, and `(⊥, σ)` has `dA`-mass at most `k`.
@@ -32,9 +33,8 @@ of `A` or `X` is needed.
 * `ContinuousLinearMap.IsControlProcess.measure_le_eNorm_integral_le`: if every `X t` is
   almost everywhere strongly measurable, then for `‖V‖ ≤ c` and `r ≠ 0`,
   `P(r ≤ ‖(V ●[B] X)_t‖) ≤ P(k ≤ A_t) + c² k² P(Ω) / r²`.
-* `ContinuousLinearMap.IsControlProcess.isBoundedInProbabilityAlong_integral`: if every
-  `X t` is almost everywhere strongly measurable and `P` is finite, the elementary integrals at time
-  `t` of the simple processes bounded by `c` are bounded in probability.
+* `ContinuousLinearMap.IsControlProcess.isGoodIntegrator`: if every `X t` is almost everywhere
+  strongly measurable and `P` is finite, then `X` is a good integrator.
 
 ## References
 
@@ -116,14 +116,12 @@ theorem measure_le_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
           (ENNReal.div_le_div_right h_control _)
 
 /-- **Processes with a control process are good integrators.** Let `P` be a finite measure and let
-every `X t` be almost everywhere strongly measurable. If `X` has a control process, then at every
-time `t` the elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `c` are
-bounded in probability, uniformly in `V`. -/
-theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
-    (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P) (c : ℝ) (t : ι) :
-    IsBoundedInProbabilityAlong (fun _ : {V : SimpleProcess E 𝓕 // ∀ s ω, ‖V s ω‖ ≤ c} ↦ P)
-      (fun V ↦ (V.val ●[B] X) t) ⊤ := by
-  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
+every `X t` be almost everywhere strongly measurable. If `X` has a control process for `B`, then `X`
+is a good integrator for `B`. -/
+theorem isGoodIntegrator [IsFiniteMeasure P] (hA : B.IsControlProcess X A 𝓕 P)
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) : IsGoodIntegrator B X 𝓕 P := by
+  refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun t ↦
+    isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
   -- choose a level `k` which `A t` exceeds with probability at most `ε / 2`
   obtain ⟨k, -, hk⟩ := isBoundedInProbabilityAlong_iff.1
     (((hA.adapted t).mono (𝓕.le t) le_rfl).aestronglyMeasurable.isBoundedInProbabilityAlong_const
@@ -134,7 +132,7 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
         (eventually_top.1 hk ()))
     exact (lt_add_one k).trans_le (le_trans hω (Real.le_norm_self _))
   -- the bound `D` in `L²` before that level, and a threshold `R` with `D / R ^ 2 ≤ ε / 2`
-  set D : ℝ≥0∞ := ENNReal.ofReal c ^ 2 * ENNReal.ofReal (k + 1) ^ 2 * P univ
+  set D : ℝ≥0∞ := ENNReal.ofReal (k + 1) ^ 2 * P univ
   have hD_top : D ≠ ∞ := by finiteness
   set R : ℝ := 1 + D.toReal / (ε / 2)
   have hR : 1 ≤ R := le_add_of_nonneg_right (by positivity)
@@ -152,10 +150,10 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
   calc P {ω | R < ‖(V.val ●[B] X) t ω‖}
       ≤ P {ω | ENNReal.ofReal R ≤ ‖(V.val ●[B] X) t ω‖ₑ} := measure_mono fun ω hω ↦ by
         simpa only [mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (le_of_lt hω)
-    _ ≤ P {ω | k + 1 ≤ A t ω} + D / ENNReal.ofReal R ^ 2 :=
-        hA.measure_le_eNorm_integral_le hX V.val
+    _ ≤ P {ω | k + 1 ≤ A t ω} + D / ENNReal.ofReal R ^ 2 := by
+        simpa only [D, one_pow, one_mul] using hA.measure_le_eNorm_integral_le hX V.val (c := 1)
           (ae_of_all _ fun ω s ↦ (ofReal_norm _).symm.trans_le
-            (ENNReal.ofReal_le_ofReal (V.property s ω)))
+            (ENNReal.ofReal_le_one.2 (V.property s ω)))
           t (k + 1) (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hR)).ne'
     _ ≤ ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := add_le_add hk' hDR
     _ = ENNReal.ofReal ε := by
