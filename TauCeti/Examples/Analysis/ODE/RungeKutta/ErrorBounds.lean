@@ -167,8 +167,8 @@ example (t₀ : ℝ) {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
   (explicitEuler_error_le (isIntegralCurveOn_sq_div_two _) (lipschitzOnWith_timeField_sq_div_two _)
     (fun t _ ↦ lipschitzWith_timeField t) _ (fun _ _ ↦ ⟨hη, le_rfl⟩) le_rfl le_rfl).antisymm
   (norm_sub_increment_eq_gronwallBound (y := fun r ↦ r ^ 2 / 2) (c := 1 / 2) (p := 1)
-    (fun _ _ _ ↦ rfl) (fun t r ↦ by rw [explicitEuler_defect_timeField]; ring) rfl
-    (by norm_num [abs_of_pos]; ring) t₀ hη n).ge
+    (fun _ _ _ ↦ rfl) (fun t r ↦ by rw [explicitEuler_defect_timeField]; ring)
+    NNReal.coe_zero (by norm_num [abs_of_pos]; ring) t₀ hη n).ge
 
 /-- The global error of the implicit Euler method for `y' = t`, from the exact initial value, is
 `-∑ h k ² / 2` on every mesh. -/
@@ -490,13 +490,15 @@ theorem explicitEuler_error_arctan_le {y : ℝ → ℝ} {a b : ℝ}
   have hM := hy.lipschitzOnWith_velocity (K := 0) (L := 1) (B := NNReal.pi / 2) (convex_Icc a b)
     (fun _ _ ↦ (LipschitzWith.const _).lipschitzOnWith)
     (fun _ _ ↦ Real.lipschitzWith_arctan.lipschitzOnWith) fun t _ ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, NNReal.coe_div, NNReal.coe_real_pi,
+        NNReal.coe_ofNat]
       exact (Real.abs_arctan_lt_pi_div_two _).le
+  rw [← Real.norm_eq_abs, ← Real.norm_eq_abs (y a - y₀)]
   refine (explicitEuler_error_le hy hM (fun _ _ ↦ Real.lipschitzWith_arctan) y₀ hh hb
     le_rfl).trans_eq ?_
   rw [gronwallBound_of_K_ne_0 (by simp)]
   simp only [one_mul, zero_add, NNReal.coe_one, NNReal.coe_div, NNReal.coe_real_pi,
-    NNReal.coe_ofNat, Real.norm_eq_abs]
+    NNReal.coe_ofNat]
   ring
 
 end TauCeti.Examples.ErrorBounds
