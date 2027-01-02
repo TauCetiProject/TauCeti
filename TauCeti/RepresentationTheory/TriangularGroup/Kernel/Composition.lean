@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Laplace
+import TauCeti.RepresentationTheory.TriangularGroup.Kernel.Vanishing
 
 /-!
 # Composition of the Mellin kernels of the triangular group
@@ -154,6 +155,14 @@ private theorem triangularKernel_one_one_translationElement_ne_zero (σ ω : ℂ
   exact div_ne_zero (mul_ne_zero (mul_ne_zero h₁ h₂) (by simp [h₄, cpow_eq_zero_iff]))
     (mul_ne_zero Complex.two_pi_I_ne_zero h₃)
 
+/-- A nonzero normalized kernel value forces convergence of its Mellin integral,
+since a divergent integral is defined to be zero. -/
+private theorem mellinConvergent_of_kernel_ne_zero {φ : ℝ → ℂ} {s : ℂ}
+    (h : mellin φ s / (2 * π * I) ≠ 0) : MellinConvergent φ s := by
+  rw [mellin] at h
+  rw [MellinConvergent, IntegrableOn]
+  exact Integrable.of_integral_ne_zero (div_ne_zero_iff.mp h).1
+
 private theorem compositionA {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) {w z : ℂ} {t c : ℝ} (ht : 0 < t)
     (hc : 0 < c) (hcw : c < w.re) (hcz : c < z.re) :
     triangularKernel σ ω 1 1 w z (equalTranslationModulation t) =
@@ -164,7 +173,7 @@ private theorem compositionA {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) {w z : ℂ}
   let φ : ℝ → ℂ := fun x ↦ (x : ℂ) ^ (w - 1) * ((((1 : ℤˣ) : ℝ) * x + t : ℝ) : ℂ) ^ (-z)
   have hM (s : ℂ) : mellin φ (1 - s) / (2 * π * I) =
       triangularKernel σ ω 1 1 (w - s) z (translationElement t) := by
-    rw [kernel_translation, setOf_one ht]
+    rw [mellin, kernel_translation, setOf_one ht]
     refine congrArg (· / _) (setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_)
     simp only [φ, smul_eq_mul]
     rw [← mul_assoc, ← cpow_add _ _ (ofReal_ne_zero.2 (ne_of_gt hx))]
@@ -173,13 +182,13 @@ private theorem compositionA {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) {w z : ℂ}
     have hre : (w - (w.re - c : ℝ)).re = c := by simp
     have h := triangularKernel_one_one_translationElement_ne_zero σ ω ht
       (w := w - (w.re - c : ℝ)) (z := z) (by rwa [hre]) (by rwa [hre])
-    exact Integrable.of_integral_ne_zero (div_ne_zero_iff.1 (hM (w.re - c : ℝ) ▸ h)).1
+    apply mellinConvergent_of_kernel_ne_zero
+    rwa [hM]
   have hr := re_neg_mul_pos hσ ht
   -- the other summand vanishes, because `g₋(t)` maps each half-line to itself
-  have h₀ (s : ℝ) : triangularKernel σ ω 1 (-1) w (c + s * I) (modulationElement t) = 0 :=
-    triangularKernel_neg_eq_zero _ _ _ _ _ (by simp)
   rw [UnitsInt.univ, Finset.sum_pair (by decide)]
-  simp only [h₀, zero_mul, integral_zero, mul_zero, add_zero]
+  simp only [triangularKernel_one_neg_one_modulationElement, zero_mul, integral_zero,
+    mul_zero, add_zero]
   have hL : triangularKernel σ ω 1 1 w z (equalTranslationModulation t) =
       cexp (σ * (t ^ 2 / 2 : ℝ)) * (∫ x in Ioi (0 : ℝ), cexp (-(-σ * t * x)) • φ x) /
         (2 * π * I) := by
@@ -201,11 +210,6 @@ private theorem compositionA {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) {w z : ℂ}
     triangularKernel_one_one_modulationElement ω (by simpa using hr) (by simpa using hcw)]
   ring
 
-/-- The kernel `K_{-+}` of `g_-(t)` vanishes, because `g_-(t)` maps each half-line to itself. -/
-private theorem kernel_modulation_neg_one (σ ω w z : ℂ) (t : ℝ) :
-    triangularKernel σ ω (-1) 1 w z (modulationElement t) = 0 := by
-  simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := modulationElement t) (by simp)
-
 private theorem compositionBC {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) (ε : ℤˣ) {w z : ℂ} {t c : ℝ}
     (ht : 0 < t) (hzc : z.re < c)
     (hne : triangularKernel σ ω ε 1 w (z + (c - z.re : ℝ)) (translationElement t) ≠ 0) :
@@ -219,7 +223,7 @@ private theorem compositionBC {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) (ε : ℤ�
     ((ε * (v - t) : ℝ) : ℂ) ^ (w - 1) * (v : ℂ) ^ (-z)
   have hM (s : ℂ) : mellin φ (1 - s) / (2 * π * I) =
       triangularKernel σ ω ε 1 w (z + s) (translationElement t) := by
-    rw [kernel_translation, setIntegral_eq_integral_indicator]
+    rw [mellin, kernel_translation, setIntegral_eq_integral_indicator]
     refine congrArg (· / _) (setIntegral_congr_fun measurableSet_Ioi fun v hv ↦ ?_)
     simp only [φ, indicator_apply, mem_ofPred_eq]
     split_ifs
@@ -227,12 +231,13 @@ private theorem compositionBC {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) (ε : ℤ�
         ← cpow_add _ _ (ofReal_ne_zero.2 (ne_of_gt hv))]
       ring_nf
     · simp
-  have hconv : MellinConvergent φ (1 - (c - z.re : ℝ)) :=
-    Integrable.of_integral_ne_zero (div_ne_zero_iff.1 (hM (c - z.re : ℝ) ▸ hne)).1
+  have hconv : MellinConvergent φ (1 - (c - z.re : ℝ)) := by
+    apply mellinConvergent_of_kernel_ne_zero
+    rwa [hM]
   have hr := re_neg_mul_pos hσ ht
   rw [UnitsInt.univ, Finset.sum_pair (by decide)]
-  simp only [triangularKernel_mul_centralElement, kernel_modulation_neg_one, mul_zero,
-    integral_zero, add_zero]
+  simp only [triangularKernel_mul_centralElement, triangularKernel_neg_one_one_modulationElement,
+    mul_zero, integral_zero, add_zero]
   have hL : triangularKernel σ ω ε 1 w z (equalTranslationModulation t) =
       cexp (σ * (-(t ^ 2 / 2) : ℝ)) * (∫ x in Ioi (0 : ℝ), cexp (-(-σ * t * x)) • φ x) /
         (2 * π * I) := by
@@ -258,20 +263,12 @@ private theorem compositionBC {σ : ℂ} (hσ : σ.re < 0) (ω : ℂ) (ε : ℤ�
     triangularKernel_one_one_modulationElement ω (by simpa using hr) (by simpa using hzc)]
   ring
 
-/-- For `t ≤ 0` the kernel `K_{++}` of `g_1(t)` vanishes if `Re σ < 0`. -/
-private theorem kernel_equal_of_nonpos {σ : ℂ} (hσ : σ.re < 0) (ω w z : ℂ) {t : ℝ} (ht : t ≤ 0) :
-    triangularKernel σ ω 1 1 w z (equalTranslationModulation t) = 0 := by
-  rcases ht.eq_or_lt with rfl | ht
-  · simp
-  · exact triangularKernel_one_one_eq_zero_of_re_mul_pos _ _ _
-      (by simpa using mul_pos_of_neg_of_neg hσ ht)
-
 /-- For `t ≤ 0` the kernel `K_{++}` of `g_-(t)` vanishes if `Re σ < 0`. -/
 private theorem kernel_modulation_of_nonpos {σ : ℂ} (hσ : σ.re < 0) (ω w z : ℂ) {t : ℝ}
     (ht : t ≤ 0) : triangularKernel σ ω 1 1 w z (modulationElement t) = 0 := by
   rcases ht.eq_or_lt with rfl | ht
   · simp
-  · exact triangularKernel_one_one_eq_zero_of_re_mul_pos _ _ _
+  · exact triangularKernel_self_of_pos ω
       (by simpa using mul_pos_of_neg_of_neg hσ ht)
 
 /-- If the kernel of the translation vanishes for every `ν` or that of the modulation does, then so
@@ -288,8 +285,8 @@ private theorem sum_eq_zero {σ ω : ℂ} {ε : ℤˣ} {w z : ℂ} {t c : ℝ}
         triangularKernel σ ω 1 1 (c + s * I) z (modulationElement t)) = 0 := by
     rcases h s with h | h <;> simp [h]
   rw [UnitsInt.univ, Finset.sum_pair (by decide)]
-  simp only [triangularKernel_mul_centralElement, kernel_modulation_neg_one, h₁, mul_zero,
-    integral_zero, add_zero]
+  simp only [triangularKernel_mul_centralElement, triangularKernel_neg_one_one_modulationElement,
+    h₁, mul_zero, integral_zero, add_zero]
 
 /-- **Composition for `g_1(t) = g_-(t) · g_+(t) z(t²/2)`**, sign indices `++`: for `Re σ < 0` and
 `0 < c < min(Re w, Re z)`, over the line `ν = c + is`,
@@ -304,10 +301,9 @@ theorem triangularKernel_one_one_equalTranslationModulation_eq_integral_modulati
             (translationElement t * centralElement (t ^ 2 / 2)) := by
   rcases lt_or_ge 0 t with ht | ht
   · exact compositionA hσ ω ht hc hcw hcz
-  have h₀ (s : ℝ) : triangularKernel σ ω 1 (-1) w (c + s * I) (modulationElement t) = 0 :=
-    triangularKernel_neg_eq_zero _ _ _ _ _ (by simp)
-  rw [UnitsInt.univ, Finset.sum_pair (by decide), kernel_equal_of_nonpos hσ ω w z ht]
-  simp [h₀, kernel_modulation_of_nonpos hσ ω _ _ ht]
+  rw [UnitsInt.univ, Finset.sum_pair (by decide),
+    triangularKernel_equalTranslationModulation_of_nonpos ω hσ ht]
+  simp [kernel_modulation_of_nonpos hσ ω _ _ ht]
 
 /-- **Composition for `g_1(t) = g_+(t) · g_-(t) z(-t²/2)`**, sign indices `++`: for `Re σ < 0` and
 `max(Re w, Re z) < c`, over the line `ν = c + is`,
@@ -324,9 +320,9 @@ theorem triangularKernel_one_one_equalTranslationModulation_eq_integral_translat
     · refine compositionBC hσ ω 1 ht hzc ?_
       have hre : (z + (c - z.re : ℝ)).re = c := by simp
       exact triangularKernel_one_one_translationElement_ne_zero σ ω ht hw (by rwa [hre])
-    · rw [triangularKernel_eq_zero_of_re_nonpos _ _ _ _ hw (by simpa using ht), sum_eq_zero]
-      exact fun s ↦ .inl (triangularKernel_eq_zero_of_re_nonpos _ _ _ _ hw (by simpa using ht))
-  · rw [kernel_equal_of_nonpos hσ ω w z ht, sum_eq_zero]
+    · rw [triangularKernel_equalTranslationModulation_of_re_nonpos σ ω hw ht.le, sum_eq_zero]
+      exact fun s ↦ .inl (triangularKernel_of_re_nonpos σ ω hw (by simpa using ht))
+  · rw [triangularKernel_equalTranslationModulation_of_nonpos ω hσ ht, sum_eq_zero]
     exact fun s ↦ .inr (kernel_modulation_of_nonpos hσ ω _ _ ht)
 
 /-- **Composition for `g_1(t) = g_+(t) · g_-(t) z(-t²/2)`**, sign indices `-+`: for `Re σ < 0` and
@@ -352,12 +348,9 @@ theorem triangularKernel_neg_one_one_equalTranslationModulation_eq_integral
       have h₄ : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
       exact div_ne_zero (mul_ne_zero (mul_ne_zero h₁ h₂) (by simp [h₄, cpow_eq_zero_iff]))
         (mul_ne_zero Complex.two_pi_I_ne_zero h₃)
-    · rw [triangularKernel_eq_zero_of_re_nonpos _ _ _ _ hw (by simpa using ht), sum_eq_zero]
-      exact fun s ↦ .inl (triangularKernel_eq_zero_of_re_nonpos _ _ _ _ hw (by simpa using ht))
-  · have h (z : ℂ) {g : TriangularGroup} (hg : 0 ≤ -g.a) :
-        triangularKernel σ ω (-1) 1 w z g = 0 := by
-      simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := g) (by simpa using hg)
-    rw [h z (by simpa using ht), sum_eq_zero]
-    exact fun s ↦ .inl (h _ (by simpa using ht))
+    · rw [triangularKernel_equalTranslationModulation_of_re_nonpos σ ω hw ht.le, sum_eq_zero]
+      exact fun s ↦ .inl (triangularKernel_of_re_nonpos σ ω hw (by simpa using ht))
+  · rw [triangularKernel_equalTranslationModulation_of_nonpos ω hσ ht, sum_eq_zero]
+    exact fun s ↦ .inr (kernel_modulation_of_nonpos hσ ω _ _ ht)
 
 end TauCeti
