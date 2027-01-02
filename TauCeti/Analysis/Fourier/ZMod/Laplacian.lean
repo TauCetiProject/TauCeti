@@ -26,7 +26,7 @@ diagonalizes the squared differences of neighbours:
   `∑ⱼ |e^{i pⱼ} - 1|²` (`TauCeti.torusSymbol_eq_sum_norm_sq`), and it vanishes only at `k = 0`
   (`TauCeti.torusSymbol_eq_zero_iff`).
 * `TauCeti.torusSymbol_two_mul_modulus`: for the modulus `2 L` the dual point is `(π / L) k`.
-* `TauCeti.torusSymbol_natCast`: the value `4 d` at the dual point `(π, …, π)`.
+* `TauCeti.torusSymbol_natCast_self`: the value `4 d` at the dual point `(π, …, π)`.
 * `TauCeti.sum_sum_sq_sub_eq_sum_torusSymbol_mul`: the diagonal form of the squared differences.
 -/
 
@@ -100,7 +100,7 @@ theorem torusSymbol_pos {k : Fin d → ZMod N} (hk : k ≠ 0) : 0 < torusSymbol 
   (torusSymbol_nonneg k).lt_of_ne' (torusSymbol_eq_zero_iff.not.mpr hk)
 
 /-- At the dual point `(π, …, π)` the symbol of the lattice Laplacian is `4 d`. -/
-theorem torusSymbol_natCast (d L : ℕ) [NeZero L] :
+theorem torusSymbol_natCast_self (d L : ℕ) [NeZero L] :
     torusSymbol (fun _ : Fin d ↦ ((L : ℕ) : ZMod (2 * L))) = 4 * d := by
   have h : ‖(-1 : ℂ) - 1‖ = 2 := by
     have h2 : (-1 : ℂ) - 1 = -2 := by norm_num

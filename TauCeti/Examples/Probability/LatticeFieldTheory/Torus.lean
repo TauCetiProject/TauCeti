@@ -17,7 +17,8 @@ import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 # Ising spins on the smallest one-dimensional tori
 
 These examples fix the normalizations of the periodic coupling and of the structure factor. The
-symbol of the lattice Laplacian at the dual point `(π, …, π)` is `TauCeti.torusSymbol_natCast`.
+symbol of the lattice Laplacian at the dual point `(π, …, π)` is given by
+`TauCeti.torusSymbol_natCast_self`.
 
 * The torus with `d = 1` and `L = 1` has two sites, joined by two bonds of strength `J`. So
   `⟨σ₀ σ₁⟩ = tanh (2 J)`, and the structure factor is `1 + tanh (2 J)` at `p = 0` and
