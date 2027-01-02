@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.Iwasawa
 public import TauCeti.GroupTheory.BruhatTits.Valuation.StabilizerSupFiltration
-import TauCeti.LinearAlgebra.RootSystem.Weyl.PositiveSystem
 
 /-!
 # Special points are in good position with respect to parabolic subgroups

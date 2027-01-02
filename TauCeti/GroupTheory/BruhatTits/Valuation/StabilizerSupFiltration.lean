@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.BruhatTits.Valuation.Reflection
-import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The product decomposition of the group `P̂_x` of a special point
