@@ -128,8 +128,8 @@ theorem integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex
       ‖u w - (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection (u w)‖ ^
         2) μ := by
   have hu' : Continuous u :=
-    Lp.continuous_of_ae_eq_of_continuous_uncurry ENNReal.ofNat_ne_top (Φ := fun w z ↦ Ξ (w, z))
-      hΞ (hΞc.image continuous_snd) (fun w z hz ↦
+    Lp.continuous_of_ae_eq_of_continuous_uncurry (Φ := fun w z ↦ Ξ (w, z)) hΞ
+      (hΞc.image continuous_snd) (fun w z hz ↦
         image_eq_zero_of_notMem_tsupport fun h ↦ hz ⟨(w, z), h, rfl⟩) hu
   have huc : HasCompactSupport u :=
     Lp.hasCompactSupport_of_ae_eq_of_hasCompactSupport_uncurry (Φ := fun w z ↦ Ξ (w, z)) hΞc hu
@@ -233,7 +233,7 @@ theorem contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex_apply
     ContDiff ℝ 1 fun w ↦
       (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection (u w) :=
   ((Vortex.contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex.of_le (by simp)).comp
-    hσ).clm_apply (Lp.contDiff_of_ae_eq_of_contDiff ENNReal.ofNat_ne_top hΞ hΞc hu)
+    hσ).clm_apply (Lp.contDiff_of_ae_eq_of_contDiff hΞ hΞc hu)
 
 /-- **The slow component has compact support.** The projections `Π_{σ w} (u w)` of the `L²` classes
 `u w` of the normal slices `Ξ (w, ·)` of a compactly supported family vanish for `w` off the
