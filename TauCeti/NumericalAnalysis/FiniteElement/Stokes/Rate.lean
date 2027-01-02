@@ -48,9 +48,13 @@ local notation "G(" v ")" =>
 
 namespace TopologicalSpace.Opens.IsUniformStokesStable
 
-/-- A stable finite-dimensional family containing Dirichlet degree-`k` velocities
-and mean-zero degree-`m` pressures admits a continuous linear Stokes projection on
-each mesh. The error constant for order `s+1` is common to the family. -/
+/-- Consider a shape-regular family of meshes of `Ω` with connected stars. Suppose the
+finite-dimensional Stokes pairs are uniformly stable and contain the degree-`k` Dirichlet
+velocities and mean-zero degree-`m` pressures, with `0 < m`, `s + 1 ≤ k` and `s ≤ m`.
+Each mesh admits a unique continuous linear Stokes projection. For zero-trace `H^{s+2}`
+velocities and mean-zero `H^{s+1}` pressures, the sum of the L² errors in the velocity
+gradient and pressure is at most `C h^{s+1}` times the sum of the top-order seminorms,
+where `h` is the mesh size and `C` is independent of the mesh. -/
 theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
     {S : ℕ → Submodule ℝ V} {Q : ℕ → Submodule ℝ H}
     [∀ n, FiniteDimensional ℝ ((S n).stokesSpace (Q n))]
@@ -99,9 +103,11 @@ namespace TauCeti.SimplicialMesh
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- **First-order MINI error bound.** For H² velocities and H¹ mean-zero pressures
-the sum of the H¹ velocity seminorm error and L² pressure error is bounded by a
-uniform constant times the mesh size and the sum of the highest-order seminorms. -/
+/-- **First-order MINI error bound.** On a shape-regular family of meshes of a common
+connected Lipschitz domain, each mesh admits a unique continuous linear Stokes projection
+onto the MINI space. For zero-trace H² velocities and mean-zero H¹ pressures, the sum of
+the L² errors in the velocity gradient and pressure is at most `C h` times the sum of the
+top-order seminorms, where `h` is the mesh size and `C` is independent of the mesh. -/
 theorem existsUnique_mini_stokesProjection_with_error_le
     (hΩ : (Ω : Set E).IsLipschitzDomain X) (hc : IsPreconnected (Ω : Set E))
     (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ) :
@@ -122,9 +128,12 @@ theorem existsUnique_mini_stokesProjection_with_error_le
       hT hσ hstar (m := 1) (k := 1) (s := 0) zero_lt_one le_rfl (Nat.zero_le _)
       (fun n ↦ (T n).lagrangeSubmoduleW1p0_le_miniSubmoduleW1p0) (fun _ _ hq _ ↦ hq)
 
-/-- **Second-order Taylor–Hood error bound.** With spanning internal edges on every
-cell, the gradient and pressure errors for H³ velocities and H² mean-zero pressures
-are uniformly of order two. -/
+/-- **Second-order Taylor–Hood error bound.** Consider a shape-regular family of meshes
+of a common connected Lipschitz domain. If the internal edge directions span the ambient
+space on every cell, each mesh admits a unique continuous linear Stokes projection onto
+the Taylor–Hood space. For zero-trace H³ velocities and mean-zero H² pressures, the sum
+of the L² errors in the velocity gradient and pressure is at most `C h²` times the sum of
+the top-order seminorms, where `h` is the mesh size and `C` is independent of the mesh. -/
 theorem existsUnique_taylorHood_stokesProjection_with_error_le
     (hΩ : (Ω : Set E).IsLipschitzDomain X) (hc : IsPreconnected (Ω : Set E))
     (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ)
