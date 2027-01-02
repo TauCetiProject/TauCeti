@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.LinearRecurrence.NatShift
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -58,6 +59,9 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
 * `PowerSeries.coeff_eq_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq`: if moreover the coefficients
   of `P` vanish from `X ^ (m + 2)` on, then the coefficients of `Z` from index `m` on are the
   solution of `uₙ₊₂ = a uₙ₊₁ - b uₙ` with the same values at `m` and `m + 1`.
+* `PowerSeries.mk_geom_sum₂_mul_one_sub_C_mul_X_add_C_mul_X_sq`: the generating function of the
+  complete homogeneous symmetric polynomials `h_m(x, y) = ∑_{i ≤ m} xⁱ y^{m-i}` is
+  `(1 - (x + y) X + x y X²)⁻¹`.
 
 ## References
 
@@ -308,6 +312,29 @@ theorem coeff_eq_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq {u : ℕ → R} {m : �
         add_zero, hu _ (by omega)]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
   exact (key k).1
+
+/-- The generating function of the complete homogeneous symmetric polynomials
+`h_m(x, y) = ∑_{i ≤ m} xⁱ y^{m-i}` in two variables is `((1 - x X)(1 - y X))⁻¹`:
+`(∑ h_m(x, y) Xᵐ) (1 - (x + y) X + x y X²) = 1`. -/
+theorem mk_geom_sum₂_mul_one_sub_C_mul_X_add_C_mul_X_sq (x y : R) :
+    mk (fun m ↦ ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i)) *
+      (1 - C (x + y) * X + C (x * y) * X ^ 2) = 1 := by
+  set Z := mk fun m ↦ ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i)
+  have hZ : Z * (1 - C (x + y) * X + C (x * y) * X ^ 2) =
+      Z - C (x + y) * (Z * X) + C (x * y) * (Z * X ^ 2) := by ring
+  ext n
+  rw [hZ, map_add, map_sub, coeff_C_mul, coeff_C_mul, coeff_mul_X_pow', coeff_one]
+  rcases n with _ | _ | n
+  · simp [Z]
+  · simp [Z, sum_range_succ]
+    ring
+  · have h2 : 2 ≤ n + 2 := by omega
+    rw [coeff_succ_mul_X]
+    simp only [Z, coeff_mk, h2, ↓reduceIte, Nat.add_sub_cancel,
+      show n + 1 + 1 = n + 2 by omega]
+    rw [show n + 2 + 1 = n + 3 by omega, sub_add_eq_add_sub, TauCeti.geom_sum₂_add_two_add_mul,
+      sub_self]
+    simp
 
 end CommRing
 

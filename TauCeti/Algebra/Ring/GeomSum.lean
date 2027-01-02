@@ -34,6 +34,12 @@ and, for `c` coprime to `n`, `[n]_x ∣ [n]_{x ^ c}` and `[n k]_{x ^ c} ≡ k [n
 ## Main results
 
 * `TauCeti.mul_geom_sum₂_add_pow`: `x * S + y ^ m = S * y + x ^ m` in any semiring.
+* `TauCeti.geom_sum₂_succ_eq_mul_add_pow`: `∑_{i ≤ m} x ^ i * y ^ (m - i) = x * S + y ^ m` in any
+  semiring.
+* `TauCeti.geom_sum₂_add_two`: the complete homogeneous symmetric polynomials
+  `h_m = ∑_{i ≤ m} x ^ i * y ^ (m - i)` in two variables satisfy
+  `h_{m + 2} = (x + y) h_{m + 1} - x y h_m` in any commutative ring;
+  `TauCeti.geom_sum₂_add_two_add_mul` is the form without subtraction, in a commutative semiring.
 * `TauCeti.sum_range_pow_mul_sub_mul_pow`: `∑_{i < n} x ^ i (x - y) y ^ (n - 1 - i) = x ^ n - y ^ n`
   in any ring.
 * `TauCeti.pow_eq_one_of_geom_sum_eq_zero`: in any semiring, `∑_{i < n} x ^ i = 0` implies
@@ -109,17 +115,23 @@ namespace TauCeti
 
 /-! ### Two-variable geometric sums -/
 
+/-- Splitting off the last term of a two-variable geometric sum, in a noncommutative semiring:
+`∑_{i ≤ m} x ^ i * y ^ (m - i) = x * ∑_{i < m} x ^ i * y ^ (m - 1 - i) + y ^ m`. Mathlib's
+`geom_sum₂_succ_eq` splits off the first term instead, in a commutative ring. -/
+theorem geom_sum₂_succ_eq_mul_add_pow {S : Type*} [Semiring S] (x y : S) (m : ℕ) :
+    ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) =
+      x * (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) + y ^ m := by
+  rw [sum_range_succ', mul_sum, pow_zero, one_mul, Nat.sub_zero]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [show m - (i + 1) = m - 1 - i by omega, pow_succ', mul_assoc]
+
 /-- Telescoping a two-variable geometric sum in a noncommutative semiring:
 `x * S + y ^ m = S * y + x ^ m` for `S = ∑_{i < m} x ^ i * y ^ (m - 1 - i)`. -/
 theorem mul_geom_sum₂_add_pow {S : Type*} [Semiring S] (x y : S) (m : ℕ) :
     x * (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) + y ^ m =
       (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) * y + x ^ m := by
-  have h₁ : ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) =
-      x * (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) + y ^ m := by
-    rw [sum_range_succ', mul_sum, pow_zero, one_mul, Nat.sub_zero]
-    congr 1
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [show m - (i + 1) = m - 1 - i by omega, pow_succ', mul_assoc]
+  have h₁ := geom_sum₂_succ_eq_mul_add_pow x y m
   have h₂ : ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) =
       (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) * y + x ^ m := by
     rw [sum_range_succ, sum_mul]
@@ -143,6 +155,33 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
     simp only [mul_sub, sub_mul, mul_assoc]
   rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
   simp
+
+/-- **The recurrence of the complete homogeneous symmetric polynomials in two variables**, in a
+commutative semiring: `h_m = ∑_{i ≤ m} x ^ i * y ^ (m - i)` satisfies
+`h_{m + 2} + x y h_m = (x + y) h_{m + 1}`. -/
+theorem geom_sum₂_add_two_add_mul {R : Type*} [CommSemiring R] (x y : R) (m : ℕ) :
+    ∑ i ∈ range (m + 3), x ^ i * y ^ (m + 2 - i) +
+        x * y * ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) =
+      (x + y) * ∑ i ∈ range (m + 2), x ^ i * y ^ (m + 1 - i) := by
+  have h₁ : ∑ i ∈ range (m + 3), x ^ i * y ^ (m + 2 - i) =
+      x * (∑ i ∈ range (m + 2), x ^ i * y ^ (m + 1 - i)) + y ^ (m + 2) :=
+    geom_sum₂_succ_eq_mul_add_pow x y (m + 2)
+  have h₂ : y * ∑ i ∈ range (m + 2), x ^ i * y ^ (m + 1 - i) =
+      x * y * ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) + y ^ (m + 2) := by
+    rw [geom_sum₂_succ_eq_mul_add_pow x y (m + 1)]
+    simp only [Nat.add_sub_cancel]
+    ring
+  rw [h₁, add_mul, h₂]
+  ring
+
+/-- **The recurrence of the complete homogeneous symmetric polynomials in two variables**, in a
+commutative ring: `h_m = ∑_{i ≤ m} x ^ i * y ^ (m - i)` satisfies
+`h_{m + 2} = (x + y) h_{m + 1} - x y h_m`. -/
+theorem geom_sum₂_add_two {R : Type*} [CommRing R] (x y : R) (m : ℕ) :
+    ∑ i ∈ range (m + 3), x ^ i * y ^ (m + 2 - i) =
+      (x + y) * ∑ i ∈ range (m + 2), x ^ i * y ^ (m + 1 - i) -
+        x * y * ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) := by
+  rw [← geom_sum₂_add_two_add_mul, add_sub_cancel_right]
 
 /-! ### Geometric sums of a root of unity -/
 

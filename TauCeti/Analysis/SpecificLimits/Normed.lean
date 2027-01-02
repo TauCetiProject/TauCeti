@@ -57,6 +57,9 @@ norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed divi
 series with coefficients `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)`
 (`TauCeti.hasSum_mul_pow_of_eq_add_two`), and a sequence `b, a, a r, a r², …` sums to
 `b + a / (1 - r)` (`TauCeti.hasSum_of_succ_eq_geometric`).
+The generating function `∑ h_m(x, y) zᵐ` of the complete homogeneous symmetric polynomials
+`h_m(x, y) = ∑_{i ≤ m} xⁱ y^{m-i}` in two variables is `((1 - x z)(1 - y z))⁻¹`
+(`TauCeti.hasSum_geom_sum₂_mul_pow`), by the Cauchy product of two geometric series.
 Finite products of geometric series converge unconditionally over all exponent vectors,
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
@@ -552,6 +555,29 @@ theorem tsum_neg_choose_two_mul_pow_succ (r : K) (hr : ‖r‖ < 1) :
       rw [Nat.add_assoc, pow_succ]
       ring
     _ = _ := by rw [tsum_choose_mul_geometric_of_norm_lt_one 2 hr]; ring
+
+/-- The generating function of the complete homogeneous symmetric polynomials
+`h_m(x, y) = ∑_{i ≤ m} xⁱ y^{m-i}` in two variables: `∑ h_m(x, y) zᵐ = ((1 - x z)(1 - y z))⁻¹` for
+`‖x z‖ < 1` and `‖y z‖ < 1`, over any normed field. -/
+theorem hasSum_geom_sum₂_mul_pow {K : Type*} [NormedField K] {x y z : K} (hx : ‖x * z‖ < 1)
+    (hy : ‖y * z‖ < 1) :
+    HasSum (fun m ↦ (∑ i ∈ Finset.range (m + 1), x ^ i * y ^ (m - i)) * z ^ m)
+      ((1 - x * z)⁻¹ * (1 - y * z)⁻¹) := by
+  have hf : Summable fun n ↦ ‖(x * z) ^ n‖ := by
+    simpa [norm_pow] using summable_geometric_of_lt_one (norm_nonneg _) hx
+  have hg : Summable fun n ↦ ‖(y * z) ^ n‖ := by
+    simpa [norm_pow] using summable_geometric_of_lt_one (norm_nonneg _) hy
+  have h := hasSum_sum_range_mul_of_summable_norm' hf
+    (hasSum_geometric_of_norm_lt_one hx).summable hg (hasSum_geometric_of_norm_lt_one hy).summable
+  rw [(hasSum_geometric_of_norm_lt_one hx).tsum_eq,
+    (hasSum_geometric_of_norm_lt_one hy).tsum_eq] at h
+  convert h using 2 with m
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hz : z ^ m = z ^ i * z ^ (m - i) := by
+    rw [← pow_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))]
+  rw [hz, mul_pow, mul_pow]
+  ring
 
 /-- The product of finitely many geometric series, indexed by all exponent vectors.
 The index type may be empty. -/
