@@ -10,10 +10,10 @@ public import Mathlib.Topology.Instances.AddCircle.Defs
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.Diffeomorph.Support
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.SeparatedMap
 
 /-!
 # The `π₁`-sensitive Hofer–Zehnder capacity
@@ -59,10 +59,23 @@ finite-dimensional, the capacity is conformal, `c°_HZ(U; W, cσ) = c · c°_HZ(
 symplectomorphisms, `c°_HZ(ψ(U); ψ(W), σ₂) = c°_HZ(U; W, ψ^*σ₂)`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.contractibleHZCapacity_image`). The conformality rests on
 `X^{cσ}_{cF} = X^σ_F` (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_smul_smul`),
-so that `cF` is admissible for `cσ` exactly when `F` is admissible for `σ`. The invariance rests
-on the naturality of Hamiltonian vector fields: a symplectomorphism `ψ` sends the periodic orbits
-of `X_{F ∘ ψ}` to those of `X_F`, and their contracting homotopies in `W` to contracting
-homotopies in `ψ(W)`.
+so that `cF` is admissible for `cσ` exactly when `F` is admissible for `σ`.
+
+The invariance is the case of diffeomorphisms of a more general pullback. Let `ψ : M → M₂` be a
+smooth local diffeomorphism pulling a nondegenerate form `σ₂` back to `σ`, which is surjective and
+under which preimages of compact sets lie in compact sets (`Tendsto ψ (cocompact M) (cocompact M₂)`,
+as for a finite covering). Then a Hamiltonian `G` admissible for `U` in `W` pulls back to `G ∘ ψ`,
+admissible for `ψ⁻¹(U)` in `ψ⁻¹(W)` with the same maximum
+(`TauCeti.SmoothTwoForm.IsContractibleHZAdmissible.comp`), so that
+`c°_HZ(U; W, σ₂) ≤ c°_HZ(ψ⁻¹(U); ψ⁻¹(W), σ)`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.le_contractibleHZCapacity_preimage`). The support, sign,
+vanishing and maximum conditions pass to `G ∘ ψ` because `ψ` is continuous, surjective and
+cocompact, and because a local diffeomorphism sends boundary points of `M` exactly to boundary
+points of `M₂`. For the periodic orbits, the naturality of Hamiltonian vector fields shows that
+`ψ` carries a fast periodic orbit `γ` of `G ∘ ψ`, contractible in `ψ⁻¹(W)`, to a fast periodic
+orbit `ψ ∘ γ` of `G`, contractible in `W`. The latter is constant, so `γ` runs in one fibre of
+`ψ`; the fibres of a local homeomorphism are discrete, so `γ` is constant as well. Pulling back
+along `ψ` and along `ψ⁻¹` gives the invariance under symplectomorphisms.
 
 Finiteness of `c°_HZ(U; W)` is the hypothesis under which the Hofer–Zehnder–Struwe monotonicity
 argument produces closed characteristics, contractible in `W`, on almost every level of a family
@@ -83,6 +96,11 @@ cotangent bundles provide.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isContractibleHZAdmissible_smul_smul_iff`: `cF` is
   admissible for `cσ` exactly when `F` is admissible for `σ`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleHZCapacity_smul`: conformality.
+* `TauCeti.SmoothTwoForm.IsContractibleHZAdmissible.comp`: admissible Hamiltonians pull back
+  along surjective cocompact local symplectomorphisms (`TauCeti.IsHZNormalized.comp` for the
+  normalisation).
+* `TauCeti.SmoothTwoForm.IsNondegenerate.le_contractibleHZCapacity_preimage`: capacities do not
+  decrease under pullback along such maps.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleHZCapacity_image`: invariance under
   symplectomorphisms.
 
@@ -101,7 +119,7 @@ public section
 
 noncomputable section
 
-open Set
+open Filter Set
 open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti
@@ -162,23 +180,35 @@ section Transport
 variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂]
 
+/-- **Normalised Hamiltonians pull back along surjective cocompact local diffeomorphisms.** If
+`ψ : M → M₂` is a smooth local diffeomorphism which is surjective and under which preimages of
+compact sets lie in compact sets, and `G` is normalised for `U`, then `G ∘ ψ` is normalised for
+`ψ⁻¹(U)`. -/
+theorem IsHZNormalized.comp {ψ : M → M₂} {U : Set M₂} {G : M₂ → ℝ}
+    (hψ : IsLocalDiffeomorph I I₂ ∞ ψ) (hcpt : Tendsto ψ (cocompact M) (cocompact M₂))
+    (hsurj : Function.Surjective ψ) (hG : IsHZNormalized I₂ U G) :
+    IsHZNormalized I (ψ ⁻¹' U) (G ∘ ψ) where
+  contMDiff := hG.contMDiff.comp hψ.contMDiff
+  isCompact_tsupport := HasCompactSupport.comp_cocompactMap hG.isCompact_tsupport
+    ⟨⟨ψ, hψ.contMDiff.continuous⟩, hcpt⟩
+  tsupport_subset_interior := (tsupport_comp_subset_preimage G hψ.contMDiff.continuous).trans <|
+    (preimage_mono hG.tsupport_subset_interior).trans
+      (preimage_interior_subset_interior_preimage hψ.contMDiff.continuous)
+  tsupport_subset_interior_manifold :=
+    (tsupport_comp_subset_preimage G hψ.contMDiff.continuous).trans fun x hx ↦
+      ((hψ x).isInteriorPoint_iff (by simp)).2 (hG.tsupport_subset_interior_manifold hx)
+  nonneg x := hG.nonneg (ψ x)
+  exists_isOpen_eqOn_zero := by
+    obtain ⟨O, hO, hOne, hOU, hzero⟩ := hG.exists_isOpen_eqOn_zero
+    exact ⟨ψ ⁻¹' O, hO.preimage hψ.contMDiff.continuous, hOne.preimage hsurj, preimage_mono hOU,
+      fun x hx ↦ hzero hx⟩
+
 /-- A diffeomorphism `ψ` carries a Hamiltonian `F` normalised for `W` to the Hamiltonian
 `F ∘ ψ⁻¹` normalised for `ψ(W)`. -/
 theorem IsHZNormalized.comp_symm (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hF : IsHZNormalized I W F) :
-    IsHZNormalized I₂ (ψ '' W) (F ∘ ψ.symm) where
-  contMDiff := hF.contMDiff.comp ψ.symm.contMDiff
-  isCompact_tsupport :=
-    ψ.toHomeomorph.tsupport_comp_symm F ▸ hF.isCompact_tsupport.image ψ.continuous
-  tsupport_subset_interior :=
-    ψ.toHomeomorph.tsupport_comp_symm_subset_interior_image hF.tsupport_subset_interior
-  tsupport_subset_interior_manifold :=
-    ψ.tsupport_comp_symm_subset_interior_manifold (by simp) hF.tsupport_subset_interior_manifold
-  nonneg := fun y ↦ hF.nonneg _
-  exists_isOpen_eqOn_zero := by
-    obtain ⟨U, hU, hUne, hUW, hzero⟩ := hF.exists_isOpen_eqOn_zero
-    refine ⟨ψ '' U, ψ.toHomeomorph.isOpenMap U hU, hUne.image ψ, image_mono hUW, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    simpa using hzero hx
+    IsHZNormalized I₂ (ψ '' W) (F ∘ ψ.symm) := by
+  rw [ψ.image_eq_preimage_symm]
+  exact hF.comp ψ.symm.isLocalDiffeomorph ψ.symm.toHomeomorph.map_cocompact.le ψ.symm.surjective
 
 end Transport
 
@@ -296,37 +326,63 @@ variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E�
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E₂] {σ₂ : SmoothTwoForm I₂ M₂}
 
-/-- A symplectomorphism `ψ` carries a Hamiltonian `F` admissible for `U` in `W` to the
-Hamiltonian `F ∘ ψ⁻¹` admissible for `ψ(U)` in `ψ(W)`. -/
-theorem IsContractibleHZAdmissible.comp_symm (hσ₂ : σ₂.IsNondegenerate)
-    (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ)
-    (hF : σ.IsContractibleHZAdmissible W U F) :
-    σ₂.IsContractibleHZAdmissible (ψ '' W) (ψ '' U) (F ∘ ψ.symm) := by
-  have hσ : σ.IsNondegenerate := hψ ▸ hσ₂.isNondegenerate_mpullback_of_isLocalDiffeomorph
-    ψ.isLocalDiffeomorph
+omit [FiniteDimensional ℝ E₂] in
+/-- **Admissible Hamiltonians pull back along surjective cocompact local symplectomorphisms.** Let
+`ψ : M → M₂` be a smooth local diffeomorphism pulling a nondegenerate form `σ₂` back to `σ`, which
+is surjective and under which preimages of compact sets lie in compact sets. If `G` is
+`HZ°`-admissible for `U₂` in `W₂`, then `G ∘ ψ` is `HZ°`-admissible for `ψ⁻¹(U₂)` in
+`ψ⁻¹(W₂)`. -/
+theorem IsContractibleHZAdmissible.comp {ψ : M → M₂} {W₂ U₂ : Set M₂} {G : M₂ → ℝ}
+    (hσ₂ : σ₂.IsNondegenerate) (hψ : IsLocalDiffeomorph I I₂ ∞ ψ)
+    (hψσ : SmoothForm.mpullback ψ hψ.contMDiff σ₂ = σ)
+    (hcpt : Tendsto ψ (cocompact M) (cocompact M₂)) (hsurj : Function.Surjective ψ)
+    (hG : σ₂.IsContractibleHZAdmissible W₂ U₂ G) :
+    σ.IsContractibleHZAdmissible (ψ ⁻¹' W₂) (ψ ⁻¹' U₂) (G ∘ ψ) := by
   refine
-    { toIsHZNormalized := hF.toIsHZNormalized.comp_symm ψ
+    { toIsHZNormalized := hG.toIsHZNormalized.comp hψ hcpt hsurj
       exists_isOpen_isMaxOn := ?_
       eq_of_isMIntegralCurve := ?_ }
-  · obtain ⟨U, hU, hUne, hmax⟩ := hF.exists_isOpen_isMaxOn
-    refine ⟨ψ '' U, ψ.toHomeomorph.isOpenMap U hU, hUne.image ψ, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    refine isMaxOn_iff.2 fun y hy ↦ ?_
-    simpa using isMaxOn_iff.1 (hmax x hx) (ψ.symm y) hy
+  · obtain ⟨O, hO, hOne, hmax⟩ := hG.exists_isOpen_isMaxOn
+    exact ⟨ψ ⁻¹' O, hO.preimage hψ.contMDiff.continuous, hOne.preimage hsurj,
+      fun x hx ↦ isMaxOn_iff.2 fun y _ ↦ isMaxOn_iff.1 (hmax _ hx) (ψ y) (mem_univ _)⟩
   · rintro T γ hT hT1 hγ hper ⟨g, hg, hgγ⟩ t
-    -- The curve `ψ⁻¹ ∘ γ` is a periodic orbit of `F` contractible in `W`, so it is constant.
-    have hγ' : IsMIntegralCurve (ψ.symm ∘ γ) (σ.hamiltonianVectorField F) :=
-      hσ₂.isMIntegralCurve_comp_hamiltonianVectorField hσ ψ.symm.contMDiff
-        (SmoothForm.mpullback_symm_eq_of_mpullback_eq hψ)
-        (fun _ ↦ (ψ.symm.isInvertible_mfderiv (by simp)).surjective)
-        (fun _ ↦ (hF.contMDiff _).mdifferentiableAt (by simp)) hγ
-    have hmem (y : ψ '' W) : ψ.symm y ∈ W := by
-      obtain ⟨x, hx, hxy⟩ := y.property
-      rwa [← hxy, ψ.symm_apply_apply]
-    have h := hF.eq_of_isMIntegralCurve T (ψ.symm ∘ γ) hT hT1 hγ' (hper.comp _)
-      ⟨(⟨fun y ↦ ⟨ψ.symm y, hmem y⟩, by fun_prop⟩ : C(ψ '' W, W)).comp g, hg.comp_right _,
-        fun s ↦ by simp [hgγ]⟩ t
-    exact ψ.symm.injective h
+    -- `M₂` is nonempty, and its model space is finite-dimensional, being isomorphic to `E`.
+    obtain ⟨-, -, ⟨y, -⟩, -⟩ := hG.exists_isOpen_eqOn_zero
+    obtain ⟨x, -⟩ := hsurj y
+    obtain ⟨d, -⟩ := hψ.isInvertible_mfderiv (by simp) x
+    have : FiniteDimensional ℝ E₂ := d.toLinearEquiv.finiteDimensional
+    have hσ : σ.IsNondegenerate := hψσ ▸ hσ₂.isNondegenerate_mpullback_of_isLocalDiffeomorph hψ
+    -- The projected curve `ψ ∘ γ` is a fast periodic orbit of `G`, contractible in `W₂`.
+    have hγ₂ : IsMIntegralCurve (ψ ∘ γ) (σ₂.hamiltonianVectorField G) :=
+      hσ.isMIntegralCurve_comp_hamiltonianVectorField hσ₂ hψ.contMDiff hψσ
+        (fun _ ↦ (hψ.isInvertible_mfderiv (by simp) _).surjective)
+        (fun _ ↦ (hG.contMDiff _).mdifferentiableAt (by simp)) hγ
+    let r : C(ψ ⁻¹' W₂, W₂) :=
+      ⟨fun z ↦ ⟨ψ z, z.property⟩, (hψ.contMDiff.continuous.comp continuous_subtypeVal).subtype_mk _⟩
+    have hconst := hG.eq_of_isMIntegralCurve T (ψ ∘ γ) hT hT1 hγ₂ (hper.comp ψ)
+      ⟨r.comp g, hg.comp_right _, fun s ↦ by simp [r, hgγ]⟩
+    -- So `γ` runs in the fibre of `ψ` through `γ 0`, which is discrete.
+    have := (hψ.isLocalHomeomorph.isLocallyInjective.isDiscrete_preimage_singleton
+      (ψ (γ 0))).to_subtype
+    let γ' : ℝ → ψ ⁻¹' {ψ (γ 0)} := fun s ↦ ⟨γ s, hconst s⟩
+    exact congrArg Subtype.val
+      ((hγ.continuous.subtype_mk _ : Continuous γ').isConst_of_preconnectedSpace t 0)
+
+omit [FiniteDimensional ℝ E₂] in
+/-- **Capacities do not decrease under pullback along surjective cocompact local
+symplectomorphisms.** Let `ψ : M → M₂` be a smooth local diffeomorphism pulling a nondegenerate
+form `σ₂` back to `σ`, which is surjective and under which preimages of compact sets lie in
+compact sets, as for a finite covering. Then `c°_HZ(U; W, σ₂) ≤ c°_HZ(ψ⁻¹(U); ψ⁻¹(W), σ)` for all
+`U, W ⊆ M₂`. -/
+theorem IsNondegenerate.le_contractibleHZCapacity_preimage {ψ : M → M₂}
+    (hσ₂ : σ₂.IsNondegenerate) (hψ : IsLocalDiffeomorph I I₂ ∞ ψ)
+    (hψσ : SmoothForm.mpullback ψ hψ.contMDiff σ₂ = σ)
+    (hcpt : Tendsto ψ (cocompact M) (cocompact M₂)) (hsurj : Function.Surjective ψ)
+    (W U : Set M₂) :
+    σ₂.contractibleHZCapacity W U ≤ σ.contractibleHZCapacity (ψ ⁻¹' W) (ψ ⁻¹' U) :=
+  contractibleHZCapacity_le_iff.2 fun G hG ↦ by
+    simpa only [Function.comp_apply, hsurj.iSup_comp] using
+      (hG.comp hσ₂ hψ hψσ hcpt hsurj).ofReal_iSup_le_contractibleHZCapacity
 
 /-- **Symplectic invariance of the capacity.** If a diffeomorphism `ψ : M → M₂` pulls a
 nondegenerate form `σ₂` back to `σ`, then `c°_HZ(ψ(U); ψ(W), σ₂) = c°_HZ(U; W, σ)` for all
@@ -336,12 +392,15 @@ theorem IsNondegenerate.contractibleHZCapacity_image (hσ₂ : σ₂.IsNondegene
     σ₂.contractibleHZCapacity (ψ '' W) (ψ '' U) = σ.contractibleHZCapacity W U := by
   have hσ : σ.IsNondegenerate := hψ ▸ hσ₂.isNondegenerate_mpullback_of_isLocalDiffeomorph
     ψ.isLocalDiffeomorph
-  refine iSup₂_ofReal_iSup_eq_of_comp ψ.surjective ψ.symm.surjective
-    (fun _ hF ↦ hF.comp_symm hσ₂ ψ hψ) fun G hG ↦ ?_
-  have h := hG.comp_symm hσ ψ.symm (SmoothForm.mpullback_symm_eq_of_mpullback_eq hψ)
-  -- `Diffeomorph.symm` is involutive by definition.
-  have hψ' : ψ.symm.symm = ψ := rfl
-  rwa [hψ', ψ.symm_image_image, ψ.symm_image_image] at h
+  -- Pull back along `ψ` for one inequality and along `ψ⁻¹` for the other.
+  refine le_antisymm ?_ ?_
+  · convert hσ₂.le_contractibleHZCapacity_preimage ψ.isLocalDiffeomorph hψ
+      ψ.toHomeomorph.map_cocompact.le ψ.surjective (ψ '' W) (ψ '' U) using 2 <;>
+    exact (ψ.injective.preimage_image _).symm
+  · rw [ψ.image_eq_preimage_symm, ψ.image_eq_preimage_symm]
+    exact hσ.le_contractibleHZCapacity_preimage ψ.symm.isLocalDiffeomorph
+      (SmoothForm.mpullback_symm_eq_of_mpullback_eq hψ) ψ.symm.toHomeomorph.map_cocompact.le
+      ψ.symm.surjective W U
 
 end Invariance
 

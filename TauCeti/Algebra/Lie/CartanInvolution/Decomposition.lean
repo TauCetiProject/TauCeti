@@ -74,6 +74,8 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
   onto `𝔭` along `𝔨` is `x ↦ (x - θ x) / 2`, and it is the projection of Mathlib for `L = 𝔭 ⊕ 𝔨`.
 * `LieEquiv.bilinForm_cartanPProjection`: `B(π x, y) = B(x, y)` for `y ∈ 𝔭`, where `π` is the
   projection onto `𝔭` along `𝔨`.
+* `LieEquiv.orthogonal_fixedSubalgebra_eq_cartanP`: `𝔭` is the orthogonal complement of `𝔨` for
+  every `θ`-invariant bilinear form that is nondegenerate on `𝔨`.
 * `LieEquiv.isSymm_twistedForm`, `LieEquiv.isAdjointPair_twistedForm_ad`,
   `LieEquiv.posDef_twistedForm`: symmetry, the adjoint of `ad x` and positive definiteness of the
   twisted form of `B`.
@@ -327,6 +329,25 @@ theorem bilinForm_cartanPProjection (h2 : IsUnit (2 : R)) (hθ : Function.Involu
   rw [cartanPProjection_eq_projection]
   exact B.flip.apply_projection_of_le_orthogonalBilin _ (fun _ hk _ hp ↦
     bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2.isSMulRegular R) hBθ hk hp) hy x
+
+variable (θ) in
+/-- **`𝔭` is the orthogonal complement of `𝔨`** for an involution `θ` and a `θ`-invariant bilinear
+form `B` whose restriction to `𝔨` has zero right kernel, for instance one that is negative definite
+on `𝔨`, when `2` is a unit. -/
+theorem orthogonal_fixedSubalgebra_eq_cartanP (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+    {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y)
+    (hB : ∀ x ∈ θ.toLieHom.fixedSubalgebra,
+      (∀ y ∈ θ.toLieHom.fixedSubalgebra, B y x = 0) → x = 0) :
+    B.orthogonal θ.toLieHom.fixedSubalgebra.toSubmodule = θ.cartanP := by
+  have hkp {k p : L} (hk : k ∈ θ.toLieHom.fixedSubalgebra) (hp : p ∈ θ.cartanP) : B k p = 0 :=
+    bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2.isSMulRegular R) hBθ hk hp
+  refine le_antisymm (fun x hx ↦ ?_) fun p hp ↦ B.mem_orthogonal_iff.2 fun k hk ↦ hkp hk hp
+  obtain ⟨k, p, hk, hp, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1
+    (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).codisjoint x
+  have hk0 : k = 0 := hB k hk fun y hy ↦ by
+    have h : B y (k + p) = 0 := B.mem_orthogonal_iff.1 hx y hy
+    rwa [map_add, hkp hy hp, add_zero] at h
+  rwa [hk0, zero_add]
 
 /-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring in which multiplication by
 `2` is injective. -/

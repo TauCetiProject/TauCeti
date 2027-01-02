@@ -12,8 +12,10 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.LocalField.Haar.Character
@@ -44,6 +46,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.conjModulus_unitriangularSubgroup`: `mod_N(p) = |det(Ad(p) | 𝔫)|`.
 * `TauCeti.conjModulus_unitriangularSubgroup_id`: for the upper triangular subgroup,
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
+* `TauCeti.conjModulus_upperUnitriangularGroup`: the same for
+  `TauCeti.upperUnitriangularGroup`.
 * `TauCeti.normalizedAbsoluteValue_borelModulusChar`: for `n × n` matrices this is
   `∏ᵢ |p_i| ^ (n - 1 - 2 i)`.
 * `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`;
@@ -55,7 +59,10 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.sq_blockModulusChar_of_sq_eq`: the character for a square root of `q` is a square root
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
-  `TauCeti.borelModulusChar` of the diagonal entries.
+  `TauCeti.borelModulusChar` of the diagonal entries, and `Units.blockModulusChar_id_diagGL` is
+  its value at the diagonal matrices `ϖ ^ a`.
+* `Units.blockModulusChar_const`: for a constant ranking the character is trivial.
+* `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on `P ∩ GL_m(𝒪)`.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
 ## References
@@ -110,6 +117,25 @@ theorem conjModulus_unitriangularSubgroup_id (p : upperTriangularGroup m F) :
       normalizedAbsoluteValue F
         (borelModulusChar (MonoidHom.id Fˣ) (UpperTriangularGroup.diag p) : Fˣ) := by
   rw [conjModulus_unitriangularSubgroup, blockRadicalAdDet_id]
+
+/-- Conjugation by an upper triangular matrix with diagonal entries `pᵢ` scales the Haar measures of
+the group of upper unitriangular matrices by `|∏_{i < j} pᵢ / pⱼ|`. This is
+`TauCeti.conjModulus_unitriangularSubgroup_id` for the group `TauCeti.upperUnitriangularGroup`. -/
+theorem conjModulus_upperUnitriangularGroup (p : upperTriangularGroup m F) :
+    (upperUnitriangularGroup m F).conjModulus
+        (Subgroup.inclusion (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup m F) p) =
+      normalizedAbsoluteValue F
+        (borelModulusChar (MonoidHom.id Fˣ) (UpperTriangularGroup.diag p) : Fˣ) := by
+  -- Replace the group by the equal group `unitriangularSubgroup id F`.
+  have key (H : Subgroup (GL m F)) [LocallyCompactSpace H]
+      (hH : H = unitriangularSubgroup (id : m → m) F)
+      (h : upperTriangularGroup m F ≤ Subgroup.normalizer (H : Set (GL m F))) :
+      H.conjModulus (Subgroup.inclusion h p) = normalizedAbsoluteValue F
+        (borelModulusChar (MonoidHom.id Fˣ) (UpperTriangularGroup.diag p) : Fˣ) := by
+    subst hH
+    rw [← conjModulus_unitriangularSubgroup_id]
+    exact congrArg _ (Subtype.ext (by simp only [Subgroup.coe_inclusion]))
+  exact key _ (upperUnitriangularGroup_eq_unitriangularSubgroup_id m F) _
 
 /-- For the upper triangular subgroup of `GL₂(F)`, the conjugation modulus is `|a| / |d|` at a
 matrix with diagonal entries `a` and `d`. In particular it is `q⁻¹` at `diag(ϖ, 1)` for a
@@ -208,11 +234,51 @@ theorem blockModulusChar_apply (u : Aˣ) (p : blockTriangularGroup F b) :
   Subgroup.modulusChar_apply_of_conjModulus_eq _ _ _ u
     (conjModulus_unitriangularSubgroup_eq_zpow p)
 
-/-- The modulus character is trivial on the unipotent radical. -/
-theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup (u : Aˣ)
-    {p : blockTriangularGroup F b} (hp : (p : GL m F) ∈ unitriangularSubgroup b F) :
+/-- The modulus character is trivial on the unipotent radical, and more generally at every element
+of the parabolic subgroup that is block upper unitriangular for some ranking `b'`. -/
+theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup {β : Type*} [LinearOrder β]
+    {b' : m → β} (u : Aˣ) {p : blockTriangularGroup F b}
+    (hp : (p : GL m F) ∈ unitriangularSubgroup b' F) :
     blockModulusChar F b u p = 1 := by
   simp [blockModulusChar_apply, blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup p hp]
+
+/-- For a constant ranking the parabolic subgroup is the whole group, and its modulus character is
+trivial. -/
+@[simp]
+theorem blockModulusChar_const (c : α) (u : Aˣ) : blockModulusChar F (fun _ : m ↦ c) u = 1 := by
+  ext1 p
+  simp [blockModulusChar_apply]
+
+/-- The modulus character of a standard parabolic subgroup `P`, and its square roots, are trivial on
+`P ∩ GL_m(𝒪)`: the integral matrices in `P` with integral inverse. -/
+theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularGroup F b}
+    (hp : (p : GL m F) ∈ (GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)).range) :
+    blockModulusChar F b u p = 1 := by
+  obtain ⟨p, hP⟩ := p
+  obtain ⟨k, rfl⟩ := hp
+  have hk := (comap_generalLinearGroupMap_blockTriangularGroup_of_injective b
+    (FaithfulSMul.algebraMap_injective 𝒪[F] F)).le hP
+  have hv : normalizedValuation F (blockRadicalAdDet F b ⟨_, hP⟩) = 1 := by
+    rw [← (algebraMap 𝒪[F] F).map_blockRadicalAdDet (p := ⟨k, hk⟩) rfl,
+      normalizedValuation_eq_one_iff]
+    exact (Valuation.integer.integers (valuation F)).one_of_isUnit (Units.isUnit _)
+  rw [blockModulusChar_apply, hv, toAdd_one, neg_zero, zpow_zero]
+
+/-- The modulus character of the upper triangular subgroup of `GL_m(F)` for the unit `s` has the
+value `s ^ (-∑_{i < j} (a_i - a_j))` at `ϖ ^ a`, for a uniformizer `ϖ`. -/
+theorem blockModulusChar_id_diagGL {m : Type*} [Fintype m] [LinearOrder m] (s : Aˣ) {ϖ : Fˣ}
+    (hϖ : normalizedValuation F ϖ = .ofAdd 1) (a : m → ℤ) :
+    blockModulusChar F (id : m → m) s (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+        ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩) =
+      s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) := by
+  have h : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+      ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩ =
+        Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
+          (UpperTriangularGroup.diagonalHom fun i ↦ ϖ ^ a i) :=
+    Subtype.ext (UpperTriangularGroup.coe_diagonalHom _).symm
+  rw [h, blockModulusChar_apply, blockRadicalAdDet_id, UpperTriangularGroup.diag_diagonalHom,
+    borelModulusChar_apply, map_prod, toAdd_prod]
+  simp [normalizedValuation_zpow_of_eq_ofAdd_one hϖ, sub_eq_add_neg]
 
 /-- **The modulus character of a standard parabolic subgroup is smooth**: its kernel is open. -/
 theorem isSmoothCharacter_blockModulusChar (u : Aˣ) :
