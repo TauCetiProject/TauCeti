@@ -22,6 +22,7 @@ parameters:
 * `Polynomial.derivative_laguerre`: `(Lₙ₊₁^{(α)})' = -Lₙ^{(α+1)}` (DLMF 18.9.23), the identity
   that moves the parameter;
 * `Polynomial.laguerre_add_one_sub`: `Lₙ₊₁^{(α)} = Lₙ₊₁^{(α+1)} - Lₙ^{(α+1)}` (DLMF 18.9.13);
+* `Polynomial.sum_range_succ_laguerre`: `∑_{k ≤ n} Lₖ^{(α)} = Lₙ^{(α+1)}` (DLMF 18.18.37);
 * `Polynomial.X_mul_laguerre_add_one`:
   `X Lₙ^{(α+1)} = (n + α + 1) Lₙ^{(α)} - (n + 1) Lₙ₊₁^{(α)}` (DLMF 18.9.14);
 * `Polynomial.laguerre_succ_succ`, the three-term recurrence (DLMF 18.9.1 with Table 18.9.1)
@@ -46,7 +47,7 @@ subtraction (for instance `(L₀^{(α)})' = 0`, while `-L₀^{(α+1)} = -1`).
 ## References
 
 * DLMF, *NIST Digital Library of Mathematical Functions*, <https://dlmf.nist.gov>, Chapter 18:
-  18.9.1 with Table 18.9.1, 18.9.13, 18.9.14 and 18.9.23.
+  18.9.1 with Table 18.9.1, 18.9.13, 18.9.14, 18.9.23 and 18.18.37.
 -/
 
 public section
@@ -97,6 +98,13 @@ theorem laguerre_add_one_sub (α : R) (n : ℕ) :
     ring
   · simp
   · simp [coeff_laguerre_of_lt _ hk, coeff_laguerre_of_lt _ (by omega : n < k)]
+
+/-- The sum formula in the degree: `∑_{k ≤ n} Lₖ^{(α)} = Lₙ^{(α+1)}` (DLMF 18.18.37). -/
+theorem sum_range_succ_laguerre (α : R) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), laguerre α k = laguerre (α + 1) n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih, laguerre_add_one_sub, add_sub_cancel]
 
 /-- Multiplication by `X` lowers the parameter:
 `X Lₙ^{(α+1)} = (n + α + 1) Lₙ^{(α)} - (n + 1) Lₙ₊₁^{(α)}` (DLMF 18.9.14). -/
