@@ -8,11 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.ActionTwist
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Twist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Twist
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RootGroups
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Twist
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -30,7 +32,8 @@ from the top row. If `ε` is trivial, then `U` is isomorphic to `GL_{n+1}`.
   with `ε σ = -1`. This is the unitary group of the sesquilinear form with Gram matrix `Q`.
 * The absolute root datum of `U` is that of `GL_{n+1}`, and `σ` acts on it through the opposition
   automorphism `(x_0, …, x_n) ↦ (-x_n, …, -x_0)` if `ε σ = -1`.
-* `U` has a Borel subgroup over `k`.
+* `U` is a pinned twist of `GL_{n+1}`. It has a Borel subgroup over `k`, which corresponds to the
+  upper triangular matrices.
 
 The construction chooses a form with the given cocycle. Any two choices are isomorphic over `k`,
 compatibly with the isomorphisms over the algebraic closure
@@ -41,7 +44,10 @@ compatibly with the isomorphisms over the algebraic closure
 * `TauCeti.GeneralLinear.quasiSplitUnitary`: the group, given by its coordinate Hopf algebra.
 * `TauCeti.GeneralLinear.quasiSplitUnitaryIso`: the isomorphism with `GL_{n+1}` over the algebraic
   closure.
-* `TauCeti.GeneralLinear.quasiSplitUnitaryAbsoluteRootData`: the absolute root datum.
+* `TauCeti.GeneralLinear.quasiSplitUnitaryTorus`: the maximal torus which comes from the diagonal
+  torus.
+* `TauCeti.GeneralLinear.quasiSplitUnitaryAbsoluteRootData`: the absolute root datum for this torus
+  and a splitting field of it.
 * `TauCeti.GeneralLinear.quasiSplitUnitaryPointsMulEquiv` and
   `TauCeti.GeneralLinear.quasiSplitUnitaryRationalPointsHom`: the isomorphism of the points over the
   algebraic closure with matrices, and its restriction to `U(k)`.
@@ -51,10 +57,14 @@ compatibly with the isomorphisms over the algebraic closure
 * `TauCeti.GeneralLinear.exists_mapIso_eq_trans_symm_quasiSplitUnitaryIso`: uniqueness of the group.
 * `TauCeti.GeneralLinear.exists_mapIso_eq_quasiSplitUnitaryIso_one`: for trivial `ε` the group is
   `GL_{n+1}`.
+* `TauCeti.GeneralLinear.isMaximalTorus_quasiSplitUnitaryTorus` and
+  `TauCeti.GeneralLinear.reductive_quasiSplitUnitary`: the torus is maximal and the group is
+  reductive.
 * `TauCeti.GeneralLinear.galoisAction_quasiSplitUnitaryAbsoluteRootData`: the Galois action on the
   based root datum, and
   `TauCeti.GeneralLinear.galoisAction_quasiSplitUnitaryAbsoluteRootData_smul_apply`, its formula on
   weights.
+* `TauCeti.GeneralLinear.isPinnedTwist_quasiSplitUnitaryIso`: the group is a pinned twist.
 * `TauCeti.GeneralLinear.exists_isBorel_quasiSplitUnitary`: the group is quasi-split.
 * `TauCeti.GeneralLinear.mem_range_quasiSplitUnitaryRationalPointsHom_iff_mul_transpose_eq`: the
   equations of `U(k)`.
@@ -70,6 +80,7 @@ public section
 noncomputable section
 
 open CategoryTheory RootPairing TauCeti.CommHopfAlgCat
+open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
@@ -85,7 +96,7 @@ private theorem exists_formCocycle_eq_typeAGraphAction :
       ∀ σ, e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ) =
         baseChangeAction (AlgebraicClosure k)
           ((typeAGraphAction k n).comp (ε : Field.absoluteGaloisGroup k →* ℤˣ)) σ :=
-  FiniteTypeCommHopfAlgCat.exists_formCocycle_eq_baseChangeAction
+  FiniteTypeCommHopfAlgCat.exists_formCocycle_toAlgEquiv_eq_baseChangeAction
     (H := .of k (coordinateHopfAlgebra k (n + 1))) _ <|
       MonoidHom.isOpen_ker_comp_left ((isOpen_discrete ({1} : Set ℤˣ)).preimage ε.continuous) _
 
@@ -152,8 +163,59 @@ theorem formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus
     (quasiSplitUnitaryIso k n ε) _ _ (formCocycle_quasiSplitUnitaryIso k n ε)
     (fun σ ↦ splitMaximalTorus_coordinateMap_comp_typeAGraphAction k n (ε σ)) σ
 
+/-- **The maximal torus of the quasi-split unitary group** which comes from the diagonal torus of
+`GL_{n+1}`, given by its Hopf ideal. -/
+def quasiSplitUnitaryTorus : HopfIdeal k (quasiSplitUnitary k n ε).obj :=
+  (splitMaximalTorus k (n + 1)).definingIdeal.twist (quasiSplitUnitaryIso k n ε)
+    (formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus k n ε)
+
+/-- Over the algebraic closure, the torus of the quasi-split unitary group corresponds to the
+diagonal torus of `GL_{n+1}`. -/
+@[simp]
+theorem baseChangeHopfIdeal_quasiSplitUnitaryTorus :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) (quasiSplitUnitaryTorus k n ε) =
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+        (splitMaximalTorus k (n + 1)).definingIdeal).comapOfSurjective
+          (quasiSplitUnitaryIso k n ε).hom.hom
+            (ConcreteCategory.bijective_of_isIso (quasiSplitUnitaryIso k n ε).hom).2 :=
+  HopfIdeal.baseChangeHopfIdeal_twist ..
+
+variable {k n ε} in
+/-- A function vanishes on the torus of the quasi-split unitary group exactly when the corresponding
+function on `GL_{n+1}` over the algebraic closure vanishes on the diagonal torus. -/
+@[simp]
+theorem mem_quasiSplitUnitaryTorus_iff {x : (quasiSplitUnitary k n ε).obj} :
+    x ∈ quasiSplitUnitaryTorus k n ε ↔
+      (quasiSplitUnitaryIso k n ε).hom.hom (1 ⊗ₜ x) ∈
+        CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+          (splitMaximalTorus k (n + 1)).definingIdeal :=
+  HopfIdeal.mem_twist_iff ..
+
+/-- The torus of the quasi-split unitary group which comes from the diagonal torus of `GL_{n+1}` is
+a maximal torus. -/
+theorem isMaximalTorus_quasiSplitUnitaryTorus :
+    HopfIdeal.IsMaximalTorus k (quasiSplitUnitary k n ε).obj (quasiSplitUnitaryTorus k n ε) :=
+  ((splitMaximalTorus k (n + 1)).isMaximalTorus_baseChangeHopfIdeal_of_eq_comapOfSurjective
+    (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) _
+      (baseChangeHopfIdeal_quasiSplitUnitaryTorus k n ε)).of_baseChange_of_isAlgebraic
+
+/-- The torus of the quasi-split unitary group splits over a finite Galois extension. -/
+theorem exists_finiteGalois_split_quasiSplitUnitaryTorus :
+    ∃ E : FiniteGaloisIntermediateField k (AlgebraicClosure k),
+      splitTorusCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.baseChange (K := E)
+        (FiniteTypeCommHopfAlgCat.quotient (quasiSplitUnitary k n ε)
+          (quasiSplitUnitaryTorus k n ε))) :=
+  (isMaximalTorus_quasiSplitUnitaryTorus k n ε).torus.exists_finiteGalois_split
+
+section AbsoluteRootData
+
+variable (E : FiniteGaloisIntermediateField k (AlgebraicClosure k))
+  (hE : splitTorusCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.baseChange (K := E)
+    (FiniteTypeCommHopfAlgCat.quotient (quasiSplitUnitary k n ε) (quasiSplitUnitaryTorus k n ε))))
+
 /-- **The absolute root datum of the quasi-split unitary group**, for the torus which comes from the
-diagonal torus of `GL_{n+1}`, with the standard base. -/
+diagonal torus of `GL_{n+1}`, with the standard base and a splitting field `E` of this torus, which
+exists by `TauCeti.GeneralLinear.exists_finiteGalois_split_quasiSplitUnitaryTorus`. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
 -- computing them can only be stated if the body is exposed.
 @[expose]
@@ -167,32 +229,31 @@ def quasiSplitUnitaryAbsoluteRootData :
       rw [splitMaximalTorus_coordinateMap]
       exact range_ofAdd_diagonalRootDatum_root_eq_nontrivialAdjointWeights)
     (by exact fun p _ ↦ (rootGroups k (n + 1)).exists_mem_weylGroup_reflection p)
-    (quasiSplitUnitaryIso k n ε)
-    (HopfIdeal.baseChangeHopfIdeal_twist _ _
-      (formCocycle_hom_mem_baseChangeHopfIdeal_splitMaximalTorus k n ε))
+    (quasiSplitUnitaryIso k n ε) (baseChangeHopfIdeal_quasiSplitUnitaryTorus k n ε) E hE
 
-/-- Over the algebraic closure, the torus of the absolute root datum corresponds to the diagonal
-torus of `GL_{n+1}`. -/
-theorem baseChangeHopfIdeal_torus_quasiSplitUnitaryAbsoluteRootData :
-    CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
-        (quasiSplitUnitaryAbsoluteRootData k n ε).torus =
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
-        (splitMaximalTorus k (n + 1)).definingIdeal).comapOfSurjective
-          (quasiSplitUnitaryIso k n ε).hom.hom
-            (ConcreteCategory.bijective_of_isIso (quasiSplitUnitaryIso k n ε).hom).2 := by
-  rw [quasiSplitUnitaryAbsoluteRootData, AbsoluteRootData.torus_ofTwist]
-  exact HopfIdeal.baseChangeHopfIdeal_twist ..
+/-- The torus of the absolute root datum is the one which comes from the diagonal torus of
+`GL_{n+1}`. -/
+@[simp]
+theorem torus_quasiSplitUnitaryAbsoluteRootData :
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).torus = quasiSplitUnitaryTorus k n ε :=
+  AbsoluteRootData.torus_ofTwist ..
+
+/-- The splitting field of the absolute root datum is the given one. -/
+@[simp]
+theorem splittingField_quasiSplitUnitaryAbsoluteRootData :
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).splittingField = E :=
+  AbsoluteRootData.splittingField_ofTwist ..
 
 /-- The root datum of the quasi-split unitary group is the diagonal root datum of `GL_{n+1}`. -/
 @[simp]
 theorem rootDatum_quasiSplitUnitaryAbsoluteRootData :
-    (quasiSplitUnitaryAbsoluteRootData k n ε).rootDatum = diagonalRootDatum (n + 1) :=
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).rootDatum = diagonalRootDatum (n + 1) :=
   AbsoluteRootData.rootDatum_ofTwist ..
 
 /-- The base of the absolute root datum is the standard one. -/
 @[simp]
 theorem base_quasiSplitUnitaryAbsoluteRootData :
-    (quasiSplitUnitaryAbsoluteRootData k n ε).base = diagonalRootBase n :=
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).base = diagonalRootBase n :=
   AbsoluteRootData.base_ofTwist ..
 
 variable {k n ε} in
@@ -208,15 +269,15 @@ theorem baseChangeMap_mkQuotient_eq_val_characterEquiv_quasiSplitUnitaryAbsolute
         ((splitMaximalTorus k (n + 1)).characterEquiv
           (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) x).toMul.val) :
     (baseChangeMap (CommHopfAlgCat.mkQuotient (quasiSplitUnitary k n ε).obj
-        (quasiSplitUnitaryAbsoluteRootData k n ε).torus)).hom f =
-      ((quasiSplitUnitaryAbsoluteRootData k n ε).characterEquiv x).toMul.val :=
+        (quasiSplitUnitaryAbsoluteRootData k n ε E hE).torus)).hom f =
+      ((quasiSplitUnitaryAbsoluteRootData k n ε E hE).characterEquiv x).toMul.val :=
   AbsoluteRootData.baseChangeMap_mkQuotient_eq_val_characterEquiv_ofTwist (hf := hf) ..
 
 /-- **The canonical comparison with the absolute root datum of `GL_{n+1}`**, through the isomorphism
 over the algebraic closure, is the identity of the diagonal root datum. -/
 @[simp]
 theorem comparison_quasiSplitUnitaryAbsoluteRootData :
-    (absoluteRootData k n).comparison (quasiSplitUnitaryAbsoluteRootData k n ε)
+    (absoluteRootData k n).comparison (quasiSplitUnitaryAbsoluteRootData k n ε E hE)
       (quasiSplitUnitaryIso k n ε) = RootPairing.Equiv.id (diagonalRootDatum (n + 1)) :=
   AbsoluteRootData.comparison_ofTwist ..
 
@@ -224,7 +285,7 @@ theorem comparison_quasiSplitUnitaryAbsoluteRootData :
 automorphism. -/
 @[simp]
 theorem torusGaloisAction_quasiSplitUnitaryAbsoluteRootData :
-    (quasiSplitUnitaryAbsoluteRootData k n ε).torusGaloisAction =
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).torusGaloisAction =
       (diagonalRootBase.{u} n).basedAut.subtype.comp
         ((diagonalRootBase.{u} n).oppositionAction.comp (ε : Field.absoluteGaloisGroup k →* ℤˣ)) :=
   AbsoluteRootData.torusGaloisAction_ofTwist (he := formCocycle_quasiSplitUnitaryIso k n ε)
@@ -234,7 +295,7 @@ theorem torusGaloisAction_quasiSplitUnitaryAbsoluteRootData :
 through `ε` and the opposition automorphism. -/
 @[simp]
 theorem galoisAction_quasiSplitUnitaryAbsoluteRootData :
-    (quasiSplitUnitaryAbsoluteRootData k n ε).galoisAction =
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).galoisAction =
       (diagonalRootBase.{u} n).basedAut.subtype.comp
         ((diagonalRootBase.{u} n).oppositionAction.comp (ε : Field.absoluteGaloisGroup k →* ℤˣ)) :=
   AbsoluteRootData.galoisAction_ofTwist (he := formCocycle_quasiSplitUnitaryIso k n ε)
@@ -246,12 +307,12 @@ variable {k n ε} in
 acts by `(x_0, …, x_n) ↦ (-x_n, …, -x_0)`. -/
 theorem galoisAction_quasiSplitUnitaryAbsoluteRootData_smul_apply {σ : Field.absoluteGaloisGroup k}
     (hσ : ε σ = -1) (x : ULift.{u} (Fin (n + 1)) →₀ ℤ) (a : ULift.{u} (Fin (n + 1))) :
-    ((quasiSplitUnitaryAbsoluteRootData k n ε).galoisAction σ • x) a = -x ⟨a.down.rev⟩ := by
+    ((quasiSplitUnitaryAbsoluteRootData k n ε E hE).galoisAction σ • x) a = -x ⟨a.down.rev⟩ := by
   have h : (diagonalRootBase.{u} n).basedAut.subtype
       ((diagonalRootBase.{u} n).oppositionAction (ε σ)) =
         oppositionAut (diagonalRootDatum (n + 1)) (diagonalRootBase n) := by
     rw [hσ, Base.oppositionAction_neg_one, Subgroup.subtype_apply]
-  rw [(DFunLike.congr_fun (galoisAction_quasiSplitUnitaryAbsoluteRootData k n ε) σ).trans h]
+  rw [(DFunLike.congr_fun (galoisAction_quasiSplitUnitaryAbsoluteRootData k n ε E hE) σ).trans h]
   -- The action on `x` is that of the automorphisms of the root datum of the unitary group, which is
   -- the diagonal root datum by definition.
   exact oppositionAut_smul_apply x a
@@ -260,20 +321,44 @@ theorem galoisAction_quasiSplitUnitaryAbsoluteRootData_smul_apply {σ : Field.ab
 based automorphisms, is the action through `ε` and the opposition automorphism. -/
 @[simp]
 theorem basedGaloisAction_quasiSplitUnitaryAbsoluteRootData :
-    (quasiSplitUnitaryAbsoluteRootData k n ε).basedGaloisAction =
+    (quasiSplitUnitaryAbsoluteRootData k n ε E hE).basedGaloisAction =
       (diagonalRootBase.{u} n).oppositionAction.comp (ε : Field.absoluteGaloisGroup k →* ℤˣ) :=
+  -- By definition the root datum and the base of the unitary group are the diagonal ones
+  -- (`rootDatum_quasiSplitUnitaryAbsoluteRootData`, `base_quasiSplitUnitaryAbsoluteRootData`), so
+  -- the two sides take values in the same group. The type of the base depends on the root datum, so
+  -- these equations cannot be rewritten.
   MonoidHom.ext fun σ ↦ Subtype.ext <|
     (AbsoluteRootData.coe_basedGaloisAction_apply _ σ).trans <|
-      DFunLike.congr_fun (galoisAction_quasiSplitUnitaryAbsoluteRootData k n ε) σ
+      DFunLike.congr_fun (galoisAction_quasiSplitUnitaryAbsoluteRootData k n ε E hE) σ
 
-/-- **The quasi-split unitary group has a Borel subgroup over `k`.** -/
-theorem exists_isBorel_quasiSplitUnitary :
-    ∃ B : HopfIdeal k (quasiSplitUnitary k n ε).obj, B.IsBorel k (quasiSplitUnitary k n ε).obj :=
-  let L := unitaryPinnedAction k n (ε : Field.absoluteGaloisGroup k →* ℤˣ)
-  (L.isPinnedTwist (e := quasiSplitUnitaryIso k n ε) fun σ ↦
+end AbsoluteRootData
+
+/-- The quasi-split unitary group is reductive. -/
+theorem reductive_quasiSplitUnitary :
+    reductiveCommHopfAlgProperty k (quasiSplitUnitary k n ε) :=
+  let ⟨E, hE⟩ := exists_finiteGalois_split_quasiSplitUnitaryTorus k n ε
+  (quasiSplitUnitaryAbsoluteRootData k n ε E hE).reductive
+
+/-- **The quasi-split unitary group is a pinned twist of `GL_{n+1}`** with its standard pinning: the
+graph automorphism preserves the pinning. -/
+theorem isPinnedTwist_quasiSplitUnitaryIso :
+    (standardPinning k n).IsPinnedTwist (quasiSplitUnitaryIso k n ε) :=
+  (unitaryPinnedAction k n (ε : Field.absoluteGaloisGroup k →* ℤˣ)).isPinnedTwist fun σ ↦
     ⟨Field.absoluteGaloisGroup.toAlgEquiv.symm σ, by
       rw [unitaryPinnedAction_coordinate, ← formCocycle_quasiSplitUnitaryIso,
-        MulEquiv.apply_symm_apply]⟩).exists_isBorel.imp fun _ ↦ And.left
+        MulEquiv.apply_symm_apply]⟩
+
+/-- **The quasi-split unitary group has a Borel subgroup over `k`** which corresponds to the upper
+triangular subgroup of `GL_{n+1}` over the algebraic closure. -/
+theorem exists_isBorel_quasiSplitUnitary :
+    ∃ B : HopfIdeal k (quasiSplitUnitary k n ε).obj, B.IsBorel k (quasiSplitUnitary k n ε).obj ∧
+      CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) B =
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+          (UpperTriangular.definingHopfIdeal k (n + 1))).comapOfSurjective
+            (quasiSplitUnitaryIso k n ε).hom.hom
+              (ConcreteCategory.bijective_of_isIso (quasiSplitUnitaryIso k n ε).hom).2 := by
+  simpa only [Pinning.baseChange_borel, standardPinning_borel] using
+    (isPinnedTwist_quasiSplitUnitaryIso k n ε).exists_isBorel
 
 /-- The points of the quasi-split unitary group over the algebraic closure are the invertible
 matrices of size `n + 1`. -/
@@ -309,8 +394,8 @@ private theorem pointsMulEquiv_pointsAction_equiv_symm_smul (σ : Field.absolute
           (Field.absoluteGaloisGroup.toAlgEquiv σ : AlgebraicClosure k →+* AlgebraicClosure k)
           (pointsMulEquiv (n + 1) ((GaloisPoints.equiv k (coordinateHopfAlgebra k (n + 1))
             (AlgebraicClosure k)).symm y))) := by
-  rw [pointsMulEquiv_pointsAction_typeAGraphAction_comp, GaloisPoints.equiv_symm_smul]
-  exact congrArg _ (pointsMulEquiv_mapValue (n + 1) _ _)
+  rw [pointsMulEquiv_pointsAction_typeAGraphAction_comp, GaloisPoints.equiv_symm_smul,
+    pointsMulEquiv_mapValue, AlgEquiv.toAlgHom_toRingHom, MonoidHom.coe_ofClass]
 
 /-- **The Galois action on the points of the quasi-split unitary group**: `σ` acts on a matrix
 through its coefficients, followed by the graph automorphism if `ε σ = -1`. -/

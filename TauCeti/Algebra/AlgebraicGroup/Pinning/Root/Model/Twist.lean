@@ -9,13 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Twist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Twist
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
 
 /-!
 # The based root datum of a twist by pinned automorphisms
 
-Let `G` be a split reductive group over a perfect field `k` with a pinning, and let `(P, b)` be its
-based root datum. Let `φ` be an action of the absolute Galois group of `k` on `(P, b)`, lifted to an
+Let `G` be a split reductive group over a field `k` with a pinning, and let `(P, b)` be its based
+root datum. Let `φ` be an action of the absolute Galois group of `k` on `(P, b)`, lifted to an
 action on `G` by pinned automorphisms over `k`
 (`TauCeti.SplitMaximalTorus.RootModel.PinnedAction`), and let `G₁` be the form of `G` whose cocycle
 is this action. Then `G₁` is a pinned twist of `G` (`TauCeti.Pinning.IsPinnedTwist`), so it is
@@ -71,7 +70,6 @@ variable {φ : Field.absoluteGaloisGroup k →* b.basedAut} (L : M.PinnedAction 
   {H₁ : FiniteTypeCommHopfAlgCat.{u, u} k}
   {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H₁.obj ≅
     CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H}
-  [PerfectField k]
   (he : ∀ σ, e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ) =
       CommHopfAlgCat.baseChangeAction (AlgebraicClosure k) L.coordinate σ)
 
@@ -94,30 +92,23 @@ theorem exists_equiv_galoisAction_eq
       (MonoidAlgebra.mapDomainBialgHom k (AddMonoidHom.toMultiplicative
         (φ' σ).weightEquiv.toAddEquiv.toAddMonoidHom)).comp p.torus.coordinateMap.hom := by
     rw [hφ', L.coordinateMap_comp_coordinate]
-  let D₁ : AbsoluteRootData H₁ ι (ULift.{u} (Fin r) →₀ ℤ) _ :=
-    .ofTwist (H := FiniteTypeCommHopfAlgCat.of k H)
-      p.reductive.reductiveCommHopfAlgProperty p.torus (P.mapDual (.refl ι) M.characterEquiv)
-      (b.map E)
+  let D₀ : AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k H) ι (ULift.{u} (Fin r) →₀ ℤ) _ :=
+    .ofSplit p.reductive.reductiveCommHopfAlgProperty p.torus
+      (P.mapDual (.refl ι) M.characterEquiv) (b.map E)
       (by simpa only [RootPairing.mapDual_root_apply, Equiv.refl_symm, Equiv.refl_apply] using
         M.range_root_eq)
-      (by exact fun i _ ↦ M.exists_mem_weylGroup_reflection i) e
-      (HopfIdeal.baseChangeHopfIdeal_twist _ e
-        (p.torus.formCocycle_hom_mem_baseChangeHopfIdeal
-          (H := FiniteTypeCommHopfAlgCat.of k H) e L.coordinate _ he hρ))
-  -- By `rootDatum_ofTwist` and `base_ofTwist`, which hold by definition, the root datum of `D₁` is
-  -- `P.mapDual (.refl ι) M.characterEquiv`, the target of `E`, and its base is `b.map E`. The types
-  -- of `D₁.galoisAction σ` and of the comparison `F` depend on them, so these equations cannot be
-  -- rewritten there. Instead `hgal` and `F` are stated with the computed root datum, and the steps
-  -- below with `exact` use the facts about `D₁` up to this definitional equality.
-  have hgal (σ) : D₁.galoisAction σ = E.autCongr (φ σ) :=
-    DFunLike.congr_fun (AbsoluteRootData.galoisAction_ofTwist (φ := φ') (b := b.map E)
-      _ _ _ _ _ _ _ he hρ fun σ ↦ (Base.autCongr_mem_basedAut_map_iff E).mpr (φ σ).property) σ
-  let F : (P.mapDual (.refl ι) M.characterEquiv).Equiv D.rootDatum := D₁.comparison D (.refl _)
+      (by exact fun i _ ↦ M.exists_mem_weylGroup_reflection i)
+  -- By `rootDatum_ofSplit` and `base_ofSplit`, which hold by definition, the root datum of `D₀` is
+  -- `P.mapDual (.refl ι) M.characterEquiv`, the target of `E`, and its base is `b.map E`. The type
+  -- of the comparison depends on them, so these equations cannot be rewritten there. Instead `F` is
+  -- stated with the computed root datum, and the steps with `exact` use the facts about `D₀` up to
+  -- this definitional equality.
+  let F : (P.mapDual (.refl ι) M.characterEquiv).Equiv D.rootDatum := D₀.comparison D e
   refine ⟨Equiv.comp F E, ?_, fun σ ↦ ?_⟩
-  · exact (Base.map_comp b F E).trans (D₁.map_base_comparison D (.refl _))
+  · exact (Base.map_comp b F E).trans (D₀.map_base_comparison D e)
   · rw [Equiv.autCongr_comp]
-    refine (DFunLike.congr_fun (D₁.autCongr_comparison_comp_galoisAction D
-      (GaloisPoints.isInnerTwist_refl _ _)) σ).symm.trans ?_
-    exact congrArg _ (hgal σ)
+    exact (AbsoluteRootData.autCongr_comparison_ofSplit (H := FiniteTypeCommHopfAlgCat.of k H)
+      (φ := φ') _ p.torus _ _ _ _ e he hρ D
+      ((Base.autCongr_mem_basedAut_map_iff E).mpr (φ σ).property)).symm
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction

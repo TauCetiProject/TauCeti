@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Form
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.AbsoluteRoot
-public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
 
 /-!
 # The characters of the twist of a split maximal torus
@@ -24,6 +24,8 @@ through `φ`.
 
 * `TauCeti.SplitMaximalTorus.formCocycle_hom_mem_baseChangeHopfIdeal`: the cocycle preserves `T`,
   which is the condition for the twist of `T`.
+* `TauCeti.SplitMaximalTorus.isMaximalTorus_baseChangeHopfIdeal_of_eq_comapOfSurjective`: the
+  subgroup `T₁` is a maximal torus over the algebraic closure.
 * `TauCeti.SplitMaximalTorus.smul_characterEquivOfComapEq`: the Galois group acts on the characters
   of `T₁` through `φ`.
 
@@ -67,6 +69,23 @@ theorem formCocycle_hom_mem_baseChangeHopfIdeal (σ : AlgebraicClosure k ≃ₐ[
   exact fun _ ↦ CommHopfAlgCat.formCocycle_hom_mem_baseChangeHopfIdeal (he σ)
     fun _ ↦ T.map_mem_definingIdeal (hρ σ)
 
+/-- A closed subgroup of a form which corresponds to a split maximal torus is a maximal torus over
+the algebraic closure. By `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_isAlgebraic` it is a
+torus over `k`, so it splits over a finite Galois extension
+(`TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`). -/
+theorem isMaximalTorus_baseChangeHopfIdeal_of_eq_comapOfSurjective {T₁ : HopfIdeal k H₁.obj}
+    (hT₁ : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T₁ =
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k)
+        T.definingIdeal).comapOfSurjective e.hom.hom
+          (ConcreteCategory.bijective_of_isIso e.hom).2) :
+    HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H₁).obj
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T₁) := by
+  let ε : FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H₁ ≅
+      FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H := ObjectProperty.isoMk _ e
+  -- The homomorphism underlying `ε` is `e.hom` by definition.
+  exact hT₁ ▸ (T.isMaximalTorus_geometricFiber (AlgebraicClosure k)).comapOfIso ε
+
 include he hρ in
 /-- **The Galois group acts on the characters of the twist of a split maximal torus through `φ`**,
 the action on the characters of `T` of the automorphisms by which `G` is twisted. -/
@@ -81,11 +100,7 @@ theorem smul_characterEquivOfComapEq {T₁ : HopfIdeal k H₁.obj}
   refine GroupLike.val_injective ?_
   -- The character of `x` extends to a function `h` on the split group over `k`.
   obtain ⟨h, hh⟩ := T.surjective (MonoidAlgebra.single (.ofAdd x) 1)
-  have hσh : T.coordinateMap.hom ((ρ σ).asIso.hom.hom h) =
-      MonoidAlgebra.single (.ofAdd (φ σ x)) 1 := by
-    rw [← BialgHom.comp_apply, hρ, BialgHom.comp_apply, hh]
-    -- `SplitTorus.characterGroup` bundles the group `ℤʳ` of characters, so `rw` does not apply.
-    exact MonoidAlgebra.mapDomainBialgHom_single ..
+  have hσh := T.coordinateMap_apply_eq_single_of_comp_eq (hρ σ) hh
   have hval (x h) (hh : T.coordinateMap.hom h = MonoidAlgebra.single (.ofAdd x) 1) :=
     HopfIdeal.baseChangeMap_mkQuotient_eq_val_characterEquivOfComapEq e hT₁
       (χ := (T.characterEquiv x).toMul) (f := e.inv.hom (1 ⊗ₜ h)) <|

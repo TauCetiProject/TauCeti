@@ -36,6 +36,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
   `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
 * `TauCeti.GaloisPoints.scalarConj_hom_eq_iff`: this relation for `ψ` in terms of `ψ⁻¹`.
+* `TauCeti.GaloisPoints.scalarConjIso_eq_trans_conjIso_iff`: this relation as an equation between
+  isomorphisms.
 * `TauCeti.GaloisPoints.scalarConj_trans_mapIso`: this relation for the composite of `ψ` with an
   isomorphism over `k`.
 * `TauCeti.GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl`,
@@ -129,6 +131,14 @@ theorem inv_comp_scalarConj_eq_conjIso_iff {σ : L ≃ₐ[k] L}
     e.inv ≫ ofHom (e.hom.hom.scalarConj σ) = (conjIso g).hom ↔
       e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
   rw [Iso.inv_comp_eq, _root_.CommHopfAlgCat.hom_ext_iff, hom_ofHom]
+
+/-- The relation `σ(ψ) = ψ ∘ Ad(g)` as an equation between isomorphisms in coordinates. -/
+theorem scalarConjIso_eq_trans_conjIso_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
+    scalarConjIso σ e = e ≪≫ conjIso g ↔
+      e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
+  rw [Iso.ext_iff, scalarConjIso_hom, Iso.trans_hom, _root_.CommHopfAlgCat.hom_ext_iff,
+    _root_.CommHopfAlgCat.hom_ofHom]
 
 /-- In a commutative affine group, conjugation is trivial. -/
 theorem conjIso_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L) :

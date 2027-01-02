@@ -59,13 +59,18 @@ variable {k : Type u} [Field k] [PerfectField k] {n : ℕ}
 group, for example the Weil group. Here `w` acts through the sign `ε (φ w)` and the graph
 automorphism. The isomorphism is `(g, w) ↦ (e⁻¹(g), w)` for an isomorphism `e` of the coordinate
 Hopf algebras of the dual group and of `GL_{n+1}`. It is the pinned isomorphism over the canonical
-equivalence of the dual based root data, where `GL_{n+1}` is pinned as its own dual group. -/
+equivalence of the dual based root data, where `GL_{n+1}` is pinned as its own dual group. The
+equivalence is that from the absolute root datum of the unitary group with a splitting field `E₁` of
+its torus. -/
 theorem exists_continuousMulEquiv_unitary_of_isInnerTwist
     {G : FiniteTypeCommHopfAlgCat.{u, u} k}
     {ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k)
         (GeneralLinear.quasiSplitUnitary k n ε).obj}
-    (hψ : IsInnerTwist ψ) {D : AbsoluteRootData G ι X Y}
+    (hψ : IsInnerTwist ψ) (E₁ : FiniteGaloisIntermediateField k (AlgebraicClosure k))
+    (hE₁ : splitTorusCommHopfAlgProperty E₁ (FiniteTypeCommHopfAlgCat.baseChange (K := E₁)
+      (FiniteTypeCommHopfAlgCat.quotient (GeneralLinear.quasiSplitUnitary k n ε)
+        (GeneralLinear.quasiSplitUnitaryTorus k n ε)))) {D : AbsoluteRootData G ι X Y}
     {N : p.torus.RootModel p.borel D.base.flip}
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [IsTopologicalRing K]
@@ -74,11 +79,11 @@ theorem exists_continuousMulEquiv_unitary_of_isInnerTwist
       (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K
         ⋊[(typeAGraphMulAut n K).comp ((ε : Field.absoluteGaloisGroup k →* ℤˣ).comp φ)] W),
       N.IsPinnedIso (GeneralLinear.dualRootModel R n)
-          ((GeneralLinear.quasiSplitUnitaryAbsoluteRootData k n ε).comparison D ψ).flip e ∧
+          ((GeneralLinear.quasiSplitUnitaryAbsoluteRootData k n ε E₁ hE₁).comparison D ψ).flip e ∧
         ∀ x, E x =
           ⟨GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
             x.right⟩ := by
-  let D₀ := GeneralLinear.quasiSplitUnitaryAbsoluteRootData k n ε
+  let D₀ := GeneralLinear.quasiSplitUnitaryAbsoluteRootData k n ε E₁ hE₁
   let η : W →* ℤˣ := (ε : Field.absoluteGaloisGroup k →* ℤˣ).comp φ
   -- The root datum and the base of `D₀` are the diagonal ones by definition. The type `RootModel`
   -- depends on them, so `base_quasiSplitUnitaryAbsoluteRootData` cannot be rewritten in it.
@@ -91,7 +96,7 @@ theorem exists_continuousMulEquiv_unitary_of_isInnerTwist
       ((GeneralLinear.diagonalRootBase.{u} n).oppositionAction.comp
         (ε : Field.absoluteGaloisGroup k →* ℤˣ)) φ).trans <|
       congrArg (fun a ↦ ((GeneralLinear.diagonalRootBase.{u} n).dualGaloisAction a).comp φ)
-        (GeneralLinear.basedGaloisAction_quasiSplitUnitaryAbsoluteRootData k n ε).symm
+        (GeneralLinear.basedGaloisAction_quasiSplitUnitaryAbsoluteRootData k n ε E₁ hE₁).symm
   obtain ⟨L₀, hL₀⟩ :
       ∃ L₀ : N₀.PinnedAction ((D₀.base.dualGaloisAction D₀.basedGaloisAction).comp φ),
       L₀.coordinate = (GeneralLinear.typeAGraphAction R n).comp η :=
