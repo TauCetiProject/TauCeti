@@ -206,7 +206,9 @@ theorem isIso_toBase_restrict {T : BlowupTower X n Y} (hT : IsPointTowerOver X Z
       exact Set.disjoint_left.mp hU hz hpZ
     exact IsIso.comp_isIso' (I.isIso_blowupToBase_restrict_of_disjoint_support hle) ih
 
-/-- The centre of a point tower over `Z` is contained in the closure of `Z`. -/
+/-- The projection `T.toBase` of a point tower over `Z` is an isomorphism outside the closure
+of `Z`: its centre `T.toBase.centre`, the set of base points over which it is not an isomorphism,
+is contained in `closure Z`. -/
 theorem centre_toBase_subset_closure {T : BlowupTower X n Y} (hT : IsPointTowerOver X Z T) :
     T.toBase.centre ⊆ closure Z := by
   have h := T.toBase.disjoint_centre_iff.mpr

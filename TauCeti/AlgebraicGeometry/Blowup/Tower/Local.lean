@@ -38,9 +38,9 @@ namespace TauCeti.AlgebraicGeometry.BlowupTower.IsPointTowerOver
 
 variable {S Y : Scheme.{u}} {n : ℕ}
 
-/-- A morphism that is an isomorphism near `s` receives the tower prescribed over the local ring
-at `s`: the resulting tower is supported on its fibre over `s`, and its composite to the original
-base has the prescribed local base change. -/
+/-- Let `s` be a closed point of `S` and `f : Y ⟶ S` a morphism that is an isomorphism near `s`.
+Every tower of blowups of `Spec 𝒪_{S,s}` in closed points over its closed point is the base change
+to `Spec 𝒪_{S,s}` of the composite with `f` of a point tower on `Y` supported on `f ⁻¹' {s}`. -/
 theorem exists_isPointTowerOver_preimage_singleton_isPullback {s : S}
     (hs : IsClosed ({s} : Set S)) (f : Y ⟶ S) (hfs : s ∈ f.isoLocus)
     {W : Scheme.{u}} {T : BlowupTower (Spec (S.presheaf.stalk s)) n W}
