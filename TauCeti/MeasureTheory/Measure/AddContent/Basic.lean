@@ -27,7 +27,9 @@ unlike measures, they cannot be replaced by countably additive set functions on 
   content with values in an ordered additive monoid is monotone and finitely subadditive. Mathlib
   proves the last facts only for canonically ordered values such as `ℝ≥0∞`, which excludes
   real-valued contents. A content vanishing on the null sets of an outer measure takes the same
-  value at sets that agree almost everywhere (`MeasureTheory.addContent_congr_ae`).
+  value at sets that agree almost everywhere (`MeasureTheory.addContent_congr_ae`). An
+  `ℝ≥0∞`-valued content on a semiring of sets is countably superadditive
+  (`MeasureTheory.tsum_addContent_le_of_subset`).
 * `MeasureTheory.AddContent.toReal` turns a content with finite values on `C` into a real-valued
   one, and `MeasureTheory.AddContent.ofReal` turns a nonnegative real-valued content into an
   `ℝ≥0∞`-valued one. They are inverse on `C`, hence inverse when `C` is the set of all subsets.
@@ -73,6 +75,25 @@ theorem isSetRing_univ : IsSetRing (univ : Set (Set α)) where
   empty_mem := mem_univ _
   union_mem _ _ _ _ := mem_univ _
   sdiff_mem _ _ _ _ := mem_univ _
+
+/-- An `ℝ≥0∞`-valued content on a semiring of sets is countably superadditive: the values of a
+pairwise disjoint family of members contained in a member `s` sum to at most the value of `s`. -/
+theorem tsum_addContent_le_of_subset {ι : Type*} {m : AddContent ℝ≥0∞ C} (hC : IsSetSemiring C)
+    {f : ι → Set α} (hf : ∀ i, f i ∈ C) (hd : Pairwise (Function.onFun Disjoint f)) (hs : s ∈ C)
+    (hfs : ∀ i, f i ⊆ s) : ∑' i, m (f i) ≤ m s := by
+  classical
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun I ↦ ?_
+  -- Two equal members of the family are empty, so the sum is over a finite set of sets.
+  rw [← Finset.sum_image_of_pairwise_eq_zero (f := f) (g := m) (I := I) fun i _ j _ hij h ↦ by
+    have hj : f j = ∅ := by simpa [Function.onFun, h] using hd hij
+    rw [h, hj, addContent_empty]]
+  refine sum_addContent_le_of_subset hC (by simpa [Set.subset_def] using fun i _ ↦ hf i) ?_ hs
+    (by simpa using fun i _ ↦ hfs i)
+  exact fun u hu v hv huv ↦ by
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hu
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hv
+    exact hd (ne_of_apply_ne f huv)
 
 section Ring
 
