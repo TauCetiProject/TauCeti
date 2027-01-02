@@ -114,10 +114,12 @@ private theorem neg_inv_mul_setIntegral_eq {a b : ℕ → ℤ → ℝ} {μ : ℝ
   have hS : ∫ z in Ici 0 ×ˢ univ, φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
         b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋) =
       -∫ z in Ici 0 ×ˢ univ, b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ * (φ (z + (0, h)) - φ z) := by
-    have hmul := setIntegral_comp_add_sub_mul_eq (μ := volume) (s := Ici (0 : ℝ) ×ˢ univ)
-      (a := ((0, h) : ℝ × ℝ)) (by ext; simp) hφi.integrableOn
-      (memLp_top_of_bound hBm.aestronglyMeasurable C (.of_forall fun z ↦ hb _ _))
-    simp only [mul_comm (b _ _)]
+    have hmul := setIntegral_smul_comp_add_sub_eq (μ := volume) (s := Ici (0 : ℝ) ×ˢ univ)
+      (a := ((0, h) : ℝ × ℝ)) (by ext; simp) (f := φ)
+      (φ := fun z ↦ b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋)
+      (hφi.bdd_mul (c := C) (hBm.comp (measurable_sub_const _)).aestronglyMeasurable
+        (.of_forall fun z ↦ hb _ _)).integrableOn
+    simp only [smul_eq_mul] at hmul
     rw [hmul, ← integral_neg]
     congr 1 with z
     ring

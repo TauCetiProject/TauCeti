@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -430,17 +431,10 @@ theorem _root_.MeasureTheory.Integrable.integral_smul_comp_add_sub_eq
     {f : G → F} {φ : G → R} {v : G}
     (h₁ : Integrable (fun y => φ (y - v) • f y) μ) :
     ∫ x, φ x • (f (x + v) - f x) ∂μ = ∫ y, (φ (y - v) - φ y) • f y ∂μ := by
-  have hadd : MeasurePreserving (· + v) μ μ := measurePreserving_vadd (AddOpposite.op v) μ
-  have h₂ : Integrable (fun x => φ x • f (x + v)) μ := by
-    simpa [Function.comp_def] using (hadd.integrable_comp h₁.1).2 h₁
-  simp only [smul_sub, sub_smul]
-  by_cases h₀ : Integrable (fun y => φ y • f y) μ
-  · rw [integral_sub h₂ h₀, integral_sub h₁ h₀]
-    congr 1
-    simpa using integral_vadd_eq_self (μ := μ) (fun y => φ (y - v) • f y) (g := AddOpposite.op v)
-  · rw [integral_undef, integral_undef]
-    · exact fun h => h₀ (by simpa [Pi.sub_def] using h₁.sub h)
-    · exact fun h => h₀ (by simpa [Pi.sub_def] using h₂.sub h)
+  let e : G ≃ᵐ G := .vadd (AddOpposite.op v)
+  have he : MeasurePreserving e μ μ := measurePreserving_vadd (AddOpposite.op v) μ
+  simpa [e, sub_eq_add_neg] using he.integral_smul_comp_sub_eq (φ := φ) (f := f)
+    (by simpa [e, sub_eq_add_neg] using h₁)
 
 end Translation
 

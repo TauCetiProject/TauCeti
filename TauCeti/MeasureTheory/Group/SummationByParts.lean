@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 /-!
 # Summation by parts for translations over a set
 
-`MeasureTheory.MeasurePreserving.integral_comp_sub_mul_eq` moves a difference along a
+`MeasureTheory.MeasurePreserving.integral_smul_comp_sub_eq` moves a difference along a
 measure-preserving equivalence from one factor of an integral to the other. This file gives two
 versions for translations over a set. If a subset of a group is invariant under a right translation,
 the identity holds over this subset. For the half-space `t ≥ 0` of `ℝ × X`, where `X` is any space
@@ -26,7 +26,7 @@ as in the integration by parts of a time derivative.
 
 ## Main results
 
-* `TauCeti.setIntegral_comp_add_sub_mul_eq`: summation by parts over an invariant set.
+* `TauCeti.setIntegral_smul_comp_add_sub_eq`: summation by parts over an invariant set.
 * `TauCeti.setIntegral_Ici_prod_univ_mul_comp_add_sub`: summation by parts in time over `t ≥ 0`.
 -/
 
@@ -37,27 +37,25 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {𝕜 : Type*} [NormedCommRing 𝕜] [NormedSpace ℝ 𝕜]
-
-/-- Moving a translation by `a` from one factor to the other in an integral over a set `s` that is
-invariant under this translation, for `w` integrable and `φ` essentially bounded on `s`. The set
-need not be measurable. Only right translations need to be measurable, which
-`[MeasurableConstVAdd Gᵃᵒᵖ G]` expresses; `[MeasurableAdd G]` provides it. -/
-theorem setIntegral_comp_add_sub_mul_eq {G : Type*} [AddGroup G] [MeasurableSpace G]
+/-- Transfer a translation by `a` from the vector factor to the scalar factor over an invariant
+set `s`. Only the shifted pairing must be integrable on `s`, and `s` need not be measurable. -/
+theorem setIntegral_smul_comp_add_sub_eq {G : Type*} [AddGroup G] [MeasurableSpace G]
     [MeasurableConstVAdd Gᵃᵒᵖ G] {μ : Measure G} [μ.IsAddRightInvariant] {s : Set G} {a : G}
-    (ha : (· + a) ⁻¹' s = s) {w φ : G → 𝕜} (hw : IntegrableOn w s μ)
-    (hφ : MemLp φ ∞ (μ.restrict s)) :
-    ∫ x in s, (w (x + a) - w x) * φ x ∂μ = ∫ y in s, (φ (y - a) - φ y) * w y ∂μ := by
+    (ha : (· + a) ⁻¹' s = s) {R F : Type*} [Ring R] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [Module R F] {f : G → F} {φ : G → R} (h : IntegrableOn (fun y ↦ φ (y - a) • f y) s μ) :
+    ∫ x in s, φ x • (f (x + a) - f x) ∂μ = ∫ y in s, (φ (y - a) - φ y) • f y ∂μ := by
   let e : G ≃ᵐ G := .vadd (AddOpposite.op a)
   have he : MeasurePreserving e (μ.restrict s) (μ.restrict s) := by
     have h := (measurePreserving_vadd (AddOpposite.op a) μ).restrict_preimage_emb
       e.measurableEmbedding s
     have hs : (AddOpposite.op a +ᵥ ·) ⁻¹' s = s := ha
     rwa [hs] at h
-  simpa [e, sub_eq_add_neg] using he.integral_comp_sub_mul_eq hw hφ
+  simpa [e, sub_eq_add_neg] using he.integral_smul_comp_sub_eq (φ := φ) (f := f)
+    (by simpa [e, sub_eq_add_neg, IntegrableOn] using h)
 
 section Time
 
+variable {𝕜 : Type*} [NormedCommRing 𝕜] [NormedSpace ℝ 𝕜]
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν] {φ A : ℝ × X → 𝕜} {τ : ℝ}
 
 /-- The translation by `-τ` in time preserves the product measure. -/
@@ -138,12 +136,14 @@ theorem setIntegral_Ici_prod_univ_mul_comp_add_sub
     rintro ⟨t, x⟩ ⟨ht, -⟩
     simp only [max_eq_left (sub_nonneg.2 (mem_Ici.1 ht)), mul_comm]
   -- The translation identity for the extensions by `0` to `t < 0`.
-  have h : ∫ z, (H.indicator φ (z.1 - τ, z.2) - H.indicator φ z) * H.indicator A z ∂(volume.prod ν)
-      = ∫ z, (H.indicator A (z.1 + τ, z.2) - H.indicator A z) * H.indicator φ z ∂(volume.prod ν) :=
-    MeasurePreserving.integral_comp_sub_mul_eq
-      (e := (MeasurableEquiv.subRight τ).prodCongr (.refl X)) measurePreserving_time_sub
-      ((integrable_indicator_iff hH).2 hφ)
-      ((memLp_indicator_iff_restrict hH.nullMeasurableSet).2 hA)
+  have h : ∫ z, H.indicator A z * (H.indicator φ (z.1 - τ, z.2) - H.indicator φ z) ∂(volume.prod ν)
+    = ∫ z, (H.indicator A (z.1 + τ, z.2) - H.indicator A z) * H.indicator φ z ∂(volume.prod ν) := by
+    let e := (MeasurableEquiv.subRight τ).prodCongr (.refl X)
+    have he : MeasurePreserving e (volume.prod ν) (volume.prod ν) := measurePreserving_time_sub
+    have hA' := (memLp_indicator_iff_restrict hH.nullMeasurableSet).2 hA
+    exact he.integral_smul_comp_sub_eq (φ := H.indicator A) (f := H.indicator φ)
+      (((integrable_indicator_iff hH).2 hφ).mul_of_top_right
+        (hA'.comp_measurePreserving (he.symm e)))
   have hr : (fun z ↦ (H.indicator A (z.1 + τ, z.2) - H.indicator A z) * H.indicator φ z) =
       H.indicator fun z ↦ φ z * (A (z.1 + τ, z.2) - A z) := by
     ext z
@@ -151,7 +151,7 @@ theorem setIntegral_Ici_prod_univ_mul_comp_add_sub
     · have hz' : (z.1 + τ, z.2) ∈ H := ⟨add_nonneg hz.1 hτ, mem_univ _⟩
       simp only [indicator_of_mem hz, indicator_of_mem hz', mul_comm]
     · simp [hz]
-  have hl : (fun z ↦ (H.indicator φ (z.1 - τ, z.2) - H.indicator φ z) * H.indicator A z) =
+  have hl : (fun z ↦ H.indicator A z * (H.indicator φ (z.1 - τ, z.2) - H.indicator φ z)) =
       fun z ↦ (Ici τ ×ˢ univ).indicator (fun z ↦ φ (z.1 - τ, z.2) * A z) z -
         H.indicator (fun z ↦ A z * φ z) z := by
     ext z
