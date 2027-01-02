@@ -41,6 +41,7 @@ into the Edelman–Kostlan density for systems.
 ## Main results
 
 * `TauCeti.Probability.integral_abs_det_gaussian` — the mean absolute determinant.
+* `TauCeti.Probability.integral_abs_det_stdGaussian` — the same for standard normal entries.
 * `TauCeti.Probability.integrable_abs_det_gaussian` — the absolute determinant is integrable.
 * `TauCeti.Probability.lintegral_abs_det_gaussian` — the same mean as a lower integral.
 * `TauCeti.Probability.lintegral_abs_det_gaussian_smul` — the lower integral for rows with
@@ -127,6 +128,15 @@ theorem integral_abs_det_gaussian (hS : S.PosSemidef)
     refine integral_eq_zero_of_ae ?_
     filter_upwards [ae_det_eq_zero_of_not_posDef hpd hX hindep] with ω hω
     simp [hω]
+
+/-- **The mean absolute determinant of a standard Gaussian matrix.** If the rows
+`X 0, …, X (p - 1)` of a random `p × p` matrix are independent with law `stdGaussian`, that is, its
+entries are independent standard normal variables, then
+`E |det Z| = √(2 ^ p) * Γ((p + 1) / 2) / √π`. -/
+theorem integral_abs_det_stdGaussian
+    (hX : ∀ r, HasLaw (X r) (stdGaussian (EuclideanSpace ℝ (Fin p))) P) (hindep : iIndepFun X P) :
+    ∫ ω, |(Matrix.of fun r i ↦ X r ω i).det| ∂P = √(2 ^ p) * Real.Gamma ((p + 1) / 2) / √π := by
+  simpa using integral_abs_det_gaussian (S := 1) Matrix.PosSemidef.one (by simpa using hX) hindep
 
 /-- The absolute determinant of a square matrix with independent centred Gaussian rows of a common
 covariance is integrable. -/
