@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinduced
+public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
 
+import TauCeti.LinearAlgebra.Semisimple
 import TauCeti.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
+import TauCeti.RepresentationTheory.Semisimple.Induction
 
 /-!
 # Induction from an open subgroup is coinduction
@@ -19,6 +22,9 @@ on `U`. Since `H` is open, every `H`-equivariant function `Γ → U` is continuo
 continuity identifies the induced module `indV H σ` with Mathlib's coinduced module of all
 equivariant functions, compatibly with the actions of `Γ`. Through the left-coset coordinates of
 the coinduced module, for `H` of finite index the induced module is free whenever `U` is.
+
+If `H` is not open, forgetting continuity still embeds the induced representation in the coinduced
+one. So operators of the induced representation are semisimple if those of the coinduced one are.
 
 ## Main definitions
 
@@ -33,6 +39,8 @@ the coinduced module, for `H` of finite index the induced module is free wheneve
   continuous representation is Mathlib's coinduced representation.
 * `TauCeti.ContinuousRep.free_indV`: for `H` open of finite index, the induced module is free when
   `U` is.
+* `TauCeti.ContinuousRep.isSemisimple_ind_apply`: if `H` acts by semisimple operators, then so does
+  `Γ` on the induced representation, if the index of the normal core of `H` is invertible.
 -/
 
 public section
@@ -111,5 +119,22 @@ theorem indEquivCoind_symm_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H 
     (f : Representation.coindV H.subtype σ.toRepresentation) (x : Γ) :
     (((indEquivCoind σ hH).symm f : indV H σ) : C(Γ, U)) x = f.val x :=
   indVLinearEquivCoindV_symm_apply_coe σ hH f x
+
+/-- **Continuous induction preserves semisimplicity of the operators.** Suppose that the index of
+the normal core of `H` is invertible in the field `k`; in characteristic zero this says that `H` has
+finite index. If `H` acts on the finite-dimensional representation `σ` by semisimple operators, then
+so does `Γ` on the induced representation. The subgroup need not be open. -/
+theorem isSemisimple_ind_apply {k : Type*} [Field k] [TopologicalSpace k] [Module k U]
+    [ContinuousSMul k U] [FiniteDimensional k U] {σ : ContinuousRep H k U}
+    (hn : (H.normalCore.index : k) ≠ 0)
+    (hσ : ∀ h, Module.End.IsSemisimple (σ h : U →ₗ[k] U)) (g : Γ) :
+    Module.End.IsSemisimple (ind H σ g : indV H σ →ₗ[k] indV H σ) := by
+  -- Forgetting continuity embeds the representation in the coinduced one.
+  let j : indV H σ →ₗ[k] Representation.coindV H.subtype σ.toRepresentation :=
+    ((FunLike.coeLinearMap k C(Γ, U)).comp (Submodule.subtype _)).codRestrict _ fun f ↦
+      Representation.mem_coindV.2 ((mem_indV _).1 f.property)
+  exact (Representation.isSemisimple_coind_apply hn hσ g).of_injective j
+    (fun f f' hf ↦ Subtype.ext (DFunLike.coe_injective (congrArg Subtype.val hf)))
+    (LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp [j]))
 
 end TauCeti.ContinuousRep

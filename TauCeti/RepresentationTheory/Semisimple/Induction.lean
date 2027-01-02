@@ -10,6 +10,10 @@ public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Semisimple.Restriction
 public import TauCeti.RepresentationTheory.Semisimplification
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
+import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.RepresentationTheory.AsGroupHom
+import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -49,6 +53,11 @@ Conversely, along any injective homomorphism, if `Ind ρ` is semisimple then so 
 image of `Ind S`, for a subrepresentation `S` of `ρ`, restricts through the generators `⟦1 ⊗ a⟧`
 and the equivariant retraction `Representation.IndV.retract` to one of `ρ` onto `S`.
 
+The corresponding statement for single operators is that `Ind_H^G ρ` acts by semisimple operators if
+`ρ` does and the index of the normal core of `H` is invertible in `k`
+(`Representation.isSemisimple_coind_apply`, for the coinduced model). It does not assume that `ρ` is
+semisimple as a representation.
+
 ## Main results
 
 * `Representation.isSemisimpleRepresentation_ind_comp_subtype`: if the restriction of `ρ` to `N`
@@ -62,6 +71,8 @@ and the equivariant retraction `Representation.IndV.retract` to one of `ρ` onto
   the semisimplification of `ρ`.
 * `Representation.isSemisimpleRepresentation_of_ind`: conversely, along an injective
   homomorphism, a representation whose induction is semisimple is semisimple.
+* `Representation.isSemisimple_coind_apply`: if `ρ` acts by semisimple operators, then so does the
+  representation coinduced from `ρ`, if the index of the normal core of `H` is invertible in `k`.
 -/
 
 public section
@@ -197,5 +208,26 @@ theorem isSemisimpleRepresentation_of_ind {G' : Type*} [Group G'] {φ : G' →* 
   obtain ⟨y, hy⟩ := (Q (IndV.mk φ ρ 1 a)).property
   rw [LinearMap.comp_apply, Submodule.subtype_apply, ← hy]
   simp [ι, IntertwiningMap.retract_ind]
+
+/-- **Induction preserves semisimplicity of the operators.** Suppose that the index of the normal
+core of `H` is invertible in `k`; in characteristic zero this says that `H` has finite index in `G`.
+If `H` acts on the finite-dimensional representation `ρ` by semisimple operators, then `G` acts on
+the representation coinduced from `ρ` by semisimple operators. -/
+theorem isSemisimple_coind_apply {ρ : Representation k H U} [FiniteDimensional k U]
+    (hn : (H.normalCore.index : k) ≠ 0) (hρ : ∀ h, Module.End.IsSemisimple (ρ h)) (g : G) :
+    Module.End.IsSemisimple (ρ.coind H.subtype g) := by
+  have : H.normalCore.FiniteIndex := ⟨fun h ↦ hn (by rw [h, Nat.cast_zero])⟩
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_le H.normalCore_le
+  let e := coindVEquivPi H ρ
+  have : Module.Finite k (coindV H.subtype ρ) := .equiv e.symm
+  -- It suffices to prove that a power of the operator is semisimple. A power of `g` lies in the
+  -- normal core, whose elements act componentwise, by operators of `ρ`.
+  rw [← asGroupHom_apply, ← LinearMap.GeneralLinearGroup.isSemisimple_def,
+    ← LinearMap.GeneralLinearGroup.isSemisimple_pow_iff hn, ← map_pow,
+    LinearMap.GeneralLinearGroup.isSemisimple_def, asGroupHom_apply,
+    e.isSemisimple_iff _ (e.conj (ρ.coind H.subtype (g ^ H.normalCore.index)))
+      (LinearMap.ext fun f ↦ by simp [-map_pow]),
+    coindVEquivPi_conj_coind_of_mem_normalCore _ _ (H.normalCore.pow_index_mem g)]
+  exact .piMap fun _ ↦ hρ _
 
 end Representation

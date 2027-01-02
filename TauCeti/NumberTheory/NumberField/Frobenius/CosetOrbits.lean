@@ -83,12 +83,7 @@ theorem smul_mk_eq_of_mem_inertia [Q.IsPrime] (τ : Gal(L/K))
       simpa [sub_eq_zero] using hρ x
     rw [this, one_smul]
   have : Q.IsMaximal := ‹Q.IsPrime›.isMaximal hQ
-  -- The orbit of the coset under the inertia group has `e = 1` elements.
-  have hc := Ideal.card_orbit_inertia_coset (Q.under (𝓞 K)) Q H (𝓞 E) (τ : Gal(L/K) ⧸ H)
-  rw [Ideal.coe_primesOverOfCoset_mk, Ideal.ramificationIdx_eq_one _ (𝓞 K),
-    Ideal.orbit_inertia_stabilizer, Nat.card_eq_one_iff_unique] at hc
-  exact subsingleton_orbit_iff_mem_fixedPoints.1 (Set.subsingleton_coe _ |>.1 hc.1)
-    (⟨ρ, hρ⟩ : Q.inertia Gal(L/K))
+  exact Ideal.smul_mk_eq_of_mem_inertia Q H (𝓞 E) (Ideal.ramificationIdx_eq_one _ (𝓞 K)) hρ
 
 section Orbits
 

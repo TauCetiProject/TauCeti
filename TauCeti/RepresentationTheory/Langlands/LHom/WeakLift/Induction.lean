@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Induction.F
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic
-import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.LinearCharacter
 
 /-!
@@ -19,9 +17,10 @@ import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.LinearChara
 Let `K ⊆ E ⊆ L` be number fields with `L/K` Galois, and let `θ` be a Hecke character of `E`. The
 representation `Ind θ` of the relative Weil group `W_{L/K}` that is induced from `θ` defines, in a
 basis, a homomorphism `W_{L/K} → GL_m(ℂ)` with `m = [E : K]`, and so an L-homomorphism from `GL_n`
-to `GL_m`. We determine its weak lifts: a representation `P` of `GL_m(𝔸ᶠ)` is a weak lift along
-`Ind θ` exactly if at almost all places `v` of `K` it has a Satake parameter with the characteristic
-polynomial
+to `GL_m`. We determine its weak lifts, with Frobenius elements given at almost all places. Let `π`
+be a representation of `GL_n(𝔸ᶠ)` that has Satake parameters at almost all places. Then a
+representation `P` of `GL_m(𝔸ᶠ)` is a weak lift of `π` along `Ind θ` exactly if at almost all places
+`v` of `K` it has a Satake parameter with the characteristic polynomial
 
 `∏_{u ∣ v} (X ^ f(u ∣ v) - θ(ϖ_u))`,
 
@@ -31,8 +30,6 @@ characterized. We do not prove that an automorphic representation with this prop
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.eventually_charpoly_relativeGlobalWeilInd`: the characteristic polynomial
-  of the Frobenius elements on `Ind θ`, at almost all places.
 * `TauCeti.Langlands.LHom.isAdmissible_ofContinuousMonoidHom_frame_relativeGlobalWeilInd`: the
   L-homomorphism of `Ind θ` is admissible.
 * `TauCeti.Langlands.LHom.isWeakLift_frame_relativeGlobalWeilInd_iff`: the weak lifts along `Ind θ`.
@@ -54,27 +51,6 @@ namespace TauCeti.Langlands.LHom
 variable {K E L : Type} [Field K] [Field E] [Field L] [NumberField K] [NumberField E]
   [NumberField L] [Algebra K E] [Algebra K L] [Algebra E L] [IsScalarTower K E L] [IsGalois K L]
   [IsGalois E L] {θ : HeckeCharacter E}
-
-/-- At almost all places `v` of `K`, the characteristic polynomial of the Frobenius elements at `v`
-on the representation induced from a Hecke character `θ` of `E` is
-`∏_{u ∣ v} (X ^ f(u ∣ v) - θ(ϖ_u))`. -/
-theorem eventually_charpoly_relativeGlobalWeilInd (θ : HeckeCharacter E) :
-    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ w ∈ relativeGlobalWeilFrobeniusSet K L v,
-      LinearMap.charpoly (M := relativeGlobalWeilIndV K L θ) (relativeGlobalWeilInd K L θ w) =
-        ∏ᶠ u : {u : HeightOneSpectrum (𝓞 E) // u.asIdeal.LiesOver v.asIdeal},
-          (X ^ u.val.asIdeal.inertiaDeg (𝓞 K) - C (θ (primeIdeleClass E u.val) : ℂ)) := by
-  -- Only finitely many places of `K` lie below a place of `E` at which `θ` is ramified.
-  have hfin := (eventually_cofinite.1 θ.eventually_conductorExponent_eq_zero).image
-    (HeightOneSpectrum.under (𝓞 K))
-  filter_upwards [hfin.eventually_cofinite_notMem,
-    (Chebotarev.ramifiedPrimes K E).finite_toSet.eventually_cofinite_notMem] with v hθ hv w hw
-  refine charpoly_relativeGlobalWeilInd_of_mem_relativeGlobalWeilFrobeniusSet hw
-    ((Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).1 hv) fun u hu x hx ↦ ?_
-  have hu₀ : θ.conductorExponent u = 0 := by_contra fun h ↦
-    hθ ⟨u, h, (HeightOneSpectrum.under_eq_iff_liesOver ..).2 hu⟩
-  rw [← HeckeCharacter.finiteComponent_apply]
-  exact HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hu₀
-    (u.isUniformizer_iff_valued_eq_exp_neg_one.1 hx)
 
 variable {m n : ℕ} (b : Module.Basis (Fin m) ℂ (relativeGlobalWeilIndV K L θ))
 

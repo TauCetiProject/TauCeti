@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
-import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RepresentationTheory.Coinduced.LinearCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Coinduced
-import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 
 /-!
 # Representations induced from continuous characters
@@ -58,26 +56,10 @@ index of the normal core of `H` is invertible in `k`. In characteristic zero thi
 finite index. The subgroup need not be open. -/
 theorem isSemisimple_ind_ofCharacter_apply (hn : (H.normalCore.index : k) ≠ 0)
     (χ : H →ₜ* kˣ) (g : Γ) :
-    Module.End.IsSemisimple (ind H (ofCharacter χ) g : Module.End k _) := by
-  have h := Representation.isSemisimple_coind_ofLinearCharacter_apply hn (χ : H →* kˣ) g
-  rw [← toRepresentation_ofCharacter] at h
-  set ρ := (ofCharacter χ).toRepresentation
-  have : H.normalCore.FiniteIndex := ⟨fun h ↦ hn (by rw [h, Nat.cast_zero])⟩
-  have : H.FiniteIndex := Subgroup.finiteIndex_of_le H.normalCore_le
-  have : Module.Finite k (Representation.coindV H.subtype ρ) :=
-    .equiv (Representation.coindVEquivPi H ρ).symm
-  -- Forgetting continuity embeds the representation in the coinduced one.
-  let j : indV H (ofCharacter χ) →ₗ[k] Representation.coindV H.subtype ρ :=
-    ((FunLike.coeLinearMap k C(Γ, k)).comp (Submodule.subtype _)).codRestrict _ fun f ↦
-      Representation.mem_coindV.2 ((mem_indV _).1 f.property)
-  have hj : Function.Injective j := fun f f' hf ↦
-    Subtype.ext (DFunLike.coe_injective (congrArg Subtype.val hf))
-  have hc : (Representation.coind H.subtype ρ g).comp j =
-      j.comp (ind H (ofCharacter χ) g : Module.End k _) :=
-    LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp [j])
-  refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero h.minpoly_squarefree
-    ((LinearMap.cancel_left hj).1 ?_)
-  have h0 := minpoly.aeval k (Representation.coind H.subtype ρ g : Module.End k _)
-  rw [← Module.End.aeval_comp_of_comp_eq hc, h0, LinearMap.zero_comp, LinearMap.comp_zero]
+    Module.End.IsSemisimple (ind H (ofCharacter χ) g : Module.End k _) :=
+  isSemisimple_ind_apply hn (fun h ↦ by
+    convert Module.End.IsSemisimple_smul (χ h : k) (Module.End.isSemisimple_id (M := k))
+    ext
+    simp) g
 
 end TauCeti.ContinuousRep

@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.Unramified.Locus
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Induction
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
+import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Frobenius.CosetOrbits
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Charpoly
 
@@ -40,6 +43,8 @@ group of `E` is the class of a uniformizer at `u`.
   polynomial at the image of an element of degree one under a local Weil map.
 * `TauCeti.ClassFieldTheory.charpoly_relativeGlobalWeilInd_of_mem_relativeGlobalWeilFrobeniusSet`:
   the characteristic polynomial at all Frobenius elements at `v`.
+* `TauCeti.ClassFieldTheory.eventually_charpoly_relativeGlobalWeilInd`: for a Hecke character `θ`,
+  the characteristic polynomial at the Frobenius elements at almost all places.
 
 ## References
 
@@ -53,7 +58,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField Polynomial
+open Filter IsDedekindDomain NumberField Polynomial TauCeti.GlobalNumberFields
 open scoped AdicCompletionExtension Pointwise
 
 namespace TauCeti.ClassFieldTheory
@@ -157,5 +162,26 @@ theorem charpoly_relativeGlobalWeilInd_of_mem_relativeGlobalWeilFrobeniusSet {A 
         (X ^ u.val.asIdeal.inertiaDeg (𝓞 K) - C (θ (primeIdeleClass E u.val) : A)) := by
   obtain ⟨w, _, κ, φ, g, h, hg, rfl⟩ := mem_relativeGlobalWeilFrobeniusSet_iff.1 hr
   exact h.charpoly_relativeGlobalWeilInd hg hv hθ
+
+/-- At almost all places `v` of `K`, the characteristic polynomial of the Frobenius elements at `v`
+on the representation induced from a Hecke character `θ` of `E` is
+`∏_{u ∣ v} (X ^ f(u ∣ v) - θ(ϖ_u))`. -/
+theorem eventually_charpoly_relativeGlobalWeilInd (θ : HeckeCharacter E) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ w ∈ relativeGlobalWeilFrobeniusSet K L v,
+      LinearMap.charpoly (M := relativeGlobalWeilIndV K L θ) (relativeGlobalWeilInd K L θ w) =
+        ∏ᶠ u : {u : HeightOneSpectrum (𝓞 E) // u.asIdeal.LiesOver v.asIdeal},
+          (X ^ u.val.asIdeal.inertiaDeg (𝓞 K) - C (θ (primeIdeleClass E u.val) : ℂ)) := by
+  -- Only finitely many places of `K` lie below a place of `E` at which `θ` is ramified.
+  have hfin := (eventually_cofinite.1 θ.eventually_conductorExponent_eq_zero).image
+    (HeightOneSpectrum.under (𝓞 K))
+  filter_upwards [hfin.eventually_cofinite_notMem,
+    (Chebotarev.ramifiedPrimes K E).finite_toSet.eventually_cofinite_notMem] with v hθ hv w hw
+  refine charpoly_relativeGlobalWeilInd_of_mem_relativeGlobalWeilFrobeniusSet hw
+    ((Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).1 hv) fun u hu x hx ↦ ?_
+  have hu₀ : θ.conductorExponent u = 0 := by_contra fun h ↦
+    hθ ⟨u, h, (HeightOneSpectrum.under_eq_iff_liesOver ..).2 hu⟩
+  rw [← HeckeCharacter.finiteComponent_apply]
+  exact HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hu₀
+    (u.isUniformizer_iff_valued_eq_exp_neg_one.1 hx)
 
 end TauCeti.ClassFieldTheory
