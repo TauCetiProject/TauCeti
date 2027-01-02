@@ -46,6 +46,10 @@ entries and a few further coordinates.
   a generating set is locally nilpotent.
 * `Derivation.exists_iterate_add_eq_zero_of_commute`: the sum of two commuting locally nilpotent
   derivations is locally nilpotent.
+* `Derivation.exists_iterate_neg_eq_zero`: the negation of a locally nilpotent derivation is
+  locally nilpotent.
+* `Derivation.exists_iterate_sub_eq_zero_of_commute`: the difference of two commuting locally
+  nilpotent derivations is locally nilpotent.
 
 ## References
 
@@ -177,5 +181,21 @@ theorem exists_iterate_add_eq_zero_of_commute {D E : Derivation R A A}
     exact Module.End.exists_pow_add_apply_eq_zero_of_commute h
       (fun b => D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD b))
       (fun b => E.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hE b)) a
+
+/-- The negation of a locally nilpotent derivation over a commutative ring is locally nilpotent. -/
+theorem exists_iterate_neg_eq_zero {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    {D : Derivation R A A} (hD : ∀ a, ∃ n, D^[n] a = 0) (a : A) :
+    ∃ n, (-D)^[n] a = 0 := by
+  rw [← neg_one_smul R D]
+  exact D.exists_iterate_smul_eq_zero hD (-1 : R) a
+
+/-- **The difference of two commuting locally nilpotent derivations is locally nilpotent.** -/
+theorem exists_iterate_sub_eq_zero_of_commute {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {D E : Derivation R A A} (h : Commute (D : Module.End R A) E)
+    (hD : ∀ a, ∃ n, D^[n] a = 0) (hE : ∀ a, ∃ n, E^[n] a = 0) (a : A) :
+    ∃ n, (D - E)^[n] a = 0 := by
+  rw [sub_eq_add_neg]
+  refine exists_iterate_add_eq_zero_of_commute ?_ hD (exists_iterate_neg_eq_zero hE) a
+  simpa only [Derivation.coe_neg_linearMap] using h.neg_right
 
 end Derivation
