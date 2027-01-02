@@ -13,9 +13,8 @@ public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 /-!
 # Monoidality of the comparisons of extension of scalars, and uniqueness of tensor transformations
 
-This file has three topics: the comparison isomorphisms of extension of scalars are monoidal, the
-monoidal structure is computed on the modules `S ⊗[R] M`, and there is exactly one
-monoidal transformation between two base changes of a full fibre functor.
+This file has two topics: the comparison isomorphisms of extension of scalars are monoidal, and
+there is exactly one monoidal transformation between two base changes of a full fibre functor.
 
 ## The comparison isomorphisms are monoidal
 
@@ -40,13 +39,6 @@ The unitor `ModuleCat.extendScalarsId'`, identifying extension of scalars along 
 propositionally equal to the identity with the identity functor, is also a monoidal natural
 isomorphism, with the `δ`-form `ModuleCat.δ_extendScalarsId'_hom_app`.
 
-## The monoidal structure on the modules `S ⊗[R] M`
-
-For a commutative `R`-algebra `S`, the isomorphism `ModuleCat.extendScalarsAlgebraMapIso M`
-identifies the extension of scalars of `M` along `algebraMap R S` with `S ⊗[R] M`. Read through it,
-the unit comparison `ε` is `s ↦ s ⊗ 1` and the tensor comparison `μ` is
-`(s ⊗ m) ⊗ (t ⊗ n) ↦ st ⊗ (m ⊗ n)`.
-
 ## Transformations between base changes are unique
 
 Let `J` be a full lax monoidal functor to `R`-modules. A natural transformation from
@@ -66,8 +58,6 @@ the base `B`.
   `CategoryTheory.Functor.scalarExtensionIsoOfIso F ι R` is monoidal if `ι.hom` is.
 * `ModuleCat.δ_extendScalarsComp'_hom_app`, `ModuleCat.δ_extendScalarsId'_hom_app`: the
   comparisons `extendScalarsComp'` and `extendScalarsId'` commute with the comonoidal maps `δ`.
-* `ModuleCat.extendScalarsAlgebraMapIso_ε_apply`, `ModuleCat.extendScalarsAlgebraMapIso_μ_tmul`:
-  the unit and tensor comparisons of `ModuleCat.extendScalars`, read on the modules `S ⊗[R] M`.
 * `CategoryTheory.NatTrans.ext_of_ε_comp_app`: two natural transformations from
   `J ⋙ extendScalars f` to a functor `G` are equal if their components at the tensor unit agree
   after composition with `ε`, for `J` full and lax monoidal.
@@ -175,37 +165,6 @@ theorem δ_extendScalarsId'_hom_app {R : Type u} [CommRing R] {f : R →+* R}
       (extendScalarsId' hf).hom.app (M ⊗ N) := by
   rw [NatTrans.IsMonoidal.δ_comp_tensorHom_app]
   exact Category.comp_id _
-
-section AlgebraMap
-
-open scoped TensorProduct
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-
-/-- The unit comparison of extension of scalars along `algebraMap R S`, read on `S ⊗[R] R`, sends
-`s` to `s ⊗ 1`. -/
-@[simp↓]
-theorem extendScalarsAlgebraMapIso_ε_apply (s : S) :
-    (ε (extendScalars (algebraMap R S)) ≫
-      (extendScalarsAlgebraMapIso (𝟙_ (ModuleCat.{u} R))).hom) s = s ⊗ₜ[R] (1 : R) := by
-  rw [ModuleCat.comp_apply, extendScalars_ε_apply]
-  exact extendScalarsAlgebraMapIso_hom_tmul _ s 1
-
-/-- The tensor comparison of extension of scalars along `algebraMap R S`, read on the modules
-`S ⊗[R] M`, sends `(s ⊗ m) ⊗ (t ⊗ n)` to `st ⊗ (m ⊗ n)`. -/
-@[simp↓]
-theorem extendScalarsAlgebraMapIso_μ_tmul (M N : ModuleCat.{u} R) (s t : S) (m : M) (n : N) :
-    (((extendScalarsAlgebraMapIso M).inv ⊗ₘ (extendScalarsAlgebraMapIso N).inv) ≫
-      μ (extendScalars (algebraMap R S)) M N ≫ (extendScalarsAlgebraMapIso (M ⊗ N)).hom)
-        ((s ⊗ₜ[R] m) ⊗ₜ[S] (t ⊗ₜ[R] n)) = (s * t) ⊗ₜ[R] (m ⊗ₜ[R] n) := by
-  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul]
-  -- The value of `(extendScalars _).obj M` is `S ⊗[R] M` only by unfolding `extendScalars`, which
-  -- `rw` does not do when it matches the lemmas below.
-  erw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul,
-    extendScalars_μ_tmul]
-  exact extendScalarsAlgebraMapIso_hom_tmul _ _ _
-
-end AlgebraMap
 
 end ModuleCat
 
