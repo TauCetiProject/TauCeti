@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
@@ -32,7 +32,7 @@ let `p : Y → X` be a surjective homomorphism of abelian groups with kernel `Z`
 1 → G → (G × D(Y)) / D(X) → D(Z) → 1.
 ```
 
-So it is smooth if `G` and `D(Z)` are, and of finite type if `G` is and `Y` is finitely generated.
+So it is smooth if `G` and `D(Z)` are, and of finite type if `G` is and `Z` is finitely generated.
 Over a field, it is reductive if `G` and `D(Z)` are. This applies to the quotient
 `(G × 𝔾ₘ) / μ₂` used by Buzzard and Gee to define the C-group.
 
@@ -40,11 +40,11 @@ Over a field, it is reductive if `G` and `D(Z)` are. This applies to the quotien
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.isShortExact_toDiagonalizable_inl`: the extension.
 * `TauCeti.DiagonalizableGroup.CentralPushout.finiteType`: the quotient is of finite type if `G` is
-  and `Y` is finitely generated.
+  and the kernel of `Y → X` is finitely generated.
 * `TauCeti.DiagonalizableGroup.CentralPushout.smooth_of_range_eq_ker`: the quotient is smooth if `G`
   and `D(Z)` are.
-* `TauCeti.DiagonalizableGroup.CentralPushout.smooth`: in characteristic zero, the quotient is
-  smooth if `G` is of finite type and `Y` is finitely generated.
+* `TauCeti.DiagonalizableGroup.CentralPushout.smooth`: over a field of characteristic zero, the
+  quotient is smooth if `G` is of finite type and the kernel of `Y → X` is finitely generated.
 * `TauCeti.DiagonalizableGroup.CentralPushout.reductive`: over a field, the quotient is reductive if
   `G` and `D(Z)` are.
 * `TauCeti.DiagonalizableGroup.CentralPushout.reductive_toMultiplicativeZMod`: the case
@@ -128,9 +128,9 @@ theorem smooth_of_range_eq_ker [Algebra.Smooth k H] [Algebra.Smooth k (MonoidAlg
     Algebra.Smooth k (centralPushout hε hp) :=
   (isShortExact_toDiagonalizable_inl hε hp hj hjp).algebraSmooth
 
-/-- If `G` is of finite type and `Y` is finitely generated, then `(G × D(Y)) / D(X)` is of finite
-type. -/
-instance finiteType [Algebra.FiniteType k H] [IsMulFG Y] :
+/-- If `G` is of finite type and the kernel of `Y → X` is finitely generated, then
+`(G × D(Y)) / D(X)` is of finite type. -/
+instance finiteType [Algebra.FiniteType k H] [IsMulFG p.ker] :
     Algebra.FiniteType k (centralPushout hε hp) := by
   have h := isShortExact_toDiagonalizable_inl hε hp p.ker.subtype_injective p.ker.range_subtype
   have hj : p.comp p.ker.subtype = 1 := (MonoidHom.range_le_ker_iff _ _).mp p.ker.range_subtype.le
@@ -158,14 +158,14 @@ variable {k : Type u} [Field k] {H : Type u} {Y X Z : Type} [CommRing H] [HopfAl
   {ε : H →ₐc[k] MonoidAlgebra k X} {p : Y →* X} {j : Z →* Y}
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (hp : Function.Surjective p)
 
-/-- In characteristic zero, `(G × D(Y)) / D(X)` is smooth if `G` is of finite type and `Y` is
-finitely generated. -/
-instance smooth [CharZero k] [Algebra.FiniteType k H] [IsMulFG Y] :
+/-- Over a field of characteristic zero, `(G × D(Y)) / D(X)` is smooth if `G` is of finite type and
+the kernel of `Y → X` is finitely generated. -/
+instance smooth [CharZero k] [Algebra.FiniteType k H] [IsMulFG p.ker] :
     Algebra.Smooth k (centralPushout hε hp) :=
   (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
 
 /-- **If `G` and `D(Z) = D(Y) / D(X)` are reductive, then so is `(G × D(Y)) / D(X)`.** -/
-theorem reductive [Algebra.FiniteType k H] [IsMulFG Y] [IsMulFG Z]
+theorem reductive [Algebra.FiniteType k H] [IsMulFG p.ker] [IsMulFG Z]
     (hj : Function.Injective j) (hjp : j.range = p.ker)
     (hZ : reductiveCommHopfAlgProperty k (.of k (MonoidAlgebra k Z)))
     (hH : reductiveCommHopfAlgProperty k (.of k H)) :
