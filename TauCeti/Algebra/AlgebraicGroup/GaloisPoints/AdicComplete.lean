@@ -19,7 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 Let `1 → N → G → Q → 1` be a short exact sequence of affine group schemes over a commutative ring
 `k`, with `N` smooth, and let `O` be a local `k`-algebra which is complete for its maximal ideal,
 with residue field `κ`. Then `G → Q` is smooth, so an `O`-point of `Q` lifts to `G` as soon as its
-reduction in `Q(κ)` lifts to `G(κ)` (`BialgHom.mapDomain_surjective_of_surjective_residueField`).
+reduction in `Q(κ)` lifts to `G(κ)` (`BialgHom.exists_mapDomain_eq_and_mapValue_eq`).
 Hence `G(O) → Q(O)` is surjective if `H¹(κ, N)` is trivial. By Lang's theorem this holds if `κ` is
 finite and the fibre of `N` over `κ` is connected.
 
