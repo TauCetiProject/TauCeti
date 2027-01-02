@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Combinatorics.Enumerative.Partition.RankCrank
 public import TauCeti.Combinatorics.Enumerative.Partition.ResidueCount
 
+import TauCeti.Data.ZMod.Pow
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
@@ -47,8 +48,7 @@ theorem sum_residueCount_mul_pow_eq_sum_zpow {S : Type*} [Semiring S] {n t : ℕ
   refine sum_congr rfl fun r _ ↦ ?_
   rw [residueCount_def, ← nsmul_eq_mul, ← sum_const]
   refine sum_congr rfl fun p hp ↦ ?_
-  rw [zpow_eq_zpow_emod' (stat p) hζ, ← ZMod.val_intCast, zpow_natCast,
-    Units.val_pow_eq_pow_val, (mem_filter.1 hp).2]
+  rw [← TauCeti.pow_val_intCast hζ, Units.val_pow_eq_pow_val, (mem_filter.1 hp).2]
 
 /-- If a Laurent coefficient sums the monomials of a partition statistic, evaluating at a unit of
 period `t` groups those monomials by the statistic's residues modulo `t`. -/

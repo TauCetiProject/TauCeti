@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Rational
+import Mathlib.RingTheory.Polynomial.Nilpotent
+import TauCeti.Algebra.Regular.Basic
 
 /-!
 # Lowest terms of rational power series
@@ -21,6 +23,8 @@ there is exactly one such pair with `Q(0) = 1`. For the zero series it is `(0, 1
   other denominator.
 * `IsCoprime.isUnit_coeff_zero_of_mul_coe_eq`: the constant coefficient of the denominator of a
   presentation in lowest terms is a unit.
+* `IsCoprime.C_coeff_zero_mul_eq_of_mul_coe_eq`: over a reduced ring, two denominators of the same
+  series in lowest terms are proportional.
 * `PowerSeries.IsRational.existsUnique_reduced`: a rational series over a field has exactly one
   presentation in lowest terms whose denominator has constant coefficient `1`.
 
@@ -65,6 +69,24 @@ theorem _root_.IsCoprime.isUnit_coeff_zero_of_mul_coe_eq {R : Type*} [CommSemiri
   rw [Polynomial.constantCoeff_apply, ← Polynomial.constantCoeff_coe, ← h, map_mul,
     Polynomial.constantCoeff_coe, mul_comm]
 
+/-- Over a reduced ring, if `f * Q = P` and `f * Q' = P'` are two presentations in lowest terms,
+then `Q'(0) * Q = Q(0) * Q'`. If `ε ≠ 0` and `ε ^ 2 = 0`, this fails for the presentations `(1, 1)`
+and `(1 + ε X, 1 + ε X)` of the series `1`. -/
+theorem _root_.IsCoprime.C_coeff_zero_mul_eq_of_mul_coe_eq {R : Type*} [CommRing R] [IsReduced R]
+    {f : R⟦X⟧} {P Q P' Q' : R[X]} (hPQ : IsCoprime P Q) (h : f * (Q : R⟦X⟧) = P)
+    (hPQ' : IsCoprime P' Q') (h' : f * (Q' : R⟦X⟧) = P') :
+    Polynomial.C (Q'.coeff 0) * Q = Polynomial.C (Q.coeff 0) * Q' := by
+  have hQ : IsRegular Q := isRegular_iff_mem_nonZeroDivisors.2 <|
+    Polynomial.mem_nonZeroDivisors_of_coeff_mem 0
+      (hPQ.isUnit_coeff_zero_of_mul_coe_eq h).mem_nonZeroDivisors
+  obtain ⟨u, rfl⟩ := hQ.left.associated_of_dvd_dvd (hPQ.dvd_of_mul_coe_eq h h')
+    (hPQ'.dvd_of_mul_coe_eq h' h)
+  obtain ⟨c, hc⟩ : ∃ c, (u : R[X]) = Polynomial.C c :=
+    ⟨_, Polynomial.eq_C_of_natDegree_eq_zero <| Nat.eq_zero_of_not_pos fun hu ↦
+      Polynomial.not_isUnit_of_natDegree_pos_of_isReduced _ hu u.isUnit⟩
+  rw [hc, Polynomial.coeff_mul_C, Polynomial.C_mul]
+  ring
+
 /-- **Lowest terms**: a rational power series `f` over a field satisfies `f * Q = P` for exactly one
 pair `(P, Q)` of coprime polynomials such that `Q` has constant coefficient `1`. -/
 theorem IsRational.existsUnique_reduced {K : Type*} [Field K] {f : K⟦X⟧} (hf : IsRational f) :
@@ -81,12 +103,11 @@ theorem IsRational.existsUnique_reduced {K : Type*} [Field K] {f : K⟦X⟧} (hf
       (mul_coe_mul_eq_coe_mul_iff hu.ne_zero).2 h⟩, ?_⟩
   rintro ⟨P₁, Q₁⟩ ⟨hPQ₁, hQ₁, h₁⟩
   dsimp only at hPQ₁ hQ₁ h₁
-  obtain ⟨u, rfl⟩ := associated_of_dvd_dvd (hPQ.dvd_of_mul_coe_eq h h₁)
-    (hPQ₁.dvd_of_mul_coe_eq h₁ h)
-  obtain ⟨c, -, hc⟩ := Polynomial.isUnit_iff.1 u.isUnit
-  rw [← hc, Polynomial.coeff_mul_C] at hQ₁
-  have hQQ : Q * ↑u = Polynomial.C (Q.coeff 0)⁻¹ * Q := by
-    rw [← hc, mul_comm, eq_inv_of_mul_eq_one_right hQ₁]
+  have hQQ : Q₁ = Polynomial.C (Q.coeff 0)⁻¹ * Q := by
+    have h := hPQ.C_coeff_zero_mul_eq_of_mul_coe_eq h hPQ₁ h₁
+    rw [hQ₁, Polynomial.C_1, one_mul] at h
+    nth_rw 2 [h]
+    rw [← mul_assoc, ← Polynomial.C_mul, inv_mul_cancel₀ hQ₀, Polynomial.C_1, one_mul]
   refine Prod.ext (Polynomial.coe_injective K ?_) hQQ
   rw [← h₁, hQQ, (mul_coe_mul_eq_coe_mul_iff hu.ne_zero).2 h]
 

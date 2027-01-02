@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Rational.ExceptionalCorrection
 import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 import TauCeti.RingTheory.PowerSeries.Rational.LowestTerms
@@ -35,9 +36,18 @@ For example, `X / (1 - X)²` has the coefficients `f(n) = n`, with `p 1 = X` of 
 and is in lowest terms. The fraction `(1 - X) / (1 - X)²` has the coefficients `f(n) = 1`, with
 `p 1 = 1` of degree `0`, and is not.
 
-Characteristic zero is needed for the existence of the closed form and for its uniqueness: over a
-field with two elements, `X² - X` vanishes at every natural number, and the coefficients of
-`1 / (1 - X)³` have least period `4` while `n ↦ p(n)` has period `2` for every polynomial `p`.
+Conversely, in characteristic zero, a closed form that holds for all large `n` determines the
+denominator of the fraction in lowest terms: it is, up to a constant factor, the product of the
+`(1 - γ X) ^ (deg (p γ) + 1)` over the `γ` with `p γ ≠ 0`. So `γ⁻¹` is a pole of order
+`deg (p γ) + 1` if `p γ ≠ 0`, and not a pole if `p γ = 0`. If `N ≠ 0`, `X ^ N - 1` splits in `K` and
+the `γ` are the `N`-th roots of unity, the sequences `n ↦ ∑ γ, p γ (n) * γ ^ n` are exactly the
+values on `ℕ` of the quasipolynomials of quasiperiod `N`, by
+`TauCeti.exists_quasipolynomial_natCast_iff_exists_eq_sum_eval_mul_pow`.
+
+Characteristic zero is needed for the existence of the closed form, for its uniqueness, and for
+reading off the denominator in lowest terms: over a field with two elements, `X² - X` vanishes at
+every natural number, and the coefficients of `1 / (1 - X)³` have least period `4` while
+`n ↦ p(n)` has period `2` for every polynomial `p`.
 
 ## Main results
 
@@ -51,17 +61,28 @@ field with two elements, `X² - X` vanishes at every natural number, and the coe
 * `PowerSeries.one_sub_C_mul_X_pow_dvd_iff_degree_lt`,
   `PowerSeries.isCoprime_iff_forall_degree_eq`: cancellation of a power of a factor, and lowest
   terms, in terms of the degrees of the `p γ`.
+* `PowerSeries.exists_mk_mul_prod_eq_of_eventually_eq_sum_eval_mul_pow`: over a commutative ring,
+  a sequence with an eventual closed form is the sequence of coefficients of a fraction.
+* `IsCoprime.eq_C_mul_prod_of_eventually_eq_sum_eval_mul_pow`,
+  `IsCoprime.rootMultiplicity_inv_eq_of_eventually_eq_sum_eval_mul_pow`: the denominator of the
+  fraction in lowest terms, and the multiplicities of its roots, in terms of the degrees of the
+  `p γ`.
+* `IsCoprime.forall_rootMultiplicity_le_iff_of_eventually_eq_sum_eval_mul_pow`: all poles have order
+  at most `k` if and only if all the `p γ` have degree less than `k`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Theorem 4.1.1, pp. 535–536,
-  Corollary 4.2.1, p. 539, and Proposition 4.2.2, pp. 539–540 of the author's version.
+  Corollary 4.2.1, p. 539, Proposition 4.2.2, pp. 539–540, and Proposition 4.4.1, p. 546, of the
+  author's version.
 * The statements are adapted from AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, directory
   `EnumerativeCombinatorics/RationalSeries`: `tfae_mk_mul_eq_satisfiesRecurrence_expPolySum` in
   `ExpPolySum.lean`, `existsUnique_expPolySum_isGreatest_ne_max'_support_exceptionalCorrection` in
-  `ExceptionalSet.lean`, and `tfae_isCoprime_not_exists_shorter_recurrence_degree_eq` in
-  `MinimalRecurrence.lean`, whose proof also cancels a common factor by lowering one exponent.
+  `ExceptionalSet.lean`, `tfae_isCoprime_not_exists_shorter_recurrence_degree_eq` in
+  `MinimalRecurrence.lean`, whose proof also cancels a common factor by lowering one exponent, and
+  `rootMultiplicity_inv_eq_ite_of_isCoprime_of_quasipolynomial` in
+  `QuasipolynomialDenominator.lean`, which is for the `N`-th roots of unity in `ℂ`.
 -/
 
 public section
@@ -170,6 +191,27 @@ theorem exists_eventually_eq_sum_eval_mul_pow (hs : ∀ γ ∈ s, γ ≠ 0)
 
 end CharZero
 
+/-- Over a commutative ring, if `f(n) = ∑ i ∈ s, p i (n) * a i ^ n` for all large `n`, with
+polynomials `p i` of degree less than `m i`, then `∑ f(n) Xⁿ` is a fraction with denominator
+`∏ i ∈ s, (1 - a i X) ^ m i`. -/
+theorem exists_mk_mul_prod_eq_of_eventually_eq_sum_eval_mul_pow {R ι : Type*} [CommRing R]
+    {s : Finset ι} {a : ι → R} {m : ι → ℕ} {f : ℕ → R} {p : ι → R[X]}
+    (hdeg : ∀ i ∈ s, (p i).degree < m i)
+    (hp : ∀ᶠ n in atTop, f n = ∑ i ∈ s, (p i).eval (n : R) * a i ^ n) :
+    ∃ P : R[X],
+      mk f * ((∏ i ∈ s, (1 - Polynomial.C (a i) * Polynomial.X) ^ m i : R[X]) : R⟦X⟧) = P := by
+  -- The series of the closed form is such a fraction, and it differs from `∑ f(n) Xⁿ` by a
+  -- polynomial `L`.
+  let e (n : ℕ) : R := ∑ i ∈ s, (p i).eval (n : R) * a i ^ n
+  obtain ⟨A, -, hA⟩ := (s.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt a m e).1
+    <| TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun i hi ↦
+      Finset.dvd_prod_of_mem (fun i ↦ (Polynomial.X - Polynomial.C (a i)) ^ m i) hi
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hp
+  obtain ⟨L, hL⟩ := (exists_coe_eq_iff (φ := mk f - mk e)).2
+    ⟨N, fun n hn ↦ by rw [map_sub, coeff_mk, coeff_mk, hN n hn, sub_self]⟩
+  exact ⟨L * ∏ i ∈ s, (1 - Polynomial.C (a i) * Polynomial.X) ^ m i + A, by
+    rw [Polynomial.coe_add, Polynomial.coe_mul, hL, ← hA]; ring⟩
+
 section Domain
 
 variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {s : Finset R} {m : R → ℕ} {f : ℕ → R}
@@ -233,18 +275,9 @@ theorem one_sub_C_mul_X_pow_dvd_iff_degree_lt (hs : ∀ γ ∈ s, γ ≠ 0)
       · exact h
       · rw [show m' δ = m δ by simp [m', hne.symm]]
         exact degree_lt_of_eventually_eq_sum_eval_mul_pow hs hQ hf hp hδ
-    -- The series of the closed form is a fraction with denominator `Q'`, and it differs from
-    -- `∑ f(n) Xⁿ` by a polynomial `L`.
-    let e (n : ℕ) : R := ∑ δ ∈ s, (p δ).eval (n : R) * δ ^ n
-    obtain ⟨A, -, hA⟩ := (s.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt
-      (fun δ ↦ δ) m' e).1 <| TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun δ hδ ↦
-        Finset.dvd_prod_of_mem (fun δ ↦ (Polynomial.X - Polynomial.C δ) ^ m' δ) hδ
-    obtain ⟨N, hN⟩ := eventually_atTop.1 hp
-    obtain ⟨L, hL⟩ := (exists_coe_eq_iff (φ := mk f - mk e)).2
-      ⟨N, fun n hn ↦ by rw [map_sub, coeff_mk, coeff_mk, hN n hn, sub_self]⟩
-    refine ⟨L * Q' + A, Polynomial.coe_injective R ?_⟩
-    rw [← hf, hQQ', mul_coe_mul_eq_coe_mul_iff hD, Polynomial.coe_add, Polynomial.coe_mul, hL, ← hA]
-    ring
+    obtain ⟨P', hP'⟩ := exists_mk_mul_prod_eq_of_eventually_eq_sum_eval_mul_pow hdeg hp
+    refine ⟨P', Polynomial.coe_injective R ?_⟩
+    rw [← hf, hQQ', mul_coe_mul_eq_coe_mul_iff hD, hP']
 
 end Domain
 
@@ -270,5 +303,91 @@ theorem isCoprime_iff_forall_degree_eq [CharZero K] (hs : ∀ γ ∈ s, γ ≠ 0
       Nat.sub_add_cancel (Nat.pos_of_ne_zero (hm γ hγ))]
     exact degree_lt_of_eventually_eq_sum_eval_mul_pow hs hQ hf hp hγ
   exact ⟨h.antisymm, Eq.ge⟩
+
+section ReducedDenominator
+
+variable [CharZero K] [DecidableEq K]
+
+/-- **The reduced denominator from the closed form**: over a field of characteristic zero, let
+`∑ f(n) Xⁿ` be the fraction of `P` by `Q` in lowest terms, and let
+`f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` for all large `n`. Then, up to the constant factor `Q(0)`, the
+denominator `Q` is the product of the `(1 - γ X) ^ (deg (p γ) + 1)` over the `γ ∈ s` with
+`p γ ≠ 0`. If `0 ∈ s`, its factor is `1`. -/
+theorem _root_.IsCoprime.eq_C_mul_prod_of_eventually_eq_sum_eval_mul_pow (hPQ : IsCoprime P Q)
+    (hf : mk f * (Q : K⟦X⟧) = P)
+    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n) :
+    Q = Polynomial.C (Q.coeff 0) *
+      ∏ γ ∈ s with p γ ≠ 0, (1 - Polynomial.C γ * Polynomial.X) ^ ((p γ).natDegree + 1) := by
+  -- The elements with `p γ = 0` and `γ = 0` do not contribute to the product or, for large `n`, to
+  -- the closed form.
+  let t : Finset K := (s.filter (p · ≠ 0)).erase 0
+  have hp' : ∀ᶠ n in atTop, f n = ∑ γ ∈ t, (p γ).eval (n : K) * γ ^ n := by
+    filter_upwards [hp, eventually_ne_atTop 0] with n hn hn₀
+    rw [hn, Finset.sum_erase _ (by rw [zero_pow hn₀, mul_zero]), Finset.sum_filter_of_ne]
+    exact fun γ _ ↦ mt fun hγ ↦ by rw [hγ, Polynomial.eval_zero, zero_mul]
+  rw [← Finset.prod_erase (a := 0) _ (by simp)]
+  -- The product is the denominator of a second fraction in lowest terms for the same series.
+  obtain ⟨P', hP'⟩ := exists_mk_mul_prod_eq_of_eventually_eq_sum_eval_mul_pow
+    (m := fun γ ↦ (p γ).natDegree + 1)
+    (fun γ _ ↦ Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_self _)) hp'
+  have hPQ' : IsCoprime P'
+      (∏ γ ∈ t, (1 - Polynomial.C γ * Polynomial.X) ^ ((p γ).natDegree + 1)) :=
+    (isCoprime_iff_forall_degree_eq (fun _ ↦ Finset.ne_of_mem_erase)
+      (fun _ _ ↦ Nat.succ_ne_zero _) rfl hP' hp').2 fun _ hγ ↦
+        Polynomial.degree_eq_natDegree (Finset.mem_filter.1 (Finset.mem_of_mem_erase hγ)).2
+  have h₀ : (∏ γ ∈ t, (1 - Polynomial.C γ * Polynomial.X) ^ ((p γ).natDegree + 1)).coeff 0 = 1 := by
+    simp [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_prod]
+  have h := hPQ.C_coeff_zero_mul_eq_of_mul_coe_eq hf hPQ' hP'
+  rwa [h₀, Polynomial.C_1, one_mul] at h
+
+/-- **The multiplicities of the poles from the closed form**: over a field of characteristic zero,
+let `∑ f(n) Xⁿ` be the fraction of `P` by `Q` in lowest terms, and let
+`f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` for all large `n`. Then the multiplicity of `γ⁻¹` as a root of
+`Q`, for `γ ≠ 0`, is `deg (p γ) + 1` if `γ ∈ s` and `p γ ≠ 0`, and `0` otherwise. -/
+theorem _root_.IsCoprime.rootMultiplicity_inv_eq_of_eventually_eq_sum_eval_mul_pow
+    (hPQ : IsCoprime P Q) (hf : mk f * (Q : K⟦X⟧) = P)
+    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n) {γ : K} (hγ : γ ≠ 0) :
+    Q.rootMultiplicity γ⁻¹ = if γ ∈ s ∧ p γ ≠ 0 then (p γ).natDegree + 1 else 0 := by
+  have hfactor (δ : K) : ((1 - Polynomial.C δ * Polynomial.X) ^
+      ((p δ).natDegree + 1)).rootMultiplicity γ⁻¹ = if γ = δ then (p δ).natDegree + 1 else 0 := by
+    rw [← Polynomial.count_roots]
+    obtain rfl | hδ := eq_or_ne δ 0
+    · simp [hγ]
+    · have hroots : (1 - Polynomial.C δ * Polynomial.X).roots = {δ⁻¹} := by
+        simpa [sub_eq_neg_add] using Polynomial.roots_C_mul_X_add_C 1 (neg_ne_zero.2 hδ)
+      simp [hroots, Multiset.count_singleton]
+  rw [hPQ.eq_C_mul_prod_of_eventually_eq_sum_eval_mul_pow hf hp,
+    Polynomial.rootMultiplicity_C_mul (hPQ.isUnit_coeff_zero_of_mul_coe_eq hf).ne_zero,
+    Finset.prod_eq_multiset_prod, Polynomial.rootMultiplicity_multiset_prod _ _ <| by
+      simpa using fun δ _ _ ↦ Polynomial.one_sub_C_mul_X_ne_zero δ,
+    Multiset.map_map, ← Finset.sum_eq_multiset_sum]
+  simp_rw [Function.comp_apply, hfactor, Finset.sum_ite_eq, Finset.mem_filter]
+
+omit [DecidableEq K] in
+/-- **The largest order of a pole from the closed form**: over a field of characteristic zero, let
+`∑ f(n) Xⁿ` be the fraction of `P` by `Q` in lowest terms, and let
+`f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` for all large `n`, with nonzero `γ`. Then every root of `Q` has
+multiplicity at most `k` if and only if every `p γ` has degree less than `k`. -/
+theorem _root_.IsCoprime.forall_rootMultiplicity_le_iff_of_eventually_eq_sum_eval_mul_pow
+    (hPQ : IsCoprime P Q) (hf : mk f * (Q : K⟦X⟧) = P)
+    (hp : ∀ᶠ n in atTop, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n) (hs : ∀ γ ∈ s, γ ≠ 0)
+    (k : ℕ) :
+    (∀ x, Q.rootMultiplicity x ≤ k) ↔ ∀ γ ∈ s, (p γ).degree < k := by
+  classical
+  have hmul {γ : K} (hγ : γ ≠ 0) :
+      Q.rootMultiplicity γ⁻¹ ≤ k ↔ (γ ∈ s → (p γ).degree < k) := by
+    rw [hPQ.rootMultiplicity_inv_eq_of_eventually_eq_sum_eval_mul_pow hf hp hγ]
+    obtain h | h := eq_or_ne (p γ) 0
+    · simp [h]
+    · split_ifs with hγs <;> simp_all [Polynomial.natDegree_lt_iff_degree_lt]
+  refine ⟨fun h γ hγ ↦ (hmul (hs γ hγ)).1 (h _) hγ, fun h x ↦ ?_⟩
+  obtain rfl | hx := eq_or_ne x 0
+  · rw [Polynomial.rootMultiplicity_eq_zero]
+    · exact k.zero_le
+    · rw [Polynomial.IsRoot.def, ← Polynomial.coeff_zero_eq_eval_zero]
+      exact (hPQ.isUnit_coeff_zero_of_mul_coe_eq hf).ne_zero
+  · simpa using (hmul (inv_ne_zero hx)).2 (h x⁻¹)
+
+end ReducedDenominator
 
 end PowerSeries
