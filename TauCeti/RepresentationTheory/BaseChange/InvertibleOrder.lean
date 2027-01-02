@@ -123,6 +123,7 @@ theorem ker_baseChange_eq_iff (ρ : Representation R G V) :
   obtain ⟨⟨_, v, rfl⟩, φ, hφ⟩ := Module.Projective.exists_dual_apply_eq_one_of_isLocalRing
     (R := R) (M := LinearMap.range (1 - ρ g))
   obtain ⟨ψ, rfl⟩ := Submodule.dualRestrict_surjective_of_isComplemented ⟨_, hc.symm⟩ φ
+  rw [Submodule.dualRestrict_apply] at hφ
   have hv : Module.IsUnimodular R ((1 - ρ g) v) :=
     Module.isUnimodular_of_apply_eq_one (f := ψ) hφ
   apply (hv.one_tmul (S := A)).ne_zero
