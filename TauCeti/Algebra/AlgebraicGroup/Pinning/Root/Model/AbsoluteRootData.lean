@@ -25,8 +25,6 @@ All maximal tori over the algebraic closure are conjugate, so the root datum `P`
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootModel.absoluteRootData`: the absolute root datum of a root model.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_mem_weylGroup_reflection`: the Weyl group of the torus
-  contains the reflections of the root datum.
 * `TauCeti.SplitMaximalTorus.RootModel.nonempty_equiv_of_baseChange_iso`: reductive groups which are
   isomorphic over the algebraic closure have isomorphic root data.
 
@@ -54,20 +52,6 @@ section AbsoluteRootData
 
 variable (M : T.RootModel B b)
   (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-
-/-- The Weyl group of the torus contains the reflections of the root datum transported to the
-character lattice of the torus. -/
-theorem exists_mem_weylGroup_reflection (i : ι) :
-    ∃ w ∈ BialgHom.weylGroup (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom
-        T.surjective,
-      ∀ x, w (.ofAdd x) = .ofAdd ((P.mapDual (.refl ι) M.characterEquiv).reflection i x) := by
-  refine ⟨_, (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property, fun x ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-  have hx := RootPairing.Equiv.weightEquiv_reflection
-    (P.equivMapDual (.refl ι) M.characterEquiv) i x
-  rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv, Equiv.refl_apply,
-    ← RootPairing.Equiv.reflection_smul P, ← RootPairing.weylGroup.ofIdx_smul] at hx
-  exact (M.weylGroupEquiv_symm_apply _ x).trans (congrArg Multiplicative.ofAdd hx)
 
 /-- **The absolute root datum given by a root model** of a reductive group over a field: the root
 datum of the model, transported to the character lattice of the torus. -/

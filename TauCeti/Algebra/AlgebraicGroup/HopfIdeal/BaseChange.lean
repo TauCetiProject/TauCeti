@@ -38,6 +38,8 @@ along `h ↦ 1 ⊗ h`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_sup` and
   `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_iSup`: base change of Hopf ideals preserves binary
   joins and suprema of families.
+* `TauCeti.CommHopfAlgCat.baseChangeMap_hom_mem_baseChangeHopfIdeal`: the base change of a
+  homomorphism which carries `J` into `J'` carries `J_K` into `J'_K`.
 * `TauCeti.CommHopfAlgCat.map_mem_baseChangeHopfIdeal`: any `k`-algebra map between scalar
   algebras carries `J_{K₁}` into `J_{K₂}`; in particular `J_K` is stable under every algebra
   endomorphism of the scalar factor.
@@ -227,6 +229,19 @@ theorem tmul_mem_baseChangeHopfIdeal {J : HopfIdeal k H} (s : K) {h : H} (hh : h
 theorem one_tmul_mem_baseChangeHopfIdeal {J : HopfIdeal k H} {h : H} (hh : h ∈ J) :
     (1 : K) ⊗ₜ[k] h ∈ baseChangeHopfIdeal (K := K) J :=
   tmul_mem_baseChangeHopfIdeal 1 hh
+
+/-- The base change of a homomorphism which carries `J` into `J'` carries `J_K` into `J'_K`. -/
+theorem baseChangeMap_hom_mem_baseChangeHopfIdeal {f : H ⟶ L} {J : HopfIdeal k H}
+    {J' : HopfIdeal k L} (h : ∀ x ∈ J, f.hom x ∈ J') {x : K ⊗[k] H}
+    (hx : x ∈ baseChangeHopfIdeal (K := K) J) :
+    (baseChangeMap (K := K) f).hom x ∈ baseChangeHopfIdeal (K := K) J' := by
+  have hle : (baseChangeHopfIdeal (K := K) J).toIdeal ≤
+      (baseChangeHopfIdeal (K := K) J').toIdeal.comap (baseChangeMap (K := K) f).hom.toAlgHom := by
+    conv_lhs => rw [baseChangeHopfIdeal_toIdeal]
+    refine Ideal.map_le_iff_le_comap.mpr fun y hy ↦ ?_
+    have hy' := one_tmul_mem_baseChangeHopfIdeal (K := K) (h y hy)
+    rwa [← baseChangeMap_apply_tmul] at hy'
+  exact hle hx
 
 /-- Any `k`-algebra homomorphism `f : K₁ →ₐ[k] K₂` carries `baseChangeHopfIdeal J` into
 `baseChangeHopfIdeal J`; in particular, `J_K` is stable under every algebra endomorphism of the

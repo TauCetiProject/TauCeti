@@ -12,8 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Root
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -219,6 +219,19 @@ theorem mem_weylGroup_of_apply_eq_reflection (i : ι)
     w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
   M.mem_weylGroup_iff.mpr ⟨RootPairing.weylGroup.ofIdx P i, fun x ↦ by
     rw [hw, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]⟩
+
+/-- The Weyl group of the torus contains the reflections of the root datum transported to the
+character lattice of the torus. -/
+theorem exists_mem_weylGroup_reflection (i : ι) :
+    ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+      ∀ x, w (.ofAdd x) = .ofAdd ((P.mapDual (.refl ι) M.characterEquiv).reflection i x) := by
+  refine ⟨_, (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property, fun x ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
+  have hx := RootPairing.Equiv.weightEquiv_reflection
+    (P.equivMapDual (.refl ι) M.characterEquiv) i x
+  rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv, Equiv.refl_apply,
+    ← RootPairing.Equiv.reflection_smul P, ← RootPairing.weylGroup.ofIdx_smul] at hx
+  exact (M.weylGroupEquiv_symm_apply _ x).trans (congrArg Multiplicative.ofAdd hx)
 
 /-- The action of the automorphisms of the root datum on the characters of the torus, through the
 identification of the weight lattice with the character lattice. -/

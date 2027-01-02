@@ -143,13 +143,11 @@ theorem exists_isBorel [Algebra.FiniteType k H₁] (he : P.IsPinnedTwist e) :
     ∃ B : HopfIdeal k H₁, B.IsBorel k H₁ ∧ CommHopfAlgCat.baseChangeHopfIdeal (K := L) B =
       (P.baseChange L).borel.comapOfSurjective e.hom.hom
         (ConcreteCategory.bijective_of_isIso e.hom).2 := by
-  obtain ⟨B, hB, -⟩ := e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective
-    P.borel fun σ x hx ↦ by
-      rw [← baseChange_borel] at hx ⊢
-      rw [← (P.baseChange L).comapOfSurjective_borel ⟨_, he σ⟩] at hx
-      exact HopfIdeal.mem_comapOfSurjective.1 hx
-  rw [← baseChange_borel] at hB
-  exact ⟨B, (hB ▸ (P.baseChange L).isBorel.comapOfIso e).isBorel_of_baseChange, hB⟩
+  rw [baseChange_borel]
+  refine P.isBorel.isBorel.exists_isBorel_of_formCocycle_mem fun σ x hx ↦ ?_
+  rw [← baseChange_borel] at hx ⊢
+  rw [← (P.baseChange L).comapOfSurjective_borel ⟨_, he σ⟩] at hx
+  exact HopfIdeal.mem_comapOfSurjective.1 hx
 
 end IsPinnedTwist
 

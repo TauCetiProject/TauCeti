@@ -16,14 +16,17 @@ import TauCeti.RepresentationTheory.Langlands.LGroup.InnerTwist
 
 Let `k` be a perfect field, `ε` a continuous sign of its absolute Galois group, and `U` the
 quasi-split unitary group in `n + 1` variables for `ε`
-(`TauCeti.GeneralLinear.quasiSplitUnitary`). This file shows that the L-group of `U`, and of every
-inner twist of `U`, is the semidirect product `GL_{n+1}(K) ⋊ W`. Here `w` acts by
-`g ↦ Q (g⁻¹)ᵀ Q⁻¹` if `ε w = -1`, where `Q` is the antidiagonal matrix with entries `1, -1, 1, …`
-from the top row, and trivially if `ε w = 1`. The case of the group `U` itself is that of the
-identity.
+(`TauCeti.GeneralLinear.quasiSplitUnitary`). Let `W` be a group with a topology and with a
+homomorphism `φ` to the absolute Galois group, for example the Weil group, and let `K` be a
+commutative topological ring. This file shows that the L-group of `U` with coefficients in `K`, and
+that of every inner twist of `U`, is the semidirect product `GL_{n+1}(K) ⋊ W`. Here `w` acts by
+`g ↦ Q (g⁻¹)ᵀ Q⁻¹` if `ε (φ w) = -1`, where `Q` is the antidiagonal matrix with entries
+`1, -1, 1, …` from the top row, and trivially if `ε (φ w) = 1`. The case of the group `U` itself is
+that of the identity.
 
 The L-group is formed with an arbitrary absolute root datum of the group, an arbitrary pinned dual
-group over a field `R` of characteristic zero, and an arbitrary lift of the dual Galois action.
+group over a field `R` of characteristic zero such that `K` is an `R`-algebra, and an arbitrary lift
+of the dual Galois action.
 
 ## Main results
 
@@ -51,10 +54,12 @@ variable {k : Type u} [Field k] [PerfectField k] {n : ℕ}
   {φ : W →* Field.absoluteGaloisGroup k}
 
 /-- **The L-group of an inner twist `G` of the quasi-split unitary group in `n + 1` variables is
-`GL_{n+1}(K) ⋊ W`**, where `w` acts through the sign `ε w` and the graph automorphism. The
-isomorphism is `(g, w) ↦ (e⁻¹(g), w)` for an isomorphism `e` of the coordinate Hopf algebras of the
-dual group and of `GL_{n+1}`. It is the pinned isomorphism over the canonical equivalence of the
-dual based root data, where `GL_{n+1}` is pinned as its own dual group. -/
+`GL_{n+1}(K) ⋊ W`**, for a commutative topological ring `K` which is an algebra over the base field
+`R` of the dual group, and a group `W` with a topology and a homomorphism `φ` to the absolute Galois
+group, for example the Weil group. Here `w` acts through the sign `ε (φ w)` and the graph
+automorphism. The isomorphism is `(g, w) ↦ (e⁻¹(g), w)` for an isomorphism `e` of the coordinate
+Hopf algebras of the dual group and of `GL_{n+1}`. It is the pinned isomorphism over the canonical
+equivalence of the dual based root data, where `GL_{n+1}` is pinned as its own dual group. -/
 theorem exists_continuousMulEquiv_unitary_of_isInnerTwist
     {G : FiniteTypeCommHopfAlgCat.{u, u} k}
     {ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
