@@ -83,7 +83,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1}
-  {hr : 0 < r} {hs : 0 < s} {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
+  {hr : 0 < r} {hs : 0 < s} {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
   {g : PowerSeries O}
 
 local notation "q" => Nat.card (ResidueField O)
@@ -150,7 +150,7 @@ variable {ε}
 theorem isUnit_toIntervalRing_wittLift_X (h : IsDistinguishedAt f c ρ (hg.distinguishedElement ε))
     (hrρ : r < q * ρ) (hsρ : s < q * ρ) : IsUnit (ι[hr, hs] (hg.wittLift ε .X)) := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (Subtype.property _)) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
   -- The function is invertible if the exponents are smaller than some `R > 0`.
   obtain ⟨R, hR, hlt⟩ := exists_pos_forall_isUnit_toIntervalRing hpow hπ hc hA'
     (x := hg.wittLift ε .X) (by
@@ -185,8 +185,8 @@ theorem isUnit_toIntervalRing_wittLift_X (h : IsDistinguishedAt f c ρ (hg.disti
 /-- If `ξ` has some exponent, then `f(y) < 1`. -/
 theorem IsDistinguishedAt.apply_X_lt_one (h : IsDistinguishedAt f c ρ (hg.distinguishedElement ε))
     (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1)
-    (hA' : ∀ a ∈ A', f a ≤ 1) : f (ε .X : A) < 1 := by
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (Subtype.property _)) hc
+    (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) : f (ε .X : A) < 1 := by
+  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
   by_contra! hlt
   refine hc.2.not_ge ?_
   rw [← ((isDistinguishedAt_distinguishedElement_iff hg ε hpow hπ).1 h).2.2]
@@ -197,7 +197,7 @@ theorem IsDistinguishedAt.apply_X_lt_one (h : IsDistinguishedAt f c ρ (hg.disti
 theorem norm_toIntervalRing_wittLift_X_lt (h : IsDistinguishedAt f c ρ (hg.distinguishedElement ε))
     (hrρ : q * ρ ≤ r) (hsρ : q * ρ ≤ s) : ‖ι[hr, hs] (hg.wittLift ε .X)‖ < c := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (Subtype.property _)) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
   obtain ⟨r, rfl⟩ : ∃ r', q * r' = r := ⟨r / q, mul_div_cancel₀ r hq.ne'⟩
   obtain ⟨s, rfl⟩ : ∃ s', q * s' = s := ⟨s / q, mul_div_cancel₀ s hq.ne'⟩
   have hr' := pos_of_mul_pos_right hr hq.le
@@ -277,7 +277,8 @@ theorem teichmullerSeries_eq_ramifiedHondaLog (hy : f (ε .X : A) < 1) :
       exact mul_le_of_le_one_right hc.1.le (norm_algebraMap_intervalRing_le_one d)
     · rw [teichmullerMonomial_zero_left]
       exact norm_teichmuller_intervalRing_lt_one hpow hπ hc hr hs hy
-    · rw [teichmullerMonomial_zero_left, ← toIntervalRing_teichmuller hpow hπ hc hr hs hA']
+    · rw [teichmullerMonomial_zero_left, ← Subalgebra.algebraMap_apply,
+        ← toIntervalRing_teichmuller hpow hπ hc hr hs hA']
       simpa only [hg.coeff_zero_wittLift] using
         norm_toIntervalRing_sub_teichmuller_coeff_zero_le hpow hπ hc hr hs hA' (hg.wittLift ε .X)
   · rw [map_sub, intervalRingFrobenius_teichmullerSeries, mul_sub,
@@ -350,9 +351,10 @@ theorem exists_isDistinguishedAt_associated_teichmullerSeries [UniformSpace A]
     ∃ ξ : W A', IsDistinguishedAt f c ρ ξ ∧ ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s),
       ρ < q * r → ρ < q * s → r < q * ρ → s < q * ρ →
         Associated (Θ[hr, hs] (y : A)) (ι[hr, hs] ξ) := by
-  have hy₁ : f (y : A) < 1 := (hA' _ y.property).lt_of_ne fun h ↦
+  have hA₁ : ∀ a ∈ A', f a ≤ 1 := fun a ha ↦ by simpa using hA' ⟨a, ha⟩
+  have hy₁ : f (y : A) < 1 := (hA₁ _ y.property).lt_of_ne fun h ↦
     hc.2.ne' (by rw [← hρ, h, Real.one_rpow])
-  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one hf hA'
+  have : IsLinearTopology A' A' := hpow.isLinearTopology_of_forall_mem_apply_le_one hf hA₁
   have : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   let _ : UniformSpace O := ⊥
   let _ : ContinuousSMul O A' := DiscreteTopology.instContinuousSMul O A'

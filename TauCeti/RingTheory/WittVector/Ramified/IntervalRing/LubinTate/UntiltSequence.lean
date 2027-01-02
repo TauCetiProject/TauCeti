@@ -82,7 +82,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} {hr : 0 < r} {hrs : r ≤ s}
   [PerfectRing A (Nat.card (ResidueField O))] {A' : Subalgebra O A}
-  (hA' : ∀ a ∈ A', f a ≤ 1) {g : PowerSeries O}
+  (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) {g : PowerSeries O}
   (hlog : HasRamifiedHondaLog π (Nat.card (ResidueField O)) g) {ε : PowerSeries O →ₐ[O] A'}
 
 local notation "q" => Nat.card (ResidueField O)
@@ -143,7 +143,7 @@ omit [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
 private theorem exists_lt_lt_mul {x : RamifiedWittVector π A'} (h : IsDistinguishedAt f c ρ x)
     (hc : c ∈ Set.Ioo 0 1) : ∃ t : ℝ, 0 < t ∧ t < ρ ∧ ρ < q * t := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (Subtype.property _)) hc
+  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _) hc
   obtain ⟨t, ht, htρ⟩ := exists_between (div_lt_self hρ hq)
   exact ⟨t, (div_pos hρ (one_pos.trans hq)).trans ht, htρ,
     (div_lt_iff₀' (one_pos.trans hq)).1 ht⟩
