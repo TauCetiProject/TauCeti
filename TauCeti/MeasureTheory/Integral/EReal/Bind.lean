@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Integral.EReal.Measure
 
 /-!
 # Integrals of extended-real functions against a mixture of measures
@@ -32,6 +34,10 @@ finite because of cancellations in the inner integrals.
   integral.
 * `MeasureTheory.erealIntegral_bind`: they are equal if one of the two parts of `f` has finite
   integral against the mixture.
+* `MeasureTheory.erealIntegral_prod_le`: the integral against a product measure, which is a mixture,
+  is at most the iterated integral.
+* `Measurable.erealIntegral_prod_right'`: measurability of the integral in the second variable of a
+  function on a product.
 
 ## Provenance
 
@@ -123,5 +129,27 @@ theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bin
   rw [erealIntegral_neg (.inr (erealIntegral_eq_bot_iff.not.1 hbot))] at hle
   rw [hneg hP]
   exact hle.trans (EReal.neg_le_neg_iff.2 hf_neg)
+
+/-- For an s-finite measure `ν`, the integral in the second variable of a measurable function on a
+product is a measurable function of the first variable. -/
+theorem _root_.Measurable.erealIntegral_prod_right' {ν : Measure β} [SFinite ν]
+    {f : α × β → EReal} (hf : Measurable f) :
+    Measurable fun a ↦ erealIntegral ν (fun b ↦ f (a, b)) := by
+  simp only [erealIntegral_def]
+  fun_prop
+
+/-- For an s-finite measure `ν`, the integral of an almost everywhere measurable function `f`
+against a product measure `μ.prod ν` is at most its iterated integral. The inequality may be strict
+if both parts of `f` have infinite integral against the product. -/
+theorem erealIntegral_prod_le {ν : Measure β} [SFinite ν] {f : α × β → EReal}
+    (hf : AEMeasurable f (μ.prod ν)) :
+    erealIntegral (μ.prod ν) f ≤
+      erealIntegral μ (fun a ↦ erealIntegral ν (fun b ↦ f (a, b))) := by
+  rw [Measure.prod_eq_of_sfinite] at hf ⊢
+  have hm : AEMeasurable (fun a : α ↦ ν.map (Prod.mk a)) μ :=
+    Measurable.map_prodMk_left.aemeasurable
+  refine erealIntegral_bind_le_of_ae_le hm hf ?_
+  filter_upwards [hm.ae_of_bind hf] with a ha
+  exact (erealIntegral_map ha measurable_prodMk_left.aemeasurable).le
 
 end MeasureTheory
