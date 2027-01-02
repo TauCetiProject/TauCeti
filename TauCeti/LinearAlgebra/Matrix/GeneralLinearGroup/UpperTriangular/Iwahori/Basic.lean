@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
 # Iwahori subgroups of `GL_m` over a local ring
@@ -56,9 +57,13 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
 * `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
   parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`.
-* `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero`: an element of the line-stabilizer parahoric
-  subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to clear its
-  `⊥`-row off the diagonal.
+* `TauCeti.exists_mem_iwahoriOne_mul_row_col_bot_eq_zero`: an element of the line-stabilizer
+  parahoric subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to
+  clear both its `⊥`-row and its `⊥`-column off the diagonal.
+* `TauCeti.exists_mem_map_iwahoriOne_conj_diagGL_mulSingle_bot_eq`: under any ring homomorphism
+  `f : R →+* S`, every `Iw₁`-coset in the image of the line-stabilizer parahoric subgroup contains
+  an element commuting with every single-slot diagonal matrix
+  `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)`.
 
 ## Implementation notes
 
@@ -78,11 +83,11 @@ modulo `maximalIdeal R` are stated over `R ⧸ maximalIdeal R`; this file restat
   `grh/src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` of `lsernau/grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic PBC).
-* `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero` is adapted from
+* `TauCeti.exists_mem_iwahoriOne_mul_row_col_bot_eq_zero` is adapted from
   `New.Patching.exists_clear_first_row` in `grh/src/Lib/LocalGL/Iwahori/SphericalExponents.lean`
   of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
   Anthropic PBC), generalized here to an arbitrary commutative local ring `R` and finite linearly
-  ordered index type `m`.
+  ordered index type `m`, and strengthened to clear the `⊥`-column as well as the `⊥`-row.
 -/
 
 public section
@@ -290,20 +295,66 @@ theorem relIndex_iwahoriOne_iwahori :
   exact relIndex_upperUnitriangularCongruenceSubgroup_upperTriangularCongruenceSubgroup
     (ringJacobson_eq_maximalIdeal R).ge
 
-/-- **Clearing the `⊥`-row in the line-stabilizer parahoric.** Over a commutative local ring `R`,
-if `g : GL m R` lies in the parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`
-(so `g i ⊥ ∈ 𝔪` for all `i ≠ ⊥`), then there exists `u ∈ iwahoriOne m R` such that the `⊥`-row of
-`u * g` vanishes off `(⊥, ⊥)`. -/
-theorem exists_mem_iwahoriOne_mul_row_bot_eq_zero [OrderBot m] {g : GL m R}
+/-- **Clearing the `⊥`-row and `⊥`-column in the line-stabilizer parahoric.** Over a commutative
+local ring `R`, if `g : GL m R` lies in the parahoric subgroup
+`parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪` (so `g i ⊥ ∈ 𝔪` for all `i ≠ ⊥`), then there exists
+`u ∈ iwahoriOne m R` such that the `⊥`-row and the `⊥`-column of `u * g` vanish off `(⊥, ⊥)`. -/
+theorem exists_mem_iwahoriOne_mul_row_col_bot_eq_zero [OrderBot m] {g : GL m R}
     (hg : g ∈ parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R)) :
-    ∃ u ∈ iwahoriOne m R, ∀ j ≠ (⊥ : m), ((u * g : GL m R) : Matrix m m R) ⊥ j = 0 := by
-  obtain ⟨r, hr_inv, hr⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply g ⊥
-  rw [mem_parahoricSubgroup] at hg
-  have hr_eq : r = ⊥ := by
-    by_contra hne
-    exact (mem_maximalIdeal _).mp (hg r ⊥ (by simp [hne])) hr
-  subst hr_eq
-  obtain ⟨u, hu, hrow⟩ := exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero hr_inv
-  exact ⟨u, upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu, hrow⟩
+    ∃ u ∈ iwahoriOne m R, ∀ j ≠ (⊥ : m),
+      ((u * g : GL m R) : Matrix m m R) ⊥ j = 0 ∧ ((u * g : GL m R) : Matrix m m R) j ⊥ = 0 := by
+  have hunit {k : GL m R}
+      (hk : k ∈ parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R)) :
+      IsUnit ((k⁻¹ : GL m R) ⊥ ⊥) ∧ IsUnit (k ⊥ ⊥) := by
+    obtain ⟨r, hr_inv, hr⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply k ⊥
+    obtain rfl : r = ⊥ := by
+      by_contra hne
+      exact (mem_maximalIdeal _).mp ((mem_parahoricSubgroup _ _).mp hk r ⊥ (by simp [hne])) hr
+    exact ⟨hr_inv, hr⟩
+  -- Clear the `⊥`-row by an upper-unitriangular matrix `u`.
+  obtain ⟨u, hu, hrow⟩ := exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero (hunit hg).1
+  have h₁ : u ∈ iwahoriOne m R := upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu
+  have hug := mul_mem (iwahoriOne_le_parahoricSubgroup_decide_eq_bot h₁) hg
+  generalize hh : u * g = h at hug hrow
+  obtain ⟨a, ha⟩ := (hunit hug).2
+  rw [mem_parahoricSubgroup] at hug
+  -- Clear the `⊥`-column by `1 + c ⬝ e_⊥ᵀ`, which leaves the `⊥`-row unchanged as `c ⊥ = 0`.
+  let c : m → R := Function.update (fun i ↦ -(h i ⊥ * (a⁻¹ : Rˣ))) ⊥ 0
+  have hv : IsUnit (1 + Matrix.vecMulVec c (Pi.single ⊥ 1)) :=
+    isUnit_one_add_vecMulVec (by simp [c])
+  refine ⟨hv.unit * u, mul_mem ?_ h₁, fun j hj ↦ ?_⟩
+  · rw [mem_upperUnitriangularCongruenceSubgroup_iff]
+    refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
+    · have hi : i ≠ ⊥ := (bot_le.trans_lt hij).ne'
+      have hci : c i ∈ maximalIdeal R := by
+        simpa only [c, Function.update_of_ne hi] using
+          neg_mem (Ideal.mul_mem_right _ _ (hug i ⊥ (by simp [hi])))
+      simpa [Matrix.vecMulVec_apply, Matrix.one_apply_ne hij.ne'] using
+        Ideal.mul_mem_right _ _ hci
+    · by_cases hi : i = ⊥ <;> simp [Matrix.vecMulVec_apply, c, hi]
+  · rw [mul_assoc, hh, Units.val_mul, IsUnit.unit_spec]
+    simp [one_add_vecMulVec_mul_apply, c, hj, hrow j hj, ← ha]
+
+/-- Under any ring homomorphism `f : R →+* S`, every `Iw₁`-coset in the image of the
+line-stabilizer parahoric subgroup contains an element that commutes with every single-slot
+diagonal matrix `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` (`ϖ : Sˣ`). -/
+theorem exists_mem_map_iwahoriOne_conj_diagGL_mulSingle_bot_eq [OrderBot m]
+    {S : Type*} [CommRing S] (f : R →+* S) {g : GL m S}
+    (hg : g ∈ (parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R)).map
+      (GeneralLinearGroup.map f)) :
+    ∃ u ∈ (iwahoriOne m R).map (GeneralLinearGroup.map f), ∀ ϖ : Sˣ,
+      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))⁻¹ * (u * g) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ) = u * g := by
+  obtain ⟨g₀, hg₀, rfl⟩ := Subgroup.mem_map.mp hg
+  obtain ⟨u₀, hu₀, hzero⟩ := exists_mem_iwahoriOne_mul_row_col_bot_eq_zero hg₀
+  refine ⟨GeneralLinearGroup.map f u₀, Subgroup.mem_map_of_mem _ hu₀, fun ϖ ↦ ?_⟩
+  rw [← map_mul]
+  ext i j
+  rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply]
+  by_cases hi : i = ⊥ <;> by_cases hj : j = ⊥
+  · subst hi hj; rw [mul_right_comm, Units.inv_mul, one_mul]
+  · simp [hi, (hzero j hj).1]
+  · simp [hj, (hzero i hi).2]
+  · simp [hi, hj]
 
 end TauCeti
