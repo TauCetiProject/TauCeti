@@ -48,7 +48,7 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The centre of the closed unit ball, `0 : E`. -/
-def discCenter (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+def discCenter (E : Type*) [NormedAddCommGroup E] :
     closedBall (0 : E) 1 :=
   ⟨0, by simp⟩
 
@@ -72,7 +72,7 @@ private theorem alexanderIsotopyClosedBall_apply_center
 
 /-- The subgroup of homeomorphisms of the closed unit ball fixing the unit sphere and the centre
 pointwise. -/
-def boundaryAndCenterFixingHomeomorph (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+def boundaryAndCenterFixingHomeomorph (E : Type*) [NormedAddCommGroup E] :
     Subgroup (closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1) where
   carrier := {f | (∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = x) ∧
     f (discCenter E) = discCenter E}
@@ -125,7 +125,7 @@ theorem boundaryAndCenterFixing_relative_ambientIsotopy_one
 /-- The relative mapping class quotient of the one-punctured disc: the image of
 boundary-and-centre-fixing homeomorphisms in the ambient mapping class group of the closed unit
 ball. -/
-def boundaryAndCenterFixingMappingClass (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+def boundaryAndCenterFixingMappingClass (E : Type*) [NormedAddCommGroup E] :
     Subgroup (AmbientMappingClassGroup (closedBall (0 : E) 1)) :=
   (boundaryAndCenterFixingHomeomorph E).map
     (QuotientGroup.mk' (ambientIsotopicToIdSubgroup (closedBall (0 : E) 1)))

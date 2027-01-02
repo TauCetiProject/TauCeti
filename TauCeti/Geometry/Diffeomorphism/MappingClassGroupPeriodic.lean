@@ -58,19 +58,16 @@ theorem isPeriodic_iff_isOfFinOrder {φ : MappingClassGroup I M} :
     IsPeriodic φ ↔ IsOfFinOrder φ := Iff.rfl
 
 /-- The identity mapping class is periodic. -/
-@[simp]
 theorem isPeriodic_one : IsPeriodic (1 : MappingClassGroup I M) := by
   rw [isPeriodic_iff_isOfFinOrder]
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨1, zero_lt_one, pow_one 1⟩
 
 /-- A mapping class is periodic exactly when its inverse is periodic. -/
-@[simp]
 theorem isPeriodic_inv_iff {φ : MappingClassGroup I M} : IsPeriodic φ⁻¹ ↔ IsPeriodic φ := by
   rw [isPeriodic_iff_isOfFinOrder, isPeriodic_iff_isOfFinOrder, isOfFinOrder_inv_iff]
 
 /-- A power of a mapping class is periodic exactly when the class is periodic, except for the
 zero power, which is always the identity. -/
-@[simp]
 theorem isPeriodic_pow_iff {φ : MappingClassGroup I M} {n : ℕ} :
     IsPeriodic (φ ^ n) ↔ IsPeriodic φ ∨ n = 0 := by
   rw [isPeriodic_iff_isOfFinOrder, isPeriodic_iff_isOfFinOrder]

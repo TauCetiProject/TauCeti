@@ -48,7 +48,7 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The subgroup of homeomorphisms of the closed unit ball fixing the unit sphere pointwise. -/
-def boundaryFixingHomeomorph (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+def boundaryFixingHomeomorph (E : Type*) [NormedAddCommGroup E] :
     Subgroup (closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1) where
   carrier := {f | ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = x}
   one_mem' := by
@@ -84,7 +84,7 @@ theorem boundaryFixing_relative_ambientIsotopy_one
 
 /-- The relative mapping class quotient of the disc: the image of boundary-fixing
 homeomorphisms in the ambient mapping class group of the closed unit ball. -/
-def boundaryFixingMappingClass (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+def boundaryFixingMappingClass (E : Type*) [NormedAddCommGroup E] :
     Subgroup (AmbientMappingClassGroup (closedBall (0 : E) 1)) :=
   (boundaryFixingHomeomorph E).map
     (QuotientGroup.mk' (ambientIsotopicToIdSubgroup (closedBall (0 : E) 1)))
