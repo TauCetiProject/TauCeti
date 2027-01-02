@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.LocalDepthOrder.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 public import TauCeti.RingTheory.MennickeSymbol.Basic
+public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.NumberTheory.NumberField.NormResidueSymbol.LocalDepth
 import TauCeti.NumberTheory.NumberField.NormResidueSymbol.PowerReciprocity
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -44,6 +45,9 @@ residue modulo `P` and `b ≡ 1` modulo `a P⁻¹`, so that `(b / a)_n = (b / P)
   totally complex and `n ∣ r(I)`.
 * `Ideal.MennickePair.powerResidueSymbol_surjective`: at every nonzero level it is surjective onto
   the `n`-th roots of unity.
+* `Ideal.MennickePair.rootsOfUnityPowOfDvd_powerResidueSymbol`: if `d ∣ n` and the norm of `a` is
+  prime to `n / d`, for instance if `n ∣ r(I)`, the symbol `(b / a)_d` is the power of exponent
+  `n / d` of `(b / a)_n`.
 * `Ideal.MennickePair.powerResidueSymbol_ne_one`: at every nonzero level it is not trivial when
   `n ≠ 1`.
 
@@ -109,6 +113,28 @@ theorem powerResidueSymbol_mulSnd (p q : MennickePair I) (h : p.fst = q.fst) :
   refine Subtype.ext (Units.ext ?_)
   rw [coe_powerResidueSymbol, Subgroup.coe_mul, Units.val_mul, coe_powerResidueSymbol,
     coe_powerResidueSymbol, ← h, mulSnd_fst, mulSnd_snd, map_mul, map_mul]
+
+/-- **Change of degree.** If `d ∣ n` and the norm of the first entry `a` is prime to `n / d`, then
+`((b / a)_n) ^ (n / d) = (b / a)_d`. The condition on `a` holds if `n` divides the local-depth order
+of the level, by `Ideal.MennickePair.coprime_absNorm_span_fst`. -/
+theorem rootsOfUnityPowOfDvd_powerResidueSymbol {d : ℕ} [NeZero d] [HasEnoughRootsOfUnity (𝓞 K) d]
+    (hd : d ∣ n) {p : MennickePair I} (hp : (absNorm (span {p.fst})).Coprime (n / d)) :
+    TauCeti.rootsOfUnityPowOfDvd hd (p.powerResidueSymbol n) = p.powerResidueSymbol d := by
+  refine Subtype.ext (Units.ext ?_)
+  have hu : IsUnit (Quotient.mk (span {p.fst}) p.snd) := Quotient.isUnit_mk_span_singleton_iff.2
+    p.isCoprime
+  rw [TauCeti.coe_rootsOfUnityPowOfDvd_apply, Units.val_pow_eq_pow_val, coe_powerResidueSymbol,
+    coe_powerResidueSymbol, ← powerResidueSymbolIdeal_pow_div hp hd, ← hu.unit_spec,
+    MulChar.pow_apply_coe]
+
+omit [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n] in
+/-- If `n ∣ r(I)`, the norm of the first entry of a Mennicke pair at level `I` is prime to `n`. -/
+theorem coprime_absNorm_span_fst (hn : n ∣ localDepthOrder K I) (p : MennickePair I) :
+    (absNorm (span {p.fst})).Coprime n := by
+  refine absNorm_coprime_of_isCoprime_span_natCast (isCoprime_iff_exists.2
+    ⟨p.fst, mem_span_singleton_self _, 1 - p.fst, ?_, by ring⟩)
+  exact span_singleton_le_span_singleton.2 (Nat.cast_dvd_cast hn) <| le_span_localDepthOrder I <|
+    sub_mem_comm_iff.1 p.fst_sub_one_mem
 
 omit [HasEnoughRootsOfUnity (𝓞 K) n] in
 /-- For a nonzero ideal `I` there are `a ≡ 1` modulo `I` and a prime `P` not dividing `n I` such

@@ -11,7 +11,6 @@ import TauCeti.NumberTheory.LocalField.NormResidueSymbol.DeepUnits
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.NatCastValuation
-import TauCeti.RingTheory.RamificationInertia.Basic
 
 /-!
 # Norm-residue symbols at the depth of a level
@@ -70,10 +69,7 @@ private theorem exists_depth_of_dvd_localDepthOrder (hn : n ∣ localDepthOrder 
   have : v.asIdeal.LiesOver (span {(p : ℤ)}) :=
     (liesOver_span_natCast_iff v.isPrime.ne_top).2 hmem
   -- `v(p) = e` and `v(n) = k e` with `k = ord_p n`, and `k ≤ j(I, p)`
-  have he : natCastValuation (v.adicCompletion K) p hpv = v.asIdeal.ramificationIdx ℤ := by
-    rw [natCastValuation_completion_eq_multiplicity_span,
-      ramificationIdx_eq_count_normalizedFactors_span_natCast v.asIdeal
-        (Nat.cast_ne_zero.2 hp'.ne_zero), Ideal.count_normalizedFactors_eq_multiplicity]
+  have he := v.natCastValuation_completion_eq_ramificationIdx p hpv
   have hkn : padicValNat p n = n.factorization p := by
     rw [Nat.factorization_def n hp', Nat.padicValNat_def]
   have hk0 : padicValNat p n ≠ 0 :=

@@ -42,6 +42,8 @@ multiplicity of a height-one prime in `P ^ n` is `n` or `0`
 `IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_of_ne`), and multiplicities add
 over products of nonzero ideals
 (`IsDedekindDomain.HeightOneSpectrum.multiplicity_mul_nonZeroDivisors`).
+A nonzero ideal contains a nonzero element with the same multiplicity at a given prime
+(`Ideal.exists_mem_multiplicity_span_singleton_eq`).
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
 An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime (point of
@@ -229,6 +231,21 @@ theorem multiplicity_eq_zero_of_isPrime_ne {P Q : Ideal B} (hP0 : P ≠ ⊥) [P.
   -- `Q ∣ P` means `P ≤ Q`; `P` is maximal and `Q ≠ ⊤`, so the two agree.
   exact (Ideal.IsMaximal.eq_of_le (‹P.IsPrime›.isMaximal hP0) (Ideal.IsPrime.ne_top ‹Q.IsPrime›)
     (Ideal.dvd_iff_le.mp hdvd)).symm
+
+/-- **Some element of an ideal attains its multiplicity.** For ideals `P` and `I ≠ 0`, some nonzero
+`a ∈ I` satisfies `multiplicity P (a) = multiplicity P I`. -/
+theorem exists_mem_multiplicity_span_singleton_eq (P : Ideal B) {I : Ideal B} (hI : I ≠ ⊥) :
+    ∃ a ∈ I, a ≠ 0 ∧ multiplicity P (span {a}) = multiplicity P I := by
+  by_cases hP : IsUnit P
+  · obtain ⟨a, haI, ha⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
+    exact ⟨a, haI, ha, by rw [multiplicity_of_isUnit_left hP, multiplicity_of_isUnit_left hP]⟩
+  have h : FiniteMultiplicity P I := .of_not_isUnit hP hI
+  -- Some element of `I` lies outside `P ^ (m + 1)`, and its multiplicity is exactly `m`.
+  obtain ⟨a, haI, ha⟩ : ∃ a ∈ I, a ∉ P ^ (multiplicity P I + 1) := by
+    by_contra! h'
+    exact h.not_pow_dvd_of_multiplicity_lt (Nat.lt_succ_self _) (dvd_iff_le.mpr h')
+  exact ⟨a, haI, by rintro rfl; exact ha (zero_mem _), multiplicity_eq_of_dvd_of_not_dvd
+    ((pow_multiplicity_dvd P I).trans (dvd_span_singleton.mpr haI)) (mt dvd_span_singleton.mp ha)⟩
 
 end Multiplicity
 

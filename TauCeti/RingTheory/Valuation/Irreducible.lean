@@ -21,7 +21,8 @@ and satisfies `v (x ^ 2) ≠ v (c * y ^ 2)` for `y ≠ 0`
 (`TauCeti.valuation_sq_ne_valuation_mul_sq`). A strict inequality `v a < v g` in `v.integer`
 gives `c * g ∣ a` (`TauCeti.mul_dvd_of_valuation_lt`). For an irreducible element `ϖ` of any ring of
 integers `O` of `v` and `y ≠ 0`, `v x ≤ v ϖ * v y` is equivalent to `v x < v y`
-(`Valuation.Integers.valuation_le_mul_iff_lt`). When `v.integer` is a discrete valuation
+(`Valuation.Integers.valuation_le_mul_iff_lt`), and `v x ≤ v ϖ ^ (n + 1)` to `v x < v ϖ ^ n`
+(`Valuation.Integers.valuation_le_pow_succ_iff_lt`). When `v.integer` is a discrete valuation
 ring, every nonzero integral element has valuation a natural power of `v c`
 (`TauCeti.exists_valuation_eq_pow_irreducible`).
 
@@ -111,5 +112,13 @@ theorem valuation_le_mul_iff_lt (hv : v.Integers O) {ϖ : O} (hϖ : Irreducible 
     fun h ↦ ?_⟩
   simpa only [hv.coe_equivInteger_apply] using TauCeti.valuation_le_mul_of_div_lt_one
     (hϖ.map hv.equivInteger) hy0 (by rwa [map_div₀, div_lt_one₀ hy0])
+
+/-- For an irreducible element `ϖ` of a ring of integers of `v`, the inequality `v x < v ϖ ^ n` is
+equivalent to `v x ≤ v ϖ ^ (n + 1)`. -/
+theorem valuation_le_pow_succ_iff_lt (hv : v.Integers O) {ϖ : O} (hϖ : Irreducible ϖ) {x : K}
+    {n : ℕ} : v x ≤ v (algebraMap O K ϖ) ^ (n + 1) ↔ v x < v (algebraMap O K ϖ) ^ n := by
+  rw [pow_succ', ← map_pow v]
+  refine hv.valuation_le_mul_iff_lt hϖ (pow_ne_zero n fun h ↦ hϖ.ne_zero (hv.hom_inj ?_))
+  rw [h, map_zero]
 
 end Valuation.Integers

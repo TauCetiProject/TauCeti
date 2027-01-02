@@ -86,6 +86,8 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
 * `IsDedekindDomain.HeightOneSpectrum.unitsMap_algebraMap_div_mem_unitFiltration_one_iff`: for a
   `v`-adic unit `t`, the quotient `s / t` is a principal unit of `K_v` exactly when `s ≡ t`
   modulo `v`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_forall_div_unitsMap_algebraMap_mem_unitFiltration`: a
+  `v`-adic unit of `K_v` is congruent modulo `v ^ n` to all elements of a residue class of `R`.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_adicCompletion_eq_nnnorm`: when `R`
   has finite quotients, the normalized absolute value of `K_v` coincides with its pinned `nnnorm`.
 
@@ -559,6 +561,37 @@ theorem unitsMap_algebraMap_div_mem_unitFiltration_one_iff
   intro h
   rw [← ht] at h ⊢
   simpa using Valuation.map_add_eq_of_lt_left _ h
+
+/-- **Approximation of `v`-adic units by elements of `R`.** For a `v`-adic unit `a` of `K_v` and
+`n ≠ 0`, there is `r ∈ R` outside `v` such that `a / s` lies in the step `U(K_v, n)` of the unit
+filtration for every `s ∈ R` congruent to `r` modulo `v ^ n`. -/
+theorem exists_forall_div_unitsMap_algebraMap_mem_unitFiltration
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] {a : (v.adicCompletion K)ˣ}
+    (ha : a ∈ TauCeti.unitFiltration (v.adicCompletion K) 0) {n : ℕ} (hn : n ≠ 0) :
+    ∃ r : R, r ∉ v.asIdeal ∧ ∀ (s : R) (b : Kˣ), algebraMap R K s = b → s - r ∈ v.asIdeal ^ n →
+      a / Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) b ∈
+        TauCeti.unitFiltration (v.adicCompletion K) n := by
+  have ha' := v.mem_unitFiltration_zero_adicCompletion_iff.1 ha
+  have hexp : WithZero.exp (-(n : ℤ)) < 1 := by
+    rw [← WithZero.exp_zero, WithZero.exp_lt_exp]; lia
+  obtain ⟨r, hr⟩ := v.exists_valued_sub_le (K := K) ⟨a, ha'.le⟩ n
+  have hval {s : R} (hs : Valued.v ((a : v.adicCompletion K) - algebraMap R _ s) ≤
+      WithZero.exp (-(n : ℤ))) : Valued.v (algebraMap R (v.adicCompletion K) s) = 1 := by
+    rw [← ha']
+    exact Valuation.map_eq_of_sub_lt _ (by
+      rw [Valuation.map_sub_swap, ha']; exact hs.trans_lt hexp)
+  refine ⟨r, v.notMem_asIdeal_iff_valued_algebraMap_eq_one.2 (hval hr), fun s b hsb hs ↦ ?_⟩
+  have hsa : Valued.v ((a : v.adicCompletion K) - algebraMap R _ s) ≤ WithZero.exp (-(n : ℤ)) := by
+    rw [← sub_sub_sub_cancel_right _ _ (algebraMap R (v.adicCompletion K) r), ← map_sub]
+    exact Valuation.map_sub_le _ hr ((v.mem_asIdeal_pow_iff_valued_algebraMap_le (K := K)).1 hs)
+  have hs1 := hval hsa
+  have hb : ((Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) b :
+      (v.adicCompletion K)ˣ) : v.adicCompletion K) = algebraMap R _ s := by
+    simp [← hsb, ← IsScalarTower.algebraMap_apply]
+  generalize Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) b = b' at hb ⊢
+  rw [← hb] at hsa hs1
+  rw [v.mem_unitFiltration_adicCompletion_iff, Units.val_div_eq_div_val, div_sub_one b'.ne_zero]
+  simpa [ha', hs1] using hsa
 
 /-- When `R` has finite quotients, the normalized absolute value of `v.adicCompletion K` coincides
 with its pinned `nnnorm` `‖·‖₊`. -/

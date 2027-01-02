@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Basic
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Functoriality
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Nondegeneracy
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
+import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Critical
 
 /-!
 # The norm-residue symbol on deep units
@@ -41,6 +44,16 @@ the Steinberg relation `(1 - x, x) = 1`:
 The second statement follows from the first, the Steinberg relation and the fact that the units in
 `U(K, h + 1)` are `n`-th powers.
 
+For `n = p ^ (j + 1)` a power of a prime `p`, the bound on the depth is sharp: if
+`(p - 1) h < v_K(p) ((j + 1) (p - 1) + 1)`, some unit in `U(K, h)` pairs nontrivially with a unit.
+
+* For `n = p`, increasing `h` by one if necessary, we may assume that `p ∤ h`. Let `v_K(x) = h`. The
+  unit `1 - x` has exact depth `h`, so it is not a `p`-th power
+  (`TauCeti.pow_mem_unitFiltration_succ_of_not_dvd`) and pairs nontrivially with some element. It
+  pairs trivially with `x`, whose valuation is prime to `p`, so it pairs nontrivially with a unit.
+* In general `(a, u ^ (p ^ j))_{p ^ (j + 1)} = (a, u)_p`, and if `v_K(p) ≤ (p - 1) i` the
+  `p ^ j`-th power of `u ∈ U(K, i)` lies in `U(K, i + j v_K(p))`.
+
 ## Main results
 
 * `TauCeti.normResidueSymbol_eq_one_of_mem_unitFiltration_add_natCastValuation`: `(u, b) = 1` for
@@ -49,6 +62,9 @@ The second statement follows from the first, the Steinberg relation and the fact
   modulo `b`, when `v_K(b) ≥ h`.
 * `TauCeti.normResidueSymbol_eq_of_valuation_sub_le`: `(a, b) = (a', b)` for units `a ≡ a'`
   modulo `b`, when `v_K(b) ≥ h`.
+* `TauCeti.exists_normResidueSymbol_ne_one_of_prime` and
+  `TauCeti.exists_normResidueSymbol_ne_one_of_prime_pow`: in prime-power degree, some unit of
+  any depth below the critical one pairs nontrivially with a unit.
 
 ## References
 
@@ -206,5 +222,120 @@ theorem normResidueSymbol_eq_of_valuation_sub_le (hn : (n : K) ≠ 0) {i : ℕ}
   refine normResidueSymbol_eq_one_of_valuation_sub_one_le hn hi (div_mem ha ha') hb ?_
   rwa [Units.val_div_eq_div_val, div_sub_one a'.ne_zero, map_div₀,
     (mem_unitFiltration_zero _).1 ha', div_one]
+
+/-- Below the critical bound `p e / (p - 1)`, every `i` can be increased to an `m` prime to `p`. -/
+private theorem exists_le_and_not_dvd_and_mul_lt {p : ℕ} (hp : p.Prime) {i e : ℕ}
+    (hi : (p - 1) * i < p * e) : ∃ m, i ≤ m ∧ ¬ p ∣ m ∧ (p - 1) * m < p * e := by
+  by_cases h : p ∣ i
+  · obtain ⟨k, rfl⟩ := h
+    refine ⟨p * k + 1, Nat.le_succ _, fun h ↦ hp.one_lt.ne' <| Nat.dvd_one.mp
+      ((Nat.dvd_add_right (dvd_mul_right p k)).mp h), ?_⟩
+    have : (p - 1) * k < e := by
+      rw [mul_left_comm] at hi
+      exact lt_of_mul_lt_mul_left hi zero_le
+    calc (p - 1) * (p * k + 1) = p * ((p - 1) * k) + (p - 1) := by ring
+      _ < p * ((p - 1) * k + 1) := by lia
+      _ ≤ _ := Nat.mul_le_mul_left p this
+  · exact ⟨i, le_rfl, h, hi⟩
+
+/-- **Sharpness of the critical depth in prime degree.** Let `p` be a prime number with `p ≠ 0` in
+`K` and let `K` contain the `p`-th roots of unity. If `(p - 1) i < p v_K(p)`, some unit of depth `i`
+pairs nontrivially with a unit. -/
+theorem exists_normResidueSymbol_ne_one_of_prime {p : ℕ} [NeZero p] [HasEnoughRootsOfUnity K p]
+    (hp : p.Prime) (hpK : (p : K) ≠ 0) {i : ℕ}
+    (hi : (p - 1) * i < p * natCastValuation K p hpK) :
+    ∃ a ∈ unitFiltration K 0, ∃ u ∈ unitFiltration K i, normResidueSymbol K p a u ≠ 1 := by
+  obtain ⟨m, him, hpm, hm⟩ := exists_le_and_not_dvd_and_mul_lt hp hi
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  have hm0 : m ≠ 0 := by rintro rfl; exact hpm (dvd_zero p)
+  have hπ0 : (π : K) ≠ 0 := fun h ↦ hπ.ne_zero (Subtype.ext h)
+  have hγ0 : 0 < valuation K (π : K) := Valuation.integer.v_irreducible_pos hπ
+  have hγ1 : valuation K (π : K) < 1 := Valuation.integer.v_irreducible_lt_one hπ
+  have hx1 : valuation K ((π : K) ^ m) < 1 := by
+    rw [map_pow]
+    exact pow_lt_one₀ zero_le hγ1 hm0
+  let x : Kˣ := Units.mk0 (π : K) hπ0 ^ m
+  let w : Kˣ := Units.mk0 (1 - (π : K) ^ m)
+    (sub_ne_zero.2 fun h ↦ by simp [← h] at hx1)
+  have hwm : w ∈ unitFiltration K m := by
+    rw [mem_unitFiltration_iff_valuation_sub_one_le hm0 hπ]
+    simp [w]
+  have hwm' : w ∉ unitFiltration K (m + 1) := by
+    rw [mem_unitFiltration_iff_valuation_sub_one_le m.succ_ne_zero hπ]
+    simpa [w] using pow_lt_pow_right_of_lt_one₀ hγ0 hγ1 m.lt_succ_self
+  by_contra! h
+  have hw (b : Kˣ) : normResidueSymbol K p w b = 1 := by
+    have hb : normResidueSymbol K p w b ^ m = 1 := by
+      have hu : b ^ m / x ^ (normalizedValuation K b).toAdd ∈ unitFiltration K 0 := by
+        rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, ← toAdd_eq_zero]
+        simp [x, normalizedValuation_irreducible hπ, mul_comm]
+      rw [← normResidueSymbol_pow_right,
+        ← div_mul_cancel (b ^ m) (x ^ (normalizedValuation K b).toAdd),
+        normResidueSymbol_mul_right, normResidueSymbol_zpow_right,
+        (normResidueSymbol_eq_one_comm _ _).1 (h _ hu w (unitFiltration_antitone him hwm)),
+        normResidueSymbol_eq_one_of_add_eq_one (b := x) (by simp [w, x]), one_zpow, one_mul]
+    exact orderOf_eq_one_iff.1 (Nat.eq_one_of_dvd_coprimes (hp.coprime_iff_not_dvd.2 hpm)
+      (orderOf_dvd_of_pow_eq_one (by
+        rw [← normResidueSymbol_pow_left, normResidueSymbol_pow_left_eq_one]))
+      (orderOf_dvd_of_pow_eq_one hb))
+  have hpv : (p : 𝒪[K]) ∈ 𝓂[K] ^ natCastValuation K p hpK :=
+    span_natCast_eq_maximalIdeal_pow K p hpK ▸ Ideal.mem_span_singleton_self _
+  obtain ⟨z, hz⟩ := (mem_powerSubgroup_iff p).1 ((forall_normResidueSymbol_eq_one_iff_left w).1 hw)
+  exact hwm' (hz ▸ pow_mem_unitFiltration_succ_of_not_dvd hp hpv hpm hm (hz ▸ hwm))
+
+/-- For a depth `h` below the critical one of degree `p ^ (j + 1)` there is a depth `i` below the
+critical one of degree `p` with `e ≤ (p - 1) i` and `h ≤ i + j e`. -/
+private theorem exists_le_mul_and_le_add_and_mul_lt {p : ℕ} (hp : p.Prime) {e h j : ℕ}
+    (hh : (p - 1) * h < e * ((j + 1) * (p - 1) + 1)) :
+    ∃ i, e ≤ (p - 1) * i ∧ h ≤ i + j * e ∧ (p - 1) * i < p * e := by
+  have hp1 : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hh
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, (Nat.sub_add_cancel hp.one_lt.le).symm⟩
+  rw [Nat.add_sub_cancel] at *
+  have hc : e ≤ q * (e ⌈/⌉ q) := (ceilDiv_le_iff_le_mul hp1).1 le_rfl
+  have hc' : q * (e ⌈/⌉ q) < e + q := by
+    rw [Nat.ceilDiv_eq_add_pred_div]
+    have := Nat.mul_div_le (e + q - 1) q
+    lia
+  refine ⟨max (e ⌈/⌉ q) (h - j * e), hc.trans (Nat.mul_le_mul_left _ (le_max_left _ _)),
+    tsub_le_iff_right.1 (le_max_right _ _), ?_⟩
+  rcases max_choice (e ⌈/⌉ q) (h - j * e) with hmax | hmax <;> rw [hmax]
+  · nlinarith
+  · rcases Nat.le_total h (j * e) with hle | hle
+    · rw [Nat.sub_eq_zero_of_le hle]
+      positivity
+    · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hle
+      rw [Nat.add_sub_cancel_left]
+      nlinarith
+
+/-- **Sharpness of the critical depth in prime-power degree.** Let `p` be a prime number with
+`p ≠ 0` in `K` and let `K` contain the `p ^ (j + 1)`-th roots of unity. By
+`TauCeti.normResidueSymbol_eq_one_of_mem_unitFiltration_add_natCastValuation`, all units pair
+trivially with the units of depth `h` if `(p - 1) h ≥ v_K(p) ((j + 1) (p - 1) + 1)`. Conversely, if
+`(p - 1) h < v_K(p) ((j + 1) (p - 1) + 1)`, some unit of depth `h` pairs nontrivially with a unit.
+-/
+theorem exists_normResidueSymbol_ne_one_of_prime_pow {p : ℕ} (hp : p.Prime) (hpK : (p : K) ≠ 0)
+    {j h : ℕ} [NeZero (p ^ (j + 1))] [HasEnoughRootsOfUnity K (p ^ (j + 1))]
+    (hh : (p - 1) * h < natCastValuation K p hpK * ((j + 1) * (p - 1) + 1)) :
+    ∃ a ∈ unitFiltration K 0, ∃ u ∈ unitFiltration K h,
+      normResidueSymbol K (p ^ (j + 1)) a u ≠ 1 := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : HasEnoughRootsOfUnity K p := .of_dvd K (dvd_pow_self p j.succ_ne_zero)
+  obtain ⟨i, hei, hhi, hi⟩ := exists_le_mul_and_le_add_and_mul_lt hp hh
+  obtain ⟨a, ha, u, hu, hau⟩ := exists_normResidueSymbol_ne_one_of_prime hp hpK hi
+  have hjK : ((p ^ j : ℕ) : K) ≠ 0 := by simpa using pow_ne_zero j hpK
+  refine ⟨a, ha, u ^ p ^ j, unitFiltration_antitone ?_ (pow_mem_unitFiltration_add_natCastValuation
+    hjK (fun q hq hqK hqp ↦ ?_) hu), fun H ↦ hau ?_⟩
+  · rw [natCastValuation_pow]
+    · lia
+    · exact hpK
+  · obtain rfl := (Nat.prime_dvd_prime_iff_eq hq hp).1 (hq.dvd_of_dvd_pow hqp)
+    exact hei
+  · rw [← rootsOfUnityPowOfDvd_normResidueSymbol (dvd_pow_self p j.succ_ne_zero)]
+    apply Subtype.ext
+    rw [normResidueSymbol_pow_right] at H
+    rw [coe_rootsOfUnityPowOfDvd_apply, (Nat.div_eq_iff_eq_mul_left hp.pos
+      (dvd_pow_self p j.succ_ne_zero)).2 (pow_succ p j)]
+    simpa using congrArg Subtype.val H
 
 end TauCeti

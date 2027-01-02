@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.RamificationInertia.Basic
 
 /-!
 # Natural-number valuations in adic completions
@@ -21,11 +22,13 @@ the global ideal-theoretic normalization by prime multiplicity. It is the bridge
 local ramification bound contains the valuation of a natural number and is transported back to a
 global prime.
 
-## Main result
+## Main results
 
 * `IsDedekindDomain.HeightOneSpectrum.natCastValuation_completion_eq_multiplicity_span`:
   for `v` with finite residue field, if the image of `n` in `K_v` is nonzero, its normalized
   valuation there is the multiplicity of `v` in `(n)`.
+* `IsDedekindDomain.HeightOneSpectrum.natCastValuation_completion_eq_ramificationIdx`: if `v` lies
+  over `p`, the normalized valuation of `p` in `K_v` is the ramification index of `v` over `ℤ`.
 -/
 
 public section
@@ -78,6 +81,19 @@ principal ideal. -/
       _ = WithZero.exp (multiplicity v.asIdeal (Ideal.span {(n : R)}) : ℤ) := by
         simp only [← WithZero.exp_neg, neg_neg]
   exact_mod_cast WithZero.exp_injective hExp
+
+/-- For a height-one prime `v` with finite residue field over a natural number `p` that is not zero
+in `K_v`, the normalized valuation of `p` in `K_v` is the ramification index of `v` over `ℤ`. -/
+theorem natCastValuation_completion_eq_ramificationIdx (v : HeightOneSpectrum R)
+    [Finite (R ⧸ v.asIdeal)] (p : ℕ) [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
+    (hp : (p : v.adicCompletion K) ≠ 0) :
+    TauCeti.natCastValuation (v.adicCompletion K) p hp = v.asIdeal.ramificationIdx ℤ := by
+  classical
+  have hpR : (p : R) ≠ 0 := fun h ↦ hp (by
+    rw [← map_natCast (algebraMap R (v.adicCompletion K)), h, map_zero])
+  rw [v.natCastValuation_completion_eq_multiplicity_span,
+    Ideal.ramificationIdx_eq_count_normalizedFactors_span_natCast v.asIdeal hpR,
+    Ideal.count_normalizedFactors_eq_multiplicity]
 
 end IsDedekindDomain.HeightOneSpectrum
 
