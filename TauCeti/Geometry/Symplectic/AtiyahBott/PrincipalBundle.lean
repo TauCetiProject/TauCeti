@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Projection
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 
@@ -33,7 +34,10 @@ This file defines, for a principal bundle that need not be trivial:
   (`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`), and for a symmetric nondegenerate `κ` it is
   weakly nondegenerate (`TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`), by the
   nondegeneracy of the integrated pairing of tensorial forms
-  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`). For a connection form
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`). For a compact structure
+  group with Lie algebra `𝔨 = 𝔷 ⊕ [𝔨, 𝔨]` it is block diagonal for this splitting: the central
+  part of a one-form is orthogonal to the one-forms with values in `[𝔨, 𝔨]`
+  (`TauCeti.PrincipalBundle.atiyahBottForm_adCenterProjection_left_eq_zero`). For a connection form
   `A₀`, the one-form `θ_A(b) = ½ Ω(A - A₀, b)` on the affine space of connection forms
   (`TauCeti.PrincipalBundle.atiyahBottPrimitive`) changes along the line `A + t a` with
   derivative `½ Ω(a, b)`. So for a symmetric `κ` its directional derivatives along constant
@@ -100,6 +104,8 @@ The same constructions for the trivial bundle, written directly with `𝔤`-valu
   is weakly nondegenerate.
 * `TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`: for a symmetric `κ`,
   `Ω(a, b) = ∂_a θ(b) - ∂_b θ(a)` for the primitive `θ`, along constant directions.
+* `TauCeti.PrincipalBundle.atiyahBottForm_adCenterProjection_left_eq_zero`: for a compact
+  structure group it is block diagonal for the splitting `𝔨 = 𝔷 ⊕ [𝔨, 𝔨]`.
 * `TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`: gauge transformations preserve it.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_gaugePullback`: the curvature moment map is gauge
   equivariant.
@@ -180,6 +186,16 @@ theorem atiyahBottForm_gaugePullback (u : gaugeGroup G P IB IG)
     (a b : adTensorialForms G P IB IG 1) :
     atiyahBottForm hκ o (gaugePullback u a) (gaugePullback u b) = atiyahBottForm hκ o a b := by
   rw [atiyahBottForm, LinearMap.compr₂_apply, LinearMap.compr₂_apply, adPairing_gaugePullback]
+
+/-- **The central part is `Ω`-orthogonal to the forms with values in the derived algebra**: if
+`p_𝔷 b = 0`, then `Ω(p_𝔷 a, b) = 0`. So, for a compact structure group, the Atiyah–Bott form is
+block diagonal for the splitting `𝔨 = 𝔷 ⊕ 𝔨_ss`. -/
+theorem atiyahBottForm_adCenterProjection_left_eq_zero [FiniteDimensional ℝ EG] [CompactSpace G]
+    (a : adTensorialForms G P IB IG 1) {b : adTensorialForms G P IB IG 1}
+    (hb : adCenterProjection G P IB IG 1 b = 0) :
+    atiyahBottForm hκ o (adCenterProjection G P IB IG 1 a) b = 0 := by
+  rw [atiyahBottForm_apply, ← SmoothForm.integralTopFormₗ_apply,
+    adPairing_adCenterProjection_left_eq_zero a hb, map_zero]
 
 /-- **The Atiyah–Bott form is weakly nondegenerate** when `κ` is symmetric and nondegenerate: if
 `Ω(a, b) = 0` for every tensorial one-form `b`, then `a = 0`, and likewise in the second

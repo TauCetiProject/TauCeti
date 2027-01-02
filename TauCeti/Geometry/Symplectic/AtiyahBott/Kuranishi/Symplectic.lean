@@ -116,23 +116,6 @@ variable [IG.Boundaryless]
     (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin 2)) (hκs : ∀ u v, κ u v = κ v u)
 
-include hκs in
-/-- The Atiyah–Bott form is nondegenerate on the harmonic one-forms. -/
-private theorem eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero
-    [IsIsometricSMul G (AdjointModule IG G)] (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
-    (v : sobolevHarmonicOneForms hΘ B s)
-    (hv : ∀ w : sobolevHarmonicOneForms hΘ B s, sobolevAtiyahBottForm hκ o B hs v w = 0) :
-    v = 0 := by
-  obtain ⟨v, hv'⟩ := v
-  obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 hv'
-  have h := (nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms (P := P) o hΘ hκ hκs
-    hκ').1 ⟨η, hη⟩ fun η' ↦ by
-      simpa using hv ⟨_, (mem_sobolevHarmonicOneForms hΘ B).2 ⟨η', η'.property, rfl⟩⟩
-  have h0 : η = 0 := congrArg Subtype.val h
-  exact Subtype.ext (by simp only [h0, LinearEquiv.map_zero, LinearMap.map_zero,
-    ZeroMemClass.coe_zero])
-
 /-- A **symplectic chart of Kuranishi's thickening** at a connection form `Θ`: a smooth embedding of
 an open neighbourhood of `0` in the harmonic one-forms `ℋ¹_Θ` in the space `H^s(T^*Σ ⊗ ad P)`,
 tangent to the inclusion at `0`, whose range is the thickening near `0`, together with the
@@ -157,11 +140,12 @@ theorem nonempty_kuranishiSymplecticChart [IsIsometricSMul G (AdjointModule IG G
   obtain ⟨φ, h0, hφ0, hφ', hφ, hφs, -, hpre, -⟩ :=
     exists_openPartialHomeomorph_preimage_harmonicOneForms hβ hΘ hF B hs
   rw [← sobolevHarmonicOneForms_eq_map_harmonicOneForms hΘ B] at hpre
-  rw [KuranishiSymplecticChart,
-    ← hpre.trans (Set.ext fun _ ↦ (mem_sobolevKuranishiThickening hΘ B).symm)]
   exact SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph _ φ
+    (fun a _ ↦ (mem_sobolevKuranishiThickening hΘ B).trans (Set.ext_iff.1 hpre a).symm)
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
-    (eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ') h0 hφ0
+    (eq_zero_of_forall_mem_sobolevAtiyahBottForm_eq_zero hκ o B hs
+      (nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms o hΘ hκ hκs hκ')
+      fun _ ↦ mem_sobolevHarmonicOneForms hΘ B) h0 hφ0
     hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
 
 namespace KuranishiSymplecticChart

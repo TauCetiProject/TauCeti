@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Symplectic.AtiyahBott.CoulombSlice
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 
 /-!
@@ -27,10 +28,16 @@ on the curvature of `Θ` is needed. If the curvature of `Θ` is central, the iso
 `ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` of Hodge theory identifies `Ω` on harmonic one-forms with the pairing
 `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on `H¹_Θ` given by the cup product, `κ` and integration.
 
+If the structure group is compact with Lie algebra `𝔨 = 𝔷 ⊕ 𝔨_ss`, then `Ω` is block diagonal for
+this splitting, so it is also nondegenerate on the harmonic one-forms with values in `𝔨_ss`.
+
 ## Main results
 
 * `TauCeti.AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms`: `Ω` is
   nondegenerate on the harmonic one-forms, if `κ` is so.
+* `nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection`, in the
+  namespace `TauCeti.AssociatedBundle`: for a compact structure group, `Ω` is nondegenerate on the
+  harmonic one-forms with values in `𝔨_ss`, if `κ` is so.
 * `TauCeti.AssociatedBundle.atiyahBottForm_adHarmonicOneFormsEquiv`: the form on `ℋ¹_Θ` is the
   pairing on `H¹_Θ`.
 
@@ -122,6 +129,35 @@ theorem AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForm
     simpa [atiyahBottForm_swap hκ o hκs (adCovariantDeriv hβ hΘ ξ) a] using
       atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ (LinearMap.mem_ker.2 ha₂) ξ
   simp only [hb, map_add, hr0, hξ0, hc, add_zero]
+
+namespace AssociatedBundle
+
+include hκs in
+/-- **The harmonic one-forms with values in `𝔨_ss` are a symplectic vector space.** For a connection
+form `Θ` on a principal bundle with compact structure group over a closed oriented surface, and a
+symmetric nondegenerate `κ`, the restriction of the Atiyah–Bott form to the harmonic one-forms
+without central part is nondegenerate. -/
+theorem nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection
+    [CompactSpace G] (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) :
+    ((atiyahBottForm (P := P) hκ o).restrict
+      (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ⊓
+        LinearMap.ker (adCenterProjection G P I₀ IG 1))).Nondegenerate := by
+  refine ((atiyahBottForm_isAlt hκ o
+    hκs).isRefl.domRestrict _).nondegenerate_iff_separatingLeft.2 fun ⟨a, ha, hap⟩ h ↦ ?_
+  have h0 := (nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms (P := P) o hΘ hκ hκs
+    hκ').1 ⟨a, ha⟩ fun ⟨b, hb⟩ ↦ ?_
+  · have ha0 : a = 0 := congrArg Subtype.val h0
+    exact Subtype.ext ha0
+  -- The central part of `b` is orthogonal to `a`, and the rest of `b` has values in `𝔨_ss`.
+  have h₁ : atiyahBottForm hκ o a (adCenterProjection G P I₀ IG 1 b) = 0 := by
+    rw [atiyahBottForm_swap hκ o hκs, atiyahBottForm_adCenterProjection_left_eq_zero hκ o b hap,
+      neg_zero]
+  have h₂ : atiyahBottForm hκ o a (b - adCenterProjection G P I₀ IG 1 b) = 0 :=
+    h ⟨_, sub_mem hb (adCenterProjection_mem_adHarmonicOneForms hΘ _ hb), LinearMap.mem_ker.2 <| by
+      rw [map_sub, adCenterProjection_adCenterProjection, sub_self]⟩
+  rwa [map_sub, h₁, sub_zero] at h₂
+
+end AssociatedBundle
 
 /-- **The Atiyah–Bott form on harmonic one-forms is the pairing on `H¹_Θ`.** Under the isomorphism
 `ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` of Hodge theory, the pairing `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on `H¹_Θ` is the
