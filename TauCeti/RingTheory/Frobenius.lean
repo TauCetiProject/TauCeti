@@ -329,9 +329,7 @@ namespace Ideal
 theorem mem_stabilizer_of_forall_smul_sub_pow_mem {S G : Type*} [CommRing S] [Group G]
     [MulSemiringAction G S] {P : Ideal S} [P.IsPrime] {g : G} {q : ℕ}
     (hg : ∀ b : S, g • b - b ^ q ∈ P) : g ∈ MulAction.stabilizer G P := by
-  rcases q.eq_zero_or_pos with rfl | hq
-  · exact absurd (by simpa using hg 0) (P.ne_top_iff_one.mp ‹P.IsPrime›.ne_top)
-  have hcomap := comap_eq_self_of_forall_sub_pow_mem ‹P.IsPrime›.isRadical hq.ne'
+  have hcomap := comap_eq_self_of_forall_sub_pow_mem ‹P.IsPrime›.isRadical
     (φ := MulSemiringAction.toRingHom G S g) hg
   have hiff (b : S) : g • b ∈ P ↔ b ∈ P := by
     simpa using SetLike.ext_iff.mp hcomap b
