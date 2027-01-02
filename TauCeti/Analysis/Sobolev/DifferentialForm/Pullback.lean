@@ -10,9 +10,11 @@ public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 import TauCeti.Analysis.Sobolev.DifferentialForm.Local
 import TauCeti.Analysis.Sobolev.DifferentialForm.MeyersSerrin
+import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!
 # Lipschitz pullback of differential forms
@@ -31,21 +33,25 @@ on equivalence classes and gives the estimate needed for this second limit.
 * `TauCeti.HasWeakExtDerivOn.pullback` proves commutation for locally Lipschitz maps of
   bounded compression.
 * `TauCeti.WpForm.pullback` is the bounded operator for 1 ≤ p ≤ ∞ when the derivative is
-  essentially bounded. Its estimate uses the comparison of Gram and operator norms.
+  essentially bounded. Its estimate uses the exterior powers of the derivative.
+* `DifferentiableOn.exists_wpForm_pullback_of_leftInvOn` treats differentiable changes
+  of variables with bounded derivatives in both directions on arbitrary open sets.
 * `OpenPartialHomeomorph.wpFormEquiv` implements bi-Lipschitz changes of variables.
   It preserves the zero-boundary subspace for p < ∞.
 
 The bi-Lipschitz result extends the p = 2 setting of R. Picard, *An elementary proof
 for a compact imbedding result in generalized electromagnetic theory*, Math. Z. 187
 (1984), Chapter 3, pp. 161–162. The operator construction follows the patterns of
-`W1p.compL` and `OpenPartialHomeomorph.fractionalSobolevEquiv`.
+`W1p.compL` and `OpenPartialHomeomorph.fractionalSobolevEquiv`. The graph norm estimate in
+`TauCeti.WpForm.norm_pullback_le` adapts the product norm argument from
+`TauCeti.FractionalSobolev.norm_compOfMapLeSmul_le`.
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Set TopologicalSpace Module
+open Filter MeasureTheory Metric Set TopologicalSpace
 open scoped ContDiff NNReal Topology
 
 namespace TauCeti
@@ -272,18 +278,41 @@ theorem extDerivForm_pullback (v : WpForm ν V p k) :
       pullback hf hm hC hmap hd (extDerivForm v) :=
   ext (by simp)
 
-/-- Explicit graph norm bound, valid also at infinite exponent. -/
+/-- Pullback acts almost everywhere on the jet by pulling back its two components
+in their respective degrees. -/
+theorem coeFn_pullback (v : WpForm ν V p k) :
+    (pullback hf hm hC hmap hd v).val =ᵐ[μ.restrict U] fun x ↦ WithLp.toLp 2
+      (pullbackForm f (fun y ↦ (v.val y).fst) x, pullbackForm f (fun y ↦ (v.val y).snd) x) := by
+  let w := pullback hf hm hC hmap hd v
+  have hv : value w =ᵐ[μ.restrict U] pullbackForm f (fun y ↦ (v.val y).fst) := by
+    rw [value_pullback]
+    exact coeFn_pullbackFormL _ _ _ _ (coeFn_value v)
+  have hw : extDeriv w =ᵐ[μ.restrict U] pullbackForm f (fun y ↦ (v.val y).snd) := by
+    rw [extDeriv_pullback]
+    exact coeFn_pullbackFormL _ _ _ _ (coeFn_extDeriv v)
+  filter_upwards [coeFn_value w, coeFn_extDeriv w, hv, hw] with x h₁ h₂ h₃ h₄
+  exact (WithLp.ext_iff 2).2 (Prod.ext (h₁.symm.trans h₃) (h₂.symm.trans h₄))
+
+/-- The larger of the two pointwise growth bounds controls the graph norm,
+including at infinite exponent. -/
 theorem norm_pullback_le (v : WpForm ν V p k) :
     ‖pullback hf hm hC hmap hd v‖ ≤
-      (√((finrank ℝ E).choose k) * (K : ℝ) ^ k +
-        √((finrank ℝ E).choose (k + 1)) * (K : ℝ) ^ (k + 1)) *
-      (C ^ (1 / p).toReal).toReal * ‖v‖ := by
-  refine (norm_le_norm_value_add_norm_extDeriv _).trans ?_
-  rw [value_pullback, extDeriv_pullback, add_mul, add_mul]
-  exact add_le_add ((norm_pullbackFormL_le _ _ _ _ _).trans
-    (mul_le_mul_of_nonneg_left (norm_value_le v) (by positivity)))
-    ((norm_pullbackFormL_le _ _ _ _ _).trans
-      (mul_le_mul_of_nonneg_left (norm_extDeriv_le v) (by positivity)))
+      max ((K : ℝ) ^ k) ((K : ℝ) ^ (k + 1)) * (C ^ (1 / p).toReal).toReal * ‖v‖ := by
+  have hfm := hf.continuousOn.aemeasurable U.isOpen.measurableSet (μ := μ)
+  rw [mul_assoc, ← Submodule.norm_coe v, ← Submodule.norm_coe]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left
+    (Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ) hfm hC hmap v.val) (by positivity))
+  apply Lp.norm_le_mul_norm_of_ae_le_mul
+  filter_upwards [hd, coeFn_pullback hf hm hC hmap hd v,
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hfm hC hmap v.val] with x hx hw hv
+  rw [hw, hv, Function.comp_apply]
+  refine WithLp.prod_mul_norm_le_mul_norm (c := 1) ?_ ?_ |>.trans' (one_mul _).symm.le
+  · rw [one_mul, WithLp.toLp_fst]
+    exact (norm_pullbackForm_le hx _).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  · rw [one_mul, WithLp.toLp_snd]
+    exact (norm_pullbackForm_le hx _).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
 
 /-- For finite exponents pullback preserves zero boundary values when preimages of
 compact subsets of the target are compact in the source. -/
@@ -314,6 +343,43 @@ theorem pullback_mem_wpForm0Submodule (hp : p ≠ ⊤)
     (indicator_ae_eq_restrict U.isOpen.nullMeasurableSet).symm
 
 end WpForm
+
+/-- A differentiable change of variables with bounded derivative and a differentiable
+left inverse of bounded derivative induces a bounded cochain map on Sobolev forms.
+The bound on the inverse is needed only along the image. In particular this applies
+to C¹ diffeomorphisms between open sets whose forward and inverse derivatives are
+uniformly bounded. Neither open set needs to be convex. -/
+theorem _root_.DifferentiableOn.exists_wpForm_pullback_of_leftInvOn
+    {W : Opens E} {φ ψ : E → E} {L : ℝ≥0} (hφ : DifferentiableOn ℝ φ U)
+    (hψ : DifferentiableOn ℝ ψ W) (hm : MapsTo φ U W) (hi : LeftInvOn ψ φ U)
+    (hK : ∀ x ∈ (U : Set E), ‖fderiv ℝ φ x‖ ≤ K)
+    (hL : ∀ x ∈ (U : Set E), ‖fderiv ℝ ψ (φ x)‖ ≤ L)
+    (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ∃ T : ∀ k : ℕ, WpForm μ W p k →L[ℝ] WpForm μ U p k, ∀ k,
+      ‖T k‖ ≤ max ((K : ℝ) ^ k) ((K : ℝ) ^ (k + 1)) *
+        ((L : ℝ) ^ Module.finrank ℝ E) ^ (1 / p).toReal ∧
+      ∀ v, (∀ u : E → Covector E k, WpForm.value v =ᵐ[μ.restrict W] u →
+        WpForm.value (T k v) =ᵐ[μ.restrict U] pullbackForm φ u) ∧
+        WpForm.extDerivForm (T k v) = T (k + 1) (WpForm.extDerivForm v) := by
+  have hf : LocallyLipschitzOn U φ := by
+    intro x hx
+    obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp U.isOpen x hx
+    refine ⟨K, ball x r, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x hr), ?_⟩
+    exact (convex_ball x r).lipschitzOnWith_of_nnNorm_fderiv_le
+      (fun y hy ↦ hφ.differentiableAt (U.isOpen.mem_nhds (hrU hy)))
+      (fun y hy ↦ hK y (hrU hy))
+  have hmap := map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le μ
+    (hf.continuousOn.aemeasurable U.isOpen.measurableSet) W.isOpen hψ hm hi hL
+  have hd := (ae_restrict_mem (μ := μ) U.isOpen.measurableSet).mono hK
+  refine ⟨fun _ ↦ WpForm.pullback hf hm ENNReal.ofReal_ne_top hmap hd, fun k ↦ ⟨?_, ?_⟩⟩
+  · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+    simpa only [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity :
+      0 ≤ (L : ℝ) ^ Module.finrank ℝ E)] using
+        WpForm.norm_pullback_le hf hm ENNReal.ofReal_ne_top hmap hd v
+  · intro v
+    refine ⟨fun u hu ↦ ?_, WpForm.extDerivForm_pullback _ _ _ _ _ _⟩
+    rw [WpForm.value_pullback]
+    exact coeFn_pullbackFormL _ _ _ _ hu
 
 end Weak
 

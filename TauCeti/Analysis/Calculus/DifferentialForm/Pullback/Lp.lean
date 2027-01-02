@@ -30,7 +30,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set TopologicalSpace Module
+open Filter MeasureTheory Set TopologicalSpace
 open scoped NNReal Topology ENNReal
 
 namespace TauCeti
@@ -71,7 +71,7 @@ theorem tendsto_eLpNorm_sub_pullbackForm {p : ℝ≥0∞} (hp : p ≠ ⊤) {g : 
       atTop (𝓝 0) := by
   obtain ⟨B, hB⟩ := hs.exists_bound_of_continuousOn hu
   refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp ?_
-    (memLp_const (√((finrank ℝ E).choose k) * (K : ℝ) ^ k * B)).eNorm ?_ ?_
+    (memLp_const ((K : ℝ) ^ k * B)).eNorm ?_ ?_
   · filter_upwards [hg, hm] with n hgn hmn
     exact ((hu.comp hgn.continuousOn hmn).aestronglyMeasurable
       U.isOpen.measurableSet).pullbackForm
@@ -91,13 +91,13 @@ theorem tendsto_eLpNorm_sub_pullbackForm {p : ℝ≥0∞} (hp : p ≠ ⊤) {g : 
 variable [MeasurableSpace F] {ν : Measure F} {C p : ℝ≥0∞}
 
 /-- The pullback estimate for a map with bounded derivative and dominated pushforward.
-The binomial factor comes from comparing the two norms on the source covectors. -/
+The pointwise factor is the derivative bound raised to the degree of the form. -/
 theorem eLpNorm_pullbackForm_le (hf : AEMeasurable f μ) (hmap : μ.map f ≤ C • ν)
     (hd : ∀ᵐ x ∂μ, ‖fderiv ℝ f x‖ ≤ K) (p : ℝ≥0∞) :
     eLpNorm (pullbackForm f u) p μ ≤
-      ENNReal.ofReal (√((finrank ℝ E).choose k) * (K : ℝ) ^ k) *
+      ENNReal.ofReal ((K : ℝ) ^ k) *
         (C ^ (1 / p).toReal * eLpNorm u p ν) := by
-  let B := √((finrank ℝ E).choose k) * (K : ℝ) ^ k
+  let B := (K : ℝ) ^ k
   have hb : ∀ᵐ x ∂μ, ‖pullbackForm f u x‖ ≤ B * ‖(u ∘ f) x‖ :=
     hd.mono fun _ hx ↦ norm_pullbackForm_le hx u
   refine le_trans ?_ (mul_le_mul_right (eLpNorm_comp_le_of_map_le_smul (g := u) hf hmap p) _)
@@ -132,7 +132,7 @@ include hf hC hmap hd in
 private theorem exists_pullbackFormL :
     ∃ T : Lp (Covector F k) p ν →L[ℝ] Lp (Covector E k) p μ,
       (∀ v, T v =ᵐ[μ] pullbackForm f v) ∧
-      ‖T‖ ≤ √((finrank ℝ E).choose k) * (K : ℝ) ^ k * (C ^ (1 / p).toReal).toReal := by
+      ‖T‖ ≤ (K : ℝ) ^ k * (C ^ (1 / p).toReal).toReal := by
   borelize (E →L[ℝ] F)
   let N (A : E →L[ℝ] F) : Covector F k →L[ℝ] Covector E k :=
     (Covector.ofCovectorL E k).symm.toContinuousLinearMap ∘L
@@ -143,7 +143,7 @@ private theorem exists_pullbackFormL :
   have hval (x : E) (v : F → Covector F k) :
       N (fderiv ℝ f x) (v (f x)) = pullbackForm f v x := by
     simp [N, pullbackForm_apply]
-  have hb : ∀ᵐ x ∂μ, ‖N (fderiv ℝ f x)‖ ≤ √((finrank ℝ E).choose k) * (K : ℝ) ^ k := by
+  have hb : ∀ᵐ x ∂μ, ‖N (fderiv ℝ f x)‖ ≤ (K : ℝ) ^ k := by
     filter_upwards [hd] with x hx
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun α ↦ ?_
     rw [hval x (fun _ ↦ α)]
@@ -172,7 +172,7 @@ theorem coeFn_pullbackFormL {v : Lp (Covector F k) p ν} (hv : v =ᵐ[ν] u) :
 distortion of measure. -/
 theorem norm_pullbackFormL_le (v : Lp (Covector F k) p ν) :
     ‖pullbackFormL hf hC hmap hd v‖ ≤
-      √((finrank ℝ E).choose k) * (K : ℝ) ^ k * (C ^ (1 / p).toReal).toReal * ‖v‖ := by
+      (K : ℝ) ^ k * (C ^ (1 / p).toReal).toReal * ‖v‖ := by
   exact (pullbackFormL hf hC hmap hd).le_of_opNorm_le
     (exists_pullbackFormL hf hC hmap hd).choose_spec.2 v
 
