@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing.Distribution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Complete
 import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Smoothing
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Topology

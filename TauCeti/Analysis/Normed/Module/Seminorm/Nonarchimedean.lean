@@ -7,12 +7,17 @@ module
 
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
-# Operations preserving nonarchimedean seminorms
+# Nonarchimedean seminorms and their closed balls
 
 Basic algebraic and lattice operations on seminorms that preserve the ultrametric inequality
 `p (x + y) ≤ max (p x) (p y)`.
+
+Over an ultrametric ring with `‖1‖ = 1`, the closed balls about zero of nonnegative radius
+are submodules over the closed unit ball of the scalars (`Seminorm.closedBallSubmodule`).
+Every such submodule is balanced (`Submodule.balanced`).
 
 ## Main results
 
@@ -70,3 +75,44 @@ theorem TauCeti.isNonarchimedean_finsetSup {p : ι → Seminorm R V} {s : Finset
       (ih fun i hi ↦ hp i (Finset.mem_insert_of_mem hi))
 
 end FinsetSup
+
+section UnitBall
+
+variable {K E : Type*} [SeminormedRing K] [NormOneClass K] [IsUltrametricDist K]
+  [AddCommGroup E] [Module K E]
+
+/-- Submodules over the closed unit ball of the scalars are balanced. -/
+theorem Submodule.balanced (L : Submodule (Subring.unitClosedBall K) E) :
+    Balanced K (L : Set E) := by
+  refine balanced_iff_smul_mem.mpr fun a ha x hx ↦ ?_
+  simpa only [Subring.smul_def, SetLike.mem_coe] using
+    L.smul_mem (⟨a, Subring.mem_unitClosedBall.mpr ha⟩ : Subring.unitClosedBall K) hx
+
+namespace Seminorm
+
+/-- A closed ball about zero for a nonarchimedean seminorm is a submodule over
+the closed unit ball of the scalars. -/
+def closedBallSubmodule (p : Seminorm K E) (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 ≤ r) :
+    Submodule (Subring.unitClosedBall K) E where
+  carrier := p.closedBall 0 r
+  zero_mem' := p.mem_closedBall_self hr
+  add_mem' {x y} hx hy := p.mem_closedBall_zero.mpr <|
+    (hp x y).trans (max_le (p.mem_closedBall_zero.mp hx) (p.mem_closedBall_zero.mp hy))
+  smul_mem' c _ hx := by
+    rw [Subring.smul_def]
+    exact (p.balanced_closedBall_zero r).smul_mem (Subring.mem_unitClosedBall.mp c.property) hx
+
+variable {p : Seminorm K E} {hp : IsNonarchimedean p} {r : ℝ} {hr : 0 ≤ r}
+
+@[simp]
+theorem coe_closedBallSubmodule :
+    (p.closedBallSubmodule hp hr : Set E) = p.closedBall 0 r :=
+  (rfl)
+
+@[simp]
+theorem mem_closedBallSubmodule {x : E} : x ∈ p.closedBallSubmodule hp hr ↔ p x ≤ r := by
+  rw [← SetLike.mem_coe, coe_closedBallSubmodule, mem_closedBall_zero]
+
+end Seminorm
+
+end UnitBall

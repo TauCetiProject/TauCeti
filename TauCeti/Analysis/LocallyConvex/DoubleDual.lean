@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.Barrelled
+public import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 public import TauCeti.Analysis.LocallyConvex.Polar.Recovery
 public import TauCeti.Analysis.LocallyConvex.SeparatingDual
 public import TauCeti.Analysis.LocallyConvex.Separation

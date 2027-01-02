@@ -9,7 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.FinalTopology.Operations
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Baire.CompleteMetrizable
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Frechet
 import TauCeti.RepresentationTheory.Smooth.Basic
 

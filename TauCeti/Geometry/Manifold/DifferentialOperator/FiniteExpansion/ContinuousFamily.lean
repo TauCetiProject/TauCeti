@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FiniteExpansion
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Peetre.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover

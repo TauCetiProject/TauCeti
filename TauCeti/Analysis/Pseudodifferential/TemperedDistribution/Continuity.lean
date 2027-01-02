@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Barrelled
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Adjoint.Continuity
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity

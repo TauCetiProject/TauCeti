@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 
 /-!
 # The operator defined by a Schwartz kernel on vector bundles

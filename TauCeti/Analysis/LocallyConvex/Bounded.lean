@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Analysis.Normed.Field.UnitBall
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -58,6 +59,27 @@ public section
 
 open Set Topology
 open scoped Pointwise
+
+open Bornology in
+variable {K E : Type*} [NormedDivisionRing K] [Filter.NeBot (cobounded K)] [MulAction K E]
+  {s t : Set E} in
+/-- Over an unbounded normed division ring, a balanced set absorbs another set precisely
+when a single nonzero scalar multiple contains it. -/
+theorem Balanced.absorbs_iff_exists_smul (hs : Balanced K s) :
+    Absorbs K s t ↔ ∃ a : K, a ≠ 0 ∧ t ⊆ a • s := by
+  constructor
+  · intro h
+    obtain ⟨a, ha, ha₀⟩ := (h.eventually.and (eventually_ne_cobounded 0)).exists
+    exact ⟨a, ha₀, ha⟩
+  · rintro ⟨a, -, ha⟩
+    refine absorbs_iff_norm.2 ⟨‖a‖, fun b hb ↦ ha.trans ?_⟩
+    let B := Submonoid.unitClosedBall K
+    have hB : Balanced K (B : Set K) :=
+      balanced_iff_smul_mem.mpr fun _ hd _ hx ↦ B.mul_mem (Submonoid.mem_unitClosedBall.mpr hd) hx
+    have h : a ∈ b • (B : Set K) := hB.smul_mono hb ⟨1, B.one_mem, mul_one a⟩
+    obtain ⟨c, hc, rfl⟩ := h
+    rw [smul_assoc]
+    exact smul_set_mono (hs c (Submonoid.mem_unitClosedBall.mp hc))
 
 namespace Bornology
 
