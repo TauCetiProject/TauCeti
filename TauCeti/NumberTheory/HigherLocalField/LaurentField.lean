@@ -115,6 +115,10 @@ theorem ofLaurentSeries_symm_algebraMap (a : K) :
 theorem ofLaurentSeries_symm_X : (ofLaurentSeries K).symm (X K) = HahnSeries.single 1 1 :=
   (ofLaurentSeries K).symm_apply_apply _
 
+/-- The degree-one monomial is the variable of `LaurentField K`. -/
+@[simp]
+theorem ofLaurentSeries_single_one : ofLaurentSeries K (HahnSeries.single 1 1) = X K := (rfl)
+
 /-- The identification of `K⸨X⸩` with `LaurentField K` respects the valuative relations. -/
 @[simp]
 theorem ofLaurentSeries_vle_ofLaurentSeries {f g : K⸨X⸩} :
@@ -143,7 +147,8 @@ theorem xAdicValuation_le_exp_neg_iff {d : ℤ} {x : LaurentField K} :
 
 @[simp]
 theorem xAdicValuation_X : xAdicValuation K (X K) = WithZero.exp (-1) := by
-  simpa [X] using LaurentSeries.valuation_single_zpow K 1
+  rw [← ofLaurentSeries_single_one, LaurentSeries.xAdicValuation_ofLaurentSeries]
+  exact LaurentSeries.valuation_single_zpow K 1
 
 /-- The `X`-adic valuation is trivial on constants. -/
 instance : (xAdicValuation K).IsTrivialOn K := .of_le_one _ fun a ↦ by
@@ -197,9 +202,22 @@ noncomputable def integerEquiv : K⟦X⟧ ≃+* 𝒪[LaurentField K] :=
 theorem _root_.PowerSeries.coe_integerEquiv (f : K⟦X⟧) :
     (integerEquiv K f : LaurentField K) = ofLaurentSeries K f := (rfl)
 
+/-- The power series that `integerEquiv` assigns to an integral Laurent series `x` maps to `x`. -/
+@[simp]
+theorem ofLaurentSeries_integerEquiv_symm (x : 𝒪[LaurentField K]) :
+    ofLaurentSeries K ((integerEquiv K).symm x : K⟦X⟧) = (x : LaurentField K) := by
+  rw [← PowerSeries.coe_integerEquiv, RingEquiv.apply_symm_apply]
+
+/-- The power series of an integral Laurent series has the same coefficients. -/
+@[simp]
+theorem coeff_integerEquiv_symm (x : 𝒪[LaurentField K]) (n : ℕ) :
+    PowerSeries.coeff n ((integerEquiv K).symm x) = ((ofLaurentSeries K).symm x).coeff n := by
+  rw [← ofLaurentSeries_integerEquiv_symm, AlgEquiv.symm_apply_apply,
+    LaurentSeries.coeff_coe_powerSeries]
+
 /-- The variable is a uniformizer of `LaurentField K`. -/
 theorem isUniformizer_X : (valuation (LaurentField K)).IsUniformizer (X K) := by
-  have h : (integerEquiv K PowerSeries.X : LaurentField K) = X K := by simp [X]
+  have h : (integerEquiv K PowerSeries.X : LaurentField K) = X K := by simp
   rw [← h]
   exact ((MulEquiv.irreducible_iff (integerEquiv K)).2 PowerSeries.irreducible_X)
     |>.isUniformizer_valuation
