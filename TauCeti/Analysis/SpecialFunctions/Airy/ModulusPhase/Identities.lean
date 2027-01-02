@@ -39,6 +39,10 @@ and 9.8.15–9.8.19 for the moduli and phases.
   `TauCeti.exists_int_airyDerivPhase_eq_arctan_add`: `θ = arctan (Ai/Bi) + mπ` where
   `Bi ≠ 0`, and `φ = arctan (Ai′/Bi′) + mπ` where `Bi′ ≠ 0` (DLMF 9.8.4, 9.8.8).
 * `Real.airyPhase_pos`: `θ > 0` on `ℝ`.
+* `Real.airyDerivPhase_neg`: `φ < 0` on `[0, ∞)`.
+* `Real.airyPhase_eq_arctan`, `Real.airyDerivPhase_eq_arctan`: `θ = arctan (Ai/Bi)` and
+  `φ = arctan (Ai′/Bi′)` on `[0, ∞)`.
+* `Real.tendsto_airyPhase_atTop`, `Real.tendsto_airyDerivPhase_atTop`: `θ → 0` and `φ → 0` at `+∞`.
 * `TauCeti.airyModulus_mul_airyDerivModulus_mul_sin_sub`: `M N sin (θ − φ) = 1/π`
   (DLMF 9.8.13); `TauCeti.airyModulus_mul_airyDerivModulus_mul_cos_sub`:
   `M N cos (θ − φ) = M M′`.
@@ -69,7 +73,9 @@ The statements and the proofs of the identities are adapted from B. Braams, `lea
 `DLMF/Airy/ModulusPhase/Representations.lean` (`airyDerivPhase_atan_branch`,
 `airy_derivModulus_identity`, `airy_modulus_identity`, `airy_phase_difference_tan`,
 `airy_modulus_ode`, `airy_phase_ode`). The proof of the four forms through real functions with
-derivative `0` replaces the complex exponential of the source.
+derivative `0` replaces the complex exponential of the source. The phase limits use the quotient
+limits from `DLMF/Airy/Products.lean` (`tendsto_airyAi_div_airyBi`,
+`tendsto_airyAiDeriv_div_airyBiDeriv`).
 -/
 
 public section
@@ -189,6 +195,56 @@ theorem _root_.Real.airyPhase_pos (x : ℝ) : 0 < Real.airyPhase x := by
   intro y hy hy0
   refine (Real.airyAi_pos hy).ne' ?_
   rw [real_airyAi_eq_modulus_mul_sin, hy0, Real.sin_zero, mul_zero]
+
+end TauCeti
+
+namespace Real
+
+open Filter Set TauCeti
+open scoped Topology
+
+/-- `φ(x) < 0` for `x ≥ 0`. -/
+theorem airyDerivPhase_neg {x : ℝ} (hx : 0 ≤ x) : airyDerivPhase x < 0 := by
+  have h0 : airyDerivPhase 0 < 0 := by
+    rw [airyDerivPhase_zero, neg_lt_zero]
+    positivity
+  -- `φ` is continuous and has no zero on `[0, ∞)`, since `Ai′ = N sin φ < 0` there.
+  refine isPreconnected_Ici.gt_of_ne differentiable_airyDerivPhase.continuous.continuousOn
+    ?_ ⟨0, self_mem_Ici, h0⟩ (mem_Ici.mpr hx)
+  intro y hy hy0
+  refine (deriv_airyAi_neg hy).ne ?_
+  rw [deriv_real_airyAi_eq_derivModulus_mul_sin, hy0, sin_zero, mul_zero]
+
+/-- `θ(x) = arctan (Ai(x)/Bi(x))` for `x ≥ 0`: the integer in DLMF 9.8.4 is `0` there. -/
+theorem airyPhase_eq_arctan {x : ℝ} (hx : 0 ≤ x) :
+    airyPhase x = arctan (airyAi x / airyBi x) := by
+  rw [← tan_airyPhase, arctan_tan]
+  · linarith [airyPhase_pos x, pi_pos]
+  · linarith [airyPhase_le_pi_div_six_iff.2 hx, pi_pos]
+
+/-- `φ(x) = arctan (Ai′(x)/Bi′(x))` for `x ≥ 0`: the integer in DLMF 9.8.8 is `0` there. -/
+theorem airyDerivPhase_eq_arctan {x : ℝ} (hx : 0 ≤ x) :
+    airyDerivPhase x = arctan (deriv airyAi x / deriv airyBi x) := by
+  rw [← tan_airyDerivPhase, arctan_tan]
+  · linarith [neg_pi_div_six_le_airyDerivPhase x, pi_pos]
+  · linarith [airyDerivPhase_neg hx, pi_pos]
+
+/-- `θ(x) → 0` as `x → +∞`. -/
+theorem tendsto_airyPhase_atTop : Tendsto airyPhase atTop (𝓝 0) := by
+  have h := (continuous_arctan.tendsto' 0 0 arctan_zero).comp
+    (tendsto_airyAi_atTop.div_atTop tendsto_airyBi_atTop)
+  exact h.congr' ((eventually_ge_atTop 0).mono fun x hx ↦ (airyPhase_eq_arctan hx).symm)
+
+/-- `φ(x) → 0` as `x → +∞`. -/
+theorem tendsto_airyDerivPhase_atTop : Tendsto airyDerivPhase atTop (𝓝 0) := by
+  -- `Ai′ → 0` and `Bi′ → ∞`.
+  have h := (continuous_arctan.tendsto' 0 0 arctan_zero).comp
+    (tendsto_deriv_airyAi_atTop.div_atTop tendsto_deriv_airyBi_atTop)
+  exact h.congr' ((eventually_ge_atTop 0).mono fun x hx ↦ (airyDerivPhase_eq_arctan hx).symm)
+
+end Real
+
+namespace TauCeti
 
 /-! ### Identities between the moduli and the phases -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
+import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
@@ -25,7 +26,8 @@ derivatives. Hence `Ai`, `Bi`, `Ai′`, `Bi′` are real on the real line, and t
 `Gi = Bi − Hi` and `Hi` is real on the real line, so is `Gi`.
 
 On `[0, ∞)` the series of `Bi` and `Bi′` have positive terms, so `Bi > 0` and `Bi′ > 0` there,
-and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
+and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`. By Airy's equation
+`Bi′′(x) = x Bi(x) → ∞`, so eventually `Bi′′(x) ≥ 1` and hence `Bi′(x) → ∞`.
 
 ## Main results
 
@@ -58,7 +60,8 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
 * `TauCeti.realAiryBi_zero`, `TauCeti.deriv_realAiryBi_zero` — `Bi(0) = √3 Ai(0)` and
   `Bi′(0) = −√3 Ai′(0)` for the real restrictions.
 * `Real.airyBi_pos`, `Real.deriv_airyBi_pos` — `Bi > 0` and `Bi′ > 0` on `[0, ∞)`.
-* `Real.tendsto_airyBi_atTop` — `Bi(x) → ∞` as `x → ∞`.
+* `Real.tendsto_airyBi_atTop`, `Real.tendsto_deriv_airyBi_atTop` — `Bi(x) → ∞` and `Bi′(x) → ∞`
+  as `x → ∞`.
 
 ## References
 
@@ -72,9 +75,10 @@ equation and the Wronskian on the real line from its file `DLMF/Airy/Basic/Modul
 that `Bi/Ai` increases, by the quotient rule and the Wronskian, follows
 `exists_negative_airyAi_eq_airyBi` in its file
 `DLMF/AsymptoticApproximations/ODE/AiryEnvelopeData.lean`. The positivity of `Bi`
-and `Bi′` and the limit of `Bi` are proved here from the series, rather than through the zero
-locations (`DLMF/Airy/Zeros/RealAndAi.lean`, `DLMF/Airy/RealOrderProperties.lean`) and convexity
-(`DLMF/Airy/Products.lean`) used in lean-DLMF.
+and `Bi′` and the limit of `Bi` follow here from the series, and the limit of `Bi′` from Airy's
+equation. The corresponding arguments in lean-DLMF use the
+zero locations (`DLMF/Airy/Zeros/RealAndAi.lean`, `DLMF/Airy/RealOrderProperties.lean`) and
+convexity (`DLMF/Airy/Products.lean`) in that project.
 -/
 
 public section
@@ -388,5 +392,11 @@ theorem _root_.Real.tendsto_airyBi_atTop : Tendsto Real.airyBi atTop atTop := by
   have : 0 ≤ (3 : ℝ) ^ (-5 / 6 : ℝ) * x := by positivity
   nlinarith [mul_le_mul_of_nonneg_left h2 this, Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 3)
     (-1 / 6 : ℝ)]
+
+/-- `Bi′(x) → ∞` as `x → ∞`. -/
+theorem _root_.Real.tendsto_deriv_airyBi_atTop : Tendsto (deriv Real.airyBi) atTop atTop :=
+  tendsto_atTop_atTop_of_hasDerivAt_le (.of_forall Real.hasDerivAt_deriv_airyBi)
+    (.of_forall hasDerivAt_id)
+    ((tendsto_id.atTop_mul_atTop₀ Real.tendsto_airyBi_atTop).eventually_ge_atTop 1) tendsto_id
 
 end TauCeti
