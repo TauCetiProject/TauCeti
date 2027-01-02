@@ -76,6 +76,14 @@ noncomputable def kottwitzSetInvariant :
     (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L)
     normalizedValuation_comp_frobenius
 
+/-- The map on `B(G)` is the Kottwitz invariant on `σ`-conjugacy classes, for the Frobenius `σ` and
+the normalized valuation of `Breve E`. -/
+theorem kottwitzSetInvariant_def : h.kottwitzSetInvariant L hab =
+    h.kottwitzInvariant (σ := frobenius E) (o := (valuation (Breve E)).normalizedValuation) hab
+      (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L)
+      normalizedValuation_comp_frobenius :=
+  (rfl)
+
 /-- The Kottwitz invariant of the class of `b` is the image of `κ_G(b)`. -/
 @[simp]
 theorem kottwitzSetInvariant_mk (b : WithConv (G.obj →ₐ[E] Breve E)) :
@@ -160,9 +168,9 @@ theorem kottwitzSetInvariant_bijective_of_isCocomm [Coalgebra.IsCocomm E Gt.obj]
     |>.exists_intermediateField_algEquiv_apply_algebraMap (H := M) (L := L)
   rw [h.kottwitzSetInvariant_eq_of_tower (L := F) hab]
   -- As `Gt` is commutative, it is a closed subgroup of `Gt^ab`, and `G` is a quotient of `Gt`.
-  have hι : Surjective h.coverAbelianizationι.hom := fun x ↦
-    ⟨(h.liftCoverAbelianization (𝟙 Gt.obj)).hom x, ConcreteCategory.congr_hom
-      (h.liftCoverAbelianization_comp_coverAbelianizationι (𝟙 Gt.obj)) x⟩
+  have := h.isIso_coverAbelianizationι
+  have hι : Surjective h.coverAbelianizationι.hom :=
+    (ConcreteCategory.bijective_of_isIso h.coverAbelianizationι).2
   have hG : SplitsOver E M G.obj :=
     (hab.of_surjective _ hι).of_injective f.hom.hom h.faithfullyFlat.injective
   have : Coalgebra.IsCocomm E G.obj := hG.isCocomm

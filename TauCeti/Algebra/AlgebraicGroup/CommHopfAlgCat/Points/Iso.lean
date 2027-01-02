@@ -39,6 +39,7 @@ generic point `H →ₐ[R] H`.
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
   points that have the same image in `P A`; `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv_self` are the versions for its inverse.
+* `TauCeti.CommHopfAlgCat.mapDomain_comp_hom`: the map on points induced by a composite.
 * `TauCeti.CommHopfAlgCat.mapDomain_inv_mapDomain_hom` and
   `TauCeti.CommHopfAlgCat.mapDomain_hom_mapDomain_inv`: on points, an isomorphism cancels with its
   inverse.
@@ -82,6 +83,14 @@ theorem toConv_comp_comp_hom {G H K : _root_.CommHopfAlgCat.{u} R} (f : G ⟶ H)
     toConv (x.ofConv.comp ((f ≫ g).hom : G →ₐ[R] K)) =
       toConv ((toConv (x.ofConv.comp (g.hom : H →ₐ[R] K))).ofConv.comp (f.hom : G →ₐ[R] H)) := by
   rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv, AlgHom.comp_assoc]
+
+/-- **Composition on points.** The map on points induced by a composite `f ≫ g` is the composite of
+the maps induced by `g` and by `f`. This is `BialgHom.mapDomain_comp` for morphisms of the
+category. -/
+theorem mapDomain_comp_hom {G H K : _root_.CommHopfAlgCat.{v} R} (f : G ⟶ H) (g : H ⟶ K)
+    {A : Type*} [CommSemiring A] [Algebra R A] (x : WithConv (K →ₐ[R] A)) :
+    BialgHom.mapDomain (f ≫ g).hom x = BialgHom.mapDomain f.hom (BialgHom.mapDomain g.hom x) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 /-- On points, the inverse of an isomorphism of affine groups cancels with the isomorphism. -/
 -- `simp↓`, because otherwise `BialgHom.mapDomain_apply` rewrites the inner restriction first.

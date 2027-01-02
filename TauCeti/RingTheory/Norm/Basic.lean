@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Norm.Basic
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
 # Norms of negatives and of shifted power-basis generators
@@ -35,6 +36,9 @@ is multiplicative on quotients: `N(x / y) = N(x) / N(y)`, the counterpart of Mat
 For a finite extension of fields `L / K`, `Algebra.mem_map_unitsMap_norm_of_norm_eq` says that a
 unit of `K` which is the norm of an element of `L` lying in a subgroup `H` of `Lˣ` lies in the image
 of `H` under the norm on units.
+
+For a tower of fields `L / E / F`, `Algebra.norm_surjective_tower_bot` says that the norm from `E`
+to `F` is surjective if the norm from `L` to `F` is.
 -/
 
 public section
@@ -143,3 +147,19 @@ theorem Algebra.mem_map_unitsMap_norm_of_norm_eq {K L : Type*} [Field K] [Field 
     u ∈ H.map (Units.map (Algebra.norm K : L →* K)) := by
   have hx0 : x ≠ 0 := Algebra.norm_ne_zero_iff.1 (hu ▸ u.ne_zero)
   exact ⟨Units.mk0 x hx0, hx _ rfl, Units.ext (by simp [hu])⟩
+
+/-- **Surjectivity of the norm in a tower.** Let `F ⊆ E ⊆ L` be a tower of fields. If the norm from
+`L` to `F` is surjective, then so is the norm from `E` to `F`. -/
+theorem Algebra.norm_surjective_tower_bot {F E L : Type*} [Field F] [Field E] [Field L]
+    [Algebra F E] [Algebra E L] [Algebra F L] [IsScalarTower F E L]
+    (h : Function.Surjective (Algebra.norm F : L → F)) :
+    Function.Surjective (Algebra.norm F : E → F) := by
+  -- The norm of an infinite extension is constant, so `L / F` is finite.
+  have : Module.Finite F L := by
+    by_contra hfin
+    obtain ⟨y, hy⟩ := h 0
+    exact one_ne_zero ((Algebra.norm_eq_one_of_not_module_finite hfin y).symm.trans hy)
+  have : Module.Finite F E := .of_injective (IsScalarTower.toAlgHom F E L).toLinearMap
+    (algebraMap E L).injective
+  have : Module.Finite E L := .of_restrictScalars_finite F E L
+  exact fun x ↦ (h x).imp' (Algebra.norm E) fun _ hy ↦ Algebra.norm_norm.trans hy

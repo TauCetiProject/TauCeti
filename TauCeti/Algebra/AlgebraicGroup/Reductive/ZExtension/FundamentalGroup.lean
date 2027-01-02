@@ -173,6 +173,10 @@ theorem liftCoverAbelianization_coverAbelianizationι :
     h.liftCoverAbelianization h.coverAbelianizationι = 𝟙 _ :=
   (cancel_mono h.coverAbelianizationι).1 (by simp)
 
+/-- A commutative covering group is its own abelianization. -/
+theorem isIso_coverAbelianizationι [Coalgebra.IsCocomm k Gt.obj] : IsIso h.coverAbelianizationι :=
+  ⟨h.liftCoverAbelianization (𝟙 Gt.obj), (cancel_mono h.coverAbelianizationι).1 (by simp), by simp⟩
+
 /-- If `Gt^ab` splits over `M`, the absolute Galois group of `M` acts trivially on the characters of
 `Gt`, because they are characters of `Gt^ab`. -/
 private theorem smul_geometricCharacterGroup_cover_eq {M : Type u} [Field M] [Algebra k M]
@@ -377,7 +381,8 @@ private theorem range_kernelCocharacterMap_le_ker_cocharacterIntertwiningMap (s 
   have hs : (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom).comp
       (h.kernelCocharacterMap M) = 0 := by
     rw [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
-      ← _root_.CommHopfAlgCat.hom_comp, hz, BialgHom.cocharacterIntertwiningMap_unit_comp_counit]
+      ← _root_.CommHopfAlgCat.hom_comp, hz]
+    simp
   intro x hx
   obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
   exact DFunLike.congr_fun hs l
@@ -422,10 +427,7 @@ cocharacters over `M` is bijective. This is the exactness of
 theorem fundamentalGroupToCocharacter_id_bijective [Coalgebra.IsCocomm k G.obj]
     [Coalgebra.IsCocomm k Gt.obj] (hab : SplitsOver k M h.coverAbelianization) :
     Function.Bijective (h.fundamentalGroupToCocharacter M (𝟙 G.obj)) := by
-  -- As `Gt` is commutative, it is its own abelianization.
-  have : IsIso h.coverAbelianizationι :=
-    ⟨h.liftCoverAbelianization (𝟙 Gt.obj), (cancel_mono h.coverAbelianizationι).1 (by simp),
-      by simp⟩
+  have := h.isIso_coverAbelianizationι
   have hf : h.liftCoverAbelianization (𝟙 G.obj ≫ f.hom) = f.hom ≫ inv h.coverAbelianizationι :=
     (cancel_mono h.coverAbelianizationι).1 (by simp)
   have hex : CommHopfAlgCat.IsShortExact (h.liftCoverAbelianization (𝟙 G.obj ≫ f.hom))

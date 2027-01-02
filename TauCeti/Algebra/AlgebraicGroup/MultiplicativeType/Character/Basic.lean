@@ -35,9 +35,9 @@ its group of cocharacters over `L`.
 * `TauCeti.MultiplicativeType.cocharacterMap_apply_ofMul`: the map on cocharacters is adjoint to the
   map on characters.
 
-* `TauCeti.MultiplicativeType.characterMap_unit_comp_counit`,
-  `TauCeti.MultiplicativeType.cocharacterMap_unit_comp_counit`: the trivial homomorphism induces the
-  trivial maps.
+* `TauCeti.MultiplicativeType.characterMap_counitBialgHom`,
+  `TauCeti.MultiplicativeType.cocharacterMap_counitBialgHom`: the inclusion of the trivial subgroup
+  induces the trivial maps.
 
 ## See also
 
@@ -118,17 +118,17 @@ theorem characterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
   rw [characterMap, Bialgebra.TensorProduct.map_id_comp, BialgHom.mapGroupLike_comp, characterMap,
     characterMap]
 
-variable (k H H') in
-/-- The trivial homomorphism of affine groups induces the trivial map on characters. -/
+variable (k H) in
+/-- The inclusion of the trivial subgroup induces the trivial map on characters. So does every
+homomorphism that factors through the trivial group, by `characterMap_comp`. -/
 @[simp]
-theorem characterMap_unit_comp_counit :
-    characterMap L ((Bialgebra.unitBialgHom k H').comp (Bialgebra.counitBialgHom k H)) = 1 := by
-  -- The map factors through the characters over `L` of the trivial group, and there is only one.
+theorem characterMap_counitBialgHom : characterMap L (Bialgebra.counitBialgHom k H) = 1 := by
+  -- The trivial group has only one character over `L`.
   have h (x : GroupLike L (L ⊗[k] k)) : x = 1 := GroupLike.val_injective <|
     (Bialgebra.TensorProduct.rid k L L).injective <| by
       simpa using (x.isGroupLikeElem_val.map (Bialgebra.TensorProduct.rid k L L)).counit_eq_one
   ext1 χ
-  rw [characterMap_comp, MonoidHom.comp_apply, h (characterMap L _ χ), map_one, one_apply]
+  rw [h (characterMap L _ χ), one_apply]
 
 /-- The map on characters induced by a morphism of coordinate rings is equivariant for the
 automorphisms of `L` over `k`. -/
@@ -184,14 +184,14 @@ theorem cocharacterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
     rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_comp, MonoidHom.comp_apply,
       LinearMap.comp_apply, cocharacterMap_apply_ofMul, cocharacterMap_apply_ofMul]
 
-variable (k H H') in
-/-- The trivial homomorphism of affine groups induces the zero map on cocharacters. -/
+variable (k H) in
+/-- The inclusion of the trivial subgroup induces the zero map on cocharacters. So does every
+homomorphism that factors through the trivial group, by `cocharacterMap_comp`. -/
 @[simp]
-theorem cocharacterMap_unit_comp_counit :
-    cocharacterMap L ((Bialgebra.unitBialgHom k H').comp (Bialgebra.counitBialgHom k H)) = 0 :=
+theorem cocharacterMap_counitBialgHom : cocharacterMap L (Bialgebra.counitBialgHom k H) = 0 :=
   LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_unit_comp_counit,
-      one_apply, ofMul_one, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
+    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_counitBialgHom, one_apply,
+      ofMul_one, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
 
 end CocharacterMap
 

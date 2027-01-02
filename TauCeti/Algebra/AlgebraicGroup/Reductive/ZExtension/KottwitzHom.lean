@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.KottwitzHom
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension.FundamentalGroup
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.RepresentationTheory.Coinvariants.Galois
 import TauCeti.RingTheory.Norm.Equiv
@@ -85,12 +86,6 @@ variable {k M L : Type u} {K : Type*} [Field k] [Field K] [Field M] [Field L] [A
   (hN : ∀ F : IntermediateField K L, Surjective (Algebra.norm F : L → F))
   (o : Kˣ →* Multiplicative ℤ)
 
-/-- The map on points induced by a composite, as the composite of the maps on points. -/
-private theorem mapDomain_hom_comp {A B C : CommHopfAlgCat.{u} k} (φ : A ⟶ B) (ψ : B ⟶ C)
-    (g : WithConv (C →ₐ[k] K)) : BialgHom.mapDomain (φ ≫ ψ).hom g =
-      BialgHom.mapDomain φ.hom (BialgHom.mapDomain ψ.hom g) := by
-  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-
 /-- The homomorphism `Gt(K) → π₁(G)_{Gal(L/K)}` which sends `g` to the class of the value of the
 Kottwitz homomorphism of `Gt^ab` at the image of `g`. It descends to `kottwitzHom`. -/
 private noncomputable def coverKottwitzHom :
@@ -117,7 +112,7 @@ private theorem ker_mapDomain_le_ker_coverKottwitzHom :
   obtain ⟨z, rfl⟩ : ∃ z, BialgHom.mapDomain h.kernelι.hom z = g :=
     (h.isShortExact.ker_mapPointsFunctor_app_eq_range (.of k K)).le hg
   have hker := h.splitsOver_kernelTorus hab
-  rw [MonoidHom.mem_ker, coverKottwitzHom_apply, ← mapDomain_hom_comp,
+  rw [MonoidHom.mem_ker, coverKottwitzHom_apply, ← CommHopfAlgCat.mapDomain_comp_hom,
     kottwitzHom_mapDomain hab hN o hker,
     toAdd_ofAdd]
   obtain ⟨c, hc⟩ := Coinvariants.mk_surjective _ (MultiplicativeType.kottwitzHom hker hN o z).toAdd
@@ -141,7 +136,6 @@ noncomputable def kottwitzHom :
 /-- The Kottwitz homomorphism of `G` at the image of a point `g` of `Gt(K)` is the image of the
 value of the Kottwitz homomorphism of `Gt^ab` at `g^ab`. Every point of `G(K)` is the image of a
 point of `Gt(K)`, by `TauCeti.IsZExtension.mapDomain_surjective`. -/
-@[simp]
 theorem kottwitzHom_mapDomain_cover (g : WithConv (Gt.obj →ₐ[k] K)) :
     h.kottwitzHom hab hN o (BialgHom.mapDomain f.hom.hom g) =
       .ofAdd (Coinvariants.map _ _
@@ -215,11 +209,11 @@ theorem kottwitzHom_mapDomain (h' : IsZExtension f')
   have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
   have hg : BialgHom.mapDomain p.hom.hom (BialgHom.mapDomain f.hom.hom g) =
       BialgHom.mapDomain f'.hom.hom (BialgHom.mapDomain q.hom.hom g) := by
-    rw [← mapDomain_hom_comp, ← hw, mapDomain_hom_comp]
+    rw [← CommHopfAlgCat.mapDomain_comp_hom, ← hw, CommHopfAlgCat.mapDomain_comp_hom]
   have hg' : BialgHom.mapDomain h'.coverAbelianizationι.hom (BialgHom.mapDomain q.hom.hom g) =
       BialgHom.mapDomain (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) := by
-    rw [← mapDomain_hom_comp, ← mapDomain_hom_comp,
+    rw [← CommHopfAlgCat.mapDomain_comp_hom, ← CommHopfAlgCat.mapDomain_comp_hom,
       liftCoverAbelianization_comp_coverAbelianizationι]
   rw [hg, h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl,
     h'.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab' hN o
@@ -242,7 +236,7 @@ theorem multiplicativeTypeKottwitzHom_mapDomain {S : CommHopfAlgCat.{u} k} [Coal
   have hg : BialgHom.mapDomain s.hom (BialgHom.mapDomain f.hom.hom g) =
       BialgHom.mapDomain (h.liftCoverAbelianization (s ≫ f.hom)).hom
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) := by
-    rw [← mapDomain_hom_comp, ← mapDomain_hom_comp,
+    rw [← CommHopfAlgCat.mapDomain_comp_hom, ← CommHopfAlgCat.mapDomain_comp_hom,
       liftCoverAbelianization_comp_coverAbelianizationι]
   rw [hg, MultiplicativeType.kottwitzHom_mapDomain hS hN o hab, hl,
     h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl]
@@ -299,6 +293,20 @@ theorem kottwitzHom_mapValue {b : WithConv (G.obj →ₐ[k] K)} {x : h.Fundament
 
 end Frobenius
 
+/-- The homomorphism `κ_G` followed by the map from the coinvariants of `Gal(L/K)` on `π₁(G)` to
+those of `Gal(M/k)`. It descends to `kottwitzInvariant`. -/
+private noncomputable def compMapKottwitzHom :
+    WithConv (G.obj →ₐ[k] K) →* Multiplicative (h.fundamentalGroupRepresentation M).Coinvariants :=
+  (Coinvariants.compMap (h.fundamentalGroupRepresentation M)
+    (restrictRestrictAlgEquivMapHom k M K L) rfl).toAddMonoidHom.toMultiplicative.comp
+      (h.kottwitzHom hab hN o)
+
+private theorem compMapKottwitzHom_apply (b : WithConv (G.obj →ₐ[k] K)) :
+    h.compMapKottwitzHom hab hN o b = .ofAdd (Coinvariants.compMap
+      (h.fundamentalGroupRepresentation M) (restrictRestrictAlgEquivMapHom k M K L) rfl
+        (h.kottwitzHom hab hN o b).toAdd) :=
+  rfl
+
 section Classes
 
 variable {σ : K ≃ₐ[k] K} {o} (ho : o.comp (Units.map (σ : K →* K)) = o)
@@ -349,14 +357,13 @@ that preserves `o`. This is the map from the `σ`-conjugacy classes in `G(K)` to
 noncomputable def kottwitzInvariant :
     (σ : K →ₐ[k] K).TwistedConjClasses G.obj →
       Multiplicative (h.fundamentalGroupRepresentation M).Coinvariants :=
-  MonoidHom.TwistedConjClasses.lift
-    ((Coinvariants.compMap (h.fundamentalGroupRepresentation M)
-      (restrictRestrictAlgEquivMapHom k M K L) rfl).toAddMonoidHom.toMultiplicative.comp
-        (h.kottwitzHom hab hN o)) fun x g ↦ by
-    have hx := congrArg Multiplicative.ofAdd
-      (h.compMap_kottwitzHom_mapValue hab hN ho x)
-    simp only [map_mul, map_inv]
-    exact mul_inv_eq_iff_eq_mul.2 ((mul_comm _ _).trans (congrArg _ hx.symm))
+  MonoidHom.TwistedConjClasses.lift (h.compMapKottwitzHom hab hN o) fun x g ↦ by
+    have hx : h.compMapKottwitzHom hab hN o (AlgHom.mapValue (σ : K →ₐ[k] K) x) =
+        h.compMapKottwitzHom hab hN o x := by
+      rw [compMapKottwitzHom_apply, compMapKottwitzHom_apply,
+        h.compMap_kottwitzHom_mapValue hab hN ho x]
+    rw [map_mul, map_mul, map_inv, hx, mul_comm (h.compMapKottwitzHom hab hN o x),
+      mul_inv_cancel_right]
 
 /-- The Kottwitz invariant of the class of `b` is the image of `κ_G(b)` under the map from the
 coinvariants of `Gal(L/K)` to those of `Gal(M/k)`. -/
@@ -365,7 +372,7 @@ theorem kottwitzInvariant_mk (b : WithConv (G.obj →ₐ[k] K)) :
     h.kottwitzInvariant hab hN ho (.mk _ b) =
       .ofAdd (Coinvariants.compMap (h.fundamentalGroupRepresentation M)
         (restrictRestrictAlgEquivMapHom k M K L) rfl (h.kottwitzHom hab hN o b).toAdd) :=
-  MonoidHom.TwistedConjClasses.lift_mk _ _ b
+  (MonoidHom.TwistedConjClasses.lift_mk _ _ b).trans (h.compMapKottwitzHom_apply hab hN o b)
 
 /-- **Naturality of the Kottwitz invariant** for morphisms of z-extensions. -/
 theorem kottwitzInvariant_mapDomain (h' : IsZExtension f')
