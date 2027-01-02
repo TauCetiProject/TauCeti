@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Cohomology.Ring
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.TypeZero
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Deligne cohomology of a complex concentrated in type `(0, 0)`
@@ -127,7 +128,7 @@ Deligne complex sends the cocycle `(0, 0, z)` of degree `1` to the projection of
 `A_ℝ(p - 1)`. -/
 theorem coneToDeligneMap_one_of_concentrated {p : ℤ} (hp : 0 < p) (z : A) :
     X.coneToDeligneMap p 1 (0, 0, z) = X.conj.twistProj (p - 1) z := by
-  have hz : z ∈ 𝒜 0 := eq_top_of_concentrated h ▸ Submodule.mem_top
+  have hz : z ∈ 𝒜 0 := mem_of_forall_ne_eq_bot h z
   rw [coneToDeligneMap_of_lt (by omega),
     supportedProj_of_mem (S := {i : ℤ × ℤ | i.1 < p ∧ i.2 < p}) hz ⟨hp, hp⟩]
 
@@ -261,7 +262,7 @@ theorem deligneCohomologyMul_zeroEquiv_oneEquiv {p q : ℤ} (hp : p ≤ 0) (hq :
   refine congrArg (X.deligneCohomologyClass (p + q) 1) (Subtype.ext ?_)
   have hz := (delignePiece_one_of_concentrated h hq).ge (X.conj.twistProj_mem (q - 1) z)
   have hxz : (x : A) * X.conj.twistProj (q - 1) z ∈ 𝒜 0 :=
-    eq_top_of_concentrated h ▸ Submodule.mem_top
+    mem_of_forall_ne_eq_bot h _
   refine (deligneMul_of_le_of_lt_of_lt (by omega) (by omega) (by omega)
     ((delignePiece_zero_of_concentrated h hp).ge x.property) hz).trans ?_
   rw [Int.negOnePow_zero, one_smul,

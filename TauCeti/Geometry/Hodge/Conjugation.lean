@@ -75,7 +75,8 @@ models.
   `W` is the complexification of each real twist.
 * `TauCeti.Hodge.Conjugation.quotientTwistEquiv`: the identification of `W / W_ℝ(p)` with
   `W_ℝ(p - 1)` by `twistProj (p - 1)`, whose kernel is `W_ℝ(p)`
-  (`TauCeti.Hodge.Conjugation.ker_twistProj`).
+  (`TauCeti.Hodge.Conjugation.ker_twistProj`), so that the two real twists are complementary
+  (`TauCeti.Hodge.Conjugation.isCompl_twist_sub_one`).
 * `TauCeti.Hodge.Conjugation.dual`: the twisted transpose of a conjugation, again a conjugation,
   on the complex dual space, with its pointwise description
   `TauCeti.Hodge.Conjugation.dual_toEquiv_apply`.
@@ -573,35 +574,46 @@ theorem ker_twistProj (ω : Conjugation W) (p : ℤ) :
   rw [add_sub_cancel_right, LinearMap.mem_ker.1 hx, add_zero] at h
   exact h ▸ ω.twistProj_mem (p + 1) x
 
+/-- The map `ω.twistProj p` is a projection onto the real twist `ω.twist p`. -/
+theorem isProj_twistProj (ω : Conjugation W) (p : ℤ) :
+    LinearMap.IsProj (ω.twist p) (ω.twistProj p) :=
+  ⟨ω.twistProj_mem p, fun _ ↦ ω.twistProj_of_mem⟩
+
 /-- The range of the projection to the real twist `ω.twist p` is `ω.twist p`. -/
 @[simp]
 theorem range_twistProj (ω : Conjugation W) (p : ℤ) :
     LinearMap.range (ω.twistProj p) = ω.twist p :=
-  le_antisymm (LinearMap.range_le_iff_comap.2 (eq_top_iff.2 fun x _ ↦ ω.twistProj_mem p x))
-    fun x hx ↦ ⟨x, ω.twistProj_of_mem hx⟩
+  (ω.isProj_twistProj p).range
+
+/-- Two consecutive real twists are complementary: `W = W_ℝ(p) ⊕ W_ℝ(p - 1)`. -/
+theorem isCompl_twist_sub_one (ω : Conjugation W) (p : ℤ) :
+    IsCompl (ω.twist p) (ω.twist (p - 1)) := by
+  simpa using (ω.isProj_twistProj (p - 1)).isCompl.symm
 
 /-- The quotient of `W` by the real twist `ω.twist p` is the real twist `ω.twist (p - 1)`, through
 the projection `x ↦ (x + (-1) ^ (p - 1) ω x) / 2`. For `W = ℂ` and `p = 1` this is the
 identification `ℂ / iℝ ≃ ℝ` by the real part. -/
 noncomputable def quotientTwistEquiv (ω : Conjugation W) (p : ℤ) :
     (W ⧸ ω.twist p) ≃ₗ[ℝ] ω.twist (p - 1) :=
-  (Submodule.quotEquivOfEq _ _ (by rw [ker_twistProj, sub_add_cancel])).trans
-    ((ω.twistProj (p - 1)).quotKerEquivRange.trans
-      (LinearEquiv.ofEq _ _ (ω.range_twistProj (p - 1))))
+  Submodule.quotientEquivOfIsCompl _ _ (ω.isCompl_twist_sub_one p)
+
+/-- A vector of `ω.twist (p - 1)` corresponds to its own class in `W ⧸ ω.twist p`. -/
+@[simp]
+theorem quotientTwistEquiv_symm_apply (ω : Conjugation W) (p : ℤ) (x : ω.twist (p - 1)) :
+    (ω.quotientTwistEquiv p).symm x = Submodule.Quotient.mk (x : W) :=
+  Submodule.quotientEquivOfIsCompl_symm_apply _ _ _ x
 
 /-- The identification of `W ⧸ ω.twist p` with `ω.twist (p - 1)` sends the class of `x` to the
 projection of `x`. -/
 @[simp]
 theorem coe_quotientTwistEquiv_mk (ω : Conjugation W) (p : ℤ) (x : W) :
-    (ω.quotientTwistEquiv p (Submodule.Quotient.mk x) : W) = ω.twistProj (p - 1) x :=
-  (rfl)
-
-/-- A vector of `ω.twist (p - 1)` corresponds to its own class in `W ⧸ ω.twist p`. -/
-@[simp]
-theorem quotientTwistEquiv_symm_apply (ω : Conjugation W) (p : ℤ) (x : ω.twist (p - 1)) :
-    (ω.quotientTwistEquiv p).symm x = Submodule.Quotient.mk (x : W) := by
-  rw [LinearEquiv.symm_apply_eq]
-  exact Subtype.ext (by rw [coe_quotientTwistEquiv_mk, ω.twistProj_of_mem x.property])
+    (ω.quotientTwistEquiv p (Submodule.Quotient.mk x) : W) = ω.twistProj (p - 1) x := by
+  have h : (Submodule.Quotient.mk x : W ⧸ ω.twist p) =
+      (ω.quotientTwistEquiv p).symm ⟨_, ω.twistProj_mem (p - 1) x⟩ := by
+    rw [quotientTwistEquiv_symm_apply, Submodule.Quotient.eq]
+    nth_rw 1 [← ω.twistProj_add_twistProj_sub_one p x]
+    simpa using ω.twistProj_mem p x
+  rw [h, LinearEquiv.apply_symm_apply]
 
 /-- An additive map intertwining two conjugations commutes with the projections to a real
 twist. -/

@@ -311,6 +311,18 @@ theorem dolbeaultAlgebra_delBar_of (φ : SmoothForm I M ℂ k) :
     (J.dolbeaultAlgebra hd).delBar (DirectSum.of _ k φ) = DirectSum.of _ (k + 1) (J.delBar φ) :=
   J.totalDelBar_of φ
 
+/-- The operator `∂` of the Dolbeault algebra has no component of degree `0`. -/
+@[simp]
+theorem dolbeaultAlgebra_del_apply_zero (x : ⨁ k, SmoothForm I M ℂ k) :
+    (J.dolbeaultAlgebra hd).del x 0 = 0 :=
+  DirectSum.shiftLinearMap_apply_of_forall_ne 1 _ x Nat.succ_ne_zero
+
+/-- The operator `∂bar` of the Dolbeault algebra has no component of degree `0`. -/
+@[simp]
+theorem dolbeaultAlgebra_delBar_apply_zero (x : ⨁ k, SmoothForm I M ℂ k) :
+    (J.dolbeaultAlgebra hd).delBar x 0 = 0 :=
+  DirectSum.shiftLinearMap_apply_of_forall_ne 1 _ x Nat.succ_ne_zero
+
 /-- The total differential of the Dolbeault algebra is the exterior derivative. -/
 @[simp]
 theorem dolbeaultAlgebra_d_of (φ : SmoothForm I M ℂ k) :

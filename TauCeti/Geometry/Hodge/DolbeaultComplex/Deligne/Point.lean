@@ -52,11 +52,12 @@ public section
 
 namespace TauCeti.Hodge
 
-open DolbeaultComplex
+open DolbeaultComplex InternalGrading
 
 /-- The real Dolbeault algebra of a point: the complex numbers in type `(0, 0)`, with complex
 conjugation. -/
-noncomputable abbrev pointDolbeaultAlgebra : DolbeaultAlgebra (typeZero ℂ) :=
+noncomputable abbrev pointDolbeaultAlgebra :
+    DolbeaultAlgebra (concentrated ℂ ℂ (0 : ℤ × ℤ)).piece :=
   .ofConjugation (.ofStar ℂ) fun x y ↦ by simp
 
 /-- The conjugation of the Dolbeault algebra of a point is complex conjugation. -/
@@ -70,7 +71,7 @@ theorem pointDolbeaultAlgebra_conj : pointDolbeaultAlgebra.conj = .ofStar ℂ :=
 theorem finrank_deligneCohomology_pointDolbeaultAlgebra (p n : ℤ) :
     Module.finrank ℝ (pointDolbeaultAlgebra.deligneCohomology p n) =
       if n = 0 ∧ p ≤ 0 ∨ n = 1 ∧ 0 < p then 1 else 0 := by
-  have h := fun i ↦ typeZero_eq_bot ℂ (i := i)
+  have h := fun (i : ℤ × ℤ) ↦ concentrated_piece_of_ne ℂ ℂ (i₀ := 0) (i := i)
   have hfin (q : ℤ) : Module.finrank ℝ (pointDolbeaultAlgebra.conj.twist q) = 1 := by
     rw [pointDolbeaultAlgebra_conj, Conjugation.finrank_twist_ofStar_complex]
   split_ifs with hpn
@@ -88,14 +89,15 @@ noncomputable def realEquivPointDeligneCohomologyZero :
     ℝ ≃ₗ[ℝ] pointDolbeaultAlgebra.deligneCohomology 0 0 :=
   Conjugation.realEquivTwistZero.trans <|
     (LinearEquiv.ofEq _ _ (by rw [pointDolbeaultAlgebra_conj])).trans
-      (pointDolbeaultAlgebra.deligneCohomologyZeroEquiv (fun _ ↦ typeZero_eq_bot ℂ) le_rfl)
+      (pointDolbeaultAlgebra.deligneCohomologyZeroEquiv
+        (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) le_rfl)
 
 /-- **The Deligne cohomology `H¹(pt, 1)` of a point is `ℝ`**, through the real part on
 `ℂ / ℝ(1) = ℂ / iℝ`. -/
 noncomputable def pointDeligneCohomologyOneEquivReal :
     pointDolbeaultAlgebra.deligneCohomology 1 1 ≃ₗ[ℝ] ℝ :=
   (pointDolbeaultAlgebra.deligneCohomologyOneEquiv
-      (fun _ ↦ typeZero_eq_bot ℂ) one_pos).symm.trans <|
+      (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos).symm.trans <|
     (pointDolbeaultAlgebra.conj.quotientTwistEquiv 1).trans <|
       (LinearEquiv.ofEq _ _ (by rw [pointDolbeaultAlgebra_conj, sub_self])).trans
         Conjugation.realEquivTwistZero.symm
@@ -105,8 +107,8 @@ noncomputable def pointDeligneCohomologyOneEquivReal :
 @[simp]
 theorem pointDeligneCohomologyOneEquivReal_mk (z : ℂ) :
     pointDeligneCohomologyOneEquivReal
-        (pointDolbeaultAlgebra.deligneCohomologyOneEquiv (fun _ ↦ typeZero_eq_bot ℂ) one_pos
-          (Submodule.Quotient.mk z)) = z.re := by
+        (pointDolbeaultAlgebra.deligneCohomologyOneEquiv
+          (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos (Submodule.Quotient.mk z)) = z.re := by
   simp only [pointDeligneCohomologyOneEquivReal, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, Conjugation.realEquivTwistZero_symm_apply,
     LinearEquiv.coe_ofEq_apply, Conjugation.coe_quotientTwistEquiv_mk, sub_self]
@@ -134,7 +136,7 @@ theorem pointDeligneCohomologyOneEquivReal_pointUnitClass (u : ℂˣ) :
 /-- The class of `u` is represented in `D¹(pt, 1)` by the real number `log |u|`. -/
 theorem pointUnitClass_ofMul (u : ℂˣ) :
     pointUnitClass (.ofMul u) =
-      pointDolbeaultAlgebra.deligneCohomologyOneEquiv (fun _ ↦ typeZero_eq_bot ℂ) one_pos
+      pointDolbeaultAlgebra.deligneCohomologyOneEquiv (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos
         (Submodule.Quotient.mk (Real.log ‖(u : ℂ)‖ : ℂ)) :=
   pointDeligneCohomologyOneEquivReal.injective (by simp)
 
@@ -142,7 +144,7 @@ theorem pointUnitClass_ofMul (u : ℂˣ) :
 class of its logarithm `z`. -/
 theorem pointUnitClass_exp (z : ℂ) :
     pointUnitClass (.ofMul (Units.mk0 (Complex.exp z) (Complex.exp_ne_zero z))) =
-      pointDolbeaultAlgebra.deligneCohomologyOneEquiv (fun _ ↦ typeZero_eq_bot ℂ) one_pos
+      pointDolbeaultAlgebra.deligneCohomologyOneEquiv (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) one_pos
         (Submodule.Quotient.mk z) :=
   pointDeligneCohomologyOneEquivReal.injective (by simp [Complex.norm_exp])
 
@@ -157,6 +159,6 @@ theorem pointUnitClass_eq_zero_iff (u : ℂˣ) :
 product of the classes of `2` and `3`. -/
 theorem deligneCohomologyMul_pointUnitClass (a b : Additive ℂˣ) :
     pointDolbeaultAlgebra.deligneCohomologyMul 1 1 1 1 (pointUnitClass a) (pointUnitClass b) = 0 :=
-  DolbeaultAlgebra.deligneCohomologyMul_one_one (fun _ ↦ typeZero_eq_bot ℂ) 1 1 _ _
+  DolbeaultAlgebra.deligneCohomologyMul_one_one (fun _ ↦ concentrated_piece_of_ne ℂ ℂ) 1 1 _ _
 
 end TauCeti.Hodge

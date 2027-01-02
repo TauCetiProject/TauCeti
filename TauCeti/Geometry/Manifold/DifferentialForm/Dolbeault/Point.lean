@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Point
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Algebra
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 
 /-!
@@ -50,7 +51,7 @@ open scoped ContDiff Manifold DirectSum
 
 namespace TauCeti
 
-open Hodge
+open Hodge InternalGrading
 
 namespace SmoothAlmostComplexStructure
 
@@ -71,37 +72,23 @@ private theorem dolbeaultAlgebra_delBar_one : (J.dolbeaultAlgebra hd).delBar 1 =
   have h := J.dolbeaultAlgebra_d_one hd
   rwa [DolbeaultComplex.d_apply, dolbeaultAlgebra_del_one, zero_add] at h
 
-private theorem dolbeaultAlgebra_del_apply_zero (x : ⨁ k, SmoothForm I M ℂ k) :
-    (J.dolbeaultAlgebra hd).del x 0 = 0 := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of k φ => rw [dolbeaultAlgebra_del_of, DirectSum.of_eq_of_ne _ _ _ k.succ_ne_zero.symm]
-  | add x y hx hy => rw [map_add, DirectSum.add_apply, hx, hy, add_zero]
-
-private theorem dolbeaultAlgebra_delBar_apply_zero (x : ⨁ k, SmoothForm I M ℂ k) :
-    (J.dolbeaultAlgebra hd).delBar x 0 = 0 := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of k φ => rw [dolbeaultAlgebra_delBar_of, DirectSum.of_eq_of_ne _ _ _ k.succ_ne_zero.symm]
-  | add x y hx hy => rw [map_add, DirectSum.add_apply, hx, hy, add_zero]
-
 /-- The inclusion of the constant functions in the forms on `M`, as a morphism of Dolbeault
 complexes from the Dolbeault algebra of a point. -/
 def constDolbeaultHom : DolbeaultComplex.Hom pointDolbeaultAlgebra.toDolbeaultComplex
     (J.dolbeaultAlgebra hd).toDolbeaultComplex where
   toLinearMap := Algebra.linearMap ℂ _
   map_mem' {i z} hz := by
-    obtain rfl | rfl := mem_typeZero_iff.1 hz
+    obtain rfl | rfl := (mem_concentrated_piece ℂ ℂ).1 hz
     · rw [Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one]
       exact Submodule.smul_mem _ _ SetLike.GradedOne.one_mem
     · simp
   map_conj' z := by
     simp [Algebra.algebraMap_eq_smul_one, LinearEquiv.map_smulₛₗ]
   map_del' z := by
-    simp [DolbeaultComplex.del_eq_zero_of_concentrated _ fun _ ↦ typeZero_eq_bot ℂ,
+    simp [DolbeaultComplex.del_eq_zero_of_concentrated _ fun _ ↦ concentrated_piece_of_ne ℂ ℂ,
       Algebra.algebraMap_eq_smul_one, dolbeaultAlgebra_del_one]
   map_delBar' z := by
-    simp [DolbeaultComplex.delBar_eq_zero_of_concentrated _ fun _ ↦ typeZero_eq_bot ℂ,
+    simp [DolbeaultComplex.delBar_eq_zero_of_concentrated _ fun _ ↦ concentrated_piece_of_ne ℂ ℂ,
       Algebra.algebraMap_eq_smul_one, dolbeaultAlgebra_delBar_one]
 
 /-- The morphism of the constants sends `z` to the constant function `z`. -/
@@ -128,11 +115,11 @@ def evalDolbeaultHom (m : M) : DolbeaultComplex.Hom (J.dolbeaultAlgebra hd).toDo
   map_conj' x := by
     simp
   map_del' x := by
-    simp [DolbeaultComplex.del_eq_zero_of_concentrated _ fun _ ↦ typeZero_eq_bot ℂ,
-      dolbeaultAlgebra_del_apply_zero]
+    simp [DolbeaultComplex.del_eq_zero_of_concentrated _ fun _ ↦
+      concentrated_piece_of_ne ℂ ℂ]
   map_delBar' x := by
-    simp [DolbeaultComplex.delBar_eq_zero_of_concentrated _ fun _ ↦ typeZero_eq_bot ℂ,
-      dolbeaultAlgebra_delBar_apply_zero]
+    simp [DolbeaultComplex.delBar_eq_zero_of_concentrated _ fun _ ↦
+      concentrated_piece_of_ne ℂ ℂ]
 
 /-- The value at `m` of a form is the value at `m` of its component of degree `0`. -/
 @[simp]
@@ -140,17 +127,12 @@ theorem evalDolbeaultHom_apply (m : M) (x : ⨁ k, SmoothForm I M ℂ k) :
     evalDolbeaultHom hd m x = (x 0).val m 0 :=
   (rfl)
 
-omit [IsManifold I ∞ M] in
-private theorem contMDiffMap_const_apply (z : ℂ) (m : M) :
-    (ContMDiffMap.const z : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) m = z :=
-  rfl
-
 /-- The value at a point of a constant function is the constant. -/
 @[simp]
 theorem evalDolbeaultHom_comp_constDolbeaultHom (m : M) :
     (evalDolbeaultHom hd m).comp (constDolbeaultHom hd) = .id _ :=
   DolbeaultComplex.Hom.ext fun z ↦ by
-    simp [DirectSum.algebraMap_apply, gAlgebra_toFun, contMDiffMap_const_apply]
+    simp [DirectSum.algebraMap_apply, gAlgebra_toFun, ContMDiffMap.const_apply]
 
 /-! ### Dimension zero -/
 
@@ -185,7 +167,7 @@ theorem constDolbeaultHom_comp_evalDolbeaultHom [Subsingleton M] (m : M) :
     · ext y v
       obtain rfl := Subsingleton.elim m y
       obtain rfl := Subsingleton.elim 0 v
-      simp [DirectSum.algebraMap_apply, gAlgebra_toFun, contMDiffMap_const_apply]
+      simp [DirectSum.algebraMap_apply, gAlgebra_toFun, ContMDiffMap.const_apply]
     · exact (eq_zero_of_ne_zero hk _).trans (eq_zero_of_ne_zero hk _).symm
 
 end Hom

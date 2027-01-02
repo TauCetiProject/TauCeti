@@ -23,6 +23,8 @@ map with value `i₀`. For `i₀ = 0` in `ℤ` its pieces are those of `TauCeti.
 * `TauCeti.InternalGrading.concentrated_piece_self`,
   `TauCeti.InternalGrading.concentrated_piece_of_ne`: the pieces of this grading.
 * `TauCeti.InternalGrading.coe_decompose_concentrated`: the homogeneous components.
+* `TauCeti.InternalGrading.instGradedMulConcentratedPiece`: a multiplication respects the grading
+  concentrated in degree `0`.
 -/
 
 public section
@@ -63,6 +65,15 @@ theorem coe_decompose_concentrated (i₀ i : ι) (x : M) :
   split_ifs with h
   · rw [h, DirectSum.decompose_of_mem_same _ hx]
   · exact DirectSum.decompose_of_mem_ne _ hx (Ne.symm h)
+
+/-- A multiplication respects the grading with every element in degree `0`. -/
+instance instGradedMulConcentratedPiece {A : Type*} [NonUnitalNonAssocSemiring A] [Module R A]
+    [AddZeroClass ι] : SetLike.GradedMul (concentrated R A (0 : ι)).piece where
+  mul_mem {i j x y} hx hy := by
+    rw [mem_concentrated_piece] at hx hy ⊢
+    rcases hx with rfl | rfl
+    · rcases hy with rfl | rfl <;> simp
+    · simp
 
 /-- In degree `0` of `ℤ`, the concentrated grading is the trivial grading. -/
 theorem concentrated_zero_piece : (concentrated R M (0 : ℤ)).piece = trivialGrading R M := by
