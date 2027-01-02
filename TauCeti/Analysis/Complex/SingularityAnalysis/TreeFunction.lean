@@ -12,9 +12,11 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Analytic.OfScalars.Nonneg
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Tree functions
@@ -36,6 +38,9 @@ with degree function `φ`, the input of the square-root singularity analysis of 
 * `TauCeti.hasSum_treeKernel`, `TauCeti.treeKernel_ofReal`, `TauCeti.analyticOnNhd_treeKernel`:
   the series of `φ` converges on the disc of radius `R_φ`, where `φ` is analytic, and is real on
   the real axis.
+* `TauCeti.hasDerivAt_treeKernel`, `TauCeti.re_treeKernel_ofReal_pos`,
+  `TauCeti.tsum_mul_pow_eq_of_treeKernel_eq_mul_deriv`: the derivative of `φ`, positivity of `φ`
+  on `[0, R_φ)`, and the characteristic equation `φ(τ) = τ φ′(τ)` as an identity of real series.
 * `TauCeti.treeFunction_exists`: existence, nonnegativity, radius of convergence and uniqueness of
   the tree function.
 
@@ -69,7 +74,8 @@ open scoped ENNReal Polynomial PowerSeries
 namespace TauCeti
 
 /-- The function `φ(u) = ∑ cₙ uⁿ` with real coefficients `c`, the degree function of a simple
-variety of trees. Outside the disc of convergence of the series it takes the junk value `0`. -/
+variety of trees. Where the series does not converge (in particular outside the closed disc of
+convergence) it takes the junk value `0`. -/
 noncomputable def treeKernel (c : ℕ → ℝ) (u : ℂ) : ℂ :=
   ∑' n, (c n : ℂ) * u ^ n
 
@@ -79,9 +85,17 @@ theorem treeKernel_apply (c : ℕ → ℝ) (u : ℂ) : treeKernel c u = ∑' n, 
 /-- On the real axis `φ` is the real series `∑ cₙ xⁿ`. -/
 theorem treeKernel_ofReal (c : ℕ → ℝ) (x : ℝ) :
     treeKernel c x = ((∑' n, c n * x ^ n : ℝ) : ℂ) := by
-  rw [treeKernel_apply, Complex.ofReal_tsum]
-  push_cast
-  rfl
+  simp only [treeKernel_apply, Complex.ofReal_tsum, Complex.ofReal_mul, Complex.ofReal_pow]
+
+/-- On the real axis the real part of `φ` is the real series `∑ cₙ xⁿ`. -/
+@[simp]
+theorem re_treeKernel_ofReal (c : ℕ → ℝ) (x : ℝ) : (treeKernel c x).re = ∑' n, c n * x ^ n := by
+  rw [treeKernel_ofReal, Complex.ofReal_re]
+
+/-- `φ` is real on the real axis. -/
+@[simp]
+theorem im_treeKernel_ofReal (c : ℕ → ℝ) (x : ℝ) : (treeKernel c x).im = 0 := by
+  rw [treeKernel_ofReal, Complex.ofReal_im]
 
 section Kernel
 
@@ -120,50 +134,34 @@ theorem analyticOnNhd_treeKernel
     (ofReal_le_radius_treeKernel hsum)
   exact h.analyticAt_of_mem (mem_eball_zero_iff.2 (eNorm_lt_ofReal_iff.2 hu))
 
-/-- On `[0, R_φ)` the real series of `φ` is monotone. -/
-private theorem tsum_mul_pow_le_tsum_mul_pow (hc : ∀ n, 0 ≤ c n)
-    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {x y : ℝ} (hx : 0 ≤ x)
-    (hxy : x ≤ y) (hy : y < Rφ) : ∑' n, c n * x ^ n ≤ ∑' n, c n * y ^ n :=
-  (hsum x hx (hxy.trans_lt hy)).tsum_le_tsum
-    (fun n ↦ mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hxy n) (hc n))
-    (hsum y (hx.trans hxy) hy)
+/-- The derivative of `φ` on the disc of radius `R_φ` is the termwise derivative
+`∑ n cₙ uⁿ⁻¹`. -/
+theorem hasDerivAt_treeKernel
+    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {u : ℂ} (hu : ‖u‖ < Rφ) :
+    HasDerivAt (treeKernel c) (∑' n : ℕ, (n : ℂ) * c n * u ^ (n - 1)) u := by
+  have h := hasDerivAt_tsum_mul_pow (fun n ↦ (c n : ℂ))
+    ((eNorm_lt_ofReal_iff.2 hu).trans_le (ofReal_le_radius_treeKernel hsum))
+  rw [show treeKernel c = fun v ↦ ∑' n, (c n : ℂ) * v ^ n from funext (treeKernel_apply c)]
+  convert h using 1
+  exact tsum_congr fun n ↦ by ring
 
-/-- `φ(x) ≥ c₀` on `[0, R_φ)`. -/
-private theorem le_tsum_mul_pow (hc : ∀ n, 0 ≤ c n)
+/-- The derivative of `φ` on the disc of radius `R_φ`. -/
+theorem deriv_treeKernel
+    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {u : ℂ} (hu : ‖u‖ < Rφ) :
+    deriv (treeKernel c) u = ∑' n : ℕ, (n : ℂ) * c n * u ^ (n - 1) :=
+  (hasDerivAt_treeKernel hsum hu).deriv
+
+/-- If the coefficients are nonnegative and `c₀ ≠ 0`, then `φ` is positive on `[0, R_φ)`. -/
+theorem re_treeKernel_ofReal_pos (hc : ∀ n, 0 ≤ c n) (hc0 : c 0 ≠ 0)
     (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {x : ℝ} (hx : 0 ≤ x)
-    (hxR : x < Rφ) : c 0 ≤ ∑' n, c n * x ^ n := by
-  simpa using (hsum x hx hxR).le_tsum 0 fun n _ ↦ mul_nonneg (hc n) (pow_nonneg hx n)
+    (hxR : x < Rφ) : 0 < (treeKernel c x).re := by
+  rw [re_treeKernel_ofReal]
+  exact ((hc 0).lt_of_ne (Ne.symm hc0)).trans_le
+    (le_tsum_mul_pow_of_nonneg hc hx (hsum x hx hxR))
 
-/-- **The tangent line at `τ`.** If `φ(τ) = τ φ′(τ)` with `0 < τ < R_φ`, then the tangent line of
-the convex function `φ` at `τ`, which is `u ↦ u φ(τ) / τ`, lies below `φ` on `[0, R_φ)`. -/
-private theorem mul_le_mul_tsum_of_char (hc : ∀ n, 0 ≤ c n)
-    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {τ : ℝ} (hτ : 0 < τ)
-    (hτR : τ < Rφ) (hchar : ∑' n, c n * τ ^ n = ∑' n : ℕ, (n : ℝ) * c n * τ ^ n) {u : ℝ}
-    (hu : 0 ≤ u) (huR : u < Rφ) : (∑' n, c n * τ ^ n) * u ≤ τ * ∑' n, c n * u ^ n := by
-  have hφτ := hsum τ hτ.le hτR
-  have hψτ := summable_nat_mul_of_forall_lt hsum hτ.le hτR
-  -- termwise, `τ uⁿ ≥ τⁿ⁺¹ + n τⁿ (u - τ)`, which is Bernoulli's inequality for `u / τ`
-  have hterm : ∀ n : ℕ, c n * τ ^ n * τ + (n : ℝ) * c n * τ ^ n * (u - τ) ≤ τ * (c n * u ^ n) := by
-    intro n
-    have hB := one_add_mul_le_pow (a := u / τ - 1) (by linarith [div_nonneg hu hτ.le]) n
-    rw [add_sub_cancel, div_pow] at hB
-    have hτn : 0 < τ ^ n := pow_pos hτ n
-    have key : τ ^ n * τ + (n : ℝ) * τ ^ n * (u - τ) ≤ τ * u ^ n := by
-      have h := mul_le_mul_of_nonneg_left hB (mul_pos hτn hτ).le
-      have h₁ : τ ^ n * τ * (1 + n * (u / τ - 1)) = τ ^ n * τ + (n : ℝ) * τ ^ n * (u - τ) := by
-        field_simp
-      have h₂ : τ ^ n * τ * (u ^ n / τ ^ n) = τ * u ^ n := by
-        field_simp
-      linarith
-    nlinarith [hc n]
-  have h := (((hφτ.mul_right τ).add (hψτ.mul_right (u - τ)))).tsum_le_tsum hterm
-    ((hsum u hu huR).mul_left τ)
-  rw [(hφτ.mul_right τ).tsum_add (hψτ.mul_right (u - τ)), tsum_mul_right, tsum_mul_right,
-    tsum_mul_left, ← hchar] at h
-  linarith
-
-/-- The characteristic equation `φ(τ) = τ φ′(τ)` for the real series: `∑ cₙ τⁿ = ∑ n cₙ τⁿ`. -/
-private theorem tsum_mul_pow_eq_of_char
+/-- **The characteristic equation as real series.** If a real `τ` with `|τ| < R_φ` solves
+`φ(τ) = τ φ′(τ)`, then `∑ cₙ τⁿ = ∑ n cₙ τⁿ`. -/
+theorem tsum_mul_pow_eq_of_treeKernel_eq_mul_deriv
     (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {τ : ℝ} (hτR : |τ| < Rφ)
     (hchar : treeKernel c τ = τ * deriv (treeKernel c) τ) :
     ∑' n, c n * τ ^ n = ∑' n : ℕ, (n : ℝ) * c n * τ ^ n := by
@@ -229,22 +227,15 @@ that of `Xᵐ` in `φ(S_N)`, where `S_N` is the truncation of `y` of degree `N`.
 private theorem coeff_succ_treeSeries (c : ℕ → ℝ) {N m : ℕ} (hm : m ≤ N) :
     coeff (m + 1) (treeSeries c) =
       ∑ k ∈ range (N + 1), c k * ((treeTrunc c N) ^ k).coeff m := by
-  have hX : X ∣ treeSeries c := X_dvd_iff.2 (by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_zero_treeSeries])
-  rw [treeSeries, lagrangeSolution_eq, coeff_succ_X_mul, coeff_subst' (.lagrangeSolution _),
+  rw [treeSeries, lagrangeSolution_eq, coeff_succ_X_mul,
+    coeff_subst_eq_sum_range_of_lt _ (constantCoeff_lagrangeSolution _) (Nat.lt_succ_of_le hm),
     ← treeSeries]
-  rw [finsum_eq_sum_of_support_subset _ (s := range (N + 1)) fun k hk ↦ ?_]
-  · refine sum_congr rfl fun k _ ↦ ?_
-    rw [coeff_mk, smul_eq_mul]
-    congr 1
-    have h := congrArg (fun p : ℝ[X] ↦ p.coeff m) (trunc_trunc_pow (treeSeries c) (N + 1) k)
-    simp only [coeff_trunc, Nat.lt_succ_of_le hm, ite_true] at h
-    rw [← h, treeTrunc, ← Polynomial.coe_pow, Polynomial.coeff_coe]
-  · rw [Function.mem_support] at hk
-    rw [coe_range, Set.mem_Iio]
-    by_contra hkN
-    refine hk ?_
-    rw [X_pow_dvd_iff.1 (pow_dvd_pow_of_dvd hX k) m (by omega), smul_zero]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [coeff_mk, smul_eq_mul]
+  congr 1
+  have h := congrArg (fun p : ℝ[X] ↦ p.coeff m) (trunc_trunc_pow (treeSeries c) (N + 1) k)
+  simp only [coeff_trunc, Nat.lt_succ_of_le hm, ite_true] at h
+  rw [← h, treeTrunc, ← Polynomial.coe_pow, Polynomial.coeff_coe]
 
 variable {A : Type*} [CommRing A] [Algebra ℝ A]
 
@@ -529,36 +520,18 @@ private theorem lt_mul_tsum_of_char (hc : ∀ n, 0 ≤ c n) (hc0 : c 0 ≠ 0)
     (hτR : τ < Rφ) (hchar : ∑' n, c n * τ ^ n = ∑' n : ℕ, (n : ℝ) * c n * τ ^ n) {r : ℝ}
     (hr : τ / ∑' n, c n * τ ^ n < r) {v : ℝ} (hv : 0 ≤ v) (hvR : v < Rφ) :
     v < r * ∑' n, c n * v ^ n := by
-  have hc0' : 0 < c 0 := lt_of_le_of_ne (hc 0) (Ne.symm hc0)
-  have hφτ : 0 < ∑' n, c n * τ ^ n := hc0'.trans_le (le_tsum_mul_pow hc hsum hτ.le hτR)
-  have htan := mul_le_mul_tsum_of_char hc hsum hτ hτR hchar hv hvR
-  have hφv : 0 < ∑' n, c n * v ^ n := hc0'.trans_le (le_tsum_mul_pow hc hsum hv hvR)
+  have hc0' : 0 < c 0 := (hc 0).lt_of_ne (Ne.symm hc0)
+  have hφτ : 0 < ∑' n, c n * τ ^ n :=
+    hc0'.trans_le (le_tsum_mul_pow_of_nonneg hc hτ.le (hsum τ hτ.le hτR))
+  have htan := tangent_le_mul_tsum_mul_pow_of_nonneg hc hτ hv
+    (summable_nat_mul_of_forall_lt hsum hτ.le hτR) (hsum v hv hvR)
+  rw [← hchar] at htan
+  have hφv : 0 < ∑' n, c n * v ^ n :=
+    hc0'.trans_le (le_tsum_mul_pow_of_nonneg hc hv (hsum v hv hvR))
   have hle : v ≤ τ / (∑' n, c n * τ ^ n) * ∑' n, c n * v ^ n := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hφτ]
     linarith
   exact hle.trans_lt (mul_lt_mul_of_pos_right hr hφv)
-
-/-- If `∑ aₙ xⁿ` with `aₙ ≥ 0` converges at `r₁ > ρ` and its sum at `ρ` is below `R_φ`, then it
-converges at some `r' ∈ (ρ, r₁)` with sum below `R_φ`, by continuity of the sum at `ρ`. -/
-private theorem exists_gt_tsum_lt {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) {ρ r₁ : ℝ} (hρ : 0 ≤ ρ)
-    (hρr₁ : ρ < r₁) (hs₁ : Summable fun n ↦ a n * r₁ ^ n) (hρR : ∑' n, a n * ρ ^ n < Rφ) :
-    ∃ r', ρ < r' ∧ Summable (fun n ↦ a n * r' ^ n) ∧ ∑' n, a n * r' ^ n < Rφ := by
-  have hr₁0 : 0 < r₁ := hρ.trans_lt hρr₁
-  have hcont : ContinuousAt (fun x : ℝ ↦ ∑' n, a n * x ^ n) ρ := by
-    have hrad := FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hs₁
-    have hp := hasFPowerSeriesOnBall_tsum_mul_pow a (by simpa using hr₁0.ne') hrad
-    refine hp.continuousOn.continuousAt (Metric.isOpen_eball.mem_nhds ?_)
-    rw [mem_eball_zero_iff, eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe,
-      coe_nnNorm, coe_nnNorm, Real.norm_of_nonneg hρ, Real.norm_of_nonneg hr₁0.le]
-    exact hρr₁
-  obtain ⟨u, hρu, hu⟩ := exists_Ico_subset_of_mem_nhds
-    ((eventually_lt_nhds hρr₁).and (hcont.eventually (gt_mem_nhds hρR))) ⟨r₁, hρr₁⟩
-  obtain ⟨hr'₁, hr'R⟩ : (ρ + u) / 2 < r₁ ∧ ∑' n, a n * ((ρ + u) / 2) ^ n < Rφ :=
-    hu ⟨by linarith, by linarith⟩
-  have hr'0 : 0 ≤ (ρ + u) / 2 := by linarith
-  refine ⟨(ρ + u) / 2, by linarith, ?_, hr'R⟩
-  exact hs₁.of_nonneg_of_le (fun n ↦ mul_nonneg (ha n) (pow_nonneg hr'0 n)) fun n ↦
-    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr'0 hr'₁.le n) (ha n)
 
 /-- **The radius is at most `ρ`.** A convergent series at some `r > ρ` would solve
 `y(r) = r φ(y(r))`, which the tangent line inequality excludes. -/
@@ -572,8 +545,8 @@ private theorem radius_treeSeries_le (hc : ∀ n, 0 ≤ c n) (hc0 : c 0 ≠ 0)
   set a := fun n ↦ PowerSeries.coeff n (treeSeries c)
   set ρ := τ / ∑' n, c n * τ ^ n
   have ha := coeff_treeSeries_nonneg hc
-  have hρ : 0 < ρ := div_pos hτ ((lt_of_le_of_ne (hc 0) (Ne.symm hc0)).trans_le
-    (le_tsum_mul_pow hc hsum hτ.le hτR))
+  have hρ : 0 < ρ := div_pos hτ (by
+    simpa using re_treeKernel_ofReal_pos hc hc0 hsum hτ.le hτR)
   have hnn : ∀ {x : ℝ}, 0 ≤ x → ∀ n, 0 ≤ a n * x ^ n := fun hx n ↦
     mul_nonneg (ha n) (pow_nonneg hx n)
   by_contra hlt
@@ -584,7 +557,7 @@ private theorem radius_treeSeries_le (hc : ∀ n, 0 ≤ c n) (hc0 : c 0 ≠ 0)
     refine (FormalMultilinearSeries.summable_norm_mul_pow _ (r := r₁.toNNReal) hr₁).congr
       fun n ↦ ?_
     rw [norm_ofScalars_ofReal, abs_of_nonneg (ha n), Real.coe_toNNReal _ (hρ.trans hρr₁').le]
-  obtain ⟨r', hρr', hs', hr'R⟩ := exists_gt_tsum_lt ha hρ.le hρr₁' hs₁
+  obtain ⟨r', hρr', hs', hr'R⟩ := exists_gt_tsum_mul_pow_lt_of_summable (by rwa [abs_of_pos hρ]) hs₁
     ((Real.tsum_le_of_sum_range_le (hnn hρ.le)
       (sum_range_le_of_forall_aeval_le hc hρ.le hbound)).trans_lt hτR)
   have hT : ∀ N, aeval r' (treeTrunc c N) ≤ ∑' n, a n * r' ^ n := fun N ↦ by
@@ -596,9 +569,7 @@ private theorem radius_treeSeries_le (hc : ∀ n, 0 ≤ c n) (hc0 : c 0 ≠ 0)
     (by rw [Complex.norm_real, Real.norm_of_nonneg hr0]; linarith)
   set v := ∑' n, a n * ((ρ + r') / 2) ^ n
   have hv_eq : ∑' n, ((a n : ℝ) : ℂ) * (((ρ + r') / 2 : ℝ) : ℂ) ^ n = (v : ℂ) := by
-    rw [Complex.ofReal_tsum]
-    push_cast
-    rfl
+    simp only [v, Complex.ofReal_tsum, Complex.ofReal_mul, Complex.ofReal_pow]
   rw [hv_eq, treeKernel_ofReal] at hY
   rw [hv_eq, Complex.norm_real] at hYT
   have hv : v = (ρ + r') / 2 * ∑' n, c n * v ^ n := by
@@ -631,12 +602,11 @@ theorem treeFunction_exists {c : ℕ → ℝ} (hc : ∀ n, 0 ≤ c n) (hc0 : c 0
   set a : ℕ → ℝ := fun n ↦ PowerSeries.coeff n (treeSeries c)
   have ha := coeff_treeSeries_nonneg hc
   set φτ := ∑' n, c n * τ ^ n
-  have hre : (treeKernel c τ).re = φτ := by rw [treeKernel_ofReal, Complex.ofReal_re]
-  have hφτ : 0 < φτ :=
-    (lt_of_le_of_ne (hc 0) (Ne.symm hc0)).trans_le (le_tsum_mul_pow hc hsum hτ.le hτR)
+  have hre : (treeKernel c τ).re = φτ := re_treeKernel_ofReal c τ
+  have hφτ : 0 < φτ := hre ▸ re_treeKernel_ofReal_pos hc hc0 hsum hτ.le hτR
   rw [hre]
   have hρ : 0 < τ / φτ := div_pos hτ hφτ
-  have hchar' := tsum_mul_pow_eq_of_char hsum (by rwa [abs_of_pos hτ]) hchar
+  have hchar' := tsum_mul_pow_eq_of_treeKernel_eq_mul_deriv hsum (by rwa [abs_of_pos hτ]) hchar
   -- the partial sums at `ρ` stay below `τ`
   have hbound : ∀ N, Polynomial.aeval (τ / φτ) (treeTrunc c N) ≤ τ := by
     intro N
@@ -645,8 +615,8 @@ theorem treeFunction_exists {c : ℕ → ℝ} (hc : ∀ n, 0 ≤ c n) (hc0 : c 0
     | succ N ih =>
       calc _ ≤ τ / φτ * ∑' k, c k * Polynomial.aeval (τ / φτ) (treeTrunc c N) ^ k :=
             aeval_treeTrunc_succ_le hc hsum N hρ.le (ih.trans_lt hτR)
-        _ ≤ τ / φτ * φτ := mul_le_mul_of_nonneg_left (tsum_mul_pow_le_tsum_mul_pow hc hsum
-            (aeval_treeTrunc_nonneg hc N hρ.le) ih hτR) hρ.le
+        _ ≤ τ / φτ * φτ := mul_le_mul_of_nonneg_left (tsum_mul_pow_le_tsum_mul_pow_of_nonneg hc
+            (aeval_treeTrunc_nonneg hc N hρ.le) ih (hsum τ hτ.le hτR)) hρ.le
         _ = τ := div_mul_cancel₀ _ hφτ.ne'
   refine ⟨a, ha, coeff_zero_treeSeries c,
     le_antisymm (radius_treeSeries_le hc hc0 hsum hτ hτR hchar' hbound) ?_, fun z hz ↦ ?_,
