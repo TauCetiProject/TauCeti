@@ -15,8 +15,10 @@ A cellular map preserves the skeletal filtration of a relative CW complex. This 
 ensures that the map restricts to each skeleton and to each consecutive skeletal pair, the
 restrictions used to act on cellular chains, with commuting squares inducing commuting skeletal
 restrictions (`TauCeti.skeletonMap_comm`, `TauCeti.skeletonMap_univ_comm`); it sends each
-`p`-skeleton into the `p`-skeleton (`TauCeti.IsCellular.mapsTo_skeleton`). On `Set.univ`,
-`TauCeti.isCellular_univ_iff` characterizes cellularity via `Set.MapsTo` on skeleta. A map carrying
+`p`-skeleton into the `p`-skeleton (`TauCeti.IsCellular.mapsTo_skeleton`), also for `p = ∞`, where
+the skeleton is the whole complex (`TauCeti.IsCellular.mapsTo_skeletonLT`). On `Set.univ`,
+`TauCeti.isCellular_univ_iff` characterizes cellularity via `Set.MapsTo` on skeleta
+(`TauCeti.IsCellular.mapsTo_skeletonLT_univ` includes the whole complex). A map carrying
 the base into the base and the characteristic map of every cell onto the characteristic map of a
 cell of the same dimension is cellular (`TauCeti.isCellular_of_map_eq`,
 `TauCeti.isCellular_univ_of_map_eq`, `TauCeti.isCellular_univ_of_cwComplex_of_map_eq`).
@@ -54,10 +56,20 @@ lemma IsCellular.comp {C'' : Set Z} [RelCWComplex C'' F]
     IsCellular C C'' (f ≫ g) := fun n _ hx ↦ hg n (hf n hx)
 
 variable {C C'} in
-/-- A cellular map sends the `m`-skeleton into the `m`-skeleton. -/
+/-- A cellular map preserves every stage `skeletonLT C n` of the skeletal filtration, for `n : ℕ∞`.
+The stage `n = ⊤` is the whole complex. -/
+lemma IsCellular.mapsTo_skeletonLT {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
+    (n : ℕ∞) :
+    Set.MapsTo f {x : C | x.val ∈ skeletonLT C n} {y : C' | y.val ∈ skeletonLT C' n} := by
+  induction n using ENat.recTopCoe with
+  | top => exact fun x _ ↦ (skeletonLT_top (C := C')).ge (f x).property
+  | coe n => exact hf n
+
+variable {C C'} in
+/-- A cellular map sends the `m`-skeleton into the `m`-skeleton, for `m : ℕ∞`. -/
 lemma IsCellular.mapsTo_skeleton {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
-    (m : ℕ) : Set.MapsTo f {x : C | x.val ∈ skeleton C m} {y : C' | y.val ∈ skeleton C' m} :=
-  fun _ hx ↦ by simpa [skeleton] using hf (m + 1) (by simpa [skeleton] using hx)
+    (m : ℕ∞) : Set.MapsTo f {x : C | x.val ∈ skeleton C m} {y : C' | y.val ∈ skeleton C' m} :=
+  hf.mapsTo_skeletonLT (m + 1)
 
 /-- A map of relative CW complexes carrying the base into the base and the characteristic map of
 every cell onto the characteristic map of a cell of the same dimension, on the closed unit ball,
@@ -85,6 +97,15 @@ theorem isCellular_univ_iff [RelCWComplex (Set.univ : Set X) D] [RelCWComplex (S
         (skeletonLT (Set.univ : Set Y) (n : ℕ∞)) := by
   rw [TopCat.ofHom_restrictPreimage_univ_eq]
   exact forall_congr' fun _ ↦ ⟨fun hf x hx ↦ @hf ⟨x, trivial⟩ hx, fun hf x hx ↦ @hf x.val hx⟩
+
+/-- A map `f : C(X, Y)` which is cellular for relative CW structures on `Set.univ` preserves every
+stage `skeletonLT Set.univ n` of the skeletal filtration, for `n : ℕ∞`. -/
+theorem IsCellular.mapsTo_skeletonLT_univ [RelCWComplex (Set.univ : Set X) D]
+    [RelCWComplex (Set.univ : Set Y) E] {f : C(X, Y)}
+    (hf : IsCellular (Set.univ : Set X) (Set.univ : Set Y)
+      (TopCat.ofHom (f.restrictPreimage Set.univ))) (n : ℕ∞) :
+    Set.MapsTo f (skeletonLT (Set.univ : Set X) n) (skeletonLT (Set.univ : Set Y) n) :=
+  fun x hx ↦ hf.mapsTo_skeletonLT n (x := ⟨x, trivial⟩) hx
 
 /-- A continuous map between relative CW structures on `Set.univ` carrying the base into the base
 and each characteristic map onto one of the same dimension on the closed ball is cellular. -/

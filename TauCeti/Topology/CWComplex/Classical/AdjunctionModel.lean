@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.CWComplex.Classical.Disk
-public import TauCeti.Topology.CWComplex.Classical.Image
 public import TauCeti.Topology.CWComplex.Classical.Trans
 import TauCeti.Topology.CWComplex.Classical.Sphere.CellularApproximation
 import TauCeti.Topology.Homotopy.Extension.Pushout
@@ -333,26 +332,8 @@ def sigmaDiskAdjunctionSubcomplex :
     letI := sigmaDiskAdjunctionCWComplex n b hb
     Subcomplex (univ : Set (relCWAdjunctionSpace
       (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))) (sigmaDiskAttachingMap b))) :=
-  letI := sigmaDiskAdjunctionCWComplex n b hb
-  letI := (IsPushout.of_hasPushout (relCWBaseInclusion
-    (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))))
-      (TopCat.ofHom (sigmaDiskAttachingMap b))).isClosedEmbedding_inr.relCWComplex
-        (C := (univ : Set W)) (D := ∅) image_univ (image_empty _)
-  RelCWComplex.Subcomplex.mk'' _ (range (pushout.inr (relCWBaseInclusion
-      (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))))
-        (TopCat.ofHom (sigmaDiskAttachingMap b))))
-    (fun m ↦ range fun j ↦ (sigmaDiskAdjunctionCWComplexCellEquiv n b hb m).symm (.inl j)) <| by
-      ext x
-      simp only [empty_union, mem_iUnion, Subtype.exists, mem_range, exists_prop,
-        exists_exists_eq_and]
-      constructor
-      · rintro ⟨m, j, y, -, rfl⟩
-        exact ⟨_, (sigmaDiskAdjunctionCWComplex_map_inl n b hb m j y).symm⟩
-      · rintro ⟨w, rfl⟩
-        obtain ⟨m, j, y, hy, rfl⟩ : ∃ m, ∃ j : cell (univ : Set W) m, w ∈ openCell m j := by
-          simpa using
-            (CWComplex.iUnion_openCell_eq_complex (C := (univ : Set W))).symm.subset (mem_univ w)
-        exact ⟨m, j, y, hy, sigmaDiskAdjunctionCWComplex_map_inl n b hb m j y⟩
+  (IsPushout.of_hasPushout _ _).cwComplexOfMapsToSkeletonLTSubcomplex
+    (sigmaDiskAttachingMap_mem_skeletonLT b hb)
 
 /-- The subcomplex `TauCeti.sigmaDiskAdjunctionSubcomplex` is the image of `W`. -/
 @[simp]
@@ -363,15 +344,34 @@ theorem coe_sigmaDiskAdjunctionSubcomplex :
       range (pushout.inr (relCWBaseInclusion
         (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))))
           (TopCat.ofHom (sigmaDiskAttachingMap b))) :=
-  (rfl)
+  (IsPushout.of_hasPushout _ _).coe_cwComplexOfMapsToSkeletonLTSubcomplex
+    (sigmaDiskAttachingMap_mem_skeletonLT b hb)
+
+/-- A point lies in the subcomplex `TauCeti.sigmaDiskAdjunctionSubcomplex` exactly when it is in the
+image of `W`. -/
+@[simp]
+theorem mem_sigmaDiskAdjunctionSubcomplex {p : relCWAdjunctionSpace
+    (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))) (sigmaDiskAttachingMap b)} :
+    letI := sigmaDiskAdjunctionCWComplex n b hb
+    p ∈ sigmaDiskAdjunctionSubcomplex n b hb ↔
+      p ∈ range (pushout.inr (relCWBaseInclusion
+        (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))))
+          (TopCat.ofHom (sigmaDiskAttachingMap b))) :=
+  (IsPushout.of_hasPushout _ _).mem_cwComplexOfMapsToSkeletonLTSubcomplex
+    (sigmaDiskAttachingMap_mem_skeletonLT b hb)
 
 /-- The `m`-cells of the subcomplex `TauCeti.sigmaDiskAdjunctionSubcomplex` are the `m`-cells of
 `W`. -/
+@[simp]
 theorem sigmaDiskAdjunctionSubcomplex_I (m : ℕ) :
     letI := sigmaDiskAdjunctionCWComplex n b hb
     (sigmaDiskAdjunctionSubcomplex n b hb).I m =
       range fun j ↦ (sigmaDiskAdjunctionCWComplexCellEquiv n b hb m).symm (.inl j) :=
-  (rfl)
+  -- On the cells of `W` the inverse of `sigmaDiskAdjunctionCWComplexCellEquiv` is, by definition,
+  -- that of the general cell equivalence: `(e.trans (.sumCongr (.refl _) f)).symm (.inl j)` reduces
+  -- to `e.symm (.inl j)`.
+  (IsPushout.of_hasPushout _ _).cwComplexOfMapsToSkeletonLTSubcomplex_I
+    (sigmaDiskAttachingMap_mem_skeletonLT b hb) m
 
 end Absolute
 
