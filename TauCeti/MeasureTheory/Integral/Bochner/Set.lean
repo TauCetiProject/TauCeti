@@ -566,32 +566,18 @@ theorem MeasureTheory.integral_conj_mul_self {X 𝕜 : Type*} [MeasurableSpace X
     ∫ x, starRingEnd 𝕜 (f x) * f x ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
   simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal]
 
-/-- A bound by a multiple of `v` turns integrability with weight `v * w` into square
-integrability with weight `w`. -/
-theorem MeasureTheory.integrable_norm_sq_mul_of_norm_le {X E : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {f : X → E} {v w : X → ℝ}
-    {D : ℝ} (hf : Integrable (fun x ↦ (v x * w x) • f x) μ)
-    (hm : AEStronglyMeasurable f μ) (hw : AEStronglyMeasurable w μ)
-    (hD : ∀ᵐ x ∂μ, ‖f x‖ ≤ D * v x) :
-    Integrable (fun x ↦ ‖f x‖ ^ 2 * w x) μ := by
-  refine (hf.norm.const_mul |D|).mono' ((hm.norm.pow 2).mul hw) ?_
-  filter_upwards [hD] with x hx
-  have h := hx.trans (le_abs_self _)
-  rw [abs_mul] at h
-  simp only [norm_mul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ‖f x‖)]
-  calc ‖f x‖ ^ 2 * |w x| = ‖f x‖ * (|w x| * ‖f x‖) := by ring
-    _ ≤ |D| * |v x| * (|w x| * ‖f x‖) := by gcongr
-    _ = _ := by ring
-
-/-- For nonnegative weights and square-integrable data, the weighted second moment is the
-extended real value of the conjugate pairing. -/
-theorem MeasureTheory.lintegral_enorm_sq_mul_eq_ofReal_integral_conj_mul {X : Type*}
-    [MeasurableSpace X] {μ : Measure X} {f : X → ℂ} {w : X → ℝ}
-    (hf : Integrable (fun x ↦ ‖f x‖ ^ 2 * w x) μ) (hw : ∀ᵐ x ∂μ, 0 ≤ w x) :
+/-- For an a.e. nonnegative weight and an integrable weighted conjugate pairing, the
+weighted second moment equals `ENNReal.ofReal` of the real part of that pairing's integral. -/
+theorem MeasureTheory.lintegral_enorm_sq_mul_eq_ofReal_integral_conj_mul {X 𝕜 : Type*}
+    [MeasurableSpace X] [RCLike 𝕜] {μ : Measure X} {f : X → 𝕜} {w : X → ℝ}
+    (hi : Integrable (fun x ↦ starRingEnd 𝕜 (f x) * f x * w x) μ)
+    (hw : ∀ᵐ x ∂μ, 0 ≤ w x) :
     ∫⁻ x, ‖f x‖ₑ ^ 2 * ENNReal.ofReal (w x) ∂μ =
-      ENNReal.ofReal (∫ x, starRingEnd ℂ (f x) * f x * w x ∂μ).re := by
-  simp only [Complex.conj_mul', ← Complex.ofReal_pow, ← Complex.ofReal_mul,
-    integral_complex_ofReal, Complex.ofReal_re]
+      ENNReal.ofReal (RCLike.re (∫ x, starRingEnd 𝕜 (f x) * f x * w x ∂μ)) := by
+  simp only [RCLike.conj_mul, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul] at hi ⊢
+  have hf : Integrable (fun x ↦ ‖f x‖ ^ 2 * w x) μ := by
+    simpa only [RCLike.ofReal_re] using hi.re
+  rw [integral_ofReal, RCLike.ofReal_re]
   rw [ofReal_integral_eq_lintegral_ofReal hf (hw.mono fun x hx ↦ mul_nonneg (sq_nonneg _) hx)]
   simp only [ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
     ofReal_norm]

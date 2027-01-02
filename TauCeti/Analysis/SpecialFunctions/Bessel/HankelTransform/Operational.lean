@@ -69,6 +69,7 @@ open scoped Real Topology ComplexConjugate
 namespace TauCeti
 
 /-- At nonnegative frequencies, conjugating a Hankel transform conjugates its order and data. -/
+@[simp]
 theorem conj_hankelTransform (ν : ℂ) (φ : ℝ → ℂ) {k : ℝ} (hk : 0 ≤ k) :
     conj (hankelTransform ν φ k) = hankelTransform (conj ν) (fun r ↦ conj (φ r)) k := by
   rw [hankelTransform_def, hankelTransform_def, ← integral_conj]
@@ -235,6 +236,20 @@ theorem hankelTransform_besselOperator {ν : ℂ} {f f' f'' : ℝ → ℂ} {k : 
   rw [sub_self, integral_add h₂ (h₁.const_mul _), integral_const_mul] at h
   rw [hankelTransform_def, hankelTransform_def]
   linear_combination h
+
+/-- The iterated Hankel transform commutes with dilations. -/
+theorem hankelTransform_hankelTransform_comp_mul_left (ν : ℂ) (φ : ℝ → ℂ) {r : ℝ}
+    (hr : 0 < r) :
+    hankelTransform ν (hankelTransform ν fun s ↦ φ (r * s)) 1 =
+      hankelTransform ν (hankelTransform ν φ) r := by
+  have h : hankelTransform ν (fun s ↦ φ (r * s)) =
+      ((r : ℂ) ^ 2)⁻¹ • fun k ↦ hankelTransform ν φ (r⁻¹ * k) := by
+    funext k
+    rw [TauCeti.hankelTransform_comp_mul_left ν φ hr, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
+  have hr' : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  rw [h, hankelTransform_smul, TauCeti.hankelTransform_comp_mul_left ν _ (inv_pos.2 hr), one_div,
+    inv_inv, ofReal_inv]
+  field_simp
 
 end TauCeti
 

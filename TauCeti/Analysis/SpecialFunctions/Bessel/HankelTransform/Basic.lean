@@ -220,4 +220,13 @@ theorem fourier_angularMode (n : ℤ) (φ : ℝ → ℂ)
         rw [hankelTransform_int_neg, ← hpow]
         ring
 
+/-- A.e. strongly measurable data give a strongly measurable transform at every order. -/
+theorem stronglyMeasurable_hankelTransform (ν : ℂ) {φ : ℝ → ℂ}
+    (hφ : AEStronglyMeasurable φ (volume.restrict (Ioi 0))) :
+    StronglyMeasurable (hankelTransform ν φ) := by
+  rw [hankelTransform_congr_ae ν hφ.ae_eq_mk]
+  have h : Measurable fun p : ℝ × ℝ ↦ hφ.mk φ p.2 * besselJ ν (p.1 * p.2) * p.2 := by fun_prop
+  simpa only [funext (hankelTransform_def ν (hφ.mk φ))] using
+    h.stronglyMeasurable.integral_prod_right' (ν := volume.restrict (Ioi 0))
+
 end TauCeti

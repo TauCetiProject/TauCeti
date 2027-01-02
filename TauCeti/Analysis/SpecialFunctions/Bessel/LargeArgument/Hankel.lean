@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
@@ -369,3 +370,100 @@ theorem isBigO_besselJ_ofReal (ν : ℂ) :
   ring
 
 end Complex
+
+open Complex
+
+namespace TauCeti
+
+/-! ### The kernel bound -/
+
+/-- **The kernel bound** of the Hankel transform: for complex `ν` with `Re ν ≥ −1/2`, the function
+`x ↦ x^{1/2} |J_ν(x)|` is bounded on `(0, ∞)` (Sneddon (5-2-8), p. 301, for real `ν`). -/
+theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
+    ∃ A : ℝ, ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A := by
+  -- Beyond `X`, `|J_ν(x)| ≤ C x^{−1/2}`.
+  obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
+  obtain ⟨X, hX⟩ := eventually_atTop.1 hC
+  -- On `(0, X)`, `J_ν(x) = x^ν E_ν(x²)` with the entire function `E_ν` bounded by `M`.
+  obtain ⟨M, hM, hsmall⟩ := exists_norm_besselJ_le_norm_cpow_mul ν X
+  refine ⟨max C (X ^ (ν.re + 1 / 2) * M), fun x hx ↦ ?_⟩
+  rcases le_or_gt X x with hxX | hxX
+  · refine le_max_of_le_left ?_
+    have h := hX x hxX
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)] at h
+    calc √x * ‖besselJ ν (x : ℂ)‖ ≤ √x * (C * x ^ (-(1 / 2) : ℝ)) :=
+          mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg x)
+      _ = C := by
+          rw [Real.sqrt_eq_rpow, mul_left_comm, ← Real.rpow_add hx]
+          norm_num
+  · refine le_max_of_le_right ?_
+    have h := hsmall x (by simpa only [norm_real, Real.norm_of_nonneg hx.le] using hxX.le)
+    rw [norm_cpow_eq_rpow_re_of_pos hx] at h
+    refine (mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg x)).trans ?_
+    rw [← mul_assoc, Real.sqrt_eq_rpow, ← Real.rpow_add hx, add_comm (1 / 2 : ℝ)]
+    exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hx.le hxX.le (by linarith)) hM
+
+/-- The kernel bound with a nonnegative constant: any bound for `x^{1/2} |J_ν(x)|` on `(0, ∞)` is
+already nonnegative, being at least `1^{1/2} |J_ν(1)|`. -/
+theorem exists_nonneg_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A := by
+  obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
+  exact ⟨A, (mul_nonneg (Real.sqrt_nonneg 1) (norm_nonneg _)).trans (hA 1 one_pos), hA⟩
+
+/-- **A bound for every order.** For every complex `ν` there is `A ≥ 0` with
+`|J_ν(x)| ≤ A (x^{Re ν} + 1)` for `x ≥ 0`. -/
+private theorem exists_norm_besselJ_le_of_nonneg (ν : ℂ) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 ≤ x → ‖besselJ ν (x : ℂ)‖ ≤ A * (x ^ ν.re + 1) := by
+  obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (hC.and (eventually_ge_atTop 1))
+  obtain ⟨M, hM, hsmall⟩ := exists_norm_besselJ_le_norm_cpow_mul ν X
+  refine ⟨max |C| M, le_max_of_le_left (abs_nonneg C), fun x hx ↦ ?_⟩
+  have hxν := Real.rpow_nonneg hx ν.re
+  rcases le_or_gt X x with hxX | hxX
+  · obtain ⟨h, h1⟩ := hX x hxX
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx _)] at h
+    calc ‖besselJ ν (x : ℂ)‖ ≤ |C| * 1 := h.trans (mul_le_mul (le_abs_self C)
+          (Real.rpow_le_one_of_one_le_of_nonpos h1 (by norm_num)) (Real.rpow_nonneg hx _)
+          (abs_nonneg C))
+      _ ≤ max |C| M * (x ^ ν.re + 1) := by
+          gcongr
+          · exact le_max_left _ _
+          · linarith
+  · have h := hsmall x (by simpa only [norm_real, Real.norm_of_nonneg hx] using hxX.le)
+    have hp : ‖(x : ℂ) ^ ν‖ ≤ x ^ ν.re := by
+      simpa only [norm_real, Real.norm_of_nonneg hx, arg_ofReal_of_nonneg hx, zero_mul,
+        Real.exp_zero, div_one] using norm_cpow_le (x : ℂ) ν
+    refine h.trans ((mul_le_mul_of_nonneg_right hp hM).trans ?_)
+    rw [mul_comm]
+    exact mul_le_mul (le_max_right _ _) (by linarith) hxν
+      (le_max_of_le_left (abs_nonneg C))
+
+/-- For every real argument, `|J_ν(x)| ≤ A (|x|^(Re ν) + 1)` for a constant depending on `ν`. -/
+theorem exists_norm_besselJ_le (ν : ℂ) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, ‖besselJ ν (x : ℂ)‖ ≤ A * (|x| ^ ν.re + 1) := by
+  obtain ⟨A, hA, h⟩ := exists_norm_besselJ_le_of_nonneg ν
+  let C := ‖Complex.exp (ν * Real.pi * I)‖
+  refine ⟨max A (C * A), le_max_of_le_left hA, fun x ↦ ?_⟩
+  rcases le_or_gt 0 x with hx | hx
+  · rw [abs_of_nonneg hx]
+    exact (h x hx).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  · have he : (x : ℂ) = -↑|x| := by rw [abs_of_neg hx, ofReal_neg, neg_neg]
+    rw [he, besselJ_neg_of_arg_nonpos ν (arg_ofReal_of_nonneg (abs_nonneg x)).le, norm_mul]
+    refine (mul_le_mul_of_nonneg_left (h |x| (abs_nonneg x)) (norm_nonneg _)).trans ?_
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+
+/-- `K J_μ(K) F(K)` tends to `0` as `K → ∞` if `F(K) = o(K^{-1/2})`. -/
+theorem tendsto_mul_besselJ_mul (μ : ℂ) {F : ℝ → ℂ}
+    (hF : F =o[atTop] fun K : ℝ ↦ K ^ (-(1 / 2) : ℝ)) :
+    Tendsto (fun K : ℝ ↦ (K : ℂ) * (besselJ μ K * F K)) atTop (𝓝 0) := by
+  have h1 : (fun K : ℝ ↦ (K : ℂ)) =O[atTop] fun K : ℝ ↦ K := isBigO_ofReal_left.2 (isBigO_refl _ _)
+  refine (isLittleO_one_iff ℝ).1 ((h1.mul_isLittleO
+    ((isBigO_besselJ_ofReal μ).mul_isLittleO hF)).congr' .rfl ?_)
+  filter_upwards [eventually_gt_atTop 0] with K hK
+  calc K * (K ^ (-(1 / 2) : ℝ) * K ^ (-(1 / 2) : ℝ))
+      = K ^ ((-(1 / 2) + -(1 / 2)) + 1 : ℝ) := by
+        rw [Real.rpow_add_one hK.ne', Real.rpow_add hK, mul_comm]
+    _ = 1 := by norm_num
+
+end TauCeti

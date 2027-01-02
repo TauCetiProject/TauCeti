@@ -292,21 +292,6 @@ theorem intervalIntegrable_abs_sin_rpow {p : ℝ} (hp : -1 < p) (a b : ℝ) :
   rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow (by positivity) (abs_nonneg x)]
   exact Real.rpow_le_rpow_of_nonpos hpos (Real.mul_abs_le_abs_sin hxπ) hp0.le
 
-/-- The weight `(k ^ ν + 1) ^ 2 k` is integrable at `0` for `ν > -1`. -/
-theorem integrableOn_Ioc_rpow_add_one_sq_mul {ν : ℝ} (hν : -1 < ν) (K : ℝ) :
-    IntegrableOn (fun k : ℝ ↦ (k ^ ν + 1) ^ 2 * k) (Ioc 0 K) := by
-  rcases le_or_gt K 0 with hK | hK
-  · simp [Ioc_eq_empty_of_le hK]
-  have h (s : ℝ) (hs : -1 < s) : IntegrableOn (fun k : ℝ ↦ k ^ s) (Ioc 0 K) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hK.le).1
-      (intervalIntegral.intervalIntegrable_rpow' hs)
-  refine IntegrableOn.congr_fun (((h (2 * ν + 1) (by linarith)).add
-    ((h (ν + 1) (by linarith)).const_mul 2)).add (h 1 (by norm_num))) (fun k hk ↦ ?_)
-    measurableSet_Ioc
-  simp only [Pi.add_apply]
-  rw [Real.rpow_add hk.1, Real.rpow_add hk.1, Real.rpow_one, two_mul ν, Real.rpow_add hk.1]
-  ring
- 
 /-- If a value is bounded by `K` on `[-T, T]` and by `C |t| ^ p` outside it, with
 `0 < T` and `p < -1`, then it is bounded by an integrable multiple of `(1 + |t|) ^ p`. -/
 theorem exists_integrable_bound_of_central_of_rpow {T p : ℝ} (K C : ℝ) (hT : 0 < T)

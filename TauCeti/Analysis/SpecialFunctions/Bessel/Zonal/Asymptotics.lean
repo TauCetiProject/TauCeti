@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
-import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.JY
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
