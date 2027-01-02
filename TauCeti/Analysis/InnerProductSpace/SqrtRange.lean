@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 import TauCeti.Analysis.Real.Inequalities
 
 /-!
@@ -41,6 +43,12 @@ in the regularization of ill-posed equations `K x = y` this makes the source con
   bound between the quadratic forms.
 * `ContinuousLinearMap.sqrtRange_adjoint_comp_self`: the range of `(K† K)^{1/2}` is the range of
   `K†`.
+* `ContinuousLinearMap.mem_sqrtRange_iff_summable_of_apply_self_eq_smul`: if
+  `C bᵢ = aᵢ bᵢ` in a Hilbert basis `b` with `aᵢ > 0`, the range of `C^{1/2}` consists of the `y`
+  with `∑ ‖⟪bᵢ, y⟫‖² / aᵢ < ∞`.
+* `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul`: for `C₁` and
+  `C₂` diagonal in one Hilbert basis, inclusion of the ranges of their square roots as a bound
+  between their eigenvalues.
 
 ## References
 
@@ -140,6 +148,57 @@ theorem sqrtRange_le_sqrtRange_iff (h₁ : C₁.IsPositive) (h₂ : C₂.IsPosit
   exact Real.exists_le_mul_iff_exists_sq_le_mul_sq (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _
 
 end IsPositive
+
+section HilbertBasis
+
+variable {ι : Type*} (b : HilbertBasis ι 𝕜 E) {C C₁ C₂ : E →L[𝕜] E} {a a₁ a₂ : ι → ℝ}
+
+/-- For an operator `C` that multiplies each vector `b i` of a Hilbert basis by `a i > 0`, the
+range of `C^{1/2}` consists of the `y` with `∑ ‖⟪b i, y⟫‖² / a i < ∞`. -/
+theorem mem_sqrtRange_iff_summable_of_apply_self_eq_smul (ha : ∀ i, 0 < a i)
+    (hCb : ∀ i, C (b i) = (a i : 𝕜) • b i) {y : E} :
+    y ∈ C.sqrtRange ↔ Summable fun i ↦ ‖⟪b i, y⟫_𝕜‖ ^ 2 / a i := by
+  have hC : IsSelfAdjoint C := b.isSelfAdjoint_of_apply_self_eq_smul hCb
+  -- In the basis `b`, `C^{1/2}` multiplies the `i`-th coordinate by `√(a i)`.
+  have hcoord (x : E) (i : ι) : ⟪b i, cfc Real.sqrt C x⟫_𝕜 = √(a i) * ⟪b i, x⟫_𝕜 :=
+    hC.inner_cfc_apply_of_apply_eq_smul (hCb i) Real.sqrt x
+  have hsqrt (i : ι) : (√(a i) : 𝕜) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (ha i))
+  refine ⟨?_, fun hs ↦ ?_⟩
+  · intro hy
+    obtain ⟨x, rfl⟩ := mem_sqrtRange_iff.1 hy
+    refine (b.summable_norm_inner_sq x).congr fun i ↦ ?_
+    symm
+    simp [hcoord, mul_pow, Real.sq_sqrt (ha i).le, (ha i).ne']
+  · -- The preimage has the coordinates `⟪b i, y⟫ / √(a i)`, which are square summable.
+    have hmem : Memℓp (fun i ↦ (√(a i) : 𝕜)⁻¹ * ⟪b i, y⟫_𝕜) 2 := by
+      refine memℓp_gen (hs.congr fun i ↦ ?_)
+      simp [mul_pow, Real.sq_sqrt (ha i).le, div_eq_inv_mul]
+    refine mem_sqrtRange_iff.2
+      ⟨b.repr.symm ⟨_, hmem⟩, b.repr.injective (lp.ext (funext fun i ↦ ?_))⟩
+    rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply, hcoord,
+      ← HilbertBasis.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+    exact mul_inv_cancel_left₀ (hsqrt i) _
+
+/-- For positive operators `C₁` and `C₂` that multiply each vector `b i` of a Hilbert basis by
+reals `a₁ i` and `a₂ i`, the range of `C₁^{1/2}` is contained in the range of `C₂^{1/2}` exactly
+when `a₁ i ≤ K a₂ i` for some `K` and every `i`. -/
+theorem IsPositive.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul (h₁ : C₁.IsPositive)
+    (h₂ : C₂.IsPositive) (hC₁b : ∀ i, C₁ (b i) = (a₁ i : 𝕜) • b i)
+    (hC₂b : ∀ i, C₂ (b i) = (a₂ i : 𝕜) • b i) :
+    C₁.sqrtRange ≤ C₂.sqrtRange ↔ ∃ K : ℝ, ∀ i, a₁ i ≤ K * a₂ i := by
+  rw [h₁.sqrtRange_le_sqrtRange_iff h₂]
+  refine ⟨fun ⟨K, hK⟩ ↦ ⟨K, fun i ↦ ?_⟩, fun ⟨K, hK⟩ ↦ ⟨K, fun x ↦ ?_⟩⟩
+  · have hre (C : E →L[𝕜] E) (c : ℝ) (hC : C (b i) = (c : 𝕜) • b i) :
+        re ⟪C (b i), b i⟫_𝕜 = c := by
+      rw [hC, inner_smul_left, conj_ofReal, inner_self_eq_norm_sq_to_K, b.orthonormal.1 i]
+      simp
+    simpa only [hre C₁ (a₁ i) (hC₁b i), hre C₂ (a₂ i) (hC₂b i)] using hK (b i)
+  · refine hasSum_le (fun i ↦ ?_) (b.hasSum_re_inner_apply_self_of_apply_self_eq_smul hC₁b x)
+      ((b.hasSum_re_inner_apply_self_of_apply_self_eq_smul hC₂b x).mul_left K)
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hK i) (sq_nonneg _)
+
+end HilbertBasis
 
 /-- The range of the square root `(K† K)^{1/2}` of the Gram operator of a bounded operator
 `K : E → F` between Hilbert spaces is the range of `K†`. -/

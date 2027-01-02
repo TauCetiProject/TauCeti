@@ -35,9 +35,11 @@ starts weakly left of and below another and ends weakly right of and above it me
 Give a right step at height `j` the weight `x_j` and a down step the weight `1`
 (`TauCeti.RightDownGrid.stepWeight`). The weight of a path is then the product of the `x_k` over the
 heights `k` of its right steps, and the paths from `(b, c)` to `(a, d)` have total weight
-`h(a - b; c, d)`, the complete homogeneous polynomial `TauCeti.intervalHsymm` of degree `a - b` in
-`x_d, …, x_c` (`TauCeti.RightDownGrid.finsum_path_weight`). Sorting the paths by their last step
-gives the recursion of `h(m; c, d)` in its lowest variable.
+`h(a - b; c, d)` (`TauCeti.RightDownGrid.finsum_path_weight`). For `b ≤ a` and `d ≤ c` this
+polynomial `TauCeti.intervalHsymm` is the complete homogeneous polynomial of degree `a - b` in
+`x_d, …, x_c`. Otherwise there are no paths and it is `0`, also for `a = b` and `c < d`, where the
+complete homogeneous polynomial of degree `0` in no variables would be `1`. Sorting the paths by
+their last step gives the recursion of `h(m; c, d)` in its lowest variable.
 
 ## References
 
@@ -317,8 +319,9 @@ termination_by (v.x - u.x + (v.y - u.y)).toNat
 decreasing_by all_goals omega
 
 /-- **The path generating function** (Stanley, (2.36)). Weight a right step at height `j` by `x_j`
-and a down step by `1`. The paths from `u` to `v` have total weight `h(v.x - u.x; u.y, v.y)`, the
-complete homogeneous polynomial of degree `v.x - u.x` in the variables `x_j` for `v.y ≤ j ≤ u.y`. -/
+and a down step by `1`. The paths from `u` to `v` have total weight `h(v.x - u.x; u.y, v.y)`. For
+`u.x ≤ v.x` and `v.y ≤ u.y` this is the complete homogeneous polynomial of degree `v.x - u.x` in the
+variables `x_j` for `v.y ≤ j ≤ u.y`. Otherwise there are no paths and it is `0`. -/
 @[simp]
 theorem finsum_path_weight (u v : RightDownGrid) :
     ∑ᶠ p : Path u v, p.weight (stepWeight R) =

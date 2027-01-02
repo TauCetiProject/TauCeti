@@ -51,7 +51,8 @@ The main results:
   `mapsTo_ballMap_sphere`, `continuousOn_ballMap_closedBall`: `U(1, q)` acts on the closed ball by
   continuous maps preserving the open ball and the sphere.
 * `Matrix.GeneralLinearGroup.invOn_ballMap_ball`: `ballMap g⁻¹` inverts `ballMap g` on the open
-  ball, which `ballMap g` therefore maps onto itself (`surjOn_ballMap_ball`).
+  ball, which `ballMap g` therefore maps onto itself (`surjOn_ballMap_ball`). It also maps the
+  sphere onto itself (`surjOn_ballMap_sphere`).
 * `Matrix.GeneralLinearGroup.exists_val_eq_scalar_of_forall_ballMap_eq_self`: an invertible
   matrix whose map is the identity on the open ball is scalar.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph`: the action of `U(1, q)` on the open
@@ -416,6 +417,12 @@ theorem invOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
 theorem surjOn_ballMap_ball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
     Set.SurjOn (ballMap g) (ball 0 1) (ball 0 1) :=
   (invOn_ballMap_ball hg).2.surjOn (mapsTo_ballMap_ball (inv_mem hg))
+
+/-- An element of `U(1, q)` maps the unit sphere onto itself. -/
+theorem surjOn_ballMap_sphere (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    Set.SurjOn (ballMap g) (sphere 0 1) (sphere 0 1) := fun w hw =>
+  ⟨ballMap g⁻¹ w, mapsTo_ballMap_sphere (inv_mem hg) hw,
+    ballMap_ballMap_inv_of_mem hg (mem_sphere_zero_iff_norm.mp hw).le⟩
 
 /-- An element of `U(1, q)` acts continuously on the closed unit ball. -/
 theorem continuousOn_ballMap_closedBall (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :
@@ -825,7 +832,7 @@ end TauCeti.Matrix.indefiniteUnitaryGroup
 
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
-open Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup
+open Filter Metric Matrix.GeneralLinearGroup indefiniteUnitaryGroup Topology
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
@@ -929,6 +936,19 @@ theorem coe_mk_smul_sphere (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
       EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b :=
   coe_sphereHomeomorph_mk g b
+
+/-- The action of `PU(1, q)` on the ball extends continuously to the boundary: if points of the
+ball tend to a boundary point `b`, their images under `γ` tend to `γ • b`. -/
+theorem tendsto_coe_smul_ball {α : Type*} {l : Filter α}
+    (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+    {f : α → ball (0 : EuclideanSpace 𝕜 q) 1}
+    (hf : Tendsto (fun a ↦ (f a : EuclideanSpace 𝕜 q)) l (𝓝 b)) :
+    Tendsto (fun a ↦ ((γ • f a : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q)) l
+      (𝓝 (γ • b : sphere (0 : EuclideanSpace 𝕜 q) 1)) := by
+  induction γ using QuotientGroup.induction_on with
+  | H g =>
+  simp only [coe_mk_smul_ball, coe_mk_smul_sphere]
+  exact (continuousAt_ballMap (ballMapDenom_ne_zero g.property (by simp))).tendsto.comp hf
 
 /-- **`PU(1, q)` acts transitively on the boundary of the ball**, already through elements fixing
 the origin (`TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_of_norm_eq`). -/

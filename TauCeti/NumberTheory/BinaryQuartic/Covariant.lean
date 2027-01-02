@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.BinaryQuartic.Action
-public import TauCeti.RingTheory.LocalRing.Hessian
+public import TauCeti.RingTheory.Derivation.Hessian
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.NumberTheory.BinaryQuartic.Dehomogenize
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -59,6 +62,10 @@ double root of the transformed quartic.
 * `TauCeti.BinaryQuartic.syzygy`: the syzygy `27 g₆² = g₄³ − 48 I g² g₄ − 64 J g³`.
 * `TauCeti.BinaryQuartic.eval_g₆_ne_zero`: without zero divisors, if `Δ(g) ≠ 0` then `g₆` does
   not vanish at the zeros of `g` in `ℙ¹`.
+* `TauCeti.BinaryQuartic.g₆_ne_zero`: without zero divisors, if `Δ(g) ≠ 0` then `g₆ ≠ 0`.
+* `TauCeti.BinaryQuartic.eq_of_seminvariants_eq`: when `2`, `3` and `g(1, 0)` are not zero
+  divisors, a quartic `g` is determined by its first two coefficients, the seminvariants
+  `g₄(1, 0)` and `g₆(1, 0)`, and the invariant `I`.
 
 ## References
 
@@ -284,6 +291,26 @@ theorem syzygy_eval (f : BinaryQuartic R) (x y : R) :
         64 * invJ f * eval f x y ^ 3 := by
   simpa using congrArg (MvPolynomial.eval ![x, y]) (syzygy f)
 
+/-! ### Determination by the seminvariants -/
+
+/-- Over a commutative ring in which `2` and `3` are not zero divisors, a binary quartic whose
+leading coefficient `a` is not a zero divisor is determined by `a`, `b`, the seminvariants
+`3b² - 8ac` and `b³ + 8a²d - 4abc`, and the invariant `I`. -/
+theorem eq_of_seminvariants_eq {f g : BinaryQuartic R} (h2 : IsRegular (2 : R))
+    (h3 : IsRegular (3 : R)) (hf : IsRegular (f 0)) (h0 : f 0 = g 0) (h1 : f 1 = g 1)
+    (h4 : g₄ f 0 = g₄ g 0)
+    (h6 : MvPolynomial.eval ![1, 0] (g₆ f) = MvPolynomial.eval ![1, 0] (g₆ g))
+    (hI : invI f = invI g) : f = g := by
+  simp only [g₄_def, cons_val_zero, ← h0, ← h1] at h4
+  have hc : f 2 = g 2 := ((h2.pow 3).mul hf).left (by linear_combination -h4)
+  rw [eval_g₆_one_zero, eval_g₆_one_zero, ← h0, ← h1, ← hc] at h6
+  have hd : f 3 = g 3 := ((h2.pow 3).mul (hf.pow 2)).left (by linear_combination h6)
+  rw [invI_def, invI_def, ← h0, ← h1, ← hc, ← hd] at hI
+  have he : f 4 = g 4 := (((h2.pow 2).mul h3).mul hf).left (by linear_combination hI)
+  funext i
+  fin_cases i
+  exacts [h0, h1, hc, hd, he]
+
 /-! ### Common zeros of `g` and `g₆` -/
 
 /-- Over a ring without zero divisors, `g₆` does not vanish at a zero of `g` in `ℙ¹` when
@@ -309,5 +336,26 @@ theorem eval_g₆_ne_zero [NoZeroDivisors R] {f : BinaryQuartic R} (hf : f.disc 
   have hdisc : f'.disc = 0 := by simp [disc_def, h0, h1]
   rw [disc_subst] at hdisc
   exact hf ((mul_eq_zero.mp hdisc).resolve_left (pow_ne_zero _ hdet))
+
+/-- Over a ring without zero divisors, the sextic covariant of a binary quartic of nonzero
+discriminant is a nonzero form. -/
+theorem g₆_ne_zero [NoZeroDivisors R] {f : BinaryQuartic R} (hf : f.disc ≠ 0) : g₆ f ≠ 0 := by
+  have : Nontrivial R := ⟨_, _, hf⟩
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  let L := AlgebraicClosure (FractionRing R)
+  let φ : R →+* L := (algebraMap (FractionRing R) L).comp (algebraMap R (FractionRing R))
+  have hφ : Function.Injective φ :=
+    (algebraMap (FractionRing R) L).injective.comp (IsFractionRing.injective R (FractionRing R))
+  have hfL : disc (φ ∘ f) ≠ 0 := by rwa [disc_comp, map_ne_zero_iff φ hφ]
+  -- Over the algebraically closed field `L` the form has a zero in `ℙ¹`, where `g₆` is nonzero.
+  obtain ⟨x, y, hxy, h⟩ : ∃ x y : L, (x ≠ 0 ∨ y ≠ 0) ∧ eval (φ ∘ f) x y = 0 := by
+    by_cases h0 : (φ ∘ f) 0 = 0
+    · exact ⟨1, 0, .inl one_ne_zero, by simpa [eval_def] using h0⟩
+    · obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (dehomogenize (φ ∘ f))
+        (Polynomial.degree_ne_of_natDegree_ne
+          (by rw [natDegree_dehomogenize_eq_four h0]; exact four_ne_zero))
+      exact ⟨x, 1, .inr one_ne_zero, by rwa [Polynomial.IsRoot, eval_dehomogenize] at hx⟩
+  intro h6
+  exact eval_g₆_ne_zero hfL hxy h (by rw [g₆_comp, h6, map_zero, map_zero])
 
 end TauCeti.BinaryQuartic

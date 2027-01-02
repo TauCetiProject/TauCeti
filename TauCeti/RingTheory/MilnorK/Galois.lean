@@ -8,6 +8,8 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
+import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
@@ -28,6 +30,8 @@ in its invariants.
   invariant.
 * `TauCeti.MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom`: an automorphism
   acts on the image of `K_nᴹ` of a normal extension of a smaller field through its restriction.
+* `Nat.Prime.dvd_degreeRepresentation_sub_one_pow`: for an automorphism `σ` of an extension of
+  degree `p ^ k`, with `p` prime, `(σ - 1) ^ p ^ k` is divisible by `p` on `K_nᴹ(E)`.
 
 ## References
 
@@ -80,3 +84,15 @@ theorem degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom {F K H L :
     IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (F := F) σ c
 
 end TauCeti.MilnorK
+
+open Module TauCeti TauCeti.MilnorK in
+/-- **For an automorphism `σ` of an extension `E / F` of prime power degree `p ^ k`,
+`(σ - 1) ^ p ^ k` is divisible by `p`** as an endomorphism of `K_nᴹ(E)`, since it is
+`σ ^ p ^ k - 1 = 0` modulo `p`. -/
+theorem Nat.Prime.dvd_degreeRepresentation_sub_one_pow {F E : Type*} [Field F] [Field E]
+    [Algebra F E] {p k : ℕ} (hp : p.Prime) (h : finrank F E = p ^ k) (σ : E ≃ₐ[F] E) (n : ℕ) :
+    (p : Module.End ℤ (degree E n)) ∣ (degreeRepresentation F E n σ - 1) ^ p ^ k := by
+  have := Module.finite_of_finrank_pos (h ▸ pow_pos hp.pos k)
+  have hσ : σ ^ p ^ k = 1 := orderOf_dvd_iff_pow_eq_one.1 <|
+    h ▸ (orderOf_dvd_natCard σ).trans (natCard_algEquiv_dvd_finrank F E)
+  exact hp.dvd_sub_one_pow_of_pow_eq_one (by rw [← map_pow, hσ, map_one])

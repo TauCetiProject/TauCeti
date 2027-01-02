@@ -7,13 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Kernel
 import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Alternating.Inverse
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.MeasureTheory.Constructions.Pi.Append
+import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 
 /-!
 # Pfaffian projection kernels
@@ -42,13 +45,25 @@ right entry of `S(x, y)`, the other three being zero.
 
 * `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian_snoc`: Gaudin's lemma.
 * `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_nonneg`: nonnegativity of the Pfaffians at
-  fewer points.
+  fewer points, and `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_nonneg_of_forall_gt` at any
+  number of points when those at more than `n` points vanish.
 * `TauCeti.IsPfaffianProjectionKernel.lintegral_ofReal_kernelPfaffian_snoc`: Gaudin's lemma for
   nonnegative Pfaffians, with values in `ℝ≥0∞`.
+* `TauCeti.IsPfaffianProjectionKernel.aestronglyMeasurable_kernelPfaffian`,
+  `TauCeti.IsPfaffianProjectionKernel.integrable_kernelPfaffian`: measurability and integrability
+  of the Pfaffian at `n` points pass to fewer points.
 * `TauCeti.IsPfaffianProjectionKernel.integral_kernelPfaffian`: the total masses of the Pfaffians.
+* `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_eq_factorial_mul`: the total mass fixes the
+  constant of a Pfaffian known up to a constant factor.
+* `TauCeti.IsPfaffianProjectionKernel.comp_of_map_add_dirac`: removing a unit atom `a` of the
+  measure lowers the rank by one if `K(a, a)₀₁ = 1` and the second rows of the blocks `K(a, x)` at
+  the remaining points `x` vanish.
 * `TauCeti.measurable_kernelPfaffian`: measurability of the Pfaffians in the points.
 * `TauCeti.isPfaffianProjectionKernel_correctedPairKernel`: the kernel of a finite family of
   functions.
+* `Matrix.correctedPairKernel_apply_one_one_eq_integral`: for such a kernel `K` on the line,
+  `K(x, y)₁₁ + s(x, y)` is a primitive of `K(x, y)₀₁` in `x`, if the `fᵢ` are interval integrable
+  with primitives `Fᵢ`.
 
 ## References
 
@@ -63,6 +78,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix Finset
+open scoped Nat
 
 namespace TauCeti
 
@@ -169,6 +185,15 @@ theorem kernelPfaffian_nonneg {K : E → E → Matrix (Fin 2) (Fin 2) ℝ}
     rw [hK.integral_kernelPfaffian_snoc x] at h
     exact nonneg_of_mul_nonneg_right h (sub_pos.2 (Nat.cast_lt.2 hk))
 
+/-- If the Pfaffians of a Pfaffian projection kernel of rank `n` are nonnegative at `n` points and
+vanish at more than `n` points, they are nonnegative at any number of points. -/
+theorem kernelPfaffian_nonneg_of_forall_gt {K : E → E → Matrix (Fin 2) (Fin 2) ℝ}
+    (hK : IsPfaffianProjectionKernel K μ n)
+    (hn : ∀ x : Fin n → E, 0 ≤ kernelPfaffian K x)
+    (h0 : ∀ k > n, ∀ x : Fin k → E, kernelPfaffian K x = 0) (x : Fin k → E) :
+    0 ≤ kernelPfaffian K x :=
+  (le_or_gt k n).elim (fun hk ↦ hK.kernelPfaffian_nonneg hn hk x) fun hk ↦ (h0 k hk x).ge
+
 /-- Gaudin's lemma for the nonnegative Pfaffians of a Pfaffian projection kernel, as an identity
 of `ℝ≥0∞`-valued integrals. -/
 theorem lintegral_ofReal_kernelPfaffian_snoc {K : E → E → Matrix (Fin 2) (Fin 2) ℝ}
@@ -182,6 +207,22 @@ theorem lintegral_ofReal_kernelPfaffian_snoc {K : E → E → Matrix (Fin 2) (Fi
       (.of_forall fun z ↦ hK.kernelPfaffian_nonneg hn hk _), hK.integral_kernelPfaffian_snoc x,
       ← Nat.cast_sub hk.le, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
   · simp [Nat.sub_eq_zero_of_le hk, h0 (k + 1) (by omega)]
+
+/-- If the Pfaffian of a Pfaffian projection kernel of rank `n` is almost everywhere strongly
+measurable at `n` points, it is so at `k ≤ n` points. -/
+theorem aestronglyMeasurable_kernelPfaffian [SigmaFinite μ]
+    (hK : IsPfaffianProjectionKernel K μ n)
+    (hm : AEStronglyMeasurable (fun x : Fin n → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ))
+    (hk : k ≤ n) :
+    AEStronglyMeasurable (fun x : Fin k → E ↦ kernelPfaffian K x) (Measure.pi fun _ ↦ μ) := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact hm
+  | of_succ k hk ih =>
+    have h := (ih.comp_measurePreserving
+      (measurePreserving_finSnoc fun _ : Fin (k + 1) ↦ μ)).integral_prod_right'
+    simp only [Function.comp_apply, hK.integral_kernelPfaffian_snoc, ← smul_eq_mul] at h
+    exact (aestronglyMeasurable_fun_const_smul_iff₀
+      (sub_ne_zero.2 (Nat.cast_injective.ne hk.ne'))).1 h
 
 /-- If the Pfaffian of a Pfaffian projection kernel of rank `n` is integrable at `n` points, it is
 integrable at `k ≤ n` points. -/
@@ -218,6 +259,38 @@ theorem integral_kernelPfaffian [SigmaFinite μ] (hK : IsPfaffianProjectionKerne
     simp_rw [hK.integral_kernelPfaffian_snoc]
     rw [integral_const_mul, ih (by omega), Nat.descFactorial_succ, Nat.cast_mul,
       Nat.cast_sub (by omega)]
+
+/-- **Normalization of the Pfaffian at `n` points.** If the Pfaffian of a Pfaffian projection kernel
+of rank `n` at `n` points is a multiple of a function `p` with integral `1`, it is `n! p`. -/
+theorem kernelPfaffian_eq_factorial_mul [SigmaFinite μ] (hK : IsPfaffianProjectionKernel K μ n)
+    {p : (Fin n → E) → 𝕜} {b : 𝕜} (hp : ∫ x, p x ∂(Measure.pi fun _ ↦ μ) = 1)
+    (hb : ∀ x : Fin n → E, kernelPfaffian K x = b * p x) (x : Fin n → E) :
+    kernelPfaffian K x = n ! * p x := by
+  have hi : Integrable p (Measure.pi fun _ ↦ μ) :=
+    .of_integral_ne_zero (hp.trans_ne one_ne_zero)
+  have h := hK.integral_kernelPfaffian (by simpa only [hb] using hi.const_mul b) le_rfl
+  simp_rw [hb, integral_const_mul, hp, mul_one, Nat.descFactorial_self] at h
+  rw [hb, h]
+
+/-- **Removing an atom.** Let `K` be a Pfaffian projection kernel of rank `n + 1` with respect to
+the sum of the image of `μ` under `e` and the unit mass at `a`. If `K(a, a)₀₁ = 1` and the second
+rows of the blocks `K(a, e x)` vanish, the pullback of `K` along `e` is a Pfaffian projection kernel
+of rank `n` with respect to `μ`. -/
+theorem comp_of_map_add_dirac {F : Type*} [MeasurableSpace F]
+    {K : F → F → Matrix (Fin 2) (Fin 2) 𝕜} {e : E → F} (he : AEMeasurable e μ) {a : F}
+    (hK : IsPfaffianProjectionKernel K (μ.map e + Measure.dirac a) (n + 1))
+    (ha : K a a 0 1 = 1) (h0 : ∀ x τ, K a (e x) 1 τ = 0) :
+    IsPfaffianProjectionKernel (fun x y ↦ K (e x) (e y)) μ n := by
+  have hi {g : F → 𝕜} (hg : Integrable g (μ.map e + Measure.dirac a)) :
+      Integrable (fun x ↦ g (e x)) μ := hg.left_of_add_measure.comp_aemeasurable he
+  refine ⟨fun x y ↦ hK.transpose (e x) (e y), hi hK.integrable_diag, ?_,
+    fun x y σ τ ↦ hi (hK.integrable_mul (e x) (e y) σ τ), fun x y σ τ ↦ ?_⟩
+  · have h := hK.integral_diag
+    rw [hK.integrable_diag.integral_map_add_dirac he, ha, Nat.cast_add_one] at h
+    exact add_right_cancel h
+  · have h := hK.integral_mul (e x) (e y) σ τ
+    rwa [(hK.integrable_mul (e x) (e y) σ τ).integral_map_add_dirac he, h0, mul_zero,
+      add_zero] at h
 
 end IsPfaffianProjectionKernel
 
@@ -284,6 +357,31 @@ private theorem correctedPairKernel_apply_zero_mul_apply_one {X R : Type*} [Comm
     · simp
     · rw [hs y z, Finset.sum_mul, ← Finset.sum_neg_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- **The lower right entry of a corrected pair kernel is a primitive of the upper right one**,
+apart from the scalar kernel: if `C` is skew, the functions `fᵢ` are interval integrable between `y`
+and `x` with respect to a measure `ν` on the line, and `∫_y^x fᵢ dν = Fᵢ(x) - Fᵢ(y)` for all `i`,
+then `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dν(t) - s(x, y)`. -/
+theorem _root_.Matrix.correctedPairKernel_apply_one_one_eq_integral {ν : Measure ℝ}
+    {C : Matrix ι ι 𝕜} (hC : Cᵀ = -C) (s : ℝ → ℝ → 𝕜) {f F : ι → ℝ → 𝕜} {x y : ℝ}
+    (hf : ∀ i, IntervalIntegrable (f i) ν y x)
+    (hF : ∀ i, ∫ t in y..x, f i t ∂ν = F i x - F i y) :
+    correctedPairKernel C (fun x ↦ of fun i ↦ ![f i x, F i x]) s x y 1 1 =
+      (∫ t in y..x, correctedPairKernel C (fun x ↦ of fun i ↦ ![f i x, F i x]) s t y 0 1 ∂ν) -
+        s x y := by
+  set G : ℝ → Matrix ι (Fin 2) 𝕜 := fun x ↦ of fun i ↦ ![f i x, F i x]
+  have h11 (z : ℝ) : ((G z)ᵀ * C * G y) 1 1 = ∑ i, F i z * (C * G y) i 1 := by
+    rw [Matrix.mul_assoc, Matrix.mul_apply]
+    simp [G]
+  -- the sum vanishes at `z = y`, by skewness
+  have h0 : ((G y)ᵀ * C * G y) 1 1 = 0 := by
+    rw [mul_mul_apply]
+    exact dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hC _
+  simp only [G, correctedPairKernel_apply_zero]
+  rw [intervalIntegral.integral_finsetSum fun i _ ↦ (hf i).mul_const _]
+  simp only [intervalIntegral.integral_mul_const, hF, sub_mul, Finset.sum_sub_distrib]
+  rw [← h11 y, h0, sub_zero, ← h11 x, correctedPairKernel_def, Matrix.sub_apply]
+  simp [G]
 
 variable [DecidableEq ι] {C : Matrix ι ι 𝕜} {s : E → E → 𝕜} {f F : ι → E → 𝕜}
 

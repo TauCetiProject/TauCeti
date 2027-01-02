@@ -44,6 +44,9 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_eq_sum` and `RootPairing.Base.iwahoriWeylBruhatLE_iff_forall`:
   the length and the Bruhat order in terms of the irreducible components.
 * `RootPairing.Base.iwahoriWeylLength_eq_zero_iff`: the elements of length zero are those of `Ω`.
+* `RootPairing.Base.iwahoriWeylLength_mul_of_right_eq_zero` and
+  `RootPairing.Base.iwahoriWeylLength_mul_of_left_eq_zero`: multiplication by an element of length
+  zero preserves the length.
 * `RootPairing.Base.iwahoriWeylLength_inclusion_simple_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_inclusion_simple`: multiplication by a simple reflection
   of the affine Weyl group changes the length by one.
@@ -67,6 +70,9 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_mul_le` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_nsmul`: the length is subadditive, and
   additive on the multiples of a translation.
+* `RootPairing.Base.iwahoriWeylLength_mul_mod_two`: the length is additive modulo two.
+* `RootPairing.Base.iwahoriWeylLength_mul_eq_add_and_mul_mul_eq_add`: if the lengths add up in a
+  product of three elements, then they also do for the other bracketing.
 * `RootPairing.Base.conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer`: conjugation by an
   automorphism which preserves the base preserves `Ω`.
 * `RootPairing.Base.iwahoriWeylBruhatLE_iff_of_length_eq_add_one`: below an element one longer, the
@@ -78,6 +84,11 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.IwahoriWeylBruhatLE.iwahoriWeylBruhatLE_or_mul_mul_of_length_eq` and
   `RootPairing.Base.IwahoriWeylBruhatLE.iwahoriWeylBruhatLE_or_mul_mul_of_length_lt`: how the Bruhat
   order behaves under `f ↦ s f t` for simple reflections `s` and `t`.
+* `RootPairing.Base.iwahoriWeylBruhatLE_inclusion_simple_mul_iff`: the elements below `s g`, if the
+  simple reflection `s` lengthens `g`.
+* `RootPairing.Base.iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero` and
+  `RootPairing.Base.iwahoriWeylBruhatLE_mul_right_iff_of_length_eq_zero`: multiplication by an
+  element of length zero preserves the Bruhat order.
 
 ## References
 
@@ -330,6 +341,49 @@ theorem iwahoriWeylLength_mul_le (f g : P.extendedAffineWeylGroup) :
   simp only [iwahoriWeylLength_eq_sum, map_mul, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun C _ ↦ extendedAffineLength_mul_le _ _ _
 
+/-- The length is additive modulo two. -/
+theorem iwahoriWeylLength_mul_mod_two (f g : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (f * g) % 2 = (b.iwahoriWeylLength f + b.iwahoriWeylLength g) % 2 := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  rw [← map_mul, iwahoriWeylLength_mulEquiv, iwahoriWeylLength_mulEquiv,
+    iwahoriWeylLength_mulEquiv, SemidirectProduct.mul_left, CoxeterSystem.length_mul_mod_two,
+    MonoidHom.comp_apply, length_normalizerMonoidHom_componentAlcoveStabilizer]
+
+/-- If the lengths add up in the products `f (g h)` and `g h`, then they add up in the products
+`f g` and `(f g) h`. -/
+theorem iwahoriWeylLength_mul_eq_add_and_mul_mul_eq_add {f g h : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength (f * (g * h)) = b.iwahoriWeylLength f + b.iwahoriWeylLength (g * h))
+    (hg : b.iwahoriWeylLength (g * h) = b.iwahoriWeylLength g + b.iwahoriWeylLength h) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f + b.iwahoriWeylLength g ∧
+      b.iwahoriWeylLength (f * g * h) = b.iwahoriWeylLength (f * g) + b.iwahoriWeylLength h := by
+  have h₁ := b.iwahoriWeylLength_mul_le f g
+  have h₂ := b.iwahoriWeylLength_mul_le (f * g) h
+  rw [← mul_assoc] at hf
+  omega
+
+/-- Right multiplication by an element of length zero preserves the length. -/
+theorem iwahoriWeylLength_mul_of_right_eq_zero (f : P.extendedAffineWeylGroup)
+    {g : P.extendedAffineWeylGroup} (hg : b.iwahoriWeylLength g = 0) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f := by
+  have h := b.iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer f
+    ⟨g, (b.iwahoriWeylLength_eq_zero_iff g).1 hg⟩
+  have hg' : Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b)
+      ⟨g, (b.iwahoriWeylLength_eq_zero_iff g).1 hg⟩ = g :=
+    Subtype.ext (Subgroup.coe_inclusion _ _)
+  rwa [hg'] at h
+
+/-- Left multiplication by an element of length zero preserves the length. -/
+theorem iwahoriWeylLength_mul_of_left_eq_zero {f : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength f = 0) (g : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength g := by
+  have h := b.iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul g
+    ⟨f, (b.iwahoriWeylLength_eq_zero_iff f).1 hf⟩
+  have hf' : Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b)
+      ⟨f, (b.iwahoriWeylLength_eq_zero_iff f).1 hf⟩ = f :=
+    Subtype.ext (Subgroup.coe_inclusion _ _)
+  rwa [hf'] at h
+
 /-- **Conjugation by an element of `N ⋊ W` preserves the reflections** of the Coxeter group
 `Q∨ ⋊ W`. -/
 theorem isReflection_normalizerMonoidHom {t : P.affineWeylGroup}
@@ -565,14 +619,12 @@ theorem conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer {δ : P.Aut} (
   have := b.isReduced
   have := Fintype.ofFinite P.rationalRootSystem.Component
   obtain ⟨w, x, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
-  have hx : P.conjExtendedAffineWeylGroup δ (P.cocharacterTranslation (.ofAdd x)) =
-      P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm x)) :=
-    Subtype.ext (by simp)
   have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
   rw [← iwahoriWeylLength_eq_zero_iff,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
     Finset.sum_eq_zero_iff] at hf
-  rw [← iwahoriWeylLength_eq_zero_iff, map_mul, hx,
+  rw [← iwahoriWeylLength_eq_zero_iff, map_mul,
+    conjExtendedAffineWeylGroup_cocharacterTranslation, toAdd_ofAdd,
     ← P.weylGroupToExtendedAffine_conjWeylGroup ⟨δ, hδ⟩,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
     Finset.sum_eq_zero_iff]
@@ -918,5 +970,44 @@ theorem IwahoriWeylBruhatLE.iwahoriWeylBruhatLE_or_mul_mul_of_length_lt {b : P.B
   simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, hm, iwahoriWeylLength_mulEquiv,
     iwahoriWeylBruhatLE_mulEquiv_iff, true_and] at hg ⊢
   exact hxy.bruhatLE_or_simple_mul_mul_simple_of_length_lt hg
+
+/-- **The lifting property.** If the simple reflection `s` of the affine Weyl group lengthens `g`,
+then the elements below `s g` are those `f` for which `f` or `s f` lies below `g`. -/
+theorem iwahoriWeylBruhatLE_inclusion_simple_mul_iff {s : b.AffineDynkinNode}
+    {f g : P.extendedAffineWeylGroup}
+    (hg : b.iwahoriWeylLength g < b.iwahoriWeylLength
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * g)) :
+    b.IwahoriWeylBruhatLE f (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * g) ↔
+      b.IwahoriWeylBruhatLE f g ∨ b.IwahoriWeylBruhatLE
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s) * f) g := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, iwahoriWeylLength_mulEquiv,
+    iwahoriWeylBruhatLE_mulEquiv_iff, ← and_or_left] at hg ⊢
+  exact and_congr_right fun _ ↦ CoxeterSystem.bruhatLE_simple_mul_iff hg.not_gt
+
+/-- Left multiplication by an element of length zero preserves the Bruhat order. -/
+theorem iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero {t : P.extendedAffineWeylGroup}
+    (ht : b.iwahoriWeylLength t = 0) {f g : P.extendedAffineWeylGroup} :
+    b.IwahoriWeylBruhatLE (t * f) (t * g) ↔ b.IwahoriWeylBruhatLE f g := by
+  obtain ⟨⟨w, ω⟩, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective t
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  rw [iwahoriWeylLength_mulEquiv, CoxeterSystem.length_eq_zero_iff] at ht
+  subst ht
+  rw [← map_mul, ← map_mul, iwahoriWeylBruhatLE_mulEquiv_iff, iwahoriWeylBruhatLE_mulEquiv_iff]
+  simp only [SemidirectProduct.mul_left, SemidirectProduct.mul_right, one_mul, mul_right_inj,
+    MonoidHom.comp_apply, bruhatLE_normalizerMonoidHom_componentAlcoveStabilizer_iff]
+
+/-- Right multiplication by an element of length zero preserves the Bruhat order. -/
+theorem iwahoriWeylBruhatLE_mul_right_iff_of_length_eq_zero {t : P.extendedAffineWeylGroup}
+    (ht : b.iwahoriWeylLength t = 0) {f g : P.extendedAffineWeylGroup} :
+    b.IwahoriWeylBruhatLE (f * t) (g * t) ↔ b.IwahoriWeylBruhatLE f g := by
+  rw [← iwahoriWeylBruhatLE_inv_iff, mul_inv_rev, mul_inv_rev,
+    iwahoriWeylBruhatLE_mul_left_iff_of_length_eq_zero _ (by rwa [iwahoriWeylLength_inv]),
+    iwahoriWeylBruhatLE_inv_iff]
 
 end RootPairing.Base

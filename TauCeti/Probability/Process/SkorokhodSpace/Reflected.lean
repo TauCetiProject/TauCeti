@@ -27,8 +27,9 @@ process without negative jumps:
   `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path. At a finite
   passage time the path is at most `-a` (`TauCeti.Cadlag.apply_firstPassageBelow_le`). It is
   equal to `-a` there if it starts at least at `-a` and has no negative jump at that time
-  (`TauCeti.Cadlag.apply_firstPassageBelow`). The passage time is nondecreasing and
-  right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
+  (`TauCeti.Cadlag.apply_firstPassageBelow`), and it is then at least `-a` up to and including
+  that time (`TauCeti.Cadlag.le_apply_of_le_firstPassageBelow`). The passage time is nondecreasing
+  and right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
   `TauCeti.Cadlag.isRightContinuous_firstPassageBelow`).
 * `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
@@ -44,7 +45,10 @@ process without negative jumps:
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
   (`TauCeti.Cadlag.reflected_firstPassageBelow`), and is Borel measurable in the path
-  (`TauCeti.Cadlag.measurable_reflected`). For the negated path it is the drawdown
+  (`TauCeti.Cadlag.measurable_reflected`). After a zero of the reflected path, this path and
+  the decrease of the running infimum are those of the restarted path
+  (`TauCeti.Cadlag.reflected_add_of_reflected_eq_zero`,
+  `TauCeti.Cadlag.runningInf_add_of_reflected_eq_zero`). For the negated path it is the drawdown
   `t ↦ x.runningSup t - x t` of `x` (`TauCeti.Cadlag.reflected_negPath_apply`).
 
 The order characterizations `TauCeti.Cadlag.le_firstPassageBelow_iff`,
@@ -59,7 +63,7 @@ infimum and the reflected path are adapted (`MeasureTheory.Adapted.cadlag_runnin
 `MeasureTheory.Adapted.cadlag_reflected`).
 
 The first-passage time below a level is a stopping time for the right-continuous hull
-`ℱ.rightCont` of every filtration `ℱ` to which the coordinate process is adapted
+`ℱ.rightCont` of every filtration `ℱ` to which the random path is adapted
 (`MeasureTheory.Adapted.isStoppingTime_firstPassageBelow`). It need not be one for `ℱ` itself.
 If moreover every increment `x t - x s`, `s ≤ t`, is independent of `ℱ s`, the hull inherits these
 properties of `ℱ`, so results on processes with increments independent of the past apply to the
@@ -212,6 +216,21 @@ theorem firstPassageBelow_eq_zero_of_apply_zero_lt (h : x 0 < -a) : firstPassage
   rw [firstPassageBelow_def]
   exact firstPassage_eq_zero_of_lt_apply_zero (by rwa [negPath_apply, lt_neg])
 
+/-- The path `t ↦ -c * t`, for `c > 0`, first passes below `-a` at time `max (a / c) 0`.
+In particular, it passes immediately when `a ≤ 0`. -/
+theorem firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul {c : ℝ} (hc : 0 < c)
+    (hx : ∀ t, x t = -c * t) : firstPassageBelow a x = ENNReal.ofReal (a / c) := by
+  by_cases ha : 0 ≤ a
+  · let t : ℝ≥0 := ⟨a / c, div_nonneg ha hc.le⟩
+    have ht : (t : ℝ) = a / c := rfl
+    have hiff (s : ℝ≥0) : x s < -a ↔ t < s := by
+      rw [hx s, ← NNReal.coe_lt_coe, ht, div_lt_iff₀ hc]
+      constructor <;> intro h <;> linarith
+    rw [firstPassageBelow_eq_coe_of_forall_apply_lt_iff hiff]
+    exact (ENNReal.ofReal_coe_nnreal (p := t)).symm
+  · rw [ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (le_of_not_ge ha) hc.le)]
+    exact firstPassageBelow_eq_zero_of_apply_zero_lt (by simp [hx, lt_of_not_ge ha])
+
 /-- At a finite first-passage time below `-a` the path is at most `-a`, by right continuity. It
 need not be strictly below `-a` there: `t ↦ -t` passes below `-1` at time `1`, where it equals
 `-1`. -/
@@ -229,6 +248,18 @@ theorem apply_firstPassageBelow
   rw [firstPassageBelow_def] at hx h ⊢
   simpa only [negPath_apply, neg_eq_iff_eq_neg] using
     apply_firstPassage (x := negPath x) (by simpa using hx) (by simpa using neg_le.1 h0) h
+
+/-- Up to and including its first-passage time below `-a`, a path that starts at least at `-a` stays
+at least `-a`, at each time where it has no negative jump. The jump condition is needed only at the
+passage time itself: before it, see `TauCeti.Cadlag.le_apply_of_lt_firstPassageBelow`. -/
+theorem le_apply_of_le_firstPassageBelow (hx : leftLim x t ≤ x t) (h0 : -a ≤ x 0)
+    (h : (t : ℝ≥0∞) ≤ firstPassageBelow a x) : -a ≤ x t := by
+  rcases h.lt_or_eq with hlt | heq
+  · exact le_apply_of_lt_firstPassageBelow hlt
+  · have hpass := apply_firstPassageBelow (a := a) (x := x)
+      (by rw [← heq]; simpa using hx) h0 (by rw [← heq]; exact ENNReal.coe_ne_top)
+    rw [← heq] at hpass
+    simpa using hpass.ge
 
 /-- The first-passage time below `-a` is nondecreasing in `a`. -/
 theorem monotone_firstPassageBelow (x : Cadlag ℝ) : Monotone fun a ↦ firstPassageBelow a x := by
@@ -411,6 +442,32 @@ equals its running infimum. -/
     reflected x (firstPassageBelow a x).toNNReal = 0 := by
   rw [reflected_apply, runningInf_firstPassageBelow, sub_self]
 
+/-- The first-passage time below `-a` is the infimum of the times at which minus the running infimum
+exceeds `a`: the function `a ↦ firstPassageBelow a x` is the right-continuous inverse of
+`-runningInf x`. -/
+theorem firstPassageBelow_eq_iInf_runningInf (a : ℝ) (x : Cadlag ℝ) :
+    firstPassageBelow a x = ⨅ (t : ℝ≥0) (_ : a < -runningInf x t), (t : ℝ≥0∞) := by
+  rw [← firstPassageBelow_runningInf, firstPassageBelow_eq_iInf]
+  simp only [lt_neg]
+
+/-- After a time `τ` at which the path equals its running infimum, the running infimum decreases as
+that of the restarted path. -/
+theorem runningInf_add_of_reflected_eq_zero {x : Cadlag ℝ} {τ : ℝ≥0} (h : reflected x τ = 0)
+    (t : ℝ≥0) : runningInf x (τ + t) = runningInf x τ + runningInf (restart τ x) t := by
+  have h0 : runningInf (restart τ x) t ≤ 0 := by
+    simpa using (restart τ x).runningInf_le (zero_le (a := t))
+  have heq : x τ = runningInf x τ := by simpa only [reflected_apply, sub_eq_zero] using h
+  rw [runningInf_add, heq]
+  exact min_eq_right (add_le_of_nonpos_right h0)
+
+/-- After a time `τ` at which the path equals its running infimum, the reflected path is that of the
+restarted path. -/
+theorem reflected_add_of_reflected_eq_zero {x : Cadlag ℝ} {τ : ℝ≥0} (h : reflected x τ = 0)
+    (t : ℝ≥0) : reflected x (τ + t) = reflected (restart τ x) t := by
+  have heq : x τ = runningInf x τ := by simpa only [reflected_apply, sub_eq_zero] using h
+  rw [reflected_apply, reflected_apply, runningInf_add_of_reflected_eq_zero h, restart_apply, heq]
+  ring
+
 end RunningInf
 
 section Measurability
@@ -469,17 +526,18 @@ end Adapted
 
 section StoppingTime
 
-/-- The first-passage time below `-a` is a stopping time for the right-continuous hull
-`ℱ.rightCont` of every filtration `ℱ` to which the coordinate process is adapted. It need not be a
-stopping time for `ℱ` itself: `t ↦ -t` and `t ↦ -min t 1` agree on `[0, 1]`, but their
+/-- The first-passage time of a random càdlàg path `Y` below `-a` is a stopping time for the
+right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is adapted, for instance
+when `Y` is the identity of the Skorokhod space, that is, for the coordinate process. It need not be
+a stopping time for `ℱ` itself: `t ↦ -t` and `t ↦ -min t 1` agree on `[0, 1]`, but their
 first-passage times below `-1` are `1` and `∞`. -/
-theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassageBelow
-    {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
-    (hℱ : Adapted ℱ fun t (x : Cadlag ℝ) ↦ x t) (a : ℝ) :
-    IsStoppingTime ℱ.rightCont (firstPassageBelow a) := by
-  simp_rw [funext (firstPassageBelow_eq_hittingAfter a)]
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassageBelow {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
+    (hY : Adapted ℱ fun t ω ↦ Y ω t) (a : ℝ) :
+    IsStoppingTime ℱ.rightCont fun ω ↦ firstPassageBelow a (Y ω) := by
+  simp_rw [firstPassageBelow_eq_hittingAfter]
   exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
-    (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t) le_rfl) (fun x ↦ x.isCadlag.isRightContinuous)
+    (fun t ↦ (hY t).mono (ℱ.le_rightCont t) le_rfl) (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
     isOpen_Iio 0
 
 /-- **First passage below a level and the right-continuous hull.** Let the coordinate process be
