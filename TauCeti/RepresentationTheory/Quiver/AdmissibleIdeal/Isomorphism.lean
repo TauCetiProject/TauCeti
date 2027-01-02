@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
-import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Basic
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex
 import TauCeti.RingTheory.Idempotents.Conjugate
@@ -21,7 +20,7 @@ import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 Let `I` and `I'` be admissible ideals of the path algebras `kQ` and `k'R` over fields. A ring
 isomorphism `kQ ⧸ I ≃ k'R ⧸ I'` need not send vertex idempotents to vertex idempotents, but it
 does so after composition with an inner automorphism
-(`TauCeti.IsAdmissibleIdeal.exists_equiv_ringEquiv_vertexIdempotent`). Indeed the Krull–Schmidt
+(`TauCeti.IsAdmissibleIdeal.exists_equiv_units_mul_vertexIdempotent_mul`). Indeed the Krull–Schmidt
 theorem matches the two decompositions of the regular module into vertex projectives, and
 complete families of orthogonal idempotents with isomorphic left ideals are conjugate.
 
@@ -95,12 +94,12 @@ theorem nonempty_hom_iff_of_ringEquiv (hI : IsAdmissibleIdeal I) (hI' : IsAdmiss
   simp only [← hψ, ← map_mul, ψ.apply_mem_jacobson_pow_iff, ψ.apply_mem_jacobson_iff]
 
 /-- **Isomorphic bound quiver algebras have matching vertices.** Given a ring isomorphism between
-two bound quiver algebras, some bijection of the vertices is realized by a ring isomorphism that
-sends each vertex idempotent to the vertex idempotent of the corresponding vertex. -/
-theorem exists_equiv_ringEquiv_vertexIdempotent (hI : IsAdmissibleIdeal I)
+two bound quiver algebras, conjugating the images by a single unit matches the vertex
+idempotents along a bijection of the vertices. -/
+theorem exists_equiv_units_mul_vertexIdempotent_mul (hI : IsAdmissibleIdeal I)
     (hI' : IsAdmissibleIdeal I') (φ : (pathAlgebra k Q ⧸ I) ≃+* (pathAlgebra k' R ⧸ I')) :
-    ∃ (σ : Q ≃ R) (ψ : (pathAlgebra k Q ⧸ I) ≃+* (pathAlgebra k' R ⧸ I')),
-      ∀ i, ψ (Ideal.Quotient.mk I (vertexIdempotent k i)) =
+    ∃ (σ : Q ≃ R) (u : (pathAlgebra k' R ⧸ I')ˣ),
+      ∀ i, ↑u⁻¹ * φ (Ideal.Quotient.mk I (vertexIdempotent k i)) * u =
         Ideal.Quotient.mk I' (vertexIdempotent k' (σ i)) := by
   classical
   let := Fintype.ofFinite Q
@@ -128,9 +127,7 @@ theorem exists_equiv_ringEquiv_vertexIdempotent (hI : IsAdmissibleIdeal I)
     hf.isInternal_span_singleton.submodule_iSup_eq_top hind
   obtain ⟨u, hu⟩ := ((CompleteOrthogonalIdempotents.equiv τ).mpr hf)
     |>.exists_units_mul_mul_eq_of_linearEquiv he' fun j ↦ (hτ j).some.symm
-  refine ⟨τ.symm, φ.trans (MulSemiringAction.toRingEquiv _ _ (ConjAct.toConjAct u⁻¹)), fun i ↦ ?_⟩
-  have := hu (τ.symm i)
-  simp only [Function.comp_apply, Equiv.apply_symm_apply] at this
-  simpa [ConjAct.units_smul_def] using this
+  refine ⟨τ.symm, u, fun i ↦ ?_⟩
+  simpa using hu (τ.symm i)
 
 end TauCeti.IsAdmissibleIdeal

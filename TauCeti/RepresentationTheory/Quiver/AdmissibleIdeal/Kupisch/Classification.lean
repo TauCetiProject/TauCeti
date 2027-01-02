@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Kupisch.Basic
+import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Isomorphism
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Presentation
@@ -136,7 +137,11 @@ theorem exists_equiv_of_ringEquiv {I' : Ideal (pathAlgebra k' R)} [I'.IsTwoSided
     (φ : (pathAlgebra k Q ⧸ I) ≃+* (pathAlgebra k' R ⧸ I')) :
     ∃ σ : Q ≃ R, (∀ i j, Nonempty (i ⟶ j) ↔ Nonempty (σ i ⟶ σ j)) ∧
       ∀ i, I'.kupischSeries (σ i) = I.kupischSeries i := by
-  obtain ⟨σ, ψ, hψ⟩ := hI.exists_equiv_ringEquiv_vertexIdempotent hI' φ
+  obtain ⟨σ, u, hu⟩ := hI.exists_equiv_units_mul_vertexIdempotent_mul hI' φ
+  let ψ := φ.trans (MulSemiringAction.toRingEquiv _ _ (ConjAct.toConjAct u⁻¹))
+  have hψ (i : Q) : ψ (Ideal.Quotient.mk I (vertexIdempotent k i)) =
+      Ideal.Quotient.mk I' (vertexIdempotent k' (σ i)) := by
+    simpa [ψ, ConjAct.units_smul_def] using hu i
   exact ⟨σ, hI.nonempty_hom_iff_of_ringEquiv hI' ψ hψ,
     fun i ↦ (Ideal.kupischSeries_eq_of_ringEquiv ψ (hψ i)).symm⟩
 
