@@ -36,6 +36,9 @@ The trace-class family is the `p = 1` member of the Schatten scale.
   summability of the approximation numbers.
 * `ContinuousLinearMap.comp_comp_mem_traceClass`: `V T W` is trace class for `T` trace class and
   `V`, `W` bounded, between Hilbert spaces in any universes.
+* `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_traceClass_of_rank_le` and
+  `TauCeti.OperatorIdealFamily.isCompactOperator_of_mem_finiteSubmodule_traceClass`: finite-rank
+  operators are trace class, and trace-class operators are compact.
 * `TauCeti.OperatorIdealFamily.traceClass_isComplete`: its normed carriers are complete.
 * `TauCeti.OperatorIdealFamily.schatten_one`: the Schatten family at `p = 1` is the trace-class
   family.
@@ -102,6 +105,18 @@ theorem _root_.ContinuousLinearMap.comp_comp_mem_traceClass {E' F' : Type*}
     V ∘L T ∘L W ∈ ((traceClass 𝕜).operatorGauge E' F').finiteSubmodule := by
   rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top] at hT ⊢
   exact ne_top_of_le_ne_top (by finiteness) (V.nuclearENorm_comp_comp_le T W)
+
+/-- Finite-rank operators are trace class. -/
+theorem mem_finiteSubmodule_traceClass_of_rank_le {T : E →L[𝕜] F} {n : ℕ} (hT : T.rank ≤ n) :
+    T ∈ ((traceClass.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule :=
+  (mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top T).2 (T.nuclearENorm_ne_top_of_rank_le hT)
+
+/-- Trace-class operators are compact. -/
+theorem isCompactOperator_of_mem_finiteSubmodule_traceClass {T : E →L[𝕜] F}
+    (hT : T ∈ ((traceClass.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule) :
+    IsCompactOperator T :=
+  ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top <|
+    (mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top T).1 hT
 
 /-- The trace-class operator-ideal family has complete normed carriers. -/
 instance traceClass_isComplete : (traceClass.{u, v, w} 𝕜).IsComplete :=

@@ -396,6 +396,13 @@ end IsTrace
 variable [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   {F : Type*} [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
 
+omit [PartialOrder B] [StarOrderedRing B] [PartialOrder A] [StarOrderedRing A] in
+/-- An element is square-integrable for the pullback `τ ∘ φ` along a star homomorphism `φ` if and
+only if its image under `φ` is square-integrable for `τ`. -/
+theorem mem_sqIntegrable_comp (φ : F) {x : A} :
+    x ∈ sqIntegrable (τ ∘ φ) ↔ φ x ∈ sqIntegrable τ := by
+  rw [mem_sqIntegrable, mem_sqIntegrable, Function.comp_apply, map_mul, map_star]
+
 /-- The pullback `τ ∘ φ` of a trace along a star homomorphism is a trace. -/
 protected theorem IsTrace.comp (hτ : IsTrace τ) (φ : F) : IsTrace (τ ∘ φ) where
   map_add_of_nonneg x y hx hy := by
