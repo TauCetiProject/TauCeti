@@ -14,33 +14,36 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
 
 import Mathlib.LinearAlgebra.DirectSum.Basis
 import Mathlib.LinearAlgebra.DirectSum.Finite
+import TauCeti.Algebra.MonoidAlgebra.TensorProduct.Induction
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.LinearMap.ScalarTower
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RepresentationTheory.RestrictScalars
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The Young-symmetrizer decomposition of a representation of the symmetric group
 
-Let `k` be a field of characteristic zero and `M` a representation of the symmetric group `S_d`
-over `k`, of any dimension. For each partition `μ` of `d`, let `c_μ ∈ k[S_d]` be the Young
+Let `k` be a commutative `ℚ`-algebra and `M` a representation of the symmetric group `S_d`
+on any `k`-module. For each partition `μ` of `d`, let `c_μ ∈ k[S_d]` be the Young
 symmetrizer of the row-superstandard tableau of `μ` (`Nat.Partition.youngSymmetrizer`). This file
 proves that `M` decomposes along these elements as
 
 `⨁_μ k[S_d] c_μ ⊗ c_μ M ≅ M`,   `a ⊗ w ↦ a · w`,
 
 an isomorphism of representations of `S_d` acting on the left factors
-(`Representation.youngSymmetrizerEquiv`). The left factor `k[S_d] c_μ` is the Specht module of `μ`
-in its ideal presentation, of dimension `f^μ = dim S^μ`
-(`Nat.Partition.finrank_span_youngSymmetrizer`), and the right factor `c_μ M` is its multiplicity
-space: the intertwining maps `k[S_d] c_μ → M` are identified with `c_μ M` by evaluation at `c_μ`
-(`Representation.spanSingletonHomEquivRange`). Applied to the tensor power `(kⁿ)^{⊗d}`, where
+(`Representation.youngSymmetrizerEquiv`). Over a field, the left ideal `k[S_d] c_μ` has dimension
+`f^μ = dim S^μ` (`Nat.Partition.finrank_span_youngSymmetrizer`). Over any `k` as above, the
+right factor `c_μ M` is the multiplicity space: the intertwining maps `k[S_d] c_μ → M` are
+identified with `c_μ M` by evaluation at `c_μ` (`Representation.spanSingletonHomEquivRange`).
+Applied to the tensor power `(kⁿ)^{⊗d}`, where
 `c_μ (kⁿ)^{⊗d}` is the Weyl module of `μ`, this is the Schur-Weyl decomposition of
 `TauCeti/RepresentationTheory/ClassicalGroups/WeylModule/Decomposition.lean`.
 
 ## The argument
 
-Nothing beyond the existing character theory of `S_d` is used; in particular the decomposition
-does not go through a classification of the simple `k[S_d]`-modules, and `k` need not be a
-splitting field.
+We first prove bijectivity over `ℚ` using character theory, then restrict scalars on `M`.
+No freeness or finiteness assumption on `M` is needed.
 
 * **The dimension count for finite-dimensional `M`.** The relation `c_μ² = (d! / f^μ) c_μ` makes
   `c_μ` a scaled projection onto `c_μ M`, so `(d! / f^μ) dim (c_μ M) = tr (c_μ | M)`. Pairing
@@ -50,16 +53,23 @@ splitting field.
   the degrees and using column orthogonality `∑_μ f^μ χ^μ(σ) = d! [σ = 1]` gives
   `dim M = ∑_μ f^μ dim (c_μ M)`
   (`Representation.finrank_eq_sum_finrank_spechtModule_mul_finrank_range`).
-* **The regular representation.** Write `D(M)` for the source of evaluation and `A = k[S_d]`.
+* **The regular representation.** Write `D(M)` for the source of evaluation and `A = ℚ[S_d]`.
   The image `N` of `D(A) → A` is `S_d`-stable and contains every `c_μ A`, because
   `c_μ b = c_μ · ((f^μ / d!) c_μ b)`. Thus every `c_μ` kills `A / N`, so `dim (A / N) = 0`.
   Since `dim D(A) = dim A`, evaluation on `A` is bijective.
-* **An inverse for arbitrary `M`.** Let `z ∈ D(A)` be the preimage of `1`. For `m ∈ M`, the map
+* **An inverse over `ℚ`.** Let `z ∈ D(A)` be the preimage of `1`. For `m ∈ M`, the map
   `E_m : D(A) → D(M)` sending `a ⊗ b` to `a ⊗ b m` takes `z` to a preimage of `m`. Conversely,
   for `a ∈ A c_μ`, both `E_{a c_μ} z` and `a ⊗ c_μ` evaluate to `a c_μ` in `A`, so they agree.
   Thus `E_{a c_μ m} z = E_m (E_{a c_μ} z) = a ⊗ c_μ m`, which proves the other inverse law.
+* **Passing to `k`.** On the same `M` viewed over `ℚ`, each `c_μ` has the same action. Extending
+  coefficients in the left ideals gives a `ℚ`-linear map `D_ℚ(M) → D_k(M)` commuting with
+  evaluation. It is onto: expand the left factor in translates `g c_μ` and move each coefficient
+  to the right tensor factor. Its composite with evaluation over `k` is bijective, so evaluation
+  over `k` is bijective too.
 
 ## Representations with a Specht character
+
+Here `k` is a field of characteristic zero.
 
 If the character of `M` agrees with `χ^μ` at `1`, then `M` has dimension `f^μ`: the value
 `χ^μ(1) = f^μ` is nonzero in characteristic zero, whereas the trace vanishes in infinite
@@ -123,10 +133,9 @@ namespace Representation
 
 open TauCeti
 
-variable {k : Type*} [Field k] [CharZero k] {d : ℕ} {M : Type*}
-
 section Dimension
 
+variable {k : Type*} [Field k] [CharZero k] {d : ℕ} {M : Type*}
 variable [AddCommGroup M] [Module k M] (ρ : Representation k (Equiv.Perm (Fin d)) M)
 
 /-- **The dimension of the image of a Young symmetrizer.** For a partition `μ` of `d` and a
@@ -185,6 +194,7 @@ end Dimension
 
 section Evaluation
 
+variable {k : Type*} [CommSemiring k] [Algebra ℚ k] {d : ℕ} {M : Type*}
 variable [AddCommMonoid M] [Module k M] (ρ : Representation k (Equiv.Perm (Fin d)) M)
 
 /-- **The Young-symmetrizer evaluation map** `⨁_μ k[S_d] c_μ ⊗ c_μ M → M`, sending `a ⊗ w` in the
@@ -212,14 +222,12 @@ theorem youngSymmetrizerEval_lof_tmul (μ : d.Partition)
 private theorem asAlgebraHom_youngSymmetrizer_mem_range_youngSymmetrizerEval (μ : d.Partition)
     (m : M) :
     ρ.asAlgebraHom (μ.youngSymmetrizer k) m ∈ LinearMap.range ρ.youngSymmetrizerEval := by
-  have hκ := (μ.isUnit_algebraMap_factorial_div_finrank_spechtModule k).ne_zero
-  set κ := algebraMap ℚ k ((d.factorial : ℚ) / finrank ℚ (spechtModule (R := ℚ) μ))
-  set c := ρ.asAlgebraHom (μ.youngSymmetrizer k)
+  refine (Submodule.smul_mem_iff_of_isUnit _
+    (μ.isUnit_algebraMap_factorial_div_finrank_spechtModule k)).mp ?_
   refine ⟨DirectSum.lof k d.Partition _ μ
-    (spanSingletonGenerator (μ.youngSymmetrizer k) ⊗ₜ ⟨κ⁻¹ • c m, κ⁻¹ • m, map_smul c _ _⟩), ?_⟩
-  rw [youngSymmetrizerEval_lof_tmul, coe_spanSingletonGenerator, map_smul, ← mul_apply_eq_comp,
-    ← map_mul, μ.youngSymmetrizer_mul_self k, map_smul, LinearMap.smul_apply, smul_smul,
-    inv_mul_cancel₀ hκ, one_smul]
+    (spanSingletonGenerator (μ.youngSymmetrizer k) ⊗ₜ ⟨_, LinearMap.mem_range_self _ m⟩), ?_⟩
+  rw [youngSymmetrizerEval_lof_tmul, coe_spanSingletonGenerator, ← mul_apply_eq_comp,
+    ← map_mul, μ.youngSymmetrizer_mul_self k, map_smul, LinearMap.smul_apply]
 
 /-- **The evaluation map is `S_d`-equivariant**, for the action of `S_d` on the left factors
 `k[S_d] c_μ` by left multiplication. -/
@@ -232,18 +240,18 @@ theorem youngSymmetrizerEval_comp (σ : Equiv.Perm (Fin d)) :
   refine DirectSum.linearMap_ext k fun μ => TensorProduct.ext' fun a w => ?_
   simp [TauCeti.Representation.ofModule'_apply, smul_eq_mul, map_mul]
 
-/-- Evaluation on the regular representation is bijective by the finite dimension count. -/
+/-- Evaluation on the rational regular representation is bijective by the dimension count. -/
 private theorem youngSymmetrizerEval_leftRegular_bijective :
-    Function.Bijective (leftRegular k (Equiv.Perm (Fin d))).youngSymmetrizerEval := by
-  let σ := leftRegular k (Equiv.Perm (Fin d))
+    Function.Bijective (leftRegular ℚ (Equiv.Perm (Fin d))).youngSymmetrizerEval := by
+  let σ := leftRegular ℚ (Equiv.Perm (Fin d))
   set N := LinearMap.range σ.youngSymmetrizerEval
   have hN : ∀ g, N ≤ N.comap (σ g) := fun g =>
     LinearMap.range_le_comap_range_of_comp_eq (σ.youngSymmetrizerEval_comp g).symm
   -- every Young symmetrizer kills the quotient by the image, which therefore has dimension zero
-  have hzero : finrank k (MonoidAlgebra k (Equiv.Perm (Fin d)) ⧸ N) = 0 := by
+  have hzero : finrank ℚ (MonoidAlgebra ℚ (Equiv.Perm (Fin d)) ⧸ N) = 0 := by
     rw [(σ.quotient N hN).finrank_eq_sum_finrank_spechtModule_mul_finrank_range]
     refine Finset.sum_eq_zero fun μ _ => ?_
-    suffices h : (σ.quotient N hN).asAlgebraHom (μ.youngSymmetrizer k) = 0 by
+    suffices h : (σ.quotient N hN).asAlgebraHom (μ.youngSymmetrizer ℚ) = 0 by
       rw [h, LinearMap.range_zero, finrank_bot, mul_zero]
     refine LinearMap.ext fun q => ?_
     obtain ⟨m, rfl⟩ := N.mkQ_surjective q
@@ -333,24 +341,25 @@ private theorem youngSymmetrizerEval_transfer (z) (m : M) :
   refine DirectSum.linearMap_ext k fun μ => TensorProduct.ext' fun a b => ?_
   simp [youngSymmetrizerTransfer_lof_tmul, coe_youngSymmetrizerRangeAction, leftRegular]
 
-/-- **The Young-symmetrizer evaluation map is bijective**: every representation `M` of `S_d`,
-of any dimension, is `⨁_μ k[S_d] c_μ ⊗ c_μ M`. -/
-theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerEval := by
-  let σ := leftRegular k (Equiv.Perm (Fin d))
+/-- Transfer the regular inverse to any rational representation, even in infinite dimension. -/
+private theorem youngSymmetrizerEval_rat_bijective {V : Type*} [AddCommMonoid V] [Module ℚ V]
+    (ρ : Representation ℚ (Equiv.Perm (Fin d)) V) :
+    Function.Bijective ρ.youngSymmetrizerEval := by
+  let σ := leftRegular ℚ (Equiv.Perm (Fin d))
   have hσ : Function.Bijective σ.youngSymmetrizerEval := youngSymmetrizerEval_leftRegular_bijective
   obtain ⟨z, hz⟩ := hσ.2 1
   -- Transfer the preimage of `1` to obtain a two-sided inverse.
   refine ⟨?_, fun m => ⟨ρ.youngSymmetrizerTransfer z m, ?_⟩⟩
   · suffices h : ρ.youngSymmetrizerTransfer z ∘ₗ ρ.youngSymmetrizerEval = LinearMap.id from
       Function.LeftInverse.injective (g := ρ.youngSymmetrizerTransfer z) (LinearMap.congr_fun h)
-    refine DirectSum.linearMap_ext k fun μ => TensorProduct.ext' fun a w => ?_
+    refine DirectSum.linearMap_ext ℚ fun μ => TensorProduct.ext' fun a w => ?_
     obtain ⟨_, m, rfl⟩ := w
-    let c : LinearMap.range (σ.asAlgebraHom (μ.youngSymmetrizer k)) :=
-      ⟨μ.youngSymmetrizer k, 1, by simp [σ, leftRegular]⟩
+    let c : LinearMap.range (σ.asAlgebraHom (μ.youngSymmetrizer ℚ)) :=
+      ⟨μ.youngSymmetrizer ℚ, 1, by simp [σ, leftRegular]⟩
     -- In the regular representation, the preimage of `a c_μ` is `a ⊗ c_μ`.
     have hac : σ.youngSymmetrizerTransfer z
-        ((a : MonoidAlgebra k (Equiv.Perm (Fin d))) * μ.youngSymmetrizer k) =
-        DirectSum.lof k d.Partition _ μ (a ⊗ₜ c) := by
+        ((a : MonoidAlgebra ℚ (Equiv.Perm (Fin d))) * μ.youngSymmetrizer ℚ) =
+        DirectSum.lof ℚ d.Partition _ μ (a ⊗ₜ c) := by
       apply hσ.1
       rw [youngSymmetrizerEval_transfer, hz, map_one, one_apply_eq_self,
         youngSymmetrizerEval_lof_tmul]
@@ -361,6 +370,58 @@ theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerE
     congr 2
     exact Subtype.ext (by simp [coe_youngSymmetrizerRangeAction, c])
   · rw [youngSymmetrizerEval_transfer, hz, map_one, one_apply_eq_self]
+
+open scoped MonoidAlgebra in
+/-- **The Young-symmetrizer evaluation map is bijective**: every representation `M` of `S_d`
+over a commutative `ℚ`-algebra `k` is `⨁_μ k[S_d] c_μ ⊗[k] c_μ M`. -/
+theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerEval := by
+  let : Module ℚ M := Module.compHom M (algebraMap ℚ k)
+  have : IsScalarTower ℚ k M := IsScalarTower.of_compHom ℚ k M
+  let φ := MonoidAlgebra.mapAlgHom (Equiv.Perm (Fin d)) (Algebra.ofId ℚ k)
+  have hc (μ : d.Partition) : φ (μ.youngSymmetrizer ℚ) = μ.youngSymmetrizer k := by
+    ext g
+    simp [φ, Nat.Partition.youngSymmetrizer_def]
+  -- Extend the left ideal's coefficients and identify the two images inside the same `M`.
+  let i (μ : d.Partition) := φ.toLinearMap.restrictOfTower
+    (N := Ideal.span {μ.youngSymmetrizer ℚ}) (N' := Ideal.span {μ.youngSymmetrizer k})
+    fun _ ha => by
+      rw [← hc]
+      exact Ideal.mem_comap.mp (Ideal.span_singleton_le_comap_span_singleton φ _ ha)
+  have hi (μ : d.Partition) (a) : (i μ a : k[Equiv.Perm (Fin d)]) = φ a := by simp [i]
+  have hr (μ : d.Partition) : LinearMap.range ((ρ.restrictScalars ℚ).asAlgebraHom
+      (μ.youngSymmetrizer ℚ)) =
+      (LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k))).restrictScalars ℚ := by
+    rw [← hc, asAlgebraHom_restrictScalars, LinearMap.range_restrictScalars]
+  let e (μ : d.Partition) : LinearMap.range ((ρ.restrictScalars ℚ).asAlgebraHom
+      (μ.youngSymmetrizer ℚ)) ≃ₗ[ℚ] LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k)) :=
+    LinearEquiv.ofEq _ _ (hr μ)
+  have he (μ : d.Partition) (w) : (e μ w : M) = w := LinearEquiv.coe_ofEq_apply (hr μ) w
+  let f (μ : d.Partition) := TensorProduct.mapOfCompatibleSMul k ℚ ℚ _ _ ∘ₗ
+    TensorProduct.map (i μ) (e μ).toLinearMap
+  have hf (μ : d.Partition) (a) (w) : f μ (a ⊗ₜ w) = i μ a ⊗ₜ[k] e μ w := by simp [f]
+  have hsurj : Function.Surjective (DirectSum.lmap f) := by
+    refine (DirectSum.lmap_surjective _).mpr fun μ => LinearMap.range_eq_top.mp ?_
+    refine Submodule.eq_top_iff'.mpr fun t => ?_
+    induction t using MonoidAlgebra.span_singleton_tmul_induction (μ.youngSymmetrizer k) with
+    | add _ _ hx hy => exact add_mem hx hy
+    | tmul g w =>
+      obtain ⟨w, rfl⟩ := (e μ).surjective w
+      refine ⟨(MonoidAlgebra.of ℚ _ g • spanSingletonGenerator (μ.youngSymmetrizer ℚ)) ⊗ₜ w, ?_⟩
+      rw [hf]
+      congr 1
+      apply Subtype.ext
+      simp only [hi, Submodule.coe_smul, smul_eq_mul, coe_spanSingletonGenerator, map_mul, hc]
+      simp [φ, MonoidAlgebra.of_apply]
+  have hcomp : ρ.youngSymmetrizerEval.restrictScalars ℚ ∘ₗ DirectSum.lmap f =
+      (ρ.restrictScalars ℚ).youngSymmetrizerEval := by
+    refine DirectSum.linearMap_ext ℚ fun μ => TensorProduct.ext' fun a w => ?_
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, DirectSum.lmap_lof, hf]
+    rw [DirectSum.lof_eq_of ℚ, ← DirectSum.lof_eq_of k, youngSymmetrizerEval_lof_tmul,
+      youngSymmetrizerEval_lof_tmul, hi, he]
+    exact (LinearMap.congr_fun (ρ.asAlgebraHom_restrictScalars (R := ℚ) a) w).symm
+  have hb := (ρ.restrictScalars ℚ).youngSymmetrizerEval_rat_bijective
+  rw [← hcomp, LinearMap.coe_comp, LinearMap.coe_restrictScalars] at hb
+  exact ⟨hb.1.of_comp_right hsurj, hb.2.of_comp⟩
 
 /-- **The images of the Young symmetrizers generate.** Every vector of a representation `M` of
 `S_d` is a sum of vectors `a · w` with `a ∈ k[S_d] c_μ` and `w ∈ c_μ M`. -/
@@ -388,6 +449,14 @@ theorem youngSymmetrizerEquiv_apply
         LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k))) :
     ρ.youngSymmetrizerEquiv x = ρ.youngSymmetrizerEval x :=
   (rfl)
+
+end Evaluation
+
+variable {k : Type*} [Field k] [CharZero k] {d : ℕ} {M : Type*}
+
+section Intertwiner
+
+variable [AddCommMonoid M] [Module k M] (ρ : Representation k (Equiv.Perm (Fin d)) M)
 
 /-- **The intertwining map `k[S_d] c_μ → M` attached to a nonzero vector of `c_μ M` is
 injective.** It sends `r c_μ` to `r w` (`Representation.spanSingletonHomEquivRange`). Since
@@ -417,7 +486,7 @@ theorem spanSingletonHomEquivRange_youngSymmetrizer_symm_apply_injective {μ : d
   by_contra hr
   exact tmul_ne_zero hr hw (DirectSum.of_injective μ (ρ.youngSymmetrizerEval_bijective.1 heval))
 
-end Evaluation
+end Intertwiner
 
 /-! ### Representations with the character of a Specht module -/
 

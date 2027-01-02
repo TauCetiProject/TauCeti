@@ -8,21 +8,54 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
 /-!
-# Induction on the tensor product of a graded module with a monoid algebra
+# Induction on tensor products with monoid algebras
 
-Let `M` be a graded module over a commutative semiring `R`, and `G` a type. The tensor product
-`M ⊗ R[G]` is spanned by the tensors `m ⊗ single g 1` with `m` homogeneous. This file states this as
-an induction principle.
+Over a commutative semiring `R`, a tensor with one factor in a monoid algebra can be expanded
+using the monoid elements, moving coefficients to the other factor. For a principal left ideal
+use the translates of its generator instead.
 
 ## Main results
 
+* `MonoidAlgebra.span_singleton_tmul_induction`: the tensors `g a ⊗ m` generate
+  `R[G] a ⊗[R] M` additively.
 * `AddMonoidAlgebra.tmul_single_induction`: a linear property of the elements of `M ⊗ R[G]` may be
   checked on `m ⊗ single g 1` with `m` homogeneous.
 -/
 
 public section
+
+namespace MonoidAlgebra
+
+open TensorProduct
+open TauCeti (spanSingletonGenerator exists_smul_spanSingletonGenerator)
+
+/-- A property of `R[G] a ⊗[R] M` closed under addition holds everywhere if it holds on
+`g a ⊗ m` for each `g : G` and `m : M`. No closure under `R`-scalars is required: the tensor
+relation moves each coefficient to `m`. -/
+@[elab_as_elim]
+theorem span_singleton_tmul_induction {R G M : Type*} [CommSemiring R] [Monoid G]
+    [AddCommMonoid M] [Module R M] (a : MonoidAlgebra R G)
+    {motive : (Ideal.span {a} : Ideal (MonoidAlgebra R G)) ⊗[R] M → Prop}
+    (tmul : ∀ (g : G) (m : M), motive ((of R G g • spanSingletonGenerator a) ⊗ₜ[R] m))
+    (add : ∀ x y, motive x → motive y → motive (x + y))
+    (t : (Ideal.span {a} : Ideal (MonoidAlgebra R G)) ⊗[R] M) : motive t := by
+  induction t using TensorProduct.inductionOn with
+  | add _ _ hx hy => exact add _ _ hx hy
+  | tmul b m =>
+    obtain ⟨x, rfl⟩ := exists_smul_spanSingletonGenerator b
+    induction x using MonoidAlgebra.induction_on generalizing m with
+    | of g => exact tmul g m
+    | add x y hx hy =>
+      rw [add_smul, TensorProduct.add_tmul]
+      exact add _ _ (hx m) (hy m)
+    | smul r x hx =>
+      rw [smul_assoc, TensorProduct.smul_tmul]
+      exact hx _
+
+end MonoidAlgebra
 
 namespace AddMonoidAlgebra
 
