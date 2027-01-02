@@ -51,10 +51,10 @@ theorem hcomp_apply_projIcc {p₀ q₀ : Path x y} {p₁ q₁ : Path y z} (F : p
       else G (s, projIcc 0 1 zero_le_one (2 * t - 1)) := by
   rw [hcomp_apply]
   split_ifs with h
-  · rw [projIcc_of_mem zero_le_one ((mul_pos_mem_iff zero_lt_two).2 ⟨t.property.1, h⟩)]
-    rfl
-  · rw [projIcc_of_mem zero_le_one (two_mul_sub_one_mem_iff.2 ⟨(not_le.1 h).le, t.property.2⟩)]
-    rfl
+  · rw [projIcc_of_mem zero_le_one ((mul_pos_mem_iff zero_lt_two).2 ⟨t.property.1, h⟩), eval_apply,
+      ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy]
+  · rw [projIcc_of_mem zero_le_one (two_mul_sub_one_mem_iff.2 ⟨(not_le.1 h).le, t.property.2⟩),
+      eval_apply, ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy]
 
 /-- One homotopy of paths followed by another, evaluated at the projections of the parameters
 `2 * s` and `2 * s - 1`. -/

@@ -69,30 +69,29 @@ theorem IsThinMap.ite_projIcc_snd (hF : IsThinMap (J.prod (𝓡∂ 1)) I F)
       else G (p.1, projIcc 0 1 zero_le_one (2 * p.2 - 1)) := by
   have hcoe : Continuous fun p : N × unitInterval ↦ (p.2 : ℝ) :=
     continuous_subtypeVal.comp continuous_snd
-  refine isThinMap_iff_forall_isThinMapAt.2 fun p ↦ ?_
-  rcases lt_trichotomy (p.2 : ℝ) (1 / 2) with hp | hp | hp
-  · have hlt := hcoe.continuousAt.eventually_lt_const hp
-    refine (hF.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t) (by fun_prop) (hlt.mono fun r hr ↦
-      ⟨by linarith [r.2.property.1], by linarith⟩)).congr_of_eventuallyEq ?_
-    filter_upwards [hlt] with r hr using ite_eq_left hr.le
-  · -- Near the junction both maps rest at their common value there.
+  -- Near the junction both maps rest at their common value there.
+  have hmid (p : N × unitInterval) (hp : (p.2 : ℝ) = 1 / 2) :
+      (∀ᶠ r in 𝓝 p, F (r.1, projIcc 0 1 zero_le_one (2 * r.2)) = F (r.1, 1)) ∧
+        ∀ᶠ r in 𝓝 p, G (r.1, projIcc 0 1 zero_le_one (2 * r.2 - 1)) = F (r.1, 1) := by
     obtain ⟨q, t⟩ := p
     obtain rfl : t = unitInterval.half := Subtype.ext (by simpa using hp)
     have hfst := (continuous_fst (X := N) (Y := unitInterval)).tendsto (q, unitInterval.half)
     have hsnd := (continuous_snd (X := N) (Y := unitInterval)).tendsto (q, unitInterval.half)
-    have h₁ := (hfst.prodMk_nhds
-      (unitInterval.tendsto_projIcc_two_mul_half.comp hsnd)).eventually (hF₁ q)
-    have h₀ := (hfst.prodMk_nhds
-      (unitInterval.tendsto_projIcc_two_mul_sub_one_half.comp hsnd)).eventually (hG₀ q)
-    refine ((hF.isThinMapAt _).comp_contMDiffAt (f := fun r : N × unitInterval ↦ (r.1, 1))
-      (contMDiffAt_fst.prodMk contMDiffAt_const)).congr_of_eventuallyEq ?_
-    filter_upwards [h₁, h₀] with r hr hr'
-    simp only [Function.comp_apply] at hr hr' ⊢
-    rw [hr, hr', ← hFG, ite_self]
-  · have hlt := hcoe.continuousAt.eventually_const_lt hp
-    refine (hG.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t - 1) (by fun_prop) (hlt.mono fun r hr ↦
-      ⟨by linarith, by linarith [r.2.property.2]⟩)).congr_of_eventuallyEq ?_
-    filter_upwards [hlt] with r hr using ite_eq_right hr.not_ge
+    exact ⟨(hfst.prodMk_nhds
+        (unitInterval.tendsto_projIcc_two_mul_half.comp hsnd)).eventually (hF₁ q),
+      ((hfst.prodMk_nhds (unitInterval.tendsto_projIcc_two_mul_sub_one_half.comp hsnd)).eventually
+        (hG₀ q)).mono fun r hr ↦ hr.trans (hFG r.1).symm⟩
+  refine IsThinMap.ite_le hcoe (fun p hp ↦ ?_) (fun p hp ↦ ?_)
+    fun p hp ↦ (hmid p hp).1.mp ((hmid p hp).2.mono fun _ hG hF ↦ hF.trans hG.symm)
+  · rcases hp.lt_or_eq with hp | hp
+    · exact hF.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t) (by fun_prop)
+        ((hcoe.continuousAt.eventually_lt_const hp).mono fun r hr ↦
+          ⟨by linarith [r.2.property.1], by linarith⟩)
+    · exact ((hF.isThinMapAt _).comp_contMDiffAt (f := fun r : N × unitInterval ↦ (r.1, 1))
+        (contMDiffAt_fst.prodMk contMDiffAt_const)).congr_of_eventuallyEq (hmid p hp).1
+  · exact hG.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t - 1) (by fun_prop)
+      ((hcoe.continuousAt.eventually_const_lt hp).mono fun r hr ↦
+        ⟨by linarith, by linarith [r.2.property.2]⟩)
 
 end Family
 

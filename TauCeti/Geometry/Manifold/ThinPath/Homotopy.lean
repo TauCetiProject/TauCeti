@@ -114,31 +114,47 @@ variable {p q r : Path x y} {p' q' : Path y z} {F : p.Homotopy q}
 
 /-- The reversed homotopy of a thin homotopy is thin. -/
 protected theorem symm (hF : IsThinHomotopy I F) : IsThinHomotopy I F.symm where
-  isThinMap := hF.isThinMap.comp_contMDiff
-    (f := fun s : unitInterval × unitInterval ↦ (unitInterval.symm s.1, s.2))
-    ((unitInterval.contMDiff_symm.comp contMDiff_fst).prodMk contMDiff_snd)
-  eventually_eq_source := hF.eventually_eq_source.mono fun _ h _ ↦ h _
-  eventually_eq_target := hF.eventually_eq_target.mono fun _ h _ ↦ h _
-  eventually_eq_left :=
-    (unitInterval.continuous_symm.tendsto' 0 1 unitInterval.symm_zero).eventually
-      hF.eventually_eq_right
-  eventually_eq_right :=
-    (unitInterval.continuous_symm.tendsto' 1 0 unitInterval.symm_one).eventually
-      hF.eventually_eq_left
+  isThinMap := by
+    rw [funext (Path.Homotopy.symm_apply F)]
+    exact hF.isThinMap.comp_contMDiff
+      (f := fun s : unitInterval × unitInterval ↦ (unitInterval.symm s.1, s.2))
+      ((unitInterval.contMDiff_symm.comp contMDiff_fst).prodMk contMDiff_snd)
+  eventually_eq_source := by
+    filter_upwards [hF.eventually_eq_source] with t h s
+    rw [Path.Homotopy.symm_apply, h]
+  eventually_eq_target := by
+    filter_upwards [hF.eventually_eq_target] with t h s
+    rw [Path.Homotopy.symm_apply, h]
+  eventually_eq_left := by
+    filter_upwards [(unitInterval.continuous_symm.tendsto' 0 1 unitInterval.symm_zero).eventually
+      hF.eventually_eq_right] with s h t
+    rw [Path.Homotopy.symm_apply, h]
+  eventually_eq_right := by
+    filter_upwards [(unitInterval.continuous_symm.tendsto' 1 0 unitInterval.symm_one).eventually
+      hF.eventually_eq_left] with s h t
+    rw [Path.Homotopy.symm_apply, h]
 
 /-- Reversing all paths of a thin homotopy gives a thin homotopy. -/
 protected theorem symm₂ (hF : IsThinHomotopy I F) : IsThinHomotopy I F.symm₂ where
-  isThinMap := hF.isThinMap.comp_contMDiff
-    (f := fun s : unitInterval × unitInterval ↦ (s.1, unitInterval.symm s.2))
-    (contMDiff_fst.prodMk (unitInterval.contMDiff_symm.comp contMDiff_snd))
-  eventually_eq_source :=
-    (unitInterval.continuous_symm.tendsto' 0 1 unitInterval.symm_zero).eventually
-      hF.eventually_eq_target
-  eventually_eq_target :=
-    (unitInterval.continuous_symm.tendsto' 1 0 unitInterval.symm_one).eventually
-      hF.eventually_eq_source
-  eventually_eq_left := hF.eventually_eq_left.mono fun _ h _ ↦ h _
-  eventually_eq_right := hF.eventually_eq_right.mono fun _ h _ ↦ h _
+  isThinMap := by
+    rw [funext (Path.Homotopy.symm₂_apply F)]
+    exact hF.isThinMap.comp_contMDiff
+      (f := fun s : unitInterval × unitInterval ↦ (s.1, unitInterval.symm s.2))
+      (contMDiff_fst.prodMk (unitInterval.contMDiff_symm.comp contMDiff_snd))
+  eventually_eq_source := by
+    filter_upwards [(unitInterval.continuous_symm.tendsto' 0 1 unitInterval.symm_zero).eventually
+      hF.eventually_eq_target] with t h s
+    rw [Path.Homotopy.symm₂_apply, h]
+  eventually_eq_target := by
+    filter_upwards [(unitInterval.continuous_symm.tendsto' 1 0 unitInterval.symm_one).eventually
+      hF.eventually_eq_source] with t h s
+    rw [Path.Homotopy.symm₂_apply, h]
+  eventually_eq_left := by
+    filter_upwards [hF.eventually_eq_left] with s h t
+    rw [Path.Homotopy.symm₂_apply, h, Path.symm_apply, Function.comp_apply]
+  eventually_eq_right := by
+    filter_upwards [hF.eventually_eq_right] with s h t
+    rw [Path.Homotopy.symm₂_apply, h, Path.symm_apply, Function.comp_apply]
 
 /-- Concatenating the paths of two thin homotopies gives a thin homotopy. -/
 protected theorem hcomp (hF : IsThinHomotopy I F) {G : p'.Homotopy q'} (hG : IsThinHomotopy I G) :

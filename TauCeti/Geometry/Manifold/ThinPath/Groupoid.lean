@@ -128,10 +128,16 @@ theorem homMk_trans (γ : SittingPath I x.as y.as) (η : SittingPath I y.as z.as
     (homMk (γ.trans η) : x ⟶ z) = homMk γ ≫ homMk η :=
   (rfl)
 
+/-- The groupoid structure is defined so that it inverts the arrow of a path by reversing the
+path. -/
+private theorem groupoidInv_homMk (γ : SittingPath I x.as y.as) :
+    Groupoid.inv (homMk γ : x ⟶ y) = homMk γ.symm :=
+  (rfl)
+
 /-- The reversal of a path represents the inverse arrow. -/
 @[simp, grind =]
-theorem homMk_symm (γ : SittingPath I x.as y.as) : (homMk γ.symm : y ⟶ x) = inv (homMk γ) :=
-  (show homMk γ.symm = Groupoid.inv (homMk γ) from rfl).trans (Groupoid.inv_eq_inv _)
+theorem homMk_symm (γ : SittingPath I x.as y.as) : (homMk γ.symm : y ⟶ x) = inv (homMk γ) := by
+  rw [← Groupoid.inv_eq_inv, groupoidInv_homMk]
 
 /-- Reparametrizing a path by a smooth map of the unit interval fixing `0` and `1` does not change
 the arrow it represents. The map need not be monotone, so pauses and backtracking along the path do
@@ -154,11 +160,12 @@ def toFundamentalGroupoid : ThinPathGroupoid I M ⥤ FundamentalGroupoid M where
     fun _ _ h ↦ Path.Homotopic.Quotient.eq.2 h.homotopic
   map_id x := by
     rw [← homMk_refl, homLift_homMk, SittingPath.refl_toPath]
-    rfl
+    exact (FundamentalGroupoid.id_eq_path_refl _).symm
   map_comp f g := by
     induction f using hom_induction with | homMk γ =>
     induction g using hom_induction with | homMk η =>
-    rw [← homMk_trans, homLift_homMk, homLift_homMk, homLift_homMk, SittingPath.trans_toPath]
+    rw [← homMk_trans, homLift_homMk, homLift_homMk, homLift_homMk, SittingPath.trans_toPath,
+      FundamentalGroupoid.comp_eq]
     exact Path.Homotopic.Quotient.mk_trans γ.toPath η.toPath
 
 @[simp]

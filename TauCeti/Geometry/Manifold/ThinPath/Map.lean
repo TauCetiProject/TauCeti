@@ -18,8 +18,8 @@ not change.
 Every smooth map from a manifold of dimension at most one is thin
 (`ContMDiff.isThinMap_of_finrank_le_one`), and precomposing a thin map with a smooth map gives a
 thin map (`TauCeti.IsThinMap.comp_contMDiff`). So every smooth map which factors smoothly through an
-interval is thin. Two thin maps which agree near their interface glue to a thin map
-(`TauCeti.IsThinMap.ite_le`).
+interval is thin. Two maps which agree near their interface, each thin on its own side, glue to a
+thin map (`TauCeti.IsThinMap.ite_le`).
 
 The rank is the cardinal `LinearMap.rank`, so a thin map has a differential with finite-dimensional
 image. Where the image is known to be finite-dimensional, as for a source or target of finite
@@ -130,21 +130,21 @@ theorem IsThinMap.comp_contMDiff {g : N → P} (hg : IsThinMap J K g)
     (hf : ContMDiff I J ∞ f) : IsThinMap I K (g ∘ f) := fun x ↦
   (hg (f x)).comp_contMDiffAt (hf x)
 
-/-- **Gluing thin maps.** Let `u` be a continuous real function. If two thin maps agree near every
-point where `u = c`, the map which is the first one where `u ≤ c` and the second one elsewhere is
-thin. -/
-theorem IsThinMap.ite_le (hf : IsThinMap I J f) (hg : IsThinMap I J g) {u : M → ℝ}
-    (hu : Continuous u) {c : ℝ} (h : ∀ x, u x = c → f =ᶠ[𝓝 x] g) :
-    IsThinMap I J fun x ↦ if u x ≤ c then f x else g x := by
+/-- **Gluing thin maps.** Let `u` be a continuous real function, let `f` be thin at every point
+where `u ≤ c`, and let `g` be thin at every point where `c < u`. If `f` and `g` agree near every
+point where `u = c`, the map which is `f` where `u ≤ c` and `g` elsewhere is thin. -/
+theorem IsThinMap.ite_le {u : M → ℝ} (hu : Continuous u) {c : ℝ}
+    (hf : ∀ x, u x ≤ c → IsThinMapAt I J f x) (hg : ∀ x, c < u x → IsThinMapAt I J g x)
+    (h : ∀ x, u x = c → f =ᶠ[𝓝 x] g) : IsThinMap I J fun x ↦ if u x ≤ c then f x else g x := by
   intro x
   rcases lt_trichotomy (u x) c with hx | hx | hx
-  · refine (hf x).congr_of_eventuallyEq ?_
+  · refine (hf x hx.le).congr_of_eventuallyEq ?_
     filter_upwards [hu.continuousAt.eventually_lt_const hx] with y hy using ite_eq_left hy.le
-  · refine (hf x).congr_of_eventuallyEq ?_
+  · refine (hf x hx.le).congr_of_eventuallyEq ?_
     filter_upwards [h x hx] with y hy
     split_ifs
     exacts [rfl, hy.symm]
-  · refine (hg x).congr_of_eventuallyEq ?_
+  · refine (hg x hx).congr_of_eventuallyEq ?_
     filter_upwards [hu.continuousAt.eventually_const_lt hx] with y hy using ite_eq_right hy.not_ge
 
 end TauCeti
