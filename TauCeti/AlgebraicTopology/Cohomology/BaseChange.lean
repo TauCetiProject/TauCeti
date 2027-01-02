@@ -36,6 +36,10 @@ composing with `f`, and `TopCat.restrictScalarsCohomologyMap` identifies the coh
   along `f : R →+* k`.
 * `TopCat.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap`: restricted to chains
   over `R`, the image of a class is that class with its values changed along `f`.
+* `TopCat.singularCohomologyRestrictScalarsIso`: the cohomology `Hⁿ(X; k)`, restricted along `f`, is
+  the cohomology of chains over `R` with values in `k`, naturally in `X`; through it,
+  `TopCat.singularCohomologyRingCoefficientMap` is the change of values along `f`
+  (`TopCat.singularCohomologyRestrictScalarsIso_ringCoefficientMap`).
 * `TopCat.singularCohomologyRingCoefficientMap_naturality`: change of coefficients commutes with
   pullback along continuous maps.
 * `TopCat.exists_cocycle_singularCohomologyRingCoefficientMap`: a representative is obtained
@@ -123,6 +127,68 @@ theorem singularCohomologyRingCoefficientMap_naturality {X Y : TopCat.{w}} (g : 
       Category.comp_id, restrictScalarsCohomologyMap_naturality, IsIso.inv_hom_id_assoc]
     rw [singularCohomologyValueMap_naturality_assoc,
       singularCohomologyChainCoefficientMap_naturality]
+    -- As in `TopCat.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap`, the sides
+    -- differ only in writing the unit objects as `𝟙_ (ModuleCat R)` or `ModuleCat.of R R`, which
+    -- agree by the definition of the monoidal structure of `ModuleCat`, and in the instance path to
+    -- the module structure of `ULift R`.
+    rfl
+  exact ConcreteCategory.congr_hom h a
+
+/-- The cohomology `Hⁿ(X; k)` of chains over `k`, restricted along `f : R →+* k`, is the cohomology
+of the chains over `R` with values in `k`. -/
+def singularCohomologyRestrictScalarsIso (n : ℕ) :
+    (ModuleCat.restrictScalars f).obj
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) ≅
+      X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R
+        ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) n :=
+  asIso (X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n) ≪≫
+    (X.singularCohomologyChainCoefficientIso (R := ModuleCat.of R R) R
+      ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
+      (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toModuleIso n).symm
+
+/-- The isomorphism `TopCat.singularCohomologyRestrictScalarsIso` reads a `k`-valued cochain on
+chains over `k` as one on chains over `R`, with coefficients in `ULift R`, and then on chains with
+coefficients in `R`. -/
+theorem singularCohomologyRestrictScalarsIso_hom (n : ℕ) :
+    (X.singularCohomologyRestrictScalarsIso f n).hom =
+      X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n ≫
+        (X.singularCohomologyChainCoefficientIso (R := ModuleCat.of R R) R
+          ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
+          (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toModuleIso n).inv :=
+  (rfl)
+
+/-- The change of the coefficient ring along `f` is the change of the values along `f`. -/
+theorem singularCohomologyRestrictScalarsIso_ringCoefficientMap (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n) :
+    (X.singularCohomologyRestrictScalarsIso f n).hom
+        (X.singularCohomologyRingCoefficientMap f n a) =
+      X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a := by
+  let e := X.singularCohomologyChainCoefficientIso (R := ModuleCat.of R R) R
+    ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
+    (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toModuleIso n
+  have h : e.hom (X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a) =
+      X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n
+        (X.singularCohomologyRingCoefficientMap f n a) :=
+    (ConcreteCategory.congr_hom (X.singularCohomologyChainCoefficientIso_hom R _ _ n) _).trans
+      (X.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap f n a).symm
+  rw [singularCohomologyRestrictScalarsIso_hom]
+  -- The left side is by definition `e.inv` applied to the right side of `h`. This cannot be a
+  -- rewrite: the class over `k` is read in the restriction of scalars, which has the same elements,
+  -- and `e` is stated for `ModuleCat.of R R`, which is `𝟙_ (ModuleCat R)` by the definition of the
+  -- monoidal structure of `ModuleCat`.
+  exact (congrArg e.inv h).symm.trans (e.hom_inv_id_apply _)
+
+/-- The identification `TopCat.singularCohomologyRestrictScalarsIso` is natural in the space. -/
+theorem singularCohomologyRestrictScalarsIso_naturality {X Y : TopCat.{w}} (g : X ⟶ Y)
+    (n : ℕ) (a : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
+    (X.singularCohomologyRestrictScalarsIso f n).hom (TopCat.singularCohomologyMap g n a) =
+      TopCat.singularCohomologyMap g n ((Y.singularCohomologyRestrictScalarsIso f n).hom a) := by
+  have h : (ModuleCat.restrictScalars f).map (TopCat.singularCohomologyMap g n) ≫
+      (X.singularCohomologyRestrictScalarsIso f n).hom =
+      (Y.singularCohomologyRestrictScalarsIso f n).hom ≫ TopCat.singularCohomologyMap g n := by
+    simp only [singularCohomologyRestrictScalarsIso, Iso.trans_hom, asIso_hom, Iso.symm_hom,
+      singularCohomologyChainCoefficientIso_inv, restrictScalarsCohomologyMap_naturality_assoc,
+      singularCohomologyChainCoefficientMap_naturality, Category.assoc]
     -- As in `TopCat.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap`, the sides
     -- differ only in writing the unit objects as `𝟙_ (ModuleCat R)` or `ModuleCat.of R R`, which
     -- agree by the definition of the monoidal structure of `ModuleCat`, and in the instance path to

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
+import TauCeti.Algebra.Homology.Linear
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
 /-!
@@ -393,6 +394,22 @@ lemma singularCohomologyValueMap_id (X : TopCat.{w}) (k : Type*) [Ring k] [Linea
     X.singularCohomologyValueMap (R := R) k (𝟙 M) n = 𝟙 _ := by
   simp only [singularCohomologyValueMap, ChainComplex.linearYonedaObjMap_id]
   exact HomologicalComplex.homologyMap_id _ _
+
+/-- The change of cochain values is linear in the morphism of values. -/
+lemma singularCohomologyValueMap_smul (X : TopCat.{w}) {k : Type*} [CommRing k] [Linear k C]
+    (r : k) (g : M ⟶ M') (n : ℕ) :
+    X.singularCohomologyValueMap (R := R) k (r • g) n =
+      r • X.singularCohomologyValueMap k g n := by
+  rw [singularCohomologyValueMap, ChainComplex.linearYonedaObjMap_smul,
+    HomologicalComplex.homologyMap_smul]
+
+/-- Multiplying the values of cochains by a scalar `r` multiplies their classes by `r`. -/
+@[simp]
+lemma singularCohomologyValueMap_smul_id (X : TopCat.{w}) {k : Type*} [CommRing k] [Linear k C]
+    (r : k) (n : ℕ) (a : X.singularCohomology R k M n) :
+    X.singularCohomologyValueMap k (r • 𝟙 M) n a = r • a := by
+  rw [singularCohomologyValueMap_smul, singularCohomologyValueMap_id]
+  rfl
 
 @[reassoc]
 lemma singularCohomologyValueMap_comp (X : TopCat.{w}) (k : Type*) [Ring k] [Linear k C]
