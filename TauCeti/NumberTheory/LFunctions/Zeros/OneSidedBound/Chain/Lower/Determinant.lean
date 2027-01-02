@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Norm
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Petersson
 import TauCeti.Analysis.InnerProductSpace.Gram.ChainRatio
 
 /-!
@@ -20,19 +20,14 @@ definite terminal space `Y_m = D.gridSpace W 0 false 0 m` of level
 `J_ξ^last = D.chainLevel (D.lowerChainBlockNumber m) ξ` and character
 `D.chainLevelChar (D.lowerChainBlockNumber m) ξ`.
 
-The Petersson pairing over `Γ_V \ G(V)` is positive definite on the subspace of good forms
-`D.goodForms V μ e T_char` for any framed hermitian space `V` and Haar measure `μ`
-(`goodFormsPeterssonForm`, `isPosDef_goodFormsPeterssonForm`), turning it into a complex inner
-product space via `LinearMap.PairingSpace`. Specializing to `Y_0` and restricting
-`lowerChainAtLevel` to this inner product space defines the chain map on good forms
-(`lowerChainOnGood`), whose squared norm determinant with respect to the class-sum inner product
-on `Y_m` is the **chain determinant** `Z(ξ) = det (Θ_ξ* Θ_ξ)` (`chainDeterminant`).
+Equipping the good forms on `Y_0` with the Petersson inner product space structure via
+`LinearMap.PairingSpace` and `goodFormsPeterssonForm`, restricting `lowerChainAtLevel` to this
+inner product space defines the chain map on good forms (`lowerChainOnGood`), whose squared norm
+determinant with respect to the class-sum inner product on `Y_m` is the **chain determinant**
+`Z(ξ) = det (Θ_ξ* Θ_ξ)` (`chainDeterminant`).
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.goodFormsPeterssonForm`: the Petersson sesquilinear form
-  on the good forms `D.goodForms V μ e T_char` of any framed hermitian space `V` and Haar measure
-  `μ`.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainOnGood`: the lower chain `lowerChainAtLevel`
   restricted to the Petersson inner product space of good forms on `Y_0`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainDeterminant`: the Gram determinant
@@ -40,8 +35,6 @@ on `Y_m` is the **chain determinant** `Z(ξ) = det (Θ_ξ* Θ_ξ)` (`chainDeterm
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.isPosDef_goodFormsPeterssonForm`: the Petersson form on
-  the good forms `D.goodForms V μ e T_char` is positive definite.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainOnGood_injective_iff`: `lowerChainOnGood` is
   injective iff `lowerChainUpTo` at stage `2 ^ D.e` is injective on good forms.
 * `TauCeti.OneSidedBound.AdmissibleData.inner_lowerChainOnGood`: the class inner product of
@@ -81,70 +74,6 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 local notation "E" => P.hostField (22 * D.e)
 
 variable [IsCMField (P.hostField (22 * D.e))]
-
-/-- Short-circuit for instance search over the host field. -/
-private local instance instOpensMeasurableSpaceInfiniteAdelicUnitaryGroupHost {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
-    OpensMeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s) :=
-  inferInstance
-
-/-- Short-circuit for instance search over the host field. -/
-private local instance instBorelSpaceInfiniteAdelicUnitaryGroupHost {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (s : ι → ℤˣ) :
-    BorelSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s) :=
-  inferInstance
-
-/-! ### The Petersson inner product on good forms -/
-
-section GoodPetersson
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
-  (V : FramedHermitianSpace (P.hostField (22 * D.e)) s)
-  (μ : Measure (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s))
-  (e : infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s → ℂ)
-  (T_char : ∀ w : D.auxiliaryPrimePlaces,
-    MulChar (AlgebraicClosure (ResidueField
-      (w.val.adicCompletionIntegers (P.hostField (22 * D.e))))) ℂ)
-
-/-- The canonical inclusion of good forms on `V` into the forms of type `(μ, e)` on `V`. -/
-private def goodFormsToFormsOfType :
-    D.goodForms V μ e T_char →ₗ[ℂ] (V.formsOfType μ e).toSubmodule :=
-  (V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).subtype ∘ₗ
-    (D.goodForms V μ e T_char).subtype
-
-private theorem goodFormsToFormsOfType_injective :
-    Function.Injective (D.goodFormsToFormsOfType V μ e T_char) :=
-  Subtype.val_injective.comp Subtype.val_injective
-
-variable [μ.IsHaarMeasure]
-
-/-- The Petersson sesquilinear form over `Γ_V \ G(V)` restricted to the good forms
-`D.goodForms V μ e T_char` on a framed hermitian space `V` with Haar measure `μ`. -/
-def goodFormsPeterssonForm :
-    D.goodForms V μ e T_char →ₗ⋆[ℂ] D.goodForms V μ e T_char →ₗ[ℂ] ℂ :=
-  (((V.peterssonForm (V.rationalPoints.cutoffMeasure
-      (adelicUnitaryGroup.prodHaar E s μ))).domRestrict₁₂
-        (V.formsOfType μ e).toSubmodule (V.formsOfType μ e).toSubmodule).comp
-    (D.goodFormsToFormsOfType V μ e T_char)).compl₂ (D.goodFormsToFormsOfType V μ e T_char)
-
-/-- Evaluation of `goodFormsPeterssonForm` as the Petersson integral over `Γ_V \ G(V)`. -/
-@[simp]
-theorem goodFormsPeterssonForm_apply (x y : D.goodForms V μ e T_char) :
-    D.goodFormsPeterssonForm V μ e T_char x y =
-      adelicUnitaryGroup.petersson
-        (V.rationalPoints.cutoffMeasure (adelicUnitaryGroup.prodHaar E s μ))
-        x.val.val.val y.val.val.val :=
-  V.peterssonForm_apply _ _
-
-/-- The Petersson form on the good forms `D.goodForms V μ e T_char` is positive definite, making
-`LinearMap.PairingSpace (D.goodFormsPeterssonForm V μ e T_char)` a complex inner product space. -/
-instance isPosDef_goodFormsPeterssonForm :
-    (D.goodFormsPeterssonForm V μ e T_char).IsPosDef := by
-  have := V.isPosDef_domRestrict_peterssonForm (adelicUnitaryGroup.prodHaar E s μ)
-    (V.formsOfType μ e).toSubmodule
-  exact LinearMap.IsPosDef.comp_compl₂ _ (D.goodFormsToFormsOfType_injective V μ e T_char)
-
-end GoodPetersson
 
 /-! ### The lower chain on good forms and its Gram determinant -/
 
