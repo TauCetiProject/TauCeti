@@ -20,12 +20,18 @@ adapted to `f`, and `c : ι → ℝ` a family of levels of `f`. A broken half-tr
 critical point `p` is recorded by its end `y` and its points `w i` on the levels `max (f y) (c i)`,
 for the levels `c i < f p` (`TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords`). For a
 Morse function, a Morse–Smale pseudo-gradient and countably many regular levels, these records
-form the compactified unstable manifold of `p`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.closure_morseUnstableRecords`), the *Latour cell*
-`Ū(p)` of Barraud, Damian, Humilière and Oancea. A broken trajectory from `p` to a critical point
-`q` followed by a broken half-trajectory leaving `q` is a broken half-trajectory leaving `p`. This
-file constructs these composition maps `κ : L(p, q) × Ū(q) → Ū(p)` and identifies their images
-with the boundary of the cell.
+are the closure of the records of the unstable manifold of `p`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.closure_morseUnstableRecords`), and form a compact
+space. This space stands for the *Latour cell* `Ū(p)` of Barraud, Damian, Humilière and Oancea, the
+union of the unstable manifold of `p` and, over the other critical points `q`, of the pairs of a
+broken trajectory from `p` to `q` and a point of the unstable manifold of `q`. The comparison needs
+enough levels: with too few, different broken trajectories with the same end can have the same
+record. For the height function on the circle and no level between the two critical values, both
+trajectories from the maximum to the minimum, followed by the constant half-trajectory there, have
+the same record. A broken trajectory from `p` to a critical point `q` followed by a broken
+half-trajectory leaving `q` is a broken half-trajectory leaving `p`. This file constructs these
+composition maps `κ : L(p, q) × Ū(q) → Ū(p)` and identifies their images with the boundary of the
+cell.
 
 On records, a record `w₁` of a trajectory from `p` to `q`, on the levels strictly between `f q`
 and `f p`, and the record `(y, w₂)` of a half-trajectory leaving `q`, on the levels below `f q`,
@@ -95,12 +101,13 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   `TauCeti.IsAdaptedPseudoGradient`: an unbroken half-trajectory leaving a higher point misses a
   broken trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.concatUnstableRecords_notMem_morseUnstableRecords`: it is not
-  unbroken.
-* `TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`: a broken half-trajectory
-  is unbroken or a concatenation at its first breaking point.
+  unbroken, if some level lies strictly between `f q` and `f p`.
+* `TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`: if no level is a critical
+  value, a broken half-trajectory is unbroken or a concatenation at its first breaking point.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`,
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseLatourCell`: the Latour cells of
-  a Morse–Smale pseudo-gradient are compact.
+  a Morse–Smale pseudo-gradient of a Morse function are compact, for countably many levels that
+  contain no critical point.
 * `TauCeti.IsAdaptedPseudoGradient.mk_self_mem_morseLatourCell`: the constant half-trajectory at a
   critical point lies in its Latour cell.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp_assoc`: the composition maps are
@@ -110,9 +117,11 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCell_induction`: induction on the first break of a
   half-trajectory.
 * `exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in
-  `TauCeti.IsAdaptedPseudoGradient`: the last break of a broken half-trajectory.
+  `TauCeti.IsAdaptedPseudoGradient`: the last break of a broken half-trajectory, when `f` has
+  finitely many critical points.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`: the boundary of a
-  Latour cell is the union of the images of the composition maps.
+  Latour cell is the union of the images of the composition maps, when the levels are dense between
+  the value at the start and the lower critical values.
 
 ## References
 
@@ -452,8 +461,10 @@ variable (c : ι → ℝ)
 
 /-- **The Latour cell of `x`**: the records of the broken half-trajectories leaving `x`, on the
 levels of `c` below `f x`. For a Morse function, a Morse–Smale pseudo-gradient, a critical point `x`
-and countably many regular levels, it is the compactified unstable manifold of `x`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.closure_morseUnstableRecords`). -/
+and countably many regular levels, it is the closure of the records of the unstable manifold of `x`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.closure_morseUnstableRecords`). With too few levels
+this need not be the Latour cell of Barraud, Damian, Humilière and Oancea, since a record then need
+not determine the broken trajectory; see the introduction of this file. -/
 def morseLatourCell (x : M) : Set (M × (c ⁻¹' Iio (f x) → M)) :=
   hX.morseBrokenUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c)
 
