@@ -8,6 +8,8 @@ module
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
@@ -18,6 +20,8 @@ basis `e.baseChange A` of `A ⊗[R] M` are the `1 ⊗ e i`. For a set `s` of ind
 the span of the `e i` with `i ∈ s` is the span of the `1 ⊗ e i` with `i ∈ s`. So a linear map that
 sends one such span into another does so after base change, and a formula for its value at a basis
 vector, up to an element of such a span, passes to `A ⊗[R] M`. No flatness is assumed.
+
+The elements of a base change of `M` that come from `M` are those whose coordinates come from `R`.
 
 Now let `U` be a submodule of `M`, and write `M_A = A ⊗[R] M`.
 For a basis `e` of `M` adapted to `U`, this file computes the coordinates in the base-changed
@@ -34,6 +38,8 @@ lie in `U` and the images of its `ι`-vectors form a basis of `M ⧸ U`, the ima
   a part of a basis into the span of a part of another basis.
 * `Module.Basis.baseChange_apply_sub_mem_span_image`: base change of a formula for the value of a
   linear map at a basis vector, up to an element of the span of a part of a basis.
+* `IsBaseChange.mem_range_iff_forall_basis_repr`: the elements of a base change that come from the
+  original module, in coordinates.
 * `Module.Basis.baseChange_equivFun_baseChange_subtype`: the coordinates of the image of `u ∈ U_A`
   for a basis of `U` whose vectors are vectors of `e`.
 * `Module.Basis.baseChange_equivFun_baseChange_subtype_inl`,
@@ -46,6 +52,23 @@ lie in `U` and the images of its `ι`-vectors form a basis of `M ⧸ U`, the ima
 public section
 
 open Module TensorProduct
+
+/-- Let `N` be the base change to `A` of a module `M` over `R`. An element of `N` comes from `M`
+exactly when its coordinates, for a basis of `M`, come from `R`. -/
+theorem IsBaseChange.mem_range_iff_forall_basis_repr {R A M N ι : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [Module A N] [IsScalarTower R A N] {f : M →ₗ[R] N} (hf : IsBaseChange A f) (e : Basis ι R M)
+    {x : N} :
+    x ∈ LinearMap.range f ↔ ∀ i, (hf.basis e).repr x i ∈ (algebraMap R A).rangeS := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨m, rfl⟩ i
+    exact ⟨_, (hf.basis_repr_comp_apply e m i).symm⟩
+  · have he : hf.basis e = (e.baseChange A).map hf.equiv := by
+      ext i
+      simp [hf.basis_apply, hf.equiv_tmul]
+    obtain ⟨m, hm⟩ := e.exists_one_tmul_eq_of_baseChange_repr_mem_range (hf.equiv.symm x)
+      fun i ↦ by simpa [he] using h i
+    exact ⟨m, by rw [← one_smul A (f m), ← hf.equiv_tmul, hm, LinearEquiv.apply_symm_apply]⟩
 
 namespace Module.Basis
 
