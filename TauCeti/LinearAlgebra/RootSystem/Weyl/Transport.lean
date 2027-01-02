@@ -139,10 +139,7 @@ theorem _root_.RootPairing.Hom.exists_weylGroup_comp_eq (f : P.Hom Q) {w : Aut P
   | mul v w _ _ hv hw =>
     obtain ⟨v', hv', hv⟩ := hv
     obtain ⟨w', hw', hw⟩ := hw
-    refine ⟨v' * w', mul_mem hv' hw', ?_⟩
-    rw [RootPairing.Equiv.mul_eq_comp, RootPairing.Equiv.mul_eq_comp, RootPairing.Equiv.toHom_comp,
-      RootPairing.Equiv.toHom_comp, RootPairing.Hom.comp_assoc, hw, ← RootPairing.Hom.comp_assoc,
-      hv, RootPairing.Hom.comp_assoc]
+    exact ⟨v' * w', mul_mem hv' hw', by simpa [hw] using congr(($hv).comp w.toHom)⟩
   | inv w _ h =>
     obtain ⟨w', hw', h⟩ := h
     exact ⟨w'⁻¹, inv_mem hw', (RootPairing.Equiv.comp_symm_toHom_of_toHom_comp h).symm⟩

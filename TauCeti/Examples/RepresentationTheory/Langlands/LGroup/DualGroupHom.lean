@@ -89,9 +89,8 @@ example (h₁ : D₁.IsGaloisEquivariant D₂ (D₁.comparison D₂ (.refl _)).t
     subst h
     exact lGroupHom_id N₁ _ ℂ
   rw [lGroupHom_lGroupHom, hid, MonoidHom.id_apply]
-  rw [← RootPairing.Equiv.toHom_comp, comp_comparison, Iso.refl_trans, comparison_self]
-  -- The morphism underlying the identity equivalence is the identity by definition.
-  rfl
+  rw [← RootPairing.Equiv.toHom_comp, comp_comparison, Iso.refl_trans, comparison_self,
+    RootPairing.Equiv.toHom_id]
 
 end Comparison
 

@@ -39,6 +39,8 @@ root data of one group, or of two inner forms.
   `TauCeti.AbsoluteRootData.basedHom_eq_basedHom_iff`: the characterization of the based morphism.
 * `TauCeti.AbsoluteRootData.basedHom_id` and `TauCeti.AbsoluteRootData.basedHom_comp`: the based
   morphisms are functorial.
+* `TauCeti.AbsoluteRootData.isGaloisEquivariant_def`: equivariance in terms of the actions on the
+  characters of the tori.
 * `TauCeti.AbsoluteRootData.isGaloisEquivariant_iff`: equivariance in terms of the based morphism.
 * `TauCeti.AbsoluteRootData.isGaloisEquivariant_of_additiveCharacterMap`: the morphisms given by
   homomorphisms of tori over `k` are equivariant.
@@ -189,6 +191,15 @@ def IsGaloisEquivariant (f : D.rootDatum.Hom D'.rootDatum) : Prop :=
 
 variable {D D' D''} {f : D.rootDatum.Hom D'.rootDatum}
 
+/-- The definition of Galois equivariance: for every `σ` in the absolute Galois group there is an
+element `w` of the Weyl group of the target with `w ∘ σ ∘ f = f ∘ σ`, for the actions on the
+characters of the tori. -/
+theorem isGaloisEquivariant_def : D.IsGaloisEquivariant D' f ↔
+    ∀ σ, ∃ w ∈ D'.rootDatum.weylGroup,
+      w.toHom.comp ((D'.torusGaloisAction σ).toHom.comp f) =
+        f.comp (D.torusGaloisAction σ).toHom := by
+  rw [IsGaloisEquivariant]
+
 /-- **A morphism is Galois equivariant exactly when its based morphism intertwines the Galois
 actions on the based root data.** -/
 theorem isGaloisEquivariant_iff : D.IsGaloisEquivariant D' f ↔
@@ -196,7 +207,7 @@ theorem isGaloisEquivariant_iff : D.IsGaloisEquivariant D' f ↔
       (D.basedHom D' f).comp (D.galoisAction σ).toHom := by
   have := D.finite_index
   have := D'.finite_index
-  simp only [IsGaloisEquivariant, galoisAction_apply, basedHom_eq_basedPart,
+  simp only [isGaloisEquivariant_def, galoisAction_apply, basedHom_eq_basedPart,
     Hom.basedPart_toHom_comp_basedPart_iff]
 
 /-- A morphism which intertwines the Galois actions on the characters of the tori is Galois
@@ -204,7 +215,7 @@ equivariant. -/
 theorem isGaloisEquivariant_of_torusGaloisAction
     (h : ∀ σ, (D'.torusGaloisAction σ).toHom.comp f = f.comp (D.torusGaloisAction σ).toHom) :
     D.IsGaloisEquivariant D' f :=
-  fun σ ↦ ⟨1, one_mem _, by rw [← h]; simp [Equiv.one_eq_id]⟩
+  isGaloisEquivariant_def.mpr fun σ ↦ ⟨1, one_mem _, by simp [h, Equiv.one_eq_id]⟩
 
 /-- **Homomorphisms of tori over the base field give equivariant morphisms.** Let `u` be the
 coordinate map of a homomorphism `T' → T` over `k` of the tori of `D'` and `D`. A morphism of root
@@ -231,8 +242,8 @@ theorem IsGaloisEquivariant.comp {g : D'.rootDatum.Hom D''.rootDatum}
     (hg : D'.IsGaloisEquivariant D'' g) (hf : D.IsGaloisEquivariant D' f) :
     D.IsGaloisEquivariant D'' (g.comp f) := by
   refine isGaloisEquivariant_iff.mpr fun σ ↦ ?_
-  rw [basedHom_comp, ← Hom.comp_assoc, isGaloisEquivariant_iff.mp hg, Hom.comp_assoc,
-    isGaloisEquivariant_iff.mp hf, Hom.comp_assoc]
+  simpa [basedHom_comp D D' D'', isGaloisEquivariant_iff.mp hf] using
+    congr(($(isGaloisEquivariant_iff.mp hg σ)).comp (D.basedHom D' f))
 
 /-- Composing with an element of the Weyl group of the target does not change whether a morphism is
 Galois equivariant. -/

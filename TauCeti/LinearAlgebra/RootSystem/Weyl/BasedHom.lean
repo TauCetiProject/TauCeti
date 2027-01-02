@@ -133,10 +133,8 @@ theorem basedPart_eq_basedPart_iff {g : P.Hom Q} :
   obtain ⟨v, hv, h⟩ := g.exists_weylGroup_comp_eq_basedPart b c
   rw [basedPart_eq_iff fun _ ↦ g.indexEquiv_basedPart_mem_support b c, ← h]
   refine ⟨fun ⟨w, hw, hwf⟩ ↦ ⟨v⁻¹ * w, mul_mem (inv_mem hv) hw, ?_⟩, fun ⟨w, hw, hwf⟩ ↦
-    ⟨v * w, mul_mem hv hw, by rw [← hwf, Equiv.mul_eq_comp, Equiv.toHom_comp, comp_assoc]⟩⟩
-  rw [Equiv.mul_eq_comp, Equiv.toHom_comp, comp_assoc, hwf, ← comp_assoc, ← Equiv.toHom_comp,
-    ← Equiv.mul_eq_comp, inv_mul_cancel, Equiv.one_eq_id]
-  exact comp_id P Q g
+    ⟨v * w, mul_mem hv hw, by simp [hwf]⟩⟩
+  ext x <;> simp [hwf, Equiv.inv_eq_symm]
 
 /-- **The based part does not change on composing with the Weyl group of the target.** -/
 theorem basedPart_weylGroup_comp {w : Q.Aut} (hw : w ∈ Q.weylGroup) :
@@ -158,8 +156,7 @@ theorem basedPart_comp [Finite ι₃] (g : Q.Hom S) (d : S.Base) :
   refine (basedPart_eq_iff fun i hi ↦ ?_).mpr ⟨w * v', mul_mem hw hv', ?_⟩
   · rw [comp_indexEquiv_apply]
     exact g.indexEquiv_basedPart_mem_support c d (f.indexEquiv_basedPart_mem_support b c hi)
-  · rw [← hf, ← hg, Equiv.mul_eq_comp, Equiv.toHom_comp, comp_assoc, ← comp_assoc v'.toHom, h,
-      comp_assoc, comp_assoc]
+  · simpa [← hf, ← hg] using congr(w.toHom.comp (($h).comp f))
 
 /-- The based part of an automorphism, as a morphism, for one base `c` is its based part
 `RootPairing.Base.basedPart` as an automorphism. -/
@@ -168,8 +165,7 @@ theorem basedPart_toHom [Q.IsReduced] (g : Q.Aut) :
     g.toHom.basedPart c c = (c.basedPart g : Q.Aut).toHom := by
   obtain ⟨w, hw, h⟩ := c.exists_weylGroup_mul_eq_basedPart g
   refine (basedPart_eq_iff (Base.mem_basedAut_iff_forall_mem_support.mp
-    (c.basedPart g).property)).mpr ⟨w, hw, ?_⟩
-  rw [← h, Equiv.mul_eq_comp, Equiv.toHom_comp]
+    (c.basedPart g).property)).mpr ⟨w, hw, by simp [← h]⟩
 
 variable {f} in
 /-- **Equivariance of the based part.** The based part of `f` intertwines the based parts of an
