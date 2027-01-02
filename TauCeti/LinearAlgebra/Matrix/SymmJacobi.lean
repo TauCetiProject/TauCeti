@@ -236,38 +236,59 @@ theorem symmJacobi_pow_succ_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin 
         b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j else 0) +
       (if h : 0 < i.val then
         b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ j else 0) := by
-  rw [pow_succ', Matrix.mul_apply]
-  have hterm : ∀ r : Fin (n + 1), symmJacobi a b i r * (symmJacobi a b ^ m) r j =
-      (if r = i then a i * (symmJacobi a b ^ m) i j else 0) +
-      (if h : i.val < n then
-        if r = ⟨i.val + 1, by omega⟩ then
-          b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j else 0 else 0) +
-      (if h : 0 < i.val then
-        if r = ⟨i.val - 1, by omega⟩ then
-          b ⟨i.val - 1, by omega⟩ *
-            (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ j else 0 else 0) := by
-    intro r
-    rw [symmJacobi_apply]
-    split_ifs <;>
-      simp only [Fin.ext_iff] at * <;>
-      first
-      | omega
-      | (simp only [add_zero]; exact congrArg (a i * ·)
-          (congrArg (fun r => (symmJacobi a b ^ m) r j) (Fin.ext (by omega))))
-      | (simp only [zero_add, add_zero]; exact congrArg₂ (· * ·)
-          (congrArg b (Fin.ext (by omega)))
-          (congrArg (fun r => (symmJacobi a b ^ m) r j) (Fin.ext (by omega))))
-      | simp
-  simp_rw [hterm, Finset.sum_add_distrib]
-  congr 1
-  · congr 1
-    · simp
-    · by_cases h : i.val < n
-      · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
-      · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
-  · by_cases h : 0 < i.val
-    · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
-    · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
+  rw [pow_succ']
+  change ((symmJacobi a b * (symmJacobi a b ^ m)).col j) i = _
+  rw [col_mul_eq_mulVec_col]
+  let upper : ℕ → R := fun k => if h : k < n then b ⟨k, h⟩ else 0
+  let diagonal : ℕ → R := fun k => if h : k < n + 1 then a ⟨k, h⟩ else 0
+  let lower : ℕ → R := fun k => if h : k - 1 < n then b ⟨k - 1, h⟩ else 0
+  let w : ℕ → R := fun k =>
+    if h : k < n + 1 then (symmJacobi a b ^ m) ⟨k, h⟩ j else 0
+  have hw : w (n + 1) = 0 := by simp [w]
+  have hcol : (symmJacobi a b ^ m).col j = fun k : Fin (n + 1) => w k.val := by
+    funext k
+    simp [w]
+    omega
+  rw [hcol]
+  conv_lhs => arg 1; rw [symmJacobi_eq_jacobiMatrix]
+  refine Fin.cases ?_ (fun i => ?_) i
+  · have hrow := jacobiMatrix_mulVec_apply_zero upper diagonal lower hw (by omega)
+    by_cases hn : n = 0
+    · subst n
+      simpa [upper, diagonal, lower, w] using hrow
+    · have hn' : 0 < n := by omega
+      have hn'' : 1 ≤ n := by omega
+      simpa [upper, diagonal, lower, w, hn', hn''] using hrow
+  · have hrow := jacobiMatrix_mulVec_apply_succ upper diagonal lower
+      (i := i.val) hw (by omega)
+    by_cases hi : i.val + 1 < n
+    · have hi' : i.val + 2 ≤ n := by omega
+      have hrow' :
+          (jacobiMatrix upper diagonal lower (n + 1) *ᵥ fun k => w k)
+              ⟨i.val + 1, by omega⟩ =
+            b i * (symmJacobi a b ^ m) ⟨i.val, by omega⟩ j +
+              a ⟨i.val + 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j +
+              b ⟨i.val + 1, hi⟩ * (symmJacobi a b ^ m) ⟨i.val + 2, by omega⟩ j := by
+        simpa [upper, diagonal, lower, w, hi, hi'] using hrow
+      calc
+        _ = b i * (symmJacobi a b ^ m) ⟨i.val, by omega⟩ j +
+            a ⟨i.val + 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j +
+            b ⟨i.val + 1, hi⟩ * (symmJacobi a b ^ m) ⟨i.val + 2, by omega⟩ j := hrow'
+        _ = _ := by
+          simp [Fin.succ, hi]
+          ac_rfl
+    · have hrow' :
+          (jacobiMatrix upper diagonal lower (n + 1) *ᵥ fun k => w k)
+              ⟨i.val + 1, by omega⟩ =
+            b i * (symmJacobi a b ^ m) ⟨i.val, by omega⟩ j +
+              a ⟨i.val + 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j := by
+        simpa [upper, diagonal, lower, w, hi] using hrow
+      calc
+        _ = b i * (symmJacobi a b ^ m) ⟨i.val, by omega⟩ j +
+            a ⟨i.val + 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j := hrow'
+        _ = _ := by
+          simp [Fin.succ, hi]
+          ac_rfl
 
 end Krylov
 

@@ -673,6 +673,14 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
   rw [smul_one_eq_jacobiMatrix, jacobiMatrix_sub, sub_zero, sub_zero]
   rfl
 
+end Eigenvector
+
+section JacobiMulVec
+
+open scoped Matrix
+
+variable {R : Type*} [Semiring R] (a b c : ℕ → R)
+
 /-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
 theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) (h : 0 < n) :
@@ -730,6 +738,14 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
     rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
     · rw [ite_eq_left (mem_range.2 h₁)]
     · simp [hw]
+
+end JacobiMulVec
+
+section Eigenvector
+
+open scoped Matrix
+
+variable {R : Type*} [CommRing R] (a b c : ℕ → R)
 
 /-- **The truncated eigenvector relation of a three-term recurrence** (compare Gautschi,
 (1.3.18)). If `w : ℕ → R` satisfies the recurrence `x w₀ = a₀ w₁ + b₀ w₀` and
