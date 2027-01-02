@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
 public import Mathlib.Probability.Kernel.Invariance
+public import Mathlib.Probability.IdentDistrib
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
@@ -80,7 +81,10 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
   `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
   measurable singletons, the coalescence times of a jointly measurable update depend measurably
   on the noise.
-* `TauCeti.Probability.map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime`: on a
+* `TauCeti.Probability.lintegral_forwardCoalescenceTime_eq_lintegral_backwardCoalescenceTime`:
+  the corresponding means are equal even when infinite.
+* `TauCeti.Probability.identDistrib_backwardCoalescenceTime_forwardCoalescenceTime` and
+  `TauCeti.Probability.map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime`: on a
   countable state space with measurable singletons, for a jointly measurable update driven by
   independent noise with a common law, the backward and forward coalescence times have the same
   law.
@@ -123,6 +127,7 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
 public section
 
 open MeasureTheory ProbabilityTheory Function
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -374,11 +379,11 @@ common law, the backward coalescence time `T` and the forward coalescence time h
 as random elements of `ℕ∞`. Indeed `T ≤ t` and its forward analogue are the events that `F_t`,
 respectively `G_t`, is constant, and `F_t` and `G_t` have the same law. The values of the two
 compositions at their coalescence times need not have the same law. -/
-theorem map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime [Countable S]
+theorem identDistrib_backwardCoalescenceTime_forwardCoalescenceTime [Countable S]
     [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
     (hlaw : ∀ i, HasLaw (U i) ρ P) :
-    P.map (fun ω => backwardCoalescenceTime f (fun i => U i ω)) =
-      P.map (fun ω => forwardCoalescenceTime f (fun i => U i ω)) := by
+    IdentDistrib (fun ω => backwardCoalescenceTime f (fun i => U i ω))
+      (fun ω => forwardCoalescenceTime f (fun i => U i ω)) P P := by
   have := hindep.isProbabilityMeasure
   have hU : AEMeasurable (fun ω i => U i ω) P :=
     aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
@@ -386,6 +391,7 @@ theorem map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime [Countable S]
     (measurable_backwardCoalescenceTime hf).comp_aemeasurable hU
   have hTf : AEMeasurable (fun ω => forwardCoalescenceTime f (fun i => U i ω)) P :=
     (measurable_forwardCoalescenceTime hf).comp_aemeasurable hU
+  refine ⟨hTb, hTf, ?_⟩
   have := (Measure.isProbabilityMeasure_map_iff hTb).2 ‹_›
   have := (Measure.isProbabilityMeasure_map_iff hTf).2 ‹_›
   -- The set of constant self-maps of `S` is measurable.
@@ -412,6 +418,24 @@ theorem map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime [Countable S]
       (measurable_forwardMap hf t).comp_aemeasurable hU
     rw [hb, hg, ← Measure.map_apply_of_aemeasurable hFb hC,
       map_backwardMap_eq_map_forwardMap hf hindep hlaw t, Measure.map_apply_of_aemeasurable hFf hC]
+
+/-- The distributions of the two coalescence times agree for i.i.d. noise. -/
+theorem map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
+    (hlaw : ∀ i, HasLaw (U i) ρ P) :
+    P.map (fun ω => backwardCoalescenceTime f (fun i => U i ω)) =
+      P.map (fun ω => forwardCoalescenceTime f (fun i => U i ω)) :=
+  (identDistrib_backwardCoalescenceTime_forwardCoalescenceTime hf hindep hlaw).map_eq
+
+/-- For i.i.d. noise, the forward and backward coalescence times have equal expectations,
+including when the expectation is infinite. -/
+theorem lintegral_forwardCoalescenceTime_eq_lintegral_backwardCoalescenceTime [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
+    (hlaw : ∀ i, HasLaw (U i) ρ P) :
+    ∫⁻ ω, (forwardCoalescenceTime f (fun i => U i ω) : ℝ≥0∞) ∂P =
+      ∫⁻ ω, (backwardCoalescenceTime f (fun i => U i ω) : ℝ≥0∞) ∂P :=
+  ((identDistrib_backwardCoalescenceTime_forwardCoalescenceTime hf hindep hlaw).comp
+    (Measurable.of_discrete (f := ENat.toENNReal))).lintegral_eq.symm
 
 end LawOfTime
 
