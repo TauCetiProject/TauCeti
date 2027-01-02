@@ -80,8 +80,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the spaces of trajectories and the proof
-  of `∂² = 0` over `ℤ`).
+  pseudoholomorphic curves)*, 2002, §2.2 (equation (3): orientations of the spaces of trajectories)
+  and §2.4 (Lemma 2.2: `∂² = 0` over `ℤ`).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (orientations of the spaces of trajectories).
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,

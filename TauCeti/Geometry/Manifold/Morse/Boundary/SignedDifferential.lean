@@ -76,8 +76,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the compactified spaces of index-two
-  trajectories and the proof of `∂² = 0` over `ℤ`).
+  pseudoholomorphic curves)*, 2002, §2.3 (equation (4): the boundary of the compactified spaces of
+  index-two trajectories) and §2.4 (Lemma 2.2: `∂² = 0` over `ℤ`).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (the Morse complex with integer coefficients).
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,
@@ -537,8 +537,9 @@ theorem ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectoryS
       h hf 𝔬 (by omega) hr₂ h₂₁ h₁p hgap
 
 /-- **The signs of the broken index-two trajectories sum to zero.** Between any two critical points
-of a Morse function with a Morse–Smale adapted pseudo-gradient, the signs of the broken index-two
-trajectories, for any orientations of the unstable manifolds, sum to zero. -/
+of a Morse function on a compact boundaryless manifold with a Morse–Smale adapted pseudo-gradient,
+the signs of the broken index-two trajectories, for any orientations of the unstable manifolds, sum
+to zero. -/
 theorem finsum_mem_brokenTrajectorySign_eq_zero (p r : criticalPoints 𝓘(ℝ, E) f) :
     ∑ᶠ x ∈ hX.morseBrokenTrajectorySet p r, hX.brokenTrajectorySign 𝔬 p r x = 0 := by
   rw [finsum_mem_eq_ncard_sub_ncard (h.finite_morseBrokenTrajectorySet hf p r)
