@@ -17,9 +17,10 @@ subgroup `S.units` of units of `M` lying in `S` together with their inverses. An
 submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
 submonoid, and left multiplication by such an element preserves membership in both directions
 (`Submonoid.mul_mem_cancel_left_of_inv_mem`). The units of the image of a submonoid under a
-multiplicative equivalence are the image of its units (`Submonoid.units_map_mulEquiv`). In any
-monoid, a unit lies in the units of a centralizer exactly when it lies in the centralizer. The
-additive versions are stated for additive units.
+multiplicative equivalence are the image of its units (`Submonoid.units_map_mulEquiv`). The units
+of a commutative submonoid commute (`Submonoid.isMulCommutative_units`). In any monoid, a unit lies
+in the units of a centralizer exactly when it lies in the centralizer. The additive versions are
+stated for additive units.
 -/
 
 public section
@@ -75,6 +76,16 @@ theorem units_map_mulEquiv {M N : Type*} [Monoid M] [Monoid N] (S : Submonoid M)
   ext u
   rw [Subgroup.mem_map_equiv, mem_units_iff, mem_units_iff, ← map_inv, map_equiv_eq_comap_symm,
     mem_comap, mem_comap, Units.mapEquiv_symm, Units.coe_mapEquiv, Units.coe_mapEquiv]
+
+/-- The units of a monoid that lie in a commutative submonoid together with their inverse form a
+commutative group. -/
+@[to_additive
+/-- The additive units of an additive monoid that lie in a commutative additive submonoid together
+with their negative form a commutative additive group. -/]
+instance isMulCommutative_units {M : Type*} [Monoid M] (S : Submonoid M) [IsMulCommutative S] :
+    IsMulCommutative S.units :=
+  .of_setLike_mul_comm fun _ ha _ hb ↦ Units.ext <|
+    setLike_mul_comm (S.val_mem_of_mem_units ha) (S.val_mem_of_mem_units hb)
 
 section Centralizer
 

@@ -36,6 +36,8 @@ triangular matrices, which has infinite index.
   the group if and only if `H = ⊤`.
 * `TauCeti.exists_forall_smul_ne`: **Jordan's lemma**, a group acting transitively on a finite set
   with more than one element has an element without fixed points.
+* `Group.mem_conjugatesOfSet_iff_of_isConj`: membership in the conjugates of a set is invariant
+  under conjugation.
 * `Group.mem_conjugatesOfSet_smul_iff`: the conjugates of a coset `a • K` are the conjugates of
   the elements `a * u`, `u ∈ K`.
 
@@ -129,6 +131,14 @@ namespace Group
 open scoped Pointwise
 
 variable {G : Type*} [Group G]
+
+/-- Conjugate elements both belong to the set of conjugates of `s`, or neither does. -/
+@[to_additive /-- Additively conjugate elements both belong to the set of additive conjugates of
+`s`, or neither does. -/]
+theorem mem_conjugatesOfSet_iff_of_isConj {s : Set G} {x y : G} (h : IsConj x y) :
+    x ∈ conjugatesOfSet s ↔ y ∈ conjugatesOfSet s := by
+  simp only [mem_conjugatesOfSet_iff]
+  exact exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨fun ha ↦ ha.trans h, fun ha ↦ ha.trans h.symm⟩
 
 /-- An element of the conjugates of a coset `a • K` is a conjugate of some `a * u`, `u ∈ K`. -/
 theorem mem_conjugatesOfSet_smul_iff {a x : G} {K : Subgroup G} :

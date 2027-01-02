@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
@@ -90,22 +91,15 @@ theorem integrable_comap_val_iff [NullSingletonClass μ] {g : K → E} :
 
 /-- The pullback to `Kˣ` of a measure invariant under multiplication by units is left invariant. -/
 theorem isMulLeftInvariant_comap_val [MeasurableMul K] (h : ∀ b : Kˣ, μ.map ((b : K) * ·) = μ) :
-    (μ.comap Units.val).IsMulLeftInvariant where
-  map_mul_left_eq_self b := by
-    have he := measurableEmbedding_val₀ (G₀ := K)
-    have hb : Measurable (b * · : Kˣ → Kˣ) := he.measurable_comp_iff.1 <| by
-      simpa [Function.comp_def] using (measurable_const_mul (b : K)).comp he.measurable
-    ext S hS
-    rw [map_apply hb hS, he.comap_apply, he.comap_apply]
-    have himage : Units.val '' ((b * ·) ⁻¹' S) = ((b : K) * ·) ⁻¹' (Units.val '' S) := by
-      ext y
-      constructor
-      · rintro ⟨u, hu, rfl⟩
-        exact ⟨b * u, hu, rfl⟩
-      · rintro ⟨v, hv, hvy⟩
-        refine ⟨b⁻¹ * v, by simpa using hv, ?_⟩
-        rw [val_mul, hvy, ← mul_assoc, ← val_mul, inv_mul_cancel, val_one, one_mul]
-    rw [himage, ← map_apply (measurable_const_mul _) (he.measurableSet_image.2 hS), h b]
+    (μ.comap Units.val).IsMulLeftInvariant := by
+  have he := measurableEmbedding_val₀ (G₀ := K)
+  have : MeasurableMul Kˣ :=
+    { measurable_const_mul := fun b ↦ he.measurable_comp_iff.1 <| by
+        simpa [Function.comp_def] using he.measurable.const_mul (b : K)
+      measurable_mul_const := fun b ↦ he.measurable_comp_iff.1 <| by
+        simpa [Function.comp_def] using he.measurable.mul_const (b : K) }
+  rw [show (val : Kˣ → K) = coeHom K from funext fun b ↦ (coeHom_apply b).symm]
+  exact isMulLeftInvariant_comap_of_map_mul_left_eq_self fun b ↦ by rw [coeHom_apply, h]
 
 end GroupWithZero
 

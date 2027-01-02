@@ -8,8 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.NumberTheory.LocalField.Padic
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
-import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.NumberTheory.LocalField.Haar.UnitGroup.Basic
 
 /-!
 # Form measures on the multiplicative group need convergence factors
@@ -86,12 +85,8 @@ multiplication by every nonzero scalar `c`. -/
 theorem map_smul_withDensity_inv_normalizedAbsoluteValue {c : K} (hc : c ≠ 0) :
     (μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹).map (c • ·) =
       μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ := by
-  have hc' : ((normalizedAbsoluteValue K c : ℝ≥0) : ℝ≥0∞) ≠ 0 := by simpa using hc
-  refine map_smul_withDensity μ (Units.mk0 c hc) fun x ↦ ?_
-  rw [distribHaarChar_eq_normalizedAbsoluteValue, Units.smul_def, Units.val_mk0, smul_eq_mul,
-    map_mul, NNRat.cast_mul, ENNReal.coe_mul,
-    ENNReal.mul_inv (Or.inl hc') (Or.inl ENNReal.coe_ne_top), ← mul_assoc,
-    ENNReal.mul_inv_cancel hc' ENNReal.coe_ne_top, one_mul]
+  simpa only [Algebra.norm_self, MonoidHom.id_apply, Units.smul_mk0] using
+    map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm (K := K) μ (Units.mk0 c hc)
 
 end MeasureTheory.Measure
 

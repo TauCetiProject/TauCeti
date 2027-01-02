@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Basic.NNReal.NNRat
+import TauCeti.NumberTheory.LocalField.Haar.UnitGroup.Basic
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.NumberTheory.LocalField.Topology
@@ -82,10 +83,6 @@ theorem map_val_unitsFormMeasure :
       μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ :=
   Units.map_val_comap_val
 
-instance isMulLeftInvariant_unitsFormMeasure : (unitsFormMeasure K μ).IsMulLeftInvariant :=
-  Units.isMulLeftInvariant_comap_val fun u ↦
-    map_smul_withDensity_inv_normalizedAbsoluteValue μ u.ne_zero
-
 instance sigmaFinite_unitsFormMeasure : SigmaFinite (unitsFormMeasure K μ) := by
   have : SigmaFinite (μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹) := by
     refine SigmaFinite.withDensity_of_ne_top ?_
@@ -103,15 +100,13 @@ theorem unitsFormMeasure_unitFiltration_zero :
   rw [unitsFormMeasure_apply, image_unitFiltration_zero,
     withDensity_inv_normalizedAbsoluteValue_setOf_valuation_eq_one]
 
-/-- The form measure is a Haar measure on `Kˣ`: it is left-invariant and gives the compact open
-subgroup `𝒪[K]ˣ` the positive finite mass `(1 - q⁻¹) μ 𝒪[K]`. -/
+/-- The form measure is a Haar measure on `Kˣ`. It is the case `B = K` of the Haar measure
+`|N(b)|⁻¹ db` on the units of a finite-dimensional algebra `B`. -/
 instance isHaarMeasure_unitsFormMeasure : (unitsFormMeasure K μ).IsHaarMeasure := by
-  refine isHaarMeasure_of_isCompact_nonempty_interior _ _
-    (unitsIntegerPositiveCompacts K).isCompact (unitsIntegerPositiveCompacts K).interior_nonempty
-    ?_ ?_ <;> rw [coe_unitsIntegerPositiveCompacts, unitsFormMeasure_unitFiltration_zero]
-  · exact mul_ne_zero (one_sub_inv_natCard_residueField_ne_zero K)
-      (measure_integer_ne_zero μ)
-  · exact ENNReal.mul_ne_top (ENNReal.sub_ne_top ENNReal.one_ne_top) (measure_integer_ne_top μ)
+  have hval : (Units.val : Kˣ → K) = Units.coeHom K := funext fun u ↦ (Units.coeHom_apply u).symm
+  have h := isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm (K := K)
+    (hval ▸ IsOpenUnits.isOpenEmbedding_unitsVal) μ
+  simpa only [Algebra.norm_self, MonoidHom.id_apply, ← hval, unitsFormMeasure] using h
 
 /-- **The form measure is a multiple of the normalized Haar measure.** For every additive Haar
 measure `μ` on `K`, the form measure `|dx/x|_K` is `(1 - q⁻¹) μ(𝒪[K]) d^×x`. -/
@@ -151,8 +146,7 @@ theorem integral_unitsFormMeasure (h : K → ℂ) :
       ∫ x, h x ∂μ := by
   have : NullSingletonClass μ := IsAddHaarMeasure.nullSingletonClass μ
   have hm : Measurable fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ :=
-    (NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue :
-      Continuous fun x ↦ (normalizedAbsoluteValue K x : ℝ≥0)).measurable.coe_nnreal_ennreal.inv
+    continuous_normalizedAbsoluteValue_nnreal.measurable.coe_nnreal_ennreal.inv
   rw [← Units.measurableEmbedding_val₀.integral_map
       (g := fun x ↦ h x * ((normalizedAbsoluteValue K x : ℝ) : ℂ)),
     map_val_unitsFormMeasure, integral_withDensity_eq_integral_toReal_smul hm ?_]
