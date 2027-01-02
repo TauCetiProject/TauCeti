@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Arc.Basic
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.JordanCurve.Separation
+import TauCeti.Topology.Path.Arc
 
 /-!
 # Points that disconnect an arc
@@ -17,9 +18,10 @@ if it lies in a Hausdorff space, then removing any other point disconnects it. S
 determined by the arc as a set, and they are its only points that can be removed without
 disconnecting it. This tells arcs apart from other curves.
 A Jordan curve remains connected when any one of its points is removed, so it is not an arc, in any
-topological space. Two Jordan curves with exactly one common point form a figure eight. If it is
-Hausdorff as a subspace, it is disconnected by removing the common point and by no other point
-(`TauCeti.IsJordanCurve.isConnected_union_sdiff_singleton_iff`), so it is not an arc either.
+topological space. An arc that is Hausdorff as a subspace does not even contain a Jordan curve. So
+two Jordan curves with exactly one common point, a figure eight, do not form an arc if their union
+is Hausdorff as a subspace. Such a figure eight is disconnected by removing the common point and by
+no other point (`TauCeti.IsJordanCurve.isConnected_union_sdiff_singleton_iff`).
 
 ## Main results
 
@@ -27,9 +29,9 @@ Hausdorff as a subspace, it is disconnected by removing the common point and by 
   Hausdorff as a subspace leaves a connected set exactly when the point is one of the two ends.
 * `TauCeti.IsArcBetween.pair_eq`: an arc that is Hausdorff as a subspace determines its pair of
   ends.
+* `TauCeti.IsJordanCurve.not_isArcBetween_of_subset`: an arc that is Hausdorff as a subspace
+  contains no Jordan curve.
 * `TauCeti.IsJordanCurve.not_isArcBetween`: a Jordan curve is not an arc.
-* `TauCeti.IsJordanCurve.not_isArcBetween_union`: a figure eight that is Hausdorff as a subspace is
-  not an arc.
 -/
 
 public section
@@ -38,7 +40,7 @@ open Function Set Topology
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] {σ C D : Set X} {x y x' y' z p : X}
+variable {X : Type*} [TopologicalSpace X] {σ C : Set X} {x y x' y' z : X}
 
 namespace IsArcBetween
 
@@ -95,26 +97,21 @@ end IsArcBetween
 
 namespace IsJordanCurve
 
-/-- A Jordan curve is not an arc: no point disconnects it. The space need not be Hausdorff, since
-the curve is. -/
-theorem not_isArcBetween (hC : IsJordanCurve C) : ¬ IsArcBetween x y C := fun h ↦ by
+/-- **An arc contains no Jordan curve** if it is Hausdorff as a subspace, for example if it lies in
+a Hausdorff space. In particular, a figure eight in a Hausdorff space is not an arc. -/
+theorem not_isArcBetween_of_subset [T2Space σ] (hC : IsJordanCurve C) (h : C ⊆ σ) :
+    ¬ IsArcBetween x y σ := fun hσ ↦ by
+  -- the arc is a copy of the unit interval, and a linear order contains no Jordan curve
+  obtain ⟨e⟩ := Path.exists_injective_path_range_eq_iff.1 ⟨x, y, isArcBetween_iff.1 hσ⟩
+  obtain ⟨φ⟩ := isJordanCurve_iff.1 hC
+  exact Set.not_isJordanCurve_of_linearOrder _ (φ.isJordanCurve_range
+    (e.continuous.comp (continuous_inclusion h)) (e.injective.comp (inclusion_injective h)))
+
+/-- A Jordan curve is not an arc. The space need not be Hausdorff, since the curve is. -/
+theorem not_isArcBetween (hC : IsJordanCurve C) : ¬ IsArcBetween x y C := by
   obtain ⟨e⟩ := isJordanCurve_iff.1 hC
   have : T2Space C := e.symm.t2Space
-  obtain ⟨z, hz, hzxy⟩ := h.isConnected_sdiff.nonempty
-  exact hzxy ((h.isConnected_sdiff_singleton_iff hz).1
-    (hC.isPathConnected_sdiff_singleton z).isConnected)
-
-/-- **A figure eight is not an arc.** Two Jordan curves with exactly one common point do not form an
-arc if their union is Hausdorff as a subspace, for example in a Hausdorff space: all their other
-points can be removed without disconnecting the union, and there are more than two of them. -/
-theorem not_isArcBetween_union [T2Space ↥(C ∪ D)] (hC : IsJordanCurve C) (hD : IsJordanCurve D)
-    (h : C ∩ D = {p}) : ¬ IsArcBetween x y (C ∪ D) := fun hσ ↦ by
-  have hsub : C ⊆ {p, x, y} := fun z hz ↦ by
-    by_cases hzp : z = p
-    · exact Or.inl hzp
-    · exact Or.inr ((hσ.isConnected_sdiff_singleton_iff (Or.inl hz)).1
-        (hC.isPathConnected_union_sdiff_singleton hD (h ▸ mem_singleton p) hzp).isConnected)
-  exact hC.infinite ((toFinite _).subset hsub)
+  exact hC.not_isArcBetween_of_subset subset_rfl
 
 end IsJordanCurve
 

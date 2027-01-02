@@ -15,8 +15,8 @@ import TauCeti.Topology.Path.Basic
 # Examples: sets that are not arcs, and hypotheses on arcs that are needed
 
 * The figure eight formed by two tangent circles in the plane is disconnected by removing the point
-  of tangency, and by no other point. So it is not homeomorphic to the unit interval, which is
-  disconnected by all points but two.
+  of tangency, and by no other point, while the unit interval is disconnected by all points but two.
+  The two are not homeomorphic: no arc in the plane contains a circle.
 * An injective path in a space that is not Hausdorff need not be an embedding, and points other than
   its ends need not disconnect its range. This happens for every injective path in an indiscrete
   space.
@@ -63,12 +63,12 @@ theorem isConnected_figureEight_sdiff_singleton_iff {z : ℂ} :
   (isJordanCurve_sphere (-1) one_pos).isConnected_union_sdiff_singleton_iff
     (isJordanCurve_sphere 1 one_pos) sphere_inter_sphere_eq_singleton
 
-/-- The figure eight is not homeomorphic to the unit interval. -/
+/-- The figure eight is not homeomorphic to the unit interval, since it contains a circle. -/
 theorem not_nonempty_figureEight_homeomorph : ¬ Nonempty (figureEight ≃ₜ unitInterval) := by
   rintro ⟨e⟩
   obtain ⟨γ, hγ⟩ := e.exists_injective_path_range_eq
-  exact (isJordanCurve_sphere (-1) one_pos).not_isArcBetween_union
-    (isJordanCurve_sphere 1 one_pos) sphere_inter_sphere_eq_singleton
+  have hsub : sphere (-1) 1 ⊆ figureEight := figureEight_def ▸ subset_union_left
+  exact (isJordanCurve_sphere (-1) one_pos).not_isArcBetween_of_subset hsub
     (isArcBetween_iff.2 ⟨γ, hγ⟩)
 
 /-! ### Indiscrete spaces -/

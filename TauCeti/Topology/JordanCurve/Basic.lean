@@ -46,9 +46,8 @@ transporting the property back to a compact set from an image already known to b
 ## Main results
 
 * `TauCeti.IsJordanCurve.isCompact`, `TauCeti.IsJordanCurve.isPathConnected`,
-  `TauCeti.IsJordanCurve.nonempty`, `TauCeti.IsJordanCurve.not_subsingleton` and
-  `TauCeti.IsJordanCurve.infinite` — a Jordan curve is a nonempty compact path-connected set with
-  more than one point, and even with infinitely many.
+  `TauCeti.IsJordanCurve.nonempty` and `TauCeti.IsJordanCurve.not_subsingleton` — a Jordan curve is
+  a nonempty compact path-connected set with more than one point.
 * `TauCeti.IsJordanCurve.image` and `TauCeti.IsJordanCurve.of_image` — being a Jordan curve
   transfers in both directions along a map that is continuous and injective on the set. Carrying a
   Jordan curve forward (`image`) requires a Hausdorff codomain; carrying the property back from the
@@ -144,11 +143,6 @@ theorem IsJordanCurve.not_subsingleton (h : IsJordanCurve C) : ¬ C.Subsingleton
   intro hsub
   exact Circle.neg_ne_self 1
     (e.symm.injective (Subtype.ext (hsub (e.symm (-1)).property (e.symm 1).property)))
-
-/-- A Jordan curve has infinitely many points: the circle does. -/
-theorem IsJordanCurve.infinite (h : IsJordanCurve C) : C.Infinite := by
-  obtain ⟨e⟩ := isJordanCurve_iff.1 h
-  exact infinite_coe_iff.1 (e.toEquiv.infinite_iff.2 inferInstance)
 
 /-- **A Jordan curve is carried to a Jordan curve by a continuous injection.** Only continuity and
 injectivity *on the curve* are needed, the curve supplying the compactness that upgrades them to a
