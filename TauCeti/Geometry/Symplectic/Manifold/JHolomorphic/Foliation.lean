@@ -227,19 +227,23 @@ theorem leafDeriv_cauchyRiemann (h : IsDiscFoliation J e) {p : N × ℂ}
   rw [heq, (h.hasFDerivAt_leaf (w := p.1) (z := p.2) hp).fderiv] at this
   exact this
 
-/-- The leaves of a foliation are immersed: in the chart at `y` their derivative does not vanish,
-as the chart `e` has a differentiable inverse. -/
-theorem leafDeriv_ne_zero (h : IsDiscFoliation J e) {p : N × ℂ} (hp : p ∈ chartSource I e y) :
-    leafDeriv I e y p ≠ 0 := by
+/-- A foliation is immersive: in the chart at `y` its derivative is injective, as the chart `e` has
+a differentiable inverse. -/
+theorem injective_fderiv_chart (h : IsDiscFoliation J e) {p : N × ℂ} (hp : p ∈ chartSource I e y) :
+    Function.Injective (fderiv ℝ (extChartAt I y ∘ e) p) := by
   have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
   have he : e.MDifferentiable 𝓘(ℝ, N × ℂ) I :=
     ⟨h.contMDiffOn.mdifferentiableOn one_ne_zero, h.contMDiffOn_symm.mdifferentiableOn one_ne_zero⟩
-  intro h0
-  have h1 : mfderiv 𝓘(ℝ, N × ℂ) I e p (0, 1) = 0 :=
-    ((e.continuousAt hp.1).fderiv_extChartAt_comp_apply_eq_zero_iff hp.2 _).1
-      (by rw [← leafDeriv_apply, h0, zero_apply])
-  exact zero_ne_one (α := ℂ) (congrArg Prod.snd (he.mfderiv_injective hp.1
-    (h1.trans (map_zero _).symm))).symm
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ he.mfderiv_injective hp.1 ?_
+  exact (((e.continuousAt hp.1).fderiv_extChartAt_comp_apply_eq_zero_iff hp.2 _).1 hv).trans
+    (map_zero _).symm
+
+/-- The leaves of a foliation are immersed: in the chart at `y` their derivative does not vanish. -/
+theorem leafDeriv_ne_zero (h : IsDiscFoliation J e) {p : N × ℂ} (hp : p ∈ chartSource I e y) :
+    leafDeriv I e y p ≠ 0 := fun h0 ↦ by
+  have h1 : ((0 : N), (1 : ℂ)) = 0 := h.injective_fderiv_chart hp (by
+    rw [← leafDeriv_apply, h0, zero_apply, map_zero])
+  simp at h1
 
 /-- The centre `0` of the parameter domain maps into the chart at `e 0`. -/
 theorem zero_mem_chartSource (h : IsDiscFoliation J e) :

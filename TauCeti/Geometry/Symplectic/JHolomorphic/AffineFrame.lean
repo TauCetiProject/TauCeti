@@ -26,6 +26,12 @@ that are standard at the origin.
 
 * `ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`: the affine chart
   and the structure read in it.
+* `ContinuousLinearEquiv.eventually_apply_apply_eq_neg`: the structure read in affine coordinates
+  squares to `-1` near the centre where the original one does near the base point.
+* `ContinuousLinearEquiv.symm_apply_add_apply_symm_eq_zero`: the linear Cauchy–Riemann equation
+  read in linear coordinates.
+* `ContinuousLinearMap.contDiffOn_comp_sub_and_norm_le`: a small disc read in linear coordinates
+  centred at a point stays small, with derivative read through the coordinates.
 
 The transport of a set of finite Hausdorff measure to these coordinates is in
 `TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure`.
@@ -33,7 +39,7 @@ The transport of a set of finite Hausdorff measure to these coordinates is in
 
 public section
 
-open Complex
+open Complex Filter Topology
 
 /-- **A complex frame adapted to `J` at a point.** Let `J : E → (E →L[ℝ] E)`, on a
 finite-dimensional real normed space `E`, be `C^m` at `p` with `J(p)² = -1`. There are a
@@ -77,3 +83,57 @@ theorem ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq
   have h := congrArg Φ hCR
   rw [map_add, hΦJ, map_zero] at h
   simpa [hfd u z] using h
+
+namespace ContinuousLinearEquiv
+
+variable {F E : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [AddCommGroup E]
+  [Module ℝ E] [TopologicalSpace E]
+
+/-- **A structure read in affine coordinates squares to `-1` near the centre.** If `J'` is read from
+`J` through the affine chart `x ↦ p + Φ x`, `Φ (J' x v) = J (p + Φ x) (Φ v)`, and `J² = -1` near
+`p`, then `J'² = -1` near `0`. -/
+theorem eventually_apply_apply_eq_neg [ContinuousAdd E] (Φ : F ≃L[ℝ] E) {J : E → E →L[ℝ] E}
+    {J' : F → F →L[ℝ] F} {p : E} (hΦJ : ∀ x v, Φ (J' x v) = J (p + Φ x) (Φ v))
+    (hJ : ∀ᶠ x in 𝓝 p, ∀ v, J x (J x v) = -v) : ∀ᶠ x in 𝓝 0, ∀ v, J' x (J' x v) = -v := by
+  have hA : Tendsto (fun x ↦ p + Φ x) (𝓝 0) (𝓝 p) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  filter_upwards [hA.eventually hJ] with x hx v
+  exact Φ.injective (by rw [hΦJ, hΦJ, hx, map_neg])
+
+/-- **The linear Cauchy–Riemann equation in linear coordinates.** If `Φ : F ≃ E` intertwines `J₁`
+and `J₀`, `Φ ∘ J₁ = J₀ ∘ Φ`, and the real-linear map `D : ℂ → E` satisfies `D 1 + J₀ (D i) = 0`,
+then `Φ⁻¹ ∘ D` satisfies the equation for `J₁`. -/
+theorem symm_apply_add_apply_symm_eq_zero (Φ : F ≃L[ℝ] E) {J₁ : F →L[ℝ] F} {J₀ : E →L[ℝ] E}
+    (hΦ : ∀ v, Φ (J₁ v) = J₀ (Φ v)) {D : ℂ →L[ℝ] E} (hD : D 1 + J₀ (D I) = 0) :
+    Φ.symm (D 1) + J₁ (Φ.symm (D I)) = 0 :=
+  Φ.injective (by simpa [hΦ] using hD)
+
+end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- **A small disc read in linear coordinates.** Let `V : ℂ → E` be `C¹` on the unit disc, and
+there within `r / (‖Ψ‖ + 1)` of a point `x₀`, with derivative bounded by `r / (‖Ψ‖ + 1)`. Read in
+the coordinates `x ↦ Ψ (x - x₀)` of a continuous linear map `Ψ : E → F`, the disc is `C¹` on the
+unit disc, there within `r` of `0`, with derivative `Ψ ∘ V'` bounded by `r`. -/
+theorem contDiffOn_comp_sub_and_norm_le (Ψ : E →L[ℝ] F) {V : ℂ → E} {x₀ : E} {r : ℝ}
+    (hV : ContDiffOn ℝ 1 V (Metric.ball 0 1))
+    (hVr : ∀ z ∈ Metric.ball (0 : ℂ) 1, ‖V z - x₀‖ < r / (‖Ψ‖ + 1))
+    (hDV : ∀ z ∈ Metric.ball (0 : ℂ) 1, ‖fderiv ℝ V z‖ ≤ r / (‖Ψ‖ + 1)) :
+    ContDiffOn ℝ 1 (fun w ↦ Ψ (V w - x₀)) (Metric.ball 0 1) ∧ ∀ z ∈ Metric.ball (0 : ℂ) 1,
+      ‖Ψ (V z - x₀)‖ < r ∧ ‖fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z‖ ≤ r ∧
+        fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z := by
+  refine ⟨Ψ.contDiff.comp_contDiffOn (hV.sub contDiffOn_const), fun z hz ↦ ?_⟩
+  have hd : fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z :=
+    (Ψ.hasFDerivAt.comp z (((hV.differentiableOn one_ne_zero).differentiableAt
+      (Metric.isOpen_ball.mem_nhds hz)).hasFDerivAt.sub_const x₀)).fderiv
+  have h1 := (lt_div_iff₀ (by positivity)).1 (hVr z hz)
+  have h2 := (le_div_iff₀ (by positivity)).1 (hDV z hz)
+  refine ⟨?_, hd ▸ ?_, hd⟩
+  · linarith [Ψ.le_opNorm (V z - x₀), norm_nonneg (V z - x₀)]
+  · linarith [Ψ.opNorm_comp_le (fderiv ℝ V z), norm_nonneg (fderiv ℝ V z)]
+
+end ContinuousLinearMap

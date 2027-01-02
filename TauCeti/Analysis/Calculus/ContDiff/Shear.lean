@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
+import TauCeti.Topology.OpenPartialHomeomorph.Graph
 
 /-!
 # Shear charts of a normed space
@@ -52,19 +53,7 @@ theorem exists_contDiffOn_shear (A : (V × W) ≃L[𝕜] Y) (c₀ : Y) {U : Set 
     contDiffOn_fst.prodMk (contDiffOn_snd.add
       (hg.comp contDiffOn_fst (fun _ hp ↦ hp)))
   -- Subtract the smooth graph in the transverse coordinate.
-  let shear : OpenPartialHomeomorph (V × W) (V × W) :=
-    { toFun := fun p ↦ (p.1, p.2 - g p.1)
-      invFun := fun p ↦ (p.1, p.2 + g p.1)
-      source := Prod.fst ⁻¹' U
-      target := Prod.fst ⁻¹' U
-      map_source' := fun _ hp ↦ hp
-      map_target' := fun _ hp ↦ hp
-      left_inv' := fun p _ ↦ by simp
-      right_inv' := fun p _ ↦ by simp
-      open_source := hU.preimage continuous_fst
-      open_target := hU.preimage continuous_fst
-      continuousOn_toFun := hminus.continuousOn
-      continuousOn_invFun := hplus.continuousOn }
+  let shear : OpenPartialHomeomorph (V × W) (V × W) := hg.continuousOn.graphShear hU
   let affine := (Homeomorph.addRight (-c₀)).trans A.symm.toHomeomorph
   let Ψ := (affine.toOpenPartialHomeomorph.trans shear).transHomeomorph A.toHomeomorph
   have hΨ_apply (x : Y) : Ψ x =

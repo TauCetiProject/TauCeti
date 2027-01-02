@@ -240,12 +240,6 @@ private theorem norm_symm_apply_sub_smul_le (Φ : F ≃L[ℝ] E) {L D : ℂ →L
         gcongr <;> exact (div_le_one (by positivity)).2 (by linarith)
     _ = _ := by ring
 
-/-- The linear Cauchy–Riemann equation for `D : ℂ → E`, read in the coordinates `Φ`. -/
-private theorem symm_apply_add_apply_symm_eq_zero (Φ : F ≃L[ℝ] E) {J₁ : F →L[ℝ] F}
-    {J₀ : E →L[ℝ] E} (hΦ : ∀ v, Φ (J₁ v) = J₀ (Φ v)) {D : ℂ →L[ℝ] E} (hD : D 1 + J₀ (D I) = 0) :
-    Φ.symm (D 1) + J₁ (Φ.symm (D I)) = 0 :=
-  Φ.injective (by simpa [hΦ] using hD)
-
 /-- If the coordinates `Φ⁻¹(x - x₀)` of a point `x` are close to `u`, then `x` is close to
 `x₀ + Φ u`. -/
 private theorem norm_add_apply_sub_le (Φ : F ≃L[ℝ] E) {x₀ x : E} {u : F} {δ : ℝ}
@@ -297,33 +291,23 @@ theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddC
   have hΨ (x : E) : Φ (Ψ x) = x := Φ.apply_symm_apply x
   refine ⟨min r (r₁ / 2) / (‖Ψ‖ + 1), by positivity, 8⁻¹ / ((‖Ψ‖ + 1) * (‖A‖ + 1)), by positivity,
     fun V L hL hLJ hV hVr hDV hcr hVL T s δ hs hδ ↦ ?_⟩
-  have hsmall {x : E} (hx : ‖x‖ < min r (r₁ / 2) / (‖Ψ‖ + 1)) : ‖Ψ x‖ < min r (r₁ / 2) := by
-    rw [lt_div_iff₀ (by positivity)] at hx
-    linarith [Ψ.le_opNorm x, norm_nonneg x]
+  obtain ⟨hV', hspec⟩ := Ψ.contDiffOn_comp_sub_and_norm_le hV hVr hDV
   -- The disc `V` and the linear map `L` in the coordinates.
   set v := Ψ (L 1)
   have hΦI (w) : Φ (I • w) = J x₀ (Φ w) := by simpa [hJ'0] using hΦJ 0 w
   have hLv := Φ.apply_smul_symm_apply_one hΦI hLJ
   have hv : v ≠ 0 := Φ.symm_apply_one_ne_zero hΦI hLJ hL
-  have hdV (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
-      fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z :=
-    (Ψ.hasFDerivAt.comp z (((hV.differentiableOn one_ne_zero).differentiableAt
-      (isOpen_ball.mem_nhds hz)).hasFDerivAt.sub_const x₀)).fderiv
-  have hDV' (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : ‖fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z‖ ≤ r := by
-    rw [hdV z hz]
-    have h := (le_div_iff₀ (by positivity)).1 (hDV z hz)
-    linarith [Ψ.opNorm_comp_le (fderiv ℝ V z), norm_nonneg (fderiv ℝ V z), min_le_left r (r₁ / 2)]
   have hcr' (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z 1 +
       J' (Ψ (V z - x₀)) (fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z I) = 0 := by
-    rw [hdV z hz]
-    exact symm_apply_add_apply_symm_eq_zero Φ (hΦJ _) (by rw [hΨ, add_sub_cancel, hcr z hz])
+    rw [(hspec z hz).2.2]
+    exact Φ.symm_apply_add_apply_symm_eq_zero (hΦJ _) (by rw [hΨ, add_sub_cancel, hcr z hz])
   have hVv (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) (w : ℂ) :
       ‖fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z w - w • v‖ ≤ 8⁻¹ * ‖v‖ * ‖w‖ := by
-    rw [hdV z hz]
+    rw [(hspec z hz).2.2]
     exact norm_symm_apply_sub_smul_le Φ (fun w ↦ (hLv w).symm) (hVL z hz) w
-  obtain ⟨u, hu, hucr, huT, huV, hcount⟩ := H (fun w ↦ Ψ (V w - x₀)) v hv
-    (Ψ.contDiff.comp_contDiffOn (hV.sub contDiffOn_const))
-    (fun z hz ↦ (hsmall (hVr z hz)).trans_le (min_le_left _ _)) hDV' hcr' hVv T hZ' hs
+  obtain ⟨u, hu, hucr, huT, huV, hcount⟩ := H (fun w ↦ Ψ (V w - x₀)) v hv hV'
+    (fun z hz ↦ (hspec z hz).1.trans_le (min_le_left _ _))
+    (fun z hz ↦ (hspec z hz).2.1.trans (min_le_left _ _)) hcr' hVv T hZ' hs
     (δ := min (r₁ / 2) (δ / (‖A‖ + 1))) (by positivity)
   refine ⟨fun w ↦ x₀ + A (u w), contDiffOn_const.add (A.contDiff.comp_contDiffOn hu),
     fun z hz ↦ (htr u z).2 (hucr z hz), fun a ha ↦ ?_, fun z hz ↦ ?_, hcount.mono ?_⟩
@@ -332,7 +316,7 @@ theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddC
   · rintro z ⟨hz, hzZ⟩
     have hz1 : z ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (hz.trans_lt hs)
     refine ⟨hz, hzZ, mem_ball_zero_iff.2 ?_⟩
-    linarith [(huV z hz1).trans (min_le_left _ _), (hsmall (hVr z hz1)).trans_le (min_le_right _ _),
+    linarith [(huV z hz1).trans (min_le_left _ _), (hspec z hz1).1.trans_le (min_le_right _ _),
       norm_le_norm_add_norm_sub' (u z) (Ψ (V z - x₀))]
 
 end TauCeti

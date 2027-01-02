@@ -62,10 +62,5 @@ theorem ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeas
         μH[d] ((fun x ↦ p + Φ x) ⁻¹' Z ∩ ball 0 r') ≠ ⊤ := by
   obtain ⟨n, Φ, J', hΦJ, hJ', hJ'0, htr⟩ :=
     hJ.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg hJJ.self_of_nhds
-  refine ⟨n, Φ, J', hΦJ, hJ', hJ'0, ?_, htr,
+  exact ⟨n, Φ, J', hΦJ, hJ', hJ'0, Φ.eventually_apply_apply_eq_neg hΦJ hJJ, htr,
     Φ.exists_pos_mapsTo_ball_and_hausdorffMeasure_preimage_inter_ne_top hr hd hZ⟩
-  have hA : Tendsto (fun x ↦ p + Φ x) (𝓝 0) (𝓝 p) := by
-    have h : Continuous fun x ↦ p + Φ x := by fun_prop
-    exact h.tendsto' 0 p (by simp)
-  filter_upwards [hA.eventually hJJ] with x hx v
-  exact Φ.injective (by rw [hΦJ, hΦJ, hx, map_neg])

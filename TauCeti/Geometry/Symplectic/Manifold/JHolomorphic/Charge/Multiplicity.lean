@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
+import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.UnitDisc.ProperExtension
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.TubeChart
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.OpenPartialHomeomorph.Graph
 
 /-!
 # The multiplicity of a positive cohomology assignment along a curve
@@ -62,7 +65,12 @@ chart with source `B(p₀, δ) × B(0, ε)` whose inverse flattens `Z` onto the 
 all have the integer of the normal disc `w ↦ e (p₀, ε w)` (`TauCeti.IsSheetChart.charge_disc`), and
 every disc in the target has an integer multiple of it
 (`TauCeti.IsSheetChart.exists_forall_charge_eq_mul`). About every point of `Z` in its target, a
-sheet chart shrinks into any neighbourhood (`TauCeti.IsSheetChart.exists_target_subset`).
+sheet chart shrinks into any neighbourhood (`TauCeti.IsSheetChart.exists_target_subset`). Each
+point where a `J`-holomorphic disc meets `Z` in the target contributes a positive multiple of the
+integer of the normal disc, so these integers bound the number of intersections
+(`TauCeti.IsSheetChart.card_mul_charge_normalDisc_le_charge`). A set that is the graph of a
+continuous function in some chart has a sheet chart
+(`TauCeti.exists_isSheetChart_of_eventually_mem_iff`).
 
 **Images of linear maps along which `J` is standard.** The charts of tubes foliated by
 pseudoholomorphic normal discs
@@ -95,7 +103,10 @@ standard along it.
   the discs in a product chart whose core is the trace of `Z`.
 * `TauCeti.IsSheetChart.exists_forall_charge_eq_mul`, `TauCeti.IsSheetChart.charge_disc`: the
   same in the language of sheet charts; all normal discs have the integer of the normal disc.
+* `TauCeti.IsSheetChart.card_mul_charge_normalDisc_le_charge`: the charge of a `J`-holomorphic disc
+  is at least the number of its intersections with a sheet times the charge of a normal disc.
 * `TauCeti.IsSheetChart.exists_target_subset`: sheet charts shrink about points of `Z`.
+* `TauCeti.exists_isSheetChart_of_eventually_mem_iff`: a continuous graph has a sheet chart.
 * `TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`: when the vertical disc of
   the chart is `J`-holomorphic, its integer is positive.
 * `TauCeti.PositiveCohomologyAssignment.exists_charge_pos_and_charge_eq_zeroCharge_mul`:
@@ -400,6 +411,27 @@ structure IsSheetChart {P : Type*} [NormedAddCommGroup P] (e : OpenPartialHomeom
   /-- The inverse chart flattens `Z` onto the core. -/
   isSliceChart : IsSliceChart e.symm ((univ : Set P) ×ˢ ({0} : Set ℂ)) Z
 
+/-- **Restricting a flattening chart to a product of balls.** If a chart `e : P × ℂ → Y` is defined
+on `B(p, δ) × B(0, ε)` and there meets `Z` exactly in the points of normal coordinate `0`, then its
+restriction to that product is a sheet chart of `Z`, and `e (p, 0)` lies in its target. -/
+private theorem isSheetChart_restrOpen {P : Type*} [NormedAddCommGroup P]
+    {e : OpenPartialHomeomorph (P × ℂ) Y} {Z : Set Y} {p : P} {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
+    (hsub : ball p δ ×ˢ ball 0 ε ⊆ e.source)
+    (hZ : ∀ q ∈ ball p δ ×ˢ ball 0 ε, e q ∈ Z ↔ q.2 = 0) :
+    IsSheetChart (e.restrOpen (ball p δ ×ˢ ball 0 ε) (isOpen_ball.prod isOpen_ball)) Z p δ ε ∧
+      e (p, 0) ∈ (e.restrOpen (ball p δ ×ˢ ball 0 ε) (isOpen_ball.prod isOpen_ball)).target := by
+  set e' := e.restrOpen (ball p δ ×ˢ ball 0 ε) (isOpen_ball.prod isOpen_ball)
+  have he' : ⇑e' = e := e.coe_restrOpen _
+  have hsrc : e'.source = ball p δ ×ˢ ball 0 ε :=
+    (e.restrOpen_source _ _).trans (inter_eq_right.2 hsub)
+  refine ⟨⟨hδ, hε, hsrc, isSliceChart_iff.2 fun x hx ↦ ?_⟩, ?_⟩
+  · -- Read membership in `Z` at `x = e (e'⁻¹ x)` off the normal coordinate of `e'⁻¹ x`.
+    have h := hZ _ (hsrc ▸ e'.map_target hx)
+    rw [← he', e'.right_inv hx] at h
+    simpa using h
+  · rw [← he']
+    exact e'.map_source (hsrc ▸ ⟨mem_ball_self hδ, mem_ball_self hε⟩)
+
 namespace IsSheetChart
 
 variable {P : Type*} [NormedAddCommGroup P] {e : OpenPartialHomeomorph (P × ℂ) Y} {Z : Set Y}
@@ -502,6 +534,27 @@ theorem charge_disc (A : PositiveCohomologyAssignment J Z) {p : P} (hp : p ∈ b
     (h.isCompact_preimage_disc hp hη hηε) (b := b) fun w ↦ by simp [b, e.left_inv (hmem w)], hb,
     one_mul]
 
+/-- **Each intersection with a sheet costs at least its multiplicity.** Let the `J`-holomorphic disc
+`σ` meet `Z` in a finite set `s`, and let the points `σ z`, `z ∈ s`, lie in the target of a sheet
+chart of `Z`. Then the charge of `σ` is at least the number of points of `s` times the charge of the
+normal disc of the sheet chart. -/
+theorem card_mul_charge_normalDisc_le_charge (A : PositiveCohomologyAssignment J Z) {σ : C(𝔻, Y)}
+    (hσ : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y) (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) (hσe : ∀ z ∈ s, σ z ∈ e.target) :
+    s.card * A.charge h.normalDisc h.isCompact_preimage_normalDisc ≤ A.charge σ hσ := by
+  rw [A.charge_eq_sum_localCharge hσ s hs, ← nsmul_eq_mul]
+  refine Finset.card_nsmul_le_sum _ _ _ fun z hz ↦ ?_
+  have hpos := A.localCharge_pos_of_finite s hs u hu hhol ((hs z).2 hz)
+  obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
+  obtain ⟨τ, hτ, -, hτe, -, hloc⟩ :=
+    PositiveCohomologyAssignment.exists_forall_localCharge_eq_charge (I := I) hR
+    (fun w hw ↦ hiso w ((hs w).1 hw)) (e.open_target.mem_nhds (hσe z hz))
+  obtain ⟨n, hn⟩ := h.exists_forall_charge_eq_mul (J := J) hτe hτ
+  have hdvd : A.charge h.normalDisc h.isCompact_preimage_normalDisc ∣ A.localCharge σ z :=
+    ⟨n, by rw [hloc J A, hn A, mul_comm]⟩
+  exact Int.le_of_dvd hpos hdvd
+
 /-- **Shrinking a sheet chart.** About a point `y` of `Z` in the target of a sheet chart of `Z`
 there is a sheet chart of `Z` whose target contains `y` and lies in a given neighbourhood `O` of
 `y`, and whose normal disc has the charge of the original normal disc, for every positive
@@ -522,28 +575,52 @@ theorem exists_target_subset {y : Y} (hy : y ∈ e.target) (hyZ : y ∈ Z) {O : 
   have hε' : 0 < min r ε := lt_min hr h.fiber_pos
   have hsub : ball p r ×ˢ ball (0 : ℂ) (min r ε) ⊆ e.source ∩ e ⁻¹' O := fun q hq ↦
     hball (ball_prod_same p (0 : ℂ) r ▸ ⟨hq.1, ball_subset_ball (min_le_left _ _) hq.2⟩)
-  set e' := e.restrOpen _ (isOpen_ball.prod (isOpen_ball (x := (0 : ℂ)) (ε := min r ε)))
+  obtain ⟨h', hye⟩ := isSheetChart_restrOpen hr hε' (fun q hq ↦ (hsub hq).1) fun q hq ↦ by
+    rw [h.mem_iff _ (e.map_source (hsub hq).1), e.left_inv (hsub hq).1]
+  set e' := e.restrOpen (ball p r ×ˢ ball 0 (min r ε)) (isOpen_ball.prod isOpen_ball)
   have he' : ⇑e' = e := e.coe_restrOpen _
-  have hes : ⇑e'.symm = e.symm := e.coe_restrOpen_symm _
-  have hsrc : e'.source = ball p r ×ˢ ball 0 (min r ε) :=
-    (e.restrOpen_source _ _).trans (inter_eq_right.2 fun q hq ↦ (hsub hq).1)
-  have htgt (x : Y) (hx : x ∈ e'.target) : x ∈ e.target ∧ x ∈ O := by
-    have hx' := hsub (hsrc ▸ e'.map_target hx)
+  have htgt (x : Y) (hx : x ∈ e'.target) : x ∈ O := by
+    have hx' := hsub (h'.source_eq ▸ e'.map_target hx)
     have hx'' : e (e'.symm x) = x := by rw [← he', e'.right_inv hx]
-    exact hx'' ▸ ⟨e.map_source hx'.1, hx'.2⟩
-  have h' : IsSheetChart e' Z p r (min r ε) := ⟨hr, hε', hsrc, isSliceChart_iff.2 fun x hx ↦ by
-    rw [hes]
-    exact h.isSliceChart.mem_iff (by rw [e.symm_source]; exact (htgt x hx).1)⟩
+    exact hx'' ▸ hx'.2
   have hp : p ∈ ball p₀ δ := (h.source_eq ▸ hp0).1
-  have hye : y ∈ e'.target := by
-    rw [← hep, ← he']
-    exact e'.map_source (hsrc ▸ ⟨mem_ball_self hr, mem_ball_self hε'⟩)
   have hdisc : h'.normalDisc = h.disc hp hε' (min_le_right _ _) :=
     ContinuousMap.ext fun w ↦ by rw [h'.normalDisc_apply, h.disc_apply, he']
-  exact ⟨e', p, r, _, h', hye, fun x hx ↦ (htgt x hx).2, fun A ↦
+  exact ⟨e', p, r, _, h', hep ▸ hye, htgt, fun A ↦
     (A.charge_congr hdisc _ _).trans (h.charge_disc A hp hε' (min_le_right _ _))⟩
 
 end IsSheetChart
+
+/-- **A continuous graph has a sheet chart.** If, in a chart `e : N × ℂ → Y`, a set `Z` is near
+`e (w₀, F w₀)` the graph `{z = F w}` of a function `F` that is continuous near `w₀`, then
+`(w, z) ↦ e (w, F w + z)` is a sheet chart of `Z` on a product of small balls. For closed `Z` it is
+enough that `F` is continuous at `w₀`, by
+`OpenPartialHomeomorph.eventually_continuousAt_of_eventually_mem_iff`. -/
+theorem exists_isSheetChart_of_eventually_mem_iff {N : Type*} [NormedAddCommGroup N]
+    {e : OpenPartialHomeomorph (N × ℂ) Y} {Z : Set Y} {F : N → ℂ} {w₀ : N}
+    (hp : (w₀, F w₀) ∈ e.source) (hF : ∀ᶠ w in 𝓝 w₀, ContinuousAt F w)
+    (hZ : ∀ᶠ p in 𝓝 (w₀, F w₀), e p ∈ Z ↔ p.2 = F p.1) :
+    ∃ (e' : OpenPartialHomeomorph (N × ℂ) Y) (δ ε : ℝ), IsSheetChart e' Z w₀ δ ε ∧
+      e'.target ∈ 𝓝 (e (w₀, F w₀)) ∧ ∀ w z, e' (w, z) = e (w, F w + z) := by
+  obtain ⟨δ₀, hδ₀, hF'⟩ := Metric.eventually_nhds_iff_ball.1 hF
+  have hF₀ : ContinuousOn F (ball w₀ δ₀) := fun w hw ↦ (hF' w hw).continuousWithinAt
+  set S := (hF₀.graphShear isOpen_ball).symm
+  have hS (p : N × ℂ) : S p = (p.1, F p.1 + p.2) := by
+    rw [ContinuousOn.graphShear_symm_apply, add_comm]
+  have hS0 : S (w₀, 0) = (w₀, F w₀) := by simp [hS]
+  have h0S : (w₀, (0 : ℂ)) ∈ S.source := by simpa [S] using hδ₀
+  have h0 := OpenPartialHomeomorph.mem_trans_source_of_apply_eq h0S hS0 hp
+  have hN : ∀ᶠ q in 𝓝 (w₀, (0 : ℂ)), q ∈ (S.trans e).source ∧
+      (e (S q) ∈ Z ↔ (S q).2 = F (S q).1) :=
+    ((S.trans e).open_source.eventually_mem h0).and
+      ((S.continuousAt h0S).eventually (by rwa [hS0]))
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hN
+  rw [← ball_prod_same] at hball
+  obtain ⟨h', he0⟩ := isSheetChart_restrOpen hδ hδ (fun q hq ↦ (hball q hq).1) fun q hq ↦ by
+    simpa [hS] using (hball q hq).2
+  refine ⟨_, δ, δ, h', ?_, fun w z ↦ by simp [hS]⟩
+  rw [← hS0]
+  exact (OpenPartialHomeomorph.open_target _).mem_nhds he0
 
 end SheetChart
 

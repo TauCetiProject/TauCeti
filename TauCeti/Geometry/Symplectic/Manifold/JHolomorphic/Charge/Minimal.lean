@@ -74,17 +74,6 @@ private theorem scaledDisc_apply (f : ℂ → Y) {R : ℝ} (hR : 0 < R)
 private theorem norm_mul_coe {R : ℝ} (hR : 0 < R) (z : ℂ) : ‖(R : ℂ) * z‖ = R * ‖z‖ := by
   rw [norm_mul, Complex.norm_of_nonneg hR.le]
 
-omit [ChartedSpace H Y] in
-private theorem isCompact_preimage_scaledDisc (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} (hR : 0 < R)
-    (hf : ContinuousOn f (closedBall 0 R)) (hρ : ρ < R)
-    (h : ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ < ρ) :
-    IsCompact (scaledDisc f hR hf ⁻¹' Z) := by
-  refine (isCompact_setOf_norm_le ((div_lt_one hR).2 hρ)).of_isClosed_subset
-    (hZ.preimage (scaledDisc f hR hf).continuous) fun z hz ↦ ?_
-  rw [mem_preimage, scaledDisc_apply] at hz
-  rw [mem_ofPred_eq, le_div_iff₀' hR, ← norm_mul_coe hR]
-  exact (h _ (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le z) hz).le
-
 /-- The disc `z ↦ f (R z)` has charge `k`. -/
 private def HasCharge (f : ℂ → Y) (R : ℝ) (k : ℤ) : Prop :=
   ∃ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)), (∀ z : 𝔻, σ z = f (R * z)) ∧ A.charge σ h = k
@@ -247,7 +236,8 @@ private theorem HasCharge.pos {f : ℂ → Y} {R : ℝ} (hR : 0 < R)
 private theorem exists_hasCharge (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} (hR : 0 < R)
     (hf : ContinuousOn f (closedBall 0 R)) (hρ : ρ < R)
     (h : ∀ z ∈ closedBall (0 : ℂ) R, f z ∈ Z → ‖z‖ < ρ) : ∃ k, A.HasCharge f R k :=
-  ⟨_, _, isCompact_preimage_scaledDisc hZ hR hf hρ h, scaledDisc_apply f hR hf, rfl⟩
+  ⟨_, _, isCompact_preimage_of_forall_norm_le hZ hR hρ (fun z hz hzZ ↦ (h z hz hzZ).le)
+    (scaledDisc_apply f hR hf), scaledDisc_apply f hR hf, rfl⟩
 
 include A
 
