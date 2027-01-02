@@ -299,7 +299,8 @@ theorem comp_langMap_hom_hom_hom_of_rationalPoint (x : 𝟙_ (Over (Spec (CommRi
 
 /-- Left multiplication by a `k`-rational point `x` of `G`, the translation `g ↦ x · g`, commutes
 with the Lang map. -/
-@[reassoc (attr := simp)]
+-- Not `@[simp]`: `langMap_hom_hom_hom` rewrites the left-hand side.
+@[reassoc]
 theorem mulLeft_comp_langMap_hom_hom_hom (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) :
     MonObj.mulLeft x ≫ (langMap k a ha G).hom.hom.hom = (langMap k a ha G).hom.hom.hom := by
   rw [MonObj.mulLeft_comp, comp_langMap_hom_hom_hom_of_rationalPoint, MonObj.mulLeft_one,
