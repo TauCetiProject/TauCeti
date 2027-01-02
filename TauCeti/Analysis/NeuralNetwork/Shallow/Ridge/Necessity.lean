@@ -213,12 +213,11 @@ theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridg
   by_contra hq0
   -- by polarization, `q` is a combination of `m`-th powers of linear forms
   have hmem : q ∈ Submodule.span ℝ
-      ((fun y : ι → ℝ => (∑ i, y i • X i : MvPolynomial ι ℝ) ^ m) '' Set.univ) := by
-    rw [TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule Set.univ
-      (fun r hr => MvPolynomial.funext fun x => by simpa using hr x trivial)]
+      (Set.range fun y : ι → ℝ => (∑ i, y i • X i : MvPolynomial ι ℝ) ^ m) := by
+    rw [TauCeti.MvPolynomial.span_range_sum_smul_X_pow_eq_homogeneousSubmodule]
     exact (mem_homogeneousSubmodule m q).mpr hq
   obtain ⟨n, c, g, hcg⟩ := Submodule.mem_span_set'.mp hmem
-  choose y _ hy using fun k => (g k).property
+  choose y hy using fun k => (g k).property
   have heval (x : E) : eval (fun i => ⟪u i, x⟫) q = ∑ k, c k * ⟪∑ i, y k i • u i, x⟫ ^ m := by
     simp [← hcg, ← hy, sum_inner, real_inner_smul_left]
   refine not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow c (fun k => ∑ i, y k i • u i) m

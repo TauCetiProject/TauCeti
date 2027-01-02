@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.MvPolynomial.Coeff
+import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
@@ -45,8 +46,9 @@ directions that approximate every continuous function.
   homogeneous polynomial with values `φ ((∑ i, x i • X i) ^ n)`, which vanishes exactly when `φ`
   kills the homogeneous polynomials of degree `n`.
 * `TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`: the `n`-th powers of the
-  linear forms with coefficient vectors in a polynomially dense set span the homogeneous
-  polynomials of degree `n`.
+  linear forms with coefficient vectors in a polynomially dense set span the homogeneous polynomials
+  of degree `n`; `TauCeti.MvPolynomial.span_range_sum_smul_X_pow_eq_homogeneousSubmodule` is the
+  case of all linear forms.
 * `TauCeti.MvPolynomial.sum_smul_X_pow_mem_span_iff`: the power `(∑ i, c i • X i) ^ n` lies in the
   span of the powers `(∑ i, x i • X i) ^ n` with `x ∈ S` if and only if every homogeneous
   polynomial of degree `n` vanishing on `S` vanishes at `c`.
@@ -134,6 +136,16 @@ theorem span_sum_smul_X_pow_eq_homogeneousSubmodule (S : Set (σ → K))
   rw [hQ]
   exact (Submodule.mem_bot K).mp
     (hφS ▸ Submodule.mem_map_of_mem (Submodule.subset_span ⟨x, hx, rfl⟩))
+
+/-- Over a field of characteristic zero, the `n`-th powers of all linear forms span the homogeneous
+polynomials of degree `n`. -/
+theorem span_range_sum_smul_X_pow_eq_homogeneousSubmodule (n : ℕ) :
+    Submodule.span K (Set.range fun x : σ → K ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) =
+      homogeneousSubmodule σ K n := by
+  have : Infinite K := Infinite.of_injective _ (Nat.cast_injective (R := K))
+  rw [← Set.image_univ]
+  exact span_sum_smul_X_pow_eq_homogeneousSubmodule _
+    (fun q hq ↦ MvPolynomial.funext fun x ↦ by simpa using hq x trivial) n
 
 /-- **Powers of linear forms and vanishing homogeneous polynomials.** Over a field of
 characteristic zero, the `n`-th power of the linear form `∑ i, c i • X i` lies in the span of the

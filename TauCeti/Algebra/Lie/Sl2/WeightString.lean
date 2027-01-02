@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Data.Nat.Factorial.BigOperators
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # The weight string of a primitive vector for an `sl₂` triple
@@ -77,13 +79,17 @@ of a lowest-weight vector is in `TauCeti/Algebra/Lie/Sl2/LowestWeightString.lean
   annihilated by some power of `f` has a natural weight, with no Noetherian hypothesis.
 * `TauCeti.linearIndependent_pow_toEnd_f`: the `n + 1` vectors of the string are linearly
   independent, being eigenvectors of `h` for the distinct eigenvalues `n, n - 2, …, -n`.
+* `TauCeti.linearIndependent_sigma_pow_toEnd_f`: over a commutative ring without additive torsion,
+  the strings of linearly independent primitive vectors of natural weights are jointly linearly
+  independent.
 * `TauCeti.weightStringSubmodule_eq_top`: a primitive vector of an irreducible module generates it.
 * `IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_add_one_eq_zero_of_isIrreducible`: in an
   irreducible module the string of a primitive vector of weight `n : ℕ` stops at step `n + 1`
   without any Noetherian hypothesis, which gives the finite ladder basis.
 * `TauCeti.pow_toEnd_e_pow_toEnd_f_self` and `TauCeti.pow_toEnd_e_pow_toEnd_f_eq_zero`: raising a
   string vector back up returns a multiple of the primitive vector, with the explicit ladder
-  coefficient, and raising it further gives zero.
+  coefficient, and raising it further gives zero. For a natural weight `N` the coefficient is
+  `j! * N.descFactorial j` (`TauCeti.pow_toEnd_e_pow_toEnd_f_self_descFactorial`).
 * `TauCeti.basisOfHasPrimitiveVectorWith`: the resulting ladder basis of an irreducible module,
   with the action of the triple on it read off in `TauCeti.lie_h_basisOfHasPrimitiveVectorWith`,
   `TauCeti.lie_f_basisOfHasPrimitiveVectorWith` and
@@ -238,26 +244,23 @@ theorem pow_toEnd_e_pow_toEnd_f_self (P : t.HasPrimitiveVectorWith m μ) (j : �
     congr 1
     ring
 
+/-- **Raising a vector of an integral-weight string back to the top.** Applying the raising
+operator `j` times to `fʲ • m`, where `m` is primitive of natural weight `N`, returns
+`(j! * (N (N - 1) ⋯ (N - j + 1))) • m` over any commutative ring. -/
+theorem pow_toEnd_e_pow_toEnd_f_self_descFactorial {N : ℕ}
+    (P : t.HasPrimitiveVectorWith m (N : K)) (j : ℕ) :
+    (toEnd K L M e ^ j) ((toEnd K L M f ^ j) m) = (j.factorial * N.descFactorial j) • m := by
+  rw [pow_toEnd_e_pow_toEnd_f_self P j, Finset.prod_mul_distrib, Finset.prod_range_natCast_sub,
+    ← Nat.descFactorial_eq_prod_range, ← Finset.prod_range_add_one_eq_factorial,
+    ← Nat.cast_smul_eq_nsmul K]
+  simp only [Nat.cast_mul, Nat.cast_prod, Nat.cast_add, Nat.cast_one]
+
 /-- **Raising the bottom of an integral-weight string back to the top.** Applying the raising
 operator `N` times to `fᴺ • m`, where `m` is primitive of natural weight `N`, returns
 `(N! * N!) • m` over any commutative ring. -/
 theorem pow_toEnd_e_pow_toEnd_f_self_nat {N : ℕ} (P : t.HasPrimitiveVectorWith m (N : K)) :
     (toEnd K L M e ^ N) ((toEnd K L M f ^ N) m) = (N.factorial * N.factorial) • m := by
-  rw [pow_toEnd_e_pow_toEnd_f_self P N, Finset.prod_mul_distrib]
-  have h1 : (∏ i ∈ Finset.range N, ((i : K) + 1)) = (N.factorial : K) := by
-    rw [← Finset.prod_range_add_one_eq_factorial N, Nat.cast_prod]
-    simp
-  have h2 : (∏ i ∈ Finset.range N, ((N : K) - i)) = (N.factorial : K) := by
-    have hnat : (∏ i ∈ Finset.range N, (N - i)) = N.factorial := by
-      rw [← Nat.descFactorial_eq_prod_range, Nat.descFactorial_self]
-    calc
-      (∏ i ∈ Finset.range N, ((N : K) - i))
-          = ∏ i ∈ Finset.range N, ((N - i : ℕ) : K) := by
-        refine Finset.prod_congr rfl fun i hi ↦ ?_
-        rw [Nat.cast_sub (Finset.mem_range.mp hi).le]
-      _ = ((∏ i ∈ Finset.range N, (N - i) : ℕ) : K) := by rw [Nat.cast_prod]
-      _ = (N.factorial : K) := by rw [hnat]
-  rw [h1, h2, ← Nat.cast_mul, Nat.cast_smul_eq_nsmul]
+  rw [pow_toEnd_e_pow_toEnd_f_self_descFactorial P, Nat.descFactorial_self]
 
 /-- **Raising past the top of the string gives zero.** Applying the raising operator more times
 than the string vector has been lowered lands above the primitive vector, which the raising
@@ -267,6 +270,33 @@ theorem pow_toEnd_e_pow_toEnd_f_eq_zero (P : t.HasPrimitiveVectorWith m μ) {i j
   refine Module.End.pow_map_zero_of_le hij ?_
   rw [pow_succ' (toEnd K L M e), mul_apply_eq_comp, pow_toEnd_e_pow_toEnd_f_self P i, map_smul,
     toEnd_apply_apply, P.lie_e, smul_zero]
+
+/-- **The strings of independent primitive vectors are independent.** Over a commutative ring
+without additive torsion, if the primitive vectors `v i`, of natural weights `n i`, are linearly
+independent, then so are all the vectors `fᵏ • v i` with `k ≤ n i` of their weight strings. -/
+theorem linearIndependent_sigma_pow_toEnd_f [IsAddTorsionFree K] {ι : Type*} {v : ι → M}
+    {n : ι → ℕ} (P : ∀ i, t.HasPrimitiveVectorWith (v i) (n i : K)) (hv : LinearIndependent K v) :
+    LinearIndependent K
+      fun p : Σ i, Fin (n i + 1) ↦ (toEnd K L M f ^ (p.2 : ℕ)) (v p.1) := by
+  -- Applying `eᵏ` kills the vectors lowered fewer than `k` times and returns those lowered `k`
+  -- times to multiples of the `v i`.
+  refine .of_linearIndepOn_of_not_lt (fun k : ℕ ↦ toEnd K L M e ^ k) (fun p ↦ (p.2 : ℕ))
+    (fun k p hpk hlt ↦ pow_toEnd_e_pow_toEnd_f_eq_zero (P p.1)
+      (lt_of_le_of_ne (not_lt.mp hlt) hpk)) fun k ↦ ?_
+  have hinj : Function.Injective
+      fun p : {p : Σ i, Fin (n i + 1) | (p.2 : ℕ) = k} ↦ p.val.1 := by
+    rintro ⟨⟨i, a⟩, ha⟩ ⟨⟨j, b⟩, hb⟩ rfl
+    exact Subtype.ext (Sigma.ext rfl (heq_of_eq (Fin.ext (ha.trans hb.symm))))
+  have h := (hv.comp _ hinj).smul_of_isRightRegular
+    (w := fun p ↦ ((k.factorial * (n p.val.1).descFactorial k : ℕ) : K)) fun p ↦
+      (isRegular_natCast_of_ne_zero (Nat.mul_ne_zero k.factorial_ne_zero
+        (Nat.descFactorial_pos.mpr (p.property.symm.trans_le p.val.2.is_le)).ne')).right
+  rw [LinearIndepOn]
+  convert h using 1
+  funext p
+  have hp : (p.val.2 : ℕ) = k := p.property
+  simp only [Function.comp_apply, Pi.smul_apply', hp,
+    pow_toEnd_e_pow_toEnd_f_self_descFactorial (P p.val.1), Nat.cast_smul_eq_nsmul]
 
 /-- **Raising an eigenvector killed by a power of `e`.** If some power of `e` kills a nonzero
 `h`-eigenvector `m` of eigenvalue `μ`, then some power `eᵏ • m` is a primitive vector of weight

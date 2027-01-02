@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Binary monomials
@@ -30,6 +31,9 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
   `(d - i, i)` when `i ≤ d`, and `0` elsewhere.
 * `TauCeti.sum_coeff_smul_polynomialMonomial`: a form of degree `d` is the combination of the
   binary monomials with its coefficients.
+* `TauCeti.smul_X_zero_add_smul_X_one_pow`: the powers of linear forms in the binary monomials.
+* `TauCeti.sum_smul_sum_antidiagonal_polynomialMonomial_tmul`: the tensor product `ℓ ^ a ⊗ ℓ ^ b`
+  of powers of a linear form in the tensor products of binary monomials.
 * `TauCeti.polynomialAction_diagonal_polynomialMonomial`: the binary monomial has weight
   `(d - i, i)`.
 
@@ -142,6 +146,54 @@ theorem sum_coeff_smul_polynomialMonomial {f : MvPolynomial (Fin 2) R} (hf : f.I
     Submodule.coe_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [polynomialMonomial_eq_monomial i.is_le, Nat.sub_sub_self i.is_le]
+
+variable (d) in
+/-- The binomial expansion of the `d`-th power of the linear form `u x + v y` in the binary
+monomials. -/
+theorem smul_X_zero_add_smul_X_one_pow (u v : R) :
+    (u • X 0 + v • X 1 : MvPolynomial (Fin 2) R) ^ d =
+      ∑ i ∈ Finset.range (d + 1),
+        ((d.choose i : R) * (u ^ (d - i) * v ^ i)) • polynomialMonomial R d i := by
+  rw [add_comm (u • X 0), add_pow]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [polynomialMonomial_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))]
+  simp only [smul_eq_C_mul, mul_pow, map_mul, map_pow, map_natCast]
+  ring
+
+open TensorProduct in
+/-- **The generating function of the polarized binary monomials**: with
+`w_k = ∑_{i + j = k} (a choose i) (b choose j) e_i^a ⊗ e_j^b`, the sum
+`∑_k u ^ (a + b - k) v ^ k w_k` is the tensor product `ℓ ^ a ⊗ ℓ ^ b` of powers of the linear form
+`ℓ = u x + v y`. -/
+theorem sum_smul_sum_antidiagonal_polynomialMonomial_tmul (u v : R) (a b : ℕ) :
+    ∑ k ∈ Finset.range (a + b + 1), (u ^ (a + b - k) * v ^ k) •
+        ∑ ij ∈ Finset.antidiagonal k, ((a.choose ij.1 * b.choose ij.2 : ℕ) : R) •
+          (polynomialMonomial R a ij.1 ⊗ₜ[R] polynomialMonomial R b ij.2) =
+      ((u • X 0 + v • X 1) ^ a) ⊗ₜ ((u • X 0 + v • X 1) ^ b) := by
+  let f (ij : ℕ × ℕ) : MvPolynomial (Fin 2) R ⊗[R] MvPolynomial (Fin 2) R :=
+    (u ^ (a + b - (ij.1 + ij.2)) * v ^ (ij.1 + ij.2)) •
+      ((a.choose ij.1 * b.choose ij.2 : ℕ) : R) •
+        (polynomialMonomial R a ij.1 ⊗ₜ[R] polynomialMonomial R b ij.2)
+  have hf (i j : ℕ) (h : a + 1 ≤ i ∨ b + 1 ≤ j) : f (i, j) = 0 := by
+    rcases h with h | h <;> simp [f, Nat.lt_of_succ_le h]
+  have h := sum_range_add_antidiagonal_of_support (a + 1) (b + 1) f hf
+  rw [show a + 1 + (b + 1) = a + b + 1 + 1 by omega, Finset.sum_range_succ,
+    Finset.sum_eq_zero (s := Finset.antidiagonal (a + b + 1)) fun ij hij ↦ hf ij.1 ij.2
+      (by have := Finset.mem_antidiagonal.mp hij; omega), add_zero] at h
+  rw [smul_X_zero_add_smul_X_one_pow, smul_X_zero_add_smul_X_one_pow, TensorProduct.sum_tmul]
+  simp_rw [TensorProduct.tmul_sum]
+  refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) (h.trans
+    (Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_))
+  · rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun ij hij ↦ ?_
+    rw [← Finset.mem_antidiagonal.mp hij]
+  · rw [Finset.mem_range] at hi hj
+    rw [TensorProduct.smul_tmul_smul]
+    simp only [f]
+    rw [smul_smul, show a + b - (i + j) = (a - i) + (b - j) by omega]
+    congr 1
+    push_cast
+    ring
 
 variable (R d i) in
 /-- **The weight of `e_i^d` is `(d - i, i)`**: the diagonal matrix `diag(t₀, t₁)` scales the

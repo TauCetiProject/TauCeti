@@ -30,10 +30,11 @@ factors, while `x` is only rescaled by an upper triangular matrix. Hence the upp
 upper unipotent subgroup and has weight `(m + n - r, r)` for the diagonal torus of `GL₂`, so weight
 `m + n - 2 r` for the diagonal torus of `SL₂`. Over a field of characteristic zero these are the
 highest weight vectors of the summands `det ^ r ⊗ Sym^(m + n - 2 r)(R²)` of the Clebsch–Gordan
-decomposition of `Symᵐ(R²) ⊗ Symⁿ(R²)`; that decomposition is not proved here. The abstract
-counterparts in the coordinate model `TauCeti.Sl2Std` of the `sl₂`-modules are the vectors
-`TauCeti.Sl2Std.cgVector`; the vectors here live on the polynomial model, on which the group acts
-by substitution.
+decomposition of `Symᵐ(R²) ⊗ Symⁿ(R²)`, and
+`TauCeti/RepresentationTheory/ClassicalGroups/SymmetricPower/Tensor/String.lean` constructs a basis
+of the tensor product adapted to these summands. The abstract counterparts in the coordinate model
+`TauCeti.Sl2Std` of the `sl₂`-modules are the vectors `TauCeti.Sl2Std.cgVector`; the vectors here
+live on the polynomial model, on which the group acts by substitution.
 
 ## Main definitions
 
@@ -46,7 +47,8 @@ by substitution.
   two pairs of variables.
 * `TauCeti.polynomialTensorHighest_mem_range`: `v_r` lies in the tensor product of the forms of
   degrees `m` and `n`.
-* `TauCeti.polynomialTensorHighest_ne_zero`: `v_r` is nonzero for `r ≤ min m n`.
+* `TauCeti.polynomialTensorHighest_ne_zero`: `v_r` is nonzero for `r ≤ min m n`, over a
+  nontrivial ring.
 * `TauCeti.map_polynomialAction_polynomialTensorHighest`: the substitution by `g` in both factors
   sends `v_r` to `det g ^ r` times `(x ⊗ y - y ⊗ x) ^ r * (g x) ^ (m - r) ⊗ (g x) ^ (n - r)`.
 * `TauCeti.map_polynomialAction_upperTriangular_polynomialTensorHighest`: the upper triangular
