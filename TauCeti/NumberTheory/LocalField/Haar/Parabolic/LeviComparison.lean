@@ -163,7 +163,7 @@ theorem even_normalizedValuation_unipotentAdjointDet_sub :
     Even ((normalizedValuation K (l'.unipotentAdjointDet m')).toAdd -
       (normalizedValuation K (l.unipotentAdjointDet m)).toAdd) :=
   BialgHom.even_normalizedValuation_unipotentAdjointDet_sub
-    (Derivation.isInvariantForm_killingForm K H.obj)
+    (Derivation.isInvariantForm_killingForm K H.obj K)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
 
 variable [Algebra.Smooth K (H.obj ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
@@ -177,7 +177,7 @@ theorem parabolicModulusChar_eq_mul_zpow :
     l'.parabolicModulusChar r m' = l.parabolicModulusChar r m *
       (r ^ 2) ^ (((normalizedValuation K (l.unipotentAdjointDet m)).toAdd -
         (normalizedValuation K (l'.unipotentAdjointDet m')).toAdd) / 2) :=
-  BialgHom.parabolicModulusChar_eq_mul_zpow (Derivation.isInvariantForm_killingForm K H.obj)
+  BialgHom.parabolicModulusChar_eq_mul_zpow (Derivation.isInvariantForm_killingForm K H.obj K)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm r
 
 /-- **Invariance of `|Δ| δ^{1/2}`**, for a reductive group in characteristic zero. See
@@ -190,7 +190,7 @@ theorem parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv
       l.parabolicModulusChar r m *
         (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ h)).toAdd) :=
   BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv
-    (Derivation.isInvariantForm_killingForm K H.obj)
+    (Derivation.isInvariantForm_killingForm K H.obj K)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm r h
 
 end TauCeti.reductiveCommHopfAlgProperty

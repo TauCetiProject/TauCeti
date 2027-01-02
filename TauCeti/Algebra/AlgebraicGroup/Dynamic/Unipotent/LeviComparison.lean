@@ -308,7 +308,7 @@ theorem unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet :
     l'.unipotentAdjointDetOneSubInv m' ^ 2 * (l'.unipotentAdjointDet m' : k) =
       l.unipotentAdjointDetOneSubInv m ^ 2 * (l.unipotentAdjointDet m : k) :=
   BialgHom.unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet
-    (Derivation.isInvariantForm_killingForm k H.obj)
+    (Derivation.isInvariantForm_killingForm k H.obj k)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
 
 /-- The determinants `det(1 - Ad(g m⁻¹ g⁻¹) | Lie U(λ'))` and `det(1 - Ad(m⁻¹) | Lie U(λ))` vanish
@@ -317,14 +317,14 @@ together, for a reductive group over a field of characteristic zero. See
 theorem unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate :
     l'.unipotentAdjointDetOneSubInv m' = 0 ↔ l.unipotentAdjointDetOneSubInv m = 0 :=
   BialgHom.unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate
-    (Derivation.isInvariantForm_killingForm k H.obj)
+    (Derivation.isInvariantForm_killingForm k H.obj k)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
 
 /-- **The ratio of the adjoint determinants is a square**, for a reductive group over a field of
 characteristic zero. See `BialgHom.isSquare_unipotentAdjointDet_div`. -/
 theorem isSquare_unipotentAdjointDet_div :
     IsSquare (l'.unipotentAdjointDet m' / l.unipotentAdjointDet m) :=
-  BialgHom.isSquare_unipotentAdjointDet_div (Derivation.isInvariantForm_killingForm k H.obj)
+  BialgHom.isSquare_unipotentAdjointDet_div (Derivation.isInvariantForm_killingForm k H.obj k)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
 
 end TauCeti.reductiveCommHopfAlgProperty

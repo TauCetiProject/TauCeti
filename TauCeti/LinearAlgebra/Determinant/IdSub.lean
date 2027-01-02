@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
-# The image and the determinant of `id - f` for an invertible `f`
+# The image and the determinant of `id - f`
 
 For endomorphisms `P` and `Q` of a module with `Q ∘ₗ P = id`, the endomorphism `id - Q` factors as
 `(-Q) ∘ₗ (id - P)`, and `-Q` has a unit determinant, inverse to that of `-P`. So `det (id - Q)` is
@@ -21,6 +21,10 @@ so `φ` and `φ⁻¹` have the same coinvariants `H ⧸ (1 - φ_*)`.
 For the second iterate of any endomorphism `f`, the factorization `1 - f ∘ₗ f = (1 - f) ∘ₗ (1 + f)`
 gives `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`. For every power, `1 - f` divides
 `1 - f ^ n`, so `det (1 - f)` divides `det (1 - f ^ n)`.
+
+For a polynomial family `c ↦ ∑ i ∈ S, c ^ e i • f i` of endomorphisms with positive exponents `e i`,
+the determinant of `1 - ∑ i ∈ S, c ^ e i • f i` is a polynomial in `c` with value `1` at `c = 0`. So
+over a domain it has only finitely many zeros.
 
 ## Main results
 
