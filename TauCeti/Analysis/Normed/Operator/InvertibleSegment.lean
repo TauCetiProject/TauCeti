@@ -21,7 +21,7 @@ provides such segments.
 
 * `ContinuousLinearMap.IsInvertible.eventually_forall_isInvertible_add_smul_sub`: near an invertible
   operator `L₀` on a Banach space, the segments from `L₀` consist of invertible operators.
-* `ContinuousLinearMap.bijective_add_smul_sub_iff_of_conj`: isomorphisms which conjugate the two end
+* `LinearEquiv.bijective_add_smul_sub_iff_of_conj`: linear isomorphisms which conjugate the two end
   points preserve bijectivity along the segment.
 -/
 
@@ -41,18 +41,17 @@ theorem IsInvertible.eventually_forall_isInvertible_add_smul_sub {E F : Type*}
   filter_upwards [Metric.ball_mem_nhds L₀ hε] with L hL t ht
   exact h ((convex_ball L₀ ε).add_smul_sub_mem (Metric.mem_ball_self hε) hL ht)
 
-/-- If isomorphisms `e` and `e'` conjugate `T` to `S` and `T₁` to `S₁`, then `S + c (S₁ - S)` is
-bijective if and only if `T + c (T₁ - T)` is. -/
-theorem bijective_add_smul_sub_iff_of_conj {𝕜 E F E' F' : Type*} [NormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-    (e : E ≃L[𝕜] E') (e' : F ≃L[𝕜] F') {T T₁ : E →L[𝕜] F} {S S₁ : E' →L[𝕜] F'}
-    (h : ∀ u, S (e u) = e' (T u)) (h₁ : ∀ u, S₁ (e u) = e' (T₁ u)) (c : 𝕜) :
-    Function.Bijective ⇑(S + c • (S₁ - S)) ↔ Function.Bijective ⇑(T + c • (T₁ - T)) := by
-  have hc : ⇑(S + c • (S₁ - S)) ∘ e = e' ∘ ⇑(T + c • (T₁ - T)) := by
+end ContinuousLinearMap
+
+/-- If linear isomorphisms `e` and `e'` conjugate `T` to `S` and `T₁` to `S₁`, then `S + c (S₁ - S)`
+is bijective if and only if `T + c (T₁ - T)` is. For a single map this is
+`EquivLike.bijective_comp` with `EquivLike.comp_bijective`. -/
+theorem LinearEquiv.bijective_add_smul_sub_iff_of_conj {R E F E' F' : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] [AddCommGroup E'] [Module R E']
+    [AddCommGroup F'] [Module R F'] (e : E ≃ₗ[R] E') (e' : F ≃ₗ[R] F') {T T₁ : E → F}
+    {S S₁ : E' → F'} (h : ∀ u, S (e u) = e' (T u)) (h₁ : ∀ u, S₁ (e u) = e' (T₁ u)) (c : R) :
+    Function.Bijective (S + c • (S₁ - S)) ↔ Function.Bijective (T + c • (T₁ - T)) := by
+  have hc : (S + c • (S₁ - S)) ∘ e = e' ∘ (T + c • (T₁ - T)) := by
     ext u
     simp [h, h₁]
-  rw [← Function.Bijective.of_comp_iff _ e.bijective, hc,
-    Function.Bijective.of_comp_iff' e'.bijective]
-
-end ContinuousLinearMap
+  rw [← EquivLike.bijective_comp e, hc, EquivLike.comp_bijective]

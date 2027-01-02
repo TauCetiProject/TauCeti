@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.To
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Circle
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.OneForm
 public import Mathlib.Topology.Maps.OpenQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import Mathlib.Topology.Algebra.ConstMulAction
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
@@ -153,8 +154,8 @@ theorem MonopoleConfiguration.sobolevCircleTransform_sobolevCoordinates
 
 /-- **Sobolev gauge equivalence of smooth configurations is smooth.** If a gauge transformation
 `e^{i f}` of class `H^(r + 1)` carries the `H^r` coordinates of a smooth configuration `c` to those
-of a smooth configuration `c'`, then `f` is smooth, so `c` and `c'` are gauge equivalent. One-forms
-are sections of the cotangent bundle. -/
+of a smooth configuration `c'`, then `c` and `c'` are related by a smooth gauge transformation.
+One-forms are sections of the cotangent bundle. -/
 theorem MonopoleConfiguration.exists_smul_eq_of_sobolevGaugeTransform_eq
     {κ₁ κ₂ κ₀ κ : Type*} [Fintype κ₁] [Fintype κ₂] [Fintype κ₀] [Fintype κ]
     (P₁ : SquareChartPartition κ₁ I₀ ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
@@ -239,6 +240,15 @@ theorem gaugeOrbit_eq_gaugeOrbit_iff {c c' : s.MonopoleConfiguration o hQ b ρ h
 theorem gaugeOrbit_smul (u : 𝒢) (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
     gaugeOrbit P₁ P₂ r (u • c) = gaugeOrbit P₁ P₂ r c :=
   (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).2 ⟨u, rfl⟩
+
+/-- The descent of a gauge-invariant function to the gauge orbits takes the orbit of `c` to the
+value at `c`. -/
+@[simp]
+theorem orbitRelQuotientLift_gaugeOrbit {α : Type*} {f : WithSobolevTopology P₁ P₂ r → α}
+    {hf : ∀ (u : 𝒢) c, f (u • c) = f c} (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+    MulAction.orbitRelQuotientLift f hf (gaugeOrbit P₁ P₂ r c) =
+      f (withSobolevTopologyEquiv P₁ P₂ r c) :=
+  MulAction.orbitRelQuotientLift_mk _
 
 /-- The orbit of `c` lies in the set of orbits of a gauge-invariant set `S` exactly when `c ∈ S`. -/
 theorem gaugeOrbit_mem_image_iff {S : Set (s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E))}
@@ -498,14 +508,11 @@ theorem t2Space_gaugeOrbitSpace (hr : finrank ℝ (CoordinateSpace n) < 2 * r) :
       dsimp only
       rw [SeibergWitten.SobolevGaugeGroup.ofSmooth_smul]
       exact sobolevCircleTransform_sobolevCoordinates P₁ P₂ B r _ u c⟩)
-  let φ : GaugeOrbitSpace P₁ P₂ r →
-      MulAction.orbitRel.Quotient (SeibergWitten.SobolevGaugeGroup A r)
-        (B.sobolevSpace r × P₂.sobolevSpace r) :=
-    fun β ↦ proj (T (gaugeOrbit_surjective P₁ P₂ r β).choose)
+  let φ := MulAction.orbitRelQuotientLift
+    (fun c ↦ proj (T ((withSobolevTopologyEquiv P₁ P₂ r).symm c))) fun u c ↦ by
+      rw [withSobolevTopologyEquiv_symm_smul, hq]
   have hφ (c) : φ (gaugeOrbit P₁ P₂ r c) = proj (T c) := by
-    obtain ⟨u, hu⟩ := (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).1
-      (gaugeOrbit_surjective P₁ P₂ r (gaugeOrbit P₁ P₂ r c)).choose_spec
-    exact (congrArg (fun c ↦ proj (T c)) hu).symm.trans (hq u c)
+    simp only [φ, orbitRelQuotientLift_gaugeOrbit, Equiv.symm_apply_apply]
   refine T2Space.of_injective_continuous (f := φ) (fun β β' h ↦ ?_) ?_
   · obtain ⟨c, rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β
     obtain ⟨c', rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β'

@@ -153,16 +153,6 @@ private theorem canonicalMonopoleCount_eq_finsum_mem_solutionOrbits
   obtain ⟨c, rfl⟩ := Quotient.exists_rep m
   rw [coe_monopoleModuliEquivSolutionOrbits_mk, hσ, MonopoleModuli.canonicalSign_mk]
 
-omit [PathConnectedSpace X] in
-/-- The canonical sign as a function on gauge orbits. -/
-private theorem exists_forall_eq_canonicalSign : ∃ σ : GaugeOrbitSpace P₁ P₂ r → ℤ,
-    ∀ c, σ (gaugeOrbit P₁ P₂ r c) = c.canonicalSign hs hom hjo := by
-  refine ⟨fun β ↦ (gaugeOrbit_surjective P₁ P₂ r β).choose.canonicalSign hs hom hjo, fun c ↦ ?_⟩
-  obtain ⟨u, hu⟩ := (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).1
-    (gaugeOrbit_surjective P₁ P₂ r (gaugeOrbit P₁ P₂ r c)).choose_spec
-  exact congrArg _ ((congrArg (canonicalSign hs hom hjo) hu).symm.trans
-    (canonicalSign_smul hs hom hjo u c))
-
 /-- **Nondegenerate orbits persist.** Near the gauge orbit of a nondegenerate solution `c₀` with
 perturbation `η₀`, there is exactly one orbit of solutions for the perturbations `η l`, for `l` far
 along `ℓ`, if the self-dual parts of `η l` converge to that of `η₀` in `H^(r - 1)`, `r > 2`. It
@@ -239,7 +229,13 @@ theorem eventually_canonicalMonopoleCount_eq {κ₃ : Type*} [Fintype κ₃]
       finrank_euclideanSpace_fin
   have : T2Space (GaugeOrbitSpace (s := s) (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
       P₁ P₂ t) := t2Space_gaugeOrbitSpace P₁ P₂ (by rw [hE]; push_cast; linarith)
-  obtain ⟨σ, hσ⟩ := exists_forall_eq_canonicalSign hom hjo P₁ P₂ (r := t)
+  -- The canonical sign as a function on gauge orbits.
+  obtain ⟨σ, hσ⟩ : ∃ σ : GaugeOrbitSpace P₁ P₂ t → ℤ,
+      ∀ c, σ (gaugeOrbit P₁ P₂ t c) = c.canonicalSign hs hom hjo :=
+    ⟨MulAction.orbitRelQuotientLift
+      (fun c ↦ ((withSobolevTopologyEquiv P₁ P₂ t).symm c).canonicalSign hs hom hjo) fun u c ↦ by
+        rw [withSobolevTopologyEquiv_symm_smul, canonicalSign_smul],
+      fun c ↦ by rw [orbitRelQuotientLift_gaugeOrbit, Equiv.symm_apply_apply]⟩
   simp only [canonicalMonopoleCount_eq_finsum_mem_solutionOrbits hom hjo P₁ P₂ hσ]
   have hfin : (solutionOrbits P₁ P₂ t hs hLC (η l₀)).Finite :=
     (isCompact_solutionOrbits hom P₁ P₂ h₂ t (η l₀)).finite

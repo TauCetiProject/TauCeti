@@ -87,14 +87,10 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceCountLocallyConstant :
-    IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 -- Metric compatibility of a connection is stated for a `C¹` metric, which the smooth one is.
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceCountLocallyConstant :
-    IsContMDiffRiemannianBundle I₀ 1 (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 /-- The dimension `Fact` makes the model four-space finite-dimensional. -/
 local instance finiteDimensional_countLocallyConstantModel : FiniteDimensional ℝ V :=
@@ -193,10 +189,10 @@ private theorem bijective_sumL_add_smul_sub (h : t + (1 : ℕ) ≤ r)
     (hb : Function.Bijective (pairL hs P₁ P₂ P₃ P₄ h c₀ +
       τ • (pairL hs P₁ P₂ P₃ P₄ h c - pairL hs P₁ P₂ P₃ P₄ h c₀))) :
     Function.Bijective (sumL hs P P' h c₀ + τ • (sumL hs P P' h c - sumL hs P P' h c₀)) :=
-  (ContinuousLinearMap.bijective_add_smul_sub_iff_of_conj (E := P.sobolevSpace r)
-    (F := P'.sobolevSpace t) (E' := P₁.sobolevSpace r × P₂.sobolevSpace r)
-    (F' := P₃.sobolevSpace t × P₄.sobolevSpace t)
-    (P₁.sobolevSpaceProdEquiv P₂ P r) (P₃.sobolevSpaceProdEquiv P₄ P' t)
+  ((P₁.sobolevSpaceProdEquiv P₂ P r).toLinearEquiv.bijective_add_smul_sub_iff_of_conj
+    (E := P.sobolevSpace r) (F := P'.sobolevSpace t)
+    (E' := P₁.sobolevSpace r × P₂.sobolevSpace r) (F' := P₃.sobolevSpace t × P₄.sobolevSpace t)
+    (P₃.sobolevSpaceProdEquiv P₄ P' t).toLinearEquiv
     (pairL_apply_sobolevSpaceProdEquiv hs P₁ P₂ P₃ P₄ P P' h c₀)
     (pairL_apply_sobolevSpaceProdEquiv hs P₁ P₂ P₃ P₄ P P' h c) τ).1 hb
 

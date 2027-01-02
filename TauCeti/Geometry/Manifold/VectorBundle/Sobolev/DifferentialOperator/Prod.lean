@@ -162,6 +162,7 @@ theorem sobolevSpaceProdEquiv_symm_ofContMDiffSection (u : Cₛ^∞⟮𝓘(ℝ, 
   simp
 
 /-- Lowering the order commutes with the isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)`. -/
+@[simp]
 theorem sobolevSpaceProdEquiv_inclusion {r : ℝ} (hrs : r ≤ s) (u : C.sobolevSpace s) :
     A.sobolevSpaceProdEquiv B C r (C.inclusion hrs u) =
       (A.inclusion hrs (A.sobolevSpaceProdEquiv B C s u).1,

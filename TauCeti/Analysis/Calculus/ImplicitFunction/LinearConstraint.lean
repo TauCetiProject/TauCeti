@@ -55,6 +55,8 @@ theorem HasStrictFDerivAt.exists_tendsto_eq_zero_of_bijective_prodMk {𝕜 E H K
       ((hsnd.const_add p₀).prodMk hasStrictFDerivAt_fst))
   have hinv : ((G ∘L .snd 𝕜 H E).prod (F' ∘L (ContinuousLinearMap.snd 𝕜 H E).prod (.fst 𝕜 H E)) ∘L
       .inr 𝕜 H E).IsInvertible :=
+    -- The operator is `v ↦ (G v, F' (v, 0))` by definition of the compositions, `inr` and the
+    -- projections, so `hb` is its bijectivity.
     ContinuousLinearMap.isInvertible_iff_bijective.2 hb
   have hval (x : H × E) : (G x.2, F (p₀ + x.2, x.1)) = (G 0, F (p₀ + 0, e₀)) ↔
       G x.2 = 0 ∧ F (p₀ + x.2, x.1) = 0 := by
