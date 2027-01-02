@@ -11,30 +11,30 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Process.ContinuousAE
+import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Adapted weighted quadratic sums converge to time integrals
 
-For an adapted real process H with almost surely continuous paths and uniformly bounded
-second moments on a compact interval, the sums
+For an adapted real process H with almost surely continuous paths on a compact interval, the sums
 
 `∑ H(tᵢ) (B(tᵢ₊₁) - B(tᵢ))²`
 
-converge in probability to the ordinary samplewise integral of H in time. In particular this
-applies to bounded continuous adapted weights. The grid is deterministic, may have repeated
-dates, and need not be nested. Brownian increment laws relative to the filtration suffice;
-neither continuity of B nor usual filtration conditions enter this argument.
+converge in probability to the ordinary samplewise integral of H in time
+(`tendstoInMeasure_sum_mul_sq_sub`). No moment of H is assumed, so this applies to the weights
+`g (B tᵢ)` for any continuous `g : ℝ → ℝ` when B has almost surely continuous paths. The grid is
+deterministic, may have repeated dates, and need not be nested. Brownian increment laws relative to
+the filtration suffice; neither continuity of B nor usual filtration conditions enter this argument.
 
-The centered sums have second moment at most `2 M (tₙ - t₀) δ`, where M bounds the expected
-squared heights and δ bounds the mesh. The remaining time sums converge
-pathwise by continuity. These are the quadratic terms in the partition proof of Itô's formula;
-no stochastic integral or bracket is assumed here.
+If H has uniformly bounded second moments, the centered sums have second moment at most
+`2 M (tₙ - t₀) δ`, where M bounds the expected squared heights and δ bounds the mesh. The remaining
+time sums converge pathwise by continuity. A general H is truncated to `[-R, R]`, and the sums
+localize to the events on which its path stays in `[-R, R]`. These are the quadratic terms in the
+partition proof of Itô's formula; no stochastic integral or bracket is assumed here.
 
-When B has almost surely continuous paths, the weights `g (B tᵢ)` for any continuous `g : ℝ → ℝ`
-need no moment bound (`tendstoInMeasure_sum_comp_mul_sq_sub`): the theorem is applied to the
-truncations of `g` to `[-R, R]`, and the sums localize to the events on which the path stays in
-`[-R, R]`. In the same way the centered sums with weights `cᵢ g (B tᵢ)`, for uniformly bounded
-deterministic coefficients `cᵢ`, vanish in probability
+By the same localization, when B has almost surely continuous paths, the centered sums with weights
+`cᵢ g (B tᵢ)`, for uniformly bounded deterministic coefficients `cᵢ`, vanish in probability
 (`tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub`); alternating signs compare the weighted
 quadratic sums over the left and right halves of the cells of a grid.
 
@@ -139,10 +139,9 @@ theorem tendstoInMeasure_sum_mul_sq_sub_sub (hB : IsFilteredPreBrownianReal ℱ 
   · simpa only [sub_zero, Real.norm_eq_abs, sq_abs] using
       hB.tendsto_integral_sq_sum_mul_sq_sub_sub ht hH hHi hM hL hmesh hlim
 
-/-- Left-weighted Brownian quadratic sums converge in probability to the samplewise time
-integral of an adapted almost surely continuous process with uniformly bounded second moments.
-The integral uses real time via `Real.toNNReal`; no value outside the interval is used. -/
-theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
+/-- The case of `tendstoInMeasure_sum_mul_sq_sub` of a weight with uniformly bounded second
+moments. -/
+private theorem tendstoInMeasure_sum_mul_sq_sub_of_memLp (hB : IsFilteredPreBrownianReal ℱ B P)
     {H : ℝ≥0 → Ω → ℝ} {a b : ℝ≥0} {M : ℝ}
     (hH : ∀ u ∈ Icc a b, Measurable[ℱ u] (H u))
     (hcont : ∀ᵐ ω ∂P, ContinuousOn (H · ω) (Icc a b))
@@ -165,10 +164,8 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
     fun ε hε ↦ (h ε hε).mono_left hlim.le_comap
   have hlim : Tendsto δ (comap δ (𝓝 0)) (𝓝 0) := tendsto_comap
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b := by
-    constructor
-    · simpa [ha k] using ht k (Nat.zero_le _) hi (Nat.zero_le i)
-    · simpa [hb k] using ht k hi self_mem_Iic hi
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b :=
+    (ht k).mem_Icc_of_map_zero_of_map_last (ha k) (hb k) hi
   have hcenter := hB.tendstoInMeasure_sum_mul_sq_sub_sub ht
     (fun k i hi ↦ hH _ (hmem k i hi.le))
     (fun k i hi ↦ hHi _ (hmem k i hi.le))
@@ -205,13 +202,14 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
         (((hBm (t (ks k) (i + 1))).sub
           (hBm (t (ks k) i))).pow_const 2)).aestronglyMeasurable
 
-/-- Left-weighted Brownian quadratic sums with weights `g (B tᵢ)` converge in probability to the
-samplewise time integral of `g ∘ B`, for every continuous `g : ℝ → ℝ`, when `B` has almost
-surely continuous paths. No moment of `g ∘ B` is assumed: on the event that the path stays in
-`[-R, R]` up to the horizon, the weights agree with those of the bounded function `g` composed
-with the truncation to `[-R, R]`, and these events exhaust almost every path. -/
-theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (B · ω)) {g : ℝ → ℝ} (hg : Continuous g) {a b : ℝ≥0}
+/-- Left-weighted Brownian quadratic sums converge in probability to the samplewise time
+integral of an adapted process with almost surely continuous paths on the interval. No moment of
+the weight is assumed. The integral uses real time via `Real.toNNReal`; no value outside the
+interval is used. -/
+theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
+    {H : ℝ≥0 → Ω → ℝ} {a b : ℝ≥0}
+    (hH : ∀ u ∈ Icc a b, Measurable[ℱ u] (H u))
+    (hcont : ∀ᵐ ω ∂P, ContinuousOn (H · ω) (Icc a b))
     {ι : Type*} {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ≥0}
     (ht : ∀ k, MonotoneOn (t k) (Iic (n k)))
     (ha : ∀ k, t k 0 = a) (hb : ∀ k, t k (n k) = b)
@@ -219,32 +217,42 @@ theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ
     (hmesh : ∀ k i, i < n k → (t k (i + 1) : ℝ) - t k i ≤ δ k)
     (hlim : Tendsto δ l (𝓝 0)) :
     TendstoInMeasure P (fun k ω ↦ ∑ i ∈ range (n k),
-      g (B (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2) l
-      (fun ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) := by
+      H (t k i) ω * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2) l
+      (fun ω ↦ ∫ u in (a : ℝ)..b, H u.toNNReal ω) := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨k₀⟩⟩
+  · intro ε _
+    exact tendsto_of_isEmpty
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hBm (u : ℝ≥0) : Measurable (B u) := (hB.adapted u).mono (ℱ.le _) le_rfl
-  have hmem k i (hi : i ≤ n k) : t k i ∈ Iic (max a b) := by
-    have : t k i ≤ b := by simpa [hb k] using ht k hi self_mem_Iic hi
-    exact this.trans (le_max_right a b)
-  refine TauCeti.tendstoInMeasure_of_forall_bounded_continuous
-    (f := fun g k ω ↦ ∑ i ∈ range (n k), g (B (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2)
-    (f' := fun g ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) hBm hcont (max a b)
-    (fun g₁ g₂ ω hω ↦ ⟨fun k ↦ sum_congr rfl fun i hi ↦ by
-      rw [hω _ (hmem k i (mem_range.mp hi).le)],
-      intervalIntegral.integral_congr fun u hu ↦ hω _ (by
-        rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
-        exact (Set.mem_uIcc.1 hu).elim (fun h ↦ h.2.trans (le_max_right _ _))
-          fun h ↦ h.2.trans (le_max_left _ _))⟩) (fun g' hg' ⟨C, hC⟩ ↦ ?_) hg
-  exact hB.tendstoInMeasure_sum_mul_sq_sub (H := fun u ω ↦ g' (B u ω)) (M := C ^ 2)
-    (fun u _ ↦ hg'.measurable.comp (hB.adapted u))
-    (hcont.mono fun ω hω ↦ (hg'.comp hω).continuousOn)
-    (fun u _ ↦ MemLp.of_bound (hg'.measurable.comp (hBm u)).aestronglyMeasurable C
-      (ae_of_all _ fun ω ↦ hC (B u ω)))
-    (fun u _ ↦ by
-      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
-        TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ g' (B u ω))
-          (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hC (B u ω)))
-    ht ha hb hmesh hlim
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b :=
+    (ht k).mem_Icc_of_map_zero_of_map_last (ha k) (hb k) hi
+  have hab : a ≤ b := (hmem k₀ 0 (Nat.zero_le _)).1.trans (hmem k₀ 0 (Nat.zero_le _)).2
+  -- Freezing the weight outside `[a, b]` makes its paths continuous at all times.
+  obtain ⟨π, hπc, hπ, hπ_eq⟩ := TauCeti.exists_continuous_retraction_Icc hab
+  have hHm {u : ℝ≥0} (hu : u ∈ Icc a b) : Measurable (H u) := (hH u hu).mono (ℱ.le u) le_rfl
+  -- On the events where the frozen weight is bounded by `R` up to `b`, it agrees with its
+  -- truncation at level `R`, so bounded functions of the weight suffice.
+  refine TauCeti.tendstoInMeasure_of_forall_bounded_continuous (X := fun u ↦ H (π u))
+    (f := fun g k ω ↦ ∑ i ∈ range (n k),
+      g (H (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2)
+    (f' := fun g ω ↦ ∫ u in (a : ℝ)..b, g (H u.toNNReal ω)) (g := fun x ↦ x)
+    (fun u ↦ hHm (hπ u))
+    (hcont.mono fun ω hω ↦ hω.comp_continuous hπc hπ) b
+    (fun g₁ g₂ ω hω ↦ ?_) (fun g hg ⟨C, hC⟩ ↦ ?_) continuous_id'
+  · have hω' {u : ℝ≥0} (hu : u ∈ Icc a b) : g₁ (H u ω) = g₂ (H u ω) := by
+      simpa only [hπ_eq hu] using hω u hu.2
+    refine ⟨fun k ↦ sum_congr rfl fun i hi ↦ by rw [hω' (hmem k i (mem_range.mp hi).le)],
+      intervalIntegral.integral_congr fun u hu ↦ hω' ?_⟩
+    rw [uIcc_of_le (NNReal.coe_le_coe.2 hab)] at hu
+    exact ⟨NNReal.le_toNNReal_of_coe_le hu.1, Real.toNNReal_le_iff_le_coe.2 hu.2⟩
+  · exact hB.tendstoInMeasure_sum_mul_sq_sub_of_memLp (H := fun u ω ↦ g (H u ω)) (M := C ^ 2)
+      (fun u hu ↦ hg.measurable.comp (hH u hu)) (hcont.mono fun ω hω ↦ hg.comp_continuousOn hω)
+      (fun u hu ↦ MemLp.of_bound (hg.measurable.comp (hHm hu)).aestronglyMeasurable C
+        (ae_of_all _ fun ω ↦ hC (H u ω)))
+      (fun u _ ↦ by
+        simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+          TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ g (H u ω))
+            (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hC (H u ω)))
+      ht ha hb hmesh hlim
 
 /-- Centered Brownian quadratic sums weighted by `cᵢ g (B tᵢ)` vanish in probability along
 vanishing-mesh deterministic grids up to a fixed horizon, for every continuous `g : ℝ → ℝ` and

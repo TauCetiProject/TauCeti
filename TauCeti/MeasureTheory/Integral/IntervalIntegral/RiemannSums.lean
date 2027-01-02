@@ -21,8 +21,10 @@ arguments this identifies the ordinary time term after centering the quadratic i
 
 More generally, the tagged sums of `f` against the increments of a primitive `g` of an interval
 integrable real function `g'` converge to `∫ g' • f`
-(`ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral`). This specializes
-`MeasureTheory.VectorMeasure.tendsto_sum_tagged_Ioc` to the signed measure with density `g'`.
+(`ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral`). For a Banach-space-valued `g'` and
+a continuous bilinear pairing `B` the limit is `∫ B (f x) (g' x)`
+(`ContinuousOn.tendsto_sum_tagged_apply_sub_of_eq_add_integral`). This specializes
+`MeasureTheory.VectorMeasure.tendsto_sum_tagged_Ioc` to the vector measure with density `g'`.
 Summation by parts then gives the limit of the left-point sums of `g` against the increments of `f`,
 although `f` may have infinite variation
 (`ContinuousOn.tendsto_sum_left_smul_sub_of_eq_add_integral`).
@@ -36,18 +38,21 @@ open scoped Topology NNReal
 variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {g g' : ℝ → ℝ} {a b : ℝ}
   {l : Filter ι} {n : ι → ℕ} {τ : ι → ℕ → ℝ} {δ : ι → ℝ}
 
-/-- **Tagged Riemann–Stieltjes sums against a primitive.** If `f` is continuous on `[a, b]` and
-`g x = g a + ∫ u in a..x, g' u` there, with `g'` interval integrable, then along grids of `[a, b]`
-with vanishing mesh the tagged sums of `f` against the increments of `g` converge to `∫ g' • f`.
-The grids are nondecreasing because each cell contains its tag. -/
-theorem ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral [CompleteSpace E]
+/-- **Tagged Riemann–Stieltjes sums against a vector-valued primitive.** Let `B` be a continuous
+bilinear pairing. If `f` is continuous on `[a, b]` and `g x = g a + ∫ u in a..x, g' u` there, with
+`g'` interval integrable, then along grids of `[a, b]` with vanishing mesh the tagged sums of
+`B (f ξ)` at the increments of `g` converge to `∫ B (f x) (g' x)`. The grids are nondecreasing
+because each cell contains its tag. -/
+theorem ContinuousOn.tendsto_sum_tagged_apply_sub_of_eq_add_integral {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace G] (B : E →L[ℝ] F →L[ℝ] G) {g g' : ℝ → F}
     (hf : ContinuousOn f (Icc a b)) (hint : IntervalIntegrable g' volume a b)
     (hg : ∀ x ∈ Icc a b, g x = g a + ∫ u in a..x, g' u)
     {ξ : ι → ℕ → ℝ} (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
     (hξ : ∀ k i, i < n k → ξ k i ∈ Icc (τ k i) (τ k (i + 1)))
     (hmesh : ∀ k i, i < n k → τ k (i + 1) - τ k i ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) :
-    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), (g (τ k (i + 1)) - g (τ k i)) • f (ξ k i)) l
-      (𝓝 (∫ x in a..b, g' x • f x)) := by
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), B (f (ξ k i)) (g (τ k (i + 1)) - g (τ k i))) l
+      (𝓝 (∫ x in a..b, B (f x) (g' x))) := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨k₀⟩⟩
   · exact tendsto_of_isEmpty
   -- The tags force the grids to be nondecreasing.
@@ -55,20 +60,19 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral [CompleteSpa
     monotoneOn_of_le_succ ordConnected_Iic fun i _ _ hi ↦ (hξ k i hi).1.trans (hξ k i hi).2
   have hab : a ≤ b := by
     simpa [h₀ k₀, hn k₀] using hτ k₀ (mem_Iic.2 (Nat.zero_le _)) self_mem_Iic (Nat.zero_le _)
-  -- Regard `g'` as the density of a finite signed measure.
+  -- Regard `g'` as the density of a finite vector measure.
   have hi : Integrable g' (volume.restrict (Ioc a b)) := hint.1
   let μ := (volume.restrict (Ioc a b)).withDensityᵥ g'
   have : IsFiniteMeasure μ.variation := by
     rw [Measure.variation_withDensityᵥ hi]
     exact isFiniteMeasure_withDensity hi.2.ne
-  let B : E →L[ℝ] ℝ →L[ℝ] E := (ContinuousLinearMap.lsmul ℝ ℝ).flip
   have h := VectorMeasure.tendsto_sum_tagged_Ioc (μ := μ) (B := B)
     (n := n) (ξ := ξ) hf (fun k ↦ (hτ k).comp_inf_right) (by simpa using h₀) (by simpa using hn)
     (fun k i hi ↦ by
       simpa [min_eq_left hi.le, min_eq_left (Nat.succ_le_of_lt hi)] using hξ k i hi)
     (fun k i hi ↦ by
       simpa [min_eq_left hi.le, min_eq_left (Nat.succ_le_of_lt hi)] using hmesh k i hi) hδ
-  have heq : (∫ᵛ x in Ioc a b, f x ∂[B; μ]) = ∫ x in a..b, g' x • f x := by
+  have heq : (∫ᵛ x in Ioc a b, f x ∂[B; μ]) = ∫ x in a..b, B (f x) (g' x) := by
     have hμ : μ.restrict (Ioc a b) = μ :=
       (VectorMeasure.restrict_eq_self_iff_variation_compl_eq_zero measurableSet_Ioc).2
         (Measure.variation_withDensityᵥ_absolutelyContinuous _ _
@@ -78,7 +82,6 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral [CompleteSpa
       ((hf.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc) C
       ((ae_restrict_mem measurableSet_Ioc).mono fun x hx ↦ hC x (Ioc_subset_Icc_self hx))),
       intervalIntegral.integral_of_le hab]
-    simp [B]
   rw [heq] at h
   refine h.congr fun k ↦ Finset.sum_congr rfl fun i hi' ↦ ?_
   have hi' := Finset.mem_range.1 hi'
@@ -95,7 +98,22 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral [CompleteSpa
     inter_eq_left.2 (Ioc_subset_Ioc hl hr),
     ← intervalIntegral.integral_of_le hs, hg _ hli, hg _ hri, add_sub_add_left_eq_sub,
     intervalIntegral.integral_interval_sub_left (hint' hri) (hint' hli)]
-  simp [B]
+
+/-- **Tagged Riemann–Stieltjes sums against a primitive.** If `f` is continuous on `[a, b]` and
+`g x = g a + ∫ u in a..x, g' u` there, with `g'` interval integrable, then along grids of `[a, b]`
+with vanishing mesh the tagged sums of `f` against the increments of `g` converge to `∫ g' • f`.
+The grids are nondecreasing because each cell contains its tag. -/
+theorem ContinuousOn.tendsto_sum_tagged_sub_smul_of_eq_add_integral [CompleteSpace E]
+    (hf : ContinuousOn f (Icc a b)) (hint : IntervalIntegrable g' volume a b)
+    (hg : ∀ x ∈ Icc a b, g x = g a + ∫ u in a..x, g' u)
+    {ξ : ι → ℕ → ℝ} (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
+    (hξ : ∀ k i, i < n k → ξ k i ∈ Icc (τ k i) (τ k (i + 1)))
+    (hmesh : ∀ k i, i < n k → τ k (i + 1) - τ k i ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), (g (τ k (i + 1)) - g (τ k i)) • f (ξ k i)) l
+      (𝓝 (∫ x in a..b, g' x • f x)) := by
+  simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] using
+    hf.tendsto_sum_tagged_apply_sub_of_eq_add_integral (ContinuousLinearMap.lsmul ℝ ℝ).flip hint hg
+      h₀ hn hξ hmesh hδ
 
 /-- **Left-point sums by parts.** Let `f` be continuous on `[a, b]` and let
 `g x = g a + ∫ u in a..x, g' u` there, with `g'` interval integrable. Along nondecreasing grids of
