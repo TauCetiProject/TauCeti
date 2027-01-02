@@ -523,6 +523,20 @@ theorem compactInductionMap_compactInductionIndicator {G : Type*} [Group G] [Top
       compactInductionIndicator_apply, funext (compactInductionMap_apply_apply φ f)]
     exact (congrFun (indicator_comp_of_zero (map_zero φ)) x).symm
 
+/-- Compact induction of the identity is the identity. -/
+@[simp]
+theorem compactInductionMap_id (σ : Representation A H V) :
+    compactInductionMap (.id σ) = .id σ.compactInduction.toRepresentation := by
+  ext f g
+  simp
+
+/-- Compact induction of intertwining maps respects composition. -/
+theorem compactInductionMap_comp {U : Type*} [AddCommMonoid U] [Module A U]
+    {υ : Representation A H U} (ψ : τ.IntertwiningMap υ) (φ : σ.IntertwiningMap τ) :
+    compactInductionMap (ψ.comp φ) = (compactInductionMap ψ).comp (compactInductionMap φ) := by
+  ext f g
+  simp
+
 /-- Compact induction of an injective intertwining map is injective, since it acts by
 postcomposition. -/
 theorem compactInductionMap_injective {φ : σ.IntertwiningMap τ} (hφ : Function.Injective φ) :

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
+import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.FieldTheory.Perfect
@@ -47,6 +48,8 @@ projective line to `X`, given by a family over `A` and an extension of its gener
   affine line and a function on the germ of the perfect projective line at infinity which agree on
   their overlap have the same value at `t = 0` and at `t = ∞`. This is
   `Polynomial.eval_zero_eq_constantCoeff_of_eval₂_eq` for perfections.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isDomain_hom_apply_eq`: two points of a principal open
+  subset of the affine line over a perfect domain are joined by a family over a perfect domain.
 
 ## References
 
@@ -152,6 +155,74 @@ theorem affineSpaceCorepresentableBy_homEquiv_apply [Fact p.Prime]
       ((perfectionAdjunction p R).homEquiv_unit _ _ f)
 
 end AffineSpace
+
+section Segment
+
+/-! ### Joining two points of the affine line -/
+
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+
+/-- **Two points of a principal open subset of the affine line are joined by an integral family.**
+Let `K` be a perfect domain of characteristic `p`, and let `a` and `b` be elements of `K` at which
+the values of the polynomial `f` are units. Then there are a perfect domain `S` over `K`, an element
+`t` of `S` for which `f(t)` is a unit, and two retractions of `K → S` that send `t` to `a` and to
+`b`. For `S` one takes the perfection of `K[X]` with `f` inverted, and for `t` the image of `X`. -/
+theorem exists_isDomain_hom_apply_eq {K : PerfectFpAlgCat.{w} p R} [IsDomain K.obj] {a b : K.obj}
+    {f : K.obj[X]} (ha : IsUnit (f.eval a)) (hb : IsUnit (f.eval b)) :
+    ∃ (S : PerfectFpAlgCat.{w} p R) (_ : IsDomain S.obj) (i : K ⟶ S) (t : S.obj) (φ ψ : S ⟶ K),
+      i ≫ φ = 𝟙 K ∧ i ≫ ψ = 𝟙 K ∧ φ.hom.hom t = a ∧ ψ.hom.hom t = b ∧
+        IsUnit (f.eval₂ (i.hom.hom : K.obj →+* S.obj) t) := by
+  -- `A` is the perfection of the localization `D` of `K[X]` at `f`.
+  have hf : f ≠ 0 := by rintro rfl; simp at ha
+  let D := Localization.Away f
+  have : IsDomain D := IsLocalization.isDomain_localization
+    (powers_le_nonZeroDivisors_of_noZeroDivisors hf)
+  let A : PerfectFpAlgCat.{w} p K.obj := (perfection p K.obj).obj (of K.obj D)
+  have hA : IsDomain A.obj := isDomain_perfection_obj (A := of K.obj D) <| by
+    rw [← map_natCast (algebraMap K.obj (of K.obj D)), K.property.natCast_eq_zero, map_zero,
+      Ideal.span_singleton_zero]
+    exact Ideal.isPrime_bot
+  let η : D →ₐ[K.obj] A.obj := ((perfectionAdjunction p K.obj).unit.app (of K.obj D)).hom
+  -- Evaluation at a point `c` at which `f` is invertible extends to `D` and to its perfection.
+  have key (c : K.obj) (hc : IsUnit (f.eval c)) : ∃ φ : A ⟶ self K,
+      φ.hom.hom (η (algebraMap K.obj[X] D Polynomial.X)) = c := by
+    let e : D →ₐ[K.obj] K.obj := IsLocalization.liftAlgHom (M := Submonoid.powers f)
+      (f := Polynomial.aeval c) <| by
+        rintro ⟨_, n, rfl⟩
+        simpa [← Polynomial.coe_aeval_eq_eval] using hc.pow n
+    refine ⟨((perfectionAdjunction p K.obj).homEquiv (of K.obj D) (self K)).symm (ofHom e), ?_⟩
+    have h := ((perfectionAdjunction p K.obj).homEquiv (of K.obj D) (self K)).apply_symm_apply
+      (ofHom e)
+    rw [Adjunction.homEquiv_unit] at h
+    have hX := congr($(h).hom (algebraMap K.obj[X] D Polynomial.X))
+    rw [CommAlgCat.hom_comp, AlgHom.comp_apply, CommAlgCat.hom_ofHom] at hX
+    exact hX.trans (by simp [e])
+  obtain ⟨φ, hφ⟩ := key a ha
+  obtain ⟨ψ, hψ⟩ := key b hb
+  let F := perfectRestrictScalars (p := p) (algebraMap R K.obj)
+  have hs (χ : A ⟶ self K) (s : A.obj) :
+      (F.map χ ≫ inv (perfectStructureMap (self K))).hom.hom s = χ.hom.hom s := by
+    have h := congr($(IsIso.hom_inv_id (perfectStructureMap (self K))).hom.hom (χ.hom.hom s))
+    rw [ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp, AlgHom.comp_apply] at h ⊢
+    -- `F.map χ` is the function `χ`, and the structure map of `self K` is the identity of `K`.
+    exact (congrArg (inv (perfectStructureMap (self K))).hom.hom
+      (perfectStructureMap_hom_hom_apply (self K) _).symm).trans h
+  refine ⟨F.obj A, hA, perfectStructureMap A, η (algebraMap K.obj[X] D Polynomial.X),
+    F.map φ ≫ inv (perfectStructureMap (self K)), F.map ψ ≫ inv (perfectStructureMap (self K)),
+    ?_, ?_, (hs φ _).trans hφ, (hs ψ _).trans hψ, ?_⟩
+  · rw [← Category.assoc, perfectStructureMap_comp_map, IsIso.hom_inv_id]
+  · rw [← Category.assoc, perfectStructureMap_comp_map, IsIso.hom_inv_id]
+  · have h : IsUnit (η (algebraMap K.obj[X] D f)) :=
+      (IsLocalization.Away.algebraMap_isUnit f).map η
+    have hf' : η (algebraMap K.obj[X] D f) =
+        Polynomial.aeval (η (algebraMap K.obj[X] D Polynomial.X)) f := by
+      rw [Polynomial.aeval_algHom_apply, Polynomial.aeval_algebraMap_apply,
+        Polynomial.aeval_X_left_apply]
+    rw [hf', Polynomial.aeval_def] at h
+    exact Polynomial.eval₂_congr (RingHom.ext fun c ↦
+      (perfectStructureMap_hom_hom_apply A c).symm) rfl rfl ▸ h
+
+end Segment
 
 variable (k : Type u) [Field k] [CharP k p] [PerfectRing k p]
 

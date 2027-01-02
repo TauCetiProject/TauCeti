@@ -30,6 +30,7 @@ with a fallback `g` recovers `f` below `t`.
 * `Fin.extend_val_get_ofFn_append_stream`: extending a word `t` of length `n` along `Fin.val`, with
   the entries of a word `s` of length `n` followed by a sequence `p` as the fallback, gives the
   entries of `t` followed by `p`.
+* `Fin.extend_castLE_apply`: the entries of the extension along `Fin.castLE`.
 -/
 
 public section
@@ -75,5 +76,14 @@ theorem extend_val_get_ofFn_append_stream {α : Type*} {n : ℕ} (s t : Fin n �
     have hr (r : Fin n → α) : (List.ofFn r ++ₛ p).get (n + j) = p.get j := by
       simpa using Stream'.get_append_right j (List.ofFn r) p
     rw [extend_val_apply_of_le _ _ hk, hr, hr]
+
+/-- The entries of the extension of `f : Fin m → α` along the inclusion `Fin m → Fin n` are those of
+`f` at the first `m` positions, and those of the fallback at the others. -/
+theorem extend_castLE_apply {α : Sort*} {m n : ℕ} (h : m ≤ n) (f : Fin m → α) (g : Fin n → α)
+    (i : Fin n) :
+    Function.extend (castLE h) f g i = if hi : (i : ℕ) < m then f ⟨i, hi⟩ else g i := by
+  split_ifs with hi
+  · exact (castLE_injective h).extend_apply f g ⟨i, hi⟩
+  · exact Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi (hj ▸ j.is_lt)
 
 end Fin

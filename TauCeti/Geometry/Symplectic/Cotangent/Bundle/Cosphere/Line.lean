@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cogeodesic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hamilton
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.FiberBundle.Separation
@@ -151,13 +151,10 @@ private theorem mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_rea
 the plane. -/
 private theorem isMIntegralCurve_add_mul_prodMk (q p : ℝ) :
     IsMIntegralCurve (I := 𝓘(ℝ, ℝ × ℝ)) (fun t : ℝ ↦ (q + t * p, p))
-      (fun y : ℝ × ℝ ↦ ((y.2, 0) : TangentSpace 𝓘(ℝ, ℝ × ℝ) y)) := by
-  refine isMIntegralCurve_iff_isMIntegralCurveOn.2
-    (isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦ ?_)
-  have h : HasDerivAt (fun t : ℝ ↦ (q + t * p, p)) (p, 0) t :=
-    (((hasDerivAt_id t).mul_const p).const_add q).prodMk (hasDerivAt_const t p) |>.congr_deriv
-      (by simp)
-  exact h.hasDerivWithinAt
+      (fun y : ℝ × ℝ ↦ ((y.2, 0) : TangentSpace 𝓘(ℝ, ℝ × ℝ) y)) :=
+  isMIntegralCurve_iff_isMIntegralCurveOn.2
+    ((Manifold.isMIntegralCurveOn_apply_snd_zero_iff id isPreconnected_univ (mem_univ 0)).2
+      fun t _ ↦ by simp)
 
 /-- **The cogeodesic trajectories of the line.** The curve which reads `t ↦ (q + t p, p)` in the
 coordinates `(q, p 1)` is an integral curve of the Hamiltonian vector field of the kinetic

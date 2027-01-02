@@ -78,11 +78,8 @@ open Module Submodule
 /-- Every cyclic submodule of an alternating form is isotropic. -/
 theorem IsAlt.span_singleton_le_orthogonal {R M : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt) (v : M) :
-    R ∙ v ≤ B.orthogonal (R ∙ v) := by
-  rw [span_singleton_le_iff_mem, mem_orthogonal_iff]
-  intro w hw
-  obtain ⟨c, rfl⟩ := mem_span_singleton.mp hw
-  rw [map_smul, LinearMap.smul_apply, hB.self_eq_zero, smul_zero]
+    R ∙ v ≤ B.orthogonal (R ∙ v) :=
+  (span_singleton_le_iff_mem _ _).mpr (B.self_mem_orthogonal_span_singleton (hB.self_eq_zero v))
 
 /-- A free line is isotropic for an alternating pairing. -/
 theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R]
@@ -174,15 +171,6 @@ theorem IsAlt.orthogonal_span_singleton_eq (hB : B.IsAlt) (hnd : B.Nondegenerate
   refine ((eq_orthogonal_iff_two_mul_finrank_eq hnd
     (hB.span_singleton_le_orthogonal v)).mpr ?_).symm
   rw [finrank_span_singleton hv, hV]
-
-/-- An isotropic complement of a self-orthogonal subspace is itself self-orthogonal. -/
-theorem eq_orthogonal_of_isCompl_of_le_orthogonal (hnd : B.Nondegenerate)
-    {L Y : Submodule K V} (hL : L = B.orthogonal L)
-    (hc : IsCompl L Y) (hY : Y ≤ B.orthogonal Y) : Y = B.orthogonal Y := by
-  apply (eq_orthogonal_iff_two_mul_finrank_eq hnd hY).2
-  have := (eq_orthogonal_iff_two_mul_finrank_eq hnd hL.le).1 hL
-  have := finrank_add_eq_of_isCompl hc
-  omega
 
 /-- For an alternating form on a finite-dimensional space, there are isotropic subspaces of every
 dimension `r` with `2 * r ≤ dim V`; the form may be degenerate. For a nondegenerate form,

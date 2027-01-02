@@ -56,6 +56,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `floerLevelPath`: the evaluation of the compactified moduli space into Moore paths in the free
   loop space.
+* `Tames.autonomousLevelPath`: this evaluation for an autonomous Hamiltonian and a fixed almost
+  complex structure.
 
 ## Main results
 
@@ -592,5 +594,27 @@ theorem floerLevelPath_floerBrokenTrajectorySpaceOrbitComp
       hJ₀ u.property v.property) u v _ (by simp)
 
 end Orbits
+
+/-! ### The level paths of an autonomous Hamiltonian -/
+
+/-- **The level paths for an autonomous Hamiltonian** `H` and a fixed almost complex structure `J₀`
+tamed by `ω`: `TauCeti.SmoothTwoForm.floerLevelPath` for the constant families. -/
+noncomputable abbrev Tames.autonomousLevelPath {H : M → ℝ}
+    {J₀ : SmoothAlmostComplexStructure I M} (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
+    (hc : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x)
+    (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun _ ↦ ω.hamiltonianVectorField H) 0 1) (x 0)) {x₀ x₁ : ℝ → M}
+    (hdense : Ioo (contractibleLoopAction ω.val (fun _ ↦ H) x₁)
+      (contractibleLoopAction ω.val (fun _ ↦ H) x₀) ⊆ closure (range c)) :
+    C(floerBrokenTrajectorySpace ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) c x₀ x₁,
+      MoorePath C(AddCircle (1 : ℝ), M)) :=
+  floerLevelPath (H := fun _ ↦ H) (J := fun _ ↦ J₀.almostComplexStructureAt)
+    hJ.isNondegenerate hωe (hH.comp contMDiff_snd)
+    (fun _ ↦ rfl) (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_const J₀ α) (fun _ ↦ rfl)
+    (fun _ ↦ (hJ.isNondegenerate.tames_iff).1 hJ)
+    (fun _ ↦ ⟨J₀, J₀.almostComplexStructureAt_apply⟩) hc hnd hdense
 
 end TauCeti.SmoothTwoForm

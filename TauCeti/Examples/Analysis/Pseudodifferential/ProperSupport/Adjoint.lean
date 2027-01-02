@@ -23,7 +23,8 @@ The examples distinguish conjugation, reversal, position growth and coefficient 
 An imaginary cutoff on the zero-dimensional source gives opposite signs for the operator and
 its adjoint, also for a nonzero vector in the infinite-dimensional Hilbert model l².
 A nonlocal compact smoothing convolution detects reversal of an asymmetric real cutoff by a
-strictly positive value versus zero. The coefficient exp(norm²) is not a uniform symbol.
+strictly positive value versus zero. In dimension one the coefficient exp(norm²) is not a uniform
+symbol; in dimension zero it is constant.
 Arbitrary positive differential orders include their lower-order coefficient corrections.
 All operators use the original native test-function spaces and continuous maps.
 -/
@@ -50,7 +51,8 @@ private def gaussianCoefficient : 𝓢(CoordinateSpace n, ℂ →L[ℂ] ℂ) :=
 def gaussianSymbol (n : ℕ) (m : ℝ) : Symbol n ℂ ℂ m :=
   Symbol.ofSchwartzFrequency m gaussianCoefficient
 
-/-- A concrete smooth, unbounded position coefficient with no temperate-growth assumption. -/
+/-- A concrete smooth position coefficient with no temperate-growth assumption. It is unbounded
+when `n ≠ 0`, and constant when `n = 0`. -/
 def exponentialSymbol (n : ℕ) : Symbol n ℂ ℂ 0 :=
   Symbol.cutoff ℂ (Real.contDiff_exp.comp (contDiff_norm_sq ℝ))
 
@@ -79,7 +81,9 @@ private theorem quantize_kernelCutoff_ofSpatial (χ : 𝓢(CoordinateSpace n, �
     (fun ξ ↦ Symbol.coefficient_kernelCutoff_ofSpatial χ f hf x ξ)]
   exact quantizeSchwartzValue_comp_fst (fun y ↦ χ 0 • f y) u x
 
-/-- The nonuniform exponential example acts on native tests by the smooth multiplier. -/
+/-- For a cutoff `χ` with `χ 0 = 1` and support in a ball about `0`, the cut-off exponential example
+acts on native tests by the smooth multiplier. In dimension one this symbol is not uniform
+(`not_isUniform_exponentialSymbol`). -/
 theorem quantize_exponentialSymbol {χ : 𝓢(CoordinateSpace n, ℂ)}
     (hχ₀ : χ 0 = 1) {R : ℝ} (hχR : Function.support χ ⊆ Metric.ball 0 R)
     (u : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) (x : CoordinateSpace n) :
@@ -102,7 +106,9 @@ theorem quantize_exponentialSymbol {χ : 𝓢(CoordinateSpace n, ℂ)}
     HasCompactSupport.toSchwartzMap_toFun] at h
   exact h.trans (RCLike.real_smul_eq_coe_smul (K := ℂ) _ _).symm
 
-/-- The explicit adjoint on the nonuniform exponential coefficient is the same native multiplier.
+/-- For a compactly supported cutoff `χ` with `χ 0 = 1`, the explicit adjoint on the exponential
+coefficient is the same native multiplier. In dimension one the coefficient is not a uniform symbol
+(`not_isUniform_exponentialSymbol`).
 No Schwartz endomorphism or temperate growth of the position coefficient is assumed. -/
 theorem adjoint_exponentialSymbol {χ : 𝓢(CoordinateSpace n, ℂ)}
     (hχ : HasCompactSupport χ) (hχ₀ : χ 0 = 1) {R : ℝ}
@@ -122,7 +128,8 @@ theorem adjoint_exponentialSymbol {χ : 𝓢(CoordinateSpace n, ℂ)}
     inner_smul_left, inner_smul_right,
     RCLike.conj_ofReal]
 
-/-- The exponential position coefficient is genuinely outside the uniform symbol class. -/
+/-- In dimension one the exponential position coefficient is genuinely outside the uniform symbol
+class. -/
 theorem not_isUniform_exponentialSymbol : ¬(exponentialSymbol 1).IsUniform := by
   intro h
   obtain ⟨C, hC, hb⟩ := h.exists_bound_coefficient

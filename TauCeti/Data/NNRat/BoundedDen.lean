@@ -10,6 +10,7 @@ public import Mathlib.Order.WellFoundedSet
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Ring.NNRat
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # Nonnegative rationals of bounded denominator
@@ -25,9 +26,8 @@ namespace NNRat
 
 /-- The nonnegative rationals with denominator at most `D` form a well-founded set. -/
 theorem isWF_setOf_den_le (D : ℕ) : {q : ℚ≥0 | q.den ≤ D}.IsWF := by
-  have h (d : ℕ) : (Set.range fun m : ℕ ↦ (m : ℚ≥0) / d).IsWF := by
-    rw [← Set.image_univ]
-    exact ((Set.IsPWO.of_linearOrder _).image_of_monotone fun m m' hmm' ↦ by
+  have h (d : ℕ) : (Set.range fun m : ℕ ↦ (m : ℚ≥0) / d).IsWF :=
+    (Monotone.isPWO_range fun _ _ h ↦ by
       gcongr
       exact Nat.cast_nonneg _).isWF
   refine ((Finset.isWF_sup (Finset.range (D + 1))).mpr fun d _ ↦ h d).mono fun q hq ↦ ?_

@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Analysis.SpecialFunctions.PolynomialExp
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -24,6 +25,7 @@ integrable on every half-line `(a, ∞)`. These are the versions with `e^{cx}` o
 
 * `Polynomial.tendsto_eval_mul_exp_neg_mul_atTop`: `P(x) e^{-cx} → 0` as `x → ∞`.
 * `Polynomial.integrableOn_eval_mul_exp_neg_mul_Ioi`: `P(x) e^{-cx}` is integrable on `(a, ∞)`.
+* `Real.integral_Ioi_mul_exp_neg_mul`: `∫_a^∞ x e^{-cx} dx = (a / c + 1 / c²) e^{-ca}`.
 -/
 
 public section
@@ -55,3 +57,19 @@ theorem integrableOn_eval_mul_exp_neg_mul_Ioi (p : ℝ[X]) (a : ℝ) {c : ℝ} (
   ring
 
 end Polynomial
+
+/-- For `c > 0`, the integral of `x e^{-cx}` over the half-line `(a, ∞)` is
+`(a / c + 1 / c²) e^{-ca}`. -/
+theorem Real.integral_Ioi_mul_exp_neg_mul (a : ℝ) {c : ℝ} (hc : 0 < c) :
+    ∫ x in Ioi a, x * exp (-c * x) = (a / c + 1 / c ^ 2) * exp (-c * a) := by
+  have hint := Polynomial.integrableOn_eval_mul_exp_neg_mul_Ioi Polynomial.X a hc
+  have hlim := (Polynomial.C (-c⁻¹) * Polynomial.X -
+    Polynomial.C (1 / c ^ 2)).tendsto_eval_mul_exp_neg_mul_atTop hc
+  simp only [Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C]
+    at hint hlim
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun x _ ↦ ?_) hint hlim]
+  · ring
+  · refine ((((hasDerivAt_id' x).const_mul (-c⁻¹)).sub_const (1 / c ^ 2)).fun_mul
+      ((hasDerivAt_id' x).const_mul (-c)).exp).congr_deriv ?_
+    field_simp
+    ring
