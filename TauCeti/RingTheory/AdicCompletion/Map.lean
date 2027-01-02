@@ -45,6 +45,8 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
 * `AdicCompletion.map_comp_eq_comp_map`: completion preserves commutative squares, so it carries
   chain maps to chain maps.
 * `AdicCompletion.map_bijective`: completion preserves bijective maps.
+* `AdicCompletion.eval_map_of_eval_eq_mk`: if `m` represents `x` modulo `I ^ n`, then `f m`
+  represents the image of `x` under the completion of `f`.
 * `AdicCompletion.map_apply_mem_smul_top`: completion preserves maps with values in `I • ⊤`, for
   finitely generated `I`.
 * `Ideal.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
@@ -127,6 +129,14 @@ theorem map_bijective {f : M →ₗ[R] N} (hf : Function.Bijective f) :
   (congr I (LinearEquiv.ofBijective f hf)).bijective
 
 variable {I M}
+
+/-- If `m` represents `x` modulo `I ^ n`, then `f m` represents the image of `x` under the
+completion of `f`. -/
+theorem eval_map_of_eval_eq_mk (f : M →ₗ[R] N) {n : ℕ} {x : AdicCompletion I M} {m : M}
+    (hm : eval I M n x = Submodule.Quotient.mk m) :
+    eval I N n (map I f x) = Submodule.Quotient.mk (f m) := by
+  rw [eval_apply, map_val_apply, ← eval_apply, hm]
+  exact LinearMap.reduceModIdeal_apply _ f m
 
 /-- **Completion preserves divisibility by `I`.** If `I` is finitely generated and `f` takes its
 values in `I • ⊤`, then so does its completion `AdicCompletion.map I f`. -/

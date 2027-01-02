@@ -30,13 +30,16 @@ in the degree of `P` is the top homogeneous component of `P` evaluated at the di
 line. So the top homogeneous component vanishes on all of `F^σ`, and having degree below `q` in
 every variable it is zero, a contradiction.
 
-Dvir's earlier bound asks less of `K`: if more than `d qⁿ⁻¹` directions `y` each have a line
-`{z + a • y | a ∈ F}` meeting `K` in at least `d + 2` points, then `K` has at least
-`(d + n - 1 choose n - 1)` points. Otherwise a nonzero homogeneous polynomial `g` of degree `d`
-vanishes on `K`. Being homogeneous, it then vanishes at `a⁻¹ • (z + a • y) = y + a⁻¹ • z` for the
-nonzero parameters `a` of those points, at least `d + 1` points of the line through `y` in
-direction `z`, so it vanishes on that whole line, at `y` in particular. A nonzero polynomial of
-degree `d` has at most `d qⁿ⁻¹` zeros in `Fⁿ` by the Schwartz–Zippel lemma, a contradiction.
+Dvir's earlier bound asks less of `K`: if for each of more than `d qⁿ⁻¹` directions `y` there is a
+`z` such that `z + a • y` lies in `K` for at least `d + 2` parameters `a ∈ F`, then `K` has at least
+`(d + n - 1 choose n - 1)` points. For `y ≠ 0` these are `d + 2` different points of a line.
+For `d = 0` the bound says that `K` is nonempty. For `d ≥ 1`, if it fails, a nonzero homogeneous
+polynomial `g` of degree `d` vanishes on `K`. Being homogeneous, it then vanishes at
+`a⁻¹ • (z + a • y) = y + a⁻¹ • z` for the nonzero ones among these `a`. So the polynomial
+`t ↦ g (y + t • z)` in one variable, of degree at most `d`, has at least `d + 1` different roots
+`t = a⁻¹`; hence it is zero, and at `t = 0` this says that `g` vanishes at `y`. (If `z = 0`, all
+these points are `y`.) A nonzero polynomial of degree `d` has at most `d qⁿ⁻¹` zeros in `Fⁿ` by the
+Schwartz–Zippel lemma, a contradiction.
 
 ## Main results
 
@@ -44,8 +47,9 @@ degree `d` has at most `d qⁿ⁻¹` zeros in `Fⁿ` by the Schwartz–Zippel le
   `(q + n - 1 choose n)` points.
 * `Finset.pow_le_factorial_mul_card_of_isKakeya`: a Kakeya set in `F^σ` has at least
   `qⁿ / n!` points, stated as `qⁿ ≤ n! * #K`.
-* `Finset.choose_le_card_of_many_rich_lines`: a set meeting lines in more than `d qⁿ⁻¹`
-  directions in `d + 2` points each has at least `(d + n - 1 choose n - 1)` points.
+* `Finset.choose_le_card_of_many_rich_lines`: a set that contains `z + a • y` for at least `d + 2`
+  parameters `a`, with some `z` depending on `y`, for more than `d qⁿ⁻¹` directions `y`, has at
+  least `(d + n - 1 choose n - 1)` points.
 
 ## References
 
@@ -141,8 +145,8 @@ theorem choose_le_card_of_many_rich_lines (K L : Finset (σ → F)) (d : ℕ)
       rw [card_image_of_injective _ inv_injective]
       have := card_sub_one_le_card_erase (s := T) (a := (0 : F))
       omega
-    -- `g` vanishes at the points `y + a⁻¹ • z = a⁻¹ • (z + a • y)` for the nonzero `a ∈ T`,
-    -- more than `d` points of the line through `y` in direction `z`, hence at `y`.
+    -- `g` vanishes at `y + a⁻¹ • z = a⁻¹ • (z + a • y)` for the nonzero `a ∈ T`, so
+    -- `t ↦ g (y + t • z)` has more than `d` roots `t = a⁻¹`, hence `g` vanishes at `y`.
     have hline : ∀ t ∈ (T.erase 0).image (·⁻¹), eval (y + t • z) g = 0 := by
       simp only [mem_image, forall_exists_index, and_imp]
       rintro _ a ha rfl

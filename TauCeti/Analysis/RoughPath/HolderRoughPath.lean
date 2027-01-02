@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Topology.MetricSpace.Holder.Increment
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -31,12 +32,13 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   and the transpose of a second-level tensor.
 * `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map
   with a second-level tensor, with `contract2 B (x ⊗ y) = B x y` and
-  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`.
+  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`, jointly continuous in `B` and `A`.
 * `TauCeti.IsHolderRoughPath α T X XX`: `(X, XX)` is an `α`-Hölder rough path on `[0, T]`:
   Chen's relation `XX s t = XX s u + XX u t + (X u - X s) ⊗ (X t - X u)` and the Hölder bounds
   `‖X t - X s‖ ≤ C |t - s| ^ α`, `‖XX s t‖ ≤ C |t - s| ^ (2α)`.
 * `TauCeti.IsWeaklyGeometric T X XX`: `XX s t + (XX s t)ᵀ = (X t - X s) ⊗ (X t - X s)`.
-* `TauCeti.roughPathDist α T`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`.
+* `TauCeti.roughPathDist α T`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`, with
+  suprema over the increasing pairs of times `s < t`.
 * `TauCeti.canonicalLift X`: the iterated integral `∫_s^t (X r - X s) ⊗ X' r dr`.
 * `TauCeti.IsGeometric α T X XX`: an `α`-Hölder rough path that is a limit of canonical lifts of
   `C¹` paths in `roughPathDist α T`.
@@ -47,6 +49,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   `α ≥ 0`, is bounded there by `‖f 0‖ + |C| T ^ α`.
 * `TauCeti.canonicalLift_add_adjacent`, `TauCeti.canonicalLift_add_transpose2`: Chen's relation
   and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
+* `LipschitzOnWith.norm_canonicalLift_le`, `TauCeti.holder_bounds_canonicalLift`: quadratic
+  and Hölder bounds for Lipschitz drivers.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on `[0, T]` for every `α ≤ 1`.
 * `TauCeti.IsGeometric.isWeaklyGeometric`: geometric rough paths are weakly geometric.
@@ -58,8 +62,8 @@ in the step-2 nilpotent group and is not proved here.
 ## References
 
 * P. K. Friz and M. Hairer, *A Course on Rough Paths*, 2nd ed., Springer, 2020, Definition 2.1
-  and (2.1)–(2.2), p. 16 (Hölder rough paths), Definition 2.4, p. 18 (the distance), (2.6) and
-  §2.2, p. 20 (weakly geometric and geometric rough paths).
+  and (2.1)–(2.2), p. 16 (Hölder rough paths), Definition 2.4, p. 18 (the distance, there with
+  suprema over all `s ≠ t`), (2.6) and §2.2, p. 20 (weakly geometric and geometric rough paths).
 -/
 
 public section
@@ -67,7 +71,7 @@ public section
 noncomputable section
 
 open Filter Set Topology intervalIntegral
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -269,6 +273,13 @@ theorem contract2_zero_left (A : Ten2 d) : contract2 (0 : Vec d →L[ℝ] Vec d 
 theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
   simp [contract2_def]
 
+/-- The contraction `(B, A) ↦ contract2 B A` is jointly continuous. -/
+@[fun_prop]
+theorem continuous_contract2 :
+    Continuous fun p : (Vec d →L[ℝ] Vec d →L[ℝ] W) × Ten2 d ↦ contract2 p.1 p.2 := by
+  simp only [contract2_def]
+  fun_prop
+
 /-- The contraction is bounded: `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`. -/
 theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
     ‖contract2 B A‖ ≤ d ^ 2 * ‖B‖ * ‖A‖ := by
@@ -319,6 +330,11 @@ structure IsHolderRoughPath (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ �
   /-- The `2α`-Hölder bound of the second level. -/
   holder₂ : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖XX s t‖ ≤ C * |t - s| ^ (2 * α)
 
+/-- The second level vanishes on the diagonal by Chen's relation. -/
+theorem IsHolderRoughPath.second_diag {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+    (h : IsHolderRoughPath α T X XX) {s : ℝ} (hs : s ∈ Icc 0 T) : XX s s = 0 := by
+  simpa using h.chen s hs s hs s hs
+
 /-- Weak geometricity: the symmetric part of `XX s t` is `½ (X t - X s) ⊗ (X t - X s)`. -/
 def IsWeaklyGeometric (T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) : Prop :=
   ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
@@ -330,7 +346,13 @@ theorem isWeaklyGeometric_iff {T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ �
   Iff.rfl
 
 /-- The inhomogeneous `α`-Hölder rough path distance on `[0, T]`, in `ℝ≥0∞`:
-`sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`. -/
+`sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`.
+
+Friz and Hairer (Definition 2.4) take both suprema over all pairs `s ≠ t` in `[0, T]`, with
+`|t - s|` in the denominators. For the first supremum this makes no difference, as `X t - X s` only
+changes sign. The second one can be larger over all pairs: by Chen's relation
+`XX t s = -XX s t + (X t - X s) ⊗ (X t - X s)`, so `XX t s - YY t s` also contains the difference
+of the squares of the increments of `X` and `Y`. -/
 def roughPathDist (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) : ℝ≥0∞ :=
   (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
@@ -390,18 +412,11 @@ theorem roughPathDist_le {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → 
 theorem roughPathDist_triangle (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) (Z : ℝ → Vec d) (ZZ : ℝ → ℝ → Ten2 d) :
     roughPathDist α T X XX Z ZZ ≤ roughPathDist α T X XX Y YY + roughPathDist α T Y YY Z ZZ := by
-  -- each term of the distance satisfies the triangle inequality
-  have key {E : Type} [SeminormedAddCommGroup E] (a b c : E) (r : ℝ≥0∞) :
-      ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
-    rw [ENNReal.div_add_div_same]
-    gcongr
-    simpa only [eDist_eq_eNorm_sub] using edist_triangle a b c
   simp only [roughPathDist]
   rw [add_add_add_comm]
-  refine add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (Y t - Y s) _ _).trans ?_)
-    (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (YY s t) _ _).trans ?_) <;>
-  exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
-    (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+  exact add_le_add (iSup_enorm_sub_div_triangle α T (fun s t ↦ X t - X s)
+    (fun s t ↦ Y t - Y s) (fun s t ↦ Z t - Z s))
+    (iSup_enorm_sub_div_triangle (2 * α) T XX YY ZZ)
 
 /-- The canonical lift `∫_s^t (X r - X s) ⊗ X' r dr` of a `C¹` path. -/
 def canonicalLift (X : ℝ → Vec d) (s t : ℝ) : Ten2 d :=
@@ -494,44 +509,57 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
   · exact (continuous_transpose2.comp hc |>.congr fun r ↦ transpose2_outer _ _).intervalIntegrable
       _ _
 
-/-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
-path on `[0, T]`, for every `α ≤ 1`. -/
-theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : ContDiff ℝ 1 X) :
-    IsHolderRoughPath α T X (canonicalLift X) ∧ IsWeaklyGeometric T X (canonicalLift X) := by
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (hX.continuous_deriv le_rfl).continuousOn (s := Icc (0 : ℝ) T)
-  have hM0 : ∀ s ∈ Icc 0 T, 0 ≤ M := fun s hs ↦ (norm_nonneg _).trans (hM s hs)
-  -- The mean value bound `‖X t - X s‖ ≤ M |t - s|` on `[0, T]`.
-  have hmv : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ M * |t - s| := fun s hs t ht ↦
-    (convex_Icc 0 T).norm_image_sub_le_of_norm_deriv_le
-      (fun r _ ↦ hX.differentiable one_ne_zero r) hM hs ht
+/-- A Lipschitz bound between the endpoints gives a quadratic bound on the canonical lift,
+in either orientation. Only interior points matter for the derivative in the integral. -/
+theorem _root_.LipschitzOnWith.norm_canonicalLift_le {s t : ℝ} {M : ℝ≥0}
+    (hX : LipschitzOnWith M X (uIcc s t)) :
+    ‖canonicalLift X s t‖ ≤ (M * |t - s|) ^ 2 := by
+  rw [sq, ← mul_assoc]
+  refine norm_integral_le_of_norm_le_const_ae ?_
+  filter_upwards [MeasureTheory.volume.ae_ne (s ⊔ t)] with r hne hr
+  have hr' := uIoc_subset_uIcc hr
+  have hder := norm_deriv_le_of_lipschitzOn (Icc_mem_nhds hr.1 (hr.2.lt_of_ne hne)) hX
+  rw [norm_outer]
+  refine mul_le_mul ?_ hder (norm_nonneg _) (by positivity)
+  exact (hX.norm_sub_le hr' left_mem_uIcc).trans
+    (mul_le_mul_of_nonneg_left (abs_sub_left_of_mem_uIcc hr') M.coe_nonneg)
+
+/-- Both levels of the canonical lift of a Lipschitz path satisfy the Hölder estimates
+of a rough path for every exponent at most one. -/
+theorem holder_bounds_canonicalLift {α T : ℝ} {M : ℝ≥0} (hα1 : α ≤ 1)
+    (hX : LipschitzOnWith M X (Icc 0 T)) :
+    (∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α) ∧
+    (∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖canonicalLift X s t‖ ≤ C * |t - s| ^ (2 * α)) := by
   have hpow : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∀ γ β : ℝ, β ≤ γ → 0 < γ →
       |t - s| ^ γ ≤ T ^ (γ - β) * |t - s| ^ β := fun s hs t ht γ β hβ hγ ↦
     Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg _)
       (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2) hβ hγ
-  refine ⟨⟨fun s _ u _ t _ ↦ canonicalLift_add_adjacent hX s u t,
-    ⟨M * T ^ (1 - α), fun s hs t ht ↦ ?_⟩, ⟨M * M * T ^ (2 - 2 * α), fun s hs t ht ↦ ?_⟩⟩,
-    fun s _ t _ ↦ canonicalLift_add_transpose2 hX s t⟩
-  · calc ‖X t - X s‖ ≤ M * |t - s| ^ (1 : ℝ) := by rw [Real.rpow_one]; exact hmv s hs t ht
+  refine ⟨⟨M * T ^ (1 - α), fun s hs t ht ↦ ?_⟩,
+    ⟨(M : ℝ) * M * T ^ (2 - 2 * α), fun s hs t ht ↦ ?_⟩⟩
+  · calc ‖X t - X s‖ ≤ M * |t - s| ^ (1 : ℝ) := by rw [Real.rpow_one]; exact hX.norm_sub_le ht hs
       _ ≤ M * (T ^ (1 - α) * |t - s| ^ α) := by
         gcongr
-        · exact hM0 s hs
         · exact hpow s hs t ht 1 α hα1 one_pos
       _ = _ := by ring
-  · have hint : ‖canonicalLift X s t‖ ≤ M * |t - s| * M * |t - s| := by
-      refine norm_integral_le_of_norm_le_const fun r hr ↦ ?_
-      have hr' : r ∈ Icc 0 T := Set.uIcc_subset_Icc hs ht (Set.uIoc_subset_uIcc hr)
-      rw [norm_outer]
-      refine mul_le_mul ((hmv s hs r hr').trans (mul_le_mul_of_nonneg_left
-        (abs_sub_left_of_mem_uIcc (Set.uIoc_subset_uIcc hr)) (hM0 s hs))) (hM r hr')
-        (norm_nonneg _) (mul_nonneg (hM0 s hs) (abs_nonneg _))
-    calc ‖canonicalLift X s t‖ ≤ M * M * |t - s| ^ (2 : ℝ) := by
-          rw [Real.rpow_two]; nlinarith [hint]
-      _ ≤ M * M * (T ^ (2 - 2 * α) * |t - s| ^ (2 * α)) := by
+  · have hint := (hX.mono (uIcc_subset_Icc hs ht)).norm_canonicalLift_le
+    calc ‖canonicalLift X s t‖ ≤ (M : ℝ) * M * |t - s| ^ (2 : ℝ) := by
+          rw [Real.rpow_two, ← sq (M : ℝ), ← mul_pow]
+          exact hint
+      _ ≤ (M : ℝ) * M * (T ^ (2 - 2 * α) * |t - s| ^ (2 * α)) := by
         gcongr
-        · exact mul_nonneg (hM0 s hs) (hM0 s hs)
         · exact hpow s hs t ht 2 (2 * α) (by linarith) two_pos
       _ = _ := by ring
+
+/-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
+path on `[0, T]`, for every `α ≤ 1`. -/
+theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : ContDiff ℝ 1 X) :
+    IsHolderRoughPath α T X (canonicalLift X) ∧ IsWeaklyGeometric T X (canonicalLift X) := by
+  obtain ⟨_, hLip⟩ := (convex_Icc 0 T).exists_lipschitzOnWith_of_hasDerivWithinAt isCompact_Icc
+    (fun r _ ↦ (hX.differentiable one_ne_zero r).hasDerivAt.hasDerivWithinAt)
+    (hX.continuous_deriv le_rfl).continuousOn
+  obtain ⟨h₁, h₂⟩ := holder_bounds_canonicalLift hα1 hLip
+  exact ⟨⟨fun s _ u _ t _ ↦ canonicalLift_add_adjacent hX s u t, h₁, h₂⟩,
+    fun s _ t _ ↦ canonicalLift_add_transpose2 hX s t⟩
 
 end CanonicalLift
 
@@ -576,18 +604,15 @@ theorem IsGeometric.isWeaklyGeometric {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ
     refine tendsto_nhds_unique ((h₂.add (continuous_transpose2.tendsto _ |>.comp h₂)).congr
       fun n ↦ canonicalLift_add_transpose2 (hXn n) s t) ?_
     exact continuous_outer.tendsto _ |>.comp (h₁.prodMk_nhds h₁)
-  -- Chen's relation at `s = u = t` gives `XX s s = 0`.
-  have hdiag : ∀ s ∈ Icc 0 T, XX s s = 0 := fun s hs ↦ by
-    simpa [sub_self] using hX.chen s hs s hs s hs
   refine isWeaklyGeometric_iff.2 fun s hs t ht ↦ ?_
   rcases lt_trichotomy s t with hst | rfl | hts
   · exact hlt s hs t ht hst
   · ext ij
-    simp [hdiag s hs]
+    simp [hX.second_diag hs]
   · -- Chen's relation at `(s, t, s)` expresses `XX s t` through `XX t s`.
     have hchen := hX.chen s hs t ht s hs
     have hts' := hlt t ht s hs hts
-    rw [hdiag s hs] at hchen
+    rw [hX.second_diag hs] at hchen
     ext ⟨i, j⟩
     have h₁ := congrArg (· (i, j)) hchen
     have h₂ := congrArg (· (j, i)) hchen

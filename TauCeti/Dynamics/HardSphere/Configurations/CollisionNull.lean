@@ -13,7 +13,8 @@ public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
 # Collision configurations have measure zero
 
 When each position sphere of the contact radius is null, the contact constraint
-between two different particle labels gives a null set in product phase space.
+between two different particle labels gives a null set in product phase space, and almost every
+choice of added particles adds no contact to given particles.
 This supplies boundary nullity for the Euclidean hard-core configurations of Deng,
 Hani and Ma, *Long time derivation of the Boltzmann equation from hard sphere dynamics*, (1.1).
 -/
@@ -88,6 +89,23 @@ theorem pi_not_isContactMatching_eq_zero (μ : Measure X) (ν : Measure V)
   by_contra h
   apply hZ
   exact isContactMatching_of_subsingleton (contactPairs_eq_empty_iff.mpr h ▸ Set.subsingleton_empty)
+
+open TauCeti.HardSphere in
+/-- **Almost every choice of added particles adds no contact** when position spheres are null: the
+contact pairs of the enlarged configuration are those of the given particles. -/
+theorem ae_contactPairs_append (μ : Measure X) (ν : Measure V) [SigmaFinite μ] [SigmaFinite ν]
+    {ε : ℝ} (hSphere : ∀ x, μ (sphere x ε) = 0) {s : ℕ} (Z : Fin s → X × V) (m : ℕ) :
+    ∀ᵐ Z' ∂Measure.pi fun _ : Fin m ↦ μ.prod ν,
+      contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
+  have h1 : ∀ᵐ Z' ∂Measure.pi fun _ : Fin m ↦ μ.prod ν, ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε := by
+    refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun k ↦ ?_
+    have h0 : (μ.prod ν) (sphere (Z i).1 ε ×ˢ univ) = 0 := by
+      rw [Measure.prod_prod, hSphere, zero_mul]
+    refine measure_mono_null (fun Z' hZ' ↦ ?_) (pi_eval_preimage_null _ (i := k) h0)
+    exact ⟨mem_sphere_comm.1 (not_not.1 hZ'), mem_univ _⟩
+  filter_upwards [h1, measure_eq_zero_iff_ae_notMem.1 (μ.pi_anyContact_eq_zero ν hSphere m)]
+    with Z' h1 h2
+  exact contactPairs_append h1 fun k l hkl h ↦ h2 ⟨k, l, hkl, h⟩
 
 end MeasureTheory.Measure
 

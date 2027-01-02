@@ -247,17 +247,10 @@ with the lowering operator that sweeps out the rest of the string. -/
 theorem weightStringSubmodule_le_eigenspace_sl2Casimir (P : t.HasPrimitiveVectorWith m (n : K)) :
     (weightStringSubmodule P).toSubmodule
       ≤ Module.End.eigenspace (sl2Casimir K h e f M) ((n : K) * (n + 2) / 2) := by
-  have key : ∀ i : ℕ, sl2Casimir K h e f M ((toEnd K L M f ^ i) m)
-      = ((n : K) * (n + 2) / 2) • (toEnd K L M f ^ i) m := by
-    intro i
-    induction i with
-    | zero => simpa using sl2Casimir_apply_of_hasPrimitiveVectorWith P
-    | succ i ih =>
-      rw [pow_succ' (toEnd K L M f), mul_apply_eq_comp, toEnd_apply_apply,
-        ← lie_f_sl2Casimir t, ih, lie_smul]
   rw [weightStringSubmodule_toSubmodule, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
-  exact Module.End.mem_eigenspace_iff.2 (key i)
+  exact Module.End.mem_eigenspace_iff.2 (t.sl2Casimir_pow_toEnd_eq_smul t.f_mem_toLieSubalgebra
+    (sl2Casimir_apply_of_hasPrimitiveVectorWith P) i)
 
 /-- The reading of `TauCeti.weightStringSubmodule_le_eigenspace_sl2Casimir` for the submodule
 generated over the whole algebra, which the weight string is when the triple generates it. -/

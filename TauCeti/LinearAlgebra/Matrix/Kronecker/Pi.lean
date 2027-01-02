@@ -12,8 +12,10 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.Data.Matrix.DotProduct.Pi
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Slice
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -55,6 +57,8 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   indices acts by reading coordinates through these maps.
 * `Matrix.kroneckerPi_unique`: over a `Unique` index type, `kroneckerPi A` is the submatrix of
   `A default` along `Equiv.piUnique`.
+* `Matrix.kroneckerPi_surjective_of_unique`: over a `Unique` index type, every matrix is a
+  Kronecker product.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
 * `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
@@ -75,6 +79,9 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
   `Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique`: over a `Unique`
   index type, `kroneckerPi A` acts and pairs as the single factor `A default`.
+* `Matrix.kroneckerPi_mulVec_comp_sum`: when the index set is split into two parts, so that the
+  coordinate vectors are matrices `X`, `kroneckerPi A` sends `X` to `B * X * Cᵀ`, where `B` and `C`
+  are the Kronecker products of the two parts of `A`.
 * `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear
   maps is the `kroneckerPi` of their matrices.
 
@@ -137,15 +144,16 @@ theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
     (B : ∀ s : S, Matrix (b s) (c s) R) :
     kroneckerPi (fun s : S ↦ A s * B s) = kroneckerPi A * kroneckerPi B := by
   ext β α
-  simp only [kroneckerPi_apply, Matrix.mul_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
+  simpa only [kroneckerPi_apply, Matrix.mul_apply, dotProduct] using
+    (prod_dotProduct_prod (fun s ↦ A s (β s)) fun s j ↦ B s j (α s)).symm
 
 /-- A Kronecker product acts on a pure tensor by acting in each coordinate factor. -/
 theorem kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s, Fintype (b s)]
     (A : ∀ s, Matrix (a s) (b s) R) (v : ∀ s, b s → R) :
     kroneckerPi A *ᵥ (fun j ↦ ∏ s, v s (j s)) = fun j ↦ ∏ s, (A s *ᵥ v s) (j s) := by
-  classical
   funext j
-  simp only [mulVec, dotProduct, kroneckerPi_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
+  simp only [mulVec, kroneckerPi_apply]
+  exact prod_dotProduct_prod (fun s ↦ A s (j s)) v
 
 /-- The pairing of two pure tensors for a Kronecker product of matrices is the product of
     the factor pairings. -/
@@ -154,9 +162,8 @@ theorem prod_dotProduct_kroneckerPi_mulVec_prod {R : Type*} [CommSemiring R] [De
     (u : ∀ s, a s → R) (v : ∀ s, b s → R) :
     (fun j ↦ ∏ s, u s (j s)) ⬝ᵥ (kroneckerPi A *ᵥ (fun j ↦ ∏ s, v s (j s))) =
       ∏ s, u s ⬝ᵥ (A s *ᵥ v s) := by
-  classical
   rw [kroneckerPi_mulVec_prod]
-  simp only [dotProduct, Fintype.prod_sum, Finset.prod_mul_distrib]
+  exact prod_dotProduct_prod u fun s ↦ A s *ᵥ v s
 
 /-- After a ring map `σ`, the conjugated pairing of a pure tensor with itself for a Kronecker
     product of matrices is the product of the conjugated factor pairings. -/
@@ -340,6 +347,15 @@ theorem kroneckerPi_unique {R : Type*} [CommMonoid R] [Unique S]
     kroneckerPi A = (A default).submatrix (Equiv.piUnique a) (Equiv.piUnique b) := by
   ext α β
   simp [kroneckerPi_apply]
+
+/-- Over a `Unique` index type, every matrix between the product types is a Kronecker product: of
+the family consisting of its reindexing along `Equiv.piUnique`. -/
+theorem kroneckerPi_surjective_of_unique {R : Type*} [CommMonoid R] [Unique S] :
+    Function.Surjective
+      (kroneckerPi : (∀ s : S, Matrix (a s) (b s) R) → Matrix (∀ s, a s) (∀ s, b s) R) :=
+  fun M ↦ ⟨uniqueElim (M.submatrix (Equiv.piUnique a).symm (Equiv.piUnique b).symm), by
+    rw [kroneckerPi_unique, uniqueElim_default, submatrix_submatrix, Equiv.symm_comp_self,
+      Equiv.symm_comp_self, submatrix_id_id]⟩
 
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/
@@ -576,6 +592,30 @@ theorem kroneckerPi_eq_submatrix_kronecker {R : Type*} [CommMonoid R]
   simp only [kroneckerPi_apply, submatrix_apply, kroneckerMap_apply,
     Equiv.piEquivPiSubtypeProd_apply]
   exact (Fintype.prod_subtype_mul_prod_subtype P fun s ↦ A s (x s) (y s)).symm
+
+/-- **A Kronecker product acting on matrices.** Split the index set `S` into two parts `κ` and `κ'`,
+so that a coordinate vector on `∀ s, b s` is a matrix `X`. The Kronecker product of the family `A`
+sends `X` to `B * X * Cᵀ`, where `B` and `C` are the Kronecker products of the two parts of `A`. -/
+theorem kroneckerPi_mulVec_comp_sum {R κ κ' : Type*} [CommSemiring R] [DecidableEq S] [Fintype κ]
+    [Fintype κ'] [DecidableEq κ] [DecidableEq κ'] [∀ s, Fintype (b s)]
+    (A : ∀ s, Matrix (a s) (b s) R) (e : κ ⊕ κ' ≃ S)
+    (X : Matrix (∀ i, b (e (.inl i))) (∀ j, b (e (.inr j))) R) (v : ∀ s, a s) :
+    (kroneckerPi A *ᵥ fun u ↦ X (fun i ↦ u (e (.inl i))) fun j ↦ u (e (.inr j))) v =
+      (kroneckerPi (fun i ↦ A (e (.inl i))) * X * (kroneckerPi fun j ↦ A (e (.inr j)))ᵀ)
+        (fun i ↦ v (e (.inl i))) fun j ↦ v (e (.inr j)) := by
+  let E := (Equiv.sumPiEquivProdPi fun x ↦ b (e x)).symm.trans (Equiv.piCongrLeft b e)
+  have hl (x y) (i : κ) : E (x, y) (e (.inl i)) = x i := by
+    simpa only [E, Equiv.trans_apply] using Equiv.piCongrLeft_sumInl b e x y i
+  have hr (x y) (j : κ') : E (x, y) (e (.inr j)) = y j := by
+    simpa only [E, Equiv.trans_apply] using Equiv.piCongrLeft_sumInr b e x y j
+  have h := congrFun (kronecker_mulVec_uncurry (kroneckerPi fun i ↦ A (e (.inl i))) X
+    (kroneckerPi fun j ↦ A (e (.inr j)))) (fun i ↦ v (e (.inl i)), fun j ↦ v (e (.inr j)))
+  refine Eq.trans ?_ (h.trans (Function.uncurry_apply_pair _ _ _))
+  rw [mulVec_apply_eq_sum, mulVec_apply_eq_sum, ← E.sum_comp]
+  refine Finset.sum_congr rfl fun ⟨x, y⟩ _ ↦ ?_
+  simp only [hl, hr, Function.uncurry_apply_pair X, kroneckerMap_apply, kroneckerPi_apply]
+  rw [← e.prod_comp, Fintype.prod_sum_type]
+  simp only [hl, hr]
 
 end Matrix
 

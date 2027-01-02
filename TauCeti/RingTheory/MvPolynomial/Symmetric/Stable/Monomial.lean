@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MonomialProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
 
 /-!
@@ -64,6 +65,10 @@ monomial coordinates of `m_μ m_ν`.
 
 * `TauCeti.stableSymmetricProj_stableMsymm_eq_zero_iff`: `m_μ` vanishes in `d` variables exactly
   when `μ` has more than `d` parts.
+* `TauCeti.eq_stableMsymm_add_sum`: the expansion `m_λ + ∑_{μ ◁ λ} a_μ m_μ` of a symmetric function
+  that is monic in `m_λ` and has all its other terms strictly dominated by `λ`.
+* `TauCeti.coe_stableSymmetricProj_eq_sum_smul_msymm`: a specialization has the monomial expansion
+  of the symmetric function.
 * `TauCeti.coeff_stableSymmetricProj`, `TauCeti.stableMsymmBasis_repr_apply`: the monomial
   coordinates are the coefficients of the specializations.
 * `TauCeti.SymmetricFunction.coeff_specialization`,
@@ -221,6 +226,23 @@ theorem stableMsymmBasis_repr_stableMsymm (μ : n.Partition) :
     (stableMsymmBasis R n).repr (stableMsymm R μ) = Finsupp.single μ 1 := by
   rw [← stableMsymmBasis_apply, Module.Basis.repr_self]
 
+/-- **The expansion of a monic dominance-triangular symmetric function**: if `m_λ` has coefficient
+`1` in `f` and only `m_μ` with `μ` dominated by `λ` occur in `f`, then `f` is `m_λ` plus a
+combination of the `m_μ` with `μ` strictly dominated by `λ`. -/
+theorem eq_stableMsymm_add_sum {lam : n.Partition} {f : stableSymmetricSubmodule R n}
+    (h1 : (stableMsymmBasis R n).repr f lam = 1)
+    (h2 : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) :
+    f = stableMsymm R lam + ∑ μ : {μ : n.Partition // lam.StrictlyDominates μ},
+      (stableMsymmBasis R n).repr f μ • stableMsymm R μ.val := by
+  conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
+  simp only [stableMsymmBasis_apply]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ lam), h1, one_smul,
+    Finset.sum_subtype_eq_sum_of_mem (Finset.univ.erase lam) (fun μ hμ ↦ ?_)
+      (fun μ ↦ (stableMsymmBasis R n).repr f μ • stableMsymm R μ) fun μ hμ hμ' ↦ ?_]
+  · simp_all [eq_comm]
+  · have : (stableMsymmBasis R n).repr f μ = 0 := by_contra fun h ↦ by simp_all [eq_comm]
+    rw [this, zero_smul]
+
 /-- **The monomial coordinates of a Schur function are the Kostka numbers**: the coordinate of
 `s_μ` at `m_ν` is `K_{μν}`. -/
 @[simp]
@@ -243,6 +265,15 @@ theorem stableMsymmBasis_repr_stableEsymm (n : ℕ) :
     (stableMsymmBasis R n).repr (stableEsymm R n) = Finsupp.single (Nat.Partition.ones n) 1 := by
   rw [← stableMsymm_ones, stableMsymmBasis_repr_stableMsymm]
 
+/-- **The monomial expansion of a specialization**: in any alphabet `Fin d`, a symmetric function
+`f` of degree `n` specializes to `∑_μ c_μ m_μ`, where the `c_μ` are its coordinates in the monomial
+basis. -/
+theorem coe_stableSymmetricProj_eq_sum_smul_msymm (d : ℕ) (f : stableSymmetricSubmodule R n) :
+    (stableSymmetricProj R n d f : MvPolynomial (Fin d) R) =
+      ∑ μ, (stableMsymmBasis R n).repr f μ • msymm (Fin d) R μ := by
+  conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
+  simp
+
 /-- **The coefficients of a specialization are monomial coordinates**: in any alphabet `Fin d`,
 the coefficient of `x^e` in the specialization of a symmetric function of degree `n` is its
 coordinate in the monomial basis at the partition of the exponents of `e`. -/
@@ -250,11 +281,9 @@ theorem coeff_stableSymmetricProj {d : ℕ} (f : stableSymmetricSubmodule R n) (
     (he : e.degree = n) :
     (stableSymmetricProj R n d f : MvPolynomial (Fin d) R).coeff e =
       (stableMsymmBasis R n).repr f (weightPartition e he) := by
-  conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
-  simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul, stableMsymmBasis_apply,
-    coe_stableSymmetricProj_stableMsymm, coeff_sum, AddMonoidAlgebra.coeff_smul_apply,
-    coeff_msymm R _ he, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true]
+  simp only [coe_stableSymmetricProj_eq_sum_smul_msymm, coeff_sum,
+    AddMonoidAlgebra.coeff_smul_apply, coeff_msymm R _ he, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- **The monomial coordinates are coefficients**: the coordinate at `μ` of a symmetric function of
 degree `n` is the coefficient of `x₀^{μ₀} x₁^{μ₁} ⋯` in its specialization to any alphabet with at

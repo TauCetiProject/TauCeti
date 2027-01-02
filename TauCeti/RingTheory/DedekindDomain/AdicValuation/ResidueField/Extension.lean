@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 
 /-!
 # Residues at a height-one prime from the residues of the ring
@@ -16,7 +17,7 @@ Let `B` be a Dedekind domain with fraction field `L` and `u` a height-one prime 
 valuation ring `O ⊆ L` and residue field `ℓ`. The ring `O` is the localization of `B` at `u`
 (`IsDedekindDomain.HeightOneSpectrum.isLocalization_valuationSubring`), so every element of `O` is
 a quotient `b / s` with `b, s ∈ B` and `s ∉ u`, and every residue is the quotient of two residues
-of elements of `B`. This file draws two consequences.
+of elements of `B`. In particular reduction identifies `ℓ` with `B ⧸ u`.
 
 A map on residues is determined by its values on `B`: if a ring endomorphism `τ` of `L` preserves
 `B` and satisfies `ψ (res (τ b)) = σ (ψ (res b))` for a ring map `ψ` from `ℓ` to a nontrivial
@@ -27,6 +28,11 @@ is how an automorphism of a geometric point of `B` becomes an action on residues
 If `B` is integral over `A` and the residues of `A` are the images of a ring map `π : A → k`,
 then `ℓ` is algebraic over `k`. When `π` is surjective and `u` contains the image of its kernel,
 the residue map of `A` factors through `π`.
+
+## Main definitions
+
+* `IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField`: the isomorphism of `B ⧸ u` with
+  the residue field at `u`.
 
 ## Main results
 
@@ -50,7 +56,30 @@ open IsLocalRing
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {B L : Type*} [CommRing B] [IsDedekindDomain B] [Field L] [Algebra B L]
-  [IsFractionRing B L] (u : HeightOneSpectrum B) [Algebra B (u.valuation L).valuationSubring]
+  [IsFractionRing B L] (u : HeightOneSpectrum B)
+
+variable (L) in
+/-- **The residue field at `u` is `B ⧸ u`**: the isomorphism of `B ⧸ u` with the residue field of
+the valuation ring of `L` at `u` that is induced by the inclusion of `B` in that ring
+(`IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField_mk`). -/
+noncomputable def quotientEquivResidueField :
+    (B ⧸ u.asIdeal) ≃+* ResidueField (u.valuation L).valuationSubring :=
+  haveI := u.isMaximal
+  (RingEquiv.ofBijective _ u.asIdeal.bijective_algebraMap_quotient_residueField).trans
+    u.isCenteredAt_valuationSubring.residueFieldEquiv
+
+/-- The isomorphism of `B ⧸ u` with the residue field at `u` sends the class of `b` to the residue
+of `b`. -/
+@[simp]
+theorem quotientEquivResidueField_mk (b : B) :
+    u.quotientEquivResidueField L (Ideal.Quotient.mk u.asIdeal b) =
+      residue (u.valuation L).valuationSubring ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
+  rw [quotientEquivResidueField, RingEquiv.trans_apply, RingEquiv.ofBijective_apply,
+    Ideal.algebraMap_quotient_residueField_mk,
+    ValuationSubring.IsCenteredAt.residueFieldEquiv_apply,
+    ValuationSubring.IsCenteredAt.residueFieldMap_algebraMap]
+
+variable [Algebra B (u.valuation L).valuationSubring]
   [IsScalarTower B (u.valuation L).valuationSubring L]
 
 /-- An element of `B` outside `u` has nonzero residue at `u`. -/
@@ -61,8 +90,9 @@ theorem residue_algebraMap_ne_zero {s : B} (hs : s ∉ u.asIdeal) :
 /-- **Compatibility on `B` extends to residues at `u`.** Let `ψ` map the residue field at `u` to a
 nontrivial ring `Ω`, let `σ` be a ring endomorphism of `Ω`, and let `τ` be a ring endomorphism of
 `L` preserving `B` with `ψ (res (τ b)) = σ (ψ (res b))` for `b ∈ B`. Then `τ` preserves the
-valuation ring at `u` and satisfies the same identity there: writing `x = b / s` with `s ∉ u`, the
-element `τ s` of `B` is outside `u` too, and `τ x = τ b / τ s`. -/
+valuation ring at `u` and satisfies the same identity there. This is
+`ValuationSubring.IsCenteredAt.exists_residue_eq_of_forall_algebraMap` for the valuation ring at
+`u`. -/
 theorem exists_valuation_le_one_and_residue_eq {Ω Fψ Fσ Fτ : Type*} [Ring Ω] [Nontrivial Ω]
     [FunLike Fψ (ResidueField (u.valuation L).valuationSubring) Ω]
     [RingHomClass Fψ (ResidueField (u.valuation L).valuationSubring) Ω] [FunLike Fσ Ω Ω]
@@ -74,38 +104,18 @@ theorem exists_valuation_le_one_and_residue_eq {Ω Fψ Fσ Fτ : Type*} [Ring Ω
     ∃ hτx : u.valuation L (τ x) ≤ 1,
       ψ (residue _ ⟨τ x, ((u.valuation L).mem_valuationSubring_iff _).mpr hτx⟩) =
         σ (ψ (residue _ ⟨x, ((u.valuation L).mem_valuationSubring_iff x).mpr hx⟩)) := by
-  have := u.isLocalization_valuationSubring (K := L)
-  -- write `x = b / s` with `s ∉ u`; then `τ x = τ b / τ s`, where `τ s ∈ B` is outside `u` too
-  obtain ⟨⟨b, s⟩, hbs⟩ := IsLocalization.surj u.asIdeal.primeCompl
-    (⟨x, ((u.valuation L).mem_valuationSubring_iff x).mpr hx⟩ : (u.valuation L).valuationSubring)
+  have hc := u.isCenteredAt_valuationSubring (K := L)
+  have hB (b : B) : (⟨_, hc.algebraMap_mem b⟩ : (u.valuation L).valuationSubring) =
+      algebraMap B _ b :=
+    Subtype.ext (IsScalarTower.algebraMap_apply B (u.valuation L).valuationSubring L b)
+  -- membership in the valuation ring of `u` is by definition `u.valuation L x ≤ 1`
+  refine hc.exists_residue_eq_of_forall_algebraMap (ψ₁ := (ψ : _ →+* Ω))
+    (ψ₂ := (σ : Ω →+* Ω).comp (ψ : _ →+* Ω)) (τ := (τ : L →+* L)) (fun b ↦ ?_) hx
   obtain ⟨b', hb', hψb⟩ := hτ b
-  obtain ⟨s', hs', hψs⟩ := hτ s
-  have hs0 := (((u.residue_algebraMap_ne_zero s.property).isUnit.map ψ).map σ)
-  have hs'u : s' ∉ u.asIdeal := fun h ↦ hs0.ne_zero <| by
-    rw [← hψs, (residue_eq_zero_iff _).mpr
-      ((u.algebraMap_mem_maximalIdeal_valuationSubring_iff s').mpr h), map_zero]
-  have hunit := IsLocalization.map_units (u.valuation L).valuationSubring
-    (⟨s', hs'u⟩ : u.asIdeal.primeCompl)
-  set y : (u.valuation L).valuationSubring := algebraMap B _ b' * ↑hunit.unit⁻¹
-  have hyO : y * algebraMap B _ s' = algebraMap B _ b' := by simp [y, mul_assoc]
-  have hy : (y : L) = τ x := by
-    have hL : x * algebraMap B L s = algebraMap B L b := by
-      simpa [IsScalarTower.algebraMap_apply B (u.valuation L).valuationSubring L] using
-        congrArg Subtype.val hbs
-    have hyL : (y : L) * algebraMap B L s' = algebraMap B L b' := by
-      simpa [IsScalarTower.algebraMap_apply B (u.valuation L).valuationSubring L] using
-        congrArg Subtype.val hyO
-    refine mul_right_cancel₀ (fun h0 ↦ hs'u ?_) (hyL.trans ?_)
-    · rw [(map_eq_zero_iff _ (IsFractionRing.injective B L)).mp h0]
-      exact u.asIdeal.zero_mem
-    · rw [← hb', ← hs', ← map_mul, hL]
-  refine ⟨((u.valuation L).mem_valuationSubring_iff _).mp (hy ▸ y.property), ?_⟩
-  rw [show (⟨τ x, _⟩ : (u.valuation L).valuationSubring) = y from Subtype.ext hy.symm]
-  have h1 := congrArg (fun z ↦ ψ (residue _ z)) hyO
-  have h2 := congrArg (fun z ↦ ψ (residue _ z)) hbs
-  simp only [map_mul] at h1 h2
-  rw [hψb, ← h2, map_mul σ, hψs] at h1
-  exact hs0.mul_right_cancel h1
+  have hτb : (τ : L →+* L) (algebraMap B L b) = algebraMap B L b' := by
+    rw [RingHom.coe_coe, hb']
+  simp only [hτb, hB, RingHom.comp_apply, RingHom.coe_coe]
+  exact ⟨hc.algebraMap_mem b', hψb⟩
 
 omit [IsScalarTower B (u.valuation L).valuationSubring L] in
 /-- **A geometric-point equation gives the residue condition.** Let a monoid `G` act on `B` and `L`

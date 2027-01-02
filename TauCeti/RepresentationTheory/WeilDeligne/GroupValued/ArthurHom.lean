@@ -5,15 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
-public import TauCeti.RepresentationTheory.IotaBounded
+public import TauCeti.RepresentationTheory.IotaBounded.Basic
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
+public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Adjoint
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
+import TauCeti.RepresentationTheory.Langlands.ArthurHom.WeilDeligne
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.RepresentationTheory.WeilDeligne.Semisimple
 
 /-!
 # The Weil–Deligne parameter of a homomorphism from `W × SL₂`
@@ -44,7 +51,11 @@ standard representation of `GLₙ` the first condition says that the Weil part i
 In characteristic zero, and for `G` of finite type, a parameter is associated with some `ψ` as soon
 as `N` is zero or is the lowering element of an `sl₂` triple whose neutral element is fixed by
 `Ad ∘ φ` (`TauCeti.GroupWeilDeligneParameter.eq_ofArthurHom_ofWeil`,
-`TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`).
+`TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`). If `G` has a
+reductive closed subgroup with the full Lie algebra, then every parameter whose adjoint composite is
+Frobenius semisimple with finite inertia image is associated with some `ψ`, unique up to conjugation
+by the points of that subgroup
+(`TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`).
 
 ## Main definitions
 
@@ -60,9 +71,14 @@ as `N` is zero or is the lowering element of an `sl₂` triple whose neutral ele
   equivalence of the two conditions.
 * `TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`: the parameters that are
   associated with some `ψ`.
+* `TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`: existence,
+  and uniqueness up to conjugacy, of `ψ` for a parameter whose adjoint composite is Frobenius
+  semisimple with finite inertia image.
 
 ## References
 
+* B. H. Gross, M. Reeder, *Arithmetic invariants of discrete Langlands parameters*, Duke Math. J.
+  **154** (2010), 431–508, Proposition 2.2.
 * W. T. Gan, M. Harris, W. Sawin, *Local parameters of supercuspidal representations*, §3.1.
 * R. Taylor, T. Yoshida, *Compatibility of local and global Langlands correspondences*, J. Amer.
   Math. Soc. 20 (2007), §1.
@@ -98,10 +114,8 @@ private theorem norm_zpow_mul_eq_one_iff (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) 
   have hq0 : 0 < q := Nat.pos_of_ne_zero fun h0 ↦ pow_ne_zero 2 (χ Φ).ne_zero <| by
     rw [h2, h0, Nat.cast_zero, zero_zpow _ (by decide)]
   have hχΦ : IsIotaPure ι q (-1) (χ Φ : E) := by
-    have h := (isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq0)
-      (by exact_mod_cast hq) (-1)).iotaWeight_eq
-    rw [Rat.cast_natCast, Rat.cast_natCast, ← h2, iotaWeight_pow] at h
-    exact ⟨(χ Φ).ne_zero, by push_cast at h; linarith⟩
+    exact_mod_cast isIotaPure_of_sq_eq_zpow (ι := ι) (q := (q : ℚ)) (k := -1)
+      (by exact_mod_cast hq0) (by exact_mod_cast hq) (by rw [h2, Rat.cast_natCast])
   have h := isIotaPure_iff_norm_apply_eq (ι := ι) (β := 0) (α := (χ Φ : E) ^ j * α)
     (Nat.cast_pos.2 hq0) (by exact_mod_cast hq)
   rw [zero_div, Real.rpow_zero] at h
@@ -121,16 +135,10 @@ noncomputable def ofArthurHom (ψ : ArthurHom W H) (χ : W →* Eˣ)
   φ := ψ.langlandsHom χ
   isOpen_ker := hψ
   N := ψ.nilpotent
-  exists_iterate_N := Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
-    fun M hM ↦ by
-      have : Module.Finite E M := hM
-      exact ψ.isNilpotent_comoduleDifferential_nilpotent M
+  exists_iterate_N := ψ.exists_iterate_leftInvariantDerivation_nilpotent_eq_zero
   adDerivation_N w := by
-    rw [Derivation.adDerivation_pointsMulEquiv_symm, ArthurHom.langlandsHom_apply, map_mul,
-      mul_apply_eq_comp]
-    simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
-    rw [ψ.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent, _root_.map_smul,
-      ψ.adDerivationLieEquiv_weil_nilpotent, hχ]
+    rw [Derivation.adDerivation_pointsMulEquiv_symm, ψ.adjointRepresentation_langlandsHom_nilpotent,
+      Units.val_pow_eq_pow_val, hχ]
 
 variable (ψ : ArthurHom W H) (χ : W →* Eˣ)
   (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd)
@@ -183,6 +191,23 @@ theorem map_ofArthurHom {H' : CommHopfAlgCat.{u} E} (f : H' ⟶ H) :
       (map_ofArthurHom_φ ψ χ hχ hψ f ▸ ((ofArthurHom ψ χ hχ hψ).map f.hom).isOpen_ker) := by
   refine GroupWeilDeligneParameter.ext (map_ofArthurHom_φ ψ χ hχ hψ f) ?_
   rw [map_N, ofArthurHom_N, ofArthurHom_N, ψ.nilpotent_map]
+
+/-- The homomorphism of a central twist of the parameter of `ψ` is the Langlands homomorphism of
+the central twist of `ψ`. -/
+theorem centralTwist_ofArthurHom_φ (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    ((ofArthurHom ψ χ hχ hψ).centralTwist z hz).φ = (ψ.centralTwist z).langlandsHom χ :=
+  MonoidHom.ext fun w ↦ by
+    rw [centralTwist_φ, ofArthurHom_φ, ArthurHom.langlandsHom_centralTwist_apply]
+
+/-- A central twist of the parameter of `ψ` is the parameter of the central twist of `ψ`. -/
+theorem centralTwist_ofArthurHom (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    (ofArthurHom ψ χ hχ hψ).centralTwist z hz = ofArthurHom (ψ.centralTwist z) χ hχ
+      (centralTwist_ofArthurHom_φ ψ χ hχ hψ z hz ▸
+        ((ofArthurHom ψ χ hχ hψ).centralTwist z hz).isOpen_ker) := by
+  refine GroupWeilDeligneParameter.ext (centralTwist_ofArthurHom_φ ψ χ hχ hψ z hz) ?_
+  rw [centralTwist_N, ofArthurHom_N, ofArthurHom_N, ArthurHom.nilpotent_centralTwist]
 
 end Functoriality
 
@@ -337,43 +362,44 @@ theorem exists_eq_ofArthurHom_of_isSl2Triple (t : IsSl2Triple h e D.N)
     (χ : W →* Eˣ) (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd) :
     ∃ (ψ : ArthurHom W H) (hψ : IsOpen ((ψ.langlandsHom χ).ker : Set W)),
       D = ofArthurHom ψ χ hχ hψ := by
-  have hAd := Derivation.adDerivationLieEquiv_pointInCounitAlgebra (R := E) (A := H) (B := E)
   have hD := D.adDerivation_N
   simp only [Derivation.adDerivation_pointsMulEquiv_symm] at hh hD
-  -- The Arthur homomorphism of the opposite triple `(-h, N, e)`, trivial on `W`, has the
-  -- cocharacter `μ`, which commutes with `φ` because `Ad ∘ φ` fixes `-h`.
-  let ψ₀ : ArthurHom W H := .ofSl2Triple 1 t.symm
-    (fun w ↦ by rw [hAd, one_apply, map_one, one_apply_eq_self])
-    (fun w ↦ by rw [hAd, one_apply, map_one, one_apply_eq_self])
-  have hN : ψ₀.nilpotent = D.N := ArthurHom.nilpotent_ofSl2Triple ..
-  have hh₀ : ψ₀.neutral = -h := ArthurHom.neutral_ofSl2Triple ..
-  have hμ₀ : ψ₀.cocharacter = t.symm.cocharacter := ArthurHom.cocharacter_ofSl2Triple ..
-  have hμ (w : W) (u : Eˣ) : Commute (D.φ w) (pointsHom E ψ₀.cocharacter u) := by
-    rw [hμ₀]
-    exact t.symm.commute_pointsHom_cocharacter
-      (by rw [← Derivation.adjointRepresentation_apply, map_neg, hh]) u
-  -- The homomorphism `φ' : w ↦ φ(w) μ(χ(w))⁻¹` fixes `-h` and `N`.
-  let φ' : W →* WithConv (H →ₐ[E] E) :=
-    (D.φ.noncommCoprod (pointsHom E ψ₀.cocharacter) hμ).comp ((MonoidHom.id W).prod χ⁻¹)
-  have hφ' (w : W) : φ' w = D.φ w * pointsHom E ψ₀.cocharacter (χ w)⁻¹ := by
-    simp [φ', MonoidHom.noncommCoprod_apply, -map_inv]
-  have hh' (w : W) : Derivation.adDerivationLieEquiv E (Derivation.pointInCounitAlgebra E (φ' w))
-      (-h) = -h := by
-    have := ψ₀.adDerivationLieEquiv_pointsHom_cocharacter_neutral (χ w)⁻¹
-    rw [hAd, hh₀] at this
-    rw [hAd, hφ', map_mul, mul_apply_eq_comp, this, map_neg, hh]
-  have hN' (w : W) : Derivation.adDerivationLieEquiv E (Derivation.pointInCounitAlgebra E (φ' w))
-      D.N = D.N := by
-    have := ψ₀.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent (χ w)⁻¹
-    rw [hAd, hN] at this
-    rw [hAd, hφ', map_mul, mul_apply_eq_comp, this, map_smul, hD, ← hχ, smul_smul, ← mul_pow,
-      Units.inv_mul, one_pow, one_smul]
-  let ψ : ArthurHom W H := .ofSl2Triple φ' t.symm hh' hN'
-  have hψφ : ψ.langlandsHom χ = D.φ := MonoidHom.ext fun w ↦ by
-    rw [ArthurHom.langlandsHom_apply, ArthurHom.cocharacter_ofSl2Triple, ← hμ₀,
-      ArthurHom.weil_ofSl2Triple, hφ', map_inv, inv_mul_cancel_right]
-  exact ⟨ψ, hψφ ▸ D.isOpen_ker, GroupWeilDeligneParameter.ext hψφ.symm
-    (ArthurHom.nilpotent_ofSl2Triple ..).symm⟩
+  -- `N` is the raising element of the opposite triple `(-h, N, e)`.
+  obtain ⟨ψ, ⟨hφ, -, hN⟩, -⟩ := ArthurHom.existsUnique_langlandsHom_eq_of_isSl2Triple (χ := χ)
+    (ρ := D.φ) t.symm (fun w ↦ by rw [map_neg, hh])
+    fun w ↦ by rw [hD, Units.val_pow_eq_pow_val, hχ]
+  exact ⟨ψ, hφ ▸ D.isOpen_ker, GroupWeilDeligneParameter.ext hφ.symm hN.symm⟩
+
+/-- **The Weil–Deligne form of a homomorphism on `W × SL₂`.** Let `G` be an affine group of finite
+type over a field `E` of characteristic zero, and let `J` define a reductive closed subgroup with
+the full Lie algebra, such as the dual group in an L-group. Let `χ` be a character of `W`
+with `(χ w) ^ 2 = q ^ deg w`. Every Weil–Deligne parameter `(φ, N)` with values in `G`, whose
+adjoint composite is Frobenius semisimple with finite inertia image, consists of the Langlands
+homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique up to
+conjugation by the points of the subgroup. If the inertia image of `φ` itself is finite, then so is
+that of the adjoint composite (`finite_image_adjointComp_r_ker`). -/
+theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [SeparatelyContinuousMul W]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} E} {J : HopfIdeal E H}
+    (hJ : reductiveCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.quotient H J))
+    (hlie : J.lieSubalgebra (B := E) = ⊤) {χ : W →* Eˣ}
+    (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd)
+    (D : GroupWeilDeligneParameter E W H deg q)
+    (hI : (D.adjointComp.r '' (deg.ker : Set W)).Finite)
+    (hD : D.adjointComp.IsFrobeniusSemisimple) :
+    ∃ ψ : ArthurHom W H.obj, (ψ.langlandsHom χ = D.φ ∧ ψ.nilpotent = D.N) ∧
+      ∀ ψ' : ArthurHom W H.obj, ψ'.langlandsHom χ = D.φ → ψ'.nilpotent = D.N →
+        ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of E E), g • ψ = ψ' := by
+  have hss := hD.isSemisimpleRepresentation_r hI
+  have : Representation.IsSemisimpleRepresentation
+      ((Derivation.adjointRepresentation E H E).comp D.φ) := by
+    refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
+      (Derivation.cotangentLinearEquiv (R := E) (A := H) (B := E)) fun w ↦
+        LinearMap.ext fun x ↦ ?_)).1 hss
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply,
+      adjointComp_r_apply, Derivation.cotangentLinearEquiv_basePointsRepresentation]
+  refine ArthurHom.exists_langlandsHom_eq_and_forall_exists_smul_eq hJ hlie D.exists_iterate_N
+    fun w ↦ ?_
+  rw [← Derivation.adDerivation_pointsMulEquiv_symm, D.adDerivation_N, Units.val_pow_eq_pow_val, hχ]
 
 end Existence
 

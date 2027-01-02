@@ -35,14 +35,19 @@ finite-colimit exactness.
 * `TauCeti.ExactStructure.IsConflationExact.map_isInflation` and
   `TauCeti.ExactStructure.IsConflationExact.map_isDeflation`: the induced preservation results for
   admissible morphisms.
+* `TauCeti.ExactStructure.IsConflationExact.exists_map_eq_of_comp_map_eq`: a faithful
+  conflation-exact functor reflects factorizations through inflations.
 * `TauCeti.ExactStructure.IsConflationExact.id`, `.comp`, and `.of_iso`: identity, composition,
   and natural-isomorphism invariance.
 * `TauCeti.ExactStructure.IsConflationExact.biprod`: the biproduct of two conflation-exact functors
   is conflation-exact.
 * `TauCeti.ExactStructure.IsConflationExact.op`: opposite-category duality.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
-  conflations, with the corresponding composition, natural-isomorphism and duality API
-  (`TauCeti.ExactStructure.ReflectsConflations.op`).
+  conflations among short complexes, with the corresponding composition, natural-isomorphism and
+  duality API (`TauCeti.ExactStructure.ReflectsConflations.op`).
+* `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
+  functor which reflects conflations reflects the deflations whose kernels lie in its essential
+  image.
 * `TauCeti.ExactStructure.isConflationExact_op_iff` and
   `TauCeti.ExactStructure.reflectsConflations_op_iff`: both properties hold for a functor exactly
   when they hold for its opposite between the opposite exact structures.
@@ -115,6 +120,19 @@ theorem map_isDeflation [F.Additive] (hF : E.IsConflationExact E' F) {Y Z : C}
   exact (ConflationClass.isDeflation_iff E'.toConflationClass (F.map p)).mpr
     ⟨F.obj X, F.map i, by rw [← F.map_comp, zero, F.map_zero], hF.map_conflation hS⟩
 
+/-- If `F` is faithful and conflation-exact and `j` is an inflation, a morphism `e` which factors
+`F.map i` through `F.map j` comes from a factorization of `i` through `j`. -/
+theorem exists_map_eq_of_comp_map_eq [F.Additive] [F.Faithful]
+    (hF : E.IsConflationExact E' F) {M N Y : C} {i : M ⟶ Y} {j : N ⟶ Y}
+    (hj : E.IsInflation j) {e : F.obj M ⟶ F.obj N}
+    (h : e ≫ F.map j = F.map i) : ∃ u : M ⟶ N, F.map u = e ∧ u ≫ j = i := by
+  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E.toConflationClass _).1 hj
+  -- `j` is the kernel of `q`, and `i ≫ q` vanishes because its image under `F` does.
+  have hi : i ≫ q = 0 := F.map_injective (by simp [← h, ← F.map_comp, w])
+  have hu := (E.isKernelCokernelPair _ hS).lift_f i hi
+  have := (hF.map_isInflation hj).mono
+  exact ⟨_, (cancel_mono (F.map j)).1 (by rw [← F.map_comp, hu, h]), hu⟩
+
 /-- The identity functor is conflation-exact. -/
 protected theorem id : E.IsConflationExact E (𝟭 C) where
   map_conflation hS := by simpa using hS
@@ -158,8 +176,12 @@ theorem op [F.Additive] (hF : E.IsConflationExact E' F) :
 end IsConflationExact
 
 /-- An additive functor **reflects conflations** when a short complex is a source conflation
-whenever its image is a target conflation. Together with `IsConflationExact`, this says that the
-chosen exact structures agree along the functor. -/
+whenever its image is a target conflation. Together with `IsConflationExact`, this says that a
+short complex is a source conflation exactly when its image is a target conflation.
+
+Bühler, Definition 5.1, asks this of every composable pair of morphisms, not only of the pairs with
+composite zero. His condition is this one together with faithfulness of `F`: a functor that is not
+faithful can send a composable pair with nonzero composite to a conflation. -/
 structure ReflectsConflations (E : ExactStructure C) (E' : ExactStructure D) (F : C ⥤ D)
     [F.Additive] : Prop where
   /-- A short complex whose image is a conflation was already a conflation. -/
@@ -201,6 +223,19 @@ theorem op [F.Additive] (hF : E.ReflectsConflations E' F) :
   reflects_conflation {S} hS := by
     rw [op_conflation, ShortComplex.unop_map_op] at hS
     exact (E.op_conflation S).mpr (hF.reflects_conflation hS)
+
+/-- **Reflecting deflations.** A fully faithful functor `F` which reflects conflations reflects
+every deflation `F X ↠ F Y` whose kernel lies in the essential image of `F`. -/
+theorem isDeflation_of_isDeflation_map [F.Additive] [F.Full] [F.Faithful]
+    (hF : E.ReflectsConflations E' F) {X Y : C} {p : X ⟶ Y} (hp : E'.IsDeflation (F.map p))
+    (hker : ∀ {K : D} {i : K ⟶ F.obj X} (w : i ≫ F.map p = 0),
+      E'.Conflation (ShortComplex.mk i (F.map p) w) → F.essImage K) : E.IsDeflation p := by
+  obtain ⟨K, i, w, hS⟩ := (ConflationClass.isDeflation_iff E'.toConflationClass _).1 hp
+  obtain ⟨K', ⟨e⟩⟩ := hker w hS
+  have w' : F.preimage (e.hom ≫ i) ≫ p = 0 := F.map_injective (by simp [w])
+  exact E.isDeflation_g (S := ShortComplex.mk _ p w') (hF.reflects_conflation
+    (E'.conflation_of_iso (S := ShortComplex.mk i (F.map p) w)
+      (ShortComplex.isoMk e.symm (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS))
 
 end ReflectsConflations
 

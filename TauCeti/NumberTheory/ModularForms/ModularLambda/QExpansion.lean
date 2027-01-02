@@ -31,7 +31,9 @@ integral expansion `x (1 - 16 x)`.
 ## Main results
 
 * `TauCeti.ModularForm.analyticAt_cuspFunction_modularLambda_div_sixteen`: the cusp function
-  of `λ / 16` is analytic at zero.
+  of `λ / 16` is analytic at zero. Its values are
+  `TauCeti.ModularForm.cuspFunction_modularLambda_div_sixteen_zero` and
+  `TauCeti.ModularForm.cuspFunction_modularLambda_div_sixteen_qParam`.
 * `TauCeti.ModularForm.modularLambdaCoordinate_map_eq_qExpansion`: the width-two expansion
   is obtained by mapping the integral coordinate to `ℂ`.
 * `TauCeti.ModularForm.analyticAt_cuspFunction_modularLambda_mul_one_sub_div_sixteen`: the cusp
@@ -95,6 +97,24 @@ theorem analyticAt_cuspFunction_modularLambda_div_sixteen :
   simp only [modularLambda_div_sixteen_eq_normalizedLambdaEuler]
   exact TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam 2
     analyticAt_normalizedLambdaEuler
+
+/-- The width-two cusp function of `λ / 16` takes the value `λ(τ) / 16` at `q = exp (π i τ)`. -/
+@[simp]
+theorem cuspFunction_modularLambda_div_sixteen_qParam (τ : ℍ) :
+    UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16)
+      (Function.Periodic.qParam 2 τ) = modularLambda τ / 16 :=
+  UpperHalfPlane.eq_cuspFunction τ two_ne_zero (UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    simp only [UpperHalfPlane.coe_vadd, ofReal_ofNat]
+    rw [add_comm, modularLambda_add_two])
+
+/-- The width-two cusp function of `λ / 16` vanishes at the origin. -/
+@[simp]
+theorem cuspFunction_modularLambda_div_sixteen_zero :
+    UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16) 0 = 0 :=
+  UpperHalfPlane.IsZeroAtImInfty.cuspFunction_apply_zero
+    (by simpa [UpperHalfPlane.IsZeroAtImInfty, Filter.ZeroAtFilter, Function.comp_def] using
+      (tendsto_modularLambda.comp UpperHalfPlane.tendsto_coe_atImInfty).div_const 16)
+    two_pos
 
 private theorem taylorSeries_normalizedLambdaEuler :
     taylorSeries normalizedLambdaEuler 0 =

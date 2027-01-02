@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Matrix.LDU
+public import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Data.Matrix.Basis
 
@@ -25,6 +26,8 @@ determinant of `X ↦ g X h` on it is
 
 * `TauCeti.strictBlockTriangularSubmodule R b`: the strictly block upper triangular matrices.
 * `TauCeti.strictBlockTriangularEquiv R b`: its coordinates, the entries above the diagonal blocks.
+* `TauCeti.upperTriangularEquivProd m R`: an upper triangular matrix as its diagonal and its
+  strictly upper triangular part.
 * `Matrix.BlockTriangular.strictMulLeftRight`: the endomorphism `X ↦ g X h` of the strictly block
   upper triangular matrices, for block upper triangular `g` and `h`.
 
@@ -105,6 +108,59 @@ instance finite_strictBlockTriangularSubmodule [Finite m] :
   .of_basis (.ofEquivFun (strictBlockTriangularEquiv R b))
 
 end Submodule
+
+section UpperTriangular
+
+variable [CommSemiring R] [Fintype m] [LinearOrder m]
+
+variable (m R) in
+/-- An upper triangular matrix is given by its diagonal and its strictly upper triangular part. -/
+def upperTriangularEquivProd :
+    (blockTriangularSubalgebra R R (id : m → m)).toSubmodule ≃ₗ[R]
+      (m → R) × strictBlockTriangularSubmodule R (id : m → m) where
+  toFun X := (diag X.val, ⟨strictUpperPart X.val,
+    mem_strictBlockTriangularSubmodule.2 fun i j (hij : j ≤ i) ↦ by simp [hij.not_gt]⟩)
+  map_add' X Y := Prod.ext rfl <| Subtype.ext <| Matrix.ext fun i j ↦ by
+    by_cases h : i < j <;> simp [h]
+  map_smul' c X := Prod.ext rfl <| Subtype.ext <| Matrix.ext fun i j ↦ by
+    by_cases h : i < j <;> simp [h]
+  invFun Y := ⟨diagonal Y.1 + Y.2.val, (Subalgebra.mem_toSubmodule _).2 <|
+    mem_blockTriangularSubalgebra.2 <| (blockTriangular_diagonal _).add
+      (mem_strictBlockTriangularSubmodule.1 Y.2.property).blockTriangular⟩
+  left_inv X := Subtype.ext <| Matrix.ext fun i j ↦ by
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [h, h.ne]
+    · simp
+    · have hX : X.val i j = 0 :=
+        mem_blockTriangularSubalgebra.1 ((Subalgebra.mem_toSubmodule _).1 X.property) h
+      simp [h.ne', h.not_gt, hX]
+  right_inv Y := by
+    have h {i j : m} (hij : j ≤ i) : Y.2.val i j = 0 :=
+      mem_strictBlockTriangularSubmodule.1 Y.2.property hij
+    refine Prod.ext (funext fun i ↦ by simp [h]) <| Subtype.ext <| Matrix.ext fun i j ↦ ?_
+    by_cases hij : i < j
+    · simp [hij, hij.ne]
+    · simp [hij, h (not_lt.1 hij)]
+
+@[simp]
+theorem upperTriangularEquivProd_apply_fst
+    (X : (blockTriangularSubalgebra R R (id : m → m)).toSubmodule) :
+    (upperTriangularEquivProd m R X).1 = diag (X : Matrix m m R) :=
+  (rfl)
+
+@[simp]
+theorem coe_upperTriangularEquivProd_apply_snd
+    (X : (blockTriangularSubalgebra R R (id : m → m)).toSubmodule) :
+    ((upperTriangularEquivProd m R X).2 : Matrix m m R) = strictUpperPart (X : Matrix m m R) :=
+  (rfl)
+
+@[simp]
+theorem coe_upperTriangularEquivProd_symm_apply
+    (Y : (m → R) × strictBlockTriangularSubmodule R (id : m → m)) :
+    ((upperTriangularEquivProd m R).symm Y : Matrix m m R) = diagonal Y.1 + (Y.2 : Matrix m m R) :=
+  (rfl)
+
+end UpperTriangular
 
 end TauCeti
 

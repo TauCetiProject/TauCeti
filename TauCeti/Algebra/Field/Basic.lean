@@ -43,9 +43,12 @@ field `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square
 (`TauCeti.sq_sub_mul_sq_eq_zero_iff`). For `c ≠ 0` and `d ≠ 0` in a field,
 cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
-(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
+(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). For `r ≠ 1` in a field, `c / (1 - r)` solves the
+equation `v = c + r * v` (`TauCeti.add_mul_div_one_sub`). Away from `1`, `1 - x⁻¹` is nonzero
 (`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
+For `x + 1 ≠ 0`, the odds `(x + 1)⁻¹ / (1 - (x + 1)⁻¹)` of a probability `1 / (x + 1)` are
+`x⁻¹` (`TauCeti.inv_add_one_div_one_sub_inv_add_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
 (`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
@@ -187,6 +190,13 @@ theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c 
   rw [one_sub_mul_div_mul hc hd, div_ne_zero_iff, sub_ne_zero, ne_comm]
   exact and_iff_left hd
 
+/-- For `r ≠ 1` in a field, `c / (1 - r)` solves the equation `v = c + r * v`. -/
+theorem add_mul_div_one_sub {K : Type*} [Field K] {r : K} (hr : r ≠ 1) (c : K) :
+    c + r * (c / (1 - r)) = c / (1 - r) := by
+  have hr' : 1 - r ≠ 0 := sub_ne_zero.2 hr.symm
+  field_simp
+  ring
+
 variable {K : Type*} [DivisionRing K]
 
 /-- The partial fraction decomposition of `1 / (x * (x + 1))` holds in any division ring
@@ -220,6 +230,14 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
     (1 - 1 / x) * (x / (x - 1)) = 1 := by
   rw [← mul_div_assoc, sub_mul, one_mul, one_div, inv_mul_cancel₀ h0,
     div_self (sub_ne_zero.2 h1)]
+
+/-- **The odds of a probability `1 / (x + 1)`.** For `x + 1 ≠ 0`, the ratio of `(x + 1)⁻¹` to
+`1 - (x + 1)⁻¹` is `x⁻¹`; at `x = 0` both sides are `0`. -/
+theorem inv_add_one_div_one_sub_inv_add_one {x : K} (hx : x + 1 ≠ 0) :
+    (x + 1)⁻¹ / (1 - (x + 1)⁻¹) = x⁻¹ := by
+  have h : 1 - (x + 1)⁻¹ = x * (x + 1)⁻¹ := by
+    rw [sub_eq_iff_eq_add, ← add_one_mul, mul_inv_cancel₀ hx]
+  rw [h, div_eq_mul_inv, mul_inv_rev, inv_inv, inv_mul_cancel_left₀ hx]
 
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
@@ -263,6 +281,11 @@ theorem inv_sq_div_one_sub_inv_cube_eq_neg_sub (x : K) :
     (x⁻¹) ^ 2 / (1 - x⁻¹) ^ 3 = -(x ^ 2 / (1 - x) ^ 3) - x / (1 - x) ^ 2 := by
   rw [inv_sq_div_one_sub_inv_cube, neg_div, ← div_one_sub_sq_add_sq_div_one_sub_cube]
   abel
+
+/-- Factor the inverse of `1 + z * u` by pulling out the nonzero scalar `z`. -/
+theorem inv_one_add_mul_eq {F : Type*} [Semifield F] {z : F} (hz : z ≠ 0) (u : F) :
+    (1 + z * u)⁻¹ = z⁻¹ * (z⁻¹ + u)⁻¹ := by
+  rw [← mul_inv, mul_add, mul_inv_cancel₀ hz]
 
 end TauCeti
 

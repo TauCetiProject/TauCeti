@@ -11,7 +11,8 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 
 import TauCeti.Topology.Clopen
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
+import TauCeti.Topology.NoetherianSpace.Basic
 
 /-!
 # Irreducible components of spaces homogeneous on closed points
@@ -41,17 +42,6 @@ open Set Topology TopologicalSpace
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
-
-/-- An irreducible component meeting an open subset supported on another component equals
-that component. -/
-theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
-    (hC : C ∈ irreducibleComponents X) (hD : D ∈ irreducibleComponents X)
-    (hU : IsOpen U) (hUC : U ⊆ C) (hne : (D ∩ U).Nonempty) : D = C := by
-  have hDC : D ⊆ C :=
-    (subset_closure_inter_of_isPreirreducible_of_isOpen hD.1.2 hU hne).trans
-      (closure_minimal (inter_subset_right.trans hUC)
-        (isClosed_of_mem_irreducibleComponents C hC))
-  exact hDC.antisymm (hD.2 hC.1 hDC)
 
 /-- Pairwise disjoint irreducible components of a Noetherian space are clopen. -/
 theorem isClopen_of_mem_irreducibleComponents_of_pairwiseDisjoint [NoetherianSpace X]

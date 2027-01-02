@@ -44,10 +44,14 @@ element of the Weyl group commuting with the action of `f`.
 * `TauCeti.DiagonalizableGroup.HasRealPart.unique`: uniqueness along a closed immersion.
 * `TauCeti.DiagonalizableGroup.exists_hasRealPart_iff`: a point has a real part exactly when a
   nonzero power of it is a point of the torus.
+* `TauCeti.DiagonalizableGroup.hasRealPart_pow_iff` and
+  `TauCeti.DiagonalizableGroup.hasRealPart_iff_of_pow_eq_pow`: the real parts of a point are
+  determined by those of a nonzero power, so points with a common nonzero power have the same ones.
 * `TauCeti.DiagonalizableGroup.hasRealPart_pow_pow_iff`: compatibility with replacing `(q, s)` by
   `(q ^ d, s ^ d)`.
-* `TauCeti.DiagonalizableGroup.HasRealPart.inv_mul_mul`: the effect of conjugation by the
-  normalizer.
+* `TauCeti.DiagonalizableGroup.HasRealPart.inv_mul_mul` and
+  `TauCeti.DiagonalizableGroup.HasRealPart.mapDomain_inv_mul_mul`: the effect of conjugation by the
+  normalizer, taken in the group or in a group through which the torus is mapped.
 * `TauCeti.DiagonalizableGroup.realPart_eq_comp_of_conj_mul`: the real parts of two Frobenius-fixed
   representatives conjugate under the normalizer of the torus differ by the action of the
   conjugating point on the characters.
@@ -103,15 +107,32 @@ theorem exists_hasRealPart_iff {s : WithConv (H →ₐ[k] k)} :
       AddMonoidHom.ext fun x ↦ ?_⟩
     simp [hn]
 
+variable {ι q π} in
+/-- A point has real part `ν` exactly when its `m`-th power has real part `m ν`, for `m ≠ 0`. -/
+theorem hasRealPart_pow_iff {s : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ} {m : ℕ} (hm : m ≠ 0) :
+    HasRealPart ι q π (s ^ m) (m • ν) ↔ HasRealPart ι q π s ν := by
+  constructor
+  · rintro ⟨n, hn, t, ht, hν⟩
+    exact ⟨m * n, mul_ne_zero hm hn, t, by rw [pow_mul, ht], by rw [mul_comm, mul_smul, hν]⟩
+  · rintro ⟨n, hn, t, ht, hν⟩
+    refine ⟨n, hn, t ^ m, by rw [pow_right_comm, ht, map_pow], ?_⟩
+    rw [charOfPoint_convPow, realPart_pow, ← hν, smul_comm]
+
+variable {ι q π} in
+/-- Two points with a common nonzero power have the same real parts. -/
+theorem hasRealPart_iff_of_pow_eq_pow {s s' : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ} {m : ℕ}
+    (hm : m ≠ 0) (h : s ^ m = s' ^ m) : HasRealPart ι q π s ν ↔ HasRealPart ι q π s' ν := by
+  rw [← hasRealPart_pow_iff hm, h, hasRealPart_pow_iff hm]
+
 namespace HasRealPart
 
 variable {ι q π} {s f : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ}
 
 /-- The `m`-th power of a point with real part `ν` has real part `m ν`. -/
 theorem pow (h : HasRealPart ι q π s ν) (m : ℕ) : HasRealPart ι q π (s ^ m) (m • ν) := by
-  obtain ⟨n, hn, t, ht, hν⟩ := h
-  refine ⟨n, hn, t ^ m, by rw [pow_right_comm, ht, map_pow], ?_⟩
-  rw [charOfPoint_convPow, realPart_pow, ← hν, smul_comm]
+  obtain rfl | hm := eq_or_ne m 0
+  · simpa using hasRealPart_zero_of_pow_eq_one ι q π one_ne_zero (one_pow 1)
+  · exact (hasRealPart_pow_iff hm).2 h
 
 /-- The inverse of a point with real part `ν` has real part `-ν`. -/
 theorem inv (h : HasRealPart ι q π s ν) : HasRealPart ι q π s⁻¹ (-ν) := by
@@ -134,8 +155,8 @@ theorem mul {ν' : Additive X →+ ℝ} (h : HasRealPart ι q π s ν) (h' : Has
 commutes with `s`, then every real part of `s` is one of `s * f`. For `s = φ(t)` with `t` fixed by
 Frobenius and `f` the image of Frobenius, `s * f` is the Satake parameter `(t, Fr)`. -/
 theorem mul_of_pow_eq_one (h : HasRealPart ι q π s ν) (hsf : Commute s f) {m : ℕ} (hm : m ≠ 0)
-    (hf : f ^ m = 1) : HasRealPart ι q π (s * f) ν := by
-  simpa using h.mul (hasRealPart_zero_of_pow_eq_one ι q π hm hf) hsf
+    (hf : f ^ m = 1) : HasRealPart ι q π (s * f) ν :=
+  (hasRealPart_iff_of_pow_eq_pow hm (by rw [hsf.mul_pow, hf, mul_one])).1 h
 
 /-- **Functoriality of the real part.** Let a homomorphism `G' → G` with coordinate map `ψ` restrict
 to the homomorphism `D(X') → D(X)` given by `f : X → X'`. If a point `s` of `G'` has real part `ν`
@@ -165,6 +186,15 @@ theorem unique (hπ : Function.Injective (BialgHom.mapDomain (A := k) π)) {ν' 
 
 end HasRealPart
 
+/-- **The real part does not change under an embedding.** Let `G → G'` be a homomorphism, with
+coordinate map `j`, that is injective on rational points. A point of `G` has the same real parts
+along `D(X) → G` as its image in `G'` has along `D(X) → G → G'`. -/
+theorem hasRealPart_comp_mapDomain_iff {H' : Type*} [Semiring H'] [HopfAlgebra k H']
+    {j : H' →ₐc[k] H} (hj : Function.Injective (BialgHom.mapDomain (A := k) j))
+    {s : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ} :
+    HasRealPart ι q (π.comp j) (BialgHom.mapDomain j s) ν ↔ HasRealPart ι q π s ν := by
+  simp only [hasRealPart_iff, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← map_pow, hj.eq_iff]
+
 /-- Replacing `q` and `s` by their `d`-th powers does not change the real parts. This is the effect
 of passing to a place of residue degree `d`. -/
 theorem hasRealPart_pow_pow_iff {s : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ} {d : ℕ}
@@ -188,18 +218,29 @@ variable {s : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ}
 
 open BialgHom
 
-/-- **Equivariance of the real part.** If `g` normalizes the torus and acts on its characters by
-`w`, then conjugation by `g⁻¹` carries a point with real part `ν` to a point with real part
-`ν ∘ w`. -/
-theorem HasRealPart.inv_mul_mul (h : HasRealPart ι q π s ν) (g : normalizerPoints π hπ) :
-    HasRealPart ι q π ((g : WithConv (H →ₐ[k] k))⁻¹ * s * g)
+/-- **Equivariance of the real part.** Let the torus be mapped to `G` through a homomorphism
+`φ : N → G` with coordinate map `f`. If a point `g` of `N` normalizes the torus in `N` and acts on
+its characters by `w`, then conjugation by `φ(g)⁻¹` carries a point of `G` with real part `ν` to a
+point with real part `ν ∘ w`. -/
+theorem HasRealPart.mapDomain_inv_mul_mul {H' : Type*} [Semiring H'] [HopfAlgebra k H']
+    {f : H' →ₐc[k] H} {s : WithConv (H' →ₐ[k] k)} (h : HasRealPart ι q (π.comp f) s ν)
+    (g : normalizerPoints π hπ) :
+    HasRealPart ι q (π.comp f) ((mapDomain f (g : WithConv (H →ₐ[k] k)))⁻¹ * s * mapDomain f g)
       (ν.comp (normalizerCharacterHom π hπ g).toMonoidHom.toAdditive) := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n, hn, toConv (point ((charOfPoint t.ofConv).comp
     (normalizerCharacterHom π hπ g).toMonoidHom)), ?_, ?_⟩
-  · rw [← inv_mul_mapDomain_mul, ← ht]
-    simpa using conj_pow (a := (g : WithConv (H →ₐ[k] k))⁻¹) (b := s) (i := n)
+  · rw [mapDomain_comp, MonoidHom.comp_apply] at ht ⊢
+    rw [← inv_mul_mapDomain_mul, map_mul, map_mul, map_inv, ← ht]
+    simpa using conj_pow (a := (mapDomain f (g : WithConv (H →ₐ[k] k)))⁻¹) (b := s) (i := n)
   · rw [ofConv_toConv, charOfPoint_point, realPart_comp, ← hν, AddMonoidHom.smul_comp]
+
+/-- If `g` normalizes the torus and acts on its characters by `w`, then conjugation by `g⁻¹` carries
+a point with real part `ν` to a point with real part `ν ∘ w`. -/
+theorem HasRealPart.inv_mul_mul (h : HasRealPart ι q π s ν) (g : normalizerPoints π hπ) :
+    HasRealPart ι q π ((g : WithConv (H →ₐ[k] k))⁻¹ * s * g)
+      (ν.comp (normalizerCharacterHom π hπ g).toMonoidHom.toAdditive) := by
+  simpa using HasRealPart.mapDomain_inv_mul_mul (f := .id k H) (by simpa using h) g
 
 /-- The real part of `s` is fixed by the action on characters of every normalizing point that
 commutes with `s`. For `s = φ(t) f` itself in the normalizer, it is fixed by the action of `f`. -/

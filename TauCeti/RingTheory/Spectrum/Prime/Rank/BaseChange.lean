@@ -42,6 +42,9 @@ for instance if `S` is faithfully flat over `R`, then `P` has constant rank `n` 
 * `TauCeti.Module.rankAtStalk_tensorProduct_eq_iff_of_comap_surjective`: if `Spec S → Spec R` is
   surjective, a finite flat `R`-module has constant rank `n` if and only if its base change to `S`
   does.
+* `TauCeti.Module.finite_projective_rankAtStalk_tensorProduct_quotient_iff`: for an `A`-algebra `B`
+  with `A → B ⧸ I` bijective, a `B`-module killed by `I` is finite projective of constant rank over
+  `B ⧸ I` if and only if it is so over `A`.
 -/
 
 public section
@@ -124,5 +127,41 @@ theorem rankAtStalk_tensorProduct_eq_iff_of_comap_surjective {R S M : Type*} [Co
     (hS : Function.Surjective (PrimeSpectrum.comap (algebraMap R S))) {n : ℕ} :
     rankAtStalk (R := S) (S ⊗[R] M) = n ↔ rankAtStalk (R := R) M = n := by
   simp only [funext_iff, hS.forall, rankAtStalk_baseChange, Pi.natCast_apply]
+
+open scoped TensorProduct in
+/-- **Finite projective modules over a quotient ring that lifts to a coefficient ring.** Let `B` be
+an `A`-algebra with an ideal `I` such that `A → B ⧸ I` is bijective, for instance `B = A⟦X⟧` and
+`I = (X)`. A `B`-module `Q` killed by `I` has a base change `(B ⧸ I) ⊗[B] Q` which is finite
+projective of constant rank `r` over `B ⧸ I` exactly when `Q` is so over `A`. -/
+theorem finite_projective_rankAtStalk_tensorProduct_quotient_iff {A B Q : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] [AddCommGroup Q] [Module A Q] [Module B Q] [IsScalarTower A B Q]
+    {I : Ideal B} (hI : Function.Bijective (algebraMap A (B ⧸ I)))
+    (hQ : I • (⊤ : Submodule B Q) = ⊥) {r : ℕ} :
+    (Module.Finite (B ⧸ I) ((B ⧸ I) ⊗[B] Q) ∧ Module.Projective (B ⧸ I) ((B ⧸ I) ⊗[B] Q) ∧
+        ∀ 𝔭, rankAtStalk (R := B ⧸ I) ((B ⧸ I) ⊗[B] Q) 𝔭 = r) ↔
+      Module.Finite A Q ∧ Module.Projective A Q ∧ ∀ 𝔭, rankAtStalk (R := A) Q 𝔭 = r := by
+  -- `Q` is its own reduction modulo `I`, and also the base change of itself along `A → B ⧸ I`.
+  let d : (B ⧸ I) ⊗[B] Q ≃ₗ[A] Q :=
+    ((TensorProduct.quotTensorEquivQuotSMul Q I).trans
+      (Submodule.quotEquivOfEqBot _ hQ)).restrictScalars A
+  have hd : IsBaseChange (B ⧸ I) d.symm.toLinearMap :=
+    .of_surjective_algebraMap hI.surjective d.symm.bijective
+  constructor
+  · rintro ⟨_, _, hrank⟩
+    have : Module.Finite A (B ⧸ I) := .of_surjective (Algebra.linearMap A (B ⧸ I)) hI.surjective
+    have : Module.Projective A (B ⧸ I) :=
+      .of_equiv (AlgEquiv.ofBijective (Algebra.ofId A (B ⧸ I)) hI).toLinearEquiv
+    have : Module.Finite A ((B ⧸ I) ⊗[B] Q) := .trans (B ⧸ I) _
+    have : Module.Projective A ((B ⧸ I) ⊗[B] Q) := .trans A (B ⧸ I) _
+    have : Module.Finite A Q := .equiv d
+    have : Module.Projective A Q := .of_equiv d
+    refine ⟨inferInstance, inferInstance, congrFun
+      ((rankAtStalk_tensorProduct_eq_iff_of_comap_surjective (S := B ⧸ I)
+        (PrimeSpectrum.comapEquiv (RingEquiv.ofBijective _ hI)).symm.surjective).mp ?_)⟩
+    rw [rankAtStalk_eq_of_equiv hd.equiv]
+    exact funext hrank
+  · rintro ⟨_, _, hrank⟩
+    exact ⟨.equiv hd.equiv, .of_equiv hd.equiv, fun 𝔭 ↦ by
+      rw [rankAtStalk_isBaseChange hd, hrank]⟩
 
 end TauCeti.Module

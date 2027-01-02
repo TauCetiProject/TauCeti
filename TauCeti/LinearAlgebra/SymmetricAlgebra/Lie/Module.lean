@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
+public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -44,6 +45,9 @@ functions `S(L*)^L` with the Weyl-invariant polynomial functions on a Cartan sub
 * `TauCeti.SymmetricAlgebra.lieInvariants`: the subalgebra `S(M)^L` of Lie invariants.
 * `TauCeti.SymmetricAlgebra.homogeneousLieInvariant`: the homogeneous invariants `S^n(M)^L` of
   degree `n`.
+* `TauCeti.SymmetricAlgebra.gradedAlgebraLieInvariants`: the grading of the algebra `S(M)^L` by its
+  homogeneous parts.
+* `LieModuleEquiv.lieInvariantsEquiv`: `S(M)^L ≃ₐ S(N)^L` for a Lie module equivalence `M ≃ N`.
 * `TauCeti.SymmetricAlgebra.lieInvariantsCongr`: `S(L)^L ≃ₐ S(L')^{L'}` for a Lie algebra
   equivalence `L ≃ L'`.
 
@@ -218,6 +222,12 @@ theorem mem_lieInvariants {p : S} :
     p ∈ lieInvariants R L M ↔ ∀ x : L, lieModuleDerivation R L M x p = 0 := by
   simp [lieInvariants, Algebra.mem_iInf]
 
+/-- The action of `L` kills the invariants. -/
+@[simp]
+theorem lieModuleDerivation_coe_lieInvariants (x : L) (p : lieInvariants R L M) :
+    lieModuleDerivation R L M x p = 0 :=
+  mem_lieInvariants.1 p.property x
+
 /-- The invariants of `S(M)` are the vectors of the Lie module `S(M)` killed by `L`. -/
 theorem mem_lieInvariants_iff_mem_maxTrivSubmodule {p : S} :
     p ∈ lieInvariants R L M ↔ p ∈ LieModule.maxTrivSubmodule R L S := by
@@ -254,6 +264,17 @@ theorem decompose_mem_lieInvariants_iff {p : S} :
 theorem decompose_mem_lieInvariants {p : S} (hp : p ∈ lieInvariants R L M) (n : ℕ) :
     (DirectSum.decompose (homogeneousSubmodule R M) p n : S) ∈ lieInvariants R L M :=
   decompose_mem_lieInvariants_iff.mpr hp n
+
+variable (R L M) in
+/-- The invariants are a homogeneous subalgebra of the symmetric algebra. -/
+theorem isHomogeneous_lieInvariants :
+    DirectSum.SetLike.IsHomogeneous (homogeneousSubmodule R M) (lieInvariants R L M) :=
+  fun n _ hp ↦ decompose_mem_lieInvariants hp n
+
+/-- The algebra of invariants is graded by its homogeneous parts. -/
+noncomputable instance gradedAlgebraLieInvariants :
+    GradedAlgebra ((lieInvariants R L M).grading (homogeneousSubmodule R M)) :=
+  Subalgebra.gradedAlgebra (isHomogeneous_lieInvariants R L M)
 
 variable (R L M) in
 /-- The **homogeneous Lie invariants** `S^n(M)^L` of degree `n`: the invariants that are
@@ -298,6 +319,32 @@ theorem _root_.LieModuleEquiv.map_lieInvariants (e : M ≃ₗ⁅R,L⁆ N) :
   have hq' : map R ((e : M ≃ₗ[R] N) : M →ₗ[R] N) ((mapEquiv R (e : M ≃ₗ[R] N)).symm q) = q := by
     rw [← mapEquiv_apply, AlgEquiv.apply_symm_apply]
   exact ⟨_, e.map_mem_lieInvariants_iff.mp (hq'.symm ▸ hq), hq'⟩
+
+/-- **Transport of invariants** along a Lie module equivalence `e : M ≃ N`: `S(M)^L ≃ₐ S(N)^L`, the
+restriction of `SymmetricAlgebra.mapEquiv` of `e`. -/
+noncomputable def _root_.LieModuleEquiv.lieInvariantsEquiv (e : M ≃ₗ⁅R,L⁆ N) :
+    lieInvariants R L M ≃ₐ[R] lieInvariants R L N :=
+  ((mapEquiv R (e : M ≃ₗ[R] N)).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ <| by rw [mapEquiv_toAlgHom, e.map_lieInvariants])
+
+/-- `e.lieInvariantsEquiv` is the symmetric-algebra map of `e`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.coe_lieInvariantsEquiv_apply (e : M ≃ₗ⁅R,L⁆ N)
+    (p : lieInvariants R L M) :
+    (e.lieInvariantsEquiv p : SymmetricAlgebra R N) =
+      map R ((e : M ≃ₗ[R] N) : M →ₗ[R] N) p := by
+  rw [LieModuleEquiv.lieInvariantsEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, mapEquiv_apply]
+
+/-- The inverse of `e.lieInvariantsEquiv` is the restriction of the inverse of
+`SymmetricAlgebra.mapEquiv` of `e`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.coe_lieInvariantsEquiv_symm_apply (e : M ≃ₗ⁅R,L⁆ N)
+    (q : lieInvariants R L N) :
+    (e.lieInvariantsEquiv.symm q : SymmetricAlgebra R M) =
+      (mapEquiv R (e : M ≃ₗ[R] N)).symm q := by
+  rw [AlgEquiv.eq_symm_apply, mapEquiv_apply, ← e.coe_lieInvariantsEquiv_apply,
+    AlgEquiv.apply_symm_apply]
 
 end Equiv
 

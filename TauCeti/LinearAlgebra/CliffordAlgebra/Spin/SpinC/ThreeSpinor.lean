@@ -25,12 +25,19 @@ to the basis vector `e₀`, and is equivariant along the rotation homomorphism `
 The lift `TauCeti.axisSpinCLift` of the rotations about `e₀` fixes the spinor `1`, and an element
 of `Spinᶜ(3)` fixing the spinor `1` is determined by its rotation.
 
+In the complex coordinates `(α, β)` of `ψ = α + i β`, with `α, β ∈ ℝ + ℝ j`, the spinor `1` is
+`(1, 0)`, the central circle acts by scalars, the lift of the rotation about `e₀` by the angle `u`
+acts by `(α, β) ↦ (α, u β)`, and the vector `w` of `ψ` is given by `w₀ = |α|² - |β|²` and
+`w₁ - i w₂ = 2 i α conj β`. So `α` vanishes exactly when `w` is a nonnegative multiple of `-e₀`,
+and `β` exactly when it is a nonnegative multiple of `e₀`.
+
 ## Main definitions
 
 * `TauCeti.ThreeSpinor`: the spinors of `Spinᶜ(3)`, a real inner product space of dimension four
   with an action of `Spinᶜ(3)`.
 * `TauCeti.ThreeSpinor.spinRep`: the action as a representation.
 * `TauCeti.ThreeSpinor.toVector`: the vector of a spinor.
+* `TauCeti.ThreeSpinor.fst`, `TauCeti.ThreeSpinor.snd`: the two complex coordinates of a spinor.
 
 ## Main results
 
@@ -40,6 +47,12 @@ of `Spinᶜ(3)` fixing the spinor `1` is determined by its rotation.
   vector of a spinor, and its equivariance.
 * `TauCeti.ThreeSpinor.axisSpinCLift_smul_one`,
   `TauCeti.ThreeSpinor.eq_axisSpinCLift_of_smul_one`: the elements fixing the spinor `1`.
+* `TauCeti.ThreeSpinor.fst_axisSpinCLift_smul`, `TauCeti.ThreeSpinor.snd_axisSpinCLift_smul`: the
+  rotations about `e₀` in complex coordinates.
+* `TauCeti.ThreeSpinor.toVector_apply_zero`, `TauCeti.ThreeSpinor.conj_toVector`: the vector of a
+  spinor in complex coordinates.
+* `TauCeti.ThreeSpinor.fst_eq_zero_iff`, `TauCeti.ThreeSpinor.snd_eq_zero_iff`: the spinors whose
+  vector points along `-e₀` or `e₀`.
 
 ## References
 
@@ -64,32 +77,26 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 /-- The proof that the standard form on `ℝ³` is nonzero, on which `Spinᶜ(3)` depends. -/
 local notation "hQ₃" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 3 0)
 
-/-- The lift `spinCircle` to `Spin(3)` of the rotations of the plane `⟨e₁, e₂⟩`. -/
-private abbrev jSpinCircle : Circle →* spinGroup (realCliffordForm 3 0) :=
-  spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
-    (isOrtho_realCliffordForm_single (by decide) 1 1)
-    (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
-
-/-- The unit quaternion `Re z - Im z j`, as the image of the lift `spinCircle` of the rotations of
-the plane `⟨e₁, e₂⟩`. -/
+/-- The unit quaternion `Re z - Im z j`, as the image of the circle
+`TauCeti.axisSpinCircle` of `Spin(3)`. -/
 private def circleQuaternion : Circle →* unitary ℍ[ℝ] :=
-  realSpinThreeEquivQuaternionUnitary.toMonoidHom.comp jSpinCircle
+  realSpinThreeEquivQuaternionUnitary.toMonoidHom.comp axisSpinCircle
 
-/-- `circleQuaternion z` is the unit quaternion of `spinCircle z`. -/
+/-- `circleQuaternion z` is the unit quaternion of `axisSpinCircle z`. -/
 private theorem circleQuaternion_apply (z : Circle) :
-    circleQuaternion z = realSpinThreeEquivQuaternionUnitary (jSpinCircle z) :=
+    circleQuaternion z = realSpinThreeEquivQuaternionUnitary (axisSpinCircle z) :=
   rfl
 
 /-- The coordinates of `circleQuaternion z`. -/
 private theorem coe_circleQuaternion (z : Circle) :
     (circleQuaternion z : ℍ[ℝ]) = ⟨(z : ℂ).re, 0, -(z : ℂ).im, 0⟩ := by
   have h : evenUnitaryGroupEvenPart (realCliffordForm 3 0)
-      (spinGroupToEvenUnitary (realCliffordForm 3 0) (jSpinCircle z)) =
+      (spinGroupToEvenUnitary (realCliffordForm 3 0) (axisSpinCircle z)) =
       algebraMap ℝ _ (z : ℂ).re +
         (z : ℂ).im • (even.ι (realCliffordForm 3 0)).bilin (Pi.single 2 1) (Pi.single 1 1) := by
     apply Subtype.ext
     rw [evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply, coe_spinGroupToEven_apply,
-      coe_spinCircle, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_algebraMap,
+      coe_axisSpinCircle, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_algebraMap,
       coe_even_ι_bilin]
   rw [circleQuaternion_apply, coe_realSpinThreeEquivQuaternionUnitary_apply, h, map_add,
     map_smul, AlgEquiv.commutes, realCliffordThreeZeroEvenEquivQuaternion_ι]
@@ -146,11 +153,9 @@ private theorem toQuaternion_pairHom (p : spinGroup (realCliffordForm 3 0) × Ci
 private theorem pairHom_negOne :
     pairHom (spinGroup.negOne (realCliffordForm 3 0) hQ₃, -1) = 1 := by
   ext1 ψ
+  have h := coe_realSpinThreeEquivQuaternionUnitary_negOne hQ₃
   have h' : (circleQuaternion (-1) : ℍ[ℝ]) = -1 := by
-    rw [coe_circleQuaternion]; ext <;> simp
-  have h : (realSpinThreeEquivQuaternionUnitary
-      (spinGroup.negOne (realCliffordForm 3 0) hQ₃) : ℍ[ℝ]) = -1 := by
-    rw [← h', circleQuaternion_apply, spinCircle_neg_one]
+    rw [circleQuaternion_apply, axisSpinCircle_neg_one, h]
   apply toQuaternion.injective
   rw [toQuaternion_pairHom, h, h']
   simp
@@ -304,9 +309,9 @@ theorem axisSpinCLift_smul_one (g : axisRotationGroup) :
     axisSpinCLift g • (1 : ThreeSpinor) = 1 := by
   obtain ⟨y, hy⟩ := Circle.exists_pow_nat_eq (axisRotationAngle g) two_ne_zero
   apply toQuaternion.injective
-  rw [axisSpinCLift_eq_comp, MonoidHom.comp_apply, ← hy, spinCCircle_sq, toQuaternion_mk_smul,
-    coe_circleQuaternion_inv, toQuaternion_one, mul_one, ← circleQuaternion_apply,
-    ← Submonoid.coe_mul, ← map_mul, mul_inv_cancel, map_one, Submonoid.coe_one]
+  rw [axisSpinCLift_eq_mk hy.symm, toQuaternion_mk_smul, coe_circleQuaternion_inv,
+    toQuaternion_one, mul_one, ← circleQuaternion_apply, ← Submonoid.coe_mul, ← map_mul,
+    mul_inv_cancel, map_one, Submonoid.coe_one]
 
 /-- An element of `Spinᶜ(3)` which fixes the spinor `1` and has the rotation of the lift of `g` is
 the lift of `g`. -/
@@ -322,6 +327,133 @@ theorem eq_axisSpinCLift_of_smul_one {c : realCliffordSpinCGroupZero 3}
   rw [toQuaternion_ofCircle_smul, toQuaternion_one, one_mul, QuaternionAlgebra.ext_iff] at h₁
   have hz₁ : z = 1 := Circle.ext (Complex.ext (by simpa using h₁.1) (by simpa using h₁.2.2.1))
   rwa [hz₁, map_one, mul_inv_eq_one] at hz
+
+/-! ### The complex coordinates of a spinor -/
+
+/-- The first complex coordinate `α` of a spinor `ψ = α + i β`, for the complex structure given by
+right multiplication by `j` and `α, β` in the copy `ℝ + ℝ j` of `ℂ` in the quaternions. It is the
+coordinate along the spinor `1`. -/
+def fst : ThreeSpinor →L[ℝ] ℂ :=
+  LinearMap.toContinuousLinearMap
+    { toFun ψ := ⟨(toQuaternion ψ).re, (toQuaternion ψ).imJ⟩
+      map_add' _ _ := Complex.ext (by simp) (by simp)
+      map_smul' _ _ := Complex.ext (by simp) (by simp) }
+
+/-- The second complex coordinate `β` of a spinor `ψ = α + i β`, for the complex structure given by
+right multiplication by `j` and `α, β` in the copy `ℝ + ℝ j` of `ℂ` in the quaternions. -/
+def snd : ThreeSpinor →L[ℝ] ℂ :=
+  LinearMap.toContinuousLinearMap
+    { toFun ψ := ⟨(toQuaternion ψ).imI, (toQuaternion ψ).imK⟩
+      map_add' _ _ := Complex.ext (by simp) (by simp)
+      map_smul' _ _ := Complex.ext (by simp) (by simp) }
+
+/-- The first coordinate of a spinor in terms of its quaternion. -/
+theorem fst_apply (ψ : ThreeSpinor) :
+    fst ψ = ⟨(toQuaternion ψ).re, (toQuaternion ψ).imJ⟩ :=
+  (rfl)
+
+/-- The second coordinate of a spinor in terms of its quaternion. -/
+theorem snd_apply (ψ : ThreeSpinor) :
+    snd ψ = ⟨(toQuaternion ψ).imI, (toQuaternion ψ).imK⟩ :=
+  (rfl)
+
+/-- A spinor is determined by its two complex coordinates. -/
+@[ext]
+theorem ext {ψ φ : ThreeSpinor} (h₁ : fst ψ = fst φ) (h₂ : snd ψ = snd φ) : ψ = φ := by
+  simp only [fst_apply, snd_apply, Complex.ext_iff] at h₁ h₂
+  exact toQuaternion.injective (QuaternionAlgebra.ext h₁.1 h₂.1 h₁.2 h₂.2)
+
+@[simp]
+theorem fst_one : fst 1 = 1 := by
+  rw [fst_apply, toQuaternion_one]
+  exact Complex.ext (by simp) (by simp)
+
+@[simp]
+theorem snd_one : snd 1 = 0 := by
+  rw [snd_apply, toQuaternion_one]
+  exact Complex.ext (by simp) (by simp)
+
+/-- The central circle multiplies the first coordinate. -/
+@[simp]
+theorem fst_ofCircle_smul (z : Circle) (ψ : ThreeSpinor) :
+    fst (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) = z * fst ψ := by
+  rw [fst_apply, fst_apply, toQuaternion_ofCircle_smul]
+  apply Complex.ext <;> simp <;> ring
+
+/-- The central circle multiplies the second coordinate. -/
+@[simp]
+theorem snd_ofCircle_smul (z : Circle) (ψ : ThreeSpinor) :
+    snd (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) = z * snd ψ := by
+  rw [snd_apply, snd_apply, toQuaternion_ofCircle_smul]
+  apply Complex.ext <;> simp <;> ring
+
+/-- The lift of a rotation about the first axis acts by `ψ ↦ (Re z - Im z j) ψ (Re z + Im z j)`, for
+a square root `z` of the angle of the rotation. -/
+private theorem toQuaternion_axisSpinCLift_smul {g : axisRotationGroup} {z : Circle}
+    (hz : axisRotationAngle g = z ^ 2) (ψ : ThreeSpinor) :
+    toQuaternion (axisSpinCLift g • ψ) =
+      ⟨(z : ℂ).re, 0, -(z : ℂ).im, 0⟩ * toQuaternion ψ * ⟨(z : ℂ).re, 0, (z : ℂ).im, 0⟩ := by
+  rw [axisSpinCLift_eq_mk hz, toQuaternion_mk_smul, ← circleQuaternion_apply, coe_circleQuaternion]
+
+/-- The lift of the rotations about the first axis fixes the first coordinate. -/
+@[simp]
+theorem fst_axisSpinCLift_smul (g : axisRotationGroup) (ψ : ThreeSpinor) :
+    fst (axisSpinCLift g • ψ) = fst ψ := by
+  obtain ⟨z, hz⟩ := Circle.exists_pow_nat_eq (axisRotationAngle g) two_ne_zero
+  have hz₁ : (z : ℂ).re ^ 2 + (z : ℂ).im ^ 2 = 1 := by
+    rw [← Complex.normSq_add_mul_I, Complex.re_add_im, Circle.normSq_coe]
+  rw [fst_apply, fst_apply, toQuaternion_axisSpinCLift_smul hz.symm]
+  apply Complex.ext
+  · simp
+    linear_combination (toQuaternion ψ).re * hz₁
+  · simp
+    linear_combination (toQuaternion ψ).imJ * hz₁
+
+/-- The lift of a rotation about the first axis multiplies the second coordinate by the angle. -/
+@[simp]
+theorem snd_axisSpinCLift_smul (g : axisRotationGroup) (ψ : ThreeSpinor) :
+    snd (axisSpinCLift g • ψ) = axisRotationAngle g * snd ψ := by
+  obtain ⟨z, hz⟩ := Circle.exists_pow_nat_eq (axisRotationAngle g) two_ne_zero
+  rw [snd_apply, snd_apply, toQuaternion_axisSpinCLift_smul hz.symm, ← hz, Circle.coe_pow]
+  apply Complex.ext <;> simp [sq] <;> ring
+
+/-- The square of the length of a spinor is the sum of the squares of those of its coordinates. -/
+theorem norm_sq_eq_norm_fst_sq_add_norm_snd_sq (ψ : ThreeSpinor) :
+    ‖ψ‖ ^ 2 = ‖fst ψ‖ ^ 2 + ‖snd ψ‖ ^ 2 := by
+  rw [← toQuaternion.norm_map, sq ‖toQuaternion ψ‖, ← Quaternion.normSq_eq_norm_mul_self,
+    Quaternion.normSq_def', ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, fst_apply,
+    snd_apply, Complex.normSq_mk, Complex.normSq_mk]
+  ring
+
+/-- The first component of the vector of a spinor `(α, β)` is `|α|² - |β|²`. -/
+theorem toVector_apply_zero (ψ : ThreeSpinor) :
+    toVector ψ 0 = ‖fst ψ‖ ^ 2 - ‖snd ψ‖ ^ 2 := by
+  rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, fst_apply, snd_apply,
+    Complex.normSq_mk, Complex.normSq_mk]
+  simp [toVector]
+  ring
+
+/-- The last two components `w₁, w₂` of the vector of a spinor `(α, β)`, as a complex number:
+`w₁ - i w₂ = 2 i α conj β`. -/
+theorem conj_toVector (ψ : ThreeSpinor) :
+    starRingEnd ℂ ⟨toVector ψ 1, toVector ψ 2⟩ =
+      2 * Complex.I * (fst ψ * starRingEnd ℂ (snd ψ)) := by
+  rw [fst_apply, snd_apply]
+  apply Complex.ext <;> simp [toVector] <;> ring
+
+/-- The first coordinate of a spinor vanishes exactly when its vector is a nonnegative multiple of
+`-e₀`. -/
+theorem fst_eq_zero_iff {ψ : ThreeSpinor} : fst ψ = 0 ↔ toVector ψ 0 = -‖toVector ψ‖ := by
+  rw [toVector_apply_zero, norm_toVector, norm_sq_eq_norm_fst_sq_add_norm_snd_sq,
+    ← norm_eq_zero, ← sq_eq_zero_iff]
+  constructor <;> intro h <;> linarith
+
+/-- The second coordinate of a spinor vanishes exactly when its vector is a nonnegative multiple of
+`e₀`. -/
+theorem snd_eq_zero_iff {ψ : ThreeSpinor} : snd ψ = 0 ↔ toVector ψ 0 = ‖toVector ψ‖ := by
+  rw [toVector_apply_zero, norm_toVector, norm_sq_eq_norm_fst_sq_add_norm_snd_sq,
+    ← norm_eq_zero, ← sq_eq_zero_iff]
+  constructor <;> intro h <;> linarith
 
 end ThreeSpinor
 

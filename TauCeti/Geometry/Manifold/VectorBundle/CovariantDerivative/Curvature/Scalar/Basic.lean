@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Scalar curvature of a smooth connection
@@ -35,8 +34,6 @@ For the convention
 real dimension `n`. Consequently, in dimension at least two, a function `κ` for which the curvature
 has this form near a point is differentiable there
 (`CovariantDerivative.mdifferentiableAt_of_eventually_curvatureTensor_eq_smul_inner_sub`).
-Likewise, a function `a` with `Ric = a g` near a point is smooth there, in every dimension
-(`CovariantDerivative.contMDiffAt_of_eventually_ricciTensor_eq_smul_inner`).
 
 The definition and convention follow J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed.,
 Springer GTM 176 (2018), Chapter 7.
@@ -123,16 +120,23 @@ theorem continuous_scalarCurvature
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact (cov.contMDiff_scalarCurvature (n := 0)).continuous
 
-/-- On a compact manifold with a smooth metric, the scalar curvature of a smooth connection on the
-tangent bundle is bounded below: `-K ≤ scalarCurvature` for some `K ≥ 0`. -/
+/-- On a compact manifold with a continuous metric, the scalar curvature of a smooth connection on
+the tangent bundle is bounded: `|scalarCurvature| ≤ K` for some `K`. -/
+theorem exists_forall_abs_scalarCurvature_le [CompactSpace M]
+    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] :
+    ∃ K : ℝ, ∀ x, |cov.scalarCurvature x| ≤ K := by
+  obtain ⟨K, hK⟩ := isCompact_univ.exists_bound_of_continuousOn
+    cov.continuous_scalarCurvature.continuousOn
+  exact ⟨K, fun x ↦ (Real.norm_eq_abs _).symm.trans_le (hK x (Set.mem_univ x))⟩
+
+/-- On a compact manifold with a continuous metric, the scalar curvature of a smooth connection on
+the tangent bundle is bounded below: `-K ≤ scalarCurvature` for some `K ≥ 0`. -/
 theorem exists_nonneg_forall_neg_le_scalarCurvature [CompactSpace M]
-    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] :
+    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x, -K ≤ cov.scalarCurvature x := by
-  obtain ⟨C, hC⟩ :=
-    isCompact_univ.exists_bound_of_continuousOn
-      (cov.contMDiff_scalarCurvature (n := ⊤)).continuous.continuousOn
-  exact ⟨max C 0, le_max_right C 0, fun x ↦ neg_le_of_abs_le <|
-    (Real.norm_eq_abs _ ▸ hC x (Set.mem_univ x)).trans (le_max_left C 0)⟩
+  obtain ⟨C, hC⟩ := cov.exists_forall_abs_scalarCurvature_le
+  exact ⟨max C 0, le_max_right C 0, fun x ↦
+    neg_le_of_abs_le ((hC x).trans (le_max_left C 0))⟩
 
 /-- In an orthonormal basis, scalar curvature is the double contraction of the curvature
 tensor. The inner sum contracts the curvature output against its first argument; the outer sum
@@ -178,25 +182,6 @@ theorem scalarCurvature_eq_of_ricciTensor_eq_smul_inner (x : M) (c : ℝ)
   rw [scalarCurvature_apply, h, map_smul, LinearMap.BilinMap.metricTrace_inner]
   simp only [smul_eq_mul]
   ring
-
-/-- **`Ric = a g` forces `a` to be smooth.** If the Ricci tensor is `a g` near `x`, then `a` is
-smooth at `x`, in every dimension: it is the scalar curvature divided by the dimension `n` when
-`n ≠ 0`, and any function on a zero-dimensional, hence discrete, manifold is smooth. -/
-theorem contMDiffAt_of_eventually_ricciTensor_eq_smul_inner
-    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] {a : M → ℝ} {x : M}
-    (ha : ∀ᶠ y in 𝓝 x, cov.ricciTensor y = a y • innerₗ (TangentSpace I y)) :
-    ContMDiffAt I 𝓘(ℝ) ∞ a x := by
-  by_cases hpos : Module.finrank ℝ E = 0
-  · have : Subsingleton E := Module.finrank_zero_iff.mp hpos
-    have : Subsingleton H := I.injective.subsingleton
-    have : DiscreteTopology M := ChartedSpace.discreteTopology H M
-    exact contMDiff_of_discreteTopology.contMDiffAt
-  have hn : (Module.finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hpos
-  refine ((cov.contMDiff_scalarCurvature (n := ⊤)).div_const
-    (Module.finrank ℝ E : ℝ)).contMDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ha] with y hy
-  rw [cov.scalarCurvature_eq_of_ricciTensor_eq_smul_inner y (a y) hy,
-    TauCeti.finrank_tangentSpace, mul_div_cancel_left₀ _ hn]
 
 /-- Contracting curvature of the form `R(w,u)v = B(u,v)w - B(w,v)u` gives scalar curvature
 `(dim - 1) trace(B)`. -/

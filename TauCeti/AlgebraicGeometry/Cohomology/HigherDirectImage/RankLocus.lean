@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.Algebra.Homology.ModuleCat.RankLocus
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FiniteProjectiveModel
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec

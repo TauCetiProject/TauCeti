@@ -73,7 +73,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
   are those with no negative exponents.
 * `LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a
-  Laurent series leaves a power series.
+  Laurent series leaves a power series, which is a unit if the constant coefficient is a unit
+  (`LaurentSeries.exists_units_ofPowerSeries_eq_sub_truncLT_zero`).
 * `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
@@ -108,6 +109,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   uniformizer `X`.
 * `PowerSeries.order_coe`, `PowerSeries.orderTop_coe` and `PowerSeries.orderTop_coe_of_ne_zero`:
   the order of a power series in `R⸨X⸩` agrees with its power series order.
+* `PowerSeries.zero_le_orderTop_coe` and `PowerSeries.zero_lt_orderTop_coe_iff`: this order is
+  nonnegative, and it is positive exactly when the constant coefficient vanishes.
 * `PowerSeries.coe_aeval_polynomial_powerSeries`: bivariate polynomial evaluation commutes with
   coercing `R⟦X⟧` into `R⸨X⸩`.
 * `PowerSeries.coe_derivative` and `PowerSeries.coe_hasseDeriv`: the derivative and the Hasse
@@ -175,6 +178,18 @@ theorem order_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
     exact WithTop.coe_inj.mp
       ((order_eq_orderTop_of_ne_zero hf').trans (orderTop_coe_of_ne_zero hf))
 
+/-- A power series has nonnegative order in `R⸨X⸩`. -/
+theorem zero_le_orderTop_coe {R : Type*} [Semiring R] (f : R⟦X⟧) : 0 ≤ (f : R⸨X⸩).orderTop :=
+  zero_le_orderTop_iff.mpr (by simp)
+
+/-- A power series has positive order in `R⸨X⸩` exactly when its constant coefficient vanishes. -/
+theorem zero_lt_orderTop_coe_iff {R : Type*} [Semiring R] {f : R⟦X⟧} :
+    0 < (f : R⸨X⸩).orderTop ↔ constantCoeff f = 0 := by
+  have h0 : (f : R⸨X⸩).coeff 0 = constantCoeff f := by simp [coeff_coe]
+  rw [← h0]
+  exact ⟨fun h ↦ coeff_eq_zero_of_lt_orderTop h,
+    fun h ↦ (zero_le_orderTop_coe f).lt_of_ne fun h' ↦ coeff_orderTop_ne h'.symm h⟩
+
 /-- Lifting bivariate evaluation `R[X][Y] → R⟦X⟧` into `R⸨X⸩`. -/
 @[simp]
 theorem coe_aeval_polynomial_powerSeries {R : Type*} [CommSemiring R] (f : R⟦X⟧)
@@ -230,6 +245,17 @@ theorem _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries {R : Type*
     f - HahnSeries.truncLT 0 f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) :=
   mem_range_ofPowerSeries_iff.2 fun n hn ↦ by
     rw [HahnSeries.coeff_sub, HahnSeries.coeff_truncLT_of_lt hn, sub_self]
+
+/-- If the constant coefficient of a Laurent series is a unit, then removing the polar part leaves a
+unit power series. -/
+theorem _root_.LaurentSeries.exists_units_ofPowerSeries_eq_sub_truncLT_zero {R : Type*} [Ring R]
+    {f : R⸨X⸩} (h : IsUnit (f.coeff 0)) :
+    ∃ q : R⟦X⟧ˣ, HahnSeries.ofPowerSeries ℤ R (q : R⟦X⟧) = f - HahnSeries.truncLT 0 f := by
+  obtain ⟨q, hq⟩ := _root_.LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries f
+  have h0 : PowerSeries.constantCoeff q = f.coeff 0 := by
+    simpa [PowerSeries.coeff_coe, HahnSeries.coeff_truncLT_of_le le_rfl] using
+      congrArg (HahnSeries.coeff · 0) hq
+  exact ⟨(PowerSeries.isUnit_iff_constantCoeff.2 (h0 ▸ h)).unit, hq⟩
 
 /-- The image of the power series consists of the Laurent series of nonnegative order.
 The zero series is included because its `order` is zero. -/
@@ -407,6 +433,19 @@ theorem map_mapRingHom_map_algebraMap {R S n : Type*} [CommRing R] [CommRing S] 
         (GeneralLinearGroup.map (PowerSeries.map f) g) := by
   simp only [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
     mapRingHom_comp_algebraMap]
+
+open Matrix in
+/-- A matrix over `R⸨X⸩` has the same image over `B⸨X⸩` directly and through an algebra map
+`A → B`. -/
+@[simp]
+theorem map_mapRingHom_map_mapRingHom_algebraMap {R A B n : Type*} [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] [Fintype n] [DecidableEq n] (f : A →ₐ[R] B)
+    (g : GL n R⸨X⸩) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom (f : A →+* B))
+        (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g) =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    ← HahnSeries.mapRingHom_comp, f.comp_algebraMap]
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.

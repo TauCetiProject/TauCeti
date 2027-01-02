@@ -121,6 +121,26 @@ theorem mapEndRingHom_bijective_iff (F : C ⥤ D) [F.Additive] (X : C) :
       Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
   rw [coe_mapEndRingHom, mapEnd_bijective_iff]
 
+/-- An additive functor bijective on self-maps of `X` identifies the endomorphism rings. -/
+noncomputable def mapEndRingEquivOfBijective (F : C ⥤ D) [F.Additive] (X : C)
+    (hb : Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
+    End X ≃+* End (F.obj X) :=
+  RingEquiv.ofBijective (F.mapEndRingHom X) ((F.mapEndRingHom_bijective_iff X).mpr hb)
+
+/-- The forward equivalence applies the functor to the underlying morphism. -/
+@[simp]
+theorem mapEndRingEquivOfBijective_apply_asHom (F : C ⥤ D) [F.Additive] (X : C)
+    (hb : Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) (f : End X) :
+    (F.mapEndRingEquivOfBijective X hb f).asHom = F.map f.asHom := by
+  rw [mapEndRingEquivOfBijective, RingEquiv.ofBijective_apply, mapEndRingHom_apply_asHom]
+
+/-- Mapping the inverse image recovers the given endomorphism. -/
+@[simp]
+theorem map_mapEndRingEquivOfBijective_symm_apply_asHom (F : C ⥤ D) [F.Additive] (X : C)
+    (hb : Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) (g : End (F.obj X)) :
+    F.map ((F.mapEndRingEquivOfBijective X hb).symm g).asHom = g.asHom := by
+  rw [← F.mapEndRingEquivOfBijective_apply_asHom X hb, RingEquiv.apply_symm_apply]
+
 /-- A full additive functor induces a surjection on endomorphism rings. -/
 theorem mapEndRingHom_surjective (F : C ⥤ D) [F.Additive] [F.Full] (X : C) :
     Function.Surjective (F.mapEndRingHom X) := by

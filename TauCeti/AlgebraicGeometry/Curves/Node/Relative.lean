@@ -297,6 +297,13 @@ theorem AtWorstNodalOfRelativeDimensionOne.syntomic
     (P := @SyntomicOfRelativeDimension 1) (f ∣_ U.val) e.hom]
   exact he.syntomic
 
+/-- A nodal relative curve over a locally Noetherian base is locally Noetherian. -/
+theorem AtWorstNodalOfRelativeDimensionOne.isLocallyNoetherian
+    {X Y : Scheme.{u}} {f : X ⟶ Y} [IsLocallyNoetherian Y]
+    (h : AtWorstNodalOfRelativeDimensionOne f) : IsLocallyNoetherian X :=
+  have := h.syntomic
+  LocallyOfFiniteType.isLocallyNoetherian f
+
 /-- The singular subscheme of a nodal relative curve over an affine base is unramified over it. -/
 theorem _root_.AlgebraicGeometry.Scheme.unramified_singularLocus_subschemeι_comp
     {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]

@@ -8,12 +8,13 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
 public import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomogeneousChains
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Kunneth
 public import TauCeti.RingTheory.BlochGroup.Basic
 
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.ProjectiveLine.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.InhomogeneousChains
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
@@ -68,6 +69,8 @@ occurs with an even coefficient.
   `(0, ∞, 1)` to the faces of `(0, ∞, 1, a)`.
 * `TauCeti.d_rankTwoLiftOne`, `TauCeti.rankTwo_d3_lift`: `d y = ∂ (1 ⊗ (0, ∞, 1, a))` and
   `d u = ∂ y`, as equalities of chains.
+* `TauCeti.isIso_rankTwoPointsToTorus`: for an infinite field, the map
+  `Hₙ(GL₂(F), k[ℙ¹(F)]) ⟶ Hₙ(Fˣ × Fˣ, k)` is an isomorphism.
 * `TauCeti.rankTwo_d3_shapiro`: the class `ξ(a)`, over every commutative ring `k`.
 * `TauCeti.h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle`: the Künneth coordinates of `ξ(a)`
   for `k = ℤ`.
@@ -732,6 +735,15 @@ theorem map_torusHom_comp_inv_comp_rankTwoPointsToTorus (n : ℕ) :
   rw [ofMulActionStabilizerEquivIso_inv_comp_rankTwoPointsToTorus, map_trivial_comp_map,
     map_trivial_congr k (MonoidHom.ext GL2Borel.diag_torusHom :
       GL2Borel.diag.comp (GL2Borel.torusHom (R := F)) = MonoidHom.id _) n, map_trivial_id]
+
+variable (F) in
+/-- For an infinite field, the homology of `GL₂(F)` with coefficients in the points of the
+projective line is that of the torus. -/
+instance isIso_rankTwoPointsToTorus [Infinite F] (n : ℕ) : IsIso (rankTwoPointsToTorus F k n) := by
+  have := isIso_map_GL2Borel_torusHom (R := F) (k := k) k n
+  have h := map_torusHom_comp_inv_comp_rankTwoPointsToTorus (F := F) k n
+  rw [← Category.assoc] at h
+  exact IsIso.of_isIso_fac_left h
 
 /-- The map to the homology of the torus is induced by an explicit chain map. -/
 private theorem rankTwoPointsToTorus_eq (n : ℕ) :

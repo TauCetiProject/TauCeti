@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.TensorProduct.Quotient
-import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Module.LinearMap.CompHom
 
@@ -56,7 +55,7 @@ extension of `P` and `f(P)` spans `Q`.
 
 Over a base-changed algebra: if `φ : A → B` exhibits `B` as `S ⊗[R] A` and the `B`-module `N`
 is `S ⊗[R] M` compatibly with `φ`, every `A`-linear map `f : Aᵏ → M` has a `B`-linear base change
-`f' : Bᵏ → N`, and a finitely generated projective `M` has a finitely generated projective `N`.
+`f' : Bᵏ → N`.
 
 Power annihilation of a universal multiplication kernel descends to membership in extended
 ideals after changing the intermediate base, using `Algebra.TensorProduct.baseChangeTensorEquiv`
@@ -116,6 +115,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   is cancelling the composite base change.
 * `Algebra.IsPushout.map_range_lTensor`: under `N ⊗[R] A ≃ B ⊗[S] N`, the image of
   `N ⊗[R] range (algebraMap R A)` corresponds to the image of `n ↦ 1 ⊗ n`.
+* `IsBaseChange.of_restrictScalars`: if `m ↦ 1 ⊗ m` exhibits `S' ⊗[S] M` as the base change to `R'`
+  of the underlying `R`-module of `M`, an `S`-linear map from `M` that is a base change to `R'` is
+  also a base change to `S'`.
 * `IsBaseChange.restrictScalars_of_isPushout`: along a pushout `S' = S ⊗[R] R'`, a base change
   from `S` to `S'` is also a base change from `R` to `R'`.
 * `IsBaseChange.tensorEquivOfIsPushout`, `IsBaseChange.tensorEquivOfIsPushout_tmul`: along a
@@ -137,8 +139,6 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   with `φ : A → B`.
 * `IsBaseChange.exists_restrictScalars_eq_baseChange`: a map `Aᵏ → M` has a `B`-linear base
   change `Bᵏ → N`.
-* `IsBaseChange.projective_and_finite_of_equiv`: the base change `N` of a finitely generated
-  projective `A`-module `M` is finitely generated and projective over `B`.
 -/
 
 public section
@@ -554,6 +554,30 @@ theorem cancelBaseChange_trans_cancelBaseChange :
 
 end CancelBaseChangeTrans
 
+section OfRestrictScalars
+
+variable {R S R' S' M N : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring R']
+  [CommSemiring S'] [Algebra R S] [Algebra R R'] [Algebra R S'] [Algebra S S'] [Algebra R' S']
+  [IsScalarTower R S S'] [IsScalarTower R R' S']
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [Module R' N] [Module S' N]
+  [IsScalarTower S S' N] [IsScalarTower R' S' N] [IsScalarTower R S N] [IsScalarTower R R' N]
+  {f : M →ₗ[S] N}
+
+/-- **Extending the scalars of a base change.** Suppose that `m ↦ 1 ⊗ m` exhibits `S' ⊗[S] M` as the
+base change of `M`, viewed as an `R`-module, to `R'`; this holds if `S' = S ⊗[R] R'`
+(`IsBaseChange.restrictScalars_of_isPushout`). If the `S`-linear map `f : M → N` to an `S'`-module
+exhibits `N` as the base change of the `R`-module `M` to `R'`, then `f` exhibits `N` as the base
+change of the `S`-module `M` to `S'`. -/
+theorem of_restrictScalars
+    (h : IsBaseChange R' ((TensorProduct.mk S S' M 1).restrictScalars R))
+    (hf : IsBaseChange R' (f.restrictScalars R)) : IsBaseChange S' f := by
+  rw [IsBaseChange.iff_liftBaseChange_bijective]
+  exact (h.bijective_iff_of_comp_eq ((f.liftBaseChange S').restrictScalars R')
+    fun m ↦ by simp).2 hf
+
+end OfRestrictScalars
+
 section Pushout
 
 variable {R S R' S' : Type*} [CommSemiring R] [CommRing S] [CommSemiring R'] [CommRing S']
@@ -948,49 +972,6 @@ theorem exists_restrictScalars_eq_baseChange (hφ : IsBaseChange S φ.toLinearMa
       map_smul, tmul_sum, map_sum]
     simp [Fintype.linearCombination_apply, he]
   | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-
-/-- **Base change of finitely generated projective modules.** In the setting of
-`IsBaseChange.exists_restrictScalars_eq_baseChange`, if `M` is finitely generated and projective
-over `A`, then `N` is finitely generated and projective over `B`: the base change of a retraction
-`Aʳ → M` with section `s` is a retraction `Bʳ → N`, whose section is the base change of `s`. No
-flatness is needed, and `A`, `B` need not be commutative. -/
-theorem projective_and_finite_of_equiv [Module.Projective A M] [Module.Finite A M]
-    (hφ : IsBaseChange S φ.toLinearMap) {e : S ⊗[R] M ≃ₗ[S] N}
-    (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x)) :
-    Module.Projective B N ∧ Module.Finite B N := by
-  obtain ⟨r, π, s, -, -, hπs⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
-  let c := (hφ.finitePow (Fin r)).equiv
-  obtain ⟨π', hπ'⟩ := hφ.exists_restrictScalars_eq_baseChange he π
-  obtain ⟨p', hp'⟩ :=
-    hφ.exists_restrictScalars_eq_baseChange (hφ.finitePow_equiv_one_tmul_smul (Fin r)) (s ∘ₗ π)
-  -- The base change of `s` is a section of `π'`; it is `B`-linear, as it composes with the
-  -- surjection `π'` to the `B`-linear base change `p'` of `s ∘ π`.
-  let s'' : N →ₗ[S] (Fin r → B) :=
-    c.toLinearMap ∘ₗ (s.restrictScalars R).baseChange S ∘ₗ e.symm.toLinearMap
-  have hs'' (y : Fin r → B) : s'' (π' y) = p' y := by
-    have h₁ := LinearMap.congr_fun hπ' y
-    have h₂ := LinearMap.congr_fun hp' y
-    simp only [coe_restrictScalars] at h₁ h₂
-    simp [s'', h₁, h₂, c, baseChange_comp]
-  have hid : (π.restrictScalars R).baseChange S ∘ₗ (s.restrictScalars R).baseChange S = .id := by
-    rw [← baseChange_comp, ← restrictScalars_comp, hπs]
-    ext
-    simp
-  have hπs' (z : N) : π' (s'' z) = z := by
-    have h₁ := LinearMap.congr_fun hπ' (s'' z)
-    simp only [coe_restrictScalars] at h₁
-    rw [h₁]
-    simp only [s'', c, coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      LinearEquiv.symm_apply_apply]
-    simpa using congr_arg e (LinearMap.congr_fun hid (e.symm z))
-  have hπ'surj : Function.Surjective π' := Function.RightInverse.surjective hπs'
-  let s' : N →ₗ[B] (Fin r → B) :=
-    { toFun := s''
-      map_add' := map_add s''
-      map_smul' := fun b z ↦ by
-        obtain ⟨y, rfl⟩ := hπ'surj z
-        rw [← map_smul, hs'', hs'', map_smul, RingHom.id_apply] }
-  exact ⟨.of_split s' π' (LinearMap.ext hπs'), .of_surjective π' hπ'surj⟩
 
 end IsBaseChange
 

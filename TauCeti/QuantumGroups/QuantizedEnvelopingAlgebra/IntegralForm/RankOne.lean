@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerIndependence
+import TauCeti.QuantumGroups.QuantumInteger.Span
 
 /-!
 # The halves of the integral form in rank one
@@ -19,8 +21,8 @@ independent by `IntegralForm/DividedPowerIndependence.lean`, and
 `Eᵢ^(a) Eᵢ^(b) = [a + b choose a] Eᵢ^(a + b)`. Without simple roots `U_A⁺ = A`. So `U_A⁺` is free
 over `A`. The Chevalley involution carries this to the negative half `U_A⁻` and the `Fᵢ^(n)`.
 
-The hypothesis that `A` embeds in `K` is needed: for `K = ℚ` with `v = 1`, the halves are not zero
-and are killed by `v - 1`, so they are not free over `A`.
+The hypothesis that `A` embeds in `K` is needed for the bases: for `K = ℚ` with `v = 1`, the halves
+are not zero and are killed by `v - 1`, so they are not free over `A`.
 
 ## Main definitions
 
@@ -30,6 +32,10 @@ and are killed by `v - 1`, so they are not free over `A`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.span_quantumDividedPower_e_of_subsingleton`,
+  `TauCeti.QuantizedEnvelopingAlgebra.span_quantumDividedPower_f_of_subsingleton`: the `Eᵢ^(n)` span
+  `U_A⁺` and the `Fᵢ^(n)` span `U_A⁻` whenever the image of `v` in `K` is not a root of unity, also
+  if `A` does not embed in `K`.
 * The instances `Module.Free ℤ[T;T⁻¹] (integralFormPositive D K)` and
   `Module.Free ℤ[T;T⁻¹] (integralFormNegative D K)` for a datum with at most one simple root.
 
@@ -49,41 +55,35 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 
 /-! ### The positive half -/
 
-/-- If `i` is the only simple root and `A` embeds in `K`, `U_A⁺` is spanned over `A` by the
-`Eᵢ^(n)`. -/
-private theorem mem_span_quantumDividedPower_e [Subsingleton ι] (i : ι)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormPositive D K) :
-    x ∈ Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ => quantumDividedPower
-      (laurentParameter K ^ D.symmetrizer i) (e D (laurentParameter K) i) n) := by
-  have hi := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
-  refine integralFormPositive_induction (fun j n => ?_) (fun a => ?_) (fun x y => add_mem)
-    (fun x y hx hy => ?_) hx
-  · obtain rfl := Subsingleton.elim i j
-    exact Submodule.subset_span ⟨n, rfl⟩
-  · rw [Algebra.algebraMap_eq_smul_one]
-    exact Submodule.smul_mem _ a (Submodule.subset_span ⟨0, by simp⟩)
-  · have hxy := Submodule.mul_mem_mul hx hy
-    rw [Submodule.span_mul_span] at hxy
-    refine Submodule.span_le.2 ?_ hxy
-    rintro _ ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩
-    refine Set.mem_of_eq_of_mem (?_ : _ = laurentQuantumBinomialAt D i (a + b) a •
-      quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D (laurentParameter K) i)
-        (a + b)) (Submodule.smul_mem _ _ (Submodule.subset_span ⟨a + b, rfl⟩))
-    rw [← algebraMap_smul K, algebraMap_laurentQuantumBinomialAt]
-    exact quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hi _)
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+/-- If `i` is the only simple root and the image of `v` in `K` is not a root of unity, `U_A⁺` is
+spanned over `A` by the `Eᵢ^(n)`. -/
+theorem span_quantumDividedPower_e_of_subsingleton [Subsingleton ι]
+    (hv : IsGenericQuantumParameter (laurentParameter K)) (i : ι) :
+    Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ =>
+      (⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ : integralFormPositive D K)) =
+        ⊤ := by
+  refine (Submodule.span_range_subtype_eq_top_iff
+    (Subalgebra.toSubmodule (integralFormPositive D K))
+    (quantumDividedPower_e_mem_integralFormPositive i)).mpr ?_
+  rw [← toSubmodule_adjoin_range_quantumDividedPower
+    (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)))
+    fun n r => ⟨laurentQuantumBinomialAt D i n r, algebraMap_laurentQuantumBinomialAt D K i n r⟩,
+    integralFormPositive_def]
+  refine congrArg (fun s => Subalgebra.toSubmodule (Algebra.adjoin ℤ[T;T⁻¹] s))
+    (Set.ext fun x => ?_)
+  simp only [Set.mem_range, Prod.exists]
+  refine ⟨fun ⟨n, hn⟩ => ⟨i, n, hn⟩, fun ⟨j, n, hn⟩ => ⟨n, ?_⟩⟩
+  rwa [Subsingleton.elim i j]
 
 variable (D K) in
 /-- The basis `Eᵢ^(n)`, `n ≥ 0`, of `U_A⁺` over `A`, if `i` is the only simple root and `A` embeds
 in `K`. -/
 noncomputable def integralFormPositiveBasis [Subsingleton ι] (i : ι) :
     Module.Basis ℕ ℤ[T;T⁻¹] (integralFormPositive D K) :=
-  .mk (linearIndependent_quantumDividedPower_e D K i) fun x _ => by
-    have hx := mem_span_quantumDividedPower_e i x.property
-    have hmap := Submodule.map_span (integralFormPositive D K).val.toLinearMap (Set.range
-      fun n : ℕ => ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩)
-    rw [← Set.range_comp] at hmap
-    obtain ⟨y, hy, hyx⟩ := hmap.ge hx
-    exact Subtype.ext hyx ▸ hy
+  .mk (linearIndependent_quantumDividedPower_e D K i)
+    (span_quantumDividedPower_e_of_subsingleton
+      (isGenericQuantumParameter_laurentParameter K) i).ge
 
 @[simp]
 theorem integralFormPositiveBasis_apply [Subsingleton ι] (i : ι) (n : ℕ) :
@@ -105,6 +105,21 @@ instance free_integralFormPositive_of_subsingleton [Subsingleton ι] :
   · exact .of_basis (integralFormPositiveBasis D K i)
 
 /-! ### The negative half -/
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+/-- If `i` is the only simple root and the image of `v` in `K` is not a root of unity, `U_A⁻` is
+spanned over `A` by the `Fᵢ^(n)`. -/
+theorem span_quantumDividedPower_f_of_subsingleton [Subsingleton ι]
+    (hv : IsGenericQuantumParameter (laurentParameter K)) (i : ι) :
+    Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ =>
+      (⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ : integralFormNegative D K)) =
+        ⊤ := by
+  simpa only [← Set.range_comp, Function.comp_def, AlgEquiv.toLinearMap_apply,
+    integralFormPositiveEquivNegative_quantumDividedPower] using
+    Submodule.span_image_eq_top_of_surjective
+      (span_quantumDividedPower_e_of_subsingleton (D := D) hv i)
+      (f := (integralFormPositiveEquivNegative D K).toLinearMap)
+      (integralFormPositiveEquivNegative D K).surjective
 
 variable (D K) in
 /-- The basis `Fᵢ^(n)`, `n ≥ 0`, of `U_A⁻` over `A`, if `i` is the only simple root and `A` embeds

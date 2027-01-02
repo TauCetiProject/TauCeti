@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Bounded
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Projective
-public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.RingTheory.AffineGrassmannian.Polynomial.Window
 import TauCeti.RingTheory.Polynomial.TensorProduct
 
@@ -76,12 +75,7 @@ theorem isProjectiveOver_polynomialLatticeChart (hS : S.Monic) :
 theorem isProjectiveOver_overMk_polynomialLatticeChart (hS : S.Monic) :
     (Over.mk (polynomialLatticeChartToSpec S n)).left.IsProjectiveOver R := by
   have := isProjectiveOver_polynomialLatticeChart (n := n) hS
-  -- The identity of the chart compares the two descriptions of its structure morphism.
-  let i : (Over.mk (polynomialLatticeChartToSpec S n)).left ⟶ polynomialLatticeChart S n := 𝟙 _
-  have : i.IsOver (Spec (.of R)) :=
-    ⟨(Category.id_comp _).trans (over_schemeStableLocusCoproduct _ _)⟩
-  have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (𝟙 _))
-  exact .of_isClosedImmersion R i
+  exact isProjectiveOver_overMk_schemeStableLocusCoproduct _ _
 
 /-- The window of the chart has rank at most `deg (S ^ 2) n` at every prime. -/
 private theorem rankAtStalk_chartWindow_le (hS : S.Monic) (p : PrimeSpectrum R) :

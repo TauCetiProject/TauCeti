@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.IsSepClosed
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.RingTheory.Etale.Splitting
+import TauCeti.RingTheory.Localization.Reduced
 
 /-!
 # Étale algebras over perfect fields
@@ -27,27 +29,27 @@ radical.
 
 ## Main results
 
+* `TauCeti.algebraEtale_of_isReduced`: a finite reduced algebra over a perfect field is étale.
 * `TauCeti.algebraEtale_iff_finite_and_isReduced`: an algebra over a perfect field is étale if and
   only if it is finite and reduced.
 * `TauCeti.card_algHom_lt_finrank_of_not_isReduced`: a finite algebra over a field that is not
   reduced has fewer `k`-algebra maps to any domain than its dimension.
 * `TauCeti.card_algHom_eq_finrank_iff_isReduced`: a finite algebra over a perfect field has as
   many `k`-algebra maps to a separably closed field as its dimension if and only if it is reduced.
+* `TauCeti.card_algHom_eq_finrank_of_isReduced`: a finite reduced algebra over a domain with
+  perfect fraction field has as many geometric generic points as its rank.
 -/
 
 public section
 
 namespace TauCeti
 
-/- Étale algebras over any field are finite and reduced by Mathlib's unramified theory. For the
-converse, Mathlib's Artinian decomposition `IsArtinianRing.equivPi` gives finite field-extension
-factors, which are separable over the perfect base field;
-`Algebra.Etale.iff_exists_algEquiv_prod` recognizes such a product as étale. -/
-/-- An algebra over a perfect field is étale if and only if it is finite and reduced. -/
-theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectField k]
-    [CommRing A] [Algebra k A] : Algebra.Etale k A ↔ Module.Finite k A ∧ IsReduced A := by
-  refine ⟨fun _ ↦ ⟨Algebra.FormallyUnramified.finite_of_free k A,
-    Algebra.FormallyUnramified.isReduced_of_field k A⟩, fun ⟨_, _⟩ ↦ ?_⟩
+/- Mathlib's Artinian decomposition `IsArtinianRing.equivPi` gives finite field-extension factors,
+which are separable over the perfect base field; `Algebra.Etale.iff_exists_algEquiv_prod` recognizes
+such a product as étale. -/
+/-- A finite reduced algebra over a perfect field is étale. -/
+theorem algebraEtale_of_isReduced (k A : Type*) [Field k] [PerfectField k] [CommRing A]
+    [Algebra k A] [Module.Finite k A] [IsReduced A] : Algebra.Etale k A := by
   have : IsArtinianRing A := .of_finite k A
   let _ (m : MaximalSpectrum A) : Field (A ⧸ m.asIdeal) := Ideal.Quotient.field _
   -- Each factor `A ⧸ m` is finite over `k` as a quotient of `A`, and separable as `k` is perfect.
@@ -55,7 +57,15 @@ theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectFi
     ⟨_, inferInstance, _, _, _, (IsArtinianRing.equivPi A).restrictScalars k,
       fun _ ↦ ⟨inferInstance, inferInstance⟩⟩
 
-open Module
+/- Étale algebras over any field are finite and reduced by Mathlib's unramified theory. The converse
+is `algebraEtale_of_isReduced`. -/
+/-- An algebra over a perfect field is étale if and only if it is finite and reduced. -/
+theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectField k]
+    [CommRing A] [Algebra k A] : Algebra.Etale k A ↔ Module.Finite k A ∧ IsReduced A :=
+  ⟨fun _ ↦ ⟨Algebra.FormallyUnramified.finite_of_free k A,
+    Algebra.FormallyUnramified.isReduced_of_field k A⟩, fun ⟨_, _⟩ ↦ algebraEtale_of_isReduced k A⟩
+
+open Module TensorProduct
 
 variable (k A : Type*) [Field k] [CommRing A] [Algebra k A]
 
@@ -93,7 +103,25 @@ theorem card_algHom_eq_finrank_iff_isReduced [PerfectField k] [Module.Finite k A
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
   · by_contra hA
     exact (card_algHom_lt_finrank_of_not_isReduced k A L hA).ne h
-  · have := algebraEtale_iff_finite_and_isReduced.mpr ⟨‹Module.Finite k A›, ‹IsReduced A›⟩
+  · have := algebraEtale_of_isReduced k A
     exact Algebra.Etale.card_algHom_eq_finrank k A L
+
+/-- **The rank of a finite reduced algebra is the number of its geometric generic points.** Let `D`
+be a domain with perfect fraction field, and `A` a finite reduced `D`-algebra. Then the rank of `A`
+over `D` is the number of `D`-algebra maps from `A` to a separably closed field `L` containing `D`.
+Such maps see only the generic fibre of `A`, which is étale. -/
+theorem card_algHom_eq_finrank_of_isReduced (D A L : Type*) [CommRing D] [IsDomain D]
+    [PerfectField (FractionRing D)] [CommRing A] [Algebra D A] [Module.Finite D A] [IsReduced A]
+    [Field L] [IsSepClosed L] [Algebra D L] [FaithfulSMul D L] :
+    Nat.card (A →ₐ[D] L) = finrank D A := by
+  let K := FractionRing D
+  let _ : Algebra K L := FractionRing.liftAlgebra D L
+  have : IsReduced (A ⊗[D] K) :=
+    IsLocalization.isReduced (Algebra.algebraMapSubmonoid A (nonZeroDivisors D)) _
+  have : IsReduced (K ⊗[D] A) :=
+    isReduced_of_injective _ (Algebra.TensorProduct.comm D K A).injective
+  rw [Nat.card_congr (AlgHom.liftEquiv D K A L),
+    (card_algHom_eq_finrank_iff_isReduced K (K ⊗[D] A) L).mpr this]
+  exact (TensorProduct.isBaseChange D A K).finrank_eq
 
 end TauCeti

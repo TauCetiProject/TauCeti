@@ -61,6 +61,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   every other to `0`, for an index type of any size.
 * `MvPowerSeries.ne_of_subst_eq_X_of_subst_eq_zero` : a substitution sending one series to `X` and
   another to `0` separates them.
+* `MvPowerSeries.substAlgHom_injective_of_subst_eq_X` : a family with a right compositional
+  inverse induces an injective substitution.
 * `MvPowerSeries.substAlgHom_apply_eq_subst_map` : substitution over a coefficient algebra
   equals substitution after mapping the coefficients.
 * `MvPowerSeries.subst_powerSeriesSubst` : substituting into the composite of a one-variable
@@ -82,6 +84,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   along finitely many substitutable series gives a substitutable family.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
   for the two variables indexed by `Fin 2`.
+* `MvPowerSeries.map_subst_finTwo` : coefficient extension commutes with substituting a pair of
+  series into a two-variable series.
 * `MvPowerSeries.eval₂_subst_finTwo` : evaluating `G(x, y)` is evaluating `G` at the values of
   `x` and `y`.
 * `MvPowerSeries.powerSeriesSubst_subst_finTwo_eq_add` : a series `g` with
@@ -348,6 +352,14 @@ theorem ne_of_subst_eq_X_of_subst_eq_zero {O : Type*} [CommRing O] [Nontrivial O
     (ha : subst g a = PowerSeries.X) (hb : subst g b = 0) : a ≠ b := fun hab ↦
   PowerSeries.X_ne_zero (by rw [← ha, hab]; exact hb)
 
+/-- If substituting `h` in the family `g` gives back the variables, substitution by `g` is
+injective on power series. -/
+theorem substAlgHom_injective_of_subst_eq_X {O : Type*} [CommRing O] {g : σ → MvPowerSeries τ O}
+    (hg : HasSubst g) {h : τ → MvPowerSeries σ O} (hh : HasSubst h)
+    (hgh : ∀ i, (g i).subst h = X i) : Function.Injective (substAlgHom (R := O) hg) := by
+  refine Function.LeftInverse.injective (g := substAlgHom (R := O) hh) fun f ↦ ?_
+  simp only [coe_substAlgHom, subst_comp_subst_apply hg hh, hgh, subst_self, id_eq]
+
 /-- Substitution over a coefficient algebra equals substitution after mapping the coefficients. -/
 theorem substAlgHom_apply_eq_subst_map {R S σ τ : Type*} [CommRing R] [CommRing S]
     [Algebra R S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (f : MvPowerSeries σ R) :
@@ -424,6 +436,16 @@ variable {O : Type*} [CommRing O]
 theorem hasSubst_finTwo {x y : MvPowerSeries σ O} (hx : PowerSeries.HasSubst x)
     (hy : PowerSeries.HasSubst y) : HasSubst ![x, y] :=
   hasSubst_of_constantCoeff_nilpotent fun s ↦ by fin_cases s <;> simpa
+
+/-- Coefficient extension along `φ` commutes with substituting a pair of series into a
+two-variable series: `f(x, y)` maps to `(φ f)(φ x, φ y)`. -/
+theorem map_subst_finTwo {S : Type*} [CommRing S] (φ : O →+* S) {x y : MvPowerSeries σ O}
+    (h : HasSubst ![x, y]) (f : MvPowerSeries (Fin 2) O) :
+    (f.subst ![x, y]).map φ = (f.map φ).subst ![x.map φ, y.map φ] := by
+  rw [map_subst h]
+  congr 1
+  funext i
+  fin_cases i <;> simp
 
 /-- If a one-variable series `g` is additive along a two-variable series `G`, that is
 `g(G(X, Y)) = g(X) + g(Y)`, then `g(G(x, y)) = g(x) + g(y)` for any series `x, y` that can be

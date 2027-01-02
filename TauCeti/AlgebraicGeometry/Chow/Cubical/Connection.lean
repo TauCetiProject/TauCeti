@@ -249,13 +249,11 @@ private lemma cubicalFace_comp_cubicalCyclesConn_eq_id {i : Fin (n + 1)} {l : Fi
     {ε : Bool} (hs : cubeFace X l (if ε then 1 else 0) ≫ cubeConn X i = 𝟙 _) :
     (cubicalFace k j l ε).comp (cubicalCyclesConn j i) =
       AddMonoidHom.id (cubicalCycles X j (n + 1)) := by
-  ext α y
-  rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesConn,
-    principalIntersection_pullback_eq_map_of_section hs (ker_cubeFace l _) fun x hx ↦ ?_,
-    AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
+  ext1 α
+  apply Subtype.ext
+  rw [AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalCyclesConn, AddMonoidHom.id_apply]
+  refine principalRestriction_pullback_of_section hs (ker_cubeFace l _) (fun z hx ↦ ?_) _
   -- The generic points of the fibres do not lie on the face, because the fibres have dimension one.
-  by_contra h
-  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
   have hz := height_eq_height_cubeConn_add_one i hx
   rw [section_apply hs, Scheme.Hom.height_apply_eq_height] at hz
   exact ((ENat.lt_add_one_iff (height_ne_top k z)).mpr le_rfl).ne hz
@@ -313,19 +311,16 @@ private lemma cubicalFace_true_comp_cubicalCyclesConn {i : Fin (n + 1)} {l l' : 
       v ∈ 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X m 1) :=
     not_not.mp (mem_range_cubeFace_iff.not.mp (notMem_range_cubeFace_of_mem_admissibleCubePoints
       (mem_cubicalCycles_iff.mp (cubicalCyclesConn j i α).property hv) m true))
-  have hneg : 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (-cubeFaceEquation X (l.succAbove i) 1) =
-      𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X (l.succAbove i) 1) := by
-    ext
-    simp [Scheme.mem_basicOpen_top]
   -- Off that face, intersecting with `x - 1` is intersecting with the pullback of `z - 1`.
   have hmul : principalIntersection (cubeFaceEquation X l 1) (cubicalCyclesConn j i α).val
         (cubeFace X l 1 y) =
       principalIntersection ((cubeConn X i).appTop (cubeFaceEquation X i 1))
         (cubicalCyclesConn j i α).val (cubeFace X l 1 y) := by
-    rw [h, ← mul_neg, principalIntersection_mul (hsupp l) fun v hv ↦ hneg ▸ hsupp _ v hv,
+    rw [h, neg_eq_neg_one_mul, principalIntersection_mul_of_isUnit_left isUnit_one.neg,
+      principalIntersection_mul (hsupp l) (hsupp _),
       Function.locallyFinsuppWithin.coe_add, Pi.add_apply, left_eq_add]
     exact Function.notMem_support.mp fun h0 ↦
-      support_principalIntersection_subset _ _ h0 (hneg ▸ hy)
+      support_principalIntersection_subset _ _ h0 hy
   have hw := congr($w y.val)
   simp only [Scheme.Hom.comp_apply] at hw
   rw [cubicalFace_apply, ite_eq_left rfl, hmul, coe_cubicalCyclesConn,
@@ -416,8 +411,6 @@ theorem cubicalCyclesRestrict_cubicalCyclesConn (k : Type u) [Field k] [X.Over (
     (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1)) (α : cubicalCycles X j (n + 1)) :
     cubicalCyclesRestrict k f j (n + 2) (cubicalCyclesConn j i α) =
       cubicalCyclesConn j i (cubicalCyclesRestrict k f j (n + 1) α) := by
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin (n + 1))) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   have hp := congr($(map_cubeConn i f) y)
   simp only [Scheme.Hom.comp_apply] at hp
@@ -441,15 +434,17 @@ theorem cubicalCyclesPullback_cubicalCyclesConn (f : Y ⟶ X) [f.IsOver (Spec (.
     coe_cubicalCyclesPullback]
   exact AlgebraicCycle.pullback_pullback_of_isPullback (isPullback_map_cubeConn i f) _
 
+include k in
+omit [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
 /-- The connection maps commute with pushforward of cubical cycles along universally closed
-morphisms. -/
+morphisms locally of finite type to a scheme locally of finite type over a field `k`. -/
 theorem cubicalCyclesMap_cubicalCyclesConn (f : Y ⟶ X) [UniversallyClosed f]
-    [f.IsOver (Spec (.of k))] (i : Fin (n + 1)) (α : cubicalCycles Y j (n + 1)) :
+    [LocallyOfFiniteType f] (i : Fin (n + 1)) (α : cubicalCycles Y j (n + 1)) :
     cubicalCyclesMap f j (n + 2) (cubicalCyclesConn j i α) =
       cubicalCyclesConn j i (cubicalCyclesMap f j (n + 1) α) := by
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesConn, coe_cubicalCyclesConn, coe_cubicalCyclesMap]
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeConn i f) 1 _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeConn i f) _
 
 end OverField
 

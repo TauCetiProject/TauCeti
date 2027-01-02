@@ -11,6 +11,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
+import TauCeti.Geometry.Symplectic.Complex.Module.Hom
+import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -60,9 +62,15 @@ disc meets this piece.
   unless `ν ∘ u` vanishes identically there
   (`TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`,
   `TauCeti.localIndex_pos_of_cauchyRiemann`). In particular the intersection point is isolated.
+* **Transversality.** The disc `u` may be tangent to `u₀` or singular at an intersection: such
+  intersections are not excluded, but they count more than once when they are isolated. The local
+  index is the order to which `ν ∘ u` vanishes (`0` if `ν ∘ u` vanishes identically near the
+  intersection), so it is `1` exactly when `L ∘ du ≠ 0` at the intersection. As `L`
+  vanishes exactly on the tangent line of `u₀`, and the range of `du` is zero or a complex line,
+  this says that `u` is immersed and transverse to `u₀` there
+  (`TauCeti.localIndex_eq_one_iff_of_cauchyRiemann`).
 
-The disc `u` may be tangent to `u₀` or singular at an intersection: such intersections are not
-excluded. The second disc is only required to be of class `C¹`.
+The second disc is only required to be of class `C¹`.
 
 ## Main results
 
@@ -76,6 +84,8 @@ excluded. The second disc is only required to be of class `C¹`.
 * `TauCeti.localIndex_pos_of_cauchyRiemann`: the local intersection number of two
   `J`-holomorphic discs, measured by any oriented normal coordinate of the first, is positive
   unless `ν ∘ u` vanishes identically near the intersection point.
+* `TauCeti.localIndex_eq_one_iff_of_cauchyRiemann`: it is `1` if and only if the discs are
+  transverse at the intersection point.
 
 ## References
 
@@ -220,18 +230,13 @@ theorem zeroCharge_pos_of_cauchyRiemann {e : OpenPartialHomeomorph (ℂ × ℂ) 
 
 /-! ### Positivity of local intersection numbers -/
 
-/-- **Positivity of the local intersection number of two pseudoholomorphic discs.** Let `V` have
-real dimension four, let `u₀` be a `J`-holomorphic disc of class `C^ℓ`, `2 ≤ ℓ`, on an open
-`U ∋ a₀`, immersed at `a₀`, with `J` of class `C^ℓ` on an open `Ω ⊇ u₀ (U)`, and let `u` be a
-`J`-holomorphic map of class `C¹` on an open `D ∋ z₀` with `u z₀ = u₀ a₀`. Let `ν : V → ℂ` be an
-oriented normal coordinate of `u₀` at `u₀ a₀`: it vanishes on `u₀` near `a₀`, it is strictly
-differentiable at `u₀ a₀` with derivative `L`, and `L` carries `n` and `J n` to a positive basis of
-`ℂ`, `Im (conj (L n) L (J n)) > 0`, for some vector `n` (necessarily not tangent to `u₀` at `a₀`,
-since `L` vanishes on that tangent line). If `f` agrees with `ν ∘ u` near `z₀` and does not vanish
-identically near `z₀`, the local index of `f` at `z₀` is positive, for the same orientation `o` of
-`ℂ` on source and target. In particular `z₀` is an isolated zero of `f`. -/
-theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
-    (o : HomologicalOrientation ℂ ℂ 2) {U : Set ℂ} {Ω : Set V} {u₀ : ℂ → V} {a₀ : ℂ} {ℓ : ℕ∞ω}
+/-- The comparison behind the two theorems on local intersection numbers below. In their setting,
+let `b` be the normal coordinate of `u` in a chart adapted to `u₀`. On a disc about `z₀` it
+satisfies a Cauchy–Riemann inequality, it vanishes at `z₀`, and `ν ∘ u` agrees with `A ∘ b` up to
+`o(‖b‖)` for a real-linear map `A` of positive determinant. Moreover `L` vanishes on the tangent
+line of `u₀` at `a₀`. -/
+private theorem exists_isLittleO_sub_apply_of_cauchyRiemann (hV : finrank ℝ V = 4)
+    {U : Set ℂ} {Ω : Set V} {u₀ : ℂ → V} {a₀ : ℂ} {ℓ : ℕ∞ω}
     (hU : IsOpen U) (hΩ : IsOpen Ω) (ha₀ : a₀ ∈ U) (hℓ : 2 ≤ ℓ) (hu₀ : ContDiffOn ℝ ℓ u₀ U)
     (hJ : ContDiffOn ℝ ℓ J Ω) (hu₀Ω : MapsTo u₀ U Ω)
     (hsq : ∀ a ∈ U, ∀ v, J (u₀ a) (J (u₀ a) v) = -v)
@@ -240,9 +245,12 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
     (hu : ContDiffOn ℝ 1 u D) (hCR : ∀ z ∈ D, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
     (huz₀ : u z₀ = u₀ a₀) {ν : V → ℂ} {L : V →L[ℝ] ℂ} (hν : HasStrictFDerivAt ν L (u₀ a₀))
     (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0) {n : V}
-    (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : C(ℂ, ℂ)}
-    (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
-    0 < o.localIndex o f z₀ := by
+    (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : ℂ → ℂ}
+    (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) :
+    ∃ (r : ℝ) (b : ℂ → ℂ) (M : ℂ → ℝ) (A : ℂ →L[ℝ] ℂ), 0 < r ∧ ContDiffOn ℝ 1 b (ball z₀ r) ∧
+      (∀ z ∈ ball z₀ r, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K) ∧
+      (∀ z ∈ ball z₀ r, ‖fderiv ℝ b z 1 + I • fderiv ℝ b z I‖ ≤ M z * ‖b z‖) ∧ b z₀ = 0 ∧
+      0 < A.det ∧ (fun z ↦ f z - A (b z)) =o[𝓝 z₀] b ∧ L.comp (fderiv ℝ u₀ a₀) = 0 := by
   obtain ⟨W, e, hWJ, hbij, he, h₀, -, -, hc, hcs, C, hC⟩ :=
     exists_holomorphicAdaptedChart_complex_norm_pullbackEnd_sub_le hV hU hΩ ha₀ hℓ hu₀ hJ hu₀Ω hsq
       hCR₀ hdu₀
@@ -289,8 +297,88 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
     exact det_comp_pos_of_im_conj_mul_pos (Du := (fderiv ℝ u₀ a₀ : ℂ →ₗ[ℝ] V))
       (fun v ↦ by simpa using hbij.2 v) (fun p ↦ by simpa [hΘ] using hJW p)
       (by simpa using congr_arg ContinuousLinearMap.toLinearMap hL) hLn
-  exact o.localIndex_pos_of_isLittleO_of_norm_le (b := fun z ↦ (e.symm (u z)).2)
-    isOpen_ball ((hcs.of_le hℓ₁).comp hur hmaps).snd hM hle (mem_ball_self hr) (by rw [hb₀]) hA hfo
+  exact ⟨r, fun z ↦ (e.symm (u z)).2, M, L.comp W, hr, ((hcs.of_le hℓ₁).comp hur hmaps).snd, hM,
+    hle, by simp [hb₀], hA, hfo, hL⟩
+
+/-- **Positivity of the local intersection number of two pseudoholomorphic discs.** Let `V` have
+real dimension four, let `u₀` be a `J`-holomorphic disc of class `C^ℓ`, `2 ≤ ℓ`, on an open
+`U ∋ a₀`, immersed at `a₀`, with `J` of class `C^ℓ` on an open `Ω ⊇ u₀ (U)`, and let `u` be a
+`J`-holomorphic map of class `C¹` on an open `D ∋ z₀` with `u z₀ = u₀ a₀`. Let `ν : V → ℂ` be an
+oriented normal coordinate of `u₀` at `u₀ a₀`: it vanishes on `u₀` near `a₀`, it is strictly
+differentiable at `u₀ a₀` with derivative `L`, and `L` carries `n` and `J n` to a positive basis of
+`ℂ`, `Im (conj (L n) L (J n)) > 0`, for some vector `n` (necessarily not tangent to `u₀` at `a₀`,
+since `L` vanishes on that tangent line). If `f` agrees with `ν ∘ u` near `z₀` and does not vanish
+identically near `z₀`, the local index of `f` at `z₀` is positive, for the same orientation `o` of
+`ℂ` on source and target. In particular `z₀` is an isolated zero of `f`. -/
+theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
+    (o : HomologicalOrientation ℂ ℂ 2) {U : Set ℂ} {Ω : Set V} {u₀ : ℂ → V} {a₀ : ℂ} {ℓ : ℕ∞ω}
+    (hU : IsOpen U) (hΩ : IsOpen Ω) (ha₀ : a₀ ∈ U) (hℓ : 2 ≤ ℓ) (hu₀ : ContDiffOn ℝ ℓ u₀ U)
+    (hJ : ContDiffOn ℝ ℓ J Ω) (hu₀Ω : MapsTo u₀ U Ω)
+    (hsq : ∀ a ∈ U, ∀ v, J (u₀ a) (J (u₀ a) v) = -v)
+    (hCR₀ : ∀ a ∈ U, fderiv ℝ u₀ a 1 + J (u₀ a) (fderiv ℝ u₀ a I) = 0)
+    (hdu₀ : fderiv ℝ u₀ a₀ ≠ 0) {D : Set ℂ} {u : ℂ → V} {z₀ : ℂ} (hD : IsOpen D) (hz₀ : z₀ ∈ D)
+    (hu : ContDiffOn ℝ 1 u D) (hCR : ∀ z ∈ D, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
+    (huz₀ : u z₀ = u₀ a₀) {ν : V → ℂ} {L : V →L[ℝ] ℂ} (hν : HasStrictFDerivAt ν L (u₀ a₀))
+    (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0) {n : V}
+    (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : C(ℂ, ℂ)}
+    (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
+    0 < o.localIndex o f z₀ := by
+  obtain ⟨r, b, M, A, hr, hb, hM, hle, hb₀, hA, hfo, -⟩ :=
+    exists_isLittleO_sub_apply_of_cauchyRiemann hV hU hΩ ha₀ hℓ hu₀ hJ hu₀Ω hsq hCR₀ hdu₀
+      hD hz₀ hu hCR huz₀ hν hν₀ hLn hf
+  exact o.localIndex_pos_of_isLittleO_of_norm_le isOpen_ball hb hM hle (mem_ball_self hr) hb₀ hA hfo
     hne
+
+/-- **The local intersection number of two pseudoholomorphic discs is `1` exactly when they are
+transverse.** In the setting of `TauCeti.localIndex_pos_of_cauchyRiemann`, except that `f = ν ∘ u`
+may vanish identically near `z₀`, the local index of `f` at `z₀` is `1` if and only if the tangent
+plane of `u₀` at `a₀` and the range of `du (z₀)` are complementary. So the local intersection number
+at an isolated intersection is at least `2` if the discs are tangent there, or if `z₀` is a critical
+point of `u`. -/
+theorem localIndex_eq_one_iff_of_cauchyRiemann (hV : finrank ℝ V = 4)
+    (o : HomologicalOrientation ℂ ℂ 2) {U : Set ℂ} {Ω : Set V} {u₀ : ℂ → V} {a₀ : ℂ} {ℓ : ℕ∞ω}
+    (hU : IsOpen U) (hΩ : IsOpen Ω) (ha₀ : a₀ ∈ U) (hℓ : 2 ≤ ℓ) (hu₀ : ContDiffOn ℝ ℓ u₀ U)
+    (hJ : ContDiffOn ℝ ℓ J Ω) (hu₀Ω : MapsTo u₀ U Ω)
+    (hsq : ∀ a ∈ U, ∀ v, J (u₀ a) (J (u₀ a) v) = -v)
+    (hCR₀ : ∀ a ∈ U, fderiv ℝ u₀ a 1 + J (u₀ a) (fderiv ℝ u₀ a I) = 0)
+    (hdu₀ : fderiv ℝ u₀ a₀ ≠ 0) {D : Set ℂ} {u : ℂ → V} {z₀ : ℂ} (hD : IsOpen D) (hz₀ : z₀ ∈ D)
+    (hu : ContDiffOn ℝ 1 u D) (hCR : ∀ z ∈ D, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
+    (huz₀ : u z₀ = u₀ a₀) {ν : V → ℂ} {L : V →L[ℝ] ℂ} (hν : HasStrictFDerivAt ν L (u₀ a₀))
+    (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0) {n : V}
+    (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : C(ℂ, ℂ)}
+    (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) :
+    o.localIndex o f z₀ = 1 ↔ IsCompl (fderiv ℝ u₀ a₀).range (fderiv ℝ u z₀).range := by
+  obtain ⟨r, b, M, A, hr, hb, hM, hle, hb₀, hA, hfo, hL⟩ :=
+    exists_isLittleO_sub_apply_of_cauchyRiemann hV hU hΩ ha₀ hℓ hu₀ hJ hu₀Ω hsq hCR₀ hdu₀
+      hD hz₀ hu hCR huz₀ hν hν₀ hLn hf
+  -- `f` agrees with `ν ∘ u` near `z₀`, so its derivative there is `L ∘ du (z₀)`.
+  have hfd := ((huz₀ ▸ hν.hasFDerivAt).comp z₀ ((hu.differentiableOn one_ne_zero z₀
+    hz₀).differentiableAt (hD.mem_nhds hz₀)).hasFDerivAt).congr_of_eventuallyEq hf
+  rw [o.localIndex_eq_one_iff_of_isLittleO_of_norm_le isOpen_ball hb hM hle (mem_ball_self hr) hb₀
+    hA hfo hfd]
+  -- The differentials of `u₀` and `u` are complex linear for the structure `J (u₀ a₀)`.
+  let J₀ : AlmostComplexStructure V :=
+    { toLinearMap := J (u₀ a₀), square_neg := LinearMap.ext fun v ↦ by simpa using hsq a₀ ha₀ v }
+  have hJ₀ : J₀.toLinearMap = J (u₀ a₀) := rfl
+  have hlin {T : ℂ →L[ℝ] V} (hT : T 1 + J (u₀ a₀) (T I) = 0) :
+      IsComplexLinearMap (.ofComplexModule ℂ) J₀ (T : ℂ →ₗ[ℝ] V) := by
+    refine (LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one _ J₀).2 ?_
+    rw [hJ₀, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
+      eq_neg_of_add_eq_zero_left hT, map_neg, hsq a₀ ha₀, neg_neg]
+  -- `L` is onto, because `L n` and `L (J n)` span `ℂ`.
+  have hsurj : Function.Surjective (L : V →ₗ[ℝ] ℂ) := by
+    have hli := linearIndependent_pair_iff_im_conj_mul_ne_zero.2 hLn.ne'
+    rw [← LinearMap.range_eq_top, eq_top_iff,
+      ← hli.span_eq_top_of_card_eq_finrank (by simp), Submodule.span_le]
+    rintro - ⟨i, rfl⟩
+    fin_cases i
+    exacts [⟨n, rfl⟩, ⟨J (u₀ a₀) n, rfl⟩]
+  -- Read the continuous linear maps as linear maps.
+  rw [← ContinuousLinearMap.coe_inj.ne, ContinuousLinearMap.toLinearMap_comp,
+    ContinuousLinearMap.toLinearMap_zero]
+  refine J₀.comp_ne_zero_iff_isCompl_range hV (hlin (hCR₀ a₀ ha₀)) (hlin (huz₀ ▸ hCR z₀ hz₀)) ?_
+    hsurj ?_
+  · rwa [← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj.ne]
+  · rw [← ContinuousLinearMap.toLinearMap_comp, hL, ContinuousLinearMap.toLinearMap_zero]
 
 end TauCeti

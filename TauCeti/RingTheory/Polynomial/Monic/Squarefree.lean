@@ -43,6 +43,7 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 ## Main definitions
 
 * `Polynomial.monicSquarefreePolysOfDegree R n`: the monic squarefree polynomials of degree `n`.
+* `Polynomial.squarefreePolysOfDegree R n`: the squarefree polynomials of degree `n`, monic or not.
 * `Polynomial.sqMulSquarefreeEquiv n`: the monic polynomials of degree `n` as the products
   `e ^ 2 * d` with `e` monic of degree `j ≤ n / 2` and `d` monic squarefree of degree `n - 2 * j`.
 * `TauCeti.Polynomial.squarefreeEquivUnitsProdMonic p`: over a field, the squarefree polynomials
@@ -64,8 +65,14 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 * `Polynomial.ncard_monicSquarefreePolysOfDegree`: over a finite field,
   `s_n = q ^ n - q ^ (n - 1)` for `n ≥ 2`; `Polynomial.ncard_monicSquarefreePolysOfDegree_one`
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
-* `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
-  squarefree polynomials of degree `n`, monic or not.
+* `Polynomial.ncard_squarefreePolysOfDegree`: over a finite field there are `(q - 1) s_n`
+  squarefree polynomials of degree `n`, monic or not; over any field
+  `Polynomial.C_mul_mem_squarefreePolysOfDegree_iff` says that nonzero constants act on them.
+* `Polynomial.ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one`: over a finite field there are
+  `(q - 1)(s_n + s_(n-1))` squarefree polynomials of degree `n` or `n - 1`, for `n ≥ 1`, and
+  `Polynomial.ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le` evaluates this as
+  `(q - 1)(q ^ n - q ^ (n - 2))` for `n ≥ 3`. These are the dehomogenizations of the squarefree
+  binary forms of degree `n`.
 * `Polynomial.taylor_mem_monicSquarefreePolysOfDegree_iff`: over a commutative ring, translating
   the variable preserves and reflects being monic squarefree of degree `n`.
 * `Polynomial.ncard_monicSquarefree_eval_ne_zero_eq`: over a field, the number of monic
@@ -102,6 +109,19 @@ variable {R} in
 @[simp]
 theorem mem_monicSquarefreePolysOfDegree_iff {n : ℕ} {g : R[X]} :
     g ∈ monicSquarefreePolysOfDegree R n ↔ g.Monic ∧ Squarefree g ∧ g.natDegree = n :=
+  Iff.rfl
+
+/-- The squarefree polynomials of degree `n` over `R`, monic or not. Over a field they are the
+nonzero constant multiples of `Polynomial.monicSquarefreePolysOfDegree`, and over a finite field
+they are counted by `Polynomial.ncard_squarefreePolysOfDegree`. -/
+def squarefreePolysOfDegree (n : ℕ) : Set R[X] :=
+  {g | Squarefree g ∧ g.natDegree = n}
+
+variable {R} in
+/-- Membership in `squarefreePolysOfDegree` is the conjunction defining it. -/
+@[simp]
+theorem mem_squarefreePolysOfDegree_iff {n : ℕ} {g : R[X]} :
+    g ∈ squarefreePolysOfDegree R n ↔ Squarefree g ∧ g.natDegree = n :=
   Iff.rfl
 
 /-- Over a finite semiring there are finitely many monic squarefree polynomials of each degree. -/
@@ -351,14 +371,66 @@ theorem _root_.TauCeti.Polynomial.coe_squarefreeEquivUnitsProdMonic_symm_apply {
       C (x.fst : K) * x.snd := (rfl)
 
 omit [Finite K] in
+variable {K} in
+/-- Over a field, multiplying by a nonzero constant preserves and reflects being squarefree of
+degree `n`. -/
+theorem C_mul_mem_squarefreePolysOfDegree_iff {n : ℕ} {c : K} (hc : c ≠ 0) {g : K[X]} :
+    C c * g ∈ squarefreePolysOfDegree K n ↔ g ∈ squarefreePolysOfDegree K n := by
+  rw [mem_squarefreePolysOfDegree_iff, mem_squarefreePolysOfDegree_iff, natDegree_C_mul hc,
+    ← (associated_unit_mul_right g _ (isUnit_C.mpr hc.isUnit)).squarefree_iff]
+
+omit [Finite K] in
+/-- `TauCeti.Polynomial.squarefreeEquivUnitsProdMonic` for the degree-`n` sets: a squarefree
+polynomial of degree `n` is a unique nonzero constant times a monic squarefree one. -/
+private noncomputable def squarefreePolysOfDegreeEquiv (n : ℕ) :
+    squarefreePolysOfDegree K n ≃ Kˣ × monicSquarefreePolysOfDegree K n :=
+  (Equiv.subtypeEquivRight fun _ ↦ mem_squarefreePolysOfDegree_iff).trans <|
+    (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n)).trans <|
+      .prodCongr (.refl _) (Equiv.subtypeEquivRight fun _ ↦
+        mem_monicSquarefreePolysOfDegree_iff.symm)
+
+/-- Over a finite field there are finitely many squarefree polynomials of each degree. -/
+instance (n : ℕ) : Finite (squarefreePolysOfDegree K n) :=
+  .of_equiv _ (squarefreePolysOfDegreeEquiv K n).symm
+
+omit [Finite K] in
 /-- **Count of squarefree polynomials of a given degree.** A squarefree polynomial of degree `n`
 over a field is a unique nonzero constant times a monic squarefree one. Over a finite field with
 `q` elements there are therefore `(q - 1) s_n` of them, where `s_n` counts the monic ones. -/
-theorem ncard_setOf_squarefree_natDegree_eq (n : ℕ) :
-    {g : K[X] | Squarefree g ∧ g.natDegree = n}.ncard =
+theorem ncard_squarefreePolysOfDegree (n : ℕ) :
+    (squarefreePolysOfDegree K n).ncard =
       (Nat.card K - 1) * (monicSquarefreePolysOfDegree K n).ncard := by
   rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_prod]
-  exact Nat.card_congr (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n))
+  exact Nat.card_congr (squarefreePolysOfDegreeEquiv K n)
+
+/-- **Count of squarefree polynomials of degree `n` or `n - 1`.** Over a finite field with `q`
+elements and for `n ≥ 1` there are `(q - 1)(s_n + s_(n-1))` squarefree polynomials of degree `n`
+or `n - 1`, where `s_d` counts the monic ones of degree `d`. These are the dehomogenizations
+`F(x, 1)` of the squarefree binary forms `F` of degree `n`. -/
+theorem ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one {n : ℕ} (hn : 1 ≤ n) :
+    {g : K[X] | Squarefree g ∧ (g.natDegree = n ∨ g.natDegree = n - 1)}.ncard =
+      (Nat.card K - 1) * ((monicSquarefreePolysOfDegree K n).ncard +
+        (monicSquarefreePolysOfDegree K (n - 1)).ncard) := by
+  classical
+  rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
+    ← Nat.card_sum, ← Nat.card_prod]
+  refine Nat.card_congr ((TauCeti.Polynomial.squarefreeEquivUnitsProdMonic
+    (fun d ↦ d = n ∨ d = n - 1)).trans (.prodCongr (.refl _) ?_))
+  refine (Equiv.subtypeEquivRight fun h ↦ ?_).trans (Equiv.Set.union (Set.disjoint_left.2
+    fun h h₁ h₂ ↦ by rw [mem_monicSquarefreePolysOfDegree_iff] at h₁ h₂; omega))
+  simp only [Set.mem_union, mem_monicSquarefreePolysOfDegree_iff, ← and_or_left]
+
+/-- **Count of squarefree polynomials of degree `n` or `n - 1`, for `n ≥ 3`.** Over a finite field
+with `q` elements there are `(q - 1)(q ^ n - q ^ (n - 2))` squarefree polynomials of degree `n` or
+`n - 1`. -/
+theorem ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le {n : ℕ} (hn : 3 ≤ n) :
+    {g : K[X] | Squarefree g ∧ (g.natDegree = n ∨ g.natDegree = n - 1)}.ncard =
+      (Nat.card K - 1) * (Nat.card K ^ n - Nat.card K ^ (n - 2)) := by
+  rw [ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one K (by omega),
+    ncard_monicSquarefreePolysOfDegree K (by omega),
+    ncard_monicSquarefreePolysOfDegree K (show 2 ≤ n - 1 by omega), show n - 1 - 1 = n - 2 by omega,
+    tsub_add_tsub_cancel (Nat.pow_le_pow_right Nat.card_pos (by omega))
+      (Nat.pow_le_pow_right Nat.card_pos (by omega))]
 
 /-! ### Squarefree polynomials prime to a linear factor -/
 

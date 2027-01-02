@@ -17,7 +17,7 @@ smooth proper model over `R` of the projective line `ℙ¹_K` (`TauCeti.Model.pr
 Consequently `ℙ¹_K` has nodal reduction, indeed good reduction, over `R`.
 
 A regular proper curve of genus zero over `K` with a divisor of degree one, for instance with a
-`K`-rational point, and with `K` integrally closed in its function field, is isomorphic to `ℙ¹_K`
+`K`-rational point, is isomorphic to `ℙ¹_K`
 (`AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one`).
 Since nodal reduction only depends on the curve up to isomorphism over `K`, every such curve has
 nodal reduction over `R`, without any extension of `R`. This is the case of a curve of genus zero
@@ -80,21 +80,19 @@ theorem projectiveLine :
 variable {R K}
 
 /-- **A curve of genus zero with a divisor of degree one has nodal reduction.** Let `C` be a
-regular proper curve over the fraction field `K` of a discrete valuation ring `R`, with `K`
-integrally closed in `K(C)`. If `dim_K H¹(C, 𝒪_C) = 0` and some divisor on `C` has degree one,
-then `C` has a proper at-worst-nodal model over `R`; indeed `C ≅ ℙ¹_K`, which has the smooth proper
-model `ℙ¹_R`. -/
+regular proper curve over the fraction field `K` of a discrete valuation ring `R`. If
+`dim_K H¹(C, 𝒪_C) = 0` and some divisor on `C` has degree one, then `C` has a proper
+at-worst-nodal model over `R`; indeed `C ≅ ℙ¹_K`, which has the smooth proper model `ℙ¹_R`. -/
 theorem of_genus_eq_zero_of_divisor_degree_eq_one (C : Scheme.{u}) [C.Over (Spec (.of K))]
     [C.IsCurveOver K]
     [∀ y : AlgebraicGeometry.CodimensionOnePoint C,
       IsDiscreteValuationRing (C.presheaf.stalk (y : C))]
-    (hk : IsIntegrallyClosedIn K C.functionField)
     (hg : finrank K (AlgebraicGeometry.Scheme.Modules.Cohomology
       (AlgebraicGeometry.InvertibleSheaf.trivial C).obj 1) = 0)
     {D : AlgebraicGeometry.SchemeWeilDivisor C}
     (hD : AlgebraicGeometry.SchemeWeilDivisor.relativeDegree (C ↘ Spec (.of K)) D = 1) :
     HasNodalReduction R K C (C ↘ Spec (.of K)) := by
-  obtain ⟨e, _⟩ := C.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one hk hg hD
+  obtain ⟨e, _⟩ := C.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one hg hD
   exact (projectiveLine R K).of_iso
     (Over.isoMk (f := Over.mk (AlgebraicGeometry.projectiveLine K ↘ Spec (.of K)))
       (g := Over.mk (C ↘ Spec (.of K))) e.symm (by simp))

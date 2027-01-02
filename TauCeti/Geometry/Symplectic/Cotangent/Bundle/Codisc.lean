@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent.Map
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Affine
 
@@ -29,12 +29,18 @@ which the symplectic capacities of cotangent bundles are computed. This file est
 point-set and smooth structure.
 
 Both sets are closed, and their parts over a compact subset of `M` are compact
-(`TauCeti.CotangentBundle.isCompact_codiscBundle_inter_preimage_proj`), by
-`IsCompact.norm_le_bundle_of_continuous`: near each point the bundle coordinates of a covector are
-bounded by a multiple of its norm, since the inverse tangent trivialization is locally bounded. In
-particular both are compact when `M` is compact (`TauCeti.CotangentBundle.isCompact_codiscBundle`).
+(`TauCeti.CotangentBundle.isCompact_codiscBundle_inter_preimage_proj`), as are the covectors of
+bounded norm over a compact set
+(`TauCeti.CotangentBundle.isCompact_setOf_norm_snd_le_inter_preimage_proj`). In particular both
+are compact when `M` is compact (`TauCeti.CotangentBundle.isCompact_codiscBundle`).
 Conversely `D*M` contains the zero section, which projects onto `M`, so `D*M` is compact exactly
 when `M` is (`TauCeti.CotangentBundle.isCompact_codiscBundle_iff`).
+
+Let `ρ : M → N` have invertible differentials preserving the norms of tangent vectors, for
+instance a covering map with the lifted metric. Its cotangent map `ρ̂ : T*M → T*N`,
+`(x, p) ↦ (ρ x, p ∘ (dρ_x)⁻¹)` (`TauCeti.CotangentBundle.cotangentMap`), preserves the norms of
+covectors (`TauCeti.CotangentBundle.norm_cotangentMap_snd`), so `D*M` is the preimage of `D*N`
+(`TauCeti.CotangentBundle.preimage_cotangentMap_codiscBundle`).
 
 Since every nonzero value is a regular value of the norm of covectors
 (`TauCeti.CotangentBundle.isRegularValue_norm_snd`), `S*M` is a regular level. For a smooth metric
@@ -80,6 +86,8 @@ Humilière and Oancea (their Proposition 5.9) applies, including domains missing
   `TauCeti.CotangentBundle.isCompact_codiscBundle`: `D*M` is closed, compact over every compact
   subset of `M`, and compact over a compact manifold; similarly for `S*M`.
 * `TauCeti.CotangentBundle.isCompact_codiscBundle_iff`: `D*M` is compact exactly when `M` is.
+* `TauCeti.CotangentBundle.preimage_cotangentMap_codiscBundle`: the cotangent map of a local
+  isometry pulls `D*N` back to `D*M`.
 * `TauCeti.CotangentBundle.range_inclusion_openCodiscBundle`: the open unit codisc bundle is the
   complement of `S*M` in `D*M`.
 * `TauCeti.CotangentBundle.image_range_centeredCodiscMap`: the image of the centred codisc map is
@@ -375,26 +383,8 @@ theorem isClosed_cosphereBundle : IsClosed (cosphereBundle I M) :=
 /-- **The unit codisc bundle over a compact set is compact.** The covectors of norm at most one
 lying over a compact subset of a Riemannian manifold form a compact subset of `T*M`. -/
 theorem isCompact_codiscBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :
-    IsCompact (codiscBundle I M ∩ π (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ⁻¹' K) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
-  convert hK.norm_le_bundle_of_continuous (F := E →L[ℝ] ℝ)
-    (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) continuous_norm_snd (fun x ↦ ?_) 1 using 1
-  · ext; simp [and_comm]
-  -- In bundle coordinates, a covector is composed with the inverse tangent trivialization, which
-  -- is locally bounded.
-  set e := trivializationAt E (TangentSpace I) x
-  obtain ⟨C, -, hC⟩ := eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) x
-  refine ⟨C, ?_⟩
-  filter_upwards [hC, e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)]
-    with y hy hyb p
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (by simpa [e] using hyb),
-    mul_comm]
-  simp only [hom_trivializationAt, Trivialization.continuousLinearMap_apply,
-    Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
-    ContinuousLinearMap.id_comp]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (mul_le_mul_of_nonneg_left hy.le (norm_nonneg _))
+    IsCompact (codiscBundle I M ∩ π (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ⁻¹' K) :=
+  isCompact_setOf_norm_snd_le_inter_preimage_proj hK 1
 
 /-- The unit cosphere bundle over a compact subset of a Riemannian manifold is compact. -/
 theorem isCompact_cosphereBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :
@@ -460,6 +450,27 @@ theorem exists_pos_forall_norm_smul_add_le_one_and_lt [CompactSpace M]
     nlinarith
 
 end Topology
+
+/-! ### Cotangent maps of local isometries -/
+
+section CotangentMap
+
+variable {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {ρ : M → N}
+
+omit [FiniteDimensional ℝ E] in
+/-- **The unit codisc bundle is the preimage of the unit codisc bundle under the cotangent map of
+a local isometry.** If every differential of `ρ` is invertible and preserves the norms of tangent
+vectors, then a covector of `M` has norm at most one exactly when its image under the cotangent
+map of `ρ` has. -/
+theorem preimage_cotangentMap_codiscBundle (hd : ∀ x, (mfderiv I J ρ x).IsInvertible)
+    (hρ : ∀ x (v : TangentSpace I x), ‖mfderiv I J ρ x v‖ = ‖v‖) :
+    cotangentMap I J ρ ⁻¹' codiscBundle J N = codiscBundle I M := by
+  ext z
+  simp [norm_cotangentMap_snd (hd z.proj) (hρ z.proj)]
+
+end CotangentMap
 
 /-! ### The interior of a centred codisc bundle -/
 

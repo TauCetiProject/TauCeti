@@ -31,9 +31,7 @@ For a unit eigenvector `x` of `A + c • u uᴴ` at such a `μ`, the squared ove
 
 Above the spectrum of `A` the secular sum is strictly increasing
 (`Finset.sum_div_sub_lt_sum_div_sub`), so `A + c • u uᴴ` has at most one eigenvalue exceeding every
-eigenvalue of `A`, and none when `c ≤ 0`. At a point `x` above the spectrum of `A`, a positive
-secular function `1 + c ∑ⱼ ‖b j‖ ^ 2 / (λ j - x)` puts every eigenvalue of `A + c • u uᴴ` below
-`x`, and a negative one puts an eigenvalue above `x`, by the intermediate value theorem.
+eigenvalue of `A`, and none when `c ≤ 0`.
 
 These are the finite-dimensional identities behind the location of the outlier eigenvalues of
 spiked random matrices and the limit of the overlap of their eigenvectors with the spike: the
@@ -56,10 +54,6 @@ derivative of that transform.
   `A + c • u uᴴ` lies above the spectrum of `A`;
 * `Matrix.IsHermitian.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter` — away
   from the spectrum, `uᴴ (A - z • 1)⁻¹ u` is Lipschitz in `z`;
-* `Matrix.IsHermitian.eigenvalues_add_smul_vecMulVec_lt`,
-  `Matrix.IsHermitian.exists_lt_eigenvalues_add_smul_vecMulVec` — the sign of the secular
-  function at a point above the spectrum of `A` decides whether `A + c • u uᴴ` has an eigenvalue
-  beyond it;
 * `Matrix.IsHermitian.sq_mul_norm_star_dotProduct_sq_mul_sum_le_one` — an overlap bound for top
   eigenvectors that also covers eigenvalues of `A + c • u uᴴ` lying in the spectrum of `A`.
 
@@ -212,80 +206,6 @@ theorem norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter {z w : �
       (norm_nonneg _)).trans_eq ?_
   rw [← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 u)]
   ring
-
-/-- **No outlier beyond a positive value of the secular function.** If `x` exceeds every
-eigenvalue of the Hermitian matrix `A` and `1 + c * ∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - x) > 0`, then
-every eigenvalue of `A + c • u uᴴ` is less than `x`. -/
-theorem eigenvalues_add_smul_vecMulVec_lt (c : ℝ) (u : n → 𝕜) {x : ℝ}
-    (hx : ∀ j, hA.eigenvalues j < x)
-    (h : 0 < 1 + c * ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 /
-      (hA.eigenvalues j - x))
-    (hB : (A + (c : 𝕜) • vecMulVec u (star u)).IsHermitian) (i : n) :
-    hB.eigenvalues i < x := by
-  by_contra! hle
-  have hμA (j : n) : hA.eigenvalues j < hB.eigenvalues i := (hx j).trans_le hle
-  have hsec := (hA.mem_spectrum_add_smul_vecMulVec_iff c u
-    (hA.notMem_spectrum_of_forall_eigenvalues_lt hμA)).1 (hB.eigenvalues_mem_spectrum_real i)
-  rcases le_or_gt c 0 with hc | hc
-  · exact hA.notMem_spectrum_add_smul_vecMulVec_of_nonpos hc u hμA
-      (hB.eigenvalues_mem_spectrum_real i)
-  -- Above the spectrum of `A` the secular sum is nondecreasing, so it cannot vanish beyond `x`.
-  have hmono : ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 /
-      (hA.eigenvalues j - x) ≤ ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 /
-      (hA.eigenvalues j - hB.eigenvalues i) := by
-    refine Finset.sum_le_sum fun j _ ↦ ?_
-    rw [← neg_sub x, ← neg_sub (hB.eigenvalues i), div_neg, div_neg, neg_le_neg_iff]
-    exact div_le_div_of_nonneg_left (by positivity) (sub_pos.2 (hx j)) (by linarith)
-  nlinarith
-
-/-- **An outlier beyond a negative value of the secular function.** If `x` exceeds every
-eigenvalue of the Hermitian matrix `A` and `1 + c * ∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - x) < 0`, then
-`A + c • u uᴴ` has an eigenvalue greater than `x`. -/
-theorem exists_lt_eigenvalues_add_smul_vecMulVec (c : ℝ) (u : n → 𝕜) {x : ℝ}
-    (hx : ∀ j, hA.eigenvalues j < x)
-    (h : 1 + c * ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 /
-      (hA.eigenvalues j - x) < 0)
-    (hB : (A + (c : 𝕜) • vecMulVec u (star u)).IsHermitian) :
-    ∃ i, x < hB.eigenvalues i := by
-  set w : n → ℝ := fun j ↦ ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2
-  set f : ℝ → ℝ := fun y ↦ 1 + c * ∑ j, w j / (hA.eigenvalues j - y)
-  have hw (j : n) : 0 ≤ w j := by positivity
-  -- Above the spectrum each term of the secular sum is nonpositive, so `c > 0`.
-  have hterm {y : ℝ} (hy : x ≤ y) (j : n) : w j / (hA.eigenvalues j - y) ≤ 0 :=
-    div_nonpos_of_nonneg_of_nonpos (hw j) (by linarith [hx j])
-  have hc : 0 < c := by
-    by_contra! hc
-    have : 0 ≤ c * ∑ j, w j / (hA.eigenvalues j - x) :=
-      mul_nonneg_of_nonpos_of_nonpos hc (Finset.sum_nonpos fun j _ ↦ hterm le_rfl j)
-    exact absurd h (not_lt.2 (by linarith))
-  -- Far enough out, the secular function is positive: each term is at least `-w j / (y - x)`.
-  set W := ∑ j, w j
-  set y := x + 2 * c * W + 1
-  have hW : 0 ≤ W := Finset.sum_nonneg fun j _ ↦ hw j
-  have hxy : x < y := by nlinarith
-  have hfy : 0 < 1 + c * ∑ j, w j / (hA.eigenvalues j - y) := by
-    have hlow : -(W / (y - x)) ≤ ∑ j, w j / (hA.eigenvalues j - y) := by
-      rw [Finset.sum_div, ← Finset.sum_neg_distrib]
-      refine Finset.sum_le_sum fun j _ ↦ ?_
-      rw [← neg_sub y, div_neg, neg_le_neg_iff]
-      exact div_le_div_of_nonneg_left (hw j) (sub_pos.2 hxy) (by linarith [hx j])
-    have hcW : c * (W / (y - x)) < 1 := by
-      rw [← mul_div_assoc, div_lt_one (sub_pos.2 hxy)]
-      nlinarith
-    nlinarith
-  -- The intermediate value theorem gives a zero of the secular function in `(x, y]`.
-  have hcont : ContinuousOn f (Set.Icc x y) := by
-    refine continuousOn_const.add (continuousOn_const.mul (continuousOn_finsetSum _
-      fun j _ ↦ continuousOn_const.div (continuousOn_const.sub continuousOn_id) fun t ht ↦ ?_))
-    exact (sub_neg.2 ((hx j).trans_le ht.1)).ne
-  obtain ⟨μ, hμ, hfμ⟩ := intermediate_value_Icc hxy.le hcont ⟨h.le, hfy.le⟩
-  have hxμ : x < μ := hμ.1.lt_of_ne (by rintro rfl; exact h.ne hfμ)
-  have hμA (j : n) : hA.eigenvalues j < μ := (hx j).trans hxμ
-  have hspec := (hA.mem_spectrum_add_smul_vecMulVec_iff c u
-    (hA.notMem_spectrum_of_forall_eigenvalues_lt hμA)).2 hfμ
-  rw [hB.spectrum_real_eq_range_eigenvalues] at hspec
-  obtain ⟨i, hi⟩ := hspec
-  exact ⟨i, hi ▸ hxμ⟩
 
 /-- **Overlap bound at the top of the spectrum.** Let `x` be a unit eigenvector of
 `A + c • u uᴴ` for an eigenvalue `μ` that is at least every eigenvalue of the Hermitian matrix `A`.

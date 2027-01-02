@@ -134,10 +134,8 @@ local notation "∇⁺" => AssociatedBundle.covariantDerivative (F := o.HalfSpin
       (isMetricCompatible_leviCivitaConnection IB)) A')
 
 /-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
-local notation "smooth∇⁺" hA' => AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-  (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm s hs _ A'
-    (CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
-      (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB)) hA') ⊤
+local notation "smooth∇⁺" hA' => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 s hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA'
 
 /-- The curvature two-form `F` of the determinant connection at `x`, `F_A = i F`
 (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`), as a two-vector `F♯` of the tangent
@@ -277,7 +275,7 @@ section Curvature
 variable {EB HB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
   {B : Type} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
-  [CompactSpace B] [ConnectedSpace B] [ChartedSpace EB B] [MeasurableSpace B] [BorelSpace B]
+  [CompactSpace B] [ChartedSpace EB B] [MeasurableSpace B] [BorelSpace B]
   [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
@@ -313,7 +311,7 @@ local notation "F♯[" hA' ", " x "]" => LinearEquiv.symm (alternatingFormEquiv 
   (Subtype.val (IsConnectionForm.circleCurvature hA') x)
 
 /-- **The energy bound on the curvature.** Let `(A, ψ)` be a smooth solution of the Seiberg–Witten
-equations `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + η` on a closed connected Riemannian four-manifold `X`,
+equations `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + η` on a closed Riemannian four-manifold `X`,
 oriented by `om` compatibly with the `Spinᶜ` structure `s`. If `2 √2 |η| - Scal ≤ C` and `|η| ≤ N`
 everywhere, then the curvature `F_A = i F` satisfies
 
