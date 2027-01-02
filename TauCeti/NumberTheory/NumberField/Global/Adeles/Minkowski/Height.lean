@@ -63,12 +63,6 @@ private theorem two_pow_zpow_le_dualAugmentedHeight {g : GL ι 𝔸[K]} {s : (ι
   rw [← hu, dualAugmentedHeight_def]
   exact coe_ideleNorm_le_adelicTupleHeight (i := s) (h.trans (by simp))
 
-/-- The finite component of `D(x) = diag(2_∞ ^ x i)` is `1`. -/
-theorem map_snd_diagonal_twoInf_zpow (x : ι → ℤ) :
-    map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K])
-      (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i) = 1 := by
-  simpa only [dyadicDiagonal_def, prodEquiv_apply] using dyadicDiagonal_snd (E := K) x
-
 /-- At the infinite places the entries of `D(x) = diag(2_∞ ^ x i)` and of its inverse are at most
 `2 ^ m` if `|x i| ≤ m` for all `i`. -/
 private theorem norm_entriesAndInv_diagonal_twoInf_zpow_le {x : ι → ℤ} {m : ℤ}

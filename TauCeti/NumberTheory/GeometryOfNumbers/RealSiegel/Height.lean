@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Height
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
@@ -45,18 +46,6 @@ open scoped NumberField.AdeleRing Pointwise
 namespace TauCeti.RealSiegel
 
 variable {n : ℕ} {t : ℝ}
-
-/-- The real component of the adelic matrix `diag(2_∞ ^ k i)` is `diag(2 ^ k i)`. -/
-private theorem map_ratRealComponent_diagonal_twoInf_zpow (k : Fin n → ℤ) :
-    GeneralLinearGroup.map AdeleRing.ratRealComponent
-        (GeneralLinearGroup.diagonal fun i ↦ twoInf ℚ ^ k i) =
-      GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (2 : ℝ) two_ne_zero ^ k i := by
-  ext i j
-  obtain rfl | h := eq_or_ne i j
-  · have h2 : AdeleRing.ratRealComponent (twoInf ℚ : 𝔸[ℚ]) = 2 := by
-      rw [coe_twoInf, ← AdeleRing.ratEquiv_fst, AdeleRing.coe_ratEquiv, Prod.map_fst, map_ofNat]
-    simp [-coe_twoInf, h2]
-  · simp [h]
 
 /-- On a Siegel domain every matrix is a diagonal matrix with entries powers of `2` times an element
 of a fixed compact set. -/

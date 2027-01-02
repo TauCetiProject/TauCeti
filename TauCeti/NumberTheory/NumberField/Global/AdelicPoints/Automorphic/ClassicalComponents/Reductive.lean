@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.ClassicalComponents.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.ClosedOrbit
-import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Height
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
@@ -30,8 +27,9 @@ needs a finite class set and polynomial reduction (`TauCeti.HasPolynomialReducti
 point has a translate by `G(ℚ)` over one of the representatives whose height is bounded by a power
 of the height of the point. Embed `G` in `GLₙ`. By the reduction theory of Borel and Harish-Chandra,
 every point of `G(𝔸)` has a translate by `G(ℚ)` in finitely many translates of a Siegel domain of
-`GLₙ`. Such a point has the least height in its orbit under `GLₙ(ℚ)`, up to a bounded factor, so
-polynomial reduction holds, with exponent `1` for the height given by the embedding.
+`GLₙ`. Such a point has the least height in its orbit under `GLₙ(ℚ)`, up to a bounded factor
+(`TauCeti.AdelicPoints.exists_isCompact_forall_exists_height_diagonal_mul_le`), so polynomial
+reduction holds, with exponent `1` for the height given by the embedding.
 
 The results are stated for linearly reductive groups, that is, those whose representations are
 completely reducible. Over `ℚ` these are the groups whose geometric identity component is reductive
@@ -45,8 +43,6 @@ be connected.
 
 ## Main results
 
-* `TauCeti.AdelicPoints.exists_isCompact_forall_exists_height_diagonal_mul_le`: reduction theory for
-  a reductive group over `ℚ`, with a bound for the height.
 * `TauCeti.AdelicPoints.AutomorphicData.hasPolynomialReduction_of_isLinearlyReductive`: polynomial
   reduction for reductive groups over `ℚ`.
 * `TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_iff_of_isLinearlyReductive`: a function
@@ -65,81 +61,13 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain Matrix NumberField Set
-open TauCeti.RealSiegel
-open scoped NumberField ContDiff Manifold Pointwise
+open NumberField
+open scoped NumberField ContDiff Manifold
 open scoped NumberField.InfinitePlace.Completion
 
 namespace TauCeti.AdelicPoints
 
 open PointTopology
-
-variable {H : Type} [CommRing H] [HopfAlgebra ℚ H]
-
-/-- The real component of the matrix of an adelic point depends only on the infinite component of
-the point, and not on the ring of integers. -/
-private theorem map_ratRealComponent_onPoints_congr {R R' : Type*} [CommRing R] [IsDedekindDomain R]
-    [Algebra R ℚ] [IsFractionRing R ℚ] [CommRing R'] [IsDedekindDomain R'] [Algebra R' ℚ]
-    [IsFractionRing R' ℚ] (e : GeneralLinear.ClosedImmersion ℚ H) {x : AdelicPoints R ℚ H}
-    {y : AdelicPoints R' ℚ H} (h : infiniteProjection R ℚ H x = infiniteProjection R' ℚ H y) :
-    GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R ℚ) x) =
-      GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R' ℚ) y) := by
-  ext i j
-  rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply, e.onPoints_apply,
-    e.onPoints_apply, AdeleRing.ratRealComponent_apply, AdeleRing.ratRealComponent_apply,
-    ← infiniteProjection_apply_apply, ← infiniteProjection_apply_apply, h]
-
-/-- **Reduction theory for reductive groups over `ℚ`, with a bound for the height.** Let `G` be a
-linearly reductive group over `ℚ`, for instance a connected reductive group, with a closed immersion
-into `GLₙ`. There are a compact set `S` in `G(𝔸_f)` and a constant `C` such that every `x` in `G(𝔸)`
-has a translate `γ x` by some `γ` in `G(ℚ)` with finite component in `S` and height at most `C`
-times that of `x`. -/
-theorem exists_isCompact_forall_exists_height_diagonal_mul_le
-    (e : GeneralLinear.ClosedImmersion ℚ H) (hH : Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ H) :
-    ∃ (S : Set (FiniteAdelicPoints (𝓞 ℚ) ℚ H)) (C : ℝ), IsCompact S ∧
-      ∀ x : AdelicPoints (𝓞 ℚ) ℚ H, ∃ γ : WithConv (H →ₐ[ℚ] ℚ),
-        finiteProjection (𝓞 ℚ) ℚ H (diagonal (𝓞 ℚ) ℚ H γ * x) ∈ S ∧
-          height e.coord (diagonal (𝓞 ℚ) ℚ H γ * x) ≤ C * height e.coord x := by
-  obtain ⟨a, ha⟩ := e.exists_forall_star_mem_map_conj_range_onPoints hH
-  have ht : (0 : ℝ) < (√2)⁻¹ := by positivity
-  obtain ⟨F, hF, hΩ, -, hT⟩ :=
-    exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ_of_isLinearlyReductive hH ha
-      le_rfl ht le_rfl
-  set T := closure (finiteProjection ℤ ℚ H '' _)
-  let E := finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ H (𝓞 ℚ)
-  have hS : IsCompact (E '' T) := hT.image E.continuous
-  obtain ⟨C, -, hC⟩ := exists_forall_dualAugmentedHeight_le_map_mul (1 / 2) ht a hF
-    (hS.image (e.isEmbedding_onPoints (FiniteAdeleRing (𝓞 ℚ) ℚ)).continuous)
-  refine ⟨E '' T, C, hS, fun x ↦ ?_⟩
-  -- Form the finite adeles with `ℤ`, and move the point `y` given by `x` into `Ω`.
-  let y : AdelicPoints ℤ ℚ H := (prodContinuousMulEquiv ℤ ℚ H).symm
-    (infiniteProjection (𝓞 ℚ) ℚ H x, E.symm (finiteProjection (𝓞 ℚ) ℚ H x))
-  obtain ⟨hy₁, hy₂⟩ : infiniteProjection ℤ ℚ H y = infiniteProjection (𝓞 ℚ) ℚ H x ∧
-      finiteProjection ℤ ℚ H y = E.symm (finiteProjection (𝓞 ℚ) ℚ H x) := by
-    rw [← Prod.mk_inj, ← prodContinuousMulEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
-  obtain ⟨_, ⟨δ, rfl⟩, z, hz, hδz⟩ := mem_mul.1 (hΩ.ge (mem_univ y))
-  obtain rfl : z = diagonal ℤ ℚ H δ⁻¹ * y := by rw [← hδz, map_inv, inv_mul_cancel_left]
-  have hfin : finiteProjection (𝓞 ℚ) ℚ H (diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x) ∈ E '' T := by
-    refine ⟨_, subset_closure (mem_image_of_mem _ hz), ?_⟩
-    rw [map_mul, map_mul, map_mul, finiteProjection_diagonal, finiteProjection_diagonal,
-      finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal, hy₂,
-      ContinuousMulEquiv.apply_symm_apply]
-  refine ⟨δ⁻¹, hfin, ?_⟩
-  have hreal := map_ratRealComponent_onPoints_congr e
-    (x := diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x) (y := diagonal ℤ ℚ H δ⁻¹ * y) (by
-      rw [map_mul, map_mul, infiniteProjection_diagonal, infiniteProjection_diagonal,
-        hy₁])
-  obtain ⟨c, hc, hz⟩ := mem_iUnion₂.1 hz
-  rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv,
-    map_algebraMap_mul_mem_adelicDomain_iff, ← hreal, map_inv] at hz
-  have h := hC (e.onPoints _ (diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x))
-    ⟨c, hc, mem_smul_set_iff_inv_smul_mem.2 hz.1⟩
-    (by rw [map_snd_onPoints]; exact mem_image_of_mem _ hfin) (e.onPoints ℚ δ)
-  have hx : GeneralLinearGroup.map (algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ)) (e.onPoints ℚ δ) *
-      e.onPoints _ (diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x) = e.onPoints _ x := by
-    rw [← Algebra.toRingHom_ofId, ← e.onPoints_mapValue, ← diagonal_def, ← map_mul, map_inv,
-      mul_inv_cancel_left]
-  rwa [hx, e.onPoints_eq, e.onPoints_eq, ← height_def, ← height_def] at h
 
 namespace AutomorphicData
 
@@ -147,7 +75,8 @@ namespace AutomorphicData
 -- occurs in the types of the points at infinity.
 attribute [-instance] DivisionRing.toRatAlgebra
 
-variable (d : AutomorphicData ℚ H) (hH : Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ H)
+variable {H : Type} [CommRing H] [HopfAlgebra ℚ H]
+  (d : AutomorphicData ℚ H) (hH : Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ H)
   {ι : Type*} {U : Subgroup (FiniteAdelicPoints (𝓞 ℚ) ℚ H)} {t : ι → FiniteAdelicPoints (𝓞 ℚ) ℚ H}
 
 include hH

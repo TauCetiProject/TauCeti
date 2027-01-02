@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -30,6 +31,10 @@ homomorphism from `ℤ^p` (`TauCeti.dyadicDiagonal_zero`, `TauCeti.dyadicDiagona
 
 * `TauCeti.coe_dyadicDiagonal_fst`, `TauCeti.dyadicDiagonal_snd`: `δ_x` has entries `2 ^ x i` at
   the infinite places and is `1` at the finite places.
+* `Matrix.GeneralLinearGroup.map_snd_diagonal_twoInf_zpow`,
+  `Matrix.GeneralLinearGroup.map_ratRealComponent_diagonal_twoInf_zpow`: the matrix
+  `diag(2_∞ ^ x i)` over `𝔸_E` is `1` at the finite places, and for `E = ℚ` its real component is
+  `diag(2 ^ x i)`.
 * `TauCeti.dyadicDiagonal_add`, `TauCeti.dyadicDiagonal_neg`: `δ_{x + y} = δ_x δ_y` and
   `δ_{-x} = δ_x⁻¹`.
 * `TauCeti.norm_coe_dyadicDiagonal_fst_apply_le`: at an infinite place the entries of the row `i` of
@@ -90,6 +95,28 @@ theorem dyadicDiagonal_snd (x : p → ℤ) : (dyadicDiagonal E x).2 = 1 := by
   rcases eq_or_ne i j with rfl | h
   · simp [dyadicDiagonal_def]
   · simp [dyadicDiagonal_def, h]
+
+-- The next two lemmas are not tagged `simp`, since the `simp` lemma `TauCeti.map_diagGL` already
+-- rewrites their left sides, by moving the ring homomorphism to the diagonal entries.
+/-- The finite component of the adelic matrix `diag(2_∞ ^ x i)` is `1`. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_snd_diagonal_twoInf_zpow (x : p → ℤ) :
+    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E])
+      (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i) = 1 := by
+  simpa only [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using
+    dyadicDiagonal_snd (E := E) x
+
+/-- The real component of the adelic matrix `diag(2_∞ ^ x i)` over `ℚ` is `diag(2 ^ x i)`. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_ratRealComponent_diagonal_twoInf_zpow (x : p → ℤ) :
+    GeneralLinearGroup.map AdeleRing.ratRealComponent
+        (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf ℚ ^ x i) =
+      GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (2 : ℝ) two_ne_zero ^ x i := by
+  ext i j
+  obtain rfl | h := eq_or_ne i j
+  · rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply, diagonal_apply_eq,
+      GlobalNumberFields.coe_twoInf_zpow, ← AdeleRing.ratEquiv_fst, AdeleRing.coe_ratEquiv,
+      Prod.map_fst, AlgHomClass.commutes]
+    simp
+  · simp [h]
 
 /-- `δ_0 = 1`. -/
 @[simp]

@@ -29,8 +29,8 @@ import TauCeti.Analysis.InnerProductSpace.KempfNess.Stabilizer
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealMidpoint
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
-import TauCeti.LinearAlgebra.Matrix.OfReal
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 
@@ -93,12 +93,6 @@ section MatrixHom
 
 variable {k : Type*} [CommRing k] {m n : ℕ}
   (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n)
-
-/-- The complexification of a real matrix acts on real vectors as the matrix does. -/
-private theorem map_algebraMap_mulVec_ofReal_comp (X : GL (Fin m) ℝ) (x : Fin m → ℝ) :
-    (map (algebraMap ℝ ℂ) X).val *ᵥ (Complex.ofReal ∘ x) = Complex.ofReal ∘ (X.val *ᵥ x) := by
-  rw [val_map_apply, Complex.coe_algebraMap]
-  exact map_ofReal_mulVec _ _
 
 /-- A closed orbit of `GLₙ(ℝ)` has a point of least Euclidean norm in the coordinates given by
 `q`. -/
@@ -169,12 +163,14 @@ theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [
         ‖(WithLp.toLp 2 x : EuclideanSpace ℝ (Fin m))‖ := by
     simp [EuclideanSpace.norm_eq]
   have hreal (b : GL (Fin n) ℝ) : ‖v‖ ≤ ‖T (map (algebraMap ℝ ℂ) b) v‖ := by
-    have hv : v = WithLp.toLp 2 (Complex.ofReal ∘ (q.val *ᵥ w')) :=
-      congrArg (WithLp.toLp 2) (map_algebraMap_mulVec_ofReal_comp q w')
+    have hv : v = WithLp.toLp 2 (Complex.ofReal ∘ (q.val *ᵥ w')) := by
+      rw [← Complex.coe_algebraMap, ← NonUnitalRingHomClass.map_mulVec_comp, ← val_map_apply,
+        Complex.coe_algebraMap]
     have hvb : T (map (algebraMap ℝ ℂ) b) v =
         WithLp.toLp 2 (Complex.ofReal ∘ (q.val *ᵥ (matrixHom φ ℝ b).val *ᵥ w')) := by
-      rw [hTv, ← map_algebraMap_matrixHom, map_algebraMap_mulVec_ofReal_comp, hQ,
-        map_algebraMap_mulVec_ofReal_comp]
+      rw [hTv, ← map_algebraMap_matrixHom, hQ, val_map_apply, val_map_apply,
+        ← Complex.coe_algebraMap, NonUnitalRingHomClass.map_mulVec_comp,
+        NonUnitalRingHomClass.map_mulVec_comp]
     have h1 := ha (b * a)
     rwa [map_mul, Units.val_mul, ← mulVec_mulVec, ← hnorm, ← hnorm, ← hv, ← hvb] at h1
   have hconj (g) : ‖T (map (starRingEnd ℂ) g) v‖ = ‖T g v‖ := by
@@ -297,9 +293,9 @@ theorem ClosedImmersion.exists_forall_star_mem_map_conj_range_onPoints {k : Type
         (matrixHom φ ℂ (map (algebraMap ℝ ℂ) g)).val *ᵥ
             (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))) =
           Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w)) := by
-    rw [← map_algebraMap_matrixHom, map_algebraMap_mulVec_ofReal_comp,
-      Complex.ofReal_injective.comp_left.eq_iff, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
-      ← SetLike.mem_coe, MonoidHom.coe_range, hG]
+    rw [← map_algebraMap_matrixHom, val_map_apply, ← Complex.coe_algebraMap,
+      NonUnitalRingHomClass.map_mulVec_comp, (algebraMap ℝ ℂ).injective.comp_left.eq_iff,
+      Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← SetLike.mem_coe, MonoidHom.coe_range, hG]
     simp only [map_mul, map_inv, Units.val_mul, ← mulVec_mulVec]
     exact ⟨fun h ↦ by rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ ℝ a) (_ *ᵥ _), h],
       fun h ↦ by rw [h, GeneralLinearGroup.inv_mulVec_mulVec]⟩
