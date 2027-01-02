@@ -74,6 +74,11 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
+* `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion_of_mdifferentiable` extends
+  `UpperHalfPlane.hasSum_qExpansion` to functions holomorphic throughout the upper half-plane
+  with a possible pole at the cusp. It shares the reindexing argument of
+  `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion` via
+  `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion_of_hasSum_natCast_sub`.
 * `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion`:
   locally uniform convergence on a disk after clearing a prescribed bound on the cusp pole.
 * `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty`:
@@ -789,6 +794,25 @@ theorem isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg (hh : 0 < h)
   rw [orderTop_laurentQExpansion hf]
   exact (Periodic.boundedAtFilter_cuspFunction hh
     (hbdd.comp_tendsto tendsto_comap_im_ofComplex)).meromorphicOrderAt_nonneg
+
+/-- The Laurent expansion in the parameter of width `h` converges to `f` everywhere
+on the upper half-plane if `f` is periodic, holomorphic there and meromorphic at infinity. -/
+theorem hasSum_laurentQExpansion_of_mdifferentiable (hh : 0 < h)
+    (hper : Periodic (f ∘ ofComplex) h) (hhol : MDiff f)
+    (hmer : MeromorphicAt (cuspFunction h f) 0) (τ : ℍ) :
+    HasSum (fun n : ℤ ↦ (laurentQExpansion h f).coeff n * 𝕢 h τ ^ n) (f τ) := by
+  obtain ⟨k, hk⟩ := exists_neg_le_meromorphicOrderAt_cuspFunction h f
+  let g : ℍ → ℂ := fun z ↦ 𝕢 h z ^ k * f z
+  have hgp := periodic_qParam_pow_mul_comp_ofComplex hper k
+  have hgh : MDiff g :=
+    ((Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe).pow k).mul hhol
+  have hga := analyticAt_cuspFunction_qParam_pow_mul hmer hk
+  have hgb : IsBoundedAtImInfty g :=
+    ((isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg hh hgp hga.meromorphicAt).mpr
+      ((analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hga.meromorphicAt).mp hga))
+  apply hasSum_laurentQExpansion_of_hasSum_natCast_sub hk
+  simpa only [laurentQExpansion_coeff_natCast_sub hh hmer hk, smul_eq_mul, g] using
+    hasSum_qExpansion hh hgp hgh hgb τ
 
 /-- **Vanishing at `i∞`.** A periodic function whose cusp function is meromorphic at `0` tends to
 `0` at `i∞` exactly when its Laurent `q`-expansion has only positive powers. -/

@@ -13,7 +13,6 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
-import TauCeti.NumberTheory.ModularForms.QExpansion.Convergence
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 
 /-!
