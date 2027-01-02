@@ -97,20 +97,20 @@ theorem conjugatesBy_weylPoint [Module.Finite ℤ X] [Module.IsTorsionFree ℤ X
         zero_smul, map_zero]
     · rw [BialgHom.lie_cotangentLinearEquiv_tangentVector _ _ hy, map_neg, hc₀α, neg_zero,
         ← map_smul, zero_smul, map_zero]
+  have h₁ : Derivation.adjointRepresentation k H k t.weylPoint
+      (Derivation.cotangentLinearEquiv (B := k) (BialgHom.tangentVector π ((c α / 2) • b))) =
+        -Derivation.cotangentLinearEquiv (B := k) (BialgHom.tangentVector π ((c α / 2) • b)) := by
+    rw [map_smul, map_smul, map_smul, t.adjointRepresentation_weylPoint_h, smul_neg]
   have hc : c = c₀ + (c α / 2) • b := by rw [hc₀, sub_add_cancel]
   have hs : c ∘ₗ (reflection hβ).toAddEquiv.toAddMonoidHom.toIntLinearMap =
       c₀ - (c α / 2) • b := by
     ext χ
-    simp only [AddEquiv.toAddMonoidHom_eq_coe, LinearMap.comp_apply,
-      AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass, LinearEquiv.coe_toAddEquiv,
-      LinearEquiv.coe_addEquiv_apply, reflection_apply, map_sub, map_smul, zsmul_eq_mul, hc₀, hb,
-      LinearMap.sub_apply, LinearMap.smul_apply, Algebra.linearMap_apply, eq_intCast, smul_eq_mul]
-    ring
+    have hr : c (reflection hβ χ) = c χ - β χ * c α := by simp [reflection_apply]
+    have hv : (c₀ - (c α / 2) • b) χ = c χ - c α / 2 * β χ - c α / 2 * β χ := by simp [hc₀, hb]
+    exact hr.trans (by rw [hv]; ring)
   rw [hs]
   clear_value c₀
   conv_lhs => rw [hc]
-  rw [map_add, map_add, map_add, map_smul, map_smul, map_smul, h₀,
-    t.adjointRepresentation_weylPoint_h, map_sub, map_sub, map_smul, map_smul, smul_neg,
-    sub_eq_add_neg]
+  simp only [sub_eq_add_neg, map_add, map_neg, h₀, h₁]
 
 end IsSl2Triple

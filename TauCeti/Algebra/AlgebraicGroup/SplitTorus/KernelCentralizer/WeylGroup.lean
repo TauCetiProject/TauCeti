@@ -263,9 +263,9 @@ theorem IsCoroot.mem_centralizerKerWeylGroup {T : SplitMaximalTorus R H r}
       refine MonoidHom.ext fun χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ↦
         QuotientGroup.eq_iff_div_mem.mpr ?_
       refine Subgroup.mem_zpowers_iff.mpr ⟨-β χ.toAdd, toAdd.injective ?_⟩
-      rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-        mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply, Module.reflection_apply,
-        toAdd_div, toAdd_ofAdd, toAdd_zpow, toAdd_ofAdd, neg_smul, sub_sub_cancel_left]
+      have hχ := mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply
+        (Module.reflection h.apply_self) χ
+      simp [hχ, Module.reflection_apply]
   rw [← T.kerCoordinateMap_def] at hc
   rw [Subgroup.mem_subgroupOf, T.centralizerKerHopfIdeal_def]
   exact BialgHom.conjugatesBy_id_iff_mem_centralizerPointsSubgroup.mp hc

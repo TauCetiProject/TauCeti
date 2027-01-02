@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
 # The Weyl element of an `sl₂`-triple
@@ -76,18 +77,21 @@ private theorem adjointRepresentation_weylPoint_toLieHom (t : IsSl2Triple h e f)
     have := LieAlgebra.SpecialLinear.mem_sl_iff.mp A.property
     rw [Matrix.trace_fin_two] at this
     linear_combination this
+  -- On the tangent matrices of `SL₂`, the adjoint action is conjugation.
+  have hA : (SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2
+      (Derivation.adjointRepresentation k _ k (SpecialLinear.weylPoint k)
+        ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm A))).val =
+      !![-A.val 0 0, -A.val 1 0; -A.val 0 1, A.val 0 0] := by
+    rw [SpecialLinear.tangentLieEquivSl_apply,
+      SpecialLinear.tangentMatrix_adjointRepresentation_coe, SpecialLinear.pointsMulEquiv_weylPoint,
+      ← SpecialLinear.tangentLieEquivSl_apply, LieEquiv.apply_symm_apply,
+      Matrix.SpecialLinearGroup.coe_inv, Matrix.SpecialLinearGroup.coe_modularGroup_S]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.vecMul_eq_sum, Matrix.adjugate_fin_two, htr]
   rw [← t.derivationComp_sl2CoordinateMap_symm, weylPoint_def,
     ← Derivation.derivationComp_adjointRepresentation, t.derivationComp_sl2CoordinateMap,
-    t.isSl2TripleOrZero.toLieHom_apply k, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_adjointRepresentation_coe, SpecialLinear.pointsMulEquiv_weylPoint,
-    ← SpecialLinear.tangentLieEquivSl_apply, LieEquiv.apply_symm_apply,
-    Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, htr]
-  simp only [ModularGroup.S, Int.reduceNeg, Fin.isValue, Matrix.SpecialLinearGroup.map_apply_coe,
-    Matrix.SpecialLinearGroup.coe_mk, Int.coe_castRingHom, Matrix.map_apply, Matrix.of_apply,
-    Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_fin_one, Int.cast_zero,
-    Matrix.cons_val_one, Int.cast_neg, Int.cast_one]
-  module
+    t.isSl2TripleOrZero.toLieHom_apply k, hA]
+  match_scalars <;> simp
 
 /-- The Weyl element of an `sl₂`-triple `(h, e, f)` sends `h` to `-h`. -/
 -- Match the adjoint action before `Derivation.adjointRepresentation_apply` unfolds it.

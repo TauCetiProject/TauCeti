@@ -111,15 +111,72 @@ theorem weylGroup_eq_map_weylGroup_of_reductive (h : T.HasRootDatum P)
   exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ)
     h.nontrivialAdjointWeights_eq_range_root (h.reflection_mem_weylGroup_of_reductive hH)
 
+section AbsoluteRootData
+
+variable (h : T.HasRootDatum P)
+  (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (b : P.Base)
+
 /-- **The absolute root datum of a split reductive group** over a field of characteristic zero,
 given by a root datum of a split maximal torus and a base. -/
-noncomputable abbrev absoluteRootData (h : T.HasRootDatum P)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (b : P.Base) :
+-- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
+-- computing them can only be stated if the body is exposed.
+@[expose]
+noncomputable def absoluteRootData :
     AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k H) ι (ULift.{u} (Fin r) →₀ ℤ) Y :=
   .ofSplit hH T P b h.nontrivialAdjointWeights_eq_range_root.symm fun i _ ↦
     ⟨_, h.reflection_mem_weylGroup_of_reductive hH i, fun χ ↦ by
       rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
         ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
+
+/-- The torus of the absolute root datum is the given split maximal torus. -/
+@[simp]
+theorem torus_absoluteRootData : (h.absoluteRootData hH b).torus = T.definingIdeal :=
+  AbsoluteRootData.torus_ofSplit ..
+
+/-- The root datum of the absolute root datum is the given one. -/
+@[simp]
+theorem rootDatum_absoluteRootData : (h.absoluteRootData hH b).rootDatum = P :=
+  AbsoluteRootData.rootDatum_ofSplit ..
+
+/-- The base of the absolute root datum is the given one. -/
+@[simp]
+theorem base_absoluteRootData : (h.absoluteRootData hH b).base = b :=
+  AbsoluteRootData.base_ofSplit ..
+
+/-- The characters of the torus over the algebraic closure are identified with the character lattice
+by `TauCeti.SplitMaximalTorus.characterEquiv`. -/
+@[simp]
+theorem characterEquiv_absoluteRootData :
+    (h.absoluteRootData hH b).characterEquiv =
+      T.characterEquiv (H := FiniteTypeCommHopfAlgCat.of k H) :=
+  AbsoluteRootData.characterEquiv_ofSplit ..
+
+/-- The splitting field of the absolute root datum is the ground field. -/
+@[simp]
+theorem splittingField_absoluteRootData : (h.absoluteRootData hH b).splittingField = ⊥ :=
+  AbsoluteRootData.splittingField_ofSplit ..
+
+/-- The absolute Galois group acts trivially on the based root datum. -/
+@[simp]
+theorem galoisAction_absoluteRootData : (h.absoluteRootData hH b).galoisAction = 1 :=
+  AbsoluteRootData.galoisAction_ofSplit ..
+
+/-- The Galois action with values in the based automorphisms is trivial. -/
+@[simp]
+theorem basedGaloisAction_absoluteRootData : (h.absoluteRootData hH b).basedGaloisAction = 1 :=
+  AbsoluteRootData.basedGaloisAction_ofSplit ..
+
+/-- The absolute Galois group acts trivially on the root datum of the torus. -/
+@[simp]
+theorem torusGaloisAction_absoluteRootData : (h.absoluteRootData hH b).torusGaloisAction = 1 :=
+  AbsoluteRootData.torusGaloisAction_ofSplit ..
+
+/-- The Galois group of the splitting field, which is trivial, acts trivially. -/
+@[simp]
+theorem splittingAction_absoluteRootData : (h.absoluteRootData hH b).splittingAction = 1 :=
+  AbsoluteRootData.splittingAction_ofSplit ..
+
+end AbsoluteRootData
 
 end HasRootDatum
 
