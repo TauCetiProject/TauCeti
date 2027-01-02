@@ -21,8 +21,10 @@ This specializes `TauCeti.BicategoryInductionData`. Its map to `B` is a locally
 fully faithful strict 2-functor; `StrictPseudofunctor.strict_of_faithful` and the
 category laws of `C` supply strictness of the source. Faithfulness of the ordinary
 functor `F` is not required, and the resulting map need not be injective on objects
-or 1-morphisms. For the inclusion of a wide subcategory it is a genuine inclusion,
-retaining all ambient 2-morphisms between the selected 1-morphisms.
+or 1-morphisms. When `F` is faithful the induced map is injective on each set of
+1-morphisms (`inducedBicategoryStrictPseudofunctor_map_injective`). For the inclusion
+of a wide subcategory it is a genuine inclusion, retaining all ambient 2-morphisms
+between the selected 1-morphisms.
 -/
 
 public section
@@ -94,6 +96,13 @@ def inducedBicategoryStrictPseudofunctor (F : C ⥤ B) :
 theorem inducedBicategoryStrictPseudofunctor_toPseudofunctor (F : C ⥤ B) :
     F.inducedBicategoryStrictPseudofunctor.toPseudofunctor =
       F.toBicategoryInductionData.inclusion := (rfl)
+
+/-- A faithful ordinary functor induces a strict 2-functor that is injective on each set of
+1-morphisms: those 1-morphisms are the arrows of `C`, and the induced map is `F.map`. -/
+theorem inducedBicategoryStrictPseudofunctor_map_injective (F : C ⥤ B) [F.Faithful]
+    (a b : F.toBicategoryInductionData.Obj) :
+    Function.Injective (F.inducedBicategoryStrictPseudofunctor.map : (a ⟶ b) → _) :=
+  fun _ _ h ↦ F.map_injective h
 
 /-- The strict induced functor is full on each hom-category. -/
 instance instFullInducedBicategoryStrictPseudofunctorMapFunctor (F : C ⥤ B)
