@@ -34,6 +34,8 @@ measure completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
+A Gaussian process precomposed with a random point of its sample space is Gaussian
+(`ProbabilityTheory.IsGaussianProcess.comp_hasLaw`).
 The images of one Gaussian random vector under a family of continuous linear maps form a Gaussian
 process (`ProbabilityTheory.HasGaussianLaw.isGaussianProcess_apply`).
 A Gaussian process indexed by a finite type has a Gaussian law as a random vector
@@ -104,6 +106,16 @@ theorem HasGaussianLaw.isGaussianProcess_apply {T Ω E F : Type*} [MeasurableSpa
       exact (hX.map_of_measurable (L' ∘L M) (L' ∘L M).continuous.measurable).map_eq_gaussianReal⟩⟩
     -- The restriction to `I` of the process at `ω` unfolds to `M (X ω)`.
     exact h
+
+/-- A Gaussian process on `(Ω, P)` precomposed with a random point `φ` of law `P` is a Gaussian
+process. -/
+theorem IsGaussianProcess.comp_hasLaw {T Ω Ω' E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'}
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E] {X : T → Ω → E}
+    (hX : IsGaussianProcess X P) {φ : Ω' → Ω} (hφ : HasLaw φ P P') :
+    IsGaussianProcess (fun t ω ↦ X t (φ ω)) P' :=
+  ⟨fun I ↦ have := (hX.hasGaussianLaw I).isGaussian_map
+    ((hasLaw_map (hX.hasGaussianLaw I).aemeasurable).fun_comp hφ).hasGaussianLaw⟩
 
 /-- Completing the ambient measure preserves `IsGaussianProcess`. -/
 theorem IsGaussianProcess.completion {T Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
