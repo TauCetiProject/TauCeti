@@ -70,9 +70,6 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
   the string functions and root operators of the dual crystal on a reversed list, if its entries `x`
   have `0 ≤ εᵢ x` and `0 ≤ φᵢ x`. For `eᵢ` of the dual crystal let also `fᵢ x` be undefined when
   `φᵢ x = 0`, and for `fᵢ` let `eᵢ x` be undefined when `εᵢ x = 0`.
-* `TauCeti.KashiwaraCrystal.list_wt_map`, `TauCeti.KashiwaraCrystal.list_ε_map`,
-  `TauCeti.KashiwaraCrystal.list_φ_map`: a map that preserves the weights and `εᵢ` of the entries of
-  a list preserves the weight, `εᵢ` and `φᵢ` of the list.
 
 ## References
 
@@ -494,34 +491,6 @@ theorem list_f_flatten : c.list.f i L.flatten = (c.list.list.f i L).map List.fla
 end IsSeminormal
 
 end Append
-
-section Map
-
-variable {B' : Type*} {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'} {i : ι} {ψ : B → B'}
-  {l : List B}
-
-/-- A map that preserves the weights of the entries of a list preserves the weight of the list. -/
-theorem list_wt_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) : d.list.wt (l.map ψ) = c.list.wt l := by
-  rw [list_wt, list_wt, List.map_map]
-  exact congrArg List.sum (List.map_congr_left hwt)
-
-/-- A map that preserves the weights and the values of `εᵢ` of the entries of a list preserves `εᵢ`
-of the list. -/
-theorem list_ε_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ l, d.ε i (ψ u) = c.ε i u) :
-    d.list.ε i (l.map ψ) = c.list.ε i l := by
-  induction l with
-  | nil => simp
-  | cons u l ih =>
-    rw [List.forall_mem_cons] at hwt hε
-    simp [list_ε_cons, ih hwt.2 hε.2, hwt.1, hε.1]
-
-/-- A map that preserves the weights and the values of `εᵢ` of the entries of a list preserves `φᵢ`
-of the list. -/
-theorem list_φ_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ l, d.ε i (ψ u) = c.ε i u) :
-    d.list.φ i (l.map ψ) = c.list.φ i l := by
-  rw [d.list.φ_eq_ε_add, c.list.φ_eq_ε_add, list_wt_map hwt, list_ε_map hwt hε]
-
-end Map
 
 section Singleton
 

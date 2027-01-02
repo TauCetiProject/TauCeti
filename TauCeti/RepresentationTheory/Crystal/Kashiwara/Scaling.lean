@@ -53,6 +53,14 @@ For normal crystals over a root datum the corresponding notion is
   scaling of `εᵢ` and `φᵢ` at one element of a tensor product.
 * `TauCeti.KashiwaraCrystal.IsScaling.comp`: the composition of scaling maps.
 * `TauCeti.KashiwaraCrystal.IsScaling.tensor`: the product of scaling maps on a tensor product.
+* `TauCeti.KashiwaraCrystal.list_wt_map_eq_nsmul`, `TauCeti.KashiwaraCrystal.list_ε_map_eq_nsmul`,
+  `TauCeti.KashiwaraCrystal.list_φ_map_eq_nsmul`: if `wt` scales at every entry of a list, then so
+  does `wt` of the list; if `wt` and `εᵢ` do, then so do `εᵢ` and `φᵢ` of the list.
+* `TauCeti.KashiwaraCrystal.iterate_list_f_mul_map`,
+  `TauCeti.KashiwaraCrystal.iterate_list_e_mul_map`: let `wt` and `εᵢ` scale by `m` on a set `E`,
+  and let `fᵢᵖᵐ (S u) = S v` whenever `u` and `v` are in `E` and `fᵢᵖ u = v`. If `fᵢⁿ l = l'` for
+  lists with entries in `E`, then `fᵢⁿᵐ` carries `S l` to `S l'`, where `S` is applied to every
+  entry. The same holds with `eᵢ` in place of `fᵢ`.
 * `TauCeti.KashiwaraCrystal.IsScaling.list`: a scaling map applied to the entries of a list.
 * `TauCeti.KashiwaraCrystal.isScaling_flatten_of_nonneg`: concatenation of a list of lists is a
   scaling map of factor `1` if the functions `εᵢ` have no negative values.
@@ -267,26 +275,105 @@ end Tensor
 
 /-! ### Lists -/
 
+section List
+
+variable {S : B → B'} {i : ι} {l l' : List B}
+
+/-- If `S` multiplies the weights of the entries of a list by `m`, then it multiplies the weight of
+the list by `m`. -/
+theorem list_wt_map_eq_nsmul (hwt : ∀ u ∈ l, c'.wt (S u) = m • c.wt u) :
+    c'.list.wt (l.map S) = m • c.list.wt l := by
+  induction l with
+  | nil => simp
+  | cons u l ih =>
+    rw [List.forall_mem_cons] at hwt
+    rw [List.map_cons, list_wt_cons, list_wt_cons, hwt.1, ih hwt.2, nsmul_add]
+
+/-- If `S` multiplies the weights and the values of `εᵢ` of the entries of a list by `m`, then it
+multiplies `εᵢ` of the list by `m`. -/
+theorem list_ε_map_eq_nsmul (hwt : ∀ u ∈ l, c'.wt (S u) = m • c.wt u)
+    (hε : ∀ u ∈ l, c'.ε i (S u) = m • c.ε i u) :
+    c'.list.ε i (l.map S) = m • c.list.ε i l := by
+  induction l with
+  | nil => simp
+  | cons u l ih =>
+    rw [List.forall_mem_cons] at hwt hε
+    rw [List.map_cons, list_ε_cons, list_ε_cons]
+    exact tensor_ε_eq_nsmul hwt.1 hε.1 (ih hwt.2 hε.2)
+
+/-- If `S` multiplies the weights and the values of `εᵢ` of the entries of a list by `m`, then it
+multiplies `φᵢ` of the list by `m`. -/
+theorem list_φ_map_eq_nsmul (hwt : ∀ u ∈ l, c'.wt (S u) = m • c.wt u)
+    (hε : ∀ u ∈ l, c'.ε i (S u) = m • c.ε i u) :
+    c'.list.φ i (l.map S) = m • c.list.φ i l :=
+  φ_eq_nsmul (list_wt_map_eq_nsmul hwt) (list_ε_map_eq_nsmul hwt hε)
+
+section Iterate
+
+variable {E : Set B} (hwt : ∀ u ∈ E, c'.wt (S u) = m • c.wt u)
+  (hε : ∀ u ∈ E, c'.ε i (S u) = m • c.ε i u)
+include hwt hε
+
+/-- **Powers of `fᵢ` on lists under a map of the entries.** Let `S` multiply weights and `εᵢ` by `m`
+on a set `E`, and let `fᵢᵖᵐ (S u) = S v` whenever `u` and `v` are in `E` and `fᵢᵖ u = v`. If
+`fᵢⁿ l = l'` for lists `l` and `l'` with entries in `E`, then `fᵢⁿᵐ` carries `S l` to `S l'`, where
+`S` is applied to every entry. -/
+theorem iterate_list_f_mul_map
+    (hf : ∀ u ∈ E, ∀ v ∈ E, ∀ p : ℕ, Option.iterate (c.f i) p u = some v →
+      Option.iterate (c'.f i) (p * m) (S u) = some (S v))
+    (hl : ∀ u ∈ l, u ∈ E) (hl' : ∀ u ∈ l', u ∈ E)
+    (h : Option.iterate (c.list.f i) n l = some l') :
+    Option.iterate (c'.list.f i) (n * m) (l.map S) = some (l'.map S) := by
+  have hφ (u : B) (hu : u ∈ E) : c'.φ i (S u) = m • c.φ i u := φ_eq_nsmul (hwt u hu) (hε u hu)
+  induction l generalizing n l' with
+  | nil =>
+    cases n with
+    | zero => simp_all
+    | succ n => simp [Option.iterate_succ] at h
+  | cons u l ih =>
+    rw [iterate_list_f_cons, Option.map_eq_some_iff] at h
+    obtain ⟨⟨v, t⟩, h, rfl⟩ := h
+    rw [List.forall_mem_cons] at hl hl'
+    obtain ⟨a, b, rfl, ha, hb, hac, hbc⟩ := iterate_tensor_f_eq_some_iff.1 h
+    have hεl := list_ε_map_eq_nsmul (i := i) (fun u hu => hwt u (hl.2 u hu))
+      fun u hu => hε u (hl.2 u hu)
+    rw [List.map_cons, iterate_list_f_cons, Option.map_eq_some_iff]
+    refine ⟨(S v, t.map S), iterate_tensor_f_eq_some_iff.2 ⟨a * m, b * m, (add_mul a b m).symm,
+      hf u hl.1 v hl'.1 a ha, ih hl.2 hl'.2 hb, ?_, ?_⟩, by simp⟩
+    · refine hac.imp (fun h => by rw [h, zero_mul]) fun h => ?_
+      rw [hεl, hφ u hl.1, Nat.mul_comm, Nat.cast_mul_eq_nsmul, ← nsmul_add]
+      exact nsmul_le_nsmul_right h m
+    · refine hbc.imp (fun h => by rw [h, zero_mul]) fun h => ?_
+      rw [hεl, hφ v hl'.1]
+      exact nsmul_le_nsmul_right h m
+
+/-- **Powers of `eᵢ` on lists under a map of the entries.** Let `S` multiply weights and `εᵢ` by `m`
+on a set `E`, and let `eᵢᵖᵐ (S u) = S v` whenever `u` and `v` are in `E` and `eᵢᵖ u = v`. If
+`eᵢⁿ l = l'` for lists `l` and `l'` with entries in `E`, then `eᵢⁿᵐ` carries `S l` to `S l'`, where
+`S` is applied to every entry. -/
+theorem iterate_list_e_mul_map
+    (he : ∀ u ∈ E, ∀ v ∈ E, ∀ p : ℕ, Option.iterate (c.e i) p u = some v →
+      Option.iterate (c'.e i) (p * m) (S u) = some (S v))
+    (hl : ∀ u ∈ l, u ∈ E) (hl' : ∀ u ∈ l', u ∈ E)
+    (h : Option.iterate (c.list.e i) n l = some l') :
+    Option.iterate (c'.list.e i) (n * m) (l.map S) = some (l'.map S) :=
+  c'.list.iterate_e_eq_some_iff.2 (iterate_list_f_mul_map hwt hε
+    (fun u hu v hv p h => c'.iterate_e_eq_some_iff.1
+      (he v hv u hu p (c.iterate_e_eq_some_iff.2 h)))
+    hl' hl (c.list.iterate_e_eq_some_iff.1 h))
+
+end Iterate
+
 /-- **Scaling maps of lists**: applying a scaling map to every entry of a list is a scaling map. -/
-theorem IsScaling.list {S : B → B'} (hS : IsScaling m c c' S) :
-    IsScaling m c.list c'.list (List.map S) := by
-  have hε (i : ι) (l : List B) : c'.list.ε i (l.map S) = m • c.list.ε i l := by
-    induction l with
-    | nil => simp
-    | cons x l ih =>
-      rw [List.map_cons, list_ε_cons, list_ε_cons]
-      exact tensor_ε_eq_nsmul (hS.wt_apply x) (hS.ε_apply i x) ih
-  refine ⟨fun l => ?_, hε, fun {i l l'} h => ?_⟩
-  · induction l with
-    | nil => simp
-    | cons x l ih => simp [hS.wt_apply, ih]
-  · induction l generalizing l' with
-    | nil => simp at h
-    | cons x l ih =>
-      rw [list_f_cons, Option.map_eq_some_iff] at h
-      obtain ⟨z, hz, rfl⟩ := h
-      rw [List.map_cons, iterate_list_f_cons, iterate_tensor_f_eq_some (hS.φ_apply i x) (hε i l)
-        (fun _ => hS.iterate_f_apply) (fun _ => ih) hz, Option.map_some, List.map_cons]
+theorem IsScaling.list (hS : IsScaling m c c' S) : IsScaling m c.list c'.list (List.map S) where
+  wt_apply _ := list_wt_map_eq_nsmul fun u _ => hS.wt_apply u
+  ε_apply i _ := list_ε_map_eq_nsmul (fun u _ => hS.wt_apply u) fun u _ => hS.ε_apply i u
+  iterate_f_apply {i _ _} h := by
+    simpa using iterate_list_f_mul_map (E := Set.univ) (n := 1) (fun u _ => hS.wt_apply u)
+      (fun u _ => hS.ε_apply i u) (fun _ _ _ _ _ => hS.iterate_f_mul_apply)
+      (fun u _ => Set.mem_univ u) (fun u _ => Set.mem_univ u) (by simpa using h)
+
+end List
 
 /-- **Concatenation is a scaling map of factor `1`** if the functions `εᵢ` have no negative values
 on the crystal, as in an upper seminormal crystal. That it is strict is

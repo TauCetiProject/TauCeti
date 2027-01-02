@@ -24,26 +24,25 @@ This file describes the powers of `fᵢ` between lists with entries in `E`, in t
 (`TauCeti.KashiwaraCrystal.list`).
 
 * Let `0 ≤ εᵢ` on `E`, as in a seminormal crystal. If `fᵢⁿ l = l'` for two such lists, then `fᵢⁿ`
-  leaves each entry `u` of `l` unchanged or applies `fᵢᵖ` to it, for `p = φᵢ u`. So a map `ψ` that
-  preserves weights and `εᵢ` on `E` is compatible with `fᵢⁿ` on such lists, if `fᵢᵖ (ψ u) = ψ v`
-  whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`.
+  leaves each entry `u` of `l` unchanged or applies `fᵢᵖ` to it, for `p = φᵢ u`. So let `ψ` multiply
+  weights and `εᵢ` by `m` on `E`, with `fᵢᵖᵐ (ψ u) = ψ v` whenever `u` and `v` are in `E`, `φᵢ u =
+  p` and `fᵢᵖ u = v`. Then `fᵢⁿᵐ (ψ l) = ψ l'`, where `ψ` is applied to every entry.
 * Let `B` be seminormal and let `E` contain the lower ends of the `i`-strings through its elements.
   Let `l` be a list with entries in `E`, and let `k` be a multiple of the nonzero numbers among the
   `φᵢ u`, for `u` in `l`. Then `fᵢ^(nk)` carries the list `l` with every entry repeated `k` times to
   a list with entries in `E`, when it is defined.
 
-The same is proved for `eᵢ`; in the second statement `E` then contains the upper ends of the
-strings, and `εᵢ u` replaces `φᵢ u`. Kashiwara's similarity maps send an element of `B(λ)` to a list
-of elements. The second statement is a step in the proof that for a suitable factor all entries of
-this list have weight in the Weyl orbit of `λ`. The first is used to compare `B(λ)` with a crystal
-of piecewise linear paths.
+The same is proved for `eᵢ`, with `εᵢ` and `φᵢ` exchanged in the conditions on `E`, `p` and `k`, and
+with upper ends of strings in place of lower ends. Kashiwara's similarity maps send an element of
+`B(λ)` to a list of elements. The second statement is a step in the proof that for a suitable factor
+all entries of this list have weight in the Weyl orbit of `λ`. The first is used to compare `B(λ)`
+with a crystal of piecewise linear paths.
 
 ## Main results
 
-* `TauCeti.KashiwaraCrystal.iterate_list_f_map`, `TauCeti.KashiwaraCrystal.iterate_list_e_map`:
-  let `0 ≤ εᵢ` on `E`. A map `ψ` that preserves weights and `εᵢ` on `E`, with `fᵢᵖ (ψ u) = ψ v`
-  whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`, is compatible with powers of the root
-  operators between lists with entries in `E`.
+* `TauCeti.KashiwaraCrystal.iterate_list_f_mul_map_of_eq_zero_or_eq_zero`,
+  `TauCeti.KashiwaraCrystal.iterate_list_e_mul_map_of_eq_zero_or_eq_zero`: the first statement. It
+  is deduced from `TauCeti.KashiwaraCrystal.iterate_list_f_mul_map`, which holds for every set `E`.
 * `TauCeti.KashiwaraCrystal.list_ε_replicate`, `TauCeti.KashiwaraCrystal.list_φ_replicate`: `εᵢ` and
   `φᵢ` of `k` copies of `u` are `k` times those of `u`, if `0 ≤ εᵢ u` and `0 ≤ φᵢ u`, and one of
   them is `0`.
@@ -83,54 +82,43 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι 
 
 section Map
 
-variable {ψ : B → B'}
+variable {ψ : B → B'} {m n : ℕ} {l l' : List B}
 
-variable {E : Set B} (h0 : ∀ u ∈ E, 0 ≤ c.ε i u) (hE : ∀ u ∈ E, c.ε i u = 0 ∨ c.φ i u = 0)
-  (hwt : ∀ u ∈ E, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ E, d.ε i (ψ u) = c.ε i u)
-  (hf : ∀ u ∈ E, ∀ v ∈ E, ∀ p : ℕ, c.φ i u = p → Option.iterate (c.f i) p u = some v →
-    Option.iterate (d.f i) p (ψ u) = some (ψ v))
-include h0 hE hwt hε hf
+variable {E : Set B} (hE : ∀ u ∈ E, c.ε i u = 0 ∨ c.φ i u = 0)
+  (hwt : ∀ u ∈ E, d.wt (ψ u) = m • c.wt u) (hε : ∀ u ∈ E, d.ε i (ψ u) = m • c.ε i u)
+include hE hwt hε
 
-/-- **Maps of lists, lowering operators.** Let `E` be a set of elements with
-`0 ≤ εᵢ`, and `εᵢ = 0` or `φᵢ = 0`. Let `ψ` preserve weights and `εᵢ` on `E`, and let
-`fᵢᵖ (ψ u) = ψ v` whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`. If `fᵢⁿ l = l'` for
-lists `l` and `l'` with entries in `E`, then `fᵢⁿ` carries `ψ l` to `ψ l'`, where `ψ` is applied to
-every entry. -/
-theorem iterate_list_f_map {n : ℕ} {l l' : List B} (hl : ∀ u ∈ l, u ∈ E) (hl' : ∀ u ∈ l', u ∈ E)
+/-- **Maps of lists, lowering operators.** Let `E` be a set of elements with `0 ≤ εᵢ`, and `εᵢ = 0`
+or `φᵢ = 0`. Let `ψ` multiply weights and `εᵢ` by `m` on `E`, and let `fᵢᵖᵐ (ψ u) = ψ v` whenever
+`u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`. If `fᵢⁿ l = l'` for lists `l` and `l'` with
+entries in `E`, then `fᵢⁿᵐ` carries `ψ l` to `ψ l'`, where `ψ` is applied to every entry. -/
+theorem iterate_list_f_mul_map_of_eq_zero_or_eq_zero (h0 : ∀ u ∈ E, 0 ≤ c.ε i u)
+    (hf : ∀ u ∈ E, ∀ v ∈ E, ∀ p : ℕ, c.φ i u = p → Option.iterate (c.f i) p u = some v →
+      Option.iterate (d.f i) (p * m) (ψ u) = some (ψ v))
+    (hl : ∀ u ∈ l, u ∈ E) (hl' : ∀ u ∈ l', u ∈ E)
     (h : Option.iterate (c.list.f i) n l = some l') :
-    Option.iterate (d.list.f i) n (l.map ψ) = some (l'.map ψ) := by
-  have hφ (u : B) (hu : u ∈ E) : d.φ i (ψ u) = c.φ i u := by
-    rw [d.φ_eq_ε_add, c.φ_eq_ε_add, hwt u hu, hε u hu]
-  induction l generalizing n l' with
-  | nil =>
-    cases n with
-    | zero => simp_all
-    | succ n => simp [Option.iterate_succ] at h
-  | cons u l ih =>
-    rw [iterate_list_f_cons, Option.map_eq_some_iff] at h
-    obtain ⟨⟨v, t⟩, h, rfl⟩ := h
-    rw [List.forall_mem_cons] at hl hl'
-    obtain ⟨a, b, rfl, ha, hb, hac, hbc⟩ := iterate_tensor_f_eq_some_iff.1 h
-    have hεl := list_ε_map (i := i) (fun u hu => hwt u (hl.2 u hu)) fun u hu => hε u (hl.2 u hu)
-    rw [List.map_cons, iterate_list_f_cons, Option.map_eq_some_iff]
-    refine ⟨(ψ v, t.map ψ), iterate_tensor_f_eq_some_iff.2
-      ⟨a, b, rfl, ?_, ih hl.2 hl'.2 hb, ?_, ?_⟩, by simp⟩
-    · rcases c.eq_zero_or_φ_eq_of_iterate_f_eq_some (h0 u hl.1) (hE v hl'.1) ha with rfl | hp
-      · simp_all
-      · exact hf u hl.1 v hl'.1 a hp ha
-    · rwa [hεl, hφ u hl.1]
-    · rwa [hεl, hφ v hl'.1]
+    Option.iterate (d.list.f i) (n * m) (l.map ψ) = some (l'.map ψ) := by
+  refine iterate_list_f_mul_map hwt hε (fun u hu v hv p h => ?_) hl hl' h
+  rcases c.eq_zero_or_φ_eq_of_iterate_f_eq_some (h0 u hu) (hE v hv) h with rfl | hp
+  · obtain rfl : u = v := by simpa using h
+    simp
+  · exact hf u hu v hv p hp h
 
-/-- **Maps of lists, raising operators.** Let `E` be a set of elements with
-`0 ≤ εᵢ`, and `εᵢ = 0` or `φᵢ = 0`. Let `ψ` preserve weights and `εᵢ` on `E`, and let
-`fᵢᵖ (ψ u) = ψ v` whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`. If `eᵢⁿ l = l'` for
-lists `l` and `l'` with entries in `E`, then `eᵢⁿ` carries `ψ l` to `ψ l'`, where `ψ` is applied to
-every entry. -/
-theorem iterate_list_e_map {n : ℕ} {l l' : List B} (hl : ∀ u ∈ l, u ∈ E) (hl' : ∀ u ∈ l', u ∈ E)
+/-- **Maps of lists, raising operators.** Let `E` be a set of elements with `0 ≤ φᵢ`, and `εᵢ = 0`
+or `φᵢ = 0`. Let `ψ` multiply weights and `εᵢ` by `m` on `E`, and let `eᵢᵖᵐ (ψ u) = ψ v` whenever
+`u` and `v` are in `E`, `εᵢ u = p` and `eᵢᵖ u = v`. If `eᵢⁿ l = l'` for lists `l` and `l'` with
+entries in `E`, then `eᵢⁿᵐ` carries `ψ l` to `ψ l'`, where `ψ` is applied to every entry. -/
+theorem iterate_list_e_mul_map_of_eq_zero_or_eq_zero (h0 : ∀ u ∈ E, 0 ≤ c.φ i u)
+    (he : ∀ u ∈ E, ∀ v ∈ E, ∀ p : ℕ, c.ε i u = p → Option.iterate (c.e i) p u = some v →
+      Option.iterate (d.e i) (p * m) (ψ u) = some (ψ v))
+    (hl : ∀ u ∈ l, u ∈ E) (hl' : ∀ u ∈ l', u ∈ E)
     (h : Option.iterate (c.list.e i) n l = some l') :
-    Option.iterate (d.list.e i) n (l.map ψ) = some (l'.map ψ) :=
-  d.list.iterate_e_eq_some_iff.2
-    (iterate_list_f_map h0 hE hwt hε hf hl' hl (c.list.iterate_e_eq_some_iff.1 h))
+    Option.iterate (d.list.e i) (n * m) (l.map ψ) = some (l'.map ψ) := by
+  refine iterate_list_e_mul_map hwt hε (fun u hu v hv p h => ?_) hl hl' h
+  rcases c.eq_zero_or_ε_eq_of_iterate_e_eq_some (h0 u hu) (hE v hv) h with rfl | hp
+  · obtain rfl : u = v := by simpa using h
+    simp
+  · exact he u hu v hv p hp h
 
 end Map
 
