@@ -28,8 +28,6 @@ trivial, the homomorphism factors through the projection to the other factor.
 * `TauCeti.AffineGroup.Product.includeRight_comp_projectRight_comp_eq` and
   `TauCeti.AffineGroup.Product.includeLeft_comp_projectLeft_comp_eq`: a homomorphism that is
   trivial on one factor factors through the projection to the other.
-* `TauCeti.AffineGroup.Product.bialgHom_ext`: a homomorphism out of a product is determined by its
-  restrictions to the factors.
 * `TauCeti.AffineGroup.Product.commute_mapDomain_of_commute`: two homomorphisms commute over every
   algebra if they commute at the universal point of the product.
 * `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`:
@@ -93,33 +91,29 @@ variable {R H₁ H₂ Q : Type*} [CommSemiring R]
 variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
 variable [Semiring Q] [_root_.Bialgebra R Q]
 
-/-- A homomorphism out of a product is determined by its restrictions to the two factors. -/
-theorem bialgHom_ext {φ ψ : Q →ₐc[R] H₁ ⊗[R] H₂} (hl : projectLeft.comp φ = projectLeft.comp ψ)
-    (hr : projectRight.comp φ = projectRight.comp ψ) : φ = ψ := by
-  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  rw [hl, hr, mapDomain_projectLeft_mul_projectRight] at h
-  ext x
-  simpa [BialgHom.mapDomain_apply] using congr(($h).ofConv x).symm
-
 /-- A homomorphism out of a product that is trivial on the left factor factors through the
 projection to the right factor. -/
 theorem includeRight_comp_projectRight_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
     (hφ : projectLeft.comp φ = (_root_.Bialgebra.unitBialgHom R H₁).comp
       (_root_.Bialgebra.counitBialgHom R Q)) :
-    includeRight.comp (projectRight.comp φ) = φ :=
-  bialgHom_ext (by rw [← BialgHom.comp_assoc, projectLeft_comp_includeRight, hφ,
-    BialgHom.unitBialgHom_comp_counitBialgHom_comp])
-    (by rw [← BialgHom.comp_assoc, projectRight_comp_includeRight, BialgHom.id_comp])
+    includeRight.comp (projectRight.comp φ) = φ := by
+  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
+  rw [hφ, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp] at h
+  ext x
+  simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
 
 /-- A homomorphism out of a product that is trivial on the right factor factors through the
 projection to the left factor. -/
 theorem includeLeft_comp_projectLeft_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
     (hφ : projectRight.comp φ = (_root_.Bialgebra.unitBialgHom R H₂).comp
       (_root_.Bialgebra.counitBialgHom R Q)) :
-    includeLeft.comp (projectLeft.comp φ) = φ :=
-  bialgHom_ext (by rw [← BialgHom.comp_assoc, projectLeft_comp_includeLeft, BialgHom.id_comp])
-    (by rw [← BialgHom.comp_assoc, projectRight_comp_includeLeft, hφ,
-      BialgHom.unitBialgHom_comp_counitBialgHom_comp])
+    includeLeft.comp (projectLeft.comp φ) = φ := by
+  have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
+  rw [hφ, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, mul_one, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp] at h
+  ext x
+  simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
 
 end Factorization
 
@@ -188,9 +182,12 @@ theorem existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq {f : Q →ₐc
     projectLeft_comp_includeLeft, BialgHom.id_comp] at hl
   rw [toConv_projectRight_comp_includeLeft_comp, one_mul, ← BialgHom.comp_assoc,
     projectRight_comp_includeRight, BialgHom.id_comp] at hr
-  have hf := BialgHom.coe_toAlgHom_injective (toConv_injective hl)
-  have hg := BialgHom.coe_toAlgHom_injective (toConv_injective hr)
-  exact ⟨φ, ⟨hf, hg⟩, fun φ' hφ' ↦ bialgHom_ext (hφ'.1.trans hf.symm) (hφ'.2.trans hg.symm)⟩
+  refine ⟨φ, ⟨BialgHom.coe_toAlgHom_injective (toConv_injective hl),
+    BialgHom.coe_toAlgHom_injective (toConv_injective hr)⟩, fun φ' hφ' ↦ ?_⟩
+  have h' := mapDomain_projectLeft_mul_projectRight φ' (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
+  rw [hφ'.1, hφ'.2] at h'
+  refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
+  simpa [BialgHom.mapDomain_apply, hφ] using h'.symm
 
 end OfCommute
 

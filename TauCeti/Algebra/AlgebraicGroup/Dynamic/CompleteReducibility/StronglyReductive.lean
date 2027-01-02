@@ -46,7 +46,7 @@ Since `k` is separably closed, `S` is split. By
 `Z_G(S)`. So if `Γ` lies in `P(λ)` for a cocharacter `λ` of `Z_G(S)`, then it centralizes a
 conjugate `λ'` of `λ` by a point of `P(λ)`. The images of `S` and `λ'` generate a torus that `Γ`
 centralizes, and by maximality of `S` this torus is `S`. Hence `λ'` takes values in `S`, which is
-central in `Z_G(S)` (`TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.isCentralPoint`), and
+central in `Z_G(S)` (`TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.isCentralPoint_of_le_levi`), and
 `P(λ) = P(λ') = Z_G(S)`.
 
 ## Main definitions
@@ -178,7 +178,7 @@ private theorem parabolicDefiningHopfIdeal_eq_bot_of_le_levi {Γ : Subgroup (Wit
     parabolicDefiningHopfIdeal l = ⊥ :=
   have : Coalgebra.IsCocomm k (H ⧸ I.toIdeal) := hI.torus.isCocomm k _
   parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint <|
-    hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
+    hI.isCentralPoint_of_le_levi (Bialgebra.Quotient.mkBialgHom_surjective _)
       (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) hΓ
 
 /-- Each subgroup that consists of central points of `G` is strongly reductive. Here a rational

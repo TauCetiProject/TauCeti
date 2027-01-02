@@ -22,10 +22,10 @@ homomorphism maps `G₂` into the center.
   when both components are.
 * `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the restriction
   to the left factor is schematically dominant, the right factor maps into the center.
-* `TauCeti.AffineGroup.Product.commute_includeLeft_includeRight_of_isCentralPoint_left` and
-  `TauCeti.AffineGroup.Product.commute_includeLeft_includeRight_of_isCentralPoint_right`: a
-  homomorphism with central image commutes with every other homomorphism, so the two give a
-  homomorphism out of the product by
+* `commute_mapDomain_includeLeft_includeRight_of_isCentralPoint_left` and
+  `commute_mapDomain_includeLeft_includeRight_of_isCentralPoint_right`, both in the namespace
+  `TauCeti.AffineGroup.Product`: a homomorphism with central image commutes with every
+  other homomorphism, so the two give a homomorphism out of the product by
   `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`.
 
 ## References
@@ -96,7 +96,7 @@ variable [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂] [_root_.Bialgebra R
 
 /-- A homomorphism `G₁ → G` with central image commutes with each homomorphism `G₂ → G`, in the form
 required by `existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`. -/
-theorem commute_includeLeft_includeRight_of_isCentralPoint_left {f₁ : Q →ₐc[R] H₁}
+theorem commute_mapDomain_includeLeft_includeRight_of_isCentralPoint_left {f₁ : Q →ₐc[R] H₁}
     (h : HopfAlgebra.IsCentralPoint (toConv f₁.toAlgHom)) (f₂ : Q →ₐc[R] H₂) :
     Commute
       (BialgHom.mapDomain f₁ (toConv (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))
@@ -106,7 +106,7 @@ theorem commute_includeLeft_includeRight_of_isCentralPoint_left {f₁ : Q →ₐ
 
 /-- A homomorphism `G₂ → G` with central image commutes with each homomorphism `G₁ → G`, in the form
 required by `existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`. -/
-theorem commute_includeLeft_includeRight_of_isCentralPoint_right (f₁ : Q →ₐc[R] H₁)
+theorem commute_mapDomain_includeLeft_includeRight_of_isCentralPoint_right (f₁ : Q →ₐc[R] H₁)
     {f₂ : Q →ₐc[R] H₂} (h : HopfAlgebra.IsCentralPoint (toConv f₂.toAlgHom)) :
     Commute
       (BialgHom.mapDomain f₁ (toConv (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))

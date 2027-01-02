@@ -41,9 +41,9 @@ tested by `TauCeti.HopfIdeal.IsMaximalTorusIn` for the centralizer of `Γ` in `G
 * `TauCeti.HopfIdeal.exists_isMaximalTorusCentralizedBy_le` and
   `TauCeti.HopfIdeal.exists_isMaximalTorusCentralizedBy`: each torus centralized by `Γ` lies in a
   maximal one, and maximal ones exist.
-* `TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.isCentralPoint`: let `S` be such a torus and `L` a
-  closed subgroup of `G` in which `S` is central. Then each cocharacter of `L` that `Γ` centralizes
-  is central in `L`.
+* `TauCeti.HopfIdeal.IsMaximalTorusCentralizedBy.isCentralPoint_of_le_levi`: let `S` be such a torus
+  and `L` a closed subgroup of `G` in which `S` is central. Then each cocharacter of
+  `L` that `Γ` centralizes is central in `L`.
 
 ## References
 
@@ -167,7 +167,7 @@ private theorem exists_torus_of_isCentralPoint
       D ≤ I ∧ D ≤ HopfIdeal.ker (l.comp q) ∧
       I.centralizerPoints ⊓ levi k (l.comp q) ≤ D.centralizerPoints := by
   obtain ⟨φ, ⟨hφf, hφl⟩, -⟩ := existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq
-    (commute_includeLeft_includeRight_of_isCentralPoint_left hf l)
+    (commute_mapDomain_includeLeft_includeRight_of_isCentralPoint_left hf l)
   let F := φ.comp q
   have hF₁ : projectLeft.comp F = Bialgebra.Quotient.mkBialgHom I.toIdeal := by
     rw [← BialgHom.comp_assoc, hφf, hfq]
@@ -205,7 +205,7 @@ private theorem exists_torus_of_isCentralPoint
 /-- Let `L` be a closed subgroup of `G` in which the torus `S` is central, and let `l` be a
 cocharacter of `L`. Suppose that `S` is maximal among the tori centralized by `Γ`, and that `Γ`
 centralizes `l`. Then `l` is central in `L`, because it takes values in `S`. -/
-theorem IsMaximalTorusCentralizedBy.isCentralPoint (hI : IsMaximalTorusCentralizedBy Γ I)
+theorem IsMaximalTorusCentralizedBy.isCentralPoint_of_le_levi (hI : IsMaximalTorusCentralizedBy Γ I)
     (hq : Function.Surjective q)
     (hf : HopfAlgebra.IsCentralPoint (toConv f.toAlgHom))
     (hfq : f.comp q = Bialgebra.Quotient.mkBialgHom I.toIdeal) {l : L →ₐc[k] LaurentPolynomial k}

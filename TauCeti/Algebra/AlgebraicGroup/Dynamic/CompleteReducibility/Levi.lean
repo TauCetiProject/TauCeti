@@ -78,7 +78,7 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type*} [CommRing L]
   rw [isGCompletelyReducible_iff_exists_limit_eq_conj] at h ⊢
   intro l hl
   obtain ⟨X, _, π, ψ, ψ', rfl, rfl⟩ := exists_cocharacter_eq_of_commute l m
-    (commute_includeLeft_includeRight_of_isCentralPoint_right l hm)
+    (commute_mapDomain_includeLeft_includeRight_of_isCentralPoint_right l hm)
   obtain ⟨n, hn⟩ := (π.comp q).exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow
     (H := H) ψ ψ'
   replace hn := hn n le_rfl
