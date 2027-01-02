@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
-import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.LittleWedderburn
 import TauCeti.Combinatorics.Words.Lyndon.Count
 import TauCeti.FieldTheory.Finite.Irreducible.Count
 import TauCeti.Logic.Equiv.Basic
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # Monic irreducible polynomials and Lyndon words
@@ -21,7 +21,9 @@ polynomials of degree `d` over `F` is the number of Lyndon words of length `d` o
 
 For `n ≥ 1` both numbers `N(n)` satisfy `∑_{d ∣ n} d N(d) = q ^ n`
 (`Polynomial.sum_divisors_mul_ncard_monicIrreduciblesOfDegree` and
-`List.sum_divisors_mul_card_isLyndon`), so Möbius inversion makes them equal.
+`List.sum_divisors_mul_card_isLyndon`), so Möbius inversion gives the same formula for `n N(n)`
+(`Polynomial.natCast_mul_ncard_monicIrreduciblesOfDegree` and
+`List.natCast_mul_card_isLyndon_eq_sum_moebius`), and they are equal.
 For `d = 0` both numbers are `0`. The statement is for a domain `F`: a finite domain is a field.
 Over an infinite domain the statement is only an equality of `Set.ncard` and `Nat.card`, which
 are `0` on an infinite set by convention: both values are `0`
@@ -56,27 +58,13 @@ theorem ncard_monicIrreduciblesOfDegree_eq_card_isLyndon (F : Type*) [CommRing F
       Nat.card {w : Fin d → Fin (Nat.card F) // (List.ofFn w).IsLyndon} := by
   rcases eq_or_ne d 0 with rfl | hd
   · simp
-  rcases finite_or_infinite F with hF | hF
-  swap
-  · -- Both sides are `0`: there are no words of length `d ≠ 0` on the empty alphabet `Fin 0`.
-    rw [ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite,
-      Nat.card_eq_zero_of_infinite (α := F)]
-    have : IsEmpty (Fin d → Fin 0) :=
-      isEmpty_fun.mpr ⟨⟨⟨0, Nat.pos_of_ne_zero hd⟩⟩, inferInstance⟩
-    exact Nat.card_of_isEmpty.symm
-  -- A finite domain is a field.
-  classical
-  let := Fintype.ofFinite F
-  let := Fintype.fieldOfDomain F
-  -- For each count `N` with divisor sums `q ^ n`, Möbius inversion gives the same `d N(d)`.
-  have inv (N : ℕ → ℕ) (hN : ∀ n > 0, ∑ i ∈ n.divisors, i * N i = Nat.card F ^ n) :=
-    ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℤ) (f := fun n ↦ (n : ℤ) * N n)
-      (g := fun n ↦ (Nat.card F : ℤ) ^ n) |>.mp (fun n hn ↦ by exact_mod_cast hN n hn) d
-      (Nat.pos_of_ne_zero hd)
-  have hP := inv _ fun n hn ↦ sum_divisors_mul_ncard_monicIrreduciblesOfDegree (K := F) hn.ne'
-  have hL := inv _ fun n hn ↦ by
-    simpa only [Nat.card_fin] using List.sum_divisors_mul_card_isLyndon (α := Fin (Nat.card F)) hn
-  exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.mpr hd) (hP.symm.trans hL)
+  -- Both numbers `N` satisfy the same Möbius formula for `d N(d)`.
+  have hP := natCast_mul_ncard_monicIrreduciblesOfDegree (K := F) d
+  have hL := List.natCast_mul_card_isLyndon_eq_sum_moebius (α := Fin (Nat.card F)) d
+  rw [Nat.sum_divisors_apply_div_left _
+    fun a b ↦ ArithmeticFunction.moebius a * (Nat.card F : ℤ) ^ b] at hP
+  rw [Nat.card_fin] at hL
+  exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.mpr hd) (hP.trans hL.symm)
 
 end Polynomial
 
