@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Dagger.SupSeminorm
 
 import TauCeti.RingTheory.Affinoid.Integral.Equation
-import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Dagger.AnalyticSubst
 import TauCeti.RingTheory.Dagger.FaithfullyFlat
 import TauCeti.RingTheory.Dagger.NoetherNormalization
@@ -97,16 +96,7 @@ theorem supSeminorm_apply_X_le_one [IsDaggerAlgebra K C] {σ : Type*} [Finite σ
     (φ : W σ →ₐ[K] C) (i : σ) : supSeminorm K (φ (X σ K i)) ≤ 1 := by
   refine supSeminorm_le zero_le_one fun y ↦ ?_
   -- The pullback of a classical point of `C` is a classical point of `W`, with the same values.
-  let := Ideal.Quotient.field y.asIdeal
-  have := IsDaggerAlgebra.finite_quotient_of_isMaximal K y.asIdeal
-  have hy : (y.asIdeal.comap (φ : W σ →+* C)).IsMaximal := by
-    have h := ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ).ker_isMaximal_of_isAlgebraic
-    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ : W σ →+* C ⧸ y.asIdeal) =
-        y.asIdeal.comap (φ : W σ →+* C) := by
-      ext
-      simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
-    rwa [hker] at h
-  rw [← pointNorm_comap φ y hy]
+  rw [← pointNorm_maximalSpectrumComap φ y]
   exact (pointNorm_le_norm _ _).trans (norm_X i).le
 
 /-- The image of an element of supremum seminorm at most `1` in the completion `T_n ⧸ I T_n` of a

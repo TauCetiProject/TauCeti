@@ -35,6 +35,10 @@ of `ℳ²(E)`, for instance the continuity of paths.
   subsequence whose paths converge almost surely uniformly in time.
 * `HasSum.exists_finset_ae_tendstoUniformly`: the partial sums of a series in `ℳ²(E)`, along a
   suitable sequence of finite sets of indices, converge almost surely uniformly in time.
+* `HasSum.ae_apply_eq_of_hasSum`: almost surely, the value of the sum of a series in `ℳ²(E)` at a
+  time `t` is the sum of the values at `t`, for every `t` at which the series of values has a sum.
+* `HasSum.ae_apply_eq_of_forall_eq`: almost surely, the sums of two series in `ℳ²(E)` coincide at
+  the times at which all their terms coincide.
 * `TauCeti.SquareIntegrable.isClosed_setOf_ae`: a property of paths which passes to uniform limits
   defines a closed subset of `ℳ²(E)`.
 * `TauCeti.SquareIntegrable.instCompleteSpace`: `ℳ²(E)` is complete.
@@ -44,6 +48,15 @@ of `ℳ²(E)`, for instance the continuity of paths.
 * M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §17.
 * S.-W. He, J.-G. Wang, J.-A. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press
   and CRC Press, 1992, Chapter VI.
+
+## Provenance
+
+The comparison of two series, `HasSum.ae_apply_eq_of_forall_eq`, is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: lemma
+`ae_coe_tsum_toSquareIntegrable_eq_of_lt` of file
+`BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne. There two series of
+single jumps are compared strictly before a random time.
 -/
 
 public section
@@ -107,6 +120,29 @@ theorem _root_.HasSum.exists_finset_ae_tendstoUniformly {κ : Type*} [Countable 
   filter_upwards [hunif, ae_all_iff.2 fun n ↦ coeFn_finsetSum (u (φ n)) Z] with ω hω hsum
   refine (tendstoUniformly_congr (.of_forall fun n ↦ funext fun t ↦ ?_)).1 hω
   simpa using hsum n t
+
+/-- **The values of a series of square-integrable martingales.** Let `w` be the sum of the series of
+the `Z k` in `ℳ²(E)`. Almost surely, at every time `t` at which the values of the `Z k` have sum
+`D`, the value of `w` is `D`. -/
+theorem _root_.HasSum.ae_apply_eq_of_hasSum {κ : Type*} [Countable κ]
+    {Z : κ → SquareIntegrable E P 𝓕} {w : SquareIntegrable E P 𝓕} (hw : HasSum Z w) :
+    ∀ᵐ ω ∂P, ∀ (t : ι) (D : E), HasSum (Z · t ω) D → w t ω = D := by
+  obtain ⟨s, -, hs, hunif⟩ := hw.exists_finset_ae_tendstoUniformly
+  filter_upwards [hunif] with ω hω t D hD
+  have hD' : Tendsto (fun s ↦ ∑ k ∈ s, Z k t ω) atTop (𝓝 D) := hD
+  exact tendsto_nhds_unique (hω.tendsto_at t) (hD'.comp hs)
+
+/-- **Two series of square-integrable martingales coincide where their terms do.** Let `w` and `w'`
+be the sums in `ℳ²(E)` of the series of the `Z k` and of the `Z' k`. Almost surely, `w` and `w'`
+have the same value at every time at which `Z k` and `Z' k` have the same value for every `k`. -/
+theorem _root_.HasSum.ae_apply_eq_of_forall_eq {κ : Type*} [Countable κ]
+    {Z Z' : κ → SquareIntegrable E P 𝓕} {w w' : SquareIntegrable E P 𝓕} (hw : HasSum Z w)
+    (hw' : HasSum Z' w') :
+    ∀ᵐ ω ∂P, ∀ t, (∀ k, Z k t ω = Z' k t ω) → w t ω = w' t ω := by
+  filter_upwards [(hw.sub hw').ae_apply_eq_of_hasSum, coeFn_sub w w',
+    ae_all_iff.2 fun k ↦ coeFn_sub (Z k) (Z' k)] with ω hω hsub hsubZ t ht
+  have h := hω t 0 (by simp [hsubZ _ t, ht])
+  rwa [hsub t, Pi.sub_apply, Pi.sub_apply, sub_eq_zero] at h
 
 /-- If a property `p` of paths passes to uniform limits of sequences, then the square-integrable
 martingales whose paths almost surely satisfy `p` form a closed subset of `ℳ²(E)`. -/

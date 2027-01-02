@@ -43,7 +43,7 @@ noncomputable def completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     v.Completion ≃+* w.Completion :=
   (isUniformInducing_withValMap v w ι h
-    (exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).completionRingEquiv
+    (fun _ ↦ exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).completionRingEquiv
     (denseRange_withValMap_of_dense v w ι hd)
 
 variable {v w ι}
@@ -87,7 +87,7 @@ theorem IsEquiv.isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEqu
       (Valued.v : Valuation v.Completion Γ₀) := by
   have hι : Continuous (WithVal.map v w ι) :=
     (isUniformInducing_withValMap v w ι h
-      (exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).uniformContinuous.continuous
+      (fun _ ↦ exists_ne_zero_le_of_dense w ι fun r ↦ hd r r)).uniformContinuous.continuous
   have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
       Completion.mapRingHom (WithVal.map v w ι) hι := by
     apply DFunLike.ext'

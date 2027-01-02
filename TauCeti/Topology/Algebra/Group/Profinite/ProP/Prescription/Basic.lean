@@ -141,24 +141,9 @@ theorem exists_forall_reduce_eq {j n : ℕ} (h : j ≤ n)
     ∃ f' : Z1 G (ZModTwist χ n),
       ∀ x, ZModTwist.reduce χ h ((f' : G → ZModTwist χ n) x) = (f : G → ZModTwist χ j) x := by
   obtain ⟨y, hy⟩ := hχ.surjective_explicitCoeff1_reduce h (f : H1 G (ZModTwist χ j))
-  induction y using QuotientAddGroup.induction_on with
-  | _ f₁ =>
-  rw [explicitCoeff1_mk, H1pi_eq_iff, mem_B1_iff] at hy
-  obtain ⟨m, hm⟩ := hy
-  obtain ⟨m', rfl⟩ := ZModTwist.reduce_surjective χ h m
-  refine ⟨f₁ - ⟨d0 G (ZModTwist χ n) m', B1_le_Z1 G _ (d0_mem_B1 m')⟩, fun x ↦ ?_⟩
-  -- `cocyclesMap1_apply` is used as a term: its continuity argument is stated for the coerced
-  -- additive homomorphism, which `rw` cannot match against the bundled equivariant one.
-  have hx : x • ZModTwist.reduce χ h m' - ZModTwist.reduce χ h m' =
-      ZModTwist.reduce χ h ((f₁ : G → ZModTwist χ n) x) - (f : G → ZModTwist χ j) x :=
-    (hm x).trans (congrArg (· - (f : G → ZModTwist χ j) x)
-      (cocyclesMap1_apply G _ G _ (ContinuousMonoidHom.id G) _ continuous_of_discreteTopology
-        (fun g m ↦ (ZModTwist.reduce χ h).map_smul g m) f₁ x))
-  have hd : ((⟨d0 G (ZModTwist χ n) m', B1_le_Z1 G _ (d0_mem_B1 m')⟩ :
-      Z1 G (ZModTwist χ n)) : G → ZModTwist χ n) = d0 G (ZModTwist χ n) m' :=
-    rfl
-  rw [AddSubgroup.coe_sub, Pi.sub_apply, hd, d0_apply, map_sub, map_sub, map_smul, hx,
-    sub_sub_cancel]
+  obtain ⟨f', -, hf'⟩ :=
+    exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq (ZModTwist.reduce_surjective χ h) hy
+  exact ⟨f', hf'⟩
 
 /-- Under the prescription property every connecting map
 `δ¹ : H¹(G, I(χ)/pʲ) → H²(G, I(χ)/pⁱ)` of a sequence `0 → I(χ)/pⁱ → I(χ)/pⁱ⁺ʲ → I(χ)/pʲ → 0`

@@ -67,7 +67,8 @@ identically distributed real random variables converge in distribution to a stab
   of `n ^ β / a n` over `1 ≤ n ≤ N` is at most of order `N ^ (β + 1) / a N`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
   `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
-  converges when `ρ > 1`.
+  converges when `ρ > 1`. `TauCeti.IsRegularlyVarying.summable_of_natCeil`: `∑ a n` converges when
+  `ρ < -1`.
 * `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
   `TauCeti.IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div`: for an asymptotic inverse
   `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with powers of
@@ -189,6 +190,11 @@ theorem IsRegularlyVarying.summable_inv_of_natCeil (h : IsRegularlyVarying ρ fu
   have hpow : 0 < (n : ℝ) ^ (ρ - (ρ - 1) / 2) := by positivity
   rw [norm_inv, norm_inv, Real.norm_of_nonneg hpow.le, Real.norm_of_nonneg (hpow.le.trans hn.1)]
   exact inv_anti₀ hpow hn.1
+
+/-- A regularly varying sequence with index `ρ < -1` is summable. -/
+theorem IsRegularlyVarying.summable_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    (hρ : ρ < -1) : Summable a := by
+  simpa using h.inv.summable_inv_of_natCeil (a := fun n ↦ (a n)⁻¹) (by linarith)
 
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero
@@ -537,5 +543,47 @@ theorem IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div
         gcongr
     _ ≤ 2 * (2 * (2 * r i)) := by gcongr
     _ = 8 * r i := by ring
+
+/-- Recover a bound at scale `U n / n` from a bound on the shifted sequence weighted by
+the falling factorial `(n + m)! / n!`. The scale must be eventually positive and bounded
+above by `D * U x` on `[x / 2, x]` for large `x`. -/
+theorem eventually_norm_le_of_descFactorial {E : Type*} [SeminormedAddGroup E] {a : ℕ → E}
+    {C D : ℝ} {U : ℝ → ℝ} {m : ℕ} (hU : ∀ᶠ x in atTop, 0 < U x)
+    (hUD : ∀ᶠ x in atTop, ∀ y ∈ Set.Icc (1 / 2 : ℝ) 1, U (x * y) ≤ D * U x)
+    (h : ∀ᶠ n : ℕ in atTop,
+      ((n + m).descFactorial m : ℝ) * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n)) :
+    ∀ᶠ n : ℕ in atTop, ‖a n‖ ≤ C * D * 2 * (U n / n) := by
+  rw [← map_add_atTop_eq_nat m, eventually_map]
+  have hlim := tendsto_natCast_atTop_atTop (R := ℝ).comp (tendsto_add_atTop_nat m)
+  filter_upwards [h, hlim.eventually hUD, hlim.eventually hU,
+    tendsto_natCast_atTop_atTop.eventually hU, eventually_ge_atTop (m + 1)]
+    with n hn hnD hU1 hU0 hnm
+  simp only [Function.comp_apply] at hnD hU1
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hnm' : (m : ℝ) ≤ n := by exact_mod_cast (by omega : m ≤ n)
+  have hN : ((n + m : ℕ) : ℝ) = n + m := Nat.cast_add n m
+  have hUn : U n ≤ D * U (n + m : ℕ) := by
+    have h := hnD (n / (n + m)) ⟨(div_le_div_iff₀ two_pos (by positivity)).2 (by linarith),
+      (div_le_one (by positivity)).2 (by linarith [Nat.cast_nonneg (α := ℝ) m])⟩
+    rwa [hN, mul_div_cancel₀ _ (by positivity : (n : ℝ) + m ≠ 0), ← hN] at h
+  have hD : 0 ≤ D := nonneg_of_mul_nonneg_left (hU0.le.trans hUn) hU1
+  have hC : 0 ≤ C :=
+    nonneg_of_mul_nonneg_left ((mul_nonneg (Nat.cast_nonneg _) (norm_nonneg _)).trans hn)
+      (by positivity)
+  have hfac : (n : ℝ) ^ m ≤ ((n + m).descFactorial m : ℝ) := by
+    have h := Nat.pow_sub_le_descFactorial (n + m) m
+    exact_mod_cast (Nat.pow_le_pow_left (by omega) m).trans h
+  have hp : (0 : ℝ) < (n : ℝ) ^ m := by positivity
+  refine le_of_mul_le_mul_left ?_ hp
+  calc (n : ℝ) ^ m * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n) := by
+        refine le_trans ?_ hn
+        gcongr
+    _ = (n : ℝ) ^ m * (C * (U n * (1 / n))) := by ring
+    _ ≤ (n : ℝ) ^ m * (C * (D * U (n + m : ℕ) * (2 / (n + m : ℕ)))) := by
+        have h2 : 1 / (n : ℝ) ≤ 2 / (n + m : ℕ) := by
+          rw [hN, div_le_div_iff₀ hn0 (by positivity)]
+          linarith
+        gcongr
+    _ = (n : ℝ) ^ m * (C * D * 2 * (U (n + m : ℕ) / (n + m : ℕ))) := by ring
 
 end TauCeti

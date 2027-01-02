@@ -449,16 +449,16 @@ theorem linearIndependent_single_tmul {ι : Type*} (b : Module.Basis ι R L) :
 
 variable {R L} in
 /-- The polynomial currents of order below `N` are spanned by the monomial currents `tᵐ ⊗ bᵢ` with
-`m < N`, for a basis `b` of the coefficient module. -/
-theorem truncSubmodule_eq_span_basis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
+`m < N`, for a family `b` which spans the coefficient module. -/
+theorem truncSubmodule_eq_span {ι : Type*} {b : ι → L} (hb : ⊤ ≤ Submodule.span R (Set.range b))
+    (N : ℤ) :
     truncSubmodule R L N = Submodule.span R (Set.range fun x : {x : ℤ × ι // x.1 < N} ↦
       HahnSeries.single x.val.1 (1 : R) ⊗ₜ[R] b x.val.2) := by
   rw [truncSubmodule_def]
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
   · rintro _ ⟨m, hm, x, rfl⟩
-    have hx : x ∈ Submodule.span R (Set.range b) := b.span_eq ▸ Submodule.mem_top
     refine (Submodule.map_span_le (TensorProduct.mk R R⸨X⸩ L (HahnSeries.single m 1)) _ _).2 ?_
-      (Submodule.mem_map_of_mem hx)
+      (Submodule.mem_map_of_mem (hb Submodule.mem_top))
     rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span ⟨⟨(m, i), hm⟩, rfl⟩
   · rintro _ ⟨x, rfl⟩
@@ -470,7 +470,7 @@ with `m < N`, for a basis `b` of the coefficient module. -/
 def truncBasis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
     Module.Basis {x : ℤ × ι // x.1 < N} R (truncSubmodule R L N) :=
   (Module.Basis.span ((linearIndependent_single_tmul b).comp _ Subtype.val_injective)).map
-    (LinearEquiv.ofEq _ _ (truncSubmodule_eq_span_basis b N).symm)
+    (LinearEquiv.ofEq _ _ (truncSubmodule_eq_span b.span_eq.ge N).symm)
 
 variable {R L} in
 /-- The member of index `(m, i)` of the monomial basis is `tᵐ ⊗ bᵢ`. -/

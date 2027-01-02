@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 
 /-!
 # Polynomial presentation of quadratic algebras
@@ -15,7 +16,8 @@ public import TauCeti.Algebra.QuadraticAlgebra.Basic
 `TauCeti.QuadraticAlgebra.equivAdjoinRoot` identifies the two-coordinate model of a quadratic
 algebra with the quotient by its monic quadratic relation, using the two universal properties.
 It transports the standard quadratic basis to `adjoinRootBasis` and `adjoinRootPowerBasis`.
-The discriminant of the transported basis is given by `discr_adjoinRootBasis`.
+The discriminant of the transported basis is given by `discr_adjoinRootBasis`, and it is the square
+of the class of the derivative of the relation (`adjoinRoot_mk_derivative_sq`).
 -/
 
 public section
@@ -36,6 +38,14 @@ theorem adjoinRoot_root_mul_root (d b : R) :
   simp only [eval₂_add, eval₂_mul, eval₂_pow, eval₂_X, eval₂_C] at h
   simp only [Algebra.smul_def, AdjoinRoot.algebraMap_eq, map_neg, mul_one]
   linear_combination h
+
+/-- The class of the derivative of `X² + bX + d` squares to the discriminant `b² - 4d`. -/
+theorem adjoinRoot_mk_derivative_sq (d b : R) :
+    AdjoinRoot.mk (X ^ 2 + C b * X + C d) (derivative (X ^ 2 + C b * X + C d)) ^ 2 =
+      algebraMap R (AdjoinRoot (X ^ 2 + C b * X + C d)) (b ^ 2 - 4 * d) := by
+  have h := congrArg (AdjoinRoot.mk (X ^ 2 + C b * X + C d))
+    (sq_derivative_quadratic_sub_mul_eq_C_discrim 1 b d)
+  simpa [discrim, -derivative_add] using h
 
 /-- The quadratic algebra with relation `ω² + bω + d = 0` is the quotient by that relation. -/
 noncomputable def equivAdjoinRoot (d b : R) :

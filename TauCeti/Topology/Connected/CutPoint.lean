@@ -32,6 +32,9 @@ the closure of the other.
 * `Set.Separates.exists_separates_isPreconnected_compl_singleton`: in a preconnected space, a
   preconnected set that separates two points, and whose complement is contained in a compact set,
   separates two non-cut points.
+* `IsPreconnected.separates_of_forall_isPreconnected_compl_singleton`: in a preconnected space, let
+  the complement of a preconnected set be contained in a compact set and not be preconnected. If it
+  contains no non-cut points other than `p` and `q`, then the set separates `p` from `q`.
 * `IsPreconnected.eq_univ_of_forall_isPreconnected_compl_singleton`: in a preconnected space, a
   preconnected set that contains all the non-cut points, and whose complement is contained in a
   compact set, is the whole space.
@@ -145,6 +148,18 @@ theorem _root_.Set.Separates.exists_separates_isPreconnected_compl_singleton [Pr
   obtain ⟨q', hq', hq''⟩ := hs.exists_mem_isPreconnected_compl_singleton
     (union_comm u v ▸ h.symm) hvu.symm huv.symm ⟨q, hq⟩ hK hvK
   exact ⟨p', q', separates_def.2 ⟨u, v, hp', hq', h, huv, hvu⟩, hp'', hq''⟩
+
+/-- In a preconnected space, let `s` be a preconnected set whose complement is not preconnected and
+is contained in a compact set. If `p` and `q` are the only points outside `s` that can be non-cut
+points, then `s` separates `p` from `q`. -/
+theorem _root_.IsPreconnected.separates_of_forall_isPreconnected_compl_singleton
+    [PreconnectedSpace X] (hs : IsPreconnected s) (hs' : ¬ IsPreconnected sᶜ)
+    (h : ∀ x ∉ s, IsPreconnected {x}ᶜ → x = p ∨ x = q) (hK : IsCompact K) (hsK : sᶜ ⊆ K) :
+    s.Separates p q := by
+  obtain ⟨_, _, h'⟩ := not_isPreconnected_compl_iff_exists_separates.1 hs'
+  obtain ⟨p', q', hpq, hp, hq⟩ := h'.exists_separates_isPreconnected_compl_singleton hs hK hsK
+  obtain rfl | rfl := h p' hpq.notMem_left hp <;> obtain rfl | rfl := h q' hpq.notMem_right hq
+  exacts [absurd rfl hpq.ne, hpq, hpq.symm, absurd rfl hpq.ne]
 
 /-- In a preconnected space, let `s` be a preconnected set whose complement is contained in a
 compact set, for instance any preconnected set if the space is compact. If `s` contains all the
