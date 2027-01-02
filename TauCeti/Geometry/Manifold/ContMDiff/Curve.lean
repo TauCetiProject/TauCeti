@@ -176,6 +176,10 @@ reparametrization of `γ₁` or of `γ₂` (`TauCeti.eqOn_curveConcatIcc_left`,
 def curveConcatIcc (γ₁ γ₂ : ℝ → X) : ℝ → X :=
   curveConcat (γ₁ ∘ Real.smoothTransition) (γ₂ ∘ Real.smoothTransition)
 
+theorem curveConcatIcc_def (γ₁ γ₂ : ℝ → X) : curveConcatIcc γ₁ γ₂ =
+    curveConcat (γ₁ ∘ Real.smoothTransition) (γ₂ ∘ Real.smoothTransition) :=
+  (rfl)
+
 /-- Up to time `1/2`, the concatenation runs through the reparametrized first curve. -/
 theorem curveConcatIcc_of_le (ht : t ≤ 2⁻¹) :
     curveConcatIcc γ₁ γ₂ t = γ₁ (Real.smoothTransition (3 * t)) :=

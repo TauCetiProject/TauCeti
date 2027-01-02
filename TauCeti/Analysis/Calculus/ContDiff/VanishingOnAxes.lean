@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.MeanValue.MixedDerivative
 
 /-!
 # Maps vanishing on the axes of a product
@@ -30,6 +32,15 @@ maps `φ : G → E` and `ψ : E → G` with `ψ 0 = 0` and `φ ∘ ψ = id` near
 hold automatically. A law that is analytic at `0` with values in a complete space is `C²` there
 (`AnalyticAt.contDiffAt`, and `ContDiffAt.restrict_scalars` for a complex law).
 
+For a family `f (z, s, t)` of functions of two real variables which is `C³` and vanishes for
+`t = 0` and for `s = 0`, the next term of the expansion is the mixed partial derivative
+`m z = ∂ₜ ∂ₛ f (z, 0, 0)`: near a base point,
+`‖f (z, s, t) - (s t) m z‖ ≤ C |s t| (|s| + |t|)` with `C` independent of `z`. The error is `|s t|`
+times a term of first order, not only of third order in `(s, t)`. The proof is the mean value
+inequality for a mixed second difference
+(`Convex.norm_sub_sub_sub_sub_smul_le_of_norm_hasDerivWithin_sub_le`), since `∂ₜ ∂ₛ f` is
+Lipschitz.
+
 A `C¹` map `g` which vanishes at the points `(p, 0)` of the first axis is, near `(p₀, 0)`, bounded
 by a multiple of `‖q‖` and approximated up to a small multiple of `‖q‖` by its derivative at
 `(p, 0)` in the direction `(0, q)`. The vanishing is needed only at the point `(p, 0)` below the
@@ -43,6 +54,8 @@ given point `(p, q)`.
   `m (0, q) = q` near `0` satisfies `‖m (p, q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`.
 * `ContDiffAt.exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm`: the same bound for the law
   `(p, q) ↦ φ (ψ p + ψ q)` in a chart.
+* `ContDiffAt.exists_norm_sub_smul_deriv_deriv_le`: the second-order expansion, with parameters, of
+  a `C³` function of two real variables which vanishes on both axes.
 * `ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero`: the first-order estimate for a `C¹` map
   vanishing on the first axis.
 
@@ -126,6 +139,88 @@ theorem ContDiffAt.exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm {G : Type*}
     ∃ C : ℝ, ∀ᶠ x : E × E in 𝓝 0, ‖φ (ψ x.1 + ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖ :=
   hm.exists_norm_sub_sub_le_mul_norm_mul_norm (hφψ.mono fun p hp ↦ by simp [hψ0, hp])
     (hφψ.mono fun q hq ↦ by simp [hψ0, hq])
+
+/-! ### The mixed partial derivative -/
+
+section Mixed
+
+variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+
+omit [NormedSpace ℝ Z] in
+/-- The distance in `Z × ℝ × ℝ` from `(z, 0, 0)` to a point `(z, a, b)` of the rectangle with
+opposite corners `(0, 0)` and `(s, t)` is at most `|s| + |t|`. -/
+private theorem norm_mk_sub_mk_zero_le (z : Z) {a b s t : ℝ} (ha : a ∈ uIcc 0 s)
+    (hb : b ∈ uIcc 0 t) : ‖(z, a, b) - (z, (0 : ℝ), (0 : ℝ))‖ ≤ |s| + |t| := by
+  have ha' := abs_sub_left_of_mem_uIcc ha
+  have hb' := abs_sub_left_of_mem_uIcc hb
+  rw [sub_zero, sub_zero] at ha' hb'
+  simp only [Prod.mk_sub_mk, sub_self, sub_zero, Prod.norm_mk, norm_zero, Real.norm_eq_abs]
+  exact max_le (by positivity) (max_le (le_add_of_le_of_nonneg ha' (abs_nonneg t))
+    (le_add_of_nonneg_of_le (abs_nonneg s) hb'))
+
+/-- **Second-order expansion of a function vanishing on both axes.** Let `f (z, s, t)` be `C³` at
+`(z₀, 0, 0)` and vanish near that point for `t = 0` and for `s = 0`. Then near `(z₀, 0, 0)` it is
+the product `s t` times its mixed partial derivative `∂ₜ ∂ₛ f (z, 0, 0)`, up to an error at most
+`C |s t| (|s| + |t|)`, with a constant `C` which does not depend on the parameter `z`. -/
+theorem ContDiffAt.exists_norm_sub_smul_deriv_deriv_le {f : Z × ℝ × ℝ → F} {z₀ : Z}
+    (hf : ContDiffAt ℝ 3 f (z₀, 0, 0))
+    (h₁ : ∀ᶠ x : Z × ℝ × ℝ in 𝓝 (z₀, 0, 0), f (x.1, x.2.1, 0) = 0)
+    (h₂ : ∀ᶠ x : Z × ℝ × ℝ in 𝓝 (z₀, 0, 0), f (x.1, 0, x.2.2) = 0) :
+    ∃ C : ℝ, ∀ᶠ x : Z × ℝ × ℝ in 𝓝 (z₀, 0, 0),
+      ‖f x - (x.2.1 * x.2.2) • deriv (fun t ↦ deriv (fun s ↦ f (x.1, s, t)) 0) 0‖ ≤
+        C * (|x.2.1 * x.2.2| * (|x.2.1| + |x.2.2|)) := by
+  -- The partial derivatives `D = ∂ₛ f` and `r = ∂ₜ ∂ₛ f`, the second of which is Lipschitz.
+  set D : Z × ℝ × ℝ → F := fun x ↦ fderiv ℝ f x (0, 1, 0)
+  set r : Z × ℝ × ℝ → F := fun x ↦ fderiv ℝ D x (0, 0, 1)
+  have hD : ContDiffAt ℝ 2 D (z₀, 0, 0) :=
+    (hf.fderiv_right (m := 2) (by norm_num)).clm_apply contDiffAt_const
+  have hr : ContDiffAt ℝ 1 r (z₀, 0, 0) :=
+    (hD.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const
+  obtain ⟨L, U, hU, hL⟩ := hr.exists_lipschitzOnWith
+  have hfd : ∀ᶠ x in 𝓝 (z₀, (0 : ℝ), (0 : ℝ)), DifferentiableAt ℝ f x :=
+    (hf.eventually (by simp)).mono fun x hx ↦ hx.differentiableAt (by norm_num)
+  have hDd : ∀ᶠ x in 𝓝 (z₀, (0 : ℝ), (0 : ℝ)), DifferentiableAt ℝ D x :=
+    (hD.eventually (by simp)).mono fun x hx ↦ hx.differentiableAt (by norm_num)
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    ((eventually_mem_set.2 hU).and (hfd.and (hDd.and (h₁.and h₂))))
+  refine ⟨L, eventually_of_mem (ball_mem_nhds _ hδ) ?_⟩
+  rintro ⟨z, s, t⟩ hx
+  obtain ⟨hz, hs, ht⟩ : dist z z₀ < δ ∧ |s| < δ ∧ |t| < δ := by
+    simpa only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, sub_zero] using hx
+  have hmem {a b : ℝ} (ha : |a| < δ) (hb : |b| < δ) :
+      (z, a, b) ∈ ball (z₀, (0 : ℝ), (0 : ℝ)) δ := by
+    simpa only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, sub_zero] using ⟨hz, ha, hb⟩
+  have h0 : |(0 : ℝ)| < δ := by rwa [abs_zero]
+  have hnhds {a : ℝ} (ha : |a| < δ) : ∀ᶠ u in 𝓝 a, |u| < δ :=
+    (isOpen_lt continuous_abs continuous_const).mem_nhds ha
+  have hfs {a b : ℝ} (ha : |a| < δ) (hb : |b| < δ) :
+      HasDerivAt (fun u ↦ f (z, u, b)) (D (z, a, b)) a :=
+    TauCeti.hasDerivAt_slice_right_left (hball _ (hmem ha hb)).2.1
+  have hDt {a b : ℝ} (ha : |a| < δ) (hb : |b| < δ) :
+      HasDerivAt (fun u ↦ D (z, a, u)) (r (z, a, b)) b :=
+    TauCeti.hasDerivAt_slice_right_right (hball _ (hmem ha hb)).2.2.1
+  have hm : deriv (fun t ↦ deriv (fun s ↦ f (z, s, t)) 0) 0 = r (z, 0, 0) :=
+    ((hDt h0 h0).congr_of_eventuallyEq ((hnhds h0).mono fun u hu ↦ (hfs h0 hu).deriv)).deriv
+  have hlt {a u : ℝ} (hu : |u| < δ) (ha : a ∈ uIcc 0 u) : |a| < δ := by
+    simpa only [sub_zero] using (abs_sub_left_of_mem_uIcc ha).trans_lt (by rwa [sub_zero])
+  -- The second difference of `f` over the rectangle is `f (z, s, t)`.
+  have h := Convex.norm_sub_sub_sub_sub_smul_le_of_norm_hasDerivWithin_sub_le
+    (convex_uIcc (𝕜 := ℝ) (0 : ℝ) s) (convex_uIcc (𝕜 := ℝ) (0 : ℝ) t)
+    (f := fun a b ↦ f (z, a, b)) (D := fun a b ↦ D (z, a, b)) (r := fun a b ↦ r (z, a, b))
+    (m := r (z, 0, 0)) (C := L * (|s| + |t|))
+    (fun a ha b hb ↦ (hfs (hlt hs ha) (hlt ht hb)).hasDerivWithinAt)
+    (fun a ha b hb ↦ (hDt (hlt hs ha) (hlt ht hb)).hasDerivWithinAt)
+    (fun a ha b hb ↦ (hL.norm_sub_le (hball _ (hmem (hlt hs ha) (hlt ht hb))).1
+      (hball _ (hmem h0 h0)).1).trans
+        (mul_le_mul_of_nonneg_left (norm_mk_sub_mk_zero_le z ha hb) L.coe_nonneg))
+    left_mem_uIcc right_mem_uIcc left_mem_uIcc right_mem_uIcc
+  have h0t (b : ℝ) (hb : |b| < δ) : f (z, 0, b) = 0 := (hball _ (hmem h0 hb)).2.2.2.2
+  simp only [(hball _ (hmem hs h0)).2.2.2.1, h0t t ht, h0t 0 h0, sub_zero, Real.norm_eq_abs] at h
+  dsimp only
+  rw [hm, abs_mul]
+  exact h.trans_eq (by ring)
+
+end Mixed
 
 end Real
 
