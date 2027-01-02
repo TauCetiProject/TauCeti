@@ -65,6 +65,8 @@ freely. In general it factors through a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.q_app_eq_iff_exists_act_app_eq`:
   two `𝒫`-structures on an elliptic curve over a field have the same image in `𝒫/H` exactly when
   they are in the same orbit of `H`.
+* `ModuliProblem.KatzMazurQuotientData.exists_comp_schemeAction_eq`: two points of `𝒫_{E/S}` with
+  values in a field and the same image in `(𝒫/H)_{E/S}` are in the same orbit of `H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.q_app_surjective_of_isAlgClosed`:
   over an algebraically closed field, every `𝒫/H`-structure comes from a `𝒫`-structure.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isoFreeQuotient`: if `H` acts
@@ -121,7 +123,7 @@ variable (hP : K.relRep.HasProperty @IsAffineHom)
 include hP
 
 /-- The morphism `quotientToRep` is a morphism over the base of `X`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem quotientToRep_hom (X : EllObj B) :
     K.quotientToRep X ≫ (K.relRep'.rep X).hom = K.relRep.quotientToBase K.act X :=
   InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act X) (by simp)
@@ -321,6 +323,30 @@ theorem q_app_eq_iff_exists_act_app_eq {α β : P.obj (op (⟨_, b, E⟩ : EllOb
     exact (NatTrans.naturality_apply _ _ _).symm.trans hh
   · rintro ⟨h, rfl⟩
     rw [← NatTrans.comp_app_apply, K.act_asIso_hom_comp_q]
+
+/-- **The geometric fibres of `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` are the orbits of `H`** (Katz–Mazur 7.1.3):
+two points of `𝒫_{E/S}` with values in a field which have the same image in `(𝒫/H)_{E/S}` differ by
+the action of an element of `H`. -/
+theorem exists_comp_schemeAction_eq {X : EllObj B} {x₁ x₂ : Spec (.of k) ⟶ (K.relRep.rep X).left}
+    (hx : x₁ ≫ (K.relRep.mapRep K.relRep' K.q X).left =
+      x₂ ≫ (K.relRep.mapRep K.relRep' K.q X).left) :
+    ∃ h : H, x₁ ≫ (K.relRep.schemeAction K.act X h).asIso.hom = x₂ := by
+  -- the two points correspond to `𝒫`-structures on an elliptic curve over `k`
+  let T : Over X.base := Over.mk (x₁ ≫ (K.relRep.rep X).hom)
+  let t₁ : T ⟶ K.relRep.rep X := Over.homMk x₁
+  let t₂ : T ⟶ K.relRep.rep X := Over.homMk x₂ (by
+    rw [← Over.w (K.relRep.mapRep K.relRep' K.q X), ← reassoc_of% hx, Over.w]
+    exact (Over.mk_hom _).symm)
+  have hq := congrArg (K.relRep'.representableBy X).homEquiv
+    (Over.OverMorphism.ext hx : t₁ ≫ K.relRep.mapRep K.relRep' K.q X = t₂ ≫ _)
+  rw [homEquiv_comp_mapRep, homEquiv_comp_mapRep] at hq
+  -- `X.baseChangeFunctor.obj T` is the elliptic curve `X.curve.baseChange T.hom` over `T.left`, by
+  -- definition of `baseChangeFunctor`, so `hq` and `hh` are about structures on this curve
+  obtain ⟨h, hh⟩ := (K.q_app_eq_iff_exists_act_app_eq hP (b := T.hom ≫ X.structureMap)
+    (E := X.curve.baseChange T.hom)).mp hq
+  have key : t₁ ≫ K.relRep.mapRep K.relRep (K.act h).asIso.hom X = t₂ :=
+    (K.relRep.representableBy X).homEquiv.injective ((homEquiv_comp_mapRep _ _ _).trans hh)
+  exact ⟨h, by simpa [t₁, t₂, schemeAction_asIso_hom] using congr(($key).left)⟩
 
 end Field
 

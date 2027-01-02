@@ -31,9 +31,10 @@ morphisms to `Z` (`TauCeti.AlgebraicGeometry.ModuliProblem.baseHom`). This modul
 relatively representable, so the theorem is an instance of the universal property of `𝒫/H`
 (`TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.existsUnique_desc`).
 
-If the order of `H` is invertible on `B'`, then the quotient by `H` commutes with a base change
-`B' ⟶ B`. So the formation of `M(𝒫/H)` commutes with this base change if that of `M(𝒫)` does, for
-instance if `𝒫` is representable (Katz–Mazur 8.1.6, case 4).
+Suppose that `H` is finite and that `𝒫` is affine over `Ell/B`. If the order of `H` is invertible on
+`B'`, then the quotient by `H` commutes with a base change `B' ⟶ B`. So the formation of `M(𝒫/H)`
+commutes with this base change if that of `M(𝒫)` does, for instance if `𝒫` is representable
+(Katz–Mazur 8.1.6, case 4).
 
 ## Main definitions
 
@@ -51,11 +52,12 @@ instance if `𝒫` is representable (Katz–Mazur 8.1.6, case 4).
 * `ModuliProblem.KatzMazurQuotientData.smoothOfRelativeDimension_one_structureMap`:
   if `H` is finite and `M(𝒫)` is a smooth relative curve over a locally Noetherian base with regular
   local rings, covered by invariant affine opens, then `M(𝒫/H)` is a smooth relative curve.
-* `ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_isInvertibleOn`: if the order of
-  `H` is invertible on `B'` and the formation of `M(𝒫)` commutes with the base change `B' ⟶ B`, so
-  does that of `M(𝒫/H)`.
-* `ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_representableBy`: this holds if
-  `𝒫` is representable.
+* `ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_isInvertibleOn`: if `H` is
+  finite, `𝒫` is affine over `Ell/B`, the order of `H` is invertible on `B'` and the formation of
+  `M(𝒫)` commutes with the base change `B' ⟶ B`, so does that of `M(𝒫/H)`.
+* `ModuliProblem.KatzMazurQuotientData.isPullback_baseChangeMap_of_representableBy`: if `H` is
+  finite, `𝒫` is representable and affine over `Ell/B`, and the order of `H` is invertible on `B'`,
+  then the formation of `M(𝒫/H)` commutes with the base change `B' ⟶ B`.
 
 ## References
 

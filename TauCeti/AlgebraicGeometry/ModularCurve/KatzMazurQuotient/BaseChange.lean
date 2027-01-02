@@ -53,10 +53,11 @@ suffice. The universal homeomorphisms come from the description of the fibres of
 * `ModuliProblem.KatzMazurQuotientData.isCategoricalQuotient_mapRep_q_left_map`: if `p` is flat or
   the order of `H` is invertible on `B'`, the restriction of `𝒫/H` along `p` is the quotient of the
   restriction of `𝒫`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isIso_restrictComparison`: in these
-  cases, and if `H` acts freely, the comparison morphism is an isomorphism.
-* `ModuliProblem.KatzMazurQuotientData.isUniversalHomeomorphism_mapRep_restrictComparison`: in
-  general, it is a universal homeomorphism on representing schemes.
+* `ModuliProblem.KatzMazurQuotientData.isIso_restrictComparison_of_flat_or_isInvertibleOn`,
+  `ModuliProblem.KatzMazurQuotientData.isIso_restrictComparison_of_actsFreely`: in these cases, and
+  if `H` acts freely, the comparison morphism is an isomorphism.
+* `ModuliProblem.KatzMazurQuotientData.isUniversalHomeomorphism_mapRep_restrictComparison_left`:
+  in general, it is a universal homeomorphism on representing schemes.
 
 ## References
 
@@ -90,30 +91,8 @@ theorem isPullback_quotientToRep_of_flat {X Y : EllObj B} (f : X ⟶ Y) [Flat f.
     IsPullback ((quotientFunctor K.act hP).map f) (K.quotientToRep X) (K.quotientToRep Y)
       (K.relRep'.repBaseChange f) :=
   .of_bot
-    (by simpa [K.quotientToRep_hom hP] using isPullback_quotientFunctor_map_of_flat K.act hP f)
+    (by simpa [hP] using isPullback_quotientFunctor_map_of_flat K.act hP f)
     (K.quotientFunctor_map_quotientToRep hP f) (K.relRep'.isPullback f)
-
-/-- **The geometric fibres of `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` are the orbits of `H`** (Katz–Mazur 7.1.3):
-two points of `𝒫_{E/S}` with values in a field which have the same image in `(𝒫/H)_{E/S}` differ by
-the action of an element of `H`. -/
-theorem exists_comp_schemeAction_eq {X : EllObj B} {k : Type u} [Field k]
-    {x₁ x₂ : Spec (.of k) ⟶ (K.relRep.rep X).left}
-    (hx : x₁ ≫ (K.relRep.mapRep K.relRep' K.q X).left =
-      x₂ ≫ (K.relRep.mapRep K.relRep' K.q X).left) :
-    ∃ h : H, x₁ ≫ (K.relRep.schemeAction K.act X h).asIso.hom = x₂ := by
-  -- the two points correspond to `𝒫`-structures on an elliptic curve over `k`
-  let T : Over X.base := Over.mk (x₁ ≫ (K.relRep.rep X).hom)
-  let t₁ : T ⟶ K.relRep.rep X := Over.homMk x₁
-  let t₂ : T ⟶ K.relRep.rep X := Over.homMk x₂ (by
-    rw [← Over.w (K.relRep.mapRep K.relRep' K.q X), ← reassoc_of% hx, Over.w]; rfl)
-  have hq := congrArg (K.relRep'.representableBy X).homEquiv
-    (Over.OverMorphism.ext hx : t₁ ≫ K.relRep.mapRep K.relRep' K.q X = t₂ ≫ _)
-  rw [homEquiv_comp_mapRep, homEquiv_comp_mapRep] at hq
-  obtain ⟨h, hh⟩ := (K.q_app_eq_iff_exists_act_app_eq hP (b := T.hom ≫ X.structureMap)
-    (E := X.curve.baseChange T.hom)).mp hq
-  have key : t₁ ≫ K.relRep.mapRep K.relRep (K.act h).asIso.hom X = t₂ :=
-    (K.relRep.representableBy X).homEquiv.injective ((homEquiv_comp_mapRep _ _ _).trans hh)
-  exact ⟨h, by rw [schemeAction_asIso_hom]; exact congrArg CommaMorphism.left key⟩
 
 /-- **The morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}` is a universal homeomorphism** (Katz–Mazur 7.1.3), for
 every elliptic curve `E/S`. In particular it is integral, and bijective on points with values in an
@@ -209,6 +188,7 @@ theorem isCategoricalQuotient_mapRep_q_left_map
     have : MorphismProperty.RespectsIso @QuasiCompact.{u} :=
       MorphismProperty.IsStableUnderBaseChange.respectsIso
     have hf₀ : D.HasProperty @Flat := he₀.mono fun _ _ f (_ : Etale f) ↦ inferInstance
+    -- `EllObj.map p` does not change bases and their morphisms, by definition (`EllObj.map_map_base`)
     have : Surjective ((EllObj.map p).map a₁).base := (hW @Surjective).1 (hs₀.restrict p)
     have : Flat ((EllObj.map p).map a₁).base := (hW @Flat).1 (hf₀.restrict p)
     have : QuasiCompact ((EllObj.map p).map a₁).base := (hW @QuasiCompact).1 (hq₀.restrict p)
@@ -218,7 +198,8 @@ theorem isCategoricalQuotient_mapRep_q_left_map
       (K.isCategoricalQuotient_of_representableBy R₀ D he₀ hs₀) (.inl ?_)
     rw [EllObj.comp_base]
     infer_instance
-  · have : Scheme.IsInvertibleOn (Nat.card H) ((EllObj.map p).obj U).base := .of_hom U.structureMap
+  · -- the base of `(EllObj.map p).obj U` is `U.base` by definition (`EllObj.map_obj_base`)
+    have : Scheme.IsInvertibleOn (Nat.card H) ((EllObj.map p).obj U).base := .of_hom U.structureMap
     exact K.isCategoricalQuotient_mapRep_q_left_of_isInvertibleOn hP _
 
 omit hP
@@ -243,10 +224,10 @@ theorem q_comp_restrictComparison :
 
 omit [Finite H] in
 /-- **The comparison morphism is an isomorphism if the restriction of `𝒫/H` is a quotient of the
-restriction of `𝒫`** (Katz–Mazur 7.1.4). The hypothesis holds if `p` is flat or if the order of `H`
-is invertible on `B'` (`isCategoricalQuotient_mapRep_q_left_map`), and if the action is free
-(`isCategoricalQuotient_mapRep_q_left_of_actsFreely`). -/
-theorem isIso_restrictComparison
+restriction of `𝒫`**, that is, if over every object of `Ell/B'` representing a moduli problem which
+is étale and surjective, the representing scheme of `𝒫/H` is the categorical quotient by `H` of the
+one of `𝒫`. -/
+theorem isIso_restrictComparison_of_isCategoricalQuotient
     (h : ∀ ⦃Q : ModuliProblem B'⦄ ⦃U : EllObj B'⦄ (_ : Q.RepresentableBy U) (DQ : Q.RelRepData),
       DQ.HasProperty @Etale → DQ.HasProperty @Surjective →
         CategoryTheory.IsCategoricalQuotient (K.relRep.schemeAction K.act ((EllObj.map p).obj U))
@@ -259,57 +240,76 @@ theorem isIso_restrictComparison
   infer_instance
 
 include hP in
+/-- **The comparison morphism is an isomorphism** (Katz–Mazur 7.1.4) if `p : B' ⟶ B` is flat, or if
+the order of `H` is invertible on `B'`. -/
+theorem isIso_restrictComparison_of_flat_or_isInvertibleOn
+    (h : Flat p ∨ Scheme.IsInvertibleOn (Nat.card H) B') : IsIso (K.restrictComparison p K₁ hK₁) :=
+  K.isIso_restrictComparison_of_isCategoricalQuotient p K₁ hK₁ fun _ _ R D he _ ↦
+    K.isCategoricalQuotient_mapRep_q_left_map hP p h R D
+      (he.mono fun _ _ f (_ : Etale f) ↦ inferInstance)
+
+include hP in
+/-- **The comparison morphism is an isomorphism if `H` acts freely on `𝒫`** (Katz–Mazur 7.1.4), for
+every `p : B' ⟶ B`. -/
+theorem isIso_restrictComparison_of_actsFreely (hfree : ActsFreely K.act) :
+    IsIso (K.restrictComparison p K₁ hK₁) :=
+  K.isIso_restrictComparison_of_isCategoricalQuotient p K₁ hK₁ fun _ _ _ _ _ _ ↦
+    K.isCategoricalQuotient_mapRep_q_left_of_actsFreely hP hfree _
+
+include hP in
 /-- **The comparison morphism is a universal homeomorphism on representing schemes** (Katz–Mazur
 7.1.4), for every `p : B' ⟶ B`: for every elliptic curve `E/S` over a `B'`-scheme, the morphism
 `((𝒫|_{B'})/H)_{E/S} ⟶ (𝒫/H)_{E/S}` is a universal homeomorphism. In particular it is surjective and
 universally injective. -/
-theorem isUniversalHomeomorphism_mapRep_restrictComparison (X : EllObj B') :
+theorem isUniversalHomeomorphism_mapRep_restrictComparison_left (X : EllObj B') :
     IsUniversalHomeomorphism
       (K₁.relRep'.mapRep (K.relRep'.restrict p) (K.restrictComparison p K₁ hK₁) X).left := by
   have : MorphismProperty.RespectsIso @IsAffineHom :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
   let D := K.relRep.restrict p
+  let Y := (EllObj.map p).obj X
   have hP₁ : K₁.relRep.HasProperty @IsAffineHom := (hasProperty_congr D _ _).mp (hP.restrict p)
-  -- `q` is the morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` of `K`, so it is integral and surjective, and its
-  -- fibres over fields are the orbits of `H`
-  let q := (D.mapRep (K.relRep'.restrict p) (Functor.whiskerLeft (EllObj.map p).op K.q) X).left
-  have hq : q = (K.relRep.mapRep K.relRep' K.q ((EllObj.map p).obj X)).left :=
-    congrArg CommaMorphism.left (mapRep_restrict p K.q X)
-  have : IsIntegralHom q := hq ▸ K.isIntegralHom_mapRep_q_left hP ((EllObj.map p).obj X)
-  have : Surjective q := hq ▸ K.surjective_mapRep_q_left hP ((EllObj.map p).obj X)
-  have horbit {k : Type u} [Field k] (x₁ x₂ : Spec (.of k) ⟶ (D.rep X).left)
-      (hx : x₁ ≫ q = x₂ ≫ q) :
-      ∃ h, x₁ ≫ (D.schemeAction (restrictAction p K.act) X h).asIso.hom = x₂ := by
-    rw [schemeAction_restrict]
-    exact K.exists_comp_schemeAction_eq hP (hq ▸ hx)
-  -- `i` identifies the representing schemes of `𝒫` in `K₁` with those in `K`, equivariantly
-  let i := (K₁.relRep.mapRep D (𝟙 _) X).left
-  let r := (K₁.relRep.mapRep (K.relRep'.restrict p)
-    (Functor.whiskerLeft (EllObj.map p).op K.q) X).left
+  have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act Y
+  have hσ₁ := hP₁.hasInvariantAffineCover_of_isAffineHom K₁.act X
+  -- `i` identifies the representing schemes of `𝒫` in `K₁` with those in `K`, equivariantly; here
+  -- `D.rep X` is `K.relRep.rep Y` by definition (`RelRepData.restrict_rep`)
+  let i : (K₁.relRep.rep X).left ⟶ (K.relRep.rep Y).left := (K₁.relRep.mapRep D (𝟙 _) X).left
+  have : IsIso i := inferInstanceAs (IsIso (K₁.relRep.mapRep D (𝟙 _) X).left)
   have hi (h : H) : (K₁.relRep.schemeAction K₁.act X h).asIso.hom ≫ i =
-      i ≫ (D.schemeAction (restrictAction p K.act) X h).asIso.hom := by
-    rw [schemeAction_asIso_hom, schemeAction_asIso_hom, ← Over.comp_left, ← Over.comp_left,
-      mapRep_comp_mapRep, mapRep_comp_mapRep, hK₁, Category.comp_id, Category.id_comp]
-  have hr : i ≫ q = r := by
-    rw [← Over.comp_left, mapRep_comp_mapRep, Category.id_comp]
-  have hinv (h : H) : (K₁.relRep.schemeAction K₁.act X h).asIso.hom ≫ r = r :=
-    schemeAction_asIso_hom_comp_mapRep_left (by
-      rw [hK₁, restrictAction_asIso_hom, ← Functor.whiskerLeft_comp, act_asIso_hom_comp_q]) X
-  have : IsIntegralHom r := hr ▸ inferInstance
-  have : Surjective r := hr ▸ inferInstance
-  have hdesc := InvariantQuotient.isUniversalHomeomorphism_desc r hinv fun k _ _ x₁ x₂ hx ↦ by
-    obtain ⟨h, hh⟩ := horbit (x₁ ≫ i) (x₂ ≫ i) (by rw [Category.assoc, Category.assoc, hr, hx])
-    exact ⟨h, by rw [← cancel_mono i, Category.assoc, hi, ← hh, Category.assoc]⟩
+      i ≫ (K.relRep.schemeAction K.act Y h).asIso.hom := by
+    have h' : (K₁.relRep.schemeAction K₁.act X h).asIso.hom ≫ (K₁.relRep.mapRep D (𝟙 _) X).left =
+        (K₁.relRep.mapRep D (𝟙 _) X).left ≫
+          (D.schemeAction (restrictAction p K.act) X h).asIso.hom := by
+      rw [schemeAction_asIso_hom, schemeAction_asIso_hom, ← Over.comp_left, ← Over.comp_left,
+        mapRep_comp_mapRep, mapRep_comp_mapRep, hK₁, Category.comp_id, Category.id_comp]
+    rwa [schemeAction_restrict] at h'
+  -- so it induces an isomorphism `e` of quotients
+  let e := InvariantQuotient.map _ hσ i hi
+  have hi' (h : H) : (K.relRep.schemeAction K.act Y h).asIso.hom ≫ inv i =
+      inv i ≫ (K₁.relRep.schemeAction K₁.act X h).asIso.hom := by
+    rw [IsIso.comp_inv_eq, Category.assoc, hi, IsIso.inv_hom_id_assoc]
+  have : IsIso e := ⟨InvariantQuotient.map _ hσ₁ (inv i) hi',
+    InvariantQuotient.hom_ext hσ₁ (by simp [e]), InvariantQuotient.hom_ext hσ (by simp [e])⟩
   -- the quotient of the representing scheme maps to both quotients by universal homeomorphisms
-  have hc : K₁.quotientToRep X ≫
-      (K₁.relRep'.mapRep (K.relRep'.restrict p) (K.restrictComparison p K₁ hK₁) X).left =
-        InvariantQuotient.desc _ r hinv := by
-    refine InvariantQuotient.hom_ext (hP₁.hasInvariantAffineCover_of_isAffineHom K₁.act X) ?_
-    rw [projection_quotientToRep_assoc, InvariantQuotient.projection_desc, ← Over.comp_left,
-      mapRep_comp_mapRep, q_comp_restrictComparison]
+  let c : (K₁.relRep'.rep X).left ⟶ (K.relRep'.rep Y).left :=
+    (K₁.relRep'.mapRep (K.relRep'.restrict p) (K.restrictComparison p K₁ hK₁) X).left
+  have hic : (K₁.relRep.mapRep K₁.relRep' K₁.q X).left ≫ c =
+      i ≫ (K.relRep.mapRep K.relRep' K.q Y).left := by
+    have h : K₁.relRep.mapRep K₁.relRep' K₁.q X ≫
+        K₁.relRep'.mapRep (K.relRep'.restrict p) (K.restrictComparison p K₁ hK₁) X =
+          K₁.relRep.mapRep D (𝟙 _) X ≫
+            D.mapRep (K.relRep'.restrict p) (Functor.whiskerLeft (EllObj.map p).op K.q) X := by
+      simp
+    rw [mapRep_restrict] at h
+    exact congrArg CommaMorphism.left h
+  have hc : K₁.quotientToRep X ≫ c = e ≫ K.quotientToRep Y :=
+    InvariantQuotient.hom_ext hσ₁ (by simp [e, hic])
   have := K₁.isUniversalHomeomorphism_quotientToRep hP₁ X
-  rw [← hc] at hdesc
-  exact .of_comp_surjective (K₁.quotientToRep X) _
+  have := K.isUniversalHomeomorphism_quotientToRep hP Y
+  have : IsUniversalHomeomorphism (K₁.quotientToRep X ≫ c) := by
+    rw [hc, MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism]
+    infer_instance
+  exact .of_comp_surjective (K₁.quotientToRep X) c
 
 end Restrict
 
