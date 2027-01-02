@@ -271,8 +271,9 @@ theorem isDefectlessIn_of_finite_integralClosure [Algebra.IsAlgebraic K L]
       (extensionEquivMaximalSpectrum O W).asIdeal := by
     rw [hW]
     exact isCenteredAt_extensionEquivMaximalSpectrum W
-  exact Nat.mul_le_mul ((v.initialIndex_eq_ramificationIdx_of_isCenteredAt _ h).symm.trans_le
-    (W.val.valuation.initialIndex_le_ramificationIdx K))
+  exact Nat.mul_le_mul
+    ((v.initialIndex_eq_ideal_ramificationIdx_of_isCenteredAt _ h).symm.trans_le
+      (W.val.valuation.initialIndex_le_ramificationIdx K))
     (v.residueDegree_eq_inertiaDeg_of_isCenteredAt _ h).ge
 
 end ValuationSubring

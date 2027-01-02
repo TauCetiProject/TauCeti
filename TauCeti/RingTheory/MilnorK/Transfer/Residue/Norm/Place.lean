@@ -28,6 +28,10 @@ fields need to be separable. This is `Valuation.degreeMilnorResidue_transfer_eq_
 valuation of `P`, whose ring has a finite integral closure in `F'`
 (`TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`).
 
+The case of a normal extension of prime degree, stated for transfers along lists of generators in
+`TauCeti.RingTheory.MilnorK.Transfer.Residue.Place`, comes before this one: the proof that the norm
+does not depend on the generators uses it.
+
 ## Main results
 
 * `TauCeti.Place.degreeMilnorResidue_transfer_eq_sum`: the residue formula.
@@ -35,7 +39,7 @@ valuation of `P`, whose ring has a finite integral closure in `F'`
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), §III.7.
+  Mathematics 145 (2013), Exercise III.7.9.
 -/
 
 public section

@@ -29,7 +29,7 @@ since it can be larger than the initial index (see
 
 ## Main results
 
-* `Valuation.initialIndex_eq_ramificationIdx_of_isCenteredAt`: `ε(w/v) = e(P/V)`.
+* `Valuation.initialIndex_eq_ideal_ramificationIdx_of_isCenteredAt`: `ε(w/v) = e(P/V)`.
 * `Valuation.residueDegree_eq_inertiaDeg_of_isCenteredAt`: `f(w/v) = f(P/V)`.
 -/
 
@@ -64,7 +64,7 @@ private theorem exists_isLocalization_atPrime_of_isCenteredAt
 /-- **The initial index of a valuation is the ramification index of its centre.** If the valuation
 ring of `w` is centred at the prime `P` of `B`, and `B_P` is a valuation ring, then the initial
 index of `w` over `v` is the ramification index of `P` over the valuation ring of `v`. -/
-theorem initialIndex_eq_ramificationIdx_of_isCenteredAt
+theorem initialIndex_eq_ideal_ramificationIdx_of_isCenteredAt
     (h : w.valuationSubring.IsCenteredAt P) :
     w.initialIndex K = P.ramificationIdx v.valuationSubring := by
   obtain ⟨_, _, _⟩ := exists_isLocalization_atPrime_of_isCenteredAt v w h

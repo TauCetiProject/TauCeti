@@ -30,8 +30,7 @@ a maximal ideal of `T` whose ramification index it divides.
   particular when it is surjective.
 * `Ideal.ramificationIdx_under_of_isLocalization`, `Ideal.inertiaDeg_under_of_isLocalization`: when
   `T` is a localization of `S`, an ideal of `T` has the same ramification index and the same
-  residue degree over `R` as its contraction to `S`. An ideal of `T` with prime contraction is prime
-  by `IsLocalization.isPrime_of_isPrime_under`.
+  residue degree over `R` as its contraction to `S`.
 * `Ideal.inertiaDeg_ker_eq_one_of_surjective_comp`: the kernel of a ring map `S → T` to a
   domain has residue degree one over `R` when the composite `R → S → T` is surjective.
 * `Ideal.ramificationIdx_map_algEquiv`: `(P.map e).ramificationIdx R = P.ramificationIdx R` for
@@ -101,21 +100,16 @@ variable {S T : Type*} (R : Type*) [CommRing R] [CommRing S] [CommRing T] [Algeb
 
 include M
 
-/-- An ideal of a localization is prime if its contraction is. For maximal ideals this is
-`IsLocalization.isMaximal_of_isMaximal_under`. -/
-theorem _root_.IsLocalization.isPrime_of_isPrime_under (h : (r.under S).IsPrime) :
-    r.IsPrime :=
-  (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2
-    ⟨h, (IsLocalization.disjoint_under_iff M T r).2 fun hr ↦ h.ne_top (by rw [hr, under_top])⟩
-
 /-- **The ramification index is unchanged by localization**: an ideal of a localization `T` of `S`
 has the same ramification index over `R` as its contraction to `S`. -/
 theorem ramificationIdx_under_of_isLocalization :
     (r.under S).ramificationIdx R = r.ramificationIdx R := by
-  by_cases hr : r.IsPrime
+  by_cases hr : (r.under S).IsPrime
   swap
   · rw [ramificationIdx_of_not_isPrime _ _ hr,
-      ramificationIdx_of_not_isPrime _ _ (mt (IsLocalization.isPrime_of_isPrime_under M r) hr)]
+      ramificationIdx_of_not_isPrime _ _ fun _ ↦ hr inferInstance]
+  have : r.IsPrime := (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2
+    ⟨hr, (IsLocalization.disjoint_under_iff M T r).2 fun h ↦ hr.ne_top (by rw [h, under_top])⟩
   have : Module.Flat S T := IsLocalization.flat T M
   have : Algebra.FormallyUnramified S T := .of_isLocalization M
   have : Algebra.EssFiniteType S T := .of_isLocalization _ M
@@ -124,10 +118,11 @@ theorem ramificationIdx_under_of_isLocalization :
 /-- **The residue degree is unchanged by localization**: an ideal of a localization `T` of `S`
 has the same residue degree over `R` as its contraction to `S`. -/
 theorem inertiaDeg_under_of_isLocalization : (r.under S).inertiaDeg R = r.inertiaDeg R := by
-  by_cases hr : r.IsPrime
+  by_cases hr : (r.under S).IsPrime
   swap
-  · rw [inertiaDeg_of_not_isPrime _ _ hr,
-      inertiaDeg_of_not_isPrime _ _ (mt (IsLocalization.isPrime_of_isPrime_under M r) hr)]
+  · rw [inertiaDeg_of_not_isPrime _ _ hr, inertiaDeg_of_not_isPrime _ _ fun _ ↦ hr inferInstance]
+  have : r.IsPrime := (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2
+    ⟨hr, (IsLocalization.disjoint_under_iff M T r).2 fun h ↦ hr.ne_top (by rw [h, under_top])⟩
   rw [inertiaDeg_tower (r.under S) r,
     inertiaDeg_eq_one_of_surjectiveOnStalks (RingHom.surjectiveOnStalks_of_isLocalization M T),
     mul_one]

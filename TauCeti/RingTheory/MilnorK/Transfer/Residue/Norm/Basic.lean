@@ -48,7 +48,8 @@ extensions of residue fields are arbitrary.
 
 The formula for a normal extension of prime degree is
 `Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`. Write `D_{E/F}(x)` for the
-right-hand side `Σ_i N_{l_i/k}(∂_{w_i} x)`.
+right-hand side `Σ_i N_{l_i/k}(∂_{w_i} x)`. The descent to prime degree follows Weibel's
+Exercises III.7.7 and III.7.8, without passing to the completion.
 
 * *Towers.* As the norms of the residue fields are transitive, `D_{E/F}` is the sum of the
   `N_{k_u/k} ∘ D_{E/K,u}` over the extensions `u` of `v` to an intermediate field `K`. So the
@@ -80,9 +81,9 @@ right-hand side `Σ_i N_{l_i/k}(∂_{w_i} x)`.
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Corollary III.7.6.3 (for normal extensions of prime degree of complete
-  fields).
-* P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, §7.3 and Proposition 7.4.1
-  (for complete fields).
+  fields), Exercises III.7.7 and III.7.8 (for the descent), and Exercise III.7.9 (for the formula).
+* P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Corollary 7.3.11,
+  Proposition 7.4.1 (for complete fields), and Corollary 7.4.3 (for the formula).
 * K. Kato, *A generalization of local class field theory by using K-groups II*, J. Fac. Sci. Univ.
   Tokyo 27 (1980), 603–683, §1.
 -/
@@ -432,7 +433,8 @@ A family `w i` exists by
 `Valuation.exists_fin_hasExtension_surjective_and_existsUnique_valuationSubring_eq`. The finiteness
 holds for separable `E / F` (`Valuation.degreeMilnorResidue_transfer_eq_sum_of_isSeparable`), for
 complete `F` (`Valuation.degreeMilnorResidue_transfer_normalizedExtension`), and at the places of a
-function field. -/
+function field. This is Exercise III.7.9 of Weibel's *K-book* and Corollary 7.4.3 of
+Gille–Szamuely. -/
 theorem degreeMilnorResidue_transfer_eq_sum
     [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)] {n : ℕ}
     (x : degree E (n + 1)) :
