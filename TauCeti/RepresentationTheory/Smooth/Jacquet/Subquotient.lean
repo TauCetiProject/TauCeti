@@ -154,8 +154,8 @@ section Subquotient
 
 variable {W : SmoothRep.{w} A P} (e : (S.comap T.subtype).quotient.Equiv W.obj.ρ)
 
--- By definition (`resFunctor_obj_obj`) the representation of `(resFunctor A φ).obj W`, the source of
--- `jacquetMk`, is `W.obj.ρ.comp φ`, the target of `f.res φ`.
+-- By definition (`resFunctor_obj_obj`) the representation of `(resFunctor A φ).obj W`, the source
+-- of `jacquetMk`, is `W.obj.ρ.comp φ`, the target of `f.res φ`.
 variable (N φ) in
 /-- The map `u ↦ [f u]` to the Jacquet module of `W`, for an intertwining map `f` to `W`. -/
 private noncomputable def jacquetMkComp {U : Type*} [AddCommGroup U] [Module A U]
