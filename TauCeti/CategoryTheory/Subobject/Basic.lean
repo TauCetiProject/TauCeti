@@ -8,7 +8,10 @@ module
 public import Mathlib.CategoryTheory.Subobject.Basic
 
 /-!
-# Additional basic lemmas for `Subobject`
+# Subobject inclusions, direct images and quotients
+
+`CategoryTheory.Subobject.ofLEArrowIso` identifies the inclusion of two subobjects
+presented by monomorphisms with the given map between their sources.
 
 Congruence, `ofLE`-factorisation, and identity lemmas for `Subobject.map` and `Subobject.exists`,
 criteria for `Subobject.mk f ≤ Subobject.mk g` and for equality, and a description of
@@ -46,6 +49,40 @@ theorem map_arrow_eq_map_ofLE {A : C} {S T : Subobject A} (h : S ≤ T) (U : Sub
 @[simp]
 theorem exists_id [Limits.HasImages C] {X : C} (S : Subobject X) :
     (Subobject.exists (𝟙 X)).obj S = S := by rw [Subobject.exists_iso_map, Subobject.map_id]
+
+section
+
+variable {A B X : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j] (f : A ⟶ B) (hf : f ≫ j = i)
+
+/-- In the presentations by `i` and `j`, inclusion acts by the map `f` over `X`. -/
+@[reassoc]
+lemma ofLE_mk_comp_underlyingIso_hom :
+    ofLE (mk i) (mk j) (mk_le_mk_of_comm f hf) ≫ (underlyingIso j).hom =
+      (underlyingIso i).hom ≫ f :=
+  (Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans (Category.assoc _ _ _).symm)
+
+/-- The inclusion of subobjects presented by `i` and `j`, as an arrow, is isomorphic to `f`. -/
+noncomputable def ofLEArrowIso :
+    Arrow.mk (ofLE (mk i) (mk j) (mk_le_mk_of_comm f hf)) ≅ Arrow.mk f :=
+  Arrow.isoMk (underlyingIso i) (underlyingIso j) (ofLE_mk_comp_underlyingIso_hom i j f hf).symm
+
+@[simp]
+lemma ofLEArrowIso_hom_left :
+    (ofLEArrowIso i j f hf).hom.left = (underlyingIso i).hom := (rfl)
+
+@[simp]
+lemma ofLEArrowIso_hom_right :
+    (ofLEArrowIso i j f hf).hom.right = (underlyingIso j).hom := (rfl)
+
+@[simp]
+lemma ofLEArrowIso_inv_left :
+    (ofLEArrowIso i j f hf).inv.left = (underlyingIso i).inv := (rfl)
+
+@[simp]
+lemma ofLEArrowIso_inv_right :
+    (ofLEArrowIso i j f hf).inv.right = (underlyingIso j).inv := (rfl)
+
+end
 
 /-- For monomorphisms `f` and `g` into `X`, the subobject given by `f` lies below the one given by
 `g` exactly when `f` factors through `g`. -/

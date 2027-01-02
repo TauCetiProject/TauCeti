@@ -61,10 +61,11 @@ pulling the restricted system back along the subspace component of a map of pair
 def subspaceSystemPullbackIso :
     P.subspaceSystem ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L) ≅
       (LocalCoefficientSystem.pullback (Hom.snd f).hom).obj (Q.subspaceSystem L) :=
-  ((LocalCoefficientSystem.pullbackCompIso P.map.hom (Hom.fst f).hom).app L).symm ≪≫
-    eqToIso (congrArg (fun g : P.snd ⟶ Q.fst ↦
-      (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f).symm) ≪≫
-    (LocalCoefficientSystem.pullbackCompIso (Hom.snd f).hom Q.map.hom).app L
+  LocalCoefficientSystem.pullbackSquareIso (Hom.w f) L
+
+lemma subspaceSystemPullbackIso_def :
+    subspaceSystemPullbackIso f L = LocalCoefficientSystem.pullbackSquareIso (Hom.w f) L :=
+  (rfl)
 
 /-- On every fibre, the comparison `TopPair.subspaceSystemPullbackIso` is the identification of
 the fibres of `L` over the two equal images of a point under `P.map ≫ Hom.fst f` and
@@ -74,13 +75,7 @@ lemma subspaceSystemPullbackIso_hom_app (x : FundamentalGroupoid P.snd) :
     (subspaceSystemPullbackIso f L).hom.app x =
       eqToHom (Functor.congr_obj (congrArg (fun g : P.snd ⟶ Q.fst ↦
         (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f).symm) x) := by
-  simp only [subspaceSystemPullbackIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-    eqToIso.hom, eqToHom_app, Iso.app_hom, Iso.app_inv,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_inv_app_app]
-  -- The identities are stated on composites of whiskered functors, which match the `eqToHom`
-  -- only up to unfolding.
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  exact LocalCoefficientSystem.pullbackSquareIso_hom_app (Hom.w f) L x
 
 /-- On every fibre, the inverse of the comparison `TopPair.subspaceSystemPullbackIso` is the
 identification of the fibres of `L` over the two equal images of a point. -/
@@ -89,13 +84,7 @@ lemma subspaceSystemPullbackIso_inv_app (x : FundamentalGroupoid P.snd) :
     (subspaceSystemPullbackIso f L).inv.app x =
       eqToHom (Functor.congr_obj (congrArg (fun g : P.snd ⟶ Q.fst ↦
         (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f)) x) := by
-  simp only [subspaceSystemPullbackIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
-    eqToIso.inv, eqToHom_app, Iso.app_hom, Iso.app_inv,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_inv_app_app]
-  -- The identities are stated on composites of whiskered functors, which match the `eqToHom`
-  -- only up to unfolding.
-  exact (Category.comp_id _).trans (Category.id_comp _)
+  exact LocalCoefficientSystem.pullbackSquareIso_inv_app (Hom.w f) L x
 
 /-- The map on twisted chains of the subspaces induced by a map of pairs.  Its source is first
 identified with the pullback of the target subspace system. -/
@@ -124,6 +113,7 @@ lemma twistedChainComplexMap_naturality_pair :
         LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f) L =
       twistedSubspaceChainComplexMap f L ≫
         LocalCoefficientSystem.twistedChainComplexMap Q.map L := by
+  rw [twistedSubspaceChainComplexMap_def, subspaceSystemPullbackIso_def]
   exact LocalCoefficientSystem.twistedChainComplexMap_naturality_square
     P.map (Hom.fst f) (Hom.snd f) Q.map L (Hom.w f).symm
 
@@ -702,13 +692,10 @@ lemma twistedHomologyMap_comp_twistedHomologyMap_eq_of_fst_comp_eq
   simp only [← LocalCoefficientSystem.twistedChainComplexCoefficientMap_comp_assoc]
   congr 2
   ext x : 2
-  simp only [eqToHom_map, eqToHom_app, NatTrans.comp_app, Iso.trans_hom, Iso.symm_hom,
-    Iso.app_inv, Iso.app_hom, eqToIso.hom, LocalCoefficientSystem.pullbackCompIso_inv_app_app,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app, eqToHom_trans]
-  -- Every component is now an identification of fibres of `S` over equal points. The identities
-  -- are stated on composites of whiskered functors, which match the neighbouring `eqToHom`s only
-  -- up to unfolding, so `erw` removes them.
-  erw [Category.id_comp, Category.comp_id, eqToHom_trans, eqToHom_trans]
+  simp only [eqToHom_map, eqToHom_app, NatTrans.comp_app,
+    LocalCoefficientSystem.pullbackSquareIso_hom_app, eqToHom_trans]
+  -- The intermediate fibres agree only after unfolding the pullback functors.
+  erw [eqToHom_trans, eqToHom_trans]
 
 end AmbientComponent
 

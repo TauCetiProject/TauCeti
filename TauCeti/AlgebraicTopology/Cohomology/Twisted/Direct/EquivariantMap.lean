@@ -114,8 +114,7 @@ apply `ξ`. -/
 def associatedCochainComplexMap {D : Rep.{u} k H} {A : Rep.{u} k G} (ξ : Rep.res φ D ⟶ A) :
     (hH.associatedLocalSystem k D).cochainComplex ⟶
       (hG.associatedLocalSystem k A).cochainComplex :=
-  cochainComplexPullback b (hH.associatedLocalSystem k D) ≫
-    cochainComplexCoefficientMap
+  cochainComplexPullbackMap b
       ((hG.associatedLocalSystemBaseChangeIso k hH f hf b hb D).inv ≫
         hG.associatedLocalSystemMap k ξ)
 
@@ -124,8 +123,7 @@ morphisms of local systems. -/
 theorem associatedCochainComplexMap_def {D : Rep.{u} k H} {A : Rep.{u} k G}
     (ξ : Rep.res φ D ⟶ A) :
     hG.associatedCochainComplexMap k hH f hf b hb ξ =
-      cochainComplexPullback b (hH.associatedLocalSystem k D) ≫
-        cochainComplexCoefficientMap
+      cochainComplexPullbackMap b
           ((hG.associatedLocalSystemBaseChangeIso k hH f hf b hb D).inv ≫
             hG.associatedLocalSystemMap k ξ) :=
   (rfl)
@@ -144,10 +142,10 @@ theorem cochainComplexEval_associatedCochainComplexMap_f
         (((hG.associatedLocalSystemBaseChangeIso k hH f hf b hb D).inv.app (initialVertex σ))
           (cochainComplexEval (hH.associatedLocalSystem k D) n
             ((_root_.TopCat.toSSet.map b).app _ σ) c)) := by
-  rw [associatedCochainComplexMap_def, cochainComplexCoefficientMap_comp, ← Category.assoc,
-    HomologicalComplex.comp_f, ModuleCat.comp_apply, cochainComplexCoefficientMap_eval.{u, u, u},
-    HomologicalComplex.comp_f, ModuleCat.comp_apply, cochainComplexCoefficientMap_eval.{u, u, u},
-    cochainComplexPullback_eval.{u, u, u}]
+  rw [associatedCochainComplexMap_def, cochainComplexPullbackMap_eval,
+    NatTrans.comp_app]
+  -- The pulled-back fibre at the initial vertex is the fibre at its image.
+  exact ModuleCat.comp_apply _ _ _
 
 /-- In sheet coordinates at `e` over the initial vertex of `σ` and `e'` over the initial vertex of
 `b ∘ σ` with `f e = e'`, `associatedCochainComplexMap` evaluates `c` on `b ∘ σ` in sheet `e'` and
@@ -234,12 +232,8 @@ theorem associatedCochainComplexMap_naturality
         hG.associatedCochainComplexMap k hH f hf b hb ξ₂ =
       hG.associatedCochainComplexMap k hH f hf b hb ξ₁ ≫
         cochainComplexCoefficientMap (hG.associatedLocalSystemMap k α) := by
-  rw [associatedCochainComplexMap_def, associatedCochainComplexMap_def,
-    cochainComplexPullback_coefficient_naturality_assoc]
-  simp only [Category.assoc]
-  congr 1
-  rw [← cochainComplexCoefficientMap_comp, ← cochainComplexCoefficientMap_comp]
-  congr 1
+  rw [associatedCochainComplexMap_def, associatedCochainComplexMap_def]
+  apply cochainComplexPullbackMap_naturality b
   rw [hG.associatedLocalSystemBaseChangeIso_inv_naturality_assoc k hH f hf b hb β,
     ← associatedLocalSystemMap_comp, ← hcomm, associatedLocalSystemMap_comp, Category.assoc]
 
@@ -262,24 +256,8 @@ theorem associatedCochainComplexMap_id_hom {A A' : Rep.{u} k G} (ξ : A ⟶ A') 
       (hG.associatedLocalSystemBaseChangeIso_hom k hG (𝟙 E) (fun _ _ ↦ by simp) (𝟙 B) (by simp)
         A)).trans
       ((hG.associatedLocalSystemMapOver_id k (𝟙 A)).trans (hG.associatedLocalSystemMap_id k))
-  have hp :
-      (LocalCoefficientSystem.pullbackIdIso.{u, u, u} B).inv.app (hG.associatedLocalSystem k A) =
-        (hG.associatedLocalSystemBaseChangeIso k hG (𝟙 E) (φ := MonoidHom.id G) (fun _ _ ↦ by simp)
-          (𝟙 B) (by simp) A).hom :=
-    (cancel_mono ((LocalCoefficientSystem.pullbackIdIso.{u, u, u} B).hom.app
-      (hG.associatedLocalSystem k A))).1
-      ((Iso.inv_hom_id_app _ _).trans hbc_hom.symm)
-  have hbc :
-      (LocalCoefficientSystem.pullbackIdIso.{u, u, u} B).inv.app (hG.associatedLocalSystem k A) ≫
-        (hG.associatedLocalSystemBaseChangeIso k hG (𝟙 E) (φ := MonoidHom.id G) (fun _ _ ↦ by simp)
-          (𝟙 B) (by simp) A).inv =
-      𝟙 (hG.associatedLocalSystem k A) :=
-    (congrArg (· ≫ _) hp).trans (Iso.hom_inv_id _)
-  rw [associatedCochainComplexMap_def, cochainComplexPullback_id,
-    ← cochainComplexCoefficientMap_comp]
-  exact congrArg cochainComplexCoefficientMap
-    ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ hG.associatedLocalSystemMap k ξ) hbc).trans (Category.id_comp _)))
+  rw [associatedCochainComplexMap_def]
+  rw [← (Iso.hom_comp_eq_id _).mp hbc_hom, cochainComplexPullbackMap_id_left]
 
 /-- Along the identity map of a quotient cover with the identity representation morphism,
 `associatedCochainComplexMap` is the identity cochain map. -/
@@ -326,15 +304,12 @@ theorem associatedCochainComplexMap_comp
     rw [← Category.assoc ((LocalCoefficientSystem.pullback b.hom).map _),
       ← (LocalCoefficientSystem.pullback b.hom).map_comp, Iso.hom_inv_id,
       CategoryTheory.Functor.map_id, Category.id_comp, Iso.hom_inv_id]
-  rw [associatedCochainComplexMap_def, associatedCochainComplexMap_def,
-    associatedCochainComplexMap_def, Category.assoc,
-    cochainComplexPullback_coefficient_naturality_assoc, ← cochainComplexPullback_comp_assoc]
+  simp only [associatedCochainComplexMap_def, cochainComplexPullbackMap_comp]
   congr 1
-  rw [← cochainComplexCoefficientMap_comp, ← cochainComplexCoefficientMap_comp,
-    CategoryTheory.Functor.map_comp, Category.assoc,
+  rw [CategoryTheory.Functor.map_comp, Category.assoc,
     hG.associatedLocalSystemBaseChangeIso_inv_naturality_assoc k hH f hf b hb ζ,
     hbc, associatedLocalSystemMap_comp]
-  congr 1
+  simp only [Category.assoc]
 
 /-- **The direct cochain comparison is natural for equivariant maps of quotient covers.**
 Pulling direct cochains back along `b : B ⟶ C` and changing local coefficients by
@@ -438,8 +413,8 @@ theorem associatedCohomologyMap_eq_homologyMap {D : Rep.{u} k H} {A : Rep.{u} k 
     (ξ : Rep.res φ D ⟶ A) (n : ℕ) :
     hG.associatedCohomologyMap k hH f hf b hb ξ n =
       HomologicalComplex.homologyMap (hG.associatedCochainComplexMap k hH f hf b hb ξ) n := by
-  rw [associatedCohomologyMap_def, cohomologyPullback_eq, cohomologyCoefficientMap_eq,
-    ← HomologicalComplex.homologyMap_comp, associatedCochainComplexMap_def]
+  rw [associatedCohomologyMap_def, associatedCochainComplexMap_def,
+    homologyMap_cochainComplexPullbackMap]
 
 /-- `associatedCohomologyMap` is natural with respect to compatible morphisms of coefficient
 representations: if `ξ₁ ≫ α = (Rep.resFunctor φ).map β ≫ ξ₂`, then the induced cohomology maps form

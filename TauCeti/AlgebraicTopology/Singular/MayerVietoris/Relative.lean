@@ -103,7 +103,7 @@ corner pair with `(A ∪ B, C ∪ D)`.
   `A`, `B`, `C` and `D` into `A'`, `B'`, `C'` and `D'`, functorial in `f`
   (`TopCat.smallSingularPairMap_id`, `TopCat.smallSingularPairMap_comp`), and compatible with
   `TopCat.toSmallSingularPair` (`TopCat.toSmallSingularPair_comp_smallSingularPairMap`) and with
-  the comparison maps (`TopCat.smallSingularPairToUnion_comp_ofInclusionMap`).
+  the comparison maps (`TopCat.smallSingularPairToUnion_comp_ofInclusionRestrictMap`).
 * `TopCat.epi_pairMayerVietorisFromBiprod_zero` and `TopCat.mono_pairMayerVietorisToBiprod`:
   surjectivity at the degree-zero endpoint, and injectivity of the first map when
   `Hₖ₊₁(A ∪ B, C ∪ D)` vanishes.
@@ -1245,34 +1245,32 @@ lemma toSmallSingularPair_comp_smallSingularPairMap {A₁ C₁ : Set X} (h₁ : 
     (hfC₁ : Set.MapsTo f C₁ C₂) :
     toSmallSingularPair hCA hDB h₁ hA₁ hC₁ ≫
         smallSingularPairMap hCA hDB hCA' hDB' f hfA hfB hfC hfD =
-      TopPair.toSSetPair.map (TopPair.ofInclusionMap h₁ h₂ ⟨hfA₁.restrict,
-          f.hom.continuous.restrict hfA₁⟩ fun _ hx ↦ hfC₁ hx) ≫
+      TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap h₁ h₂ f hfC₁ hfA₁) ≫
         toSmallSingularPair hCA' hDB' h₂ hA₂ hC₂ := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
-      TopPair.toSSetPair_map_ofInclusionMap_restrict_left f h₁ h₂ hfA₁ hfC₁]
+      TopPair.toSSetPair_map_ofInclusionRestrictMap_left f h₁ h₂ hfA₁ hfC₁]
     exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap _ _ f id _ hC₁ hC₂ hfC₁
   · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
-      TopPair.toSSetPair_map_ofInclusionMap_restrict_right f h₁ h₂ hfA₁ hfC₁]
+      TopPair.toSSetPair_map_ofInclusionRestrictMap_right f h₁ h₂ hfA₁ hfC₁]
     exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap _ _ f id _ hA₁ hA₂ hfA₁
 
 /-- The comparison maps `TopCat.smallSingularPairToUnion` are natural along the maps
 `TopCat.smallSingularPairMap`. -/
 @[reassoc]
-lemma smallSingularPairToUnion_comp_ofInclusionMap :
+lemma smallSingularPairToUnion_comp_ofInclusionRestrictMap :
     smallSingularPairToUnion hCA hDB ≫
-        TopPair.toSSetPair.map (TopPair.ofInclusionMap (Set.union_subset_union hCA hDB)
-          (Set.union_subset_union hCA' hDB') ⟨(hfA.union_union hfB).restrict,
-            f.hom.continuous.restrict (hfA.union_union hfB)⟩
-          fun _ hx ↦ hfC.union_union hfD hx) =
+        TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap (Set.union_subset_union hCA hDB)
+          (Set.union_subset_union hCA' hDB') f
+          (hfC.union_union hfD) (hfA.union_union hfB)) =
       smallSingularPairMap hCA hDB hCA' hDB' f hfA hfB hfC hfD ≫
         smallSingularPairToUnion hCA' hDB' := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
-      TopPair.toSSetPair_map_ofInclusionMap_restrict_left f _ _ _ (hfC.union_union hfD)]
+      TopPair.toSSetPair_map_ofInclusionRestrictMap_left f _ _ _ (hfC.union_union hfD)]
     exact smallSingularSubcomplexToUnion_comp_restrict C D f hfC hfD
   · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
-      TopPair.toSSetPair_map_ofInclusionMap_restrict_right f _ _ _ (hfC.union_union hfD)]
+      TopPair.toSSetPair_map_ofInclusionRestrictMap_right f _ _ _ (hfC.union_union hfD)]
     exact smallSingularSubcomplexToUnion_comp_restrict A B f hfA hfB
 
 end Pair

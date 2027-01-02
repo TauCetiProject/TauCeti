@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Comparison.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.Twisted.FilteredSpace
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The spectral sequence of a filtered space with local coefficients on cubical chains
@@ -237,13 +238,8 @@ lemma factors_twistedChainFiltration_twistedCubicalToSingularMap (q : ℤ) :
       ((twistedCubicalChainFiltration L X q).arrow ≫
         extendMap (twistedCubicalToSingularMap L) ComplexShape.embeddingDownNat) := by
   rw [twistedChainFiltration_def.{u, v, v}, twistedCubicalChainFiltration_def]
-  exact (Subobject.mk_factors_iff _ _).2
-    ⟨(Subobject.underlyingIso (twistedCubicalChainFiltrationι L X q)).hom ≫
-      extendMap (twistedCubicalToSingularMap _) ComplexShape.embeddingDownNat,
-    (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (twistedCubicalChainFiltrationι_comp_extendMap L q).symm).trans <|
-        (Category.assoc _ _ _).symm.trans
-          (congrArg (· ≫ _) (Subobject.underlyingIso_hom_comp_eq_mk _))⟩
+  exact Subobject.factors_mk_of_comm
+    (twistedCubicalChainFiltrationι_comp_extendMap L q)
 
 /-- **The comparison of cubical and simplicial chains with local coefficients as a morphism of
 filtered complexes.** The comparison map `twistedCubicalToSingularMap L` carries the cubical chains

@@ -526,29 +526,28 @@ map `g : X → X'` which does not raise values, `f' (g x) ≤ f x`. For instance
 `σ : X ≃ₜ X'` induces it for `f = f' ∘ σ`. -/
 def sublevelPairMap (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) {a b : β} (hab : a ≤ b) :
     sublevelPair f hab ⟶ sublevelPair f' hab :=
-  have hmaps : MapsTo g {x | f x ≤ b} {y | f' y ≤ b} := fun x hx ↦ (hg x).trans hx
-  TopPair.ofInclusionMap _ _ ⟨hmaps.restrict, g.continuous.restrict hmaps⟩
-    fun x hx ↦ (hg x).trans hx
+  TopPair.ofInclusionRestrictMap _ _ (TopCat.ofHom g)
+    (fun x hx ↦ (hg x).trans hx) (fun x hx ↦ (hg x).trans hx)
 
 @[simp]
 theorem coe_sublevelPairMap_fst_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) {a b : β}
     (hab : a ≤ b) (x : (sublevelPair f hab).fst) :
     (TopPair.Hom.fst (sublevelPairMap g hg hab) x).val = g x.val :=
-  congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
+  TopPair.ofInclusionRestrictMap_fst_apply _ _ (TopCat.ofHom g)
+    (fun x hx ↦ (hg x).trans hx) (fun x hx ↦ (hg x).trans hx) x
 
 @[simp]
 theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) {a b : β}
     (hab : a ≤ b) (x : (sublevelPair f hab).snd) :
     (TopPair.Hom.snd (sublevelPairMap g hg hab) x).val = g x.val :=
-  TopPair.ofInclusionMap_snd_apply _ _ x
+  TopPair.ofInclusionRestrictMap_snd_apply _ _ (TopCat.ofHom g)
+    (fun x hx ↦ (hg x).trans hx) (fun x hx ↦ (hg x).trans hx) x
 
 /-- The identity induces the identity of each sublevel pair. -/
 @[simp]
 theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
     sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
-  -- The restriction of `id` to `{f ≤ b}`, `fun x ↦ ⟨x.val, _⟩`, is `ContinuousMap.id` up to
-  -- structure eta for subtypes, so this is `TopPair.ofInclusionMap_id`.
-  TopPair.ofInclusionMap_id
+  TopPair.ofInclusionRestrictMap_id (sublevel_mono f hab)
 
 /-- A composite of maps which do not raise values induces the composite of the maps of sublevel
 pairs. -/
@@ -557,13 +556,8 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
     (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) (g' : C(X', X'')) (hg' : ∀ x, f'' (g' x) ≤ f' x)
     {a b : β} (hab : a ≤ b) :
     sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
-      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab := by
-  -- The restriction of `g'.comp g` is not syntactically a composite of restrictions, so
-  -- `TopPair.ofInclusionMap_comp` does not rewrite here; compare the maps of ambient spaces.
-  refine TopPair.hom_ext_of_fst _ ?_
-  ext x
-  apply Subtype.ext
-  simp
+      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab :=
+  TopPair.ofInclusionRestrictMap_comp _ _ _ (TopCat.ofHom g) _ _ (TopCat.ofHom g') _ _
 
 /-- The isomorphism of sublevel pairs `({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})`
 induced by a homeomorphism `σ : X ≃ₜ X'`, with inverse induced by `σ.symm`. -/
@@ -591,8 +585,9 @@ and `b₁ ≤ b₂`, commute with the maps of sublevel pairs induced by a contin
 theorem sublevelPairInclusion_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x)
     {a₁ b₁ a₂ b₂ : β} (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
     sublevelPairInclusion f h₁ h₂ ha hb ≫ sublevelPairMap g hg h₂ =
-      sublevelPairMap g hg h₁ ≫ sublevelPairInclusion f' h₁ h₂ ha hb :=
-  TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
+      sublevelPairMap g hg h₁ ≫ sublevelPairInclusion f' h₁ h₂ ha hb := by
+  simp only [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairMap]
+  exact TopPair.ofInclusionRestrictMap_naturality _ _ (TopCat.ofHom g) _ _ _ _ _ _ _ _ _ _
 
 end SublevelPairMap
 

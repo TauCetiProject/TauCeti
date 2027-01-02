@@ -89,26 +89,18 @@ vanishing on `B`: restriction along the map of pairs `(X, B) ⟶ (X, A)` given b
 `X`. -/
 def directCochainComplexTotalToOuter :
     (outerPair.obj T).directCochainComplex L ⟶ (totalPair.obj T).directCochainComplex L :=
-  TopPair.directCochainComplexMap (totalToOuter.app T) L ≫
-    (totalPair.obj T).directCochainComplexCoefficientMap ((pullbackIdIso T.fst).hom.app L)
+  TopPair.directCochainComplexPullbackMap (totalToOuter.app T) ((pullbackIdIso T.fst).hom.app L)
 
 /-- The inclusion `C*(X, A; L) ⟶ C*(X, B; L)` is the identity on the underlying cochains of `X`. -/
 @[reassoc (attr := simp)]
 lemma directCochainComplexTotalToOuter_comp_directCochainComplexι :
     T.directCochainComplexTotalToOuter L ≫ (totalPair.obj T).directCochainComplexι L =
       (outerPair.obj T).directCochainComplexι L := by
-  -- The ambient map of `totalToOuter.app T` is `𝟙 T.fst` only by definition
-  -- (`TauCeti.TopTriple.totalToOuter_app_fst`), so the steps are chained by unification.
-  dsimp only [directCochainComplexTotalToOuter]
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (TopPair.directCochainComplexMap (totalToOuter.app T) L ≫ ·)
-    (TopPair.directCochainComplexCoefficientMap_comp_directCochainComplexι ..)).trans ?_
-  refine (TopPair.directCochainComplexMap_comp_directCochainComplexι_assoc ..).trans ?_
-  refine (congrArg ((outerPair.obj T).directCochainComplexι L ≫ ·) ?_).trans (Category.comp_id _)
-  exact (congrArg (· ≫ _) (cochainComplexPullback_id L)).trans <|
-    (cochainComplexCoefficientMap_comp _ _).symm.trans <|
-      (congrArg cochainComplexCoefficientMap ((pullbackIdIso T.fst).inv_hom_id_app L)).trans
-        (cochainComplexCoefficientMap_id L)
+  -- The ambient map of `totalToOuter.app T` is definitionally the identity.
+  refine (TopPair.directCochainComplexPullbackMap_comp_directCochainComplexι
+    (totalToOuter.app T) ((pullbackIdIso T.fst).hom.app L)).trans ?_
+  exact (congrArg ((outerPair.obj T).directCochainComplexι L ≫ ·)
+    (cochainComplexPullbackMap_id (K := L))).trans (Category.comp_id _)
 
 instance mono_directCochainComplexTotalToOuter : Mono (T.directCochainComplexTotalToOuter L) :=
   mono_of_mono_fac (T.directCochainComplexTotalToOuter_comp_directCochainComplexι L)
@@ -189,16 +181,8 @@ lemma directCochainComplexTotalToOuter_naturality :
     (outerPair.obj T).directCochainComplexCoefficientMap η ≫ T.directCochainComplexTotalToOuter K =
       T.directCochainComplexTotalToOuter L ≫
         (totalPair.obj T).directCochainComplexCoefficientMap η := by
-  rw [directCochainComplexTotalToOuter, directCochainComplexTotalToOuter,
-    TopPair.directCochainComplexMap_naturality_assoc]
-  refine (congrArg (TopPair.directCochainComplexMap (totalToOuter.app T) L ≫ ·) ?_).trans
-    (Category.assoc _ _ _).symm
-  have h := congrArg (totalPair.obj T).directCochainComplexCoefficientMap
-    ((pullbackIdIso T.fst).hom.naturality η)
-  rw [TopPair.directCochainComplexCoefficientMap_comp,
-    TopPair.directCochainComplexCoefficientMap_comp] at h
-  -- As above, the ambient map of `totalToOuter.app T` is `𝟙 T.fst` only by definition.
-  exact h
+  apply TopPair.directCochainComplexPullbackMap_naturality (totalToOuter.app T)
+  exact (pullbackIdIso T.fst).hom.naturality η
 
 /-- A morphism of local coefficient systems induces a morphism of the short exact cochain
 sequences of a triple. -/

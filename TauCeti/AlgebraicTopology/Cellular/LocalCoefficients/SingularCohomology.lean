@@ -110,15 +110,13 @@ private lemma homology_transition_skeletonCocone (k j : ℕ) :
           (eqToHom (pullback_obj_pullback_obj_map_succ (skeletonCocone C) L j)) k).hom := by
   -- `L` lives on `TopCat.of C`, which is the point of `skeletonCocone C` only up to unfolding, so
   -- `rw` cannot rewrite inside the tower; the steps are chained as terms. The map of the skeletal
-  -- diagram is the inclusion map of the skeletal pair, and the homology maps of the two factors
-  -- are the cohomology pullback and coefficient maps by definition.
+  -- diagram is the inclusion of the skeletal pair, so the pullback lemma applies directly.
   refine (ComplexTower.homology_transition _ k j).trans ?_
   refine (congrArg (fun φ : (cochainComplexTower (skeletonCocone C) L).obj (Opposite.op (j + 1)) ⟶
       (cochainComplexTower (skeletonCocone C) L).obj (Opposite.op j) ↦
         ModuleCat.Hom.hom (HomologicalComplex.homologyMap φ k))
     (cochainComplexTower_map_succ (skeletonCocone C) L j)).trans ?_
-  rw [cohomologyPullback_eq, cohomologyCoefficientMap_eq]
-  exact congrArg ModuleCat.Hom.hom (HomologicalComplex.homologyMap_comp _ _ k)
+  exact congrArg ModuleCat.Hom.hom (homologyMap_cochainComplexPullbackMap _ _ k)
 
 /-- The transition `Hᵏ(skeletonLT C (j + 1); L) ⟶ Hᵏ(skeletonLT C j; L)` is injective for
 `k ≠ j`: its kernel is a quotient of `Hᵏ(Xʲ, Xʲ⁻¹; L) = 0`. -/

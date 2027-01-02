@@ -15,6 +15,8 @@ public import TauCeti.Topology.Category.TopPair
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.CategoryTheory.Subobject.Basic
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The spectral sequence of a filtered space for a chain functor
@@ -158,9 +160,8 @@ lemma ofLE_comp_chainFiltrationIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
     Subobject.ofLE _ _ (chainFiltration_mono F hab) ≫ (chainFiltrationIso F X b).hom =
       (chainFiltrationIso F X a).hom ≫
         extendMap (F.map (TopPair.ofInclusion hab).map) ComplexShape.embeddingDownNat :=
-  (Iso.eq_comp_inv _).1 <| (Subobject.ofLE_mk_le_mk_of_comm
-    (f₁ := chainFiltrationι F X a) (f₂ := chainFiltrationι F X b) _
-    (extendMap_comp_chainFiltrationι F hab)).trans (Category.assoc _ _ _).symm
+  Subobject.ofLE_mk_comp_underlyingIso_hom (chainFiltrationι F X a) (chainFiltrationι F X b) _
+    (extendMap_comp_chainFiltrationι F hab)
 
 /-- An increasing family of subsets gives an increasing filtration of chains. -/
 lemma monotone_chainFiltration (hX : Monotone X) : Monotone (chainFiltration F X) :=
@@ -202,13 +203,10 @@ from `F (X b)` (`TauCeti.π_chainFiltrationCokernelIso_hom`). -/
 def chainFiltrationCokernelIso {a b : ℤ} (hab : X a ⊆ X b) :
     cokernel (Subobject.ofLE _ _ (chainFiltration_mono F hab)) ≅
       (cokernel (F.map (TopPair.ofInclusion hab).map)).extend ComplexShape.embeddingDownNat :=
-  cokernel.mapIso _
-      (extendMap (F.map (TopPair.ofInclusion hab).map) ComplexShape.embeddingDownNat)
-      (chainFiltrationIso F X a) (chainFiltrationIso F X b)
-      (ofLE_comp_chainFiltrationIso_hom F hab) ≪≫
-    (colimit.isColimit _).coconePointUniqueUpToIso
-      ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
-        ComplexShape.embeddingDownNat).gIsCokernel
+  Subobject.cokernelOfLEIsoOfIsColimit (chainFiltrationι F X a) (chainFiltrationι F X b) _
+    (extendMap_comp_chainFiltrationι F hab)
+    ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
+      ComplexShape.embeddingDownNat).gIsCokernel
 
 /-- The identification of `F_b / F_a` with the cokernel of `F (X a) ⟶ F (X b)` is induced by the
 quotient map from `F (X b)`. -/
@@ -218,10 +216,10 @@ lemma π_chainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
       (chainFiltrationIso F X b).hom ≫
         extendMap (cokernel.π (F.map (TopPair.ofInclusion hab).map))
           ComplexShape.embeddingDownNat :=
-  -- The first factor is `cokernel.map`, which is `cokernel.desc` of the composite with the
-  -- quotient map, and the second sends that quotient map to the cokernel cofork's map.
-  (cokernel.π_desc_assoc _ _ _ _).trans <| (Category.assoc _ _ _).trans <|
-    congrArg (_ ≫ ·) (IsColimit.comp_coconePointUniqueUpToIso_hom _ _ WalkingParallelPair.one)
+  Subobject.π_cokernelOfLEIsoOfIsColimit_hom (chainFiltrationι F X a) (chainFiltrationι F X b) _
+    (extendMap_comp_chainFiltrationι F hab)
+    ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
+      ComplexShape.embeddingDownNat).gIsCokernel
 
 /-- The quotient `F_b / F_a` of two stages of the filtration has vanishing cohomology in degree
 `m` when the homology in degree `n` of the cokernel of `F (X a) ⟶ F (X b)` vanishes for `m = -n`.
@@ -516,13 +514,8 @@ lemma factors_chainFiltration (q : ℤ) :
     (chainFiltration G X' q).Factors
       ((chainFiltration F X q).arrow ≫
         extendMap (F.map g ≫ α.app Y') ComplexShape.embeddingDownNat) :=
-  (Subobject.mk_factors_iff _ _).2
-    ⟨(chainFiltrationIso F X q).hom ≫
-      extendMap (F.map (TopPair.Hom.snd (TopPair.ofSubsetMap g (hg q))) ≫ α.app _)
-        ComplexShape.embeddingDownNat,
-    (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (chainFiltrationι_comp_extendMap α g hg q).symm).trans
-        (chainFiltrationIso_hom_comp_chainFiltrationι_assoc _ X q _)⟩
+  Subobject.factors_mk_of_comm
+    (chainFiltrationι_comp_extendMap α g hg q)
 
 include g hg in
 /-- **The morphism of filtrations of chains induced by a map of filtered spaces.** A natural

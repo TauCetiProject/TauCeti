@@ -449,34 +449,31 @@ lemma singularCohomologyComplMayerVietorisδ_naturality (hS : IsClosed S) (hT : 
     (hS'.isOpen_compl.preimage continuous_subtypeVal)
     (hT'.isOpen_compl.preimage continuous_subtypeVal) f hfU hfU hfS hfT n m h
   -- the two squares of pairs relating the maps of pairs induced by `f`
-  have hI : TopPair.ofInclusionMap
+  have hI : TopPair.ofInclusionRestrictMap
         (Set.inter_subset_inter (Set.subset_univ Sᶜ) (Set.subset_univ Tᶜ))
         (Set.inter_subset_inter (Set.subset_univ S'ᶜ) (Set.subset_univ T'ᶜ))
-        ⟨(hfU.inter_inter hfU).restrict, f.hom.continuous.restrict (hfU.inter_inter hfU)⟩
-        (fun _ hx ↦ hfS.inter_inter hfT hx) ≫ (interComplPairIso S' T').hom =
+        f (hfS.inter_inter hfT) (hfU.inter_inter hfU) ≫ (interComplPairIso S' T').hom =
       (interComplPairIso S T).hom ≫ TopPair.ofSubsetMap f hfV :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply fun x ↦
-      (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ _).trans
-        ((congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
-          ((congrArg f (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ x).symm).trans
-            (TopPair.ofSubsetMap_fst_apply f hfV _).symm)))
-  have hU : TopPair.ofInclusionMap
+    TopPair.ofInclusionRestrictMap_comp_ofInclusionIsoOfSubset_hom _ _
+      (fun x ↦ Set.mem_inter (Set.mem_univ x) (Set.mem_univ x))
+      (fun x ↦ Set.mem_inter (Set.mem_univ x) (Set.mem_univ x))
+      (fun _ ↦ by rw [Set.compl_union]) (fun _ ↦ by rw [Set.compl_union])
+      f (hfS.inter_inter hfT) (hfU.inter_inter hfU) hfV
+  have hU : TopPair.ofInclusionRestrictMap
         (Set.union_subset_union (Set.subset_univ Sᶜ) (Set.subset_univ Tᶜ))
         (Set.union_subset_union (Set.subset_univ S'ᶜ) (Set.subset_univ T'ᶜ))
-        ⟨(hfU.union_union hfU).restrict, f.hom.continuous.restrict (hfU.union_union hfU)⟩
-        (fun _ hx ↦ hfS.union_union hfT hx) ≫ (unionComplPairIso S' T').hom =
+        f (hfS.union_union hfT) (hfU.union_union hfU) ≫ (unionComplPairIso S' T').hom =
       (unionComplPairIso S T).hom ≫ TopPair.ofSubsetMap f hfI :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.ext_apply fun x ↦
-      (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ _).trans
-        ((congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
-          ((congrArg f (TopPair.ofInclusionIsoOfSubset_hom_fst_apply _ _ x).symm).trans
-            (TopPair.ofSubsetMap_fst_apply f hfI _).symm)))
+    TopPair.ofInclusionRestrictMap_comp_ofInclusionIsoOfSubset_hom _ _
+      (fun x ↦ Set.mem_union_left _ (Set.mem_univ x))
+      (fun x ↦ Set.mem_union_left _ (Set.mem_univ x))
+      (fun _ ↦ by rw [Set.compl_inter]) (fun _ ↦ by rw [Set.compl_inter])
+      f (hfS.union_union hfT) (hfU.union_union hfU) hfI
   have hU' : TopPair.ofSubsetMap f hfI ≫ (unionComplPairIso S' T').inv =
-      (unionComplPairIso S T).inv ≫ TopPair.ofInclusionMap
+      (unionComplPairIso S T).inv ≫ TopPair.ofInclusionRestrictMap
         (Set.union_subset_union (Set.subset_univ Sᶜ) (Set.subset_univ Tᶜ))
         (Set.union_subset_union (Set.subset_univ S'ᶜ) (Set.subset_univ T'ᶜ))
-        ⟨(hfU.union_union hfU).restrict, f.hom.continuous.restrict (hfU.union_union hfU)⟩
-        (fun _ hx ↦ hfS.union_union hfT hx) := by
+        f (hfS.union_union hfT) (hfU.union_union hfU) := by
     rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, hU]
   simp only [singularCohomologyComplMayerVietorisδ_def, Category.assoc]
   rw [← TopPair.singularCohomologyMap_comp, hU', TopPair.singularCohomologyMap_comp,
