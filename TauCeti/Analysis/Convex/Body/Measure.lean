@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Analysis.Convex.Body
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Indicator
+import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
-# Continuity of the measure of convex bodies
+# Continuity of the measure of convex bodies, and their barycenter
 
 Let `μ` be an additive Haar measure on a finite-dimensional real normed space `E`. The measure
 `μ K` of a convex body `K` depends continuously on `K` for the Hausdorff metric
@@ -32,6 +34,9 @@ convex body `B` (`ConvexBody.continuous_measure_add`, `ConvexBody.continuous_mea
 In particular, every parallel volume
 `K ↦ μ (K + closedBall x r)` is continuous (`ConvexBody.continuous_measureReal_add_closedBall`).
 
+If the barycenter of a convex body of positive measure is `0`, then `0` is an interior point of the
+body (`ConvexBody.zero_mem_interior_of_integral_eq_zero`).
+
 ## Main results
 
 * `ConvexBody.continuous_measure`: `K ↦ μ K` is continuous on `ConvexBody E`, with values in
@@ -41,6 +46,8 @@ In particular, every parallel volume
   `K + B` depends continuously on `K` for every fixed convex body `B`.
 * `ConvexBody.continuous_measureReal_add_closedBall`: `K ↦ μ.real (K + closedBall x r)` is
   continuous on `ConvexBody E`.
+* `ConvexBody.zero_mem_interior_of_integral_eq_zero`: a convex body of positive measure with
+  barycenter `0` contains `0` in its interior.
 
 ## References
 
@@ -107,5 +114,13 @@ theorem continuous_measureReal_add_closedBall (x : E) (r : ℝ) :
   rcases lt_or_ge r 0 with hr | hr
   · simp only [Metric.closedBall_eq_empty.2 hr, add_empty, measureReal_empty, continuous_const]
   · simpa only [coe_closedBall] using continuous_measureReal_add μ (closedBall x r hr)
+
+variable {μ} in
+/-- A convex body of positive additive Haar measure with barycenter `0` contains `0` in its
+interior. -/
+theorem zero_mem_interior_of_integral_eq_zero (K : ConvexBody E) (h0 : μ (K : Set E) ≠ 0)
+    (hbar : ∫ x in (K : Set E), x ∂μ = 0) : (0 : E) ∈ interior (K : Set E) := by
+  have h := K.convex.setAverage_mem_interior h0 K.isCompact.measure_ne_top
+  rwa [setAverage_eq, hbar, smul_zero] at h
 
 end ConvexBody

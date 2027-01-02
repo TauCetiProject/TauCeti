@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.Moments.IsotropicPosition
-import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
@@ -481,25 +480,13 @@ theorem HasLogConcaveDensity.of_withDensity_addHaar {f : E → ℝ≥0∞} (hfc 
     (ρ.withDensity f).HasLogConcaveDensity ρ := by
   classical
   -- The density is the restriction of `f` to the interior `D` of its support. It is measurable
-  -- because `f` is continuous on the open set `D`: either `f = ∞` on all of `D`, or `f` is finite
-  -- there.
+  -- because `f` is continuous on the open set `D`.
   set D := interior (Function.support f)
   have hD : Convex ℝ D := hfc.convex_support.interior
-  have hcont : ContinuousOn f D := by
-    by_cases hinf : ∃ x ∈ D, f x = ∞
-    · obtain ⟨x₀, -, hx₀⟩ := hinf
-      exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hfc.eq_top_of_mem_interior_support hx₀ hz
-    · push Not at hinf
-      -- `log f` is concave, hence continuous, on `D`, so `f = ofReal (exp (log f))` is too.
-      have hlog := (hfc.concaveOn_log_toReal hD (fun _ hx ↦ interior_subset hx)
-        hinf).continuousOn isOpen_interior
-      refine (ENNReal.continuous_ofReal.comp_continuousOn
-        (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
-      simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
-        ENNReal.ofReal_toReal (hinf x hx)]
   refine ⟨D.indicator f, ?_, ?_, withDensity_congr_ae ?_⟩
   · rw [← piecewise_eq_indicator]
-    exact hcont.measurable_piecewise continuousOn_const isOpen_interior.measurableSet
+    exact hfc.continuousOn_interior_support.measurable_piecewise continuousOn_const
+      isOpen_interior.measurableSet
   · convert (hD.logConcave_indicator 1).mul hfc using 1
     ext x
     by_cases hx : x ∈ D <;> simp [hx]
