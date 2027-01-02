@@ -158,15 +158,12 @@ theorem homMatrix_apply (f : X →ₗ[A] Y) (p : Position w × Position w') :
 theorem homMatrix_bijective : Function.Bijective (homMatrix hm hle hw hw') := by
   constructor
   · intro f g h
-    suffices f.restrictScalars k = g.restrictScalars k from
-      LinearMap.ext fun m => DFunLike.congr_fun this m
-    apply (B).ext
+    apply ext_on_positions hm hle hw
     intro x
     apply (B').ext_elem_iff.mpr
     intro y
     have he := congrArg (fun M : Position.overlapMatrices k w w' => M.val (x, y)) h
-    simp only [homMatrix_apply, Module.Basis.coord_apply] at he
-    simpa only [LinearMap.restrictScalars_apply] using he
+    simpa only [homMatrix_apply, Module.Basis.coord_apply] using he
   · intro M
     let f := (B).constr k fun x => (B').equivFun.symm fun y => M.val (x, y)
     have he : (fun p : Position w × Position w' => (B').coord p.2 (f (B p.1))) = M.val := by

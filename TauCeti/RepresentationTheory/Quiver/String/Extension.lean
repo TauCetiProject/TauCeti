@@ -91,7 +91,7 @@ theorem subsingleton_rightDirectExtension (hb : ENat.card (Σ c : Q, b ⟶ c) �
           ⟨g.val, g.property.ofArrow_mul_ofArrow_notMem⟩))
     | inr e =>
       apply ENat.subsingleton_subtype_of_card_le_two hb ⟨i, e⟩
-      exact fun h => h.reduced e.toNeg (isInfix_def.mpr ⟨p, .nil, rfl⟩)
+      exact fun h => Path.isReduced_iff.mp h.reduced e.toNeg (isInfix_def.mpr ⟨p, .nil, rfl⟩)
 
 /-- With at most two incoming arrows at the final vertex and `HasUniquePredecessor`,
 a nonempty word has at most one inverse right extension. -/
@@ -105,7 +105,7 @@ theorem subsingleton_rightInverseExtension (hb : ENat.card (Σ c : Q, c ⟶ b) �
     cases e with
     | inl e =>
       apply ENat.subsingleton_subtype_of_card_le_two hb ⟨i, e⟩
-      exact fun h => h.reduced e.toPos (isInfix_def.mpr ⟨p, .nil, rfl⟩)
+      exact fun h => Path.isReduced_iff.mp h.reduced e.toPos (isInfix_def.mpr ⟨p, .nil, rfl⟩)
     | inr e =>
       exact Subsingleton.intro fun f g => Subtype.ext (Subtype.mk.inj
         ((hp' e).elim ⟨f.val, f.property.ofArrow_mul_ofArrow_notMem_of_inverse⟩

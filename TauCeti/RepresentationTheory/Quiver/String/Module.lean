@@ -83,6 +83,13 @@ instance : IsScalarTower k (pathAlgebra k Q ⧸ I) (StringModule hm hle hw) := b
 noncomputable def basis : Module.Basis (Position w) k (StringModule hm hle hw) :=
   Finsupp.basisSingleOne
 
+/-- A homomorphism out of a string module is determined by its values on positions. -/
+theorem ext_on_positions {M : Type*} [AddCommMonoid M] [Module (pathAlgebra k Q ⧸ I) M]
+    {f g : StringModule hm hle hw →ₗ[pathAlgebra k Q ⧸ I] M}
+    (h : ∀ x, f (basis hm hle hw x) = g (basis hm hle hw x)) : f = g :=
+  LinearMap.ext_on_range (Submodule.span_eq_top_of_span_eq_top k _ _
+    (basis hm hle hw).span_eq) h
+
 instance : Module.Finite k (StringModule hm hle hw) :=
   Module.Finite.of_basis (basis hm hle hw)
 
@@ -128,7 +135,7 @@ theorem ofPath_smul_basis {p : Path i j} (h : Position.Walk p x y) :
     Ideal.Quotient.mk I (ofPath ⟨i, j, p⟩) • basis hm hle hw x = basis hm hle hw y := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    h.action_ofPath_single k hw.hasUniqueSteps]
+    h.action_ofPath_single k hw.reduced.hasUniqueSteps]
 
 /-- A path with no walk starting at a position kills its basis vector. -/
 theorem ofPath_smul_basis_eq_zero {p : Path i j} (h : ¬ ∃ y, Position.Walk p x y) :
@@ -144,7 +151,7 @@ theorem ofArrow_smul_basis (h : Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = basis hm hle hw y := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    Position.action_ofArrow_single_of_step k hw.hasUniqueSteps h]
+    Position.action_ofArrow_single_of_step k hw.reduced.hasUniqueSteps h]
 
 /-- An arrow with no step from `x` kills the basis vector at `x`. -/
 theorem ofArrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
@@ -178,9 +185,9 @@ theorem coord_ofArrow_smul {x z : Position w} (h : Position.Step e x z) (m : X) 
     have he : v = z ↔ u = x := by
       constructor
       · rintro rfl
-        exact hw.step_eq_of_target_eq hv h
+        exact hw.reduced.step_eq_of_target_eq hv h
       · rintro rfl
-        exact hw.hasUniqueSteps.eq hv h
+        exact hw.reduced.hasUniqueSteps.eq hv h
     simp only [Module.Basis.coord_apply, Module.Basis.repr_self_apply, he]
   · have hne : u ≠ x := fun he => hu ⟨z, he.symm ▸ h⟩
     rw [ofArrow_smul_basis_eq_zero _ _ _ hu]

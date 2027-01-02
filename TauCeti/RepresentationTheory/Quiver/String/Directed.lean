@@ -46,7 +46,8 @@ theorem isString_mapPath_iff_forall_isInfix (I : Ideal (pathAlgebra k Q)) (p : P
     exact h.direct q hn ((isInfix_of_mapPath_iff q p).mpr hq)
   intro h
   constructor
-  · intro x y e he
+  · rw [Path.isReduced_iff]
+    intro x y e he
     have hw := he.addWeight_reverseArrowWeight_eq_zero
     cases e <;> simp [Path.addWeight_cons] at hw
   · intro x y q hn hq
