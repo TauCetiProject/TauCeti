@@ -109,7 +109,9 @@ private theorem delBarLaplacian_comp_zero (hkl : 0 + (l + 1) = 2 * d) (hkl' : 0 
       (complexifiedFormSectionEquiv I₀ M 0).toLinearMap ∘ₗ
         (J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection 0) := by
   ext1 σ
-  simp [J.delBarLaplacian_zero_add_one o hkl hkl']
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    J.delBarLaplacianSection_zero_add_one_eq_comp o hkl hkl'] using
+    (J.complexifiedFormSectionEquiv_delBarLaplacianSection o hkl σ).symm
 
 omit [T2Space M] [CompactSpace M] in
 /-- In the top degree, the Dolbeault Laplacian is `∂bar ∂bar*` on the sections of
@@ -119,7 +121,9 @@ private theorem delBarLaplacian_comp_top (hkl : k + 1 + 0 = 2 * d) :
       (complexifiedFormSectionEquiv I₀ M (k + 1)).toLinearMap ∘ₗ
         (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl) := by
   ext1 σ
-  simp [delBarLaplacian_add_one_zero]
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    J.delBarLaplacianSection_add_one_zero_eq_comp o hkl] using
+    (J.complexifiedFormSectionEquiv_delBarLaplacianSection o hkl σ).symm
 
 omit [T2Space M] [CompactSpace M] in
 /-- In an intermediate degree, the Dolbeault Laplacian is `∂bar ∂bar* + ∂bar* ∂bar` on the sections
@@ -131,11 +135,9 @@ private theorem delBarLaplacian_comp_add_one_add_one (hkl : k + 1 + (l + 1) = 2 
         (J.delBarSection k ∘ₗ J.delBarCodifferentialSection o hkl +
           J.delBarCodifferentialSection o hkl' ∘ₗ J.delBarSection (k + 1)) := by
   ext1 σ
-  simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_toLinearMap, map_add,
-    complexifiedFormSectionEquiv_delBarSection,
-    complexifiedFormSectionEquiv_delBarCodifferentialSection,
-    J.delBarLaplacian_add_one_add_one o hkl hkl']
-  exact add_comm _ _
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    J.delBarLaplacianSection_add_one_add_one_eq_comp_add_comp o hkl hkl'] using
+    (J.complexifiedFormSectionEquiv_delBarLaplacianSection o hkl σ).symm
 
 /-! ### The range and the kernel of the Laplacian -/
 
