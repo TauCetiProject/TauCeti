@@ -44,12 +44,13 @@ roots, and this can happen for `ς v ≠ v`.
 * `TauCeti.BruhatTits.RootDatum.leviOfVector`: the subgroup `M_v`.
 * `TauCeti.BruhatTits.RootDatum.unipotentOfVector`: the subgroup `U_v`.
 * `TauCeti.BruhatTits.RootDatum.parabolicOfVector`: the subgroup `P_v`.
-* `TauCeti.BruhatTits.RootDatum.levi`: the root datum of `M_v`, for the roots that vanish on `v`.
+* `TauCeti.BruhatTits.RootDatum.leviDatum`: the root datum of `M_v`, for the roots that vanish on
+  `v`.
 
 ## Main results
 
 * `TauCeti.BruhatTits.RootDatum.coe_parabolicOfVector`: `P_v = M_v U_v`.
-* `TauCeti.BruhatTits.RootDatum.T_sup_iSup_U_levi`: the root datum of `M_v` generates `M_v`.
+* `TauCeti.BruhatTits.RootDatum.T_sup_iSup_U_leviDatum`: the root datum of `M_v` generates `M_v`.
 * `TauCeti.BruhatTits.RootDatum.unipotentOfVector_inf_unipotentOfVector_neg_eq_bot`:
   `U_v ∩ U_{-v} = 1`.
 * `TauCeti.BruhatTits.RootDatum.U_le_leviOfVector_iff`, `U_le_unipotentOfVector_iff`,
@@ -281,9 +282,9 @@ end Ordered
 
 /-- **The root datum of the Levi subgroup** `M_v`: the subgroup `T` with the root subgroups and the
 reflection cosets of the roots that vanish on `v`. It is a root datum in `G`, which generates the
-subgroup `M_v` (`RootDatum.T_sup_iSup_U_levi`). Its definition is exposed because the functions of a
-valuation of it have the root subgroups as their domains. -/
-@[expose] def levi (D : RootDatum P G) (v : N) : RootDatum (P.leviPairing v) G where
+subgroup `M_v` (`RootDatum.T_sup_iSup_U_leviDatum`). Its definition is exposed because the
+functions of a valuation of it have the root subgroups as their domains. -/
+@[expose] def leviDatum (D : RootDatum P G) (v : N) : RootDatum (P.leviPairing v) G where
   T := D.T
   U i := D.U i
   reflectionCoset i := D.reflectionCoset i
@@ -293,10 +294,8 @@ valuation of it have the root subgroups as their domains. -/
     refine (D.commutator_le i j (by simpa using hij)).trans (iSup₂_le fun k hk ↦ ?_)
     have hk0 : P.root' k v = 0 := by
       obtain ⟨p, q, -, -, h⟩ := hk
-      have hi := i.property
-      have hj := j.property
-      simp only [RootPairing.root'] at hi hj ⊢
-      simp [h, hi, hj]
+      exact RootPairing.root'_eq_zero_of_root_eq_smul_add_smul i.property j.property
+        (p := (p : R)) (q := (q : R)) (by simpa only [Nat.cast_smul_eq_nsmul] using h)
     exact le_iSup₂_of_le (f := fun (k : {i // P.root' i v = 0}) _ ↦ D.U k) ⟨k, hk0⟩
       (by simpa using hk) le_rfl
   le_of_root_eq_two_smul i j h := D.le_of_root_eq_two_smul i j (by simpa using h)
@@ -316,25 +315,26 @@ section LeviDatum
 variable (D : RootDatum P G) (v : N)
 
 @[simp]
-theorem levi_T : (D.levi v).T = D.T :=
+theorem leviDatum_T : (D.leviDatum v).T = D.T :=
   rfl
 
 @[simp]
-theorem levi_U (i : {i // P.root' i v = 0}) : (D.levi v).U i = D.U i :=
+theorem leviDatum_U (i : {i // P.root' i v = 0}) : (D.leviDatum v).U i = D.U i :=
   rfl
 
 @[simp]
-theorem levi_reflectionCoset (i : {i // P.root' i v = 0}) :
-    (D.levi v).reflectionCoset i = D.reflectionCoset i :=
+theorem leviDatum_reflectionCoset (i : {i // P.root' i v = 0}) :
+    (D.leviDatum v).reflectionCoset i = D.reflectionCoset i :=
   rfl
 
 @[simp]
-theorem levi_positiveVector : (D.levi v).positiveVector = D.positiveVector :=
+theorem leviDatum_positiveVector : (D.leviDatum v).positiveVector = D.positiveVector :=
   rfl
 
 /-- The root datum of `M_v` generates `M_v`. -/
-theorem T_sup_iSup_U_levi : (D.levi v).T ⊔ ⨆ i, (D.levi v).U i = D.leviOfVector v := by
-  simp only [levi_T, levi_U, leviOfVector_def, iSup_subtype']
+theorem T_sup_iSup_U_leviDatum :
+    (D.leviDatum v).T ⊔ ⨆ i, (D.leviDatum v).U i = D.leviOfVector v := by
+  simp only [leviDatum_T, leviDatum_U, leviOfVector_def, iSup_subtype']
 
 end LeviDatum
 

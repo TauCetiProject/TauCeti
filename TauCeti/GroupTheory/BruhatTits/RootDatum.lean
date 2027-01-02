@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Weyl.PositiveSystem
 
 /-!
 # Root data in a group in the sense of Bruhat–Tits
@@ -245,38 +246,6 @@ theorem exists_mem_reflectionCoset_mem_of_le {i : ι} {S : Subgroup G} (hi : D.U
     (by simpa using hu)
   exact ⟨_, hm, mul_mem (mul_mem (hi hu') (hi' u.property)) (hi hu'')⟩
 
-/-- Let `f` be a linear form vanishing on no root of a finite crystallographic root system, and `V`
-a family of subgroups indexed by the roots. Let `S` be a subgroup that contains `V a` for every
-simple root `a` for `f` of the indivisible subsystem, and that contains for each of these roots an
-element which conjugates every `V b` onto `V (s_a b)`. Then `S` contains `V b` for every indivisible
-root `b`. -/
-theorem _root_.RootPairing.subgroup_le_of_forall_mem_simpleSystem [IsStrictOrderedRing R]
-    [Finite ι] [P.IsCrystallographic] {f : Module.Dual R M} (hf : ∀ k, f (P.root k) ≠ 0)
-    {V : ι → Subgroup G} {S : Subgroup G} (h : ∀ i ∈ P.indivisible.simpleSystem f, V i ≤ S)
-    (hS : ∀ i ∈ P.indivisible.simpleSystem f, ∃ m ∈ S, ∀ k,
-      ConjAct.toConjAct m • V k = V (P.reflectionPerm i k)) {i : ι} (hi : P.IsIndivisible i) :
-    V i ≤ S := by
-  have key : ∀ w ∈ Subgroup.closure
-      (RootPairing.weylGroup.ofIdx P.indivisible '' P.indivisible.simpleSystem f),
-      ∀ k, V (P.indivisible.weylGroupToPerm w k) ≤ S ↔ V k ≤ S := by
-    intro w hw
-    induction hw using Subgroup.closure_induction with
-    | mem w hw =>
-      obtain ⟨i, hi, rfl⟩ := hw
-      intro k
-      obtain ⟨m, hmS, hm⟩ := hS i hi
-      rw [RootPairing.weylGroupToPerm_ofIdx_apply, RootPairing.coe_indivisible_reflectionPerm,
-        ← hm k]
-      nth_rw 1 [← Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer hmS)]
-      exact Subgroup.pointwise_smul_le_pointwise_smul_iff
-    | one => simp
-    | mul v w _ _ hv hw => exact fun k ↦ by rw [map_mul, Equiv.Perm.mul_apply, hv, hw]
-    | inv w _ hw => exact fun k ↦ by rw [← hw, map_inv, ← Equiv.Perm.mul_apply,
-        mul_inv_cancel, Equiv.Perm.one_apply]
-  obtain ⟨w, hw, hwi⟩ :=
-    P.indivisible.exists_weylGroupToPerm_mem_simpleSystem (fun l ↦ by simpa using hf l) ⟨i, hi⟩
-  exact (key w hw ⟨i, hi⟩).mp (h _ hwi)
-
 /-- Let `f` be a linear form vanishing on no root of a finite crystallographic root system. A
 subgroup that contains `U a` and `U (-a)` for every simple root `a` for `f` of the indivisible
 subsystem contains every root subgroup. -/
@@ -286,9 +255,10 @@ theorem U_le_of_forall_mem_simpleSystem [IsStrictOrderedRing R] [Finite ι] [P.I
     (h' : ∀ i ∈ P.indivisible.simpleSystem f, D.U (P.reflectionPerm i i) ≤ S) (j : ι) :
     D.U j ≤ S := by
   obtain ⟨k, hk⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul j
-  have hkS : D.U k ≤ S := RootPairing.subgroup_le_of_forall_mem_simpleSystem hf h (fun i hi ↦ by
-    obtain ⟨m, hm, hmS⟩ := D.exists_mem_reflectionCoset_mem_of_le (h i hi) (h' i hi)
-    exact ⟨m, hmS, D.reflection_conjugates i m hm⟩) k.property
+  have hkS : D.U k ≤ S := RootPairing.subgroup_le_of_forall_mem_simpleSystem
+    (P := P.indivisible) (V := fun i ↦ D.U i) (by simpa using fun i _ ↦ hf i) h (fun i hi ↦ by
+      obtain ⟨m, hm, hmS⟩ := D.exists_mem_reflectionCoset_mem_of_le (h i hi) (h' i hi)
+      exact ⟨m, hmS, fun k ↦ by simpa using D.reflection_conjugates i m hm k⟩) k
   rcases hk with hk | hk
   · rwa [P.root.injective hk]
   · exact (D.le_of_root_eq_two_smul k j hk).trans hkS

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.WeylGroup
@@ -44,6 +47,11 @@ that of `g` as soon as it does so on the indivisible roots
   on the positive systems.**
 * `RootPairing.exists_regular_forall_root'_pos_and_neg`: every vector of the coroot space can be
   moved to a regular one without changing the sign of a root that is nonzero on it.
+* `RootPairing.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos`: the lexicographic positive system
+  of a vector and a regular vector of the coroot space.
+* `RootPairing.subgroup_le_of_forall_mem_simpleSystem`: if the reflections permute a family of
+  subgroups indexed by the roots, by conjugation with elements of a subgroup `S`, and `S` contains
+  the members for the simple roots, then it contains all of them.
 
 ## References
 
@@ -54,6 +62,7 @@ that of `g` as soon as it does so on the indivisible roots
 public section
 
 open Module Set
+open scoped Pointwise
 
 namespace RootPairing
 
@@ -142,6 +151,61 @@ private theorem domRestrict_weylGroupRestrictScalars'Equiv_smul_root (f : Dual K
         f (w • P.root i) := by
   rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul,
     restrictScalars_coe_root]
+
+/-- For a vector `v` and a regular vector `p` of the coroot space there is a linear form that
+vanishes on no root, whose positive roots are the roots positive on `v` and, among the roots that
+vanish on `v`, those positive on `p`. -/
+theorem exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos (v : N) {p : N}
+    (hp : ∀ i, P.root' i p ≠ 0) : ∃ f : Dual K M, (∀ i, f (P.root i) ≠ 0) ∧
+      ∀ i, 0 < f (P.root i) ↔ 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p := by
+  obtain ⟨c, -, h⟩ :=
+    TauCeti.exists_pos_forall_pos_add_mul (fun i ↦ P.root' i v) fun i ↦ P.root' i p
+  have hf (i : ι) :
+      P.toLinearMap.flip (v + c • p) (P.root i) = P.root' i v + c * P.root' i p := by
+    simp [root']
+  -- A root that fails the condition has a negative that satisfies it.
+  have hneg (i : ι) (hi : ¬ (0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p)) :
+      P.root' i v + c * P.root' i p < 0 := by
+    have := h (P.reflectionPerm i i) (by
+      simp only [root'_reflectionPerm_self, LinearMap.neg_apply]
+      grind)
+    simp only [root'_reflectionPerm_self, LinearMap.neg_apply] at this
+    linarith
+  refine ⟨P.toLinearMap.flip (v + c • p), fun i ↦ ?_, fun i ↦ ?_⟩
+  · rw [hf]
+    by_cases hi : 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p
+    · exact (h i hi).ne'
+    · exact (hneg i hi).ne
+  · rw [hf]
+    exact ⟨fun hi ↦ not_not.mp fun hi' ↦ (hneg i hi').not_gt hi, h i⟩
+
+variable {P} in
+/-- Let `f` be a linear form vanishing on no root of a finite reduced root pairing, and `V` a family
+of subgroups of a group indexed by the roots. Let `S` be a subgroup that contains `V a` for every
+simple root `a` for `f`, and that contains for each of these roots an element which conjugates every
+`V b` onto `V (s_a b)`. Then `S` contains every `V b`. -/
+theorem subgroup_le_of_forall_mem_simpleSystem [P.IsReduced] {G : Type*} [Group G] {f : Dual K M}
+    (hf : ∀ i, f (P.root i) ≠ 0) {V : ι → Subgroup G} {S : Subgroup G}
+    (h : ∀ i ∈ P.simpleSystem f, V i ≤ S)
+    (hS : ∀ i ∈ P.simpleSystem f, ∃ m ∈ S, ∀ j,
+      ConjAct.toConjAct m • V j = V (P.reflectionPerm i j)) (j : ι) : V j ≤ S := by
+  have key : ∀ w ∈ Subgroup.closure (weylGroup.ofIdx P '' P.simpleSystem f),
+      ∀ k, V (P.weylGroupToPerm w k) ≤ S ↔ V k ≤ S := by
+    intro w hw
+    induction hw using Subgroup.closure_induction with
+    | mem w hw =>
+      obtain ⟨i, hi, rfl⟩ := hw
+      intro k
+      obtain ⟨m, hmS, hm⟩ := hS i hi
+      rw [weylGroupToPerm_ofIdx_apply, ← hm k]
+      nth_rw 1 [← Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer hmS)]
+      exact Subgroup.pointwise_smul_le_pointwise_smul_iff
+    | one => simp
+    | mul v w _ _ hv hw => exact fun k ↦ by rw [map_mul, Equiv.Perm.mul_apply, hv, hw]
+    | inv w _ hw => exact fun k ↦ by rw [← hw, map_inv, ← Equiv.Perm.mul_apply,
+        mul_inv_cancel, Equiv.Perm.one_apply]
+  obtain ⟨w, hw, hwj⟩ := exists_weylGroupToPerm_mem_simpleSystem hf j
+  exact (key w hw j).mp (h _ hwj)
 
 variable [P.IsCrystallographic]
 

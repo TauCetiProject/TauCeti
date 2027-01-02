@@ -25,6 +25,8 @@ subgroup, for a subset of a base, is `RootPairing.Base.leviPairing`.
 
 * `RootPairing.root'_reflectionPerm_apply_of_root'_eq_zero`: if `a` vanishes on `v`, then `s_a b`
   and `b` have the same value at `v`.
+* `RootPairing.root'_eq_zero_of_root_eq_smul_add_smul`: a root that is a linear combination of two
+  roots that vanish on `v` vanishes on `v`.
 * `RootPairing.isIndivisible_leviPairing_iff`: a root that vanishes on `v` is indivisible among
   these roots if and only if it is indivisible.
 -/
@@ -42,6 +44,14 @@ theorem root'_reflectionPerm_apply_of_root'_eq_zero {i : ι} (hi : P.root' i v =
     P.root' (P.reflectionPerm i j) v = P.root' j v := by
   simp only [root', root_reflectionPerm, reflection_apply] at hi ⊢
   simp [hi]
+
+variable {P v} in
+/-- A root that is a linear combination of two roots that vanish on `v` vanishes on `v`. -/
+theorem root'_eq_zero_of_root_eq_smul_add_smul {i j k : ι} (hi : P.root' i v = 0)
+    (hj : P.root' j v = 0) {p q : R} (h : P.root k = p • P.root i + q • P.root j) :
+    P.root' k v = 0 := by
+  simp only [root'] at hi hj ⊢
+  simp [h, hi, hj]
 
 /-- The root pairing of the roots that vanish on the vector `v` of the coweight space. -/
 abbrev leviPairing : RootPairing {i // P.root' i v = 0} R M N :=
