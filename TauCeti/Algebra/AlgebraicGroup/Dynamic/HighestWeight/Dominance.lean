@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Top
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Dual
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Separation
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.Group.Hom.Rational
@@ -89,13 +88,9 @@ private theorem sum_filter_le_sum_filter_of_forall_isHighestWeight
   let s : Finset ι := {i | a ≤ pairing (.ofAdd (wt i)) ψ}
   let : Comodule k H (⋀[k]^s.card U) := Comodule.exteriorPower k H U s.card
   have : FiniteDimensional k U := .of_basis b
-  have htop := b.isTopWeightVector_exteriorPower (π.cocharacter ψ)
-    (fun i ↦ π.weightSpace_le_cocharacterWeightSpace_cocharacter U ψ _ (hb i))
-    (s := ⟨s, rfl⟩) (a := a) (fun i ↦ by simp [s])
-  have hwt := b.exteriorPower_mem_diagonalizableGroupWeightSpace π hb ⟨s, rfl⟩
-  have hv := isHighestWeightVector_of_forall_cocharacterWeightSpace_eq_bot htop.ne_zero hwt
-    (ψ := ψ) fun m hm ↦ htop.cocharacterWeightSpace_eq_bot m <| by
-      simpa only [pairing_def, map_prod, toAdd_prod] using hm
+  have hv := b.isHighestWeightVector_exteriorPower hb (ψ := ψ) ⟨s, rfl⟩ fun i hi j hj ↦ by
+    simp only [s, Finset.mem_filter_univ, not_le] at hi hj
+    exact hj.le.trans hi
   rw [← ofAdd_sum] at hv
   simpa only [map_sum] using h _ _ hv.isHighestWeight
 

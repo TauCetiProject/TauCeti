@@ -64,6 +64,8 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   and only if `ψ` pairs nonnegatively with its adjoint weights.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
   parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.parabolicDefiningHopfIdeal_oppositeCocharacter_cocharacter_le_iff`: the same for the
+  opposite dynamic parabolic subgroups.
 * `BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le`: a smooth subgroup
   containing the diagonalizable subgroup contains the dynamic parabolic subgroup of `ψ` if its Lie
   algebra contains the weight spaces on which `ψ` is nonnegative.
@@ -232,6 +234,21 @@ theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
   rw [h]
   simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
     and_imp]
+
+/-- **Inclusion of opposite dynamic parabolic subgroups.** The opposite dynamic parabolic subgroup
+of `ψ` lies in that of `ψ'` exactly when `ψ'` is positive only on those nontrivial adjoint weights
+on which `ψ` is positive. -/
+theorem parabolicDefiningHopfIdeal_oppositeCocharacter_cocharacter_le_iff {X : Type u}
+    [CommGroup X] [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ ψ' : X →* Multiplicative ℤ) :
+    parabolicDefiningHopfIdeal (π.cocharacter ψ').oppositeCocharacter ≤
+        parabolicDefiningHopfIdeal (π.cocharacter ψ).oppositeCocharacter ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < DiagonalizableGroup.pairing χ ψ' →
+        0 < DiagonalizableGroup.pairing χ ψ := by
+  rw [← cocharacter_inv, ← cocharacter_inv, parabolicDefiningHopfIdeal_cocharacter_le_iff]
+  refine forall₂_congr fun χ _ ↦ ?_
+  simp only [DiagonalizableGroup.pairing_def, _root_.inv_apply, toAdd_inv, Left.nonneg_neg_iff]
+  rw [← not_lt, ← not_lt, not_imp_not]
 
 /-- **A smooth subgroup contains a dynamic parabolic subgroup as soon as its Lie algebra does.** Let
 `I` cut out a smooth closed subgroup `Q` of a smooth connected affine group `G` over a field of any
