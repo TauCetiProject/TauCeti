@@ -36,7 +36,7 @@ hence at each ring.
   `CategoryTheory.Functor.polynomialToLaurent`, `CategoryTheory.Functor.polynomialToLaurentInv`:
   the maps `F(R) → F(R[X])`, `F(R[X]) → F(R)` and `F(R[X]) ⇉ F(R[T;T⁻¹])`.
 * `TauCeti.nilPart`: the functor `F ↦ NF`, with its projection `TauCeti.nilPartπ` and inclusion
-  `TauCeti.nilPartι`.
+  `TauCeti.nilPartι`, and the universal property `TauCeti.nilPartDesc`.
 * `TauCeti.laurentSequence`: the sequence `F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])`.
 * `TauCeti.contraction`: the functor `F ↦ LF`, with its projection `TauCeti.contractionπ` and the
   universal property `TauCeti.contractionDesc`.
@@ -45,7 +45,8 @@ hence at each ring.
 
 * `TauCeti.nilPartSplitting`, `TauCeti.nilPartKernelSplitting`: `F(R[X])` is the direct sum of
   `F(R)` and `NF(R)`, and `NF(R)` is the kernel of evaluation at zero.
-* `TauCeti.exact_contractionπ_app`: the description of `LF(R)` as a cokernel at each ring `R`.
+* `TauCeti.exact_contractionπ_app`: exactness of `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` at each
+  ring `R`.
 * `TauCeti.nilPartπ_app_eq_zero_iff`, `TauCeti.contractionπ_app_eq_zero_iff`: for functors to
   abelian groups, the elements that vanish in `NF(R)` and in `LF(R)`.
 
@@ -74,16 +75,24 @@ section Maps
 variable (F : RingCat.{u} ⥤ A) {G : RingCat.{u} ⥤ A} (α : F ⟶ G)
 
 /-- The map `F(R) → F(R[X])` induced by the inclusion of the constants. -/
-@[expose, simps]
 def toPolynomial : F ⟶ polynomialFunctor ⋙ F where
   app R := F.map ((addMonoidAlgebraC ℕ).app R)
   naturality _ _ f := (whiskerRight (addMonoidAlgebraC ℕ) F).naturality f
 
+@[simp]
+theorem toPolynomial_app (R : RingCat.{u}) :
+    F.toPolynomial.app R = F.map ((addMonoidAlgebraC ℕ).app R) :=
+  (rfl)
+
 /-- The map `F(R[X]) → F(R)` induced by evaluation at zero. -/
-@[expose, simps]
 def evalPolynomial : polynomialFunctor ⋙ F ⟶ F where
   app R := F.map (polynomialConstantCoeff.app R)
   naturality _ _ f := (whiskerRight polynomialConstantCoeff F).naturality f
+
+@[simp]
+theorem evalPolynomial_app (R : RingCat.{u}) :
+    F.evalPolynomial.app R = F.map (polynomialConstantCoeff.app R) :=
+  (rfl)
 
 /-- The map `F(R[X]) → F(R[T;T⁻¹])` induced by the chart `X ↦ T`. -/
 abbrev polynomialToLaurent : polynomialFunctor ⋙ F ⟶ laurentPolynomialFunctor ⋙ F :=
@@ -101,6 +110,10 @@ theorem toPolynomial_evalPolynomial : F.toPolynomial ≫ F.evalPolynomial = 𝟙
   rw [NatTrans.comp_app, toPolynomial_app, evalPolynomial_app, ← F.map_comp, h]
   exact F.map_id R
 
+/-- The map `F(R) → F(R[X])` is a split monomorphism: evaluation at zero is a retraction. -/
+instance : IsSplitMono F.toPolynomial :=
+  .mk' ⟨F.evalPolynomial, F.toPolynomial_evalPolynomial⟩
+
 /-- The two charts agree on the constants. -/
 theorem commSq_toPolynomial : CommSq F.toPolynomial F.toPolynomial F.polynomialToLaurent
     F.polynomialToLaurentInv where
@@ -112,13 +125,13 @@ theorem commSq_toPolynomial : CommSq F.toPolynomial F.toPolynomial F.polynomialT
 
 variable {F}
 
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toPolynomial_naturality :
     F.toPolynomial ≫ whiskerLeft polynomialFunctor α = α ≫ G.toPolynomial := by
   ext R
   exact α.naturality _
 
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem evalPolynomial_naturality :
     whiskerLeft polynomialFunctor α ≫ G.evalPolynomial = F.evalPolynomial ≫ α := by
   ext R
@@ -166,14 +179,25 @@ theorem nilPartπ_naturality :
     nilPartπ F ≫ (nilPart A).map α = whiskerLeft polynomialFunctor α ≫ nilPartπ G :=
   cokernel.π_desc _ _ _
 
+/-- **The universal property of `NF`**: a natural map out of `F(R[X])` that vanishes on the image of
+`F(R)` factors through `NF(R)`. -/
+def nilPartDesc (k : polynomialFunctor ⋙ F ⟶ G) (h : F.toPolynomial ≫ k = 0) :
+    (nilPart A).obj F ⟶ G :=
+  cokernel.desc _ k h
+
+@[reassoc (attr := simp)]
+theorem nilPartπ_nilPartDesc (k : polynomialFunctor ⋙ F ⟶ G) (h : F.toPolynomial ≫ k = 0) :
+    nilPartπ F ≫ nilPartDesc F k h = k :=
+  cokernel.π_desc _ _ _
+
 /-- The inclusion `NF(R) → F(R[X])`, whose image is the kernel of evaluation at zero. -/
 def nilPartι : (nilPart A).obj F ⟶ polynomialFunctor ⋙ F :=
-  cokernel.desc _ (𝟙 _ - F.evalPolynomial ≫ F.toPolynomial) (by simp)
+  nilPartDesc F (𝟙 _ - F.evalPolynomial ≫ F.toPolynomial) (by simp)
 
 @[reassoc]
 theorem nilPartπ_nilPartι :
     nilPartπ F ≫ nilPartι F = 𝟙 _ - F.evalPolynomial ≫ F.toPolynomial :=
-  cokernel.π_desc _ _ _
+  nilPartπ_nilPartDesc _ _ _
 
 @[reassoc (attr := simp)]
 theorem nilPartι_nilPartπ : nilPartι F ≫ nilPartπ F = 𝟙 _ := by
@@ -187,25 +211,38 @@ variable {F} in
 @[reassoc (attr := simp)]
 theorem nilPartι_naturality :
     (nilPart A).map α ≫ nilPartι G = nilPartι F ≫ whiskerLeft polynomialFunctor α := by
-  simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι, nilPartπ_nilPartι_assoc,
-    evalPolynomial_naturality_assoc, toPolynomial_naturality]
+  simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι, nilPartπ_nilPartι_assoc]
 
 /-- Evaluation at zero splits the sequence `0 → F(R) → F(R[X]) → NF(R) → 0`. -/
-@[expose, simps]
 def nilPartSplitting :
     (ShortComplex.mk F.toPolynomial (nilPartπ F) (toPolynomial_nilPartπ F)).Splitting where
   r := F.evalPolynomial
   s := nilPartι F
   id := by simp [nilPartπ_nilPartι]
 
+@[simp]
+theorem nilPartSplitting_r : (nilPartSplitting F).r = F.evalPolynomial :=
+  (rfl)
+
+@[simp]
+theorem nilPartSplitting_s : (nilPartSplitting F).s = nilPartι F :=
+  (rfl)
+
 /-- The sequence `0 → NF(R) → F(R[X]) → F(R) → 0`, in which the second map is evaluation at zero,
 is split by the inclusion of the constants. In particular `NF(R)` is the kernel of evaluation. -/
-@[expose, simps]
 def nilPartKernelSplitting :
     (ShortComplex.mk (nilPartι F) F.evalPolynomial (nilPartι_evalPolynomial F)).Splitting where
   r := nilPartπ F
   s := F.toPolynomial
   id := by simp [nilPartπ_nilPartι]
+
+@[simp]
+theorem nilPartKernelSplitting_r : (nilPartKernelSplitting F).r = nilPartπ F :=
+  (rfl)
+
+@[simp]
+theorem nilPartKernelSplitting_s : (nilPartKernelSplitting F).s = F.toPolynomial :=
+  (rfl)
 
 /-- `NF` vanishes exactly when `F(R) → F(R[X])` is an isomorphism for every `R`. -/
 theorem isZero_nilPart_iff : IsZero ((nilPart A).obj F) ↔ IsIso F.toPolynomial := by
@@ -230,18 +267,36 @@ the first map is the diagonal, and the second is the difference of the two chart
 abbrev laurentSequence (F : RingCat.{u} ⥤ A) : ShortComplex (RingCat.{u} ⥤ A) :=
   F.commSq_toPolynomial.shortComplex'
 
+/-- The second map of the Laurent sequence, as a difference of the two charts. -/
+theorem laurentSequence_g_eq (F : RingCat.{u} ⥤ A) : (laurentSequence F).g =
+    biprod.fst ≫ F.polynomialToLaurent - biprod.snd ≫ F.polynomialToLaurentInv := by
+  simp [biprod.desc_eq, sub_eq_add_neg]
+
 variable {F G : RingCat.{u} ⥤ A} (α : F ⟶ G)
 
 /-- The map of Laurent sequences of a natural transformation. -/
-@[expose, simps]
 def laurentSequenceMap : laurentSequence F ⟶ laurentSequence G where
   τ₁ := α
   τ₂ := biprod.map (whiskerLeft _ α) (whiskerLeft _ α)
   τ₃ := whiskerLeft _ α
   comm₁₂ := by
-    apply biprod.hom_ext <;> simp [toPolynomial_naturality]
+    apply biprod.hom_ext <;> simp
   comm₂₃ := by
     apply biprod.hom_ext' <;> simp [whiskerLeft_comp_whiskerRight]
+
+@[simp]
+theorem laurentSequenceMap_τ₁ : (laurentSequenceMap α).τ₁ = α :=
+  (rfl)
+
+@[simp]
+theorem laurentSequenceMap_τ₂ : (laurentSequenceMap α).τ₂ =
+    biprod.map (whiskerLeft polynomialFunctor α) (whiskerLeft polynomialFunctor α) :=
+  (rfl)
+
+@[simp]
+theorem laurentSequenceMap_τ₃ :
+    (laurentSequenceMap α).τ₃ = whiskerLeft laurentPolynomialFunctor α :=
+  (rfl)
 
 variable (A) in
 /-- **Bass's contraction** `F ↦ LF`, where `LF(R)` is the cokernel of the difference
@@ -300,9 +355,9 @@ theorem exact_laurentSequence_g_contractionπ :
     (ShortComplex.mk _ _ (laurentSequence_g_contractionπ (F := F))).Exact :=
   ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)
 
-/-- For each ring `R`, the object `LF(R)` is the cokernel of the difference
-`F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])` of the chart maps: the projection is an epimorphism and the
-sequence is exact. -/
+/-- For each ring `R`, the sequence `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` is exact, where the
+first map is the difference of the chart maps. Since `contractionπ` is an epimorphism, so is the
+second map, and hence `LF(R)` is the cokernel of the first. -/
 theorem exact_contractionπ_app (R : RingCat.{u}) :
     (ShortComplex.mk
       (biprod.desc (F.polynomialToLaurent.app R) (-F.polynomialToLaurentInv.app R))
@@ -331,13 +386,17 @@ instance : (nilPart (A := A)).Additive where
   map_add {F G α β} := by
     rw [← cancel_epi (nilPartπ F), nilPartπ_naturality, Preadditive.comp_add,
       nilPartπ_naturality, nilPartπ_naturality, ← Preadditive.add_comp]
-    congr 1
+    refine congrArg (· ≫ nilPartπ G) ?_
+    ext
+    simp
 
 instance : (contraction (A := A)).Additive where
   map_add {F G α β} := by
     rw [← cancel_epi (contractionπ F), contractionπ_naturality, Preadditive.comp_add,
       contractionπ_naturality, contractionπ_naturality, ← Preadditive.add_comp]
-    congr 1
+    refine congrArg (· ≫ contractionπ G) ?_
+    ext
+    simp
 
 end Contraction
 
@@ -372,12 +431,11 @@ theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R
   · intro hx
     have h := (exact_laurentSequence_g_contractionπ F).map ((evaluation _ _).obj R)
     obtain ⟨y, hy⟩ := (ShortComplex.ab_exact_iff _).1 h x hx
-    have hg : (laurentSequence F).g = biprod.fst ≫ F.polynomialToLaurent +
-        biprod.snd ≫ (-F.polynomialToLaurentInv) := biprod.desc_eq
     refine ⟨(biprod.fst : (laurentSequence F).X₂ ⟶ _).app R y,
       (biprod.snd : (laurentSequence F).X₂ ⟶ _).app R y, ?_⟩
-    refine Eq.trans ?_ ((ConcreteCategory.congr_hom (congr_app hg R) y).symm.trans hy)
-    simp [sub_eq_add_neg]
+    refine Eq.trans ?_
+      ((ConcreteCategory.congr_hom (congr_app (laurentSequence_g_eq F) R) y).symm.trans hy)
+    simp
   · rintro ⟨a, b, rfl⟩
     have ha := ConcreteCategory.congr_hom
       (congr_app (polynomialToLaurent_contractionπ (F := F)) R) a

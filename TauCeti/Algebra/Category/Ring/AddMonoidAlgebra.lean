@@ -58,14 +58,16 @@ section AddMonoidAlgebra
 variable (M N : Type) [AddCommMonoid M] [AddCommMonoid N]
 
 /-- The functor `R ↦ R[M]` on rings, for an additive commutative monoid `M`. Here `M` is in
-`Type`, so that `R[M]` is in the universe of `R` and the functor can be iterated. -/
-@[expose, simps]
+`Type`, so that `R[M]` is in the universe of `R` and the functor can be iterated.
+
+The body is exposed because elements of its value at `R` are elements of `R[M]` only after
+unfolding. -/
+@[expose, simps -isSimp]
 def addMonoidAlgebraFunctor : RingCat.{u} ⥤ RingCat.{u} where
   obj R := .of (AddMonoidAlgebra R M)
   map f := ofHom (AddMonoidAlgebra.mapRingHom M f.hom)
 
 /-- The inclusion `R → R[M]` of the constants, as a natural transformation. -/
-@[expose, simps -isSimp]
 def addMonoidAlgebraC : 𝟭 RingCat.{u} ⟶ addMonoidAlgebraFunctor M where
   app _ := ofHom AddMonoidAlgebra.singleZeroRingHom
   naturality R S f := hom_ext <|
@@ -73,13 +75,21 @@ def addMonoidAlgebraC : 𝟭 RingCat.{u} ⟶ addMonoidAlgebraFunctor M where
       (AddMonoidAlgebra.mapRingHom M f.hom).comp AddMonoidAlgebra.singleZeroRingHom by
       ext; simp
 
+theorem addMonoidAlgebraC_app (R : RingCat.{u}) :
+    (addMonoidAlgebraC M).app R = ofHom AddMonoidAlgebra.singleZeroRingHom :=
+  (rfl)
+
 variable {M N} in
 /-- The map `R[M] → R[N]` of an additive homomorphism `M → N`, as a natural transformation. -/
-@[expose, simps -isSimp]
 def addMonoidAlgebraMap (g : M →+ N) :
     addMonoidAlgebraFunctor.{u} M ⟶ addMonoidAlgebraFunctor N where
   app R := ofHom (AddMonoidAlgebra.mapDomainRingHom R g)
   naturality _ _ f := hom_ext (AddMonoidAlgebra.mapRingHom_comp_mapDomainRingHom f.hom g).symm
+
+variable {M N} in
+theorem addMonoidAlgebraMap_app (g : M →+ N) (R : RingCat.{u}) :
+    (addMonoidAlgebraMap g).app R = ofHom (AddMonoidAlgebra.mapDomainRingHom R g) :=
+  (rfl)
 
 variable {M N} in
 /-- The map `R[M] → R[N]` of a homomorphism `M → N` fixes the constants. -/
@@ -92,7 +102,6 @@ theorem addMonoidAlgebraC_comp_addMonoidAlgebraMap (g : M →+ N) :
   ext; simp
 
 /-- The natural isomorphism `R[M][N] ≅ R[N][M]` exchanging two monoid algebra extensions. -/
-@[expose, simps! -isSimp]
 def addMonoidAlgebraComm :
     addMonoidAlgebraFunctor.{u} M ⋙ addMonoidAlgebraFunctor N ≅
       addMonoidAlgebraFunctor N ⋙ addMonoidAlgebraFunctor M :=
@@ -106,11 +115,20 @@ def addMonoidAlgebraComm :
       refine AddMonoidAlgebra.ringHom_ext' (AddMonoidAlgebra.ringHom_ext' ?_ ?_) ?_ <;>
         ext <;> simp
 
+theorem addMonoidAlgebraComm_hom_app (R : RingCat.{u}) : (addMonoidAlgebraComm M N).hom.app R =
+    ofHom (AddMonoidAlgebra.commRingEquiv (R := R) (M := M) (N := N)).toRingHom :=
+  (rfl)
+
+theorem addMonoidAlgebraComm_inv_app (R : RingCat.{u}) : (addMonoidAlgebraComm M N).inv.app R =
+    ofHom (AddMonoidAlgebra.commRingEquiv (R := R) (M := M) (N := N)).symm.toRingHom :=
+  (rfl)
+
 /-- The inverse of an exchange of monoid algebra extensions is the exchange in the other order. -/
 theorem addMonoidAlgebraComm_symm :
     (addMonoidAlgebraComm.{u} M N).symm = addMonoidAlgebraComm N M := by
-  ext R : 4
-  rfl
+  ext R : 3
+  rw [Iso.symm_hom, addMonoidAlgebraComm_inv_app, addMonoidAlgebraComm_hom_app,
+    AddMonoidAlgebra.symm_commRingEquiv]
 
 /-- Exchanging two monoid algebra extensions carries the constants of the inner extension, taken
 coefficientwise, to those of the outer one: `R[M] → R[N][M] ≅ R[M][N]` is the inclusion of the
@@ -157,12 +175,15 @@ abbrev laurentPolynomialFunctor : RingCat.{u} ⥤ RingCat.{u} :=
   addMonoidAlgebraFunctor ℤ
 
 /-- Evaluation `R[X] → R` at zero, as a natural transformation. -/
-@[expose, simps -isSimp]
 def polynomialConstantCoeff : polynomialFunctor ⟶ 𝟭 RingCat.{u} where
   app _ := ofHom Polynomial.constantCoeff
   naturality _ _ f := hom_ext <|
     show Polynomial.constantCoeff.comp (AddMonoidAlgebra.mapRingHom ℕ f.hom) =
       f.hom.comp Polynomial.constantCoeff by ext <;> simp
+
+theorem polynomialConstantCoeff_app (R : RingCat.{u}) :
+    polynomialConstantCoeff.app R = ofHom Polynomial.constantCoeff :=
+  (rfl)
 
 /-- Evaluation at zero fixes the constants. -/
 @[reassoc (attr := simp)]

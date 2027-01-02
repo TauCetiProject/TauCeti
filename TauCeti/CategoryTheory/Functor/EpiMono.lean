@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.EpiMono
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Projective.Separator
@@ -22,6 +23,9 @@ if `T` preserves this coproduct and coproducts of monomorphisms of this shape ar
 
 Faithful functors reflect rigidity of endomorphisms, and equivalences transfer
 the `StrongEpiCategory` property.
+
+Restricting an epimorphism of functors along a functor gives an epimorphism, if the target category
+has pushouts.
 
 ## Main results
 
@@ -88,6 +92,11 @@ theorem preservesMonomorphisms_obj_of_projective (T : A ⥤ D ⥤ E) {G : A} (hG
     (T.obj P).PreservesMonomorphisms :=
   have := preservesMonomorphisms_obj_sigma T fun _ : G ⟶ P ↦ G
   .ofRetract ((hG.retractSigma P).map T)
+
+/-- The restriction of an epimorphism of functors along a functor `H` is an epimorphism. -/
+instance epi_whiskerLeft [HasPushouts E] (H : A ⥤ D) {F G : D ⥤ E} (f : F ⟶ G) [Epi f] :
+    Epi (whiskerLeft H f) :=
+  (NatTrans.epi_iff_epi_app _).2 fun X ↦ by rw [whiskerLeft_app]; infer_instance
 
 /-- A faithful functor reflects the property that every endomorphism isomorphism is the identity. -/
 theorem eq_id_of_isIso {C D : Type*} [Category* C] [Category* D]
