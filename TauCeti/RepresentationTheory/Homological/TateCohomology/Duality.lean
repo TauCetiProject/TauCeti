@@ -9,8 +9,8 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Functorial
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Kronecker
 public import TauCeti.RepresentationTheory.Rep.Ihom
-public import TauCeti.Algebra.Homology.Embedding.Regrade
-import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
+public import TauCeti.Algebra.Homology.Embedding.Neg
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.Kronecker
 
 /-!
@@ -83,13 +83,21 @@ def tateComplexDualEquiv (i j : ℤ) (h : i + j = -1) :
       ((tateComplex M).X j ⟶ ModuleCat.of k V) :=
   (eq_tateDualDegree h).symm ▸ tateComplexDualEquivAt M V i
 
+private theorem tateComplexDualEquiv_ofNat_apply (n : ℕ)
+    (f : (tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).X (n : ℤ)) :
+    tateComplexDualEquiv M V (n : ℤ) (-(n + 1 : ℤ)) (by omega) f =
+      (M.inhomogeneousCochainsDualIso V).hom.f n f := by
+  -- The complementary index reduces to Int.negSucc n, so the transport is reflexive.
+  rfl
+
 /-- In nonnegative degree the pairing sums the cochain's values on the terms of a bar chain. -/
 theorem tateComplexDualEquiv_ofNat_hom_apply (n : ℕ)
     (f : (tateComplex (Rep.of (M.ρ.linHom (Representation.trivial k G V)))).X (n : ℤ))
     (c : (tateComplex M).X (-(n + 1 : ℤ))) :
     (tateComplexDualEquiv M V (n : ℤ) (-(n + 1 : ℤ)) (by omega) f).hom c =
-      c.sum (fun g x ↦ f g x) :=
-  M.inhomogeneousCochainsDualIso_hom_f_apply V n f c
+      c.sum (fun g x ↦ f g x) := by
+  rw [tateComplexDualEquiv_ofNat_apply]
+  exact M.inhomogeneousCochainsDualIso_hom_f_apply V n f c
 
 /-- In negative degree the pairing sums the evaluations of the bar chain's coefficients on
 the given cochain. -/
@@ -113,8 +121,8 @@ theorem tateComplexDualEquiv_ofNat_single (n : ℕ)
     (g : Fin n → G) (x : M) :
     (tateComplexDualEquiv M V (n : ℤ) (-(n + 1 : ℤ))
       (by omega) f).hom
-        (Finsupp.single g x) = f g x :=
-  M.inhomogeneousCochainsDualIso_hom_f_single V n f g x
+        (Finsupp.single g x) = f g x := by
+  rw [tateComplexDualEquiv_ofNat_hom_apply, Finsupp.sum_single_index (by simp)]
 
 /-- In negative degree the pairing evaluates a single bar chain on an inhomogeneous cochain. -/
 @[simp↓]
@@ -154,7 +162,8 @@ private theorem tateComplexDualEquiv_d_ofNat (n : ℕ)
   change ((inhomogeneousChains M).linearYonedaObj k (ModuleCat.of k V)).d n (n + 1)
       (D.hom.f n f) = D.hom.f (n + 1) ((inhomogeneousCochains _).d n (n + 1) f) at hd
   rw [TauCeti.ChainComplex.linearYonedaObj_d_apply] at hd
-  rw [← inhomogeneousCochains.d_def, ← inhomogeneousChains.d_def]
+  rw [tateComplexDualEquiv_ofNat_apply, tateComplexDualEquiv_ofNat_apply,
+    ← inhomogeneousCochains.d_def, ← inhomogeneousChains.d_def]
   exact hd.symm
 
 open _root_.groupCohomology groupHomology MonoidalCategory in
@@ -247,7 +256,9 @@ theorem tateComplexDualEquiv_d (i i' j j' : ℤ)
     exact tateComplexDualEquiv_d_ofNat M V n f
   | negSucc n =>
     cases n with
-    | zero => exact tateComplexDualEquiv_d_norm M V f
+    | zero =>
+      -- The successor of Int.negSucc 0 is 0, and reflection interchanges the two degrees.
+      exact tateComplexDualEquiv_d_norm M V f
     | succ n =>
       -- The reflected degree is a cochain degree, with the arrows reversed.
       change tateComplexDualEquiv M V (-(n + 1 : ℤ)) n _
@@ -431,6 +442,7 @@ theorem tateCohomologyKronecker_map_postcomp (i j : ℤ) (h : i + j = -1)
     moduleCat_iCycles_cyclesMap_apply, α, β]
   rw [tateComplexDualEquiv_cochainsMap_postcomp M V N e a b q hab,
     ModuleCat.comp_apply, ModuleCat.comp_apply]
+  -- The underlying map of ModuleCat.ofHom q is q.
   rfl
 
 end Naturality
@@ -469,6 +481,17 @@ section CoefficientNaturality
 
 variable {V' : Type u} [AddCommGroup V'] [Module k V']
 
+omit [Fintype G] in
+private theorem ihomTrivial_postcomp_apply (A : Rep.{u} k G)
+    (g : V →ₗ[k] V') (φ : A →ₗ[k] V) (x : A) :
+    (show A →ₗ[k] V' from
+      ((Rep.ihom A).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g))).hom φ) x =
+      g (φ x) := by
+  -- The internal hom into a trivial representation has the carrier of linear maps.
+  simpa only [LinearMap.comp_apply, Rep.trivialFunctor_map_hom, ModuleCat.hom_ofHom] using!
+    LinearMap.congr_fun (Rep.ihom_map_hom_apply A
+      ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)) φ) x
+
 /-- In complementary degrees, changing the target module of the contragredient by a linear map
 postcomposes the Tate complex pairing with that map. -/
 theorem tateComplexDualEquiv_coefficient_naturality (g : V →ₗ[k] V') (i j : ℤ)
@@ -491,9 +514,7 @@ theorem tateComplexDualEquiv_coefficient_naturality (g : V →ₗ[k] V') (i j : 
         -- Restriction along the identity is definitionally the original representation.
         change b.hom φ x = g (φ ((𝟙 M : M ⟶ M).hom x))
         rw [Rep.hom_id, Representation.IntertwiningMap.id_apply]
-        simpa only [LinearMap.comp_apply, Rep.trivialFunctor_map_hom, ModuleCat.hom_ofHom] using!
-          LinearMap.congr_fun (Rep.ihom_map_hom_apply M
-            ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)) φ) x) i j h f
+        exact ihomTrivial_postcomp_apply (V := V) M g φ x) i j h f
 
 /-- Applying a linear map to the target of the Tate pairing agrees with the pairing after
 changing the target of the contragredient representation by that map. -/
@@ -519,9 +540,7 @@ theorem tateCohomologyKronecker_coefficient_naturality (g : V →ₗ[k] V') (i j
         -- Restriction along the identity is definitionally the original representation.
         change b.hom ℓ m = g (ℓ ((𝟙 M : M ⟶ M).hom m))
         rw [Rep.hom_id, Representation.IntertwiningMap.id_apply]
-        simpa only [LinearMap.comp_apply, Rep.trivialFunctor_map_hom, ModuleCat.hom_ofHom] using!
-          LinearMap.congr_fun (Rep.ihom_map_hom_apply M
-            ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g)) ℓ) m) i j h φ x
+        exact ihomTrivial_postcomp_apply (V := V) M g ℓ m) i j h φ x
 
 end CoefficientNaturality
 
