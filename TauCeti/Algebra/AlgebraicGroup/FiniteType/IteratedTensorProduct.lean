@@ -20,7 +20,9 @@ For a finite family of affine groups of finite type, `iteratedTensorProduct` is 
 algebra of their product. A morphism from this algebra is uniquely determined by its restrictions
 to the factors. Over every coefficient algebra, product points are tuples of factor points.
 Restriction along `includeFactor` reads the corresponding coordinate in either direction of
-`iteratedTensorProductPointsMulEquiv`. The empty family represents the trivial group.
+`iteratedTensorProductPointsMulEquiv`. The empty family represents the trivial group. A property
+that holds for the trivial group and passes to binary products passes to finite products
+(`iteratedTensorProduct_induction`).
 -/
 
 public section
@@ -45,6 +47,13 @@ theorem _root_.CommHopfAlgCat.finiteType_iteratedTensorProduct (R : Type u) [Com
     let _ := hY
     exact tensorProduct_finiteType X Y
 
+/-- A finite product of affine groups of finite type is of finite type. -/
+instance _root_.CommHopfAlgCat.instFiniteTypeIteratedTensorProduct (R : Type u) [CommRing R]
+    {ι : Type*} [Finite ι] (H : ι → _root_.CommHopfAlgCat.{max u w} R)
+    [h : ∀ i, Algebra.FiniteType R (H i)] :
+    Algebra.FiniteType R (_root_.CommHopfAlgCat.iteratedTensorProduct R H) :=
+  _root_.CommHopfAlgCat.finiteType_iteratedTensorProduct R H h
+
 variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
 
 /-- The finite tensor product of coordinate Hopf algebras represents the product of their groups. -/
@@ -59,6 +68,23 @@ theorem iteratedTensorProduct_obj (H : ι → FiniteTypeCommHopfAlgCat.{u, max u
     (iteratedTensorProduct R H).obj =
       _root_.CommHopfAlgCat.iteratedTensorProduct R (fun i => (H i).obj) :=
   (rfl)
+
+variable {R} in
+/-- **Induction on a finite tensor product.** A property of affine groups of finite type that holds
+for the trivial group and passes to binary products holds for a finite product if it holds for every
+factor. -/
+theorem iteratedTensorProduct_induction {H : ι → FiniteTypeCommHopfAlgCat.{u, max u w} R}
+    {P : FiniteTypeCommHopfAlgCat.{u, max u w} R → Prop} (hzero : ∀ X, (X.obj ≃ₐ[R] R) → P X)
+    (htensor : ∀ X Y, P X → P Y → P (X.tensorProduct Y)) (hH : ∀ i, P (H i)) :
+    P (iteratedTensorProduct R H) := by
+  obtain ⟨h, hP⟩ := _root_.CommHopfAlgCat.iteratedTensorProduct_induction R (fun i ↦ (H i).obj)
+    (P := fun X ↦ ∃ h, P ⟨X, h⟩)
+    (fun X e ↦ ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
+      hzero ⟨X, _⟩ e⟩)
+    (fun X Y ⟨hX, hPX⟩ ⟨hY, hPY⟩ ↦ ⟨_, htensor ⟨X, hX⟩ ⟨Y, hY⟩ hPX hPY⟩)
+    fun i ↦ ⟨(H i).property, hH i⟩
+  rwa [show iteratedTensorProduct R H = ⟨_, h⟩ from
+    ObjectProperty.FullSubcategory.ext (iteratedTensorProduct_obj R H)]
 
 /-- The coordinate inclusion of one factor into a finite tensor product. -/
 noncomputable def includeFactor (H : ι → FiniteTypeCommHopfAlgCat.{u, max u w} R) :
@@ -115,18 +141,27 @@ noncomputable def iteratedTensorProductPointsMulEquiv (A : CommAlgCat.{v} R)
       (∀ i, HopfAlgebra.points (R := R) (H := H i) A) :=
   _root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv R A (fun i => (H i).obj)
 
+/-- The coordinate `i` of a point of a finite product of affine groups is its image under the
+projection to the factor `i`. -/
+@[simp]
+theorem iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain (A : CommAlgCat.{v} R)
+    (H : ι → FiniteTypeCommHopfAlgCat.{u, max u w} R)
+    (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
+    iteratedTensorProductPointsMulEquiv R A H p i =
+      BialgHom.mapDomain (toBialgHom (includeFactor R H i)) p := by
+  rw [toBialgHom_includeFactor]
+  -- The finite-type equivalence uses the ambient equivalence on the underlying algebras.
+  exact _root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R A
+    (fun j ↦ (H j).obj) p i
+
 /-- Evaluating the tuple at one factor is restriction along the corresponding coordinate
 inclusion. -/
-@[simp] theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
+theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
     (H : ι → FiniteTypeCommHopfAlgCat.{u, max u w} R)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
     iteratedTensorProductPointsMulEquiv R A H p i =
       ((pointsFunctor (R := R)).map (includeFactor R H i).op).app A p := by
-  rw [← mapDomain_eq_pointsFunctor_map, toBialgHom_includeFactor]
-  -- The finite-type equivalence uses the ambient equivalence on the underlying algebras.
-  exact (_root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply R A
-    (fun j ↦ (H j).obj) p i).trans (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map
-      (_root_.CommHopfAlgCat.includeFactor R (fun j ↦ (H j).obj) i) A p).symm
+  rw [← mapDomain_eq_pointsFunctor_map, iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
 
 /-- Changing the coefficient algebra of a product point changes each of its coordinates
 by the same algebra map. -/

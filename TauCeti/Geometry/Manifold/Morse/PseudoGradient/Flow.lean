@@ -56,7 +56,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`: `f` strictly decreases along
   the orbit of a regular point, so an orbit through a regular level lies below it at positive times.
 * `TauCeti.IsAdaptedPseudoGradient.flow_eq_self_of_apply_flow_eq`: so a point of an orbit on the
-  level of its start is the start.
+  level of its start is the start; `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_flow_ne`: so
+  `f` is a strict Lyapunov function of the flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_eq_of_isMIntegralCurve`: every integral curve is an
   orbit, and `TauCeti.IsAdaptedPseudoGradient.eqOn_flow_of_isMIntegralCurveOn`: so is every
   integral curve on an open interval, on that interval;
@@ -288,6 +289,13 @@ theorem flow_eq_self_of_apply_flow_eq {y : M} {t : ℝ} (h : f (hX.flow t y) = f
       (by rw [h, Flow.map_zero_apply])
     rw [h0, Flow.map_zero_apply]
 
+/-- **`f` is a strict Lyapunov function**: it decreases in positive time along the orbit of every
+point that is moved. -/
+theorem apply_flow_lt_of_flow_ne (y : M) (t : ℝ) (ht : 0 < t) (hy : hX.flow t y ≠ y) :
+    f (hX.flow t y) < f y :=
+  (by simpa only [Flow.map_zero_apply] using hX.antitone_flow y ht.le :
+    f (hX.flow t y) ≤ f y).lt_of_ne fun h ↦ hy (hX.flow_eq_self_of_apply_flow_eq h)
+
 /-- The orbit of a point on a regular level `f⁻¹(c)` lies strictly below that level at every
 positive time. -/
 theorem apply_flow_lt_of_isRegularValue {c : ℝ} (hc : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c) (y : M)
@@ -341,11 +349,9 @@ both sides are constant. -/
 theorem flow_mul_eq_of_isMIntegralCurve {a : ℝ} {γ : ℝ → M} (hγ : IsMIntegralCurve γ (a • X))
     (t : ℝ) : hX.flow (a * t) (γ 0) = γ t := by
   have hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun x ↦ (⟨x, (a • X) x⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
-    (ContMDiff.const_smul_section (a := a) hX.contMDiff).of_le (by simp)
-  have h := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0) hv
-    (hX.isMIntegralCurve_flow_mul a (γ 0)) hγ (by simp [hX.flow_apply])
-  exact congrFun h t
+      (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℝ, E) M)) := hX.contMDiff.of_le (by simp)
+  rw [← hX.flowOf_eq_flow, mul_comm, ← hv.flowOf_smul]
+  exact hγ.flowOf_eq (fun _ ↦ hv.contMDiffAt.const_smul_section) t
 
 /-- An integral curve of an adapted pseudo-gradient from `p` to `q` is the orbit of a point of
 `W^u(p) ∩ W^s(q)`. -/

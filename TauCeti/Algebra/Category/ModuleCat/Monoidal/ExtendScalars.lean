@@ -106,7 +106,7 @@ instance : NatTrans.IsMonoidal (extendScalarsComp.{u} f₁₂ f₂₃).hom :=
   NatTrans.IsMonoidal.of_tensor _ fun M N ↦ by
     rw [← cancel_mono (δ (extendScalars f₁₂ ⋙ extendScalars f₂₃) M N), Category.assoc,
       Category.assoc, Adjunction.app_tensor_comp_δ_of_conjugateEquiv _ _
-        (conjugateEquiv_extendScalarsComp_hom f₁₂ f₂₃),
+        (conjugateEquiv_extendScalarsComp_hom f₁₂ f₂₃) _ _ (NatTrans.IsMonoidal.tensor _ _),
       Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.μ_δ, Category.comp_id]
 
 /-- `extendScalarsComp'` is a monoidal natural isomorphism. -/

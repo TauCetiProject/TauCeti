@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Fintype.Basic
@@ -15,6 +16,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Disjoint
 import Mathlib.Order.Lattice.Nat
 import TauCeti.Data.Fin.Basic
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Intervals inside the cells of a subdivision
@@ -49,6 +51,8 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
   `k + 1` of the overlapping intervals `[τ j, τ (j + k + 1))`;
 * `MonotoneOn.sum_eq_sum_range_sum_filter_mem_Ioc`: for a sequence monotone up to `n`, finite sums
   over points of `(τ 0, τ n]` split along the cells;
+* `MonotoneOn.sum_filter_lt_eq_sum_range`: in a sum over the cells of a monotone sequence, the cells
+  reduced to its greatest point can be left out;
 * `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a monotone
   sequence takes at a point the value given by the cell of this point;
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
@@ -56,6 +60,8 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
 * `TauCeti.exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last`: every point of `[a, b]` lies in
   a cell of a family from `a` to `b ≠ a`;
+* `Monotone.mem_Icc_iff_exists_mem_Icc_castSucc_succ`: the closed cells of a monotone family
+  with at least one cell cover exactly the interval between its first and last entries;
 * `Monotone.mem_Icc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
   `b` lies in `Icc a b`;
 * `Monotone.mem_uIcc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
@@ -166,6 +172,23 @@ theorem _root_.MonotoneOn.prod_eq_prod_range_prod_filter_mem_Ioc {α M : Type*} 
   rw [← Finset.prod_filter, Finset.prod_const, hτ.card_filter_range_mem_Ioc_eq_one (hs x hx),
     pow_one]
 
+/-- In a product over the cells of a sequence monotone up to `n`, the cells which begin at an upper
+bound `t` of its terms are reduced to the point `t`. They can be left out if their factor
+`g t t` is `1`. -/
+@[to_additive /-- In a sum over the cells of a sequence monotone up to `n`, the cells which begin at
+an upper bound `t` of its terms are reduced to the point `t`. They can be left out if their summand
+`g t t` is `0`. -/]
+theorem _root_.MonotoneOn.prod_filter_lt_eq_prod_range {α M : Type*} [LinearOrder α]
+    [CommMonoid M] {τ : ℕ → α} {n : ℕ} (hτ : MonotoneOn τ (Iic n)) {t : α} (ht : τ n ≤ t)
+    {g : α → α → M} (hg : g t t = 1) :
+    ∏ i ∈ Finset.range n with τ i < t, g (τ i) (τ (i + 1)) =
+      ∏ i ∈ Finset.range n, g (τ i) (τ (i + 1)) := by
+  refine Finset.prod_filter_of_ne fun i hi hne ↦ ?_
+  have hin := Finset.mem_range.1 hi
+  have hle {j : ℕ} (hj : j ≤ n) : τ j ≤ t := (hτ hj self_mem_Iic hj).trans ht
+  refine (hle hin.le).lt_of_ne fun h ↦ hne ?_
+  rw [(hle hin).antisymm (h.symm.trans_le (hτ hin.le hin i.le_succ)), h, hg]
+
 /-- A point `t` of `(τ 0, τ n]` lies in exactly one cell `(τ i, τ (i + 1)]` of a sequence `τ`
 monotone up to `n`, so that a function which is constant on the cells takes at `t` the value given
 by that cell. -/
@@ -236,6 +259,23 @@ theorem exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last {α : Type*} [Linea
     (hb : s (Fin.last N) = b) (hx : x ∈ Icc a b) :
     ∃ i : Fin N, x ∈ Icc (s i.castSucc) (s i.succ) :=
   exists_mem_Icc_castSucc_succ s (ne_zero_of_map_zero_of_map_last hab ha hb) (ha ▸ hb ▸ hx)
+
+/-- For a monotone family with at least one cell, a point lies between the first and last entries
+exactly when it lies in one of the successive closed cells. -/
+theorem _root_.Monotone.mem_Icc_iff_exists_mem_Icc_castSucc_succ {α : Type*} [LinearOrder α]
+    {x : α} {N : ℕ} {s : Fin (N + 1) → α} (hs : Monotone s) (hN : N ≠ 0) :
+    x ∈ Icc (s 0) (s (Fin.last N)) ↔ ∃ i : Fin N, x ∈ Icc (s i.castSucc) (s i.succ) :=
+  ⟨exists_mem_Icc_castSucc_succ s hN, fun ⟨i, hi⟩ ↦ hs.Icc_castSucc_succ_subset i hi⟩
+
+/-- A bound for the cell widths of a mesh of a nondegenerate interval is nonnegative: there is at
+least one cell. -/
+theorem nonneg_of_forall_succ_sub_castSucc_le {α : Type*} [AddGroup α] [LinearOrder α]
+    [AddRightMono α] {a b h : α} {N : ℕ} {t : Fin (N + 1) → α}
+    (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
+    (hh : ∀ i : Fin N, t i.succ - t i.castSucc ≤ h) : 0 ≤ h := by
+  obtain ⟨i, hi₁, hi₂⟩ := exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1
+    (left_mem_Icc.2 hab.le)
+  exact (sub_nonneg.2 (hi₁.trans hi₂)).trans (hh i)
 
 /-- Every point of a monotone subdivision `s` from `a` to `b` lies in `[a, b]`. -/
 theorem _root_.Monotone.mem_Icc_of_map_zero_of_map_last {α : Type*} [Preorder α]

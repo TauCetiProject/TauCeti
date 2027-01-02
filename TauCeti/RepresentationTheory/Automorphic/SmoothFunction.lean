@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
 # Smooth functions of finite level on a product
@@ -29,7 +31,8 @@ so conjugates of open levels are open. Separate continuity of multiplication on
 The finite action requires no multiplication on the archimedean manifold.
 For smooth multiplication on `G`, right translation by `y` sends level `J` to
 `y.2 J y.2⁻¹` and preserves left invariance under a subgroup of `G × D`,
-in particular under the rational diagonal.
+in particular under the rational diagonal, and more generally equivariance
+`f (δ x) = χ δ * f x` under a character `χ` of such a subgroup.
 No growth or finiteness under the centre is imposed on this ambient space.
 
 The inclusion into the space of all functions is the subalgebra map `Subalgebra.val`.
@@ -187,6 +190,33 @@ theorem mem_level_iff_slice_mul {J : Subgroup D} {f : adelicSmoothFunctions I G 
       fun x u hu ↦ mem_rightTranslationStabilizer.mpr fun t ↦ ?_⟩
     rw [← slice_apply, ← slice_apply, h t u hu]
 
+section OfSlices
+
+variable [DiscreteTopology D]
+
+/-- Over a discrete group `D`, every family of smooth functions on `G` indexed by `D` is the family
+of slices of a smooth function on `G × D`. -/
+def ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : adelicSmoothFunctions I G D :=
+  ⟨fun p ↦ u p.2 p.1, mem_iff.2 ⟨⟨⊥, isOpen_discrete _⟩, mem_level_iff.2
+    ⟨fun t ↦ (u t).contMDiff, fun _ ↦ bot_le⟩⟩⟩
+
+@[simp]
+theorem ofSlices_apply (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (p : G × D) :
+    (ofSlices u).val p = u p.2 p.1 := by rfl
+
+@[simp]
+theorem slice_ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (t : D) :
+    slice I G t (ofSlices u) = u t := by
+  ext x
+  rw [slice_apply, ofSlices_apply]
+
+@[simp]
+theorem ofSlices_slice (f : adelicSmoothFunctions I G D) :
+    ofSlices (fun t ↦ slice I G t f) = f :=
+  ext fun t ↦ slice_ofSlices _ t
+
+end OfSlices
+
 section Continuity
 
 variable [ContinuousConstSMul D D]
@@ -261,6 +291,19 @@ theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions 
   · intro h t u hu
     rw [← slice_finiteRightTranslate, Representation.mem_stabilizer.mp (h hu)]
 
+/-- The vectors fixed by `J` in the finite action are the functions of level `J`. -/
+theorem mem_invariants_finiteRightTranslate_iff {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ Representation.invariants ((finiteRightTranslate I G D).comp J.subtype) ↔
+      f.val ∈ level I G J :=
+  Representation.mem_invariants_comp_subtype_iff.trans mem_level_iff_le_stabilizer.symm
+
+/-- A function of level `J` is fixed by the right translations by `J`. -/
+theorem finiteRightTranslate_eq_self_of_mem_level {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f.val ∈ level I G J) {u : D} (hu : u ∈ J) :
+    finiteRightTranslate I G D u f = f :=
+  Representation.mem_stabilizer.mp (mem_level_iff_le_stabilizer.mp hf hu)
+
 omit [ContinuousConstSMul (ConjAct D) D] in
 /-- The right action of `D`, given on a product group by `t ↦ (1, t)`,
 has open vector stabilizers. -/
@@ -279,7 +322,7 @@ def levelEquivInvariants (J : OpenSubgroup D) :
       (level I G J.toSubgroup).toSubmodule =
       Representation.invariants ((finiteRightTranslate I G D).comp J.toSubgroup.subtype) := by
     refine Submodule.ext fun f ↦ ?_
-    exact mem_level_iff_le_stabilizer.trans Representation.mem_invariants_comp_subtype_iff.symm
+    exact mem_invariants_finiteRightTranslate_iff.symm
   exact (Submodule.comapSubtypeEquivOfLe (p := (level I G J.toSubgroup).toSubmodule)
     (q := (adelicSmoothFunctions I G D).toSubmodule) (level_le J)).symm.trans
       (LinearEquiv.ofEq _ _ h)
@@ -421,64 +464,213 @@ theorem rightTranslate_one_mk (t : D) :
   refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
   simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
 
+/-- Translating twice is translating by the product. -/
+theorem rightTranslate_rightTranslate (y z : G × D) (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (rightTranslate I G D z f) = rightTranslate I G D (y * z) f := by
+  rw [map_mul, mul_apply_eq_comp]
+
+/-- Right translations in the finite and in the archimedean variable commute. -/
+theorem finiteRightTranslate_rightTranslate (t : D) (g : G) (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t (rightTranslate I G D (g, 1) f) =
+      rightTranslate I G D (g, 1) (finiteRightTranslate I G D t f) :=
+  Subtype.ext <| funext fun p ↦ by simp
+
 end Translation
 
 section LeftInvariant
 
-variable [Group G]
+variable [Group G] {Δ : Subgroup (G × D)}
+
+variable (I) in
+/-- The submodule of functions with `f (δ x) = χ δ * f x` for `δ ∈ Δ`.
+On arbitrary functions this condition is membership in `Representation.coindV` for the
+one-dimensional representation `Representation.ofLinearCharacter χ`. -/
+def leftEquivariant (χ : Δ →* ℂˣ) : Submodule ℂ (adelicSmoothFunctions I G D) :=
+  (Representation.coindV Δ.subtype (Representation.ofLinearCharacter χ)).comap
+    (adelicSmoothFunctions I G D).val.toLinearMap
+
+/-- Membership in the left-equivariant submodule is the pointwise condition on `Δ`. -/
+theorem mem_leftEquivariant_iff {χ : Δ →* ℂˣ} {f : adelicSmoothFunctions I G D} :
+    f ∈ leftEquivariant I χ ↔ ∀ (δ : Δ) (x : G × D), f.val (δ * x) = χ δ * f.val x := by
+  simp only [leftEquivariant, Submodule.mem_comap, Representation.mem_coindV,
+    Representation.ofLinearCharacter_apply, Subgroup.subtype_apply, AlgHom.toLinearMap_apply,
+    Subalgebra.coe_val]
 
 variable (I) in
 /-- The submodule of functions invariant under left multiplication by `Γ`.
 For the rational diagonal this gives functions on the automorphic quotient.
-On arbitrary functions this condition is membership in `Representation.coindV`
-for the trivial representation, with right translation given by `Representation.coind`. -/
+It is the case of the trivial character of `leftEquivariant`. -/
 def leftInvariant (Γ : Subgroup (G × D)) : Submodule ℂ (adelicSmoothFunctions I G D) :=
-  (Representation.coindV Γ.subtype (Representation.trivial ℂ Γ ℂ)).comap
-    (adelicSmoothFunctions I G D).val.toLinearMap
+  leftEquivariant I (1 : Γ →* ℂˣ)
+
+/-- Equivariance under the trivial character is invariance. -/
+@[simp]
+theorem leftEquivariant_one (Γ : Subgroup (G × D)) :
+    leftEquivariant I (1 : Γ →* ℂˣ) = leftInvariant I Γ :=
+  (rfl)
 
 /-- Membership in the left-invariant submodule is the pointwise condition on `Γ`. -/
 theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} :
     f ∈ leftInvariant I Γ ↔ ∀ γ ∈ Γ, ∀ x, f.val (γ * x) = f.val x := by
-  rw [leftInvariant, Submodule.mem_comap, Representation.mem_coindV]
-  simp only [Representation.trivial_apply, Subgroup.subtype_apply, AlgHom.toLinearMap_apply,
-    Subalgebra.coe_val]
-  exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
+  rw [← leftEquivariant_one, mem_leftEquivariant_iff]
+  simp
+
+/-- A function which is left invariant under `Γ` is left invariant under every subgroup of `Γ`. -/
+theorem leftInvariant_antitone :
+    Antitone (leftInvariant I : Subgroup (G × D) → Submodule ℂ (adelicSmoothFunctions I G D)) :=
+  fun _ _ hΓ _ hf ↦ mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1 hf γ (hΓ hγ)
 
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
   mem_leftInvariant_iff.mpr fun _ _ _ ↦ rfl
 
-variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
+variable (I) in
+/-- The left `Γ`-invariant smooth functions of level `J`. For the rational points `Γ` these are the
+smooth functions of level `J` on the automorphic quotient. -/
+def leftInvariantLevel (Γ : Subgroup (G × D)) (J : Subgroup D) :
+    Submodule ℂ (adelicSmoothFunctions I G D) :=
+  leftInvariant I Γ ⊓ (level I G J).toSubmodule.comap (adelicSmoothFunctions I G D).val.toLinearMap
+
+theorem mem_leftInvariantLevel_iff {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariantLevel I Γ J ↔ f ∈ leftInvariant I Γ ∧ f.val ∈ level I G J :=
+  Iff.rfl
+
+/-- Shrinking the group `Γ` or the level enlarges the space of functions. -/
+theorem leftInvariantLevel_anti {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} (hΓ : Γ' ≤ Γ)
+    (hJ : J' ≤ J) : leftInvariantLevel I Γ J ≤ leftInvariantLevel I Γ' J' := fun _ hf ↦
+  ⟨leftInvariant_antitone hΓ hf.1, level_antitone hJ hf.2⟩
+
+/-- The value at `γ * (x, d * u)` is the value at `(x, d)`. -/
+theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftInvariantLevel I Γ J) {γ : G × D} (hγ : γ ∈ Γ) (x : G) (d : D) {u : D}
+    (hu : u ∈ J) : f.val (γ * (x, d * u)) = f.val (x, d) :=
+  (mem_leftInvariant_iff.mp hf.1 γ hγ _).trans <|
+    mem_rightTranslationStabilizer.mp ((mem_level_iff.mp hf.2).2 x hu) d
+
+variable [ContinuousConstSMul (ConjAct D) D]
+
+/-- Right translation by `D` preserves left invariance. -/
+theorem finiteRightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) (t : D) :
+    finiteRightTranslate I G D t f ∈ leftInvariant I Γ :=
+  mem_leftInvariant_iff.2 fun γ hγ x ↦ by
+    simpa [Prod.mul_def, mul_assoc] using mem_leftInvariant_iff.1 hf γ hγ (x.1, x.2 * t)
+
+variable (I) in
+/-- The action of `D` by right translation on the left-invariant submodule. -/
+def leftInvariantFiniteSubrepresentation (Γ : Subgroup (G × D)) :
+    Subrepresentation (finiteRightTranslate I G D) where
+  toSubmodule := leftInvariant I Γ
+  apply_mem_toSubmodule t _ hf := finiteRightTranslate_mem_leftInvariant hf t
+
+@[simp]
+theorem mem_leftInvariantFiniteSubrepresentation {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariantFiniteSubrepresentation I Γ ↔ f ∈ leftInvariant I Γ :=
+  Iff.rfl
+
+@[simp]
+theorem leftInvariantFiniteSubrepresentation_toSubmodule (Γ : Subgroup (G × D)) :
+    (leftInvariantFiniteSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by rfl
+
+variable [ContMDiffMul I ∞ G]
+
+/-- Translating on the right preserves equivariance under left multiplication. -/
+theorem rightTranslate_mem_leftEquivariant {χ : Δ →* ℂˣ} {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftEquivariant I χ) (y : G × D) :
+    rightTranslate I G D y f ∈ leftEquivariant I χ :=
+  mem_leftEquivariant_iff.mpr fun δ x ↦ by
+    simpa only [rightTranslate_apply, ← Prod.mul_def, mul_assoc] using
+      mem_leftEquivariant_iff.mp hf δ (x * y)
+
+variable (I) in
+/-- The action by right translation on the functions that transform by `χ` under left
+multiplication by `Δ`. -/
+def leftEquivariantSubrepresentation (χ : Δ →* ℂˣ) : Subrepresentation (rightTranslate I G D) where
+  toSubmodule := leftEquivariant I χ
+  apply_mem_toSubmodule y _ hf := rightTranslate_mem_leftEquivariant hf y
+
+@[simp]
+theorem mem_leftEquivariantSubrepresentation {χ : Δ →* ℂˣ} {f : adelicSmoothFunctions I G D} :
+    f ∈ leftEquivariantSubrepresentation I χ ↔ f ∈ leftEquivariant I χ :=
+  Iff.rfl
+
+@[simp]
+theorem leftEquivariantSubrepresentation_toSubmodule (χ : Δ →* ℂˣ) :
+    (leftEquivariantSubrepresentation I χ).toSubmodule = leftEquivariant I χ := by rfl
 
 /-- Translating on the right preserves every condition of left invariance. -/
 theorem rightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) (y : G × D) :
     rightTranslate I G D y f ∈ leftInvariant I Γ := by
-  rw [leftInvariant, Submodule.mem_comap] at hf ⊢
-  simp only [AlgHom.toLinearMap_apply, Subalgebra.coe_val] at hf ⊢
-  let v : Representation.coindV Γ.subtype (Representation.trivial ℂ Γ ℂ) := ⟨f.val, hf⟩
-  have h := (Representation.coind Γ.subtype (Representation.trivial ℂ Γ ℂ) y v).property
-  convert h using 1
-  funext p
-  rw [rightTranslate_apply, Representation.coe_coind_apply, Prod.mul_def]
+  rw [← leftEquivariant_one] at hf ⊢
+  exact rightTranslate_mem_leftEquivariant hf y
+
+/-- The slices of a right translate are right translates of slices. In particular restriction to a
+slice commutes with right translation by the archimedean group. -/
+@[simp]
+theorem slice_rightTranslate (d : D) (y : G × D) (f : adelicSmoothFunctions I G D) :
+    slice I G d (rightTranslate I G D y f) =
+      smoothRightTranslate I G y.1 (slice I G (d * y.2) f) := by
+  ext x
+  simp
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- Equivariance under left multiplication in terms of slices: the slice at `δ.2 * t` is `χ δ` times
+the left translate by `δ.1` of the slice at `t`. -/
+theorem mem_leftEquivariant_iff_slice {χ : Δ →* ℂˣ} {f : adelicSmoothFunctions I G D} :
+    f ∈ leftEquivariant I χ ↔ ∀ (δ : Δ) (t : D),
+      slice I G (δ.val.2 * t) f = (χ δ : ℂ) • smoothLeftTranslate I G δ.val.1 (slice I G t f) := by
+  simp only [mem_leftEquivariant_iff, Prod.forall, ContMDiffMap.ext_iff, slice_apply]
+  refine forall_congr' fun δ ↦ ⟨fun h t x ↦ ?_, fun h x t ↦ ?_⟩
+  · simpa [Prod.mul_def] using h (δ.val.1⁻¹ * x) t
+  · simpa [Prod.mul_def] using h t (δ.val.1 * x)
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- Left invariance in terms of slices: the slice at `γ.2 * t` is the left translate by `γ.1` of the
+slice at `t`. -/
+theorem mem_leftInvariant_iff_slice {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariant I Γ ↔ ∀ γ ∈ Γ, ∀ t,
+      slice I G (γ.2 * t) f = smoothLeftTranslate I G γ.1 (slice I G t f) := by
+  rw [← leftEquivariant_one, mem_leftEquivariant_iff_slice]
+  simp
+
+/-- Right translation by `y` preserves left invariance and carries level `J` to level
+`y.2 J y.2⁻¹`. -/
+theorem rightTranslate_mem_leftInvariantLevel {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J) (y : G × D) :
+    rightTranslate I G D y f ∈ leftInvariantLevel I Γ (MulAut.conj y.2 • J) := by
+  rw [mem_leftInvariantLevel_iff] at hf ⊢
+  exact ⟨rightTranslate_mem_leftInvariant hf.1 y, rightTranslate_mem_level hf.2 y⟩
 
 variable (I) in
-/-- The action by right translation on the left-invariant submodule. -/
+/-- The action by right translation on the left-invariant submodule, the case of the trivial
+character of `leftEquivariantSubrepresentation`. -/
 def leftInvariantSubrepresentation (Γ : Subgroup (G × D)) :
-    Subrepresentation (rightTranslate I G D) where
-  toSubmodule := leftInvariant I Γ
-  apply_mem_toSubmodule y _ hf := rightTranslate_mem_leftInvariant hf y
+    Subrepresentation (rightTranslate I G D) :=
+  leftEquivariantSubrepresentation I (1 : Γ →* ℂˣ)
+
+/-- For the trivial character, the action on equivariant functions is that on invariant ones. -/
+@[simp]
+theorem leftEquivariantSubrepresentation_one (Γ : Subgroup (G × D)) :
+    leftEquivariantSubrepresentation I (1 : Γ →* ℂˣ) = leftInvariantSubrepresentation I Γ :=
+  (rfl)
 
 @[simp]
 theorem mem_leftInvariantSubrepresentation {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} :
-    f ∈ leftInvariantSubrepresentation I Γ ↔ f ∈ leftInvariant I Γ :=
-  Iff.rfl
+    f ∈ leftInvariantSubrepresentation I Γ ↔ f ∈ leftInvariant I Γ := by
+  rw [← leftEquivariantSubrepresentation_one, mem_leftEquivariantSubrepresentation,
+    leftEquivariant_one]
 
 @[simp]
 theorem leftInvariantSubrepresentation_toSubmodule (Γ : Subgroup (G × D)) :
-    (leftInvariantSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by rfl
+    (leftInvariantSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by
+  rw [← leftEquivariantSubrepresentation_one, leftEquivariantSubrepresentation_toSubmodule,
+    leftEquivariant_one]
 
 end LeftInvariant
 

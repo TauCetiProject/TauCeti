@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Hom
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
@@ -57,6 +58,8 @@ restriction to the Cartan subalgebra.
   triples.
 * `TauCeti.IsSl2TripleOrZero.smul_of_mem_intLieAlgebra`: elements of `Int L` carry zero-inclusive
   `sl₂` triples to zero-inclusive `sl₂` triples.
+* `LieHom.exists_mem_intLieAlgebra_of_map_isNilpotent_ad`: transport along maps preserving
+  ad-nilpotence, in particular quotient maps and ideal inclusions.
 * `LieEquiv.map_intLieAlgebra`: an isomorphism `L ≃ L'` of Lie algebras carries `Int L` onto
   `Int L'`.
 * `LieEquiv.map_conj_intLieAlgebra`: conjugation by an automorphism of `L` maps `Int L` onto
@@ -74,7 +77,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LinearMap.GeneralLinearGroup
+open _root_.LieAlgebra LinearMap.GeneralLinearGroup
 
 variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
 
@@ -299,3 +302,52 @@ theorem conj_mem_intLieAlgebra_iff (φ : L ≃ₗ⁅K⁆ L) {g : LinearMap.Gener
   exact Subgroup.mem_map_iff_mem (MulAut.conj _).injective
 
 end LieEquiv
+
+open TauCeti LieAlgebra LinearMap.GeneralLinearGroup
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L]
+
+/-- Along a Lie homomorphism preserving ad-nilpotence, every inner automorphism is
+intertwined with an inner automorphism fixing the centralizer of the image pointwise. -/
+theorem LieHom.exists_mem_intLieAlgebra_of_map_isNilpotent_ad {M : Type*} [LieRing M]
+    [LieAlgebra R M] [LieAlgebra ℚ M] (p : L →ₗ⁅R⁆ M)
+    (hp : ∀ x, IsNilpotent (ad R L x) → IsNilpotent (ad R M (p x)))
+    {u : LinearMap.GeneralLinearGroup R L} (hu : u ∈ intLieAlgebra R L) :
+    ∃ g ∈ intLieAlgebra R M, (∀ x : L, g • p x = p (u • x)) ∧
+      ∀ y : M, (∀ x : L, ⁅p x, y⁆ = 0) → g • y = y := by
+  induction hu using intLieAlgebra_induction with
+  | expAd x hx =>
+    have hy := hp x hx
+    refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra _ hy, fun z ↦ ?_, fun y h ↦ ?_⟩
+    · rw [ofLinearEquiv_smul, ofLinearEquiv_smul]
+      exact (p.map_expAd hx.exists_pow_apply_eq_zero hy.exists_pow_apply_eq_zero z).symm
+    · rw [ofLinearEquiv_smul]
+      exact expAd_apply_of_lie_eq_zero hy.exists_pow_apply_eq_zero (h x)
+  | one => exact ⟨1, one_mem _, fun x ↦ by simp, fun y _ ↦ one_smul _ _⟩
+  | mul u v _ _ ihu ihv =>
+    obtain ⟨g, hg, hgu, hgfix⟩ := ihu
+    obtain ⟨k, hk, hkv, hkfix⟩ := ihv
+    exact ⟨g * k, mul_mem hg hk, fun x ↦ by rw [mul_smul, hkv, hgu, mul_smul],
+      fun y hy ↦ by rw [mul_smul, hkfix y hy, hgfix y hy]⟩
+  | inv u _ ih =>
+    obtain ⟨g, hg, hgu, hfix⟩ := ih
+    exact ⟨g⁻¹, inv_mem hg, fun x ↦ by rw [inv_smul_eq_iff, hgu, smul_inv_smul],
+      fun y hy ↦ by rw [inv_smul_eq_iff, hfix y hy]⟩
+
+/-- An inner automorphism descends along any surjective Lie homomorphism. -/
+theorem LieHom.exists_mem_intLieAlgebra_of_surjective {M : Type*} [LieRing M] [LieAlgebra R M]
+    [LieAlgebra ℚ M] (p : L →ₗ⁅R⁆ M) (hp : Function.Surjective p)
+    {g : LinearMap.GeneralLinearGroup R L} (hg : g ∈ intLieAlgebra R L) :
+    ∃ u ∈ intLieAlgebra R M, ∀ x : L, p (g • x) = u • p x := by
+  obtain ⟨u, hu, he, _⟩ := p.exists_mem_intLieAlgebra_of_map_isNilpotent_ad
+    (fun _ ↦ p.isNilpotent_ad_of_surjective hp) hg
+  exact ⟨u, hu, fun x ↦ (he x).symm⟩
+
+/-- An inner automorphism of an ideal extends to an inner automorphism fixing the
+centralizer of the ideal pointwise. No complementary ideal is required. -/
+theorem LieIdeal.exists_mem_intLieAlgebra_extension (I : LieIdeal R L) [LieAlgebra ℚ I]
+    {u : LinearMap.GeneralLinearGroup R I} (hu : u ∈ intLieAlgebra R I) :
+    ∃ g ∈ intLieAlgebra R L, (∀ x : I, g • (x : L) = (u • x : I)) ∧
+      ∀ y : L, (∀ x : I, ⁅(x : L), y⁆ = 0) → g • y = y := by
+  exact I.incl.exists_mem_intLieAlgebra_of_map_isNilpotent_ad
+    (fun _ ↦ I.isNilpotent_ad_iff.mp) hu

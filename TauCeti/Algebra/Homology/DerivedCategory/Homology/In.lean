@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
+import TauCeti.CategoryTheory.ObjectProperty.Shift
 
 /-!
 # Objects of the derived category with homology in a given class
@@ -99,7 +100,7 @@ instance [P.IsStableUnderRetracts] : (homologyIn P).IsStableUnderRetracts where
 
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P).IsStableUnderShift ℤ where
   isStableUnderShiftBy a := ⟨fun K hK n ↦
-    P.prop_of_iso (((homologyFunctor C 0).shiftIso a n (a + n) rfl).app K).symm (hK (a + n))⟩
+    ((homologyFunctor C 0).prop_shift_obj_shift_iff P rfl K).2 (hK (a + n))⟩
 
 instance [P.IsClosedUnderIsomorphisms] [P.ContainsZero] : (homologyIn P).ContainsZero where
   exists_zero := ⟨0, isZero_zero _, fun n ↦

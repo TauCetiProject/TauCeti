@@ -8,12 +8,15 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Products of pseudometric spaces
 
 For a topology induced by a map into an arbitrary product, neighborhoods can be tested on
 finitely many coordinates with a single radius (`Topology.IsInducing.hasBasis_nhds_pi_dist`).
+Finitely many tuples in a totally bounded set approximate all of its tuples, uniformly on a finite
+set of coordinates (`TotallyBounded.exists_forall_exists_lt_forall_dist_lt`).
 
 For a product of pseudometric spaces over a one-point index type, the sup distance is the
 distance of the only coordinates (`Pi.dist_unique`), so balls, closed balls and spheres are
@@ -60,6 +63,31 @@ theorem Topology.IsInducing.hasBasis_nhds_pi_dist {ι Y : Type*} [TopologicalSpa
   · rintro ⟨t, ε⟩ hε
     refine ⟨⟨t, ε⟩, ⟨t.finite_toSet, hε⟩, ?_⟩
     simp [Set.subset_def, Set.mem_pi]
+
+/-- **Finite nets of tuples.** Let `s` be a nonempty totally bounded set, `t` a finite set of
+indices and `δ > 0`. There are finitely many tuples `y 0, …, y (n - 1)` with coordinates in `s` such
+that every tuple whose coordinates in `t` belong to `s` is within `δ` of one of them in each of
+these coordinates. -/
+theorem TotallyBounded.exists_forall_exists_lt_forall_dist_lt {ι α : Type*} [PseudoMetricSpace α]
+    {s : Set α} (hs : TotallyBounded s) (hne : s.Nonempty) (t : Finset ι) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (n : ℕ) (y : ℕ → ι → α), (∀ k i, y k i ∈ s) ∧
+      ∀ z : ι → α, (∀ i ∈ t, z i ∈ s) → ∃ k < n, ∀ i ∈ t, dist (z i) (y k i) < δ := by
+  classical
+  obtain ⟨N, hNs, hN, hcov⟩ := finite_approx_of_totallyBounded hs δ hδ
+  have hnet {x : α} (hx : x ∈ s) : ∃ y : N, dist x y < δ := by simpa using hcov hx
+  obtain ⟨c, hc⟩ := hne
+  have : Nonempty N := (hnet hc).nonempty
+  have : Finite N := hN
+  -- Enumerate the finitely many tuples in the net `N` with coordinates in `t`.
+  obtain ⟨u, hu⟩ := exists_surjective_nat (t → N)
+  obtain ⟨m, hm⟩ := (Set.finite_range (Function.surjInv hu)).bddAbove
+  refine ⟨m + 1, fun k i ↦ if hi : i ∈ t then u k ⟨i, hi⟩ else c, fun k i ↦ ?_, fun z hz ↦ ?_⟩
+  · dsimp only
+    split_ifs with hi
+    exacts [hNs (u k ⟨i, hi⟩).property, hc]
+  · choose v hv using fun i : t ↦ hnet (hz i i.property)
+    refine ⟨Function.surjInv hu v, Nat.lt_succ_of_le (hm ⟨v, rfl⟩), fun i hi ↦ ?_⟩
+    simpa [hi, Function.surjInv_eq hu v] using hv ⟨i, hi⟩
 
 variable {ι : Type*} {X : ι → Type*} [Fintype ι] [∀ i, PseudoMetricSpace (X i)]
 

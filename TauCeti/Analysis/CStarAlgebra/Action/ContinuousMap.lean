@@ -18,6 +18,10 @@ translation, `(g • f)(x) = f (g⁻¹ • x)`. Each automorphism is composition
 homeomorphism `x ↦ g⁻¹ • x`, and continuity of the orbit of `f` is continuity of the curried
 map `(g, x) ↦ f (g⁻¹ • x)`, since the norm topology on `C(X, ℂ)` is the compact-open topology.
 
+For a discrete group `G` continuity of the orbits is automatic, and the same formula defines an
+action `ofMulActionBounded G X` on the C⋆-algebra `X →ᵇ ℂ` of bounded continuous functions on an
+arbitrary topological space `X` on which `G` acts by homeomorphisms.
+
 The *rotation action* `rotation` of the real line on `C(S¹, ℂ)` is the translation action of
 the circle group pulled back along `t ↦ exp (i t)`, `Circle.expContinuousMonoidHom`, so that
 `rotation t f z = f (exp (-i t) z)`. It is the basic example of a C⋆-dynamical system on a
@@ -60,6 +64,50 @@ variable {G X}
 theorem ofMulAction_apply_apply (g : G) (f : C(X, ℂ)) (x : X) :
     ofMulAction G X g f x = f (g⁻¹ • x) :=
   (rfl)
+
+end TauCeti.CStarAction
+
+namespace TauCeti.CStarAction
+
+open scoped BoundedContinuousFunction
+
+variable (G X : Type*) [Group G] [TopologicalSpace G] [DiscreteTopology G]
+  [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G X]
+
+/-- The translation action `(g • f)(x) = f (g⁻¹ • x)` on the bounded continuous functions
+`X →ᵇ ℂ` induced by an action of a discrete group by homeomorphisms. The space `X` need not be
+compact. -/
+def ofMulActionBounded : CStarAction G (X →ᵇ ℂ) where
+  toMonoidHom :=
+    { toFun g :=
+        { toFun f := f.compContinuous ⟨(g⁻¹ • ·), continuous_const_smul g⁻¹⟩
+          invFun f := f.compContinuous ⟨(g • ·), continuous_const_smul g⟩
+          left_inv _ := by ext; simp
+          right_inv _ := by ext; simp
+          map_mul' _ _ := by ext; simp
+          map_add' _ _ := by ext; simp
+          map_star' _ := by ext; simp
+          map_smul' _ _ := by ext; simp }
+      map_one' := by
+        ext
+        simp
+      map_mul' g h := by
+        ext
+        simp [mul_smul] }
+  continuous_orbit _ := continuous_of_discreteTopology
+
+variable {G X}
+
+@[simp]
+theorem ofMulActionBounded_apply_apply (g : G) (f : X →ᵇ ℂ) (x : X) :
+    ofMulActionBounded G X g f x = f (g⁻¹ • x) :=
+  (rfl)
+
+/-- For the action of `G` on itself by left multiplication, `ofMulActionBounded` is precomposition
+with `x ↦ g⁻¹ * x`. -/
+theorem ofMulActionBounded_self_apply (g : G) (f : G →ᵇ ℂ) :
+    ofMulActionBounded G G g f = f.compContinuous (ContinuousMap.mulLeft g⁻¹) :=
+  BoundedContinuousFunction.ext fun x ↦ by simp [smul_eq_mul]
 
 end TauCeti.CStarAction
 

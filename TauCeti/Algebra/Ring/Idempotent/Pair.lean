@@ -28,6 +28,33 @@ intertwiner conjugates `p` to `q` when `‖p - q‖ < 1`; see `TauCeti.Algebra.S
 
 public section
 
+/-- A multiplicative map preserving zero and reflecting zero on idempotents
+distinguishes commuting idempotents.
+
+This generalizes the absorption argument of `IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`,
+adapted from T. Dupuy, T. Tucker and Z. Wang's
+[pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization),
+`Pcf.Stacks.eq_of_isIdempotentElem_of_sub_mem_of_le_jacobson`. -/
+theorem IsIdempotentElem.map_inj_of_commute {A B F : Type*} [NonUnitalRing A] [Mul B] [Zero B]
+    [FunLike F A B] [MulHomClass F A B] [ZeroHomClass F A B] (f : F)
+    (hf : ∀ z, IsIdempotentElem z → f z = 0 → z = 0) {x y : A}
+    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : Commute x y) :
+    f x = f y ↔ x = y := by
+  -- The difference a - a * b is an idempotent fixed on the left by a and killed by b.
+  have absorb {a b : A} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
+      (hab : Commute a b) (h : f a = f b) : a = a * b := by
+    have ha' : a * (a - a * b) = a - a * b := by rw [mul_sub, ← mul_assoc, ha.eq]
+    have hb' : b * (a - a * b) = 0 := by
+      rw [mul_sub, hab.symm.left_comm, hb.eq, hab.eq, sub_self]
+    apply sub_eq_zero.mp
+    apply hf
+    · rw [IsIdempotentElem, sub_mul, mul_assoc, ha', hb', mul_zero, sub_zero]
+    · calc
+        _ = f a * f (a - a * b) := by rw [← map_mul, ha']
+        _ = 0 := by rw [h, ← map_mul, hb', map_zero]
+  exact ⟨fun h ↦ (absorb hx hy hxy h).trans (hxy.eq.trans (absorb hy hx hxy.symm h.symm).symm),
+    congrArg f⟩
+
 namespace TauCeti
 
 /-- The intertwiner `q * p + (1 - q) * (1 - p)` of two elements `p` and `q` of a ring. When `p` and

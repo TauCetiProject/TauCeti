@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -153,6 +154,8 @@ convergence of the derivatives.
   same on the strip, when the primitive has equal integrals along the two horizontal sides.
 * `SymplecticForm.continuous_hamiltonianAction_slice`: the action of the loops of a `C¹` map is
   continuous in the loop parameter.
+* `SymplecticForm.exists_hamiltonianAction_slice_eq`: the action of the loops of a `C¹` map over an
+  interval of heights takes all intermediate values.
 * `SymplecticForm.abs_hamiltonianAction_le`: a bound for the action of a loop.
 * `SymplecticForm.exists_forall_abs_hamiltonianAction_le`: a uniform bound for the actions of the
   loops of Lipschitz maps with periodic loops in a compact set.
@@ -947,6 +950,33 @@ theorem continuous_hamiltonianAction_slice (ω : SymplecticForm V) (hH : Continu
       ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
   · exact hH.comp (continuous_snd.prodMk hu.continuous)
 
+/-- **The action of the loops of a `C¹` map takes all intermediate values.** For a continuous
+time-dependent Hamiltonian `H` and a map `u` that is `C¹` on `S × ℝ` for an interval `S`, the action
+`A_H(u(σ, ·))` takes, at some `σ ∈ S`, every value between the actions of two loops at heights in
+`S`. -/
+theorem exists_hamiltonianAction_slice_eq (ω : SymplecticForm V) (hH : Continuous (uncurry H))
+    {S : Set ℝ} [hSc : S.OrdConnected] {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u (S ×ˢ univ))
+    {s s' c : ℝ} (hs : s ∈ S) (hs' : s' ∈ S)
+    (hsc : ω.hamiltonianAction H (fun t ↦ u (s, t)) ≤ c)
+    (hcs' : c ≤ ω.hamiltonianAction H (fun t ↦ u (s', t))) :
+    ∃ σ ∈ S, ω.hamiltonianAction H (fun t ↦ u (σ, t)) = c := by
+  -- A smooth step from `s` to `s'` makes `u` a map on the plane.
+  set γ : ℝ → ℝ := fun r ↦ s + Real.smoothTransition r * (s' - s)
+  have hγS (r : ℝ) : γ r ∈ S := hSc.uIcc_subset hs hs' (by
+    rw [← segment_eq_uIcc]
+    exact ⟨1 - Real.smoothTransition r, Real.smoothTransition r,
+      sub_nonneg.2 (Real.smoothTransition.le_one r), Real.smoothTransition.nonneg r, by ring,
+      by simp only [γ, smul_eq_mul]; ring⟩)
+  have hγ : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ (γ z.1, z.2) :=
+    (contDiff_const.add ((Real.smoothTransition.contDiff.comp contDiff_fst).mul
+      contDiff_const)).prodMk contDiff_snd
+  have hcont : Continuous fun r ↦ ω.hamiltonianAction H (fun t ↦ u (γ r, t)) :=
+    ω.continuous_hamiltonianAction_slice hH (u := fun z ↦ u (γ z.1, z.2))
+      (contDiffOn_univ.1 (hu.comp hγ.contDiffOn fun z _ ↦ ⟨hγS z.1, mem_univ _⟩))
+  obtain ⟨r, hr⟩ := mem_range_of_exists_le_of_exists_ge hcont
+    ⟨0, by simpa [γ] using hsc⟩ ⟨1, by simpa [γ] using hcs'⟩
+  exact ⟨γ r, hγS r, hr⟩
+
 /-- **A bound for the action of a loop.** Let `x` be a loop with `x 1 = x 0`, differentiable at
 every point of `[0, 1]` with derivative continuous there. If `‖x t‖ ≤ R`, `‖x' t‖ ≤ L` and
 `|H_t(x t)| ≤ B` for `t ∈ [0, 1]`, then `|A_H(x)| ≤ ‖ω‖ L R + B`. -/
@@ -1266,13 +1296,13 @@ theorem tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly (ω : Symplec
 /-- **Actions of loops of translates converge under locally uniform `C¹` convergence.** Let `H` be
 a continuous time-dependent Hamiltonian, and let maps `w_i`, translated in `s` by `c_i`, converge
 locally uniformly to a `C¹` map `u` together with their derivatives. If the `w_i` are eventually
-`C¹` on the half-plane `(s + c_i - 1, ∞) × ℝ`, for instance `C¹` everywhere, or `C¹` on a fixed
+`C¹` on the strip `(s + c_i - 1, s + c_i + 1) × ℝ`, for instance `C¹` everywhere, or `C¹` on a fixed
 half-plane `(a₀, ∞) × ℝ` with `c_i → ∞`, then the actions of the loops `w_i(s + c_i, ·)` converge to
 the action of the loop `u(s, ·)`. This is
 `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn` for the translates. -/
 theorem tendsto_hamiltonianAction_comp_add (ω : SymplecticForm V) (hH : Continuous (uncurry H))
     {w : ι → ℝ × ℝ → V} {c : ι → ℝ} {u : ℝ × ℝ → V} {s : ℝ}
-    (hw : ∀ᶠ i in l, ContDiffOn ℝ 1 (w i) (Ioi (s + c i - 1) ×ˢ univ))
+    (hw : ∀ᶠ i in l, ContDiffOn ℝ 1 (w i) (Ioo (s + c i - 1) (s + c i + 1) ×ˢ univ))
     (hu : ContDiff ℝ 1 u) (hwu : TendstoLocallyUniformly (fun i z ↦ w i (z + (c i, 0))) u l)
     (hdwu : TendstoLocallyUniformly (fun i z ↦ fderiv ℝ (w i) (z + (c i, 0))) (fderiv ℝ u) l) :
     Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ w i (s + c i, t))) l
@@ -1282,11 +1312,14 @@ theorem tendsto_hamiltonianAction_comp_add (ω : SymplecticForm V) (hH : Continu
     funext fun i ↦ funext fun z ↦ fderiv_comp_add_right _
   -- The translates are `C¹` near the segment `{s} × [0, 1]`; the first coordinate of the
   -- translate of `z` is `z.1 + c_i`, by definition of the sum.
-  have hC : ∀ᶠ i in l, ContDiffOn ℝ 1 (fun z ↦ w i (z + (c i, 0))) (Ioi (s - 1) ×ˢ univ) :=
+  have hC : ∀ᶠ i in l,
+      ContDiffOn ℝ 1 (fun z ↦ w i (z + (c i, 0))) (Ioo (s - 1) (s + 1) ×ˢ univ) :=
     hw.mono fun i hi ↦ hi.comp (contDiff_id.add contDiff_const).contDiffOn
-      fun z hz ↦ ⟨show s + c i - 1 < z.1 + c i by linarith [mem_Ioi.1 hz.1], mem_univ _⟩
+      fun z hz ↦ ⟨⟨show s + c i - 1 < z.1 + c i by linarith [hz.1.1],
+        show z.1 + c i < s + c i + 1 by linarith [hz.1.2]⟩, mem_univ _⟩
   have h := ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH
-    (isOpen_Ioi.prod isOpen_univ) (fun t _ ↦ ⟨sub_one_lt s, mem_univ t⟩) hC hu.contDiffOn
+    (isOpen_Ioo.prod isOpen_univ) (fun t _ ↦ ⟨⟨sub_one_lt s, lt_add_one s⟩, mem_univ t⟩) hC
+    hu.contDiffOn
     ((hwu.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
       fun _ _ ↦ mem_univ _)
     (((hd ▸ hdwu).tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right

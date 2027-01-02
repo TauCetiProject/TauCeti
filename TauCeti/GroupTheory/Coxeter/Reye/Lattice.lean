@@ -130,12 +130,6 @@ theorem restrict_reyeLattice :
   refine LinearMap.BilinForm.ext_basis s.reyeBasis fun i j ↦ ?_
   simp [s.apply_reyeRoot_reyeRoot_eq_neg_integralGramMatrix, Finsupp.single_apply]
 
-/-- The pairing of two vectors of the Reye lattice, through the form of the integral Gram matrix of
-the T246 diagram. -/
-private theorem apply_coe_eq_neg_toBilin (x y : s.reyeLattice) :
-    B x y = -Matrix.toBilin s.reyeBasis reyeDiagram.integralGramMatrix x y := by
-  simpa using LinearMap.congr_fun₂ s.restrict_reyeLattice x y
-
 /-! ### The reflections in the roots -/
 
 /-- The pairing with `-βᵢ` takes the value `2` on `βᵢ`, so it defines the reflection in `βᵢ`. -/
@@ -197,18 +191,10 @@ theorem reyeReflection_mem_reyeReflectionGroup (i : Fin 10) :
 
 /-! ### The action of the T246 Coxeter group -/
 
-/-- In the coordinates of the basis `β`, the pairing with `-βᵢ` is the `i`-th row of the integral
-Gram matrix of the T246 diagram. -/
-private theorem linearCombination_integralGramMatrix_repr (i : Fin 10) (x : s.reyeLattice) :
-    Finsupp.linearCombination ℤ (reyeDiagram.integralGramMatrix i) (s.reyeBasis.repr x) =
-      -(B.restrict s.reyeLattice).flip (s.reyeBasis i) x := by
-  have h := LinearMap.congr_fun (s.reyeBasis.ext (f₁ :=
-    Finsupp.linearCombination ℤ (reyeDiagram.integralGramMatrix i) ∘ₗ
-      (s.reyeBasis.repr : s.reyeLattice →ₗ[ℤ] Fin 10 →₀ ℤ))
-    (f₂ := -(B.restrict s.reyeLattice).flip (s.reyeBasis i)) fun j ↦ by
-      simp [s.apply_reyeRoot_reyeRoot_eq_neg_integralGramMatrix,
-        (CoxeterMatrix.isSymm_integralGramMatrix reyeDiagram).apply i j]) x
-  simpa using h
+private theorem restrict_reyeBasis_apply (i j : Fin 10) :
+    (B.restrict s.reyeLattice) (s.reyeBasis i) (s.reyeBasis j) =
+      -reyeDiagram.integralGramMatrix i j := by
+  simp [s.apply_reyeRoot_reyeRoot_eq_neg_integralGramMatrix]
 
 /-- **The action of the T246 Coxeter group on the Reye lattice**: the integral realization
 `CoxeterSystem.reflectionRepresentation` of the Coxeter system, transported along the basis
@@ -234,11 +220,12 @@ lattice by the reflection in `βᵢ`. -/
 @[simp]
 theorem reyeAction_simple (i : Fin 10) :
     s.reyeAction (reyeDiagram.simple i) = s.reyeReflection i := by
-  refine LinearEquiv.ext fun x ↦ s.reyeBasis.repr.injective ?_
-  rw [repr_reyeAction, ← CoxeterMatrix.toCoxeterSystem_simple,
-    CoxeterSystem.reflectionRepresentation_simple_apply, linearCombination_integralGramMatrix_repr,
-    reyeReflection, Module.reflection_apply]
-  simp [sub_eq_add_neg]
+  refine LinearEquiv.ext fun x ↦ ?_
+  simpa [reyeAction, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+    Representation.asGroupHom_apply, reyeReflection, Module.reflection_apply] using
+    reyeDiagram.toCoxeterSystem.reflectionRepresentationOfBasis_simple_apply_of_gram_eq_neg
+      (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram s.reyeBasis
+      s.restrict_reyeBasis_apply i x
 
 /-- **The action of the T246 Coxeter group on the Reye lattice is faithful**, by Tits' theorem for
 the geometric representation. -/
@@ -297,9 +284,11 @@ theorem notMem_reyeReflectionGroup_of_repr_pos_of_repr_neg
 @[simp]
 theorem apply_reyeAction_reyeAction (w : reyeDiagram.Group) (x y : s.reyeLattice) :
     B (s.reyeAction w x) (s.reyeAction w y) = B x y := by
-  rw [apply_coe_eq_neg_toBilin, apply_coe_eq_neg_toBilin, neg_inj]
-  exact reyeDiagram.toCoxeterSystem.toBilin_reflectionRepresentationOfBasis
-    (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram s.reyeBasis w x y
+  simpa [reyeAction, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+    Representation.asGroupHom_apply] using
+    reyeDiagram.toCoxeterSystem.apply_reflectionRepresentationOfBasis_of_gram_eq_neg
+      (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram s.reyeBasis
+      s.restrict_reyeBasis_apply w x y
 
 /-- **The reflection group of the Reye lattice consists of isometries** of the intersection
 form. -/

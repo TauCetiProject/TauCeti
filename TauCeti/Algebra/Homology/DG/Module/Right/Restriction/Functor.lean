@@ -31,7 +31,8 @@ differential conditions of DG modules. Restriction also carries homotopy retract
 retract data (`TauCeti.DGRightModuleCat.restrictScalars_homotopyRetract`). A map of underlying
 modules that is semilinear along the algebra morphism is a morphism into the restricted module
 (`TauCeti.DGRightModuleCat.restrictScalarsHomMk`), as for Mathlib's
-`ModuleCat.semilinearMapAddEquiv`.
+`ModuleCat.semilinearMapAddEquiv`; it is a quasi-isomorphism exactly when its relative cycles are
+relative boundaries (`TauCeti.DGRightModuleCat.isQuasiIso_restrictScalarsHomMk_iff`).
 
 ## References
 
@@ -241,6 +242,28 @@ theorem restrictScalarsEquiv_restrictScalarsHomMk_apply (f : DGAlgHom hA hB)
     (hd : ∀ x, φ (M.differential x) = N.differential (φ x)) (x : M) :
     restrictScalarsEquiv f N (restrictScalarsHomMk f φ hsmul hmem hd x) = φ x :=
   (restrictScalarsEquiv f N).apply_symm_apply (φ x)
+
+/-- **Quasi-isomorphisms into a restriction of scalars**: the morphism `restrictScalarsHomMk f φ` is
+a quasi-isomorphism exactly when every relative cycle `(x, y)` of `φ`, with `d x = 0` and
+`φ x = d y`, is a relative boundary `(d u, φ u + d v)`. -/
+theorem isQuasiIso_restrictScalarsHomMk_iff (f : DGAlgHom hA hB)
+    {M : DGRightModuleCat.{uR, uA, uM} hA} {N : DGRightModuleCat.{uR, uB, uM} hB} (φ : M →ₗ[R] N)
+    (hsmul : ∀ (a : A) (x : M), φ (op a • x) = op (f a) • φ x)
+    (hmem : ∀ (q : ℤ) (x : M), x ∈ M.grading q → φ x ∈ N.grading q)
+    (hd : ∀ x, φ (M.differential x) = N.differential (φ x)) :
+    IsQuasiIso (restrictScalarsHomMk f φ hsmul hmem hd) ↔
+      ∀ x y, M.differential x = 0 → φ x = N.differential y →
+        ∃ u v, M.differential u = x ∧ φ u + N.differential v = y := by
+  rw [IsQuasiIso, DGRightModuleHom.isQuasiIso_iff_forall_exists]
+  -- Read the elements of the restricted module as elements of `N`.
+  refine forall_congr' fun x ↦ (restrictScalarsEquiv f N).toEquiv.forall_congr fun y ↦
+    imp_congr_right fun _ ↦ imp_congr ?_ <| exists_congr fun u ↦
+      (restrictScalarsEquiv f N).toEquiv.exists_congr fun v ↦ and_congr_right fun _ ↦ ?_
+  · rw [← (restrictScalarsEquiv f N).injective.eq_iff, restrictScalarsEquiv_differential]
+    exact Eq.congr_left (restrictScalarsEquiv_restrictScalarsHomMk_apply f φ hsmul hmem hd x)
+  · rw [← (restrictScalarsEquiv f N).injective.eq_iff, map_add, restrictScalarsEquiv_differential]
+    exact Eq.congr_left (congrArg (· + _)
+      (restrictScalarsEquiv_restrictScalarsHomMk_apply f φ hsmul hmem hd u))
 
 /-- Transporting an element along an equality of restrictions of scalars, coming from an equality
 `f = f'` of DG algebra morphisms, does not change the underlying element. -/
