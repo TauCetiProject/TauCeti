@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Cocone
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The universal property of the 2-colimit of a filtered diagram of categories
@@ -34,8 +35,10 @@ are the statements on descent to a finite stage.
   `TauCeti.CategoryTheory.FilteredTwoColimit.full_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_iff`: the criteria.
-* `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_of_cofinal`: fully faithful functors
-  on cofinal collections of stages are enough.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_of_cofinal`: `desc` is an
+  equivalence if the functors of the pseudo-cocone are faithful on a cofinal collection of stages
+  and full on a possibly different one, and every object of the target is isomorphic to a value on
+  some stage.
 
 ## References
 
@@ -215,10 +218,8 @@ theorem faithful_desc_of_cofinal (h : ∀ i, ∃ j, Nonempty (i ⟶ j) ∧ (c.ap
     (desc c).Faithful :=
   (faithful_desc_iff c).2 fun k _ _ f g hfg ↦ by
     obtain ⟨l, ⟨a⟩, hl⟩ := h k
-    refine ⟨l, a, hl.map_injective ?_⟩
-    refine (NatIso.naturality_2 (c.iso a) f).symm.trans ?_
-    rw [hfg]
-    exact NatIso.naturality_2 (c.iso a) g
+    exact ⟨l, a, hl.map_injective
+      ((Functor.map_eq_map_iff_of_iso (c.iso a) (f := f) (g := g)).mpr hfg)⟩
 
 /-- The induced functor is faithful if the functors of the pseudo-cocone are. -/
 theorem faithful_desc (h : ∀ j, (c.app j).Faithful) : (desc c).Faithful :=
