@@ -87,7 +87,8 @@ theorem mem_closure_pos_ne_of_mem_closure [TopologicalSpace E] [R0Space E] {x d 
     mem_closure_iff_nhds.mp hx _ (Filter.inter_mem hv (hpos.and hsep))
   by_cases hzc : z = c
   · -- A track point at the centre `c` forces `x` to be inseparable from `c`; use centre `x`.
-    exact ⟨((z, s), x), hvw ⟨hz, mem_of_mem_nhds ((hzs hzc).symm hw)⟩, hW, hs, hzc.trans_ne hc⟩
+    have hxw : x ∈ w := mem_of_mem_nhds ((hzs hzc).symm.nhds_le_nhds hw)
+    exact ⟨((z, s), x), hvw ⟨hz, hxw⟩, hW, hs, hzc.trans_ne hc⟩
   exact ⟨((z, s), c), hvw ⟨hz, mem_of_mem_nhds hw⟩, hW, hs, hzc⟩
 
 variable [PseudoMetricSpace E]

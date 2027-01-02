@@ -14,10 +14,11 @@ import Mathlib.Tactic.Positivity
 # Arrival time of a spacetime track
 
 The arrival time of a spacetime track at a point is the supremum of the nonnegative times at
-which the track contains the point, with initial time zero. A track passing the shrinking
-sphere tests from a bounded initial set has its arrival time bounded by that of a shrinking
-ball, even after closing the track, without any compactness or closedness of the initial set.
-The explicit shrinking solid ball realizes the quadratic profile.
+which the track contains the point, with initial time zero. Suppose a track passes the
+shrinking sphere tests of dimension `n > 0` from an initial set in a closed ball. Then at each
+non-isolated point the arrival time of the closed track is bounded by that of the shrinking
+ball, without any compactness or closedness of the initial set. The explicit shrinking solid
+ball realizes the quadratic profile.
 
 ## References
 
