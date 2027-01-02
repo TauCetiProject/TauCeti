@@ -8,19 +8,18 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.NormalSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient
+import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Extension
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
-import TauCeti.Algebra.AlgebraicGroup.Torus.Recognition
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 
 /-!
 # The quotient of a reductive group by a torus
@@ -79,13 +78,10 @@ theorem of_isShortExact_of_torus {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hN.baseChange K).quotient_kernelHopfIdeal (G := GK)
       (N := FiniteTypeCommHopfAlgCat.baseChange (K := K) N) hK
   have hcand : HopfIdeal.IsSolvableRadicalCandidate GK E :=
-    have : Coalgebra.IsCocomm K (quotient GK (CommHopfAlgCat.kernelHopfIdeal q)).obj :=
-      hker.isCocomm K _
     (HopfIdeal.IsUnipotentRadicalCandidate.mk hI hc hu).isSolvableRadicalCandidate.map
       (Q := QK) (G := GK) q hK.faithfullyFlat
-      (.mk (CommHopfAlgCat.isNormal_kernelHopfIdeal q) (hker.geometricallyConnected K _)
-        ((smoothCommHopfAlgProperty_iff _).1 (hker.smooth K _))
-        (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm K _))
+      ((HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate (H := GK) hker)
+        |>.isSolvableRadicalCandidate_of_isNormal (CommHopfAlgCat.isNormal_kernelHopfIdeal q))
   have hE' : torusCommHopfAlgProperty K (quotient GK E) :=
     ((hG.baseChange (K := K)).quotient_of_isNormal E hcand.isNormal hcand.smooth
       hcand.geometricallyConnected).torus_of_geometricallySolvable hcand.geometricallySolvable
@@ -93,10 +89,7 @@ theorem of_isShortExact_of_torus {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
   have hT : torusCommHopfAlgProperty K (quotient QK I) :=
     hE'.of_injective (ObjectProperty.homMk (CommHopfAlgCat.quotientMap I (I.map q.hom) q le_rfl))
       hE.faithfullyFlat.injective
-  obtain ⟨hu, hU⟩ := (smoothUnipotentCommHopfAlgProperty_iff _ _).1 hu
-  have hU := (geometricallyUnipotentPointsCommHopfAlgProperty_iff K (quotient QK I).obj).2 hU
-  have : IsReduced (quotient QK I) := isReduced_of_smooth K _
-  exact eq_augmentation_of_geometricallySemisimple_of_geometricallyUnipotent QK I
-    ((torusCommHopfAlgProperty_iff_isCocomm_and_geometricallySemisimplePoints _ hc).1 hT).2 hU
+  simpa only [sup_idem] using sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent QK
+    ((torusCommHopfAlgProperty.split K _ hT).groupLikeSpanned K _) hu
 
 end TauCeti.reductiveCommHopfAlgProperty

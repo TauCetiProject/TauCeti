@@ -52,6 +52,14 @@ noncomputable def ofHopfIdeal {I : HopfIdeal k H.obj}
     TorusCommHopfAlgCat k :=
   ⟨FiniteTypeCommHopfAlgCat.quotient H I, hI⟩
 
+/-- The coordinate Hopf algebra of a closed subgroup which is a torus is the quotient by its Hopf
+ideal. -/
+@[simp]
+theorem ofHopfIdeal_obj {I : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    (ofHopfIdeal hI).obj = FiniteTypeCommHopfAlgCat.quotient H I :=
+  (rfl)
+
 /-- Let `I` and `J` cut out tori of `Spec K` and `Spec H`, and let `f` be the coordinate map of a
 homomorphism `Spec K → Spec H` which maps the first torus to the second. This is the coordinate map
 of the homomorphism between the tori. -/

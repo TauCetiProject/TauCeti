@@ -40,11 +40,12 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation_eq_of_forall_mul_inv_mem`: actions which differ by
   Weyl-group elements induce the same representation.
+* `RootPairing.mkQ_corootSpan_comp_injective`: for finitely many roots and torsion-free `N`, a
+  module of coweights on which every root vanishes maps injectively to the algebraic fundamental
+  group.
 * `RootPairing.Hom.exact_mkQ_comp_fundamentalGroupMap`: if `L → N₂ → N` is exact for the coweight
   map `N₂ → N` of a morphism, then the image of `L` is the kernel of the map of algebraic
   fundamental groups.
-* `RootPairing.Hom.mkQ_comp_injective`: if moreover `L → N₂` is injective, there are finitely many
-  roots and `N₂` is torsion-free, then `L` maps injectively to the algebraic fundamental group.
 * `RootPairing.Hom.fundamentalGroupMap_fundamentalGroupRepresentation`: the map induced by a
   morphism which intertwines two actions intertwines the actions on the algebraic fundamental
   groups.
@@ -130,6 +131,16 @@ theorem fundamentalGroupMk_surjective : Function.Surjective (P.fundamentalGroupM
   rw [fundamentalGroupMk]
   exact Subrepresentation.mkQ_surjective _
 
+/-- For finitely many roots and torsion-free coweights, an injective map `L → N` into the coweights
+on which every root vanishes remains injective after the projection to the algebraic fundamental
+group, because no nonzero combination of coroots is killed by all roots. -/
+theorem mkQ_corootSpan_comp_injective [Finite ι] [HasUniqueDiv N] {L : Type*} [AddCommGroup L]
+    [Module R L] {j : L →ₗ[R] N} (hj : Function.Injective j) (h : ∀ x, j x ∈ P.flip.corootKer) :
+    Function.Injective ((P.corootSpan R).mkQ ∘ₗ j) := by
+  have hd := P.flip.disjoint_rootSpan_corootKer.symm
+  rw [rootSpan_flip, ← (P.corootSpan R).ker_mkQ, LinearMap.disjoint_ker_iff_injOn] at hd
+  exact fun x y hxy ↦ hj (hd (h x) (h y) hxy)
+
 end
 
 /-! ### The map induced by a morphism -/
@@ -179,31 +190,13 @@ theorem ker_fundamentalGroupMap :
       (LinearMap.ker f.coweightMap).map (Q.corootSpan R).mkQ :=
   Submodule.ker_mapQ_of_map_eq (by simpa using f.map_coweightMap_corootSpan R)
 
-/-- For finitely many roots and torsion-free coweights, no nonzero combination of coroots is in the
-kernel of the coweight map of a morphism. -/
-theorem disjoint_ker_coweightMap_corootSpan [Finite ι₂] [HasUniqueDiv N₂] :
-    Disjoint (LinearMap.ker f.coweightMap) (Q.corootSpan R) := by
-  rw [← f.flip_weightMap, ← rootSpan_flip]
-  exact (Q.flip.disjoint_rootSpan_corootKer.mono_right <|
-    (LinearMap.ker_le_comap _).trans f.flip.comap_corootKer.le).symm
-
-variable {L : Type*} [AddCommGroup L] [Module R L] {j : L →ₗ[R] N₂}
-
 /-- If `L → N₂ → N` is exact for the coweight map `N₂ → N` of a morphism, then so is the sequence
 `L → N₂ ⧸ RΦ₂^∨ → N ⧸ RΦ^∨` of algebraic fundamental groups. -/
-theorem exact_mkQ_comp_fundamentalGroupMap (h : Function.Exact j f.coweightMap) :
+theorem exact_mkQ_comp_fundamentalGroupMap {L : Type*} [AddCommGroup L] [Module R L]
+    {j : L →ₗ[R] N₂} (h : Function.Exact j f.coweightMap) :
     Function.Exact ((Q.corootSpan R).mkQ ∘ₗ j) f.fundamentalGroupMap := by
   rw [LinearMap.exact_iff] at h ⊢
   rw [ker_fundamentalGroupMap, h, LinearMap.range_comp]
-
-/-- For finitely many roots and torsion-free coweights, an injective map `L → N₂` into the kernel of
-the coweight map of a morphism remains injective after the projection to the algebraic fundamental
-group. -/
-theorem mkQ_comp_injective [Finite ι₂] [HasUniqueDiv N₂] (hj : Function.Injective j)
-    (h : ∀ x, f.coweightMap (j x) = 0) : Function.Injective ((Q.corootSpan R).mkQ ∘ₗ j) := by
-  have hd := f.disjoint_ker_coweightMap_corootSpan
-  rw [← (Q.corootSpan R).ker_mkQ, LinearMap.disjoint_ker_iff_injOn] at hd
-  exact fun x y hxy ↦ hj (hd (h x) (h y) hxy)
 
 /-- A morphism which intertwines two actions on weights induces a map of algebraic fundamental
 groups which intertwines the induced actions. -/

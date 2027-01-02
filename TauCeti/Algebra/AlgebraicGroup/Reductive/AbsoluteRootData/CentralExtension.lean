@@ -102,7 +102,7 @@ section Descent
 include hf hJ in
 /-- The torus of `G` cut out by `J` splits over the splitting field of `D`, as a quotient of the
 torus of `D`. -/
-theorem split_of_map_eq : splitTorusCommHopfAlgProperty D.splittingField
+private theorem split_of_map_eq : splitTorusCommHopfAlgProperty D.splittingField
     (FiniteTypeCommHopfAlgCat.baseChange (K := D.splittingField)
       (FiniteTypeCommHopfAlgCat.quotient H J)) :=
   D.split.of_injective (ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := D.splittingField)
@@ -182,7 +182,7 @@ theorem mem_absoluteRoots_iff_characterPullback
 include hf hker in
 /-- An automorphism of `X^*(T)` whose pullback is the reflection of `D` in a root belongs to the
 absolute Weyl group of `T`. -/
-theorem exists_mem_absoluteWeylGroup_of_characterPullback {i : ι}
+private theorem exists_mem_absoluteWeylGroup_of_characterPullback {i : ι}
     {r : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J) ≃ₗ[ℤ]
       CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj J)}
     (hr : ∀ χ, D.characterPullback hJ.le (r χ) =
@@ -241,7 +241,7 @@ noncomputable def descend : AbsoluteRootData H ι
           (by simpa only [comapWeightHom_weightMap, comapWeightHom_indexEquiv, Equiv.refl_apply]
             using (D.rootDatum.comapWeightHom _ hinj _ hroot).weightMap_reflection i)
     splittingField := D.splittingField
-    split := D.split_of_map_eq hf hJ }
+    split := by exact D.split_of_map_eq hf hJ }
 
 /-- The torus of the descended absolute root datum is the given one. -/
 @[simp]
@@ -303,7 +303,7 @@ theorem characterPullback_root_descend (i : ι) :
       D.rootDatum.root i := by
   simpa using (D.descendHom hf hker hJ).root_weightMap_apply _ _ i
 
--- The root datum of `descend` is `comapWeight` by definition. So the next three statements are the
+-- The root datum of `descend` is `comapWeight` by definition. So the next four statements are the
 -- `comapWeight` lemmas, whose instance arguments are found by unification with the goal.
 
 /-- The coroots of the descended absolute root datum are those of `D`, as linear forms on the
@@ -326,6 +326,12 @@ theorem toLinearMap_descend :
 theorem pairing_descend (i j : ι) :
     (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j := by
   apply (synthAssignedInstances := false) comapWeight_pairing
+
+/-- The reflections of the descended absolute root datum permute the roots as those of `D`. -/
+@[simp]
+theorem reflectionPerm_descend :
+    (D.descend hf hker hJ).rootDatum.reflectionPerm = D.rootDatum.reflectionPerm := by
+  apply (synthAssignedInstances := false) comapWeight_reflectionPerm
 
 end Descent
 
@@ -562,9 +568,12 @@ theorem extensionKernelToFundamentalGroup_injective :
   have h : D'.torus.map f.hom.hom = D.torus := by
     rw [torus_descend, D.isMaximalTorus.map_comap hf hker]
   rw [extensionKernelToFundamentalGroup_eq]
-  exact (D.torusExtensionHom hf hker D' h).mkQ_comp_injective
+  let φ := D.torusExtensionHom hf hker D' h
+  refine D.rootDatum.mkQ_corootSpan_comp_injective
     (D.cocharacterEquiv.symm.injective.comp (D.cocharacterMap_shortExact hf hker D' h).1)
-    (D.exact_coweightMap hf hker D' h).apply_apply_eq_zero
+    fun y ↦ φ.flip.weightMap_mem_corootKer_iff.mp ?_
+  rw [φ.flip_weightMap, (D.exact_coweightMap hf hker D' h).apply_apply_eq_zero]
+  exact zero_mem _
 
 /-- The map `X_*(Z) → π₁(Gt)` commutes with the Galois actions. -/
 theorem extensionKernelToFundamentalGroup_cocharacterGaloisRepresentation

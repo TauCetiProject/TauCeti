@@ -125,7 +125,7 @@ ideal. -/
 @[simp]
 theorem kernelTorus_obj : h.kernelTorus.obj =
     FiniteTypeCommHopfAlgCat.quotient Gt (CommHopfAlgCat.kernelHopfIdeal f.hom) :=
-  (rfl)
+  TorusCommHopfAlgCat.ofHopfIdeal_obj _
 
 /-- The kernel of a z-extension is an induced torus. -/
 theorem isInduced_kernelTorus : h.kernelTorus.IsInduced :=
