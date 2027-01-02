@@ -15,17 +15,19 @@ Let `F` be the fraction field of a Dedekind domain with finite residue fields, f
 field. A representation `P` of `GL_m(𝔸ᶠ)`, with `m = n.choose k`, is a *weak exterior power lift* of
 degree `k` of a representation `π` of `GL_n(𝔸ᶠ)` if it is a weak lift along the L-homomorphism `Λ^k`
 (`TauCeti.Langlands.LHom.exteriorPower`). We express this through the eigenvalues of the Satake
-parameters: at almost all places, those of `P` are the products of `k` eigenvalues of `π` with
-distinct indices. For `n = 4` and `k = 2` the automorphic weak lifts are those of the exterior
-square transfer from `GL₄` to `GL₆`. Their existence is a theorem of Kim, which is not proved here.
+parameters: at almost all places where there are Frobenius elements, those of `P` are the products
+of `k` eigenvalues of `π` with distinct indices. For `n = 4` and `k = 2` the automorphic weak lifts
+are those of the exterior square transfer from `GL₄` to `GL₆`. Their existence is a theorem of Kim,
+which is not proved here.
 
 ## Main results
 
 * `TauCeti.Langlands.LHom.isWeakLift_exteriorPower_iff`: weak exterior power lifts in terms of the
   eigenvalues of the Satake parameters.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_pow_of_exteriorPower`: if `π` has the
-  central character `ω`, then the central character of a weak exterior power lift of degree `k ≠ 0`,
-  if it has one, is `ω ^ (n - 1).choose (k - 1)` on the uniformizers at almost all places.
+  central character `ω` and there are Frobenius elements at almost all places, then the central
+  character of a weak exterior power lift of degree `k ≠ 0`, if it has one, is
+  `ω ^ (n - 1).choose (k - 1)` on the uniformizers at almost all places.
 
 ## References
 

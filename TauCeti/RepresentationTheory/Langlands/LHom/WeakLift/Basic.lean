@@ -69,9 +69,10 @@ replace `φ` and `π`. They apply to weak lifts by
   places.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSemisimple`: a weak lift can exist only if the
   matrices `φ(t_v, w)` are semisimple at almost all places.
-* `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_zpow`: if `det φ(t, w) = det(t) ^ N`, then
-  the central character of a weak lift of `π` is `ω ^ N` on the uniformizers at almost all places,
-  where `ω` is the central character of `π`.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_zpow`: if `det φ(t, w) = det(t) ^ N`,
+  `π` has the central character `ω` and there are Frobenius elements at almost all places, then the
+  central character of a weak lift of `π`, if it has one, is `ω ^ N` on the uniformizers at almost
+  all places.
 * `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts of a
   nonzero representation of the trivial group along `r : W → GL_m(ℂ)` are the representations whose
   Satake parameter at almost all `v` is the class of `r(Fr_v)`.
