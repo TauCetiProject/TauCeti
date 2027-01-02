@@ -193,6 +193,13 @@ end ContinuousCohomology
 
 /-! ### Conjugation on the cohomology of a normal subgroup -/
 
+/-- A normal subgroup is its own conjugate, stated with `MulEquiv.toMonoidHom` as
+`DiscreteCoind.conj` and `conjMap` take it. Mathlib's `Subgroup.Normal.map_conj_eq` is the same
+statement for the coercion of `MulAut.conj g` to a homomorphism. -/
+theorem _root_.Subgroup.Normal.map_conj_toMonoidHom_eq {G : Type*} [Group G] (V : Subgroup G)
+    [V.Normal] (g : G) : V.map (MulAut.conj g).toMonoidHom = V := by
+  rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq]
+
 namespace ContinuousCohomology
 
 open TauCeti.ContCohomology
@@ -285,17 +292,17 @@ of its coefficient object. Shapiro's map carries its coefficient map to `(g)_*`
 noncomputable def conjCoind (g : G) :
     ofDiscreteModule ℤ G (DiscreteCoind G V M) ⟶ ofDiscreteModule ℤ G (DiscreteCoind G V M) :=
   ofDiscreteModuleMap
-    (DiscreteCoind.conj V V M g (by
-      rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq])).toAddMonoidHom.toIntLinearMap
-    fun h F => _root_.map_smul (DiscreteCoind.conj V V M g (by
-      rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq])) h F
+    (DiscreteCoind.conj V V M g
+      (Subgroup.Normal.map_conj_toMonoidHom_eq V g).ge).toAddMonoidHom.toIntLinearMap
+    fun h F => _root_.map_smul (DiscreteCoind.conj V V M g
+      (Subgroup.Normal.map_conj_toMonoidHom_eq V g).ge) h F
 
 omit [TopologicalSpace M] [DiscreteTopology M] in
 /-- The endomorphism `conjCoind V M g` is the conjugation `DiscreteCoind.conj` by `g`. -/
 @[simp]
 theorem conjCoind_hom_apply (g : G) (F : DiscreteCoind G V M) :
-    (conjCoind V M g).hom F = DiscreteCoind.conj V V M g (by
-      rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq]) F :=
+    (conjCoind V M g).hom F = DiscreteCoind.conj V V M g
+      (Subgroup.Normal.map_conj_toMonoidHom_eq V g).ge F :=
   ofDiscreteModuleMap_hom_apply _ _ F
 
 /-- **Shapiro's map intertwines conjugation**: for a normal subgroup `V`, Shapiro's map followed by

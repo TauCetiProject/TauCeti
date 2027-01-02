@@ -86,8 +86,8 @@ private theorem trace_comp_unit_eq_sum_conjCoind (t : G ⧸ U → G)
   refine (Finset.sum_congr rfl fun x _ => ?_).trans
     (Equiv.sum_comp (MulAction.toPerm y : Equiv.Perm (G ⧸ U)) fun x => ev (conjCoind U M (t x)))
   rw [smul_smul, mul_inv_rev, inv_inv, mul_inv_cancel_left]
-  exact ((congrArg (fun F : DiscreteCoind G U M => F y) (conjCoind_hom_apply U M (t (y • x)) Φ)).trans
-    (DiscreteCoind.conj_apply _ _ Φ y)).symm
+  exact ((congrArg (fun F : DiscreteCoind G U M => F y)
+    (conjCoind_hom_apply U M (t (y • x)) Φ)).trans (DiscreteCoind.conj_apply _ _ Φ y)).symm
 
 /-- **Restriction of corestriction from a normal subgroup** (Brown III (9.5)(ii)). For an open
 normal subgroup `U` of finite index in a profinite group `G`, a discrete `G`-module `M` and any

@@ -280,8 +280,8 @@ theorem conjMap_eq_id_of_mem [LocallyCompactSpace U] {g : G} (hg : g ∈ U)
 `(g)_*` of `Hⁿ(V, M)` is the identity. -/
 theorem conjNormalMap_eq_id_of_mem [V.Normal] [LocallyCompactSpace V] {g : G} (hg : g ∈ V)
     (n : ℕ) : conjNormalMap V M g n = 𝟙 _ := by
-  have hV : V = V.map (MulAut.conj g).toMonoidHom := by
-    rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq]
+  have hV : V = V.map (MulAut.conj g).toMonoidHom :=
+    (Subgroup.Normal.map_conj_toMonoidHom_eq V g).symm
   rw [← conjMap_eq_conjNormalMap V M g hV, conjMap_eq_id_of_mem V M hg hV]
 
 section ContinuousAction
@@ -325,8 +325,8 @@ subgroup `V` of finite index in a profinite group, corestriction after `(g)_*` i
 theorem conjNormalMap_comp_corestriction [CompactSpace G] [TotallyDisconnectedSpace G]
     [V.Normal] (hV : IsOpen (V : Set G)) [V.FiniteIndex] (g : G) (n : ℕ) :
     conjNormalMap V M g n ≫ corestriction V M hV n = corestriction V M hV n := by
-  have h : V = V.map (MulAut.conj g).toMonoidHom := by
-    rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq]
+  have h : V = V.map (MulAut.conj g).toMonoidHom :=
+    (Subgroup.Normal.map_conj_toMonoidHom_eq V g).symm
   rw [← conjMap_eq_conjNormalMap V M g h, conjMap_comp_corestriction]
 
 end ContinuousAction
