@@ -392,8 +392,8 @@ private theorem standardChain_le_of_apply_eq {M : ProjectiveLattice B K (Fin 1 �
 /-- **Recovering the parameter from a vector.** Let `s` be the simple reflection of `t`, with affine
 root at `(a, b)`. If a lattice `M` contains the intersection of `L a` and `m_s L a`, and a vector of
 their sum whose `b`-th coordinate is `1` in the scale of `m_s L a`, then `M` contains the translate
-`x_t(d) m_s L a`, where `d` modulo `ξ` is the `a`-th coordinate of the vector. The matrix `x_t(d)` is
-`TauCeti.GeneralLinear.affineSimpleTransvection`. -/
+`x_t(d) m_s L a`, where `d` modulo `ξ` is the `a`-th coordinate of the vector. The matrix `x_t(d)`
+is `TauCeti.GeneralLinear.affineSimpleTransvection`. -/
 theorem affineSimpleTransvection_mul_smul_standardChain_le
     {M : ProjectiveLattice B K (Fin (n + 1) → K)}
     (hM : diagonal (fun k ↦ if (affineSimpleRootIndex n t).1 ≤ k then 1 else 0) hξ ≤ M)

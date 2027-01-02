@@ -59,9 +59,10 @@ detected by perfect fields, which detect the vanishing of the quotient
   (`TauCeti.AffineGrassmannian.eq_iff_forall_perfectField`).
 * `TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`: over any reduced ring
   with `p = 0`, two lattices `Λ ⊆ Λ'` which agree at the maps to perfect fields are equal.
-* `TauCeti.AffineGrassmannian.exists_apply_eq_zpow_of_forall_perfectField_not_le`: for `p = 0`, a
-  lattice in a diagonal lattice contains a vector with a normalized coordinate if at no map to a
-  perfect field this coordinate is divisible by an additional factor `p` on the whole lattice.
+* `TauCeti.AffineGrassmannian.exists_apply_eq_zpow_of_forall_perfectField_not_le`: over a reduced
+  ring with `p = 0`, a lattice in a diagonal lattice contains a vector with a normalized coordinate
+  if at no map to a perfect field this coordinate is divisible by an additional factor `p` on the
+  whole lattice.
 
 ## References
 
@@ -195,11 +196,12 @@ private theorem mem_coordIdeal {Λ : ProjectiveLattice (𝕎 A) (Localization.Aw
   rw [← Units.inv_mul_eq_iff_eq_mul]
   simp
 
-/-- **A normalized coordinate of a lattice from perfect fields.** Let `A` be a ring with `p = 0`, and
-let `Λ` be a lattice over `W(A)` contained in the diagonal lattice with exponents `k`. If at no map
-from `A` to a perfect field of characteristic `p` the base change of `Λ` is contained in the smaller
-diagonal lattice with one more factor `p` in the `b`-th coordinate, then some vector of `Λ` has the
-`b`-th coordinate `p ^ k b`. -/
+/-- **A normalized coordinate of a lattice from perfect fields.** Let `A` be a ring with
+`p = 0` such that `W(A)` embeds in `W(A)[1/p]`, that is, a reduced one. Let `Λ` be a lattice over
+`W(A)` contained in the diagonal lattice with exponents `k`. If at no map from `A` to a perfect
+field of characteristic `p` the base change of `Λ` is contained in the smaller diagonal lattice with
+one more factor `p` in the `b`-th coordinate, then some vector of `Λ` has the `b`-th coordinate
+`p ^ k b`. -/
 theorem exists_apply_eq_zpow_of_forall_perfectField_not_le [Fintype n] [DecidableEq n]
     [FaithfulSMul (𝕎 A) (Localization.Away (p : 𝕎 A))] (hA : (p : A) = 0)
     {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (n → Localization.Away (p : 𝕎 A))}
